@@ -105,8 +105,13 @@ export struct ReaderView {
     if (total <= 0) {
       return '--';
     }
-    const percent: number = Math.round(((this.chapterIndex + 1) * 100) / total);
-    return (this.chapterIndex + 1).toString() + '/' + total.toString() + ' · ' + percent.toString() + '%';
+    // 章节级百分比：按章节数折算，章节内再按页码细分
+    const pages: number = Math.max(this.pages.length, 1);
+    const within: number = pages > 1 ? this.pageIndex / pages : 0;
+    const percent: number = Math.round(((this.chapterIndex + within) * 100) / total);
+    const chapterPart: string = (this.chapterIndex + 1).toString() + '/' + total.toString();
+    const pagePart: string = pages > 1 ? ' · ' + (this.pageIndex + 1).toString() + '/' + pages.toString() : '';
+    return chapterPart + pagePart + ' · ' + percent.toString() + '%';
   }
 
   private emptyHint(): string {
@@ -492,7 +497,7 @@ export struct ReaderView {
       Text(this.progressText())
         .fontSize(12)
         .fontColor(this.colors().subText)
-        .width(110)
+        .width(150)
         .textAlign(TextAlign.Center)
 
       Text('下一章')

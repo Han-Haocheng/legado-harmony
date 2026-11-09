@@ -23,6 +23,12 @@ export struct BookshelfView {
   @Prop currentGroupId: number;
   onSelectGroup: (groupId: number) => void = () => {};
   onCreateGroup: () => void = () => {};
+  /** 0=网格 1=列表 */
+  @Prop layoutMode: number;
+  onToggleLayout: () => void = () => {};
+  onPickSort: (mode: number) => void = () => {};
+  onOpenInfo: (book: Book) => void = () => {};
+  onEditBook: (book: Book) => void = () => {};
 
   private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
 
@@ -72,6 +78,80 @@ export struct BookshelfView {
   }
 
   @Builder
+  bookMenu(book: Book) {
+    Column() {
+      Text('书籍详情')
+        .fontSize(15)
+        .fontColor('#333333')
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+        .onClick(() => {
+          this.onOpenInfo(book);
+        })
+      Text('编辑信息')
+        .fontSize(15)
+        .fontColor('#333333')
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+        .onClick(() => {
+          this.onEditBook(book);
+        })
+      Text('删除')
+        .fontSize(15)
+        .fontColor('#D33A3A')
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+        .onClick(() => {
+          this.onDelete(book);
+        })
+    }
+    .width(160)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(12)
+  }
+
+  @Builder
+  bookRow(book: Book) {
+    Row({ space: 12 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Text(this.initialOf(book))
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#FFFFFF')
+      }
+      .width(40)
+      .height(54)
+      .borderRadius(4)
+      .backgroundColor(this.coverColor(book))
+
+      Column({ space: 4 }) {
+        Text(book.name)
+          .fontSize(15)
+          .fontColor(this.colors.text)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(book.author.length > 0 ? book.author : '佚名')
+          .fontSize(12)
+          .fontColor(this.colors.subText)
+          .maxLines(1)
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      Text(this.progressText(book))
+        .fontSize(12)
+        .fontColor(this.colors.subText)
+    }
+    .width('100%')
+    .padding({ top: 10, bottom: 10 })
+    .accessibilityText(book.name)
+    .onClick(() => {
+      this.onOpen(book);
+    })
+    .bindContextMenu(this.bookMenu(book), ResponseType.LongPress)
+  }
+
+  @Builder
   bookCard(book: Book) {
     Column() {
       Stack({ alignContent: Alignment.Center }) {
@@ -112,12 +192,7 @@ export struct BookshelfView {
     .onClick(() => {
       this.onOpen(book);
     })
-    .gesture(
-      LongPressGesture()
-        .onAction(() => {
-          this.onDelete(book);
-        })
-    )
+    .bindContextMenu(this.bookMenu(book), ResponseType.LongPress)
   }
 
   build() {
@@ -180,6 +255,39 @@ export struct BookshelfView {
             .onClick(() => {
               this.onCreateGroup();
             })
+          Text(this.layoutMode === 0 ? '列表' : '网格')
+            .fontSize(13)
+            .fontColor(this.colors.subText)
+            .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+            .accessibilityText(this.layoutMode === 0 ? '切换到列表' : '切换到网格')
+            .onClick(() => {
+              this.onToggleLayout();
+            })
+          Text('排序')
+            .fontSize(13)
+            .fontColor(this.colors.subText)
+            .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+            .accessibilityText('选择排序方式')
+            .bindMenu([
+              {
+                value: '按阅读时间',
+                action: () => {
+                  this.onPickSort(0);
+                }
+              },
+              {
+                value: '按书名',
+                action: () => {
+                  this.onPickSort(1);
+                }
+              },
+              {
+                value: '按添加时间',
+                action: () => {
+                  this.onPickSort(2);
+                }
+              }
+            ])
         }
         .padding({ left: 16, right: 16 })
       }
@@ -201,19 +309,33 @@ export struct BookshelfView {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
-        Grid() {
-          ForEach(this.books, (book: Book) => {
-            GridItem() {
-              this.bookCard(book)
-            }
-          }, (book: Book) => book.bookUrl)
+        if (this.layoutMode === 0) {
+          Grid() {
+            ForEach(this.books, (book: Book) => {
+              GridItem() {
+                this.bookCard(book)
+              }
+            }, (book: Book) => book.bookUrl)
+          }
+          .columnsTemplate('1fr 1fr 1fr')
+          .columnsGap(12)
+          .rowsGap(18)
+          .padding({ left: 16, right: 16, top: 16, bottom: 16 })
+          .width('100%')
+          .layoutWeight(1)
+        } else {
+          List() {
+            ForEach(this.books, (book: Book) => {
+              ListItem() {
+                this.bookRow(book)
+              }
+            }, (book: Book) => book.bookUrl)
+          }
+          .divider({ strokeWidth: 0.5, color: this.colors.background })
+          .padding({ left: 16, right: 16 })
+          .width('100%')
+          .layoutWeight(1)
         }
-        .columnsTemplate('1fr 1fr 1fr')
-        .columnsGap(12)
-        .rowsGap(18)
-        .padding({ left: 16, right: 16, top: 16, bottom: 16 })
-        .width('100%')
-        .layoutWeight(1)
       }
     }
     .width('100%')

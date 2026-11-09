@@ -37,8 +37,18 @@ struct Index {
   @State groupEditorVisible: boolean = false;
   @State groupDraft: string = '';
   @State groupPickerVisible: boolean = false;
+  /** 0=网格 1=列表（PersistentStorage 持久化） */
+  @StorageLink('shelfLayout') shelfLayout: number = 0;
+  /** 0=阅读时间 1=书名 2=添加时间 */
+  @StorageLink('shelfSort') shelfSort: number = 0;
+  @State editBookVisible: boolean = false;
+  @State editName: string = '';
+  @State editAuthor: string = '';
+  private editTarget: Book = new Book();
 
   aboutToAppear(): void {
+    PersistentStorage.persistProp('shelfLayout', 0);
+    PersistentStorage.persistProp('shelfSort', 0);
     this.initServices();
   }
 
@@ -210,14 +220,26 @@ struct Index {
   private async reload(): Promise<void> {
     try {
       const list: Book[] = await AppServices.books.queryAll();
-      list.sort((a: Book, b: Book) => b.durChapterTime - a.durChapterTime);
-      this.allBooks = list;
+      this.allBooks = this.sortBooks(list);
       await this.loadGroups();
       this.applyGroupFilter();
     } catch (err) {
       Logger.error('reload failed: ' + JSON.stringify(err));
       this.showToast('读取书架失败');
     }
+  }
+
+  /** 按当前排序方式排列书架 */
+  private sortBooks(list: Book[]): Book[] {
+    const copy: Book[] = list.slice();
+    if (this.shelfSort === 1) {
+      copy.sort((a: Book, b: Book) => a.name.localeCompare(b.name));
+    } else if (this.shelfSort === 2) {
+      copy.sort((a: Book, b: Book) => b.addTime - a.addTime);
+    } else {
+      copy.sort((a: Book, b: Book) => b.durChapterTime - a.durChapterTime);
+    }
+    return copy;
   }
 
   private async loadGroups(): Promise<void> {
@@ -242,6 +264,33 @@ struct Index {
   private selectGroup(groupId: number): void {
     this.currentGroupId = groupId;
     this.applyGroupFilter();
+  }
+
+  private openEditBook(book: Book): void {
+    this.editTarget = Book.copyOf(book);
+    this.editName = book.name;
+    this.editAuthor = book.author;
+    this.editBookVisible = true;
+  }
+
+  private async saveBookEdit(): Promise<void> {
+    const name: string = this.editName.trim();
+    if (name.length === 0) {
+      this.showToast('书名不能为空');
+      return;
+    }
+    try {
+      const book: Book = Book.copyOf(this.editTarget);
+      book.name = name;
+      book.author = this.editAuthor.trim();
+      await AppServices.books.update(book);
+      this.editBookVisible = false;
+      await this.reload();
+      this.showToast('已保存');
+    } catch (err) {
+      Logger.error('saveBookEdit failed: ' + (err as Error).message);
+      this.showToast('保存失败');
+    }
   }
 
   private openGroupPicker(): void {
@@ -451,6 +500,21 @@ struct Index {
           onCreateGroup: () => {
             this.openGroupEditor();
           },
+          layoutMode: this.shelfLayout,
+          onToggleLayout: () => {
+            this.shelfLayout = this.shelfLayout === 0 ? 1 : 0;
+          },
+          onOpenInfo: (book: Book) => {
+            this.openInfo(book);
+          },
+          onEditBook: (book: Book) => {
+            this.openEditBook(book);
+          },
+          onPickSort: (mode: number) => {
+            this.shelfSort = mode;
+            this.allBooks = this.sortBooks(this.allBooks);
+            this.applyGroupFilter();
+          },
           onOpen: (book: Book) => {
             this.openInfo(book);
           },
@@ -498,6 +562,14 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .bindSheet(this.editBookVisible, this.editBookSheet(), {
+      height: 320,
+      dragBar: true,
+      showClose: false,
+      onDisappear: () => {
+        this.editBookVisible = false;
+      }
+    })
     .bindSheet(this.groupPickerVisible, this.groupPicker(), {
       height: 360,
       dragBar: true,
@@ -514,6 +586,46 @@ struct Index {
         this.groupEditorVisible = false;
       }
     })
+  }
+
+  @Builder
+  editBookSheet() {
+    Column({ space: 12 }) {
+      Text('编辑书籍信息')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+      TextInput({ placeholder: '书名', text: this.editName })
+        .height(44)
+        .onChange((value: string) => {
+          this.editName = value;
+        })
+      TextInput({ placeholder: '作者', text: this.editAuthor })
+        .height(44)
+        .onChange((value: string) => {
+          this.editAuthor = value;
+        })
+      Row({ space: 12 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .backgroundColor('#F0EDE8')
+          .fontColor('#333333')
+          .onClick(() => {
+            this.editBookVisible = false;
+          })
+        Button('保存')
+          .layoutWeight(1)
+          .height(44)
+          .onClick(() => {
+            this.saveBookEdit();
+          })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
   }
 
   @Builder
