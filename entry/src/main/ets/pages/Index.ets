@@ -5,6 +5,8 @@ import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
 import { BookshelfView } from '../view/BookshelfView';
 import { ReaderView } from '../view/ReaderView';
+import { ReplaceRuleView } from '../view/ReplaceRuleView';
+import { ReplaceRule } from '../model/ReplaceRule';
 
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
@@ -18,12 +20,69 @@ struct Index {
   @State loading: boolean = false;
   @State toast: string = '';
   @State readConfig: ReadConfig = new ReadConfig();
+  @State replaceVisible: boolean = false;
+  @State replaceRules: ReplaceRule[] = [];
 
   aboutToAppear(): void {
     this.initServices();
   }
 
+  /** 打开替换净化规则页并刷新列表 */
+  private async openReplace(): Promise<void> {
+    this.replaceVisible = true;
+    await this.loadReplaceRules();
+  }
+
+  private async loadReplaceRules(): Promise<void> {
+    try {
+      this.replaceRules = await AppServices.replaceRules.queryAll();
+    } catch (err) {
+      Logger.error('loadReplaceRules failed: ' + (err as Error).message);
+      this.showToast('规则加载失败');
+    }
+  }
+
+  private async toggleRule(rule: ReplaceRule): Promise<void> {
+    try {
+      await AppServices.replaceRules.setEnabled(rule.id, !rule.isEnabled);
+      await this.loadReplaceRules();
+    } catch (err) {
+      Logger.error('toggleRule failed: ' + (err as Error).message);
+      this.showToast('操作失败');
+    }
+  }
+
+  private async deleteRule(rule: ReplaceRule): Promise<void> {
+    try {
+      await AppServices.replaceRules.delete(rule.id);
+      await this.loadReplaceRules();
+      this.showToast('已删除');
+    } catch (err) {
+      Logger.error('deleteRule failed: ' + (err as Error).message);
+      this.showToast('删除失败');
+    }
+  }
+
+  private async saveRule(rule: ReplaceRule): Promise<void> {
+    try {
+      if (rule.id === 0) {
+        await AppServices.replaceRules.insert(rule);
+      } else {
+        await AppServices.replaceRules.update(rule);
+      }
+      await this.loadReplaceRules();
+      this.showToast('已保存');
+    } catch (err) {
+      Logger.error('saveRule failed: ' + (err as Error).message);
+      this.showToast('保存失败');
+    }
+  }
+
   onBackPress(): boolean {
+    if (this.replaceVisible) {
+      this.replaceVisible = false;
+      return true;
+    }
     if (this.readerVisible) {
       this.readerVisible = false;
       this.reload();
@@ -140,7 +199,23 @@ struct Index {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
-      if (this.readerVisible) {
+      if (this.replaceVisible) {
+        ReplaceRuleView({
+          rules: this.replaceRules,
+          onBack: () => {
+            this.replaceVisible = false;
+          },
+          onToggle: (rule: ReplaceRule) => {
+            this.toggleRule(rule);
+          },
+          onDelete: (rule: ReplaceRule) => {
+            this.deleteRule(rule);
+          },
+          onSave: (rule: ReplaceRule) => {
+            this.saveRule(rule);
+          }
+        })
+      } else if (this.readerVisible) {
         ReaderView({
           book: this.currentBook,
           config: this.readConfig,
@@ -159,6 +234,9 @@ struct Index {
           },
           onDelete: (book: Book) => {
             this.confirmDelete(book);
+          },
+          onOpenReplace: () => {
+            this.openReplace();
           }
         })
       }

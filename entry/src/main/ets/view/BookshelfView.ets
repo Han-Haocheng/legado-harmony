@@ -16,6 +16,7 @@ export struct BookshelfView {
   onOpen: (book: Book) => void = () => {};
   onImport: () => void = () => {};
   onDelete: (book: Book) => void = () => {};
+  onOpenReplace: () => void = () => {};
 
   private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
 
@@ -107,6 +108,16 @@ export struct BookshelfView {
           .fontWeight(FontWeight.Bold)
           .fontColor(this.colors.text)
         Blank()
+        Button('净化')
+          .fontSize(14)
+          .height(36)
+          .backgroundColor(this.colors.surface)
+          .fontColor(this.colors.text)
+          .margin({ right: 8 })
+          .accessibilityText('替换净化规则')
+          .onClick(() => {
+            this.onOpenReplace();
+          })
         Button('导入')
           .fontSize(14)
           .height(36)
