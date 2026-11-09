@@ -11,11 +11,13 @@ import { Bookmark } from '../model/Bookmark';
 import { ReaderPage } from '../reader/model/ReaderPage';
 import { ReaderPaginator, ReaderPaginationConfig } from '../reader/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
+import { BookSearchService, SearchResult } from '../service/BookSearchService';
 import { ReplaceRule } from '../model/ReplaceRule';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
 const SHEET_BOOKMARK: number = 3;
+const SHEET_SEARCH: number = 4;
 
 /**
  * 章节列表懒加载数据源，避免上千章一次性创建组件。
@@ -70,6 +72,9 @@ export struct ReaderView {
   @State sheetType: number = SHEET_TOC;
   @State sheetVisible: boolean = false;
   @State bookmarks: Bookmark[] = [];
+  @State searchKeyword: string = '';
+  @State searchResults: SearchResult[] = [];
+  @State searching: boolean = false;
   /** 分页结果；为空时回退到滚动模式 */
   @State pages: ReaderPage[] = [];
   @State pageIndex: number = 0;
@@ -183,6 +188,41 @@ export struct ReaderView {
   }
 
   /** 打开书签面板并刷新列表 */
+  private openSearch(): void {
+    this.searchResults = [];
+    this.sheetType = SHEET_SEARCH;
+    this.sheetVisible = true;
+  }
+
+  private async doSearch(): Promise<void> {
+    const key: string = this.searchKeyword.trim();
+    if (key.length === 0 || this.searching) {
+      return;
+    }
+    this.searching = true;
+    try {
+      this.searchResults = await BookSearchService.search(this.book, this.chapters, key);
+      if (this.searchResults.length === 0) {
+        this.showToast('没有找到匹配内容');
+      }
+    } catch (err) {
+      Logger.error('search failed: ' + (err as Error).message);
+      this.showToast('搜索失败');
+    } finally {
+      this.searching = false;
+    }
+  }
+
+  private jumpToChapter(index: number): void {
+    if (index < 0 || index >= this.chapters.length) {
+      return;
+    }
+    this.sheetVisible = false;
+    this.chapterIndex = index;
+    this.loadChapter();
+    this.saveProgress();
+  }
+
   private async openBookmarks(): Promise<void> {
     await this.loadBookmarks();
     this.sheetType = SHEET_BOOKMARK;
@@ -479,6 +519,14 @@ export struct ReaderView {
           .fontWeight(FontWeight.Bold)
           .fontColor(this.colors().text)
         Blank()
+        Text('搜索')
+          .fontSize(14)
+          .fontColor(this.colors().accent)
+          .margin({ right: 12 })
+          .accessibilityText('搜索本书内容')
+          .onClick(() => {
+            this.openSearch();
+          })
         Text('共 ' + this.chapters.length.toString() + ' 章')
           .fontSize(12)
           .fontColor(this.colors().subText)
@@ -540,9 +588,72 @@ export struct ReaderView {
   }
 
   @Builder
+  searchContent() {
+    Column({ space: 10 }) {
+      Row({ space: 8 }) {
+        TextInput({ placeholder: '搜索本书内容', text: this.searchKeyword })
+          .layoutWeight(1)
+          .height(40)
+          .onChange((value: string) => {
+            this.searchKeyword = value;
+          })
+          .onSubmit(() => {
+            this.doSearch();
+          })
+        Button(this.searching ? '搜索中' : '搜索')
+          .height(40)
+          .enabled(!this.searching && this.searchKeyword.trim().length > 0)
+          .onClick(() => {
+            this.doSearch();
+          })
+      }
+      .width('100%')
+
+      if (this.searchResults.length > 0) {
+        Text('找到 ' + this.searchResults.length.toString() + ' 条')
+          .fontSize(12)
+          .fontColor(this.colors().subText)
+          .width('100%')
+      }
+      List() {
+        ForEach(this.searchResults, (item: SearchResult) => {
+          ListItem() {
+            Column({ space: 4 }) {
+              Text(item.chapterTitle)
+                .fontSize(13)
+                .fontColor(this.colors().accent)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(item.snippet)
+                .fontSize(14)
+                .fontColor(this.colors().text)
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+            .padding({ top: 8, bottom: 8 })
+            .accessibilityText(item.chapterTitle + ' ' + item.snippet)
+            .onClick(() => {
+              this.jumpToChapter(item.chapterIndex);
+            })
+          }
+        }, (item: SearchResult, index: number) => item.chapterIndex.toString() + '-' + index.toString())
+      }
+      .layoutWeight(1)
+      .width('100%')
+    }
+    .width('100%')
+    .height('100%')
+    .padding({ left: 16, right: 16, top: 12 })
+  }
+
+  @Builder
   sheetContent() {
     if (this.sheetType === SHEET_TOC) {
       this.tocContent()
+    } else if (this.sheetType === SHEET_SEARCH) {
+      this.searchContent()
     } else if (this.sheetType === SHEET_BOOKMARK) {
       BookmarkSheet({
         bookmarks: this.bookmarks,
@@ -673,7 +784,7 @@ export struct ReaderView {
     .height('100%')
     .backgroundColor(this.colors().background)
     .bindSheet(this.sheetVisible, this.sheetContent(), {
-      height: this.sheetType === SHEET_TOC ? SheetSize.LARGE : (this.sheetType === SHEET_BOOKMARK ? 420 : 380),
+      height: (this.sheetType === SHEET_TOC || this.sheetType === SHEET_SEARCH) ? SheetSize.LARGE : (this.sheetType === SHEET_BOOKMARK ? 420 : 380),
       dragBar: true,
       showClose: false,
       backgroundColor: this.colors().surface,
