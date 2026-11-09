@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Legado entry module" },
+    { "name": "EntryAbility_desc", "value": "Legado" },
+    { "name": "EntryAbility_label", "value": "Legado" }
+  ]
+}

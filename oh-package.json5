@@ -1,0 +1,8 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "legado-harmony",
+  "version": "1.0.0",
+  "description": "Legado for HarmonyOS 7 (API 26)",
+  "dependencies": {},
+  "devDependencies": {}
+}

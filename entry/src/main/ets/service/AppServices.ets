@@ -1,0 +1,92 @@
+import { common } from '@kit.AbilityKit';
+import { relationalStore } from '@kit.ArkData';
+import { Logger } from '../common/Logger';
+import { Book } from '../model/Book';
+import { BookOrigin } from '../common/Constants';
+import { BookRepository } from '../data/BookRepository';
+import { ChapterRepository } from '../data/ChapterRepository';
+import { SettingsRepository } from '../data/SettingsRepository';
+import { BookParser } from './BookParser';
+import { DbHelper } from '../data/DbHelper';
+import { BookRepositoryImpl } from '../data/BookRepositoryImpl';
+import { ChapterRepositoryImpl } from '../data/ChapterRepositoryImpl';
+import { SettingsRepositoryImpl } from '../data/SettingsRepositoryImpl';
+import { TxtBookParser } from './TxtBookParser';
+import { EpubBookParser } from './EpubBookParser';
+import { ImportService } from './ImportService';
+
+/**
+ * 应用级服务装配点。UI 只依赖这里暴露的接口，不直接 new 实现。
+ * 由 EntryAbility.onCreate 调用 init 完成初始化。
+ */
+export class AppServices {
+  private static initialized: boolean = false;
+  private static bookRepo: BookRepository | null = null;
+  private static chapterRepo: ChapterRepository | null = null;
+  private static settingsRepo: SettingsRepository | null = null;
+  private static importSvc: ImportService | null = null;
+  private static txtParser: BookParser | null = null;
+  private static epubParser: BookParser | null = null;
+
+  static async init(context: common.UIAbilityContext): Promise<void> {
+    if (AppServices.initialized) {
+      return;
+    }
+    try {
+      await DbHelper.init(context);
+      const store: relationalStore.RdbStore = DbHelper.getStore();
+      AppServices.bookRepo = new BookRepositoryImpl(store);
+      AppServices.chapterRepo = new ChapterRepositoryImpl(store);
+      AppServices.settingsRepo = new SettingsRepositoryImpl(context);
+      AppServices.txtParser = new TxtBookParser();
+      AppServices.epubParser = new EpubBookParser();
+      AppServices.importSvc = new ImportService(AppServices.bookRepo, AppServices.chapterRepo, context);
+      AppServices.initialized = true;
+      Logger.info('AppServices initialized');
+    } catch (err) {
+      Logger.error('AppServices init failed: ' + JSON.stringify(err));
+      throw err as Error;
+    }
+  }
+
+  static get books(): BookRepository {
+    if (AppServices.bookRepo === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.bookRepo;
+  }
+
+  static get chapters(): ChapterRepository {
+    if (AppServices.chapterRepo === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.chapterRepo;
+  }
+
+  static get settings(): SettingsRepository {
+    if (AppServices.settingsRepo === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.settingsRepo;
+  }
+
+  static get importer(): ImportService {
+    if (AppServices.importSvc === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.importSvc;
+  }
+
+  static parserOf(book: Book): BookParser {
+    if (book.originType === BookOrigin.LOCAL_EPUB) {
+      if (AppServices.epubParser === null) {
+        throw new Error('AppServices not initialized');
+      }
+      return AppServices.epubParser;
+    }
+    if (AppServices.txtParser === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.txtParser;
+  }
+}

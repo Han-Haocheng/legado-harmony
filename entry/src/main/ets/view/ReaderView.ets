@@ -1,0 +1,446 @@
+import { AppServices } from '../service/AppServices';
+import { Book } from '../model/Book';
+import { BookChapter } from '../model/BookChapter';
+import { ReadConfig } from '../model/ReadConfig';
+import { Logger } from '../common/Logger';
+import { AppTheme, ThemeColors } from './Theme';
+import { SettingsSheet } from './SettingsSheet';
+
+const SHEET_TOC: number = 1;
+const SHEET_SETTINGS: number = 2;
+
+/**
+ * 章节列表懒加载数据源，避免上千章一次性创建组件。
+ */
+class ChapterDataSource implements IDataSource {
+  private data: BookChapter[] = [];
+  private listeners: DataChangeListener[] = [];
+
+  setData(data: BookChapter[]): void {
+    this.data = data;
+    for (let i = 0; i < this.listeners.length; i++) {
+      this.listeners[i].onDataReloaded();
+    }
+  }
+
+  totalCount(): number {
+    return this.data.length;
+  }
+
+  getData(index: number): BookChapter {
+    return this.data[index];
+  }
+
+  registerDataChangeListener(listener: DataChangeListener): void {
+    if (this.listeners.indexOf(listener) < 0) {
+      this.listeners.push(listener);
+    }
+  }
+
+  unregisterDataChangeListener(listener: DataChangeListener): void {
+    const pos: number = this.listeners.indexOf(listener);
+    if (pos >= 0) {
+      this.listeners.splice(pos, 1);
+    }
+  }
+}
+
+/**
+ * 阅读页：正文 + 目录 + 设置。章节切换时写回阅读进度。
+ */
+@Component
+export struct ReaderView {
+  @Prop book: Book;
+  @Prop config: ReadConfig;
+  onExit: () => void = () => {};
+
+  @State chapters: BookChapter[] = [];
+  @State chapterIndex: number = 0;
+  @State content: string = '';
+  @State loading: boolean = false;
+  /** 半模态内容类型；关闭时不变，避免收起动画期间切换内容 */
+  @State sheetType: number = SHEET_TOC;
+  @State sheetVisible: boolean = false;
+  @State toast: string = '';
+
+  private scroller: Scroller = new Scroller();
+  private tocSource: ChapterDataSource = new ChapterDataSource();
+
+  aboutToAppear(): void {
+    this.initReader();
+  }
+
+  private colors(): ThemeColors {
+    return AppTheme.colorsOf(this.config.theme);
+  }
+
+  private currentTitle(): string {
+    if (this.chapterIndex >= 0 && this.chapterIndex < this.chapters.length) {
+      return this.chapters[this.chapterIndex].title;
+    }
+    return '';
+  }
+
+  private progressText(): string {
+    const total: number = this.chapters.length;
+    if (total <= 0) {
+      return '--';
+    }
+    const percent: number = Math.round(((this.chapterIndex + 1) * 100) / total);
+    return (this.chapterIndex + 1).toString() + '/' + total.toString() + ' · ' + percent.toString() + '%';
+  }
+
+  private emptyHint(): string {
+    if (this.chapters.length === 0) {
+      return '未解析到章节，请返回书架重新导入';
+    }
+    return '本章暂无内容';
+  }
+
+  private showToast(message: string): void {
+    this.toast = message;
+    setTimeout(() => {
+      if (this.toast === message) {
+        this.toast = '';
+      }
+    }, 1600);
+  }
+
+  private async initReader(): Promise<void> {
+    this.loading = true;
+    try {
+      const list: BookChapter[] = await AppServices.chapters.queryAll(this.book.bookUrl);
+      this.chapters = list;
+      let index: number = this.book.durChapterIndex;
+      if (index < 0 || index >= list.length) {
+        index = 0;
+      }
+      this.chapterIndex = index;
+      this.tocSource.setData(list);
+      await this.loadChapter();
+    } catch (err) {
+      Logger.error('initReader failed: ' + JSON.stringify(err));
+      this.chapters = [];
+      this.content = '';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async loadChapter(): Promise<void> {
+    if (this.chapters.length === 0) {
+      this.content = '';
+      return;
+    }
+    this.loading = true;
+    try {
+      const chapter: BookChapter = this.chapters[this.chapterIndex];
+      this.content = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
+    } catch (err) {
+      Logger.error('loadChapter failed: ' + JSON.stringify(err));
+      this.content = '';
+      this.showToast('正文加载失败');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async saveProgress(): Promise<void> {
+    try {
+      await AppServices.books.updateProgress(this.book.bookUrl, this.chapterIndex, 0);
+    } catch (err) {
+      Logger.error('saveProgress failed: ' + JSON.stringify(err));
+    }
+  }
+
+  private scrollToTop(): void {
+    setTimeout(() => {
+      this.scroller.scrollTo({ xOffset: 0, yOffset: 0 });
+    }, 16);
+  }
+
+  private async goChapter(delta: number): Promise<void> {
+    const target: number = this.chapterIndex + delta;
+    if (target < 0) {
+      this.showToast('已经是第一章');
+      return;
+    }
+    if (target >= this.chapters.length) {
+      this.showToast('已经是最后一章');
+      return;
+    }
+    this.chapterIndex = target;
+    await this.loadChapter();
+    await this.saveProgress();
+    this.scrollToTop();
+  }
+
+  private async jumpTo(index: number): Promise<void> {
+    this.sheetVisible = false;
+    if (index < 0 || index >= this.chapters.length || index === this.chapterIndex) {
+      return;
+    }
+    this.chapterIndex = index;
+    await this.loadChapter();
+    await this.saveProgress();
+    this.scrollToTop();
+  }
+
+  private openToc(): void {
+    this.tocSource.setData(this.chapters);
+    this.sheetType = SHEET_TOC;
+    this.sheetVisible = true;
+  }
+
+  private async exitReader(): Promise<void> {
+    await this.saveProgress();
+    this.onExit();
+  }
+
+  private applyConfig(next: ReadConfig): void {
+    this.config = next;
+    this.persistConfig(next);
+  }
+
+  private async persistConfig(next: ReadConfig): Promise<void> {
+    try {
+      await AppServices.settings.saveReadConfig(next);
+    } catch (err) {
+      Logger.error('saveReadConfig failed: ' + JSON.stringify(err));
+    }
+  }
+
+  @Builder
+  topBar() {
+    Row() {
+      Text('返回')
+        .fontSize(15)
+        .fontColor(this.colors().accent)
+        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
+        .accessibilityText('返回书架')
+        .onClick(() => {
+          this.exitReader();
+        })
+
+      Column() {
+        Text(this.book.name)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.colors().text)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(this.currentTitle())
+          .fontSize(11)
+          .fontColor(this.colors().subText)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: 2 })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Center)
+      .padding({ left: 8, right: 8 })
+
+      Text('目录')
+        .fontSize(15)
+        .fontColor(this.colors().accent)
+        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
+        .accessibilityText('打开目录')
+        .onClick(() => {
+          this.openToc();
+        })
+
+      Text('设置')
+        .fontSize(15)
+        .fontColor(this.colors().accent)
+        .padding({ left: 8, right: 4, top: 10, bottom: 10 })
+        .accessibilityText('阅读设置')
+        .onClick(() => {
+          this.sheetType = SHEET_SETTINGS;
+          this.sheetVisible = true;
+        })
+    }
+    .width('100%')
+    .height(52)
+    .padding({ left: 12, right: 12 })
+    .backgroundColor(this.colors().surface)
+  }
+
+  @Builder
+  bottomBar() {
+    Row() {
+      Text('上一章')
+        .fontSize(14)
+        .fontColor(this.colors().accent)
+        .layoutWeight(1)
+        .textAlign(TextAlign.Center)
+        .padding({ top: 12, bottom: 12 })
+        .accessibilityText('上一章')
+        .onClick(() => {
+          this.goChapter(-1);
+        })
+
+      Text(this.progressText())
+        .fontSize(12)
+        .fontColor(this.colors().subText)
+        .width(110)
+        .textAlign(TextAlign.Center)
+
+      Text('下一章')
+        .fontSize(14)
+        .fontColor(this.colors().accent)
+        .layoutWeight(1)
+        .textAlign(TextAlign.Center)
+        .padding({ top: 12, bottom: 12 })
+        .accessibilityText('下一章')
+        .onClick(() => {
+          this.goChapter(1);
+        })
+    }
+    .width('100%')
+    .backgroundColor(this.colors().surface)
+  }
+
+  @Builder
+  tocContent() {
+    Column() {
+      Row() {
+        Text('目录')
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.colors().text)
+        Blank()
+        Text('共 ' + this.chapters.length.toString() + ' 章')
+          .fontSize(12)
+          .fontColor(this.colors().subText)
+      }
+      .width('100%')
+      .height(48)
+      .padding({ left: 16, right: 16 })
+
+      List() {
+        LazyForEach(this.tocSource, (item: BookChapter, index: number) => {
+          ListItem() {
+            Row() {
+              Text((index + 1).toString())
+                .fontSize(12)
+                .fontColor(this.colors().subText)
+                .width(44)
+              Text(item.title)
+                .fontSize(14)
+                .fontColor(index === this.chapterIndex ? this.colors().accent : this.colors().text)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+              if (index === this.chapterIndex) {
+                Text('阅读中')
+                  .fontSize(11)
+                  .fontColor(this.colors().accent)
+              }
+            }
+            .width('100%')
+            .height(46)
+            .padding({ left: 16, right: 16 })
+            .accessibilityText('第' + (index + 1).toString() + '章 ' + item.title)
+            .onClick(() => {
+              this.jumpTo(index);
+            })
+          }
+        }, (item: BookChapter) => item.bookUrl + '_' + item.index.toString())
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .cachedCount(8)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(this.colors().surface)
+  }
+
+  @Builder
+  settingsContent() {
+    SettingsSheet({
+      config: this.config,
+      onChange: (next: ReadConfig) => {
+        this.applyConfig(next);
+      },
+      onClose: () => {
+        this.sheetVisible = false;
+      }
+    })
+  }
+
+  @Builder
+  sheetContent() {
+    if (this.sheetType === SHEET_TOC) {
+      this.tocContent()
+    } else {
+      this.settingsContent()
+    }
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column() {
+        this.topBar()
+
+        Scroll(this.scroller) {
+          Column() {
+            if (this.config.showChapterTitle) {
+              Text(this.currentTitle())
+                .width('100%')
+                .fontSize(this.config.fontSize + 4)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.colors().text)
+                .margin({ bottom: 12 })
+            }
+            Text(this.content)
+              .width('100%')
+              .fontSize(this.config.fontSize)
+              .lineHeight(this.config.fontSize * this.config.lineHeight)
+              .fontColor(this.colors().text)
+            if (this.content.length === 0) {
+              Text(this.loading ? '正在加载…' : this.emptyHint())
+                .width('100%')
+                .fontSize(14)
+                .fontColor(this.colors().subText)
+                .margin({ top: 12 })
+            }
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .padding(this.config.pagePadding)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .backgroundColor(this.colors().background)
+
+        this.bottomBar()
+      }
+      .width('100%')
+      .height('100%')
+
+      if (this.toast.length > 0) {
+        Text(this.toast)
+          .fontSize(14)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#CC000000')
+          .borderRadius(18)
+          .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+          .margin({ bottom: 72 })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(this.colors().background)
+    .bindSheet(this.sheetVisible, this.sheetContent(), {
+      height: this.sheetType === SHEET_TOC ? SheetSize.LARGE : 380,
+      dragBar: true,
+      showClose: false,
+      backgroundColor: this.colors().surface,
+      onDisappear: () => {
+        this.sheetVisible = false;
+      }
+    })
+  }
+}

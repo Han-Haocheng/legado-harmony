@@ -1,0 +1,65 @@
+import { common } from '@kit.AbilityKit';
+import { relationalStore } from '@kit.ArkData';
+import { Constants } from '../common/Constants';
+import { Logger } from '../common/Logger';
+
+const SQL_CREATE_BOOKS: string = `CREATE TABLE IF NOT EXISTS books(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  author TEXT,
+  book_url TEXT UNIQUE,
+  origin_type INTEGER,
+  cover_path TEXT,
+  latest_chapter_title TEXT,
+  total_chapter_num INTEGER,
+  dur_chapter_index INTEGER,
+  dur_chapter_pos REAL,
+  dur_chapter_time INTEGER,
+  add_time INTEGER,
+  group_id INTEGER,
+  order_num INTEGER)`;
+
+const SQL_CREATE_CHAPTERS: string = `CREATE TABLE IF NOT EXISTS chapters(
+  book_url TEXT,
+  chapter_index INTEGER,
+  title TEXT,
+  url TEXT,
+  end_pos INTEGER,
+  PRIMARY KEY(book_url, chapter_index))`;
+
+/**
+ * RDB 单例持有者。AppServices.init 中调用一次 init，之后用 getStore 取库。
+ */
+export class DbHelper {
+  private static store: relationalStore.RdbStore | null = null;
+
+  static async init(context: common.UIAbilityContext): Promise<void> {
+    if (DbHelper.store !== null) {
+      return;
+    }
+    try {
+      const config: relationalStore.StoreConfig = {
+        name: Constants.DB_NAME,
+        securityLevel: relationalStore.SecurityLevel.S1
+      };
+      const store: relationalStore.RdbStore = await relationalStore.getRdbStore(context, config);
+      await store.executeSql(SQL_CREATE_BOOKS);
+      await store.executeSql(SQL_CREATE_CHAPTERS);
+      if (store.version !== Constants.DB_VERSION) {
+        store.version = Constants.DB_VERSION;
+      }
+      DbHelper.store = store;
+      Logger.info('DbHelper init success, version=' + store.version);
+    } catch (err) {
+      Logger.error('DbHelper init failed: ' + (err as Error).message);
+      throw err as Error;
+    }
+  }
+
+  static getStore(): relationalStore.RdbStore {
+    if (DbHelper.store === null) {
+      throw new Error('DbHelper not initialized');
+    }
+    return DbHelper.store;
+  }
+}
