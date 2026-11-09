@@ -37,23 +37,34 @@ export class ImportService {
   }
 
   /** 用户取消返回 null；解析失败抛可读错误并回滚 */
-  async importLocalBook(): Promise<Book | null> {
-    let uri: string = '';
+  /** 批量导入：一次可选多本，单本失败不影响其他 */
+  async importLocalBooks(): Promise<Book[]> {
+    const uris: string[] = await this.pickFiles();
+    const books: Book[] = [];
+    for (const uri of uris) {
+      try {
+        books.push(await this.importOne(uri));
+      } catch (err) {
+        Logger.warn('导入失败 ' + uri + ': ' + (err as Error).message);
+      }
+    }
+    return books;
+  }
+
+  private async pickFiles(): Promise<string[]> {
     try {
       const options = new picker.DocumentSelectOptions();
-      options.maxSelectNumber = 1;
+      options.maxSelectNumber = 20;
       options.fileSuffixFilters = ['电子书 (.txt, .epub)|.txt,.epub'];
-      const documentViewPicker = new picker.DocumentViewPicker(this.context);
-      const selected: string[] = await documentViewPicker.select(options);
-      if (selected.length === 0) {
-        return null;
-      }
-      uri = selected[0];
+      return await new picker.DocumentViewPicker(this.context).select(options);
     } catch (err) {
       const error = err as BusinessError;
       Logger.warn('选择文件取消或失败: ' + error.code.toString() + ' ' + error.message);
-      return null;
+      return [];
     }
+  }
+
+  private async importOne(uri: string): Promise<Book> {
 
     const fileName: string = ImportService.fileNameOf(uri);
     const dot: number = fileName.lastIndexOf('.');

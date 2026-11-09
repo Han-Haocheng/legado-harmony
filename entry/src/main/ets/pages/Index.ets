@@ -394,10 +394,13 @@ struct Index {
     }
     this.loading = true;
     try {
-      const imported: Book | null = await AppServices.importer.importLocalBook();
-      if (imported !== null) {
+      const importedList: Book[] = await AppServices.importer.importLocalBooks();
+      if (importedList.length === 1) {
         await this.reload();
-        this.showToast('已导入《' + imported.name + '》');
+        this.showToast('已导入《' + importedList[0].name + '》');
+      } else if (importedList.length > 1) {
+        await this.reload();
+        this.showToast('已导入 ' + importedList.length.toString() + ' 本书');
       }
     } catch (err) {
       Logger.error('import failed: ' + JSON.stringify(err));
