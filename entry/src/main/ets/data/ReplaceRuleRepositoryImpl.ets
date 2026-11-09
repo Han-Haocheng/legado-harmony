@@ -32,6 +32,10 @@ export class ReplaceRuleRepositoryImpl implements ReplaceRuleRepository {
     return list;
   }
 
+  async deleteAll(): Promise<void> {
+    await this.store.executeSql('DELETE FROM replace_rules');
+  }
+
   async insert(rule: ReplaceRule): Promise<number> {
     const args: relationalStore.ValueType[] = [
       rule.name, rule.group === null ? '' : rule.group, rule.pattern, rule.replacement,

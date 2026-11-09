@@ -7,6 +7,8 @@ import { BookshelfView } from '../view/BookshelfView';
 import { ReaderView } from '../view/ReaderView';
 import { ReplaceRuleView } from '../view/ReplaceRuleView';
 import { ReplaceRule } from '../model/ReplaceRule';
+import { Bookmark } from '../model/Bookmark';
+import { BackupService } from '../service/BackupService';
 
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
@@ -75,6 +77,83 @@ struct Index {
     } catch (err) {
       Logger.error('saveRule failed: ' + (err as Error).message);
       this.showToast('保存失败');
+    }
+  }
+
+  /** 备份与恢复入口：两个动作放一个确认框里 */
+  private openBackup(): void {
+    const params: AlertDialogParamWithButtons = {
+      title: '备份与恢复',
+      message: '导出会把书签、替换规则、阅读设置写成一个 JSON 文件；恢复会覆盖现有数据。',
+      autoCancel: true,
+      primaryButton: {
+        value: '导出备份',
+        action: () => {
+          this.doExport();
+        }
+      },
+      secondaryButton: {
+        value: '从备份恢复',
+        action: () => {
+          this.doImport();
+        }
+      }
+    };
+    this.getUIContext().showAlertDialog(params);
+  }
+
+  private async doExport(): Promise<void> {
+    this.loading = true;
+    try {
+      const host = this.getUIContext().getHostContext();
+      if (host === undefined) {
+        this.showToast('未获取到应用上下文');
+        return;
+      }
+      const bookmarks: Bookmark[] = await AppServices.bookmarks.queryAll();
+      const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
+      const config = await AppServices.settings.loadReadConfig();
+      const saved: string | null =
+        await BackupService.exportToFile(host as common.UIAbilityContext, BackupService.build(bookmarks, rules, config));
+      this.showToast(saved === null ? '已取消' : '备份已导出');
+    } catch (err) {
+      Logger.error('doExport failed: ' + (err as Error).message);
+      this.showToast('导出失败');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async doImport(): Promise<void> {
+    this.loading = true;
+    try {
+      const host = this.getUIContext().getHostContext();
+      if (host === undefined) {
+        this.showToast('未获取到应用上下文');
+        return;
+      }
+      const text: string | null = await BackupService.importFromFile(host as common.UIAbilityContext);
+      if (text === null) {
+        this.showToast('已取消');
+        return;
+      }
+      const data = BackupService.parse(text);
+      await AppServices.bookmarks.deleteAll();
+      await AppServices.replaceRules.deleteAll();
+      for (const bm of data.bookmarks) {
+        await AppServices.bookmarks.insert(bm);
+      }
+      for (const rule of data.replaceRules) {
+        await AppServices.replaceRules.insert(rule);
+      }
+      await AppServices.settings.saveReadConfig(data.readConfig);
+      this.readConfig = data.readConfig;
+      this.showToast('已恢复 ' + data.bookmarks.length.toString() + ' 条书签、' + data.replaceRules.length.toString() + ' 条规则');
+    } catch (err) {
+      Logger.error('doImport failed: ' + (err as Error).message);
+      this.showToast('恢复失败：' + (err as Error).message);
+    } finally {
+      this.loading = false;
     }
   }
 
@@ -237,6 +316,9 @@ struct Index {
           },
           onOpenReplace: () => {
             this.openReplace();
+          },
+          onBackup: () => {
+            this.openBackup();
           }
         })
       }

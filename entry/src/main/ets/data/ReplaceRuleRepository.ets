@@ -7,6 +7,9 @@ export interface ReplaceRuleRepository {
   /** 全部规则，按 sort_order 升序 */
   queryAll(): Promise<ReplaceRule[]>;
 
+  /** 清空（恢复备份用） */
+  deleteAll(): Promise<void>;
+
   /** 新增，返回 rowid */
   insert(rule: ReplaceRule): Promise<number>;
 

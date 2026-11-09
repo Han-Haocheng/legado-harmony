@@ -4,6 +4,12 @@ import { Bookmark } from '../model/Bookmark';
  * 书签存储契约。实现见 data/BookmarkRepositoryImpl.ets。
  */
 export interface BookmarkRepository {
+  /** 全部书签（备份用） */
+  queryAll(): Promise<Bookmark[]>;
+
+  /** 清空（恢复备份用） */
+  deleteAll(): Promise<void>;
+
   /** 某本书的全部书签，按章节升序 */
   queryByBook(bookUrl: string): Promise<Bookmark[]>;
 

@@ -29,6 +29,24 @@ export class BookmarkRepositoryImpl implements BookmarkRepository {
     return list;
   }
 
+  async queryAll(): Promise<Bookmark[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(
+      'SELECT ' + COLUMNS + ' FROM bookmarks ORDER BY time ASC');
+    const list: Bookmark[] = [];
+    try {
+      while (rs.goToNextRow()) {
+        list.push(this.readRow(rs));
+      }
+    } finally {
+      rs.close();
+    }
+    return list;
+  }
+
+  async deleteAll(): Promise<void> {
+    await this.store.executeSql('DELETE FROM bookmarks');
+  }
+
   async exists(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<boolean> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
       'SELECT time FROM bookmarks WHERE book_url=? AND chapter_index=? AND chapter_pos=? LIMIT 1',
