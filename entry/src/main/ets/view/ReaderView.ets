@@ -6,10 +6,13 @@ import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
 import { applyReplaceRules } from '../service/ReplaceRuleEngine';
+import { BookmarkSheet } from './BookmarkSheet';
+import { Bookmark } from '../model/Bookmark';
 import { ReplaceRule } from '../model/ReplaceRule';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
+const SHEET_BOOKMARK: number = 3;
 
 /**
  * 章节列表懒加载数据源，避免上千章一次性创建组件。
@@ -63,6 +66,7 @@ export struct ReaderView {
   /** 半模态内容类型；关闭时不变，避免收起动画期间切换内容 */
   @State sheetType: number = SHEET_TOC;
   @State sheetVisible: boolean = false;
+  @State bookmarks: Bookmark[] = [];
   @State toast: string = '';
 
   private scroller: Scroller = new Scroller();
@@ -167,6 +171,71 @@ export struct ReaderView {
     }
   }
 
+  /** 打开书签面板并刷新列表 */
+  private async openBookmarks(): Promise<void> {
+    await this.loadBookmarks();
+    this.sheetType = SHEET_BOOKMARK;
+    this.sheetVisible = true;
+  }
+
+  private async loadBookmarks(): Promise<void> {
+    try {
+      this.bookmarks = await AppServices.bookmarks.queryByBook(this.book.bookUrl);
+    } catch (err) {
+      Logger.error('loadBookmarks failed: ' + (err as Error).message);
+      this.showToast('书签加载失败');
+    }
+  }
+
+  /** 在当前章节加书签（章节级定位，chapterPos 暂为 0） */
+  private async addBookmark(): Promise<void> {
+    try {
+      const exists: boolean = await AppServices.bookmarks.exists(this.book.bookUrl, this.chapterIndex, 0);
+      if (exists) {
+        this.showToast('本章已有书签');
+        return;
+      }
+      const chapter: BookChapter = this.chapters[this.chapterIndex];
+      const bm: Bookmark = new Bookmark();
+      bm.time = Date.now();
+      bm.bookName = this.book.name;
+      bm.bookAuthor = this.book.author;
+      bm.bookUrl = this.book.bookUrl;
+      bm.chapterIndex = this.chapterIndex;
+      bm.chapterPos = 0;
+      bm.chapterName = chapter === undefined ? '' : chapter.title;
+      bm.content = this.content.length > 60 ? this.content.substring(0, 60) : this.content;
+      await AppServices.bookmarks.insert(bm);
+      await this.loadBookmarks();
+      this.showToast('已添加书签');
+    } catch (err) {
+      Logger.error('addBookmark failed: ' + (err as Error).message);
+      this.showToast('添加书签失败');
+    }
+  }
+
+  private jumpToBookmark(bm: Bookmark): void {
+    this.sheetVisible = false;
+    if (bm.chapterIndex < 0 || bm.chapterIndex >= this.chapters.length) {
+      this.showToast('章节已变化，无法跳转');
+      return;
+    }
+    this.chapterIndex = bm.chapterIndex;
+    this.loadChapter();
+    this.saveProgress();
+  }
+
+  private async deleteBookmark(bm: Bookmark): Promise<void> {
+    try {
+      await AppServices.bookmarks.delete(bm.time);
+      await this.loadBookmarks();
+      this.showToast('已删除书签');
+    } catch (err) {
+      Logger.error('deleteBookmark failed: ' + (err as Error).message);
+      this.showToast('删除书签失败');
+    }
+  }
+
   private async saveProgress(): Promise<void> {
     try {
       await AppServices.books.updateProgress(this.book.bookUrl, this.chapterIndex, 0);
@@ -261,6 +330,15 @@ export struct ReaderView {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
       .padding({ left: 8, right: 8 })
+
+      Text('书签')
+        .fontSize(15)
+        .fontColor(this.colors().accent)
+        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
+        .accessibilityText('打开书签')
+        .onClick(() => {
+          this.openBookmarks();
+        })
 
       Text('目录')
         .fontSize(15)
@@ -395,6 +473,20 @@ export struct ReaderView {
   sheetContent() {
     if (this.sheetType === SHEET_TOC) {
       this.tocContent()
+    } else if (this.sheetType === SHEET_BOOKMARK) {
+      BookmarkSheet({
+        bookmarks: this.bookmarks,
+        theme: this.config.theme,
+        onJump: (bm: Bookmark) => {
+          this.jumpToBookmark(bm);
+        },
+        onDelete: (bm: Bookmark) => {
+          this.deleteBookmark(bm);
+        },
+        onAdd: () => {
+          this.addBookmark();
+        }
+      })
     } else {
       this.settingsContent()
     }
@@ -456,7 +548,7 @@ export struct ReaderView {
     .height('100%')
     .backgroundColor(this.colors().background)
     .bindSheet(this.sheetVisible, this.sheetContent(), {
-      height: this.sheetType === SHEET_TOC ? SheetSize.LARGE : 380,
+      height: this.sheetType === SHEET_TOC ? SheetSize.LARGE : (this.sheetType === SHEET_BOOKMARK ? 420 : 380),
       dragBar: true,
       showClose: false,
       backgroundColor: this.colors().surface,
