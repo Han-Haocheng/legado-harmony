@@ -19,6 +19,21 @@ const SQL_CREATE_BOOKS: string = `CREATE TABLE IF NOT EXISTS books(
   group_id INTEGER,
   order_num INTEGER)`;
 
+const SQL_CREATE_REPLACE_RULES: string = `CREATE TABLE IF NOT EXISTS replace_rules(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  rule_group TEXT,
+  pattern TEXT,
+  replacement TEXT,
+  scope TEXT,
+  scope_title INTEGER,
+  scope_content INTEGER,
+  exclude_scope TEXT,
+  is_enabled INTEGER,
+  is_regex INTEGER,
+  timeout_millisecond INTEGER,
+  sort_order INTEGER)`;
+
 const SQL_CREATE_CHAPTERS: string = `CREATE TABLE IF NOT EXISTS chapters(
   book_url TEXT,
   chapter_index INTEGER,
@@ -45,6 +60,7 @@ export class DbHelper {
       const store: relationalStore.RdbStore = await relationalStore.getRdbStore(context, config);
       await store.executeSql(SQL_CREATE_BOOKS);
       await store.executeSql(SQL_CREATE_CHAPTERS);
+      await store.executeSql(SQL_CREATE_REPLACE_RULES);
       if (store.version !== Constants.DB_VERSION) {
         store.version = Constants.DB_VERSION;
       }

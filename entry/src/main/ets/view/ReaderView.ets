@@ -5,6 +5,8 @@ import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
+import { applyReplaceRules } from '../service/ReplaceRuleEngine';
+import { ReplaceRule } from '../model/ReplaceRule';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -135,13 +137,33 @@ export struct ReaderView {
     this.loading = true;
     try {
       const chapter: BookChapter = this.chapters[this.chapterIndex];
-      this.content = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
+      const raw: string = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
+      this.content = await this.applyReplace(raw);
     } catch (err) {
       Logger.error('loadChapter failed: ' + JSON.stringify(err));
       this.content = '';
       this.showToast('正文加载失败');
     } finally {
       this.loading = false;
+    }
+  }
+
+  /**
+   * 应用替换净化规则。规则读取或应用失败时回退到原文，不影响阅读。
+   */
+  private async applyReplace(raw: string): Promise<string> {
+    if (raw.length === 0) {
+      return raw;
+    }
+    try {
+      const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
+      if (rules.length === 0) {
+        return raw;
+      }
+      return applyReplaceRules(raw, rules, false);
+    } catch (err) {
+      Logger.error('applyReplaceRules failed: ' + (err as Error).message);
+      return raw;
     }
   }
 

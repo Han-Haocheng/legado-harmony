@@ -6,11 +6,13 @@ import { BookOrigin } from '../common/Constants';
 import { BookRepository } from '../data/BookRepository';
 import { ChapterRepository } from '../data/ChapterRepository';
 import { SettingsRepository } from '../data/SettingsRepository';
+import { ReplaceRuleRepository } from '../data/ReplaceRuleRepository';
 import { BookParser } from './BookParser';
 import { DbHelper } from '../data/DbHelper';
 import { BookRepositoryImpl } from '../data/BookRepositoryImpl';
 import { ChapterRepositoryImpl } from '../data/ChapterRepositoryImpl';
 import { SettingsRepositoryImpl } from '../data/SettingsRepositoryImpl';
+import { ReplaceRuleRepositoryImpl } from '../data/ReplaceRuleRepositoryImpl';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
 import { ImportService } from './ImportService';
@@ -24,6 +26,7 @@ export class AppServices {
   private static bookRepo: BookRepository | null = null;
   private static chapterRepo: ChapterRepository | null = null;
   private static settingsRepo: SettingsRepository | null = null;
+  private static replaceRuleRepo: ReplaceRuleRepository | null = null;
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
@@ -38,6 +41,7 @@ export class AppServices {
       AppServices.bookRepo = new BookRepositoryImpl(store);
       AppServices.chapterRepo = new ChapterRepositoryImpl(store);
       AppServices.settingsRepo = new SettingsRepositoryImpl(context);
+      AppServices.replaceRuleRepo = new ReplaceRuleRepositoryImpl(store);
       AppServices.txtParser = new TxtBookParser();
       AppServices.epubParser = new EpubBookParser();
       AppServices.importSvc = new ImportService(AppServices.bookRepo, AppServices.chapterRepo, context);
@@ -68,6 +72,13 @@ export class AppServices {
       throw new Error('AppServices not initialized');
     }
     return AppServices.settingsRepo;
+  }
+
+  static get replaceRules(): ReplaceRuleRepository {
+    if (AppServices.replaceRuleRepo === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.replaceRuleRepo;
   }
 
   static get importer(): ImportService {
