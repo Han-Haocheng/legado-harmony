@@ -8,6 +8,7 @@ import { ChapterRepository } from '../data/ChapterRepository';
 import { SettingsRepository } from '../data/SettingsRepository';
 import { ReplaceRuleRepository } from '../data/ReplaceRuleRepository';
 import { BookmarkRepository } from '../data/BookmarkRepository';
+import { BookGroupRepository } from '../data/BookGroupRepository';
 import { BookParser } from './BookParser';
 import { DbHelper } from '../data/DbHelper';
 import { BookRepositoryImpl } from '../data/BookRepositoryImpl';
@@ -15,6 +16,7 @@ import { ChapterRepositoryImpl } from '../data/ChapterRepositoryImpl';
 import { SettingsRepositoryImpl } from '../data/SettingsRepositoryImpl';
 import { ReplaceRuleRepositoryImpl } from '../data/ReplaceRuleRepositoryImpl';
 import { BookmarkRepositoryImpl } from '../data/BookmarkRepositoryImpl';
+import { BookGroupRepositoryImpl } from '../data/BookGroupRepositoryImpl';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
 import { ImportService } from './ImportService';
@@ -30,6 +32,7 @@ export class AppServices {
   private static settingsRepo: SettingsRepository | null = null;
   private static replaceRuleRepo: ReplaceRuleRepository | null = null;
   private static bookmarkRepo: BookmarkRepository | null = null;
+  private static bookGroupRepo: BookGroupRepository | null = null;
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
@@ -46,6 +49,7 @@ export class AppServices {
       AppServices.settingsRepo = new SettingsRepositoryImpl(context);
       AppServices.replaceRuleRepo = new ReplaceRuleRepositoryImpl(store);
       AppServices.bookmarkRepo = new BookmarkRepositoryImpl(store);
+      AppServices.bookGroupRepo = new BookGroupRepositoryImpl(store);
       AppServices.txtParser = new TxtBookParser();
       AppServices.epubParser = new EpubBookParser();
       AppServices.importSvc = new ImportService(AppServices.bookRepo, AppServices.chapterRepo, context);
@@ -90,6 +94,13 @@ export class AppServices {
       throw new Error('AppServices not initialized');
     }
     return AppServices.bookmarkRepo;
+  }
+
+  static get bookGroups(): BookGroupRepository {
+    if (AppServices.bookGroupRepo === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.bookGroupRepo;
   }
 
   static get importer(): ImportService {

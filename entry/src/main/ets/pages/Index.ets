@@ -9,6 +9,8 @@ import { ReplaceRuleView } from '../view/ReplaceRuleView';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { Bookmark } from '../model/Bookmark';
 import { BackupService } from '../service/BackupService';
+import { BookInfoView } from '../view/BookInfoView';
+import { BookChapter } from '../model/BookChapter';
 
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
@@ -24,6 +26,9 @@ struct Index {
   @State readConfig: ReadConfig = new ReadConfig();
   @State replaceVisible: boolean = false;
   @State replaceRules: ReplaceRule[] = [];
+  @State infoVisible: boolean = false;
+  @State infoChapters: BookChapter[] = [];
+  @State infoLoading: boolean = false;
 
   aboutToAppear(): void {
     this.initServices();
@@ -162,6 +167,11 @@ struct Index {
       this.replaceVisible = false;
       return true;
     }
+    if (this.infoVisible) {
+      this.infoVisible = false;
+      this.reload();
+      return true;
+    }
     if (this.readerVisible) {
       this.readerVisible = false;
       this.reload();
@@ -207,6 +217,36 @@ struct Index {
         this.toast = '';
       }
     }, 1800);
+  }
+
+  /** 打开书籍详情：加载目录 */
+  private async openInfo(book: Book): Promise<void> {
+    this.currentBook = Book.copyOf(book);
+    this.infoVisible = true;
+    this.infoLoading = true;
+    try {
+      this.infoChapters = await AppServices.chapters.queryAll(book.bookUrl);
+    } catch (err) {
+      Logger.error('load chapters failed: ' + (err as Error).message);
+      this.infoChapters = [];
+    } finally {
+      this.infoLoading = false;
+    }
+  }
+
+  private closeInfo(): void {
+    this.infoVisible = false;
+    this.reload();
+  }
+
+  /** 从详情页开始阅读；index < 0 表示从上次进度继续 */
+  private async startRead(index: number): Promise<void> {
+    const book: Book = Book.copyOf(this.currentBook);
+    if (index >= 0) {
+      book.durChapterIndex = index;
+    }
+    this.infoVisible = false;
+    await this.openBook(book);
   }
 
   private async openBook(book: Book): Promise<void> {
@@ -268,6 +308,7 @@ struct Index {
     try {
       await AppServices.books.delete(book.bookUrl);
       await AppServices.chapters.deleteByBook(book.bookUrl);
+      this.infoVisible = false;
       await this.reload();
       this.showToast('已删除《' + book.name + '》');
     } catch (err) {
@@ -278,7 +319,26 @@ struct Index {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
-      if (this.replaceVisible) {
+      if (this.infoVisible) {
+        BookInfoView({
+          book: this.currentBook,
+          chapters: this.infoChapters,
+          loading: this.infoLoading,
+          theme: this.readConfig.theme,
+          onBack: () => {
+            this.closeInfo();
+          },
+          onRead: () => {
+            this.startRead(-1);
+          },
+          onReadChapter: (index: number) => {
+            this.startRead(index);
+          },
+          onDelete: () => {
+            this.confirmDelete(this.currentBook);
+          }
+        })
+      } else if (this.replaceVisible) {
         ReplaceRuleView({
           rules: this.replaceRules,
           onBack: () => {
@@ -306,7 +366,7 @@ struct Index {
         BookshelfView({
           books: this.books,
           onOpen: (book: Book) => {
-            this.openBook(book);
+            this.openInfo(book);
           },
           onImport: () => {
             this.importBook();

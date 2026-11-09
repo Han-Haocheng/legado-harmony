@@ -358,6 +358,9 @@ export struct ReaderView {
   private applyConfig(next: ReadConfig): void {
     this.config = next;
     this.persistConfig(next);
+    // 字号/行距/边距变了，已有分页作废
+    this.pageIndex = 0;
+    this.paginateChapter();
   }
 
   private async persistConfig(next: ReadConfig): Promise<void> {
@@ -567,7 +570,7 @@ export struct ReaderView {
         Stack() {
           if (this.pages.length > 0) {
             Column() {
-              if (this.config.showChapterTitle) {
+              if (this.config.showChapterTitle && this.pageIndex === 0) {
                 Text(this.currentTitle())
                   .width('100%')
                   .fontSize(this.config.fontSize + 4)
