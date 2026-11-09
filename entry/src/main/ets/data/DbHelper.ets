@@ -19,6 +19,17 @@ const SQL_CREATE_BOOKS: string = `CREATE TABLE IF NOT EXISTS books(
   group_id INTEGER,
   order_num INTEGER)`;
 
+const SQL_CREATE_BOOKMARKS: string = `CREATE TABLE IF NOT EXISTS bookmarks(
+  time INTEGER PRIMARY KEY,
+  book_name TEXT,
+  book_author TEXT,
+  book_url TEXT,
+  chapter_index INTEGER,
+  chapter_pos INTEGER,
+  chapter_name TEXT,
+  book_text TEXT,
+  content TEXT)`;
+
 const SQL_CREATE_REPLACE_RULES: string = `CREATE TABLE IF NOT EXISTS replace_rules(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT,
@@ -61,6 +72,7 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_BOOKS);
       await store.executeSql(SQL_CREATE_CHAPTERS);
       await store.executeSql(SQL_CREATE_REPLACE_RULES);
+      await store.executeSql(SQL_CREATE_BOOKMARKS);
       if (store.version !== Constants.DB_VERSION) {
         store.version = Constants.DB_VERSION;
       }
