@@ -17,7 +17,12 @@ Legado: loadReplaceRules failed: AppServices not initialized
 **已修**：`data/DbHelper.ets` 的 `openStore` 捕获 14800017，删除旧库后重建。
 旧库对本应用本来就不可读，删除不损失可用数据。
 
-**验证状态**：干净安装已验证正常；「覆盖安装」场景的恢复逻辑待真机复核。
+**验证状态**（2026-11-10 真机，CMM-AL10 / API 26）：
+
+1. 干净安装：0 条初始化错误，净化页可用
+2. 覆盖安装复现：先装同 bundle 的社区移植包并启动（它建库），再覆盖安装本版本 →
+   日志 `RdbStore config changed (14800017), recreating: legado.db` → `DbHelper init success, version=1`，
+   之后 0 条 `AppServices not initialized`，净化页正常打开
 
 ## 2. 阅读器 / 书签路径未做真机自动化验证
 
