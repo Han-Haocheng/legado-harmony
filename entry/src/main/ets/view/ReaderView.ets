@@ -8,6 +8,9 @@ import { SettingsSheet } from './SettingsSheet';
 import { applyReplaceRules } from '../service/ReplaceRuleEngine';
 import { BookmarkSheet } from './BookmarkSheet';
 import { Bookmark } from '../model/Bookmark';
+import { ReaderPage } from '../reader/model/ReaderPage';
+import { ReaderPaginator, ReaderPaginationConfig } from '../reader/layout/ReaderPaginator';
+import { TextLayoutService } from '../service/TextLayoutService';
 import { ReplaceRule } from '../model/ReplaceRule';
 
 const SHEET_TOC: number = 1;
@@ -67,6 +70,11 @@ export struct ReaderView {
   @State sheetType: number = SHEET_TOC;
   @State sheetVisible: boolean = false;
   @State bookmarks: Bookmark[] = [];
+  /** 分页结果；为空时回退到滚动模式 */
+  @State pages: ReaderPage[] = [];
+  @State pageIndex: number = 0;
+  private areaWidthPx: number = 0;
+  private areaHeightPx: number = 0;
   @State toast: string = '';
 
   private scroller: Scroller = new Scroller();
@@ -143,6 +151,9 @@ export struct ReaderView {
       const chapter: BookChapter = this.chapters[this.chapterIndex];
       const raw: string = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
       this.content = await this.applyReplace(raw);
+      this.pages = [];
+      this.pageIndex = 0;
+      this.paginateChapter();
     } catch (err) {
       Logger.error('loadChapter failed: ' + JSON.stringify(err));
       this.content = '';
@@ -236,9 +247,65 @@ export struct ReaderView {
     }
   }
 
+  /**
+   * 把当前正文排版成页。尺寸未知或测量失败时清空 pages，界面回退到滚动模式。
+   */
+  private paginateChapter(): void {
+    if (this.content.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
+      this.pages = [];
+      return;
+    }
+    try {
+      const density: number = TextLayoutService.densityPx();
+      const fontSizePx: number = this.config.fontSize * density;
+      const lineHeightPx: number = fontSizePx * this.config.lineHeight;
+      const padPx: number = this.config.pagePadding * density;
+      const blocks = TextLayoutService.buildBlocks(
+        this.getUIContext(), this.content, fontSizePx, lineHeightPx, 0xff111111);
+      const config = new ReaderPaginationConfig({
+        chapterIndex: this.chapterIndex,
+        chapterTitle: this.currentTitle(),
+        viewportWidthPx: Math.round(this.areaWidthPx),
+        viewportHeightPx: Math.round(this.areaHeightPx),
+        paddingLeftPx: padPx,
+        paddingTopPx: padPx,
+        paddingRightPx: padPx,
+        paddingBottomPx: padPx,
+        lineHeightPx: lineHeightPx,
+        baselineOffsetPx: lineHeightPx * 0.8
+      });
+      const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
+      this.pages = result;
+      if (this.pageIndex >= result.length) {
+        this.pageIndex = Math.max(result.length - 1, 0);
+      }
+    } catch (err) {
+      Logger.error('paginate failed: ' + (err as Error).message);
+      this.pages = [];
+    }
+  }
+
+  private prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex -= 1;
+      this.saveProgress();
+      return;
+    }
+    this.goChapter(-1);
+  }
+
+  private nextPage(): void {
+    if (this.pageIndex + 1 < this.pages.length) {
+      this.pageIndex += 1;
+      this.saveProgress();
+      return;
+    }
+    this.goChapter(1);
+  }
+
   private async saveProgress(): Promise<void> {
     try {
-      await AppServices.books.updateProgress(this.book.bookUrl, this.chapterIndex, 0);
+      await AppServices.books.updateProgress(this.book.bookUrl, this.chapterIndex, this.pageIndex);
     } catch (err) {
       Logger.error('saveProgress failed: ' + JSON.stringify(err));
     }
@@ -497,7 +564,49 @@ export struct ReaderView {
       Column() {
         this.topBar()
 
-        Scroll(this.scroller) {
+        Stack() {
+          if (this.pages.length > 0) {
+            Column() {
+              if (this.config.showChapterTitle) {
+                Text(this.currentTitle())
+                  .width('100%')
+                  .fontSize(this.config.fontSize + 4)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.colors().text)
+                  .margin({ bottom: 12 })
+              }
+              Text(this.pages[this.pageIndex].text)
+                .width('100%')
+                .fontSize(this.config.fontSize)
+                .lineHeight(this.config.fontSize * this.config.lineHeight)
+                .fontColor(this.colors().text)
+            }
+            .width('100%')
+            .height('100%')
+            .alignItems(HorizontalAlign.Start)
+            .padding(this.config.pagePadding)
+
+            Row() {
+              Column()
+                .width('34%')
+                .height('100%')
+                .onClick(() => {
+                  this.prevPage();
+                })
+              Column()
+                .layoutWeight(1)
+                .height('100%')
+              Column()
+                .width('34%')
+                .height('100%')
+                .onClick(() => {
+                  this.nextPage();
+                })
+            }
+            .width('100%')
+            .height('100%')
+          } else {
+            Scroll(this.scroller) {
           Column() {
             if (this.config.showChapterTitle) {
               Text(this.currentTitle())
@@ -524,10 +633,23 @@ export struct ReaderView {
           .alignItems(HorizontalAlign.Start)
           .padding(this.config.pagePadding)
         }
+            .width('100%')
+            .height('100%')
+            .scrollBar(BarState.Off)
+          }
+        }
         .width('100%')
         .layoutWeight(1)
-        .scrollBar(BarState.Off)
         .backgroundColor(this.colors().background)
+        .onAreaChange((oldValue: Area, newValue: Area) => {
+          const w: number = Number(newValue.width) * TextLayoutService.densityPx();
+          const h: number = Number(newValue.height) * TextLayoutService.densityPx();
+          if (w > 0 && h > 0 && (Math.abs(w - this.areaWidthPx) > 2 || Math.abs(h - this.areaHeightPx) > 2)) {
+            this.areaWidthPx = w;
+            this.areaHeightPx = h;
+            this.paginateChapter();
+          }
+        })
 
         this.bottomBar()
       }
