@@ -14,3 +14,6 @@ local.properties
 *.csr
 .idea/
 *.iml
+
+# lint 临时日志
+.arkts-lint.log
