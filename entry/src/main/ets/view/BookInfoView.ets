@@ -22,6 +22,7 @@ export struct BookInfoView {
   onRead: () => void = () => {};
   onReadChapter: (index: number) => void = () => {};
   onDelete: () => void = () => {};
+  onMoveGroup: () => void = () => {};
 
   private colors(): ThemeColors {
     return AppTheme.colorsOf(this.theme);
@@ -126,6 +127,15 @@ export struct BookInfoView {
         .layoutWeight(1)
         .padding({ left: 4, right: 4 })
         .accessibilityText('书名 ' + this.book.name)
+
+      Text('分组')
+        .fontSize(15)
+        .fontColor(this.colors().accent)
+        .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+        .accessibilityText('移动到分组')
+        .onClick(() => {
+          this.onMoveGroup();
+        })
 
       Text('删除')
         .fontSize(15)

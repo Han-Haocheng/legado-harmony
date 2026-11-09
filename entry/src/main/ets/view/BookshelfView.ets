@@ -1,5 +1,6 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { Book } from '../model/Book';
+import { BookGroup } from '../model/BookGroup';
 import { ReadTheme } from '../common/Constants';
 import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
@@ -18,6 +19,10 @@ export struct BookshelfView {
   onDelete: (book: Book) => void = () => {};
   onOpenReplace: () => void = () => {};
   onBackup: () => void = () => {};
+  @Prop groups: BookGroup[];
+  @Prop currentGroupId: number;
+  onSelectGroup: (groupId: number) => void = () => {};
+  onCreateGroup: () => void = () => {};
 
   private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
 
@@ -50,6 +55,20 @@ export struct BookshelfView {
   private progressText(book: Book): string {
     const current: number = book.durChapterIndex + 1;
     return current.toString() + '/' + book.totalChapterNum.toString();
+  }
+
+  @Builder
+  groupChip(groupId: number, label: string) {
+    Text(label)
+      .fontSize(14)
+      .fontColor(this.currentGroupId === groupId ? '#FFFFFF' : this.colors.text)
+      .backgroundColor(this.currentGroupId === groupId ? this.colors.accent : this.colors.background)
+      .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+      .borderRadius(14)
+      .accessibilityText('分组 ' + label)
+      .onClick(() => {
+        this.onSelectGroup(groupId);
+      })
   }
 
   @Builder
@@ -142,6 +161,32 @@ export struct BookshelfView {
       .width('100%')
       .height(56)
       .padding({ left: 16, right: 16 })
+      .backgroundColor(this.colors.surface)
+
+      // 分组标签：全部 + 各分组 + 新建
+      Scroll() {
+        Row({ space: 8 }) {
+          this.groupChip(0, '全部')
+          ForEach(this.groups, (group: BookGroup) => {
+            this.groupChip(group.groupId, group.groupName)
+          }, (group: BookGroup) => group.groupId.toString())
+          Text('+')
+            .fontSize(15)
+            .fontColor(this.colors.accent)
+            .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+            .borderRadius(14)
+            .border({ width: 1, color: this.colors.accent })
+            .accessibilityText('新建分组')
+            .onClick(() => {
+              this.onCreateGroup();
+            })
+        }
+        .padding({ left: 16, right: 16 })
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .width('100%')
+      .height(44)
       .backgroundColor(this.colors.surface)
 
       if (this.books.length === 0) {

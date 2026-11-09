@@ -11,6 +11,7 @@ import { Bookmark } from '../model/Bookmark';
 import { BackupService } from '../service/BackupService';
 import { BookInfoView } from '../view/BookInfoView';
 import { BookChapter } from '../model/BookChapter';
+import { BookGroup } from '../model/BookGroup';
 
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
@@ -29,6 +30,13 @@ struct Index {
   @State infoVisible: boolean = false;
   @State infoChapters: BookChapter[] = [];
   @State infoLoading: boolean = false;
+  @State groups: BookGroup[] = [];
+  @State currentGroupId: number = 0;
+  /** 全量书架，books 是它在当前分组下的投影 */
+  @State allBooks: Book[] = [];
+  @State groupEditorVisible: boolean = false;
+  @State groupDraft: string = '';
+  @State groupPickerVisible: boolean = false;
 
   aboutToAppear(): void {
     this.initServices();
@@ -203,10 +211,77 @@ struct Index {
     try {
       const list: Book[] = await AppServices.books.queryAll();
       list.sort((a: Book, b: Book) => b.durChapterTime - a.durChapterTime);
-      this.books = list;
+      this.allBooks = list;
+      await this.loadGroups();
+      this.applyGroupFilter();
     } catch (err) {
       Logger.error('reload failed: ' + JSON.stringify(err));
       this.showToast('读取书架失败');
+    }
+  }
+
+  private async loadGroups(): Promise<void> {
+    try {
+      this.groups = await AppServices.bookGroups.queryAll();
+    } catch (err) {
+      Logger.error('loadGroups failed: ' + (err as Error).message);
+      this.groups = [];
+    }
+  }
+
+  /** 当前分组下的书籍投影；分组被删或不存在时回退到全部 */
+  private applyGroupFilter(): void {
+    if (this.currentGroupId === 0) {
+      this.books = this.allBooks;
+      return;
+    }
+    const target: Book[] = this.allBooks.filter((b: Book) => b.groupId === this.currentGroupId);
+    this.books = target;
+  }
+
+  private selectGroup(groupId: number): void {
+    this.currentGroupId = groupId;
+    this.applyGroupFilter();
+  }
+
+  private openGroupPicker(): void {
+    this.groupPickerVisible = true;
+  }
+
+  /** 把当前书移到指定分组 */
+  private async moveToGroup(groupId: number): Promise<void> {
+    try {
+      await AppServices.bookGroups.moveBook(this.currentBook.bookUrl, groupId);
+      this.groupPickerVisible = false;
+      await this.reload();
+      this.showToast('已移动');
+    } catch (err) {
+      Logger.error('moveToGroup failed: ' + (err as Error).message);
+      this.showToast('移动失败');
+    }
+  }
+
+  private openGroupEditor(): void {
+    this.groupDraft = '';
+    this.groupEditorVisible = true;
+  }
+
+  private async saveGroup(): Promise<void> {
+    const name: string = this.groupDraft.trim();
+    if (name.length === 0) {
+      return;
+    }
+    try {
+      const group: BookGroup = new BookGroup();
+      group.groupName = name;
+      group.order = this.groups.length;
+      await AppServices.bookGroups.insert(group);
+      this.groupEditorVisible = false;
+      await this.loadGroups();
+      this.showToast('已创建分组');
+    } catch (err) {
+      Logger.error('saveGroup failed: ' + (err as Error).message);
+      this.showToast('创建分组失败');
     }
   }
 
@@ -336,6 +411,9 @@ struct Index {
           },
           onDelete: () => {
             this.confirmDelete(this.currentBook);
+          },
+          onMoveGroup: () => {
+            this.openGroupPicker();
           }
         })
       } else if (this.replaceVisible) {
@@ -365,6 +443,14 @@ struct Index {
       } else {
         BookshelfView({
           books: this.books,
+          groups: this.groups,
+          currentGroupId: this.currentGroupId,
+          onSelectGroup: (groupId: number) => {
+            this.selectGroup(groupId);
+          },
+          onCreateGroup: () => {
+            this.openGroupEditor();
+          },
           onOpen: (book: Book) => {
             this.openInfo(book);
           },
@@ -412,5 +498,104 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .bindSheet(this.groupPickerVisible, this.groupPicker(), {
+      height: 360,
+      dragBar: true,
+      showClose: false,
+      onDisappear: () => {
+        this.groupPickerVisible = false;
+      }
+    })
+    .bindSheet(this.groupEditorVisible, this.groupEditor(), {
+      height: 260,
+      dragBar: true,
+      showClose: false,
+      onDisappear: () => {
+        this.groupEditorVisible = false;
+      }
+    })
+  }
+
+  @Builder
+  groupPicker() {
+    Column({ space: 8 }) {
+      Text('移动到分组')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+        .margin({ bottom: 4 })
+      List() {
+        ListItem() {
+          this.groupPickerRow(0, '全部')
+        }
+        ForEach(this.groups, (group: BookGroup) => {
+          ListItem() {
+            this.groupPickerRow(group.groupId, group.groupName)
+          }
+        }, (group: BookGroup) => group.groupId.toString())
+      }
+      .layoutWeight(1)
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+  }
+
+  @Builder
+  groupPickerRow(groupId: number, label: string) {
+    Row() {
+      Text(label)
+        .fontSize(15)
+        .fontColor(this.currentBook.groupId === groupId ? '#C0633F' : '#333333')
+        .layoutWeight(1)
+      if (this.currentBook.groupId === groupId) {
+        Text('当前')
+          .fontSize(12)
+          .fontColor('#C0633F')
+      }
+    }
+    .width('100%')
+    .height(48)
+    .accessibilityText('分组 ' + label)
+    .onClick(() => {
+      this.moveToGroup(groupId);
+    })
+  }
+
+  @Builder
+  groupEditor() {
+    Column({ space: 12 }) {
+      Text('新建分组')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+      TextInput({ placeholder: '分组名称', text: this.groupDraft })
+        .height(44)
+        .onChange((value: string) => {
+          this.groupDraft = value;
+        })
+      Row({ space: 12 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .backgroundColor('#F0EDE8')
+          .fontColor('#333333')
+          .onClick(() => {
+            this.groupEditorVisible = false;
+          })
+        Button('保存')
+          .layoutWeight(1)
+          .height(44)
+          .enabled(this.groupDraft.trim().length > 0)
+          .onClick(() => {
+            this.saveGroup();
+          })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
   }
 }
