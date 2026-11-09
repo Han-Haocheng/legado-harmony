@@ -110,6 +110,7 @@ export class ImportService {
 
     if (book.originType === BookOrigin.LOCAL_EPUB) {
       book.author = await this.epubParser.readAuthor(book);
+      book.coverPath = await this.epubParser.readCover(book);
     }
 
     const parser: BookParser = book.originType === BookOrigin.LOCAL_EPUB ? this.epubParser : this.txtParser;

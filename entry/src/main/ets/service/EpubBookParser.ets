@@ -32,6 +32,10 @@ class OpfDocument {
   ncxHref: string = '';
   navHref: string = '';
   author: string = '';
+  /** <meta name="cover" content="..."> 指向的 manifest id */
+  coverId: string = '';
+  /** manifest 里 properties 含 cover-image 的条目 href */
+  coverHref: string = '';
 }
 
 /**
@@ -195,6 +199,49 @@ export class EpubBookParser implements BookParser {
   }
 
   /** 解压到缓存目录（已解压则直接复用） */
+  /**
+   * 提取封面到缓存目录，返回沙箱内封面路径；没有封面返回空串。
+   * 支持 EPUB2 的 <meta name="cover"> 与 EPUB3 的 properties="cover-image"。
+   */
+  async readCover(book: Book): Promise<string> {
+    try {
+      const dir: string = await this.ensureExtracted(book);
+      const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
+      if (opfRel.length === 0) {
+        return '';
+      }
+      const opf: OpfDocument = EpubBookParser.parseOpf(dir + '/' + opfRel);
+      if (opf.coverHref.length === 0) {
+        return '';
+      }
+      const opfDir: string = EpubBookParser.dirName(opfRel);
+      const src: string = dir + '/' + EpubBookParser.resolvePath(opfDir, opf.coverHref);
+      if (!fileIo.accessSync(src)) {
+        return '';
+      }
+      const coverDir: string = EpubBookParser.cacheRoot + '/covers';
+      if (!fileIo.accessSync(coverDir)) {
+        fileIo.mkdirSync(coverDir, true);
+      }
+      const ext: string = EpubBookParser.extensionOf(opf.coverHref);
+      const dest: string = coverDir + '/' + EpubBookParser.hashOf(book.bookUrl) + ext;
+      fileIo.copyFileSync(src, dest);
+      return dest;
+    } catch (err) {
+      Logger.warn('readCover failed: ' + (err as Error).message);
+      return '';
+    }
+  }
+
+  private static extensionOf(path: string): string {
+    const dot: number = path.lastIndexOf('.');
+    if (dot < 0 || dot === path.length - 1) {
+      return '.jpg';
+    }
+    const ext: string = path.substring(dot);
+    return ext.length <= 5 ? ext : '.jpg';
+  }
+
   private async ensureExtracted(book: Book): Promise<string> {
     const root: string = EpubBookParser.cacheRoot;
     if (root.length === 0) {
@@ -272,6 +319,15 @@ export class EpubBookParser implements BookParser {
           if (properties !== undefined && properties.indexOf('nav') >= 0 && opf.navHref.length === 0) {
             opf.navHref = item.href;
           }
+          if (properties !== undefined && properties.indexOf('cover-image') >= 0 && opf.coverHref.length === 0) {
+            opf.coverHref = item.href;
+          }
+        }
+      } else if (name === 'meta') {
+        const metaName = attrs.get('name');
+        const content = attrs.get('content');
+        if (metaName === 'cover' && content !== undefined) {
+          opf.coverId = content;
         }
       } else if (name === 'spine') {
         const toc = attrs.get('toc');
@@ -292,6 +348,13 @@ export class EpubBookParser implements BookParser {
     };
     EpubBookParser.walkXml(opfPath, sink);
     opf.author = author.trim();
+    // meta 指向的 id 优先于 properties 标记
+    if (opf.coverId.length > 0) {
+      const coverItem = opf.manifest.get(opf.coverId);
+      if (coverItem !== undefined) {
+        opf.coverHref = coverItem.href;
+      }
+    }
     return opf;
   }
 

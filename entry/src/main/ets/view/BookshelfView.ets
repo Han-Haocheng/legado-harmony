@@ -118,6 +118,12 @@ export struct BookshelfView {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
+        if (book.coverPath.length > 0) {
+          Image(this.coverUri(book))
+            .width('100%')
+            .height('100%')
+            .objectFit(ImageFit.Cover)
+        }
       }
       .width(40)
       .height(54)
