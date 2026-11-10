@@ -85,6 +85,27 @@ const SQL_CREATE_BOOKMARKS: string = `CREATE TABLE IF NOT EXISTS bookmarks(
   book_text TEXT,
   content TEXT)`;
 
+/**
+ * book_markings 建表语句。划线/笔记是本端新增能力，列名 snake_case，
+ * 字段与上游 data/entities/BookMarking.kt 对应：time 为主键（创建时间毫秒），
+ * bookText / content / note 平铺存储（锚点与样式序列化留待真正的文本划线上线时再评估）。
+ * 新表（不是老库补列），CREATE TABLE IF NOT EXISTS 每次 init 幂等执行即可，不需要 guarded ALTER。
+ */
+const SQL_CREATE_BOOK_MARKINGS: string = `CREATE TABLE IF NOT EXISTS book_markings(
+  time INTEGER PRIMARY KEY,
+  book_name TEXT,
+  book_author TEXT,
+  book_url TEXT,
+  chapter_index INTEGER,
+  chapter_pos INTEGER,
+  chapter_name TEXT,
+  book_text TEXT,
+  content TEXT,
+  note TEXT)`;
+
+const SQL_CREATE_BOOK_MARKINGS_INDEX: string =
+  'CREATE INDEX IF NOT EXISTS idx_book_markings_book ON book_markings(book_url, chapter_index)';
+
 const SQL_CREATE_REPLACE_RULES: string = `CREATE TABLE IF NOT EXISTS replace_rules(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT,
@@ -147,6 +168,8 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_CHAPTERS);
       await store.executeSql(SQL_CREATE_REPLACE_RULES);
       await store.executeSql(SQL_CREATE_BOOKMARKS);
+      await store.executeSql(SQL_CREATE_BOOK_MARKINGS);
+      await store.executeSql(SQL_CREATE_BOOK_MARKINGS_INDEX);
       await store.executeSql(SQL_CREATE_BOOK_GROUPS);
       await store.executeSql(SQL_CREATE_TXT_TOC_RULES);
       // 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，重复执行会抛错，忽略即可

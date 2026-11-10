@@ -7,6 +7,7 @@ import { ChapterRepository } from '../data/ChapterRepository';
 import { SettingsRepository } from '../data/SettingsRepository';
 import { ReplaceRuleRepository } from '../data/ReplaceRuleRepository';
 import { BookmarkRepository } from '../data/BookmarkRepository';
+import { BookMarkingRepository } from '../data/BookMarkingRepository';
 import { BookGroupRepository } from '../data/BookGroupRepository';
 import { TxtTocRuleRepository } from '../data/TxtTocRuleRepository';
 import { BookParser } from './BookParser';
@@ -16,6 +17,7 @@ import { ChapterRepositoryImpl } from '../data/ChapterRepositoryImpl';
 import { SettingsRepositoryImpl } from '../data/SettingsRepositoryImpl';
 import { ReplaceRuleRepositoryImpl } from '../data/ReplaceRuleRepositoryImpl';
 import { BookmarkRepositoryImpl } from '../data/BookmarkRepositoryImpl';
+import { BookMarkingRepositoryImpl } from '../data/BookMarkingRepositoryImpl';
 import { BookGroupRepositoryImpl } from '../data/BookGroupRepositoryImpl';
 import { TxtTocRuleRepositoryImpl } from '../data/TxtTocRuleRepositoryImpl';
 import { TxtBookParser } from './TxtBookParser';
@@ -33,6 +35,7 @@ export class AppServices {
   private static settingsRepo: SettingsRepository | null = null;
   private static replaceRuleRepo: ReplaceRuleRepository | null = null;
   private static bookmarkRepo: BookmarkRepository | null = null;
+  private static markingRepo: BookMarkingRepository | null = null;
   private static bookGroupRepo: BookGroupRepository | null = null;
   private static txtTocRuleRepo: TxtTocRuleRepository | null = null;
   private static importSvc: ImportService | null = null;
@@ -51,6 +54,7 @@ export class AppServices {
       AppServices.settingsRepo = new SettingsRepositoryImpl(context);
       AppServices.replaceRuleRepo = new ReplaceRuleRepositoryImpl(store);
       AppServices.bookmarkRepo = new BookmarkRepositoryImpl(store);
+      AppServices.markingRepo = new BookMarkingRepositoryImpl(store);
       AppServices.bookGroupRepo = new BookGroupRepositoryImpl(store);
       AppServices.txtTocRuleRepo = new TxtTocRuleRepositoryImpl(store);
       AppServices.txtParser = new TxtBookParser();
@@ -97,6 +101,13 @@ export class AppServices {
       throw new Error('AppServices not initialized');
     }
     return AppServices.bookmarkRepo;
+  }
+
+  static get markings(): BookMarkingRepository {
+    if (AppServices.markingRepo === null) {
+      throw new Error('AppServices not initialized');
+    }
+    return AppServices.markingRepo;
   }
 
   static get bookGroups(): BookGroupRepository {

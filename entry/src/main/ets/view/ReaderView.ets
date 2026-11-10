@@ -10,6 +10,8 @@ import { createContentProcessor } from '../service/BookContentAdapter';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { BookmarkSheet } from './BookmarkSheet';
 import { Bookmark } from '../model/Bookmark';
+import { MarkingSheet } from './MarkingSheet';
+import { BookMarking } from '../model/BookMarking';
 import { ReaderPage } from '../reader/model/ReaderPage';
 import { ReaderPaginator, ReaderPaginationConfig } from '../reader/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
@@ -19,6 +21,7 @@ const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
 const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
+const SHEET_MARKING: number = 5;
 
 /**
  * 章节列表懒加载数据源，避免上千章一次性创建组件。
@@ -73,6 +76,7 @@ export struct ReaderView {
   @State sheetType: number = SHEET_TOC;
   @State sheetVisible: boolean = false;
   @State bookmarks: Bookmark[] = [];
+  @State markings: BookMarking[] = [];
   @State searchKeyword: string = '';
   @State searchResults: SearchResult[] = [];
   @State searching: boolean = false;
@@ -287,6 +291,97 @@ export struct ReaderView {
     }
   }
 
+  /** 打开划线笔记面板并刷新列表 */
+  private async openMarkings(): Promise<void> {
+    await this.loadMarkings();
+    this.sheetType = SHEET_MARKING;
+    this.sheetVisible = true;
+  }
+
+  private async loadMarkings(): Promise<void> {
+    try {
+      this.markings = await AppServices.markings.queryByBook(this.book.bookUrl);
+    } catch (err) {
+      Logger.error('loadMarkings failed: ' + (err as Error).message);
+      this.showToast('划线加载失败');
+    }
+  }
+
+  /** 本章第一段（非空行）；占位实现把它当作整章划线的摘录 */
+  private firstParagraph(): string {
+    const lines: string[] = this.content.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const text: string = lines[i].trim();
+      if (text.length > 0) {
+        return text;
+      }
+    }
+    return '';
+  }
+
+  /**
+   * 占位：整章划线。真正的文本选择（长按选区 → 划线段落）后续再做，
+   * 这里先取本章第一段作为 bookText、段首偏移作为 chapterPos 把链路跑通。
+   */
+  private async addChapterMarking(): Promise<void> {
+    if (this.chapters.length === 0) {
+      this.showToast('章节未加载');
+      return;
+    }
+    const excerpt: string = this.firstParagraph();
+    if (excerpt.length === 0) {
+      this.showToast('本章暂无内容');
+      return;
+    }
+    try {
+      const existing: BookMarking[] = await AppServices.markings.queryByChapter(this.book.bookUrl, this.chapterIndex);
+      for (let i = 0; i < existing.length; i++) {
+        if (existing[i].bookText === excerpt) {
+          this.showToast('本章已划线');
+          return;
+        }
+      }
+      const chapter: BookChapter = this.chapters[this.chapterIndex];
+      const marking: BookMarking = new BookMarking();
+      marking.time = Date.now();
+      marking.bookName = this.book.name;
+      marking.bookAuthor = this.book.author;
+      marking.bookUrl = this.book.bookUrl;
+      marking.chapterIndex = this.chapterIndex;
+      marking.chapterPos = Math.max(this.content.indexOf(excerpt), 0);
+      marking.chapterName = chapter === undefined ? '' : chapter.title;
+      marking.bookText = excerpt;
+      await AppServices.markings.insert(marking);
+      await this.loadMarkings();
+      this.showToast('已划线本章');
+    } catch (err) {
+      Logger.error('addChapterMarking failed: ' + (err as Error).message);
+      this.showToast('划线失败');
+    }
+  }
+
+  private jumpToMarking(marking: BookMarking): void {
+    this.sheetVisible = false;
+    if (marking.chapterIndex < 0 || marking.chapterIndex >= this.chapters.length) {
+      this.showToast('章节已变化，无法跳转');
+      return;
+    }
+    this.chapterIndex = marking.chapterIndex;
+    this.loadChapter();
+    this.saveProgress();
+  }
+
+  private async deleteMarking(marking: BookMarking): Promise<void> {
+    try {
+      await AppServices.markings.delete(marking.time);
+      await this.loadMarkings();
+      this.showToast('已删除划线');
+    } catch (err) {
+      Logger.error('deleteMarking failed: ' + (err as Error).message);
+      this.showToast('删除划线失败');
+    }
+  }
+
   /**
    * 把当前正文排版成页。尺寸未知或测量失败时清空 pages，界面回退到滚动模式。
    */
@@ -453,6 +548,15 @@ export struct ReaderView {
         .accessibilityText('打开书签')
         .onClick(() => {
           this.openBookmarks();
+        })
+
+      Text('划线')
+        .fontSize(15)
+        .fontColor(this.colors().accent)
+        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
+        .accessibilityText('打开划线笔记')
+        .onClick(() => {
+          this.openMarkings();
         })
 
       Text('目录')
@@ -653,6 +757,17 @@ export struct ReaderView {
     .padding({ left: 16, right: 16, top: 12 })
   }
 
+  /** 目录/搜索之外的半模态高度：书签 420、划线 460、设置 380 */
+  private sheetHeight(): number {
+    if (this.sheetType === SHEET_BOOKMARK) {
+      return 420;
+    }
+    if (this.sheetType === SHEET_MARKING) {
+      return 460;
+    }
+    return 380;
+  }
+
   @Builder
   sheetContent() {
     if (this.sheetType === SHEET_TOC) {
@@ -671,6 +786,20 @@ export struct ReaderView {
         },
         onAdd: () => {
           this.addBookmark();
+        }
+      })
+    } else if (this.sheetType === SHEET_MARKING) {
+      MarkingSheet({
+        markings: this.markings,
+        theme: this.config.theme,
+        onJump: (marking: BookMarking) => {
+          this.jumpToMarking(marking);
+        },
+        onDelete: (marking: BookMarking) => {
+          this.deleteMarking(marking);
+        },
+        onAdd: () => {
+          this.addChapterMarking();
         }
       })
     } else {
@@ -789,7 +918,7 @@ export struct ReaderView {
     .height('100%')
     .backgroundColor(this.colors().background)
     .bindSheet(this.sheetVisible, this.sheetContent(), {
-      height: (this.sheetType === SHEET_TOC || this.sheetType === SHEET_SEARCH) ? SheetSize.LARGE : (this.sheetType === SHEET_BOOKMARK ? 420 : 380),
+      height: (this.sheetType === SHEET_TOC || this.sheetType === SHEET_SEARCH) ? SheetSize.LARGE : this.sheetHeight(),
       dragBar: true,
       showClose: false,
       backgroundColor: this.colors().surface,
