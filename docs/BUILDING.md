@@ -75,3 +75,27 @@ node <repo>/.ohos-tools/node_modules/@ohos/hvigor/bin/hvigor.js \
 | `00308018 SDK management mode has changed` | SDK 组件没放在 `<version>/` 子目录 | 见 §2 目录结构 |
 | `00306042 Specification Limit Violation` | API ≥ 26 的 SDK 版本号必须写成字符串 | `compileSdkVersion: "26.0.0"` |
 | `00303060` syscap 交集为空 | `deviceTypes` 写了 `phone` | OpenHarmony SDK 只认 `default/tablet/2in1/tv/wearable/liteWearable` |
+
+## 本地签名（自动化）
+
+HAP 需要签名才能安装。除了用 HoKit 图形界面，也可以直接用 SDK 自带的
+`hap-sign-tool.jar` 命令行签名——所需材料 HoKit 已经准备在本机：
+
+| 材料 | 位置 |
+| --- | --- |
+| keystore（私钥） | HoKit 应用包内 `assets/tools/sign/store/ho-kit.p12`，别名 `hokit` |
+| 证书链 | `~/.config/ho-kit/sign/certs/hokit_debug_<账号ID>_<有效期>.cer`（根/中间/叶子三张） |
+| 授权文件 | `~/.config/ho-kit/sign/provisions/<bundleName>_<账号ID>_<hash>.p7b` |
+
+签名命令：
+
+```bash
+java -jar <hap-sign-tool.jar> sign-app \
+  -keyAlias hokit -keyPwd <pwd> -keystorePwd <pwd> \
+  -signCode 1 -signAlg SHA256withECDSA -mode localSign \
+  -appCertFile <证书链.cer> -profileFile <授权.p7b> -keystoreFile <ho-kit.p12> \
+  -inFile <unsigned.hap> -outFile <signed.hap>
+```
+
+注意：keystore 里的自签证书和 `.cer` 里的叶子证书**公钥相同、指纹不同**（前者是本地自签，
+后者是 AGC 用同一把公钥签发的），所以必须用 `.cer` 而不是 p12 里的证书去签。

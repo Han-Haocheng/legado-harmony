@@ -13,6 +13,12 @@ import { BookInfoView } from '../view/BookInfoView';
 import { BookChapter } from '../model/BookChapter';
 import { BookGroup } from '../model/BookGroup';
 
+/** 底部面板类型 */
+const SHEET_BACKUP: number = 1;
+const SHEET_EDIT_BOOK: number = 2;
+const SHEET_GROUP_PICKER: number = 3;
+const SHEET_GROUP_EDITOR: number = 4;
+
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
  */
@@ -34,15 +40,13 @@ struct Index {
   @State currentGroupId: number = 0;
   /** 全量书架，books 是它在当前分组下的投影 */
   @State allBooks: Book[] = [];
-  @State groupEditorVisible: boolean = false;
+  /** 当前打开的底部面板：0 无 / 1 备份 / 2 编辑书籍 / 3 选分组 / 4 新建分组 */
+  @State activeSheet: number = 0;
   @State groupDraft: string = '';
-  @State groupPickerVisible: boolean = false;
-  @State backupSheetVisible: boolean = false;
   /** 0=网格 1=列表（PersistentStorage 持久化） */
   @StorageLink('shelfLayout') shelfLayout: number = 0;
   /** 0=阅读时间 1=书名 2=添加时间 */
   @StorageLink('shelfSort') shelfSort: number = 0;
-  @State editBookVisible: boolean = false;
   @State editName: string = '';
   @State editAuthor: string = '';
   private editTarget: Book = new Book();
@@ -106,11 +110,11 @@ struct Index {
 
   /** 备份与恢复入口：面板里三选一 */
   private openBackup(): void {
-    this.backupSheetVisible = true;
+    this.activeSheet = SHEET_BACKUP;
   }
 
   private async doExport(): Promise<void> {
-    this.backupSheetVisible = false;
+    this.activeSheet = 0;
     this.loading = true;
     try {
       const host = this.getUIContext().getHostContext();
@@ -134,7 +138,7 @@ struct Index {
 
   /** 从 Android 端 Legado 的 ZIP 备份恢复（替换规则 + 分组） */
   private async doImportAndroid(): Promise<void> {
-    this.backupSheetVisible = false;
+    this.activeSheet = 0;
     this.loading = true;
     try {
       const host = this.getUIContext().getHostContext();
@@ -177,7 +181,7 @@ struct Index {
   }
 
   private async doImport(): Promise<void> {
-    this.backupSheetVisible = false;
+    this.activeSheet = 0;
     this.loading = true;
     try {
       const host = this.getUIContext().getHostContext();
@@ -300,7 +304,7 @@ struct Index {
     this.editTarget = Book.copyOf(book);
     this.editName = book.name;
     this.editAuthor = book.author;
-    this.editBookVisible = true;
+    this.activeSheet = SHEET_EDIT_BOOK;
   }
 
   private async saveBookEdit(): Promise<void> {
@@ -314,7 +318,7 @@ struct Index {
       book.name = name;
       book.author = this.editAuthor.trim();
       await AppServices.books.update(book);
-      this.editBookVisible = false;
+      this.activeSheet = 0;
       await this.reload();
       this.showToast('已保存');
     } catch (err) {
@@ -324,14 +328,14 @@ struct Index {
   }
 
   private openGroupPicker(): void {
-    this.groupPickerVisible = true;
+    this.activeSheet = SHEET_GROUP_PICKER;
   }
 
   /** 把当前书移到指定分组 */
   private async moveToGroup(groupId: number): Promise<void> {
     try {
       await AppServices.bookGroups.moveBook(this.currentBook.bookUrl, groupId);
-      this.groupPickerVisible = false;
+      this.activeSheet = 0;
       await this.reload();
       this.showToast('已移动');
     } catch (err) {
@@ -342,7 +346,7 @@ struct Index {
 
   private openGroupEditor(): void {
     this.groupDraft = '';
-    this.groupEditorVisible = true;
+    this.activeSheet = SHEET_GROUP_EDITOR;
   }
 
   private async saveGroup(): Promise<void> {
@@ -355,7 +359,7 @@ struct Index {
       group.groupName = name;
       group.order = this.groups.length;
       await AppServices.bookGroups.insert(group);
-      this.groupEditorVisible = false;
+      this.activeSheet = 0;
       await this.loadGroups();
       this.showToast('已创建分组');
     } catch (err) {
@@ -627,38 +631,40 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-    .bindSheet(this.backupSheetVisible, this.backupSheet(), {
-      height: 300,
+    .bindSheet(this.activeSheet !== 0, this.activeSheetContent(), {
+      height: this.activeSheetHeight(),
       dragBar: true,
       showClose: false,
       onDisappear: () => {
-        this.backupSheetVisible = false;
+        this.activeSheet = 0;
       }
     })
-    .bindSheet(this.editBookVisible, this.editBookSheet(), {
-      height: 320,
-      dragBar: true,
-      showClose: false,
-      onDisappear: () => {
-        this.editBookVisible = false;
-      }
-    })
-    .bindSheet(this.groupPickerVisible, this.groupPicker(), {
-      height: 360,
-      dragBar: true,
-      showClose: false,
-      onDisappear: () => {
-        this.groupPickerVisible = false;
-      }
-    })
-    .bindSheet(this.groupEditorVisible, this.groupEditor(), {
-      height: 260,
-      dragBar: true,
-      showClose: false,
-      onDisappear: () => {
-        this.groupEditorVisible = false;
-      }
-    })
+  }
+
+  private activeSheetHeight(): number {
+    if (this.activeSheet === SHEET_BACKUP) {
+      return 300;
+    }
+    if (this.activeSheet === SHEET_EDIT_BOOK) {
+      return 320;
+    }
+    if (this.activeSheet === SHEET_GROUP_PICKER) {
+      return 360;
+    }
+    return 260;
+  }
+
+  @Builder
+  activeSheetContent() {
+    if (this.activeSheet === SHEET_BACKUP) {
+      this.backupSheet()
+    } else if (this.activeSheet === SHEET_EDIT_BOOK) {
+      this.editBookSheet()
+    } else if (this.activeSheet === SHEET_GROUP_PICKER) {
+      this.groupPicker()
+    } else if (this.activeSheet === SHEET_GROUP_EDITOR) {
+      this.groupEditor()
+    }
   }
 
   @Builder
@@ -729,7 +735,7 @@ struct Index {
           .backgroundColor('#F0EDE8')
           .fontColor('#333333')
           .onClick(() => {
-            this.editBookVisible = false;
+            this.activeSheet = 0;
           })
         Button('保存')
           .layoutWeight(1)
@@ -811,7 +817,7 @@ struct Index {
           .backgroundColor('#F0EDE8')
           .fontColor('#333333')
           .onClick(() => {
-            this.groupEditorVisible = false;
+            this.activeSheet = 0;
           })
         Button('保存')
           .layoutWeight(1)
