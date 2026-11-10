@@ -44,10 +44,71 @@ export class BookChapter {
   startFragmentId: string | null = null;
   /** EPUB 书籍下一章节的 fragmentId */
   endFragmentId: string | null = null;
-  /** 变量，上游是 JSON 串 */
+  /** 变量，上游是 JSON 串（GSON 序列化的 Map<String,String>；存取见 putVariable/getVariable） */
   variable: string | null = null;
   /** 段评图标 */
   reviewImg: string | null = null;
   /** 鸿蒙端 1.0 历史列：正文结束字节偏移（上游用 end） */
   endPos: number = 0;
+
+  /**
+   * 写入章节变量，返回语义对齐上游 RuleDataInterface.putVariable：
+   * value==null → 删除并返回「key 是否曾存在」；value.length<10000 → 写入并返回 true；
+   * 否则 → 删除并返回旧状态。
+   *
+   * 上游的 variableMap 是 GSON 反序列化的内存 map，每次 put 后回写 GSON JSON；鸿蒙端没有 GSON，
+   * 直接对 variable 列做 JSON 对象读写（同样的 {"key":"value"} 形态，缺省返回 "" 而不是 null）。
+   * EPUB 目录算法的 nextUrl / epubTocContainer 就是靠它落库的，否则跨资源截取会退化。
+   */
+  putVariable(key: string, value: string | null): boolean {
+    const variables: Map<string, string> = BookChapter.readVariables(this.variable);
+    const keyExist: boolean = variables.has(key);
+    if (value === null) {
+      variables.delete(key);
+      this.variable = BookChapter.writeVariables(variables);
+      return keyExist;
+    }
+    if (value.length < 10000) {
+      variables.set(key, value);
+      this.variable = BookChapter.writeVariables(variables);
+      return true;
+    }
+    variables.delete(key);
+    this.variable = BookChapter.writeVariables(variables);
+    return keyExist;
+  }
+
+  /** 读章节变量，缺省返回 ""（上游 getVariable 语义） */
+  getVariable(key: string): string {
+    const value: string | undefined = BookChapter.readVariables(this.variable).get(key);
+    return value === undefined ? '' : value;
+  }
+
+  private static readVariables(json: string | null): Map<string, string> {
+    const result: Map<string, string> = new Map<string, string>();
+    if (json === null || json.length === 0) {
+      return result;
+    }
+    try {
+      const parsed: Record<string, string> = JSON.parse(json) as Record<string, string>;
+      const keys: string[] = Object.keys(parsed);
+      for (let i: number = 0; i < keys.length; i++) {
+        const value: string = parsed[keys[i]];
+        if (typeof value === 'string') {
+          result.set(keys[i], value);
+        }
+      }
+    } catch (err) {
+      return result;
+    }
+    return result;
+  }
+
+  private static writeVariables(variables: Map<string, string>): string {
+    const plain: Record<string, string> = {};
+    variables.forEach((value: string, key: string): void => {
+      plain[key] = value;
+    });
+    return JSON.stringify(plain);
+  }
 }

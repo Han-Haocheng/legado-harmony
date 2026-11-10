@@ -4,27 +4,48 @@ import { zlib } from '@kit.BasicServicesKit';
 import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { BookParser } from './BookParser';
-import { prettyPrintBlockNewlines, decodeEntities } from './epub/BlockNewline';
+import { prettyPrintBlockNewlines } from './epub/BlockNewline';
 import { plainText } from './epub/LocalBookSemanticHtml';
 import { EpubImagePath } from './EpubImagePath';
+import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, OpfInfo } from './epub/EpubBookAssembler';
+import { EpubBook, Resource } from './epub/Epublib';
+import { cutChapterBodyText } from './epub/EpubFragmentText';
+import { EpubFile } from './epub/EpubFile';
+import { Strings } from './epub/Utils';
 import { Logger } from '../common/Logger';
 
 const FILE_PREFIX: string = 'file://';
-/** 嗅探 xhtml 标题时最多读取的字节数 */
-const TITLE_SNIFF_BYTES: number = 4096;
 const CONTAINER_XML: string = 'META-INF/container.xml';
+/** 目录容器章节（卷标题页）的 url 前缀，与 service/epub/EpubFile.ets 的 parseMenu 一致 */
+const EPUB_TOC_PREFIX: string = 'epub-toc://';
+
+/** 整文件读成 ArrayBuffer；失败或空文件返回空 buffer，不抛（XML/资源读取共用） */
+function readFileBuffer(path: string): ArrayBuffer {
+  try {
+    const size: number = fileIo.statSync(path).size;
+    if (size <= 0) {
+      return new ArrayBuffer(0);
+    }
+    const raw: ArrayBuffer = new ArrayBuffer(size);
+    const file = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+    let readLen: number = 0;
+    try {
+      readLen = fileIo.readSync(file.fd, raw, { offset: 0, length: size });
+    } finally {
+      fileIo.closeSync(file);
+    }
+    return readLen === size ? raw : raw.slice(0, readLen);
+  } catch (err) {
+    Logger.error('读取文件失败: ' + path);
+    return new ArrayBuffer(0);
+  }
+}
 
 /** OPF manifest 条目 */
 class ManifestItem {
   id: string = '';
   href: string = '';
   mediaType: string = '';
-}
-
-/** 目录项（NCX 或 EPUB3 nav） */
-class NavPoint {
-  title: string = '';
-  href: string = '';
 }
 
 /** OPF 解析结果 */
@@ -83,9 +104,32 @@ class XmlSink {
   }
 }
 
+/** 解压目录上的 EpubBookSource：所有路径都是 zip 内路径（相对解压根） */
+class DirEpubSource implements EpubBookSource {
+  private readonly dir: string;
+
+  constructor(dir: string) {
+    this.dir = dir;
+  }
+
+  exists(zipPath: string): boolean {
+    return fileIo.accessSync(this.dir + '/' + zipPath);
+  }
+
+  readBytes(zipPath: string): Uint8Array | null {
+    const buffer: ArrayBuffer = readFileBuffer(this.dir + '/' + zipPath);
+    if (buffer.byteLength === 0) {
+      return null;
+    }
+    return new Uint8Array(buffer);
+  }
+}
+
 /**
- * 本地 EPUB 解析：zip 解压到 cacheDir，读 container.xml → OPF → spine。
- * chapter.url 存 zip 内相对路径。
+ * 本地 EPUB 解析：zip 解压到 cacheDir，container.xml → OPF → 目录树 → 章节列表。
+ * chapter.url 是 zip 内路径（manifest href 相对 OPF 解析后的结果，与上游 epublib 的 Resource.href 同口径），
+ * 同一资源多章时带 '#fragment'。目录算法见 service/epub/EpubFile.ets（上游 EpubFile.kt 294-427 的逐行转写），
+ * fragment 截取见 service/epub/EpubFragmentText.ets。
  * 缓存目录由 ImportService 构造时通过 setCacheRoot 注入，保持 AppServices 无参构造契约。
  */
 export class EpubBookParser implements BookParser {
@@ -98,95 +142,141 @@ export class EpubBookParser implements BookParser {
 
   async parseChapters(book: Book): Promise<BookChapter[]> {
     const dir: string = await this.ensureExtracted(book);
-    const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
-    if (opfRel.length === 0) {
-      throw new Error('EPUB 缺少 OPF 声明: ' + book.name);
-    }
-    const opf: OpfDocument = EpubBookParser.parseOpf(dir + '/' + opfRel);
-    const opfDir: string = EpubBookParser.dirName(opfRel);
-
-    // 标题映射：zip 内绝对路径 → 章节标题
-    const navTitles: Map<string, string> = new Map<string, string>();
-    let tocRel: string = '';
-    if (opf.tocId.length > 0) {
-      const tocItem = opf.manifest.get(opf.tocId);
-      if (tocItem !== undefined) {
-        tocRel = tocItem.href;
-      }
-    }
-    if (tocRel.length === 0) {
-      tocRel = opf.ncxHref;
-    }
-    if (tocRel.length > 0) {
-      const ncxZipPath: string = EpubBookParser.resolvePath(opfDir, tocRel);
-      const ncxDir: string = EpubBookParser.dirName(ncxZipPath);
-      const points: NavPoint[] = EpubBookParser.parseNcx(dir + '/' + ncxZipPath);
-      for (let i = 0; i < points.length; i++) {
-        const key: string = EpubBookParser.resolvePath(ncxDir, points[i].href);
-        const title: string = points[i].title.trim();
-        if (title.length > 0 && !navTitles.has(key)) {
-          navTitles.set(key, title);
-        }
-      }
-    }
-    if (navTitles.size === 0 && opf.navHref.length > 0) {
-      const navZipPath: string = EpubBookParser.resolvePath(opfDir, opf.navHref);
-      const navDir: string = EpubBookParser.dirName(navZipPath);
-      const points: NavPoint[] = EpubBookParser.parseNavDoc(dir + '/' + navZipPath);
-      for (let i = 0; i < points.length; i++) {
-        const key: string = EpubBookParser.resolvePath(navDir, points[i].href);
-        const title: string = points[i].title.trim();
-        if (title.length > 0 && !navTitles.has(key)) {
-          navTitles.set(key, title);
-        }
-      }
-    }
-
-    const chapters: BookChapter[] = [];
-    for (let i = 0; i < opf.spine.length; i++) {
-      const item = opf.manifest.get(opf.spine[i]);
-      if (item === undefined) {
-        continue;
-      }
-      if (item.mediaType.length > 0 && item.mediaType.indexOf('html') < 0) {
-        continue;
-      }
-      const zipPath: string = EpubBookParser.resolvePath(opfDir, item.href);
-      let title: string = '';
-      const mapped = navTitles.get(zipPath);
-      if (mapped !== undefined) {
-        title = mapped;
-      }
-      if (title.length === 0) {
-        title = EpubBookParser.sniffTitle(dir + '/' + zipPath);
-      }
-      if (title.length === 0) {
-        title = '第' + (chapters.length + 1).toString() + '章';
-      }
-      const chapter = new BookChapter();
-      chapter.bookUrl = book.bookUrl;
-      chapter.index = chapters.length;
-      chapter.title = title;
-      chapter.url = zipPath;
-      chapter.endPos = 0;
-      chapters.push(chapter);
-    }
-    return chapters;
+    const opf: OpfInfo = EpubBookParser.loadOpf(dir, book.name);
+    const epubBook: EpubBook = EpubBookParser.buildBook(dir, opf, true);
+    // 上游 EpubFile.getChapterList()：TOC 树优先，空/null 才回退 spine。
+    // 卷（isVolume/tocLevel）、卷首、fragment、nextUrl 链全在移植版里，这里只负责把 EpubBook 装配出来。
+    return new EpubFile(book, epubBook).getChapterList();
   }
 
   async loadChapterContent(book: Book, chapter: BookChapter): Promise<string> {
     const dir: string = await this.ensureExtracted(book);
-    const path: string = dir + '/' + chapter.url;
+    const href: string = Strings.substringBeforeLast(chapter.url, '#');
+    if (href.length === 0 || href.indexOf(EPUB_TOC_PREFIX) === 0) {
+      // 目录容器（卷标题页）没有正文资源，上游 getContent 同样返回 null
+      return '';
+    }
     let raw: string = '';
     try {
-      raw = fileIo.readTextSync(path, { encoding: 'utf-8' });
+      const opf: OpfInfo = EpubBookParser.loadOpf(dir, book.name);
+      raw = EpubBookParser.readChapterHtml(dir, opf, chapter);
     } catch (err) {
-      Logger.error('读取 EPUB 章节失败: ' + chapter.url);
+      Logger.error('读取 EPUB 章节失败: ' + chapter.url + ' ' + (err as Error).message);
       return '';
     }
     // 上游正文链：raw xhtml → jsoup prettyPrint 等价物（块级换行）→ plainText（格式化 + HTML4 实体解码）
     const pretty: string = prettyPrintBlockNewlines(raw);
     return plainText(pretty, true);
+  }
+
+  /** container.xml + OPF → OpfInfo（目录算法与正文共用同一份 manifest/spine/guide） */
+  private static loadOpf(dir: string, bookName: string): OpfInfo {
+    const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
+    if (opfRel.length === 0) {
+      throw new Error('EPUB 缺少 OPF 声明: ' + bookName);
+    }
+    const events: EpubXmlEvent[] = EpubBookParser.tokenizeXml(dir + '/' + opfRel);
+    return EpubBookAssembler.readOpf(events, opfRel);
+  }
+
+  /**
+   * 装配 EpubBook。
+   * withTextData=true 时读取 htm 类资源正文（目录算法要嗅探 <title>）；false 时只建 href 骨架，
+   * 供 loadChapterContent 按 href 取文件，避免每读一章都把整本 htm 读一遍。
+   */
+  private static buildBook(dir: string, opf: OpfInfo, withTextData: boolean): EpubBook {
+    const tocPath: string = EpubBookAssembler.findTocPath(opf);
+    let tocEvents: EpubXmlEvent[] = [];
+    if (tocPath.length > 0 && fileIo.accessSync(dir + '/' + tocPath)) {
+      tocEvents = EpubBookParser.tokenizeXml(dir + '/' + tocPath);
+    }
+    return EpubBookAssembler.build(opf, tocPath, tocEvents, new DirEpubSource(dir), withTextData);
+  }
+
+  /**
+   * 对应上游 EpubFile.getContent() 的资源选择循环：从 contents（封面 + spine + TOC 去重 + guide）里找到
+   * 本章第一个资源，按 startFragmentId/endFragmentId 截取；本章跨资源时把后续资源接上，直到下一章的
+   * 第一个资源（nextUrl）为止——endFragmentId 非空时把下一章资源的前半段也算进来。
+   */
+  private static readChapterHtml(dir: string, opf: OpfInfo, chapter: BookChapter): string {
+    const contents: Resource[] = EpubBookParser.buildBook(dir, opf, false).getContents();
+    const nextHref: string = Strings.substringBeforeLast(chapter.getVariable('nextUrl'), '#');
+    const currentHref: string = Strings.substringBeforeLast(chapter.url, '#');
+    const isLastChapter: boolean = !Strings.isKotlinNotBlank(nextHref);
+    const endFragmentId: string | null = chapter.endFragmentId;
+    const includeNextResource: boolean = Strings.isKotlinNotBlank(endFragmentId);
+    const pieces: string[] = [];
+    let found: boolean = false;
+    for (let i: number = 0; i < contents.length; i++) {
+      const resource: Resource = contents[i];
+      if (!found) {
+        if (currentHref !== resource.href) {
+          continue;
+        }
+        found = true;
+        pieces.push(cutChapterBodyText(
+          EpubBookParser.readResourceText(dir, opf, resource.href),
+          chapter.startFragmentId,
+          endFragmentId,
+        ));
+        // 不是最后章节 且 已经遍历到下一章节的内容时停止
+        if (!isLastChapter && resource.href === nextHref) {
+          break;
+        }
+        continue;
+      }
+      if (nextHref !== resource.href) {
+        // 其余部分：同一章跨多个资源
+        pieces.push(cutChapterBodyText(EpubBookParser.readResourceText(dir, opf, resource.href), null, null));
+        continue;
+      }
+      // 下一章节的第一个资源：有 fragment 则把它的前半段补进上一章
+      if (includeNextResource) {
+        pieces.push(cutChapterBodyText(
+          EpubBookParser.readResourceText(dir, opf, resource.href),
+          null,
+          endFragmentId,
+        ));
+      }
+      break;
+    }
+    if (!found) {
+      // contents 里没有（目录与 manifest 对不上 / 旧版落库 url）：退回单文件读取
+      pieces.push(cutChapterBodyText(
+        EpubBookParser.readResourceText(dir, opf, currentHref),
+        chapter.startFragmentId,
+        endFragmentId,
+      ));
+    }
+    return pieces.join('');
+  }
+
+  /**
+   * 按 zip 内路径读章节文本。chapter.url 口径是 zip 内路径（上游 Resource.href 即 zip 条目名）；
+   * 该路径不存在时再按「相对 OPF 的 href」解析一次，兼容把 url 存成 OPF 相对路径的数据。
+   */
+  private static readResourceText(dir: string, opf: OpfInfo, href: string): string {
+    const primary: string = dir + '/' + href;
+    if (fileIo.accessSync(primary)) {
+      try {
+        return fileIo.readTextSync(primary, { encoding: 'utf-8' });
+      } catch (err) {
+        Logger.error('读取 EPUB 章节失败: ' + href);
+        return '';
+      }
+    }
+    const resolved: string = EpubBookParser.resolvePath(EpubBookParser.dirName(opf.opfPath), href);
+    const secondary: string = dir + '/' + resolved;
+    if (fileIo.accessSync(secondary)) {
+      try {
+        return fileIo.readTextSync(secondary, { encoding: 'utf-8' });
+      } catch (err) {
+        Logger.error('读取 EPUB 章节失败: ' + resolved);
+        return '';
+      }
+    }
+    Logger.error('EPUB 章节资源不存在: ' + href);
+    return '';
   }
 
   /** 读取 OPF 里的作者（dc:creator），失败返回空串 */
@@ -430,80 +520,9 @@ export class EpubBookParser implements BookParser {
     return opf;
   }
 
-  private static parseNcx(ncxPath: string): NavPoint[] {
-    const points: NavPoint[] = [];
-    let title: string = '';
-    const sink = new XmlSink();
-    sink.onTag = (name: string, attrs: Map<string, string>): void => {
-      if (name === 'navLabel') {
-        title = '';
-      } else if (name === 'content') {
-        const src = attrs.get('src');
-        if (src !== undefined && title.trim().length > 0) {
-          const point = new NavPoint();
-          point.title = title.trim();
-          point.href = EpubBookParser.decodeHref(src);
-          points.push(point);
-        }
-        title = '';
-      }
-    };
-    sink.onText = (text: string): void => {
-      if (sink.tagName === 'text') {
-        title += text;
-      }
-    };
-    EpubBookParser.walkXml(ncxPath, sink);
-    return points;
-  }
-
-  /** EPUB3 nav 文档（<nav epub:type="toc"> 内的 <a>） */
-  private static parseNavDoc(navPath: string): NavPoint[] {
-    const points: NavPoint[] = [];
-    let title: string = '';
-    const sink = new XmlSink();
-    sink.onTag = (name: string, attrs: Map<string, string>): void => {
-      if (name === 'a') {
-        const href = attrs.get('href');
-        if (href !== undefined && title.trim().length > 0) {
-          const point = new NavPoint();
-          point.title = title.trim();
-          point.href = EpubBookParser.decodeHref(href);
-          points.push(point);
-        }
-        title = '';
-      }
-    };
-    sink.onText = (text: string): void => {
-      if (sink.tagName === 'a') {
-        title += text;
-      }
-    };
-    EpubBookParser.walkXml(navPath, sink);
-    return points;
-  }
-
   /** 基于 XmlPullParser 的流式解析，失败不抛（返回已收集结果） */
   private static walkXml(path: string, sink: XmlSink): void {
-    let buffer: ArrayBuffer = new ArrayBuffer(0);
-    try {
-      const size: number = fileIo.statSync(path).size;
-      if (size <= 0) {
-        return;
-      }
-      const raw: ArrayBuffer = new ArrayBuffer(size);
-      const file = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
-      let readLen: number = 0;
-      try {
-        readLen = fileIo.readSync(file.fd, raw, { offset: 0, length: size });
-      } finally {
-        fileIo.closeSync(file);
-      }
-      buffer = readLen === size ? raw : raw.slice(0, readLen);
-    } catch (err) {
-      Logger.error('读取 XML 失败: ' + path);
-      return;
-    }
+    const buffer: ArrayBuffer = readFileBuffer(path);
     if (buffer.byteLength === 0) {
       return;
     }
@@ -535,39 +554,53 @@ export class EpubBookParser implements BookParser {
     sink.flush();
   }
 
+  /**
+   * XmlPullParser → 平台无关事件流，交给 service/epub/EpubBookAssembler.ets 建 OPF / 目录树。
+   * 与 walkXml 的区别：保留 START/END/TEXT 的完整顺序（XmlSink 会把嵌套 END 吞掉，建不了树）。
+   */
+  private static tokenizeXml(path: string): EpubXmlEvent[] {
+    const collector: EpubXmlEventCollector = new EpubXmlEventCollector();
+    const buffer: ArrayBuffer = readFileBuffer(path);
+    if (buffer.byteLength === 0) {
+      return collector.finish();
+    }
+    const parser = new xml.XmlPullParser(buffer, 'UTF-8');
+    const options: xml.ParseOptions = {
+      supportDoctype: true,
+      ignoreNameSpace: true,
+      tokenValueCallbackFunction: (eventType: xml.EventType, value: xml.ParseInfo): boolean => {
+        const name: string = EpubBookParser.localName(value.getName());
+        if (eventType === xml.EventType.START_TAG) {
+          collector.start(name);
+          // 自闭合标签（<item/>、<content/>、<meta/>…）补一条 END：XmlPullParser 是否补发 END_TAG
+          // 没有文档保证，而建树/属性归属都需要确定的 START-END 配对（isEmptyElementTag 是官方 API）。
+          if (value.isEmptyElementTag()) {
+            collector.end(name);
+          }
+        } else if (eventType === xml.EventType.END_TAG) {
+          collector.end(name);
+        } else if (eventType === xml.EventType.TEXT) {
+          collector.text(value.getText());
+        }
+        return true;
+      },
+      attributeWithTagCallbackFunction: (tagName: string, key: string, value: string): boolean => {
+        collector.attribute(EpubBookParser.localName(tagName), key, value);
+        return true;
+      }
+    };
+    try {
+      parser.parseXml(options);
+    } catch (err) {
+      Logger.warn('XML 解析异常: ' + path);
+    }
+    return collector.finish();
+  }
+
   /** 去掉命名空间前缀：dc:creator → creator */
   private static localName(name: string): string {
     const index: number = name.indexOf(':');
     return index >= 0 ? name.substring(index + 1) : name;
-  }
-
-  /** 读取 xhtml 前 4KB 嗅探章节标题 */
-  private static sniffTitle(path: string): string {
-    let raw: string = '';
-    try {
-      const size: number = fileIo.statSync(path).size;
-      const length: number = size > TITLE_SNIFF_BYTES ? TITLE_SNIFF_BYTES : size;
-      if (length <= 0) {
-        return '';
-      }
-      raw = fileIo.readTextSync(path, { offset: 0, length: length });
-    } catch (err) {
-      return '';
-    }
-    let match = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    if (match === null) {
-      match = raw.match(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/i);
-    }
-    if (match === null || match.length < 2) {
-      return '';
-    }
-    let title: string = match[1].replace(/<[^>]+>/g, '');
-    title = decodeEntities(title);
-    title = title.replace(/[ \t\r\n\u00a0\u3000]+/g, ' ').trim();
-    if (title.length > 50) {
-      title = title.substring(0, 50);
-    }
-    return title;
   }
 
   private static decodeHref(href: string): string {
