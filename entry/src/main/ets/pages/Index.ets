@@ -394,6 +394,35 @@ struct Index {
   }
 
   /** 从详情页开始阅读；index < 0 表示从上次进度继续 */
+  /** 用当前分章规则重新解析目录（导入 TXT 分章规则后需要） */
+  private async reparseChapters(): Promise<void> {
+    this.infoLoading = true;
+    try {
+      const parser = AppServices.parserOf(this.currentBook);
+      const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
+      if (chapters.length === 0) {
+        this.showToast('没有解析出章节');
+        return;
+      }
+      await AppServices.chapters.replaceAll(this.currentBook.bookUrl, chapters);
+      const book: Book = Book.copyOf(this.currentBook);
+      book.totalChapterNum = chapters.length;
+      book.latestChapterTitle = chapters[chapters.length - 1].title;
+      if (book.durChapterIndex >= chapters.length) {
+        book.durChapterIndex = 0;
+      }
+      await AppServices.books.update(book);
+      this.currentBook = book;
+      this.infoChapters = chapters;
+      this.showToast('已重新解析 ' + chapters.length.toString() + ' 章');
+    } catch (err) {
+      Logger.error('reparseChapters failed: ' + (err as Error).message);
+      this.showToast('重新解析失败');
+    } finally {
+      this.infoLoading = false;
+    }
+  }
+
   private async startRead(index: number): Promise<void> {
     const book: Book = Book.copyOf(this.currentBook);
     if (index >= 0) {
@@ -496,6 +525,9 @@ struct Index {
           },
           onMoveGroup: () => {
             this.openGroupPicker();
+          },
+          onReparse: () => {
+            this.reparseChapters();
           }
         })
       } else if (this.replaceVisible) {

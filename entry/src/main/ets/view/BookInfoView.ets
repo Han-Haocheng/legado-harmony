@@ -23,6 +23,7 @@ export struct BookInfoView {
   onReadChapter: (index: number) => void = () => {};
   onDelete: () => void = () => {};
   onMoveGroup: () => void = () => {};
+  onReparse: () => void = () => {};
 
   private colors(): ThemeColors {
     return AppTheme.colorsOf(this.theme);
@@ -315,6 +316,14 @@ export struct BookInfoView {
 
       Column() {
         this.readButton()
+        Text('重新解析目录')
+          .fontSize(13)
+          .fontColor(this.colors().subText)
+          .padding({ top: 8, bottom: 4 })
+          .accessibilityText('重新解析目录')
+          .onClick(() => {
+            this.onReparse();
+          })
       }
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 12 })
