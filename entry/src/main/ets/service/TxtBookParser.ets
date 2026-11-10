@@ -4,6 +4,9 @@ import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { BookParser } from './BookParser';
 import { Logger } from '../common/Logger';
+import { AppServices } from './AppServices';
+import { compileRuleRegex } from './RegexCompat';
+import { TxtTocRule } from '../model/TxtTocRule';
 
 /** 分块读取大小 64KB */
 const CHUNK_SIZE: number = 64 * 1024;
@@ -14,6 +17,8 @@ const SECTION_CHARS: number = 3000;
 /** 章标题行最大长度，超过视为正文误匹配 */
 const TITLE_MAX_LEN: number = 50;
 const FILE_PREFIX: string = 'file://';
+/** 探测分章规则时读取的字节数 */
+const PROBE_BYTES: number = 200 * 1024;
 
 /** 常见中文章章节标题（行首匹配） */
 const CHAPTER_PATTERN: RegExp =
@@ -25,6 +30,69 @@ const CHAPTER_PATTERN: RegExp =
  */
 export class TxtBookParser implements BookParser {
   private decoder: util.TextDecoder = util.TextDecoder.create('utf-8');
+
+  /**
+   * 选择用于分章的标题规则。
+   *
+   * 先取用户/导入的规则（按 serialNumber 升序），用前 200KB 试匹配：
+   * 某条规则命中 >= 2 行就采用它，否则回退到内置的 CHAPTER_PATTERN。
+   * 这样避免一条过宽的规则把正文误判成标题。
+   */
+  private async selectTitleRule(path: string, limit: number): Promise<RegExp> {
+    let rules: TxtTocRule[] = [];
+    try {
+      rules = await AppServices.txtTocRules.queryAll();
+    } catch (err) {
+      Logger.warn('读取 TXT 分章规则失败，使用内置规则: ' + (err as Error).message);
+      return CHAPTER_PATTERN;
+    }
+    const compiled: RegExp[] = [];
+    for (const rule of rules) {
+      if (!rule.enable || rule.rule.length === 0) {
+        continue;
+      }
+      const re: RegExp | null = compileRuleRegex(rule.rule);
+      if (re !== null) {
+        compiled.push(re);
+      }
+    }
+    if (compiled.length === 0) {
+      return CHAPTER_PATTERN;
+    }
+    const probeBytes: number = Math.min(limit, PROBE_BYTES);
+    let probeText: string = '';
+    try {
+      const file = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+      try {
+        const buf: ArrayBuffer = new ArrayBuffer(probeBytes);
+        const readLen: number = fileIo.readSync(file.fd, buf, { offset: 0, length: probeBytes });
+        probeText = this.decoder.decodeToString(new Uint8Array(buf, 0, readLen));
+      } finally {
+        fileIo.closeSync(file);
+      }
+    } catch (err) {
+      Logger.warn('探测分章规则失败: ' + (err as Error).message);
+      return CHAPTER_PATTERN;
+    }
+    const lines: string[] = probeText.split('\n');
+    for (const re of compiled) {
+      let hits: number = 0;
+      for (const line of lines) {
+        const trimmed: string = line.trim();
+        if (trimmed.length === 0 || trimmed.length > TITLE_MAX_LEN) {
+          continue;
+        }
+        re.lastIndex = 0;
+        if (re.test(trimmed)) {
+          hits += 1;
+          if (hits >= 2) {
+            return re;
+          }
+        }
+      }
+    }
+    return CHAPTER_PATTERN;
+  }
 
   async parseChapters(book: Book): Promise<BookChapter[]> {
     const path: string = TxtBookParser.pathOf(book.bookUrl);
@@ -38,6 +106,7 @@ export class TxtBookParser implements BookParser {
       return [];
     }
 
+    const titleRule: RegExp = await this.selectTitleRule(path, limit);
     const chapterList: BookChapter[] = [];
     const sectionList: BookChapter[] = [];
     const firstSection = new BookChapter();
@@ -91,7 +160,12 @@ export class TxtBookParser implements BookParser {
           const line: string = text.substring(lineBegin, nl);
           const trimmed: string = line.trim();
 
-          if (trimmed.length > 0 && trimmed.length <= TITLE_MAX_LEN && CHAPTER_PATTERN.test(trimmed)) {
+          let isTitle: boolean = false;
+          if (trimmed.length > 0 && trimmed.length <= TITLE_MAX_LEN) {
+            titleRule.lastIndex = 0;
+            isTitle = titleRule.test(trimmed);
+          }
+          if (isTitle) {
             const chapter = new BookChapter();
             chapter.bookUrl = book.bookUrl;
             chapter.title = trimmed;

@@ -8,7 +8,7 @@ import { ReaderView } from '../view/ReaderView';
 import { ReplaceRuleView } from '../view/ReplaceRuleView';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { Bookmark } from '../model/Bookmark';
-import { BackupService } from '../service/BackupService';
+import { BackupService, AndroidBackupData } from '../service/BackupService';
 import { BookInfoView } from '../view/BookInfoView';
 import { BookChapter } from '../model/BookChapter';
 import { BookGroup } from '../model/BookGroup';
@@ -37,6 +37,7 @@ struct Index {
   @State groupEditorVisible: boolean = false;
   @State groupDraft: string = '';
   @State groupPickerVisible: boolean = false;
+  @State backupSheetVisible: boolean = false;
   /** 0=网格 1=列表（PersistentStorage 持久化） */
   @StorageLink('shelfLayout') shelfLayout: number = 0;
   /** 0=阅读时间 1=书名 2=添加时间 */
@@ -103,29 +104,13 @@ struct Index {
     }
   }
 
-  /** 备份与恢复入口：两个动作放一个确认框里 */
+  /** 备份与恢复入口：面板里三选一 */
   private openBackup(): void {
-    const params: AlertDialogParamWithButtons = {
-      title: '备份与恢复',
-      message: '导出会把书签、替换规则、阅读设置写成一个 JSON 文件；恢复会覆盖现有数据。',
-      autoCancel: true,
-      primaryButton: {
-        value: '导出备份',
-        action: () => {
-          this.doExport();
-        }
-      },
-      secondaryButton: {
-        value: '从备份恢复',
-        action: () => {
-          this.doImport();
-        }
-      }
-    };
-    this.getUIContext().showAlertDialog(params);
+    this.backupSheetVisible = true;
   }
 
   private async doExport(): Promise<void> {
+    this.backupSheetVisible = false;
     this.loading = true;
     try {
       const host = this.getUIContext().getHostContext();
@@ -147,7 +132,52 @@ struct Index {
     }
   }
 
+  /** 从 Android 端 Legado 的 ZIP 备份恢复（替换规则 + 分组） */
+  private async doImportAndroid(): Promise<void> {
+    this.backupSheetVisible = false;
+    this.loading = true;
+    try {
+      const host = this.getUIContext().getHostContext();
+      if (host === undefined) {
+        this.showToast('未获取到应用上下文');
+        return;
+      }
+      const data: AndroidBackupData | null =
+        await BackupService.readAndroidZip(host as common.UIAbilityContext);
+      if (data === null) {
+        this.showToast('已取消');
+        return;
+      }
+      if (data.replaceRules.length === 0 && data.groups.length === 0) {
+        this.showToast('备份里没有可用数据');
+        return;
+      }
+      await AppServices.replaceRules.deleteAll();
+      for (const rule of data.replaceRules) {
+        await AppServices.replaceRules.insert(rule);
+      }
+      for (const group of data.groups) {
+        await AppServices.bookGroups.insert(group);
+      }
+      await AppServices.txtTocRules.deleteAll();
+      for (const tocRule of data.txtTocRules) {
+        await AppServices.txtTocRules.insert(tocRule);
+      }
+      await this.loadGroups();
+      await this.reload();
+      this.showToast('已恢复 ' + data.replaceRules.length.toString() + ' 条净化规则、'
+        + data.groups.length.toString() + ' 个分组、'
+        + data.txtTocRules.length.toString() + ' 条分章规则');
+    } catch (err) {
+      Logger.error('doImportAndroid failed: ' + (err as Error).message);
+      this.showToast('恢复失败：' + (err as Error).message);
+    } finally {
+      this.loading = false;
+    }
+  }
+
   private async doImport(): Promise<void> {
+    this.backupSheetVisible = false;
     this.loading = true;
     try {
       const host = this.getUIContext().getHostContext();
@@ -565,6 +595,14 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .bindSheet(this.backupSheetVisible, this.backupSheet(), {
+      height: 300,
+      dragBar: true,
+      showClose: false,
+      onDisappear: () => {
+        this.backupSheetVisible = false;
+      }
+    })
     .bindSheet(this.editBookVisible, this.editBookSheet(), {
       height: 320,
       dragBar: true,
@@ -588,6 +626,49 @@ struct Index {
       onDisappear: () => {
         this.groupEditorVisible = false;
       }
+    })
+  }
+
+  @Builder
+  backupSheet() {
+    Column() {
+      Text('备份与恢复')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+        .margin({ bottom: 8 })
+      this.backupRow('导出备份', '把书签、替换规则、阅读设置写成 JSON 文件', () => {
+        this.doExport();
+      })
+      this.backupRow('从本应用备份恢复', '导入本应用导出的 JSON 备份', () => {
+        this.doImport();
+      })
+      this.backupRow('从 Android 备份恢复', '导入 Legado 的 ZIP 备份（替换规则 + 分组）', () => {
+        this.doImportAndroid();
+      })
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+  }
+
+  @Builder
+  backupRow(title: string, hint: string, action: () => void) {
+    Column({ space: 2 }) {
+      Text(title)
+        .fontSize(15)
+        .fontColor('#333333')
+        .width('100%')
+      Text(hint)
+        .fontSize(12)
+        .fontColor('#999999')
+        .width('100%')
+    }
+    .width('100%')
+    .padding({ top: 10, bottom: 10 })
+    .accessibilityText(title + ' ' + hint)
+    .onClick(() => {
+      action();
     })
   }
 

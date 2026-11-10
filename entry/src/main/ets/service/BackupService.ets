@@ -1,15 +1,29 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
+import { zlib } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { Bookmark } from '../model/Bookmark';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { ReadConfig } from '../model/ReadConfig';
+import { BookGroup } from '../model/BookGroup';
+import { TxtTocRule } from '../model/TxtTocRule';
 import { Logger } from '../common/Logger';
 
 /** 备份格式版本，读取时校验 */
 const BACKUP_VERSION: number = 1;
 /** 单文件备份最大读取字节数，防呆 */
 const MAX_BACKUP_BYTES: number = 8 * 1024 * 1024;
+
+/** Android 端 Legado 备份包的解析结果（只取鸿蒙端目前能用的部分） */
+export class AndroidBackupData {
+  /** 实际导入的数据类别 */
+  files: string[] = [];
+  /** 包里存在但暂不支持的类别 */
+  skipped: string[] = [];
+  replaceRules: ReplaceRule[] = [];
+  groups: BookGroup[] = [];
+  txtTocRules: TxtTocRule[] = [];
+}
 
 /** 备份内容。字段名与上游 backup 里的 JSON 键保持一致，便于将来做 ZIP 兼容。 */
 export class BackupData {
@@ -110,6 +124,138 @@ export class BackupService {
       return util.TextDecoder.create('utf-8').decodeToString(bytes);
     } finally {
       await fileIo.close(file);
+    }
+  }
+
+  /**
+   * 读取 Android 端 Legado 的 ZIP 备份（备份文件名形如 backupYYYY-MM-DD.zip）。
+   *
+   * 目前只取鸿蒙端能用的两类：
+   *   - replaceRule.json：替换净化规则（字段与本地模型一致）
+   *   - bookGroup.json：用户分组（跳过 id 为负的内置分组：在读/未读/本地等）
+   * 书籍（bookshelf.json 里是 Android 路径/URL）、书源、阅读记录等暂不支持。
+   */
+  static async readAndroidZip(context: common.UIAbilityContext): Promise<AndroidBackupData | null> {
+    const options = new picker.DocumentSelectOptions();
+    options.maxSelectNumber = 1;
+    options.fileSuffixFilters = ['备份文件 (.zip)|.zip'];
+    const uris: string[] = await new picker.DocumentViewPicker(context).select(options);
+    if (uris.length === 0) {
+      return null;
+    }
+    const dir: string = context.cacheDir + '/android_backup';
+    const zipPath: string = context.cacheDir + '/android_backup.zip';
+    BackupService.removeDir(dir);
+    const src = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY);
+    try {
+      await fileIo.copyFile(src.fd, zipPath);
+    } finally {
+      await fileIo.close(src);
+    }
+    try {
+      await zlib.decompressFile(zipPath, dir);
+    } finally {
+      if (fileIo.accessSync(zipPath)) {
+        try {
+          fileIo.unlinkSync(zipPath);
+        } catch (err) {
+          Logger.warn('临时 zip 清理失败');
+        }
+      }
+    }
+    const data = new AndroidBackupData();
+    data.replaceRules = BackupService.readRulesFrom(dir + '/replaceRule.json', data);
+    data.groups = BackupService.readGroupsFrom(dir + '/bookGroup.json', data);
+    data.txtTocRules = BackupService.readTxtTocRulesFrom(dir + '/txtTocRule.json', data);
+    BackupService.removeDir(dir);
+    return data;
+  }
+
+  private static readRulesFrom(path: string, data: AndroidBackupData): ReplaceRule[] {
+    if (!fileIo.accessSync(path)) {
+      data.skipped.push('replaceRule.json（不存在）');
+      return [];
+    }
+    try {
+      const text: string = fileIo.readTextSync(path);
+      const raw: ReplaceRule[] = JSON.parse(text) as ReplaceRule[];
+      const list: ReplaceRule[] = BackupService.normalizeRules(raw);
+      data.files.push('replaceRule.json');
+      return list;
+    } catch (err) {
+      Logger.error('readRulesFrom failed: ' + (err as Error).message);
+      data.skipped.push('replaceRule.json（解析失败）');
+      return [];
+    }
+  }
+
+  private static readGroupsFrom(path: string, data: AndroidBackupData): BookGroup[] {
+    if (!fileIo.accessSync(path)) {
+      data.skipped.push('bookGroup.json（不存在）');
+      return [];
+    }
+    try {
+      const text: string = fileIo.readTextSync(path);
+      const raw: BookGroup[] = JSON.parse(text) as BookGroup[];
+      const list: BookGroup[] = [];
+      for (const item of raw) {
+        // 负 id 是上游内置分组（在读/未读/本地…），不进用户分组表
+        if (item.groupId === undefined || item.groupId < 0) {
+          continue;
+        }
+        const group = new BookGroup();
+        group.groupName = item.groupName === undefined ? '' : item.groupName;
+        group.order = item.order === undefined ? list.length : item.order;
+        if (group.groupName.length > 0) {
+          list.push(group);
+        }
+      }
+      data.files.push('bookGroup.json');
+      return list;
+    } catch (err) {
+      Logger.error('readGroupsFrom failed: ' + (err as Error).message);
+      data.skipped.push('bookGroup.json（解析失败）');
+      return [];
+    }
+  }
+
+  private static readTxtTocRulesFrom(path: string, data: AndroidBackupData): TxtTocRule[] {
+    if (!fileIo.accessSync(path)) {
+      data.skipped.push('txtTocRule.json（不存在）');
+      return [];
+    }
+    try {
+      const text: string = fileIo.readTextSync(path);
+      const raw: TxtTocRule[] = JSON.parse(text) as TxtTocRule[];
+      const list: TxtTocRule[] = [];
+      for (const item of raw) {
+        if (item.rule === undefined || item.rule.length === 0) {
+          continue;
+        }
+        const rule = new TxtTocRule();
+        rule.name = item.name === undefined ? '' : item.name;
+        rule.rule = item.rule;
+        rule.enable = item.enable === undefined ? true : item.enable;
+        rule.serialNumber = item.serialNumber === undefined ? -1 : item.serialNumber;
+        list.push(rule);
+      }
+      data.files.push('txtTocRule.json');
+      return list;
+    } catch (err) {
+      Logger.error('readTxtTocRulesFrom failed: ' + (err as Error).message);
+      data.skipped.push('txtTocRule.json（解析失败）');
+      return [];
+    }
+  }
+
+  private static removeDir(path: string): void {
+    if (!fileIo.accessSync(path)) {
+      return;
+    }
+    try {
+      fileIo.rmdirSync(path);
+    } catch (err) {
+      Logger.warn('清理临时目录失败: ' + path);
     }
   }
 
