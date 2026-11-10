@@ -100,12 +100,31 @@ const SQL_CREATE_REPLACE_RULES: string = `CREATE TABLE IF NOT EXISTS replace_rul
   timeout_millisecond INTEGER,
   sort_order INTEGER)`;
 
+/**
+ * chapters 建表语句。列与上游 data/entities/BookChapter.kt 主构造逐项对应（camelCase → snake_case），
+ * 两个改名：`end` 是 SQLite 关键字 -> chapter_end（`start` 对称改成 chapter_start）；
+ * end_pos 是鸿蒙端 1.0 的历史列（上游用 end），只给已落库的 TXT 偏移用，新代码不再写入。
+ */
 const SQL_CREATE_CHAPTERS: string = `CREATE TABLE IF NOT EXISTS chapters(
   book_url TEXT,
   chapter_index INTEGER,
   title TEXT,
   url TEXT,
   end_pos INTEGER,
+  is_volume INTEGER NOT NULL DEFAULT 0,
+  toc_level INTEGER NOT NULL DEFAULT 0,
+  base_url TEXT NOT NULL DEFAULT '',
+  is_vip INTEGER NOT NULL DEFAULT 0,
+  is_pay INTEGER NOT NULL DEFAULT 0,
+  resource_url TEXT,
+  tag TEXT,
+  word_count TEXT,
+  chapter_start INTEGER,
+  chapter_end INTEGER,
+  start_fragment_id TEXT,
+  end_fragment_id TEXT,
+  variable TEXT,
+  review_img TEXT,
   PRIMARY KEY(book_url, chapter_index))`;
 
 /**
@@ -163,6 +182,21 @@ export class DbHelper {
         ' WHERE type = 0 OR type IS NULL');
       await DbHelper.tryAlter(store, "UPDATE books SET cover_url = cover_path " +
         "WHERE (cover_url IS NULL OR cover_url = '') AND cover_path IS NOT NULL AND cover_path <> ''");
+      // chapters 补齐上游 BookChapter.kt 主构造字段（1.0 只有 5 列）
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_volume INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN toc_level INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, "ALTER TABLE chapters ADD COLUMN base_url TEXT NOT NULL DEFAULT ''");
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_vip INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_pay INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN resource_url TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN tag TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN word_count TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN chapter_start INTEGER');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN chapter_end INTEGER');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN start_fragment_id TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN end_fragment_id TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN variable TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN review_img TEXT');
       // txt_toc_rules 字段名对齐上游（rule -> chapter_rule），并补 volume_rule / example
       await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules RENAME COLUMN rule TO chapter_rule');
       await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN volume_rule TEXT');

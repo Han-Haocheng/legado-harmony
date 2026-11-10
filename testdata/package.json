@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "comment": "让 testdata 下的 .ts/.mjs 重放脚本按 ESM 解析；不参与应用构建。"
+}

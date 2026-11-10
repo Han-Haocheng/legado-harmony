@@ -3,13 +3,22 @@ import { BookChapter } from '../model/BookChapter';
 import { ChapterRepository } from './ChapterRepository';
 import { Logger } from '../common/Logger';
 
-const COLUMNS: string = 'book_url, chapter_index, title, url, end_pos';
+/**
+ * 列与 model/BookChapter.ets 逐项对应（camelCase → snake_case）。
+ *
+ * 两个例外（与上游 data/entities/BookChapter.kt 的列名不同，均为 SQL 关键字/兼容原因）：
+ *   - `end` 是 SQLite 关键字 → chapter_end（`start` 对称改成 chapter_start）；
+ *   - end_pos 是鸿蒙端 1.0 历史列，上游没有对应字段（见 model/BookChapter.ets 文件头）。
+ */
+const COLUMNS: string = 'book_url, chapter_index, title, url, end_pos, is_volume, toc_level, '
+  + 'base_url, is_vip, is_pay, resource_url, tag, word_count, chapter_start, chapter_end, '
+  + 'start_fragment_id, end_fragment_id, variable, review_img';
 
 const SQL_QUERY_ALL: string = 'SELECT ' + COLUMNS + ' FROM chapters WHERE book_url = ? ORDER BY chapter_index ASC';
 
 const SQL_QUERY_BY_INDEX: string = 'SELECT ' + COLUMNS + ' FROM chapters WHERE book_url = ? AND chapter_index = ?';
 
-const SQL_INSERT: string = 'INSERT INTO chapters(book_url, chapter_index, title, url, end_pos) VALUES (?, ?, ?, ?, ?)';
+const SQL_INSERT: string = 'INSERT INTO chapters(' + COLUMNS + ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
 const SQL_DELETE_BY_BOOK: string = 'DELETE FROM chapters WHERE book_url = ?';
 
@@ -34,7 +43,21 @@ export class ChapterRepositoryImpl implements ChapterRepository {
           chapter.index,
           chapter.title,
           chapter.url,
-          chapter.endPos
+          chapter.endPos,
+          ChapterRepositoryImpl.toInt(chapter.isVolume),
+          chapter.tocLevel,
+          chapter.baseUrl,
+          ChapterRepositoryImpl.toInt(chapter.isVip),
+          ChapterRepositoryImpl.toInt(chapter.isPay),
+          chapter.resourceUrl,
+          chapter.tag,
+          chapter.wordCount,
+          chapter.start,
+          chapter.end,
+          chapter.startFragmentId,
+          chapter.endFragmentId,
+          chapter.variable,
+          chapter.reviewImg
         ]);
       }
       await this.store.commit(txId);
@@ -103,11 +126,58 @@ export class ChapterRepositoryImpl implements ChapterRepository {
 
   private static readChapter(resultSet: relationalStore.ResultSet): BookChapter {
     const chapter: BookChapter = new BookChapter();
-    chapter.bookUrl = resultSet.getString(resultSet.getColumnIndex('book_url'));
-    chapter.index = resultSet.getLong(resultSet.getColumnIndex('chapter_index'));
-    chapter.title = resultSet.getString(resultSet.getColumnIndex('title'));
-    chapter.url = resultSet.getString(resultSet.getColumnIndex('url'));
-    chapter.endPos = resultSet.getLong(resultSet.getColumnIndex('end_pos'));
+    chapter.bookUrl = ChapterRepositoryImpl.getString(resultSet, 'book_url');
+    chapter.index = ChapterRepositoryImpl.getLong(resultSet, 'chapter_index');
+    chapter.title = ChapterRepositoryImpl.getString(resultSet, 'title');
+    chapter.url = ChapterRepositoryImpl.getString(resultSet, 'url');
+    chapter.endPos = ChapterRepositoryImpl.getLong(resultSet, 'end_pos');
+    chapter.isVolume = ChapterRepositoryImpl.getBoolean(resultSet, 'is_volume');
+    chapter.tocLevel = ChapterRepositoryImpl.getLong(resultSet, 'toc_level');
+    chapter.baseUrl = ChapterRepositoryImpl.getString(resultSet, 'base_url');
+    chapter.isVip = ChapterRepositoryImpl.getBoolean(resultSet, 'is_vip');
+    chapter.isPay = ChapterRepositoryImpl.getBoolean(resultSet, 'is_pay');
+    chapter.resourceUrl = ChapterRepositoryImpl.getStringOrNull(resultSet, 'resource_url');
+    chapter.tag = ChapterRepositoryImpl.getStringOrNull(resultSet, 'tag');
+    chapter.wordCount = ChapterRepositoryImpl.getStringOrNull(resultSet, 'word_count');
+    chapter.start = ChapterRepositoryImpl.getLongOrNull(resultSet, 'chapter_start');
+    chapter.end = ChapterRepositoryImpl.getLongOrNull(resultSet, 'chapter_end');
+    chapter.startFragmentId = ChapterRepositoryImpl.getStringOrNull(resultSet, 'start_fragment_id');
+    chapter.endFragmentId = ChapterRepositoryImpl.getStringOrNull(resultSet, 'end_fragment_id');
+    chapter.variable = ChapterRepositoryImpl.getStringOrNull(resultSet, 'variable');
+    chapter.reviewImg = ChapterRepositoryImpl.getStringOrNull(resultSet, 'review_img');
     return chapter;
+  }
+
+  /** RDB 没有布尔类型，按 0/1 落库（与上游 Room 的 Boolean → INTEGER 一致） */
+  private static toInt(value: boolean): number {
+    return value ? 1 : 0;
+  }
+
+  /** 文本列：NULL 兜底成空串 */
+  private static getString(resultSet: relationalStore.ResultSet, column: string): string {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? '' : resultSet.getString(index);
+  }
+
+  /** 可空文本列：NULL 保持 null */
+  private static getStringOrNull(resultSet: relationalStore.ResultSet, column: string): string | null {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? null : resultSet.getString(index);
+  }
+
+  /** 整数列：NULL 兜底成 0 */
+  private static getLong(resultSet: relationalStore.ResultSet, column: string): number {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? 0 : resultSet.getLong(index);
+  }
+
+  /** 可空整数列（上游 start / end 是 Long?）：NULL 保持 null */
+  private static getLongOrNull(resultSet: relationalStore.ResultSet, column: string): number | null {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? null : resultSet.getLong(index);
+  }
+
+  private static getBoolean(resultSet: relationalStore.ResultSet, column: string): boolean {
+    return ChapterRepositoryImpl.getLong(resultSet, column) !== 0;
   }
 }
