@@ -2,6 +2,7 @@ import { Book, BookReadConfig, BookType } from '../../model/Book';
 import { Bookmark } from '../../model/Bookmark';
 import { BookMarking } from '../../model/BookMarking';
 import { ReplaceRule } from '../../model/ReplaceRule';
+import { BookSource } from '../../model/BookSource';
 import { ReadConfig } from '../../model/ReadConfig';
 import { BookGroup } from '../../model/BookGroup';
 import { TxtTocRule } from '../../model/TxtTocRule';
@@ -189,6 +190,26 @@ export class RestoreDataParser {
       }
     }
     return list;
+  }
+
+  /**
+   * bookSource.json → BookSource[]。
+   *
+   * 备份里的书源是 Gson 序列化的对象数组，键名与 model/BookSource.ets 的字段同名，缺字段按上游
+   * 实体默认值补齐（Gson 不写 null 字段，所以真实备份里大量字段是缺失而不是 null）。
+   * 丢弃 bookSourceUrl / bookSourceName 为空的行 —— 与其它类别同一口径：进不了库的行在解析期丢掉。
+   * 去重（按 bookSourceUrl）不在这里做：RestorePlan 对 bookSource.json 的 mode 是 insert（REPLACE），
+   * 去重与「新增 / 更新」统计由 service/BookSourceImport.importList 负责。
+   */
+  static bookSources(text: string): BookSource[] {
+    const list: BookSource[] = BookSource.fromJsonArray(text);
+    const valid: BookSource[] = [];
+    for (const source of list) {
+      if (source.isValid()) {
+        valid.push(source);
+      }
+    }
+    return valid;
   }
 
   /**

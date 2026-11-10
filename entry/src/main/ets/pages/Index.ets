@@ -16,6 +16,8 @@ import { BookGroup } from '../model/BookGroup';
 import { TxtTocRule } from '../model/TxtTocRule';
 import { TxtTocRuleView } from '../view/TxtTocRuleView';
 import { ShelfSearchView } from '../view/ShelfSearchView';
+import { BookSourceImport, BookSourceImportResult } from '../service/BookSourceImport';
+import { BookSourceView } from '../view/BookSourceView';
 import { WebService, WebServiceStatus } from '../service/web/WebService';
 
 /** 底部面板类型 */
@@ -51,6 +53,8 @@ struct Index {
   @State tocRuleVisible: boolean = false;
   @State tocRules: TxtTocRule[] = [];
   @State searchVisible: boolean = false;
+  /** 书源管理页 */
+  @State sourceVisible: boolean = false;
   /** 内置 Web 服务开关状态（地址形如 http://192.168.x.x:1122） */
   @State webRunning: boolean = false;
   @State webAddress: string = '';
@@ -213,7 +217,7 @@ struct Index {
         return;
       }
       if (data.books.length === 0 && data.bookmarks.length === 0 && data.markings.length === 0
-        && data.groups.length === 0 && data.replaceRules.length === 0
+        && data.groups.length === 0 && data.bookSources.length === 0 && data.replaceRules.length === 0
         && data.txtTocRules.length === 0 && data.readConfig === null) {
         this.showToast('备份里没有可用数据');
         return;
@@ -245,6 +249,11 @@ struct Index {
       for (const marking of data.markings) {
         await AppServices.markings.insert(marking);
       }
+      // 书源按 bookSourceUrl 去重：库里已有则整行覆盖（备份里带着源的最新配置），没有才插入。
+      // 不做 deleteAll：上游 Restore 对 bookSource.json 的语义就是逐条 insert(REPLACE)，
+      // 备份里没有的源（用户后来新增的）必须保留。
+      const sourceResult: BookSourceImportResult =
+        await BookSourceImport.importList(data.bookSources, AppServices.bookSources);
       await AppServices.txtTocRules.deleteAll();
       for (const tocRule of data.txtTocRules) {
         await AppServices.txtTocRules.insert(tocRule);
@@ -262,6 +271,7 @@ struct Index {
         + data.replaceRules.length.toString() + ' 条净化规则、'
         + data.groups.length.toString() + ' 个分组、'
         + data.txtTocRules.length.toString() + ' 条分章规则'
+        + (data.bookSources.length === 0 ? '' : '、书源 ' + sourceResult.summary())
         + (data.readConfig === null ? '' : '、阅读排版'));
     } catch (err) {
       Logger.error('doImportAndroid failed: ' + (err as Error).message);
@@ -316,6 +326,10 @@ struct Index {
     }
     if (this.tocRuleVisible) {
       this.tocRuleVisible = false;
+      return true;
+    }
+    if (this.sourceVisible) {
+      this.sourceVisible = false;
       return true;
     }
     if (this.infoVisible) {
@@ -808,6 +822,13 @@ struct Index {
             this.tocRuleVisible = false;
           }
         })
+      } else if (this.sourceVisible) {
+        BookSourceView({
+          theme: this.readConfig.theme,
+          onBack: () => {
+            this.sourceVisible = false;
+          }
+        })
       } else if (this.infoVisible) {
         BookInfoView({
           book: this.currentBook,
@@ -909,6 +930,9 @@ struct Index {
           },
           onOpenWeb: () => {
             this.openWebService();
+          },
+          onOpenSources: () => {
+            this.sourceVisible = true;
           }
         })
       }
@@ -998,7 +1022,7 @@ struct Index {
       this.backupRow('从本应用备份恢复', '导入本应用导出的 JSON 备份', () => {
         this.doImport();
       })
-      this.backupRow('从 Android 备份恢复', '导入 Legado 的 ZIP 备份（书架 + 书签 + 规则 + 排版）', () => {
+      this.backupRow('从 Android 备份恢复', '导入 Legado 的 ZIP 备份（书架 + 书签 + 规则 + 书源 + 排版）', () => {
         this.doImportAndroid();
       })
     }

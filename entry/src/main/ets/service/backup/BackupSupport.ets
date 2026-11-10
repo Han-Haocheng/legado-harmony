@@ -1,16 +1,17 @@
 /**
  * 适配层的「计划步骤 → 本端能不能做」判定，以及未支持类别的清单。
  *
- * BackupPlan / RestorePlan（上游 31 / 32 步）列的是上游全部类别；鸿蒙端只有 7 张表
+ * BackupPlan / RestorePlan（上游 31 / 32 步）列的是上游全部类别；鸿蒙端只有 8 张表
  * （books / chapters / bookmarks / book_markings / book_groups / replace_rules /
- * txt_toc_rules），其余类别由 BackupExporter / BackupService 在处理计划时逐个跳过，
+ * txt_toc_rules / book_sources），其余类别由 BackupExporter / BackupService 在处理计划时逐个跳过，
  * 并在这里取原因文本，记进 BackupExportResult.unsupportedFiles /
  * AndroidBackupData.unsupportedFiles。这样「少写了哪几个文件、为什么」是可见的，
  * 而不是静默少文件。
  *
- * 清单最初搬自「备份导出」集成前的 BackupExporter.UNSUPPORTED（25 项）。接入划线笔记
- * （book_markings 表）后 bookMarking.json 导出/导入都已支持，已从清单移出，现余 24 项；
- * 另补 bubblePackages.zip（上游旧版备份的段评气泡包，恢复侧会识别、导出侧不会写），共 25 项。
+ * 清单最初搬自「备份导出」集成前的 BackupExporter.UNSUPPORTED（25 项）；接入划线笔记
+ * （book_markings 表）与书源（book_sources 表）后，bookMarking.json / bookSource.json 的导出与
+ * 导入都已支持，先后从清单移出，另补 bubblePackages.zip（上游旧版备份的段评气泡包，恢复侧会识别、
+ * 导出侧不会写），现余 24 项。
  */
 export class UnsupportedCategory {
   /** 上游包里的文件名 / 目录名 */
@@ -42,7 +43,6 @@ export class BackupSupport {
       return BackupSupport.reasons;
     }
     const map: Map<string, string> = new Map<string, string>();
-    map.set('bookSource.json', '书源，鸿蒙端尚未接入书源');
     map.set('rssSources.json', 'RSS 源，鸿蒙端未接入 RSS');
     map.set('rssStar.json', 'RSS 收藏，鸿蒙端未接入 RSS');
     map.set('readRecord.json', '阅读记录汇总（上游 readRecord 表），鸿蒙端只有 books.read_time 累计时长');

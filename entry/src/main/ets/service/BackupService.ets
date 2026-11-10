@@ -9,6 +9,7 @@ import { ReplaceRule } from '../model/ReplaceRule';
 import { ReadConfig } from '../model/ReadConfig';
 import { BookGroup } from '../model/BookGroup';
 import { TxtTocRule } from '../model/TxtTocRule';
+import { BookSource } from '../model/BookSource';
 import { Logger } from '../common/Logger';
 import { BackupExporter, BackupExportResult, BackupSnapshot } from './BackupExporter';
 import { RestoreStep, buildRestorePlan } from './backup/RestorePlan';
@@ -26,17 +27,18 @@ const FILE_BOOKSHELF: string = 'bookshelf.json';
 const FILE_BOOKMARK: string = 'bookmark.json';
 const FILE_BOOK_MARKING: string = 'bookMarking.json';
 const FILE_BOOK_GROUP: string = 'bookGroup.json';
+const FILE_BOOK_SOURCE: string = 'bookSource.json';
 const FILE_REPLACE_RULE: string = 'replaceRule.json';
 const FILE_TXT_TOC_RULE: string = 'txtTocRule.json';
 const FILE_READ_CONFIG: string = 'readConfig.json';
 
 /**
- * 鸿蒙端有对应数据表、能把包里的数据交给调用方落库的七类。
+ * 鸿蒙端有对应数据表、能把包里的数据交给调用方落库的八类。
  * 与 applyStep 的分支一一对应；不在名单里的步骤记 unsupportedFiles（不静默少文件）。
  */
 const SUPPORTED_IMPORT_FILES: string[] = [
   FILE_BOOKSHELF, FILE_BOOKMARK, FILE_BOOK_MARKING, FILE_BOOK_GROUP,
-  FILE_REPLACE_RULE, FILE_TXT_TOC_RULE, FILE_READ_CONFIG
+  FILE_BOOK_SOURCE, FILE_REPLACE_RULE, FILE_TXT_TOC_RULE, FILE_READ_CONFIG
 ];
 
 /** Android 端 Legado 备份包的解析结果（只取鸿蒙端有对应模型的类别） */
@@ -52,6 +54,8 @@ export class AndroidBackupData {
   markings: BookMarking[] = [];
   replaceRules: ReplaceRule[] = [];
   groups: BookGroup[] = [];
+  /** 书源；bookSource.json 缺失时为 []（不清空库里已有书源，见 pages/Index.ets 的导入顺序） */
+  bookSources: BookSource[] = [];
   txtTocRules: TxtTocRule[] = [];
   /**
    * 阅读排版配置；readConfig.json 缺失或为空列表时为 null。
@@ -88,7 +92,8 @@ export class BackupData {
  * 恢复：读 Android 端 ZIP 的清单由 service/backup/RestorePlan.ets 的 RestorePlan 决定
  * （上游 restore() 的 32 步，每步带 present），本类只做解压 / 读文本 / 按步骤分派，
  * 逐字段的兜底语义在 service/backup/RestoreDataParser.ets。
- * 落库仍在调用方（pages/Index.ets 的 doImportAndroid）：七类的写库顺序与写法未变。
+ * 落库仍在调用方（pages/Index.ets 的 doImportAndroid）：八类的写库顺序与写法未变；
+ * 书源按 bookSourceUrl 去重走 service/BookSourceImport.importList（已存在则更新）。
  */
 export class BackupService {
   /** 组装备份数据 */
@@ -190,9 +195,9 @@ export class BackupService {
    * 读取 Android 端 Legado 的 ZIP 备份（备份文件名形如 backupYYYY-MM-DD.zip）。
    *
    * 流程对齐上游 Restore.restore(path)：解压后先列出包里的条目，再用 RestorePlan
-   * 拿到「32 步导入清单 + 每步 present」，按计划顺序逐条分派。鸿蒙端有对应表的七类
-   * （bookshelf / bookmark / bookMarking / bookGroup / replaceRule / txtTocRule /
-   * readConfig）交给 RestoreDataParser；其余类别（书源 / RSS / 阅读记录等）记进
+   * 拿到「32 步导入清单 + 每步 present」，按计划顺序逐条分派。鸿蒙端有对应表的八类
+   * （bookshelf / bookmark / bookMarking / bookGroup / bookSource / replaceRule /
+   * txtTocRule / readConfig）交给 RestoreDataParser；其余类别（RSS / 阅读记录等）记进
    * unsupportedFiles，不静默少文件。
    */
   static async readAndroidZip(context: common.UIAbilityContext): Promise<AndroidBackupData | null> {
@@ -286,7 +291,7 @@ export class BackupService {
   }
 
   /**
-   * 七类包内 JSON 的分派。字段级兜底在 RestoreDataParser，写库仍在调用方。
+   * 八类包内 JSON 的分派。字段级兜底在 RestoreDataParser，写库仍在调用方。
    *
    * groupId 映射（有意偏离上游的兼容处理，勿删）：groups 保留备份里的 groupId
    * （负 id 内置分组已被 parser 跳过，order 落到本地列 sort_order），调用方据此建立
@@ -311,6 +316,8 @@ export class BackupService {
       }
     } else if (fileName === FILE_BOOK_GROUP) {
       data.groups = RestoreDataParser.groups(text);
+    } else if (fileName === FILE_BOOK_SOURCE) {
+      data.bookSources = RestoreDataParser.bookSources(text);
     } else if (fileName === FILE_REPLACE_RULE) {
       data.replaceRules = RestoreDataParser.replaceRules(text);
     } else if (fileName === FILE_TXT_TOC_RULE) {

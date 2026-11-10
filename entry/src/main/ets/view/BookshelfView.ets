@@ -25,6 +25,8 @@ export struct BookshelfView {
   onBackup: () => void = () => {};
   /** 打开内置 Web 服务面板 */
   onOpenWeb: () => void = () => {};
+  /** 打开书源管理页 */
+  onOpenSources: () => void = () => {};
   @Prop groups: BookGroup[];
   @Prop currentGroupId: number;
   onSelectGroup: (groupId: number) => void = () => {};
@@ -294,6 +296,12 @@ export struct BookshelfView {
               value: 'TXT 分章规则',
               action: () => {
                 this.onOpenTocRules();
+              }
+            },
+            {
+              value: '书源管理',
+              action: () => {
+                this.onOpenSources();
               }
             },
             {

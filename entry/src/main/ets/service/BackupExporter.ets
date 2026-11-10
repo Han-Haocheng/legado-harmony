@@ -4,6 +4,7 @@ import { zlib } from '@kit.BasicServicesKit';
 import { AppServices } from './AppServices';
 import { Book } from '../model/Book';
 import { BookGroup } from '../model/BookGroup';
+import { BookSource } from '../model/BookSource';
 import { Bookmark } from '../model/Bookmark';
 import { BookMarking } from '../model/BookMarking';
 import { ReadConfig } from '../model/ReadConfig';
@@ -22,6 +23,7 @@ const FILE_BOOKSHELF: string = 'bookshelf.json';
 const FILE_BOOKMARK: string = 'bookmark.json';
 const FILE_BOOK_MARKING: string = 'bookMarking.json';
 const FILE_BOOK_GROUP: string = 'bookGroup.json';
+const FILE_BOOK_SOURCE: string = 'bookSource.json';
 const FILE_REPLACE_RULE: string = 'replaceRule.json';
 const FILE_TXT_TOC_RULE: string = 'txtTocRule.json';
 const FILE_READ_CONFIG: string = 'readConfig.json';
@@ -51,6 +53,7 @@ export class BackupSnapshot {
   bookmarks: Bookmark[] = [];
   markings: BookMarking[] = [];
   groups: BookGroup[] = [];
+  sources: BookSource[] = [];
   replaceRules: ReplaceRule[] = [];
   txtTocRules: TxtTocRule[] = [];
   readConfig: ReadConfig = new ReadConfig();
@@ -110,6 +113,7 @@ export class BackupExporter {
     snapshot.books = await AppServices.books.queryAll();
     snapshot.markings = await BackupExporter.collectMarkings(snapshot.books);
     snapshot.groups = await AppServices.bookGroups.queryAll();
+    snapshot.sources = await AppServices.bookSources.queryAll();
     snapshot.txtTocRules = await AppServices.txtTocRules.queryAll();
     return snapshot;
   }
@@ -243,6 +247,12 @@ export class BackupExporter {
     }
     if (fileName === FILE_BOOK_GROUP) {
       return JSON.stringify(snapshot.groups);
+    }
+    if (fileName === FILE_BOOK_SOURCE) {
+      // 上游 bookSource.json 是 Gson 序列化的书源数组：规则子实体是嵌套对象，null 字段不写。
+      // BookSource.toJsonArray 按同一口径输出（键名 / 字段顺序与 BookSource.kt 主构造一致），
+      // 规则实体在鸿蒙端库里存的是 JSON 字符串，这里由模型层还原成嵌套对象。
+      return BookSource.toJsonArray(snapshot.sources);
     }
     if (fileName === FILE_REPLACE_RULE) {
       // 这类别的 id 要换成时间戳基数再写，理由见 exportReplaceRules

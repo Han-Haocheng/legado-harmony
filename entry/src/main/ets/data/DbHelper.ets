@@ -106,6 +106,48 @@ const SQL_CREATE_BOOK_MARKINGS: string = `CREATE TABLE IF NOT EXISTS book_markin
 const SQL_CREATE_BOOK_MARKINGS_INDEX: string =
   'CREATE INDEX IF NOT EXISTS idx_book_markings_book ON book_markings(book_url, chapter_index)';
 
+/**
+ * book_sources 建表语句。列与 model/BookSource.ets 的 33 个持久化字段逐项对应
+ * （camelCase → snake_case，主键 book_source_url 等价上游 @PrimaryKey）；
+ * 六个规则列（rule_explore / rule_search / rule_book_info / rule_toc / rule_content / rule_review）
+ * 存规则子实体的 JSON 字符串，对应上游 Room 的 TypeConverters 落库形态。
+ * 新表（不是老库补列），CREATE TABLE IF NOT EXISTS 每次 init 幂等执行即可，不需要 guarded ALTER。
+ */
+const SQL_CREATE_BOOK_SOURCES: string = `CREATE TABLE IF NOT EXISTS book_sources(
+  book_source_url TEXT PRIMARY KEY,
+  book_source_name TEXT NOT NULL DEFAULT '',
+  book_source_group TEXT,
+  book_source_type INTEGER NOT NULL DEFAULT 0,
+  book_url_pattern TEXT,
+  custom_order INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  enabled_explore INTEGER NOT NULL DEFAULT 1,
+  js_lib TEXT,
+  enabled_cookie_jar INTEGER DEFAULT 1,
+  concurrent_rate TEXT,
+  header TEXT,
+  login_url TEXT,
+  login_ui TEXT,
+  login_check_js TEXT,
+  cover_decode_js TEXT,
+  book_source_comment TEXT,
+  variable_comment TEXT,
+  last_update_time INTEGER NOT NULL DEFAULT 0,
+  respond_time INTEGER NOT NULL DEFAULT 180000,
+  weight INTEGER NOT NULL DEFAULT 0,
+  explore_url TEXT,
+  explore_screen TEXT,
+  rule_explore TEXT,
+  search_url TEXT,
+  rule_search TEXT,
+  rule_book_info TEXT,
+  rule_toc TEXT,
+  rule_content TEXT,
+  rule_review TEXT,
+  event_listener INTEGER NOT NULL DEFAULT 0,
+  custom_button INTEGER NOT NULL DEFAULT 0,
+  homepage_modules TEXT)`;
+
 const SQL_CREATE_REPLACE_RULES: string = `CREATE TABLE IF NOT EXISTS replace_rules(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT,
@@ -170,6 +212,7 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_BOOKMARKS);
       await store.executeSql(SQL_CREATE_BOOK_MARKINGS);
       await store.executeSql(SQL_CREATE_BOOK_MARKINGS_INDEX);
+      await store.executeSql(SQL_CREATE_BOOK_SOURCES);
       await store.executeSql(SQL_CREATE_BOOK_GROUPS);
       await store.executeSql(SQL_CREATE_TXT_TOC_RULES);
       // 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，重复执行会抛错，忽略即可
