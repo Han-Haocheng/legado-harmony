@@ -37,13 +37,36 @@ const SHEET_SEARCH: number = 4;
 const SHEET_MARKING: number = 5;
 
 /**
- * 章节列表懒加载数据源，避免上千章一次性创建组件。
+ * 目录面板的一行。
+ *
+ * 卷章节（BookChapter.isVolume）只是目录里的分组标题、没有正文：点它只展开/折叠，不跳正文；
+ * 可读章节按 tocLevel 缩进。position 是它在 chapters 里的下标（= 章节 index）——
+ * LazyForEach 给回调的 index 是「当前可见行」的下标，折叠后与章节下标不再一致，不能拿来跳转。
  */
-class ChapterDataSource implements IDataSource {
-  private data: BookChapter[] = [];
+class TocItem {
+  readonly chapter: BookChapter;
+  readonly position: number;
+  /** 缩进层级：取章节的 tocLevel（负值归 0，上限 6），卷与章节同一口径 */
+  readonly level: number;
+  /** 卷行当前是否折叠；非卷恒 false */
+  readonly collapsed: boolean;
+
+  constructor(chapter: BookChapter, position: number, level: number, collapsed: boolean) {
+    this.chapter = chapter;
+    this.position = position;
+    this.level = level;
+    this.collapsed = collapsed;
+  }
+}
+
+/**
+ * 目录行懒加载数据源，避免上千章一次性创建组件。展开/折叠后整表重设，可见行数随之变化。
+ */
+class TocDataSource implements IDataSource {
+  private data: TocItem[] = [];
   private listeners: DataChangeListener[] = [];
 
-  setData(data: BookChapter[]): void {
+  setData(data: TocItem[]): void {
     this.data = data;
     for (let i = 0; i < this.listeners.length; i++) {
       this.listeners[i].onDataReloaded();
@@ -54,7 +77,7 @@ class ChapterDataSource implements IDataSource {
     return this.data.length;
   }
 
-  getData(index: number): BookChapter {
+  getData(index: number): TocItem {
     return this.data[index];
   }
 
@@ -141,7 +164,13 @@ export struct ReaderView {
   @State toast: string = '';
 
   private scroller: Scroller = new Scroller();
-  private tocSource: ChapterDataSource = new ChapterDataSource();
+  private tocSource: TocDataSource = new TocDataSource();
+  /** 已折叠的卷（键是章节 index，与上游 collapsedVolumes 同口径） */
+  private collapsedVolumes: Set<number> = new Set<number>();
+  /** 位置 → 可读序号（0 起；卷为 -1）。目录行号与底部进度共用，避免每次渲染扫整本目录 */
+  private readableOrdinals: number[] = [];
+  /** 可读章节数（不含卷）：「共 N 章」与进度条的分母 */
+  private readableCount: number = 0;
   /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
   private imageLoader: ReaderImageLoader = new ReaderImageLoader();
   /** 图片包内路径 → 原始像素尺寸；分页按它算图片块占位高度 */
@@ -341,16 +370,21 @@ export struct ReaderView {
     return '';
   }
 
+  /**
+   * 进度：只数可读章节——卷没有正文，既不占分母也不占序号（上游语义：卷只是分组标题）。
+   * 没有卷的书分母/序号与整本目录完全一致，行为不变。
+   */
   private progressText(): string {
-    const total: number = this.chapters.length;
-    if (total <= 0) {
+    if (this.readableCount <= 0) {
       return '--';
     }
-    // 章节级百分比：按章节数折算，章节内再按页码细分
+    // 章节级百分比：按可读章节数折算，章节内再按页码细分
     const pages: number = Math.max(this.pages.length, 1);
     const within: number = pages > 1 ? this.pageIndex / pages : 0;
-    const percent: number = Math.round(((this.chapterIndex + within) * 100) / total);
-    const chapterPart: string = (this.chapterIndex + 1).toString() + '/' + total.toString();
+    const ordinal: number = this.readableOrdinalOf(this.chapterIndex);
+    const position: number = ordinal >= 0 ? ordinal : 0;
+    const percent: number = Math.round(((position + within) * 100) / this.readableCount);
+    const chapterPart: string = (position + 1).toString() + '/' + this.readableCount.toString();
     const pagePart: string = pages > 1 ? ' · ' + (this.pageIndex + 1).toString() + '/' + pages.toString() : '';
     return chapterPart + pagePart + ' · ' + percent.toString() + '%';
   }
@@ -359,7 +393,158 @@ export struct ReaderView {
     if (this.chapters.length === 0) {
       return '未解析到章节，请返回书架重新导入';
     }
+    const chapter: BookChapter = this.chapters[this.chapterIndex];
+    if (chapter !== undefined && chapter.isVolume) {
+      return '卷标题没有正文，请点开卷内章节阅读';
+    }
+    if (this.readableCount === 0) {
+      return '本书目录只有卷，没有可读的章节';
+    }
     return '本章暂无内容';
+  }
+
+  // ------------------------------------------------------------ 卷 / 可读章节
+  // 上游 BookChapter.isVolume 语义：卷只是目录里的分组标题，本身不含正文，子章节才可读。
+  // 阅读页的三条硬约束都落在这里：目录里卷不可点正文、上一章/下一章跳过卷、
+  // 落点（进度 / 书签 / 划线 / 搜索命中）若是卷则收敛到卷内第一个可读章节。
+
+  /** 重建「位置 → 可读序号」表与可读章节数（载入目录时调一次） */
+  private prepareReadableIndexes(list: BookChapter[]): void {
+    const ordinals: number[] = [];
+    let readable: number = 0;
+    for (let i: number = 0; i < list.length; i++) {
+      if (list[i].isVolume) {
+        ordinals.push(-1);
+        continue;
+      }
+      ordinals.push(readable);
+      readable++;
+    }
+    this.readableOrdinals = ordinals;
+    this.readableCount = readable;
+  }
+
+  /** 位置对应的可读序号（0 起）；越界或卷返回 -1 */
+  private readableOrdinalOf(position: number): number {
+    if (position < 0 || position >= this.readableOrdinals.length) {
+      return -1;
+    }
+    return this.readableOrdinals[position];
+  }
+
+  /** 从 from 起步按 delta（±1）找最近的可读章节；找不到返回 -1 */
+  private findReadable(from: number, delta: number): number {
+    let target: number = from + delta;
+    while (target >= 0 && target < this.chapters.length) {
+      if (!this.chapters[target].isVolume) {
+        return target;
+      }
+      target += delta;
+    }
+    return -1;
+  }
+
+  /**
+   * 把任意落点收敛到可读章节：本身可读就原样返回；是卷则先向卷内（向后）找，
+   * 再向前找（书末卷兜底）；整本目录都没有可读章节返回 -1。
+   */
+  private normalizeReadableIndex(position: number): number {
+    if (position < 0 || position >= this.chapters.length) {
+      return -1;
+    }
+    if (!this.chapters[position].isVolume) {
+      return position;
+    }
+    const forward: number = this.findReadable(position, 1);
+    return forward >= 0 ? forward : this.findReadable(position, -1);
+  }
+
+  /** 目录行重算（载入目录 / 打开面板 / 展开折叠后） */
+  private refreshToc(): void {
+    this.tocSource.setData(this.buildTocItems());
+  }
+
+  /** 目录行的缩进层级：tocLevel 归一到 0..6，避免脏数据把标题挤出屏幕 */
+  private tocLevelOf(chapter: BookChapter): number {
+    if (chapter.tocLevel <= 0) {
+      return 0;
+    }
+    return Math.min(chapter.tocLevel, 6);
+  }
+
+  /**
+   * 目录行：卷渲染成可折叠的分组标题，可读章节按 tocLevel 缩进。
+   *
+   * 折叠口径对齐上游 filterCollapsedToc 的两种场景：
+   *   1. 目录没有层级（全是 tocLevel 0，典型是 TXT 分卷）：靠 isVolume 界定卷边界，
+   *      折叠某卷后隐藏它到下一卷之间的所有非卷章节；
+   *   2. 目录有层级（EPUB 嵌套目录）：用栈记被折叠卷的层级，栈非空时跳过更深层的子项。
+   */
+  private buildTocItems(): TocItem[] {
+    const items: TocItem[] = [];
+    let hasLevels: boolean = false;
+    for (let i: number = 0; i < this.chapters.length; i++) {
+      if (this.chapters[i].tocLevel > 0) {
+        hasLevels = true;
+        break;
+      }
+    }
+    if (!hasLevels) {
+      let collapsed: boolean = false;
+      for (let i: number = 0; i < this.chapters.length; i++) {
+        const chapter: BookChapter = this.chapters[i];
+        if (chapter.isVolume) {
+          const folded: boolean = this.collapsedVolumes.has(chapter.index);
+          items.push(new TocItem(chapter, i, this.tocLevelOf(chapter), folded));
+          collapsed = folded;
+          continue;
+        }
+        if (!collapsed) {
+          items.push(new TocItem(chapter, i, this.tocLevelOf(chapter), false));
+        }
+      }
+      return items;
+    }
+    const collapsedLevels: number[] = [];
+    for (let i: number = 0; i < this.chapters.length; i++) {
+      const chapter: BookChapter = this.chapters[i];
+      const level: number = this.tocLevelOf(chapter);
+      while (collapsedLevels.length > 0 && collapsedLevels[collapsedLevels.length - 1] >= level) {
+        collapsedLevels.pop();
+      }
+      const visible: boolean = collapsedLevels.length === 0;
+      const folded: boolean = chapter.isVolume && this.collapsedVolumes.has(chapter.index);
+      if (visible) {
+        items.push(new TocItem(chapter, i, level, folded));
+      }
+      if (folded) {
+        collapsedLevels.push(level);
+      }
+    }
+    return items;
+  }
+
+  /** 卷行点击：只展开/折叠子章节，不跳正文 */
+  private toggleVolume(position: number): void {
+    if (position < 0 || position >= this.chapters.length) {
+      return;
+    }
+    const chapter: BookChapter = this.chapters[position];
+    if (!chapter.isVolume) {
+      return;
+    }
+    if (this.collapsedVolumes.has(chapter.index)) {
+      this.collapsedVolumes.delete(chapter.index);
+    } else {
+      this.collapsedVolumes.add(chapter.index);
+    }
+    this.refreshToc();
+  }
+
+  /** 目录行号：按可读序号编号（卷不占号），与底部进度「N/M」同一口径 */
+  private chapterNumberText(item: TocItem): string {
+    const ordinal: number = this.readableOrdinalOf(item.position);
+    return (ordinal >= 0 ? ordinal + 1 : 0).toString();
   }
 
   private showToast(message: string): void {
@@ -376,12 +561,14 @@ export struct ReaderView {
     try {
       const list: BookChapter[] = await AppServices.chapters.queryAll(this.book.bookUrl);
       this.chapters = list;
+      this.prepareReadableIndexes(list);
       let index: number = this.book.durChapterIndex;
       if (index < 0 || index >= list.length) {
         index = 0;
       }
-      this.chapterIndex = index;
-      this.tocSource.setData(list);
+      // 上次进度可能停在卷上（卷没有正文）：收敛到卷内第一个可读章节，打开书不再落到空章
+      this.chapterIndex = list.length === 0 ? 0 : this.normalizeReadableIndex(index);
+      this.refreshToc();
       await this.loadChapter();
     } catch (err) {
       Logger.error('initReader failed: ' + JSON.stringify(err));
@@ -398,9 +585,19 @@ export struct ReaderView {
       this.contentBlocks = [];
       return;
     }
+    const current: BookChapter = this.chapters[this.chapterIndex];
+    if (current === undefined || current.isVolume) {
+      // 卷章节没有正文（上游语义：卷只是分组标题，子章节才可读）：
+      // 直接清空并跳过 ContentProcessor，不拿空串去跑整条正文管线
+      this.content = '';
+      this.contentBlocks = [];
+      this.pages = [];
+      this.pageIndex = 0;
+      return;
+    }
     this.loading = true;
     try {
-      const chapter: BookChapter = this.chapters[this.chapterIndex];
+      const chapter: BookChapter = current;
       const parser = AppServices.parserOf(this.book);
       const raw: string = await parser.loadChapterContent(this.book, chapter);
       // 正文处理只走这一处，阶段顺序与上游 ContentProcessor 一致：
@@ -539,7 +736,15 @@ export struct ReaderView {
     }
     this.searching = true;
     try {
-      this.searchResults = await BookSearchService.search(this.book, this.chapters, key);
+      // 卷没有正文：只把可读章节交给书内搜索，命中就一定是能打开的正文
+      // （BookChapter.index 不变，结果里的 chapterIndex 仍是真实章节下标）
+      const readable: BookChapter[] = [];
+      for (let i: number = 0; i < this.chapters.length; i++) {
+        if (!this.chapters[i].isVolume) {
+          readable.push(this.chapters[i]);
+        }
+      }
+      this.searchResults = await BookSearchService.search(this.book, readable, key);
       if (this.searchResults.length === 0) {
         this.showToast('没有找到匹配内容');
       }
@@ -552,11 +757,14 @@ export struct ReaderView {
   }
 
   private jumpToChapter(index: number): void {
-    if (index < 0 || index >= this.chapters.length) {
+    // 搜索命中的是章节下标；万一是卷（老数据）也收敛到可读章节，绝不再显示空正文
+    const target: number = this.normalizeReadableIndex(index);
+    if (target < 0) {
+      this.showToast('该章节没有正文');
       return;
     }
     this.sheetVisible = false;
-    this.chapterIndex = index;
+    this.chapterIndex = target;
     this.loadChapter();
     this.saveProgress();
   }
@@ -605,11 +813,12 @@ export struct ReaderView {
 
   private jumpToBookmark(bm: Bookmark): void {
     this.sheetVisible = false;
-    if (bm.chapterIndex < 0 || bm.chapterIndex >= this.chapters.length) {
+    const target: number = this.normalizeReadableIndex(bm.chapterIndex);
+    if (target < 0) {
       this.showToast('章节已变化，无法跳转');
       return;
     }
-    this.chapterIndex = bm.chapterIndex;
+    this.chapterIndex = target;
     this.loadChapter();
     this.saveProgress();
   }
@@ -696,11 +905,12 @@ export struct ReaderView {
 
   private jumpToMarking(marking: BookMarking): void {
     this.sheetVisible = false;
-    if (marking.chapterIndex < 0 || marking.chapterIndex >= this.chapters.length) {
+    const target: number = this.normalizeReadableIndex(marking.chapterIndex);
+    if (target < 0) {
       this.showToast('章节已变化，无法跳转');
       return;
     }
-    this.chapterIndex = marking.chapterIndex;
+    this.chapterIndex = target;
     this.loadChapter();
     this.saveProgress();
   }
@@ -778,6 +988,10 @@ export struct ReaderView {
   }
 
   private async saveProgress(): Promise<void> {
+    if (this.chapterIndex < 0) {
+      // 整本目录只有卷时没有可读章节落点：别把 -1 写进进度
+      return;
+    }
     try {
       await AppServices.books.updateProgress(this.book.bookUrl, this.chapterIndex, this.pageIndex);
     } catch (err) {
@@ -791,14 +1005,20 @@ export struct ReaderView {
     }, 16);
   }
 
+  /**
+   * 上一章 / 下一章：跳过卷章节（卷没有正文，不能让翻页停在空章上）。
+   * 到书首/书尾的提示沿用旧口径；目录只有卷时同样落到「没有可读章节」的提示。
+   */
   private async goChapter(delta: number): Promise<void> {
-    const target: number = this.chapterIndex + delta;
-    if (target < 0) {
-      this.showToast('已经是第一章');
-      return;
+    let target: number = -1;
+    if (this.chapterIndex >= 0 && this.chapterIndex < this.chapters.length) {
+      target = this.findReadable(this.chapterIndex, delta);
+    } else {
+      // chapterIndex 为 -1（目录只有卷 / 尚未定位）：从目录相应的一端开始扫
+      target = delta > 0 ? this.findReadable(-1, 1) : this.findReadable(this.chapters.length, -1);
     }
-    if (target >= this.chapters.length) {
-      this.showToast('已经是最后一章');
+    if (target < 0) {
+      this.showToast(delta > 0 ? '已经是最后一章' : '已经是第一章');
       return;
     }
     this.chapterIndex = target;
@@ -807,19 +1027,20 @@ export struct ReaderView {
     this.scrollToTop();
   }
 
-  private async jumpTo(index: number): Promise<void> {
+  private async jumpTo(position: number): Promise<void> {
     this.sheetVisible = false;
-    if (index < 0 || index >= this.chapters.length || index === this.chapterIndex) {
+    const target: number = this.normalizeReadableIndex(position);
+    if (target < 0 || target === this.chapterIndex) {
       return;
     }
-    this.chapterIndex = index;
+    this.chapterIndex = target;
     await this.loadChapter();
     await this.saveProgress();
     this.scrollToTop();
   }
 
   private openToc(): void {
-    this.tocSource.setData(this.chapters);
+    this.refreshToc();
     this.sheetType = SHEET_TOC;
     this.sheetVisible = true;
   }
@@ -980,7 +1201,7 @@ export struct ReaderView {
           .onClick(() => {
             this.openSearch();
           })
-        Text('共 ' + this.chapters.length.toString() + ' 章')
+        Text('共 ' + this.readableCount.toString() + ' 章')
           .fontSize(12)
           .fontColor(this.colors().subText)
       }
@@ -989,34 +1210,64 @@ export struct ReaderView {
       .padding({ left: 16, right: 16 })
 
       List() {
-        LazyForEach(this.tocSource, (item: BookChapter, index: number) => {
+        LazyForEach(this.tocSource, (item: TocItem) => {
           ListItem() {
-            Row() {
-              Text((index + 1).toString())
-                .fontSize(12)
-                .fontColor(this.colors().subText)
-                .width(44)
-              Text(item.title)
-                .fontSize(14)
-                .fontColor(index === this.chapterIndex ? this.colors().accent : this.colors().text)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .layoutWeight(1)
-              if (index === this.chapterIndex) {
-                Text('阅读中')
-                  .fontSize(11)
-                  .fontColor(this.colors().accent)
+            if (item.chapter.isVolume) {
+              // 卷：分组标题，只展开/折叠，点它不跳正文（卷本身没有正文）
+              Row() {
+                Text(item.collapsed ? '▸' : '▾')
+                  .fontSize(12)
+                  .fontColor(this.colors().subText)
+                  .width(20)
+                Text(item.chapter.title)
+                  .fontSize(14)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.colors().text)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
               }
+              .width('100%')
+              .height(46)
+              .padding({ left: 16 + item.level * 16, right: 16 })
+              .backgroundColor(this.colors().background)
+              .accessibilityText('卷 ' + item.chapter.title
+                + (item.collapsed ? ' 已折叠，点击展开' : ' 已展开，点击折叠'))
+              .onClick(() => {
+                this.toggleVolume(item.position);
+              })
+            } else {
+              Row() {
+                Text(this.chapterNumberText(item))
+                  .fontSize(12)
+                  .fontColor(item.position === this.chapterIndex ? this.colors().accent : this.colors().subText)
+                  .width(44)
+                Text(item.chapter.title)
+                  .fontSize(14)
+                  .fontColor(item.position === this.chapterIndex ? this.colors().accent : this.colors().text)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+                if (item.position === this.chapterIndex) {
+                  Text('阅读中')
+                    .fontSize(11)
+                    .fontColor(this.colors().accent)
+                }
+              }
+              .width('100%')
+              .height(46)
+              .padding({ left: 16 + item.level * 16, right: 16 })
+              .accessibilityText('第' + this.chapterNumberText(item) + '章 ' + item.chapter.title)
+              .onClick(() => {
+                this.jumpTo(item.position);
+              })
             }
-            .width('100%')
-            .height(46)
-            .padding({ left: 16, right: 16 })
-            .accessibilityText('第' + (index + 1).toString() + '章 ' + item.title)
-            .onClick(() => {
-              this.jumpTo(index);
-            })
           }
-        }, (item: BookChapter) => item.bookUrl + '_' + item.index.toString())
+        }, (item: TocItem) => {
+          // 折叠状态进 key：展开/折叠后卷行必须重建，不然箭头与可见行会沿用旧节点
+          return item.chapter.bookUrl + '_' + item.chapter.index.toString()
+            + (item.chapter.isVolume ? (item.collapsed ? '_c' : '_e') : '');
+        })
       }
       .width('100%')
       .layoutWeight(1)

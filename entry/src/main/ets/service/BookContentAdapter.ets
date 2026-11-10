@@ -230,6 +230,10 @@ const DEFAULT_PARAGRAPH_INDENT: string = '　　';
  * 规则读库留在调用方（管线本身同步）：`const rules = await AppServices.replaceRules.queryAll()`。
  * 阅读页与书内搜索都走这个工厂，保证两处正文的阶段与顺序完全一致（唯一可变量是下面的缩进参数）。
  *
+ * **只对可读章节调用**：上游 `BookChapter.isVolume` 语义是「卷名，只是目录里的分组标题」，
+ * 卷本身不含正文、子章节才可读。阅读页在调用前就把卷判掉（ReaderView.loadChapter），
+ * 否则空串会白跑完整条管线、用户还会看到一页空白；书内搜索的章节列表同样先滤掉卷。
+ *
  * 其余参数对应上游平台边界：鸿蒙没有下载阶段 → removeSameTitleCache 为空集、chapterFileName 无意义；
  * 没有简繁词典 → chineseConverter = null（type 为 0 时本来也不会调用）。
  *

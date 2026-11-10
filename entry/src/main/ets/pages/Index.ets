@@ -531,13 +531,80 @@ struct Index {
     this.reload();
   }
 
-  /** 当前进度所在章节的标题；旧目录里取不到时返回空串 */
+  /**
+   * 当前进度所在章节的标题；旧目录里取不到时返回空串。
+   * 进度若停在卷上（老数据）：取卷内第一个可读章节的标题——重定位的候选只有可读章节，
+   * 拿卷名去比 Jaccard 只会让重定位退化到兜底分支。
+   */
   private progressChapterTitle(): string {
     const index: number = this.currentBook.durChapterIndex;
-    if (index >= 0 && index < this.infoChapters.length) {
-      return this.infoChapters[index].title;
+    if (index < 0 || index >= this.infoChapters.length) {
+      return '';
+    }
+    const chapter: BookChapter = this.infoChapters[index];
+    if (!chapter.isVolume) {
+      return chapter.title;
+    }
+    for (let i: number = index + 1; i < this.infoChapters.length; i++) {
+      if (!this.infoChapters[i].isVolume) {
+        return this.infoChapters[i].title;
+      }
     }
     return '';
+  }
+
+  /**
+   * 把目录下标收敛到可读章节（卷只是分组标题、没有正文）：先向卷内（向后）找，
+   * 再向前找；整本目录都没有可读章节返回 -1。
+   */
+  private normalizeReadableIndex(position: number): number {
+    if (position < 0 || position >= this.infoChapters.length) {
+      return -1;
+    }
+    if (!this.infoChapters[position].isVolume) {
+      return position;
+    }
+    for (let i: number = position + 1; i < this.infoChapters.length; i++) {
+      if (!this.infoChapters[i].isVolume) {
+        return i;
+      }
+    }
+    for (let i: number = position - 1; i >= 0; i--) {
+      if (!this.infoChapters[i].isVolume) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * 旧目录（infoChapters）里「进度所在可读章节」的可读序号：进度落在卷上时取卷内第一个
+   * 可读章节，与 progressChapterTitle 的取法一致；目录没加载 / 进度越界返回 -1。
+   */
+  private previousReadableOrdinal(): number {
+    const index: number = this.currentBook.durChapterIndex;
+    let ordinal: number = 0;
+    for (let i: number = 0; i < this.infoChapters.length; i++) {
+      if (this.infoChapters[i].isVolume) {
+        continue;
+      }
+      if (i >= index) {
+        return ordinal;
+      }
+      ordinal++;
+    }
+    return -1;
+  }
+
+  /** 旧目录的可读章节数；目录没加载出来时返回 0（调用方回退到 totalChapterNum） */
+  private previousReadableCount(): number {
+    let count: number = 0;
+    for (let i: number = 0; i < this.infoChapters.length; i++) {
+      if (!this.infoChapters[i].isVolume) {
+        count++;
+      }
+    }
+    return count;
   }
 
   /** 从详情页开始阅读；index < 0 表示从上次进度继续 */
@@ -549,6 +616,11 @@ struct Index {
       const previousTitle: string = this.progressChapterTitle();
       // 旧章节数必须在覆盖 totalChapterNum 之前取：上游用它做「旧 N 章 -> 新 M 章」比例换算
       const previousChapterCount: number = this.currentBook.totalChapterNum;
+      // 旧侧（进度下标 / 旧章节数）也换成「可读章节」口径：ChapterLocator 用两者做比例换算，
+      // 新候选已经滤掉卷，旧侧若还带着卷，比例会整体偏大、±10 章窗口可能错过真正的章。
+      // 目录没加载出来时这两个值取不到，退回上游口径（进度下标 + totalChapterNum）。
+      const oldReadableOrdinal: number = this.previousReadableOrdinal();
+      const oldReadableCount: number = this.previousReadableCount();
       const parser = AppServices.parserOf(this.currentBook);
       const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
       if (chapters.length === 0) {
@@ -557,20 +629,39 @@ struct Index {
       }
       await AppServices.chapters.replaceAll(this.currentBook.bookUrl, chapters);
       const book: Book = Book.copyOf(this.currentBook);
-      const newTitles: string[] = chapters.map((chapter: BookChapter) => chapter.title);
+      // 章节定位只认「可读章节」：卷没有正文，留在候选里会把进度定位到空章上。
+      // ChapterLocator 是翻译产物、算法不动，只在调用侧把卷从候选里滤掉；
+      // 它返回的是可读序号，再映射回真实章节下标（chapter.index）写回进度。
+      const readableChapters: BookChapter[] = [];
+      const readableTitles: string[] = [];
+      for (const chapter of chapters) {
+        if (chapter.isVolume) {
+          continue;
+        }
+        readableChapters.push(chapter);
+        readableTitles.push(chapter.title);
+      }
+      // 定位不到时退回第一个可读章节（下标 0 常常正好是卷标题）
+      const firstReadable: number = readableChapters.length > 0 ? readableChapters[0].index : 0;
       book.totalChapterNum = chapters.length;
       book.latestChapterTitle = chapters[chapters.length - 1].title;
       // 上游 BookHelp.getDurChapter：第 N 章序号兜底 + 旧/新章节数比例换算 + 正负 10 章窗口 Jaccard(0.96)
-      const relocated: number = relocateChapterIndex(
-        book.durChapterIndex, previousTitle, newTitles, previousChapterCount);
+      const relocatedReadable: number = relocateChapterIndex(
+        oldReadableOrdinal >= 0 ? oldReadableOrdinal : book.durChapterIndex,
+        previousTitle,
+        readableTitles,
+        oldReadableCount > 0 ? oldReadableCount : previousChapterCount);
+      const relocated: number = relocatedReadable >= 0 && relocatedReadable < readableChapters.length
+        ? readableChapters[relocatedReadable].index
+        : -1;
       if (relocated >= 0) {
         book.durChapterIndex = relocated;
       } else if (previousTitle.length > 0) {
-        // 有旧标题但对不上任何新章节：退回第 1 章并明确提示
-        book.durChapterIndex = 0;
+        // 有旧标题但对不上任何新章节：退回第 1 章（第一个可读章节）并明确提示
+        book.durChapterIndex = firstReadable;
       } else if (book.durChapterIndex >= chapters.length) {
-        // 旧目录没加载出来、没有可用的旧标题：保持原行为，只把越界 index 收敛到 0
-        book.durChapterIndex = 0;
+        // 旧目录没加载出来、没有可用的旧标题：保持原行为，只把越界 index 收敛到第一个可读章节
+        book.durChapterIndex = firstReadable;
       }
       await AppServices.books.update(book);
       this.currentBook = book;
@@ -610,7 +701,9 @@ struct Index {
   private async startRead(index: number): Promise<void> {
     const book: Book = Book.copyOf(this.currentBook);
     if (index >= 0) {
-      book.durChapterIndex = index;
+      // 详情页目录里卷也在列表里：点到卷就收敛到卷内第一个可读章节，别把进度落到空章
+      const target: number = this.normalizeReadableIndex(index);
+      book.durChapterIndex = target >= 0 ? target : index;
     }
     this.infoVisible = false;
     await this.openBook(book);
