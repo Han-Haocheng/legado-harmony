@@ -27,7 +27,8 @@ golden.json        # 15 场景基准
 replay.ts          # 重放；第 4 个参数可指定实现（默认 ts/ContentHelp.ts）
 ts/ContentHelp.ts  # TS 实现
 ets-parity/        # 采用版 .ets 的 .ts 副本（仅 import 后缀不同），用于 Node 复跑
-src/Main.kt        # Kotlin harness（15 场景输入与 golden 输出格式）
+src/               # Kotlin harness（Main.kt）+ 上游抽取切片（io/legado/.../ContentHelp.kt）
+tools/extract.py   # 从上游闭包重新抽取 ContentHelp.kt 的脚本（幂等，带断言）
 ```
 
 ## 4. 复跑
@@ -47,8 +48,11 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-e
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-cd harmony/testdata/contenthelp
-node "$ARKTS_PORT/cli/gen-golden.ts" --lang jvm --src src --main src/Main.kt --out . --json
+export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/contenthelp
+python3 "$CASE/tools/extract.py"   # 可选：从上游闭包重新抽取 ContentHelp.kt
+cd "$ARKTS_PORT"
+node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
+  --out "$CASE" --logs /tmp/legado-testdata-logs --json
 ```
 
 ## 5. 边界与注意事项

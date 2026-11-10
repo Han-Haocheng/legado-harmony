@@ -51,11 +51,14 @@ node replay.ts golden.json actual-ets.json ets-parity/TextFile.ts
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-ets.json
 ```
 
-重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port，并按 case README 注入 boundary）：
+重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port；先跑一次 `node data/gen-data.mjs`）：
 
 ```bash
-cd harmony/testdata/textfile
-node "$ARKTS_PORT/cli/gen-golden.ts" --lang jvm --src src --main src/Main.kt --out . --json
+export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/textfile
+cd "$CASE" && node data/gen-data.mjs
+cd "$ARKTS_PORT"
+node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
+  --out "$CASE" --logs /tmp/legado-testdata-logs --json
 ```
 
 ## 5. 边界与注意事项

@@ -49,6 +49,15 @@ node replay.ts golden.json actual-ets.json ets-parity/ContentChunker.ts
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-ets.json
 ```
 
+重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
+
+```bash
+export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/chunker
+cd "$ARKTS_PORT"
+node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
+  --out "$CASE" --logs /tmp/legado-testdata-logs --json
+```
+
 差分探针（可选，需 kotlinc/JDK 与 Node；会生成约 655 KB 的 `probe/corpus-bmp.txt`）：
 
 ```bash

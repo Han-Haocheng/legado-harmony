@@ -63,8 +63,10 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden-pages.json --actual ac
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-cd harmony/testdata/replace-rules
-node "$ARKTS_PORT/cli/gen-golden.ts" --lang jvm --src src --main src/Main.kt --out . --json
+export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/replace-rules
+cd "$ARKTS_PORT"
+node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
+  --out "$CASE" --logs /tmp/legado-testdata-logs --json
 ```
 
 ## 5. 边界与注意事项
