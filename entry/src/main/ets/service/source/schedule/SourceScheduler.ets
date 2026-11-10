@@ -110,6 +110,17 @@ export class SourceScheduler {
   static readonly MAX_TOC_PAGES: number = 20;
   /** 正文翻页上限：同上 */
   static readonly MAX_CONTENT_PAGES: number = 20;
+  /** 单请求超时默认 10s（上游 OkHttp 30s 在这个量级的搜索里太贵：失效域名会挨个等满） */
+  static readonly DEFAULT_TIMEOUT_MS: number = HttpFetcher.DEFAULT_TIMEOUT_MS;
+  /**
+   * 上游 BookSource.respondTime 的默认值 = 180s。
+   * 它在上游的语义是「响应时间，用于排序」，180000 实际表示「还没测过」，当超时读会把每个源拖到 3 分钟。
+   */
+  static readonly RESPOND_TIME_UNSET_MS: number = 180000;
+  /** respondTime 覆盖值的下限：实测响应时间可能只有几百毫秒，直接当超时会误杀正常站点 */
+  static readonly MIN_TIMEOUT_MS: number = 5000;
+  /** respondTime 覆盖值的上限：单个源最长等 30s，避免个别慢源拖住整批搜索 */
+  static readonly MAX_TIMEOUT_MS: number = 30000;
 
   private readonly transport: HttpTransport;
 
@@ -128,14 +139,14 @@ export class SourceScheduler {
    * 不做的两件事（都是上游行为，不是遗漏）：
    *  - SearchRule.checkKeyWord：上游只拿它当「调试时填的搜索关键字」（BookSource.getCheckKeyword），
    *    不参与结果过滤；
-   *  - BookSource.concurrentRate（按源限流）：L1a 只有全局 4 并发，没有按源速率。
+   *  - BookSource.concurrentRate（按源限流）：L1a 只有全局 8 并发 + 单 host 熔断，没有按源速率。
    */
   async search(source: BookSource, key: string, page: number = 1): Promise<SearchBook[]> {
     // 先建 URL 再取规则：与上游一致（AnalyzeUrl 在调用方先构造），
     // 这样 searchUrl / header 里的 JS 规则会先报「规则类型不支持」，而不是「没配搜索规则」。
     const request: UrlRequest = AnalyzeUrl.forSearch(source, key, page);
     const rule: SearchRule = SourceScheduler.searchRuleOf(source);
-    const fetched: FetchedPage = await this.requestPage(request);
+    const fetched: FetchedPage = await this.requestPage(request, source);
     const analyzer = new AnalyzeRule(new RuleData());
     analyzer.setContent(fetched.body, fetched.url);
     analyzer.setRedirectUrl(fetched.url);
@@ -210,7 +221,7 @@ export class SourceScheduler {
       throw new SourceConfigException('bookUrl 为空，无法请求详情页');
     }
     const request: UrlRequest = AnalyzeUrl.forUrl(source, bookUrl, bookUrl);
-    const fetched: FetchedPage = await this.requestPage(request);
+    const fetched: FetchedPage = await this.requestPage(request, source);
     const analyzer = new AnalyzeRule(new RuleData());
     analyzer.setContent(fetched.body, fetched.url);
     analyzer.setRedirectUrl(fetched.url);
@@ -482,14 +493,15 @@ export class SourceScheduler {
 
   // ---------------------------------------------------------------- HTTP
 
-  /** 建请求 -> 发送 -> 4xx/5xx 抛错 */
-  private async requestPage(request: UrlRequest): Promise<FetchedPage> {
+  /** 建请求 -> 发送 -> 4xx/5xx 抛错。超时按书源 respondTime 换算，默认 10s。 */
+  private async requestPage(request: UrlRequest, source: BookSource): Promise<FetchedPage> {
     const params = new HttpRequestParams();
     params.url = request.url;
     params.method = request.method;
     params.body = request.body;
     params.charset = request.charset;
     params.headers = request.headers;
+    params.timeoutMs = SourceScheduler.timeoutMillisOf(source);
     const result: HttpResult = await this.transport.fetch(params);
     if (result.code >= 400) {
       throw new SourceHttpException(result.code, request.url);
@@ -504,7 +516,7 @@ export class SourceScheduler {
 
   /** 阶段首页：失败向上抛（这一页拿不到，整个阶段就没有内容） */
   private async fetchPage(source: BookSource, url: string, baseUrl: string): Promise<FetchedPage> {
-    return this.requestPage(AnalyzeUrl.forUrl(source, url, baseUrl));
+    return this.requestPage(AnalyzeUrl.forUrl(source, url, baseUrl), source);
   }
 
   /** 翻页页：4xx/5xx 只结束翻页链，不把已经取到的章节/正文废掉 */
@@ -517,6 +529,28 @@ export class SourceScheduler {
       }
       throw err instanceof Error ? err : new Error(String(err));
     }
+  }
+
+  /**
+   * 单请求超时换算：默认 10s；书源 respondTime 可覆盖。
+   *
+   * respondTime 在上游是「响应时间（用于排序）」，默认 180000 表示没测过，不能当超时读；
+   * 实测值可能只有几百毫秒，直接当超时又会误杀正常站点，所以再夹到 [5s, 30s]。
+   */
+  static timeoutMillisOf(source: BookSource): number {
+    const respondTime: number = source.respondTime;
+    if (!Number.isFinite(respondTime) || respondTime < 1
+      || respondTime >= SourceScheduler.RESPOND_TIME_UNSET_MS) {
+      return SourceScheduler.DEFAULT_TIMEOUT_MS;
+    }
+    const timeout: number = Math.round(respondTime);
+    if (timeout < SourceScheduler.MIN_TIMEOUT_MS) {
+      return SourceScheduler.MIN_TIMEOUT_MS;
+    }
+    if (timeout > SourceScheduler.MAX_TIMEOUT_MS) {
+      return SourceScheduler.MAX_TIMEOUT_MS;
+    }
+    return timeout;
   }
 
   // ---------------------------------------------------------------- 规则

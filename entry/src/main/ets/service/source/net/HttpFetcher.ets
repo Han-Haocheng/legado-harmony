@@ -4,10 +4,21 @@
  * 职责边界：
  *  - 只做「发请求 + 拿字节 + 按字符集解码」；不构造 URL、不解析 HTML（那是 AnalyzeUrl / 规则引擎的事）。
  *  - 全部 async/Promise（@ohos.net.http 只有 Promise / callback 形态，没有同步 API）。
- *  - 并发上限默认 4：书源搜索会同时打多个源、一个源的目录/正文翻页也会并发，直接裸发会打爆
+ *  - 并发上限默认 8：书源搜索会同时打多个源、一个源的目录/正文翻页也会并发，直接裸发会打爆
  *    连接池与站点限流；上限放在这一层，调用方不用各自节流。
+ *  - 默认超时 10s：2637 个启用书源里有大量域名已经失效，30s 超时会把整次搜索拖成几十分钟；
+ *    需要给单个源更长时间时由书源 respondTime 覆盖（换算见 SourceScheduler.timeoutMillisOf）。
  *  - 网络错误重试 1 次（连接失败 / 超时 / DNS 失败等 Promise reject）；HTTP 4xx / 5xx 是**协议结果**，
  *    不重试，原样返回 code 让上层按书源统计失败率。
+ *  - 单 host 熔断：同一 host 连续失败 3 次（重试也算一次）后直接跳过，不再等超时。
+ *    失效域名通常被几十个书源共用，按 host 熔断是搜索吞吐最大的提速点。
+ *  - 错误格式化：原生层 reject 的通常是 BusinessError（普通对象），直接拼字符串只会得到
+ *    `[object Object]`；统一走 describeThrown()，输出 `code=2300999 message=...`。
+ *
+ * 失败分类（真机日志按这三类区分）：
+ *  - 网络错误：[network] 前缀（本文件日志），抛 HttpError / HttpCircuitOpenError；
+ *  - HTTP 状态码错误：上层 SourceScheduler 抛 SourceHttpException（message 形如 "http 404: url"）；
+ *  - 规则解析错误：UnsupportedRuleModeException / SourceConfigException（name 即类型）。
  *
  * 字符集（上游 AnalyzeUrl 的对应点）：
  *  - 请求方显式指定（书源 URL JSON 选项 "charset"，或 HTTP 头）优先；
@@ -35,8 +46,11 @@ export class HttpRequestParams {
   body: string | null = null;
   /** 显式字符集（如 'gbk'）；空串 = 自动探测 */
   charset: string = '';
-  /** 连接 + 读取超时，默认 30s（上游 OkHttp 默认 10s connect / 30s read，这里合成一个值） */
-  timeoutMs: number = 30000;
+  /**
+   * 连接 + 读取超时；0 = 用 HttpFetcher 的默认值（10s）。
+   * SourceScheduler 会按书源 respondTime 换算后写进来（见 SourceScheduler.timeoutMillisOf）。
+   */
+  timeoutMs: number = 0;
 }
 
 /** 抓取结果。code 是 HTTP 状态码；body 已按字符集解码。 */
@@ -60,11 +74,214 @@ export interface HttpTransport {
 /** 传输层失败（网络错误重试后仍失败，或请求参数不合法）。 */
 export class HttpError extends Error {
   readonly url: string;
+  /** 平台错误码（如 BusinessError.code = 2300999）；取不到时为空串 */
+  readonly code: string;
 
-  constructor(message: string, url: string) {
+  constructor(message: string, url: string, code: string = '') {
     super(message);
     this.name = 'HttpError';
     this.url = url;
+    this.code = code;
+  }
+}
+
+/** host 已被熔断：不再发请求，直接失败（上层按失败源统计）。 */
+export class HttpCircuitOpenError extends HttpError {
+  readonly host: string;
+  readonly failures: number;
+
+  constructor(url: string, host: string, failures: number) {
+    super('站点 ' + host + ' 连续 ' + failures.toString() + ' 次连接失败，已熔断跳过'
+      + '（域名可能已失效或被拦截）', url);
+    this.name = 'HttpCircuitOpenError';
+    this.host = host;
+    this.failures = failures;
+  }
+}
+
+/**
+ * 把一个抛出值格式化成一行可读文本：`name code=... message=...`。
+ *
+ * 为什么不能直接拼：@ohos.net.http reject 的是 BusinessError（普通对象，不是 Error 实例），
+ * `${err}` / String(err) 只会得到 `[object Object]`。真机日志里的 "http retry once: url <- [object Object]"
+ * 就是这一处。字段读不到时退回 JSON.stringify，再退回 String()。
+ */
+export function describeThrown(err: Object | null | undefined): string {
+  if (err === null || err === undefined) {
+    return 'unknown error';
+  }
+  if (typeof err === 'string') {
+    return String(err);
+  }
+  const name: string = fieldText(err, 'name');
+  const code: string = fieldText(err, 'code');
+  const message: string = fieldText(err, 'message');
+  const parts: string[] = [];
+  if (name.length > 0) {
+    parts.push(name);
+  }
+  if (code.length > 0) {
+    parts.push('code=' + code);
+  }
+  if (message.length > 0) {
+    parts.push('message=' + message);
+  }
+  if (parts.length > 0) {
+    return parts.join(' ');
+  }
+  let json: string = '';
+  try {
+    json = JSON.stringify(err);
+  } catch (e) {
+    json = '';
+  }
+  if (json.length > 0 && json !== '{}') {
+    return json;
+  }
+  try {
+    return String(err);
+  } catch (e) {
+    return 'unknown error';
+  }
+}
+
+/** 按字段名读一个抛出值的字符串字段；原生层抛的普通对象也能读到，不要求 instanceof Error。 */
+function fieldText(err: Object, key: string): string {
+  try {
+    const record: Record<string, Object> = err as Record<string, Object>;
+    const value: Object | undefined = record[key];
+    if (value !== undefined && value !== null) {
+      return String(value);
+    }
+  } catch (e) {
+    // 少数原生对象不允许 as 成 Record：走下面的 JSON 兜底
+  }
+  return jsonFieldText(err, key);
+}
+
+/** 字段读取的兜底路径：JSON 往返只依赖可枚举的自有字段，不依赖任何类型断言。 */
+function jsonFieldText(err: Object, key: string): string {
+  try {
+    const parsed: Record<string, Object> | null = JSON.parse(JSON.stringify(err)) as Record<string, Object>;
+    if (parsed === null || parsed === undefined) {
+      return '';
+    }
+    const value: Object | undefined = parsed[key];
+    if (value === undefined || value === null) {
+      return '';
+    }
+    return String(value);
+  } catch (e) {
+    return '';
+  }
+}
+
+/**
+ * 网络失败的通俗解释。真机上大量书源域名解析到代理假 IP（198.18.x.x），随后 SSL 握手失败
+ * （Curl code 35）——这不是书源层的 bug，但错误提示必须能表达「解析异常 / 被拦截」，不能只说
+ * 「网络错误」。判定只看平台错误文本里已知的线索，认不出时给一句保守的通用说明。
+ */
+function networkHint(detail: string): string {
+  const text: string = detail.toLowerCase();
+  if (text.indexOf('ssl') >= 0 || text.indexOf('tls') >= 0 || text.indexOf('certificate') >= 0
+    || text.indexOf('curl error 35') >= 0 || text.indexOf('curlcode 35') >= 0
+    || text.indexOf('curl error: 35') >= 0) {
+    return '目标域名解析异常或连接被拦截（SSL/证书握手失败）';
+  }
+  if (text.indexOf('resolve') >= 0 || text.indexOf('dns') >= 0 || text.indexOf('unknown host') >= 0
+    || text.indexOf('getaddrinfo') >= 0) {
+    return '目标域名解析异常或连接被拦截（域名无法解析）';
+  }
+  if (text.indexOf('timed out') >= 0 || text.indexOf('timeout') >= 0) {
+    return '请求超时';
+  }
+  if (text.indexOf('refused') >= 0) {
+    return '目标站点拒绝连接';
+  }
+  return '网络请求失败（可能是域名解析异常、SSL 握手失败或连接被拦截）';
+}
+
+/**
+ * 单 host 熔断：同一 host 连续失败 N 次后，后续请求直接失败、不再发请求。
+ *
+ * 为什么按 host 而不是按书源：启用书源里大量条目共用同一批已失效域名，按源计数时每个源都要
+ * 白等满一次超时；按 host 计数只需要等满 N 次，整个域名下的书源都会被跳过。
+ *
+ * 计数口径：失败按「请求尝试」累计（重试也算一次）——重试同样要再等满一次超时，不该白等。
+ * 成功口径：只要拿到 HTTP 响应（含 4xx/5xx）就说明 host 可达，计数清零；熔断中的 host 收到
+ * 成功响应也会恢复（并发中已经飞出去的请求可能晚于熔断打开才返回）。
+ */
+export class HostCircuitBreaker {
+  static readonly DEFAULT_FAILURE_THRESHOLD: number = 3;
+
+  private readonly threshold: number;
+  private readonly openHosts: Set<string> = new Set<string>();
+  private readonly failureCounts: Map<string, number> = new Map<string, number>();
+
+  constructor(threshold: number = HostCircuitBreaker.DEFAULT_FAILURE_THRESHOLD) {
+    this.threshold = threshold < 1 ? 1 : threshold;
+  }
+
+  /** url -> host（小写、去端口与 userinfo）；解析不出 host 时返回空串，空串不参与熔断。 */
+  static hostOf(url: string): string {
+    const match: RegExpExecArray | null = /^[a-zA-Z][a-zA-Z0-9+.\-]*:\/\/([^/?#]*)/.exec(url.trim());
+    if (match === null) {
+      return '';
+    }
+    let authority: string = match[1];
+    const at: number = authority.lastIndexOf('@');
+    if (at >= 0) {
+      authority = authority.substring(at + 1);
+    }
+    if (authority.startsWith('[')) {
+      // IPv6 字面量：[::1]:8080 只取 [::1]
+      const end: number = authority.indexOf(']');
+      return (end > 0 ? authority.substring(0, end + 1) : authority).toLowerCase();
+    }
+    const colon: number = authority.indexOf(':');
+    if (colon >= 0) {
+      authority = authority.substring(0, colon);
+    }
+    return authority.toLowerCase();
+  }
+
+  isOpen(url: string): boolean {
+    const host: string = HostCircuitBreaker.hostOf(url);
+    return host.length > 0 && this.openHosts.has(host);
+  }
+
+  /** 该 host 当前的连续失败次数（0 = 没有在累计；熔断后保持在阈值以上）。 */
+  failureCount(url: string): number {
+    const host: string = HostCircuitBreaker.hostOf(url);
+    if (host.length === 0) {
+      return 0;
+    }
+    const count: number | undefined = this.failureCounts.get(host);
+    return count === undefined ? 0 : count;
+  }
+
+  /** 记一次网络失败，返回该 host 的连续失败次数；达到阈值即熔断。 */
+  recordFailure(url: string): number {
+    const host: string = HostCircuitBreaker.hostOf(url);
+    if (host.length === 0) {
+      return 0;
+    }
+    const count: number = this.failureCount(url) + 1;
+    if (count >= this.threshold) {
+      this.openHosts.add(host);
+    }
+    this.failureCounts.set(host, count);
+    return count;
+  }
+
+  /** host 可达：连续失败清零，已熔断的 host 一并恢复。 */
+  recordSuccess(url: string): void {
+    const host: string = HostCircuitBreaker.hostOf(url);
+    if (host.length === 0) {
+      return;
+    }
+    this.failureCounts.delete(host);
+    this.openHosts.delete(host);
   }
 }
 
@@ -126,19 +343,23 @@ const XML_ENCODING: RegExp = /<\?xml[^>]+encoding\s*=\s*["']([a-zA-Z0-9_:.\-]+)[
 
 export class HttpFetcher implements HttpTransport {
   /** 书源并发上限（也用作七猫/起点这类限流站点的保护值） */
-  static readonly MAX_CONCURRENCY: number = 4;
-  /** 默认超时 30s */
-  static readonly DEFAULT_TIMEOUT_MS: number = 30000;
+  static readonly MAX_CONCURRENCY: number = 8;
+  /** 默认超时 10s（书源 respondTime 可覆盖，见 SourceScheduler.timeoutMillisOf） */
+  static readonly DEFAULT_TIMEOUT_MS: number = 10000;
   /** meta 只在页面开头找，避免整页正则扫描 */
   private static readonly META_SNIFF_BYTES: number = 4096;
 
   private readonly limiter: AsyncSemaphore;
   private readonly defaultTimeoutMs: number;
+  /** 同一 host 连续失败后直接跳过，是搜索吞吐的主要来源 */
+  private readonly breaker: HostCircuitBreaker;
 
   constructor(maxConcurrency: number = HttpFetcher.MAX_CONCURRENCY,
-    defaultTimeoutMs: number = HttpFetcher.DEFAULT_TIMEOUT_MS) {
+    defaultTimeoutMs: number = HttpFetcher.DEFAULT_TIMEOUT_MS,
+    breaker: HostCircuitBreaker = new HostCircuitBreaker()) {
     this.limiter = new AsyncSemaphore(maxConcurrency);
     this.defaultTimeoutMs = defaultTimeoutMs < 1 ? HttpFetcher.DEFAULT_TIMEOUT_MS : defaultTimeoutMs;
+    this.breaker = breaker;
   }
 
   async get(url: string, headers: Record<string, string> | null = null,
@@ -175,12 +396,19 @@ export class HttpFetcher implements HttpTransport {
   }
 
   /**
-   * 抓取：并发槽 -> 请求（网络错误重试一次）-> 解码。
-   * 槽位包住重试，避免重试绕过并发上限。
+   * 抓取：熔断检查 -> 并发槽 -> 请求（网络错误重试一次）-> 解码。
+   * 槽位包住重试，避免重试绕过并发上限；熔断检查放在抢槽位之前，被跳过的源不占并发。
    */
   async fetch(params: HttpRequestParams): Promise<HttpResult> {
     if (params.url.trim().length === 0) {
-      throw new HttpError('empty url', params.url);
+      throw new HttpError('请求地址为空', params.url);
+    }
+    const host: string = HostCircuitBreaker.hostOf(params.url);
+    if (this.breaker.isOpen(params.url)) {
+      const failures: number = this.breaker.failureCount(params.url);
+      Logger.warn('[network] circuit open, skip: ' + params.url + ' <- host ' + host
+        + ' 连续失败 ' + failures.toString() + ' 次');
+      throw new HttpCircuitOpenError(params.url, host, failures);
     }
     await this.limiter.acquire();
     try {
@@ -192,12 +420,34 @@ export class HttpFetcher implements HttpTransport {
 
   private async requestWithRetry(params: HttpRequestParams): Promise<HttpResult> {
     try {
-      return await this.requestOnce(params);
+      const result: HttpResult = await this.requestOnce(params);
+      this.breaker.recordSuccess(params.url);
+      return result;
     } catch (err) {
-      const message: string = err instanceof Error ? err.message : String(err);
-      Logger.warn('http retry once: ' + params.url + ' <- ' + message);
-      return await this.requestOnce(params);
+      const failures: number = this.breaker.recordFailure(params.url);
+      Logger.warn('[network] http attempt 1 failed: ' + params.url + ' <- ' + describeThrown(err));
+      if (this.breaker.isOpen(params.url)) {
+        // 本次失败已经把 host 熔断：重试只会再白等一次超时，直接失败
+        Logger.warn('[network] circuit open after ' + failures.toString() + ' failures: ' + params.url);
+        throw new HttpCircuitOpenError(params.url, HostCircuitBreaker.hostOf(params.url), failures);
+      }
+      try {
+        const retried: HttpResult = await this.requestOnce(params);
+        this.breaker.recordSuccess(params.url);
+        return retried;
+      } catch (retryErr) {
+        this.breaker.recordFailure(params.url);
+        Logger.warn('[network] http retry failed, give up: ' + params.url + ' <- '
+          + describeThrown(retryErr));
+        throw HttpFetcher.toNetworkError(retryErr, params.url);
+      }
     }
+  }
+
+  /** 平台 reject（BusinessError 等）-> 带分类提示的 HttpError，上层可以直出 message。 */
+  private static toNetworkError(err: Object, url: string): HttpError {
+    const detail: string = describeThrown(err);
+    return new HttpError(networkHint(detail) + '：' + detail, url, fieldText(err, 'code'));
   }
 
   private async requestOnce(params: HttpRequestParams): Promise<HttpResult> {
@@ -367,8 +617,7 @@ export class HttpFetcher implements HttpTransport {
       return decoder.decodeToString(bytes);
     } catch (err) {
       // 未知字符集（书源写了 'gb2312-ext' 之类）：回落 UTF-8，不因为编码名把整页丢掉
-      const message: string = err instanceof Error ? err.message : String(err);
-      Logger.warn('unknown charset ' + charset + ', fallback utf-8: ' + message);
+      Logger.warn('unknown charset ' + charset + ', fallback utf-8: ' + describeThrown(err));
       return util.TextDecoder.create('utf-8').decodeToString(bytes);
     }
   }
