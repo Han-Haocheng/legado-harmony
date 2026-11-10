@@ -5,7 +5,6 @@ import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
-import { applyReplaceRules } from '../service/ReplaceRuleEngine';
 import { ContentPipeline } from '../service/ContentPipeline';
 import { BookmarkSheet } from './BookmarkSheet';
 import { Bookmark } from '../model/Bookmark';
@@ -13,7 +12,6 @@ import { ReaderPage } from '../reader/model/ReaderPage';
 import { ReaderPaginator, ReaderPaginationConfig } from '../reader/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
 import { BookSearchService, SearchResult } from '../service/BookSearchService';
-import { ReplaceRule } from '../model/ReplaceRule';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -169,9 +167,8 @@ export struct ReaderView {
     try {
       const chapter: BookChapter = this.chapters[this.chapterIndex];
       const raw: string = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
-      // 与上游 ContentProcessor 一致：段落重排先于替换净化规则
-      const source: string = ContentPipeline.process(this.book, chapter, raw);
-      this.content = await this.applyReplace(source);
+      // 正文处理只走这一处：去重复标题 → 段落重排 → 替换净化，顺序与上游 ContentProcessor 一致
+      this.content = await ContentPipeline.process(this.book, chapter, raw);
       this.pages = [];
       this.pageIndex = 0;
       this.paginateChapter();
@@ -181,25 +178,6 @@ export struct ReaderView {
       this.showToast('正文加载失败');
     } finally {
       this.loading = false;
-    }
-  }
-
-  /**
-   * 应用替换净化规则。规则读取或应用失败时回退到原文，不影响阅读。
-   */
-  private async applyReplace(raw: string): Promise<string> {
-    if (raw.length === 0) {
-      return raw;
-    }
-    try {
-      const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
-      if (rules.length === 0) {
-        return raw;
-      }
-      return applyReplaceRules(raw, rules, false);
-    } catch (err) {
-      Logger.error('applyReplaceRules failed: ' + (err as Error).message);
-      return raw;
     }
   }
 

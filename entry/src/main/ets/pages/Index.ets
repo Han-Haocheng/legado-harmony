@@ -22,6 +22,16 @@ const SHEET_EDIT_BOOK: number = 2;
 const SHEET_GROUP_PICKER: number = 3;
 const SHEET_GROUP_EDITOR: number = 4;
 
+/** 两个标题从头开始相同的字符数，用于重解析后的进度重定位 */
+function commonPrefixLength(left: string, right: string): number {
+  const max: number = Math.min(left.length, right.length);
+  let i: number = 0;
+  while (i < max && left.charAt(i) === right.charAt(i)) {
+    i++;
+  }
+  return i;
+}
+
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
  */
@@ -470,11 +480,61 @@ struct Index {
     this.reload();
   }
 
+  /** 当前进度所在章节的标题；旧目录里取不到时返回空串 */
+  private progressChapterTitle(): string {
+    const index: number = this.currentBook.durChapterIndex;
+    if (index >= 0 && index < this.infoChapters.length) {
+      return this.infoChapters[index].title;
+    }
+    return '';
+  }
+
+  /**
+   * 按标题把旧进度映射到新目录，找不到返回 -1。从严到松三级：
+   *   1. 完全相等；
+   *   2. 互相包含（如「第一章 少年」vs「第一章 少年郎」）；
+   *   3. 最长公共前缀不少于 2 个字（分章规则变了，但章节名主干还在）。
+   * 不能直接沿用 index：重解析按新规则重新分章，章节数和顺序都会变，index 会错位。
+   */
+  private relocateChapterIndex(chapters: BookChapter[], title: string): number {
+    const target: string = title.trim();
+    if (target.length === 0) {
+      return -1;
+    }
+    for (let i = 0; i < chapters.length; i++) {
+      if (chapters[i].title.trim() === target) {
+        return i;
+      }
+    }
+    for (let i = 0; i < chapters.length; i++) {
+      const current: string = chapters[i].title.trim();
+      if (current.length === 0) {
+        continue;
+      }
+      if (current.indexOf(target) >= 0 || target.indexOf(current) >= 0) {
+        return i;
+      }
+    }
+    const threshold: number = Math.min(2, target.length);
+    let bestIndex: number = -1;
+    let bestPrefix: number = 0;
+    for (let i = 0; i < chapters.length; i++) {
+      const prefix: number = commonPrefixLength(chapters[i].title.trim(), target);
+      if (prefix > bestPrefix) {
+        bestPrefix = prefix;
+        bestIndex = i;
+      }
+    }
+    return bestPrefix >= threshold ? bestIndex : -1;
+  }
+
   /** 从详情页开始阅读；index < 0 表示从上次进度继续 */
   /** 用当前分章规则重新解析目录（导入 TXT 分章规则后需要） */
   private async reparseChapters(): Promise<void> {
     this.infoLoading = true;
     try {
+      // 重解析会重新分章，index 不可沿用：先记下当前章节标题，解析完按标题回找
+      const previousTitle: string = this.progressChapterTitle();
       const parser = AppServices.parserOf(this.currentBook);
       const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
       if (chapters.length === 0) {
@@ -485,13 +545,26 @@ struct Index {
       const book: Book = Book.copyOf(this.currentBook);
       book.totalChapterNum = chapters.length;
       book.latestChapterTitle = chapters[chapters.length - 1].title;
-      if (book.durChapterIndex >= chapters.length) {
+      const relocated: number = this.relocateChapterIndex(chapters, previousTitle);
+      if (relocated >= 0) {
+        book.durChapterIndex = relocated;
+      } else if (previousTitle.length > 0) {
+        // 有旧标题但对不上任何新章节：退回第 1 章并明确提示
+        book.durChapterIndex = 0;
+      } else if (book.durChapterIndex >= chapters.length) {
+        // 旧目录没加载出来、没有可用的旧标题：保持原行为，只把越界 index 收敛到 0
         book.durChapterIndex = 0;
       }
       await AppServices.books.update(book);
       this.currentBook = book;
       this.infoChapters = chapters;
-      this.showToast('已重新解析 ' + chapters.length.toString() + ' 章');
+      if (relocated >= 0) {
+        this.showToast('已重新解析 ' + chapters.length.toString() + ' 章，进度已按标题重定位');
+      } else if (previousTitle.length > 0) {
+        this.showToast('已重新解析 ' + chapters.length.toString() + ' 章，未找到原章节，进度回到第 1 章');
+      } else {
+        this.showToast('已重新解析 ' + chapters.length.toString() + ' 章');
+      }
     } catch (err) {
       Logger.error('reparseChapters failed: ' + (err as Error).message);
       this.showToast('重新解析失败');

@@ -1,6 +1,7 @@
 import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { AppServices } from './AppServices';
+import { ContentPipeline } from './ContentPipeline';
 import { Logger } from '../common/Logger';
 
 /** 单条搜索结果 */
@@ -39,7 +40,10 @@ export class BookSearchService {
       const chapter: BookChapter = chapters[i];
       let content: string = '';
       try {
-        content = await parser.loadChapterContent(book, chapter);
+        // 与阅读页同一条流水线（去重复标题 → 段落重排 → 替换净化），
+        // 否则搜索片段会带着阅读页已经去掉的标题/未净化的原文，与正文对不上。
+        const raw: string = await parser.loadChapterContent(book, chapter);
+        content = await ContentPipeline.process(book, chapter, raw);
       } catch (err) {
         Logger.warn('search loadChapter failed at ' + i.toString() + ': ' + (err as Error).message);
         continue;
