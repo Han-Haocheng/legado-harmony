@@ -8,6 +8,32 @@ import { bookReSegment } from '../service/BookContentAdapter';
 /** 无封面时的色块候选，与书架保持一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
 
+/** 目录每条 tocLevel 的缩进量，与阅读页目录保持一致 */
+const TOC_INDENT: number = 16;
+
+/**
+ * 目录的一行。
+ *
+ * 卷章节（BookChapter.isVolume）只是目录里的分组标题、本身没有正文：点它只展开/折叠，不跳正文。
+ * position 是章节在 chapters 里的真实下标——ForEach 回调的 index 是「当前可见行」的序号，
+ * 折叠后与章节下标不再一致，不能拿去 onReadChapter。
+ */
+class TocRow {
+  readonly chapter: BookChapter;
+  readonly position: number;
+  /** 缩进层级：tocLevel（0 基）归一到 0..6，卷与章节同一口径 */
+  readonly level: number;
+  /** 卷行是否折叠；可读章节恒 false */
+  readonly folded: boolean;
+
+  constructor(chapter: BookChapter, position: number, level: number, folded: boolean) {
+    this.chapter = chapter;
+    this.position = position;
+    this.level = level;
+    this.folded = folded;
+  }
+}
+
 /**
  * 书籍详情页：先看信息与目录，再决定从哪一章开始读。
  * 数据由 Index 传入，本组件只负责渲染与回调。
@@ -15,7 +41,10 @@ const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2
 @Component
 export struct BookInfoView {
   @Prop book: Book;
-  @Prop chapters: BookChapter[];
+  /** 目录换了（换书 / 重新解析）就丢掉旧的折叠状态，见 onChaptersChanged */
+  @Prop @Watch('onChaptersChanged') chapters: BookChapter[];
+  /** 已折叠的卷（键是章节 index），默认全部展开 */
+  @State collapsedVolumes: number[] = [];
   @Prop loading: boolean;
   /** 跟随应用阅读主题 */
   @Prop theme: number = ReadTheme.LIGHT;
@@ -328,38 +357,147 @@ export struct BookInfoView {
     .justifyContent(FlexAlign.Center)
   }
 
+  /** 目录换了：旧的折叠下标对应不上新目录，回到「全部展开」 */
+  onChaptersChanged(): void {
+    if (this.collapsedVolumes.length > 0) {
+      this.collapsedVolumes = [];
+    }
+  }
+
+  /** 缩进层级：tocLevel 是 0 基，负值归 0、上限 6，避免脏数据把标题挤出屏幕 */
+  private tocLevelOf(chapter: BookChapter): number {
+    if (chapter.tocLevel <= 0) {
+      return 0;
+    }
+    return Math.min(chapter.tocLevel, 6);
+  }
+
+  /**
+   * 目录的可见行：卷渲染成分组标题，可读章节按 tocLevel 缩进。
+   *
+   * 折叠靠一个「卷栈」：栈里记着外层还没结束的卷及其折叠状态，栈里有折叠卷就跳过当前行。
+   * 出栈条件按行类型区分，层级不连续（卷 0 级 + 平铺 0 级章节、卷 0 级 + 章节 1 级、
+   * 或层级跳级）都不会算错：
+   *   - 卷行：层级 >= 本行的卷结束（同层是兄弟卷）；
+   *   - 章节行：层级 > 本行的卷才算结束——同级章节仍属于前面那个卷，平铺目录也能折叠。
+   */
+  private tocRows(): TocRow[] {
+    const rows: TocRow[] = [];
+    const levelStack: number[] = [];
+    const foldedStack: boolean[] = [];
+    for (let i: number = 0; i < this.chapters.length; i++) {
+      const chapter: BookChapter = this.chapters[i];
+      const level: number = this.tocLevelOf(chapter);
+      const limit: number = chapter.isVolume ? level : level + 1;
+      while (levelStack.length > 0 && levelStack[levelStack.length - 1] >= limit) {
+        levelStack.pop();
+        foldedStack.pop();
+      }
+      let visible: boolean = true;
+      for (let j: number = 0; j < foldedStack.length; j++) {
+        if (foldedStack[j]) {
+          visible = false;
+          break;
+        }
+      }
+      const folded: boolean = chapter.isVolume && this.collapsedVolumes.indexOf(chapter.index) >= 0;
+      if (visible) {
+        rows.push(new TocRow(chapter, i, level, folded));
+      }
+      if (chapter.isVolume) {
+        // 卷自身折叠只影响子项，所以先算完本行可见性再入栈
+        levelStack.push(level);
+        foldedStack.push(folded);
+      }
+    }
+    return rows;
+  }
+
+  /** 卷行点击：只展开/折叠该卷的子章节，不跳正文 */
+  private toggleVolume(position: number): void {
+    if (position < 0 || position >= this.chapters.length || !this.chapters[position].isVolume) {
+      return;
+    }
+    const key: number = this.chapters[position].index;
+    const next: number[] = [];
+    let removed: boolean = false;
+    for (let i: number = 0; i < this.collapsedVolumes.length; i++) {
+      if (this.collapsedVolumes[i] === key) {
+        removed = true;
+      } else {
+        next.push(this.collapsedVolumes[i]);
+      }
+    }
+    if (!removed) {
+      next.push(key);
+    }
+    // 整体替换数组，@State 才能感知折叠状态变化
+    this.collapsedVolumes = next;
+  }
+
   @Builder
   tocList() {
     List() {
-      ForEach(this.chapters, (item: BookChapter, index: number) => {
+      ForEach(this.tocRows(), (item: TocRow) => {
         ListItem() {
-          Row() {
-            Text((index + 1).toString())
-              .fontSize(12)
-              .fontColor(this.isCurrent(index) ? this.colors().accent : this.colors().subText)
-              .width(44)
-            Text(item.title)
-              .fontSize(14)
-              .fontWeight(this.isCurrent(index) ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.isCurrent(index) ? this.colors().accent : this.colors().text)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-            if (this.isCurrent(index)) {
-              Text('阅读中')
-                .fontSize(11)
-                .fontColor(this.colors().accent)
+          if (item.chapter.isVolume) {
+            // 卷：分组标题，加粗 + 底色 + 折叠箭头；点它只展开/折叠，不跳正文
+            Row() {
+              Text(item.folded ? '▸' : '▾')
+                .fontSize(12)
+                .fontColor(this.colors().subText)
+                .width(20)
+              Text(item.chapter.title)
+                .fontSize(14)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.colors().text)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
             }
+            .width('100%')
+            .height(46)
+            .padding({ left: 16 + item.level * TOC_INDENT, right: 16 })
+            .backgroundColor(this.colors().surface)
+            .accessibilityText('卷 ' + item.chapter.title
+              + (item.folded ? ' 已折叠，点击展开' : ' 已展开，点击折叠'))
+            .onClick(() => {
+              this.toggleVolume(item.position);
+            })
+          } else {
+            Row() {
+              Text((item.position + 1).toString())
+                .fontSize(12)
+                .fontColor(this.isCurrent(item.position) ? this.colors().accent : this.colors().subText)
+                .width(44)
+              Text(item.chapter.title)
+                .fontSize(14)
+                .fontWeight(this.isCurrent(item.position) ? FontWeight.Medium : FontWeight.Normal)
+                .fontColor(this.isCurrent(item.position) ? this.colors().accent : this.colors().text)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+              if (this.isCurrent(item.position)) {
+                Text('阅读中')
+                  .fontSize(11)
+                  .fontColor(this.colors().accent)
+              }
+            }
+            .width('100%')
+            .height(46)
+            .padding({ left: 16 + item.level * TOC_INDENT, right: 16 })
+            .accessibilityText('第' + (item.position + 1).toString() + '章 ' + item.chapter.title)
+            .onClick(() => {
+              // position 是章节在数组里的真实下标，折叠不影响它
+              this.onReadChapter(item.position);
+            })
           }
-          .width('100%')
-          .height(46)
-          .padding({ left: 16, right: 16 })
-          .accessibilityText('第' + (index + 1).toString() + '章 ' + item.title)
-          .onClick(() => {
-            this.onReadChapter(index);
-          })
         }
-      }, (item: BookChapter) => item.bookUrl + '_' + item.index.toString())
+      }, (item: TocRow) => {
+        // 折叠状态进 key：展开/折叠后卷行要重建，否则箭头与可见行会沿用旧节点
+        return item.chapter.bookUrl + '_' + item.position.toString()
+          + (item.chapter.isVolume ? (item.folded ? '_c' : '_e') : '');
+      })
     }
     .width('100%')
     .layoutWeight(1)
