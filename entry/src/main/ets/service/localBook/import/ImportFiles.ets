@@ -158,6 +158,20 @@ export class FileProbes {
 
   /** 选择器 uri 可能带 %XX；原样打不开时再按解码后的路径试一次 */
   private locate(uri: string): LocatedPath | null {
+    // 选择器返回的是 file://docs/... 这种 URI：fileIo 能直接打开它（带临时授权），
+    // 但 statSync 只认沙箱/绝对路径，把 URI 当路径一定 stat 失败。
+    if (uri.indexOf('://') > 0) {
+      try {
+        const opened: fileIo.File = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
+        try {
+          return new LocatedPath(uri, fileIo.statSync(opened.fd));
+        } finally {
+          fileIo.closeSync(opened);
+        }
+      } catch (uriError) {
+        // 打不开就继续走下面的路径探测（兼容调用方直接传绝对路径的情况）
+      }
+    }
     const raw: string = pathOf(uri);
     try {
       return new LocatedPath(raw, fileIo.statSync(raw));
