@@ -1,8 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../common/Logger';
-import { Book } from '../model/Book';
-import { BookOrigin } from '../common/Constants';
+import { Book, BookType } from '../model/Book';
 import { BookRepository } from '../data/BookRepository';
 import { ChapterRepository } from '../data/ChapterRepository';
 import { SettingsRepository } from '../data/SettingsRepository';
@@ -121,8 +120,16 @@ export class AppServices {
     return AppServices.importSvc;
   }
 
+  /**
+   * 按上游语义选解析器：本地书（origin 为 loc_book / WebDAV，或 type 带 local 位）+ 文件名后缀 .epub。
+   *
+   * 不再用 1.0 兼容字段 originType 判断：ReaderView 传进来的 book 经 @Prop 深拷贝后已丢掉类原型，
+   * 这里只依赖真实字段（origin / type / originName / bookUrl）。
+   * originName 按导入约定不含扩展名，故再用 bookUrl 去掉 query/fragment 后的最后一段兜底，
+   * 与 Book.localFormat / Book.isEpub 的判定保持一致。
+   */
   static parserOf(book: Book): BookParser {
-    if (book.originType === BookOrigin.LOCAL_EPUB) {
+    if (AppServices.isLocalEpub(book)) {
       if (AppServices.epubParser === null) {
         throw new Error('AppServices not initialized');
       }
@@ -132,5 +139,16 @@ export class AppServices {
       throw new Error('AppServices not initialized');
     }
     return AppServices.txtParser;
+  }
+
+  /** 对应上游 Book.isEpub：本地书 + 文件名后缀 .epub */
+  private static isLocalEpub(book: Book): boolean {
+    const local: boolean = book.origin === BookType.localTag || book.origin.startsWith(BookType.webDavTag) ||
+      (book.type & BookType.local) > 0;
+    if (!local) {
+      return false;
+    }
+    return Book.endsWithIgnoreCase(book.originName, '.epub') ||
+      Book.endsWithIgnoreCase(Book.baseName(book.bookUrl), '.epub');
   }
 }

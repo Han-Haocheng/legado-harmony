@@ -23,21 +23,22 @@ export struct SettingsSheet {
 
   private updateFontSize(value: number): void {
     const size: number = Math.round(value);
-    if (size === this.config.fontSize) {
+    if (size === this.config.textSize) {
       return;
     }
     const next: ReadConfig = ReadConfig.copyOf(this.config);
-    next.fontSize = size;
+    next.textSize = size;
     this.commit(next);
   }
 
+  /** 上游把行距存成 1/10 倍数（12 = 1.2 倍）；Slider 仍按倍数 1.2~2.4 走，写入前 ×10 */
   private updateLineHeight(value: number): void {
-    const height: number = Math.round(value * 10) / 10;
-    if (Math.abs(height - this.config.lineHeight) < 0.001) {
+    const extra: number = Math.round(value * 10);
+    if (extra === this.config.lineSpacingExtra) {
       return;
     }
     const next: ReadConfig = ReadConfig.copyOf(this.config);
-    next.lineHeight = height;
+    next.lineSpacingExtra = extra;
     this.commit(next);
   }
 
@@ -51,11 +52,12 @@ export struct SettingsSheet {
   }
 
   private updateShowTitle(isOn: boolean): void {
-    if (isOn === this.config.showChapterTitle) {
+    if (isOn === (this.config.titleMode !== 2)) {
       return;
     }
     const next: ReadConfig = ReadConfig.copyOf(this.config);
-    next.showChapterTitle = isOn;
+    // 与旧 showChapterTitle setter 一致：关闭写 2（隐藏），打开写 0（居左）
+    next.titleMode = isOn ? 0 : 2;
     this.commit(next);
   }
 
@@ -100,13 +102,13 @@ export struct SettingsSheet {
           .fontSize(13)
           .fontColor(this.colors().subText)
           .width(56)
-        Slider({ value: this.config.fontSize, min: 12, max: 36, step: 1 })
+        Slider({ value: this.config.textSize, min: 12, max: 36, step: 1 })
           .layoutWeight(1)
           .selectedColor(this.colors().accent)
           .onChange((value: number, mode: SliderChangeMode) => {
             this.updateFontSize(value);
           })
-        Text(this.config.fontSize.toString())
+        Text(this.config.textSize.toString())
           .fontSize(13)
           .fontColor(this.colors().text)
           .width(40)
@@ -121,13 +123,13 @@ export struct SettingsSheet {
           .fontSize(13)
           .fontColor(this.colors().subText)
           .width(56)
-        Slider({ value: this.config.lineHeight, min: 1.2, max: 2.4, step: 0.1 })
+        Slider({ value: this.config.lineSpacingExtra / 10, min: 1.2, max: 2.4, step: 0.1 })
           .layoutWeight(1)
           .selectedColor(this.colors().accent)
           .onChange((value: number, mode: SliderChangeMode) => {
             this.updateLineHeight(value);
           })
-        Text(this.config.lineHeight.toFixed(1))
+        Text((this.config.lineSpacingExtra / 10).toFixed(1))
           .fontSize(13)
           .fontColor(this.colors().text)
           .width(40)
@@ -158,7 +160,7 @@ export struct SettingsSheet {
           .fontSize(13)
           .fontColor(this.colors().subText)
           .layoutWeight(1)
-        Toggle({ type: ToggleType.Switch, isOn: this.config.showChapterTitle })
+        Toggle({ type: ToggleType.Switch, isOn: this.config.titleMode !== 2 })
           .selectedColor(this.colors().accent)
           .accessibilityText('显示章节标题')
           .onChange((isOn: boolean) => {

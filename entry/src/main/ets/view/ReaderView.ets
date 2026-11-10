@@ -96,6 +96,11 @@ export struct ReaderView {
     return AppTheme.colorsOf(this.config.theme);
   }
 
+  /** 上游 titleMode：0 居左 / 1 居中 / 2 隐藏，即 2 表示不显示章节标题 */
+  private showChapterTitle(): boolean {
+    return this.config.titleMode !== 2;
+  }
+
   private currentTitle(): string {
     if (this.chapterIndex >= 0 && this.chapterIndex < this.chapters.length) {
       return this.chapters[this.chapterIndex].title;
@@ -305,9 +310,10 @@ export struct ReaderView {
     }
     try {
       const density: number = TextLayoutService.densityPx();
-      const fontSizePx: number = this.config.fontSize * density;
-      const lineHeightPx: number = fontSizePx * this.config.lineHeight;
-      const padPx: number = this.config.pagePadding * density;
+      const fontSizePx: number = this.config.textSize * density;
+      // 上游把行距存成 1/10 倍数（lineSpacingExtra = 12 即 1.2 倍），这里换算回倍数再乘字号
+      const lineHeightPx: number = fontSizePx * (this.config.lineSpacingExtra / 10);
+      const padPx: number = this.config.paddingLeft * density;
       const blocks = TextLayoutService.buildBlocks(
         this.getUIContext(), this.content, fontSizePx, lineHeightPx, 0xff111111);
       const config = new ReaderPaginationConfig({
@@ -693,24 +699,24 @@ export struct ReaderView {
         Stack() {
           if (this.pages.length > 0) {
             Column() {
-              if (this.config.showChapterTitle && this.pageIndex === 0) {
+              if (this.showChapterTitle() && this.pageIndex === 0) {
                 Text(this.currentTitle())
                   .width('100%')
-                  .fontSize(this.config.fontSize + 4)
+                  .fontSize(this.config.textSize + 4)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(this.colors().text)
                   .margin({ bottom: 12 })
               }
               Text(this.pages[this.pageIndex].text)
                 .width('100%')
-                .fontSize(this.config.fontSize)
-                .lineHeight(this.config.fontSize * this.config.lineHeight)
+                .fontSize(this.config.textSize)
+                .lineHeight(this.config.textSize * (this.config.lineSpacingExtra / 10))
                 .fontColor(this.colors().text)
             }
             .width('100%')
             .height('100%')
             .alignItems(HorizontalAlign.Start)
-            .padding(this.config.pagePadding)
+            .padding(this.config.paddingLeft)
 
             Row() {
               Column()
@@ -734,18 +740,18 @@ export struct ReaderView {
           } else {
             Scroll(this.scroller) {
           Column() {
-            if (this.config.showChapterTitle) {
+            if (this.showChapterTitle()) {
               Text(this.currentTitle())
                 .width('100%')
-                .fontSize(this.config.fontSize + 4)
+                .fontSize(this.config.textSize + 4)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(this.colors().text)
                 .margin({ bottom: 12 })
             }
             Text(this.content)
               .width('100%')
-              .fontSize(this.config.fontSize)
-              .lineHeight(this.config.fontSize * this.config.lineHeight)
+              .fontSize(this.config.textSize)
+              .lineHeight(this.config.textSize * (this.config.lineSpacingExtra / 10))
               .fontColor(this.colors().text)
             if (this.content.length === 0) {
               Text(this.loading ? '正在加载…' : this.emptyHint())
@@ -757,7 +763,7 @@ export struct ReaderView {
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          .padding(this.config.pagePadding)
+          .padding(this.config.paddingLeft)
         }
             .width('100%')
             .height('100%')

@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
-import { Book } from '../model/Book';
+import { Book, BookType } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { BookOrigin, Constants } from '../common/Constants';
 import { Logger } from '../common/Logger';
@@ -110,14 +110,20 @@ export class ImportService {
     book.name = bookName;
     book.author = '';
     book.bookUrl = bookUrl;
+    // 上游 LocalBook.importFile：origin 固定 loc_book、originName 存文件名、type 带 text | local 位，
+    // order 取书架最小 order - 1，让新导入的书直接置顶
+    book.origin = BookType.localTag;
+    book.originName = bookName;
+    book.type = BookType.text | BookType.local;
+    book.order = await this.nextTopOrder();
+    // 1.0 兼容字段：下面的解析器选择与老版本降级读库仍按 originType / coverPath 走，必须继续写
     book.originType = ext === EXT_EPUB ? BookOrigin.LOCAL_EPUB : BookOrigin.LOCAL_TXT;
     book.coverPath = '';
     book.durChapterIndex = 0;
     book.durChapterPos = 0;
     book.durChapterTime = 0;
     book.addTime = Date.now();
-    book.groupId = 0;
-    book.orderNum = 0;
+    book.group = 0;
 
     if (book.originType === BookOrigin.LOCAL_EPUB) {
       book.author = await this.epubParser.readAuthor(book);
@@ -142,6 +148,27 @@ export class ImportService {
 
     Logger.info('导入成功: ' + book.name + '，共 ' + book.totalChapterNum.toString() + ' 章');
     return book;
+  }
+
+  /**
+   * 新导入的书置顶：取当前书架最小 order - 1。
+   * 书架按 order 升序排列，更小的 order 更靠前；空书架沿用上游 min(NULL)=0 的结果，返回 -1。
+   * BookRepository 没有暴露 min(order)，这里用 queryAll 取全量——导入是用户低频手动操作，成本可接受。
+   */
+  private async nextTopOrder(): Promise<number> {
+    try {
+      const books: Book[] = await this.bookRepo.queryAll();
+      let minOrder: number = 0;
+      for (let i = 0; i < books.length; i++) {
+        if (i === 0 || books[i].order < minOrder) {
+          minOrder = books[i].order;
+        }
+      }
+      return minOrder - 1;
+    } catch (err) {
+      Logger.warn('读取书架最小 order 失败，新书 order 退回 -1: ' + (err as Error).message);
+      return -1;
+    }
   }
 
   /** 删除已插入的书、章节与沙箱文件 */

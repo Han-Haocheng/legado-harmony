@@ -22,17 +22,34 @@
 
 | 上游（Android/Kotlin） | 鸿蒙（ArkTS） | 状态 |
 | --- | --- | --- |
-| `data/entities/Book.kt` | `model/Book.ets` | 字段子集 |
+| `data/entities/Book.kt` | `model/Book.ets` | 全字段对齐（另含 1.0 兼容字段，见 §3.1） |
 | `data/entities/BookChapter.kt` | `model/BookChapter.ets` | 字段子集 |
 | `data/AppDatabase.kt`（25 实体） | `data/DbHelper.ets`（2 表） | 部分 |
 | `data/dao/BookDao.kt` | `data/BookRepositoryImpl.ets` | 部分 |
 | `data/dao/BookChapterDao.kt` | `data/ChapterRepositoryImpl.ets` | 部分 |
-| `help/config/ReadBookConfig.kt` | `model/ReadConfig.ets` | 部分 |
+| `help/config/ReadBookConfig.kt` | `model/ReadConfig.ets` | 全字段对齐（旧名以别名保留，见 §3.1） |
 | `model/localBook/TextFile.kt` | `service/TxtBookParser.ets` | 重写 |
 | `model/localBook/EpubFile.kt` | `service/EpubBookParser.ets` | 重写 |
 | `ui/main/bookshelf/` | `view/BookshelfView.ets` | 极简 |
 | `ui/book/read/` | `view/ReaderView.ets` | 极简 |
 | `app/src/main/assets/defaultData/*.json` | （待接入 `resources/rawfile/`） | 未接入 |
+
+### 3.1 全字段对齐与兼容字段
+
+`model/Book.ets`（上游 35 个主构造字段）与 `model/ReadConfig.ets`（上游 109 个构造参数）已逐项对齐
+名字、类型、默认值与列语义，不再是"字段子集"。为不中断 1.0 调用点，两者各保留一层兼容名：
+
+- **`Book`**：`originType`（1.0 本地格式枚举 `BookOrigin`）与 `coverPath`（1.0 封面路径）是
+  **真实字段**，由 `BookRepositoryImpl` 在读写时与 `origin` / `type` / `coverUrl` 互相推导、同步；
+  `groupId` / `orderNum` 是访问器，映射到上游 `group` / `order`。
+- **`ReadConfig`**：旧名全部是访问器——`fontSize` → `textSize`、`lineHeight` → `lineSpacingExtra`
+  （倍数 = `lineSpacingExtra / 10`）、`pagePadding` → `paddingLeft`（写入时四边同写）、
+  `showChapterTitle` → `titleMode`（`2` = 隐藏）。
+
+ArkUI `@Prop` 深拷贝只保留数据属性、丢弃类原型，**访问器在 `@Prop` 组件里读不到**。因此 view 层
+（`view/ReaderView.ets`、`view/SettingsSheet.ets`）只能读真实字段：上述旧名在 view 内一律改用上游名，
+`originType` / `coverPath` 则因为被保留成真实字段才能继续读。新写的 view 代码不要读 `Book` /
+`ReadConfig` 的访问器别名。
 
 ## 4. 每次同步的步骤
 
