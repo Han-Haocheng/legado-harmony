@@ -11,7 +11,7 @@
 
 1. **翻译纪律在纯算法层执行得很彻底**：47 个文件 / 12,986 行（61.0%）可归为逐行翻译产物，覆盖 8 个模块组、7,671 行有据可查的上游切片；其中 **40 个文件能在仓库内找到同源 golden 产物**（18 个 sha256 逐字节相同，22 个仅差 import 后缀），全部 golden 保真度 100%。
 2. **剩余风险集中在三条没有被 golden 覆盖的手写链路**：备份/恢复 885 行、EPUB 解析 571 行、本地导入 241 行。它们对应的上游是 `help/storage/`（2,296 行）、`model/localBook/EpubFile.kt`（433 行）+ epublib（78 文件 / 13,902 行 Java）、`ui/book/import/`（1,610 行）—— 是本端唯一「上游有实现、本端有实现、但两边没有对照证据」的区域。
-3. **证据链不在仓库里**：`.refs/` 被根 `.gitignore` 的 `\.*/` 规则排除，golden 生成器 `/mnt/d/Project/arkts-port` 在仓库外。新克隆的机器无法复跑任何一条门禁。
+3. **证据链不在仓库里**：`.refs/` 被根 `.gitignore` 的 `\.*/` 规则排除，golden 生成器 `tools/arkts-port` 在仓库外。新克隆的机器无法复跑任何一条门禁。
 4. **两处账实不符需要处理**：`domain/ContentChunker.ets` + `domain/TranslationModels.ets`（317 行）已翻译、已门禁，但仓内**没有任何消费方**；`model/ReplaceRule.ets` 与门禁产物存在**行为级差异**（`isValid` 改用 `compileRuleRegex`），且未重跑 golden。
 5. **数据层有一处明确缺口**：`model/BookChapter.ets` 只落了 5 个字段（上游 18 个主构造参数），缺 `isVolume` / `tocLevel` / `wordCount` / `start` / `end` 等 13 项 —— 这是上游 `BookHelp.hasContent` 一类逻辑至今无法翻译的直接原因。
 
@@ -327,7 +327,7 @@
 
 ### 7.3 复跑入口
 
-所有门禁都由仓库外的 `/mnt/d/Project/arkts-port` 驱动，典型命令（摘自各 case README）：
+所有门禁都由仓库外的 `tools/arkts-port` 驱动，典型命令（摘自各 case README）：
 
     node cli/gen-golden.ts --lang jvm --src <case>/src --main <case>/src/Main.kt --out <case>
     node cli/verify-fidelity.ts --golden <case>/golden.json --actual <case>/actual.json
@@ -341,7 +341,7 @@
 
 ### 8.1 门禁证据不在版本库（结构性问题）
 
-`.refs/` 是本次审计的全部证据来源，但根 `.gitignore` 最后一行 `\.*/` 把它排除；生成器 `/mnt/d/Project/arkts-port` 也在仓库外。后果：新克隆的机器**无法复跑任何一条门禁**，`harmony/` 下也没有 `ohosTest`/测试目录（`entry/src` 只有 `main`）。当前「100% 保真」只能靠这份报告与 case README 传递，不构成可持续的 CI 约束。
+`.refs/` 是本次审计的全部证据来源，但根 `.gitignore` 最后一行 `\.*/` 把它排除；生成器 `tools/arkts-port` 也在仓库外。后果：新克隆的机器**无法复跑任何一条门禁**，`harmony/` 下也没有 `ohosTest`/测试目录（`entry/src` 只有 `main`）。当前「100% 保真」只能靠这份报告与 case README 传递，不构成可持续的 CI 约束。
 
 **建议**：把每个 case 的「golden 摘要（场景数 / 保真 / sha256 / 采用版 hash）+ 复跑命令」落成 `harmony/docs/translation-gates.md`，并把 golden 压成小体积 fixture 入库（几十 KB 量级，不含语料）。
 

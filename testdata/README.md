@@ -1,7 +1,7 @@
 # harmony/testdata — 翻译门禁证据索引
 
 > 背景：`harmony/docs/TRANSLATION-AUDIT.md` §8.1 指出，翻译门禁的 golden 与重放脚本原本只在 `.refs/`
-> （被根 `.gitignore` 的 `.*/` 规则排除），生成器 `/mnt/d/Project/arkts-port` 也在仓库外；
+> （被根 `.gitignore` 的 `.*/` 规则排除），生成器 `tools/arkts-port` 已随仓库提供；
 > harmony 没有 `ohosTest`，新克隆无法复跑任何门禁。本目录把 8 个 case 的 golden + 重放脚本 +
 > 必要实现/小语料裁剪入库，保证「golden -> 重放 -> verify-fidelity」这条链可在新克隆上执行。
 
@@ -26,12 +26,12 @@ B = golden 存在但采用版有已知差异；C = 无有效 golden。
 ## 2. 复跑前置
 
 - **Node >= 22.18**（直接运行 `.ts` 类型剥离；本目录在 Node 26.13 实测）。
-- **`/mnt/d/Project/arkts-port`**：`verify-fidelity` / `gen-golden` 都在这个仓库外工具里，**不在版本库**。
+- **`tools/arkts-port`**：`verify-fidelity` / `gen-golden` 在仓库内 `tools/arkts-port/`。
   重放只需要 `cli/verify-fidelity.ts`；重新生成 golden 才需要 JDK 21 + `kotlinc`（部分 case 还要 jsoup / commons-text jar）。
 - 各模块的 `README.md` 给出该模块的准确命令；通用形式：
 
 ```bash
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 cd harmony/testdata/<module>
 node replay.ts
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json
@@ -88,7 +88,7 @@ git check-ignore -v .refs/textfile-case/golden.json
 
 ## 6. 已知缺口（诚实清单）
 
-- **生成器不在版本库**：`/mnt/d/Project/arkts-port` 仍缺失，所以本目录能复跑门禁，但**不能**在不带该工具的
+- **生成器不在版本库**：`tools/arkts-port` 仍缺失，所以本目录能复跑门禁，但**不能**在不带该工具的
   机器上重新生成 golden。审计 §9 P0-5 的完整目标需要把 `gen-golden` / `verify-fidelity` 也入库。
 - **CI 未接入**：没有 `ohosTest`，没有流水线任务执行这些 fixture；它们目前是人工复跑入口。
 - **replace-rules 的采用版偏离**（审计 §8.2）：`isValid` 与 `compileRuleRegex` 不在 golden 覆盖内。

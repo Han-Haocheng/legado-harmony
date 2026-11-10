@@ -35,12 +35,12 @@ data/gen-data.mjs# 生成 11 个 TXT 语料（约 1.1 MB，不入库）
 
 ## 4. 复跑
 
-依赖：Node >= 22.18（实测 26.13）；`verify-fidelity` 来自 `/mnt/d/Project/arkts-port`（仓库外）。
+依赖：Node >= 22.18（实测 26.13）；`verify-fidelity` 来自 `tools/arkts-port`（仓库外）。
 复跑前先生成语料（golden 是对着这批语料生成的）：
 
 ```bash
 cd harmony/testdata/textfile
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 
 node data/gen-data.mjs                          # 生成 data/*.txt（gitignore 已排除）
 node replay.ts                                  # -> actual.json

@@ -46,11 +46,11 @@ src/                 # Kotlin harness：Main.kt（15 场景）+ ReplaceRule.kt�
 ## 4. 复跑
 
 依赖：Node >= 22.18（`.ts` 直接运行，本仓库实测 Node 26.13）；`verify-fidelity` 来自仓库外的
-`/mnt/d/Project/arkts-port`（下称 `$ARKTS_PORT`）。
+`tools/arkts-port`（下称 `$ARKTS_PORT`）。
 
 ```bash
 cd harmony/testdata/replace-rules
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 
 node replay.ts                                  # -> actual.json
 node compare.ts golden.json actual.json         # 100 / 15-15 / exit 0

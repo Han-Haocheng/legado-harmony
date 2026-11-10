@@ -51,7 +51,7 @@ tools/make-subset-golden.mjs# 从全量 golden 重新生成 golden.json + manife
 
 ```bash
 cd harmony/testdata/epub-blocknewline
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 
 node replay.ts                                  # -> actual.json（62 场景）
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json

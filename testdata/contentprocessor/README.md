@@ -38,7 +38,7 @@ tools/                 # check-extraction.py（抽取自检）、make-parity.mjs
 
 ```bash
 cd harmony/testdata/contentprocessor
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 
 node replay.ts                                  # -> actual.json
 for f in text rules sameTitleRemoved logs; do

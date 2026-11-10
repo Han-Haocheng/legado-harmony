@@ -39,7 +39,7 @@ tools/             # 实体表导出（gen-html-entities.mjs）+ 导出快照 ht
 
 ```bash
 cd harmony/testdata/htmlformatter
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 
 node replay.ts                                  # -> actual-batch1.json
 for f in text projection; do

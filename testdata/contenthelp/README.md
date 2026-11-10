@@ -35,7 +35,7 @@ tools/extract.py   # 从上游闭包重新抽取 ContentHelp.kt 的脚本（幂�
 
 ```bash
 cd harmony/testdata/contenthelp
-export ARKTS_PORT=/mnt/d/Project/arkts-port
+export ARKTS_PORT=tools/arkts-port
 
 node replay.ts                                  # -> actual.json
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json
