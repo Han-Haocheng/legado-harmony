@@ -125,7 +125,8 @@ export class AppServices {
    *
    * 不再用 1.0 兼容字段 originType 判断：ReaderView 传进来的 book 经 @Prop 深拷贝后已丢掉类原型，
    * 这里只依赖真实字段（origin / type / originName / bookUrl）。
-   * originName 按导入约定不含扩展名，故再用 bookUrl 去掉 query/fragment 后的最后一段兜底，
+   * originName 现在是导入时带扩展名的完整文件名（见 ImportService.importOne），主判定看它的后缀；
+   * bookUrl 去掉 query/fragment 后取最后一段只是为了兜住修复前入库的旧行（那些行的 originName 曾去掉扩展名），
    * 与 Book.localFormat / Book.isEpub 的判定保持一致。
    */
   static parserOf(book: Book): BookParser {
