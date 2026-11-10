@@ -31,13 +31,14 @@ import { ChineseUtils } from '../utils/ChineseUtils';
  *     `ReadBookConfig`（help/config/ReadBookConfig.ets）。注意**不是** `Book.readConfig`（data/entities/Book.ets
  *     的 `ReadConfig`，单本书的阅读配置，没有这个字段）；上游同名取值在
  *     `ReadSettingsGateway.currentSettings.chineseConverterType`，鸿蒙端由 AppModule 内存快照等价承载。
- *   - adaptSpecialStyle = false：不启用 `[newpage]` / `<usehtml>` 特殊排版（上游读阅读设置，鸿蒙端还没有该开关）。
+ *   - adaptSpecialStyle：读 `AppModule.currentReadConfig.adaptSpecialStyle`（上游 ReadSettings
+ *     的同名字段，缺省 true）。开启时 `[newpage]` / `<usehtml>` 走特殊排版分支。
  *   - replaceEnableDefault = true：书没有单独设置时默认启用净化（上游读 OtherSettings）。
  *
- * 另外本文件承担一处**对上游文本层的接线**（不是移植遗漏）：`ImageAwareContentProcessor`
- * 把正文里的字面 `<img ...>` 按「图片取不取得到」归一成图片块或「[图片]」占位——
- * 取得到就把 src 改写成 EPUB 包内路径并保留标签（阅读器据此渲染图片），
- * 取不到才剥掉标签留占位。图片型 EPUB（每页一张图）不再整章变空，见类注释。
+ * 另外本文件承担一处**平台必需的接线**：上游正文文本保留字面 `<img src="...">`，由 Android 渲染侧
+ * 解析成 Drawable；鸿蒙渲染侧只能按 EPUB 包内路径取字节，所以 `ImageAwareContentProcessor`
+ * 只把能解析的 src 归一成包内路径（标签形态与上游 formatKeepImg 输出相同）。
+ * 解析不到时**原样保留标签**——占位/剥标签都是正文内容差异，上游没有这两种口径。
  */
 
 /**
@@ -49,7 +50,7 @@ import { ChineseUtils } from '../utils/ChineseUtils';
 function currentSettings(): SettingsSnapshot {
   const snapshot: SettingsSnapshot = {
     chineseConverterType: AppModule.currentReadConfig.chineseConverterType,
-    adaptSpecialStyle: false,
+    adaptSpecialStyle: AppModule.currentReadConfig.adaptSpecialStyle,
     replaceEnableDefault: true,
   };
   return snapshot;
@@ -161,27 +162,23 @@ export function filterContentRules(rules: ReplaceRule[], book: Book): ReplaceRul
   return out;
 }
 
-/** 标签改写/剥离后留下的空行：连续 3 个以上换行压成 2 个 */
-const BLANK_LINES_REGEX: RegExp = /\n{3,}/g;
-
 /**
- * 在正文管线**之后**把字面 `<img ...>` 归一成「图片块 / 占位」——图片通道的接线点。
+ * 正文管线**之后**的平台接线：把能解析的 `<img src>` 归一成 EPUB 包内路径。
  *
  * 为什么用子类而不是改 ContentProcessor：ContentProcessor 与上游逐行等价，是 golden/可达性
- * 门禁的对象；图片能力属于鸿蒙渲染层，放在接线层才不会污染内核行为。
+ * 门禁的对象；图片路径解析属于鸿蒙渲染层（Android 由 LocalBook.getImage 按书上下文解析，
+ * 鸿蒙只能按 zip 包内路径取字节），放在接线层才不会污染内核行为。
  * 为什么不在调用点做：阅读页与书内搜索都必须拿到同一份正文，包在这里才不会漏掉一处。
  *
- * 判定口径（唯一判定点是 ReaderImageTags.rewrite，标签正则也在那里，避免两处漂移）：
- *   1. 传了 imageResolver 且解析成功 → 把 src 改写成 **EPUB 包内路径**、标签原样保留，
- *      ReaderView 据此产出图片块（图片型 EPUB 每页一张图，不再整章变空）；
- *   2. 传了 imageResolver 但解析失败（文件不存在 / 包外链接 / 空 src）→ 换成「[图片]」占位，
- *      用户看到一行占位而不是空白；
- *   3. 没传 imageResolver（例如书内搜索，没有图片通道）→ 整条标签剥掉，保持纯文本通道的旧行为。
+ * 口径（唯一判定点是 ReaderImageTags.rewrite）：正文里的标签一律保留；解析成功只改写 src，
+ * 解析失败原样不动。上一版在这里自创过「失败换占位 / 无 resolver 剥标签」两种正文写法，
+ * 与上游 HtmlFormatter.formatKeepImg「正文只保留标签」不一致，已撤掉。
+ * 取不到图片的降级在 ReaderView 的图片通道里，属于平台能力边界，不改正文文本。
  */
 class ImageAwareContentProcessor extends ContentProcessor {
-  private readonly imageResolver: ReaderImagePathResolver | null;
+  private readonly imageResolver: ReaderImagePathResolver;
 
-  constructor(options: ContentProcessorOptions, imageResolver: ReaderImagePathResolver | null) {
+  constructor(options: ContentProcessorOptions, imageResolver: ReaderImagePathResolver) {
     super(options);
     this.imageResolver = imageResolver;
   }
@@ -203,23 +200,8 @@ class ImageAwareContentProcessor extends ContentProcessor {
       paragraphIndent,
     );
     const contents: string[] = [];
-    let changed: boolean = false;
     for (const paragraph of result.contents) {
-      const rewritten: string = ReaderImageTags.rewrite(paragraph, this.imageResolver);
-      if (rewritten === paragraph) {
-        contents.push(paragraph);
-        continue;
-      }
-      changed = true;
-      // 没有图片通道时整段只有图片（典型：EPUB 封面页）剥完只剩缩进，再留一段就是一行看不见的空行。
-      // paragraphs() 自己从不产出空段，所以这里丢掉的必定是「剥完才变空」的段。
-      if (rewritten.trim().length === 0) {
-        continue;
-      }
-      contents.push(rewritten.replace(BLANK_LINES_REGEX, "\n\n"));
-    }
-    if (!changed) {
-      return result;
+      contents.push(ReaderImageTags.rewrite(paragraph, this.imageResolver));
     }
     return {
       sameTitleRemoved: result.sameTitleRemoved,
@@ -254,12 +236,12 @@ const DEFAULT_PARAGRAPH_INDENT: string = '　　';
  * 只能由调用方把阅读设置传进来。传空串表示不缩进；不传则沿用旧默认值 `DEFAULT_PARAGRAPH_INDENT`
  * （书内搜索 `BookSearchService` 目前不传；它的片段本来就用 `\s+` 归一化空白，缩进差异不会露到界面上）。
  *
- * 图片走 `imageResolver` 参数（可选）：阅读页传解析器的 `resolveImagePath`，把 `<img src>` 归一成
- * EPUB 包内路径后保留成图片块；书内搜索不传（没有图片通道），标签按旧行为剥掉。
- * 解析器为 null 时**不会**产出「[图片]」占位，避免污染搜索命中片段。
+ * 图片走 `imageResolver` 参数（可选）：阅读页传解析器的 `resolveImagePath`，把能解析的
+ * `<img src>` 归一成 EPUB 包内路径；不传（书内搜索没有图片通道 / TXT 书）时正文原样返回，
+ * 标签按上游口径保留（不剥、不换占位）。
  *
- * 返回的是 ImageAwareContentProcessor：内核阶段与 ContentProcessor 完全一致，只在最后做图片归一
- * （见类注释的 1/2/3 三种口径）。
+ * 返回的是 ImageAwareContentProcessor：内核阶段与 ContentProcessor 完全一致，只在最后做图片 src 归一；
+ * `imageResolver === null` 时直接返回内核实例，保证与上游 TextProcessor 完全同一条路径。
  */
 export function createContentProcessor(
   book: Book,
@@ -282,5 +264,7 @@ export function createContentProcessor(
       Logger.warn(message);
     },
   };
-  return new ImageAwareContentProcessor(options, imageResolver);
+  return imageResolver === null
+    ? new ContentProcessor(options)
+    : new ImageAwareContentProcessor(options, imageResolver);
 }

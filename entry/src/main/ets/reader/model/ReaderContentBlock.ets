@@ -1,16 +1,17 @@
 // 阅读器正文块模型：正文从「一段字符串」升级成「文本块 / 图片块」的序列。
 //
 // 为什么需要（不是移植遗漏）：上游正文链 LocalBookSemanticHtml.plainText 按 formatKeepImg 口径
-// **刻意保留**字面 `<img src="...">`，Android 侧有富文本/图片通道把它消化成真图；鸿蒙阅读器
-// 之前只有纯文本通道，标签会原样显示，所以 BookContentAdapter 只能把它剥掉——图片型 EPUB
-// （每页一张图）因此整章变空。图片块就是补上的那条通道：图片成为独立块，由 ReaderView 用
-// Image() 渲染，而不是被剥离。
+// **刻意保留**字面 `<img src="...">`，图片由渲染侧解析（Android 走 LocalBook.getImage 拿 Drawable）。
+// 鸿蒙阅读器没有 Android 那条 Drawable 通道，只能按 zip 路径取字节，所以正文里的标签需要一张
+// 「标签 src → EPUB 包内路径」的接线（BookContentAdapter 在管线末尾做），图片块就是渲染侧那条通道：
+// 图片成为独立块，由 ReaderView 用 Image() 渲染。
 //
 // 约定：
-//   1. 图片块的 imagePath 是 **EPUB 包内路径**（相对 zip 根）。它由 BookContentAdapter 在管线
-//      末尾用解析器把 `<img src>` 归一化后的值写回标签，本文件只做标签扫描，不做路径解析。
-//   2. 取不到的图片（解析失败 / 文件不存在 / 解码失败）**不产生图片块**，而是文本块「[图片]」，
-//      保证用户看到占位而不是空白。
+//   1. 上游口径下正文文本只保留标签本身：解析不到包内路径时**原样保留标签**，不换占位、不剥标签。
+//      图片块的 imagePath 是 **EPUB 包内路径**（相对 zip 根），由 BookContentAdapter 用解析器写回
+//      `<img src>`；本文件只做标签扫描，不做路径解析。
+//   2. 渲染侧取不到的图片（文件不存在 / 解码失败）**不产生图片块**，由 ReaderView 降级成文本块
+//      「[图片]」——这是平台能力边界，不属于正文文本。
 //   3. 本文件不 import 任何 @kit.*，保持平台无关（可整份复制成 .ts 在 Node 里跑离线验证）。
 
 /** 图片取不到时的占位文本（单独成块，避免和前后文粘成一行）。 */
@@ -141,32 +142,40 @@ export class ReaderImageTags {
   }
 
   /**
-   * 按解析器改写正文里的图片标签，**这是「保留成图片块 / 剥掉」的唯一判定点**：
-   *   - resolver 为 null（没有图片通道，例如书内搜索）：整条标签剥掉（旧行为）；
-   *   - 解析成功：改写成 `<img src="包内路径">`，阅读器据此产出图片块；
-   *   - 解析失败：换成占位文本「[图片]」，用户看到占位而不是空白。
+   * 按解析器把 `<img src>` 归一成 EPUB 包内路径（渲染侧按 zip 路径取字节），**这是唯一的判定点**。
+   *
+   * 口径与上游 HtmlFormatter.formatKeepImg 一致：正文里**始终保留**字面标签，解析是渲染侧的事。
+   * 所以这里只有一种行为：
+   *   - resolver 解析成功：只改写 src → `<img src="包内路径">`（标签形态与上游 formatKeepImg 输出相同）；
+   *   - 解析失败 / resolver 为 null：**原样返回**（不换占位、不剥标签），正文文本与上游逐字一致。
+   * 取不到图片的降级发生在 ReaderView 的图片通道（平台能力边界），不在正文文本里。
    */
   static rewrite(text: string, resolver: ReaderImagePathResolver | null): string {
+    if (resolver === null) {
+      return text;
+    }
     const tags: ReaderImageTag[] = ReaderImageTags.findAll(text);
     if (tags.length === 0) {
       return text;
     }
     let out: string = '';
     let cursor: number = 0;
+    let changed: boolean = false;
     for (const tag of tags) {
       out += text.substring(cursor, tag.start);
-      if (resolver !== null) {
-        const path: string | null = resolver(tag.src);
-        out += path !== null && path.length > 0
-          ? '<img src="' + path + '">'
-          : IMAGE_PLACEHOLDER;
+      const path: string | null = resolver(tag.src);
+      if (path !== null && path.length > 0) {
+        out += '<img src="' + path + '">';
+        changed = true;
+      } else {
+        out += text.substring(tag.start, tag.end);
       }
       cursor = tag.end;
     }
     if (cursor < text.length) {
       out += text.substring(cursor);
     }
-    return out;
+    return changed ? out : text;
   }
 
   /**

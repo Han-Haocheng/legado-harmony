@@ -867,8 +867,11 @@ class Serializer {
         continue;
       }
       const decoded: string = decodeEntities(attr.value, true);
-      const collapse: boolean = decoded.length === 0 ||
-        (decoded.toLowerCase() === attr.name && BOOLEAN_ATTRIBUTES.has(attr.name));
+      // jsoup 1.16.2 Attribute.shouldCollapseAttribute：只有 boolean 白名单属性才折叠
+      // 「空值 / 值等于键名」；普通属性（含 data-*）保留 =""（属性名按 Normalizer.lowerCase 比较）。
+      const lowerName: string = attr.name.toLowerCase();
+      const collapse: boolean = (decoded.length === 0 || decoded.toLowerCase() === lowerName) &&
+        BOOLEAN_ATTRIBUTES.has(lowerName);
       if (collapse) {
         continue;
       }

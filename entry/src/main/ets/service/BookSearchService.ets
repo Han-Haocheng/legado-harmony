@@ -44,23 +44,25 @@ const RESULT_LIMIT: number = 80;
  * 平台边界：取值必须与 service/BookContentAdapter.ets 的 currentSettings() 逐项一致，
  * 否则 SearchKey 的缓存身份与实际管线行为不符（同一次搜索里两处取值不同 = 缓存命中却换了一份正文）。
  *
- * chineseConverterType 由调用方传入本次搜索读到的那份 ReadBookConfig；这份配置同一次 load
- * 也会刷新 AppModule 的内存快照，阅读页（ReaderView）与书内搜索因此是同一个取值来源。
- * adaptSpecialStyle 鸿蒙端还没有开关，固定 false。
+ * chineseConverterType / adaptSpecialStyle 由调用方传入本次搜索读到的那份 ReadBookConfig；这份配置
+ * 同一次 load 也会刷新 AppModule 的内存快照，阅读页（ReaderView）与书内搜索因此是同一个取值来源
+ * （上游 SearchContentRepository.searchKey：read?.chineseConverterType ?: 0 / read?.adaptSpecialStyle ?: true）。
  */
 const OTHER_SETTINGS: OtherSettings = { replaceEnableDefault: true };
 
 class FixedReadSettingsGateway implements ReadSettingsGateway {
   private readonly converterType: number;
+  private readonly specialStyle: boolean;
 
-  constructor(converterType: number) {
+  constructor(converterType: number, adaptSpecialStyle: boolean) {
     this.converterType = converterType;
+    this.specialStyle = adaptSpecialStyle;
   }
 
   get currentSettings(): ReadSettings {
     const settings: ReadSettings = {
       chineseConverterType: this.converterType,
-      adaptSpecialStyle: false,
+      adaptSpecialStyle: this.specialStyle,
     };
     return settings;
   }
@@ -187,7 +189,7 @@ export class BookSearchService {
       const repository: SearchContentRepository = new SearchContentRepository(
         (): number => config.titleMode,
         new InMemorySearchContentHistoryDao(),
-        new FixedReadSettingsGateway(config.chineseConverterType),
+        new FixedReadSettingsGateway(config.chineseConverterType, config.adaptSpecialStyle),
         new FixedOtherSettingsGateway(),
         (): number => SearchContentPipeline.getRulesRevision(),
         (): string => config.paragraphIndent,

@@ -20,8 +20,9 @@
 // 装配约定（由 service/BookSearchService.ets 保证）：
 //   1. 每次搜索前 configure(book, rules, paragraphIndent)，搜索结束 reset()；
 //   2. 平台边界的取值必须与 BookContentAdapter.currentSettings() 一致：
-//      chineseConverterType 取当前 ReadBookConfig（AppModule.currentReadConfig）/ adaptSpecialStyle = false /
-//      replaceEnableDefault = true。两处从同一份配置派生，否则 SearchKey 的缓存身份与实际管线行为不符。
+//      chineseConverterType / adaptSpecialStyle 取当前 ReadBookConfig（AppModule.currentReadConfig，
+//      adaptSpecialStyle 缺省 true）/ replaceEnableDefault = true。
+//      两处从同一份配置派生，否则 SearchKey 的缓存身份与实际管线行为不符。
 //      注意本类的 getContent 实际把 settings 透传给 BookContentAdapter 装配的管线，
 //      下面的参数默认值只是「调用方省略 settings」时的占位。
 
@@ -39,12 +40,13 @@ export function settingsSnapshotEquals(a: SettingsSnapshot, b: SettingsSnapshot)
 }
 
 /**
- * 占位默认值（不是上游 SettingsSnapshot 的默认构造：那边 adaptSpecialStyle 为 true）。
+ * 占位默认值：与上游 SearchContentRepository.searchKey 的兜底口径一致
+ * （read?.chineseConverterType ?: 0 / read?.adaptSpecialStyle ?: true / OtherSettings.replaceEnableDefault）。
  * 管线真实取值由 service/BookContentAdapter.ets 的 currentSettings() 决定；
  * 目前唯一调用方 SearchContentRepository 总是显式传入自己那份快照，所以这里只在省略参数时兜底。
  */
 export function defaultSettingsSnapshot(): SettingsSnapshot {
-  return { chineseConverterType: 0, adaptSpecialStyle: false, replaceEnableDefault: true };
+  return { chineseConverterType: 0, adaptSpecialStyle: true, replaceEnableDefault: true };
 }
 
 /** 现有管线 BookContent 的本端包装（去掉 presentation）；textList = help/book/ContentProcessor.ets 的 BookContent.contents */

@@ -271,6 +271,15 @@ export class ReadBookConfig {
    * 默认 0 = 与接线前行为一致（不做转换），字段缺失的老 JSON 由 `normalize()` 保持 0。
    */
   chineseConverterType: number = 0;
+  /**
+   * 特殊排版适配：`[newpage]` 分页符与 `<usehtml>` 富文本段。
+   *
+   * 上游同名开关在 `domain/model/settings/ReadSettings.kt`（`ReadSettingsGateway` 读取，缺省 true）。
+   * 鸿蒙端还没有那套阅读设置仓储，与 `chineseConverterType` 一样按「排版 + 阅读开关」同一份
+   * 全局阅读配置 JSON 存；消费点见 `service/BookContentAdapter.ets` 的 `SettingsSnapshot` 装配。
+   * 默认 true = 上游默认值；字段缺失的老 JSON 由 `normalize()` 保持 true。
+   */
+  adaptSpecialStyle: boolean = true;
   /** 下划线 */
   underline: boolean = false;
   /** 下划线内边距 */
@@ -524,6 +533,9 @@ export class ReadBookConfig {
     config.chineseConverterType = other.chineseConverterType === undefined
       ? config.chineseConverterType
       : other.chineseConverterType;
+    config.adaptSpecialStyle = other.adaptSpecialStyle === undefined
+      ? config.adaptSpecialStyle
+      : other.adaptSpecialStyle;
     config.underline = other.underline === undefined ? config.underline : other.underline;
     config.underlinePadding = other.underlinePadding === undefined ? config.underlinePadding : other.underlinePadding;
     config.underlineHeight = other.underlineHeight === undefined ? config.underlineHeight : other.underlineHeight;
@@ -652,6 +664,9 @@ export class ReadBookConfig {
     config.chineseConverterType = raw.chineseConverterType === undefined
       ? config.chineseConverterType
       : raw.chineseConverterType;
+    config.adaptSpecialStyle = raw.adaptSpecialStyle === undefined
+      ? config.adaptSpecialStyle
+      : raw.adaptSpecialStyle;
     config.underline = raw.underline === undefined ? config.underline : raw.underline;
     config.underlinePadding = raw.underlinePadding === undefined ? config.underlinePadding : raw.underlinePadding;
     config.underlineHeight = raw.underlineHeight === undefined ? config.underlineHeight : raw.underlineHeight;

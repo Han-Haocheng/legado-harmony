@@ -375,11 +375,45 @@ function escapeEntities(
   return out;
 }
 
-function shouldCollapseAttribute(key: string, val: string): boolean {
-  return val === '' || val.toLowerCase() === key.toLowerCase() || val.toLowerCase() === 'true';
+/**
+ * jsoup 1.16.2 org/jsoup/nodes/Attribute.java:19-24 的 booleanAttributes 原文（30 项，升序表）。
+ * 上游用 Arrays.binarySearch(booleanAttributes, Normalizer.lowerCase(key)) 判定，这里用同内容 Set，
+ * 判定口径一致（大小写不敏感）。
+ */
+const BOOLEAN_ATTRIBUTES: Set<string> = new Set<string>([
+  'allowfullscreen', 'async', 'autofocus', 'checked', 'compact', 'declare', 'default', 'defer', 'disabled',
+  'formnovalidate', 'hidden', 'inert', 'ismap', 'itemscope', 'multiple', 'muted', 'nohref', 'noresize',
+  'noshade', 'novalidate', 'nowrap', 'open', 'readonly', 'required', 'reversed', 'seamless', 'selected',
+  'sortable', 'truespeed', 'typemustmatch',
+]);
+
+function isBooleanAttribute(key: string): boolean {
+  return BOOLEAN_ATTRIBUTES.has(key.toLowerCase());
 }
 
-function attributesHtml(node: MaybeNode): string {
+/**
+ * jsoup 1.16.2 Attribute.shouldCollapseAttribute：
+ *
+ *   out.syntax() == Syntax.html &&
+ *     (val == null || (val.isEmpty() || val.equalsIgnoreCase(key)) && isBooleanAttribute(key))
+ *
+ * 即只有 boolean 属性白名单里的「空值 / 值等于键名」才折叠成裸属性；普通属性（data-*、class、id…）
+ * 一律写成 key="val"，htmlparser2 里缺失值归一成 ""，所以 data-x="" 必须保留 =""。
+ *
+ * 本端没有独立的 Syntax 开关：序列化器用 prettyPrint=false 表达 XML（空元素写 " />"，见 elementHead，
+ * 与 jsoup 的 Syntax.xml 分支一致，outerHtmlOf 也只在 XML 树上关掉 prettyPrint），
+ * 因此「HTML 语法」判定就是 prettyPrint=true，XML 下永不折叠（与上游一致）。
+ * 上游的 val == null 分支在本端不可达：htmlparser2 的属性值恒为字符串，缺失即 ""。
+ */
+function shouldCollapseAttribute(key: string, val: string, settings: OutputSettings): boolean {
+  if (!settings.prettyPrint) {
+    return false;
+  }
+  const emptyOrDefault: boolean = val.length === 0 || val.toLowerCase() === key.toLowerCase();
+  return emptyOrDefault && isBooleanAttribute(key);
+}
+
+function attributesHtml(node: MaybeNode, settings: OutputSettings): string {
   let out = '';
   if (node === null || node === undefined) return out;
   const attribs = node.attribs;
@@ -388,7 +422,7 @@ function attributesHtml(node: MaybeNode): string {
   for (const key of keys) {
     const val = attribs[key] === undefined || attribs[key] === null ? '' : String(attribs[key]);
     out += ' ' + key;
-    if (!shouldCollapseAttribute(key, val)) {
+    if (!shouldCollapseAttribute(key, val, settings)) {
       out += '="' + escapeEntities(val, true, false, false, false) + '"';
     }
   }
@@ -441,7 +475,7 @@ function elementHead(node: MaybeNode, depth: number, settings: OutputSettings, a
     if (!accumEmpty) out += indent(depth, settings);
   }
   out += '<' + nameOf(node);
-  out += attributesHtml(node);
+  out += attributesHtml(node, settings);
   if (childrenOf(node).length === 0 && (settings.prettyPrint === false || isSelfClosing(node))) {
     out += settings.prettyPrint === false ? ' />' : '>';
   } else {
