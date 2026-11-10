@@ -6,11 +6,14 @@ import {
   BookContent,
   BookLike,
   ChapterLike,
+  ChineseConverter,
   ContentProcessor,
   ContentProcessorOptions,
   SettingsSnapshot,
 } from '../help/book/ContentProcessor';
 import { ReaderImagePathResolver, ReaderImageTags } from '../reader/model/ReaderContentBlock';
+import { AppModule } from '../di/AppModule';
+import { ChineseUtils } from '../utils/ChineseUtils';
 
 /**
  * 鸿蒙端接线层：把 model/Book / model/BookChapter 适配成 ContentProcessor 要的 BookLike / ChapterLike，
@@ -23,10 +26,12 @@ import { ReaderImagePathResolver, ReaderImageTags } from '../reader/model/Reader
  *      鸿蒙 ReplaceRuleDao 只有 getAll()，过滤必须在调用方做；
  *      阅读页与书内搜索必须用同一份过滤结果，否则两处正文不一致。
  *
- * 已知取舍（现状无对应设置项，先按「关闭」接线）：
- *   - chineseConverterType = 0：不做简繁转换（上游 ContentProcessor.captureSettings() 读的是
- *     `ReadSettingsGateway.currentSettings.chineseConverterType`，即 ReadSettings，不是旧的 ReadBookConfig）。
- *   - adaptSpecialStyle = false：不启用 `[newpage]` / `<usehtml>` 特殊排版（上游读阅读设置）。
+ * 设置快照的取值（与上游 ContentProcessor.captureSettings() 对齐）：
+ *   - chineseConverterType：读 `AppModule.currentReadConfig.chineseConverterType`，即持久化的全局阅读设置
+ *     `ReadBookConfig`（help/config/ReadBookConfig.ets）。注意**不是** `Book.readConfig`（data/entities/Book.ets
+ *     的 `ReadConfig`，单本书的阅读配置，没有这个字段）；上游同名取值在
+ *     `ReadSettingsGateway.currentSettings.chineseConverterType`，鸿蒙端由 AppModule 内存快照等价承载。
+ *   - adaptSpecialStyle = false：不启用 `[newpage]` / `<usehtml>` 特殊排版（上游读阅读设置，鸿蒙端还没有该开关）。
  *   - replaceEnableDefault = true：书没有单独设置时默认启用净化（上游读 OtherSettings）。
  *
  * 另外本文件承担一处**对上游文本层的接线**（不是移植遗漏）：`ImageAwareContentProcessor`
@@ -35,12 +40,37 @@ import { ReaderImagePathResolver, ReaderImageTags } from '../reader/model/Reader
  * 取不到才剥掉标签留占位。图片型 EPUB（每页一张图）不再整章变空，见类注释。
  */
 
-/** 上游 ContentProcessor.captureSettings() 的鸿蒙取值 */
-const SETTINGS: SettingsSnapshot = {
-  chineseConverterType: 0,
-  adaptSpecialStyle: false,
-  replaceEnableDefault: true,
-};
+/**
+ * 上游 ContentProcessor.captureSettings() 的鸿蒙取值。
+ *
+ * 每次装配时重新取，不缓存成常量：阅读设置可以在运行期改变（设置面板 / 备份恢复），
+ * 管线却是同步构造的，所以取值口必须是「当前值」而不是启动时的值。
+ */
+function currentSettings(): SettingsSnapshot {
+  const snapshot: SettingsSnapshot = {
+    chineseConverterType: AppModule.currentReadConfig.chineseConverterType,
+    adaptSpecialStyle: false,
+    replaceEnableDefault: true,
+  };
+  return snapshot;
+}
+
+/**
+ * ChineseConverter 的唯一实现：等价上游 ContentProcessor 里的
+ * `ChineseUtils::t2s` / `ChineseUtils::s2t`（同一入口的两种 type）。
+ *
+ * type 语义按上游 `chineseConvert` 参数：1 = 繁转简（t2s），其余（2）= 简转繁（s2t）。
+ * `convertMapped` 的第三个参数是文本投影记账对象，这里不记账传 null —— 与上游
+ * `ContentProcessor` 调用处的口径一致（那里只在编辑/划线场景才传 projection）。
+ */
+export class ChineseConverterImpl implements ChineseConverter {
+  convert(text: string, type: number): string {
+    return ChineseUtils.convertMapped(text, type, null);
+  }
+}
+
+/** 无状态，装配期复用一个实例（词典本身在 utils/ChineseUtils 内部懒加载） */
+const CHINESE_CONVERTER: ChineseConverter = new ChineseConverterImpl();
 
 /**
  * 上游 BookLike 适配。ArkTS 的 arkts-no-untyped-obj-literals 不允许用对象字面量实现带方法的接口，
@@ -216,7 +246,8 @@ const DEFAULT_PARAGRAPH_INDENT: string = '　　';
  * 否则空串会白跑完整条管线、用户还会看到一页空白；书内搜索的章节列表同样先滤掉卷。
  *
  * 其余参数对应上游平台边界：鸿蒙没有下载阶段 → removeSameTitleCache 为空集、chapterFileName 无意义；
- * 没有简繁词典 → chineseConverter = null（type 为 0 时本来也不会调用）。
+ * 简繁转换注入 ChineseConverterImpl（词典见 lib/quick/transfer + utils/ChineseUtils.ets），
+ * type 为 0/其它时管线阶段 4 自己跳过，不做无谓调用。
  *
  * 首行缩进走 `paragraphIndent` 参数（上游 `paragraphIndent ?: ReadBookConfig.paragraphIndent` 的同口径）：
  * 缩进是管线阶段 0 拼在每段行首的真实字符，渲染层没有对应通道（ArkUI 的 Text 不吃 text-indent），
@@ -240,13 +271,13 @@ export function createContentProcessor(
   const options: ContentProcessorOptions = {
     book: bookLikeOf(book),
     chapter: chapterLikeOf(chapter),
-    settings: SETTINGS,
+    settings: currentSettings(),
     titleReplaceRules: filterTitleRules(rules, book),
     contentReplaceRules: filterContentRules(rules, book),
     removeSameTitleCache: new Set<string>(),
     chapterFileName: '',
     defaultParagraphIndent: paragraphIndent !== null ? paragraphIndent : DEFAULT_PARAGRAPH_INDENT,
-    chineseConverter: null,
+    chineseConverter: CHINESE_CONVERTER,
     logger: (message: string): void => {
       Logger.warn(message);
     },

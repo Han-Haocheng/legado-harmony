@@ -260,6 +260,17 @@ export class ReadBookConfig {
   // ---- 段落与装饰 ----
   /** 段落缩进 */
   paragraphIndent: string = '　　';
+  /**
+   * 简繁转换类型：0 关闭 / 1 繁转简 / 2 简转繁。
+   *
+   * 上游这个值不在 Config 里，而在独立的阅读设置底座
+   * （`domain/model/settings/ReadSettings.kt` 的 `chineseConverterType`，经 `ReadSettingsGateway` 读取）。
+   * 鸿蒙端还没有那套阅读设置仓储，运维值只能是这份持久化的全局阅读配置，
+   * 所以按「排版 + 阅读开关」同一份 JSON 存；消费点见 `help/book/ContentProcessor.ets` 阶段 4
+   * 与 `service/BookContentAdapter.ets` 的 `SettingsSnapshot` 装配。
+   * 默认 0 = 与接线前行为一致（不做转换），字段缺失的老 JSON 由 `normalize()` 保持 0。
+   */
+  chineseConverterType: number = 0;
   /** 下划线 */
   underline: boolean = false;
   /** 下划线内边距 */
@@ -510,6 +521,9 @@ export class ReadBookConfig {
     config.titleSegDistance = other.titleSegDistance === undefined ? config.titleSegDistance : other.titleSegDistance;
     config.titleSegFlag = other.titleSegFlag === undefined ? config.titleSegFlag : other.titleSegFlag;
     config.paragraphIndent = other.paragraphIndent === undefined ? config.paragraphIndent : other.paragraphIndent;
+    config.chineseConverterType = other.chineseConverterType === undefined
+      ? config.chineseConverterType
+      : other.chineseConverterType;
     config.underline = other.underline === undefined ? config.underline : other.underline;
     config.underlinePadding = other.underlinePadding === undefined ? config.underlinePadding : other.underlinePadding;
     config.underlineHeight = other.underlineHeight === undefined ? config.underlineHeight : other.underlineHeight;
@@ -635,6 +649,9 @@ export class ReadBookConfig {
     config.titleSegDistance = raw.titleSegDistance === undefined ? config.titleSegDistance : raw.titleSegDistance;
     config.titleSegFlag = raw.titleSegFlag === undefined ? config.titleSegFlag : raw.titleSegFlag;
     config.paragraphIndent = raw.paragraphIndent === undefined ? config.paragraphIndent : raw.paragraphIndent;
+    config.chineseConverterType = raw.chineseConverterType === undefined
+      ? config.chineseConverterType
+      : raw.chineseConverterType;
     config.underline = raw.underline === undefined ? config.underline : raw.underline;
     config.underlinePadding = raw.underlinePadding === undefined ? config.underlinePadding : raw.underlinePadding;
     config.underlineHeight = raw.underlineHeight === undefined ? config.underlineHeight : raw.underlineHeight;

@@ -2,7 +2,8 @@
 //
 // 本文件**不是**第二个正文管线实现。上游 SearchContentRepository 只依赖 ContentProcessor 的四件事：
 //   SettingsSnapshot / ContentProcessor.get(bookName, bookOrigin) / getContent(book, chapter, ...) /
-//   getTitleReplaceRules() / 三类 revision。鸿蒙端已经有一条与上游逐行等价的管线
+//   getTitleReplaceRules() / 三类 revision。（批 4：搜索侧实体已并入 data/entities/，本门面统一用实体本身。）
+//   鸿蒙端已经有一条与上游逐行等价的管线
 //   （help/book/ContentProcessor.ets）和它的 per-chapter 装配工厂（service/BookContentAdapter.ets，
 //   额外剥掉渲染不了的 <img>）。这里只把那两个"per-chapter"接口包装成上游的"per-book"形状，
 //   管线阶段、规则过滤、缩进、<img> 剥离全部复用现有实现，不复制任何一行正文逻辑。
@@ -18,17 +19,16 @@
 //
 // 装配约定（由 service/BookSearchService.ets 保证）：
 //   1. 每次搜索前 configure(book, rules, paragraphIndent)，搜索结束 reset()；
-//   2. 平台边界的取值必须与 BookContentAdapter.SETTINGS 一致：
-//      chineseConverterType = 0 / adaptSpecialStyle = false / replaceEnableDefault = true。
-//      接入阅读设置时两处必须一起改，否则 SearchKey 的缓存身份与实际管线行为不符。
+//   2. 平台边界的取值必须与 BookContentAdapter.currentSettings() 一致：
+//      chineseConverterType 取当前 ReadBookConfig（AppModule.currentReadConfig）/ adaptSpecialStyle = false /
+//      replaceEnableDefault = true。两处从同一份配置派生，否则 SearchKey 的缓存身份与实际管线行为不符。
+//      注意本类的 getContent 实际把 settings 透传给 BookContentAdapter 装配的管线，
+//      下面的参数默认值只是「调用方省略 settings」时的占位。
 
-import { Book as ModelBook } from "../data/entities/Book";
-import { BookChapter as ModelBookChapter } from "../data/entities/BookChapter";
-import { ReplaceRule as ModelReplaceRule } from "../data/entities/ReplaceRule";
+import { Book } from "../data/entities/Book";
+import { BookChapter } from "../data/entities/BookChapter";
+import { ReplaceRule } from "../data/entities/ReplaceRule";
 import { createContentProcessor, filterTitleRules } from "./BookContentAdapter";
-import { Book as SearchBook } from "./search/data/entities/Book";
-import { BookChapter as SearchBookChapter } from "./search/data/entities/BookChapter";
-import { ReplaceRule } from "./search/data/entities/ReplaceRule";
 import type { SettingsSnapshot } from "../help/book/ContentProcessor";
 
 
@@ -38,7 +38,11 @@ export function settingsSnapshotEquals(a: SettingsSnapshot, b: SettingsSnapshot)
     && a.replaceEnableDefault === b.replaceEnableDefault;
 }
 
-/** 默认值与 BookContentAdapter.SETTINGS 一致（不是上游 SettingsSnapshot 的默认构造：那边 adaptSpecialStyle 为 true） */
+/**
+ * 占位默认值（不是上游 SettingsSnapshot 的默认构造：那边 adaptSpecialStyle 为 true）。
+ * 管线真实取值由 service/BookContentAdapter.ets 的 currentSettings() 决定；
+ * 目前唯一调用方 SearchContentRepository 总是显式传入自己那份快照，所以这里只在省略参数时兜底。
+ */
 export function defaultSettingsSnapshot(): SettingsSnapshot {
   return { chineseConverterType: 0, adaptSpecialStyle: false, replaceEnableDefault: true };
 }
@@ -54,23 +58,11 @@ export class SearchBookContent {
   }
 }
 
-/** 现有管线的 ReplaceRule -> 转写仓储的 ReplaceRule（BookChapter.getDisplayTitle 用它净化标题） */
-function toSearchRule(rule: ModelReplaceRule): ReplaceRule {
-  return new ReplaceRule(
-    rule.name,
-    rule.pattern,
-    rule.replacement,
-    rule.isRegex,
-    rule.isEnabled,
-    rule.order,
-  );
-}
-
 export class SearchContentPipeline {
   /** configure 绑定的真实实体：管线需要 readConfig（useReplaceRule / reSegment）与 name / origin */
-  private static boundBook: ModelBook | null = null;
+  private static boundBook: Book | null = null;
   /** 现有工厂会按书过滤规则，这里存全量规则，过滤交给工厂（与阅读页同一份口径） */
-  private static boundRules: ModelReplaceRule[] = [];
+  private static boundRules: ReplaceRule[] = [];
   private static boundIndent: string = "";
   /** 已按书过滤的标题规则，供 BookChapter.getDisplayTitle 使用 */
   private static titleRules: ReplaceRule[] = [];
@@ -81,12 +73,12 @@ export class SearchContentPipeline {
    * 装配一次搜索的管线上下文。搜索是单线程单飞（UI 用 searching 标志串行化），
    * 因此静态绑定足够；不要并发调用两次搜索，否则后一次会覆盖前一次的绑定。
    */
-  static configure(book: ModelBook, rules: ModelReplaceRule[], paragraphIndent: string): void {
+  static configure(book: Book, rules: ReplaceRule[], paragraphIndent: string): void {
     SearchContentPipeline.boundBook = book;
     SearchContentPipeline.boundRules = rules;
     SearchContentPipeline.boundIndent = paragraphIndent;
-    SearchContentPipeline.titleRules = filterTitleRules(rules, book).map(
-      (rule: ModelReplaceRule): ReplaceRule => toSearchRule(rule));
+    // 合并后两侧是同一个 ReplaceRule 实体，不再需要逐字段搬运
+    SearchContentPipeline.titleRules = filterTitleRules(rules, book);
     SearchContentPipeline.rulesRevision += 1;
   }
 
@@ -132,8 +124,8 @@ export class SearchContentPipeline {
    * chapter 逐章不同，按 title / index 合成管线的 ChapterLike（管线只读这两个字段）。
    */
   getContent(
-    book: SearchBook,
-    chapter: SearchBookChapter,
+    book: Book,
+    chapter: BookChapter,
     content: string,
     includeTitle: boolean = true,
     useReplace: boolean = true,
@@ -142,19 +134,14 @@ export class SearchContentPipeline {
     paragraphIndent: string | null = null,
     settings: SettingsSnapshot = defaultSettingsSnapshot(),
   ): SearchBookContent {
-    const bound: ModelBook | null = SearchContentPipeline.boundBook;
+    const bound: Book | null = SearchContentPipeline.boundBook;
     if (bound === null) {
       throw new Error("SearchContentPipeline 未装配：搜索前必须先 configure(book, rules, indent)");
     }
-    const chapterLike: ModelBookChapter = new ModelBookChapter();
-    chapterLike.url = chapter.url;
-    chapterLike.title = chapter.title;
-    chapterLike.isVolume = chapter.isVolume;
-    chapterLike.bookUrl = chapter.bookUrl;
-    chapterLike.index = chapter.index;
     const indent: string = paragraphIndent !== null ? paragraphIndent : SearchContentPipeline.boundIndent;
     // 阅读页同一条装配路径：per-chapter 工厂 + 同一份规则过滤 + 同一段首缩进 + <img> 剥离
-    const processor = createContentProcessor(bound, chapterLike, SearchContentPipeline.boundRules, indent);
+    // 合并后 chapter 就是实体本身，不再需要把 5 个字段搬进临时 ModelBookChapter
+    const processor = createContentProcessor(bound, chapter, SearchContentPipeline.boundRules, indent);
     const core = processor.getContent(content, includeTitle, useReplace, chineseConvert, reSegment, paragraphIndent);
     return new SearchBookContent(core.sameTitleRemoved, core.contents);
   }

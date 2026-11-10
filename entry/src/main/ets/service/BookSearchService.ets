@@ -6,8 +6,6 @@ import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { SearchContentRepository } from '../data/repository/SearchContentRepository';
 import { SearchResult as ContentSearchResult } from '../ui/book/searchContent/SearchResult';
-import { Book as SearchBook } from './search/data/entities/Book';
-import { BookChapter as SearchBookChapter } from './search/data/entities/BookChapter';
 import { SearchContentHistory } from '../data/entities/SearchContentHistory';
 import { SearchContentHistoryDao } from '../data/dao/SearchContentHistoryDao';
 import { SearchContentPipeline } from './SearchContentPipeline';
@@ -43,15 +41,29 @@ export class SearchHit {
 const RESULT_LIMIT: number = 80;
 
 /**
- * 平台边界：与 service/BookContentAdapter.ets 里的 SETTINGS 常量逐项一致（那里没有导出）。
- * chineseConverterType / adaptSpecialStyle 由阅读设置决定，鸿蒙端还没接进管线；
- * 接入时两处必须一起改，否则 SearchKey 的缓存身份与实际管线行为不符。
+ * 平台边界：取值必须与 service/BookContentAdapter.ets 的 currentSettings() 逐项一致，
+ * 否则 SearchKey 的缓存身份与实际管线行为不符（同一次搜索里两处取值不同 = 缓存命中却换了一份正文）。
+ *
+ * chineseConverterType 由调用方传入本次搜索读到的那份 ReadBookConfig；这份配置同一次 load
+ * 也会刷新 AppModule 的内存快照，阅读页（ReaderView）与书内搜索因此是同一个取值来源。
+ * adaptSpecialStyle 鸿蒙端还没有开关，固定 false。
  */
-const READ_SETTINGS: ReadSettings = { chineseConverterType: 0, adaptSpecialStyle: false };
 const OTHER_SETTINGS: OtherSettings = { replaceEnableDefault: true };
 
 class FixedReadSettingsGateway implements ReadSettingsGateway {
-  currentSettings: ReadSettings = READ_SETTINGS;
+  private readonly converterType: number;
+
+  constructor(converterType: number) {
+    this.converterType = converterType;
+  }
+
+  get currentSettings(): ReadSettings {
+    const settings: ReadSettings = {
+      chineseConverterType: this.converterType,
+      adaptSpecialStyle: false,
+    };
+    return settings;
+  }
 }
 
 class FixedOtherSettingsGateway implements OtherSettingsGateway {
@@ -165,13 +177,8 @@ export class BookSearchService {
     const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
     const parser = AppModule.parserOf(book);
 
-    const searchBook: SearchBook = BookSearchService.toSearchBook(book);
-    const searchChapters: SearchBookChapter[] = [];
-    const sourceChapters: Map<number, BookChapter> = new Map<number, BookChapter>();
-    for (const chapter of chapters) {
-      searchChapters.push(BookSearchService.toSearchChapter(chapter));
-      sourceChapters.set(chapter.index, chapter);
-    }
+    // 批 4：搜索侧实体已并入 data/entities/，仓储直接吃实体，不再逐字段搬运出 SearchBook/SearchBookChapter
+    // （书级净化开关就在 Book.readConfig 上，实体方法 getUseReplaceRule / getReSegment 读的是同一份值）。
 
     // 差异 3/4 的取值来源：titleMode 决定标题是否拼进正文，paragraphIndent 决定每段行首缩进，
     // 两者都必须和阅读页同源（ReaderView 读的也是这份 ReadBookConfig）。
@@ -180,18 +187,14 @@ export class BookSearchService {
       const repository: SearchContentRepository = new SearchContentRepository(
         (): number => config.titleMode,
         new InMemorySearchContentHistoryDao(),
-        new FixedReadSettingsGateway(),
+        new FixedReadSettingsGateway(config.chineseConverterType),
         new FixedOtherSettingsGateway(),
         (): number => SearchContentPipeline.getRulesRevision(),
         (): string => config.paragraphIndent,
-        (bookUrl: string): SearchBookChapter[] => searchChapters,
-        async (contentBook: SearchBook, contentChapter: SearchBookChapter): Promise<string | null> => {
-          const source: BookChapter | undefined = sourceChapters.get(contentChapter.index);
-          if (source === undefined) {
-            return null;
-          }
+        (bookUrl: string): BookChapter[] => chapters,
+        async (contentBook: Book, contentChapter: BookChapter): Promise<string | null> => {
           try {
-            return await parser.loadChapterContent(book, source);
+            return await parser.loadChapterContent(book, contentChapter);
           } catch (err) {
             // 上游 BookHelp.getContent 读不到正文返回 null -> 本章空结果（不中断整次搜索）；
             // 手写版也是逐章 catch 后 continue。
@@ -200,11 +203,11 @@ export class BookSearchService {
             return null;
           }
         },
-        (filesBook: SearchBook): Set<string> => {
+        (filesBook: Book): Set<string> => {
           // 差异 5：鸿蒙端没有下载缓存，所有章节都视为「正文已缓存」；
           // 返回空集会让在线书永远搜不到（本地书靠 isLocal 短路，不依赖这个集合）。
           const names: Set<string> = new Set<string>();
-          for (const chapter of searchChapters) {
+          for (const chapter of chapters) {
             names.add(chapter.getFileName());
           }
           return names;
@@ -213,7 +216,7 @@ export class BookSearchService {
 
       let collected: ContentSearchResult[] = [];
       try {
-        await repository.search(searchBook, keyword, true, false, (results: ContentSearchResult[]): void => {
+        await repository.search(book, keyword, true, false, (results: ContentSearchResult[]): void => {
           collected = results;
           if (results.length >= RESULT_LIMIT) {
             throw new SearchResultLimitReached();
@@ -229,36 +232,6 @@ export class BookSearchService {
     } finally {
       SearchContentPipeline.reset();
     }
-  }
-
-  /**
-   * 鸿蒙 model/Book -> 转写仓储的 Book。仓储只用 isLocal / getUseReplaceRule / getReSegment /
-   * name / origin / originName / type / bookUrl。
-   */
-  private static toSearchBook(book: Book): SearchBook {
-    const searchBook: SearchBook = new SearchBook(
-      book.bookUrl,
-      book.name,
-      book.author,
-      book.originName,
-      book.origin,
-      book.type,
-    );
-    // 上游 getUseReplaceRule / getReSegment 是 Book 实体方法（批 2 已从 BookContentAdapter 搬回实体）；
-    // 这里把生效值钉死，保证仓储算标题净化开关时与阅读页管线取到同一个值。
-    searchBook.useReplaceRule = book.getUseReplaceRule(OTHER_SETTINGS.replaceEnableDefault);
-    searchBook.setReSegment(book.getReSegment());
-    return searchBook;
-  }
-
-  private static toSearchChapter(chapter: BookChapter): SearchBookChapter {
-    return new SearchBookChapter(
-      chapter.url,
-      chapter.title,
-      chapter.isVolume,
-      chapter.bookUrl,
-      chapter.index,
-    );
   }
 
   /** 转写仓储的 SearchResult -> 对外契约（字段名与上游 ui/book/searchContent/SearchResult.kt 一致） */
