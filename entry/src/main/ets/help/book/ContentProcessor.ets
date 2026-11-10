@@ -19,6 +19,12 @@ import { ReplaceRule } from "../../data/entities/ReplaceRule";
 import { replaceAllWithGroups, replaceLiteralAll } from "../../utils/ReplaceRuleEngine";
 import { ContentHelp } from "./ContentHelp";
 import { paragraphs, transform, transformPlainText } from "./MixedContentSegments";
+import {
+  ReaderChapterSource,
+  ReaderChapterSourceParser,
+  ReaderHtmlSemanticTextResolver,
+} from "../../feature/reader/core/source/ReaderChapterSource";
+import { ReaderSemanticContract, ReaderSemanticViolation } from "../../feature/reader/core/semantic/ReaderSemanticContract";
 
 /** 简繁转换的平台边界（上游 ChineseUtils + quick-transfer 词典）。null = 不做转换。 */
 export interface ChineseConverter {
@@ -394,5 +400,43 @@ export class ContentProcessor {
       }
     }
     return displayTitle;
+  }
+
+  /**
+   * 段落输出 → 章节源（标记解析）。
+   *
+   * 与 {@link getContent} 是同一条流水线上前后相邻的两步（见 .refs/reader-source-case/README.md §5）：
+   *   - MixedContentSegments.paragraphs 负责「切段」：普通段 / 整段 `<usehtml>…</usehtml>`，
+   *     开关（adaptSpecialStyle）打开时标记按原文保留；
+   *   - ReaderChapterSourceParser.parse 负责「解析」：`[newpage]` → PageBreak，
+   *     `<usehtml>` → Html 块，其余 → Paragraph（段内 `<img>` 再切成行内 Image）。
+   * 本方法只做接线，两侧内部逻辑一行未改。
+   *
+   * @param htmlSemanticTextResolver 富文本段的语义文本解析器（平台边界：把 HTML 片段变成可读文本）。
+   *   为 null 时若本章真的含 `<usehtml>` 段，parse 会按上游口径抛 IllegalArgumentException
+   *   （"Explicit HTML requires the platform resolver"），不会静默漏标记。
+   */
+  parseChapterSource(
+    bookContent: BookContent,
+    chapterIndex: number,
+    includeTitle: boolean = false,
+    htmlSemanticTextResolver: ReaderHtmlSemanticTextResolver | null = null,
+  ): ReaderChapterSource {
+    const source: ReaderChapterSource = ReaderChapterSourceParser.parse(
+      chapterIndex,
+      this.chapter.title,
+      bookContent.contents,
+      includeTitle,
+      this.settings.adaptSpecialStyle,
+      htmlSemanticTextResolver,
+    );
+    // ReaderSemanticContract 随闭包移植、此前没有调用方：在校验点顺手接上。
+    // 违规只记日志不改流程：语义契约是投影自检，失败不应该让整章正文加载失败。
+    const violations: ReaderSemanticViolation[] = ReaderSemanticContract.validate(source);
+    if (violations.length > 0) {
+      this.logger("章节语义契约违规 " + violations.length.toString() +
+        " 条（首条 @" + violations[0].position.toString() + " " + violations[0].message + "）");
+    }
+    return source;
   }
 }

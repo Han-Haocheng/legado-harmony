@@ -6,7 +6,7 @@ import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
-import { ContentProcessor } from '../help/book/ContentProcessor';
+import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { BookmarkSheet } from './BookmarkSheet';
@@ -14,7 +14,12 @@ import { Bookmark } from '../data/entities/Bookmark';
 import { MarkingSheet } from './MarkingSheet';
 import { BookMarking } from '../data/entities/BookMarking';
 import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
-import { ReaderPaginator, ReaderPaginationConfig } from '../feature/reader/core/layout/ReaderPaginator';
+import {
+  ReaderMeasuredBlock,
+  ReaderMeasuredBlockPageBreak,
+  ReaderPaginationConfig,
+  ReaderPaginator
+} from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
 import { BookSearchService, SearchHit } from '../service/BookSearchService';
 import { display } from '@kit.ArkUI';
@@ -25,8 +30,20 @@ import {
   ReaderContentBlock,
   ReaderContentBlocks,
   ReaderImagePathResolver,
-  ReaderImageSize
+  ReaderImageSize,
+  ReaderImageTags
 } from '../reader/model/ReaderContentBlock';
+import {
+  ReaderChapterInlineSourceImage,
+  ReaderChapterInlineSourceText,
+  ReaderChapterSource,
+  ReaderChapterSourceBlockHtml,
+  ReaderChapterSourceBlockImage,
+  ReaderChapterSourceBlockPageBreak,
+  ReaderChapterSourceBlockParagraph,
+  ReaderChapterSourceBlockText,
+  ReaderHtmlSemanticTextResolver
+} from '../feature/reader/core/source/ReaderChapterSource';
 import { ReaderContentBlockLayout } from '../service/ReaderContentBlockLayout';
 import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 
@@ -35,6 +52,125 @@ const SHEET_SETTINGS: number = 2;
 const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
 const SHEET_MARKING: number = 5;
+
+// ---------------------------------------------------------------- 富文本段降级
+// <usehtml>…</usehtml> 段在解析层是 ReaderChapterSourceBlockHtml，鸿蒙端没有
+// 「HTML → Spanned / ReaderLocalPresentation」的平台解析器（上游是
+// AndroidReaderHtmlSemanticTextResolver + AndroidReaderHtmlSourceResolver，后者 800+ 行且依赖
+// android.text.Spanned 的 span 体系），所以渲染侧先按「降级为纯文本」的口径处理：
+//   - 只留文字：剥掉除 <img> 之外的所有标签，行级标签折成换行；
+//   - 图片照旧走已有的图片通道：<img src> 由章节图片解析闭包归一成 EPUB 包内路径；
+//   - 实体解码不做 &lt; / &gt;（解码出来会凭空造出一个标签，正文里的转义性子会被当图片）。
+// 关键约束：HTML 标签本身绝不能出现在正文里 —— 这正是批 3.2 打开 adaptSpecialStyle 后的回归点。
+
+/** 注释与不可见标签块：剥标签会把 CSS/JS 源码漏给用户，整块删掉。 */
+const HTML_COMMENT: RegExp = /<!--[\s\S]*?-->/g;
+const HTML_SCRIPT_BLOCK: RegExp = /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
+const HTML_STYLE_BLOCK: RegExp = /<style\b[^>]*>[\s\S]*?<\/style\s*>/gi;
+const HTML_HEAD_BLOCK: RegExp = /<head\b[^>]*>[\s\S]*?<\/head\s*>/gi;
+
+/** 任意标签：与 MixedContentSegments.LEGACY_TAG 同族（属性值里的 '>' 不算标签结束）。 */
+const HTML_TAG: RegExp = /<(?:(?:"[^"]*")|(?:'[^']*')|[^'">])*>/g;
+
+/** 标签名（保留小写形式做行级标签判定）。 */
+const HTML_TAG_NAME: RegExp = /^<\/?([a-zA-Z][a-zA-Z0-9]*)/;
+
+/** 行级标签：出现即视为换行。 */
+const HTML_BLOCK_TAGS: Set<string> = new Set<string>([
+  'p', 'div', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol',
+  'blockquote', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'section', 'article',
+  'aside', 'header', 'footer', 'nav', 'pre', 'figure', 'figcaption', 'dl', 'dt', 'dd', 'center',
+]);
+
+/** 行内连续空白折叠（不含换行；全角空格同样折叠）。 */
+const HTML_INLINE_SPACE: RegExp = /[ \t\u00A0\u3000]{2,}/g;
+
+/** 数字实体（十进制 / 十六进制）。 */
+const HTML_NUMERIC_ENTITY: RegExp = /&#(x?)([0-9a-fA-F]+);/g;
+
+/**
+ * 常见命名实体（名字表与值表一一对应，不用 Map 字面量：ArkTS 对嵌套数组初始化的类型推断不友好）。
+ * &lt; / &gt; 故意不在表里：理由见上面的注释。
+ */
+const HTML_ENTITY_NAMES: string[] = [
+  '&nbsp;', '&ensp;', '&emsp;', '&thinsp;', '&zwnj;', '&zwj;', '&amp;', '&quot;', '&apos;', '&#39;',
+  '&mdash;', '&ndash;', '&hellip;', '&middot;', '&ldquo;', '&rdquo;', '&lsquo;', '&rsquo;', '&times;', '&copy;',
+];
+const HTML_ENTITY_VALUES: string[] = [
+  ' ', ' ', ' ', '', '', '', '&', '"', "'", "'",
+  '—', '–', '…', '·', '“', '”', '‘', '’', '×', '©',
+];
+
+/** 码点 → UTF-16 串（不用 String.fromCodePoint：ArkTS 对它的支持面比 fromCharCode 窄）。 */
+function codePointToString(code: number): string {
+  if (code <= 0xffff) {
+    return String.fromCharCode(code);
+  }
+  const offset: number = code - 0x10000;
+  return String.fromCharCode(0xd800 + (offset >> 10), 0xdc00 + (offset & 0x3ff));
+}
+
+/** 实体解码：命名实体逐个替换，数字实体按码点还原（跳过 '<' / '>'）。 */
+function decodeHtmlEntities(text: string): string {
+  let out: string = text;
+  for (let i: number = 0; i < HTML_ENTITY_NAMES.length; i++) {
+    out = out.split(HTML_ENTITY_NAMES[i]).join(HTML_ENTITY_VALUES[i]);
+  }
+  return out.replace(HTML_NUMERIC_ENTITY, (whole: string, hex: string, digits: string): string => {
+    const code: number = hex === 'x' ? parseInt(digits, 16) : parseInt(digits, 10);
+    if (Number.isNaN(code) || code <= 0 || code > 0x10ffff || code === 0x3c || code === 0x3e) {
+      return whole;
+    }
+    return codePointToString(code);
+  });
+}
+
+/**
+ * 富文本片段 → 可读文本（行之间用换行符分隔，空行已丢弃）。
+ *
+ * 唯一调用方是 ReaderView.htmlSemanticText：解析层（Html 块的 semanticLength）与渲染层
+ * （屏幕上的段落）共用同一份输出，避免「语义长度」和「实际显示」各说各话。
+ */
+function htmlToReaderText(html: string): string {
+  let source: string = html;
+  source = source.replace(HTML_COMMENT, '');
+  source = source.replace(HTML_SCRIPT_BLOCK, '');
+  source = source.replace(HTML_STYLE_BLOCK, '');
+  source = source.replace(HTML_HEAD_BLOCK, '');
+  let flat: string = '';
+  let cursor: number = 0;
+  HTML_TAG.lastIndex = 0;
+  let tag: RegExpExecArray | null = HTML_TAG.exec(source);
+  while (tag !== null) {
+    if (tag.index > cursor) {
+      flat += decodeHtmlEntities(source.substring(cursor, tag.index));
+    }
+    const raw: string = tag[0];
+    if (/^<img\b/i.test(raw)) {
+      // 图片标签原样保留：后面由 ReaderImageTags.parse 变成图片块（与正文里的 <img> 同一条通道）
+      flat += raw;
+    } else {
+      const name: RegExpExecArray | null = HTML_TAG_NAME.exec(raw);
+      if (name !== null && HTML_BLOCK_TAGS.has(name[1].toLowerCase())) {
+        flat += '\n';
+      }
+    }
+    cursor = tag.index + raw.length;
+    tag = HTML_TAG.exec(source);
+  }
+  if (cursor < source.length) {
+    flat += decodeHtmlEntities(source.substring(cursor));
+  }
+  const lines: string[] = flat.split('\n');
+  const kept: string[] = [];
+  for (const line of lines) {
+    const value: string = line.replace(HTML_INLINE_SPACE, ' ').trim();
+    if (value.length > 0) {
+      kept.push(value);
+    }
+  }
+  return kept.join('\n');
+}
 
 /**
  * 目录面板的一行。
@@ -155,8 +291,15 @@ export struct ReaderView {
   /** 分页结果；为空时回退到滚动模式 */
   @State pages: ReaderPage[] = [];
   @State pageIndex: number = 0;
-  /** 正文块（文本 + 图片）：分页输入；图片取不到时在加载阶段被替换成「[图片]」文本块 */
+  /** 正文块（文本 + 图片）：滚动兜底与纯文本投影用；图片取不到时在加载阶段被替换成「[图片]」文本块 */
   @State contentBlocks: ReaderContentBlock[] = [];
+  /**
+   * 正文分段：`[newpage]`（PageBreak）切出来的段，段与段之间由分页器强制换页。
+   * 非 @State：分页输入不进渲染，逐段重排只经 paginateChapter()。
+   */
+  private contentSegments: ReaderContentBlock[][] = [];
+  /** 当前章节的图片路径解析闭包（只有 EPUB 有；富文本段里的 <img> 也走它） */
+  private imagePathResolver: ReaderImagePathResolver | null = null;
   private areaWidthPx: number = 0;
   /** 进入阅读页的时间，退出时结算阅读时长 */
   private enterTimeMs: number = 0;
@@ -583,6 +726,7 @@ export struct ReaderView {
     if (this.chapters.length === 0) {
       this.content = '';
       this.contentBlocks = [];
+      this.contentSegments = [];
       return;
     }
     const current: BookChapter = this.chapters[this.chapterIndex];
@@ -591,6 +735,7 @@ export struct ReaderView {
       // 直接清空并跳过 ContentProcessor，不拿空串去跑整条正文管线
       this.content = '';
       this.contentBlocks = [];
+      this.contentSegments = [];
       this.pages = [];
       this.pageIndex = 0;
       return;
@@ -610,12 +755,24 @@ export struct ReaderView {
       this.imageLoader.clear();
       const resolver: ReaderImagePathResolver | null =
         imageParser === null ? null : this.imageResolverFor(chapter, imageParser);
+      this.imagePathResolver = resolver;
       // 首行缩进由管线阶段 0 拼进正文（渲染层没有缩进通道），所以要把阅读设置传进工厂
       const processor: ContentProcessor = createContentProcessor(
         this.book, chapter, rules, this.config.paragraphIndent, resolver);
-      const paragraphs: string[] = processor.getContent(raw, false).contents;
-      // 段落 → 正文块（文本 / 图片），再把图片字节读出来解码：失败的在 prepareChapterImages 里降级成「[图片]」
-      this.contentBlocks = await this.prepareChapterImages(ReaderContentBlocks.fromParagraphs(paragraphs));
+      const bookContent: BookContent = processor.getContent(raw, false);
+      // 「切段」（MixedContentSegments.paragraphs）之后是「解析」：
+      //   [newpage]              → PageBreak
+      //   <usehtml>…</usehtml>   → Html 块（语义文本由本文件的平台解析器降级成纯文本）
+      //   其余                    → Paragraph（段内 <img> 切成行内 Image）
+      // 解析失败（没有解析器却遇到 <usehtml>）会按上游 requireNotNull 口径整章失败，绝不静默漏标记。
+      const htmlResolver: ReaderHtmlSemanticTextResolver =
+        (html: string): string => this.htmlSemanticText(html);
+      const source: ReaderChapterSource = processor.parseChapterSource(
+        bookContent, this.chapterIndex, false, htmlResolver);
+      // 语义块 → 渲染块分段（PageBreak 是分段边界），再把图片字节读出来解码：
+      // 失败的在 prepareChapterImages 里降级成「[图片]」
+      this.contentSegments = await this.prepareChapterSegments(this.buildRenderSegments(source));
+      this.contentBlocks = this.flattenSegments(this.contentSegments);
       // 书签/划线摘录与滚动兜底仍用纯文本投影（图片投影成「[图片]」，不把标签漏给用户）
       this.content = ReaderContentBlocks.textProjection(this.contentBlocks);
       this.pages = [];
@@ -625,6 +782,7 @@ export struct ReaderView {
       Logger.error('loadChapter failed: ' + JSON.stringify(err));
       this.content = '';
       this.contentBlocks = [];
+      this.contentSegments = [];
       this.showToast('正文加载失败');
     } finally {
       this.loading = false;
@@ -640,6 +798,113 @@ export struct ReaderView {
   }
 
   /**
+   * Html 块（`<usehtml>…</usehtml>`）的平台语义解析器 —— 上游 AndroidReaderHtmlSemanticTextResolver
+   * 在鸿蒙端的降级实现。
+   *
+   * 为什么是降级而不是完整移植：上游把一个 HTML 片段解析成 android.text.Spanned（含 span 样式、
+   * 段首装饰、ruby、行内图），鸿蒙端没有这条通道（ReaderChapterBlockMeasurer /
+   * AndroidReaderHtmlSourceResolver 都未移植）。本批只保证**标记不进正文**：
+   *   - HTML 标签全部剥掉，行级标签折成换行（htmlToReaderText）；
+   *   - 段内 <img> 保留成标签，再走已有的图片通道（ReaderImageTags.parse → ReaderContentBlock.image）；
+   *   - <img src> 用当前章节的图片解析闭包归一成 EPUB 包内路径（TXT 书没有闭包，原样保留）。
+   * 解析层（Html 块的 semanticLength）与渲染层调用的是同一个方法，语义长度与屏幕文字不会各说各话。
+   */
+  private htmlSemanticText(html: string): string {
+    const text: string = htmlToReaderText(html);
+    const resolver: ReaderImagePathResolver | null = this.imagePathResolver;
+    return resolver === null ? text : ReaderImageTags.rewrite(text, resolver);
+  }
+
+  /**
+   * 解析产物（ReaderChapterSource.blocks）→ 渲染块分段。
+   *
+   * 逐块映射（这是「解析层」和「渲染层」之间唯一的接缝）：
+   *   Paragraph(items) → 现有文本/图片通道：Text 仍按 <img> 标签再扫一遍（守住单引号 src 这类旧边角），
+   *                      Image 走已有的图片块通道（鸿蒙端没有行内图通道，按块级图片渲染，见
+   *                      reader/model/ReaderContentBlock 的取舍说明）
+   *   PageBreak        → 分段边界：分页时插入分页器已有的 ReaderMeasuredBlockPageBreak
+   *   Html             → htmlSemanticText 降级成纯文本段落（标签不显示），段内 <img> 仍走图片通道
+   *   Text（标题块）    → 普通文本（includeTitle = false 时不会出现；出现也不丢字）
+   *   Image（整章图片） → 图片块
+   * BlankLine / BgmScene 没有渲染通道：空行由段距表达，BGM 胶囊随朗读链路一起未移植。
+   */
+  private buildRenderSegments(source: ReaderChapterSource): ReaderContentBlock[][] {
+    const segments: ReaderContentBlock[][] = [];
+    let current: ReaderContentBlock[] = [];
+    for (const block of source.blocks) {
+      if (block instanceof ReaderChapterSourceBlockPageBreak) {
+        if (current.length > 0) {
+          segments.push(current);
+          current = [];
+        }
+        continue;
+      }
+      if (block instanceof ReaderChapterSourceBlockParagraph) {
+        for (const item of block.items) {
+          if (item instanceof ReaderChapterInlineSourceText) {
+            this.pushTextBlocks(current, item.value);
+          } else if (item instanceof ReaderChapterInlineSourceImage) {
+            if (item.source.length > 0) {
+              current.push(ReaderContentBlock.image(item.source, item.source));
+            } else {
+              current.push(ReaderContentBlock.text(IMAGE_PLACEHOLDER));
+            }
+          }
+        }
+        continue;
+      }
+      if (block instanceof ReaderChapterSourceBlockHtml) {
+        this.pushTextBlocks(current, this.htmlSemanticText(block.value));
+        continue;
+      }
+      if (block instanceof ReaderChapterSourceBlockImage) {
+        if (block.source.length > 0) {
+          current.push(ReaderContentBlock.image(block.source, block.source));
+        }
+        continue;
+      }
+      if (block instanceof ReaderChapterSourceBlockText) {
+        this.pushTextBlocks(current, block.value);
+      }
+    }
+    if (current.length > 0) {
+      segments.push(current);
+    }
+    return segments;
+  }
+
+  /** 一段文本 → 正文块：按换行拆段，段内 <img> 标签切成独立图片块（与旧 fromParagraphs 同一口径）。 */
+  private pushTextBlocks(out: ReaderContentBlock[], text: string): void {
+    const lines: string[] = text.split('\n');
+    for (const line of lines) {
+      for (const block of ReaderImageTags.parse(line)) {
+        out.push(block);
+      }
+    }
+  }
+
+  /** 分段拍平：滚动兜底与纯文本投影只需要线性块序列。 */
+  private flattenSegments(segments: ReaderContentBlock[][]): ReaderContentBlock[] {
+    const blocks: ReaderContentBlock[] = [];
+    for (const segment of segments) {
+      for (const block of segment) {
+        blocks.push(block);
+      }
+    }
+    return blocks;
+  }
+
+  /** 逐段解码图片：imageSizes 是整章共用的一张表，所以在段循环外重置一次。 */
+  private async prepareChapterSegments(segments: ReaderContentBlock[][]): Promise<ReaderContentBlock[][]> {
+    this.imageSizes = new Map<string, ReaderImageSize>();
+    const out: ReaderContentBlock[][] = [];
+    for (const segment of segments) {
+      out.push(await this.prepareChapterImages(segment));
+    }
+    return out;
+  }
+
+  /**
    * 读取并解码本章图片：成功的图片块保留（原始像素尺寸记进 imageSizes），失败的替换成「[图片]」文本块。
    *
    * 为什么在加载阶段一次做完：分页需要图片原始像素尺寸、渲染需要 PixelMap，两者都是异步的；
@@ -647,7 +912,6 @@ export struct ReaderView {
    * 解码结果有上限缓存（ReaderImageLoader.CACHE_LIMIT），超出的按最旧淘汰。
    */
   private async prepareChapterImages(blocks: ReaderContentBlock[]): Promise<ReaderContentBlock[]> {
-    this.imageSizes = new Map<string, ReaderImageSize>();
     const parser: EpubBookParser | null = this.imageParser;
     if (parser === null) {
       return this.replaceImagesWithPlaceholder(blocks);
@@ -927,10 +1191,37 @@ export struct ReaderView {
   }
 
   /**
+   * 正文分段 → 分页器要的「已测量块」。
+   *
+   * PageBreak 不需要改分页器：ReaderMeasuredBlockPageBreak 落在 processBlock 的默认分支 →
+   * advanceColumn()，而 advanceColumn() 在页/栏还没有内容时直接返回，所以章首或连续的分页标记
+   * 不会造出空白页。分页器（62/62 页保真的产物）一行未动。
+   *
+   * 分段各自调用 buildBlocks，语义坐标（chapterPosition）会在每段重新从 0 起算；它只随元素透传、
+   * 不参与排版计算，渲染侧按「元素顺序 + paragraphIndex」成段，因此不影响分页结果。
+   */
+  private measuredBlocks(fontSizePx: number, lineHeightPx: number): ReaderMeasuredBlock[] {
+    const measured: ReaderMeasuredBlock[] = [];
+    const colorArgb: number = this.textColorArgb();
+    for (let i: number = 0; i < this.contentSegments.length; i++) {
+      if (i > 0) {
+        measured.push(new ReaderMeasuredBlockPageBreak());
+      }
+      // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
+      for (const block of ReaderContentBlockLayout.buildBlocks(
+        this.getUIContext(), this.contentSegments[i], fontSizePx, lineHeightPx,
+        colorArgb, this.imageSizes)) {
+        measured.push(block);
+      }
+    }
+    return measured;
+  }
+
+  /**
    * 把当前正文排版成页。尺寸未知或测量失败时清空 pages，界面回退到滚动模式。
    */
   private paginateChapter(): void {
-    if (this.contentBlocks.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
+    if (this.contentSegments.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
       this.pages = [];
       return;
     }
@@ -939,10 +1230,7 @@ export struct ReaderView {
       const fontSizePx: number = this.config.textSize * density;
       // 上游把行距存成 1/10 倍数（lineSpacingExtra = 12 即 1.2 倍），这里换算回倍数再乘字号
       const lineHeightPx: number = fontSizePx * (this.config.lineSpacingExtra / 10);
-      // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
-      const blocks = ReaderContentBlockLayout.buildBlocks(
-        this.getUIContext(), this.contentBlocks, fontSizePx, lineHeightPx,
-        this.textColorArgb(), this.imageSizes);
+      const blocks: ReaderMeasuredBlock[] = this.measuredBlocks(fontSizePx, lineHeightPx);
       const config = new ReaderPaginationConfig({
         chapterIndex: this.chapterIndex,
         chapterTitle: this.currentTitle(),
