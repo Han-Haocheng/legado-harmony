@@ -3,6 +3,7 @@ import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
+import { ContentPipeline } from '../service/ContentPipeline';
 
 /** 无封面时的色块候选，与书架保持一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -24,6 +25,8 @@ export struct BookInfoView {
   onDelete: () => void = () => {};
   onMoveGroup: () => void = () => {};
   onReparse: () => void = () => {};
+  /** 段落重排开关（写 Book.config.reSegment，按书生效） */
+  onReSegmentChange: (enabled: boolean) => void = () => {};
 
   private colors(): ThemeColors {
     return AppTheme.colorsOf(this.theme);
@@ -119,6 +122,11 @@ export struct BookInfoView {
 
   private isCurrent(index: number): boolean {
     return index === this.book.durChapterIndex;
+  }
+
+  /** 每本书的段落重排开关，读 readConfig.reSegment，开关状态由 Index 落库后回传 */
+  private reSegmentEnabled(): boolean {
+    return ContentPipeline.isReSegmentEnabled(this.book);
   }
 
   @Builder
@@ -261,6 +269,34 @@ export struct BookInfoView {
     })
   }
 
+  /** 每本书独立的段落重排开关，样式与阅读设置面板的开关行一致 */
+  @Builder
+  reSegmentRow() {
+    Row() {
+      Column() {
+        Text('段落重排')
+          .fontSize(14)
+          .fontColor(this.colors().text)
+        Text(this.reSegmentEnabled() ? '已开启，正文会修正错误分段' : '关闭时正文按原样显示')
+          .fontSize(11)
+          .fontColor(this.colors().subText)
+          .margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Toggle({ type: ToggleType.Switch, isOn: this.reSegmentEnabled() })
+        .selectedColor(this.colors().accent)
+        .accessibilityText('段落重排')
+        .onChange((isOn: boolean) => {
+          this.onReSegmentChange(isOn);
+        })
+    }
+    .width('100%')
+    .height(56)
+    .padding({ top: 4 })
+  }
+
   @Builder
   tocHeader() {
     Row() {
@@ -345,6 +381,7 @@ export struct BookInfoView {
           .onClick(() => {
             this.onReparse();
           })
+        this.reSegmentRow()
       }
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 12 })

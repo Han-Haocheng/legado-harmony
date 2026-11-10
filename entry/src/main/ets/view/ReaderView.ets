@@ -6,6 +6,7 @@ import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
 import { applyReplaceRules } from '../service/ReplaceRuleEngine';
+import { ContentPipeline } from '../service/ContentPipeline';
 import { BookmarkSheet } from './BookmarkSheet';
 import { Bookmark } from '../model/Bookmark';
 import { ReaderPage } from '../reader/model/ReaderPage';
@@ -168,7 +169,9 @@ export struct ReaderView {
     try {
       const chapter: BookChapter = this.chapters[this.chapterIndex];
       const raw: string = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
-      this.content = await this.applyReplace(raw);
+      // 与上游 ContentProcessor 一致：段落重排先于替换净化规则
+      const source: string = ContentPipeline.process(this.book, chapter, raw);
+      this.content = await this.applyReplace(source);
       this.pages = [];
       this.pageIndex = 0;
       this.paginateChapter();

@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppServices } from '../service/AppServices';
-import { Book } from '../model/Book';
+import { Book, BookReadConfig } from '../model/Book';
 import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
 import { BookshelfView } from '../view/BookshelfView';
@@ -500,6 +500,23 @@ struct Index {
     }
   }
 
+  /** 切换当前书的段落重排开关：写 readConfig.reSegment 后整本落库，再回传详情页 */
+  private async setReSegment(enabled: boolean): Promise<void> {
+    try {
+      const book: Book = Book.copyOf(this.currentBook);
+      if (book.readConfig === null) {
+        book.readConfig = new BookReadConfig();
+      }
+      book.readConfig.reSegment = enabled;
+      await AppServices.books.update(book);
+      this.currentBook = book;
+      this.showToast(enabled ? '已开启段落重排' : '已关闭段落重排');
+    } catch (err) {
+      Logger.error('setReSegment failed: ' + (err as Error).message);
+      this.showToast('保存失败');
+    }
+  }
+
   private async startRead(index: number): Promise<void> {
     const book: Book = Book.copyOf(this.currentBook);
     if (index >= 0) {
@@ -631,6 +648,9 @@ struct Index {
           },
           onReparse: () => {
             this.reparseChapters();
+          },
+          onReSegmentChange: (enabled: boolean) => {
+            this.setReSegment(enabled);
           }
         })
       } else if (this.replaceVisible) {
