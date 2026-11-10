@@ -4,6 +4,8 @@ import { zlib } from '@kit.BasicServicesKit';
 import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { BookParser } from './BookParser';
+import { prettyPrintBlockNewlines, decodeEntities } from './epub/BlockNewline';
+import { plainText } from './epub/LocalBookSemanticHtml';
 import { Logger } from '../common/Logger';
 
 const FILE_PREFIX: string = 'file://';
@@ -181,7 +183,9 @@ export class EpubBookParser implements BookParser {
       Logger.error('读取 EPUB 章节失败: ' + chapter.url);
       return '';
     }
-    return EpubBookParser.htmlToText(raw);
+    // 上游正文链：raw xhtml → jsoup prettyPrint 等价物（块级换行）→ plainText（格式化 + HTML4 实体解码）
+    const pretty: string = prettyPrintBlockNewlines(raw);
+    return plainText(pretty, true);
   }
 
   /** 读取 OPF 里的作者（dc:creator），失败返回空串 */
@@ -490,48 +494,12 @@ export class EpubBookParser implements BookParser {
       return '';
     }
     let title: string = match[1].replace(/<[^>]+>/g, '');
-    title = EpubBookParser.unescape(title);
+    title = decodeEntities(title);
     title = title.replace(/[ \t\r\n\u00a0\u3000]+/g, ' ').trim();
     if (title.length > 50) {
       title = title.substring(0, 50);
     }
     return title;
-  }
-
-  /** xhtml → 纯文本 */
-  private static htmlToText(html: string): string {
-    let text: string = html;
-    text = text.replace(/<script[\s\S]*?<\/script>/gi, '');
-    text = text.replace(/<style[\s\S]*?<\/style>/gi, '');
-    text = text.replace(/<!--[\s\S]*?-->/g, '');
-    text = text.replace(/<\?[\s\S]*?\?>/g, '');
-    text = text.replace(/<head[\s\S]*?<\/head>/gi, '');
-    text = text.replace(/<br[ \t]*\/?>/gi, '\n');
-    text = text.replace(/<\/(p|div|h[1-6]|li|tr|blockquote|section|article)>/gi, '\n');
-    text = text.replace(/<[^>]+>/g, '');
-    text = EpubBookParser.unescape(text);
-    text = text.replace(/\r\n?/g, '\n');
-    text = text.replace(/[ \t\u00a0\u3000]+/g, ' ');
-    text = text.replace(/\n[ \t]+/g, '\n');
-    text = text.replace(/\n{3,}/g, '\n\n');
-    return text.trim();
-  }
-
-  private static unescape(source: string): string {
-    let text: string = source;
-    text = text.replace(/&nbsp;/g, ' ');
-    text = text.replace(/&lt;/g, '<');
-    text = text.replace(/&gt;/g, '>');
-    text = text.replace(/&quot;/g, '"');
-    text = text.replace(/&#39;/g, "'");
-    text = text.replace(/&apos;/g, "'");
-    text = text.replace(/&#160;/g, ' ');
-    text = text.replace(/&ldquo;/g, '“');
-    text = text.replace(/&rdquo;/g, '”');
-    text = text.replace(/&hellip;/g, '…');
-    text = text.replace(/&mdash;/g, '—');
-    text = text.replace(/&amp;/g, '&');
-    return text;
   }
 
   private static decodeHref(href: string): string {
