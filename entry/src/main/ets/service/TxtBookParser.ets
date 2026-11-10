@@ -48,10 +48,10 @@ export class TxtBookParser implements BookParser {
     }
     const compiled: RegExp[] = [];
     for (const rule of rules) {
-      if (!rule.enable || rule.rule.length === 0) {
+      if (!rule.enable || rule.chapterRule.length === 0) {
         continue;
       }
-      const re: RegExp | null = compileRuleRegex(rule.rule);
+      const re: RegExp | null = compileRuleRegex(rule.chapterRule);
       if (re !== null) {
         compiled.push(re);
       }

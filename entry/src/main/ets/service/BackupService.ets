@@ -205,7 +205,12 @@ export class BackupService {
         }
         const group = new BookGroup();
         group.groupName = item.groupName === undefined ? '' : item.groupName;
+        group.cover = item.cover === undefined ? null : item.cover;
         group.order = item.order === undefined ? list.length : item.order;
+        group.enableRefresh = item.enableRefresh === undefined ? true : item.enableRefresh;
+        group.show = item.show === undefined ? true : item.show;
+        group.bookSort = item.bookSort === undefined ? -1 : item.bookSort;
+        group.isPrivate = item.isPrivate === undefined ? false : item.isPrivate;
         if (group.groupName.length > 0) {
           list.push(group);
         }
@@ -229,12 +234,14 @@ export class BackupService {
       const raw: TxtTocRule[] = JSON.parse(text) as TxtTocRule[];
       const list: TxtTocRule[] = [];
       for (const item of raw) {
-        if (item.rule === undefined || item.rule.length === 0) {
+        if (item.chapterRule === undefined || item.chapterRule.length === 0) {
           continue;
         }
         const rule = new TxtTocRule();
         rule.name = item.name === undefined ? '' : item.name;
-        rule.rule = item.rule;
+        rule.chapterRule = item.chapterRule;
+        rule.volumeRule = item.volumeRule === undefined ? '' : item.volumeRule;
+        rule.example = item.example === undefined ? null : item.example;
         rule.enable = item.enable === undefined ? true : item.enable;
         rule.serialNumber = item.serialNumber === undefined ? -1 : item.serialNumber;
         list.push(rule);

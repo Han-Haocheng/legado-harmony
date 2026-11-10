@@ -21,16 +21,23 @@ const SQL_CREATE_BOOKS: string = `CREATE TABLE IF NOT EXISTS books(
   order_num INTEGER)`;
 
 const SQL_CREATE_TXT_TOC_RULES: string = `CREATE TABLE IF NOT EXISTS txt_toc_rules(
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id INTEGER PRIMARY KEY,
   name TEXT,
-  rule TEXT,
-  enable INTEGER,
-  serial_number INTEGER)`;
+  chapter_rule TEXT,
+  volume_rule TEXT,
+  example TEXT,
+  serial_number INTEGER,
+  enable INTEGER)`;
 
 const SQL_CREATE_BOOK_GROUPS: string = `CREATE TABLE IF NOT EXISTS book_groups(
   group_id INTEGER PRIMARY KEY AUTOINCREMENT,
   group_name TEXT,
-  sort_order INTEGER)`;
+  cover TEXT,
+  sort_order INTEGER,
+  enable_refresh INTEGER,
+  show INTEGER,
+  book_sort INTEGER,
+  is_private INTEGER)`;
 
 const SQL_CREATE_BOOKMARKS: string = `CREATE TABLE IF NOT EXISTS bookmarks(
   time INTEGER PRIMARY KEY,
@@ -89,11 +96,17 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_BOOK_GROUPS);
       await store.executeSql(SQL_CREATE_TXT_TOC_RULES);
       // 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，重复执行会抛错，忽略即可
-      try {
-        await store.executeSql('ALTER TABLE books ADD COLUMN read_time INTEGER DEFAULT 0');
-      } catch (err) {
-        Logger.info('books.read_time 已存在，跳过');
-      }
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_time INTEGER DEFAULT 0');
+      // txt_toc_rules 字段名对齐上游（rule -> chapter_rule），并补 volume_rule / example
+      await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules RENAME COLUMN rule TO chapter_rule');
+      await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN volume_rule TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN example TEXT');
+      // book_groups 补齐上游字段
+      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN cover TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN enable_refresh INTEGER DEFAULT 1');
+      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN show INTEGER DEFAULT 1');
+      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN book_sort INTEGER DEFAULT -1');
+      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN is_private INTEGER DEFAULT 0');
       if (store.version !== Constants.DB_VERSION) {
         store.version = Constants.DB_VERSION;
       }
@@ -122,6 +135,15 @@ export class DbHelper {
       Logger.warn('RdbStore config changed (14800017), recreating: ' + config.name);
       await relationalStore.deleteRdbStore(context, config);
       return await relationalStore.getRdbStore(context, config);
+    }
+  }
+
+  /** 执行补列/改名语句，已生效时忽略错误 */
+  private static async tryAlter(store: relationalStore.RdbStore, sql: string): Promise<void> {
+    try {
+      await store.executeSql(sql);
+    } catch (err) {
+      Logger.info('迁移已生效，跳过: ' + sql);
     }
   }
 

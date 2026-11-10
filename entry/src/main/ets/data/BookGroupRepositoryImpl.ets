@@ -3,9 +3,9 @@ import { BookGroup } from '../model/BookGroup';
 import { BookGroupRepository } from './BookGroupRepository';
 import { Logger } from '../common/Logger';
 
-const COLUMNS: string = 'group_id, group_name, sort_order';
+const COLUMNS: string = 'group_id, group_name, cover, sort_order, enable_refresh, show, book_sort, is_private';
 
-/** book_groups 表的 RDB 实现。 */
+/** book_groups 表的 RDB 实现。列名与上游实体字段一一对应。 */
 export class BookGroupRepositoryImpl implements BookGroupRepository {
   private store: relationalStore.RdbStore;
 
@@ -29,7 +29,10 @@ export class BookGroupRepositoryImpl implements BookGroupRepository {
 
   async insert(group: BookGroup): Promise<number> {
     await this.store.executeSql(
-      'INSERT INTO book_groups(group_name, sort_order) VALUES(?,?)', [group.groupName, group.order]);
+      'INSERT INTO book_groups(group_name, cover, sort_order, enable_refresh, show, book_sort, is_private) ' +
+      'VALUES(?,?,?,?,?,?,?)',
+      [group.groupName, group.cover === null ? '' : group.cover, group.order,
+        group.enableRefresh ? 1 : 0, group.show ? 1 : 0, group.bookSort, group.isPrivate ? 1 : 0]);
     const rs: relationalStore.ResultSet =
       await this.store.querySql('SELECT group_id FROM book_groups ORDER BY group_id DESC LIMIT 1');
     try {
@@ -43,8 +46,11 @@ export class BookGroupRepositoryImpl implements BookGroupRepository {
   }
 
   async update(group: BookGroup): Promise<void> {
-    await this.store.executeSql('UPDATE book_groups SET group_name=?, sort_order=? WHERE group_id=?',
-      [group.groupName, group.order, group.groupId]);
+    await this.store.executeSql(
+      'UPDATE book_groups SET group_name=?, cover=?, sort_order=?, enable_refresh=?, show=?, book_sort=?, is_private=? ' +
+      'WHERE group_id=?',
+      [group.groupName, group.cover === null ? '' : group.cover, group.order,
+        group.enableRefresh ? 1 : 0, group.show ? 1 : 0, group.bookSort, group.isPrivate ? 1 : 0, group.groupId]);
   }
 
   async delete(groupId: number): Promise<void> {
@@ -75,7 +81,13 @@ export class BookGroupRepositoryImpl implements BookGroupRepository {
     const g = new BookGroup();
     g.groupId = rs.getLong(rs.getColumnIndex('group_id'));
     g.groupName = rs.getString(rs.getColumnIndex('group_name'));
+    const cover: string = rs.getString(rs.getColumnIndex('cover'));
+    g.cover = cover.length > 0 ? cover : null;
     g.order = rs.getLong(rs.getColumnIndex('sort_order'));
+    g.enableRefresh = rs.getLong(rs.getColumnIndex('enable_refresh')) !== 0;
+    g.show = rs.getLong(rs.getColumnIndex('show')) !== 0;
+    g.bookSort = rs.getLong(rs.getColumnIndex('book_sort'));
+    g.isPrivate = rs.getLong(rs.getColumnIndex('is_private')) !== 0;
     return g;
   }
 }

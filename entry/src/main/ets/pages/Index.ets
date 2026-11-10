@@ -12,6 +12,8 @@ import { BackupService, AndroidBackupData } from '../service/BackupService';
 import { BookInfoView } from '../view/BookInfoView';
 import { BookChapter } from '../model/BookChapter';
 import { BookGroup } from '../model/BookGroup';
+import { TxtTocRule } from '../model/TxtTocRule';
+import { TxtTocRuleView } from '../view/TxtTocRuleView';
 
 /** 底部面板类型 */
 const SHEET_BACKUP: number = 1;
@@ -42,6 +44,8 @@ struct Index {
   @State allBooks: Book[] = [];
   /** 当前打开的底部面板：0 无 / 1 备份 / 2 编辑书籍 / 3 选分组 / 4 新建分组 */
   @State activeSheet: number = 0;
+  @State tocRuleVisible: boolean = false;
+  @State tocRules: TxtTocRule[] = [];
   @State groupDraft: string = '';
   /** 0=网格 1=列表（PersistentStorage 持久化） */
   @StorageLink('shelfLayout') shelfLayout: number = 0;
@@ -219,6 +223,10 @@ struct Index {
       this.replaceVisible = false;
       return true;
     }
+    if (this.tocRuleVisible) {
+      this.tocRuleVisible = false;
+      return true;
+    }
     if (this.infoVisible) {
       this.infoVisible = false;
       this.reload();
@@ -324,6 +332,41 @@ struct Index {
     } catch (err) {
       Logger.error('saveBookEdit failed: ' + (err as Error).message);
       this.showToast('保存失败');
+    }
+  }
+
+  private async openTocRules(): Promise<void> {
+    this.tocRuleVisible = true;
+    await this.loadTocRules();
+  }
+
+  private async loadTocRules(): Promise<void> {
+    try {
+      this.tocRules = await AppServices.txtTocRules.queryAll();
+    } catch (err) {
+      Logger.error('loadTocRules failed: ' + (err as Error).message);
+      this.showToast('分章规则加载失败');
+    }
+  }
+
+  private async toggleTocRule(rule: TxtTocRule): Promise<void> {
+    try {
+      await AppServices.txtTocRules.setEnabled(rule.id, !rule.enable);
+      await this.loadTocRules();
+    } catch (err) {
+      Logger.error('toggleTocRule failed: ' + (err as Error).message);
+      this.showToast('操作失败');
+    }
+  }
+
+  private async deleteTocRule(rule: TxtTocRule): Promise<void> {
+    try {
+      await AppServices.txtTocRules.delete(rule.id);
+      await this.loadTocRules();
+      this.showToast('已删除');
+    } catch (err) {
+      Logger.error('deleteTocRule failed: ' + (err as Error).message);
+      this.showToast('删除失败');
     }
   }
 
@@ -509,7 +552,21 @@ struct Index {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
-      if (this.infoVisible) {
+      if (this.tocRuleVisible) {
+        TxtTocRuleView({
+          rules: this.tocRules,
+          theme: this.readConfig.theme,
+          onToggle: (rule: TxtTocRule) => {
+            this.toggleTocRule(rule);
+          },
+          onDelete: (rule: TxtTocRule) => {
+            this.deleteTocRule(rule);
+          },
+          onBack: () => {
+            this.tocRuleVisible = false;
+          }
+        })
+      } else if (this.infoVisible) {
         BookInfoView({
           book: this.currentBook,
           chapters: this.infoChapters,
@@ -595,6 +652,9 @@ struct Index {
           },
           onOpenReplace: () => {
             this.openReplace();
+          },
+          onOpenTocRules: () => {
+            this.openTocRules();
           },
           onBackup: () => {
             this.openBackup();
