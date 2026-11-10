@@ -39,7 +39,7 @@ probe/                   # 差分探针：gen-corpus*.mjs 生成语料，DiffPro
 
 ```bash
 cd harmony/testdata/chunker
-export ARKTS_PORT=tools/arkts-port
+export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json

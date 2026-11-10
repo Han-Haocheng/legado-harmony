@@ -37,7 +37,7 @@ data/gen-cases.mjs         # Cases.kt / Cases.ts 的场景生成器（改场景�
 
 ```bash
 cd harmony/testdata/chapterlocator
-export ARKTS_PORT=tools/arkts-port
+export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json

@@ -31,7 +31,7 @@ B = golden 存在但采用版有已知差异；C = 无有效 golden。
 - 各模块的 `README.md` 给出该模块的准确命令；通用形式：
 
 ```bash
-export ARKTS_PORT=tools/arkts-port
+export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 cd harmony/testdata/<module>
 node replay.ts
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json

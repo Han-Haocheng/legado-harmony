@@ -40,7 +40,7 @@ data/gen-data.mjs# 生成 11 个 TXT 语料（约 1.1 MB，不入库）
 
 ```bash
 cd harmony/testdata/textfile
-export ARKTS_PORT=tools/arkts-port
+export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node data/gen-data.mjs                          # 生成 data/*.txt（gitignore 已排除）
 node replay.ts                                  # -> actual.json

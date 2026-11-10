@@ -50,7 +50,7 @@ src/                 # Kotlin harness：Main.kt（15 场景）+ ReplaceRule.kt�
 
 ```bash
 cd harmony/testdata/replace-rules
-export ARKTS_PORT=tools/arkts-port
+export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
 node compare.ts golden.json actual.json         # 100 / 15-15 / exit 0
