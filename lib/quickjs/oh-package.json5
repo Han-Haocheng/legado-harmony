@@ -1,0 +1,11 @@
+{
+  "name": "@legado/jsengine",
+  "version": "1.0.0",
+  "description": "QuickJS NAPI bridge for Legado HarmonyOS (J1)",
+  "main": "Index.ets",
+  "author": "legado",
+  "license": "GPL-3.0",
+  "dependencies": {
+    "libquickjsbridge.so": "file:./src/main/cpp/types/libquickjsbridge"
+  }
+}

@@ -1,0 +1,2 @@
+# 编译中间产物（由 native/build-native.sh 生成）
+native/obj/

@@ -1,0 +1,7 @@
+{
+  "module": {
+    "name": "quickjs",
+    "type": "har",
+    "deviceTypes": ["default"]
+  }
+}

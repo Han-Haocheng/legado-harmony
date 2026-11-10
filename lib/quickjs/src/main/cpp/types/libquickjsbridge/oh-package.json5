@@ -1,0 +1,6 @@
+{
+  "name": "libquickjsbridge.so",
+  "types": "./Index.d.ts",
+  "version": "1.0.0",
+  "description": "NAPI bridge for QuickJS on HarmonyOS"
+}

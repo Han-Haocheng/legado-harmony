@@ -1,12 +1,14 @@
 /**
- * AnalyzeRule —— 上游 model/analyzeRule/AnalyzeRule.kt（982 行）的 L1a 声明式子集，逐方法对应。
- * 平台边界与 Kotlin 参考实现（.refs/source-l1a/src/.../AnalyzeRule.kt）完全一致：
- * JS / WebJs / XPath 模式显式抛 UnsupportedRuleModeException，不静默返回空串。
+ * AnalyzeRule —— 上游 model/analyzeRule/AnalyzeRule.kt（982 行）的声明式子集，逐方法对应。
+ * 平台边界与 Kotlin 参考实现（.refs/source-l1a/src/.../AnalyzeRule.kt）一致：
+ * WebJs / XPath 模式显式抛 UnsupportedRuleModeException，不静默返回空串；
+ * `@js:` / `<js>` 自 L2 起交给 service/jsengine 的 QuickJS 求值（纯 JS，宿主对象待 L3）。
  */
 import { AnalyzeByJSoup } from './AnalyzeByJSoup';
 import { AnalyzeByJSonPath } from './AnalyzeByJSonPath';
 import { AnalyzeByRegex } from './AnalyzeByRegex';
 import { getAbsoluteURL, isJsonText, splitNotBlank, unescapeHtml4 } from '../../service/source/engine/Utils';
+import { JsRuleEval } from '../../service/jsengine/JsRuleEval';
 import { elementsOuterHtml, isElement, outerHtmlOf } from '../../lib/jsoup/Dom';
 import { DomNode } from '../../lib/jsoup/lib/DomBridge';
 
@@ -216,8 +218,8 @@ export class AnalyzeRule {
         const rule = sourceRule.rule;
         if (rule.length > 0) {
           if (sourceRule.mode === Mode.WebJs) throw new UnsupportedRuleModeException(sourceRule.mode, rule);
-          if (sourceRule.mode === Mode.Js) throw new UnsupportedRuleModeException(sourceRule.mode, rule);
-          if (sourceRule.mode === Mode.Json) result = this.getAnalyzeByJsonPath(result).getStringList(rule);
+          if (sourceRule.mode === Mode.Js) result = JsRuleEval.evalJs(rule, result, this.baseUrl, this.content);
+          else if (sourceRule.mode === Mode.Json) result = this.getAnalyzeByJsonPath(result).getStringList(rule);
           else if (sourceRule.mode === Mode.XPath) throw new UnsupportedRuleModeException(sourceRule.mode, rule);
           else if (sourceRule.mode === Mode.Default) result = this.getAnalyzeByJSoup(result).getStringList(rule);
           else result = rule;
@@ -270,8 +272,8 @@ export class AnalyzeRule {
         const rule = sourceRule.rule;
         if (rule.trim().length > 0 || sourceRule.replaceRegex.length === 0) {
           if (sourceRule.mode === Mode.WebJs) throw new UnsupportedRuleModeException(sourceRule.mode, rule);
-          if (sourceRule.mode === Mode.Js) throw new UnsupportedRuleModeException(sourceRule.mode, rule);
-          if (sourceRule.mode === Mode.Json) result = this.getAnalyzeByJsonPath(result).getString(rule);
+          if (sourceRule.mode === Mode.Js) result = JsRuleEval.evalJs(rule, result, this.baseUrl, this.content);
+          else if (sourceRule.mode === Mode.Json) result = this.getAnalyzeByJsonPath(result).getString(rule);
           else if (sourceRule.mode === Mode.XPath) throw new UnsupportedRuleModeException(sourceRule.mode, rule);
           else if (sourceRule.mode === Mode.Default) {
             result = isUrl ? this.getAnalyzeByJSoup(result).getString0(rule) : this.getAnalyzeByJSoup(result).getString(rule);
@@ -305,8 +307,10 @@ export class AnalyzeRule {
         const rule = sourceRule.rule;
         if (sourceRule.mode === Mode.Regex) {
           result = AnalyzeByRegex.getElement(AnalyzeRule.toStr(result), splitNotBlank(rule, '&&'), 0);
-        } else if (sourceRule.mode === Mode.WebJs || sourceRule.mode === Mode.Js) {
+        } else if (sourceRule.mode === Mode.WebJs) {
           throw new UnsupportedRuleModeException(sourceRule.mode, rule);
+        } else if (sourceRule.mode === Mode.Js) {
+          result = JsRuleEval.evalJs(rule, result, this.baseUrl, this.content);
         } else if (sourceRule.mode === Mode.Json) {
           result = this.getAnalyzeByJsonPath(result).getObject(rule);
         } else if (sourceRule.mode === Mode.XPath) {
@@ -334,8 +338,10 @@ export class AnalyzeRule {
         const rule = sourceRule.rule;
         if (sourceRule.mode === Mode.Regex) {
           result = AnalyzeByRegex.getElements(AnalyzeRule.toStr(result), splitNotBlank(rule, '&&'), 0);
-        } else if (sourceRule.mode === Mode.WebJs || sourceRule.mode === Mode.Js) {
+        } else if (sourceRule.mode === Mode.WebJs) {
           throw new UnsupportedRuleModeException(sourceRule.mode, rule);
+        } else if (sourceRule.mode === Mode.Js) {
+          result = JsRuleEval.evalJs(rule, result, this.baseUrl, this.content);
         } else if (sourceRule.mode === Mode.Json) {
           result = this.getAnalyzeByJsonPath(result).getList(rule);
         } else if (sourceRule.mode === Mode.XPath) {

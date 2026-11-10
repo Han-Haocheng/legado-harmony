@@ -6,6 +6,7 @@
   "author": "legado",
   "license": "GPL-3.0",
   "dependencies": {
+    "@legado/jsengine": "file:../lib/quickjs",
     "@ohos/htmlparser2": "1.0.5",
     "@ohos/node-polyfill": "1.0.0",
     "css-select": "5.1.0",
