@@ -6,7 +6,7 @@
 export class TxtTocRule {
   id: number = 0;
   name: string = '';
-  /** 章节标题正则（Java 方言，编译时走 RegexCompat） */
+  /** 章节标题正则（Java 方言，编译时走 JavaRegexCompat） */
   chapterRule: string = '';
   /** 卷名正则，鸿蒙端暂未使用，保留字段与上游一致 */
   volumeRule: string = '';

@@ -1,4 +1,4 @@
-import { compileRuleRegex } from '../../utils/RegexCompat';
+import { compileRuleRegex } from '../../utils/JavaRegexCompat';
 // Kotlin 源: .refs/replace-exp/src/ReplaceRule.kt（已去 Parcelable / Room / R.string 的纯逻辑版）
 //
 // 对照约定：

@@ -1,6 +1,10 @@
 /**
  * Java 正则 -> JS 正则的方言兼容编译。
  *
+ * 【上游无对应物】本文件是鸿蒙端自造的适配层（原名 utils/RegexCompat.ets，批 2 改名 JavaRegexCompat）：
+ * 上游跑在 JVM 上，java.util.regex 原生支持内联标志，不需要这一层；ArkTS 只有 JS RegExp，
+ * 因此 Java 方言（内联标志 / 字符类语义）必须在这里桥接。归类见审计附录 A 第 75 行「适配」。
+ *
  * Java 允许在 pattern 里写内联标志 `(?i)` / `(?m)` / `(?s)`（可组合），JS 不支持，
  * 直接 new RegExp 会抛错，规则就静默失效了。
  *

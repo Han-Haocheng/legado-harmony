@@ -7,7 +7,7 @@ import { BookType } from '../../constant/BookType';
  *
  * 注意：与 help/config/ReadBookConfig.ets 的全局阅读排版设置不是同一个东西。
  */
-export class BookReadConfig {
+export class ReadConfig {
   reverseToc: boolean = false;
   /** 翻页动画，null 表示跟随全局 */
   pageAnim: number | null = null;
@@ -43,8 +43,8 @@ export class BookReadConfig {
   /** 音频增益（mB，-6000..6000） */
   audioGain: number = 0;
 
-  static copyOf(other: BookReadConfig): BookReadConfig {
-    const config = new BookReadConfig();
+  static copyOf(other: ReadConfig): ReadConfig {
+    const config = new ReadConfig();
     config.reverseToc = other.reverseToc;
     config.pageAnim = other.pageAnim;
     config.reSegment = other.reSegment;
@@ -71,20 +71,20 @@ export class BookReadConfig {
   }
 
   /** JSON → 配置。空串/解析失败返回 null，缺失字段回落默认值。 */
-  static fromJson(text: string | null): BookReadConfig | null {
+  static fromJson(text: string | null): ReadConfig | null {
     if (text === null || text.length === 0) {
       return null;
     }
-    let raw: BookReadConfig;
+    let raw: ReadConfig;
     try {
-      raw = JSON.parse(text) as BookReadConfig;
+      raw = JSON.parse(text) as ReadConfig;
     } catch (err) {
       return null;
     }
     if (raw === null || raw === undefined) {
       return null;
     }
-    const config = new BookReadConfig();
+    const config = new ReadConfig();
     config.reverseToc = raw.reverseToc === undefined || raw.reverseToc === null ? config.reverseToc : raw.reverseToc;
     config.pageAnim = raw.pageAnim === undefined || raw.pageAnim === null ? config.pageAnim : raw.pageAnim;
     config.reSegment = raw.reSegment === undefined || raw.reSegment === null ? config.reSegment : raw.reSegment;
@@ -119,7 +119,7 @@ export class BookReadConfig {
   }
 
   /** 配置 → JSON，落库用（null 存 null，由仓储层决定） */
-  static toJson(config: BookReadConfig | null): string {
+  static toJson(config: ReadConfig | null): string {
     if (config === null) {
       return '';
     }
@@ -204,7 +204,7 @@ export class Book {
   /** 自定义书籍变量信息（书源规则检索书籍信息用） */
   variable: string | null = null;
   /** 阅读设置（上游用 TypeConverter 存 JSON） */
-  readConfig: BookReadConfig | null = null;
+  readConfig: ReadConfig | null = null;
   /** 同步时间 */
   syncTime: number = 0;
   /** 简介内容（书源列表/发现规则获取），列表场景优先于 intro 使用 */
@@ -230,7 +230,7 @@ export class Book {
    * -1 表示未设置（非本地书）。
    *
    * 必须是真实字段而不是访问器：ArkUI @Prop 深拷贝会丢掉原型，而 ReaderView 会把 @Prop 拿到的
-   * book 传给 AppServices.parserOf(book)，那里读 originType 决定用 txt 还是 epub 解析器。
+   * book 传给 AppModule.parserOf(book)，那里读 originType 决定用 txt 还是 epub 解析器。
    */
   originType: number = -1;
 
@@ -302,7 +302,7 @@ export class Book {
     book.order = other.order;
     book.originOrder = other.originOrder;
     book.variable = other.variable;
-    book.readConfig = other.readConfig === null ? null : BookReadConfig.copyOf(other.readConfig);
+    book.readConfig = other.readConfig === null ? null : ReadConfig.copyOf(other.readConfig);
     book.syncTime = other.syncTime;
     book.listIntro = other.listIntro;
     // 本地字段
@@ -313,6 +313,30 @@ export class Book {
     book.originType = other.originType;
     book.coverPath = other.coverPath;
     return book;
+  }
+
+  // ---------------- 净化开关（对齐上游 Book.kt 的实例方法） ----------------
+  //
+  // 上游 data/entities/Book.kt:254 getUseReplaceRule(defaultReplaceEnabled) / :270 getReSegment()。
+  // 鸿蒙端原先写在 service/BookContentAdapter.ets 的顶层函数里（bookUseReplaceRule / bookReSegment），
+  // 批 2 按上游改回实体实例方法，方法体逐行照搬，调用点改为 book.getX(...)。
+
+  /** 上游 Book.getUseReplaceRule：readConfig.useReplaceRule 优先，图片类 / 本地 epub 默认关闭净化 */
+  getUseReplaceRule(defaultReplaceEnabled: boolean): boolean {
+    const useReplaceRule: boolean | null = this.readConfig === null ? null : this.readConfig.useReplaceRule;
+    if (useReplaceRule !== null) {
+      return useReplaceRule;
+    }
+    //图片类书源 epub本地 默认关闭净化
+    if (Book.isImage(this) || Book.isEpub(this)) {
+      return false;
+    }
+    return defaultReplaceEnabled;
+  }
+
+  /** 上游 Book.getReSegment：readConfig 为空等同于关闭 */
+  getReSegment(): boolean {
+    return this.readConfig !== null && this.readConfig.reSegment === true;
   }
 
   /** 类型位判定，对应上游 Book.isType：type 与目标位按位与非零即命中 */

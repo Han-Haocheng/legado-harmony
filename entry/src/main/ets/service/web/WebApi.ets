@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
-import { AppServices } from '../AppServices';
+import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { readableCount } from '../ChapterOrder';
@@ -148,10 +148,10 @@ async function toBookJsons(books: Book[]): Promise<BookJson[]> {
   }
   let marks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
   try {
-    marks = await AppServices.chapters.queryVolumeMarks(bookUrls);
+    marks = await AppModule.chapters.getChapterCacheInfoList(bookUrls);
   } catch (err) {
     // 目录读不出来不影响书架本身：totalChapterNum 退回书籍行上的总数
-    Logger.warn('WebApi queryVolumeMarks failed: ' + JSON.stringify(err));
+    Logger.warn('WebApi getChapterCacheInfoList failed: ' + JSON.stringify(err));
   }
   const payload: BookJson[] = [];
   for (let i: number = 0; i < books.length; i++) {
@@ -304,7 +304,7 @@ export class WebApi {
     }
     const path: string = request.path;
     if (path === '/api/bookshelf') {
-      const books: Book[] = await AppServices.books.queryAll();
+      const books: Book[] = await AppModule.books.getAll();
       const payload: BookJson[] = await toBookJsons(books);
       return HttpResponse.json(200, JSON.stringify(payload));
     }
@@ -313,7 +313,7 @@ export class WebApi {
       if (bookUrl.length === 0) {
         return failJson(400, '缺少 url 参数');
       }
-      const book: Book | null = await AppServices.books.queryByUrl(bookUrl);
+      const book: Book | null = await AppModule.books.getBook(bookUrl);
       if (book === null) {
         return failJson(404, '书籍不存在: ' + bookUrl);
       }
@@ -338,7 +338,7 @@ export class WebApi {
       return failJson(501, '写接口未实现: ' + request.method + ' ' + path);
     }
     if (path === '/getBookshelf') {
-      const books: Book[] = await AppServices.books.queryAll();
+      const books: Book[] = await AppModule.books.getAll();
       const payload: BookJson[] = await toBookJsons(books);
       return okJson(payload);
     }
@@ -351,7 +351,7 @@ export class WebApi {
       if (bookUrl.length === 0) {
         return failJson(400, '缺少 url 参数');
       }
-      const chapters: BookChapter[] = await AppServices.chapters.queryAll(bookUrl);
+      const chapters: BookChapter[] = await AppModule.chapters.getChapterList(bookUrl);
       const payload: ChapterJson[] = chapters.map((chapter: BookChapter) => toChapterJson(chapter));
       return okJson(payload);
     }

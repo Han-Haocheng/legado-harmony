@@ -2,11 +2,11 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { Constants } from '../common/Constants';
 import { Logger } from '../utils/AppLog';
-import { ReadConfig } from '../help/config/ReadBookConfig';
-import { SettingsRepository } from './dao/AppConfigStoreDao';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { AppConfigStoreDao } from './dao/AppConfigStoreDao';
 
 /**
- * 整份 ReadConfig 的 JSON 键。字段增删对存储层透明，不需要补列 / ALTER。
+ * 整份 ReadBookConfig 的 JSON 键。字段增删对存储层透明，不需要补列 / ALTER。
  */
 const KEY_CONFIG_JSON: string = 'read_config_json';
 
@@ -21,16 +21,16 @@ const KEY_THEME: string = 'read_theme';
 const KEY_SHOW_CHAPTER_TITLE: string = 'read_show_chapter_title';
 
 /**
- * SettingsRepository 的 preferences 实现。
+ * AppConfigStoreDao 的 preferences 实现。
  *
- * 存储形态：整份 ReadConfig 序列化成一条 JSON。上游 Config 有 109 个字段，
+ * 存储形态：整份 ReadBookConfig 序列化成一条 JSON。上游 Config 有 109 个字段，
  * 逐字段一列会让每加一个字段都要补键、补读写；JSON 让字段增删对存储层透明。
  * 首次升级时若还没有 JSON，回退读旧的五个逐字段键，读到的值经兼容别名映射到
  * 上游字段（fontSize -> textSize、lineHeight -> lineSpacingExtra、
  * pagePadding -> 四边 padding、showChapterTitle -> titleMode），
  * 然后立即写成 JSON 完成一次性迁移。
  */
-export class SettingsRepositoryImpl implements SettingsRepository {
+export class AppConfigStoreDaoImpl implements AppConfigStoreDao {
   private context: common.UIAbilityContext;
   private pref: preferences.Preferences | null = null;
 
@@ -38,7 +38,7 @@ export class SettingsRepositoryImpl implements SettingsRepository {
     this.context = context;
   }
 
-  async loadReadConfig(): Promise<ReadConfig> {
+  async loadReadConfig(): Promise<ReadBookConfig> {
     try {
       const pref: preferences.Preferences = await this.getPref();
       const stored: preferences.ValueType = await pref.get(KEY_CONFIG_JSON, '');
@@ -46,34 +46,34 @@ export class SettingsRepositoryImpl implements SettingsRepository {
         const json: string = stored;
         if (json.length > 0) {
           try {
-            return ReadConfig.normalize(JSON.parse(json) as ReadConfig);
+            return ReadBookConfig.normalize(JSON.parse(json) as ReadBookConfig);
           } catch (parseErr) {
-            Logger.error('SettingsRepositoryImpl.loadReadConfig: 配置 JSON 损坏，回退旧键：'
+            Logger.error('AppConfigStoreDaoImpl.loadReadConfig: 配置 JSON 损坏，回退旧键：'
               + (parseErr as Error).message);
           }
         }
       }
-      const migrated: ReadConfig = await this.migrateLegacyKeys(pref);
+      const migrated: ReadBookConfig = await this.migrateLegacyKeys(pref);
       // 一次性迁移：写回 JSON 后，下次直接走上面的分支。
       try {
         await this.persist(pref, migrated);
       } catch (migrateErr) {
-        Logger.error('SettingsRepositoryImpl.loadReadConfig: 迁移写回失败（不影响本次读取）：'
+        Logger.error('AppConfigStoreDaoImpl.loadReadConfig: 迁移写回失败（不影响本次读取）：'
           + (migrateErr as Error).message);
       }
       return migrated;
     } catch (err) {
-      Logger.error('SettingsRepositoryImpl.loadReadConfig failed: ' + (err as Error).message);
+      Logger.error('AppConfigStoreDaoImpl.loadReadConfig failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  async saveReadConfig(config: ReadConfig): Promise<void> {
+  async saveReadConfig(config: ReadBookConfig): Promise<void> {
     try {
       const pref: preferences.Preferences = await this.getPref();
       await this.persist(pref, config);
     } catch (err) {
-      Logger.error('SettingsRepositoryImpl.saveReadConfig failed: ' + (err as Error).message);
+      Logger.error('AppConfigStoreDaoImpl.saveReadConfig failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -82,33 +82,33 @@ export class SettingsRepositoryImpl implements SettingsRepository {
    * 读旧版逐字段键。只覆盖确实存过的字段，没存过的保持上游默认值，
    * 避免把新默认值反向写成旧值。
    */
-  private async migrateLegacyKeys(pref: preferences.Preferences): Promise<ReadConfig> {
-    const defaults: ReadConfig = new ReadConfig();
-    const config: ReadConfig = new ReadConfig();
+  private async migrateLegacyKeys(pref: preferences.Preferences): Promise<ReadBookConfig> {
+    const defaults: ReadBookConfig = new ReadBookConfig();
+    const config: ReadBookConfig = new ReadBookConfig();
     if (await pref.has(KEY_FONT_SIZE)) {
-      config.fontSize = SettingsRepositoryImpl.readNumber(
+      config.fontSize = AppConfigStoreDaoImpl.readNumber(
         await pref.get(KEY_FONT_SIZE, defaults.fontSize), defaults.fontSize);
     }
     if (await pref.has(KEY_LINE_HEIGHT)) {
-      config.lineHeight = SettingsRepositoryImpl.readNumber(
+      config.lineHeight = AppConfigStoreDaoImpl.readNumber(
         await pref.get(KEY_LINE_HEIGHT, defaults.lineHeight), defaults.lineHeight);
     }
     if (await pref.has(KEY_PAGE_PADDING)) {
-      config.pagePadding = SettingsRepositoryImpl.readNumber(
+      config.pagePadding = AppConfigStoreDaoImpl.readNumber(
         await pref.get(KEY_PAGE_PADDING, defaults.pagePadding), defaults.pagePadding);
     }
     if (await pref.has(KEY_THEME)) {
-      config.theme = SettingsRepositoryImpl.readNumber(await pref.get(KEY_THEME, defaults.theme), defaults.theme);
+      config.theme = AppConfigStoreDaoImpl.readNumber(await pref.get(KEY_THEME, defaults.theme), defaults.theme);
     }
     if (await pref.has(KEY_SHOW_CHAPTER_TITLE)) {
-      config.showChapterTitle = SettingsRepositoryImpl.readBoolean(
+      config.showChapterTitle = AppConfigStoreDaoImpl.readBoolean(
         await pref.get(KEY_SHOW_CHAPTER_TITLE, defaults.showChapterTitle), defaults.showChapterTitle);
     }
     return config;
   }
 
   /** 写 JSON 主体 + 镜像旧键。旧键只是降级兼容，加载时以 JSON 为准。 */
-  private async persist(pref: preferences.Preferences, config: ReadConfig): Promise<void> {
+  private async persist(pref: preferences.Preferences, config: ReadBookConfig): Promise<void> {
     const json: string = JSON.stringify(config);
     await pref.put(KEY_CONFIG_JSON, json);
     await pref.put(KEY_FONT_SIZE, config.fontSize);

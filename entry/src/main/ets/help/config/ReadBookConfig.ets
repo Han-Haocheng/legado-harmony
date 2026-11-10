@@ -2,7 +2,7 @@ import { ReadTheme } from '../../common/Constants';
 
 /**
  * 页眉 / 页脚单个位置可显示的信息类型，移植自上游 constant/ReadTipType.kt。
- * ReadConfig 的 tipHeaderLeft ... tipFooterRight 六个字段取值都来自这里。
+ * ReadBookConfig 的 tipHeaderLeft ... tipFooterRight 六个字段取值都来自这里。
  */
 export class ReadTipType {
   static readonly tipNone: number = 0;
@@ -119,13 +119,13 @@ export class ReadHighlightRule {
  * Boolean? -> boolean | null，ArrayList<HighlightRule> -> ReadHighlightRule[]。
  * 默认值与上游保持一致；上游用 @Transient 标注的运行时字段这里也一并保留，只是不参与主题包导出。
  *
- * 持久化：data/SettingsRepositoryImpl 把整个实例序列化成一条 JSON 存进 preferences，
+ * 持久化：data/AppConfigStoreDaoImpl 把整个实例序列化成一条 JSON 存进 preferences，
  * 因此增删字段不需要补列 / ALTER。
  *
  * 兼容别名：fontSize / lineHeight / pagePadding / showChapterTitle 是鸿蒙端旧字段，
  * 上游没有同名项，这里保留 getter/setter 映射到上游字段，避免立即改动 view/ 与 pages/。
  */
-export class ReadConfig {
+export class ReadBookConfig {
 
   // ---- 背景与配色（上游把白天 / 夜间 / EInk 拆成成组字段） ----
   /** 样式名 */
@@ -450,8 +450,8 @@ export class ReadConfig {
   }
 
   /** 深拷贝。highlightRules 逐条重建，避免两个配置共享同一条规则实例。 */
-  static copyOf(other: ReadConfig): ReadConfig {
-    const config: ReadConfig = new ReadConfig();
+  static copyOf(other: ReadBookConfig): ReadBookConfig {
+    const config: ReadBookConfig = new ReadBookConfig();
     config.name = other.name === undefined ? config.name : other.name;
     config.bgStr = other.bgStr === undefined ? config.bgStr : other.bgStr;
     config.bgStrNight = other.bgStrNight === undefined ? config.bgStrNight : other.bgStrNight;
@@ -571,8 +571,8 @@ export class ReadConfig {
    * 用 JSON 反序列化得到的对象补全默认值：缺字段保留默认值，
    * 这样老版本存下的 JSON 与新版本代码可以互不影响地加减字段。
    */
-  static normalize(raw: ReadConfig | null): ReadConfig {
-    const config: ReadConfig = new ReadConfig();
+  static normalize(raw: ReadBookConfig | null): ReadBookConfig {
+    const config: ReadBookConfig = new ReadBookConfig();
     if (raw === null || raw === undefined) {
       return config;
     }

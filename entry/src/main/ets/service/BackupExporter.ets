@@ -1,13 +1,13 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { zlib } from '@kit.BasicServicesKit';
-import { AppServices } from './AppServices';
+import { AppModule } from '../di/AppModule';
 import { Book } from '../data/entities/Book';
 import { BookGroup } from '../data/entities/BookGroup';
 import { BookSource } from '../data/entities/BookSource';
 import { Bookmark } from '../data/entities/Bookmark';
 import { BookMarking } from '../data/entities/BookMarking';
-import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { Logger } from '../utils/AppLog';
@@ -56,7 +56,7 @@ export class BackupSnapshot {
   sources: BookSource[] = [];
   replaceRules: ReplaceRule[] = [];
   txtTocRules: TxtTocRule[] = [];
-  readConfig: ReadConfig = new ReadConfig();
+  readConfig: ReadBookConfig = new ReadBookConfig();
 }
 
 /**
@@ -77,7 +77,7 @@ export class BackupSnapshot {
  *   3. 没有 onlyLatestBackup（只留最新一份）和 WebDAV 上传，这两件事在 Android 侧属于
  *      backupSettingsGateway 的存储策略，与包内容无关。
  *   4. readConfig.json 只含一份配置：上游存的是排版配置列表（5 份预设 + 共享排版），
- *      鸿蒙端只有一份 ReadConfig。字段名逐个对齐，但 Android 端读到的列表长度不足
+ *      鸿蒙端只有一份 ReadBookConfig。字段名逐个对齐，但 Android 端读到的列表长度不足
  *      READ_STYLE_PRESET_COUNT 时会回落到自己的默认排版（见 ReadStyleConfigStore.configAt）。
  *   5. replaceRule.json / txtTocRule.json 的 id 换成「时间戳基数 + 序号」，有意偏离上游的
  *      「原样写 DAO 的 id」：上游 id 本身就是 System.currentTimeMillis()，而鸿蒙端这两张表
@@ -104,24 +104,24 @@ export class BackupExporter {
   static async collect(
     bookmarks: Bookmark[],
     replaceRules: ReplaceRule[],
-    readConfig: ReadConfig
+    readConfig: ReadBookConfig
   ): Promise<BackupSnapshot> {
     const snapshot = new BackupSnapshot();
     snapshot.bookmarks = bookmarks;
     snapshot.replaceRules = replaceRules;
-    snapshot.readConfig = ReadConfig.copyOf(readConfig);
-    snapshot.books = await AppServices.books.queryAll();
+    snapshot.readConfig = ReadBookConfig.copyOf(readConfig);
+    snapshot.books = await AppModule.books.getAll();
     snapshot.markings = await BackupExporter.collectMarkings(snapshot.books);
-    snapshot.groups = await AppServices.bookGroups.queryAll();
-    snapshot.sources = await AppServices.bookSources.queryAll();
-    snapshot.txtTocRules = await AppServices.txtTocRules.queryAll();
+    snapshot.groups = await AppModule.bookGroups.queryAll();
+    snapshot.sources = await AppModule.bookSources.getAll();
+    snapshot.txtTocRules = await AppModule.txtTocRules.queryAll();
     return snapshot;
   }
 
   /**
    * 读全量划线笔记。
    *
-   * BookMarkingRepository 目前只有「按书 / 按章查」没有 queryAll（划线是阅读页按书读的，
+   * BookMarkingDao 目前只有「按书 / 按章查」没有 queryAll（划线是阅读页按书读的，
    * 备份是第一个需要全量的调用方），所以在不动 data/ 层契约的前提下按书架逐本查：表上有
    * (book_url, chapter_index) 索引，导出是一次性动作，几百本书的量级可以接受。
    *
@@ -131,7 +131,7 @@ export class BackupExporter {
   private static async collectMarkings(books: Book[]): Promise<BookMarking[]> {
     const list: BookMarking[] = [];
     for (const book of books) {
-      const markings: BookMarking[] = await AppServices.markings.queryByBook(book.bookUrl);
+      const markings: BookMarking[] = await AppModule.markings.getByBook(book.bookUrl);
       for (const marking of markings) {
         list.push(marking);
       }
@@ -264,7 +264,7 @@ export class BackupExporter {
     if (fileName === FILE_READ_CONFIG) {
       // 上游 readConfig.json 不受空数据规则约束（writer = text），无条件写出；
       // 内容是一份排版配置列表，鸿蒙端只有一份配置，所以数组里就一个元素。
-      const configs: ReadConfig[] = [snapshot.readConfig];
+      const configs: ReadBookConfig[] = [snapshot.readConfig];
       return JSON.stringify(configs);
     }
     return null;

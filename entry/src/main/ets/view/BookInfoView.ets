@@ -3,7 +3,6 @@ import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
-import { bookReSegment } from '../service/BookContentAdapter';
 import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 
 /** 无封面时的色块候选，与书架保持一致 */
@@ -169,7 +168,7 @@ export struct BookInfoView {
 
   /** 每本书的段落重排开关，读 readConfig.reSegment，开关状态由 Index 落库后回传 */
   private reSegmentEnabled(): boolean {
-    return bookReSegment(this.book);
+    return this.book.getReSegment();
   }
 
   @Builder

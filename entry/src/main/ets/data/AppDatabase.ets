@@ -191,13 +191,13 @@ const SQL_CREATE_CHAPTERS: string = `CREATE TABLE IF NOT EXISTS chapters(
   PRIMARY KEY(book_url, chapter_index))`;
 
 /**
- * RDB 单例持有者。AppServices.init 中调用一次 init，之后用 getStore 取库。
+ * RDB 单例持有者。AppModule.init 中调用一次 init，之后用 getStore 取库。
  */
-export class DbHelper {
+export class AppDatabase {
   private static store: relationalStore.RdbStore | null = null;
 
   static async init(context: common.UIAbilityContext): Promise<void> {
-    if (DbHelper.store !== null) {
+    if (AppDatabase.store !== null) {
       return;
     }
     try {
@@ -205,7 +205,7 @@ export class DbHelper {
         name: Constants.DB_NAME,
         securityLevel: relationalStore.SecurityLevel.S1
       };
-      const store: relationalStore.RdbStore = await DbHelper.openStore(context, config);
+      const store: relationalStore.RdbStore = await AppDatabase.openStore(context, config);
       await store.executeSql(SQL_CREATE_BOOKS);
       await store.executeSql(SQL_CREATE_CHAPTERS);
       await store.executeSql(SQL_CREATE_REPLACE_RULES);
@@ -216,70 +216,70 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_BOOK_GROUPS);
       await store.executeSql(SQL_CREATE_TXT_TOC_RULES);
       // 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，重复执行会抛错，忽略即可
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_time INTEGER DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_time INTEGER DEFAULT 0');
       // books 补齐上游 Book.kt 主构造字段（1.0 只有 15 列）
-      await DbHelper.tryAlter(store, "ALTER TABLE books ADD COLUMN toc_url TEXT NOT NULL DEFAULT ''");
-      await DbHelper.tryAlter(store, "ALTER TABLE books ADD COLUMN origin TEXT NOT NULL DEFAULT 'loc_book'");
-      await DbHelper.tryAlter(store, "ALTER TABLE books ADD COLUMN origin_name TEXT NOT NULL DEFAULT ''");
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN kind TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_tag TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN cover_url TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_cover_url TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN intro TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_intro TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN remark TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN charset TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN type INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN latest_chapter_time INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN last_check_time INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN last_check_count INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN dur_chapter_title TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN word_count TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN can_update INTEGER NOT NULL DEFAULT 1');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN disable_read_record INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN origin_order INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN variable TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_config TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN sync_time INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN list_intro TEXT');
+      await AppDatabase.tryAlter(store, "ALTER TABLE books ADD COLUMN toc_url TEXT NOT NULL DEFAULT ''");
+      await AppDatabase.tryAlter(store, "ALTER TABLE books ADD COLUMN origin TEXT NOT NULL DEFAULT 'loc_book'");
+      await AppDatabase.tryAlter(store, "ALTER TABLE books ADD COLUMN origin_name TEXT NOT NULL DEFAULT ''");
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN kind TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_tag TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN cover_url TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_cover_url TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN intro TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_intro TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN remark TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN charset TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN type INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN latest_chapter_time INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN last_check_time INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN last_check_count INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN dur_chapter_title TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN word_count TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN can_update INTEGER NOT NULL DEFAULT 1');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN disable_read_record INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN origin_order INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN variable TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_config TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN sync_time INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE books ADD COLUMN list_intro TEXT');
       // 1.0 数据回填（幂等）：本地书 type 补上 text|local 位；封面从历史 cover_path 搬过来
-      await DbHelper.tryAlter(store, 'UPDATE books SET type = ' + LOCAL_BOOK_TYPE.toString() +
+      await AppDatabase.tryAlter(store, 'UPDATE books SET type = ' + LOCAL_BOOK_TYPE.toString() +
         ' WHERE type = 0 OR type IS NULL');
-      await DbHelper.tryAlter(store, "UPDATE books SET cover_url = cover_path " +
+      await AppDatabase.tryAlter(store, "UPDATE books SET cover_url = cover_path " +
         "WHERE (cover_url IS NULL OR cover_url = '') AND cover_path IS NOT NULL AND cover_path <> ''");
       // chapters 补齐上游 BookChapter.kt 主构造字段（1.0 只有 5 列）
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_volume INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN toc_level INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, "ALTER TABLE chapters ADD COLUMN base_url TEXT NOT NULL DEFAULT ''");
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_vip INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_pay INTEGER NOT NULL DEFAULT 0');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN resource_url TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN tag TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN word_count TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN chapter_start INTEGER');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN chapter_end INTEGER');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN start_fragment_id TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN end_fragment_id TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN variable TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN review_img TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_volume INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN toc_level INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, "ALTER TABLE chapters ADD COLUMN base_url TEXT NOT NULL DEFAULT ''");
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_vip INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN is_pay INTEGER NOT NULL DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN resource_url TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN tag TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN word_count TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN chapter_start INTEGER');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN chapter_end INTEGER');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN start_fragment_id TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN end_fragment_id TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN variable TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE chapters ADD COLUMN review_img TEXT');
       // txt_toc_rules 字段名对齐上游（rule -> chapter_rule），并补 volume_rule / example
-      await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules RENAME COLUMN rule TO chapter_rule');
-      await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN volume_rule TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN example TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE txt_toc_rules RENAME COLUMN rule TO chapter_rule');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN volume_rule TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN example TEXT');
       // book_groups 补齐上游字段
-      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN cover TEXT');
-      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN enable_refresh INTEGER DEFAULT 1');
-      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN show INTEGER DEFAULT 1');
-      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN book_sort INTEGER DEFAULT -1');
-      await DbHelper.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN is_private INTEGER DEFAULT 0');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN cover TEXT');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN enable_refresh INTEGER DEFAULT 1');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN show INTEGER DEFAULT 1');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN book_sort INTEGER DEFAULT -1');
+      await AppDatabase.tryAlter(store, 'ALTER TABLE book_groups ADD COLUMN is_private INTEGER DEFAULT 0');
       if (store.version !== Constants.DB_VERSION) {
         store.version = Constants.DB_VERSION;
       }
-      DbHelper.store = store;
-      Logger.info('DbHelper init success, version=' + store.version);
+      AppDatabase.store = store;
+      Logger.info('AppDatabase init success, version=' + store.version);
     } catch (err) {
-      Logger.error('DbHelper init failed: ' + (err as Error).message);
+      Logger.error('AppDatabase init failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -314,9 +314,9 @@ export class DbHelper {
   }
 
   static getStore(): relationalStore.RdbStore {
-    if (DbHelper.store === null) {
-      throw new Error('DbHelper not initialized');
+    if (AppDatabase.store === null) {
+      throw new Error('AppDatabase not initialized');
     }
-    return DbHelper.store;
+    return AppDatabase.store;
   }
 }

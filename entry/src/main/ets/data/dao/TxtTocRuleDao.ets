@@ -1,7 +1,7 @@
 import { TxtTocRule } from '../entities/TxtTocRule';
 
 /** TXT 分章规则存储契约 */
-export interface TxtTocRuleRepository {
+export interface TxtTocRuleDao {
   /** 全部规则，按 serialNumber 升序 */
   queryAll(): Promise<TxtTocRule[]>;
   insert(rule: TxtTocRule): Promise<void>;

@@ -2,7 +2,7 @@ import { fileUri } from '@kit.CoreFileKit';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { BookGroup } from '../data/entities/BookGroup';
-import { AppServices } from '../service/AppServices';
+import { AppModule } from '../di/AppModule';
 import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
 import { Logger } from '../utils/AppLog';
@@ -45,7 +45,7 @@ export struct BookshelfView {
   private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
 
   /**
-   * 目录骨架缓存：bookUrl → 只含 index/isVolume 的章节行（见 ChapterRepository.queryVolumeMarks）。
+   * 目录骨架缓存：bookUrl → 只含 index/isVolume 的章节行（见 BookChapterDao.getChapterCacheInfoList）。
    * 书架只拿到书籍行，进度里的可读章数与可读序号都要靠它换算。
    */
   @State volumeMarks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
@@ -71,7 +71,7 @@ export struct BookshelfView {
       bookUrls.push(this.books[i].bookUrl);
     }
     try {
-      this.volumeMarks = await AppServices.chapters.queryVolumeMarks(bookUrls);
+      this.volumeMarks = await AppModule.chapters.getChapterCacheInfoList(bookUrls);
     } catch (err) {
       // 服务未初始化 / 查询失败：进度退回真实下标口径，不阻塞书架渲染
       Logger.warn('load volume marks failed: ' + JSON.stringify(err));

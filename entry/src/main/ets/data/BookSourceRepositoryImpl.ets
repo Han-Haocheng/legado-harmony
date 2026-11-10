@@ -119,7 +119,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
     this.store = store;
   }
 
-  async queryAll(): Promise<BookSource[]> {
+  async getAll(): Promise<BookSource[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_ALL);
     const list: BookSource[] = [];
     try {
@@ -132,7 +132,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
     return list;
   }
 
-  async queryEnabled(): Promise<BookSource[]> {
+  async getAllEnabled(): Promise<BookSource[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_ENABLED);
     const list: BookSource[] = [];
     try {
@@ -145,9 +145,9 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
     return list;
   }
 
-  async getByUrl(bookSourceUrl: string): Promise<BookSource | null> {
+  async getBookSource(key: string): Promise<BookSource | null> {
     try {
-      const rs: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_BY_URL, [bookSourceUrl]);
+      const rs: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_BY_URL, [key]);
       try {
         if (rs.goToNextRow()) {
           return BookSourceRepositoryImpl.readRow(rs);
@@ -157,7 +157,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
         rs.close();
       }
     } catch (err) {
-      Logger.error('BookSourceRepositoryImpl.getByUrl failed: ' + (err as Error).message);
+      Logger.error('BookSourceRepositoryImpl.getBookSource failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -165,7 +165,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
   async upsert(source: BookSource): Promise<boolean> {
     try {
       // 先查存在性：INSERT OR REPLACE 本身不区分新增 / 覆盖，而导入统计需要这个区别
-      const existing: BookSource | null = await this.getByUrl(source.bookSourceUrl);
+      const existing: BookSource | null = await this.getBookSource(source.bookSourceUrl);
       await this.store.executeSql(SQL_UPSERT, BookSourceRepositoryImpl.values(source));
       return existing === null;
     } catch (err) {
@@ -201,7 +201,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
    *  - 排序：上游 cnCompare（Collator SIMPLIFIED_CHINESE），本端用 localeCompare('zh-Hans-CN')；
    *  - count / order 是本端为弹层补的派生字段（上游只有分组名列表）。
    */
-  async queryGroups(): Promise<BookSourceGroup[]> {
+  async allGroups(): Promise<BookSourceGroup[]> {
     try {
       const rs: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_GROUPS);
       const counts: Map<string, number> = new Map<string, number>();
@@ -246,14 +246,14 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
       }
       return groups;
     } catch (err) {
-      Logger.error('BookSourceRepositoryImpl.queryGroups failed: ' + (err as Error).message);
+      Logger.error('BookSourceRepositoryImpl.allGroups failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  async queryByGroup(group: string): Promise<BookSource[]> {
+  async getByGroup(group: string): Promise<BookSource[]> {
     try {
-      const all: BookSource[] = await this.queryAll();
+      const all: BookSource[] = await this.getAll();
       const list: BookSource[] = [];
       if (group.length === 0) {
         return list;
@@ -265,20 +265,20 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
       }
       return list;
     } catch (err) {
-      Logger.error('BookSourceRepositoryImpl.queryByGroup failed: ' + (err as Error).message);
+      Logger.error('BookSourceRepositoryImpl.getByGroup failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
   /**
    * 列表页筛选组合。enabled 未传 = 全部；group 未传 = 不限分组，group 传空串 = 「未分组」。
-   * 分组判定走内存拆串（与 queryGroups / 分组管理同一套 [,;，；] + trim 语义），
+   * 分组判定走内存拆串（与 allGroups / 分组管理同一套 [,;，；] + trim 语义），
    * 不用 SQL LIKE：LIKE 会把 "a2" 命中到 "a"（上游 groupSearch 的子串问题）。
    */
-  async queryFiltered(enabled?: boolean, group?: string): Promise<BookSource[]> {
+  async getEnabledByGroup(enabled?: boolean, group?: string): Promise<BookSource[]> {
     try {
       const list: BookSource[] = enabled === undefined
-        ? await this.queryAll()
+        ? await this.getAll()
         : await this.queryByEnabledFlag(enabled);
       if (group === undefined) {
         return list;
@@ -296,7 +296,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
       }
       return filtered;
     } catch (err) {
-      Logger.error('BookSourceRepositoryImpl.queryFiltered failed: ' + (err as Error).message);
+      Logger.error('BookSourceRepositoryImpl.getEnabledByGroup failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -392,7 +392,7 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
     }
   }
 
-  /** 按启用位取全量（queryFiltered 的 SQL 分支） */
+  /** 按启用位取全量（getEnabledByGroup 的 SQL 分支） */
   private async queryByEnabledFlag(enabled: boolean): Promise<BookSource[]> {
     const rs: relationalStore.ResultSet =
       await this.store.querySql(enabled ? SQL_QUERY_ENABLED : SQL_QUERY_DISABLED);

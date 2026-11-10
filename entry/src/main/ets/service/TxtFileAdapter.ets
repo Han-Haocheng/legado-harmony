@@ -3,8 +3,8 @@ import { util } from '@kit.ArkTS';
 import { Book } from '../data/entities/Book';
 import { TxtTocRule as TxtTocRuleRow } from '../data/entities/TxtTocRule';
 import { Logger } from '../utils/AppLog';
-import { AppServices } from './AppServices';
-import { compileRuleRegex } from '../utils/RegexCompat';
+import { AppModule } from '../di/AppModule';
+import { compileRuleRegex } from '../utils/JavaRegexCompat';
 import { Book as TxtBook, TxtTocRule } from './localBook/Models';
 import { InputStream } from './localBook/Utils';
 import { TextFile } from '../model/localBook/TextFile';
@@ -17,7 +17,7 @@ const DETECT_SAMPLE_BYTES: number = 64 * 1024;
 const READ_CHUNK_BYTES: number = 256 * 1024;
 /**
  * 无目录分章时每节的最大字数（上游 ReadSettings.maxLengthWithNoToc 的默认值）。
- * 鸿蒙端 model/ReadConfig 还没有对应字段，等设置接进来后改这里即可。
+ * 鸿蒙端 model/ReadBookConfig 还没有对应字段，等设置接进来后改这里即可。
  */
 const DEFAULT_MAX_LENGTH_WITH_NO_TOC: number = 3000;
 const BOM_UTF8_0: number = 0xef;
@@ -112,10 +112,10 @@ export class TxtFileHandle {
  * 上游 TextFile.kt 依赖四个平台边界（见 .refs/textfile-case/README.md §5），这里逐个换成鸿蒙实现：
  *   openStream(book)      → @kit.CoreFileKit 的 fileIo（对齐 LocalBook.getBookInputStream）
  *   detectCharset(bytes)  → util.TextDecoder 启发式（对齐 EncodingDetect.getEncode）
- *   tocRules()            → AppServices.txtTocRules.queryAll()（对齐 txtTocRuleDao.all）
+ *   tocRules()            → AppModule.txtTocRules.queryAll()（对齐 txtTocRuleDao.all）
  *   maxLengthWithNoToc()  → 阅读设置（对齐 readSettingsGateway.currentSettings.maxLengthWithNoToc）
  *
- * 规则正则仍走 utils/RegexCompat.ets 的 compileRuleRegex：TextFile 内部用 JS 原生 RegExp，
+ * 规则正则仍走 utils/JavaRegexCompat.ets 的 compileRuleRegex：TextFile 内部用 JS 原生 RegExp，
  * 用户规则里的 Java 方言（内联 (?i)、\p{IsHan}、占有量词）直接丢进去会抛错或静默失效。
  */
 export class TxtFileAdapter {
@@ -188,7 +188,7 @@ export class TxtFileAdapter {
   static async tocRules(): Promise<TxtTocRule[]> {
     let rows: TxtTocRuleRow[] = [];
     try {
-      rows = await AppServices.txtTocRules.queryAll();
+      rows = await AppModule.txtTocRules.queryAll();
     } catch (err) {
       Logger.error('读取 TXT 分章规则失败: ' + (err as Error).message);
       return [];
@@ -220,8 +220,8 @@ export class TxtFileAdapter {
    * 无目录分章时每节的最大字数。
    *
    * 上游读 readSettingsGateway.currentSettings.maxLengthWithNoToc（ReadSettings 默认 3000）；
-   * 鸿蒙端 model/ReadConfig 暂无该字段（改 model/ 不在本次集成范围内），先沿用上游默认值。
-   * 接入设置后：await AppServices.settings.loadReadConfig() 取出字段替换这里。
+   * 鸿蒙端 model/ReadBookConfig 暂无该字段（改 model/ 不在本次集成范围内），先沿用上游默认值。
+   * 接入设置后：await AppModule.settings.loadReadConfig() 取出字段替换这里。
    */
   static maxLengthWithNoToc(): number {
     return DEFAULT_MAX_LENGTH_WITH_NO_TOC;

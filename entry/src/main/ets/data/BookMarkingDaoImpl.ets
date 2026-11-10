@@ -1,19 +1,19 @@
 import { relationalStore } from '@kit.ArkData';
 import { BookMarking } from './entities/BookMarking';
-import { BookMarkingRepository } from './dao/BookMarkingDao';
+import { BookMarkingDao } from './dao/BookMarkingDao';
 
 const COLUMNS: string =
   'time, book_name, book_author, book_url, chapter_index, chapter_pos, chapter_name, book_text, content, note';
 
 /** book_markings 表的 RDB 实现。主键是 time（创建时间毫秒）。 */
-export class BookMarkingRepositoryImpl implements BookMarkingRepository {
+export class BookMarkingDaoImpl implements BookMarkingDao {
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {
     this.store = store;
   }
 
-  async queryByBook(bookUrl: string): Promise<BookMarking[]> {
+  async getByBook(bookUrl: string): Promise<BookMarking[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
       'SELECT ' + COLUMNS + ' FROM book_markings WHERE book_url=? ' +
       'ORDER BY chapter_index ASC, chapter_pos ASC, time ASC',
@@ -21,7 +21,7 @@ export class BookMarkingRepositoryImpl implements BookMarkingRepository {
     return this.readAll(rs);
   }
 
-  async queryByChapter(bookUrl: string, chapterIndex: number): Promise<BookMarking[]> {
+  async getForChapterSync(bookUrl: string, chapterIndex: number): Promise<BookMarking[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
       'SELECT ' + COLUMNS + ' FROM book_markings WHERE book_url=? AND chapter_index=? ' +
       'ORDER BY chapter_pos ASC, time ASC',

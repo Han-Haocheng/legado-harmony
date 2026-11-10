@@ -1,9 +1,9 @@
 import { BookGroup } from '../entities/BookGroup';
 
 /**
- * 分组存储契约。实现见 data/BookGroupRepositoryImpl.ets。
+ * 分组存储契约。实现见 data/BookGroupDaoImpl.ets。
  */
-export interface BookGroupRepository {
+export interface BookGroupDao {
   /** 全部分组，按 order 升序 */
   queryAll(): Promise<BookGroup[]>;
 

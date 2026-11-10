@@ -95,8 +95,8 @@ export class BookSourceImport {
   }
 
   /**
-   * 解析并落库。repo 由调用方传入（pages/Index.ets 传 AppServices.bookSources）：
-   * 这里不 import AppServices，纯粹是「模型 + 仓储接口」两个依赖，Node 里可跑真实备份做冒烟。
+   * 解析并落库。repo 由调用方传入（pages/Index.ets 传 AppModule.bookSources）：
+   * 这里不 import AppModule，纯粹是「模型 + 仓储接口」两个依赖，Node 里可跑真实备份做冒烟。
    */
   static async importText(text: string, repo: BookSourceRepository): Promise<BookSourceImportResult> {
     const parsed: BookSourceParseResult = BookSourceImport.parse(text);

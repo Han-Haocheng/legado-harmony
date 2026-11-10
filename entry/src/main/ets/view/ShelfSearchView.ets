@@ -1,7 +1,7 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
-import { AppServices } from '../service/AppServices';
+import { AppModule } from '../di/AppModule';
 import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
 import { Logger } from '../utils/AppLog';
@@ -34,7 +34,7 @@ export struct ShelfSearchView {
   /** 当前关键词，输入即过滤，无需点搜索 */
   @State keyword: string = '';
 
-  /** 目录骨架缓存：bookUrl → 只含 index/isVolume 的章节行（见 ChapterRepository.queryVolumeMarks） */
+  /** 目录骨架缓存：bookUrl → 只含 index/isVolume 的章节行（见 BookChapterDao.getChapterCacheInfoList） */
   @State volumeMarks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
 
   aboutToAppear(): void {
@@ -58,7 +58,7 @@ export struct ShelfSearchView {
       bookUrls.push(this.books[i].bookUrl);
     }
     try {
-      this.volumeMarks = await AppServices.chapters.queryVolumeMarks(bookUrls);
+      this.volumeMarks = await AppModule.chapters.getChapterCacheInfoList(bookUrls);
     } catch (err) {
       // 服务未初始化 / 查询失败：进度退回真实下标口径，不影响搜索本身
       Logger.warn('load volume marks failed: ' + JSON.stringify(err));

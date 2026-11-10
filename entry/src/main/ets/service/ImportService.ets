@@ -5,8 +5,8 @@ import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { Logger } from '../utils/AppLog';
 import { BookRepository } from '../data/repository/BookRepository';
-import { ChapterRepository } from '../data/dao/BookChapterDao';
-import { DbHelper } from '../data/AppDatabase';
+import { BookChapterDao } from '../data/dao/BookChapterDao';
+import { AppDatabase } from '../data/AppDatabase';
 import { BookParser } from './BookParser';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
@@ -32,7 +32,7 @@ import { ImportPlatform } from './localBook/import/ImportPlatform';
  */
 export class ImportService {
   private bookRepo: BookRepository;
-  private chapterRepo: ChapterRepository;
+  private chapterRepo: BookChapterDao;
   private context: common.UIAbilityContext;
   private txtParser: TxtBookParser = new TxtBookParser();
   private epubParser: EpubBookParser = new EpubBookParser();
@@ -44,11 +44,11 @@ export class ImportService {
   /** 正在跑的那一本补目录任务；导入开始前等它落地，避免两个事务叠在同一个 RdbStore 上 */
   private currentParse: Promise<void> | null = null;
 
-  constructor(bookRepo: BookRepository, chapterRepo: ChapterRepository, context: common.UIAbilityContext) {
+  constructor(bookRepo: BookRepository, chapterRepo: BookChapterDao, context: common.UIAbilityContext) {
     this.bookRepo = bookRepo;
     this.chapterRepo = chapterRepo;
     this.context = context;
-    // EPUB 解析器无参构造（AppServices 约定），缓存目录在此注入
+    // EPUB 解析器无参构造（AppModule 约定），缓存目录在此注入
     EpubBookParser.setCacheRoot(context.cacheDir);
   }
 
@@ -64,7 +64,7 @@ export class ImportService {
     // 后台补目录可能正在写章节（有自己的事务）：等这一本写完再开导入事务
     await this.waitCurrentParse();
     try {
-      platform = new ImportPlatform(this.context, DbHelper.getStore());
+      platform = new ImportPlatform(this.context, AppDatabase.getStore());
       // 压缩包先解压到缓存：zlib 只能读沙箱路径，且规划阶段是同步流程
       await platform.prepare(uris);
       const localBook: LocalBook = platform.createLocalBook();
@@ -114,7 +114,7 @@ export class ImportService {
     for (let i = 0; i < bookUrls.length; i++) {
       const bookUrl: string = bookUrls[i];
       try {
-        const book: Book | null = await this.bookRepo.queryByUrl(bookUrl);
+        const book: Book | null = await this.bookRepo.getBook(bookUrl);
         if (book !== null) {
           books.push(book);
         }
@@ -220,11 +220,11 @@ export class ImportService {
 
   private async parseChaptersFor(bookUrl: string): Promise<void> {
     try {
-      const book: Book | null = await this.bookRepo.queryByUrl(bookUrl);
+      const book: Book | null = await this.bookRepo.getBook(bookUrl);
       if (book === null) {
         return;
       }
-      const existing: BookChapter[] = await this.chapterRepo.queryAll(bookUrl);
+      const existing: BookChapter[] = await this.chapterRepo.getChapterList(bookUrl);
       if (existing.length > 0) {
         return;
       }
@@ -234,7 +234,7 @@ export class ImportService {
         Logger.warn('补解析目录为空: ' + book.name);
         return;
       }
-      await this.chapterRepo.replaceAll(book.bookUrl, chapters);
+      await this.chapterRepo.insert(book.bookUrl, chapters);
       book.totalChapterNum = chapters.length;
       book.latestChapterTitle = chapters[chapters.length - 1].title;
       // parseChapters 会把 charset / tocUrl / wordCount / intro 写回 book，随整行落库

@@ -1,7 +1,7 @@
-import { AppServices } from '../service/AppServices';
+import { AppModule } from '../di/AppModule';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
-import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
@@ -137,7 +137,7 @@ class ReaderPageRenderItem {
 @Component
 export struct ReaderView {
   @Prop book: Book;
-  @Prop config: ReadConfig;
+  @Prop config: ReadBookConfig;
   onExit: () => void = () => {};
 
   @State chapters: BookChapter[] = [];
@@ -188,7 +188,7 @@ export struct ReaderView {
   }
 
   // ------------------------------------------------------------ 排版取值
-  // @Prop 深拷贝会丢类原型，ReadConfig 的访问器别名（fontSize / lineHeight /
+  // @Prop 深拷贝会丢类原型，ReadBookConfig 的访问器别名（fontSize / lineHeight /
   // pagePadding / showChapterTitle）与实例方法在这里一律不可用，所有派生值都按
   // 真实字段就地重算；单位口径与上游 LegacyReaderPaginationStyleFactory 逐项对应。
 
@@ -559,7 +559,7 @@ export struct ReaderView {
   private async initReader(): Promise<void> {
     this.loading = true;
     try {
-      const list: BookChapter[] = await AppServices.chapters.queryAll(this.book.bookUrl);
+      const list: BookChapter[] = await AppModule.chapters.getChapterList(this.book.bookUrl);
       this.chapters = list;
       this.prepareReadableIndexes(list);
       let index: number = this.book.durChapterIndex;
@@ -598,12 +598,12 @@ export struct ReaderView {
     this.loading = true;
     try {
       const chapter: BookChapter = current;
-      const parser = AppServices.parserOf(this.book);
+      const parser = AppModule.parserOf(this.book);
       const raw: string = await parser.loadChapterContent(this.book, chapter);
       // 正文处理只走这一处，阶段顺序与上游 ContentProcessor 一致：
       //   缩进 → null 哨兵 → 去重复标题 → 段落重排 → 简繁转换 → 替换净化 → 加标题 → NBSP → 切段。
       // 规则读取留在调用方（管线本身同步）；阅读页自己渲染章节标题，这里 includeTitle 传 false 避免标题重复。
-      const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
+      const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
       // 图片通道：只有本地 EPUB 解析器能按包内路径取字节；TXT 书传 null（标签按旧行为剥掉）
       const imageParser: EpubBookParser | null = parser instanceof EpubBookParser ? parser : null;
       this.imageParser = imageParser;
@@ -777,7 +777,7 @@ export struct ReaderView {
 
   private async loadBookmarks(): Promise<void> {
     try {
-      this.bookmarks = await AppServices.bookmarks.queryByBook(this.book.bookUrl);
+      this.bookmarks = await AppModule.bookmarks.getByBook(this.book.bookUrl);
     } catch (err) {
       Logger.error('loadBookmarks failed: ' + (err as Error).message);
       this.showToast('书签加载失败');
@@ -787,7 +787,7 @@ export struct ReaderView {
   /** 在当前章节加书签（章节级定位，chapterPos 暂为 0） */
   private async addBookmark(): Promise<void> {
     try {
-      const exists: boolean = await AppServices.bookmarks.exists(this.book.bookUrl, this.chapterIndex, 0);
+      const exists: boolean = await AppModule.bookmarks.exists(this.book.bookUrl, this.chapterIndex, 0);
       if (exists) {
         this.showToast('本章已有书签');
         return;
@@ -802,7 +802,7 @@ export struct ReaderView {
       bm.chapterPos = 0;
       bm.chapterName = chapter === undefined ? '' : chapter.title;
       bm.content = this.content.length > 60 ? this.content.substring(0, 60) : this.content;
-      await AppServices.bookmarks.insert(bm);
+      await AppModule.bookmarks.insert(bm);
       await this.loadBookmarks();
       this.showToast('已添加书签');
     } catch (err) {
@@ -825,7 +825,7 @@ export struct ReaderView {
 
   private async deleteBookmark(bm: Bookmark): Promise<void> {
     try {
-      await AppServices.bookmarks.delete(bm.time);
+      await AppModule.bookmarks.delete(bm.time);
       await this.loadBookmarks();
       this.showToast('已删除书签');
     } catch (err) {
@@ -843,7 +843,7 @@ export struct ReaderView {
 
   private async loadMarkings(): Promise<void> {
     try {
-      this.markings = await AppServices.markings.queryByBook(this.book.bookUrl);
+      this.markings = await AppModule.markings.getByBook(this.book.bookUrl);
     } catch (err) {
       Logger.error('loadMarkings failed: ' + (err as Error).message);
       this.showToast('划线加载失败');
@@ -877,7 +877,7 @@ export struct ReaderView {
       return;
     }
     try {
-      const existing: BookMarking[] = await AppServices.markings.queryByChapter(this.book.bookUrl, this.chapterIndex);
+      const existing: BookMarking[] = await AppModule.markings.getForChapterSync(this.book.bookUrl, this.chapterIndex);
       for (let i = 0; i < existing.length; i++) {
         if (existing[i].bookText === excerpt) {
           this.showToast('本章已划线');
@@ -894,7 +894,7 @@ export struct ReaderView {
       marking.chapterPos = Math.max(this.content.indexOf(excerpt), 0);
       marking.chapterName = chapter === undefined ? '' : chapter.title;
       marking.bookText = excerpt;
-      await AppServices.markings.insert(marking);
+      await AppModule.markings.insert(marking);
       await this.loadMarkings();
       this.showToast('已划线本章');
     } catch (err) {
@@ -917,7 +917,7 @@ export struct ReaderView {
 
   private async deleteMarking(marking: BookMarking): Promise<void> {
     try {
-      await AppServices.markings.delete(marking.time);
+      await AppModule.markings.delete(marking.time);
       await this.loadMarkings();
       this.showToast('已删除划线');
     } catch (err) {
@@ -993,7 +993,7 @@ export struct ReaderView {
       return;
     }
     try {
-      await AppServices.books.updateProgress(this.book.bookUrl, this.chapterIndex, this.pageIndex);
+      await AppModule.books.upReadProgress(this.book.bookUrl, this.chapterIndex, this.pageIndex);
     } catch (err) {
       Logger.error('saveProgress failed: ' + JSON.stringify(err));
     }
@@ -1048,13 +1048,13 @@ export struct ReaderView {
   private async exitReader(): Promise<void> {
     await this.saveProgress();
     if (this.enterTimeMs > 0) {
-      await AppServices.books.addReadTime(this.book.bookUrl, Date.now() - this.enterTimeMs);
+      await AppModule.books.addReadTime(this.book.bookUrl, Date.now() - this.enterTimeMs);
       this.enterTimeMs = 0;
     }
     this.onExit();
   }
 
-  private applyConfig(next: ReadConfig): void {
+  private applyConfig(next: ReadBookConfig): void {
     // 缩进是正文管线的产物，只重排分页不会变；其他排版参数只影响分页
     const indentChanged: boolean = next.paragraphIndent !== this.config.paragraphIndent;
     this.config = next;
@@ -1068,9 +1068,9 @@ export struct ReaderView {
     this.paginateChapter();
   }
 
-  private async persistConfig(next: ReadConfig): Promise<void> {
+  private async persistConfig(next: ReadBookConfig): Promise<void> {
     try {
-      await AppServices.settings.saveReadConfig(next);
+      await AppModule.settings.saveReadConfig(next);
     } catch (err) {
       Logger.error('saveReadConfig failed: ' + JSON.stringify(err));
     }
@@ -1282,7 +1282,7 @@ export struct ReaderView {
   settingsContent() {
     SettingsSheet({
       config: this.config,
-      onChange: (next: ReadConfig) => {
+      onChange: (next: ReadBookConfig) => {
         this.applyConfig(next);
       },
       onClose: () => {
@@ -1328,7 +1328,7 @@ export struct ReaderView {
                 .fontColor(this.colors().accent)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(item.snippet)
+              Text(item.resultText)
                 .fontSize(14)
                 .fontColor(this.colors().text)
                 .maxLines(2)
@@ -1337,7 +1337,7 @@ export struct ReaderView {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
             .padding({ top: 8, bottom: 8 })
-            .accessibilityText(item.chapterTitle + ' ' + item.snippet)
+            .accessibilityText(item.chapterTitle + ' ' + item.resultText)
             .onClick(() => {
               this.jumpToChapter(item.chapterIndex);
             })

@@ -1,17 +1,18 @@
 import { BookMarking } from '../entities/BookMarking';
 
 /**
- * 划线笔记存储契约。实现见 data/BookMarkingRepositoryImpl.ets。
+ * 划线笔记存储契约。实现见 data/BookMarkingDaoImpl.ets。
  *
+ * 方法名对齐上游 BookMarkingDao：getByBook / getForChapterSync。
  * 只按 bookUrl（本地书）查询：本端 MVP 只有本地书，上游「书名+作者」的跨源关联
  * 留到有网络书源时再补。
  */
-export interface BookMarkingRepository {
+export interface BookMarkingDao {
   /** 某本书的全部划线，按章节升序 */
-  queryByBook(bookUrl: string): Promise<BookMarking[]>;
+  getByBook(bookUrl: string): Promise<BookMarking[]>;
 
   /** 某本书某章的全部划线，按章内偏移升序 */
-  queryByChapter(bookUrl: string, chapterIndex: number): Promise<BookMarking[]>;
+  getForChapterSync(bookUrl: string, chapterIndex: number): Promise<BookMarking[]>;
 
   insert(marking: BookMarking): Promise<void>;
 

@@ -1,6 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
 import { BookChapter } from './entities/BookChapter';
-import { ChapterRepository } from './dao/BookChapterDao';
+import { BookChapterDao } from './dao/BookChapterDao';
 import { Logger } from '../utils/AppLog';
 
 /**
@@ -22,22 +22,22 @@ const SQL_INSERT: string = 'INSERT INTO chapters(' + COLUMNS + ') VALUES (?, ?, 
 
 const SQL_DELETE_BY_BOOK: string = 'DELETE FROM chapters WHERE book_url = ?';
 
-/** 批量卷标记投影（见 queryVolumeMarks）：只读三列，占位符按书籍数量拼在括号里 */
+/** 批量目录骨架投影（上游 getChapterCacheInfoList）：只读三列，占位符按书籍数量拼在括号里 */
 const SQL_VOLUME_MARKS_HEAD: string = 'SELECT book_url, chapter_index, is_volume FROM chapters WHERE book_url IN (';
 
 const SQL_VOLUME_MARKS_TAIL: string = ') ORDER BY book_url ASC, chapter_index ASC';
 
 /**
- * ChapterRepository 的 RDB 实现。整本目录覆盖写放在一个事务里。
+ * BookChapterDao 的 RDB 实现。整本目录覆盖写放在一个事务里。
  */
-export class ChapterRepositoryImpl implements ChapterRepository {
+export class BookChapterDaoImpl implements BookChapterDao {
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {
     this.store = store;
   }
 
-  async replaceAll(bookUrl: string, chapters: BookChapter[]): Promise<void> {
+  async insert(bookUrl: string, chapters: BookChapter[]): Promise<void> {
     let txId: number = 0;
     try {
       this.store.beginTransaction();
@@ -50,11 +50,11 @@ export class ChapterRepositoryImpl implements ChapterRepository {
           chapter.title,
           chapter.url,
           chapter.endPos,
-          ChapterRepositoryImpl.toInt(chapter.isVolume),
+          BookChapterDaoImpl.toInt(chapter.isVolume),
           chapter.tocLevel,
           chapter.baseUrl,
-          ChapterRepositoryImpl.toInt(chapter.isVip),
-          ChapterRepositoryImpl.toInt(chapter.isPay),
+          BookChapterDaoImpl.toInt(chapter.isVip),
+          BookChapterDaoImpl.toInt(chapter.isPay),
           chapter.resourceUrl,
           chapter.tag,
           chapter.wordCount,
@@ -69,51 +69,51 @@ export class ChapterRepositoryImpl implements ChapterRepository {
       this.store.commit();
     } catch (err) {
       this.rollbackQuietly();
-      Logger.error('ChapterRepositoryImpl.replaceAll failed: ' + (err as Error).message);
+      Logger.error('BookChapterDaoImpl.insert failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  async queryAll(bookUrl: string): Promise<BookChapter[]> {
+  async getChapterList(bookUrl: string): Promise<BookChapter[]> {
     try {
       const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_ALL, [bookUrl]);
       try {
         const chapters: BookChapter[] = [];
         while (resultSet.goToNextRow()) {
-          chapters.push(ChapterRepositoryImpl.readChapter(resultSet));
+          chapters.push(BookChapterDaoImpl.readChapter(resultSet));
         }
         return chapters;
       } finally {
         resultSet.close();
       }
     } catch (err) {
-      Logger.error('ChapterRepositoryImpl.queryAll failed: ' + (err as Error).message);
+      Logger.error('BookChapterDaoImpl.getChapterList failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  async queryByIndex(bookUrl: string, index: number): Promise<BookChapter | null> {
+  async getChapter(bookUrl: string, index: number): Promise<BookChapter | null> {
     try {
       const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_BY_INDEX, [bookUrl, index]);
       try {
         if (resultSet.goToNextRow()) {
-          return ChapterRepositoryImpl.readChapter(resultSet);
+          return BookChapterDaoImpl.readChapter(resultSet);
         }
         return null;
       } finally {
         resultSet.close();
       }
     } catch (err) {
-      Logger.error('ChapterRepositoryImpl.queryByIndex failed: ' + (err as Error).message);
+      Logger.error('BookChapterDaoImpl.getChapter failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  async deleteByBook(bookUrl: string): Promise<void> {
+  async delByBook(bookUrl: string): Promise<void> {
     try {
       await this.store.executeSql(SQL_DELETE_BY_BOOK, [bookUrl]);
     } catch (err) {
-      Logger.error('ChapterRepositoryImpl.deleteByBook failed: ' + (err as Error).message);
+      Logger.error('BookChapterDaoImpl.delByBook failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -122,7 +122,8 @@ export class ChapterRepositoryImpl implements ChapterRepository {
    * 一次查完整个书架的卷标记：书架类页面每次渲染都要算可读章数与可读序号，
    * 逐本 queryAll 会把每本书的标题全部读进来，这里只要 is_volume 一列。
    */
-  async queryVolumeMarks(bookUrls: string[]): Promise<Map<string, BookChapter[]>> {
+
+  async getChapterCacheInfoList(bookUrls: string[]): Promise<Map<string, BookChapter[]>> {
     const marks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
     if (bookUrls.length === 0) {
       return marks;
@@ -138,11 +139,11 @@ export class ChapterRepositoryImpl implements ChapterRepository {
       const resultSet: relationalStore.ResultSet = await this.store.querySql(sql, args);
       try {
         while (resultSet.goToNextRow()) {
-          const bookUrl: string = ChapterRepositoryImpl.getString(resultSet, 'book_url');
+          const bookUrl: string = BookChapterDaoImpl.getString(resultSet, 'book_url');
           const chapter: BookChapter = new BookChapter();
           chapter.bookUrl = bookUrl;
-          chapter.index = ChapterRepositoryImpl.getLong(resultSet, 'chapter_index');
-          chapter.isVolume = ChapterRepositoryImpl.getBoolean(resultSet, 'is_volume');
+          chapter.index = BookChapterDaoImpl.getLong(resultSet, 'chapter_index');
+          chapter.isVolume = BookChapterDaoImpl.getBoolean(resultSet, 'is_volume');
           const existing: BookChapter[] | undefined = marks.get(bookUrl);
           const list: BookChapter[] = existing === undefined ? [] : existing;
           list.push(chapter);
@@ -153,7 +154,7 @@ export class ChapterRepositoryImpl implements ChapterRepository {
       }
       return marks;
     } catch (err) {
-      Logger.error('ChapterRepositoryImpl.queryVolumeMarks failed: ' + (err as Error).message);
+      Logger.error('BookChapterDaoImpl.getChapterCacheInfoList failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -163,31 +164,31 @@ export class ChapterRepositoryImpl implements ChapterRepository {
     try {
       this.store.rollBack();
     } catch (rollbackErr) {
-      Logger.error('ChapterRepositoryImpl rollback failed: ' + (rollbackErr as Error).message);
+      Logger.error('BookChapterDaoImpl rollback failed: ' + (rollbackErr as Error).message);
     }
   }
 
   private static readChapter(resultSet: relationalStore.ResultSet): BookChapter {
     const chapter: BookChapter = new BookChapter();
-    chapter.bookUrl = ChapterRepositoryImpl.getString(resultSet, 'book_url');
-    chapter.index = ChapterRepositoryImpl.getLong(resultSet, 'chapter_index');
-    chapter.title = ChapterRepositoryImpl.getString(resultSet, 'title');
-    chapter.url = ChapterRepositoryImpl.getString(resultSet, 'url');
-    chapter.endPos = ChapterRepositoryImpl.getLong(resultSet, 'end_pos');
-    chapter.isVolume = ChapterRepositoryImpl.getBoolean(resultSet, 'is_volume');
-    chapter.tocLevel = ChapterRepositoryImpl.getLong(resultSet, 'toc_level');
-    chapter.baseUrl = ChapterRepositoryImpl.getString(resultSet, 'base_url');
-    chapter.isVip = ChapterRepositoryImpl.getBoolean(resultSet, 'is_vip');
-    chapter.isPay = ChapterRepositoryImpl.getBoolean(resultSet, 'is_pay');
-    chapter.resourceUrl = ChapterRepositoryImpl.getStringOrNull(resultSet, 'resource_url');
-    chapter.tag = ChapterRepositoryImpl.getStringOrNull(resultSet, 'tag');
-    chapter.wordCount = ChapterRepositoryImpl.getStringOrNull(resultSet, 'word_count');
-    chapter.start = ChapterRepositoryImpl.getLongOrNull(resultSet, 'chapter_start');
-    chapter.end = ChapterRepositoryImpl.getLongOrNull(resultSet, 'chapter_end');
-    chapter.startFragmentId = ChapterRepositoryImpl.getStringOrNull(resultSet, 'start_fragment_id');
-    chapter.endFragmentId = ChapterRepositoryImpl.getStringOrNull(resultSet, 'end_fragment_id');
-    chapter.variable = ChapterRepositoryImpl.getStringOrNull(resultSet, 'variable');
-    chapter.reviewImg = ChapterRepositoryImpl.getStringOrNull(resultSet, 'review_img');
+    chapter.bookUrl = BookChapterDaoImpl.getString(resultSet, 'book_url');
+    chapter.index = BookChapterDaoImpl.getLong(resultSet, 'chapter_index');
+    chapter.title = BookChapterDaoImpl.getString(resultSet, 'title');
+    chapter.url = BookChapterDaoImpl.getString(resultSet, 'url');
+    chapter.endPos = BookChapterDaoImpl.getLong(resultSet, 'end_pos');
+    chapter.isVolume = BookChapterDaoImpl.getBoolean(resultSet, 'is_volume');
+    chapter.tocLevel = BookChapterDaoImpl.getLong(resultSet, 'toc_level');
+    chapter.baseUrl = BookChapterDaoImpl.getString(resultSet, 'base_url');
+    chapter.isVip = BookChapterDaoImpl.getBoolean(resultSet, 'is_vip');
+    chapter.isPay = BookChapterDaoImpl.getBoolean(resultSet, 'is_pay');
+    chapter.resourceUrl = BookChapterDaoImpl.getStringOrNull(resultSet, 'resource_url');
+    chapter.tag = BookChapterDaoImpl.getStringOrNull(resultSet, 'tag');
+    chapter.wordCount = BookChapterDaoImpl.getStringOrNull(resultSet, 'word_count');
+    chapter.start = BookChapterDaoImpl.getLongOrNull(resultSet, 'chapter_start');
+    chapter.end = BookChapterDaoImpl.getLongOrNull(resultSet, 'chapter_end');
+    chapter.startFragmentId = BookChapterDaoImpl.getStringOrNull(resultSet, 'start_fragment_id');
+    chapter.endFragmentId = BookChapterDaoImpl.getStringOrNull(resultSet, 'end_fragment_id');
+    chapter.variable = BookChapterDaoImpl.getStringOrNull(resultSet, 'variable');
+    chapter.reviewImg = BookChapterDaoImpl.getStringOrNull(resultSet, 'review_img');
     return chapter;
   }
 
@@ -221,6 +222,6 @@ export class ChapterRepositoryImpl implements ChapterRepository {
   }
 
   private static getBoolean(resultSet: relationalStore.ResultSet, column: string): boolean {
-    return ChapterRepositoryImpl.getLong(resultSet, column) !== 0;
+    return BookChapterDaoImpl.getLong(resultSet, column) !== 0;
   }
 }

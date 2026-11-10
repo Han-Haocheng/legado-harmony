@@ -1,20 +1,20 @@
 import { relationalStore } from '@kit.ArkData';
 import { Bookmark } from './entities/Bookmark';
-import { BookmarkRepository } from './dao/BookmarkDao';
+import { BookmarkDao } from './dao/BookmarkDao';
 import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string =
   'time, book_name, book_author, book_url, chapter_index, chapter_pos, chapter_name, book_text, content';
 
 /** bookmarks 表的 RDB 实现。主键是 time。 */
-export class BookmarkRepositoryImpl implements BookmarkRepository {
+export class BookmarkDaoImpl implements BookmarkDao {
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {
     this.store = store;
   }
 
-  async queryByBook(bookUrl: string): Promise<Bookmark[]> {
+  async getByBook(bookUrl: string): Promise<Bookmark[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
       'SELECT ' + COLUMNS + ' FROM bookmarks WHERE book_url=? ORDER BY chapter_index ASC, chapter_pos ASC, time ASC',
       [bookUrl]);

@@ -8,7 +8,7 @@ import { BookSource } from '../entities/BookSource';
  * 一个 TEXT 列，分组是「列值按 [,;，；] 拆分 + 去重 + cnCompare 排序」的纯派生结果
  * （见 data/dao/BookSourceDao.kt:dealGroups/allGroups 与 ui/book/source/manage/BookSourceScreen.kt
  * 的 BookSourceGroupFilterSheet —— 那个名字是弹层 Composable，不是数据类）。
- * 因此本端不建表，只提供聚合（queryGroups）与批量改名 / 增删（addGroup / removeGroup / updateGroup）。
+ * 因此本端不建表，只提供聚合（allGroups）与批量改名 / 增删（addGroup / removeGroup / updateGroup）。
  *
  * 与上游的差异：
  *  - 上游 allGroups() 只返回分组名列表；本端按规格要求带数量 count（同分组内的源数）与
@@ -24,7 +24,9 @@ export interface BookSourceGroup {
 }
 
 /**
- * 书源存储契约。实现见 data/BookSourceRepositoryImpl.ets。
+ * 书源存储契约（上游 data/repository/BookSourceRepository.kt）。实现见 data/BookSourceRepositoryImpl.ets。
+ *
+ * 方法名对齐上游：getAll / getAllEnabled / getBookSource / getByGroup / allGroups / setEnabled / delete。
  *
  * 与上游 data/repository/BookSourceRepository.kt 的差异：上游有 30+ 个查询（按启用 / 登录 /
  * 发现 / 分组 / 搜索），本端按书源管理界面（列表页 + 分组弹层）的真实调用面收敛成下面这组；
@@ -32,13 +34,13 @@ export interface BookSourceGroup {
  */
 export interface BookSourceRepository {
   /** 全部书源，按 custom_order 升序（同序按 URL 升序，保证分页 / 展示稳定） */
-  queryAll(): Promise<BookSource[]>;
+  getAll(): Promise<BookSource[]>;
 
-  /** 已启用书源（queryAll 的 enabled 过滤版） */
-  queryEnabled(): Promise<BookSource[]>;
+  /** 已启用书源（getAll 的 enabled 过滤版，对齐上游 getAllEnabled） */
+  getAllEnabled(): Promise<BookSource[]>;
 
   /** 按主键取一个书源；不存在返回 null */
-  getByUrl(bookSourceUrl: string): Promise<BookSource | null>;
+  getBookSource(key: string): Promise<BookSource | null>;
 
   /**
    * 写入一个书源（主键 book_source_url）。
@@ -57,20 +59,23 @@ export interface BookSourceRepository {
    * 语义对齐上游 BookSourceDao.allGroups()：book_source_group 为 null / 空白 / 只含分隔符的行不产生分组；
    * 同一个源里重复的分组名只计一次。
    */
-  queryGroups(): Promise<BookSourceGroup[]>;
+  allGroups(): Promise<BookSourceGroup[]>;
 
   /**
    * 某个分组下的书源（按 custom_order 升序）。
    * 与上游 DAO 的 groupSearch（LIKE '%group%'，子串误命中）不同：本端按分组串拆分后的**精确**成员判定，
    * 与分组管理弹层「重命名 / 删除」的真实语义一致。
    */
-  queryByGroup(group: string): Promise<BookSource[]>;
+  getByGroup(group: string): Promise<BookSource[]>;
 
   /**
    * 列表页筛选组合：enabled 未传 = 全部（三段筛选的「全部」）；true = 已启用；false = 未启用。
    * group 未传 = 不限分组；传空串等价于「未分组」筛选（分组串拆分后没有任何分组）。
+   *
+   * 命名对齐上游 BookSourceDao：getEnabledByGroup(group) / flowDisabled()。上游按 enabled 拆成
+   * 两个方法，本端合成一个（enabled 参数），签名差异留到批 4 拆。
    */
-  queryFiltered(enabled?: boolean, group?: string): Promise<BookSource[]>;
+  getEnabledByGroup(enabled?: boolean, group?: string): Promise<BookSource[]>;
 
   /** 批量启用 / 停用（多选工具栏与分组操作的公共写路径），一个事务内完成 */
   setEnabledBatch(urls: string[], enabled: boolean): Promise<void>;

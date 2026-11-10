@@ -57,16 +57,16 @@ export class BackupSupport {
     map.set('homepageModules.json', '首页模块，鸿蒙端无首页模块表');
     map.set('homepageCustomSets.json', '首页自定义合集，鸿蒙端无该表');
     map.set('highlightRule.json',
-      '高亮规则表；鸿蒙端高亮规则内嵌在 ReadConfig.highlightRules，随 readConfig.json 走');
+      '高亮规则表；鸿蒙端高亮规则内嵌在 ReadBookConfig.highlightRules，随 readConfig.json 走');
     map.set('highlightTagRule.json', '高亮标签规则，鸿蒙端无该表');
     map.set('tagGroupRule.json', '标签分组规则，鸿蒙端无该表');
     map.set('servers.json', 'Web 服务配置，鸿蒙端无内置 Web 服务');
     map.set('directLinkUploadRule.json', '直链上传规则，鸿蒙端无直链上传');
-    map.set('shareReadConfig.json', '共享排版，鸿蒙端只有一份 ReadConfig');
+    map.set('shareReadConfig.json', '共享排版，鸿蒙端只有一份 ReadBookConfig');
     map.set('themeConfig.json', '主题配置，鸿蒙端无主题包存储');
     map.set('coverRule.json', '封面生成规则，鸿蒙端无封面规则');
     map.set('config.xml',
-      '应用偏好 XML；鸿蒙端除 ReadConfig 外没有独立偏好项（SettingsRepositoryImpl 的旧键都是 ReadConfig 镜像）');
+      '应用偏好 XML；鸿蒙端除 ReadBookConfig 外没有独立偏好项（AppConfigStoreDaoImpl 的旧键都是 ReadBookConfig 镜像）');
     map.set('bubblePackages', '段评气泡包，鸿蒙端无段评');
     map.set('bubblePackages.zip', '段评气泡包（旧版单 zip），鸿蒙端无段评');
     BackupSupport.reasons = map;

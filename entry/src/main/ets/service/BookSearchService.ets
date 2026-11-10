@@ -1,9 +1,8 @@
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
-import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
-import { AppServices } from './AppServices';
-import { bookReSegment, bookUseReplaceRule } from './BookContentAdapter';
+import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { SearchContentRepository } from '../data/repository/SearchContentRepository';
 import { SearchResult as ContentSearchResult } from '../ui/book/searchContent/SearchResult';
@@ -16,7 +15,8 @@ import { OtherSettingsGateway, ReadSettingsGateway } from './search/domain/gatew
 import { OtherSettings, ReadSettings } from './search/domain/model/settings/Settings';
 
 /**
- * 书内搜索命中的对外契约。view/ReaderView 只用 chapterIndex / chapterTitle / snippet / position
+ * 书内搜索命中的对外契约。view/ReaderView 只用 chapterIndex / chapterTitle / resultText /
+ * queryIndexInChapter
  * 四个字段，签名与手写版保持一致（调用点不改）。
  *
  * 命名：上游 ui/book/searchContent/SearchResult.kt 的翻译产物是另一个类
@@ -27,13 +27,13 @@ export class SearchHit {
   chapterIndex: number = 0;
   chapterTitle: string = '';
   /** 命中位置前后各 12 字的原文切片（保留换行，与阅读页正文是同一份文本） */
-  snippet: string = '';
+  resultText: string = '';
   /**
    * 命中词在本章搜索文本中的字符下标。
    * 注意：搜索文本按上游口径在正文前拼了净化后的标题（titleMode≠2 时），
    * 所以正文命中的下标会带标题前缀长度；当前 UI 只用 chapterIndex 定位，不消费该值。
    */
-  position: number = 0;
+  queryIndexInChapter: number = 0;
 }
 
 /**
@@ -141,7 +141,7 @@ class SearchResultLimitReached extends Error {
  *  1. 关键词不 trim：按字面搜，空格就是搜空格；只有空串直接返回（上游空 pattern 会死循环 / 每位置命中）。
  *  2. 无结果上限：仓储逐章累计 emit、一条不截；RESULT_LIMIT 只在这里生效。
  *  3. 标题参与搜索：titleMode≠2 / 卷名 / 正文为空时，仓储把净化后的标题拼进正文；
- *     titleMode 取自 ReadConfig，与阅读页同源。
+ *     titleMode 取自 ReadBookConfig，与阅读页同源。
  *  4. 上下文 12 字、保留换行：仓储按原文切片，适配层不再压平空白。
  *  5. 章节范围：上游只搜「本地书或正文已缓存章节」。鸿蒙端没有下载缓存，
  *     chapterFilesProvider 返回全部章节文件名（本地书本来就走 isLocal 全扫）。
@@ -161,9 +161,9 @@ export class BookSearchService {
     if (keyword.length === 0) {
       return [];
     }
-    const config: ReadConfig = await AppServices.settings.loadReadConfig();
-    const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
-    const parser = AppServices.parserOf(book);
+    const config: ReadBookConfig = await AppModule.settings.loadReadConfig();
+    const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
+    const parser = AppModule.parserOf(book);
 
     const searchBook: SearchBook = BookSearchService.toSearchBook(book);
     const searchChapters: SearchBookChapter[] = [];
@@ -174,7 +174,7 @@ export class BookSearchService {
     }
 
     // 差异 3/4 的取值来源：titleMode 决定标题是否拼进正文，paragraphIndent 决定每段行首缩进，
-    // 两者都必须和阅读页同源（ReaderView 读的也是这份 ReadConfig）。
+    // 两者都必须和阅读页同源（ReaderView 读的也是这份 ReadBookConfig）。
     SearchContentPipeline.configure(book, rules, config.paragraphIndent);
     try {
       const repository: SearchContentRepository = new SearchContentRepository(
@@ -244,11 +244,10 @@ export class BookSearchService {
       book.origin,
       book.type,
     );
-    // 上游 getUseReplaceRule / getReSegment 读的是 BookConfig，鸿蒙端存在 readConfig 里。
-    // 用 BookContentAdapter 的同名实现（含 epub 旧行的 bookUrl 兜底），并把生效值钉死，
-    // 保证仓储算标题净化开关时与阅读页管线取到同一个值。
-    searchBook.useReplaceRule = bookUseReplaceRule(book, OTHER_SETTINGS.replaceEnableDefault);
-    searchBook.setReSegment(bookReSegment(book));
+    // 上游 getUseReplaceRule / getReSegment 是 Book 实体方法（批 2 已从 BookContentAdapter 搬回实体）；
+    // 这里把生效值钉死，保证仓储算标题净化开关时与阅读页管线取到同一个值。
+    searchBook.useReplaceRule = book.getUseReplaceRule(OTHER_SETTINGS.replaceEnableDefault);
+    searchBook.setReSegment(book.getReSegment());
     return searchBook;
   }
 
@@ -262,7 +261,7 @@ export class BookSearchService {
     );
   }
 
-  /** 转写仓储的 SearchResult -> 对外契约（字段名不同，语义一一对应） */
+  /** 转写仓储的 SearchResult -> 对外契约（字段名与上游 ui/book/searchContent/SearchResult.kt 一致） */
   private static toPublicResults(results: ContentSearchResult[]): SearchHit[] {
     const limit: number = Math.min(results.length, RESULT_LIMIT);
     const mapped: SearchHit[] = [];
@@ -272,8 +271,8 @@ export class BookSearchService {
       result.chapterIndex = item.chapterIndex;
       result.chapterTitle = item.chapterTitle;
       // 差异 4：仓储已按原文切前后 12 字并保留换行，这里不再压平空白
-      result.snippet = item.resultText;
-      result.position = item.queryIndexInChapter;
+      result.resultText = item.resultText;
+      result.queryIndexInChapter = item.queryIndexInChapter;
       mapped.push(result);
     }
     return mapped;

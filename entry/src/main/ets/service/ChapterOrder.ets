@@ -10,7 +10,7 @@ import { BookChapter } from '../data/entities/BookChapter';
  *
  * 换算只在这里实现：消费方拿到整本目录后调 readableCount / readableIndexOf，
  * 不要各自扫 isVolume。书架这类只拿到书籍行、不想加载整本目录的场景，
- * 用 ChapterRepository.queryVolumeMarks 取「只含 index/isVolume 的目录骨架」再调本文件，
+ * 用 BookChapterDao.getChapterCacheInfoList 取「只含 index/isVolume 的目录骨架」再调本文件，
  * 口径与整本目录完全一致。
  */
 

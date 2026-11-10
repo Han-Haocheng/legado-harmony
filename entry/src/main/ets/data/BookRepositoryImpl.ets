@@ -1,5 +1,5 @@
 import { relationalStore } from '@kit.ArkData';
-import { Book, BookReadConfig } from './entities/Book';
+import { Book, ReadConfig } from './entities/Book';
 import { BookType } from '../constant/BookType';
 import { BookOrigin } from '../common/Constants';
 import { BookRepository } from './repository/BookRepository';
@@ -104,7 +104,7 @@ export class BookRepositoryImpl implements BookRepository {
     }
   }
 
-  async queryAll(): Promise<Book[]> {
+  async getAll(): Promise<Book[]> {
     try {
       const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_ALL);
       try {
@@ -117,12 +117,12 @@ export class BookRepositoryImpl implements BookRepository {
         resultSet.close();
       }
     } catch (err) {
-      Logger.error('BookRepositoryImpl.queryAll failed: ' + (err as Error).message);
+      Logger.error('BookRepositoryImpl.getAll failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  async queryByUrl(bookUrl: string): Promise<Book | null> {
+  async getBook(bookUrl: string): Promise<Book | null> {
     try {
       const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_BY_URL, [bookUrl]);
       try {
@@ -134,7 +134,7 @@ export class BookRepositoryImpl implements BookRepository {
         resultSet.close();
       }
     } catch (err) {
-      Logger.error('BookRepositoryImpl.queryByUrl failed: ' + (err as Error).message);
+      Logger.error('BookRepositoryImpl.getBook failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -152,11 +152,11 @@ export class BookRepositoryImpl implements BookRepository {
     }
   }
 
-  async updateProgress(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<void> {
+  async upReadProgress(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<void> {
     try {
       await this.store.executeSql(SQL_UPDATE_PROGRESS, [chapterIndex, chapterPos, Date.now(), bookUrl]);
     } catch (err) {
-      Logger.error('BookRepositoryImpl.updateProgress failed: ' + (err as Error).message);
+      Logger.error('BookRepositoryImpl.upReadProgress failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
@@ -187,7 +187,7 @@ export class BookRepositoryImpl implements BookRepository {
    * 布尔列按 SQLite 习惯存 0/1；可空文本列存 NULL；read_config 存 JSON。
    */
   private static writeArgs(book: Book): (string | number | null)[] {
-    const readConfig: string | null = book.readConfig === null ? null : BookReadConfig.toJson(book.readConfig);
+    const readConfig: string | null = book.readConfig === null ? null : ReadConfig.toJson(book.readConfig);
     // 1.0 调用方（ImportService）只设置兼容字段 originType，这里补齐上游 origin / type 位：
     // 本地书 = origin 'loc_book' + type text|local，保证入库行的 type 与上游迁移脚本
     // （update books set type = type | local where origin like 'loc_book%'）一致
@@ -281,12 +281,12 @@ export class BookRepositoryImpl implements BookRepository {
     book.order = BookRepositoryImpl.getLong(resultSet, 'order_num');
     book.originOrder = BookRepositoryImpl.getLong(resultSet, 'origin_order');
     book.variable = BookRepositoryImpl.getStringOrNull(resultSet, 'variable');
-    book.readConfig = BookReadConfig.fromJson(BookRepositoryImpl.getStringOrNull(resultSet, 'read_config'));
+    book.readConfig = ReadConfig.fromJson(BookRepositoryImpl.getStringOrNull(resultSet, 'read_config'));
     book.syncTime = BookRepositoryImpl.getLong(resultSet, 'sync_time');
     book.listIntro = BookRepositoryImpl.getStringOrNull(resultSet, 'list_intro');
     book.addTime = BookRepositoryImpl.getLong(resultSet, 'add_time');
     book.readTime = BookRepositoryImpl.getLong(resultSet, 'read_time');
-    // 兼容字段回填：AppServices.parserOf 在 @Prop 拿到的 Book 上读 originType 选解析器
+    // 兼容字段回填：AppModule.parserOf 在 @Prop 拿到的 Book 上读 originType 选解析器
     book.originType = Book.localFormat(book);
     return book;
   }

@@ -329,17 +329,17 @@ function trimLow(text: string): string {
 }
 
 /** 上游 1011-1018：格式化书名（去掉「作者：…」「某某 著」尾巴并裁掉首尾 code<=32 的字符）。 */
-export function formatBookName(name: string): string {
+function formatBookName(name: string): string {
   return trimLow(name.replace(nameRegex, ''));
 }
 
 /** 上游 1020-1027：格式化作者。 */
-export function formatBookAuthor(author: string): string {
+function formatBookAuthor(author: string): string {
   return trimLow(author.replace(authorRegex, ''));
 }
 
 /** 上游 1111-1120：从章节名解析章节序号，解析不到返回 -1。 */
-export function getChapterNum(chapterName: string | null): number {
+function getChapterNum(chapterName: string | null): number {
   if (chapterName === null) {
     return -1;
   }
@@ -351,7 +351,7 @@ export function getChapterNum(chapterName: string | null): number {
 }
 
 /** 上游 1139-1145：取纯章节名（去序号、去括号附加内容、去标点）。 */
-export function getPureChapterName(chapterName: string | null): string {
+function getPureChapterName(chapterName: string | null): string {
   if (chapterName === null) {
     return '';
   }
@@ -363,7 +363,7 @@ export function getPureChapterName(chapterName: string | null): string {
 }
 
 /** getDurChapter 的落点与「是否由标题/序号匹配得出」。 */
-export class ChapterLocate {
+class ChapterLocate {
   /** 落点 index（与上游返回值逐位一致） */
   index: number = 0;
   /** 上游 return 分支的条件：nameSim > 0.96 || abs(newNum - oldChapterNum) < 1 */
@@ -374,7 +374,7 @@ export class ChapterLocate {
  * 上游 1033-1083 的方法体。上游末尾写作 if (cond) newIndex else fallback，
  * 这里拆成 matched = cond 与 index = 二选一，两者等价，index 与上游逐位相同。
  */
-export function locateChapter(
+function locateChapter(
   oldDurChapterIndex: number,
   oldDurChapterName: string | null,
   newChapterTitles: string[],
@@ -433,7 +433,7 @@ export function locateChapter(
 }
 
 /** 上游 1033-1083（原签名，返回落点 index）。 */
-export function getDurChapter(
+function getDurChapter(
   oldDurChapterIndex: number,
   oldDurChapterName: string | null,
   newChapterTitles: string[],
@@ -443,7 +443,7 @@ export function getDurChapter(
 }
 
 /** 上游 1085-1092 重载的参数化形式（上游读 oldBook.durChapterIndex / durChapterTitle / totalChapterNum）。 */
-export function getDurChapterForBook(
+function getDurChapterForBook(
   durChapterIndex: number,
   durChapterTitle: string | null,
   totalChapterNum: number,
@@ -460,7 +460,7 @@ export function getDurChapterForBook(
  *   - 旧标题为空：没有可用于重定位的信息，返回 -1（与原手写版一致）；
  *   - 其余：上游 matched 为真返回 index，否则 -1。
  */
-export function relocateChapterIndex(
+function relocateChapterIndex(
   oldDurChapterIndex: number,
   oldDurChapterName: string | null,
   newChapterTitles: string[],
@@ -471,4 +471,56 @@ export function relocateChapterIndex(
   }
   const outcome: ChapterLocate = locateChapter(oldDurChapterIndex, oldDurChapterName, newChapterTitles, oldChapterListSize);
   return outcome.matched ? outcome.index : -1;
+}
+
+/**
+ * 上游 help/book/BookHelp.kt 的 object BookHelp -> ArkTS 静态类。
+ *
+ * 调用形态与上游逐字对应：BookHelp.getDurChapter(...) / BookHelp.formatBookName(...)。
+ * 上游 private 的 getChapterNum / getPureChapterName 保持文件内可见（不导出）；
+ * 本端自造的 ChapterLocate / locateChapter 属实现细节，同样不导出。
+ *
+ * 本端独有：relocateChapterIndex 是鸿蒙端集成钩子（不属上游），
+ * 把「是否按标题重定位成功」映射成 index / -1 供 pages/Index.ets 使用，一并收进本类。
+ */
+export class BookHelp {
+  /** 上游 1011-1018 */
+  static formatBookName(name: string): string {
+    return formatBookName(name);
+  }
+
+  /** 上游 1020-1027 */
+  static formatBookAuthor(author: string): string {
+    return formatBookAuthor(author);
+  }
+
+  /** 上游 1033-1083（Int 重载） */
+  static getDurChapter(
+    oldDurChapterIndex: number,
+    oldDurChapterName: string | null,
+    newChapterTitles: string[],
+    oldChapterListSize: number = 0
+  ): number {
+    return getDurChapter(oldDurChapterIndex, oldDurChapterName, newChapterTitles, oldChapterListSize);
+  }
+
+  /** 上游 1085-1092（Book 重载）：只读 durChapterIndex / durChapterTitle / totalChapterNum */
+  static getDurChapterForBook(
+    durChapterIndex: number,
+    durChapterTitle: string | null,
+    totalChapterNum: number,
+    newChapterTitles: string[]
+  ): number {
+    return getDurChapterForBook(durChapterIndex, durChapterTitle, totalChapterNum, newChapterTitles);
+  }
+
+  /** 本端独有：命中返回新 index，未命中返回 -1 */
+  static relocateChapterIndex(
+    oldDurChapterIndex: number,
+    oldDurChapterName: string | null,
+    newChapterTitles: string[],
+    oldChapterListSize: number = 0
+  ): number {
+    return relocateChapterIndex(oldDurChapterIndex, oldDurChapterName, newChapterTitles, oldChapterListSize);
+  }
 }

@@ -1,10 +1,10 @@
-import { Book, BookReadConfig } from '../../data/entities/Book';
+import { Book, ReadConfig } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
 import { Bookmark } from '../../data/entities/Bookmark';
 import { BookMarking } from '../../data/entities/BookMarking';
 import { ReplaceRule } from '../../data/entities/ReplaceRule';
 import { BookSource } from '../../data/entities/BookSource';
-import { ReadConfig } from '../../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { TxtTocRule } from '../../data/entities/TxtTocRule';
 
@@ -168,7 +168,7 @@ export class RestoreDataParser {
    *     鸿蒙端的 book_groups 也没有它们的行；搬进来只会多出一堆空分组。
    *   - 备份里没有 order 时按出现顺序补（上游 order_num 升序）。
    * groupId 原样保留在返回值里，由调用方（pages/Index.ets）建立「备份 groupId → 本地自增 id」
-   * 映射后写书；BookGroupRepositoryImpl.insert 不保留上游 groupId。
+   * 映射后写书；BookGroupDaoImpl.insert 不保留上游 groupId。
    */
   static groups(text: string): BookGroup[] {
     const raw: BookGroup[] = JSON.parse(text) as BookGroup[];
@@ -270,8 +270,8 @@ export class RestoreDataParser {
   }
 
   /**
-   * readConfig.json → ReadConfig | null。上游写的是排版配置列表（前 5 份是内置预设，
-   * 后面是自建样式），鸿蒙端只有一份 ReadConfig，取第一份。
+   * readConfig.json → ReadBookConfig | null。上游写的是排版配置列表（前 5 份是内置预设，
+   * 后面是自建样式），鸿蒙端只有一份 ReadBookConfig，取第一份。
    *
    * 注意这份「第一份」是列表里的第一项，不一定是用户在 Android 上当前选中的样式：
    * 当前样式由 styleSelect 决定，只存在于 config.xml 里（鸿蒙端不解析 XML）。
@@ -279,12 +279,12 @@ export class RestoreDataParser {
    * 返回 null（空列表）表示「备份里没有排版」，调用方不能拿默认值写库 —— 那会把用户当前
    * 排版覆盖成出厂默认。与 RestoreStep.present=false（文件缺失）语义一致。
    */
-  static readConfig(text: string): ReadConfig | null {
-    const raw: ReadConfig[] = JSON.parse(text) as ReadConfig[];
+  static readConfig(text: string): ReadBookConfig | null {
+    const raw: ReadBookConfig[] = JSON.parse(text) as ReadBookConfig[];
     if (raw.length === 0) {
       return null;
     }
-    return ReadConfig.normalize(raw[0]);
+    return ReadBookConfig.normalize(raw[0]);
   }
 
   /**
@@ -357,15 +357,15 @@ export class RestoreDataParser {
    * 少数第三方/旧版备份会把它写成字符串，两种形态都收。
    */
   private static normalizeBookReadConfig(
-    raw: BookReadConfig | string | null | undefined
-  ): BookReadConfig | null {
+    raw: ReadConfig | string | null | undefined
+  ): ReadConfig | null {
     if (raw === undefined || raw === null) {
       return null;
     }
     if (typeof raw === 'string') {
-      return BookReadConfig.fromJson(raw);
+      return ReadConfig.fromJson(raw);
     }
     // 还原成文本再走 fromJson，复用同一套「缺字段回默认值」的兜底
-    return BookReadConfig.fromJson(JSON.stringify(raw));
+    return ReadConfig.fromJson(JSON.stringify(raw));
   }
 }

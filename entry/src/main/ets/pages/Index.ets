@@ -1,8 +1,8 @@
 import { common } from '@kit.AbilityKit';
-import { AppServices } from '../service/AppServices';
-import { Book, BookReadConfig } from '../data/entities/Book';
+import { AppModule } from '../di/AppModule';
+import { Book, ReadConfig } from '../data/entities/Book';
 import { BookType } from '../constant/BookType';
-import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
 import { BookshelfView } from '../view/BookshelfView';
 import { ReaderView } from '../view/ReaderView';
@@ -10,7 +10,7 @@ import { ReplaceRuleView } from '../view/ReplaceRuleView';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { Bookmark } from '../data/entities/Bookmark';
 import { BackupService, AndroidBackupData } from '../service/BackupService';
-import { relocateChapterIndex } from '../help/book/BookHelp';
+import { BookHelp } from '../help/book/BookHelp';
 import { BookInfoView } from '../view/BookInfoView';
 import { BookChapter } from '../data/entities/BookChapter';
 import { BookGroup } from '../data/entities/BookGroup';
@@ -42,7 +42,7 @@ struct Index {
   @State currentBook: Book = new Book();
   @State loading: boolean = false;
   @State toast: string = '';
-  @State readConfig: ReadConfig = new ReadConfig();
+  @State readConfig: ReadBookConfig = new ReadBookConfig();
   @State replaceVisible: boolean = false;
   @State replaceRules: ReplaceRule[] = [];
   @State infoVisible: boolean = false;
@@ -93,7 +93,7 @@ struct Index {
 
   private async loadReplaceRules(): Promise<void> {
     try {
-      this.replaceRules = await AppServices.replaceRules.queryAll();
+      this.replaceRules = await AppModule.replaceRules.getAll();
     } catch (err) {
       Logger.error('loadReplaceRules failed: ' + (err as Error).message);
       this.showToast('规则加载失败');
@@ -102,7 +102,7 @@ struct Index {
 
   private async toggleRule(rule: ReplaceRule): Promise<void> {
     try {
-      await AppServices.replaceRules.setEnabled(rule.id, !rule.isEnabled);
+      await AppModule.replaceRules.setEnabled(rule.id, !rule.isEnabled);
       await this.loadReplaceRules();
     } catch (err) {
       Logger.error('toggleRule failed: ' + (err as Error).message);
@@ -112,7 +112,7 @@ struct Index {
 
   private async deleteRule(rule: ReplaceRule): Promise<void> {
     try {
-      await AppServices.replaceRules.delete(rule.id);
+      await AppModule.replaceRules.delete(rule.id);
       await this.loadReplaceRules();
       this.showToast('已删除');
     } catch (err) {
@@ -124,9 +124,9 @@ struct Index {
   private async saveRule(rule: ReplaceRule): Promise<void> {
     try {
       if (rule.id === 0) {
-        await AppServices.replaceRules.insert(rule);
+        await AppModule.replaceRules.insert(rule);
       } else {
-        await AppServices.replaceRules.update(rule);
+        await AppModule.replaceRules.update(rule);
       }
       await this.loadReplaceRules();
       this.showToast('已保存');
@@ -196,9 +196,9 @@ struct Index {
         this.showToast('未获取到应用上下文');
         return;
       }
-      const bookmarks: Bookmark[] = await AppServices.bookmarks.queryAll();
-      const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
-      const config = await AppServices.settings.loadReadConfig();
+      const bookmarks: Bookmark[] = await AppModule.bookmarks.queryAll();
+      const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
+      const config = await AppModule.settings.loadReadConfig();
       const saved: string | null =
         await BackupService.exportToFile(host as common.UIAbilityContext, BackupService.build(bookmarks, rules, config));
       this.showToast(saved === null ? '已取消' : '备份已导出');
@@ -232,15 +232,15 @@ struct Index {
         this.showToast('备份里没有可用数据');
         return;
       }
-      await AppServices.replaceRules.deleteAll();
+      await AppModule.replaceRules.deleteAll();
       for (const rule of data.replaceRules) {
-        await AppServices.replaceRules.insert(rule);
+        await AppModule.replaceRules.insert(rule);
       }
-      // 分组必须先入库：BookGroupRepository.insert 不保留上游 groupId（本地自增），
+      // 分组必须先入库：BookGroupDao.insert 不保留上游 groupId（本地自增），
       // 书里的 group 得跟着换成新 id，否则导入的书全都落不到原分组。
       const groupIds: Map<number, number> = new Map<number, number>();
       for (const group of data.groups) {
-        const localGroupId: number = await AppServices.bookGroups.insert(group);
+        const localGroupId: number = await AppModule.bookGroups.insert(group);
         groupIds.set(group.groupId, localGroupId);
       }
       // 书与书签都是 INSERT OR REPLACE：bookUrl 唯一、书签主键是 time，
@@ -249,28 +249,28 @@ struct Index {
         const mappedGroupId: number | undefined = groupIds.get(book.group);
         // 内置分组（在读/未读/本地…，负 id）或分组没进备份时落到「全部」
         book.group = mappedGroupId === undefined ? 0 : mappedGroupId;
-        await AppServices.books.insert(book);
+        await AppModule.books.insert(book);
       }
       for (const bookmark of data.bookmarks) {
-        await AppServices.bookmarks.insert(bookmark);
+        await AppModule.bookmarks.insert(bookmark);
       }
       // 划线笔记同样是 INSERT OR REPLACE（主键 time），重复导入同一份备份只会覆盖；
       // bookUrl 已在解析阶段按书名 + 作者补齐（上游经典备份没有这一列）。
       for (const marking of data.markings) {
-        await AppServices.markings.insert(marking);
+        await AppModule.markings.insert(marking);
       }
       // 书源按 bookSourceUrl 去重：库里已有则整行覆盖（备份里带着源的最新配置），没有才插入。
       // 不做 deleteAll：上游 Restore 对 bookSource.json 的语义就是逐条 insert(REPLACE)，
       // 备份里没有的源（用户后来新增的）必须保留。
       const sourceResult: BookSourceImportResult =
-        await BookSourceImport.importList(data.bookSources, AppServices.bookSources);
-      await AppServices.txtTocRules.deleteAll();
+        await BookSourceImport.importList(data.bookSources, AppModule.bookSources);
+      await AppModule.txtTocRules.deleteAll();
       for (const tocRule of data.txtTocRules) {
-        await AppServices.txtTocRules.insert(tocRule);
+        await AppModule.txtTocRules.insert(tocRule);
       }
       // readConfig 为 null 表示备份里没有这份配置，此时不能拿默认值覆盖用户当前排版
       if (data.readConfig !== null) {
-        await AppServices.settings.saveReadConfig(data.readConfig);
+        await AppModule.settings.saveReadConfig(data.readConfig);
         this.readConfig = data.readConfig;
       }
       await this.loadGroups();
@@ -306,15 +306,15 @@ struct Index {
         return;
       }
       const data = BackupService.parse(text);
-      await AppServices.bookmarks.deleteAll();
-      await AppServices.replaceRules.deleteAll();
+      await AppModule.bookmarks.deleteAll();
+      await AppModule.replaceRules.deleteAll();
       for (const bm of data.bookmarks) {
-        await AppServices.bookmarks.insert(bm);
+        await AppModule.bookmarks.insert(bm);
       }
       for (const rule of data.replaceRules) {
-        await AppServices.replaceRules.insert(rule);
+        await AppModule.replaceRules.insert(rule);
       }
-      await AppServices.settings.saveReadConfig(data.readConfig);
+      await AppModule.settings.saveReadConfig(data.readConfig);
       this.readConfig = data.readConfig;
       this.showToast('已恢复 ' + data.bookmarks.length.toString() + ' 条书签、' + data.replaceRules.length.toString() + ' 条规则');
     } catch (err) {
@@ -373,8 +373,8 @@ struct Index {
         this.showToast('初始化失败：未获取到应用上下文');
         return;
       }
-      await AppServices.init(host as common.UIAbilityContext);
-      this.readConfig = await AppServices.settings.loadReadConfig();
+      await AppModule.init(host as common.UIAbilityContext);
+      this.readConfig = await AppModule.settings.loadReadConfig();
       await this.reload();
     } catch (err) {
       Logger.error('initServices failed: ' + JSON.stringify(err));
@@ -386,7 +386,7 @@ struct Index {
 
   private async reload(): Promise<void> {
     try {
-      const list: Book[] = await AppServices.books.queryAll();
+      const list: Book[] = await AppModule.books.getAll();
       this.allBooks = this.sortBooks(list);
       await this.loadGroups();
       this.applyGroupFilter();
@@ -411,7 +411,7 @@ struct Index {
 
   private async loadGroups(): Promise<void> {
     try {
-      this.groups = await AppServices.bookGroups.queryAll();
+      this.groups = await AppModule.bookGroups.queryAll();
     } catch (err) {
       Logger.error('loadGroups failed: ' + (err as Error).message);
       this.groups = [];
@@ -450,7 +450,7 @@ struct Index {
       const book: Book = Book.copyOf(this.editTarget);
       book.name = name;
       book.author = this.editAuthor.trim();
-      await AppServices.books.update(book);
+      await AppModule.books.update(book);
       this.activeSheet = 0;
       await this.reload();
       this.showToast('已保存');
@@ -467,7 +467,7 @@ struct Index {
 
   private async loadTocRules(): Promise<void> {
     try {
-      this.tocRules = await AppServices.txtTocRules.queryAll();
+      this.tocRules = await AppModule.txtTocRules.queryAll();
     } catch (err) {
       Logger.error('loadTocRules failed: ' + (err as Error).message);
       this.showToast('分章规则加载失败');
@@ -476,7 +476,7 @@ struct Index {
 
   private async toggleTocRule(rule: TxtTocRule): Promise<void> {
     try {
-      await AppServices.txtTocRules.setEnabled(rule.id, !rule.enable);
+      await AppModule.txtTocRules.setEnabled(rule.id, !rule.enable);
       await this.loadTocRules();
     } catch (err) {
       Logger.error('toggleTocRule failed: ' + (err as Error).message);
@@ -486,7 +486,7 @@ struct Index {
 
   private async deleteTocRule(rule: TxtTocRule): Promise<void> {
     try {
-      await AppServices.txtTocRules.delete(rule.id);
+      await AppModule.txtTocRules.delete(rule.id);
       await this.loadTocRules();
       this.showToast('已删除');
     } catch (err) {
@@ -502,7 +502,7 @@ struct Index {
   /** 把当前书移到指定分组 */
   private async moveToGroup(groupId: number): Promise<void> {
     try {
-      await AppServices.bookGroups.moveBook(this.currentBook.bookUrl, groupId);
+      await AppModule.bookGroups.moveBook(this.currentBook.bookUrl, groupId);
       this.activeSheet = 0;
       await this.reload();
       this.showToast('已移动');
@@ -526,7 +526,7 @@ struct Index {
       const group: BookGroup = new BookGroup();
       group.groupName = name;
       group.order = this.groups.length;
-      await AppServices.bookGroups.insert(group);
+      await AppModule.bookGroups.insert(group);
       this.activeSheet = 0;
       await this.loadGroups();
       this.showToast('已创建分组');
@@ -557,7 +557,7 @@ struct Index {
     this.infoVisible = true;
     this.infoLoading = true;
     try {
-      this.infoChapters = await AppServices.chapters.queryAll(book.bookUrl);
+      this.infoChapters = await AppModule.chapters.getChapterList(book.bookUrl);
     } catch (err) {
       Logger.error('load chapters failed: ' + (err as Error).message);
       this.infoChapters = [];
@@ -565,7 +565,7 @@ struct Index {
       this.infoLoading = false;
     }
     if (this.infoChapters.length === 0) {
-      if (AppServices.isLocalBook(this.currentBook)) {
+      if (AppModule.isLocalBook(this.currentBook)) {
         // 本地书目录为空多半是「文件不在鸿蒙端能读的位置」（详见 emptyLocalTocHint），
         // 重解析也只会再得到 0 章：直接说清原因，别留一个「目录 0 章」的空态。
         const hint: string = Index.emptyLocalTocHint(this.currentBook);
@@ -604,7 +604,7 @@ struct Index {
     // 拉目录是网络请求，期间用户可能已经切到别的书：回来先核对，别把 A 的目录贴到 B 的详情页上
     const bookUrl: string = this.currentBook.bookUrl;
     try {
-      const parser = AppServices.parserOf(this.currentBook);
+      const parser = AppModule.parserOf(this.currentBook);
       const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
       if (this.currentBook.bookUrl !== bookUrl) {
         return [];
@@ -714,12 +714,12 @@ struct Index {
       const previousTitle: string = this.progressChapterTitle();
       // 旧章节数必须在覆盖 totalChapterNum 之前取：上游用它做「旧 N 章 -> 新 M 章」比例换算
       const previousChapterCount: number = this.currentBook.totalChapterNum;
-      // 旧侧（进度下标 / 旧章节数）也换成「可读章节」口径：ChapterLocator 用两者做比例换算，
+      // 旧侧（进度下标 / 旧章节数）也换成「可读章节」口径：BookHelp 用两者做比例换算，
       // 新候选已经滤掉卷，旧侧若还带着卷，比例会整体偏大、±10 章窗口可能错过真正的章。
       // 目录没加载出来时这两个值取不到，退回上游口径（进度下标 + totalChapterNum）。
       const oldReadableOrdinal: number = this.previousReadableOrdinal();
       const oldReadableCount: number = this.previousReadableCount();
-      const parser = AppServices.parserOf(this.currentBook);
+      const parser = AppModule.parserOf(this.currentBook);
       const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
       if (chapters.length === 0) {
         this.showToast('没有解析出章节');
@@ -727,12 +727,12 @@ struct Index {
       }
       // 在线解析器在 parseChapters 内部已经写库（见 service/OnlineBookParser.ets 文件头），
       // 这里再 replaceAll 一遍等于把 1700+ 行删掉重插两次；本地书仍由调用方负责落库。
-      if (AppServices.isLocalBook(this.currentBook)) {
-        await AppServices.chapters.replaceAll(this.currentBook.bookUrl, chapters);
+      if (AppModule.isLocalBook(this.currentBook)) {
+        await AppModule.chapters.insert(this.currentBook.bookUrl, chapters);
       }
       const book: Book = Book.copyOf(this.currentBook);
       // 章节定位只认「可读章节」：卷没有正文，留在候选里会把进度定位到空章上。
-      // ChapterLocator 是翻译产物、算法不动，只在调用侧把卷从候选里滤掉；
+      // BookHelp 是翻译产物、算法不动，只在调用侧把卷从候选里滤掉；
       // 它返回的是可读序号，再映射回真实章节下标（chapter.index）写回进度。
       const readableChapters: BookChapter[] = [];
       const readableTitles: string[] = [];
@@ -748,7 +748,7 @@ struct Index {
       book.totalChapterNum = chapters.length;
       book.latestChapterTitle = chapters[chapters.length - 1].title;
       // 上游 BookHelp.getDurChapter：第 N 章序号兜底 + 旧/新章节数比例换算 + 正负 10 章窗口 Jaccard(0.96)
-      const relocatedReadable: number = relocateChapterIndex(
+      const relocatedReadable: number = BookHelp.relocateChapterIndex(
         oldReadableOrdinal >= 0 ? oldReadableOrdinal : book.durChapterIndex,
         previousTitle,
         readableTitles,
@@ -765,7 +765,7 @@ struct Index {
         // 旧目录没加载出来、没有可用的旧标题：保持原行为，只把越界 index 收敛到第一个可读章节
         book.durChapterIndex = firstReadable;
       }
-      await AppServices.books.update(book);
+      await AppModule.books.update(book);
       this.currentBook = book;
       this.infoChapters = chapters;
       if (relocated >= 0) {
@@ -778,7 +778,7 @@ struct Index {
     } catch (err) {
       Logger.error('reparseChapters failed: ' + (err as Error).message);
       // 在线书的失败原因（找不到书源 / 只有 JS 规则 / 网络失败）要说到具体，不能只说「失败」
-      this.showToast(AppServices.isLocalBook(this.currentBook)
+      this.showToast(AppModule.isLocalBook(this.currentBook)
         ? '重新解析失败'
         : OnlineBookParser.describe(err as Error));
     } finally {
@@ -791,10 +791,10 @@ struct Index {
     try {
       const book: Book = Book.copyOf(this.currentBook);
       if (book.readConfig === null) {
-        book.readConfig = new BookReadConfig();
+        book.readConfig = new ReadConfig();
       }
       book.readConfig.reSegment = enabled;
-      await AppServices.books.update(book);
+      await AppModule.books.update(book);
       this.currentBook = book;
       this.showToast(enabled ? '已开启段落重排' : '已关闭段落重排');
     } catch (err) {
@@ -816,7 +816,7 @@ struct Index {
 
   private async openBook(book: Book): Promise<void> {
     try {
-      this.readConfig = await AppServices.settings.loadReadConfig();
+      this.readConfig = await AppModule.settings.loadReadConfig();
     } catch (err) {
       Logger.error('loadReadConfig failed: ' + JSON.stringify(err));
     }
@@ -842,7 +842,7 @@ struct Index {
     }
     this.loading = true;
     try {
-      const importedList: Book[] = await AppServices.importer.importLocalBooks();
+      const importedList: Book[] = await AppModule.importer.importLocalBooks();
       if (importedList.length === 1) {
         await this.reload();
         this.showToast('已导入《' + importedList[0].name + '》');
@@ -881,8 +881,8 @@ struct Index {
 
   private async deleteBook(book: Book): Promise<void> {
     try {
-      await AppServices.books.delete(book.bookUrl);
-      await AppServices.chapters.deleteByBook(book.bookUrl);
+      await AppModule.books.delete(book.bookUrl);
+      await AppModule.chapters.delByBook(book.bookUrl);
       this.infoVisible = false;
       await this.reload();
       this.showToast('已删除《' + book.name + '》');

@@ -10,8 +10,8 @@
  *   - 因此 `start`/`end` 现在是「上游语义位」，解析器迁到上游模型前不写入；
  *     已落库数据的 `start`/`end` 为 null，读正文仍走 url/endPos。
  *
- * 新增字段只做加法：DB 侧见 data/DbHelper.ets 的 chapters 建表与 guarded ALTER，
- * data/ChapterRepositoryImpl.ets 的列清单同步。
+ * 新增字段只做加法：DB 侧见 data/AppDatabase.ets 的 chapters 建表与 guarded ALTER，
+ * data/BookChapterDaoImpl.ets 的列清单同步。
  */
 export class BookChapter {
   /** 章节地址；TXT 本地书当前放正文字节起始偏移（见文件头说明） */

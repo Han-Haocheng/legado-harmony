@@ -1,4 +1,4 @@
-import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 
@@ -20,10 +20,10 @@ import { AppTheme, ThemeColors } from './Theme';
  * 菜单图标与主题包列表这些 @Transient / 无渲染通道的字段。
  *
  * 两条硬约束：
- *   - ArkUI `@Prop` 深拷贝只保留数据字段、丢掉类原型，所以 `ReadConfig` 的访问器别名
+ *   - ArkUI `@Prop` 深拷贝只保留数据字段、丢掉类原型，所以 `ReadBookConfig` 的访问器别名
  *     （fontSize/lineHeight/pagePadding/showChapterTitle）与实例方法
  *     （isTitleSizeRelative/resolvedTitleSizeSp）在这里一律读不到，只能按真实字段就地重算。
- *   - 每次修改都 `ReadConfig.copyOf` 出一份新实例交给父组件持久化，绝不原地改 @Prop 的字段。
+ *   - 每次修改都 `ReadBookConfig.copyOf` 出一份新实例交给父组件持久化，绝不原地改 @Prop 的字段。
  */
 
 /** 翻页方式。取值与上游 constant/PageAnim.kt 逐项对应，顺序与上游菜单一致。 */
@@ -142,8 +142,8 @@ const SWATCH_TEXT: number = 1;
 
 @Component
 export struct SettingsSheet {
-  @Prop config: ReadConfig;
-  onChange: (config: ReadConfig) => void = () => {};
+  @Prop config: ReadBookConfig;
+  onChange: (config: ReadBookConfig) => void = () => {};
   onClose: () => void = () => {};
 
   // ---------------------------------------------------------------- 基础
@@ -166,7 +166,7 @@ export struct SettingsSheet {
     return '浅色';
   }
 
-  private commit(next: ReadConfig): void {
+  private commit(next: ReadBookConfig): void {
     this.config = next;
     this.onChange(next);
   }
@@ -352,7 +352,7 @@ export struct SettingsSheet {
     if (size === this.config.textSize) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.textSize = size;
     this.commit(next);
   }
@@ -361,7 +361,7 @@ export struct SettingsSheet {
     if (tenths === this.config.lineSpacingExtra) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.lineSpacingExtra = tenths;
     this.commit(next);
   }
@@ -370,7 +370,7 @@ export struct SettingsSheet {
     if (tenths === this.config.paragraphSpacing) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.paragraphSpacing = tenths;
     this.commit(next);
   }
@@ -384,7 +384,7 @@ export struct SettingsSheet {
     for (let i = 0; i < count; i++) {
       indent += '\u3000';
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.paragraphIndent = indent;
     this.commit(next);
   }
@@ -394,7 +394,7 @@ export struct SettingsSheet {
     if (value === this.spacingOf(kind)) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     if (kind === SLIDER_PADDING_TOP) {
       next.paddingTop = value;
     } else if (kind === SLIDER_PADDING_BOTTOM) {
@@ -439,7 +439,7 @@ export struct SettingsSheet {
       return;
     }
     const relative: boolean = this.isTitleSizeRelative();
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.titleSize = size;
     next.titleSizeRelative = relative;
     this.commit(next);
@@ -450,7 +450,7 @@ export struct SettingsSheet {
       return;
     }
     const resolved: number = this.resolvedTitleSizeSp();
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.titleSizeRelative = isOn;
     if (isOn) {
       next.titleSize = Math.max(0, Math.min(24, resolved - next.textSize));
@@ -522,7 +522,7 @@ export struct SettingsSheet {
     if (theme === this.config.theme) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.theme = theme;
     this.commit(next);
   }
@@ -531,7 +531,7 @@ export struct SettingsSheet {
     if (mode === this.config.titleMode) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.titleMode = mode;
     this.commit(next);
   }
@@ -540,7 +540,7 @@ export struct SettingsSheet {
     if (weight === this.config.textBold) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.textBold = weight;
     this.commit(next);
   }
@@ -549,7 +549,7 @@ export struct SettingsSheet {
     if (anim === this.config.pageAnim) {
       return;
     }
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     next.pageAnim = anim;
     this.commit(next);
   }
@@ -589,7 +589,7 @@ export struct SettingsSheet {
       return;
     }
     const hex: string = list[index].value;
-    const next: ReadConfig = ReadConfig.copyOf(this.config);
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
     if (kind === SWATCH_BG) {
       if (this.isNight()) {
         next.bgStrNight = hex;

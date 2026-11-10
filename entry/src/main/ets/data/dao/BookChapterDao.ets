@@ -1,17 +1,21 @@
 import { BookChapter } from '../entities/BookChapter';
 
 /**
- * 章节存储契约。实现见 data/ChapterRepositoryImpl.ets。
+ * 章节存储契约（上游 data/dao/BookChapterDao.kt）。实现见 data/BookChapterDaoImpl.ets。
+ *
+ * 方法名对齐上游：getChapterList / getChapter / insert / delByBook / getChapterCacheInfoList。
+ * 与上游的签名差异（属批 4）：上游是 Room 同步 / Flow 形态，本端统一 Promise；
+ * getChapterCacheInfoList 上游返回 List<BookChapterCacheInfo>，本端返回按 bookUrl 分组的目录骨架。
  */
-export interface ChapterRepository {
+export interface BookChapterDao {
   /** 覆盖式写入整本书的章节目录 */
-  replaceAll(bookUrl: string, chapters: BookChapter[]): Promise<void>;
+  insert(bookUrl: string, chapters: BookChapter[]): Promise<void>;
 
-  queryAll(bookUrl: string): Promise<BookChapter[]>;
+  getChapterList(bookUrl: string): Promise<BookChapter[]>;
 
-  queryByIndex(bookUrl: string, index: number): Promise<BookChapter | null>;
+  getChapter(bookUrl: string, index: number): Promise<BookChapter | null>;
 
-  deleteByBook(bookUrl: string): Promise<void>;
+  delByBook(bookUrl: string): Promise<void>;
 
   /**
    * 卷标记投影：bookUrl → 按 chapter_index 升序的目录骨架，只填 index 与 isVolume。
@@ -19,5 +23,5 @@ export interface ChapterRepository {
    * 可读序号（见 service/ChapterOrder.ets）；整本目录的标题等展示列不需要。
    * 没解析过目录的书不会出现在返回的 Map 里。
    */
-  queryVolumeMarks(bookUrls: string[]): Promise<Map<string, BookChapter[]>>;
+  getChapterCacheInfoList(bookUrls: string[]): Promise<Map<string, BookChapter[]>>;
 }

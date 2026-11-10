@@ -1,6 +1,7 @@
 // Kotlin 源: .refs/pag-exp/src/layout/ReaderPaginator.kt
 //
-// 转写约定见 model/ReaderPage.ts。此文件是逐行对照的移植，特别注意：
+// 转写约定见 model/ReaderPage.ts（含 Kotlin 嵌套类 -> 平铺名的映射表：ReaderElement.Text -> ReaderElementText 等）。
+// 此文件是逐行对照的移植，特别注意：
 //   1. 循环边界（until / .. / downTo）、早退条件、比较运算符（> vs >=）原样保留。
 //   2. 浮点累加点全部标了 // F32:，需要时在那一处套 Math.fround 即可对齐 Kotlin Float。
 //   3. Kotlin MutableList 的 += -> push；elements[i] = x 仍是下标赋值（就地改写）。

@@ -22,11 +22,11 @@
  *   字段值经自定义组件 SourceFieldRow 的 @Prop 下发，而不是经 @Builder 参数按值传递 —— @Builder
  *   按值参数不保证刷新，@Prop 是单向下发、父组件状态一变就会更新。
  *
- * 读写成对：进入时 getByUrl 取整行（新建则不取），保存时 upsert；主键改名走「先写新 URL 再删旧行」，
+ * 读写成对：进入时 getBookSource 取整行（新建则不取），保存时 upsert；主键改名走「先写新 URL 再删旧行」，
  * 与上游 BookSourceEditViewModel.kt:209-244 的 delete + insert 语义等价，但写失败不丢源。
  */
 import { BookInfoRule, BookSource, ContentRule, ExploreRule, SearchRule, TocRule } from '../data/entities/BookSource';
-import { AppServices } from '../service/AppServices';
+import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
 
@@ -239,7 +239,7 @@ export struct BookSourceEditView {
         this.originalUrl = '';
         this.fillRules(this.form);
       } else {
-        const loaded: BookSource | null = await AppServices.bookSources.getByUrl(this.sourceUrl);
+        const loaded: BookSource | null = await AppModule.bookSources.getBookSource(this.sourceUrl);
         if (loaded === null) {
           this.toast('书源不存在或已被删除');
           this.onBack();
@@ -373,10 +373,10 @@ export struct BookSourceEditView {
     }
     this.saving = true;
     try {
-      await AppServices.bookSources.upsert(source);
+      await AppModule.bookSources.upsert(source);
       const oldUrl: string = this.originalUrl;
       if (oldUrl.length > 0 && oldUrl !== source.bookSourceUrl) {
-        await AppServices.bookSources.delete(oldUrl);
+        await AppModule.bookSources.delete(oldUrl);
       }
       this.originalUrl = source.bookSourceUrl;
       this.baselineJson = BookSource.toJson(source);

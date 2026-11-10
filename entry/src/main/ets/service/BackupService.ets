@@ -6,7 +6,7 @@ import { Book } from '../data/entities/Book';
 import { Bookmark } from '../data/entities/Bookmark';
 import { BookMarking } from '../data/entities/BookMarking';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
-import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { BookGroup } from '../data/entities/BookGroup';
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { BookSource } from '../data/entities/BookSource';
@@ -60,11 +60,11 @@ export class AndroidBackupData {
   /**
    * 阅读排版配置；readConfig.json 缺失或为空列表时为 null。
    *
-   * 用 null 而不是一份默认 ReadConfig 表示「没有」：上游可以不备份 readConfig
+   * 用 null 而不是一份默认 ReadBookConfig 表示「没有」：上游可以不备份 readConfig
    * （BackupConfig.backupIgnoreReadConfig），此时若拿默认值写库，会把用户当前的排版
    * 覆盖成出厂默认。调用方据此决定要不要 saveReadConfig。
    */
-  readConfig: ReadConfig | null = null;
+  readConfig: ReadBookConfig | null = null;
 }
 
 /**
@@ -80,7 +80,7 @@ export class BackupData {
   exportedAt: number = 0;
   bookmarks: Bookmark[] = [];
   replaceRules: ReplaceRule[] = [];
-  readConfig: ReadConfig = new ReadConfig();
+  readConfig: ReadBookConfig = new ReadBookConfig();
 }
 
 /**
@@ -97,13 +97,13 @@ export class BackupData {
  */
 export class BackupService {
   /** 组装备份数据 */
-  static build(bookmarks: Bookmark[], rules: ReplaceRule[], config: ReadConfig): BackupData {
+  static build(bookmarks: Bookmark[], rules: ReplaceRule[], config: ReadBookConfig): BackupData {
     const data = new BackupData();
     data.version = BACKUP_VERSION;
     data.exportedAt = Date.now();
     data.bookmarks = bookmarks;
     data.replaceRules = rules;
-    data.readConfig = ReadConfig.copyOf(config);
+    data.readConfig = ReadBookConfig.copyOf(config);
     return data;
   }
 
@@ -326,8 +326,8 @@ export class BackupService {
       data.txtTocRules = RestoreDataParser.txtTocRules(text);
     } else {
       // 只剩 readConfig.json：空列表 = 备份里没有排版，保持 null 并记 skipped，
-      // 调用方据此不写库（不要写默认 ReadConfig 覆盖用户当前排版）
-      const config: ReadConfig | null = RestoreDataParser.readConfig(text);
+      // 调用方据此不写库（不要写默认 ReadBookConfig 覆盖用户当前排版）
+      const config: ReadBookConfig | null = RestoreDataParser.readConfig(text);
       if (config === null) {
         data.skipped.push(fileName + '（空列表）');
         return;
@@ -349,8 +349,8 @@ export class BackupService {
   }
 
   /** 旧版单文件 JSON 备份的排版兜底（与 ZIP 路径的 RestoreDataParser.readConfig 无关） */
-  private static normalizeConfig(raw: ReadConfig | undefined): ReadConfig {
-    const config = new ReadConfig();
+  private static normalizeConfig(raw: ReadBookConfig | undefined): ReadBookConfig {
+    const config = new ReadBookConfig();
     if (raw === undefined || raw === null) {
       return config;
     }

@@ -9,7 +9,7 @@
 // ArkTS 版（.ets）与本文件的唯一差别是 import 路径不带 .ts 后缀。
 
 import { ReplaceRule } from "../data/entities/ReplaceRule";
-import { compileRuleRegex } from "./RegexCompat";
+import { compileRuleRegex } from "./JavaRegexCompat";
 
 /**
  * Kotlin `Regex.replace(input, replacement)` 的等义实现（= Java Matcher.replaceAll 的字符串替换语义）。

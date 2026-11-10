@@ -1,10 +1,10 @@
-import { ReadConfig } from '../../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 
 /**
- * 阅读设置存储契约。实现见 data/SettingsRepositoryImpl.ets。
+ * 阅读设置存储契约。实现见 data/AppConfigStoreDaoImpl.ets。
  */
-export interface SettingsRepository {
-  loadReadConfig(): Promise<ReadConfig>;
+export interface AppConfigStoreDao {
+  loadReadConfig(): Promise<ReadBookConfig>;
 
-  saveReadConfig(config: ReadConfig): Promise<void>;
+  saveReadConfig(config: ReadBookConfig): Promise<void>;
 }

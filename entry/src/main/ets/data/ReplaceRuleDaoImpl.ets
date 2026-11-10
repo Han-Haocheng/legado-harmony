@@ -1,6 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
 import { ReplaceRule, ReplaceRuleInit } from './entities/ReplaceRule';
-import { ReplaceRuleRepository } from './dao/ReplaceRuleDao';
+import { ReplaceRuleDao } from './dao/ReplaceRuleDao';
 import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string =
@@ -8,17 +8,17 @@ const COLUMNS: string =
   'exclude_scope, is_enabled, is_regex, timeout_millisecond, sort_order';
 
 /**
- * replace_rules 表的 RDB 实现。字段命名与 DbHelper 的建表语句一一对应：
+ * replace_rules 表的 RDB 实现。字段命名与 AppDatabase 的建表语句一一对应：
  * group 是 SQL 保留字，落库列名用 rule_group。
  */
-export class ReplaceRuleRepositoryImpl implements ReplaceRuleRepository {
+export class ReplaceRuleDaoImpl implements ReplaceRuleDao {
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {
     this.store = store;
   }
 
-  async queryAll(): Promise<ReplaceRule[]> {
+  async getAll(): Promise<ReplaceRule[]> {
     const rs: relationalStore.ResultSet =
       await this.store.querySql('SELECT ' + COLUMNS + ' FROM replace_rules ORDER BY sort_order ASC, id ASC');
     const list: ReplaceRule[] = [];

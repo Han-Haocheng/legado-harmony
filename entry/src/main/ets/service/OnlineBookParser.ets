@@ -4,7 +4,7 @@ import { BookSource } from '../data/entities/BookSource';
 import { BookParser } from './BookParser';
 import { Logger } from '../utils/AppLog';
 import { BookRepository } from '../data/repository/BookRepository';
-import { ChapterRepository } from '../data/dao/BookChapterDao';
+import { BookChapterDao } from '../data/dao/BookChapterDao';
 import { BookSourceRepository } from '../data/repository/BookSourceRepository';
 import {
   BookInfo,
@@ -48,7 +48,7 @@ export class OnlineBookParser implements BookParser {
   private static readonly MAX_ERROR_TEXT: number = 80;
 
   private readonly sources: BookSourceRepository;
-  private readonly chapterRepo: ChapterRepository;
+  private readonly chapterRepo: BookChapterDao;
   private readonly bookRepo: BookRepository;
   private readonly scheduler: SourceScheduler;
 
@@ -56,7 +56,7 @@ export class OnlineBookParser implements BookParser {
    * scheduler 只在离线验证（.refs/source-scheduler/）时替换成读本地 HTML 的实现；
    * 真机走默认的 HttpFetcher。
    */
-  constructor(sources: BookSourceRepository, chapterRepo: ChapterRepository, bookRepo: BookRepository,
+  constructor(sources: BookSourceRepository, chapterRepo: BookChapterDao, bookRepo: BookRepository,
     scheduler: SourceScheduler = new SourceScheduler()) {
     this.sources = sources;
     this.chapterRepo = chapterRepo;
@@ -85,7 +85,7 @@ export class OnlineBookParser implements BookParser {
       // 任何情况下都不能把「0 章」当成同步成功，否则详情页又回到「目录 0 章」。
       throw new OnlineBookException('书源没有解析出章节，规则可能已失效');
     }
-    await this.chapterRepo.replaceAll(book.bookUrl, chapters);
+    await this.chapterRepo.insert(book.bookUrl, chapters);
     await this.writeBackStats(book, chapters);
     Logger.info('在线目录已落库: ' + book.name + ' ' + chapters.length.toString() + ' 章 <- '
       + source.bookSourceName);
@@ -124,7 +124,7 @@ export class OnlineBookParser implements BookParser {
     if (origin.length === 0) {
       throw new OnlineBookException('这本书没有记录书源，无法获取' + action);
     }
-    const source: BookSource | null = await this.sources.getByUrl(origin);
+    const source: BookSource | null = await this.sources.getBookSource(origin);
     if (source === null) {
       throw new OnlineBookException('找不到该书源，可能已删除');
     }
@@ -158,7 +158,7 @@ export class OnlineBookParser implements BookParser {
     book.latestChapterTitle = latest.title;
     book.latestChapterTime = now;
     try {
-      const stored: Book | null = await this.bookRepo.queryByUrl(book.bookUrl);
+      const stored: Book | null = await this.bookRepo.getBook(book.bookUrl);
       if (stored === null) {
         return;
       }

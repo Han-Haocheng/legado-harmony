@@ -1,11 +1,11 @@
 import { relationalStore } from '@kit.ArkData';
 import { TxtTocRule } from './entities/TxtTocRule';
-import { TxtTocRuleRepository } from './dao/TxtTocRuleDao';
+import { TxtTocRuleDao } from './dao/TxtTocRuleDao';
 
 const COLUMNS: string = 'id, name, chapter_rule, volume_rule, example, serial_number, enable';
 
 /** txt_toc_rules 表的 RDB 实现。列名与上游实体字段一一对应。 */
-export class TxtTocRuleRepositoryImpl implements TxtTocRuleRepository {
+export class TxtTocRuleDaoImpl implements TxtTocRuleDao {
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {

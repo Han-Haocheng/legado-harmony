@@ -1,12 +1,12 @@
 import { relationalStore } from '@kit.ArkData';
 import { BookGroup } from './entities/BookGroup';
-import { BookGroupRepository } from './dao/BookGroupDao';
+import { BookGroupDao } from './dao/BookGroupDao';
 import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string = 'group_id, group_name, cover, sort_order, enable_refresh, show, book_sort, is_private';
 
 /** book_groups 表的 RDB 实现。列名与上游实体字段一一对应。 */
-export class BookGroupRepositoryImpl implements BookGroupRepository {
+export class BookGroupDaoImpl implements BookGroupDao {
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {

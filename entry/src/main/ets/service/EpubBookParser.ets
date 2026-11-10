@@ -130,12 +130,12 @@ class DirEpubSource implements EpubBookSource {
  * chapter.url 是 zip 内路径（manifest href 相对 OPF 解析后的结果，与上游 epublib 的 Resource.href 同口径），
  * 同一资源多章时带 '#fragment'。目录算法见 model/localBook/EpubFile.ets（上游 EpubFile.kt 294-427 的逐行转写），
  * fragment 截取见 service/epub/EpubFragmentText.ets。
- * 缓存目录由 ImportService 构造时通过 setCacheRoot 注入，保持 AppServices 无参构造契约。
+ * 缓存目录由 ImportService 构造时通过 setCacheRoot 注入，保持 AppModule 无参构造契约。
  */
 export class EpubBookParser implements BookParser {
   private static cacheRoot: string = '';
 
-  /** 注入应用缓存目录（AppServices 无参 new，故用静态注入） */
+  /** 注入应用缓存目录（AppModule 无参 new，故用静态注入） */
   static setCacheRoot(dir: string): void {
     EpubBookParser.cacheRoot = dir;
   }

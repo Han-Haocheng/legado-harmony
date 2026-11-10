@@ -4,7 +4,7 @@
  * JS / WebJs / XPath 模式显式抛 UnsupportedRuleModeException，不静默返回空串。
  */
 import { AnalyzeByJSoup } from './AnalyzeByJSoup';
-import { AnalyzeByJsonPath } from './AnalyzeByJSonPath';
+import { AnalyzeByJSonPath } from './AnalyzeByJSonPath';
 import { AnalyzeByRegex } from './AnalyzeByRegex';
 import { getAbsoluteURL, isJsonText, splitNotBlank, unescapeHtml4 } from '../../service/source/engine/Utils';
 import { elementsOuterHtml, isElement, outerHtmlOf } from '../../lib/jsoup/Dom';
@@ -116,7 +116,7 @@ export class AnalyzeRule {
   private isJSON: boolean = false;
   private isRegex: boolean = false;
   private analyzeByJSoupCache: AnalyzeByJSoup | null = null;
-  private analyzeByJsonPathCache: AnalyzeByJsonPath | null = null;
+  private analyzeByJsonPathCache: AnalyzeByJSonPath | null = null;
   private stringRuleCache: Map<string, SourceRule[]> = new Map<string, SourceRule[]>();
   private regexCache: Map<string, string | null> = new Map<string, string | null>();
   private loggedNonStandardJSON: boolean = false;
@@ -191,11 +191,11 @@ export class AnalyzeRule {
     return this.analyzeByJSoupCache;
   }
 
-  private getAnalyzeByJsonPath(o: Object): AnalyzeByJsonPath {
-    if (o !== this.content) return new AnalyzeByJsonPath(o);
+  private getAnalyzeByJsonPath(o: Object): AnalyzeByJSonPath {
+    if (o !== this.content) return new AnalyzeByJSonPath(o);
     const content = this.content;
-    if (content === null || content === undefined) return new AnalyzeByJsonPath(o);
-    if (this.analyzeByJsonPathCache === null) this.analyzeByJsonPathCache = new AnalyzeByJsonPath(content);
+    if (content === null || content === undefined) return new AnalyzeByJSonPath(o);
+    if (this.analyzeByJsonPathCache === null) this.analyzeByJsonPathCache = new AnalyzeByJSonPath(content);
     return this.analyzeByJsonPathCache;
   }
 

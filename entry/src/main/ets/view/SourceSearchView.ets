@@ -1,7 +1,7 @@
 import { BookSource, SearchRule } from '../data/entities/BookSource';
 import { Book } from '../data/entities/Book';
 import { BookType } from '../constant/BookType';
-import { AppServices } from '../service/AppServices';
+import { AppModule } from '../di/AppModule';
 import { UnsupportedRuleModeException } from '../model/analyzeRule/AnalyzeRule';
 import { BookInfo, SearchBook, SourceScheduler } from '../service/source/schedule/SourceScheduler';
 import { Logger } from '../utils/AppLog';
@@ -15,7 +15,7 @@ import { AppTheme, ThemeColors } from './Theme';
  *    同一本书在不同源的命中合成一组，组内展示去重后的源数量；首源用于取详情。
  *  - 不做按源分组布局、分页「加载更多」、内容质量检测、来源展开弹层（规格 §7 里的占位项，
  *    依赖未落地的在线搜索进度 / 抓正文链路）。
- *  - 不做「已加入书架」角标：加入书架前用 queryByUrl 挡住重复写入，避免 INSERT OR REPLACE
+ *  - 不做「已加入书架」角标：加入书架前用 getBook 挡住重复写入，避免 INSERT OR REPLACE
  *    把已有阅读进度冲掉。
  *
  * 并发：每源一个 SourceScheduler.search Promise，交给 Promise.allSettled 统一等待；
@@ -344,7 +344,7 @@ function sortGroups(groups: SearchGroup[], keyword: string): void {
 }
 
 /**
- * 搜书页（全屏）。数据全部由本组件通过 AppServices + SourceScheduler 取，
+ * 搜书页（全屏）。数据全部由本组件通过 AppModule + SourceScheduler 取，
  * 宿主只传主题与两个回调（返回 / 加入书架成功），避免 @Prop 深拷贝带来的原型问题。
  */
 @Component
@@ -427,7 +427,7 @@ export struct SourceSearchView {
 
   private async loadSources(): Promise<void> {
     try {
-      const list: BookSource[] = await AppServices.bookSources.queryEnabled();
+      const list: BookSource[] = await AppModule.bookSources.getAllEnabled();
       this.enabledSources = list;
       // 已选源可能被停用 / 删除：剔除失效项，避免「已选 N 个」但实际一个都没搜
       if (this.selectedUrls.length > 0) {
@@ -784,7 +784,7 @@ export struct SourceSearchView {
     }
     this.adding = true;
     try {
-      const existing: Book | null = await AppServices.books.queryByUrl(bookUrl);
+      const existing: Book | null = await AppModule.books.getBook(bookUrl);
       if (existing !== null) {
         this.toast('《' + this.detailName + '》已在书架');
         return;
@@ -811,7 +811,7 @@ export struct SourceSearchView {
       book.addTime = Date.now();
       book.lastCheckTime = Date.now();
       book.group = 0;
-      await AppServices.books.insert(book);
+      await AppModule.books.insert(book);
       Logger.info('add online book to shelf: ' + book.bookUrl + ' <- ' + book.origin);
       this.detailVisible = false;
       this.onAdded(book.name);

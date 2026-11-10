@@ -17,7 +17,7 @@ export class JsonPathUnsupportedError extends Error {
   }
 }
 
-export class AnalyzeByJsonPath {
+export class AnalyzeByJSonPath {
   constructor(json: Object) {
   }
 

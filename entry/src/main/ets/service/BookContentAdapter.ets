@@ -17,11 +17,10 @@ import { ReaderImagePathResolver, ReaderImageTags } from '../reader/model/Reader
  * 并按上游 ReplaceRuleDao 两条 SQL 的口径把规则切成「标题作用域」「正文作用域」。
  *
  * 为什么需要这一层（不放进 ContentProcessor.ets）：
- *   1. 上游 `Book.getUseReplaceRule` / `Book.getReSegment` 是实体方法，鸿蒙 Book 目前只有
- *      readConfig.useReplaceRule / readConfig.reSegment 字段，实体本身不在本次改动范围内；
- *      这里按上游实现逐行转写，避免在两个调用点各写一份而漂移。
+ *   1. 上游 `Book.getUseReplaceRule` / `Book.getReSegment` 是实体方法，批 2 已按上游搬回
+ *      data/entities/Book.ets；本层的 BookLikeAdapter 只做委托，不再各写一份。
  *   2. 上游规则由 DAO 过滤（isEnabled + scopeTitle/scopeContent + scope/excludeScope 含书名或书源），
- *      鸿蒙 ReplaceRuleRepository 只有 queryAll()，过滤必须在调用方做；
+ *      鸿蒙 ReplaceRuleDao 只有 getAll()，过滤必须在调用方做；
  *      阅读页与书内搜索必须用同一份过滤结果，否则两处正文不一致。
  *
  * 已知取舍（现状无对应设置项，先按「关闭」接线）：
@@ -43,24 +42,6 @@ const SETTINGS: SettingsSnapshot = {
   replaceEnableDefault: true,
 };
 
-/** 上游 Book.getUseReplaceRule：readConfig.useReplaceRule 优先，图片类 / 本地 epub 默认关闭净化 */
-export function bookUseReplaceRule(book: Book, defaultReplaceEnabled: boolean): boolean {
-  const useReplaceRule: boolean | null = book.readConfig === null ? null : book.readConfig.useReplaceRule;
-  if (useReplaceRule !== null) {
-    return useReplaceRule;
-  }
-  //图片类书源 epub本地 默认关闭净化
-  if (Book.isImage(book) || Book.isEpub(book)) {
-    return false;
-  }
-  return defaultReplaceEnabled;
-}
-
-/** 上游 Book.getReSegment：readConfig 为空等同于关闭 */
-export function bookReSegment(book: Book): boolean {
-  return book.readConfig !== null && book.readConfig.reSegment === true;
-}
-
 /**
  * 上游 BookLike 适配。ArkTS 的 arkts-no-untyped-obj-literals 不允许用对象字面量实现带方法的接口，
  * 所以这里用显式类把两个方法挂上去。
@@ -76,11 +57,11 @@ class BookLikeAdapter implements BookLike {
   }
 
   getUseReplaceRule(defaultReplaceEnabled: boolean): boolean {
-    return bookUseReplaceRule(this.book, defaultReplaceEnabled);
+    return this.book.getUseReplaceRule(defaultReplaceEnabled);
   }
 
   getReSegment(): boolean {
-    return bookReSegment(this.book);
+    return this.book.getReSegment();
   }
 }
 
@@ -227,7 +208,7 @@ const DEFAULT_PARAGRAPH_INDENT: string = '　　';
 /**
  * 按上游 `ContentProcessor.get(book)` 的构造口径装配一章的处理器。
  *
- * 规则读库留在调用方（管线本身同步）：`const rules = await AppServices.replaceRules.queryAll()`。
+ * 规则读库留在调用方（管线本身同步）：`const rules = await AppModule.replaceRules.getAll()`。
  * 阅读页与书内搜索都走这个工厂，保证两处正文的阶段与顺序完全一致（唯一可变量是下面的缩进参数）。
  *
  * **只对可读章节调用**：上游 `BookChapter.isVolume` 语义是「卷名，只是目录里的分组标题」，

@@ -1,6 +1,13 @@
 /**
  * URL 构造：书源规则串 -> 一次 HTTP 请求（url / method / body / charset / headers）。
  *
+ * 上游方法名对照（批 2 的 2.12 项：ArkTS 无构造函数重载，两个静态工厂顶替上游构造器；
+ * 真正的 I/O 在 help/http/HttpFetcher.ets，本类不产出 StrResponse，故不复刻 get()/getStrResponse() 之名）：
+ *   AnalyzeUrl(url, bookSource, ...)            构造      -> AnalyzeUrl.forUrl(source, url, baseUrl)
+ *   AnalyzeUrl(bookSource.searchUrl, key, page) 构造      -> AnalyzeUrl.forSearch(source, keyword, page)
+ *   getStrResponse() / getResponse() / getByteArray()   -> HttpFetcher#fetch(HttpRequestParams) -> HttpResult
+ *   类形态（实例 + get/getStrResponse）属批 4，届时两个 forX 会并入构造器。
+ *
  * 上游对照：model/analyzeRule/AnalyzeUrl.kt（约 1000 行，含 Rhino JS / webView / cookie / 重试 / DNS）。
  * L1a 只保留声明式部分，正好是书源里最常见的三种形态：
  *  1. 带模板的 searchUrl：'/search.php?q={{key}}&p={{page}}'（{{baseUrl}} / {{page+1}} 也走同一替换表）；

@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { BookSource } from '../data/entities/BookSource';
-import { AppServices } from '../service/AppServices';
+import { AppModule } from '../di/AppModule';
 import { BookSourceImport } from '../service/BookSourceImport';
 import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
@@ -23,7 +23,7 @@ const FILTER_DISABLED: number = 2;
 /**
  * 书源管理页：顶栏（返回 / 书源 / 导入）+ 全部/已启用/未启用分段 + 书源列表 + 底部统计。
  *
- * 数据经 AppServices.bookSources（BookSourceRepository）读写，与其它页面同一装配方式；列表项只读
+ * 数据经 AppModule.bookSources（BookSourceRepository）读写，与其它页面同一装配方式；列表项只读
  * bookSourceName / bookSourceUrl / bookSourceGroup / enabled / bookSourceType 这几个
  * 普通字段，不调用 BookSource 的实例方法，因此 @Prop 深拷贝丢原型不会影响渲染。
  * 开关与删除都以「仓储写成功 → 重新 queryAll → 整体替换数组」收尾，避免 @State 数组
@@ -61,7 +61,7 @@ export struct BookSourceView {
   private async loadSources(): Promise<void> {
     this.loading = true;
     try {
-      const all: BookSource[] = await AppServices.bookSources.queryAll();
+      const all: BookSource[] = await AppModule.bookSources.getAll();
       this.reloadTick = this.reloadTick + 1;
       this.sources = all;
     } catch (err) {
@@ -151,7 +151,7 @@ export struct BookSourceView {
 
   private async toggleEnabled(source: BookSource, isOn: boolean): Promise<void> {
     try {
-      await AppServices.bookSources.setEnabled(source.bookSourceUrl, isOn);
+      await AppModule.bookSources.setEnabled(source.bookSourceUrl, isOn);
       await this.loadSources();
     } catch (err) {
       Logger.error('toggle book source failed: ' + (err as Error).message);
@@ -186,7 +186,7 @@ export struct BookSourceView {
 
   private async deleteSource(source: BookSource): Promise<void> {
     try {
-      await AppServices.bookSources.delete(source.bookSourceUrl);
+      await AppModule.bookSources.delete(source.bookSourceUrl);
       await this.loadSources();
       this.toast('已删除');
     } catch (err) {
@@ -220,7 +220,7 @@ export struct BookSourceView {
         this.toast('文件内容为空');
         return;
       }
-      const result = await BookSourceImport.importText(text, AppServices.bookSources);
+      const result = await BookSourceImport.importText(text, AppModule.bookSources);
       this.toast('新增 ' + result.inserted.toString() + ' / 更新 ' + result.updated.toString()
         + ' / 跳过 ' + result.skipped.toString() + ' / 失败 ' + result.failed.toString());
       await this.loadSources();
