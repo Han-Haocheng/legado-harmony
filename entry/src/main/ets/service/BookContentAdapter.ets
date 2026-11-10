@@ -24,7 +24,8 @@ import {
  *      阅读页与书内搜索必须用同一份过滤结果，否则两处正文不一致。
  *
  * 已知取舍（现状无对应设置项，先按「关闭」接线）：
- *   - chineseConverterType = 0：不做简繁转换（上游读 ReadBookConfig.chineseConverterType）。
+ *   - chineseConverterType = 0：不做简繁转换（上游 ContentProcessor.captureSettings() 读的是
+ *     `ReadSettingsGateway.currentSettings.chineseConverterType`，即 ReadSettings，不是旧的 ReadBookConfig）。
  *   - adaptSpecialStyle = false：不启用 `[newpage]` / `<usehtml>` 特殊排版（上游读阅读设置）。
  *   - replaceEnableDefault = true：书没有单独设置时默认启用净化（上游读 OtherSettings）。
  *
@@ -238,18 +239,34 @@ class ImageTagFreeContentProcessor extends ContentProcessor {
 }
 
 /**
+ * 缺省首行缩进：上游 ReadBookConfig.ParagraphIndent 的默认值（两个全角空格）。
+ * 调用方不传 paragraphIndent 时用它，行为与参数化之前一致。
+ */
+const DEFAULT_PARAGRAPH_INDENT: string = '　　';
+
+/**
  * 按上游 `ContentProcessor.get(book)` 的构造口径装配一章的处理器。
  *
  * 规则读库留在调用方（管线本身同步）：`const rules = await AppServices.replaceRules.queryAll()`。
- * 阅读页与书内搜索都走这个工厂，保证两处正文完全一致。
+ * 阅读页与书内搜索都走这个工厂，保证两处正文的阶段与顺序完全一致（唯一可变量是下面的缩进参数）。
  *
  * 其余参数对应上游平台边界：鸿蒙没有下载阶段 → removeSameTitleCache 为空集、chapterFileName 无意义；
  * 没有简繁词典 → chineseConverter = null（type 为 0 时本来也不会调用）。
  *
+ * 首行缩进走 `paragraphIndent` 参数（上游 `paragraphIndent ?: ReadBookConfig.paragraphIndent` 的同口径）：
+ * 缩进是管线阶段 0 拼在每段行首的真实字符，渲染层没有对应通道（ArkUI 的 Text 不吃 text-indent），
+ * 只能由调用方把阅读设置传进来。传空串表示不缩进；不传则沿用旧默认值 `DEFAULT_PARAGRAPH_INDENT`
+ * （书内搜索 `BookSearchService` 目前不传；它的片段本来就用 `\s+` 归一化空白，缩进差异不会露到界面上）。
+ *
  * 返回的是 ImageTagFreeContentProcessor：内核阶段与 ContentProcessor 完全一致，只在最后剥掉
  * 鸿蒙渲染不了的 `<img ...>`（见 stripLiteralImageTags 的说明）。
  */
-export function createContentProcessor(book: Book, chapter: BookChapter, rules: ReplaceRule[]): ContentProcessor {
+export function createContentProcessor(
+  book: Book,
+  chapter: BookChapter,
+  rules: ReplaceRule[],
+  paragraphIndent: string | null = null,
+): ContentProcessor {
   const options: ContentProcessorOptions = {
     book: bookLikeOf(book),
     chapter: chapterLikeOf(chapter),
@@ -258,7 +275,7 @@ export function createContentProcessor(book: Book, chapter: BookChapter, rules: 
     contentReplaceRules: filterContentRules(rules, book),
     removeSameTitleCache: new Set<string>(),
     chapterFileName: '',
-    defaultParagraphIndent: '　　',
+    defaultParagraphIndent: paragraphIndent !== null ? paragraphIndent : DEFAULT_PARAGRAPH_INDENT,
     chineseConverter: null,
     logger: (message: string): void => {
       Logger.warn(message);

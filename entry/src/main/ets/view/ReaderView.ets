@@ -3,6 +3,7 @@ import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
+import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
 import { ContentProcessor } from '../service/ContentProcessor';
@@ -101,6 +102,108 @@ export struct ReaderView {
     return AppTheme.colorsOf(this.config.theme);
   }
 
+  // ------------------------------------------------------------ 排版取值
+  // @Prop 深拷贝会丢类原型，ReadConfig 的访问器别名（fontSize / lineHeight /
+  // pagePadding / showChapterTitle）与实例方法在这里一律不可用，所有派生值都按
+  // 真实字段就地重算；单位口径与上游 LegacyReaderPaginationStyleFactory 逐项对应。
+
+  /** 正文行高（vp）= 字号 × lineSpacingExtra / 10（12 即 1.2 倍） */
+  private lineHeightVp(): number {
+    return this.config.textSize * (this.config.lineSpacingExtra / 10);
+  }
+
+  /** 段距（vp）= 行高 × paragraphSpacing / 10，与上游 paragraphSpacingPx 同口径 */
+  private paragraphSpacingVp(): number {
+    return this.lineHeightVp() * (this.config.paragraphSpacing / 10);
+  }
+
+  /** 上游 Config.isTitleSizeRelative()：null 时按旧值自动识别，< 8 视为相对偏移 */
+  private isTitleSizeRelative(): boolean {
+    const relative: boolean | null = this.config.titleSizeRelative;
+    return relative === null ? this.config.titleSize < 8 : relative;
+  }
+
+  /** 上游 Config.resolvedTitleSizeSp()：相对模式 = 正文字号 + 偏移，下限 1sp */
+  private titleSizeVp(): number {
+    const size: number = this.isTitleSizeRelative()
+      ? this.config.textSize + this.config.titleSize
+      : this.config.titleSize;
+    return Math.max(size, 1);
+  }
+
+  /** 上游 resolveWeight()：1 粗体 / 2 细体 / 100..900 直取 / 其余常规 */
+  private textWeight(): number {
+    const weight: number = this.config.textBold;
+    if (weight === 1) {
+      return 900;
+    }
+    if (weight === 2) {
+      return 300;
+    }
+    if (weight >= 100 && weight <= 900) {
+      return weight;
+    }
+    return 400;
+  }
+
+  /** 正文区域背景：白天 / 护眼读 bgStr，夜间读 bgStrNight（与 SettingsSheet 同口径） */
+  private pageBackground(): string {
+    return this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
+  }
+
+  /** 正文颜色：白天 / 护眼读 textColor，夜间读 textColorNight */
+  private textColor(): string {
+    return this.config.theme === ReadTheme.DARK ? this.config.textColorNight : this.config.textColor;
+  }
+
+  /** 正文颜色 '#RRGGBB' / '#AARRGGBB' -> ARGB 数值（只给分页块的样式快照用） */
+  private textColorArgb(): number {
+    const raw: string = this.textColor();
+    const hex: string = raw.charAt(0) === '#' ? raw.substring(1) : raw;
+    const value: number = parseInt(hex, 16);
+    if (Number.isNaN(value)) {
+      return 0xff111111;
+    }
+    if (hex.length <= 6) {
+      // 不透明色补上 alpha；加法而不是位或，避免 32 位整数符号问题
+      return 0xff000000 + value;
+    }
+    return value;
+  }
+
+  /**
+   * 分页器在段末往页文本里写 '\n'（段间不加分隔符的续行不写），所以按 '\n' 切出的非空项就是本页的段落。
+   * 空项只可能出现在段末正好落在页尾时的终止符，丢掉它才不会在页脚多出一行。
+   */
+  private splitParagraphs(text: string): string[] {
+    const lines: string[] = text.split('\n');
+    const out: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].length > 0) {
+        out.push(lines[i]);
+      }
+    }
+    return out;
+  }
+
+  /** 当前页的段落（分页模式渲染单位） */
+  private pageParagraphs(): string[] {
+    if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
+      return [];
+    }
+    return this.splitParagraphs(this.pages[this.pageIndex].text);
+  }
+
+  /** 整章段落（分页失败回退到滚动模式时用） */
+  private contentParagraphs(): string[] {
+    return this.splitParagraphs(this.content);
+  }
+
+  /** 段后间距：最后一段不加，否则页尾会多出一段空白（分页时也没给它留位置） */
+  private paragraphSpacingFor(index: number): number {
+    return index + 1 < this.pageParagraphs().length ? this.paragraphSpacingVp() : 0;
+  }
+
   /** 上游 titleMode：0 居左 / 1 居中 / 2 隐藏，即 2 表示不显示章节标题 */
   private showChapterTitle(): boolean {
     return this.config.titleMode !== 2;
@@ -177,7 +280,9 @@ export struct ReaderView {
       //   缩进 → null 哨兵 → 去重复标题 → 段落重排 → 简繁转换 → 替换净化 → 加标题 → NBSP → 切段。
       // 规则读取留在调用方（管线本身同步）；阅读页自己渲染章节标题，这里 includeTitle 传 false 避免标题重复。
       const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
-      const processor: ContentProcessor = createContentProcessor(this.book, chapter, rules);
+      // 首行缩进由管线阶段 0 拼进正文（渲染层没有缩进通道），所以要把阅读设置传进工厂
+      const processor: ContentProcessor = createContentProcessor(
+        this.book, chapter, rules, this.config.paragraphIndent);
       this.content = processor.getContent(raw, false).contents.join('\n');
       this.pages = [];
       this.pageIndex = 0;
@@ -395,20 +500,22 @@ export struct ReaderView {
       const fontSizePx: number = this.config.textSize * density;
       // 上游把行距存成 1/10 倍数（lineSpacingExtra = 12 即 1.2 倍），这里换算回倍数再乘字号
       const lineHeightPx: number = fontSizePx * (this.config.lineSpacingExtra / 10);
-      const padPx: number = this.config.paddingLeft * density;
       const blocks = TextLayoutService.buildBlocks(
-        this.getUIContext(), this.content, fontSizePx, lineHeightPx, 0xff111111);
+        this.getUIContext(), this.content, fontSizePx, lineHeightPx, this.textColorArgb());
       const config = new ReaderPaginationConfig({
         chapterIndex: this.chapterIndex,
         chapterTitle: this.currentTitle(),
         viewportWidthPx: Math.round(this.areaWidthPx),
         viewportHeightPx: Math.round(this.areaHeightPx),
-        paddingLeftPx: padPx,
-        paddingTopPx: padPx,
-        paddingRightPx: padPx,
-        paddingBottomPx: padPx,
+        // 四边内边距各自取值（上游 paddingLeft/Top/Right/Bottom 分档存，面板里也是四个滑杆）
+        paddingLeftPx: this.config.paddingLeft * density,
+        paddingTopPx: this.config.paddingTop * density,
+        paddingRightPx: this.config.paddingRight * density,
+        paddingBottomPx: this.config.paddingBottom * density,
         lineHeightPx: lineHeightPx,
-        baselineOffsetPx: lineHeightPx * 0.8
+        baselineOffsetPx: lineHeightPx * 0.8,
+        // 段距直接进分页：上游 paragraphSpacingPx = 正文行高 × paragraphSpacing / 10
+        paragraphSpacingPx: lineHeightPx * (this.config.paragraphSpacing / 10)
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
       this.pages = result;
@@ -496,10 +603,16 @@ export struct ReaderView {
   }
 
   private applyConfig(next: ReadConfig): void {
+    // 缩进是正文管线的产物，只重排分页不会变；其他排版参数只影响分页
+    const indentChanged: boolean = next.paragraphIndent !== this.config.paragraphIndent;
     this.config = next;
     this.persistConfig(next);
-    // 字号/行距/边距变了，已有分页作废
     this.pageIndex = 0;
+    if (indentChanged) {
+      this.loadChapter();
+      return;
+    }
+    // 字号/行距/段距/四边内边距/分段参数变了，已有分页作废重排
     this.paginateChapter();
   }
 
@@ -818,21 +931,37 @@ export struct ReaderView {
               if (this.showChapterTitle() && this.pageIndex === 0) {
                 Text(this.currentTitle())
                   .width('100%')
-                  .fontSize(this.config.textSize + 4)
+                  .fontSize(this.titleSizeVp())
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(this.colors().text)
-                  .margin({ bottom: 12 })
+                  .fontColor(this.textColor())
+                  .margin({
+                    top: this.config.titleTopSpacing,
+                    bottom: this.config.titleBottomSpacing
+                  })
               }
-              Text(this.pages[this.pageIndex].text)
-                .width('100%')
-                .fontSize(this.config.textSize)
-                .lineHeight(this.config.textSize * (this.config.lineSpacingExtra / 10))
-                .fontColor(this.colors().text)
+              // 一段一个 Text：ArkUI 的 Text 没有段间距属性，只能按段拆开各自留 bottom margin
+              ForEach(this.pageParagraphs(), (paragraph: string, index: number) => {
+                Text(paragraph)
+                  .width('100%')
+                  .fontSize(this.config.textSize)
+                  .lineHeight(this.lineHeightVp())
+                  .fontColor(this.textColor())
+                  .fontWeight(this.textWeight())
+                  .margin({ bottom: this.paragraphSpacingFor(index) })
+              }, (paragraph: string, index: number) => {
+                // key 带上正文：只靠 index 时换页/换章会复用旧节点而不刷新
+                return this.pageIndex.toString() + '|' + index.toString() + '|' + paragraph;
+              })
             }
             .width('100%')
             .height('100%')
             .alignItems(HorizontalAlign.Start)
-            .padding(this.config.paddingLeft)
+            .padding({
+              left: this.config.paddingLeft,
+              top: this.config.paddingTop,
+              right: this.config.paddingRight,
+              bottom: this.config.paddingBottom
+            })
 
             Row() {
               Column()
@@ -859,16 +988,26 @@ export struct ReaderView {
             if (this.showChapterTitle()) {
               Text(this.currentTitle())
                 .width('100%')
-                .fontSize(this.config.textSize + 4)
+                .fontSize(this.titleSizeVp())
                 .fontWeight(FontWeight.Bold)
-                .fontColor(this.colors().text)
-                .margin({ bottom: 12 })
+                .fontColor(this.textColor())
+                .margin({
+                  top: this.config.titleTopSpacing,
+                  bottom: this.config.titleBottomSpacing
+                })
             }
-            Text(this.content)
-              .width('100%')
-              .fontSize(this.config.textSize)
-              .lineHeight(this.config.textSize * (this.config.lineSpacingExtra / 10))
-              .fontColor(this.colors().text)
+            // 滚动兜底模式同样按段渲染；段后间距统一留，末段尾距对可滚动内容不可见
+            ForEach(this.contentParagraphs(), (paragraph: string, index: number) => {
+              Text(paragraph)
+                .width('100%')
+                .fontSize(this.config.textSize)
+                .lineHeight(this.lineHeightVp())
+                .fontColor(this.textColor())
+                .fontWeight(this.textWeight())
+                .margin({ bottom: this.paragraphSpacingVp() })
+            }, (paragraph: string, index: number) => {
+              return index.toString() + '|' + paragraph;
+            })
             if (this.content.length === 0) {
               Text(this.loading ? '正在加载…' : this.emptyHint())
                 .width('100%')
@@ -879,7 +1018,12 @@ export struct ReaderView {
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          .padding(this.config.paddingLeft)
+          .padding({
+            left: this.config.paddingLeft,
+            top: this.config.paddingTop,
+            right: this.config.paddingRight,
+            bottom: this.config.paddingBottom
+          })
         }
             .width('100%')
             .height('100%')
@@ -888,7 +1032,8 @@ export struct ReaderView {
         }
         .width('100%')
         .layoutWeight(1)
-        .backgroundColor(this.colors().background)
+        // 正文区域底色取阅读配置（bgStr / bgStrNight），工具栏与面板仍用主题色板
+        .backgroundColor(this.pageBackground())
         .onAreaChange((oldValue: Area, newValue: Area) => {
           const w: number = Number(newValue.width) * TextLayoutService.densityPx();
           const h: number = Number(newValue.height) * TextLayoutService.densityPx();
