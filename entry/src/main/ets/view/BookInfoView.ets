@@ -3,7 +3,7 @@ import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
-import { ContentPipeline } from '../service/ContentPipeline';
+import { bookReSegment } from '../service/BookContentAdapter';
 
 /** 无封面时的色块候选，与书架保持一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -126,7 +126,7 @@ export struct BookInfoView {
 
   /** 每本书的段落重排开关，读 readConfig.reSegment，开关状态由 Index 落库后回传 */
   private reSegmentEnabled(): boolean {
-    return ContentPipeline.isReSegmentEnabled(this.book);
+    return bookReSegment(this.book);
   }
 
   @Builder

@@ -5,7 +5,9 @@ import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
-import { ContentPipeline } from '../service/ContentPipeline';
+import { ContentProcessor } from '../service/ContentProcessor';
+import { createContentProcessor } from '../service/BookContentAdapter';
+import { ReplaceRule } from '../model/ReplaceRule';
 import { BookmarkSheet } from './BookmarkSheet';
 import { Bookmark } from '../model/Bookmark';
 import { ReaderPage } from '../reader/model/ReaderPage';
@@ -167,8 +169,12 @@ export struct ReaderView {
     try {
       const chapter: BookChapter = this.chapters[this.chapterIndex];
       const raw: string = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
-      // 正文处理只走这一处：去重复标题 → 段落重排 → 替换净化，顺序与上游 ContentProcessor 一致
-      this.content = await ContentPipeline.process(this.book, chapter, raw);
+      // 正文处理只走这一处，阶段顺序与上游 ContentProcessor 一致：
+      //   缩进 → null 哨兵 → 去重复标题 → 段落重排 → 简繁转换 → 替换净化 → 加标题 → NBSP → 切段。
+      // 规则读取留在调用方（管线本身同步）；阅读页自己渲染章节标题，这里 includeTitle 传 false 避免标题重复。
+      const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
+      const processor: ContentProcessor = createContentProcessor(this.book, chapter, rules);
+      this.content = processor.getContent(raw, false).contents.join('\n');
       this.pages = [];
       this.pageIndex = 0;
       this.paginateChapter();

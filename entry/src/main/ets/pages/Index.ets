@@ -9,6 +9,7 @@ import { ReplaceRuleView } from '../view/ReplaceRuleView';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { Bookmark } from '../model/Bookmark';
 import { BackupService, AndroidBackupData } from '../service/BackupService';
+import { relocateChapterIndex } from '../service/ChapterLocator';
 import { BookInfoView } from '../view/BookInfoView';
 import { BookChapter } from '../model/BookChapter';
 import { BookGroup } from '../model/BookGroup';
@@ -21,16 +22,6 @@ const SHEET_BACKUP: number = 1;
 const SHEET_EDIT_BOOK: number = 2;
 const SHEET_GROUP_PICKER: number = 3;
 const SHEET_GROUP_EDITOR: number = 4;
-
-/** 两个标题从头开始相同的字符数，用于重解析后的进度重定位 */
-function commonPrefixLength(left: string, right: string): number {
-  const max: number = Math.min(left.length, right.length);
-  let i: number = 0;
-  while (i < max && left.charAt(i) === right.charAt(i)) {
-    i++;
-  }
-  return i;
-}
 
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
@@ -489,52 +480,15 @@ struct Index {
     return '';
   }
 
-  /**
-   * 按标题把旧进度映射到新目录，找不到返回 -1。从严到松三级：
-   *   1. 完全相等；
-   *   2. 互相包含（如「第一章 少年」vs「第一章 少年郎」）；
-   *   3. 最长公共前缀不少于 2 个字（分章规则变了，但章节名主干还在）。
-   * 不能直接沿用 index：重解析按新规则重新分章，章节数和顺序都会变，index 会错位。
-   */
-  private relocateChapterIndex(chapters: BookChapter[], title: string): number {
-    const target: string = title.trim();
-    if (target.length === 0) {
-      return -1;
-    }
-    for (let i = 0; i < chapters.length; i++) {
-      if (chapters[i].title.trim() === target) {
-        return i;
-      }
-    }
-    for (let i = 0; i < chapters.length; i++) {
-      const current: string = chapters[i].title.trim();
-      if (current.length === 0) {
-        continue;
-      }
-      if (current.indexOf(target) >= 0 || target.indexOf(current) >= 0) {
-        return i;
-      }
-    }
-    const threshold: number = Math.min(2, target.length);
-    let bestIndex: number = -1;
-    let bestPrefix: number = 0;
-    for (let i = 0; i < chapters.length; i++) {
-      const prefix: number = commonPrefixLength(chapters[i].title.trim(), target);
-      if (prefix > bestPrefix) {
-        bestPrefix = prefix;
-        bestIndex = i;
-      }
-    }
-    return bestPrefix >= threshold ? bestIndex : -1;
-  }
-
   /** 从详情页开始阅读；index < 0 表示从上次进度继续 */
   /** 用当前分章规则重新解析目录（导入 TXT 分章规则后需要） */
   private async reparseChapters(): Promise<void> {
     this.infoLoading = true;
     try {
-      // 重解析会重新分章，index 不可沿用：先记下当前章节标题，解析完按标题回找
+      // 重解析会重新分章，index 不可沿用：先记下当前章节标题与旧章节数，解析完按标题回找
       const previousTitle: string = this.progressChapterTitle();
+      // 旧章节数必须在覆盖 totalChapterNum 之前取：上游用它做「旧 N 章 -> 新 M 章」比例换算
+      const previousChapterCount: number = this.currentBook.totalChapterNum;
       const parser = AppServices.parserOf(this.currentBook);
       const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
       if (chapters.length === 0) {
@@ -543,9 +497,12 @@ struct Index {
       }
       await AppServices.chapters.replaceAll(this.currentBook.bookUrl, chapters);
       const book: Book = Book.copyOf(this.currentBook);
+      const newTitles: string[] = chapters.map((chapter: BookChapter) => chapter.title);
       book.totalChapterNum = chapters.length;
       book.latestChapterTitle = chapters[chapters.length - 1].title;
-      const relocated: number = this.relocateChapterIndex(chapters, previousTitle);
+      // 上游 BookHelp.getDurChapter：第 N 章序号兜底 + 旧/新章节数比例换算 + 正负 10 章窗口 Jaccard(0.96)
+      const relocated: number = relocateChapterIndex(
+        book.durChapterIndex, previousTitle, newTitles, previousChapterCount);
       if (relocated >= 0) {
         book.durChapterIndex = relocated;
       } else if (previousTitle.length > 0) {

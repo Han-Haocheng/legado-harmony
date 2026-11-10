@@ -1,7 +1,9 @@
 import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
+import { ReplaceRule } from '../model/ReplaceRule';
 import { AppServices } from './AppServices';
-import { ContentPipeline } from './ContentPipeline';
+import { ContentProcessor } from './ContentProcessor';
+import { createContentProcessor } from './BookContentAdapter';
 import { Logger } from '../common/Logger';
 
 /** 单条搜索结果 */
@@ -32,6 +34,8 @@ export class BookSearchService {
       return [];
     }
     const parser = AppServices.parserOf(book);
+    // 规则只读一次：管线按数组顺序逐条应用（queryAll 已按 sortOrder 升序），搜索期间规则不变
+    const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
     const results: SearchResult[] = [];
     for (let i = 0; i < chapters.length; i++) {
       if (results.length >= RESULT_LIMIT) {
@@ -40,10 +44,12 @@ export class BookSearchService {
       const chapter: BookChapter = chapters[i];
       let content: string = '';
       try {
-        // 与阅读页同一条流水线（去重复标题 → 段落重排 → 替换净化），
+        // 与阅读页同一条 ContentProcessor 管线（同一份规则、同一套开关），
         // 否则搜索片段会带着阅读页已经去掉的标题/未净化的原文，与正文对不上。
         const raw: string = await parser.loadChapterContent(book, chapter);
-        content = await ContentPipeline.process(book, chapter, raw);
+        const processor: ContentProcessor = createContentProcessor(book, chapter, rules);
+        // 与阅读页一致：章节标题由页面单独渲染，正文不含标题行
+        content = processor.getContent(raw, false).contents.join('\n');
       } catch (err) {
         Logger.warn('search loadChapter failed at ' + i.toString() + ': ' + (err as Error).message);
         continue;
