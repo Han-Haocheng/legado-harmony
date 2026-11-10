@@ -6,6 +6,7 @@ import { BookChapter } from '../model/BookChapter';
 import { BookParser } from './BookParser';
 import { prettyPrintBlockNewlines, decodeEntities } from './epub/BlockNewline';
 import { plainText } from './epub/LocalBookSemanticHtml';
+import { EpubImagePath } from './EpubImagePath';
 import { Logger } from '../common/Logger';
 
 const FILE_PREFIX: string = 'file://';
@@ -244,6 +245,73 @@ export class EpubBookParser implements BookParser {
     }
     const ext: string = path.substring(dot);
     return ext.length <= 5 ? ext : '.jpg';
+  }
+
+  /**
+   * 把 <img src> 解析成 **EPUB 包内路径**（相对 zip 根，已相对当前章节 xhtml 解析）。
+   *
+   * 只做字符串解析 + 存在性检查（fileIo.accessSync），不解码、不读字节：正文管线是同步的，
+   * BookContentAdapter 要在管线末尾同步决定「保留成图片块」还是「剥成 [图片]」，不能 await。
+   * 书尚未解压 / 不是本地 EPUB 时返回空串，等价于「取不到」。
+   *
+   * 纯路径运算在 EpubImagePath（平台无关），离线验证与生产走同一份实现。
+   */
+  resolveImagePath(book: Book, chapter: BookChapter, src: string): string {
+    const dir: string = EpubBookParser.extractedDirOf(book);
+    if (dir.length === 0) {
+      return '';
+    }
+    const path: string = EpubImagePath.resolveImage(chapter.url, src);
+    if (path.length === 0) {
+      return '';
+    }
+    return fileIo.accessSync(dir + '/' + path) ? path : '';
+  }
+
+  /**
+   * 按包内路径读图片字节（从解压后的 zip 目录用 fileIo 读；zip 未解压时先解压）。
+   *
+   * 返回 ArrayBuffer 而不是 PixelMap：解码属于渲染层（ImageKit），解析器只负责取字节。
+   * 文件不存在 / 读取失败返回 null，调用方降级成「[图片]」占位。
+   */
+  async readImageBytes(book: Book, imagePath: string): Promise<ArrayBuffer | null> {
+    if (imagePath.length === 0) {
+      return null;
+    }
+    try {
+      const dir: string = await this.ensureExtracted(book);
+      const path: string = dir + '/' + imagePath;
+      if (!fileIo.accessSync(path)) {
+        Logger.warn('EPUB 图片不存在: ' + imagePath);
+        return null;
+      }
+      const size: number = fileIo.statSync(path).size;
+      if (size <= 0) {
+        return null;
+      }
+      const raw: ArrayBuffer = new ArrayBuffer(size);
+      const file = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+      let readLen: number = 0;
+      try {
+        readLen = fileIo.readSync(file.fd, raw, { offset: 0, length: size });
+      } finally {
+        fileIo.closeSync(file);
+      }
+      return readLen === size ? raw : raw.slice(0, readLen);
+    } catch (err) {
+      Logger.warn('读取 EPUB 图片失败: ' + imagePath + ' ' + (err as Error).message);
+      return null;
+    }
+  }
+
+  /** 已解压目录（ensureExtracted 的同步读法）：未注入缓存目录 / 尚未解压时返回空串。 */
+  private static extractedDirOf(book: Book): string {
+    const root: string = EpubBookParser.cacheRoot;
+    if (root.length === 0) {
+      return '';
+    }
+    const dir: string = root + '/epub/' + EpubBookParser.hashOf(book.bookUrl);
+    return fileIo.accessSync(dir + '/' + CONTAINER_XML) ? dir : '';
   }
 
   private async ensureExtracted(book: Book): Promise<string> {

@@ -10,6 +10,7 @@ import {
   ContentProcessorOptions,
   SettingsSnapshot,
 } from './ContentProcessor';
+import { ReaderImagePathResolver, ReaderImageTags } from '../reader/model/ReaderContentBlock';
 
 /**
  * 鸿蒙端接线层：把 model/Book / model/BookChapter 适配成 ContentProcessor 要的 BookLike / ChapterLike，
@@ -29,9 +30,10 @@ import {
  *   - adaptSpecialStyle = false：不启用 `[newpage]` / `<usehtml>` 特殊排版（上游读阅读设置）。
  *   - replaceEnableDefault = true：书没有单独设置时默认启用净化（上游读 OtherSettings）。
  *
- * 另外本文件承担一处**有意偏离上游文本层**的修正（不是移植遗漏）：`stripLiteralImageTags`
- * 把正文里的字面 `<img ...>` 剥成空串 —— 鸿蒙端暂无图片渲染通道，留着标签就是用户可见缺陷。
- * 将来补图片渲染时应正经解析成占位元素/图片节点，并删除那段剥离，见其函数注释。
+ * 另外本文件承担一处**对上游文本层的接线**（不是移植遗漏）：`ImageAwareContentProcessor`
+ * 把正文里的字面 `<img ...>` 按「图片取不取得到」归一成图片块或「[图片]」占位——
+ * 取得到就把 src 改写成 EPUB 包内路径并保留标签（阅读器据此渲染图片），
+ * 取不到才剥掉标签留占位。图片型 EPUB（每页一张图）不再整章变空，见类注释。
  */
 
 /** 上游 ContentProcessor.captureSettings() 的鸿蒙取值 */
@@ -148,53 +150,31 @@ export function filterContentRules(rules: ReplaceRule[], book: Book): ReplaceRul
   return out;
 }
 
-/**
- * 字面 `<img ...>` 标签，含 `<img ...>`（HTML 语法，无闭合）与 `<img ... />`（XHTML 自闭合）
- * 以及畸形的 `</img>`。属性值里的 `>` 不能当成标签结束（`alt="a > b"` 在真实 EPUB 里很常见），
- * 所以按 MixedContentSegments.LEGACY_TAG（= 上游 AppPattern.htmlTagRegex）同一构造先吞引号段。
- *   - `\b` 让 `<image>` / `<imgx>` 不被误伤；
- *   - `<` 与 `img` 之间**不**允许空白：上游 LocalBookSemanticHtml.plainText 会先把源码里的
- *     `&lt;img` 改写成 `&lt; img`，解码后是作者本来就要显示的正文 `< img>`（语料
- *     synth/s14_entities.xhtml 就有），剥掉它等于改正文。
- */
-const IMG_TAG_REGEX: RegExp = /<\/?img\b(?:(?:"[^"]*")|(?:'[^']*')|[^'">])*>/gi;
-
-/** 剥完标签后留下的空行：连续 3 个以上换行压成 2 个 */
+/** 标签改写/剥离后留下的空行：连续 3 个以上换行压成 2 个 */
 const BLANK_LINES_REGEX: RegExp = /\n{3,}/g;
 
 /**
- * 剥掉正文里的字面 `<img ...>` 标签（替换为空串），并折叠它留下的空行。
- *
- * **这是有意偏离上游文本层，不是移植遗漏。**
- *   上游正文链 `LocalBookSemanticHtml.plainText` 刻意保留 `<img src="...">`（formatKeepImg 口径），
- *   Android 侧有富文本/图片通道把它消化成真正的图片，用户看不到标签。鸿蒙阅读器目前只有纯文本
- *   通道，标签会原样显示给用户：EPUB 封面页（Project Gutenberg 的 wrap0000.html，正文只有一张
- *   封面图）在阅读页就是一行 `<img src="xxx_cover.jpg">`。保留原始标签对用户是可见缺陷，
- *   因此这里把它替换为空串。
- *
- * 将来做图片渲染时**不要**沿用这份剥离：应在管线里把图片正经解析成占位元素/图片节点
- *   （上游图片通道 + LocalBookSemanticHtml 的 projection 那一层的位置），届时删除本函数。
- *
- * 折叠那一半的适用范围：paragraphs() 产出的每段本身是单行，按段调用时连续换行只可能来自
- *   自带换行的富文本段（`<usehtml>`，当前 adaptSpecialStyle=false 还用不到）。留着是为了让函数
- *   对「整段多行文本」也成立，并挡住标签被换成空串后剩下的空行。
- */
-export function stripLiteralImageTags(text: string): string {
-  const withoutImages: string = text.replace(IMG_TAG_REGEX, "");
-  if (withoutImages === text) {
-    return text;
-  }
-  return withoutImages.replace(BLANK_LINES_REGEX, "\n\n");
-}
-
-/**
- * 在内核管线**之后**加一道「用户可见性」修正：剥掉字面 `<img ...>`，别的阶段一律不改。
+ * 在正文管线**之后**把字面 `<img ...>` 归一成「图片块 / 占位」——图片通道的接线点。
  *
  * 为什么用子类而不是改 ContentProcessor：ContentProcessor 与上游逐行等价，是 golden/可达性
- * 门禁的对象；这次偏离只属于鸿蒙的渲染能力缺口，放在接线层才不会污染内核行为。
+ * 门禁的对象；图片能力属于鸿蒙渲染层，放在接线层才不会污染内核行为。
  * 为什么不在调用点做：阅读页与书内搜索都必须拿到同一份正文，包在这里才不会漏掉一处。
+ *
+ * 判定口径（唯一判定点是 ReaderImageTags.rewrite，标签正则也在那里，避免两处漂移）：
+ *   1. 传了 imageResolver 且解析成功 → 把 src 改写成 **EPUB 包内路径**、标签原样保留，
+ *      ReaderView 据此产出图片块（图片型 EPUB 每页一张图，不再整章变空）；
+ *   2. 传了 imageResolver 但解析失败（文件不存在 / 包外链接 / 空 src）→ 换成「[图片]」占位，
+ *      用户看到一行占位而不是空白；
+ *   3. 没传 imageResolver（例如书内搜索，没有图片通道）→ 整条标签剥掉，保持纯文本通道的旧行为。
  */
-class ImageTagFreeContentProcessor extends ContentProcessor {
+class ImageAwareContentProcessor extends ContentProcessor {
+  private readonly imageResolver: ReaderImagePathResolver | null;
+
+  constructor(options: ContentProcessorOptions, imageResolver: ReaderImagePathResolver | null) {
+    super(options);
+    this.imageResolver = imageResolver;
+  }
+
   getContent(
     content: string,
     includeTitle: boolean = true,
@@ -214,18 +194,18 @@ class ImageTagFreeContentProcessor extends ContentProcessor {
     const contents: string[] = [];
     let changed: boolean = false;
     for (const paragraph of result.contents) {
-      const stripped: string = stripLiteralImageTags(paragraph);
-      if (stripped === paragraph) {
+      const rewritten: string = ReaderImageTags.rewrite(paragraph, this.imageResolver);
+      if (rewritten === paragraph) {
         contents.push(paragraph);
         continue;
       }
       changed = true;
-      // 整段只有图片（典型：EPUB 封面页）剥完只剩缩进，再留一段就是阅读页里一行看不见的空行。
+      // 没有图片通道时整段只有图片（典型：EPUB 封面页）剥完只剩缩进，再留一段就是一行看不见的空行。
       // paragraphs() 自己从不产出空段，所以这里丢掉的必定是「剥完才变空」的段。
-      if (stripped.trim().length === 0) {
+      if (rewritten.trim().length === 0) {
         continue;
       }
-      contents.push(stripped);
+      contents.push(rewritten.replace(BLANK_LINES_REGEX, "\n\n"));
     }
     if (!changed) {
       return result;
@@ -258,14 +238,19 @@ const DEFAULT_PARAGRAPH_INDENT: string = '　　';
  * 只能由调用方把阅读设置传进来。传空串表示不缩进；不传则沿用旧默认值 `DEFAULT_PARAGRAPH_INDENT`
  * （书内搜索 `BookSearchService` 目前不传；它的片段本来就用 `\s+` 归一化空白，缩进差异不会露到界面上）。
  *
- * 返回的是 ImageTagFreeContentProcessor：内核阶段与 ContentProcessor 完全一致，只在最后剥掉
- * 鸿蒙渲染不了的 `<img ...>`（见 stripLiteralImageTags 的说明）。
+ * 图片走 `imageResolver` 参数（可选）：阅读页传解析器的 `resolveImagePath`，把 `<img src>` 归一成
+ * EPUB 包内路径后保留成图片块；书内搜索不传（没有图片通道），标签按旧行为剥掉。
+ * 解析器为 null 时**不会**产出「[图片]」占位，避免污染搜索命中片段。
+ *
+ * 返回的是 ImageAwareContentProcessor：内核阶段与 ContentProcessor 完全一致，只在最后做图片归一
+ * （见类注释的 1/2/3 三种口径）。
  */
 export function createContentProcessor(
   book: Book,
   chapter: BookChapter,
   rules: ReplaceRule[],
   paragraphIndent: string | null = null,
+  imageResolver: ReaderImagePathResolver | null = null,
 ): ContentProcessor {
   const options: ContentProcessorOptions = {
     book: bookLikeOf(book),
@@ -281,5 +266,5 @@ export function createContentProcessor(
       Logger.warn(message);
     },
   };
-  return new ImageTagFreeContentProcessor(options);
+  return new ImageAwareContentProcessor(options, imageResolver);
 }

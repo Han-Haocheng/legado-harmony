@@ -17,6 +17,18 @@ import { ReaderPage } from '../reader/model/ReaderPage';
 import { ReaderPaginator, ReaderPaginationConfig } from '../reader/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
 import { BookSearchService, SearchResult } from '../service/BookSearchService';
+import { display } from '@kit.ArkUI';
+import { image } from '@kit.ImageKit';
+import { EpubBookParser } from '../service/EpubBookParser';
+import {
+  IMAGE_PLACEHOLDER,
+  ReaderContentBlock,
+  ReaderContentBlocks,
+  ReaderImagePathResolver,
+  ReaderImageSize
+} from '../reader/model/ReaderContentBlock';
+import { ReaderContentBlockLayout } from '../service/ReaderContentBlockLayout';
+import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -60,6 +72,42 @@ class ChapterDataSource implements IDataSource {
   }
 }
 
+/** ReaderPageRenderItem 的构造参数。 */
+interface ReaderPageRenderItemOptions {
+  kind: 'Text' | 'Image';
+  text?: string;
+  imagePath?: string;
+  pixelMap?: image.PixelMap;
+  widthVp?: number;
+  heightVp?: number;
+}
+
+/**
+ * 图片页的渲染单元：一段文字或一张已解码图片。
+ *
+ * 图片页不能按页文本（page.text 里图片是 U+FFFC）渲染，只能回到分页器产出的元素：
+ * 逐字元素按 paragraphIndex 并回段落文字，图片元素单独成项。文本页仍走原来的
+ * pageParagraphs() 路径，保证既有排版不变。
+ */
+class ReaderPageRenderItem {
+  readonly kind: 'Text' | 'Image';
+  readonly text: string;
+  readonly imagePath: string;
+  /** kind === 'Image' 时保证非 null（加载失败的图片在构造前已降级成「[图片]」文本项）。 */
+  readonly pixelMap: image.PixelMap | null;
+  readonly widthVp: number;
+  readonly heightVp: number;
+
+  constructor(options: ReaderPageRenderItemOptions) {
+    this.kind = options.kind;
+    this.text = options.text !== undefined ? options.text : '';
+    this.imagePath = options.imagePath !== undefined ? options.imagePath : '';
+    this.pixelMap = options.pixelMap !== undefined ? options.pixelMap : null;
+    this.widthVp = options.widthVp !== undefined ? options.widthVp : 0;
+    this.heightVp = options.heightVp !== undefined ? options.heightVp : 0;
+  }
+}
+
 /**
  * 阅读页：正文 + 目录 + 设置。章节切换时写回阅读进度。
  */
@@ -84,6 +132,8 @@ export struct ReaderView {
   /** 分页结果；为空时回退到滚动模式 */
   @State pages: ReaderPage[] = [];
   @State pageIndex: number = 0;
+  /** 正文块（文本 + 图片）：分页输入；图片取不到时在加载阶段被替换成「[图片]」文本块 */
+  @State contentBlocks: ReaderContentBlock[] = [];
   private areaWidthPx: number = 0;
   /** 进入阅读页的时间，退出时结算阅读时长 */
   private enterTimeMs: number = 0;
@@ -92,6 +142,12 @@ export struct ReaderView {
 
   private scroller: Scroller = new Scroller();
   private tocSource: ChapterDataSource = new ChapterDataSource();
+  /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
+  private imageLoader: ReaderImageLoader = new ReaderImageLoader();
+  /** 图片包内路径 → 原始像素尺寸；分页按它算图片块占位高度 */
+  private imageSizes: Map<string, ReaderImageSize> = new Map<string, ReaderImageSize>();
+  /** 图片字节读取器：只有本地 EPUB 有；TXT 书为 null（正文里不会有图片块） */
+  private imageParser: EpubBookParser | null = null;
 
   aboutToAppear(): void {
     this.enterTimeMs = Date.now();
@@ -204,6 +260,75 @@ export struct ReaderView {
     return index + 1 < this.pageParagraphs().length ? this.paragraphSpacingVp() : 0;
   }
 
+  /** 当前页是否含图片元素：含图片才走元素渲染分支，纯文本页保持既有按段渲染 */
+  private pageHasImage(): boolean {
+    if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
+      return false;
+    }
+    for (const element of this.pages[this.pageIndex].elements) {
+      if (element.kind === 'Image') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 图片页的渲染单元：逐字元素按 paragraphIndex 并回段落，图片元素按分页算出的宽高单独成项。
+   *
+   * 为什么不能直接用页文本：分页器把图片写成 U+FFFC 占位符（page.text），拿它渲染只会显示
+   * 一个豆腐块。图片页必须回到元素层，图片才能变成 Image() 组件。
+   *
+   * 文本仍按段落流式排版（与文本页同一套字号/行距），不逐行绝对定位：分页器的行坐标是按
+   * 逐字测量算的，和 ArkUI 实际排版有亚像素差，硬套绝对坐标反而会跳行。
+   */
+  private pageRenderItems(): ReaderPageRenderItem[] {
+    const items: ReaderPageRenderItem[] = [];
+    if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
+      return items;
+    }
+    const page: ReaderPage = this.pages[this.pageIndex];
+    const density: number = TextLayoutService.densityPx();
+    let text: string = '';
+    let paragraphIndex: number = -1;
+    for (const element of page.elements) {
+      if (element.kind === 'Text') {
+        if (text.length > 0 && element.paragraphIndex !== paragraphIndex) {
+          items.push(new ReaderPageRenderItem({ kind: 'Text', text: text }));
+          text = '';
+        }
+        if (text.length === 0) {
+          paragraphIndex = element.paragraphIndex;
+        }
+        text += element.value;
+        continue;
+      }
+      if (element.kind === 'Image') {
+        if (text.length > 0) {
+          items.push(new ReaderPageRenderItem({ kind: 'Text', text: text }));
+          text = '';
+        }
+        const loaded: ReaderLoadedImage | null = this.imageLoader.get(element.source);
+        if (loaded === null) {
+          // 解码缓存里没有（超限淘汰 / 换章后未重新解码）：占位一行，绝不空着
+          items.push(new ReaderPageRenderItem({ kind: 'Text', text: IMAGE_PLACEHOLDER }));
+          continue;
+        }
+        items.push(new ReaderPageRenderItem({
+          kind: 'Image',
+          imagePath: element.source,
+          pixelMap: loaded.pixelMap,
+          widthVp: element.bounds.width / density,
+          heightVp: element.bounds.height / density
+        }));
+      }
+    }
+    if (text.length > 0) {
+      items.push(new ReaderPageRenderItem({ kind: 'Text', text: text }));
+    }
+    return items;
+  }
+
   /** 上游 titleMode：0 居左 / 1 居中 / 2 隐藏，即 2 表示不显示章节标题 */
   private showChapterTitle(): boolean {
     return this.config.titleMode !== 2;
@@ -270,30 +395,134 @@ export struct ReaderView {
   private async loadChapter(): Promise<void> {
     if (this.chapters.length === 0) {
       this.content = '';
+      this.contentBlocks = [];
       return;
     }
     this.loading = true;
     try {
       const chapter: BookChapter = this.chapters[this.chapterIndex];
-      const raw: string = await AppServices.parserOf(this.book).loadChapterContent(this.book, chapter);
+      const parser = AppServices.parserOf(this.book);
+      const raw: string = await parser.loadChapterContent(this.book, chapter);
       // 正文处理只走这一处，阶段顺序与上游 ContentProcessor 一致：
       //   缩进 → null 哨兵 → 去重复标题 → 段落重排 → 简繁转换 → 替换净化 → 加标题 → NBSP → 切段。
       // 规则读取留在调用方（管线本身同步）；阅读页自己渲染章节标题，这里 includeTitle 传 false 避免标题重复。
       const rules: ReplaceRule[] = await AppServices.replaceRules.queryAll();
+      // 图片通道：只有本地 EPUB 解析器能按包内路径取字节；TXT 书传 null（标签按旧行为剥掉）
+      const imageParser: EpubBookParser | null = parser instanceof EpubBookParser ? parser : null;
+      this.imageParser = imageParser;
+      this.imageLoader.clear();
+      const resolver: ReaderImagePathResolver | null =
+        imageParser === null ? null : this.imageResolverFor(chapter, imageParser);
       // 首行缩进由管线阶段 0 拼进正文（渲染层没有缩进通道），所以要把阅读设置传进工厂
       const processor: ContentProcessor = createContentProcessor(
-        this.book, chapter, rules, this.config.paragraphIndent);
-      this.content = processor.getContent(raw, false).contents.join('\n');
+        this.book, chapter, rules, this.config.paragraphIndent, resolver);
+      const paragraphs: string[] = processor.getContent(raw, false).contents;
+      // 段落 → 正文块（文本 / 图片），再把图片字节读出来解码：失败的在 prepareChapterImages 里降级成「[图片]」
+      this.contentBlocks = await this.prepareChapterImages(ReaderContentBlocks.fromParagraphs(paragraphs));
+      // 书签/划线摘录与滚动兜底仍用纯文本投影（图片投影成「[图片]」，不把标签漏给用户）
+      this.content = ReaderContentBlocks.textProjection(this.contentBlocks);
       this.pages = [];
       this.pageIndex = 0;
       this.paginateChapter();
     } catch (err) {
       Logger.error('loadChapter failed: ' + JSON.stringify(err));
       this.content = '';
+      this.contentBlocks = [];
       this.showToast('正文加载失败');
     } finally {
       this.loading = false;
     }
+  }
+
+  /** 图片路径解析闭包：把当前章节的 <img src> 解析成 EPUB 包内路径，取不到返回 null */
+  private imageResolverFor(chapter: BookChapter, parser: EpubBookParser): ReaderImagePathResolver {
+    return (src: string): string | null => {
+      const path: string = parser.resolveImagePath(this.book, chapter, src);
+      return path.length > 0 ? path : null;
+    };
+  }
+
+  /**
+   * 读取并解码本章图片：成功的图片块保留（原始像素尺寸记进 imageSizes），失败的替换成「[图片]」文本块。
+   *
+   * 为什么在加载阶段一次做完：分页需要图片原始像素尺寸、渲染需要 PixelMap，两者都是异步的；
+   * 放进 build() 会把渲染变成异步流程。图片型 EPUB 通常一章一张图，一次加载的开销可以接受；
+   * 解码结果有上限缓存（ReaderImageLoader.CACHE_LIMIT），超出的按最旧淘汰。
+   */
+  private async prepareChapterImages(blocks: ReaderContentBlock[]): Promise<ReaderContentBlock[]> {
+    this.imageSizes = new Map<string, ReaderImageSize>();
+    const parser: EpubBookParser | null = this.imageParser;
+    if (parser === null) {
+      return this.replaceImagesWithPlaceholder(blocks);
+    }
+    const maxWidthPx: number = Math.max(this.contentWidthPx(), 1);
+    const maxHeightPx: number = Math.max(this.contentHeightPx(), 1);
+    const out: ReaderContentBlock[] = [];
+    for (const block of blocks) {
+      if (block.kind !== 'Image') {
+        out.push(block);
+        continue;
+      }
+      const bytes: ArrayBuffer | null = await parser.readImageBytes(this.book, block.imagePath);
+      if (bytes === null) {
+        out.push(ReaderContentBlock.text(IMAGE_PLACEHOLDER));
+        continue;
+      }
+      const loaded: ReaderLoadedImage | null = await this.imageLoader.decode(
+        block.imagePath, bytes, maxWidthPx, maxHeightPx);
+      if (loaded === null) {
+        out.push(ReaderContentBlock.text(IMAGE_PLACEHOLDER));
+        continue;
+      }
+      this.imageSizes.set(block.imagePath, new ReaderImageSize(loaded.widthPx, loaded.heightPx));
+      out.push(block);
+    }
+    return out;
+  }
+
+  /** 没有图片通道时把图片块降级成占位文本（理论上不会出现，兜住脏数据） */
+  private replaceImagesWithPlaceholder(blocks: ReaderContentBlock[]): ReaderContentBlock[] {
+    const out: ReaderContentBlock[] = [];
+    for (const block of blocks) {
+      out.push(block.kind === 'Image' ? ReaderContentBlock.text(IMAGE_PLACEHOLDER) : block);
+    }
+    return out;
+  }
+
+  /** 视口尺寸（px）：onAreaChange 还没测量时用屏幕尺寸兜底，图片解码上限不能是 1px */
+  private viewportWidthPx(): number {
+    if (this.areaWidthPx > 0) {
+      return this.areaWidthPx;
+    }
+    try {
+      return display.getDefaultDisplaySync().width;
+    } catch (err) {
+      return 720;
+    }
+  }
+
+  private viewportHeightPx(): number {
+    if (this.areaHeightPx > 0) {
+      return this.areaHeightPx;
+    }
+    try {
+      return display.getDefaultDisplaySync().height;
+    } catch (err) {
+      return 1280;
+    }
+  }
+
+  /** 正文内容区宽/高（px）：分页与图片解码上限共用同一口径 */
+  private contentWidthPx(): number {
+    const density: number = TextLayoutService.densityPx();
+    const width: number = this.viewportWidthPx() - (this.config.paddingLeft + this.config.paddingRight) * density;
+    return width > 0 ? width : this.viewportWidthPx();
+  }
+
+  private contentHeightPx(): number {
+    const density: number = TextLayoutService.densityPx();
+    const height: number = this.viewportHeightPx() - (this.config.paddingTop + this.config.paddingBottom) * density;
+    return height > 0 ? height : this.viewportHeightPx();
   }
 
   /** 打开书签面板并刷新列表 */
@@ -491,7 +720,7 @@ export struct ReaderView {
    * 把当前正文排版成页。尺寸未知或测量失败时清空 pages，界面回退到滚动模式。
    */
   private paginateChapter(): void {
-    if (this.content.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
+    if (this.contentBlocks.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
       this.pages = [];
       return;
     }
@@ -500,8 +729,10 @@ export struct ReaderView {
       const fontSizePx: number = this.config.textSize * density;
       // 上游把行距存成 1/10 倍数（lineSpacingExtra = 12 即 1.2 倍），这里换算回倍数再乘字号
       const lineHeightPx: number = fontSizePx * (this.config.lineSpacingExtra / 10);
-      const blocks = TextLayoutService.buildBlocks(
-        this.getUIContext(), this.content, fontSizePx, lineHeightPx, this.textColorArgb());
+      // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
+      const blocks = ReaderContentBlockLayout.buildBlocks(
+        this.getUIContext(), this.contentBlocks, fontSizePx, lineHeightPx,
+        this.textColorArgb(), this.imageSizes);
       const config = new ReaderPaginationConfig({
         chapterIndex: this.chapterIndex,
         chapterTitle: this.currentTitle(),
@@ -920,6 +1151,44 @@ export struct ReaderView {
     }
   }
 
+  /**
+   * 图片页正文：段落文字 + Image() 图片。
+   *
+   * Image() 的入参是 PixelMap（ArkUI 的 Image 只接受 PixelMap / ResourceStr / DrawableDescriptor，
+   * 不接受 ArrayBuffer）：字节由 EpubBookParser.readImageBytes 从 zip 读出，再经 ReaderImageLoader
+   * 用 ImageKit 解码。加载失败的图片在 pageRenderItems() 里已经降级成「[图片]」文本项。
+   */
+  @Builder
+  imagePageItems() {
+    ForEach(this.pageRenderItems(), (item: ReaderPageRenderItem, index: number) => {
+      if (item.kind === 'Image') {
+        Row() {
+          if (item.pixelMap !== null) {
+            Image(item.pixelMap)
+              .width(item.widthVp)
+              .height(item.heightVp)
+              .objectFit(ImageFit.Contain)
+              .accessibilityText('正文图片')
+          }
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .margin({ bottom: this.paragraphSpacingVp() })
+      } else {
+        Text(item.text)
+          .width('100%')
+          .fontSize(this.config.textSize)
+          .lineHeight(this.lineHeightVp())
+          .fontColor(this.textColor())
+          .fontWeight(this.textWeight())
+          .margin({ bottom: this.paragraphSpacingVp() })
+      }
+    }, (item: ReaderPageRenderItem, index: number) => {
+      return this.pageIndex.toString() + '|' + index.toString() + '|' + item.kind + '|' +
+        (item.kind === 'Image' ? item.imagePath : item.text);
+    })
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
@@ -939,19 +1208,24 @@ export struct ReaderView {
                     bottom: this.config.titleBottomSpacing
                   })
               }
-              // 一段一个 Text：ArkUI 的 Text 没有段间距属性，只能按段拆开各自留 bottom margin
-              ForEach(this.pageParagraphs(), (paragraph: string, index: number) => {
-                Text(paragraph)
-                  .width('100%')
-                  .fontSize(this.config.textSize)
-                  .lineHeight(this.lineHeightVp())
-                  .fontColor(this.textColor())
-                  .fontWeight(this.textWeight())
-                  .margin({ bottom: this.paragraphSpacingFor(index) })
-              }, (paragraph: string, index: number) => {
-                // key 带上正文：只靠 index 时换页/换章会复用旧节点而不刷新
-                return this.pageIndex.toString() + '|' + index.toString() + '|' + paragraph;
-              })
+              if (this.pageHasImage()) {
+                // 图片页：按分页器产出的元素渲染（文本并回段落 + 图片用 Image()）
+                this.imagePageItems()
+              } else {
+                // 一段一个 Text：ArkUI 的 Text 没有段间距属性，只能按段拆开各自留 bottom margin
+                ForEach(this.pageParagraphs(), (paragraph: string, index: number) => {
+                  Text(paragraph)
+                    .width('100%')
+                    .fontSize(this.config.textSize)
+                    .lineHeight(this.lineHeightVp())
+                    .fontColor(this.textColor())
+                    .fontWeight(this.textWeight())
+                    .margin({ bottom: this.paragraphSpacingFor(index) })
+                }, (paragraph: string, index: number) => {
+                  // key 带上正文：只靠 index 时换页/换章会复用旧节点而不刷新
+                  return this.pageIndex.toString() + '|' + index.toString() + '|' + paragraph;
+                })
+              }
             }
             .width('100%')
             .height('100%')
