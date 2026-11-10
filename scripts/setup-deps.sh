@@ -191,6 +191,12 @@ while IFS=$'\t' read -r name spec; do
   if [[ ! "$name" =~ ^(@[A-Za-z0-9._-]+/)?[A-Za-z0-9._-]+$ ]] || [[ "$name" == *..* ]]; then
     die "依赖名不合法: $name"
   fi
+  # file: 依赖是仓库内的本地 HAR（@legado/jsengine = lib/quickjs），由脚本末尾的镜像步骤处理
+  if [[ "$spec" == file:* ]]; then
+    printf '  [本地] %-26s %s\n' "$name" "$spec"
+    SKIPPED=$((SKIPPED + 1))
+    continue
+  fi
   if [[ ! "$spec" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9._-]+)?$ ]]; then
     die "不支持非精确版本: $name@$spec（本脚本按精确版本下载，请在 $MANIFEST 固定版本）"
   fi
@@ -256,10 +262,33 @@ while IFS=$'\t' read -r name spec; do
   INSTALLED=$((INSTALLED + 1))
 done <<< "$deps"
 
+# 本地 HAR：lib/quickjs 是 @legado/jsengine（QuickJS NAPI 桥），不是 ohpm 包，
+# 需要手工镜像进 oh_modules（等价 ohpm 的 file: 依赖）。改了 lib/quickjs 后重跑本脚本。
+LOCAL_HAR_SRC="$HARMONY_DIR/lib/quickjs"
+LOCAL_HAR_DEST="$MODULES/@legado/jsengine"
+if [ -f "$LOCAL_HAR_SRC/build-profile.json5" ]; then
+  printf '\n==> 镜像本地 HAR lib/quickjs -> @legado/jsengine\n'
+  mkdir -p "$LOCAL_HAR_DEST"
+  tar -C "$LOCAL_HAR_SRC" \
+    --exclude=build --exclude=.hvigor --exclude=oh_modules --exclude=native/obj \
+    -cf - . | tar -C "$LOCAL_HAR_DEST" -xf -
+  printf '  ok   %-26s %s\n' "@legado/jsengine" "本地 HAR"
+fi
+
 printf '\n==> 校验 %s\n' "$MODULES"
 failed=0
 while IFS=$'\t' read -r name spec; do
   [ -n "$name" ] || continue
+  # file: 本地 HAR 由镜像步骤负责，不按 ohpm 版本校验
+  if [[ "$spec" == file:* ]]; then
+    if [ -f "$MODULES/$name/build-profile.json5" ]; then
+      printf '  ok   %-26s %s\n' "$name" "本地 HAR"
+    else
+      printf '  FAIL %-26s 本地 HAR 未镜像\n' "$name"
+      failed=$((failed + 1))
+    fi
+    continue
+  fi
   dest="$MODULES/$name"
   probe="$(json5 probe "$dest" || true)"
   IFS=$'\t' read -r installed_ver installed_flags <<< "$probe"
@@ -274,6 +303,3 @@ done <<< "$deps"
 if [ "$failed" -ne 0 ]; then
   die "$failed 个依赖校验失败，详见上面输出"
 fi
-
-printf '\n完成：共 %s 个依赖，新装 %s，跳过 %s；耗时 %ss。\n' "$TOTAL" "$INSTALLED" "$SKIPPED" "$SECONDS"
-du -sh "$MODULES" 2>/dev/null || true
