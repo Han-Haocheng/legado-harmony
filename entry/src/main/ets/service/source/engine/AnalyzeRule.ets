@@ -7,7 +7,7 @@ import { AnalyzeByJSoup } from './AnalyzeByJsoup';
 import { AnalyzeByJsonPath } from './AnalyzeByJsonPath';
 import { AnalyzeByRegex } from './AnalyzeByRegex';
 import { getAbsoluteURL, isJsonText, splitNotBlank, unescapeHtml4 } from './Utils';
-import { isElement, outerHtmlOf } from './Dom';
+import { elementsOuterHtml, isElement, outerHtmlOf } from './Dom';
 import { DomNode } from './lib/DomBridge';
 
 export class UnsupportedRuleModeException extends Error {
@@ -131,9 +131,14 @@ export class AnalyzeRule {
     return this;
   }
 
-  /** Kotlin 里 result.toString()：Element 走 jsoup 的 outerHtml，其余走 toString */
+  /**
+   * Kotlin 里 result.toString()：Element 走 jsoup 的 Element.outerHtml()，
+   * Elements（数组）走 jsoup 的 Elements.outerHtml()（逐元素 outerHtml 用 "\n" 连接），其余走 toString。
+   * getElement() 的 html 分支返回的是 Elements，漏掉数组分支就会得到 "[object Object]"。
+   */
   private static toStr(value: Object | null): string {
     if (isElement(value)) return outerHtmlOf(value as DomNode);
+    if (Array.isArray(value)) return elementsOuterHtml(value as DomNode[]);
     return String(value);
   }
 
@@ -144,7 +149,9 @@ export class AnalyzeRule {
   setContent(content: Object, baseUrl: string | null = null): AnalyzeRule {
     if (content === null || content === undefined) throw new Error('内容不可空（Content cannot be null）');
     this.content = content;
-    this.isJSON = isElement(content) ? false : isJsonText(String(content));
+    // 上游：content is Node -> false；否则 content.toString().isJson()。
+    // Elements 的 toString() 是 outerHtml()，因此这里必须用同一个字符串化口径。
+    this.isJSON = isElement(content) ? false : isJsonText(AnalyzeRule.toStr(content));
     this.setBaseUrl(baseUrl);
     this.analyzeByJSoupCache = null;
     this.analyzeByJsonPathCache = null;
@@ -297,7 +304,7 @@ export class AnalyzeRule {
         if (result === null || result === undefined) continue;
         const rule = sourceRule.rule;
         if (sourceRule.mode === Mode.Regex) {
-          result = AnalyzeByRegex.getElement(String(result), splitNotBlank(rule, '&&'), 0);
+          result = AnalyzeByRegex.getElement(AnalyzeRule.toStr(result), splitNotBlank(rule, '&&'), 0);
         } else if (sourceRule.mode === Mode.WebJs || sourceRule.mode === Mode.Js) {
           throw new UnsupportedRuleModeException(sourceRule.mode, rule);
         } else if (sourceRule.mode === Mode.Json) {
@@ -326,7 +333,7 @@ export class AnalyzeRule {
         if (result === null || result === undefined) continue;
         const rule = sourceRule.rule;
         if (sourceRule.mode === Mode.Regex) {
-          result = AnalyzeByRegex.getElements(String(result), splitNotBlank(rule, '&&'), 0);
+          result = AnalyzeByRegex.getElements(AnalyzeRule.toStr(result), splitNotBlank(rule, '&&'), 0);
         } else if (sourceRule.mode === Mode.WebJs || sourceRule.mode === Mode.Js) {
           throw new UnsupportedRuleModeException(sourceRule.mode, rule);
         } else if (sourceRule.mode === Mode.Json) {

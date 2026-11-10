@@ -375,10 +375,15 @@ export class SourceScheduler {
     const initRule: string = rule.init === null ? '' : rule.init.trim();
     if (initRule.length > 0) {
       SourceScheduler.assertRuleSupported(initRule);
-      const root: Object | null = SourceScheduler.firstElement(analyzer.getElement(initRule));
-      if (root !== null) {
-        analyzer.setContent(root);
+      // 上游 BookInfo.kt:62：analyzeRule.setContent(analyzeRule.getElement(it))。
+      // html 分支的 getElement() 返回 Elements，引擎按 jsoup 的 Elements.toString() = outerHtml()
+      // 把它串成 HTML 再重新解析（多命中全部保留，空命中等价于清空内容）。
+      const initContent: Object | null = analyzer.getElement(initRule);
+      if (initContent === null || initContent === undefined) {
+        // 上游把结果直接交给 setContent，null 会触发「内容不可空」断言
+        throw new Error('内容不可空（Content cannot be null）');
       }
+      analyzer.setContent(initContent);
     }
     const info = new BookInfo();
     info.bookUrl = bookUrl;
@@ -558,23 +563,6 @@ export class SourceScheduler {
     if (text.startsWith('/')) {
       throw new UnsupportedRuleModeException('XPath', rule);
     }
-  }
-
-  /**
-   * init 规则的取值归一。engine/AnalyzeRule.getElement() 返回的是 Elements（数组），
-   * 而上游 AnalyzeRule.getElement() 返回首个 Element；把数组直接塞回 setContent 会被
-   * 判成 JSON 内容（String(array) 是 "[object Object]" 这种方括号文本），进而误走 JSONPath。
-   * 这里按上游语义取首个元素，数组为空就当没有 init。
-   */
-  private static firstElement(value: Object | null): Object | null {
-    if (value === null || value === undefined) {
-      return null;
-    }
-    if (Array.isArray(value)) {
-      const list: Object[] = value as Object[];
-      return list.length === 0 ? null : list[0];
-    }
-    return value;
   }
 
   /** 纯 JS 字段（preUpdateJs / formatJs / webJs）：非空即表示这个阶段依赖 JS 引擎 */

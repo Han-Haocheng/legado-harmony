@@ -527,6 +527,20 @@ export function outerHtmlOf(node: MaybeNode): string {
   return out;
 }
 
+/**
+ * jsoup Elements.outerHtml()（也就是 Elements.toString() 的实现）：逐个元素 outerHtml，
+ * 非首个元素前插 "\n"。书源规则 html 分支的 getElement() 返回 Elements，上游能把它直接喂回
+ * setContent() 靠的就是这条契约，因此它属于字符串化语义的一部分，放在 DOM 层共享。
+ */
+export function elementsOuterHtml(elements: AnyNode[]): string {
+  let out = '';
+  for (const el of elements) {
+    if (out.length !== 0) out += '\n';
+    out += outerHtmlOf(el);
+  }
+  return out;
+}
+
 // ---------------- 解析与选择 ----------------
 
 /** 上游 AnalyzeByJSoup.parse：解析 + 一次与 jsoup 语义对齐的归一化（见 normalizeTree） */

@@ -11,9 +11,9 @@ import {
   childrenOf,
   dataOf,
   directTextNodes,
+  elementsOuterHtml,
   isElement,
   isText,
-  outerHtmlOf,
   ownTextOf,
   parentOf,
   parseHtml,
@@ -44,16 +44,6 @@ function normalizeWs(s: string): string {
     }
   }
   return out.trim();
-}
-
-/** jsoup Elements.outerHtml()：逐元素 outerHtml，非首个元素前插 "\n" */
-function elementsOuterHtml(elements: Elements): string {
-  let out = '';
-  for (const el of elements) {
-    if (out.length !== 0) out += '\n';
-    out += outerHtmlOf(el);
-  }
-  return out;
 }
 
 function collectAll(root: AnyNode): AnyNode[] {
@@ -102,7 +92,10 @@ export class AnalyzeByJSoup {
 
   private static parseContent(doc: Object): AnyNode {
     if (isElement(doc)) return doc as AnyNode;
-    const str = String(doc);
+    // 上游 AnalyzeByJSoup.parse：doc 不是 Element 时走 doc.toString()。Elements.toString() 是
+    // outerHtml()，所以数组也要按元素序列化；否则 setContent(getElement(init)) 解析到的是
+    // "[object Object]" 而不是 HTML。
+    const str: string = Array.isArray(doc) ? elementsOuterHtml(doc as AnyNode[]) : String(doc);
     return parseHtml(str);
   }
 
