@@ -211,6 +211,8 @@ export class BackupService {
     const dir: string = context.cacheDir + '/android_backup';
     const zipPath: string = context.cacheDir + '/android_backup.zip';
     BackupService.removeDir(dir);
+    // zlib.decompressFile 要求目标目录已存在，否则报 900002（destination path is not an existing directory）
+    fileIo.mkdirSync(dir, true);
     const src = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY);
     try {
       await fileIo.copyFile(src.fd, zipPath);
