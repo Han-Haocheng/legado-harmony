@@ -18,6 +18,7 @@ import { TxtTocRuleView } from '../view/TxtTocRuleView';
 import { ShelfSearchView } from '../view/ShelfSearchView';
 import { BookSourceImport, BookSourceImportResult } from '../service/BookSourceImport';
 import { BookSourceView } from '../view/BookSourceView';
+import { BookSourceEditView } from '../view/BookSourceEditView';
 import { WebService, WebServiceStatus } from '../service/web/WebService';
 
 /** 底部面板类型 */
@@ -55,6 +56,10 @@ struct Index {
   @State searchVisible: boolean = false;
   /** 书源管理页 */
   @State sourceVisible: boolean = false;
+  /** 书源编辑页（S3）：与列表页同一个 if/else 分支，关掉后列表页会重新挂载并重读库 */
+  @State sourceEditVisible: boolean = false;
+  /** 正在编辑的书源 URL；空串 = 新建 */
+  @State editingSourceUrl: string = '';
   /** 内置 Web 服务开关状态（地址形如 http://192.168.x.x:1122） */
   @State webRunning: boolean = false;
   @State webAddress: string = '';
@@ -326,6 +331,11 @@ struct Index {
     }
     if (this.tocRuleVisible) {
       this.tocRuleVisible = false;
+      return true;
+    }
+    if (this.sourceEditVisible) {
+      // 编辑页自己的顶栏「返回」会做丢弃确认；系统返回键直接关页，不静默改库
+      this.sourceEditVisible = false;
       return true;
     }
     if (this.sourceVisible) {
@@ -822,11 +832,23 @@ struct Index {
             this.tocRuleVisible = false;
           }
         })
+      } else if (this.sourceEditVisible) {
+        BookSourceEditView({
+          theme: this.readConfig.theme,
+          sourceUrl: this.editingSourceUrl,
+          onBack: () => {
+            this.sourceEditVisible = false;
+          }
+        })
       } else if (this.sourceVisible) {
         BookSourceView({
           theme: this.readConfig.theme,
           onBack: () => {
             this.sourceVisible = false;
+          },
+          onEditSource: (sourceUrl: string) => {
+            this.editingSourceUrl = sourceUrl;
+            this.sourceEditVisible = true;
           }
         })
       } else if (this.infoVisible) {

@@ -34,6 +34,8 @@ export struct BookSourceView {
   /** 跟随应用阅读主题，避免深色阅读下出现浅色页面 */
   @Prop theme: number;
   onBack: () => void = () => {};
+  /** 打开编辑页（S3）；传空串表示新建。列表行的「编辑」入口由本页给出 */
+  onEditSource: (sourceUrl: string) => void = () => {};
 
   /** 全量书源，渲染时再按 filter 投影 */
   @State sources: BookSource[] = [];
@@ -136,7 +138,7 @@ export struct BookSourceView {
   private rowA11y(source: BookSource): string {
     return this.nameText(source) + '，' + this.groupText(source) + '，'
       + this.typeText(source.bookSourceType) + '，' + (source.enabled ? '已启用' : '未启用')
-      + '，左滑或长按删除';
+      + '，点击编辑，左滑或长按删除';
   }
 
   /** 行 key 带上参与渲染的字段与重载计数：换新数组后 ForEach 才会重建该行 */
@@ -356,6 +358,16 @@ export struct BookSourceView {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       .accessibilityText(this.rowA11y(source))
+
+      // 编辑入口（S3）：点它按当前行 URL 打开编辑页；新建入口由列表页顶栏负责
+      Text('编辑')
+        .fontSize(12)
+        .fontColor(this.colors().accent)
+        .padding({ left: 10, right: 10, top: 8, bottom: 8 })
+        .accessibilityText('编辑书源 ' + this.nameText(source))
+        .onClick(() => {
+          this.onEditSource(source.bookSourceUrl);
+        })
 
       Toggle({ type: ToggleType.Switch, isOn: source.enabled })
         .selectedColor(this.colors().accent)
