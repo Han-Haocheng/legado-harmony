@@ -1,25 +1,34 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { fileIo, picker } from '@kit.CoreFileKit';
-import { Book, BookType } from '../model/Book';
+import { picker } from '@kit.CoreFileKit';
+import { Book } from '../model/Book';
 import { BookChapter } from '../model/BookChapter';
-import { BookOrigin, Constants } from '../common/Constants';
 import { Logger } from '../common/Logger';
 import { BookRepository } from '../data/BookRepository';
 import { ChapterRepository } from '../data/ChapterRepository';
+import { DbHelper } from '../data/DbHelper';
 import { BookParser } from './BookParser';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
-
-const FILE_PREFIX: string = 'file://';
-const EXT_TXT: string = 'txt';
-const EXT_EPUB: string = 'epub';
-/** 落盘文件名最大长度 */
-const NAME_MAX_LEN: number = 60;
+import { LocalBook } from './localBook/import/LocalBook';
+import { ImportPlatform } from './localBook/import/ImportPlatform';
 
 /**
- * 本地导入：文件选择器 → 复制进沙箱 filesDir/books → 解析目录 → 入库。
- * bookUrl 固定为 file:// + 沙箱绝对路径，重复导入同一文件返回已有记录。
+ * 本地导入：文件选择器 → 落盘 → 导入规划（翻译版 LocalBook）→ 书籍记录。
+ *
+ * 导入规划整体来自上游 LocalBook.kt 的逐行翻译（service/localBook/import/，24 场景 / 157 页保真）：
+ *   - 字段推导：type / origin / originName（原文件名，不 sanitize）/ order / kind / latestChapterTime；
+ *   - 同名失效记录接回（按 originName 找旧记录 rebind，保留分组/进度/order）；
+ *   - 200 本一块提交，块内失败整块回滚后逐本重放；
+ *   - 漫画目录、zip/cbz 压缩包（整包成书或按书过滤条目解压）导入。
+ *
+ * 与旧手写版的差别（都是有意的行为变更，见 .refs/import-case/README.md §8）：
+ *   - 导入只写书籍记录，**不同步解析章节**（旧版解析失败会回滚整本）；
+ *   - 重复导入同一文件走「更新」路径（清缓存、删旧目录、latestChapterTime=0 触发重探），不再直接返回旧记录；
+ *   - 书名/作者按 nameAuthorPatterns 推导，不再 sanitize 书名、author 不再固定为空；
+ *   - 落库写 kind（"TXT,1.21 kb,1208字"），书架角标/筛选用。
+ *
+ * 对外契约不变：pages/Index.ets 仍只调用 ImportService(构造参数) 与 importLocalBooks()。
  */
 export class ImportService {
   private bookRepo: BookRepository;
@@ -27,6 +36,13 @@ export class ImportService {
   private context: common.UIAbilityContext;
   private txtParser: TxtBookParser = new TxtBookParser();
   private epubParser: EpubBookParser = new EpubBookParser();
+  /** 后台补目录队列：导入只写记录，目录在导入事务之外补（见 scheduleChapterParse） */
+  private pendingParse: string[] = [];
+  private parsing: boolean = false;
+  /** 同步的导入规划正在跑，后台任务让路（避免与块事务抢同一个 RdbStore 事务） */
+  private importing: boolean = false;
+  /** 正在跑的那一本补目录任务；导入开始前等它落地，避免两个事务叠在同一个 RdbStore 上 */
+  private currentParse: Promise<void> | null = null;
 
   constructor(bookRepo: BookRepository, chapterRepo: ChapterRepository, context: common.UIAbilityContext) {
     this.bookRepo = bookRepo;
@@ -36,18 +52,45 @@ export class ImportService {
     EpubBookParser.setCacheRoot(context.cacheDir);
   }
 
-  /** 用户取消返回 null；解析失败抛可读错误并回滚 */
-  /** 批量导入：一次可选多本，单本失败不影响其他 */
+  /** 用户取消返回空数组；全部失败抛错（部分失败只记日志，返回成功部分） */
   async importLocalBooks(): Promise<Book[]> {
     const uris: string[] = await this.pickFiles();
-    const books: Book[] = [];
-    for (const uri of uris) {
-      try {
-        books.push(await this.importOne(uri));
-      } catch (err) {
-        Logger.warn('导入失败 ' + uri + ': ' + (err as Error).message);
-      }
+    if (uris.length === 0) {
+      return [];
     }
+    let platform: ImportPlatform | null = null;
+    let failure: Error | null = null;
+    this.importing = true;
+    // 后台补目录可能正在写章节（有自己的事务）：等这一本写完再开导入事务
+    await this.waitCurrentParse();
+    try {
+      platform = new ImportPlatform(this.context, DbHelper.getStore());
+      // 压缩包先解压到缓存：zlib 只能读沙箱路径，且规划阶段是同步流程
+      await platform.prepare(uris);
+      const localBook: LocalBook = platform.createLocalBook();
+      try {
+        // 分块事务（200/块，块内失败整块回滚后逐本重放）在这里面
+        localBook.importFilesBatch(uris);
+      } catch (err) {
+        failure = err as Error;
+      }
+    } catch (err) {
+      failure = err as Error;
+    } finally {
+      this.importing = false;
+    }
+    const written: string[] = platform === null ? [] : platform.bookStore.writtenUrls();
+    const books: Book[] = await this.loadBooks(written);
+    if (failure !== null && books.length === 0) {
+      Logger.error('本地导入失败: ' + failure.message);
+      throw failure;
+    }
+    if (failure !== null) {
+      Logger.warn('部分文件导入失败: ' + failure.message);
+    }
+    await this.enrichEpubInfo(books);
+    this.scheduleChapterParse(books);
+    Logger.info('本地导入完成: 选中 ' + uris.length.toString() + ' 项，落库 ' + books.length.toString() + ' 本');
     return books;
   }
 
@@ -55,7 +98,8 @@ export class ImportService {
     try {
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 20;
-      options.fileSuffixFilters = ['电子书 (.txt, .epub)|.txt,.epub'];
+      options.fileSuffixFilters = ['本地书籍 (.txt, .epub, .umd, .pdf, .mobi, .azw3, .azw, .zip, .cbz)|' +
+        '.txt,.epub,.umd,.pdf,.mobi,.azw3,.azw,.zip,.cbz'];
       return await new picker.DocumentViewPicker(this.context).select(options);
     } catch (err) {
       const error = err as BusinessError;
@@ -64,178 +108,140 @@ export class ImportService {
     }
   }
 
-  private async importOne(uri: string): Promise<Book> {
-
-    const fileName: string = ImportService.fileNameOf(uri);
-    const dot: number = fileName.lastIndexOf('.');
-    if (dot <= 0) {
-      throw new Error('无法识别文件格式: ' + fileName);
-    }
-    const ext: string = fileName.substring(dot + 1).toLowerCase();
-    if (ext !== EXT_TXT && ext !== EXT_EPUB) {
-      throw new Error('暂不支持的文件格式: ' + ext);
-    }
-    const bookName: string = ImportService.sanitize(fileName.substring(0, dot));
-    if (bookName.length === 0) {
-      throw new Error('文件名非法，无法导入');
-    }
-
-    const booksDir: string = this.context.filesDir + '/' + Constants.BOOK_DIR;
-    if (!fileIo.accessSync(booksDir)) {
-      fileIo.mkdirSync(booksDir, true);
-    }
-    // 落盘文件名带扩展名：originName 要存同一个名字（见下方赋值处的说明）
-    const destFileName: string = bookName + '.' + ext;
-    const destPath: string = booksDir + '/' + destFileName;
-    const bookUrl: string = FILE_PREFIX + destPath;
-
-    let existing: Book | null = null;
-    try {
-      existing = await this.bookRepo.queryByUrl(bookUrl);
-    } catch (err) {
-      existing = null;
-    }
-    if (existing !== null) {
-      Logger.info('书籍已在书架，跳过导入: ' + bookName);
-      return existing;
-    }
-
-    // 复制到沙箱
-    const source = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
-    try {
-      fileIo.copyFileSync(source.fd, destPath);
-    } finally {
-      fileIo.closeSync(source);
-    }
-
-    const book = new Book();
-    book.name = bookName;
-    book.author = '';
-    book.bookUrl = bookUrl;
-    // 上游 LocalBook.importFile：origin 固定 loc_book、originName 存文件名、type 带 text | local 位，
-    // order 取书架最小 order - 1，让新导入的书直接置顶
-    book.origin = BookType.localTag;
-    // originName 必须是**带扩展名的完整文件名**，与上游 LocalBook.importFile 的
-    // `originName = fileName`（FileDoc.name，含 .epub/.txt）一致。原因有两个：
-    // 1. 上游的格式判定只看这个后缀：Book.isEpub / isLocalTxt / isMobi 都是
-    //    `isLocal && originName.endsWith(".xxx", true)`，去掉扩展名会让新导入的 EPUB 被判成 TXT；
-    // 2. originName 也是本地文件重定位时的查找键（上游 getLocalUri 用它去文件树里 find），
-    //    所以必须等于实际落盘名 destFileName，不能只是去掉扩展名的书名。
-    book.originName = destFileName;
-    book.type = BookType.text | BookType.local;
-    book.order = await this.nextTopOrder();
-    // 1.0 兼容字段：下面的解析器选择与老版本降级读库仍按 originType / coverPath 走，必须继续写
-    book.originType = ext === EXT_EPUB ? BookOrigin.LOCAL_EPUB : BookOrigin.LOCAL_TXT;
-    book.coverPath = '';
-    book.durChapterIndex = 0;
-    book.durChapterPos = 0;
-    book.durChapterTime = 0;
-    book.addTime = Date.now();
-    book.group = 0;
-
-    if (book.originType === BookOrigin.LOCAL_EPUB) {
-      book.author = await this.epubParser.readAuthor(book);
-      book.coverPath = await this.epubParser.readCover(book);
-    }
-
-    const parser: BookParser = book.originType === BookOrigin.LOCAL_EPUB ? this.epubParser : this.txtParser;
-    try {
-      const chapters: BookChapter[] = await parser.parseChapters(book);
-      if (chapters.length === 0) {
-        throw new Error('未解析到任何章节');
+  /** 导入规划写过的 bookUrl 回读成鸿蒙 Book（含其它页面维护的字段） */
+  private async loadBooks(bookUrls: string[]): Promise<Book[]> {
+    const books: Book[] = [];
+    for (let i = 0; i < bookUrls.length; i++) {
+      const bookUrl: string = bookUrls[i];
+      try {
+        const book: Book | null = await this.bookRepo.queryByUrl(bookUrl);
+        if (book !== null) {
+          books.push(book);
+        }
+      } catch (err) {
+        Logger.warn('回读导入结果失败: ' + bookUrl + ' ' + (err as Error).message);
       }
-      book.totalChapterNum = chapters.length;
-      book.latestChapterTitle = chapters[chapters.length - 1].title;
-      book.id = await this.bookRepo.insert(book);
-      await this.chapterRepo.replaceAll(book.bookUrl, chapters);
-    } catch (err) {
-      await this.rollback(bookUrl, destPath);
-      const error = err as Error;
-      throw new Error('导入失败: ' + error.message);
     }
-
-    Logger.info('导入成功: ' + book.name + '，共 ' + book.totalChapterNum.toString() + ' 章');
-    return book;
+    return books;
   }
 
   /**
-   * 新导入的书置顶：取当前书架最小 order - 1。
-   * 书架按 order 升序排列，更小的 order 更靠前；空书架沿用上游 min(NULL)=0 的结果，返回 -1。
-   * BookRepository 没有暴露 min(order)，这里用 queryAll 取全量——导入是用户低频手动操作，成本可接受。
+   * 上游 upBookInfo 分发到 EpubFile.upBookInfo 的那部分（作者/封面）。
+   * 翻译版边界里 epubUpBookInfo 是平台钩子，而 EpubBookParser 的读取是 Promise，
+   * 放进同步规划会破坏事务边界，所以挪到导入事务之后单独做，失败只记日志。
    */
-  private async nextTopOrder(): Promise<number> {
-    try {
-      const books: Book[] = await this.bookRepo.queryAll();
-      let minOrder: number = 0;
-      for (let i = 0; i < books.length; i++) {
-        if (i === 0 || books[i].order < minOrder) {
-          minOrder = books[i].order;
+  private async enrichEpubInfo(books: Book[]): Promise<void> {
+    for (let i = 0; i < books.length; i++) {
+      const book: Book = books[i];
+      if (!Book.isEpub(book)) {
+        continue;
+      }
+      try {
+        let changed: boolean = false;
+        if (book.author.length === 0) {
+          const author: string = await this.epubParser.readAuthor(book);
+          if (author.length > 0) {
+            book.author = author;
+            changed = true;
+          }
         }
+        const cover: string = await this.epubParser.readCover(book);
+        if (cover.length > 0) {
+          book.coverPath = cover;
+          book.coverUrl = cover;
+          changed = true;
+        }
+        if (changed) {
+          await this.bookRepo.update(book);
+        }
+      } catch (err) {
+        Logger.warn('读取 EPUB 书籍信息失败: ' + book.name + ' ' + (err as Error).message);
       }
-      return minOrder - 1;
-    } catch (err) {
-      Logger.warn('读取书架最小 order 失败，新书 order 退回 -1: ' + (err as Error).message);
-      return -1;
     }
   }
 
-  /** 删除已插入的书、章节与沙箱文件 */
-  private async rollback(bookUrl: string, destPath: string): Promise<void> {
-    try {
-      await this.chapterRepo.deleteByBook(bookUrl);
-    } catch (err) {
-      Logger.warn('回滚章节失败: ' + bookUrl);
-    }
-    try {
-      await this.bookRepo.delete(bookUrl);
-    } catch (err) {
-      Logger.warn('回滚书籍失败: ' + bookUrl);
-    }
-    try {
-      if (fileIo.accessSync(destPath)) {
-        fileIo.unlinkSync(destPath);
+  /**
+   * 导入后的补目录：**不在导入事务内**，失败不回滚，只是把刚导入（还没有目录）的书
+   * 交给现有解析器补一次，避免打开书籍时看到「未解析到章节」。
+   *
+   * 为什么放在这里：鸿蒙阅读链路（ReaderView.initReader）只查 chapters 表，没有「打开时按需解析」
+   * 的入口；上游是 TextFile.getChapterList 懒解析。等阅读侧接上按需解析后，删掉本调用即可，
+   * 导入路径本身仍然只写书籍记录（见 .refs/import-case/README.md §9）。
+   */
+  private scheduleChapterParse(books: Book[]): void {
+    for (let i = 0; i < books.length; i++) {
+      const book: Book = books[i];
+      if (!Book.isLocal(book)) {
+        continue;
       }
-    } catch (err) {
-      Logger.warn('回滚文件失败: ' + destPath);
+      // totalChapterNum 不可靠：更新/接回路径会先删掉旧章节、把 latestChapterTime 置 0 触发重探，
+      // 但行上的 totalChapterNum 还是旧值，真正的判据是「章节表里还有没有行」（见 parseChaptersFor）
+      this.pendingParse.push(book.bookUrl);
+    }
+    if (this.pendingParse.length === 0 || this.parsing) {
+      return;
+    }
+    this.runChapterParseQueue().catch((err: Error): void => {
+      Logger.warn('补解析目录任务异常: ' + err.message);
+    });
+  }
+
+  private async runChapterParseQueue(): Promise<void> {
+    this.parsing = true;
+    try {
+      // 下一次导入开始时让路：剩下的留在队列里，等下次导入收尾时继续
+      while (this.pendingParse.length > 0 && !this.importing) {
+        const bookUrl: string | undefined = this.pendingParse.shift();
+        if (bookUrl === undefined) {
+          break;
+        }
+        const task: Promise<void> = this.parseChaptersFor(bookUrl);
+        this.currentParse = task;
+        await task;
+        this.currentParse = null;
+      }
+    } finally {
+      this.currentParse = null;
+      this.parsing = false;
     }
   }
 
-  /** file://docs/storage/.../%E4%B9%A6.txt → 书.txt */
-  private static fileNameOf(uri: string): string {
-    let value: string = uri;
-    const query: number = value.indexOf('?');
-    if (query >= 0) {
-      value = value.substring(0, query);
+  private async waitCurrentParse(): Promise<void> {
+    const current: Promise<void> | null = this.currentParse;
+    if (current === null) {
+      return;
     }
-    const slash: number = value.lastIndexOf('/');
-    let name: string = slash >= 0 ? value.substring(slash + 1) : value;
     try {
-      name = decodeURIComponent(name);
+      await current;
     } catch (err) {
-      // 保留原名
+      // parseChaptersFor 内部已吞异常，这里只是兜底
     }
-    return name;
   }
 
-  /** 去掉文件系统非法字符并截断 */
-  private static sanitize(name: string): string {
-    const bad: string = '/\\:*?"<>|';
-    let value: string = '';
-    for (let i = 0; i < name.length; i++) {
-      const ch: string = name.charAt(i);
-      if (ch.charCodeAt(0) < 0x20 || bad.indexOf(ch) >= 0) {
-        value += '_';
-      } else {
-        value += ch;
+  private async parseChaptersFor(bookUrl: string): Promise<void> {
+    try {
+      const book: Book | null = await this.bookRepo.queryByUrl(bookUrl);
+      if (book === null) {
+        return;
       }
+      const existing: BookChapter[] = await this.chapterRepo.queryAll(bookUrl);
+      if (existing.length > 0) {
+        return;
+      }
+      const parser: BookParser = Book.isEpub(book) ? this.epubParser : this.txtParser;
+      const chapters: BookChapter[] = await parser.parseChapters(book);
+      if (chapters.length === 0) {
+        Logger.warn('补解析目录为空: ' + book.name);
+        return;
+      }
+      await this.chapterRepo.replaceAll(book.bookUrl, chapters);
+      book.totalChapterNum = chapters.length;
+      book.latestChapterTitle = chapters[chapters.length - 1].title;
+      // parseChapters 会把 charset / tocUrl / wordCount / intro 写回 book，随整行落库
+      await this.bookRepo.update(book);
+      Logger.info('已补解析目录: ' + book.name + ' ' + chapters.length.toString() + ' 章');
+    } catch (err) {
+      Logger.warn('补解析目录失败: ' + bookUrl + ' ' + (err as Error).message);
     }
-    value = value.trim();
-    if (value.length === 0) {
-      return '';
-    }
-    if (value.length > NAME_MAX_LEN) {
-      value = value.substring(0, NAME_MAX_LEN);
-    }
-    return value.trim();
   }
 }

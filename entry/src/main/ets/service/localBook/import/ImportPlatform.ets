@@ -1,0 +1,137 @@
+// 平台装配：把 LocalBook 的 12 个边界接到鸿蒙（RDB / 文件 / 压缩包 / 无脚本引擎）。
+//
+// 与 .refs/import-case/README.md §5 的边界表逐项对应：
+//   bookStore            → BookStoreRdb（books + chapters 表，同步事务）
+//   archiveService       → ImportArchiveService（fileIo 清单 + zlib 预解压）
+//   openStreamOrNull     → FileProbes.openStreamOrNull（fileIo 包装，打不开返回 null）
+//   saveBookFile         → 复制解压条目到 filesDir/books，返回 file:// 沙箱路径
+//   scriptRunner         → 没有 JS 引擎：返回空 Map，且 importBookFileNameRule 恒为 null
+//   epub/umd/pdf/mobiUpBookInfo → 空实现（EPUB 的作者/封面由 ImportService 导入后异步补，见该文件）
+//   deleteFile           → fileIo.unlinkSync（失败忽略）
+//   onRemoveLocalUriCache→ 空实现（鸿蒙端没有 uri 缓存）
+//   BookHelp sinks       → 空实现（鸿蒙端没有按书缓存目录；EPUB 解压缓存按 bookUrl 散列，接回后自然失效）
+
+import { common } from '@kit.AbilityKit';
+import { fileIo } from '@kit.CoreFileKit';
+import { relationalStore } from '@kit.ArkData';
+import { Constants } from '../../../common/Constants';
+import { Logger } from '../../../common/Logger';
+import { Book, FileDoc, NoStackTraceException } from './Models';
+import type { ExtractedFile } from './Models';
+import { BookHelp } from './BookHelp';
+import { LocalBook, setAppLogSink } from './LocalBook';
+import type { CloseableLike, LocalBookDeps } from './LocalBook';
+import { RdbBookStore } from './BookStoreRdb';
+import { FileProbes, pathOf, safeFileName, uriOf } from './ImportFiles';
+import { ExtractedEntry, ImportArchiveService } from './ImportArchive';
+
+export class ImportPlatform {
+  /** 本次导入实际写过的书籍（顺序去重），ImportService 用它回读成鸿蒙 Book */
+  readonly bookStore: RdbBookStore;
+
+  private probes: FileProbes;
+  private archives: ImportArchiveService;
+  private booksDir: string;
+
+  constructor(context: common.UIAbilityContext, store: relationalStore.RdbStore) {
+    this.booksDir = context.filesDir + '/' + Constants.BOOK_DIR;
+    if (!fileIo.accessSync(this.booksDir)) {
+      fileIo.mkdirSync(this.booksDir, true);
+    }
+    this.probes = new FileProbes(this.booksDir);
+    this.archives = new ImportArchiveService(context.cacheDir + '/import-archive');
+    this.bookStore = new RdbBookStore(store);
+    FileDoc.setProbes((uri: string, isDir: boolean): FileDoc => this.probes.fromUri(uri, isDir),
+      (path: string): FileDoc => this.probes.fromFile(path));
+    BookHelp.setSinks((book: Book): void => {
+      // 上游 BookHelp.clearCache 清理按书缓存目录；鸿蒙端缓存按 bookUrl 散列，由解析器自己覆盖
+    }, (oldBook: Book, newBook: Book): void => {
+      // 上游 BookHelp.updateCacheFolder 改缓存目录名；鸿蒙端没有该目录
+    });
+    setAppLogSink((message: string, error: Error | null): void => {
+      Logger.warn(message + (error === null ? '' : '\n' + error.message));
+    });
+  }
+
+  /**
+   * 预检：先把选择器 uri 落成沙箱副本（文件）／解析清单并解压压缩包。
+   *
+   * 单个 uri 失败不在这里抛：错误记在 FileProbes / ImportArchiveService 里，等规划阶段
+   * 的 importFile 再抛，这样分块事务的「单本失败计数」与上游一致。
+   */
+  async prepare(uris: string[]): Promise<void> {
+    for (let i = 0; i < uris.length; i++) {
+      const uri: string = uris[i];
+      let doc: FileDoc | null = null;
+      try {
+        doc = this.probes.fromUri(uri, false);
+      } catch (err) {
+        continue;
+      }
+      if (doc.isDir) {
+        continue;
+      }
+      if (!this.archives.isArchive(doc.name)) {
+        continue;
+      }
+      await this.archives.prepare(doc);
+    }
+  }
+
+  createLocalBook(): LocalBook {
+    const deps: LocalBookDeps = {
+      bookStore: this.bookStore,
+      archiveService: this.archives,
+      openStreamOrNull: (path: string): CloseableLike | null => this.probes.openStreamOrNull(path),
+      saveBookFile: (file: ExtractedFile, fileName: string): string => this.saveBookFile(file, fileName),
+      scriptRunner: (_js: string, _tempFileName: string): Map<string, string> => new Map<string, string>(),
+      epubUpBookInfo: (_book: Book): void => {
+      },
+      umdUpBookInfo: (_book: Book): void => {
+      },
+      pdfUpBookInfo: (_book: Book): void => {
+      },
+      mobiUpBookInfo: (_book: Book): void => {
+      },
+      deleteFile: (path: string): void => this.deleteFile(path),
+      onRemoveLocalUriCache: (_book: Book): void => {
+      },
+      importBookFileNameRule: (): string | null => null,
+    };
+    return new LocalBook(deps);
+  }
+
+  /** 上游 saveBookFile 落盘：把解压条目复制进 filesDir/books，返回的 uri 即 bookUrl 的来源 */
+  private saveBookFile(file: ExtractedFile, fileName: string): string {
+    if (!(file instanceof ExtractedEntry)) {
+      throw new NoStackTraceException('压缩包条目缺少解压路径: ' + file.name);
+    }
+    const entry: ExtractedEntry = file as ExtractedEntry;
+    const destPath: string = this.booksDir + '/' + safeFileName(fileName);
+    this.copyInto(entry.path, destPath);
+    return uriOf(destPath);
+  }
+
+  /** 上游 FileUtils.delete：封面/文件删除失败不影响导入 */
+  private deleteFile(path: string): void {
+    try {
+      const target: string = pathOf(path);
+      if (fileIo.accessSync(target)) {
+        fileIo.unlinkSync(target);
+      }
+    } catch (err) {
+      // ignore
+    }
+  }
+
+  private copyInto(source: string, dest: string): void {
+    if (fileIo.accessSync(dest)) {
+      try {
+        fileIo.unlinkSync(dest);
+      } catch (err) {
+        // 交给 copyFile 覆盖
+      }
+    }
+    fileIo.copyFileSync(source, dest);
+  }
+}
