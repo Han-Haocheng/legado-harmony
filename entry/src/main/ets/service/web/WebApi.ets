@@ -3,6 +3,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { AppServices } from '../AppServices';
 import { Book } from '../../model/Book';
 import { BookChapter } from '../../model/BookChapter';
+import { readableCount } from '../ChapterOrder';
 import { Logger } from '../../common/Logger';
 import { HttpRequest, HttpResponse } from './HttpServer';
 
@@ -87,7 +88,16 @@ function nullable(text: string | null): string {
   return text === null ? '' : text;
 }
 
-function toBookJson(book: Book): BookJson {
+/**
+ * 书籍行 → 对外 JSON。
+ *
+ * totalChapterNum 换成**可读章数**（卷不占号）：Web 书架显示「共 N 章」，与阅读页、书架、
+ * 详情页同一口径；目录没解析过时 readableTotal 传 0，退回书籍行上的总数。
+ *
+ * durChapterIndex 保持**真实目录下标**不动：前端拿它直接索引 /getChapterList 返回的目录数组
+ * （卷也占行），改成可读序号会让「继续阅读」跳到错误的章。
+ */
+function toBookJson(book: Book, readableTotal: number): BookJson {
   const json: BookJson = new BookJson();
   json.bookUrl = book.bookUrl;
   json.tocUrl = book.tocUrl;
@@ -110,7 +120,7 @@ function toBookJson(book: Book): BookJson {
   json.latestChapterTime = book.latestChapterTime;
   json.lastCheckTime = book.lastCheckTime;
   json.lastCheckCount = book.lastCheckCount;
-  json.totalChapterNum = book.totalChapterNum;
+  json.totalChapterNum = readableTotal > 0 ? readableTotal : book.totalChapterNum;
   json.durChapterTitle = nullable(book.durChapterTitle);
   json.durChapterIndex = book.durChapterIndex;
   json.durChapterPos = book.durChapterPos;
@@ -125,6 +135,32 @@ function toBookJson(book: Book): BookJson {
   json.readTime = book.readTime;
   json.isLocal = book.origin === 'loc_book' || book.origin.startsWith('webDav::');
   return json;
+}
+
+/**
+ * 批量装配书籍 JSON：一次取回这些书的目录卷标记（只含 index/isVolume），
+ * 用与阅读页相同的换算函数算出可读章数，避免逐本 queryAll 把整本目录读进内存。
+ */
+async function toBookJsons(books: Book[]): Promise<BookJson[]> {
+  const bookUrls: string[] = [];
+  for (let i: number = 0; i < books.length; i++) {
+    bookUrls.push(books[i].bookUrl);
+  }
+  let marks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
+  try {
+    marks = await AppServices.chapters.queryVolumeMarks(bookUrls);
+  } catch (err) {
+    // 目录读不出来不影响书架本身：totalChapterNum 退回书籍行上的总数
+    Logger.warn('WebApi queryVolumeMarks failed: ' + JSON.stringify(err));
+  }
+  const payload: BookJson[] = [];
+  for (let i: number = 0; i < books.length; i++) {
+    const book: Book = books[i];
+    const chapters: BookChapter[] | undefined = marks.get(book.bookUrl);
+    const readableTotal: number = chapters === undefined ? 0 : readableCount(chapters);
+    payload.push(toBookJson(book, readableTotal));
+  }
+  return payload;
 }
 
 function toChapterJson(chapter: BookChapter): ChapterJson {
@@ -269,7 +305,7 @@ export class WebApi {
     const path: string = request.path;
     if (path === '/api/bookshelf') {
       const books: Book[] = await AppServices.books.queryAll();
-      const payload: BookJson[] = books.map((book: Book) => toBookJson(book));
+      const payload: BookJson[] = await toBookJsons(books);
       return HttpResponse.json(200, JSON.stringify(payload));
     }
     if (path === '/api/book') {
@@ -281,7 +317,8 @@ export class WebApi {
       if (book === null) {
         return failJson(404, '书籍不存在: ' + bookUrl);
       }
-      return HttpResponse.json(200, JSON.stringify(toBookJson(book)));
+      const single: BookJson[] = await toBookJsons([book]);
+      return HttpResponse.json(200, JSON.stringify(single[0]));
     }
     if (path === '/api/bookSource') {
       const payload: BookSourceListJson = new BookSourceListJson();
@@ -302,7 +339,7 @@ export class WebApi {
     }
     if (path === '/getBookshelf') {
       const books: Book[] = await AppServices.books.queryAll();
-      const payload: BookJson[] = books.map((book: Book) => toBookJson(book));
+      const payload: BookJson[] = await toBookJsons(books);
       return okJson(payload);
     }
     if (path === '/getBookSources' || path === '/getRssSources' || path === '/getReplaceRules') {

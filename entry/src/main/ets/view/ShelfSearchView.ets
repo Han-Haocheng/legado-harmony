@@ -1,6 +1,10 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { Book } from '../model/Book';
+import { BookChapter } from '../model/BookChapter';
+import { AppServices } from '../service/AppServices';
+import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
+import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 无封面时的色块候选，与书架、详情页保持一致 */
@@ -14,13 +18,14 @@ const INPUT_HEIGHT: number = 38;
 
 /**
  * 书架全局搜索：顶栏输入即按书名/作者过滤，结果按最后阅读时间倒序。
- * 全量书架由父组件通过 books 传入，本组件只做过滤、渲染与回调，
- * 不接触 data/、service/ 实现。
+ * 全量书架由父组件通过 books 传入，本组件只做过滤、渲染与回调。
+ * 唯一的例外是进度文案：它要按可读章节（卷不占号）编号，而书籍行上没有卷标记，
+ * 所以只向仓储要一份「只含 index/isVolume 的目录骨架」，见 loadVolumeMarks。
  */
 @Component
 export struct ShelfSearchView {
-  /** 全量书架 */
-  @Prop books: Book[];
+  /** 全量书架；换了就重取目录卷标记，见 onBooksChanged */
+  @Prop @Watch('onBooksChanged') books: Book[];
   /** 跟随应用阅读主题，避免深色阅读下出现浅色页面 */
   @Prop theme: number;
   onOpen: (book: Book) => void = () => {};
@@ -28,6 +33,37 @@ export struct ShelfSearchView {
 
   /** 当前关键词，输入即过滤，无需点搜索 */
   @State keyword: string = '';
+
+  /** 目录骨架缓存：bookUrl → 只含 index/isVolume 的章节行（见 ChapterRepository.queryVolumeMarks） */
+  @State volumeMarks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
+
+  aboutToAppear(): void {
+    this.loadVolumeMarks();
+  }
+
+  /** 全量书架换了：卷标记与书籍行一一对应，整批重取 */
+  onBooksChanged(): void {
+    this.loadVolumeMarks();
+  }
+
+  private async loadVolumeMarks(): Promise<void> {
+    if (this.books.length === 0) {
+      if (this.volumeMarks.size > 0) {
+        this.volumeMarks = new Map<string, BookChapter[]>();
+      }
+      return;
+    }
+    const bookUrls: string[] = [];
+    for (let i: number = 0; i < this.books.length; i++) {
+      bookUrls.push(this.books[i].bookUrl);
+    }
+    try {
+      this.volumeMarks = await AppServices.chapters.queryVolumeMarks(bookUrls);
+    } catch (err) {
+      // 服务未初始化 / 查询失败：进度退回真实下标口径，不影响搜索本身
+      Logger.warn('load volume marks failed: ' + JSON.stringify(err));
+    }
+  }
 
   private colors(): ThemeColors {
     return AppTheme.colorsOf(this.theme);
@@ -126,10 +162,22 @@ export struct ShelfSearchView {
     return book.author.length > 0 ? book.author : '佚名';
   }
 
-  /** 右侧阅读进度：目录未解析出章数时不显示假进度 */
+  /**
+   * 右侧阅读进度：章号与章数都按可读章节（卷不占号，见 service/ChapterOrder.ets），
+   * 与书架卡片、阅读页底部进度同口径。目录未解析出章数时不显示假进度；
+   * 目录骨架没取到时退回书籍行上的真实下标口径。
+   */
   private chapterText(book: Book): string {
     if (book.totalChapterNum <= 0) {
       return '章节数未知';
+    }
+    const marks: BookChapter[] | undefined = this.volumeMarks.get(book.bookUrl);
+    if (marks !== undefined && marks.length > 0) {
+      const total: number = readableCount(marks);
+      const ordinal: number = readableIndexOf(marks, book.durChapterIndex);
+      if (total > 0 && ordinal >= 0) {
+        return '第 ' + (ordinal + 1).toString() + '/' + total.toString() + ' 章';
+      }
     }
     const current: number = book.durChapterIndex + 1;
     return '第 ' + current.toString() + '/' + book.totalChapterNum.toString() + ' 章';

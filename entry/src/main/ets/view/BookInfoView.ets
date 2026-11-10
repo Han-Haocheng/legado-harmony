@@ -4,6 +4,7 @@ import { BookChapter } from '../model/BookChapter';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { bookReSegment } from '../service/BookContentAdapter';
+import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 
 /** 无封面时的色块候选，与书架保持一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -25,12 +26,15 @@ class TocRow {
   readonly level: number;
   /** 卷行是否折叠；可读章节恒 false */
   readonly folded: boolean;
+  /** 行号：可读章节序号（1 基，卷不占号）；卷行恒 0 */
+  readonly readableNumber: number;
 
-  constructor(chapter: BookChapter, position: number, level: number, folded: boolean) {
+  constructor(chapter: BookChapter, position: number, level: number, folded: boolean, readableNumber: number) {
     this.chapter = chapter;
     this.position = position;
     this.level = level;
     this.folded = folded;
+    this.readableNumber = readableNumber;
   }
 }
 
@@ -106,12 +110,15 @@ export struct BookInfoView {
     return this.book.author.length > 0 ? this.book.author : '佚名';
   }
 
-  /** 优先用书籍总章数，未解析到则退回已加载目录长度 */
+  /**
+   * 共 N 章：目录已加载时按可读章数（卷不占号，见 service/ChapterOrder.ets），与阅读页同一口径；
+   * 目录没加载出来时无从判断卷，退回书籍行上的总章数（此时行号也用真实下标）。
+   */
   private chapterTotal(): number {
-    if (this.book.totalChapterNum > 0) {
-      return this.book.totalChapterNum;
+    if (this.chapters.length > 0) {
+      return readableCount(this.chapters);
     }
-    return this.chapters.length;
+    return this.book.totalChapterNum > 0 ? this.book.totalChapterNum : 0;
   }
 
   private chapterCountText(): string {
@@ -129,7 +136,14 @@ export struct BookInfoView {
     if (total <= 0) {
       return '';
     }
-    const current: number = this.book.durChapterIndex + 1;
+    let current: number = this.book.durChapterIndex + 1;
+    if (this.chapters.length > 0) {
+      // 进度可能停在卷上（老数据）：readableIndexOf 按阅读页打开书时的收敛口径换算
+      const ordinal: number = readableIndexOf(this.chapters, this.book.durChapterIndex);
+      if (ordinal >= 0) {
+        current = ordinal + 1;
+      }
+    }
     return '第 ' + current.toString() + ' 章 / 共 ' + total.toString() + ' 章';
   }
 
@@ -334,7 +348,7 @@ export struct BookInfoView {
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
       Blank()
-      Text(this.chapters.length.toString() + ' 章')
+      Text(readableCount(this.chapters).toString() + ' 章')
         .fontSize(12)
         .fontColor(this.colors().subText)
     }
@@ -402,7 +416,9 @@ export struct BookInfoView {
       }
       const folded: boolean = chapter.isVolume && this.collapsedVolumes.indexOf(chapter.index) >= 0;
       if (visible) {
-        rows.push(new TocRow(chapter, i, level, folded));
+        // 行号按可读序号（卷不占号）：position 仍是真实下标，onReadChapter 不受影响
+        const number: number = chapter.isVolume ? 0 : readableIndexOf(this.chapters, i) + 1;
+        rows.push(new TocRow(chapter, i, level, folded, number));
       }
       if (chapter.isVolume) {
         // 卷自身折叠只影响子项，所以先算完本行可见性再入栈
@@ -466,7 +482,7 @@ export struct BookInfoView {
             })
           } else {
             Row() {
-              Text((item.position + 1).toString())
+              Text(item.readableNumber.toString())
                 .fontSize(12)
                 .fontColor(this.isCurrent(item.position) ? this.colors().accent : this.colors().subText)
                 .width(44)
@@ -486,7 +502,7 @@ export struct BookInfoView {
             .width('100%')
             .height(46)
             .padding({ left: 16 + item.level * TOC_INDENT, right: 16 })
-            .accessibilityText('第' + (item.position + 1).toString() + '章 ' + item.chapter.title)
+            .accessibilityText('第' + item.readableNumber.toString() + '章 ' + item.chapter.title)
             .onClick(() => {
               // position 是章节在数组里的真实下标，折叠不影响它
               this.onReadChapter(item.position);

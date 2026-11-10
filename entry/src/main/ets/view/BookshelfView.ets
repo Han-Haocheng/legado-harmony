@@ -1,6 +1,9 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { Book } from '../model/Book';
+import { BookChapter } from '../model/BookChapter';
 import { BookGroup } from '../model/BookGroup';
+import { AppServices } from '../service/AppServices';
+import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
 import { Logger } from '../common/Logger';
 import { AppTheme, ThemeColors } from './Theme';
@@ -13,7 +16,8 @@ const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2
  */
 @Component
 export struct BookshelfView {
-  @Prop books: Book[];
+  /** 书架列表换了（导入 / 删除 / 读完返回）就重取目录卷标记，见 onBooksChanged */
+  @Prop @Watch('onBooksChanged') books: Book[];
   onOpen: (book: Book) => void = () => {};
   onImport: () => void = () => {};
   onDelete: (book: Book) => void = () => {};
@@ -35,6 +39,40 @@ export struct BookshelfView {
   onEditBook: (book: Book) => void = () => {};
 
   private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
+
+  /**
+   * 目录骨架缓存：bookUrl → 只含 index/isVolume 的章节行（见 ChapterRepository.queryVolumeMarks）。
+   * 书架只拿到书籍行，进度里的可读章数与可读序号都要靠它换算。
+   */
+  @State volumeMarks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
+
+  aboutToAppear(): void {
+    this.loadVolumeMarks();
+  }
+
+  /** 书架列表换了：卷标记与书籍行一一对应，整批重取 */
+  onBooksChanged(): void {
+    this.loadVolumeMarks();
+  }
+
+  private async loadVolumeMarks(): Promise<void> {
+    if (this.books.length === 0) {
+      if (this.volumeMarks.size > 0) {
+        this.volumeMarks = new Map<string, BookChapter[]>();
+      }
+      return;
+    }
+    const bookUrls: string[] = [];
+    for (let i: number = 0; i < this.books.length; i++) {
+      bookUrls.push(this.books[i].bookUrl);
+    }
+    try {
+      this.volumeMarks = await AppServices.chapters.queryVolumeMarks(bookUrls);
+    } catch (err) {
+      // 服务未初始化 / 查询失败：进度退回真实下标口径，不阻塞书架渲染
+      Logger.warn('load volume marks failed: ' + JSON.stringify(err));
+    }
+  }
 
   /** 有封面时用沙箱 URI，失败则退回色块 */
   private coverUri(book: Book): string {
@@ -62,7 +100,20 @@ export struct BookshelfView {
     return COVER_COLORS[index];
   }
 
+  /**
+   * 阅读进度 N/M：N 是可读章节序号、M 是可读章数（卷不占号，见 service/ChapterOrder.ets），
+   * 与阅读页底部进度、详情页行号同一口径。目录还没读到（或没有目录）时退回书籍行上的
+   * 真实下标口径，显示与旧行为一致。
+   */
   private progressText(book: Book): string {
+    const marks: BookChapter[] | undefined = this.volumeMarks.get(book.bookUrl);
+    if (marks !== undefined && marks.length > 0) {
+      const total: number = readableCount(marks);
+      const ordinal: number = readableIndexOf(marks, book.durChapterIndex);
+      if (total > 0 && ordinal >= 0) {
+        return (ordinal + 1).toString() + '/' + total.toString();
+      }
+    }
     const current: number = book.durChapterIndex + 1;
     return current.toString() + '/' + book.totalChapterNum.toString();
   }

@@ -22,6 +22,11 @@ const SQL_INSERT: string = 'INSERT INTO chapters(' + COLUMNS + ') VALUES (?, ?, 
 
 const SQL_DELETE_BY_BOOK: string = 'DELETE FROM chapters WHERE book_url = ?';
 
+/** 批量卷标记投影（见 queryVolumeMarks）：只读三列，占位符按书籍数量拼在括号里 */
+const SQL_VOLUME_MARKS_HEAD: string = 'SELECT book_url, chapter_index, is_volume FROM chapters WHERE book_url IN (';
+
+const SQL_VOLUME_MARKS_TAIL: string = ') ORDER BY book_url ASC, chapter_index ASC';
+
 /**
  * ChapterRepository 的 RDB 实现。整本目录覆盖写放在一个事务里。
  */
@@ -108,6 +113,46 @@ export class ChapterRepositoryImpl implements ChapterRepository {
       await this.store.executeSql(SQL_DELETE_BY_BOOK, [bookUrl]);
     } catch (err) {
       Logger.error('ChapterRepositoryImpl.deleteByBook failed: ' + (err as Error).message);
+      throw err as Error;
+    }
+  }
+
+  /**
+   * 一次查完整个书架的卷标记：书架类页面每次渲染都要算可读章数与可读序号，
+   * 逐本 queryAll 会把每本书的标题全部读进来，这里只要 is_volume 一列。
+   */
+  async queryVolumeMarks(bookUrls: string[]): Promise<Map<string, BookChapter[]>> {
+    const marks: Map<string, BookChapter[]> = new Map<string, BookChapter[]>();
+    if (bookUrls.length === 0) {
+      return marks;
+    }
+    const placeholders: string[] = [];
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      placeholders.push('?');
+      args.push(bookUrls[i]);
+    }
+    const sql: string = SQL_VOLUME_MARKS_HEAD + placeholders.join(', ') + SQL_VOLUME_MARKS_TAIL;
+    try {
+      const resultSet: relationalStore.ResultSet = await this.store.querySql(sql, args);
+      try {
+        while (resultSet.goToNextRow()) {
+          const bookUrl: string = ChapterRepositoryImpl.getString(resultSet, 'book_url');
+          const chapter: BookChapter = new BookChapter();
+          chapter.bookUrl = bookUrl;
+          chapter.index = ChapterRepositoryImpl.getLong(resultSet, 'chapter_index');
+          chapter.isVolume = ChapterRepositoryImpl.getBoolean(resultSet, 'is_volume');
+          const existing: BookChapter[] | undefined = marks.get(bookUrl);
+          const list: BookChapter[] = existing === undefined ? [] : existing;
+          list.push(chapter);
+          marks.set(bookUrl, list);
+        }
+      } finally {
+        resultSet.close();
+      }
+      return marks;
+    } catch (err) {
+      Logger.error('ChapterRepositoryImpl.queryVolumeMarks failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
