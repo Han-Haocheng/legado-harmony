@@ -20,6 +20,7 @@ import { BookSourceImport, BookSourceImportResult } from '../service/BookSourceI
 import { BookSourceView } from '../view/BookSourceView';
 import { BookSourceEditView } from '../view/BookSourceEditView';
 import { WebService, WebServiceStatus } from '../service/web/WebService';
+import { SourceSearchView } from '../view/SourceSearchView';
 
 /** 底部面板类型 */
 const SHEET_BACKUP: number = 1;
@@ -56,6 +57,8 @@ struct Index {
   @State searchVisible: boolean = false;
   /** 书源管理页 */
   @State sourceVisible: boolean = false;
+  /** 在线搜书页（用书源搜书） */
+  @State sourceSearchVisible: boolean = false;
   /** 书源编辑页（S3）：与列表页同一个 if/else 分支，关掉后列表页会重新挂载并重读库 */
   @State sourceEditVisible: boolean = false;
   /** 正在编辑的书源 URL；空串 = 新建 */
@@ -331,6 +334,11 @@ struct Index {
     }
     if (this.tocRuleVisible) {
       this.tocRuleVisible = false;
+      return true;
+    }
+    if (this.sourceSearchVisible) {
+      // 搜书页的「加入书架」成功后由 onSourceBookAdded 关页；这里处理普通返回
+      this.sourceSearchVisible = false;
       return true;
     }
     if (this.sourceEditVisible) {
@@ -748,6 +756,13 @@ struct Index {
     this.reload();
   }
 
+  /** 搜书页「加入书架」成功：回书架、刷新并 toast（写库在搜书页里，宿主只负责收尾） */
+  private async onSourceBookAdded(bookName: string): Promise<void> {
+    this.sourceSearchVisible = false;
+    await this.reload();
+    this.showToast('《' + bookName + '》已加入书架');
+  }
+
   private async importBook(): Promise<void> {
     if (this.loading) {
       return;
@@ -849,6 +864,16 @@ struct Index {
           onEditSource: (sourceUrl: string) => {
             this.editingSourceUrl = sourceUrl;
             this.sourceEditVisible = true;
+          }
+        })
+      } else if (this.sourceSearchVisible) {
+        SourceSearchView({
+          theme: this.readConfig.theme,
+          onBack: () => {
+            this.sourceSearchVisible = false;
+          },
+          onAdded: (bookName: string) => {
+            this.onSourceBookAdded(bookName);
           }
         })
       } else if (this.infoVisible) {
@@ -955,6 +980,9 @@ struct Index {
           },
           onOpenSources: () => {
             this.sourceVisible = true;
+          },
+          onOpenSourceSearch: () => {
+            this.sourceSearchVisible = true;
           }
         })
       }

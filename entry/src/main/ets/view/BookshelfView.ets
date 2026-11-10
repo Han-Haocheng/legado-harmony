@@ -27,6 +27,8 @@ export struct BookshelfView {
   onOpenWeb: () => void = () => {};
   /** 打开书源管理页 */
   onOpenSources: () => void = () => {};
+  /** 打开在线搜书页（用书源搜书） */
+  onOpenSourceSearch: () => void = () => {};
   @Prop groups: BookGroup[];
   @Prop currentGroupId: number;
   onSelectGroup: (groupId: number) => void = () => {};
@@ -296,6 +298,12 @@ export struct BookshelfView {
               value: 'TXT 分章规则',
               action: () => {
                 this.onOpenTocRules();
+              }
+            },
+            {
+              value: '搜书',
+              action: () => {
+                this.onOpenSourceSearch();
               }
             },
             {
