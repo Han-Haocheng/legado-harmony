@@ -466,24 +466,22 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
     }
     let txId: number = 0;
     try {
-      txId = await this.store.beginTrans();
+      this.store.beginTransaction();
+      txId = 1;
       for (const args of argsList) {
         await this.store.executeSql(sql, args);
       }
-      await this.store.commit(txId);
+      this.store.commit();
     } catch (err) {
-      await this.rollbackQuietly(txId);
+      this.rollbackQuietly();
       Logger.error('BookSourceRepositoryImpl.' + op + ' failed: ' + (err as Error).message);
       throw err as Error;
     }
   }
 
-  private async rollbackQuietly(txId: number): Promise<void> {
-    if (txId === 0) {
-      return;
-    }
+  private rollbackQuietly(): void {
     try {
-      await this.store.rollback(txId);
+      this.store.rollBack();
     } catch (rollbackErr) {
       Logger.error('BookSourceRepositoryImpl rollback failed: ' + (rollbackErr as Error).message);
     }

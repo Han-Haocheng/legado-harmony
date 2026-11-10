@@ -549,7 +549,7 @@ export class EpubBookParser implements BookParser {
     try {
       parser.parseXml(options);
     } catch (err) {
-      Logger.warn('XML 解析异常: ' + path);
+      Logger.warn('XML 解析异常: ' + path + ' | ' + (err as Error).message);
     }
     sink.flush();
   }
@@ -592,7 +592,7 @@ export class EpubBookParser implements BookParser {
     try {
       parser.parseXml(options);
     } catch (err) {
-      Logger.warn('XML 解析异常: ' + path);
+      Logger.warn('XML 解析异常: ' + path + ' | ' + (err as Error).message);
     }
     return collector.finish();
   }

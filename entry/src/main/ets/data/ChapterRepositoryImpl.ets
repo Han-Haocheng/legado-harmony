@@ -40,7 +40,8 @@ export class ChapterRepositoryImpl implements ChapterRepository {
   async replaceAll(bookUrl: string, chapters: BookChapter[]): Promise<void> {
     let txId: number = 0;
     try {
-      txId = await this.store.beginTrans();
+      this.store.beginTransaction();
+      txId = 1;
       await this.store.executeSql(SQL_DELETE_BY_BOOK, [bookUrl]);
       for (const chapter of chapters) {
         await this.store.executeSql(SQL_INSERT, [
@@ -65,9 +66,9 @@ export class ChapterRepositoryImpl implements ChapterRepository {
           chapter.reviewImg
         ]);
       }
-      await this.store.commit(txId);
+      this.store.commit();
     } catch (err) {
-      await this.rollbackQuietly(txId);
+      this.rollbackQuietly();
       Logger.error('ChapterRepositoryImpl.replaceAll failed: ' + (err as Error).message);
       throw err as Error;
     }
@@ -158,12 +159,9 @@ export class ChapterRepositoryImpl implements ChapterRepository {
   }
 
   /** 事务回滚失败只记日志，不覆盖原始异常 */
-  private async rollbackQuietly(txId: number): Promise<void> {
-    if (txId === 0) {
-      return;
-    }
+  private rollbackQuietly(): void {
     try {
-      await this.store.rollback(txId);
+      this.store.rollBack();
     } catch (rollbackErr) {
       Logger.error('ChapterRepositoryImpl rollback failed: ' + (rollbackErr as Error).message);
     }
