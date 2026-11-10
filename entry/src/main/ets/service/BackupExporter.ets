@@ -9,10 +9,13 @@ import { ReadConfig } from '../model/ReadConfig';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { TxtTocRule } from '../model/TxtTocRule';
 import { Logger } from '../common/Logger';
+import { BackupPlan, BackupStep, buildBackupPlan } from './backup/BackupPlan';
+import { dbIsNotIgnored } from './backup/BackupConfig';
+import { BackupSupport, UnsupportedCategory } from './backup/BackupSupport';
 
 /**
  * 包内文件名。取值逐字对照上游 help/storage/Backup.kt 的 backupFileNames，
- * 只用鸿蒙端有数据的那些（其余见 UNSUPPORTED）。
+ * 只用鸿蒙端有数据的那些（其余类别由计划逐个跳过并记入 unsupportedFiles）。
  */
 const FILE_BOOKSHELF: string = 'bookshelf.json';
 const FILE_BOOKMARK: string = 'bookmark.json';
@@ -26,30 +29,17 @@ const STAGE_DIR_NAME: string = 'backup';
 /** 临时 zip 名，对应上游 Backup.zipFilePath 的 tmp_backup.zip */
 const TEMP_ZIP_NAME: string = 'tmp_backup.zip';
 
-/** 上游有、鸿蒙端没有对应数据的备份项。导出时明确列出，不静默省略。 */
-export class UnsupportedCategory {
-  /** 上游包里的文件名 / 目录名 */
-  fileName: string;
-  /** 鸿蒙端没有导出它的原因 */
-  reason: string;
-
-  constructor(fileName: string, reason: string) {
-    this.fileName = fileName;
-    this.reason = reason;
-  }
-}
-
 /** 一次导出的完整结果，供调用方展示「导出了什么、跳过了什么、缺什么」。 */
 export class BackupExportResult {
   /** 保存后的文件 URI */
   uri: string = '';
   /** 保存用的文件名（backupYYYY-MM-DD.zip） */
   fileName: string = '';
-  /** 实际写进 ZIP 的文件名，按上游写入顺序 */
+  /** 实际写进 ZIP 的文件名，按上游写入顺序（即 BackupPlan.steps 的顺序） */
   writtenFiles: string[] = [];
   /** 数据为空、按上游 writeListToJson 规则没有写文件的类别 */
   skippedEmptyFiles: string[] = [];
-  /** 鸿蒙端没有对应数据、本次没有导出的类别 */
+  /** 鸿蒙端没有对应数据、本次没有导出的类别（见 service/backup/BackupSupport.ets） */
   unsupportedFiles: UnsupportedCategory[] = [];
 }
 
@@ -66,19 +56,17 @@ export class BackupSnapshot {
 /**
  * 备份导出：把鸿蒙端已有数据写成与 Android 端 Legado 兼容的 ZIP 备份包。
  *
- * 对照上游 app/src/main/java/io/legado/app/help/storage/Backup.kt：
- *   Backup.backup()          -> BackupExporter.exportZip()
- *   Backup.writeListToJson() -> BackupExporter.writeList()
- *   Backup.getNowZipFileName()-> BackupExporter.nowZipFileName()
- *   Backup.copyBackup(uri)   -> BackupExporter.saveToPicker()
- *   ZipUtils.zipFiles()      -> zlib.compressFile()
- *
- * 包内布局与上游一致：所有 JSON 直接落在 ZIP 根目录，没有外层目录；
- * 每个文件都是 JSON 数组；空列表不写文件（上游 writeListToJson 的规则，不是本实现的简化）。
+ * 写包清单不再手写：由 service/backup/BackupPlan.ets 的 buildBackupPlan()（上游
+ * Backup.backup() 152-367 的转写）给出「写哪些文件、什么顺序、用哪种 writer」，
+ * 本类只做两件事：
+ *   1. 按计划里的 writer 决定空数据怎么处理（list → 空列表不写文件；text → 无条件写）；
+ *   2. 计划里本端做不了的类别跳过，并把原因记进 unsupportedFiles（不静默少文件）。
+ * ZIP 打包、picker 保存、暂存目录清理是平台边界，留在本类。
  *
  * 与上游的差异（数据面不同，或为跨端兼容做的有意调整）：
- *   1. 没有 BackupConfig 的忽略项（backupIgnore.json / backupDbIgnore.json 那套 UI）。
- *      等价于所有 key 都「不忽略」：每次导出都写全量类别。上游未配置时行为相同。
+ *   1. 没有 BackupConfig 的忽略项（backupIgnore.json / backupDbIgnore.json 那套 UI）：
+ *      dbIsNotIgnored 恒 true、IgnoreFlags 全关，等价于「每次导出都写全量类别」。
+ *      计划里的 backupIgnoreLocalBook 因此恒 false，本地书不做过滤。
  *   2. 没有 WebDAV 设备名，所以文件名固定为 backupYYYY-MM-DD.zip（上游无设备名时同名）。
  *   3. 没有 onlyLatestBackup（只留最新一份）和 WebDAV 上传，这两件事在 Android 侧属于
  *      backupSettingsGateway 的存储策略，与包内容无关。
@@ -89,40 +77,10 @@ export class BackupSnapshot {
  *      「原样写 DAO 的 id」：上游 id 本身就是 System.currentTimeMillis()，而鸿蒙端这两张表
  *      是自增 1..N，原样导出会让 Android 端恢复时按 id 覆盖掉对方的规则。见
  *      exportReplaceRules / exportTxtTocRules 的注释。
+ *   6. 分组导出沿用本端 BookGroup 的字段（order ↔ 列 sort_order、books.group ↔ 列 group_id
+ *      的映射在 data/ 层），负 id 的内置分组不会进到本端库，导出时自然不存在。
  */
 export class BackupExporter {
-  /**
-   * 上游 backupFileNames 里鸿蒙端没有数据的项。顺序与上游一致。
-   * 列在这里是为了让「没导出什么」是可见的，而不是静默少几个文件。
-   */
-  static readonly UNSUPPORTED: UnsupportedCategory[] = [
-    new UnsupportedCategory('bookMarking.json', '划线/想法笔记（上游 book_marks 表），鸿蒙端无该表'),
-    new UnsupportedCategory('bookSource.json', '书源，鸿蒙端尚未接入书源'),
-    new UnsupportedCategory('rssSources.json', 'RSS 源，鸿蒙端未接入 RSS'),
-    new UnsupportedCategory('rssStar.json', 'RSS 收藏，鸿蒙端未接入 RSS'),
-    new UnsupportedCategory('readRecord.json', '阅读记录汇总（上游 readRecord 表），鸿蒙端只有 books.read_time 累计时长'),
-    new UnsupportedCategory('readRecordDetail.json', '阅读记录明细，鸿蒙端无会话表'),
-    new UnsupportedCategory('readRecordSession.json', '阅读会话，鸿蒙端无会话表'),
-    new UnsupportedCategory('searchHistory.json', '搜索历史，鸿蒙端未持久化搜索词'),
-    new UnsupportedCategory('sourceSub.json', '书源订阅，鸿蒙端无书源订阅'),
-    new UnsupportedCategory('httpTTS.json', '朗读引擎，鸿蒙端未接入 HTTP TTS'),
-    new UnsupportedCategory('httpTtsVoices.json', '朗读音色，鸿蒙端未接入 HTTP TTS'),
-    new UnsupportedCategory('keyboardAssists.json', '键盘辅助，鸿蒙端无该功能'),
-    new UnsupportedCategory('dictRule.json', '字典规则，鸿蒙端未接入查词'),
-    new UnsupportedCategory('homepageModules.json', '首页模块，鸿蒙端无首页模块表'),
-    new UnsupportedCategory('homepageCustomSets.json', '首页自定义合集，鸿蒙端无该表'),
-    new UnsupportedCategory('highlightRule.json', '高亮规则表；鸿蒙端高亮规则内嵌在 ReadConfig.highlightRules，随 readConfig.json 走'),
-    new UnsupportedCategory('highlightTagRule.json', '高亮标签规则，鸿蒙端无该表'),
-    new UnsupportedCategory('tagGroupRule.json', '标签分组规则，鸿蒙端无该表'),
-    new UnsupportedCategory('servers.json', 'Web 服务配置，鸿蒙端无内置 Web 服务'),
-    new UnsupportedCategory('directLinkUploadRule.json', '直链上传规则，鸿蒙端无直链上传'),
-    new UnsupportedCategory('shareReadConfig.json', '共享排版，鸿蒙端只有一份 ReadConfig'),
-    new UnsupportedCategory('themeConfig.json', '主题配置，鸿蒙端无主题包存储'),
-    new UnsupportedCategory('coverRule.json', '封面生成规则，鸿蒙端无封面规则'),
-    new UnsupportedCategory('config.xml', '应用偏好 XML；鸿蒙端除 ReadConfig 外没有独立偏好项（SettingsRepositoryImpl 的旧键都是 ReadConfig 镜像）'),
-    new UnsupportedCategory('bubblePackages/', '段评气泡包，鸿蒙端无段评')
-  ];
-
   /**
    * 读全待导出的数据。
    *
@@ -153,26 +111,23 @@ export class BackupExporter {
     context: common.UIAbilityContext,
     snapshot: BackupSnapshot
   ): Promise<BackupExportResult | null> {
+    const plan: BackupPlan = BackupExporter.buildPlan();
     const result = new BackupExportResult();
-    result.unsupportedFiles = BackupExporter.UNSUPPORTED.slice();
     const stageDir: string = context.filesDir + '/' + STAGE_DIR_NAME;
     const zipPath: string = context.cacheDir + '/' + TEMP_ZIP_NAME;
     BackupExporter.removeDir(stageDir);
     fileIo.mkdirSync(stageDir);
     try {
-      // 写入顺序与上游 backup() 一致
-      BackupExporter.writeList(stageDir, FILE_BOOKSHELF, snapshot.books, result);
-      BackupExporter.writeList(stageDir, FILE_BOOKMARK, snapshot.bookmarks, result);
-      BackupExporter.writeList(stageDir, FILE_BOOK_GROUP, snapshot.groups, result);
-      // 这两个类别的 id 要换成时间戳基数再写，理由见 exportReplaceRules
-      BackupExporter.writeList(stageDir, FILE_REPLACE_RULE,
-        BackupExporter.exportReplaceRules(snapshot.replaceRules), result);
-      BackupExporter.writeList(stageDir, FILE_TXT_TOC_RULE,
-        BackupExporter.exportTxtTocRules(snapshot.txtTocRules), result);
-      // 上游 readConfig.json 不受空数据规则约束，无条件写出；内容是一份排版配置列表，
-      // 鸿蒙端只有一份配置，所以数组里就一个元素。
-      const configs: ReadConfig[] = [snapshot.readConfig];
-      BackupExporter.writeText(stageDir, FILE_READ_CONFIG, JSON.stringify(configs), result);
+      // 条目内容、顺序、空数据规则全部由计划决定（顺序即 ZIP 内条目顺序）
+      for (const step of plan.steps) {
+        BackupExporter.writeStep(stageDir, step, snapshot, result);
+      }
+      // 上游这三项受「本端有没有该配置」控制（hasDirectLinkConfig / hasCoverConfig /
+      // hasBubblePackages），鸿蒙端都没有，计划里已被 gate 掉。单独记账，保证未支持清单
+      // 仍是完整的 25 项，不会因为「计划里没有这一步」而少报。
+      result.unsupportedFiles.push(BackupSupport.unsupported('directLinkUploadRule.json'));
+      result.unsupportedFiles.push(BackupSupport.unsupported('coverRule.json'));
+      result.unsupportedFiles.push(BackupSupport.unsupported('bubblePackages'));
 
       // 条目落在 ZIP 根目录：keepTopLevelFolder=false 与上游 ZipUtils.zipFiles 的布局一致，
       // Android 端 Restore 也是按根目录 File(path, "bookshelf.json") 取的。
@@ -195,6 +150,74 @@ export class BackupExporter {
       BackupExporter.removeDir(stageDir);
       BackupExporter.removeFile(zipPath);
     }
+  }
+
+  /**
+   * 按上游 Backup.backup() 的顺序组出写包清单。
+   *
+   * 鸿蒙端没有 backupIgnore.json / backupDbIgnore.json 那套忽略项配置，所以：
+   *   - dbIsNotIgnored 用空表的 BackupConfig.dbIsNotIgnored 绑定（缺键 = 不忽略）；
+   *   - 三个 ignore 开关全 false（readConfig / 主题 / 封面）；
+   *   - backupIgnoreLocalBook = false：本端没有「备份时忽略本地书」开关，与上游未开时一致。
+   * 三个 has* 参数是「本端此刻有没有这项配置要备份」，鸿蒙端都没有。
+   */
+  private static buildPlan(): BackupPlan {
+    const noDbIgnore: Map<string, boolean> = new Map<string, boolean>();
+    const dbNotIgnored = (key: string): boolean => dbIsNotIgnored(key, true, noDbIgnore, noDbIgnore);
+    return buildBackupPlan(dbNotIgnored, false, false, false, false, false, false, false);
+  }
+
+  /**
+   * 写计划里的一步。
+   *
+   * writer 的语义来自上游：list（writeListToJson，空列表不写文件）与 text（无条件写）。
+   * 计划里的类别本端做不了（返回 null）时记 unsupportedFiles —— 由适配层过滤，不改计划。
+   */
+  private static writeStep(
+    dir: string,
+    step: BackupStep,
+    snapshot: BackupSnapshot,
+    result: BackupExportResult
+  ): void {
+    const payload: string | null = BackupExporter.payloadOf(step.fileName, snapshot);
+    if (payload === null) {
+      result.unsupportedFiles.push(BackupSupport.unsupported(step.fileName));
+      return;
+    }
+    // JSON.stringify([]) 恒为 '[]'：list writer 下这就是上游「列表为空、不写文件」的判定
+    if (step.writer === 'list' && payload === '[]') {
+      result.skippedEmptyFiles.push(step.fileName);
+      Logger.info('backup: ' + step.fileName + ' 列表为空，跳过');
+      return;
+    }
+    BackupExporter.writeText(dir, step.fileName, payload, result);
+  }
+
+  /** 计划里某一步要写的内容；返回 null 表示鸿蒙端没有这个类别的数据 */
+  private static payloadOf(fileName: string, snapshot: BackupSnapshot): string | null {
+    if (fileName === FILE_BOOKSHELF) {
+      return JSON.stringify(snapshot.books);
+    }
+    if (fileName === FILE_BOOKMARK) {
+      return JSON.stringify(snapshot.bookmarks);
+    }
+    if (fileName === FILE_BOOK_GROUP) {
+      return JSON.stringify(snapshot.groups);
+    }
+    if (fileName === FILE_REPLACE_RULE) {
+      // 这类别的 id 要换成时间戳基数再写，理由见 exportReplaceRules
+      return JSON.stringify(BackupExporter.exportReplaceRules(snapshot.replaceRules));
+    }
+    if (fileName === FILE_TXT_TOC_RULE) {
+      return JSON.stringify(BackupExporter.exportTxtTocRules(snapshot.txtTocRules));
+    }
+    if (fileName === FILE_READ_CONFIG) {
+      // 上游 readConfig.json 不受空数据规则约束（writer = text），无条件写出；
+      // 内容是一份排版配置列表，鸿蒙端只有一份配置，所以数组里就一个元素。
+      const configs: ReadConfig[] = [snapshot.readConfig];
+      return JSON.stringify(configs);
+    }
+    return null;
   }
 
   /**
@@ -250,24 +273,6 @@ export class BackupExporter {
       result.push(rule);
     }
     return result;
-  }
-
-  /**
-   * 对应上游 writeListToJson：列表为空就不写文件（Android 端 Restore 对缺失文件是「不处理」，
-   * 与「空数组」等价，但少一个文件更接近上游行为）。
-   */
-  private static writeList<T>(
-    dir: string,
-    fileName: string,
-    list: T[],
-    result: BackupExportResult
-  ): void {
-    if (list.length === 0) {
-      result.skippedEmptyFiles.push(fileName);
-      Logger.info('backup: ' + fileName + ' 列表为空，跳过');
-      return;
-    }
-    BackupExporter.writeText(dir, fileName, JSON.stringify(list), result);
   }
 
   private static writeText(dir: string, fileName: string, text: string, result: BackupExportResult): void {
