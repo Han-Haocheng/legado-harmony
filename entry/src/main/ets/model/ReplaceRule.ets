@@ -1,3 +1,4 @@
+import { compileRuleRegex } from '../service/RegexCompat';
 // Kotlin 源: .refs/replace-exp/src/ReplaceRule.kt（已去 Parcelable / Room / R.string 的纯逻辑版）
 //
 // 对照约定：
@@ -63,10 +64,8 @@ export class ReplaceRule {
   isValid(): boolean {
     if (this.pattern.length === 0) return false;
     if (this.isRegex) {
-      try {
-        // 仅做编译校验；JS / Java 正则方言不同，能编过与否以本平台为准。
-        new RegExp(this.pattern);
-      } catch (error) {
+      // 用方言兼容编译判断，避免 Java 内联标志导致规则被判为无效
+      if (compileRuleRegex(this.pattern) === null) {
         return false;
       }
       // Kotlin: if (pattern.endsWith('|') && !pattern.endsWith("\\|")) return false

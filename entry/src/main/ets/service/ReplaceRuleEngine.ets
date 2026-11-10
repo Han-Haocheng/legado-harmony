@@ -9,6 +9,7 @@
 // ArkTS 版（.ets）与本文件的唯一差别是 import 路径不带 .ts 后缀。
 
 import { ReplaceRule } from "../model/ReplaceRule";
+import { compileRuleRegex } from "./RegexCompat";
 
 /**
  * Kotlin `Regex.replace(input, replacement)` 的等义实现（= Java Matcher.replaceAll 的字符串替换语义）。
@@ -21,7 +22,10 @@ import { ReplaceRule } from "../model/ReplaceRule";
  * 抛出的异常由 applyReplaceRules 兜住并保留原文本，与 Kotlin 的 try/catch 行为一致。
  */
 export function replaceAllWithGroups(text: string, pattern: string, replacement: string): string {
-  const regex = new RegExp(pattern, "g");
+  const regex = compileRuleRegex(pattern);
+  if (regex === null) {
+    throw new Error("regex not supported: " + pattern);
+  }
   let out = "";
   let copiedUpTo = 0;
   while (true) {
