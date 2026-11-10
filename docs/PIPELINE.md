@@ -1,0 +1,49 @@
+# 翻译流水线（强制）
+
+本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**。
+任何任务书都必须引用本文件；验收时逐条核对，缺一项不通过。
+
+工具位置：`tools/arkts-port/`（仓库内，随仓库提供）。
+
+```bash
+export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
+```
+
+## 九阶段
+
+| # | 阶段 | 命令 | 通过标准 |
+|---|---|---|---|
+| 1 | 耦合分析 | `analyze-coupling.ts --root <dir> --json` | 得到可转写比例与 verdict |
+| 2 | 闭包抽取 | `extract-closure.ts --root . --entry <kt> --out <dir> --force` | 产出闭包与 boundary 清单 |
+| 3 | 边界分诊 | `triage-boundary.ts --root <dir> --top 8` | 确认该文件值得转（非 UI、依赖窄） |
+| 4 | 转换评估 | `assess-conversion.ts --root <dir> --lang jvm --out /tmp/x --json` | 明确 automated/semi/manual 占比 |
+| 5 | 生成 golden | `gen-golden.ts --lang jvm --src <dir> --main Main.kt --out <dir>` | **双跑逐字节一致**，退出码 0 |
+| 6 | 语义翻译 | （agent 逐行翻译，同分支顺序、同正则字面量） | TS 与 Kotlin 结构一一对应 |
+| 7 | 保真度 | `verify-fidelity.ts --golden a.json --actual b.json` | **100%**，且不是 `NO_ITEMS` |
+| 8 | ArkTS 适配 | `adapt-arkts.ts --ts <dir> --ets <dir>` + `lint-arkts.ts --ets <dir>` | residuals 0 |
+| 9 | 可达性 | `reachability-probe.ts --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
+
+## 硬性规则
+
+1. **不许跳过 golden**。没有 golden 的翻译产物一律不验收，无论"看起来多等价"。
+2. **不许手工剥离 boundary**。用 `--manual-extractions <json>`。
+3. **`--main` 必须在 `--src` 里**，否则表现为"编译成功但运行找不到主类"。
+4. **`--logs` / `--out` 指到可写目录**（`.refs/logs`、`.refs/<case>/out`），工具目录只读会崩。
+5. **`verify-fidelity` 默认只比一个字段**；多字段产物要按字段分别跑，且必须确认 `totalItems > 0`。
+6. **正则字面量照抄**。Java 与 JS 的 `\s`、`\u` 位数、`$` 语义都不同；照抄后若 golden 不过，说明确实需要显式展开（如 `\s` → `[ \t\n\u000B\f\r]`），而不是"改好"。
+7. **上游的 bug 就是规格**。例：`[\u20000-\u2A6DF]` 在 Java 里实际是 `0-\u2A6D`，必须照抄。
+8. **真机不可用时的替代验证**：把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 里重放同一份代码——这证明的是 ETS 语义等价，**不是** ArkTS 运行时等价。
+9. **汇报必须带实际命令与数字**：golden 场景数、保真度 x/y、可达性模块数/错误数。没有数字的"已完成"不验收。
+
+## 已知工具限制（遇到别卡住）
+
+- `gen-golden` 无 `--classpath`：需要第三方 jar 时用 PATH shim 注入 `kotlinc`。
+- `reachability-probe` 无"只查单文件"入口：临时把文件放进工程副本跑，跑完删除。
+- `verify-fidelity` 对扁平数据返回 `NO_ITEMS/PASS`（假通过）：必须用 `[{scenario,pages:[{text}]}]` 形状或先包装。
+- `assess-conversion` 默认 `package-complete` 会虚高可转写率：评估单入口时用严格闭包对照。
+- `adapt-arkts` 会覆盖目标目录：产物目录要独立，别指向手写平台文件。
+
+## 证据入库
+
+每个模块完成后，把 `golden.json` + `replay.ts` + `README.md` + 必要小语料放进
+`harmony/testdata/<module>/`，README 里给出复跑命令（用 `$ARKTS_PORT`）。
