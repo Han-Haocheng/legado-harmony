@@ -16,12 +16,14 @@ import { BookGroup } from '../model/BookGroup';
 import { TxtTocRule } from '../model/TxtTocRule';
 import { TxtTocRuleView } from '../view/TxtTocRuleView';
 import { ShelfSearchView } from '../view/ShelfSearchView';
+import { WebService, WebServiceStatus } from '../service/web/WebService';
 
 /** 底部面板类型 */
 const SHEET_BACKUP: number = 1;
 const SHEET_EDIT_BOOK: number = 2;
 const SHEET_GROUP_PICKER: number = 3;
 const SHEET_GROUP_EDITOR: number = 4;
+const SHEET_WEB: number = 5;
 
 /**
  * 应用壳：书架 / 阅读页二选一，负责服务初始化与书架数据刷新。
@@ -49,6 +51,11 @@ struct Index {
   @State tocRuleVisible: boolean = false;
   @State tocRules: TxtTocRule[] = [];
   @State searchVisible: boolean = false;
+  /** 内置 Web 服务开关状态（地址形如 http://192.168.x.x:1122） */
+  @State webRunning: boolean = false;
+  @State webAddress: string = '';
+  @State webMessage: string = '';
+  @State webBusy: boolean = false;
   @State groupDraft: string = '';
   /** 0=网格 1=列表（PersistentStorage 持久化） */
   @StorageLink('shelfLayout') shelfLayout: number = 0;
@@ -118,6 +125,52 @@ struct Index {
   /** 备份与恢复入口：面板里三选一 */
   private openBackup(): void {
     this.activeSheet = SHEET_BACKUP;
+  }
+
+  /** Web 服务面板：打开时同步一次真实状态（可能上次已在运行） */
+  private async openWebService(): Promise<void> {
+    this.activeSheet = SHEET_WEB;
+    await this.refreshWebStatus();
+  }
+
+  private async refreshWebStatus(): Promise<void> {
+    const status: WebServiceStatus = await WebService.status();
+    this.webRunning = status.running;
+    this.webAddress = status.address;
+    this.webMessage = status.message;
+  }
+
+  /** 启动/停止内置 Web 服务 */
+  private async toggleWebService(): Promise<void> {
+    if (this.webBusy) {
+      return;
+    }
+    this.webBusy = true;
+    try {
+      const host = this.getUIContext().getHostContext();
+      if (host === undefined) {
+        this.showToast('未获取到应用上下文');
+        return;
+      }
+      const status: WebServiceStatus = this.webRunning
+        ? await WebService.stop()
+        : await WebService.start(host as common.UIAbilityContext);
+      this.webRunning = status.running;
+      this.webAddress = status.address;
+      this.webMessage = status.message;
+      if (status.running) {
+        this.showToast('Web 服务已启动');
+      } else if (status.message.length > 0) {
+        this.showToast(status.message);
+      } else {
+        this.showToast('Web 服务已停止');
+      }
+    } catch (err) {
+      Logger.error('toggleWebService failed: ' + JSON.stringify(err));
+      this.showToast('操作失败');
+    } finally {
+      this.webBusy = false;
+    }
   }
 
   private async doExport(): Promise<void> {
@@ -760,6 +813,9 @@ struct Index {
           },
           onBackup: () => {
             this.openBackup();
+          },
+          onOpenWeb: () => {
+            this.openWebService();
           }
         })
       }
@@ -813,6 +869,9 @@ struct Index {
     if (this.activeSheet === SHEET_GROUP_PICKER) {
       return 360;
     }
+    if (this.activeSheet === SHEET_WEB) {
+      return 320;
+    }
     return 260;
   }
 
@@ -826,6 +885,8 @@ struct Index {
       this.groupPicker()
     } else if (this.activeSheet === SHEET_GROUP_EDITOR) {
       this.groupEditor()
+    } else if (this.activeSheet === SHEET_WEB) {
+      this.webSheet()
     }
   }
 
@@ -870,6 +931,61 @@ struct Index {
     .onClick(() => {
       action();
     })
+  }
+
+
+  @Builder
+  webSheet() {
+    Column({ space: 12 }) {
+      Text('Web 服务')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+      Row() {
+        Column({ space: 2 }) {
+          Text('启用内置 Web 服务')
+            .fontSize(15)
+            .fontColor('#333333')
+            .width('100%')
+          Text('手机与电脑连同一局域网，浏览器打开下面地址即可访问书架')
+            .fontSize(12)
+            .fontColor('#999999')
+            .width('100%')
+        }
+        .layoutWeight(1)
+
+        Toggle({ type: ToggleType.Switch, isOn: this.webRunning })
+          .enabled(!this.webBusy)
+          .accessibilityText('Web 服务开关')
+          .onChange((isOn: boolean) => {
+            if (isOn !== this.webRunning) {
+              this.toggleWebService();
+            }
+          })
+      }
+      .width('100%')
+
+      if (this.webRunning) {
+        Text(this.webAddress)
+          .fontSize(15)
+          .fontColor('#C0633F')
+          .width('100%')
+          .accessibilityText('Web 服务地址 ' + this.webAddress)
+      }
+      if (this.webMessage.length > 0) {
+        Text(this.webMessage)
+          .fontSize(12)
+          .fontColor('#999999')
+          .width('100%')
+      }
+      Text('端口 1122，被占用时自动顺延。最小版没有 token 校验，请只在可信局域网内开启。')
+        .fontSize(12)
+        .fontColor('#999999')
+        .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
   }
 
   @Builder
