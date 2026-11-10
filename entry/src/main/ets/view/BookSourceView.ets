@@ -290,14 +290,33 @@ export struct BookSourceView {
     .backgroundColor(this.colors().surface)
   }
 
+  /**
+   * 分段徽标里的数量：**必须在 @Builder 内部读状态**，不能当参数传进 @Builder。
+   *
+   * ArkUI 的 @Builder 按值传参时，参数是调用那一刻的快照，状态变化不会触发 builder 内
+   * 依赖该参数的 UI 刷新（官方 @Builder 文档「按值传递参数」一节）。这里的 sources 是
+   * @State 且首帧为空（aboutToAppear 里才异步 loadSources），于是三个徽标一旦把数量当参数
+   * 传进来，就一直停在首帧的 0；底部统计是在无参 @Builder 内部直接读 this.sources，
+   * 所以它对得上。改动时别再把数量挪回参数位上。
+   */
+  private chipCount(value: number): number {
+    if (value === FILTER_ENABLED) {
+      return this.enabledCount();
+    }
+    if (value === FILTER_DISABLED) {
+      return this.sources.length - this.enabledCount();
+    }
+    return this.sources.length;
+  }
+
   @Builder
-  filterChip(value: number, label: string, count: number) {
+  filterChip(value: number, label: string) {
     Row({ space: 6 }) {
       Text(label)
         .fontSize(13)
         .fontColor(this.filter === value ? '#FFFFFF' : this.colors().text)
 
-      Text(count.toString())
+      Text(this.chipCount(value).toString())
         .fontSize(10)
         .fontColor(this.filter === value ? '#FFFFFF' : this.colors().subText)
         .backgroundColor(this.filter === value ? '#33FFFFFF' : '#14000000')
@@ -307,7 +326,7 @@ export struct BookSourceView {
     .padding({ left: 12, right: 12, top: 6, bottom: 6 })
     .borderRadius(14)
     .backgroundColor(this.filter === value ? this.colors().accent : this.colors().background)
-    .accessibilityText(label + '，' + count.toString() + ' 个'
+    .accessibilityText(label + '，' + this.chipCount(value).toString() + ' 个'
       + (this.filter === value ? '，已选中' : '，未选中'))
     .onClick(() => {
       this.filter = value;
@@ -317,9 +336,9 @@ export struct BookSourceView {
   @Builder
   filterBar() {
     Row({ space: 8 }) {
-      this.filterChip(FILTER_ALL, '全部', this.sources.length)
-      this.filterChip(FILTER_ENABLED, '已启用', this.enabledCount())
-      this.filterChip(FILTER_DISABLED, '未启用', this.sources.length - this.enabledCount())
+      this.filterChip(FILTER_ALL, '全部')
+      this.filterChip(FILTER_ENABLED, '已启用')
+      this.filterChip(FILTER_DISABLED, '未启用')
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 6 })

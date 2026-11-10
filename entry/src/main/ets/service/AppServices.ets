@@ -24,6 +24,7 @@ import { TxtTocRuleRepositoryImpl } from '../data/TxtTocRuleRepositoryImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
+import { OnlineBookParser } from './OnlineBookParser';
 import { ImportService } from './ImportService';
 
 /**
@@ -44,6 +45,8 @@ export class AppServices {
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
+  /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
+  private static onlineParser: BookParser | null = null;
 
   static async init(context: common.UIAbilityContext): Promise<void> {
     if (AppServices.initialized) {
@@ -143,7 +146,11 @@ export class AppServices {
   }
 
   /**
-   * 按上游语义选解析器：本地书（origin 为 loc_book / WebDAV，或 type 带 local 位）+ 文件名后缀 .epub。
+   * 按上游语义选解析器：先分「本地 / 在线」，本地书再按文件名后缀分 txt / epub。
+   *
+   * 本地 / 在线的判据只有一个：origin 是 loc_book（或 WebDAV 前缀）或 type 带 local 位就是本地书；
+   * 否则是在线书，origin 存的是书源主键 bookSourceUrl（见 SourceSearchView.addToShelf），
+   * 目录 / 正文都要过书源规则，走 OnlineBookParser。
    *
    * 不再用 1.0 兼容字段 originType 判断：ReaderView 传进来的 book 经 @Prop 深拷贝后已丢掉类原型，
    * 这里只依赖真实字段（origin / type / originName / bookUrl）。
@@ -152,6 +159,13 @@ export class AppServices {
    * 与 Book.localFormat / Book.isEpub 的判定保持一致。
    */
   static parserOf(book: Book): BookParser {
+    if (!AppServices.isLocalBook(book)) {
+      if (AppServices.onlineParser === null) {
+        AppServices.onlineParser =
+          new OnlineBookParser(AppServices.bookSources, AppServices.chapters, AppServices.books);
+      }
+      return AppServices.onlineParser;
+    }
     if (AppServices.isLocalEpub(book)) {
       if (AppServices.epubParser === null) {
         throw new Error('AppServices not initialized');
@@ -164,11 +178,19 @@ export class AppServices {
     return AppServices.txtParser;
   }
 
+  /**
+   * 是否本地书，与 Book.isLocal 同一判据（这里显式展开是因为 @Prop 深拷贝后静态方法仍可用，
+   * 但 origin/type 才是真实来源，不再看 1.0 的 originType）。
+   * 除了 parserOf，详情页补目录也要用它区分「本地书补解析」与「在线书拉目录」。
+   */
+  static isLocalBook(book: Book): boolean {
+    return book.origin === BookType.localTag || book.origin.startsWith(BookType.webDavTag) ||
+      (book.type & BookType.local) > 0;
+  }
+
   /** 对应上游 Book.isEpub：本地书 + 文件名后缀 .epub */
   private static isLocalEpub(book: Book): boolean {
-    const local: boolean = book.origin === BookType.localTag || book.origin.startsWith(BookType.webDavTag) ||
-      (book.type & BookType.local) > 0;
-    if (!local) {
+    if (!AppServices.isLocalBook(book)) {
       return false;
     }
     return Book.endsWithIgnoreCase(book.originName, '.epub') ||

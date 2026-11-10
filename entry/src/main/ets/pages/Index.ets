@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppServices } from '../service/AppServices';
-import { Book, BookReadConfig } from '../model/Book';
+import { Book, BookReadConfig, BookType } from '../model/Book';
 import { ReadConfig } from '../model/ReadConfig';
 import { Logger } from '../common/Logger';
 import { BookshelfView } from '../view/BookshelfView';
@@ -21,6 +21,7 @@ import { BookSourceView } from '../view/BookSourceView';
 import { BookSourceEditView } from '../view/BookSourceEditView';
 import { WebService, WebServiceStatus } from '../service/web/WebService';
 import { SourceSearchView } from '../view/SourceSearchView';
+import { OnlineBookParser } from '../service/OnlineBookParser';
 
 /** 底部面板类型 */
 const SHEET_BACKUP: number = 1;
@@ -543,7 +544,13 @@ struct Index {
     }, 1800);
   }
 
-  /** 打开书籍详情：加载目录 */
+  /**
+   * 打开书籍详情：加载目录。
+   *
+   * 在线书的目录只在 chapters 表里（阅读页 ReaderView.initReader 也只查这张表），从 Android 备份
+   * 导入的在线书没有章节行，直接打开就会是「目录 0 章」。所以目录为空且是**在线书**时补拉一次：
+   * 本地书不在这里补（导入时已经解析过，重解析入口仍是详情页的「重新解析目录」）。
+   */
   private async openInfo(book: Book): Promise<void> {
     this.currentBook = Book.copyOf(book);
     this.infoVisible = true;
@@ -553,6 +560,64 @@ struct Index {
     } catch (err) {
       Logger.error('load chapters failed: ' + (err as Error).message);
       this.infoChapters = [];
+    } finally {
+      this.infoLoading = false;
+    }
+    if (this.infoChapters.length === 0) {
+      if (AppServices.isLocalBook(this.currentBook)) {
+        // 本地书目录为空多半是「文件不在鸿蒙端能读的位置」（详见 emptyLocalTocHint），
+        // 重解析也只会再得到 0 章：直接说清原因，别留一个「目录 0 章」的空态。
+        const hint: string = Index.emptyLocalTocHint(this.currentBook);
+        if (hint.length > 0) {
+          this.showToast(hint);
+        }
+      } else {
+        this.infoChapters = await this.pullOnlineToc();
+      }
+    }
+  }
+
+  /**
+   * 本地书目录为空的诊断文案（只提示，不做补救）：
+   *   - webDav:: 书：正文在 WebDAV 服务器上，鸿蒙端还没有 WebDAV 客户端，TxtBookParser 读不到文件；
+   *   - content:// 书：Android SAF 路径，鸿蒙端打不开（Android 备份里原样搬过来的）。
+   * 其它情况（文件被删 / 编码识别不出章节）保持旧行为，不自作主张提示。
+   */
+  private static emptyLocalTocHint(book: Book): string {
+    if (book.origin.startsWith(BookType.webDavTag)) {
+      return '这本书在 WebDAV 上，当前版本还读不了远程文件';
+    }
+    if (book.bookUrl.indexOf('content://') === 0) {
+      return '这是 Android 备份里的文件路径，鸿蒙端打不开，请重新导入文件';
+    }
+    return '';
+  }
+
+  /**
+   * 在线书补目录：拉一次并落库（落库在 OnlineBookParser.parseChapters 里，见该文件头）。
+   * 这里不做进度重定位——本来就没有旧目录，没有需要换算的进度；失败原因直出 toast，
+   * 不要留下「目录 0 章」这种无信息量的空态。
+   */
+  private async pullOnlineToc(): Promise<BookChapter[]> {
+    this.infoLoading = true;
+    // 拉目录是网络请求，期间用户可能已经切到别的书：回来先核对，别把 A 的目录贴到 B 的详情页上
+    const bookUrl: string = this.currentBook.bookUrl;
+    try {
+      const parser = AppServices.parserOf(this.currentBook);
+      const chapters: BookChapter[] = await parser.parseChapters(this.currentBook);
+      if (this.currentBook.bookUrl !== bookUrl) {
+        return [];
+      }
+      if (chapters.length === 0) {
+        this.showToast('没有解析出章节');
+        return [];
+      }
+      this.showToast('已拉取 ' + chapters.length.toString() + ' 章');
+      return chapters;
+    } catch (err) {
+      Logger.error('pull online toc failed: ' + (err as Error).message);
+      this.showToast(OnlineBookParser.describe(err as Error));
+      return [];
     } finally {
       this.infoLoading = false;
     }
@@ -659,7 +724,11 @@ struct Index {
         this.showToast('没有解析出章节');
         return;
       }
-      await AppServices.chapters.replaceAll(this.currentBook.bookUrl, chapters);
+      // 在线解析器在 parseChapters 内部已经写库（见 service/OnlineBookParser.ets 文件头），
+      // 这里再 replaceAll 一遍等于把 1700+ 行删掉重插两次；本地书仍由调用方负责落库。
+      if (AppServices.isLocalBook(this.currentBook)) {
+        await AppServices.chapters.replaceAll(this.currentBook.bookUrl, chapters);
+      }
       const book: Book = Book.copyOf(this.currentBook);
       // 章节定位只认「可读章节」：卷没有正文，留在候选里会把进度定位到空章上。
       // ChapterLocator 是翻译产物、算法不动，只在调用侧把卷从候选里滤掉；
@@ -707,7 +776,10 @@ struct Index {
       }
     } catch (err) {
       Logger.error('reparseChapters failed: ' + (err as Error).message);
-      this.showToast('重新解析失败');
+      // 在线书的失败原因（找不到书源 / 只有 JS 规则 / 网络失败）要说到具体，不能只说「失败」
+      this.showToast(AppServices.isLocalBook(this.currentBook)
+        ? '重新解析失败'
+        : OnlineBookParser.describe(err as Error));
     } finally {
       this.infoLoading = false;
     }
