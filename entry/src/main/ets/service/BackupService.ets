@@ -8,8 +8,9 @@ import { ReadConfig } from '../model/ReadConfig';
 import { BookGroup } from '../model/BookGroup';
 import { TxtTocRule } from '../model/TxtTocRule';
 import { Logger } from '../common/Logger';
+import { BackupExporter, BackupExportResult, BackupSnapshot } from './BackupExporter';
 
-/** 备份格式版本，读取时校验 */
+/** 旧版单文件 JSON 备份的格式版本，只用于读回历史 .json 备份 */
 const BACKUP_VERSION: number = 1;
 /** 单文件备份最大读取字节数，防呆 */
 const MAX_BACKUP_BYTES: number = 8 * 1024 * 1024;
@@ -25,7 +26,13 @@ export class AndroidBackupData {
   txtTocRules: TxtTocRule[] = [];
 }
 
-/** 备份内容。字段名与上游 backup 里的 JSON 键保持一致，便于将来做 ZIP 兼容。 */
+/**
+ * 旧版单文件 JSON 备份的内容，只用于读回历史 .json 备份。
+ *
+ * 导出已经改成与 Android 端一致的 ZIP（见 service/BackupExporter.ets），
+ * 这里保留是因为 pages/Index.ets 的恢复路径仍按 .json 解析；
+ * 结构本身与上游 bookmark.json / replaceRule.json 的键一致，回读不丢字段。
+ */
 export class BackupData {
   version: number = BACKUP_VERSION;
   /** 导出时间（毫秒） */
@@ -38,8 +45,13 @@ export class BackupData {
 /**
  * 备份与恢复：序列化 / 解析 / 文件读写。
  *
- * v1 是单文件 JSON（后缀 .json），不兼容 Android 端的 ZIP 备份包；
- * 与上游一致的字段名保留着，后续接 ZIP 时只需换容器不改内容。
+ * 导出：与 Android 端 Legado 同构的 ZIP（包内 bookshelf.json / bookmark.json /
+ * bookGroup.json / replaceRule.json / txtTocRule.json / readConfig.json），
+ * 具体写包逻辑在 service/BackupExporter.ets，本类只做装配与对外入口。
+ *
+ * 恢复：两条路都不变——
+ *   - readAndroidZip：读 Android 端 ZIP（替换规则 / 分组 / 分章规则）
+ *   - parse + importFromFile：读鸿蒙端 v1 单文件 JSON（历史备份）
  */
 export class BackupService {
   /** 组装备份数据 */
@@ -81,26 +93,36 @@ export class BackupService {
     return data;
   }
 
-  /** 让用户选保存位置并写入备份，返回保存路径；取消返回 null */
+  /**
+   * 导出 ZIP 备份，返回保存后的路径；用户取消返回 null。
+   *
+   * 名字沿用 exportToFile（pages/Index.ets 的调用点不动），但现在写的是 ZIP：
+   * 包内布局与 Android 端 Legado 一致，Android 可以直接恢复。
+   */
   static async exportToFile(context: common.UIAbilityContext, data: BackupData): Promise<string | null> {
-    const options = new picker.DocumentSaveOptions();
-    options.newFileNames = ['legado-harmony-backup-' + BackupService.stamp() + '.json'];
-    options.fileSuffixChoices = ['.json'];
-    const uris: string[] = await new picker.DocumentViewPicker(context).save(options);
-    if (uris.length === 0) {
-      return null;
+    const result: BackupExportResult | null = await BackupService.exportZipBackup(context, data);
+    return result === null ? null : result.uri;
+  }
+
+  /**
+   * 导出 ZIP 备份，返回完整结果：写了哪些文件、哪些类别因数据为空跳过、
+   * 哪些上游类别鸿蒙端还没有数据（未支持清单）。
+   *
+   * 传进来的 BackupData 只提供书签 / 净化规则 / 阅读配置三类（调用方导出前刚查过），
+   * 书架、分组、分章规则由 BackupExporter 从仓储读全量，与上游 backup() 每次全量读取一致。
+   */
+  static async exportZipBackup(
+    context: common.UIAbilityContext,
+    data: BackupData
+  ): Promise<BackupExportResult | null> {
+    const snapshot: BackupSnapshot =
+      await BackupExporter.collect(data.bookmarks, data.replaceRules, data.readConfig);
+    const result: BackupExportResult | null = await BackupExporter.exportZip(context, snapshot);
+    if (result !== null) {
+      Logger.info('backup zip 导出完成 files=[' + result.writtenFiles.join(', ') + '] empty=['
+        + result.skippedEmptyFiles.join(', ') + '] 未支持 ' + result.unsupportedFiles.length.toString() + ' 项');
     }
-    const uri: string = uris[0];
-    const file = await fileIo.open(uri, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
-    try {
-      const buffer: ArrayBuffer = new util.TextEncoder().encodeInto(BackupService.serialize(data));
-      await fileIo.write(file.fd, buffer);
-      await fileIo.truncate(file.fd, buffer.byteLength);
-    } finally {
-      await fileIo.close(file);
-    }
-    Logger.info('backup exported to ' + uri);
-    return uri;
+    return result;
   }
 
   /** 让用户选备份文件并读回文本；取消返回 null */
@@ -264,20 +286,6 @@ export class BackupService {
     } catch (err) {
       Logger.warn('清理临时目录失败: ' + path);
     }
-  }
-
-  private static stamp(): string {
-    const now = new Date();
-    const y: string = now.getFullYear().toString();
-    const m: string = BackupService.pad2(now.getMonth() + 1);
-    const d: string = BackupService.pad2(now.getDate());
-    const hh: string = BackupService.pad2(now.getHours());
-    const mm: string = BackupService.pad2(now.getMinutes());
-    return y + m + d + '-' + hh + mm;
-  }
-
-  private static pad2(value: number): string {
-    return value < 10 ? '0' + value.toString() : value.toString();
   }
 
   private static normalizeBookmarks(raw: Bookmark[] | undefined): Bookmark[] {
