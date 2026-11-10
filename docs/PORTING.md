@@ -62,6 +62,8 @@ ArkUI `@Prop` 深拷贝只保留数据属性、丢弃类原型，**访问器在 
 ## 5. 参考实现（GPL-3.0，只借鉴，不整包引入）
 
 - `hbxs0571/legado-with-md3-harmonyos`：同一 MD3 分支的鸿蒙重写，129 个 `.ets` / 65k 行 / 38 页，按上游界面逐块对照（1168 行对照表）。移植某个模块前先看它怎么做的。
-- `wip3l/harmony-book-source-engine`：书源解析内核（CSS/XPath/JSONPath/正则/`@js:`，QuickJS 沙箱 + ArkWeb 请求层），做在线书源时直接用。
+- `wip3l/harmony-book-source-engine`：书源解析内核（CSS/XPath/JSONPath/正则/`@js:`，QuickJS 沙箱 + ArkWeb 请求层）。
+  **只作参照实现与差分对照，不作为依赖引入**——理由见 `.refs/source-engine/ASSESSMENT.md` §3.2：它没有 `BookSourceEngine` 门面（搜索/发现/详情/目录/正文的调度由宿主实现）、CSS 是子集、仅 arm64+x86_64、bus factor 1。
+  我们的方案是自己翻译 `model/analyzeRule`（已完成 L1a）+ 自编 QuickJS NAPI（见 `.refs/jsengine-case/ASSESSMENT.md`）。
 
 两者都是 GPL-3.0，与本仓库许可兼容；引用代码必须保留原作者版权声明与来源说明。
