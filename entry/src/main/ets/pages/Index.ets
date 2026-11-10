@@ -143,7 +143,7 @@ struct Index {
     }
   }
 
-  /** 从 Android 端 Legado 的 ZIP 备份恢复（书架 + 书签 + 规则 + 分组 + 排版） */
+  /** 从 Android 端 Legado 的 ZIP 备份恢复（书架 + 书签 + 划线笔记 + 规则 + 分组 + 排版） */
   private async doImportAndroid(): Promise<void> {
     this.activeSheet = 0;
     this.loading = true;
@@ -159,8 +159,9 @@ struct Index {
         this.showToast('已取消');
         return;
       }
-      if (data.books.length === 0 && data.bookmarks.length === 0 && data.groups.length === 0
-        && data.replaceRules.length === 0 && data.txtTocRules.length === 0 && data.readConfig === null) {
+      if (data.books.length === 0 && data.bookmarks.length === 0 && data.markings.length === 0
+        && data.groups.length === 0 && data.replaceRules.length === 0
+        && data.txtTocRules.length === 0 && data.readConfig === null) {
         this.showToast('备份里没有可用数据');
         return;
       }
@@ -186,6 +187,11 @@ struct Index {
       for (const bookmark of data.bookmarks) {
         await AppServices.bookmarks.insert(bookmark);
       }
+      // 划线笔记同样是 INSERT OR REPLACE（主键 time），重复导入同一份备份只会覆盖；
+      // bookUrl 已在解析阶段按书名 + 作者补齐（上游经典备份没有这一列）。
+      for (const marking of data.markings) {
+        await AppServices.markings.insert(marking);
+      }
       await AppServices.txtTocRules.deleteAll();
       for (const tocRule of data.txtTocRules) {
         await AppServices.txtTocRules.insert(tocRule);
@@ -199,6 +205,7 @@ struct Index {
       await this.reload();
       this.showToast('已恢复 ' + data.books.length.toString() + ' 本书、'
         + data.bookmarks.length.toString() + ' 条书签、'
+        + data.markings.length.toString() + ' 条划线笔记、'
         + data.replaceRules.length.toString() + ' 条净化规则、'
         + data.groups.length.toString() + ' 个分组、'
         + data.txtTocRules.length.toString() + ' 条分章规则'

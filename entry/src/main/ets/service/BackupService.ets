@@ -4,6 +4,7 @@ import { zlib } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { Book } from '../model/Book';
 import { Bookmark } from '../model/Bookmark';
+import { BookMarking } from '../model/BookMarking';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { ReadConfig } from '../model/ReadConfig';
 import { BookGroup } from '../model/BookGroup';
@@ -23,17 +24,18 @@ const MAX_BACKUP_BYTES: number = 8 * 1024 * 1024;
 /** 包内文件名，取值逐字对照上游 Backup.kt 的 backupFileNames（与 BackupExporter 同一套值） */
 const FILE_BOOKSHELF: string = 'bookshelf.json';
 const FILE_BOOKMARK: string = 'bookmark.json';
+const FILE_BOOK_MARKING: string = 'bookMarking.json';
 const FILE_BOOK_GROUP: string = 'bookGroup.json';
 const FILE_REPLACE_RULE: string = 'replaceRule.json';
 const FILE_TXT_TOC_RULE: string = 'txtTocRule.json';
 const FILE_READ_CONFIG: string = 'readConfig.json';
 
 /**
- * 鸿蒙端有对应数据表、能把包里的数据交给调用方落库的六类。
+ * 鸿蒙端有对应数据表、能把包里的数据交给调用方落库的七类。
  * 与 applyStep 的分支一一对应；不在名单里的步骤记 unsupportedFiles（不静默少文件）。
  */
 const SUPPORTED_IMPORT_FILES: string[] = [
-  FILE_BOOKSHELF, FILE_BOOKMARK, FILE_BOOK_GROUP,
+  FILE_BOOKSHELF, FILE_BOOKMARK, FILE_BOOK_MARKING, FILE_BOOK_GROUP,
   FILE_REPLACE_RULE, FILE_TXT_TOC_RULE, FILE_READ_CONFIG
 ];
 
@@ -47,6 +49,7 @@ export class AndroidBackupData {
   unsupportedFiles: UnsupportedCategory[] = [];
   books: Book[] = [];
   bookmarks: Bookmark[] = [];
+  markings: BookMarking[] = [];
   replaceRules: ReplaceRule[] = [];
   groups: BookGroup[] = [];
   txtTocRules: TxtTocRule[] = [];
@@ -85,7 +88,7 @@ export class BackupData {
  * 恢复：读 Android 端 ZIP 的清单由 service/backup/RestorePlan.ets 的 RestorePlan 决定
  * （上游 restore() 的 32 步，每步带 present），本类只做解压 / 读文本 / 按步骤分派，
  * 逐字段的兜底语义在 service/backup/RestoreDataParser.ets。
- * 落库仍在调用方（pages/Index.ets 的 doImportAndroid）：六类的写库顺序与写法未变。
+ * 落库仍在调用方（pages/Index.ets 的 doImportAndroid）：七类的写库顺序与写法未变。
  */
 export class BackupService {
   /** 组装备份数据 */
@@ -187,9 +190,9 @@ export class BackupService {
    * 读取 Android 端 Legado 的 ZIP 备份（备份文件名形如 backupYYYY-MM-DD.zip）。
    *
    * 流程对齐上游 Restore.restore(path)：解压后先列出包里的条目，再用 RestorePlan
-   * 拿到「32 步导入清单 + 每步 present」，按计划顺序逐条分派。鸿蒙端有对应表的六类
-   * （bookshelf / bookmark / bookGroup / replaceRule / txtTocRule / readConfig）
-   * 交给 RestoreDataParser；其余类别（书源 / RSS / 阅读记录 / 划线等）记进
+   * 拿到「32 步导入清单 + 每步 present」，按计划顺序逐条分派。鸿蒙端有对应表的七类
+   * （bookshelf / bookmark / bookMarking / bookGroup / replaceRule / txtTocRule /
+   * readConfig）交给 RestoreDataParser；其余类别（书源 / RSS / 阅读记录等）记进
    * unsupportedFiles，不静默少文件。
    */
   static async readAndroidZip(context: common.UIAbilityContext): Promise<AndroidBackupData | null> {
@@ -283,17 +286,29 @@ export class BackupService {
   }
 
   /**
-   * 六类包内 JSON 的分派。字段级兜底在 RestoreDataParser，写库仍在调用方。
+   * 七类包内 JSON 的分派。字段级兜底在 RestoreDataParser，写库仍在调用方。
    *
    * groupId 映射（有意偏离上游的兼容处理，勿删）：groups 保留备份里的 groupId
    * （负 id 内置分组已被 parser 跳过，order 落到本地列 sort_order），调用方据此建立
    * 「备份 groupId → 本地自增 id」映射后再写书，否则导入的书会全部落到「全部」分组。
+   *
+   * 顺序依赖：bookMarking.json 排在 bookshelf.json 之后（RestorePlan 的顺序），所以解析
+   * 划线时 data.books 已经是本包里的书架 —— 上游经典备份的划线没有 bookUrl，得靠书架反查
+   * 书名 + 作者。若包里的 bookshelf.json 缺失，划线会因为关联不到书而全部丢弃。
    */
   private static applyStep(fileName: string, text: string, data: AndroidBackupData): void {
     if (fileName === FILE_BOOKSHELF) {
       data.books = RestoreDataParser.books(text);
     } else if (fileName === FILE_BOOKMARK) {
       data.bookmarks = RestoreDataParser.bookmarks(text);
+    } else if (fileName === FILE_BOOK_MARKING) {
+      data.markings = RestoreDataParser.bookMarkings(text, data.books);
+      if (data.markings.length === 0) {
+        // 有文件但一条都留不下（缺 time 的行 / 关联不到书的行，或上游改版后的新格式）：
+        // 记进 skipped，别让调用方以为「解析成功、就是 0 条」
+        data.skipped.push(fileName + '（无可落库的划线：缺 time 或关联不到书）');
+        return;
+      }
     } else if (fileName === FILE_BOOK_GROUP) {
       data.groups = RestoreDataParser.groups(text);
     } else if (fileName === FILE_REPLACE_RULE) {

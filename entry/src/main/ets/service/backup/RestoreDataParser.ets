@@ -1,5 +1,6 @@
 import { Book, BookReadConfig, BookType } from '../../model/Book';
 import { Bookmark } from '../../model/Bookmark';
+import { BookMarking } from '../../model/BookMarking';
 import { ReplaceRule } from '../../model/ReplaceRule';
 import { ReadConfig } from '../../model/ReadConfig';
 import { BookGroup } from '../../model/BookGroup';
@@ -60,6 +61,99 @@ export class RestoreDataParser {
       if (bm.bookUrl.length > 0) {
         list.push(bm);
       }
+    }
+    return list;
+  }
+
+  /**
+   * bookMarking.json → BookMarking[]。books 传本次包里已经解析出的书架
+   * （RestorePlan 里 bookshelf.json 排在 bookMarking.json 之前，调用方按计划顺序分派即可）。
+   */
+  static bookMarkings(text: string, books: Book[]): BookMarking[] {
+    return RestoreDataParser.normalizeBookMarkings(JSON.parse(text) as BookMarking[], books);
+  }
+
+  /**
+   * 已是对象的划线笔记列表 → BookMarking[]。
+   *
+   * 与书签的两处不同（都是有意为之）：
+   *  1. bookUrl 可以缺失。划线实体改版前（经典格式）没有 bookUrl 列，是按 bookName +
+   *     bookAuthor 关联书籍的，所以那段时期的 Android 备份里拿不到这个字段。本端按 bookUrl
+   *     查询，这里用「书名 + 作者」在 books 里反查回去；反查不到的笔记丢弃 —— 落库后按
+   *     bookUrl 也查不出来，只会变成永远读不到的死行。本端自己导出的包带 bookUrl，直接命中。
+   *  2. time 缺失的行丢弃，而不是像书签那样补 Date.now()。time 是主键，循环里补出来的是
+   *     同一个毫秒，落库用的 INSERT OR REPLACE 会把整批笔记压成一行。
+   *
+   * 已知口径差异：本仓库 Android 侧的划线实体已改版为 book_marks（id / anchorJson /
+   * styleJson / createdAt …），它写出的 bookMarking.json 没有 time，会在这里整批丢弃。
+   * 要兼容新格式得先在本端提供 anchorJson / styleJson 的落库列（data/ 层），不在本适配层做。
+   */
+  static normalizeBookMarkings(raw: BookMarking[] | undefined, books: Book[]): BookMarking[] {
+    if (raw === undefined || raw === null) {
+      return [];
+    }
+    // 书名 → 作者 → bookUrl：上游按书名 + 作者关联，同名不同作者的书必须分清
+    const byNameAndAuthor: Map<string, Map<string, string>> = new Map<string, Map<string, string>>();
+    // 书名 → bookUrl，只收同名的唯一一本；重名书不进这张表，避免把笔记挂到错的书上
+    const byUniqueName: Map<string, string> = new Map<string, string>();
+    const duplicateNames: Set<string> = new Set<string>();
+    for (const book of books) {
+      let byAuthor: Map<string, string> | undefined = byNameAndAuthor.get(book.name);
+      if (byAuthor === undefined) {
+        byAuthor = new Map<string, string>();
+        byNameAndAuthor.set(book.name, byAuthor);
+      }
+      byAuthor.set(book.author, book.bookUrl);
+      if (duplicateNames.has(book.name)) {
+        continue;
+      }
+      if (byUniqueName.has(book.name)) {
+        byUniqueName.delete(book.name);
+        duplicateNames.add(book.name);
+      } else {
+        byUniqueName.set(book.name, book.bookUrl);
+      }
+    }
+    const list: BookMarking[] = [];
+    for (const item of raw) {
+      if (item === undefined || item === null) {
+        continue;
+      }
+      const time: number = item.time === undefined ? 0 : item.time;
+      if (time <= 0) {
+        continue;
+      }
+      const bookName: string = item.bookName === undefined ? '' : item.bookName;
+      const bookAuthor: string = item.bookAuthor === undefined ? '' : item.bookAuthor;
+      let bookUrl: string = item.bookUrl === undefined ? '' : item.bookUrl;
+      if (bookUrl.length === 0) {
+        const byAuthor: Map<string, string> | undefined = byNameAndAuthor.get(bookName);
+        const exact: string | undefined = byAuthor === undefined ? undefined : byAuthor.get(bookAuthor);
+        if (exact !== undefined) {
+          bookUrl = exact;
+        } else if (!duplicateNames.has(bookName)) {
+          // 作者对不上（对方改过作者、或备份里没写作者）但书名唯一：按书名兜底
+          const byName: string | undefined = byUniqueName.get(bookName);
+          if (byName !== undefined) {
+            bookUrl = byName;
+          }
+        }
+      }
+      if (bookUrl.length === 0) {
+        continue;
+      }
+      const marking = new BookMarking();
+      marking.time = time;
+      marking.bookName = bookName;
+      marking.bookAuthor = bookAuthor;
+      marking.bookUrl = bookUrl;
+      marking.chapterIndex = item.chapterIndex === undefined ? 0 : item.chapterIndex;
+      marking.chapterPos = item.chapterPos === undefined ? 0 : item.chapterPos;
+      marking.chapterName = item.chapterName === undefined ? '' : item.chapterName;
+      marking.bookText = item.bookText === undefined ? '' : item.bookText;
+      marking.content = item.content === undefined ? '' : item.content;
+      marking.note = item.note === undefined ? '' : item.note;
+      list.push(marking);
     }
     return list;
   }

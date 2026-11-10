@@ -5,6 +5,7 @@ import { AppServices } from './AppServices';
 import { Book } from '../model/Book';
 import { BookGroup } from '../model/BookGroup';
 import { Bookmark } from '../model/Bookmark';
+import { BookMarking } from '../model/BookMarking';
 import { ReadConfig } from '../model/ReadConfig';
 import { ReplaceRule } from '../model/ReplaceRule';
 import { TxtTocRule } from '../model/TxtTocRule';
@@ -19,6 +20,7 @@ import { BackupSupport, UnsupportedCategory } from './backup/BackupSupport';
  */
 const FILE_BOOKSHELF: string = 'bookshelf.json';
 const FILE_BOOKMARK: string = 'bookmark.json';
+const FILE_BOOK_MARKING: string = 'bookMarking.json';
 const FILE_BOOK_GROUP: string = 'bookGroup.json';
 const FILE_REPLACE_RULE: string = 'replaceRule.json';
 const FILE_TXT_TOC_RULE: string = 'txtTocRule.json';
@@ -47,6 +49,7 @@ export class BackupExportResult {
 export class BackupSnapshot {
   books: Book[] = [];
   bookmarks: Bookmark[] = [];
+  markings: BookMarking[] = [];
   groups: BookGroup[] = [];
   replaceRules: ReplaceRule[] = [];
   txtTocRules: TxtTocRule[] = [];
@@ -79,13 +82,21 @@ export class BackupSnapshot {
  *      exportReplaceRules / exportTxtTocRules 的注释。
  *   6. 分组导出沿用本端 BookGroup 的字段（order ↔ 列 sort_order、books.group ↔ 列 group_id
  *      的映射在 data/ 层），负 id 的内置分组不会进到本端库，导出时自然不存在。
+ *   7. bookMarking.json 写的是划线实体**改版前**的经典平铺列（time / bookName / bookAuthor /
+ *      chapterIndex / chapterPos / bookText / content / note），本端 book_markings 表就是这套列，
+ *      另加本端两列 bookUrl / chapterName；见 model/BookMarking.ets 的文件头。本仓库 Android 侧
+ *      的划线实体已改版为 book_marks（id / anchorJson / styleJson / createdAt …），两端字段
+ *      不同源：Android 端 Gson 读这份文件拿不到非空主键 id 与 anchorJson，恢复时会被
+ *      SQLiteConstraintException 吞掉；本端也读不了 Android 新格式的 bookMarking.json
+ *      （没有 time 列）。跨端互导要有一侧补新格式映射，目前是 TODO。
  */
 export class BackupExporter {
   /**
    * 读全待导出的数据。
    *
    * bookmarks / replaceRules / readConfig 由调用方传入（调用方导出前刚查过，避免重复查询），
-   * 其余三类从仓储读全量，与上游 backup() 每次都取 appDb.*Dao.all 一致。
+   * 其余类别从仓储读全量，与上游 backup() 每次都取 appDb.*Dao.all 一致。
+   * 划线笔记（bookMarking.json）见 collectMarkings：仓储只有按书查，这里按书遍历。
    */
   static async collect(
     bookmarks: Bookmark[],
@@ -97,9 +108,31 @@ export class BackupExporter {
     snapshot.replaceRules = replaceRules;
     snapshot.readConfig = ReadConfig.copyOf(readConfig);
     snapshot.books = await AppServices.books.queryAll();
+    snapshot.markings = await BackupExporter.collectMarkings(snapshot.books);
     snapshot.groups = await AppServices.bookGroups.queryAll();
     snapshot.txtTocRules = await AppServices.txtTocRules.queryAll();
     return snapshot;
+  }
+
+  /**
+   * 读全量划线笔记。
+   *
+   * BookMarkingRepository 目前只有「按书 / 按章查」没有 queryAll（划线是阅读页按书读的，
+   * 备份是第一个需要全量的调用方），所以在不动 data/ 层契约的前提下按书架逐本查：表上有
+   * (book_url, chapter_index) 索引，导出是一次性动作，几百本书的量级可以接受。
+   *
+   * 已知代价：book_url 不在书架里的孤儿划线不会被导出（删书目前只清章节、不清划线，与
+   * 书签的处理一致）。data 层补上 queryAll 后这里应换成一次全表查询。
+   */
+  private static async collectMarkings(books: Book[]): Promise<BookMarking[]> {
+    const list: BookMarking[] = [];
+    for (const book of books) {
+      const markings: BookMarking[] = await AppServices.markings.queryByBook(book.bookUrl);
+      for (const marking of markings) {
+        list.push(marking);
+      }
+    }
+    return list;
   }
 
   /**
@@ -124,7 +157,7 @@ export class BackupExporter {
       }
       // 上游这三项受「本端有没有该配置」控制（hasDirectLinkConfig / hasCoverConfig /
       // hasBubblePackages），鸿蒙端都没有，计划里已被 gate 掉。单独记账，保证未支持清单
-      // 仍是完整的 25 项，不会因为「计划里没有这一步」而少报。
+      // 不会因为「计划里没有这一步」而少报。
       result.unsupportedFiles.push(BackupSupport.unsupported('directLinkUploadRule.json'));
       result.unsupportedFiles.push(BackupSupport.unsupported('coverRule.json'));
       result.unsupportedFiles.push(BackupSupport.unsupported('bubblePackages'));
@@ -200,6 +233,13 @@ export class BackupExporter {
     }
     if (fileName === FILE_BOOKMARK) {
       return JSON.stringify(snapshot.bookmarks);
+    }
+    if (fileName === FILE_BOOK_MARKING) {
+      // 字段名逐项对齐上游 BookMarking 实体的经典平铺列：time（主键）/ bookName /
+      // bookAuthor / chapterIndex / chapterPos / bookText / content / note；另带本端两列
+      // bookUrl（本地书查询键）与 chapterName（列表展示用章节名）。Gson 默认忽略未知字段，
+      // Android 端恢复时多出来的两列会被丢掉，不会报错。
+      return JSON.stringify(snapshot.markings);
     }
     if (fileName === FILE_BOOK_GROUP) {
       return JSON.stringify(snapshot.groups);
