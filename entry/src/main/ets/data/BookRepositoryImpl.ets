@@ -1,11 +1,41 @@
 import { relationalStore } from '@kit.ArkData';
-import { Book } from '../model/Book';
+import { Book, BookReadConfig, BookType } from '../model/Book';
+import { BookOrigin } from '../common/Constants';
 import { BookRepository } from './BookRepository';
 import { Logger } from '../common/Logger';
 
-/** books 表全部业务列，读取时按列名取值 */
-const COLUMNS: string = 'id, name, author, book_url, origin_type, cover_path, latest_chapter_title, ' +
-  'total_chapter_num, dur_chapter_index, dur_chapter_pos, dur_chapter_time, add_time, group_id, order_num, read_time';
+/**
+ * books 表写库列，除自增主键 id 外的全部列，顺序与建表语句一致。
+ * 第一列必须是 book_url：insert 用它做唯一键，update 用它做 where 条件。
+ */
+const INSERT_COLUMNS: string[] = [
+  'book_url', 'toc_url', 'origin', 'origin_name', 'name', 'author', 'kind', 'custom_tag',
+  'cover_url', 'custom_cover_url', 'intro', 'custom_intro', 'remark', 'charset', 'type', 'group_id',
+  'is_private', 'latest_chapter_title', 'latest_chapter_time', 'last_check_time', 'last_check_count',
+  'total_chapter_num', 'dur_chapter_title', 'dur_chapter_index', 'dur_chapter_pos', 'dur_chapter_time',
+  'word_count', 'can_update', 'disable_read_record', 'order_num', 'origin_order', 'variable',
+  'read_config', 'sync_time', 'list_intro', 'add_time', 'read_time'
+];
+
+/** update 时不写 book_url（它在 where 里） */
+const UPDATE_COLUMNS: string[] = INSERT_COLUMNS.slice(1);
+
+/** books 表全部读取列（含自增主键 id） */
+const COLUMNS: string = 'id, ' + INSERT_COLUMNS.join(', ');
+
+/** 生成 count 个逗号分隔的占位符 */
+function placeholders(count: number): string {
+  let text: string = '?';
+  for (let i = 1; i < count; i++) {
+    text = text + ', ?';
+  }
+  return text;
+}
+
+/** 生成 "col = ?, col = ?" 形式的赋值串 */
+function assignments(columns: string[]): string {
+  return columns.map((column: string) => column + ' = ?').join(', ');
+}
 
 const SQL_QUERY_ALL: string = 'SELECT ' + COLUMNS + ' FROM books ORDER BY order_num ASC, add_time DESC';
 
@@ -14,13 +44,10 @@ const SQL_QUERY_BY_URL: string = 'SELECT ' + COLUMNS + ' FROM books WHERE book_u
 const SQL_QUERY_ID_BY_URL: string = 'SELECT id FROM books WHERE book_url = ?';
 
 /** book_url 唯一，重复导入时覆盖旧记录，与 Android 侧 OnConflictStrategy.REPLACE 一致 */
-const SQL_INSERT: string = 'INSERT OR REPLACE INTO books(name, author, book_url, origin_type, cover_path, ' +
-  'latest_chapter_title, total_chapter_num, dur_chapter_index, dur_chapter_pos, dur_chapter_time, add_time, ' +
-  'group_id, order_num, read_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+const SQL_INSERT: string = 'INSERT OR REPLACE INTO books(' + INSERT_COLUMNS.join(', ') +
+  ') VALUES (' + placeholders(INSERT_COLUMNS.length) + ')';
 
-const SQL_UPDATE: string = 'UPDATE books SET name = ?, author = ?, origin_type = ?, cover_path = ?, ' +
-  'latest_chapter_title = ?, total_chapter_num = ?, dur_chapter_index = ?, dur_chapter_pos = ?, ' +
-  'dur_chapter_time = ?, add_time = ?, group_id = ?, order_num = ?, read_time = ? WHERE book_url = ?';
+const SQL_UPDATE: string = 'UPDATE books SET ' + assignments(UPDATE_COLUMNS) + ' WHERE book_url = ?';
 
 const SQL_UPDATE_PROGRESS: string = 'UPDATE books SET dur_chapter_index = ?, dur_chapter_pos = ?, ' +
   'dur_chapter_time = ? WHERE book_url = ?';
@@ -41,22 +68,7 @@ export class BookRepositoryImpl implements BookRepository {
 
   async insert(book: Book): Promise<number> {
     try {
-      await this.store.executeSql(SQL_INSERT, [
-        book.name,
-        book.author,
-        book.bookUrl,
-        book.originType,
-        book.coverPath,
-        book.latestChapterTitle,
-        book.totalChapterNum,
-        book.durChapterIndex,
-        book.durChapterPos,
-        book.durChapterTime,
-        book.addTime,
-        book.groupId,
-        book.orderNum,
-        book.readTime
-      ]);
+      await this.store.executeSql(SQL_INSERT, BookRepositoryImpl.writeArgs(book));
       return await this.queryIdByUrl(book.bookUrl);
     } catch (err) {
       Logger.error('BookRepositoryImpl.insert failed: ' + (err as Error).message);
@@ -66,22 +78,9 @@ export class BookRepositoryImpl implements BookRepository {
 
   async update(book: Book): Promise<void> {
     try {
-      await this.store.executeSql(SQL_UPDATE, [
-        book.name,
-        book.author,
-        book.originType,
-        book.coverPath,
-        book.latestChapterTitle,
-        book.totalChapterNum,
-        book.durChapterIndex,
-        book.durChapterPos,
-        book.durChapterTime,
-        book.addTime,
-        book.groupId,
-        book.orderNum,
-        book.readTime,
-        book.bookUrl
-      ]);
+      const args: (string | number | null)[] = BookRepositoryImpl.writeArgs(book).slice(1);
+      const where: (string | number | null)[] = [book.bookUrl];
+      await this.store.executeSql(SQL_UPDATE, args.concat(where));
     } catch (err) {
       Logger.error('BookRepositoryImpl.update failed: ' + (err as Error).message);
       throw err as Error;
@@ -184,23 +183,139 @@ export class BookRepositoryImpl implements BookRepository {
     }
   }
 
+  /**
+   * 绑定值，顺序与 INSERT_COLUMNS 严格一致（第一项是 book_url）。
+   * 布尔列按 SQLite 习惯存 0/1；可空文本列存 NULL；read_config 存 JSON。
+   */
+  private static writeArgs(book: Book): (string | number | null)[] {
+    const readConfig: string | null = book.readConfig === null ? null : BookReadConfig.toJson(book.readConfig);
+    // 1.0 调用方（ImportService）只设置兼容字段 originType，这里补齐上游 origin / type 位：
+    // 本地书 = origin 'loc_book' + type text|local，保证入库行的 type 与上游迁移脚本
+    // （update books set type = type | local where origin like 'loc_book%'）一致
+    const legacyLocal: boolean = book.originType === BookOrigin.LOCAL_TXT ||
+      book.originType === BookOrigin.LOCAL_EPUB || book.origin === BookType.localTag;
+    const origin: string = legacyLocal ? BookType.localTag : book.origin;
+    const type: number = legacyLocal ? (book.type | BookType.local | BookType.text) : book.type;
+    // 1.0 调用方可能只写兼容字段 coverPath，coverUrl 为空时回填到上游列
+    let coverUrl: string | null = book.coverUrl;
+    if ((coverUrl === null || coverUrl.length === 0) && book.coverPath.length > 0) {
+      coverUrl = book.coverPath;
+    }
+    const args: (string | number | null)[] = [
+      book.bookUrl,
+      book.tocUrl,
+      origin,
+      book.originName,
+      book.name,
+      book.author,
+      book.kind,
+      book.customTag,
+      coverUrl,
+      book.customCoverUrl,
+      book.intro,
+      book.customIntro,
+      book.remark,
+      book.charset,
+      type,
+      book.group,
+      book.isPrivate ? 1 : 0,
+      book.latestChapterTitle,
+      book.latestChapterTime,
+      book.lastCheckTime,
+      book.lastCheckCount,
+      book.totalChapterNum,
+      book.durChapterTitle,
+      book.durChapterIndex,
+      book.durChapterPos,
+      book.durChapterTime,
+      book.wordCount,
+      book.canUpdate ? 1 : 0,
+      book.disableReadRecord ? 1 : 0,
+      book.order,
+      book.originOrder,
+      book.variable,
+      readConfig,
+      book.syncTime,
+      book.listIntro,
+      book.addTime,
+      book.readTime
+    ];
+    return args;
+  }
+
   private static readBook(resultSet: relationalStore.ResultSet): Book {
     const book: Book = new Book();
-    book.id = resultSet.getLong(resultSet.getColumnIndex('id'));
-    book.name = resultSet.getString(resultSet.getColumnIndex('name'));
-    book.author = resultSet.getString(resultSet.getColumnIndex('author'));
-    book.bookUrl = resultSet.getString(resultSet.getColumnIndex('book_url'));
-    book.originType = resultSet.getLong(resultSet.getColumnIndex('origin_type'));
-    book.coverPath = resultSet.getString(resultSet.getColumnIndex('cover_path'));
-    book.latestChapterTitle = resultSet.getString(resultSet.getColumnIndex('latest_chapter_title'));
-    book.totalChapterNum = resultSet.getLong(resultSet.getColumnIndex('total_chapter_num'));
-    book.durChapterIndex = resultSet.getLong(resultSet.getColumnIndex('dur_chapter_index'));
-    book.durChapterPos = resultSet.getDouble(resultSet.getColumnIndex('dur_chapter_pos'));
-    book.durChapterTime = resultSet.getLong(resultSet.getColumnIndex('dur_chapter_time'));
-    book.addTime = resultSet.getLong(resultSet.getColumnIndex('add_time'));
-    book.groupId = resultSet.getLong(resultSet.getColumnIndex('group_id'));
-    book.orderNum = resultSet.getLong(resultSet.getColumnIndex('order_num'));
-    book.readTime = resultSet.getLong(resultSet.getColumnIndex('read_time'));
+    book.id = BookRepositoryImpl.getLong(resultSet, 'id');
+    book.bookUrl = BookRepositoryImpl.getString(resultSet, 'book_url');
+    book.tocUrl = BookRepositoryImpl.getString(resultSet, 'toc_url');
+    book.origin = BookRepositoryImpl.getString(resultSet, 'origin');
+    book.originName = BookRepositoryImpl.getString(resultSet, 'origin_name');
+    book.name = BookRepositoryImpl.getString(resultSet, 'name');
+    book.author = BookRepositoryImpl.getString(resultSet, 'author');
+    book.kind = BookRepositoryImpl.getStringOrNull(resultSet, 'kind');
+    book.customTag = BookRepositoryImpl.getStringOrNull(resultSet, 'custom_tag');
+    book.coverUrl = BookRepositoryImpl.getStringOrNull(resultSet, 'cover_url');
+    book.customCoverUrl = BookRepositoryImpl.getStringOrNull(resultSet, 'custom_cover_url');
+    // 兼容字段回填：view 在 @Prop 组件里直接读 coverPath
+    book.coverPath = Book.displayCover(book);
+    book.intro = BookRepositoryImpl.getStringOrNull(resultSet, 'intro');
+    book.customIntro = BookRepositoryImpl.getStringOrNull(resultSet, 'custom_intro');
+    book.remark = BookRepositoryImpl.getStringOrNull(resultSet, 'remark');
+    book.charset = BookRepositoryImpl.getStringOrNull(resultSet, 'charset');
+    book.type = BookRepositoryImpl.getLong(resultSet, 'type');
+    book.group = BookRepositoryImpl.getLong(resultSet, 'group_id');
+    book.isPrivate = BookRepositoryImpl.getBoolean(resultSet, 'is_private');
+    book.latestChapterTitle = BookRepositoryImpl.getStringOrNull(resultSet, 'latest_chapter_title');
+    book.latestChapterTime = BookRepositoryImpl.getLong(resultSet, 'latest_chapter_time');
+    book.lastCheckTime = BookRepositoryImpl.getLong(resultSet, 'last_check_time');
+    book.lastCheckCount = BookRepositoryImpl.getLong(resultSet, 'last_check_count');
+    book.totalChapterNum = BookRepositoryImpl.getLong(resultSet, 'total_chapter_num');
+    book.durChapterTitle = BookRepositoryImpl.getStringOrNull(resultSet, 'dur_chapter_title');
+    book.durChapterIndex = BookRepositoryImpl.getLong(resultSet, 'dur_chapter_index');
+    // dur_chapter_pos 沿用 1.0 的 REAL 列：上游是 Int 字符索引，鸿蒙端阅读器目前写的是章内比例，
+    // 用 getDouble 读取以免既有进度被截断（阅读器对齐上游后改回 getLong）
+    book.durChapterPos = BookRepositoryImpl.getDouble(resultSet, 'dur_chapter_pos');
+    book.durChapterTime = BookRepositoryImpl.getLong(resultSet, 'dur_chapter_time');
+    book.wordCount = BookRepositoryImpl.getStringOrNull(resultSet, 'word_count');
+    book.canUpdate = BookRepositoryImpl.getBoolean(resultSet, 'can_update');
+    book.disableReadRecord = BookRepositoryImpl.getBoolean(resultSet, 'disable_read_record');
+    book.order = BookRepositoryImpl.getLong(resultSet, 'order_num');
+    book.originOrder = BookRepositoryImpl.getLong(resultSet, 'origin_order');
+    book.variable = BookRepositoryImpl.getStringOrNull(resultSet, 'variable');
+    book.readConfig = BookReadConfig.fromJson(BookRepositoryImpl.getStringOrNull(resultSet, 'read_config'));
+    book.syncTime = BookRepositoryImpl.getLong(resultSet, 'sync_time');
+    book.listIntro = BookRepositoryImpl.getStringOrNull(resultSet, 'list_intro');
+    book.addTime = BookRepositoryImpl.getLong(resultSet, 'add_time');
+    book.readTime = BookRepositoryImpl.getLong(resultSet, 'read_time');
+    // 兼容字段回填：AppServices.parserOf 在 @Prop 拿到的 Book 上读 originType 选解析器
+    book.originType = Book.localFormat(book);
     return book;
+  }
+
+  /** 非空文本列：NULL 兜底成空串 */
+  private static getString(resultSet: relationalStore.ResultSet, column: string): string {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? '' : resultSet.getString(index);
+  }
+
+  /** 可空文本列：NULL 保持 null，空串保留 */
+  private static getStringOrNull(resultSet: relationalStore.ResultSet, column: string): string | null {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? null : resultSet.getString(index);
+  }
+
+  /** 整数列：NULL 兜底成 0 */
+  private static getLong(resultSet: relationalStore.ResultSet, column: string): number {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? 0 : resultSet.getLong(index);
+  }
+
+  private static getDouble(resultSet: relationalStore.ResultSet, column: string): number {
+    const index: number = resultSet.getColumnIndex(column);
+    return resultSet.isColumnNull(index) ? 0 : resultSet.getDouble(index);
+  }
+
+  private static getBoolean(resultSet: relationalStore.ResultSet, column: string): boolean {
+    return BookRepositoryImpl.getLong(resultSet, column) !== 0;
   }
 }

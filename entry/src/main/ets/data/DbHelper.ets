@@ -3,22 +3,57 @@ import { relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Constants } from '../common/Constants';
 import { Logger } from '../common/Logger';
+import { BookType } from '../model/Book';
 
+/**
+ * books 建表语句。列与上游 Book.kt 主构造逐项对应（camelCase → snake_case），
+ * 末尾两列（origin_type / cover_path）是鸿蒙端 1.0 的历史列，只用于老库回填，新代码不再读写。
+ * upstream 的 group / order 因为与 SQL 关键字冲突，沿用 group_id / order_num。
+ */
 const SQL_CREATE_BOOKS: string = `CREATE TABLE IF NOT EXISTS books(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT,
-  author TEXT,
-  book_url TEXT UNIQUE,
-  origin_type INTEGER,
-  cover_path TEXT,
+  book_url TEXT NOT NULL DEFAULT '' UNIQUE,
+  toc_url TEXT NOT NULL DEFAULT '',
+  origin TEXT NOT NULL DEFAULT 'loc_book',
+  origin_name TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  author TEXT NOT NULL DEFAULT '',
+  kind TEXT,
+  custom_tag TEXT,
+  cover_url TEXT,
+  custom_cover_url TEXT,
+  intro TEXT,
+  custom_intro TEXT,
+  remark TEXT,
+  charset TEXT,
+  type INTEGER NOT NULL DEFAULT 0,
+  group_id INTEGER NOT NULL DEFAULT 0,
+  is_private INTEGER NOT NULL DEFAULT 0,
   latest_chapter_title TEXT,
-  total_chapter_num INTEGER,
-  dur_chapter_index INTEGER,
-  dur_chapter_pos REAL,
-  dur_chapter_time INTEGER,
+  latest_chapter_time INTEGER NOT NULL DEFAULT 0,
+  last_check_time INTEGER NOT NULL DEFAULT 0,
+  last_check_count INTEGER NOT NULL DEFAULT 0,
+  total_chapter_num INTEGER NOT NULL DEFAULT 0,
+  dur_chapter_title TEXT,
+  dur_chapter_index INTEGER NOT NULL DEFAULT 0,
+  dur_chapter_pos REAL NOT NULL DEFAULT 0,
+  dur_chapter_time INTEGER NOT NULL DEFAULT 0,
+  word_count TEXT,
+  can_update INTEGER NOT NULL DEFAULT 1,
+  disable_read_record INTEGER NOT NULL DEFAULT 0,
+  order_num INTEGER NOT NULL DEFAULT 0,
+  origin_order INTEGER NOT NULL DEFAULT 0,
+  variable TEXT,
+  read_config TEXT,
+  sync_time INTEGER NOT NULL DEFAULT 0,
+  list_intro TEXT,
   add_time INTEGER,
-  group_id INTEGER,
-  order_num INTEGER)`;
+  read_time INTEGER DEFAULT 0,
+  origin_type INTEGER,
+  cover_path TEXT)`;
+
+/** 老库回填用：上游本地文本书类型 = BookType.text | BookType.local */
+const LOCAL_BOOK_TYPE: number = BookType.text | BookType.local;
 
 const SQL_CREATE_TXT_TOC_RULES: string = `CREATE TABLE IF NOT EXISTS txt_toc_rules(
   id INTEGER PRIMARY KEY,
@@ -97,6 +132,37 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_TXT_TOC_RULES);
       // 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，重复执行会抛错，忽略即可
       await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_time INTEGER DEFAULT 0');
+      // books 补齐上游 Book.kt 主构造字段（1.0 只有 15 列）
+      await DbHelper.tryAlter(store, "ALTER TABLE books ADD COLUMN toc_url TEXT NOT NULL DEFAULT ''");
+      await DbHelper.tryAlter(store, "ALTER TABLE books ADD COLUMN origin TEXT NOT NULL DEFAULT 'loc_book'");
+      await DbHelper.tryAlter(store, "ALTER TABLE books ADD COLUMN origin_name TEXT NOT NULL DEFAULT ''");
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN kind TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_tag TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN cover_url TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_cover_url TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN intro TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN custom_intro TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN remark TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN charset TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN type INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN latest_chapter_time INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN last_check_time INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN last_check_count INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN dur_chapter_title TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN word_count TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN can_update INTEGER NOT NULL DEFAULT 1');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN disable_read_record INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN origin_order INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN variable TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN read_config TEXT');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN sync_time INTEGER NOT NULL DEFAULT 0');
+      await DbHelper.tryAlter(store, 'ALTER TABLE books ADD COLUMN list_intro TEXT');
+      // 1.0 数据回填（幂等）：本地书 type 补上 text|local 位；封面从历史 cover_path 搬过来
+      await DbHelper.tryAlter(store, 'UPDATE books SET type = ' + LOCAL_BOOK_TYPE.toString() +
+        ' WHERE type = 0 OR type IS NULL');
+      await DbHelper.tryAlter(store, "UPDATE books SET cover_url = cover_path " +
+        "WHERE (cover_url IS NULL OR cover_url = '') AND cover_path IS NOT NULL AND cover_path <> ''");
       // txt_toc_rules 字段名对齐上游（rule -> chapter_rule），并补 volume_rule / example
       await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules RENAME COLUMN rule TO chapter_rule');
       await DbHelper.tryAlter(store, 'ALTER TABLE txt_toc_rules ADD COLUMN volume_rule TEXT');

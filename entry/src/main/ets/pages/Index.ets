@@ -14,6 +14,7 @@ import { BookChapter } from '../model/BookChapter';
 import { BookGroup } from '../model/BookGroup';
 import { TxtTocRule } from '../model/TxtTocRule';
 import { TxtTocRuleView } from '../view/TxtTocRuleView';
+import { ShelfSearchView } from '../view/ShelfSearchView';
 
 /** 底部面板类型 */
 const SHEET_BACKUP: number = 1;
@@ -46,6 +47,7 @@ struct Index {
   @State activeSheet: number = 0;
   @State tocRuleVisible: boolean = false;
   @State tocRules: TxtTocRule[] = [];
+  @State searchVisible: boolean = false;
   @State groupDraft: string = '';
   /** 0=网格 1=列表（PersistentStorage 持久化） */
   @StorageLink('shelfLayout') shelfLayout: number = 0;
@@ -221,6 +223,10 @@ struct Index {
   onBackPress(): boolean {
     if (this.replaceVisible) {
       this.replaceVisible = false;
+      return true;
+    }
+    if (this.searchVisible) {
+      this.searchVisible = false;
       return true;
     }
     if (this.tocRuleVisible) {
@@ -552,7 +558,19 @@ struct Index {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
-      if (this.tocRuleVisible) {
+      if (this.searchVisible) {
+        ShelfSearchView({
+          books: this.allBooks,
+          theme: this.readConfig.theme,
+          onOpen: (book: Book) => {
+            this.searchVisible = false;
+            this.openInfo(book);
+          },
+          onBack: () => {
+            this.searchVisible = false;
+          }
+        })
+      } else if (this.tocRuleVisible) {
         TxtTocRuleView({
           rules: this.tocRules,
           theme: this.readConfig.theme,
@@ -655,6 +673,9 @@ struct Index {
           },
           onOpenTocRules: () => {
             this.openTocRules();
+          },
+          onOpenSearch: () => {
+            this.searchVisible = true;
           },
           onBackup: () => {
             this.openBackup();
