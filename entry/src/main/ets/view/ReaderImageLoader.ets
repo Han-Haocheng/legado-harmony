@@ -1,5 +1,5 @@
 import { image } from '@kit.ImageKit';
-import { Logger } from '../common/Logger';
+import { Logger } from '../utils/AppLog';
 
 /** 已解码的正文图片：渲染用 PixelMap + 原始像素尺寸（分页用，解码目标尺寸会缩小，不能反推）。 */
 export class ReaderLoadedImage {

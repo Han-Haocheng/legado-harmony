@@ -10,8 +10,9 @@
 // 归其它页面维护，update 不碰它们，这样「同名失效记录接回」才能保留分组/进度。
 
 import { relationalStore } from '@kit.ArkData';
-import { Book, BookType } from './Models';
-import type { BookStore } from './LocalBook';
+import { Book } from './Models';
+import { BookType } from '../../../constant/BookType';
+import type { BookStore } from '../../../model/localBook/LocalBook';
 
 /** 翻译版 Book 覆盖的列；顺序与 readBook / updateArgs 严格一致（不含 book_url） */
 const COLUMNS: string = 'book_url, origin, origin_name, name, author, kind, cover_url, intro, type, ' +

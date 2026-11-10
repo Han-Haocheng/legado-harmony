@@ -5,9 +5,9 @@
 // 上游 `displayTitle.replace(item.regex, item.replacement)` 的"替换全部"语义由 replaceRegexAll 承载。
 
 import { ReplaceRule } from "./ReplaceRule";
-import { ChineseUtils } from "../../utils/ChineseUtils";
-import { md5Encode16 } from "../../utils/MD5Utils";
-import { isNotBlank, replaceLiteralAll, replaceRegexAll } from "../../utils/RegexDeadlineSequence";
+import { ChineseUtils } from "../../../../utils/ChineseUtils";
+import { md5Encode16 } from "../../../../utils/MD5Utils";
+import { isNotBlank, replaceLiteralAll, replaceRegexAll } from "../../../../utils/RegexDeadlineSequence";
 
 /** 上游 AppPattern.rnRegex = Regex("[\\r\\n]") */
 const RN_PATTERN: string = "[\\r\\n]";

@@ -1,0 +1,462 @@
+// 上游 model/localBook/LocalBook.kt（671 行）导入路径的可编译最小集，Kotlin→TS 逐行对照。
+//
+// 边界与 src/io/legado/app/model/localBook/LocalBook.kt 的构造参数一一对应（见该文件头部表格）：
+//   bookStore / archiveService / openStreamOrNull / saveBookFile / scriptRunner /
+//   epub/umd/pdf/mobiUpBookInfo / deleteFile / onRemoveLocalUriCache / importBookFileNameRule
+//
+// 平台差异（不影响判定，均已按 JVM 语义显式实现）：
+//   1. Kotlin 的同名重载 importFiles(Uri) / importFiles(List<Uri>)：TS 无重载，
+//      列表版改名 importFilesBatch()，函数体逐行保留。
+//   2. Kotlin Uri → string；FileDoc.uri 同（见 Models.ts）。
+//   3. kotlin.runCatching { } → try/catch（语义相同：吞掉异常）。
+//   4. .apply { } 块 → 局部变量 + 顺序赋值（无隐含 receiver）。
+
+import {
+  AppPattern,
+  Book,
+  EmptyFileException,
+  FileDoc,
+  IllegalArgumentException,
+  NoStackTraceException,
+  Pair,
+} from "../../service/localBook/import/Models";
+import type { ExtractedFile } from "../../service/localBook/import/Models";
+import { BookType } from "../../constant/BookType";
+import { addType, upKind, isEpub, isMobi, isPdf, isUmd } from "../../help/book/BookExtensions";
+import { BookHelp } from "../../service/localBook/import/BookHelp";
+import { importInChunks } from "./ImportChunks";
+import { planLocalBookImportReuse } from "./LocalBookImportPlanner";
+import {
+  findGroupValues,
+  isBlank,
+  isNullOrBlank,
+  matchesRegex,
+  replaceAllLiteral,
+  substringAfterLast,
+  substringBeforeLast,
+} from "../../service/localBook/import/Utils";
+
+export interface CloseableLike {
+  close(): void;
+}
+
+/** 边界：替代 appDb.bookDao / appDb.bookChapterDao / appDb.runInTransaction（见 stubs/ImportBoundary.kt） */
+export interface BookStore {
+  getBook(bookUrl: string): Book | null;
+  getBookByFileName(fileName: string): Book | null;
+  has(bookUrl: string): boolean;
+  insert(book: Book): void;
+  update(book: Book): void;
+  replace(oldBook: Book, newBook: Book): void;
+  delByBook(bookUrl: string): void;
+  hasFile(fileName: string): boolean;
+  readonly minOrder: number;
+  runInTransaction<T>(block: () => T): T;
+}
+
+export interface ArchiveService {
+  isArchive(fileName: string): boolean;
+  getArchiveFilesName(fileDoc: FileDoc, filter: ((name: string) => boolean) | null): string[];
+  deCompress(archiveFileDoc: FileDoc, filter: ((name: string) => boolean) | null): ExtractedFile[];
+}
+
+export interface LocalBookDeps {
+  bookStore: BookStore;
+  archiveService: ArchiveService;
+  openStreamOrNull: (path: string) => CloseableLike | null;
+  saveBookFile: (file: ExtractedFile, fileName: string) => string;
+  scriptRunner: (js: string, tempFileName: string) => Map<string, string>;
+  epubUpBookInfo: (book: Book) => void;
+  umdUpBookInfo: (book: Book) => void;
+  pdfUpBookInfo: (book: Book) => void;
+  mobiUpBookInfo: (book: Book) => void;
+  deleteFile: (path: string) => void;
+  onRemoveLocalUriCache: (book: Book) => void;
+  importBookFileNameRule: () => string | null;
+}
+
+/** 压缩包里的图片扩展名（漫画压缩包判定用） */
+const COMIC_EXTENSIONS: string[] = ["jpg", "jpeg", "png", "webp", "gif", "avif", "bmp"];
+
+export class LocalBook {
+  /** 批量导入的单块提交规模；同时约束块事务持锁时长与书表失效次数 */
+  private static readonly IMPORT_COMMIT_CHUNK: number = 200;
+
+  private static readonly UNSUPPORT_ARCHIVE_ENTRY: string = "Cannot find supported files in archive";
+
+  private static readonly NAME_AUTHOR_PATTERNS: RegExp[] = [
+    new RegExp("([^\\n\\r\\u0085\\u2028\\u2029]*?)《([^《》]+)》[^\\n\\r\\u0085\\u2028\\u2029]*?作者：([^\\n\\r\\u0085\\u2028\\u2029]*)"),
+    new RegExp("([^\\n\\r\\u0085\\u2028\\u2029]*?)《([^《》]+)》([^\\n\\r\\u0085\\u2028\\u2029]*)"),
+    new RegExp("(^)([^\\n\\r\\u0085\\u2028\\u2029]+) 作者：([^\\n\\r\\u0085\\u2028\\u2029]+)$"),
+    new RegExp("(^)([^\\n\\r\\u0085\\u2028\\u2029]+) by ([^\\n\\r\\u0085\\u2028\\u2029]+)$"),
+  ];
+
+  private readonly bookStore: BookStore;
+  private readonly archiveService: ArchiveService;
+  private readonly openStreamOrNull: (path: string) => CloseableLike | null;
+  private readonly saveBookFile: (file: ExtractedFile, fileName: string) => string;
+  private readonly scriptRunner: (js: string, tempFileName: string) => Map<string, string>;
+  private readonly epubUpBookInfo: (book: Book) => void;
+  private readonly umdUpBookInfo: (book: Book) => void;
+  private readonly pdfUpBookInfo: (book: Book) => void;
+  private readonly mobiUpBookInfo: (book: Book) => void;
+  private readonly deleteFile: (path: string) => void;
+  private readonly onRemoveLocalUriCache: (book: Book) => void;
+  private readonly importBookFileNameRule: () => string | null;
+
+  constructor(deps: LocalBookDeps) {
+    this.bookStore = deps.bookStore;
+    this.archiveService = deps.archiveService;
+    this.openStreamOrNull = deps.openStreamOrNull;
+    this.saveBookFile = deps.saveBookFile;
+    this.scriptRunner = deps.scriptRunner;
+    this.epubUpBookInfo = deps.epubUpBookInfo;
+    this.umdUpBookInfo = deps.umdUpBookInfo;
+    this.pdfUpBookInfo = deps.pdfUpBookInfo;
+    this.mobiUpBookInfo = deps.mobiUpBookInfo;
+    this.deleteFile = deps.deleteFile;
+    this.onRemoveLocalUriCache = deps.onRemoveLocalUriCache;
+    this.importBookFileNameRule = deps.importBookFileNameRule;
+  }
+
+  /** 上游 Book.save()：按主键 upsert（去掉 applyTagGroupRulesForBook 标签规则） */
+  private save(book: Book): void {
+    if (this.bookStore.has(book.bookUrl)) {
+      this.bookStore.update(book);
+    } else {
+      this.bookStore.insert(book);
+    }
+  }
+
+  private removeLocalUriCache(book: Book): void {
+    this.onRemoveLocalUriCache(book);
+  }
+
+  /**
+   * 导入本地文件
+   */
+  importFile(uri: string): Book {
+    const input = FileDoc.fromUri(uri, false);
+    if (input.isDir) return this.importMangaDirectory(input);
+    // 上游：val (fileName, _, _, updateTime, _) = FileDoc.fromUri(uri, false).apply {
+    //         if (size == 0L) throw EmptyFileException("Unexpected empty File"); bookUrl = toString() }
+    const fileDoc = FileDoc.fromUri(uri, false);
+    if (fileDoc.size === 0) throw new EmptyFileException("Unexpected empty File");
+    const bookUrl = fileDoc.toString();
+    const fileName = fileDoc.name;
+    const updateTime = fileDoc.lastModified;
+
+    let book = this.bookStore.getBook(bookUrl);
+    if (book === null) {
+      // 源文件被删掉后重新导入同名文件时，书架里那条记录只是文件位置失效；
+      // 直接 insert 会再裂出一条同名书，应先把它接回这次导入的文件。
+      const reusableBook = this.findReusableStaleLocalBook(bookUrl, fileName);
+      if (reusableBook !== null) {
+        return this.rebindLocalBook(reusableBook, bookUrl, fileName);
+      }
+      const nameAuthor = this.analyzeNameAuthor(fileName);
+      book = new Book(
+        bookUrl,                          // bookUrl
+        BookType.localTag,                // origin
+        fileName,                         // originName
+        nameAuthor.first,                 // name
+        nameAuthor.second,                // author
+        null,                             // kind
+        null,                             // coverUrl
+        null,                             // intro
+        BookType.text | BookType.local,   // type
+        updateTime,                       // latestChapterTime
+        this.bookStore.minOrder - 1,      // order
+        null,                             // wordCount
+      );
+      this.upBookInfo(book);
+      upKind(book);
+      this.bookStore.insert(book);
+    } else {
+      this.deleteBook(book, false);
+      this.upBookInfo(book);
+      upKind(book);
+      // 触发 isLocalModified
+      book.latestChapterTime = 0;
+      //已有书籍说明是更新,删除原有目录
+      this.bookStore.delByBook(bookUrl);
+      this.bookStore.update(book);
+    }
+    return book;
+  }
+
+  /**
+   * 找出"同名、但文件已经读不到"的旧记录，用于把重新导入的同名文件接回这条记录。
+   */
+  private findReusableStaleLocalBook(importedBookUrl: string, fileName: string): Book | null {
+    if (isBlank(fileName)) return null;
+    const existingBook = this.bookStore.getBookByFileName(fileName);
+    if (existingBook === null) return null;
+    return planLocalBookImportReuse(
+      existingBook,
+      this.isBookFileReadable(existingBook),
+      fileName,
+      importedBookUrl,
+    );
+  }
+
+  /** 记录的文件是否还读得到（只按 bookUrl 直接开一次流，不做 getLocalUri 的兜底搜索） */
+  private isBookFileReadable(book: Book): boolean {
+    const stream = this.openStreamOrNull(book.bookUrl);
+    if (stream === null) return false;
+    try {
+      // 上游 stream.use { }
+    } finally {
+      stream.close();
+    }
+    return true;
+  }
+
+  /** 把失效记录迁到新文件上：保留分组、阅读进度等用户数据，清掉旧目录、缓存与封面。 */
+  private rebindLocalBook(staleBook: Book, newBookUrl: string, fileName: string): Book {
+    const oldBook = staleBook.copy();
+    this.deleteBook(oldBook, false);
+    const reboundBook = oldBook.copy({ bookUrl: newBookUrl, originName: fileName });
+    // 触发 isLocalModified：旧目录的正文偏移对新文件没有意义，必须重新解析
+    reboundBook.latestChapterTime = 0;
+    this.upBookInfo(reboundBook);
+    upKind(reboundBook);
+    this.bookStore.runInTransaction((): void => {
+      // 旧主键下的章节随记录一起废弃，避免留下查不到的脏行
+      this.bookStore.delByBook(oldBook.bookUrl);
+      this.bookStore.replace(oldBook, reboundBook);
+      BookHelp.updateCacheFolder(oldBook, reboundBook);
+    });
+    this.removeLocalUriCache(oldBook);
+    this.removeLocalUriCache(reboundBook);
+    return reboundBook;
+  }
+
+  importMangaDirectory(directory: FileDoc): Book {
+    if (!directory.isDir) throw new IllegalArgumentException("Expected a directory");
+    const bookUrl = directory.toString();
+    const existing = this.bookStore.getBook(bookUrl);
+    let book: Book;
+    if (existing !== null) {
+      book = existing;
+    } else {
+      book = new Book(
+        bookUrl,                          // bookUrl
+        BookType.localTag,                // origin
+        directory.name,                   // originName
+        directory.name,                   // name
+        "",                               // author
+        null,                             // kind
+        null,                             // coverUrl
+        null,                             // intro
+        BookType.local | BookType.image,  // type
+        directory.lastModified,           // latestChapterTime
+        this.bookStore.minOrder - 1,      // order
+        null,                             // wordCount
+      );
+    }
+    book.type = BookType.local | BookType.image;
+    book.origin = BookType.localTag;
+    book.originName = directory.name;
+    book.latestChapterTime = directory.lastModified;
+    upKind(book);
+    if (existing === null) {
+      this.bookStore.insert(book);
+    } else {
+      this.bookStore.delByBook(bookUrl);
+      this.bookStore.update(book);
+    }
+    return book;
+  }
+
+  upBookInfo(book: Book): void {
+    if (isEpub(book)) {
+      this.epubUpBookInfo(book);
+    } else if (isUmd(book)) {
+      this.umdUpBookInfo(book);
+    } else if (isPdf(book)) {
+      this.pdfUpBookInfo(book);
+    } else if (isMobi(book)) {
+      this.mobiUpBookInfo(book);
+    }
+  }
+
+  /* 导入压缩包内的书籍 */
+  importArchiveFile(
+    archiveFileUri: string,
+    saveFileName: string | null = null,
+    filter: ((name: string) => boolean) | null = null,
+  ): Book[] {
+    const archiveFileDoc = FileDoc.fromUri(archiveFileUri, false);
+    const files = this.archiveService.deCompress(archiveFileDoc, filter);
+    if (files.length === 0) {
+      throw new NoStackTraceException(LocalBook.UNSUPPORT_ARCHIVE_ENTRY);
+    }
+    const books: Book[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const uri = this.saveBookFile(file, saveFileName !== null ? saveFileName : file.name);
+      const imported = this.importFile(uri);
+      //附加压缩包名称 以便解压文件被删后再解压
+      imported.origin = BookType.localTag + "::" + archiveFileDoc.name;
+      addType(imported, BookType.archive);
+      upKind(imported);
+      this.save(imported);
+      books.push(imported);
+    }
+    return books;
+  }
+
+  /* 批量导入 支持自动导入压缩包的支持书籍 */
+  importFiles(uri: string): Book[] {
+    const books: Book[] = [];
+    const fileDoc = FileDoc.fromUri(uri, false);
+    if (this.archiveService.isArchive(fileDoc.name)) {
+      const entries = this.archiveService.getArchiveFilesName(fileDoc, null);
+      let isComicArchive = false;
+      for (let i = 0; i < entries.length; i++) {
+        const ext = substringAfterLast(entries[i], ".", "").toLowerCase();
+        if (COMIC_EXTENSIONS.indexOf(ext) >= 0) {
+          isComicArchive = true;
+          break;
+        }
+      }
+      if (isComicArchive) {
+        const comic = this.importFile(uri);
+        comic.type = BookType.local | BookType.image | BookType.archive;
+        comic.origin = BookType.localTag;
+        upKind(comic);
+        this.save(comic);
+        books.push(comic);
+      } else {
+        const archived = this.importArchiveFile(
+          uri,
+          null,
+          (name: string): boolean => matchesRegex(AppPattern.bookFileRegex, name),
+        );
+        for (let i = 0; i < archived.length; i++) books.push(archived[i]);
+      }
+    } else {
+      books.push(this.importFile(uri));
+    }
+    return books;
+  }
+
+  /**
+   * 批量导入按块提交（骨架见 importInChunks）：块事务内不吞异常，
+   * 任一本抛错即让异常越过块事务边界，该块退回逐本无事务重放。
+   */
+  importFilesBatch(uris: string[]): void {
+    let errorCount = 0;
+    importInChunks<string>(
+      uris,
+      LocalBook.IMPORT_COMMIT_CHUNK,
+      (uri: string): void => {
+        this.importFiles(uri);
+      },
+      (block: () => void): void => {
+        this.bookStore.runInTransaction((): void => block());
+      },
+      (uri: string, error: Error): void => {
+        const fileDoc = FileDoc.fromUri(uri, false);
+        AppLogPut("ImportFile Error:\nFile " + fileDoc.toString() + "\n" + error.message, error);
+        errorCount += 1;
+      },
+    );
+    if (uris.length > 0 && errorCount >= uris.length) {
+      throw new NoStackTraceException("ImportFiles Error:\nAll input files occur error");
+    }
+  }
+
+  /**
+   * 从文件分析书籍必要信息（书名 作者等）
+   */
+  private analyzeNameAuthor(fileName: string): Pair<string, string> {
+    const tempFileName = substringBeforeLast(fileName, ".");
+    let name = "";
+    let author = "";
+    const rule = this.importBookFileNameRule();
+    if (!isNullOrBlank(rule)) {
+      try {
+        //在用户脚本后添加捕获author、name的代码，只要脚本中author、name有值就会被捕获
+        const js = (rule === null ? "" : rule) + "\nJSON.stringify({author:author,name:name})";
+        //在脚本中定义如何分解文件名成书名、作者名
+        const bookMess = this.scriptRunner(js, tempFileName);
+        const nameValue = bookMess.get("name");
+        name = nameValue === undefined ? "" : nameValue;
+        const authorValue = bookMess.get("author");
+        if (authorValue !== undefined && authorValue.length !== tempFileName.length) {
+          author = authorValue;
+        } else {
+          author = "";
+        }
+      } catch (error) {
+        AppLogPut("执行导入文件名规则出错\n" + (error as Error).message, error as Error);
+      }
+    }
+    if (isBlank(name)) {
+      for (let p = 0; p < LocalBook.NAME_AUTHOR_PATTERNS.length; p++) {
+        const pattern = LocalBook.NAME_AUTHOR_PATTERNS[p];
+        const groups = findGroupValues(pattern, tempFileName);
+        if (groups !== null) {
+          name = groups[2];
+          const group1 = groups[1];
+          const group3 = groups[3];
+          author = BookHelp.formatBookAuthor(group1 + group3);
+          return new Pair<string, string>(name, author);
+        }
+      }
+      name = BookHelp.formatBookName(tempFileName);
+      const formattedAuthor = BookHelp.formatBookAuthor(replaceAllLiteral(tempFileName, name, ""));
+      if (formattedAuthor.length !== tempFileName.length) {
+        author = formattedAuthor;
+      } else {
+        author = "";
+      }
+    }
+    return new Pair<string, string>(name, author);
+  }
+
+  deleteBook(book: Book, deleteOriginal: boolean): void {
+    try {
+      BookHelp.clearCache(book);
+      const coverUrl = book.coverUrl;
+      if (coverUrl !== null && coverUrl.length > 0) {
+        this.deleteFile(coverUrl);
+      }
+      if (deleteOriginal) {
+        this.deleteFile(book.bookUrl);
+      }
+    } catch (error) {
+      // 上游 kotlin.runCatching { }：吞掉异常
+    }
+  }
+
+  isOnBookShelf(fileName: string): boolean {
+    return this.bookStore.hasFile(fileName);
+  }
+
+  //文件类书源 合并在线书籍信息 在线 > 本地
+  mergeBook(localBook: Book, onLineBook: Book | null): Book {
+    if (onLineBook === null) return localBook;
+    localBook.name = isBlank(onLineBook.name) ? localBook.name : onLineBook.name;
+    localBook.author = isBlank(onLineBook.author) ? localBook.author : onLineBook.author;
+    localBook.coverUrl = onLineBook.coverUrl;
+    localBook.intro =
+      isNullOrBlank(onLineBook.intro) ? localBook.intro : onLineBook.intro;
+    this.save(localBook);
+    return localBook;
+  }
+}
+
+/** 边界：替代 AppLog.put（日志出口由平台注入，见 golden harness） */
+let appLogSink: (message: string, error: Error | null) => void =
+  (_message: string, _error: Error | null): void => {};
+
+export function setAppLogSink(sink: (message: string, error: Error | null) => void): void {
+  appLogSink = sink;
+}
+
+function AppLogPut(message: string, error: Error | null): void {
+  appLogSink(message, error);
+}

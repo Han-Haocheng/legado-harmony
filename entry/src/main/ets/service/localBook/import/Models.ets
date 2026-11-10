@@ -6,28 +6,7 @@
 //   3. FileDoc.fromUri / fromFile 在 Kotlin 侧是 companion 探测，这里改为模块级注入
 //      （setFromUriProbe / setFromFileProbe），与 src/io/legado/app/utils/FileDoc.kt 一一对应。
 
-export class BookType {
-  /** 4 视频 */
-  static readonly video: number = 0b100;
-  /** 8 文本 */
-  static readonly text: number = 0b1000;
-  /** 32 音频 */
-  static readonly audio: number = 0b100000;
-  /** 64 图片 */
-  static readonly image: number = 0b1000000;
-  /** 128 只提供下载服务的网站 */
-  static readonly webFile: number = 0b10000000;
-  /** 256 本地 */
-  static readonly local: number = 0b100000000;
-  /** 512 压缩包 */
-  static readonly archive: number = 0b1000000000;
-  /** 本地书籍书源标志 */
-  static readonly localTag: string = "loc_book";
-  /** 书源已 webDav:: 开头的书籍 */
-  static readonly webDavTag: string = "webDav::";
-
-  private constructor() {}
-}
+import { BookType } from "../../../constant/BookType";
 
 /**
  * 上游 constant/AppPattern.kt 的最小集。

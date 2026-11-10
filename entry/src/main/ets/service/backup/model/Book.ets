@@ -1,4 +1,4 @@
-import { BookType } from './BookType';
+import { BookType } from '../../../constant/BookType';
 
 /**
  * 上游 `data/entities/Book.kt`（515 行）的最小集：BookRestorePlanner 只读这 6 个字段。

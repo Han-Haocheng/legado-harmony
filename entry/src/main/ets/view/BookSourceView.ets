@@ -1,10 +1,10 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { BookSource } from '../model/BookSource';
+import { BookSource } from '../data/entities/BookSource';
 import { AppServices } from '../service/AppServices';
 import { BookSourceImport } from '../service/BookSourceImport';
-import { Logger } from '../common/Logger';
+import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 顶栏高度，与替换净化、分章规则页保持一致 */

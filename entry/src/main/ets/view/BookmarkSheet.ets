@@ -1,5 +1,5 @@
 import { ReadTheme } from '../common/Constants';
-import { Bookmark } from '../model/Bookmark';
+import { Bookmark } from '../data/entities/Bookmark';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 删除按钮危险色，与替换净化规则页保持一致 */

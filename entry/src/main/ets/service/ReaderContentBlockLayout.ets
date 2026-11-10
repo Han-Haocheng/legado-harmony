@@ -8,7 +8,7 @@ import {
   ReaderImageScaleMode,
   ReaderMeasuredBlock,
   ReaderMeasuredBlockImage
-} from '../reader/layout/ReaderPaginator';
+} from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from './TextLayoutService';
 
 /**

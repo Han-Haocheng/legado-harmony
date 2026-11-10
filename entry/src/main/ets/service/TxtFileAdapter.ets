@@ -1,13 +1,13 @@
 import { fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { Book } from '../model/Book';
-import { TxtTocRule as TxtTocRuleRow } from '../model/TxtTocRule';
-import { Logger } from '../common/Logger';
+import { Book } from '../data/entities/Book';
+import { TxtTocRule as TxtTocRuleRow } from '../data/entities/TxtTocRule';
+import { Logger } from '../utils/AppLog';
 import { AppServices } from './AppServices';
-import { compileRuleRegex } from './RegexCompat';
+import { compileRuleRegex } from '../utils/RegexCompat';
 import { Book as TxtBook, TxtTocRule } from './localBook/Models';
 import { InputStream } from './localBook/Utils';
-import { TextFile } from './localBook/TextFile';
+import { TextFile } from '../model/localBook/TextFile';
 
 /** bookUrl 的 file:// 前缀 */
 const FILE_PREFIX: string = 'file://';
@@ -115,7 +115,7 @@ export class TxtFileHandle {
  *   tocRules()            → AppServices.txtTocRules.queryAll()（对齐 txtTocRuleDao.all）
  *   maxLengthWithNoToc()  → 阅读设置（对齐 readSettingsGateway.currentSettings.maxLengthWithNoToc）
  *
- * 规则正则仍走 service/RegexCompat.ets 的 compileRuleRegex：TextFile 内部用 JS 原生 RegExp，
+ * 规则正则仍走 utils/RegexCompat.ets 的 compileRuleRegex：TextFile 内部用 JS 原生 RegExp，
  * 用户规则里的 Java 方言（内联 (?i)、\p{IsHan}、占有量词）直接丢进去会抛错或静默失效。
  */
 export class TxtFileAdapter {

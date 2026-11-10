@@ -1,4 +1,4 @@
-import { CharsetCodec, forName } from "./Charsets";
+import { CharsetCodec, forName } from "../../utils/Charsets";
 
 /**
  * 上游 Book 的最小集（逐字段对应 src/io/legado/app/data/entities/Book.kt）。

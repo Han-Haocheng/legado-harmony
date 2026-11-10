@@ -1,7 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
-import { ReplaceRule, ReplaceRuleInit } from '../model/ReplaceRule';
-import { ReplaceRuleRepository } from './ReplaceRuleRepository';
-import { Logger } from '../common/Logger';
+import { ReplaceRule, ReplaceRuleInit } from './entities/ReplaceRule';
+import { ReplaceRuleRepository } from './dao/ReplaceRuleDao';
+import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string =
   'id, name, rule_group, pattern, replacement, scope, scope_title, scope_content, ' +

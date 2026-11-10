@@ -11,7 +11,7 @@
 
 import { fileIo } from '@kit.CoreFileKit';
 import { FileDoc, FileNotFoundException } from './Models';
-import type { CloseableLike } from './LocalBook';
+import type { CloseableLike } from '../../../model/localBook/LocalBook';
 
 const FILE_PREFIX: string = 'file://';
 /** 落盘文件名主干上限（保留扩展名），防止超长文件名建文件失败 */

@@ -7,17 +7,17 @@ import {
   ReviewRule,
   SearchRule,
   TocRule
-} from '../model/BookSource';
-import { BookSourceGroup, BookSourceRepository } from './BookSourceRepository';
-import { Logger } from '../common/Logger';
+} from './entities/BookSource';
+import { BookSourceGroup, BookSourceRepository } from './repository/BookSourceRepository';
+import { Logger } from '../utils/AppLog';
 
 /**
- * book_sources 表。列与 model/BookSource.ets 的 33 个持久化字段逐项对应（camelCase → snake_case），
+ * book_sources 表。列与 data/entities/BookSource.ets 的 33 个持久化字段逐项对应（camelCase → snake_case），
  * 主键 book_source_url 等价上游 @PrimaryKey(bookSourceUrl)。
  *
  * 六个规则列（rule_explore / rule_search / rule_book_info / rule_toc / rule_content / rule_review）
  * 存的是规则子实体的 JSON 字符串，对应上游 Room TypeConverters（GSON）的落库形态；读写都走
- * model/BookSource.ets 的 *Rule.parse / *Rule.toJson，null 表示该源没有这类规则。
+ * data/entities/BookSource.ets 的 *Rule.parse / *Rule.toJson，null 表示该源没有这类规则。
  * 可空列（book_source_group / js_lib / header / ...）用 SQL NULL 表示「没有」，空串是有效值
  * （与上游 Room 的 String? 语义一致，不能把空串归一成 NULL）。
  */

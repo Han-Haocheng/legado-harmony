@@ -2,18 +2,18 @@ import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { zlib } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
-import { Book } from '../model/Book';
-import { Bookmark } from '../model/Bookmark';
-import { BookMarking } from '../model/BookMarking';
-import { ReplaceRule } from '../model/ReplaceRule';
-import { ReadConfig } from '../model/ReadConfig';
-import { BookGroup } from '../model/BookGroup';
-import { TxtTocRule } from '../model/TxtTocRule';
-import { BookSource } from '../model/BookSource';
-import { Logger } from '../common/Logger';
+import { Book } from '../data/entities/Book';
+import { Bookmark } from '../data/entities/Bookmark';
+import { BookMarking } from '../data/entities/BookMarking';
+import { ReplaceRule } from '../data/entities/ReplaceRule';
+import { ReadConfig } from '../help/config/ReadBookConfig';
+import { BookGroup } from '../data/entities/BookGroup';
+import { TxtTocRule } from '../data/entities/TxtTocRule';
+import { BookSource } from '../data/entities/BookSource';
+import { Logger } from '../utils/AppLog';
 import { BackupExporter, BackupExportResult, BackupSnapshot } from './BackupExporter';
-import { RestoreStep, buildRestorePlan } from './backup/RestorePlan';
-import { dbIsNotIgnored } from './backup/BackupConfig';
+import { RestoreStep, buildRestorePlan } from '../help/storage/Restore';
+import { dbIsNotIgnored } from '../help/storage/BackupConfig';
 import { BackupSupport, UnsupportedCategory } from './backup/BackupSupport';
 import { RestoreDataParser } from './backup/RestoreDataParser';
 
@@ -87,9 +87,9 @@ export class BackupData {
  * 备份与恢复：序列化 / 解析 / 文件读写。
  *
  * 导出：与 Android 端 Legado 同构的 ZIP。写包清单（哪些文件、什么顺序、空数据怎么处理）
- * 由 service/backup/BackupPlan.ets 的 BackupPlan 决定，具体写盘在 service/BackupExporter.ets。
+ * 由 help/storage/Backup.ets 的 BackupPlan 决定，具体写盘在 service/BackupExporter.ets。
  *
- * 恢复：读 Android 端 ZIP 的清单由 service/backup/RestorePlan.ets 的 RestorePlan 决定
+ * 恢复：读 Android 端 ZIP 的清单由 help/storage/Restore.ets 的 RestorePlan 决定
  * （上游 restore() 的 32 步，每步带 present），本类只做解压 / 读文本 / 按步骤分派，
  * 逐字段的兜底语义在 service/backup/RestoreDataParser.ets。
  * 落库仍在调用方（pages/Index.ets 的 doImportAndroid）：八类的写库顺序与写法未变；

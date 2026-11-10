@@ -1,10 +1,10 @@
 import { fileUri } from '@kit.CoreFileKit';
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
 import { AppServices } from '../service/AppServices';
 import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
-import { Logger } from '../common/Logger';
+import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 无封面时的色块候选，与书架、详情页保持一致 */

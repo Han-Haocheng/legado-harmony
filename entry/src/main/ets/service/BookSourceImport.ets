@@ -1,6 +1,6 @@
-import { BookSource } from '../model/BookSource';
-import type { BookSourceJson } from '../model/BookSource';
-import type { BookSourceRepository } from '../data/BookSourceRepository';
+import { BookSource } from '../data/entities/BookSource';
+import type { BookSourceJson } from '../data/entities/BookSource';
+import type { BookSourceRepository } from '../data/repository/BookSourceRepository';
 
 /** 错误明细最多保留几条：导入 2000+ 源时全量保存没有意义，统计数字才是结论 */
 const MAX_ERRORS: number = 20;

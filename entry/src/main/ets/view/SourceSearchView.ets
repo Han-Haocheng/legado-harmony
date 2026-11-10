@@ -1,9 +1,10 @@
-import { BookSource, SearchRule } from '../model/BookSource';
-import { Book, BookType } from '../model/Book';
+import { BookSource, SearchRule } from '../data/entities/BookSource';
+import { Book } from '../data/entities/Book';
+import { BookType } from '../constant/BookType';
 import { AppServices } from '../service/AppServices';
-import { UnsupportedRuleModeException } from '../service/source/engine/AnalyzeRule';
+import { UnsupportedRuleModeException } from '../model/analyzeRule/AnalyzeRule';
 import { BookInfo, SearchBook, SourceScheduler } from '../service/source/schedule/SourceScheduler';
-import { Logger } from '../common/Logger';
+import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
 
 /**

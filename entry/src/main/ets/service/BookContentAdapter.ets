@@ -1,7 +1,7 @@
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
-import { ReplaceRule } from '../model/ReplaceRule';
-import { Logger } from '../common/Logger';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
+import { ReplaceRule } from '../data/entities/ReplaceRule';
+import { Logger } from '../utils/AppLog';
 import {
   BookContent,
   BookLike,
@@ -9,7 +9,7 @@ import {
   ContentProcessor,
   ContentProcessorOptions,
   SettingsSnapshot,
-} from './ContentProcessor';
+} from '../help/book/ContentProcessor';
 import { ReaderImagePathResolver, ReaderImageTags } from '../reader/model/ReaderContentBlock';
 
 /**

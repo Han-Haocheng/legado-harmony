@@ -1,11 +1,11 @@
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
-import { BookSource } from '../model/BookSource';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
+import { BookSource } from '../data/entities/BookSource';
 import { BookParser } from './BookParser';
-import { Logger } from '../common/Logger';
-import { BookRepository } from '../data/BookRepository';
-import { ChapterRepository } from '../data/ChapterRepository';
-import { BookSourceRepository } from '../data/BookSourceRepository';
+import { Logger } from '../utils/AppLog';
+import { BookRepository } from '../data/repository/BookRepository';
+import { ChapterRepository } from '../data/dao/BookChapterDao';
+import { BookSourceRepository } from '../data/repository/BookSourceRepository';
 import {
   BookInfo,
   SourceConfigException,
@@ -14,8 +14,8 @@ import {
   SourceScheduler,
   SourceTocEmptyException
 } from './source/schedule/SourceScheduler';
-import { UnsupportedRuleModeException } from './source/engine/AnalyzeRule';
-import { HttpError } from './source/net/HttpFetcher';
+import { UnsupportedRuleModeException } from '../model/analyzeRule/AnalyzeRule';
+import { HttpError } from '../help/http/HttpFetcher';
 
 /** 在线书链路上「用户能看懂」的失败；message 可直出 toast */
 export class OnlineBookException extends Error {

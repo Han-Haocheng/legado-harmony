@@ -15,7 +15,7 @@ import { fileIo, ReadOptions } from '@kit.CoreFileKit';
 import { zlib } from '@kit.BasicServicesKit';
 import { AppPattern, FileDoc, NoStackTraceException } from './Models';
 import type { ExtractedFile } from './Models';
-import type { ArchiveService } from './LocalBook';
+import type { ArchiveService } from '../../../model/localBook/LocalBook';
 import { baseNameOfPath, pathOf } from './ImportFiles';
 import { matchesRegex, substringAfterLast } from './Utils';
 

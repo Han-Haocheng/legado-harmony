@@ -1,7 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
-import { BookGroup } from '../model/BookGroup';
-import { BookGroupRepository } from './BookGroupRepository';
-import { Logger } from '../common/Logger';
+import { BookGroup } from './entities/BookGroup';
+import { BookGroupRepository } from './dao/BookGroupDao';
+import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string = 'group_id, group_name, cover, sort_order, enable_refresh, show, book_sort, is_private';
 

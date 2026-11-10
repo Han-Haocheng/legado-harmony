@@ -18,12 +18,12 @@
  *  - 不做 CookieJar / 登录 / webView / concurrentRate 按源限流 / 并发翻页 > 4 的分支；
  *    翻页统一顺序请求，保证结果顺序稳定（上游 >1 个翻页地址时是并发 + 顺序收集）。
  */
-import { BookChapter } from '../../../model/BookChapter';
-import { BookInfoRule, BookSource, ContentRule, SearchRule, TocRule } from '../../../model/BookSource';
-import { AnalyzeRule, RuleData, SourceRule, UnsupportedRuleModeException } from '../engine/AnalyzeRule';
+import { BookChapter } from '../../../data/entities/BookChapter';
+import { BookInfoRule, BookSource, ContentRule, SearchRule, TocRule } from '../../../data/entities/BookSource';
+import { AnalyzeRule, RuleData, SourceRule, UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
 import { getAbsoluteURL } from '../engine/Utils';
-import { AnalyzeUrl, UrlRequest } from '../net/AnalyzeUrl';
-import { HttpFetcher, HttpRequestParams, HttpResult, HttpTransport } from '../net/HttpFetcher';
+import { AnalyzeUrl, UrlRequest } from '../../../model/analyzeRule/AnalyzeUrl';
+import { HttpFetcher, HttpRequestParams, HttpResult, HttpTransport } from '../../../help/http/HttpFetcher';
 
 /** 一次搜索命中的书。字段对应上游 SearchBook（Book 子集）+ ruleSearch 的 11 个规则项。 */
 export class SearchBook {

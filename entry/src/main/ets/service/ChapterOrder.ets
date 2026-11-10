@@ -1,4 +1,4 @@
-import { BookChapter } from '../model/BookChapter';
+import { BookChapter } from '../data/entities/BookChapter';
 
 /**
  * 章节序号口径：**可读章节序号**（卷不占号）。

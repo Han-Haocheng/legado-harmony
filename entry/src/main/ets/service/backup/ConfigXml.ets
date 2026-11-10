@@ -1,5 +1,5 @@
 import { ConfigKind, ConfigValue } from './model/ConfigValue';
-import { PreferKeys } from './PreferKeys';
+import { PreferKeys } from '../../constant/PreferKeys';
 
 /**
  * 转写上游两段纯逻辑：

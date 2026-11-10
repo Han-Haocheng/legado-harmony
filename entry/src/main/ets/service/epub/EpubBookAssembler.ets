@@ -1,4 +1,4 @@
-// 把「解压后的 EPUB 目录」装配成 epublib 的 EpubBook 模型，供 service/epub/EpubFile.ets 的目录算法使用。
+// 把「解压后的 EPUB 目录」装配成 epublib 的 EpubBook 模型，供 model/localBook/EpubFile.ets 的目录算法使用。
 //
 // 对齐 me.ag2s.epublib 的真实读取路径（modules/book/src/main/java/me/ag2s/epublib）：
 //   EpubReader.readEpubLazy → ResourcesLoader.loadResources：Resource.href = zip 条目名；
@@ -28,8 +28,8 @@ import {
   SpineReference,
   TableOfContents,
   TOCReference,
-} from './Epublib';
-import { Charsets, Strings } from './Utils';
+} from '../../lib/epublib/Epublib';
+import { Charsets, Strings } from '../../lib/jsoup/Utils';
 
 const FRAGMENT: string = '#';
 const POSSIBLE_NCX_ITEM_IDS: Array<string> = ['toc', 'ncx', 'ncxtoc', 'htmltoc'];

@@ -1,5 +1,5 @@
 import { ReadTheme } from '../common/Constants';
-import { ReplaceRule } from '../model/ReplaceRule';
+import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 输入框统一高度 */

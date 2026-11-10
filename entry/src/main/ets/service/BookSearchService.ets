@@ -1,25 +1,29 @@
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
-import { ReadConfig } from '../model/ReadConfig';
-import { ReplaceRule } from '../model/ReplaceRule';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
+import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppServices } from './AppServices';
 import { bookReSegment, bookUseReplaceRule } from './BookContentAdapter';
-import { Logger } from '../common/Logger';
-import { SearchContentRepository } from './search/data/repository/SearchContentRepository';
-import { SearchResult as ContentSearchResult } from './search/ui/book/searchContent/SearchResult';
+import { Logger } from '../utils/AppLog';
+import { SearchContentRepository } from '../data/repository/SearchContentRepository';
+import { SearchResult as ContentSearchResult } from '../ui/book/searchContent/SearchResult';
 import { Book as SearchBook } from './search/data/entities/Book';
 import { BookChapter as SearchBookChapter } from './search/data/entities/BookChapter';
-import { SearchContentHistory } from './search/data/entities/SearchContentHistory';
-import { SearchContentHistoryDao } from './search/data/dao/SearchContentHistoryDao';
-import { ContentProcessor } from './search/help/book/ContentProcessor';
+import { SearchContentHistory } from '../data/entities/SearchContentHistory';
+import { SearchContentHistoryDao } from '../data/dao/SearchContentHistoryDao';
+import { SearchContentPipeline } from './SearchContentPipeline';
 import { OtherSettingsGateway, ReadSettingsGateway } from './search/domain/gateway/SettingsGateways';
 import { OtherSettings, ReadSettings } from './search/domain/model/settings/Settings';
 
 /**
- * 书内搜索的对外契约。view/ReaderView 只用 chapterIndex / chapterTitle / snippet / position
+ * 书内搜索命中的对外契约。view/ReaderView 只用 chapterIndex / chapterTitle / snippet / position
  * 四个字段，签名与手写版保持一致（调用点不改）。
+ *
+ * 命名：上游 ui/book/searchContent/SearchResult.kt 的翻译产物是另一个类
+ * （ui/book/searchContent/SearchResult.ets，字段 resultText/queryIndexInChapter/…，仓储内部用），
+ * 本类是本端 UI 的扁平命中契约，批 1 改名 SearchHit 以消除同名不同义。
  */
-export class SearchResult {
+export class SearchHit {
   chapterIndex: number = 0;
   chapterTitle: string = '';
   /** 命中位置前后各 12 字的原文切片（保留换行，与阅读页正文是同一份文本） */
@@ -144,7 +148,7 @@ class SearchResultLimitReached extends Error {
  *  6. 同步 emit -> 异步正文：仓储的 search 已改为 async（emit 点位不变），正文逐章 await，
  *     内存里同一时刻只有一章，不是「先全量 await 再匹配」。
  *
- * 正文管线复用现有 service/ContentProcessor.ets（经 service/BookContentAdapter.ets 的
+ * 正文管线复用现有 help/book/ContentProcessor.ets（经 service/BookContentAdapter.ets 的
  * per-chapter 工厂），规则过滤 / 段首缩进 / img 标签剥离与阅读页完全同一条路径，
  * 保证 resultText 的下标和阅读页正文对齐。
  *
@@ -152,7 +156,7 @@ class SearchResultLimitReached extends Error {
  * 在本适配层不可用；UI 目前每次打开搜索面板都清空结果，不需要该缓存。
  */
 export class BookSearchService {
-  static async search(book: Book, chapters: BookChapter[], keyword: string): Promise<SearchResult[]> {
+  static async search(book: Book, chapters: BookChapter[], keyword: string): Promise<SearchHit[]> {
     // 差异 1：不 trim。空串直接返回（省去整书 IO；仓储对空 pattern 本来就返回 0 条）。
     if (keyword.length === 0) {
       return [];
@@ -171,14 +175,14 @@ export class BookSearchService {
 
     // 差异 3/4 的取值来源：titleMode 决定标题是否拼进正文，paragraphIndent 决定每段行首缩进，
     // 两者都必须和阅读页同源（ReaderView 读的也是这份 ReadConfig）。
-    ContentProcessor.configure(book, rules, config.paragraphIndent);
+    SearchContentPipeline.configure(book, rules, config.paragraphIndent);
     try {
       const repository: SearchContentRepository = new SearchContentRepository(
         (): number => config.titleMode,
         new InMemorySearchContentHistoryDao(),
         new FixedReadSettingsGateway(),
         new FixedOtherSettingsGateway(),
-        (): number => ContentProcessor.getRulesRevision(),
+        (): number => SearchContentPipeline.getRulesRevision(),
         (): string => config.paragraphIndent,
         (bookUrl: string): SearchBookChapter[] => searchChapters,
         async (contentBook: SearchBook, contentChapter: SearchBookChapter): Promise<string | null> => {
@@ -223,7 +227,7 @@ export class BookSearchService {
       }
       return BookSearchService.toPublicResults(collected);
     } finally {
-      ContentProcessor.reset();
+      SearchContentPipeline.reset();
     }
   }
 
@@ -259,12 +263,12 @@ export class BookSearchService {
   }
 
   /** 转写仓储的 SearchResult -> 对外契约（字段名不同，语义一一对应） */
-  private static toPublicResults(results: ContentSearchResult[]): SearchResult[] {
+  private static toPublicResults(results: ContentSearchResult[]): SearchHit[] {
     const limit: number = Math.min(results.length, RESULT_LIMIT);
-    const mapped: SearchResult[] = [];
+    const mapped: SearchHit[] = [];
     for (let i = 0; i < limit; i++) {
       const item: ContentSearchResult = results[i];
-      const result: SearchResult = new SearchResult();
+      const result: SearchHit = new SearchHit();
       result.chapterIndex = item.chapterIndex;
       result.chapterTitle = item.chapterTitle;
       // 差异 4：仓储已按原文切前后 12 字并保留换行，这里不再压平空白

@@ -1,14 +1,14 @@
 import { relationalStore } from '@kit.ArkData';
-import { BookChapter } from '../model/BookChapter';
-import { ChapterRepository } from './ChapterRepository';
-import { Logger } from '../common/Logger';
+import { BookChapter } from './entities/BookChapter';
+import { ChapterRepository } from './dao/BookChapterDao';
+import { Logger } from '../utils/AppLog';
 
 /**
- * 列与 model/BookChapter.ets 逐项对应（camelCase → snake_case）。
+ * 列与 data/entities/BookChapter.ets 逐项对应（camelCase → snake_case）。
  *
  * 两个例外（与上游 data/entities/BookChapter.kt 的列名不同，均为 SQL 关键字/兼容原因）：
  *   - `end` 是 SQLite 关键字 → chapter_end（`start` 对称改成 chapter_start）；
- *   - end_pos 是鸿蒙端 1.0 历史列，上游没有对应字段（见 model/BookChapter.ets 文件头）。
+ *   - end_pos 是鸿蒙端 1.0 历史列，上游没有对应字段（见 data/entities/BookChapter.ets 文件头）。
  */
 const COLUMNS: string = 'book_url, chapter_index, title, url, end_pos, is_volume, toc_level, '
   + 'base_url, is_vip, is_pay, resource_url, tag, word_count, chapter_start, chapter_end, '

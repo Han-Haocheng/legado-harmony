@@ -1,4 +1,4 @@
-import { TxtTocRule } from '../model/TxtTocRule';
+import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 顶栏高度，与替换净化页保持一致 */

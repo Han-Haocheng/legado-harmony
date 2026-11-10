@@ -1,5 +1,5 @@
 import { ReadTheme } from '../common/Constants';
-import { BookMarking } from '../model/BookMarking';
+import { BookMarking } from '../data/entities/BookMarking';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 删除按钮危险色，与书签、替换净化面板保持一致 */

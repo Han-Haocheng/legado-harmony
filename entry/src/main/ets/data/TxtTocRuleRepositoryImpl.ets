@@ -1,6 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
-import { TxtTocRule } from '../model/TxtTocRule';
-import { TxtTocRuleRepository } from './TxtTocRuleRepository';
+import { TxtTocRule } from './entities/TxtTocRule';
+import { TxtTocRuleRepository } from './dao/TxtTocRuleDao';
 
 const COLUMNS: string = 'id, name, chapter_rule, volume_rule, example, serial_number, enable';
 

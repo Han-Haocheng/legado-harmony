@@ -3,13 +3,7 @@
 // 逐行对齐上游：isLocal / isEpub / isImage / getUseReplaceRule / getReSegment。
 // Kotlin 的 `val isLocal` 是扩展属性，这里改成方法 isLocal()（TS/ArkTS 没有扩展属性）。
 
-export class BookType {
-  static readonly text: number = 8;
-  static readonly image: number = 64;
-  static readonly local: number = 256;
-  static readonly localTag: string = "loc_book";
-  static readonly webDavTag: string = "webDav::";
-}
+import { BookType } from "../../../../constant/BookType";
 
 export class Book {
   bookUrl: string;

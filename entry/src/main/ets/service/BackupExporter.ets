@@ -2,17 +2,17 @@ import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { zlib } from '@kit.BasicServicesKit';
 import { AppServices } from './AppServices';
-import { Book } from '../model/Book';
-import { BookGroup } from '../model/BookGroup';
-import { BookSource } from '../model/BookSource';
-import { Bookmark } from '../model/Bookmark';
-import { BookMarking } from '../model/BookMarking';
-import { ReadConfig } from '../model/ReadConfig';
-import { ReplaceRule } from '../model/ReplaceRule';
-import { TxtTocRule } from '../model/TxtTocRule';
-import { Logger } from '../common/Logger';
-import { BackupPlan, BackupStep, buildBackupPlan } from './backup/BackupPlan';
-import { dbIsNotIgnored } from './backup/BackupConfig';
+import { Book } from '../data/entities/Book';
+import { BookGroup } from '../data/entities/BookGroup';
+import { BookSource } from '../data/entities/BookSource';
+import { Bookmark } from '../data/entities/Bookmark';
+import { BookMarking } from '../data/entities/BookMarking';
+import { ReadConfig } from '../help/config/ReadBookConfig';
+import { ReplaceRule } from '../data/entities/ReplaceRule';
+import { TxtTocRule } from '../data/entities/TxtTocRule';
+import { Logger } from '../utils/AppLog';
+import { BackupPlan, BackupStep, buildBackupPlan } from '../help/storage/Backup';
+import { dbIsNotIgnored } from '../help/storage/BackupConfig';
 import { BackupSupport, UnsupportedCategory } from './backup/BackupSupport';
 
 /**
@@ -62,7 +62,7 @@ export class BackupSnapshot {
 /**
  * 备份导出：把鸿蒙端已有数据写成与 Android 端 Legado 兼容的 ZIP 备份包。
  *
- * 写包清单不再手写：由 service/backup/BackupPlan.ets 的 buildBackupPlan()（上游
+ * 写包清单不再手写：由 help/storage/Backup.ets 的 buildBackupPlan()（上游
  * Backup.backup() 152-367 的转写）给出「写哪些文件、什么顺序、用哪种 writer」，
  * 本类只做两件事：
  *   1. 按计划里的 writer 决定空数据怎么处理（list → 空列表不写文件；text → 无条件写）；
@@ -87,7 +87,7 @@ export class BackupSnapshot {
  *      的映射在 data/ 层），负 id 的内置分组不会进到本端库，导出时自然不存在。
  *   7. bookMarking.json 写的是划线实体**改版前**的经典平铺列（time / bookName / bookAuthor /
  *      chapterIndex / chapterPos / bookText / content / note），本端 book_markings 表就是这套列，
- *      另加本端两列 bookUrl / chapterName；见 model/BookMarking.ets 的文件头。本仓库 Android 侧
+ *      另加本端两列 bookUrl / chapterName；见 data/entities/BookMarking.ets 的文件头。本仓库 Android 侧
  *      的划线实体已改版为 book_marks（id / anchorJson / styleJson / createdAt …），两端字段
  *      不同源：Android 端 Gson 读这份文件拿不到非空主键 id 与 anchorJson，恢复时会被
  *      SQLiteConstraintException 吞掉；本端也读不了 Android 新格式的 bookMarking.json

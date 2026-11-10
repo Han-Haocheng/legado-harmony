@@ -1,4 +1,4 @@
-import { ReadRecordIdentity } from './model/ReadRecordIdentity';
+import { ReadRecordIdentity } from '../../data/entities/readRecord/ReadRecordIdentity';
 
 /**
  * 转写上游 `Restore.kt` 498-591 的阅读记录恢复策略（纯函数）：取 max / minPositive / 去重口径逐行保留。

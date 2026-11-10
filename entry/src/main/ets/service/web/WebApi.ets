@@ -1,11 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { AppServices } from '../AppServices';
-import { Book } from '../../model/Book';
-import { BookChapter } from '../../model/BookChapter';
+import { Book } from '../../data/entities/Book';
+import { BookChapter } from '../../data/entities/BookChapter';
 import { readableCount } from '../ChapterOrder';
-import { Logger } from '../../common/Logger';
-import { HttpRequest, HttpResponse } from './HttpServer';
+import { Logger } from '../../utils/AppLog';
+import { HttpRequest, HttpResponse } from '../../web/HttpServer';
 
 /** 静态资源在 rawfile 里的根目录，见 entry/src/main/resources/rawfile/web/ */
 const RAW_PREFIX: string = 'web/';

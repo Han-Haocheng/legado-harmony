@@ -1,6 +1,6 @@
 import { fileUri } from '@kit.CoreFileKit';
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { bookReSegment } from '../service/BookContentAdapter';

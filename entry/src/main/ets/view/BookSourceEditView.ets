@@ -25,9 +25,9 @@
  * 读写成对：进入时 getByUrl 取整行（新建则不取），保存时 upsert；主键改名走「先写新 URL 再删旧行」，
  * 与上游 BookSourceEditViewModel.kt:209-244 的 delete + insert 语义等价，但写失败不丢源。
  */
-import { BookInfoRule, BookSource, ContentRule, ExploreRule, SearchRule, TocRule } from '../model/BookSource';
+import { BookInfoRule, BookSource, ContentRule, ExploreRule, SearchRule, TocRule } from '../data/entities/BookSource';
 import { AppServices } from '../service/AppServices';
-import { Logger } from '../common/Logger';
+import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 顶栏高度，与书源列表、替换净化页一致 */

@@ -1,16 +1,16 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { picker } from '@kit.CoreFileKit';
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
-import { Logger } from '../common/Logger';
-import { BookRepository } from '../data/BookRepository';
-import { ChapterRepository } from '../data/ChapterRepository';
-import { DbHelper } from '../data/DbHelper';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
+import { Logger } from '../utils/AppLog';
+import { BookRepository } from '../data/repository/BookRepository';
+import { ChapterRepository } from '../data/dao/BookChapterDao';
+import { DbHelper } from '../data/AppDatabase';
 import { BookParser } from './BookParser';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
-import { LocalBook } from './localBook/import/LocalBook';
+import { LocalBook } from '../model/localBook/LocalBook';
 import { ImportPlatform } from './localBook/import/ImportPlatform';
 
 /**

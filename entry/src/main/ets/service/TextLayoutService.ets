@@ -1,13 +1,13 @@
 import { UIContext, display } from '@kit.ArkUI';
-import { Logger } from '../common/Logger';
-import { ReaderTextStyle } from '../reader/model/ReaderPage';
+import { Logger } from '../utils/AppLog';
+import { ReaderTextStyle } from '../feature/reader/core/model/ReaderPage';
 import {
   ReaderMeasuredBlock,
   ReaderMeasuredBlockBlankLine,
   ReaderMeasuredBlockInlineParagraph,
   ReaderMeasuredInlineItemText,
   ReaderTextAlignment
-} from '../reader/layout/ReaderPaginator';
+} from '../feature/reader/core/layout/ReaderPaginator';
 
 /** 测量结果缓存上限，防止长书把内存吃满 */
 const CACHE_LIMIT: number = 4096;

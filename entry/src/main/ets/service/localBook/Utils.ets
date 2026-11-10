@@ -9,7 +9,7 @@
 //   5. MD5：JVM MessageDigest("MD5") 的 UTF-8 取字节 + 小写十六进制，孤立代理项写 '?'。
 //   6. wordCountFormat：words * 1.0f 先按 float32 取整，再 /10000.0，DecimalFormat("#.#") 默认 HALF_EVEN。
 
-import { utf8Encode } from "./Charsets";
+import { utf8Encode } from "../../utils/Charsets";
 
 /** 上游 EmptyFileException（继承 NoStackTraceException，这里只保留同名类型与 message）。 */
 export class EmptyFileException extends Error {

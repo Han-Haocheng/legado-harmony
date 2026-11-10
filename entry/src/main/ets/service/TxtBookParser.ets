@@ -1,7 +1,7 @@
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
 import { BookParser } from './BookParser';
-import { Logger } from '../common/Logger';
+import { Logger } from '../utils/AppLog';
 import { TxtFileAdapter, TxtFileHandle } from './TxtFileAdapter';
 import { BookChapter as TxtBookChapter, TxtTocRule } from './localBook/Models';
 

@@ -1,9 +1,9 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { Constants } from '../common/Constants';
-import { Logger } from '../common/Logger';
-import { ReadConfig } from '../model/ReadConfig';
-import { SettingsRepository } from './SettingsRepository';
+import { Logger } from '../utils/AppLog';
+import { ReadConfig } from '../help/config/ReadBookConfig';
+import { SettingsRepository } from './dao/AppConfigStoreDao';
 
 /**
  * 整份 ReadConfig 的 JSON 键。字段增删对存储层透明，不需要补列 / ALTER。

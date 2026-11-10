@@ -1,7 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
-import { Bookmark } from '../model/Bookmark';
-import { BookmarkRepository } from './BookmarkRepository';
-import { Logger } from '../common/Logger';
+import { Bookmark } from './entities/Bookmark';
+import { BookmarkRepository } from './dao/BookmarkDao';
+import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string =
   'time, book_name, book_author, book_url, chapter_index, chapter_pos, chapter_name, book_text, content';

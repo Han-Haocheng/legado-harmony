@@ -1,5 +1,5 @@
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
 
 /**
  * 书籍解析契约：解析目录 + 读取章节正文。

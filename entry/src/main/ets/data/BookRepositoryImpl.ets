@@ -1,8 +1,9 @@
 import { relationalStore } from '@kit.ArkData';
-import { Book, BookReadConfig, BookType } from '../model/Book';
+import { Book, BookReadConfig } from './entities/Book';
+import { BookType } from '../constant/BookType';
 import { BookOrigin } from '../common/Constants';
-import { BookRepository } from './BookRepository';
-import { Logger } from '../common/Logger';
+import { BookRepository } from './repository/BookRepository';
+import { Logger } from '../utils/AppLog';
 
 /**
  * books 表写库列，除自增主键 id 外的全部列，顺序与建表语句一致。

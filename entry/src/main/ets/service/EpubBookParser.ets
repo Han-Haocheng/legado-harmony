@@ -1,22 +1,22 @@
 import { fileIo } from '@kit.CoreFileKit';
 import { xml } from '@kit.ArkTS';
 import { zlib } from '@kit.BasicServicesKit';
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
 import { BookParser } from './BookParser';
-import { prettyPrintBlockNewlines } from './epub/BlockNewline';
-import { plainText } from './epub/LocalBookSemanticHtml';
+import { prettyPrintBlockNewlines } from '../lib/jsoup/BlockNewline';
+import { plainText } from '../model/localBook/LocalBookSemanticHtml';
 import { EpubImagePath } from './EpubImagePath';
 import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, OpfInfo } from './epub/EpubBookAssembler';
-import { EpubBook, Resource } from './epub/Epublib';
+import { EpubBook, Resource } from '../lib/epublib/Epublib';
 import { cutChapterBodyText } from './epub/EpubFragmentText';
-import { EpubFile } from './epub/EpubFile';
-import { Strings } from './epub/Utils';
-import { Logger } from '../common/Logger';
+import { EpubFile } from '../model/localBook/EpubFile';
+import { Strings } from '../lib/jsoup/Utils';
+import { Logger } from '../utils/AppLog';
 
 const FILE_PREFIX: string = 'file://';
 const CONTAINER_XML: string = 'META-INF/container.xml';
-/** 目录容器章节（卷标题页）的 url 前缀，与 service/epub/EpubFile.ets 的 parseMenu 一致 */
+/** 目录容器章节（卷标题页）的 url 前缀，与 model/localBook/EpubFile.ets 的 parseMenu 一致 */
 const EPUB_TOC_PREFIX: string = 'epub-toc://';
 
 /** 整文件读成 ArrayBuffer；失败或空文件返回空 buffer，不抛（XML/资源读取共用） */
@@ -128,7 +128,7 @@ class DirEpubSource implements EpubBookSource {
 /**
  * 本地 EPUB 解析：zip 解压到 cacheDir，container.xml → OPF → 目录树 → 章节列表。
  * chapter.url 是 zip 内路径（manifest href 相对 OPF 解析后的结果，与上游 epublib 的 Resource.href 同口径），
- * 同一资源多章时带 '#fragment'。目录算法见 service/epub/EpubFile.ets（上游 EpubFile.kt 294-427 的逐行转写），
+ * 同一资源多章时带 '#fragment'。目录算法见 model/localBook/EpubFile.ets（上游 EpubFile.kt 294-427 的逐行转写），
  * fragment 截取见 service/epub/EpubFragmentText.ets。
  * 缓存目录由 ImportService 构造时通过 setCacheRoot 注入，保持 AppServices 无参构造契约。
  */

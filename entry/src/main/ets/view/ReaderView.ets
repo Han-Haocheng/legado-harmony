@@ -1,22 +1,22 @@
 import { AppServices } from '../service/AppServices';
-import { Book } from '../model/Book';
-import { BookChapter } from '../model/BookChapter';
-import { ReadConfig } from '../model/ReadConfig';
-import { Logger } from '../common/Logger';
+import { Book } from '../data/entities/Book';
+import { BookChapter } from '../data/entities/BookChapter';
+import { ReadConfig } from '../help/config/ReadBookConfig';
+import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
-import { ContentProcessor } from '../service/ContentProcessor';
+import { ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
-import { ReplaceRule } from '../model/ReplaceRule';
+import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { BookmarkSheet } from './BookmarkSheet';
-import { Bookmark } from '../model/Bookmark';
+import { Bookmark } from '../data/entities/Bookmark';
 import { MarkingSheet } from './MarkingSheet';
-import { BookMarking } from '../model/BookMarking';
-import { ReaderPage } from '../reader/model/ReaderPage';
-import { ReaderPaginator, ReaderPaginationConfig } from '../reader/layout/ReaderPaginator';
+import { BookMarking } from '../data/entities/BookMarking';
+import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
+import { ReaderPaginator, ReaderPaginationConfig } from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
-import { BookSearchService, SearchResult } from '../service/BookSearchService';
+import { BookSearchService, SearchHit } from '../service/BookSearchService';
 import { display } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { EpubBookParser } from '../service/EpubBookParser';
@@ -150,7 +150,7 @@ export struct ReaderView {
   @State bookmarks: Bookmark[] = [];
   @State markings: BookMarking[] = [];
   @State searchKeyword: string = '';
-  @State searchResults: SearchResult[] = [];
+  @State searchResults: SearchHit[] = [];
   @State searching: boolean = false;
   /** 分页结果；为空时回退到滚动模式 */
   @State pages: ReaderPage[] = [];
@@ -1320,7 +1320,7 @@ export struct ReaderView {
           .width('100%')
       }
       List() {
-        ForEach(this.searchResults, (item: SearchResult) => {
+        ForEach(this.searchResults, (item: SearchHit) => {
           ListItem() {
             Column({ space: 4 }) {
               Text(item.chapterTitle)
@@ -1342,7 +1342,7 @@ export struct ReaderView {
               this.jumpToChapter(item.chapterIndex);
             })
           }
-        }, (item: SearchResult, index: number) => item.chapterIndex.toString() + '-' + index.toString())
+        }, (item: SearchHit, index: number) => item.chapterIndex.toString() + '-' + index.toString())
       }
       .layoutWeight(1)
       .width('100%')

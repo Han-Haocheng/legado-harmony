@@ -1,4 +1,4 @@
-import { ReadConfig } from '../model/ReadConfig';
+import { ReadConfig } from '../help/config/ReadBookConfig';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 
