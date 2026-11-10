@@ -84,7 +84,9 @@ export class ImportService {
     if (!fileIo.accessSync(booksDir)) {
       fileIo.mkdirSync(booksDir, true);
     }
-    const destPath: string = booksDir + '/' + bookName + '.' + ext;
+    // 落盘文件名带扩展名：originName 要存同一个名字（见下方赋值处的说明）
+    const destFileName: string = bookName + '.' + ext;
+    const destPath: string = booksDir + '/' + destFileName;
     const bookUrl: string = FILE_PREFIX + destPath;
 
     let existing: Book | null = null;
@@ -113,7 +115,13 @@ export class ImportService {
     // 上游 LocalBook.importFile：origin 固定 loc_book、originName 存文件名、type 带 text | local 位，
     // order 取书架最小 order - 1，让新导入的书直接置顶
     book.origin = BookType.localTag;
-    book.originName = bookName;
+    // originName 必须是**带扩展名的完整文件名**，与上游 LocalBook.importFile 的
+    // `originName = fileName`（FileDoc.name，含 .epub/.txt）一致。原因有两个：
+    // 1. 上游的格式判定只看这个后缀：Book.isEpub / isLocalTxt / isMobi 都是
+    //    `isLocal && originName.endsWith(".xxx", true)`，去掉扩展名会让新导入的 EPUB 被判成 TXT；
+    // 2. originName 也是本地文件重定位时的查找键（上游 getLocalUri 用它去文件树里 find），
+    //    所以必须等于实际落盘名 destFileName，不能只是去掉扩展名的书名。
+    book.originName = destFileName;
     book.type = BookType.text | BookType.local;
     book.order = await this.nextTopOrder();
     // 1.0 兼容字段：下面的解析器选择与老版本降级读库仍按 originType / coverPath 走，必须继续写

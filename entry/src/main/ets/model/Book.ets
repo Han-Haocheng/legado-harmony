@@ -343,17 +343,90 @@ export class Book {
     return book;
   }
 
-  /** 是否本地书籍，对应上游 Book.isLocal */
+  /** 类型位判定，对应上游 Book.isType：type 与目标位按位与非零即命中 */
+  static isType(book: Book, bookType: number): boolean {
+    return (book.type & bookType) > 0;
+  }
+
+  /** 是否本地书籍，对应上游 Book.isLocal；type 为 0 的旧数据回落到 origin 判断 */
   static isLocal(book: Book): boolean {
     if (book.type === 0) {
       return book.origin === BookType.localTag || book.origin.startsWith(BookType.webDavTag);
     }
-    return (book.type & BookType.local) > 0;
+    return Book.isType(book, BookType.local);
   }
 
-  /** 是否本地 epub，对应上游 Book.isEpub（按 originName 后缀判断） */
+  // ---------------- 本地格式判定（对齐上游 help/book/BookExtensions.kt） ----------------
+  //
+  // 上游的格式判定一律只认 originName 的扩展名，这里原样照抄，不要改成按书名或 bookUrl 判断：
+  // 本地书导入时 originName 存的是带扩展名的完整文件名（见 ImportService.importOne），
+  // 去掉扩展名会让 isEpub / isLocalTxt 等全部失效，parserOf 就会给 EPUB 选错解析器。
+
+  /** 是否本地 txt，对应上游 Book.isLocalTxt */
+  static isLocalTxt(book: Book): boolean {
+    return Book.isLocal(book) && Book.endsWithIgnoreCase(book.originName, '.txt');
+  }
+
+  /** 是否本地 epub，对应上游 Book.isEpub */
   static isEpub(book: Book): boolean {
     return Book.isLocal(book) && Book.endsWithIgnoreCase(book.originName, '.epub');
+  }
+
+  /** 是否本地 umd，对应上游 Book.isUmd */
+  static isUmd(book: Book): boolean {
+    return Book.isLocal(book) && Book.endsWithIgnoreCase(book.originName, '.umd');
+  }
+
+  /** 是否本地 pdf，对应上游 Book.isPdf */
+  static isPdf(book: Book): boolean {
+    return Book.isLocal(book) && Book.endsWithIgnoreCase(book.originName, '.pdf');
+  }
+
+  /** 是否本地 mobi / azw3 / azw，对应上游 Book.isMobi */
+  static isMobi(book: Book): boolean {
+    return Book.isLocal(book) && (Book.endsWithIgnoreCase(book.originName, '.mobi') ||
+      Book.endsWithIgnoreCase(book.originName, '.azw3') ||
+      Book.endsWithIgnoreCase(book.originName, '.azw'));
+  }
+
+  /** 是否有声书，对应上游 Book.isAudio */
+  static isAudio(book: Book): boolean {
+    return Book.isType(book, BookType.audio);
+  }
+
+  /** 是否漫画，对应上游 Book.isImage */
+  static isImage(book: Book): boolean {
+    return Book.isType(book, BookType.image);
+  }
+
+  /** 是否视频书，对应上游 Book.isVideo */
+  static isVideo(book: Book): boolean {
+    return Book.isType(book, BookType.video);
+  }
+
+  /** 是否在线文本，对应上游 Book.isOnLineTxt */
+  static isOnLineTxt(book: Book): boolean {
+    return !Book.isLocal(book) && Book.isType(book, BookType.text);
+  }
+
+  /** 是否只提供下载服务的网站，对应上游 Book.isWebFile */
+  static isWebFile(book: Book): boolean {
+    return Book.isType(book, BookType.webFile);
+  }
+
+  /** 是否更新失败，对应上游 Book.isUpError */
+  static isUpError(book: Book): boolean {
+    return Book.isType(book, BookType.updateError);
+  }
+
+  /** 是否从压缩包解压而来，对应上游 Book.isArchive */
+  static isArchive(book: Book): boolean {
+    return Book.isType(book, BookType.archive);
+  }
+
+  /** 是否未正式加入书架的临时阅读书籍，对应上游 Book.isNotShelf */
+  static isNotShelf(book: Book): boolean {
+    return Book.isType(book, BookType.notShelf);
   }
 
   /** 展示用封面，对应上游 getDisplayCover：customCoverUrl 优先，其次 coverUrl */
@@ -368,16 +441,19 @@ export class Book {
 
   /**
    * 由上游 origin/type/bookUrl 推导 1.0 的本地格式枚举，是 originType 字段的读侧同步点。
-   * 本地 + 后缀 .epub → LOCAL_EPUB（同上游 isEpub），本地其他 → LOCAL_TXT，非本地 → -1。
+   * 判定顺序与上游一致：先 isLocal，再 isEpub；本地 epub → LOCAL_EPUB，本地其他 → LOCAL_TXT，非本地 → -1。
+   *
+   * 中间的 bookUrl 兜底只服务于修复 originName 之前已入库的旧行（那些行的 originName 被去掉了扩展名，
+   * 但 bookUrl 末段仍带 .epub）；新导入的书走 isEpub 主路径。旧数据清空后这条分支可以删掉。
    */
   static localFormat(book: Book): number {
-    const local: boolean = book.origin === BookType.localTag || book.origin.startsWith(BookType.webDavTag) ||
-      (book.type & BookType.local) > 0;
-    if (!local) {
+    if (!Book.isLocal(book)) {
       return -1;
     }
-    if (Book.endsWithIgnoreCase(book.originName, '.epub') ||
-      Book.endsWithIgnoreCase(Book.baseName(book.bookUrl), '.epub')) {
+    if (Book.isEpub(book)) {
+      return BookOrigin.LOCAL_EPUB;
+    }
+    if (Book.endsWithIgnoreCase(Book.baseName(book.bookUrl), '.epub')) {
       return BookOrigin.LOCAL_EPUB;
     }
     return BookOrigin.LOCAL_TXT;

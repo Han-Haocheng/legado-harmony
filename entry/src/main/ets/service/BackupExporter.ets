@@ -76,7 +76,7 @@ export class BackupSnapshot {
  * 包内布局与上游一致：所有 JSON 直接落在 ZIP 根目录，没有外层目录；
  * 每个文件都是 JSON 数组；空列表不写文件（上游 writeListToJson 的规则，不是本实现的简化）。
  *
- * 与上游的差异（都是鸿蒙端数据面不同导致的，不是实现取舍）：
+ * 与上游的差异（数据面不同，或为跨端兼容做的有意调整）：
  *   1. 没有 BackupConfig 的忽略项（backupIgnore.json / backupDbIgnore.json 那套 UI）。
  *      等价于所有 key 都「不忽略」：每次导出都写全量类别。上游未配置时行为相同。
  *   2. 没有 WebDAV 设备名，所以文件名固定为 backupYYYY-MM-DD.zip（上游无设备名时同名）。
@@ -85,6 +85,10 @@ export class BackupSnapshot {
  *   4. readConfig.json 只含一份配置：上游存的是排版配置列表（5 份预设 + 共享排版），
  *      鸿蒙端只有一份 ReadConfig。字段名逐个对齐，但 Android 端读到的列表长度不足
  *      READ_STYLE_PRESET_COUNT 时会回落到自己的默认排版（见 ReadStyleConfigStore.configAt）。
+ *   5. replaceRule.json / txtTocRule.json 的 id 换成「时间戳基数 + 序号」，有意偏离上游的
+ *      「原样写 DAO 的 id」：上游 id 本身就是 System.currentTimeMillis()，而鸿蒙端这两张表
+ *      是自增 1..N，原样导出会让 Android 端恢复时按 id 覆盖掉对方的规则。见
+ *      exportReplaceRules / exportTxtTocRules 的注释。
  */
 export class BackupExporter {
   /**
@@ -160,8 +164,11 @@ export class BackupExporter {
       BackupExporter.writeList(stageDir, FILE_BOOKSHELF, snapshot.books, result);
       BackupExporter.writeList(stageDir, FILE_BOOKMARK, snapshot.bookmarks, result);
       BackupExporter.writeList(stageDir, FILE_BOOK_GROUP, snapshot.groups, result);
-      BackupExporter.writeList(stageDir, FILE_REPLACE_RULE, snapshot.replaceRules, result);
-      BackupExporter.writeList(stageDir, FILE_TXT_TOC_RULE, snapshot.txtTocRules, result);
+      // 这两个类别的 id 要换成时间戳基数再写，理由见 exportReplaceRules
+      BackupExporter.writeList(stageDir, FILE_REPLACE_RULE,
+        BackupExporter.exportReplaceRules(snapshot.replaceRules), result);
+      BackupExporter.writeList(stageDir, FILE_TXT_TOC_RULE,
+        BackupExporter.exportTxtTocRules(snapshot.txtTocRules), result);
       // 上游 readConfig.json 不受空数据规则约束，无条件写出；内容是一份排版配置列表，
       // 鸿蒙端只有一份配置，所以数组里就一个元素。
       const configs: ReadConfig[] = [snapshot.readConfig];
@@ -188,6 +195,61 @@ export class BackupExporter {
       BackupExporter.removeDir(stageDir);
       BackupExporter.removeFile(zipPath);
     }
+  }
+
+  /**
+   * 导出 replaceRule.json 前把 id 重映射成「时间戳基数 + 序号」。
+   *
+   * 这是有意偏离上游 Backup.backup() 的兼容处理（上游原样写 DAO 里的 id）：
+   *   - Android 侧 ReplaceRule.id 是 @PrimaryKey(autoGenerate = true)，默认值
+   *     System.currentTimeMillis()，所以对方库里的 id 是十几位的时间戳；
+   *   - 鸿蒙端 replace_rules.id 是 SQLite 自增，只有 1..N。
+   * 原样导出后，Android 恢复时 replaceRuleDao.insert(...) 走 OnConflictStrategy.REPLACE，
+   * 一旦对方存在 id 相同的规则（导入过的规则包、其它 Legado 变体的备份里都有 1..N 这种小 id），
+   * 就会把对方整行覆盖掉。换成与上游同量级的 id，两侧都不会互相踩。
+   *
+   * 只改导出副本，不动本地库里的自增 id。代价是同一批规则导出两次会得到不同的时间戳基数，
+   * Android 端重复导入会各插一份（上游因为 id 稳定而幂等）；这里优先保证不覆盖对方已有规则。
+   */
+  private static exportReplaceRules(list: ReplaceRule[]): ReplaceRule[] {
+    const base: number = Date.now();
+    const result: ReplaceRule[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const item: ReplaceRule = list[i];
+      result.push(new ReplaceRule({
+        id: base + i,
+        name: item.name,
+        group: item.group,
+        pattern: item.pattern,
+        replacement: item.replacement,
+        scope: item.scope,
+        scopeTitle: item.scopeTitle,
+        scopeContent: item.scopeContent,
+        excludeScope: item.excludeScope,
+        isEnabled: item.isEnabled,
+        isRegex: item.isRegex,
+        timeoutMillisecond: item.timeoutMillisecond,
+        order: item.order
+      }));
+    }
+    return result;
+  }
+
+  /**
+   * 导出 txtTocRule.json 前把 id 重映射成「时间戳基数 + 序号」，理由同 exportReplaceRules：
+   * 上游 TxtTocRule.id 默认值也是 System.currentTimeMillis()，且它是普通 @PrimaryKey
+   * （不是 autoGenerate），Android 恢复用 insert 的默认 ABORT 策略，id 撞车会抛异常，
+   * 一次撞车就会让整批分章规则恢复失败。
+   */
+  private static exportTxtTocRules(list: TxtTocRule[]): TxtTocRule[] {
+    const base: number = Date.now();
+    const result: TxtTocRule[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const rule: TxtTocRule = TxtTocRule.copyOf(list[i]);
+      rule.id = base + i;
+      result.push(rule);
+    }
+    return result;
   }
 
   /**

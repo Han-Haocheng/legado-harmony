@@ -142,7 +142,7 @@ struct Index {
     }
   }
 
-  /** 从 Android 端 Legado 的 ZIP 备份恢复（替换规则 + 分组） */
+  /** 从 Android 端 Legado 的 ZIP 备份恢复（书架 + 书签 + 规则 + 分组 + 排版） */
   private async doImportAndroid(): Promise<void> {
     this.activeSheet = 0;
     this.loading = true;
@@ -158,7 +158,8 @@ struct Index {
         this.showToast('已取消');
         return;
       }
-      if (data.replaceRules.length === 0 && data.groups.length === 0) {
+      if (data.books.length === 0 && data.bookmarks.length === 0 && data.groups.length === 0
+        && data.replaceRules.length === 0 && data.txtTocRules.length === 0 && data.readConfig === null) {
         this.showToast('备份里没有可用数据');
         return;
       }
@@ -166,18 +167,41 @@ struct Index {
       for (const rule of data.replaceRules) {
         await AppServices.replaceRules.insert(rule);
       }
+      // 分组必须先入库：BookGroupRepository.insert 不保留上游 groupId（本地自增），
+      // 书里的 group 得跟着换成新 id，否则导入的书全都落不到原分组。
+      const groupIds: Map<number, number> = new Map<number, number>();
       for (const group of data.groups) {
-        await AppServices.bookGroups.insert(group);
+        const localGroupId: number = await AppServices.bookGroups.insert(group);
+        groupIds.set(group.groupId, localGroupId);
+      }
+      // 书与书签都是 INSERT OR REPLACE：bookUrl 唯一、书签主键是 time，
+      // 重复导入同一份备份只会覆盖，不会产生重复行。
+      for (const book of data.books) {
+        const mappedGroupId: number | undefined = groupIds.get(book.group);
+        // 内置分组（在读/未读/本地…，负 id）或分组没进备份时落到「全部」
+        book.group = mappedGroupId === undefined ? 0 : mappedGroupId;
+        await AppServices.books.insert(book);
+      }
+      for (const bookmark of data.bookmarks) {
+        await AppServices.bookmarks.insert(bookmark);
       }
       await AppServices.txtTocRules.deleteAll();
       for (const tocRule of data.txtTocRules) {
         await AppServices.txtTocRules.insert(tocRule);
       }
+      // readConfig 为 null 表示备份里没有这份配置，此时不能拿默认值覆盖用户当前排版
+      if (data.readConfig !== null) {
+        await AppServices.settings.saveReadConfig(data.readConfig);
+        this.readConfig = data.readConfig;
+      }
       await this.loadGroups();
       await this.reload();
-      this.showToast('已恢复 ' + data.replaceRules.length.toString() + ' 条净化规则、'
+      this.showToast('已恢复 ' + data.books.length.toString() + ' 本书、'
+        + data.bookmarks.length.toString() + ' 条书签、'
+        + data.replaceRules.length.toString() + ' 条净化规则、'
         + data.groups.length.toString() + ' 个分组、'
-        + data.txtTocRules.length.toString() + ' 条分章规则');
+        + data.txtTocRules.length.toString() + ' 条分章规则'
+        + (data.readConfig === null ? '' : '、阅读排版'));
     } catch (err) {
       Logger.error('doImportAndroid failed: ' + (err as Error).message);
       this.showToast('恢复失败：' + (err as Error).message);
@@ -763,7 +787,7 @@ struct Index {
       this.backupRow('从本应用备份恢复', '导入本应用导出的 JSON 备份', () => {
         this.doImport();
       })
-      this.backupRow('从 Android 备份恢复', '导入 Legado 的 ZIP 备份（替换规则 + 分组）', () => {
+      this.backupRow('从 Android 备份恢复', '导入 Legado 的 ZIP 备份（书架 + 书签 + 规则 + 排版）', () => {
         this.doImportAndroid();
       })
     }
