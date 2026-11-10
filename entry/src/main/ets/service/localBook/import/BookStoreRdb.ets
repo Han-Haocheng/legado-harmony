@@ -10,7 +10,7 @@
 // 归其它页面维护，update 不碰它们，这样「同名失效记录接回」才能保留分组/进度。
 
 import { relationalStore } from '@kit.ArkData';
-import { Book } from './Models';
+import { Book } from '../../../data/entities/Book';
 import { BookType } from '../../../constant/BookType';
 import type { BookStore } from '../../../model/localBook/LocalBook';
 

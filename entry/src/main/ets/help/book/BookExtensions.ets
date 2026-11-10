@@ -1,7 +1,8 @@
 // 上游 help/book/BookExtensions.kt 的最小集（逐函数对照，方法体逐行保留）。
 // Kotlin 扩展属性 book.isEpub → TS 函数 isEpub(book)；调用点与顺序不变。
 
-import { Book, FileDoc } from "../../service/localBook/import/Models";
+import { Book } from "../../data/entities/Book";
+import { FileDoc } from "../../service/localBook/import/Models";
 import { BookType } from "../../constant/BookType";
 import {
   distinctStrings,

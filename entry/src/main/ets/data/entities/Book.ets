@@ -1,5 +1,6 @@
 import { BookOrigin } from '../../common/Constants';
 import { BookType } from '../../constant/BookType';
+import { CharsetCodec, forName } from '../../utils/Charsets';
 
 /**
  * 单本书的阅读配置，对应上游 `Book.ReadConfig`（嵌套 data class）。
@@ -128,8 +129,56 @@ export class ReadConfig {
 }
 
 /**
+ * Kotlin data class `Book.copy(...)` 的补丁参数：未出现的字段沿用原值。
+ * ArkTS 不接受 `Partial<T>`，所以显式写出可写字段（与 Kotlin 的具名参数等价）。
+ */
+export interface BookPatch {
+  bookUrl?: string;
+  tocUrl?: string;
+  origin?: string;
+  originName?: string;
+  name?: string;
+  author?: string;
+  kind?: string | null;
+  customTag?: string | null;
+  coverUrl?: string | null;
+  customCoverUrl?: string | null;
+  intro?: string | null;
+  customIntro?: string | null;
+  remark?: string | null;
+  charset?: string | null;
+  type?: number;
+  group?: number;
+  isPrivate?: boolean;
+  latestChapterTitle?: string | null;
+  latestChapterTime?: number;
+  lastCheckTime?: number;
+  lastCheckCount?: number;
+  totalChapterNum?: number;
+  durChapterTitle?: string | null;
+  durChapterIndex?: number;
+  durChapterPos?: number;
+  durChapterTime?: number;
+  wordCount?: string | null;
+  canUpdate?: boolean;
+  disableReadRecord?: boolean;
+  order?: number;
+  originOrder?: number;
+  variable?: string | null;
+  readConfig?: ReadConfig | null;
+  syncTime?: number;
+  listIntro?: string | null;
+}
+
+/**
  * 书籍实体。字段与上游 `data/entities/Book.kt` 的 data class 主构造逐项对齐
  * （名字、类型、默认值、列语义一一对应），另加三个鸿蒙端本地持久化字段、两个兼容字段和两个兼容访问器。
+ *
+ * 构造方式（批 4 收敛）：主构造参数**顺序与上游 data class 完全一致**，全部带默认值，
+ * 因此 `new Book()` 等价于 Kotlin 的 `Book()`。合并前本端有 5 份同名 Book（
+ * data/entities、service/search/data/entities、service/backup/model、service/localBook/Models、
+ * service/localBook/import/Models），各自的位置参数顺序互不相同，换 import 会静默错位；
+ * 现在只有这一份声明，位置参数顺序只认上游。
  *
  * 兼容字段为什么有的是真实字段、有的是访问器：ArkUI 的 @Prop 深拷贝只保留基本类型/Map/Set/Date/Array，
  * 类实例会丢原型（访问器消失）。view 里经 @Prop 拿到 Book 后还会读 originType/coverPath，
@@ -241,6 +290,99 @@ export class Book {
    */
   coverPath: string = '';
 
+  // ---------------- 主构造（顺序与上游 data class 逐项一致） ----------------
+
+  /**
+   * 主构造参数顺序 = 上游 `data/entities/Book.kt` 的 data class 顺序，全部带默认值。
+   *
+   * 上游是 Kotlin data class（全部具名默认参数）；ArkTS/TS 只能用位置参数 + 默认值表达。
+   * 三处本地字段（id / addTime / readTime）与两个 1.0 兼容字段（originType / coverPath）
+   * 不在上游构造里，仍由字段初始化兜底，落库后由数据层回填。
+   */
+  constructor(
+    bookUrl: string = '',
+    tocUrl: string = '',
+    origin: string = BookType.localTag,
+    originName: string = '',
+    name: string = '',
+    author: string = '',
+    kind: string | null = null,
+    customTag: string | null = null,
+    coverUrl: string | null = null,
+    customCoverUrl: string | null = null,
+    intro: string | null = null,
+    customIntro: string | null = null,
+    remark: string | null = null,
+    charset: string | null = null,
+    type: number = BookType.text,
+    group: number = 0,
+    isPrivate: boolean = false,
+    latestChapterTitle: string | null = null,
+    latestChapterTime: number = Date.now(),
+    lastCheckTime: number = Date.now(),
+    lastCheckCount: number = 0,
+    totalChapterNum: number = 0,
+    durChapterTitle: string | null = null,
+    durChapterIndex: number = 0,
+    durChapterPos: number = 0,
+    durChapterTime: number = Date.now(),
+    wordCount: string | null = null,
+    canUpdate: boolean = true,
+    disableReadRecord: boolean = false,
+    order: number = 0,
+    originOrder: number = 0,
+    variable: string | null = null,
+    readConfig: ReadConfig | null = null,
+    syncTime: number = 0,
+    listIntro: string | null = null,
+  ) {
+    this.bookUrl = bookUrl;
+    this.tocUrl = tocUrl;
+    this.origin = origin;
+    this.originName = originName;
+    this.name = name;
+    this.author = author;
+    this.kind = kind;
+    this.customTag = customTag;
+    this.coverUrl = coverUrl;
+    this.customCoverUrl = customCoverUrl;
+    this.intro = intro;
+    this.customIntro = customIntro;
+    this.remark = remark;
+    this.charset = charset;
+    this.type = type;
+    this.group = group;
+    this.isPrivate = isPrivate;
+    this.latestChapterTitle = latestChapterTitle;
+    this.latestChapterTime = latestChapterTime;
+    this.lastCheckTime = lastCheckTime;
+    this.lastCheckCount = lastCheckCount;
+    this.totalChapterNum = totalChapterNum;
+    this.durChapterTitle = durChapterTitle;
+    this.durChapterIndex = durChapterIndex;
+    this.durChapterPos = durChapterPos;
+    this.durChapterTime = durChapterTime;
+    this.wordCount = wordCount;
+    this.canUpdate = canUpdate;
+    this.disableReadRecord = disableReadRecord;
+    this.order = order;
+    this.originOrder = originOrder;
+    this.variable = variable;
+    this.readConfig = readConfig;
+    this.syncTime = syncTime;
+    this.listIntro = listIntro;
+  }
+
+  // ---------------- 本地 TXT 解析所需（合并自 service/localBook/Models 的切片字段） ----------------
+
+  /**
+   * 无目录分章时是否把过长章节拆成子章。上游是 `readConfig?.splitLongChapter ?: true` 的派生值，
+   * 鸿蒙端由 TxtFileAdapter 在解析前用同一判据显式写入（模块加载时读不到全局设置）。
+   */
+  private splitLongChapterFlag: boolean = false;
+  /** 本地文件是否在上次解析后被修改过（上游 isLocalModified() 的 File.mtime 判据的内存替身） */
+  localModified: boolean = false;
+
   // ---------------- 兼容旧名（仅 @Prop 之外可用，逐步迁移） ----------------
 
   /** 兼容旧字段名 groupId，映射到上游 group */
@@ -259,6 +401,82 @@ export class Book {
 
   set orderNum(value: number) {
     this.order = value;
+  }
+
+  // ---------------- 切片版合并进来的实例方法 ----------------
+  //
+  // 合并前 `service/localBook/import/Models.ets`（Book.copy）与 `service/localBook/Models.ets`
+  // （fileCharset / getSplitLongChapter / setSplitLongChapter / isLocalModified）各自持有一份同名 Book，
+  // 批 4 把这些方法搬进唯一实体，方法体逐行保留（含 Models.isLocalModified 的「内存标记」判据，
+  // 上游是 File(bookUrl).lastModified() > latestChapterTime，鸿蒙端还没有维护 mtime）。
+
+  /** Kotlin data class `copy(...)`：未出现的字段沿用原值；不传等价于全量浅拷贝 */
+  copy(patch: BookPatch | null = null): Book {
+    const p: BookPatch = patch === null ? {} : patch;
+    const book = new Book();
+    book.bookUrl = p.bookUrl !== undefined ? p.bookUrl : this.bookUrl;
+    book.tocUrl = p.tocUrl !== undefined ? p.tocUrl : this.tocUrl;
+    book.origin = p.origin !== undefined ? p.origin : this.origin;
+    book.originName = p.originName !== undefined ? p.originName : this.originName;
+    book.name = p.name !== undefined ? p.name : this.name;
+    book.author = p.author !== undefined ? p.author : this.author;
+    book.kind = p.kind !== undefined ? p.kind : this.kind;
+    book.customTag = p.customTag !== undefined ? p.customTag : this.customTag;
+    book.coverUrl = p.coverUrl !== undefined ? p.coverUrl : this.coverUrl;
+    book.customCoverUrl = p.customCoverUrl !== undefined ? p.customCoverUrl : this.customCoverUrl;
+    book.intro = p.intro !== undefined ? p.intro : this.intro;
+    book.customIntro = p.customIntro !== undefined ? p.customIntro : this.customIntro;
+    book.remark = p.remark !== undefined ? p.remark : this.remark;
+    book.charset = p.charset !== undefined ? p.charset : this.charset;
+    book.type = p.type !== undefined ? p.type : this.type;
+    book.group = p.group !== undefined ? p.group : this.group;
+    book.isPrivate = p.isPrivate !== undefined ? p.isPrivate : this.isPrivate;
+    book.latestChapterTitle = p.latestChapterTitle !== undefined ? p.latestChapterTitle : this.latestChapterTitle;
+    book.latestChapterTime = p.latestChapterTime !== undefined ? p.latestChapterTime : this.latestChapterTime;
+    book.lastCheckTime = p.lastCheckTime !== undefined ? p.lastCheckTime : this.lastCheckTime;
+    book.lastCheckCount = p.lastCheckCount !== undefined ? p.lastCheckCount : this.lastCheckCount;
+    book.totalChapterNum = p.totalChapterNum !== undefined ? p.totalChapterNum : this.totalChapterNum;
+    book.durChapterTitle = p.durChapterTitle !== undefined ? p.durChapterTitle : this.durChapterTitle;
+    book.durChapterIndex = p.durChapterIndex !== undefined ? p.durChapterIndex : this.durChapterIndex;
+    book.durChapterPos = p.durChapterPos !== undefined ? p.durChapterPos : this.durChapterPos;
+    book.durChapterTime = p.durChapterTime !== undefined ? p.durChapterTime : this.durChapterTime;
+    book.wordCount = p.wordCount !== undefined ? p.wordCount : this.wordCount;
+    book.canUpdate = p.canUpdate !== undefined ? p.canUpdate : this.canUpdate;
+    book.disableReadRecord = p.disableReadRecord !== undefined ? p.disableReadRecord : this.disableReadRecord;
+    book.order = p.order !== undefined ? p.order : this.order;
+    book.originOrder = p.originOrder !== undefined ? p.originOrder : this.originOrder;
+    book.variable = p.variable !== undefined ? p.variable : this.variable;
+    book.readConfig = p.readConfig !== undefined ? p.readConfig : this.readConfig;
+    book.syncTime = p.syncTime !== undefined ? p.syncTime : this.syncTime;
+    book.listIntro = p.listIntro !== undefined ? p.listIntro : this.listIntro;
+    // 鸿蒙端本地字段与 1.0 兼容字段：Kotlin copy() 也会带上，这里同样保留
+    book.id = this.id;
+    book.addTime = this.addTime;
+    book.readTime = this.readTime;
+    book.originType = this.originType;
+    book.coverPath = this.coverPath;
+    book.splitLongChapterFlag = this.splitLongChapterFlag;
+    book.localModified = this.localModified;
+    return book;
+  }
+
+  /** 上游 `Book.fileCharset()`：charset 为空按 UTF-8 */
+  fileCharset(): CharsetCodec {
+    return forName(this.charset !== null ? this.charset : 'UTF-8');
+  }
+
+  /** 上游 `Book.getSplitLongChapter()`：鸿蒙端由 TxtFileAdapter 按同一判据预置 */
+  getSplitLongChapter(): boolean {
+    return this.splitLongChapterFlag;
+  }
+
+  setSplitLongChapter(limitLongContent: boolean): void {
+    this.splitLongChapterFlag = limitLongContent;
+  }
+
+  /** 上游 `Book.isLocalModified()`：鸿蒙端以内存标记代替 File.mtime 比较 */
+  isLocalModified(): boolean {
+    return this.localModified;
   }
 
   // ---------------- 工具方法 ----------------

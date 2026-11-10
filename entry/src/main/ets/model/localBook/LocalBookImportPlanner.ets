@@ -1,6 +1,6 @@
 // 上游 model/localBook/LocalBookImportPlanner.kt（逐行对照）。
 
-import { Book } from "../../service/localBook/import/Models";
+import { Book } from "../../data/entities/Book";
 import { BookType } from "../../constant/BookType";
 import { isArchive, isLocal } from "../../help/book/BookExtensions";
 import { isBlank } from "../../service/localBook/import/Utils";

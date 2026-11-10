@@ -1,11 +1,10 @@
 import { fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { Book } from '../data/entities/Book';
-import { TxtTocRule as TxtTocRuleRow } from '../data/entities/TxtTocRule';
+import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { Logger } from '../utils/AppLog';
 import { AppModule } from '../di/AppModule';
 import { compileRuleRegex } from '../utils/JavaRegexCompat';
-import { Book as TxtBook, TxtTocRule } from './localBook/Models';
 import { InputStream } from './localBook/Utils';
 import { TextFile } from '../model/localBook/TextFile';
 
@@ -98,9 +97,9 @@ class FileInputStream extends InputStream {
 /** TextFile 实例 + 它持有的翻译产物 Book（调用方要拿 ref 回写鸿蒙 Book） */
 export class TxtFileHandle {
   readonly file: TextFile;
-  readonly ref: TxtBook;
+  readonly ref: Book;
 
-  constructor(file: TextFile, ref: TxtBook) {
+  constructor(file: TextFile, ref: Book) {
     this.file = file;
     this.ref = ref;
   }
@@ -122,7 +121,7 @@ export class TxtFileAdapter {
   /** TextFile 内部缓存 8MB 正文窗口，全应用共用最近一本，避免按书无限增长 */
   private static cachedFile: TextFile | null = null;
   private static cachedBookUrl: string = '';
-  private static cachedRef: TxtBook | null = null;
+  private static cachedRef: Book | null = null;
 
   /** file:// 沙箱绝对路径 → 绝对路径 */
   static pathOf(bookUrl: string): string {
@@ -186,7 +185,7 @@ export class TxtFileAdapter {
 
   /** 按 serialNumber 升序取全部规则（含已禁用），正则已归一化成 JS 可编译的写法 */
   static async tocRules(): Promise<TxtTocRule[]> {
-    let rows: TxtTocRuleRow[] = [];
+    let rows: TxtTocRule[] = [];
     try {
       rows = await AppModule.txtTocRules.queryAll();
     } catch (err) {
@@ -195,7 +194,7 @@ export class TxtFileAdapter {
     }
     const rules: TxtTocRule[] = [];
     for (let i = 0; i < rows.length; i++) {
-      const row: TxtTocRuleRow = rows[i];
+      const row: TxtTocRule = rows[i];
       const chapterRule: string | null = TxtFileAdapter.normalizeRule(row.chapterRule);
       if (chapterRule === null) {
         // 对应上游 onInvalidPattern：AppLog.put("TXT目录规则正则语法错误:...")
@@ -238,7 +237,7 @@ export class TxtFileAdapter {
       TxtFileAdapter.syncRef(TxtFileAdapter.cachedRef, book);
       return new TxtFileHandle(cached, TxtFileAdapter.cachedRef);
     }
-    const ref: TxtBook = TxtFileAdapter.refBook(book);
+    const ref: Book = TxtFileAdapter.refBook(book);
     if (rules === null && ref.charset === null) {
       // 只读正文的路径不会像 getChapterList 那样探测编码，老书（charset 为空）会按 UTF-8 解出乱码。
       // 这里补一次采样探测，结果先只写到内存里的 book，等下次解析目录/更新书籍时随整行落库。
@@ -272,7 +271,7 @@ export class TxtFileAdapter {
   }
 
   /** 把解析/探测结果写回鸿蒙 Book（对齐上游 getChapterList 回写 charset/tocUrl/wordCount/intro） */
-  static writeBack(book: Book, ref: TxtBook): void {
+  static writeBack(book: Book, ref: Book): void {
     if (ref.charset !== null && ref.charset !== book.charset) {
       book.charset = ref.charset;
     }
@@ -330,9 +329,14 @@ export class TxtFileAdapter {
     }
   }
 
-  /** 鸿蒙 Book → 翻译产物的 Book（字段一一对应，本地书固定 isLocal） */
-  private static refBook(book: Book): TxtBook {
-    const ref: TxtBook = new TxtBook();
+  /**
+   * 鸿蒙 Book → TextFile 用的解析视图（字段一一对应）。
+   * 批 4 后两侧是同一个 data/entities/Book，仍要**复制一份**：TextFile 会就地回写
+   * charset / tocUrl / wordCount / intro，缓存是按 bookUrl 复用的，直接改库实体对象会绕过
+   * writeBack 的回写时机。
+   */
+  private static refBook(book: Book): Book {
+    const ref: Book = new Book();
     ref.bookUrl = book.bookUrl;
     ref.originName = book.originName;
     ref.name = book.name;
@@ -341,7 +345,8 @@ export class TxtFileAdapter {
     ref.intro = book.intro;
     ref.wordCount = book.wordCount;
     ref.latestChapterTime = book.latestChapterTime;
-    ref.isLocal = true;
+    ref.origin = book.origin;
+    ref.type = book.type;
     ref.kind = book.kind;
     ref.setSplitLongChapter(TxtFileAdapter.splitLongChapter(book));
     // 上游 isLocalModified() 靠「文件 mtime > latestChapterTime」触发重探编码与目录规则；
@@ -367,7 +372,7 @@ export class TxtFileAdapter {
   }
 
   /** 复用缓存实例时把会变化的字段同步进去（缓存里的 Book 是上次的旧对象） */
-  private static syncRef(target: TxtBook, book: Book): void {
+  private static syncRef(target: Book, book: Book): void {
     const charset: string | null = TxtFileAdapter.charsetOf(book);
     if (charset !== null) {
       target.charset = charset;

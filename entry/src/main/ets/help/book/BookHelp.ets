@@ -21,6 +21,8 @@
 //   6. 上游 regexOther 的 \u20000-\u2A6DF 是「五位」转义，Java 实际读成 \u2000 加字面量 0，
 //      于是真正的字符类是「除 0x30..0x2EBE 外都剔除」。这是上游真实行为（golden 已固化），照抄、不要"修好"。
 
+import { Book } from '../../data/entities/Book';
+
 // ===========================================================================
 // 1. JaccardSimilarity（commons-text 1.15.0 等价实现）
 // ===========================================================================
@@ -473,6 +475,20 @@ function relocateChapterIndex(
   return outcome.matched ? outcome.index : -1;
 }
 
+// ===========================================================================
+// 5. 按书缓存目录边界（合并自 service/localBook/import/BookHelp.ets）
+// ===========================================================================
+//
+// 上游 BookHelp.clearCache(book) / updateCacheFolder(oldBook, newBook) 操作的是
+// cacheDir 下按书散列的目录。鸿蒙端目前没有这个目录（EPUB 解压缓存按 bookUrl 散列，
+// 由解析器自己覆盖），所以保留成可注入的 sink：默认空实现，平台装配时可用 setSinks 覆盖。
+// 合并前这两条边界和 formatBookName/formatBookAuthor 一起在 service/localBook/import/BookHelp.ets，
+// 与本文件是同一上游文件的两份声明（同名 class BookHelp），批 4 收进这里。
+
+let clearCacheSink: (book: Book) => void = (_book: Book): void => {};
+let updateCacheFolderSink: (oldBook: Book, newBook: Book) => void =
+  (_oldBook: Book, _newBook: Book): void => {};
+
 /**
  * 上游 help/book/BookHelp.kt 的 object BookHelp -> ArkTS 静态类。
  *
@@ -484,6 +500,25 @@ function relocateChapterIndex(
  * 把「是否按标题重定位成功」映射成 index / -1 供 pages/Index.ets 使用，一并收进本类。
  */
 export class BookHelp {
+  /** 边界：替代上游 BookHelp.clearCache 的平台缓存目录清理（默认空实现） */
+  static setSinks(
+    clearCache: (book: Book) => void,
+    updateCacheFolder: (oldBook: Book, newBook: Book) => void,
+  ): void {
+    clearCacheSink = clearCache;
+    updateCacheFolderSink = updateCacheFolder;
+  }
+
+  /** 上游 BookHelp.clearCache(book) */
+  static clearCache(book: Book): void {
+    clearCacheSink(book);
+  }
+
+  /** 上游 BookHelp.updateCacheFolder(oldBook, newBook) */
+  static updateCacheFolder(oldBook: Book, newBook: Book): void {
+    updateCacheFolderSink(oldBook, newBook);
+  }
+
   /** 上游 1011-1018 */
   static formatBookName(name: string): string {
     return formatBookName(name);

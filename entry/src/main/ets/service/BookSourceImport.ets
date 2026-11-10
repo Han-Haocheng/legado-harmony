@@ -111,7 +111,7 @@ export class BookSourceImport {
   }
 
   /**
-   * 已解析出的书源列表落库（备份恢复路径用：RestoreDataParser 已经解析过包内 JSON）。
+   * 已解析出的书源列表落库（备份恢复路径用：help/storage/Restore.ets 的 RestoreDataParser 已经解析过包内 JSON）。
    * 去重 / 覆盖 / 跳过 / 失败语义同 importText。
    */
   static async importList(list: BookSource[], repo: BookSourceRepository): Promise<BookSourceImportResult> {

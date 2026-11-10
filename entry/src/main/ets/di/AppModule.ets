@@ -27,6 +27,7 @@ import { TxtBookParser } from '../service/TxtBookParser';
 import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
 import { ImportService } from '../service/ImportService';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -48,6 +49,13 @@ export class AppModule {
   private static epubParser: BookParser | null = null;
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
+  /**
+   * 「当前阅读设置」内存快照。正文管线（help/book/ContentProcessor.ets）是同步的，
+   * 而阅读设置持久化在 preferences 里（异步），所以由装配点持有最近一次的
+   * `ReadBookConfig`：init 预热一次，之后每次 load / save 由 ReadConfigTrackingStore 刷新。
+   * 未初始化时是默认值（chineseConverterType = 0，即不做简繁转换），不会让管线拿到 null。
+   */
+  private static readConfigCache: ReadBookConfig = new ReadBookConfig();
 
   static async init(context: common.UIAbilityContext): Promise<void> {
     if (AppModule.initialized) {
@@ -58,7 +66,8 @@ export class AppModule {
       const store: relationalStore.RdbStore = AppDatabase.getStore();
       AppModule.bookRepo = new BookRepositoryImpl(store);
       AppModule.chapterRepo = new BookChapterDaoImpl(store);
-      AppModule.settingsRepo = new AppConfigStoreDaoImpl(context);
+      // 装饰一层：load / save 都把「当前阅读设置」同步到内存快照（正文管线的同步读取口）
+      AppModule.settingsRepo = new ReadConfigTrackingStore(new AppConfigStoreDaoImpl(context));
       AppModule.replaceRuleRepo = new ReplaceRuleDaoImpl(store);
       AppModule.bookmarkRepo = new BookmarkDaoImpl(store);
       AppModule.markingRepo = new BookMarkingDaoImpl(store);
@@ -68,6 +77,13 @@ export class AppModule {
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.importSvc = new ImportService(AppModule.bookRepo, AppModule.chapterRepo, context);
+      try {
+        // 预热内存快照：首帧就可能进阅读页，不能等到第一次保存设置
+        await AppModule.settingsRepo.loadReadConfig();
+      } catch (configErr) {
+        // 读不到阅读设置不能挡住启动：快照保持默认值（简繁转换关闭），阅读/搜索照常可用
+        Logger.warn('AppModule init: 读取阅读设置失败，使用默认值：' + (configErr as Error).message);
+      }
       AppModule.initialized = true;
       Logger.info('AppModule initialized');
     } catch (err) {
@@ -95,6 +111,20 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.settingsRepo;
+  }
+
+  /**
+   * 当前阅读设置（同步）。正文管线的简繁阶段按 `chineseConverterType` 决定是否转换，
+   * 取值口径与上游 `ReadSettingsGateway.currentSettings.chineseConverterType` 一致。
+   * 只读使用：改设置必须走 `AppModule.settings.saveReadConfig`，否则快照不会刷新。
+   */
+  static get currentReadConfig(): ReadBookConfig {
+    return AppModule.readConfigCache;
+  }
+
+  /** 由 ReadConfigTrackingStore 在 load / save 后调用，刷新同步读取口 */
+  static cacheReadConfig(config: ReadBookConfig): void {
+    AppModule.readConfigCache = config;
   }
 
   static get replaceRules(): ReplaceRuleDao {
@@ -196,5 +226,35 @@ export class AppModule {
     }
     return Book.endsWithIgnoreCase(book.originName, '.epub') ||
       Book.endsWithIgnoreCase(Book.baseName(book.bookUrl), '.epub');
+  }
+}
+
+/**
+ * AppConfigStoreDao 的装配装饰器：把持久化的阅读设置同步到 AppModule 的同步读取口。
+ *
+ * 为什么需要它：正文管线（`help/book/ContentProcessor.ets`）的设计是「装配时给一份
+ * SettingsSnapshot」，本身同步；阅读设置却是 preferences 里的异步 JSON。没有这层缓存，
+ * 管线要么拿到恒为 0 的假快照，要么得把整条 getContent 改成异步。
+ *
+ * 覆盖面：`pages/Index.ets` 启动读、`view/SettingsSheet.ets` 保存、备份恢复后的 save、
+ * `service/BookSearchService.ets` 搜索前读 —— 都走 AppModule.settings，因此快照不会落后于落库值。
+ * 语义与上游 ReadSettingsGateway 的「读当前设置」等价，只是取值时点被收敛到 load / save。
+ */
+class ReadConfigTrackingStore implements AppConfigStoreDao {
+  private readonly inner: AppConfigStoreDao;
+
+  constructor(inner: AppConfigStoreDao) {
+    this.inner = inner;
+  }
+
+  async loadReadConfig(): Promise<ReadBookConfig> {
+    const config: ReadBookConfig = await this.inner.loadReadConfig();
+    AppModule.cacheReadConfig(config);
+    return config;
+  }
+
+  async saveReadConfig(config: ReadBookConfig): Promise<void> {
+    await this.inner.saveReadConfig(config);
+    AppModule.cacheReadConfig(config);
   }
 }

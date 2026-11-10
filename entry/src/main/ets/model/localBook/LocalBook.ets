@@ -13,17 +13,17 @@
 
 import {
   AppPattern,
-  Book,
   EmptyFileException,
   FileDoc,
   IllegalArgumentException,
   NoStackTraceException,
   Pair,
 } from "../../service/localBook/import/Models";
+import { Book } from "../../data/entities/Book";
 import type { ExtractedFile } from "../../service/localBook/import/Models";
 import { BookType } from "../../constant/BookType";
 import { addType, upKind, isEpub, isMobi, isPdf, isUmd } from "../../help/book/BookExtensions";
-import { BookHelp } from "../../service/localBook/import/BookHelp";
+import { BookHelp } from "../../help/book/BookHelp";
 import { importInChunks } from "./ImportChunks";
 import { planLocalBookImportReuse } from "./LocalBookImportPlanner";
 import {
@@ -155,20 +155,20 @@ export class LocalBook {
         return this.rebindLocalBook(reusableBook, bookUrl, fileName);
       }
       const nameAuthor = this.analyzeNameAuthor(fileName);
-      book = new Book(
-        bookUrl,                          // bookUrl
-        BookType.localTag,                // origin
-        fileName,                         // originName
-        nameAuthor.first,                 // name
-        nameAuthor.second,                // author
-        null,                             // kind
-        null,                             // coverUrl
-        null,                             // intro
-        BookType.text | BookType.local,   // type
-        updateTime,                       // latestChapterTime
-        this.bookStore.minOrder - 1,      // order
-        null,                             // wordCount
-      );
+      // 位置参数顺序已统一成上游 data class 顺序（Book.ets 主构造），这里用字段赋值避免误序
+      book = new Book();
+      book.bookUrl = bookUrl;
+      book.origin = BookType.localTag;
+      book.originName = fileName;
+      book.name = nameAuthor.first;
+      book.author = nameAuthor.second;
+      book.kind = null;
+      book.coverUrl = null;
+      book.intro = null;
+      book.type = BookType.text | BookType.local;
+      book.latestChapterTime = updateTime;
+      book.order = this.bookStore.minOrder - 1;
+      book.wordCount = null;
       this.upBookInfo(book);
       upKind(book);
       this.bookStore.insert(book);
@@ -240,20 +240,19 @@ export class LocalBook {
     if (existing !== null) {
       book = existing;
     } else {
-      book = new Book(
-        bookUrl,                          // bookUrl
-        BookType.localTag,                // origin
-        directory.name,                   // originName
-        directory.name,                   // name
-        "",                               // author
-        null,                             // kind
-        null,                             // coverUrl
-        null,                             // intro
-        BookType.local | BookType.image,  // type
-        directory.lastModified,           // latestChapterTime
-        this.bookStore.minOrder - 1,      // order
-        null,                             // wordCount
-      );
+      book = new Book();
+      book.bookUrl = bookUrl;
+      book.origin = BookType.localTag;
+      book.originName = directory.name;
+      book.name = directory.name;
+      book.author = "";
+      book.kind = null;
+      book.coverUrl = null;
+      book.intro = null;
+      book.type = BookType.local | BookType.image;
+      book.latestChapterTime = directory.lastModified;
+      book.order = this.bookStore.minOrder - 1;
+      book.wordCount = null;
     }
     book.type = BookType.local | BookType.image;
     book.origin = BookType.localTag;

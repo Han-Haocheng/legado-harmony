@@ -3,7 +3,8 @@ import { BookChapter } from '../data/entities/BookChapter';
 import { BookParser } from './BookParser';
 import { Logger } from '../utils/AppLog';
 import { TxtFileAdapter, TxtFileHandle } from './TxtFileAdapter';
-import { BookChapter as TxtBookChapter, TxtTocRule } from './localBook/Models';
+import { BookChapter as TxtBookChapter } from '../data/entities/BookChapter';
+import { TxtTocRule } from '../data/entities/TxtTocRule';
 
 /**
  * 本地 TXT 解析：编码感知 + 整块正则分章。

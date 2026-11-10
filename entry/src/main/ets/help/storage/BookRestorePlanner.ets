@@ -1,4 +1,4 @@
-import { Book } from '../../service/backup/model/Book';
+import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
 import { BookMatchKey } from '../../domain/model/BookMatchKey';
 
@@ -113,11 +113,11 @@ export function planBookRestore(
 
   const filtered = filterConflictingOnlineBooks(restoredBooks, existingBooks);
   for (const restoredBook of filtered) {
-    if (ignoreLocalBook && restoredBook.isLocal()) {
+    if (ignoreLocalBook && Book.isLocal(restoredBook)) {
       continue;
     }
 
-    const resolution = restoredBook.isLocal()
+    const resolution = Book.isLocal(restoredBook)
       ? resolveLocalBookTarget(
         restoredBook,
         Array.from(activeBooks.values()),
@@ -163,7 +163,7 @@ export function planBookRestore(
 function filterConflictingOnlineBooks(restoredBooks: Book[], existingBooks: Book[]): Book[] {
   const existingOnlineByUrl = new Map<string, Book>();
   for (const book of existingBooks) {
-    if (!book.isLocal()) {
+    if (!Book.isLocal(book)) {
       existingOnlineByUrl.set(book.bookUrl, book);
     }
   }
@@ -182,7 +182,7 @@ function filterConflictingOnlineBooks(restoredBooks: Book[], existingBooks: Book
   }
   const shelvedBackupUrls = new Map<string, string[]>();
   for (const book of restoredBooks) {
-    if (book.isType(BookType.notShelf)) {
+    if (Book.isType(book, BookType.notShelf)) {
       continue;
     }
     const key = onlineWorkKeyOf(book);
@@ -199,13 +199,13 @@ function filterConflictingOnlineBooks(restoredBooks: Book[], existingBooks: Book
 
   const result: Book[] = [];
   for (const restoredBook of restoredBooks) {
-    if (restoredBook.isLocal()) {
+    if (Book.isLocal(restoredBook)) {
       result.push(restoredBook);
       continue;
     }
-    const isTemporary = restoredBook.isType(BookType.notShelf);
+    const isTemporary = Book.isType(restoredBook, BookType.notShelf);
     const existing = existingOnlineByUrl.get(restoredBook.bookUrl);
-    const existingIsTemporary = existing === undefined ? null : existing.isType(BookType.notShelf);
+    const existingIsTemporary = existing === undefined ? null : Book.isType(existing, BookType.notShelf);
     // URL 一致时沿用恢复，备份临时行不把本机在架书移出书架。
     if (existingIsTemporary === false) {
       if (!isTemporary) {
@@ -239,7 +239,7 @@ function filterConflictingOnlineBooks(restoredBooks: Book[], existingBooks: Book
 }
 
 function onlineWorkKeyOf(book: Book): OnlineWorkKey | null {
-  if (book.isLocal()) {
+  if (Book.isLocal(book)) {
     return null;
   }
   const nameKey = BookMatchKey.of(book.name);
@@ -270,7 +270,7 @@ function resolveLocalBookTarget(
   const restoredLocation = normalizeLocation(restoredBook.bookUrl);
   const sameLocationBooks: Book[] = [];
   for (const book of activeBooks) {
-    if (book.isLocal() && normalizeLocation(book.bookUrl) === restoredLocation) {
+    if (Book.isLocal(book) && normalizeLocation(book.bookUrl) === restoredLocation) {
       sameLocationBooks.push(book);
     }
   }
@@ -352,7 +352,7 @@ function resolveLocalBookTarget(
 }
 
 function isRelocatedCopyOf(candidate: Book, other: Book): boolean {
-  return candidate.isLocal()
+  return Book.isLocal(candidate)
     && !isBlank(candidate.originName)
     && candidate.originName === other.originName
     && !isBlank(candidate.name)
@@ -432,7 +432,7 @@ function dedupe(values: string[]): string[] {
 
 function allTemporary(books: Book[]): boolean {
   for (const book of books) {
-    if (!book.isType(BookType.notShelf)) {
+    if (!Book.isType(book, BookType.notShelf)) {
       return false;
     }
   }

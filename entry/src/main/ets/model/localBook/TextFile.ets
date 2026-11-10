@@ -4,7 +4,9 @@
 // 平台边界（与 src/ 里的构造参数一一对应）：
 //   openStream / tocRules / maxLengthWithNoTocSetting / detectCharset / txtBufferSize
 
-import { Book, BookChapter, TxtTocRule } from "../../service/localBook/Models";
+import { Book } from "../../data/entities/Book";
+import { BookChapter } from "../../data/entities/BookChapter";
+import { TxtTocRule } from "../../data/entities/TxtTocRule";
 import { CharsetCodec } from "../../utils/Charsets";
 import {
   EmptyFileException,

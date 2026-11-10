@@ -1,12 +1,10 @@
 // 上游 Kotlin 数据模型的最小等价物（逐字段对应 src/ 下的 .kt）。
 //
 // 语义对齐：
-//   1. Book 用 class + 显式构造函数（ArkTS 不做结构化对象字面量推断）。
-//   2. Book.copy(...) 对应 Kotlin data class 的 copy：只覆盖传入的字段。
-//   3. FileDoc.fromUri / fromFile 在 Kotlin 侧是 companion 探测，这里改为模块级注入
+//   1. FileDoc.fromUri / fromFile 在 Kotlin 侧是 companion 探测，这里改为模块级注入
 //      （setFromUriProbe / setFromFileProbe），与 src/io/legado/app/utils/FileDoc.kt 一一对应。
-
-import { BookType } from "../../../constant/BookType";
+//
+// 批 4：Book 已并回 data/entities/Book.ets，本文件不再声明实体。
 
 /**
  * 上游 constant/AppPattern.kt 的最小集。
@@ -78,84 +76,9 @@ export class Pair<A, B> {
   }
 }
 
-/** Book.copy 的补丁参数：只覆盖传入的字段 */
-export interface BookPatch {
-  bookUrl?: string;
-  origin?: string;
-  originName?: string;
-  name?: string;
-  author?: string;
-  kind?: string | null;
-  coverUrl?: string | null;
-  intro?: string | null;
-  type?: number;
-  latestChapterTime?: number;
-  order?: number;
-  wordCount?: string | null;
-}
-
-/** 上游 data/entities/Book.kt 的最小集（见 src/io/legado/app/data/entities/Book.kt） */
-export class Book {
-  bookUrl: string;
-  origin: string;
-  originName: string;
-  name: string;
-  author: string;
-  kind: string | null;
-  coverUrl: string | null;
-  intro: string | null;
-  type: number;
-  latestChapterTime: number;
-  order: number;
-  wordCount: string | null;
-
-  constructor(
-    bookUrl: string = "",
-    origin: string = BookType.localTag,
-    originName: string = "",
-    name: string = "",
-    author: string = "",
-    kind: string | null = null,
-    coverUrl: string | null = null,
-    intro: string | null = null,
-    type: number = BookType.text,
-    latestChapterTime: number = 0,
-    order: number = 0,
-    wordCount: string | null = null,
-  ) {
-    this.bookUrl = bookUrl;
-    this.origin = origin;
-    this.originName = originName;
-    this.name = name;
-    this.author = author;
-    this.kind = kind;
-    this.coverUrl = coverUrl;
-    this.intro = intro;
-    this.type = type;
-    this.latestChapterTime = latestChapterTime;
-    this.order = order;
-    this.wordCount = wordCount;
-  }
-
-  /** Kotlin data class copy(...)：未出现的字段沿用 this 的值 */
-  copy(patch: BookPatch | null = null): Book {
-    const p: BookPatch = patch === null ? {} : patch;
-    return new Book(
-      p.bookUrl !== undefined ? p.bookUrl : this.bookUrl,
-      p.origin !== undefined ? p.origin : this.origin,
-      p.originName !== undefined ? p.originName : this.originName,
-      p.name !== undefined ? p.name : this.name,
-      p.author !== undefined ? p.author : this.author,
-      p.kind !== undefined ? p.kind : this.kind,
-      p.coverUrl !== undefined ? p.coverUrl : this.coverUrl,
-      p.intro !== undefined ? p.intro : this.intro,
-      p.type !== undefined ? p.type : this.type,
-      p.latestChapterTime !== undefined ? p.latestChapterTime : this.latestChapterTime,
-      p.order !== undefined ? p.order : this.order,
-      p.wordCount !== undefined ? p.wordCount : this.wordCount,
-    );
-  }
-}
+// Book / BookPatch 曾经在这里复制了一份上游 data/entities/Book.kt 的最小集；
+// 批 4 已把所有切片并回 data/entities/Book.ets（唯一声明），Book.copy(patch) 也搬了过去。
+// 本文件只保留「上游没有对应的独立实体文件」的边界类型：AppPattern、异常、Pair、FileDoc、ImportBook。
 
 let fromUriProbe: (uri: string, isDir: boolean) => FileDoc = (uri: string, _isDir: boolean): FileDoc => {
   throw new FileNotFoundException(uri);

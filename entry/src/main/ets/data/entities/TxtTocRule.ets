@@ -16,6 +16,25 @@ export class TxtTocRule {
   serialNumber: number = -1;
   enable: boolean = true;
 
+  /** 主构造参数顺序与上游 data class 一致（批 4 自 service/localBook/Models.ets 并回） */
+  constructor(
+    id: number = 0,
+    name: string = '',
+    chapterRule: string = '',
+    volumeRule: string = '',
+    example: string | null = null,
+    serialNumber: number = -1,
+    enable: boolean = true,
+  ) {
+    this.id = id;
+    this.name = name;
+    this.chapterRule = chapterRule;
+    this.volumeRule = volumeRule;
+    this.example = example;
+    this.serialNumber = serialNumber;
+    this.enable = enable;
+  }
+
   static copyOf(other: TxtTocRule): TxtTocRule {
     const r = new TxtTocRule();
     r.id = other.id;

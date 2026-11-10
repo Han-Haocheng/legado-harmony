@@ -11,11 +11,10 @@ import { BookGroup } from '../data/entities/BookGroup';
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { BookSource } from '../data/entities/BookSource';
 import { Logger } from '../utils/AppLog';
-import { BackupExporter, BackupExportResult, BackupSnapshot } from './BackupExporter';
-import { RestoreStep, buildRestorePlan } from '../help/storage/Restore';
+import { BackupExporter, BackupExportResult, BackupSnapshot } from '../help/storage/Backup';
+import { RestoreStep, RestoreDataParser, buildRestorePlan } from '../help/storage/Restore';
 import { dbIsNotIgnored } from '../help/storage/BackupConfig';
 import { BackupSupport, UnsupportedCategory } from './backup/BackupSupport';
-import { RestoreDataParser } from './backup/RestoreDataParser';
 
 /** 旧版单文件 JSON 备份的格式版本，只用于读回历史 .json 备份 */
 const BACKUP_VERSION: number = 1;

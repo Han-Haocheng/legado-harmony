@@ -1,4 +1,4 @@
-import { TxtTocRule } from "../../service/localBook/Models";
+import { TxtTocRule } from "../../data/entities/TxtTocRule";
 import { KRegex } from "../../service/localBook/Utils";
 
 /** 上游 MIN_TXT_TOC_CHAPTER_MATCHES */

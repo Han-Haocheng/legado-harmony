@@ -15,8 +15,8 @@
 // 内存里同一时刻只有一章正文（不是"先全量 await 再匹配"）。
 
 import type { SearchContentHistoryDao } from "../dao/SearchContentHistoryDao";
-import { Book } from "../../service/search/data/entities/Book";
-import { BookChapter } from "../../service/search/data/entities/BookChapter";
+import { Book } from "../entities/Book";
+import { BookChapter } from "../entities/BookChapter";
 import { SearchContentHistory } from "../entities/SearchContentHistory";
 import type { OtherSettingsGateway, ReadSettingsGateway } from "../../service/search/domain/gateway/SettingsGateways";
 import { SearchContentPipeline, settingsSnapshotEquals } from "../../service/SearchContentPipeline";
@@ -338,7 +338,7 @@ export class SearchContentRepository {
 
       ensureConsistent();
 
-      if (book.isLocal() || cacheChapterNames.has(bookChapter.getFileName())) {
+      if (Book.isLocal(book) || cacheChapterNames.has(bookChapter.getFileName())) {
         visited.set(bookChapter.index, SearchContentPipeline.chapterRevision(book.bookUrl, bookChapter.index));
         const rawChapterResults: SearchResult[] = await this.searchChapter(
           query,

@@ -1,3 +1,20 @@
+import { ReplaceRule } from './ReplaceRule';
+import { ChineseUtils } from '../../utils/ChineseUtils';
+import { md5Encode16 } from '../../utils/MD5Utils';
+import { isNotBlank, replaceLiteralAll, replaceRegexAll } from '../../utils/RegexDeadlineSequence';
+
+/** 上游 AppPattern.rnRegex = Regex("[\\r\\n]") */
+const RN_PATTERN: string = "[\\r\\n]";
+
+/** Kotlin String.format("%05d") 的补位（负数走 "%05d" 的符号位，与实际章节号无关） */
+function pad5(value: number): string {
+  const text: string = value.toString();
+  if (text.length >= 5) {
+    return text;
+  }
+  return "00000".substring(text.length) + text;
+}
+
 /**
  * 章节实体，对应上游 `data/entities/BookChapter.kt` 的 18 个主构造参数。
  *
@@ -12,6 +29,10 @@
  *
  * 新增字段只做加法：DB 侧见 data/AppDatabase.ets 的 chapters 建表与 guarded ALTER，
  * data/BookChapterDaoImpl.ets 的列清单同步。
+ *
+ * 批 4 收敛：本文件合并了原 `service/search/data/entities/BookChapter.ets`（搜索侧切片，
+ * 带 getDisplayTitle / getFileName）与 `service/localBook/Models.ets` 的 BookChapter 切片。
+ * 主构造参数顺序按上游 data class，全部带默认值，`new BookChapter()` 仍然可用。
  */
 export class BookChapter {
   /** 章节地址；TXT 本地书当前放正文字节起始偏移（见文件头说明） */
@@ -50,6 +71,92 @@ export class BookChapter {
   reviewImg: string | null = null;
   /** 鸿蒙端 1.0 历史列：正文结束字节偏移（上游用 end） */
   endPos: number = 0;
+
+  /**
+   * 主构造参数顺序 = 上游 `data/entities/BookChapter.kt` 的 data class 顺序（18 个），
+   * 末尾追加鸿蒙端历史列 `endPos`。全部带默认值，`new BookChapter()` 等价于 Kotlin 的 `BookChapter()`。
+   */
+  constructor(
+    url: string = '',
+    title: string = '',
+    isVolume: boolean = false,
+    tocLevel: number = 0,
+    baseUrl: string = '',
+    bookUrl: string = '',
+    index: number = 0,
+    isVip: boolean = false,
+    isPay: boolean = false,
+    resourceUrl: string | null = null,
+    tag: string | null = null,
+    wordCount: string | null = null,
+    start: number | null = null,
+    end: number | null = null,
+    startFragmentId: string | null = null,
+    endFragmentId: string | null = null,
+    variable: string | null = null,
+    reviewImg: string | null = null,
+    endPos: number = 0,
+  ) {
+    this.url = url;
+    this.title = title;
+    this.isVolume = isVolume;
+    this.tocLevel = tocLevel;
+    this.baseUrl = baseUrl;
+    this.bookUrl = bookUrl;
+    this.index = index;
+    this.isVip = isVip;
+    this.isPay = isPay;
+    this.resourceUrl = resourceUrl;
+    this.tag = tag;
+    this.wordCount = wordCount;
+    this.start = start;
+    this.end = end;
+    this.startFragmentId = startFragmentId;
+    this.endFragmentId = endFragmentId;
+    this.variable = variable;
+    this.reviewImg = reviewImg;
+    this.endPos = endPos;
+  }
+
+  // ---------------- 合并自搜索侧切片（上游 BookChapter.kt 的同名方法） ----------------
+
+  /**
+   * 上游 `BookChapter.getDisplayTitle`。与上游的唯一差别：正则超时后「落库禁用规则」的
+   * 分支不在实体层（本端规则超时由 utils/RegexDeadlineSequence 的截止时间承担），异常直接抛出。
+   */
+  getDisplayTitle(
+    replaceRules: ReplaceRule[] | null = null,
+    useReplace: boolean = true,
+    chineseConvert: boolean = true,
+    chineseConverterType: number = 0,
+  ): string {
+    let displayTitle: string = replaceRegexAll(this.title, RN_PATTERN, "");
+    if (chineseConvert) {
+      if (chineseConverterType === 1) {
+        displayTitle = ChineseUtils.t2s(displayTitle);
+      } else if (chineseConverterType === 2) {
+        displayTitle = ChineseUtils.s2t(displayTitle);
+      }
+    }
+    if (useReplace && replaceRules !== null) {
+      for (const item of replaceRules) {
+        if (item.pattern.length > 0) {
+          const mDisplayTitle: string = item.isRegex
+            ? replaceRegexAll(displayTitle, item.pattern, item.replacement)
+            : replaceLiteralAll(displayTitle, item.pattern, item.replacement);
+          if (isNotBlank(mDisplayTitle)) {
+            displayTitle = mDisplayTitle;
+          }
+        }
+      }
+    }
+    return displayTitle;
+  }
+
+  /** 上游 `BookChapter.getFileName(suffix)`：`%05d-md5(title).suffix` */
+  getFileName(suffix: string = "nb"): string {
+    return pad5(this.index) + "-" + md5Encode16(this.title) + "." + suffix;
+  }
 
   /**
    * 写入章节变量，返回语义对齐上游 RuleDataInterface.putVariable：
