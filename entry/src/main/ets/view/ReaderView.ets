@@ -79,6 +79,8 @@ export struct ReaderView {
   @State pages: ReaderPage[] = [];
   @State pageIndex: number = 0;
   private areaWidthPx: number = 0;
+  /** 进入阅读页的时间，退出时结算阅读时长 */
+  private enterTimeMs: number = 0;
   private areaHeightPx: number = 0;
   @State toast: string = '';
 
@@ -86,6 +88,7 @@ export struct ReaderView {
   private tocSource: ChapterDataSource = new ChapterDataSource();
 
   aboutToAppear(): void {
+    this.enterTimeMs = Date.now();
     this.initReader();
   }
 
@@ -397,6 +400,10 @@ export struct ReaderView {
 
   private async exitReader(): Promise<void> {
     await this.saveProgress();
+    if (this.enterTimeMs > 0) {
+      await AppServices.books.addReadTime(this.book.bookUrl, Date.now() - this.enterTimeMs);
+      this.enterTimeMs = 0;
+    }
     this.onExit();
   }
 

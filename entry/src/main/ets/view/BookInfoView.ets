@@ -55,6 +55,21 @@ export struct BookInfoView {
     return COVER_COLORS[index];
   }
 
+  /** 累计阅读时长文案 */
+  private readTimeText(): string {
+    const ms: number = this.book.readTime;
+    if (ms <= 0) {
+      return '';
+    }
+    const minutes: number = Math.floor(ms / 60000);
+    if (minutes < 60) {
+      return '累计阅读 ' + Math.max(minutes, 1).toString() + ' 分钟';
+    }
+    const hours: number = Math.floor(minutes / 60);
+    const rest: number = minutes % 60;
+    return '累计阅读 ' + hours.toString() + ' 小时' + (rest > 0 ? ' ' + rest.toString() + ' 分钟' : '');
+  }
+
   private authorText(): string {
     return this.book.author.length > 0 ? this.book.author : '佚名';
   }
@@ -189,7 +204,13 @@ export struct BookInfoView {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .margin({ top: 6 })
-        Text(this.chapterCountText())
+        if (this.readTimeText().length > 0) {
+        Text(this.readTimeText())
+          .fontSize(12)
+          .fontColor(this.colors().subText)
+          .margin({ top: 2 })
+      }
+      Text(this.chapterCountText())
           .width('100%')
           .fontSize(12)
           .fontColor(this.colors().subText)

@@ -5,7 +5,7 @@ import { Logger } from '../common/Logger';
 
 /** books 表全部业务列，读取时按列名取值 */
 const COLUMNS: string = 'id, name, author, book_url, origin_type, cover_path, latest_chapter_title, ' +
-  'total_chapter_num, dur_chapter_index, dur_chapter_pos, dur_chapter_time, add_time, group_id, order_num';
+  'total_chapter_num, dur_chapter_index, dur_chapter_pos, dur_chapter_time, add_time, group_id, order_num, read_time';
 
 const SQL_QUERY_ALL: string = 'SELECT ' + COLUMNS + ' FROM books ORDER BY order_num ASC, add_time DESC';
 
@@ -16,11 +16,11 @@ const SQL_QUERY_ID_BY_URL: string = 'SELECT id FROM books WHERE book_url = ?';
 /** book_url 唯一，重复导入时覆盖旧记录，与 Android 侧 OnConflictStrategy.REPLACE 一致 */
 const SQL_INSERT: string = 'INSERT OR REPLACE INTO books(name, author, book_url, origin_type, cover_path, ' +
   'latest_chapter_title, total_chapter_num, dur_chapter_index, dur_chapter_pos, dur_chapter_time, add_time, ' +
-  'group_id, order_num) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  'group_id, order_num, read_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
 const SQL_UPDATE: string = 'UPDATE books SET name = ?, author = ?, origin_type = ?, cover_path = ?, ' +
   'latest_chapter_title = ?, total_chapter_num = ?, dur_chapter_index = ?, dur_chapter_pos = ?, ' +
-  'dur_chapter_time = ?, add_time = ?, group_id = ?, order_num = ? WHERE book_url = ?';
+  'dur_chapter_time = ?, add_time = ?, group_id = ?, order_num = ?, read_time = ? WHERE book_url = ?';
 
 const SQL_UPDATE_PROGRESS: string = 'UPDATE books SET dur_chapter_index = ?, dur_chapter_pos = ?, ' +
   'dur_chapter_time = ? WHERE book_url = ?';
@@ -54,7 +54,8 @@ export class BookRepositoryImpl implements BookRepository {
         book.durChapterTime,
         book.addTime,
         book.groupId,
-        book.orderNum
+        book.orderNum,
+        book.readTime
       ]);
       return await this.queryIdByUrl(book.bookUrl);
     } catch (err) {
@@ -78,6 +79,7 @@ export class BookRepositoryImpl implements BookRepository {
         book.addTime,
         book.groupId,
         book.orderNum,
+        book.readTime,
         book.bookUrl
       ]);
     } catch (err) {
@@ -136,6 +138,19 @@ export class BookRepositoryImpl implements BookRepository {
     }
   }
 
+  /** 累加阅读时长（毫秒） */
+  async addReadTime(bookUrl: string, millis: number): Promise<void> {
+    if (millis <= 0) {
+      return;
+    }
+    try {
+      await this.store.executeSql(
+        'UPDATE books SET read_time = COALESCE(read_time, 0) + ? WHERE book_url = ?', [millis, bookUrl]);
+    } catch (err) {
+      Logger.error('addReadTime failed: ' + (err as Error).message);
+    }
+  }
+
   async updateProgress(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<void> {
     try {
       await this.store.executeSql(SQL_UPDATE_PROGRESS, [chapterIndex, chapterPos, Date.now(), bookUrl]);
@@ -185,6 +200,7 @@ export class BookRepositoryImpl implements BookRepository {
     book.addTime = resultSet.getLong(resultSet.getColumnIndex('add_time'));
     book.groupId = resultSet.getLong(resultSet.getColumnIndex('group_id'));
     book.orderNum = resultSet.getLong(resultSet.getColumnIndex('order_num'));
+    book.readTime = resultSet.getLong(resultSet.getColumnIndex('read_time'));
     return book;
   }
 }

@@ -88,6 +88,12 @@ export class DbHelper {
       await store.executeSql(SQL_CREATE_BOOKMARKS);
       await store.executeSql(SQL_CREATE_BOOK_GROUPS);
       await store.executeSql(SQL_CREATE_TXT_TOC_RULES);
+      // 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，重复执行会抛错，忽略即可
+      try {
+        await store.executeSql('ALTER TABLE books ADD COLUMN read_time INTEGER DEFAULT 0');
+      } catch (err) {
+        Logger.info('books.read_time 已存在，跳过');
+      }
       if (store.version !== Constants.DB_VERSION) {
         store.version = Constants.DB_VERSION;
       }

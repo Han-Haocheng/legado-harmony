@@ -14,5 +14,8 @@ export interface BookRepository {
 
   queryByUrl(bookUrl: string): Promise<Book | null>;
 
+  /** 累加阅读时长（毫秒） */
+  addReadTime(bookUrl: string, millis: number): Promise<void>;
+
   updateProgress(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<void>;
 }

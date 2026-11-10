@@ -28,6 +28,8 @@ export struct BookshelfView {
   onToggleLayout: () => void = () => {};
   onPickSort: (mode: number) => void = () => {};
   onOpenInfo: (book: Book) => void = () => {};
+  onOpenSearch: () => void = () => {};
+  onOpenTocRules: () => void = () => {};
   onEditBook: (book: Book) => void = () => {};
 
   private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
@@ -209,26 +211,39 @@ export struct BookshelfView {
           .fontWeight(FontWeight.Bold)
           .fontColor(this.colors.text)
         Blank()
-        Button('备份')
+        Button('更多')
           .fontSize(14)
           .height(36)
           .backgroundColor(this.colors.surface)
           .fontColor(this.colors.text)
           .margin({ right: 8 })
-          .accessibilityText('备份与恢复')
-          .onClick(() => {
-            this.onBackup();
-          })
-        Button('净化')
-          .fontSize(14)
-          .height(36)
-          .backgroundColor(this.colors.surface)
-          .fontColor(this.colors.text)
-          .margin({ right: 8 })
-          .accessibilityText('替换净化规则')
-          .onClick(() => {
-            this.onOpenReplace();
-          })
+          .accessibilityText('更多操作')
+          .bindMenu([
+            {
+              value: '搜索书架',
+              action: () => {
+                this.onOpenSearch();
+              }
+            },
+            {
+              value: '备份与恢复',
+              action: () => {
+                this.onBackup();
+              }
+            },
+            {
+              value: '替换净化',
+              action: () => {
+                this.onOpenReplace();
+              }
+            },
+            {
+              value: 'TXT 分章规则',
+              action: () => {
+                this.onOpenTocRules();
+              }
+            }
+          ])
         Button('导入')
           .fontSize(14)
           .height(36)

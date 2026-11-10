@@ -30,6 +30,8 @@ export class Book {
   groupId: number = 0;
   /** 排序权重 */
   orderNum: number = 0;
+  /** 累计阅读时长（毫秒） */
+  readTime: number = 0;
 
   static copyOf(other: Book): Book {
     const book = new Book();
@@ -47,6 +49,7 @@ export class Book {
     book.addTime = other.addTime;
     book.groupId = other.groupId;
     book.orderNum = other.orderNum;
+    book.readTime = other.readTime;
     return book;
   }
 }
