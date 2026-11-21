@@ -26,3 +26,4 @@ cmp/**/build/
 cmp/.gradle/
 cmp/shared/build/
 *.o
+**/.gradle
