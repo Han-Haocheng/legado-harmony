@@ -839,7 +839,381 @@ static napi_value RuntimeStats(napi_env env, napi_callback_info info) {
     return o;
 }
 
+
+/* ======================================================================== */
+/* L3 host-callback probe (B): JS -> QuickJS C function -> napi_call_function
+ * -> ArkTS, on the same thread. Additive and compiled out with
+ * -DBRIDGE_HOST_PROBE=0. Nothing below is used by the production paths. */
+/* ======================================================================== */
+
+#ifndef BRIDGE_HOST_PROBE
+#define BRIDGE_HOST_PROBE 1
+#endif
+
+#if BRIDGE_HOST_PROBE
+
+typedef struct HostProbe {
+    napi_env env;          /* env of the NAPI call that armed the probe */
+    napi_ref fn_ref;       /* the ArkTS function to call from JS */
+    int tid;               /* thread that armed it */
+    int cb_count;          /* how many times JS called the C function */
+    int getref_status;     /* napi_status of napi_get_reference_value */
+    int arg_status;        /* napi_status of napi_create_string_utf8 */
+    int call_status;       /* napi_status of napi_call_function */
+    char cb_arg[256];      /* argument JS passed in, truncated copy for logging */
+    char cb_result[512];   /* what ArkTS returned, truncated copy for logging */
+    char *cb_arg_full;     /* owned: full argument actually forwarded to ArkTS */
+    char *cb_result_full;  /* owned: full return value actually handed back to JS */
+    size_t cb_arg_len;
+    size_t cb_result_len;
+    char error[160];
+} HostProbe;
+
+/* Thread-local: the C function runs on the same thread as the eval that armed us. */
+static __thread HostProbe *t_probe = NULL;
+/* Which env/thread ran napi module Init (one per ArkTS runtime: main, each worker). */
+static __thread napi_env t_init_env = NULL;
+static __thread int t_init_tid = 0;
+static napi_env g_last_init_env = NULL;
+static int g_last_init_tid = 0;
+
+/* Cross-thread probe state: armed on thread A, invoked from thread B. */
+static napi_env g_cross_env = NULL;
+static napi_ref g_cross_ref = NULL;
+static int g_cross_tid = 0;
+
+static int probe_tid(void) {
+    return (int)syscall(SYS_gettid);
+}
+
+static void probe_set_error(HostProbe *p, const char *fmt, int a) {
+    snprintf(p->error, sizeof(p->error), fmt, a);
+}
+
+/* The QuickJS C function JS sees as __arktsCall(x). It re-enters ArkTS through
+ * napi_call_function using the env captured when the probe was armed. */
+static JSValue host_probe_js_call(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    HostProbe *p = t_probe;
+    if (p == NULL || p->fn_ref == NULL || p->env == NULL) {
+        return JS_NewString(ctx, "ERR:probe-not-armed");
+    }
+    p->cb_count++;
+
+    JSValue argv0 = (argc > 0) ? argv[0] : JS_UNDEFINED;
+    char *arg = js_to_cstr(ctx, argv0, "");
+    if (p->cb_arg_full != NULL) free(p->cb_arg_full);
+    p->cb_arg_full = arg;   /* full, owned until the NAPI call returns */
+    p->cb_arg_len = arg != NULL ? strlen(arg) : 0;
+    snprintf(p->cb_arg, sizeof(p->cb_arg), "%s", arg != NULL ? arg : "");
+
+    napi_value fn = NULL;
+    napi_status s = napi_get_reference_value(p->env, p->fn_ref, &fn);
+    p->getref_status = (int)s;
+    if (s != napi_ok) {
+        probe_set_error(p, "napi_get_reference_value status=%d", (int)s);
+        snprintf(p->cb_result, sizeof(p->cb_result), "%s", p->error);
+        return JS_NewString(ctx, p->error);
+    }
+
+    napi_value argn = NULL;
+    s = napi_create_string_utf8(p->env, p->cb_arg_full != NULL ? p->cb_arg_full : "",
+                                NAPI_AUTO_LENGTH, &argn);
+    p->arg_status = (int)s;
+    if (s != napi_ok) {
+        probe_set_error(p, "napi_create_string_utf8 status=%d", (int)s);
+        snprintf(p->cb_result, sizeof(p->cb_result), "%s", p->error);
+        return JS_NewString(ctx, p->error);
+    }
+
+    napi_value recv = NULL;
+    napi_get_undefined(p->env, &recv);
+    napi_value args[1];
+    args[0] = argn;
+    napi_value ret = NULL;
+    s = napi_call_function(p->env, recv, fn, 1, args, &ret);
+    p->call_status = (int)s;
+    if (s != napi_ok) {
+        bool pending = false;
+        napi_is_exception_pending(p->env, &pending);
+        probe_set_error(p, "napi_call_function status=%d", (int)s);
+        snprintf(p->cb_result, sizeof(p->cb_result), "%s pendingException=%d", p->error, (int)pending);
+        if (pending) {
+            napi_value exc = NULL;
+            if (napi_get_and_clear_last_exception(p->env, &exc) == napi_ok && exc != NULL) {
+                char *es = napi_take_string(p->env, exc);
+                if (es != NULL) {
+                    size_t used = strlen(p->cb_result);
+                    snprintf(p->cb_result + used, sizeof(p->cb_result) - used, " exc=%s", es);
+                    free(es);
+                }
+            }
+        }
+        return JS_NewString(ctx, p->cb_result);
+    }
+
+    char *rs = napi_take_string(p->env, ret);
+    if (p->cb_result_full != NULL) free(p->cb_result_full);
+    p->cb_result_full = rs;  /* full, owned until the NAPI call returns */
+    p->cb_result_len = rs != NULL ? strlen(rs) : 0;
+    snprintf(p->cb_result, sizeof(p->cb_result), "%s", rs != NULL ? rs : "");
+    return JS_NewString(ctx, rs != NULL ? rs : "");
+}
+
+/* Install __arktsCall into the engine's global object (overwrites previous). */
+static int probe_install_cfunc(JsEngine *e) {
+    JSContext *ctx = e->ctx;
+    JSValue fn = JS_NewCFunction(ctx, host_probe_js_call, "__arktsCall", 1);
+    if (JS_IsException(fn)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        return -1;
+    }
+    JSValue global = JS_GetGlobalObject(ctx);
+    int rc = JS_SetPropertyStr(ctx, global, "__arktsCall", fn); /* takes ownership of fn */
+    JS_FreeValue(ctx, global);
+    return rc < 0 ? -1 : 0;
+}
+
+static void host_probe_free(HostProbe *p) {
+    if (p == NULL) return;
+    if (p->cb_arg_full != NULL) free(p->cb_arg_full);
+    if (p->cb_result_full != NULL) free(p->cb_result_full);
+    free(p);
+}
+
+static napi_value host_probe_result_to_napi(napi_env env, HostProbe *p, EvalOut *out, int handle) {
+    napi_value o;
+    napi_create_object(env, &o);
+    set_int(env, o, "handle", handle);
+    set_bool(env, o, "ok", out->ok);
+    set_int(env, o, "tid", p->tid);
+    set_int(env, o, "initTid", t_init_tid);
+    set_int(env, o, "lastInitTid", g_last_init_tid);
+    set_bool(env, o, "initEnvMatch", p->env == t_init_env);
+    set_bool(env, o, "envIsLastInit", p->env == g_last_init_env);
+    set_int(env, o, "cbCount", p->cb_count);
+    set_int(env, o, "getrefStatus", p->getref_status);
+    set_int(env, o, "argStatus", p->arg_status);
+    set_int(env, o, "callStatus", p->call_status);
+    set_str(env, o, "cbArg", p->cb_arg);
+    set_int(env, o, "cbArgLen", (int64_t)p->cb_arg_len);
+    set_str(env, o, "cbResult", p->cb_result);
+    set_int(env, o, "cbResultLen", (int64_t)p->cb_result_len);
+    set_str(env, o, "probeError", p->error);
+    set_str(env, o, "value", out->value != NULL ? out->value : "");
+    set_str(env, o, "valueKind", out->value_kind != NULL ? out->value_kind : "");
+    set_bool(env, o, "interrupted", out->interrupted);
+    set_double(env, o, "elapsedMs", out->elapsed_ms);
+    set_int(env, o, "interruptCount", out->interrupt_count);
+    set_str(env, o, "errorName", out->error_name != NULL ? out->error_name : "");
+    set_str(env, o, "errorMessage", out->error_message != NULL ? out->error_message : "");
+    set_str(env, o, "errorStack", out->error_stack != NULL ? out->error_stack : "");
+    return o;
+}
+
+/* hostProbeEval(handle, fn, source, timeoutMs) -> object
+ * Arms fn as the ArkTS callback, installs __arktsCall(x) into the JS global
+ * object of the runtime, then evaluates source (which may call __arktsCall). */
+static napi_value HostProbeEval(napi_env env, napi_callback_info info) {
+    size_t argc = 4;
+    napi_value argv[4] = {NULL, NULL, NULL, NULL};
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    int32_t handle = napi_take_int32(env, argv[0], 0);
+    char *source = napi_take_string(env, argv[2]);
+    double timeout_ms = napi_take_double(env, argv[3], 5000.0);
+    napi_valuetype fn_type = napi_undefined;
+    if (argv[1] != NULL) napi_typeof(env, argv[1], &fn_type);
+
+    HostProbe *p = (HostProbe *)calloc(1, sizeof(HostProbe));
+    EvalOut out;
+    if (p == NULL) {
+        napi_value o;
+        napi_create_object(env, &o);
+        set_bool(env, o, "ok", 0);
+        set_str(env, o, "errorName", "ProbeError");
+        set_str(env, o, "errorMessage", "out of memory");
+        if (source != NULL) free(source);
+        return o;
+    }
+    p->env = env;
+    p->tid = probe_tid();
+    p->getref_status = -1;
+    p->arg_status = -1;
+    p->call_status = -1;
+
+    pthread_mutex_lock(&g_lock);
+    JsEngine *e = engine_find(handle);
+    pthread_mutex_unlock(&g_lock);
+
+    if (e == NULL || e->ctx == NULL || fn_type != napi_function || source == NULL) {
+        eval_out_init(&out);
+        out.error_name = xstrdup("ProbeError");
+        out.error_message = xstrdup(e == NULL || e->ctx == NULL ? "runtime not found" : (fn_type != napi_function ? "fn is not a function" : "invalid source"));
+        out.error_stack = xstrdup("");
+        napi_value o = host_probe_result_to_napi(env, p, &out, handle);
+        eval_out_free(&out);
+        host_probe_free(p);
+        if (source != NULL) free(source);
+        return o;
+    }
+
+    napi_status rs = napi_create_reference(env, argv[1], 1, &p->fn_ref);
+    if (rs != napi_ok) {
+        eval_out_init(&out);
+        out.error_name = xstrdup("ProbeError");
+        out.error_message = xstrdup("napi_create_reference failed");
+        out.error_stack = xstrdup("");
+        napi_value o = host_probe_result_to_napi(env, p, &out, handle);
+        eval_out_free(&out);
+        host_probe_free(p);
+        free(source);
+        return o;
+    }
+
+    if (probe_install_cfunc(e) < 0) {
+        napi_delete_reference(env, p->fn_ref);
+        p->fn_ref = NULL;
+        eval_out_init(&out);
+        out.error_name = xstrdup("ProbeError");
+        out.error_message = xstrdup("JS_NewCFunction failed");
+        out.error_stack = xstrdup("");
+        napi_value o = host_probe_result_to_napi(env, p, &out, handle);
+        eval_out_free(&out);
+        host_probe_free(p);
+        free(source);
+        return o;
+    }
+
+    HostProbe *prev = t_probe;
+    t_probe = p;
+    engine_eval(e, source, NULL, timeout_ms, "<host-probe>", &out);
+    t_probe = prev;
+
+    napi_value o = host_probe_result_to_napi(env, p, &out, handle);
+    eval_out_free(&out);
+    if (p->fn_ref != NULL) napi_delete_reference(env, p->fn_ref);
+    host_probe_free(p);
+    free(source);
+    return o;
+}
+
+/* hostProbeInfo() -> object {tid, initTid, lastInitTid, initEnvMatch} */
+static napi_value HostProbeInfo(napi_env env, napi_callback_info info) {
+    (void)info;
+    napi_value o;
+    napi_create_object(env, &o);
+    set_int(env, o, "tid", probe_tid());
+    set_int(env, o, "initTid", t_init_tid);
+    set_int(env, o, "lastInitTid", g_last_init_tid);
+    set_bool(env, o, "initEnvMatch", env == t_init_env);
+    set_bool(env, o, "envIsLastInit", env == g_last_init_env);
+    set_bool(env, o, "hasModuleEnv", t_init_env != NULL);
+    return o;
+}
+
+/* hostProbeCaptureEnv(fn) -> boolean
+ * Saves (env, fn) for the cross-thread test. Must be called on the thread whose
+ * env you want to misuse later. */
+static napi_value HostProbeCaptureEnv(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value argv[1] = {NULL};
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    napi_valuetype t = napi_undefined;
+    if (argv[0] != NULL) napi_typeof(env, argv[0], &t);
+    napi_value result;
+    if (t != napi_function) {
+        napi_get_boolean(env, false, &result);
+        return result;
+    }
+    if (g_cross_ref != NULL && g_cross_env != NULL) {
+        napi_delete_reference(g_cross_env, g_cross_ref);
+    }
+    g_cross_env = env;
+    g_cross_ref = NULL;
+    g_cross_tid = probe_tid();
+    napi_create_reference(env, argv[0], 1, &g_cross_ref);
+    napi_get_boolean(env, true, &result);
+    return result;
+}
+
+/* hostProbeCrossEnv(handle, source) -> object
+ * Calls the ArkTS function captured by hostProbeCaptureEnv using its own env,
+ * from whatever thread this runs on. Expected to fail or abort: the point is
+ * to record the concrete behaviour. */
+static napi_value HostProbeCrossEnv(napi_env env, napi_callback_info info) {
+    size_t argc = 2;
+    napi_value argv[2] = {NULL, NULL};
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    int32_t handle = napi_take_int32(env, argv[0], 0);
+    char *source = napi_take_string(env, argv[1]);
+
+    napi_value o;
+    napi_create_object(env, &o);
+    set_int(env, o, "currentTid", probe_tid());
+    set_int(env, o, "capturedTid", g_cross_tid);
+    set_bool(env, o, "envIsCurrent", env == g_cross_env);
+    set_bool(env, o, "armed", g_cross_ref != NULL && g_cross_env != NULL);
+
+    pthread_mutex_lock(&g_lock);
+    JsEngine *e = engine_find(handle);
+    pthread_mutex_unlock(&g_lock);
+    if (e == NULL || e->ctx == NULL || g_cross_ref == NULL || g_cross_env == NULL) {
+        set_bool(env, o, "ok", 0);
+        set_str(env, o, "errorMessage", "precondition failed");
+        if (source != NULL) free(source);
+        return o;
+    }
+
+    /* Install a C function that uses the *captured* env instead of the current one. */
+    HostProbe *p = (HostProbe *)calloc(1, sizeof(HostProbe));
+    if (p == NULL) {
+        set_bool(env, o, "ok", 0);
+        set_str(env, o, "errorMessage", "out of memory");
+        free(source);
+        return o;
+    }
+    p->env = g_cross_env;   /* deliberate: foreign env */
+    p->fn_ref = g_cross_ref;
+    p->tid = probe_tid();
+
+    EvalOut out;
+    eval_out_init(&out);
+    if (probe_install_cfunc(e) < 0) {
+        out.error_name = xstrdup("ProbeError");
+        out.error_message = xstrdup("JS_NewCFunction failed");
+        out.error_stack = xstrdup("");
+    } else {
+        HostProbe *prev = t_probe;
+        t_probe = p;
+        engine_eval(e, source != NULL ? source : "__arktsCall('cross')", NULL, 3000.0, "<host-probe-cross>", &out);
+        t_probe = prev;
+    }
+
+    set_bool(env, o, "ok", out.ok);
+    set_int(env, o, "cbCount", p->cb_count);
+    set_int(env, o, "getrefStatus", p->getref_status);
+    set_str(env, o, "cbResult", p->cb_result);
+    set_str(env, o, "probeError", p->error);
+    set_str(env, o, "value", out.value != NULL ? out.value : "");
+    set_str(env, o, "errorName", out.error_name != NULL ? out.error_name : "");
+    set_str(env, o, "errorMessage", out.error_message != NULL ? out.error_message : "");
+    eval_out_free(&out);
+    host_probe_free(p);
+    if (source != NULL) free(source);
+    return o;
+}
+
+#endif /* BRIDGE_HOST_PROBE */
+
 static napi_value Init(napi_env env, napi_value exports) {
+#if BRIDGE_HOST_PROBE
+    /* Remember which ArkTS runtime (thread) this module instance belongs to. The
+     * main thread and every worker each get their own Init/env. */
+    t_init_env = env;
+    t_init_tid = (int)syscall(SYS_gettid);
+    g_last_init_env = env;
+    g_last_init_tid = t_init_tid;
+#endif
     napi_property_descriptor desc[] = {
         {"buildInfo", NULL, BuildInfo, NULL, NULL, NULL, napi_default, NULL},
         {"currentTid", NULL, CurrentTid, NULL, NULL, NULL, napi_default, NULL},
@@ -851,6 +1225,12 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"setHostObject", NULL, SetHostObject, NULL, NULL, NULL, napi_default, NULL},
         {"hostObjectNames", NULL, HostObjectNames, NULL, NULL, NULL, napi_default, NULL},
         {"runtimeStats", NULL, RuntimeStats, NULL, NULL, NULL, napi_default, NULL},
+#if BRIDGE_HOST_PROBE
+        {"hostProbeEval", NULL, HostProbeEval, NULL, NULL, NULL, napi_default, NULL},
+        {"hostProbeInfo", NULL, HostProbeInfo, NULL, NULL, NULL, napi_default, NULL},
+        {"hostProbeCaptureEnv", NULL, HostProbeCaptureEnv, NULL, NULL, NULL, napi_default, NULL},
+        {"hostProbeCrossEnv", NULL, HostProbeCrossEnv, NULL, NULL, NULL, napi_default, NULL},
+#endif
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

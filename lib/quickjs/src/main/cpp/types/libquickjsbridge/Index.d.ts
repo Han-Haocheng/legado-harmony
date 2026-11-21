@@ -66,3 +66,70 @@ export const evaluate: (source: string, timeoutMs: number) => JsEvalResult;
 export const setHostObject: (handle: number, name: string, callbacks: JsHostCallbacks) => boolean;
 export const hostObjectNames: (handle: number) => string[];
 export const runtimeStats: (handle: number) => JsRuntimeStats;
+/**
+ * L3 host-callback probe (B). Compiled out when BRIDGE_HOST_PROBE=0.
+ * Arms `fn` as an ArkTS callback reachable from JS as __arktsCall(x); every
+ * invocation re-enters ArkTS through napi_call_function on the calling thread.
+ */
+export interface HostProbeResult {
+  handle: number;
+  ok: boolean;
+  /** OS thread id that ran the eval and therefore the ArkTS callback. */
+  tid: number;
+  /** Thread id that ran napi module Init for this ArkTS runtime. */
+  initTid: number;
+  lastInitTid: number;
+  /** env captured by the NAPI call equals the env from Init on this thread. */
+  initEnvMatch: boolean;
+  /** env equals the most recent module Init in the process (any thread). */
+  envIsLastInit: boolean;
+  cbCount: number;
+  getrefStatus: number;
+  argStatus: number;
+  callStatus: number;
+  cbArg: string;
+  cbArgLen: number;
+  cbResult: string;
+  cbResultLen: number;
+  probeError: string;
+  value: string;
+  valueKind: string;
+  interrupted: boolean;
+  elapsedMs: number;
+  interruptCount: number;
+  errorName: string;
+  errorMessage: string;
+  errorStack: string;
+}
+
+export interface HostProbeInfo {
+  tid: number;
+  initTid: number;
+  lastInitTid: number;
+  initEnvMatch: boolean;
+  envIsLastInit: boolean;
+  hasModuleEnv: boolean;
+}
+
+export interface HostProbeCrossResult {
+  currentTid: number;
+  capturedTid: number;
+  envIsCurrent: boolean;
+  armed: boolean;
+  ok: boolean;
+  cbCount: number;
+  getrefStatus: number;
+  cbResult: string;
+  probeError: string;
+  value: string;
+  errorName: string;
+  errorMessage: string;
+}
+
+export const hostProbeEval: (
+  handle: number, fn: (x: string) => string, source: string, timeoutMs: number
+) => HostProbeResult;
+export const hostProbeInfo: () => HostProbeInfo;
+export const hostProbeCaptureEnv: (fn: (x: string) => string) => boolean;
+export const hostProbeCrossEnv: (handle: number, source: string) => HostProbeCrossResult;
+

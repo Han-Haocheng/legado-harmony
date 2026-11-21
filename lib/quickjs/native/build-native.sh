@@ -17,7 +17,10 @@ SDK="${SDK:-$REPO/.ohos-sdk/linux/26.0.0/native}"
 QJS_SRC="${QJS_SRC:-$REPO/.refs/jsengine-case/work/quickjs-2025-09-13}"
 CC="$SDK/llvm/bin/clang"
 TARGET=aarch64-linux-ohos
-CFLAGS="-target $TARGET --sysroot=$SDK/sysroot -D_GNU_SOURCE -DCONFIG_VERSION=\"2025-09-13\" -fPIC -O2"
+# BRIDGE_HOST_PROBE=1 compiles the L3 host-callback probe (JS -> C -> napi_call_function
+# -> ArkTS). Set BRIDGE_HOST_PROBE=0 for a production build without the probe exports.
+BRIDGE_HOST_PROBE="${BRIDGE_HOST_PROBE:-1}"
+CFLAGS="-target $TARGET --sysroot=$SDK/sysroot -D_GNU_SOURCE -DCONFIG_VERSION=\"2025-09-13\" -DBRIDGE_HOST_PROBE=$BRIDGE_HOST_PROBE -fPIC -O2"
 OUT="$MODULE"
 OBJ="$OUT/native/obj"
 

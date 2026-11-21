@@ -108,3 +108,92 @@ export function hostObjectNames(handle: number): string[] {
 export function runtimeStats(handle: number): JsRuntimeStats {
   return jsbridge.runtimeStats(handle) as JsRuntimeStats;
 }
+
+/* ------------------------------------------------------------------ L3 probe */
+
+/**
+ * Feature flag for the L3 host-callback probe (B).
+ * false = the probe wrappers throw and nothing reaches the native code, so the
+ * shipped app behaves exactly as before. The native half is additionally
+ * compiled out with -DBRIDGE_HOST_PROBE=0 in native/build-native.sh.
+ */
+export const HOST_PROBE_ENABLED: boolean = true;
+
+export interface HostProbeResult {
+  handle: number;
+  ok: boolean;
+  tid: number;
+  initTid: number;
+  lastInitTid: number;
+  initEnvMatch: boolean;
+  envIsLastInit: boolean;
+  cbCount: number;
+  getrefStatus: number;
+  argStatus: number;
+  callStatus: number;
+  cbArg: string;
+  cbArgLen: number;
+  cbResult: string;
+  cbResultLen: number;
+  probeError: string;
+  value: string;
+  valueKind: string;
+  interrupted: boolean;
+  elapsedMs: number;
+  interruptCount: number;
+  errorName: string;
+  errorMessage: string;
+  errorStack: string;
+}
+
+export interface HostProbeInfo {
+  tid: number;
+  initTid: number;
+  lastInitTid: number;
+  initEnvMatch: boolean;
+  envIsLastInit: boolean;
+  hasModuleEnv: boolean;
+}
+
+export interface HostProbeCrossResult {
+  currentTid: number;
+  capturedTid: number;
+  envIsCurrent: boolean;
+  armed: boolean;
+  ok: boolean;
+  cbCount: number;
+  getrefStatus: number;
+  cbResult: string;
+  probeError: string;
+  value: string;
+  errorName: string;
+  errorMessage: string;
+}
+
+/**
+ * Arms `fn` (an ArkTS function) as the JS-visible __arktsCall(x) and evaluates
+ * `source` on `handle`. Any __arktsCall(...) inside the script re-enters ArkTS
+ * on the same thread through napi_call_function.
+ */
+export function hostProbeEval(handle: number, fn: (x: string) => string, source: string,
+  timeoutMs: number): HostProbeResult {
+  if (!HOST_PROBE_ENABLED) {
+    throw new Error('host probe disabled');
+  }
+  return jsbridge.hostProbeEval(handle, fn, source, timeoutMs) as HostProbeResult;
+}
+
+export function hostProbeInfo(): HostProbeInfo {
+  return jsbridge.hostProbeInfo() as HostProbeInfo;
+}
+
+/** Saves (env, fn) of the calling thread for the deliberate cross-thread misuse test. */
+export function hostProbeCaptureEnv(fn: (x: string) => string): boolean {
+  return jsbridge.hostProbeCaptureEnv(fn);
+}
+
+/** Calls the captured ArkTS function with its own env from the current thread. */
+export function hostProbeCrossEnv(handle: number, source: string): HostProbeCrossResult {
+  return jsbridge.hostProbeCrossEnv(handle, source) as HostProbeCrossResult;
+}
+
