@@ -264,3 +264,50 @@
    ReadAloudAudioDownloadDao / CloudTtsEngineDao`，说明多角色数据层已有人在做；朗读侧按 §4 的 P3 顺序等它们齐，
    不要重复建表/建 DAO。
 5. 我没有改以上任何文件（都在我的文件域之外），只做记录。
+
+## 10. 朗读 UI（本波次：`ui/book/readaloud/**`，新建域）
+
+### 10.1 上游结构（15,869 行，实测）
+
+| 目录 | 行数 | 内容 | 本波次 |
+| --- | ---: | --- | --- |
+| `ui/book/readaloud/`（根） | 1,301 | `ReadAloudPlayerScreen` 773 · `ReadAloudPlayerCoordinator` 596 · `ReadAloudBarCapsule` 473 · `ReadAloudPlayerViewModel` 335 · `ReadAloudPlayerMorphHost` 307 · `ReadAloudVoiceSheet` 254 · `ReadAloudTimerSheet` 172 · `ReadAloudConfigIntentMapper` 145 · `ReadAloudPlayerContract` 108 · `ReadAloudShellHost` 72 · `PlayerThemeOverride` 65 · `ReadAloudSettingsUiState` 61 · `ReadAloudPlayerOverlayBus` 23 | 主干已搬（见 10.2）；胶囊/Morph/Coordinator 未搬 |
+| `player/` | 2,083 | 播放器页与协调器（Compose） | 同上，页面主干已搬 |
+| `cast/` | 6,924 | 多角色分配树、音色池、BGM 场景、正则角色、胶囊样式 | **未搬**（P3） |
+| `cloudtts/` | 2,886 | 云端 TTS 凭据与音色管理 | **未搬**（P3） |
+| `casting/` | 1,586 | 角色绑定/试听 | 仅搬「角色 -> 当前音色」一行绑定 |
+| `morph/` | 579 | 播放器形变动效 | **未搬**（纯动效） |
+| `cache/` | 510 | 听书缓存管理页 | **未搬**（下载区已有 store，页面后做） |
+
+### 10.2 本波次产物（`ui/book/readaloud/`）
+
+| 文件 | 行数 | 职责 | 上游对照 |
+| --- | ---: | --- | --- |
+| `ReadAloudContract.ets` | 173 | UiState / Intent / Effect | `ReadAloudPlayerContract.kt`(108) + `ReadAloudSettingsUiState.kt`(61) |
+| `ReadAloudDeps.ets` | 52 | UI 侧依赖注入点（voiceDao / castDao / httpSourceStore / chapterLoader / context） | Koin 注入点的鸿蒙对应物 |
+| `ReadAloudViewModel.ets` | 534 | 装载音色/角色/设置、意图分发、订阅会话与下载进度、能力探测 | `ReadAloudPlayerViewModel.kt`(335) |
+| `ReadAloudRouteScreen.ets` | 704 | 页面：能力横幅 / 播放控制 / 语速 / 定时 / 音色 / 角色 / 下载 | `ReadAloudPlayerScreen.kt`(773) + `ReadAloudVoiceSheet.kt`(254) + `ReadAloudTimerSheet.kt`(172) |
+
+能力边界在这个页面里的呈现（硬要求）：
+- 引擎是系统 TTS 且 `ReadAloud.capability().available === false` 时，顶部橙色横幅直接写出原因
+  （本 SDK 无系统语音合成 API）与可用路径（选 HTTP TTS 源 + 音色）；
+- 「播放」按钮 `enabled(s.foregroundAvailable)`，不可用时置灰并在下方写原因，**不放假开关**；
+- 音色列表里系统音色行显示「系统音色（本 SDK 不可用）」，选中它会被 VM 拒绝并 toast；
+- 数据层未接线时显示「数据层未接线」横幅并给出 `ReadAloudDeps.configure(...)` 的调用签名。
+
+### 10.3 接线（需要 Lead 在 `ui/main/` 与 `EntryAbility` 做，属别域）
+
+1. `MainNavKey.ets` 加 `export const ROUTE_READ_ALOUD: string = 'book/readaloud';` 与参数类
+   `ReadAloudRouteParam { bookUrl: string; bookTitle: string; autoPlay: boolean }`（或复用现有参数类）；
+2. `MainNavGraph.ets` 的 `routeName` 分派里加一支：
+   `ReadAloudRouteScreen({ bookUrl: param.bookUrl, bookTitle: param.bookTitle, autoPlay: param.autoPlay, onBack: onNavigateBack })`；
+3. `EntryAbility` 里调用
+   `ReadAloudDeps.shared().configure(new ReadAloudVoiceDaoImpl(store), new CastCharacterDaoImpl(store), httpStore, loader, context)`，
+   其中 `store = AppDatabase.getStore()`；`httpStore` 是 `HttpTtsSourceStore` 实现（`findById`），
+   `loader` 是章节正文来源。
+
+### 10.4 未搬（UI 侧）
+
+多角色分配树与音色池（cast/ 6,924）、云端 TTS 凭据页（cloudtts/ 2,886）、胶囊悬浮窗与 Morph 动效
+（ReadAloudBarCapsule 473 + morph 579 + PlayerMorphHost 307）、下载缓存管理页（cache/ 510）、
+播放器 Coordinator 的媒体会话/通知联动（596）。原因与优先级见 §4（P3）。
