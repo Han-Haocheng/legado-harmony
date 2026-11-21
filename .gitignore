@@ -27,3 +27,6 @@ cmp/.gradle/
 cmp/shared/build/
 *.o
 **/.gradle
+
+# KMP 测量工程的暂存副本（每轮测量会整体替换，不入库；探针 probe/、kspprobe/ 保留）
+kmp/shared/src/commonMain/kotlin/io/
