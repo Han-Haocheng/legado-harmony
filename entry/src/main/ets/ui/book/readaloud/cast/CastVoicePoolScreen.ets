@@ -1,0 +1,286 @@
+/**
+ * 音色池（按引擎分组的音色管理）。
+ *
+ * 上游对照：cast/VoicePoolScreen.kt 460 · cast/CastPoolTree.kt 177 ·
+ *   cast/CastPoolWidgets.kt 1,034（池树/成员行/启用与排除）。
+ * 数据：ReadAloudVoiceDao（表 read_aloud_voices：enabled / available / excluded 三态）。
+ *
+ * 三态语义照抄上游：
+ *   enabled  = 是否参与朗读候选；
+ *   available= 运行时是否可用（源的音色模型是否就绪）；
+ *   excluded = 用户主动排除（行保留，不进候选）。
+ * 本端 no-op 边界：系统音色恒不可用（本 SDK 无 TTS API），页面上按不可用渲染，不隐藏。
+ * 上游的「池分组/移池/试听」依赖 help/readaloud/cast（未移植），本页只做单音色级管理。
+ */
+import { ReadTheme } from '../../../../common/Constants';
+import { AppTheme, ThemeColors } from '../../../../view/Theme';
+import { AppModule } from '../../../../di/AppModule';
+import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
+import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
+import { Logger } from '../../../../utils/AppLog';
+
+@Component
+export struct CastVoicePoolScreen {
+  @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  @State voices: ReadAloudVoiceEntity[] = [];
+  @State ready: boolean = false;
+  @State loading: boolean = false;
+  onBack: () => void = () => {};
+
+  aboutToAppear(): void {
+    this.reload();
+  }
+
+  private colors(): ThemeColors {
+    return AppTheme.colorsOf(this.theme);
+  }
+
+  private toast(message: string): void {
+    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
+  }
+
+  private async reload(): Promise<void> {
+    const dao: ReadAloudVoiceDao | null = this.voiceDao();
+    this.ready = dao !== null;
+    if (dao === null) {
+      this.voices = [];
+      return;
+    }
+    this.loading = true;
+    try {
+      this.voices = await dao.getVoices();
+    } catch (e) {
+      Logger.error('CastVoicePool reload: ' + (e as Error).message);
+      this.toast('音色加载失败');
+    }
+    this.loading = false;
+  }
+
+  private engineLabel(voice: ReadAloudVoiceEntity): string {
+    if (voice.engineType === 'http') {
+      return 'HTTP 源 ' + voice.engineId;
+    }
+    if (voice.engineType === 'cloud_tts') {
+      return '云端引擎 ' + voice.engineId;
+    }
+    if (voice.engineType === 'system') {
+      return '系统音色（本 SDK 不可用）';
+    }
+    return voice.engineType;
+  }
+
+  private stateLabel(voice: ReadAloudVoiceEntity): string {
+    if (voice.excluded) {
+      return '已排除';
+    }
+    if (!voice.available) {
+      return '不可用';
+    }
+    if (!voice.enabled) {
+      return '已停用';
+    }
+    return '可用';
+  }
+
+  /** DAO 一律走 AppModule（UI 不 new 实现）。 */
+  private voiceDao(): ReadAloudVoiceDao | null {
+    try {
+      return AppModule.readAloudVoices;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private async save(voice: ReadAloudVoiceEntity): Promise<void> {
+    const dao: ReadAloudVoiceDao | null = this.voiceDao();
+    if (dao === null) {
+      this.toast('数据层未接线');
+      return;
+    }
+    voice.updatedAt = Date.now();
+    try {
+      await dao.upsertVoice(voice);
+      await this.reload();
+    } catch (e) {
+      Logger.error('CastVoicePool save: ' + (e as Error).message);
+      this.toast('保存失败');
+    }
+  }
+
+  private async toggleEnabled(voice: ReadAloudVoiceEntity, enabled: boolean): Promise<void> {
+    voice.enabled = enabled;
+    await this.save(voice);
+  }
+
+  private async toggleExcluded(voice: ReadAloudVoiceEntity, excluded: boolean): Promise<void> {
+    voice.excluded = excluded;
+    await this.save(voice);
+  }
+
+  private async remove(voice: ReadAloudVoiceEntity): Promise<void> {
+    const dao: ReadAloudVoiceDao | null = this.voiceDao();
+    if (dao === null) {
+      return;
+    }
+    if (voice.engineType === 'system') {
+      this.toast('系统音色行不可删除（仅记录）');
+      return;
+    }
+    try {
+      await dao.deleteVoice(voice);
+      await this.reload();
+      this.toast('已删除');
+    } catch (e) {
+      Logger.error('CastVoicePool remove: ' + (e as Error).message);
+      this.toast('删除失败');
+    }
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Button('返回')
+          .fontSize(14)
+          .height(36)
+          .backgroundColor(this.colors().surface)
+          .fontColor(this.colors().text)
+          .onClick(() => {
+            this.onBack();
+          })
+        Text('音色池')
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.colors().text)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+        Blank().width(56)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+
+      Scroll() {
+        Column({ space: 12 }) {
+          this.banner()
+          this.voiceCard()
+          Blank().height(24)
+        }
+        .width('100%')
+        .padding({ left: 12, right: 12, top: 8 })
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(this.colors().background)
+  }
+
+  @Builder
+  banner() {
+    Column({ space: 4 }) {
+      Text('音色池：按引擎分组的音色管理')
+        .fontSize(12)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.colors().text)
+        .width('100%')
+      Text('启用 = 进朗读候选；排除 = 用户主动排除（行保留）；不可用 = 源音色模型未就绪。')
+        .fontSize(10)
+        .fontColor(this.colors().subText)
+        .width('100%')
+      Text('试听与「移池」依赖未移植的 help/readaloud/cast，本页不提供，避免假成功。')
+        .fontSize(10)
+        .fontColor(this.colors().subText)
+        .width('100%')
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(this.colors().surface)
+    .borderRadius(10)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  voiceCard() {
+    Column({ space: 4 }) {
+      Row() {
+        Text('全部音色（' + this.voices.length.toString() + '）')
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.colors().text)
+          .layoutWeight(1)
+        if (this.loading) {
+          Text('加载中…')
+            .fontSize(10)
+            .fontColor(this.colors().subText)
+        }
+      }
+      .width('100%')
+      if (this.voices.length === 0) {
+        Text(this.ready ? '还没有音色。导入 HTTP TTS 源后会带出它的音色目录。'
+          : '数据层未接线：AppModule 未初始化')
+          .fontSize(11)
+          .fontColor(this.colors().subText)
+          .width('100%')
+      } else {
+        ForEach(this.voices, (item: ReadAloudVoiceEntity) => {
+          Column({ space: 4 }) {
+            Row() {
+              Column({ space: 2 }) {
+                Text(item.displayName.length > 0 ? item.displayName : item.id)
+                  .fontSize(13)
+                  .fontColor(item.available && !item.excluded
+                    ? this.colors().text : this.colors().subText)
+                Text(this.engineLabel(item) + ' · ' + this.stateLabel(item)
+                  + (item.speakerId.length > 0 ? (' · ' + item.speakerId) : ''))
+                  .fontSize(10)
+                  .fontColor(this.colors().subText)
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              if (item.engineType !== 'system') {
+                Text('删除')
+                  .fontSize(11)
+                  .fontColor('#B3261E')
+                  .onClick(() => {
+                    this.remove(item);
+                  })
+              }
+            }
+            .width('100%')
+            Row({ space: 12 }) {
+              Row({ space: 4 }) {
+                Text('启用')
+                  .fontSize(11)
+                  .fontColor(this.colors().text)
+                Toggle({ type: ToggleType.Switch, isOn: item.enabled })
+                  .onChange((isOn: boolean) => {
+                    this.toggleEnabled(item, isOn);
+                  })
+              }
+              Row({ space: 4 }) {
+                Text('排除')
+                  .fontSize(11)
+                  .fontColor(this.colors().text)
+                Toggle({ type: ToggleType.Switch, isOn: item.excluded })
+                  .onChange((isOn: boolean) => {
+                    this.toggleExcluded(item, isOn);
+                  })
+              }
+              Blank()
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .padding({ top: 8, bottom: 8 })
+          .border({ width: { bottom: 0.5 }, color: '#22000000' })
+          .alignItems(HorizontalAlign.Start)
+        }, (item: ReadAloudVoiceEntity) => item.id)
+      }
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(this.colors().surface)
+    .borderRadius(12)
+    .alignItems(HorizontalAlign.Start)
+  }
+}

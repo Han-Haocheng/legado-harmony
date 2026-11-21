@@ -1,5 +1,15 @@
-import { ReadTheme } from '../../../common/Constants';
-import { AppTheme, ThemeColors } from '../../../view/Theme';
+import { ThemeColors } from '../../../view/Theme';
+import { AppConfigStore } from '../../../help/config/AppConfigStore';
+import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
+import { ColorScheme } from '../../theme/ColorScheme';
+import { GR_COLOR_SCHEME } from '../../theme/colorScheme/GRColorScheme';
+import { ThemeEngine } from '../../theme/ThemeEngine';
+import { ThemeResolver } from '../../theme/ThemeResolver';
+import { AdaptivePadding } from '../../theme/AdaptivePadding';
+import { LegadoTypography } from '../../theme/Typography';
+
+/** 字体梯度只建一次（上游 LegadoTheme 也是整棵树建一次） */
+const TYPO: LegadoTypography = LegadoTypography.material3();
 
 /**
  * 设置界面控件集 —— 上游 ui/widget/components/ 的 ArkUI 对应物。
@@ -31,22 +41,68 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
  */
 
 /**
- * 设置界面取色口。上游读 LegadoTheme.colorScheme；鸿蒙端复用现有 view/Theme.ets 的色板
- * （深色取 ReadTheme.DARK）。主题体系落地后改为读 ThemeSettings。
+ * 设置界面取色口。上游读 LegadoTheme.colorScheme（material3 的 47 个角色）。
+ * 现在接的是 ui/theme/ 的 ThemeEngine：appTheme 选预设、isPureBlack 压黑、themeMode 决定明暗。
+ * 主题设置缺失/未装配时退回 view/Theme.ets 的旧色板，保证界面永远有颜色。
  */
 export class SettingsTheme {
-  private static darkMode: boolean = false;
+  /** 系统是否深色（themeMode='0' 跟随系统时用；由 ConfigHost 从宿主 Context 的 colorMode 写入） */
+  private static systemDark: boolean = false;
 
+  static setSystemDark(dark: boolean): void {
+    SettingsTheme.systemDark = dark;
+  }
+
+  /** 兼容旧调用（显式指定深色 = 覆盖为深色），保留原名避免动 10 个页面 */
   static setDark(dark: boolean): void {
-    SettingsTheme.darkMode = dark;
+    SettingsTheme.systemDark = dark;
   }
 
   static isDark(): boolean {
-    return SettingsTheme.darkMode;
+    if (!AppConfigStore.initialized) {
+      return SettingsTheme.systemDark;
+    }
+    const themeMode: string = SettingsGateways.appShell.currentSettings.themeMode;
+    return ThemeResolver.resolveDarkTheme(themeMode, SettingsTheme.systemDark);
+  }
+
+  /** 解析结果的缓存：build() 里 colors() 会被调很多次，不能每次都重建 47 角色对象 */
+  private static cachedKey: string = '';
+  private static cachedColors: ThemeColors | null = null;
+
+  private static currentKey(): string {
+    if (!AppConfigStore.initialized) {
+      return 'uninit|' + (SettingsTheme.isDark() ? '1' : '0');
+    }
+    const theme = SettingsGateways.theme.currentSettings;
+    return theme.appTheme + '|' + (theme.isPureBlack ? '1' : '0') + '|' + (SettingsTheme.isDark() ? '1' : '0');
+  }
+
+  /** 当前生效的 Material 3 配色方案 */
+  static scheme(): ColorScheme {
+    if (!AppConfigStore.initialized) {
+      return GR_COLOR_SCHEME.getColorScheme(SettingsTheme.isDark());
+    }
+    const theme = SettingsGateways.theme.currentSettings;
+    return ThemeEngine.getColorScheme(theme.appTheme, SettingsTheme.isDark(), theme.isPureBlack);
   }
 
   static colors(): ThemeColors {
-    return AppTheme.colorsOf(SettingsTheme.darkMode ? ReadTheme.DARK : ReadTheme.LIGHT);
+    const key: string = SettingsTheme.currentKey();
+    const cached: ThemeColors | null = SettingsTheme.cachedColors;
+    if (cached !== null && SettingsTheme.cachedKey === key) {
+      return cached;
+    }
+    const scheme: ColorScheme = SettingsTheme.scheme();
+    const colors: ThemeColors = new ThemeColors();
+    colors.background = scheme.background;
+    colors.surface = scheme.surfaceContainer;
+    colors.text = scheme.onSurface;
+    colors.subText = scheme.onSurfaceVariant;
+    colors.accent = scheme.primary;
+    SettingsTheme.cachedColors = colors;
+    SettingsTheme.cachedKey = key;
+    return colors;
   }
 
   /** 卡片容器色（上游 surfaceContainerLow） */
@@ -94,7 +150,11 @@ export struct SettingsGroup {
           .fontColor(SettingsTheme.accent())
           .fontWeight(FontWeight.Medium)
           .width('100%')
-          .padding({ left: 16, right: 16, bottom: 8 })
+          .padding({
+            left: AdaptivePadding.horizontalPadding(),
+            right: AdaptivePadding.horizontalPadding(),
+            bottom: 8
+          })
       }
       Column() {
         this.content()
@@ -117,7 +177,7 @@ export struct SettingsDivider {
       .strokeWidth(1)
       .color(SettingsTheme.subText())
       .opacity(0.2)
-      .margin({ left: 16, right: 16 })
+      .margin({ left: AdaptivePadding.horizontalPadding(), right: AdaptivePadding.horizontalPadding() })
   }
 }
 
@@ -140,14 +200,16 @@ struct SettingRow {
   build() {
     Row() {
       Column() {
+        // 上游 SettingItem：title=titleMedium、description=bodySmall、option=labelMediumEmphasized
         Text(this.title)
-          .fontSize(16)
+          .fontSize(TYPO.titleMedium.fontSize)
+          .fontWeight(TYPO.titleMedium.fontWeight)
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (this.description.length > 0) {
           Text(this.description)
-            .fontSize(12)
+            .fontSize(TYPO.bodySmall.fontSize)
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -155,7 +217,8 @@ struct SettingRow {
         }
         if (this.option.length > 0) {
           Text(this.option)
-            .fontSize(13)
+            .fontSize(TYPO.labelMediumEmphasized.fontSize)
+            .fontWeight(TYPO.labelMediumEmphasized.fontWeight)
             .fontColor(SettingsTheme.accent())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -181,7 +244,12 @@ struct SettingRow {
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
-    .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+    .padding({
+      left: AdaptivePadding.horizontalPadding(),
+      right: AdaptivePadding.horizontalPadding(),
+      top: 14,
+      bottom: 14
+    })
     .accessibilityGroup(true)
     .onClick(() => {
       this.onTap();

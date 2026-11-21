@@ -1,3 +1,4 @@
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
 import { ConfigNavScreen, ConfigPendingScreen } from './ConfigNavScreen';
 import { SettingsTheme } from './components/SettingItems';
@@ -37,12 +38,26 @@ export struct ConfigHost {
   onClose: () => void = () => {};
 
   aboutToAppear(): void {
-    // 未初始化时读 gateway 会抛错（上游 checkNotNull 同义），所以先判初始化再取主题
-    if (AppConfigStore.initialized) {
-      SettingsTheme.setDark(SettingsGateways.appShell.currentSettings.themeMode === '2');
-    }
+    // themeMode='0' 时跟随系统深色：从宿主 Context 的 colorMode 取一次（AppStorage 里没有现成值）。
+    // 取不到就保持浅色——与旧行为一致，不会因为读不到配置而崩。
+    SettingsTheme.setSystemDark(this.isSystemDark());
     if (AppStorage.get<string>(ConfigNav.KEY_ROUTE) === undefined) {
       ConfigNav.reset();
+    }
+  }
+
+  /** 系统当前是否深色（ConfigurationConstant.ColorMode.COLOR_MODE_DARK = 1） */
+  private isSystemDark(): boolean {
+    try {
+      const context: Context | undefined = this.getUIContext().getHostContext();
+      if (context === undefined || context === null) {
+        return false;
+      }
+      // UIAbilityContext 才有 config（Configuration.colorMode），基类 Context 没有
+      const abilityContext: common.UIAbilityContext = context as common.UIAbilityContext;
+      return abilityContext.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    } catch (err) {
+      return false;
     }
   }
 

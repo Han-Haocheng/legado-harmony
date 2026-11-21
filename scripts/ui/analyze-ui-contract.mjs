@@ -147,8 +147,9 @@ export function parseTypeText(text) {
     if (rest.startsWith('->')) {
       const inner = t.slice(1, close).trim();
       const params = inner ? splitTopLevel(inner, ',').map((p) => {
-        const pm = /([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+)$/.exec(p.trim());
-        return parseTypeText(pm ? pm[2] : p);
+        const seg = p.trim();
+        const pm = /^([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+)$/.exec(seg);
+        return pm ? { name: pm[1], type: parseTypeText(pm[2]) } : { name: null, type: parseTypeText(seg) };
       }) : [];
       return { kind: 'fn', params, ret: parseTypeText(rest.slice(2)), nullable };
     }
@@ -671,14 +672,30 @@ function upstreamObjectConsts(entry) {
   if (e < 0) return null;
   const inner = src.slice(b + 1, e);
   const out = [];
-  const cre = /(?:const\s+)?val\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=\n]+))?\s*=\s*([^\n]+)/g;
+  const seen = new Set();
+  // 1) 三引号（可跨行，常带 trimIndent）
+  const triRe = /^[ \t]*(?:(private|internal|protected)\s+)?(?:(const)\s+)?val\s+([A-Za-z_$][\w$]*)\s*(?::\s*[^=\n]+)?\s*=\s*"""([\s\S]*?)"""\s*(?:\.trimIndent\(\)|\.trim\(\))?/gm;
+  let t;
+  while ((t = triRe.exec(inner)) !== null) {
+    if (t[1]) continue;
+    seen.add(t[3]);
+    out.push({ name: t[3], type: 'string', value: JSON.stringify(trimIndentKotlin(t[4])) });
+  }
+  // 2) 单行字面量常量（跳过 private/internal 与非字面量）
+  const cre = /^[ \t]*(?:(private|internal|protected)\s+)?(?:(const)\s+)?val\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=\n]+))?\s*=\s*(.+)$/gm;
   let c;
   while ((c = cre.exec(inner)) !== null) {
-    const typeRaw = (c[2] || '').trim();
-    const valRaw = c[3].trim();
-    const isNum = /^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(valRaw);
-    const isStr = /^".*"$/.test(valRaw);
-    out.push({ name: c[1], type: isNum ? 'number' : isStr ? 'string' : 'Object', value: isNum ? valRaw.replace(/[fFdDlL]$/, '') : isStr ? valRaw : 'null' });
+    if (c[1] || seen.has(c[3])) continue;
+    const rawVal = c[5].replace(/\/\/.*$/, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    const isNum = /^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(rawVal);
+    const isStr = /^".*"$/.test(rawVal);
+    const isBool = rawVal === 'true' || rawVal === 'false';
+    if (!isNum && !isStr && !isBool) continue;
+    out.push({
+      name: c[3],
+      type: isNum ? 'number' : isStr ? 'string' : 'boolean',
+      value: isNum ? rawVal.replace(/[fFdDlL]$/, '') : rawVal,
+    });
   }
   return out;
 }
@@ -747,6 +764,7 @@ function makeFileCtx(model, file) {
 }
 
 function ensureImport(fc, name) {
+  if (fc.fileDecls.has(name)) return;
   const other = fc.model.genTypes.get(name);
   if (other) {
     if (other.file !== fc.file.path) fc.imports.set(name, relImportPath(fc.outRel, targetRel(other.file).replace(/\.ets$/, '')));
@@ -854,8 +872,9 @@ function emitType(t, fc) {
   if (!t) return 'Object';
   let out;
   if (t.kind === 'fn') {
-    const ps = t.params.map((p) => emitType(p, fc));
-    out = '(' + ps.join(', ') + ') => ' + emitType(t.ret, fc);
+    const ps = t.params.map((p, i) => ((p && p.name) ? p.name : 'p' + i) + ': ' + emitType(p && p.type ? p.type : p, fc));
+    const core = '(' + ps.join(', ') + ') => ' + emitType(t.ret, fc);
+    return t.nullable ? '(' + core + ') | null' : core;
   } else if (t.kind === 'prim') {
     out = PRIM_MAP[t.name] || 'Object';
   } else if (t.kind !== 'named') {
@@ -874,6 +893,7 @@ function emitType(t, fc) {
       else {
         out = r.outName || r.name;
         if (r.kind === 'class' && r.from) fc.imports.set(r.name, relImportPath(fc.outRel, r.from));
+        else ensureImport(fc, r.name);
         if (t.args.length) out += '<' + t.args.map((a) => emitType(a, fc)).join(', ') + '>';
       }
     }
@@ -889,6 +909,19 @@ const COLOR_CONST = {
   Blue: '#0000ff', Yellow: '#ffff00', Cyan: '#00ffff', Magenta: '#ff00ff', Gray: '#888888',
   DarkGray: '#444444', LightGray: '#cccccc',
 };
+
+function trimIndentKotlin(text) {
+  const lines = String(text).replace(/^\n/, '').replace(/\n\s*$/, '').split('\n');
+  if (!lines.length) return '';
+  let indent = Infinity;
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const m = /^[ \t]*/.exec(line);
+    indent = Math.min(indent, m ? m[0].length : 0);
+  }
+  if (!isFinite(indent)) indent = 0;
+  return lines.map((line) => line.slice(indent)).join('\n');
+}
 
 function stripTrailingComment(raw) {
   let inStr = false;
@@ -924,7 +957,14 @@ function findDecl(fc, name) {
 function typeDefault(t, fc) {
   if (!t) return 'null';
   if (t.nullable) return 'null';
-  if (t.kind === 'fn') return 'null';
+  if (t.kind === 'fn') {
+    if (t.nullable) return 'null';
+    const retName = t.ret && t.ret.name ? t.ret.name : '';
+    const ret = PRIM_MAP[retName] || 'Object';
+    if (ret !== 'void') return null;
+    const ps = t.params.map((p, i) => ((p && p.name) ? p.name : 'p' + i) + ': ' + emitType(p && p.type ? p.type : p, fc));
+    return '(' + ps.join(', ') + ') => {}';
+  }
   if (t.kind === 'prim') {
     const m = PRIM_MAP[t.name];
     if (m === 'boolean') return 'false';
@@ -979,6 +1019,23 @@ function emitDefault(raw, ast, fc) {
   if (s === 'true' || s === 'false') return s;
   if (/^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(s)) return s.replace(/[fFdDlL]$/, '');
   if (/^0x[0-9a-fA-F]+[lL]?$/.test(s)) return s.replace(/[lL]$/, '');
+  if (s.startsWith('{') && s.endsWith('}')) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return '() => {}';
+    const arrow = inner.indexOf('->');
+    if (arrow < 0) return null;
+    const head = inner.slice(0, arrow).trim();
+    const body = inner.slice(arrow + 2).trim();
+    if (body) return null;
+    const names = head ? splitTopLevel(head, ',').map((x) => x.trim()) : [];
+    if (ast && ast.kind === 'fn' && ast.params.length === names.length) {
+      const ps = ast.params.map((p, i) => ((p && p.name) ? p.name : 'p' + i) + ': ' + emitType(p && p.type ? p.type : p, fc));
+      return '(' + ps.join(', ') + ') => {}';
+    }
+    return null;
+  }
+  let raw3 = /^"""([\s\S]*)"""\s*(?:\.trimIndent\(\)|\.trim\(\))?$/.exec(s);
+  if (raw3) return JSON.stringify(trimIndentKotlin(raw3[1]));
   if (/^".*"$/.test(s)) {
     const body = s.slice(1, -1);
     if (body.indexOf("'") < 0) return "'" + body + "'";
@@ -1049,6 +1106,18 @@ function emitDefault(raw, ast, fc) {
   return null;
 }
 
+function arktsHasMember(model, entry, member) {
+  if (!model.__arktsSrc) model.__arktsSrc = new Map();
+  let src = model.__arktsSrc.get(entry.rel);
+  if (src === undefined) {
+    const abs = join(model.root, 'harmony/entry/src/main/ets', entry.rel + '.ets');
+    try { src = existsSync(abs) ? readFileSync(abs, 'utf8') : ''; } catch { src = ''; }
+    model.__arktsSrc.set(entry.rel, src);
+  }
+  if (!src) return false;
+  return new RegExp('\\b' + member + '\\b').test(src);
+}
+
 function markUsedMember(fc, name, member) {
   const p = fc.placeholders.get(name);
   if (!p) return;
@@ -1080,6 +1149,7 @@ function emitValueChain(segs, fc) {
     }
     const a = fc.model.arkts.get(info.nested ? info.flat : info.key);
     if (a) {
+      if (!arktsHasMember(fc.model, a, trail[0])) return null;
       ensureImport(fc, a.name);
       if (trail.length === 1) return a.name + '.' + trail[0];
       if (trail.length === 2 && trail[1] === 'storageValue') {
@@ -1140,7 +1210,8 @@ function emitFieldLine(p, fc) {
     const d = typeDefault(p.type, fc);
     if (d == null) {
       fc.widenings.push({ file: fc.file.path, field: p.name, type: typeText, defaultRaw: p.defaultRaw });
-      return p.name + ': ' + typeText + ' | null = null;';
+      const t2 = typeText.indexOf('=>') >= 0 ? '(' + typeText + ')' : typeText;
+      return p.name + ': ' + t2 + ' | null = null;';
     }
     def = d;
   }
@@ -1216,9 +1287,12 @@ function emitEnum(d, fc) {
   if (!entries.length) { fc.notes.add('enum class ' + d.name + ' 没有成员，未生成'); return out; }
   const values = entries.map((e) => enumEntryValue(d, e));
   out.push('export type ' + d.name + ' = ' + values.map((v) => "'" + v + "'").join(' | ') + ';');
-  out.push('export const ' + d.name + 'Map: Record<string, ' + d.name + '> = {');
-  for (let i = 0; i < entries.length; i++) out.push('  ' + entries[i].name + ": '" + values[i] + "',");
-  out.push('};');
+  out.push('/** 上游 enum class ' + d.name + ' 的常量表：ArkTS 无 enum，键 = 上游成员名，值 = 联合字面量 */');
+  out.push('export class ' + d.name + 'Map {');
+  for (let i = 0; i < entries.length; i++) {
+    out.push('  static readonly ' + entries[i].name + ': ' + d.name + " = '" + values[i] + "';");
+  }
+  out.push('}');
   return out;
 }
 

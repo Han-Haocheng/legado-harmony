@@ -228,12 +228,12 @@ function generatedModel(outRoot, relEts) {
     const kind = (body.match(/^[ \t]{2}kind\s*:/gm) || []).length;
     interfaces.set(m[1], { fields: all - kind, hasKind: kind === 1 });
   }
-  const ere = /export const ([A-Za-z_$][\w$]*)Map: Record<string, [A-Za-z_$][\w$]*> = \{/g;
+  const ere = /export class ([A-Za-z_$][\w$]*)Map \{/g;
   while ((m = ere.exec(src)) !== null) {
     const b = src.indexOf('{', m.index);
     const e = matchBrace(src, b);
     const body = src.slice(b + 1, e);
-    enums.set(m[1], (body.match(/^[ \t]{2}[A-Za-z_$][\w$]*\s*:/gm) || []).length);
+    enums.set(m[1], (body.match(/^[ \t]{2}static readonly [A-Za-z_$][\w$]*\s*:/gm) || []).length);
   }
   return { classes, interfaces, enums, src };
 }

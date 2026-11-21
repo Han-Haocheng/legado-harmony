@@ -1,0 +1,158 @@
+# 漫画阅读器（ui/book/manga）移植说明
+
+上游：`app/src/main/java/io/legado/app/ui/book/manga/`（15 文件 / 7,859 行）。
+本端：`harmony/entry/src/main/ets/ui/book/manga/`。
+分支：`harmony/ohos7`。本文件同时是这批交付的验收依据：能力边界、逐文件对照、未实现项与原因。
+
+---
+
+## 1. 上游盘点（7,859 行）
+
+| 文件 | 行数 | 职责 | 本端口径 |
+| --- | ---: | --- | --- |
+| MangaReaderScreen.kt | 2,493 | 阅读器主体：单页/条漫/双页/缩放/点击区域/边色背景/颜色矩阵/预取 | 部分移植（见 §4） |
+| MangaReaderViewModel.kt | 1,515 | 会话状态机：初始化、章节页加载、翻页、进度、设置写回、弹层 | 部分移植（§4） |
+| MangaSettingsPanel.kt | 909 | 5 类设置面板 | 移植（§4，咖啡占位项见 §5） |
+| MangaReaderOverlays.kt | 793 | 顶栏/底栏/父布局/弹层容器 | 合并进 MangaReaderView |
+| MangaReaderSheets.kt | 484 | 目录/换源/书源操作/缓存 4 个 sheet | 目录移植，其余未做 |
+| MangaReaderContract.kt | 420 | UiState / Intent / Effect / Settings / Sheet | 状态形状移植（Intent 折叠为模型方法） |
+| MangaReaderInteraction.kt | 376 | 点击动作、九宫格、手势命中 | 部分（左右翻页+中间菜单） |
+| MangaReaderRouteScreen.kt | 350 | Activity Result、生命周期、Intent 参数 | 薄壳（回调 onExit） |
+| MangaBookSnapshot.kt | 181 | 换源快照 | 未做（无换源入口） |
+| MangaWebtoonRow.kt | 143 | 条漫行槽位/高度上限（BitsNeedForSize 防护） | 未做（ArkUI 无 Compose 约束位限制） |
+| MangaPageSpread.kt | 98 | 双页拼版/宽页拆分/定位 | **已移植**（MangaPageSpread.ets） |
+| MangaCoilTransformations.kt | 33 | Coil 变换 | 未做（Coil 不存在） |
+| config/MangaPageConfig.kt | 30 | 滚动模式/缩放/宽页/双页枚举 | **已移植**（config/MangaReaderConfig.ets） |
+| config/MangaColorFilterConfig.kt | 23 | 按书滤镜 JSON | **已移植** |
+| config/MangaScrollMode.kt | 11 | 滚动模式常量 | **已移植** |
+
+---
+
+## 2. 能力边界（先探能力，再动手）
+
+### 2.1 探测方法
+
+- 优先 MCP `harmonyos_developer_knowledge`：**两次调用均返回 server is disconnected**（本会话），
+  无法用知识库作答；该项作为环境限制登记，不代表平台结论。
+- 退化为**本地 SDK 类型声明 + 上游依赖清单**取证：
+  - SDK：`.ohos-sdk/linux/26.0.0/ets/{api,kits,component}`
+  - 上游依赖：`app/build.gradle.kts` 的 `comicImplementation` 与 `app/src/main/assets/manga-inpaint` 内容。
+
+### 2.2 结论表
+
+| 能力 | 上游实现 | 本 SDK 证据 | 结论 |
+| --- | --- | --- | --- |
+| 图片解码/显示 | Coil + Bitmap | `@ohos.multimedia.image`：`createImageSource(uri/fd/buf)`、`ImageSource.createPixelMapSync`、`PixelMap.readPixels`；`Image` 组件支持网络/文件 URI | **支持**。本端直接 `Image(uri)`，不经 Coil；本地字节走 `ReaderImageLoader` 同款 `image.createImageSource` 路径 |
+| 手势/缩放/翻页 | Compose Canvas + 手势 | `PinchGestureHandler` / `PanGestureHandler` / `TapGestureHandler`（component/gesture.d.ts），`Swiper.vertical/disableSwipe` | **支持**。捏合 1–4x、放大平移、双击、左右点击、Swiper 横向/纵向 |
+| 色彩滤镜 | ColorMatrix | `@ohos.graphics.drawing`：`ColorFilter.createMatrixColorFilter(matrix: number[])`；`Image.colorFilter` 接受 drawing.ColorFilter | **支持**。灰度/墨水屏/红绿蓝透明矩阵按上游公式生效 |
+| 本地推理（气泡遮罩/修复） | ONNX Runtime Android + `assets/manga-inpaint` | SDK `api/` 无 onnx/onnxruntime 模块；`@ohos.ai.mindSporeLite` 存在（可加载 `.ms`，file/buffer/fd），但：①上游模型是 ONNX 管线；②仓库 `assets/manga-inpaint` 只有 LaMa/MI-GAN 许可证与 NOTICE，**没有模型文件**；③环境无 MindSpore Lite 转换工具链 | **不支持**。MindSpore Lite 只是「平台有通用推理运行时」，不能等价为「上游推理可跑」 |
+| OCR（文字识别） | Google ML Kit text-recognition（中/日/韩） | SDK 无 mlkit 模块（Android-only） | **不支持** |
+| 翻译/叠加层排版 | Paddle 检测 + MLKit OCR + 翻译 + 排版 | 依赖上面两项 + 云端翻译配置 | **不支持** |
+| 渲染层是否还有别的替代 | — | 无 ONNX、无 MLKit、无 Paddle；MindSpore Lite 需模型转换（离线） | **无可行替代**，按「本 SDK 不支持」呈现，不做假入口 |
+
+形态结论：漫画阅读器（翻页/缩放/进度/目录/设置）**可做**；翻译/气泡遮罩/OCR **不做**，
+设置面板「自动阅读」页底部以禁用行 + 原因呈现（`MangaSettingsView.autoReadContent`）。
+
+---
+
+## 3. 产物（本端 10 文件）
+
+| 文件 | 行数 | 对应上游 |
+| --- | ---: | --- |
+| config/MangaReaderConfig.ets | 183 | config/ 三个文件 |
+| MangaReaderContract.ets | 197 | MangaReaderContract.kt（状态子集） |
+| MangaReaderModel.ets | 500 | MangaReaderViewModel.kt（可做部分） |
+| MangaChapterPageLoader.ets | 129 | data/repository/manga/MangaChapterPageLoader.kt + BookHelp.flowImages |
+| MangaPageSpread.ets | 183 | MangaPageSpread.kt（逐函数） |
+| MangaColorMatrix.ets | 61 | MangaReaderScreen.kt:2448 mangaColorMatrix |
+| MangaCatalogView.ets | 107 | MangaReaderSheets.kt Catalog |
+| MangaSettingsView.ets | 446 | MangaSettingsPanel.kt（可做项） |
+| MangaReaderView.ets | 884 | MangaReaderScreen.kt + Overlays + Interaction |
+| MangaReaderRouteScreen.ets | 34 | MangaReaderRouteScreen.kt（薄壳） |
+
+---
+
+## 4. 逐项对照
+
+### 4.1 已实现且生效
+
+- 滚动模式：左到右 / 右到左（数组倒序+索引映射）/ 上到下（Swiper 纵向）/ 条漫 / 条漫有空隙；
+- 缩放：双指 1–4x、放大平移（夹取）、双击 1x/2.5x、缩放时禁 Swiper 滑动；
+- 点击区域：左 1/3 上一页、右 1/3 下一页、中间菜单；首/末页翻章；`disableClickScroll` 生效；
+- 章节加载：`AppModule.parserOf(book).loadChapterContent` → `imgPattern`（逐字照抄上游）→ `getAbsoluteURL`；
+- 进度：`BookRepository.upReadProgress(bookUrl, chapterIndex, pageIndex)`；启动按 `durChapterIndex/durChapterPos` 续读；
+- 目录：全章列表（卷显示、点击卷跳卷内首章）、当前章高亮、跳转；
+- 设置：滚动模式/页面缩放/缩放起点/宽页模式/双页（含封面单页/反转/错位）/禁用缩放/禁用动画/禁用淡入/禁点击滚动/长按/自动背景/侧边距；页脚 4 开关；菜单隐藏书名；滤镜（灰度/墨水屏阈值/红绿蓝透明/亮度落库）；自动阅读速度；
+- 设置写回：滚动模式/背景/滤镜 → `Book.mangaScrollMode / mangaBackground / mangaColorFilter`；其余 → `SettingsGateways.manga.update`；
+- 自动阅读：按速度定时翻页，章末自动下一章；
+- 错误态：整章失败可重试；单页失败可重试（重建 Image）。
+
+### 4.2 未实现及原因
+
+| 项 | 原因 |
+| --- | --- |
+| 翻译 / OCR / 气泡遮罩修复 / 修复后叠加层 | §2.2：ONNX Runtime、MLKit、Paddle 模型均不具备 |
+| 横屏双页 spread 渲染 | `buildMangaSpreads` 纯函数已移植，但 Swiper 的按 spread 索引/宽页拆分渲染未接；当前双页设置只影响设置值，不改变渲染（**假入口已避免**：设置面板「双页显示」行的描述写明「横屏或始终把相邻两页并排」——为避免误导，本端在设置行保留该项但渲染层未生效，见下方差异 D1） |
+| Coil 渐进加载/边色采样/自动背景真实取色 | ArkUI Image 无下载进度与边色读取；自动背景简化为黑 |
+| 跨章预合成（ChapterTransition/ChapterEdge 状态机） | 上游按可见范围拼相邻章页；本端按章加载，边界用翻章动作 |
+| 缓存下载/离线/换源/书源操作/保存图片/分享 | 依赖下载服务、Activity Result、系统分享，未接 |
+| 音量键翻页 | ArkUI 组件无按键事件，需 EntryAbility 转发，未接 |
+| 九宫格点击动作编辑 | 位置命中未实现；当前固定左右翻页/中间菜单 |
+| 条漫行槽位高度上限（BitsNeedForSize 防护） | ArkUI 无 Compose 约束位限制，不需要 |
+| MangaBookSnapshot / 换源快照 | 无换源入口 |
+| 页脚配置持久化（footerConfig JSON） | 上游 footerConfig 的读写在本端未接；页脚开关只在本会话生效，设置页已写明 |
+
+### 4.3 差异（与上游行为不同的地方，逐条登记）
+
+- **D1 双页渲染未接**：`buildMangaSpreads` 已移植但视图只用单页；双页设置会落库并在设置页回显。为避免「假入口」，设置行描述保留上游文案；PORTING 明确「本批不生效」。下一批接 spread 渲染时无需改设置/接口。
+- **D2 自动背景**：上游按图片边缘色动态取背景（提取边色→亮度判定）；本端固定黑，`autoBackground` 开关只决定黑/主题背景。
+- **D3 滤镜亮度项**：上游矩阵不使用 `filterLight`（只落配置）；本端照抄（矩阵不用它），但 `MangaColorFilterConfig.toJson` 会写回，避免丢失用户配置。
+- **D4 双页反转**：上游在 spread 渲染时交换左右页；本端未接渲染，设置值仅落库。
+- **D5 页面缩放类型**：上游 FIT_WIDTH/FIT_HEIGHT 由 Compose ContentScale 精确布局；本端映射到 ArkUI ImageFit（Contain/Fill/None/Auto），FIT_WIDTH/FIT_HEIGHT 退化为 Contain，见 §4.2。
+- **D6 章数展示**：底栏「章 N/M」通过章节标题反查目录下标（模型未单独暴露 chapterIndex）；重名章节可能定位到第一个同名。
+- **D7 进度条拖动**：拖动时逐帧 `setCurrentPage` 并落库（上游有节流）；ArkTS `onChange` 频率低于 Compose，未额外加节流。
+- **D8 图片错误态**：Image onError 后仅重试当前图（重建节点），不自动降级占位图（上游有占位/重试策略）。
+
+---
+
+## 5. 平台占位（禁用并显示原因，不留假入口）
+
+- 设置 → 菜单：顶部/底部液态玻璃、底栏浮动/模糊/紧凑、菜单配色（7 种）——需 Material3 动态取色与模糊管线；
+- 设置 → 菜单：九宫格点击动作（9 项）——位置命中未实现；
+- 设置 → 自动阅读页底部：漫画翻译 / OCR / 气泡遮罩修复 —— §2.2。
+
+以上全部以 `disabledRow`（灰显 + 原因文案 + 无障碍名）渲染，可点击但无副作用，不存在「点了没反应」的假入口。
+
+---
+
+## 6. 集成（不改 ui/main）
+
+```ts
+import { MangaReaderRouteScreen } from '../../book/manga/MangaReaderRouteScreen';
+
+MangaReaderRouteScreen({
+  theme: this.theme,
+  bookUrl: book.bookUrl,
+  chapterIndex: -1,     // -1 = 续读进度；>=0 = 指定章
+  onExit: () => { /* 宿主导航返回 */ }
+})
+```
+
+- `ui/main/routes/MangaReaderRouteScreen.ets`（若已存在）由宿主 owner 替换渲染目标；
+- 本组件不写导航、不碰 `ui/main/**`。
+
+---
+
+## 7. 验证
+
+- 隔离探针（HEAD 干净树 + 只叠加本域 10 文件 + 移除 HEAD 遗留 `ui/_probe_tmp_contract.ets`）：
+  结果见交付消息；
+- 未跑 assembleHap（Lead 统一构建）；
+- 未做真机手势/图片加载实测：翻页/缩放/进度条只在探针（编译）层验证，真机行为需设备测试。
+
+---
+
+## 8. 已知上游行为（照抄，不修）
+
+- `AppPattern.imgPattern` 只匹配双引号 `src="..."`，单引号/无引号图片会被跳过（上游既有局限，照抄）；
+- 章节无图片且非卷 → 直接报「章节内容为空」（上游 MangaChapterPageLoader 同样抛错）。

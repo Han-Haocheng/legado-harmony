@@ -1,8 +1,11 @@
-import { DropdownSettingItem, SettingsGroup, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
+import { DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
+import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
+import { AppThemeMode } from '../../theme/AppThemeMode';
+import { ThemeEngine } from '../../theme/ThemeEngine';
 
 /**
  * 外观（主题设置）页 —— 卡①：先落「界面组」。
@@ -40,9 +43,21 @@ import { NavigationAnimationStyle } from '../../../help/config/settings/Settings
 export struct ThemeConfigScreen {
   onBack: () => void = () => {};
   @State private appShell: AppShellSettings = SettingsGateways.appShell.currentSettings;
+  @State private themeSettings: ThemeSettings = SettingsGateways.theme.currentSettings;
 
   private reload(): void {
     this.appShell = SettingsGateways.appShell.currentSettings;
+    this.themeSettings = SettingsGateways.theme.currentSettings;
+  }
+
+  private saveTheme(transform: (settings: ThemeSettings) => ThemeSettings): void {
+    SettingsGateways.theme.update(transform);
+    this.reload();
+  }
+
+  /** 上游 ThemeResolver + ThemeEngine：本端不支持的模式给出如实说明 */
+  private degradationText(): string {
+    return ThemeEngine.degradationOf(this.themeSettings.appTheme);
   }
 
   private save(transform: (settings: AppShellSettings) => AppShellSettings): void {
@@ -84,6 +99,33 @@ export struct ThemeConfigScreen {
       }
 
       SettingsGroup({ title: '主题' }) {
+        DropdownSettingItem({
+          title: '主题模式（预设色板）',
+          selectedValue: this.themeSettings.appTheme,
+          displayEntries: AppThemeMode.labels(),
+          entryValues: AppThemeMode.values(),
+          onValueChange: (value: string) => {
+            this.saveTheme((current: ThemeSettings): ThemeSettings => {
+              const next: ThemeSettings = current.clone();
+              next.appTheme = value;
+              return next;
+            });
+          }
+        })
+        if (this.degradationText().length > 0) {
+          SettingsHintText({ text: this.degradationText() })
+        }
+        SwitchSettingItem({
+          title: '纯黑深色模式',
+          checked: this.themeSettings.isPureBlack,
+          onCheckedChange: (value: boolean) => {
+            this.saveTheme((current: ThemeSettings): ThemeSettings => {
+              const next: ThemeSettings = current.clone();
+              next.isPureBlack = value;
+              return next;
+            });
+          }
+        })
         DropdownSettingItem({
           title: '主题风格',
           selectedValue: this.appShell.composeEngine,

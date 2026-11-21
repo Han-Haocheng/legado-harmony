@@ -24,6 +24,13 @@ import {
   ReadAloudVoiceItem,
 } from './ReadAloudContract';
 import { ReadAloudViewModel } from './ReadAloudViewModel';
+import { AppModule } from '../../../di/AppModule';
+import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
+import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
+import { RegexCastRuleDao } from '../../../data/dao/RegexCastRuleDao';
+import { VoiceEffectDao } from '../../../data/dao/VoiceEffectDao';
+import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
+import { CloudTtsEngineDao } from '../../../data/dao/CloudTtsEngineDao';
 
 /** 底部面板：0 无 / 1 音色 / 2 定时。 */
 const SHEET_NONE: number = 0;
@@ -40,6 +47,12 @@ export struct ReadAloudRouteScreen {
   /** 打开时自动起播（阅读页「听书」入口的语义） */
   @Prop autoPlay: boolean = false;
   onBack: () => void = () => {};
+  /** 子页入口（导航由 MainNavGraph 接线；本页只往外抛，不碰 ui/main）。 */
+  onOpenCastRoles: () => void = () => {};
+  onOpenCastVoices: () => void = () => {};
+  onOpenCastRegex: () => void = () => {};
+  onOpenCastEffects: () => void = () => {};
+  onOpenCloudTts: () => void = () => {};
   private vm: ReadAloudViewModel = new ReadAloudViewModel();
 
   aboutToAppear(): void {
@@ -166,6 +179,7 @@ export struct ReadAloudRouteScreen {
           this.timerCard()
           this.voiceCard()
           this.castCard()
+          this.entriesCard()
           this.downloadCard()
           Blank().height(24)
         }
@@ -498,6 +512,161 @@ export struct ReadAloudRouteScreen {
           .width('100%')
         }, (item: ReadAloudCastItem) => item.id);
       }
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(this.colors().surface)
+    .borderRadius(12)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+
+  /** 子页可用性探针：DAO 未接线（AppModule 未初始化）时入口置灰并给原因。 */
+  private castDao(): CastCharacterDao | null {
+    try {
+      return AppModule.castCharacters;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private voiceDao(): ReadAloudVoiceDao | null {
+    try {
+      return AppModule.readAloudVoices;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private regexDao(): RegexCastRuleDao | null {
+    try {
+      return AppModule.regexCastRules;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private effectDao(): VoiceEffectDao | null {
+    try {
+      return AppModule.voiceEffects;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private bgmDao(): BgmSceneDao | null {
+    try {
+      return AppModule.bgmScenes;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private cloudDao(): CloudTtsEngineDao | null {
+    try {
+      return AppModule.cloudTtsEngines;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private rolesEntryEnabled(): boolean {
+    return this.castDao() !== null && this.voiceDao() !== null && this.s.bookUrl.length > 0;
+  }
+
+  private rolesEntryReason(): string {
+    if (this.castDao() === null || this.voiceDao() === null) {
+      return '数据层未接线（AppModule 未初始化）';
+    }
+    if (this.s.bookUrl.length === 0) {
+      return '需要从阅读页带着书籍进入';
+    }
+    return '';
+  }
+
+  @Builder
+  entryGroup(title: string) {
+    Text(title)
+      .fontSize(12)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.colors().subText)
+      .width('100%')
+      .padding({ top: 6 })
+  }
+
+  @Builder
+  entryRow(title: string, subtitle: string, enabled: boolean, reason: string, action: () => void) {
+    Column({ space: 2 }) {
+      Row() {
+        Column({ space: 2 }) {
+          Text(title)
+            .fontSize(13)
+            .fontColor(enabled ? this.colors().text : this.colors().subText)
+          Text(subtitle)
+            .fontSize(10)
+            .fontColor(this.colors().subText)
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+        Text(enabled ? '›' : '不可用')
+          .fontSize(11)
+          .fontColor(enabled ? this.colors().accent : this.colors().subText)
+      }
+      .width('100%')
+      if (!enabled && reason.length > 0) {
+        Text(reason)
+          .fontSize(10)
+          .fontColor('#8A4B00')
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ top: 10, bottom: 10 })
+    .border({ width: { bottom: 0.5 }, color: '#22000000' })
+    .alignItems(HorizontalAlign.Start)
+    .onClick(() => {
+      if (enabled) {
+        action();
+      }
+    })
+  }
+
+  @Builder
+  entriesCard() {
+    Column({ space: 2 }) {
+      Text('更多设置')
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.colors().text)
+        .width('100%')
+      this.entryGroup('角色与音色')
+      this.entryRow('角色列表', '谁用什么音色（多角色朗读的数据）', this.rolesEntryEnabled(),
+        this.rolesEntryReason(), () => {
+          this.onOpenCastRoles();
+        })
+      this.entryRow('音色池', '按引擎分组的音色，启用/排除/删除',
+        this.voiceDao() !== null,
+        this.voiceDao() === null ? '数据层未接线（AppModule 未初始化）' : '', () => {
+          this.onOpenCastVoices();
+        })
+      this.entryRow('正则角色规则', '按正文正则命中角色；切分器未移植，只落库',
+        this.regexDao() !== null,
+        this.regexDao() === null ? '数据层未接线（AppModule 未初始化）' : '', () => {
+          this.onOpenCastRegex();
+        })
+      this.entryGroup('效果')
+      this.entryRow('变声器与背景音乐', '可管理；AudioEffect 与 BGM 播放器未移植，不生效',
+        this.effectDao() !== null || this.bgmDao() !== null,
+        this.effectDao() === null && this.bgmDao() === null
+          ? '数据层未接线（AppModule 未初始化）' : '', () => {
+          this.onOpenCastEffects();
+        })
+      this.entryGroup('云端 TTS')
+      this.entryRow('云端引擎', '可管理；云端合成器与凭据加密未移植，不参与朗读',
+        this.cloudDao() !== null,
+        this.cloudDao() === null ? '数据层未接线（AppModule 未初始化）' : '', () => {
+          this.onOpenCloudTts();
+        })
     }
     .width('100%')
     .padding(12)

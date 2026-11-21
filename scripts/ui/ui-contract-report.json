@@ -119,7 +119,6 @@
       "target": "ui/book/manga/MangaReaderContract.ets",
       "placeholders": [
         "MangaBookSnapshot",
-        "MangaScrollMode",
         "BookProgress"
       ],
       "widenings": [
@@ -430,9 +429,7 @@
     {
       "source": "app/src/main/java/io/legado/app/ui/config/ai/AiProviderEditContract.kt",
       "target": "ui/config/ai/AiProviderEditContract.ets",
-      "placeholders": [
-        "AiProtocol"
-      ],
+      "placeholders": [],
       "widenings": [],
       "dropped": [],
       "notes": []
@@ -654,6 +651,18 @@
       "widenings": [
         {
           "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+          "field": "onGetSourceModules",
+          "type": "(p0: string, p1: string | null) => HomepageModuleManageUi[]",
+          "defaultRaw": "{ _, _ -> emptyList() }"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+          "field": "onGetExploreKinds",
+          "type": "(p0: string) => [string, string][]",
+          "defaultRaw": "{ emptyList() }"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
           "field": "state",
           "type": "ModuleLoadState",
           "defaultRaw": null
@@ -721,21 +730,19 @@
   ],
   "stats": {
     "contracts": 61,
-    "written": [
-      "ui/book/explore/ExploreShowContract.ets",
-      "ui/book/manga/MangaReaderContract.ets",
-      "ui/book/readaloud/cast/RegexCastRuleContract.ets"
-    ],
+    "written": [],
     "unchanged": [
       "ui/about/AboutContract.ets",
       "ui/ai/chat/AiChatContract.ets",
       "ui/book/audio/AudioPlayContract.ets",
       "ui/book/changesource/ChangeChapterSourceContract.ets",
+      "ui/book/explore/ExploreShowContract.ets",
       "ui/book/info/BookInfoContract.ets",
       "ui/book/knowledge/BookCharacterListContract.ets",
       "ui/book/knowledge/BookEventListContract.ets",
       "ui/book/knowledge/BookKnowledgeContract.ets",
       "ui/book/knowledge/BookKnowledgeListContract.ets",
+      "ui/book/manga/MangaReaderContract.ets",
       "ui/book/read/MarkingContract.ets",
       "ui/book/read/ReadAiContract.ets",
       "ui/book/read/ReadBookContract.ets",
@@ -744,6 +751,7 @@
       "ui/book/readaloud/cache/TtsCacheContract.ets",
       "ui/book/readaloud/cast/BgmPoolContract.ets",
       "ui/book/readaloud/cast/MultiRoleRuleContract.ets",
+      "ui/book/readaloud/cast/RegexCastRuleContract.ets",
       "ui/book/readaloud/cast/VoiceEffectContract.ets",
       "ui/book/readaloud/casting/BookVoiceCastingContract.ets",
       "ui/book/readaloud/cloudtts/CloudTtsContract.ets",
@@ -807,7 +815,6 @@
       "PrivateAccessState": 1,
       "VariableEditorUiState": 3,
       "MangaBookSnapshot": 1,
-      "MangaScrollMode": 1,
       "BookProgress": 2,
       "TextProcessStyle": 2,
       "BookmarkTargetVerdict": 1,
@@ -824,7 +831,6 @@
       "DebugEventKind": 1,
       "InteractionState": 6,
       "ImportStatus": 1,
-      "AiProtocol": 1,
       "AiPromptTemplate": 1,
       "BubblePackageManagerEntry": 1,
       "BubblePackageManager": 1,
@@ -840,6 +846,18 @@
         "field": "content",
         "type": "MangaReaderText",
         "defaultRaw": null
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+        "field": "onGetSourceModules",
+        "type": "(p0: string, p1: string | null) => HomepageModuleManageUi[]",
+        "defaultRaw": "{ _, _ -> emptyList() }"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+        "field": "onGetExploreKinds",
+        "type": "(p0: string) => [string, string][]",
+        "defaultRaw": "{ emptyList() }"
       },
       {
         "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
