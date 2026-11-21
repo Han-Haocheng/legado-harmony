@@ -2,6 +2,12 @@ import { relationalStore } from '@kit.ArkData';
 import { Book, ReadConfig } from './entities/Book';
 import { BookShelfItem } from './entities/BookShelfItem';
 import { BookInfoRule, BookSource, ContentRule, ExploreRule, ReviewRule, SearchRule, TocRule } from './entities/BookSource';
+import { CacheableBook } from './entities/CacheableBook';
+import { GroupBookCount } from './entities/GroupBookCount';
+import { PrivateBookFacts } from './entities/PrivateBookFacts';
+import { ShelfBookSummary } from './entities/ShelfBookSummary';
+import { BookType } from '../constant/BookType';
+import { Logger } from '../utils/AppLog';
 import { BookDao } from './dao/BookDao';
 
 /**
@@ -89,9 +95,17 @@ const SQL_FLOW_BOOK_SHELF_TEXT: string = "SELECT book_url, name, author, origin,
 
 const SQL_GET_BOOKS_BY_GROUP: string = "SELECT * FROM books WHERE (`group_id` & ?) > 0";
 
+const SQL_FIND_BY_NAME: string = "SELECT * FROM books WHERE `name` in (__IN__)";
+
 const SQL_GET_BOOK_BY_FILE_NAME: string = "select * from books where origin_name = ?";
 
 const SQL_GET_BOOK: string = "SELECT * FROM books WHERE book_url = ?";
+
+const SQL_GET_BOOKS_BY_URLS: string = "SELECT * FROM books WHERE book_url IN (__IN__)";
+
+const SQL_GET_CACHEABLE_BOOKS: string = "SELECT book_url, type & 256 > 0 AS isLocal, type & 32 > 0 AS isAudio, type & 4 > 0 AS isVideo, dur_chapter_index, total_chapter_num - 1 AS lastChapterIndex FROM books WHERE book_url IN (__IN__)";
+
+const SQL_GET_SHELF_BOOK_SUMMARIES: string = "SELECT book_url, name, author, cover_url, custom_cover_url, origin, origin_name, total_chapter_num, latest_chapter_title, dur_chapter_time FROM books WHERE type & 1024 = 0";
 
 const SQL_FLOW_BOOK_COUNT: string = "SELECT COUNT(*) FROM books";
 
@@ -110,6 +124,8 @@ const SQL_HAS: string = "select exists(select 1 from books where book_url = ?)";
 const SQL_HAS_BY_NAME: string = "select exists(select 1 from books where name = ? and author = ?)";
 
 const SQL_HAS_FILE: string = "select exists(select 1 from books where type & 256 > 0 and (origin_name = ? or (origin != 'loc_book' and origin like '%' || ?)))";
+
+const SQL_UP_WORD_COUNT: string = "update books set word_count = ? where book_url = ?";
 
 const SQL_DELETE_ALL: string = "DELETE FROM books";
 
@@ -130,6 +146,8 @@ const SQL_REMOVE_GROUP: string = "update books set `group_id` = `group_id` - ? w
 const SQL_DELETE_NOT_SHELF_BOOK: string = "delete from books where type & 1024 > 0";
 
 const SQL_FLOW_ALL_BOOK_SHELF_COUNT: string = "SELECT COUNT(*) FROM books WHERE (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0)";
+
+const SQL_FLOW_SYSTEM_GROUP_COUNTS: string = "SELECT -1 AS groupId, COUNT(*) AS count FROM books WHERE (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -100, COUNT(*) FROM books WHERE type & 8 > 0 AND type & 256 = 0 AND ((SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 0) & `group_id`) = 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) AND (SELECT show FROM book_groups WHERE group_id = -4) != 1 UNION ALL SELECT -2, COUNT(*) FROM books WHERE type & 256 > 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -3, COUNT(*) FROM books WHERE type & 32 > 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -6, COUNT(*) FROM books WHERE type & 4 > 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -4, COUNT(*) FROM books WHERE type & 32 = 0 AND type & 4 = 0 AND type & 256 = 0 AND ((SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 0) & `group_id`) = 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -5, COUNT(*) FROM books WHERE type & 256 > 0 AND ((SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 0) & `group_id`) = 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -7, COUNT(*) FROM books WHERE type & 64 > 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -8, COUNT(*) FROM books WHERE type & 8 > 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -11, COUNT(*) FROM books WHERE type & 16 > 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -21, COUNT(*) FROM books WHERE dur_chapter_index = 0 AND dur_chapter_pos = 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -20, COUNT(*) FROM books WHERE total_chapter_num > 0 AND dur_chapter_index > 0 AND dur_chapter_index < total_chapter_num - 1 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -22, COUNT(*) FROM books WHERE total_chapter_num > 0 AND dur_chapter_index >= total_chapter_num - 1 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -23, COUNT(*) FROM books WHERE total_chapter_num > 0 AND dur_chapter_index >= total_chapter_num - 1 AND can_update = 1 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0) UNION ALL SELECT -24, COUNT(*) FROM books WHERE total_chapter_num > 0 AND dur_chapter_index >= total_chapter_num - 1 AND can_update = 0 AND (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0)";
 
 const SQL_FLOW_USER_GROUP_BOOK_COUNT: string = "SELECT COUNT(*) FROM books WHERE (`group_id` & ?) > 0 AND ((SELECT is_private FROM book_groups WHERE group_id = ?) = 1 OR (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0))";
 
@@ -166,6 +184,44 @@ const SQL_FLOW_BOOK_SHELF_READ_FINISHED_COMPLETE_PREVIEW: string = "SELECT book_
 const SQL_FLOW_BOOK_SHELF_PREVIEW_BY_USER_GROUP: string = "SELECT book_url, name, author, origin, origin_name, cover_url, custom_cover_url, dur_chapter_title, dur_chapter_time, dur_chapter_pos, latest_chapter_title, latest_chapter_time, last_check_count, total_chapter_num, dur_chapter_index, type, `group_id`, `order_num`, can_update, ifnull(custom_intro, ifnull(list_intro, intro)) as intro, kind, custom_tag, word_count FROM books WHERE (`group_id` & ?) > 0 AND ((SELECT is_private FROM book_groups WHERE group_id = ?) = 1 OR (`group_id` = 0 OR (`group_id` & (SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1)) = 0)) ORDER BY dur_chapter_time DESC LIMIT 10";
 
 const SQL_FLOW_PRIVATE_BOOK_URLS: string = "SELECT book_url FROM books WHERE is_private = 1";
+
+const SQL_PRIVATE_FACTS: string = "SELECT CASE WHEN COALESCE((SELECT is_private FROM books WHERE book_url = ?), 0) = 1 OR ((SELECT COALESCE(SUM(group_id), 0) FROM book_groups WHERE group_id > 0 AND is_private = 1) & COALESCE((SELECT `group_id` FROM books WHERE book_url = ?), 0)) <> 0 THEN 1 ELSE 0 END AS isPrivate, COALESCE((SELECT `group_id` FROM books WHERE book_url = ?), 0) AS groupMask";
+
+const SQL_SET_BOOKS_PRIVATE: string = "UPDATE books SET is_private = ? WHERE book_url IN (__IN__)";
+
+const SQL_NO_GROUP_SIZE: string = "select count(book_url) from books where (SELECT sum(group_id) FROM book_groups)";
+
+const SQL_WEB_BOOKS: string = "SELECT * FROM books where type & 256 = 0";
+
+const SQL_HAS_UPDATE_BOOKS: string = "SELECT * FROM books where type & 256 = 0 and can_update = 1";
+
+const SQL_ALL: string = "SELECT * FROM books";
+
+const SQL_LAST_READ_BOOK: string = "SELECT * FROM books where type & 8 > 0 ORDER BY dur_chapter_time DESC limit 1";
+
+const SQL_ALL_BOOK_URLS: string = "SELECT book_url FROM books";
+
+const SQL_ALL_BOOK_COUNT: string = "SELECT COUNT(*) FROM books";
+
+const SQL_MIN_ORDER: string = "select min(`order_num`) from books";
+
+const SQL_MAX_ORDER: string = "select max(`order_num`) from books";
+/** 上游 BookGroup.kt 的分组 id 常量（本端 BookGroup 实体尚未搬常量，先在 DAO 内本地化） */
+const GROUP_ID_ROOT: number = -100;
+const GROUP_ID_ALL: number = -1;
+const GROUP_ID_LOCAL: number = -2;
+const GROUP_ID_AUDIO: number = -3;
+const GROUP_ID_NET_NONE: number = -4;
+const GROUP_ID_LOCAL_NONE: number = -5;
+const GROUP_ID_VIDEO: number = -6;
+const GROUP_ID_MANGA: number = -7;
+const GROUP_ID_TEXT: number = -8;
+const GROUP_ID_ERROR: number = -11;
+const GROUP_ID_READING: number = -20;
+const GROUP_ID_UNREAD: number = -21;
+const GROUP_ID_READ_FINISHED: number = -22;
+const GROUP_ID_READ_FINISHED_UPDATE: number = -23;
+const GROUP_ID_READ_FINISHED_COMPLETE: number = -24;
 
 export class BookDaoImpl implements BookDao {
   private store: relationalStore.RdbStore;
@@ -659,6 +715,32 @@ export class BookDaoImpl implements BookDao {
     }
   }
 
+  async findByName(names: string[]): Promise<Book[]> {
+    if (names.length === 0) {
+      return [];
+    }
+    // Room 对集合参数按长度展开占位符：in (?, ?, …)；写死单个 ? 再配数组，运行时只匹配第一个值。
+    const placeholders: string[] = [];
+    for (let i: number = 0; i < names.length; i++) {
+      placeholders.push('?');
+    }
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < names.length; i++) {
+      args.push(names[i]);
+    }
+    const sql: string = SQL_FIND_BY_NAME.split('__IN__').join(placeholders.join(', '));
+    const rs: relationalStore.ResultSet = await this.store.querySql(sql, args);
+    try {
+      const list: Book[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("Book", rs) as Book);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
   async getBookByFileName(fileName: string): Promise<Book | null> {
     const rs: relationalStore.ResultSet = await this.store.querySql(SQL_GET_BOOK_BY_FILE_NAME, [fileName]);
     try {
@@ -678,6 +760,71 @@ export class BookDaoImpl implements BookDao {
         return null;
       }
       return BookDaoImpl.read("Book", rs) as Book;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async getBooksByUrls(bookUrls: string[]): Promise<Book[]> {
+    if (bookUrls.length === 0) {
+      return [];
+    }
+    // Room 对集合参数按长度展开占位符：in (?, ?, …)；写死单个 ? 再配数组，运行时只匹配第一个值。
+    const placeholders: string[] = [];
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      placeholders.push('?');
+    }
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      args.push(bookUrls[i]);
+    }
+    const sql: string = SQL_GET_BOOKS_BY_URLS.split('__IN__').join(placeholders.join(', '));
+    const rs: relationalStore.ResultSet = await this.store.querySql(sql, args);
+    try {
+      const list: Book[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("Book", rs) as Book);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async getCacheableBooks(bookUrls: string[]): Promise<CacheableBook[]> {
+    if (bookUrls.length === 0) {
+      return [];
+    }
+    // Room 对集合参数按长度展开占位符：in (?, ?, …)；写死单个 ? 再配数组，运行时只匹配第一个值。
+    const placeholders: string[] = [];
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      placeholders.push('?');
+    }
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      args.push(bookUrls[i]);
+    }
+    const sql: string = SQL_GET_CACHEABLE_BOOKS.split('__IN__').join(placeholders.join(', '));
+    const rs: relationalStore.ResultSet = await this.store.querySql(sql, args);
+    try {
+      const list: CacheableBook[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("CacheableBook", rs) as CacheableBook);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async getShelfBookSummaries(): Promise<ShelfBookSummary[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_GET_SHELF_BOOK_SUMMARIES, []);
+    try {
+      const list: ShelfBookSummary[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("ShelfBookSummary", rs) as ShelfBookSummary);
+      }
+      return list;
     } finally {
       rs.close();
     }
@@ -801,7 +948,7 @@ export class BookDaoImpl implements BookDao {
     const args: relationalStore.ValueType[] = [];
     for (let i: number = 0; i < book.length; i++) {
       rows.push("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-      const rowValues: relationalStore.ValueType[] = BookDaoImpl.values(book[i]);
+      const rowValues: relationalStore.ValueType[] = BookDaoImpl.valuesBook(book[i]);
       for (let j: number = 0; j < rowValues.length; j++) {
         args.push(rowValues[j]);
       }
@@ -811,13 +958,17 @@ export class BookDaoImpl implements BookDao {
 
   async update(book: Book[]): Promise<void> {
     for (let i: number = 0; i < book.length; i++) {
-      await this.store.executeSql("UPDATE books SET toc_url = ?, origin = ?, origin_name = ?, name = ?, author = ?, kind = ?, custom_tag = ?, cover_url = ?, custom_cover_url = ?, intro = ?, custom_intro = ?, remark = ?, charset = ?, type = ?, group_id = ?, is_private = ?, latest_chapter_title = ?, latest_chapter_time = ?, last_check_time = ?, last_check_count = ?, total_chapter_num = ?, dur_chapter_title = ?, dur_chapter_index = ?, dur_chapter_pos = ?, dur_chapter_time = ?, word_count = ?, can_update = ?, disable_read_record = ?, order_num = ?, origin_order = ?, variable = ?, read_config = ?, sync_time = ?, list_intro = ? WHERE book_url = ?", BookDaoImpl.setValues(book[i]));
+      await this.store.executeSql("UPDATE books SET toc_url = ?, origin = ?, origin_name = ?, name = ?, author = ?, kind = ?, custom_tag = ?, cover_url = ?, custom_cover_url = ?, intro = ?, custom_intro = ?, remark = ?, charset = ?, type = ?, group_id = ?, is_private = ?, latest_chapter_title = ?, latest_chapter_time = ?, last_check_time = ?, last_check_count = ?, total_chapter_num = ?, dur_chapter_title = ?, dur_chapter_index = ?, dur_chapter_pos = ?, dur_chapter_time = ?, word_count = ?, can_update = ?, disable_read_record = ?, order_num = ?, origin_order = ?, variable = ?, read_config = ?, sync_time = ?, list_intro = ? WHERE book_url = ?", BookDaoImpl.setValuesBook(book[i]));
     }
+  }
+
+  async upWordCount(bookUrl: string, wordCount: string): Promise<void> {
+    await this.store.executeSql(SQL_UP_WORD_COUNT, [wordCount, bookUrl]);
   }
 
   async delete(book: Book[]): Promise<void> {
     for (let i: number = 0; i < book.length; i++) {
-      await this.store.executeSql("DELETE FROM books WHERE book_url = ?", BookDaoImpl.pkValues(book[i]));
+      await this.store.executeSql("DELETE FROM books WHERE book_url = ?", BookDaoImpl.pkValuesBook(book[i]));
     }
   }
 
@@ -864,6 +1015,19 @@ export class BookDaoImpl implements BookDao {
         return 0;
       }
       return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async flowSystemGroupCounts(): Promise<GroupBookCount[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_FLOW_SYSTEM_GROUP_COUNTS, []);
+    try {
+      const list: GroupBookCount[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("GroupBookCount", rs) as GroupBookCount);
+      }
+      return list;
     } finally {
       rs.close();
     }
@@ -1102,8 +1266,270 @@ export class BookDaoImpl implements BookDao {
     }
   }
 
+  async privateFacts(bookUrl: string): Promise<PrivateBookFacts | null> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_PRIVATE_FACTS, [bookUrl, bookUrl, bookUrl]);
+    try {
+      if (!rs.goToNextRow()) {
+        return null;
+      }
+      return BookDaoImpl.read("PrivateBookFacts", rs) as PrivateBookFacts;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async setBooksPrivate(bookUrls: string[], isPrivate: boolean): Promise<void> {
+    if (bookUrls.length === 0) {
+      return;
+    }
+    // Room 对集合参数按长度展开占位符：in (?, ?, …)；写死单个 ? 再配数组，运行时只匹配第一个值。
+    const placeholders: string[] = [];
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      placeholders.push('?');
+    }
+    const args: relationalStore.ValueType[] = [];
+    args.push(isPrivate);
+    for (let i: number = 0; i < bookUrls.length; i++) {
+      args.push(bookUrls[i]);
+    }
+    const sql: string = SQL_SET_BOOKS_PRIVATE.split('__IN__').join(placeholders.join(', '));
+    await this.store.executeSql(sql, args);
+  }
+
+  async noGroupSize(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_NO_GROUP_SIZE, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return 0;
+      }
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async webBooks(): Promise<Book[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_WEB_BOOKS, []);
+    try {
+      const list: Book[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("Book", rs) as Book);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async hasUpdateBooks(): Promise<Book[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_HAS_UPDATE_BOOKS, []);
+    try {
+      const list: Book[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("Book", rs) as Book);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async all(): Promise<Book[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL, []);
+    try {
+      const list: Book[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookDaoImpl.read("Book", rs) as Book);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async lastReadBook(): Promise<Book | null> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_LAST_READ_BOOK, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return null;
+      }
+      return BookDaoImpl.read("Book", rs) as Book;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allBookUrls(): Promise<string[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_BOOK_URLS, []);
+    try {
+      const list: string[] = [];
+      while (rs.goToNextRow()) {
+        list.push(rs.getString(0));
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allBookCount(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_BOOK_COUNT, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return 0;
+      }
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async minOrder(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_MIN_ORDER, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return 0;
+      }
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async maxOrder(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_MAX_ORDER, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return 0;
+      }
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  // ---------------- 手工补写：@Transaction / 有 Kotlin 函数体的方法（生成器无法机械推出）
+
+  /** 上游有函数体：按 BookGroup.Id* 分发到各分组查询，再滤掉未上架的临时书。 */
+  async flowByGroup(groupId: number): Promise<Book[]> {
+    let list: Book[];
+    switch (groupId) {
+      case GROUP_ID_ROOT: list = await this.flowRoot(); break;
+      case GROUP_ID_ALL: list = await this.flowAll(); break;
+      case GROUP_ID_LOCAL: list = await this.flowLocal(); break;
+      case GROUP_ID_AUDIO: list = await this.flowAudio(); break;
+      case GROUP_ID_NET_NONE: list = await this.flowNetNoGroup(); break;
+      case GROUP_ID_LOCAL_NONE: list = await this.flowLocalNoGroup(); break;
+      case GROUP_ID_MANGA: list = await this.flowManga(); break;
+      case GROUP_ID_VIDEO: list = await this.flowVideo(); break;
+      case GROUP_ID_TEXT: list = await this.flowText(); break;
+      case GROUP_ID_ERROR: list = await this.flowUpdateError(); break;
+      case GROUP_ID_UNREAD: list = await this.flowUnread(); break;
+      case GROUP_ID_READING: list = await this.flowReading(); break;
+      case GROUP_ID_READ_FINISHED: list = await this.flowReadFinished(); break;
+      case GROUP_ID_READ_FINISHED_UPDATE: list = await this.flowReadFinishedUpdate(); break;
+      case GROUP_ID_READ_FINISHED_COMPLETE: list = await this.flowReadFinishedComplete(); break;
+      default: list = await this.flowByUserGroup(groupId); break;
+    }
+    const out: Book[] = [];
+    for (const book of list) {
+      if (!Book.isNotShelf(book)) {
+        out.push(book);
+      }
+    }
+    return out;
+  }
+
+  /** 上游有函数体：按 BookGroup.Id* 分发到书架投影查询，再滤掉未上架的临时书（按 type 位掩码判定）。 */
+  async flowBookShelfByGroup(groupId: number): Promise<BookShelfItem[]> {
+    let list: BookShelfItem[];
+    switch (groupId) {
+      case GROUP_ID_ROOT: list = await this.flowBookShelfRoot(); break;
+      case GROUP_ID_ALL: list = await this.flowBookShelf(); break;
+      case GROUP_ID_LOCAL: list = await this.flowBookShelfLocal(); break;
+      case GROUP_ID_AUDIO: list = await this.flowBookShelfAudio(); break;
+      case GROUP_ID_NET_NONE: list = await this.flowBookShelfNetNoGroup(); break;
+      case GROUP_ID_LOCAL_NONE: list = await this.flowBookShelfLocalNoGroup(); break;
+      case GROUP_ID_MANGA: list = await this.flowBookShelfManga(); break;
+      case GROUP_ID_VIDEO: list = await this.flowBookShelfVideo(); break;
+      case GROUP_ID_TEXT: list = await this.flowBookShelfText(); break;
+      case GROUP_ID_ERROR: list = await this.flowBookShelfUpdateError(); break;
+      case GROUP_ID_UNREAD: list = await this.flowBookShelfUnread(); break;
+      case GROUP_ID_READING: list = await this.flowBookShelfReading(); break;
+      case GROUP_ID_READ_FINISHED: list = await this.flowBookShelfReadFinished(); break;
+      case GROUP_ID_READ_FINISHED_UPDATE: list = await this.flowBookShelfReadFinishedUpdate(); break;
+      case GROUP_ID_READ_FINISHED_COMPLETE: list = await this.flowBookShelfReadFinishedComplete(); break;
+      default: list = await this.flowBookShelfByUserGroup(groupId); break;
+    }
+    const out: BookShelfItem[] = [];
+    for (const item of list) {
+      if ((item.type & BookType.notShelf) === 0) {
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
+  /** 上游有函数体：书架预览按 BookGroup.Id* 分发（同样滤掉未上架的书）。 */
+  async flowGroupPreview(groupId: number): Promise<BookShelfItem[]> {
+    let list: BookShelfItem[];
+    switch (groupId) {
+      case GROUP_ID_ROOT: list = await this.flowBookShelfRootPreview(); break;
+      case GROUP_ID_ALL: list = await this.flowBookShelfPreview(); break;
+      case GROUP_ID_LOCAL: list = await this.flowBookShelfLocalPreview(); break;
+      case GROUP_ID_AUDIO: list = await this.flowBookShelfAudioPreview(); break;
+      case GROUP_ID_NET_NONE: list = await this.flowBookShelfNetNoGroupPreview(); break;
+      case GROUP_ID_LOCAL_NONE: list = await this.flowBookShelfLocalNoGroupPreview(); break;
+      case GROUP_ID_MANGA: list = await this.flowBookShelfMangaPreview(); break;
+      case GROUP_ID_VIDEO: list = await this.flowBookShelfVideoPreview(); break;
+      case GROUP_ID_TEXT: list = await this.flowBookShelfTextPreview(); break;
+      case GROUP_ID_ERROR: list = await this.flowBookShelfUpdateErrorPreview(); break;
+      case GROUP_ID_UNREAD: list = await this.flowBookShelfUnreadPreview(); break;
+      case GROUP_ID_READING: list = await this.flowBookShelfReadingPreview(); break;
+      case GROUP_ID_READ_FINISHED: list = await this.flowBookShelfReadFinishedPreview(); break;
+      case GROUP_ID_READ_FINISHED_UPDATE: list = await this.flowBookShelfReadFinishedUpdatePreview(); break;
+      case GROUP_ID_READ_FINISHED_COMPLETE: list = await this.flowBookShelfReadFinishedCompletePreview(); break;
+      default: list = await this.flowBookShelfPreviewByUserGroup(groupId); break;
+    }
+    const out: BookShelfItem[] = [];
+    for (const item of list) {
+      if ((item.type & BookType.notShelf) === 0) {
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
+  /** 上游 @Transaction：删旧书 + 插新书，两条语句必须同成同败。 */
+  async replace(oldBook: Book, newBook: Book): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      await this.delete([oldBook]);
+      await this.insert([newBook]);
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
+  /** 上游 @Transaction：清空 books 后整批写入（上游 deleteAll + insert(*books)）。 */
+  async replaceAll(books: Book[]): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      await this.deleteAll();
+      if (books.length > 0) {
+        await this.insert(books);
+      }
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
   /** 行 → 实体 / 投影；只读结果集里真实存在的列（显式列表查询可能缺列，缺列保留默认值） */
-  private static read(entity: string, rs: relationalStore.ResultSet): Book | BookShelfItem | BookSource {
+  private static read(entity: string, rs: relationalStore.ResultSet): Book | BookShelfItem | BookSource | CacheableBook | GroupBookCount | PrivateBookFacts | ShelfBookSummary {
     if (entity === "Book") {
       const m: Book = new Book();
       const i0: number = BookDaoImpl.idx(rs, "book_url");
@@ -1480,6 +1906,102 @@ export class BookDaoImpl implements BookDao {
       }
       return m;
     }
+    if (entity === "CacheableBook") {
+      const m: CacheableBook = new CacheableBook();
+      const i0: number = BookDaoImpl.idxAny(rs, "book_url", "bookUrl");
+      if (i0 >= 0 && !rs.isColumnNull(i0)) {
+        m.bookUrl = rs.getString(i0);
+      }
+      const i1: number = BookDaoImpl.idx(rs, "isLocal");
+      if (i1 >= 0 && !rs.isColumnNull(i1)) {
+        m.isLocal = rs.getLong(i1) !== 0;
+      }
+      const i2: number = BookDaoImpl.idx(rs, "isAudio");
+      if (i2 >= 0 && !rs.isColumnNull(i2)) {
+        m.isAudio = rs.getLong(i2) !== 0;
+      }
+      const i3: number = BookDaoImpl.idx(rs, "isVideo");
+      if (i3 >= 0 && !rs.isColumnNull(i3)) {
+        m.isVideo = rs.getLong(i3) !== 0;
+      }
+      const i4: number = BookDaoImpl.idxAny(rs, "dur_chapter_index", "durChapterIndex");
+      if (i4 >= 0 && !rs.isColumnNull(i4)) {
+        m.durChapterIndex = rs.getLong(i4);
+      }
+      const i5: number = BookDaoImpl.idx(rs, "lastChapterIndex");
+      if (i5 >= 0 && !rs.isColumnNull(i5)) {
+        m.lastChapterIndex = rs.getLong(i5);
+      }
+      return m;
+    }
+    if (entity === "GroupBookCount") {
+      const m: GroupBookCount = new GroupBookCount();
+      const i0: number = BookDaoImpl.idx(rs, "groupId");
+      if (i0 >= 0 && !rs.isColumnNull(i0)) {
+        m.groupId = rs.getLong(i0);
+      }
+      const i1: number = BookDaoImpl.idx(rs, "count");
+      if (i1 >= 0 && !rs.isColumnNull(i1)) {
+        m.count = rs.getLong(i1);
+      }
+      return m;
+    }
+    if (entity === "PrivateBookFacts") {
+      const m: PrivateBookFacts = new PrivateBookFacts();
+      const i0: number = BookDaoImpl.idxAny(rs, "is_private", "isPrivate");
+      if (i0 >= 0 && !rs.isColumnNull(i0)) {
+        m.isPrivate = rs.getLong(i0) !== 0;
+      }
+      const i1: number = BookDaoImpl.idx(rs, "groupMask");
+      if (i1 >= 0 && !rs.isColumnNull(i1)) {
+        m.groupMask = rs.getLong(i1);
+      }
+      return m;
+    }
+    if (entity === "ShelfBookSummary") {
+      const m: ShelfBookSummary = new ShelfBookSummary();
+      const i0: number = BookDaoImpl.idxAny(rs, "book_url", "bookUrl");
+      if (i0 >= 0 && !rs.isColumnNull(i0)) {
+        m.bookUrl = rs.getString(i0);
+      }
+      const i1: number = BookDaoImpl.idx(rs, "name");
+      if (i1 >= 0 && !rs.isColumnNull(i1)) {
+        m.name = rs.getString(i1);
+      }
+      const i2: number = BookDaoImpl.idx(rs, "author");
+      if (i2 >= 0 && !rs.isColumnNull(i2)) {
+        m.author = rs.getString(i2);
+      }
+      const i3: number = BookDaoImpl.idxAny(rs, "cover_url", "coverUrl");
+      if (i3 >= 0 && !rs.isColumnNull(i3)) {
+        m.coverUrl = rs.getString(i3);
+      }
+      const i4: number = BookDaoImpl.idxAny(rs, "custom_cover_url", "customCoverUrl");
+      if (i4 >= 0 && !rs.isColumnNull(i4)) {
+        m.customCoverUrl = rs.getString(i4);
+      }
+      const i5: number = BookDaoImpl.idx(rs, "origin");
+      if (i5 >= 0 && !rs.isColumnNull(i5)) {
+        m.origin = rs.getString(i5);
+      }
+      const i6: number = BookDaoImpl.idxAny(rs, "origin_name", "originName");
+      if (i6 >= 0 && !rs.isColumnNull(i6)) {
+        m.originName = rs.getString(i6);
+      }
+      const i7: number = BookDaoImpl.idxAny(rs, "total_chapter_num", "totalChapterNum");
+      if (i7 >= 0 && !rs.isColumnNull(i7)) {
+        m.totalChapterNum = rs.getLong(i7);
+      }
+      const i8: number = BookDaoImpl.idxAny(rs, "latest_chapter_title", "latestChapterTitle");
+      if (i8 >= 0 && !rs.isColumnNull(i8)) {
+        m.latestChapterTitle = rs.getString(i8);
+      }
+      const i9: number = BookDaoImpl.idxAny(rs, "dur_chapter_time", "durChapterTime");
+      if (i9 >= 0 && !rs.isColumnNull(i9)) {
+        m.durChapterTime = rs.getLong(i9);
+      }
+      return m;
+    }
     throw new Error("未知实体: " + entity);
   }
 
@@ -1498,17 +2020,26 @@ export class BookDaoImpl implements BookDao {
   }
 
   /** Book → 全列绑定值（boolean 落 1/0） */
-  private static values(m: Book): relationalStore.ValueType[] {
+  private static valuesBook(m: Book): relationalStore.ValueType[] {
     return [m.bookUrl, m.tocUrl, m.origin, m.originName, m.name, m.author, m.kind, m.customTag, m.coverUrl, m.customCoverUrl, m.intro, m.customIntro, m.remark, m.charset, m.type, m.group, m.isPrivate ? 1 : 0, m.latestChapterTitle, m.latestChapterTime, m.lastCheckTime, m.lastCheckCount, m.totalChapterNum, m.durChapterTitle, m.durChapterIndex, m.durChapterPos, m.durChapterTime, m.wordCount, m.canUpdate ? 1 : 0, m.disableReadRecord ? 1 : 0, m.order, m.originOrder, m.variable, m.readConfig === null ? null : ReadConfig.toJson(m.readConfig), m.syncTime, m.listIntro];
   }
 
   /** Book → UPDATE 的 SET 列（主键之外）+ WHERE 主键 */
-  private static setValues(m: Book): relationalStore.ValueType[] {
+  private static setValuesBook(m: Book): relationalStore.ValueType[] {
     return [m.tocUrl, m.origin, m.originName, m.name, m.author, m.kind, m.customTag, m.coverUrl, m.customCoverUrl, m.intro, m.customIntro, m.remark, m.charset, m.type, m.group, m.isPrivate ? 1 : 0, m.latestChapterTitle, m.latestChapterTime, m.lastCheckTime, m.lastCheckCount, m.totalChapterNum, m.durChapterTitle, m.durChapterIndex, m.durChapterPos, m.durChapterTime, m.wordCount, m.canUpdate ? 1 : 0, m.disableReadRecord ? 1 : 0, m.order, m.originOrder, m.variable, m.readConfig === null ? null : ReadConfig.toJson(m.readConfig), m.syncTime, m.listIntro, m.bookUrl];
   }
 
   /** Book → DELETE 的主键绑定值 */
-  private static pkValues(m: Book): relationalStore.ValueType[] {
+  private static pkValuesBook(m: Book): relationalStore.ValueType[] {
     return [m.bookUrl];
+  }
+
+  /** 事务失败后的回滚：回滚本身再失败时只记日志，不掩盖原始异常 */
+  private rollbackQuietly(): void {
+    try {
+      this.store.rollBack();
+    } catch (rollbackErr) {
+      Logger.error('BookDaoImpl rollback failed: ' + (rollbackErr as Error).message);
+    }
   }
 }

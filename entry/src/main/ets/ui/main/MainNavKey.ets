@@ -52,6 +52,20 @@ export const ROUTE_READ_BOOK: string = 'book/read';
 export const ROUTE_TOC: string = 'book/toc';
 /** 朗读播放器。上游 MainRouteReadAloudPlayer（data object） */
 export const ROUTE_READ_ALOUD: string = 'book/readaloud';
+/** 书籍管理（上游 MainRouteBookshelfManage 的等价物；上游是书架页内的选择态，本端独立成页） */
+export const ROUTE_BOOK_MANAGE: string = 'book/manage';
+/** 书籍知识/人物/事件。上游 MainRouteBookKnowledge */
+export const ROUTE_BOOK_KNOWLEDGE: string = 'book/knowledge';
+/** 朗读-角色列表。上游 cast 子页 */
+export const ROUTE_CAST_ROLES: string = 'book/readaloud/cast/roles';
+/** 朗读-音色池 */
+export const ROUTE_CAST_VOICES: string = 'book/readaloud/cast/voices';
+/** 朗读-正则角色规则 */
+export const ROUTE_CAST_REGEX: string = 'book/readaloud/cast/regex';
+/** 朗读-变声器与 BGM */
+export const ROUTE_CAST_EFFECTS: string = 'book/readaloud/cast/effects';
+/** 云端 TTS 引擎 */
+export const ROUTE_CLOUD_TTS: string = 'book/readaloud/cloudtts';
 /** 上游 MainRouteConst.ROUTE_SEARCH */
 export const ROUTE_SEARCH: string = 'search';
 /** 上游 MainRouteConst.ROUTE_SEARCH_CONTENT */
@@ -105,6 +119,22 @@ export class BookInfoParam {
 }
 
 /** 上游 MainRouteReadBook 的字段 */
+/** 书籍管理：进入时的分组（-1 = 全部；0 = 未分组） */
+export class BookManageParam {
+  groupId: number = -1;
+}
+
+/** 知识页：所属书籍 */
+export class BookKnowledgeParam {
+  bookUrl: string = '';
+}
+
+/** 朗读子页共用参数：cast 页需要 bookUrl，效果页还要 chapterIndex */
+export class CastPageParam {
+  bookUrl: string = '';
+  chapterIndex: number = -1;
+}
+
 /** 上游 MainRouteToc 的字段 */
 export class TocParam {
   bookUrl: string = '';

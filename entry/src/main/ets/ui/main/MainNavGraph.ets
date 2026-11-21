@@ -1,5 +1,8 @@
 import {
   BookInfoParam,
+  BookKnowledgeParam,
+  BookManageParam,
+  CastPageParam,
   ReadAloudParam,
   SearchParam,
   TocParam,
@@ -19,6 +22,13 @@ import {
   ROUTE_HIGHLIGHT_TAG_RULE,
   ROUTE_IMPORT_LOCAL,
   ROUTE_IMPORT_REMOTE,
+  ROUTE_BOOK_KNOWLEDGE,
+  ROUTE_BOOK_MANAGE,
+  ROUTE_CAST_EFFECTS,
+  ROUTE_CAST_REGEX,
+  ROUTE_CAST_ROLES,
+  ROUTE_CAST_VOICES,
+  ROUTE_CLOUD_TTS,
   ROUTE_READ_ALOUD,
   ROUTE_READ_BOOK,
   ROUTE_TOC,
@@ -45,6 +55,14 @@ import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
+import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen';
+import { BookshelfManageRouteScreen } from '../book/manage/BookshelfManageRouteScreen';
+import { BookKnowledgeRouteScreen } from '../book/knowledge/BookKnowledgeRouteScreen';
+import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
+import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
+import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
+import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
+import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
 import { BackupRouteScreen } from './routes/BackupRouteScreen';
@@ -78,6 +96,18 @@ export struct MainNavGraphContent {
 
   private tocParam(): TocParam {
     return MainNavigator.routeParam(this.routeName) as TocParam;
+  }
+
+  private bookManageParam(): BookManageParam {
+    return MainNavigator.routeParam(this.routeName) as BookManageParam;
+  }
+
+  private bookKnowledgeParam(): BookKnowledgeParam {
+    return MainNavigator.routeParam(this.routeName) as BookKnowledgeParam;
+  }
+
+  private castPageParam(): CastPageParam {
+    return MainNavigator.routeParam(this.routeName) as CastPageParam;
   }
 
   private readAloudParam(): ReadAloudParam {
@@ -203,6 +233,79 @@ export struct MainNavGraphContent {
           bookUrl: this.readAloudParam().bookUrl,
           bookTitle: this.readAloudParam().bookTitle,
           autoPlay: this.readAloudParam().autoPlay,
+          onBack: () => {
+            this.back();
+          },
+          onOpenCastRoles: () => {
+            const param: CastPageParam = new CastPageParam();
+            param.bookUrl = this.readAloudParam().bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_CAST_ROLES, param);
+          },
+          onOpenCastVoices: () => {
+            MainNavigator.navigateToRoute(ROUTE_CAST_VOICES, new CastPageParam());
+          },
+          onOpenCastRegex: () => {
+            MainNavigator.navigateToRoute(ROUTE_CAST_REGEX, new CastPageParam());
+          },
+          onOpenCastEffects: () => {
+            const param: CastPageParam = new CastPageParam();
+            param.bookUrl = this.readAloudParam().bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_CAST_EFFECTS, param);
+          },
+          onOpenCloudTts: () => {
+            MainNavigator.navigateToRoute(ROUTE_CLOUD_TTS, new CastPageParam());
+          }
+        })
+      } else if (this.routeName === ROUTE_READ_RECORD) {
+        ReadRecordRouteScreen({
+          onBack: () => {
+            this.back();
+          },
+          onOpenBook: (bookName: string, bookAuthor: string) => {
+            // 上游按书名+作者回书架找书；本端先退一层，由书架页自己定位
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_BOOK_MANAGE) {
+        BookshelfManageRouteScreen({
+          groupId: this.bookManageParam().groupId,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_BOOK_KNOWLEDGE) {
+        BookKnowledgeRouteScreen({
+          bookUrl: this.bookKnowledgeParam().bookUrl
+        })
+      } else if (this.routeName === ROUTE_CAST_ROLES) {
+        CastRoleListScreen({
+          bookUrl: this.castPageParam().bookUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_CAST_VOICES) {
+        CastVoicePoolScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_CAST_REGEX) {
+        RegexCastRuleScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_CAST_EFFECTS) {
+        CastEffectBgmScreen({
+          bookUrl: this.castPageParam().bookUrl,
+          chapterIndex: this.castPageParam().chapterIndex,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_CLOUD_TTS) {
+        CloudTtsEngineScreen({
           onBack: () => {
             this.back();
           }

@@ -103,7 +103,7 @@ export class SearchBookDaoImpl implements SearchBookDao {
     const args: relationalStore.ValueType[] = [];
     for (let i: number = 0; i < searchBook.length; i++) {
       rows.push("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-      const rowValues: relationalStore.ValueType[] = SearchBookDaoImpl.values(searchBook[i]);
+      const rowValues: relationalStore.ValueType[] = SearchBookDaoImpl.valuesSearchBook(searchBook[i]);
       for (let j: number = 0; j < rowValues.length; j++) {
         args.push(rowValues[j]);
       }
@@ -119,7 +119,7 @@ export class SearchBookDaoImpl implements SearchBookDao {
     const args: relationalStore.ValueType[] = [];
     for (let i: number = 0; i < searchBooks.length; i++) {
       rows.push("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-      const rowValues: relationalStore.ValueType[] = SearchBookDaoImpl.values(searchBooks[i]);
+      const rowValues: relationalStore.ValueType[] = SearchBookDaoImpl.valuesSearchBook(searchBooks[i]);
       for (let j: number = 0; j < rowValues.length; j++) {
         args.push(rowValues[j]);
       }
@@ -137,13 +137,13 @@ export class SearchBookDaoImpl implements SearchBookDao {
 
   async update(searchBook: SearchBook[]): Promise<void> {
     for (let i: number = 0; i < searchBook.length; i++) {
-      await this.store.executeSql("UPDATE searchBooks SET origin = ?, originName = ?, type = ?, name = ?, author = ?, kind = ?, coverUrl = ?, intro = ?, wordCount = ?, latestChapterTitle = ?, tocUrl = ?, time = ?, variable = ?, originOrder = ?, chapterWordCountText = ?, chapterWordCount = ?, respondTime = ? WHERE bookUrl = ?", SearchBookDaoImpl.setValues(searchBook[i]));
+      await this.store.executeSql("UPDATE searchBooks SET origin = ?, originName = ?, type = ?, name = ?, author = ?, kind = ?, coverUrl = ?, intro = ?, wordCount = ?, latestChapterTitle = ?, tocUrl = ?, time = ?, variable = ?, originOrder = ?, chapterWordCountText = ?, chapterWordCount = ?, respondTime = ? WHERE bookUrl = ?", SearchBookDaoImpl.setValuesSearchBook(searchBook[i]));
     }
   }
 
   async delete(searchBook: SearchBook[]): Promise<void> {
     for (let i: number = 0; i < searchBook.length; i++) {
-      await this.store.executeSql("DELETE FROM searchBooks WHERE bookUrl = ?", SearchBookDaoImpl.pkValues(searchBook[i]));
+      await this.store.executeSql("DELETE FROM searchBooks WHERE bookUrl = ?", SearchBookDaoImpl.pkValuesSearchBook(searchBook[i]));
     }
   }
 
@@ -243,17 +243,17 @@ export class SearchBookDaoImpl implements SearchBookDao {
   }
 
   /** SearchBook → 全列绑定值（boolean 落 1/0） */
-  private static values(m: SearchBook): relationalStore.ValueType[] {
+  private static valuesSearchBook(m: SearchBook): relationalStore.ValueType[] {
     return [m.bookUrl, m.origin, m.originName, m.type, m.name, m.author, m.kind, m.coverUrl, m.intro, m.wordCount, m.latestChapterTitle, m.tocUrl, m.time, m.variable, m.originOrder, m.chapterWordCountText, m.chapterWordCount, m.respondTime];
   }
 
   /** SearchBook → UPDATE 的 SET 列（主键之外）+ WHERE 主键 */
-  private static setValues(m: SearchBook): relationalStore.ValueType[] {
+  private static setValuesSearchBook(m: SearchBook): relationalStore.ValueType[] {
     return [m.origin, m.originName, m.type, m.name, m.author, m.kind, m.coverUrl, m.intro, m.wordCount, m.latestChapterTitle, m.tocUrl, m.time, m.variable, m.originOrder, m.chapterWordCountText, m.chapterWordCount, m.respondTime, m.bookUrl];
   }
 
   /** SearchBook → DELETE 的主键绑定值 */
-  private static pkValues(m: SearchBook): relationalStore.ValueType[] {
+  private static pkValuesSearchBook(m: SearchBook): relationalStore.ValueType[] {
     return [m.bookUrl];
   }
 }

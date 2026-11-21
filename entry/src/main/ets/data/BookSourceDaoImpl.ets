@@ -1,6 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
 import { BookInfoRule, BookSource, ContentRule, ExploreRule, ReviewRule, SearchRule, TocRule } from './entities/BookSource';
 import { BookSourcePart } from './entities/BookSourcePart';
+import { Logger } from '../utils/AppLog';
 import { BookSourceDao } from './dao/BookSourceDao';
 
 /**
@@ -83,6 +84,40 @@ const SQL_ENABLE_EXPLORE: string = "update book_sources set enabled_explore = ? 
 const SQL_UP_ORDER: string = "update book_sources set custom_order = ? where book_source_url = ?";
 
 const SQL_UP_GROUP: string = "update book_sources set book_source_group = ? where book_source_url = ?";
+
+const SQL_HAS_BOOK_URL_PATTERN: string = "select bp.* from book_sources b join book_sources_part bp on b.book_source_url = bp.bookSourceUrl where b.enabled = 1 and trim(b.book_url_pattern) <> '' and trim(b.book_url_pattern) <> 'NONE' order by b.custom_order";
+
+const SQL_NO_GROUP: string = "select * from book_sources where book_source_group is null or book_source_group = ''";
+
+const SQL_ALL: string = "select * from book_sources order by custom_order asc";
+
+const SQL_ALL_PART: string = "select * from book_sources_part order by customOrder asc";
+
+const SQL_ALL_ENABLED: string = "select * from book_sources where enabled = 1 order by custom_order";
+
+const SQL_ALL_ENABLED_PART: string = "select * from book_sources_part where enabled = 1 order by customOrder asc";
+
+const SQL_ALL_DISABLED: string = "select * from book_sources where enabled = 0 order by custom_order";
+
+const SQL_ALL_NO_GROUP: string = "select * from book_sources where book_source_group is null or book_source_group = '' or book_source_group like '%未分组%'";
+
+const SQL_ALL_ENABLED_EXPLORE: string = "select * from book_sources where enabled_explore = 1 order by custom_order";
+
+const SQL_ALL_DISABLED_EXPLORE: string = "select * from book_sources where enabled_explore = 0 order by custom_order";
+
+const SQL_ALL_LOGIN: string = "select * from book_sources where login_url is not null and login_url != ''";
+
+const SQL_ALL_TEXT_ENABLED_PART: string = "select bp.* from book_sources b join book_sources_part bp on b.book_source_url = bp.bookSourceUrl where b.enabled = 1 and b.book_source_type = 0 order by b.custom_order";
+
+const SQL_ALL_GROUPS_UN_PROCESSED: string = "select distinct book_source_group from book_sources where trim(book_source_group) <> ''";
+
+const SQL_ALL_ENABLED_GROUPS_UN_PROCESSED: string = "select distinct book_source_group from book_sources where enabled = 1 and trim(book_source_group) <> ''";
+
+const SQL_MIN_ORDER: string = "select min(custom_order) from book_sources";
+
+const SQL_MAX_ORDER: string = "select max(custom_order) from book_sources";
+
+const SQL_HAS_DUPLICATE_ORDER: string = "select exists (select 1 from book_sources group by custom_order having count(custom_order) > 1)";
 
 export class BookSourceDaoImpl implements BookSourceDao {
   private store: relationalStore.RdbStore;
@@ -497,7 +532,7 @@ export class BookSourceDaoImpl implements BookSourceDao {
     const args: relationalStore.ValueType[] = [];
     for (let i: number = 0; i < bookSource.length; i++) {
       rows.push("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-      const rowValues: relationalStore.ValueType[] = BookSourceDaoImpl.values(bookSource[i]);
+      const rowValues: relationalStore.ValueType[] = BookSourceDaoImpl.valuesBookSource(bookSource[i]);
       for (let j: number = 0; j < rowValues.length; j++) {
         args.push(rowValues[j]);
       }
@@ -507,13 +542,13 @@ export class BookSourceDaoImpl implements BookSourceDao {
 
   async update(bookSource: BookSource[]): Promise<void> {
     for (let i: number = 0; i < bookSource.length; i++) {
-      await this.store.executeSql("UPDATE book_sources SET book_source_name = ?, book_source_group = ?, book_source_type = ?, book_url_pattern = ?, custom_order = ?, enabled = ?, enabled_explore = ?, js_lib = ?, enabled_cookie_jar = ?, concurrent_rate = ?, header = ?, login_url = ?, login_ui = ?, login_check_js = ?, cover_decode_js = ?, book_source_comment = ?, variable_comment = ?, last_update_time = ?, respond_time = ?, weight = ?, explore_url = ?, explore_screen = ?, rule_explore = ?, search_url = ?, rule_search = ?, rule_book_info = ?, rule_toc = ?, rule_content = ?, rule_review = ?, event_listener = ?, custom_button = ?, homepage_modules = ? WHERE book_source_url = ?", BookSourceDaoImpl.setValues(bookSource[i]));
+      await this.store.executeSql("UPDATE book_sources SET book_source_name = ?, book_source_group = ?, book_source_type = ?, book_url_pattern = ?, custom_order = ?, enabled = ?, enabled_explore = ?, js_lib = ?, enabled_cookie_jar = ?, concurrent_rate = ?, header = ?, login_url = ?, login_ui = ?, login_check_js = ?, cover_decode_js = ?, book_source_comment = ?, variable_comment = ?, last_update_time = ?, respond_time = ?, weight = ?, explore_url = ?, explore_screen = ?, rule_explore = ?, search_url = ?, rule_search = ?, rule_book_info = ?, rule_toc = ?, rule_content = ?, rule_review = ?, event_listener = ?, custom_button = ?, homepage_modules = ? WHERE book_source_url = ?", BookSourceDaoImpl.setValuesBookSource(bookSource[i]));
     }
   }
 
   async delete(bookSource: BookSource[]): Promise<void> {
     for (let i: number = 0; i < bookSource.length; i++) {
-      await this.store.executeSql("DELETE FROM book_sources WHERE book_source_url = ?", BookSourceDaoImpl.pkValues(bookSource[i]));
+      await this.store.executeSql("DELETE FROM book_sources WHERE book_source_url = ?", BookSourceDaoImpl.pkValuesBookSource(bookSource[i]));
     }
   }
 
@@ -535,6 +570,365 @@ export class BookSourceDaoImpl implements BookSourceDao {
 
   async upGroup(bookSourceUrl: string, bookSourceGroup: string): Promise<void> {
     await this.store.executeSql(SQL_UP_GROUP, [bookSourceGroup, bookSourceUrl]);
+  }
+
+  async hasBookUrlPattern(): Promise<BookSourcePart[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_HAS_BOOK_URL_PATTERN, []);
+    try {
+      const list: BookSourcePart[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSourcePart", rs) as BookSourcePart);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async noGroup(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_NO_GROUP, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async all(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allPart(): Promise<BookSourcePart[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_PART, []);
+    try {
+      const list: BookSourcePart[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSourcePart", rs) as BookSourcePart);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allEnabled(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_ENABLED, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allEnabledPart(): Promise<BookSourcePart[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_ENABLED_PART, []);
+    try {
+      const list: BookSourcePart[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSourcePart", rs) as BookSourcePart);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allDisabled(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_DISABLED, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allNoGroup(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_NO_GROUP, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allEnabledExplore(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_ENABLED_EXPLORE, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allDisabledExplore(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_DISABLED_EXPLORE, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allLogin(): Promise<BookSource[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_LOGIN, []);
+    try {
+      const list: BookSource[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSource", rs) as BookSource);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allTextEnabledPart(): Promise<BookSourcePart[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_TEXT_ENABLED_PART, []);
+    try {
+      const list: BookSourcePart[] = [];
+      while (rs.goToNextRow()) {
+        list.push(BookSourceDaoImpl.read("BookSourcePart", rs) as BookSourcePart);
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allGroupsUnProcessed(): Promise<string[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_GROUPS_UN_PROCESSED, []);
+    try {
+      const list: string[] = [];
+      while (rs.goToNextRow()) {
+        list.push(rs.getString(0));
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async allEnabledGroupsUnProcessed(): Promise<string[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_ALL_ENABLED_GROUPS_UN_PROCESSED, []);
+    try {
+      const list: string[] = [];
+      while (rs.goToNextRow()) {
+        list.push(rs.getString(0));
+      }
+      return list;
+    } finally {
+      rs.close();
+    }
+  }
+
+  async minOrder(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_MIN_ORDER, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return 0;
+      }
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async maxOrder(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_MAX_ORDER, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return 0;
+      }
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async hasDuplicateOrder(): Promise<boolean> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_HAS_DUPLICATE_ORDER, []);
+    try {
+      if (!rs.goToNextRow()) {
+        return false;
+      }
+      return rs.getLong(0) !== 0;
+    } finally {
+      rs.close();
+    }
+  }
+
+  // ---------------- 手工补写：@Transaction / 有 Kotlin 函数体的方法（生成器无法机械推出）
+
+  /** 上游同名重载 @Transaction delete(List<BookSourcePart>)：按 url 逐条删除，整体一个事务。 */
+  async deleteParts(bookSources: BookSourcePart[]): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      for (const source of bookSources) {
+        await this.deleteByKey(source.bookSourceUrl);
+      }
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
+  /** 上游 @Transaction：把 customOrder 改成 minOrder - 1 并写回；书源不存在返回 null。 */
+  async moveToTop(sourceUrl: string): Promise<number | null> {
+    const source: BookSource | null = await this.getBookSource(sourceUrl);
+    if (source === null) {
+      return null;
+    }
+    this.store.beginTransaction();
+    try {
+      source.customOrder = (await this.minOrder()) - 1;
+      await this.update([source]);
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+    return source.customOrder;
+  }
+
+  /** 上游 @Transaction：把 customOrder 改成 maxOrder + 1 并写回；书源不存在返回 null。 */
+  async moveToBottom(sourceUrl: string): Promise<number | null> {
+    const source: BookSource | null = await this.getBookSource(sourceUrl);
+    if (source === null) {
+      return null;
+    }
+    this.store.beginTransaction();
+    try {
+      source.customOrder = (await this.maxOrder()) + 1;
+      await this.update([source]);
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+    return source.customOrder;
+  }
+
+  /** 上游同名重载 @Transaction enable(enable, List<BookSourcePart>)：逐条改 enabled，整体一个事务。 */
+  async enableAll(enable: boolean, bookSources: BookSourcePart[]): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      for (const source of bookSources) {
+        await this.enable(source.bookSourceUrl, enable);
+      }
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
+  /** 上游同名重载 @Transaction enableExplore(enable, List<BookSourcePart>)：逐条改 enabledExplore。 */
+  async enableExploreAll(enable: boolean, bookSources: BookSourcePart[]): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      for (const source of bookSources) {
+        await this.enableExplore(source.bookSourceUrl, enable);
+      }
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
+  /** 上游同名重载 @Transaction upOrder(List<BookSourcePart>)：逐条写 customOrder。 */
+  async upOrderAll(bookSources: BookSourcePart[]): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      for (const source of bookSources) {
+        await this.upOrder(source.bookSourceUrl, source.customOrder);
+      }
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
+  /** 上游同名重载 upOrder(BookSourcePart)（有函数体）：转调按 url + customOrder 的写方法。 */
+  async upOrderPart(bookSource: BookSourcePart): Promise<void> {
+    await this.upOrder(bookSource.bookSourceUrl, bookSource.customOrder);
+  }
+
+  /** 上游同名重载 @Transaction upGroup(List<BookSourcePart>)：分组为 null 的跳过（上游 ?.let）。 */
+  async upGroupAll(bookSources: BookSourcePart[]): Promise<void> {
+    this.store.beginTransaction();
+    try {
+      for (const source of bookSources) {
+        const group: string | null = source.bookSourceGroup;
+        if (group !== null) {
+          await this.upGroup(source.bookSourceUrl, group);
+        }
+      }
+      this.store.commit();
+    } catch (err) {
+      this.rollbackQuietly();
+      throw err as Error;
+    }
+  }
+
+  /** 上游有函数体：allGroupsUnProcessed 的分组名按 [,;，；] 拆分、去重、中文排序。 */
+  async allGroups(): Promise<string[]> {
+    return BookSourceDaoImpl.sortedGroups(await this.allGroupsUnProcessed());
+  }
+
+  /** 上游有函数体：allEnabledGroupsUnProcessed 的拆分、去重、排序。 */
+  async allEnabledGroups(): Promise<string[]> {
+    return BookSourceDaoImpl.sortedGroups(await this.allEnabledGroupsUnProcessed());
+  }
+
+  /** 上游是 Flow + flowOn(IO)：本端无 Flow，返回同一处理结果数组（差异见接口注释）。 */
+  async flowGroups(): Promise<string[]> {
+    return BookSourceDaoImpl.sortedGroups(await this.flowGroupsUnProcessed());
+  }
+
+  /** 上游是 Flow + flowOn(IO)：本端无 Flow，返回同一处理结果数组（差异见接口注释）。 */
+  async flowExploreGroups(): Promise<string[]> {
+    return BookSourceDaoImpl.sortedGroups(await this.flowExploreGroupsUnProcessed());
+  }
+
+  /** 上游是 Flow + flowOn(IO)：本端无 Flow，返回同一处理结果数组（差异见接口注释）。 */
+  async flowEnabledGroups(): Promise<string[]> {
+    return BookSourceDaoImpl.sortedGroups(await this.flowEnabledGroupsUnProcessed());
   }
 
   /** 行 → 实体 / 投影；只读结果集里真实存在的列（显式列表查询可能缺列，缺列保留默认值） */
@@ -741,17 +1135,43 @@ export class BookSourceDaoImpl implements BookSourceDao {
   }
 
   /** BookSource → 全列绑定值（boolean 落 1/0） */
-  private static values(m: BookSource): relationalStore.ValueType[] {
+  private static valuesBookSource(m: BookSource): relationalStore.ValueType[] {
     return [m.bookSourceUrl, m.bookSourceName, m.bookSourceGroup, m.bookSourceType, m.bookUrlPattern, m.customOrder, m.enabled ? 1 : 0, m.enabledExplore ? 1 : 0, m.jsLib, m.enabledCookieJar ? 1 : 0, m.concurrentRate, m.header, m.loginUrl, m.loginUi, m.loginCheckJs, m.coverDecodeJs, m.bookSourceComment, m.variableComment, m.lastUpdateTime, m.respondTime, m.weight, m.exploreUrl, m.exploreScreen, m.ruleExplore === null ? null : ExploreRule.toJson(m.ruleExplore), m.searchUrl, m.ruleSearch === null ? null : SearchRule.toJson(m.ruleSearch), m.ruleBookInfo === null ? null : BookInfoRule.toJson(m.ruleBookInfo), m.ruleToc === null ? null : TocRule.toJson(m.ruleToc), m.ruleContent === null ? null : ContentRule.toJson(m.ruleContent), m.ruleReview === null ? null : ReviewRule.toJson(m.ruleReview), m.eventListener ? 1 : 0, m.customButton ? 1 : 0, m.homepageModules];
   }
 
   /** BookSource → UPDATE 的 SET 列（主键之外）+ WHERE 主键 */
-  private static setValues(m: BookSource): relationalStore.ValueType[] {
+  private static setValuesBookSource(m: BookSource): relationalStore.ValueType[] {
     return [m.bookSourceName, m.bookSourceGroup, m.bookSourceType, m.bookUrlPattern, m.customOrder, m.enabled ? 1 : 0, m.enabledExplore ? 1 : 0, m.jsLib, m.enabledCookieJar ? 1 : 0, m.concurrentRate, m.header, m.loginUrl, m.loginUi, m.loginCheckJs, m.coverDecodeJs, m.bookSourceComment, m.variableComment, m.lastUpdateTime, m.respondTime, m.weight, m.exploreUrl, m.exploreScreen, m.ruleExplore === null ? null : ExploreRule.toJson(m.ruleExplore), m.searchUrl, m.ruleSearch === null ? null : SearchRule.toJson(m.ruleSearch), m.ruleBookInfo === null ? null : BookInfoRule.toJson(m.ruleBookInfo), m.ruleToc === null ? null : TocRule.toJson(m.ruleToc), m.ruleContent === null ? null : ContentRule.toJson(m.ruleContent), m.ruleReview === null ? null : ReviewRule.toJson(m.ruleReview), m.eventListener ? 1 : 0, m.customButton ? 1 : 0, m.homepageModules, m.bookSourceUrl];
   }
 
   /** BookSource → DELETE 的主键绑定值 */
-  private static pkValues(m: BookSource): relationalStore.ValueType[] {
+  private static pkValuesBookSource(m: BookSource): relationalStore.ValueType[] {
     return [m.bookSourceUrl];
+  }
+
+  /** 事务失败后的回滚：回滚本身再失败时只记日志，不掩盖原始异常 */
+  private rollbackQuietly(): void {
+    try {
+      this.store.rollBack();
+    } catch (rollbackErr) {
+      Logger.error('BookSourceDaoImpl rollback failed: ' + (rollbackErr as Error).message);
+    }
+  }
+
+  /** 上游 dealGroups：按 AppPattern.splitGroupRegex = [,;，；] 切分、trim、丢空、去重，再按中文排序 */
+  private static sortedGroups(list: string[]): string[] {
+    const set: Set<string> = new Set<string>();
+    for (const raw of list) {
+      const parts: string[] = raw.split(/[,;，；]/);
+      for (const part of parts) {
+        const token: string = part.trim();
+        if (token.length > 0) {
+          set.add(token);
+        }
+      }
+    }
+    const out: string[] = Array.from(set);
+    out.sort((a: string, b: string): number => a.localeCompare(b, 'zh-Hans-CN'));
+    return out;
   }
 }
