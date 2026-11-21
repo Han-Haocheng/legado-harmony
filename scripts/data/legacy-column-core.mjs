@@ -21,9 +21,9 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 /** 仓库根：harmony/scripts/data → ../../.. */
 export const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..');
 
-export const SCHEMA_JSON = join(REPO_ROOT, 'app', 'schemas', 'io.legado.app.data.AppDatabase', '133.json');
+const SCHEMA_JSON = join(REPO_ROOT, 'app', 'schemas', 'io.legado.app.data.AppDatabase', '133.json');
 
-export const LOCAL_SCHEMA_ETS = join(
+const LOCAL_SCHEMA_ETS = join(
   REPO_ROOT, 'harmony', 'entry', 'src', 'main', 'ets', 'data', 'AppDatabaseSchema.ets');
 
 export const GENERATED_ETS = join(
@@ -67,7 +67,7 @@ export const COLUMN_EXCEPTIONS = [
 ];
 
 /** camelCase / PascalCase → snake_case。 */
-export function camelToSnake(name) {
+function camelToSnake(name) {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
@@ -121,7 +121,7 @@ function splitTopLevel(body) {
 }
 
 /** 从一条 createSql 取列名（跳过 PRIMARY KEY(...) 这类表级约束）。 */
-export function parseCreateSqlColumns(createSql) {
+function parseCreateSqlColumns(createSql) {
   const open = createSql.indexOf('(');
   const close = createSql.lastIndexOf(')');
   if (open < 0 || close < open) throw new Error('createSql 结构异常：' + createSql.slice(0, 80));
@@ -143,7 +143,7 @@ const CREATE_SQL_PATTERN = new RegExp('createSql:\\s*' + BT + '([\\s\\S]*?)' + B
  * 解析 AppDatabaseSchema.ets：表名 → { createSql, columns }。
  * only 给定时只解析这些表（历史表就 8 张，没必要碰其余 58 张的反引号 DDL）。
  */
-export function parseLocalSchema(etsSource, only) {
+function parseLocalSchema(etsSource, only) {
   const wanted = only ? new Set(only) : null;
   const anchors = [...etsSource.matchAll(/\n\s*name: "([^"]+)"/g)];
   const tables = new Map();
@@ -163,7 +163,7 @@ export function parseLocalSchema(etsSource, only) {
 }
 
 /** 解析上游 Room 导出的 schema JSON。 */
-export function parseRoomSchema(jsonSource) {
+function parseRoomSchema(jsonSource) {
   const parsed = JSON.parse(jsonSource);
   if (!parsed || !parsed.database || !Array.isArray(parsed.database.entities)) {
     throw new Error('schema JSON 结构异常：缺少 database.entities');
