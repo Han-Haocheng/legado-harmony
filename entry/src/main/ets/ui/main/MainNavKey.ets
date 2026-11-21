@@ -199,6 +199,12 @@ export class TxtTocRuleParam {
  */
 export const ROUTE_DEBUG_WIDGET_GALLERY: string = 'debug/widget_gallery';
 
+/**
+ * 鸿蒙独有：CMP 试点页（调试用）。
+ * 一次性验证 CPF-KMP-CMP 的 Compose 组件能否在我们 HAP / API26 设备上渲染，正式版应移除。
+ */
+export const ROUTE_DEBUG_CMP_PILOT: string = 'debug/cmp_pilot';
+
 /** 鸿蒙独有（见 ROUTE_SHELF_SEARCH）：书架内搜索的初始关键词 */
 export class ShelfSearchParam {
   keyword: string = '';

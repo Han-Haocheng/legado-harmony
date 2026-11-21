@@ -39,6 +39,7 @@ import {
   ROUTE_REPLACE_RULES,
   ROUTE_RSS_SOURCE_EDIT,
   ROUTE_RSS_SOURCE_MANAGE,
+  ROUTE_DEBUG_CMP_PILOT,
   ROUTE_DEBUG_WIDGET_GALLERY,
   ROUTE_SEARCH,
   ROUTE_SEARCH_CONTENT,
@@ -56,6 +57,7 @@ import {
 import { MainNavigator } from './MainNavigator';
 import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
 import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
+import { CmpPilotScreen } from '../debug/CmpPilotScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
@@ -394,6 +396,13 @@ export struct MainNavGraphContent {
         })
       } else if (this.routeName === ROUTE_SETTINGS_BACKUP) {
         BackupRouteScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_DEBUG_CMP_PILOT) {
+        // 鸿蒙独有：CMP 试点页（调试，正式版应移除）
+        CmpPilotScreen({
           onBack: () => {
             this.back();
           }

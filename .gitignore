@@ -17,3 +17,12 @@ local.properties
 
 # lint 临时日志
 .arkts-lint.log
+
+# CMP 试点：原生产物与解包 HAR 不入库（由 harmony/cmp 构建生成）
+entry/libs/
+entry/src/main/cpp/include/
+cmp/ohpm/
+cmp/**/build/
+cmp/.gradle/
+cmp/shared/build/
+*.o

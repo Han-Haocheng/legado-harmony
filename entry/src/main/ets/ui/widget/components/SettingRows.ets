@@ -49,7 +49,8 @@ export struct DropdownListSettingItem {
   private menuElements(): MenuElement[] {
     const elements: MenuElement[] = [];
     for (let i: number = 0; i < this.displayEntries.length; i++) {
-      const value: string = i < this.entryValues.length ? this.entryValues[i] : this.displayEntries[i];
+      // 集成接线（agent-4）：displayEntries 是 ResourceStr[]，本变量声明为 string → 末段走 resolve
+      const value: string = i < this.entryValues.length ? this.entryValues[i] : resolve(this.getUIContext(), this.displayEntries[i]);
       let available: boolean = true;
       for (const blocked of this.unavailableValues) {
         if (blocked === value) {
