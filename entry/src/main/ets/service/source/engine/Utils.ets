@@ -40,6 +40,11 @@ export function resolveUrl(base: string, rel: string): string {
   const scheme = m[1];
   const authority = m[2];
   const basePath = m[3];
+  // 空相对地址：Java 的 new URL(base, "") 返回 base 本身（RFC 3986 §5.2 空引用 = 基准 URI）。
+  // 早先落到下面的「相对路径拼接」分支，dir 会取成 basePath 的目录（/list → /），
+  // 于是 ruleLink 取空时返回 origin（https://h/）而不是 base（https://h/list）——
+  // 这是 RSS 的 known-deviations.md 里记录的那个缺陷。
+  if (rel.length === 0) return base;
   if (rel.startsWith('//')) return scheme + rel;
   if (/^[a-zA-Z][a-zA-Z0-9+.\-]*:/.test(rel)) return rel;
   const split = (value: string): string[] => {
