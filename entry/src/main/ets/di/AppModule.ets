@@ -29,6 +29,20 @@ import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
 import { ImportService } from '../service/ImportService';
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { BookKnowledgeDao } from '../data/dao/BookKnowledgeDao';
+import { BookKnowledgeDaoImpl } from '../data/BookKnowledgeDaoImpl';
+import { CastCharacterDao } from '../data/dao/CastCharacterDao';
+import { CastCharacterDaoImpl } from '../data/CastCharacterDaoImpl';
+import { ReadAloudVoiceDao } from '../data/dao/ReadAloudVoiceDao';
+import { ReadAloudVoiceDaoImpl } from '../data/ReadAloudVoiceDaoImpl';
+import { RegexCastRuleDao } from '../data/dao/RegexCastRuleDao';
+import { RegexCastRuleDaoImpl } from '../data/RegexCastRuleDaoImpl';
+import { VoiceEffectDao } from '../data/dao/VoiceEffectDao';
+import { VoiceEffectDaoImpl } from '../data/VoiceEffectDaoImpl';
+import { BgmSceneDao } from '../data/dao/BgmSceneDao';
+import { BgmSceneDaoImpl } from '../data/BgmSceneDaoImpl';
+import { CloudTtsEngineDao } from '../data/dao/CloudTtsEngineDao';
+import { CloudTtsEngineDaoImpl } from '../data/CloudTtsEngineDaoImpl';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -44,6 +58,13 @@ export class AppModule {
   private static markingRepo: BookMarkingDao | null = null;
   private static bookGroupRepo: BookGroupDao | null = null;
   private static txtTocRuleRepo: TxtTocRuleDao | null = null;
+  private static knowledgeRepo: BookKnowledgeDao | null = null;
+  private static castCharactersRepo: CastCharacterDao | null = null;
+  private static readAloudVoicesRepo: ReadAloudVoiceDao | null = null;
+  private static regexCastRulesRepo: RegexCastRuleDao | null = null;
+  private static voiceEffectsRepo: VoiceEffectDao | null = null;
+  private static bgmScenesRepo: BgmSceneDao | null = null;
+  private static cloudTtsEnginesRepo: CloudTtsEngineDao | null = null;
   private static bookSourceRepo: BookSourceRepository | null = null;
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
@@ -74,6 +95,13 @@ export class AppModule {
       AppModule.markingRepo = new BookMarkingDaoImpl(store);
       AppModule.bookGroupRepo = new BookGroupDaoImpl(store);
       AppModule.txtTocRuleRepo = new TxtTocRuleDaoImpl(store);
+      AppModule.knowledgeRepo = new BookKnowledgeDaoImpl(store);
+      AppModule.castCharactersRepo = new CastCharacterDaoImpl(store);
+      AppModule.readAloudVoicesRepo = new ReadAloudVoiceDaoImpl(store);
+      AppModule.regexCastRulesRepo = new RegexCastRuleDaoImpl(store);
+      AppModule.voiceEffectsRepo = new VoiceEffectDaoImpl(store);
+      AppModule.bgmScenesRepo = new BgmSceneDaoImpl(store);
+      AppModule.cloudTtsEnginesRepo = new CloudTtsEngineDaoImpl(store);
       AppModule.bookSourceRepo = new BookSourceRepositoryImpl(store);
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -162,6 +190,55 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.txtTocRuleRepo;
+  }
+
+  static get knowledge(): BookKnowledgeDao {
+    if (AppModule.knowledgeRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.knowledgeRepo;
+  }
+
+  static get castCharacters(): CastCharacterDao {
+    if (AppModule.castCharactersRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.castCharactersRepo;
+  }
+
+  static get readAloudVoices(): ReadAloudVoiceDao {
+    if (AppModule.readAloudVoicesRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readAloudVoicesRepo;
+  }
+
+  static get regexCastRules(): RegexCastRuleDao {
+    if (AppModule.regexCastRulesRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.regexCastRulesRepo;
+  }
+
+  static get voiceEffects(): VoiceEffectDao {
+    if (AppModule.voiceEffectsRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.voiceEffectsRepo;
+  }
+
+  static get bgmScenes(): BgmSceneDao {
+    if (AppModule.bgmScenesRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bgmScenesRepo;
+  }
+
+  static get cloudTtsEngines(): CloudTtsEngineDao {
+    if (AppModule.cloudTtsEnginesRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cloudTtsEnginesRepo;
   }
 
   static get bookSources(): BookSourceRepository {

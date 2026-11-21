@@ -19,7 +19,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async searchCharacterProfiles(bookUrl: string, query: string, limit: number): Promise<BookCharacterProfile[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_profiles where bookUrl = ? and status != ${BookCharacterProfile.STATUS_DELETED} and (? = '' or name like '%' || ? || '%' or aliasesJson like '%' || ? || '%' or summary like '%' || ? || '%') order by updatedAt desc limit ?", [bookUrl, query, limit]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_profiles where bookUrl = ? and status != ${BookCharacterProfile.STATUS_DELETED} and (? = '' or name like '%' || ? || '%' or aliasesJson like '%' || ? || '%' or summary like '%' || ? || '%') order by updatedAt desc limit ?", [bookUrl, query, query, query, query, limit]);
     try {
       const list: BookCharacterProfile[] = [];
       while (rs.goToNextRow()) {
@@ -45,7 +45,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async getCharacterProfile(bookUrl: string, idOrName: string): Promise<BookCharacterProfile | null> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_profiles where bookUrl = ? and status != ${BookCharacterProfile.STATUS_DELETED} and (id = ? or name = ? or aliasesJson like '%' || ? || '%') order by updatedAt desc limit 1", [bookUrl, idOrName]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_profiles where bookUrl = ? and status != ${BookCharacterProfile.STATUS_DELETED} and (id = ? or name = ? or aliasesJson like '%' || ? || '%') order by updatedAt desc limit 1", [bookUrl, idOrName, idOrName, idOrName]);
     try {
       if (!rs.goToNextRow()) {
         return null;
@@ -57,7 +57,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async getCharacterEvents(bookUrl: string, characterId: string, maxChapterIndex: number, limit: number): Promise<BookCharacterEvent[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_events where bookUrl = ? and (? is null or characterId = ?) and (? is null or chapterIndex is null or chapterIndex <= ?) order by coalesce(chapterIndex, 2147483647), importance desc, updatedAt desc limit ?", [bookUrl, characterId, maxChapterIndex, limit]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_events where bookUrl = ? and (? is null or characterId = ?) and (? is null or chapterIndex is null or chapterIndex <= ?) order by coalesce(chapterIndex, 2147483647), importance desc, updatedAt desc limit ?", [bookUrl, characterId, characterId, maxChapterIndex, maxChapterIndex, limit]);
     try {
       const list: BookCharacterEvent[] = [];
       while (rs.goToNextRow()) {
@@ -70,7 +70,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async getCharacterRelations(bookUrl: string, characterId: string, limit: number): Promise<BookCharacterRelation[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_relations where bookUrl = ? and status != ${BookCharacterProfile.STATUS_DELETED} and (fromCharacterId = ? or toCharacterId = ?) order by updatedAt desc limit ?", [bookUrl, characterId, limit]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_character_relations where bookUrl = ? and status != ${BookCharacterProfile.STATUS_DELETED} and (fromCharacterId = ? or toCharacterId = ?) order by updatedAt desc limit ?", [bookUrl, characterId, characterId, limit]);
     try {
       const list: BookCharacterRelation[] = [];
       while (rs.goToNextRow()) {
@@ -96,7 +96,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async searchKnowledgeEntries(bookUrl: string, query: string, type: string, chapterIndex: number, limit: number): Promise<BookKnowledgeEntry[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_knowledge_entries where bookUrl = ? and (? is null or type = ?) and (? is null or (scopeStartChapter is null or scopeStartChapter <= ?) and (scopeEndChapter is null or scopeEndChapter >= ?)) and (? = '' or title like '%' || ? || '%' or keywordsJson like '%' || ? || '%' or content like '%' || ? || '%') order by priority desc, updatedAt desc limit ?", [bookUrl, type, chapterIndex, query, limit]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_knowledge_entries where bookUrl = ? and (? is null or type = ?) and (? is null or (scopeStartChapter is null or scopeStartChapter <= ?) and (scopeEndChapter is null or scopeEndChapter >= ?)) and (? = '' or title like '%' || ? || '%' or keywordsJson like '%' || ? || '%' or content like '%' || ? || '%') order by priority desc, updatedAt desc limit ?", [bookUrl, type, type, chapterIndex, chapterIndex, chapterIndex, query, query, query, query, limit]);
     try {
       const list: BookKnowledgeEntry[] = [];
       while (rs.goToNextRow()) {
@@ -109,7 +109,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async getOutlineNodes(bookUrl: string, chapterIndex: number, nodeType: string, limit: number): Promise<BookOutlineNode[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_outline_nodes where bookUrl = ? and (? is null or nodeType = ?) and (? is null or (startChapterIndex is null or startChapterIndex <= ?) and (endChapterIndex is null or endChapterIndex >= ?)) order by coalesce(startChapterIndex, -1), `order`, updatedAt desc limit ?", [bookUrl, nodeType, chapterIndex, limit]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_outline_nodes where bookUrl = ? and (? is null or nodeType = ?) and (? is null or (startChapterIndex is null or startChapterIndex <= ?) and (endChapterIndex is null or endChapterIndex >= ?)) order by coalesce(startChapterIndex, -1), `order`, updatedAt desc limit ?", [bookUrl, nodeType, nodeType, chapterIndex, chapterIndex, chapterIndex, limit]);
     try {
       const list: BookOutlineNode[] = [];
       while (rs.goToNextRow()) {
