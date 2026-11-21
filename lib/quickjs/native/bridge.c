@@ -30,6 +30,17 @@
 
 /* ------------------------------------------------------------------ utils */
 
+/* OS thread id. NAPI envs are thread scoped: an env used from a foreign thread
+ * aborts the process (measured on device, see docs/L3-HOST-BRIDGE.md). */
+static int cur_tid(void) {
+    return (int)syscall(SYS_gettid);
+}
+
+/* Hard cap for one JS<->ArkTS payload. The largest real case is a whole chapter
+ * body (~2 MB); 8 MB keeps headroom while turning a runaway payload into an
+ * explicit JS exception instead of a silent truncation. */
+#define HOST_CALL_MAX_BYTES (8u * 1024u * 1024u)
+
 static double now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -68,7 +79,8 @@ static char *js_prop_to_cstr(JSContext *ctx, JSValue obj, const char *name, cons
 
 typedef struct HostBinding {
     char *name;              /* global name visible to JS (L3) */
-    napi_ref cb_ref;         /* ArkTS callbacks object */
+    napi_ref cb_ref;         /* the ArkTS invoke() function, kept alive */
+    napi_env env;            /* env it was created on (thread scoped) */
     struct HostBinding *next;
 } HostBinding;
 
@@ -89,6 +101,11 @@ typedef struct JsEngine {
     /* L3 host object registry */
     HostBinding *hosts;
     int host_count;
+    HostBinding *primary;    /* the binding __hostCall() dispatches to */
+    int owner_tid;           /* thread that created the runtime (0 = unknown) */
+    int host_calls;          /* successful __hostCall round trips */
+    size_t host_max_in;      /* largest argument JSON seen */
+    size_t host_max_out;     /* largest result JSON seen */
     struct JsEngine *next;
 } JsEngine;
 
@@ -105,16 +122,22 @@ static JsEngine *engine_find(int handle) {
     return NULL;
 }
 
+/* Installs __hostCall/__hostStats on the JS global object (production L3 bridge). */
+static int install_host_bridge(JSContext *ctx);
+
 static void engine_free_hosts(JsEngine *e) {
     HostBinding *h = e->hosts;
     while (h != NULL) {
         HostBinding *next = h->next;
         if (h->name != NULL) free(h->name);
-        h->cb_ref = NULL; /* napi_ref is env scoped; released by setHostObject overwrite only */
+        if (h->cb_ref != NULL && h->env != NULL) {
+            napi_delete_reference(h->env, h->cb_ref);
+        }
         free(h);
         h = next;
     }
     e->hosts = NULL;
+    e->primary = NULL;
     e->host_count = 0;
 }
 
@@ -463,7 +486,10 @@ static int engine_bootstrap(JsEngine *e) {
 static int engine_init_context(JsEngine *e) {
     e->ctx = JS_NewContext(e->rt);
     if (e->ctx == NULL) return -1;
+    /* __hostCall() finds its engine through the context opaque pointer. */
+    JS_SetContextOpaque(e->ctx, e);
     JS_SetInterruptHandler(e->rt, engine_interrupt, e);
+    if (install_host_bridge(e->ctx) < 0) return -1;
     return engine_bootstrap(e);
 }
 
@@ -762,8 +788,38 @@ static napi_value SetHostObject(napi_env env, napi_callback_info info) {
     pthread_mutex_lock(&g_lock);
     JsEngine *e = engine_find(handle);
     pthread_mutex_unlock(&g_lock);
-    if (e == NULL || name == NULL || cb_type != napi_object) {
+    if (e == NULL || name == NULL) {
         if (name != NULL) free(name);
+        napi_get_boolean(env, false, &result);
+        return result;
+    }
+    /* Contract: an object with invoke(method, argsJson). A bare function is
+     * wrapped into { invoke: fn } so the call always has a receiver. */
+    napi_value host_obj = NULL;
+    if (cb_type == napi_function) {
+        if (napi_create_object(env, &host_obj) == napi_ok) {
+            napi_set_named_property(env, host_obj, "invoke", argv[2]);
+        } else {
+            host_obj = NULL;
+        }
+    } else if (cb_type == napi_object) {
+        napi_value inv = NULL;
+        if (napi_get_named_property(env, argv[2], "invoke", &inv) == napi_ok) {
+            napi_valuetype it = napi_undefined;
+            napi_typeof(env, inv, &it);
+            if (it == napi_function) host_obj = argv[2];
+        }
+    }
+    if (host_obj == NULL) {
+        free(name);
+        napi_get_boolean(env, false, &result);
+        return result;
+    }
+    /* The env is thread scoped: binding from a foreign thread would abort the
+     * process on the first call, so reject it here instead. */
+    if (e->owner_tid == 0) e->owner_tid = cur_tid();
+    if (e->owner_tid != cur_tid()) {
+        free(name);
         napi_get_boolean(env, false, &result);
         return result;
     }
@@ -779,9 +835,16 @@ static napi_value SetHostObject(napi_env env, napi_callback_info info) {
         return result;
     }
     h->name = name;
-    napi_create_reference(env, argv[2], 1, &h->cb_ref);
+    h->env = env;
+    if (napi_create_reference(env, host_obj, 1, &h->cb_ref) != napi_ok) {
+        free(h->name);
+        free(h);
+        napi_get_boolean(env, false, &result);
+        return result;
+    }
     h->next = e->hosts;
     e->hosts = h;
+    e->primary = h;          /* last binding wins, matching the old "keep alive" semantics */
     e->host_count++;
     napi_get_boolean(env, true, &result);
     return result;
@@ -839,6 +902,173 @@ static napi_value RuntimeStats(napi_env env, napi_callback_info info) {
     return o;
 }
 
+/* ======================================================================== */
+/* L3 host bridge (production): JS -> QuickJS C function -> napi_call_function
+ * -> ArkTS dispatcher -> back to JS, synchronously, on the calling thread.
+ *
+ * Contract: the ArkTS side must be an `invoke(method: string, argsJson: string): string`
+ * function. It returns a JSON envelope ({"ok":true,"v":...} / {"ok":false,"e":{...}});
+ * the JS side (globalThis.java) turns a failure envelope into a JS exception so
+ * rule code sees the same class of error it sees upstream.
+ *
+ * Threads: NAPI envs are thread scoped. Measured on device, calling a captured
+ * env+function from a foreign thread aborts the process, so setHostObject()
+ * rejects a mismatched thread instead of letting the abort happen later.
+ * ======================================================================== */
+
+static JSValue host_throw(JSContext *ctx, const char *msg) {
+    JSValue err = JS_NewError(ctx);
+    if (JS_IsException(err)) return JS_EXCEPTION;
+    JS_SetPropertyStr(ctx, err, "name", JS_NewString(ctx, "HostBridgeError"));
+    JS_SetPropertyStr(ctx, err, "message", JS_NewString(ctx, msg != NULL ? msg : ""));
+    return JS_Throw(ctx, err);
+}
+
+/* Converts a napi exception, if any, into a short text for the JS error message. */
+static char *take_pending_exception(napi_env env) {
+    bool pending = false;
+    if (napi_is_exception_pending(env, &pending) != napi_ok || !pending) return NULL;
+    napi_value exc = NULL;
+    if (napi_get_and_clear_last_exception(env, &exc) != napi_ok || exc == NULL) return NULL;
+    char *text = napi_take_string(env, exc);
+    if (text == NULL) {
+        /* Not a string-prone exception (e.g. an ArkTS Error): try message. */
+        napi_value msg = NULL;
+        if (napi_get_named_property(env, exc, "message", &msg) == napi_ok) {
+            text = napi_take_string(env, msg);
+        }
+    }
+    return text;
+}
+
+static JSValue host_call_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    JsEngine *e = (JsEngine *)JS_GetContextOpaque(ctx);
+    if (e == NULL) return host_throw(ctx, "__hostCall: runtime context lost");
+    HostBinding *b = e->primary;
+    if (b == NULL || b->cb_ref == NULL || b->env == NULL) {
+        return host_throw(ctx, "__hostCall: host object is not bound (call setHostObject first)");
+    }
+    if (argc < 2) return host_throw(ctx, "__hostCall(method, argsJson) needs 2 arguments");
+
+    char *method = js_to_cstr(ctx, argv[0], "");
+    char *args = js_to_cstr(ctx, argv[1], "");
+    if (method == NULL || args == NULL) {
+        free(method);
+        free(args);
+        return host_throw(ctx, "__hostCall: out of memory");
+    }
+    size_t in_bytes = strlen(args);
+    if (in_bytes > HOST_CALL_MAX_BYTES) {
+        char msg[192];
+        snprintf(msg, sizeof(msg),
+                 "__hostCall('%s'): argument payload %lu bytes exceeds the %u byte limit",
+                 method, (unsigned long)in_bytes, (unsigned)HOST_CALL_MAX_BYTES);
+        free(method);
+        free(args);
+        return host_throw(ctx, msg);
+    }
+
+    /* The binding is an object with invoke(); call it as a method so ArkTS sees
+     * a proper `this` (a bare function call gives this === undefined). */
+    napi_value host_obj = NULL;
+    napi_value fn = NULL;
+    napi_status s = napi_get_reference_value(b->env, b->cb_ref, &host_obj);
+    if (s == napi_ok) {
+        s = napi_get_named_property(b->env, host_obj, "invoke", &fn);
+    }
+    if (s != napi_ok) {
+        char msg[192];
+        snprintf(msg, sizeof(msg), "__hostCall('%s'): resolve invoke() failed, napi status=%d",
+                 method, (int)s);
+        free(method);
+        free(args);
+        return host_throw(ctx, msg);
+    }
+    napi_value n_method = NULL;
+    napi_value n_args = NULL;
+    s = napi_create_string_utf8(b->env, method, NAPI_AUTO_LENGTH, &n_method);
+    if (s == napi_ok) {
+        s = napi_create_string_utf8(b->env, args, NAPI_AUTO_LENGTH, &n_args);
+    }
+    if (s != napi_ok) {
+        char msg[192];
+        snprintf(msg, sizeof(msg), "__hostCall('%s'): napi_create_string_utf8 status=%d",
+                 method, (int)s);
+        free(method);
+        free(args);
+        return host_throw(ctx, msg);
+    }
+
+    napi_value cargs[2];
+    napi_value ret = NULL;
+    cargs[0] = n_method;
+    cargs[1] = n_args;
+    s = napi_call_function(b->env, host_obj, fn, 2, cargs, &ret);
+    if (s != napi_ok) {
+        char *exc = take_pending_exception(b->env);
+        char msg[1024];
+        snprintf(msg, sizeof(msg), "__hostCall('%s'): ArkTS invoke() failed, napi status=%d%s%s",
+                 method, (int)s, exc != NULL ? ", exception: " : "",
+                 exc != NULL ? exc : "");
+        free(exc);
+        free(method);
+        free(args);
+        return host_throw(ctx, msg);
+    }
+
+    char *res = napi_take_string(b->env, ret);
+    size_t out_bytes = res != NULL ? strlen(res) : 0;
+    if (out_bytes > HOST_CALL_MAX_BYTES) {
+        char msg[192];
+        snprintf(msg, sizeof(msg),
+                 "__hostCall('%s'): result payload %lu bytes exceeds the %u byte limit",
+                 method, (unsigned long)out_bytes, (unsigned)HOST_CALL_MAX_BYTES);
+        free(res);
+        free(method);
+        free(args);
+        return host_throw(ctx, msg);
+    }
+    e->host_calls++;
+    if (in_bytes > e->host_max_in) e->host_max_in = in_bytes;
+    if (out_bytes > e->host_max_out) e->host_max_out = out_bytes;
+    JSValue v = JS_NewString(ctx, res != NULL ? res : "");
+    free(res);
+    free(method);
+    free(args);
+    return v;
+}
+
+/* __hostStats() -> {bound, calls, maxIn, maxOut} (diagnostics only). */
+static JSValue host_stats_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    (void)argc;
+    (void)argv;
+    JsEngine *e = (JsEngine *)JS_GetContextOpaque(ctx);
+    JSValue o = JS_NewObject(ctx);
+    if (JS_IsException(o)) return o;
+    int bound = (e != NULL && e->primary != NULL && e->primary->cb_ref != NULL) ? 1 : 0;
+    JS_SetPropertyStr(ctx, o, "bound", JS_NewBool(ctx, bound));
+    JS_SetPropertyStr(ctx, o, "calls", JS_NewInt32(ctx, e != NULL ? e->host_calls : 0));
+    JS_SetPropertyStr(ctx, o, "maxIn",
+                      JS_NewInt64(ctx, e != NULL ? (int64_t)e->host_max_in : 0));
+    JS_SetPropertyStr(ctx, o, "maxOut",
+                      JS_NewInt64(ctx, e != NULL ? (int64_t)e->host_max_out : 0));
+    return o;
+}
+
+static int install_host_bridge(JSContext *ctx) {
+    JSValue global = JS_GetGlobalObject(ctx);
+    if (JS_IsException(global)) return -1;
+    int rc = JS_SetPropertyStr(ctx, global, "__hostCall",
+                               JS_NewCFunction(ctx, host_call_cfunc, "__hostCall", 2));
+    if (rc >= 0) {
+        rc = JS_SetPropertyStr(ctx, global, "__hostStats",
+                               JS_NewCFunction(ctx, host_stats_cfunc, "__hostStats", 0));
+    }
+    JS_FreeValue(ctx, global);
+    return rc < 0 ? -1 : 0;
+}
 
 /* ======================================================================== */
 /* L3 host-callback probe (B): JS -> QuickJS C function -> napi_call_function

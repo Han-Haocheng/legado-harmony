@@ -25,10 +25,14 @@
  *    chained-01 记录就是 'searchkey=剑' 原文）；
  *  - 上游 method 只认 POST / HEAD，其它一律 GET；这里保持一致（"PUT" 这类写法的书源会被当 GET）；
  *  - 书源自定义变量（@put / variableComment 那一套）L1a 没有变量宿主，未知 {{var}} 替换为空串。
+ *
+ * cookie：书源 enabledCookieJar 为 true 时按上游 AnalyzeUrl.setCookie() 打 CookieJar 标记，
+ * 真正的「挂 Cookie / 回存 Set-Cookie」在 help/http/CookieManager + CookieNetworkInterceptor。
  */
 import { BookSource } from '../../data/entities/BookSource';
 import { UnsupportedRuleModeException } from './AnalyzeRule';
 import { getAbsoluteURL } from '../../service/source/engine/Utils';
+import { CookieManager } from '../../help/http/CookieManager';
 
 /** searchUrl 里 ',{...}' 选项段（上游 UrlOption 的声明式子集）。 */
 export class UrlJsonOptions {
@@ -219,6 +223,12 @@ export class AnalyzeUrl {
     }
     if (!AnalyzeUrl.hasHeader(headers, 'user-agent')) {
       headers['User-Agent'] = AnalyzeUrl.DEFAULT_USER_AGENT;
+    }
+    // 上游 AnalyzeUrl.setCookie() 的后半段：书源启用 cookie 时打上 CookieJar 标记，
+    // 由 help/http 的 CookieNetworkInterceptor 负责「挂 Cookie 头 + 回存 Set-Cookie」。
+    // （前半段把数据库 cookie 合进 Cookie 头的工作也在那个拦截器里做，顺序见 CookieManager.loadRequest。）
+    if (source.enabledCookieJar === true) {
+      headers[CookieManager.cookieJarHeader] = '1';
     }
     return headers;
   }

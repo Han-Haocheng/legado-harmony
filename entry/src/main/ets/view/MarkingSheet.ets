@@ -1,5 +1,6 @@
 import { ReadTheme } from '../common/Constants';
 import { BookMarking } from '../data/entities/BookMarking';
+import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { AppTheme, ThemeColors } from './Theme';
 
 /** 删除按钮危险色，与书签、替换净化面板保持一致 */
@@ -50,13 +51,19 @@ export struct MarkingSheet {
     if (marking.chapterName.length > 0) {
       return marking.chapterName;
     }
-    return '第 ' + (marking.chapterIndex + 1).toString() + ' 章';
+    const index: number = marking.chapterIndex === null ? 0 : marking.chapterIndex;
+    return '第 ' + (index + 1).toString() + ' 章';
   }
 
   /** 笔记正文：content 优先，note 兜底（与上游同名字段的旧数据） */
+  /** 摘录正文：上游存在 anchorJson.selectedText 里（1.0 的 bookText 列已随迁移并入锚点） */
+  private excerptText(marking: BookMarking): string {
+    return BookMarkingCodec.anchorText(marking);
+  }
+
   private noteText(marking: BookMarking): string {
-    if (marking.content.length > 0) {
-      return marking.content;
+    if (marking.note.length > 0) {
+      return marking.note;
     }
     return marking.note;
   }
@@ -66,7 +73,7 @@ export struct MarkingSheet {
    * 否则复用旧行，章节名、摘录和笔记会停在旧内容。
    */
   private rowKey(marking: BookMarking): string {
-    return marking.time.toString() + '|' + marking.chapterName + '|' + marking.bookText + '|'
+    return marking.createdAt.toString() + '|' + marking.chapterName + '|' + BookMarkingCodec.anchorText(marking) + '|'
       + this.noteText(marking);
   }
 
@@ -78,9 +85,10 @@ export struct MarkingSheet {
 
   /** 行无障碍描述：章节、时间、摘录、笔记与可执行动作 */
   private rowA11y(marking: BookMarking): string {
-    const excerpt: string = marking.bookText.length > 0 ? '，摘录 ' + marking.bookText : '，无摘录';
+    const text: string = BookMarkingCodec.anchorText(marking);
+    const excerpt: string = text.length > 0 ? '，摘录 ' + text : '，无摘录';
     const note: string = this.noteText(marking).length > 0 ? '，笔记 ' + this.noteText(marking) : '，无笔记';
-    return this.chapterLabel(marking) + '，' + this.formatTime(marking.time) + excerpt + note
+    return this.chapterLabel(marking) + '，' + this.formatTime(marking.createdAt) + excerpt + note
       + '，点击跳转，长按删除';
   }
 
@@ -145,17 +153,17 @@ export struct MarkingSheet {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-        Text(this.formatTime(marking.time))
+        Text(this.formatTime(marking.createdAt))
           .fontSize(11)
           .fontColor(this.colors().subText)
           .margin({ left: 8 })
       }
       .width('100%')
 
-      Text(marking.bookText.length > 0 ? marking.bookText : '（无摘录）')
+      Text(this.excerptText(marking))
         .width('100%')
         .fontSize(13)
-        .fontColor(marking.bookText.length > 0 ? this.colors().text : this.colors().subText)
+        .fontColor(this.excerptText(marking).length > 0 ? this.colors().text : this.colors().subText)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .margin({ top: 4 })

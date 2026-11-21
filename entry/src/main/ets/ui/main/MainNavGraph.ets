@@ -1,0 +1,255 @@
+import {
+  BookInfoParam,
+  BookSourceEditParam,
+  ROUTE_ABOUT,
+  ROUTE_AI_CHAT,
+  ROUTE_ALL_BOOKMARK,
+  ROUTE_BOOK_CACHE_MANAGE,
+  ROUTE_BOOK_INFO,
+  ROUTE_BOOK_SOURCE_DEBUG,
+  ROUTE_BOOK_SOURCE_EDIT,
+  ROUTE_BOOK_SOURCE_MANAGE,
+  ROUTE_CACHE,
+  ROUTE_DICT_RULE,
+  ROUTE_EXPLORE_SHOW,
+  ROUTE_FILE_MANAGE,
+  ROUTE_HIGHLIGHT_TAG_RULE,
+  ROUTE_IMPORT_LOCAL,
+  ROUTE_IMPORT_REMOTE,
+  ROUTE_READ_BOOK,
+  ROUTE_READ_RECORD,
+  ROUTE_REPLACE_EDIT,
+  ROUTE_REPLACE_RULES,
+  ROUTE_RSS_SOURCE_EDIT,
+  ROUTE_RSS_SOURCE_MANAGE,
+  ROUTE_SEARCH,
+  ROUTE_SEARCH_CONTENT,
+  ROUTE_SETTINGS,
+  ROUTE_SETTINGS_BACKUP,
+  ROUTE_SETTINGS_OTHER,
+  ROUTE_SETTINGS_READ,
+  ROUTE_SETTINGS_THEME,
+  ROUTE_SHELF_SEARCH,
+  ROUTE_SOURCE_LOGIN,
+  ROUTE_TXT_TOC_RULE,
+  ROUTE_WEB_VIEW,
+  ReadBookParam
+} from './MainNavKey';
+import { MainNavigator } from './MainNavigator';
+import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
+import { BookInfoRouteScreen } from './routes/BookInfoRouteScreen';
+import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
+import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
+import { BackupRouteScreen } from './routes/BackupRouteScreen';
+import { ReadBookRouteScreen } from './routes/ReadBookRouteScreen';
+import { ReplaceRulesRouteScreen } from './routes/ReplaceRulesRouteScreen';
+import { SearchRouteScreen } from './routes/SearchRouteScreen';
+import { ShelfSearchRouteScreen } from './routes/ShelfSearchRouteScreen';
+import { TxtTocRuleRouteScreen } from './routes/TxtTocRuleRouteScreen';
+import { SettingsRouteScreen } from './routes/SettingsRouteScreen';
+import { Book } from '../../data/entities/Book';
+
+/**
+ * 主界面导航图。上游：ui/main/MainNavGraph.kt 的 entryProvider { entry<MainRouteXxx> { ... } }
+ *
+ * 上游按类型注册 90+ 个 entry；ArkTS 侧按路由名分派，落地情况：
+ *   已实现（本波次）：书源管理 / 书源编辑 / 搜书 / 书架内搜索 / 替换净化 / TXT 目录规则 /
+ *                    书籍详情 / 阅读页 / 设置（占位）/ 备份恢复
+ *   已登记未实现：其余路由统一进 UnimplementedRouteScreen，页面上写明上游归属，
+ *                不静默空白，也不假装功能在。
+ *
+ * 每个页面的入参约定与上游一致：页面只拿 onBack / onXxx 回调，不直接碰导航栈；
+ * 这里（等价上游的 entryProvider 闭包）负责把回调接到 MainNavigator 上。
+ */
+@Component
+export struct MainNavGraphContent {
+  @Prop routeName: string = '';
+
+  private bookInfoParam(): BookInfoParam {
+    return MainNavigator.routeParam(this.routeName) as BookInfoParam;
+  }
+
+  private readBookParam(): ReadBookParam {
+    return MainNavigator.routeParam(this.routeName) as ReadBookParam;
+  }
+
+  private bookSourceEditParam(): BookSourceEditParam {
+    return MainNavigator.routeParam(this.routeName) as BookSourceEditParam;
+  }
+
+  private back(): void {
+    MainNavigator.navigateBack();
+  }
+
+  private openBookInfo(book: Book): void {
+    const param: BookInfoParam = new BookInfoParam();
+    param.name = book.name;
+    param.author = book.author;
+    param.bookUrl = book.bookUrl;
+    param.origin = book.origin;
+    param.coverPath = book.coverPath;
+    MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+  }
+
+  build() {
+    Column() {
+      if (this.routeName === ROUTE_BOOK_SOURCE_MANAGE) {
+        BookSourceManageRouteScreen({
+          onBack: () => {
+            this.back();
+          },
+          onEditSource: (sourceUrl: string) => {
+            const param: BookSourceEditParam = new BookSourceEditParam();
+            param.sourceUrl = sourceUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_EDIT, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_BOOK_SOURCE_EDIT) {
+        BookSourceEditRouteScreen({
+          sourceUrl: this.bookSourceEditParam().sourceUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_SEARCH) {
+        SearchRouteScreen({
+          onBack: () => {
+            this.back();
+          },
+          onBookAdded: (bookName: string) => {
+            this.getUIContext().getPromptAction()
+              .showToast({ message: '《' + bookName + '》已加入书架', duration: 2000 });
+            MainNavigator.requestShelfRefresh();
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_SHELF_SEARCH) {
+        ShelfSearchRouteScreen({
+          onBack: () => {
+            this.back();
+          },
+          onOpenBook: (book: Book) => {
+            this.openBookInfo(book);
+          }
+        })
+      } else if (this.routeName === ROUTE_REPLACE_RULES) {
+        ReplaceRulesRouteScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_TXT_TOC_RULE) {
+        TxtTocRuleRouteScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_BOOK_INFO) {
+        BookInfoRouteScreen({
+          bookUrl: this.bookInfoParam().bookUrl,
+          onBack: () => {
+            this.back();
+          },
+          onReadBook: (bookUrl: string, chapterIndex: number) => {
+            const param: ReadBookParam = new ReadBookParam();
+            param.bookUrl = bookUrl;
+            param.chapterIndex = chapterIndex;
+            MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_READ_BOOK) {
+        ReadBookRouteScreen({
+          bookUrl: this.readBookParam().bookUrl,
+          chapterIndex: this.readBookParam().chapterIndex,
+          onExit: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_SETTINGS) {
+        SettingsRouteScreen({
+          onClose: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_SETTINGS_BACKUP) {
+        BackupRouteScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else {
+        UnimplementedRouteScreen({
+          routeName: this.routeName,
+          upstreamOwner: MainNavGraphContent.upstreamOwnerOf(this.routeName),
+          onBack: () => {
+            this.back();
+          }
+        })
+      }
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  /** 未实现路由的上游归属，供占位页写清楚「谁负责」 */
+  private static upstreamOwnerOf(route: string): string {
+    if (route === ROUTE_SOURCE_LOGIN) {
+      return 'ui/login/SourceLoginActivity';
+    }
+    if (route === ROUTE_WEB_VIEW) {
+      return 'ui/web/WebViewActivity';
+    }
+    if (route === ROUTE_RSS_SOURCE_MANAGE) {
+      return 'ui/rss/source/RssSourceManageActivity';
+    }
+    if (route === ROUTE_RSS_SOURCE_EDIT) {
+      return 'ui/rss/source/edit/RssSourceEditActivity';
+    }
+    if (route === ROUTE_BOOK_SOURCE_DEBUG) {
+      return 'ui/book/source/debug/BookSourceDebugActivity';
+    }
+    if (route === ROUTE_SETTINGS_OTHER || route === ROUTE_SETTINGS_READ || route === ROUTE_SETTINGS_THEME) {
+      return 'ui/config/（设置二级页）';
+    }
+    if (route === ROUTE_IMPORT_LOCAL || route === ROUTE_IMPORT_REMOTE) {
+      return 'ui/main/import（导入本地/远程书）';
+    }
+    if (route === ROUTE_CACHE) {
+      return 'ui/main/cache/CacheActivity';
+    }
+    if (route === ROUTE_BOOK_CACHE_MANAGE) {
+      return 'ui/book/cache/BookCacheActivity';
+    }
+    if (route === ROUTE_SEARCH_CONTENT) {
+      return 'ui/book/searchContent/SearchContentActivity';
+    }
+    if (route === ROUTE_EXPLORE_SHOW) {
+      return 'feature/explore（书源发现）';
+    }
+    if (route === ROUTE_READ_RECORD) {
+      return 'ui/main/readRecord/ReadRecordActivity';
+    }
+    if (route === ROUTE_ABOUT) {
+      return 'ui/about/AboutActivity';
+    }
+    if (route === ROUTE_REPLACE_EDIT) {
+      return 'ui/replace/ReplaceEditActivity';
+    }
+    if (route === ROUTE_DICT_RULE) {
+      return 'ui/dict/DictRuleActivity';
+    }
+    if (route === ROUTE_HIGHLIGHT_TAG_RULE) {
+      return 'ui/config/（标签规则）';
+    }
+    if (route === ROUTE_ALL_BOOKMARK) {
+      return 'ui/bookmark/AllBookmarkActivity';
+    }
+    if (route === ROUTE_AI_CHAT) {
+      return 'feature/ai（AI 对话）';
+    }
+    if (route === ROUTE_FILE_MANAGE) {
+      return 'ui/file/FileManageActivity';
+    }
+    return 'ui/main/MainNavGraph.kt 中对应的 entry';
+  }
+}

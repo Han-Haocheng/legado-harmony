@@ -13,6 +13,8 @@ import { BookmarkSheet } from './BookmarkSheet';
 import { Bookmark } from '../data/entities/Bookmark';
 import { MarkingSheet } from './MarkingSheet';
 import { BookMarking } from '../data/entities/BookMarking';
+import { BookMarkingCodec } from '../data/BookMarkingCodec';
+import { util } from '@kit.ArkTS';
 import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
 import {
   ReaderMeasuredBlock,
@@ -1001,7 +1003,7 @@ export struct ReaderView {
 
   private async loadMarkings(): Promise<void> {
     try {
-      this.markings = await AppModule.markings.getByBook(this.book.bookUrl);
+      this.markings = await AppModule.markings.getByBook(this.book.name, this.book.author, null);
     } catch (err) {
       Logger.error('loadMarkings failed: ' + (err as Error).message);
       this.showToast('划线加载失败');
@@ -1037,21 +1039,26 @@ export struct ReaderView {
     try {
       const existing: BookMarking[] = await AppModule.markings.getForChapterSync(this.book.bookUrl, this.chapterIndex);
       for (let i = 0; i < existing.length; i++) {
-        if (existing[i].bookText === excerpt) {
+        if (BookMarkingCodec.anchorText(existing[i]) === excerpt) {
           this.showToast('本章已划线');
           return;
         }
       }
       const chapter: BookChapter = this.chapters[this.chapterIndex];
+      const now: number = Date.now();
       const marking: BookMarking = new BookMarking();
-      marking.time = Date.now();
+      // 上游 SaveMarkingUseCase 用 Uuid.random().toString()；迁移进来的老数据才是 'legacy-<ms>'
+      marking.id = util.generateRandomUUID(true);
+      marking.createdAt = now;
+      marking.updatedAt = now;
       marking.bookName = this.book.name;
       marking.bookAuthor = this.book.author;
       marking.bookUrl = this.book.bookUrl;
       marking.chapterIndex = this.chapterIndex;
-      marking.chapterPos = Math.max(this.content.indexOf(excerpt), 0);
       marking.chapterName = chapter === undefined ? '' : chapter.title;
-      marking.bookText = excerpt;
+      marking.anchorJson = BookMarkingCodec.buildAnchor(this.chapterIndex,
+        Math.max(this.content.indexOf(excerpt), 0), excerpt);
+      marking.styleJson = BookMarkingCodec.DEFAULT_STYLE_JSON;
       await AppModule.markings.insert(marking);
       await this.loadMarkings();
       this.showToast('已划线本章');
@@ -1075,7 +1082,7 @@ export struct ReaderView {
 
   private async deleteMarking(marking: BookMarking): Promise<void> {
     try {
-      await AppModule.markings.delete(marking.time);
+      await AppModule.markings.delete(marking.id);
       await this.loadMarkings();
       this.showToast('已删除划线');
     } catch (err) {

@@ -2,6 +2,7 @@ import { Book, ReadConfig } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
 import { Bookmark } from '../../data/entities/Bookmark';
 import { BookMarking } from '../../data/entities/BookMarking';
+import { BookMarkingCodec, LegacyMarkingJson, UpstreamMarkingJson } from '../../data/BookMarkingCodec';
 import { ReplaceRule } from '../../data/entities/ReplaceRule';
 import { BookSource } from '../../data/entities/BookSource';
 import { ReadBookConfig } from '../config/ReadBookConfig';
@@ -194,7 +195,9 @@ export class RestoreDataParser {
    * （RestorePlan 里 bookshelf.json 排在 bookMarking.json 之前，调用方按计划顺序分派即可）。
    */
   static bookMarkings(text: string, books: Book[]): BookMarking[] {
-    return RestoreDataParser.normalizeBookMarkings(JSON.parse(text) as BookMarking[], books);
+    const raw: Array<LegacyMarkingJson | UpstreamMarkingJson> =
+      JSON.parse(text) as LegacyMarkingJson[];
+    return RestoreDataParser.normalizeBookMarkings(raw, books);
   }
 
   /**
@@ -208,11 +211,12 @@ export class RestoreDataParser {
    *  2. time 缺失的行丢弃，而不是像书签那样补 Date.now()。time 是主键，循环里补出来的是
    *     同一个毫秒，落库用的 INSERT OR REPLACE 会把整批笔记压成一行。
    *
-   * 已知口径差异：本仓库 Android 侧的划线实体已改版为 book_marks（id / anchorJson /
-   * styleJson / createdAt …），它写出的 bookMarking.json 没有 time，会在这里整批丢弃。
-   * 要兼容新格式得先在本端提供 anchorJson / styleJson 的落库列（data/ 层），不在本适配层做。
+   * 格式兼容：上游 HEAD 的划线实体是 book_marks（id / anchorJson / styleJson / createdAt …），
+   * 1.0 是本端平铺格式（time / bookText / content / chapterPos）。两套格式都认，判定与字段映射
+   * 只写在 data/BookMarkingCodec.ets 一处（备份导出用的是同一个映射器的反向），这里不重复实现。
    */
-  static normalizeBookMarkings(raw: BookMarking[] | undefined, books: Book[]): BookMarking[] {
+  static normalizeBookMarkings(raw: Array<LegacyMarkingJson | UpstreamMarkingJson> | undefined,
+    books: Book[]): BookMarking[] {
     if (raw === undefined || raw === null) {
       return [];
     }
@@ -243,13 +247,14 @@ export class RestoreDataParser {
       if (item === undefined || item === null) {
         continue;
       }
-      const time: number = item.time === undefined ? 0 : item.time;
-      if (time <= 0) {
+      // 两套格式都认：旧平铺（time/bookText）与上游 HEAD（id/anchorJson）。映射只在 BookMarkingCodec 里写一份
+      const marking: BookMarking | null = BookMarkingCodec.fromJson(item);
+      if (marking === null) {
         continue;
       }
-      const bookName: string = item.bookName === undefined ? '' : item.bookName;
-      const bookAuthor: string = item.bookAuthor === undefined ? '' : item.bookAuthor;
-      let bookUrl: string = item.bookUrl === undefined ? '' : item.bookUrl;
+      const bookName: string = marking.bookName;
+      const bookAuthor: string = marking.bookAuthor;
+      let bookUrl: string = marking.bookUrl;
       if (bookUrl.length === 0) {
         const byAuthor: Map<string, string> | undefined = byNameAndAuthor.get(bookName);
         const exact: string | undefined = byAuthor === undefined ? undefined : byAuthor.get(bookAuthor);
@@ -266,17 +271,8 @@ export class RestoreDataParser {
       if (bookUrl.length === 0) {
         continue;
       }
-      const marking = new BookMarking();
-      marking.time = time;
-      marking.bookName = bookName;
-      marking.bookAuthor = bookAuthor;
       marking.bookUrl = bookUrl;
-      marking.chapterIndex = item.chapterIndex === undefined ? 0 : item.chapterIndex;
-      marking.chapterPos = item.chapterPos === undefined ? 0 : item.chapterPos;
-      marking.chapterName = item.chapterName === undefined ? '' : item.chapterName;
-      marking.bookText = item.bookText === undefined ? '' : item.bookText;
-      marking.content = item.content === undefined ? '' : item.content;
-      marking.note = item.note === undefined ? '' : item.note;
+      // 旧包没有 bookUrl 时按书名+作者反查（上面已算），新包直接命中
       list.push(marking);
     }
     return list;

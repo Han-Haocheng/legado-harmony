@@ -1,0 +1,4266 @@
+{
+  "generatedFrom": "app/src/main/java/io/legado/app",
+  "classes": {
+    "AppShellSettings": {
+      "upstreamModel": "AppShellSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "themeMode",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "themeMode",
+          "prefMapKey": "themeMode"
+        },
+        {
+          "name": "fontScale",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "fontScale",
+          "prefMapKey": "fontScale"
+        },
+        {
+          "name": "composeEngine",
+          "kotlinType": "String",
+          "ctorDefault": "'material'",
+          "ctorValue": "material",
+          "readerDefault": "material",
+          "key": "composeEngine",
+          "prefMapKey": "composeEngine"
+        },
+        {
+          "name": "showHome",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showHome",
+          "prefMapKey": "showHome"
+        },
+        {
+          "name": "showDiscovery",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showDiscovery",
+          "prefMapKey": "showDiscovery"
+        },
+        {
+          "name": "showRss",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showRss",
+          "prefMapKey": "showRss"
+        },
+        {
+          "name": "showStatusBar",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showStatusBar",
+          "prefMapKey": "showStatusBar"
+        },
+        {
+          "name": "swipeAnimation",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "swipeAnimation",
+          "prefMapKey": "swipeAnimation"
+        },
+        {
+          "name": "predictiveBackEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "isPredictiveBackEnabled",
+          "prefMapKey": "isPredictiveBackEnabled"
+        },
+        {
+          "name": "readerSharedElementEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "readerSharedElementEnabled",
+          "prefMapKey": "readerSharedElementEnabled"
+        },
+        {
+          "name": "showBottomView",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showBottomView",
+          "prefMapKey": "showBottomView"
+        },
+        {
+          "name": "useFloatingBottomBar",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "useFloatingBottomBar",
+          "prefMapKey": "useFloatingBottomBar"
+        },
+        {
+          "name": "useFloatingBottomBarLiquidGlass",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "useFloatingBottomBarLiquidGlass",
+          "prefMapKey": "useFloatingBottomBarLiquidGlass"
+        },
+        {
+          "name": "tabletInterface",
+          "kotlinType": "String",
+          "ctorDefault": "'auto'",
+          "ctorValue": "auto",
+          "readerDefault": "auto",
+          "key": "tabletInterface",
+          "prefMapKey": "tabletInterface"
+        },
+        {
+          "name": "multiPaneMode",
+          "kotlinType": "String",
+          "ctorDefault": "'auto'",
+          "ctorValue": "auto",
+          "readerDefault": "auto",
+          "key": "multiPaneMode",
+          "prefMapKey": "multiPaneMode"
+        },
+        {
+          "name": "labelVisibilityMode",
+          "kotlinType": "String",
+          "ctorDefault": "'auto'",
+          "ctorValue": "auto",
+          "readerDefault": "auto",
+          "key": "labelVisibilityMode",
+          "prefMapKey": "labelVisibilityMode"
+        },
+        {
+          "name": "defaultHomePage",
+          "kotlinType": "String",
+          "ctorDefault": "'bookshelf'",
+          "ctorValue": "bookshelf",
+          "readerDefault": "bookshelf",
+          "key": "defaultHomePage",
+          "prefMapKey": "defaultHomePage"
+        },
+        {
+          "name": "mainNavigationOrder",
+          "kotlinType": "String",
+          "ctorDefault": "'home,bookshelf,explore,rss,my'",
+          "ctorValue": "home,bookshelf,explore,rss,my",
+          "readerDefault": "home,bookshelf,explore,rss,my",
+          "key": "mainNavigationOrder",
+          "prefMapKey": "mainNavigationOrder"
+        },
+        {
+          "name": "navExtended",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "navExtended",
+          "prefMapKey": "navExtended"
+        },
+        {
+          "name": "navIconHome",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconHome",
+          "prefMapKey": "navIconHome"
+        },
+        {
+          "name": "navIconBookshelf",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconBookshelf",
+          "prefMapKey": "navIconBookshelf"
+        },
+        {
+          "name": "navIconExplore",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconExplore",
+          "prefMapKey": "navIconExplore"
+        },
+        {
+          "name": "navIconRss",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconRss",
+          "prefMapKey": "navIconRss"
+        },
+        {
+          "name": "navIconMy",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconMy",
+          "prefMapKey": "navIconMy"
+        },
+        {
+          "name": "navIconHomeSelected",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconHomeSelected",
+          "prefMapKey": "navIconHomeSelected"
+        },
+        {
+          "name": "navIconBookshelfSelected",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconBookshelfSelected",
+          "prefMapKey": "navIconBookshelfSelected"
+        },
+        {
+          "name": "navIconExploreSelected",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconExploreSelected",
+          "prefMapKey": "navIconExploreSelected"
+        },
+        {
+          "name": "navIconRssSelected",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconRssSelected",
+          "prefMapKey": "navIconRssSelected"
+        },
+        {
+          "name": "navIconMySelected",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "navIconMySelected",
+          "prefMapKey": "navIconMySelected"
+        },
+        {
+          "name": "launcherIcon",
+          "kotlinType": "String",
+          "ctorDefault": "'ic_launcher'",
+          "ctorValue": "ic_launcher",
+          "readerDefault": "ic_launcher",
+          "key": "launcherIcon",
+          "prefMapKey": "launcherIcon"
+        },
+        {
+          "name": "navigationAnimationStyle",
+          "kotlinType": "NavigationAnimationStyle",
+          "ctorDefault": "'default'",
+          "ctorValue": "default",
+          "readerDefault": "default",
+          "key": "navigationAnimationStyle",
+          "prefMapKey": "navigationAnimationStyle"
+        },
+        {
+          "name": "textAnimationLevel",
+          "kotlinType": "TextAnimationLevel",
+          "ctorDefault": "'slide'",
+          "ctorValue": "slide",
+          "readerDefault": "slide",
+          "key": "textAnimationLevel",
+          "prefMapKey": "textAnimationLevel"
+        }
+      ]
+    },
+    "BackupSettings": {
+      "upstreamModel": "BackupSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "webDavUrl",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "web_dav_url",
+          "prefMapKey": "web_dav_url"
+        },
+        {
+          "name": "webDavAccount",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "web_dav_account",
+          "prefMapKey": "web_dav_account"
+        },
+        {
+          "name": "webDavPassword",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "web_dav_password",
+          "prefMapKey": "web_dav_password"
+        },
+        {
+          "name": "webDavDir",
+          "kotlinType": "String",
+          "ctorDefault": "'legado'",
+          "ctorValue": "legado",
+          "readerDefault": "legado",
+          "key": "webDavDir",
+          "prefMapKey": "webDavDir"
+        },
+        {
+          "name": "webDavDeviceName",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "webDavDeviceName",
+          "prefMapKey": "webDavDeviceName"
+        },
+        {
+          "name": "syncBookProgress",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "syncBookProgress",
+          "prefMapKey": "syncBookProgress"
+        },
+        {
+          "name": "syncBookProgressPlus",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "syncBookProgressPlus",
+          "prefMapKey": "syncBookProgressPlus"
+        },
+        {
+          "name": "autoCheckNewBackup",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "autoCheckNewBackup",
+          "prefMapKey": "autoCheckNewBackup"
+        },
+        {
+          "name": "onlyLatestBackup",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "onlyLatestBackup",
+          "prefMapKey": "onlyLatestBackup"
+        },
+        {
+          "name": "backupSyncMode",
+          "kotlinType": "String",
+          "ctorDefault": "'both'",
+          "ctorValue": "both",
+          "readerDefault": "both",
+          "key": "backupSyncMode",
+          "prefMapKey": "backupSyncMode"
+        },
+        {
+          "name": "backupPath",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "backupUri",
+          "prefMapKey": "backupUri"
+        }
+      ]
+    },
+    "BookExportSettings": {
+      "upstreamModel": "BookExportSettings.kt",
+      "upstreamReader": "BookExportSettingsRepository.kt",
+      "upstreamPrefMap": "BookExportSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "bookExportFileName",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "bookExportFileName",
+          "prefMapKey": "bookExportFileName"
+        },
+        {
+          "name": "episodeExportFileName",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "episodeExportFileName",
+          "prefMapKey": "episodeExportFileName"
+        },
+        {
+          "name": "exportCharset",
+          "kotlinType": "String",
+          "ctorDefault": "'UTF-8'",
+          "ctorValue": "UTF-8",
+          "readerDefault": "UTF-8",
+          "key": "exportCharset",
+          "prefMapKey": "exportCharset"
+        },
+        {
+          "name": "exportUseReplace",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "exportUseReplace",
+          "prefMapKey": "exportUseReplace"
+        },
+        {
+          "name": "exportToWebDav",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "webDavCacheBackup",
+          "prefMapKey": "webDavCacheBackup"
+        },
+        {
+          "name": "exportNoChapterName",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "exportNoChapterName",
+          "prefMapKey": "exportNoChapterName"
+        },
+        {
+          "name": "enableCustomExport",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableCustomExport",
+          "prefMapKey": "enableCustomExport"
+        },
+        {
+          "name": "exportType",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "exportType",
+          "prefMapKey": "exportType"
+        },
+        {
+          "name": "exportPictureFile",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "exportPictureFile",
+          "prefMapKey": "exportPictureFile"
+        },
+        {
+          "name": "parallelExportBook",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "parallelExportBook",
+          "prefMapKey": "parallelExportBook"
+        },
+        {
+          "name": "mangaExportFormat",
+          "kotlinType": "MangaExportFormat",
+          "ctorDefault": "'cbz'",
+          "ctorValue": "cbz",
+          "readerDefault": "cbz",
+          "key": "mangaExportFormat",
+          "prefMapKey": "mangaExportFormat"
+        }
+      ]
+    },
+    "BookshelfSettings": {
+      "upstreamModel": "BookshelfSettings.kt",
+      "upstreamReader": "BookshelfSettingsRepository.kt",
+      "upstreamPrefMap": "BookshelfSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "bookGroupStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookGroupStyle",
+          "prefMapKey": "bookGroupStyle"
+        },
+        {
+          "name": "hideEmptyGroups",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "hideEmptyGroups",
+          "prefMapKey": "hideEmptyGroups"
+        },
+        {
+          "name": "bookshelfSort",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfSort",
+          "prefMapKey": "bookshelfSort"
+        },
+        {
+          "name": "bookshelfSortOrder",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfSortOrder",
+          "prefMapKey": "bookshelfSortOrder"
+        },
+        {
+          "name": "showUnread",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showUnread",
+          "prefMapKey": "showUnread"
+        },
+        {
+          "name": "showUnreadNew",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showUnreadNew",
+          "prefMapKey": "showUnreadNew"
+        },
+        {
+          "name": "showTip",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showTip",
+          "prefMapKey": "showTip"
+        },
+        {
+          "name": "showBookCount",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showBookCount",
+          "prefMapKey": "showBookCount"
+        },
+        {
+          "name": "showLastUpdateTime",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showLastUpdateTime",
+          "prefMapKey": "showLastUpdateTime"
+        },
+        {
+          "name": "showBookIntro",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showBookIntro",
+          "prefMapKey": "showBookIntro"
+        },
+        {
+          "name": "bookshelfShowIntro",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowIntro",
+          "prefMapKey": "bookshelfShowIntro"
+        },
+        {
+          "name": "bookshelfShowTag",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowTag",
+          "prefMapKey": "bookshelfShowTag"
+        },
+        {
+          "name": "bookshelfShowCustomTags",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowCustomTags",
+          "prefMapKey": "bookshelfShowCustomTags"
+        },
+        {
+          "name": "bookshelfShowSourceTags",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowSourceTags",
+          "prefMapKey": "bookshelfShowSourceTags"
+        },
+        {
+          "name": "bookshelfShowWordCount",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowWordCount",
+          "prefMapKey": "bookshelfShowWordCount"
+        },
+        {
+          "name": "bookshelfShowLatestChapter",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowLatestChapter",
+          "prefMapKey": "bookshelfShowLatestChapter"
+        },
+        {
+          "name": "bookshelfIntroMaxLines",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfIntroMaxLines",
+          "prefMapKey": "bookshelfIntroMaxLines"
+        },
+        {
+          "name": "showWaitUpCount",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showWaitUpCount",
+          "prefMapKey": "showWaitUpCount"
+        },
+        {
+          "name": "showBookshelfFastScroller",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showBookshelfFastScroller",
+          "prefMapKey": "showBookshelfFastScroller"
+        },
+        {
+          "name": "shouldShowExpandButton",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "shouldShowExpandButton",
+          "prefMapKey": "shouldShowExpandButton"
+        },
+        {
+          "name": "bookshelfRefreshingLimit",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfRefreshingLimit",
+          "prefMapKey": "bookshelfRefreshingLimit"
+        },
+        {
+          "name": "bookshelfLayoutModePortrait",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfLayoutPortrait",
+          "prefMapKey": "bookshelfLayoutPortrait"
+        },
+        {
+          "name": "bookshelfLayoutGridPortrait",
+          "kotlinType": "Int",
+          "ctorDefault": "3",
+          "ctorValue": 3,
+          "readerDefault": 3,
+          "key": "bookshelfLayoutGridPortrait",
+          "prefMapKey": "bookshelfLayoutGridPortrait"
+        },
+        {
+          "name": "bookshelfLayoutModeLandscape",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelf_layout_landscape",
+          "prefMapKey": "bookshelf_layout_landscape"
+        },
+        {
+          "name": "bookshelfLayoutGridLandscape",
+          "kotlinType": "Int",
+          "ctorDefault": "7",
+          "ctorValue": 7,
+          "readerDefault": 7,
+          "key": "bookshelfLayoutGridLandscape",
+          "prefMapKey": "bookshelfLayoutGridLandscape"
+        },
+        {
+          "name": "bookshelfLayoutListPortrait",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfLayoutListPortrait",
+          "prefMapKey": "bookshelfLayoutListPortrait"
+        },
+        {
+          "name": "bookshelfLayoutListLandscape",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfLayoutListLandscape",
+          "prefMapKey": "bookshelfLayoutListLandscape"
+        },
+        {
+          "name": "bookshelfFolderLayoutModePortrait",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfFolderLayoutModePortrait",
+          "prefMapKey": "bookshelfFolderLayoutModePortrait"
+        },
+        {
+          "name": "bookshelfFolderLayoutGridPortrait",
+          "kotlinType": "Int",
+          "ctorDefault": "3",
+          "ctorValue": 3,
+          "readerDefault": 3,
+          "key": "bookshelfFolderLayoutGridPortrait",
+          "prefMapKey": "bookshelfFolderLayoutGridPortrait"
+        },
+        {
+          "name": "bookshelfFolderLayoutModeLandscape",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfFolderLayoutModeLandscape",
+          "prefMapKey": "bookshelfFolderLayoutModeLandscape"
+        },
+        {
+          "name": "bookshelfFolderLayoutGridLandscape",
+          "kotlinType": "Int",
+          "ctorDefault": "7",
+          "ctorValue": 7,
+          "readerDefault": 7,
+          "key": "bookshelfFolderLayoutGridLandscape",
+          "prefMapKey": "bookshelfFolderLayoutGridLandscape"
+        },
+        {
+          "name": "bookshelfFolderLayoutListPortrait",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfFolderLayoutListPortrait",
+          "prefMapKey": "bookshelfFolderLayoutListPortrait"
+        },
+        {
+          "name": "bookshelfFolderLayoutListLandscape",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "bookshelfFolderLayoutListLandscape",
+          "prefMapKey": "bookshelfFolderLayoutListLandscape"
+        },
+        {
+          "name": "bookshelfGridLayout",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfGridLayout",
+          "prefMapKey": "bookshelfGridLayout"
+        },
+        {
+          "name": "bookshelfLayoutCompact",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "bookshelfLayoutCompact",
+          "prefMapKey": "bookshelfLayoutCompact"
+        },
+        {
+          "name": "bookshelfListCoverCenter",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfListCoverCenter",
+          "prefMapKey": "bookshelfListCoverCenter"
+        },
+        {
+          "name": "bookshelfListIntroBelowContent",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "bookshelfListIntroBelowContent",
+          "prefMapKey": "bookshelfListIntroBelowContent"
+        },
+        {
+          "name": "bookshelfShowDivider",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfShowDivider",
+          "prefMapKey": "bookshelfShowDivider"
+        },
+        {
+          "name": "bookshelfTitleSmallFont",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "bookshelfTitleSmallFont",
+          "prefMapKey": "bookshelfTitleSmallFont"
+        },
+        {
+          "name": "bookshelfTitleCenter",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfTitleCenter",
+          "prefMapKey": "bookshelfTitleCenter"
+        },
+        {
+          "name": "bookshelfTitleMaxLines",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "bookshelfTitleMaxLines",
+          "prefMapKey": "bookshelfTitleMaxLines"
+        },
+        {
+          "name": "bookshelfCoverShadow",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "bookshelfCoverShadow",
+          "prefMapKey": "bookshelfCoverShadow"
+        },
+        {
+          "name": "bookshelfCardColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfCardColor",
+          "prefMapKey": "bookshelfCardColor"
+        },
+        {
+          "name": "bookshelfCardColorDark",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfCardColorDark",
+          "prefMapKey": "bookshelfCardColorDark"
+        },
+        {
+          "name": "bookshelfGroupListStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "bookshelfGroupListStyle",
+          "prefMapKey": "bookshelfGroupListStyle"
+        },
+        {
+          "name": "bookshelfGroupCoverCount",
+          "kotlinType": "Int",
+          "ctorDefault": "4",
+          "ctorValue": 4,
+          "readerDefault": 4,
+          "key": "bookshelfGroupCoverCount",
+          "prefMapKey": "bookshelfGroupCoverCount"
+        },
+        {
+          "name": "bookshelfListCoverWidth",
+          "kotlinType": "Int",
+          "ctorDefault": "84",
+          "ctorValue": 84,
+          "readerDefault": 84,
+          "key": "bookshelfListCoverWidth",
+          "prefMapKey": "bookshelfListCoverWidth"
+        },
+        {
+          "name": "bookshelfGridCoverWidth",
+          "kotlinType": "Int",
+          "ctorDefault": "120",
+          "ctorValue": 120,
+          "readerDefault": 120,
+          "key": "bookshelfGridCoverWidth",
+          "prefMapKey": "bookshelfGridCoverWidth"
+        },
+        {
+          "name": "bookshelfGridFixedColumns",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfGridFixedColumns",
+          "prefMapKey": "bookshelfGridFixedColumns"
+        },
+        {
+          "name": "bookshelfGridFixedCoverWidth",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfGridFixedCoverWidth",
+          "prefMapKey": "bookshelfGridFixedCoverWidth"
+        },
+        {
+          "name": "bookshelfSearchActionDirectToSearch",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookshelfSearchActionDirectToSearch",
+          "prefMapKey": "bookshelfSearchActionDirectToSearch"
+        },
+        {
+          "name": "autoRefreshBook",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "auto_refresh",
+          "prefMapKey": "auto_refresh"
+        },
+        {
+          "name": "saveTabPosition",
+          "kotlinType": "Long",
+          "ctorDefault": "-1",
+          "ctorValue": -1,
+          "readerDefault": -1,
+          "key": "saveTabPosition",
+          "prefMapKey": "bookshelfSelectedGroupId"
+        }
+      ]
+    },
+    "ChangeSourceSettings": {
+      "upstreamModel": "ChangeSourceSettings.kt",
+      "upstreamReader": "ChangeSourceSettingsRepository.kt",
+      "upstreamPrefMap": "ChangeSourceSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "searchScope",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "changeSourceSearchScope",
+          "prefMapKey": "changeSourceSearchScope"
+        },
+        {
+          "name": "checkAuthor",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "changeSourceCheckAuthor",
+          "prefMapKey": "changeSourceCheckAuthor"
+        },
+        {
+          "name": "loadInfo",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "changeSourceLoadInfo",
+          "prefMapKey": "changeSourceLoadInfo"
+        },
+        {
+          "name": "loadToc",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "changeSourceLoadToc",
+          "prefMapKey": "changeSourceLoadToc"
+        },
+        {
+          "name": "loadWordCount",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "changeSourceLoadWordCount",
+          "prefMapKey": "changeSourceLoadWordCount"
+        },
+        {
+          "name": "migrateChapters",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateChapters",
+          "prefMapKey": "migrateChapters"
+        },
+        {
+          "name": "migrateReadingProgress",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateReadingProgress",
+          "prefMapKey": "migrateReadingProgress"
+        },
+        {
+          "name": "migrateGroup",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateGroup",
+          "prefMapKey": "migrateGroup"
+        },
+        {
+          "name": "migrateCover",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateCover",
+          "prefMapKey": "migrateCover"
+        },
+        {
+          "name": "migrateCategory",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateCategory",
+          "prefMapKey": "migrateCategory"
+        },
+        {
+          "name": "migrateRemark",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateRemark",
+          "prefMapKey": "migrateRemark"
+        },
+        {
+          "name": "migrateAuthor",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateAuthor",
+          "prefMapKey": "migrateAuthor"
+        },
+        {
+          "name": "migrateReadConfig",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "migrateReadConfig",
+          "prefMapKey": "migrateReadConfig"
+        },
+        {
+          "name": "deleteDownloadedChapters",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "deleteDownloadedChapters",
+          "prefMapKey": "deleteDownloadedChapters"
+        }
+      ]
+    },
+    "CoverSettings": {
+      "upstreamModel": "CoverSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "loadOnlyOnWifi",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "loadCoverOnlyWifi",
+          "prefMapKey": "loadCoverOnlyWifi"
+        },
+        {
+          "name": "useDefaultCover",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "useDefaultCover",
+          "prefMapKey": "useDefaultCover"
+        },
+        {
+          "name": "restrictCoverRatio",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverRestrictRatio",
+          "prefMapKey": "coverRestrictRatio"
+        },
+        {
+          "name": "showShadow",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "coverShowShadow",
+          "prefMapKey": "coverShowShadow"
+        },
+        {
+          "name": "showStroke",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverShowStroke",
+          "prefMapKey": "coverShowStroke"
+        },
+        {
+          "name": "useDefaultColor",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverDefaultColor",
+          "prefMapKey": "coverDefaultColor"
+        },
+        {
+          "name": "textColor",
+          "kotlinType": "Int",
+          "ctorDefault": "-16777216",
+          "ctorValue": -16777216,
+          "readerDefault": -16777216,
+          "key": "coverTextColor",
+          "prefMapKey": "coverTextColor"
+        },
+        {
+          "name": "shadowColor",
+          "kotlinType": "Int",
+          "ctorDefault": "-16777216",
+          "ctorValue": -16777216,
+          "readerDefault": -16777216,
+          "key": "coverShadowColor",
+          "prefMapKey": "coverShadowColor"
+        },
+        {
+          "name": "showName",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverShowName",
+          "prefMapKey": "coverShowName"
+        },
+        {
+          "name": "showAuthor",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverShowAuthor",
+          "prefMapKey": "coverShowAuthor"
+        },
+        {
+          "name": "textColorDark",
+          "kotlinType": "Int",
+          "ctorDefault": "-1",
+          "ctorValue": -1,
+          "readerDefault": -1,
+          "key": "coverTextColorN",
+          "prefMapKey": "coverTextColorN"
+        },
+        {
+          "name": "shadowColorDark",
+          "kotlinType": "Int",
+          "ctorDefault": "-1",
+          "ctorValue": -1,
+          "readerDefault": -1,
+          "key": "coverShadowColorN",
+          "prefMapKey": "coverShadowColorN"
+        },
+        {
+          "name": "showNameDark",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverShowNameN",
+          "prefMapKey": "coverShowNameN"
+        },
+        {
+          "name": "showAuthorDark",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "coverShowAuthorN",
+          "prefMapKey": "coverShowAuthorN"
+        },
+        {
+          "name": "infoOrientation",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "coverInfoOrientation",
+          "prefMapKey": "coverInfoOrientation"
+        },
+        {
+          "name": "exploreFilterState",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "explore_filter_state",
+          "prefMapKey": "explore_filter_state"
+        },
+        {
+          "name": "defaultCover",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "defaultCover",
+          "prefMapKey": "defaultCover"
+        },
+        {
+          "name": "defaultCoverDark",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "defaultCoverDark",
+          "prefMapKey": "defaultCoverDark"
+        }
+      ]
+    },
+    "DownloadCacheSettings": {
+      "upstreamModel": "DownloadCacheSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "bitmapCacheSize",
+          "kotlinType": "Int",
+          "ctorDefault": "50",
+          "ctorValue": 50,
+          "readerDefault": 50,
+          "key": "bitmapCacheSize",
+          "prefMapKey": "bitmapCacheSize"
+        },
+        {
+          "name": "imageRetainNum",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "imageRetainNum",
+          "prefMapKey": "imageRetainNum"
+        },
+        {
+          "name": "preDownloadNum",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "preDownloadNum",
+          "prefMapKey": "preDownloadNum"
+        },
+        {
+          "name": "preDownloadNumPrev",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "preDownloadNumPrev",
+          "prefMapKey": "preDownloadNumPrev"
+        },
+        {
+          "name": "threadCount",
+          "kotlinType": "Int",
+          "ctorDefault": "16",
+          "ctorValue": 16,
+          "readerDefault": 16,
+          "key": "threadCount",
+          "prefMapKey": "threadCount"
+        },
+        {
+          "name": "cacheBookThreadCount",
+          "kotlinType": "Int",
+          "ctorDefault": "16",
+          "ctorValue": 16,
+          "readerDefault": 16,
+          "key": "cacheBookThreadCount",
+          "prefMapKey": "cacheBookThreadCount"
+        },
+        {
+          "name": "userAgent",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.6613.40 Safari/537.36",
+          "key": "userAgent",
+          "prefMapKey": "userAgent"
+        },
+        {
+          "name": "cronetEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "Cronet",
+          "prefMapKey": "Cronet"
+        }
+      ]
+    },
+    "HomepageSettings": {
+      "upstreamModel": "HomepageSettings.kt",
+      "upstreamReader": "HomepageSettingsRepository.kt",
+      "upstreamPrefMap": null,
+      "fields": [
+        {
+          "name": "hiddenSourceUrlsJson",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "homepageSourceHidden",
+          "prefMapKey": "homepageSourceHidden"
+        }
+      ]
+    },
+    "ImportBookSettings": {
+      "upstreamModel": "ImportBookSettings.kt",
+      "upstreamReader": "ImportBookSettingsRepository.kt",
+      "upstreamPrefMap": "ImportBookSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "importBookPath",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "importBookPath",
+          "prefMapKey": "importBookPath"
+        },
+        {
+          "name": "bookImportFileName",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "bookImportFileName",
+          "prefMapKey": "bookImportFileName"
+        },
+        {
+          "name": "localBookImportSort",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "localBookImportSort",
+          "prefMapKey": "localBookImportSort"
+        },
+        {
+          "name": "remoteServerId",
+          "kotlinType": "Long",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "remoteServerId",
+          "prefMapKey": "remoteServerId"
+        }
+      ]
+    },
+    "LabSettings": {
+      "upstreamModel": "LabSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "enabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "labEnabled",
+          "prefMapKey": "labEnabled"
+        },
+        {
+          "name": "eInkDisplay",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "labEInkDisplay",
+          "prefMapKey": "labEInkDisplay"
+        },
+        {
+          "name": "eyeProtection",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "labEyeProtection",
+          "prefMapKey": "labEyeProtection"
+        }
+      ]
+    },
+    "MangaSettings": {
+      "upstreamModel": "MangaSettings.kt",
+      "upstreamReader": "MangaSettingsRepository.kt",
+      "upstreamPrefMap": "MangaSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "showMangaUi",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showMangaUi",
+          "prefMapKey": "showMangaUi"
+        },
+        {
+          "name": "disableMangaScale",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "disableMangaScale",
+          "prefMapKey": "disableMangaScale"
+        },
+        {
+          "name": "disableMangaScrollAnimation",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "disableMangaScrollAnimation",
+          "prefMapKey": "disableMangaScrollAnimation"
+        },
+        {
+          "name": "disableMangaCrossFade",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "disableMangaCrossFade",
+          "prefMapKey": "disableMangaCrossFade"
+        },
+        {
+          "name": "scrollMode",
+          "kotlinType": "Int",
+          "ctorDefault": "4",
+          "ctorValue": 4,
+          "readerDefault": 4,
+          "key": "mangaScrollMode",
+          "prefMapKey": "mangaScrollMode"
+        },
+        {
+          "name": "preDownloadNum",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "mangaPreDownloadNum",
+          "prefMapKey": "mangaPreDownloadNum"
+        },
+        {
+          "name": "chapterPrefetchCount",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": null,
+          "prefMapKey": "mangaChapterPrefetchCount"
+        },
+        {
+          "name": "autoOfflineCache",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaAutoOfflineCache",
+          "prefMapKey": "mangaAutoOfflineCache"
+        },
+        {
+          "name": "autoPageSpeed",
+          "kotlinType": "Int",
+          "ctorDefault": "3",
+          "ctorValue": 3,
+          "readerDefault": 3,
+          "key": "mangaAutoPageSpeed",
+          "prefMapKey": "mangaAutoPageSpeed"
+        },
+        {
+          "name": "footerConfig",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "mangaFooterConfig",
+          "prefMapKey": "mangaFooterConfig"
+        },
+        {
+          "name": "disableClickScroll",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "disableClickScroll",
+          "prefMapKey": "disableClickScroll"
+        },
+        {
+          "name": "longClick",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mangaLongClick",
+          "prefMapKey": "mangaLongClick"
+        },
+        {
+          "name": "background",
+          "kotlinType": "Int",
+          "ctorDefault": "-16777216",
+          "ctorValue": -16777216,
+          "readerDefault": -16777216,
+          "key": "mangaBackground",
+          "prefMapKey": "mangaBackground"
+        },
+        {
+          "name": "autoBackground",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaAutoBackground",
+          "prefMapKey": "mangaAutoBackground"
+        },
+        {
+          "name": "pageScaleType",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "mangaPageScaleType",
+          "prefMapKey": "mangaPageScaleType"
+        },
+        {
+          "name": "zoomStartPosition",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "mangaZoomStartPosition",
+          "prefMapKey": "mangaZoomStartPosition"
+        },
+        {
+          "name": "widePageMode",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "mangaWidePageMode",
+          "prefMapKey": "mangaWidePageMode"
+        },
+        {
+          "name": "doublePageMode",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "mangaDoublePageMode",
+          "prefMapKey": "mangaDoublePageMode"
+        },
+        {
+          "name": "doublePageCoverSingle",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mangaDoublePageCoverSingle",
+          "prefMapKey": "mangaDoublePageCoverSingle"
+        },
+        {
+          "name": "doublePageInvert",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaDoublePageInvert",
+          "prefMapKey": "mangaDoublePageInvert"
+        },
+        {
+          "name": "doublePageShift",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaDoublePageShift",
+          "prefMapKey": "mangaDoublePageShift"
+        },
+        {
+          "name": "colorFilter",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "mangaColorFilter",
+          "prefMapKey": "mangaColorFilter"
+        },
+        {
+          "name": "hideTitle",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "hideMangaTitle",
+          "prefMapKey": "hideMangaTitle"
+        },
+        {
+          "name": "enableEInk",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableMangaEInk",
+          "prefMapKey": "enableMangaEInk"
+        },
+        {
+          "name": "eInkThreshold",
+          "kotlinType": "Int",
+          "ctorDefault": "150",
+          "ctorValue": 150,
+          "readerDefault": 150,
+          "key": "mangaEInkThreshold",
+          "prefMapKey": "mangaEInkThreshold"
+        },
+        {
+          "name": "enableGray",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableMangaGray",
+          "prefMapKey": "enableMangaGray"
+        },
+        {
+          "name": "webtoonSidePaddingDp",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "webtoonSidePaddingDp",
+          "prefMapKey": "webtoonSidePaddingDp"
+        },
+        {
+          "name": "volumeKeyPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaVolumeKeyPage",
+          "prefMapKey": "mangaVolumeKeyPage"
+        },
+        {
+          "name": "reverseVolumeKeyPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "reverseVolumeKeyPage",
+          "prefMapKey": "reverseVolumeKeyPage"
+        },
+        {
+          "name": "menuTopBarLiquidGlass",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaMenuTopBarLiquidGlass",
+          "prefMapKey": "mangaMenuTopBarLiquidGlass"
+        },
+        {
+          "name": "menuBottomBarLiquidGlass",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaMenuBottomBarLiquidGlass",
+          "prefMapKey": "mangaMenuBottomBarLiquidGlass"
+        },
+        {
+          "name": "menuBottomBarFloating",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mangaMenuBottomBarFloating",
+          "prefMapKey": "mangaMenuBottomBarFloating"
+        },
+        {
+          "name": "menuBottomBarBlur",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaMenuBottomBarBlur",
+          "prefMapKey": "mangaMenuBottomBarBlur"
+        },
+        {
+          "name": "menuTopBarCompact",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mangaMenuTopBarCompact",
+          "prefMapKey": "mangaMenuTopBarCompact"
+        },
+        {
+          "name": "menuColorSource",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "mangaMenuColorSource",
+          "prefMapKey": "mangaMenuColorSource"
+        },
+        {
+          "name": "menuSeedColor",
+          "kotlinType": "Int",
+          "ctorDefault": "-10006364",
+          "ctorValue": -10006364,
+          "readerDefault": -10006364,
+          "key": "mangaMenuSeedColor",
+          "prefMapKey": "mangaMenuSeedColor"
+        },
+        {
+          "name": "menuPaletteStyle",
+          "kotlinType": "String",
+          "ctorDefault": "'tonalSpot'",
+          "ctorValue": "tonalSpot",
+          "readerDefault": "tonalSpot",
+          "key": "mangaMenuPaletteStyle",
+          "prefMapKey": "mangaMenuPaletteStyle"
+        },
+        {
+          "name": "clickActionTL",
+          "kotlinType": "Int",
+          "ctorDefault": "-1",
+          "ctorValue": -1,
+          "readerDefault": -1,
+          "key": "mangaClickActionTopLeft",
+          "prefMapKey": "mangaClickActionTopLeft"
+        },
+        {
+          "name": "clickActionTC",
+          "kotlinType": "Int",
+          "ctorDefault": "-1",
+          "ctorValue": -1,
+          "readerDefault": -1,
+          "key": "mangaClickActionTopCenter",
+          "prefMapKey": "mangaClickActionTopCenter"
+        },
+        {
+          "name": "clickActionTR",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "mangaClickActionTopRight",
+          "prefMapKey": "mangaClickActionTopRight"
+        },
+        {
+          "name": "clickActionML",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "mangaClickActionMiddleLeft",
+          "prefMapKey": "mangaClickActionMiddleLeft"
+        },
+        {
+          "name": "clickActionMC",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "mangaClickActionMiddleCenter",
+          "prefMapKey": "mangaClickActionMiddleCenter"
+        },
+        {
+          "name": "clickActionMR",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "mangaClickActionMiddleRight",
+          "prefMapKey": "mangaClickActionMiddleRight"
+        },
+        {
+          "name": "clickActionBL",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "mangaClickActionBottomLeft",
+          "prefMapKey": "mangaClickActionBottomLeft"
+        },
+        {
+          "name": "clickActionBC",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "mangaClickActionBottomCenter",
+          "prefMapKey": "mangaClickActionBottomCenter"
+        },
+        {
+          "name": "clickActionBR",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "mangaClickActionBottomRight",
+          "prefMapKey": "mangaClickActionBottomRight"
+        }
+      ]
+    },
+    "OtherSettings": {
+      "upstreamModel": "OtherSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "updateToVariant",
+          "kotlinType": "String",
+          "ctorDefault": "'official_version'",
+          "ctorValue": "official_version",
+          "readerDefault": "official_version",
+          "key": "updateToVariant",
+          "prefMapKey": "updateToVariant"
+        },
+        {
+          "name": "updateEndpoint",
+          "kotlinType": "String",
+          "ctorDefault": "'auto'",
+          "ctorValue": "auto",
+          "readerDefault": "auto",
+          "key": "updateEndpoint",
+          "prefMapKey": "updateEndpoint"
+        },
+        {
+          "name": "autoCheckUpdateOnStart",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "autoCheckUpdateOnStart",
+          "prefMapKey": "autoCheckUpdateOnStart"
+        },
+        {
+          "name": "webServiceAutoStart",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "webServiceAutoStart",
+          "prefMapKey": "webServiceAutoStart"
+        },
+        {
+          "name": "autoRefresh",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "auto_refresh",
+          "prefMapKey": "auto_refresh"
+        },
+        {
+          "name": "defaultToRead",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "defaultToRead",
+          "prefMapKey": "defaultToRead"
+        },
+        {
+          "name": "notificationsPost",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "notificationsPost",
+          "prefMapKey": "notificationsPost"
+        },
+        {
+          "name": "ignoreBatteryPermission",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "ignoreBatteryPermission",
+          "prefMapKey": "ignoreBatteryPermission"
+        },
+        {
+          "name": "firebaseEnable",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "firebaseEnable",
+          "prefMapKey": "firebaseEnable"
+        },
+        {
+          "name": "defaultBookTreeUri",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "defaultBookTreeUri",
+          "prefMapKey": "defaultBookTreeUri"
+        },
+        {
+          "name": "antiAlias",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "antiAlias",
+          "prefMapKey": "antiAlias"
+        },
+        {
+          "name": "replaceEnableDefault",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "replaceEnableDefault",
+          "prefMapKey": "replaceEnableDefault"
+        },
+        {
+          "name": "autoClearExpired",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "autoClearExpired",
+          "prefMapKey": "autoClearExpired"
+        },
+        {
+          "name": "showAddToShelfAlert",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showAddToShelfAlert",
+          "prefMapKey": "showAddToShelfAlert"
+        },
+        {
+          "name": "showMangaUi",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showMangaUi",
+          "prefMapKey": "showMangaUi"
+        },
+        {
+          "name": "webServiceWakeLock",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "webServiceWakeLock",
+          "prefMapKey": "webServiceWakeLock"
+        },
+        {
+          "name": "sourceEditMaxLine",
+          "kotlinType": "Int",
+          "ctorDefault": "2147483647",
+          "ctorValue": 2147483647,
+          "readerDefault": 2147483647,
+          "key": "sourceEditMaxLine",
+          "prefMapKey": "sourceEditMaxLine"
+        },
+        {
+          "name": "webPort",
+          "kotlinType": "Int",
+          "ctorDefault": "1122",
+          "ctorValue": 1122,
+          "readerDefault": 1122,
+          "key": "webPort",
+          "prefMapKey": "webPort"
+        },
+        {
+          "name": "processText",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "process_text",
+          "prefMapKey": "process_text"
+        },
+        {
+          "name": "recordLog",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "recordLog",
+          "prefMapKey": "recordLog"
+        },
+        {
+          "name": "recordHeapDump",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "recordHeapDump",
+          "prefMapKey": "recordHeapDump"
+        },
+        {
+          "name": "audioPlayUseWakeLock",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "audioPlayWakeLock",
+          "prefMapKey": "audioPlayWakeLock"
+        },
+        {
+          "name": "importKeepName",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "importKeepName",
+          "prefMapKey": "importKeepName"
+        },
+        {
+          "name": "importKeepGroup",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "importKeepGroup",
+          "prefMapKey": "importKeepGroup"
+        },
+        {
+          "name": "importKeepEnable",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "importKeepEnable",
+          "prefMapKey": "importKeepEnable"
+        },
+        {
+          "name": "fontSort",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "fontSort",
+          "prefMapKey": "fontSort"
+        },
+        {
+          "name": "blockSourceBrowser",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "blockSourceBrowser",
+          "prefMapKey": "blockSourceBrowser"
+        }
+      ]
+    },
+    "ReadAloudSettings": {
+      "upstreamModel": "ReadAloudSettings.kt",
+      "upstreamReader": "ReadAloudSettingsRepository.kt",
+      "upstreamPrefMap": "ReadAloudSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "ttsEngine",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "appTtsEngine",
+          "prefMapKey": "appTtsEngine"
+        },
+        {
+          "name": "voicePreviewText",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "voicePreviewText",
+          "prefMapKey": "voicePreviewText"
+        },
+        {
+          "name": "ttsParagraphInterval",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "ttsParagraphInterval",
+          "prefMapKey": "ttsParagraphInterval"
+        },
+        {
+          "name": "audioCacheCleanTime",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "audioCacheCleanTime",
+          "prefMapKey": "audioCacheCleanTime"
+        },
+        {
+          "name": "ignoreAudioFocus",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "ignoreAudioFocus",
+          "prefMapKey": "ignoreAudioFocus"
+        },
+        {
+          "name": "mediaButtonOnExit",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mediaButtonOnExit",
+          "prefMapKey": "mediaButtonOnExit"
+        },
+        {
+          "name": "readAloudByMediaButton",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readAloudByMediaButton",
+          "prefMapKey": "readAloudByMediaButton"
+        },
+        {
+          "name": "pauseReadAloudWhilePhoneCalls",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "pauseReadAloudWhilePhoneCalls",
+          "prefMapKey": "pauseReadAloudWhilePhoneCalls"
+        },
+        {
+          "name": "readAloudWakeLock",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readAloudWakeLock",
+          "prefMapKey": "readAloudWakeLock"
+        },
+        {
+          "name": "keepReadAloudOnExit",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "keepReadAloudOnExit",
+          "prefMapKey": "keepReadAloudOnExit"
+        },
+        {
+          "name": "showReadAloudCapsule",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showReadAloudCapsule",
+          "prefMapKey": "showReadAloudCapsule"
+        },
+        {
+          "name": "capsuleAutoCollapse",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "capsuleAutoCollapse",
+          "prefMapKey": "capsuleAutoCollapse"
+        },
+        {
+          "name": "capsuleOffsetX",
+          "kotlinType": "Float",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "read_aloud_capsule_offset_x",
+          "prefMapKey": "read_aloud_capsule_offset_x"
+        },
+        {
+          "name": "capsuleOffsetY",
+          "kotlinType": "Float",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "read_aloud_capsule_offset_y",
+          "prefMapKey": "read_aloud_capsule_offset_y"
+        },
+        {
+          "name": "mediaButtonPerNext",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mediaButtonPerNext",
+          "prefMapKey": "mediaButtonPerNext"
+        },
+        {
+          "name": "readAloudByPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readAloudByPage",
+          "prefMapKey": "readAloudByPage"
+        },
+        {
+          "name": "contentSplitMode",
+          "kotlinType": "String",
+          "ctorDefault": "'default'",
+          "ctorValue": "default",
+          "readerDefault": "default",
+          "key": "readAloudByPage",
+          "prefMapKey": "readAloudContentSplitMode"
+        },
+        {
+          "name": "contentSplitSymbols",
+          "kotlinType": "Set<String>",
+          "ctorDefault": "[]",
+          "ctorValue": [],
+          "readerDefault": [],
+          "key": "readAloudContentSplitSymbols",
+          "prefMapKey": "readAloudContentSplitSymbols"
+        },
+        {
+          "name": "androidMediaControlEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readAloudAndroidMediaControl",
+          "prefMapKey": "readAloudAndroidMediaControl"
+        },
+        {
+          "name": "systemMediaControlCompatibilityChange",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "systemMediaControlCompatibilityChange",
+          "prefMapKey": "systemMediaControlCompatibilityChange"
+        },
+        {
+          "name": "streamReadAloudAudio",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "streamReadAloudAudio",
+          "prefMapKey": "streamReadAloudAudio"
+        },
+        {
+          "name": "ttsTimer",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "ttsTimer",
+          "prefMapKey": "ttsTimer"
+        },
+        {
+          "name": "finishCurrentChapterAfterTimer",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "finishCurrentChapterAfterTimer",
+          "prefMapKey": "finishCurrentChapterAfterTimer"
+        },
+        {
+          "name": "timerMode",
+          "kotlinType": "String",
+          "ctorDefault": "'minute'",
+          "ctorValue": "minute",
+          "readerDefault": "minute",
+          "key": "readAloudTimerMode",
+          "prefMapKey": "readAloudTimerMode"
+        },
+        {
+          "name": "timerChapters",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readAloudTimerChapters",
+          "prefMapKey": "readAloudTimerChapters"
+        },
+        {
+          "name": "ttsFollowSys",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "ttsFollowSys",
+          "prefMapKey": "ttsFollowSys"
+        },
+        {
+          "name": "ttsSpeechRate",
+          "kotlinType": "Int",
+          "ctorDefault": "5",
+          "ctorValue": 5,
+          "readerDefault": 5,
+          "key": "ttsSpeechRate",
+          "prefMapKey": "ttsSpeechRate"
+        },
+        {
+          "name": "speechAnalysisMode",
+          "kotlinType": "String",
+          "ctorDefault": "'rule'",
+          "ctorValue": "rule",
+          "readerDefault": "rule",
+          "key": "speechAnalysisMode",
+          "prefMapKey": "speechAnalysisMode"
+        },
+        {
+          "name": "speechAnalysisReasoningLevel",
+          "kotlinType": "String",
+          "ctorDefault": "'off'",
+          "ctorValue": "off",
+          "readerDefault": "off",
+          "key": "speechAnalysisReasoningLevel",
+          "prefMapKey": "speechAnalysisReasoningLevel"
+        },
+        {
+          "name": "useMultiSpeaker",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "useMultiSpeaker",
+          "prefMapKey": "useMultiSpeaker"
+        },
+        {
+          "name": "multiRoleCast",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "multiRoleCast",
+          "prefMapKey": "multiRoleCast"
+        },
+        {
+          "name": "bgmAssign",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "bgmAssign",
+          "prefMapKey": "bgmAssign"
+        },
+        {
+          "name": "defaultInterface",
+          "kotlinType": "String",
+          "ctorDefault": "'classic'",
+          "ctorValue": "classic",
+          "readerDefault": "classic",
+          "key": "defaultReadAloudInterface",
+          "prefMapKey": "defaultReadAloudInterface"
+        },
+        {
+          "name": "contentSelectSpeakMode",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "contentReadAloudMod",
+          "prefMapKey": "contentReadAloudMod"
+        },
+        {
+          "name": "audioPreDownloadNum",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "audioPreDownloadNum",
+          "prefMapKey": "audioPreDownloadNum"
+        },
+        {
+          "name": "ttsPreSynthesisConcurrency",
+          "kotlinType": "Int",
+          "ctorDefault": "3",
+          "ctorValue": 3,
+          "readerDefault": 3,
+          "key": "ttsPreSynthesisConcurrency",
+          "prefMapKey": "ttsPreSynthesisConcurrency"
+        }
+      ]
+    },
+    "ReadSettings": {
+      "upstreamModel": "ReadSettings.kt",
+      "upstreamReader": "ReadSettingsRepository.kt",
+      "upstreamPrefMap": "ReadSettingsRepository.kt",
+      "fields": [
+        {
+          "name": "screenOrientation",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "screenOrientation",
+          "prefMapKey": "screenOrientation"
+        },
+        {
+          "name": "keepLight",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "keep_light",
+          "prefMapKey": "keep_light"
+        },
+        {
+          "name": "hideStatusBar",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "hideStatusBar",
+          "prefMapKey": "hideStatusBar"
+        },
+        {
+          "name": "hideNavigationBar",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "hideNavigationBar",
+          "prefMapKey": "hideNavigationBar"
+        },
+        {
+          "name": "paddingDisplayCutouts",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "paddingDisplayCutouts",
+          "prefMapKey": "paddingDisplayCutouts"
+        },
+        {
+          "name": "titleBarMode",
+          "kotlinType": "String",
+          "ctorDefault": "'1'",
+          "ctorValue": "1",
+          "readerDefault": "1",
+          "key": "titleBarMode",
+          "prefMapKey": "titleBarMode"
+        },
+        {
+          "name": "menuAlpha",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "menuAlpha",
+          "prefMapKey": "menuAlpha"
+        },
+        {
+          "name": "readBodyToLh",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "readBodyToLh",
+          "prefMapKey": "readBodyToLh"
+        },
+        {
+          "name": "defaultSourceChangeAll",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "defaultSourceChangeAll",
+          "prefMapKey": "defaultSourceChangeAll"
+        },
+        {
+          "name": "textFullJustify",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "textFullJustify",
+          "prefMapKey": "textFullJustify"
+        },
+        {
+          "name": "textBottomJustify",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "textBottomJustify",
+          "prefMapKey": "textBottomJustify"
+        },
+        {
+          "name": "adaptSpecialStyle",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "adaptSpecialStyle",
+          "prefMapKey": "adaptSpecialStyle"
+        },
+        {
+          "name": "useZhLayout",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "useZhLayout",
+          "prefMapKey": "useZhLayout"
+        },
+        {
+          "name": "showBrightnessView",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "showBrightnessView",
+          "prefMapKey": "readBrightnessMode"
+        },
+        {
+          "name": "brightnessVwPos",
+          "kotlinType": "String",
+          "ctorDefault": "'1'",
+          "ctorValue": "1",
+          "readerDefault": "1",
+          "key": "brightnessVwPos",
+          "prefMapKey": "readBrightnessControlPosition"
+        },
+        {
+          "name": "readBrightness",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "brightness",
+          "prefMapKey": "brightness"
+        },
+        {
+          "name": "brightnessAuto",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "brightnessAuto",
+          "prefMapKey": "brightnessAuto"
+        },
+        {
+          "name": "useUnderline",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "useUnderline",
+          "prefMapKey": "useUnderline"
+        },
+        {
+          "name": "readSliderMode",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "read_slider_mode",
+          "prefMapKey": "read_slider_mode"
+        },
+        {
+          "name": "doubleHorizontalPage",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "doubleHorizontalPage",
+          "prefMapKey": "doubleHorizontalPage"
+        },
+        {
+          "name": "progressBarBehavior",
+          "kotlinType": "String",
+          "ctorDefault": "'page'",
+          "ctorValue": "page",
+          "readerDefault": "page",
+          "key": "progressBarBehavior",
+          "prefMapKey": "progressBarBehavior"
+        },
+        {
+          "name": "mouseWheelPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mouseWheelPage",
+          "prefMapKey": "mouseWheelPage"
+        },
+        {
+          "name": "volumeKeyPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "volumeKeyPage",
+          "prefMapKey": "volumeKeyPage"
+        },
+        {
+          "name": "volumeKeyPageOnPlay",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "volumeKeyPageOnPlay",
+          "prefMapKey": "volumeKeyPageOnPlay"
+        },
+        {
+          "name": "keyPageOnLongPress",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "keyPageOnLongPress",
+          "prefMapKey": "keyPageOnLongPress"
+        },
+        {
+          "name": "swipeToAddBookmark",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "swipeToAddBookmark",
+          "prefMapKey": "swipeToAddBookmark"
+        },
+        {
+          "name": "bookmarkBadgeImage",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "bookmarkBadgeImage",
+          "prefMapKey": "bookmarkBadgeImage"
+        },
+        {
+          "name": "bookmarkBadgeSize",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "bookmarkBadgeSize",
+          "prefMapKey": "bookmarkBadgeSize"
+        },
+        {
+          "name": "pageTouchSlop",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "pageTouchSlop",
+          "prefMapKey": "pageTouchSlop"
+        },
+        {
+          "name": "sliderVibrator",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "sliderVibrator",
+          "prefMapKey": "sliderVibrator"
+        },
+        {
+          "name": "useNewTocSheet",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "useNewTocSheet",
+          "prefMapKey": "useNewTocSheet"
+        },
+        {
+          "name": "maxLengthWithNoToc",
+          "kotlinType": "Int",
+          "ctorDefault": "3000",
+          "ctorValue": 3000,
+          "readerDefault": 3000,
+          "key": "maxLengthWithNoToc",
+          "prefMapKey": "maxLengthWithNoToc"
+        },
+        {
+          "name": "themeGridColumns",
+          "kotlinType": "Int",
+          "ctorDefault": "4",
+          "ctorValue": 4,
+          "readerDefault": 4,
+          "key": "themeGridColumns",
+          "prefMapKey": "themeGridColumns"
+        },
+        {
+          "name": "selectVibrator",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "selectVibrator",
+          "prefMapKey": "selectVibrator"
+        },
+        {
+          "name": "autoChangeSource",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "autoChangeSource",
+          "prefMapKey": "autoChangeSource"
+        },
+        {
+          "name": "autoSuggestDayNight",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "autoSuggestDayNight",
+          "prefMapKey": "autoSuggestDayNight"
+        },
+        {
+          "name": "readingAnchorEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "readingAnchorEnabled",
+          "prefMapKey": "readingAnchorEnabled"
+        },
+        {
+          "name": "readAloudDetachReminderEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readAloudDetachReminderEnabled",
+          "prefMapKey": "readAloudDetachReminderEnabled"
+        },
+        {
+          "name": "selectText",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "selectText",
+          "prefMapKey": "selectText"
+        },
+        {
+          "name": "noAnimScrollPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "noAnimScrollPage",
+          "prefMapKey": "noAnimScrollPage"
+        },
+        {
+          "name": "clickImgWay",
+          "kotlinType": "String",
+          "ctorDefault": "'2'",
+          "ctorValue": "2",
+          "readerDefault": "2",
+          "key": "clickImgWay",
+          "prefMapKey": "clickImgWay"
+        },
+        {
+          "name": "optimizeRender",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "optimizeRender",
+          "prefMapKey": "optimizeRender"
+        },
+        {
+          "name": "disableReturnKey",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "disableReturnKey",
+          "prefMapKey": "disableReturnKey"
+        },
+        {
+          "name": "expandTextMenu",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "expandTextMenu",
+          "prefMapKey": "expandTextMenu"
+        },
+        {
+          "name": "showSelectMenuIcon",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showSelectMenuIcon",
+          "prefMapKey": "showSelectMenuIcon"
+        },
+        {
+          "name": "textSelectMenuConfig",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "textSelectMenuConfig",
+          "prefMapKey": "textSelectMenuConfig"
+        },
+        {
+          "name": "lastMarkingStyle",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "lastMarkingStyle",
+          "prefMapKey": "lastMarkingStyle"
+        },
+        {
+          "name": "showReadTitleAddition",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "showReadTitleAddition",
+          "prefMapKey": "showReadTitleAddition"
+        },
+        {
+          "name": "autoReadSpeed",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "autoReadSpeed",
+          "prefMapKey": "autoReadSpeed"
+        },
+        {
+          "name": "systemTypefaces",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "system_typefaces",
+          "prefMapKey": "system_typefaces"
+        },
+        {
+          "name": "paragraphBubblePackage",
+          "kotlinType": "String",
+          "ctorDefault": "'builtin_default'",
+          "ctorValue": "builtin_default",
+          "readerDefault": "builtin_default",
+          "key": "paragraphBubblePackage",
+          "prefMapKey": "paragraphBubblePackage"
+        },
+        {
+          "name": "forceSoftwareParagraphBubble",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "forceSoftwareParagraphBubble",
+          "prefMapKey": "forceSoftwareParagraphBubble"
+        },
+        {
+          "name": "preDownloadNum",
+          "kotlinType": "Int",
+          "ctorDefault": "10",
+          "ctorValue": 10,
+          "readerDefault": 10,
+          "key": "preDownloadNum",
+          "prefMapKey": "preDownloadNum"
+        },
+        {
+          "name": "preDownloadNumPrev",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "preDownloadNumPrev",
+          "prefMapKey": "preDownloadNumPrev"
+        },
+        {
+          "name": "prevKeys",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "prevKeyCodes",
+          "prefMapKey": "prevKeyCodes"
+        },
+        {
+          "name": "nextKeys",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "nextKeyCodes",
+          "prefMapKey": "nextKeyCodes"
+        },
+        {
+          "name": "tocUiUseReplace",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "tocUiUseReplace",
+          "prefMapKey": "tocUiUseReplace"
+        },
+        {
+          "name": "tocCountWords",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "tocCountWords",
+          "prefMapKey": "tocCountWords"
+        },
+        {
+          "name": "readUrlInBrowser",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readUrlInBrowser",
+          "prefMapKey": "readUrlInBrowser"
+        },
+        {
+          "name": "readStyleSelect",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readStyleSelect",
+          "prefMapKey": "readStyleSelect"
+        },
+        {
+          "name": "comicStyleSelect",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "comicStyleSelect",
+          "prefMapKey": "comicStyleSelect"
+        },
+        {
+          "name": "shareLayout",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "shareLayout",
+          "prefMapKey": "shareLayout"
+        },
+        {
+          "name": "readBarStyleFollowPage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readBarStyleFollowPage",
+          "prefMapKey": "readBarStyleFollowPage"
+        },
+        {
+          "name": "readBarStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "readBarStyle",
+          "prefMapKey": "readBarStyle"
+        },
+        {
+          "name": "clickActionTL",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "clickActionTopLeft",
+          "prefMapKey": "clickActionTopLeft"
+        },
+        {
+          "name": "clickActionTC",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "clickActionTopCenter",
+          "prefMapKey": "clickActionTopCenter"
+        },
+        {
+          "name": "clickActionTR",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "clickActionTopRight",
+          "prefMapKey": "clickActionTopRight"
+        },
+        {
+          "name": "clickActionML",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "clickActionMiddleLeft",
+          "prefMapKey": "clickActionMiddleLeft"
+        },
+        {
+          "name": "clickActionMC",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "clickActionMiddleCenter",
+          "prefMapKey": "clickActionMiddleCenter"
+        },
+        {
+          "name": "clickActionMR",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "clickActionMiddleRight",
+          "prefMapKey": "clickActionMiddleRight"
+        },
+        {
+          "name": "clickActionBL",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "clickActionBottomLeft",
+          "prefMapKey": "clickActionBottomLeft"
+        },
+        {
+          "name": "clickActionBC",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "clickActionBottomCenter",
+          "prefMapKey": "clickActionBottomCenter"
+        },
+        {
+          "name": "clickActionBR",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "clickActionBottomRight",
+          "prefMapKey": "clickActionBottomRight"
+        },
+        {
+          "name": "fontFolder",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "fontFolder",
+          "prefMapKey": "fontFolder"
+        },
+        {
+          "name": "readMenuBgColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBgColor",
+          "prefMapKey": "readMenuBgColor"
+        },
+        {
+          "name": "readMenuAccentColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuAccentColor",
+          "prefMapKey": "readMenuAccentColor"
+        },
+        {
+          "name": "readMenuContainerColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuContainerColor",
+          "prefMapKey": "readMenuContainerColor"
+        },
+        {
+          "name": "readMenuBgColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBgColorNight",
+          "prefMapKey": "readMenuBgColorNight"
+        },
+        {
+          "name": "readMenuAccentColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuAccentColorNight",
+          "prefMapKey": "readMenuAccentColorNight"
+        },
+        {
+          "name": "readMenuContainerColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuContainerColorNight",
+          "prefMapKey": "readMenuContainerColorNight"
+        },
+        {
+          "name": "readMenuTextColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuTextColor",
+          "prefMapKey": "readMenuTextColor"
+        },
+        {
+          "name": "readMenuTextColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuTextColorNight",
+          "prefMapKey": "readMenuTextColorNight"
+        },
+        {
+          "name": "readMenuColorMode",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "readMenuColorMode",
+          "prefMapKey": "readMenuColorMode"
+        },
+        {
+          "name": "readMenuIconShowText",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readMenuIconShowText",
+          "prefMapKey": "readMenuIconShowText"
+        },
+        {
+          "name": "readMenuIconStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuIconStyle",
+          "prefMapKey": "readMenuIconStyle"
+        },
+        {
+          "name": "titleBarIconStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "titleBarIconStyle",
+          "prefMapKey": "titleBarIconStyle"
+        },
+        {
+          "name": "readMenuIconItemsPerRow",
+          "kotlinType": "Int",
+          "ctorDefault": "5",
+          "ctorValue": 5,
+          "readerDefault": 5,
+          "key": "readMenuIconItemsPerRow",
+          "prefMapKey": "readMenuIconItemsPerRow"
+        },
+        {
+          "name": "readMenuIconRowCount",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "readMenuIconRowCount",
+          "prefMapKey": "readMenuIconRowCount"
+        },
+        {
+          "name": "readMenuBottomCornerRadius",
+          "kotlinType": "Int",
+          "ctorDefault": "32",
+          "ctorValue": 32,
+          "readerDefault": 32,
+          "key": "readMenuBottomCornerRadius",
+          "prefMapKey": "readMenuBottomCornerRadius"
+        },
+        {
+          "name": "readMenuFloatingBottomBar",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "readMenuFloatingBottomBar",
+          "prefMapKey": "readMenuFloatingBottomBar"
+        },
+        {
+          "name": "readMenuTopBarBlurMode",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuTopBarBlurMode",
+          "prefMapKey": "readMenuTopBarBlurMode"
+        },
+        {
+          "name": "readMenuBottomBarBlurMode",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBottomBarBlurMode",
+          "prefMapKey": "readMenuBottomBarBlurMode"
+        },
+        {
+          "name": "readMenuTopBarLiquidGlassButtons",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readMenuTopBarLiquidGlassButtons",
+          "prefMapKey": "readMenuTopBarLiquidGlassButtons"
+        },
+        {
+          "name": "readMenuTopBarMergeButtons",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readMenuTopBarMergeButtons",
+          "prefMapKey": "readMenuTopBarMergeButtons"
+        },
+        {
+          "name": "readMenuTopBarTitleCapsule",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readMenuTopBarTitleCapsule",
+          "prefMapKey": "readMenuTopBarTitleCapsule"
+        },
+        {
+          "name": "readMenuBottomBarLiquidGlassButtons",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readMenuBottomBarLiquidGlassButtons",
+          "prefMapKey": "readMenuBottomBarLiquidGlassButtons"
+        },
+        {
+          "name": "readMenuFloatingIconLiquidGlass",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "readMenuFloatingIconLiquidGlass",
+          "prefMapKey": "readMenuFloatingIconLiquidGlass"
+        },
+        {
+          "name": "readMenuTopBarBlurStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuTopBarBlurStyle",
+          "prefMapKey": "readMenuTopBarBlurStyle"
+        },
+        {
+          "name": "readMenuBottomBarBlurStyle",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBottomBarBlurStyle",
+          "prefMapKey": "readMenuBottomBarBlurStyle"
+        },
+        {
+          "name": "readMenuBlurRadius",
+          "kotlinType": "Int",
+          "ctorDefault": "24",
+          "ctorValue": 24,
+          "readerDefault": 24,
+          "key": "readMenuBlurRadius",
+          "prefMapKey": "readMenuBlurRadius"
+        },
+        {
+          "name": "readMenuBlurAlpha",
+          "kotlinType": "Int",
+          "ctorDefault": "85",
+          "ctorValue": 85,
+          "readerDefault": 85,
+          "key": "readMenuBlurAlpha",
+          "prefMapKey": "readMenuBlurAlpha"
+        },
+        {
+          "name": "readMenuBlurColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBlurColor",
+          "prefMapKey": "readMenuBlurColor"
+        },
+        {
+          "name": "readMenuBlurColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBlurColorNight",
+          "prefMapKey": "readMenuBlurColorNight"
+        },
+        {
+          "name": "readMenuPaletteStyle",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "readMenuPaletteStyle",
+          "prefMapKey": "readMenuPaletteStyle"
+        },
+        {
+          "name": "readMenuLensRadius",
+          "kotlinType": "Float",
+          "ctorDefault": "24",
+          "ctorValue": 24,
+          "readerDefault": 24,
+          "key": "readMenuLensRadius",
+          "prefMapKey": "readMenuLensRadius"
+        },
+        {
+          "name": "readMenuBorderWidth",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "readMenuBorderWidth",
+          "prefMapKey": "readMenuBorderWidth"
+        },
+        {
+          "name": "readMenuBorderColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBorderColor",
+          "prefMapKey": "readMenuBorderColor"
+        },
+        {
+          "name": "readMenuBorderColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "readMenuBorderColorNight",
+          "prefMapKey": "readMenuBorderColorNight"
+        },
+        {
+          "name": "readMenuCustomIcons",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "readMenuCustomIcons",
+          "prefMapKey": "readMenuCustomIcons"
+        },
+        {
+          "name": "titleBarCustomIcons",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "titleBarCustomIcons",
+          "prefMapKey": "titleBarCustomIcons"
+        },
+        {
+          "name": "titleBarIconPosition",
+          "kotlinType": "Int",
+          "ctorDefault": "3",
+          "ctorValue": 3,
+          "readerDefault": 3,
+          "key": "titleBarIconPosition",
+          "prefMapKey": "titleBarIconPosition"
+        },
+        {
+          "name": "showTitleBarIcons",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showTitleBarIcons",
+          "prefMapKey": "showTitleBarIcons"
+        },
+        {
+          "name": "chineseConverterType",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "chineseConverterType",
+          "prefMapKey": "chineseConverterType"
+        },
+        {
+          "name": "showMenuIcon",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "showMenuIcon",
+          "prefMapKey": "showMenuIcon"
+        },
+        {
+          "name": "titleBarCompact",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "titleBarCompact",
+          "prefMapKey": "titleBarCompact"
+        },
+        {
+          "name": "moreActionsConfig",
+          "kotlinType": "String",
+          "ctorDefault": "''",
+          "ctorValue": "",
+          "readerDefault": "",
+          "key": "moreActionsConfig",
+          "prefMapKey": "moreActionsConfig"
+        },
+        {
+          "name": "paragraphCommentHeightPercent",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "paragraphCommentHeightPercent",
+          "prefMapKey": "paragraphCommentHeightPercent"
+        }
+      ]
+    },
+    "ThemeSettings": {
+      "upstreamModel": "ThemeSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "appTheme",
+          "kotlinType": "String",
+          "ctorDefault": "'0'",
+          "ctorValue": "0",
+          "readerDefault": "0",
+          "key": "app_theme",
+          "prefMapKey": "app_theme"
+        },
+        {
+          "name": "useMiuixMonet",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "useMiuixMonet",
+          "prefMapKey": "useMiuixMonet"
+        },
+        {
+          "name": "isPureBlack",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "pure_black",
+          "prefMapKey": "pure_black"
+        },
+        {
+          "name": "paletteStyle",
+          "kotlinType": "String",
+          "ctorDefault": "'tonalSpot'",
+          "ctorValue": "tonalSpot",
+          "readerDefault": "tonalSpot",
+          "key": "paletteStyle",
+          "prefMapKey": "paletteStyle"
+        },
+        {
+          "name": "materialVersion",
+          "kotlinType": "String",
+          "ctorDefault": "'material3'",
+          "ctorValue": "material3",
+          "readerDefault": "material3",
+          "key": "materialVersion",
+          "prefMapKey": "materialVersion"
+        },
+        {
+          "name": "customContrast",
+          "kotlinType": "String",
+          "ctorDefault": "'Default'",
+          "ctorValue": "Default",
+          "readerDefault": "Default",
+          "key": "customContrast",
+          "prefMapKey": "customContrast"
+        },
+        {
+          "name": "customMode",
+          "kotlinType": "String",
+          "ctorDefault": "'tonalSpot'",
+          "ctorValue": "tonalSpot",
+          "readerDefault": "tonalSpot",
+          "key": "customMode",
+          "prefMapKey": null
+        },
+        {
+          "name": "appFontPath",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "appFontPath",
+          "prefMapKey": "appFontPath"
+        },
+        {
+          "name": "customPrimary",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorPrimary",
+          "prefMapKey": "colorPrimary"
+        },
+        {
+          "name": "customNightPrimary",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorPrimaryNight",
+          "prefMapKey": "colorPrimaryNight"
+        },
+        {
+          "name": "enableDeepPersonalization",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableDeepPersonalization",
+          "prefMapKey": "enableDeepPersonalization"
+        },
+        {
+          "name": "themeColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3Primary",
+          "prefMapKey": "colorMD3Primary"
+        },
+        {
+          "name": "secondaryThemeColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3Secondary",
+          "prefMapKey": "colorMD3Secondary"
+        },
+        {
+          "name": "primaryTextColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3OnSurface",
+          "prefMapKey": "colorMD3OnSurface"
+        },
+        {
+          "name": "secondaryTextColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3OnPrimaryContainer",
+          "prefMapKey": "colorMD3OnPrimaryContainer"
+        },
+        {
+          "name": "themeBackgroundColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3Background",
+          "prefMapKey": "colorMD3Background"
+        },
+        {
+          "name": "labelContainerColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3SurfaceContainerLow",
+          "prefMapKey": "colorMD3SurfaceContainerLow"
+        },
+        {
+          "name": "themeColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3PrimaryNight",
+          "prefMapKey": "colorMD3PrimaryNight"
+        },
+        {
+          "name": "secondaryThemeColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3SecondaryNight",
+          "prefMapKey": "colorMD3SecondaryNight"
+        },
+        {
+          "name": "primaryTextColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3OnSurfaceNight",
+          "prefMapKey": "colorMD3OnSurfaceNight"
+        },
+        {
+          "name": "secondaryTextColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3OnPrimaryContainerNight",
+          "prefMapKey": "colorMD3OnPrimaryContainerNight"
+        },
+        {
+          "name": "themeBackgroundColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3BackgroundNight",
+          "prefMapKey": "colorMD3BackgroundNight"
+        },
+        {
+          "name": "labelContainerColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorMD3SurfaceContainerLowNight",
+          "prefMapKey": "colorMD3SurfaceContainerLowNight"
+        },
+        {
+          "name": "containerOpacity",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "containerOpacity",
+          "prefMapKey": "containerOpacity"
+        },
+        {
+          "name": "overrideBaseCardCornerRadius",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "overrideBaseCardCornerRadius",
+          "prefMapKey": "overrideBaseCardCornerRadius"
+        },
+        {
+          "name": "baseCardCornerRadius",
+          "kotlinType": "Float",
+          "ctorDefault": "16",
+          "ctorValue": 16,
+          "readerDefault": 16,
+          "key": "baseCardCornerRadius",
+          "prefMapKey": "baseCardCornerRadius"
+        },
+        {
+          "name": "overrideBaseCardBorder",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "overrideBaseCardBorder",
+          "prefMapKey": "overrideBaseCardBorder"
+        },
+        {
+          "name": "baseCardBorderWidth",
+          "kotlinType": "Float",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "baseCardBorderWidth",
+          "prefMapKey": "baseCardBorderWidth"
+        },
+        {
+          "name": "baseCardBorderColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "baseCardBorderColor",
+          "prefMapKey": "baseCardBorderColor"
+        },
+        {
+          "name": "baseCardBorderColorNight",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "baseCardBorderColorNight",
+          "prefMapKey": "baseCardBorderColorNight"
+        },
+        {
+          "name": "disableSplicedColumnGroupCornerRadius",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "disableSplicedColumnGroupCornerRadius",
+          "prefMapKey": "disableSplicedColumnGroupCornerRadius"
+        },
+        {
+          "name": "topBarOpacity",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "topBarOpacity",
+          "prefMapKey": "topBarOpacity"
+        },
+        {
+          "name": "bottomBarOpacity",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "bottomBarOpacity",
+          "prefMapKey": "bottomBarOpacity"
+        },
+        {
+          "name": "enableBlur",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableBlur",
+          "prefMapKey": "enableBlur"
+        },
+        {
+          "name": "enableProgressiveBlur",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableProgressiveBlur",
+          "prefMapKey": "enableProgressiveBlur"
+        },
+        {
+          "name": "topBarBlurRadius",
+          "kotlinType": "Int",
+          "ctorDefault": "24",
+          "ctorValue": 24,
+          "readerDefault": 24,
+          "key": "topBarBlurRadius",
+          "prefMapKey": "topBarBlurRadius"
+        },
+        {
+          "name": "bottomBarBlurRadius",
+          "kotlinType": "Int",
+          "ctorDefault": "8",
+          "ctorValue": 8,
+          "readerDefault": 8,
+          "key": "bottomBarBlurRadius",
+          "prefMapKey": "bottomBarBlurRadius"
+        },
+        {
+          "name": "topBarBlurAlpha",
+          "kotlinType": "Int",
+          "ctorDefault": "73",
+          "ctorValue": 73,
+          "readerDefault": 73,
+          "key": "topBarBlurAlpha",
+          "prefMapKey": "topBarBlurAlpha"
+        },
+        {
+          "name": "bottomBarBlurAlpha",
+          "kotlinType": "Int",
+          "ctorDefault": "40",
+          "ctorValue": 40,
+          "readerDefault": 40,
+          "key": "bottomBarBlurAlpha",
+          "prefMapKey": "bottomBarBlurAlpha"
+        },
+        {
+          "name": "bottomBarLensRadius",
+          "kotlinType": "Float",
+          "ctorDefault": "24",
+          "ctorValue": 24,
+          "readerDefault": 24,
+          "key": "bottomBarLensRadius",
+          "prefMapKey": "bottomBarLensRadius"
+        },
+        {
+          "name": "useFlexibleTopAppBar",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "useFlexibleTopAppBar",
+          "prefMapKey": "useFlexibleTopAppBar"
+        },
+        {
+          "name": "topBarButtonStyle",
+          "kotlinType": "String",
+          "ctorDefault": "'tonal'",
+          "ctorValue": "tonal",
+          "readerDefault": "tonal",
+          "key": "topBarButtonStyle",
+          "prefMapKey": "topBarButtonStyle"
+        },
+        {
+          "name": "mergeTopBarActions",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "mergeTopBarActions",
+          "prefMapKey": "mergeTopBarActions"
+        },
+        {
+          "name": "mochiTopBarLiquidGlass",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mochiTopBarLiquidGlass",
+          "prefMapKey": "mochiTopBarLiquidGlass"
+        },
+        {
+          "name": "mochiScrollEdgeBlurEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "mochiScrollEdgeBlurEnabled",
+          "prefMapKey": "mochiScrollEdgeBlurEnabled"
+        },
+        {
+          "name": "miuixTopBarLiquidGlass",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "miuixTopBarLiquidGlass",
+          "prefMapKey": "miuixTopBarLiquidGlass"
+        },
+        {
+          "name": "bookInfoFollowCoverColor",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "bookInfoFollowCoverColor",
+          "prefMapKey": "bookInfoFollowCoverColor"
+        },
+        {
+          "name": "bookInfoNetworkCoverBackground",
+          "kotlinType": "String",
+          "ctorDefault": "'on'",
+          "ctorValue": "on",
+          "readerDefault": "on",
+          "key": "bookInfoNetworkCoverBackground",
+          "prefMapKey": "bookInfoNetworkCoverBackground"
+        },
+        {
+          "name": "bookInfoDefaultCoverBackground",
+          "kotlinType": "String",
+          "ctorDefault": "'on'",
+          "ctorValue": "on",
+          "readerDefault": "on",
+          "key": "bookInfoDefaultCoverBackground",
+          "prefMapKey": "bookInfoDefaultCoverBackground"
+        },
+        {
+          "name": "bookInfoAuthorSearchFallback",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "bookInfoAuthorSearchFallback",
+          "prefMapKey": "bookInfoAuthorSearchFallback"
+        },
+        {
+          "name": "bookInfoInputColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "colorBookInfoInput",
+          "prefMapKey": null
+        },
+        {
+          "name": "backgroundImageLight",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "backgroundImage",
+          "prefMapKey": "backgroundImage"
+        },
+        {
+          "name": "backgroundImageDark",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "backgroundImageNight",
+          "prefMapKey": "backgroundImageNight"
+        },
+        {
+          "name": "backgroundImageBlurring",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "backgroundImageBlurring",
+          "prefMapKey": "backgroundImageBlurring"
+        },
+        {
+          "name": "backgroundImageDarkBlurring",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "backgroundImageNightBlurring",
+          "prefMapKey": "backgroundImageNightBlurring"
+        },
+        {
+          "name": "largeContainerBackgroundImageLight",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "largeContainerBackgroundImageLight",
+          "prefMapKey": "largeContainerBackgroundImageLight"
+        },
+        {
+          "name": "largeContainerBackgroundImageDark",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "largeContainerBackgroundImageDark",
+          "prefMapKey": "largeContainerBackgroundImageDark"
+        },
+        {
+          "name": "itemBackgroundImageLight",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "itemBackgroundImageLight",
+          "prefMapKey": "itemBackgroundImageLight"
+        },
+        {
+          "name": "itemBackgroundImageDark",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "itemBackgroundImageDark",
+          "prefMapKey": "itemBackgroundImageDark"
+        },
+        {
+          "name": "enableContainerBackgroundImage",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableContainerBackgroundImage",
+          "prefMapKey": "enableContainerBackgroundImage"
+        },
+        {
+          "name": "appColumnBackgroundOpacity",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "appColumnBackgroundOpacity",
+          "prefMapKey": "appColumnBackgroundOpacity"
+        },
+        {
+          "name": "glassCardBackgroundOpacity",
+          "kotlinType": "Int",
+          "ctorDefault": "100",
+          "ctorValue": 100,
+          "readerDefault": 100,
+          "key": "glassCardBackgroundOpacity",
+          "prefMapKey": "glassCardBackgroundOpacity"
+        },
+        {
+          "name": "enableItemDivider",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableItemDivider",
+          "prefMapKey": "enableItemDivider"
+        },
+        {
+          "name": "itemDividerWidth",
+          "kotlinType": "Float",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "itemDividerWidth",
+          "prefMapKey": "itemDividerWidth"
+        },
+        {
+          "name": "itemDividerLength",
+          "kotlinType": "Float",
+          "ctorDefault": "80",
+          "ctorValue": 80,
+          "readerDefault": 80,
+          "key": "itemDividerLength",
+          "prefMapKey": "itemDividerLength"
+        },
+        {
+          "name": "itemDividerColor",
+          "kotlinType": "Int",
+          "ctorDefault": "0",
+          "ctorValue": 0,
+          "readerDefault": 0,
+          "key": "itemDividerColor",
+          "prefMapKey": "itemDividerColor"
+        },
+        {
+          "name": "eyeProtectionEnabled",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "eyeProtectionEnabled",
+          "prefMapKey": "eyeProtectionEnabled"
+        },
+        {
+          "name": "colorTemperature",
+          "kotlinType": "Int",
+          "ctorDefault": "50",
+          "ctorValue": 50,
+          "readerDefault": 50,
+          "key": "colorTemperature",
+          "prefMapKey": "colorTemperature"
+        },
+        {
+          "name": "eyeProtectionAutoNight",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "eyeProtectionAutoNight",
+          "prefMapKey": "eyeProtectionAutoNight"
+        },
+        {
+          "name": "eyeProtectionSchedule",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "eyeProtectionSchedule",
+          "prefMapKey": "eyeProtectionSchedule"
+        },
+        {
+          "name": "eyeProtectionStartTime",
+          "kotlinType": "String",
+          "ctorDefault": "'22:00'",
+          "ctorValue": "22:00",
+          "readerDefault": "22:00",
+          "key": "eyeProtectionStartTime",
+          "prefMapKey": "eyeProtectionStartTime"
+        },
+        {
+          "name": "eyeProtectionEndTime",
+          "kotlinType": "String",
+          "ctorDefault": "'07:00'",
+          "ctorValue": "07:00",
+          "readerDefault": "07:00",
+          "key": "eyeProtectionEndTime",
+          "prefMapKey": "eyeProtectionEndTime"
+        },
+        {
+          "name": "showRefactorTip",
+          "kotlinType": "Boolean",
+          "ctorDefault": "true",
+          "ctorValue": true,
+          "readerDefault": true,
+          "key": "show_theme_refactor_tip",
+          "prefMapKey": "show_theme_refactor_tip"
+        },
+        {
+          "name": "enableCustomTagColors",
+          "kotlinType": "Boolean",
+          "ctorDefault": "false",
+          "ctorValue": false,
+          "readerDefault": false,
+          "key": "enableCustomTagColors",
+          "prefMapKey": "enableCustomTagColors"
+        },
+        {
+          "name": "customTagColorsJson",
+          "kotlinType": "String?",
+          "ctorDefault": "null",
+          "ctorValue": null,
+          "readerDefault": null,
+          "key": "customTagColors",
+          "prefMapKey": "customTagColors"
+        }
+      ]
+    },
+    "TranslationSettings": {
+      "upstreamModel": "TranslationSettings.kt",
+      "upstreamReader": "FeatureSettingsRepositories.kt",
+      "upstreamPrefMap": "FeatureSettingsRepositories.kt",
+      "fields": [
+        {
+          "name": "provider",
+          "kotlinType": "String",
+          "ctorDefault": "'google'",
+          "ctorValue": "google",
+          "readerDefault": "google",
+          "key": "llmProvider",
+          "prefMapKey": "llmProvider"
+        },
+        {
+          "name": "targetLanguage",
+          "kotlinType": "String",
+          "ctorDefault": "'zh'",
+          "ctorValue": "zh",
+          "readerDefault": "zh",
+          "key": "llmTargetLanguage",
+          "prefMapKey": "llmTargetLanguage"
+        },
+        {
+          "name": "maxCharsPerChunk",
+          "kotlinType": "Int",
+          "ctorDefault": "10000",
+          "ctorValue": 10000,
+          "readerDefault": 10000,
+          "key": "llmMaxCharsPerChunk",
+          "prefMapKey": "llmMaxCharsPerChunk"
+        },
+        {
+          "name": "concurrentChunks",
+          "kotlinType": "Int",
+          "ctorDefault": "1",
+          "ctorValue": 1,
+          "readerDefault": 1,
+          "key": "llmConcurrentChunks",
+          "prefMapKey": "llmConcurrentChunks"
+        },
+        {
+          "name": "retryCount",
+          "kotlinType": "Int",
+          "ctorDefault": "2",
+          "ctorValue": 2,
+          "readerDefault": 2,
+          "key": "llmRetryCount",
+          "prefMapKey": "llmRetryCount"
+        }
+      ]
+    }
+  }
+}

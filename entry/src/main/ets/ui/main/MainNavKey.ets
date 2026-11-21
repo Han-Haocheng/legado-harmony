@@ -1,0 +1,145 @@
+/**
+ * 主界面路由键。上游：ui/main/MainNavKey.kt
+ *
+ * 上游用 @Serializable sealed interface MainRoute : NavKey，Navigation 3 按类型寻址；
+ * ArkTS 的 Navigation 按「路由名 + 参数对象」寻址，因此这里：
+ *   - ROUTE_* 常量承载上游 MainRouteConst 的字符串（值逐字照抄）
+ *   - *Param 类承载上游各 MainRouteXxx data class 的字段（字段名、默认值照抄）
+ *   - 上游没有字符串常量的路由（Navigation 3 只用类型寻址），按 MainRouteConst
+ *     的命名风格补，并在常量上方注明「上游无字符串常量」
+ */
+
+/** 上游 MainRouteConst.ROUTE_MAIN */
+export const ROUTE_MAIN: string = 'main';
+/** 上游 MainRouteConst.ROUTE_SOURCE_LOGIN */
+export const ROUTE_SOURCE_LOGIN: string = 'source/login';
+/** 上游 MainRouteConst.ROUTE_WEB_VIEW */
+export const ROUTE_WEB_VIEW: string = 'web/view';
+/** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_MANAGE */
+export const ROUTE_BOOK_SOURCE_MANAGE: string = 'source/book/manage';
+/** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_EDIT */
+export const ROUTE_BOOK_SOURCE_EDIT: string = 'source/book/edit';
+/** 上游 MainRouteConst.ROUTE_RSS_SOURCE_MANAGE */
+export const ROUTE_RSS_SOURCE_MANAGE: string = 'source/rss/manage';
+/** 上游 MainRouteConst.ROUTE_RSS_SOURCE_EDIT */
+export const ROUTE_RSS_SOURCE_EDIT: string = 'source/rss/edit';
+/** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_DEBUG */
+export const ROUTE_BOOK_SOURCE_DEBUG: string = 'source/book/debug';
+/** 上游 MainRouteConst.ROUTE_SETTINGS */
+export const ROUTE_SETTINGS: string = 'settings';
+/** 上游 MainRouteConst.ROUTE_SETTINGS_OTHER */
+export const ROUTE_SETTINGS_OTHER: string = 'settings/other';
+/** 上游 MainRouteConst.ROUTE_SETTINGS_READ */
+export const ROUTE_SETTINGS_READ: string = 'settings/read';
+/** 上游 MainRouteConst.ROUTE_SETTINGS_THEME */
+export const ROUTE_SETTINGS_THEME: string = 'settings/theme';
+/** 上游 MainRouteConst.ROUTE_SETTINGS_BACKUP */
+export const ROUTE_SETTINGS_BACKUP: string = 'settings/backup';
+/** 上游 MainRouteConst.ROUTE_IMPORT_LOCAL */
+export const ROUTE_IMPORT_LOCAL: string = 'import/local';
+/** 上游 MainRouteConst.ROUTE_IMPORT_REMOTE */
+export const ROUTE_IMPORT_REMOTE: string = 'import/remote';
+/** 上游 MainRouteConst.ROUTE_CACHE */
+export const ROUTE_CACHE: string = 'cache';
+/** 上游 MainRouteConst.ROUTE_BOOK_CACHE_MANAGE */
+export const ROUTE_BOOK_CACHE_MANAGE: string = 'book/cache/manage';
+/** 上游 MainRouteConst.ROUTE_READ_BOOK */
+export const ROUTE_READ_BOOK: string = 'book/read';
+/** 上游 MainRouteConst.ROUTE_SEARCH */
+export const ROUTE_SEARCH: string = 'search';
+/** 上游 MainRouteConst.ROUTE_SEARCH_CONTENT */
+export const ROUTE_SEARCH_CONTENT: string = 'book/searchContent';
+/** 上游 MainRouteConst.ROUTE_BOOK_INFO */
+export const ROUTE_BOOK_INFO: string = 'book/info';
+/** 上游 MainRouteConst.ROUTE_EXPLORE_SHOW */
+export const ROUTE_EXPLORE_SHOW: string = 'explore/show';
+/** 上游 MainRouteConst.ROUTE_READ_RECORD */
+export const ROUTE_READ_RECORD: string = 'read_record';
+/** 上游 MainRouteConst.ROUTE_ABOUT */
+export const ROUTE_ABOUT: string = 'about';
+
+/** 上游 MainRouteReplaceRules，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_REPLACE_RULES: string = 'replace/rules';
+/** 上游 MainRouteReplaceEdit，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_REPLACE_EDIT: string = 'replace/edit';
+/** 上游 MainRouteTxtTocRule，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_TXT_TOC_RULE: string = 'txt/toc/rule';
+/** 上游 MainRouteDictRule，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_DICT_RULE: string = 'dict/rule';
+/** 上游 MainRouteHighlightTagRule，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_HIGHLIGHT_TAG_RULE: string = 'highlight/tag/rule';
+/** 上游 MainRouteAllBookmark，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_ALL_BOOKMARK: string = 'bookmark';
+/** 上游 MainRouteAiChat，MainRouteConst 里没有对应字符串，按同风格补 */
+export const ROUTE_AI_CHAT: string = 'ai/chat';
+/** 上游 MainRouteFileManage（文件管理走独立 Activity），按同风格补 */
+export const ROUTE_FILE_MANAGE: string = 'file/manage';
+
+/**
+ * 鸿蒙侧独有：书架内搜索。
+ *
+ * 上游没有这条路由 —— BookshelfScreen 顶栏里内嵌 SearchBar（见
+ * BookshelfScreen.kt:1389），搜索是书架页自己的一层 UI，不进导航栈。
+ * 本移植的书架是 view/BookshelfView.ets（只可 import、不可改），它的
+ * 「搜索书架」是一个回调，没有内嵌搜索层，只能先做成独立路由；
+ * 等 BookshelfView 归位到 ui/main/bookshelf/ 后应合并回内嵌搜索。
+ */
+export const ROUTE_SHELF_SEARCH: string = 'search/shelf';
+
+/** 上游 MainRouteBookInfo 的字段 */
+export class BookInfoParam {
+  name: string = '';
+  author: string = '';
+  bookUrl: string = '';
+  origin: string = '';
+  coverPath: string = '';
+  sharedCoverKey: string = '';
+  openRequestId: number = 0;
+}
+
+/** 上游 MainRouteReadBook 的字段 */
+export class ReadBookParam {
+  bookUrl: string = '';
+  readAloud: boolean = false;
+  inBookshelf: boolean = true;
+  chapterChanged: boolean = false;
+  sharedCoverKey: string = '';
+  /**
+   * 鸿蒙侧补充（上游没有）：目录里点某一章打开阅读页时的起始章节下标。
+   * 上游阅读页自己持有目录，本移植的 view/ReaderView.ets 只有 book + config 两个入参，
+   * 因此由宿主先把 durChapterIndex 改到目标章节。-1 表示按库里进度打开。
+   */
+  chapterIndex: number = -1;
+}
+
+/** 上游 MainRouteBookSourceManage 的字段 */
+export class BookSourceManageParam {
+  importUrl: string = '';
+}
+
+/** 上游 MainRouteBookSourceEdit 的字段 */
+export class BookSourceEditParam {
+  sourceUrl: string = '';
+}
+
+/** 上游 MainRouteSearch 的字段 */
+export class SearchParam {
+  key: string = '';
+  scopeRaw: string = '';
+}
+
+/** 上游 MainRouteReplaceRules 的字段 */
+export class ReplaceRulesParam {
+  bookUrl: string = '';
+}
+
+/** 上游 MainRouteTxtTocRule 的字段 */
+export class TxtTocRuleParam {
+  initialRule: string = '';
+  pickForBookUrl: string = '';
+}
+
+/** 鸿蒙独有（见 ROUTE_SHELF_SEARCH）：书架内搜索的初始关键词 */
+export class ShelfSearchParam {
+  keyword: string = '';
+}

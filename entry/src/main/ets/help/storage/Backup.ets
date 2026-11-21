@@ -7,6 +7,7 @@ import { BookGroup } from '../../data/entities/BookGroup';
 import { BookSource } from '../../data/entities/BookSource';
 import { Bookmark } from '../../data/entities/Bookmark';
 import { BookMarking } from '../../data/entities/BookMarking';
+import { BookMarkingCodec } from '../../data/BookMarkingCodec';
 import { ReadBookConfig } from '../config/ReadBookConfig';
 import { ReplaceRule } from '../../data/entities/ReplaceRule';
 import { TxtTocRule } from '../../data/entities/TxtTocRule';
@@ -225,13 +226,10 @@ export class BackupSnapshot {
  *      exportReplaceRules / exportTxtTocRules 的注释。
  *   6. 分组导出沿用本端 BookGroup 的字段（order ↔ 列 sort_order、books.group ↔ 列 group_id
  *      的映射在 data/ 层），负 id 的内置分组不会进到本端库，导出时自然不存在。
- *   7. bookMarking.json 写的是划线实体**改版前**的经典平铺列（time / bookName / bookAuthor /
- *      chapterIndex / chapterPos / bookText / content / note），本端 book_markings 表就是这套列，
- *      另加本端两列 bookUrl / chapterName；见 data/entities/BookMarking.ets 的文件头。本仓库 Android 侧
- *      的划线实体已改版为 book_marks（id / anchorJson / styleJson / createdAt …），两端字段
- *      不同源：Android 端 Gson 读这份文件拿不到非空主键 id 与 anchorJson，恢复时会被
- *      SQLiteConstraintException 吞掉；本端也读不了 Android 新格式的 bookMarking.json
- *      （没有 time 列）。跨端互导要有一侧补新格式映射，目前是 TODO。
+ *   7. bookMarking.json 写出上游 HEAD 的 book_marks 形状（id / anchorJson / styleJson /
+ *      createdAt …，12 列），映射在 data/BookMarkingCodec.ets 一处；读入侧同一映射器反向解析，
+ *      旧平铺格式（time / bookText / content）与新格式都认。划线笔记已从 1.0 的 book_markings
+ *      迁到 book_marks（见 data/BookMarkingMigration.ets），本文件不再区分两套列名。
  */
 export class BackupExporter {
   /**
@@ -271,7 +269,7 @@ export class BackupExporter {
   private static async collectMarkings(books: Book[]): Promise<BookMarking[]> {
     const list: BookMarking[] = [];
     for (const book of books) {
-      const markings: BookMarking[] = await AppModule.markings.getByBook(book.bookUrl);
+      const markings: BookMarking[] = await AppModule.markings.getByBook(book.name, book.author, null);
       for (const marking of markings) {
         list.push(marking);
       }
@@ -379,11 +377,10 @@ export class BackupExporter {
       return JSON.stringify(snapshot.bookmarks);
     }
     if (fileName === FILE_BOOK_MARKING) {
-      // 字段名逐项对齐上游 BookMarking 实体的经典平铺列：time（主键）/ bookName /
-      // bookAuthor / chapterIndex / chapterPos / bookText / content / note；另带本端两列
-      // bookUrl（本地书查询键）与 chapterName（列表展示用章节名）。Gson 默认忽略未知字段，
-      // Android 端恢复时多出来的两列会被丢掉，不会报错。
-      return JSON.stringify(snapshot.markings);
+      // 写出上游 HEAD 的 book_marks 形状（12 列，含 anchorJson/styleJson/createdAt）。
+      // 字段映射只走 BookMarkingCodec.toJson 一处：读入侧（Restore）用的是同一个映射器的反向，
+      // 两端不会各自漂移。Android 端能从这份文件里读到非空 id 与 anchorJson。
+      return JSON.stringify(snapshot.markings.map((marking: BookMarking) => BookMarkingCodec.toJson(marking)));
     }
     if (fileName === FILE_BOOK_GROUP) {
       return JSON.stringify(snapshot.groups);

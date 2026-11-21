@@ -1,0 +1,141 @@
+/**
+ * 设置体系的路由与导航栈。
+ * Kotlin 源: ui/config/ConfigNavScreen.kt（13 个入口）+ ui/main/MainNavKey.kt 里 MainRouteSettings* 系列。
+ *
+ * 为什么用 AppStorage 而不是组件的 @State：设置是整屏替换（不是半模态），返回手势必须能回退一层。
+ * 宿主页面（pages/Index.ets）在 onBackPress 里调 ConfigNav.back() 即可，不需要把组件内部状态
+ * 反向暴露出来。三个键都是私有前缀 uiConfig*，不与别的模块抢。
+ */
+export class ConfigRoutes {
+  static readonly HOME: string = 'settings';
+  static readonly SEARCH: string = 'settingsSearch';
+  static readonly THEME: string = 'settingsTheme';
+  static readonly OTHER: string = 'settingsOther';
+  static readonly READ: string = 'settingsRead';
+  static readonly MANGA: string = 'settingsManga';
+  static readonly ALOUD: string = 'settingsAloud';
+  static readonly COVER: string = 'settingsCover';
+  static readonly BUBBLE: string = 'settingsBubble';
+  static readonly DOWNLOAD_CACHE: string = 'settingsDownloadCache';
+  static readonly BACKUP: string = 'settingsBackup';
+  static readonly AI: string = 'settingsAi';
+  static readonly TRANSLATION: string = 'settingsTranslation';
+  static readonly PRIVATE: string = 'settingsPrivate';
+  static readonly LAB: string = 'settingsLabConfig';
+}
+
+/** 设置页目录项（一个入口一条，字段对应上游 RouteScreen 的标题/说明/目标） */
+export class ConfigRouteInfo {
+  id: string = '';
+  /** 上游 titleRes 的简体中文取值 */
+  title: string = '';
+  /** 上游 description（只有朗读/气泡两行有） */
+  description: string = '';
+  /** 本次是否已移植（false 的入口点进去是「尚未移植」占位页，见 ConfigHost） */
+  implemented: boolean = false;
+  /** 上游实现文件，占位页展示它，方便按页派工 */
+  upstreamFile: string = '';
+
+  constructor(id: string, title: string, description: string, implemented: boolean, upstreamFile: string) {
+    this.id = id;
+    this.title = title;
+    this.description = description;
+    this.implemented = implemented;
+    this.upstreamFile = upstreamFile;
+  }
+}
+
+/**
+ * 设置目录：顺序与 ConfigNavScreen.kt 的 SplicedColumnGroup 内 ClickableSettingItem 逐个一致。
+ * 顺序是界面契约，不要按「先做哪个」重排。
+ */
+export class ConfigCatalog {
+  static entries(): ConfigRouteInfo[] {
+    return [
+      new ConfigRouteInfo(ConfigRoutes.READ, '阅读界面', '', true,
+        'ui/config/readConfig/ReadConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.OTHER, '高级', '', true,
+        'ui/config/otherConfig/OtherConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.DOWNLOAD_CACHE, '下载与缓存', '', true,
+        'ui/config/downloadCacheConfig/DownloadCacheConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.TRANSLATION, '翻译设置', '', true,
+        'ui/config/translation/TranslationConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.LAB, '实验室', '', true,
+        'ui/config/labConfig/LabConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.SEARCH, '搜索设置', '', false,
+        'feature/settings/search/SettingsSearchScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.THEME, '外观', '', true,
+        'ui/config/themeConfig/ThemeConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.MANGA, '漫画设置', '', false,
+        'feature/settings/manga/MangaConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置', '管理角色声音池、背景音乐池与角色配音分配', false,
+        'ui/book/readaloud 设置页'),
+      new ConfigRouteInfo(ConfigRoutes.COVER, '封面设置', '', false,
+        'ui/config/coverConfig/CoverConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.BUBBLE, '段评气泡', '段评入口使用的气泡样式', false,
+        'ui/config/bubble/BubbleConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.BACKUP, '备份与恢复', '', true,
+        'ui/config/backupConfig/BackupConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.AI, 'AI 设置', '', false,
+        'ui/config/ai/AiConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.PRIVATE, '隐私', '', false,
+        'ui/config/privateConfig/PrivateConfigScreen.kt')
+    ];
+  }
+}
+
+/** 设置导航栈：AppStorage 里的 route + stack，供宿主与设置宿主组件共用 */
+export class ConfigNav {
+  /** 宿主页面也可用它直接判断/复位设置路由 */
+  static readonly KEY_ROUTE: string = 'uiConfigRoute';
+  private static readonly KEY_STACK: string = 'uiConfigStack';
+
+  static current(): string {
+    const route: string | undefined = AppStorage.get<string>(ConfigNav.KEY_ROUTE);
+    return route === undefined || route.length === 0 ? ConfigRoutes.HOME : route;
+  }
+
+  static push(route: string): void {
+    const stack: string[] = ConfigNav.stack();
+    stack.push(ConfigNav.current());
+    AppStorage.setOrCreate<string[]>(ConfigNav.KEY_STACK, stack);
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_ROUTE, route);
+  }
+
+  /** 返回一层；已在根页返回 false，调用方据此关闭整屏设置 */
+  static back(): boolean {
+    const stack: string[] = ConfigNav.stack();
+    if (stack.length === 0) {
+      return false;
+    }
+    const prev: string = stack.pop() as string;
+    AppStorage.setOrCreate<string[]>(ConfigNav.KEY_STACK, stack);
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_ROUTE, prev);
+    return true;
+  }
+
+  static reset(): void {
+    AppStorage.setOrCreate<string[]>(ConfigNav.KEY_STACK, []);
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_ROUTE, ConfigRoutes.HOME);
+  }
+
+  static stack(): string[] {
+    const stack: string[] | undefined = AppStorage.get<string[]>(ConfigNav.KEY_STACK);
+    return stack === undefined ? [] : stack;
+  }
+
+  static depth(): number {
+    return ConfigNav.stack().length;
+  }
+
+  /** 按 id 取目录项（占位页要显示上游文件路径） */
+  static infoOf(route: string): ConfigRouteInfo | null {
+    const list: ConfigRouteInfo[] = ConfigCatalog.entries();
+    for (const item of list) {
+      if (item.id === route) {
+        return item;
+      }
+    }
+    return null;
+  }
+}

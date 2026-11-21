@@ -32,7 +32,7 @@
 | S2 书源列表页（含 6 个弹层） | 97 | 89 | 8 | 0 | — |
 | S3 书源编辑页 | 30 | 23 | 7 | 0 | 69（全可做） |
 | S4 书源调试页 | 20 | 18 | 2 | 0 | — |
-| S5 搜索页（含 4 个弹层） | 45 | 29 | 16 | 0 | — |
+| S5 搜索页（含 6 个弹层） | 45 | 29 | 16 | 0 | — |
 | S6 导入导出 | 21 | 17 | 4 | 0 | — |
 | **合计** | **219** | **178** | **40** | **1** | **69** |
 
@@ -672,7 +672,7 @@ exploreScreen（发现筛选，BookSource.kt:85）、ruleReview（段评，:99�
   deleteMany(ids)、updateCustomOrder(list)。
 - 需要移植两个纯函数：二级域名提取（对应上游 NetworkUtils.getSubDomainOrNull，用于按域名分组）
   与 RuleComplete.autoComplete（88 行，用于"自动补全"开关）。
-- 排序语义建议照上游 BookSourceViewModel.kt:641-700 的 sortFor、filterFor、reorderBookSources 逐条对齐，
+- 排序语义建议照上游 BookSourceViewModel.kt:661-782 的 reorderBookSources、filterFor、sortFor 逐条对齐，
   尤其是"手动排序 + 升序"下 customOrder 的重新编号规则，否则拖动排序会出现顺序漂移。
 
 ---

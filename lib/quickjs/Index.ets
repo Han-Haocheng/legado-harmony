@@ -94,8 +94,13 @@ export function evaluate(source: string, timeoutMs: number): JsEvalResult {
 }
 
 /**
- * L3 interface only: records the ArkTS callbacks object for `name` and keeps it alive.
- * The JS->NAPI trampoline is not wired yet, so JS cannot call it in this batch.
+ * L3：把 ArkTS 的 invoke(method, argsJson) 绑成 JS 的 `__hostCall`，JS 侧 prelude
+ * （见 entry/src/main/ets/service/jsengine/JsPurePrelude.ets）把它包成 globalThis.java。
+ *
+ * 线程：env 只能在本线程用。必须和 createRuntime 同一个线程调用；跨线程绑定会返回
+ * false（真机实测：跨线程 napi_call_function 直接 abort 进程）。
+ *
+ * 单次 payload 上限 8MB（参数/结果各自），超限抛 HostBridgeError，不静默截断。
  */
 export function setHostObject(handle: number, name: string, callbacks: JsHostCallbacks): boolean {
   return jsbridge.setHostObject(handle, name, callbacks);

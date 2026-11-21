@@ -1,0 +1,143 @@
+{
+  "classes": {
+    "AppShellSettings": {
+      "fieldCount": 32,
+      "readerCount": 32,
+      "prefMapCount": 32,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "BackupSettings": {
+      "fieldCount": 11,
+      "readerCount": 11,
+      "prefMapCount": 11,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "BookExportSettings": {
+      "fieldCount": 11,
+      "readerCount": 11,
+      "prefMapCount": 11,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "BookshelfSettings": {
+      "fieldCount": 53,
+      "readerCount": 53,
+      "prefMapCount": 53,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "ChangeSourceSettings": {
+      "fieldCount": 14,
+      "readerCount": 14,
+      "prefMapCount": 14,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "CoverSettings": {
+      "fieldCount": 18,
+      "readerCount": 18,
+      "prefMapCount": 18,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "DownloadCacheSettings": {
+      "fieldCount": 8,
+      "readerCount": 8,
+      "prefMapCount": 8,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": [
+        {
+          "field": "userAgent",
+          "ctor": "",
+          "reader": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.6613.40 Safari/537.36"
+        }
+      ]
+    },
+    "HomepageSettings": {
+      "fieldCount": 1,
+      "readerCount": 1,
+      "prefMapCount": 1,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "ImportBookSettings": {
+      "fieldCount": 4,
+      "readerCount": 4,
+      "prefMapCount": 4,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "LabSettings": {
+      "fieldCount": 3,
+      "readerCount": 3,
+      "prefMapCount": 3,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "MangaSettings": {
+      "fieldCount": 46,
+      "readerCount": 47,
+      "prefMapCount": 46,
+      "missingPrefMap": [],
+      "missingReader": [
+        "chapterPrefetchCount"
+      ],
+      "defaultMismatch": []
+    },
+    "OtherSettings": {
+      "fieldCount": 27,
+      "readerCount": 27,
+      "prefMapCount": 27,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "ReadAloudSettings": {
+      "fieldCount": 36,
+      "readerCount": 36,
+      "prefMapCount": 36,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "ReadSettings": {
+      "fieldCount": 117,
+      "readerCount": 117,
+      "prefMapCount": 117,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "ThemeSettings": {
+      "fieldCount": 75,
+      "readerCount": 75,
+      "prefMapCount": 73,
+      "missingPrefMap": [
+        "customMode",
+        "bookInfoInputColor"
+      ],
+      "missingReader": [],
+      "defaultMismatch": []
+    },
+    "TranslationSettings": {
+      "fieldCount": 5,
+      "readerCount": 5,
+      "prefMapCount": 5,
+      "missingPrefMap": [],
+      "missingReader": [],
+      "defaultMismatch": []
+    }
+  }
+}

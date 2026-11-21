@@ -1,0 +1,361 @@
+/**
+ * L3 宿主分发器：JS 的 java.* 调用在 Worker 线程上同步落到这里。
+ *
+ * 链路（真机已验证同线程可行）：
+ *   JS(java.getString) -> QuickJS C 函数 __hostCall(method, argsJson)
+ *   -> napi_call_function -> 本类 invoke() -> JSON 信封 -> 回到 JS
+ *
+ * 线程约束（真机实测：跨线程调用捕获的 env 会直接 abort 进程）：
+ *   本类必须与 JS 引擎在同一个 Worker 线程上实例化，且它引用的引擎对象
+ *   （JsHostEngineCallbacks）也必须是该线程上的对象。**不要**把主线程的
+ *   AnalyzeRule 传进来——那是跨线程，进程会死。
+ *
+ * 分层：
+ *   P 纯计算 -> 有 ArkTS 唯一真源的在这里实现（toNumChapter/randomUUID/htmlFormat/t2s/s2t）；
+ *               纯字节类留在 JS prelude（见 JsPurePrelude.ets）。
+ *   C 加密    -> ArkTS 的 cryptoFramework 是 async-only，无法在同步回调里 await，
+ *               所以这一层不能用 ArkTS 实现（见 docs/L3-HOST-BRIDGE.md §4）。
+ *   E 引擎回调 -> 由 {@link JsHostEngineCallbacks} 注入，接线在上层（AnalyzeRule 侧）。
+ */
+import { util } from '@kit.ArkTS';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { stringToInt } from '../../help/book/BookHelp';
+import { formatKeepImg } from '../../utils/HtmlFormatter';
+import { ChineseUtils } from '../../utils/ChineseUtils';
+import { JsHostCallbacks } from '@legado/jsengine';
+
+const DOMAIN: number = 0x4a34;
+const TAG: string = 'JsHostBridge';
+
+/** 上游 AppPattern.titleNumPattern。 */
+const TITLE_NUM_PATTERN: RegExp = new RegExp('(第)(.+?)(章)');
+
+/** 上游 JsExtensions.toNumChapter 的下游：StringUtils.stringToInt（见 BookHelp.stringToInt）。 */
+export function numChapterOf(s: string | null): string | null {
+  if (s === null || s === undefined) {
+    return null;
+  }
+  const match: RegExpExecArray | null = TITLE_NUM_PATTERN.exec(s);
+  if (match !== null) {
+    const intStr: number = stringToInt(match[2]);
+    return match[1] + intStr + match[3];
+  }
+  return s;
+}
+
+/** 宿主信封里的错误体：n=name, m=message, s=stack。 */
+export class JsHostError {
+  n: string = 'Error';
+  m: string = '';
+  s: string = '';
+}
+
+/** 宿主信封：ok=true 带 v；ok=false 带 e。 */
+export class JsHostEnvelope {
+  ok: boolean = false;
+  v: Object | null = null;
+  e: JsHostError | null = null;
+}
+
+/** JS 错误体 -> 异常（保留 name/message/stack）。 */
+export function hostErrorOf(e: Object | null, fallback: string): JsHostError {
+  const out = new JsHostError();
+  out.m = fallback;
+  if (e === null || e === undefined) {
+    return out;
+  }
+  try {
+    const anyErr = e as Error;
+    if (typeof anyErr.message === 'string' && anyErr.message.length > 0) {
+      out.m = anyErr.message;
+    }
+    if (typeof anyErr.name === 'string' && anyErr.name.length > 0) {
+      out.n = anyErr.name;
+    }
+    if (typeof anyErr.stack === 'string') {
+      out.s = anyErr.stack;
+    }
+  } catch (inner) {
+    // 保留 fallback
+  }
+  return out;
+}
+
+/**
+ * E 类（引擎回调）接入点。实现方必须是**同一个 Worker 线程**上的对象；
+ * 返回值必须可 JSON 化（元素类统一用 outerHtml 字符串，见 L2 的约定）。
+ */
+export interface JsHostEngineCallbacks {
+  getString(rule: string): Object | null;
+  getStringList(rule: string): Object | null;
+  getElement(rule: string): Object | null;
+  getElements(rule: string): Object | null;
+  setContent(content: string | null): void;
+  put(key: string | null, value: Object | null): void;
+  get(key: string | null): Object | null;
+  evalJS(jsStr: string | null, result: string | null): Object | null;
+  getSource(): Object | null;
+  getTag(): Object | null;
+}
+
+/** C 类（加密）接入点：等原生实现落地后由 native 层替换，见类注释。 */
+export interface JsCryptoCallbacks {
+  digest(algo: string, data: number[]): number[];
+  hmac(algo: string, key: number[], data: number[]): number[];
+}
+
+export class JsHostBridge implements JsHostCallbacks {
+  private static engine: JsHostEngineCallbacks | null = null;
+  private static crypto: JsCryptoCallbacks | null = null;
+  private static calls: number = 0;
+  private static failures: number = 0;
+
+  /** 上层接线：把 AnalyzeRule（或它的 Worker 侧代理）装进来。 */
+  static setEngineCallbacks(engine: JsHostEngineCallbacks | null): void {
+    JsHostBridge.engine = engine;
+  }
+
+  static setCryptoCallbacks(crypto: JsCryptoCallbacks | null): void {
+    JsHostBridge.crypto = crypto;
+  }
+
+  static statsJson(): string {
+    return '{"calls":' + JsHostBridge.calls + ',"failures":' + JsHostBridge.failures + '}';
+  }
+
+  static resetStats(): void {
+    JsHostBridge.calls = 0;
+    JsHostBridge.failures = 0;
+  }
+
+  /**
+   * NAPI 回调入口：method + 参数 JSON 数组 -> 结果信封 JSON。
+   * 绝不抛异常给原生层（异常会变成 NAPI pending exception，语义更差）。
+   */
+  invoke(method: string, argsJson: string): string {
+    JsHostBridge.calls++;
+    const env = new JsHostEnvelope();
+    try {
+      const args: Object[] = JsHostBridge.parseArgs(argsJson);
+      env.v = this.dispatch(method, args);
+      env.ok = true;
+      return JSON.stringify(env);
+    } catch (e) {
+      JsHostBridge.failures++;
+      env.ok = false;
+      env.e = hostErrorOf(e as Object, 'java.' + method + ' failed');
+      return JSON.stringify(env);
+    }
+  }
+
+  private static parseArgs(argsJson: string): Object[] {
+    if (argsJson === null || argsJson === undefined || argsJson.length === 0) {
+      return [];
+    }
+    const parsed: Object = JSON.parse(argsJson) as Object;
+    if (!Array.isArray(parsed)) {
+      return [parsed];
+    }
+    return parsed as Object[];
+  }
+
+  private static argStr(args: Object[], i: number): string | null {
+    if (i >= args.length) {
+      return null;
+    }
+    const v: Object = args[i];
+    if (v === null || v === undefined) {
+      return null;
+    }
+    if (typeof v === 'string') {
+      return v as string;
+    }
+    return String(v);
+  }
+
+  private static argBytes(args: Object[], i: number): number[] {
+    if (i >= args.length) {
+      return [];
+    }
+    const v: Object = args[i];
+    if (v === null || v === undefined) {
+      return [];
+    }
+    if (!Array.isArray(v)) {
+      return [];
+    }
+    const items: Object[] = v as Object[];
+    const out: number[] = [];
+    for (const item of items) {
+      out.push(typeof item === 'number' ? item as number : 0);
+    }
+    return out;
+  }
+
+  /** 未接入时的统一失败形状：名字带 L3，上层可统计。 */
+  private static notWired(what: string): Error {
+    const err = new Error('L3 未实现: ' + what);
+    err.name = 'JsL3UnsupportedError';
+    return err;
+  }
+
+  private requireEngine(): JsHostEngineCallbacks {
+    const engine = JsHostBridge.engine;
+    if (engine === null) {
+      throw JsHostBridge.notWired('引擎回调未接入（JsHostBridge.setEngineCallbacks）');
+    }
+    return engine;
+  }
+
+  private requireCrypto(): JsCryptoCallbacks {
+    const crypto = JsHostBridge.crypto;
+    if (crypto === null) {
+      throw JsHostBridge.notWired('加密未接入（native OH_Crypto* 落地后由 JsHostBridge.setCryptoCallbacks 注入）');
+    }
+    return crypto;
+  }
+
+  private dispatch(method: string, args: Object[]): Object | null {
+    // ---- P 纯计算：有 ArkTS 唯一真源的几条 ----
+    if (method === 'toNumChapter') {
+      return numChapterOf(JsHostBridge.argStr(args, 0));
+    }
+    if (method === 'randomUUID') {
+      return util.generateRandomUUID(true);
+    }
+    if (method === 'htmlFormat') {
+      return formatKeepImg(JsHostBridge.argStr(args, 0));
+    }
+    if (method === 't2s') {
+      return ChineseUtils.t2s(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 's2t') {
+      return ChineseUtils.s2t(JsHostBridge.argStr(args, 0) as string);
+    }
+    // ---- P 纯计算：摘要 / HMAC（算法表跟 MessageDigest/Mac 一致）----
+    if (method === 'digestHex') {
+      const bytes = this.requireCrypto().digest(JsHostBridge.argStr(args, 1) as string,
+        JsHostBridge.utf8(JsHostBridge.argStr(args, 0)));
+      return JsHostBridge.hex(bytes);
+    }
+    if (method === 'digestBase64Str') {
+      const bytes = this.requireCrypto().digest(JsHostBridge.argStr(args, 1) as string,
+        JsHostBridge.utf8(JsHostBridge.argStr(args, 0)));
+      return JsHostBridge.base64(bytes);
+    }
+    if (method === 'HMacHex') {
+      const bytes = this.requireCrypto().hmac(JsHostBridge.argStr(args, 1) as string,
+        JsHostBridge.utf8(JsHostBridge.argStr(args, 2)), JsHostBridge.utf8(JsHostBridge.argStr(args, 0)));
+      return JsHostBridge.hex(bytes);
+    }
+    if (method === 'HMacBase64') {
+      const bytes = this.requireCrypto().hmac(JsHostBridge.argStr(args, 1) as string,
+        JsHostBridge.utf8(JsHostBridge.argStr(args, 2)), JsHostBridge.utf8(JsHostBridge.argStr(args, 0)));
+      return JsHostBridge.base64(bytes);
+    }
+    // ---- E 引擎回调 ----
+    if (method === 'getString') {
+      return this.requireEngine().getString(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'getStringList') {
+      return this.requireEngine().getStringList(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'getElement') {
+      return this.requireEngine().getElement(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'getElements') {
+      return this.requireEngine().getElements(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'setContent') {
+      this.requireEngine().setContent(JsHostBridge.argStr(args, 0));
+      return null;
+    }
+    if (method === 'put') {
+      this.requireEngine().put(JsHostBridge.argStr(args, 0), args.length > 1 ? args[1] : null);
+      return null;
+    }
+    if (method === 'get') {
+      return this.requireEngine().get(JsHostBridge.argStr(args, 0));
+    }
+    if (method === 'evalJS') {
+      return this.requireEngine().evalJS(JsHostBridge.argStr(args, 0), JsHostBridge.argStr(args, 1));
+    }
+    if (method === 'getSource') {
+      return this.requireEngine().getSource();
+    }
+    if (method === 'getTag') {
+      return this.requireEngine().getTag();
+    }
+    // ---- W：提示（Worker 无 UI，落日志）----
+    if (method === 'toast' || method === 'longToast') {
+      hilog.info(DOMAIN, TAG, 'java.%{public}s: %{public}s', method, JsHostBridge.argStr(args, 0));
+      return null;
+    }
+    // ---- C 加密：ArkTS 侧只有 async 的 cryptoFramework，同步路径走 native ----
+    if (method === 'sym.create' || method === 'sym.setIv' || method === 'sym.encrypt' ||
+      method === 'sym.decrypt' || method === 'sym.encryptBase64' || method === 'sym.encryptHex' ||
+      method === 'sym.encryptStr' || method === 'sym.decryptStr' || method === 'sym.decryptHex' ||
+      method === 'sym.decryptBase64' || method === 'asym.create' || method === 'sign.create') {
+      throw JsHostBridge.notWired('对称/非对称加密（' + method + '）：ArkTS cryptoFramework 是 async-only');
+    }
+    throw JsHostBridge.notWired('java.' + method);
+  }
+
+  // ---- 编解码小工具（宿主侧只用于 digest/hmac 的输入输出）----
+  private static utf8(s: string | null): number[] {
+    if (s === null || s === undefined) {
+      return [];
+    }
+    const out: number[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const c: number = s.charCodeAt(i);
+      if (c < 0x80) {
+        out.push(c);
+      } else if (c < 0x800) {
+        out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+      } else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+        const c2: number = s.charCodeAt(i + 1);
+        const cp: number = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+        out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+        i++;
+      } else {
+        out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+      }
+    }
+    return out;
+  }
+
+  private static hex(bytes: number[]): string {
+    const HEX: string = '0123456789abcdef';
+    let out: string = '';
+    for (const b of bytes) {
+      const v: number = b & 0xFF;
+      out += HEX.charAt(v >>> 4) + HEX.charAt(v & 0x0F);
+    }
+    return out;
+  }
+
+  private static base64(bytes: number[]): string {
+    const STD: string = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    let out: string = '';
+    let i: number = 0;
+    for (; i + 2 < bytes.length; i += 3) {
+      const b0: number = bytes[i] & 0xFF;
+      const b1: number = bytes[i + 1] & 0xFF;
+      const b2: number = bytes[i + 2] & 0xFF;
+      out += STD.charAt(b0 >> 2) + STD.charAt(((b0 & 0x03) << 4) | (b1 >> 4)) +
+        STD.charAt(((b1 & 0x0F) << 2) | (b2 >> 6)) + STD.charAt(b2 & 0x3F);
+    }
+    const rest: number = bytes.length - i;
+    if (rest === 1) {
+      const x0: number = bytes[i] & 0xFF;
+      out += STD.charAt(x0 >> 2) + STD.charAt((x0 & 0x03) << 4) + '==';
+    } else if (rest === 2) {
+      const y0: number = bytes[i] & 0xFF;
+      const y1: number = bytes[i + 1] & 0xFF;
+      out += STD.charAt(y0 >> 2) + STD.charAt(((y0 & 0x03) << 4) | (y1 >> 4)) +
+        STD.charAt((y1 & 0x0F) << 2) + '=';
+    }
+    return out;
+  }
+}

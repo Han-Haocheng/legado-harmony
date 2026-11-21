@@ -17,20 +17,20 @@ import { worker, MessageEvents, ThreadWorkerGlobalScope } from '@kit.ArkTS';
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { createRuntime, resetRuntime, evalInRuntime, setHostObject, hostObjectNames,
-  runtimeStats, currentTid, JsEvalResult, JsRuntimeStats, JsHostCallbacks } from '@legado/jsengine';
+  runtimeStats, currentTid, JsEvalResult, JsRuntimeStats } from '@legado/jsengine';
 import { JsWorkerRequest, JsWorkerReply, JsRuntimeOptions, JsWorkerRequestKind,
   JS_SAB_STATE_INDEX, JS_SAB_LENGTH_INDEX, JS_SAB_PAYLOAD_OFFSET } from './JsEngineProtocol';
+import { JsHostBridge } from './JsHostBridge';
+import { JS_PURE_PRELUDE } from './JsPurePrelude';
 
 const DOMAIN: number = 0x4a33;
 const TAG: string = 'JsEngineWorker';
 
-/** Worker 侧的 host object 注册表（L3 用；本批只保留引用，不接 JS 调用）。 */
-class HostRegistry implements JsHostCallbacks {
-  invoke(method: string, argsJson: string): string {
-    hilog.warn(DOMAIN, TAG, 'host invoke not wired (L3): %{public}s %{public}s', method, argsJson);
-    return '';
-  }
-}
+/**
+ * Worker 侧的宿主分发器（L3）。必须在**本线程**实例化：JS 引擎的 NAPI env 是线程
+ * 绑定的，跨线程调用捕获的 env 会直接 abort 进程（真机实测）。
+ */
+const hostBridge: JsHostBridge = new JsHostBridge();
 
 export function startJsEngineWorker(): void {
   const port: ThreadWorkerGlobalScope = worker.workerPort;
@@ -90,11 +90,18 @@ export function startJsEngineWorker(): void {
     if (handle > 0) {
       return '';
     }
-    const h: number = createRuntime(options.memoryLimitMb, options.maxStackKb, options.prelude);
+    // 纯计算 prelude 必须每次随 runtime 一起装：resetRuntime 会重建 JSContext，
+    // prelude 由 createRuntime/resetRuntime 重新执行（见 bridge.c engine_bootstrap）。
+    const h: number = createRuntime(options.memoryLimitMb, options.maxStackKb,
+      options.prelude + '\n' + JS_PURE_PRELUDE);
     if (h <= 0) {
       return 'createRuntime failed';
     }
     handle = h;
+    // 立刻绑定宿主对象：否则规则里第一次 java.xxx 会拿到 'host not bound'。
+    if (!setHostObject(handle, 'java', hostBridge)) {
+      hilog.warn(DOMAIN, TAG, '%{public}s', 'setHostObject failed; java.* will throw');
+    }
     return '';
   };
 
@@ -158,7 +165,7 @@ export function startJsEngineWorker(): void {
       try {
         const err: string = ensureRuntime();
         if (err.length === 0) {
-          ok = setHostObject(handle, req.hostName, new HostRegistry());
+          ok = setHostObject(handle, req.hostName, hostBridge);
         }
       } catch (ex) {
         ok = false;

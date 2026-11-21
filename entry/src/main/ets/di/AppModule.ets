@@ -6,6 +6,7 @@ import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
 import { AppConfigStoreDao } from '../data/dao/AppConfigStoreDao';
+import { ConfigValue } from '../help/config/ConfigPrefs';
 import { ReplaceRuleDao } from '../data/dao/ReplaceRuleDao';
 import { BookmarkDao } from '../data/dao/BookmarkDao';
 import { BookMarkingDao } from '../data/dao/BookMarkingDao';
@@ -79,7 +80,8 @@ export class AppModule {
       AppModule.importSvc = new ImportService(AppModule.bookRepo, AppModule.chapterRepo, context);
       try {
         // 预热内存快照：首帧就可能进阅读页，不能等到第一次保存设置
-        await AppModule.settingsRepo.loadReadConfig();
+        const settingsRepo: AppConfigStoreDao = AppModule.settingsRepo;
+        await settingsRepo.loadReadConfig();
       } catch (configErr) {
         // 读不到阅读设置不能挡住启动：快照保持默认值（简繁转换关闭），阅读/搜索照常可用
         Logger.warn('AppModule init: 读取阅读设置失败，使用默认值：' + (configErr as Error).message);
@@ -256,5 +258,14 @@ class ReadConfigTrackingStore implements AppConfigStoreDao {
   async saveReadConfig(config: ReadBookConfig): Promise<void> {
     await this.inner.saveReadConfig(config);
     AppModule.cacheReadConfig(config);
+  }
+
+  // ConfigPrefStore 端口原样透传：这层只负责阅读设置的内存快照，不改变通用键值语义
+  async loadAll(): Promise<Map<string, ConfigValue>> {
+    return this.inner.loadAll();
+  }
+
+  async persist(values: Map<string, ConfigValue>): Promise<void> {
+    await this.inner.persist(values);
   }
 }
