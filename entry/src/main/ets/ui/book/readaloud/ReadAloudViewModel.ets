@@ -49,10 +49,57 @@ export class ReadAloudViewModel {
   private static readonly TAG: string = 'ReadAloudViewModel';
 
   state: ReadAloudUiState = new ReadAloudUiState();
+  /** 状态变化回调（页面在自己的 @State 上镜像，ArkUI 需要新引用才会重渲染）。 */
+  private notifier: (() => void) | null = null;
   private sessionUnsubscribe: (() => void) | null = null;
   private downloadUnsubscribe: (() => void) | null = null;
   private downloader: ReadAloudAudioDownloader | null = null;
   private synthesizer: HttpTtsAudioSynthesizer | null = null;
+
+  setNotifier(notifier: (() => void) | null): void {
+    this.notifier = notifier;
+  }
+
+  private notify(): void {
+    const notifier = this.notifier;
+    if (notifier !== null) {
+      notifier();
+    }
+  }
+
+  /**
+   * 给 UI 用的不可变快照。
+   *
+   * ArkUI 的 @State 只在引用变化时重渲染；直接回传同一个 state 对象，页面不会刷新。
+   * 所以每次通知都拷贝一份（数组/下载对象按引用共享，它们的替换由本类负责）。
+   */
+  snapshot(): ReadAloudUiState {
+    const next = new ReadAloudUiState();
+    next.depsReady = this.state.depsReady;
+    next.loading = this.state.loading;
+    next.systemTtsAvailable = this.state.systemTtsAvailable;
+    next.systemTtsReason = this.state.systemTtsReason;
+    next.engineType = this.state.engineType;
+    next.engineId = this.state.engineId;
+    next.engineLabel = this.state.engineLabel;
+    next.bookUrl = this.state.bookUrl;
+    next.bookTitle = this.state.bookTitle;
+    next.chapterTitle = this.state.chapterTitle;
+    next.chapterIndex = this.state.chapterIndex;
+    next.chapterPosition = this.state.chapterPosition;
+    next.chapterLength = this.state.chapterLength;
+    next.currentText = this.state.currentText;
+    next.status = this.state.status;
+    next.speechRate = this.state.speechRate;
+    next.followSystemRate = this.state.followSystemRate;
+    next.timerMinutes = this.state.timerMinutes;
+    next.timerChapters = this.state.timerChapters;
+    next.voices = this.state.voices;
+    next.selectedVoiceId = this.state.selectedVoiceId;
+    next.casts = this.state.casts;
+    next.download = this.state.download;
+    return next;
+  }
 
   /** 页面进入时调用一次：接线朗读能力、读完状态、订阅变化。 */
   async load(bookUrl: string, bookTitle: string): Promise<void> {
@@ -68,6 +115,7 @@ export class ReadAloudViewModel {
     await this.reloadCasts();
     this.refreshSession();
     this.subscribeStores();
+    this.notify();
   }
 
   /** 页面销毁时解订阅，避免回调打到已销毁页面。 */
@@ -212,6 +260,7 @@ export class ReadAloudViewModel {
       const store: ReadAloudSessionStore = ReadAloud.shared().getSessionStore();
       this.sessionUnsubscribe = store.subscribe((session: ReadAloudSessionState): void => {
         this.applySession(session);
+        this.notify();
       });
     }
     if (this.downloadUnsubscribe === null) {
@@ -224,6 +273,7 @@ export class ReadAloudViewModel {
           this.state.download.sentenceDone = progress.sentenceDone;
           this.state.download.failed = progress.failed;
           this.state.download.currentChapter = progress.currentChapter;
+          this.notify();
         });
     }
   }
@@ -279,6 +329,7 @@ export class ReadAloudViewModel {
       default:
         break;
     }
+    this.notify();
     return effects;
   }
 

@@ -1,5 +1,8 @@
 import {
   BookInfoParam,
+  ReadAloudParam,
+  SearchParam,
+  TocParam,
   BookSourceEditParam,
   ROUTE_ABOUT,
   ROUTE_AI_CHAT,
@@ -16,7 +19,9 @@ import {
   ROUTE_HIGHLIGHT_TAG_RULE,
   ROUTE_IMPORT_LOCAL,
   ROUTE_IMPORT_REMOTE,
+  ROUTE_READ_ALOUD,
   ROUTE_READ_BOOK,
+  ROUTE_TOC,
   ROUTE_READ_RECORD,
   ROUTE_REPLACE_EDIT,
   ROUTE_REPLACE_RULES,
@@ -37,7 +42,9 @@ import {
 } from './MainNavKey';
 import { MainNavigator } from './MainNavigator';
 import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
-import { BookInfoRouteScreen } from './routes/BookInfoRouteScreen';
+import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
+import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
+import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
 import { BackupRouteScreen } from './routes/BackupRouteScreen';
@@ -69,6 +76,14 @@ export struct MainNavGraphContent {
     return MainNavigator.routeParam(this.routeName) as BookInfoParam;
   }
 
+  private tocParam(): TocParam {
+    return MainNavigator.routeParam(this.routeName) as TocParam;
+  }
+
+  private readAloudParam(): ReadAloudParam {
+    return MainNavigator.routeParam(this.routeName) as ReadAloudParam;
+  }
+
   private readBookParam(): ReadBookParam {
     return MainNavigator.routeParam(this.routeName) as ReadBookParam;
   }
@@ -97,11 +112,6 @@ export struct MainNavGraphContent {
         BookSourceManageRouteScreen({
           onBack: () => {
             this.back();
-          },
-          onEditSource: (sourceUrl: string) => {
-            const param: BookSourceEditParam = new BookSourceEditParam();
-            param.sourceUrl = sourceUrl;
-            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_EDIT, param);
           }
         })
       } else if (this.routeName === ROUTE_BOOK_SOURCE_EDIT) {
@@ -145,16 +155,56 @@ export struct MainNavGraphContent {
           }
         })
       } else if (this.routeName === ROUTE_BOOK_INFO) {
-        BookInfoRouteScreen({
+        BookInfoDetailHost({
           bookUrl: this.bookInfoParam().bookUrl,
+          name: this.bookInfoParam().name,
+          author: this.bookInfoParam().author,
+          origin: this.bookInfoParam().origin,
+          coverPath: this.bookInfoParam().coverPath,
           onBack: () => {
             this.back();
           },
-          onReadBook: (bookUrl: string, chapterIndex: number) => {
+          onOpenReader: (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean) => {
             const param: ReadBookParam = new ReadBookParam();
             param.bookUrl = bookUrl;
+            param.inBookshelf = inBookshelf;
+            param.chapterChanged = chapterChanged;
+            MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          },
+          onOpenToc: (bookUrl: string) => {
+            const param: TocParam = new TocParam();
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_TOC, param);
+          },
+          onOpenSearch: (keyword: string) => {
+            const param: SearchParam = new SearchParam();
+            param.key = keyword;
+            MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
+          },
+          onShelfChanged: () => {
+            MainNavigator.requestShelfRefresh();
+          }
+        })
+      } else if (this.routeName === ROUTE_TOC) {
+        BookTocRouteScreen({
+          bookUrl: this.tocParam().bookUrl,
+          onBack: () => {
+            this.back();
+          },
+          onOpenChapter: (chapterIndex: number) => {
+            const param: ReadBookParam = new ReadBookParam();
+            param.bookUrl = this.tocParam().bookUrl;
             param.chapterIndex = chapterIndex;
             MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_READ_ALOUD) {
+        ReadAloudRouteScreen({
+          bookUrl: this.readAloudParam().bookUrl,
+          bookTitle: this.readAloudParam().bookTitle,
+          autoPlay: this.readAloudParam().autoPlay,
+          onBack: () => {
+            this.back();
           }
         })
       } else if (this.routeName === ROUTE_READ_BOOK) {

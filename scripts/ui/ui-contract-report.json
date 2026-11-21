@@ -1,0 +1,1796 @@
+{
+  "contracts": [
+    {
+      "source": "app/src/main/java/io/legado/app/ui/about/AboutContract.kt",
+      "target": "ui/about/AboutContract.ets",
+      "placeholders": [
+        "AppUpdateUpdateInfo"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/ai/chat/AiChatContract.kt",
+      "target": "ui/ai/chat/AiChatContract.ets",
+      "placeholders": [
+        "AiMessagePart"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/audio/AudioPlayContract.kt",
+      "target": "ui/book/audio/AudioPlayContract.ets",
+      "placeholders": [
+        "PlayerChapterUi",
+        "Status",
+        "AudioPlayPlayMode",
+        "ReadAloudBgMode",
+        "CoverRatio"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/changesource/ChangeChapterSourceContract.kt",
+      "target": "ui/book/changesource/ChangeChapterSourceContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/explore/ExploreShowContract.kt",
+      "target": "ui/book/explore/ExploreShowContract.ets",
+      "placeholders": [
+        "ExploreKind",
+        "BookshelfConflict",
+        "BookShelfState",
+        "ConflictBookSummary"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "上游字段 kind 与判别字段冲突，重命名为 kindValue（ExploreShowIntentSwitchKind）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/info/BookInfoContract.kt",
+      "target": "ui/book/info/BookInfoContract.ets",
+      "placeholders": [
+        "ReadRecordTimelineDay",
+        "BookshelfConflict",
+        "ConflictBookSummary",
+        "PrivateAccessState",
+        "VariableEditorUiState"
+      ],
+      "widenings": [],
+      "dropped": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/info/BookInfoContract.kt",
+          "what": "BookInfoBookUi :: fun toConflictSummary()"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/info/BookInfoContract.kt",
+          "what": "BookInfoWebFile :: fun toString()"
+        }
+      ],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/knowledge/BookCharacterListContract.kt",
+      "target": "ui/book/knowledge/BookCharacterListContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/knowledge/BookEventListContract.kt",
+      "target": "ui/book/knowledge/BookEventListContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/knowledge/BookKnowledgeContract.kt",
+      "target": "ui/book/knowledge/BookKnowledgeContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/knowledge/BookKnowledgeListContract.kt",
+      "target": "ui/book/knowledge/BookKnowledgeListContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+      "target": "ui/book/manga/MangaReaderContract.ets",
+      "placeholders": [
+        "MangaBookSnapshot",
+        "MangaScrollMode",
+        "BookProgress"
+      ],
+      "widenings": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+          "field": "content",
+          "type": "MangaReaderText",
+          "defaultRaw": null
+        }
+      ],
+      "dropped": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+          "what": "顶层 val MangaReaderItemUi.Page.requestId: MangaPageRequestId\n    get() = MangaPageRequestId(bookUrl, key, retryRevision)"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+          "what": "顶层 fun MangaReaderItemUi.Page.reduceImageLoad(\n    requestId: MangaPageRequestId,\n    next: MangaPageLoadState,\n    force: Boolean = false,\n)"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+          "what": "顶层 fun MangaReaderItemUi.Page.reduceSourceLoaded(requestId: MangaPageRequestId)"
+        }
+      ],
+      "notes": [
+        "Color 暂映射为 string 十六进制（鸿蒙侧无 Compose Color）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/read/MarkingContract.kt",
+      "target": "ui/book/read/MarkingContract.ets",
+      "placeholders": [
+        "TextProcessStyle"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/read/ReadAiContract.kt",
+      "target": "ui/book/read/ReadAiContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+      "target": "ui/book/read/ReadBookContract.ets",
+      "placeholders": [
+        "BookmarkTargetVerdict",
+        "TranslationChapterStatus",
+        "ReadMenuBlurMode",
+        "ReadMenuBlurStyle",
+        "BookProgress",
+        "TextProcessStyle",
+        "ReaderBookSheetTab"
+      ],
+      "widenings": [],
+      "dropped": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "ReadBookUiState :: fun withMenuRoute(\n        route: ReadBookMenuRoute,\n        replaceTop: Boolean = false,\n        resetStack: Boolean = false,\n    )"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "ReadBookUiState :: fun withMenuBack()"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "ReadBookUiState :: fun withDismissedSheet()"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "ReadBookUiState :: fun withSheet(sheet: ReadBookSheet?)"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "ReadBookUiState :: fun clearSheets()"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "ReadBookUiState :: fun <reified T : ReadBookSheet> findSheet()"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "顶层 val ReadBookButtonIds = listOf(\n    \"ai_chat\",\n    \"ai_summary\",\n    \"ai_rewrite\",\n    \"more_actions\",\n    \"search\","
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "顶层 val MoreActionIds = listOf(\n    \"source_custom_button\", \"source_login\", \"source_pay\", \"edit_source\", \"disable_source\","
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+          "what": "顶层 val HEADER_FOOTER_TIP_ACTIONS = setOf(\n    ConfigUpdateAction.UpdateStyle,\n    ConfigUpdateAction.UpdateContent,\n    Con"
+        }
+      ],
+      "notes": [
+        "storageValue 访问内联为常量值",
+        "companion 常量已内联：ReadAloudSettingsRepository.DEFAULT_INTERFACE_CLASSIC",
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/read/ReadContentEditContract.kt",
+      "target": "ui/book/read/ReadContentEditContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/read/ReadHighlightRuleContract.kt",
+      "target": "ui/book/read/ReadHighlightRuleContract.ets",
+      "placeholders": [
+        "BaseImportUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/cache/TtsCacheContract.kt",
+      "target": "ui/book/readaloud/cache/TtsCacheContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/cast/BgmPoolContract.kt",
+      "target": "ui/book/readaloud/cast/BgmPoolContract.ets",
+      "placeholders": [
+        "CastPoolRow",
+        "CastGroupRow",
+        "ExpandedPoolUi"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/cast/MultiRoleRuleContract.kt",
+      "target": "ui/book/readaloud/cast/MultiRoleRuleContract.ets",
+      "placeholders": [
+        "CastGroupRow",
+        "CastPoolRow",
+        "ExpandedPoolUi"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/cast/RegexCastRuleContract.kt",
+      "target": "ui/book/readaloud/cast/RegexCastRuleContract.ets",
+      "placeholders": [
+        "CastPoolRow",
+        "CastGroupRow",
+        "ExpandedPoolUi",
+        "CastOption"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "上游字段 kind 与判别字段冲突，重命名为 kindValue（RegexCastRuleIntentPickPool）",
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/cast/VoiceEffectContract.kt",
+      "target": "ui/book/readaloud/cast/VoiceEffectContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/casting/BookVoiceCastingContract.kt",
+      "target": "ui/book/readaloud/casting/BookVoiceCastingContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/cloudtts/CloudTtsContract.kt",
+      "target": "ui/book/readaloud/cloudtts/CloudTtsContract.ets",
+      "placeholders": [
+        "BaseImportUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/readaloud/player/ReadAloudPlayerContract.kt",
+      "target": "ui/book/readaloud/player/ReadAloudPlayerContract.ets",
+      "placeholders": [
+        "PlayerChapterUi"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "storageValue 访问内联为常量值"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/search/SearchContract.kt",
+      "target": "ui/book/search/SearchContract.ets",
+      "placeholders": [
+        "BookShelfState",
+        "ContentQualityStage",
+        "BookshelfConflict",
+        "ConflictBookSummary"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/source/debug/BookSourceDebugContract.kt",
+      "target": "ui/book/source/debug/BookSourceDebugContract.ets",
+      "placeholders": [
+        "DebugEventKind"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/source/edit/BookSourceEditContract.kt",
+      "target": "ui/book/source/edit/BookSourceEditContract.ets",
+      "placeholders": [
+        "VariableEditorUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/source/manage/BookSourceContract.kt",
+      "target": "ui/book/source/manage/BookSourceContract.ets",
+      "placeholders": [
+        "BaseImportUiState",
+        "InteractionState",
+        "ImportStatus"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/toc/rule/TxtTocRuleContract.kt",
+      "target": "ui/book/toc/rule/TxtTocRuleContract.ets",
+      "placeholders": [
+        "InteractionState",
+        "BaseImportUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/toc/rule/preview/TxtTocRulePreviewContract.kt",
+      "target": "ui/book/toc/rule/preview/TxtTocRulePreviewContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/book/video/VideoPlayerContract.kt",
+      "target": "ui/book/video/VideoPlayerContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/ai/AiConfigContract.kt",
+      "target": "ui/config/ai/AiConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/ai/AiModelEditContract.kt",
+      "target": "ui/config/ai/AiModelEditContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/ai/AiProviderEditContract.kt",
+      "target": "ui/config/ai/AiProviderEditContract.ets",
+      "placeholders": [
+        "AiProtocol"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/ai/prompt/AiPromptConfigContract.kt",
+      "target": "ui/config/ai/prompt/AiPromptConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/ai/summary/AiSummaryConfigContract.kt",
+      "target": "ui/config/ai/summary/AiSummaryConfigContract.ets",
+      "placeholders": [
+        "AiPromptTemplate"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/backupConfig/BackupConfigContract.kt",
+      "target": "ui/config/backupConfig/BackupConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/bubble/BubbleConfigContract.kt",
+      "target": "ui/config/bubble/BubbleConfigContract.ets",
+      "placeholders": [
+        "BubblePackageManagerEntry",
+        "BubblePackageManager",
+        "BubblePackageManagerConfig"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/coverConfig/CoverAlbumContract.kt",
+      "target": "ui/config/coverConfig/CoverAlbumContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/coverConfig/CoverConfigContract.kt",
+      "target": "ui/config/coverConfig/CoverConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/customTheme/CustomThemeContract.kt",
+      "target": "ui/config/customTheme/CustomThemeContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/downloadCacheConfig/DownloadCacheConfigContract.kt",
+      "target": "ui/config/downloadCacheConfig/DownloadCacheConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/labConfig/LabConfigContract.kt",
+      "target": "ui/config/labConfig/LabConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/otherConfig/OtherConfigContract.kt",
+      "target": "ui/config/otherConfig/OtherConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/config/otherConfig/OtherConfigContract.kt",
+          "what": "DirectLinkRuleUi :: fun toString()"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/privateConfig/PrivateConfigContract.kt",
+      "target": "ui/config/privateConfig/PrivateConfigContract.ets",
+      "placeholders": [
+        "PrivateBiometricStatus"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/readConfig/ReadConfigContract.kt",
+      "target": "ui/config/readConfig/ReadConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/themeConfig/ThemeConfigContract.kt",
+      "target": "ui/config/themeConfig/ThemeConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/config/translation/TranslationConfigContract.kt",
+      "target": "ui/config/translation/TranslationConfigContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/dict/DictContract.kt",
+      "target": "ui/dict/DictContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/dict/rule/DictRuleContract.kt",
+      "target": "ui/dict/rule/DictRuleContract.ets",
+      "placeholders": [
+        "InteractionState",
+        "BaseImportUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/highlightTagRule/HighlightTagRuleContract.kt",
+      "target": "ui/highlightTagRule/HighlightTagRuleContract.ets",
+      "placeholders": [
+        "InteractionState",
+        "BaseImportUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/login/SourceLoginContract.kt",
+      "target": "ui/login/SourceLoginContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/main/MainContract.kt",
+      "target": "ui/main/MainContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/main/MainContract.kt",
+          "what": "MainUiState :: fun customIconPath(destination: MainDestination)"
+        },
+        {
+          "file": "app/src/main/java/io/legado/app/ui/main/MainContract.kt",
+          "what": "MainUiState :: fun selectedCustomIconPath(destination: MainDestination)"
+        }
+      ],
+      "notes": [
+        "Class<*> 暂映射为 string"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/main/bookshelf/autoGroup/AiAutoGroupContract.kt",
+      "target": "ui/main/bookshelf/autoGroup/AiAutoGroupContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/main/home/HomeContract.kt",
+      "target": "ui/main/home/HomeContract.ets",
+      "placeholders": [
+        "HomeDashboardSection"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+      "target": "ui/main/homepage/HomepageContract.ets",
+      "placeholders": [
+        "BookShelfState",
+        "BookshelfConflict",
+        "ModuleDef",
+        "HomepageModuleType",
+        "ExploreKind"
+      ],
+      "widenings": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+          "field": "state",
+          "type": "ModuleLoadState",
+          "defaultRaw": null
+        }
+      ],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/replace/ReplaceRuleContract.kt",
+      "target": "ui/replace/ReplaceRuleContract.ets",
+      "placeholders": [
+        "InteractionState"
+      ],
+      "widenings": [],
+      "dropped": [
+        {
+          "file": "app/src/main/java/io/legado/app/ui/replace/ReplaceRuleContract.kt",
+          "what": "ReplaceRuleItemUi :: fun toEntity()"
+        }
+      ],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/replace/edit/ReplaceEditContract.kt",
+      "target": "ui/replace/edit/ReplaceEditContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/rss/source/debug/RssSourceDebugContract.kt",
+      "target": "ui/rss/source/debug/RssSourceDebugContract.ets",
+      "placeholders": [],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/rss/source/edit/RssSourceEditContract.kt",
+      "target": "ui/rss/source/edit/RssSourceEditContract.ets",
+      "placeholders": [
+        "VariableEditorUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": []
+    },
+    {
+      "source": "app/src/main/java/io/legado/app/ui/tagGroupRule/TagGroupRuleContract.kt",
+      "target": "ui/tagGroupRule/TagGroupRuleContract.ets",
+      "placeholders": [
+        "InteractionState",
+        "BaseImportUiState"
+      ],
+      "widenings": [],
+      "dropped": [],
+      "notes": [
+        "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）"
+      ]
+    }
+  ],
+  "stats": {
+    "contracts": 61,
+    "written": [
+      "ui/book/explore/ExploreShowContract.ets",
+      "ui/book/manga/MangaReaderContract.ets",
+      "ui/book/readaloud/cast/RegexCastRuleContract.ets"
+    ],
+    "unchanged": [
+      "ui/about/AboutContract.ets",
+      "ui/ai/chat/AiChatContract.ets",
+      "ui/book/audio/AudioPlayContract.ets",
+      "ui/book/changesource/ChangeChapterSourceContract.ets",
+      "ui/book/info/BookInfoContract.ets",
+      "ui/book/knowledge/BookCharacterListContract.ets",
+      "ui/book/knowledge/BookEventListContract.ets",
+      "ui/book/knowledge/BookKnowledgeContract.ets",
+      "ui/book/knowledge/BookKnowledgeListContract.ets",
+      "ui/book/read/MarkingContract.ets",
+      "ui/book/read/ReadAiContract.ets",
+      "ui/book/read/ReadBookContract.ets",
+      "ui/book/read/ReadContentEditContract.ets",
+      "ui/book/read/ReadHighlightRuleContract.ets",
+      "ui/book/readaloud/cache/TtsCacheContract.ets",
+      "ui/book/readaloud/cast/BgmPoolContract.ets",
+      "ui/book/readaloud/cast/MultiRoleRuleContract.ets",
+      "ui/book/readaloud/cast/VoiceEffectContract.ets",
+      "ui/book/readaloud/casting/BookVoiceCastingContract.ets",
+      "ui/book/readaloud/cloudtts/CloudTtsContract.ets",
+      "ui/book/readaloud/player/ReadAloudPlayerContract.ets",
+      "ui/book/search/SearchContract.ets",
+      "ui/book/source/debug/BookSourceDebugContract.ets",
+      "ui/book/source/edit/BookSourceEditContract.ets",
+      "ui/book/source/manage/BookSourceContract.ets",
+      "ui/book/toc/rule/TxtTocRuleContract.ets",
+      "ui/book/toc/rule/preview/TxtTocRulePreviewContract.ets",
+      "ui/book/video/VideoPlayerContract.ets",
+      "ui/config/ai/AiConfigContract.ets",
+      "ui/config/ai/AiModelEditContract.ets",
+      "ui/config/ai/AiProviderEditContract.ets",
+      "ui/config/ai/prompt/AiPromptConfigContract.ets",
+      "ui/config/ai/summary/AiSummaryConfigContract.ets",
+      "ui/config/backupConfig/BackupConfigContract.ets",
+      "ui/config/bubble/BubbleConfigContract.ets",
+      "ui/config/coverConfig/CoverAlbumContract.ets",
+      "ui/config/coverConfig/CoverConfigContract.ets",
+      "ui/config/customTheme/CustomThemeContract.ets",
+      "ui/config/downloadCacheConfig/DownloadCacheConfigContract.ets",
+      "ui/config/labConfig/LabConfigContract.ets",
+      "ui/config/otherConfig/OtherConfigContract.ets",
+      "ui/config/privateConfig/PrivateConfigContract.ets",
+      "ui/config/readConfig/ReadConfigContract.ets",
+      "ui/config/themeConfig/ThemeConfigContract.ets",
+      "ui/config/translation/TranslationConfigContract.ets",
+      "ui/dict/DictContract.ets",
+      "ui/dict/rule/DictRuleContract.ets",
+      "ui/highlightTagRule/HighlightTagRuleContract.ets",
+      "ui/login/SourceLoginContract.ets",
+      "ui/main/MainContract.ets",
+      "ui/main/bookshelf/autoGroup/AiAutoGroupContract.ets",
+      "ui/main/home/HomeContract.ets",
+      "ui/main/homepage/HomepageContract.ets",
+      "ui/replace/ReplaceRuleContract.ets",
+      "ui/replace/edit/ReplaceEditContract.ets",
+      "ui/rss/source/debug/RssSourceDebugContract.ets",
+      "ui/rss/source/edit/RssSourceEditContract.ets",
+      "ui/tagGroupRule/TagGroupRuleContract.ets"
+    ],
+    "skippedExisting": [],
+    "classes": 193,
+    "sealed": 162,
+    "enums": 34,
+    "fields": 3485,
+    "placeholders": {
+      "AppUpdateUpdateInfo": 1,
+      "AiMessagePart": 1,
+      "PlayerChapterUi": 2,
+      "Status": 1,
+      "AudioPlayPlayMode": 1,
+      "ReadAloudBgMode": 1,
+      "CoverRatio": 1,
+      "ExploreKind": 2,
+      "BookshelfConflict": 4,
+      "BookShelfState": 3,
+      "ConflictBookSummary": 3,
+      "ReadRecordTimelineDay": 1,
+      "PrivateAccessState": 1,
+      "VariableEditorUiState": 3,
+      "MangaBookSnapshot": 1,
+      "MangaScrollMode": 1,
+      "BookProgress": 2,
+      "TextProcessStyle": 2,
+      "BookmarkTargetVerdict": 1,
+      "TranslationChapterStatus": 1,
+      "ReadMenuBlurMode": 1,
+      "ReadMenuBlurStyle": 1,
+      "ReaderBookSheetTab": 1,
+      "BaseImportUiState": 7,
+      "CastPoolRow": 3,
+      "CastGroupRow": 3,
+      "ExpandedPoolUi": 3,
+      "CastOption": 1,
+      "ContentQualityStage": 1,
+      "DebugEventKind": 1,
+      "InteractionState": 6,
+      "ImportStatus": 1,
+      "AiProtocol": 1,
+      "AiPromptTemplate": 1,
+      "BubblePackageManagerEntry": 1,
+      "BubblePackageManager": 1,
+      "BubblePackageManagerConfig": 1,
+      "PrivateBiometricStatus": 1,
+      "HomeDashboardSection": 1,
+      "ModuleDef": 1,
+      "HomepageModuleType": 1
+    },
+    "widenings": [
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+        "field": "content",
+        "type": "MangaReaderText",
+        "defaultRaw": null
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/main/homepage/HomepageContract.kt",
+        "field": "state",
+        "type": "ModuleLoadState",
+        "defaultRaw": null
+      }
+    ],
+    "dropped": [
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/info/BookInfoContract.kt",
+        "what": "BookInfoBookUi :: fun toConflictSummary()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/info/BookInfoContract.kt",
+        "what": "BookInfoWebFile :: fun toString()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+        "what": "顶层 val MangaReaderItemUi.Page.requestId: MangaPageRequestId\n    get() = MangaPageRequestId(bookUrl, key, retryRevision)"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+        "what": "顶层 fun MangaReaderItemUi.Page.reduceImageLoad(\n    requestId: MangaPageRequestId,\n    next: MangaPageLoadState,\n    force: Boolean = false,\n)"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/manga/MangaReaderContract.kt",
+        "what": "顶层 fun MangaReaderItemUi.Page.reduceSourceLoaded(requestId: MangaPageRequestId)"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "ReadBookUiState :: fun withMenuRoute(\n        route: ReadBookMenuRoute,\n        replaceTop: Boolean = false,\n        resetStack: Boolean = false,\n    )"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "ReadBookUiState :: fun withMenuBack()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "ReadBookUiState :: fun withDismissedSheet()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "ReadBookUiState :: fun withSheet(sheet: ReadBookSheet?)"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "ReadBookUiState :: fun clearSheets()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "ReadBookUiState :: fun <reified T : ReadBookSheet> findSheet()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "顶层 val ReadBookButtonIds = listOf(\n    \"ai_chat\",\n    \"ai_summary\",\n    \"ai_rewrite\",\n    \"more_actions\",\n    \"search\","
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "顶层 val MoreActionIds = listOf(\n    \"source_custom_button\", \"source_login\", \"source_pay\", \"edit_source\", \"disable_source\","
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "what": "顶层 val HEADER_FOOTER_TIP_ACTIONS = setOf(\n    ConfigUpdateAction.UpdateStyle,\n    ConfigUpdateAction.UpdateContent,\n    Con"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/config/otherConfig/OtherConfigContract.kt",
+        "what": "DirectLinkRuleUi :: fun toString()"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/main/MainContract.kt",
+        "what": "MainUiState :: fun customIconPath(destination: MainDestination)"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/main/MainContract.kt",
+        "what": "MainUiState :: fun selectedCustomIconPath(destination: MainDestination)"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/replace/ReplaceRuleContract.kt",
+        "what": "ReplaceRuleItemUi :: fun toEntity()"
+      }
+    ],
+    "missingAbstractProps": [],
+    "inheritedProps": [
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextSize",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateLetterSpacing",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateLineSpacing",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateParagraphSpacing",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateParagraphIndent",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextItalic",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextBold",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextAccentColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBold",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleSegScaling",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleLineSpacingExtra",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleLineSpacingSub",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleSize",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleSizeRelative",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleTopSpacing",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBottomSpacing",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleFont",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleSegType",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleSegDistance",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleSegFlag",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipHeaderLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipHeaderMiddle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipHeaderRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipFooterLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipFooterMiddle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipFooterRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateCustomTipHeaderLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateCustomTipHeaderMiddle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateCustomTipHeaderRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateCustomTipFooterLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateCustomTipFooterMiddle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateCustomTipFooterRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderFont",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderFontSize",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterFont",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterFontSize",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateApplyHeaderStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipHeaderColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipHeaderColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipFooterColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipFooterColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTipDividerColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateStyleSelect",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShareLayout",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePageAnim",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePageAnimSpeed",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBgColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuAccentColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuContainerColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBgColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuAccentColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuContainerColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTextColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTextColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuColorMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateReadBarStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBorderWidth",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBorderColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBorderColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextShadow",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShadowRadius",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShadowDx",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShadowDy",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShadowColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUnderline",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateDottedLine",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUnderlineExtend",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUnderlineHeight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUnderlinePadding",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateDottedBase",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateDottedRatio",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUnderlineColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePaddingTop",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePaddingBottom",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePaddingLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePaddingRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderPaddingTop",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderPaddingBottom",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderPaddingLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHeaderPaddingRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowHeaderLine",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterPaddingTop",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterPaddingBottom",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterPaddingLeft",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFooterPaddingRight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowFooterLine",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgStr",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgStrNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgStrEInk",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgType",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgTypeNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgTypeEInk",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBgAlpha",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateStatusIconDark",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateStyleName",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuIconShowText",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuIconStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBarIconStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuIconItemsPerRow",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuIconRowCount",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBottomCornerRadius",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateFloatingBottomBar",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTopBarBlurMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBottomBarBlurMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTopBarLiquidGlassButtons",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTopBarMergeButtons",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTopBarTitleCapsule",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBottomBarLiquidGlassButtons",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuFloatingIconLiquidGlass",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuTopBarBlurSelection",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBottomBarBlurStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBlurRadius",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBlurAlpha",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBlurColor",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuBlurColorNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuPaletteStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuLensRadius",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMenuCustomIcon",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBarCustomIcon",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBarIconPosition",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowTitleBarIcons",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBarCompact",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHideStatusBar",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateHideNavigationBar",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdatePaddingDisplayCutouts",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTitleBarMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowMenuIcon",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateReadBodyToLh",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateDefaultSourceChangeAll",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextFullJustify",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateTextBottomJustify",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateAdaptSpecialStyle",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUseZhLayout",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowBrightnessView",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBrightnessVwPos",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBrightnessAuto",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUseUnderlineGlobal",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateReadSliderMode",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateDoubleHorizontalPage",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateProgressBarBehavior",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMouseWheelPage",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateVolumeKeyPage",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateVolumeKeyPageOnPlay",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateKeyPageOnLongPress",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateSwipeToAddBookmark",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateBookmarkBadgeSize",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateSliderVibrator",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateUseNewTocSheet",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateMaxLengthWithNoToc",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateSelectVibrator",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateAutoChangeSource",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateAutoSuggestDayNight",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateReadingAnchorEnabled",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateReadAloudDetachReminderEnabled",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateSelectText",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateNoAnimScrollPage",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateOptimizeRender",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateClickImgWay",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateDisableReturnKey",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateExpandTextMenu",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowSelectMenuIcon",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateShowReadTitleAddition",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateAutoReadSpeed",
+        "prop": "actions"
+      },
+      {
+        "file": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "iface": "ConfigUpdateChineseConverterType",
+        "prop": "actions"
+      }
+    ],
+    "badImports": [],
+    "notes": {
+      "上游字段 kind 与判别字段冲突，重命名为 kindValue（ExploreShowIntentSwitchKind）": 1,
+      "Uri 暂映射为 string（鸿蒙侧无 android.net.Uri）": 13,
+      "Color 暂映射为 string 十六进制（鸿蒙侧无 Compose Color）": 1,
+      "storageValue 访问内联为常量值": 2,
+      "companion 常量已内联：ReadAloudSettingsRepository.DEFAULT_INTERFACE_CLASSIC": 1,
+      "上游字段 kind 与判别字段冲突，重命名为 kindValue（RegexCastRuleIntentPickPool）": 1,
+      "Class<*> 暂映射为 string": 1
+    },
+    "duplicates": [
+      {
+        "name": "ReplaceRuleItemUi",
+        "first": "app/src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+        "second": "app/src/main/java/io/legado/app/ui/replace/ReplaceRuleContract.kt"
+      }
+    ]
+  }
+}

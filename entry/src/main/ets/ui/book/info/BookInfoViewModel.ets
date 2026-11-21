@@ -1,0 +1,1005 @@
+import { AppModule } from '../../../di/AppModule';
+import { Book } from '../../../data/entities/Book';
+import { BookChapter } from '../../../data/entities/BookChapter';
+import { BookGroup } from '../../../data/entities/BookGroup';
+import { BookSource } from '../../../data/entities/BookSource';
+import { BookType } from '../../../constant/BookType';
+import { BookHelp } from '../../../help/book/BookHelp';
+import { Logger } from '../../../utils/AppLog';
+import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
+import { ChangeSourceCandidate, ChangeSourceUseCase } from './ChangeSourceUseCase';
+import {
+  BookInfoBookUi,
+  BookInfoDialog,
+  BookInfoDialogKind,
+  BookInfoEffect,
+  BookInfoEffectKind,
+  BookInfoIntent,
+  BookInfoIntentKind,
+  BookInfoMenuAction,
+  BookInfoSheet,
+  BookInfoSheetKind,
+  BookInfoSourceUi,
+  BookInfoUiState,
+  ChangeSourceMigrationOptions
+} from './BookInfoContract';
+
+/**
+ * 书籍详情页 ViewModel。上游：ui/book/info/BookInfoViewModel.kt（2163 行）
+ *
+ * 结构照抄上游：
+ *   - initData(bookUrl, name, author, origin, coverPath)：装载书籍 / 目录 / 分组 / 书源
+ *   - onIntent(intent)：唯一入口，按 kind 分派
+ *   - effect 队列替代 MutableSharedFlow：宿主每次动作后 drainEffects() 取走并执行
+ *
+ * 上游依赖里，鸿蒙侧**没有**的注入项与它们的替代处理：
+ *   RemoteBookRepository / WebDav（上传、远程同步）、ReadRecordRepository（阅读记录）、
+ *   BookKnowledgeGateway（AI 角色/知识/事件）、PrivateAccessGateway（私密内容）、
+ *   FindBookshelfConflictUseCase（入架冲突）、ChangeBookSourceUseCase 的事务语义，
+ *   对应的菜单项与入口一律走 SHOW_MESSAGE「未移植」提示，不做静默失败。
+ *
+ * 数据层直接调用 AppModule（等价上游的网关注入）：books / chapters / bookGroups / bookSources /
+ * parserOf。这是本移植既有约定（ui/main/routes 里同样如此）。
+ */
+export class BookInfoViewModel {
+  private state: BookInfoUiState = new BookInfoUiState();
+  private effects: BookInfoEffect[] = [];
+  private currentBook: Book | null = null;
+  private chapterList: BookChapter[] = [];
+  private groups: BookGroup[] = [];
+  private sources: BookSource[] = [];
+  private bookSource: BookSource | null = null;
+  /** 书是否真在书架里（上游 inBookshelf；临时书 = 从搜索结果进来、还没入架） */
+  private inBookshelf: boolean = false;
+
+  /** 宿主用：取走累积的副作用 */
+  drainEffects(): BookInfoEffect[] {
+    const drained: BookInfoEffect[] = this.effects;
+    this.effects = [];
+    return drained;
+  }
+
+  snapshot(): BookInfoUiState {
+    return this.state;
+  }
+
+  groupsSnapshot(): BookGroup[] {
+    return this.groups;
+  }
+
+  sourcesSnapshot(): BookSource[] {
+    return this.sources;
+  }
+
+  currentBookSnapshot(): Book | null {
+    return this.currentBook;
+  }
+
+  private emit(effect: BookInfoEffect): void {
+    this.effects.push(effect);
+  }
+
+  private message(text: string): void {
+    this.emit(BookInfoEffect.message(text));
+  }
+
+  private notPorted(what: string, upstream: string): void {
+    this.message(what + ' 未移植（上游：' + upstream + '）');
+  }
+
+  // ------------------------------------------------------------------ 初始化
+
+  /**
+   * 上游 initData(bookUrl, name, author, origin, coverPath)：
+   * 已在书架 → 从库里读；不在书架（来自搜索结果）→ 用入参拼一本临时书，type 打 notShelf 标记。
+   */
+  async initData(
+    bookUrl: string,
+    name: string = '',
+    author: string = '',
+    origin: string = '',
+    coverPath: string = '',
+  ): Promise<void> {
+    let loaded: Book | null = null;
+    try {
+      loaded = await AppModule.books.getBook(bookUrl);
+    } catch (err) {
+      Logger.error('BookInfo initData: getBook failed: ' + (err as Error).message);
+    }
+    if (loaded !== null) {
+      this.currentBook = loaded;
+      this.inBookshelf = true;
+    } else {
+      const transient: Book = new Book();
+      transient.bookUrl = bookUrl;
+      transient.name = name.length > 0 ? name : bookUrl;
+      transient.author = author;
+      transient.origin = origin.length > 0 ? origin : BookType.localTag;
+      transient.intro = null;
+      transient.type = transient.type | BookType.notShelf;
+      this.currentBook = transient;
+      this.inBookshelf = false;
+    }
+    await this.loadGroups();
+    await this.loadBookSource();
+    await this.loadChapters();
+    this.syncState();
+  }
+
+  private async loadGroups(): Promise<void> {
+    try {
+      this.groups = await AppModule.bookGroups.queryAll();
+    } catch (err) {
+      Logger.error('BookInfo loadGroups failed: ' + (err as Error).message);
+      this.groups = [];
+    }
+  }
+
+  private async loadBookSource(): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null || AppModule.isLocalBook(book)) {
+      this.bookSource = null;
+      return;
+    }
+    try {
+      this.bookSource = await AppModule.bookSources.getBookSource(book.origin);
+    } catch (err) {
+      Logger.error('BookInfo loadBookSource failed: ' + (err as Error).message);
+      this.bookSource = null;
+    }
+  }
+
+  /** 上游 upBook：先读库里的目录，空则按书源拉一次（在线书） */
+  private async loadChapters(): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    this.state.isTocLoading = true;
+    this.state.tocLoadFailed = false;
+    try {
+      this.chapterList = await AppModule.chapters.getChapterList(book.bookUrl);
+    } catch (err) {
+      Logger.error('BookInfo loadChapters failed: ' + (err as Error).message);
+      this.chapterList = [];
+    }
+    if (this.chapterList.length === 0 && !AppModule.isLocalBook(book)) {
+      await this.pullTocFromSource(book);
+    }
+    this.state.isTocLoading = false;
+    this.state.hasChapters = this.chapterList.length > 0;
+  }
+
+  /**
+   * 拉在线目录。
+   *
+   * 注意与上游的差异：上游 WebBook.getChapterListAwait 只把目录放内存，入架时才落库
+   * （VM.saveChapterList）；鸿蒙侧 OnlineBookParser.parseChapters 内部直接写库
+   * （见 service/OnlineBookParser.ets 文件头），所以这里拉完目录就已经落库了。
+   * 对「还没入架」的临时书，这等于提前写了一版目录 —— 后续入架时同一 bookUrl 的目录
+   * 会被覆盖，不会产生重复行，可以接受。
+   */
+  private async pullTocFromSource(book: Book): Promise<void> {
+    try {
+      const parser = AppModule.parserOf(book);
+      const chapters: BookChapter[] = await parser.parseChapters(book);
+      this.chapterList = chapters;
+      if (chapters.length > 0) {
+        this.state.hasChapters = true;
+      }
+    } catch (err) {
+      Logger.error('BookInfo pull toc failed: ' + (err as Error).message);
+      this.state.tocLoadFailed = true;
+      this.message('目录加载失败：' + (err as Error).message);
+    }
+  }
+
+  /** 上游 syncUiState */
+  private syncState(): void {
+    const book: Book | null = this.currentBook;
+    const next: BookInfoUiState = new BookInfoUiState();
+    next.inBookshelf = this.inBookshelf;
+    next.hasChapters = this.chapterList.length > 0;
+    next.tocLoadFailed = this.state.tocLoadFailed;
+    next.isTocLoading = this.state.isTocLoading;
+    next.isBusy = this.state.isBusy;
+    next.deleteAlertEnabled = this.state.deleteAlertEnabled;
+    next.deleteOriginal = this.state.deleteOriginal;
+    next.sheet = this.state.sheet;
+    next.dialog = this.state.dialog;
+    next.candidateSourceCount = this.sources.length;
+    if (book !== null) {
+      next.book = BookInfoViewModel.toBookUi(book);
+      next.introText = BookInfoViewModel.introToText(book.intro);
+      next.groupNames = this.groupNamesOf(book.group);
+      next.hasCustomGroup = book.group > 0 && next.groupNames !== null;
+      next.bookSourceUi = this.sourceUiOf(book);
+    }
+    this.state = next;
+  }
+
+  private static toBookUi(book: Book): BookInfoBookUi {
+    const ui: BookInfoBookUi = new BookInfoBookUi();
+    ui.bookUrl = book.bookUrl;
+    ui.name = book.name;
+    ui.author = book.author;
+    ui.origin = book.origin;
+    ui.originName = book.originName.length > 0 ? book.originName : book.origin;
+    ui.coverPath = book.coverPath.length > 0 ? book.coverPath : null;
+    ui.group = book.group;
+    ui.isLocal = AppModule.isLocalBook(book);
+    ui.type = book.type;
+    ui.canUpdate = book.canUpdate;
+    ui.disableReadRecord = book.disableReadRecord;
+    ui.durChapterTitle = book.durChapterTitle;
+    ui.latestChapterTitle = book.latestChapterTitle;
+    ui.totalChapterNum = book.totalChapterNum;
+    ui.durChapterIndex = book.durChapterIndex;
+    ui.durChapterPos = book.durChapterPos;
+    ui.remark = book.remark;
+    ui.intro = book.intro;
+    return ui;
+  }
+
+  private groupNamesOf(groupBits: number): string | null {
+    if (groupBits <= 0) {
+      return null;
+    }
+    const names: string[] = [];
+    for (const group of this.groups) {
+      if ((groupBits & group.groupId) !== 0) {
+        names.push(group.groupName);
+      }
+    }
+    return names.length === 0 ? null : names.join(',');
+  }
+
+  private sourceUiOf(book: Book): BookInfoSourceUi | null {
+    if (this.bookSource === null) {
+      return null;
+    }
+    const ui: BookInfoSourceUi = new BookInfoSourceUi();
+    ui.sourceUrl = this.bookSource.bookSourceUrl;
+    ui.hasLogin = this.bookSource.loginUrl !== null && this.bookSource.loginUrl.length > 0;
+    ui.hasCustomButton = false;
+    return ui;
+  }
+
+  /** 上游 BookInfoIntro 的纯文本分支：把 HTML 标签去掉（上游对含 JS 的简介走 WebView） */
+  private static introToText(intro: string | null): string {
+    if (intro === null || intro.length === 0) {
+      return '';
+    }
+    if (intro.indexOf('<') < 0) {
+      return intro;
+    }
+    let text: string = intro;
+    text = text.replace(/<br\s*\/?>/gi, '\n');
+    text = text.replace(/<\/(p|div)>/gi, '\n');
+    text = text.replace(/<[^>]+>/g, '');
+    return text.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // ------------------------------------------------------------------ 意图分派
+
+  onIntent(intent: BookInfoIntent): void {
+    if (intent.kind === BookInfoIntentKind.DISMISS_SHEET) {
+      this.dismissSheet();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.DISMISS_DIALOG) {
+      this.dismissDialog();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.MENU_ACTION) {
+      this.handleMenuAction(intent.action);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.READ_CLICK) {
+      this.onReadClick();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.SHELF_CLICK) {
+      this.onShelfClick();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.TOC_CLICK) {
+      this.onTocClick();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.COVER_CLICK) {
+      this.setSheet(BookInfoSheetKind.COVER_PICKER);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.COVER_LONG_CLICK) {
+      this.notPorted('封面大图预览', 'BookInfoScreen.kt:202 的 PhotoPreview 弹窗');
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.GROUP_CLICK) {
+      this.setSheet(BookInfoSheetKind.GROUP_PICKER);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.CHANGE_SOURCE_CLICK) {
+      this.openSourcePicker();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.READ_RECORD_CLICK) {
+      this.notPorted('阅读记录', 'ReadRecordRepository + BookInfoReadRecordSheet.kt');
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.REMARK_CLICK) {
+      this.showRemarkDialog();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.UPDATE_REMARK) {
+      this.saveRemark(intent.remark);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.SELECT_GROUP) {
+      this.updateGroup(intent.groupId);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.SELECT_COVER) {
+      this.updateCover(intent.coverUrl);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.SHELF_DELETE_CONFIRM) {
+      this.deleteBook(intent.deleteOriginal);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.REPLACE_WITH_SOURCE) {
+      this.replaceWithSource(intent);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.ADD_SOURCE_AS_NEW_BOOK) {
+      this.addSourceAsNewBook(intent);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.REFRESH_BOOK) {
+      this.refreshBook();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.AUTHOR_CLICK) {
+      this.notPorted('作者点击（书源 callBackJs）', 'BookInfoViewModel.kt:1634 onAuthorClick');
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.BOOK_NAME_CLICK) {
+      this.notPorted('书名点击（书源 callBackJs）', 'BookInfoViewModel.kt:1646 onBookNameClick');
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.ORIGIN_CLICK) {
+      this.notPorted('书源点击（书源 callBackJs）', 'BookInfoViewModel.kt onOriginClick');
+      return;
+    }
+  }
+
+  private setSheet(kind: BookInfoSheetKind): void {
+    this.state.sheet = kind;
+  }
+
+  private dismissSheet(): void {
+    this.state.sheet = BookInfoSheetKind.NONE;
+  }
+
+  private dismissDialog(): void {
+    this.state.dialog = BookInfoDialogKind.NONE;
+  }
+
+  // ------------------------------------------------------------------ 点击动作
+
+  /** 上游 onReadClick：直接进阅读页（网页书文件的 WebFiles 面板未移植） */
+  private onReadClick(): void {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_READER);
+    effect.bookUrl = book.bookUrl;
+    effect.inBookshelf = this.inBookshelf;
+    effect.chapterChanged = false;
+    this.emit(effect);
+  }
+
+  /**
+   * 上游 onShelfClick：已入架 → 删除 Sheet（关掉「删除前提醒」则直接删）；
+   * 未入架 → 加入书架。
+   */
+  private onShelfClick(): void {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    if (this.inBookshelf) {
+      if (this.state.deleteAlertEnabled) {
+        this.setSheet(BookInfoSheetKind.SHELF_DELETE);
+      } else {
+        this.deleteBook(this.state.deleteOriginal);
+      }
+      return;
+    }
+    this.addToBookshelf();
+  }
+
+  /** 上游 onTocClick：目录为空不给进；未入架时先入架再开目录 */
+  private onTocClick(): void {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    if (this.chapterList.length === 0) {
+      this.message('目录为空，暂时不能打开');
+      return;
+    }
+    if (!this.inBookshelf) {
+      this.addToBookshelf(() => {
+        const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_TOC);
+        effect.bookUrl = book.bookUrl;
+        this.emit(effect);
+      });
+      return;
+    }
+    const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_TOC);
+    effect.bookUrl = book.bookUrl;
+    this.emit(effect);
+  }
+
+  /** 上游 addToBookshelf：清 notShelf 标记、落库、落目录 */
+  private async addToBookshelf(after?: () => void): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    if (this.inBookshelf) {
+      this.message('已经在书架里了');
+      return;
+    }
+    this.state.isBusy = true;
+    try {
+      const shelfBook: Book = Book.copyOf(book);
+      if ((shelfBook.type & BookType.notShelf) !== 0) {
+        shelfBook.type = shelfBook.type & ~BookType.notShelf;
+      }
+      shelfBook.addTime = shelfBook.addTime > 0 ? shelfBook.addTime : Date.now();
+      shelfBook.lastCheckTime = Date.now();
+      await AppModule.books.insert(shelfBook);
+      if (this.chapterList.length > 0) {
+        await AppModule.chapters.insert(shelfBook.bookUrl, this.chapterList);
+      }
+      this.currentBook = shelfBook;
+      this.inBookshelf = true;
+      this.message('已加入书架');
+      if (after !== undefined) {
+        after();
+      }
+    } catch (err) {
+      Logger.error('BookInfo addToBookshelf failed: ' + (err as Error).message);
+      this.message('加入书架失败');
+    } finally {
+      this.state.isBusy = false;
+      this.syncState();
+    }
+  }
+
+  /** 上游 deleteBook/delBook：删书 + 删目录，然后关页面 */
+  private async deleteBook(deleteOriginal: boolean): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    this.state.deleteOriginal = deleteOriginal;
+    this.state.isBusy = true;
+    try {
+      await AppModule.books.delete(book.bookUrl);
+      await AppModule.chapters.delByBook(book.bookUrl);
+      this.inBookshelf = false;
+      this.message('已从书架删除');
+      this.emit(BookInfoEffect.of(BookInfoEffectKind.FINISH));
+    } catch (err) {
+      Logger.error('BookInfo deleteBook failed: ' + (err as Error).message);
+      this.message('删除失败');
+    } finally {
+      this.state.isBusy = false;
+      this.dismissSheet();
+      this.syncState();
+    }
+  }
+
+  /** 上游 updateGroup：改分组；未入架且选了自定义分组则顺带入架 */
+  private async updateGroup(groupId: number): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    this.dismissSheet();
+    book.group = groupId;
+    this.syncState();
+    if (this.inBookshelf) {
+      try {
+        await AppModule.books.update(book);
+        this.message('已更新分组');
+      } catch (err) {
+        Logger.error('BookInfo updateGroup failed: ' + (err as Error).message);
+        this.message('分组保存失败');
+      }
+    } else if (groupId > 0) {
+      await this.addToBookshelf();
+    }
+  }
+
+  /** 上游 updateCover：写自定义封面；已入架才落库 */
+  private async updateCover(coverUrl: string): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    book.customCoverUrl = coverUrl.length > 0 ? coverUrl : null;
+    this.syncState();
+    if (this.inBookshelf) {
+      try {
+        await AppModule.books.update(book);
+      } catch (err) {
+        Logger.error('BookInfo updateCover failed: ' + (err as Error).message);
+        this.message('封面保存失败');
+      }
+    }
+  }
+
+  private showRemarkDialog(): void {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    this.state.dialog = BookInfoDialogKind.EDIT_REMARK;
+    // 备注初值直接读 state.book.remark（上游是 EditRemark(remark) 载荷，这里等价）
+    const ui: BookInfoBookUi | null = this.state.book;
+    if (ui !== null) {
+      ui.remark = book.remark;
+    }
+  }
+
+  /** 上游 saveRemark */
+  private async saveRemark(remark: string): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    this.dismissDialog();
+    book.remark = remark.trim().length === 0 ? null : remark.trim();
+    this.syncState();
+    if (this.inBookshelf) {
+      try {
+        await AppModule.books.update(book);
+        this.message('已保存');
+      } catch (err) {
+        Logger.error('BookInfo saveRemark failed: ' + (err as Error).message);
+        this.message('保存失败');
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ 菜单
+
+  /** 上游 handleMenuAction */
+  private async handleMenuAction(action: number): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    if (action === BookInfoMenuAction.EDIT) {
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_BOOK_INFO_EDIT);
+      effect.bookUrl = book.bookUrl;
+      this.emit(effect);
+      return;
+    }
+    if (action === BookInfoMenuAction.REFRESH) {
+      await this.refreshBook();
+      return;
+    }
+    if (action === BookInfoMenuAction.SHARE) {
+      // 上游经 SourceCallBack 走「分享」回调；鸿蒙侧没有分享 Intent 收口，先复制书目信息
+      const shared: string = book.name + ' · ' + book.author + '\n' + book.bookUrl;
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.COPY_TEXT);
+      effect.text = shared;
+      this.emit(effect);
+      this.message('书目信息已复制（分享面板未移植）');
+      return;
+    }
+    if (action === BookInfoMenuAction.COPY_BOOK_URL) {
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.COPY_TEXT);
+      effect.text = book.bookUrl;
+      this.emit(effect);
+      return;
+    }
+    if (action === BookInfoMenuAction.COPY_TOC_URL) {
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.COPY_TEXT);
+      effect.text = book.tocUrl;
+      this.emit(effect);
+      return;
+    }
+    if (action === BookInfoMenuAction.TOGGLE_CAN_UPDATE) {
+      book.canUpdate = !book.canUpdate;
+      this.syncState();
+      if (this.inBookshelf) {
+        await this.persistBook(book);
+      }
+      this.message(book.canUpdate ? '已允许更新目录' : '已禁止更新目录');
+      return;
+    }
+    if (action === BookInfoMenuAction.TOGGLE_DELETE_ALERT) {
+      this.state.deleteAlertEnabled = !this.state.deleteAlertEnabled;
+      this.message(this.state.deleteAlertEnabled ? '删除前会提醒' : '删除前不再提醒');
+      return;
+    }
+    if (action === BookInfoMenuAction.CLEAR_CACHE) {
+      try {
+        await AppModule.chapters.delByBook(book.bookUrl);
+        this.chapterList = [];
+        this.state.hasChapters = false;
+        this.message('缓存已清除');
+        this.syncState();
+      } catch (err) {
+        Logger.error('BookInfo clearCache failed: ' + (err as Error).message);
+        this.message('清除缓存失败');
+      }
+      return;
+    }
+    if (action === BookInfoMenuAction.LOGIN) {
+      if (this.bookSource === null) {
+        this.message('本地书没有书源可登录');
+        return;
+      }
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_SOURCE_LOGIN);
+      effect.sourceUrl = this.bookSource.bookSourceUrl;
+      this.emit(effect);
+      return;
+    }
+    if (action === BookInfoMenuAction.READ_RECORD) {
+      this.notPorted('阅读记录', 'ReadRecordRepository + BookInfoReadRecordSheet.kt');
+      return;
+    }
+    if (action === BookInfoMenuAction.TOGGLE_READ_RECORD_DISABLED) {
+      book.disableReadRecord = !book.disableReadRecord;
+      this.syncState();
+      if (this.inBookshelf) {
+        await this.persistBook(book);
+      }
+      this.message(book.disableReadRecord ? '已关闭阅读记录' : '已开启阅读记录');
+      return;
+    }
+    if (action === BookInfoMenuAction.TOGGLE_SPLIT_LONG_CHAPTER) {
+      this.notPorted('长章节拆分开关', 'BookInfoViewModel.kt:691 toggleSplitLongChapter');
+      return;
+    }
+    if (action === BookInfoMenuAction.TOP) {
+      // 上游 topBook()：把 order 顶到最前，让书架按自定义顺序把它排第一
+      let minOrder: number = 0;
+      for (const group of this.groups) {
+        if (group.order < minOrder) {
+          minOrder = group.order;
+        }
+      }
+      book.order = minOrder - 1;
+      this.syncState();
+      if (this.inBookshelf) {
+        await this.persistBook(book);
+        this.message('已置顶');
+      } else {
+        this.message('未加入书架，无法置顶');
+      }
+      return;
+    }
+    if (action === BookInfoMenuAction.CUSTOM_BUTTON) {
+      this.notPorted('书源自定义按钮', 'SourceCallBack.CLICK_CUSTOM_BUTTON');
+      return;
+    }
+    if (action === BookInfoMenuAction.UPLOAD) {
+      this.notPorted('上传到 WebDAV', 'RemoteBookRepository');
+      return;
+    }
+    if (action === BookInfoMenuAction.SYNC_REMOTE) {
+      this.notPorted('从 WebDAV 同步', 'RemoteBookRepository');
+      return;
+    }
+    if (action === BookInfoMenuAction.SET_SOURCE_VARIABLE
+      || action === BookInfoMenuAction.SET_BOOK_VARIABLE) {
+      this.notPorted('书源/书籍变量', 'VariableEditorUiState');
+      return;
+    }
+    if (action === BookInfoMenuAction.SHOW_LOG) {
+      this.notPorted('应用日志', 'constant/AppLog + AppLogSheet');
+      return;
+    }
+    if (action === BookInfoMenuAction.TOGGLE_PRIVATE) {
+      this.notPorted('私密标记', 'PrivateAccessGateway');
+      return;
+    }
+  }
+
+  private async persistBook(book: Book): Promise<void> {
+    try {
+      await AppModule.books.update(book);
+    } catch (err) {
+      Logger.error('BookInfo persistBook failed: ' + (err as Error).message);
+      this.message('保存失败');
+    }
+  }
+
+  // ------------------------------------------------------------------ 刷新
+
+  /**
+   * 上游 refreshCurrentBook + loadBookInfo：重新解析详情（书名/作者/简介/分类/封面/最新章节），
+   * 再重拉目录。本地书只重解析目录。
+   */
+  async refreshBook(): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    if (AppModule.isLocalBook(book)) {
+      await this.reparseLocalToc(book);
+      return;
+    }
+    this.state.isBusy = true;
+    this.state.isTocLoading = true;
+    this.syncState();
+    const scheduler: SourceScheduler = new SourceScheduler();
+    try {
+      const source: BookSource | null = this.bookSource;
+      if (source === null) {
+        this.message('找不到对应的书源，无法刷新');
+        return;
+      }
+      const probe: SearchBook = new SearchBook();
+      probe.bookUrl = book.bookUrl;
+      probe.name = book.name;
+      probe.author = book.author;
+      probe.origin = source.bookSourceUrl;
+      probe.originName = source.bookSourceName;
+      const info: BookInfo = await scheduler.bookInfo(source, probe);
+      if (info.name.length > 0) {
+        book.name = info.name;
+      }
+      if (info.author.length > 0) {
+        book.author = info.author;
+      }
+      if (info.intro.length > 0) {
+        book.intro = info.intro;
+        book.listIntro = info.intro;
+      }
+      if (info.kind.length > 0) {
+        book.kind = info.kind;
+      }
+      if (info.coverUrl.length > 0) {
+        book.coverUrl = info.coverUrl;
+      }
+      if (info.wordCount.length > 0) {
+        book.wordCount = info.wordCount;
+      }
+      if (info.lastChapter.length > 0) {
+        book.latestChapterTitle = info.lastChapter;
+      }
+      if (info.tocUrl.length > 0) {
+        book.tocUrl = info.tocUrl;
+      }
+      book.lastCheckTime = Date.now();
+      if (this.inBookshelf) {
+        await AppModule.books.update(book);
+      }
+      const chapters: BookChapter[] = await scheduler.toc(source, info);
+      this.chapterList = chapters;
+      book.totalChapterNum = chapters.length;
+      if (chapters.length > 0) {
+        book.latestChapterTitle = chapters[chapters.length - 1].title;
+        if (book.durChapterIndex >= chapters.length) {
+          book.durChapterIndex = 0;
+          book.durChapterTitle = chapters[0].title;
+        }
+      }
+      if (this.inBookshelf) {
+        await AppModule.chapters.insert(book.bookUrl, chapters);
+        await AppModule.books.update(book);
+      }
+      this.message('已刷新：' + chapters.length.toString() + ' 章');
+    } catch (err) {
+      Logger.error('BookInfo refreshBook failed: ' + (err as Error).message);
+      this.message('刷新失败：' + (err as Error).message);
+    } finally {
+      this.state.isBusy = false;
+      this.state.isTocLoading = false;
+      this.syncState();
+    }
+  }
+
+  /** 本地书刷新：重解析分章（与详情页旧实现的「重新解析目录」同一入口） */
+  private async reparseLocalToc(book: Book): Promise<void> {
+    this.state.isTocLoading = true;
+    this.syncState();
+    try {
+      const parser = AppModule.parserOf(book);
+      const chapters: BookChapter[] = await parser.parseChapters(book);
+      if (chapters.length === 0) {
+        this.message('没有解析出章节');
+        return;
+      }
+      await AppModule.chapters.insert(book.bookUrl, chapters);
+      this.chapterList = chapters;
+      book.totalChapterNum = chapters.length;
+      book.latestChapterTitle = chapters[chapters.length - 1].title;
+      if (this.inBookshelf) {
+        await AppModule.books.update(book);
+      }
+      this.message('已重新解析 ' + chapters.length.toString() + ' 章');
+    } catch (err) {
+      Logger.error('BookInfo reparseLocalToc failed: ' + (err as Error).message);
+      this.message('重新解析失败');
+    } finally {
+      this.state.isTocLoading = false;
+      this.syncState();
+    }
+  }
+
+  // ------------------------------------------------------------------ 换源
+
+  /** 上游 ChangeSourceClick：打开换源面板前先拉一份启用中的书源列表 */
+  private async openSourcePicker(): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    if (AppModule.isLocalBook(book)) {
+      this.message('本地书不能换源');
+      return;
+    }
+    try {
+      const all: BookSource[] = await AppModule.bookSources.getAllEnabled();
+      const usable: BookSource[] = [];
+      for (const source of all) {
+        if (source.bookSourceUrl !== book.origin) {
+          usable.push(source);
+        }
+      }
+      this.sources = usable;
+    } catch (err) {
+      Logger.error('BookInfo openSourcePicker failed: ' + (err as Error).message);
+      this.sources = [];
+    }
+    this.state.candidateSourceCount = this.sources.length;
+    this.setSheet(BookInfoSheetKind.SOURCE_PICKER);
+    this.syncState();
+  }
+
+  /** 换源面板里按关键字在单个书源里搜（面板自己展示结果，选中后回填 intent） */
+  async searchInSource(sourceUrl: string, keyword: string): Promise<SearchBook[]> {
+    let source: BookSource | null = null;
+    for (const item of this.sources) {
+      if (item.bookSourceUrl === sourceUrl) {
+        source = item;
+        break;
+      }
+    }
+    if (source === null) {
+      return [];
+    }
+    const scheduler: SourceScheduler = new SourceScheduler();
+    try {
+      return await scheduler.search(source, keyword, 1);
+    } catch (err) {
+      Logger.warn('BookInfo searchInSource failed: ' + (err as Error).message);
+      return [];
+    }
+  }
+
+  /**
+   * 上游 ReplaceWithSource → changeTo：
+   * 目标源解析详情与目录 → 迁移选项 → 落库（旧书删、新书插）。已入架才落库，否则只做内存迁移。
+   */
+  private async replaceWithSource(intent: BookInfoIntent): Promise<void> {
+    const oldBook: Book | null = this.currentBook;
+    if (oldBook === null) {
+      return;
+    }
+    this.dismissSheet();
+    this.state.isBusy = true;
+    this.syncState();
+    try {
+      const source: BookSource | null = this.findSource(intent.sourceUrl);
+      if (source === null) {
+        this.message('书源不存在');
+        return;
+      }
+      const probe: SearchBook = BookInfoViewModel.searchBookOf(intent);
+      const scheduler: SourceScheduler = new SourceScheduler();
+      const info: BookInfo = await scheduler.bookInfo(source, probe);
+      const chapters: BookChapter[] = await scheduler.toc(source, info);
+      if (chapters.length === 0) {
+        this.message('目标书源没有解析出目录，换源取消');
+        return;
+      }
+      const newBook: Book = ChangeSourceUseCase.buildBook(source, probe, info);
+      const options: ChangeSourceMigrationOptions =
+        intent.options === null ? new ChangeSourceMigrationOptions() : intent.options;
+      if (this.inBookshelf) {
+        await ChangeSourceUseCase.changeTo(oldBook, newBook, chapters, options);
+        this.currentBook = newBook;
+        this.chapterList = chapters;
+        this.inBookshelf = true;
+        await this.loadBookSource();
+        this.message('已换源：' + source.bookSourceName);
+      } else {
+        ChangeSourceUseCase.applyMigration(oldBook, newBook, chapters, options);
+        this.currentBook = newBook;
+        this.chapterList = chapters;
+        await this.loadBookSource();
+        this.message('已切换到新书源（尚未入架）');
+      }
+    } catch (err) {
+      Logger.error('BookInfo replaceWithSource failed: ' + (err as Error).message);
+      this.message('换源失败：' + (err as Error).message);
+    } finally {
+      this.state.isBusy = false;
+      this.syncState();
+    }
+  }
+
+  /** 上游 AddSourceAsNewBook：把目标源的解析结果当新书加入书架 */
+  private async addSourceAsNewBook(intent: BookInfoIntent): Promise<void> {
+    this.dismissSheet();
+    this.state.isBusy = true;
+    this.syncState();
+    try {
+      const source: BookSource | null = this.findSource(intent.sourceUrl);
+      if (source === null) {
+        this.message('书源不存在');
+        return;
+      }
+      const probe: SearchBook = BookInfoViewModel.searchBookOf(intent);
+      const scheduler: SourceScheduler = new SourceScheduler();
+      const info: BookInfo = await scheduler.bookInfo(source, probe);
+      const chapters: BookChapter[] = await scheduler.toc(source, info);
+      const newBook: Book = ChangeSourceUseCase.buildBook(source, probe, info);
+      newBook.totalChapterNum = chapters.length;
+      if (chapters.length > 0) {
+        newBook.latestChapterTitle = chapters[chapters.length - 1].title;
+      }
+      const existing: Book | null = await AppModule.books.getBook(newBook.bookUrl);
+      if (existing !== null) {
+        this.message('这个书源的书已经在书架里了');
+        return;
+      }
+      await AppModule.books.insert(newBook);
+      if (chapters.length > 0) {
+        await AppModule.chapters.insert(newBook.bookUrl, chapters);
+      }
+      this.message('已作为新书加入书架');
+    } catch (err) {
+      Logger.error('BookInfo addSourceAsNewBook failed: ' + (err as Error).message);
+      this.message('加入书架失败：' + (err as Error).message);
+    } finally {
+      this.state.isBusy = false;
+      this.syncState();
+    }
+  }
+
+  private findSource(sourceUrl: string): BookSource | null {
+    for (const item of this.sources) {
+      if (item.bookSourceUrl === sourceUrl) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  private static searchBookOf(intent: BookInfoIntent): SearchBook {
+    const probe: SearchBook = new SearchBook();
+    probe.bookUrl = intent.searchBookUrl;
+    probe.name = intent.searchBookName;
+    probe.author = intent.searchBookAuthor;
+    probe.kind = intent.searchBookKind;
+    probe.intro = intent.searchBookIntro;
+    probe.coverUrl = intent.searchBookCover;
+    probe.lastChapter = intent.searchBookLastChapter;
+    probe.wordCount = intent.searchBookWordCount;
+    probe.origin = intent.sourceUrl;
+    return probe;
+  }
+}

@@ -1,0 +1,29 @@
+import { BookshelfManageScreen } from './BookshelfManageScreen';
+
+/**
+ * 书架管理路由宿主。上游：ui/book/manage/BookshelfManageScreen.kt 的 BookshelfManageRouteScreen
+ *（参数 groupId：从书架某个分组进入时只显示该分组）。
+ *
+ * 鸿蒙端与 ui/main/ 的约定：本组件只负责「进去 / 返回」，
+ * 需要定位到某个分组时由宿主传 groupId（-1 = 全部），不在本组件里持有路由状态。
+ */
+@Component
+export struct BookshelfManageRouteScreen {
+  /** 进入时的分组（-1 = 全部；0 = 未分组） */
+  groupId: number = -1;
+
+  onBack: () => void = () => {};
+
+  build() {
+    Column() {
+      BookshelfManageScreen({
+        initialGroupId: this.groupId,
+        onBack: () => {
+          this.onBack();
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+  }
+}

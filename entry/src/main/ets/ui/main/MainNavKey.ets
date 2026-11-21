@@ -45,6 +45,13 @@ export const ROUTE_CACHE: string = 'cache';
 export const ROUTE_BOOK_CACHE_MANAGE: string = 'book/cache/manage';
 /** 上游 MainRouteConst.ROUTE_READ_BOOK */
 export const ROUTE_READ_BOOK: string = 'book/read';
+/**
+ * 目录页。上游是 typed route MainRouteToc(bookUrl, initialPage)（Navigation 3 用数据类，
+ * 没有字符串常量）；本端导航栈用字符串键，按既有命名惯例补一个。
+ */
+export const ROUTE_TOC: string = 'book/toc';
+/** 朗读播放器。上游 MainRouteReadAloudPlayer（data object） */
+export const ROUTE_READ_ALOUD: string = 'book/readaloud';
 /** 上游 MainRouteConst.ROUTE_SEARCH */
 export const ROUTE_SEARCH: string = 'search';
 /** 上游 MainRouteConst.ROUTE_SEARCH_CONTENT */
@@ -98,6 +105,19 @@ export class BookInfoParam {
 }
 
 /** 上游 MainRouteReadBook 的字段 */
+/** 上游 MainRouteToc 的字段 */
+export class TocParam {
+  bookUrl: string = '';
+  initialPage: number = 0;
+}
+
+/** 上游 MainRouteReadAloudPlayer 的字段（上游只有 bookUrl，另两个是本端宿主补充） */
+export class ReadAloudParam {
+  bookUrl: string = '';
+  bookTitle: string = '';
+  autoPlay: boolean = false;
+}
+
 export class ReadBookParam {
   bookUrl: string = '';
   readAloud: boolean = false;

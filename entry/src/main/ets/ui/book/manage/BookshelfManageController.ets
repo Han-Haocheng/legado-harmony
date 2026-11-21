@@ -1,0 +1,195 @@
+import { Book } from '../../../data/entities/Book';
+import { AppModule } from '../../../di/AppModule';
+import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
+import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
+import { BookshelfSettings } from '../../../help/config/settings/BookshelfSettings';
+import { Logger } from '../../../utils/AppLog';
+import {
+  BookshelfManageUiState,
+  BookshelfSortMode,
+  GroupOption,
+  selectionOfInvertVisible,
+  selectionOfSelectVisible,
+  sortBooks,
+} from './BookshelfManageModels';
+
+/**
+ * 书架管理的读写控制器，承载上游 ui/book/manage/BookshelfManageScreenViewModel.kt（1,128 行）
+ * 里"本端数据层能支撑"的那部分行为。
+ *
+ * 上游能力与本端现状（逐项，都是真实状态，不是伪造）：
+ *   ✅ 载入书籍 / 分组、跨分组多选、分组筛选、按书架排序设置排序
+ *   ✅ 移入分组（BookGroupDao.moveBook）、删除书籍（BookRepository.delete + BookChapterDao.delByBook）
+ *   ✅ 导出设置（BookExportSettings 走 help/config 的 ConfigGateway，上游同一个 Gateway）
+ *   ❌ 缓存/下载（CacheBook 服务未移植）、批量换源（ChangeBookSourceUseCase / SearchRepository 未移植）、
+ *      导出执行（ExportBookService 未移植）、删除源文件（LocalConfig / SAF 未移植）
+ * 不可用能力统一走 unavailable()，由页面提示"尚未移植"，不静默失败。
+ */
+export class BookshelfManageController {
+  state: BookshelfManageUiState = new BookshelfManageUiState();
+  private allBooks: Book[] = [];
+
+  /** 上游两处设置来源：BookshelfSettingsGateway（排序）与 BookExportSettingsGateway（导出选项） */
+  async load(): Promise<void> {
+    try {
+      const bookshelf: BookshelfSettings = SettingsGateways.bookshelf.currentSettings;
+      this.state.bookSort = bookshelf.bookshelfSort;
+      this.state.bookSortOrder = bookshelf.bookshelfSortOrder;
+      this.allBooks = await AppModule.books.getAll();
+      this.state.groupList = await AppModule.bookGroups.queryAll();
+      this.applyFilter();
+    } catch (err) {
+      Logger.error('BookshelfManageController.load failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 分组筛选：-1 = 全部；0 = 未分组；其余为自定义分组 */
+  setGroup(groupId: number): void {
+    this.state.groupId = groupId;
+    for (const group of this.state.groupList) {
+      if (group.groupId === groupId) {
+        this.state.groupName = group.groupName;
+        break;
+      }
+    }
+    if (groupId === -1) {
+      this.state.groupName = '全部';
+    }
+    this.applyFilter();
+  }
+
+  groupOptions(): GroupOption[] {
+    const options: GroupOption[] = [];
+    options.push(new GroupOption(-1, '全部'));
+    options.push(new GroupOption(0, '未分组'));
+    for (const group of this.state.groupList) {
+      options.push(new GroupOption(group.groupId, group.groupName));
+    }
+    return options;
+  }
+
+  sortLabel(): string {
+    return BookshelfSortMode.label(this.state.bookSort)
+      + (this.state.bookSortOrder === 1 ? ' ↑' : ' ↓');
+  }
+
+  /** 上游 ChangeGroup：切换分组后选中集合保留（跨分组多选） */
+  async changeGroup(groupId: number): Promise<void> {
+    this.setGroup(groupId);
+  }
+
+  toggleBookSelection(bookUrl: string): void {
+    const index: number = this.state.selectedBookUrls.indexOf(bookUrl);
+    if (index >= 0) {
+      this.state.selectedBookUrls.splice(index, 1);
+    } else {
+      this.state.selectedBookUrls.push(bookUrl);
+    }
+    this.resolveSelectedBooks();
+  }
+
+  selectVisibleBooks(): void {
+    this.state.selectedBookUrls = selectionOfSelectVisible(
+      this.state.selectedBookUrls, this.visibleBookUrls());
+    this.resolveSelectedBooks();
+  }
+
+  invertVisibleBooks(): void {
+    this.state.selectedBookUrls = selectionOfInvertVisible(
+      this.state.selectedBookUrls, this.visibleBookUrls());
+    this.resolveSelectedBooks();
+  }
+
+  clearBookSelection(): void {
+    this.state.selectedBookUrls = [];
+    this.state.selectedBooks = [];
+  }
+
+  /** 上游 moveBooksToGroup：批量落 group，然后重载（选中集合仍在，但实体按最新库重查） */
+  async moveSelectedToGroup(groupId: number): Promise<boolean> {
+    const urls: string[] = this.state.selectedBookUrls.slice();
+    if (urls.length === 0) {
+      return false;
+    }
+    try {
+      for (const url of urls) {
+        await AppModule.bookGroups.moveBook(url, groupId);
+      }
+      await this.load();
+      this.resolveSelectedBooks();
+      return true;
+    } catch (err) {
+      Logger.error('moveSelectedToGroup failed: ' + (err as Error).message);
+      return false;
+    }
+  }
+
+  /** 上游 DeleteBooks：删书籍行 + 章节缓存；删除源文件能力未移植 */
+  async deleteSelectedBooks(): Promise<number> {
+    const urls: string[] = this.state.selectedBookUrls.slice();
+    let deleted: number = 0;
+    try {
+      for (const url of urls) {
+        await AppModule.books.delete(url);
+        await AppModule.chapters.delByBook(url);
+        deleted++;
+      }
+      this.clearBookSelection();
+      await this.load();
+    } catch (err) {
+      Logger.error('deleteSelectedBooks failed: ' + (err as Error).message);
+    }
+    return deleted;
+  }
+
+  /** 上游 books 列表投影：分组过滤 + 排序 */
+  private applyFilter(): void {
+    let filtered: Book[] = this.allBooks;
+    if (this.state.groupId === 0) {
+      filtered = this.allBooks.filter((book: Book) => book.groupId === 0);
+    } else if (this.state.groupId !== -1) {
+      filtered = this.allBooks.filter((book: Book) => book.groupId === this.state.groupId);
+    }
+    this.state.books = sortBooks(filtered, this.state.bookSort, this.state.bookSortOrder);
+  }
+
+  visibleBookUrls(): string[] {
+    const urls: string[] = [];
+    for (const book of this.state.books) {
+      urls.push(book.bookUrl);
+    }
+    return urls;
+  }
+
+  /** 上游 resolveSelectedBooks：回查实体（书可能在本页之外被删，url 不能继续留在选中集合） */
+  private resolveSelectedBooks(): void {
+    const resolved: Book[] = [];
+    const stillExists: string[] = [];
+    for (const url of this.state.selectedBookUrls) {
+      const book: Book | undefined = this.allBooks.find((item: Book) => item.bookUrl === url);
+      if (book !== undefined) {
+        resolved.push(book);
+        stillExists.push(url);
+      }
+    }
+    this.state.selectedBookUrls = stillExists;
+    this.state.selectedBooks = resolved;
+  }
+
+  // ---------------- 导出设置（上游 BookExportSettingsGateway） ----------------
+
+  exportSettings(): BookExportSettings {
+    return SettingsGateways.bookExport.currentSettings;
+  }
+
+  saveExportSettings(transform: (current: BookExportSettings) => BookExportSettings): void {
+    SettingsGateways.bookExport.update(transform);
+  }
+
+  // ---------------- 未移植能力的统一提示 ----------------
+
+  /** 上游 CacheBook / ExportBookService / ChangeBookSourceUseCase 的占位 */
+  unavailable(capability: string): string {
+    return capability + '尚未移植（依赖 ' + capability + ' 服务）';
+  }
+}

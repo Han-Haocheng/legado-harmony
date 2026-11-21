@@ -51,6 +51,8 @@ export function splitTopLevel(text, sep) {
   let depth = 0, start = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
+    if (c === '/' && text[i + 1] === '/') { const e = text.indexOf('\n', i); i = e < 0 ? text.length : e; continue; }
+    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2); i = (e < 0 ? text.length : e + 1); continue; }
     if (c === '"' || c === "'") { i = skipString(text, i) - 1; continue; }
     if (c === '(' || c === '[' || c === '{' || c === '<') depth++;
     else if (c === ')' || c === ']' || c === '}' || c === '>') { if (depth > 0) depth--; }
@@ -64,6 +66,8 @@ function matchParen(text, start) {
   let depth = 0;
   for (let i = start; i < text.length; i++) {
     const c = text[i];
+    if (c === '/' && text[i + 1] === '/') { const e = text.indexOf('\n', i); i = e < 0 ? text.length : e; continue; }
+    if (c === '/' && text[i + 1] === '*') { const e = text.indexOf('*/', i + 2); i = (e < 0 ? text.length : e + 1); continue; }
     if (c === '"' || c === "'") { i = skipString(text, i) - 1; continue; }
     if (c === '(') depth++;
     else if (c === ')') { depth--; if (depth === 0) return i; }
@@ -149,6 +153,11 @@ export function parseTypeText(text) {
       return { kind: 'fn', params, ret: parseTypeText(rest.slice(2)), nullable };
     }
   }
+  if (t.length > 2 && t[0] === '(' && matchParen(t, 0) === t.length - 1) {
+    const inner = parseTypeText(t.slice(1, -1));
+    if (nullable) inner.nullable = true;
+    return inner;
+  }
   const m = /^([A-Za-z_$][\w$.]*)\s*(?:<([\s\S]*)>)?$/.exec(t);
   if (!m) return { kind: 'raw', text: t, nullable };
   const args = m[2] ? splitTopLevel(m[2], ',').map((a) => parseTypeText(a)).filter((a) => a && !(a.kind === 'prim' && a.name === 'Unit')) : [];
@@ -197,7 +206,7 @@ function parseParamList(raw) {
     let text = s.trim();
     if (!text) continue;
     for (;;) {
-      const m = /^@[\w.]+(?:\s*\([^)]*\))?\s*/.exec(text);
+      const m = /^@[\w.]+(?::[\w.]+)?(?:\s*\([^)]*\))?\s*/.exec(text);
       if (!m) break;
       text = text.slice(m[0].length);
     }
@@ -225,6 +234,36 @@ function readAngleGroup(src, i) {
   return null;
 }
 
+function skipStatement(src, i, end) {
+  let j = i;
+  let sawBrace = false;
+  while (j < end) {
+    const c = src[j];
+    if (c === '"' || c === "'") { j = skipString(src, j); continue; }
+    if (c === '(' || c === '[' || c === '{') {
+      const close = c === '(' ? ')' : c === '[' ? ']' : '}';
+      let d = 0, k = j;
+      for (; k < end; k++) {
+        if (src[k] === '"' || src[k] === "'") { k = skipString(src, k) - 1; continue; }
+        if (src[k] === c) d++;
+        else if (src[k] === close) { d--; if (d === 0) break; }
+      }
+      j = k + 1;
+      if (c === '{') sawBrace = true;
+      continue;
+    }
+    if (c === '\n') {
+      const after = j + 1;
+      if (sawBrace) return after;
+      const rest = src.slice(after, Math.min(after + 120, end));
+      if (/^[ \t]*(?:@\w|data[ \t]+class|sealed[ \t]+interface|enum[ \t]+class|class[ \t]|object[ \t]|interface[ \t]|fun[ \t]|val[ \t]|var[ \t]|private[ \t]|internal[ \t]|public[ \t]|protected[ \t]|companion[ \t]|\}|$)/.test(rest)) return after;
+      if (!/^[ \t]/.test(rest)) return after;
+    }
+    j++;
+  }
+  return j;
+}
+
 function findMatchingBrace(src, i) {
   let depth = 0;
   for (let j = i; j < src.length; j++) {
@@ -246,6 +285,7 @@ function parseMembers(src, start, end) {
     const t = skipTrivia(src, i);
     i = t.i;
     if (i >= end || src[i] === '}') break;
+    if (src[i] === ';' || src[i] === ',') { i++; continue; }
     const a = readAnnotations(src, i);
     i = a.i;
     const w = readWordAt(src, i);
@@ -257,19 +297,21 @@ function parseMembers(src, start, end) {
       continue;
     }
     if (w === 'fun') {
-      const stop = src.indexOf('\n', i);
-      members.push({ kind: 'fun', doc: t.doc, signature: src.slice(i, stop < 0 ? end : stop).trim() });
-      const b = src.indexOf('{', i);
-      if (b >= 0 && b < end) i = findMatchingBrace(src, b) + 1;
-      else i = stop < 0 ? end : stop;
+      const open = src.indexOf('(', i);
+      let sig = i;
+      if (open >= 0 && open < end) {
+        const close = matchParen(src, open);
+        sig = close < 0 ? open : close + 1;
+      } else sig = src.indexOf('\n', i) < 0 ? end : src.indexOf('\n', i);
+      members.push({ kind: 'fun', doc: t.doc, signature: src.slice(i, Math.min(sig, end)).trim() });
+      i = skipStatement(src, sig, end);
       continue;
     }
     if (w === 'val' || w === 'var') {
       const m = /^(val|var)\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=\n]+))?/.exec(src.slice(i, end));
       if (m) {
         members.push({ kind: 'prop', doc: t.doc, name: m[2], typeRaw: (m[3] || '').trim(), type: parseTypeText((m[3] || '').trim()) });
-        const stop = src.indexOf('\n', i);
-        i = stop < 0 ? end : stop + 1;
+        i = skipStatement(src, i + m[0].length, end);
       } else i++;
       continue;
     }
@@ -339,10 +381,18 @@ function parseDecl(src, i, limit) {
     const w = readWordAt(src, i);
     if (!w || !MODIFIERS.has(w)) break;
     if (w === 'fun') {
-      const stop = src.indexOf('\n', i);
-      const b = src.indexOf('{', i);
-      const cut = b >= 0 && (stop < 0 || b < stop) ? findMatchingBrace(src, b) + 1 : (stop < 0 ? end : stop);
-      return { decl: { kind: 'fun', signature: src.slice(i, stop < 0 ? end : stop).trim() }, end: cut };
+      const open = src.indexOf('(', i);
+      let sig = i;
+      let cut;
+      if (open >= 0 && open < end) {
+        const close = matchParen(src, open);
+        sig = close < 0 ? open : close + 1;
+        cut = skipStatement(src, sig, end);
+      } else {
+        sig = src.indexOf('\n', i) < 0 ? end : src.indexOf('\n', i);
+        cut = sig;
+      }
+      return { decl: { kind: 'fun', signature: src.slice(i, Math.min(sig, end)).trim() }, end: cut };
     }
     if (w === 'companion') {
       const b = src.indexOf('{', i);
@@ -356,8 +406,8 @@ function parseDecl(src, i, limit) {
   const kw = readWordAt(src, i);
   if (!kw) return { decl: null, end: i + 1 };
   if (kw === 'val' || kw === 'var') {
-    const stop = src.indexOf('\n', i);
-    return { decl: { kind: 'prop', raw: src.slice(i, stop < 0 ? end : stop).trim() }, end: stop < 0 ? end : stop };
+    const cut = skipStatement(src, i, end);
+    return { decl: { kind: 'prop', raw: src.slice(i, Math.min(i + 120, cut)).trim() }, end: cut };
   }
   if (kw !== 'class' && kw !== 'interface' && kw !== 'object') {
     const stop = src.indexOf('\n', i);
@@ -365,9 +415,11 @@ function parseDecl(src, i, limit) {
   }
   const isEnum = mods.indexOf('enum') >= 0 && kw === 'class';
   i += kw.length;
+  i = skipTrivia(src, i).i;
   const name = readWordAt(src, i);
   if (!name) return { decl: null, end: i };
   i += name.length;
+  i = skipTrivia(src, i).i;
   let typeParams = null;
   const ag = readAngleGroup(src, i);
   if (ag) { typeParams = ag.text; i = ag.end; }
@@ -383,7 +435,7 @@ function parseDecl(src, i, limit) {
   while (src[i] === ':' ) {
     let j = i + 1;
     let stop = j;
-    while (stop < end && src[stop] !== '{' && src[stop] !== '\n') stop++;
+    while (stop < end && src[stop] !== '{' && src[stop] !== '\n' && src[stop] !== ';') stop++;
     const raw = src.slice(j, stop);
     for (const s of splitTopLevel(raw, ',')) {
       const nm = /^\s*([A-Za-z_$][\w$.]*)/.exec(s);
@@ -516,6 +568,7 @@ export function buildArktsIndex(root) {
   const index = new Map();
   for (const abs of files) {
     const src = readFileSync(abs, 'utf8');
+    if (src.startsWith('// ' + GEN_HEADER)) continue;
     const rel = posix(relative(join(root, 'harmony/entry/src/main/ets'), abs)).replace(/\.(ets|ts)$/, '');
     let m;
     const re = /export\s+(?:declare\s+)?(class|interface|type|enum|function|const|let)\s+([A-Za-z_$][\w$]*)/g;
@@ -561,6 +614,33 @@ export function buildUpstreamIndex(root) {
     }
   }
   return index;
+}
+
+function upstreamEnumInfo(entry) {
+  const members = upstreamEnumMembers(entry);
+  if (!members) return null;
+  const nums = members.filter((m) => /^-?\d+(?:\.\d+)?$/.test(m.value));
+  const numeric = members.length > 0 && nums.length === members.length;
+  return { members, numeric };
+}
+
+function upstreamCompanionConst(entry, member) {
+  let src;
+  try { src = readFileSync(entry.abs, 'utf8'); } catch { return null; }
+  const re = new RegExp('(?:class|object)\\s+' + entry.name + '\\b');
+  const m = re.exec(src);
+  if (!m) return null;
+  const brace = src.indexOf('{', m.index);
+  if (brace < 0) return null;
+  const end = findMatchingBrace(src, brace);
+  const inner = src.slice(brace + 1, end);
+  const cre = new RegExp('(?:const\\s+)?val\\s+' + member + '\\s*(?::\\s*[^=\\n]+)?\\s*=\\s*([^\\n]+)', '');
+  const c = cre.exec(inner);
+  if (!c) return null;
+  const raw = c[1].trim();
+  if (/^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(raw)) return raw.replace(/[fFdDlL]$/, '');
+  if (/^".*"$/.test(raw)) return "'" + raw.slice(1, -1).replace(/'/g, "\\'") + "'";
+  return null;
 }
 
 function upstreamEnumMembers(entry) {
@@ -616,6 +696,7 @@ export function analyze(root) {
   const files = contractFiles(root);
   const parsed = [];
   const genTypes = new Map();
+  const genAll = new Map();
   const duplicates = [];
   for (const abs of files) {
     const rel = posix(relative(root, abs));
@@ -625,20 +706,26 @@ export function analyze(root) {
     parsed.push(file);
     for (const d of file.decls) {
       if (!d.name) continue;
-      if (genTypes.has(d.name)) duplicates.push({ name: d.name, first: genTypes.get(d.name).file, second: rel });
-      genTypes.set(d.name, { name: d.name, file: rel, kind: d.kind });
+      const entry = { name: d.name, file: rel, pkg: file.pkg, kind: d.kind, decl: d };
+      if (genTypes.has(d.name)) {
+        duplicates.push({ name: d.name, first: genTypes.get(d.name).file, second: rel });
+        genAll.get(d.name).push(entry);
+      } else {
+        genTypes.set(d.name, entry);
+        genAll.set(d.name, [entry]);
+      }
     }
   }
   const arkts = buildArktsIndex(root);
   const upstream = buildUpstreamIndex(root);
-  return { root, files: parsed, genTypes, arkts, upstream, duplicates };
+  return { root, files: parsed, genTypes, genAll, arkts, upstream, duplicates };
 }
 
 // ------------------------------------------------------------------ 生成
 
-function relImportPath(fromRel, toRelNoExt) {
-  const fromDir = dirname(fromRel);
-  let rel = posix(relative(fromDir, toRelNoExt));
+function relImportPath(fromOutRel, toOutRelNoExt) {
+  const fromDir = dirname(fromOutRel);
+  let rel = posix(relative(fromDir, toOutRelNoExt));
   if (!rel.startsWith('.')) rel = './' + rel;
   return rel;
 }
@@ -646,20 +733,44 @@ function relImportPath(fromRel, toRelNoExt) {
 function makeFileCtx(model, file) {
   return {
     model, file,
+    outRel: targetRel(file.path),
     fileDecls: new Map(file.decls.filter((d) => d.name).map((d) => [d.name, d])),
     imports: new Map(),
+    badImports: [],
     placeholders: new Map(),
     notes: new Set(),
     widenings: [],
     dropped: [],
+    missingAbstractProps: [],
+    inheritedProps: [],
   };
 }
 
 function ensureImport(fc, name) {
   const other = fc.model.genTypes.get(name);
-  if (other && other.file !== fc.file.path) { fc.imports.set(name, relImportPath(fc.file.path, other.file.replace(/\.kt$/, ''))); return; }
+  if (other) {
+    if (other.file !== fc.file.path) fc.imports.set(name, relImportPath(fc.outRel, targetRel(other.file).replace(/\.ets$/, '')));
+    return;
+  }
+  const all = fc.model.genAll.get(name);
+  if (all && all.length) {
+    const samePkg = all.find((e) => e.pkg === fc.file.pkg);
+    const pick = samePkg || all.find((e) => e.file !== fc.file.path) || all[0];
+    if (pick.file !== fc.file.path) fc.imports.set(name, relImportPath(fc.outRel, targetRel(pick.file).replace(/\.ets$/, '')));
+    return;
+  }
   const a = fc.model.arkts.get(name);
-  if (a) { fc.imports.set(name, relImportPath(fc.file.path, 'entry/src/main/ets/' + a.rel)); }
+  if (a) { fc.imports.set(name, relImportPath(fc.outRel, a.rel)); }
+}
+
+function splitQualified(name) {
+  const segs = name.split('.');
+  if (segs.length === 1) return { key: name, flat: name, nested: false, last: name };
+  const last = segs[segs.length - 1];
+  const before = segs.slice(0, -1);
+  if (before.some((s) => /^[a-z]/.test(s))) return { key: last, flat: last, nested: false, last };
+  const flat = segs.map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('');
+  return { key: flat, flat, nested: true, last, orig: name };
 }
 
 function ensurePlaceholder(fc, name, typeArgs) {
@@ -668,21 +779,37 @@ function ensurePlaceholder(fc, name, typeArgs) {
     if (typeArgs && typeArgs > p.typeArgs) p.typeArgs = typeArgs;
     return p;
   }
-  const up = fc.model.upstream.get(name) || null;
+  const lookupName = arguments[3] || name;
+  const origName = arguments[4] || null;
+  const up = fc.model.upstream.get(lookupName) || null;
   let kind = 'class';
-  if (up && up.kind === 'enum') kind = 'enum';
-  else if (up && up.kind === 'object') kind = 'constobj';
-  const p = { name, kind, upstream: up, typeArgs: typeArgs || 0 };
+  if (up && up.kind === 'enum') {
+    const info = upstreamEnumInfo(up);
+    kind = info && info.numeric ? 'constobj' : 'enum';
+  } else if (up && up.kind === 'object') kind = 'constobj';
+  const p = { name, kind, upstream: up, typeArgs: typeArgs || 0, origName, lookupName };
   fc.placeholders.set(name, p);
   return p;
 }
 
 function resolveRef(fc, name, typeArgs, forValue) {
+  if (PRIM_MAP[name]) return { kind: 'prim', name };
   if (fc.fileDecls.has(name)) return { kind: 'local', name };
   const g = fc.model.genTypes.get(name);
   if (g) {
     if (g.file !== fc.file.path) { if (forValue) ensureImport(fc, name); }
     return { kind: 'gen', name, file: g.file };
+  }
+  const all = fc.model.genAll.get(name);
+  if (all && all.length > 1) {
+    const samePkg = all.find((e) => e.pkg === fc.file.pkg);
+    const sameTop = all.find((e) => e.file.split('/')[6] === fc.file.path.split('/')[6]);
+    const pick = samePkg || sameTop || all[0];
+    if (pick.file !== fc.file.path) {
+      if (forValue) ensureImport(fc, name);
+      fc.notes.add('重名类型 ' + name + ' 跨文件出现 ' + all.length + ' 次，此处取 ' + pick.file);
+    }
+    return { kind: 'gen', name, file: pick.file };
   }
   const a = fc.model.arkts.get(name);
   if (a) {
@@ -695,6 +822,32 @@ function resolveRef(fc, name, typeArgs, forValue) {
   const p = ensurePlaceholder(fc, name, typeArgs);
   if (p.kind === 'enum' || p.kind === 'constobj') return { kind: p.kind === 'constobj' ? 'number' : 'string', name, placeholder: true };
   return { kind: 'placeholderClass', name };
+}
+
+function resolveRef2(fc, rawName, typeArgs, forValue) {
+  const info = splitQualified(rawName);
+  if (!info.nested) {
+    const r = resolveRef(fc, info.key, typeArgs, forValue);
+    r.outName = info.key;
+    return r;
+  }
+  const flat = info.flat;
+  if (fc.fileDecls.has(flat)) return { kind: 'local', name: flat, outName: flat };
+  const g = fc.model.genTypes.get(flat);
+  if (g) {
+    if (g.file !== fc.file.path && forValue) ensureImport(fc, flat);
+    return { kind: 'gen', name: flat, file: g.file, outName: flat };
+  }
+  const a = fc.model.arkts.get(flat);
+  if (a) {
+    if (a.constNs) return { kind: 'string', name: flat, outName: flat };
+    if (forValue) ensureImport(fc, flat);
+    return { kind: 'class', name: flat, from: a.rel, instantiable: a.instantiable, outName: flat };
+  }
+  const p = ensurePlaceholder(fc, flat, typeArgs, info.last);
+  if (p.kind === 'enum') return { kind: 'string', name: flat, placeholder: true, outName: flat };
+  if (p.kind === 'constobj') return { kind: 'number', name: flat, placeholder: true, outName: flat };
+  return { kind: 'placeholderClass', name: flat, outName: flat };
 }
 
 function emitType(t, fc) {
@@ -716,15 +869,574 @@ function emitType(t, fc) {
     else if (MAP_TYPES.has(base)) out = 'Map<' + emitType(t.args[0] || { kind: 'prim', name: 'Any' }, fc) + ', ' + emitType(t.args[1] || { kind: 'prim', name: 'Any' }, fc) + '>';
     else if (base === 'Pair' && t.args.length === 2) out = '[' + emitType(t.args[0], fc) + ', ' + emitType(t.args[1], fc) + ']';
     else {
-      const r = resolveRef(fc, base, t.args.length, false);
+      const r = resolveRef2(fc, base, t.args.length, false);
       if (r.kind === 'string' || r.kind === 'number') out = r.kind === 'number' ? 'number' : 'string';
       else {
-        out = r.name;
-        if (r.kind === 'class' && r.from && fc.imports) fc.imports.set(r.name, relImportPath(fc.file.path, 'entry/src/main/ets/' + r.from));
+        out = r.outName || r.name;
+        if (r.kind === 'class' && r.from) fc.imports.set(r.name, relImportPath(fc.outRel, r.from));
         if (t.args.length) out += '<' + t.args.map((a) => emitType(a, fc)).join(', ') + '>';
       }
     }
   }
   if (t.nullable) return out + ' | null';
   return out;
+}
+
+// ------------------------------------------------------------------ 默认值
+
+const COLOR_CONST = {
+  Black: '#000000', White: '#ffffff', Transparent: '#00000000', Red: '#ff0000', Green: '#00ff00',
+  Blue: '#0000ff', Yellow: '#ffff00', Cyan: '#00ffff', Magenta: '#ff00ff', Gray: '#888888',
+  DarkGray: '#444444', LightGray: '#cccccc',
+};
+
+function stripTrailingComment(raw) {
+  let inStr = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '"' && raw[i - 1] !== '\\') inStr = !inStr;
+    if (!inStr && c === '/' && raw[i + 1] === '/') return raw.slice(0, i).trim();
+    if (!inStr && c === '/' && raw[i + 1] === '*') return raw.slice(0, i).trim();
+  }
+  return raw.trim();
+}
+
+function enumEntryValue(d, entry) {
+  if (entry.args) {
+    const m = /^\s*"([^"]*)"/.exec(entry.args);
+    if (m) return m[1];
+  }
+  return camelLower(entry.name);
+}
+
+function findDecl(fc, name) {
+  if (fc.fileDecls.has(name)) return { decl: fc.fileDecls.get(name), local: true };
+  const g = fc.model.genTypes.get(name);
+  if (g) return { decl: g.decl, local: false, file: g.file };
+  const all = fc.model.genAll.get(name);
+  if (all && all.length) {
+    const pick = all.find((e) => e.pkg === fc.file.pkg) || all[0];
+    return { decl: pick.decl, local: false, file: pick.file };
+  }
+  return null;
+}
+
+function typeDefault(t, fc) {
+  if (!t) return 'null';
+  if (t.nullable) return 'null';
+  if (t.kind === 'fn') return 'null';
+  if (t.kind === 'prim') {
+    const m = PRIM_MAP[t.name];
+    if (m === 'boolean') return 'false';
+    if (m === 'number') return '0';
+    if (m === 'string') return "''";
+    return 'null';
+  }
+  if (t.kind === 'named') {
+    const base = t.name;
+    if (PRIM_MAP[base]) {
+      const m = PRIM_MAP[base];
+      return m === 'boolean' ? 'false' : m === 'number' ? '0' : m === 'string' ? "''" : 'null';
+    }
+    if (LIST_ONLY.has(base)) return '[]';
+    if (SET_TYPES.has(base)) return 'new Set<' + emitType(t.args[0] || { kind: 'prim', name: 'Any' }, fc) + '>()';
+    if (MAP_TYPES.has(base)) return 'new Map<' + emitType(t.args[0] || { kind: 'prim', name: 'Any' }, fc) + ', ' + emitType(t.args[1] || { kind: 'prim', name: 'Any' }, fc) + '>()';
+    if (base === 'Pair') return null;
+    const r = resolveRef2(fc, base, t.args.length, false);
+    const rn = r.outName || base;
+    if (r.kind === 'string') return "''";
+    if (r.kind === 'number') return '0';
+    if (r.kind === 'placeholderClass') return 'new ' + rn + '()';
+    if (r.kind === 'local' || r.kind === 'gen') {
+      const found = findDecl(fc, base);
+      if (!found) return null;
+      const d = found.decl;
+      if (d.kind === 'enum') {
+        const first = d.entries && d.entries[0];
+        return first ? "'" + enumEntryValue(d, first) + "'" : null;
+      }
+      if (d.kind === 'interface') return null;
+      if (d.kind === 'class') {
+        if (!found.local) ensureImport(fc, base);
+        return 'new ' + base + '()';
+      }
+      return null;
+    }
+    if (r.kind === 'class') {
+      if (!r.instantiable) return null;
+      ensureImport(fc, base);
+      return 'new ' + base + '()';
+    }
+    return null;
+  }
+  return null;
+}
+
+function emitDefault(raw, ast, fc) {
+  let s = stripTrailingComment(String(raw || '').trim());
+  if (!s) return null;
+  if (s === 'null') return 'null';
+  if (s === 'true' || s === 'false') return s;
+  if (/^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(s)) return s.replace(/[fFdDlL]$/, '');
+  if (/^0x[0-9a-fA-F]+[lL]?$/.test(s)) return s.replace(/[lL]$/, '');
+  if (/^".*"$/.test(s)) {
+    const body = s.slice(1, -1);
+    if (body.indexOf("'") < 0) return "'" + body + "'";
+    return s;
+  }
+
+  let m = /^(persistentListOf|emptyList|listOf|arrayListOf|mutableListOf|listOfNotNull)\s*(?:<[^<>]*>)?\s*\(([\s\S]*)\)$/.exec(s);
+  if (m) {
+    const args = splitTopLevel(m[2], ',').map((a) => a.trim()).filter(Boolean);
+    const conv = args.map((a) => emitDefault(a, ast, fc));
+    if (conv.every((x) => x != null)) return '[' + conv.join(', ') + ']';
+    return '[]';
+  }
+  m = /^(persistentSetOf|emptySet|setOf|mutableSetOf|hashSetOf)\s*(?:<[^<>]*>)?\s*\(([\s\S]*)\)$/.exec(s);
+  if (m) {
+    const inner = ast && ast.kind === 'named' && ast.args.length ? emitType(ast.args[0], fc) : 'Object';
+    const args = splitTopLevel(m[2], ',').map((a) => a.trim()).filter(Boolean);
+    const conv = args.map((a) => emitDefault(a, ast, fc));
+    if (conv.every((x) => x != null) && conv.length) return 'new Set<' + inner + '>([' + conv.join(', ') + '])';
+    return 'new Set<' + inner + '>()';
+  }
+  m = /^(persistentMapOf|emptyMap|mapOf|mutableMapOf|hashMapOf)\s*(?:<[^<>]*>)?\s*\(([\s\S]*)\)$/.exec(s);
+  if (m) {
+    const kt = ast && ast.kind === 'named' && ast.args.length > 1 ? emitType(ast.args[0], fc) : 'Object';
+    const vt = ast && ast.kind === 'named' && ast.args.length > 1 ? emitType(ast.args[1], fc) : 'Object';
+    if (!m[2].trim()) return 'new Map<' + kt + ', ' + vt + '>()';
+    return null;
+  }
+
+  let mm = /^(.+?)\s+to\s+(.+)$/.exec(s);
+  if (mm && findTopLevelEq(s) < 0 && s.indexOf('(') < 0) {
+    const a = emitDefault(mm[1], ast, fc);
+    const b = emitDefault(mm[2], ast, fc);
+    if (a != null && b != null) return '[' + a + ', ' + b + ']';
+    return null;
+  }
+  if (s.indexOf('Color.') === 0) {
+    const key = s.slice(6);
+    if (COLOR_CONST[key]) return "'" + COLOR_CONST[key] + "'";
+    return null;
+  }
+
+  // 点链：值位置引用常量（A.B / A.B.storageValue / 嵌套类型 A.B.C）
+  if (/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$/.test(s)) {
+    return emitValueChain(s.split('.'), fc);
+  }
+
+  // 构造调用：Name(args)
+  m = /^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)$/.exec(s);
+  if (m) {
+    const name = m[1];
+    const found = findDecl(fc, name);
+    if (found && found.decl.kind === 'class') {
+      const args = splitTopLevel(m[2], ',').map((a) => a.trim()).filter(Boolean);
+      const conv = args.map((a) => emitDefault(a, ast, fc));
+      if (!conv.every((x) => x != null)) return null;
+      if (!found.local) ensureImport(fc, name);
+      return 'new ' + name + '(' + conv.join(', ') + ')';
+    }
+    const a = fc.model.arkts.get(name);
+    if (a && a.kind === 'class') {
+      const args = splitTopLevel(m[2], ',').map((x) => x.trim()).filter(Boolean);
+      if (!args.length) { ensureImport(fc, name); return 'new ' + name + '()'; }
+      return null;
+    }
+    return null;
+  }
+  return null;
+}
+
+function markUsedMember(fc, name, member) {
+  const p = fc.placeholders.get(name);
+  if (!p) return;
+  if (!p.usedMembers) p.usedMembers = new Set();
+  p.usedMembers.add(member);
+}
+
+function emitValueChain(segs, fc) {
+  // 1) 前缀逐级变长，找最长的「已知类型」前缀；剩余段是成员访问
+  for (let n = segs.length - 1; n >= 1; n--) {
+    const typeName = segs.slice(0, n).join('.');
+    const trail = segs.slice(n);
+    const info = splitQualified(typeName);
+    const found = findDecl(fc, info.key) || (info.nested ? findDecl(fc, info.flat) : null);
+    if (found && found.decl.kind === 'enum') {
+      const e = (found.decl.entries || []).find((x) => x.name === trail[0]);
+      if (!e) continue;
+      if (trail.length === 1) return "'" + enumEntryValue(found.decl, e) + "'";
+      if (trail.length === 2 && trail[1] === 'storageValue') {
+        fc.notes.add('storageValue 访问内联为枚举字面量');
+        return "'" + enumEntryValue(found.decl, e) + "'";
+      }
+      continue;
+    }
+    if (found && found.decl.kind === 'interface' && trail.length === 1) {
+      const c = (found.decl.members || []).find((x) => (x.kind === 'object' || x.kind === 'class') && x.name === trail[0]);
+      if (c && c.kind === 'object') return "{ kind: '" + camelLower(trail[0]) + "' }";
+      continue;
+    }
+    const a = fc.model.arkts.get(info.nested ? info.flat : info.key);
+    if (a) {
+      ensureImport(fc, a.name);
+      if (trail.length === 1) return a.name + '.' + trail[0];
+      if (trail.length === 2 && trail[1] === 'storageValue') {
+        fc.notes.add('storageValue 访问内联为常量值');
+        return a.name + '.' + trail[0];
+      }
+      continue;
+    }
+    const upName = info.nested ? info.last : info.key;
+    const up = fc.model.upstream.get(upName);
+    if (up && (up.kind === 'enum' || up.kind === 'object')) {
+      const p = ensurePlaceholder(fc, info.flat, 0, upName, info.nested ? typeName : null);
+      if (trail.length === 1) {
+        markUsedMember(fc, p.name, trail[0]);
+        return p.name + '.' + trail[0];
+      }
+      if (trail.length === 2 && trail[1] === 'storageValue') {
+        markUsedMember(fc, p.name, trail[0]);
+        fc.notes.add('storageValue 访问内联为常量值（' + typeName + '）');
+        return p.name + '.' + trail[0];
+      }
+      continue;
+    }
+    if (up && trail.length === 1) {
+      const lit = upstreamCompanionConst(up, trail[0]);
+      if (lit != null) {
+        fc.notes.add('companion 常量已内联：' + upName + '.' + trail[0]);
+        return lit;
+      }
+    }
+  }
+  return null;
+}
+
+function kdocLines(doc, indent) {
+  const out = [];
+  const body = String(doc || '').trim();
+  if (!body) return out;
+  if (body.indexOf('\n') < 0) { out.push(indent + body); return out; }
+  for (const line of body.split('\n')) {
+    const t = line.trim();
+    if (t === '/**') out.push(indent + '/**');
+    else if (t === '*/' || t === '**/') out.push(indent + ' */');
+    else out.push(indent + ' * ' + t.replace(/^\*\s?/, ''));
+  }
+  return out;
+}
+
+function emitInterfaceField(p, fc) {
+  return p.name + ': ' + emitType(p.type, fc) + ';';
+}
+
+function emitFieldLine(p, fc) {
+  const typeText = emitType(p.type, fc);
+  let def = null;
+  if (p.defaultRaw != null) def = emitDefault(p.defaultRaw, p.type, fc);
+  if (def == null) {
+    const d = typeDefault(p.type, fc);
+    if (d == null) {
+      fc.widenings.push({ file: fc.file.path, field: p.name, type: typeText, defaultRaw: p.defaultRaw });
+      return p.name + ': ' + typeText + ' | null = null;';
+    }
+    def = d;
+  }
+  return p.name + ': ' + typeText + ' = ' + def + ';';
+}
+
+// ------------------------------------------------------------------ 声明输出
+
+function emitClass(d, fc) {
+  const out = [...kdocLines(d.doc, '')];
+  out.push('export class ' + d.name + (d.typeParams ? '<' + d.typeParams + '>' : '') + ' {');
+  for (const p of d.params) {
+    for (const doc of p.docs || []) out.push(...kdocLines(doc, '  '));
+    out.push('  ' + emitFieldLine(p, fc));
+  }
+  for (const mm of d.members || []) {
+    if (mm.kind === 'fun') fc.dropped.push({ file: fc.file.path, what: d.name + ' :: ' + mm.signature });
+  }
+  out.push('}');
+  return out;
+}
+
+function emitSealed(d, fc) {
+  const cases = (d.members || []).filter((x) => x.kind === 'class' || x.kind === 'object');
+  const props = (d.members || []).filter((x) => x.kind === 'prop');
+  for (const mm of d.members || []) {
+    if (mm.kind === 'fun') fc.dropped.push({ file: fc.file.path, what: d.name + ' :: ' + mm.signature });
+    if (mm.kind === 'companion') fc.dropped.push({ file: fc.file.path, what: d.name + ' :: companion object' });
+  }
+  const out = [...kdocLines(d.doc, '')];
+  if (!cases.length) {
+    out.push('// 上游 sealed interface ' + d.name + ' 无 data 成员（纯标记类型），ArkTS 侧未生成');
+    return out;
+  }
+  const names = [];
+  for (const c of cases) {
+    const iface = d.name + c.name;
+    names.push(iface);
+    const kindVal = camelLower(c.name);
+    for (const mm of c.members || []) {
+      if (mm.kind === 'fun') fc.dropped.push({ file: fc.file.path, what: iface + ' :: ' + mm.signature });
+    }
+    out.push(...kdocLines(c.doc, ''));
+    out.push('export interface ' + iface + ' {');
+    out.push("  kind: '" + kindVal + "';");
+    const caseProps = c.kind === 'object' ? [] : (c.params || []);
+    for (const p of caseProps) {
+      for (const doc of p.docs || []) out.push(...kdocLines(doc, '  '));
+      if (p.name === 'kind') {
+        fc.notes.add('上游字段 kind 与判别字段冲突，重命名为 kindValue（' + iface + '）');
+        out.push('  kindValue: ' + emitType(p.type, fc) + ';');
+      } else {
+        out.push('  ' + emitInterfaceField(p, fc));
+      }
+    }
+    for (const ap of props) {
+      const has = caseProps.some((x) => x.name === ap.name);
+      if (!has) {
+        fc.inheritedProps.push({ file: fc.file.path, iface, prop: ap.name });
+        out.push('  // 继承自 ' + d.name + ' 的抽象属性（上游在 case body 里 override）');
+        out.push('  ' + ap.name + ': ' + emitType(ap.type, fc) + ';');
+      }
+    }
+    out.push('}');
+  }
+  out.push('export type ' + d.name + ' = ' + names.join(' | ') + ';');
+  return out;
+}
+
+function emitEnum(d, fc) {
+  const out = [...kdocLines(d.doc, '')];
+  const entries = d.entries || [];
+  if (!entries.length) { fc.notes.add('enum class ' + d.name + ' 没有成员，未生成'); return out; }
+  const values = entries.map((e) => enumEntryValue(d, e));
+  out.push('export type ' + d.name + ' = ' + values.map((v) => "'" + v + "'").join(' | ') + ';');
+  out.push('export const ' + d.name + 'Map: Record<string, ' + d.name + '> = {');
+  for (let i = 0; i < entries.length; i++) out.push('  ' + entries[i].name + ": '" + values[i] + "',");
+  out.push('};');
+  return out;
+}
+
+function emitPlaceholders(fc) {
+  if (!fc.placeholders.size) return [];
+  const out = ['', '// ===== 占位（TODO: 待上游对齐）====='];
+  for (const p of fc.placeholders.values()) {
+    const upDesc = p.upstream ? p.upstream.rel + '（' + p.upstream.kind + '）' : '上游未找到定义';
+    const flatNote = p.origName && p.origName !== p.name ? '，上游嵌套类型 ' + p.origName + ' 扁平化为 ' + p.name : '';
+    out.push('// TODO: 待上游对齐 — ' + upDesc + ' 尚未移植到 ArkTS，此处为最小占位' + flatNote);
+    if (p.kind === 'enum') {
+      const members = p.upstream ? upstreamEnumMembers(p.upstream) : null;
+      const list = members && members.length ? members : [{ name: 'UNKNOWN', value: '' }];
+      if (p.usedMembers) {
+        for (const name of p.usedMembers) {
+          if (!list.some((x) => x.name === name)) list.push({ name, value: camelLower(name) });
+        }
+      }
+      out.push('export class ' + p.name + ' {');
+      for (const m of list) out.push('  static readonly ' + m.name + ": string = '" + m.value + "';");
+      out.push('}');
+    } else if (p.kind === 'constobj') {
+      const consts = p.upstream ? upstreamObjectConsts(p.upstream) : null;
+      const list = consts && consts.length ? consts : [{ name: 'UNKNOWN', type: 'number', value: '0' }];
+      if (p.usedMembers) {
+        for (const name of p.usedMembers) {
+          if (!list.some((x) => x.name === name)) list.push({ name, type: 'number', value: '0' });
+        }
+      }
+      out.push('export class ' + p.name + ' {');
+      for (const c of list) out.push('  static readonly ' + c.name + ': ' + c.type + ' = ' + c.value + ';');
+      out.push('}');
+    } else {
+      const tp = p.typeArgs > 0 ? '<' + Array.from({ length: p.typeArgs }, (_v, i) => 'T' + i).join(', ') + '>' : '';
+      out.push('export class ' + p.name + tp + ' {');
+      out.push('}');
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ 文件级输出
+
+export function targetRel(contractRel) {
+  const marker = 'io/legado/app/';
+  const idx = contractRel.indexOf(marker);
+  const tail = idx >= 0 ? contractRel.slice(idx + marker.length) : contractRel;
+  return tail.replace(/\.kt$/, '.ets');
+}
+
+export function renderFile(model, file) {
+  const fc = makeFileCtx(model, file);
+  const body = [];
+  for (const d of file.decls) {
+    if (d.kind === 'class') body.push(...emitClass(d, fc), '');
+    else if (d.kind === 'interface') body.push(...emitSealed(d, fc), '');
+    else if (d.kind === 'enum') body.push(...emitEnum(d, fc), '');
+    else if (d.kind === 'object') fc.dropped.push({ file: file.path, what: 'object ' + d.name });
+    else if (d.kind === 'fun') fc.dropped.push({ file: file.path, what: '顶层 ' + d.signature });
+    else if (d.kind === 'prop') fc.dropped.push({ file: file.path, what: '顶层 ' + d.raw });
+    else if (d.kind === 'companion') fc.dropped.push({ file: file.path, what: 'companion object' });
+    else if (d.kind === 'other') fc.dropped.push({ file: file.path, what: '未识别声明 ' + d.raw });
+  }
+  const header = ['// ' + GEN_HEADER, '// 上游：' + file.path];
+  for (const n of [...fc.notes].sort()) header.push('// TODO: 待上游对齐 — ' + n);
+  if (fc.placeholders.size) {
+    header.push('// TODO: 待上游对齐 — 占位类型 ' + fc.placeholders.size + ' 个：' + [...fc.placeholders.keys()].join(', '));
+  }
+  if (fc.widenings.length) {
+    header.push('// TODO: 待上游对齐 — ' + fc.widenings.length + ' 个字段宽松为可空（上游无默认值，ArkTS 无法安全构造）');
+  }
+  const etsRoot = join(model.root, 'harmony/entry/src/main/ets');
+  const selfDir = dirname(fc.outRel);
+  const okImports = new Map();
+  const outSet = model.outputRelSet || new Set();
+  for (const [name, from] of fc.imports) {
+    const absTarget = resolve(etsRoot, join(selfDir, from));
+    const relNoExt = posix(relative(etsRoot, absTarget));
+    const ok = outSet.has(relNoExt) || existsSync(absTarget + '.ets') || existsSync(absTarget + '.ts') || existsSync(absTarget + '.d.ets');
+    if (ok) okImports.set(name, from);
+    else fc.badImports.push({ name, from, resolved: absTarget });
+  }
+  fc.imports = okImports;
+  const byFrom = new Map();
+  for (const [name, from] of fc.imports) {
+    if (!byFrom.has(from)) byFrom.set(from, []);
+    byFrom.get(from).push(name);
+  }
+  const importLines = [...byFrom.keys()].sort().map((from) => 'import { ' + byFrom.get(from).sort().join(', ') + " } from '" + from + "';");
+  const parts = [header.join('\n')];
+  if (importLines.length) parts.push(importLines.join('\n'));
+  const bodyText = body.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (bodyText) parts.push(bodyText);
+  const ph = emitPlaceholders(fc);
+  if (ph.length) parts.push(ph.join('\n').trim());
+  return {
+    content: parts.join('\n\n') + '\n',
+    fc,
+  };
+}
+
+export function analyzeAndRender(root) {
+  const model = analyze(root);
+  model.outputRelSet = new Set(model.files.map((f) => targetRel(f.path).replace(/\.ets$/, '')));
+  const out = [];
+  for (const file of model.files) {
+    const r = renderFile(model, file);
+    out.push({ file, rel: targetRel(file.path), content: r.content, fc: r.fc });
+  }
+  return { model, outputs: out };
+}
+
+function parseArgs(argv) {
+  const args = { root: process.cwd(), out: null, dryRun: false, json: false, quiet: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--root') args.root = argv[++i];
+    else if (a === '--out') args.out = argv[++i];
+    else if (a === '--dry-run') args.dryRun = true;
+    else if (a === '--json') args.json = true;
+    else if (a === '--quiet') args.quiet = true;
+    else if (a === '-h' || a === '--help') args.help = true;
+  }
+  return args;
+}
+
+export function runAnalyze(opts) {
+  const root = resolve(opts.root || process.cwd());
+  const outDir = resolve(root, opts.out || '.refs/ui-contracts');
+  const { model, outputs } = analyzeAndRender(root);
+  const stats = {
+    contracts: model.files.length,
+    written: [], unchanged: [], skippedExisting: [],
+    classes: 0, sealed: 0, enums: 0, fields: 0,
+    placeholders: {}, widenings: [], dropped: [], missingAbstractProps: [], inheritedProps: [], badImports: [], notes: {}, duplicates: model.duplicates,
+  };
+  const writes = [];
+  for (const o of outputs) {
+    const target = join(outDir, o.rel);
+    for (const d of o.file.decls) {
+      if (d.kind === 'class') { stats.classes++; stats.fields += d.params.length; }
+      else if (d.kind === 'interface') {
+        stats.sealed++;
+        for (const c of d.members || []) {
+          if (c.kind === 'class') stats.fields += (c.params || []).length;
+        }
+      } else if (d.kind === 'enum') stats.enums++;
+    }
+    for (const name of o.fc.placeholders.keys()) {
+      stats.placeholders[name] = (stats.placeholders[name] || 0) + 1;
+    }
+    stats.widenings.push(...o.fc.widenings);
+    stats.dropped.push(...o.fc.dropped);
+    stats.missingAbstractProps.push(...o.fc.missingAbstractProps);
+    stats.inheritedProps = (stats.inheritedProps || []).concat(o.fc.inheritedProps);
+    for (const bi of o.fc.badImports) stats.badImports.push({ file: o.rel, name: bi.name, from: bi.from });
+    for (const n of o.fc.notes) stats.notes[n] = (stats.notes[n] || 0) + 1;
+    if (existsSync(target)) {
+      const old = readFileSync(target, 'utf8');
+      if (!old.startsWith('// ' + GEN_HEADER)) { stats.skippedExisting.push(o.rel); continue; }
+      if (old === o.content) { stats.unchanged.push(o.rel); continue; }
+    }
+    writes.push({ target, content: o.content, rel: o.rel });
+  }
+  if (!opts.dryRun) {
+    for (const w of writes) {
+      mkdirSync(dirname(w.target), { recursive: true });
+      writeFileSync(w.target, w.content);
+      stats.written.push(w.rel);
+    }
+  } else {
+    stats.written = writes.map((w) => w.rel);
+  }
+  const reportPath = join(root, 'harmony/scripts/ui/ui-contract-report.json');
+  if (!opts.dryRun) {
+    mkdirSync(dirname(reportPath), { recursive: true });
+    writeFileSync(reportPath, JSON.stringify({
+      contracts: outputs.map((o) => ({ source: o.file.path, target: o.rel, placeholders: [...o.fc.placeholders.keys()], widenings: o.fc.widenings, dropped: o.fc.dropped, notes: [...o.fc.notes] })),
+      stats,
+    }, null, 2));
+  }
+  return { stats, reportPath, root, outDir };
+}
+
+const USAGE = [
+  '用法：node harmony/scripts/ui/analyze-ui-contract.mjs [--root <repo>] [--out <dir>] [--dry-run] [--json]',
+  '  --root <dir>   仓库根（默认 cwd）',
+  '  --out <dir>    输出根（相对 root，默认 .refs/ui-contracts，源码树外）',
+  '  --dry-run      只统计不写文件',
+  '  --json         stdout 输出 JSON 统计',
+].join('\n');
+
+export function main(argv) {
+  const args = parseArgs(argv || process.argv.slice(2));
+  if (args.help) { console.log(USAGE); return 0; }
+  const { stats, reportPath } = runAnalyze(args);
+  if (args.json) { console.log(JSON.stringify(stats, null, 2)); return 0; }
+  if (args.quiet) return 0;
+  const phNames = Object.keys(stats.placeholders);
+  console.log('契约文件: ' + stats.contracts);
+  console.log('写入: ' + stats.written.length + '，未变: ' + stats.unchanged.length + '，跳过（已存在且非生成物）: ' + stats.skippedExisting.length);
+  if (stats.skippedExisting.length) console.log('  跳过: ' + stats.skippedExisting.join(', '));
+  console.log('data class: ' + stats.classes + '，sealed interface: ' + stats.sealed + '，enum: ' + stats.enums + '，字段: ' + stats.fields);
+  console.log('占位类型: ' + phNames.length + '（' + Object.values(stats.placeholders).reduce((a, b) => a + b, 0) + ' 处）');
+  console.log('宽松为可空: ' + stats.widenings.length + '，丢弃成员: ' + stats.dropped.length + '，抽象属性缺失: ' + stats.missingAbstractProps.length);
+  console.log('重复类型名: ' + stats.duplicates.length);
+  if (stats.badImports.length) console.log('坏 import: ' + stats.badImports.length + '（目标不存在，已丢弃）');
+  console.log('报告: ' + reportPath);
+  return 0;
+}
+
+const isMain = (() => {
+  try {
+    const entry = process.argv[1] || '';
+    return entry.endsWith('analyze-ui-contract.mjs');
+  } catch { return false; }
+})();
+
+if (isMain) {
+  process.exitCode = main(process.argv.slice(2));
 }

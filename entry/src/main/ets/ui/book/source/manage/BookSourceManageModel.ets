@@ -19,10 +19,10 @@
  *  - 校验（BookSourceCheckService）、网络导入、二维码导入、上传直链都需要本端未接入的子系统，
  *    本模型不提供（界面按占位渲染，见 BookSourceManageView 文件头）。
  */
-import { BookSource } from '../../../data/entities/BookSource';
-import { BookSourceGroup, BookSourceRepository } from '../../../data/repository/BookSourceRepository';
-import { getSubDomainOrNull } from '../../../service/source/BookSourceUtils';
-import { BookSourceImport, BookSourceImportResult } from '../../../service/BookSourceImport';
+import { BookSource } from '../../../../data/entities/BookSource';
+import { BookSourceGroup, BookSourceRepository } from '../../../../data/repository/BookSourceRepository';
+import { getSubDomainOrNull } from '../../../../service/source/BookSourceUtils';
+import { BookSourceImport, BookSourceImportResult } from '../../../../service/BookSourceImport';
 
 /** 上游 BookSourceSort 枚举 */
 export class BookSourceSort {
@@ -49,7 +49,7 @@ export class BookSourceRow {
   /** true = 分组标题行（按域名分组时插入） */
   isHeader: boolean = false;
   title: string = '';
-  source: BookSource | null = null;
+  source: BookSource = new BookSource();
   domain: string = '';
 }
 
@@ -230,6 +230,12 @@ export class BookSourceManageModel {
       return a.bookSourceName < b.bookSourceName ? -1 : (a.bookSourceName > b.bookSourceName ? 1 : 0);
     }
     return a.customOrder - b.customOrder;
+  }
+
+  /** 二级域名（按域名分组用）；取不到归 "#"（上游 sortFor 的 byDomain 分支同口径） */
+  static domainOf(source: BookSource): string {
+    const domain: string | null = getSubDomainOrNull(source.bookSourceUrl);
+    return domain === null ? '#' : domain;
   }
 
   /** 上游 displayName：过滤名 -> 界面文案 */

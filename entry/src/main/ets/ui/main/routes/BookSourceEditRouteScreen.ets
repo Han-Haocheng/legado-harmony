@@ -1,22 +1,20 @@
-import { ReadTheme } from '../../../common/Constants';
-import { BookSourceEditView } from '../../../view/BookSourceEditView';
+import { BookSourceRouteScreen } from '../../book/source/BookSourceRouteScreen';
 
 /**
- * 书源编辑。上游：MainRouteBookSourceEdit → ui/book/source/edit/BookSourceEditActivity
+ * 书源编辑。上游：MainRouteBookSourceEdit → ui/book/source/edit/BookSourceEditScreen
  *
- * sourceUrl 为空表示新建，与上游 MainRouteBookSourceEdit(sourceUrl: String? = null) 一致。
+ * BookSourceRouteScreen 的 initialPage=1 表示直接进编辑页，sourceUrl 为空即新建。
  */
 @Component
 export struct BookSourceEditRouteScreen {
-  @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop sourceUrl: string = '';
   onBack: () => void = () => {};
 
   build() {
-    BookSourceEditView({
-      theme: this.theme,
+    BookSourceRouteScreen({
+      initialPage: 1,
       sourceUrl: this.sourceUrl,
-      onBack: () => {
+      onExit: () => {
         this.onBack();
       }
     })

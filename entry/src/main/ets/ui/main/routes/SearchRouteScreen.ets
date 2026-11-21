@@ -1,26 +1,25 @@
-import { ReadTheme } from '../../../common/Constants';
-import { SourceSearchView } from '../../../view/SourceSearchView';
+import { BookSearchRouteScreen } from '../../book/search/BookSearchRouteScreen';
 
 /**
- * 搜书（用书源在线搜）。上游：MainRouteSearch → ui/book/search/SearchActivity
+ * 搜书。上游：MainRouteSearch → ui/book/search/SearchScreen
  *
- * 上游归属 ui/book/search；本波次先作为导航栈里的目的地挂在这里。
- * 「加入书架」成功后：提示书名、请求书架重读、退回栈上一层 —— 与旧单页
- * onSourceBookAdded 的行为一致（写库在搜书页里，宿主只负责收尾）。
+ * 实现已迁到 ui/book/search/**（上游同构结构）。本壳只负责把导航回调转成页面入参。
  */
 @Component
 export struct SearchRouteScreen {
-  @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  @Prop initialKeyword: string = '';
+  @Prop initialScopeRaw: string = '';
   onBack: () => void = () => {};
   onBookAdded: (bookName: string) => void = () => {};
 
   build() {
-    SourceSearchView({
-      theme: this.theme,
+    BookSearchRouteScreen({
+      initialKeyword: this.initialKeyword,
+      initialScopeRaw: this.initialScopeRaw,
       onBack: () => {
         this.onBack();
       },
-      onAdded: (bookName: string) => {
+      onBookAdded: (bookName: string) => {
         this.onBookAdded(bookName);
       }
     })

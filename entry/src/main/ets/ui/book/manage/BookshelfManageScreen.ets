@@ -1,0 +1,516 @@
+import { Book } from '../../../data/entities/Book';
+import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
+import { Logger } from '../../../utils/AppLog';
+import { BookshelfManageController } from './BookshelfManageController';
+import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
+
+/**
+ * 书架管理页。上游：ui/book/manage/BookshelfManageScreen.kt（1,803 行）
+ * + BookshelfManageScreenViewModel.kt（1,128 行）
+ *
+ * 页面结构（与上游顶部栏 / 底部批量操作条对应）：
+ *   - 顶栏：返回、标题「书架管理」、分组筛选（按分组筛选 / 全选 / 反选 / 清除选择）；
+ *   - 列表：每行封面占位 + 书名 + 作者 + 最新章节 + 进度，点按切换选中；
+ *   - 底部批量条：移入分组、删除、导出设置、换源；
+ *   - 弹层：分组选择、导出设置（导出格式 / 编码 / 文件名模板 / 是否用替换 / 是否并行）。
+ *
+ * 能力边界（真实状态，见 BookshelfManageController 文件头）：
+ *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写；
+ *   未移植：缓存/下载、批量换源、导出执行、删除源文件 —— 入口保留，点击给出明确提示。
+ * 上游的分组内排序切换（MoveBookOrder）属于「手动排序」，需要 Book.order 写回接口，
+ * 本端 BookRepository 只有整本 update；本轮不做，避免写坏 order，已在 README 记为遗留。
+ */
+@Component
+export struct BookshelfManageScreen {
+  @State uiState: BookshelfManageUiState = new BookshelfManageUiState();
+  /** 0 无 / 1 分组选择 / 2 导出设置 */
+  @State sheet: number = 0;
+  @State busy: boolean = false;
+  @State exportSettings: BookExportSettings = new BookExportSettings();
+
+  onBack: () => void = () => {};
+  /** 进入时的分组筛选（-1 = 全部；0 = 未分组；>0 = 自定义分组） */
+  initialGroupId: number = -1;
+
+  private controller: BookshelfManageController = new BookshelfManageController();
+
+  aboutToAppear(): void {
+    this.reload();
+  }
+
+  private async reload(): Promise<void> {
+    this.busy = true;
+    try {
+      await this.controller.load();
+      if (this.initialGroupId !== -1) {
+        await this.controller.changeGroup(this.initialGroupId);
+        this.initialGroupId = -1;
+      }
+      this.syncState();
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private syncState(): void {
+    this.uiState = this.controller.state;
+    this.uiState.selectedBookUrls = this.controller.state.selectedBookUrls.slice();
+    this.uiState.selectedBooks = this.controller.state.selectedBooks.slice();
+    this.uiState.books = this.controller.state.books.slice();
+    this.uiState.groupList = this.controller.state.groupList.slice();
+    this.exportSettings = this.controller.exportSettings();
+  }
+
+  private toast(message: string): void {
+    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2200 });
+  }
+
+  private selectedCount(): number {
+    return this.uiState.selectedBookUrls.length;
+  }
+
+  private isSelected(book: Book): boolean {
+    return this.uiState.selectedBookUrls.indexOf(book.bookUrl) >= 0;
+  }
+
+  private progressText(book: Book): string {
+    if (book.totalChapterNum <= 0) {
+      return '进度未知';
+    }
+    const current: number = book.durChapterIndex + 1;
+    const percent: number = Math.floor(current * 100 / book.totalChapterNum);
+    return current.toString() + '/' + book.totalChapterNum.toString() + '（' + percent.toString() + '%）';
+  }
+
+  private confirmDelete(): void {
+    const count: number = this.selectedCount();
+    if (count === 0) {
+      this.toast('请先选择书籍');
+      return;
+    }
+    const params: AlertDialogParamWithButtons = {
+      title: '删除书籍？',
+      message: '确定要删除选中的 ' + count.toString() + ' 本书吗？章节缓存会一并清除。',
+      autoCancel: true,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: '#D33A3A',
+        action: () => {
+          this.deleteSelected();
+        }
+      }
+    };
+    this.getUIContext().showAlertDialog(params);
+  }
+
+  private async deleteSelected(): Promise<void> {
+    this.busy = true;
+    try {
+      const deleted: number = await this.controller.deleteSelectedBooks();
+      this.syncState();
+      this.toast('已删除 ' + deleted.toString() + ' 本书');
+    } catch (err) {
+      Logger.error('deleteSelected failed: ' + (err as Error).message);
+      this.toast('删除失败');
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async moveToGroup(groupId: number): Promise<void> {
+    if (this.selectedCount() === 0) {
+      this.toast('请先选择书籍');
+      return;
+    }
+    this.sheet = 0;
+    this.busy = true;
+    try {
+      const moved: boolean = await this.controller.moveSelectedToGroup(groupId);
+      this.syncState();
+      this.toast(moved ? '已移入分组' : '移入分组失败');
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  @Builder
+  header() {
+    Row() {
+      Button('返回')
+        .fontSize(14)
+        .height(36)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.onBack();
+        })
+      Column() {
+        Text('书架管理')
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#333333')
+        Text('已选 ' + this.selectedCount().toString() + ' 项 · ' + this.controller.sortLabel())
+          .fontSize(11)
+          .fontColor('#888888')
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Center)
+
+      Button(this.uiState.groupName.length > 0 ? this.uiState.groupName : '分组')
+        .fontSize(13)
+        .height(36)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.sheet = 1;
+        })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+  }
+
+  @Builder
+  selectionBar() {
+    Row({ space: 8 }) {
+      Button('全选')
+        .fontSize(12)
+        .height(32)
+        .layoutWeight(1)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.controller.selectVisibleBooks();
+          this.syncState();
+        })
+      Button('反选')
+        .fontSize(12)
+        .height(32)
+        .layoutWeight(1)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.controller.invertVisibleBooks();
+          this.syncState();
+        })
+      Button('清除选择')
+        .fontSize(12)
+        .height(32)
+        .layoutWeight(1)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.controller.clearBookSelection();
+          this.syncState();
+        })
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 4, bottom: 4 })
+  }
+
+  @Builder
+  bookRow(book: Book) {
+    Row() {
+      // 勾选指示用文本字形：ArkUI Checkbox 的 group/name 语义在批量列表里没有收益，且可选态由行点击统一处理
+      Text(this.isSelected(book) ? '☑' : '☐')
+        .fontSize(18)
+        .fontColor(this.isSelected(book) ? '#C0633F' : '#BBBBBB')
+        .width(24)
+        .textAlign(TextAlign.Center)
+
+      Column() {
+        Text(book.name)
+          .fontSize(15)
+          .fontColor('#333333')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text((book.author.length > 0 ? book.author : '未知作者')
+          + '  ·  ' + (book.group !== undefined ? '分组 ' + book.group.toString() : '未分组'))
+          .fontSize(11)
+          .fontColor('#888888')
+          .margin({ top: 2 })
+        Text(book.latestChapterTitle !== null && book.latestChapterTitle.length > 0
+          ? book.latestChapterTitle
+          : '暂无最新章节')
+          .fontSize(11)
+          .fontColor('#AAAAAA')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: 2 })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .margin({ left: 8 })
+
+      Text(this.progressText(book))
+        .fontSize(11)
+        .fontColor('#C0633F')
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+    .backgroundColor(this.isSelected(book) ? '#FBEDE5' : '#FFFFFF')
+    .onClick(() => {
+      this.controller.toggleBookSelection(book.bookUrl);
+      this.syncState();
+    })
+  }
+
+  @Builder
+  bottomBar() {
+    Row({ space: 8 }) {
+      Button('移入分组')
+        .fontSize(12)
+        .height(40)
+        .layoutWeight(1)
+        .onClick(() => {
+          this.sheet = 1;
+        })
+      Button('删除')
+        .fontSize(12)
+        .height(40)
+        .layoutWeight(1)
+        .backgroundColor('#D33A3A')
+        .onClick(() => {
+          this.confirmDelete();
+        })
+      Button('导出')
+        .fontSize(12)
+        .height(40)
+        .layoutWeight(1)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.exportSettings = this.controller.exportSettings();
+          this.sheet = 2;
+        })
+      Button('换源')
+        .fontSize(12)
+        .height(40)
+        .layoutWeight(1)
+        .backgroundColor('#F0EDE8')
+        .fontColor('#333333')
+        .onClick(() => {
+          this.toast(this.controller.unavailable('批量换源'));
+        })
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 8, bottom: 12 })
+    .backgroundColor('#FFFFFF')
+  }
+
+  @Builder
+  groupSheet() {
+    Column() {
+      Text('移入分组')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+        .margin({ bottom: 8 })
+      ForEach(this.controller.groupOptions(), (option: GroupOption) => {
+        Row() {
+          Text(option.label)
+            .fontSize(15)
+            .fontColor('#333333')
+            .layoutWeight(1)
+          if (this.uiState.groupId === option.groupId) {
+            Text('✓')
+              .fontSize(14)
+              .fontColor('#C0633F')
+          }
+        }
+        .width('100%')
+        .padding({ top: 12, bottom: 12 })
+        .onClick(() => {
+          if (this.selectedCount() > 0) {
+            this.moveToGroup(option.groupId);
+          } else {
+            this.controller.changeGroup(option.groupId);
+            this.syncState();
+            this.sheet = 0;
+          }
+        })
+      }, (option: GroupOption) => option.groupId.toString())
+      Text('选中书籍时点分组 = 移入该分组；未选中时点分组 = 切换筛选')
+        .fontSize(10)
+        .fontColor('#AAAAAA')
+        .width('100%')
+        .margin({ top: 8 })
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+  }
+
+  @Builder
+  exportSheet() {
+    Column() {
+      Text('导出设置')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+        .margin({ bottom: 8 })
+
+      Row() {
+        Text('替换净化')
+          .fontSize(15)
+          .fontColor('#333333')
+          .layoutWeight(1)
+        Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.exportUseReplace })
+          .onChange((isOn: boolean) => {
+            this.controller.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+              const next: BookExportSettings = current.clone();
+              next.exportUseReplace = isOn;
+              return next;
+            });
+            this.exportSettings = this.controller.exportSettings();
+          })
+      }
+      .width('100%')
+      .padding({ top: 8, bottom: 8 })
+
+      Row() {
+        Text('导出编码')
+          .fontSize(15)
+          .fontColor('#333333')
+          .layoutWeight(1)
+        Text(this.exportSettings.exportCharset)
+          .fontSize(13)
+          .fontColor('#888888')
+      }
+      .width('100%')
+      .padding({ top: 8, bottom: 8 })
+
+      Row() {
+        Text('导出文件名模板')
+          .fontSize(15)
+          .fontColor('#333333')
+          .layoutWeight(1)
+        Text(this.exportSettings.bookExportFileName !== null
+          ? this.exportSettings.bookExportFileName
+          : '{name} - {author}')
+          .fontSize(12)
+          .fontColor('#888888')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('50%')
+      }
+      .width('100%')
+      .padding({ top: 8, bottom: 8 })
+
+      Row() {
+        Text('并行导出')
+          .fontSize(15)
+          .fontColor('#333333')
+          .layoutWeight(1)
+        Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.parallelExportBook })
+          .onChange((isOn: boolean) => {
+            this.controller.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+              const next: BookExportSettings = current.clone();
+              next.parallelExportBook = isOn;
+              return next;
+            });
+            this.exportSettings = this.controller.exportSettings();
+          })
+      }
+      .width('100%')
+      .padding({ top: 8, bottom: 8 })
+
+      Row({ space: 12 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .backgroundColor('#F0EDE8')
+          .fontColor('#333333')
+          .onClick(() => {
+            this.sheet = 0;
+          })
+        Button('开始导出')
+          .layoutWeight(1)
+          .height(44)
+          .onClick(() => {
+            this.sheet = 0;
+            this.toast(this.controller.unavailable('导出服务（ExportBookService）'));
+          })
+      }
+      .width('100%')
+      .margin({ top: 16 })
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column() {
+        this.header()
+        this.selectionBar()
+        List() {
+          if (this.uiState.books.length === 0) {
+            ListItem() {
+              Column() {
+                Text('该分组下没有书籍')
+                  .fontSize(13)
+                  .fontColor('#888888')
+              }
+              .width('100%')
+              .padding({ top: 80 })
+            }
+          }
+          ForEach(this.uiState.books, (book: Book) => {
+            ListItem() {
+              this.bookRow(book)
+            }
+          }, (book: Book) => book.bookUrl)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .backgroundColor('#F7F5F2')
+        .margin({ bottom: 64 })
+      }
+      .width('100%')
+      .height('100%')
+
+      this.bottomBar()
+
+      if (this.busy) {
+        Column() {
+          LoadingProgress()
+            .width(40)
+            .height(40)
+            .color('#C0633F')
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor('#33000000')
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet(this.sheet !== 0, this.sheetContent(), {
+      height: this.sheet === 2 ? 420 : 460,
+      dragBar: true,
+      showClose: false,
+      onDisappear: () => {
+        this.sheet = 0;
+      }
+    })
+  }
+
+  @Builder
+  sheetContent() {
+    Column() {
+      if (this.sheet === 2) {
+        this.exportSheet()
+      } else {
+        this.groupSheet()
+      }
+    }
+    .width('100%')
+  }
+}

@@ -1,26 +1,21 @@
-import { ReadTheme } from '../../../common/Constants';
-import { BookSourceView } from '../../../view/BookSourceView';
+import { BookSourceRouteScreen } from '../../book/source/BookSourceRouteScreen';
 
 /**
- * 书源管理。上游：MainRouteBookSourceManage → ui/book/source/BookSourceManageActivity
+ * 书源管理。上游：MainRouteBookSourceManage → ui/book/source/manage/BookSourceManageScreen
  *
- * 列表本体是 view/BookSourceView.ets（自己装载、自己导入、自己弹确认框），
- * 这里只接「返回」与「进编辑页」两条线。
+ * 实现已迁到 ui/book/source/**（上游同构结构）。该页自己管「管理 ↔ 编辑」的页面栈，
+ * 所以本壳不再转发编辑跳转，只接返回。
  */
 @Component
 export struct BookSourceManageRouteScreen {
-  @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   onBack: () => void = () => {};
-  onEditSource: (sourceUrl: string) => void = () => {};
 
   build() {
-    BookSourceView({
-      theme: this.theme,
-      onBack: () => {
+    BookSourceRouteScreen({
+      initialPage: 0,
+      sourceUrl: '',
+      onExit: () => {
         this.onBack();
-      },
-      onEditSource: (sourceUrl: string) => {
-        this.onEditSource(sourceUrl);
       }
     })
   }

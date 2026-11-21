@@ -1,0 +1,739 @@
+import { fileUri } from '@kit.CoreFileKit';
+import { BookGroup } from '../../../data/entities/BookGroup';
+import { BookSource } from '../../../data/entities/BookSource';
+import { BookType } from '../../../constant/BookType';
+import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
+import {
+  BookInfoBookUi,
+  BookInfoIntent,
+  BookInfoIntentKind,
+  BookInfoMenuAction,
+  BookInfoSheetKind,
+  BookInfoUiState
+} from './BookInfoContract';
+import { BookInfoViewModel } from './BookInfoViewModel';
+import {
+  BookInfoCoverSheet,
+  BookInfoGroupSheet,
+  BookInfoShelfDeleteSheet,
+  BookInfoSourceSheet
+} from './BookInfoSheets';
+
+/** 无封面时的色块候选，与书架/详情页既有实现一致 */
+const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
+const TOP_BAR_HEIGHT: number = 52;
+
+/**
+ * 书籍详情页。上游：ui/book/info/BookInfoScreen.kt（2551 行）
+ *
+ * 页面骨架与上游一一对应：
+ *   BookInfoTransparentTopAppBar + BookInfoTopBarActions + BookInfoOverflowMenu → 顶栏与菜单
+ *   BookInfoBackdrop（封面取色背景）                                        → 顶部封面背景区
+ *   BookInfoHeader（封面 / 书名 / 作者 / 书源 / 分类 / 最新章节）             → detailHeader
+ *   BookInfoActions（阅读 / 书架 / 目录 / 换源）                             → detailActions
+ *   BookInfoSummary（字数 / 章节 / 分组 / 最近更新）                          → detailSummary
+ *   BookInfoIntro（简介）                                                   → detailIntro
+ *   BookInfoSheets / BookInfoDialogs                                        → bindSheet + 备注弹层
+ *
+ * 未移植区块（上游有、本页没有，见页尾「未移植」卡片）：AI 角色/知识/事件、相关推荐、
+ * 私密解锁、网页书文件与压缩包导入、书源变量编辑、简介 WebView（本页按纯文本渲染）。
+ *
+ * 组件形态说明：本组件不持有业务状态，state 由 BookInfoViewModel 持有，
+ * 用 version 触发重建（@Prop 深拷贝会丢掉类实例原型，所以这里传 vm + version，
+ * 与 ui/main 里各页面的写法保持一致）。
+ */
+@Component
+export struct BookInfoScreen {
+  vm: BookInfoViewModel | null = null;
+  /** 每次 ViewModel 状态变化由宿主 +1，驱动本组件重建 */
+  @Prop version: number = 0;
+  @Prop theme: number = 0;
+  onIntent: (intent: BookInfoIntent) => void = () => {};
+  onBack: () => void = () => {};
+  onSearchInSource: (sourceUrl: string, keyword: string) => Promise<SearchBook[]> =
+    () => Promise.resolve(new Array<SearchBook>());
+
+  private state(): BookInfoUiState {
+    if (this.vm === null) {
+      return new BookInfoUiState();
+    }
+    return this.vm.snapshot();
+  }
+
+  private book(): BookInfoBookUi | null {
+    return this.state().book;
+  }
+
+  private groups(): BookGroup[] {
+    return this.vm === null ? [] : this.vm.groupsSnapshot();
+  }
+
+  private sources(): BookSource[] {
+    return this.vm === null ? [] : this.vm.sourcesSnapshot();
+  }
+
+  // ---------------------------------------------------------------- 展示helper
+
+  private textColor(): string {
+    return this.theme === 1 ? '#E4E4E4' : (this.theme === 2 ? '#2B3A2B' : '#1B1B1B');
+  }
+
+  private subColor(): string {
+    return this.theme === 1 ? '#8C8C8C' : (this.theme === 2 ? '#5F6E5F' : '#8A8A8A');
+  }
+
+  private bgColor(): string {
+    return this.theme === 1 ? '#121212' : (this.theme === 2 ? '#CCE8CF' : '#F5F5F3');
+  }
+
+  private cardColor(): string {
+    return this.theme === 1 ? '#1D1D1D' : (this.theme === 2 ? '#DBEFDE' : '#FFFFFF');
+  }
+
+  /** 封面地址：本地缓存路径转 file URI，网络地址原样用 */
+  private coverSource(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null || book.coverPath === null || book.coverPath.length === 0) {
+      return '';
+    }
+    if (book.coverPath.startsWith('http')) {
+      return book.coverPath;
+    }
+    try {
+      return fileUri.getUriFromPath(book.coverPath);
+    } catch (err) {
+      return '';
+    }
+  }
+
+  private initial(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null || book.name.length === 0) {
+      return '书';
+    }
+    return book.name.substring(0, 1);
+  }
+
+  private coverColor(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null) {
+      return COVER_COLORS[0];
+    }
+    let hash: number = 0;
+    for (let i: number = 0; i < book.name.length; i++) {
+      hash = hash * 31 + book.name.charCodeAt(i);
+    }
+    return COVER_COLORS[Math.abs(hash) % COVER_COLORS.length];
+  }
+
+  private authorText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null || book.author.length === 0) {
+      return '佚名';
+    }
+    return book.author;
+  }
+
+  private sourceText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null) {
+      return '';
+    }
+    if (book.isLocal) {
+      return '本地书籍';
+    }
+    return book.originName;
+  }
+
+  /** 是否本地书（本地书不能换源 / 没有书源可登录） */
+  private isLocalBook(): boolean {
+    const book: BookInfoBookUi | null = this.book();
+    return book !== null && book.isLocal;
+  }
+
+  /** 备注展示文案 */
+  private remarkText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null || book.remark === null || book.remark.length === 0) {
+      return '无';
+    }
+    return book.remark;
+  }
+
+  /** 备注编辑初值 */
+  private remarkDraftText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null || book.remark === null) {
+      return '';
+    }
+    return book.remark;
+  }
+
+  /** 当前展示封面地址（自定义优先，由实体 displayCover 语义保证） */
+  private currentCoverPath(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null || book.coverPath === null) {
+      return '';
+    }
+    return book.coverPath;
+  }
+
+  /** 当前分组（分组面板初值） */
+  private currentGroup(): number {
+    const book: BookInfoBookUi | null = this.book();
+    return book === null ? 0 : book.group;
+  }
+
+  private currentName(): string {
+    const book: BookInfoBookUi | null = this.book();
+    return book === null ? '' : book.name;
+  }
+
+  private chapterCountText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null) {
+      return '';
+    }
+    if (book.totalChapterNum > 0) {
+      return '共 ' + book.totalChapterNum.toString() + ' 章';
+    }
+    return '章节数未知';
+  }
+
+  private progressText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null) {
+      return '';
+    }
+    if (book.durChapterTitle !== null && book.durChapterTitle.length > 0) {
+      return '读到：' + book.durChapterTitle;
+    }
+    return '';
+  }
+
+  private typeText(): string {
+    const book: BookInfoBookUi | null = this.book();
+    if (book === null) {
+      return '';
+    }
+    if ((book.type & BookType.audio) !== 0) {
+      return '有声';
+    }
+    if ((book.type & BookType.image) !== 0) {
+      return '漫画';
+    }
+    if ((book.type & BookType.video) !== 0) {
+      return '视频';
+    }
+    return '文本';
+  }
+
+  private groupText(): string {
+    const state: BookInfoUiState = this.state();
+    if (state.groupNames !== null && state.groupNames.length > 0) {
+      return state.groupNames;
+    }
+    return '无分组';
+  }
+
+  // ---------------------------------------------------------------- 菜单
+
+  private menuItems(): MenuElement[] {
+    const state: BookInfoUiState = this.state();
+    const items: MenuElement[] = [];
+    items.push({
+      value: '编辑书籍信息',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.EDIT));
+      }
+    });
+    items.push({
+      value: '刷新目录',
+      action: () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.REFRESH_BOOK));
+      }
+    });
+    items.push({
+      value: '换源',
+      action: () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
+      }
+    });
+    items.push({
+      value: '分享/复制书目',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.SHARE));
+      }
+    });
+    items.push({
+      value: '复制书籍地址',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.COPY_BOOK_URL));
+      }
+    });
+    items.push({
+      value: '复制目录地址',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.COPY_TOC_URL));
+      }
+    });
+    items.push({
+      value: '清除章节缓存',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.CLEAR_CACHE));
+      }
+    });
+    items.push({
+      value: state.book !== null && !state.book.isLocal ? '书源登录' : '书源登录（本地书无书源）',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.LOGIN));
+      }
+    });
+    items.push({
+      value: state.book !== null && state.book.canUpdate ? '禁止更新目录' : '允许更新目录',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.TOGGLE_CAN_UPDATE));
+      }
+    });
+    items.push({
+      value: state.book !== null && state.book.disableReadRecord ? '开启阅读记录' : '关闭阅读记录',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.TOGGLE_READ_RECORD_DISABLED));
+      }
+    });
+    items.push({
+      value: state.deleteAlertEnabled ? '删除前不再提醒' : '删除前提醒',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.TOGGLE_DELETE_ALERT));
+      }
+    });
+    items.push({
+      value: '置顶本书',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.TOP));
+      }
+    });
+    items.push({
+      value: '阅读记录',
+      action: () => {
+        this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.READ_RECORD));
+      }
+    });
+    return items;
+  }
+
+  // ---------------------------------------------------------------- 组件
+
+  @Builder
+  topBar() {
+    Row() {
+      Text('返回')
+        .width(56)
+        .textAlign(TextAlign.Center)
+        .fontSize(15)
+        .fontColor(this.textColor())
+        .padding({ top: 10, bottom: 10 })
+        .accessibilityText('返回书架')
+        .onClick(() => {
+          this.onBack();
+        })
+      Text(this.book() === null ? '' : (this.book() as BookInfoBookUi).name)
+        .layoutWeight(1)
+        .textAlign(TextAlign.Center)
+        .fontSize(16)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .fontColor(this.textColor())
+      Text('菜单')
+        .width(56)
+        .textAlign(TextAlign.Center)
+        .fontSize(15)
+        .fontColor(this.textColor())
+        .padding({ top: 10, bottom: 10 })
+        .accessibilityText('更多操作')
+        .bindMenu(this.menuItems())
+    }
+    .width('100%')
+    .height(TOP_BAR_HEIGHT)
+  }
+
+  @Builder
+  coverBlock() {
+    Stack({ alignContent: Alignment.Center }) {
+      if (this.coverSource().length > 0) {
+        Image(this.coverSource())
+          .width(104)
+          .height(146)
+          .borderRadius(4)
+          .objectFit(ImageFit.Cover)
+          .alt('')
+      } else {
+        Text(this.initial())
+          .fontSize(36)
+          .fontColor('#FFFFFF')
+          .width(104)
+          .height(146)
+          .textAlign(TextAlign.Center)
+          .backgroundColor(this.coverColor())
+          .borderRadius(4)
+      }
+      if (this.state().isTocLoading) {
+        LoadingProgress()
+          .width(24)
+          .height(24)
+          .color('#FFFFFF')
+      }
+    }
+    .width(104)
+    .height(146)
+    .borderRadius(4)
+    .shadow({ radius: 12, color: '#33000000', offsetY: 4 })
+    .accessibilityText('封面')
+    .onClick(() => {
+      this.onIntent(BookInfoIntent.of(BookInfoIntentKind.COVER_CLICK));
+    })
+  }
+
+  @Builder
+  detailHeader() {
+    Row({ space: 16 }) {
+      this.coverBlock()
+
+      Column({ space: 6 }) {
+        Text(this.book() === null ? '' : (this.book() as BookInfoBookUi).name)
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.textColor())
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+          .textAlign(TextAlign.Start)
+
+        Text(this.authorText() + ' · ' + this.typeText())
+          .fontSize(13)
+          .fontColor(this.subColor())
+          .width('100%')
+          .textAlign(TextAlign.Start)
+
+        Text(this.sourceText())
+          .fontSize(12)
+          .fontColor(this.subColor())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+          .textAlign(TextAlign.Start)
+
+        if (this.progressText().length > 0) {
+          Text(this.progressText())
+            .fontSize(12)
+            .fontColor('#C0633F')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+            .textAlign(TextAlign.Start)
+        }
+
+        Blank()
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .height(146)
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 8 })
+  }
+
+  @Builder
+  actionChip(label: string, enabled: boolean, onTap: () => void) {
+    Text(label)
+      .fontSize(14)
+      .fontColor(enabled ? '#FFFFFF' : '#BBBBBB')
+      .backgroundColor(enabled ? '#C0633F' : '#E8E4DE')
+      .borderRadius(18)
+      .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+      .accessibilityText(label)
+      .onClick(() => {
+        onTap();
+      })
+  }
+
+  @Builder
+  detailActions() {
+    Row({ space: 10 }) {
+      this.actionChip('阅读', true, () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.READ_CLICK));
+      })
+      this.actionChip(this.state().inBookshelf ? '已入架' : '加入书架', true, () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.SHELF_CLICK));
+      })
+      this.actionChip('目录', this.state().hasChapters, () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.TOC_CLICK));
+      })
+      this.actionChip('换源', !this.isLocalBook(), () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
+      })
+      this.actionChip('分组', true, () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.GROUP_CLICK));
+      })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 12 })
+  }
+
+  @Builder
+  detailSummary() {
+    Column({ space: 8 }) {
+      Row() {
+        this.summaryCell('章节', this.chapterCountText())
+        this.summaryCell('分组', this.groupText())
+      }
+      .width('100%')
+      Row() {
+        this.summaryCell('来源', this.sourceText())
+        this.summaryCell('备注', this.remarkText())
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(this.cardColor())
+    .borderRadius(12)
+    .margin({ left: 16, right: 16, top: 12 })
+  }
+
+  @Builder
+  summaryCell(label: string, value: string) {
+    Column({ space: 2 }) {
+      Text(label)
+        .fontSize(11)
+        .fontColor(this.subColor())
+        .width('100%')
+        .textAlign(TextAlign.Start)
+      Text(value.length > 0 ? value : '—')
+        .fontSize(13)
+        .fontColor(this.textColor())
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+        .textAlign(TextAlign.Start)
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  detailIntro() {
+    Column({ space: 8 }) {
+      Row() {
+        Text('简介')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.textColor())
+        Blank()
+        Text('编辑备注')
+          .fontSize(12)
+          .fontColor('#C0633F')
+          .accessibilityText('编辑备注')
+          .onClick(() => {
+            this.onIntent(BookInfoIntent.of(BookInfoIntentKind.REMARK_CLICK));
+          })
+      }
+      .width('100%')
+
+      Text(this.state().introText.length > 0 ? this.state().introText : '暂无简介')
+        .fontSize(13)
+        .lineHeight(20)
+        .fontColor(this.state().introText.length > 0 ? this.textColor() : this.subColor())
+        .width('100%')
+        .textAlign(TextAlign.Start)
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(this.cardColor())
+    .borderRadius(12)
+    .margin({ left: 16, right: 16 })
+  }
+
+  /** 明确写出这一页还没搬过来的上游区块，避免用户以为功能丢了 */
+  @Builder
+  notPortedNote() {
+    Column({ space: 4 }) {
+      Text('本页尚未移植的上游区块')
+        .fontSize(12)
+        .fontColor(this.subColor())
+        .width('100%')
+        .textAlign(TextAlign.Start)
+      Text('角色 / 知识 / 事件（AI 侧）、相关推荐、私密解锁、网页书文件与压缩包导入、'
+        + '书源变量编辑、简介 WebView 渲染（当前按纯文本展示）。')
+        .fontSize(11)
+        .fontColor(this.subColor())
+        .width('100%')
+        .textAlign(TextAlign.Start)
+    }
+    .width('100%')
+    .padding(12)
+    .margin({ left: 16, right: 16, top: 12 })
+    .borderRadius(12)
+    .border({ width: 1, color: '#33C0633F' })
+  }
+
+  /** 备注编辑弹层（上游 BookInfoDialog.EditRemark 是 Material 对话框，这里用页内浮层） */
+  @Builder
+  remarkOverlay() {
+    Column() {
+      Column({ space: 12 }) {
+        Text('编辑备注')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#333333')
+          .width('100%')
+        TextInput({
+          placeholder: '备注（仅自己可见）',
+          text: this.remarkDraftText()
+        })
+          .height(44)
+          .onChange((value: string) => {
+            this.remarkDraft = value;
+          })
+        Row({ space: 12 }) {
+          Button('取消')
+            .layoutWeight(1)
+            .height(42)
+            .backgroundColor('#F0EDE8')
+            .fontColor('#333333')
+            .onClick(() => {
+              this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_DIALOG));
+            })
+          Button('保存')
+            .layoutWeight(1)
+            .height(42)
+            .onClick(() => {
+              this.onIntent(BookInfoIntent.updateRemark(this.remarkDraft));
+            })
+        }
+        .width('100%')
+      }
+      .width('86%')
+      .padding(20)
+      .backgroundColor('#FFFFFF')
+      .borderRadius(14)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor('#66000000')
+  }
+
+  @State remarkDraft: string = '';
+
+  build() {
+    Stack() {
+      Column() {
+        this.topBar()
+
+        Scroll() {
+          Column() {
+            this.detailHeader()
+            this.detailActions()
+            this.detailSummary()
+            Column().height(8)
+            this.detailIntro()
+            this.notPortedNote()
+            Column().height(80)
+          }
+          .width('100%')
+        }
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.bgColor())
+
+      if (this.state().dialog === 1) {
+        this.remarkOverlay()
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet(this.state().sheet !== BookInfoSheetKind.NONE, this.sheetContent(), {
+      height: this.sheetHeight(),
+      dragBar: true,
+      showClose: false,
+      onDisappear: () => {
+        this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_SHEET));
+      }
+    })
+  }
+
+  private sheetHeight(): number {
+    if (this.state().sheet === BookInfoSheetKind.SOURCE_PICKER) {
+      return 620;
+    }
+    if (this.state().sheet === BookInfoSheetKind.COVER_PICKER) {
+      return 360;
+    }
+    if (this.state().sheet === BookInfoSheetKind.GROUP_PICKER) {
+      return 420;
+    }
+    return 260;
+  }
+
+  @Builder
+  sheetContent() {
+    if (this.state().sheet === BookInfoSheetKind.GROUP_PICKER) {
+      BookInfoGroupSheet({
+        groups: this.groups(),
+        currentGroup: this.currentGroup(),
+        onConfirm: (groupId: number) => {
+          this.onIntent(BookInfoIntent.selectGroup(groupId));
+        },
+        onDismiss: () => {
+          this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_SHEET));
+        }
+      })
+    } else if (this.state().sheet === BookInfoSheetKind.COVER_PICKER) {
+      BookInfoCoverSheet({
+        currentCover: this.currentCoverPath(),
+        bookName: this.currentName(),
+        onSelect: (coverUrl: string) => {
+          this.onIntent(BookInfoIntent.selectCover(coverUrl));
+        },
+        onDismiss: () => {
+          this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_SHEET));
+        }
+      })
+    } else if (this.state().sheet === BookInfoSheetKind.SOURCE_PICKER) {
+      BookInfoSourceSheet({
+        sources: this.sources(),
+        initialKeyword: this.currentName(),
+        onSearch: (sourceUrl: string, keyword: string) => {
+          return this.onSearchInSource(sourceUrl, keyword);
+        },
+        onReplace: (intent: BookInfoIntent) => {
+          this.onIntent(intent);
+        },
+        onAddAsNewBook: (intent: BookInfoIntent) => {
+          this.onIntent(intent);
+        },
+        onDismiss: () => {
+          this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_SHEET));
+        }
+      })
+    } else if (this.state().sheet === BookInfoSheetKind.SHELF_DELETE) {
+      BookInfoShelfDeleteSheet({
+        bookName: this.currentName(),
+        deleteOriginal: this.state().deleteOriginal,
+        onConfirm: (deleteOriginal: boolean) => {
+          const intent: BookInfoIntent = BookInfoIntent.of(BookInfoIntentKind.SHELF_DELETE_CONFIRM);
+          intent.deleteOriginal = deleteOriginal;
+          this.onIntent(intent);
+        },
+        onDismiss: () => {
+          this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_SHEET));
+        }
+      })
+    }
+  }
+}

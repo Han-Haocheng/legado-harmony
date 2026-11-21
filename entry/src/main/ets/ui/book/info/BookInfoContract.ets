@@ -1,0 +1,289 @@
+/**
+ * 书籍详情页契约。上游：ui/book/info/BookInfoContract.kt（397 行）
+ *
+ * 逐段对应关系：
+ *   BookInfoBookUi / BookInfoSourceUi        → 同名类
+ *   BookInfoUiState                          → 同名类（只保留本波次真正填得出来的字段，
+ *                                                        省略的字段在类注释里逐条列出原因）
+ *   sealed interface BookInfoSheet           → BookInfoSheetKind + BookInfoSheet
+ *   sealed interface BookInfoDialog          → BookInfoDialogKind + BookInfoDialog
+ *   sealed interface BookInfoIntent          → BookInfoIntentKind + BookInfoIntent
+ *   sealed interface BookInfoEffect          → BookInfoEffectKind + BookInfoEffect
+ *   enum BookInfoMenuAction                  → 同名枚举，值逐字对齐
+ *   ChangeSourceMigrationOptions（domain 包） → 同名类，9 个开关逐一对应
+ *
+ * ArkTS 没有 sealed interface / data class：上游「一个 data class 一种意图」改为
+ * 「一个 kind 枚举 + 一个带载荷字段的类」，字段名沿用上游命名。
+ */
+
+/** 上游 BookInfoBookUi：详情页只读的书籍投影 */
+export class BookInfoBookUi {
+  bookUrl: string = '';
+  name: string = '';
+  author: string = '';
+  origin: string = '';
+  originName: string = '';
+  coverPath: string | null = null;
+  group: number = 0;
+  isLocal: boolean = false;
+  type: number = 0;
+  canUpdate: boolean = true;
+  disableReadRecord: boolean = false;
+  durChapterTitle: string | null = null;
+  latestChapterTitle: string | null = null;
+  totalChapterNum: number = 0;
+  durChapterIndex: number = 0;
+  durChapterPos: number = 0;
+  remark: string | null = null;
+  intro: string | null = null;
+}
+
+/** 上游 BookInfoSourceUi：当前书源能不能登录 / 有没有自定义按钮 */
+export class BookInfoSourceUi {
+  sourceUrl: string = '';
+  hasLogin: boolean = false;
+  hasCustomButton: boolean = false;
+}
+
+/**
+ * 详情页状态。上游 BookInfoUiState 的字段里，以下这些本波次**没有对应能力**，故不设字段
+ * （不是忘了，是不想留永远为空的假字段）：
+ *   webFiles / ArchiveEntries 相关 —— 鸿蒙侧还没有网页书文件与压缩包导入；
+ *   highlightedTags / kindLabels 由标签规则仓库算，标签规则页还没移植；
+ *   readRecordTimelineDays / readRecordTotalTime —— 阅读记录仓库还没移植；
+ *   relatedBooks / characters / knowledgeEntries / recentEvents —— AI 侧能力未移植；
+ *   shelfConflict / shelfDuplicates / isResolvingShelfConflict —— 书架冲突用例未移植；
+ *   private* / showPrivatePasswordDialog —— 私密内容网关未移植；
+ *   bookInfoFollowCoverColor / bookInfoNetworkCoverBackground / defaultCover 等封面设置
+ *   —— 封面设置网关（ui/config/coverConfig）归设置波次。
+ */
+export class BookInfoUiState {
+  book: BookInfoBookUi | null = null;
+  hasChapters: boolean = false;
+  tocLoadFailed: boolean = false;
+  groupNames: string | null = null;
+  hasCustomGroup: boolean = false;
+  inBookshelf: boolean = false;
+  bookSourceUi: BookInfoSourceUi | null = null;
+  isTocLoading: boolean = false;
+  isBusy: boolean = false;
+  deleteAlertEnabled: boolean = true;
+  deleteOriginal: boolean = false;
+  sheet: number = 0;
+  dialog: number = 0;
+  /** 简介里去掉 HTML 标签后的纯文本（上游是 WebView 渲染 HTML，见 BookInfoScreen 文件头说明） */
+  introText: string = '';
+  /** 换源面板的候选源数量，用于按钮文案 */
+  candidateSourceCount: number = 0;
+}
+
+/** 上游 BookInfoSheet 的种类 */
+export enum BookInfoSheetKind {
+  NONE = 0,
+  COVER_PICKER = 1,
+  GROUP_PICKER = 2,
+  SOURCE_PICKER = 3,
+  READ_RECORD = 4,
+  SHELF_DELETE = 5
+}
+
+/**
+ * 上游是 sealed interface + data class 载荷（SourcePicker(oldBook)、WebFiles(...) 等）。
+ * 鸿蒙侧用 kind + 载荷字段；本波次只有 SHELF_DELETE 需要载荷（是否连带删除原件）。
+ */
+export class BookInfoSheet {
+  kind: BookInfoSheetKind = BookInfoSheetKind.NONE;
+  deleteOriginal: boolean = false;
+
+  static of(kind: BookInfoSheetKind): BookInfoSheet {
+    const sheet: BookInfoSheet = new BookInfoSheet();
+    sheet.kind = kind;
+    return sheet;
+  }
+}
+
+/** 上游 BookInfoDialog 的种类（本波次只有编辑备注） */
+export enum BookInfoDialogKind {
+  NONE = 0,
+  EDIT_REMARK = 1
+}
+
+export class BookInfoDialog {
+  kind: BookInfoDialogKind = BookInfoDialogKind.NONE;
+  remark: string = '';
+}
+
+/** 上游 BookInfoIntent 的种类 */
+export enum BookInfoIntentKind {
+  DISMISS_SHEET = 0,
+  DISMISS_DIALOG = 1,
+  MENU_ACTION = 2,
+  AUTHOR_CLICK = 3,
+  BOOK_NAME_CLICK = 4,
+  ORIGIN_CLICK = 5,
+  READ_CLICK = 6,
+  SHELF_CLICK = 7,
+  TOC_CLICK = 8,
+  COVER_CLICK = 9,
+  COVER_LONG_CLICK = 10,
+  GROUP_CLICK = 11,
+  CHANGE_SOURCE_CLICK = 12,
+  READ_RECORD_CLICK = 13,
+  REMARK_CLICK = 14,
+  UPDATE_REMARK = 15,
+  SELECT_GROUP = 16,
+  SELECT_COVER = 17,
+  SHELF_DELETE_CONFIRM = 18,
+  REPLACE_WITH_SOURCE = 19,
+  ADD_SOURCE_AS_NEW_BOOK = 20,
+  PICK_SOURCE_CANDIDATE = 21,
+  REFRESH_BOOK = 22
+}
+
+/** 上游 BookInfoIntent：一个 kind + 该 kind 需要的载荷字段 */
+export class BookInfoIntent {
+  kind: BookInfoIntentKind = BookInfoIntentKind.DISMISS_SHEET;
+  action: number = 0;
+  groupId: number = 0;
+  coverUrl: string = '';
+  remark: string = '';
+  deleteOriginal: boolean = false;
+  /** REPLACE_WITH_SOURCE / ADD_SOURCE_AS_NEW_BOOK 的载荷：书源主键与命中的搜索条目 */
+  sourceUrl: string = '';
+  searchBookUrl: string = '';
+  searchBookName: string = '';
+  searchBookAuthor: string = '';
+  searchBookKind: string = '';
+  searchBookIntro: string = '';
+  searchBookCover: string = '';
+  searchBookLastChapter: string = '';
+  searchBookWordCount: string = '';
+  /** REPLACE_WITH_SOURCE 的迁移开关（换源面板里的勾选项） */
+  options: ChangeSourceMigrationOptions | null = null;
+
+  static of(kind: BookInfoIntentKind): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = kind;
+    return intent;
+  }
+
+  static menu(action: number): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.MENU_ACTION;
+    intent.action = action;
+    return intent;
+  }
+
+  static selectGroup(groupId: number): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.SELECT_GROUP;
+    intent.groupId = groupId;
+    return intent;
+  }
+
+  static updateRemark(remark: string): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.UPDATE_REMARK;
+    intent.remark = remark;
+    return intent;
+  }
+
+  static selectCover(coverUrl: string): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.SELECT_COVER;
+    intent.coverUrl = coverUrl;
+    return intent;
+  }
+}
+
+/** 上游 BookInfoEffect 的种类 */
+export enum BookInfoEffectKind {
+  SHOW_MESSAGE = 0,
+  FINISH = 1,
+  OPEN_BOOK_INFO_EDIT = 2,
+  OPEN_TOC = 3,
+  OPEN_READER = 4,
+  OPEN_BOOK_SOURCE_EDIT = 5,
+  OPEN_SOURCE_LOGIN = 6,
+  COPY_TEXT = 7,
+  OPEN_SEARCH = 8
+}
+
+/** 上游 BookInfoEffect：一次性副作用，由宿主（BookInfoRouteScreen）执行 */
+export class BookInfoEffect {
+  kind: BookInfoEffectKind = BookInfoEffectKind.SHOW_MESSAGE;
+  message: string = '';
+  text: string = '';
+  bookUrl: string = '';
+  sourceUrl: string = '';
+  /** OPEN_READER 的载荷：是否在书架、目录是否变过 */
+  inBookshelf: boolean = false;
+  chapterChanged: boolean = false;
+
+  static message(message: string): BookInfoEffect {
+    const effect: BookInfoEffect = new BookInfoEffect();
+    effect.kind = BookInfoEffectKind.SHOW_MESSAGE;
+    effect.message = message;
+    return effect;
+  }
+
+  static of(kind: BookInfoEffectKind): BookInfoEffect {
+    const effect: BookInfoEffect = new BookInfoEffect();
+    effect.kind = kind;
+    return effect;
+  }
+}
+
+/** 上游 enum BookInfoMenuAction：值逐字对齐（顺序也一致） */
+export enum BookInfoMenuAction {
+  CUSTOM_BUTTON = 0,
+  EDIT = 1,
+  SHARE = 2,
+  UPLOAD = 3,
+  SYNC_REMOTE = 4,
+  REFRESH = 5,
+  READ_RECORD = 6,
+  TOGGLE_READ_RECORD_DISABLED = 7,
+  LOGIN = 8,
+  TOP = 9,
+  SET_SOURCE_VARIABLE = 10,
+  SET_BOOK_VARIABLE = 11,
+  COPY_BOOK_URL = 12,
+  COPY_TOC_URL = 13,
+  TOGGLE_CAN_UPDATE = 14,
+  TOGGLE_SPLIT_LONG_CHAPTER = 15,
+  TOGGLE_DELETE_ALERT = 16,
+  CLEAR_CACHE = 17,
+  SHOW_LOG = 18,
+  TOGGLE_PRIVATE = 19
+}
+
+/**
+ * 换源迁移开关。上游：domain/usecase/ChangeBookSourceUseCase.kt 的 ChangeSourceMigrationOptions。
+ * 9 个开关顺序与默认值逐字对齐。
+ */
+export class ChangeSourceMigrationOptions {
+  migrateChapters: boolean = true;
+  migrateReadingProgress: boolean = true;
+  migrateGroup: boolean = true;
+  migrateCover: boolean = true;
+  migrateCategory: boolean = true;
+  migrateRemark: boolean = true;
+  migrateAuthor: boolean = true;
+  migrateReadConfig: boolean = true;
+  deleteDownloadedChapters: boolean = false;
+
+  copyOf(): ChangeSourceMigrationOptions {
+    const next: ChangeSourceMigrationOptions = new ChangeSourceMigrationOptions();
+    next.migrateChapters = this.migrateChapters;
+    next.migrateReadingProgress = this.migrateReadingProgress;
+    next.migrateGroup = this.migrateGroup;
+    next.migrateCover = this.migrateCover;
+    next.migrateCategory = this.migrateCategory;
+    next.migrateRemark = this.migrateRemark;
+    next.migrateAuthor = this.migrateAuthor;
+    next.migrateReadConfig = this.migrateReadConfig;
+    next.deleteDownloadedChapters = this.deleteDownloadedChapters;
+    return next;
+  }
+}
