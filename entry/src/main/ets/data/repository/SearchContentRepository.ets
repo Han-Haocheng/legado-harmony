@@ -217,25 +217,26 @@ export class SearchContentRepository {
     return this.historyDao;
   }
 
-  saveHistory(book: Book, query: string): void {
+  /** 上游 saveHistory：同 (书, 作者, 关键词) 覆盖写；DAO 已是 Promise 形态，这里整体 await */
+  async saveHistory(book: Book, query: string): Promise<void> {
     const existing: SearchContentHistory | null =
-      this.getEffectiveHistoryDao().get(book.name, book.author, query);
+      await this.getEffectiveHistoryDao().get(book.name, book.author, query);
     const history: SearchContentHistory = existing !== null
       ? existing
       : new SearchContentHistory(0, book.name, book.author, query, SceneClock.now());
     history.time = SceneClock.now();
-    this.getEffectiveHistoryDao().insert(history);
+    await this.getEffectiveHistoryDao().insert(history);
   }
 
-  deleteHistory(id: number): void {
-    this.getEffectiveHistoryDao().delete(id);
+  async deleteHistory(id: number): Promise<void> {
+    await this.getEffectiveHistoryDao().delete(id);
   }
 
-  clearHistory(book: Book | null, onlyThisBook: boolean): void {
+  async clearHistory(book: Book | null, onlyThisBook: boolean): Promise<void> {
     if (onlyThisBook && book !== null) {
-      this.getEffectiveHistoryDao().deleteByBook(book.name, book.author);
+      await this.getEffectiveHistoryDao().deleteByBook(book.name, book.author);
     } else {
-      this.getEffectiveHistoryDao().deleteAll();
+      await this.getEffectiveHistoryDao().deleteAll();
     }
   }
 

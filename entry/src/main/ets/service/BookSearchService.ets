@@ -81,7 +81,21 @@ class InMemorySearchContentHistoryDao implements SearchContentHistoryDao {
   private rows: SearchContentHistory[] = [];
   private nextId: number = 1;
 
-  insert(history: SearchContentHistory): void {
+  async getAll(): Promise<SearchContentHistory[]> {
+    return this.rows.slice();
+  }
+
+  async getByBook(bookName: string, bookAuthor: string): Promise<SearchContentHistory[]> {
+    const hits: SearchContentHistory[] = [];
+    for (const row of this.rows) {
+      if (row.bookName === bookName && row.bookAuthor === bookAuthor) {
+        hits.push(row);
+      }
+    }
+    return hits;
+  }
+
+  async insert(history: SearchContentHistory): Promise<void> {
     if (history.id > 0) {
       for (let i = 0; i < this.rows.length; i++) {
         if (this.rows[i].id === history.id) {
@@ -95,7 +109,7 @@ class InMemorySearchContentHistoryDao implements SearchContentHistoryDao {
     this.rows.push(history);
   }
 
-  delete(id: number): void {
+  async delete(id: number): Promise<void> {
     const kept: SearchContentHistory[] = [];
     for (const row of this.rows) {
       if (row.id !== id) {
@@ -105,11 +119,7 @@ class InMemorySearchContentHistoryDao implements SearchContentHistoryDao {
     this.rows = kept;
   }
 
-  deleteByBook(bookName: string | null, bookAuthor: string | null): void {
-    // 上游 SQL 是 bookName = :bookName AND bookAuthor = :bookAuthor，参数为 NULL 时不命中（三值逻辑）
-    if (bookName === null || bookAuthor === null) {
-      return;
-    }
+  async deleteByBook(bookName: string, bookAuthor: string): Promise<void> {
     const kept: SearchContentHistory[] = [];
     for (const row of this.rows) {
       if (row.bookName !== bookName || row.bookAuthor !== bookAuthor) {
@@ -119,14 +129,11 @@ class InMemorySearchContentHistoryDao implements SearchContentHistoryDao {
     this.rows = kept;
   }
 
-  deleteAll(): void {
+  async deleteAll(): Promise<void> {
     this.rows = [];
   }
 
-  get(bookName: string | null, bookAuthor: string | null, query: string): SearchContentHistory | null {
-    if (bookName === null || bookAuthor === null) {
-      return null;
-    }
+  async get(bookName: string, bookAuthor: string, query: string): Promise<SearchContentHistory | null> {
     for (const row of this.rows) {
       if (row.bookName === bookName && row.bookAuthor === bookAuthor && row.query === query) {
         return row;
