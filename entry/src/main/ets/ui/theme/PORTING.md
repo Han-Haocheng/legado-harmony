@@ -3,6 +3,23 @@
 上游：`app/src/main/java/io/legado/app/ui/theme/`（33 文件 / 4,041 行）
 本端：`harmony/entry/src/main/ets/ui/theme/`
 
+## 0. 通用规则：外部库组件先取源码，再动手（本域已立法，建议全仓遵守）
+
+> 起因：本卡第一版色板是「按调用点契约猜」的，猜错了（行不是明度、漏了灰列），返工一次。
+> Lead 拿到 Miuix sources.jar 后才发现真实算法完全不同。以下为强制流程。
+
+遇到**外部库组件**（Miuix / Coil / Kotlin 扩展库 / 任何非本仓库内代码）时：
+
+1. 先定位依赖版本：`gradle/libs.versions.toml`（例如 `miuix = "0.9.4"`）。
+2. 从阿里云 Maven 镜像下 sources.jar：
+   `https://maven.aliyun.com/repository/public/<group 路径>/<artifact>/<version>/<artifact>-<version>-sources.jar`
+   例：`.../top/yukonga/miuix/kmp/miuix-ui-android/0.9.4/miuix-ui-android-0.9.4-sources.jar`
+3. 解压取出源文件，放 `.refs/`（本域现有：`.refs/miuix-ColorPalette.kt`、`.refs/miuix-ColorPicker.kt`）。
+4. 逐行对照后实现，文件头标注 `逐行对照 .refs/<文件名>.kt 第 N-M 行`。
+5. **拿不到源码时**才允许「按调用点契约重建」，且必须在文件头显式标 `重建` + 说明缺哪一块。
+   （本域曾长期把 `HsvAlphaSlider` 标为重建，拿到 ColorPicker.kt 后已改为逐行对照。）
+6. 外部库源码同样受 Apache-2.0 等许可约束：`.refs/` 里的文件只作对照，不参与编译、不再分发。
+
 ## 1. 上游盘点与落地状态
 
 | 上游文件 | 行数 | 本端 | 状态 |
@@ -78,6 +95,130 @@ node tools/arkts-port/cli/reachability-probe.ts --project harmony --sdk .ohos-sd
 3. 纯黑：深色 + 纯黑时 background/surface 应为 #000000，surfaceContainerLow #0A0A0A、surfaceContainer #121212。
 4. 设置页整页配色（卡片/正文/次要文字/强调色）是否随预设切换且对比度可读。
 
+## 5.1 颜色选择器（ColorPickerSheet.ets）+ 已接线的三处入口
+
+**上游**：`ui/widget/components/dialog/ColorPickerSheet.kt`（182 行）。
+
+**已逐行照抄**：打开重置逻辑（show/initialColor → 当前色 + 色值输入 + 清错误态）；顶栏「重置→透明 #00000000」、
+「保存→先 onColorSelected(argb) 再 onDismiss」；主体顺序（色板 + 32 间隔 + 40 预览方块 + 色值输入框）；
+三条色值工具函数与上游逐字一致（`ColorHex.format / normalize / parse`：6 位补 FF、8 位直用、非法即错误态）。
+
+**色板本体（ColorPalette.ets，473 行）已改为逐行对照**：源码快照在 `.refs/miuix-ColorPalette.kt`
+（miuix-core 0.9.4 `top/yukonga/miuix/kmp/basic/ColorPalette.kt`，441 行，Apache-2.0，Lead 从阿里云 Maven 镜像取的 sources.jar）。
+上一版按调用点猜的「行 = 明度 1.0→0.35」是错的，真实算法是 HSV 二维网格：
+
+| 上游 | 实现 |
+| --- | --- |
+| `buildRowSV(rows)` | rows==7 走硬编码 sArr/vArr；其它走 `topBrightCut = min(0.34, 2/(rows-1))` + sRamp 斜坡 + `lerp(1, 0.20, k)`（ColorPickerSheet 传 rows=8，走后者）|
+| `buildGrayV(rows)` | 1 → 0 线性递减 |
+| `cellColor(col,row)` | 最后一列（`includeGrayColumn` 默认 **true**）是灰列 `Hsv(0,0,grayV*100)`，其余列 `h = (col*360/hueColumns)%360`，S/V 取该行 → 实际列数是 **13** 不是 12 |
+| `pointToCell` | 触摸点归一化 × 行列数取整并 clamp |
+| `indexOfNearestRowSV` / `indexOfNearestGrayV` | 平方距离最近邻（不是四舍五入）|
+| `hsvEqualApprox` | 色相差取最短弧 ≤1.5°、s/v 差 ≤0.02 才算同色（防止父组件回传颜色把选中格弹走）|
+| 选中指示器 | 白色 6vp 圆环 + 黑色 25% 辉光，直径 = indicatorRadius×2 |
+| 布局 | Column(spacedBy 12) → 可选预览条 26dp → 色板 180dp → HsvAlphaSlider |
+
+**ArkUI 差异表**（写进 `ColorPalette.ets` 文件头，逐条登记）：
+
+| 上游 | 本端 | 原因 |
+| --- | --- | --- |
+| `squircleBackground` / `squircleClip`（Miuix 圆角方形） | 普通 `borderRadius` | ArkUI 没有 squircle，圆角视觉略不同，功能一致 |
+| Canvas 一次性绘制 `PaletteGrid` | Column/Row 单元格铺（8×13=104 格，固定不滚动） | ArkUI Canvas 逐格绘制反而更绕；格子数固定，开销可接受 |
+| RTL 镜像（`isRtl`） | 未处理 | 鸿蒙工程暂只有中文/英文布局 |
+| 单 Canvas(drawWithCache) 画渐变+辉光 | 棋盘 Canvas + 渐变 Canvas + Circle 滑块 三层 | ArkUI 的 `linearGradient` 不能像 `Brush.horizontalGradient(startX, endX)` 那样内缩两端，必须走 Canvas 才能复刻「两端 clamp」 |
+
+### 5.1.1 HsvAlphaSlider + ColorSlider（第二轮复核，已转逐行对照）
+
+源码快照：`.refs/miuix-ColorPicker.kt`（同一 sources.jar 的 `ColorPicker.kt`，1,303 行，Apache-2.0）。
+
+**关键发现（与上一版我的判断相反：它很简单）**：`HsvAlphaSlider` 本体只有 20 行——把 (h,s,v) 换成 baseColor，
+取 `[baseColor(alpha=0), baseColor(alpha=1)]` 两个端点色交给通用 `ColorSlider`，再挂 `Modifier.drawCheckerboard()`。
+**没有任何 HSV 渐变逻辑**，所以「底色由 HSV 决定」这个方向本来就对。
+
+`ColorSlider` 的精确参数（源码常量，不是估计）：
+
+| 项 | 值 |
+| --- | --- |
+| indicatorSizeDp | 20dp（滑块直径）|
+| sliderHeightDp | 26dp，外形容器 clip 胶囊（半径 = 13）|
+| 渐变范围 | `startX = halfSliderHeightPx = 13dp`，`endX = 宽度 - 13dp`，`TileMode.Clamp`（**两端各 13vp 是端点纯色带，不是铺满**）|
+| 边框 | 0.5dp，灰色 10% 透明 |
+| 滑块行程 | `centerX = value*(宽度-26) + 13`，左上角 = centerX - 10 |
+| 触摸换算 | `handleSliderInteraction`：x 先 clamp 到 [13, 宽度-13]，再 `(x-13)/(宽度-26)`，最后 clamp 0..1 |
+| 滑块外观 | 白 6dp 圆环 + 黑 25% 径向辉光（外扩 2dp）|
+| 棋盘 | `drawCheckerboard`：3dp 格，浅 #CCCCCC / 深 #AAAAAA |
+
+**上游用的是 HSV 还是 OkHSV（已核对，结论：HSV，我们的色板没错）**：
+- legado 的 `ColorPickerSheet.kt` 第 45 行 `import top.yukonga.miuix.kmp.basic.ColorPalette`，用的是 HSV 网格 `ColorPalette`；
+- 全仓 `app/src/main/java` 里 `OkHsv` 命中数 **0**；`OkHsvColorPicker` 只出现在 Miuix 自己的
+  `ColorPicker(colorSpace = ColorSpace.HSV 默认)` 的 OKHSV 分支里，与 legado 无关。
+
+**对外 API（色板，agent-2 可直接复用）**：
+
+```ts
+@Component
+export struct ColorPalette {
+  @Prop @Watch('onColorPropChange') color: number = 0xFF000000; // ARGB
+  onColorChanged: (argb: number) => void;                       // 回调 ARGB
+  @Prop rows: number = 7;
+  @Prop hueColumns: number = 12;
+  @Prop includeGrayColumn: boolean = true;   // 注意：默认 true，实际列数 = hueColumns + 1
+  @Prop showPreview: boolean = true;
+  @Prop cornerRadius: number = 16;
+  @Prop indicatorRadius: number = 10;
+}
+export class ColorHsv {   // 换算工具
+  static toHsv(argb: number): HsvColor;                          // h 0..360, s/v/a 0..1
+  static toArgb(h: number, s: number, v: number, a: number): number;
+  static withAlpha(argb: number, alpha: number): number;
+}
+```
+
+**对外 API（转给 agent-2 复用，别再各写一份）**：
+
+```ts
+@Component
+export struct ColorPickerSheet {
+  @Prop show: boolean = false;              // 显隐，父组件控制
+  @Prop initialColor: number = 0xFF000000;  // ARGB 整型（与上游 ColorPickerSheet.initialColor 同义）
+  onDismiss: () => void;                    // 关闭（点遮罩 / 保存后都会调）
+  onColorSelected: (argb: number) => void;  // 保存：先回调再 onDismiss（与上游同序）
+  // 可选配色（不传 = Material 3 基线浅色）；theme 不反向依赖 ui/config，所以配色由调用方传
+  @Prop surfaceColor: string = '#FFFFFBFE';
+  @Prop onSurfaceColor: string = '#FF1C1B1F';
+  @Prop accentColor: string = '#FF6750A4';
+  @Prop containerColor: string = '#FFFFFBFE';
+  @Prop outlineVariantColor: string = '#FFCAC4D0';
+  @Prop errorColor: string = '#FFB3261E';
+}
+export class ColorHex {                      // 色值工具，可单独复用
+  static format(argb: number): string;       // ARGB → '#AARRGGBB'
+  static normalize(input: string): string;   // trim + 大写 + 单个 '#'
+  static parse(input: string): number | null;// 6 位补 FF / 8 位直用，非法 null
+}
+```
+
+**挂载方式（重要坑）**：ArkUI 里 @Component 自定义组件**不能直接链 `.overlay()`**
+（会报 "Cannot find name 'overlay'" + "build 只能有一个根节点"）。用法是包一层内置容器：
+
+```ts
+build() {
+  Column() {
+    SettingsPage({ ... }) { /* 现有内容 */ }
+  }
+  .width('100%')
+  .height('100%')
+  .overlay(this.colorPickerOverlay())   // @Builder 里放 ColorPickerSheet
+}
+```
+
+**已接线**：
+- 封面设置 4 个颜色（日间/夜间 × 正文/阴影）→ 写 `CoverSettings.textColor/shadowColor/textColorDark/shadowColorDark`；
+- 漫画设置「背景色」→ 写 `MangaSettings.background`；
+- 自定义颜色页（6 个颜色）**尚未接线**：要先有 CustomThemeScreen 的移植（`ui/config/customTheme/`），属下一张卡。
+
+落库值与上游完全一致（都是 ARGB 整型），没有改任何存储语义。
+
 ## 6. 后续可做的卡（按依赖排序）
 
 1. ~~`Typography.ets` + `AdaptivePadding.ets`~~ ✅ 已完成（并被 `ui/config/components/SettingItems.ets` 采用：
@@ -87,6 +228,8 @@ node tools/arkts-port/cli/reachability-probe.ts --project harmony --sdk .ohos-sd
    两条路可选：①先做取色器（ArkUI 侧要自绘色板）；②页面用「十六进制输入行」替取色器（落库值一致，
    但属界面适配，需拍板再改 CustomThemeScreen 的布局）。
 3. `OpaqueColorScheme.ets` + `AppBackground.ets` + `FadingEdge.ets`（透明主题与背景图体系）。
+3b. ✅ `ColorPickerSheet.ets` 已完成并接进封面（4 处）与漫画（背景色），见 §5.1；
+   剩「自定义颜色」页要等 `ui/config/customTheme/CustomThemeScreen` 移植（属下一张卡）。
 4. `HazeStyle`/毛玻璃、Miuix / Mochi 引擎（需要对应 UI 库，HO​MOS 上没有等价物，先不动）。
 5. 若将来要补 Dynamic/Custom：需要用 ArkTS 实现 HCT/CAM16 + tonal palette（约 800+ 行数学），
    或引入第三方 ArkTS 实现——这是独立评估项，不在本卡。

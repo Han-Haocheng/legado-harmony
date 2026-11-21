@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { MediumPlainButton, MediumTonalButton } from './Buttons';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 对话框。上游：ui/widget/components/alert/AppAlertDialog.kt（77 个页面引用）
@@ -25,8 +26,8 @@ import { MediumPlainButton, MediumTonalButton } from './Buttons';
 export struct AppAlertDialog {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop show: boolean = false;
-  @Prop title: string = '';
-  @Prop text: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop text: ResourceStr = '';
   @Prop confirmText: string = '确定';
   @Prop dismissText: string = '取消';
   @Prop confirmEnabled: boolean = true;
@@ -57,7 +58,7 @@ export struct AppAlertDialog {
           })
 
         Column({ space: 12 }) {
-          if (this.title.length > 0) {
+          if (hasText(this.title)) {
             Text(this.title)
               .fontSize(WidgetTypography.titleMedium)
               .fontWeight(FontWeight.Medium)
@@ -65,7 +66,7 @@ export struct AppAlertDialog {
               .width('100%')
               .textAlign(TextAlign.Start)
           }
-          if (this.text.length > 0) {
+          if (hasText(this.text)) {
             Text(this.text)
               .fontSize(WidgetTypography.bodyMedium)
               .fontColor(this.colors().subText)

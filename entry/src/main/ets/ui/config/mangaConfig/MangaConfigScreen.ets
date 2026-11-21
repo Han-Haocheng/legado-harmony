@@ -1,8 +1,9 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
+import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem, SettingsTheme } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { MangaSettings } from '../../../help/config/settings/MangaSettings';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
+import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
 
 /**
  * 漫画设置页。
@@ -55,6 +56,8 @@ export struct MangaConfigScreen {
   /** 上游 state.nextChapters / previousChapters（来自 ReadSettings） */
   @State private nextChapters: number = 0;
   @State private previousChapters: number = 0;
+  @State private pickerVisible: boolean = false;
+  @State private pickerInitial: number = 0xFF000000;
 
   aboutToAppear(): void {
     this.reload();
@@ -99,17 +102,38 @@ export struct MangaConfigScreen {
     return Math.round(value).toString();
   }
 
-  /** 上游 AccentColorButton 显示的当前背景色（ARGB 整型） */
+  /** 上游 AccentColorButton 显示的当前背景色（ARGB 整型；与封面页同一套色值格式） */
   private backgroundColorText(): string {
-    const argb: number = this.settings.background;
-    const blue: number = argb & 0xFF;
-    const green: number = (argb >> 8) & 0xFF;
-    const red: number = (argb >> 16) & 0xFF;
-    return '#' + red.toString(16).padStart(2, '0') + green.toString(16).padStart(2, '0')
-      + blue.toString(16).padStart(2, '0');
+    return ColorHex.format(this.settings.background);
+  }
+
+  /** 取色器浮层：挂在 SettingsPage 上，不改页面布局 */
+  @Builder
+  colorPickerOverlay() {
+    ColorPickerSheet({
+      show: this.pickerVisible,
+      initialColor: this.pickerInitial,
+      surfaceColor: SettingsTheme.scheme().surfaceContainerLow,
+      onSurfaceColor: SettingsTheme.text(),
+      accentColor: SettingsTheme.accent(),
+      containerColor: SettingsTheme.container(),
+      outlineVariantColor: SettingsTheme.scheme().outlineVariant,
+      errorColor: SettingsTheme.scheme().error,
+      onDismiss: () => {
+        this.pickerVisible = false;
+      },
+      onColorSelected: (argb: number) => {
+        this.save((current: MangaSettings): MangaSettings => {
+          const next: MangaSettings = current.clone();
+          next.background = argb;
+          return next;
+        });
+      }
+    })
   }
 
   build() {
+    Column() {
     SettingsPage({ title: '漫画设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         SwitchSettingItem({
@@ -376,8 +400,9 @@ export struct MangaConfigScreen {
             title: '背景色',
             option: this.backgroundColorText(),
             onClickAction: () => {
-              // TODO(取色器)：上游 ColorPickerSheet；色板与取色器未移植，先如实提示，不硬编颜色。
-              this.toast('颜色选择器尚未移植');
+              // 上游 ColorPickerSheet(show, initialColor = settings.background, ...)
+              this.pickerInitial = this.settings.background;
+              this.pickerVisible = true;
             }
           })
         }
@@ -495,7 +520,11 @@ export struct MangaConfigScreen {
           }
         })
       }
+      }
     }
+    .width('100%')
+    .height('100%')
+    .overlay(this.colorPickerOverlay())
   }
 }
 

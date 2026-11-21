@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 输入框。上游：ui/widget/components/AppTextField.kt（56 个页面引用）
@@ -13,11 +14,11 @@ import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 @Component
 export struct AppTextField {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop label: string = '';
-  @Prop placeholder: string = '';
+  @Prop label: ResourceStr = '';
+  @Prop placeholder: ResourceStr = '';
   @Prop value: string = '';
   @Prop isError: boolean = false;
-  @Prop supportingText: string = '';
+  @Prop supportingText: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   @Prop readOnly: boolean = false;
   @Prop multiline: boolean = false;
@@ -30,7 +31,7 @@ export struct AppTextField {
 
   build() {
     Column({ space: 4 }) {
-      if (this.label.length > 0) {
+      if (hasText(this.label)) {
         Text(this.label)
           .fontSize(WidgetTypography.labelMedium)
           .fontColor(this.colors().subText)
@@ -61,7 +62,7 @@ export struct AppTextField {
             }
           })
       }
-      if (this.supportingText.length > 0) {
+      if (hasText(this.supportingText)) {
         Text(this.supportingText)
           .fontSize(WidgetTypography.labelSmall)
           .fontColor(this.isError ? this.colors().danger : this.colors().subText)

@@ -1,4 +1,5 @@
 import { ConfigNav, ConfigRoutes } from '../ConfigNav';
+import { SettingsSearchJump } from '../../widget/components/SearchableSetting';
 import { ClickableSettingItem, SettingsGroup, SettingsPage, SettingsTheme } from '../components/SettingItems';
 import { SettingSearchEntry, SettingsSearchMatcher } from './SettingSpec';
 import { SettingsSearchCatalog } from './SettingsSearchCatalog';
@@ -57,6 +58,9 @@ export struct SettingsSearchScreen {
         return;
       }
     }
+    // 把「要定位的设置项 id」发给目标页（ui/widget 的 SettingsSearchJump 只读这条请求，
+    // id 空间复用 SettingSpec.id；没人 request 时目标页读到空串、不响应）。
+    SettingsSearchJump.request(entry.id);
     ConfigNav.push(entry.route);
   }
 

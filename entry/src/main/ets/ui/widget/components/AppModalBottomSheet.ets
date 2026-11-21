@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 底部面板。上游：ui/widget/components/modalBottomSheet/AppModalBottomSheet.kt（88 个页面引用，
@@ -29,7 +30,7 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 export struct AppModalBottomSheet {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop show: boolean = false;
-  @Prop title: string = '';
+  @Prop title: ResourceStr = '';
   /** 面板最大高度占屏比例（上游默认半屏） */
   @Prop heightRatio: number = 0.6;
   @Prop showDragBar: boolean = true;
@@ -71,7 +72,7 @@ export struct AppModalBottomSheet {
           }
 
           Row({ space: 8 }) {
-            if (this.title.length > 0) {
+            if (hasText(this.title)) {
               Text(this.title)
                 .fontSize(WidgetTypography.titleMedium)
                 .fontWeight(FontWeight.Medium)

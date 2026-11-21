@@ -3,6 +3,7 @@ import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
+import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
 import { AppThemeMode } from '../../theme/AppThemeMode';
 import { ThemeEngine } from '../../theme/ThemeEngine';
@@ -193,7 +194,16 @@ export struct ThemeConfigScreen {
             });
           }
         })
-      }
+
+        // 上游：仅 appTheme == "12"（自定义）时出现，跳「自定义颜色」页
+        if (this.themeSettings.appTheme === '12') {
+          ClickableSettingItem({
+            title: '自定义颜色',
+            onClickAction: () => {
+              ConfigNav.push(ConfigRoutes.CUSTOM_THEME);
+            }
+          })
+        }      }
 
       SettingsGroup({ title: '主界面' }) {
         SwitchSettingItem({
@@ -252,6 +262,7 @@ export struct ThemeConfigScreen {
 /** 本页设置项清单（搜索索引的唯一来源：新增/删除设置项必须同步这里，否则搜不到） */
 export const THEME_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('theme.theme_mode', '深色模式', '主题模式', ''),
+  new SettingSpec('theme.custom_theme_colors', '自定义颜色', '主题', '仅在「主题模式」选到「自定义」时可用'),
   new SettingSpec('theme.compose_engine', '主题风格', '', ''),
   new SettingSpec('theme.navigation_animation', '导航动画', '', ''),
   new SettingSpec('theme.predictive_back', '预见性返回手势', '', '启用系统预见性返回手势'),

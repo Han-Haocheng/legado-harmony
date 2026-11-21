@@ -44,19 +44,59 @@
 | InfoCard（card/InfoCard.kt） | — | InfoCard | components/Cards.ets | ✅ |
 | 设计令牌 LegadoTheme.colorScheme / typography / shape | — | WidgetColors / WidgetTypography / WidgetMetrics | WidgetTheme.ets | ✅ 最小集 |
 
-合计 **约 30 个组件符号 / 17 个文件**，覆盖引用数前 20 名的全部核心件。
+### 第二批（2026-11-21 追加）
+
+| 上游组件（文件） | 引用页面数 | 本端组件 | 文件 | 状态 |
+| --- | --- | --- | --- | --- |
+| TinySettingItems（settingItem/TinySettingItems.kt，879 行） | 39 | TinySettingItem / TinyClickableSettingItem / TinySwitchSettingItem / TinyDropdownSettingItem / TinySliderSettingItem / TinyColorSettingItem | components/TinySettingItems.ets | ✅ 6/8（颜色模式与背景图三个未移植，见 §2） |
+| AppFloatingActionButton（260 行） | 26 | AppFloatingActionButton | components/AppFloatingActionButton.ets | ✅ 不自带定位 |
+| ListUiState / ListScaffold（list/） | 25 / — | ListUiState / SelectableItem / InteractionState / ListScaffold | components/ListScaffold.ets | ⚠ 骨架版，无多选模式（见 §2） |
+| LoadMoreFooter（324 行） | — | LoadMoreFooter | components/LoadMoreFooter.ets | ✅ autoLoad 用 onVisibleAreaChange 映射 |
+| AppSearchBar / SearchBar / CompactSearchField | — | 同名三个组件 | components/SearchBars.ets | ✅ |
+| AppCheckbox / AppTriStateCheckbox / CheckboxItem / CheckboxGroupContainer | — | AppCheckbox（含 indeterminate） / AppCheckboxItem / CheckboxGroupContainer | components/AppCheckbox.ets | ✅ |
+
+合计 **约 40 个组件符号 / 21 个文件**，覆盖引用数前 20 名的全部核心件 + 第二批列表/搜索/复选族。
+
+## 1.1 agent-12 普查 top20 对照（2026-11-21）
+
+口径：94 页组件需求普查，未映射组件 267 种 / 1,178 处调用；top20 合计 716 处（60.8%）。
+
+| # | 上游组件 | 频次 | 本端组件 | 状态 |
+| --- | --- | --- | --- | --- |
+| 1 | SearchableSetting | 165 | SearchableSetting（components/SearchableSetting.ets） | ✅ 本轮新增 |
+| 2 | ClickableSettingItem | 105 | 再导出 ui/config 实现 | ✅ 第一批 |
+| 3 | SwitchSettingItem | 89 | 再导出 ui/config 实现 | ✅ 第一批 |
+| 4 | AppAlertDialog | 69 | AppAlertDialog | ✅ 第一批 |
+| 5 | SettingSearchTarget | 42 | SettingSearchTarget | ✅ 本轮新增 |
+| 6 | DropdownListSettingItem | 38 | DropdownListSettingItem（components/SettingRows.ets） | ✅ 本轮新增 |
+| 7 | AppTextField | 24 | AppTextField | ✅ 第一批 |
+| 8 | SliderSettingItem | 24 | SliderSettingItem（components/SettingRows.ets） | ✅ 本轮新增 |
+| 9 | AppModalBottomSheet | 20 | AppModalBottomSheet | ✅ 第一批 |
+| 10 | FilePickerSheet | 16 | — | ⏸ 跳过（依赖系统文件选择器，等平台能力确认） |
+| 11 | EmptyMessage | 14 | EmptyMessage | ✅ 第一批 |
+| 12 | TinyClickableSettingItem | 14 | TinyClickableSettingItem | ✅ 第二批 |
+| 13 | AnimatedVisibility | 14 | — | ⏸ 跳过（动画件，语义与 ArkUI transition 不同，后置） |
+| 14 | SearchableSettingsList | 14 | SearchableSettingsList | ✅ 本轮新增 |
+| 15 | SettingItem | 13 | SettingItem | ✅ 第一批 |
+| 16 | InputSettingItem | 12 | InputSettingItem | ✅ 第一批 |
+| 17 | CustomColorSettingItem | 12 | CustomColorSettingItem（components/SettingRows.ets） | ✅ 本轮新增（上游是页面私有件，这里提升为共享件；取色面板由 ui/theme 波次提供） |
+| 18 | GlassCard | 11 | GlassCard | ✅ 第一批 |
+| 19 | FastScrollLazyColumn | 10 | — | ⏸ 跳过（性能件，ArkUI List 自带回收） |
+| 20 | KnowledgeEditFieldCard | 10 | — | ⏸ 后置（AI 知识域，依赖 BookKnowledge 实体与编辑流程） |
+
+**覆盖率：16/20 个组件、652/716 处 top20 调用点（91%）；占全部未映射调用点 1178 处的 55.3%。**
+剩 4 个跳过件里，3 个是能力/平台判断（FilePickerSheet / AnimatedVisibility / FastScrollLazyColumn），
+只有 KnowledgeEditFieldCard 是缺件，但它属 AI 知识域的页面组件而非通用控件，建议随 AI 波次做。
 
 ## 2. 未实现（按引用数，下一批候选）
 
 | 上游组件 | 引用页面数 | 说明 |
 | --- | --- | --- |
-| TinySettingItems（settingItem/TinySettingItems.kt，879 行） | 39 | 紧凑设置项家族（十来种小行），下一批 |
-| AppFloatingActionButton（260 行） | 26 | 需要手势/悬浮层，随交互波次 |
-| ListUiState / ListScaffold / LoadMoreFooter | 25/— | 列表脚手架，依赖分页与下拉刷新 |
-| ColorPickerSheet（dialog/ColorPickerSheet.kt） | 18 | 取色面板，随主题设置波次 |
+| ColorPickerSheet（dialog/ColorPickerSheet.kt） | 18 | **已派给 ui/theme 波次**（`ui/theme/ColorPickerSheet.ets`），本库不重复造，落地后由组件库引用 |
 | FilePickerSheet | 16 | 需要系统文件选择器 |
-| AppSearchBar / CompactSearchField / SearchBar | — | 搜索条三件套 |
-| AppCheckbox / CheckboxItem | — | 复选框族 |
+| TinyColorModeSettingItem / TinyClearColorModeSettingItem / TinyBgImageModeSettingItem | — | 依赖取色面板与背景图模式，等 ui/theme 波次 |
+| DynamicTopAppBar / SelectionBottomBar / SelectionActions | — | ListScaffold 的多选模式依赖它们，落地后补 |
+| TopFloatingStickyItem | — | 吸顶条目，随列表优化补 |
 | SeriesIconButton / Animated* 按钮系列 | 91（SeriesIconButton） | 带按下动效的按钮核 |
 | GlassSmallTopAppBar / GlassTopAppBar / DynamicTopAppBar | — | 顶栏其余形态 |
 | AppFloatingActionButton / SelectionBottomBar / FloatingBottomBar | — | 浮动操作与底部工具条 |
@@ -85,7 +125,7 @@
    否则报 `Property 'xxx' in type 'Yyy' is not assignable to the same property in base type
    'CustomComponent'`，而且错误在探针报告里**没有文件路径**（只有 message），极难定位。
    已实测撞车过的名字：`enabled` / `size` / `backgroundColor` / `borderColor` / `onClick` /
-   `tabIndex`（组件库自检页踩的）。
+   `tabIndex` / `id`（SearchableSetting 踩的，最终改名 `settingId`）。
    本库的统一改名映射（调用方按本端名传参）：
 
    | 上游参数名 | 本端参数名 | 组件 |
@@ -96,9 +136,16 @@
    | borderColor | strokeColor | NormalCard |
    | onClick | onTap | 全部组件（`onClick` 是基类成员） |
 
-   另：设置体系波次的 `SwitchSettingItem` 里 `@Prop enabled` 也是同一个坑（已上报），
-   再导出时若它还没改名，编译仍会报一条无路径错误。
-7. **@BuilderParam 的传法（同样踩过）**：槽位只能传 **@Builder 方法引用**（`content: this.myBuilder`）
+   另：设置体系波次的 `SwitchSettingItem` 早前也踩过这个坑，W2 已改成 `@Prop switchEnabled`
+   （`ui/config/components/SettingItems.ets:288`，注释里写了原因），所以本库的再导出是干净的。
+7. **设置搜索定位（SearchableSetting / SettingSearchTarget / SearchableSettingsList）**：
+   **索引只有 W2 一套**（`ui/config/search/SettingSpec.ets` + 各屏 `XXX_SETTING_SPECS` +
+   `SettingsSearchCatalog`），组件库不建任何索引表、不存标题文案。组件库只提供「跳转后定位」：
+   搜索页在 `ConfigNav.push(route)` 之前调 `SettingsSearchJump.request(spec.id)`，目标页把设置行包进
+   `SearchableSetting({ settingId: spec.id })`，命中即闪 1.2s（对齐上游 keyframes）并回调 `onLocated`。
+   ArkUI 没有 BringIntoViewRequester 等价物，所以「滚动到该行」由页面用 `onLocated` + 自己的
+   `Scroller` 完成，组件只负责高亮与语义。
+8. **@BuilderParam 的传法（同样踩过）**：槽位只能传 **@Builder 方法引用**（`content: this.myBuilder`）
    或**尾随闭包**（`MyCard() { ... }`）；**不能**传里面写 UI 语句的箭头函数。写成
    `content: () => { Scroll() { ... } }` 会得到一堆 `';' expected` /
    `Using this inside stand-alone functions is not supported`，从错误信息完全看不出根因。
@@ -114,6 +161,11 @@
 - **AppTextField**：上游 TextFieldState 版与 outputTransformation/lineLimits 等高级参数未移植。
 - **CoilBookCover**：封面缓存目录、模糊背景、共享元素键未移植（BookCoverView 只做
   「网络地址 / 本地路径 / 色块首字」三段回退）。
+- **ListScaffold**：多选模式（选择态标题、底部选择条、批量动作）未移植；当前只提供
+  「顶栏 + 内容 + 底部」的列表骨架。
+- **LoadMoreFooter**：上游 autoLoad 是 LaunchedEffect 幂等触发，本端用
+  onVisibleAreaChange([0,1]) 近似；两者在「首屏不足一屏」时行为一致，快速来回滑动时本端可能多触发一次，
+  调用方需自己按 isLoading 去重（上游同样要求调用方去重）。
 
 ## 5. 盘点脚本
 

@@ -265,7 +265,7 @@ export struct MangaSettingsView {
       .bindMenu(this.widePageMenu())
       Row() {
         this.valueRow('双页显示', MangaDoublePageMode.label(this.settings.doublePageMode),
-          '横屏或始终把相邻两页并排')
+          '横屏或始终把相邻两页并排（本批仅落配置，渲染未接，见 PORTING.md D1）')
       }
       .bindMenu(this.doublePageMenu())
       this.switchRow('双页封面单页', MangaReaderSettingKey.DOUBLE_PAGE_COVER_SINGLE,

@@ -1,0 +1,708 @@
+{
+  "strarray": [
+    {
+      "name": "NavBarColors",
+      "value": [
+        "自动",
+        "黑色",
+        "白色",
+        "跟随背景"
+      ]
+    },
+    {
+      "name": "backup_sync_mode",
+      "value": [
+        "备份至本地与网络",
+        "备份至本地",
+        "备份至网络"
+      ]
+    },
+    {
+      "name": "backup_sync_mode_value",
+      "value": [
+        "both",
+        "local",
+        "webdav"
+      ]
+    },
+    {
+      "name": "book_info_background_blur_entries",
+      "value": [
+        "关闭模糊封面",
+        "开启模糊封面",
+        "不显示背景封面"
+      ]
+    },
+    {
+      "name": "book_info_background_blur_values",
+      "value": [
+        "off",
+        "on",
+        "off_for_default"
+      ]
+    },
+    {
+      "name": "book_sort",
+      "value": [
+        "默认",
+        "按阅读时间",
+        "按更新时间",
+        "按书名",
+        "手动排序",
+        "综合排序",
+        "按作者"
+      ]
+    },
+    {
+      "name": "book_type",
+      "value": [
+        "文本",
+        "音频",
+        "图片",
+        "文件",
+        "视频"
+      ]
+    },
+    {
+      "name": "bookshelf_grid_layout",
+      "value": [
+        "标准",
+        "紧凑",
+        "仅封面"
+      ]
+    },
+    {
+      "name": "bookshelf_layout",
+      "value": [
+        "列表",
+        "紧凑列表",
+        "网格",
+        "紧凑网格",
+        "封面网格"
+      ]
+    },
+    {
+      "name": "bookshelf_px_array",
+      "value": [
+        "按阅读时间",
+        "按更新时间",
+        "按书名",
+        "手动排序",
+        "综合排序",
+        "按作者"
+      ]
+    },
+    {
+      "name": "brightness_bar_mode_title",
+      "value": [
+        "关闭",
+        "横排",
+        "竖排"
+      ]
+    },
+    {
+      "name": "brightness_bar_mode_value",
+      "value": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "name": "brightness_bar_position_title",
+      "value": [
+        "左侧",
+        "右侧"
+      ]
+    },
+    {
+      "name": "brightness_bar_position_value",
+      "value": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "name": "chinese_mode",
+      "value": [
+        "关闭简繁转换",
+        "繁体转简体",
+        "简体转繁体"
+      ]
+    },
+    {
+      "name": "click_image_way_title",
+      "value": [
+        "新版行为",
+        "预览图片",
+        "经典",
+        "禁用点击",
+        "双击"
+      ]
+    },
+    {
+      "name": "click_image_way_value",
+      "value": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "name": "composeEngine",
+      "value": [
+        "Material Design",
+        "Miuix",
+        "Mochi"
+      ]
+    },
+    {
+      "name": "composeEngine_value",
+      "value": [
+        "material",
+        "miuix",
+        "mochi"
+      ]
+    },
+    {
+      "name": "convert_s",
+      "value": [
+        "关闭",
+        "繁转简",
+        "简转繁"
+      ]
+    },
+    {
+      "name": "customContrast",
+      "value": [
+        "默认",
+        "较强",
+        "最强"
+      ]
+    },
+    {
+      "name": "customContrast_value",
+      "value": [
+        "Default",
+        "Medium",
+        "High"
+      ]
+    },
+    {
+      "name": "customMode",
+      "value": [
+        "全局",
+        "仅强调色"
+      ]
+    },
+    {
+      "name": "customMode_value",
+      "value": [
+        "global",
+        "accent"
+      ]
+    },
+    {
+      "name": "default_app_variant",
+      "value": [
+        "正式版",
+        "测试版",
+        "所有版本",
+        "共存版"
+      ]
+    },
+    {
+      "name": "default_app_variant_value",
+      "value": [
+        "official_version",
+        "beta_release_version",
+        "all_version",
+        "beta_releaseA_version"
+      ]
+    },
+    {
+      "name": "default_home_page",
+      "value": [
+        "首页",
+        "书架",
+        "发现",
+        "订阅",
+        "我的"
+      ]
+    },
+    {
+      "name": "default_home_page_value",
+      "value": [
+        "home",
+        "bookshelf",
+        "explore",
+        "rss",
+        "my"
+      ]
+    },
+    {
+      "name": "double_page_title",
+      "value": [
+        "全局单页",
+        "全局双页",
+        "横屏双页",
+        "平板/横屏双页"
+      ]
+    },
+    {
+      "name": "double_page_value",
+      "value": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "name": "group_style",
+      "value": [
+        "标签",
+        "隐藏标签",
+        "文件夹"
+      ]
+    },
+    {
+      "name": "icon_names",
+      "value": [
+        "iconMain",
+        "iconWhite",
+        "icon0",
+        "icon1",
+        "icon2",
+        "icon3",
+        "icon4",
+        "icon5",
+        "icon6"
+      ]
+    },
+    {
+      "name": "icons",
+      "value": [
+        "ic_launcher",
+        "launcherw",
+        "launcher0",
+        "launcher1",
+        "launcher2",
+        "launcher3",
+        "launcher4",
+        "launcher5",
+        "launcher6"
+      ]
+    },
+    {
+      "name": "indent",
+      "value": [
+        "无缩进",
+        "一字符",
+        "二字符",
+        "三字符",
+        "四字符"
+      ]
+    },
+    {
+      "name": "label_vis_mode",
+      "value": [
+        "自动",
+        "选中时显示",
+        "常驻",
+        "不显示"
+      ]
+    },
+    {
+      "name": "label_vis_mode_value",
+      "value": [
+        "auto",
+        "selected",
+        "labeled",
+        "unlabeled"
+      ]
+    },
+    {
+      "name": "language",
+      "value": [
+        "跟随系统",
+        "简体中文",
+        "繁体中文",
+        "英文"
+      ]
+    },
+    {
+      "name": "language_value",
+      "value": [
+        "auto",
+        "zh",
+        "tw",
+        "en"
+      ]
+    },
+    {
+      "name": "layout_type",
+      "value": [
+        "列表",
+        "单列",
+        "双列",
+        "瀑布",
+        "三列"
+      ]
+    },
+    {
+      "name": "materialVersion",
+      "value": [
+        "Material 3 (2021)",
+        "Material 3 Expressive (2025)"
+      ]
+    },
+    {
+      "name": "materialVersion_value",
+      "value": [
+        "material3",
+        "material3Expressive"
+      ]
+    },
+    {
+      "name": "multi_pane_layout_entries",
+      "value": [
+        "自动（宽窗口）",
+        "横屏开启（宽窗口）",
+        "始终开启（空间足够时）",
+        "关闭"
+      ]
+    },
+    {
+      "name": "multi_pane_layout_values",
+      "value": [
+        "auto",
+        "landscape",
+        "always",
+        "off"
+      ]
+    },
+    {
+      "name": "paletteStyle",
+      "value": [
+        "柔和",
+        "中性",
+        "鲜艳",
+        "表现力",
+        "彩虹",
+        "水果拼盘",
+        "单色",
+        "仿真",
+        "内容取色"
+      ]
+    },
+    {
+      "name": "paletteStyle_value",
+      "value": [
+        "tonalSpot",
+        "neutral",
+        "vibrant",
+        "expressive",
+        "rainbow",
+        "fruitSalad",
+        "monochrome",
+        "fidelity",
+        "content"
+      ]
+    },
+    {
+      "name": "progress_bar_behavior_title",
+      "value": [
+        "调整本章页数",
+        "调整章节位置"
+      ]
+    },
+    {
+      "name": "progress_bar_behavior_value",
+      "value": [
+        "page",
+        "chapter"
+      ]
+    },
+    {
+      "name": "read_slider_mode",
+      "value": [
+        "常驻",
+        "不显示"
+      ]
+    },
+    {
+      "name": "read_slider_mode_value",
+      "value": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "name": "read_tip",
+      "value": [
+        "无",
+        "书名",
+        "标题",
+        "带箭头的标题(使用系统字体)",
+        "带箭头的标题",
+        "时间",
+        "电量",
+        "经典电量",
+        "电量内显",
+        "仅电量图标",
+        "电量%",
+        "页数",
+        "进度(%)",
+        "进度(xx/yyy)",
+        "页数及进度",
+        "时间及电量",
+        "经典电量及时间",
+        "时间及电量%",
+        "全文页数",
+        "全文页数及进度",
+        "自定义"
+      ]
+    },
+    {
+      "name": "rss_type",
+      "value": [
+        "网页",
+        "图片",
+        "视频"
+      ]
+    },
+    {
+      "name": "rule_type",
+      "value": [
+        "书源",
+        "订阅源",
+        "替换规则",
+        "自动识别"
+      ]
+    },
+    {
+      "name": "screen_direction_title",
+      "value": [
+        "跟随系统",
+        "竖向",
+        "横向",
+        "跟随传感器",
+        "反向竖屏",
+        "反向横屏"
+      ]
+    },
+    {
+      "name": "screen_direction_value",
+      "value": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "name": "screen_time_out",
+      "value": [
+        "默认",
+        "1分钟",
+        "5分钟",
+        "10分钟",
+        "常亮"
+      ]
+    },
+    {
+      "name": "screen_time_out_value",
+      "value": [
+        "0",
+        "60",
+        "300",
+        "600",
+        "-1"
+      ]
+    },
+    {
+      "name": "server_type",
+      "value": [
+        "WEBDAV"
+      ]
+    },
+    {
+      "name": "system_typefaces",
+      "value": [
+        "系统默认字体",
+        "系统衬线字体",
+        "系统等宽字体"
+      ]
+    },
+    {
+      "name": "tabletInterface",
+      "value": [
+        "自动",
+        "侧栏导航（空间足够时）",
+        "横向窗口使用侧栏",
+        "底部导航"
+      ]
+    },
+    {
+      "name": "tabletInterface_value",
+      "value": [
+        "auto",
+        "always",
+        "landscape",
+        "off"
+      ]
+    },
+    {
+      "name": "text_font_weight",
+      "value": [
+        "常规",
+        "粗体",
+        "细体"
+      ]
+    },
+    {
+      "name": "text_suffix",
+      "value": [
+        ".txt",
+        ".json",
+        ".xml"
+      ]
+    },
+    {
+      "name": "theme_mode",
+      "value": [
+        "跟随系统",
+        "亮色主题",
+        "暗色主题"
+      ]
+    },
+    {
+      "name": "theme_mode_v",
+      "value": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "name": "themes_item",
+      "value": [
+        "动态取色",
+        "草野",
+        "柠檬",
+        "黑白",
+        "电子书",
+        "晴空",
+        "八月",
+        "新浪潮",
+        "春",
+        "千禧年",
+        "隐海修会",
+        "乐队",
+        "自定义",
+        "透明"
+      ]
+    },
+    {
+      "name": "themes_value",
+      "value": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "name": "tip_color",
+      "value": [
+        "跟随正文字体颜色",
+        "自定义"
+      ]
+    },
+    {
+      "name": "tip_divider_color",
+      "value": [
+        "默认",
+        "跟随内容",
+        "自定义"
+      ]
+    },
+    {
+      "name": "title_bar_mode",
+      "value": [
+        "在应用栏上显示",
+        "在独立行上显示",
+        "仅显示标题",
+        "不显示"
+      ]
+    },
+    {
+      "name": "title_bar_mode_value",
+      "value": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "name": "title_chapter_mode",
+      "value": [
+        "Disable title display",
+        "Disable chapter display",
+        "Disable title and chapter display"
+      ]
+    },
+    {
+      "name": "top_bar_button_style",
+      "value": [
+        "普通",
+        "填充",
+        "描边",
+        "半透明",
+        "液态玻璃"
+      ]
+    },
+    {
+      "name": "top_bar_button_style_value",
+      "value": [
+        "plain",
+        "tonal",
+        "outlined",
+        "glass",
+        "liquid"
+      ]
+    },
+    {
+      "name": "update_endpoint",
+      "value": [
+        "自动（GitHub 优先，失败换镜像）",
+        "仅 GitHub",
+        "仅镜像"
+      ]
+    },
+    {
+      "name": "update_endpoint_value",
+      "value": [
+        "auto",
+        "github",
+        "mirror"
+      ]
+    }
+  ]
+}

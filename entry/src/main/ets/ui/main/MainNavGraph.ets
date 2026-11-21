@@ -73,6 +73,8 @@ import { ShelfSearchRouteScreen } from './routes/ShelfSearchRouteScreen';
 import { TxtTocRuleRouteScreen } from './routes/TxtTocRuleRouteScreen';
 import { SettingsRouteScreen } from './routes/SettingsRouteScreen';
 import { Book } from '../../data/entities/Book';
+import { AppModule } from '../../di/AppModule';
+import { Logger } from '../../utils/AppLog';
 
 /**
  * 主界面导航图。上游：ui/main/MainNavGraph.kt 的 entryProvider { entry<MainRouteXxx> { ... } }
@@ -124,6 +126,30 @@ export struct MainNavGraphContent {
 
   private back(): void {
     MainNavigator.navigateBack();
+  }
+
+  /**
+   * 阅读记录里点某本书。上游 MainNavGraph.kt:1436-1445：
+   * bookDao.getBook(name, author) 命中就开阅读页，没命中就跳「搜书」并带上书名。
+   * 本端 BookRepository 没有 name+author 查询口，用 getAll() 在同一张表上过滤（等价语义）。
+   */
+  private async openBookByNameAuthor(bookName: string, bookAuthor: string): Promise<void> {
+    try {
+      const all: Book[] = await AppModule.books.getAll();
+      for (const book of all) {
+        if (book.name === bookName && book.author === bookAuthor) {
+          const param: ReadBookParam = new ReadBookParam();
+          param.bookUrl = book.bookUrl;
+          MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          return;
+        }
+      }
+    } catch (err) {
+      Logger.error('openBookByNameAuthor lookup failed: ' + (err as Error).message);
+    }
+    const searchParam: SearchParam = new SearchParam();
+    searchParam.key = bookName;
+    MainNavigator.navigateToRoute(ROUTE_SEARCH, searchParam);
   }
 
   private openBookInfo(book: Book): void {
@@ -262,8 +288,7 @@ export struct MainNavGraphContent {
             this.back();
           },
           onOpenBook: (bookName: string, bookAuthor: string) => {
-            // 上游按书名+作者回书架找书；本端先退一层，由书架页自己定位
-            this.back();
+            this.openBookByNameAuthor(bookName, bookAuthor);
           }
         })
       } else if (this.routeName === ROUTE_BOOK_MANAGE) {
@@ -275,7 +300,10 @@ export struct MainNavGraphContent {
         })
       } else if (this.routeName === ROUTE_BOOK_KNOWLEDGE) {
         BookKnowledgeRouteScreen({
-          bookUrl: this.bookKnowledgeParam().bookUrl
+          bookUrl: this.bookKnowledgeParam().bookUrl,
+          onBack: () => {
+            this.back();
+          }
         })
       } else if (this.routeName === ROUTE_CAST_ROLES) {
         CastRoleListScreen({
@@ -378,9 +406,6 @@ export struct MainNavGraphContent {
     }
     if (route === ROUTE_EXPLORE_SHOW) {
       return 'feature/explore（书源发现）';
-    }
-    if (route === ROUTE_READ_RECORD) {
-      return 'ui/main/readRecord/ReadRecordActivity';
     }
     if (route === ROUTE_ABOUT) {
       return 'ui/about/AboutActivity';

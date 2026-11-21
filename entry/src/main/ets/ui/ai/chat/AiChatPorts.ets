@@ -64,14 +64,20 @@ export class AiModelSelection {
   }
 }
 
-/** 生成增量回调（上游 collectStream 的 UI 侧投影） */
-export interface AiChatDeltaListener {
-  onText(delta: string): void;
+/**
+ * 生成增量回调（上游 collectStream 的 UI 侧投影）。
+ *
+ * 用函数字段而不是接口方法：ArkTS 严格模式不允许对象字面量实现带方法的接口，
+ * 宿主/模型 `new AiChatDeltaListener()` 后按需赋值。
+ */
+export class AiChatDeltaListener {
+  onText: (delta: string) => void = () => {};
 
-  onReasoning(delta: string): void;
+  onReasoning: (delta: string) => void = () => {};
 
   /** 工具调用增量（本端只做展示，不执行，见 AiChatGenerationUseCase 文件头） */
-  onToolCall(id: string | null, name: string | null, argumentsDelta: string | null): void;
+  onToolCall: (id: string | null, name: string | null, argumentsDelta: string | null) => void
+    = () => {};
 }
 
 /** 一次生成请求（UI 只填这几个字段；其余由运行时组装） */

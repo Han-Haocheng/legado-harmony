@@ -61,12 +61,6 @@ export const PENDING_BUCKETS: SettingPageBucket[] = [
   new SettingPageBucket(
     new SettingPageInfo(ConfigRoutes.PENDING, '自定义颜色', 'ui/config/customTheme/CustomThemeScreen.kt', false),
     [
-        new SettingSpec('custom.theme_manage_use_palette_colors', '使用色板生成颜色', '', ''),
-        new SettingSpec('custom.seed_color.day', '种子色', '自定义颜色', '白天'),
-        new SettingSpec('custom.seed_color.night', '种子色', '自定义颜色', '夜间'),
-        new SettingSpec('custom.palette_style', '调色板样式', '自定义颜色', ''),
-        new SettingSpec('custom.preferred_contrast', '偏好对比度', '自定义颜色', ''),
-        new SettingSpec('custom.material_version', '颜色规格', '自定义颜色', ''),
     ]),
   new SettingPageBucket(
     new SettingPageInfo(ConfigRoutes.PENDING, '主题管理', 'ui/config/themeManage/ThemeManageScreen.kt', false),

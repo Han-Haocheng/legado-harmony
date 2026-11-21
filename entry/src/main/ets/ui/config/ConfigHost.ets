@@ -7,6 +7,7 @@ import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
 import { BackupConfigScreen } from './backupConfig/BackupConfigScreen';
 import { BubbleConfigScreen } from './bubbleConfig/BubbleConfigScreen';
 import { CoverConfigScreen } from './coverConfig/CoverConfigScreen';
+import { CustomThemeScreen } from './customTheme/CustomThemeScreen';
 import { DownloadCacheConfigScreen } from './downloadCacheConfig/DownloadCacheConfigScreen';
 import { LabConfigScreen } from './labConfig/LabConfigScreen';
 import { MangaConfigScreen } from './mangaConfig/MangaConfigScreen';
@@ -121,6 +122,8 @@ export struct ConfigHost {
         })
       } else if (this.route === ConfigRoutes.THEME) {
         ThemeConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.CUSTOM_THEME) {
+        CustomThemeScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.BACKUP) {
         BackupConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.LAB) {

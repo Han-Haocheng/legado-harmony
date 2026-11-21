@@ -95,7 +95,7 @@ export struct NormalCard {
 @Component
 export struct TextCard {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop icon: string = '';
   @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
@@ -133,7 +133,7 @@ export struct TextCard {
 @Component
 export struct InfoCard {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop actionIcon: string = '';
   @Prop actionDescription: string = '';
   @Prop cornerRadius: number = WidgetMetrics.cardRadius;

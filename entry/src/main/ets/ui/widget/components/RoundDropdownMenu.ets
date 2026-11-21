@@ -67,7 +67,7 @@ export function roundMenuElements(items: RoundDropdownMenuItem[]): MenuElement[]
 @Component
 export struct RoundDropdownMenuItemView {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
   onTap: () => void = () => {};
@@ -103,3 +103,32 @@ export struct RoundDropdownMenuItemView {
     })
   }
 }
+
+/**
+ * 上游 menuItem/RoundDropdownMenuItem.kt 里的 MenuItemIcon：菜单项前面的小图标。
+ * 上游收 ImageVector，本端收 AppIcons 的字符替身；无障碍描述同样留参数。
+ *
+ * 用法：MenuItemIcon({ icon: AppIcons.REFRESH, description: $r('app.string.refresh') })
+ */
+@Component
+export struct MenuItemIcon {
+  @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  @Prop icon: string = '';
+  @Prop description: string = '';
+  @Prop iconSize: number = 20;
+  @Prop tint: string = '';
+
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
+  }
+
+  build() {
+    Text(this.icon)
+      .fontSize(this.iconSize)
+      .fontColor(this.tint.length > 0 ? this.tint : this.colors().subText)
+      .width(28)
+      .textAlign(TextAlign.Center)
+      .accessibilityText(this.description)
+  }
+}
+

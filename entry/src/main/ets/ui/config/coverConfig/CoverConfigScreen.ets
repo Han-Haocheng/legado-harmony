@@ -1,6 +1,7 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem } from '../components/SettingItems';
+import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem, SettingsTheme } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
+import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
 
 /**
@@ -29,6 +30,10 @@ import { CoverSettings } from '../../../help/config/settings/CoverSettings';
 export struct CoverConfigScreen {
   onBack: () => void = () => {};
   @State private settings: CoverSettings = SettingsGateways.cover.currentSettings;
+  /** 取色器状态：target 0=日间正文 1=日间阴影 2=夜间正文 3=夜间阴影 */
+  @State private pickerVisible: boolean = false;
+  @State private pickerInitial: number = 0xFF000000;
+  @State private pickerTarget: number = 0;
 
   private reload(): void {
     this.settings = SettingsGateways.cover.currentSettings;
@@ -45,10 +50,57 @@ export struct CoverConfigScreen {
 
   /** 上游 option = "#" + Integer.toHexString(color).uppercase()（ARGB 整型按无符号十六进制显示） */
   private colorText(argb: number): string {
-    return '#' + (argb >>> 0).toString(16).toUpperCase();
+    return ColorHex.format(argb);
+  }
+
+  /** 打开取色器（上游 CoverConfigSheet.Color(field)） */
+  private openPicker(target: number, initial: number): void {
+    this.pickerTarget = target;
+    this.pickerInitial = initial;
+    this.pickerVisible = true;
+  }
+
+  /** 取色器确认：按 target 写回对应字段（落库值与上游一致，都是一个 ARGB 整型） */
+  private onColorPicked(argb: number): void {
+    const target: number = this.pickerTarget;
+    this.save((current: CoverSettings): CoverSettings => {
+      const next: CoverSettings = current.clone();
+      if (target === 0) {
+        next.textColor = argb;
+      } else if (target === 1) {
+        next.shadowColor = argb;
+      } else if (target === 2) {
+        next.textColorDark = argb;
+      } else {
+        next.shadowColorDark = argb;
+      }
+      return next;
+    });
+  }
+
+  /** 取色器浮层（挂在 SettingsPage 上，不改变页面布局） */
+  @Builder
+  colorPickerOverlay() {
+    ColorPickerSheet({
+      show: this.pickerVisible,
+      initialColor: this.pickerInitial,
+      surfaceColor: SettingsTheme.scheme().surfaceContainerLow,
+      onSurfaceColor: SettingsTheme.text(),
+      accentColor: SettingsTheme.accent(),
+      containerColor: SettingsTheme.container(),
+      outlineVariantColor: SettingsTheme.scheme().outlineVariant,
+      errorColor: SettingsTheme.scheme().error,
+      onDismiss: () => {
+        this.pickerVisible = false;
+      },
+      onColorSelected: (argb: number) => {
+        this.onColorPicked(argb);
+      }
+    })
   }
 
   build() {
+    Column() {
     SettingsPage({ title: '封面设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         SwitchSettingItem({
@@ -175,15 +227,14 @@ export struct CoverConfigScreen {
           title: '正文',
           option: this.colorText(this.settings.textColor),
           onClickAction: () => {
-            // TODO(ColorPickerSheet)：取色器与色板未移植，只读展示当前色值。
-            this.toast('颜色选择器尚未移植');
+            this.openPicker(0, this.settings.textColor);
           }
         })
         ClickableSettingItem({
           title: '阴影',
           option: this.colorText(this.settings.shadowColor),
           onClickAction: () => {
-            this.toast('颜色选择器尚未移植');
+            this.openPicker(1, this.settings.shadowColor);
           }
         })
         SwitchSettingItem({
@@ -215,14 +266,14 @@ export struct CoverConfigScreen {
           title: '正文',
           option: this.colorText(this.settings.textColorDark),
           onClickAction: () => {
-            this.toast('颜色选择器尚未移植');
+            this.openPicker(2, this.settings.textColorDark);
           }
         })
         ClickableSettingItem({
           title: '阴影',
           option: this.colorText(this.settings.shadowColorDark),
           onClickAction: () => {
-            this.toast('颜色选择器尚未移植');
+            this.openPicker(3, this.settings.shadowColorDark);
           }
         })
         SwitchSettingItem({
@@ -249,6 +300,10 @@ export struct CoverConfigScreen {
         })
       }
     }
+    }
+    .width('100%')
+    .height('100%')
+    .overlay(this.colorPickerOverlay())
   }
 }
 

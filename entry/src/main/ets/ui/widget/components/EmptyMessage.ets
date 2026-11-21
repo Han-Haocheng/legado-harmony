@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 空状态。上游：ui/widget/components/EmptyMessage.kt（30 个页面引用）
@@ -10,9 +11,10 @@ import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 @Component
 export struct EmptyMessage {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '暂无内容';
-  @Prop detail: string = '';
-  @Prop actionText: string = '';
+  /** 文案由调用方传入（上游 R.string.*） */
+  @Prop text: ResourceStr = '';
+  @Prop detail: ResourceStr = '';
+  @Prop actionText: ResourceStr = '';
   @Prop icon: string = '';
   onAction: () => void = () => {};
 
@@ -31,13 +33,13 @@ export struct EmptyMessage {
         .fontSize(WidgetTypography.bodyLarge)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
-      if (this.detail.length > 0) {
+      if (hasText(this.detail)) {
         Text(this.detail)
           .fontSize(WidgetTypography.bodySmall)
           .fontColor(this.colors().subText)
           .textAlign(TextAlign.Center)
       }
-      if (this.actionText.length > 0) {
+      if (hasText(this.actionText)) {
         Text(this.actionText)
           .fontSize(WidgetTypography.labelLarge)
           .fontColor(this.colors().accent)

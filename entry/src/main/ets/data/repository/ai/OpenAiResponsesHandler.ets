@@ -63,20 +63,19 @@ export class OpenAiResponsesHandler implements AiProtocolHandler {
     sseRequest.headers = headers;
     sseRequest.body = OpenAiResponsesHandler.buildBody(request, true);
     return new Promise<void>((resolve: () => void, reject: (reason: Object) => void) => {
-      const listener: SseListener = {
-        onData: (payload: string): void => {
-          try {
-            OpenAiResponsesHandler.parseStreamPayload(payload, emitEvent);
-          } catch (err) {
-            reject(err);
-          }
-        },
-        onError: (error: IOException): void => {
-          reject(error);
-        },
-        onComplete: (): void => {
-          resolve();
+      const listener: SseListener = new SseListener();
+      listener.onData = (payload: string): void => {
+        try {
+          OpenAiResponsesHandler.parseStreamPayload(payload, emitEvent);
+        } catch (err) {
+          reject(err);
         }
+      };
+      listener.onError = (error: IOException): void => {
+        reject(error);
+      };
+      listener.onComplete = (): void => {
+        resolve();
       };
       const call = new SseCall(sseRequest, listener);
       this.activeCall = call;

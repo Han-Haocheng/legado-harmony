@@ -286,7 +286,7 @@
 | `ReadAloudContract.ets` | 173 | UiState / Intent / Effect | `ReadAloudPlayerContract.kt`(108) + `ReadAloudSettingsUiState.kt`(61) |
 | `ReadAloudDeps.ets` | 52 | UI 侧依赖注入点（voiceDao / castDao / httpSourceStore / chapterLoader / context） | Koin 注入点的鸿蒙对应物 |
 | `ReadAloudViewModel.ets` | 534 | 装载音色/角色/设置、意图分发、订阅会话与下载进度、能力探测 | `ReadAloudPlayerViewModel.kt`(335) |
-| `ReadAloudRouteScreen.ets` | 704 | 页面：能力横幅 / 播放控制 / 语速 / 定时 / 音色 / 角色 / 下载 | `ReadAloudPlayerScreen.kt`(773) + `ReadAloudVoiceSheet.kt`(254) + `ReadAloudTimerSheet.kt`(172) |
+| `ReadAloudRouteScreen.ets` | 873 | 页面：能力横幅 / 播放控制 / 语速 / 定时 / 音色 / 角色 / **子页入口（3 组 5 项）** / 下载 | `ReadAloudPlayerScreen.kt`(773) + `ReadAloudVoiceSheet.kt`(254) + `ReadAloudTimerSheet.kt`(172) |
 
 能力边界在这个页面里的呈现（硬要求）：
 - 引擎是系统 TTS 且 `ReadAloud.capability().available === false` 时，顶部橙色横幅直接写出原因
@@ -311,3 +311,71 @@
 多角色分配树与音色池（cast/ 6,924）、云端 TTS 凭据页（cloudtts/ 2,886）、胶囊悬浮窗与 Morph 动效
 （ReadAloudBarCapsule 473 + morph 579 + PlayerMorphHost 307）、下载缓存管理页（cache/ 510）、
 播放器 Coordinator 的媒体会话/通知联动（596）。原因与优先级见 §4（P3）。
+
+## 11. 朗读 UI 剩余部分：cast / cloudtts（本波次，`ui/book/readaloud/cast/**` + `cloudtts/**`）
+
+### 11.1 上游盘点（cast 6,924 + cloudtts 2,886，实测）
+
+| 上游文件 | 行数 | 内容 | 本波次 |
+| --- | ---: | --- | --- |
+| `cast/CastPoolWidgets.kt` | 1,034 | 池树/成员行/角色行组件 | 角色行与音色行已搬（简版） |
+| `cast/BgmPoolScreen.kt` + Contract 181 + ViewModel 606 | 1,477 | BGM 曲库池与场景标记 | 仅场景标记只读列表 |
+| `cast/CastCapsuleStyleScreen.kt` | 775 | 胶囊样式 | 未搬（无胶囊悬浮窗） |
+| `cast/MultiRoleRuleScreen.kt` + Contract 240 + ViewModel 649 | 1,003 | 多角色识别规则 | 未搬（依赖未移植的识别管线） |
+| `cast/RegexCastRuleScreen.kt` + Contract 132 + ViewModel 403 | 1,069 | 正则角色规则编辑 | 列表/开关/删除已搬；编辑未搬 |
+| `cast/VoiceEffectScreen.kt` + Contract 55 + ViewModel 153 | 676 | 变声器预设 | 列表/开关已搬 |
+| `cast/VoicePoolScreen.kt` | 460 | 音色池 | 音色三态管理已搬 |
+| `cast/CastPoolTree.kt` | 177 | 池树 | 未搬（池分组 DAO 缺） |
+| `cast/MultiRoleRecognitionScreen.kt` + ViewModel 96 | 253 | 多角色识别进度 | 未搬 |
+| `cloudtts/CloudTtsScreen.kt` 1,338 + Contract 224 + ViewModel 1,324 | 2,886 | 云端引擎/凭据/音色 | 列表/开关/删除已搬；凭据与音色未搬（缺 cipher/provider） |
+
+### 11.2 本波次产物（5 文件 / 1,554 行）
+
+| 文件 | 行数 | 数据源 | 能力边界（页面已写明） |
+| --- | ---: | --- | --- |
+| `cast/CastRoleListScreen.ets` | 482 | `CastCharacterDao` + `ReadAloudVoiceDao` | 绑定只落库：多角色音色路由未移植，不改变发音 |
+| `cast/CastVoicePoolScreen.ets` | 281 | `ReadAloudVoiceDao` | 系统音色恒不可用；试听/移池依赖未移植的 cast store |
+| `cast/RegexCastRuleScreen.ets` | 239 | `RegexCastRuleDao` | 切分器未移植：规则启用只落库；不做新建/编辑（字段与 scope 语义未对齐） |
+| `cast/CastEffectBgmScreen.ets` | 269 | `VoiceEffectDao` + `BgmSceneDao` | AudioEffect 与 BGM 播放器未移植：能管理不生效 |
+| `cloudtts/CloudTtsEngineScreen.ets` | 234 | `CloudTtsEngineDao` | 云端合成器未移植 → 引擎不参与朗读；凭据 cipher 未移植 → 只显示「已配置/未配置」，不提供填写 |
+
+### 11.3 接线（已改为 AppModule getter，UI 不 new 实现）
+
+Lead 已在 `di/AppModule.ets` 加 6 个 getter 并在 `init()` 里构造实现，页面统一直接取：
+
+```
+AppModule.castCharacters      // 角色页
+AppModule.readAloudVoices     // 角色页（音色名）/ 音色池
+AppModule.regexCastRules      // 正则角色规则
+AppModule.voiceEffects        // 变声器预设
+AppModule.bgmScenes           // BGM 场景标记
+AppModule.cloudTtsEngines     // 云端引擎
+```
+
+未初始化时 getter 抛错：页面用 `private xxxDao(): Dao | null { try { return AppModule.xxx } catch { return null } }`
+包一层，拿不到就显示「数据层未接线：AppModule 未初始化」，不用空列表冒充「没有数据」。
+因此本波次**不再需要** `CastDeps` / `CloudTtsDeps` 注入点（已删除），注入点只留给跨层对象
+（context / chapterLoader，见 `ReadAloudDeps`）。
+
+### 11.4 仍未搬（cast/cloudtts）
+
+多角色识别规则与识别进度（1,256）、BGM 曲库池（1,477 中除场景标记外）、胶囊样式（775）、
+池树分组（177，缺 pool DAO）、云端凭据加密与 6 家 provider、云端音色目录（2,886 中除引擎列表外）。
+### 10.5 子页入口（cast / cloudtts 的导航接线）
+
+`ReadAloudRouteScreen` 新增「更多设置」卡片，按上游分组给出 5 个入口；**只加按钮与回调**，
+原有能力横幅/播放控制/语速/定时/音色/角色/下载逻辑未改。
+
+| 分组 | 入口 | 置灰条件 | 置灰文案 |
+| --- | --- | --- | --- |
+| 角色与音色 | 角色列表 | `CastCharacterDao` 或 `ReadAloudVoiceDao` 未接线，或未带 `bookUrl` | 「数据层未接线（AppModule 未初始化）」/「需要从阅读页带着书籍进入」 |
+| 角色与音色 | 音色池 | `ReadAloudVoiceDao` 未接线 | 同上 |
+| 角色与音色 | 正则角色规则 | `RegexCastRuleDao` 未接线 | 同上 |
+| 效果 | 变声器与背景音乐 | `VoiceEffectDao` 与 `BgmSceneDao` 都未接线 | 同上 |
+| 云端 TTS | 云端引擎 | `CloudTtsEngineDao` 未接线 | 同上 |
+
+回调（`ReadAloudRouteScreen` 往外抛，`MainNavGraph` 接）：
+`onOpenCastRoles` / `onOpenCastVoices` / `onOpenCastRegex` / `onOpenCastEffects` / `onOpenCloudTts`。
+
+可用性探针与 cast/cloudtts 页面同一套写法：`try { return AppModule.xxx } catch { return null }`，
+因此「未接线」与「没有数据」在入口和页面两处都能区分。

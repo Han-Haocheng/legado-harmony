@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 设置项。上游：
@@ -32,9 +33,9 @@ export { ClickableSettingItem, SwitchSettingItem } from '../../config/components
 @Component
 export struct SettingItem {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop title: string = '';
-  @Prop description: string = '';
-  @Prop option: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
+  @Prop option: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   @Prop showChevron: boolean = true;
   onTap: () => void = () => {};
@@ -51,7 +52,7 @@ export struct SettingItem {
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.description.length > 0) {
+        if (hasText(this.description)) {
           Text(this.description)
             .fontSize(WidgetTypography.labelMedium)
             .fontColor(this.colors().subText)
@@ -62,7 +63,7 @@ export struct SettingItem {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
-      if (this.option.length > 0) {
+      if (hasText(this.option)) {
         Text(this.option)
           .fontSize(WidgetTypography.labelMedium)
           .fontColor(this.colors().subText)
@@ -78,7 +79,7 @@ export struct SettingItem {
     .width('100%')
     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
     .alignItems(VerticalAlign.Center)
-    .accessibilityText(this.description.length > 0 ? this.title + ' ' + this.description : this.title)
+    .accessibilityText(hasText(this.description) ? this.title + ' ' + this.description : this.title)
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -91,9 +92,9 @@ export struct SettingItem {
 @Component
 export struct InputSettingItem {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop title: string = '';
+  @Prop title: ResourceStr = '';
   @Prop value: string = '';
-  @Prop placeholder: string = '';
+  @Prop placeholder: ResourceStr = '';
   @Prop inputType: InputType = InputType.Normal;
   onValueChange: (value: string) => void = () => {};
 
@@ -128,8 +129,8 @@ export struct InputSettingItem {
 @Component
 export struct SettingSwitchRow {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop title: string = '';
-  @Prop description: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
   @Prop checked: boolean = false;
   @Prop switchEnabled: boolean = true;
   onCheckedChange: (value: boolean) => void = () => {};
@@ -146,7 +147,7 @@ export struct SettingSwitchRow {
           .fontColor(this.colors().text)
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.description.length > 0) {
+        if (hasText(this.description)) {
           Text(this.description)
             .fontSize(WidgetTypography.labelMedium)
             .fontColor(this.colors().subText)

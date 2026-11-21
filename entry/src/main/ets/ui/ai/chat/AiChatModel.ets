@@ -53,6 +53,11 @@ export class AiChatModel {
     this.onEffect = onEffect;
   }
 
+  /** 当前默认模型标签（provider / model），供页面顶栏展示 */
+  label(): string {
+    return this.modelLabel;
+  }
+
   snapshot(): AiChatUiState {
     return snapshotChatState(this.state);
   }
@@ -258,20 +263,20 @@ export class AiChatModel {
       this.state.readingContext === null ? null : this.state.readingContext.bookName,
       this.state.readingContext === null ? null : this.state.readingContext.chapterTitle,
       historyParts);
-    const listener: AiChatDeltaListener = {
-      onText: (delta: string): void => {
-        textBuffer.push(delta);
-        this.refreshStreaming(textBuffer.join(''), reasoningBuffer.join(''));
-      },
-      onReasoning: (delta: string): void => {
-        reasoningBuffer.push(delta);
-        this.refreshStreaming(textBuffer.join(''), reasoningBuffer.join(''));
-      },
-      onToolCall: (id: string | null, name: string | null, argumentsDelta: string | null): void => {
-        // 本端不执行工具（无工具运行时），只在流式占位里记录来源，避免静默丢事件
-        Logger.info('AI tool call delta ignored (no tool runtime): '
-          + (name === null ? 'unknown' : name));
-      }
+    const listener: AiChatDeltaListener = new AiChatDeltaListener();
+    listener.onText = (delta: string): void => {
+      textBuffer.push(delta);
+      this.refreshStreaming(textBuffer.join(''), reasoningBuffer.join(''));
+    };
+    listener.onReasoning = (delta: string): void => {
+      reasoningBuffer.push(delta);
+      this.refreshStreaming(textBuffer.join(''), reasoningBuffer.join(''));
+    };
+    listener.onToolCall = (id: string | null, name: string | null,
+      argumentsDelta: string | null): void => {
+      // 本端不执行工具（无工具运行时），只记录来源，避免静默丢事件
+      Logger.info('AI tool call delta ignored (no tool runtime): '
+        + (name === null ? 'unknown' : name));
     };
     try {
       const assistantPartsJson: string = await this.generation.generate(request, listener);

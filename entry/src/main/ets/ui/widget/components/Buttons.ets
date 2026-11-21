@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 按钮族。上游：ui/widget/components/button/series/ 下的 Material3 Expressive 尺寸/语气矩阵
@@ -25,9 +26,9 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 @Component
 export struct SmallPlainButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop icon: string = '';
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
 
@@ -42,7 +43,7 @@ export struct SmallPlainButton {
           .fontSize(16)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
       }
-      if (this.text.length > 0) {
+      if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelMedium)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
@@ -51,7 +52,7 @@ export struct SmallPlainButton {
     .height(WidgetMetrics.smallButtonSize)
     .padding({ left: 10, right: 10 })
     .borderRadius(WidgetMetrics.smallButtonSize / 2)
-    .accessibilityText(this.description.length > 0 ? this.description : this.text)
+    .accessibilityText(hasText(this.description) ? this.description : this.text)
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -64,9 +65,9 @@ export struct SmallPlainButton {
 @Component
 export struct SmallTonalButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop icon: string = '';
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
   onTap: () => void = () => {};
@@ -82,7 +83,7 @@ export struct SmallTonalButton {
           .fontSize(16)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
       }
-      if (this.text.length > 0) {
+      if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelMedium)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
@@ -92,7 +93,7 @@ export struct SmallTonalButton {
     .padding({ left: 10, right: 10 })
     .borderRadius(WidgetMetrics.smallButtonSize / 2)
     .backgroundColor(this.selected ? this.colors().surfaceLow : this.colors().surfaceLow)
-    .accessibilityText(this.description.length > 0 ? this.description : this.text)
+    .accessibilityText(hasText(this.description) ? this.description : this.text)
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -105,9 +106,9 @@ export struct SmallTonalButton {
 @Component
 export struct MediumTonalButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop icon: string = '';
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
 
@@ -122,7 +123,7 @@ export struct MediumTonalButton {
           .fontSize(17)
           .fontColor('#FFFFFF')
       }
-      if (this.text.length > 0) {
+      if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
           .fontColor('#FFFFFF')
@@ -132,7 +133,7 @@ export struct MediumTonalButton {
     .padding({ left: 18, right: 18 })
     .borderRadius(WidgetMetrics.mediumButtonHeight / 2)
     .backgroundColor(this.isEnabled ? this.colors().accent : this.colors().surfaceLow)
-    .accessibilityText(this.description.length > 0 ? this.description : this.text)
+    .accessibilityText(hasText(this.description) ? this.description : this.text)
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -145,9 +146,9 @@ export struct MediumTonalButton {
 @Component
 export struct MediumPlainButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop icon: string = '';
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
 
@@ -162,7 +163,7 @@ export struct MediumPlainButton {
           .fontSize(17)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
       }
-      if (this.text.length > 0) {
+      if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
@@ -171,7 +172,7 @@ export struct MediumPlainButton {
     .height(WidgetMetrics.mediumButtonHeight)
     .padding({ left: 14, right: 14 })
     .borderRadius(WidgetMetrics.mediumButtonHeight / 2)
-    .accessibilityText(this.description.length > 0 ? this.description : this.text)
+    .accessibilityText(hasText(this.description) ? this.description : this.text)
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -184,9 +185,9 @@ export struct MediumPlainButton {
 @Component
 export struct MediumOutlinedButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop icon: string = '';
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
 
@@ -201,7 +202,7 @@ export struct MediumOutlinedButton {
           .fontSize(17)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
       }
-      if (this.text.length > 0) {
+      if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -211,7 +212,7 @@ export struct MediumOutlinedButton {
     .padding({ left: 16, right: 16 })
     .borderRadius(WidgetMetrics.mediumButtonHeight / 2)
     .border({ width: 1, color: this.colors().outline })
-    .accessibilityText(this.description.length > 0 ? this.description : this.text)
+    .accessibilityText(hasText(this.description) ? this.description : this.text)
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -225,7 +226,7 @@ export struct MediumOutlinedButton {
 export struct AppIconButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop icon: string = '';
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop isEnabled: boolean = true;
   @Prop iconSize: number = 40;
   onTap: () => void = () => {};
@@ -255,7 +256,7 @@ export struct AppIconButton {
 @Component
 export struct ActionChip {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop label: string = '';
+  @Prop label: ResourceStr = '';
   @Prop selected: boolean = false;
   onTap: () => void = () => {};
 

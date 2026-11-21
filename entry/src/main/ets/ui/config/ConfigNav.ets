@@ -10,6 +10,8 @@ export class ConfigRoutes {
   static readonly HOME: string = 'settings';
   static readonly SEARCH: string = 'settingsSearch';
   static readonly THEME: string = 'settingsTheme';
+  /** 自定义颜色（上游 ui/config/customTheme/CustomThemeScreen） */
+  static readonly CUSTOM_THEME: string = 'settingsCustomTheme';
   static readonly OTHER: string = 'settingsOther';
   static readonly READ: string = 'settingsRead';
   static readonly MANGA: string = 'settingsManga';

@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 顶栏组件族。上游：
@@ -17,7 +18,7 @@ import { AppIcons } from './AppIcon';
 export struct TopBarNavigationButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop icon: string = AppIcons.BACK;
-  @Prop contentDescription: string = '返回';
+  @Prop contentDescription: string = '';
   onTap: () => void = () => {};
 
   private colors(): WidgetColors {
@@ -73,7 +74,7 @@ export struct TopBarActionButton {
 @Component
 export struct TopBarTextActionButton {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop contentDescription: string = '';
   @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
@@ -111,8 +112,8 @@ export struct TopBarTextActionButton {
 @Component
 export struct GlassMediumFlexibleTopAppBar {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop subtitle: ResourceStr = '';
   /** 空串表示不显示返回键（上游 navigationIcon 默认空） */
   @Prop navigationIcon: string = AppIcons.BACK;
   @Prop navigationDescription: string = '返回';
@@ -151,7 +152,7 @@ export struct GlassMediumFlexibleTopAppBar {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.subtitle.length > 0) {
+        if (hasText(this.subtitle)) {
           Text(this.subtitle)
             .fontSize(WidgetTypography.labelSmall)
             .fontColor(this.colors().subText)

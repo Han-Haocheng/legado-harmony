@@ -38,6 +38,34 @@ import { BookCoverView } from './components/BookCoverView';
 import { AppAlertDialog } from './components/AppAlertDialog';
 import { AppModalBottomSheet } from './components/AppModalBottomSheet';
 import { RoundDropdownMenuItem, RoundDropdownMenuItemView, roundMenuElements } from './components/RoundDropdownMenu';
+import {
+  TinyClickableSettingItem,
+  TinyColorSettingItem,
+  TinyDropdownSettingItem,
+  TinySettingItem,
+  TinySliderSettingItem,
+  TinySwitchSettingItem
+} from './components/TinySettingItems';
+import { AppFloatingActionButton } from './components/AppFloatingActionButton';
+import { AppCheckbox, AppCheckboxItem, CheckboxGroupContainer } from './components/AppCheckbox';
+import { LoadMoreFooter } from './components/LoadMoreFooter';
+import { AppSearchBar, CompactSearchField, SearchBar } from './components/SearchBars';
+import { InteractionState, ListScaffold, ListUiState, SelectableItem } from './components/ListScaffold';
+import {
+  SearchableSetting,
+  SearchableSettingsList,
+  SettingSearchTarget,
+  SettingsSearchJump
+} from './components/SearchableSetting';
+import { CustomColorSettingItem, DropdownListSettingItem, SliderSettingItem } from './components/SettingRows';
+import {
+  CompactClickableSettingItem,
+  CompactDropdownSettingItem,
+  CompactSliderSettingItem,
+  CompactSwitchSettingItem
+} from './components/CompactSettingItems';
+import { PillDivider, SectionTitle } from './components/SectionBits';
+import { MenuItemIcon } from './components/RoundDropdownMenu';
 
 /**
  * 组件库自检页（不是业务页面，不进 main_pages）。
@@ -61,6 +89,17 @@ export struct WidgetGalleryScreen {
   @State chipSelected: boolean = false;
   @State sheetVisible: boolean = false;
   @State dialogVisible: boolean = false;
+  @State sliderValue: number = 40;
+  @State dropdownValue: string = 'b';
+  @State checkboxOn: boolean = true;
+  @State compactQuery: string = '';
+  @State scaffoldQuery: string = '';
+  @State footerLoading: boolean = false;
+  @State footerEnd: boolean = false;
+  @State searchExpanded: boolean = false;
+  @State searchQuery: string = '';
+  @State jumpStatus: string = '';
+  private settingsScroller: Scroller = new Scroller();
 
   private menuItems(): RoundDropdownMenuItem[] {
     const items: RoundDropdownMenuItem[] = [];
@@ -313,6 +352,180 @@ export struct WidgetGalleryScreen {
         })
           .margin({ left: 16, right: 16, top: 8 })
 
+        this.sectionTitle('紧凑设置项（TinySettingItems）')
+        Column() {
+          this.tinyItemsSlot()
+        }
+        .padding({ left: 16, right: 16 })
+
+        this.sectionTitle('复选框 / 悬浮按钮')
+        Row({ space: 12 }) {
+          AppCheckbox({
+            checked: this.checkboxOn,
+            onCheckedChange: (value: boolean) => {
+              this.checkboxOn = value;
+            }
+          })
+          AppCheckbox({ checked: false, indeterminate: true })
+          AppFloatingActionButton({
+            icon: AppIcons.ADD,
+            text: '新建',
+            description: '新建书籍',
+            onTap: () => {
+            }
+          })
+        }
+        .padding({ left: 16, right: 16, top: 4 })
+
+        CheckboxGroupContainer({
+          columns: 2,
+          items: this.checkboxGridSlot
+        })
+          .margin({ left: 16, right: 16, top: 8 })
+
+        this.sectionTitle('搜索组件')
+        AppSearchBar({
+          query: this.searchQuery,
+          expanded: this.searchExpanded,
+          label: '可展开搜索栏',
+          placeholder: '输入关键字',
+          cancelText: '取消',
+          onQueryChange: (value: string) => {
+            this.searchQuery = value;
+          },
+          onSearch: (value: string) => {
+          },
+          onExpandedChange: (expanded: boolean) => {
+            this.searchExpanded = expanded;
+          },
+          content: this.searchContentSlot
+        })
+          .margin({ left: 16, right: 16 })
+
+        SearchBar({
+          query: this.searchQuery,
+          placeholder: '常驻搜索框',
+          onQueryChange: (value: string) => {
+            this.searchQuery = value;
+          },
+          onSearch: (value: string) => {
+          }
+        })
+          .margin({ left: 16, right: 16, top: 8 })
+
+        CompactSearchField({
+          query: this.compactQuery,
+          placeholder: '小搜索框',
+          onQueryChange: (value: string) => {
+            this.compactQuery = value;
+          }
+        })
+          .margin({ left: 16, right: 16, top: 8 })
+
+        this.sectionTitle('列表脚手架')
+        Column() {
+          ListScaffold({
+            title: '列表页标题',
+            subtitle: '共 12 项',
+            showBack: false,
+            searchable: true,
+            query: this.scaffoldQuery,
+            searchPlaceholder: '搜索',
+            cancelText: '取消',
+            searchDescription: '搜索',
+            onQueryChange: (value: string) => {
+              this.scaffoldQuery = value;
+            },
+            actions: this.listActionsSlot,
+            content: this.listContentSlot,
+            footer: this.listFooterSlot
+          })
+        }
+        .height(240)
+        .margin({ left: 16, right: 16 })
+
+        this.sectionTitle('设置搜索定位（SearchableSetting / SettingSearchTarget）')
+        Row({ space: 8 }) {
+          MediumPlainButton({
+            text: '触发定位 A',
+            onTap: () => {
+              SettingsSearchJump.request('demo_setting_a');
+            }
+          })
+          MediumPlainButton({
+            text: '触发定位 B',
+            onTap: () => {
+              SettingsSearchJump.request('demo_setting_b');
+            }
+          })
+          AppText({ text: this.jumpStatus, style: AppTextStyle.BODY_SMALL })
+        }
+        .padding({ left: 16, right: 16 })
+
+        Column() {
+          SearchableSettingsList({
+            scroller: this.settingsScroller,
+            statusText: '没有找到该设置项（可能被条件隐藏）',
+            showStatus: false,
+            content: this.settingsListSlot
+          })
+        }
+        .height(140)
+        .margin({ left: 16, right: 16, top: 8 })
+
+        this.sectionTitle('设置行（非紧凑：下拉 / 滑杆 / 颜色）')
+        Column() {
+          DropdownListSettingItem({
+            title: '下拉设置行',
+            description: '带不可用档位示例',
+            selectedValue: this.dropdownValue,
+            displayEntries: ['选项 A', '选项 B（增强版）'],
+            entryValues: ['a', 'b'],
+            unavailableValues: ['b'],
+            onUnavailableSelected: (value: string) => {
+            },
+            onValueChange: (value: string) => {
+              this.dropdownValue = value;
+            }
+          })
+          SliderSettingItem({
+            title: '滑杆设置行',
+            description: '松手后应用',
+            value: this.sliderValue,
+            minValue: 0,
+            maxValue: 100,
+            steps: 0,
+            onValueChange: (value: number) => {
+              this.sliderValue = value;
+            }
+          })
+          CustomColorSettingItem({
+            title: '自定义颜色行',
+            colorValue: 0xFFC0633F,
+            emptyOptionText: '点击选择',
+            onTap: () => {
+            }
+          })
+        }
+        .margin({ left: 16, right: 16 })
+        .backgroundColor('#FFFFFF')
+        .borderRadius(12)
+
+        this.sectionTitle('批 A/B 新增：紧凑设置行 + 小件')
+        Column() {
+          this.compactItemsSlot()
+        }
+        .padding({ left: 16, right: 16 })
+
+        SectionTitle({ title: $r('app.string.setting') })
+        PillDivider()
+        Row({ space: 12 }) {
+          MenuItemIcon({ icon: AppIcons.REFRESH, description: '刷新' })
+          MenuItemIcon({ icon: AppIcons.SETTINGS, description: '设置' })
+          AppText({ text: 'MenuItemIcon', style: AppTextStyle.BODY_SMALL })
+        }
+        .padding({ left: 16, right: 16 })
+
         Column().height(120)
       }
       .width('100%')
@@ -329,6 +542,201 @@ export struct WidgetGalleryScreen {
       text: '确定',
       onTap: () => {
         this.sheetVisible = false;
+      }
+    })
+  }
+
+  @Builder
+  searchableRowsSlot() {
+    SearchableSetting({
+      settingId: 'demo_setting_a',
+      locatedDescription: '已定位到该设置',
+      onLocated: () => {
+        this.jumpStatus = 'onLocated: demo_setting_a';
+      },
+      content: this.searchableRowContent
+    })
+    SettingSearchTarget({
+      settingId: 'demo_setting_b',
+      locatedDescription: '已定位到该设置',
+      content: this.searchableRowContent
+    })
+  }
+
+  @Builder
+  searchableRowContent() {
+    Column() {
+      AppText({ text: '可被设置搜索定位的行', style: AppTextStyle.BODY_MEDIUM })
+    }
+    .width('100%')
+    .padding(12)
+  }
+
+  @Builder
+  settingsListSlot() {
+    Column() {
+      this.searchableRowsSlot()
+    }
+    .width('100%')
+  }
+
+  @Builder
+  compactItemsSlot() {
+    CompactSwitchSettingItem({
+      title: $r('app.string.setting'),
+      description: '资源 key 直接传，无需查表',
+      checked: this.switchOn,
+      onCheckedChange: (value: boolean) => {
+        this.switchOn = value;
+      }
+    })
+    CompactClickableSettingItem({
+      title: '紧凑可点行',
+      description: '右侧可挂槽位',
+      onTap: () => {
+      }
+    })
+    CompactDropdownSettingItem({
+      title: '紧凑下拉行',
+      selectedValue: this.dropdownValue,
+      displayEntries: ['选项 A', '选项 B'],
+      entryValues: ['a', 'b'],
+      onValueChange: (value: string) => {
+        this.dropdownValue = value;
+      }
+    })
+    CompactSliderSettingItem({
+      title: '紧凑滑杆行',
+      description: '点行展开滑杆',
+      value: this.sliderValue,
+      minValue: 0,
+      maxValue: 100,
+      onValueChange: (value: number) => {
+        this.sliderValue = value;
+      }
+    })
+  }
+
+  @Builder
+  checkboxGridSlot() {
+    Row({ space: 8 }) {
+      AppCheckboxItem({
+        title: '选项 A',
+        description: '说明',
+        checked: this.checkboxOn,
+        onCheckedChange: (value: boolean) => {
+          this.checkboxOn = value;
+        }
+      })
+      AppCheckboxItem({
+        title: '选项 B',
+        checked: false,
+        onCheckedChange: (value: boolean) => {
+        }
+      })
+    }
+    .padding({ top: 4 })
+  }
+
+  @Builder
+  searchContentSlot() {
+    Column() {
+      AppText({ text: '搜索建议槽位', style: AppTextStyle.BODY_SMALL })
+    }
+    .width('100%')
+    .padding(8)
+  }
+
+  @Builder
+  tinyItemsSlot() {
+    TinySettingItem({
+      title: '基础行（可展开）',
+      description: '点开看展开内容',
+      icon: AppIcons.INFO,
+      expandable: true,
+      expanded: false,
+      onExpandChange: (expanded: boolean) => {
+      },
+      expandContent: this.tinyExpandSlot
+    })
+    TinyClickableSettingItem({
+      title: '可点行',
+      description: '右侧可挂槽位',
+      onTap: () => {
+      }
+    })
+    TinySwitchSettingItem({
+      title: '开关行',
+      checked: this.switchOn,
+      onCheckedChange: (value: boolean) => {
+        this.switchOn = value;
+      }
+    })
+    TinyDropdownSettingItem({
+      title: '下拉行',
+      selectedValue: this.dropdownValue,
+      displayEntries: ['选项 A', '选项 B', '选项 C'],
+      entryValues: ['a', 'b', 'c'],
+      onValueChange: (value: string) => {
+        this.dropdownValue = value;
+      }
+    })
+    TinySliderSettingItem({
+      title: '滑杆行',
+      value: this.sliderValue,
+      minValue: 0,
+      maxValue: 100,
+      stepValue: 1,
+      onValueChange: (value: number) => {
+        this.sliderValue = value;
+      }
+    })
+    TinyColorSettingItem({
+      title: '颜色行',
+      colorValue: '#C0633F',
+      description: '取色面板由 ui/theme 波次提供',
+      onTap: () => {
+      }
+    })
+  }
+
+  @Builder
+  tinyExpandSlot() {
+    AppText({ text: '展开后的内容槽位', style: AppTextStyle.BODY_SMALL })
+  }
+
+  @Builder
+  listActionsSlot() {
+    TopBarActionButton({
+      icon: AppIcons.ADD,
+      contentDescription: '新建',
+      onTap: () => {
+      }
+    })
+  }
+
+  @Builder
+  listContentSlot() {
+    Column() {
+      AppText({ text: '列表内容槽位', style: AppTextStyle.BODY_MEDIUM })
+    }
+    .width('100%')
+    .padding(12)
+  }
+
+  @Builder
+  listFooterSlot() {
+    LoadMoreFooter({
+      isLoading: this.footerLoading,
+      errorMsg: '',
+      isEnd: this.footerEnd,
+      autoLoad: false,
+      loadingText: '加载中…',
+      endText: '没有更多了',
+      loadMoreText: '上拉加载更多',
+      onRetry: () => {
+      },
+      onLoadMore: () => {
       }
     })
   }

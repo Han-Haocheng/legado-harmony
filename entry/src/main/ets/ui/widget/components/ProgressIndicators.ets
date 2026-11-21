@@ -66,7 +66,7 @@ export struct AppLinearProgressIndicator {
 @Component
 export struct AppContainedLoadingIndicator {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop text: string = '加载中…';
+  @Prop text: ResourceStr = '加载中…';
 
   private colors(): WidgetColors {
     return WidgetColors.of(this.theme);

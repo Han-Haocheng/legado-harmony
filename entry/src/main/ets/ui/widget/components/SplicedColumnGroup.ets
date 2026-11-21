@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
+import { a11yText, hasText } from ../WidgetText;
 
 /**
  * 分组容器。上游：ui/widget/components/SplicedColumnGroup.kt（30 个页面引用）
@@ -15,7 +16,7 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 @Component
 export struct SplicedColumnGroup {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @Prop title: string = '';
+  @Prop title: ResourceStr = '';
   @Prop showCard: boolean = true;
   onTap: () => void = () => {};
   @BuilderParam items: () => void = this.emptySlot;
@@ -31,7 +32,7 @@ export struct SplicedColumnGroup {
 
   build() {
     Column() {
-      if (this.title.length > 0) {
+      if (hasText(this.title)) {
         Text(this.title)
           .fontSize(WidgetTypography.labelMedium)
           .fontColor(this.colors().subText)

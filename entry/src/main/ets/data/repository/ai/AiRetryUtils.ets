@@ -50,7 +50,7 @@ export class AiRetryUtils {
         const retryable: boolean = AiRetryUtils.isRetryable(err);
         const isLast: boolean = attempt >= attempts - 1;
         if (!retryable || isLast || isCancelled()) {
-          throw err;
+          throw AiRetryUtils.toError(err);
         }
         const delay: number = AiRetryUtils.delayFor(attempt);
         Logger.warn('AI request failed (attempt ' + (attempt + 1).toString() + '/'
@@ -59,7 +59,15 @@ export class AiRetryUtils {
         await AiRetryUtils.sleep(delay);
       }
     }
-    throw lastError;
+    throw AiRetryUtils.toError(lastError);
+  }
+
+  /** ArkTS 只允许 throw Error 子类（arkts-limited-throw）：把任意异常折成 Error 保留原文 */
+  static toError(err: Object): Error {
+    if (err instanceof Error) {
+      return err as Error;
+    }
+    return new Error(String(err));
   }
 
   static sleep(millis: number): Promise<void> {

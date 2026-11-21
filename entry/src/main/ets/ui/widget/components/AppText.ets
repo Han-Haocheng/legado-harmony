@@ -23,7 +23,7 @@ export enum AppTextStyle {
 
 @Component
 export struct AppText {
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
   @Prop style: AppTextStyle = AppTextStyle.BODY_MEDIUM;
   /** 空串表示用主题色（上游 Color.Unspecified 的等价物） */
   @Prop color: string = '';
