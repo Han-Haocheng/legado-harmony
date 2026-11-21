@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
+import { a11yText } from '../WidgetText';
 
 /**
  * 搜索组件族。上游：
@@ -55,7 +56,7 @@ export struct AppSearchBar {
         .padding({ left: 12, right: 12 })
         .borderRadius(20)
         .backgroundColor(this.colors().surfaceLow)
-        .accessibilityText(this.label)
+        .accessibilityText(a11yText(this.getUIContext(), this.label))
         .onClick(() => {
           this.onExpandedChange(true);
         })
@@ -84,7 +85,7 @@ export struct AppSearchBar {
           Text(this.cancelText)
             .fontSize(WidgetTypography.labelMedium)
             .fontColor(this.colors().accent)
-            .accessibilityText(this.cancelText)
+            .accessibilityText(a11yText(this.getUIContext(), this.cancelText))
             .onClick(() => {
               this.onExpandedChange(false);
             })
@@ -149,7 +150,7 @@ export struct SearchBar {
           .fontSize(14)
           .fontColor(this.colors().subText)
           .padding(4)
-          .accessibilityText(this.clearDescription)
+          .accessibilityText(a11yText(this.getUIContext(), this.clearDescription))
           .onClick(() => {
             this.onQueryChange('');
           })

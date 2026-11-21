@@ -79,6 +79,20 @@ export class BookInfoViewModel {
     this.effects.push(effect);
   }
 
+  /**
+   * 集成接线（agent-4）：打开书籍知识页。上游 BookInfoEffect.OpenKnowledgeList
+   * （BookInfoRouteScreen.kt:210-212 → onOpenKnowledgeList(bookUrl)）。
+   */
+  private openKnowledge(): void {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_KNOWLEDGE);
+    effect.bookUrl = book.bookUrl;
+    this.emit(effect);
+  }
+
   private message(text: string): void {
     this.emit(BookInfoEffect.message(text));
   }
@@ -289,6 +303,10 @@ export class BookInfoViewModel {
     }
     if (intent.kind === BookInfoIntentKind.DISMISS_DIALOG) {
       this.dismissDialog();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.OPEN_KNOWLEDGE) {
+      this.openKnowledge();
       return;
     }
     if (intent.kind === BookInfoIntentKind.MENU_ACTION) {

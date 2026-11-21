@@ -67,8 +67,9 @@ export class SettingsSearchCatalog {
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.BUBBLE, '段评气泡', 'ui/config/bubble/BubbleConfigScreen.kt', true),
         BUBBLE_SETTING_SPECS),
-    new SettingPageInfo(ConfigRoutes.CUSTOM_THEME, '自定义颜色',
-        'ui/config/customTheme/CustomThemeScreen.kt',
+      new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.CUSTOM_THEME, '自定义颜色',
+          'ui/config/customTheme/CustomThemeScreen.kt', true),
         CUSTOM_SETTING_SPECS),
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.LAB, '实验室', 'ui/config/labConfig/LabConfigScreen.kt', true),
@@ -85,26 +86,30 @@ export class SettingsSearchCatalog {
   }
 
   /** 上游 SettingsSearchScreen 里 index 的构造：把 bucket 摊平成可搜索条目 */
-  static entries(): SettingSearchEntry[] {
+  static entries(ui: UIContext): SettingSearchEntry[] {
     const result: SettingSearchEntry[] = [];
     for (const bucket of SettingsSearchCatalog.buckets()) {
       const page: SettingPageInfo = bucket.page;
       const pageKeywords: string = SettingsSearchCatalog.keywordsOf(page);
       for (const spec of bucket.specs) {
-        result.push(SettingsSearchCatalog.entryOf(page, spec, pageKeywords));
+        result.push(SettingsSearchCatalog.entryOf(page, spec, pageKeywords, ui));
       }
     }
     return result;
   }
 
-  private static entryOf(page: SettingPageInfo, spec: SettingSpec, pageKeywords: string): SettingSearchEntry {
-    const path: string = page.implemented && spec.group.length > 0
-      ? page.title + SettingsSearchCatalog.PATH_SEPARATOR + spec.group
+  private static entryOf(page: SettingPageInfo, spec: SettingSpec, pageKeywords: string,
+    ui: UIContext): SettingSearchEntry {
+    // 标题/分组可能是资源（titleRes / groupRes），索引构建时解析成文本，供匹配与展示
+    const title: string = spec.resolvedTitle(ui);
+    const group: string = spec.resolvedGroup(ui);
+    const path: string = page.implemented && group.length > 0
+      ? page.title + SettingsSearchCatalog.PATH_SEPARATOR + group
       : page.title;
     const keywords: string = spec.keywords.length > 0
       ? (pageKeywords.length > 0 ? spec.keywords + ' ' + pageKeywords : spec.keywords)
       : pageKeywords;
-    return new SettingSearchEntry(spec.id, spec.title, path, spec.description, keywords, page.route);
+    return new SettingSearchEntry(spec.id, title, path, spec.description, keywords, page.route);
   }
 
   private static keywordsOf(page: SettingPageInfo): string {

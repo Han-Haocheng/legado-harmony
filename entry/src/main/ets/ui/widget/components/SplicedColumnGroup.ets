@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText } from '../WidgetText';
 
 /**
  * 分组容器。上游：ui/widget/components/SplicedColumnGroup.kt（30 个页面引用）

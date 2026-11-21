@@ -77,3 +77,15 @@
 
 - 人物关系的新增/编辑（上游 BookKnowledgeContract 里有 add_character_relation 入口）本轮只读不改：写关系需要选目标人物 + 关系类型，等关系网图布局一起做。
 - 大纲节点（book_outline_nodes / getOutlineNodes）已在数据端口里保留，但上游本批 UI 没有大纲页，暂不建页面。
+
+## 7. i18n（$r）进度
+
+- 第一批（已有资源的恒等映射）已迁移 68 条：`$r('app.string.<key>')`；文案属性统一为 `ResourceStr`
+  （KnowledgeHeader.title / KnowledgeEmpty.text / KnowledgeEditField.label·placeholder / TagChip.text），
+  toast 统一收 `ResourceStr` 并在内部经 `getStringSync` 转文本后再 `showToast`（不依赖 showToast 是否接受 Resource）。
+- 未迁移 51 条：缺 key 的自写文案（提示/空态/占位）、参数化拼接（`已选 %d 项` 一类）、组件内拼接
+  （标签编辑器的「新增 + 标题」）。资源占位符实测是 `%d`/`%s`（非位置式），第二批用
+  `getStringSync(id, args)` 对齐。
+- **占位按钮已删**：「AI识别人物」（识别依赖未移植的 IdentifyBookCharactersUseCase）与
+  「从相册选择 / 裁剪」（本 SDK 无 ActivityResult 等价物）两个死按钮连同其 toast 一并移除，
+  不再展示不可用入口；头像仍支持图片链接/本地路径 + 首字占位。

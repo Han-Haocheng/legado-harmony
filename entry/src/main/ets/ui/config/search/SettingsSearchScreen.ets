@@ -30,7 +30,7 @@ export struct SettingsSearchScreen {
   private entries: SettingSearchEntry[] = [];
 
   aboutToAppear(): void {
-    this.entries = SettingsSearchCatalog.entries();
+    this.entries = SettingsSearchCatalog.entries(this.getUIContext());
     this.results = SettingsSearchMatcher.search(this.entries, this.query);
   }
 

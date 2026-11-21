@@ -1,3 +1,4 @@
+// DEBUG-ONLY: 正式版应移除（组件预览页，不参与主流程）
 import { ReadTheme } from '../../common/Constants';
 import { AppText, AppTextStyle } from './components/AppText';
 import { AppScaffold } from './components/AppScaffold';
@@ -99,6 +100,8 @@ export struct WidgetGalleryScreen {
   @State searchExpanded: boolean = false;
   @State searchQuery: string = '';
   @State jumpStatus: string = '';
+  /** 路由宿主传入：顶栏返回键（调试页，不进主 Tab） */
+  onBack: () => void = () => {};
   private settingsScroller: Scroller = new Scroller();
 
   private menuItems(): RoundDropdownMenuItem[] {
@@ -111,6 +114,16 @@ export struct WidgetGalleryScreen {
   }
 
   // ---------------------------------------------------------------- 各槽位 builder
+
+  /** 视觉验收用的规格行：组件 · 上游文件 · 关键尺寸（截图时对照用） */
+  @Builder
+  specLine(text: string) {
+    Row() {
+      AppText({ text: text, style: AppTextStyle.LABEL_SMALL, maxLines: 4 })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 2, bottom: 6 })
+  }
 
   @Builder
   sectionTitle(title: string) {
@@ -142,8 +155,9 @@ export struct WidgetGalleryScreen {
   topBarSlot() {
     GlassMediumFlexibleTopAppBar({
       title: '组件库自检',
-      subtitle: 'ui/widget',
+      subtitle: '开发调试页，正式版应移除',
       onNavigationTap: () => {
+        this.onBack();
       },
       actions: this.topBarActions
     })
@@ -207,7 +221,17 @@ export struct WidgetGalleryScreen {
   scaffoldContent() {
     Scroll() {
       Column() {
+        Row() {
+          AppText({ text: '开发调试页，正式版应移除（debug/widget_gallery）', style: AppTextStyle.BODY_SMALL })
+        }
+        .width('100%')
+        .padding(12)
+        .margin({ left: 16, right: 16, top: 8 })
+        .borderRadius(8)
+        .border({ width: 1, color: '#C0633F' })
+
         this.sectionTitle('文本 / 图标')
+        this.specLine('AppText · text/AppText.kt · 三档 15/13/12sp ｜ AppIcon · text/AppIcon.kt · 字符替身(AppIcons) ｜ AppIconButton · 40 圆形 ｜ TopBarNavigationButton · topBar/TopBar.kt · 44 见方')
         Row({ space: 12 }) {
           AppIcon({ icon: AppIcons.SEARCH, contentDescription: '搜索', iconSize: 20 })
           AppIconButton({
@@ -229,6 +253,7 @@ export struct WidgetGalleryScreen {
         .padding({ left: 16, right: 16 })
 
         this.sectionTitle('按钮')
+        this.specLine('SmallPlain/SmallTonal · button/series/SmallButton.kt · 高 32 / 圆角 16 ｜ MediumTonal/MediumPlain/MediumOutlined · MediumButton.kt · 高 40 / 圆角 20 ｜ ActionChip · 高 32 / 圆角 16 ｜ TextCard · 内边距 8x4 / 圆角 8')
         Row({ space: 8 }) {
           SmallPlainButton({ text: '小文字', isEnabled: true, onTap: () => {
           } })
@@ -261,6 +286,7 @@ export struct WidgetGalleryScreen {
         .padding({ left: 16, right: 16, top: 8 })
 
         this.sectionTitle('卡片')
+        this.specLine('NormalCard / GlassCard · card/GlassCard.kt · 圆角 16 / 内边距 12 ｜ InfoCard · 内边距 14 / 圆角 16')
         NormalCard({ clickable: true, onTap: () => {
         }, content: this.normalCardContent })
           .margin({ left: 16, right: 16 })
@@ -278,10 +304,12 @@ export struct WidgetGalleryScreen {
           .margin({ left: 16, right: 16, top: 8 })
 
         this.sectionTitle('分组 / 设置项')
+        this.specLine('SplicedColumnGroup · SplicedColumnGroup.kt · 圆角 12 + 1px 分隔 ｜ Clickable/Switch/SettingItem · settingItem/*.kt · 高 56 / 左右 16 ｜ InputSettingItem · 输入框高 40')
         SplicedColumnGroup({ title: '规则', items: this.settingItemsSlot })
           .margin({ left: 16, right: 16 })
 
         this.sectionTitle('输入 / 标签页')
+        this.specLine('AppTextField · textField/AppTextField.kt · 高 40 / 描边 1 / 圆角 8 ｜ AppTabRow · tabRow/AppTabRow.kt · 高 40 / 指示条厚度 3')
         AppTextField({
           label: '分组名称',
           placeholder: '输入名称',
@@ -302,6 +330,7 @@ export struct WidgetGalleryScreen {
         })
 
         this.sectionTitle('进度 / 空态 / 封面')
+        this.specLine('AppCircularProgressIndicator · progress=-1 无限旋转 ｜ AppLinearProgressIndicator · 高 4 / 圆角 2 ｜ EmptyMessage · 上下内边距 32 ｜ BookCoverView · 2:3 / 圆角 4（示例 72x100）')
         Row({ space: 16 }) {
           AppCircularProgressIndicator({ progress: -1 })
           AppCircularProgressIndicator({ progress: 0.4 })
@@ -327,6 +356,7 @@ export struct WidgetGalleryScreen {
         .padding({ left: 16, right: 16 })
 
         this.sectionTitle('浮层')
+        this.specLine('AppAlertDialog · alert/AppAlertDialog.kt · 圆角 28 / 宽 min(312, 90%) ｜ AppModalBottomSheet · modalBottomSheet/AppModalBottomSheet.kt · 顶部圆角 28 ｜ RoundDropdownMenuItem · 高 48')
         Row({ space: 8 }) {
           MediumPlainButton({
             text: '打开底部面板',
@@ -353,12 +383,14 @@ export struct WidgetGalleryScreen {
           .margin({ left: 16, right: 16, top: 8 })
 
         this.sectionTitle('紧凑设置项（TinySettingItems）')
+        this.specLine('TinySettingItems.kt · 高 56 / 左右 12 ｜ 6 个变体：可展开 / 可点 / 开关 / 下拉 / 滑杆 / 颜色（颜色面板见 ui/theme）')
         Column() {
           this.tinyItemsSlot()
         }
         .padding({ left: 16, right: 16 })
 
         this.sectionTitle('复选框 / 悬浮按钮')
+        this.specLine('AppCheckbox · checkBox/AppCheckbox.kt · 20x20 / 圆角 4（含 indeterminate 三态） ｜ AppCheckboxItem · 圆角 12 / 内边距 8x12 ｜ AppFloatingActionButton · fab/*.kt · 56 圆形')
         Row({ space: 12 }) {
           AppCheckbox({
             checked: this.checkboxOn,
@@ -384,6 +416,7 @@ export struct WidgetGalleryScreen {
           .margin({ left: 16, right: 16, top: 8 })
 
         this.sectionTitle('搜索组件')
+        this.specLine('AppSearchBar · searchBar/AppSearchBar.kt · 高 40 / 圆角 20 ｜ SearchBar · 高 40 ｜ CompactSearchField · 高 32 / 圆角 16')
         AppSearchBar({
           query: this.searchQuery,
           expanded: this.searchExpanded,
@@ -423,6 +456,7 @@ export struct WidgetGalleryScreen {
           .margin({ left: 16, right: 16, top: 8 })
 
         this.sectionTitle('列表脚手架')
+        this.specLine('ListScaffold · list/ListScaffold.kt · 顶栏 52 + 内容区 ｜ LoadMoreFooter · 高 48 / 三态 + 失败详情走系统对话框')
         Column() {
           ListScaffold({
             title: '列表页标题',
@@ -445,6 +479,7 @@ export struct WidgetGalleryScreen {
         .margin({ left: 16, right: 16 })
 
         this.sectionTitle('设置搜索定位（SearchableSetting / SettingSearchTarget）')
+        this.specLine('feature/settings/search/ · 命中后闪 1.2s（对齐上游 keyframes 两段闪）/ 圆角 8 ｜ SearchableSettingsList · 状态行内边距 16')
         Row({ space: 8 }) {
           MediumPlainButton({
             text: '触发定位 A',
@@ -474,6 +509,7 @@ export struct WidgetGalleryScreen {
         .margin({ left: 16, right: 16, top: 8 })
 
         this.sectionTitle('设置行（非紧凑：下拉 / 滑杆 / 颜色）')
+        this.specLine('DropdownListSettingItem · settingItem/ListSettingItem.kt · 内边距 16x12 ｜ SliderSettingItem · settingItem/SliderSettingItem.kt · 滑杆区高 40 ｜ CustomColorSettingItem · CustomThemeScreen.kt:230 · 色块 28 圆形')
         Column() {
           DropdownListSettingItem({
             title: '下拉设置行',
@@ -512,6 +548,7 @@ export struct WidgetGalleryScreen {
         .borderRadius(12)
 
         this.sectionTitle('批 A/B 新增：紧凑设置行 + 小件')
+        this.specLine('CompactXxxSettingItem · settingItem/CompactSettingItems.kt · 高 48 / 圆角 8 ｜ SectionTitle · 上下 8 / 居中 ｜ PillDivider · 厚 2 / 宽 20% ｜ MenuItemIcon · 宽 28 居中')
         Column() {
           this.compactItemsSlot()
         }

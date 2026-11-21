@@ -243,6 +243,14 @@ export struct MyScreen {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ABOUT));
               }
             })
+            // TODO(正式版移除): 调试入口，冒烟结束后删除
+            ClickableSettingItem({
+              title: $r('app.string.dev_component_gallery_title'),
+              description: $r('app.string.dev_component_gallery_desc'),
+              onClickAction: () => {
+                this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_DEBUG_WIDGET_GALLERY));
+              }
+            })
             ClickableSettingItem({
               title: '退出',
               onClickAction: () => {

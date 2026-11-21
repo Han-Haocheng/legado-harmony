@@ -45,6 +45,8 @@ export const ROUTE_CACHE: string = 'cache';
 export const ROUTE_BOOK_CACHE_MANAGE: string = 'book/cache/manage';
 /** 上游 MainRouteConst.ROUTE_READ_BOOK */
 export const ROUTE_READ_BOOK: string = 'book/read';
+/** 上游 MainRouteConst.ROUTE_READ_MANGA（值逐字照抄 MainNavKey.kt:403） */
+export const ROUTE_READ_MANGA: string = 'book/read/manga';
 /**
  * 目录页。上游是 typed route MainRouteToc(bookUrl, initialPage)（Navigation 3 用数据类，
  * 没有字符串常量）；本端导航栈用字符串键，按既有命名惯例补一个。
@@ -101,7 +103,8 @@ export const ROUTE_FILE_MANAGE: string = 'file/manage';
  *
  * 上游没有这条路由 —— BookshelfScreen 顶栏里内嵌 SearchBar（见
  * BookshelfScreen.kt:1389），搜索是书架页自己的一层 UI，不进导航栈。
- * 本移植的书架是 view/BookshelfView.ets（只可 import、不可改），它的
+ * 本移植的书架是 view/BookshelfView.ets（003 波次遗留的 View 层，现在允许小改，
+ * 见 2026-11-21 agent-4 的「书架管理」入口），它的
  * 「搜索书架」是一个回调，没有内嵌搜索层，只能先做成独立路由；
  * 等 BookshelfView 归位到 ui/main/bookshelf/ 后应合并回内嵌搜索。
  */
@@ -189,7 +192,29 @@ export class TxtTocRuleParam {
   pickForBookUrl: string = '';
 }
 
+/**
+ * 鸿蒙独有：组件库自检页（开发调试用，正式版应移除）。
+ * 上游没有对应页面 —— 这是本移植的「一次性视觉验收」页：每个组件各实例化一次。
+ * 入口只在「我的 → 关于」下面，不占主 Tab。
+ */
+export const ROUTE_DEBUG_WIDGET_GALLERY: string = 'debug/widget_gallery';
+
 /** 鸿蒙独有（见 ROUTE_SHELF_SEARCH）：书架内搜索的初始关键词 */
 export class ShelfSearchParam {
   keyword: string = '';
+}
+
+/**
+ * 漫画阅读页参数。上游 MainRouteReadManga（MainNavKey.kt:185-193）有 5 个字段
+ * （bookUrl / inBookshelf / chapterChanged / openRequestId / sharedCoverKey），
+ * 但其中 4 个是 Android Activity 的请求簿记（结果回传、重复打开判定），鸿蒙侧没有对应机制。
+ *
+ * 本端以已交付页面的契约为主（MangaReaderRouteScreen.ets 文件头）：
+ *   MangaReaderRouteScreen({ theme, bookUrl, chapterIndex, onExit })
+ * 所以这里只保留页面真正消费的两个字段；-1 = 按库内进度继续，>=0 = 指定章。
+ */
+export class MangaReaderParam {
+  bookUrl: string = '';
+  /** -1 = 从书籍进度继续（上游阅读页自己读进度，本端由参数显式给） */
+  chapterIndex: number = -1;
 }

@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 设置项。上游：
@@ -79,7 +79,7 @@ export struct SettingItem {
     .width('100%')
     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
     .alignItems(VerticalAlign.Center)
-    .accessibilityText(hasText(this.description) ? this.title + ' ' + this.description : this.title)
+    .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -160,7 +160,7 @@ export struct SettingSwitchRow {
 
       Toggle({ type: ToggleType.Switch, isOn: this.checked })
         .enabled(this.switchEnabled)
-        .accessibilityText(this.title)
+        .accessibilityText(a11yText(this.getUIContext(), this.title))
         .onChange((isOn: boolean) => {
           if (isOn !== this.checked) {
             this.onCheckedChange(isOn);

@@ -4,13 +4,16 @@ import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
 import {
+  BookManageParam,
   BookSourceManageParam,
   ROUTE_ABOUT,
   ROUTE_AI_CHAT,
   ROUTE_FILE_MANAGE,
   ROUTE_ALL_BOOKMARK,
+  ROUTE_DEBUG_WIDGET_GALLERY,
   ROUTE_BOOK_CACHE_MANAGE,
   ROUTE_BOOK_INFO,
+  ROUTE_BOOK_MANAGE,
   ROUTE_BOOK_SOURCE_MANAGE,
   ROUTE_DICT_RULE,
   ROUTE_HIGHLIGHT_TAG_RULE,
@@ -23,7 +26,9 @@ import {
   ROUTE_TXT_TOC_RULE
 } from './MainNavKey';
 import { MainViewModel } from './MainViewModel';
+import { AppModule } from '../../di/AppModule';
 import { BookshelfRouteScreen } from './bookshelf/BookshelfRouteScreen';
+import { BookshelfScreen } from './bookshelf/BookshelfScreen';
 import { ExploreRouteScreen } from './explore/ExploreRouteScreen';
 import { HomeRouteScreen } from './home/HomeRouteScreen';
 import { MyScreen } from './my/MyScreen';
@@ -45,6 +50,12 @@ import { Book } from '../../data/entities/Book';
  * 书源管理 / 替换净化 / 字典规则 / TXT 目录规则 / 书签 / 缓存管理 / 阅读记录 直接跳路由，
  * 其余（打开 URL、拷贝 URL、退出、关于、标签规则）交给 MainViewModel 产生 MainEffect。
  */
+/**
+ * 开发期开关：true = 走 ui/main/bookshelf 的新书架（P1），false = 走老 view/BookshelfView 宿主。
+ * 按 Lead 要求不进用户设置；新实现验收通过后，删掉这个常量、else 分支和 bookshelfBookOf()。
+ */
+const USE_NEW_BOOKSHELF: boolean = false;
+
 @Component
 export struct MainScreen {
   @State destinations: MainDestination[] = [];
@@ -128,6 +139,11 @@ export struct MainScreen {
       MainNavigator.navigateToRoute(ROUTE_ALL_BOOKMARK, new Object());
       return;
     }
+    if (event.kind === PrefClickKind.OPEN_DEBUG_WIDGET_GALLERY) {
+      // 鸿蒙独有：组件库自检页（开发调试，正式版应移除）
+      MainNavigator.navigateToRoute(ROUTE_DEBUG_WIDGET_GALLERY, new Object());
+      return;
+    }
     // 其余交给 ViewModel 产生 MainEffect
     const effect: MainEffect = this.viewModel.onIntent(new HandlePreferenceClickIntent(event));
     this.executeEffect(effect);
@@ -190,6 +206,18 @@ export struct MainScreen {
     MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, RouteParams.bookInfo(book));
   }
 
+  /**
+   * 新书架只回调 bookUrl（它的状态里是 BookUiItem，不持有实体），这里按需取实体再跳详情。
+   * 老实现直接给 Book，所以只有新分支用它；新书架验收通过、删掉开关时一并删掉本方法。
+   */
+  private openBookInfoByUrl(bookUrl: string): void {
+    AppModule.books.getBook(bookUrl).then((book: Book | null) => {
+      if (book !== null) {
+        this.openBookInfo(book);
+      }
+    });
+  }
+
   @Builder
   tabItem(dest: MainDestination, index: number) {
     Column({ space: 3 }) {
@@ -219,7 +247,16 @@ export struct MainScreen {
     if (dest.route === 'home') {
       HomeRouteScreen()
     } else if (dest.route === 'bookshelf') {
-      BookshelfRouteScreen({
+      // 开发期开关：新书架（ui/main/bookshelf 的 P1 实现）与老实现（view/BookshelfView 宿主）并存。
+      // 验过新实现后，删掉这个常量与 else 分支即可（不进用户设置）。
+      if (USE_NEW_BOOKSHELF) {
+        BookshelfScreen({
+          onOpenInfo: (bookUrl: string) => {
+            this.openBookInfoByUrl(bookUrl);
+          }
+        })
+      } else {
+        BookshelfRouteScreen({
         onOpenInfo: (book: Book) => {
           this.openBookInfo(book);
         },
@@ -244,8 +281,15 @@ export struct MainScreen {
         onOpenWebServiceTab: () => {
           // 上游没有「书架 → Web 服务」：Web 服务在「我的」页
           this.switchToRoute('my');
-        }
-      })
+        },
+          // 集成接线（agent-4）：书架管理入口（上游 MainRouteCache(groupId)）
+          onOpenBookshelfManage: (groupId: number) => {
+            const param: BookManageParam = new BookManageParam();
+            param.groupId = groupId;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
+          }
+        })
+      }
     } else if (dest.route === 'explore') {
       ExploreRouteScreen()
     } else if (dest.route === 'rss') {

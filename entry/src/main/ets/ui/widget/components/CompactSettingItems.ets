@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
-import { hasText } from '../WidgetText';
 import { AppIcons } from './AppIcon';
+import { hasText, a11yText, resolve } from '../WidgetText';
 
 /**
  * 紧凑设置行。上游：ui/widget/components/settingItem/CompactSettingItems.kt（333 行）
@@ -55,7 +55,7 @@ export struct CompactSwitchSettingItem {
 
       Toggle({ type: ToggleType.Switch, isOn: this.checked })
         .enabled(this.switchEnabled)
-        .accessibilityText(this.title)
+        .accessibilityText(a11yText(this.getUIContext(), this.title))
         .onChange((isOn: boolean) => {
           if (isOn !== this.checked) {
             this.onCheckedChange(isOn);
@@ -144,7 +144,7 @@ export struct CompactDropdownSettingItem {
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop selectedValue: string = '';
-  @Prop displayEntries: string[] = [];
+  @Prop displayEntries: ResourceStr[] = [];
   @Prop entryValues: string[] = [];
   onValueChange: (value: string) => void = () => {};
 
@@ -155,7 +155,7 @@ export struct CompactDropdownSettingItem {
   private currentEntry(): string {
     for (let i: number = 0; i < this.entryValues.length; i++) {
       if (this.entryValues[i] === this.selectedValue && i < this.displayEntries.length) {
-        return this.displayEntries[i];
+        return resolve(this.getUIContext(), this.displayEntries[i]);
       }
     }
     return this.selectedValue;
@@ -165,8 +165,9 @@ export struct CompactDropdownSettingItem {
     const elements: MenuElement[] = [];
     for (let i: number = 0; i < this.displayEntries.length; i++) {
       const value: string = i < this.entryValues.length ? this.entryValues[i] : this.displayEntries[i];
+      const display: string = resolve(this.getUIContext(), this.displayEntries[i]);
       const element: MenuElement = {
-        value: (value === this.selectedValue ? AppIcons.CHECK + ' ' : '') + this.displayEntries[i],
+        value: (value === this.selectedValue ? AppIcons.CHECK + ' ' : '') + display,
         action: () => {
           if (value !== this.selectedValue) {
             this.onValueChange(value);

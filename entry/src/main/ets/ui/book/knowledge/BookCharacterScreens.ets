@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { BookCharacterEvent } from '../../../data/entities/BookCharacterEvent';
 import { BookCharacterProfile } from '../../../data/entities/BookCharacterProfile';
 import { BookCharacterRelation } from '../../../data/entities/BookCharacterRelation';
@@ -101,8 +102,15 @@ export struct BookCharacterListScreen {
     this.uiState.characters = items;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private setRoleFilter(role: string): void {
@@ -167,21 +175,8 @@ export struct BookCharacterListScreen {
       .width('100%')
       .padding({ left: 12, right: 12, top: 4, bottom: 4 })
 
-      Row() {
-        Button('AI识别人物')
-          .fontSize(12)
-          .height(32)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#888888')
-          .onClick(() => {
-            this.toast('AI 识别人物尚未移植（依赖 IdentifyBookCharactersUseCase / AI 任务流）');
-          })
-      }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 2, bottom: 2 })
-
       if (this.uiState.characters.length === 0 && !this.busy) {
-        KnowledgeEmpty({ text: '还没有人物档案' })
+        KnowledgeEmpty({ text: $r('app.string.character_empty_hint') })
       } else {
         List() {
           ForEach(this.uiState.characters, (item: CharacterListItemUi) => {
@@ -353,14 +348,21 @@ export struct BookCharacterDetailScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private async save(): Promise<void> {
     const name: string = this.uiState.name.trim();
     if (name.length === 0) {
-      this.toast('人物名称不能为空');
+      this.toast($r('app.string.character_name_empty'));
       return;
     }
     this.busy = true;
@@ -389,7 +391,7 @@ export struct BookCharacterDetailScreen {
       await this.source.upsertCharacterProfile(profile);
       this.currentProfile = profile;
       this.uiState.characterId = profile.id;
-      this.toast('已保存人物档案');
+      this.toast($r('app.string.character_saved'));
     } catch (err) {
       Logger.error('BookCharacterDetailScreen.save failed: ' + (err as Error).message);
       this.toast('保存人物失败');
@@ -406,7 +408,7 @@ export struct BookCharacterDetailScreen {
     try {
       await this.source.deleteCharacterProfile(this.uiState.bookUrl, this.currentProfile.id,
         this.deleteRelations, this.deleteEvents);
-      this.toast('已删除人物');
+      this.toast($r('app.string.character_deleted'));
       this.onBack();
     } catch (err) {
       Logger.error('BookCharacterDetailScreen.delete failed: ' + (err as Error).message);
@@ -457,7 +459,7 @@ export struct BookCharacterDetailScreen {
   }
 
   @Builder
-  sectionTitle(text: string) {
+  sectionTitle(text: ResourceStr) {
     Text(text)
       .fontSize(13)
       .fontWeight(FontWeight.Medium)
@@ -481,7 +483,7 @@ export struct BookCharacterDetailScreen {
         .margin({ top: 4, bottom: 12 })
 
       Row() {
-        Text('同时删除关联关系')
+        Text($r('app.string.character_delete_relations'))
           .fontSize(14)
           .fontColor('#333333')
           .layoutWeight(1)
@@ -494,7 +496,7 @@ export struct BookCharacterDetailScreen {
       .padding({ top: 6, bottom: 6 })
 
       Row() {
-        Text('同时删除人物事件')
+        Text($r('app.string.character_delete_events'))
           .fontSize(14)
           .fontColor('#333333')
           .layoutWeight(1)
@@ -507,7 +509,7 @@ export struct BookCharacterDetailScreen {
       .padding({ top: 6, bottom: 6 })
 
       Row({ space: 12 }) {
-        Button('取消')
+        Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
           .backgroundColor('#F0EDE8')
@@ -515,7 +517,7 @@ export struct BookCharacterDetailScreen {
           .onClick(() => {
             this.deleteOptionsVisible = false;
           })
-        Button('删除')
+        Button($r('app.string.delete'))
           .layoutWeight(1)
           .height(44)
           .backgroundColor('#D33A3A')
@@ -547,7 +549,7 @@ export struct BookCharacterDetailScreen {
         Scroll() {
           Column() {
             KnowledgeEditField({
-              label: '人物名称',
+              label: $r('app.string.character_name'),
               value: this.uiState.name,
               placeholder: '必填',
               onChange: (value: string) => {
@@ -572,17 +574,6 @@ export struct BookCharacterDetailScreen {
                 this.uiState.avatarUri = value;
               }
             })
-            Row() {
-              Button('从相册选择 / 裁剪')
-                .fontSize(12)
-                .height(32)
-                .backgroundColor('#F0EDE8')
-                .fontColor('#888888')
-                .onClick(() => {
-                  this.toast('相册选图与裁剪尚未移植（本 SDK 无 ActivityResult 等价物）');
-                })
-            }
-            .width('100%')
 
             KnowledgeTagEditor({
               title: '标签',
@@ -625,9 +616,9 @@ export struct BookCharacterDetailScreen {
             }
             .width('100%')
 
-            this.sectionTitle('性格')
+            this.sectionTitle($r('app.string.character_personality'))
             KnowledgeEditField({
-              label: '性格',
+              label: $r('app.string.character_personality'),
               value: this.uiState.personality,
               placeholder: '可留空',
               multiline: true,
@@ -636,7 +627,7 @@ export struct BookCharacterDetailScreen {
               }
             })
             KnowledgeEditField({
-              label: '简介',
+              label: $r('app.string.character_summary'),
               value: this.uiState.summary,
               placeholder: '可留空',
               multiline: true,
@@ -647,7 +638,7 @@ export struct BookCharacterDetailScreen {
 
             this.sectionTitle('事记')
             if (this.uiState.events.length === 0) {
-              Text('还没有事记')
+              Text($r('app.string.character_events_empty'))
                 .fontSize(11)
                 .fontColor('#AAAAAA')
                 .width('100%')
@@ -677,7 +668,7 @@ export struct BookCharacterDetailScreen {
 
             this.sectionTitle('人物关系')
             if (this.uiState.relations.length === 0) {
-              Text('还没有人物关系')
+              Text($r('app.string.character_relations_empty'))
                 .fontSize(11)
                 .fontColor('#AAAAAA')
                 .width('100%')
@@ -701,7 +692,7 @@ export struct BookCharacterDetailScreen {
             }
 
             Row({ space: 12 }) {
-              Button('关系网')
+              Button($r('app.string.character_network'))
                 .layoutWeight(1)
                 .height(40)
                 .fontSize(13)
@@ -808,7 +799,7 @@ export struct BookCharacterNetworkScreen {
   build() {
     Column() {
       KnowledgeHeader({
-        title: '关系网',
+        title: $r('app.string.character_network'),
         actionLabel: '',
         onBack: () => {
           this.onBack();
@@ -824,7 +815,7 @@ export struct BookCharacterNetworkScreen {
         .padding({ left: 16, right: 16, top: 4, bottom: 8 })
 
       if (this.edges.length === 0 && !this.busy) {
-        KnowledgeEmpty({ text: '还没有人物关系' })
+        KnowledgeEmpty({ text: $r('app.string.character_relations_empty') })
       } else {
         List() {
           ForEach(this.edges, (edge: NetworkEdgeUi) => {

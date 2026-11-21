@@ -3,705 +3,1363 @@
     {
       "name": "NavBarColors",
       "value": [
-        "Auto",
-        "Black",
-        "White",
-        "Following"
+        {
+          "value": "Auto"
+        },
+        {
+          "value": "Black"
+        },
+        {
+          "value": "White"
+        },
+        {
+          "value": "Following"
+        }
       ]
     },
     {
       "name": "backup_sync_mode",
       "value": [
-        "Backup to Local & Network",
-        "Backup to Local",
-        "Backup to Network"
+        {
+          "value": "Backup to Local & Network"
+        },
+        {
+          "value": "Backup to Local"
+        },
+        {
+          "value": "Backup to Network"
+        }
       ]
     },
     {
       "name": "backup_sync_mode_value",
       "value": [
-        "both",
-        "local",
-        "webdav"
+        {
+          "value": "both"
+        },
+        {
+          "value": "local"
+        },
+        {
+          "value": "webdav"
+        }
       ]
     },
     {
       "name": "book_info_background_blur_entries",
       "value": [
-        "Show cover without blur",
-        "Show blurred cover",
-        "Hide background cover"
+        {
+          "value": "Show cover without blur"
+        },
+        {
+          "value": "Show blurred cover"
+        },
+        {
+          "value": "Hide background cover"
+        }
       ]
     },
     {
       "name": "book_info_background_blur_values",
       "value": [
-        "off",
-        "on",
-        "off_for_default"
+        {
+          "value": "off"
+        },
+        {
+          "value": "on"
+        },
+        {
+          "value": "off_for_default"
+        }
       ]
     },
     {
       "name": "book_sort",
       "value": [
-        "Default",
-        "By recent list",
-        "By update time",
-        "By book title",
-        "By sort manually",
-        "Comprehensive",
-        "Sort by author"
+        {
+          "value": "Default"
+        },
+        {
+          "value": "By recent list"
+        },
+        {
+          "value": "By update time"
+        },
+        {
+          "value": "By book title"
+        },
+        {
+          "value": "By sort manually"
+        },
+        {
+          "value": "Comprehensive"
+        },
+        {
+          "value": "Sort by author"
+        }
       ]
     },
     {
       "name": "book_type",
       "value": [
-        "Text",
-        "Audio",
-        "Image",
-        "File",
-        "Video"
+        {
+          "value": "Text"
+        },
+        {
+          "value": "Audio"
+        },
+        {
+          "value": "Image"
+        },
+        {
+          "value": "File"
+        },
+        {
+          "value": "Video"
+        }
       ]
     },
     {
       "name": "bookshelf_grid_layout",
       "value": [
-        "Standard",
-        "Compact",
-        "Cover Only"
+        {
+          "value": "Standard"
+        },
+        {
+          "value": "Compact"
+        },
+        {
+          "value": "Cover Only"
+        }
       ]
     },
     {
       "name": "bookshelf_layout",
       "value": [
-        "List",
-        "Compact List",
-        "Grid",
-        "Compact Grid",
-        "Cover Grid"
+        {
+          "value": "List"
+        },
+        {
+          "value": "Compact List"
+        },
+        {
+          "value": "Grid"
+        },
+        {
+          "value": "Compact Grid"
+        },
+        {
+          "value": "Cover Grid"
+        }
       ]
     },
     {
       "name": "bookshelf_px_array",
       "value": [
-        "By recent list",
-        "By update time",
-        "By book title",
-        "By sort manually",
-        "Comprehensive",
-        "Sort by author"
+        {
+          "value": "By recent list"
+        },
+        {
+          "value": "By update time"
+        },
+        {
+          "value": "By book title"
+        },
+        {
+          "value": "By sort manually"
+        },
+        {
+          "value": "Comprehensive"
+        },
+        {
+          "value": "Sort by author"
+        }
       ]
     },
     {
       "name": "brightness_bar_mode_title",
       "value": [
-        "Off",
-        "Horizontal",
-        "Vertical"
+        {
+          "value": "Off"
+        },
+        {
+          "value": "Horizontal"
+        },
+        {
+          "value": "Vertical"
+        }
       ]
     },
     {
       "name": "brightness_bar_mode_value",
       "value": [
-        "0",
-        "1",
-        "2"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        }
       ]
     },
     {
       "name": "brightness_bar_position_title",
       "value": [
-        "Left",
-        "Right"
+        {
+          "value": "Left"
+        },
+        {
+          "value": "Right"
+        }
       ]
     },
     {
       "name": "brightness_bar_position_value",
       "value": [
-        "0",
-        "1"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        }
       ]
     },
     {
       "name": "chinese_mode",
       "value": [
-        "Off",
-        "Traditional to Simplified",
-        "Simplified to Traditional"
+        {
+          "value": "Off"
+        },
+        {
+          "value": "Traditional to Simplified"
+        },
+        {
+          "value": "Simplified to Traditional"
+        }
       ]
     },
     {
       "name": "click_image_way_title",
       "value": [
-        "New Package Behavior",
-        "Preview Image",
-        "Classic",
-        "Disable Click",
-        "Double Click"
+        {
+          "value": "New Package Behavior"
+        },
+        {
+          "value": "Preview Image"
+        },
+        {
+          "value": "Classic"
+        },
+        {
+          "value": "Disable Click"
+        },
+        {
+          "value": "Double Click"
+        }
       ]
     },
     {
       "name": "click_image_way_value",
       "value": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        },
+        {
+          "value": "3"
+        },
+        {
+          "value": "4"
+        }
       ]
     },
     {
       "name": "composeEngine",
       "value": [
-        "Material Design",
-        "Miuix",
-        "Mochi"
+        {
+          "value": "Material Design"
+        },
+        {
+          "value": "Miuix"
+        },
+        {
+          "value": "Mochi"
+        }
       ]
     },
     {
       "name": "composeEngine_value",
       "value": [
-        "material",
-        "miuix",
-        "mochi"
+        {
+          "value": "material"
+        },
+        {
+          "value": "miuix"
+        },
+        {
+          "value": "mochi"
+        }
       ]
     },
     {
       "name": "convert_s",
       "value": [
-        "Off",
-        "Traditional to simplified",
-        "Simplified to traditional"
+        {
+          "value": "Off"
+        },
+        {
+          "value": "Traditional to simplified"
+        },
+        {
+          "value": "Simplified to traditional"
+        }
       ]
     },
     {
       "name": "customContrast",
       "value": [
-        "Default",
-        "High",
-        "Maximum"
+        {
+          "value": "Default"
+        },
+        {
+          "value": "High"
+        },
+        {
+          "value": "Maximum"
+        }
       ]
     },
     {
       "name": "customContrast_value",
       "value": [
-        "Default",
-        "Medium",
-        "High"
+        {
+          "value": "Default"
+        },
+        {
+          "value": "Medium"
+        },
+        {
+          "value": "High"
+        }
       ]
     },
     {
       "name": "customMode",
       "value": [
-        "Global",
-        "Accent"
+        {
+          "value": "Global"
+        },
+        {
+          "value": "Accent"
+        }
       ]
     },
     {
       "name": "customMode_value",
       "value": [
-        "global",
-        "accent"
+        {
+          "value": "global"
+        },
+        {
+          "value": "accent"
+        }
       ]
     },
     {
       "name": "default_app_variant",
       "value": [
-        "Official",
-        "Beta",
-        "All Version",
-        "Coexist Version"
+        {
+          "value": "Official"
+        },
+        {
+          "value": "Beta"
+        },
+        {
+          "value": "All Version"
+        },
+        {
+          "value": "Coexist Version"
+        }
       ]
     },
     {
       "name": "default_app_variant_value",
       "value": [
-        "official_version",
-        "beta_release_version",
-        "all_version",
-        "beta_releaseA_version"
+        {
+          "value": "official_version"
+        },
+        {
+          "value": "beta_release_version"
+        },
+        {
+          "value": "all_version"
+        },
+        {
+          "value": "beta_releaseA_version"
+        }
       ]
     },
     {
       "name": "default_home_page",
       "value": [
-        "Home",
-        "Bookshelf",
-        "Discovery",
-        "RSS Feeds",
-        "Me"
+        {
+          "value": "Home"
+        },
+        {
+          "value": "Bookshelf"
+        },
+        {
+          "value": "Discovery"
+        },
+        {
+          "value": "RSS Feeds"
+        },
+        {
+          "value": "Me"
+        }
       ]
     },
     {
       "name": "default_home_page_value",
       "value": [
-        "home",
-        "bookshelf",
-        "explore",
-        "rss",
-        "my"
+        {
+          "value": "home"
+        },
+        {
+          "value": "bookshelf"
+        },
+        {
+          "value": "explore"
+        },
+        {
+          "value": "rss"
+        },
+        {
+          "value": "my"
+        }
       ]
     },
     {
       "name": "double_page_title",
       "value": [
-        "Single page",
-        "Double page",
-        "Double page in landscape",
-        "Double page on tablet or landscape"
+        {
+          "value": "Single page"
+        },
+        {
+          "value": "Double page"
+        },
+        {
+          "value": "Double page in landscape"
+        },
+        {
+          "value": "Double page on tablet or landscape"
+        }
       ]
     },
     {
       "name": "double_page_value",
       "value": [
-        "0",
-        "1",
-        "2",
-        "3"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        },
+        {
+          "value": "3"
+        }
       ]
     },
     {
       "name": "group_style",
       "value": [
-        "Tab",
-        "Hide Tab",
-        "Folder"
+        {
+          "value": "Tab"
+        },
+        {
+          "value": "Hide Tab"
+        },
+        {
+          "value": "Folder"
+        }
       ]
     },
     {
       "name": "icon_names",
       "value": [
-        "iconMain",
-        "iconWhite",
-        "icon0",
-        "icon1",
-        "icon2",
-        "icon3",
-        "icon4",
-        "icon5",
-        "icon6"
+        {
+          "value": "iconMain"
+        },
+        {
+          "value": "iconWhite"
+        },
+        {
+          "value": "icon0"
+        },
+        {
+          "value": "icon1"
+        },
+        {
+          "value": "icon2"
+        },
+        {
+          "value": "icon3"
+        },
+        {
+          "value": "icon4"
+        },
+        {
+          "value": "icon5"
+        },
+        {
+          "value": "icon6"
+        }
       ]
     },
     {
       "name": "icons",
       "value": [
-        "ic_launcher",
-        "launcherw",
-        "launcher0",
-        "launcher1",
-        "launcher2",
-        "launcher3",
-        "launcher4",
-        "launcher5",
-        "launcher6"
+        {
+          "value": "ic_launcher"
+        },
+        {
+          "value": "launcherw"
+        },
+        {
+          "value": "launcher0"
+        },
+        {
+          "value": "launcher1"
+        },
+        {
+          "value": "launcher2"
+        },
+        {
+          "value": "launcher3"
+        },
+        {
+          "value": "launcher4"
+        },
+        {
+          "value": "launcher5"
+        },
+        {
+          "value": "launcher6"
+        }
       ]
     },
     {
       "name": "indent",
       "value": [
-        "None",
-        "Indent with 1 chars",
-        "Indent with 2 chars",
-        "Indent with 3 chars",
-        "Indent with 4 chars"
+        {
+          "value": "None"
+        },
+        {
+          "value": "Indent with 1 chars"
+        },
+        {
+          "value": "Indent with 2 chars"
+        },
+        {
+          "value": "Indent with 3 chars"
+        },
+        {
+          "value": "Indent with 4 chars"
+        }
       ]
     },
     {
       "name": "label_vis_mode",
       "value": [
-        "Auto",
-        "Selected",
-        "Labeled",
-        "Unlabeled"
+        {
+          "value": "Auto"
+        },
+        {
+          "value": "Selected"
+        },
+        {
+          "value": "Labeled"
+        },
+        {
+          "value": "Unlabeled"
+        }
       ]
     },
     {
       "name": "label_vis_mode_value",
       "value": [
-        "auto",
-        "selected",
-        "labeled",
-        "unlabeled"
+        {
+          "value": "auto"
+        },
+        {
+          "value": "selected"
+        },
+        {
+          "value": "labeled"
+        },
+        {
+          "value": "unlabeled"
+        }
       ]
     },
     {
       "name": "language",
       "value": [
-        "Auto",
-        "Simplified_Chinese",
-        "Traditional_Chinese",
-        "English"
+        {
+          "value": "Auto"
+        },
+        {
+          "value": "Simplified_Chinese"
+        },
+        {
+          "value": "Traditional_Chinese"
+        },
+        {
+          "value": "English"
+        }
       ]
     },
     {
       "name": "language_value",
       "value": [
-        "auto",
-        "zh",
-        "tw",
-        "en"
+        {
+          "value": "auto"
+        },
+        {
+          "value": "zh"
+        },
+        {
+          "value": "tw"
+        },
+        {
+          "value": "en"
+        }
       ]
     },
     {
       "name": "layout_type",
       "value": [
-        "List",
-        "Single Column",
-        "Two Columns",
-        "Waterfall",
-        "Three Columns"
+        {
+          "value": "List"
+        },
+        {
+          "value": "Single Column"
+        },
+        {
+          "value": "Two Columns"
+        },
+        {
+          "value": "Waterfall"
+        },
+        {
+          "value": "Three Columns"
+        }
       ]
     },
     {
       "name": "materialVersion",
       "value": [
-        "Material 3 (2021)",
-        "Material 3 Expressive (2025)"
+        {
+          "value": "Material 3 (2021)"
+        },
+        {
+          "value": "Material 3 Expressive (2025)"
+        }
       ]
     },
     {
       "name": "materialVersion_value",
       "value": [
-        "material3",
-        "material3Expressive"
+        {
+          "value": "material3"
+        },
+        {
+          "value": "material3Expressive"
+        }
       ]
     },
     {
       "name": "multi_pane_layout_entries",
       "value": [
-        "Auto (wide windows)",
-        "Landscape only (wide windows)",
-        "Always (when both panes fit)",
-        "Off"
+        {
+          "value": "Auto (wide windows)"
+        },
+        {
+          "value": "Landscape only (wide windows)"
+        },
+        {
+          "value": "Always (when both panes fit)"
+        },
+        {
+          "value": "Off"
+        }
       ]
     },
     {
       "name": "multi_pane_layout_values",
       "value": [
-        "auto",
-        "landscape",
-        "always",
-        "off"
+        {
+          "value": "auto"
+        },
+        {
+          "value": "landscape"
+        },
+        {
+          "value": "always"
+        },
+        {
+          "value": "off"
+        }
       ]
     },
     {
       "name": "paletteStyle",
       "value": [
-        "TonalSpot",
-        "Neutral",
-        "Vibrant",
-        "Expressive",
-        "Rainbow",
-        "FruitSalad",
-        "Monochrome",
-        "Fidelity",
-        "Content"
+        {
+          "value": "TonalSpot"
+        },
+        {
+          "value": "Neutral"
+        },
+        {
+          "value": "Vibrant"
+        },
+        {
+          "value": "Expressive"
+        },
+        {
+          "value": "Rainbow"
+        },
+        {
+          "value": "FruitSalad"
+        },
+        {
+          "value": "Monochrome"
+        },
+        {
+          "value": "Fidelity"
+        },
+        {
+          "value": "Content"
+        }
       ]
     },
     {
       "name": "paletteStyle_value",
       "value": [
-        "tonalSpot",
-        "neutral",
-        "vibrant",
-        "expressive",
-        "rainbow",
-        "fruitSalad",
-        "monochrome",
-        "fidelity",
-        "content"
+        {
+          "value": "tonalSpot"
+        },
+        {
+          "value": "neutral"
+        },
+        {
+          "value": "vibrant"
+        },
+        {
+          "value": "expressive"
+        },
+        {
+          "value": "rainbow"
+        },
+        {
+          "value": "fruitSalad"
+        },
+        {
+          "value": "monochrome"
+        },
+        {
+          "value": "fidelity"
+        },
+        {
+          "value": "content"
+        }
       ]
     },
     {
       "name": "progress_bar_behavior_title",
       "value": [
-        "Adjust of chapter page",
-        "Adjust of chapter index"
+        {
+          "value": "Adjust of chapter page"
+        },
+        {
+          "value": "Adjust of chapter index"
+        }
       ]
     },
     {
       "name": "progress_bar_behavior_value",
       "value": [
-        "page",
-        "chapter"
+        {
+          "value": "page"
+        },
+        {
+          "value": "chapter"
+        }
       ]
     },
     {
       "name": "read_slider_mode",
       "value": [
-        "Always",
-        "Disable"
+        {
+          "value": "Always"
+        },
+        {
+          "value": "Disable"
+        }
       ]
     },
     {
       "name": "read_slider_mode_value",
       "value": [
-        "0",
-        "1"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        }
       ]
     },
     {
       "name": "read_tip",
       "value": [
-        "Blank",
-        "Book name",
-        "Title",
-        "Title With Arrow using System Fonts",
-        "Title With Arrow",
-        "Time",
-        "Battery",
-        "Battery Classic",
-        "Battery Inside",
-        "Battery Only Icon",
-        "Battery%",
-        "Pages",
-        "Progress(%)",
-        "Progress(xx/yyy)",
-        "Pages and progress",
-        "Time and Battery",
-        "Time and Battery Classic",
-        "Time and Battery%",
-        "Whole-book pages",
-        "Whole-book pages and progress",
-        "Custom"
+        {
+          "value": "Blank"
+        },
+        {
+          "value": "Book name"
+        },
+        {
+          "value": "Title"
+        },
+        {
+          "value": "Title With Arrow using System Fonts"
+        },
+        {
+          "value": "Title With Arrow"
+        },
+        {
+          "value": "Time"
+        },
+        {
+          "value": "Battery"
+        },
+        {
+          "value": "Battery Classic"
+        },
+        {
+          "value": "Battery Inside"
+        },
+        {
+          "value": "Battery Only Icon"
+        },
+        {
+          "value": "Battery%"
+        },
+        {
+          "value": "Pages"
+        },
+        {
+          "value": "Progress(%)"
+        },
+        {
+          "value": "Progress(xx/yyy)"
+        },
+        {
+          "value": "Pages and progress"
+        },
+        {
+          "value": "Time and Battery"
+        },
+        {
+          "value": "Time and Battery Classic"
+        },
+        {
+          "value": "Time and Battery%"
+        },
+        {
+          "value": "Whole-book pages"
+        },
+        {
+          "value": "Whole-book pages and progress"
+        },
+        {
+          "value": "Custom"
+        }
       ]
     },
     {
       "name": "rss_type",
       "value": [
-        "Web Page",
-        "Image",
-        "Video"
+        {
+          "value": "Web Page"
+        },
+        {
+          "value": "Image"
+        },
+        {
+          "value": "Video"
+        }
       ]
     },
     {
       "name": "rule_type",
       "value": [
-        "BookSource",
-        "RssSource",
-        "ReplaceRule",
-        "Auto Detect"
+        {
+          "value": "BookSource"
+        },
+        {
+          "value": "RssSource"
+        },
+        {
+          "value": "ReplaceRule"
+        },
+        {
+          "value": "Auto Detect"
+        }
       ]
     },
     {
       "name": "screen_direction_title",
       "value": [
-        "Follow system",
-        "Portrait",
-        "Landscape",
-        "Auto(sensor)",
-        "Portrait Reversed",
-        "Landscape Reversed"
+        {
+          "value": "Follow system"
+        },
+        {
+          "value": "Portrait"
+        },
+        {
+          "value": "Landscape"
+        },
+        {
+          "value": "Auto(sensor)"
+        },
+        {
+          "value": "Portrait Reversed"
+        },
+        {
+          "value": "Landscape Reversed"
+        }
       ]
     },
     {
       "name": "screen_direction_value",
       "value": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        },
+        {
+          "value": "3"
+        },
+        {
+          "value": "4"
+        },
+        {
+          "value": "5"
+        }
       ]
     },
     {
       "name": "screen_time_out",
       "value": [
-        "Default",
-        "1 min",
-        "5 min",
-        "10 min",
-        "Always"
+        {
+          "value": "Default"
+        },
+        {
+          "value": "1 min"
+        },
+        {
+          "value": "5 min"
+        },
+        {
+          "value": "10 min"
+        },
+        {
+          "value": "Always"
+        }
       ]
     },
     {
       "name": "screen_time_out_value",
       "value": [
-        "0",
-        "60",
-        "300",
-        "600",
-        "-1"
+        {
+          "value": "0"
+        },
+        {
+          "value": "60"
+        },
+        {
+          "value": "300"
+        },
+        {
+          "value": "600"
+        },
+        {
+          "value": "-1"
+        }
       ]
     },
     {
       "name": "server_type",
       "value": [
-        "WEBDAV"
+        {
+          "value": "WEBDAV"
+        }
       ]
     },
     {
       "name": "system_typefaces",
       "value": [
-        "Default font",
-        "Serif font",
-        "Monospaced font"
+        {
+          "value": "Default font"
+        },
+        {
+          "value": "Serif font"
+        },
+        {
+          "value": "Monospaced font"
+        }
       ]
     },
     {
       "name": "tabletInterface",
       "value": [
-        "Auto",
-        "Sidebar when space permits",
-        "Sidebar in landscape windows",
-        "Bottom navigation"
+        {
+          "value": "Auto"
+        },
+        {
+          "value": "Sidebar when space permits"
+        },
+        {
+          "value": "Sidebar in landscape windows"
+        },
+        {
+          "value": "Bottom navigation"
+        }
       ]
     },
     {
       "name": "tabletInterface_value",
       "value": [
-        "auto",
-        "always",
-        "landscape",
-        "off"
+        {
+          "value": "auto"
+        },
+        {
+          "value": "always"
+        },
+        {
+          "value": "landscape"
+        },
+        {
+          "value": "off"
+        }
       ]
     },
     {
       "name": "text_font_weight",
       "value": [
-        "Regular",
-        "Bold",
-        "Light"
+        {
+          "value": "Regular"
+        },
+        {
+          "value": "Bold"
+        },
+        {
+          "value": "Light"
+        }
       ]
     },
     {
       "name": "text_suffix",
       "value": [
-        ".txt",
-        ".json",
-        ".xml"
+        {
+          "value": ".txt"
+        },
+        {
+          "value": ".json"
+        },
+        {
+          "value": ".xml"
+        }
       ]
     },
     {
       "name": "theme_mode",
       "value": [
-        "Follow system",
-        "Bright mode",
-        "Dark mode"
+        {
+          "value": "Follow system"
+        },
+        {
+          "value": "Bright mode"
+        },
+        {
+          "value": "Dark mode"
+        }
       ]
     },
     {
       "name": "theme_mode_v",
       "value": [
-        "0",
-        "1",
-        "2"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        }
       ]
     },
     {
       "name": "themes_item",
       "value": [
-        "Dynamic Color",
-        "Grassland",
-        "Lemon",
-        "Black & White",
-        "Elink",
-        "Clear Sky",
-        "August",
-        "New Wave",
-        "Spring",
-        "Millennium",
-        "Hidden Sea Order",
-        "Band",
-        "Custom",
-        "Transparent"
+        {
+          "value": "Dynamic Color"
+        },
+        {
+          "value": "Grassland"
+        },
+        {
+          "value": "Lemon"
+        },
+        {
+          "value": "Black & White"
+        },
+        {
+          "value": "Elink"
+        },
+        {
+          "value": "Clear Sky"
+        },
+        {
+          "value": "August"
+        },
+        {
+          "value": "New Wave"
+        },
+        {
+          "value": "Spring"
+        },
+        {
+          "value": "Millennium"
+        },
+        {
+          "value": "Hidden Sea Order"
+        },
+        {
+          "value": "Band"
+        },
+        {
+          "value": "Custom"
+        },
+        {
+          "value": "Transparent"
+        }
       ]
     },
     {
       "name": "themes_value",
       "value": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "10",
-        "11",
-        "12",
-        "13"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        },
+        {
+          "value": "3"
+        },
+        {
+          "value": "4"
+        },
+        {
+          "value": "5"
+        },
+        {
+          "value": "6"
+        },
+        {
+          "value": "7"
+        },
+        {
+          "value": "8"
+        },
+        {
+          "value": "9"
+        },
+        {
+          "value": "10"
+        },
+        {
+          "value": "11"
+        },
+        {
+          "value": "12"
+        },
+        {
+          "value": "13"
+        }
       ]
     },
     {
       "name": "tip_color",
       "value": [
-        "Same color as content",
-        "Customize"
+        {
+          "value": "Same color as content"
+        },
+        {
+          "value": "Customize"
+        }
       ]
     },
     {
       "name": "tip_divider_color",
       "value": [
-        "Default",
-        "Same color as content",
-        "Customize"
+        {
+          "value": "Default"
+        },
+        {
+          "value": "Same color as content"
+        },
+        {
+          "value": "Customize"
+        }
       ]
     },
     {
       "name": "title_bar_mode",
       "value": [
-        "Show in TopBar",
-        "Show in another line",
-        "Only Chapter",
-        "Not show"
+        {
+          "value": "Show in TopBar"
+        },
+        {
+          "value": "Show in another line"
+        },
+        {
+          "value": "Only Chapter"
+        },
+        {
+          "value": "Not show"
+        }
       ]
     },
     {
       "name": "title_bar_mode_value",
       "value": [
-        "0",
-        "1",
-        "2",
-        "3"
+        {
+          "value": "0"
+        },
+        {
+          "value": "1"
+        },
+        {
+          "value": "2"
+        },
+        {
+          "value": "3"
+        }
       ]
     },
     {
       "name": "title_chapter_mode",
       "value": [
-        "Disable title display",
-        "Disable chapter display",
-        "Disable title and chapter display"
+        {
+          "value": "Disable title display"
+        },
+        {
+          "value": "Disable chapter display"
+        },
+        {
+          "value": "Disable title and chapter display"
+        }
       ]
     },
     {
       "name": "top_bar_button_style",
       "value": [
-        "Plain",
-        "Tonal",
-        "Outlined",
-        "Semi-transparent",
-        "Liquid Glass"
+        {
+          "value": "Plain"
+        },
+        {
+          "value": "Tonal"
+        },
+        {
+          "value": "Outlined"
+        },
+        {
+          "value": "Semi-transparent"
+        },
+        {
+          "value": "Liquid Glass"
+        }
       ]
     },
     {
       "name": "top_bar_button_style_value",
       "value": [
-        "plain",
-        "tonal",
-        "outlined",
-        "glass",
-        "liquid"
+        {
+          "value": "plain"
+        },
+        {
+          "value": "tonal"
+        },
+        {
+          "value": "outlined"
+        },
+        {
+          "value": "glass"
+        },
+        {
+          "value": "liquid"
+        }
       ]
     },
     {
       "name": "update_endpoint",
       "value": [
-        "Auto (GitHub first, mirror on failure)",
-        "GitHub only",
-        "Mirror only"
+        {
+          "value": "Auto (GitHub first, mirror on failure)"
+        },
+        {
+          "value": "GitHub only"
+        },
+        {
+          "value": "Mirror only"
+        }
       ]
     },
     {
       "name": "update_endpoint_value",
       "value": [
-        "auto",
-        "github",
-        "mirror"
+        {
+          "value": "auto"
+        },
+        {
+          "value": "github"
+        },
+        {
+          "value": "mirror"
+        }
       ]
     }
   ]

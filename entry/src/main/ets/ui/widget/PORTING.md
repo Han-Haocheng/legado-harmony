@@ -55,7 +55,22 @@
 | AppSearchBar / SearchBar / CompactSearchField | — | 同名三个组件 | components/SearchBars.ets | ✅ |
 | AppCheckbox / AppTriStateCheckbox / CheckboxItem / CheckboxGroupContainer | — | AppCheckbox（含 indeterminate） / AppCheckboxItem / CheckboxGroupContainer | components/AppCheckbox.ets | ✅ |
 
-合计 **约 40 个组件符号 / 21 个文件**，覆盖引用数前 20 名的全部核心件 + 第二批列表/搜索/复选族。
+### 第三批（批 A + 批 B，2026-11-21 追加）
+
+| 上游组件（文件） | 页面侧调用点 | 本端组件 | 文件 | 状态 |
+| --- | --- | --- | --- | --- |
+| CompactSwitchSettingItem（settingItem/CompactSettingItems.kt） | 45 | CompactSwitchSettingItem | components/CompactSettingItems.ets | ✅ |
+| CompactClickableSettingItem（同上） | 14 | CompactClickableSettingItem | 同上 | ✅ |
+| CompactDropdownSettingItem（同上） | 21 | CompactDropdownSettingItem | 同上 | ✅ |
+| CompactSliderSettingItem（同上） | 19 | CompactSliderSettingItem（点行展开滑杆） | 同上 | ✅ |
+| SectionTitle（components/SectionTitle.kt，23 行） | 45 | SectionTitle | components/SectionBits.ets | ✅ |
+| PillDivider（components/divider/PillDivider.kt，59 行） | 19 | PillDivider | 同上 | ✅ |
+| MenuItemIcon（menuItem/RoundDropdownMenuItem.kt 内） | 48 | MenuItemIcon | components/RoundDropdownMenu.ets | ✅ |
+
+批 A + 批 B 合计 **约 211 处 / 上游约 470 行**，本端 ~360 行。批 C（SelectionItemCard / AnimatedTextLine /
+ConfirmDismissButtonsRow / ToggleChip / SmallOutlinedButton）按 Lead 决定**不排期，页面用到时再做**。
+
+合计 **约 47 个组件符号 / 26 个文件**，覆盖引用数前 20 名的全部核心件 + 列表/搜索/复选/紧凑设置族。
 
 ## 1.1 agent-12 普查 top20 对照（2026-11-21）
 
@@ -145,7 +160,18 @@
    `SearchableSetting({ settingId: spec.id })`，命中即闪 1.2s（对齐上游 keyframes）并回调 `onLocated`。
    ArkUI 没有 BringIntoViewRequester 等价物，所以「滚动到该行」由页面用 `onLocated` + 自己的
    `Scroller` 完成，组件只负责高亮与语义。
-8. **@BuilderParam 的传法（同样踩过）**：槽位只能传 **@Builder 方法引用**（`content: this.myBuilder`）
+8. **文本入参统一用 ResourceStr（字符串资源波次后）**：组件库所有展示型文本参数都是
+   `ResourceStr`（= string | Resource），调用方可以直接 `title: $r('app.string.xxx')`，不需要查表也不需要
+   预先把资源解析成字符串（agent-12 的 4,255 条资源 key 与上游 `R.string.*` 恒等映射）。
+   配套工具在 `ui/widget/WidgetText.ets`：`hasText(v)` 非空判断、`a11yText(a, b)` 无障碍拼接、
+   `prefixed(p, v)` 前缀拼接。
+   **例外**：ArkUI 的 `accessibilityText()` 只接受 `string`，所以无障碍描述类的参数（description /
+   clearDescription / locatedDescription / navigationDescription）仍是 `string`；要本地化就用 `a11yText()` 组装。
+9. **相对导入深度**：`ui/widget/components/X.ets` → 公共模块是三个点
+   （`../../../common/Constants`、`../../../utils/AppLog`），到 `ui/config` 是 `../../config/...`。
+   反过来从 `ui/config/search/` 引组件库是 `../../widget/components/...`（两个点）。
+   本轮给 agent-3 的接入说明里我写成三个点被它当场纠正过，别再写错。
+10. **@BuilderParam 的传法（同样踩过）**：槽位只能传 **@Builder 方法引用**（`content: this.myBuilder`）
    或**尾随闭包**（`MyCard() { ... }`）；**不能**传里面写 UI 语句的箭头函数。写成
    `content: () => { Scroll() { ... } }` 会得到一堆 `';' expected` /
    `Using this inside stand-alone functions is not supported`，从错误信息完全看不出根因。

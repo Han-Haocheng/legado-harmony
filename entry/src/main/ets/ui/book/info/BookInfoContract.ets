@@ -51,7 +51,9 @@ export class BookInfoSourceUi {
  *   webFiles / ArchiveEntries 相关 —— 鸿蒙侧还没有网页书文件与压缩包导入；
  *   highlightedTags / kindLabels 由标签规则仓库算，标签规则页还没移植；
  *   readRecordTimelineDays / readRecordTotalTime —— 阅读记录仓库还没移植；
- *   relatedBooks / characters / knowledgeEntries / recentEvents —— AI 侧能力未移植；
+ *   relatedBooks / characters / knowledgeEntries / recentEvents —— 知识/事件数据层已移植
+ *   （ui/book/knowledge，agent-7 交付 2,659 行），本页只保留「进入知识页」的入口（集成接线 agent-4），
+ *   列表/详情在知识页内；relatedBooks 仍未移植；
  *   shelfConflict / shelfDuplicates / isResolvingShelfConflict —— 书架冲突用例未移植；
  *   private* / showPrivatePasswordDialog —— 私密内容网关未移植；
  *   bookInfoFollowCoverColor / bookInfoNetworkCoverBackground / defaultCover 等封面设置
@@ -137,7 +139,9 @@ export enum BookInfoIntentKind {
   REPLACE_WITH_SOURCE = 19,
   ADD_SOURCE_AS_NEW_BOOK = 20,
   PICK_SOURCE_CANDIDATE = 21,
-  REFRESH_BOOK = 22
+  REFRESH_BOOK = 22,
+  /** 集成接线（agent-4）：打开书籍知识页（上游 onOpenKnowledgeList 入口） */
+  OPEN_KNOWLEDGE = 23
 }
 
 /** 上游 BookInfoIntent：一个 kind + 该 kind 需要的载荷字段 */
@@ -165,6 +169,11 @@ export class BookInfoIntent {
     const intent: BookInfoIntent = new BookInfoIntent();
     intent.kind = kind;
     return intent;
+  }
+
+  /** 集成接线（agent-4）：书籍知识页入口（上游 BookInfoEditScreen 的「书籍知识」卡片） */
+  static openKnowledge(): BookInfoIntent {
+    return BookInfoIntent.of(BookInfoIntentKind.OPEN_KNOWLEDGE);
   }
 
   static menu(action: number): BookInfoIntent {
@@ -206,7 +215,12 @@ export enum BookInfoEffectKind {
   OPEN_BOOK_SOURCE_EDIT = 5,
   OPEN_SOURCE_LOGIN = 6,
   COPY_TEXT = 7,
-  OPEN_SEARCH = 8
+  OPEN_SEARCH = 8,
+  /**
+   * 书籍知识（角色/事件/知识条目）。集成接线（agent-4）：上游 BookInfoEffect.OpenKnowledgeList，
+   * 由详情页跳到知识列表页（MainRouteBookKnowledgeList(bookUrl)）。
+   */
+  OPEN_KNOWLEDGE = 9
 }
 
 /** 上游 BookInfoEffect：一次性副作用，由宿主（BookInfoRouteScreen）执行 */

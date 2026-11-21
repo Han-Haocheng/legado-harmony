@@ -138,6 +138,8 @@ export function runCheck(opts) {
   if (badArrNames.length) diffs.push('非法数组名: ' + badArrNames.slice(0, 5).join(', '));
   for (const [k, v] of arrEn) {
     if (!Array.isArray(v)) { diffs.push('数组值不是数组: ' + k); continue; }
+    const badItem = v.find((it) => !it || typeof it !== 'object' || typeof it.value !== 'string');
+    if (badItem !== undefined) { diffs.push('strarray 项必须是 { value: string } 对象（hvigor schema）: ' + k); continue; }
     if (!arrZh.has(k)) diffs.push('zh_CN 缺数组: ' + k);
     else if (arrZh.get(k).length !== v.length) warns.push('中英数组条目数不一致: ' + k + '（EN ' + v.length + '/ZH ' + arrZh.get(k).length + '）');
     for (const item of v) {

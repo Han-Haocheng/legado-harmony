@@ -1,4 +1,4 @@
-import { DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
+import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';

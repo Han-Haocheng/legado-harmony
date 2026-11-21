@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { BookKnowledgeEntry } from '../../../data/entities/BookKnowledgeEntry';
 import { Logger } from '../../../utils/AppLog';
 import { KnowledgeDaoSource } from './KnowledgeDataSource';
@@ -71,8 +72,15 @@ export struct BookKnowledgeListScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private setFilter(type: string): void {
@@ -96,7 +104,7 @@ export struct BookKnowledgeListScreen {
   build() {
     Column() {
       KnowledgeHeader({
-        title: '知识列表',
+        title: $r('app.string.knowledge_list'),
         actionLabel: '新增知识',
         onBack: () => {
           this.onBack();
@@ -116,7 +124,7 @@ export struct BookKnowledgeListScreen {
       .padding({ left: 12, right: 12, top: 4, bottom: 4 })
 
       if (this.uiState.entries.length === 0 && !this.busy) {
-        KnowledgeEmpty({ text: '还没有知识条目' })
+        KnowledgeEmpty({ text: $r('app.string.knowledge_empty_hint') })
       } else {
         List() {
           ForEach(this.uiState.entries, (item: KnowledgeEntryUi) => {
@@ -225,7 +233,7 @@ export struct BookKnowledgeDetailScreen {
           ? '' : found.scopeEndChapter.toString();
         this.uiState.priority = found.priority;
       } else {
-        this.toast('知识条目不存在');
+        this.toast($r('app.string.knowledge_not_found'));
       }
       this.uiState.isLoading = false;
     } catch (err) {
@@ -236,14 +244,21 @@ export struct BookKnowledgeDetailScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private async save(): Promise<void> {
     const title: string = this.uiState.title.trim();
     if (title.length === 0) {
-      this.toast('标题不能为空');
+      this.toast($r('app.string.knowledge_title_empty'));
       return;
     }
     this.busy = true;
@@ -269,7 +284,7 @@ export struct BookKnowledgeDetailScreen {
       await this.source.upsertKnowledgeEntry(entry);
       this.currentEntry = entry;
       this.uiState.entryId = entry.id;
-      this.toast('已保存');
+      this.toast($r('app.string.knowledge_saved'));
     } catch (err) {
       Logger.error('BookKnowledgeDetailScreen.save failed: ' + (err as Error).message);
       this.toast('保存失败');
@@ -301,12 +316,12 @@ export struct BookKnowledgeDetailScreen {
       message: '删除后无法恢复。',
       autoCancel: true,
       primaryButton: {
-        value: '取消',
+        value: $r('app.string.cancel'),
         action: () => {
         }
       },
       secondaryButton: {
-        value: '删除',
+        value: $r('app.string.delete'),
         fontColor: '#D33A3A',
         action: () => {
           this.delete();
@@ -344,7 +359,7 @@ export struct BookKnowledgeDetailScreen {
 
       Scroll() {
         Column() {
-          Text('类型')
+          Text($r('app.string.knowledge_type'))
             .fontSize(11)
             .fontColor('#888888')
             .width('100%')
@@ -357,7 +372,7 @@ export struct BookKnowledgeDetailScreen {
           .margin({ top: 6 })
 
           KnowledgeEditField({
-            label: '标题',
+            label: $r('app.string.knowledge_title'),
             value: this.uiState.title,
             placeholder: '输入标题',
             onChange: (value: string) => {
@@ -365,7 +380,7 @@ export struct BookKnowledgeDetailScreen {
             }
           })
           KnowledgeEditField({
-            label: '内容',
+            label: $r('app.string.knowledge_content'),
             value: this.uiState.content,
             placeholder: '输入内容',
             multiline: true,
@@ -392,7 +407,7 @@ export struct BookKnowledgeDetailScreen {
           Row() {
             Column() {
               KnowledgeEditField({
-                label: '起始章节',
+                label: $r('app.string.knowledge_scope_start'),
                 value: this.uiState.scopeStartChapter,
                 placeholder: '空 = 不限',
                 onChange: (value: string) => {
@@ -404,7 +419,7 @@ export struct BookKnowledgeDetailScreen {
 
             Column() {
               KnowledgeEditField({
-                label: '结束章节',
+                label: $r('app.string.knowledge_scope_end'),
                 value: this.uiState.scopeEndChapter,
                 placeholder: '空 = 不限',
                 onChange: (value: string) => {

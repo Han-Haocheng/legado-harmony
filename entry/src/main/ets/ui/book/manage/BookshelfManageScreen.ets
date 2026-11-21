@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { Book } from '../../../data/entities/Book';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
 import { Logger } from '../../../utils/AppLog';
@@ -29,6 +30,12 @@ export struct BookshelfManageScreen {
   @State exportSettings: BookExportSettings = new BookExportSettings();
 
   onBack: () => void = () => {};
+  /**
+   * 集成接线（agent-4）：打开书籍信息。上游 BookshelfManageScreenEffect.OpenBookInfo
+   * （BookshelfManageScreenViewModel.kt:1006-1013 → BookshelfManageScreen.kt:323），
+   * 由书籍行的下拉「书籍信息」触发；本端用长按菜单等价。
+   */
+  onOpenBookInfo: (name: string, author: string, bookUrl: string) => void = () => {};
   /** 进入时的分组筛选（-1 = 全部；0 = 未分组；>0 = 自定义分组） */
   initialGroupId: number = -1;
 
@@ -61,8 +68,15 @@ export struct BookshelfManageScreen {
     this.exportSettings = this.controller.exportSettings();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2200 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2200 });
   }
 
   private selectedCount(): number {
@@ -93,12 +107,12 @@ export struct BookshelfManageScreen {
       message: '确定要删除选中的 ' + count.toString() + ' 本书吗？章节缓存会一并清除。',
       autoCancel: true,
       primaryButton: {
-        value: '取消',
+        value: $r('app.string.cancel'),
         action: () => {
         }
       },
       secondaryButton: {
-        value: '删除',
+        value: $r('app.string.delete'),
         fontColor: '#D33A3A',
         action: () => {
           this.deleteSelected();
@@ -141,7 +155,7 @@ export struct BookshelfManageScreen {
   @Builder
   header() {
     Row() {
-      Button('返回')
+      Button($r('app.string.back'))
         .fontSize(14)
         .height(36)
         .backgroundColor('#F0EDE8')
@@ -150,7 +164,7 @@ export struct BookshelfManageScreen {
           this.onBack();
         })
       Column() {
-        Text('书架管理')
+        Text($r('app.string.bookshelf_management'))
           .fontSize(18)
           .fontWeight(FontWeight.Medium)
           .fontColor('#333333')
@@ -177,7 +191,7 @@ export struct BookshelfManageScreen {
   @Builder
   selectionBar() {
     Row({ space: 8 }) {
-      Button('全选')
+      Button($r('app.string.select_all'))
         .fontSize(12)
         .height(32)
         .layoutWeight(1)
@@ -187,7 +201,7 @@ export struct BookshelfManageScreen {
           this.controller.selectVisibleBooks();
           this.syncState();
         })
-      Button('反选')
+      Button($r('app.string.revert_selection'))
         .fontSize(12)
         .height(32)
         .layoutWeight(1)
@@ -257,19 +271,32 @@ export struct BookshelfManageScreen {
       this.controller.toggleBookSelection(book.bookUrl);
       this.syncState();
     })
+    // 集成接线（agent-4）：上游书籍行有下拉菜单（含「书籍信息」），本端用长按菜单等价
+    .bindContextMenu(this.bookMenu(book), ResponseType.LongPress)
+  }
+
+  /** 书籍行菜单：目前只有上游的「书籍信息」一项（集成接线 agent-4） */
+  @Builder
+  bookMenu(book: Book) {
+    Menu() {
+      MenuItem({ content: $r('app.string.book_info') })
+        .onClick(() => {
+          this.onOpenBookInfo(book.name, book.author, book.bookUrl);
+        })
+    }
   }
 
   @Builder
   bottomBar() {
     Row({ space: 8 }) {
-      Button('移入分组')
+      Button($r('app.string.move_to_group'))
         .fontSize(12)
         .height(40)
         .layoutWeight(1)
         .onClick(() => {
           this.sheet = 1;
         })
-      Button('删除')
+      Button($r('app.string.delete'))
         .fontSize(12)
         .height(40)
         .layoutWeight(1)
@@ -277,7 +304,7 @@ export struct BookshelfManageScreen {
         .onClick(() => {
           this.confirmDelete();
         })
-      Button('导出')
+      Button($r('app.string.export'))
         .fontSize(12)
         .height(40)
         .layoutWeight(1)
@@ -287,7 +314,7 @@ export struct BookshelfManageScreen {
           this.exportSettings = this.controller.exportSettings();
           this.sheet = 2;
         })
-      Button('换源')
+      Button($r('app.string.change_origin'))
         .fontSize(12)
         .height(40)
         .layoutWeight(1)
@@ -305,7 +332,7 @@ export struct BookshelfManageScreen {
   @Builder
   groupSheet() {
     Column() {
-      Text('移入分组')
+      Text($r('app.string.move_to_group'))
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor('#333333')
@@ -356,7 +383,7 @@ export struct BookshelfManageScreen {
         .margin({ bottom: 8 })
 
       Row() {
-        Text('替换净化')
+        Text($r('app.string.replace_purify'))
           .fontSize(15)
           .fontColor('#333333')
           .layoutWeight(1)
@@ -374,7 +401,7 @@ export struct BookshelfManageScreen {
       .padding({ top: 8, bottom: 8 })
 
       Row() {
-        Text('导出编码')
+        Text($r('app.string.export_charset'))
           .fontSize(15)
           .fontColor('#333333')
           .layoutWeight(1)
@@ -421,7 +448,7 @@ export struct BookshelfManageScreen {
       .padding({ top: 8, bottom: 8 })
 
       Row({ space: 12 }) {
-        Button('取消')
+        Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
           .backgroundColor('#F0EDE8')

@@ -31,12 +31,15 @@ import {
   ROUTE_CLOUD_TTS,
   ROUTE_READ_ALOUD,
   ROUTE_READ_BOOK,
+  ROUTE_READ_MANGA,
+  MangaReaderParam,
   ROUTE_TOC,
   ROUTE_READ_RECORD,
   ROUTE_REPLACE_EDIT,
   ROUTE_REPLACE_RULES,
   ROUTE_RSS_SOURCE_EDIT,
   ROUTE_RSS_SOURCE_MANAGE,
+  ROUTE_DEBUG_WIDGET_GALLERY,
   ROUTE_SEARCH,
   ROUTE_SEARCH_CONTENT,
   ROUTE_SETTINGS,
@@ -52,10 +55,12 @@ import {
 } from './MainNavKey';
 import { MainNavigator } from './MainNavigator';
 import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
+import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
 import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen';
+import { MangaReaderRouteScreen } from '../book/manga/MangaReaderRouteScreen';
 import { BookshelfManageRouteScreen } from '../book/manage/BookshelfManageRouteScreen';
 import { BookKnowledgeRouteScreen } from '../book/knowledge/BookKnowledgeRouteScreen';
 import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
@@ -91,6 +96,8 @@ import { Logger } from '../../utils/AppLog';
 @Component
 export struct MainNavGraphContent {
   @Prop routeName: string = '';
+  /** 与各 RouteScreen 一致：阅读主题从 AppStorage 取（MangaReaderRouteScreen.theme） */
+  @StorageProp('readTheme') readTheme: number = 0;
 
   private bookInfoParam(): BookInfoParam {
     return MainNavigator.routeParam(this.routeName) as BookInfoParam;
@@ -110,6 +117,10 @@ export struct MainNavGraphContent {
 
   private castPageParam(): CastPageParam {
     return MainNavigator.routeParam(this.routeName) as CastPageParam;
+  }
+
+  private mangaParam(): MangaReaderParam {
+    return MainNavigator.routeParam(this.routeName) as MangaReaderParam;
   }
 
   private readAloudParam(): ReadAloudParam {
@@ -237,6 +248,12 @@ export struct MainNavGraphContent {
             param.key = keyword;
             MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
           },
+          // 集成接线（agent-4）：上游 onOpenKnowledgeList(bookUrl) → MainRouteBookKnowledgeList(bookUrl)
+          onOpenKnowledgeList: (bookUrl: string) => {
+            const param: BookKnowledgeParam = new BookKnowledgeParam();
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_KNOWLEDGE, param);
+          },
           onShelfChanged: () => {
             MainNavigator.requestShelfRefresh();
           }
@@ -273,9 +290,10 @@ export struct MainNavGraphContent {
           onOpenCastRegex: () => {
             MainNavigator.navigateToRoute(ROUTE_CAST_REGEX, new CastPageParam());
           },
-          onOpenCastEffects: () => {
+          onOpenCastEffects: (chapterIndex: number) => {
             const param: CastPageParam = new CastPageParam();
             param.bookUrl = this.readAloudParam().bookUrl;
+            param.chapterIndex = chapterIndex;
             MainNavigator.navigateToRoute(ROUTE_CAST_EFFECTS, param);
           },
           onOpenCloudTts: () => {
@@ -291,10 +309,32 @@ export struct MainNavGraphContent {
             this.openBookByNameAuthor(bookName, bookAuthor);
           }
         })
-      } else if (this.routeName === ROUTE_BOOK_MANAGE) {
+      } else if (this.routeName === ROUTE_BOOK_MANAGE || this.routeName === ROUTE_CACHE) {
+        // 上游把书架管理挂在 MainRouteCache 上（MainNavGraph.kt:859-873 entry<MainRouteCache>
+        // → BookshelfManageRouteScreen），'cache' 因此与 ROUTE_BOOK_MANAGE 同页（集成接线 agent-4）
         BookshelfManageRouteScreen({
-          groupId: this.bookManageParam().groupId,
+          // 'cache' 没有人 push 参数（上游 MainRouteCache(groupId) 由书架下拉带分组号进来，
+          // 那条入口走 ROUTE_BOOK_MANAGE），这里给 -1 兜底，避免读到空参数
+          groupId: this.routeName === ROUTE_CACHE ? -1 : this.bookManageParam().groupId,
           onBack: () => {
+            this.back();
+          },
+          // 集成接线（agent-4）：上游 onOpenBookInfo(name, author, bookUrl) → MainRouteBookInfo
+          onOpenBookInfo: (name: string, author: string, bookUrl: string) => {
+            const param: BookInfoParam = new BookInfoParam();
+            param.name = name;
+            param.author = author;
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_READ_MANGA) {
+        // 上游 MainRouteReadManga；本端按已交付页面契约传 (theme, bookUrl, chapterIndex)
+        MangaReaderRouteScreen({
+          theme: this.readTheme,
+          bookUrl: this.mangaParam().bookUrl,
+          chapterIndex: this.mangaParam().chapterIndex,
+          onExit: () => {
             this.back();
           }
         })
@@ -358,6 +398,13 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_DEBUG_WIDGET_GALLERY) {
+        // 鸿蒙独有：组件库自检页（开发调试，正式版应移除）
+        WidgetGalleryScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else {
         UnimplementedRouteScreen({
           routeName: this.routeName,
@@ -394,9 +441,6 @@ export struct MainNavGraphContent {
     }
     if (route === ROUTE_IMPORT_LOCAL || route === ROUTE_IMPORT_REMOTE) {
       return 'ui/main/import（导入本地/远程书）';
-    }
-    if (route === ROUTE_CACHE) {
-      return 'ui/main/cache/CacheActivity';
     }
     if (route === ROUTE_BOOK_CACHE_MANAGE) {
       return 'ui/book/cache/BookCacheActivity';

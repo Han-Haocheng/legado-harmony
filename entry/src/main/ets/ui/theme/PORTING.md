@@ -20,6 +20,28 @@
    （本域曾长期把 `HsvAlphaSlider` 标为重建，拿到 ColorPicker.kt 后已改为逐行对照。）
 6. 外部库源码同样受 Apache-2.0 等许可约束：`.refs/` 里的文件只作对照，不参与编译、不再分发。
 
+## 0.1 ArkUI 能力查证方法（「不支持」是结论，必须先穷举）
+
+> 定这条规矩的起因：本卡一度断言「ArkUI 没有 `BlendMode.DstIn` 蒙版」，于是做了个近似实现。
+> 被要求复核后，在 `common.d.ts:21125` 找到 `blendMode(value, type?: BlendApplyType)`，
+> `BlendApplyType.OFFSCREEN` 的 d.ts 原文就是 Compose `CompositingStrategy.Offscreen` 的等价物——
+> 结论从「做不到」变成「我没找对 API」。
+
+**在写下「ArkUI 不支持 X」之前，必须做完这四步：**
+
+1. grep 组件通用方法表：
+   `grep -n "    <方法名>(" .ohos-sdk/linux/26.0.0/ets/component/common.d.ts`
+   （`CommonMethod` 是能力总表；`*.d.ts` 里的 `enums.d.ts` 查枚举取值）
+2. 重点查这几族：
+   - `blendMode(value, type)` + `BlendApplyType.OFFSCREEN`（离屏合成，配合 `BlendMode.DST_IN` 可做蒙版）
+   - `renderGroup(isGroup)`（离屏合成优化，本身不带混合模式，但常与 blendMode 配合）
+   - `mask(ProgressMask)` / `mask(shape)` / `maskShape(shape)`（只收形状，无渐变入口）
+   - `effect` 系列：`backgroundEffect` / `foregroundBlur` / `linearGradientBlur` / `blur`（模糊 ≠ alpha 蒙版）
+3. 记下 **文件 + 行号 + d.ts 原文**（不是凭印象的转述）。
+4. **排除的候选也要记**：只写「找到了」证明不了穷举，写出「查过 A/B/C 都不行」才证明。
+
+只有四步做完仍无路径，才允许写「ArkUI 没有等价能力」，并在文件头标注「能力缺口」+ 降级方案。
+
 ## 1. 上游盘点与落地状态
 
 | 上游文件 | 行数 | 本端 | 状态 |
@@ -33,7 +55,7 @@
 | `ThemeComponents.kt` | 329 | — | 未做：Compose 组件封装（TopAppBar/卡片/分隔线等），等对应页面迁移时逐个搬 |
 | `Typography.kt` | 153 | `Typography.ets` | ✅ TextStyle / Typography（M3 15 角色的 Compose 缺省值）/ LegadoTypography（15 × 2，Emphasized = 字重 500，同上游 `toLegadoTypography`）+ lineHeightRatio（上游 withLineHeightRatio 的算法）。Miuix 的三个映射函数不搬（无 Miuix 引擎、无字体加载） |
 | `AdaptivePadding.kt` | 127 | `AdaptivePadding.ets` | ✅ 9 个函数逐条对照（horizontal / horizontalTab / vertical / horizonal / contentPadding ×3 / bookshelf），引擎分支参数化但只走 Material 支；**上游 adaptiveVerticalPadding 把垂直值当水平用，属既有 bug，照抄并注明** |
-| `FadingEdge.kt` | 120 | — | 未做：列表边缘渐隐 |
+| `FadingEdge.kt` | 120 | `FadingEdge.ets` | ✅ 渐变 4 色标逐行照抄；蒙版用 ArkUI **原生等价路径**：渐变层挂 `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)`（common.d.ts:21125，`BlendApplyType.OFFSCREEN` 的 d.ts 描述即 Compose `CompositingStrategy.Offscreen`）。已排除：`mask(ProgressMask)` / `maskShape(...)`（只收形状）、`renderGroup`（无混合模式）、`linearGradientBlur`（是模糊不是 alpha 蒙版）。**真机未验证**，失败表现与回退方案写在文件头 |
 | `HazeStyle.kt` + `hazeStyle/HazeLegado.kt` | 168 | — | 未做：毛玻璃（haze）效果，依赖 Compose haze 库 |
 | `MiuixBarEffects.kt` / `MochiTheme.kt` / `MochiBackdropRegistry.kt` | 261 | — | 未做：Miuix / Mochi 两套引擎（本端只有 Material） |
 | `ThemeColorSchemeOverride.kt` | 264 | `ThemeColorSchemeOverride.ets` | ✅ 搬了 `toLegadoColorScheme`（M3 47 角色 → LegadoColorScheme，含 cardContainer/onCardContainer/onSheetContent/cardPrimaryContainer/surfaceInput）；**没搬** ProvideColorSchemeOverride（CompositionLocalProvider + 引擎分支，ArkUI 无对应物）与 animateColorSchemeAsState（700ms 换肤动画，等实时过渡卡） |
@@ -41,7 +63,8 @@
 | `ImageSeedColorExtractor.kt` | 150 | — | 未做：从封面/图片取 seed 色（**取色可做，把 seed 展开成方案不可做**，见 §2） |
 | `OpaqueColorScheme.kt` | 53 | — | 未做：透明主题在需要不透明的场景（弹窗、播放器）换成不透明方案；现在用 `ThemeEngine.getColorScheme(..., forceOpaque)` 的入参占位 |
 | `ThemeOverride.kt` | 89 | — | 未做：主题包对单页的覆盖 |
-| `AppBackground.kt` / `AppContentColor.kt` | 69 | — | 未做：背景图/容器背景（依赖背景图体系） |
+| `AppBackground.kt` | 48 | `AppBackground.ets` | ✅ 逐行对照：按明暗取 backgroundImageLight/Dark + *Blurring，有图则 Cover 铺满 + 模糊，再叠 content；Coil AsyncImage → ArkUI Image、blur(dp) → blur() 已登记 |
+| `AppContentColor.kt` | 21 | — | 未做：容器内容色（等容器/卡片那组设置一起做） |
 | `AppTheme.kt` / `AppDensity.kt` / `LocalAppUiConfiguration.kt` / `ThemeColorSpec.kt` / `ComposeEngine.kt` | 218+45+12+5+8 | 部分（ComposeEngine/ThemeColorSpec 常量进了 `ThemeResolver.ets`） | 其余待页面迁移时搬 |
 | `lib/theme/`（旧 View 主题） | — | — | 按说明不处理 |
 
@@ -218,6 +241,23 @@ build() {
 - 自定义颜色页（6 个颜色）**尚未接线**：要先有 CustomThemeScreen 的移植（`ui/config/customTheme/`），属下一张卡。
 
 落库值与上游完全一致（都是 ARGB 整型），没有改任何存储语义。
+
+## 5.2 文案类型约定（SettingItems.ets，配合 agent-12 的 $r 迁移）
+
+设置体系控件的文案 props 已从 `string` 放宽成 `ResourceStr`（`Resource | string`），并导出工具类：
+
+```ts
+export class SettingText {
+  static isSet(value: ResourceStr): boolean;                                  // 判空
+  static resolve(context: common.Context | undefined, value: ResourceStr): string; // 解析成文本
+}
+```
+
+- 纯展示：直接 `Text(this.title)`，Text 接受 `ResourceStr`；
+- 必须 string 的地方（`MenuElement.value`、判空、拼接）→ 走 `SettingText`；
+- **下拉的类型分工是硬约定**：`displayEntries: ResourceStr[]`（可翻译）、`entryValues: string[]`（落库值，绝不翻译）。
+  落库值被翻译会导致切语言后设置丢失，这条靠类型防错，不靠人记得；
+- 带参格式化（`%s/%d`）暂不接多参 `$r`，等 gate-runner 真机结论，继续用模板串。
 
 ## 6. 后续可做的卡（按依赖排序）
 

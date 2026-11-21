@@ -35,7 +35,9 @@ export enum PrefClickKind {
   OPEN_ALL_BOOKMARK = 10,
   OPEN_ABOUT = 11,
   TOGGLE_WEB_SERVICE = 12,
-  EXIT_APP = 13
+  EXIT_APP = 13,
+  /** 鸿蒙独有：组件库自检页（开发调试，正式版应移除） */
+  OPEN_DEBUG_WIDGET_GALLERY = 14
 }
 
 export class PrefClickEvent {

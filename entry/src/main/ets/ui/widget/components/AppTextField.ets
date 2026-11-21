@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText } from '../WidgetText';
 
 /**
  * 输入框。上游：ui/widget/components/AppTextField.kt（56 个页面引用）

@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 紧凑设置项家族。上游：ui/widget/components/settingItem/TinySettingItems.kt（879 行，39 个页面引用）
@@ -88,7 +88,7 @@ export struct TinySettingItem {
       .height(56)
       .padding({ left: 12, right: 12 })
       .alignItems(VerticalAlign.Center)
-      .accessibilityText(hasText(this.description) ? this.title + ' ' + this.description : this.title)
+      .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
       .onClick(() => {
         if (this.expandable) {
           this.onExpandChange(!this.expanded);
@@ -173,7 +173,7 @@ export struct TinyClickableSettingItem {
     .borderRadius(12)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
-    .accessibilityText(hasText(this.description) ? this.title + ' ' + this.description : this.title)
+    .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -217,7 +217,7 @@ export struct TinySwitchSettingItem {
 
       Toggle({ type: ToggleType.Switch, isOn: this.checked })
         .enabled(this.switchEnabled)
-        .accessibilityText(this.title)
+        .accessibilityText(a11yText(this.getUIContext(), this.title))
         .onChange((isOn: boolean) => {
           if (isOn !== this.checked) {
             this.onCheckedChange(isOn);

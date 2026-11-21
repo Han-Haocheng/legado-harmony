@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { TopBarNavigationButton } from './TopBar';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 列表页脚手架。上游：ui/widget/components/list/
@@ -104,7 +104,7 @@ export struct ListScaffold {
       Text(this.cancelText)
         .fontSize(WidgetTypography.labelMedium)
         .fontColor(this.colors().accent)
-        .accessibilityText(this.cancelText)
+        .accessibilityText(a11yText(this.getUIContext(), this.cancelText))
         .onClick(() => {
           this.searchOpen = false;
           this.onQueryChange('');
@@ -154,7 +154,7 @@ export struct ListScaffold {
           .width(40)
           .height(40)
           .textAlign(TextAlign.Center)
-          .accessibilityText(this.searchDescription)
+          .accessibilityText(a11yText(this.getUIContext(), this.searchDescription))
           .onClick(() => {
             this.searchOpen = true;
           })

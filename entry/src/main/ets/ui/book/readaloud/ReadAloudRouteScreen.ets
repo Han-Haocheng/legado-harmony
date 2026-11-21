@@ -51,7 +51,12 @@ export struct ReadAloudRouteScreen {
   onOpenCastRoles: () => void = () => {};
   onOpenCastVoices: () => void = () => {};
   onOpenCastRegex: () => void = () => {};
-  onOpenCastEffects: () => void = () => {};
+  /**
+   * 变声器与背景音乐页。集成接线（agent-4）：上游该页按章节配 BGM/变声器，
+   * 路由里要带 chapterIndex（MainRouteCastEffect… 的上游等价物在阅读页内），
+   * 这里把当前朗读章节交出去；未开始时为 -1。
+   */
+  onOpenCastEffects: (chapterIndex: number) => void = () => {};
   onOpenCloudTts: () => void = () => {};
   private vm: ReadAloudViewModel = new ReadAloudViewModel();
 
@@ -659,7 +664,7 @@ export struct ReadAloudRouteScreen {
         this.effectDao() !== null || this.bgmDao() !== null,
         this.effectDao() === null && this.bgmDao() === null
           ? '数据层未接线（AppModule 未初始化）' : '', () => {
-          this.onOpenCastEffects();
+          this.onOpenCastEffects(this.s.chapterIndex);
         })
       this.entryGroup('云端 TTS')
       this.entryRow('云端引擎', '可管理；云端合成器与凭据加密未移植，不参与朗读',

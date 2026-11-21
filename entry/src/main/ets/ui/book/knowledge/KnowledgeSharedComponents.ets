@@ -12,7 +12,7 @@
 
 @Component
 export struct TagChip {
-  text: string = '';
+  text: ResourceStr = '';
   showClose: boolean = false;
   onTap: () => void = () => {};
 
@@ -43,9 +43,9 @@ export struct TagChip {
  */
 @Component
 export struct KnowledgeEditField {
-  label: string = '';
+  label: ResourceStr = '';
   value: string = '';
-  placeholder: string = '';
+  placeholder: ResourceStr = '';
   multiline: boolean = false;
   onChange: (value: string) => void = () => {};
 
@@ -127,7 +127,7 @@ export struct KnowledgeTagEditor {
           .onChange((value: string) => {
             this.tagInput = value;
           })
-        Button('添加')
+        Button($r('app.string.add'))
           .height(36)
           .fontSize(13)
           .margin({ left: 8 })
@@ -150,7 +150,7 @@ export struct KnowledgeTagEditor {
 /** 通用空态（上游各列表的 empty hint） */
 @Component
 export struct KnowledgeEmpty {
-  text: string = '';
+  text: ResourceStr = '';
 
   build() {
     Column() {
@@ -171,14 +171,14 @@ export struct KnowledgeEmpty {
 /** 通用二级页头：返回 + 标题 + 右侧动作 */
 @Component
 export struct KnowledgeHeader {
-  title: string = '';
+  title: ResourceStr = '';
   actionLabel: string = '';
   onBack: () => void = () => {};
   onAction: () => void = () => {};
 
   build() {
     Row() {
-      Button('返回')
+      Button($r('app.string.back'))
         .fontSize(14)
         .height(36)
         .backgroundColor('#F0EDE8')

@@ -32,12 +32,37 @@ export function combineText(primary: ResourceStr, secondary: ResourceStr): Resou
 }
 
 /**
- * 无障碍文案（accessibilityText 只接受 string，不能传 Resource）：
- * 两段都是字符串时拼接，否则退化为能拿到的那个字符串。
+ * 把 ResourceStr 解析成 string（语言切换时跟随当前语言）。
+ *
+ * 用在只收 string 的 ArkUI 属性上。注意 SDK 26 的 accessibilityText 同时有
+ * string 与 Resource 两个重载（见 component/common.d.ts:22019 / 22087），
+ * 传单个 Resource 可以直接传；但**拼接**（如 title + ' 已选中'）必须先把 Resource 解析成字符串。
+ *
+ * 解析失败（Context 拿不到 / 资源 id 不合法）时返回空串并打日志，不抛异常。
  */
-export function a11yText(primary: ResourceStr, secondary: ResourceStr): string {
-  const first: string = typeof primary === 'string' ? primary : '';
-  const second: string = typeof secondary === 'string' ? secondary : '';
+export function resolve(ui: UIContext, value: ResourceStr): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  try {
+    const host: Context | undefined = ui.getHostContext();
+    if (host === undefined) {
+      return '';
+    }
+    return host.resourceManager.getStringSync(value);
+  } catch (err) {
+    console.error('WidgetText.resolve failed: ' + (err as Error).message);
+    return '';
+  }
+}
+
+/**
+ * 无障碍文案：两段都可能来自资源，先各自解析再拼接。
+ * 用法：.accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
+ */
+export function a11yText(ui: UIContext, primary: ResourceStr, secondary: ResourceStr = ''): string {
+  const first: string = resolve(ui, primary);
+  const second: string = resolve(ui, secondary);
   if (second.length === 0) {
     return first;
   }

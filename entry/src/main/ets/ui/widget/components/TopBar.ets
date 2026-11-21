@@ -1,8 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
-import { a11yText, hasText } from ../WidgetText;
-
+import { hasText, a11yText } from '../WidgetText';
 /**
  * 顶栏组件族。上游：
  *   ui/widget/components/topbar/TopBarButton.kt（68 个页面引用）
@@ -90,7 +89,8 @@ export struct TopBarTextActionButton {
       .padding({ left: 12, right: 12 })
       .height(40)
       .textAlign(TextAlign.Center)
-      .accessibilityText(this.contentDescription.length > 0 ? this.contentDescription : this.text)
+      .accessibilityText(a11yText(this.getUIContext(),
+        this.contentDescription.length > 0 ? this.contentDescription : this.text))
       .onClick(() => {
         if (this.isEnabled) {
           this.onTap();

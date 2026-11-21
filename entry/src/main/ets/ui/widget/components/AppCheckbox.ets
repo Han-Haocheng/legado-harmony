@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText } from '../WidgetText';
 
 /**
  * 复选框族。上游：ui/widget/components/checkBox/

@@ -13,20 +13,60 @@
 /** 一个可搜索的设置项。id 与上游 SearchableSetting("...") / ReadSetting.id 逐字一致 */
 export class SettingSpec {
   id: string = '';
+  /** 标题的兜底文本（titleRes 为空时用；两者都没有就搜不到） */
   title: string = '';
+  /** 上游 titleRes：有资源就用资源，靠系统解析（不用自管缓存） */
+  titleRes: Resource | null = null;
   /** 所属分组标题（上游 groupTitleRes 的简体文案），空串表示该组无标题 */
   group: string = '';
+  /** 上游 groupTitleRes */
+  groupRes: Resource | null = null;
   /** 条目说明（上游 descriptionRes 的简体文案） */
   description: string = '';
   /** 额外可搜词（上游 keywordsRes / 页面级关键词） */
   keywords: string = '';
 
-  constructor(id: string, title: string, group: string, description: string, keywords: string = '') {
+  constructor(id: string, title: string, group: string, description: string, keywords: string = '',
+    titleRes: Resource | null = null, groupRes: Resource | null = null) {
     this.id = id;
     this.title = title;
     this.group = group;
     this.description = description;
     this.keywords = keywords;
+    this.titleRes = titleRes;
+    this.groupRes = groupRes;
+  }
+
+  /**
+   * 解析成文本（搜索匹配与结果展示都吃这个）。
+   * 资源走调用方的 UIContext，不在这里缓存——资源解析交给系统，避免语言切换失效。
+   * 只有「确实需要匹配字符串」时才解析，其余展示路径直接用 ResourceStr。
+   */
+  resolvedTitle(ui: UIContext): string {
+    if (this.titleRes !== null) {
+      return resolveSettingResource(ui, this.titleRes);
+    }
+    return this.title;
+  }
+
+  resolvedGroup(ui: UIContext): string {
+    if (this.groupRes !== null) {
+      return resolveSettingResource(ui, this.groupRes);
+    }
+    return this.group;
+  }
+}
+
+/** 把 Resource 解析成文本；取不到返回空串（不抛） */
+export function resolveSettingResource(ui: UIContext, resource: Resource): string {
+  try {
+    const context: Context | undefined = ui.getHostContext();
+    if (context === undefined || context === null) {
+      return '';
+    }
+    return context.resourceManager.getStringSync(resource.id);
+  } catch (err) {
+    return '';
   }
 }
 

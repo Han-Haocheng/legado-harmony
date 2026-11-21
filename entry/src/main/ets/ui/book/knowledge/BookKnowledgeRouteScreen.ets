@@ -41,7 +41,7 @@ export struct BookKnowledgeRouteScreen {
   @Builder
   tabBar() {
     Row({ space: 8 }) {
-      Button('人物')
+      Button($r('app.string.book_characters'))
         .fontSize(12)
         .height(32)
         .layoutWeight(1)
@@ -61,7 +61,7 @@ export struct BookKnowledgeRouteScreen {
           this.tab = 1;
           this.page = 0;
         })
-      Button('知识')
+      Button($r('app.string.book_info_knowledge'))
         .fontSize(12)
         .height(32)
         .layoutWeight(1)

@@ -56,6 +56,8 @@ export struct BookInfoDetailHost {
   onOpenBookInfoEdit: (bookUrl: string) => void = () => {};
   onOpenSourceLogin: (sourceUrl: string) => void = () => {};
   onOpenSearch: (keyword: string) => void = () => {};
+  /** 集成接线（agent-4）：书籍知识页（上游 onOpenKnowledgeList(bookUrl)，BookInfoRouteScreen.kt:75/211） */
+  onOpenKnowledgeList: (bookUrl: string) => void = () => {};
   /** 书架数据可能变了（入架/删书/改分组/改备注），由导航宿主决定怎么刷新 */
   onShelfChanged: () => void = () => {};
 
@@ -116,6 +118,8 @@ export struct BookInfoDetailHost {
         this.copyText(effect.text);
       } else if (effect.kind === BookInfoEffectKind.OPEN_SEARCH) {
         this.onOpenSearch(effect.text);
+      } else if (effect.kind === BookInfoEffectKind.OPEN_KNOWLEDGE) {
+        this.onOpenKnowledgeList(effect.bookUrl);
       }
     }
   }

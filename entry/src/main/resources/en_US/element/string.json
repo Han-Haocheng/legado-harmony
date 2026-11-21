@@ -1957,6 +1957,494 @@
       "value": "Can not find archive selected, continue to download ?"
     },
     {
+      "name": "arr_10_min",
+      "value": "10 min"
+    },
+    {
+      "name": "arr_1_min",
+      "value": "1 min"
+    },
+    {
+      "name": "arr_5_min",
+      "value": "5 min"
+    },
+    {
+      "name": "arr_accent",
+      "value": "Accent"
+    },
+    {
+      "name": "arr_always",
+      "value": "Always"
+    },
+    {
+      "name": "arr_always_2",
+      "value": "Always"
+    },
+    {
+      "name": "arr_audio",
+      "value": "Audio"
+    },
+    {
+      "name": "arr_august",
+      "value": "August"
+    },
+    {
+      "name": "arr_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "arr_auto_2",
+      "value": "Auto"
+    },
+    {
+      "name": "arr_auto_detect",
+      "value": "Auto Detect"
+    },
+    {
+      "name": "arr_band",
+      "value": "Band"
+    },
+    {
+      "name": "arr_battery",
+      "value": "Battery"
+    },
+    {
+      "name": "arr_battery_2",
+      "value": "Battery%"
+    },
+    {
+      "name": "arr_battery_classic",
+      "value": "Battery Classic"
+    },
+    {
+      "name": "arr_battery_inside",
+      "value": "Battery Inside"
+    },
+    {
+      "name": "arr_battery_only_icon",
+      "value": "Battery Only Icon"
+    },
+    {
+      "name": "arr_black",
+      "value": "Black"
+    },
+    {
+      "name": "arr_black_white",
+      "value": "Black & White"
+    },
+    {
+      "name": "arr_blank",
+      "value": "Blank"
+    },
+    {
+      "name": "arr_bold",
+      "value": "Bold"
+    },
+    {
+      "name": "arr_book_name",
+      "value": "Book name"
+    },
+    {
+      "name": "arr_booksource",
+      "value": "BookSource"
+    },
+    {
+      "name": "arr_bottom_navigation",
+      "value": "Bottom navigation"
+    },
+    {
+      "name": "arr_bright_mode",
+      "value": "Bright mode"
+    },
+    {
+      "name": "arr_classic",
+      "value": "Classic"
+    },
+    {
+      "name": "arr_clear_sky",
+      "value": "Clear Sky"
+    },
+    {
+      "name": "arr_compact",
+      "value": "Compact"
+    },
+    {
+      "name": "arr_content",
+      "value": "Content"
+    },
+    {
+      "name": "arr_cover_only",
+      "value": "Cover Only"
+    },
+    {
+      "name": "arr_custom",
+      "value": "Custom"
+    },
+    {
+      "name": "arr_customize",
+      "value": "Customize"
+    },
+    {
+      "name": "arr_dark_mode",
+      "value": "Dark mode"
+    },
+    {
+      "name": "arr_default",
+      "value": "Default"
+    },
+    {
+      "name": "arr_default_font",
+      "value": "Default font"
+    },
+    {
+      "name": "arr_disable",
+      "value": "Disable"
+    },
+    {
+      "name": "arr_disable_click",
+      "value": "Disable Click"
+    },
+    {
+      "name": "arr_double_click",
+      "value": "Double Click"
+    },
+    {
+      "name": "arr_double_page",
+      "value": "Double page"
+    },
+    {
+      "name": "arr_double_page_in_landscape",
+      "value": "Double page in landscape"
+    },
+    {
+      "name": "arr_double_page_on_tablet_or_landscape",
+      "value": "Double page on tablet or landscape"
+    },
+    {
+      "name": "arr_dynamic_color",
+      "value": "Dynamic Color"
+    },
+    {
+      "name": "arr_elink",
+      "value": "Elink"
+    },
+    {
+      "name": "arr_english",
+      "value": "English"
+    },
+    {
+      "name": "arr_expressive",
+      "value": "Expressive"
+    },
+    {
+      "name": "arr_fidelity",
+      "value": "Fidelity"
+    },
+    {
+      "name": "arr_file",
+      "value": "File"
+    },
+    {
+      "name": "arr_folder",
+      "value": "Folder"
+    },
+    {
+      "name": "arr_follow_system",
+      "value": "Follow system"
+    },
+    {
+      "name": "arr_following",
+      "value": "Following"
+    },
+    {
+      "name": "arr_fruitsalad",
+      "value": "FruitSalad"
+    },
+    {
+      "name": "arr_global",
+      "value": "Global"
+    },
+    {
+      "name": "arr_grassland",
+      "value": "Grassland"
+    },
+    {
+      "name": "arr_hidden_sea_order",
+      "value": "Hidden Sea Order"
+    },
+    {
+      "name": "arr_hide_tab",
+      "value": "Hide Tab"
+    },
+    {
+      "name": "arr_high",
+      "value": "High"
+    },
+    {
+      "name": "arr_image",
+      "value": "Image"
+    },
+    {
+      "name": "arr_labeled",
+      "value": "Labeled"
+    },
+    {
+      "name": "arr_lemon",
+      "value": "Lemon"
+    },
+    {
+      "name": "arr_light",
+      "value": "Light"
+    },
+    {
+      "name": "arr_liquid_glass",
+      "value": "Liquid Glass"
+    },
+    {
+      "name": "arr_list",
+      "value": "List"
+    },
+    {
+      "name": "arr_maximum",
+      "value": "Maximum"
+    },
+    {
+      "name": "arr_millennium",
+      "value": "Millennium"
+    },
+    {
+      "name": "arr_monochrome",
+      "value": "Monochrome"
+    },
+    {
+      "name": "arr_monospaced_font",
+      "value": "Monospaced font"
+    },
+    {
+      "name": "arr_neutral",
+      "value": "Neutral"
+    },
+    {
+      "name": "arr_new_package_behavior",
+      "value": "New Package Behavior"
+    },
+    {
+      "name": "arr_new_wave",
+      "value": "New Wave"
+    },
+    {
+      "name": "arr_not_show",
+      "value": "Not show"
+    },
+    {
+      "name": "arr_off",
+      "value": "Off"
+    },
+    {
+      "name": "arr_only_chapter",
+      "value": "Only Chapter"
+    },
+    {
+      "name": "arr_outlined",
+      "value": "Outlined"
+    },
+    {
+      "name": "arr_pages",
+      "value": "Pages"
+    },
+    {
+      "name": "arr_pages_and_progress",
+      "value": "Pages and progress"
+    },
+    {
+      "name": "arr_plain",
+      "value": "Plain"
+    },
+    {
+      "name": "arr_preview_image",
+      "value": "Preview Image"
+    },
+    {
+      "name": "arr_progress",
+      "value": "Progress(%)"
+    },
+    {
+      "name": "arr_progress_xx_yyy",
+      "value": "Progress(xx/yyy)"
+    },
+    {
+      "name": "arr_rainbow",
+      "value": "Rainbow"
+    },
+    {
+      "name": "arr_regular",
+      "value": "Regular"
+    },
+    {
+      "name": "arr_replacerule",
+      "value": "ReplaceRule"
+    },
+    {
+      "name": "arr_rsssource",
+      "value": "RssSource"
+    },
+    {
+      "name": "arr_same_color_as_content",
+      "value": "Same color as content"
+    },
+    {
+      "name": "arr_same_color_as_content_2",
+      "value": "Same color as content"
+    },
+    {
+      "name": "arr_selected",
+      "value": "Selected"
+    },
+    {
+      "name": "arr_semi_transparent",
+      "value": "Semi-transparent"
+    },
+    {
+      "name": "arr_serif_font",
+      "value": "Serif font"
+    },
+    {
+      "name": "arr_show_in_another_line",
+      "value": "Show in another line"
+    },
+    {
+      "name": "arr_show_in_topbar",
+      "value": "Show in TopBar"
+    },
+    {
+      "name": "arr_sidebar_in_landscape_windows",
+      "value": "Sidebar in landscape windows"
+    },
+    {
+      "name": "arr_sidebar_when_space_permits",
+      "value": "Sidebar when space permits"
+    },
+    {
+      "name": "arr_simplified_chinese",
+      "value": "Simplified_Chinese"
+    },
+    {
+      "name": "arr_simplified_to_traditional",
+      "value": "Simplified to Traditional"
+    },
+    {
+      "name": "arr_single_column",
+      "value": "Single Column"
+    },
+    {
+      "name": "arr_single_page",
+      "value": "Single page"
+    },
+    {
+      "name": "arr_spring",
+      "value": "Spring"
+    },
+    {
+      "name": "arr_standard",
+      "value": "Standard"
+    },
+    {
+      "name": "arr_tab",
+      "value": "Tab"
+    },
+    {
+      "name": "arr_text",
+      "value": "Text"
+    },
+    {
+      "name": "arr_three_columns",
+      "value": "Three Columns"
+    },
+    {
+      "name": "arr_time",
+      "value": "Time"
+    },
+    {
+      "name": "arr_time_and_battery",
+      "value": "Time and Battery"
+    },
+    {
+      "name": "arr_time_and_battery_2",
+      "value": "Time and Battery%"
+    },
+    {
+      "name": "arr_time_and_battery_classic",
+      "value": "Time and Battery Classic"
+    },
+    {
+      "name": "arr_title",
+      "value": "Title"
+    },
+    {
+      "name": "arr_title_with_arrow",
+      "value": "Title With Arrow"
+    },
+    {
+      "name": "arr_title_with_arrow_using_system_fonts",
+      "value": "Title With Arrow using System Fonts"
+    },
+    {
+      "name": "arr_tonal",
+      "value": "Tonal"
+    },
+    {
+      "name": "arr_tonalspot",
+      "value": "TonalSpot"
+    },
+    {
+      "name": "arr_traditional_chinese",
+      "value": "Traditional_Chinese"
+    },
+    {
+      "name": "arr_traditional_to_simplified",
+      "value": "Traditional to Simplified"
+    },
+    {
+      "name": "arr_transparent",
+      "value": "Transparent"
+    },
+    {
+      "name": "arr_two_columns",
+      "value": "Two Columns"
+    },
+    {
+      "name": "arr_unlabeled",
+      "value": "Unlabeled"
+    },
+    {
+      "name": "arr_vibrant",
+      "value": "Vibrant"
+    },
+    {
+      "name": "arr_video",
+      "value": "Video"
+    },
+    {
+      "name": "arr_waterfall",
+      "value": "Waterfall"
+    },
+    {
+      "name": "arr_web_page",
+      "value": "Web Page"
+    },
+    {
+      "name": "arr_white",
+      "value": "White"
+    },
+    {
+      "name": "arr_whole_book_pages",
+      "value": "Whole-book pages"
+    },
+    {
+      "name": "arr_whole_book_pages_and_progress",
+      "value": "Whole-book pages and progress"
+    },
+    {
       "name": "ascending_order",
       "value": "Ascending"
     },
@@ -2509,6 +2997,102 @@
       "value": "World Knowledge"
     },
     {
+      "name": "book_knowledge_add_keyword",
+      "value": "Add keyword"
+    },
+    {
+      "name": "book_knowledge_add_tag",
+      "value": "Add tag"
+    },
+    {
+      "name": "book_knowledge_character_aliases_label",
+      "value": "Aliases (separated by comma or newline)"
+    },
+    {
+      "name": "book_knowledge_character_aliases_placeholder",
+      "value": "e.g. Xiao Fan, Gui Li"
+    },
+    {
+      "name": "book_knowledge_character_avatar_label",
+      "value": "Image link / local path"
+    },
+    {
+      "name": "book_knowledge_character_delete",
+      "value": "Delete character"
+    },
+    {
+      "name": "book_knowledge_character_delete_message",
+      "value": "Related data is kept unless selected below."
+    },
+    {
+      "name": "book_knowledge_character_delete_title",
+      "value": "Delete this character profile?"
+    },
+    {
+      "name": "book_knowledge_character_list_title",
+      "value": "Characters"
+    },
+    {
+      "name": "book_knowledge_content_placeholder",
+      "value": "Enter content"
+    },
+    {
+      "name": "book_knowledge_delete",
+      "value": "Delete entry"
+    },
+    {
+      "name": "book_knowledge_delete_message",
+      "value": "This cannot be undone."
+    },
+    {
+      "name": "book_knowledge_delete_title",
+      "value": "Delete this knowledge entry?"
+    },
+    {
+      "name": "book_knowledge_deleted",
+      "value": "Deleted"
+    },
+    {
+      "name": "book_knowledge_event_character_label",
+      "value": "Character name (bound on save; created if missing)"
+    },
+    {
+      "name": "book_knowledge_event_importance",
+      "value": "Importance"
+    },
+    {
+      "name": "book_knowledge_event_tab",
+      "value": "Events"
+    },
+    {
+      "name": "book_knowledge_event_time_placeholder",
+      "value": "e.g. Before chapter 3"
+    },
+    {
+      "name": "book_knowledge_network_note",
+      "value": "Upstream draws a force-directed graph; this build lists relations until the graph layout lands."
+    },
+    {
+      "name": "book_knowledge_optional",
+      "value": "Optional"
+    },
+    {
+      "name": "book_knowledge_priority_label",
+      "value": "Priority (higher first)"
+    },
+    {
+      "name": "book_knowledge_required",
+      "value": "Required"
+    },
+    {
+      "name": "book_knowledge_scope_unlimited",
+      "value": "Empty = unlimited"
+    },
+    {
+      "name": "book_knowledge_title_placeholder",
+      "value": "Enter title"
+    },
+    {
       "name": "book_library",
       "value": "Library"
     },
@@ -2967,6 +3551,50 @@
     {
       "name": "bookshelf_layout",
       "value": "Layout"
+    },
+    {
+      "name": "bookshelf_manage_clear_selection",
+      "value": "Clear selection"
+    },
+    {
+      "name": "bookshelf_manage_delete_message",
+      "value": "Delete the %d selected books? Chapter cache will be cleared too."
+    },
+    {
+      "name": "bookshelf_manage_delete_title",
+      "value": "Delete books?"
+    },
+    {
+      "name": "bookshelf_manage_deleted",
+      "value": "Deleted %d books"
+    },
+    {
+      "name": "bookshelf_manage_empty_group",
+      "value": "No books in this group"
+    },
+    {
+      "name": "bookshelf_manage_export_file_name",
+      "value": "Export file name template"
+    },
+    {
+      "name": "bookshelf_manage_export_parallel",
+      "value": "Parallel export"
+    },
+    {
+      "name": "bookshelf_manage_export_settings",
+      "value": "Export settings"
+    },
+    {
+      "name": "bookshelf_manage_export_start",
+      "value": "Start export"
+    },
+    {
+      "name": "bookshelf_manage_group_hint",
+      "value": "Tap a group to move selected books; with nothing selected, tap a group to filter"
+    },
+    {
+      "name": "bookshelf_manage_select_required",
+      "value": "Select books first"
     },
     {
       "name": "bookshelf_management",
@@ -6039,6 +6667,14 @@
     {
       "name": "details_of",
       "value": "%s details"
+    },
+    {
+      "name": "dev_component_gallery_desc",
+      "value": "Dev-only page, remove before release"
+    },
+    {
+      "name": "dev_component_gallery_title",
+      "value": "Component gallery (debug)"
     },
     {
       "name": "dialog_cancel",
@@ -12689,8 +13325,16 @@
       "value": "Reading record ownership"
     },
     {
+      "name": "read_record_clear_unavailable",
+      "value": "Read-record data layer is not connected; clear unavailable"
+    },
+    {
       "name": "read_record_date_overview",
       "value": "%d/%d reading overview"
+    },
+    {
+      "name": "read_record_delete_unavailable",
+      "value": "Read-record data layer is not connected; delete unavailable"
     },
     {
       "name": "read_record_deleted",
@@ -12703,6 +13347,30 @@
     {
       "name": "read_record_overview",
       "value": "Reading overview"
+    },
+    {
+      "name": "read_record_overview_button",
+      "value": "Overview"
+    },
+    {
+      "name": "read_record_overview_empty",
+      "value": "No reading records in this period"
+    },
+    {
+      "name": "read_record_overview_note",
+      "value": "Statistics: totals use each book accumulated reading time (Book.readTime); daily details and sessions refine once the read-record data layer is connected"
+    },
+    {
+      "name": "read_record_overview_subtitle",
+      "value": "By book and by time"
+    },
+    {
+      "name": "read_record_overview_title",
+      "value": "Reading overview"
+    },
+    {
+      "name": "read_record_ranking",
+      "value": "Reading ranking"
     },
     {
       "name": "read_record_repair",
@@ -12729,8 +13397,16 @@
       "value": "Check duplicate records, daily details, and reading-period records with identical fields"
     },
     {
+      "name": "read_record_stats",
+      "value": "Statistics"
+    },
+    {
       "name": "read_record_summary",
       "value": "Read record summary"
+    },
+    {
+      "name": "read_record_time_distribution",
+      "value": "Reading time distribution"
     },
     {
       "name": "read_record_total_achievement",

@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
+import { a11yText } from '../WidgetText';
 
 /**
  * 卡片族。上游：
@@ -120,7 +121,7 @@ export struct TextCard {
     .padding({ left: 8, right: 8, top: 4, bottom: 4 })
     .borderRadius(8)
     .backgroundColor(this.colors().surfaceLow)
-    .accessibilityText(this.text)
+    .accessibilityText(a11yText(this.getUIContext(), this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();

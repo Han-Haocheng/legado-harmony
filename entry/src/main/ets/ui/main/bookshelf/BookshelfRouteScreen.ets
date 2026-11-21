@@ -53,6 +53,11 @@ export struct BookshelfRouteScreen {
   onOpenTxtTocRule: () => void = () => {};
   onOpenBackup: () => void = () => {};
   onOpenWebServiceTab: () => void = () => {};
+  /**
+   * 集成接线（agent-4）：书架管理。上游是书架下拉的「书架管理」（BookshelfScreen.kt:745-755），
+   * 落 MainRouteCache(groupId)；本端按路由约定把 0（全部）翻成 -1（全部），0 留给未分组。
+   */
+  onOpenBookshelfManage: (groupId: number) => void = () => {};
 
   aboutToAppear(): void {
     this.reload();
@@ -370,6 +375,10 @@ export struct BookshelfRouteScreen {
         onOpenWeb: () => {
           // 上游没有「书架 → Web 服务」，Web 服务在「我的」页；这里切到那个 Tab
           this.onOpenWebServiceTab();
+        },
+        // 集成接线（agent-4）：本层 currentGroupId 的 0 表示「全部」，路由约定 -1 才是全部
+        onOpenManage: () => {
+          this.onOpenBookshelfManage(this.currentGroupId === 0 ? -1 : this.currentGroupId);
         }
       })
 

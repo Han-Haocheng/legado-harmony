@@ -102,7 +102,7 @@ export struct ReadRecordOverviewScreen {
   @Builder
   header() {
     Row() {
-      Button('返回')
+      Button($r('app.string.back'))
         .fontSize(14)
         .height(36)
         .backgroundColor('#F0EDE8')

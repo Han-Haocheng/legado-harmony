@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { ReadRecord } from '../../../data/entities/ReadRecord';
 import { ReadRecordDetail } from '../../../data/entities/ReadRecordDetail';
 import { ReadRecordSession } from '../../../data/entities/ReadRecordSession';
@@ -63,8 +64,15 @@ export struct ReadRecordScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private modeTitle(): string {
@@ -179,16 +187,16 @@ export struct ReadRecordScreen {
 
   private showConfirm(message: string, onConfirm: () => void): void {
     const params: AlertDialogParamWithButtons = {
-      title: '删除阅读记录？',
+      title: $r('app.string.confirm_delete_read_record'),
       message: message,
       autoCancel: true,
       primaryButton: {
-        value: '取消',
+        value: $r('app.string.cancel'),
         action: () => {
         }
       },
       secondaryButton: {
-        value: '删除',
+        value: $r('app.string.delete'),
         fontColor: '#D33A3A',
         action: () => {
           onConfirm();
@@ -240,7 +248,7 @@ export struct ReadRecordScreen {
   header() {
     Column() {
       Row() {
-        Button(this.selectionMode ? '取消' : '返回')
+        Button(this.selectionMode ? '取消' : $r('app.string.back'))
           .fontSize(14)
           .height(36)
           .backgroundColor('#F0EDE8')
@@ -267,7 +275,7 @@ export struct ReadRecordScreen {
         .alignItems(HorizontalAlign.Center)
 
         if (this.selectionMode) {
-          Button('删除选中')
+          Button($r('app.string.delete_selected'))
             .fontSize(13)
             .height(36)
             .backgroundColor('#D33A3A')
@@ -276,7 +284,7 @@ export struct ReadRecordScreen {
               this.confirmDeleteSelected();
             })
         } else {
-          Button('更多')
+          Button($r('app.string.more'))
             .fontSize(14)
             .height(36)
             .backgroundColor('#F0EDE8')
@@ -321,7 +329,7 @@ export struct ReadRecordScreen {
     Column() {
       Row() {
         Column() {
-          Text('累计阅读成就')
+          Text($r('app.string.read_record_total_achievement'))
             .fontSize(13)
             .fontColor('#FFFFFF')
           Text(ReadRecordFormatter.formatTotalReadingTime(this.uiState.totalReadTime))
@@ -580,7 +588,7 @@ export struct ReadRecordScreen {
   @Builder
   sheetContent() {
     Column() {
-      Text('阅读记录选项')
+      Text($r('app.string.read_record_options'))
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor('#333333')
@@ -589,10 +597,10 @@ export struct ReadRecordScreen {
 
       Row() {
         Column() {
-          Text('开启阅读记录')
+          Text($r('app.string.enable_read_record'))
             .fontSize(15)
             .fontColor('#333333')
-          Text('阅读书籍时记录阅读时段')
+          Text($r('app.string.enable_read_record_summary'))
             .fontSize(11)
             .fontColor('#888888')
             .margin({ top: 2 })
@@ -645,7 +653,7 @@ export struct ReadRecordScreen {
         this.header()
         this.modeBar()
         Row() {
-          TextInput({ placeholder: '搜索…', text: this.searchText })
+          TextInput({ placeholder: $r('app.string.search_placeholder'), text: this.searchText })
             .height(36)
             .layoutWeight(1)
             .onChange((value: string) => {

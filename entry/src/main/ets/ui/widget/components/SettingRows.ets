@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, resolve } from '../WidgetText';
 
 /**
  * 设置页行组件（非紧凑版）。上游：
@@ -21,7 +21,7 @@ export struct DropdownListSettingItem {
   @Prop description: ResourceStr = '';
   @Prop selectedValue: string = '';
   @Prop selectedDisplay: string = '';
-  @Prop displayEntries: string[] = [];
+  @Prop displayEntries: ResourceStr[] = [];
   @Prop entryValues: string[] = [];
   /** 本产物不提供的档位：仍列出但不可选（上游语义：让用户看到「这个版本还没有」） */
   @Prop unavailableValues: string[] = [];
@@ -40,7 +40,7 @@ export struct DropdownListSettingItem {
     }
     for (let i: number = 0; i < this.entryValues.length; i++) {
       if (this.entryValues[i] === this.selectedValue && i < this.displayEntries.length) {
-        return this.displayEntries[i];
+        return resolve(this.getUIContext(), this.displayEntries[i]);
       }
     }
     return this.selectedValue;
@@ -57,8 +57,10 @@ export struct DropdownListSettingItem {
           break;
         }
       }
+      // MenuElement.value 收 ResourceStr，但选中标记要在解析后的字符串上拼，所以先 resolve
+      const display: string = resolve(this.getUIContext(), this.displayEntries[i]);
       const element: MenuElement = {
-        value: (value === this.selectedValue ? AppIcons.CHECK + ' ' : '') + this.displayEntries[i],
+        value: (value === this.selectedValue ? AppIcons.CHECK + ' ' : '') + display,
         enabled: this.isEnabled,
         action: () => {
           if (!this.isEnabled) {

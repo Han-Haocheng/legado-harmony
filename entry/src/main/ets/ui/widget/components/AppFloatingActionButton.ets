@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 悬浮操作按钮。上游：ui/widget/components/AppFloatingActionButton.kt（26 个页面引用）
@@ -48,7 +48,7 @@ export struct AppFloatingActionButton {
     .backgroundColor(this.isEnabled ? this.colors().accent : this.colors().surfaceLow)
     .justifyContent(FlexAlign.Center)
     .shadow({ radius: 12, color: '#33000000', offsetY: 4 })
-    .accessibilityText(hasText(this.description) ? this.description : this.text)
+    .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();

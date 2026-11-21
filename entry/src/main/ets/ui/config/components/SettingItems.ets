@@ -7,6 +7,10 @@ import { ThemeEngine } from '../../theme/ThemeEngine';
 import { ThemeResolver } from '../../theme/ThemeResolver';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { LegadoTypography } from '../../theme/Typography';
+import { common } from '@kit.AbilityKit';
+import { hasText as hasSettingText, resolve as resolveSettingText } from '../../widget/WidgetText';
+
+
 
 /** 字体梯度只建一次（上游 LegadoTheme 也是整棵树建一次） */
 const TYPO: LegadoTypography = LegadoTypography.material3();
@@ -133,7 +137,7 @@ export class SettingsTheme {
  */
 @Component
 export struct SettingsGroup {
-  @Prop title: string = '';
+  @Prop title: ResourceStr = '';
   /** 上游 LocalSplicedColumnGroupState.enableItemDivider（主题项，默认 false） */
   @Prop enableItemDivider: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
@@ -144,7 +148,7 @@ export struct SettingsGroup {
 
   build() {
     Column() {
-      if (this.title.length > 0) {
+      if (hasSettingText(this.title)) {
         Text(this.title)
           .fontSize(13)
           .fontColor(SettingsTheme.accent())
@@ -184,9 +188,9 @@ export struct SettingsDivider {
 /** 卡片内单行条目的通用骨架：标题 / 说明 / 选项文字（上游 SettingItem 的 ListItem 布局） */
 @Component
 struct SettingRow {
-  @Prop title: string = '';
-  @Prop description: string = '';
-  @Prop option: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
+  @Prop option: ResourceStr = '';
   @Prop showChevron: boolean = false;
   @Prop arrowDown: boolean = false;
   @Prop arrowExpanded: boolean = false;
@@ -207,7 +211,7 @@ struct SettingRow {
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.description.length > 0) {
+        if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(TYPO.bodySmall.fontSize)
             .fontColor(SettingsTheme.subText())
@@ -215,7 +219,7 @@ struct SettingRow {
             .textAlign(TextAlign.Start)
             .margin({ top: 2 })
         }
-        if (this.option.length > 0) {
+        if (hasSettingText(this.option)) {
           Text(this.option)
             .fontSize(TYPO.labelMediumEmphasized.fontSize)
             .fontWeight(TYPO.labelMediumEmphasized.fontWeight)
@@ -260,9 +264,9 @@ struct SettingRow {
 /** 上游 ClickableSettingItem：点击跳转/执行，尾部 chevron */
 @Component
 export struct ClickableSettingItem {
-  @Prop title: string = '';
-  @Prop description: string = '';
-  @Prop option: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
+  @Prop option: ResourceStr = '';
   onClickAction: () => void = () => {};
 
   build() {
@@ -281,8 +285,8 @@ export struct ClickableSettingItem {
 /** 上游 SwitchSettingItem */
 @Component
 export struct SwitchSettingItem {
-  @Prop title: string = '';
-  @Prop description: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
   @Prop checked: boolean = false;
   /** ArkUI 的 CustomComponent 基类已有 enabled 属性，这里必须换名，不能覆盖基类 */
   @Prop switchEnabled: boolean = true;
@@ -296,7 +300,7 @@ export struct SwitchSettingItem {
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.description.length > 0) {
+        if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(12)
             .fontColor(SettingsTheme.subText())
@@ -333,8 +337,8 @@ export struct SwitchSettingItem {
 /** 上游 InputSettingItem：点条目改一个字符串/数字（行内展开，见文件头差异 3） */
 @Component
 export struct InputSettingItem {
-  @Prop title: string = '';
-  @Prop description: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
   @Prop value: string = '';
   /** 上游 keyboardOptions = KeyboardType.Number 的等价开关 */
   @Prop numeric: boolean = false;
@@ -415,8 +419,8 @@ export struct InputSettingItem {
 /** 上游 SliderSettingItem：点开在条目内展开滑杆（见文件头差异 4） */
 @Component
 export struct SliderSettingItem {
-  @Prop title: string = '';
-  @Prop description: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
   @Prop value: number = 0;
   @Prop defaultValue: number = 0;
   @Prop min: number = 0;
@@ -475,19 +479,31 @@ export struct SliderSettingItem {
 /** 上游 DropdownListSettingItem（displayEntries 显示、entryValues 落库） */
 @Component
 export struct DropdownSettingItem {
-  @Prop title: string = '';
-  @Prop description: string = '';
+  @Prop title: ResourceStr = '';
+  @Prop description: ResourceStr = '';
   /** 当前值（entryValues 中的一项） */
   @Prop selectedValue: string = '';
-  displayEntries: string[] = [];
+  /** 显示名（可翻译，逐项 $r）；entryValues 是落库值，绝不翻译 */
+  displayEntries: ResourceStr[] = [];
   entryValues: string[] = [];
   onValueChange: (value: string) => void = () => {};
 
   /** 上游把 selectedValue 映射回显示文字 */
+  /** 显示名列表（strarray 优先，否则逐项 ResourceStr） */
+  private displayList(): string[] {
+    const list: string[] = [];
+    for (let i = 0; i < this.displayEntries.length; i++) {
+      list.push(resolveSettingText(this.getUIContext(), this.displayEntries[i]));
+    }
+    return list;
+  }
+
+  /** 当前值对应的显示文案（displayEntries 可翻译，entryValues 不可翻译） */
   private displayText(): string {
+    const list: string[] = this.displayList();
     for (let i = 0; i < this.entryValues.length; i++) {
       if (this.entryValues[i] === this.selectedValue) {
-        return i < this.displayEntries.length ? this.displayEntries[i] : this.selectedValue;
+        return i < list.length ? list[i] : this.selectedValue;
       }
     }
     return this.selectedValue;
@@ -495,9 +511,11 @@ export struct DropdownSettingItem {
 
   private menuItems(): MenuElement[] {
     const items: MenuElement[] = [];
+    // bindMenu 的 MenuElement.value 只收 string，所以这里必须解析成文本（Resource 走 WidgetText）
+    const list: string[] = this.displayList();
     for (let i = 0; i < this.entryValues.length; i++) {
       const value: string = this.entryValues[i];
-      const label: string = i < this.displayEntries.length ? this.displayEntries[i] : value;
+      const label: string = i < list.length ? list[i] : value;
       const element: MenuElement = {
         value: label,
         action: () => {
@@ -517,7 +535,7 @@ export struct DropdownSettingItem {
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.description.length > 0) {
+        if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(12)
             .fontColor(SettingsTheme.subText())
@@ -551,7 +569,7 @@ export struct DropdownSettingItem {
 /** 上游 LabConfigScreen 的 HintText：小号强调色提示 */
 @Component
 export struct SettingsHintText {
-  @Prop text: string = '';
+  @Prop text: ResourceStr = '';
 
   build() {
     Text(this.text)
@@ -568,7 +586,7 @@ export struct SettingsHintText {
  */
 @Component
 export struct SettingsPage {
-  @Prop title: string = '';
+  @Prop title: ResourceStr = '';
   onBack: () => void = () => {};
   @BuilderParam content: () => void = this.emptyContent;
 

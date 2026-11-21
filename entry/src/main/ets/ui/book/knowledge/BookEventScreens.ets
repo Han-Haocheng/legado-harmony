@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { BookCharacterEvent } from '../../../data/entities/BookCharacterEvent';
 import { BookCharacterProfile } from '../../../data/entities/BookCharacterProfile';
 import { Logger } from '../../../utils/AppLog';
@@ -75,8 +76,15 @@ export struct BookEventListScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private importanceText(value: number): string {
@@ -93,7 +101,7 @@ export struct BookEventListScreen {
   build() {
     Column() {
       KnowledgeHeader({
-        title: '事件列表',
+        title: $r('app.string.event_list'),
         actionLabel: '新增事件',
         onBack: () => {
           this.onBack();
@@ -104,7 +112,7 @@ export struct BookEventListScreen {
       })
 
       if (this.uiState.entries.length === 0 && !this.busy) {
-        KnowledgeEmpty({ text: '还没有剧情事件' })
+        KnowledgeEmpty({ text: $r('app.string.event_empty_hint') })
       } else {
         List() {
           ForEach(this.uiState.entries, (item: EventListItemUi) => {
@@ -220,7 +228,7 @@ export struct BookEventDetailScreen {
         this.uiState.content = found.content;
         this.uiState.importance = found.importance;
       } else {
-        this.toast('事件不存在');
+        this.toast($r('app.string.event_not_found'));
       }
       this.uiState.isLoading = false;
     } catch (err) {
@@ -231,14 +239,21 @@ export struct BookEventDetailScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+  private toast(message: ResourceStr): void {
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    let text: string = '';
+    if (typeof message === 'string') {
+      text = message as string;
+    } else if (context !== undefined) {
+      text = context.resourceManager.getStringSync((message as Resource).id);
+    }
+    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
   }
 
   private async save(): Promise<void> {
     const content: string = this.uiState.content.trim();
     if (content.length === 0) {
-      this.toast('事件内容不能为空');
+      this.toast($r('app.string.event_content_empty'));
       return;
     }
     this.busy = true;
@@ -283,7 +298,7 @@ export struct BookEventDetailScreen {
       await this.source.upsertCharacterEvent(event);
       this.currentEvent = event;
       this.uiState.eventId = event.id;
-      this.toast('已保存');
+      this.toast($r('app.string.knowledge_saved'));
     } catch (err) {
       Logger.error('BookEventDetailScreen.save failed: ' + (err as Error).message);
       this.toast('保存失败');
@@ -330,7 +345,7 @@ export struct BookEventDetailScreen {
             }
           })
           KnowledgeEditField({
-            label: '章节标题',
+            label: $r('app.string.event_chapter_title'),
             value: this.uiState.chapterTitle,
             placeholder: '可留空',
             onChange: (value: string) => {
@@ -338,7 +353,7 @@ export struct BookEventDetailScreen {
             }
           })
           KnowledgeEditField({
-            label: '事件时间',
+            label: $r('app.string.event_time_text'),
             value: this.uiState.eventTimeText,
             placeholder: '例如：第三章前夕',
             onChange: (value: string) => {
@@ -346,7 +361,7 @@ export struct BookEventDetailScreen {
             }
           })
           KnowledgeEditField({
-            label: '事件内容',
+            label: $r('app.string.event_content'),
             value: this.uiState.content,
             placeholder: '必填',
             multiline: true,

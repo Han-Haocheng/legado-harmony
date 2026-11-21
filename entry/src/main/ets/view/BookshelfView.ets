@@ -29,6 +29,12 @@ export struct BookshelfView {
   onOpenSources: () => void = () => {};
   /** 打开在线搜书页（用书源搜书） */
   onOpenSourceSearch: () => void = () => {};
+  /**
+   * 书架管理。集成接线（agent-4）：上游是书架顶栏下拉里的「书架管理」项
+   * （BookshelfScreen.kt:745-755，落 MainRouteCache(groupId)），本组件的「更多」菜单是它的等价物，
+   * 分组号由宿主（BookshelfRouteScreen）从当前分组取，所以这里不传参。
+   */
+  onOpenManage: () => void = () => {};
   @Prop groups: BookGroup[];
   @Prop currentGroupId: number;
   onSelectGroup: (groupId: number) => void = () => {};
@@ -310,6 +316,13 @@ export struct BookshelfView {
               value: '书源管理',
               action: () => {
                 this.onOpenSources();
+              }
+            },
+            // 集成接线（agent-4）：补上游的「书架管理」入口（下拉顺序见 BookshelfScreen.kt:700-790）
+            {
+              value: '书架管理',
+              action: () => {
+                this.onOpenManage();
               }
             },
             {

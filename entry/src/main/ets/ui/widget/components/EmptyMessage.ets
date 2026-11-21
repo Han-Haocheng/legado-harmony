@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 空状态。上游：ui/widget/components/EmptyMessage.kt（30 个页面引用）
@@ -44,7 +44,7 @@ export struct EmptyMessage {
           .fontSize(WidgetTypography.labelLarge)
           .fontColor(this.colors().accent)
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-          .accessibilityText(this.actionText)
+          .accessibilityText(a11yText(this.getUIContext(), this.actionText))
           .onClick(() => {
             this.onAction();
           })

@@ -1957,6 +1957,494 @@
       "value": "未能在书籍保存目录找到压缩文件，是否重新导入？"
     },
     {
+      "name": "arr_10_min",
+      "value": "10分钟"
+    },
+    {
+      "name": "arr_1_min",
+      "value": "1分钟"
+    },
+    {
+      "name": "arr_5_min",
+      "value": "5分钟"
+    },
+    {
+      "name": "arr_accent",
+      "value": "仅强调色"
+    },
+    {
+      "name": "arr_always",
+      "value": "常驻"
+    },
+    {
+      "name": "arr_always_2",
+      "value": "常亮"
+    },
+    {
+      "name": "arr_audio",
+      "value": "音频"
+    },
+    {
+      "name": "arr_august",
+      "value": "八月"
+    },
+    {
+      "name": "arr_auto",
+      "value": "自动"
+    },
+    {
+      "name": "arr_auto_2",
+      "value": "跟随系统"
+    },
+    {
+      "name": "arr_auto_detect",
+      "value": "自动识别"
+    },
+    {
+      "name": "arr_band",
+      "value": "乐队"
+    },
+    {
+      "name": "arr_battery",
+      "value": "电量"
+    },
+    {
+      "name": "arr_battery_2",
+      "value": "电量%"
+    },
+    {
+      "name": "arr_battery_classic",
+      "value": "经典电量"
+    },
+    {
+      "name": "arr_battery_inside",
+      "value": "电量内显"
+    },
+    {
+      "name": "arr_battery_only_icon",
+      "value": "仅电量图标"
+    },
+    {
+      "name": "arr_black",
+      "value": "黑色"
+    },
+    {
+      "name": "arr_black_white",
+      "value": "黑白"
+    },
+    {
+      "name": "arr_blank",
+      "value": "无"
+    },
+    {
+      "name": "arr_bold",
+      "value": "粗体"
+    },
+    {
+      "name": "arr_book_name",
+      "value": "书名"
+    },
+    {
+      "name": "arr_booksource",
+      "value": "书源"
+    },
+    {
+      "name": "arr_bottom_navigation",
+      "value": "底部导航"
+    },
+    {
+      "name": "arr_bright_mode",
+      "value": "亮色主题"
+    },
+    {
+      "name": "arr_classic",
+      "value": "经典"
+    },
+    {
+      "name": "arr_clear_sky",
+      "value": "晴空"
+    },
+    {
+      "name": "arr_compact",
+      "value": "紧凑"
+    },
+    {
+      "name": "arr_content",
+      "value": "内容取色"
+    },
+    {
+      "name": "arr_cover_only",
+      "value": "仅封面"
+    },
+    {
+      "name": "arr_custom",
+      "value": "自定义"
+    },
+    {
+      "name": "arr_customize",
+      "value": "自定义"
+    },
+    {
+      "name": "arr_dark_mode",
+      "value": "暗色主题"
+    },
+    {
+      "name": "arr_default",
+      "value": "默认"
+    },
+    {
+      "name": "arr_default_font",
+      "value": "系统默认字体"
+    },
+    {
+      "name": "arr_disable",
+      "value": "不显示"
+    },
+    {
+      "name": "arr_disable_click",
+      "value": "禁用点击"
+    },
+    {
+      "name": "arr_double_click",
+      "value": "双击"
+    },
+    {
+      "name": "arr_double_page",
+      "value": "全局双页"
+    },
+    {
+      "name": "arr_double_page_in_landscape",
+      "value": "横屏双页"
+    },
+    {
+      "name": "arr_double_page_on_tablet_or_landscape",
+      "value": "平板/横屏双页"
+    },
+    {
+      "name": "arr_dynamic_color",
+      "value": "动态取色"
+    },
+    {
+      "name": "arr_elink",
+      "value": "电子书"
+    },
+    {
+      "name": "arr_english",
+      "value": "英文"
+    },
+    {
+      "name": "arr_expressive",
+      "value": "表现力"
+    },
+    {
+      "name": "arr_fidelity",
+      "value": "仿真"
+    },
+    {
+      "name": "arr_file",
+      "value": "文件"
+    },
+    {
+      "name": "arr_folder",
+      "value": "文件夹"
+    },
+    {
+      "name": "arr_follow_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "arr_following",
+      "value": "跟随背景"
+    },
+    {
+      "name": "arr_fruitsalad",
+      "value": "水果拼盘"
+    },
+    {
+      "name": "arr_global",
+      "value": "全局"
+    },
+    {
+      "name": "arr_grassland",
+      "value": "草野"
+    },
+    {
+      "name": "arr_hidden_sea_order",
+      "value": "隐海修会"
+    },
+    {
+      "name": "arr_hide_tab",
+      "value": "隐藏标签"
+    },
+    {
+      "name": "arr_high",
+      "value": "较强"
+    },
+    {
+      "name": "arr_image",
+      "value": "图片"
+    },
+    {
+      "name": "arr_labeled",
+      "value": "常驻"
+    },
+    {
+      "name": "arr_lemon",
+      "value": "柠檬"
+    },
+    {
+      "name": "arr_light",
+      "value": "细体"
+    },
+    {
+      "name": "arr_liquid_glass",
+      "value": "液态玻璃"
+    },
+    {
+      "name": "arr_list",
+      "value": "列表"
+    },
+    {
+      "name": "arr_maximum",
+      "value": "最强"
+    },
+    {
+      "name": "arr_millennium",
+      "value": "千禧年"
+    },
+    {
+      "name": "arr_monochrome",
+      "value": "单色"
+    },
+    {
+      "name": "arr_monospaced_font",
+      "value": "系统等宽字体"
+    },
+    {
+      "name": "arr_neutral",
+      "value": "中性"
+    },
+    {
+      "name": "arr_new_package_behavior",
+      "value": "新版行为"
+    },
+    {
+      "name": "arr_new_wave",
+      "value": "新浪潮"
+    },
+    {
+      "name": "arr_not_show",
+      "value": "不显示"
+    },
+    {
+      "name": "arr_off",
+      "value": "关闭简繁转换"
+    },
+    {
+      "name": "arr_only_chapter",
+      "value": "仅显示标题"
+    },
+    {
+      "name": "arr_outlined",
+      "value": "描边"
+    },
+    {
+      "name": "arr_pages",
+      "value": "页数"
+    },
+    {
+      "name": "arr_pages_and_progress",
+      "value": "页数及进度"
+    },
+    {
+      "name": "arr_plain",
+      "value": "普通"
+    },
+    {
+      "name": "arr_preview_image",
+      "value": "预览图片"
+    },
+    {
+      "name": "arr_progress",
+      "value": "进度(%)"
+    },
+    {
+      "name": "arr_progress_xx_yyy",
+      "value": "进度(xx/yyy)"
+    },
+    {
+      "name": "arr_rainbow",
+      "value": "彩虹"
+    },
+    {
+      "name": "arr_regular",
+      "value": "常规"
+    },
+    {
+      "name": "arr_replacerule",
+      "value": "替换规则"
+    },
+    {
+      "name": "arr_rsssource",
+      "value": "订阅源"
+    },
+    {
+      "name": "arr_same_color_as_content",
+      "value": "跟随正文字体颜色"
+    },
+    {
+      "name": "arr_same_color_as_content_2",
+      "value": "跟随内容"
+    },
+    {
+      "name": "arr_selected",
+      "value": "选中时显示"
+    },
+    {
+      "name": "arr_semi_transparent",
+      "value": "半透明"
+    },
+    {
+      "name": "arr_serif_font",
+      "value": "系统衬线字体"
+    },
+    {
+      "name": "arr_show_in_another_line",
+      "value": "在独立行上显示"
+    },
+    {
+      "name": "arr_show_in_topbar",
+      "value": "在应用栏上显示"
+    },
+    {
+      "name": "arr_sidebar_in_landscape_windows",
+      "value": "横向窗口使用侧栏"
+    },
+    {
+      "name": "arr_sidebar_when_space_permits",
+      "value": "侧栏导航（空间足够时）"
+    },
+    {
+      "name": "arr_simplified_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "arr_simplified_to_traditional",
+      "value": "简体转繁体"
+    },
+    {
+      "name": "arr_single_column",
+      "value": "单列"
+    },
+    {
+      "name": "arr_single_page",
+      "value": "全局单页"
+    },
+    {
+      "name": "arr_spring",
+      "value": "春"
+    },
+    {
+      "name": "arr_standard",
+      "value": "标准"
+    },
+    {
+      "name": "arr_tab",
+      "value": "标签"
+    },
+    {
+      "name": "arr_text",
+      "value": "文本"
+    },
+    {
+      "name": "arr_three_columns",
+      "value": "三列"
+    },
+    {
+      "name": "arr_time",
+      "value": "时间"
+    },
+    {
+      "name": "arr_time_and_battery",
+      "value": "时间及电量"
+    },
+    {
+      "name": "arr_time_and_battery_2",
+      "value": "时间及电量%"
+    },
+    {
+      "name": "arr_time_and_battery_classic",
+      "value": "经典电量及时间"
+    },
+    {
+      "name": "arr_title",
+      "value": "标题"
+    },
+    {
+      "name": "arr_title_with_arrow",
+      "value": "带箭头的标题"
+    },
+    {
+      "name": "arr_title_with_arrow_using_system_fonts",
+      "value": "带箭头的标题(使用系统字体)"
+    },
+    {
+      "name": "arr_tonal",
+      "value": "填充"
+    },
+    {
+      "name": "arr_tonalspot",
+      "value": "柔和"
+    },
+    {
+      "name": "arr_traditional_chinese",
+      "value": "繁体中文"
+    },
+    {
+      "name": "arr_traditional_to_simplified",
+      "value": "繁体转简体"
+    },
+    {
+      "name": "arr_transparent",
+      "value": "透明"
+    },
+    {
+      "name": "arr_two_columns",
+      "value": "双列"
+    },
+    {
+      "name": "arr_unlabeled",
+      "value": "不显示"
+    },
+    {
+      "name": "arr_vibrant",
+      "value": "鲜艳"
+    },
+    {
+      "name": "arr_video",
+      "value": "视频"
+    },
+    {
+      "name": "arr_waterfall",
+      "value": "瀑布"
+    },
+    {
+      "name": "arr_web_page",
+      "value": "网页"
+    },
+    {
+      "name": "arr_white",
+      "value": "白色"
+    },
+    {
+      "name": "arr_whole_book_pages",
+      "value": "全文页数"
+    },
+    {
+      "name": "arr_whole_book_pages_and_progress",
+      "value": "全文页数及进度"
+    },
+    {
       "name": "ascending_order",
       "value": "升序"
     },
@@ -2509,6 +2997,102 @@
       "value": "世界知识"
     },
     {
+      "name": "book_knowledge_add_keyword",
+      "value": "新增关键词"
+    },
+    {
+      "name": "book_knowledge_add_tag",
+      "value": "新增标签"
+    },
+    {
+      "name": "book_knowledge_character_aliases_label",
+      "value": "别名（逗号 / 换行分隔）"
+    },
+    {
+      "name": "book_knowledge_character_aliases_placeholder",
+      "value": "例如：小凡, 鬼厉"
+    },
+    {
+      "name": "book_knowledge_character_avatar_label",
+      "value": "图片链接 / 本地路径"
+    },
+    {
+      "name": "book_knowledge_character_delete",
+      "value": "删除人物"
+    },
+    {
+      "name": "book_knowledge_character_delete_message",
+      "value": "除非在下方选择，否则会保留关联数据。"
+    },
+    {
+      "name": "book_knowledge_character_delete_title",
+      "value": "删除此人物资料？"
+    },
+    {
+      "name": "book_knowledge_character_list_title",
+      "value": "人物列表"
+    },
+    {
+      "name": "book_knowledge_content_placeholder",
+      "value": "输入内容"
+    },
+    {
+      "name": "book_knowledge_delete",
+      "value": "删除知识条目"
+    },
+    {
+      "name": "book_knowledge_delete_message",
+      "value": "删除后无法恢复。"
+    },
+    {
+      "name": "book_knowledge_delete_title",
+      "value": "删除知识条目？"
+    },
+    {
+      "name": "book_knowledge_deleted",
+      "value": "已删除"
+    },
+    {
+      "name": "book_knowledge_event_character_label",
+      "value": "角色名（保存时按名字绑定，找不到会新建人物档案）"
+    },
+    {
+      "name": "book_knowledge_event_importance",
+      "value": "重要度"
+    },
+    {
+      "name": "book_knowledge_event_tab",
+      "value": "事件"
+    },
+    {
+      "name": "book_knowledge_event_time_placeholder",
+      "value": "例如：第三章前夕"
+    },
+    {
+      "name": "book_knowledge_network_note",
+      "value": "上游是力导向关系图（Canvas 拖拽）；本端先给关系列表，图布局随渲染波次再补。"
+    },
+    {
+      "name": "book_knowledge_optional",
+      "value": "可留空"
+    },
+    {
+      "name": "book_knowledge_priority_label",
+      "value": "优先级（数字越大越靠前）"
+    },
+    {
+      "name": "book_knowledge_required",
+      "value": "必填"
+    },
+    {
+      "name": "book_knowledge_scope_unlimited",
+      "value": "空 = 不限"
+    },
+    {
+      "name": "book_knowledge_title_placeholder",
+      "value": "输入标题"
+    },
+    {
       "name": "book_library",
       "value": "书城"
     },
@@ -2967,6 +3551,50 @@
     {
       "name": "bookshelf_layout",
       "value": "书架布局"
+    },
+    {
+      "name": "bookshelf_manage_clear_selection",
+      "value": "清除选择"
+    },
+    {
+      "name": "bookshelf_manage_delete_message",
+      "value": "确定要删除选中的 %d 本书吗？章节缓存会一并清除。"
+    },
+    {
+      "name": "bookshelf_manage_delete_title",
+      "value": "删除书籍？"
+    },
+    {
+      "name": "bookshelf_manage_deleted",
+      "value": "已删除 %d 本书"
+    },
+    {
+      "name": "bookshelf_manage_empty_group",
+      "value": "该分组下没有书籍"
+    },
+    {
+      "name": "bookshelf_manage_export_file_name",
+      "value": "导出文件名模板"
+    },
+    {
+      "name": "bookshelf_manage_export_parallel",
+      "value": "并行导出"
+    },
+    {
+      "name": "bookshelf_manage_export_settings",
+      "value": "导出设置"
+    },
+    {
+      "name": "bookshelf_manage_export_start",
+      "value": "开始导出"
+    },
+    {
+      "name": "bookshelf_manage_group_hint",
+      "value": "选中书籍时点分组 = 移入该分组；未选中时点分组 = 切换筛选"
+    },
+    {
+      "name": "bookshelf_manage_select_required",
+      "value": "请先选择书籍"
     },
     {
       "name": "bookshelf_management",
@@ -6039,6 +6667,14 @@
     {
       "name": "details_of",
       "value": "%s详情"
+    },
+    {
+      "name": "dev_component_gallery_desc",
+      "value": "开发调试页，正式版应移除"
+    },
+    {
+      "name": "dev_component_gallery_title",
+      "value": "组件预览（调试）"
     },
     {
       "name": "dialog_cancel",
@@ -12689,8 +13325,16 @@
       "value": "阅读记录归属确认"
     },
     {
+      "name": "read_record_clear_unavailable",
+      "value": "阅读记录数据层尚未接入，暂不能清空"
+    },
+    {
       "name": "read_record_date_overview",
       "value": "%d月%d日阅读概览"
+    },
+    {
+      "name": "read_record_delete_unavailable",
+      "value": "阅读记录数据层尚未接入，暂不能删除"
     },
     {
       "name": "read_record_deleted",
@@ -12703,6 +13347,30 @@
     {
       "name": "read_record_overview",
       "value": "阅读总览"
+    },
+    {
+      "name": "read_record_overview_button",
+      "value": "总览"
+    },
+    {
+      "name": "read_record_overview_empty",
+      "value": "该周期没有阅读记录"
+    },
+    {
+      "name": "read_record_overview_note",
+      "value": "统计口径：汇总视图按书籍累计阅读时长（Book.readTime）；逐日明细/时段需阅读记录数据层接入后自动细化"
+    },
+    {
+      "name": "read_record_overview_subtitle",
+      "value": "按书 / 按时间统计"
+    },
+    {
+      "name": "read_record_overview_title",
+      "value": "阅读记录总览"
+    },
+    {
+      "name": "read_record_ranking",
+      "value": "阅读排行"
     },
     {
       "name": "read_record_repair",
@@ -12729,8 +13397,16 @@
       "value": "检查重复汇总记录、每日详情和字段完全相同的阅读时段记录"
     },
     {
+      "name": "read_record_stats",
+      "value": "统计"
+    },
+    {
       "name": "read_record_summary",
       "value": "阅读时间记录"
+    },
+    {
+      "name": "read_record_time_distribution",
+      "value": "阅读时长分布"
     },
     {
       "name": "read_record_total_achievement",

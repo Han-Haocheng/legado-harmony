@@ -1,7 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../WidgetTheme';
-import { a11yText, hasText } from ../WidgetText;
-
+import { hasText, a11yText } from '../WidgetText';
 /**
  * 设置项搜索定位。上游：feature/settings/search/
  *   SearchableSettingsList.kt —— SearchableSetting(id, content)（全上游 165 处调用，频次第一）
@@ -115,7 +114,7 @@ export struct SettingSearchTarget {
     .borderRadius(8)
     .backgroundColor(this.highlighted ? '#1FC0633F' : '#00000000')
     .border(this.highlighted ? { width: 1, color: this.colors().accent } : { width: 0 })
-    .accessibilityText(this.highlighted ? this.locatedDescription : '')
+    .accessibilityText(a11yText(this.getUIContext(), this.highlighted ? this.locatedDescription : ''))
   }
 }
 

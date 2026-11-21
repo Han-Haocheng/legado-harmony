@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { MediumPlainButton, MediumTonalButton } from './Buttons';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 对话框。上游：ui/widget/components/alert/AppAlertDialog.kt（77 个页面引用）
@@ -93,7 +93,7 @@ export struct AppAlertDialog {
               .padding({ left: 18, right: 18 })
               .borderRadius(20)
               .backgroundColor(this.confirmEnabled ? this.colors().danger : this.colors().surfaceLow)
-              .accessibilityText(this.confirmText)
+              .accessibilityText(a11yText(this.getUIContext(), this.confirmText))
               .onClick(() => {
                 if (this.confirmEnabled) {
                   this.onConfirm();

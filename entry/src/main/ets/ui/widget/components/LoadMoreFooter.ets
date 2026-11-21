@@ -1,6 +1,7 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
+import { a11yText } from '../WidgetText';
 
 /**
  * 列表底部加载状态。上游：ui/widget/components/LoadMoreFooter.kt（324 行）
@@ -133,7 +134,7 @@ export struct LoadMoreFooter {
         .backgroundColor(this.colors().surfaceLow)
         .borderRadius(12)
         .margin({ left: 16, right: 16, bottom: 8 })
-        .accessibilityText(this.errorText)
+        .accessibilityText(a11yText(this.getUIContext(), this.errorText))
         .onClick(() => {
           this.showFullError();
         })
@@ -153,7 +154,7 @@ export struct LoadMoreFooter {
         .width('100%')
         .height(48)
         .justifyContent(FlexAlign.Center)
-        .accessibilityText(this.loadMoreText)
+        .accessibilityText(a11yText(this.getUIContext(), this.loadMoreText))
         .onClick(() => {
           this.onLoadMore();
         })

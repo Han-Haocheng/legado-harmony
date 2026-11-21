@@ -13,6 +13,8 @@ export struct BookshelfManageRouteScreen {
   groupId: number = -1;
 
   onBack: () => void = () => {};
+  /** 集成接线（agent-4）：向上透传书籍信息入口（上游 onOpenBookInfo） */
+  onOpenBookInfo: (name: string, author: string, bookUrl: string) => void = () => {};
 
   build() {
     Column() {
@@ -20,6 +22,9 @@ export struct BookshelfManageRouteScreen {
         initialGroupId: this.groupId,
         onBack: () => {
           this.onBack();
+        },
+        onOpenBookInfo: (name: string, author: string, bookUrl: string) => {
+          this.onOpenBookInfo(name, author, bookUrl);
         }
       })
     }

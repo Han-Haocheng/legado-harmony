@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
+import { a11yText } from '../WidgetText';
 
 /**
  * 下拉菜单。上游：
@@ -95,7 +96,7 @@ export struct RoundDropdownMenuItemView {
     .height(44)
     .padding({ left: 16, right: 16 })
     .borderRadius(WidgetMetrics.itemRadius)
-    .accessibilityText(this.text)
+    .accessibilityText(a11yText(this.getUIContext(), this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -128,7 +129,7 @@ export struct MenuItemIcon {
       .fontColor(this.tint.length > 0 ? this.tint : this.colors().subText)
       .width(28)
       .textAlign(TextAlign.Center)
-      .accessibilityText(this.description)
+      .accessibilityText(a11yText(this.getUIContext(), this.description))
   }
 }
 

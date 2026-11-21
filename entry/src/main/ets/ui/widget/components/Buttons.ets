@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
-import { a11yText, hasText } from ../WidgetText;
+import { hasText, a11yText } from '../WidgetText';
 
 /**
  * 按钮族。上游：ui/widget/components/button/series/ 下的 Material3 Expressive 尺寸/语气矩阵
@@ -52,7 +52,7 @@ export struct SmallPlainButton {
     .height(WidgetMetrics.smallButtonSize)
     .padding({ left: 10, right: 10 })
     .borderRadius(WidgetMetrics.smallButtonSize / 2)
-    .accessibilityText(hasText(this.description) ? this.description : this.text)
+    .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -93,7 +93,7 @@ export struct SmallTonalButton {
     .padding({ left: 10, right: 10 })
     .borderRadius(WidgetMetrics.smallButtonSize / 2)
     .backgroundColor(this.selected ? this.colors().surfaceLow : this.colors().surfaceLow)
-    .accessibilityText(hasText(this.description) ? this.description : this.text)
+    .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -133,7 +133,7 @@ export struct MediumTonalButton {
     .padding({ left: 18, right: 18 })
     .borderRadius(WidgetMetrics.mediumButtonHeight / 2)
     .backgroundColor(this.isEnabled ? this.colors().accent : this.colors().surfaceLow)
-    .accessibilityText(hasText(this.description) ? this.description : this.text)
+    .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -172,7 +172,7 @@ export struct MediumPlainButton {
     .height(WidgetMetrics.mediumButtonHeight)
     .padding({ left: 14, right: 14 })
     .borderRadius(WidgetMetrics.mediumButtonHeight / 2)
-    .accessibilityText(hasText(this.description) ? this.description : this.text)
+    .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -212,7 +212,7 @@ export struct MediumOutlinedButton {
     .padding({ left: 16, right: 16 })
     .borderRadius(WidgetMetrics.mediumButtonHeight / 2)
     .border({ width: 1, color: this.colors().outline })
-    .accessibilityText(hasText(this.description) ? this.description : this.text)
+    .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {
         this.onTap();
@@ -243,7 +243,7 @@ export struct AppIconButton {
       .height(this.iconSize)
       .textAlign(TextAlign.Center)
       .borderRadius(this.iconSize / 2)
-      .accessibilityText(this.description)
+      .accessibilityText(a11yText(this.getUIContext(), this.description))
       .onClick(() => {
         if (this.isEnabled) {
           this.onTap();
@@ -271,7 +271,7 @@ export struct ActionChip {
       .backgroundColor(this.selected ? this.colors().accent : this.colors().surfaceLow)
       .borderRadius(14)
       .padding({ left: 12, right: 12, top: 5, bottom: 5 })
-      .accessibilityText(this.label)
+      .accessibilityText(a11yText(this.getUIContext(), this.label))
       .onClick(() => {
         this.onTap();
       })

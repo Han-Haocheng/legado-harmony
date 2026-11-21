@@ -319,6 +319,15 @@ export struct BookInfoScreen {
         this.onIntent(BookInfoIntent.menu(BookInfoMenuAction.READ_RECORD));
       }
     });
+    // 集成接线（agent-4）：上游「书籍知识」入口在编辑页的知识卡片里
+    // （BookInfoEditScreen.kt:302-340，四个按钮：角色列表/角色网络/知识库/事件列表）；
+    // 本端编辑页未移植，入口先落在详情页菜单，落到同一个知识页（页内再分角色/事件/知识）。
+    items.push({
+      value: '书籍知识',
+      action: () => {
+        this.onIntent(BookInfoIntent.openKnowledge());
+      }
+    });
     return items;
   }
 
