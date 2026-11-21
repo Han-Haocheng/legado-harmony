@@ -6,8 +6,10 @@ import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
 import { BackupConfigScreen } from './backupConfig/BackupConfigScreen';
 import { DownloadCacheConfigScreen } from './downloadCacheConfig/DownloadCacheConfigScreen';
 import { LabConfigScreen } from './labConfig/LabConfigScreen';
+import { MangaConfigScreen } from './mangaConfig/MangaConfigScreen';
 import { OtherConfigScreen } from './otherConfig/OtherConfigScreen';
 import { ReadConfigScreen } from './readConfig/ReadConfigScreen';
+import { SettingsSearchScreen } from './search/SettingsSearchScreen';
 import { ThemeConfigScreen } from './themeConfig/ThemeConfigScreen';
 import { TranslationConfigScreen } from './translation/TranslationConfigScreen';
 
@@ -72,6 +74,13 @@ export struct ConfigHost {
         OtherConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.DOWNLOAD_CACHE) {
         DownloadCacheConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.MANGA) {
+        MangaConfigScreen({
+          onBack: () => { this.back(); },
+          onOpenCacheSettings: () => {
+            ConfigNav.push(ConfigRoutes.DOWNLOAD_CACHE);
+          }
+        })
       } else if (this.route === ConfigRoutes.TRANSLATION) {
         TranslationConfigScreen({
           onBack: () => { this.back(); },
@@ -79,6 +88,15 @@ export struct ConfigHost {
             // AI 设置页未移植：与上游 onNavigateToAi 对齐到同一路由，落到占位页
             ConfigNav.push(ConfigRoutes.AI);
           }
+        })
+      } else if (this.route === ConfigRoutes.SEARCH) {
+        SettingsSearchScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.PENDING) {
+        // 搜索页点中的未移植设置页：标题与上游文件由 ConfigNav.openPending 带过来
+        ConfigPendingScreen({
+          title: ConfigNav.pendingTitle(),
+          upstreamFile: ConfigNav.pendingFile(),
+          onBack: () => { this.back(); }
         })
       } else if (this.route === ConfigRoutes.THEME) {
         ThemeConfigScreen({ onBack: () => { this.back(); } })

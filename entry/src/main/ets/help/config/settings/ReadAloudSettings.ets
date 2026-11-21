@@ -115,7 +115,7 @@ export class ReadAloudSettings {
     s.capsuleOffsetY = compatDsFloat(prefs, 'read_aloud_capsule_offset_y', 0);
     s.mediaButtonPerNext = compatDsBoolean(prefs, PreferKey.mediaButtonPerNext, false);
     s.readAloudByPage = compatDsBoolean(prefs, PreferKey.readAloudByPage, false);
-    const storedSplitMode: string = compatDsStringOrNull(prefs, PreferKey.readAloudContentSplitMode);
+    const storedSplitMode: string | null = compatDsStringOrNull(prefs, PreferKey.readAloudContentSplitMode);
     if (storedSplitMode !== null) {
       s.contentSplitMode = storedSplitMode;
     } else if (compatDsBoolean(prefs, 'readAloudContentSplitMigrated', false)) {

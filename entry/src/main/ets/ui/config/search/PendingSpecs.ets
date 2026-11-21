@@ -11,38 +11,6 @@ import { ConfigRoutes } from '../ConfigNav';
  */
 export const PENDING_BUCKETS: SettingPageBucket[] = [
   new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '漫画设置', 'feature/settings/manga/MangaConfigScreen.kt', false),
-    [
-        new SettingSpec('manga.show_manga_ui', '漫画浏览', '', ''),
-        new SettingSpec('manga.manga_reader_scale_type', '页面缩放模式', '', ''),
-        new SettingSpec('manga.manga_reader_wide_page', '宽页处理', '', ''),
-        new SettingSpec('manga.manga_reader_zoom_start', '缩放起始位置', '', ''),
-        new SettingSpec('manga.manga_reader_double_page', '双页模式', '', ''),
-        new SettingSpec('manga.manga_reader_double_page_cover_single', '章节封面保持单页', '', ''),
-        new SettingSpec('manga.manga_reader_double_page_invert', '反转双页顺序', '', ''),
-        new SettingSpec('manga.manga_reader_double_page_shift', '双页错位一页', '', ''),
-        new SettingSpec('manga.manga_reader_hide_edge_prompt', '隐藏章节首尾提示', '', ''),
-        new SettingSpec('manga.manga_reader_pinch_zoom', '允许双指缩放', '', ''),
-        new SettingSpec('manga.manga_reader_tap_turn', '点击区域翻页', '', ''),
-        new SettingSpec('manga.manga_reader_long_press_save', '长按保存图片', '', ''),
-        new SettingSpec('manga.manga_reader_volume_page', '音量键翻页', '', ''),
-        new SettingSpec('manga.manga_reader_reverse_volume', '反转音量键', '', ''),
-        new SettingSpec('manga.manga_reader_auto_speed', '翻页/滚动速度', '', ''),
-        new SettingSpec('manga.manga_reader_scroll_animation', '滚动动画', '', ''),
-        new SettingSpec('manga.manga_reader_image_fade', '图片淡入', '', ''),
-        new SettingSpec('manga.manga_reader_auto_background', '自动页面背景色', '', ''),
-        new SettingSpec('manga.background_color', '背景色', '', ''),
-        new SettingSpec('manga.manga_reader_grayscale', '灰度模式', '', ''),
-        new SettingSpec('manga.manga_reader_eink', '墨水屏模式', '', ''),
-        new SettingSpec('manga.manga_reader_eink_threshold', '墨水屏阈值', '', ''),
-        new SettingSpec('manga.manga_reader_preload_chapter', '预加载当前章图片', '', ''),
-        new SettingSpec('manga.manga_reader_auto_offline_cache', '自动离线缓存', '', ''),
-        new SettingSpec('manga.pre_download', '向后预下载', '', ''),
-        new SettingSpec('manga.pre_download_prev', '向前预下载', '', ''),
-        new SettingSpec('manga.download_cache_config', '下载与缓存', '', ''),
-        new SettingSpec('manga.ai_config', 'AI 设置', '', ''),
-    ]),
-  new SettingPageBucket(
     new SettingPageInfo(ConfigRoutes.PENDING, '朗读设置', 'ui/book/readaloud 设置页', false),
     [
         new SettingSpec('aloud.cast_voice_pool', '角色声音池', '', '管理角色声音池以及池内启用的音色'),

@@ -17,6 +17,25 @@
   `pages/Index.ets` + `ui/main/routes/SettingsRouteScreen.ets` 已把设置整屏接进导航（W1）。
   `ConfigHost` 仍保留未初始化守卫（`AppConfigStore.initialized === false` → 提示页），只是兜底，正常路径走不到。
 
+## 0.05 设置搜索的索引结构
+
+- 已移植页：清单在各自屏文件末尾（`READ_SETTING_SPECS` / `THEME_SETTING_SPECS` / `OTHER_SETTING_SPECS` /
+  `DOWNLOAD_CACHE_SETTING_SPECS` / `BACKUP_SETTING_SPECS` / `TRANSLATION_SETTING_SPECS` / `LAB_SETTING_SPECS`），
+  搜索页通过 `search/SettingsSearchCatalog.ets` 聚合。**新增设置项只改该屏的 spec 数组**，不要再手写第二份索引。
+- 未移植页：`search/PendingSpecs.ets` 的 `PENDING_BUCKETS`（10 页 / 82 项，从上游 catalog + zh 文案生成），
+  该页移植时把它的 bucket 删掉、清单搬进新屏文件。
+- 当前索引量：已移植页 134 项（阅读 42 / 漫画 29 / 高级 25 / 下载缓存 12 / 外观 10 / 备份 9 / 翻译 4 / 实验室 3）
+  + 未移植页 54 项 = 188 条。
+- 跳转：已移植页 → 直接查该路由；未移植页 → `ConfigNav.openPending(title, upstreamFile)` → 占位页显示上游路径。
+
+## 0.06 待补 zh 文案（不编，缺就先用英文或先不入索引）
+
+- 漫画翻译组：`manga_translation_title`、`manga_translation_automatic_global` 在 `values-zh-rCN` 与 `values` 里都取不到可用文案，
+  该组又依赖未就绪的 AI 数据层，所以**本页不渲染、也不入搜索索引**；等 AI 数据层 + 文案一起补（对应 §5 的 AI 卡）。
+- 上游 catalog 另有少数条目只有资源名（`settings_search_container_background` 等）没中文：其中 3 条已在
+  `values-zh-rCN/settings_search.xml` 里补齐（容器背景图 / 大容器背景图片 / 项目背景图片），其余仍未入索引，
+  随所属页移植时一并补。
+
 ## 0.1 需要真机验证的交互清单（冒烟照这个测）
 
 本端控件层为了绕开 ArkUI 特性做过 6 处适配（见 `components/SettingItems.ets` 文件头），下面每条都是
@@ -35,6 +54,15 @@
 6. **返回栈**：设置根页返回=关整屏；子页返回=回根页；系统返回手势与顶栏返回键行为一致（`ConfigNav.back()`）。
 7. **深色切换**：改「深色模式」后 `ConfigHost` 的 `SettingsTheme.setDark` 只在进入设置时取一次（不做实时换肤），
    预期是重进设置页才变色；若要求实时变色，需要主题体系接进来，见 §5。
+8. **设置搜索**：空输入显示提示语、无命中显示空态、有命中显示「N 项结果」；输入法回车/清空按钮；
+   中文分词按空白切（上游同款），所以「字体」能命中、连写长串不保证命中。
+9. **搜索跳转**：搜「护眼」→ 点结果进阅读界面；搜「气泡」→ 点结果进「尚未移植」占位页并显示上游文件路径；
+   从占位页返回应回到搜索结果页（栈：设置根 → 搜索 → 占位）。
+10. **漫画页条件段**：默认阅读方式切成「条漫」→ 出现「默认条漫留白」且缩放/宽页/双页那几行消失；
+    切成「从左到右/从右到左」→ 出现「缩放起始位置」「双页模式」，双页模式选「始终」→ 出现三个双页开关；
+    打开「音量键翻页」→ 出现「反转音量键」；打开「墨水屏模式」→ 出现「墨水屏阈值」且「灰度模式」自动关掉（反之亦然）；
+    打开「自动离线缓存」→ 出现共用提示与两个预下载滑杆，滑杆写的是**阅读设置**的 preDownloadNum（可与阅读页互相印证）；
+    「下载与缓存」→ 跳到下载缓存页并可返回。
 
 ## 1. 上游 → 本端 对照表（按目录）
 
@@ -58,8 +86,9 @@
 | `ui/config/privateConfig/PrivateConfigScreen.kt` (287) + `RouteScreen` (138) | — | 未移植（`SettingsGateways.privateAccess` 已可用，密码/生物识别能力缺） |
 | `ui/config/ai/AiConfigScreen.kt` (214) + `AiProviderEditScreen` (552) + `AiModelEditScreen` (259) + `prompt/AiPromptConfigScreen` (181) + `summary/AiSummaryConfigScreen` (197) | — | 未移植（5 页） |
 | `ui/config/importBookConfig/ImportBookConfig.kt` (14) | — | 配置门面，非界面 |
-| `ui/config/readMangaConfig/ReadMangaConfig.kt` (39) / `feature/settings/manga/MangaConfigScreen.kt` (305) | — | 未移植（`SettingsGateways.manga` 已可用） |
-| `feature/settings/search/SettingsSearchScreen.kt` (173) + `SettingsSearchCatalog` (245) + `SearchableSettingsList` (130) | — | 未移植（搜设置页） |
+| `feature/settings/manga/MangaConfigScreen.kt` (305) + `MangaConfigViewModel.kt` (56) | `mangaConfig/MangaConfigScreen.ets` | **卡④ 已落**：五个分组 29 项全对齐（含条件段：条漫留白 / 横屏缩放起始·双页·三个双页开关 / 反转音量键 / 墨水屏阈值 / 自动离线缓存后的预下载），灰度与墨水屏互斥、预下载走 reading gateway 都照抄；翻译组未渲染（等 AI 数据层，见 §5） |
+| `feature/settings/search/SettingsSearchScreen.kt` (173) + `SettingsSearchViewModel` (62) | `search/SettingsSearchScreen.ets` + `search/SettingSpec.ets` | **卡③ 已落**：搜索框、状态行（prompt/empty/「N 项结果」）、结果行（标题/说明/path）、点进跳转；匹配与打分逐字照抄上游 `searchSettings()` |
+| `feature/settings/search/SettingsSearchCatalog.kt` (245) | `search/SettingsSearchCatalog.ets` + 各屏 `XXX_SETTING_SPECS` + `search/PendingSpecs.ets` | **改结构**：上游手写 item 表，本端改成「已移植页的清单写在各自屏文件里」（新增设置项只改一处）；只有未移植页保留从上游 catalog 抄来的 PENDING_BUCKETS |
 | `ui/widget/components/SplicedColumnGroup.kt` (202) | `components/SettingItems.ets` | 已对齐 |
 | `ui/widget/components/settingItem/`：SettingItem(211) / Clickable(58) / Switch(65) / Input(135) / Slider(270) / List(123) | `components/SettingItems.ets` | 已对齐（差异见文件头 1-6 条） |
 

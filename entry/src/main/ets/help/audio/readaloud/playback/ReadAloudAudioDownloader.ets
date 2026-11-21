@@ -102,6 +102,7 @@ export class ReadAloudAudioDownloader {
   private async downloadChapter(bookUrl: string, source: HttpTTS, voice: ReadAloudVoice | null,
     content: ReadAloudChapterContent, store: ReadAloudAudioStore): Promise<void> {
     const units: ReadAloudSplitUnit[] = this.splitContent(content.semanticContent);
+    const speechRate: number = this.speechRateValue();
     const files: string[] = [];
     for (const unit of units) {
       if (this.cancelled) {
@@ -111,14 +112,17 @@ export class ReadAloudAudioDownloader {
       if (text.trim().length === 0) {
         continue;
       }
-      const fileName: string = HttpTtsAudioSynthesizer.sentenceFileName(source, text, voice, '');
+      // 文件名与朗读侧同源：章节标题 + 源身份 + 语速 + 句子文本（见 sentenceFileName 注释）。
+      const fileName: string = HttpTtsAudioSynthesizer.sentenceFileName(source, text, voice, '',
+        content.title, speechRate);
       if (store.downloadedFile(bookUrl, fileName) !== null) {
         // 已下载：计入完成，不重复合成
         files.push(fileName);
         ReadAloudAudioDownloader.bumpSentence(store, false);
         continue;
       }
-      const synthesized: HttpTtsAudioResult = await this.synthesize(source, text, voice);
+      const synthesized: HttpTtsAudioResult = await this.synthesize(source, text, voice,
+        content.title, speechRate);
       if (!synthesized.ok) {
         Logger.warn(ReadAloudAudioDownloader.TAG + ': 合成失败 ' + synthesized.error);
         ReadAloudAudioDownloader.bumpSentence(store, true);
@@ -137,15 +141,21 @@ export class ReadAloudAudioDownloader {
     }
   }
 
-  private async synthesize(source: HttpTTS, text: string,
-    voice: ReadAloudVoice | null): Promise<HttpTtsAudioResult> {
+  private async synthesize(source: HttpTTS, text: string, voice: ReadAloudVoice | null,
+    chapterTitle: string, speechRate: number): Promise<HttpTtsAudioResult> {
     const synthesizer = this.synthesizer;
     if (synthesizer === null) {
       const result = new HttpTtsAudioResult();
       result.error = '合成器未配置';
       return result;
     }
-    return await synthesizer.synthesize(source, text, voice, '');
+    return await synthesizer.synthesize(source, text, voice, '', chapterTitle, speechRate);
+  }
+
+  /** 与朗读服务同一套换算：ttsFollowSys 时 10（倍速 1.0），否则 ttsSpeechRate + 5。 */
+  private speechRateValue(): number {
+    const settings = ReadAloudSettingsAccess.shared().currentSettings;
+    return settings.ttsFollowSys ? 10 : settings.ttsSpeechRate + 5;
   }
 
   /** 与朗读侧同一套划分策略（内容划分方式设置决定单元粒度）。 */

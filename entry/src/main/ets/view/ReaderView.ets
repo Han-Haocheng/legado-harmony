@@ -1070,6 +1070,11 @@ export struct ReaderView {
 
   private jumpToMarking(marking: BookMarking): void {
     this.sheetVisible = false;
+    // chapterIndex 在上游是可空列（BookMarking.chapterIndex: Int?）；没有章序的标记无法定位
+    if (marking.chapterIndex === null) {
+      this.showToast('章节已变化，无法跳转');
+      return;
+    }
     const target: number = this.normalizeReadableIndex(marking.chapterIndex);
     if (target < 0) {
       this.showToast('章节已变化，无法跳转');

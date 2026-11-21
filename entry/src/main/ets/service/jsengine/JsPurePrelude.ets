@@ -766,37 +766,82 @@ export const JS_PURE_PRELUDE: string = `
     return __digestBytes(opad.concat(innerBytes), inner);
   }
 
-  /* SymmetricCryptoAndroid 的 JS 面：所有真正加解密都在 ArkTS（CryptoArchitectureKit）。 */
+  /* SymmetricCryptoAndroid 的 JS 面：真正的加解密走原生 OH_Crypto*（同步 C 接口），
+   * 因为 ArkTS 的 cryptoFramework 全是 async，同步回调里没法 await。 */
+  function __isHexStr(s) {
+    return s.length === 0 || /^[0-9a-fA-F]+$/.test(s);
+  }
+
+  /* 上游 decrypt(data: String)：偶数长度且全是 hex 字符时按 hex 解，否则按 base64 解。 */
+  function __symInputBytes(data) {
+    if (typeof data === 'string') {
+      if (__isHexStr(data) && data.length % 2 === 0) {
+        return __hexToBytes(data);
+      }
+      return __base64DecodeToBytes(data);
+    }
+    var bytes = __bytesArg(data);
+    return bytes === null ? [] : bytes;
+  }
+
+  function __symPlainBytes(data) {
+    if (typeof data === 'string') {
+      return __utf8Encode(data);
+    }
+    var bytes = __bytesArg(data);
+    return bytes === null ? [] : bytes;
+  }
+
   function __symmetricCrypto(transformation, key, iv) {
-    var id = __call('sym.create', [__strArg(transformation), __bytesArg(key), __bytesArg(iv)]);
+    if (typeof globalThis.__cipherCreate !== 'function') {
+      var missing = new Error('native crypto not available (__cipherCreate missing)');
+      missing.name = 'CryptoUnavailableError';
+      throw missing;
+    }
+    var keyBytes = __bytesArg(key);
+    if (keyBytes === null) {
+      // 上游 key 为 null 时用 KeyGenerator 生成随机密钥；随机密钥解不出任何东西，
+      // 这里按"不可支持"显式报错（见 L3-HOST-BRIDGE.md 已知差异）。
+      var keyErr = new Error('random key (key == null) is not supported');
+      keyErr.name = 'IllegalArgumentException';
+      throw keyErr;
+    }
+    var ivBytes = __bytesArg(iv);
+    if (ivBytes === null) {
+      ivBytes = [];
+    }
+    var id = globalThis.__cipherCreate(String(transformation), keyBytes, ivBytes);
     var self = {};
     self.setIv = function (nextIv) {
-      __call('sym.setIv', [id, __bytesArg(nextIv)]);
+      globalThis.__cipherSetIv(id, __bytesArg(nextIv) === null ? [] : __bytesArg(nextIv));
       return self;
     };
     self.encrypt = function (data) {
-      return __toSigned(__call('sym.encrypt', [id, __bytesArg(data)]));
+      return globalThis.__cipherDo(id, 0, __symPlainBytes(data));
     };
     self.decrypt = function (data) {
-      return __toSigned(__call('sym.decrypt', [id, __bytesArg(data)]));
-    };
-    self.encryptBase64 = function (data) {
-      return __call('sym.encryptBase64', [id, __bytesArg(data)]);
-    };
-    self.encryptHex = function (data) {
-      return __call('sym.encryptHex', [id, __bytesArg(data)]);
-    };
-    self.encryptStr = function (data) {
-      return __call('sym.encryptStr', [id, __bytesArg(data)]);
-    };
-    self.decryptStr = function (data) {
-      return __call('sym.decryptStr', [id, __bytesArg(data)]);
+      return globalThis.__cipherDo(id, 1, __symInputBytes(data));
     };
     self.decryptHex = function (data) {
-      return __toSigned(__call('sym.decryptHex', [id, __bytesArg(data)]));
+      return globalThis.__cipherDo(id, 1, __hexToBytes(String(data)));
     };
     self.decryptBase64 = function (data) {
-      return __toSigned(__call('sym.decryptBase64', [id, __bytesArg(data)]));
+      return globalThis.__cipherDo(id, 1, __base64DecodeToBytes(String(data)));
+    };
+    self.encryptBase64 = function (data) {
+      return __base64EncodeBytes(__bytesOf(self.encrypt(data)), 2);
+    };
+    self.encryptHex = function (data) {
+      return __hexOf(__bytesOf(self.encrypt(data)));
+    };
+    self.encryptStr = function (data) {
+      return __utf8Decode(__bytesOf(self.encrypt(data)));
+    };
+    self.decryptStr = function (data) {
+      return __utf8Decode(__bytesOf(self.decrypt(data)));
+    };
+    self.decryptBase64Str = function (data) {
+      return __utf8Decode(__bytesOf(self.decryptBase64(data)));
     };
     return self;
   }
@@ -944,44 +989,68 @@ export const JS_PURE_PRELUDE: string = `
     return __call('sign.create', [__strArg(algorithm)]);
   };
 
-  /* 20 个 @Deprecated 包装：上游签名 (str, key, transformation, iv)。 */
-  var __deprecatedOps = {
-    aesDecodeToByteArray: function (self, str) { return self.decrypt(str); },
-    aesDecodeToString: function (self, str) { return self.decryptStr(str); },
-    aesBase64DecodeToByteArray: function (self, str) { return self.decryptBase64(str); },
-    aesBase64DecodeToString: function (self, str) { return self.decryptBase64Str(str); },
-    aesEncodeToByteArray: function (self, str) { return self.encrypt(str); },
-    aesEncodeToString: function (self, str) { return self.encryptStr(str); },
-    aesEncodeToBase64ByteArray: function (self, str) { return self.encryptBase64(str); },
-    aesEncodeToBase64String: function (self, str) { return self.encryptBase64(str); },
-    desDecodeToString: function (self, str) { return self.decryptStr(str); },
-    desBase64DecodeToString: function (self, str) { return self.decryptBase64Str(str); },
-    desEncodeToString: function (self, str) { return self.encryptStr(str); },
-    desEncodeToBase64String: function (self, str) { return self.encryptBase64(str); },
-    tripleDESDecodeStr: function (self, str) { return self.decryptStr(str); },
-    tripleDESDecodeArgsBase64Str: function (self, data) { return self.decryptStr(data); },
-    tripleDESEncodeBase64Str: function (self, str) { return self.encryptBase64(str); },
-    tripleDESEncodeArgsBase64Str: function (self, data) { return self.encryptBase64(data); },
-    aesDecodeArgsBase64Str: function (self, data) { return self.decryptStr(data); },
-    aesEncodeArgsBase64Str: function (self, data) { return self.encryptBase64(data); }
+  /* 18 个 @Deprecated 包装，签名与 body 逐条照抄 JsEncodeUtils.kt（含上游的 bug：
+   * aesEncodeToString 实际调的是 decryptStr）。 */
+  java.aesDecodeToByteArray = function (str, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).decrypt(str);
   };
-  (function () {
-    var names = [];
-    var k;
-    for (k in __deprecatedOps) {
-      if (Object.prototype.hasOwnProperty.call(__deprecatedOps, k)) {
-        names.push(k);
-      }
-    }
-    for (var i = 0; i < names.length; i++) {
-      (function (name) {
-        java[name] = function (str, key, transformation, iv) {
-          var self = __symmetricCrypto(transformation, key, iv);
-          return __deprecatedOps[name](self, str);
-        };
-      })(names[i]);
-    }
-  })();
+  java.aesDecodeToString = function (str, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).decryptStr(str);
+  };
+  java.aesDecodeArgsBase64Str = function (data, key, mode, padding, iv) {
+    return __symmetricCrypto('AES/' + mode + '/' + padding,
+      __base64DecodeToBytes(String(key)), __base64DecodeToBytes(String(iv))).decryptStr(data);
+  };
+  java.aesBase64DecodeToByteArray = function (str, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).decrypt(str);
+  };
+  java.aesBase64DecodeToString = function (str, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).decryptStr(str);
+  };
+  java.aesEncodeToByteArray = function (data, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).encrypt(data);
+  };
+  java.aesEncodeToString = function (data, key, transformation, iv) {
+    // 上游 bug 照抄：名字是 encode，body 调的是 decryptStr（JsEncodeUtils.kt:232-248）
+    return __symmetricCrypto(transformation, key, iv).decryptStr(data);
+  };
+  java.aesEncodeToBase64ByteArray = function (data, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).encryptBase64(data);
+  };
+  java.aesEncodeToBase64String = function (data, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).encryptBase64(data);
+  };
+  java.aesEncodeArgsBase64Str = function (data, key, mode, padding, iv) {
+    // 注意：Args 版这里 key/iv 是原始字符串（不做 base64 解码），与 DecodeArgs 相反
+    return __symmetricCrypto('AES/' + mode + '/' + padding, key, iv).encryptBase64(data);
+  };
+  java.desDecodeToString = function (data, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).decryptStr(data);
+  };
+  java.desBase64DecodeToString = function (data, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).decryptStr(data);
+  };
+  java.desEncodeToString = function (data, key, transformation, iv) {
+    // 上游：String(encrypt(data))——密文按 UTF-8 解码，可能出替换字符
+    return __utf8Decode(__bytesOf(__symmetricCrypto(transformation, key, iv).encrypt(data)));
+  };
+  java.desEncodeToBase64String = function (data, key, transformation, iv) {
+    return __symmetricCrypto(transformation, key, iv).encryptBase64(data);
+  };
+  java.tripleDESDecodeStr = function (data, key, mode, padding, iv) {
+    return __symmetricCrypto('DESede/' + mode + '/' + padding, key, iv).decryptStr(data);
+  };
+  java.tripleDESDecodeArgsBase64Str = function (data, key, mode, padding, iv) {
+    return __symmetricCrypto('DESede/' + mode + '/' + padding,
+      __base64DecodeToBytes(String(key)), __utf8Encode(String(iv))).decryptStr(data);
+  };
+  java.tripleDESEncodeBase64Str = function (data, key, mode, padding, iv) {
+    return __symmetricCrypto('DESede/' + mode + '/' + padding, key, iv).encryptBase64(data);
+  };
+  java.tripleDESEncodeArgsBase64Str = function (data, key, mode, padding, iv) {
+    return __symmetricCrypto('DESede/' + mode + '/' + padding,
+      __base64DecodeToBytes(String(key)), __utf8Encode(String(iv))).encryptBase64(data);
+  };
 
   java.log = function (msg) {
     try {

@@ -166,7 +166,8 @@ export struct OtherConfigScreen {
       SettingsGroup({ title: '阅读' }) {
         ClickableSettingItem({
           title: '书籍保存位置',
-          description: this.settings.defaultBookTreeUri,
+          // 上游 defaultBookTreeUri 是可空 String?（未设置过为 null），这里按空串展示
+          description: this.settings.defaultBookTreeUri ?? '',
           onClickAction: () => {
             // TODO(SAF 目录选择)：上游 defaultBookTreeUri 记录 SAF 目录 URI；鸿蒙端用文件选择器另做。
             this.toast('书籍保存位置选择尚未移植');

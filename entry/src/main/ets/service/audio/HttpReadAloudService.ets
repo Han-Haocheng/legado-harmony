@@ -94,6 +94,12 @@ export class HttpReadAloudService extends BaseReadAloudService {
     return true;
   }
 
+  /** 上游 speechRate：ttsFollowSys 时 5（即 10 = 倍速 1.0），否则 ttsSpeechRate（取值 0..80）。 */
+  private speechRateValue(): number {
+    const settings = ReadAloudSettingsAccess.shared().currentSettings;
+    return settings.ttsFollowSys ? 10 : settings.ttsSpeechRate + 5;
+  }
+
   /** 上游 play()：起播当前句。 */
   play(): void {
     if (this.getContentList().length === 0) {
@@ -142,7 +148,8 @@ export class HttpReadAloudService extends BaseReadAloudService {
       this.startPlayback(index, preparedPath, session);
       return;
     }
-    this.synthesizer.synthesize(source, text, this.voice, '').then((result: HttpTtsAudioResult) => {
+    this.synthesizer.synthesize(source, text, this.voice, '', this.getChapterTitle(),
+      this.speechRateValue()).then((result: HttpTtsAudioResult) => {
       if (session !== this.session) {
         return;
       }
@@ -209,7 +216,8 @@ export class HttpReadAloudService extends BaseReadAloudService {
     if (text.trim().length === 0) {
       return;
     }
-    this.synthesizer.synthesize(source, text, this.voice, '').then((result: HttpTtsAudioResult) => {
+    this.synthesizer.synthesize(source, text, this.voice, '', this.getChapterTitle(),
+      this.speechRateValue()).then((result: HttpTtsAudioResult) => {
       if (session !== this.session) {
         return;
       }

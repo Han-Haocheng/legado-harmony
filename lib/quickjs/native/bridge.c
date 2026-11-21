@@ -24,6 +24,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <dlfcn.h>
+#include <strings.h>
 #include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
@@ -95,6 +97,7 @@ typedef struct JsEngine {
     int interrupt_count;
     double trip_ms;
     int in_eval;
+    int eval_depth;          /* nested (child context) eval depth */
     /* limits actually applied (reported by runtimeStats) */
     size_t memory_limit;
     size_t max_stack;
@@ -124,6 +127,13 @@ static JsEngine *engine_find(int handle) {
 
 /* Installs __hostCall/__hostStats on the JS global object (production L3 bridge). */
 static int install_host_bridge(JSContext *ctx);
+static int run_script_ctx(JSContext *ctx, const char *src, const char *filename);
+/* Defined further down; the nested-eval path needs it to bootstrap a child ctx. */
+static const char *DEFAULT_PRELUDE;
+
+/* 上游 AnalyzeRule.evalJS 每次调用都进一个新的 Rhino Context，所以 java.getString('@js:..')
+ * 可以嵌套；QuickJS 的等价物是同一 JSRuntime 上的子 JSContext。深度上限防御失控递归。 */
+#define MAX_NESTED_EVAL 8
 
 static void engine_free_hosts(JsEngine *e) {
     HostBinding *h = e->hosts;
@@ -335,6 +345,111 @@ static char *take_logs(JSContext *ctx) {
     return out;
 }
 
+/* 结果值 -> EvalOut（两条路径共用）。 */
+static void fill_out_from_value(JSContext *ctx, JSValue v, EvalOut *out) {
+    out->ok = 1;
+    out->value_kind = xstrdup(value_kind_of(ctx, v));
+    out->value = js_to_cstr(ctx, v, "");
+    if (JS_IsUndefined(v) || JS_IsFunction(ctx, v)) {
+        out->value_json = xstrdup("");
+        return;
+    }
+    JSValue json = JS_JSONStringify(ctx, v, JS_UNDEFINED, JS_UNDEFINED);
+    if (JS_IsException(json)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        out->value_json = xstrdup("");
+    } else if (JS_IsUndefined(json)) {
+        out->value_json = xstrdup("");
+        JS_FreeValue(ctx, json);
+    } else {
+        out->value_json = js_to_cstr(ctx, json, "");
+        JS_FreeValue(ctx, json);
+    }
+}
+
+/* 嵌套求值：同一 JSRuntime 上新建子 JSContext（对齐上游"每次 evalJS 新开 Rhino Context"）。
+ * - 子 context 有自己的 globals：不会污染外层规则的变量；
+ * - runtime 的 interrupt handler 不变，所以外层 deadline 仍然约束整棵树；
+ * - 不重置 deadline/tripped，避免内层把外层的超时状态清掉。 */
+static void engine_eval_nested(JsEngine *e, const char *source, const char *bindings_json,
+                               double timeout_ms, const char *filename, EvalOut *out) {
+    eval_out_init(out);
+    (void)timeout_ms;   /* 继承外层 deadline */
+    if (e->ctx == NULL) {
+        out->error_name = xstrdup("EngineError");
+        out->error_message = xstrdup("runtime is not initialised");
+        out->error_stack = xstrdup("");
+        return;
+    }
+    if (e->eval_depth >= MAX_NESTED_EVAL) {
+        char msg[128];
+        snprintf(msg, sizeof(msg), "nested eval depth exceeds %d", MAX_NESTED_EVAL);
+        out->error_name = xstrdup("EngineError");
+        out->error_message = xstrdup(msg);
+        out->error_stack = xstrdup("");
+        return;
+    }
+    JSContext *child = JS_NewContext(e->rt);
+    if (child == NULL) {
+        out->error_name = xstrdup("EngineError");
+        out->error_message = xstrdup("JS_NewContext failed for nested eval");
+        out->error_stack = xstrdup("");
+        return;
+    }
+    JS_SetContextOpaque(child, e);
+    install_host_bridge(child);
+    if (run_script_ctx(child, DEFAULT_PRELUDE, "<prelude>") < 0 ||
+        (e->prelude != NULL && e->prelude[0] != '\0' &&
+         run_script_ctx(child, e->prelude, "<prelude-owner>") < 0)) {
+        JS_FreeContext(child);
+        out->error_name = xstrdup("EngineError");
+        out->error_message = xstrdup("nested eval prelude failed");
+        out->error_stack = xstrdup("");
+        return;
+    }
+    SavedBinding saved[MAX_BINDINGS];
+    memset(saved, 0, sizeof(saved));
+    int saved_n = 0;
+    if (install_bindings(child, bindings_json, saved, &saved_n) < 0) {
+        JS_FreeContext(child);
+        out->error_name = xstrdup("EngineError");
+        out->error_message = xstrdup("invalid bindings JSON");
+        out->error_stack = xstrdup("");
+        return;
+    }
+    size_t slen = source != NULL ? strlen(source) : 0;
+    char *copy = (char *)malloc(slen + 1);
+    if (copy == NULL) {
+        JS_FreeContext(child);
+        out->error_name = xstrdup("EngineError");
+        out->error_message = xstrdup("out of memory copying source");
+        out->error_stack = xstrdup("");
+        return;
+    }
+    memcpy(copy, source != NULL ? source : "", slen + 1);
+    e->eval_depth++;
+    double t0 = now_ms();
+    JSValue v = JS_Eval(child, copy, slen, filename != NULL ? filename : "<rule>",
+                        JS_EVAL_TYPE_GLOBAL);
+    double t1 = now_ms();
+    e->eval_depth--;
+    free(copy);
+    out->elapsed_ms = t1 - t0;
+    out->interrupted = e->tripped;
+    out->interrupt_count = e->interrupt_count;
+    if (JS_IsException(v)) {
+        JSValue exc = JS_GetException(child);
+        extract_exception(child, exc, out);
+        JS_FreeValue(child, exc);
+    } else {
+        fill_out_from_value(child, v, out);
+        JS_FreeValue(child, v);
+    }
+    restore_bindings(child, saved, saved_n);
+    out->logs_json = take_logs(child);
+    JS_FreeContext(child);
+}
+
 /* Core evaluation against an existing engine. */
 static void engine_eval(JsEngine *e, const char *source, const char *bindings_json,
                         double timeout_ms, const char *filename, EvalOut *out) {
@@ -347,9 +462,8 @@ static void engine_eval(JsEngine *e, const char *source, const char *bindings_js
         return;
     }
     if (e->in_eval) {
-        out->error_name = xstrdup("EngineError");
-        out->error_message = xstrdup("reentrant eval on the same runtime is not allowed");
-        out->error_stack = xstrdup("");
+        /* 同 context 重入是真错误；嵌套走子 context（见 engine_eval_nested）。 */
+        engine_eval_nested(e, source, bindings_json, timeout_ms, filename, out);
         return;
     }
     e->in_eval = 1;
@@ -400,24 +514,7 @@ static void engine_eval(JsEngine *e, const char *source, const char *bindings_js
         extract_exception(ctx, exc, out);
         JS_FreeValue(ctx, exc);
     } else {
-        out->ok = 1;
-        out->value_kind = xstrdup(value_kind_of(ctx, v));
-        out->value = js_to_cstr(ctx, v, "");
-        if (JS_IsUndefined(v) || JS_IsFunction(ctx, v)) {
-            out->value_json = xstrdup("");
-        } else {
-            JSValue json = JS_JSONStringify(ctx, v, JS_UNDEFINED, JS_UNDEFINED);
-            if (JS_IsException(json)) {
-                JS_FreeValue(ctx, JS_GetException(ctx));
-                out->value_json = xstrdup("");
-            } else if (JS_IsUndefined(json)) {
-                out->value_json = xstrdup("");
-                JS_FreeValue(ctx, json);
-            } else {
-                out->value_json = js_to_cstr(ctx, json, "");
-                JS_FreeValue(ctx, json);
-            }
-        }
+        fill_out_from_value(ctx, v, out);
         JS_FreeValue(ctx, v);
     }
 
@@ -459,20 +556,24 @@ static const char *DEFAULT_PRELUDE =
     "})();";
 
 /* Runs the built-in prelude (console capture) followed by the caller prelude (L3 stubs). */
-static int run_script(JsEngine *e, const char *src, const char *filename) {
-    if (src == NULL) return 0;
+static int run_script_ctx(JSContext *ctx, const char *src, const char *filename) {
+    if (src == NULL || ctx == NULL) return 0;
     size_t n = strlen(src);
     char *buf = (char *)malloc(n + 1);
     if (buf == NULL) return -1;
     memcpy(buf, src, n + 1);
-    JSValue v = JS_Eval(e->ctx, buf, n, filename, JS_EVAL_TYPE_GLOBAL);
+    JSValue v = JS_Eval(ctx, buf, n, filename, JS_EVAL_TYPE_GLOBAL);
     free(buf);
     if (JS_IsException(v)) {
-        JS_FreeValue(e->ctx, JS_GetException(e->ctx));
+        JS_FreeValue(ctx, JS_GetException(ctx));
         return -1;
     }
-    JS_FreeValue(e->ctx, v);
+    JS_FreeValue(ctx, v);
     return 0;
+}
+
+static int run_script(JsEngine *e, const char *src, const char *filename) {
+    return run_script_ctx(e->ctx, src, filename);
 }
 
 static int engine_bootstrap(JsEngine *e) {
@@ -1057,6 +1158,467 @@ static JSValue host_stats_cfunc(JSContext *ctx, JSValueConst this_val, int argc,
     return o;
 }
 
+/* ======================================================================== */
+/* L3 C 类（加密）：OH 原生 crypto（libohcrypto.so），同步 C 接口。
+ *
+ * 为什么在这儿而不是 ArkTS：@kit.CryptoArchitectureKit 的 JS API 全是 async
+ * （update/doFinal 返回 Promise），而 JS->宿主回调必须同步返回；在 Worker 里
+ * await 会把正在执行 JS 的线程让出去。原生这层是同步 C，直接算完返回。
+ *
+ * 为什么 dlopen：libohcrypto.so 不在应用的默认依赖里，直接从 SDK sysroot 链接
+ * 会让整个 HAP 在缺库时加载失败（所有 JS 书源一起废）。这里用 dlopen 惰性解析，
+ * 缺库时给 JS 一个明确的 CryptoUnavailableError，其它功能不受影响。
+ *
+ * 语义对齐 SymmetricCryptoAndroid.kt：
+ *  - transformation 无 '/' 时补 "/ECB/PKCS5Padding"
+ *  - key 算法取 transformation 的第一段
+ *  - DES 用 3DES 等 key 退化（K|K|K），逐字节等价于单 DES
+ *  - ECB 忽略 IV；非 ECB 用 IV
+ *  - DES>8 / DESede>24 截断（normalizedKey）
+ * ======================================================================== */
+
+#include "CryptoArchitectureKit/crypto_sym_cipher.h"
+#include "CryptoArchitectureKit/crypto_sym_key.h"
+
+typedef OH_Crypto_ErrCode (*fn_symkeygen_create)(const char *, OH_CryptoSymKeyGenerator **);
+typedef OH_Crypto_ErrCode (*fn_symkeygen_convert)(OH_CryptoSymKeyGenerator *, const Crypto_DataBlob *, OH_CryptoSymKey **);
+typedef void (*fn_symkeygen_destroy)(OH_CryptoSymKeyGenerator *);
+typedef void (*fn_symkey_destroy)(OH_CryptoSymKey *);
+typedef OH_Crypto_ErrCode (*fn_symcipher_create)(const char *, OH_CryptoSymCipher **);
+typedef OH_Crypto_ErrCode (*fn_symcipher_init)(OH_CryptoSymCipher *, Crypto_CipherMode, OH_CryptoSymKey *, OH_CryptoSymCipherParams *);
+typedef OH_Crypto_ErrCode (*fn_symcipher_update)(OH_CryptoSymCipher *, Crypto_DataBlob *, Crypto_DataBlob *);
+typedef OH_Crypto_ErrCode (*fn_symcipher_final)(OH_CryptoSymCipher *, Crypto_DataBlob *, Crypto_DataBlob *);
+typedef void (*fn_symcipher_destroy)(OH_CryptoSymCipher *);
+typedef OH_Crypto_ErrCode (*fn_params_create)(OH_CryptoSymCipherParams **);
+typedef OH_Crypto_ErrCode (*fn_params_set)(OH_CryptoSymCipherParams *, CryptoSymCipher_ParamType, Crypto_DataBlob *);
+typedef void (*fn_params_destroy)(OH_CryptoSymCipherParams *);
+typedef void (*fn_free_blob)(Crypto_DataBlob *);
+
+typedef struct CryptoSyms {
+    int loaded;              /* 0 = 未尝试, 1 = 成功, -1 = 失败 */
+    char error[256];
+    void *lib;
+    fn_symkeygen_create keygen_create;
+    fn_symkeygen_convert keygen_convert;
+    fn_symkeygen_destroy keygen_destroy;
+    fn_symkey_destroy key_destroy;
+    fn_symcipher_create cipher_create;
+    fn_symcipher_init cipher_init;
+    fn_symcipher_update cipher_update;
+    fn_symcipher_final cipher_final;
+    fn_symcipher_destroy cipher_destroy;
+    fn_params_create params_create;
+    fn_params_set params_set;
+    fn_params_destroy params_destroy;
+    fn_free_blob free_blob;
+} CryptoSyms;
+
+static CryptoSyms g_crypto;
+static pthread_mutex_t g_crypto_lock = PTHREAD_MUTEX_INITIALIZER;
+
+#define MAX_CIPHERS 32
+typedef struct SymCipherSlot {
+    int used;
+    char algo[96];        /* OH 算法名，如 "AES128|CBC|PKCS7" */
+    char key_algo[16];    /* "AES128" / "AES192" / "AES256" / "3DES192" */
+    unsigned char key[64];
+    size_t key_len;
+    unsigned char iv[32];
+    size_t iv_len;
+} SymCipherSlot;
+
+static SymCipherSlot g_ciphers[MAX_CIPHERS];
+static int g_cipher_next = 1;
+
+static int crypto_load(void) {
+    pthread_mutex_lock(&g_crypto_lock);
+    if (g_crypto.loaded != 0) {
+        int rc = g_crypto.loaded;
+        pthread_mutex_unlock(&g_crypto_lock);
+        return rc;
+    }
+    g_crypto.loaded = -1;
+    /* 名字与路径都试：设备上 libohcrypto.so 可能只在 system 的私有路径里。 */
+    const char *candidates[] = {"libohcrypto.so", "/system/lib64/libohcrypto.so",
+                                "/system/lib64/platformsdk/libohcrypto.so", NULL};
+    for (int i = 0; candidates[i] != NULL; i++) {
+        g_crypto.lib = dlopen(candidates[i], RTLD_NOW | RTLD_LOCAL);
+        if (g_crypto.lib != NULL) break;
+        snprintf(g_crypto.error, sizeof(g_crypto.error), "%s: %s",
+                 candidates[i], dlerror() != NULL ? dlerror() : "dlopen failed");
+    }
+    if (g_crypto.lib == NULL) {
+        pthread_mutex_unlock(&g_crypto_lock);
+        return -1;
+    }
+#define RESOLVE(field, name)                                                          \
+    do {                                                                              \
+        *(void **)(&g_crypto.field) = dlsym(g_crypto.lib, name);                       \
+        if (g_crypto.field == NULL) {                                                  \
+            snprintf(g_crypto.error, sizeof(g_crypto.error), "missing symbol %s", name); \
+            dlclose(g_crypto.lib);                                                     \
+            g_crypto.lib = NULL;                                                       \
+            pthread_mutex_unlock(&g_crypto_lock);                                      \
+            return -1;                                                                 \
+        }                                                                              \
+    } while (0)
+    RESOLVE(keygen_create, "OH_CryptoSymKeyGenerator_Create");
+    RESOLVE(keygen_convert, "OH_CryptoSymKeyGenerator_Convert");
+    RESOLVE(keygen_destroy, "OH_CryptoSymKeyGenerator_Destroy");
+    RESOLVE(key_destroy, "OH_CryptoSymKey_Destroy");
+    RESOLVE(cipher_create, "OH_CryptoSymCipher_Create");
+    RESOLVE(cipher_init, "OH_CryptoSymCipher_Init");
+    RESOLVE(cipher_update, "OH_CryptoSymCipher_Update");
+    RESOLVE(cipher_final, "OH_CryptoSymCipher_Final");
+    RESOLVE(cipher_destroy, "OH_CryptoSymCipher_Destroy");
+    RESOLVE(params_create, "OH_CryptoSymCipherParams_Create");
+    RESOLVE(params_set, "OH_CryptoSymCipherParams_SetParam");
+    RESOLVE(params_destroy, "OH_CryptoSymCipherParams_Destroy");
+    RESOLVE(free_blob, "OH_Crypto_FreeDataBlob");
+#undef RESOLVE
+    g_crypto.loaded = 1;
+    g_crypto.error[0] = '\0';
+    pthread_mutex_unlock(&g_crypto_lock);
+    return 1;
+}
+
+/* JS 数组（有符号 byte）-> 紧凑字节缓冲 */
+static int js_array_to_bytes(JSContext *ctx, JSValueConst v, unsigned char *out, size_t cap, size_t *out_len) {
+    *out_len = 0;
+    if (JS_IsUndefined(v) || JS_IsNull(v)) return 0;
+    if (!JS_IsArray(ctx, v)) return -1;
+    JSValue len_v = JS_GetPropertyStr(ctx, v, "length");
+    int64_t len = 0;
+    JS_ToInt64(ctx, &len, len_v);
+    JS_FreeValue(ctx, len_v);
+    if (len < 0 || (size_t)len > cap) return -1;
+    for (int64_t i = 0; i < len; i++) {
+        JSValue item = JS_GetPropertyUint32(ctx, v, (uint32_t)i);
+        int32_t b = 0;
+        JS_ToInt32(ctx, &b, item);
+        JS_FreeValue(ctx, item);
+        out[i] = (unsigned char)(b & 0xFF);
+    }
+    *out_len = (size_t)len;
+    return 0;
+}
+
+static JSValue bytes_to_js_array(JSContext *ctx, const unsigned char *data, size_t len) {
+    JSValue arr = JS_NewArray(ctx);
+    if (JS_IsException(arr)) return arr;
+    for (size_t i = 0; i < len; i++) {
+        int v = data[i] > 127 ? (int)data[i] - 256 : (int)data[i];
+        JS_SetPropertyUint32(ctx, arr, (uint32_t)i, JS_NewInt32(ctx, v));
+    }
+    return arr;
+}
+
+static JSValue crypto_throw(JSContext *ctx, const char *name, const char *msg) {
+    JSValue err = JS_NewError(ctx);
+    if (JS_IsException(err)) return JS_EXCEPTION;
+    JS_SetPropertyStr(ctx, err, "name", JS_NewString(ctx, name));
+    JS_SetPropertyStr(ctx, err, "message", JS_NewString(ctx, msg));
+    return JS_Throw(ctx, err);
+}
+
+/* __cryptoInfo() -> {loaded, error} —— 探针/自检用 */
+static JSValue crypto_info_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    (void)argc;
+    (void)argv;
+    int rc = crypto_load();
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "loaded", JS_NewBool(ctx, rc == 1));
+    JS_SetPropertyStr(ctx, o, "error", JS_NewString(ctx, g_crypto.error));
+    JS_SetPropertyStr(ctx, o, "path", JS_NewString(ctx, g_crypto.lib != NULL ? "libohcrypto.so" : ""));
+    return o;
+}
+
+/* transformation -> OH 算法名 + key 算法名。语义见 SymmetricCryptoAndroid.kt */
+static int parse_transformation(const char *transformation, size_t key_len,
+                                char *algo_out, size_t algo_cap,
+                                char *key_algo_out, size_t key_algo_cap,
+                                char *err, size_t err_cap) {
+    char buf[128];
+    snprintf(buf, sizeof(buf), "%s", transformation != NULL ? transformation : "");
+    for (char *p = buf; *p; p++) {
+        if (*p == ' ') { *p = '\0'; break; }  /* "AES/CBC/PKCS5Padding" 之后可能有描述 */
+    }
+    if (strchr(buf, '/') == NULL) {
+        snprintf(buf, sizeof(buf), "%s/ECB/PKCS5Padding", buf);
+    }
+    char *algo = buf;
+    char *mode = strchr(buf, '/');
+    if (mode == NULL) {
+        snprintf(err, err_cap, "invalid transformation: %s", transformation);
+        return -1;
+    }
+    *mode = '\0';
+    mode++;
+    char *pad = strchr(mode, '/');
+    if (pad == NULL) {
+        snprintf(err, err_cap, "invalid transformation: %s", transformation);
+        return -1;
+    }
+    *pad = '\0';
+    pad++;
+
+    const char *key_algo = NULL;
+    unsigned char pad_name[32];
+    if (strcasecmp(algo, "AES") == 0) {
+        if (key_len == 16) key_algo = "AES128";
+        else if (key_len == 24) key_algo = "AES192";
+        else if (key_len == 32) key_algo = "AES256";
+        else {
+            snprintf(err, err_cap, "AES key must be 16/24/32 bytes, got %lu",
+                     (unsigned long)key_len);
+            return -1;
+        }
+    } else if (strcasecmp(algo, "DESede") == 0 || strcasecmp(algo, "TripleDES") == 0 ||
+               strcasecmp(algo, "3DES") == 0) {
+        if (key_len != 24) {
+            snprintf(err, err_cap, "DESede key must be 24 bytes after truncation, got %lu",
+                     (unsigned long)key_len);
+            return -1;
+        }
+        key_algo = "3DES192";
+    } else if (strcasecmp(algo, "DES") == 0) {
+        if (key_len != 8) {
+            snprintf(err, err_cap, "DES key must be 8 bytes after truncation, got %lu",
+                     (unsigned long)key_len);
+            return -1;
+        }
+        key_algo = "3DES192";   /* K|K|K 退化，见 __cipherCreate */
+    } else {
+        snprintf(err, err_cap, "unsupported key algorithm: %s", algo);
+        return -1;
+    }
+
+    if (strcasecmp(pad, "PKCS5Padding") == 0 || strcasecmp(pad, "PKCS7Padding") == 0) {
+        snprintf((char *)pad_name, sizeof(pad_name), "PKCS7");
+    } else if (strcasecmp(pad, "NoPadding") == 0) {
+        snprintf((char *)pad_name, sizeof(pad_name), "NoPadding");
+    } else {
+        snprintf(err, err_cap, "unsupported padding: %s", pad);
+        return -1;
+    }
+    snprintf(algo_out, algo_cap, "%s|%s|%s", key_algo, mode, pad_name);
+    snprintf(key_algo_out, key_algo_cap, "%s", key_algo);
+    return 0;
+}
+
+/* __cipherCreate(transformation, keyArray, ivArray|null) -> id */
+static JSValue cipher_create_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (crypto_load() != 1) {
+        char msg[300];
+        snprintf(msg, sizeof(msg), "crypto unavailable: %s", g_crypto.error);
+        return crypto_throw(ctx, "CryptoUnavailableError", msg);
+    }
+    char *transformation = js_to_cstr(ctx, argc > 0 ? argv[0] : JS_UNDEFINED, "");
+    unsigned char key[64];
+    size_t key_len = 0;
+    if (js_array_to_bytes(ctx, argc > 1 ? argv[1] : JS_UNDEFINED, key, sizeof(key), &key_len) < 0) {
+        free(transformation);
+        return crypto_throw(ctx, "IllegalArgumentException", "key must be a byte array");
+    }
+    unsigned char iv[32];
+    size_t iv_len = 0;
+    if (argc > 2 && js_array_to_bytes(ctx, argv[2], iv, sizeof(iv), &iv_len) < 0) {
+        free(transformation);
+        return crypto_throw(ctx, "IllegalArgumentException", "iv must be a byte array");
+    }
+
+    /* normalizedKey：DES>8 / DESede>24 截断（上游行为） */
+    unsigned char normalized[64];
+    size_t nlen = key_len;
+    memcpy(normalized, key, key_len <= sizeof(normalized) ? key_len : sizeof(normalized));
+    char upper[128];
+    snprintf(upper, sizeof(upper), "%s", transformation);
+    for (char *p = upper; *p; p++) {
+        if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 32);
+    }
+    if (strncmp(upper, "DES/", 4) == 0 && nlen > 8) nlen = 8;
+    if ((strncmp(upper, "DESEDE/", 7) == 0 || strncmp(upper, "TRIPLEDES/", 10) == 0 ||
+         strncmp(upper, "3DES/", 5) == 0) && nlen > 24) nlen = 24;
+
+    char algo[96];
+    char key_algo[16];
+    char err[192];
+    if (parse_transformation(transformation, nlen, algo, sizeof(algo), key_algo, sizeof(key_algo),
+                             err, sizeof(err)) < 0) {
+        free(transformation);
+        return crypto_throw(ctx, "IllegalArgumentException", err);
+    }
+    /* DES -> 3DES 等 key：K|K|K */
+    unsigned char final_key[64];
+    size_t final_len = nlen;
+    memcpy(final_key, normalized, nlen);
+    if (strcasecmp(key_algo, "3DES192") == 0 && nlen == 8) {
+        memcpy(final_key + 8, normalized, 8);
+        memcpy(final_key + 16, normalized, 8);
+        final_len = 24;
+    }
+
+    int slot = -1;
+    for (int i = 0; i < MAX_CIPHERS; i++) {
+        if (!g_ciphers[i].used) { slot = i; break; }
+    }
+    if (slot < 0) {
+        free(transformation);
+        return crypto_throw(ctx, "IllegalStateException", "too many cipher handles");
+    }
+    SymCipherSlot *s = &g_ciphers[slot];
+    memset(s, 0, sizeof(*s));
+    s->used = 1;
+    snprintf(s->algo, sizeof(s->algo), "%s", algo);
+    snprintf(s->key_algo, sizeof(s->key_algo), "%s", key_algo);
+    memcpy(s->key, final_key, final_len);
+    s->key_len = final_len;
+    memcpy(s->iv, iv, iv_len <= sizeof(s->iv) ? iv_len : sizeof(s->iv));
+    s->iv_len = iv_len;
+    free(transformation);
+    return JS_NewInt32(ctx, g_cipher_next + slot);
+}
+
+static SymCipherSlot *cipher_slot_of(int id) {
+    int slot = id - g_cipher_next;
+    if (slot < 0 || slot >= MAX_CIPHERS) return NULL;
+    if (!g_ciphers[slot].used) return NULL;
+    return &g_ciphers[slot];
+}
+
+/* __cipherSetIv(id, ivArray) */
+static JSValue cipher_setiv_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    int32_t id = 0;
+    if (argc > 0) JS_ToInt32(ctx, &id, argv[0]);
+    SymCipherSlot *s = cipher_slot_of(id);
+    if (s == NULL) return crypto_throw(ctx, "IllegalStateException", "unknown cipher handle");
+    unsigned char iv[32];
+    size_t iv_len = 0;
+    if (js_array_to_bytes(ctx, argc > 1 ? argv[1] : JS_UNDEFINED, iv, sizeof(iv), &iv_len) < 0) {
+        return crypto_throw(ctx, "IllegalArgumentException", "iv must be a byte array");
+    }
+    memcpy(s->iv, iv, iv_len <= sizeof(s->iv) ? iv_len : sizeof(s->iv));
+    s->iv_len = iv_len;
+    return JS_UNDEFINED;
+}
+
+/* __cipherFree(id) */
+static JSValue cipher_free_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    int32_t id = 0;
+    if (argc > 0) JS_ToInt32(ctx, &id, argv[0]);
+    SymCipherSlot *s = cipher_slot_of(id);
+    if (s != NULL) s->used = 0;
+    return JS_UNDEFINED;
+}
+
+/* __cipherDo(id, isDecrypt, dataArray) -> byte array */
+static JSValue cipher_do_cfunc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    int32_t id = 0;
+    int32_t decrypt = 0;
+    if (argc > 0) JS_ToInt32(ctx, &id, argv[0]);
+    if (argc > 1) JS_ToInt32(ctx, &decrypt, argv[1]);
+    SymCipherSlot *s = cipher_slot_of(id);
+    if (s == NULL) return crypto_throw(ctx, "IllegalStateException", "unknown cipher handle");
+    if (crypto_load() != 1) {
+        char msg[300];
+        snprintf(msg, sizeof(msg), "crypto unavailable: %s", g_crypto.error);
+        return crypto_throw(ctx, "CryptoUnavailableError", msg);
+    }
+    size_t cap = 64 * 1024 * 1024;
+    unsigned char *in_bytes = (unsigned char *)malloc(cap);
+    if (in_bytes == NULL) return crypto_throw(ctx, "IllegalStateException", "out of memory");
+    size_t in_len = 0;
+    if (js_array_to_bytes(ctx, argc > 2 ? argv[2] : JS_UNDEFINED, in_bytes, cap, &in_len) < 0) {
+        free(in_bytes);
+        return crypto_throw(ctx, "IllegalArgumentException", "data must be a byte array");
+    }
+
+    OH_CryptoSymKeyGenerator *gen = NULL;
+    OH_CryptoSymKey *key = NULL;
+    OH_CryptoSymCipher *cipher = NULL;
+    OH_CryptoSymCipherParams *params = NULL;
+    Crypto_DataBlob key_blob = {s->key, s->key_len};
+    Crypto_DataBlob in_blob = {in_bytes, in_len};
+    Crypto_DataBlob out1 = {NULL, 0};
+    Crypto_DataBlob out2 = {NULL, 0};
+    unsigned char *result = NULL;
+    size_t result_len = 0;
+    char err[256];
+    err[0] = '\0';
+
+    OH_Crypto_ErrCode rc = g_crypto.keygen_create(s->key_algo, &gen);
+    if (rc != CRYPTO_SUCCESS) {
+        snprintf(err, sizeof(err), "OH_CryptoSymKeyGenerator_Create(%s) rc=%d", s->key_algo, (int)rc);
+        goto done;
+    }
+    rc = g_crypto.keygen_convert(gen, &key_blob, &key);
+    if (rc != CRYPTO_SUCCESS) {
+        snprintf(err, sizeof(err), "OH_CryptoSymKeyGenerator_Convert rc=%d", (int)rc);
+        goto done;
+    }
+    rc = g_crypto.cipher_create(s->algo, &cipher);
+    if (rc != CRYPTO_SUCCESS) {
+        snprintf(err, sizeof(err), "OH_CryptoSymCipher_Create(%s) rc=%d (unsupported algorithm)",
+                 s->algo, (int)rc);
+        goto done;
+    }
+    if (s->iv_len > 0 && strstr(s->algo, "ECB") == NULL) {
+        Crypto_DataBlob iv_blob = {s->iv, s->iv_len};
+        rc = g_crypto.params_create(&params);
+        if (rc == CRYPTO_SUCCESS) {
+            rc = g_crypto.params_set(params, CRYPTO_IV_DATABLOB, &iv_blob);
+        }
+        if (rc != CRYPTO_SUCCESS) {
+            snprintf(err, sizeof(err), "cipher params(iv) rc=%d", (int)rc);
+            goto done;
+        }
+    }
+    rc = g_crypto.cipher_init(cipher, decrypt ? CRYPTO_DECRYPT_MODE : CRYPTO_ENCRYPT_MODE, key, params);
+    if (rc != CRYPTO_SUCCESS) {
+        snprintf(err, sizeof(err), "OH_CryptoSymCipher_Init rc=%d", (int)rc);
+        goto done;
+    }
+    rc = g_crypto.cipher_update(cipher, &in_blob, &out1);
+    if (rc != CRYPTO_SUCCESS) {
+        snprintf(err, sizeof(err), "OH_CryptoSymCipher_Update rc=%d", (int)rc);
+        goto done;
+    }
+    rc = g_crypto.cipher_final(cipher, NULL, &out2);
+    if (rc != CRYPTO_SUCCESS) {
+        snprintf(err, sizeof(err), "OH_CryptoSymCipher_Final rc=%d (bad padding or wrong key)", (int)rc);
+        goto done;
+    }
+    result_len = out1.len + out2.len;
+    result = (unsigned char *)malloc(result_len > 0 ? result_len : 1);
+    if (result == NULL) {
+        snprintf(err, sizeof(err), "out of memory");
+        goto done;
+    }
+    if (out1.len > 0) memcpy(result, out1.data, out1.len);
+    if (out2.len > 0) memcpy(result + out1.len, out2.data, out2.len);
+
+done:
+    if (out1.data != NULL) g_crypto.free_blob(&out1);
+    if (out2.data != NULL) g_crypto.free_blob(&out2);
+    if (params != NULL) g_crypto.params_destroy(params);
+    if (cipher != NULL) g_crypto.cipher_destroy(cipher);
+    if (key != NULL) g_crypto.key_destroy(key);
+    if (gen != NULL) g_crypto.keygen_destroy(gen);
+    free(in_bytes);
+    if (err[0] != '\0') {
+        free(result);
+        return crypto_throw(ctx, "GeneralSecurityException", err);
+    }
+    JSValue arr = bytes_to_js_array(ctx, result, result_len);
+    free(result);
+    return arr;
+}
+
 static int install_host_bridge(JSContext *ctx) {
     JSValue global = JS_GetGlobalObject(ctx);
     if (JS_IsException(global)) return -1;
@@ -1065,6 +1627,26 @@ static int install_host_bridge(JSContext *ctx) {
     if (rc >= 0) {
         rc = JS_SetPropertyStr(ctx, global, "__hostStats",
                                JS_NewCFunction(ctx, host_stats_cfunc, "__hostStats", 0));
+    }
+    if (rc >= 0) {
+        rc = JS_SetPropertyStr(ctx, global, "__cryptoInfo",
+                               JS_NewCFunction(ctx, crypto_info_cfunc, "__cryptoInfo", 0));
+    }
+    if (rc >= 0) {
+        rc = JS_SetPropertyStr(ctx, global, "__cipherCreate",
+                               JS_NewCFunction(ctx, cipher_create_cfunc, "__cipherCreate", 3));
+    }
+    if (rc >= 0) {
+        rc = JS_SetPropertyStr(ctx, global, "__cipherSetIv",
+                               JS_NewCFunction(ctx, cipher_setiv_cfunc, "__cipherSetIv", 2));
+    }
+    if (rc >= 0) {
+        rc = JS_SetPropertyStr(ctx, global, "__cipherFree",
+                               JS_NewCFunction(ctx, cipher_free_cfunc, "__cipherFree", 1));
+    }
+    if (rc >= 0) {
+        rc = JS_SetPropertyStr(ctx, global, "__cipherDo",
+                               JS_NewCFunction(ctx, cipher_do_cfunc, "__cipherDo", 3));
     }
     JS_FreeValue(ctx, global);
     return rc < 0 ? -1 : 0;

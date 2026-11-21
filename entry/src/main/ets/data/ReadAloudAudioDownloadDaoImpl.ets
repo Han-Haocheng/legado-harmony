@@ -112,4 +112,15 @@ export class ReadAloudAudioDownloadDaoImpl implements ReadAloudAudioDownloadDao 
       return -1;
     }
   }
+  /** 上游 @Upsert：整行写（Room 的 Upsert = insert-or-update），本端用 INSERT OR REPLACE 等价 */
+  async upsert(item: ReadAloudAudioDownload): Promise<void> {
+    await this.store.executeSql("INSERT OR REPLACE INTO read_aloud_audio_downloads(bookUrl, chapterIndex, title, files, createTime) VALUES(?,?,?,?,?)", [item.bookUrl, item.chapterIndex, item.title, item.files, item.createTime]);
+  }
+
+  /** 上游 vararg 的批量等价 */
+  async upsertAll(items: ReadAloudAudioDownload[]): Promise<void> {
+    for (const item of items) {
+      await this.upsert(item);
+    }
+  }
 }

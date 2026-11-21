@@ -237,6 +237,22 @@
 
 ## 9. 观察到但不属本批文件域的问题（给 Lead）
 
+1. **听书下载表的主键不区分音色 —— 上游事实，照抄，不改**（W4 问的数据一致性问题，已核实）：
+   - 上游 `data/entities/ReadAloudAudioDownload.kt`：`@Entity(primaryKeys = ["bookUrl", "chapterIndex"])`，
+     没有 voice/engine 维度；
+   - 但**文件名**区分音色：`HttpReadAloudService.md5SpeakFileName` =
+     `md5(章节标题) + "_" + md5(sourceKey + "-|-" + speechRate + "-|-" + 句子文本)`，
+     其中 HTTP 的 `sourceKey` = `httpTtsAudioCacheSourceKey(source, voice, emotion)`，含 `voice.id` /
+     `voice.revision` / `speakerId` / emotion / 源 id / 源语速；
+   - 因此「同一章换音色重新下载」的真实行为：**行被 @Upsert 覆盖**（files 只留新音色的清单），
+     旧音色的文件**留在磁盘上成为孤儿**，按章删除删不到它们；
+   - **不会播到旧音频**：播放/下载命中判断是 `ReadAloudAudioStore.downloadedFile(bookUrl, fileName)`，
+     用的是「当前音色 + 当前语速 + 当前标题 + 当前文本」算出来的名字去查文件系统，旧名字永远查不到，
+     查不到就重新合成。
+   - 结论：这是上游既有的「孤儿文件 + 删不彻底」缺陷，不是错播；按复刻纪律保留主键，不擅自加维度。
+     若产品要求「按音色分开下载」，那是上游没有的能力，需要单独决策。
+2. 本端命名已逐项对齐上游（原先少了标题与语速，已修）：`md5(标题) + '_' + md5(sourceKey + '-|-' + rate + '-|-' + 文本)`，
+   朗读缓存与下载区共用同一个名字，故「下载过的章节点朗读直接播」成立。
 1. **`data/dao/ReadAloudAudioDownloadDao.ets` 缺 `upsert`**（上游有 `@Insert(onConflict = REPLACE)`）。
    下载功能写记录要用它；本端在 `ReadAloudAudioStore` 里用 `ReadAloudAudioDownloadStore extends` 显式声明，
    等数据层补该方法即可（一行接口 + 实现）。

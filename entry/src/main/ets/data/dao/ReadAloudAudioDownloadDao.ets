@@ -17,4 +17,8 @@ export interface ReadAloudAudioDownloadDao {
   delete(bookUrl: string, chapterIndex: number): Promise<void>;
   /** 上游 Query：DELETE FROM read_aloud_audio_downloads WHERE bookUrl = :bookUrl；返回 Unit */
   deleteForBook(bookUrl: string): Promise<void>;
+  /** 上游 @Upsert（Room 的 insert-or-update），本端用 INSERT OR REPLACE 等价实现 */
+  upsert(item: ReadAloudAudioDownload): Promise<void>;
+  /** 上游 vararg 的批量等价 */
+  upsertAll(items: ReadAloudAudioDownload[]): Promise<void>;
 }

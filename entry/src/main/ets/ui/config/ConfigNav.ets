@@ -22,6 +22,8 @@ export class ConfigRoutes {
   static readonly TRANSLATION: string = 'settingsTranslation';
   static readonly PRIVATE: string = 'settingsPrivate';
   static readonly LAB: string = 'settingsLabConfig';
+  /** 未移植设置页的占位路由（搜索页点中的未移植项走这里） */
+  static readonly PENDING: string = 'settingsPending';
 }
 
 /** 设置页目录项（一个入口一条，字段对应上游 RouteScreen 的标题/说明/目标） */
@@ -62,11 +64,11 @@ export class ConfigCatalog {
         'ui/config/translation/TranslationConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.LAB, '实验室', '', true,
         'ui/config/labConfig/LabConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.SEARCH, '搜索设置', '', false,
+      new ConfigRouteInfo(ConfigRoutes.SEARCH, '搜索设置', '', true,
         'feature/settings/search/SettingsSearchScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.THEME, '外观', '', true,
         'ui/config/themeConfig/ThemeConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.MANGA, '漫画设置', '', false,
+      new ConfigRouteInfo(ConfigRoutes.MANGA, '漫画设置', '', true,
         'feature/settings/manga/MangaConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置', '管理角色声音池、背景音乐池与角色配音分配', false,
         'ui/book/readaloud 设置页'),
@@ -88,6 +90,9 @@ export class ConfigCatalog {
 export class ConfigNav {
   /** 宿主页面也可用它直接判断/复位设置路由 */
   static readonly KEY_ROUTE: string = 'uiConfigRoute';
+  /** 占位页标题 / 上游文件（搜索页跳未移植页时写入） */
+  private static readonly KEY_PENDING_TITLE: string = 'uiConfigPendingTitle';
+  private static readonly KEY_PENDING_FILE: string = 'uiConfigPendingFile';
   private static readonly KEY_STACK: string = 'uiConfigStack';
 
   static current(): string {
@@ -112,6 +117,23 @@ export class ConfigNav {
     AppStorage.setOrCreate<string[]>(ConfigNav.KEY_STACK, stack);
     AppStorage.setOrCreate<string>(ConfigNav.KEY_ROUTE, prev);
     return true;
+  }
+
+  /** 打开「尚未移植的设置页」占位页：带上页面标题与上游实现文件 */
+  static openPending(title: string, upstreamFile: string): void {
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_PENDING_TITLE, title);
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_PENDING_FILE, upstreamFile);
+    ConfigNav.push(ConfigRoutes.PENDING);
+  }
+
+  static pendingTitle(): string {
+    const title: string | undefined = AppStorage.get<string>(ConfigNav.KEY_PENDING_TITLE);
+    return title === undefined ? '设置' : title;
+  }
+
+  static pendingFile(): string {
+    const file: string | undefined = AppStorage.get<string>(ConfigNav.KEY_PENDING_FILE);
+    return file === undefined ? '（未知上游文件）' : file;
   }
 
   static reset(): void {

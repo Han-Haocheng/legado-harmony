@@ -431,7 +431,7 @@ const OVERRIDES = {
     default: 'default',
     reads: ['compatDsString(PreferKey.readAloudContentSplitMode)', 'compatDsValue(ReadAloudKeys.ReadAloudContentSplitMigrated)', 'compatDsValue(ReadAloudKeys.ReadAloudByPage)'],
     code: (kf, file) => L(
-      '    const storedSplitMode: string = compatDsStringOrNull(prefs, '
+      '    const storedSplitMode: string | null = compatDsStringOrNull(prefs, '
         + kf('PreferKey.readAloudContentSplitMode', file) + ');',
       "    if (storedSplitMode !== null) {",
       '      s.contentSplitMode = storedSplitMode;',

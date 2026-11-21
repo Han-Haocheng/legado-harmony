@@ -18,6 +18,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { HttpTTS } from '../../../../data/entities/HttpTTS';
 import { Logger } from '../../../../utils/AppLog';
+import { md5Encode16 } from '../../../../utils/MD5Utils';
 import { HttpTtsRequest, HttpTtsRequestBuilder, HttpTtsSpeakContext } from '../../../../model/tts/HttpTtsRequest';
 import { HttpTtsEmotionDraft, ReadAloudVoice } from '../../../../model/audio/ReadAloudTypes';
 import { HttpTtsEmotionMapper } from './HttpTtsEmotionMapper';
@@ -62,7 +63,7 @@ export class HttpTtsAudioSynthesizer {
    * 失败时不留半成品（上游 output.delete()）。
    */
   async synthesize(source: HttpTTS, text: string, voice: ReadAloudVoice | null,
-    emotion: string): Promise<HttpTtsAudioResult> {
+    emotion: string, chapterTitle: string = '', speechRate: number = 10): Promise<HttpTtsAudioResult> {
     const result = new HttpTtsAudioResult();
     if (this.cacheDir.length === 0) {
       result.error = '未设置缓存目录';
@@ -75,7 +76,7 @@ export class HttpTtsAudioSynthesizer {
     }
     // 上游缓存文件名 = md5(引擎 + 语速 + 句子文本)：文本必须参与，否则相邻句子会互相覆盖。
     const path: string = this.cacheDir + '/' + HttpTtsAudioSynthesizer.sentenceFileName(
-      source, text, voice, emotion) + '.audio';
+      source, text, voice, emotion, chapterTitle, speechRate) + '.audio';
     const cachedSize: number = HttpTtsAudioSynthesizer.fileSize(path);
     if (cachedSize > 0) {
       result.ok = true;
@@ -238,11 +239,20 @@ export class HttpTtsAudioSynthesizer {
     return HttpTtsAudioSynthesizer.cacheSourceKey(source, voice, emotion) + '|' + text;
   }
 
-  /** 缓存/下载区共用的句子文件名（32 位哈希，无扩展名；上游是 md5 十六进制）。 */
+  /**
+   * 缓存/下载区共用的句子文件名（上游 md5SpeakFileName，逐项照抄：
+   * `md5(章节标题) + "_" + md5(sourceKey + "-|-" + speechRate + "-|-" + 文本)`）。
+   *
+   * 为什么标题必须参与：同一句话在不同章节可能逐字相同（"他点了点头。"），
+   * 只按文本命名会让两章共用一个文件——删掉其中一章会把另一章还在用的文件删掉。
+   * 为什么语速参与：上游缓存名含朗读语速，改语速后旧文件不再命中（会重合成），
+   * 这是「语速变了音频也变了」的显式表达。
+   */
   static sentenceFileName(source: HttpTTS, text: string, voice: ReadAloudVoice | null,
-    emotion: string): string {
-    return HttpTtsAudioSynthesizer.hashKey(
-      HttpTtsAudioSynthesizer.sentenceKey(source, text, voice, emotion));
+    emotion: string, chapterTitle: string, speechRate: number): string {
+    const sourceKey: string = HttpTtsAudioSynthesizer.cacheSourceKey(source, voice, emotion);
+    return md5Encode16(chapterTitle) + '_' +
+      md5Encode16(sourceKey + '-|-' + speechRate.toString() + '-|-' + text);
   }
 
   /** 缓存键（逐字段照抄上游 httpTtsAudioCacheSourceKey，含版本号防串味）。 */
