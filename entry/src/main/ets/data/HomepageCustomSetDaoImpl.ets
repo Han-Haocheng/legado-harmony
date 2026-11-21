@@ -73,7 +73,20 @@ export class HomepageCustomSetDaoImpl implements HomepageCustomSetDao {
   }
 
   async insertAll(sets: HomepageCustomSet[]): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO homepage_custom_sets(id, name, sortOrder) VALUES(?,?,?)", HomepageCustomSetDaoImpl.values(sets));
+    if (sets.length === 0) {
+      return;
+    }
+    // Room 对集合参数按元素展开成多行 VALUES(?,…),(?,…)：占位符与绑定值都跟着长度走。
+    const rows: string[] = [];
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < sets.length; i++) {
+      rows.push('(?,?,?)');
+      const rowValues: relationalStore.ValueType[] = HomepageCustomSetDaoImpl.values(sets[i]);
+      for (let j: number = 0; j < rowValues.length; j++) {
+        args.push(rowValues[j]);
+      }
+    }
+    await this.store.executeSql("INSERT OR REPLACE INTO homepage_custom_sets(id, name, sortOrder) VALUES " + rows.join(', '), args);
   }
 
   /** 行 → 实体：只读结果集里真实存在的列（显式列表查询也可能缺列，缺列保留实体默认值） */

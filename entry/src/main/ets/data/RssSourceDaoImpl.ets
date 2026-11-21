@@ -33,7 +33,17 @@ export class RssSourceDaoImpl implements RssSourceDao {
   }
 
   async getRssSources(sourceUrls: string[]): Promise<RssSource[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from rssSources where sourceUrl in (?)", [sourceUrls]);
+    if (sourceUrls.length === 0) {
+      return [];
+    }
+    // Room 对集合参数按长度展开占位符：in (?, ?, …)；写成单个 ? 再配数组，运行时只匹配第一个值。
+    const placeholders: string[] = [];
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < sourceUrls.length; i++) {
+      placeholders.push('?');
+      args.push(sourceUrls[i]);
+    }
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from rssSources where sourceUrl in (" + placeholders.join(', ') + ")", args);
     try {
       const list: RssSource[] = [];
       while (rs.goToNextRow()) {

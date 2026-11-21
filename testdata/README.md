@@ -2,7 +2,7 @@
 
 > 背景：`harmony/docs/TRANSLATION-AUDIT.md` §8.1 指出，翻译门禁的 golden 与重放脚本原本只在 `.refs/`
 > （被根 `.gitignore` 的 `.*/` 规则排除），生成器 `tools/arkts-port` 已随仓库提供；
-> harmony 没有 `ohosTest`，新克隆无法复跑任何门禁。本目录把 8 个 case 的 golden + 重放脚本 +
+> harmony 没有 `ohosTest`，新克隆无法复跑任何门禁。本目录把 9 个 case 的 golden + 重放脚本 +
 > 必要实现/小语料裁剪入库，保证「golden -> 重放 -> verify-fidelity」这条链可在新克隆上执行。
 
 边界：这是**离线 fixture**，不参与 hvigor 构建，也不是 `ohosTest`；CI 尚未接入。
@@ -19,6 +19,7 @@
 | [`chapterlocator/`](chapterlocator/README.md) | `help/book/BookHelp.kt`（1,147 行，1,011-1,145）+ `StringUtils.kt` | 220 场景 / 1,053 页，48,109 B | 100%（1053/1053），采用版副本 100% | `service/ChapterLocator.ets` |
 | [`htmlformatter/`](htmlformatter/README.md) | `utils/HtmlFormatter.kt`（245）+ `domain/model/TextProjection.kt`（178）+ `utils/TextProjectionExtensions.kt`（80） | 106 场景，164,991 B | `text` + `projection` 各 100%（106/106）；15 场景 fmt 门禁是 NO_ITEMS，已弃用 | `service/epub/{HtmlFormatter,HtmlEntities,HtmlFormatterDependencies,TextProjection,TextProjectionExtensions}.ets` |
 | [`epub-blocknewline/`](epub-blocknewline/README.md) | `model/localBook/EpubFile.kt`（433）+ `LocalBookSemanticHtml.kt`（442）+ jsoup 1.16.2 序列化 | 62 场景（原全量 247），18,759 B | 本目录 62/62；原始全量 247/247，采用版副本 62/62 | `service/epub/{BlockNewline,JsoupEntities}.ets` |
+| [`rss/`](rss/README.md) | `model/rss/{Rss,RssParserByRule,RssParserDefault}.kt`（440）+ `data/entities/Rss*.kt`（约 440）+ `help/source/RssSourceExtensions.kt`（57） | 20 场景 / 342 页，152 KB | **100%（342/342，20/20）** | `model/rss/*.ets`（8）、`data/entities/Rss*.ets`（5）、`ui/rss/**` |
 
 等级来源：`harmony/docs/TRANSLATION-AUDIT.md` §7.1。A = 有 golden、有保真数字、采用版与门禁产物可复核一致；
 B = golden 存在但采用版有已知差异；C = 无有效 golden。

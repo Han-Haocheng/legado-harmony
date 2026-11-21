@@ -81,11 +81,37 @@ export class AiPromptPresetDaoImpl implements AiPromptPresetDao {
   }
 
   async upsertAll(presets: AiPromptPreset[]): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO ai_prompt_presets(id, taskType, name, instruction, enabled, builtIn, sortNumber, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?)", AiPromptPresetDaoImpl.values(presets));
+    if (presets.length === 0) {
+      return;
+    }
+    // Room 对集合参数按元素展开成多行 VALUES(?,…),(?,…)：占位符与绑定值都跟着长度走。
+    const rows: string[] = [];
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < presets.length; i++) {
+      rows.push('(?,?,?,?,?,?,?,?,?)');
+      const rowValues: relationalStore.ValueType[] = AiPromptPresetDaoImpl.values(presets[i]);
+      for (let j: number = 0; j < rowValues.length; j++) {
+        args.push(rowValues[j]);
+      }
+    }
+    await this.store.executeSql("INSERT OR REPLACE INTO ai_prompt_presets(id, taskType, name, instruction, enabled, builtIn, sortNumber, createdAt, updatedAt) VALUES " + rows.join(', '), args);
   }
 
   async upsertAllSync(presets: AiPromptPreset[]): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO ai_prompt_presets(id, taskType, name, instruction, enabled, builtIn, sortNumber, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?)", AiPromptPresetDaoImpl.values(presets));
+    if (presets.length === 0) {
+      return;
+    }
+    // Room 对集合参数按元素展开成多行 VALUES(?,…),(?,…)：占位符与绑定值都跟着长度走。
+    const rows: string[] = [];
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < presets.length; i++) {
+      rows.push('(?,?,?,?,?,?,?,?,?)');
+      const rowValues: relationalStore.ValueType[] = AiPromptPresetDaoImpl.values(presets[i]);
+      for (let j: number = 0; j < rowValues.length; j++) {
+        args.push(rowValues[j]);
+      }
+    }
+    await this.store.executeSql("INSERT OR REPLACE INTO ai_prompt_presets(id, taskType, name, instruction, enabled, builtIn, sortNumber, createdAt, updatedAt) VALUES " + rows.join(', '), args);
   }
 
   async delete(id: string): Promise<void> {

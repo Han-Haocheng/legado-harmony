@@ -87,7 +87,20 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async upsertVoices(voices: ReadAloudVoiceEntity[]): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO read_aloud_voices(id, engineType, engineId, speakerId, displayName, traitsJson, emotionCatalogJson, managedBy, enabled, available, excluded, revision, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", ReadAloudVoiceDaoImpl.valuesReadAloudVoiceEntity(voices));
+    if (voices.length === 0) {
+      return;
+    }
+    // Room 对集合参数按元素展开成多行 VALUES(?,…),(?,…)：占位符与绑定值都跟着长度走。
+    const rows: string[] = [];
+    const args: relationalStore.ValueType[] = [];
+    for (let i: number = 0; i < voices.length; i++) {
+      rows.push('(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      const rowValues: relationalStore.ValueType[] = ReadAloudVoiceDaoImpl.valuesReadAloudVoiceEntity(voices[i]);
+      for (let j: number = 0; j < rowValues.length; j++) {
+        args.push(rowValues[j]);
+      }
+    }
+    await this.store.executeSql("INSERT OR REPLACE INTO read_aloud_voices(id, engineType, engineId, speakerId, displayName, traitsJson, emotionCatalogJson, managedBy, enabled, available, excluded, revision, createdAt, updatedAt) VALUES " + rows.join(', '), args);
   }
 
   async getVoice(id: string): Promise<ReadAloudVoiceEntity | null> {
