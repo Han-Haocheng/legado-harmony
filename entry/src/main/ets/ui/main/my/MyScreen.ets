@@ -50,6 +50,14 @@ export struct MyScreen {
     return host as common.UIAbilityContext;
   }
 
+  /** 按目标状态设置（Toggle 的 onChange 在程序化改 isOn 时也会触发，不能用翻转语义） */
+  private async setWebService(run: boolean): Promise<void> {
+    const message: string = await this.viewModel.setWebService(this.abilityContext(), run);
+    if (message.length > 0) {
+      this.toast(message);
+    }
+  }
+
   private async toggleWebService(): Promise<void> {
     const message: string = await this.viewModel.toggleWebService(this.abilityContext());
     this.uiState = this.viewModel.snapshot();
@@ -100,7 +108,7 @@ export struct MyScreen {
         description: this.webServiceDescription(),
         checked: this.uiState.isWebServiceRun,
         onCheckedChange: (checked: boolean) => {
-          this.toggleWebService();
+          this.setWebService(checked);
         }
       })
 

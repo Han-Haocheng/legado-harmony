@@ -9,6 +9,8 @@ import { BACKUP_SETTING_SPECS } from '../backupConfig/BackupConfigScreen';
 import { TRANSLATION_SETTING_SPECS } from '../translation/TranslationConfigScreen';
 import { LAB_SETTING_SPECS } from '../labConfig/LabConfigScreen';
 import { MANGA_SETTING_SPECS } from '../mangaConfig/MangaConfigScreen';
+import { COVER_SETTING_SPECS } from '../coverConfig/CoverConfigScreen';
+import { BUBBLE_SETTING_SPECS } from '../bubbleConfig/BubbleConfigScreen';
 
 /**
  * 设置搜索索引的聚合点。
@@ -58,6 +60,12 @@ export class SettingsSearchCatalog {
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.MANGA, '漫画设置', 'feature/settings/manga/MangaConfigScreen.kt', true),
         MANGA_SETTING_SPECS),
+      new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.COVER, '封面设置', 'ui/config/coverConfig/CoverConfigScreen.kt', true),
+        COVER_SETTING_SPECS),
+      new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.BUBBLE, '段评气泡', 'ui/config/bubble/BubbleConfigScreen.kt', true),
+        BUBBLE_SETTING_SPECS),
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.LAB, '实验室', 'ui/config/labConfig/LabConfigScreen.kt', true),
         LAB_SETTING_SPECS)

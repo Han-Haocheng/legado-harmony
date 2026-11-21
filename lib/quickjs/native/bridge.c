@@ -1216,7 +1216,11 @@ typedef struct CryptoSyms {
 static CryptoSyms g_crypto;
 static pthread_mutex_t g_crypto_lock = PTHREAD_MUTEX_INITIALIZER;
 
-#define MAX_CIPHERS 32
+/* 句柄表是"参数缓存"，不是活对象表：每次加解密都会新建 OH cipher，
+ * 所以相同 (transformation,key,iv) 直接复用同一个 id。规则通常每个字段建一次
+ * createSymmetricCrypto(...)，复用能把句柄数压到很小。
+ * 表满时回收最久未用的槽位（id 会指向新参数，见文档的说明）。 */
+#define MAX_CIPHERS 256
 typedef struct SymCipherSlot {
     int used;
     char algo[96];        /* OH 算法名，如 "AES128|CBC|PKCS7" */
@@ -1225,10 +1229,12 @@ typedef struct SymCipherSlot {
     size_t key_len;
     unsigned char iv[32];
     size_t iv_len;
+    unsigned long last_used;
 } SymCipherSlot;
 
 static SymCipherSlot g_ciphers[MAX_CIPHERS];
 static int g_cipher_next = 1;
+static unsigned long g_cipher_tick = 0;
 
 static int crypto_load(void) {
     pthread_mutex_lock(&g_crypto_lock);
@@ -1460,17 +1466,38 @@ static JSValue cipher_create_cfunc(JSContext *ctx, JSValueConst this_val, int ar
         final_len = 24;
     }
 
+    g_cipher_tick++;
     int slot = -1;
     for (int i = 0; i < MAX_CIPHERS; i++) {
-        if (!g_ciphers[i].used) { slot = i; break; }
+        SymCipherSlot *cand = &g_ciphers[i];
+        if (!cand->used) { if (slot < 0) slot = i; continue; }
+        /* 相同参数直接复用，避免规则反复建同参数句柄把表撑满 */
+        if (cand->key_len == final_len && cand->iv_len == (iv_len <= sizeof(cand->iv) ? iv_len : 0) &&
+            strcmp(cand->algo, algo) == 0 && memcmp(cand->key, final_key, final_len) == 0 &&
+            memcmp(cand->iv, iv, (iv_len <= sizeof(cand->iv) ? iv_len : 0)) == 0) {
+            cand->last_used = g_cipher_tick;
+            free(transformation);
+            return JS_NewInt32(ctx, g_cipher_next + i);
+        }
+    }
+    if (slot < 0) {
+        /* 表满：回收最久未用的槽位 */
+        unsigned long oldest = (unsigned long)-1;
+        for (int i = 0; i < MAX_CIPHERS; i++) {
+            if (g_ciphers[i].used && g_ciphers[i].last_used < oldest) {
+                oldest = g_ciphers[i].last_used;
+                slot = i;
+            }
+        }
     }
     if (slot < 0) {
         free(transformation);
-        return crypto_throw(ctx, "IllegalStateException", "too many cipher handles");
+        return crypto_throw(ctx, "IllegalStateException", "cipher table exhausted");
     }
     SymCipherSlot *s = &g_ciphers[slot];
     memset(s, 0, sizeof(*s));
     s->used = 1;
+    s->last_used = g_cipher_tick;
     snprintf(s->algo, sizeof(s->algo), "%s", algo);
     snprintf(s->key_algo, sizeof(s->key_algo), "%s", key_algo);
     memcpy(s->key, final_key, final_len);

@@ -22,34 +22,6 @@ export const PENDING_BUCKETS: SettingPageBucket[] = [
         new SettingSpec('aloud.regex_cast_rule', '正则角色管理', '', '正文命中指定文字时，换成别的音色念，或者不念改成放音效'),
     ]),
   new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '封面设置', 'ui/config/coverConfig/CoverConfigScreen.kt', false),
-    [
-        new SettingSpec('cover.only_wifi', '仅 WiFi', '', '仅在 WiFi 下加载网络封面'),
-        new SettingSpec('cover.cover_rule', '封面规则', '', '进入详情页时使用封面规则重新获取封面'),
-        new SettingSpec('cover.use_default_cover', '总是使用默认封面', '', '总是显示默认封面（不显示网络封面）'),
-        new SettingSpec('cover.default_cover', '默认封面', '', ''),
-        new SettingSpec('cover.cover_show_shadow', '显示字体阴影', '', ''),
-        new SettingSpec('cover.cover_show_stroke', '显示字体描边', '', ''),
-        new SettingSpec('cover.default_color', '使用默认字体颜色', '', ''),
-        new SettingSpec('cover.cover_restrict_ratio', '限制封面比例', '', '开启时封面固定 5:7 显示；关闭后搜索、发现与书籍详情页封面按原图宽高比自适应'),
-        new SettingSpec('cover.cover_info_orientation', '封面信息方向', '', ''),
-        new SettingSpec('cover.network_book_badge_setting', '网络书籍角标设置', '网络书籍角标设置', ''),
-        new SettingSpec('cover.text_color.day', '正文', '白天', ''),
-        new SettingSpec('cover.text_shadow_color.day', '阴影', '白天', ''),
-        new SettingSpec('cover.cover_show_name.day', '显示书名', '白天', '封面上显示书名'),
-        new SettingSpec('cover.cover_show_author.day', '显示作者', '白天', '封面上显示作者'),
-        new SettingSpec('cover.text_color.night', '正文', '夜间', ''),
-        new SettingSpec('cover.text_shadow_color.night', '阴影', '夜间', ''),
-        new SettingSpec('cover.cover_show_name.night', '显示书名', '夜间', '封面上显示书名'),
-        new SettingSpec('cover.cover_show_author.night', '显示作者', '夜间', '封面上显示作者'),
-    ]),
-  new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '段评气泡', 'ui/config/bubble/BubbleConfigScreen.kt', false),
-    [
-        new SettingSpec('bubble.bubble_force_software', '强制使用软件气泡', '', '识别正文图片形式的段评入口，并使用当前气泡样式渲染'),
-        new SettingSpec('bubble.bubble_add_manual', '手动创建', '', '以内置气泡为起点改它的 SVG 模板'),
-    ]),
-  new SettingPageBucket(
     new SettingPageInfo(ConfigRoutes.PENDING, 'AI 设置', 'ui/config/ai/AiConfigScreen.kt', false),
     [
         new SettingSpec('ai.ai_new_provider', '新建供应商', '供应商', ''),

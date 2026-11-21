@@ -4,6 +4,8 @@ import { SettingsTheme } from './components/SettingItems';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
 import { BackupConfigScreen } from './backupConfig/BackupConfigScreen';
+import { BubbleConfigScreen } from './bubbleConfig/BubbleConfigScreen';
+import { CoverConfigScreen } from './coverConfig/CoverConfigScreen';
 import { DownloadCacheConfigScreen } from './downloadCacheConfig/DownloadCacheConfigScreen';
 import { LabConfigScreen } from './labConfig/LabConfigScreen';
 import { MangaConfigScreen } from './mangaConfig/MangaConfigScreen';
@@ -74,6 +76,10 @@ export struct ConfigHost {
         OtherConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.DOWNLOAD_CACHE) {
         DownloadCacheConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.COVER) {
+        CoverConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.BUBBLE) {
+        BubbleConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.MANGA) {
         MangaConfigScreen({
           onBack: () => { this.back(); },

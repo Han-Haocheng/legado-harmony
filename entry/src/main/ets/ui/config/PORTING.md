@@ -24,9 +24,25 @@
   搜索页通过 `search/SettingsSearchCatalog.ets` 聚合。**新增设置项只改该屏的 spec 数组**，不要再手写第二份索引。
 - 未移植页：`search/PendingSpecs.ets` 的 `PENDING_BUCKETS`（10 页 / 82 项，从上游 catalog + zh 文案生成），
   该页移植时把它的 bucket 删掉、清单搬进新屏文件。
-- 当前索引量：已移植页 134 项（阅读 42 / 漫画 29 / 高级 25 / 下载缓存 12 / 外观 10 / 备份 9 / 翻译 4 / 实验室 3）
-  + 未移植页 54 项 = 188 条。
+- 当前索引量：已移植页 154 项（阅读 42 / 漫画 29 / 高级 25 / 封面 18 / 下载缓存 12 / 外观 10 / 备份 9 /
+  翻译 4 / 实验室 3 / 段评气泡 2）+ 未移植页 34 项（7 页：朗读、AI、隐私、章节梗概、提示词、自定义颜色、主题管理）= 188 条。
 - 跳转：已移植页 → 直接查该路由；未移植页 → `ConfigNav.openPending(title, upstreamFile)` → 占位页显示上游路径。
+
+## 0.05.1 移植检查清单（每张设置页开工前过一遍，踩过的坑都在这）
+
+1. **文案位置**：先 `ls app/src/main/res/values-zh-rCN/`，别只 grep `strings.xml`——有些页的文案在**同名 xml** 里
+   （漫画在 `manga_config.xml`，搜索页关键词在 `settings_search.xml`，多栏布局在 `multi_pane.xml`）。
+   取不到中文时按「英文兜底 → 都不入索引」处理，**不许编**。
+2. **取值表 / 常量**：下拉的 value 一律去上游查常量文件（例：`MangaScrollMode`、`MangaDoublePageMode`、
+   `NavigationAnimationStyle`），不要按 label 顺序猜；上游用 `labels.indices` 的才是 0-based。
+3. **可空字段**：W6 的设置模型里有 `string | null`（`defaultBookTreeUri`、`backupPath`、`ttsEngine` 等），
+   直接喂给 @Prop 会编译失败，进 UI 前统一 `?? ''`。
+4. **组件属性名**：`@Prop` 不能与 ArkUI `CustomComponent` 基类同名（`enabled` 已踩过 → 改名 `switchEnabled`），
+   新组件上屏前对着 `.ohos-sdk/*/ets/component/common.d.ts` 自查。
+5. **门禁两个都跑**：`reachability-probe` 抓不到基类属性冲突与部分类型错误，`lint-arkts`（普通构建路径）才抓得到。
+6. **跨实体字段**：一页可能同时改多个设置实体（漫画页的预下载属于 ReadSettings，不是 MangaSettings），
+   按上游 intent 去的 gateway 写，别顺手塞进当前页实体。
+7. **有条件显示的段**：逐个抄上游 `if (...)`，条件字段本身也要取对（`isWebtoon`/`isHorizontal` 由 scrollMode 推）。
 
 ## 0.06 待补 zh 文案（不编，缺就先用英文或先不入索引）
 
@@ -63,6 +79,10 @@
     打开「音量键翻页」→ 出现「反转音量键」；打开「墨水屏模式」→ 出现「墨水屏阈值」且「灰度模式」自动关掉（反之亦然）；
     打开「自动离线缓存」→ 出现共用提示与两个预下载滑杆，滑杆写的是**阅读设置**的 preDownloadNum（可与阅读页互相印证）；
     「下载与缓存」→ 跳到下载缓存页并可返回。
+11. **封面页**：颜色四行（白天/夜间 · 正文/阴影）显示 `#AARRGGBB` 当前值、点击只提示不崩；
+    「封面规则」「默认封面」两行点击提示未移植；角标下拉四选一写入后重进页面仍是所选值。
+12. **气泡页**：空状态文案可见（不显示假的气泡包行）；「强制使用软件气泡」切换后重进仍是新值；
+    「模板占位符」点开/收起能看到含 `${num}`/`${color}` 字面量的说明；「手动创建」点击提示依赖未移植。
 
 ## 1. 上游 → 本端 对照表（按目录）
 
@@ -81,8 +101,9 @@
 | `ui/config/themeManage/ThemeManageScreen.kt` (331) + `EditThemeSheet` (403) | — | 未移植 |
 | `ui/config/customTheme/CustomThemeScreen.kt` (282) | — | 未移植 |
 | `ui/config/backupConfig/BackupConfigScreen.kt` (578) + `BackupRestoreOptionSheets` (70) | `backupConfig/BackupConfigScreen.ets` | **卡②（WebDav 设置段）已落**：5 个输入 + 测试连接(TODO) + 4 个开关/下拉 共 10 项；「备份与恢复」组等 W4 的 service/backup 与 SAF，见 §5 |
-| `ui/config/coverConfig/CoverConfigScreen.kt` (410) + `CoverAlbumManageScreen` (449) + `CoverAlbumSelectSheet` (164) + `CoverRuleConfigSheet` (83) | — | 未移植（`SettingsGateways.cover` 已可用） |
-| `ui/config/bubble/BubbleConfigScreen.kt` (577) + `RouteScreen` (64) + `BubblePreviewCache` (111) | — | 未移植（依赖 help/config/BubblePackageManager） |
+| `ui/config/coverConfig/CoverConfigScreen.kt` (573) | `coverConfig/CoverConfigScreen.ets` | **卡⑤ 已落**：18 项全对齐（无标题组 8 项 / 封面信息方向 / 网络书籍角标 4 选 / 白天 4 项 / 夜间 4 项）；颜色 4 项只读展示当前值（取色器未移植），封面规则与默认封面（相册）两行留占位 |
+| `CoverAlbumManageScreen` (449) + `CoverAlbumSelectSheet` (164) + `CoverRuleConfigSheet` (83) | — | 未移植（相册数据层与规则引擎未接，本页对应行点击如实提示） |
+| `ui/config/bubble/BubbleConfigScreen.kt` (577) + `RouteScreen` (64) + `BubblePreviewCache` (111) | `bubbleConfig/BubbleConfigScreen.ets` | **卡⑥ 部分落地（按能渲染的部分）**：说明文案 / 强制使用软件气泡开关（ReadSettings.forceSoftwareParagraphBubble，与上游 BubbleSettings 同源）/ 空状态 / 手动创建（占位）/ 模板占位符帮助；包列表、应用·编辑·导出·删除·导入、缩略图全部依赖 `BubblePackageManager`(513) 未移植 → 不渲染、不编造 |
 | `ui/config/privateConfig/PrivateConfigScreen.kt` (287) + `RouteScreen` (138) | — | 未移植（`SettingsGateways.privateAccess` 已可用，密码/生物识别能力缺） |
 | `ui/config/ai/AiConfigScreen.kt` (214) + `AiProviderEditScreen` (552) + `AiModelEditScreen` (259) + `prompt/AiPromptConfigScreen` (181) + `summary/AiSummaryConfigScreen` (197) | — | 未移植（5 页） |
 | `ui/config/importBookConfig/ImportBookConfig.kt` (14) | — | 配置门面，非界面 |

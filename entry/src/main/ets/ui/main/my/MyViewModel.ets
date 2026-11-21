@@ -124,6 +124,38 @@ export class MyViewModel {
     }
   }
 
+  /**
+   * 按目标状态设置 Web 服务（幂等）。
+   *
+   * 为什么不用 toggle：ArkUI 的 Toggle 在 isOn 被**程序化改变**时也会触发 onChange，
+   * 而 toggle 语义（"当前是开就关"）会在这种回调里把状态翻回去，形成
+   * start→stop→start 的紧循环（真机实测每 17ms 一轮，服务完全不可用）。
+   * 所以这里必须按传入的目标值设置，不读当前状态做翻转。
+   */
+  async setWebService(context: common.UIAbilityContext | undefined, run: boolean): Promise<string> {
+    try {
+      if (!run) {
+        const stopped: WebServiceStatus = await WebService.stop();
+        this.state.isWebServiceRun = stopped.running;
+        this.state.webServiceAddress = stopped.address;
+        return 'Web 服务已停止';
+      }
+      if (this.state.isWebServiceRun) {
+        return '';   // 已经是开，不重复启动
+      }
+      if (context === undefined) {
+        return '未获取到应用上下文';
+      }
+      const started: WebServiceStatus = await WebService.start(context);
+      this.state.isWebServiceRun = started.running;
+      this.state.webServiceAddress = started.address;
+      return started.running ? 'Web 服务已启动' : started.message;
+    } catch (err) {
+      Logger.error('setWebService failed: ' + JSON.stringify(err));
+      return '操作失败';
+    }
+  }
+
   /** 上游 onIntent(StartWebService)：权限授予后直接启动，不再走开/关判断 */
   async startWebService(context: common.UIAbilityContext | undefined): Promise<string> {
     try {

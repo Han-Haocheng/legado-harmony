@@ -49,28 +49,28 @@ export class RssParserDefault {
     while (eventType !== XML_END_DOCUMENT) {
       if (eventType === XML_START_TAG) {
         const name: string | null = xmlPullParser.getName();
-        if (name !== null && name.toLowerCase() === RSS_ITEM) {
+        if (RssParserDefault.nameEquals(name, RSS_ITEM)) {
           insideItem = true;
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_TITLE) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_TITLE)) {
           if (insideItem) {
             currentArticle.title = xmlPullParser.nextText().trim();
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_LINK) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_LINK)) {
           if (insideItem) {
             currentArticle.link = xmlPullParser.nextText().trim();
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_THUMBNAIL) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_THUMBNAIL)) {
           if (insideItem) {
             currentArticle.image = xmlPullParser.getAttributeValue(null, RSS_ITEM_URL);
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_ENCLOSURE) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_ENCLOSURE)) {
           if (insideItem) {
             const type: string | null = xmlPullParser.getAttributeValue(null, RSS_ITEM_TYPE);
             if (type !== null && type.indexOf('image/') >= 0) {
               currentArticle.image = xmlPullParser.getAttributeValue(null, RSS_ITEM_URL);
             }
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_DESCRIPTION) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_DESCRIPTION)) {
           if (insideItem) {
             const description: string = xmlPullParser.nextText();
             currentArticle.description = description.trim();
@@ -78,7 +78,7 @@ export class RssParserDefault {
               currentArticle.image = RssParserDefault.getImageUrl(description);
             }
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_CONTENT) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_CONTENT)) {
           if (insideItem) {
             const content: string = xmlPullParser.nextText().trim();
             currentArticle.content = content;
@@ -86,7 +86,7 @@ export class RssParserDefault {
               currentArticle.image = RssParserDefault.getImageUrl(content);
             }
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_PUB_DATE) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_PUB_DATE)) {
           if (insideItem) {
             const nextTokenType: number = xmlPullParser.next();
             if (nextTokenType === XML_TEXT) {
@@ -94,17 +94,15 @@ export class RssParserDefault {
               currentArticle.pubDate = text === null ? '' : text.trim();
             }
             // 跳过，以便在 'tag' 标签内找到日期（上游 continue@loop：不刷新 eventType）
-            eventType = XML_START_TAG;
             continue;
           }
-        } else if (name !== null && name.toLowerCase() === RSS_ITEM_TIME) {
+        } else if (RssParserDefault.nameEquals(name, RSS_ITEM_TIME)) {
           if (insideItem) {
             currentArticle.pubDate = xmlPullParser.nextText();
           }
         }
       } else if (eventType === XML_END_TAG) {
-        const name: string | null = xmlPullParser.getName();
-        if (name !== null && name.toLowerCase() === 'item') {
+        if (RssParserDefault.nameEquals(xmlPullParser.getName(), RSS_ITEM)) {
           // item 解析完成
           insideItem = false;
           currentArticle.origin = sourceUrl;
@@ -133,6 +131,18 @@ export class RssParserDefault {
     result.articles = articleList;
     result.nextUrl = null;
     return result;
+  }
+
+  /**
+   * Kotlin 的 `name.equals(constName, ignoreCase = true)`：Kotlin 里是 String? 的扩展函数，
+   * name 为 null 时返回 false（不抛 NPE）。RssXmlPull 在 TEXT 事件上 getName() 返回 null，
+   * 上游正是靠这一点走出 pubDate 的 continue@loop 分支。
+   */
+  private static nameEquals(name: string | null, constName: string): boolean {
+    if (name === null || name === undefined) {
+      return false;
+    }
+    return name.toLowerCase() === constName.toLowerCase();
   }
 
   /**

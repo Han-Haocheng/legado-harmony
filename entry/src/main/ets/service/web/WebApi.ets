@@ -6,6 +6,7 @@ import { BookChapter } from '../../data/entities/BookChapter';
 import { readableCount } from '../ChapterOrder';
 import { Logger } from '../../utils/AppLog';
 import { HttpRequest, HttpResponse } from '../../web/HttpServer';
+import { BookSource } from "../../data/entities/BookSource";
 
 /** 静态资源在 rawfile 里的根目录，见 entry/src/main/resources/rawfile/web/ */
 const RAW_PREFIX: string = 'web/';
@@ -82,6 +83,20 @@ class BookSourceListJson {
   supported: boolean = false;
   message: string = '';
   sources: Object[] = [];
+}
+
+/** BookSource → 对外 JSON（字段名对齐上游 web 接口） */
+function toBookSourceJson(source: BookSource): Object {
+  const row: Record<string, string | number | boolean> = {
+    'bookSourceUrl': source.bookSourceUrl,
+    'bookSourceName': source.bookSourceName,
+    'bookSourceGroup': source.bookSourceGroup ?? '',
+    'bookSourceType': source.bookSourceType,
+    'enabled': source.enabled,
+    'customOrder': source.customOrder,
+    'enabledExplore': source.enabledExplore,
+  };
+  return row;
 }
 
 function nullable(text: string | null): string {
@@ -321,10 +336,13 @@ export class WebApi {
       return HttpResponse.json(200, JSON.stringify(single[0]));
     }
     if (path === '/api/bookSource') {
+      // 书源表已实现（data/repository/BookSourceRepository）：这里返回真实数据，
+      // 不再用早期阶段的「暂未实现」占位——那会让 Web 前端误判能力边界。
+      const sources: BookSource[] = await AppModule.bookSources.getAll();
       const payload: BookSourceListJson = new BookSourceListJson();
-      payload.supported = false;
-      payload.message = '鸿蒙端暂未实现书源表：当前只有本地书（TXT/EPUB），书源导入与编辑尚未移植';
-      payload.sources = [];
+      payload.supported = true;
+      payload.message = '';
+      payload.sources = sources.map((source: BookSource) => toBookSourceJson(source));
       return HttpResponse.json(200, JSON.stringify(payload));
     }
     return failJson(404, '未知接口: ' + path);
