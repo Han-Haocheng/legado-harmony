@@ -20,9 +20,9 @@ include_directories(${NATIVERENDER_ROOT_PATH}
                     ${NATIVERENDER_ROOT_PATH}/include
                     ${NATIVERENDER_ROOT_PATH}/include/${LIBKN_ABI_DIR})
 
-set(COMPOSE_MODULE_PATH ${MODULE_ROOT_PATH}/oh_modules/@cpf-kmp-cmp/compose)
-list(APPEND CMAKE_PREFIX_PATH ${COMPOSE_MODULE_PATH})
-find_package(compose REQUIRED CONFIG)
+# compose::skikobridge 由 hvigor 依据 entry/libs/compose.har 注入（见上方 PACKAGE_FIND_FILE 的
+# summary.cmake）。此前用 find_package(compose CONFIG) 指向 HAR 目录是无效接线——HAR 不带
+# cmake config，find_package 必然失败；与 harmony/kmp 的 app-shell 接线方式对齐。
 
 add_library(entry SHARED napi_init.cpp)
 
