@@ -1,0 +1,37 @@
+# S 档切片循环流程（派单必须内联这份）
+
+用途：给实施子代理的**逐步骤循环**。技能给的是编排原则，不是可直接执行的循环；派单时把这份原文贴进 prompt，
+并把每条判据改成该切片的具体数字。
+
+## 循环（一轮 = 一个切片；每步失败都回到指定上游步，不许跳步）
+
+| 步 | 动作 | 命令要点 | 判据 | 失败回退 |
+|---|---|---|---|---|
+| 0 | 加载技能 | `skill` name=`apk2hap` | 读完再动手 | — |
+| 1 | 判栈 | `port --src <repo> --stages analyze` | exit 0，且读 `out/logs/stack-gate.json` 的 blockers | exit 2/5/6 直接回报 blocked |
+| 2 | 环境预检 | `doctor --project <harmony> --sdk … --hvigor …` | 无 FAIL | FAIL 先修环境 |
+| 3 | 最小闭包 | `extract-closure --root <repo> --entry <file> --out … --minimal-closure --json` | `closureMode=minimal`，files 为个位数 | 文件数暴涨 = 漏 flag，重跑 |
+| 4 | 边界 stub | kotlinc 编译 → 按未解析符号补 stub → 再编译 | 0 处未解析；stub 只经 `--manual-extractions` 内联 content | 编译错误未收敛：起看是不是把 stub 预置进了闭包（会 exit 2） |
+| 5 | harness | 写 `Main.kt`，输出 `[{scenario,pages:[{text}]}]` | ≥8 个确定性场景，无时间戳/随机/绝对路径 | — |
+| 6 | golden | `gen-golden --lang jvm --src <闭包> --main <闭包>/Main.kt --manual-extractions <json> --out <out>` | exit 0、`stable=true`、`runs=2` | 不稳 → 回 5 去随机化/排序 |
+| 7 | TS 转写 | 写 `src/store.ts` + `src/replay.ts`（禁 any/unknown/as const/globalThis） | 类型显式、场景与 harness 一一对应 | — |
+| 8 | 重放 | `node --experimental-strip-types replay.ts > actual.json` | JSON 数组、场景数一致 | 结构不符 → 回 7 |
+| 9 | 保真 | `verify-fidelity --golden … --actual … --json` | `fidelityPct=100`、`missingScenarios=0` | 不过 → 回 7，带 scenario 与 DIFF 项；**禁止改 golden 迁就** |
+| 10 | 适配 | 仅 `src/store-only/`：`adapt-arkts --fail-on-residual` | exit 0、残留 0 | 残留 → 回 7 按 residuals 修结构 |
+| 11 | diff 记录 | `diff-gate --before <ts> --after <ets> --json` | 记录 typeOnly/importPath/needsReview，不阻断 | — |
+| 12 | 落盘 | `cases/<id>/`：case.json、prepare.mjs、README（含 sha256 与证据边界）、harness/、stubs/、src/、golden、actual | README 必须写明「golden 基于 stub，不等于与原 Android 实现等价」 | — |
+| 13 | 自验 | `case.ts --case <id> --refs <legado>/.refs --json` | `pass=true`、`counts={pass:5,warn:0,fail:0,skip:0}` | 任一 stage FAIL → 回对应步 |
+| 14 | 回报 | 按 R/D/E/F/K 骨架 ≤12 行 | 带 case.ts 判据、fidelity、adapt 残留、golden sha256 前 12 位 | — |
+
+## 铁律（违反即返工）
+
+1. **不按技能走 = 返工**：本表即技能 L1b/L2a/L2d/L6 的执行化，技能与本表冲突时以技能为准并立即回报。
+2. **禁止 git 写**（add/commit/push/checkout 全禁），只写自己的 `.refs/b1/<id>/` 与 `cases/<id>/`。
+3. 不碰 `harmony/`、不碰别人的 case、不改工具源码（`cli/`、`src/`、`rules/` 只读）。
+4. 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc。
+5. 卡 30 分钟无进展 → `blocked` 回报，不硬试、不改判据。
+
+## 为什么需要这份表
+
+实测两轮：只给技能名，子代理不加载技能；只给技能要点，子代理仍会跳步（例如直接跑 TS 而不产 golden，或把 harness 喂给 adapt 导致假红）。
+把循环写成 15 行可勾选表后，才能在回报里逐条核对。
