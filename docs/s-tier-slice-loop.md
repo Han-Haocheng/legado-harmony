@@ -23,7 +23,7 @@
 | 9 | 保真 | `verify-fidelity --golden … --actual … --json` | `fidelityPct=100`、`missingScenarios=0` | 不过 → 回 7，带 scenario 与 DIFF 项；**禁止改 golden 迁就** |
 | 10 | 适配 | 仅 `src/store-only/`：`adapt-arkts --fail-on-residual` | exit 0、残留 0；**`unknown` 与 `any` 同样算硬残留**（实测 rss-repository 有 6 处 `any-unknown`，Flow 透传这种"只转发不消费"的返回值也必须给具体类型） | 残留 → 回 7 按 residuals 修结构 |
 | 11 | diff 记录 | `diff-gate --before <ts> --after <ets> --json` | 记录 typeOnly/importPath/needsReview，不阻断 | — |
-| 10b | 产品接入（可选） | 四类 ArkTS 错误按 `harmony/docs/facts/arkts-rewrite-playbook.md` 改（27 条 = 3 种变换，通常 1 轮探针到 0）；用 `reachability-probe --include-oh-modules` 验收，**不要用 `lint-arkts`**：孤儿 `.ets` 不被 lint 编译（实测同一文件 lint 0 ERROR / reach 27 ERROR），fail-open 会把错误全遮住 | reach 内 `arktsErrors=0` 且 `fileCount` 只含新文件（对既有 647 文件零回归） | 拿 lint 绿当证据 → 上线即红 |
+| 10b | 产品接入（可选） | 四类 ArkTS 错误按 `harmony/docs/facts/arkts-rewrite-playbook.md` 改（27 条 = 3 种变换，通常 1 轮探针到 0）；用 `reachability-probe --include-oh-modules` 验收，判据是 **`arktsErrors === 0`**（不要只看 `rules` 分桶是否为空——未具名编译错误 `rule="?"` 不计入分桶，会假绿），**不要用 `lint-arkts`**：孤儿 `.ets` 不被 lint 编译（实测同一文件 lint 0 ERROR / reach 27 ERROR），fail-open 会把错误全遮住 | reach 内 `arktsErrors=0` 且 `fileCount` 只含新文件（对既有 647 文件零回归） | 拿 lint 绿当证据 → 上线即红 |
 | 11b | 转写面裁定 | 允许**闭包子集转写**：只转被测主体真正消费的声明，闭包里其余（分页/几何/渲染模型）不转，但必须在 README 写「转写面（重要）」小节，逐条列出未转文件与理由，且不得宣称它们有 golden 覆盖 | 转写面已声明；未转部分不计入完成度 | 全闭包硬转 → 产生大量无 golden 覆盖的未验证代码，反而降低可信度 |
 | 12 | 落盘 | `cases/<id>/`：case.json、prepare.mjs、README（含 sha256 与证据边界）、harness/、stubs/、src/、golden、actual | README 必须写明「golden 基于 stub，不等于与原 Android 实现等价」 | — |
 | 13 | 自验 | `case.ts --case <id> --refs <legado>/.refs --json` | `pass=true`；`counts` 里 fail/skip 必须为 0（stage 数可为 5，也可自行加 diff 变 6，如 default-manga-reader-session） | 任一 stage FAIL → 回对应步 |
