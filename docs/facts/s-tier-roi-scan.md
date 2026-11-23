@@ -77,3 +77,18 @@ node cli/triage-boundary.ts --root <legado> --closure-size --json   # 拿 closur
 ```
 
 原始表：`.refs/roi/table.tsv`（列：closureFiles / autoLines / manualPoints / 路径）。
+
+## 实测反例：初值系数会否掉全部纯 Kotlin 切片（2026-11-23）
+
+| 切片 | closureFiles | autoLines | harnessLines | stubCount | manualPoints | setupCost | ROI |
+|---|---|---|---|---|---|---|---|
+| `concurrent-rate-limiter`（新做） | 5 | **0** | 177 | 3 | 6 | **327** | ✗ |
+| `cache-download-state-store`（已入库样板） | 2 | **27** | 98 | 1 | 9 | **253** | ✗ |
+
+两条独立样本都不通过，且原因相同：`autoLines` 只在命中 Android 等价映射时计数，纯 Kotlin 逻辑全部落 `agent` 槽（rate-limiter 唯一 androidApi `ConcurrentHashMap` 还是 unmapped），于是 `autoLines` 结构性为 0–27，而 `setupCost` 下限由 `15×manualPoints + harnessLines` 撑到 250+。
+
+**裁决（本项目侧）**：不改判据、不改 golden；产物按"人工/语义转写"记账，`ROI 未通过` 如实写进 README。
+
+**建议上游（issue #24）**：
+1. `decision-rules` 已写「系数是初值，首跑后校准」，但没给校准流程；建议补一条：首跑 N≥3 切片后，用实测 `harnessLines/stubCount` 中位数重定标，并把 `autoLines` 扩为「含 agent 槽里可机械化的 import/调用行」。
+2. 报告里把 `autoLines=0` 与「映射未命中（unmapped）」区分开，否则读者会以为切片不含可自动化内容，而实际是映射表没覆盖 `ConcurrentHashMap`/`synchronized`/`delay`/`currentTimeMillis` 这一族。
