@@ -12,7 +12,7 @@
 | 2 | 环境预检 | `doctor --project <harmony> --sdk … --hvigor …` | 无 FAIL | FAIL 先修环境 |
 | 3 | 最小闭包 | `extract-closure --root <repo>/app --entry <app 内相对路径> --out … --json`（**默认缩根到 app/**，工具自己的 `cases/*/stubs` 就不会进闭包；但**缩根看不见跨模块**——闭包路径前缀变成 `src/main/...`，`:modules:book` / `:modules:rhino` 的符号缺失，此时必须回退 `--root <repo>` + 3b 清理。实测两法差异见 `rule-big-data-help` 的 README）（**默认即 minimal**；`--minimal-closure` 已废弃，需显式口径时用 `--closure-mode <minimal\|package-complete\|full>`） | `closureMode=minimal`，files 为个位数 | 文件数暴涨 = 误用 package-complete/full，重跑 |
 | 3b | 去污染 | 工具实体化在 `--root` 内时闭包会收进自己 `cases/*/stubs`（#22）。**优先缩根** `--root <repo>/app`；否则 `rm -rf` 闭包内 `tools/` 并在 README 记一行 | 闭包内不含 `tools/` | 否则重复声明、规模虚高 |
-| 4 | 边界 stub | kotlinc 编译 → 按未解析符号补 stub → 再编译 | 0 处未解析；stub 只经 `--manual-extractions` 内联 content | 编译错误未收敛：起看是不是把 stub 预置进了闭包（会 exit 2） |
+| 4 | 边界 stub | kotlinc 编译 → 按未解析符号补 stub → 再编译；**注解类 import（`androidx.room.Entity`/`ColumnInfo`、`androidx.annotation.Keep`）优先用 `--manual-extractions.replacements` 机械剥离，不要 stub 注解**（否则虚增 stubCount，直接顶高 ROI 的 `20×stub`） | 0 处未解析；stub 只经 `--manual-extractions` 内联 content | 编译错误未收敛：起看是不是把 stub 预置进了闭包（会 exit 2） |
 | 5 | harness | 写 `Main.kt`，输出 `[{scenario,pages:[{text}]}]` | ≥8 个确定性场景，无时间戳/随机/绝对路径 | — |
 | 6 | golden | `gen-golden --lang jvm --src <闭包> --main <闭包>/Main.kt --manual-extractions <json> --out <out>` | exit 0、`stable=true`、`runs=2` | 不稳 → 回 5 去随机化/排序 |
 | 7 | TS 转写 | 写 `src/store.ts` + `src/replay.ts`（禁 any/unknown/as const/globalThis） | 类型显式、场景与 harness 一一对应 | — |
