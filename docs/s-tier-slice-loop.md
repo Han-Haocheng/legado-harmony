@@ -10,13 +10,13 @@
 | 0 | 加载技能 | `skill` name=`apk2hap` | 读完再动手 | — |
 | 1 | 判栈 | `port --src <repo> --stages analyze` | exit 0，且读 `out/logs/stack-gate.json` 的 blockers | exit 2/5/6 直接回报 blocked |
 | 2 | 环境预检 | `doctor --project <harmony> --sdk … --hvigor …` | 无 FAIL | FAIL 先修环境 |
-| 3 | 最小闭包 | `extract-closure --root <repo> --entry <file> --out … --json`（**默认即 minimal**；`--minimal-closure` 已废弃，需显式口径时用 `--closure-mode <minimal\|package-complete\|full>`） | `closureMode=minimal`，files 为个位数 | 文件数暴涨 = 误用 package-complete/full，重跑 |
+| 3 | 最小闭包 | `extract-closure --root <repo>/app --entry <app 内相对路径> --out … --json`（**默认缩根到 app/**；否则工具自己的 `cases/*/stubs` 会进闭包，#22 已复现 4 次。`--root <repo>` 仅在需要跨模块时用）（**默认即 minimal**；`--minimal-closure` 已废弃，需显式口径时用 `--closure-mode <minimal\|package-complete\|full>`） | `closureMode=minimal`，files 为个位数 | 文件数暴涨 = 误用 package-complete/full，重跑 |
 | 3b | 去污染 | 工具实体化在 `--root` 内时闭包会收进自己 `cases/*/stubs`（#22）。**优先缩根** `--root <repo>/app`；否则 `rm -rf` 闭包内 `tools/` 并在 README 记一行 | 闭包内不含 `tools/` | 否则重复声明、规模虚高 |
 | 4 | 边界 stub | kotlinc 编译 → 按未解析符号补 stub → 再编译 | 0 处未解析；stub 只经 `--manual-extractions` 内联 content | 编译错误未收敛：起看是不是把 stub 预置进了闭包（会 exit 2） |
 | 5 | harness | 写 `Main.kt`，输出 `[{scenario,pages:[{text}]}]` | ≥8 个确定性场景，无时间戳/随机/绝对路径 | — |
 | 6 | golden | `gen-golden --lang jvm --src <闭包> --main <闭包>/Main.kt --manual-extractions <json> --out <out>` | exit 0、`stable=true`、`runs=2` | 不稳 → 回 5 去随机化/排序 |
 | 7 | TS 转写 | 写 `src/store.ts` + `src/replay.ts`（禁 any/unknown/as const/globalThis） | 类型显式、场景与 harness 一一对应 | — |
-| 8 | 重放 | `node --experimental-strip-types replay.ts > actual.json` | JSON 数组、场景数一致 | 结构不符 → 回 7 |
+| 8 | 重放 | `node --experimental-strip-types replay.ts > actual.json` | JSON 数组、场景数一致；**同一 scenario 必须往同一个 pages 里追加**（每 rec 新建 scenario 会被拆散，实测 fidelity 从 100% 掉到 35%） | 场景被拆散 → 回 7 改 replay 的分组写法 |
 | 9 | 保真 | `verify-fidelity --golden … --actual … --json` | `fidelityPct=100`、`missingScenarios=0` | 不过 → 回 7，带 scenario 与 DIFF 项；**禁止改 golden 迁就** |
 | 10 | 适配 | 仅 `src/store-only/`：`adapt-arkts --fail-on-residual` | exit 0、残留 0 | 残留 → 回 7 按 residuals 修结构 |
 | 11 | diff 记录 | `diff-gate --before <ts> --after <ets> --json` | 记录 typeOnly/importPath/needsReview，不阻断 | — |
