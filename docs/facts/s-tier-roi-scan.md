@@ -92,3 +92,11 @@ node cli/triage-boundary.ts --root <legado> --closure-size --json   # 拿 closur
 **建议上游（issue #24）**：
 1. `decision-rules` 已写「系数是初值，首跑后校准」，但没给校准流程；建议补一条：首跑 N≥3 切片后，用实测 `harnessLines/stubCount` 中位数重定标，并把 `autoLines` 扩为「含 agent 槽里可机械化的 import/调用行」。
 2. 报告里把 `autoLines=0` 与「映射未命中（unmapped）」区分开，否则读者会以为切片不含可自动化内容，而实际是映射表没覆盖 `ConcurrentHashMap`/`synchronized`/`delay`/`currentTimeMillis` 这一族。
+## 排产启发式（2026-11-23，实测补充）
+
+不能按「入口行数少」挑先做。两条实测对照：
+
+- `book-knowledge-repository`：入口 142 行、闭包 4 文件 / 582 行，但 setupCost 相对主体 ≈ 2.35×——薄转发仓储的替身成本与主体等量，ROI 反而更差。
+- `concurrent-rate-limiter` / `progress-manager` 这类含算法/状态机的入口，行数更多，但替身面相对小、golden 覆盖面也更好写。
+
+**规则：优先挑「算法/状态密度高、平台符号少」的入口；只做委托的薄 repository/delegate 最不划算。**
