@@ -10,7 +10,8 @@
 | 0 | 加载技能 | `skill` name=`apk2hap` | 读完再动手 | — |
 | 1 | 判栈 | `port --src <repo> --stages analyze` | exit 0，且读 `out/logs/stack-gate.json` 的 blockers | exit 2/5/6 直接回报 blocked |
 | 2 | 环境预检 | `doctor --project <harmony> --sdk … --hvigor …` | 无 FAIL | FAIL 先修环境 |
-| 3 | 最小闭包 | `extract-closure --root <repo> --entry <file> --out … --minimal-closure --json` | `closureMode=minimal`，files 为个位数 | 文件数暴涨 = 漏 flag，重跑 |
+| 3 | 最小闭包 | `extract-closure --root <repo> --entry <file> --out … --json`（**默认即 minimal**；`--minimal-closure` 已废弃，需显式口径时用 `--closure-mode <minimal\|package-complete\|full>`） | `closureMode=minimal`，files 为个位数 | 文件数暴涨 = 误用 package-complete/full，重跑 |
+| 3b | 去污染 | 工具实体化在 `--root` 内时闭包会收进自己 `cases/*/stubs`（#22）。**优先缩根** `--root <repo>/app`；否则 `rm -rf` 闭包内 `tools/` 并在 README 记一行 | 闭包内不含 `tools/` | 否则重复声明、规模虚高 |
 | 4 | 边界 stub | kotlinc 编译 → 按未解析符号补 stub → 再编译 | 0 处未解析；stub 只经 `--manual-extractions` 内联 content | 编译错误未收敛：起看是不是把 stub 预置进了闭包（会 exit 2） |
 | 5 | harness | 写 `Main.kt`，输出 `[{scenario,pages:[{text}]}]` | ≥8 个确定性场景，无时间戳/随机/绝对路径 | — |
 | 6 | golden | `gen-golden --lang jvm --src <闭包> --main <闭包>/Main.kt --manual-extractions <json> --out <out>` | exit 0、`stable=true`、`runs=2` | 不稳 → 回 5 去随机化/排序 |
@@ -20,13 +21,13 @@
 | 10 | 适配 | 仅 `src/store-only/`：`adapt-arkts --fail-on-residual` | exit 0、残留 0 | 残留 → 回 7 按 residuals 修结构 |
 | 11 | diff 记录 | `diff-gate --before <ts> --after <ets> --json` | 记录 typeOnly/importPath/needsReview，不阻断 | — |
 | 12 | 落盘 | `cases/<id>/`：case.json、prepare.mjs、README（含 sha256 与证据边界）、harness/、stubs/、src/、golden、actual | README 必须写明「golden 基于 stub，不等于与原 Android 实现等价」 | — |
-| 13 | 自验 | `case.ts --case <id> --refs <legado>/.refs --json` | `pass=true`、`counts={pass:5,warn:0,fail:0,skip:0}` | 任一 stage FAIL → 回对应步 |
+| 13 | 自验 | `case.ts --case <id> --refs <legado>/.refs --json` | `pass=true`；`counts` 里 fail/skip 必须为 0（stage 数可为 5，也可自行加 diff 变 6，如 default-manga-reader-session） | 任一 stage FAIL → 回对应步 |
 | 14 | 回报 | 按 R/D/E/F/K 骨架 ≤12 行 | 带 case.ts 判据、fidelity、adapt 残留、golden sha256 前 12 位 | — |
 
 ## 派单前置（Lead 侧，实测踩过两次）
 
 1. **入口路径必须取自候选表**：`triage-boundary --closure-size --json` 的 `candidates[].file` 原样使用。禁止用 basename 猜目录——实测猜 `model/ProgressManager.kt`（真实在 `help/glide/progress/`）与 `feature/reader/core/ReaderSession.kt`（真实在 `model/`）都不存在，靠子代理自己纠正才没白跑。
-2. **ROI 未通过的 case 仍可入库**，但产物定位必须是"行为基线 case"：README 写死「不过 ROI / 不是自动化样本」，不得当校准依据。理由：`20`/`15` 系数按 `references/decision-rules.md` §5 属未校准初值，实测已有 4 条反例（autoLines 0–27 vs setupCost 253–327）。
+2. **ROI 未通过的 case 仍可入库**，但产物定位必须是"行为基线 case"：README 写死「不过 ROI / 不是自动化样本」，不得当校准依据。理由：`20`/`15` 系数按 `references/decision-rules.md` §5 属未校准初值，实测已有 5 条反例（autoLines 0–74 vs setupCost 253–1216）。
 
 ## 铁律（违反即返工）
 
