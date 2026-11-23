@@ -8,6 +8,7 @@
 | 步 | 动作 | 命令要点 | 判据 | 失败回退 |
 |---|---|---|---|---|
 | 0 | 加载技能 | `skill` name=`apk2hap` | 读完再动手 | — |
+| 0b | ROI v3 双门（判定走哪条通道） | 门 A（自动转写）：`coverage ≥ 0.30 ∧ autoLines ≥ 40`；门 B（证据投资）：`body ≥ 80 ∧ evidenceCost/body ≤ 2.0 ∧ stubFiles ≤ 2×includeFiles`。口径见 `harmony/docs/facts/roi-calibration.md` | 门 A 不过 → 不做"自动转写"承诺，按人工/语义转写 + golden 取证；门 B 也不过 → 停手，别做 | 按旧 `20/15` 硬套 → 19/19 全灭，判据失去区分力 |
 | 1 | 判栈 | `port --src <repo> --stages analyze` | exit 0，且读 `out/logs/stack-gate.json` 的 blockers | exit 2/5/6 直接回报 blocked |
 | 2 | 环境预检 | `doctor --project <harmony> --sdk … --hvigor …` | 无 FAIL | FAIL 先修环境 |
 | 3 | 最小闭包 | `extract-closure --root <repo>/app --entry <app 内相对路径> --out … --json`（**默认缩根到 app/**，工具自己的 `cases/*/stubs` 就不会进闭包；但**缩根看不见跨模块**——闭包路径前缀变成 `src/main/...`，`:modules:book` / `:modules:rhino` 的符号缺失，此时必须回退 `--root <repo>` + 3b 清理。实测两法差异见 `rule-big-data-help` 的 README）（**默认即 minimal**；`--minimal-closure` 已废弃，需显式口径时用 `--closure-mode <minimal\|package-complete\|full>`） | `closureMode=minimal`，files 为个位数；**注意抽取器不解析 inline FQN**（`BookHelp.getDurChapter()` 这类全限定内联引用既不在 unresolved 也不在 manualExtractions，只能靠 kotlinc 阶段兜底补 stub） | 文件数暴涨 = 误用 package-complete/full，重跑 |
