@@ -27,6 +27,13 @@
 | 13 | 自验 | `case.ts --case <id> --refs <legado>/.refs --json` | `pass=true`；`counts` 里 fail/skip 必须为 0（stage 数可为 5，也可自行加 diff 变 6，如 default-manga-reader-session） | 任一 stage FAIL → 回对应步 |
 | 14 | 回报 | 按 R/D/E/F/K 骨架 ≤12 行 | 带 case.ts 判据、fidelity、adapt 残留、golden sha256 前 12 位 | — |
 
+## 共享桩使用规则（`cases/_shared-stubs/`，2026-11-23 建）
+
+1. **永远不要**用 `--src cases/_shared-stubs` 整目录：并行代理的半成品会让编译失败（实测 `gson/JsonCodec.java` 注释里的 `\u` 触发「非法的 Unicode 转义」）。
+2. 引用方式：在 `manual-extractions.json` 里按文件引用，路径相对 `cases/<case>/`，如 `"stub": "../../../_shared-stubs/coroutines/Scheduler.kt"`。
+3. 写域按子目录分：一个代理只写自己负责的子目录（`gson/ hutool/ okhttp/` vs `coroutines/ room/`）；**根 `README.md` 由 Lead 收口合并**，代理不要改根级文件。
+4. 已有的可用库：`coroutines/`（虚拟时钟调度器、Mutex、Flow 最小集，跨进程 golden 逐字节一致）、`room/`（注解声明 + 内存表 + 事务快照回滚；**`@Query` 字符串完全不解析**，不能用来证明 SQL 方言）。
+
 ## 派单前置（Lead 侧，实测踩过两次）
 
 1. **入口路径必须取自候选表**：`triage-boundary --closure-size --json` 的 `candidates[].file` 原样使用。禁止用 basename 猜目录——实测猜 `model/ProgressManager.kt`（真实在 `help/glide/progress/`）与 `feature/reader/core/ReaderSession.kt`（真实在 `model/`）都不存在，靠子代理自己纠正才没白跑。
