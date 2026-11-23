@@ -23,6 +23,11 @@
 | 13 | 自验 | `case.ts --case <id> --refs <legado>/.refs --json` | `pass=true`、`counts={pass:5,warn:0,fail:0,skip:0}` | 任一 stage FAIL → 回对应步 |
 | 14 | 回报 | 按 R/D/E/F/K 骨架 ≤12 行 | 带 case.ts 判据、fidelity、adapt 残留、golden sha256 前 12 位 | — |
 
+## 派单前置（Lead 侧，实测踩过两次）
+
+1. **入口路径必须取自候选表**：`triage-boundary --closure-size --json` 的 `candidates[].file` 原样使用。禁止用 basename 猜目录——实测猜 `model/ProgressManager.kt`（真实在 `help/glide/progress/`）与 `feature/reader/core/ReaderSession.kt`（真实在 `model/`）都不存在，靠子代理自己纠正才没白跑。
+2. **ROI 未通过的 case 仍可入库**，但产物定位必须是"行为基线 case"：README 写死「不过 ROI / 不是自动化样本」，不得当校准依据。理由：`20`/`15` 系数按 `references/decision-rules.md` §5 属未校准初值，实测已有 4 条反例（autoLines 0–27 vs setupCost 253–327）。
+
 ## 铁律（违反即返工）
 
 1. **不按技能走 = 返工**：本表即技能 L1b/L2a/L2d/L6 的执行化，技能与本表冲突时以技能为准并立即回报。
