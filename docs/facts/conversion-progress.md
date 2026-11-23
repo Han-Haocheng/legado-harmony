@@ -12,6 +12,8 @@
 | **结构覆盖率** | **20.5% 行 / 17.0% 文件** |
 | ArkTS 无同名 Kotlin 对应 | 297 个（46%，DI/页面/shim/改名） |
 
+> **准入规则更新（工具 `68cf797` 起）**：15% 工程级硬停已取消，改为切片级 ROI（`autoLines ≥ setupCost` 且 `closureFiles ≤ 20`）。本页的 20.5% 只作背景分布，不是停止条件；切片准入实测见 `s-tier-roi-scan.md`。
+>
 > **这不是等价覆盖。** 等价覆盖只能由 golden + `verify-fidelity` 给出；当前全仓范围内只有 2 个切片达到 100%（`cases/regex-cast-store` 13 项、`cases/cache-download-state-store` 11 项）。两者必须分开引用，不得用 20.5% 推断"转对了"。
 
 ## 分域（按 Android 行数）
