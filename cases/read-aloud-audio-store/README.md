@@ -44,23 +44,23 @@ node cli/case.ts --case read-aloud-audio-store --refs /mnt/d/Project/legado-with
 ```bash
 node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/help/readaloud/playback/ReadAloudAudioStore.kt \
-  --out ../../.refs/b2/read-aloud-audio-store/closure-min \
-  --report ../../.refs/b2/read-aloud-audio-store/closure.json --minimal-closure --json
+  --out ../.refs/b2/read-aloud-audio-store/closure-min \
+  --report ../.refs/b2/read-aloud-audio-store/closure.json --minimal-closure --json
 # 3b：删掉 closure-min/tools
-node cases/read-aloud-audio-store/prepare.mjs --refs ../../.refs
-node cli/gen-golden.ts --lang jvm --src ../../.refs/b2/read-aloud-audio-store/closure-min \
-  --main ../../.refs/b2/read-aloud-audio-store/closure-min/Main.kt \
+node cases/read-aloud-audio-store/prepare.mjs --refs ../.refs
+node cli/gen-golden.ts --lang jvm --src ../.refs/b2/read-aloud-audio-store/closure-min \
+  --main ../.refs/b2/read-aloud-audio-store/closure-min/Main.kt \
   --manual-extractions cases/read-aloud-audio-store/manual-extractions.json \
-  --out ../../.refs/b2/read-aloud-audio-store/golden --json
+  --out ../.refs/b2/read-aloud-audio-store/golden --json
 node --experimental-strip-types cases/read-aloud-audio-store/src/replay.ts \
-  > ../../.refs/b2/read-aloud-audio-store/actual.json
+  > ../.refs/b2/read-aloud-audio-store/actual.json
 node cli/verify-fidelity.ts --golden cases/read-aloud-audio-store/golden.json \
-  --actual ../../.refs/b2/read-aloud-audio-store/actual.json --json
+  --actual ../.refs/b2/read-aloud-audio-store/actual.json --json
 node cli/adapt-arkts.ts --src cases/read-aloud-audio-store/src/store-only \
-  --out ../../.refs/b2/read-aloud-audio-store/ets --ets \
-  --report ../../.refs/b2/read-aloud-audio-store/adapt-report.json --fail-on-residual
+  --out ../.refs/b2/read-aloud-audio-store/ets --ets \
+  --report ../.refs/b2/read-aloud-audio-store/adapt-report.json --fail-on-residual
 node cli/diff-gate.ts --before cases/read-aloud-audio-store/src/store-only \
-  --after ../../.refs/b2/read-aloud-audio-store/ets --json
+  --after ../.refs/b2/read-aloud-audio-store/ets --json
 ```
 
 ## ROI 实测（切片级判据）

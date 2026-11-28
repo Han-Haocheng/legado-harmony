@@ -41,20 +41,20 @@ node cli/port.ts --src /mnt/d/Project/legado-with-MD3 --stages analyze --json   
 node cli/doctor.ts --project ../../harmony --sdk ../../.ohos-sdk/linux --hvigor ../../.ohos-tools/node_modules
 node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt \
-  --out ../../.refs/b2/progress-manager/closure-min \
-  --report ../../.refs/b2/progress-manager/closure.json --minimal-closure --json
-node cases/progress-manager/prepare.mjs --refs ../../.refs
-node cli/gen-golden.ts --lang jvm --src ../../.refs/b2/progress-manager/closure-min \
-  --main ../../.refs/b2/progress-manager/closure-min/Main.kt \
+  --out ../.refs/b2/progress-manager/closure-min \
+  --report ../.refs/b2/progress-manager/closure.json --minimal-closure --json
+node cases/progress-manager/prepare.mjs --refs ../.refs
+node cli/gen-golden.ts --lang jvm --src ../.refs/b2/progress-manager/closure-min \
+  --main ../.refs/b2/progress-manager/closure-min/Main.kt \
   --manual-extractions cases/progress-manager/manual-extractions.json \
-  --out ../../.refs/b2/progress-manager/golden --json
-node --experimental-strip-types cases/progress-manager/src/replay.ts > ../../.refs/b2/progress-manager/actual.json
+  --out ../.refs/b2/progress-manager/golden --json
+node --experimental-strip-types cases/progress-manager/src/replay.ts > ../.refs/b2/progress-manager/actual.json
 node cli/verify-fidelity.ts --golden cases/progress-manager/golden.json \
-  --actual ../../.refs/b2/progress-manager/actual.json --json
+  --actual ../.refs/b2/progress-manager/actual.json --json
 node cli/adapt-arkts.ts --src cases/progress-manager/src/store-only \
-  --out ../../.refs/b2/progress-manager/ets --ets \
-  --report ../../.refs/b2/progress-manager/adapt-report.json --fail-on-residual
-node cli/diff-gate.ts --before cases/progress-manager/src/store-only --after ../../.refs/b2/progress-manager/ets --json
+  --out ../.refs/b2/progress-manager/ets --ets \
+  --report ../.refs/b2/progress-manager/adapt-report.json --fail-on-residual
+node cli/diff-gate.ts --before cases/progress-manager/src/store-only --after ../.refs/b2/progress-manager/ets --json
 ```
 
 ## ROI 实测（切片级判据）

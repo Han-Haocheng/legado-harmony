@@ -43,22 +43,22 @@ node cli/case.ts --case rule-big-data-help --refs /mnt/d/Project/legado-with-MD3
 ```bash
 node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/help/RuleBigDataHelp.kt \
-  --out ../../.refs/b2/rule-big-data-help/closure-min \
-  --report ../../.refs/b2/rule-big-data-help/closure.json --minimal-closure --json
-node cases/rule-big-data-help/prepare.mjs --refs ../../.refs
-node cli/gen-golden.ts --lang jvm --src ../../.refs/b2/rule-big-data-help/closure-min \
-  --main ../../.refs/b2/rule-big-data-help/closure-min/Main.kt \
+  --out ../.refs/b2/rule-big-data-help/closure-min \
+  --report ../.refs/b2/rule-big-data-help/closure.json --minimal-closure --json
+node cases/rule-big-data-help/prepare.mjs --refs ../.refs
+node cli/gen-golden.ts --lang jvm --src ../.refs/b2/rule-big-data-help/closure-min \
+  --main ../.refs/b2/rule-big-data-help/closure-min/Main.kt \
   --manual-extractions cases/rule-big-data-help/manual-extractions.json \
-  --out ../../.refs/b2/rule-big-data-help/golden --json
+  --out ../.refs/b2/rule-big-data-help/golden --json
 node --experimental-strip-types cases/rule-big-data-help/src/replay.ts \
-  > ../../.refs/b2/rule-big-data-help/actual.json
+  > ../.refs/b2/rule-big-data-help/actual.json
 node cli/verify-fidelity.ts --golden cases/rule-big-data-help/golden.json \
-  --actual ../../.refs/b2/rule-big-data-help/actual.json --json
+  --actual ../.refs/b2/rule-big-data-help/actual.json --json
 node cli/adapt-arkts.ts --src cases/rule-big-data-help/src/store-only \
-  --out ../../.refs/b2/rule-big-data-help/ets --ets \
-  --report ../../.refs/b2/rule-big-data-help/adapt-report.json --fail-on-residual
+  --out ../.refs/b2/rule-big-data-help/ets --ets \
+  --report ../.refs/b2/rule-big-data-help/adapt-report.json --fail-on-residual
 node cli/diff-gate.ts --before cases/rule-big-data-help/src/store-only \
-  --after ../../.refs/b2/rule-big-data-help/ets --json
+  --after ../.refs/b2/rule-big-data-help/ets --json
 ```
 
 ## ROI 实测（切片级判据）

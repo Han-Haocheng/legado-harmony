@@ -48,22 +48,22 @@ node cli/case.ts --case resolve-bookshelf-conflict-usecase --refs /mnt/d/Project
 ```bash
 node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt \
-  --out ../../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
-  --report ../../.refs/b2/resolve-bookshelf-conflict-usecase/closure.json --minimal-closure --json
-node cases/resolve-bookshelf-conflict-usecase/prepare.mjs --refs ../../.refs
-node cli/gen-golden.ts --lang jvm --src ../../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
-  --main ../../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min/Main.kt \
+  --out ../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
+  --report ../.refs/b2/resolve-bookshelf-conflict-usecase/closure.json --minimal-closure --json
+node cases/resolve-bookshelf-conflict-usecase/prepare.mjs --refs ../.refs
+node cli/gen-golden.ts --lang jvm --src ../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
+  --main ../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min/Main.kt \
   --manual-extractions cases/resolve-bookshelf-conflict-usecase/manual-extractions.json \
-  --out ../../.refs/b2/resolve-bookshelf-conflict-usecase/golden --json
+  --out ../.refs/b2/resolve-bookshelf-conflict-usecase/golden --json
 node --experimental-strip-types cases/resolve-bookshelf-conflict-usecase/src/replay.ts \
-  > ../../.refs/b2/resolve-bookshelf-conflict-usecase/actual.json
+  > ../.refs/b2/resolve-bookshelf-conflict-usecase/actual.json
 node cli/verify-fidelity.ts --golden cases/resolve-bookshelf-conflict-usecase/golden.json \
-  --actual ../../.refs/b2/resolve-bookshelf-conflict-usecase/actual.json --json
+  --actual ../.refs/b2/resolve-bookshelf-conflict-usecase/actual.json --json
 node cli/adapt-arkts.ts --src cases/resolve-bookshelf-conflict-usecase/src/store-only \
-  --out ../../.refs/b2/resolve-bookshelf-conflict-usecase/ets --ets \
-  --report ../../.refs/b2/resolve-bookshelf-conflict-usecase/adapt-report.json --fail-on-residual
+  --out ../.refs/b2/resolve-bookshelf-conflict-usecase/ets --ets \
+  --report ../.refs/b2/resolve-bookshelf-conflict-usecase/adapt-report.json --fail-on-residual
 node cli/diff-gate.ts --before cases/resolve-bookshelf-conflict-usecase/src/store-only \
-  --after ../../.refs/b2/resolve-bookshelf-conflict-usecase/ets --json
+  --after ../.refs/b2/resolve-bookshelf-conflict-usecase/ets --json
 ```
 
 ## ROI 实测（切片级判据）

@@ -48,22 +48,22 @@ node cli/case.ts --case translation-manager --refs /mnt/d/Project/legado-with-MD
 ```bash
 node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/model/translation/TranslationManager.kt \
-  --out ../../.refs/b2/translation-manager/closure-min \
-  --report ../../.refs/b2/translation-manager/closure.json --minimal-closure --json
+  --out ../.refs/b2/translation-manager/closure-min \
+  --report ../.refs/b2/translation-manager/closure.json --minimal-closure --json
 # 3b：删掉 closure-min/tools
-node cases/translation-manager/prepare.mjs --refs ../../.refs
-node cli/gen-golden.ts --lang jvm --src ../../.refs/b2/translation-manager/closure-min \
-  --main ../../.refs/b2/translation-manager/closure-min/Main.kt \
+node cases/translation-manager/prepare.mjs --refs ../.refs
+node cli/gen-golden.ts --lang jvm --src ../.refs/b2/translation-manager/closure-min \
+  --main ../.refs/b2/translation-manager/closure-min/Main.kt \
   --manual-extractions cases/translation-manager/manual-extractions.json \
-  --out ../../.refs/b2/translation-manager/golden --json
-node --experimental-strip-types cases/translation-manager/src/replay.ts > ../../.refs/b2/translation-manager/actual.json
+  --out ../.refs/b2/translation-manager/golden --json
+node --experimental-strip-types cases/translation-manager/src/replay.ts > ../.refs/b2/translation-manager/actual.json
 node cli/verify-fidelity.ts --golden cases/translation-manager/golden.json \
-  --actual ../../.refs/b2/translation-manager/actual.json --json
+  --actual ../.refs/b2/translation-manager/actual.json --json
 node cli/adapt-arkts.ts --src cases/translation-manager/src/store-only \
-  --out ../../.refs/b2/translation-manager/ets --ets \
-  --report ../../.refs/b2/translation-manager/adapt-report.json --fail-on-residual
+  --out ../.refs/b2/translation-manager/ets --ets \
+  --report ../.refs/b2/translation-manager/adapt-report.json --fail-on-residual
 node cli/diff-gate.ts --before cases/translation-manager/src/store-only \
-  --after ../../.refs/b2/translation-manager/ets --json
+  --after ../.refs/b2/translation-manager/ets --json
 ```
 
 ## ROI 实测（切片级判据）
