@@ -40,6 +40,10 @@
 6. 真实 `SettingsRepository`（datastore 写入、迁移、`putLong`/`putStringSet`/`remove` 等未用到的写入口）
 7. `BookExportSettingsRepository`（coupled，未转写）
 
+**跨类 vs 本类缺口（规则 3 口径）**：上表 1–5 是 `ReadSettingsRepository` 的**本类**缺口，由 `read-settings-repository-defaults`
+补齐；6–7 属**跨类**（`SettingsRepository` 的其它写入口、`BookExportSettingsRepository`），不计入本类完成度。
+即：本类完成 = writes 绿 + defaults 绿 + 本类缺口（1–5）清空。
+
 ## 复现
 
 ```
