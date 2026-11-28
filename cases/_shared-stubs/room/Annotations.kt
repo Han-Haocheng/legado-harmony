@@ -13,6 +13,8 @@ annotation class Dao
 @Target(AnnotationTarget.CLASS)
 annotation class Entity(
     val tableName: String = "",
+    /** 复合主键：@Entity(primaryKeys = ["a","b"]) 的上游用法需要它（2026-11-28 由 readRecord 切片补齐，可选、默认空 → 既有 case 不受影响） */
+    val primaryKeys: Array<String> = [],
     val indices: Array<Index> = [],
 )
 

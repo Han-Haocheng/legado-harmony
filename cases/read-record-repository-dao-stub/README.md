@@ -45,9 +45,25 @@ SQL 只做三元组等值过滤 → `dev1+书1+a1` 命中 id1、id2（id3 设备
 
 ## 桩边界（可变项）
 
-- `androidx.room` 注解：本 case **自带**一份（`stubs/androidx_room.kt`，`prepare.mjs` 生成 `manual-extractions.json` 单一来源）——
-  共享的 `_shared-stubs/room/Annotations.kt` 缺 `@Entity(primaryKeys=)`，而 `ReadRecord` / `ReadRecordDetail` 的上游注解用到它；按写域约束不改别人的文件，故本 case 自带同包注解（仅编译期，运行期无行为）。
+- `androidx.room` 注解：**唯一来源 = `cases/_shared-stubs/room/Annotations.kt`**（复制进闭包）。
+  2026-11-28 该共享桩补上了 `@Entity(primaryKeys: Array<String> = [])`（可选、默认空数组）——`ReadRecord` / `ReadRecordDetail`
+  的上游注解用到它，之前缺这个参数导致本 case 必须自带注解桩；补齐后本 case 已改回引用共享桩、删掉自带副本。
+  兼容性：给注解构造器**追加带默认值的参数**是源码兼容的（既有 `@Entity(tableName = ...)` 用法不受影响），
+  且注解 `Retention(BINARY)` 只在编译期生效、运行期无行为，因此不会改变任何既有 case 的行为或 golden。
 - `MemoryTable` / `StubRoomDatabase`：复制自 `_shared-stubs/room/Runtime.kt`，未修改；`snapshotRows/restoreRows` 是回滚语义的唯一实现点，见 04 场景。
+
+## 共享桩版本（7/8 复用时按这里对齐，避免三份分叉）
+
+本 case 闭包里的桩是**构建期副本**，唯一来源是 `harmony/cases/_shared-stubs/`。7/8 的 `prepare.mjs` 应当从**同一来源目录**复制，
+而不是从本 case 的闭包再复制一次（否则会变成「副本的副本」，三份分叉）：
+
+| 桩 | 来源（唯一真身） | sha256 |
+|---|---|---|
+| Flow 子集 | `cases/_shared-stubs/coroutines/Flow.kt` | `40ee9996530275f7a44ddb697fbe2343d847019417205b19d4c63a7f56f649e6` |
+| MemoryTable / StubRoomDatabase | `cases/_shared-stubs/room/Runtime.kt` | `c546045ebae0f84e6136b50333064e815b2b81d3b960969b1daed40d58a4ea04` |
+| Room 注解 | `cases/_shared-stubs/room/Annotations.kt` | `b18a7d63544dfc3bfaf9b61c3516b8f15e79196bc31295bc4acaf64979b8e341`（含 2026-11-28 补的 `primaryKeys`） |
+
+7/8 若发现桩需要扩展，**改共享真身并让所有 case 重新复制**，不要在 case 里就地改副本。
 
 ## 为什么 selftest 放本 case 目录（而不是 `_shared-stubs/room/selftest/`）
 

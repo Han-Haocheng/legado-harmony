@@ -1,13 +1,5 @@
 {
   "version": 1,
-  "boundarySymbols": [
-    "androidx.room"
-  ],
-  "stubs": [
-    {
-      "symbol": "androidx.room",
-      "path": "stubs/androidx_room.kt",
-      "content": "package androidx.room\n\n// 本 case 自带的 androidx.room 注解桩（仅编译期）。\n// 为什么不复用 _shared-stubs/room/Annotations.kt：它缺 @Entity(primaryKeys=...) 参数，\n// 而 ReadRecord / ReadRecordDetail 的上游注解用到它；按写域约束不改别人的文件，\n// 因此本 case 用 manual-extractions 提供同包注解（见 README「桩边界」）。\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.CLASS)\nannotation class RoomDatabase\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.CLASS)\nannotation class Dao\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.CLASS)\nannotation class Entity(\n    val tableName: String = \"\",\n    val primaryKeys: Array<String> = [],\n    val indices: Array<Index> = [],\n)\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.CLASS)\nannotation class Index(val value: Array<String> = [], val unique: Boolean = false)\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.PROPERTY, AnnotationTarget.FIELD, AnnotationTarget.VALUE_PARAMETER)\nannotation class PrimaryKey(val autoGenerate: Boolean = false)\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.PROPERTY, AnnotationTarget.FIELD, AnnotationTarget.VALUE_PARAMETER)\nannotation class ColumnInfo(val defaultValue: String = \"\")\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)\nannotation class Query(val value: String)\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION)\nannotation class Insert(val onConflict: Int = OnConflictStrategy.ABORT)\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION)\nannotation class Update\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION)\nannotation class Upsert\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION)\nannotation class Delete\n\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION)\nannotation class Transaction\n\nobject OnConflictStrategy {\n    const val ABORT: Int = 0\n    const val REPLACE: Int = 1\n    const val IGNORE: Int = 4\n}\n"
-    }
-  ]
+  "boundarySymbols": [],
+  "stubs": []
 }

@@ -42,8 +42,8 @@ for (const n of entityNames) cpSync(join(entitiesAbs, n), resolve(entDir, n));
 // 共享桩（复制，不改源）
 const sharedRoom = resolve(harmonyRoot, "cases/_shared-stubs/room");
 const sharedCoroutines = resolve(harmonyRoot, "cases/_shared-stubs/coroutines");
-// 注意：不复制 sharedRoom/Annotations.kt —— 它缺 @Entity(primaryKeys=)，本 case 用 manual-extractions 提供
 for (const [src, dstRel] of [
+  [resolve(sharedRoom, "Annotations.kt"), "src/main/java/androidx/room/Annotations.kt"],
   [resolve(sharedRoom, "Runtime.kt"), "src/main/java/io/legado/app/stub/room/Runtime.kt"],
   [resolve(sharedCoroutines, "Flow.kt"), "src/main/java/kotlinx/coroutines/flow/Flow.kt"],
 ]) {
@@ -58,11 +58,9 @@ mkdirSync(stubDst, { recursive: true });
 cpSync(resolve(caseDir, "stubs/readrecord/ReadRecordDaoStub.kt"), resolve(stubDst, "ReadRecordDaoStub.kt"));
 cpSync(resolve(caseDir, "harness/Main.kt"), resolve(closure, "Main.kt"));
 
-// manual-extractions 由 stubs/androidx_room.kt 生成（单一来源，避免「改了桩但错误不变」）
-const roomStubContent = readFileSync(resolve(caseDir, "stubs/androidx_room.kt"), "utf8");
+// 注解唯一来源 = cases/_shared-stubs/room/Annotations.kt（复制进闭包）；本 case 不再自带注解桩
 writeFileSync(resolve(caseDir, "manual-extractions.json"),
-  JSON.stringify({ version: 1, boundarySymbols: ["androidx.room"],
-    stubs: [{ symbol: "androidx.room", path: "stubs/androidx_room.kt", content: roomStubContent }] }, null, 2) + "\n");
+  JSON.stringify({ version: 1, boundarySymbols: [], stubs: [] }, null, 2) + "\n");
 
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
 const storeOnly = [];
