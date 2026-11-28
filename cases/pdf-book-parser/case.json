@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "pdf-book-parser",
+  "title": "PDF 本地书解析：分章/正文切块/书信息（S 档切片：pageCount 驱动的纯计算面）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/PdfFile.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包 = 上游 PdfFile.kt（229 行单类）的 4 个行区间子集（5 块 / 53 行，逐字节照抄，块 sha 与整文件 sha 由 prepare 断言）+ 3 个手写边界替身（Book / BookChapter / PageSource）。只转写渲染无关的纯计算：章数 = ceil(pageCount/10)、分章标题与 url、正文页块边界、渲染器为 null 的降级返回；PDF 打开/渲染/封面全部在转写面外，oracle 直接喂 pageCount。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "分章纯计算子集就位（5 块 / 53 行 + 3 替身）",
+      "argv": [
+        "node",
+        "cases/pdf-book-parser/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（12 场景 / 178 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/pdf-book-parser/closure-min",
+        "--main",
+        "${refs}/m1/pdf-book-parser/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/pdf-book-parser/manual-extractions.json",
+        "--out",
+        "out/case/pdf-book-parser/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/pdf-book-parser/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 12 场景（178 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/pdf-book-parser/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/pdf-book-parser/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（178/178）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/pdf-book-parser/golden.json",
+        "--actual",
+        "out/case/pdf-book-parser/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 178,
+          "totalItems": 178
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/pdf-book-parser/src/store-only",
+        "--out",
+        "out/case/pdf-book-parser/ets",
+        "--ets",
+        "--report",
+        "out/case/pdf-book-parser/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/pdf-book-parser/src/store-only",
+        "--after",
+        "out/case/pdf-book-parser/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}
