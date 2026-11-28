@@ -39,6 +39,19 @@
 | 本地文件状态 | — | `本地文件缺失` +「只剩书架记录，源文件已不在本机（备份恢复不携带书籍文件）。重新导入同一个文件即可接…」 | **三态已实现** |
 | 阅读进度 | 3/278、1/1334 | `读到：第101章：策略`、834/1714 | 正常 |
 
+### 3.1 新包复核（f4b00a7f0，2026-11-28 21:4x–21:5x）
+
+| 项 | TXT `bach` | PDF `kourindou` | EPUB `orange` |
+|---|---|---|---|
+| 标题行 | `佚名 · TXT` | `佚名 · PDF` | `往月_ · EPUB` |
+| 章节 | **共 278 章** | **共 1334 章** | **章节数未知** |
+| 来源 | 本地书籍 | 本地书籍 | 本地书籍 |
+| 简介 | 暂无简介 | 暂无简介 | 暂无简介 |
+
+- 入口：书架 `更多`→`搜索书架`→ 点结果行第 2 个同名节点进详情；dump `.tmp-work/t2/det-txt.json`/`det-pdf.json`/`det-epub.json`，截图同名 `.jpeg`。
+- 「章节」「来源」在 `f4b00a7f0` 上**不再为空**（`79f87475f` 时为 `—`，见 §3）；EPUB 的 `章节数未知` 是数据面 0 章的表现（§5 #2 未修），不是视图空值。
+- 简介仍 `暂无简介`：本地导入与备份恢复都不带简介数据，属数据缺失，不是视图回归。
+
 ## 4. 备份恢复（C 段，已执行成功）
 
 **入口更正**：不在「设置 → 备份与恢复」（那页只有 WebDav 组），在 **书架「更多」→ 备份与恢复**
@@ -47,7 +60,7 @@
 执行：`书架 → 更多 → 备份与恢复 → 从 Android 备份恢复 → 选择器 → 下载管理器 → backup2026-11-09.zip`。
 结果：书架从 3 本变为备份中的 205 本（可见 `全民魔女1994 834/1714`、`是，伟大魔女2077 451/541`、
 `幼驯染触手…1/1`、`Tokumei Shoujo Aigis…1/1`），分组 chip 出现 `R18本地 / R18已缓存 / r18未缓存`
-（bookGroup 一并恢复）。恢复完成 toast 未被 dump 捕获（瞬时）。
+（bookGroup 一并恢复）。恢复完成 toast 未被 dump 捕获（瞬时）；后续补捕同样失败，尝试明细见 §6。
 
 ## 5. 缺陷与现状
 
@@ -63,8 +76,9 @@
 ## 6. 未验证
 
 - **真机**（10.80.9.233）：本页全部结论来自模拟器；签名用的是 SDK 公开调试链，真机需用户 p7b。
-- 恢复条数的精确核对（205 是否为准确总数，未逐条计数；仅以可见书目与分组一致为证）。
-- 恢复完成 toast 原文（瞬时未捕获）。
+- 恢复条数：备份内 **205 本**（§4 恢复结果 + 分组 chip 一致），未逐条计数。新包 `f4b00a7f0` 上书架管理面板表头实测 `已选 0 / 208 本`（`.tmp-work/t2/manage.json`，2026-11-28 21:39）= 205 恢复 + 3 个本地导入（§2/§3.1 的 bach.txt、orange.epub、kourindou.pdf）。
+- 恢复完成 toast 原文：**未捕获**。尝试：①按入口路径复现 `书架→更多→备份与恢复`，`.tmp-work/t2/m1.jpeg` 证明 8 项菜单在屏、`.tmp-work/t2/bk.json`（21:55）已进备份页，随后触发恢复的进程被 `SIGTERM` 杀掉，没拿到 2.5 s 内截图；②`uitest dumpLayout` 结构树不含弹层节点（同类现象已在「更多」`bindMenu` 实测，toast 未单独验证）。toast 只有源码文案（`entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets:124-131`），**本页不把源码文案当实测证据**。
+- 复读条件：模拟器已于 2026-11-29 00:1x 停止，沙箱内重启失败（`KVM device not found` / `KVM is not available.`）；本页读数需在有 KVM 的会话里按 §7 重跑。
 - 书源/替换规则等 18 MB `bookSource.json` 的恢复结果（未逐项核对）。
 - EPUB/PDF 打开后的排版与翻页（EPUB 无章节、PDF 是二进制文本，均无法进一步评排版）。
 
@@ -74,5 +88,7 @@
 bash scripts/l3-install.sh                        # 签名+安装+冷启动
 node scripts/ui-assert.mjs --report .tmp-work/ui-report.json   # 五页 UI 断言
 bash .tmp-work/import/multiselect.sh              # 选择器多选复核
+bash .tmp-work/t2/ui.sh coldstart 5                # 详情页复核：dump/tapn/shot（f4b00a7f0 证据 .tmp-work/t2/det-*.json|jpeg）
+node scripts/ui-assert.mjs --report .tmp-work/t2/ui-report.json  # 5 页回归（f4b00a7f0：PASS 5/5，tapsTotal=7）
 # 证据：.tmp-work/import/{d-*.json,pick*.json,ms*.json,shot-*.jpeg,*.sh}
 ```
