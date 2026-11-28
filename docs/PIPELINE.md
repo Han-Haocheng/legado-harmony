@@ -1,6 +1,6 @@
 # 翻译流水线（强制）
 
-本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**（视图侧不是翻译任务，见「视图侧不走本流水线」）。
+本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**（视图侧与渲染核心都不是翻译任务，见「视图侧与渲染核心不走本流水线」）。
 任何任务书都必须引用本文件；验收时逐条核对，缺一项不通过。
 
 工具位置：**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0；入口 `~/.local/bin/apk2hap` 或在 `PATH` 上）。
@@ -24,21 +24,25 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 | 8 | ArkTS 适配 | `apk2hap adapt-arkts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
 | 9 | 可达性 | `apk2hap reachability-probe --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
 
-## 视图侧不走本流水线
+## 视图侧与渲染核心不走本流水线
 
-九阶段与 golden **只适用于逻辑层与数据层**（分层判定见 `arkts-three-layer-spec.md` §1/§2）。
+九阶段逐行翻译与整文件 golden **只适用于逻辑层与数据层**（分层判定见 `arkts-three-layer-spec.md` §1/§2）。
 
 - 视图侧（`*Screen.kt`、`*Content.kt`、`components/`、`sheet/`、`dialog/`）**不是翻译对象**：它走另一条通道
   「功能点清单 + 真机可用性」，判据见 `arkts-three-layer-spec.md` §1 第二层，验收见同文件 §3。
 - 视图侧任务**不得**按九阶段派单：不产 golden、不跑 `verify-fidelity`、不按上游行数/文件数排期。
 - 视图侧仍要过 `arktsErrors === 0` 与真机可点（`harmony/AGENTS.md` §4.2）；「不走本流水线」不等于放宽证据。
+- **渲染核心（2026-11-28 修订）**：画像素/算位置/手势/动画时序的代码改为**用 ArkUI/ArkGraphics 重写**，不再要求逐行 1:1、不要求整文件 golden。
+  最低证据线是「纯计算部分的不变量 oracle 抽样」+ 模拟器点检：分页、断行、位置/尺寸测量、章节切块必须给出「输入 → 关键输出」对照
+  （页数/首尾偏移/断行下标/总高度），像素与手势无自动证据时须在该模块 `PORTING.md` 显式标注。
+- 已有的 1:1 + 整页 golden 样本（`ReaderPaginator`、`ChineseLineBreaker`、`CastMarkers`）保留现状、不回退；新代码不强制照抄其结构。
 - **「翻译完成度」这一指标只统计逻辑层 + 数据层。** 视图层单列「待重设计」，按功能点/目的地计；两个数**不许相加**
   （当前数字与三层缺口见 `facts/conversion-progress.md` 说明段）。
 
 ## 硬性规则
 
 1. **不许跳过 golden**。没有 golden 的翻译产物一律不验收，无论"看起来多等价"（本规则只约束逻辑层/数据层产物；
-   视图侧不是翻译对象，见上节）。
+   视图侧与渲染核心不是翻译对象，见上节——但渲染核心的纯计算部分缺不变量 oracle 同样不验收）。
 2. **不许手工剥离 boundary**。用 `--manual-extractions <json>`。
 3. **`--main` 必须在 `--src` 里**，否则表现为"编译成功但运行找不到主类"。
 4. **`--logs` / `--out` 指到可写目录**（`.refs/logs`、`.refs/<case>/out`），工具目录只读会崩。
