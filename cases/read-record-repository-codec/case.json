@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "read-record-repository-codec",
+  "title": "阅读记录实体与编解码（S 档切片：规范化/别名决定/时长合计/会话指纹）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/readRecord"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "整目录闭包：data/entities/readRecord/*.kt 9 文件 / 201 行，全部上游真文件（无子集、无 source 裁剪）；唯一外部依赖 androidx.room 用注解桩替代"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "整目录闭包就位（9 文件 / 201 行）",
+      "argv": [
+        "node",
+        "cases/read-record-repository-codec/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（5 场景 / 30 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/read-record-repository-codec/closure-min",
+        "--main",
+        "${refs}/m1/read-record-repository-codec/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/read-record-repository-codec/manual-extractions.json",
+        "--out",
+        "out/case/read-record-repository-codec/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/read-record-repository-codec/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（30 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/read-record-repository-codec/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/read-record-repository-codec/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（30/30）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/read-record-repository-codec/golden.json",
+        "--actual",
+        "out/case/read-record-repository-codec/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 30,
+          "totalItems": 30
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/read-record-repository-codec/src/store-only",
+        "--out",
+        "out/case/read-record-repository-codec/ets",
+        "--ets",
+        "--report",
+        "out/case/read-record-repository-codec/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/read-record-repository-codec/src/store-only",
+        "--after",
+        "out/case/read-record-repository-codec/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.room"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.room",
+      "path": "stubs/androidx_room.kt",
+      "content": "package androidx.room\n\n/** 边界替身：Room 注解只参与编译期，运行时无行为。 */\n@Target(AnnotationTarget.CLASS)\n@Retention(AnnotationRetention.RUNTIME)\nannotation class Entity(val tableName: String = \"\", val primaryKeys: Array<String> = [])\n\n@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FUNCTION)\n@Retention(AnnotationRetention.RUNTIME)\nannotation class ColumnInfo(val defaultValue: String = \"\")\n\n@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)\n@Retention(AnnotationRetention.RUNTIME)\nannotation class PrimaryKey(val autoGenerate: Boolean = false)\n"
+    }
+  ]
+}
