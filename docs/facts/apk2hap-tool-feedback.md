@@ -178,5 +178,50 @@ WSL 的 drvfs 上空 `.refs/.../Main.kt` 之类**只读属性文件**被 `cpSync
 
 **我们的落地条件**：先在对照跑里确认 `arktsErrors=0` 且 JSON 有 `signing` 字段，之后才删
 `scripts/gate-harmony-reach.mjs` 里「自造副本 + 剥离 signingConfigs」这段绕行；**未对照验证前不动**。
+---
+
+## v3 核查结果（2026-11-28 21:0x，只读实测，未跑 hvigor/探针）
+
+**取证版本**：`apk2hap-cli 0.2.0`、`build efa91c8593c9`、安装目录 mtime **11-28 20:43**
+（反馈页 v1 记录的 16:53 版已被替换，所以下表只对 20:43 版成立）。
+原始证据表：`harmony/.tmp-work/tool-feedback/verify-2026-11-28.md`（已由 `.git/info/exclude` 排除）。
+
+| 条目 | 问题 | 状态 | 关键证据 |
+|---|---|---|---|
+| P0-1 | 外部语料需假 code root | **部分** | `case -h` 已有 `--cases-dir <dir>`，报告 `casesSource=cases-dir`；stage argv 仍换源 |
+| P0-2 | 相对 `--case` 静默换源 | **部分** | `caseDir` 已正确、`casesSource=cwd`；但首行仍是 `# 命令: node <pkg>/cases/<id>/prepare.mjs` |
+| P0-3 | 绝对 `--case` 仍按包根 | **部分** | 绝对路径 `casesSource=explicit`、首行按 cwd 解析（包内无同名 case 才正常） |
+| P0-4 | 配错 CODE_ROOT 全静默 | **已解决** | `RC=1`、stdout 0 字节、stderr 完整：`repo-root: APK2HAP_CODE_ROOT=/tmp/emptyroot 下没有 package.json… 已尝试：/tmp/emptyroot` |
+| P1-1 | runner 模式 cwd | 未解决 | `case.js` `687: runProcess(…, WORK_DIR, …)` vs `804: runProcess(…, repoRoot, …)` |
+| P1-2 | 缺 `--version` | **已解决** | `apk2hap-cli 0.2.0 (/…/dist)` + `build efa91c8593c9`，RC=0 |
+| P1-3 | `--list` 只认 codeRoot | **部分** | `--list --cases-dir <H>/cases` → 49 行（=我们全部）；裸 `--list` → 31 行、少 18 条 |
+| P1-4 | FAIL 摘要只有栈首帧 | 未解决 | `"summary":"exit 1：node:internal/fs/cp/cp-sync:86"`；`logPath` 为相对路径、无 stderr 末行 |
+| P1-5 | 探针签名归错桶 | 未解决 | `-h` 无 `--strip-signing`；`grep -rn "signingConfigs\|strip-signing\|stripSigning" dist/src dist/cli` → **0 命中** |
+| P2-2 | 未知 case 无候选 | **已解决** | 报错列出「已尝试（按优先级）：1) <cwd>/cases/… 2) <cwd>/… 3) <pkg>/cases/…」，RC=2 |
+| 新能力 | `--dry-run`/`--explain` | 未提供 | `case: 未知参数：--dry-run` / `--explain` |
+| 新能力 | JSON 带 `resolvedCaseDir\|codeRoot\|casesDir` | **部分** | 有 `caseDir`(绝对)+`casesSource`，无 `codeRoot`/`casesDir` |
+| 新能力 | 探针 `--files` | 未提供 | `-h` 参数表无此项 |
+
+**换源机制（静态定位 `dist/src/orchestration/case.js`）**：`L30 WORK_DIR = process.cwd()`；
+`L52 const inPackage = resolve(repoRoot, value); return existsSync(inPackage) ? inPackage : value`；`L659` 每个 stage argv 过 `toolDataPath`。
+即 **case 目录**已按 cwd 优先修好，但 stage 里 `cases/<id>/…` 仍按「包根下是否存在」改写——同名即执行工具自带那份。
+
+### 三处绕行现在能不能删（结论：**一处都不能删**）
+
+| 绕行 | 结论 | 缺什么 / 删了会怎样 |
+|---|---|---|
+| `gate-harmony-slice.mjs` 的 `ensureToolRoot()` 假 code root（L85 / L106） | **不能删** | `--cases-dir` 只改 case 目录发现，不改 `toolDataPath(repoRoot)`；删了 31 条同名 case 会改跑工具自带 `prepare.mjs`（只读 → EROFS 或静默跑错语料） |
+| `gate-harmony-reach.mjs` 剥离 `signingConfigs` 派生副本（L460–527） | **不能删** | 工具侧 0 处 signing 处理；删了未提交签名配置会被 hvigor 报 `Invalid profile value`，计成 `arktsErrors=1` 且归因错 |
+| 门禁读 `out/logs` 找真因 | **不能删** | `summary` 只有栈首帧、`logPath` 是相对路径、无 stderr 末行 |
+
+### 仍未解决（按省下的调试轮次排序）
+
+1. **stage argv 按包根存在性换源**（P0-2/P0-3 残余）——唯一仍会「静默跑错语料」的点，此前直接造成 26 条假红/假绿。
+2. **探针 `--strip-signing` / 分桶**（P1-5）——签名错误混进 `arktsErrors`，整轮判据失真；**20:43 版 dist 里 0 命中，说明作者说的是设计意图，尚未落地**（v2 里我们已给「默认剥离＋三条约束」的裁决，等实现）。
+3. **FAIL 摘要附 stderr 末 3 行 + 日志绝对路径**（P1-4）。
+4. **runner 模式 cwd 统一到 `WORK_DIR`**（P1-1，L804）——`js-ts`/`js-ts-yoga` 产物写向安装目录。
+5. **裸 `--list` 合并 `cwd/cases`**（P1-3）——少 18 条，易误判「case 不存在」。
+
+**未跑**：hvigor、探针实跑、P2-1 digest（只读核查禁构建；digest 需在跑通链路上测）。
 
 
