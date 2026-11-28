@@ -44,16 +44,30 @@
 
 **已知代价（如实记账）**：`MediaTypes/MediaType` 的 TS 转写现在有**两份**——metadata 的 `src/metadata.ts` 内含一份、本条的
 `src/mediaTypes.ts` 是独立第二份；两条 case 的 golden 互不替代（各自的闭包与 harness 独立）。若产品接入时只需要一份实现，
-Lead 已裁定产品采用 metadata 那份（见「转写面」的产品归属条），本条这份只作证据实现、不进产品树。
+产品实现已改用本条（见「转写面」的产品接入条）；`epub-metadata` 里那份 MediaTypes 只作该案例自己的证据实现。
 
 ## 转写面（重要）
 
 闭包实测 **3 文件 / 480 行**（102 + 73 + 305，与派单 triage 的 `includeLoc=480` 一致），
 但**只有被 `MediaTypes` 真正消费的声明全部转写**，`StringUtil.java` 按步 11b 做**闭包子集转写**：
 
-> **产品归属（Lead 2026-11-28 裁定）**：本条 `src/mediaTypes.ts` 只作证据实现，**不主张进产品树**；产品接入统一采用
-> `epub-metadata` 的 `MediaType/MediaTypes`（本条已把自己的 `equals` 异常载体改成与 Java 对齐的同名
-> `NullPointerException` 类，空消息、`name = "NullPointerException"`，两边行为一致，差别只在所在文件）。
+> **产品归属（Lead 2026-11-28 第二次裁定，取代上一条）**：本条实现**已成为产品唯一真源**——
+> `harmony/entry/src/main/ets/lib/epublib/MediaTypes.ets` 与 `src/store-only/mediaTypes.ts` **逐字节相同**
+> （sha256 `47a16214…`、`diff -q` 无差异）；`EpubBookAssembler.ets` 的内联 20 项表与内联 `determineMediaType` 已删除，
+> 改调 `MediaTypes.getMediaTypeByName` / `MediaTypes.determineMediaType`。`lib/epublib/Epublib.ets` 的窄 `MediaType`
+> （只有 name/defaultExtension、`toString()` 恒为 string）**保留并加注来源**，因为它被 `EpubFile.ets:102` 的
+> `must(...).toString().indexOf("htm")` 消费，换成本条类型会让该文件报 ArkTS「Object is possibly 'null'」，
+> 而该文件不在本卡写域；两种类型之间的转换只有 `EpubBookAssembler.toEpubMediaType` 一处。
+>
+> **产品可达性探针**（`--include-oh-modules`，646 → 647 模块 / 648 文件）：`arktsErrors=0`、`warnArktsErrors=0`、
+> `pass=true`、`errors=[]`、`hvigorExitCode=0`。
+>
+> 内联表被删掉的是**有损副本**：每个类型只留 1 个扩展名（JPG 缺 `.jpeg`，XHTML 靠特判补 `.html/.xhtml`）。
+> 39 条输入语料对拍旧表与新表，**唯一差异是 `.jpeg`**（`book.jpeg` / `cover.JPEG`：旧 `application/octet-stream`
+> → 新 `image/jpeg`，即上游行为），其余扩展名、大小写、点号前缀、目录前缀、未知/空串/无扩展名全部一致。
+> 现在**真正进产品**的 golden 断言：表顺序与 20 名反查、23 个扩展名正查（含 `.jpeg`）、大小写、点号前缀、
+> 目录前缀、未知/空串/null → UNKNOWN、UNKNOWN 兜底；**未进产品**：`extensions/getExtensions`、`equals/hashCode`、
+> `isBitmapImage/isImage`（产品侧目前无消费者，且 `Resource.mediaType` 走的是窄领域模型）。
 
 | 闭包文件 | 行数 | 转写面 | golden 覆盖 |
 |---|---|---|---|
