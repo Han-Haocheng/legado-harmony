@@ -15,6 +15,9 @@
 | 3 | `--json` 缺 `codeRoot`/`casesDir`，`logPath` 仍相对 | `--digest --json` 只有 `caseDir`(绝对) + `casesSource`，无 `codeRoot`/`casesDir`；stage 结果的 `logPath` 走 `relPath(logPath)`（`case.js` L779/789/841/935/947/959） | 中：排错第一跳要自己拼 cwd 才能打开日志 |
 | 4 | runner 模式 cwd 仍是 `repoRoot` | `case.js`：L796 stages 用 `WORK_DIR`，L898 runner argv 仍过 `toolDataPath`，L913 `runProcess(…, repoRootPath(), …)` | 中：`js-ts` / `js-ts-yoga` 这类 runner case 产物写向安装目录 |
 | 5 | 探针没有 `--files` | `reachability-probe -h` 参数表无此项 | 低：整树探针能跑时不阻塞，只是慢 |
+| 6 | CLI 里**没有** `gate` 子命令 | `apk2hap gate --changed --json` → `未知子命令 "gate"` + 全量帮助 + RC=2；32 个子命令表里无 `gate` | 中：批次末门禁的真实入口是仓内 `node scripts/gate-harmony-slice.mjs --changed`，每轮误用都白烧一次调用 |
+| 7 | `reachability-probe` 已移除 `--product-tree` | 传该参数 → `未知参数` RC=2；现口径 `--include-oh-modules --strip-signing --hvigor <staging-nm>` | 低：与文档同步即可，但旧口径散落在技能/历史页里 |
+| 8 | 探针 JSON 的 `injectedFiles` 是**数字不是列表** | 三次不同输入都得到 `probeModules=663 totalEts=664 injectedFiles=664 missing=0`，无法核对注入的是哪 664 个文件 | 中：判绿只能靠 `errorCount`/`arktsErrors`，文件级差分要靠 sha 与删除实验替代 |
 
 ## 三处绕行现状（**门禁线正在拆除，删完回报数字后更新本节**）
 

@@ -44,6 +44,15 @@ entry 产物 sha256 `b77fc2ab9653a4e850ad87bd56c14df7aacf749bf7f23367e94539ae6c7
 5. 渲染器可用时 `upBookInfo` 先 `upBookCover()`，再仅在 `book.name.isEmpty()` 时
    `book.name = book.originName.replace(".pdf", "")`。
 
+## 2.1 证据边界（必读）
+
+**证据边界**：golden 跑在**改写过的闭包**上，不是 Android 运行时。
+
+- 闭包里 `PdfRenderer` 被换成桩 `PageSource?`（只暴露 `pageCount`），并带 3 个桩（`Book.kt`、`BookChapter.kt`、`stub/pdf/PageSource.kt`）。
+- 因此 golden 只能证明「与本案 stub/替身语义一致」，**不能**证明 `PdfRenderer` 的真实行为（页数如何取得、渲染、封面）。
+- 产品侧 `PdfPageCount.pageCountFromBytes` 是**平台替身**（鸿蒙无 PDF 文档 API），只有 `pagecount-oracle.mjs` 的 34 条不变量断言，**没有** golden；别把它当成转写等价证据。
+- `parseChapters` / `upBookInfo` 是真实转写，golden 覆盖到；未转写行区间见 §5。
+
 ## 3. 场景与 oracle 抽样（12 场景 / 178 项）
 
 | # | pageCount / 输入 | 手算期望 |
@@ -64,7 +73,7 @@ entry 产物 sha256 `b77fc2ab9653a4e850ad87bd56c14df7aacf749bf7f23367e94539ae6c7
 > 07 的 134 与设备实测 `kourindou.pdf → 共 1334 章` **不是同一个数**：设备那个 1334 是
 > `ImportService` 缺 PDF 分支、PDF 被当 TXT 按行切的错误结果（见 §5）。本切片复现的是上游**正确**分章。
 
-## 4. 复算命令（cwd = `harmony/`）
+## 4. 复现与复算命令（cwd = `harmony/`）
 
 ```bash
 node cases/pdf-book-parser/prepare.mjs                     # 校验 5 块 sha256，重建闭包（改块 sha → rc=2）

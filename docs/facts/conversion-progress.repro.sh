@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 结构覆盖率复现脚本（同名配对口径）。在 legado 仓库根执行。
-# 期望：android=2064f/400266l matched=350f/81928l => 20.5% lines, 17.0% files
+# 期望：android=2064f/400266l matched=353f/82915l => 20.7% lines, 17.1% files
 set -euo pipefail
 node -e '
 const fs=require("fs");
