@@ -21,10 +21,10 @@
 
 | 项 | 数字 |
 |---|---|
-| golden 场景 / 项 | 16 场景 / 210 项 |
+| golden 场景 / 项 | 17 场景 / 231 项 |
 | gen-golden | exit 0、`stable=true`、`runs=2`；重跑到临时 out 复验，sha256 与入库 golden 相同 |
 | 判栈（`port --stages analyze`） | exit 0、`route=source-translate`、`confidence=high`、`requiresHuman=false` |
-| verify-fidelity | verdict=PASS、fidelity 100%（210/210 项、16/16 场景）、missingScenarios 0、totalItems 210（非 NO_ITEMS） |
+| verify-fidelity | verdict=PASS、fidelity 100%（231/231 项、17/17 场景）、missingScenarios 0、totalItems 231（非 NO_ITEMS） |
 | replay 与 golden | 逐字节相同（`cmp` 无差异，sha256 相同） |
 | adapt-arkts | 残留 0 处（`--fail-on-residual` exit 0），扫描 1 文件 |
 | case.ts / gate | 5 stage 全 PASS，`counts.fail=0`、`counts.skip=0` |
@@ -66,7 +66,7 @@ node cli/adapt-arkts.ts --src cases/cast-markers/src/store-only --out out/case/c
 node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${refs} --json
 ```
 
-## harness 覆盖（16 场景 / 210 项）
+## harness 覆盖（17 场景 / 231 项）
 
 | 场景 | 覆盖点 |
 |---|---|
@@ -78,7 +78,7 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${r
 | `s06_adjacent_markers` | 连续标记合并：相邻标记抹成连续空格（`<<甲>><<乙>>` → 12 空格）、`strip` 后两段一起消失 |
 | `s07_boundary_inside_marker` | 边界恰好落在标记内：`storedOf(-2…len+2)` 全量映射表，`base=0` 与 `base=1000` 两组 |
 | `s08_marker_ranges` | 括号形式 / 点号·逗号·顿号三种单字符分隔、名字 24 与 25 字上界、非法输入不命中 |
-| `s09_name_and_parse` | 名字合法性（禁用字符 `&` `|` `，` `’`）、`markerText` 的 24/12 截断、`labelOf`、`parse` 的 `find`（允许前后缀）语义 |
+| `s09_name_and_parse` | 名字合法性（禁用字符 `&` `|` `，` `’`）、`markerText` 的 24/12 截断、`labelOf`、`parse` 的 `find`（允许前后缀）语义；**NO-BREAK 空白档**：`U+00A0`/`U+2007`/`U+202F` 的纯空白名/前导/尾随 9 种组合 + 3 行 `ws U+xxxx` 逐码点断言 `validName`/`parse`/`findMarkers`/`labelOf`/`markerText` |
 | `s10_blank_vs_strip` | `blank` 等长（偏移不变）与 `strip` 删字符（偏移前移）的差量 |
 | `s11_quote_tracker` | 锚点 ordinal 推进、嵌套引号不排号、`lastClosedSpan` 区间、`fedCharacters` |
 | `s12_quote_tracker_mismatch` | 漏半边引号 / 闭符号跨层：`CloseOnlyQuotes` 弹栈分支 |
@@ -86,6 +86,7 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${r
 | `s14_custom_syntax` | 自定义符号（两组括号 + 一组元字符 `^ -`）+ `CastSyntaxHolder.current` 转发与还原 |
 | `s15_passthrough` | `Spoken.passThrough`：不删标记、下标平移、越界夹紧 |
 | `s16_no_marker` | 无标记文本的短路分支：`storedOf` 就是「原样 + base」 |
+| `s17_emoji_name` | emoji 名字的**码点**计量词：e12/e13/e24 命中、e25 不命中（13 个 emoji = 26 code unit / 13 码点，旧实现按 code unit 计会误判） |
 
 ## 转写面（重要）
 
@@ -99,7 +100,8 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${r
 | `companion object` 常量、`CastSyntax.DEFAULT` | 模块级 `const` / `DEFAULT_CAST_SYNTAX` | 相同 |
 | `Char` | `string`（长度 1） | 相同；代理对按 2 个 code unit 逐个喂入，与 `for (ch in text)` 一致 |
 | `Regex.escape`（`\Q…\E`） | `regexEscape`：元字符逐个加反斜杠 | 相同（PIPELINE 硬性规则 6 的等价展开） |
-| `String.trim() / isBlank()` | `kotlinTrim / kotlinIsBlank`（按 Java `Char.isWhitespace` 口径） | 相同；不用 JS 的 `trim`（它会顺带裁 `U+00A0` 等非 Java 空白） |
+| `String.trim() / isBlank()` | `kotlinTrim / kotlinIsBlank`（按 Kotlin `Char.isWhitespace` **全口径** = `Character.isWhitespace` ∥ `Character.isSpaceChar`，28 码点） | 相同；不用 JS 的 `trim`/`\s`（JS 会把 `U+FEFF` 当空白，Kotlin 不会，换过去会引入新偏差） |
+| 正则量词 `{1,24}` / `{1,12}` | 正则带 `u` 标志（`gu`/`u`），量词按**码点**计 | 相同；Java `Pattern` 本来就按码点计，JS 无 `u` 时按 code unit 计 |
 | `internal injectParagraph(onInsert)` 重载 | 同一方法 + 可选第 4 参数 | 相同 |
 
 函数级缺口（有 golden 但覆盖不等同）：
@@ -109,6 +111,19 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${r
   避免拿不可比的字符串当断言。
 - 未覆盖 `CastSyntaxStore`（prefs 装载）：它不在闭包内。`CastSyntaxHolder.current` 只按「被赋值后转发」取证，
   不覆盖从 prefs 读符号的链路。
+- 已修（2026-11-28 实跑对拍判 B 后）：原先「按 Java `Char.isWhitespace` 口径」是**错前提**——Kotlin 的 `Char.isWhitespace`
+  是 `Character.isWhitespace || Character.isSpaceChar`（28 码点），旧实现只有前一半（25 码点）；见下方「复核修订」。
+
+## 复核修订（2026-11-28，实跑对拍判 B 后修）
+
+对拍方式：用 kotlinc 编译上游原文、直接 `import` 本 case 的 TS，逐调用比较返回值（不是推断等价）。两处根因与修法：
+
+| # | 根因 | 修法 | 取证场景 |
+|---|---|---|---|
+| 1 | `kotlinTrim / kotlinIsBlank` 只按 `Character.isWhitespace`（25 码点），漏掉 `isSpaceChar` 独有的 `U+00A0` / `U+2007` / `U+202F`；Kotlin 的 `Char.isWhitespace` 是二者取或（28 码点） | 补齐这三个码点；**不**改用 JS 的 `trim()` / `\s`（它把 `U+FEFF` 当空白，Kotlin 不当，会引入新偏差） | `s09` 的 3 行 `ws U+00A0/U+2007/U+202F` + names/pools 里 9 个 NO-BREAK 组合 |
+| 2 | Java `Pattern` 的量词 `{1,24}`/`{1,12}` 按**码点**计，JS 无 `u` 标志时按 **code unit** 计：13 个 emoji 的名字（26 unit / 13 码点）在 Java 匹配成功、原 TS 失败 | 全部正则加 `u` 标志（`gu` / `u`），量词按码点计 | `s17_emoji_name` 的 e12 / e13 / e24 / e25 四档 |
+
+修订后：`fidelityPct=100`、`missingScenarios=0`、`totalItems=231`（原 210），`cmp golden actual` 逐字节相同。
 
 ## 证据边界
 
@@ -116,8 +131,8 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${r
   闭包自足，`CastSyntaxHolder` 是同包真实源码一并抽入，不是替身。因此 fidelity 100% 证明的是
   「TS 与本案闭包（即上游这 2 个文件的 JVM 编译产物）语义一致」，**不等于**与原 Android 运行时整体
   （含 prefs 装载、测量侧、TTS 引擎回传）等价——那些链路不在本切片内，未取证。
-- `U+00A0` / `U+2007` / `U+202F` 三个非 Java 空白字符的 `trim` 差异已按 Java 口径在 TS 侧实现，
-  但未进 golden 场景（测试字符集内不触发）。
+- `U+00A0` / `U+2007` / `U+202F` 已进 golden（`s09` 的 3 行 `ws` + 9 个 NO-BREAK 名字/池组合），
+  不再是「测试字符集内不触发」的盲区；旧 210 项里这三个码点出现 0 次，正是判 B 的直接原因。
 - 正则 `\Q…\E` 与显式转义的等价性只由 `s14` 的三组自定义符号（含 `[` `]` `^` `-` `{` `}` 元字符）行为取证，
   未做全量符号空间穷举。
 - 文本转义（控制字符、`\u00xx`）由 harness 的 `esc` 固定，两侧同为手写 JSON，
@@ -126,8 +141,8 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${r
 ## sha256
 
 ```text
-f6af37c0559ef05914b2d441f4e83f90931307a2b33e1217f648578f8512551f  golden.json
-f6af37c0559ef05914b2d441f4e83f90931307a2b33e1217f648578f8512551f  actual.json
+caaac135fe5a8927f9f170194cef02fc46f860f376d94c28387aba69cc326ffb  golden.json
+caaac135fe5a8927f9f170194cef02fc46f860f376d94c28387aba69cc326ffb  actual.json
 ```
 
 （两者字节相同：replay 直接产出的 JSON 与 JVM harness 输出逐字节一致。）
@@ -138,9 +153,9 @@ f6af37c0559ef05914b2d441f4e83f90931307a2b33e1217f648578f8512551f  actual.json
 |---|---|
 | `case.json` | 5 个 stage：prepare / golden / replay / fidelity / adapt（golden 非 optional，不许跳过） |
 | `prepare.mjs` | 闭包自举（缺就就地 extract-closure）+ fail-closed 体检 + 把 `harness/Main.kt` 拷进闭包 + 同步 `src/store-only/` |
-| `harness/Main.kt` | JVM 侧 16 场景 210 项，输出 `[{scenario,pages:[{text}]}]` |
+| `harness/Main.kt` | JVM 侧 17 场景 231 项，输出 `[{scenario,pages:[{text}]}]` |
 | `manual-extractions.json` | 空（0 stub / 0 replacement）；保留文件是为了与其它切片的 gen-golden 参数同形 |
 | `src/castMarkers.ts` | 1:1 转写主体（`CastMarkers` + `CastSyntax` + 5 个顶层类） |
 | `src/replay.ts` | 重放；与 `Main.kt` 逐场景同序，手写 JSON 保证字节一致 |
 | `src/store-only/castMarkers.ts` | prepare 同步的 adapt 输入（禁喂 replay/harness） |
-| `golden.json` / `actual.json` | 16 场景 210 项，sha256 相同 |
+| `golden.json` / `actual.json` | 17 场景 231 项，sha256 相同 |

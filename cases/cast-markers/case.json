@@ -38,7 +38,7 @@
     },
     {
       "name": "golden",
-      "title": "golden 稳定（16 场景 / 210 项）",
+      "title": "golden 稳定（17 场景 / 231 项）",
       "argv": [
         "node",
         "cli/gen-golden.ts",
@@ -61,7 +61,7 @@
     },
     {
       "name": "replay",
-      "title": "重放 16 场景 / 210 项",
+      "title": "重放 17 场景 / 231 项",
       "argv": [
         "node",
         "--experimental-strip-types",
@@ -72,7 +72,7 @@
     },
     {
       "name": "fidelity",
-      "title": "保真 100%（210/210 项、16/16 场景）",
+      "title": "保真 100%（231/231 项、17/17 场景）",
       "argv": [
         "node",
         "cli/verify-fidelity.ts",

@@ -349,6 +349,10 @@ function stampRows(text: string, base: number, out: string[]): void {
   const names: string[] = [
     "甲", " 乙 ", "丙".repeat(24), "丁".repeat(25), "戊（池）", "己&", "", " ",
     "庚.池", "辛|壬", "癸，子", "丑’寅",
+    // NO-BREAK 空白三种：纯空白名、前导、尾随（Kotlin Char.isWhitespace 全口径必须裁掉它们）
+    "\u00A0", "\u2007", "\u202F",
+    "\u00A0甲", "\u2007乙", "\u202F丙",
+    "甲\u00A0", "乙\u2007", "丙\u202F",
   ];
   for (const name of names) {
     rec(
@@ -359,7 +363,10 @@ function stampRows(text: string, base: number, out: string[]): void {
         " labelOf=" + show(CastMarkers.labelOf(name, "男声")),
     );
   }
-  const pools: string[] = ["", " ", "女声", "池".repeat(12), "池".repeat(13)];
+  const pools: string[] = [
+    "", " ", "女声", "池".repeat(12), "池".repeat(13),
+    "\u00A0", "\u2007", "\u202F", "\u00A0女声", "女声\u2007",
+  ];
   for (const pool of pools) {
     rec(
       "s09_name_and_parse",
@@ -375,6 +382,25 @@ function stampRows(text: string, base: number, out: string[]): void {
       "s09_name_and_parse",
       "parse in=" + show(text) + " out=" +
         (parsed === null ? "<null>" : show(parsed.name + "/" + parsed.voicePoolLabel)),
+    );
+  }
+  // Kotlin Char.isWhitespace 全口径（28 码点 = Character.isWhitespace || Character.isSpaceChar）：
+  // U+00A0 / U+2007 / U+202F 这三个 NO-BREAK 空格只被 isSpaceChar 认，是本切片被复核判
+  // 「不等价」的根因之一（旧 golden 里这三个码点出现 0 次），必须逐码点取证。
+  const probes: string[] = ["\u00A0", "\u2007", "\u202F"];
+  for (const cp of probes) {
+    const code: string = codeLabel(cp);
+    const parsedCp: Parsed | null = CastMarkers.parse("<<" + cp + ">>");
+    rec(
+      "s09_name_and_parse",
+      "ws " + code +
+        " validName=" + CastMarkers.isValidName(cp).toString() +
+        " parse=[<<" + cp + ">>] -> " +
+        (parsedCp === null ? "<null>" : show(parsedCp.name + "/" + parsedCp.voicePoolLabel)) +
+        " find=[<<" + cp + "甲>>] -> " + matchStr(CastMarkers.findMarkers("<<" + cp + "甲>>")) +
+        " find=[<<甲" + cp + ">>] -> " + matchStr(CastMarkers.findMarkers("<<甲" + cp + ">>")) +
+        " labelOf=[甲," + code + "] " + show(CastMarkers.labelOf("甲", cp)) +
+        " markerText=[甲," + code + "] " + show(CastMarkers.markerText("甲", cp)),
     );
   }
 }
@@ -538,6 +564,47 @@ function pairOf(pair: CastPair | null): string | null {
         " map=" + show(mapping.trim()),
     );
   }
+}
+
+// s17 emoji 名字（星面计数）：Java 正则量词按**码点**计，JS 无 u 标志时按 code unit 计。
+// 13 个 emoji = 26 code unit 但只有 13 码点，故 {1,24} 必须匹配（本切片第二处「不等价」根因）。
+{
+  const candidates: string[][] = [
+    ["e12", EMOJI.repeat(12)],
+    ["e13", EMOJI.repeat(13)],
+    ["e24", EMOJI.repeat(24)],
+    ["e25", EMOJI.repeat(25)],
+  ];
+  for (const pair of candidates) {
+    const name: string = pair[1];
+    const found: Match[] = CastMarkers.findMarkers("<<" + name + ">>");
+    const parsedEmoji: Parsed | null = CastMarkers.parse("<<" + name + ">>");
+    rec(
+      "s17_emoji_name",
+      "kind=" + pair[0] +
+        " units=" + name.length.toString() +
+        " codepoints=" + codePointCount(name).toString() +
+        " find=[<<" + name + ">>] -> " + matchStr(found) +
+        " matchNameLen=" + (found.length === 0 ? "-1" : found[0].name.length.toString()) +
+        " parse=" + (parsedEmoji === null ? "<null>" : parsedEmoji.name.length.toString() + "/" + parsedEmoji.voicePoolLabel) +
+        " validName=" + CastMarkers.isValidName(name).toString() +
+        " markerText=" + show(CastMarkers.markerText(name, "池")),
+    );
+  }
+}
+
+/** Kotlin String.format("U+%04X", code)。 */
+function codeLabel(value: string): string {
+  let hex: string = value.charCodeAt(0).toString(16).toUpperCase();
+  while (hex.length < 4) {
+    hex = "0" + hex;
+  }
+  return "U+" + hex;
+}
+
+/** Kotlin String.codePointCount(0, length)。 */
+function codePointCount(value: string): number {
+  return Array.from(value).length;
 }
 
 // 渲染（与 Main.kt 的 render 同形：手写 JSON，避免 JSON.stringify 的转义口径差异）

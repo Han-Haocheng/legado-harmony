@@ -308,6 +308,10 @@ object Main {
             val names = listOf(
                 "甲", " 乙 ", "丙".repeat(24), "丁".repeat(25), "戊（池）", "己&", "", " ",
                 "庚.池", "辛|壬", "癸，子", "丑’寅",
+                // NO-BREAK 空白三种：纯空白名、前导、尾随（Kotlin Char.isWhitespace 全口径必须裁掉它们）
+                " ", " ", " ",
+                " 甲", " 乙", " 丙",
+                "甲 ", "乙 ", "丙 ",
             )
             for (name in names) {
                 rec(
@@ -318,7 +322,10 @@ object Main {
                         " labelOf=" + show(CastMarkers.labelOf(name, "男声")),
                 )
             }
-            for (pool in listOf("", " ", "女声", "池".repeat(12), "池".repeat(13))) {
+            for (pool in listOf(
+                "", " ", "女声", "池".repeat(12), "池".repeat(13),
+                " ", " ", " ", " 女声", "女声 ",
+            )) {
                 rec(
                     "s09_name_and_parse",
                     "name=[甲] pool=" + show(pool) +
@@ -332,6 +339,24 @@ object Main {
                     "s09_name_and_parse",
                     "parse in=" + show(text) + " out=" +
                         (if (parsed == null) "<null>" else show(parsed.name + "/" + parsed.voicePoolLabel)),
+                )
+            }
+            // Kotlin Char.isWhitespace 全口径（28 码点 = Character.isWhitespace || Character.isSpaceChar）：
+            // U+00A0 / U+2007 / U+202F 这三个 NO-BREAK 空格只被 isSpaceChar 认，是本切片被复核判
+            // 「不等价」的根因之一（旧 golden 里这三个码点出现 0 次），必须逐码点取证。
+            for (cp in listOf(" ", " ", " ")) {
+                val code = String.format("U+%04X", cp[0].code)
+                val parsedCp: CastMarkers.Parsed? = CastMarkers.parse("<<" + cp + ">>")
+                rec(
+                    "s09_name_and_parse",
+                    "ws " + code +
+                        " validName=" + CastMarkers.isValidName(cp) +
+                        " parse=[<<" + cp + ">>] -> " +
+                        (if (parsedCp == null) "<null>" else show(parsedCp.name + "/" + parsedCp.voicePoolLabel)) +
+                        " find=[<<" + cp + "甲>>] -> " + matchStr(CastMarkers.findMarkers("<<" + cp + "甲>>")) +
+                        " find=[<<甲" + cp + ">>] -> " + matchStr(CastMarkers.findMarkers("<<甲" + cp + ">>")) +
+                        " labelOf=[甲," + code + "] " + show(CastMarkers.labelOf("甲", cp)) +
+                        " markerText=[甲," + code + "] " + show(CastMarkers.markerText("甲", cp)),
                 )
             }
         }
@@ -470,6 +495,33 @@ object Main {
                     "base=" + base + " text=" + show(spoken.text) +
                         " noMarkerSame=" + (spoken.text == text) +
                         " map=" + show(sb.toString().trim()),
+                )
+            }
+        }
+
+        // s17 emoji 名字（星面计数）：Java 正则量词按**码点**计，JS 无 u 标志时按 code unit 计。
+        // 13 个 emoji = 26 code unit 但只有 13 码点，故 {1,24} 必须匹配（本切片第二处「不等价」根因）。
+        run {
+            val candidates = listOf(
+                "e12" to EMOJI.repeat(12),
+                "e13" to EMOJI.repeat(13),
+                "e24" to EMOJI.repeat(24),
+                "e25" to EMOJI.repeat(25),
+            )
+            for (pair in candidates) {
+                val name: String = pair.second
+                val found: List<CastMarkers.Match> = CastMarkers.findMarkers("<<" + name + ">>")
+                val parsedEmoji: CastMarkers.Parsed? = CastMarkers.parse("<<" + name + ">>")
+                rec(
+                    "s17_emoji_name",
+                    "kind=" + pair.first +
+                        " units=" + name.length +
+                        " codepoints=" + name.codePointCount(0, name.length) +
+                        " find=[<<" + name + ">>] -> " + matchStr(found) +
+                        " matchNameLen=" + (if (found.isEmpty()) -1 else found[0].name.length) +
+                        " parse=" + (if (parsedEmoji == null) "<null>" else parsedEmoji.name.length.toString() + "/" + parsedEmoji.voicePoolLabel) +
+                        " validName=" + CastMarkers.isValidName(name) +
+                        " markerText=" + show(CastMarkers.markerText(name, "池")),
                 )
             }
         }

@@ -19,8 +19,11 @@
 //   internal injectParagraph(onInsert)     → 同一个方法加可选第 4 参数（internal 重载合并）
 //   Regex.escape(literal)                  → regexEscape(literal)：正则元字符逐个加反斜杠，
 //                                            是 Kotlin 的 \Q…\E 的等价展开（PIPELINE 硬性规则 6）
-//   String.trim() / isBlank()              → kotlinTrim / kotlinIsBlank：按 Java Char.isWhitespace
-//                                            口径（不含 U+00A0 / U+2007 / U+202F），不用 JS 的 trim 口径
+//   String.trim() / isBlank()              → kotlinTrim / kotlinIsBlank：按 Kotlin Char.isWhitespace
+//                                            全口径（= Character.isWhitespace || Character.isSpaceChar，
+//                                            28 码点，含 U+00A0 / U+2007 / U+202F），不用 JS 的 trim 口径
+//   Regex 的 {1,24} / {1,12}               → 正则必须带 u 标志：Java Pattern 按**码点**计量词，JS 无 u 时按
+//                                            **code unit** 计（13 个 emoji 的名字在 Java 匹配成功、无 u 失败）
 
 export const DEFAULT_MARK_START: string = "<<";
 export const DEFAULT_MARK_END: string = ">>";
@@ -154,7 +157,13 @@ function regexEscape(literal: string): string {
     return out;
 }
 
-/** Java Char.isWhitespace 口径（Kotlin String.trim / isBlank 的实现基础）。 */
+/**
+ * Kotlin Char.isWhitespace 全口径（Kotlin String.trim / isBlank 的实现基础）：
+ * Character.isWhitespace(ch) || Character.isSpaceChar(ch)，共 28 个码点。
+ * 与 java.lang.Character.isWhitespace 单算（25 码点）相比多出 U+00A0 / U+2007 / U+202F 三个
+ * NO-BREAK 空格：它们属 Zs（isSpaceChar 认），但 isWhitespace 明确排除。
+ * 不用 JS 的 trim() / 反斜杠 s 口径：JS 会把 U+FEFF 也算空白，而 Kotlin 不算。
+ */
 function isKotlinWhitespace(ch: string): boolean {
     const code: number = ch.charCodeAt(0);
     if (code === 32) {
@@ -176,6 +185,10 @@ function isKotlinWhitespace(ch: string): boolean {
         return true;
     }
     if (code === 0x2028 || code === 0x2029 || code === 0x205F || code === 0x3000) {
+        return true;
+    }
+    if (code === 0x00A0 || code === 0x2007 || code === 0x202F) {
+        // Character.isSpaceChar 独有、Character.isWhitespace 不含的三个 NO-BREAK 空格
         return true;
     }
     return false;
@@ -261,8 +274,9 @@ export class CastSyntax {
             "(?:" + regexEscape(poolStart) + "([^" + this.forbidden + "]{1,12})" + regexEscape(poolEnd) +
             "|[" + ALT_SEPARATORS + "]([^" + this.forbidden + "]{1,12}))?" +
             regexEscape(markEnd);
-        this.markerRegex = new RegExp(this.markerPattern, "g");
-        this.nameRegex = new RegExp("^[^" + this.forbidden + "]{1,24}$");
+        // u 标志：量词 {1,24} / {1,12} 按码点计数，与 Java Pattern 一致（无 u 时 JS 按 code unit 计数）
+        this.markerRegex = new RegExp(this.markerPattern, "gu");
+        this.nameRegex = new RegExp("^[^" + this.forbidden + "]{1,24}$", "u");
     }
 
     /** 名字合法性（弹层输入与标记语法双重约束）。Kotlin: name.trim().matches(nameRegex)。 */
@@ -317,7 +331,8 @@ export class CastSyntax {
     }
 
     private runAll(text: string, global: boolean): MatchSpan[] {
-        const regex: RegExp = new RegExp(this.markerPattern, global ? "g" : "");
+        // u 标志：与 Java Pattern 的码点计数对齐（见构造处 markerRegex 的说明）
+        const regex: RegExp = new RegExp(this.markerPattern, global ? "gu" : "u");
         const out: MatchSpan[] = [];
         let current: RegExpExecArray | null = regex.exec(text);
         while (current !== null) {
