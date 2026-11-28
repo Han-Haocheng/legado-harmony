@@ -18,6 +18,9 @@ local.properties
 # lint 临时日志
 .arkts-lint.log
 
+# 切片重放/日志临时目录（2026-11-29：read-record-repository-repair 曾误入库，见 45ce03c3b）
+**/.tmp/
+
 # CMP 试点：原生产物与解包 HAR 不入库（由 harmony/cmp 构建生成）
 entry/libs/
 entry/src/main/cpp/include/
