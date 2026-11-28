@@ -55,7 +55,7 @@
         "out/case/read-bookmark-delegate/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

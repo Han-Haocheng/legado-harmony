@@ -53,7 +53,7 @@
         "out/case/resolve-bookshelf-conflict-usecase/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

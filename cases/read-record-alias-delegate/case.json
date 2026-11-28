@@ -54,7 +54,7 @@
         "out/case/read-record-alias-delegate/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

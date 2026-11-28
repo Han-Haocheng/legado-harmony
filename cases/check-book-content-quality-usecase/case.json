@@ -53,7 +53,7 @@
         "out/case/check-book-content-quality-usecase/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

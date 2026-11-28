@@ -53,7 +53,7 @@
         "out/case/http-tts-synthesis-limiter/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

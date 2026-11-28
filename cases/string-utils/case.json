@@ -53,7 +53,7 @@
         "out/case/string-utils/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

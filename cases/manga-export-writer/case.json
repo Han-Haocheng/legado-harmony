@@ -53,7 +53,7 @@
         "out/case/manga-export-writer/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

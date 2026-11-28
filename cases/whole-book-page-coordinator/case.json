@@ -53,7 +53,7 @@
         "out/case/whole-book-page-coordinator/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }

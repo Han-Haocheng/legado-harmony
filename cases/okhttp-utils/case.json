@@ -53,7 +53,7 @@
         "out/case/okhttp-utils/golden",
         "--json"
       ],
-      "optional": true,
+      "optional": false,
       "expect": {
         "exit": 0
       }
