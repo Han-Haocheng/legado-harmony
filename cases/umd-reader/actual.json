@@ -1,0 +1,171 @@
+[
+  {
+    "scenario": "full",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=1, title='UMD样例书', author='测试作者', year='2024', month='11', day='28', bookType='玄幻', bookMan='某出版社', shopKeeper='某书店'}"
+      },
+      {
+        "text": "book|num=3|totalContentLen=26|contentLengths=0,10,20|contentsSize=26|titleCount=3"
+      },
+      {
+        "text": "titles|第一章\u0001第二章\u0001第三章"
+      },
+      {
+        "text": "cover|6|FFD8FFE00010"
+      },
+      {
+        "text": "raw|2C7B004EE07A292032752C7B8C4EE07A2920594E2C7B094EE07A"
+      },
+      {
+        "text": "content|0|10|第一章\n甲"
+      },
+      {
+        "text": "content|1|10|第二章\n乙"
+      },
+      {
+        "text": "content|2|6|第三章"
+      }
+    ]
+  },
+  {
+    "scenario": "minimal",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='null', author='null', year='null', month='null', day='null', bookType='null', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=0|totalContentLen=0|contentLengths=|contentsSize=0|titleCount=0"
+      },
+      {
+        "text": "titles|"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      }
+    ]
+  },
+  {
+    "scenario": "badmagic",
+    "pages": [
+      {
+        "text": "readError|IOException|Wrong header"
+      }
+    ]
+  },
+  {
+    "scenario": "empty-author",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='T', author='', year='null', month='null', day='null', bookType='null', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=0|totalContentLen=0|contentLengths=|contentsSize=0|titleCount=0"
+      },
+      {
+        "text": "titles|"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      }
+    ]
+  },
+  {
+    "scenario": "titles-only",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='null', author='null', year='null', month='null', day='null', bookType='null', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=2|totalContentLen=0|contentLengths=0,10|contentsSize=0|titleCount=2"
+      },
+      {
+        "text": "titles|甲\u0001乙"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      },
+      {
+        "text": "content|0|ERROR|ArrayIndexOutOfBoundsException"
+      },
+      {
+        "text": "content|1|ERROR|NegativeArraySizeException"
+      }
+    ]
+  },
+  {
+    "scenario": "offsets-overrun",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='null', author='null', year='null', month='null', day='null', bookType='null', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=2|totalContentLen=2000|contentLengths=0,1000|contentsSize=0|titleCount=2"
+      },
+      {
+        "text": "titles|甲\u0001乙"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      },
+      {
+        "text": "content|0|ERROR|ArrayIndexOutOfBoundsException"
+      },
+      {
+        "text": "content|1|ERROR|ArrayIndexOutOfBoundsException"
+      }
+    ]
+  },
+  {
+    "scenario": "truncated",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='AB\u0000\u0000', author='null', year='null', month='null', day='null', bookType='null', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=0|totalContentLen=0|contentLengths=|contentsSize=0|titleCount=0"
+      },
+      {
+        "text": "titles|"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      }
+    ]
+  },
+  {
+    "scenario": "unknown-section",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='X', author='null', year='null', month='null', day='null', bookType='null', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=0|totalContentLen=0|contentLengths=|contentsSize=0|titleCount=0"
+      },
+      {
+        "text": "titles|"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      }
+    ]
+  }
+]

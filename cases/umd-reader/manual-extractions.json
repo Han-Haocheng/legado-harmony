@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.NonNull"
+  ],
+  "stubs": [],
+  "replacements": [
+    {
+      "symbol": "androidx.annotation.NonNull",
+      "file": "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java",
+      "find": "import androidx.annotation.NonNull;\n\n",
+      "replace": "",
+      "count": 1
+    },
+    {
+      "symbol": "androidx.annotation.NonNull",
+      "file": "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java",
+      "find": "    @NonNull\n",
+      "replace": "",
+      "count": 1
+    },
+    {
+      "symbol": "androidx.annotation.NonNull",
+      "file": "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdHeader.java",
+      "find": "import androidx.annotation.NonNull;\n\n",
+      "replace": "",
+      "count": 1
+    },
+    {
+      "symbol": "androidx.annotation.NonNull",
+      "file": "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdHeader.java",
+      "find": "    @NonNull\n",
+      "replace": "",
+      "count": 1
+    }
+  ]
+}

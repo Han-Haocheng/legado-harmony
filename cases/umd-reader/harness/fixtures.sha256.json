@@ -1,0 +1,44 @@
+{
+  "fixtures": [
+    {
+      "name": "full",
+      "bytes": 337,
+      "sha256": "ba2b6a53a9bf407d45f99eeb821e8a92e35548ac05c05ba1c5f251b90576294a"
+    },
+    {
+      "name": "minimal",
+      "bytes": 5,
+      "sha256": "fe426de75baf862f5915f542e5e038cb9a937d079ca359b114afc286b82471e6"
+    },
+    {
+      "name": "badmagic",
+      "bytes": 5,
+      "sha256": "8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4"
+    },
+    {
+      "name": "empty-author",
+      "bytes": 17,
+      "sha256": "6713872d27acd8a5a3d76034272ca25dc43203c8569c892f413b1d3a19393d04"
+    },
+    {
+      "name": "titles-only",
+      "bytes": 55,
+      "sha256": "f3ce5d5528671d447da9bbf24592c0a8a3fcceb6fc45f09400d73dbff648055b"
+    },
+    {
+      "name": "offsets-overrun",
+      "bytes": 64,
+      "sha256": "5b99b45bd04c1da1c15b2f92f16d153325c43317161e27a6fa6eb2824bff114a"
+    },
+    {
+      "name": "truncated",
+      "bytes": 14,
+      "sha256": "ce7418d611d0313dca0259db041dcfc9268f5cbfe0d3cfd74698f90a768ded0d"
+    },
+    {
+      "name": "unknown-section",
+      "bytes": 20,
+      "sha256": "a9471f1774227b4cc7dccfa8f4101889edcce0c350815757c42eda3d1e3dc596"
+    }
+  ]
+}

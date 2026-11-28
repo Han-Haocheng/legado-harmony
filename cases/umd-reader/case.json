@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "umd-reader",
+  "title": "UMD 电子书解析（S 档切片：9 文件闭包 / 读方向解析链 + 章节切分）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/umdlib"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；入口 modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java，闭包由 prepare.mjs 调用 extract-closure 依据 ${refs}/umd-reader/closure 重建"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包自举 + harness 就位 + store-only 落盘 + 夹具防漂移",
+      "argv": [
+        "node",
+        "cases/umd-reader/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（8 场景，javac 纯 Java 闭包双跑逐字节一致）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/umd-reader/closure",
+        "--main",
+        "${refs}/umd-reader/closure/Main.java",
+        "--manual-extractions",
+        "cases/umd-reader/manual-extractions.json",
+        "--out",
+        "out/case/umd-reader/golden",
+        "--json"
+      ],
+      "optional": true,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 8 场景（43 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/umd-reader/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/umd-reader/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（43/43 项、8/8 场景）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/umd-reader/golden.json",
+        "--actual",
+        "out/case/umd-reader/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 43,
+          "totalItems": 43
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/umd-reader/src/store-only",
+        "--out",
+        "out/case/umd-reader/ets",
+        "--ets",
+        "--report",
+        "out/case/umd-reader/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

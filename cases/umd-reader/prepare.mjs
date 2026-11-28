@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * prepare.mjs —— 案例自举：闭包就位 → harness 就位 → store-only 落盘 → 生成物一致性校验。
+ *
+ * 闭包不入库（上游源码在 modules/book，本仓不 vendored 上游）；这里按需调用 extract-closure 重建，
+ * 使 case.ts 只要给对 --refs 就能从零跑通。
+ *
+ * 用法：node cases/umd-reader/prepare.mjs --refs <refsRoot>
+ */
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const args = process.argv.slice(2);
+const refsIdx = args.indexOf("--refs");
+const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const caseDir = resolve(dirname(fileURLToPath(import.meta.url)));
+const repoRoot = resolve(caseDir, "../../..");
+const toolDir = resolve(repoRoot, "harmony/tools/apk2hap");
+const closure = resolve(refs, "umd-reader/closure");
+const entryRel = "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java";
+const entryAbs = resolve(closure, entryRel);
+
+mkdirSync(refs, { recursive: true });
+mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
+
+// ---- 1. 闭包：缺失则按同一入口重建（extract-closure 的 --out 必须在可写目录）----
+if (!existsSync(entryAbs)) {
+  const out = spawnSync(
+    "node",
+    [
+      resolve(toolDir, "cli/extract-closure.ts"),
+      "--root", repoRoot,
+      "--entry", entryRel,
+      "--out", closure,
+      "--allow-out-in-root",
+      "--json",
+    ],
+    { cwd: toolDir, encoding: "utf8" },
+  );
+  if (out.status !== 0) {
+    console.error("extract-closure 失败：" + String(out.status) + "\n" + String(out.stderr).slice(-2000));
+    process.exit(1);
+  }
+  if (!existsSync(entryAbs)) {
+    console.error("extract-closure 成功但闭包里没有入口：" + entryAbs);
+    process.exit(1);
+  }
+}
+
+// ---- 2. harness 就位：Main.java + Fixtures.java（闭包保持干净，不带 stub）----
+mkdirSync(resolve(closure, "stubs"), { recursive: true });
+rmSync(resolve(closure, "stubs"), { recursive: true, force: true });
+cpSync(resolve(caseDir, "harness/Main.java"), resolve(closure, "Main.java"));
+cpSync(resolve(caseDir, "harness/Fixtures.java"), resolve(closure, "Fixtures.java"));
+
+// ---- 3. store-only：adapt-arkts 的输入只放 store（不含 replay 的 node 依赖）----
+cpSync(resolve(caseDir, "src/store.ts"), resolve(caseDir, "src/store-only/store.ts"));
+
+// ---- 4. 防漂移：Fixtures.java 与 src/fixtures.ts 必须来自同一次 build-fixtures ----
+const javaText = readFileSync(resolve(caseDir, "harness/Fixtures.java"), "utf8");
+const tsText = readFileSync(resolve(caseDir, "src/fixtures.ts"), "utf8");
+const hexOf = (text) => {
+  const rows = [];
+  const re = /"([0-9A-F]{10,})"/g;
+  let m = re.exec(text);
+  while (m !== null) {
+    rows.push(m[1]);
+    m = re.exec(text);
+  }
+  return rows;
+};
+const javaHex = hexOf(javaText);
+const tsHex = hexOf(tsText);
+if (javaHex.length !== tsHex.length || javaHex.some((h, i) => h !== tsHex[i])) {
+  console.error("夹具漂移：harness/Fixtures.java 与 src/fixtures.ts 不一致，请重跑 node harness/build-fixtures.mjs");
+  process.exit(1);
+}
+if (javaHex.length === 0) {
+  console.error("夹具为空：先跑 node harness/build-fixtures.mjs");
+  process.exit(1);
+}
+
+// ---- 5. 边界剥离清单自检：4 条 replacements 都指向真实存在的闭包文件 ----
+const manual = JSON.parse(readFileSync(resolve(caseDir, "manual-extractions.json"), "utf8"));
+for (const item of manual.replacements) {
+  if (!existsSync(resolve(closure, item.file))) {
+    console.error("manual-extractions 指向的闭包文件不存在：" + item.file);
+    process.exit(1);
+  }
+}
+
+writeFileSync(
+  resolve(refs, "umd-reader/prepare-report.json"),
+  JSON.stringify({
+    closure,
+    fixtures: javaHex.length,
+    replacements: manual.replacements.length,
+    storeOnly: resolve(caseDir, "src/store-only/store.ts"),
+  }, null, 2) + "\n",
+  "utf8",
+);
+
+console.log(JSON.stringify({
+  ok: true,
+  closure,
+  entry: entryAbs,
+  fixtures: javaHex.length,
+  replacements: manual.replacements.length,
+}, null, 2));
