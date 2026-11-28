@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "read-record-repository-dao-stub",
+  "title": "readRecord DAO 替身（复用 _shared-stubs/room；4 个语义块 + 事务回滚自测）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/dao/ReadRecordDao.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/readRecord"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游真文件：ReadRecordDao.kt(393) + entities/readRecord/*.kt(9 文件/201)，共 594 行；替身与共享 room 桩复制进闭包（不改 _shared-stubs 源文件），不计入上游 loc"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包就位（上游 594 行 + 共享桩 + 替身）",
+      "argv": [
+        "node",
+        "cases/read-record-repository-dao-stub/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（4 场景 / 17 项，手算断言）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/read-record-repository-dao-stub/closure-min",
+        "--main",
+        "${refs}/m1/read-record-repository-dao-stub/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/read-record-repository-dao-stub/manual-extractions.json",
+        "--out",
+        "out/case/read-record-repository-dao-stub/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/read-record-repository-dao-stub/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 4 场景（17 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/read-record-repository-dao-stub/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/read-record-repository-dao-stub/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（17/17）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/read-record-repository-dao-stub/golden.json",
+        "--actual",
+        "out/case/read-record-repository-dao-stub/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 17,
+          "totalItems": 17
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/read-record-repository-dao-stub/src/store-only",
+        "--out",
+        "out/case/read-record-repository-dao-stub/ets",
+        "--ets",
+        "--report",
+        "out/case/read-record-repository-dao-stub/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/read-record-repository-dao-stub/src/store-only",
+        "--after",
+        "out/case/read-record-repository-dao-stub/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}
