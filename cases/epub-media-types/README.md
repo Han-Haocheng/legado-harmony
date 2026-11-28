@@ -148,28 +148,31 @@
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/harmony/tools/apk2hap
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-node cli/case.ts --case epub-media-types \
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-media-types" \
   --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
 node cases/epub-media-types/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-node cli/gen-golden.ts --lang jvm \
+"$APK2HAP_BIN" gen-golden --lang jvm \
   --src <refs>/epub-media-types/closure --main <refs>/epub-media-types/closure/Main.java \
   --out out/case/epub-media-types/golden --json
 node --experimental-strip-types cases/epub-media-types/src/replay.ts > out/case/epub-media-types/actual.json
-node cli/verify-fidelity.ts --golden cases/epub-media-types/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/epub-media-types/golden.json \
   --actual out/case/epub-media-types/actual.json --json
-node cli/adapt-arkts.ts --src cases/epub-media-types/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/epub-media-types/src/store-only \
   --out out/case/epub-media-types/ets --ets --report out/case/epub-media-types/logs/adapt-report.json --fail-on-residual
 
 # 切片门禁（仓库根执行）
 node harmony/scripts/gate-harmony-slice.mjs --case epub-media-types \
   --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`
 > 并因缺少 `cases/epub-media-types/golden.json` 让 fidelity 失败。

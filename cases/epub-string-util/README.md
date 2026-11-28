@@ -48,24 +48,27 @@
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/harmony/tools/apk2hap
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-node cli/case.ts --case epub-string-util \
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-string-util" \
   --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
 node cases/epub-string-util/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-node cli/gen-golden.ts --lang jvm \
+"$APK2HAP_BIN" gen-golden --lang jvm \
   --src <refs>/epub-string-util/closure --main <refs>/epub-string-util/closure/Main.java \
   --out out/case/epub-string-util/golden --json
 node --experimental-strip-types cases/epub-string-util/src/replay.ts > out/case/epub-string-util/actual.json
-node cli/verify-fidelity.ts --golden cases/epub-string-util/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/epub-string-util/golden.json \
   --actual out/case/epub-string-util/actual.json --json
-node cli/adapt-arkts.ts --src cases/epub-string-util/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/epub-string-util/src/store-only \
   --out out/case/epub-string-util/ets --ets --report out/case/epub-string-util/logs/adapt-report.json --fail-on-residual
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`
 > （原因文案：`外部证据缺失：--refs / $ARKTS_PORT_CASE_REFS`），并因缺少 `cases/epub-string-util/golden.json` 让 fidelity 失败。

@@ -160,7 +160,7 @@ errors[0]: level=ERROR rule="?" message="Failed to resolve OhmUrl. Failed to …
 
 ### 3.3 修复与复跑
 
-- 一行修复：`harmony/tools/apk2hap/src/arkts/reachability-probe.ts:255` 在 `cpSync` 选项里加 `verbatimSymlinks: true,`（`recursive` 之后、`filter` 之前）。
+- 一行修复：`harmony/tools/apk2hap/src/arkts/reachability-probe.ts:255` 在 `cpSync` 选项里加 `verbatimSymlinks: true,`（`recursive` 之后、`filter` 之前）。（工具已迁全局 CLI，此处路径指当时的仓内副本，现已不存在；该修复已并入工具侧 probe-copy）。
 - 复跑：`harmony/.tmp-work/preflight/reach-after.json` → `arktsErrors=0 / pass=true / totalEts=647`（`arktsErrors` 2 → 0）。
 - `git diff` 为空的原因：apk2hap 是**本地副本、不入库**，路径被 `.git/info/exclude` 排除（`harmony/AGENTS.md` §8），所以"没 diff"不等于"没改"。
 - **待同步上游 Han-Haocheng/apk2hap**：上游 `src/arkts/reachability-probe.ts` 同样缺这一行；不补则本仓重新 vendor 时会丢，带 `--include-oh-modules` 的基线会再次出现 2 条 quickjs OhmUrl 伪影。建议上游加回归夹具（`file:` 本地依赖经 `oh_modules` 相对软链 + `useNormalizedOHMUrl=true` 的工程应 0 错）。

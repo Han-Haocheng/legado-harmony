@@ -131,16 +131,20 @@
 
 ## 复现
 
-在 `harmony/tools/apk2hap` 下执行（`cases/` 是指向 `harmony/cases` 的相对符号链接），`<refs>` 换成可写的 refs 根
-（**空目录即可**，prepare 会自举闭包）：
+工具为**全局 CLI**（`apk2hap-cli@0.2.0`，入口 `$HOME/.local/bin/apk2hap`；**仓内已无 `harmony/tools/apk2hap` 副本**），`<refs>` 换成可写的 refs 根
+（**空目录即可**，prepare 会自举闭包）。外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）：
 
 ```bash
+# 工具为全局 CLI（apk2hap-cli@0.2.0），仓内无副本；单步 prepare/replay 的相对路径以 harmony 为根
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+cd <repo>/harmony
+
 # 0) 闭包自举 + harness 就位（全新空 <refs> 也能跑）
 node cases/reader-paginator/prepare.mjs --refs <refs>
 #    期望：closureMode=minimal / files=7 / unresolved 全 external / manualExtractions=2 / stubsInClosure=false
 
 # 1) golden 双跑稳定（真实 Kotlin 编译执行）
-node cli/gen-golden.ts --lang jvm \
+"$APK2HAP_BIN" gen-golden --lang jvm \
   --src <refs>/b1/reader-paginator/closure-min \
   --main <refs>/b1/reader-paginator/closure-min/Main.kt \
   --manual-extractions cases/reader-paginator/manual-extractions.json \
@@ -149,20 +153,22 @@ node cli/gen-golden.ts --lang jvm \
 
 # 2) 重放 + 保真
 node --experimental-strip-types cases/reader-paginator/src/replay.ts > out/case/reader-paginator/actual.json
-node cli/verify-fidelity.ts --golden cases/reader-paginator/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/reader-paginator/golden.json \
   --actual out/case/reader-paginator/actual.json --json
 #    期望 fidelityPct=100、missingScenarios=0、totalItems=291
 
 # 3) ArkTS 适配残留（只喂 store-only，不要把 replay/harness 喂进去）
-node cli/adapt-arkts.ts --src cases/reader-paginator/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/reader-paginator/src/store-only \
   --out out/case/reader-paginator/ets --ets \
   --report out/case/reader-paginator/adapt-report.json --fail-on-residual
 #    期望 exit 0、residuals=0
 
 # 4) 切片自验（5 stage）
-node cli/case.ts --case reader-paginator --refs <refs> --json
+"$APK2HAP_BIN" case --case "<repo>/harmony/cases/reader-paginator" --refs <refs> --json
 #    期望 pass=true、counts.fail=0、counts.skip=0
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 一道门禁：`node harmony/scripts/gate-harmony-slice.mjs --case reader-paginator --refs <refs> --json`（rc=0、三阶段 PASS）。
 

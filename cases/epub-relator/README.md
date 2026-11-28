@@ -71,25 +71,28 @@
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/harmony/tools/apk2hap
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-node cli/case.ts --case epub-relator \
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-relator" \
   --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 240000 --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
 node cases/epub-relator/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
 flock /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/.kotlinc.lock -c \
-  'node cli/gen-golden.ts --lang jvm \
+  "$APK2HAP_BIN gen-golden --lang jvm \
      --src <refs>/epub-relator/closure --main <refs>/epub-relator/closure/Main.java \
-     --out out/case/epub-relator/golden --json'
+     --out out/case/epub-relator/golden --json"
 node --experimental-strip-types cases/epub-relator/src/replay.ts > out/case/epub-relator/actual.json
-node cli/verify-fidelity.ts --golden cases/epub-relator/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/epub-relator/golden.json \
   --actual out/case/epub-relator/actual.json --json
-node cli/adapt-arkts.ts --src cases/epub-relator/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/epub-relator/src/store-only \
   --out out/case/epub-relator/ets --ets --report out/case/epub-relator/logs/adapt-report.json --fail-on-residual
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`。
 > 复算一致性：`prepare.mjs` 重现同一份 1 文件闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致。

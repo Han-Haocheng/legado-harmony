@@ -27,10 +27,12 @@
 # 全链：conventions + prepare/golden/replay/fidelity/adapt + adapt 复跑
 node harmony/scripts/gate-harmony-slice.mjs --case ai-message-parts --refs /mnt/d/Project/legado-with-MD3/.refs --json
 
-# 只跑本 case 的 stage 清单（工作目录必须是 tools/arkts-port，cases/ 是指向 harmony/cases 的符号链接）
-cd harmony/tools/apk2hap
-node cli/case.ts --case ai-message-parts --refs /mnt/d/Project/legado-with-MD3/.refs --json --timeout 600000
+# 只跑本 case 的 stage 清单（工具为全局 CLI，仓内无副本；--case 直接给 case 目录）
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/ai-message-parts" --refs /mnt/d/Project/legado-with-MD3/.refs --json --timeout 600000
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 闭包自举由 `prepare` 阶段负责：在**全新空 refs 目录**下它会就地跑
 `extract-closure --root <repo>/app --entry src/main/java/io/legado/app/domain/model/AiMessageParts.kt`，
