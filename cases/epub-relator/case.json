@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-relator",
+  "title": "EPUB Relator MARC 角色枚举（modules/book 第三切片：1 文件闭包 / 1143 行 Java / 220 常量 / 7 场景 921 项）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/Relator.java"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": true,
+    "note": "上游 Java 源码在库内 :modules:book（namespace me.ag2s，包 me.ag2s.epublib.domain）。上游是 enum：220 个常量 + (code,name) 字段 + getCode/getName + static byCode。闭包 = minimal 1 文件 / unresolved=0（完全自闭合），由 prepare.mjs 就位到 ${refs}/epub-relator/closure。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（1 文件闭包 + Main.java，闭包内无 stub）",
+      "argv": [
+        "node",
+        "cases/epub-relator/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（纯 Java 闭包走 javac；7 场景 / 921 项，两次逐字节一致）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/epub-relator/closure",
+        "--main",
+        "${refs}/epub-relator/closure/Main.java",
+        "--out",
+        "out/case/epub-relator/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 7 场景（921 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/epub-relator/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/epub-relator/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（921/921 项、7/7 场景、0 MISSING）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/epub-relator/golden.json",
+        "--actual",
+        "out/case/epub-relator/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 921,
+          "totalItems": 921,
+          "missingScenarios": 0
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0（只喂 src/store-only）",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/epub-relator/src/store-only",
+        "--out",
+        "out/case/epub-relator/ets",
+        "--ets",
+        "--report",
+        "out/case/epub-relator/logs/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
