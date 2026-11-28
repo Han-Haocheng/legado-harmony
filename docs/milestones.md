@@ -64,6 +64,7 @@
   先 `sign-profile`（改 `bundle-name` + 有效期 + uuid）出 `debug.p7b`，再 `sign-app`（`-appCertFile` 必须是 leaf→CA→root **三段链**，否则报 `verify certificate chain failed`）出 signed HAP，最后 `hdc install -r`。
 - **口径**：这条链只证明**模拟器可装可跑**；真机（华为 CA 信任链）需要那张 `.p7b`，属用户侧待办（DevEco 重生成签名材料）。
 - 判据：`hdc shell bm dump -n io.legato.kazusa` 有版本号 + 冷启动无 FATAL/JsError + 关键路径点按（`uitest dumpLayout` 取证据）。
+- **一条命令出证据**：`bash harmony/scripts/l3-install.sh`（11 步全 PASS 才 exit 0；日志在 `.tmp-work/l3/logs/`），实测记录见 `facts/l3-emulator-check.md`。
 
 ### 1.5 派工规则
 
