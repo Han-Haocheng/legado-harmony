@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-book-info",
+  "title": "EPUB 本地书信息：upBookInfo 的 name/author/intro 取值链（S 档切片：元数据纯读取面）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/EpubFile.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/StringExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包 = 上游 EpubFile.kt 的 upBookInfo（266-292，27 行）+ StringExtensions.kt 的 isXml（69-73，5 行），逐字节照抄，整文件 sha 与块 sha 由 prepare 断言；依赖的真实 Java 源（Metadata/Author/Relator/Date/Identifier/StringUtil）从 modules/book 原样复制，闭包内 0 个「替身代替真实源」。只转写书信息的取值链：firstTitle 回落 originName、authors[0] 与 descriptions[0] 单取、^, |, $ 正则、isXml 判定；封面 upBookCover 与 EPUB 打开链路、jsoup 的 XML 简介分支在转写面外（README「转写面（重要）」）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包就位（2 块 / 32 行 + 9 真实 Java 源 + 6 边界）",
+      "argv": [
+        "node",
+        "cases/epub-book-info/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（13 场景 / 36 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/epub-book-info/closure-min",
+        "--main",
+        "${refs}/m1/epub-book-info/closure-min/Main.kt",
+        "--out",
+        "out/case/epub-book-info/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 13 场景（36 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/epub-book-info/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/epub-book-info/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（36/36）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/epub-book-info/golden.json",
+        "--actual",
+        "out/case/epub-book-info/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 36,
+          "totalItems": 36,
+          "missingScenarios": 0
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/epub-book-info/src/store-only",
+        "--out",
+        "out/case/epub-book-info/ets",
+        "--ets",
+        "--report",
+        "out/case/epub-book-info/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
