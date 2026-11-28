@@ -7,6 +7,7 @@ import { BookType } from '../../../constant/BookType';
 import { BookHelp } from '../../../help/book/BookHelp';
 import { Logger } from '../../../utils/AppLog';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
+import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
 import { ChangeSourceCandidate, ChangeSourceUseCase } from './ChangeSourceUseCase';
 import {
   BookInfoBookUi,
@@ -51,6 +52,20 @@ export class BookInfoViewModel {
   private bookSource: BookSource | null = null;
   /** 书是否真在书架里（上游 inBookshelf；临时书 = 从搜索结果进来、还没入架） */
   private inBookshelf: boolean = false;
+  /** 本地书源文件读不到（备份恢复后只有书籍行）。真值只由 LocalBookSource 给出 */
+  private localFileMissing: boolean = false;
+  /** 「本地文件缺失」的统一文案：详情页提示与点击拦截共用一句，避免两处措辞漂移 */
+  private static readonly LOCAL_FILE_MISSING_HINT: string = '本地文件缺失，请重新导入该书';
+
+  /**
+   * 状态变化通知（宿主把一个计数器 +1，驱动 ArkUI 重渲染）。
+   *
+   * 为什么必须有：详情页把 vm 当普通成员传下去（@Prop 深拷贝会丢类原型），ArkUI 观察不到
+   * vm 内部字段，只能靠"宿主计数 + 页面在渲染帧里读一次计数"来广播。onIntent 同步返回后
+   * 宿主会自己 +1，但换源面板这类动作要在 await 之后才 setSheet，同步的那一次 +1 已经
+   * 过去了；所以状态变更的收口（syncState）必须再通知一次，否则面板永远不出现。
+   */
+  onChanged: () => void = () => {};
 
   /** 宿主用：取走累积的副作用 */
   drainEffects(): BookInfoEffect[] {
@@ -163,7 +178,14 @@ export class BookInfoViewModel {
     }
   }
 
-  /** 上游 upBook：先读库里的目录，空则按书源拉一次（在线书） */
+  /**
+   * 上游 upBook：先读库里的目录，空则重建一次。
+   *
+   * 重建按书分流，顺序照抄上游 upBook → loadChapter：本地书解析源文件
+   * （LocalBook.getChapterList），在线书拉书源（WebBook.getChapterList）。
+   * 上游只对在线书这一步，本地书是漏项还是有意留空存疑；本端按"库空就重建"统一，
+   * 因为备份恢复后的书籍行普遍没有目录，不给本地书重建就永远进不了阅读页。
+   */
   private async loadChapters(): Promise<void> {
     const book: Book | null = this.currentBook;
     if (book === null) {
@@ -171,14 +193,19 @@ export class BookInfoViewModel {
     }
     this.state.isTocLoading = true;
     this.state.tocLoadFailed = false;
+    this.localFileMissing = false;
     try {
       this.chapterList = await AppModule.chapters.getChapterList(book.bookUrl);
     } catch (err) {
       Logger.error('BookInfo loadChapters failed: ' + (err as Error).message);
       this.chapterList = [];
     }
-    if (this.chapterList.length === 0 && !AppModule.isLocalBook(book)) {
-      await this.pullTocFromSource(book);
+    if (this.chapterList.length === 0) {
+      if (AppModule.isLocalBook(book)) {
+        await this.parseLocalChapters(book, false);
+      } else {
+        await this.pullTocFromSource(book);
+      }
     }
     this.state.isTocLoading = false;
     this.state.hasChapters = this.chapterList.length > 0;
@@ -215,6 +242,7 @@ export class BookInfoViewModel {
     next.inBookshelf = this.inBookshelf;
     next.hasChapters = this.chapterList.length > 0;
     next.tocLoadFailed = this.state.tocLoadFailed;
+    next.localFileMissing = this.localFileMissing;
     next.isTocLoading = this.state.isTocLoading;
     next.isBusy = this.state.isBusy;
     next.deleteAlertEnabled = this.state.deleteAlertEnabled;
@@ -230,6 +258,7 @@ export class BookInfoViewModel {
       next.bookSourceUi = this.sourceUiOf(book);
     }
     this.state = next;
+    this.onChanged();
   }
 
   private static toBookUi(book: Book): BookInfoBookUi {
@@ -411,6 +440,11 @@ export class BookInfoViewModel {
     if (book === null) {
       return;
     }
+    // 源文件缺失时进阅读页只会得到空正文（chapters 也没有）：在入口拦住并说清原因
+    if (this.localFileMissing) {
+      this.message(BookInfoViewModel.LOCAL_FILE_MISSING_HINT);
+      return;
+    }
     const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_READER);
     effect.bookUrl = book.bookUrl;
     effect.inBookshelf = this.inBookshelf;
@@ -442,6 +476,10 @@ export class BookInfoViewModel {
   private onTocClick(): void {
     const book: Book | null = this.currentBook;
     if (book === null) {
+      return;
+    }
+    if (this.localFileMissing) {
+      this.message(BookInfoViewModel.LOCAL_FILE_MISSING_HINT);
       return;
     }
     if (this.chapterList.length === 0) {
@@ -828,31 +866,73 @@ export class BookInfoViewModel {
     }
   }
 
-  /** 本地书刷新：重解析分章（与详情页旧实现的「重新解析目录」同一入口） */
+  /** 本地书刷新：重解析分章（用户主动点「刷新目录」，要给 toast 反馈） */
   private async reparseLocalToc(book: Book): Promise<void> {
     this.state.isTocLoading = true;
     this.syncState();
+    await this.parseLocalChapters(book, true);
+  }
+
+  /**
+   * 本地书目录解析（上游 upBook → loadChapter 的本地分支：LocalBook.getChapterList + 落库）。
+   *
+   * 数据源是 filesDir/books 下的书籍文件，不是书源。所以先问文件在不在：
+   *   - 读不到 → 不解析、不伪造目录，把 localFileMissing 置真（备份恢复后的常态）；
+   *   - 在 → 解析并落库（chapters + 书籍行的 totalChapterNum / latestChapterTitle）。
+   *
+   * notify=false 用于打开详情页时的自动补解析（上游同样静默，失败只置 tocLoadFailed）；
+   * notify=true 用于用户主动刷新，给 toast。
+   */
+  private async parseLocalChapters(book: Book, notify: boolean): Promise<void> {
+    if (LocalBookSource.kindOf(book) === LocalSourceKind.MISSING) {
+      this.localFileMissing = true;
+      this.chapterList = [];
+      this.state.hasChapters = false;
+      this.state.tocLoadFailed = true;
+      if (notify) {
+        this.message(BookInfoViewModel.LOCAL_FILE_MISSING_HINT);
+      }
+      return;
+    }
+    this.localFileMissing = false;
+    if (notify) {
+      this.state.isTocLoading = true;
+      this.syncState();
+    }
     try {
       const parser = AppModule.parserOf(book);
       const chapters: BookChapter[] = await parser.parseChapters(book);
       if (chapters.length === 0) {
-        this.message('没有解析出章节');
+        this.state.tocLoadFailed = true;
+        if (notify) {
+          this.message('没有解析出章节');
+        }
         return;
       }
       await AppModule.chapters.insert(book.bookUrl, chapters);
       this.chapterList = chapters;
+      this.state.hasChapters = true;
       book.totalChapterNum = chapters.length;
       book.latestChapterTitle = chapters[chapters.length - 1].title;
       if (this.inBookshelf) {
         await AppModule.books.update(book);
       }
-      this.message('已重新解析 ' + chapters.length.toString() + ' 章');
+      if (notify) {
+        this.message('已重新解析 ' + chapters.length.toString() + ' 章');
+      }
     } catch (err) {
-      Logger.error('BookInfo reparseLocalToc failed: ' + (err as Error).message);
-      this.message('重新解析失败');
+      Logger.error('BookInfo parseLocalChapters failed: ' + (err as Error).message);
+      this.chapterList = [];
+      this.state.hasChapters = false;
+      this.state.tocLoadFailed = true;
+      if (notify) {
+        this.message('重新解析失败');
+      }
     } finally {
-      this.state.isTocLoading = false;
-      this.syncState();
+      if (notify) {
+        this.state.isTocLoading = false;
+        this.syncState();
+      }
     }
   }
 

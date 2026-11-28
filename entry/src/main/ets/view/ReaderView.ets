@@ -49,6 +49,7 @@ import {
 import { ReaderContentBlockLayout } from '../service/ReaderContentBlockLayout';
 import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 import { htmlToReaderText } from "../feature/reader/core/source/ReaderHtmlText";
+import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSource';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -201,6 +202,8 @@ export struct ReaderView {
   private enterTimeMs: number = 0;
   private areaHeightPx: number = 0;
   @State toast: string = '';
+  /** 本地书源文件读不到（备份恢复只带回书籍行）：决定空目录提示说的是「没解析到」还是「文件缺失」 */
+  @State localFileMissing: boolean = false;
 
   private scroller: Scroller = new Scroller();
   private tocSource: TocDataSource = new TocDataSource();
@@ -430,6 +433,9 @@ export struct ReaderView {
 
   private emptyHint(): string {
     if (this.chapters.length === 0) {
+      if (this.localFileMissing) {
+        return '本地文件缺失，请重新导入该书';
+      }
       return '未解析到章节，请返回书架重新导入';
     }
     const chapter: BookChapter = this.chapters[this.chapterIndex];
@@ -598,7 +604,12 @@ export struct ReaderView {
   private async initReader(): Promise<void> {
     this.loading = true;
     try {
-      const list: BookChapter[] = await AppModule.chapters.getChapterList(this.book.bookUrl);
+      let list: BookChapter[] = await AppModule.chapters.getChapterList(this.book.bookUrl);
+      if (list.length === 0) {
+        // 库里没有目录：本地书按源文件补解析一次并落库（上游打开阅读页时同序行为）。
+        // 源文件读不到时不做任何伪造，只置 localFileMissing，让 emptyHint 说清真正的原因。
+        list = await this.repairLocalToc();
+      }
       this.chapters = list;
       this.prepareReadableIndexes(list);
       let index: number = this.book.durChapterIndex;
@@ -615,6 +626,33 @@ export struct ReaderView {
       this.content = '';
     } finally {
       this.loading = false;
+    }
+  }
+
+  /**
+   * 本地书目录为空时的补解析（等价上游 ReadBook 打开时的 LocalBook.getChapterList）。
+   *
+   * 只处理本地书：在线书的目录要靠书源拉，不在阅读页这一层做。
+   * 源文件缺失时返回空数组并把 localFileMissing 置真——备份恢复后的常态。
+   */
+  private async repairLocalToc(): Promise<BookChapter[]> {
+    if (!AppModule.isLocalBook(this.book)) {
+      return [];
+    }
+    if (LocalBookSource.kindOf(this.book) === LocalSourceKind.MISSING) {
+      this.localFileMissing = true;
+      return [];
+    }
+    this.localFileMissing = false;
+    try {
+      const chapters: BookChapter[] = await AppModule.parserOf(this.book).parseChapters(this.book);
+      if (chapters.length > 0) {
+        await AppModule.chapters.insert(this.book.bookUrl, chapters);
+      }
+      return chapters;
+    } catch (err) {
+      Logger.error('ReaderView repairLocalToc failed: ' + (err as Error).message);
+      return [];
     }
   }
 

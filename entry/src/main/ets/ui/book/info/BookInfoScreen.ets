@@ -53,11 +53,28 @@ export struct BookInfoScreen {
   onSearchInSource: (sourceUrl: string, keyword: string) => Promise<SearchBook[]> =
     () => Promise.resolve(new Array<SearchBook>());
 
+  /**
+   * 取当前 ViewModel 快照。
+   *
+   * 第一行的 markVersion 不是摆设：vm 是普通成员（@Prop 深拷贝会丢类原型，见类注释），ArkUI
+   * 观察不到它内部字段，只认「本帧 update 回调里读过的状态变量」。不在这里读一次 @Prop version，
+   * 宿主把 version +1 之后本组件一个元素都不会重渲染——实测症状是详情页永远停在首帧：
+   * initData 还没返回（book 为 null）时画的那一版空壳（封面「书」、「佚名 · 」、章节—、来源—，
+   * 只有点「阅读」能跳走，因为跳转用的是 vm 里的真实 book），其余按钮全无反馈。
+   */
   private state(): BookInfoUiState {
+    BookInfoScreen.markVersion(this.version);
     if (this.vm === null) {
       return new BookInfoUiState();
     }
     return this.vm.snapshot();
+  }
+
+  /**
+   * 只为在渲染帧里读一次 @Prop version、把调用方登记到 version 的依赖表上（函数体故意为空）。
+   * 写成方法而不是 local 变量赋值，是为了不触发未使用变量告警，且让用途可检索。
+   */
+  private static markVersion(version: number): void {
   }
 
   private book(): BookInfoBookUi | null {
@@ -489,6 +506,34 @@ export struct BookInfoScreen {
     .padding({ left: 16, right: 16, top: 12 })
   }
 
+  /**
+   * 本地书源文件读不到的显式状态（备份恢复只带回书籍行）。
+   * 不伪造目录/正文：这里只说明「为什么读不了」和「怎么办」。
+   */
+  @Builder
+  localFileMissingNote() {
+    Column({ space: 4 }) {
+      Text('本地文件缺失')
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#B23A3A')
+        .width('100%')
+        .textAlign(TextAlign.Start)
+      Text('这本书只剩书架记录，源文件已不在本机（备份恢复不携带书籍文件）。'
+        + '重新导入同一个文件即可接着读，分组与进度会接回原记录。')
+        .fontSize(11)
+        .fontColor(this.subColor())
+        .width('100%')
+        .textAlign(TextAlign.Start)
+    }
+    .width('100%')
+    .padding(12)
+    .margin({ left: 16, right: 16, top: 12 })
+    .borderRadius(12)
+    .backgroundColor('#FBF0EF')
+    .border({ width: 1, color: '#33B23A3A' })
+  }
+
   @Builder
   detailSummary() {
     Column({ space: 8 }) {
@@ -644,6 +689,9 @@ export struct BookInfoScreen {
           Column() {
             this.detailHeader()
             this.detailActions()
+            if (this.state().localFileMissing) {
+              this.localFileMissingNote()
+            }
             this.detailSummary()
             Column().height(8)
             this.detailIntro()

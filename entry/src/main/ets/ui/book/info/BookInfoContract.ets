@@ -63,6 +63,12 @@ export class BookInfoUiState {
   book: BookInfoBookUi | null = null;
   hasChapters: boolean = false;
   tocLoadFailed: boolean = false;
+  /**
+   * 本地书但源文件读不到（备份恢复只带回书籍行，文件在 filesDir/books 下没随备份走）。
+   * 真值来自 model/localBook/LocalBookSource.kindOf，不用"目录为空"反推——那是两回事：
+   * 文件在、只是没解析过，会自动补解析（见 BookInfoViewModel.parseLocalChapters）。
+   */
+  localFileMissing: boolean = false;
   groupNames: string | null = null;
   hasCustomGroup: boolean = false;
   inBookshelf: boolean = false;

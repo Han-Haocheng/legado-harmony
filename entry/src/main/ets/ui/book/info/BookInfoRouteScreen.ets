@@ -62,6 +62,10 @@ export struct BookInfoDetailHost {
   onShelfChanged: () => void = () => {};
 
   aboutToAppear(): void {
+    // ViewModel 的状态收口（syncState）回调这里：await 之后才改状态的异步动作用它补一次重渲染
+    this.vm.onChanged = () => {
+      this.version = this.version + 1;
+    };
     this.initData();
   }
 
