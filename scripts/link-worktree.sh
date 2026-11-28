@@ -46,5 +46,10 @@ for d in harmony/agents/skills/*/; do
   done
 done
 
+# 4) git hooks：拒绝在 harmony/ohos7 上直接提交（用户死命令 2026-11-28，见 harmony/AGENTS.md §9）
+if [ -x harmony/scripts/install-git-hooks.sh ] || [ -f harmony/scripts/install-git-hooks.sh ]; then
+  bash harmony/scripts/install-git-hooks.sh || { echo "HOOK-INSTALL-FAIL"; fail=1; }
+fi
+
 echo "链接完成：$made 条；失败项：$fail"
 exit $(( fail > 0 ? 1 : 0 ))
