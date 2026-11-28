@@ -1,0 +1,104 @@
+import { cpSync, mkdirSync, rmSync, readFileSync, existsSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { spawnSync } from "node:child_process";
+
+// book-group-repository 的 prepare：干净检出即可自举（缺闭包就地重建），不依赖事先手工跑过 extract-closure。
+// 参数与 case.json 的 upstream.note 同源：
+//   extract-closure --root <repo>/app --entry src/main/java/io/legado/app/data/repository/BookGroupRepository.kt
+//                   --out ${refs}/m1/book-group-repository/closure-min
+//                   --report ${refs}/m1/book-group-repository/closure.json
+// 缩根到 app/ 的依据：3 个文件全在 app 内，unresolved 只有 1 个 external（kotlinx.coroutines.flow.Flow），
+// 没有 kind=internal；闭包内不含 tools/。
+// fail-closed：闭包口径不是 minimal、文件数不是 3、出现 internal 未解析、entry 没进闭包、
+// manualExtractions 不是 2 条，一律 exit 2。
+
+const args = process.argv.slice(2);
+const refsIdx = args.indexOf("--refs");
+const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const caseDir = resolve(import.meta.dirname, ".");
+const repoRoot = resolve(caseDir, "../../..");
+const APK2HAP_BIN = process.env.APK2HAP_BIN ?? resolve(process.env.HOME ?? "", ".local/bin/apk2hap");
+const appRoot = resolve(repoRoot, "app");
+const closure = resolve(refs, "m1/book-group-repository/closure-min");
+const closureReport = resolve(refs, "m1/book-group-repository/closure.json");
+const entryRel = "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt";
+const EXPECTED_FILES = 3;
+const EXPECTED_MANUAL_EXTRACTIONS = 2;
+
+function fail(message) {
+  console.error("prepare(book-group-repository): " + message);
+  process.exit(2);
+}
+
+let closureSource = "reused";
+if (!existsSync(resolve(closure, entryRel))) {
+  if (!existsSync(appRoot)) {
+    fail("上游源码缺失：" + appRoot + "（本 case 需要 <repo>/app 的上游 Kotlin 树）");
+  }
+  if (!existsSync(APK2HAP_BIN)) {
+    fail("找不到 apk2hap CLI：" + APK2HAP_BIN + "（安装 npm i -g apk2hap-cli，或设 APK2HAP_BIN）");
+  }
+  mkdirSync(dirname(closure), { recursive: true });
+  const bootstrap = spawnSync(APK2HAP_BIN, [
+    "extract-closure",
+    "--root", appRoot,
+    "--entry", entryRel,
+    "--out", closure,
+    "--report", closureReport,
+    "--json",
+  ], { cwd: repoRoot, encoding: "utf8" });
+  if (bootstrap.status !== 0) {
+    fail("extract-closure 自举失败：rc=" + bootstrap.status + "\n" + (bootstrap.stdout ?? "") + (bootstrap.stderr ?? ""));
+  }
+  closureSource = "extracted";
+}
+
+if (!existsSync(closureReport)) {
+  fail("闭包报告缺失：" + closureReport + "（无法确认缩根与未解析符号，拒绝放行）");
+}
+const report = JSON.parse(readFileSync(closureReport, "utf8"));
+const closureMode = report.closureMode ?? "<missing>";
+const files = (report.files ?? []).length;
+const unresolved = report.unresolved ?? [];
+const manualExtractions = report.manualExtractions ?? [];
+if (closureMode !== "minimal") fail("闭包口径必须是 minimal，实际 " + closureMode);
+if (files !== EXPECTED_FILES) fail("闭包必须含 " + EXPECTED_FILES + " 个文件，实际 " + files + " 个");
+const internal = unresolved.filter((item) => item.kind === "internal");
+if (internal.length !== 0) {
+  fail("闭包有 internal 未解析符号 " + internal.length + " 个；不能缩根到 app/，需回退 --root <repo> 并重做 3b。样本：" +
+    internal.slice(0, 5).map((item) => String(item.symbol)).join(", "));
+}
+for (const item of unresolved) {
+  if (item.kind !== "external") fail("未解析符号必须是 external，实际 " + String(item.symbol) + " kind=" + String(item.kind));
+}
+if (manualExtractions.length !== EXPECTED_MANUAL_EXTRACTIONS) {
+  fail("manualExtractions 必须是 " + EXPECTED_MANUAL_EXTRACTIONS + " 条（BookGroupDao / BookGroup），实际 " + manualExtractions.length);
+}
+if (!existsSync(resolve(closure, entryRel))) fail("entry 未落在闭包内：" + resolve(closure, entryRel));
+
+// harness 进闭包；闭包本身必须干净（stub 只经 --manual-extractions 内联 content，落盘会被判冲突 exit 2）
+rmSync(resolve(closure, "stubs"), { recursive: true, force: true });
+cpSync(resolve(caseDir, "harness/Main.kt"), resolve(closure, "Main.kt"));
+
+// adapt 输入同步（store-only 只放 store.ts；harness/replay 喂给 adapt 会出假红）
+mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
+const storeOnly = [];
+for (const name of ["store.ts"]) {
+  const from = resolve(caseDir, "src", name);
+  if (!existsSync(from)) continue;
+  cpSync(from, resolve(caseDir, "src/store-only", name));
+  storeOnly.push(name);
+}
+
+console.log(JSON.stringify({
+  ok: true,
+  closure,
+  closureSource,
+  closureMode,
+  files,
+  unresolved: unresolved.length,
+  manualExtractions: manualExtractions.length,
+  harness: "Main.kt",
+  stubsInClosure: false,
+  storeOnly,
+}));

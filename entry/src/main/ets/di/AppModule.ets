@@ -22,6 +22,7 @@ import { ReplaceRuleDaoImpl } from '../data/ReplaceRuleDaoImpl';
 import { BookmarkDaoImpl } from '../data/BookmarkDaoImpl';
 import { BookMarkingDaoImpl } from '../data/BookMarkingDaoImpl';
 import { BookGroupDaoImpl } from '../data/BookGroupDaoImpl';
+import { BookGroupRepository } from '../data/BookGroupRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { TxtBookParser } from '../service/TxtBookParser';
@@ -186,6 +187,20 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.bookGroupRepo;
+  }
+
+  /** 分组仓储实例（M1 数据层第一批；懒构造，首次访问时用 DAO 装配） */
+  private static bookGroupRepositoryInstance: BookGroupRepository | null = null;
+
+  /**
+   * 书架分组仓储（1:1 上游 data/repository/BookGroupRepository.kt）。
+   * 与 bookGroups（DAO）并存：老代码继续用 DAO，新代码（M2 书架）走仓储。
+   */
+  static get bookGroupRepository(): BookGroupRepository {
+    if (AppModule.bookGroupRepositoryInstance === null) {
+      AppModule.bookGroupRepositoryInstance = new BookGroupRepository(AppModule.bookGroups);
+    }
+    return AppModule.bookGroupRepositoryInstance;
   }
 
   static get txtTocRules(): TxtTocRuleDao {

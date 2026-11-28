@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "kotlinx.coroutines.flow",
+    "io.legado.app.data.dao",
+    "io.legado.app.data.entities"
+  ],
+  "stubs": [
+    {
+      "symbol": "kotlinx.coroutines.flow",
+      "path": "stubs/kotlinx_flow.kt",
+      "content": "package kotlinx.coroutines.flow\n\n/** 边界替身：只保留类型（Flow 的收集/变换语义不在本切片范围内）。 */\ninterface Flow<T>\n"
+    },
+    {
+      "symbol": "io.legado.app.data.dao",
+      "path": "stubs/dao_BookGroupDao.kt",
+      "content": "package io.legado.app.data.dao\n\nimport io.legado.app.data.entities.BookGroup\nimport kotlinx.coroutines.flow.Flow\n\n/**\n * 边界替身：去掉 @Dao/@Query/@Insert/@Update/@Delete/@Transaction 注解，保留成员与接口内默认实现\n * （replaceAll / isInRules / getUnusedId 的算法与上游逐字一致，它们是仓库层可观察行为的来源）。\n */\ninterface BookGroupDao {\n\n    fun getByID(id: Long): BookGroup?\n\n    fun getByName(groupName: String): BookGroup?\n\n    fun flowAll(): Flow<List<BookGroup>>\n\n    fun flowShow(): Flow<List<BookGroup>>\n\n    fun flowSelect(): Flow<List<BookGroup>>\n\n    val idsSum: Long\n\n    val maxOrder: Int\n\n    val all: List<BookGroup>\n\n    val canAddGroup: Boolean\n\n    fun enableGroup(groupId: Long)\n\n    fun getGroupNames(id: Long): List<String>\n\n    fun insert(vararg bookGroup: BookGroup)\n\n    fun deleteAll()\n\n    fun update(vararg bookGroup: BookGroup)\n\n    fun delete(vararg bookGroup: BookGroup)\n\n    fun clearCover(groupId: Long)\n\n    fun replaceAll(bookGroups: List<BookGroup>) {\n        deleteAll()\n        if (bookGroups.isNotEmpty()) {\n            insert(*bookGroups.toTypedArray())\n        }\n    }\n\n    fun isInRules(id: Long): Boolean {\n        if (id < 0) {\n            return true\n        }\n        return id and (id - 1) == 0L\n    }\n\n    fun getUnusedId(): Long {\n        var id = 1L\n        val idsSum = idsSum\n        while (id and idsSum != 0L) {\n            id = id.shl(1)\n        }\n        return id\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities",
+      "path": "stubs/entities_BookGroup.kt",
+      "content": "package io.legado.app.data.entities\n\n/**\n * 边界替身：去掉 Room / Parcelable / @Parcelize 与 android 依赖（R、Context）。\n * 保留字段与默认值、companion 常量、GroupNameInfo、getRealBookSort、equals/hashCode。\n * 未保留 getManageName(context)：要 android Context 与 R.string，仓库层不调用（视图侧）。\n */\n@Suppress(\"ConstPropertyName\")\ndata class BookGroup(\n    val groupId: Long = 0b1,\n    var groupName: String = \"\",\n    var cover: String? = null,\n    var order: Int = 0,\n    var enableRefresh: Boolean = true,\n    var show: Boolean = true,\n    var bookSort: Int = -1,\n    var isPrivate: Boolean = false\n) {\n\n    companion object {\n        const val IdRoot = -100L\n        const val IdAll = -1L\n        const val IdLocal = -2L\n        const val IdAudio = -3L\n        const val IdNetNone = -4L\n        const val IdLocalNone = -5L\n        const val IdManga = -7L\n        const val IdVideo = -6L\n        const val IdText = -8L\n        const val IdError = -11L\n        const val IdReading = -20L\n        const val IdUnread = -21L\n        const val IdReadFinished = -22L\n        const val IdReadFinishedUpdate = -23L\n        const val IdReadFinishedComplete = -24L\n    }\n\n    data class GroupNameInfo(\n        val groupName: String,\n        val suffix: String? = null\n    )\n\n    fun getRealBookSort(defaultBookSort: Int): Int {\n        if (bookSort < 0) {\n            return defaultBookSort\n        }\n        return bookSort\n    }\n\n    override fun hashCode(): Int {\n        return groupId.hashCode()\n    }\n\n    override fun equals(other: Any?): Boolean {\n        if (other is BookGroup) {\n            return other.groupId == groupId\n                    && other.groupName == groupName\n                    && other.cover == cover\n                    && other.bookSort == bookSort\n                    && other.enableRefresh == enableRefresh\n                    && other.show == show\n                    && other.order == order\n                    && other.isPrivate == isPrivate\n        }\n        return false\n    }\n}\n"
+    }
+  ]
+}

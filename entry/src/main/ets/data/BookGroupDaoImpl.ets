@@ -77,6 +77,132 @@ export class BookGroupDaoImpl implements BookGroupDao {
     return counts;
   }
 
+  // ---------------------------------------------------------------- M1 数据层第一批补充（对齐上游 BookGroupDao）
+
+  async queryShow(): Promise<BookGroup[]> {
+    return await this.queryByWhere('SELECT ' + COLUMNS + ' FROM book_groups WHERE show > 0 ORDER BY sort_order ASC');
+  }
+
+  async querySelect(): Promise<BookGroup[]> {
+    return await this.queryByWhere('SELECT ' + COLUMNS + ' FROM book_groups WHERE group_id >= 0 ORDER BY sort_order ASC');
+  }
+
+  async getByID(groupId: number): Promise<BookGroup | null> {
+    const list: BookGroup[] =
+      await this.queryByWhere('SELECT ' + COLUMNS + ' FROM book_groups WHERE group_id = ?', [groupId]);
+    return list.length > 0 ? list[0] : null;
+  }
+
+  async getByName(groupName: string): Promise<BookGroup | null> {
+    const list: BookGroup[] =
+      await this.queryByWhere('SELECT ' + COLUMNS + ' FROM book_groups WHERE group_name = ?', [groupName]);
+    return list.length > 0 ? list[0] : null;
+  }
+
+  async insertAll(groups: BookGroup[]): Promise<void> {
+    for (const group of groups) {
+      await this.store.executeSql(
+        'INSERT OR REPLACE INTO book_groups(group_id, group_name, cover, sort_order, enable_refresh, show, book_sort, is_private) ' +
+        'VALUES(?,?,?,?,?,?,?,?)',
+        [group.groupId, group.groupName, group.cover === null ? '' : group.cover, group.order,
+          group.enableRefresh ? 1 : 0, group.show ? 1 : 0, group.bookSort, group.isPrivate ? 1 : 0]);
+    }
+  }
+
+  async updateAll(groups: BookGroup[]): Promise<void> {
+    for (const group of groups) {
+      await this.update(group);
+    }
+  }
+
+  async deleteRange(groups: BookGroup[]): Promise<void> {
+    for (const group of groups) {
+      await this.store.executeSql('DELETE FROM book_groups WHERE group_id = ?', [group.groupId]);
+    }
+  }
+
+  async deleteEverything(): Promise<void> {
+    await this.store.executeSql('DELETE FROM book_groups');
+  }
+
+  async idsSum(): Promise<number> {
+    return await this.queryScalarLong('SELECT SUM(group_id) FROM book_groups WHERE group_id >= 0');
+  }
+
+  async maxOrder(): Promise<number> {
+    return await this.queryScalarLong('SELECT MAX(sort_order) FROM book_groups WHERE group_id >= 0');
+  }
+
+  async canAddGroup(): Promise<boolean> {
+    const count: number = await this.queryScalarLong('SELECT COUNT(*) FROM book_groups WHERE group_id >= 0');
+    return count < 64;
+  }
+
+  async enableGroup(groupId: number): Promise<void> {
+    await this.store.executeSql('UPDATE book_groups SET show = 1 WHERE group_id = ?', [groupId]);
+  }
+
+  async getGroupNames(id: number): Promise<string[]> {
+    const list: BookGroup[] = await this.queryByWhere(
+      'SELECT ' + COLUMNS + ' FROM book_groups WHERE group_id > 0 AND (group_id & ?) > 0', [id]);
+    const names: string[] = [];
+    for (const group of list) {
+      names.push(group.groupName);
+    }
+    return names;
+  }
+
+  async clearCover(groupId: number): Promise<void> {
+    await this.store.executeSql('UPDATE book_groups SET cover = NULL WHERE group_id = ?', [groupId]);
+  }
+
+  /** 上游 DAO 默认方法：最小未占用位。Kotlin 的 id.shl(1) 在这里写成 *2，避免 32 位位运算截断 */
+  async getUnusedId(): Promise<number> {
+    let id: number = 1;
+    const sum: number = await this.idsSum();
+    while ((id & sum) !== 0) {
+      id = id * 2;
+    }
+    return id;
+  }
+
+  /** 上游 DAO 默认方法：负 id 是内置分组；否则必须是 2 的幂 */
+  isInRules(id: number): boolean {
+    if (id < 0) {
+      return true;
+    }
+    return id > 0 && (id & (id - 1)) === 0;
+  }
+
+  private async queryByWhere(sql: string, args?: (string | number)[]): Promise<BookGroup[]> {
+    const rs: relationalStore.ResultSet =
+      args === undefined ? await this.store.querySql(sql) : await this.store.querySql(sql, args);
+    const list: BookGroup[] = [];
+    try {
+      while (rs.goToNextRow()) {
+        list.push(this.readRow(rs));
+      }
+    } finally {
+      rs.close();
+    }
+    return list;
+  }
+
+  /** 单值整数查询：取第一列；NULL 与空表都按 0 处理（上游 Long/Int 默认 0） */
+  private async queryScalarLong(sql: string): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(sql);
+    try {
+      if (rs.goToNextRow()) {
+        const names: string[] = rs.getColumnNames();
+        const index: number = rs.getColumnIndex(names[0]);
+        return rs.isColumnNull(index) ? 0 : rs.getLong(index);
+      }
+      return 0;
+    } finally {
+      rs.close();
+    }
+  }
+
   private readRow(rs: relationalStore.ResultSet): BookGroup {
     const g = new BookGroup();
     g.groupId = rs.getLong(rs.getColumnIndex('group_id'));
