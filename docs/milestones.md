@@ -57,10 +57,13 @@
 
 ### 1.4 设备链路（当前有环境缺口）
 
-- 现状：`@SignHap 00303107 Invalid profile value` —— `~/.ohos/config/openharmony/auto_ohos_*_harmony_io.legato.kazusa.p7b` 缺失（同目录只有 `.cer/.csr/.p12`）。**编译与打包正常，签名挂**。
-- 解法 A：在 DevEco 重新生成自动签名，补出 `.p7b`。
-- 解法 B（不碰 `build-profile.json5`）：用 `apk2hap sign-hap` + 本机 HoKit 材料给 unsigned HAP 现签，再 `hdc install`。
-- 判据：`hdc shell bm dump -n io.legato.kazusa` 有版本号 + 冷启动无 FATAL/JsError + 关键路径点按。
+- 现象：`@SignHap 00303107 Invalid profile value` —— `~/.ohos/config/openharmony/auto_ohos_*_harmony_io.legato.kazusa.p7b` 缺失（同目录只有 `.cer/.csr/.p12`）。**编译与打包正常，只是签名挂**；unsigned HAP 照常产出。
+- 用户 p12 口令不可用：`build-profile.json5` 里的 `keyPassword/storePassword` 是 DevEco 加密串，`hap-sign-tool` 报 `11014003 Init keystore failed`。
+- **已走通的模拟器路径（2026-11-28 实测）**：用 SDK 自带 OpenHarmony 调试链现签——
+  `/opt/deveco-sdk/openharmony-sdk/26.0.0/toolchains/lib/{hap-sign-tool.jar, OpenHarmony.p12(口令 123456), OpenHarmonyProfileDebug.pem, UnsgnedDebugProfileTemplate.json}`；
+  先 `sign-profile`（改 `bundle-name` + 有效期 + uuid）出 `debug.p7b`，再 `sign-app`（`-appCertFile` 必须是 leaf→CA→root **三段链**，否则报 `verify certificate chain failed`）出 signed HAP，最后 `hdc install -r`。
+- **口径**：这条链只证明**模拟器可装可跑**；真机（华为 CA 信任链）需要那张 `.p7b`，属用户侧待办（DevEco 重生成签名材料）。
+- 判据：`hdc shell bm dump -n io.legato.kazusa` 有版本号 + 冷启动无 FATAL/JsError + 关键路径点按（`uitest dumpLayout` 取证据）。
 
 ### 1.5 派工规则
 
