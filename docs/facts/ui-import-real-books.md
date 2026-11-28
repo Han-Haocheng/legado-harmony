@@ -67,7 +67,7 @@
 | # | 现象 | 证据 | 归因域 | 优先级 | 状态 |
 |---|---|---|---|---|---|
 | 1 | PDF 按 TXT 解析：正文 `%PDF-1.4`，目录 1334 章 | `d-pdf2-read.json`、`d-pdf2-toc.json`、`shot-pdf2.jpeg` | 数据层（导入判格式 + `pdfUpBookInfo` 空实现） | 高 | **未修** |
-| 2 | EPUB 导入 0 章，阅读页「未解析到章节」 | `d-epub3-read.json`、`d-epub3-toc.json`、`shot-epub3.jpeg` | 数据层（epub 解析未接入导入链） | 高 | **未修** |
+| 2 | EPUB 导入 0 章，阅读页「未解析到章节」 | `d-epub3-read.json`、`d-epub3-toc.json`、`shot-epub3.jpeg` | 数据层（解析器已接入，异常被导入链吞掉，见 §4.1） | 高 | **未修**（根因已定位） |
 | 3 | 详情页 `章节 — / 来源 — / 简介 暂无简介` 恒空 | `d-det-txt.json`、`d-det-pdf.json`、`d-det-epub.json`、`d-restored-detail.json` | 视图+数据（详情未取真实章节数/来源/简介） | 中 | 部分修（格式标签已好，这三项仍空） |
 | 4 | 格式标签恒「文本」 | 对比 `d-txt-detail.json`（旧）与 `d-det-*.json`（新） | 视图（按后缀出标签） | 中 | **已修**（79f87475f） |
 | 5 | 备份恢复入口「缺失」的说法 | 旧结论依据「设置」页；实际入口在书架更多菜单 | — | — | **结论已纠正**，功能可用 |
@@ -92,3 +92,21 @@ bash .tmp-work/t2/ui.sh coldstart 5                # 详情页复核：dump/tapn
 node scripts/ui-assert.mjs --report .tmp-work/t2/ui-report.json  # 5 页回归（f4b00a7f0：PASS 5/5，tapsTotal=7）
 # 证据：.tmp-work/import/{d-*.json,pick*.json,ms*.json,shot-*.jpeg,*.sh}
 ```
+
+## 4.1 解析三缺陷根因（2026-11-29 只读诊断；未跑构建/门禁）
+
+判层：三项全在**数据面**。诊断全文 `.tmp-work/t2/book-parse-diagnosis.md`（本地 scratch，不入库）。
+状态：静态读码 + 上游对照，**无**运行时日志（模拟器 KVM 不可用），故标"诊断"而非"实测"。
+
+| 缺陷 | 根因 | 关键证据 | 上游偏离 |
+|---|---|---|---|
+| PDF 被切成 1334 章 | 派发缺 pdf 分支，回落 TXT 解析器整块正则分章 | `ImportService.ets:234-235` 三元只有 epub/umd/txt；`:38-40` 无 pdfParser；`ImportPlatform.ets:97-98 pdfUpBookInfo` 空实现；`*Pdf*.ets` 0 命中；落点 `TxtBookParser.ets:28` | `LocalBook.kt:378-384` 显式分发；`PdfFile.kt:174-191` 按 `PAGE_SIZE=10`(:31) 分页，`:213-224` 写 upBookInfo |
+| EPUB 章节数 0 | **不是"解析器未接入"**（本节旧定性有误）：toc/nav/ncx 入口存在且非空壳，但 `EpubBookParser.parseChapters` 无 try/catch，异常直传导入链 catch 后 `return []` | 解析入口 `EpubBookParser.ets:143-150/187-194`、`EpubBookAssembler.ets:374-416/526-548`；吞异常点 `ImportService.ets:247-249`；候选抛出点 `EpubBookParser.ets:410/419/442`、`:175-177`、`EpubFile.ets:63/66` | 上游 `EpubFile.kt:266-292` 失败时写 `intro="书籍导入异常"`；鸿蒙 `ImportPlatform.ets:92-93 epubUpBookInfo` 为空箭头 |
+| 简介恒「暂无简介」 | 展示侧正常，缺**写点**：EPUB/PDF 无 intro 写入（TXT 有） | 映射齐全 `LegacyColumnMap.ets:60`、`BookRepositoryImpl.ets:260`；空值渲染 `BookInfoScreen.ets:619`；TXT 唯一写点 `TextFile.ets:269-271` | `EpubFile.kt:283-290` 从 `metadata.descriptions[0]` 写 intro（本仓 EPUB 偏离上游）；PDF 无简介与上游一致（`PdfFile.kt:213-224`） |
+
+修复面（最小）：
+1. 新增 `service/PdfBookParser.ets`（1:1 `PdfFile.kt:136-153/174-191`；页数→章数属可脱离渲染的纯计算，可产 golden）+ 改 `ImportService.ets:38-40/234` 派发 + 实现 `ImportPlatform.ets:97`。
+2. `EpubBookParser.ets:143-150` 加 catch 并写回 `book.intro`；实现 `ImportPlatform.ets:92-93`；`ImportService.ets:247` 日志区分「异常 vs 真空目录」。不需新 case，但要一次带 hilog 的复现钉死唯一 throw。
+3. EPUB intro 统一挂 `epubUpBookInfo`，避免与 `enrichEpubInfo` 重复解析。
+
+未确认：`orange.epub` 具体抛出点（需设备 hilog）；`kourindou.pdf` 封面回填是否可见；mobi 同族空实现。
