@@ -11,6 +11,7 @@ import { BookParser } from './BookParser';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
 import { UmdBookParser } from '../lib/umd/UmdBookParser';
+import { PdfBookParser } from './PdfBookParser';
 import { LocalBook } from '../model/localBook/LocalBook';
 import { ImportPlatform } from './localBook/import/ImportPlatform';
 
@@ -38,6 +39,7 @@ export class ImportService {
   private txtParser: TxtBookParser = new TxtBookParser();
   private epubParser: EpubBookParser = new EpubBookParser();
   private umdParser: UmdBookParser = new UmdBookParser();
+  private pdfParser: PdfBookParser = new PdfBookParser();
   /** 后台补目录队列：导入只写记录，目录在导入事务之外补（见 scheduleChapterParse） */
   private pendingParse: string[] = [];
   private parsing: boolean = false;
@@ -231,11 +233,15 @@ export class ImportService {
       if (existing.length > 0) {
         return;
       }
-      const parser: BookParser = Book.isEpub(book) ? this.epubParser
-        : (Book.isUmd(book) ? this.umdParser : this.txtParser);
+      // 上游 LocalBook.getBook 按 BookType 选 PdfFile/EpubFile/…：漏掉 isPdf 分支 PDF 会掉进 TXT 行切分
+      // （设备上 PDF 显示 1334 章就是这么来的），所以 isPdf 必须最优先
+      const parser: BookParser = Book.isPdf(book) ? this.pdfParser
+        : (Book.isEpub(book) ? this.epubParser
+          : (Book.isUmd(book) ? this.umdParser : this.txtParser));
       const chapters: BookChapter[] = await parser.parseChapters(book);
       if (chapters.length === 0) {
-        Logger.warn('补解析目录为空: ' + book.name);
+        // 0 章分两类：PDF 静态页数不可得已按错误路径写 intro（本行只是记录），不与下方「解析抛错」混同
+        Logger.info('补解析目录为空(0 章): ' + book.name + ' ' + book.originName);
         return;
       }
       await this.chapterRepo.insert(book.bookUrl, chapters);

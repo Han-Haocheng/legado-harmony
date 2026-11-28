@@ -140,13 +140,45 @@ export class EpubBookParser implements BookParser {
     EpubBookParser.cacheRoot = dir;
   }
 
+  /**
+   * 上游 EpubFile.upBookInfo()(:266-292) 的同步子集，供导入规划阶段（LocalBook.epubUpBookInfo）调用。
+   * 覆盖两条可同步判定的语义：
+   *   1) epubBook == null → book.intro = "书籍导入异常"：规划阶段没有打开 epubBook，等价判据退化为
+   *      「没有已解压缓存且源文件不可读」；
+   *   2) metadata.firstTitle 为空 → name = originName.replace(".epub", "")。
+   * 未覆盖：作者 / 简介 / 封面都要打开 EPUB（异步 readBytes 或封面落盘），由 ImportService.enrichEpubInfo
+   * 在导入事务之后补（作者、封面）；description → intro 目前仍缺。
+   */
+  static upBookInfo(book: Book): void {
+    if (EpubBookParser.extractedDirOf(book).length === 0) {
+      const epubPath: string = EpubBookParser.pathOf(book.bookUrl);
+      if (!fileIo.accessSync(epubPath)) {
+        book.intro = '书籍导入异常';
+        Logger.warn('EPUB 源文件不可读: ' + epubPath);
+        return;
+      }
+    }
+    if (book.name.length === 0) {
+      book.name = book.originName.replace('.epub', '');
+    }
+  }
+
   async parseChapters(book: Book): Promise<BookChapter[]> {
-    const dir: string = await this.ensureExtracted(book);
-    const opf: OpfInfo = EpubBookParser.loadOpf(dir, book.name);
-    const epubBook: EpubBook = EpubBookParser.buildBook(dir, opf, true);
-    // 上游 EpubFile.getChapterList()：TOC 树优先，空/null 才回退 spine。
-    // 卷（isVolume/tocLevel）、卷首、fragment、nextUrl 链全在移植版里，这里只负责把 EpubBook 装配出来。
-    return new EpubFile(book, epubBook).getChapterList();
+    // 上游 EpubFile.getChapterList 里 getEFile(book) 打不开 epubBook 时 eFile=null、走 upBookInfo() 的
+    // 「书籍导入异常」分支。鸿蒙端等价物：解压 / OPF / 装配任一环失败都收敛到同一条错误路径，
+    // 不再把异常抛给调用方（抛出去导入后就停在 0 章且 intro 为空 = 设备缺陷 #2）。
+    try {
+      const dir: string = await this.ensureExtracted(book);
+      const opf: OpfInfo = EpubBookParser.loadOpf(dir, book.name);
+      const epubBook: EpubBook = EpubBookParser.buildBook(dir, opf, true);
+      // 上游 EpubFile.getChapterList()：TOC 树优先，空/null 才回退 spine。
+      // 卷（isVolume/tocLevel）、卷首、fragment、nextUrl 链全在移植版里，这里只负责把 EpubBook 装配出来。
+      return new EpubFile(book, epubBook).getChapterList();
+    } catch (err) {
+      Logger.error('EPUB 目录解析失败: ' + book.name + ' ' + (err as Error).message);
+      book.intro = '书籍导入异常';
+      return [];
+    }
   }
 
   async loadChapterContent(book: Book, chapter: BookChapter): Promise<string> {

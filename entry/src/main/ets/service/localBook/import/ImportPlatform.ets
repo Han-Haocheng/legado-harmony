@@ -6,9 +6,12 @@
 //   openStreamOrNull     → FileProbes.openStreamOrNull（fileIo 包装，打不开返回 null）
 //   saveBookFile         → 复制解压条目到 filesDir/books，返回 file:// 沙箱路径
 //   scriptRunner         → 没有 JS 引擎：返回空 Map，且 importBookFileNameRule 恒为 null
-//   epubUpBookInfo       → 空实现（EPUB 的作者/封面由 ImportService 导入后异步补，见该文件）
+//   epubUpBookInfo       → EpubBookParser.upBookInfo（同步子集：源文件不可读→intro=书籍导入异常、name 空回填
+//                          originName；作者/封面仍由 ImportService 导入后异步补，见该文件）
 //   umdUpBookInfo        → lib/umd/UmdBookParser.upBookInfo（同步：写封面 + name/author/kind，失败置 intro）
-//   pdf/mobiUpBookInfo   → 空实现
+//   pdfUpBookInfo        → PdfBookParser.upBookInfo（同步：静态 pageCount 不可得→0 章 + intro=书籍导入异常；
+//                          PDF 正文切块与封面回填属前端面，本次不实现）
+//   mobiUpBookInfo       → 空实现
 //   deleteFile           → fileIo.unlinkSync（失败忽略）
 //   onRemoveLocalUriCache→ 空实现（鸿蒙端没有 uri 缓存）
 //   BookHelp sinks       → 空实现（鸿蒙端没有按书缓存目录；EPUB 解压缓存按 bookUrl 散列，接回后自然失效）
@@ -18,6 +21,8 @@ import { fileIo } from '@kit.CoreFileKit';
 import { relationalStore } from '@kit.ArkData';
 import { Constants } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
+import { EpubBookParser } from '../../EpubBookParser';
+import { PdfBookParser } from '../../PdfBookParser';
 import { Book } from '../../../data/entities/Book';
 import { FileDoc, NoStackTraceException } from './Models';
 import type { ExtractedFile } from './Models';
@@ -89,13 +94,13 @@ export class ImportPlatform {
       openStreamOrNull: (path: string): CloseableLike | null => this.probes.openStreamOrNull(path),
       saveBookFile: (file: ExtractedFile, fileName: string): string => this.saveBookFile(file, fileName),
       scriptRunner: (_js: string, _tempFileName: string): Map<string, string> => new Map<string, string>(),
-      epubUpBookInfo: (_book: Book): void => {
-      },
+      epubUpBookInfo: (book: Book): void => EpubBookParser.upBookInfo(book),
       // UMD 的 upBookInfo 是同步的（上游 UmdFile.upBookInfo 也只读文件 + 写封面/元数据），
       // 直接接在规划阶段，不需要像 EPUB 那样挪到事务之后
       umdUpBookInfo: (book: Book): void => UmdBookParser.upBookInfo(book),
-      pdfUpBookInfo: (_book: Book): void => {
-      },
+      // PDF 无渲染 API（SDK 没有 @ohos.pdfService / @kit.PDFKit）：upBookInfo 只做静态页数判定与错误路径
+      // 语义（0 章 + intro=书籍导入异常）；正文 <img src=N> 切块与封面回填属前端面，本次不实现
+      pdfUpBookInfo: (book: Book): void => PdfBookParser.upBookInfo(book),
       mobiUpBookInfo: (_book: Book): void => {
       },
       deleteFile: (path: string): void => this.deleteFile(path),
