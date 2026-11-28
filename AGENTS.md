@@ -148,6 +148,7 @@
   与 `flow gate run harmony-slice`（切片 case.ts 全 PASS、adapt 残留 0）。两个门禁的 `phase` 已从 `commit` 改为 `release`，
   **提交时不再触发**；提交被 hvigor 构建挡住的问题由此消失。
 - 合并后按 §6 重算 `facts/conversion-progress.md`，并在台账记一笔 branch → ohos7 的合并与门禁数字。
+- **里程碑与退出判据见 `harmony/docs/milestones.md`**：M0–M5 的范围、规模、退出判据（含可复算命令）与收口四步。功能分支按里程碑切；**验收只看 case + 点检，不看配对率**。
 - **验证预算（2026-11-28 定，用户反馈「时间浪费在分析与反复验证上」）**：
   - 一个功能分支**只在合并前验证一次**：一次 `assembleHap` + 一次 `arktsErrors` + 一次真机/模拟器点检。分支内不再逐提交验证、不再逐切片六道复核。
   - 切片复核**改抽样**（约 10%），其余只跑 `case.ts` 单条自验；禁止对已复核过的 case 重复复核。

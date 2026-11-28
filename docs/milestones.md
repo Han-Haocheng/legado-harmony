@@ -1,0 +1,135 @@
+# 里程碑与工作流（2026-11-28 定）
+
+> 状态：**基线为实测**（本轮跑过），里程碑为**计划**（标注退出判据，未完成即未完成）。
+> 基线记录：HEAD `f383157f5` 之后的 `1ec9fab0d`；数字采集时间 2026-11-28 17:20–17:40。
+> 复算命令见 §5；上游 = `app/src/main/java/io/legado/app` + `modules/book`。
+
+## 0. 三个口径，不许相加
+
+| 口径 | 回答什么问题 | 当前读数 | 来源 |
+|---|---|---|---|
+| 结构配对 | "有没有对应物" | **339 / 1,957 文件（17.3%）、78,635 / 379,603 行（20.7%）** | 同名文件配对，见 §5 命令 1 |
+| 等价覆盖 | "转对了没有" | **41 条切片 case PASS**（42 条可跑里 41 绿） | `apk2hap case` + golden/verify-fidelity |
+| 视图目的地 | "用户能不能点进去" | **27 / 85 可点**（45 个路由常量、24 个已派发） | 路由与入口盘点 |
+
+- 20.7% **不是完成度**，它只说"结构上有对应物"，同时存在低估（改名/合并）与高估（同名只转一部分）。
+- 视图层是**重设计**，不计入翻译完成度；它的完成度按功能点/目的地勾选。
+- 产品侧现状：658 `.ets` / 136,191 行。
+
+## 1. 工作流
+
+### 1.1 分支与验证节奏
+
+- `harmony/ohos7` 只做集成基线，**禁止直接提交功能改动**。
+- 每个里程碑一条分支 `harmony/feat-<milestone>`，从 `ohos7` 拉出；分支内持续提交，**不逐提交跑门禁**。
+- 合并回 `ohos7` 前跑**一次** release 门禁（`harmony-slice` + `harmony-reach`），合并后刷 `facts/`。
+- 默认设备是**本机模拟器** `127.0.0.1:5555`；真机只在明确要求时用。
+
+### 1.2 一片切片的固定动作
+
+1. 选片：`node scripts/select-tests.mjs --files <改动文件>` 或按里程碑清单。
+2. 实现（域代理）：写 `harmony/cases/<id>/`（case.json + prepare.mjs + harness + golden）并做产品接入。
+3. 自验：`apk2hap case --case <abs>/cases/<id> --refs <abs>/.tmp-work/refs`（单条，1–30s）。
+4. Lead 抽样复核约 10%，其余只认 case 自验；**同一 case 不重复复核**。
+5. 提交：显式路径 `git add`；`harmony/build-profile.json5` 永不提交。
+
+### 1.3 门禁档位（`bash harmony/scripts/test-tier.sh <档>`）
+
+| 档 | 内容 | 代价 | 何时用 |
+|---|---|---|---|
+| L0 | `assembleHap` 编译 | ≈25–30s | 只改产品 `.ets` 时兜底 |
+| L1 | 受影响切片（`gate --changed`，热 refs + 结果缓存） | 命中缓存 62ms；单条 1.4–9.8s | 日常默认 |
+| L2 | 产品可达（`gate-harmony-reach --product-tree`，判据 `arktsErrors===0 && hvigorExitCode===0`） | 33–40s | 动产品树/包配置；合并前必跑 |
+| L3 | 模拟器点检 | 3–5 分钟 | 改 UI/数据链路或收口时 |
+
+口径：**L2 会剥掉派生副本里的 `signingConfigs`**（报告写 `signing=stripped-in-copy`），因为探针把工程拷到 `/tmp` 后自动签名 profile 名对不上，属环境假阳性，不属可达性判据。
+
+### 1.4 设备链路（当前有环境缺口）
+
+- 现状：`@SignHap 00303107 Invalid profile value` —— `~/.ohos/config/openharmony/auto_ohos_*_harmony_io.legato.kazusa.p7b` 缺失（同目录只有 `.cer/.csr/.p12`）。**编译与打包正常，签名挂**。
+- 解法 A：在 DevEco 重新生成自动签名，补出 `.p7b`。
+- 解法 B（不碰 `build-profile.json5`）：用 `apk2hap sign-hap` + 本机 HoKit 材料给 unsigned HAP 现签，再 `hdc install`。
+- 判据：`hdc shell bm dump -n io.legato.kazusa` 有版本号 + 冷启动无 FATAL/JsError + 关键路径点按。
+
+### 1.5 派工规则
+
+- 按域复用常驻代理：视图 `nav-wire` / 数据 `repo-reader` / 朗读 `readaloud-port` / 门禁 `gate-runner` / 证据页 `facts-docs2`。
+- 并行上限 3（2 个编译型 + 1 个轻量）；kotlinc 与 hvigor 串行，不同时抢内存。
+- 一次分析只派一个代理，产出即用；不重复审计同一问题。
+
+## 2. 里程碑总览
+
+| # | 里程碑 | 上游规模（文件/行） | 退出判据（可复算） | 状态 |
+|---|---|---|---|---|
+| **M0** | 工具链与门禁基线 | — | 无仓内工具副本（全局 CLI）；切片全量 PASS；reach `arktsErrors=0`；L0–L3 可跑 | **已完成**（2026-11-28） |
+| **M1** | 数据层地基（表→DAO→仓库→用例） | 281 / 35,455 | DAO 48/48；Repository ≥25/149；UseCase ≥20/55；新增 ≥20 条 case 全绿；reach 0 错误 | 进行中（DAO 38/48、Repo 4/149、UseCase 6/55） |
+| **M2** | 书架与主页可用闭环 | 284 / 61,677 | 书架 8 个功能点可点（分组/排序/批量/删除/搜索/刷新/导入/跳详情）；≥3 条新 case；模拟器点检 | 主页/发现已可点，管理动作未做 |
+| **M3** | 阅读器文字链路 | 326 / 96,274 | `ReadBook`+`ReadBookViewModel`+`ReadBookContract` 7,086 行 1:1（与上游可 diff）；现有 7 条 case 保持绿 + 新增 ≥6 条；模拟器：在线书→目录→正文→翻页→返回保位 | 排版/分页/断行/标记有 golden；目录今天修通；渲染与手势待重设计 |
+| **M4** | 书籍信息 / 目录 / 编辑 | 93 + 11 / 32,212 + 6,946 | 详情页 12 个功能点；目录 CRUD；换源；导出 3 种格式；≥4 条 case | 详情页可点；编辑/目录/导出未做 |
+| **M5** | 内容生态与服务 | 漫画 7,874 + RSS 6,466 + 后台 8,211 + Web 1,210 + 设置主题 21,950 | 每域至少 1 条端到端可点路径 + 1 条 case；后台服务在模拟器可启停 | 仅零散切片 |
+
+合计剩余：**300,968 行**（结构口径未配对部分）。
+
+## 3. 各里程碑详情
+
+### M0 工具链与门禁基线（已完成）
+
+- 交付：全局 CLI `~/.local/bin/apk2hap`（apk2hap-cli@0.2.0，32 子命令）；仓内工具副本与 `tools/arkts-port` 软链删除；41 个 `case.json` / 126 个 stage 与 8 个 `prepare.mjs` 迁到 `apk2hap <子命令>`。
+- 证据：44 条 case 全量逐条跑，42 条 stage 模式中 41 条 PASS（`legado` 依赖工具内部 `scripts/stage-case.mjs`，不属切片）；reach `arktsErrors=0 / hvigorExitCode=0 / missing=0`。
+- 提交：`df673cea1`（迁移）、`f383157f5`（reach 剥签名）。
+
+### M1 数据层地基
+
+- 目标：把"表在、行为不在"变成"行为也在"。DAO 补齐 10 个缺口 → Repository 从 4 提到 ≥25 → UseCase 从 6 提到 ≥20。
+- 优先序：书架/书籍、阅读记录、书源、缓存下载、RSS 五族的高频仓库。
+- 退出：≥20 条新 case 全绿 + reach 0 错误 + 产品侧 5 个高频仓库可读写（用模拟器点按验证）。
+- 风险：Room 方言与 ArkTS 集合语义（`Long`/`Int`/`List` 边界），必须逐仓库建 case 而非一把梭。
+
+### M2 书架与主页闭环
+
+- 目标：书架从"能看"到"能管"：分组、排序、批量、删除、搜索、刷新、导入、跳详情。
+- 退出：8 个功能点勾选 + 3 条 case（分组聚合、排序规则、批量删除）+ 模拟器点按。
+- 依赖：M1 的书架相关仓库。
+
+### M3 阅读器文字链路
+
+- 复刻面（1:1，可 diff）：`ReadBook` 2,197 + `ReadBookViewModel` 2,776 + `ReadBookContract` 2,113 = **7,086 行**。
+- 重设计面（ArkUI，无 golden）：`ReadBookController` 3,457 + `ReaderCanvasSurface` 3,932 = **7,389 行**。
+- 退出：7 条既有 case 保持绿；新增 ≥6 条（翻页边界、章节切换、进度保存、朗读联动、书签落点、目录跳转）；模拟器全链路点检。
+- 风险：翻页与手势是"算位置"的渲染核心，按三层口径归第三层，必须有 golden 或明确豁免记录。
+
+### M4 书籍信息 / 目录 / 编辑
+
+- 退出：详情页 12 个功能点、目录增删改查、换源、导出 txt/md/json、≥4 条 case。
+
+### M5 内容生态与服务
+
+- 范围：RSS、漫画阅读器、朗读服务（AudioPlay/TTS）、后台服务、Web 服务与备份、设置与主题。
+- 退出：每域 1 条端到端可点路径 + 1 条 case；后台服务可启停。
+
+## 4. 每个里程碑的收口动作（固定四步）
+
+1. release 门禁：`bash harmony/scripts/test-tier.sh l1 --no-cache` + `l2`。
+2. 设备点检：L3（模拟器冷启动 + 该里程碑关键路径点按）。
+3. 证据刷新：`bash harmony/docs/facts/conversion-progress.repro.sh`，并更新 `facts/gate-matrix.md` 的 case 数与日期。
+4. 合并：`harmony/feat-<m>` → `ohos7`，提交信息写清门禁数字与未验证项。
+
+## 5. 复算命令
+
+```bash
+# 1. 结构配对（同名文件）+ 按功能域分类
+cd harmony && node .tmp-work/domain-progress5.mjs      # 本轮用的脚本（.tmp-work 不入库）
+# 2. 等价覆盖
+node scripts/gate-harmony-slice.mjs --refs .tmp-work/refs --no-cache --json --report .tmp-work/reports/release-slice.json
+# 3. 可达性
+node scripts/gate-harmony-reach.mjs --product-tree --json --report .tmp-work/reports/reach.json
+# 4. 单条切片
+PATH="$HOME/.local/bin:$PATH" apk2hap case --case "$PWD/cases/<id>" --refs "$PWD/.tmp-work/refs" --json
+```
+
+## 6. 风险与未决
+
+1. **签名**：本机缺 `auto_ohos_*_harmony_io.legato.kazusa.p7b`，L3 设备点检当前走 `sign-hap` 绕行；长期应由 DevEco 重新生成。
+2. **legado 全仓验收 case** 依赖工具内部 `scripts/stage-case.mjs`，全局安装包不含该脚本 → 该 case 暂不可跑，不计入切片门禁。
+3. **结构配对会高估**：同名只转一部分也算"有对应物"。里程碑退出判据一律以 case + 点检为准，不以配对率验收。
+4. **漫画/渲染/服务** 属高行为风险平台能力，先建契约与 case 再动手。
