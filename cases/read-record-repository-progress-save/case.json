@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "read-record-repository-progress-save",
+  "title": "阅读记录仓库 save 方法族（S 档切片：会话写入/跨日拆分/未知作者合并）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/readRecord"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包 = 上游 ReadRecordRepository.kt（990 行单类）的 save 方法族行区间子集（15 个方法块 / 284 行，逐字节照抄，块 sha 由 prepare 断言）+ readRecord 实体 6 文件 / 159 行；DAO/AppDatabase/SettingsRepository/时区/协程为边界桩，语义逐条在 README 列明"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "save 方法族子集就位（15 块 / 284 行 + 6 实体）",
+      "argv": [
+        "node",
+        "cases/read-record-repository-progress-save/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（9 场景 / 46 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/read-record-repository-progress-save/closure-min",
+        "--main",
+        "${refs}/m1/read-record-repository-progress-save/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/read-record-repository-progress-save/manual-extractions.json",
+        "--out",
+        "out/case/read-record-repository-progress-save/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/read-record-repository-progress-save/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 9 场景（46 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/read-record-repository-progress-save/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/read-record-repository-progress-save/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（46/46）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/read-record-repository-progress-save/golden.json",
+        "--actual",
+        "out/case/read-record-repository-progress-save/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 46,
+          "totalItems": 46
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/read-record-repository-progress-save/src/store-only",
+        "--out",
+        "out/case/read-record-repository-progress-save/ets",
+        "--ets",
+        "--report",
+        "out/case/read-record-repository-progress-save/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/read-record-repository-progress-save/src/store-only",
+        "--after",
+        "out/case/read-record-repository-progress-save/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}
