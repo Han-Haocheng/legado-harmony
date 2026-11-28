@@ -13,7 +13,7 @@
    `harmony/docs/s-tier-slice-loop.md`（步 0–14 切片循环 + 5 条铁律）。
 4. `harmony/docs/arkts-three-layer-spec.md`（三层划分与 Q1–Q3 判据）。
 5. `harmony/docs/facts/*.md`（证据页：口径、数字、已知坑）。
-6. 当前源码（`harmony/entry/src/main/ets/**`、`tools/arkts-port/cases/**` 等）。
+6. 当前源码（`harmony/entry/src/main/ets/**`、`harmony/cases/**` 等）。
 
 - facts 页是**带树 sha 与日期的实测快照**，不是实时读数；引用时连 sha、日期、口径一起引用。
 - **文档与源码冲突时先指出差异，不静默改代码**（同根 `AGENTS.md`「资料优先级」）。
@@ -99,10 +99,10 @@
 - 共享桩 `cases/_shared-stubs/` 按子目录分写域，**永远不要**用 `--src cases/_shared-stubs` 整目录；
   根 `README.md` 由 Lead 收口，代理不改。
 - **证据真身入库在 `harmony/cases/`**（随 harmony 子树受版本控制）；`tools/arkts-port/cases` 是指向它的
-  相对符号链接，工具目录本身仍被 `.gitignore` 排除、不 vendor。新克隆 / 新工作树里链接缺失时用
-  `bash harmony/scripts/link-cases.sh` 幂等重建（真身根可用 `HARMONY_CASES_DIR` 覆盖）。切片写域因此是
-  `harmony/cases/<id>/`（经链接等价于原来的 `tools/arkts-port/cases/<id>/`），
+  相对符号链接。切片写域是 `harmony/cases/<id>/`（经链接等价于原来的 `tools/arkts-port/cases/<id>/`），
   `--case <id>` 与 `node cases/<id>/prepare.mjs` 的既有用法不变。
+- 工具本体在 `harmony/tools/apk2hap`（本地副本，不入库，见 §8）；`.agents` 下只有指向 `harmony/agents/**`
+  的符号链接。新克隆 / 新工作树执行一次 `bash harmony/scripts/link-worktree.sh` 重建全部链接。
 
 ## 6. 文档更新义务
 
@@ -130,3 +130,24 @@
   `reachability-probe` 无「只查单文件」入口（PIPELINE 硬性规则 3/4 + 已知工具限制）。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
+
+## 8. 工作根布局（2026-11-28 定）
+
+约定：**只改 `harmony/`，仓库其余跟踪内容必须与 `origin/main` 一致**。
+
+| 资产 | 真身（入库） | 兼容链接（本地） |
+|---|---|---|
+| 产品代码 | `harmony/entry/`、`harmony/cmp/`、`harmony/kmp/` | — |
+| 切片语料 | `harmony/cases/`（28 条 + 5 个夹具） | `tools/arkts-port/cases` |
+| 门禁注册 | `harmony/agents/gates/*.json` | `.agents/gates/*.json` |
+| 移植技能 | `harmony/agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
+| 门禁脚本 | `harmony/scripts/` | — |
+| apk2hap 工具 | **本地副本** `harmony/tools/apk2hap`（不入库） | `tools/arkts-port` |
+| 证据 scratch | `.refs/`（本地，不入库） | — |
+
+- 本地链接全部登记在 `.git/info/exclude`（不进版本库）；`.gitignore` 保持 `origin/main` 原样，**不要**再往里加
+  本机专属规则。
+- 入库前核对：`git diff --name-only origin/main -- . ':!harmony'` **必须为空**；`git status --porcelain` 里
+  不应出现 `harmony/` 之外的条目。
+- apk2hap 是外部项目（MIT，Han-Haocheng/apk2hap）：本仓只放本地副本，不 vendor；缺失时从上游取一份放到
+  `harmony/tools/apk2hap` 再跑 `link-worktree.sh`。
