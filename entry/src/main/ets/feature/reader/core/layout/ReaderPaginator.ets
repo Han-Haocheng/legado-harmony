@@ -1097,16 +1097,16 @@ export class ReaderPaginationSession {
       // F32: widthPx + letterSpacing + matchSpacingPx
       breakerWidthsPx.push(paragraph.items[index].widthPx + letterSpacing + matchSpacingPx[index]);
     }
-    const breaker = new ChineseLineBreaker({
-      clusters: clusters,
-      widthsPx: breakerWidthsPx,
-      indentCharacters: 0,
-      widthPx: Math.trunc(Math.max(this.config.contentWidthPx - paragraph.restLineIndentWidthPx, 0)),
+    const breaker = new ChineseLineBreaker(
+      clusters,
+      breakerWidthsPx,
+      0,
+      Math.trunc(Math.max(this.config.contentWidthPx - paragraph.restLineIndentWidthPx, 0)),
       // F32: ideographWidth + letterSpacing
-      ideographWidthPx: ideographWidth + letterSpacing,
-      letterSpacingPx: letterSpacing,
-      firstLineWidthPx: Math.trunc(Math.max(this.config.contentWidthPx - indentWidth, 0)),
-    });
+      ideographWidth + letterSpacing,
+      letterSpacing,
+      Math.trunc(Math.max(this.config.contentWidthPx - indentWidth, 0)),
+    );
     const originalEnds = breaker.lineClusterStarts.slice(1);
     const refineStartNs = this.metrics !== null ? nowNs() : 0;
     const starts: number[] = [0];
