@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-bom",
+  "title": "EPUB ByteOrderMark BOM 常量与 equals/toString（modules/book 第二切片：1 文件闭包 / 203 行 Java / 10 场景 115 项）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/util/commons/io/ByteOrderMark.java"
+    ],
+    "license": "Apache-2.0",
+    "inRepo": true,
+    "note": "上游 Java 源码在库内 :modules:book（namespace me.ag2s，包 me.ag2s.epublib.util.commons.io）。闭包 = minimal 1 文件，由 prepare.mjs 就位到 ${refs}/epub-bom/closure，无需预跑 extract-closure。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（1 文件闭包 + Main.java，闭包内无 stub）",
+      "argv": [
+        "node",
+        "cases/epub-bom/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（纯 Java 闭包走 javac；10 场景 / 125 项，两次逐字节一致）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/epub-bom/closure",
+        "--main",
+        "${refs}/epub-bom/closure/Main.java",
+        "--out",
+        "out/case/epub-bom/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 10 场景（115 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/epub-bom/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/epub-bom/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（115/115 项、10/10 场景、0 MISSING）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/epub-bom/golden.json",
+        "--actual",
+        "out/case/epub-bom/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 115,
+          "totalItems": 115,
+          "missingScenarios": 0
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0（只喂 src/store-only）",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/epub-bom/src/store-only",
+        "--out",
+        "out/case/epub-bom/ets",
+        "--ets",
+        "--report",
+        "out/case/epub-bom/logs/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
