@@ -14,7 +14,9 @@
 
 > **准入规则更新（工具 `68cf797` 起）**：15% 工程级硬停已取消，改为切片级 ROI（`autoLines ≥ setupCost` 且 `closureFiles ≤ 20`）。本页的 20.5% 只作背景分布，不是停止条件；切片准入实测见 `s-tier-roi-scan.md`。
 >
-> **这不是等价覆盖。** 等价覆盖只能由 golden + `verify-fidelity` 给出；当前全仓范围内只有 2 个切片达到 100%（`cases/regex-cast-store` 13 项、`cases/cache-download-state-store` 11 项）。两者必须分开引用，不得用 20.5% 推断"转对了"。
+> **这不是等价覆盖。** 等价覆盖只能由 golden + `verify-fidelity` 给出；截至 2026-11-23 的门禁复核，`tools/arkts-port/cases/` 下 27 条切片全部 `pass=true` 且 fidelity 100%（`gate-matrix.md`）；此后新增的 `http-tts-synthesis-limiter` 尚未纳入该矩阵。两者必须分开引用，不得用 20.5% 推断"转对了"。
+>
+> **口径裁定（2026-11-28，Lead）**：本页早前写的「全仓只有 2 个切片达到 100%」是树 sha `5a12ab5c4` 时的读数，已被 `gate-matrix.md` 的 27/27 取代；两页冲突时等价口径以 `gate-matrix.md` 为准，本页的结构覆盖率数字继续有效。
 
 ## 分域（按 Android 行数）
 

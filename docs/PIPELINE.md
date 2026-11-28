@@ -20,7 +20,7 @@ export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 | 5 | 生成 golden | `gen-golden.ts --lang jvm --src <dir> --main Main.kt --out <dir>` | **双跑逐字节一致**，退出码 0 |
 | 6 | 语义翻译 | （agent 逐行翻译，同分支顺序、同正则字面量） | TS 与 Kotlin 结构一一对应 |
 | 7 | 保真度 | `verify-fidelity.ts --golden a.json --actual b.json` | **100%**，且不是 `NO_ITEMS` |
-| 8 | ArkTS 适配 | `adapt-arkts.ts --ts <dir> --ets <dir>` + `lint-arkts.ts --ets <dir>` | residuals 0 |
+| 8 | ArkTS 适配 | `adapt-arkts.ts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
 | 9 | 可达性 | `reachability-probe.ts --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
 
 ## 硬性规则
