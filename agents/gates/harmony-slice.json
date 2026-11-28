@@ -1,7 +1,7 @@
 {
   "id": "harmony-slice",
   "title": "切片行为门禁（case.ts pass 且 counts.fail/skip 为 0，adapt 残留 0；默认只查切片，非切片见脚本 notes）",
-  "phase": "commit",
+  "phase": "release",
   "enabled": true,
   "steps": [
     {
