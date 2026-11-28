@@ -1,7 +1,7 @@
 # the minimum version of CMake.
 cmake_minimum_required(VERSION 3.5.0)
 project(harmonyApp)
-
+set(CMAKE_NINJA_FORCE_RESPONSE_FILE ON)
 set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 set(MODULE_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 
