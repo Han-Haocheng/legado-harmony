@@ -149,9 +149,21 @@ export class BookInfoViewModel {
       this.currentBook = transient;
       this.inBookshelf = false;
     }
+    // 先把书籍行喂给 UI，再去做目录/书源这些可能慢或失败的活：
+    // 否则 loadChapters 一旦挂在解析或抛错，详情页头部（作者/来源/章节数/简介）永远停在
+    // book 为 null 的空壳上——真机症状就是「佚名 · 文本」「章节 —」「来源 —」「暂无简介」。
+    this.syncState();
     await this.loadGroups();
     await this.loadBookSource();
-    await this.loadChapters();
+    this.syncState();
+    try {
+      await this.loadChapters();
+    } catch (err) {
+      // 目录解析失败（PDF/EPUB 解析归数据线）不该把详情页一起打死：标记失败并保留已读到的基本信息
+      Logger.error('BookInfo loadChapters failed: ' + (err as Error).message);
+      this.state.tocLoadFailed = true;
+      this.state.isTocLoading = false;
+    }
     this.syncState();
   }
 

@@ -228,6 +228,10 @@ export struct BookInfoScreen {
     return '';
   }
 
+  /**
+   * 载体类型标签。本地书再按文件后缀细化（EPUB/PDF/UMD/MOBI/AZW3…）：
+   * 上游 Book 没有 format 列，格式在导入解析侧；前端面只做展示，不碰解析，所以从 bookUrl 后缀读。
+   */
   private typeText(): string {
     const book: BookInfoBookUi | null = this.book();
     if (book === null) {
@@ -241,6 +245,44 @@ export struct BookInfoScreen {
     }
     if ((book.type & BookType.video) !== 0) {
       return '视频';
+    }
+    if (book.isLocal) {
+      return this.formatText(book.bookUrl);
+    }
+    return '文本';
+  }
+
+  /** 从 bookUrl 后缀取格式标签；认不出就回落「文本」 */
+  private formatText(bookUrl: string): string {
+    const lower: string = bookUrl.toLowerCase();
+    const dot: number = lower.lastIndexOf('.');
+    if (dot < 0) {
+      return '文本';
+    }
+    const ext: string = lower.substring(dot);
+    if (ext === '.epub') {
+      return 'EPUB';
+    }
+    if (ext === '.pdf') {
+      return 'PDF';
+    }
+    if (ext === '.umd') {
+      return 'UMD';
+    }
+    if (ext === '.mobi') {
+      return 'MOBI';
+    }
+    if (ext === '.azw3' || ext === '.azw') {
+      return 'AZW3';
+    }
+    if (ext === '.cbz') {
+      return 'CBZ';
+    }
+    if (ext === '.zip') {
+      return '压缩包';
+    }
+    if (ext === '.txt') {
+      return 'TXT';
     }
     return '文本';
   }
