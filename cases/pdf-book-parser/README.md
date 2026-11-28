@@ -78,6 +78,9 @@ node --experimental-strip-types cases/pdf-book-parser/src/replay.ts > out/case/p
 $HOME/.local/bin/apk2hap verify-fidelity --golden cases/pdf-book-parser/golden.json \
   --actual out/case/pdf-book-parser/actual.json --json
 # adapt / diff 两阶段见 case.json
+
+# pageCount 替身 + parseChapters/upBookInfo 不变量（34 条断言，rc=0 才算过）
+node cases/pdf-book-parser/pagecount-oracle.mjs
 ```
 
 ## 5. 转写面（重要）
@@ -126,4 +129,42 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/pdf-book-parser/golden.j
 - 未验证 ArkTS 运行时：`replay.ts` 是 Node 下 `.ts` 语义等价，不是 ArkTS 运行时等价
   （`PIPELINE.md` 硬性规则 8）。
 - `<img src="N" >` 只是文本块，鸿蒙侧图片渲染需要另做（渲染属前端面/显示侧，不归本切片）。
+
+## 8. 平台替身：静态页数（`pageCount`）
+
+**这一节的结论不能算成转写覆盖率收益。** 上游 `getPFile():33-41` 用 `ParcelFileDescriptor` +
+`PdfRenderer` 打开真实 PDF，页数取自 `pdfRenderer.pageCount`（渲染器自己解析）。鸿蒙侧没有 PDF
+渲染 API，且 `@ohos.zlib`（SDK 26.0.0，唯一一版 `@ohos.zlib.d.ts`）**没有同步的内存内 inflate**
+——所有 `inflateSync` 返回 `Promise`，因此在同步的 `upBookInfo` 里拿不到解压结果。
+
+于是产品侧改成**自己数页**：
+
+| 文件 | 行数 | 职责 | 性质 |
+|---|---|---|---|
+| `entry/src/main/ets/service/PdfBookParser.ets` | 162 | 读文件（fileIo/体积上限/失败 `-1`）、`parseChapters`、`upBookInfo` | 读文件+两个方法是转写；`pageCount` 是替身入口 |
+| `entry/src/main/ets/service/PdfPageCount.ets` | 401 | `static pageCountFromBytes(bytes): number`，纯函数 | **平台替身** |
+
+一句话口径：**`pageCount` 是替身，`parseChapters`/`upBookInfo` 是转写。**
+
+替身的推导顺序（`PdfPageCount.ets` 头部同样写明）：
+
+1. 明文里已在 `/Type /Pages` 附近 1KB 内找到 `/Count` → 取最大值，**完全不解压**；
+2. 否则数 `/Type /Page` 对象个数；
+3. 仍为 0 → 扫 `/Type /ObjStm` 对象流，自写 inflate（DEFLATE，RFC1951 stored/fixed/dynamic 三种块）
+   后在新字节里再走一遍第 1、2 步；
+4. 都失败或抛错 → `-1`（`-1` 与上游「渲染器不可用」等价，走 `书籍导入异常`）。
+
+硬性边界：必须先在明文命中就不解压；解压前校验 zlib 头（首字节 `0x78`、CM=8）；解压输出上限 8MB；
+霍夫曼表构建与块循环都有硬上限；非法输入一律抛错由上层折成 `-1`，不吞错。
+
+`pagecount-oracle.mjs` 证明的是**替身行为**（给定字节 → 给定页数，且明文命中不解压），**不是上游等价**：
+它用不上 `PdfRenderer`，也就没法证明与 Android 侧页数一致。三份夹具全由 `fixtures/mk.mjs` 自造
+（只用 Node 内置模块），不是真实 PDF。
 - 设备端仍是模拟器不可用（`KVM device not found`），无新增真机证据。
+- **加密 PDF 未验证**：产品侧只要在明文里看到 `/Encrypt` 就直接返回 `-1`（当作解析器不可用），
+  不解密、不提示区分「加密」与「损坏」。真实加密样本没跑过。
+- **页树跨多个对象流分片未验证**：`PdfPageCount` 最多遍历 16 个 `/Type /ObjStm` 流并取其中
+  最大 `/Count`；若某份 PDF 把 `/Pages` 的 Kids 拆到多个流、或页数需要跨流相加，结果会偏小，
+  没有样本证明这条路径。
+- **线性化（Linearized）顺序假设未验证**：实现假定 `/Count` 出现在 `/Type /Pages` 附近 1KB 内，
+  不按 xref/偏移随机访问。线性化重排过的 PDF 是否仍满足该假设，无样本。
