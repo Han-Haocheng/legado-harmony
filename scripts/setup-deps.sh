@@ -268,6 +268,8 @@ LOCAL_HAR_SRC="$HARMONY_DIR/lib/quickjs"
 LOCAL_HAR_DEST="$MODULES/@legado/jsengine"
 if [ -f "$LOCAL_HAR_SRC/build-profile.json5" ]; then
   printf '\n==> 镜像本地 HAR lib/quickjs -> @legado/jsengine\n'
+  # ohpm install 会把 file: 依赖装成软链；直接 tar 进软链会写回源目录，先摘掉链接
+  if [ -L "$LOCAL_HAR_DEST" ]; then rm -f "$LOCAL_HAR_DEST"; fi
   mkdir -p "$LOCAL_HAR_DEST"
   tar -C "$LOCAL_HAR_SRC" \
     --exclude=build --exclude=.hvigor --exclude=oh_modules --exclude=native/obj \

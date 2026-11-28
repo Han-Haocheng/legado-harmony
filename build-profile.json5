@@ -27,6 +27,13 @@
       "targets": [
         { "name": "default", "applyToProducts": ["default"] }
       ]
+    },
+    {
+      "name": "quickjs",
+      "srcPath": "./lib/quickjs",
+      "targets": [
+        { "name": "default", "applyToProducts": ["default"] }
+      ]
     }
   ]
 }

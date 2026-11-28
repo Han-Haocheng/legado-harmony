@@ -1,2 +1,6 @@
 # 编译中间产物（由 native/build-native.sh 生成）
 native/obj/
+
+# hvigor 生成的模块构建配置与 native 静态库产物
+BuildProfile.ets
+libs/ohos-arm64/

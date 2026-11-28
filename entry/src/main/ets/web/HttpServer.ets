@@ -462,7 +462,8 @@ export class HttpServer {
   private static async resolvePort(server: socket.TCPSocketServer, fallback: number): Promise<number> {
     try {
       const local: socket.NetAddress = await server.getLocalAddress();
-      return local.port > 0 ? local.port : fallback;
+      let port:number = local.port ?? 0;
+      return port > 0 ? port : fallback;
     } catch (err) {
       Logger.warn('HttpServer getLocalAddress failed: ' + JSON.stringify(err));
       return fallback;
