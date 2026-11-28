@@ -107,7 +107,7 @@ const USAGE = [
   '  --case <id>          只查一个 case；缺省查全部带 src/store-only/ 的 case（小时级）',
   '  --json               stdout 只输出汇总 JSON（进度与告警走 stderr）',
   '  --keep               保留临时工程副本与探针 workDir（排查用，结束不删）',
-  '  --no-strip-signing   派生副本里保留 build-profile.json5 的 signingConfigs（默认剥离，报告记 signing）',
+  '  --no-strip-signing   不给探针传 --strip-signing（默认传：探针在临时副本里剥离 signingConfigs，报告记 signing）',
   '  --sdk <dir>          覆盖 OHOS_BASE_SDK_HOME',
   '  --hvigor <dir>       覆盖 HVIGOR_HOME',
   '  --without-oh-modules 精简副本：不复制 oh_modules/node_modules，也不给探针 --include-oh-modules',
@@ -457,76 +457,16 @@ function printErrorsToStderr(payload, count) {
   if (errors.length > count) console.error('  …还有 ' + (errors.length - count) + ' 条，完整列表见报告 JSON')
 }
 
-// 把 build-profile.json5 文本里的 "signingConfigs" 值整块删掉。
-// 用括号配平扫描而不是 JSON5 parse：该文件带注释与尾逗号，且我们只需要删一个键。
-function stripSigningConfigsText(text) {
-  const key = text.indexOf('"signingConfigs"')
-  if (key < 0) return { text, removed: false }
-  const colon = text.indexOf(':', key)
-  if (colon < 0) return { text, removed: false }
-  let cursor = colon + 1
-  while (cursor < text.length && /\s/.test(text[cursor])) cursor += 1
-  const open = text[cursor]
-  if (open !== '[' && open !== '{') return { text, removed: false }
-  const stack = []
-  let inString = false
-  let quote = ''
-  let end = -1
-  for (let index = cursor; index < text.length; index++) {
-    const ch = text[index]
-    if (inString) {
-      if (ch === '\\') { index += 1; continue }
-      if (ch === quote) inString = false
-      continue
-    }
-    if (ch === '"' || ch === "'") { inString = true; quote = ch; continue }
-    if (ch === '{') { stack.push('}'); continue }
-    if (ch === '[') { stack.push(']'); continue }
-    if (ch === '}' || ch === ']') {
-      const expected = stack.pop()
-      if (expected !== ch) return { text, removed: false }
-      if (stack.length === 0) { end = index; break }
-    }
-  }
-  if (end < 0) return { text, removed: false }
-  let start = key
-  let stop = end + 1
-  let after = stop
-  while (after < text.length && /[ \t]/.test(text[after])) after += 1
-  if (text[after] === ',') {
-    stop = after + 1
-  } else {
-    let before = start - 1
-    while (before >= 0 && /[ \t]/.test(text[before])) before -= 1
-    if (text[before] === ',') start = before
-  }
-  return { text: text.slice(0, start) + text.slice(stop), removed: true }
-}
-
-// --product-tree 的派生副本：把 harmony/ 拷到 harmony/.tmp-work/reach-stage/project，
-// 默认在**副本**里去掉 app.signingConfigs（本地未提交的签名配置会让 hvigor 的 profile 校验失败，
-// 与可达性无关；原文件一个字不动）。返回 signing 字段供报告显式记录，绝不静默。
+// --product-tree 的派生副本：把 harmony/ 拷到 harmony/.tmp-work/reach-stage/project。
+// 签名剥离**不再由本门禁手写 JSON5 文本改写**：探针自带 --strip-signing，在它自己的 tempdir 副本里
+// 剥离（源 harmony/build-profile.json5 一个字不动），signing 以探针报告 JSON 的 signing 字段为准。
 function stageProductTree(options) {
   const stageRoot = join(HARMONY_DIR, '.tmp-work', 'reach-stage')
   const project = join(stageRoot, 'project')
   rmSync(stageRoot, { recursive: true, force: true })
   mkdirSync(stageRoot, { recursive: true })
   copyTreeInto(HARMONY_DIR, project, options.withOhModules)
-  let signing = 'as-is'
-  let note = ''
-  if (options.stripSigning) {
-    const profilePath = join(project, 'build-profile.json5')
-    if (!existsSync(profilePath)) return { ok: false, error: '派生副本缺 build-profile.json5：' + profilePath }
-    const original = readFileSync(profilePath, 'utf8')
-    const stripped = stripSigningConfigsText(original)
-    if (!stripped.removed) {
-      return { ok: false, error: '派生副本里找不到可剥离的 "signingConfigs"（拒绝静默放行）：' + profilePath }
-    }
-    writeFileSync(profilePath, stripped.text, 'utf8')
-    signing = 'stripped-in-copy'
-    note = '已在派生副本剥离 signingConfigs（源 harmony/build-profile.json5 未改）'
-  }
-  return { ok: true, stageRoot, project, signing, note }
+  return { ok: true, stageRoot, project }
 }
 
 function runProductTree(options) {
@@ -546,7 +486,7 @@ function runProductTree(options) {
     console.error('gate-harmony-reach: FAIL —— ' + staged.error)
     return EXIT_USAGE
   }
-  if (!options.json) process.stderr.write('gate-harmony-reach: 派生副本 ' + staged.project + '（signing=' + staged.signing + '）\n')
+  if (!options.json) process.stderr.write('gate-harmony-reach: 派生副本 ' + staged.project + '（signing 由探针处理）\n')
 
   const probeArgs = [
     '--project', staged.project,
@@ -557,6 +497,9 @@ function runProductTree(options) {
   ]
   if (options.withOhModules) probeArgs.push('--include-oh-modules')
   if (options.keep) probeArgs.push('--keep')
+  // 必须与探针同传：只删本脚本的文本剥离而不传这个 flag，未提交的 signingConfigs 会让 hvigor 报
+  // Invalid profile value，被计成 arktsErrors=1（假红）。
+  if (options.stripSigning) probeArgs.push('--strip-signing')
   const probeResult = exec(CLI_BIN, ['reachability-probe', ...probeArgs], { cwd: HARMONY_DIR, timeoutMs: options.probeTimeoutMs })
   const durationMs = Date.now() - startedAt
   let stagingKept = false
@@ -595,6 +538,8 @@ function runProductTree(options) {
     }
   }
 
+  // 探针报告的 signing 字段（{stripped, reason?}）；本门禁不再自记剥离结果。
+  const signing = payload !== null && typeof payload === 'object' && payload.signing !== undefined ? payload.signing : null
   const report = {
     schemaVersion: 1,
     gate: 'harmony-reach',
@@ -602,8 +547,7 @@ function runProductTree(options) {
     repo: REPO_ROOT,
     sourceProject: HARMONY_DIR,
     project: staged.project,
-    signing: staged.signing,
-    signingNote: staged.note,
+    signing,
     staging: { root: staged.stageRoot, kept: stagingKept },
     sdk: prerequisites.sdkDir,
     hvigor: prerequisites.hvigorDir,
@@ -621,7 +565,7 @@ function runProductTree(options) {
   } else {
     console.log('gate-harmony-reach（product-tree · 整棵产品树）')
     console.log('  工程:   ' + staged.project + '（源 ' + HARMONY_DIR + '）')
-    console.log('  signing: ' + staged.signing + (staged.note === '' ? '' : '（' + staged.note + '）'))
+    console.log('  signing: ' + JSON.stringify(signing))
     console.log('  sdk:    ' + prerequisites.sdkDir)
     console.log('  hvigor: ' + prerequisites.hvigorDir)
     console.log('  报告:   ' + reportPath)

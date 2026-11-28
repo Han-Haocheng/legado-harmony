@@ -68,11 +68,13 @@ const CLI_DIR = APK2HAP_BIN === null ? '' : dirname(APK2HAP_BIN)
 const PATH_ENTRIES = (process.env.PATH ?? '')
   .split(':')
   .filter((dir) => dir !== '' && dir !== CLI_DIR)
-// 工具把 stage argv 里的相对路径（cases/<id>/prepare.mjs、rules/…）解析到**代码包根**而不是 cwd，
-// 安装形态下那根在 /home/…/node_modules 里（只读，且只有工具自带 cases）。用它自己的环境开关
-// APK2HAP_CODE_ROOT 指向本仓内的「数据根」：package.json 带 harmonySupportRole 标记，cli/src/rules/
-// templates/adapters/skills 软链到安装包，cases 软链到 harmony/cases。这样工具仍按自己的规则跑，
-// 但读到的是我们的语料，不写工具目录。
+// stage 模式（绝大多数字面切片）：工具已按 --cases-dir / --case 优先解析 stage argv 里的 cases/<id>/…
+// （case.js resolveStagePath：语料根优先 + 双基准 fail-closed）。我们传的是绝对 --case，这类 case
+// **不需要**假 code root。
+// runner 模式（case.json mode!=="stages"）仍按 toolDataPath(repoRoot) 解析，cases/<id>/… 会落到安装包
+// 自带的同名 case（只读 → EROFS，或静默跑错语料）。只有这类 case 才把 APK2HAP_CODE_ROOT 指到本仓
+// 「数据根」：package.json 带 harmonySupportRole 标记，cli/src/rules/templates/adapters/skills 软链到
+// 安装包，cases 软链到 harmony/cases。
 const TOOL_ROOT = join(HARMONY_ROOT, '.tmp-work', 'toolroot')
 function findPackageRoot(binPath) {
   let dir = dirname(binPath)
@@ -99,11 +101,18 @@ function ensureToolRoot() {
   symlinkSync(CASES_DIR, casesLink)
   return { ok: true, packageRoot }
 }
-const childEnv = (refsDir) => ({
+let toolRootCache = null
+// 只有 runner 模式要假 code root；stage 模式返回 root=null，childEnv 就不下发 APK2HAP_CODE_ROOT。
+function toolRootFor(mode) {
+  if (mode === 'stages') return { ok: true, root: null }
+  if (toolRootCache === null) toolRootCache = ensureToolRoot()
+  return toolRootCache
+}
+const childEnv = (refsDir, codeRoot) => ({
   ...process.env,
   PATH: [CLI_DIR, ...PATH_ENTRIES].filter((dir) => dir !== '').join(':'),
   ARKTS_PORT_CASE_REFS: refsDir,
-  APK2HAP_CODE_ROOT: TOOL_ROOT,
+  ...(codeRoot === null || codeRoot === undefined ? {} : { APK2HAP_CODE_ROOT: codeRoot }),
 })
 // 结果缓存与报告默认落 harmony/.tmp-work（gitignored），不入库。
 const DEFAULT_CACHE_DIR = join(REPO_ROOT, 'harmony', '.tmp-work', 'cache')
@@ -306,9 +315,10 @@ function discoverCases() {
     if (!stats.isDirectory()) continue
     const manifestPath = join(dir, 'case.json')
     if (!existsSync(manifestPath)) continue
-    const item = { id: name, dir, manifestError: '', nonSliceReason: '' }
+    const item = { id: name, dir, mode: 'stages', manifestError: '', nonSliceReason: '' }
     try {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+      if (typeof manifest.mode === 'string') item.mode = manifest.mode
       if (typeof manifest.id === 'string' && manifest.id !== name) {
         item.manifestError = 'case.json 的 id=' + JSON.stringify(manifest.id) + ' 与目录名 ' + name + ' 不一致（case.ts 按目录解析）'
       }
@@ -397,6 +407,18 @@ function countsText(counts) {
   return 'counts={pass:' + counts.pass + ',warn:' + counts.warn + ',fail:' + counts.fail + ',skip:' + counts.skip + '}'
 }
 
+// 工具报告的 stage.logPath 是相对路径（case.js relPath：相对 cwd 或包根）。门禁自己拼绝对：
+// 先试 harmony 根，再试仓库根，都不存在就按 harmony 根拼（不静默丢路径）。
+function absLogPath(rel) {
+  if (typeof rel !== 'string' || rel === '') return ''
+  if (isAbsolute(rel)) return rel
+  for (const base of [HARMONY_ROOT, REPO_ROOT]) {
+    const abs = join(base, rel)
+    if (existsSync(abs)) return abs
+  }
+  return join(HARMONY_ROOT, rel)
+}
+
 function judgeCaseTs(result, stageTimeoutMs) {
   if (result.error !== '') {
     const suffix = result.timedOut ? '（进程超时 ' + stageTimeoutMs * STAGE_BUDGET + 'ms）' : ''
@@ -427,12 +449,24 @@ function judgeCaseTs(result, stageTimeoutMs) {
   }
   const summary = 'pass=' + String(report.pass) + ' ' + countsText(counts)
   if (reasons.length === 0) return { status: 'PASS', detail: summary }
+  // 失败真因由工具直接给：stage 的 FAIL 摘要已含「真因 + stderr 末 3 行 + 日志路径」，这里不再从
+  // stdout 反推；但 logPath 字段仍是相对路径，按 absLogPath 自己拼绝对（不再要求人去翻 out/logs）。
   const badStages = (Array.isArray(report.stages) ? report.stages : [])
     .filter((stage) => stage !== null && typeof stage === 'object' && stage.status !== 'PASS')
-    .map((stage) => stage.name + ':' + stage.status + (typeof stage.exitCode === 'number' && stage.exitCode !== 0 ? '(exit ' + stage.exitCode + ')' : ''))
+    .map((stage) => {
+      const why = typeof stage.summary === 'string' && stage.summary !== '' ? '（' + stage.summary + '）' : ''
+      const log = absLogPath(stage.logPath)
+      return (
+        stage.name + ':' + stage.status +
+        (typeof stage.exitCode === 'number' && stage.exitCode !== 0 ? '(exit ' + stage.exitCode + ')' : '') +
+        why + (log === '' ? '' : ' 日志=' + log)
+      )
+    })
+  const shownStages = badStages.slice(0, 3)
+  const moreStages = badStages.length > shownStages.length ? '；…还有 ' + (badStages.length - shownStages.length) + ' 个非 PASS 阶段' : ''
   return {
     status: 'FAIL',
-    detail: reasons.join(' ') + '；' + summary + (badStages.length === 0 ? '' : '；非 PASS 阶段 ' + badStages.join(',')),
+    detail: reasons.join(' ') + '；' + summary + (shownStages.length === 0 ? '' : '；非 PASS 阶段 ' + shownStages.join('；') + moreStages),
   }
 }
 
@@ -463,6 +497,12 @@ function runCase(item, context) {
     steps.push({ step: 'discover', status: 'FAIL', detail: item.manifestError })
     return { id: item.id, pass: false, steps }
   }
+  // stage 模式走工具自己的 casesDir 解析（不下发 APK2HAP_CODE_ROOT）；runner 模式才建假 code root。
+  const toolRoot = toolRootFor(item.mode)
+  if (!toolRoot.ok) {
+    steps.push({ step: 'discover', status: 'FAIL', detail: 'runner 模式需要假 code root：' + toolRoot.error })
+    return { id: item.id, pass: false, steps }
+  }
 
   if (existsSync(CONVENTIONS_CLI)) {
     const result = exec(process.execPath, [CONVENTIONS_CLI, '--case', item.id, '--json'], {
@@ -483,7 +523,7 @@ function runCase(item, context) {
     APK2HAP_BIN,
     // --case 必须传绝对路径：相对 id 会被工具按安装包自带 cases 目录解析（只读、且在 /，prepare 会 EROFS）。
     ['case', '--case', join(CASES_DIR, item.id), '--refs', context.refsDir, '--json', '--report', caseReportPath, '--timeout', String(context.stageTimeoutMs)],
-    { cwd: HARMONY_ROOT, timeoutMs: context.stageTimeoutMs * STAGE_BUDGET, env: childEnv(context.refsDir) },
+    { cwd: HARMONY_ROOT, timeoutMs: context.stageTimeoutMs * STAGE_BUDGET, env: childEnv(context.refsDir, toolRoot.root) },
   )
   steps.push({ step: 'case.ts', ...judgeCaseTs(caseResult, context.stageTimeoutMs) })
 
@@ -496,7 +536,7 @@ function runCase(item, context) {
     const adaptResult = exec(
       APK2HAP_BIN,
       ['adapt-arkts', '--src', storeOnly, '--out', outDir, '--ets', '--fail-on-residual', '--json'],
-      { cwd: HARMONY_ROOT, timeoutMs: context.stageTimeoutMs, env: childEnv(context.refsDir) },
+      { cwd: HARMONY_ROOT, timeoutMs: context.stageTimeoutMs, env: childEnv(context.refsDir, toolRoot.root) },
     )
     steps.push({ step: 'adapt', ...judgeAdapt(adaptResult) })
   }
@@ -760,9 +800,6 @@ function main() {
   if (APK2HAP_BIN === null) {
     return failUsage('找不到全局 CLI apk2hap（解析顺序 APK2HAP_BIN → ~/.local/bin/apk2hap → PATH；候选：' + APK2HAP_CANDIDATES.join(' / ') + '）')
   }
-  const toolRoot = ensureToolRoot()
-  if (!toolRoot.ok) return failUsage(toolRoot.error)
-
   const refsDir = resolve(options.refs === null ? DEFAULT_REFS : options.refs)
   if (!existsSync(refsDir)) {
     return failUsage(
