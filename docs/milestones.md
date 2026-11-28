@@ -94,7 +94,7 @@
 ### M3 阅读器文字链路
 
 - 复刻面（1:1，可 diff）：`ReadBook` 2,197 + `ReadBookViewModel` 2,776 + `ReadBookContract` 2,113 = **7,086 行**。
-- 重设计面（ArkUI，无 golden）：`ReadBookController` 3,457 + `ReaderCanvasSurface` 3,932 = **7,389 行**。
+- 前端面（鸿蒙组件，不产 golden）：`ReadBookController` 3,457 + `ReaderCanvasSurface` 3,932 = **7,389 行**；其中分页/断行/测量这类纯计算并入数据面，按 1:1 + oracle。
 - 退出：7 条既有 case 保持绿；新增 ≥6 条（翻页边界、章节切换、进度保存、朗读联动、书签落点、目录跳转）；模拟器全链路点检。
 - 风险：翻页与手势是"算位置"的渲染核心。**2026-11-28 修订：第三层不再要求 1:1，也不再要求整文件 golden**；
   改为「重写 + 纯计算部分的不变量 oracle 抽样 + 点检」。代价是像素级回归没有自动证据，必须靠 oracle 覆盖位置类不变量（页数/首尾偏移/断行下标）+ 点检，

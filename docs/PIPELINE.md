@@ -24,9 +24,11 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 | 8 | ArkTS 适配 | `apk2hap adapt-arkts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
 | 9 | 可达性 | `apk2hap reachability-probe --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
 
-## 视图侧与渲染核心不走本流水线
+## 视图侧与渲染核心的显示部分不走本流水线
 
-九阶段逐行翻译与整文件 golden **只适用于逻辑层与数据层**（分层判定见 `arkts-three-layer-spec.md` §1/§2）。
+九阶段逐行翻译与整文件 golden **只适用于数据面**：数据管理 + 数据处理逻辑（含渲染里能脱离 UI 独立计算的
+分页/断行/测量），分层判定见 `arkts-three-layer-spec.md` §1/§2。所有「显示与操作」相关的前端内容用鸿蒙模板/组件实现，
+只与上游界面框架保持一致。
 
 - 视图侧（`*Screen.kt`、`*Content.kt`、`components/`、`sheet/`、`dialog/`）**不是翻译对象**：它走另一条通道
   「功能点清单 + 真机可用性」，判据见 `arkts-three-layer-spec.md` §1 第二层，验收见同文件 §3。
