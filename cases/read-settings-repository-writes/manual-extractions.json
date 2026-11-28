@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "kotlinx.coroutines.flow",
+    "androidx.datastore.preferences.core",
+    "io.legado.app.help.config",
+    "io.legado.app.domain.model.settings",
+    "io.legado.app.domain.gateway"
+  ],
+  "stubs": [
+    {
+      "symbol": "kotlinx.coroutines.flow",
+      "path": "stubs/kotlinx_flow.kt",
+      "content": "package kotlinx.coroutines.flow\n\n/** 边界替身：只保留类型；收集与调度语义不在本切片。 */\ninterface Flow<T>\n\ninterface StateFlow<T> : Flow<T> {\n    val value: T\n}\n\nfun <T, R> Flow<T>.map(transform: suspend (T) -> R): Flow<R> = object : Flow<R> {}\n"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core",
+      "path": "stubs/datastore_prefs.kt",
+      "content": "package androidx.datastore.preferences.core\n\n/** 边界替身：datastore 的 Preferences 只保留类型面（真实读写属平台层）。 */\nclass Preferences {\n    class Key<T>(val name: String)\n\n    fun <T> get(key: Key<T>): T? = null\n}\n\nfun booleanPreferencesKey(name: String): Preferences.Key<Boolean> = Preferences.Key(name)\nfun intPreferencesKey(name: String): Preferences.Key<Int> = Preferences.Key(name)\nfun stringPreferencesKey(name: String): Preferences.Key<String> = Preferences.Key(name)\nfun floatPreferencesKey(name: String): Preferences.Key<Float> = Preferences.Key(name)\n"
+    },
+    {
+      "symbol": "io.legado.app.help.config",
+      "path": "stubs/help_config.kt",
+      "content": "package io.legado.app.help.config\n\nimport androidx.datastore.preferences.core.Preferences\nimport io.legado.app.domain.model.settings.ReadSettings\nimport kotlinx.coroutines.flow.StateFlow\n\n/** 边界替身：真实实现是 datastore + 原子覆盖层；这里只保留构造与原子更新签名。 */\nobject AppConfigStore {\n    val preferencesFlow: StateFlow<Preferences> = object : StateFlow<Preferences> {\n        override val value: Preferences = Preferences()\n    }\n\n    fun <T> atomicUpdate(\n        read: (Preferences) -> ReadSettings,\n        toPrefMap: (ReadSettings) -> Map<String, Any?>,\n        transform: (ReadSettings) -> ReadSettings,\n    ) {\n    }\n}\n\nfun Preferences.compatDsString(key: String): String? = null\nfun Preferences.compatDsValue(key: String): Any? = null\nfun Preferences.rawPrefValue(key: String): Any? = null\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.settings",
+      "path": "stubs/domain_settings.kt",
+      "content": "package io.legado.app.domain.model.settings\n\nimport androidx.datastore.preferences.core.Preferences\n\n/**\n * 边界替身：只保留读写路径需要的形状。\n * 90 个字段的默认值与 Preferences -> ReadSettings 的映射由 read-settings-repository-defaults 单独覆盖。\n */\ndata class ReadSettings(\n    val screenOrientation: String = \"0\",\n    val keepLight: String = \"0\",\n    val hideStatusBar: Boolean = false,\n)\n\nfun Preferences.toReadSettings(): ReadSettings = ReadSettings()\nfun ReadSettings.toGatewayPrefMap(): Map<String, Any?> = emptyMap()\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway",
+      "path": "stubs/domain_gateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\nimport io.legado.app.domain.model.settings.ReadSettings\nimport kotlinx.coroutines.flow.Flow\n\ninterface ReadSettingsGateway {\n    val currentSettings: ReadSettings\n    val settings: Flow<ReadSettings>\n    suspend fun update(transform: (ReadSettings) -> ReadSettings)\n}\n"
+    }
+  ]
+}

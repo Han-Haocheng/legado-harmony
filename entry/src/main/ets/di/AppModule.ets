@@ -23,6 +23,8 @@ import { BookmarkDaoImpl } from '../data/BookmarkDaoImpl';
 import { BookMarkingDaoImpl } from '../data/BookMarkingDaoImpl';
 import { BookGroupDaoImpl } from '../data/BookGroupDaoImpl';
 import { BookGroupRepository } from '../data/BookGroupRepository';
+import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
+import { ConfigPrefSettingsRepository } from '../data/SettingsRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { TxtBookParser } from '../service/TxtBookParser';
@@ -187,6 +189,21 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.bookGroupRepo;
+  }
+
+  /** 阅读设置仓储·写路径实例（M1；懒构造，用 ConfigPrefStore 装配） */
+  private static readSettingsRepositoryInstance: ReadSettingsRepository | null = null;
+
+  /**
+   * 阅读设置仓储·写路径（1:1 上游 ReadSettingsRepository 的 97 个 setter）。
+   * 读路径（currentSettings / settings / update）不在本类，见 read-settings-repository-defaults。
+   */
+  static get readSettingsRepository(): ReadSettingsRepository {
+    if (AppModule.readSettingsRepositoryInstance === null) {
+      AppModule.readSettingsRepositoryInstance =
+        new ReadSettingsRepository(new ConfigPrefSettingsRepository(AppModule.settings));
+    }
+    return AppModule.readSettingsRepositoryInstance;
   }
 
   /** 分组仓储实例（M1 数据层第一批；懒构造，首次访问时用 DAO 装配） */
