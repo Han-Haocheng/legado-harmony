@@ -47,3 +47,107 @@
   方便 owner 复核；本次 4 处跨域改动都按这个约定做的。
 - `view/BookshelfView.ets` 早期注释写过「只可 import 不可改」，那是「003 波次不重写 View 层」的历史约束，
   不是硬规则：小的入口补充（回调 + 菜单项）允许，改结构/重写仍应等它归位到 ui/main/bookshelf/。
+| ROUTE_AI_CHAT | `MainRouteAiChat` | 我的 → AI 对话 | 已接（页已交付：ui/ai/AiChatRouteScreen.ets；数据层无 AiChatPort 实现者，页内自报缺端口） |
+| ROUTE_ABOUT | `MainRouteAbout` | 我的 → 关于 | 已接（新页，系统标题栏） |
+| ROUTE_ALL_BOOKMARK | `MainRouteAllBookmark` | 我的 → 书签与笔记 | 已接（新页，真实书签/笔记数据） |
+| ROUTE_FILE_MANAGE | 独立 `ui/file/FileManageActivity` | 我的 → 文件管理 | 已接（新页，沙箱目录浏览） |
+
+## 视图侧第二层：功能点清单 + 目的地映射（2026-11-28，nav-wire）
+
+口径：视图侧按 `arkts-three-layer-spec.md` **用 ArkUI 重设计**（不复刻上游结构），验收看下面的功能点清单
+与「端上是否真实可点」，不看行数、不计入翻译完成度。三态定义：
+
+- **完整**：上游该页的主要功能点在端上有真实数据支撑并可用；
+- **部分**：能点进去、有真实内容，但上游部分功能点未做（逐条列在「未做」栏）；
+- **明示不可用**：数据/服务能力缺失，页面如实写明缺什么、差哪一步（不是空壳、不填 mock）。
+
+### 目的地级映射
+
+| 目的地（路由常量） | 上游页面 | 端上文件 | 状态 | 依赖缺口 |
+| --- | --- | --- | --- | --- |
+| `ROUTE_AI_CHAT` | `ui/ai/chat/AiChatRouteScreen` + `AiChatScreen.kt` | `ui/ai/AiChatRouteScreen.ets`（既有） | 部分 | 无 `AiChatPort`/`AiProfilePort` 实现者（`AiChatDaoImpl` 未适配成端口、`AppModule` 未注册），页内自报 |
+| `ROUTE_ABOUT` | `ui/about/AboutScreen.kt` + `AboutViewModel.kt` | `ui/main/routes/AboutRouteScreen.ets`（新） | 部分 | 许可/隐私/免责 md 未打包进 HAP（上游读 assets）；更新检查、第三方许可页未做 |
+| `ROUTE_ALL_BOOKMARK` | `ui/book/bookmark/AllBookmarkScreen.kt` + VM | `ui/main/routes/AllBookmarkRouteScreen.ets`（新） | 部分 | 导出（txt/markdown，需系统目录选择器）未做；无 UI 侧新增 DAO |
+| `ROUTE_FILE_MANAGE` | `ui/file/FileManageActivity.kt` + VM | `ui/main/routes/FileManageRouteScreen.ets`（新） | 部分 | 删除文件未做（上游有确认框 + delFile）；根目录取 filesDir（鸿蒙无外部私有目录层） |
+| `ROUTE_BOOK_CACHE_MANAGE` | `ui/book/cache/manage/BookCacheManageScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 无 `BookCacheDownloadPort` 实现、章节无缓存标记、`getChapterCacheInfoList` 已退化为目录投影 |
+| `ROUTE_DICT_RULE` | `ui/dict/rule/DictRuleScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 表 `dictRules` 与实体在，缺 `DictRuleDao` 与 `AppModule` 注册 |
+| `ROUTE_HIGHLIGHT_TAG_RULE` | `ui/highlightTagRule/HighlightTagRuleScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 表 `highlight_tag_rules` 与实体在，缺 `HighlightTagRuleDao` 与 `AppModule` 注册；阅读渲染未消费规则 |
+
+### 功能点清单（逐页勾选）
+
+**`ROUTE_ABOUT`（上游 AboutScreen）**
+
+- [x] 应用名 / 版本名 / 版本号 / 包名（`bundleManager.getBundleInfoForSelfSync` 实时读，读失败把原因显示出来）
+- [x] 上游项目主页可点开（`UIAbilityContext.openLink`）
+- [x] 许可 / 隐私 / 免责入口写明「本端未打包文档资源」（不摆空正文）
+- [ ] 检查更新（`AboutIntent.CheckUpdate` + `Download.start`）
+- [ ] 第三方许可页（`MainRouteThirdPartyLicenses`）
+- 组件映射：`List`+`ListItem`（上游 `LazyColumn`+`SettingItem`）；标题/返回由宿主 `NavDestination` 承担
+
+**`ROUTE_ALL_BOOKMARK`（上游 AllBookmarkScreen）**
+
+- [x] 总览：按书名 + 作者聚合并显示条数（`AppModule.bookmarks.queryAll` / `AppModule.markings.getAll`）
+- [x] 书签 / 笔记两个 Tab（`Tabs`+`TabContent`，上游 `AppTabRow`）
+- [x] 明细：章节名 + 摘录/备注 + 时间
+- [x] 搜索（书名/作者，明细内为章节/内容）
+- [x] 删除单条书签（`promptAction.showDialog` 确认，上游 `AppAlertDialog`）
+- [ ] 导出 txt / markdown（需系统目录选择器）
+- [ ] 批量选择、按书删除整本
+- 组件映射：`Search`+`Tabs`/`TabContent`+`List`+`ListItem`+`LazyForEach`+`LoadingProgress`；
+
+**`ROUTE_FILE_MANAGE`（上游 FileManageActivity）**
+
+- [x] 列目录（目录在前、同类型按名称排序）+ 进目录 + 回上级（系统返回由 `MainNavBackGate` 接管一次）
+- [x] 文件大小自适应 B/KB/MB/GB；点文件显示完整路径
+- [x] 按文件名过滤（上游 `SearchView`）
+- [x] 空目录 / 读取失败有明确文案
+- [ ] 删除文件（上游 `delFile` + 确认框）
+- 组件映射：`Search`+`List`+`ListItem`+`LazyForEach`+`LoadingProgress`
+
+**`ROUTE_BOOK_CACHE_MANAGE` / `ROUTE_DICT_RULE` / `ROUTE_HIGHLIGHT_TAG_RULE`**
+
+- [x] 明确说明缺哪一环（表/DAO/服务/网关，带文件与行号级线索）与落地顺序
+- [ ] 三页的正文功能一律未做——等数据层补齐后再开切片（届时逐条按上游功能点勾选）
+
+### 标题栏与返回（2026-11-28 定）
+
+- 唯一 Navigation 宿主：`pages/Index.ets`；标题表 `MainNavGraph.routeTitleOf`。
+- 由系统标题栏承载标题的只有上面 6 条重设计目的地（`routeUsesSystemTitleBar`）；其余既有页面仍自带顶栏，
+  继续 `hideTitleBar(true)`，避免双标题栏与返回双入口。
+- 页内层级（文件管理回上级目录、书签回总览）通过 `MainNavBackGate` 接管一次系统返回；页面不持有 `NavPathStack`。
+
+### 首页（Tab 目的地 `home`，上游 `ui/main/home/HomeScreen.kt`）
+
+端上文件：`ui/main/home/HomeRouteScreen.ets`（Tab 页 body，不挂 NavDestination）
+组件映射：`List`+`ListItem`+`LazyForEach`（LazyColumn）、`List.listDirection(Axis.Horizontal)`（LazyRow）、
+`Refresh`（下拉刷新）、`bindSheet`（区块设置）、`Progress`、`LoadingProgress`。
+
+| # | 上游区块 | 端上实现 | 数据来源 / 状态 |
+| --- | --- | --- | --- |
+| 1 | `RecentBookCard` | 最近阅读卡（书名/作者/当前章/进度条/时间，点按续读） | `AppModule.books.getAll()` 按 `durChapterTime` 倒序取 1 —— **实时真数据** |
+| 2 | `StatisticCard`（TotalReadBooks / TotalReadTime） | 两格：书架书籍 / 已读完（卡片注明「端上口径」） | 真数据但**口径不同**：上游是阅读记录累计，端上无该统计；阅读时长见 #4 |
+| 3 | `RecentBooksRow` | 横向卡片列（最多 8 本，点按续读） | `books` 按 `durChapterTime` 倒序 —— **实时真数据** |
+| 4 | `ReadingGoalCard`+`SemiCircleProgress`（今日时长/目标） | 明示不可用卡 + 原因 | 缺 `readRecordSession` 时段统计与每日目标设置；不显示 0 小时假数据 |
+| 5 | `WebDavBackupCard` | 明示不可用卡 + 「备份与恢复」按钮（真实可用） | 缺 WebDAV 客户端；`ROUTE_SETTINGS_BACKUP` 已通 |
+| 6 | `HomeDashboardSettingsSheet`（区块开关） | `bindSheet` + `PersistentStorage('homeHiddenSections')` | **实现**（无数据依赖） |
+| 7 | 顶部公告/搜索动作 | 未做 | 上游首页顶部动作未迁移 |
+
+计数：7 条 —— 实现 5（#1/#2/#3/#6 + 下拉刷新）、明示不可用 2（#4/#5）；空态 3 处（无阅读进度 / 无最近在读 / 书架读取失败）。
+
+### 发现（Tab 目的地 `explore`，上游 `ui/main/explore/ExploreScreen.kt`）
+
+端上文件：`ui/main/explore/ExploreRouteScreen.ets`（Tab 页 body）
+组件映射：`Search`、`List`+`ListItem`+`LazyForEach`、`bindSheet`（来源详情）、`LoadingProgress`。
+
+| # | 上游区块 | 端上实现 | 数据来源 / 状态 |
+| --- | --- | --- | --- |
+| 1 | `ExploreSourceHeader` 来源列表 | 已启用书源列表（名称/分组/有无发现规则/是否启用发现） | `AppModule.bookSources.getAllEnabled()` —— **实时真数据** |
+| 2 | 来源展开（explore kinds） | `bindSheet` 显示该源 `exploreUrl` 规则原文 | 配置**真数据**；kinds 请求与解析**不可用** |
+| 3 | 点来源进入 `ExploreShow` | 明示不可用（对话框说明缺哪条链路） | `model/analyzeRule` 无 explore 能力、无 `MainRouteExploreShow` 实现（grep 0 命中） |
+| 4 | 来源快捷操作（置顶/编辑/搜索/登录） | 只给「书源管理」真实入口（`ROUTE_BOOK_SOURCE_MANAGE`） | 置顶/登录未做（需书源仓储与登录页） |
+| 5 | 来源搜索 | `Search` 按名称/分组过滤 | **实现** |
+| 6 | 空态 `explore_empty` | 「还没有启用任何书源」+「去书源管理」按钮 | **实现**（真数据为空时给入口） |
+
+计数：6 条 —— 实现 3（#1/#5/#6）、部分 1（#2 只读配置）、明示不可用 2（#3、#4 的其余动作）；空态 2 处（无启用书源 / 无匹配）。
+
+> 口径提醒：首页 #2 与上游统计卡**不是同一指标**，卡片与本文都标注「书架口径」；后续接入阅读记录统计时应换成上游口径并同步改这里，不要两套口径并存。

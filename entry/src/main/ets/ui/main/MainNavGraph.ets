@@ -79,6 +79,11 @@ import { SearchRouteScreen } from './routes/SearchRouteScreen';
 import { ShelfSearchRouteScreen } from './routes/ShelfSearchRouteScreen';
 import { TxtTocRuleRouteScreen } from './routes/TxtTocRuleRouteScreen';
 import { SettingsRouteScreen } from './routes/SettingsRouteScreen';
+import { AboutRouteScreen } from './routes/AboutRouteScreen';
+import { AllBookmarkRouteScreen } from './routes/AllBookmarkRouteScreen';
+import { FileManageRouteScreen } from './routes/FileManageRouteScreen';
+import { FeatureUnavailableScreen } from './routes/FeatureUnavailableScreen';
+import { AiChatRouteScreen } from '../ai/AiChatRouteScreen';
 import { Book } from '../../data/entities/Book';
 import { AppModule } from '../../di/AppModule';
 import { Logger } from '../../utils/AppLog';
@@ -414,6 +419,80 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_AI_CHAT) {
+        // 上游 MainNavGraph.kt:782 entry<MainRouteAiChat> → AiChatRouteScreen。
+        // 端上已有完整对话页（ui/ai/AiChatRouteScreen.ets）；宿主没装配 AiChatPort 时，
+        // 页面自己会显示「对话需要 AiChatPort」并给返回/设置两个按钮，不是白屏。
+        AiChatRouteScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_ABOUT) {
+        // 上游 MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt
+        AboutRouteScreen()
+      } else if (this.routeName === ROUTE_ALL_BOOKMARK) {
+        // 上游 MainNavGraph.kt:1895 entry<MainRouteAllBookmark> → ui/book/bookmark/AllBookmarkScreen.kt
+        AllBookmarkRouteScreen()
+      } else if (this.routeName === ROUTE_FILE_MANAGE) {
+        // 上游 ui/file/FileManageActivity.kt（独立 Activity；根目录 = getExternalFilesDir().parent）
+        FileManageRouteScreen()
+      } else if (this.routeName === ROUTE_DICT_RULE) {
+        // 上游 MainNavGraph.kt:1866 entry<MainRouteDictRule> → ui/dict/rule/DictRuleScreen.kt
+        FeatureUnavailableScreen({
+          upstreamOwner: 'ui/dict/rule/DictRuleScreen.kt + DictRuleViewModel.kt',
+          missing: '端上没有字典规则的读取口：建表语句与实体都在（AppDatabaseSchema.ets:321 dictRules 表、data/entities/DictRule.ets），'
+            + '但 data/dao/ 下没有 DictRuleDao，di/AppModule.ets 也没有注册对应仓储，页面拿不到任何一条规则。',
+          upstreamFeatures: '· 列出全部词典规则（名称 / urlRule / showRule / 启用 / 排序号）\n'
+            + '· 开关某条规则的启用状态\n'
+            + '· 新增 / 编辑 / 删除规则（编辑 Sheet）\n'
+            + '· 导入导出：随备份整体迁移',
+          existingParts: '· 表 dictRules 已按上游 schema 建好\n'
+            + '· 实体 data/entities/DictRule.ets 已按上游字段复刻\n'
+            + '· 备份/恢复链路（help/storage/Backup.ets）已覆盖表结构',
+          nextSteps: '· 补 data/dao/DictRuleDao.ets 与实现（查全部 / 增删改 / 开关）\n'
+            + '· 在 di/AppModule.ets 注册仓储\n'
+            + '· 之后本页接 list + 开关 + 编辑 Sheet（上游 DictRuleScreen 的功能点清单）\n'
+            + '本次任务只改导航图与新建页面，不碰数据层，所以这里停在明示不可用。'
+        })
+      } else if (this.routeName === ROUTE_HIGHLIGHT_TAG_RULE) {
+        // 上游 MainNavGraph.kt:1857 entry<MainRouteHighlightTagRule> → ui/highlightTagRule/HighlightTagRuleScreen.kt
+        FeatureUnavailableScreen({
+          upstreamOwner: 'ui/highlightTagRule/HighlightTagRuleScreen.kt + HighlightTagRuleViewModel.kt',
+          missing: '端上没有高亮标签规则的读取口：表 highlight_tag_rules 与实体 data/entities/HighlightTagRule.ets 都在，'
+            + '但 data/dao/ 下没有 HighlightTagRuleDao，di/AppModule.ets 未注册仓储，页面读不到规则也无法保存。',
+          upstreamFeatures: '· 列出全部标签规则（标题 / 正则 / 是否启用 / 顺序）\n'
+            + '· 开关单条规则、拖动排序\n'
+            + '· 新增 / 编辑 / 删除（编辑 Sheet + 排序 Sheet）\n'
+            + '· 规则命中的文本在阅读页按标签着色',
+          existingParts: '· 表 highlight_tag_rules 已建（列 id/title/pattern/enabled/order 与上游一致）\n'
+            + '· 实体 data/entities/HighlightTagRule.ets 已复刻字段\n'
+            + '· 阅读页目前没有使用标签规则的渲染路径',
+          nextSteps: '· 补 data/dao/HighlightTagRuleDao.ets 与实现\n'
+            + '· 在 di/AppModule.ets 注册仓储\n'
+            + '· 阅读渲染侧接规则（feature/reader 不在本次写域内，需另开切片）'
+        })
+      } else if (this.routeName === ROUTE_BOOK_CACHE_MANAGE) {
+        // 上游 MainNavGraph.kt:875 entry<MainRouteBookCacheManage> → ui/book/cache/manage/BookCacheManageScreen.kt
+        FeatureUnavailableScreen({
+          upstreamOwner: 'ui/book/cache/manage/BookCacheManageScreen.kt + BookCacheManageViewModel.kt',
+          missing: '端上没有章节缓存的落地能力：domain/usecase/BatchCacheDownloadUseCase.ets 只有用例与 BookCacheDownloadPort 端口，'
+            + '没有任何实现；BookChapter 实体没有缓存标记，也没有缓存目录扫描；'
+            + 'BookChapterDao.getChapterCacheInfoList 在上游是「按章缓存状态」，本端已退化成目录卷标记投影'
+            + '（data/dao/BookChapterDao.ets 文件头写明这一签名偏差），所以拿不到「哪章已缓存」。',
+          upstreamFeatures: '· 按书列出已缓存章节数 / 总数与进度\n'
+            + '· 展开某本书看到每章状态（已缓存 / 排队 / 下载中 / 暂停 / 失败）\n'
+            + '· 开始 / 停止整本或单章下载\n'
+            + '· 删除整本或单章缓存\n'
+            + '· 全部下载 / 全部停止 + 缓存维护页入口',
+          existingParts: '· 批量缓存用例 BatchCacheDownloadUseCase 与缓存书投影 BookDao.getCacheableBooks 已在\n'
+            + '· 下载设置页 ui/config/downloadCacheConfig/DownloadCacheConfigScreen.ets（配置项）已接入\n'
+            + '· 章节表 chapters 有整本目录，但没有「已缓存」列',
+          nextSteps: '· 实现 BookCacheDownloadPort（真实下载 + 状态机）并记录缓存标记\n'
+            + '· 给章节加缓存状态（列或独立表）并提供查询口\n'
+            + '· 之后本页接列表 + 展开 + 启停 + 删除\n'
+            + '这些都属于数据层/服务层，本次写域不含，故明示不可用。'
+        })
       } else {
         UnimplementedRouteScreen({
           routeName: this.routeName,
@@ -484,3 +563,154 @@ export struct MainNavGraphContent {
     return 'ui/main/MainNavGraph.kt 中对应的 entry';
   }
 }
+
+/**
+ * 目的地标题（NavDestination.title 用）。
+ *
+ * 单一 Navigation 宿主（pages/Index.ets）把标题栏交给 NavDestination，标题文字从这里取：
+ * 与上游各页面的 title 一致；未移植的路由给「目的地」，不假装有页面名。
+ */
+export function routeTitleOf(route: string): string {
+  if (route === ROUTE_BOOK_SOURCE_MANAGE) {
+    return '书源管理';
+  }
+  if (route === ROUTE_BOOK_SOURCE_EDIT) {
+    return '编辑书源';
+  }
+  if (route === ROUTE_BOOK_SOURCE_DEBUG) {
+    return '书源调试';
+  }
+  if (route === ROUTE_SEARCH) {
+    return '搜书';
+  }
+  if (route === ROUTE_SHELF_SEARCH) {
+    return '搜索书架';
+  }
+  if (route === ROUTE_SEARCH_CONTENT) {
+    return '搜索内容';
+  }
+  if (route === ROUTE_REPLACE_RULES) {
+    return '替换净化';
+  }
+  if (route === ROUTE_REPLACE_EDIT) {
+    return '编辑替换规则';
+  }
+  if (route === ROUTE_TXT_TOC_RULE) {
+    return 'TXT 目录规则';
+  }
+  if (route === ROUTE_BOOK_INFO) {
+    return '书籍详情';
+  }
+  if (route === ROUTE_TOC) {
+    return '目录';
+  }
+  if (route === ROUTE_READ_BOOK) {
+    return '阅读';
+  }
+  if (route === ROUTE_READ_MANGA) {
+    return '漫画阅读';
+  }
+  if (route === ROUTE_READ_ALOUD) {
+    return '朗读';
+  }
+  if (route === ROUTE_READ_RECORD) {
+    return '阅读记录';
+  }
+  if (route === ROUTE_BOOK_MANAGE || route === ROUTE_CACHE) {
+    return '书架管理';
+  }
+  if (route === ROUTE_BOOK_KNOWLEDGE) {
+    return '书籍知识';
+  }
+  if (route === ROUTE_CAST_ROLES) {
+    return '角色';
+  }
+  if (route === ROUTE_CAST_VOICES) {
+    return '音色池';
+  }
+  if (route === ROUTE_CAST_REGEX) {
+    return '正则角色规则';
+  }
+  if (route === ROUTE_CAST_EFFECTS) {
+    return '变声与背景音乐';
+  }
+  if (route === ROUTE_CLOUD_TTS) {
+    return '云端 TTS 引擎';
+  }
+  if (route === ROUTE_SETTINGS) {
+    return '设置';
+  }
+  if (route === ROUTE_SETTINGS_BACKUP) {
+    return '备份与恢复';
+  }
+  if (route === ROUTE_SETTINGS_OTHER || route === ROUTE_SETTINGS_READ || route === ROUTE_SETTINGS_THEME) {
+    return '设置';
+  }
+  if (route === ROUTE_AI_CHAT) {
+    return 'AI 对话';
+  }
+  if (route === ROUTE_ABOUT) {
+    return '关于';
+  }
+  if (route === ROUTE_ALL_BOOKMARK) {
+    return '书签与笔记';
+  }
+  if (route === ROUTE_FILE_MANAGE) {
+    return '文件管理';
+  }
+  if (route === ROUTE_DICT_RULE) {
+    return '字典规则';
+  }
+  if (route === ROUTE_HIGHLIGHT_TAG_RULE) {
+    return '标签规则';
+  }
+  if (route === ROUTE_BOOK_CACHE_MANAGE) {
+    return '缓存管理';
+  }
+  if (route === ROUTE_IMPORT_LOCAL) {
+    return '导入本地书';
+  }
+  if (route === ROUTE_IMPORT_REMOTE) {
+    return '导入远程书';
+  }
+  if (route === ROUTE_SOURCE_LOGIN) {
+    return '源登录';
+  }
+  if (route === ROUTE_WEB_VIEW) {
+    return '内置浏览器';
+  }
+  if (route === ROUTE_RSS_SOURCE_MANAGE) {
+    return 'RSS 源管理';
+  }
+  if (route === ROUTE_RSS_SOURCE_EDIT) {
+    return '编辑 RSS 源';
+  }
+  if (route === ROUTE_EXPLORE_SHOW) {
+    return '发现';
+  }
+  if (route === ROUTE_DEBUG_CMP_PILOT) {
+    return 'CMP 试点（调试）';
+  }
+  if (route === ROUTE_DEBUG_WIDGET_GALLERY) {
+    return '组件自检（调试）';
+  }
+  return '目的地';
+}
+
+/**
+ * 哪些目的地的标题由系统标题栏（NavDestination.title）承载。
+ *
+ * 只有「视图侧按 ArkUI 重设计」的这几条：它们的 body 不再自绘顶栏，返回交给系统与栈。
+ * 其余既有页面仍是页内自绘顶栏（含各自的「返回」按钮），继续 hideTitleBar(true)，
+ * 否则会出现双标题栏 —— 那也是本次改造要避免的回退。
+ */
+export function routeUsesSystemTitleBar(route: string): boolean {
+  return route === ROUTE_ABOUT
+    || route === ROUTE_ALL_BOOKMARK
+    || route === ROUTE_FILE_MANAGE
+    || route === ROUTE_DICT_RULE
+    || route === ROUTE_HIGHLIGHT_TAG_RULE
+    || route === ROUTE_BOOK_CACHE_MANAGE;
+}
+
+

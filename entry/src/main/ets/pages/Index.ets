@@ -3,7 +3,8 @@ import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { AppConfigBootstrap } from '../entryability/AppConfigBootstrap';
 import { ConfigHost } from '../ui/config/ConfigHost';
-import { MainNavGraphContent } from '../ui/main/MainNavGraph';
+import { MainNavGraphContent, routeTitleOf, routeUsesSystemTitleBar } from '../ui/main/MainNavGraph';
+import { MainNavBackGate } from '../ui/main/MainNavBackGate';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainScreen } from '../ui/main/MainScreen';
 import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
@@ -23,12 +24,16 @@ function mainNavDestinationBuilder(name: string) {
   NavDestination() {
     MainNavGraphContent({ routeName: name })
   }
-  .hideTitleBar(true)
+  // 标题栏归属：视图侧重设计的页面由 NavDestination 的系统标题栏出标题、系统/栈出返回；
+  // 既有页面仍自带顶栏，继续 hideTitleBar(true)，避免双标题栏。
+  .title(routeTitleOf(name))
+  .hideTitleBar(!routeUsesSystemTitleBar(name))
   .onBackPressed(() => {
     if (name === ROUTE_SETTINGS) {
       return ConfigHost.handleBack();
     }
-    return false;
+    // 单一栈：页面不持有 NavPathStack，「回上级目录 / 回总览」由页面注册的闸门接管一次
+    return MainNavBackGate.handle(name);
   })
 }
 
