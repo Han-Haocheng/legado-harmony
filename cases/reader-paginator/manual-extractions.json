@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.compose.runtime.Stable",
+    "ReaderParagraphDecorationKind",
+    "ReaderParagraphDecoration"
+  ],
+  "stubs": [
+    {
+      "symbol": "ReaderParagraphDecorationKind",
+      "path": "stubs/ReaderParagraphDecorationKind.kt",
+      "content": "package io.legado.app.feature.reader.core.layout\n\n/**\n * 最小替身（stub）：上游声明在耦合文件 ReaderChapterBlockMeasurer.kt:42，\n * 与上游逐字相同的枚举（QUOTE / BULLET 两个取值与顺序都不改）。\n * 分页器只读它来区分段首装饰的种类，不读该文件其余排版逻辑。\n */\nenum class ReaderParagraphDecorationKind { QUOTE, BULLET }\n"
+    },
+    {
+      "symbol": "ReaderParagraphDecoration",
+      "path": "stubs/ReaderParagraphDecoration.kt",
+      "content": "package io.legado.app.feature.reader.core.layout\n\n/**\n * 最小替身（stub）：上游声明在耦合文件 ReaderChapterBlockMeasurer.kt:44，\n * 字段名、类型、默认值与上游逐字一致（kind / colorArgb / sizePx / leadingOffsetPx / label）。\n * 分页器只读这五个字段来落位段首装饰，不调用耦合文件里的测量逻辑。\n */\ndata class ReaderParagraphDecoration(\n    val kind: ReaderParagraphDecorationKind,\n    val colorArgb: Int?,\n    val sizePx: Float,\n    val leadingOffsetPx: Float = 0f,\n    val label: String? = null,\n)\n"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "androidx.compose.runtime.Stable",
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "find": "import androidx.compose.runtime.Stable\n\n",
+      "replace": "",
+      "count": 1
+    },
+    {
+      "symbol": "androidx.compose.runtime.Stable",
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "find": "@Stable\n",
+      "replace": "",
+      "count": 1
+    }
+  ]
+}

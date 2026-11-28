@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "reader-paginator",
+  "title": "阅读器分页核心（S 档切片：7 文件闭包 / 第三层渲染核心 1:1 转写 / 整页 oracle）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs 自举重建（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt --out ${refs}/b1/reader-paginator/closure-min --report ${refs}/b1/reader-paginator/closure.json；缩根成立依据是 closureMode=minimal、files=7、unresolved 全是 kind=external（kotlin.math.max / kotlin.math.roundToInt 两条），prepare 对这三条 fail-closed；manualExtractions=2（ReaderParagraphDecorationKind / ReaderParagraphDecoration 声明在耦合文件 ReaderChapterBlockMeasurer.kt，按 adapters/jvm.md 抽成纯逻辑声明后内联），boundarySymbols 里另有一条 androidx.compose.runtime.Stable 走 replacements 机械剥离（不 stub 注解）；闭包内无 tools/ 路径。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包自举 + 干净）",
+      "argv": [
+        "node",
+        "cases/reader-paginator/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（11 场景 / 291 项）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b1/reader-paginator/closure-min",
+        "--main",
+        "${refs}/b1/reader-paginator/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/reader-paginator/manual-extractions.json",
+        "--out",
+        "out/case/reader-paginator/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 11 场景 / 291 项",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/reader-paginator/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/reader-paginator/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（291/291 项、11/11 场景）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/reader-paginator/golden.json",
+        "--actual",
+        "out/case/reader-paginator/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/reader-paginator/src/store-only",
+        "--out",
+        "out/case/reader-paginator/ets",
+        "--ets",
+        "--report",
+        "out/case/reader-paginator/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

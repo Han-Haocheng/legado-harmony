@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+/**
+ * ai-message-parts 的 prepare 阶段（fail-closed）：
+ *
+ *  1) 闭包自举：在**全新空 refs 目录**下，若 refs/b2/<id>/closure-min 里没有入口文件，就地跑
+ *     extract-closure（--root <repo>/app，缩根避免把工具自己的 cases/* 收进闭包）；抽取失败即
+ *     非 0 退出，不往下走（不许拿半成品闭包去产 golden）。
+ *  2) 闭包保持干净：删掉闭包内的 stubs/（stub 只允许经 --manual-extractions 内联）。
+ *  3) PATH shim 就位：kotlinc / kotlin 两个 shim + deps.cp 生成到 out/case/<id>/bin，把上游同版本
+ *     的 kotlinx.serialization jar 注入编译与运行期。jar 从本机 gradle 缓存解析
+ *     （CASE_GRADLE_CACHE 可覆盖），缺任何一个即 fail-closed。
+ *  4) harness 就位：cases/<id>/harness/Main.kt → 闭包根。
+ *  5) store-only 产物：cases/<id>/src/*.ts（除 replay.ts）→ src/store-only/（adapt-arkts 只吃这一层）。
+ *
+ * 用法：node cases/ai-message-parts/prepare.mjs --refs <refs>
+ */
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const CASE_ID = "ai-message-parts";
+const ENTRY_REL = "src/main/java/io/legado/app/domain/model/AiMessageParts.kt";
+const SERIALIZATION_VERSION = "1.11.0";
+const ANNOTATION_HINT = "1.10.0";
+
+const caseDir = resolve(import.meta.dirname, ".");
+const repoRoot = resolve(caseDir, "..", "..", "..");
+const portRoot = resolve(repoRoot, "harmony", "tools", "apk2hap");
+
+function fail(message) {
+  console.error("prepare(" + CASE_ID + "): " + message);
+  process.exit(2);
+}
+
+const argv = process.argv.slice(2);
+const refsIndex = argv.indexOf("--refs");
+const envRefs = process.env.ARKTS_PORT_CASE_REFS;
+const rawRefs = refsIndex >= 0 ? argv[refsIndex + 1] : envRefs;
+if (refsIndex >= 0 && (rawRefs === undefined || rawRefs.startsWith("--"))) fail("--refs 需要一个值");
+const refs = rawRefs !== undefined && rawRefs !== ""
+  ? (isAbsolute(rawRefs) ? rawRefs : resolve(process.cwd(), rawRefs))
+  : join(repoRoot, ".refs");
+
+const closure = join(refs, "b2", CASE_ID, "closure-min");
+const entryAbs = join(closure, ENTRY_REL);
+
+// ---- 1) 闭包自举 -----------------------------------------------------------
+if (!existsSync(entryAbs)) {
+  mkdirSync(dirname(closure), { recursive: true });
+  const extract = spawnSync(
+    process.execPath,
+    [
+      join(portRoot, "cli", "extract-closure.ts"),
+      "--root", join(repoRoot, "app"),
+      "--entry", ENTRY_REL,
+      "--out", closure,
+      "--report", join(refs, "logs", CASE_ID, "closure.json"),
+      "--json",
+    ],
+    { cwd: portRoot, encoding: "utf8" },
+  );
+  if (extract.status !== 0) {
+    const tail = (extract.stderr === null ? "" : extract.stderr).trim().split("\n").slice(-4).join(" | ");
+    fail("闭包自举失败（extract-closure exit " + String(extract.status) + "）：" + tail);
+  }
+  if (!existsSync(entryAbs)) fail("闭包自举后仍缺入口文件：" + entryAbs);
+}
+
+// ---- 2) 闭包保持干净 -------------------------------------------------------
+rmSync(join(closure, "stubs"), { recursive: true, force: true });
+
+// ---- 3) PATH shim ---------------------------------------------------------
+const cacheRoot = process.env.CASE_GRADLE_CACHE !== undefined && process.env.CASE_GRADLE_CACHE !== ""
+  ? process.env.CASE_GRADLE_CACHE
+  : join(homedir(), ".gradle", "caches", "modules-2", "files-2.1");
+
+function pickJar(groupDir, artifact, version) {
+  const versionDir = join(cacheRoot, groupDir, artifact, version);
+  if (!existsSync(versionDir)) return null;
+  for (const hash of readdirSync(versionDir)) {
+    const dir = join(versionDir, hash);
+    if (!statSync(dir).isDirectory()) continue;
+    for (const file of readdirSync(dir)) {
+      if (file.endsWith(".jar") && !file.endsWith("-sources.jar")) return join(dir, file);
+    }
+  }
+  return null;
+}
+
+function pickAnyVersionJar(groupDir, artifact) {
+  const artifactDir = join(cacheRoot, groupDir, artifact);
+  if (!existsSync(artifactDir)) return null;
+  const versions = readdirSync(artifactDir).sort().reverse();
+  for (const version of versions) {
+    const jar = pickJar(groupDir, artifact, version);
+    if (jar !== null) return jar;
+  }
+  return null;
+}
+
+const jsonJar = pickJar("org.jetbrains.kotlinx", "kotlinx-serialization-json-jvm", SERIALIZATION_VERSION);
+const coreJar = pickJar("org.jetbrains.kotlinx", "kotlinx-serialization-core-jvm", SERIALIZATION_VERSION);
+const annotationJar = pickJar("androidx.annotation", "annotation-jvm", ANNOTATION_HINT) !== null
+  ? pickJar("androidx.annotation", "annotation-jvm", ANNOTATION_HINT)
+  : (pickAnyVersionJar("androidx.annotation", "annotation-jvm") !== null
+    ? pickAnyVersionJar("androidx.annotation", "annotation-jvm")
+    : pickAnyVersionJar("androidx.annotation", "annotation"));
+if (jsonJar === null) fail("gradle 缓存里找不到 kotlinx-serialization-json-jvm:" + SERIALIZATION_VERSION + "（" + cacheRoot + "）");
+if (coreJar === null) fail("gradle 缓存里找不到 kotlinx-serialization-core-jvm:" + SERIALIZATION_VERSION + "（" + cacheRoot + "）");
+if (annotationJar === null) fail("gradle 缓存里找不到 androidx.annotation（" + cacheRoot + "）");
+
+const pluginCandidates = [
+  "/usr/share/kotlin/lib/kotlinx-serialization-compiler-plugin.jar",
+  "/usr/lib/kotlin/lib/kotlinx-serialization-compiler-plugin.jar",
+];
+let pluginJar = null;
+for (const candidate of pluginCandidates) {
+  if (existsSync(candidate)) {
+    pluginJar = candidate;
+    break;
+  }
+}
+if (pluginJar === null) fail("缺 kotlinx-serialization 编译器插件（" + pluginCandidates.join(" / ") + "）");
+
+const deps = [jsonJar, coreJar, annotationJar].join(":");
+const binDir = join(portRoot, "out", "case", CASE_ID, "bin");
+mkdirSync(binDir, { recursive: true });
+writeFileSync(join(binDir, "deps.cp"), deps + "\n");
+
+const kotlincShim = [
+  "#!/bin/bash",
+  "# 由 cases/" + CASE_ID + "/prepare.mjs 生成：给 gen-golden 的 kotlinc 注入串行化插件与依赖",
+  "exec /usr/bin/kotlinc -Xplugin=" + pluginJar + " -cp \"$(cat \"$(dirname \"$0\")/deps.cp\")\" \"$@\"",
+  "",
+].join("\n");
+
+const kotlinShim = [
+  "#!/usr/bin/env node",
+  "// 由 cases/" + CASE_ID + "/prepare.mjs 生成：给 gen-golden 的 kotlin 运行器把串行化运行时补进 -cp",
+  "import { spawnSync } from \"node:child_process\";",
+  "import { readFileSync } from \"node:fs\";",
+  "import { dirname, join } from \"node:path\";",
+  "import { fileURLToPath } from \"node:url\";",
+  "const deps = readFileSync(join(dirname(fileURLToPath(import.meta.url)), \"deps.cp\"), \"utf8\").trim();",
+  "const argv = process.argv.slice(2);",
+  "const out = [];",
+  "for (let i = 0; i < argv.length; i += 1) {",
+  "  if ((argv[i] === \"-cp\" || argv[i] === \"-classpath\") && i + 1 < argv.length) {",
+  "    out.push(argv[i], argv[i + 1] + \":\" + deps);",
+  "    i += 1;",
+  "    continue;",
+  "  }",
+  "  out.push(argv[i]);",
+  "}",
+  "const result = spawnSync(\"/usr/bin/kotlin\", out, { stdio: \"inherit\" });",
+  "process.exit(result.status === null ? 1 : result.status);",
+  "",
+].join("\n");
+
+writeFileSync(join(binDir, "kotlinc"), kotlincShim);
+writeFileSync(join(binDir, "kotlin"), kotlinShim);
+chmodSync(join(binDir, "kotlinc"), 0o755);
+chmodSync(join(binDir, "kotlin"), 0o755);
+
+// ---- 4) harness 就位 ------------------------------------------------------
+const harness = join(caseDir, "harness", "Main.kt");
+if (!existsSync(harness)) fail("缺 harness：" + harness);
+cpSync(harness, join(closure, "Main.kt"));
+
+// ---- 5) store-only 产物 ---------------------------------------------------
+const srcDir = join(caseDir, "src");
+const storeOnly = join(srcDir, "store-only");
+mkdirSync(storeOnly, { recursive: true });
+const copied = [];
+for (const file of readdirSync(srcDir)) {
+  if (!file.endsWith(".ts") || file === "replay.ts") continue;
+  cpSync(join(srcDir, file), join(storeOnly, file));
+  copied.push(file);
+}
+if (copied.length === 0) fail("src/ 下没有可适配的 .ts 生产文件（replay.ts 不算）");
+
+console.log(JSON.stringify({
+  ok: true,
+  caseId: CASE_ID,
+  refs,
+  closure,
+  harness: "harness/Main.kt",
+  stubsInClosure: existsSync(join(closure, "stubs")),
+  shimDir: binDir,
+  jars: { json: jsonJar, core: coreJar, annotation: annotationJar, plugin: pluginJar },
+  storeOnly: copied,
+}));
