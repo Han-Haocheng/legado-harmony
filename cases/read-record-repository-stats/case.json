@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "id": "read-record-repository-stats",
+  "title": "阅读记录仓库统计方法族（S 档切片：最新记录/每日明细/作品会话/副本会话/时间线/累计时长）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/readRecord",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/BookMatchKey.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/ShelfBookSummary.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包 = 上游 ReadRecordRepository.kt（990 行单类）的统计方法族行区间子集（9 个方法块 / 143 行，逐字节照抄，块 sha 由 prepare 断言）+ readRecord 实体 5 文件 / 122 行 + BookMatchKey.kt 23 行 / ShelfBookSummary.kt 20 行（整文件照抄）；与 progress-save、record-repository-delete 同属一份真文件、只共享 toDateString 一个方法块，各自 README 点名重叠面"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "统计方法族子集就位（9 块 / 143 行 + 5 实体 + 2 照抄文件）",
+      "argv": [
+        "node",
+        "cases/read-record-repository-stats/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（11 场景 / 28 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/read-record-repository-stats/closure-min",
+        "--main",
+        "${refs}/m1/read-record-repository-stats/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/read-record-repository-stats/manual-extractions.json",
+        "--out",
+        "out/case/read-record-repository-stats/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/read-record-repository-stats/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 11 场景（28 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/read-record-repository-stats/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/read-record-repository-stats/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（28/28）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/read-record-repository-stats/golden.json",
+        "--actual",
+        "out/case/read-record-repository-stats/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 28,
+          "totalItems": 28
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/read-record-repository-stats/src/store-only",
+        "--out",
+        "out/case/read-record-repository-stats/ets",
+        "--ets",
+        "--report",
+        "out/case/read-record-repository-stats/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/read-record-repository-stats/src/store-only",
+        "--after",
+        "out/case/read-record-repository-stats/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}
