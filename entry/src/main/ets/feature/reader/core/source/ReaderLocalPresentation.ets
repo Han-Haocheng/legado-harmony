@@ -18,7 +18,7 @@
 import { TextProjection } from "../../../../domain/model/TextProjection";
 import type { TextRange } from "../../../../domain/model/TextProjection";
 import { CastMarkers } from "../cast/CastMarkers";
-import type { CastMarkerMatch } from "../cast/CastMarkers";
+import type { Match } from "../cast/CastMarkers";
 import { IllegalStateException } from "../../../../utils/kt/KtErrors";
 import { ReaderSemanticLocation } from "../semantic/ReaderSemanticLocation";
 import {
@@ -289,7 +289,7 @@ export class ReaderLocalPresentation {
   }
 
   applyTo(source: ReaderChapterSource): ReaderChapterSource {
-    const markers: CastMarkerMatch[] = CastMarkers.findMarkers(source.semanticContent);
+    const markers: Match[] = CastMarkers.findMarkers(source.semanticContent);
     const paintedLists: Set<number> = new Set<number>();
     const geometry: ReaderLocalPresentationParagraph[] = [];
     for (const paragraph of this.paragraphs) {
@@ -460,7 +460,7 @@ function dedupeSorted(values: number[]): number[] {
 }
 
 /** Kotlin List.binarySearchBy(position) { it.start }：命中返回下标，否则 -(插入点) - 1。 */
-function binarySearchByStart(markers: CastMarkerMatch[], position: number): number {
+function binarySearchByStart(markers: Match[], position: number): number {
   let low: number = 0;
   let high: number = markers.length;
   while (low < high) {
