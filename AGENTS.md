@@ -1,0 +1,132 @@
+# harmony/AGENTS.md
+
+本文件是 `harmony/` 子树的路径级不变量：进这个目录做任何事之前先读一遍。仓库级约束仍以根
+`AGENTS.md` 为准；本文件只补充这一子树特有的判据与写域，不复述教程。
+
+## 1. 资料优先级
+
+从上往下建立上下文，冲突时上位覆盖下位：
+
+1. 用户本次目标、范围与验收条件。
+2. 本文件。
+3. `harmony/docs/PIPELINE.md`（九阶段强制流程 + 9 条硬性规则）与
+   `harmony/docs/s-tier-slice-loop.md`（步 0–14 切片循环 + 5 条铁律）。
+4. `harmony/docs/arkts-three-layer-spec.md`（三层划分与 Q1–Q3 判据）。
+5. `harmony/docs/facts/*.md`（证据页：口径、数字、已知坑）。
+6. 当前源码（`harmony/entry/src/main/ets/**`、`tools/arkts-port/cases/**` 等）。
+
+- facts 页是**带树 sha 与日期的实测快照**，不是实时读数；引用时连 sha、日期、口径一起引用。
+- **文档与源码冲突时先指出差异，不静默改代码**（同根 `AGENTS.md`「资料优先级」）。
+- 两个覆盖率口径不许混用、不许合成一个数，见 §4.3。
+
+## 2. 三层划分路由
+
+口径见 `arkts-three-layer-spec.md`（定于 2026-11-21，取代「全量逐行翻译」）。先判层，再定做法：
+
+| 层 | 范围 | 做法 | 验收 |
+|---|---|---|---|
+| 功能侧 | `*Contract.kt`、`*ViewModel.kt`、`domain/**`、`data/**` | 逐字 1:1 | 与上游可 diff |
+| 视图侧 | `*Screen.kt`、`*Content.kt`、`components/`、`sheet/`、`dialog/` | 组件重建，不要求逐行 | 按「功能点清单」逐项勾选 |
+| 渲染核心 | 画像素、算位置、手势、动画时序 | 逐行 1:1 | 必须有 golden |
+
+判层按顺序问三个问题（spec §2）：
+
+- **Q1** 有「画像素」或「算位置」的代码？→ 第三层，逐行翻译 + golden。
+- **Q2** 定义「状态/动作/数据」？→ 第一层，严格 1:1。
+- **Q3** 其余（只摆组件、不算像素）→ 第二层，组件重建。
+- **拿不准归第三层**（最保守）。
+
+约束：
+
+- 功能侧 1:1 指类名、字段名、方法名、枚举值、Intent/Effect 密封类层次与参数、调用顺序逐字对齐；
+  允许不同的只有内部实现（Flow→回调、协程→async）、日志、错误处理细节。
+- 视图侧**禁止**为「更好看」改变上游交互语义；功能点清单与文件映射写进该模块 `PORTING.md`（spec §3/§4），
+  完成度按勾选算，不按行数算。
+- 偏差分两类（照抄上游 bug / 故意不照抄），登记在 `harmony/docs/known-deviations.md`（spec §5）。
+  该文件当前尚未建立，写偏差前先确认落点。
+
+## 3. 强制流水线
+
+- 任何「从上游 Kotlin 翻译」的任务**必须**走 `PIPELINE.md` 九阶段；任务书必须引用该文件，验收逐条核对，
+  缺一项不通过。
+- 切片按 `s-tier-slice-loop.md` 的步 0–14 表执行（含 3b 去污染、3c 外部库可行性闸、3d 自研耦合闸、
+  10b 产品接入、11b 转写面裁定）；每步失败回到指定上游步，**不许跳步**。
+- 步 0 先加载技能 `apk2hap`，读完再动手；技能与本表冲突时以技能为准并立即回报。
+- **缺 golden 一律不验收**，不论「看起来多等价」（PIPELINE 硬性规则 1）。
+- 3c/3d 任一命中即「降级人写移植或换入口」，**不许写透传替身**：替身可信时 fidelity 也能 100%，但那是自证，
+  会污染案例库。
+- 步 11b 允许闭包子集转写，但必须在 case README 写「转写面（重要）」逐条列出未转文件与理由，
+  且不得宣称它们有 golden 覆盖。
+- 卡 30 分钟无进展 → `blocked` 回报，不硬试、不改判据（s-tier 铁律 5）。
+
+## 4. 验收证据（判据写死，不许放宽）
+
+### 4.1 等价性：只能由 golden + verify-fidelity 给出
+
+- 判据：`verdict=PASS`、`fidelityPct=100`、`missingScenarios=0`，**且 `totalItems > 0`**。
+- `totalItems=0` 时工具判 `NO_ITEMS` 并 **exit 0**（`tools/arkts-port/src/golden/verify-fidelity.ts`
+  L166–173：`pass = noItems ? allScenariosEqual : …`），这是**假通过**。扁平数据必须包成
+  `[{scenario,pages:[{text}]}]` 形状，或多字段产物按字段分别跑（PIPELINE 硬性规则 5 + 已知工具限制）。
+- 禁止改 golden 迁就实现（s-tier 步 9）。
+
+### 4.2 进产品：只能用 reachability-probe
+
+- 判据：`arktsErrors === 0`，且 `fileCount` 只含新文件、对既有文件零回归。
+- 不要只看 `rules` 分桶为空：未具名编译错误 `rule="?"` 不计入分桶，会假绿（s-tier 步 10b）。
+- **禁止用 `lint-arkts` 作证据**：孤儿 `.ets` 不被 lint 编译，fail-open 会把错误全遮住。实测同一文件
+  `lint 0 ERROR` / `reach 27 ERROR`（`facts/product-integration-pilot.md`：`grep -c legacy/cache lint-after.log → 0`，
+  `reach-after.log → 27`）。
+- ArkTS 改写变换查 `facts/arkts-rewrite-playbook.md`（27 条 = 3 种变换，1 轮探针到 0）；其中「判别联合的负向窄化」
+  一类**仍未解决**，不要假装有通法。
+
+### 4.3 两个覆盖率口径必须分开说
+
+- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：20.5% 行 / 17.0% 文件。它只回答
+  「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
+- **等价覆盖率**（golden + verify-fidelity）：目前只有逐 case 数字（`facts/gate-matrix.md`：27/27 case PASS、
+  fidelity 100%、missing 全 0），没有全仓汇总数。
+- **不得用 20.5% 推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
+  （2026-11-28 Lead 裁定：等价口径以 gate-matrix 为准，结构口径仍以 conversion-progress 为准）。
+
+## 5. 写域与 git
+
+- 切片只写两处：`tools/arkts-port/cases/<id>/` 与 `.refs/<lane>/<id>/`（s-tier 铁律 2）。
+- 禁碰：`harmony/`（产品树，接入由 Lead 统一做）、别人的 case、`tools/arkts-port/{cli,src,rules,cases}/`
+  的既有内容、任何 `.ets` / `.kt` 工具源码。
+- 不改 `.agents/flow`、`.agents/decisions`、`.agents/gates` 等台账。
+- **禁止 git 写**（add/commit/push/checkout 全禁），只改工作区；提交由 Lead 统一做。
+- 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc（s-tier 铁律 4）。
+- 共享桩 `cases/_shared-stubs/` 按子目录分写域，**永远不要**用 `--src cases/_shared-stubs` 整目录；
+  根 `README.md` 由 Lead 收口，代理不改。
+- **证据真身入库在 `harmony/cases/`**（随 harmony 子树受版本控制）；`tools/arkts-port/cases` 是指向它的
+  相对符号链接，工具目录本身仍被 `.gitignore` 排除、不 vendor。新克隆 / 新工作树里链接缺失时用
+  `bash harmony/scripts/link-cases.sh` 幂等重建（真身根可用 `HARMONY_CASES_DIR` 覆盖）。切片写域因此是
+  `harmony/cases/<id>/`（经链接等价于原来的 `tools/arkts-port/cases/<id>/`），
+  `--case <id>` 与 `node cases/<id>/prepare.mjs` 的既有用法不变。
+
+## 6. 文档更新义务
+
+- 每批切片并入 `harmony/entry/src/main/ets` 之后重算 `facts/conversion-progress.md`
+  （`bash harmony/docs/facts/conversion-progress.repro.sh`），并更新该页的 sha、日期与期望首行。
+- 口径变化（判据、闸门、失败回退）必须**同时**改 `PIPELINE.md` 与 `arkts-three-layer-spec.md`，
+  再改引用它们的 `s-tier-slice-loop.md`；只改一处等于制造两份互相矛盾的规格。
+- 新证据落 `harmony/docs/facts/<主题>.md`，必须带树 sha、日期、状态（实测/推测）、命令、数字与原始输出位置。
+- 没有数字的「已完成」不验收（PIPELINE 硬性规则 9）。
+
+## 7. 环境与已知坑
+
+- **闭包里不能预置 stub**：gen-golden 撞到 `--src` 内已有 stub 路径直接 `failUsage` → `exit 2`
+  （`src/golden/gen-golden.ts` L407–408 报「拒绝覆盖真实源码…闭包必须干净」，L29 `EXIT_USAGE = 2`）。
+  stub 只走 `--manual-extractions` 的内联 `content`；改桩后**必须重建 `manual-extractions.json`**，
+  否则出现「改了但错误不变」（s-tier 步 4）。
+- **harness 不要喂 adapt**：`adapt-arkts` 只吃 `src/store-only/` 产物（`--fail-on-residual`）；把 harness 或
+  `replay.ts` 喂进去会出假红（s-tier 步 10 与「为什么需要这份表」）。
+- **缩根到 `app/` 会看不见跨模块**：闭包路径前缀变成 `src/main/...`，`:modules:book` / `:modules:rhino`
+  符号缺失；出现 `unresolved.kind=internal` 就回退 `--root <repo>` 再跑 3b 去污染（s-tier 步 3/3b）。
+- **inline FQN 不进 unresolved/manualExtractions**：`BookHelp.getDurChapter()` 这类全限定内联引用既不在
+  `unresolved` 也不在 `manualExtractions`，只能靠 kotlinc 阶段兜底补 stub（s-tier 步 3）。
+- 其余工具限制：`--main` 必须在 `--src` 里（否则「编译成功但运行找不到主类」）；`--logs`/`--out` 指到可写目录；
+  `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
+  `reachability-probe` 无「只查单文件」入口（PIPELINE 硬性规则 3/4 + 已知工具限制）。
+- 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
+  **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
