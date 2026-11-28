@@ -58,7 +58,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,10 +66,18 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
 const HARMONY_DIR = join(REPO_ROOT, 'harmony')
-const TOOL_DIR = join(REPO_ROOT, 'tools', 'arkts-port')
-const CASES_DIR = join(TOOL_DIR, 'cases')
-const ADAPT_CLI = join(TOOL_DIR, 'cli', 'adapt-arkts.ts')
-const PROBE_CLI = join(TOOL_DIR, 'cli', 'reachability-probe.ts')
+const CASES_DIR = join(HARMONY_DIR, 'cases')
+// 工具自 2026-11-28 起是全局 CLI（apk2hap-cli@0.2.0），仓内不再有工具副本。
+// 解析顺序：APK2HAP_BIN → ~/.local/bin/apk2hap → PATH 上的 apk2hap；都找不到在 main 里显式报错。
+const CLI_CANDIDATES = [
+  process.env.APK2HAP_BIN,
+  join(process.env.HOME ?? '', '.local', 'bin', 'apk2hap'),
+  ...(process.env.PATH ?? '')
+    .split(':')
+    .filter((entry) => entry !== '')
+    .map((entry) => join(entry, 'apk2hap')),
+].filter((candidate) => typeof candidate === 'string' && candidate !== '')
+const CLI_BIN = CLI_CANDIDATES.find((candidate) => existsSync(candidate)) ?? null
 const ENV_SDK = 'OHOS_BASE_SDK_HOME'
 const ENV_HVIGOR = 'HVIGOR_HOME'
 const SDK_VERSION = '26.0.0'
@@ -81,7 +89,7 @@ const DEFAULT_HVIGOR_DIR = join(REPO_ROOT, '.ohos-tools', 'node_modules')
 const DEFAULT_REPORT_PATH = join(HARMONY_DIR, '.tmp-work', 'gates', 'reach.json')
 // 复制工程时跳过的构建产物/依赖目录；默认保留 oh_modules/node_modules（见文件头实测记录），
 // --without-oh-modules 时它们也跳过。
-const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist'])
+const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist', '.tmp-work'])
 
 const EXIT_OK = 0
 const EXIT_FAIL = 1
@@ -99,6 +107,7 @@ const USAGE = [
   '  --case <id>          只查一个 case；缺省查全部带 src/store-only/ 的 case（小时级）',
   '  --json               stdout 只输出汇总 JSON（进度与告警走 stderr）',
   '  --keep               保留临时工程副本与探针 workDir（排查用，结束不删）',
+  '  --no-strip-signing   派生副本里保留 build-profile.json5 的 signingConfigs（默认剥离，报告记 signing）',
   '  --sdk <dir>          覆盖 OHOS_BASE_SDK_HOME',
   '  --hvigor <dir>       覆盖 HVIGOR_HOME',
   '  --without-oh-modules 精简副本：不复制 oh_modules/node_modules，也不给探针 --include-oh-modules',
@@ -133,6 +142,7 @@ function parseArgs(argv) {
     sdk: null,
     hvigor: null,
     withOhModules: true,
+    stripSigning: true,
     probeJson: null,
     probeTimeoutMs: PROBE_TIMEOUT_MS,
     help: false,
@@ -153,6 +163,10 @@ function parseArgs(argv) {
     }
     if (arg === '--keep') {
       options.keep = true
+      continue
+    }
+    if (arg === '--no-strip-signing') {
+      options.stripSigning = false
       continue
     }
     if (arg === '--with-oh-modules') {
@@ -309,12 +323,35 @@ function listEtsFiles(root) {
 function copyProject(from, to, withOhModules) {
   cpSync(from, to, {
     recursive: true,
+    verbatimSymlinks: true,
     filter: (source) => {
       const name = basename(source)
       if (name === 'oh_modules' || name === 'node_modules') return withOhModules
       return COPY_SKIP.has(name) === false
     },
   })
+}
+
+// 逐项拷贝并套用 COPY_SKIP。为什么不用 cpSync：派生副本就放在 harmony/.tmp-work 里，
+// 即「目标在源内部」，cpSync 会直接 ERR_FS_CP_EINVAL；这里自己走目录树，跳过 .tmp-work 即可。
+function copyTreeInto(from, to, withOhModules) {
+  mkdirSync(to, { recursive: true })
+  for (const name of readdirSync(from)) {
+    if (COPY_SKIP.has(name)) continue
+    if ((name === 'oh_modules' || name === 'node_modules') && !withOhModules) continue
+    const source = join(from, name)
+    const target = join(to, name)
+    const stats = lstatSync(source)
+    if (stats.isSymbolicLink()) {
+      symlinkSync(readlinkSync(source), target)
+      continue
+    }
+    if (stats.isDirectory()) {
+      copyTreeInto(source, target, withOhModules)
+      continue
+    }
+    copyFileSync(source, target)
+  }
 }
 
 function runReachCase(item, context) {
@@ -328,9 +365,9 @@ function runReachCase(item, context) {
   const etsDir = join(caseRoot, 'ets')
   mkdirSync(etsDir, { recursive: true })
   const adaptResult = exec(
-    process.execPath,
-    [ADAPT_CLI, '--src', item.storeOnly, '--out', etsDir, '--ets', '--fail-on-residual', '--json'],
-    { cwd: TOOL_DIR, timeoutMs: context.probeTimeoutMs },
+    CLI_BIN,
+    ['adapt-arkts', '--src', item.storeOnly, '--out', etsDir, '--ets', '--fail-on-residual', '--json'],
+    { cwd: HARMONY_DIR, timeoutMs: context.probeTimeoutMs },
   )
   if (adaptResult.error !== '' || adaptResult.exitCode !== 0) {
     steps.push({
@@ -364,7 +401,7 @@ function runReachCase(item, context) {
   const probeArgs = ['--project', projectCopy, '--sdk', context.sdkDir, '--hvigor', context.hvigorDir, '--json', '--report', reportPath]
   if (context.withOhModules) probeArgs.push('--include-oh-modules')
   if (context.keep) probeArgs.push('--keep')
-  const probeResult = exec(process.execPath, [PROBE_CLI, ...probeArgs], { cwd: TOOL_DIR, timeoutMs: context.probeTimeoutMs })
+  const probeResult = exec(CLI_BIN, ['reachability-probe', ...probeArgs], { cwd: HARMONY_DIR, timeoutMs: context.probeTimeoutMs })
 
   if (probeResult.error !== '') {
     steps.push({
@@ -420,6 +457,78 @@ function printErrorsToStderr(payload, count) {
   if (errors.length > count) console.error('  …还有 ' + (errors.length - count) + ' 条，完整列表见报告 JSON')
 }
 
+// 把 build-profile.json5 文本里的 "signingConfigs" 值整块删掉。
+// 用括号配平扫描而不是 JSON5 parse：该文件带注释与尾逗号，且我们只需要删一个键。
+function stripSigningConfigsText(text) {
+  const key = text.indexOf('"signingConfigs"')
+  if (key < 0) return { text, removed: false }
+  const colon = text.indexOf(':', key)
+  if (colon < 0) return { text, removed: false }
+  let cursor = colon + 1
+  while (cursor < text.length && /\s/.test(text[cursor])) cursor += 1
+  const open = text[cursor]
+  if (open !== '[' && open !== '{') return { text, removed: false }
+  const stack = []
+  let inString = false
+  let quote = ''
+  let end = -1
+  for (let index = cursor; index < text.length; index++) {
+    const ch = text[index]
+    if (inString) {
+      if (ch === '\\') { index += 1; continue }
+      if (ch === quote) inString = false
+      continue
+    }
+    if (ch === '"' || ch === "'") { inString = true; quote = ch; continue }
+    if (ch === '{') { stack.push('}'); continue }
+    if (ch === '[') { stack.push(']'); continue }
+    if (ch === '}' || ch === ']') {
+      const expected = stack.pop()
+      if (expected !== ch) return { text, removed: false }
+      if (stack.length === 0) { end = index; break }
+    }
+  }
+  if (end < 0) return { text, removed: false }
+  let start = key
+  let stop = end + 1
+  let after = stop
+  while (after < text.length && /[ \t]/.test(text[after])) after += 1
+  if (text[after] === ',') {
+    stop = after + 1
+  } else {
+    let before = start - 1
+    while (before >= 0 && /[ \t]/.test(text[before])) before -= 1
+    if (text[before] === ',') start = before
+  }
+  return { text: text.slice(0, start) + text.slice(stop), removed: true }
+}
+
+// --product-tree 的派生副本：把 harmony/ 拷到 harmony/.tmp-work/reach-stage/project，
+// 默认在**副本**里去掉 app.signingConfigs（本地未提交的签名配置会让 hvigor 的 profile 校验失败，
+// 与可达性无关；原文件一个字不动）。返回 signing 字段供报告显式记录，绝不静默。
+function stageProductTree(options) {
+  const stageRoot = join(HARMONY_DIR, '.tmp-work', 'reach-stage')
+  const project = join(stageRoot, 'project')
+  rmSync(stageRoot, { recursive: true, force: true })
+  mkdirSync(stageRoot, { recursive: true })
+  copyTreeInto(HARMONY_DIR, project, options.withOhModules)
+  let signing = 'as-is'
+  let note = ''
+  if (options.stripSigning) {
+    const profilePath = join(project, 'build-profile.json5')
+    if (!existsSync(profilePath)) return { ok: false, error: '派生副本缺 build-profile.json5：' + profilePath }
+    const original = readFileSync(profilePath, 'utf8')
+    const stripped = stripSigningConfigsText(original)
+    if (!stripped.removed) {
+      return { ok: false, error: '派生副本里找不到可剥离的 "signingConfigs"（拒绝静默放行）：' + profilePath }
+    }
+    writeFileSync(profilePath, stripped.text, 'utf8')
+    signing = 'stripped-in-copy'
+    note = '已在派生副本剥离 signingConfigs（源 harmony/build-profile.json5 未改）'
+  }
+  return { ok: true, stageRoot, project, signing, note }
+}
+
 function runProductTree(options) {
   const startedAt = Date.now()
   const reportPath = options.reportPath === null ? DEFAULT_REPORT_PATH : resolve(options.reportPath)
@@ -432,8 +541,15 @@ function runProductTree(options) {
   mkdirSync(dirname(reportPath), { recursive: true })
   if (!options.json) process.stderr.write('gate-harmony-reach: 整棵产品树全量可达编译中（冷跑约 33–60s）…\n')
 
+  const staged = stageProductTree(options)
+  if (!staged.ok) {
+    console.error('gate-harmony-reach: FAIL —— ' + staged.error)
+    return EXIT_USAGE
+  }
+  if (!options.json) process.stderr.write('gate-harmony-reach: 派生副本 ' + staged.project + '（signing=' + staged.signing + '）\n')
+
   const probeArgs = [
-    '--project', HARMONY_DIR,
+    '--project', staged.project,
     '--sdk', prerequisites.sdkDir,
     '--hvigor', prerequisites.hvigorDir,
     '--json',
@@ -441,8 +557,14 @@ function runProductTree(options) {
   ]
   if (options.withOhModules) probeArgs.push('--include-oh-modules')
   if (options.keep) probeArgs.push('--keep')
-  const probeResult = exec(process.execPath, [PROBE_CLI, ...probeArgs], { cwd: TOOL_DIR, timeoutMs: options.probeTimeoutMs })
+  const probeResult = exec(CLI_BIN, ['reachability-probe', ...probeArgs], { cwd: HARMONY_DIR, timeoutMs: options.probeTimeoutMs })
   const durationMs = Date.now() - startedAt
+  let stagingKept = false
+  if (options.keep) {
+    stagingKept = true
+  } else {
+    rmSync(staged.stageRoot, { recursive: true, force: true })
+  }
 
   let payload = null
   let parseError = ''
@@ -478,7 +600,11 @@ function runProductTree(options) {
     gate: 'harmony-reach',
     mode: 'product-tree',
     repo: REPO_ROOT,
-    project: HARMONY_DIR,
+    sourceProject: HARMONY_DIR,
+    project: staged.project,
+    signing: staged.signing,
+    signingNote: staged.note,
+    staging: { root: staged.stageRoot, kept: stagingKept },
     sdk: prerequisites.sdkDir,
     hvigor: prerequisites.hvigorDir,
     reportPath,
@@ -494,7 +620,8 @@ function runProductTree(options) {
     console.log(JSON.stringify(report, null, 2))
   } else {
     console.log('gate-harmony-reach（product-tree · 整棵产品树）')
-    console.log('  工程:   ' + HARMONY_DIR)
+    console.log('  工程:   ' + staged.project + '（源 ' + HARMONY_DIR + '）')
+    console.log('  signing: ' + staged.signing + (staged.note === '' ? '' : '（' + staged.note + '）'))
     console.log('  sdk:    ' + prerequisites.sdkDir)
     console.log('  hvigor: ' + prerequisites.hvigorDir)
     console.log('  报告:   ' + reportPath)
@@ -551,8 +678,11 @@ function main() {
   if (options.probeJson !== null) return runProbeJson(options.probeJson, options)
 
   if (!existsSync(HARMONY_DIR)) return failUsage('工程目录不存在：' + HARMONY_DIR)
-  if (!existsSync(ADAPT_CLI)) return failUsage('缺少 cli/adapt-arkts.ts：' + ADAPT_CLI)
-  if (!existsSync(PROBE_CLI)) return failUsage('缺少 cli/reachability-probe.ts：' + PROBE_CLI)
+  if (CLI_BIN === null)
+    return failUsage(
+      '找不到全局 CLI apk2hap（解析顺序 APK2HAP_BIN → ~/.local/bin/apk2hap → PATH；候选：' +
+        CLI_CANDIDATES.join(', ') + ')',
+    )
 
   if (options.productTree) return runProductTree(options)
 
