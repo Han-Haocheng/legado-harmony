@@ -65,3 +65,13 @@
 - 解读：ArkTS 不支持类型谓词 `is` 这种写法，所以修法 B（`function isFail(r): r is ExecFail`）**只是把问题换了个形态**，并未解决。
 - 待试的替代方向（未实测）：① 用判别字段（`kind: "ok" | "fail"`）+ `switch` 收窄；② 失败分支改成独立返回类型（拆分返回值，即候选 C）；③ 用 `in` 运算符判字段存在性而非 `is`。
 - 结论：类 5 **仍未解决**；playbook 里类 5 的正确写法保持"待验证"。
+
+## 类 6：`@Builder` 按值传参不参与状态跟踪（2026-11-28 实测）
+
+**现象**：`@Builder summaryCell(label: string, value: string)` 走**按值传参**，首帧 `book=null` 时算出的 `—` 被钉住——后续状态更新**不重渲染该 builder**；同一份 dump 里 header 的内联文本却已是新值。
+
+**证据**：`BookInfoScreen.ets` 旧代码 `detailSummary()`（已删）与 `summaryCell()`（定义仍在 `entry/src/main/ets/ui/book/info/BookInfoScreen.ets:581`，但已无调用点）；对照 dump `.tmp-work/import/d-det-txt.json`（早期，标题区是 `bach`/`b` 这类片段）与 `.tmp-work/import/d-restored-detail.json`（`全民魔女1994` 已出现在 header，而「分组」仍显示 `—`，同 dump 另有 `无分组`）。判据是「同一 dump 内 header 新值 + 汇总格旧值」并存，不是刷新时序问题。
+
+**规则**：汇总格/单元格这类「每次 render 都该重算」的内容**内联进 `build()`**（直接读状态表达式，天然跟随刷新）；或传 `@State`/`@Prop` 的**对象**，不要传 `string`/`number` 值。`@Builder` 只用于**静态结构**（标题栏骨架、固定分隔、图标行），不承载会变的业务值。
+
+**交叉引用**：`docs/arkts-three-layer-spec.md` §1 第二层「必须显式声明刷新依赖」硬规则已加一行指向本条。两者分工：spec 讲「渲染函数必须读一次被观察状态」；本条讲「传值是拷贝、拷贝不算读」——读不到依赖就不重渲染。

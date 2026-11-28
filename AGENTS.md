@@ -151,7 +151,16 @@
 
 ## 9. 分支与验证节奏（2026-11-28 定）
 
-- **禁止在 `harmony/ohos7` 上直接提交功能改动**（本文件此前的历史提交除外）。`ohos7` 只做集成基线。
+- **死命令（2026-11-28 用户令，优先于本文件其它一切便利做法）：`harmony/ohos7` 禁止任何直接提交——不区分
+  功能、文档、脚本、case、证据页。** 所有改动一律在 `harmony/feat-*` 分支上提交；`ohos7` 只接受**合并**
+  （`git merge --no-ff`，保留分支痕迹），不做 rebase、不手工挑提交。
+  - **机械执行**：`scripts/git-hooks/pre-commit`（用 `bash scripts/install-git-hooks.sh` 安装到 `.git/hooks/`）
+    在 `ohos7` 上直接 `git commit` 时**拒绝提交**；识别到 `MERGE_HEAD`（合并提交）时放行。
+  - **唯一例外**：用户明确指示，或为修这条规则本身，可用 `GIT_ALLOW_OHOS7_COMMIT=1 git commit …` 覆盖，
+    且必须在提交信息里写明覆盖原因。
+  - 新克隆/新工作树第一件事：`bash harmony/scripts/install-git-hooks.sh`（`harmony/scripts/link-worktree.sh` 已可一并调用）。
+  - **历史遗留**：2026-11-28 当天数十笔提交曾直接落在本地 `ohos7`（该分支无 upstream、未推送）；
+    如需还原为纯集成基线，可把这些提交移到 feat 分支后 reset，属可选整理，不阻塞推进。
 - 每个功能一条分支：`harmony/feat-<domain>`（如 `feat-ui-nav`、`feat-data-book`、`feat-readaloud`），从 `ohos7` 拉出；
   分支内持续提交，**不跑门禁**，允许阶段性自验（切片 `case.ts`、局部 reach 自便）。
 - **合并回 `ohos7` 之前**才跑合并门禁：`flow gate run harmony-reach`（整棵产品树 `arktsErrors===0 且 hvigorExitCode===0`）

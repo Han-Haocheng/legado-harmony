@@ -58,7 +58,7 @@
 | 3 | 详情页 `章节 — / 来源 — / 简介 暂无简介` 恒空 | `d-det-txt.json`、`d-det-pdf.json`、`d-det-epub.json`、`d-restored-detail.json` | 视图+数据（详情未取真实章节数/来源/简介） | 中 | 部分修（格式标签已好，这三项仍空） |
 | 4 | 格式标签恒「文本」 | 对比 `d-txt-detail.json`（旧）与 `d-det-*.json`（新） | 视图（按后缀出标签） | 中 | **已修**（79f87475f） |
 | 5 | 备份恢复入口「缺失」的说法 | 旧结论依据「设置」页；实际入口在书架更多菜单 | — | — | **结论已纠正**，功能可用 |
-| 6 | 选择器单击即返回、无法多选（代码 `maxSelectNumber=20`） | `ms1.json`/`ms2.json`/`ms4.json`/`ms5.json`（§2 两轮复核） | 视图/运行时（系统 picker 命中区或 selectMode；非 ImportService 参数） | 中 | **新包复现**，归因待定 |
+| 6 | 选择器单击即返回、无法多选（代码 `maxSelectNumber=20`） | `ms1.json`/`ms2.json`/`ms4.json`/`ms5.json`（§2 两轮复核） | 视图/运行时（系统 picker 交互；`selectMode` 手机形态无效、`maxSelectNumber` 只是上限，见 `facts/harmony-file-picker.md`） | 中 | **已定案：系统行为，不修**（见 `facts/harmony-file-picker.md`） |
 
 ## 6. 未验证
 
