@@ -93,9 +93,10 @@ node cli/adapt-arkts.ts --src cases/epub-string-util/src/store-only \
    （Java `\s` 只含 ASCII 空白，JS 含 Unicode 空白），展开后 132 项全等。
 4. **`adapt-arkts` 只喂 `src/store-only/`**：把 `replay.ts` 一起喂给 `adapt-arkts --fail-on-residual` 会出假红，
    `prepare.mjs` 负责把转写主体复制到 `src/store-only/`。
-5. **`src/store-only/` 是生成物、不入库**：`prepare.mjs` 每次运行把 `src/epubStringUtil.ts` 复制进去供 `adapt-arkts` 消费
-   （`adapt-arkts` 只接受「只含转写主体」的目录，混入 `replay.ts` 会出假红）。提交本案时请排除该目录，
-   与既有 `regex-cast-store` 的做法一致。
+5. **`src/store-only/` 由 prepare 生成但按仓库惯例入库**：`adapt-arkts` 只接受「只含转写主体」的目录，
+   混入 `replay.ts` 会出假红，故 `prepare.mjs` 把 `src/epubStringUtil.ts` 复制到 `src/store-only/`。
+   既有 28 条 case 全部把 `src/store-only/*.ts` 入库（`git ls-files` 实测 count=28），本案同样入库，
+   两份文件 sha256 相同（`e2e7b8c3…`）。
 6. **入库路径与任务书不一致**：派单写的入口是 `io/legado/app/lib/epublib/util/StringUtil.java`，
    库内实际是 `:modules:book` 的 `me/ag2s/epublib/util/StringUtil.java`（包名 `me.ag2s.epublib.util`）；
    `io/legado/...` 路径在仓库里不存在。闭包与 case 均按实际路径取证。
