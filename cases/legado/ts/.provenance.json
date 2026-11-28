@@ -1,0 +1,30 @@
+{
+  "source": "/mnt/d/Project/legado-with-MD3/.refs/arkts-adapt-baseline",
+  "case": "cases/legado",
+  "files": 22,
+  "loc": 4925,
+  "sha256": {
+    "layout/ChineseLineBreaker.ts": "dfceb24e05d7ea22f384069c3fe8a9357e8c53aaddf8a408921df13fae1e936c",
+    "layout/ParagraphDecoration.ts": "9d6c87ea311914d1b2b430576bdcfc87edaf0401b2cc4596073e4022e74a02c4",
+    "layout/ReaderColumnMode.ts": "2d91c7325f4b190390051e6af1917cca44512c15bb5942c2183173a28690a03c",
+    "layout/ReaderLayoutMath.ts": "5bb9ee0d42986e842ade28d0e009b0360fe12a20a5b1b898d3716dd32689d6d8",
+    "layout/ReaderPaginator.ts": "f6931a59ce9cc67ba942b5c2dbc74f3dcb9dddeeed4c1bf3fc7f6f1b8351eda8",
+    "layout/ReaderTextShaper.ts": "40a4a94173038bf7be317a9d384ba49f7ab042bda0d177f46bad0611c6536d3c",
+    "model/ReaderBackgroundAlpha.ts": "9c25ed2afaa58b0e6fe3d0335880fa9c53cc5aad1650fb0c075842c7633f6a1f",
+    "model/ReaderBookmarkBadge.ts": "b0be42b1b75ed2260df84bb6322d0ac44ec7305aa2b1652c75c2e9207d80190e",
+    "model/ReaderEmphasisUnderlineRun.ts": "596b72a2a295a0134bb790b7de7a304e56ebe33b23f74a1de398cc18e87a5a03",
+    "model/ReaderImageCachePolicy.ts": "254220184b5ae38966bdd26f8248f8c565c0d6eda95606209dac38c34ce9a2b8",
+    "model/ReaderImageDrawLayout.ts": "b017f41a92c654b6455c9b554f017ac8fc7c16f9535a722a8f9bb8af8005df2a",
+    "model/ReaderNineSliceLayout.ts": "d8ed4195b39240693aaf80d78bf4b90f16eaaa3e403dea5278ab84c54d75d361",
+    "model/ReaderPage.ts": "44ba4c964af49f72acb728bb2cfb78fd3cb38275e6832df42086113d62477221",
+    "model/ReaderPageColorTransform.ts": "616864ed5e09d88275703fd95a6a6ed84101a9398eb04adbe4c88b00eada1363",
+    "model/ReaderPageContentClip.ts": "9acd135c0542eaa971b562b5c4cb82008f3ad0aa42fb9c1487fe00c53683483b",
+    "model/ReaderTextBackgroundRun.ts": "d392aa14149f21bc6313cd24bd4d0db7ba359e0fbb4deb416b21242f6803397c",
+    "model/ReaderTipColor.ts": "1c23d541a758e66e5f5be251c065efc8d32c68b4a3fa78bc7510a56548aaf551",
+    "model/ReaderTipRowLayout.ts": "c131fcbda662de20fdc6ef462881165366b7d73b668f2b090e9d810d657795ae",
+    "model/ReaderTipValue.ts": "3d4458f5e7de8e957bdd33f949f0b76b8b0c150f641cfdf78bb58ced99f846b9",
+    "model/ReaderUnderlineRun.ts": "5000e1e6e18cceb78b916b1520cbdbab761c0d4061cbc4b99ba7a9021fd1e2c3",
+    "style/ReaderBackgroundBounds.ts": "21c31dd229487e54ed8872d1ac397a495460381162b602ed44b5bae6bb315d24",
+    "style/ReaderCharacterStyle.ts": "416dfce27c26dcebba6b5ade6b26daebb669e2ef129a943466ab39853172fa83"
+  }
+}
