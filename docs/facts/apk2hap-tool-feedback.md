@@ -74,3 +74,145 @@ WSL 的 drvfs 上，空 `.refs/.../Main.kt` 这类**只读属性文件**被 `cpS
 `harmony/scripts/gate-harmony-slice.mjs`：`ensureToolRoot()` 生成 `.tmp-work/toolroot`；
 `childEnv()` 把 CLI 目录前置到 PATH、`ARKTS_PORT_CASE_REFS` 用绝对路径、`APK2HAP_CODE_ROOT` 指向 toolroot。
 （现状与拆除计划见上文「三处绕行现状」。）
+
+## 附录 D：2026-11-29 本轮实测坑（工具 / 环境）
+
+> 日期：2026-11-29｜树 sha：`harmony/feat-m1 @ 4aab752eb`｜状态：**实测**（标注「推测」的除外）
+> 记录：facts-docs 子代理在本会话 shell 内逐条重跑；每条给命令、原始输出与落盘位置。
+> 本节只收**本轮新踩到**的坑，附录 A / A-harness / B / C 原文一个字不动。
+
+### D1 任何 shell 都解析不到 `apk2hap`，必须显式给 PATH 或 `APK2HAP_BIN`
+
+- 现象：本会话 shell 的 `PATH` 只有 `/usr/local/bin:/usr/bin`，`~/.profile` 里没有任何 `local/bin` 导出
+  （`grep -c local/bin ~/.profile` → `0`）。`bash -c` 与 `bash -lc` 都找不到 `apk2hap`。
+- 命令与原始输出：
+
+```text
+$ bash -c  'command -v apk2hap'        → 无输出（not found）
+$ bash -lc 'command -v apk2hap'        → 无输出（not found）
+$ echo "PATH=$PATH"                     → PATH=/usr/local/bin:/usr/bin
+$ PATH=$HOME/.local/bin:$PATH bash -c 'command -v apk2hap; apk2hap --version'
+/home/hanhaocheng/.local/bin/apk2hap
+apk2hap-cli 0.2.0 (/home/hanhaocheng/.local/lib/node_modules/apk2hap-cli/dist)
+```
+
+- 结论（实测）：**不要依赖 shell 初始化**。门禁按 `harmony/AGENTS.md` §8 的解析顺序
+  `APK2HAP_BIN` → `$HOME/.local/bin/apk2hap` → `PATH`，脚本内显式拼绝对路径再调。
+- 与口头记录的差异：上一轮结论是「只有 `bash -c` 不可见、`-lc` 可见」，本机复测 `-lc` **同样不可见**
+  （登录 profile 不导出该目录）。以本机实测为准；这是环境事实差异，不是工具 bug。
+
+### D2 `/tmp` 每次 bash 调用都是新的 tmpfs，跨调用产物会消失
+
+- 命令与原始输出：
+
+```text
+$ cat /tmp/dsh-tmp-probe.txt        # 上一轮 run_code 内 bash 写入 20 B
+cat: /tmp/dsh-tmp-probe.txt: 没有那个文件或目录
+$ findmnt -no TARGET,SOURCE,FSTYPE /tmp
+/tmp tmpfs tmpfs
+```
+
+- 结论（实测）：同一次调用内 `/tmp` 可读写，**下一次调用读不到**。需要跨步骤的产物一律写
+  `harmony/.tmp-work/`（已被 `.gitignore` 覆盖，见 D8），不要写 `/tmp` 再回头读。
+
+### D3 L2 只能在派生副本上跑，不能在 `harmony/` 原地跑 hvigor
+
+- `test-tier.sh l2` 只是入口（`scripts/test-tier.sh` L150–153）：
+  `node "$HERE/gate-harmony-reach.mjs" --product-tree --report "$REPORTS/reach.json"`。
+- 建副本与剥离签名在 `scripts/gate-harmony-reach.mjs`：L460–469 `stageRoot = harmony/.tmp-work/reach-stage`、
+  `project = <stageRoot>/project`、先 `rmSync(stageRoot)` 再 `copyTreeInto(HARMONY_DIR, project, …)`；
+  L461–462 注释写明「签名剥离**不再由本门禁手写 JSON5 文本改写**：探针自带 `--strip-signing`，在它自己的
+  tempdir 副本里剥离（源 `harmony/build-profile.json5` 一个字不动）」，L502 `probeArgs.push('--strip-signing')`。
+- 结论（实测）：原地跑会读到用户未提交的 `signingConfigs` → hvigor 报 `Invalid profile value`，被计成
+  `arktsErrors=1`（假红，L500–501 注释即为此写的）。L2 一律走 `test-tier.sh l2` 或等价的派生副本。
+
+### D4 L3 无设备 = `rc=2` + `SKIPPED-ENV`，既不是红也不是绿
+
+- 命令与原始输出：
+
+```text
+$ hdc list targets                     → [Empty]        （hdc Ver: 3.2.0f，rc=0）
+$ bash scripts/test-tier.sh l3
+[L3] 设备点检：模拟器 127.0.0.1:5555（3–5 分钟）
+[L3] 失败：连不上 127.0.0.1:5555（hdc list targets: [Empty]）
+[l3] FAIL rc=2
+```
+
+- 结论（实测）：`scripts/test-tier.sh` L160–164 拿不到 target 就 `return 2`；判据是 **`SKIPPED-ENV`**，
+  不计通过、不算失败。细则与当日完整记录见 `l3-emulator-check.md` §8（L112–118）。
+
+### D5 DevEco `Emulator` 是子命令 CLI，实例名带空格，headless 起不来
+
+- 命令与原始输出：
+
+```text
+$ Emulator -list 2>&1 | grep -v config.ini
+Pura 90 Pro                      （rc=0；另有 7 行 Config file not found: "/opt/deveco-sdk/…/config.ini" 噪声）
+$ Emulator -list -details 2>&1 | grep -v config.ini | head -3
+[ { "configPath": "/home/hanhaocheng/.config/Huawei/DevEcoStudio26.0",
+    "deviceModel": "PHEMU-FD00", … "instancePath": "/opt/deveco-sdk/Pura 90 Pro", … } ]
+```
+
+- 入口：`PATH` 上是 `/usr/bin/Emulator`；同机另有 `/opt/deveco-sdk/emulator/Emulator`、
+  `/opt/deveco-studio/tools/emulator/Emulator`。JSON 里**没有**独立 `instanceName` 字段，名字在
+  `instancePath` 末段（带空格 `Pura 90 Pro`），`deviceModel` 是机型代号 `PHEMU-FD00`，不是实例名。
+- 拒绝 Android SDK 语义参数，三次启动尝试的原始输出（原文 `l3-emulator-check.md` §8 L124–127）：
+
+```text
+$ Emulator -avd Small_Phone -no-window
+Unknown options: avd, no-window, no-audio, gpu
+$ Emulator -start Small_Phone
+"Small_Phone" is not found. Please create the device(folder)
+$ Emulator -start "Pura 90 Pro" -noWindow
+KVM is supported and accessible
+GLib: g_hash_table_remove_all: assertion 'hash_table != NULL' failed      （×3，3 分钟无 hdc target）
+```
+- 结论（实测）：headless 冷启动在本机不可用；L3 等用户在 DevEco Studio GUI 里起模拟器，再跑
+  `bash scripts/test-tier.sh l3`。别把 CLI 拉起写进脚本当默认路径。
+
+### D6 0 字节产物 = 假绿；后台任务 `exit 0` ≠ 门禁通过
+
+- 命令与原始输出：
+
+```text
+$ find .tmp-work -name '*.json' -size 0
+.tmp-work/reports/f15-reader-paginator.json        （同目录 863 个 JSON 中唯一 0 字节）
+```
+
+- 结论（实测）：判绿只能解析报告 JSON 的 `pass` / `counts`（如 `pass=true counts={ran:52,pass:52,fail:0}`）；
+  报告文件 0 字节、或后台 job `exit 0`，都只说明进程退出了，不说明门禁过了。同理 `--report` 写不出内容时
+  必须先看文件大小再引用。
+
+### D7 冷 `.refs` 缺一句 → `prepare` `exit 2` + 「closure 缺失」，属环境原因
+
+- 现状（实测）：冷 `.refs/` 现有 **48** 个 `closure-min` 目录；`harmony/.tmp-work/` 不参与版本控制。
+- 缺口后果见 `refs-recovery.md` §1 表：「闭包缺失 9 条 → `case.ts` → `prepare:FAIL(exit 2)`，detail 含
+  `closure 缺失`」；该页 §2 L23 明确 `.refs/` 与 `.tmp-work/` **都不入库**，新克隆/新工作树必须按 §3 重建。
+- 重建配方 `refs-recovery.md` §3（L27–32，首行就是 `export PATH=$HOME/.local/bin:$PATH`，与 D1 同源）。
+- 分工：子代理只读 `.refs` 与 `.tmp-work`，回填冷闭包由 Lead / root 会话做。
+
+### D8 `.gitignore` 已收紧到切片重放临时目录，根 `.gitignore` 仍须与 `origin/main` 一致
+
+- 命令与原始输出：
+
+```text
+$ git log --oneline -1 be94af53a
+be94af53a chore(harmony): 忽略 cases/**/.tmp 切片重放临时目录（曾误入库后清理）
+$ git show --stat be94af53a | tail -2
+ harmony/.gitignore | 3 +++
+ 1 file changed, 3 insertions(+)
+$ git diff --name-only origin/main -- .gitignore          → 空
+```
+
+- 规则原文：`# 切片重放/日志临时目录（2026-11-29：read-record-repository-repair 曾误入库，见 45ce03c3b）`
+  + `**/.tmp/`。结论（实测）：切片重放产物不再可能误入库；本机专属规则写 `.git/info/exclude`，
+  根 `.gitignore` 保持与 `origin/main` 一致（`harmony/AGENTS.md` §8）。
+
+### D9 相关坑的索引（不重复内容）
+
+- 构建侧 E2BIG：`build-env-l0-cxx.md` —— `build.ninja` 最长行 **133 947 B** > `MAX_ARG_STRLEN` **131 072**，
+  处置 `rm -rf harmony/entry/.cxx` 后重编得 `[l0] PASS`。
+- 批次门禁口径：`gate-matrix.md` 顶部 2026-11-29 的 52 条表（`counts={ran:52,pass:52,fail:0}`、243 075 ms），
+  其下 37 条表是 2026-11-28 历史快照，两者不许混说。
+- 结构覆盖率：`conversion-progress.md`（**20.7% 行 / 17.1% 文件**，2026-11-29 复算）；与等价口径分开引用。
+- L3 设备细则：`l3-emulator-check.md` §8；冷 refs 重建：`refs-recovery.md` §3。
