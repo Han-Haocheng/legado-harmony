@@ -3,7 +3,8 @@
  * gate-harmony-reach —— 产品接入可达性门禁（release 阶段，默认 enabled=false）
  *
  * 用法：
- *   node harmony/scripts/gate-harmony-reach.mjs [--case <id>] [--json] [--keep]
+ *   node harmony/scripts/gate-harmony-reach.mjs [--product-tree] [--report <file>]
+ *        [--case <id>] [--json] [--keep]
  *        [--sdk <dir>] [--hvigor <dir>] [--without-oh-modules] [--timeout <ms>]
  *        [--probe-json <file>] [--help]
  *
@@ -35,10 +36,25 @@
  *     与 facts/product-integration-pilot.md §2 的试点数字一致。
  *   因此默认「带 oh_modules 复制 + 探针 --include-oh-modules」；--without-oh-modules 才走精简副本。
  *
- * 注意：单 case 一次 hvigor 构建是分钟级，全量是小时级；release 前建议按 --case 逐切片跑。
+ * 两种模式：
+ *
+ *   ① --product-tree（提交门禁的判据，默认启用）—— 不注入、不逐 case，直接把整棵产品树
+ *      harmony/ 交给探针跑一次全量可达编译（冷跑 33–60s）。判据：arktsErrors === 0 且
+ *      hvigorExitCode === 0 才 exit 0，否则 exit 1；报告落
+ *      harmony/.tmp-work/gates/reach.json（.tmp-work 已在 .git/info/exclude 里排除，不入库），
+ *      失败时把 errors[] 前 10 条打到 stderr。前置缺省直取本机布局（可用 --sdk/--hvigor 或
+ *      环境变量覆盖）：
+ *        sdk     /opt/deveco-sdk/openharmony-sdk   需含 26.0.0/ets
+ *        hvigor  <repo>/.ohos-tools/node_modules   需含 @ohos/hvigor/bin/hvigor.js
+ *      缺任一项即 fail-closed（exit 2 + 可读错误），绝不判绿。
+ *
+ *   ② 逐 case 注入模式（缺省，release 前按切片查）—— 每个 case 一次 hvigor 构建，
+ *      分钟级到小时级；判据同上，只是逐个 case 另算 pass。
+ *
  * --probe-json 只重做判定、不构建（用于复核已保存的 reach 报告，或验证判定逻辑）。
  *
- * 退出码：0 = 全部通过；1 = 有 case 不过 / 探针报告解析不了；2 = 参数或前置环境缺失。
+ * 退出码：0 = 通过；1 = 产品树编译红 / 有 case 不过 / 探针报告解析不了；
+ *         2 = 参数或前置环境缺失（fail-closed）。
  */
 
 import { spawnSync } from 'node:child_process'
@@ -58,6 +74,11 @@ const ENV_SDK = 'OHOS_BASE_SDK_HOME'
 const ENV_HVIGOR = 'HVIGOR_HOME'
 const SDK_VERSION = '26.0.0'
 const PROBE_TIMEOUT_MS = 1800000
+// --product-tree 的缺省前置（本机布局；可用 --sdk/--hvigor 或环境变量覆盖）
+const DEFAULT_SDK_DIR = '/opt/deveco-sdk/openharmony-sdk'
+const DEFAULT_HVIGOR_DIR = join(REPO_ROOT, '.ohos-tools', 'node_modules')
+// 探针 JSON 报告落盘位置：harmony/.tmp-work/ 已在 .git/info/exclude 里排除，不入库
+const DEFAULT_REPORT_PATH = join(HARMONY_DIR, '.tmp-work', 'gates', 'reach.json')
 // 复制工程时跳过的构建产物/依赖目录；默认保留 oh_modules/node_modules（见文件头实测记录），
 // --without-oh-modules 时它们也跳过。
 const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist'])
@@ -68,10 +89,13 @@ const EXIT_USAGE = 2
 
 const USAGE = [
   '用法：',
-  '  node harmony/scripts/gate-harmony-reach.mjs [--case <id>] [--json] [--keep]',
+  '  node harmony/scripts/gate-harmony-reach.mjs [--product-tree] [--report <file>]',
+  '       [--case <id>] [--json] [--keep]',
   '       [--sdk <dir>] [--hvigor <dir>] [--without-oh-modules] [--timeout <ms>]',
   '       [--probe-json <file>] [--help]',
   '',
+  '  --product-tree       整棵产品树跑一次全量可达编译（不注入 case；冷跑 33–60s）',
+  '  --report <file>      --product-tree 的探针 JSON 落盘路径（默认 harmony/.tmp-work/gates/reach.json）',
   '  --case <id>          只查一个 case；缺省查全部带 src/store-only/ 的 case（小时级）',
   '  --json               stdout 只输出汇总 JSON（进度与告警走 stderr）',
   '  --keep               保留临时工程副本与探针 workDir（排查用，结束不删）',
@@ -84,6 +108,8 @@ const USAGE = [
   '',
   '判据：reach JSON 的 arktsErrors === 0（且 hvigorExitCode === 0、spawnError 为空）。',
   '      不看 rules 分桶，也不用 lint-arkts。',
+  '前置（--product-tree）：sdk 默认 /opt/deveco-sdk/openharmony-sdk、hvigor 默认',
+  '      <repo>/.ohos-tools/node_modules；缺任一 exit 2（fail-closed，不判绿）。',
 ].join('\n')
 
 function printUsage() {
@@ -99,6 +125,8 @@ function failUsage(message) {
 
 function parseArgs(argv) {
   const options = {
+    productTree: false,
+    reportPath: null,
     caseId: null,
     json: false,
     keep: false,
@@ -113,6 +141,10 @@ function parseArgs(argv) {
     const arg = argv[index]
     if (arg === '--help' || arg === '-h') {
       options.help = true
+      continue
+    }
+    if (arg === '--product-tree') {
+      options.productTree = true
       continue
     }
     if (arg === '--json') {
@@ -131,11 +163,12 @@ function parseArgs(argv) {
       options.withOhModules = false
       continue
     }
-    if (arg === '--case' || arg === '--sdk' || arg === '--hvigor' || arg === '--timeout' || arg === '--probe-json') {
+    if (arg === '--case' || arg === '--sdk' || arg === '--hvigor' || arg === '--timeout' || arg === '--probe-json' || arg === '--report') {
       const value = argv[index + 1]
       if (value === undefined || value.startsWith('--')) throw new Error(arg + ' 需要一个值')
       index++
       if (arg === '--case') options.caseId = value
+      else if (arg === '--report') options.reportPath = value
       else if (arg === '--sdk') options.sdk = value
       else if (arg === '--hvigor') options.hvigor = value
       else if (arg === '--probe-json') options.probeJson = value
@@ -193,21 +226,24 @@ function discoverCases() {
   return items
 }
 
-function resolvePrerequisites(options) {
-  const sdkDir = options.sdk === null ? process.env[ENV_SDK] || '' : resolve(options.sdk)
-  const hvigorDir = options.hvigor === null ? process.env[ENV_HVIGOR] || '' : resolve(options.hvigor)
+function resolvePrerequisites(options, useDefaults) {
+  // --product-tree 是提交门禁：缺省直取本机布局，缺任一仍然 fail-closed（exit 2）
+  const sdkFallback = useDefaults === true ? DEFAULT_SDK_DIR : ''
+  const hvigorFallback = useDefaults === true ? DEFAULT_HVIGOR_DIR : ''
+  const sdkDir = options.sdk === null ? process.env[ENV_SDK] || sdkFallback : resolve(options.sdk)
+  const hvigorDir = options.hvigor === null ? process.env[ENV_HVIGOR] || hvigorFallback : resolve(options.hvigor)
   const problems = []
   if (sdkDir === '') problems.push(ENV_SDK + ' 未设置')
-  else if (!existsSync(join(sdkDir, SDK_VERSION, 'ets'))) problems.push(ENV_SDK + '=' + sdkDir + ' 下缺少 ' + SDK_VERSION + '/ets')
+  else if (!existsSync(join(sdkDir, SDK_VERSION, 'ets'))) problems.push('SDK=' + sdkDir + ' 下缺少 ' + SDK_VERSION + '/ets')
   if (hvigorDir === '') problems.push(ENV_HVIGOR + ' 未设置')
   else if (!existsSync(join(hvigorDir, '@ohos', 'hvigor', 'bin', 'hvigor.js'))) {
-    problems.push(ENV_HVIGOR + '=' + hvigorDir + ' 下缺少 @ohos/hvigor/bin/hvigor.js')
+    problems.push('hvigor=' + hvigorDir + ' 下缺少 @ohos/hvigor/bin/hvigor.js')
   }
   return { sdkDir, hvigorDir, problems }
 }
 
 function printPrerequisiteHelp(prerequisites) {
-  console.error('gate-harmony-reach: 前置环境不具备（fail-closed，不判定任何 case）')
+  console.error('gate-harmony-reach: 前置环境不具备（fail-closed，不做任何判定）')
   for (const problem of prerequisites.problems) console.error('  - ' + problem)
   console.error('')
   console.error('示例（本机实测布局，2026-11-28）：')
@@ -218,6 +254,8 @@ function printPrerequisiteHelp(prerequisites) {
   console.error('  #   ln -s /opt/deveco-studio/tools/hvigor/hvigor <shim>/@ohos/hvigor')
   console.error('  #   ln -s /opt/deveco-studio/tools/hvigor/hvigor-ohos-plugin <shim>/@ohos/hvigor-ohos-plugin')
   console.error('  # 也可用 --sdk / --hvigor 直接传目录')
+  console.error('  # --product-tree 的缺省值：sdk=' + DEFAULT_SDK_DIR + '，hvigor=' + DEFAULT_HVIGOR_DIR)
+  console.error('  # 缺任一项即 exit 2，绝不判绿（提交门禁 fail-closed）')
 }
 
 function judgeReachReport(payload) {
@@ -365,6 +403,108 @@ function runReachCase(item, context) {
   return { id: item.id, pass: steps.every((step) => step.status !== 'FAIL'), steps }
 }
 
+function printErrorsToStderr(payload, count) {
+  const errors = payload !== null && typeof payload === 'object' && Array.isArray(payload.errors) ? payload.errors : []
+  for (const error of errors.slice(0, count)) {
+    if (error === null || typeof error !== 'object') {
+      console.error('  ' + String(error))
+      continue
+    }
+    const where =
+      error.file === undefined || error.file === null || error.file === '?'
+        ? ''
+        : ' @ ' + String(error.file) + ':' + String(error.line) + ':' + String(error.col)
+    const rule = error.rule === undefined || error.rule === null || error.rule === '?' ? '' : ' [' + String(error.rule) + ']'
+    console.error('  ' + String(error.message) + rule + where)
+  }
+  if (errors.length > count) console.error('  …还有 ' + (errors.length - count) + ' 条，完整列表见报告 JSON')
+}
+
+function runProductTree(options) {
+  const startedAt = Date.now()
+  const reportPath = options.reportPath === null ? DEFAULT_REPORT_PATH : resolve(options.reportPath)
+  const prerequisites = resolvePrerequisites(options, true)
+  if (prerequisites.problems.length > 0) {
+    printPrerequisiteHelp(prerequisites)
+    console.error('  # 本次是 --product-tree（提交门禁）：缺前置即判红，不降级、不跳过')
+    return EXIT_USAGE
+  }
+  mkdirSync(dirname(reportPath), { recursive: true })
+  if (!options.json) process.stderr.write('gate-harmony-reach: 整棵产品树全量可达编译中（冷跑约 33–60s）…\n')
+
+  const probeArgs = [
+    '--project', HARMONY_DIR,
+    '--sdk', prerequisites.sdkDir,
+    '--hvigor', prerequisites.hvigorDir,
+    '--json',
+    '--report', reportPath,
+  ]
+  if (options.withOhModules) probeArgs.push('--include-oh-modules')
+  if (options.keep) probeArgs.push('--keep')
+  const probeResult = exec(process.execPath, [PROBE_CLI, ...probeArgs], { cwd: TOOL_DIR, timeoutMs: options.probeTimeoutMs })
+  const durationMs = Date.now() - startedAt
+
+  let payload = null
+  let parseError = ''
+  if (probeResult.error !== '') {
+    parseError = '探针未能完成：' + probeResult.error + (probeResult.timedOut ? '（超时 ' + options.probeTimeoutMs + 'ms）' : '')
+  } else {
+    try {
+      payload = JSON.parse(probeResult.stdout)
+    } catch (error) {
+      parseError = '解析不到探针的 JSON（退出码=' + String(probeResult.exitCode) + '）：' + error.message
+    }
+  }
+  const verdict = parseError === ''
+    ? judgeReachReport(payload)
+    : { pass: false, reasons: [parseError], detail: '没有可用的探针报告' }
+  const errorCount = payload !== null && typeof payload === 'object' && Array.isArray(payload.errors) ? payload.errors.length : 0
+
+  if (!verdict.pass) {
+    console.error('gate-harmony-reach: FAIL —— ' + verdict.reasons.join('；'))
+    console.error('  判据: ' + verdict.detail)
+    console.error('  报告: ' + reportPath)
+    if (errorCount > 0) {
+      console.error('  errors[] 前 ' + Math.min(10, errorCount) + ' 条（共 ' + errorCount + ' 条）：')
+      printErrorsToStderr(payload, 10)
+    } else {
+      console.error('  stdout 前几行: ' + (firstLines(probeResult.stdout, 3) || '<空>'))
+      console.error('  stderr 前几行: ' + (firstLines(probeResult.stderr, 3) || '<空>'))
+    }
+  }
+
+  const report = {
+    schemaVersion: 1,
+    gate: 'harmony-reach',
+    mode: 'product-tree',
+    repo: REPO_ROOT,
+    project: HARMONY_DIR,
+    sdk: prerequisites.sdkDir,
+    hvigor: prerequisites.hvigorDir,
+    reportPath,
+    judge: 'arktsErrors === 0 && hvigorExitCode === 0 && spawnError === null',
+    pass: verdict.pass,
+    reasons: verdict.reasons,
+    detail: verdict.detail,
+    errorCount,
+    errorSample: errorSample(payload, 10),
+    durationMs,
+  }
+  if (options.json) {
+    console.log(JSON.stringify(report, null, 2))
+  } else {
+    console.log('gate-harmony-reach（product-tree · 整棵产品树）')
+    console.log('  工程:   ' + HARMONY_DIR)
+    console.log('  sdk:    ' + prerequisites.sdkDir)
+    console.log('  hvigor: ' + prerequisites.hvigorDir)
+    console.log('  报告:   ' + reportPath)
+    console.log('  判据:   ' + verdict.detail)
+    console.log('  结论:   ' + (verdict.pass ? 'PASS' : 'FAIL ' + verdict.reasons.join(' ')))
+    console.log('  耗时:   ' + durationMs + 'ms')
+  }
+  return verdict.pass ? EXIT_OK : EXIT_FAIL
+}
+
 function runProbeJson(file, options) {
   const target = resolve(file)
   if (!existsSync(target)) return failUsage('--probe-json 文件不存在：' + target)
@@ -413,6 +553,8 @@ function main() {
   if (!existsSync(HARMONY_DIR)) return failUsage('工程目录不存在：' + HARMONY_DIR)
   if (!existsSync(ADAPT_CLI)) return failUsage('缺少 cli/adapt-arkts.ts：' + ADAPT_CLI)
   if (!existsSync(PROBE_CLI)) return failUsage('缺少 cli/reachability-probe.ts：' + PROBE_CLI)
+
+  if (options.productTree) return runProductTree(options)
 
   const prerequisites = resolvePrerequisites(options)
   if (prerequisites.problems.length > 0) {
