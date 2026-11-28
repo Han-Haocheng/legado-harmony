@@ -23,4 +23,22 @@
 3. `BookExportSettingsRepository`（跨类，不在本类口径）
 
 **本类缺口进度**：writes 绿 + defaults-a 绿 + 本 case 绿 ⇒ 缺口 1–5 中的「默认值表、反向映射、遗留回退」全部清空，仅剩 `update`/`settings` 流（缺口 5 的写回侧）待 M2 接线时补。
+## 复现
+
+```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+cd /mnt/d/Project/legado-with-MD3/harmony
+node cases/read-settings-repository-defaults-b/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-settings-repository-defaults-b" --refs /mnt/d/Project/legado-with-MD3/.refs --json
+node harmony/scripts/gate-harmony-slice.mjs --case read-settings-repository-defaults-b --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+```
+
+## 固定产物（sha256）
+
+`golden.json` 是提交物，哈希由文件真实内容重算（`sha256sum cases/<id>/golden.json`）：
+
+```text
+d22ae07c0ed91e8233ad3da3245005f5f866ccfa58bd2b4f9a275bbb5562e137  golden.json
+```
+
 

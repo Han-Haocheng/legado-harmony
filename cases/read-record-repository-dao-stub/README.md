@@ -38,6 +38,16 @@ SQL 只做三元组等值过滤 → `dev1+书1+a1` 命中 id1、id2（id3 设备
 
 > 这四条期望都是**先算后跑**（写在 `harness/Main.kt` 的 `check(...)` 里），不是跑完再抄输出：任何一条与替身实际行为不符，`gen-golden` 直接失败、不产出 golden。
 
+## 复现
+
+```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+cd /mnt/d/Project/legado-with-MD3/harmony
+node cases/read-record-repository-dao-stub/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-record-repository-dao-stub" --refs /mnt/d/Project/legado-with-MD3/.refs --json
+node harmony/scripts/gate-harmony-slice.mjs --case read-record-repository-dao-stub --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+```
+
 ## 未建模方法（约束 B 的第 ① 种处理：分支排除 + 转写面声明）
 
 替身**只声明**上面 4 个方法，其余 `ReadRecordDao` 方法（共 55 个 `fun`，含 `getReadRecord`/`insert`/`update`/`insertSession`/`deleteSession`/`getDetailsByBook`/`getMergeCandidates*`/`repair*` 等）**不在本切片内**。

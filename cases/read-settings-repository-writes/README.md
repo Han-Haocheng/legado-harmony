@@ -64,4 +64,22 @@ PATH="$HOME/.local/bin:$PATH" apk2hap case --case "$PWD/cases/read-settings-repo
 | `harmony/entry/src/main/ets/di/AppModule.ets` | 新增 `readSettingsRepository` 懒装配 getter |
 
 产品侧偏差（实现形态，不是语义改动）：上游 `suspend` → `Promise`；上游 `Map<String,String>` → ArkTS `Map`；键由 `PreferKey` 常量改为字面量（值逐字一致，golden 已钉住）。
+## 复现
+
+```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+cd /mnt/d/Project/legado-with-MD3/harmony
+node cases/read-settings-repository-writes/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-settings-repository-writes" --refs /mnt/d/Project/legado-with-MD3/.refs --json
+node harmony/scripts/gate-harmony-slice.mjs --case read-settings-repository-writes --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+```
+
+## 固定产物（sha256）
+
+`golden.json` 是提交物，哈希由文件真实内容重算（`sha256sum cases/<id>/golden.json`）：
+
+```text
+1e774820d48bdd5ef3e5f2fb5ac1ec3527e7edfdadb139a19973d1d55e2a4d61  golden.json
+```
+
 

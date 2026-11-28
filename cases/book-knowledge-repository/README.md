@@ -30,6 +30,8 @@ cd <repo>/harmony
 
 # 1) 全链路（prepare → golden → replay → fidelity → adapt → diff）
 "$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/book-knowledge-repository" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+
+node harmony/scripts/gate-harmony-slice.mjs --case book-knowledge-repository --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

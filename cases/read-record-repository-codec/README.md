@@ -41,4 +41,28 @@
 
 - 桩：`androidx.room` 的 `@Entity` / `@ColumnInfo` / `@PrimaryKey`。
 - 为什么无行为影响：这三个注解只被 Room 的注解处理器读取，用于生成 DAO 实现与建表 DDL；运行时对数据类实例没有任何行为（无拦截、无字段改写）。本 case 的 golden 只观察 4 个纯逻辑单元与 5 个数据类的**字段默认值**，不触及任何表读写，因此桩不会替上游「决定」任何语义。
+## 复现
+
+```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+cd /mnt/d/Project/legado-with-MD3/harmony
+node cases/read-record-repository-codec/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-record-repository-codec" --refs /mnt/d/Project/legado-with-MD3/.refs --json
+node harmony/scripts/gate-harmony-slice.mjs --case read-record-repository-codec --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+```
+
+## 证据边界
+
+- golden 由 **JVM + 边界桩**产出：`androidx.room` 注解桩（`@Entity`/`@ColumnInfo`/`@PrimaryKey`）编译期生效、运行时无行为；9 个 readRecord 实体本身是上游真文件。
+- **证明**：4 个纯逻辑单元（Identity 规范化、AliasDecision 编解码、TimeTotals 夹取、Session 指纹）与 5 个数据类字段默认值，在 TS 与 JVM 两侧逐项一致（fidelity 100%（30/30 项、5/5 场景、missing 0））——只证明「与本案桩语义一致」。
+- **不证明**：Room 实体→表结构映射、`readTime`/`lastRead` 时间推进、Kotlin 与 JS 正则方言差异（见「未覆盖」1–3）；也不证明与原 Android 运行时整体等价。
+
+## 固定产物（sha256）
+
+`golden.json` 是提交物，哈希由文件真实内容重算（`sha256sum cases/<id>/golden.json`）：
+
+```text
+e5897bddf225ad7b888f7d5304b9955cd33575a0ab187f60968566750950873a  golden.json
+```
+
 
