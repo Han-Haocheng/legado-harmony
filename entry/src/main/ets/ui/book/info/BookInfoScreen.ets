@@ -206,13 +206,14 @@ export struct BookInfoScreen {
     return book === null ? '' : book.name;
   }
 
+  /**
+   * 章节数。读 UiState.chapterCount（书籍行列 + 本次读到的目录长度已在 ViewModel 里合并），
+   * 不在渲染期直接读 book.totalChapterNum：本地书导入时该列常常是 0，而目录已经解析出来了。
+   */
   private chapterCountText(): string {
-    const book: BookInfoBookUi | null = this.book();
-    if (book === null) {
-      return '';
-    }
-    if (book.totalChapterNum > 0) {
-      return '共 ' + book.totalChapterNum.toString() + ' 章';
+    const count: number = this.state().chapterCount;
+    if (count > 0) {
+      return '共 ' + count.toString() + ' 章';
     }
     return '章节数未知';
   }
@@ -577,27 +578,6 @@ export struct BookInfoScreen {
   }
 
   @Builder
-  detailSummary() {
-    Column({ space: 8 }) {
-      Row() {
-        this.summaryCell('章节', this.chapterCountText())
-        this.summaryCell('分组', this.groupText())
-      }
-      .width('100%')
-      Row() {
-        this.summaryCell('来源', this.sourceText())
-        this.summaryCell('备注', this.remarkText())
-      }
-      .width('100%')
-    }
-    .width('100%')
-    .padding(12)
-    .backgroundColor(this.cardColor())
-    .borderRadius(12)
-    .margin({ left: 16, right: 16, top: 12 })
-  }
-
-  @Builder
   summaryCell(label: string, value: string) {
     Column({ space: 2 }) {
       Text(label)
@@ -734,7 +714,49 @@ export struct BookInfoScreen {
             if (this.state().localFileMissing) {
               this.localFileMissingNote()
             }
-            this.detailSummary()
+            // 汇总四格内联在 build 里：@Builder 按值传参不会随状态刷新（实测停在首帧的「—」），
+            // 内联后每次重渲染都读到 UiState 当前值。
+            Column({ space: 8 }) {
+              Row() {
+                Column({ space: 2 }) {
+                  Text('章节').fontSize(11).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+                  Text(this.chapterCountText().length > 0 ? this.chapterCountText() : '—')
+                    .fontSize(14).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+                Column({ space: 2 }) {
+                  Text('分组').fontSize(11).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+                  Text(this.groupText().length > 0 ? this.groupText() : '—')
+                    .fontSize(14).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+              }
+              .width('100%')
+              Row() {
+                Column({ space: 2 }) {
+                  Text('来源').fontSize(11).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+                  Text(this.sourceText().length > 0 ? this.sourceText() : '—')
+                    .fontSize(14).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+                Column({ space: 2 }) {
+                  Text('备注').fontSize(11).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+                  Text(this.remarkText().length > 0 ? this.remarkText() : '—')
+                    .fontSize(14).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+              }
+              .width('100%')
+            }
+            .width('100%')
+            .padding(12)
+            .backgroundColor(this.cardColor())
+            .borderRadius(12)
+            .margin({ left: 16, right: 16, top: 12 })
             Column().height(8)
             this.detailIntro()
             this.notPortedNote()

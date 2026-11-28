@@ -253,6 +253,8 @@ export class BookInfoViewModel {
     const next: BookInfoUiState = new BookInfoUiState();
     next.inBookshelf = this.inBookshelf;
     next.hasChapters = this.chapterList.length > 0;
+    const totalFromRow: number = book === null ? 0 : book.totalChapterNum;
+    next.chapterCount = totalFromRow > 0 ? totalFromRow : this.chapterList.length;
     next.tocLoadFailed = this.state.tocLoadFailed;
     next.localFileMissing = this.localFileMissing;
     next.isTocLoading = this.state.isTocLoading;

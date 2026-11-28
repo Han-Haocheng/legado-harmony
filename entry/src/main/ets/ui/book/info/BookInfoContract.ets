@@ -62,6 +62,11 @@ export class BookInfoSourceUi {
 export class BookInfoUiState {
   book: BookInfoBookUi | null = null;
   hasChapters: boolean = false;
+  /**
+   * 章节数展示值：优先用书籍行的 totalChapterNum，行上为 0（本地书补目录未落库/在线书未解析）时
+   * 退回本次实际读到的目录长度。0 表示确实不知道，界面显示「章节数未知」。
+   */
+  chapterCount: number = 0;
   tocLoadFailed: boolean = false;
   /**
    * 本地书但源文件读不到（备份恢复只带回书籍行，文件在 filesDir/books 下没随备份走）。
