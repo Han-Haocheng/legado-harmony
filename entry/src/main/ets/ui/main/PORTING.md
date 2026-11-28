@@ -116,3 +116,38 @@
   继续 `hideTitleBar(true)`，避免双标题栏与返回双入口。
 - 页内层级（文件管理回上级目录、书签回总览）通过 `MainNavBackGate` 接管一次系统返回；页面不持有 `NavPathStack`。
 
+### 首页（Tab 目的地 `home`，上游 `ui/main/home/HomeScreen.kt`）
+
+端上文件：`ui/main/home/HomeRouteScreen.ets`（Tab 页 body，不挂 NavDestination）
+组件映射：`List`+`ListItem`+`LazyForEach`（LazyColumn）、`List.listDirection(Axis.Horizontal)`（LazyRow）、
+`Refresh`（下拉刷新）、`bindSheet`（区块设置）、`Progress`、`LoadingProgress`。
+
+| # | 上游区块 | 端上实现 | 数据来源 / 状态 |
+| --- | --- | --- | --- |
+| 1 | `RecentBookCard` | 最近阅读卡（书名/作者/当前章/进度条/时间，点按续读） | `AppModule.books.getAll()` 按 `durChapterTime` 倒序取 1 —— **实时真数据** |
+| 2 | `StatisticCard`（TotalReadBooks / TotalReadTime） | 两格：书架书籍 / 已读完（卡片注明「端上口径」） | 真数据但**口径不同**：上游是阅读记录累计，端上无该统计；阅读时长见 #4 |
+| 3 | `RecentBooksRow` | 横向卡片列（最多 8 本，点按续读） | `books` 按 `durChapterTime` 倒序 —— **实时真数据** |
+| 4 | `ReadingGoalCard`+`SemiCircleProgress`（今日时长/目标） | 明示不可用卡 + 原因 | 缺 `readRecordSession` 时段统计与每日目标设置；不显示 0 小时假数据 |
+| 5 | `WebDavBackupCard` | 明示不可用卡 + 「备份与恢复」按钮（真实可用） | 缺 WebDAV 客户端；`ROUTE_SETTINGS_BACKUP` 已通 |
+| 6 | `HomeDashboardSettingsSheet`（区块开关） | `bindSheet` + `PersistentStorage('homeHiddenSections')` | **实现**（无数据依赖） |
+| 7 | 顶部公告/搜索动作 | 未做 | 上游首页顶部动作未迁移 |
+
+计数：7 条 —— 实现 5（#1/#2/#3/#6 + 下拉刷新）、明示不可用 2（#4/#5）；空态 3 处（无阅读进度 / 无最近在读 / 书架读取失败）。
+
+### 发现（Tab 目的地 `explore`，上游 `ui/main/explore/ExploreScreen.kt`）
+
+端上文件：`ui/main/explore/ExploreRouteScreen.ets`（Tab 页 body）
+组件映射：`Search`、`List`+`ListItem`+`LazyForEach`、`bindSheet`（来源详情）、`LoadingProgress`。
+
+| # | 上游区块 | 端上实现 | 数据来源 / 状态 |
+| --- | --- | --- | --- |
+| 1 | `ExploreSourceHeader` 来源列表 | 已启用书源列表（名称/分组/有无发现规则/是否启用发现） | `AppModule.bookSources.getAllEnabled()` —— **实时真数据** |
+| 2 | 来源展开（explore kinds） | `bindSheet` 显示该源 `exploreUrl` 规则原文 | 配置**真数据**；kinds 请求与解析**不可用** |
+| 3 | 点来源进入 `ExploreShow` | 明示不可用（对话框说明缺哪条链路） | `model/analyzeRule` 无 explore 能力、无 `MainRouteExploreShow` 实现（grep 0 命中） |
+| 4 | 来源快捷操作（置顶/编辑/搜索/登录） | 只给「书源管理」真实入口（`ROUTE_BOOK_SOURCE_MANAGE`） | 置顶/登录未做（需书源仓储与登录页） |
+| 5 | 来源搜索 | `Search` 按名称/分组过滤 | **实现** |
+| 6 | 空态 `explore_empty` | 「还没有启用任何书源」+「去书源管理」按钮 | **实现**（真数据为空时给入口） |
+
+计数：6 条 —— 实现 3（#1/#5/#6）、部分 1（#2 只读配置）、明示不可用 2（#3、#4 的其余动作）；空态 2 处（无启用书源 / 无匹配）。
+
+> 口径提醒：首页 #2 与上游统计卡**不是同一指标**，卡片与本文都标注「书架口径」；后续接入阅读记录统计时应换成上游口径并同步改这里，不要两套口径并存。
