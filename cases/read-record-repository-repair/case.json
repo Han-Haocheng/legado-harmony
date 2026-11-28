@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "id": "read-record-repository-repair",
+  "title": "阅读记录仓库修复/巡检方法族（S 档切片：重复会话修复、身份归一、问题巡检、恢复后总量对账、独立记录合并、删除与清空）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/readRecord",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/dao/ReadRecordDao.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包 = 上游 ReadRecordRepository.kt（990 行单类）的修复/巡检/报表重建方法族行区间子集（17 个方法块 / 376 行，逐字节照抄，块 sha 由 prepare 断言）+ readRecord 实体 6 文件 / 139 行（整文件照抄）+ 4 个边界桩 + 内存 DAO 桩 + harness；与 stats/progress-save/delete 同属一份真文件，merge 三方法（L702-789）已由 progress-save 带入，本片只作编译闭包保留、不计入转写面计数"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "修复方法族子集就位（17 块 / 376 行 + 6 实体）",
+      "argv": [
+        "node",
+        "cases/read-record-repository-repair/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（6 场景 / 6 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/read-record-repository-repair/closure-min",
+        "--main",
+        "${refs}/m1/read-record-repository-repair/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/read-record-repository-repair/manual-extractions.json",
+        "--out",
+        "out/case/read-record-repository-repair/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/read-record-repository-repair/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 6 场景（6 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/read-record-repository-repair/src/replay.ts"
+      ],
+      "optional": false,
+      "stdoutFile": "out/case/read-record-repository-repair/actual.json"
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（6/6）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/read-record-repository-repair/golden.json",
+        "--actual",
+        "out/case/read-record-repository-repair/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 6,
+          "totalItems": 6
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/read-record-repository-repair/src/store-only",
+        "--out",
+        "out/case/read-record-repository-repair/ets",
+        "--ets",
+        "--report",
+        "out/case/read-record-repository-repair/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/read-record-repository-repair/src/store-only",
+        "--after",
+        "out/case/read-record-repository-repair/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}
