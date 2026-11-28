@@ -126,8 +126,19 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case chinese-line-breaker --
   - `needsRecheck` 分支里 `lineStart` 在首行会取 `indentCharacters`（一个**字符数**被当 cluster 下标用）；
   - `s14_hang` 的悬挂行行宽允许超过 `widthPx`。
   三处 TS 侧都按原样保留，没有"顺手修好"。
-- 无真机 / ArkTS 运行时验证：只有 Node 侧重放（PIPELINE 硬性规则 8：证明 ETS 语义等价，**不是** ArkTS 运行时等价）；
-  也未跑 `reachability-probe`（本切片未接入 `harmony/entry`，接入由 Lead 统一做）。
+- 无真机 / ArkTS 运行时验证：只有 Node 侧重放（PIPELINE 硬性规则 8：证明 ETS 语义等价，**不是** ArkTS 运行时等价）。
+  本切片已接入产品树（`harmony/entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets`，与本 case 的
+  `src/chineseLineBreaker.ts` 逐字节同 sha `6435d03d8b32…`）；ArkTS 侧证据是 `reachability-probe --include-oh-modules`
+  的 **0 ArkTS 错误**，那是**编译证据、不是行为证据**。
+- **接线层宽度量化不在 golden 覆盖内**：`fidelity 100%` 只覆盖断行算法本身；产品侧把宽度 / 行宽 / 字距量化成 f32 的
+  接线代码（`ReaderPaginator.ets` 的 `widthsPx`、`contentWidthPx`、`indentWidth`、`letterSpacing`、`matchSpacingPx`、
+  `available`、`residualWidth` 族）**没有任何 golden**，它的等价性由「kotlinc 编译上游原文做 oracle + 位级对拍」单独举证：
+  **1,431 组**（548 组 line-breaker 宽度 + 883 组标量），本轮再加 `residualWidth` 族 **1,008 项**（252 组 × 4 个消费点）。
+- **产品仍有多处 f64 未收敛**：`ReaderElementText`、`ReaderElementImage`、`ReaderLayoutRow`、`ReaderRect`、
+  `ReaderPageUnderline` 等元素构造点仍把 f64 尺寸喂给上游声明为 `Float` 的模型字段；`compressionGap` 一侧的
+  `(available - visibleWidth)` 也未收。清单已有、**未收敛**，不要据此认为排版层已经全 f32。
+- **oracle 与 golden 是两套独立证据，不许互相替代**：golden + `verify-fidelity` 证明「断行算法转写对不对」，
+  oracle 位级对拍证明「接线层数值契约对不对」；任一方绿都不能替另一方作证，也不能用 fidelity 100% 反推产品无接入缺陷。
 
 ## sha256
 
