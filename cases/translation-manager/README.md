@@ -42,7 +42,7 @@ tools/arkts-port/cases/reader-session/stubs/kotlinx_coroutines_flow.kt    (47)
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/translation-manager" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/translation-manager" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
@@ -56,22 +56,22 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/model/translation/TranslationManager.kt \
-  --out ../.refs/b2/translation-manager/closure-min \
-  --report ../.refs/b2/translation-manager/closure.json --minimal-closure --json
+  --out .tmp-work/refs/b2/translation-manager/closure-min \
+  --report .tmp-work/refs/b2/translation-manager/closure.json --minimal-closure --json
 # 3b：删掉 closure-min/tools
-node cases/translation-manager/prepare.mjs --refs ../.refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src ../.refs/b2/translation-manager/closure-min \
-  --main ../.refs/b2/translation-manager/closure-min/Main.kt \
+node cases/translation-manager/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b2/translation-manager/closure-min \
+  --main .tmp-work/refs/b2/translation-manager/closure-min/Main.kt \
   --manual-extractions cases/translation-manager/manual-extractions.json \
-  --out ../.refs/b2/translation-manager/golden --json
-node --experimental-strip-types cases/translation-manager/src/replay.ts > ../.refs/b2/translation-manager/actual.json
+  --out .tmp-work/refs/b2/translation-manager/golden --json
+node --experimental-strip-types cases/translation-manager/src/replay.ts > .tmp-work/refs/b2/translation-manager/actual.json
 "$APK2HAP_BIN" verify-fidelity --golden cases/translation-manager/golden.json \
-  --actual ../.refs/b2/translation-manager/actual.json --json
+  --actual .tmp-work/refs/b2/translation-manager/actual.json --json
 "$APK2HAP_BIN" adapt-arkts --src cases/translation-manager/src/store-only \
-  --out ../.refs/b2/translation-manager/ets --ets \
-  --report ../.refs/b2/translation-manager/adapt-report.json --fail-on-residual
+  --out .tmp-work/refs/b2/translation-manager/ets --ets \
+  --report .tmp-work/refs/b2/translation-manager/adapt-report.json --fail-on-residual
 "$APK2HAP_BIN" diff-gate --before cases/translation-manager/src/store-only \
-  --after ../.refs/b2/translation-manager/ets --json
+  --after .tmp-work/refs/b2/translation-manager/ets --json
 ```
 
 ## ROI 实测（切片级判据）

@@ -22,9 +22,9 @@
 ```
 cd harmony
 PATH="$HOME/.local/bin:$PATH" apk2hap case --case "$PWD/cases/book-group-repository" \
-  --refs "$PWD/.tmp-work/refs" --json
+  --refs "/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs" --json
 
-node harmony/scripts/gate-harmony-slice.mjs --case book-group-repository --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+node harmony/scripts/gate-harmony-slice.mjs --case book-group-repository --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 `prepare.mjs` 干净检出即可自举：闭包缺失时就地调 `extract-closure`（`APK2HAP_BIN` → `~/.local/bin/apk2hap`），

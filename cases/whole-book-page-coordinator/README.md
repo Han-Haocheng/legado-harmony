@@ -21,17 +21,17 @@
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-# 1. 闭包（一次性，落 .refs）
+# 1. 闭包（一次性，落 .tmp-work/refs）
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt \
-  --out /mnt/d/Project/legado-with-MD3/.refs/b2/whole-book-page-coordinator/closure-min \
-  --report /mnt/d/Project/legado-with-MD3/.refs/b2/whole-book-page-coordinator/closure-report.json --json
+  --out /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/whole-book-page-coordinator/closure-min \
+  --report /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/whole-book-page-coordinator/closure-report.json --json
 # 3b：闭包内出现 tools/ 路径（3 个案例 stub 被索引命中）→ 删除文件并从 manifest 去掉
 # 2. case 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/whole-book-page-coordinator" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/whole-book-page-coordinator" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
-node harmony/scripts/gate-harmony-slice.mjs --case whole-book-page-coordinator --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+node harmony/scripts/gate-harmony-slice.mjs --case whole-book-page-coordinator --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

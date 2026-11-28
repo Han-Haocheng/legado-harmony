@@ -25,11 +25,11 @@
 
 ```bash
 # 全链：conventions + prepare/golden/replay/fidelity/adapt + adapt 复跑
-node harmony/scripts/gate-harmony-slice.mjs --case ai-message-parts --refs /mnt/d/Project/legado-with-MD3/.refs --json
+node harmony/scripts/gate-harmony-slice.mjs --case ai-message-parts --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
 
 # 只跑本 case 的 stage 清单（工具为全局 CLI，仓内无副本；--case 直接给 case 目录）
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/ai-message-parts" --refs /mnt/d/Project/legado-with-MD3/.refs --json --timeout 600000
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/ai-message-parts" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json --timeout 600000
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

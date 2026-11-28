@@ -22,11 +22,11 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，�
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/regex-cast-store" --refs /mnt/d/Project/legado-with-MD3/.refs --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/regex-cast-store" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
-node cases/regex-cast-store/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+node cases/regex-cast-store/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
 "$APK2HAP_BIN" gen-golden --lang jvm --src <refs>/s1/closure-min --main <refs>/s1/closure-min/Main.kt \
   --manual-extractions cases/regex-cast-store/manual-extractions.json --out out/case/regex-cast-store/golden --json
 node --experimental-strip-types cases/regex-cast-store/src/replay.ts > out/case/regex-cast-store/actual.json

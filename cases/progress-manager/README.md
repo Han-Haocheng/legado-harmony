@@ -33,7 +33,7 @@
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/progress-manager" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/progress-manager" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
@@ -49,20 +49,20 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 "$APK2HAP_BIN" doctor --project ../../harmony --sdk ../../.ohos-sdk/linux --hvigor ../../.ohos-tools/node_modules
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt \
-  --out ../.refs/b2/progress-manager/closure-min \
-  --report ../.refs/b2/progress-manager/closure.json --minimal-closure --json
-node cases/progress-manager/prepare.mjs --refs ../.refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src ../.refs/b2/progress-manager/closure-min \
-  --main ../.refs/b2/progress-manager/closure-min/Main.kt \
+  --out .tmp-work/refs/b2/progress-manager/closure-min \
+  --report .tmp-work/refs/b2/progress-manager/closure.json --minimal-closure --json
+node cases/progress-manager/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b2/progress-manager/closure-min \
+  --main .tmp-work/refs/b2/progress-manager/closure-min/Main.kt \
   --manual-extractions cases/progress-manager/manual-extractions.json \
-  --out ../.refs/b2/progress-manager/golden --json
-node --experimental-strip-types cases/progress-manager/src/replay.ts > ../.refs/b2/progress-manager/actual.json
+  --out .tmp-work/refs/b2/progress-manager/golden --json
+node --experimental-strip-types cases/progress-manager/src/replay.ts > .tmp-work/refs/b2/progress-manager/actual.json
 "$APK2HAP_BIN" verify-fidelity --golden cases/progress-manager/golden.json \
-  --actual ../.refs/b2/progress-manager/actual.json --json
+  --actual .tmp-work/refs/b2/progress-manager/actual.json --json
 "$APK2HAP_BIN" adapt-arkts --src cases/progress-manager/src/store-only \
-  --out ../.refs/b2/progress-manager/ets --ets \
-  --report ../.refs/b2/progress-manager/adapt-report.json --fail-on-residual
-"$APK2HAP_BIN" diff-gate --before cases/progress-manager/src/store-only --after ../.refs/b2/progress-manager/ets --json
+  --out .tmp-work/refs/b2/progress-manager/ets --ets \
+  --report .tmp-work/refs/b2/progress-manager/adapt-report.json --fail-on-residual
+"$APK2HAP_BIN" diff-gate --before cases/progress-manager/src/store-only --after .tmp-work/refs/b2/progress-manager/ets --json
 ```
 
 ## ROI 实测（切片级判据）

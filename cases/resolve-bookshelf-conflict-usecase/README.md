@@ -42,7 +42,7 @@ unresolved ["kotlinx.coroutines.Dispatchers/external","kotlinx.coroutines.withCo
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/resolve-bookshelf-conflict-usecase" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/resolve-bookshelf-conflict-usecase" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
@@ -56,22 +56,22 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt \
-  --out ../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
-  --report ../.refs/b2/resolve-bookshelf-conflict-usecase/closure.json --minimal-closure --json
-node cases/resolve-bookshelf-conflict-usecase/prepare.mjs --refs ../.refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src ../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
-  --main ../.refs/b2/resolve-bookshelf-conflict-usecase/closure-min/Main.kt \
+  --out .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
+  --report .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/closure.json --minimal-closure --json
+node cases/resolve-bookshelf-conflict-usecase/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/closure-min \
+  --main .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/closure-min/Main.kt \
   --manual-extractions cases/resolve-bookshelf-conflict-usecase/manual-extractions.json \
-  --out ../.refs/b2/resolve-bookshelf-conflict-usecase/golden --json
+  --out .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/golden --json
 node --experimental-strip-types cases/resolve-bookshelf-conflict-usecase/src/replay.ts \
-  > ../.refs/b2/resolve-bookshelf-conflict-usecase/actual.json
+  > .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/actual.json
 "$APK2HAP_BIN" verify-fidelity --golden cases/resolve-bookshelf-conflict-usecase/golden.json \
-  --actual ../.refs/b2/resolve-bookshelf-conflict-usecase/actual.json --json
+  --actual .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/actual.json --json
 "$APK2HAP_BIN" adapt-arkts --src cases/resolve-bookshelf-conflict-usecase/src/store-only \
-  --out ../.refs/b2/resolve-bookshelf-conflict-usecase/ets --ets \
-  --report ../.refs/b2/resolve-bookshelf-conflict-usecase/adapt-report.json --fail-on-residual
+  --out .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/ets --ets \
+  --report .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/adapt-report.json --fail-on-residual
 "$APK2HAP_BIN" diff-gate --before cases/resolve-bookshelf-conflict-usecase/src/store-only \
-  --after ../.refs/b2/resolve-bookshelf-conflict-usecase/ets --json
+  --after .tmp-work/refs/b2/resolve-bookshelf-conflict-usecase/ets --json
 ```
 
 ## ROI 实测（切片级判据）

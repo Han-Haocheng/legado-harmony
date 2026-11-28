@@ -35,7 +35,7 @@ S 档切片。上游是 `modules/book` 里的 UMD 解析链（Java，9 文件 / 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 # 全流程（闭包缺失会由 prepare.mjs 自动重建）
-"$APK2HAP_BIN" case --case "<repo>/harmony/cases/umd-reader" --refs "<repo>/.refs" --json
+"$APK2HAP_BIN" case --case "<repo>/harmony/cases/umd-reader" --refs "<repo>/harmony/.tmp-work/refs" --json
 # 只跑保真
 "$APK2HAP_BIN" verify-fidelity \
   --golden <repo>/harmony/cases/umd-reader/golden.json \

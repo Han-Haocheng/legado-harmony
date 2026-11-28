@@ -25,13 +25,13 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，�
 cd <repo>/harmony
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt \
-  --out /mnt/d/Project/legado-with-MD3/.refs/b2/default-manga-reader-session/closure-min \
-  --report /mnt/d/Project/legado-with-MD3/.refs/b2/default-manga-reader-session/closure-min.json --json
+  --out /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/default-manga-reader-session/closure-min \
+  --report /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/default-manga-reader-session/closure-min.json --json
 
 # 1) 全链路（prepare → golden → replay → fidelity → adapt → diff）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/default-manga-reader-session" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/default-manga-reader-session" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 
-node harmony/scripts/gate-harmony-slice.mjs --case default-manga-reader-session --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+node harmony/scripts/gate-harmony-slice.mjs --case default-manga-reader-session --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

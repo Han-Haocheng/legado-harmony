@@ -150,7 +150,7 @@ node cases/js-ts-yoga/run.mjs --stage g3
 # 手工（与 run.mjs 等价）：先修复，再 probe（0/0）
 node cases/js-ts-yoga/arkts-fix.mjs --json
 mkdir -p out/js-ts-yoga/parity
-cp -a /mnt/d/Project/legado-with-MD3/.refs/arkts-check out/js-ts-yoga/parity
+cp -a /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/arkts-check out/js-ts-yoga/parity
 mkdir -p out/js-ts-yoga/parity/entry/src/main/ets/parity/yoga
 cp out/js-ts-yoga/adapt-fixed/yoga/index.ets out/js-ts-yoga/adapt-fixed/yoga/enums.ets \
    out/js-ts-yoga/parity/entry/src/main/ets/parity/yoga/

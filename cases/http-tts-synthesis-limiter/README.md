@@ -59,14 +59,14 @@
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/http-tts-synthesis-limiter" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/http-tts-synthesis-limiter" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 分步
-node cases/http-tts-synthesis-limiter/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+node cases/http-tts-synthesis-limiter/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
 "$APK2HAP_BIN" gen-golden --lang jvm \
-  --src /mnt/d/Project/legado-with-MD3/.refs/b2/http-tts-synthesis-limiter/closure-min \
-  --main /mnt/d/Project/legado-with-MD3/.refs/b2/http-tts-synthesis-limiter/closure-min/Main.kt \
+  --src /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/http-tts-synthesis-limiter/closure-min \
+  --main /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/http-tts-synthesis-limiter/closure-min/Main.kt \
   --manual-extractions cases/http-tts-synthesis-limiter/manual-extractions.json \
   --out out/case/http-tts-synthesis-limiter/golden --json
 node --experimental-strip-types cases/http-tts-synthesis-limiter/src/replay.ts > out/case/http-tts-synthesis-limiter/actual.json

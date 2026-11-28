@@ -44,17 +44,6 @@
 补齐；6–7 属**跨类**（`SettingsRepository` 的其它写入口、`BookExportSettingsRepository`），不计入本类完成度。
 即：本类完成 = writes 绿 + defaults 绿 + 本类缺口（1–5）清空。
 
-## 复现
-
-```
-cd harmony
-PATH="$HOME/.local/bin:$PATH" apk2hap case --case "$PWD/cases/read-settings-repository-writes" \
-  --refs "$PWD/.tmp-work/refs" --json
-```
-
-`prepare.mjs` 干净检出即可自举（读 `<repo>/app` 的上游文件切片），fail-closed：上游缺失 / set 方法数 ≠ 97 / 子集出现 `override` → exit 2。
-`freeze.mjs` 把 `gen-golden` 产物冻结成 case 目录的 `golden.json`（提交物）。
-
 ## 产品接入
 
 | 产品文件 | 对齐关系 |
@@ -64,15 +53,21 @@ PATH="$HOME/.local/bin:$PATH" apk2hap case --case "$PWD/cases/read-settings-repo
 | `harmony/entry/src/main/ets/di/AppModule.ets` | 新增 `readSettingsRepository` 懒装配 getter |
 
 产品侧偏差（实现形态，不是语义改动）：上游 `suspend` → `Promise`；上游 `Map<String,String>` → ArkTS `Map`；键由 `PreferKey` 常量改为字面量（值逐字一致，golden 已钉住）。
+
 ## 复现
 
+> 唯一命令块：cwd 必须是 `<repo>/harmony`；`--refs` 指热路径 `harmony/.tmp-work/refs`（相对写法 `$PWD/.tmp-work/refs`）。
+
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI；也可 PATH="$HOME/.local/bin:$PATH" 后直接调 apk2hap
 cd /mnt/d/Project/legado-with-MD3/harmony
-node cases/read-settings-repository-writes/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-settings-repository-writes" --refs /mnt/d/Project/legado-with-MD3/.refs --json
-node harmony/scripts/gate-harmony-slice.mjs --case read-settings-repository-writes --refs /mnt/d/Project/legado-with-MD3/.refs --json   # 一键门禁（conventions + case.ts + adapt）
+node cases/read-settings-repository-writes/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-settings-repository-writes" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
+node harmony/scripts/gate-harmony-slice.mjs --case read-settings-repository-writes --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
+
+`prepare.mjs` 干净检出即可自举（读 `<repo>/app` 的上游文件切片），fail-closed：上游缺失 / set 方法数 ≠ 97 / 子集出现 `override` → exit 2。
+`freeze.mjs` 把 `gen-golden` 产物冻结成 case 目录的 `golden.json`（提交物）。
 
 ## 固定产物（sha256）
 

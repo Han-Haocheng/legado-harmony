@@ -38,7 +38,7 @@ case 的 stub 文件。
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-aloud-audio-store" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-aloud-audio-store" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
@@ -52,23 +52,23 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/help/readaloud/playback/ReadAloudAudioStore.kt \
-  --out ../.refs/b2/read-aloud-audio-store/closure-min \
-  --report ../.refs/b2/read-aloud-audio-store/closure.json --minimal-closure --json
+  --out .tmp-work/refs/b2/read-aloud-audio-store/closure-min \
+  --report .tmp-work/refs/b2/read-aloud-audio-store/closure.json --minimal-closure --json
 # 3b：删掉 closure-min/tools
-node cases/read-aloud-audio-store/prepare.mjs --refs ../.refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src ../.refs/b2/read-aloud-audio-store/closure-min \
-  --main ../.refs/b2/read-aloud-audio-store/closure-min/Main.kt \
+node cases/read-aloud-audio-store/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b2/read-aloud-audio-store/closure-min \
+  --main .tmp-work/refs/b2/read-aloud-audio-store/closure-min/Main.kt \
   --manual-extractions cases/read-aloud-audio-store/manual-extractions.json \
-  --out ../.refs/b2/read-aloud-audio-store/golden --json
+  --out .tmp-work/refs/b2/read-aloud-audio-store/golden --json
 node --experimental-strip-types cases/read-aloud-audio-store/src/replay.ts \
-  > ../.refs/b2/read-aloud-audio-store/actual.json
+  > .tmp-work/refs/b2/read-aloud-audio-store/actual.json
 "$APK2HAP_BIN" verify-fidelity --golden cases/read-aloud-audio-store/golden.json \
-  --actual ../.refs/b2/read-aloud-audio-store/actual.json --json
+  --actual .tmp-work/refs/b2/read-aloud-audio-store/actual.json --json
 "$APK2HAP_BIN" adapt-arkts --src cases/read-aloud-audio-store/src/store-only \
-  --out ../.refs/b2/read-aloud-audio-store/ets --ets \
-  --report ../.refs/b2/read-aloud-audio-store/adapt-report.json --fail-on-residual
+  --out .tmp-work/refs/b2/read-aloud-audio-store/ets --ets \
+  --report .tmp-work/refs/b2/read-aloud-audio-store/adapt-report.json --fail-on-residual
 "$APK2HAP_BIN" diff-gate --before cases/read-aloud-audio-store/src/store-only \
-  --after ../.refs/b2/read-aloud-audio-store/ets --json
+  --after .tmp-work/refs/b2/read-aloud-audio-store/ets --json
 ```
 
 ## ROI 实测（切片级判据）

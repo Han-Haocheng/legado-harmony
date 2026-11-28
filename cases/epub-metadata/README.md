@@ -108,8 +108,8 @@ node harmony/scripts/gate-harmony-slice.mjs --case epub-metadata --refs <refs> -
 > 并因缺少 `cases/epub-metadata/golden.json` 让 fidelity 失败。
 > 复算一致性：`prepare.mjs` 从库内上游源码重现同一份 9 文件闭包，重跑 `gen-golden` 产出的 `golden.json`
 > sha256 与入库值逐字节一致（`0806cfcd…`）。
-> 本机 `.refs` 对子代理只读，本次实际用的是可写副本
-> `harmony/.tmp-work/epub-metadata/refs`（`--refs` 实测参数），闭包落在其下 `epub-metadata/closure`。
+> refs 是可再生 scratch：热路径 `harmony/.tmp-work/refs`（仓库根 `.refs` 已清到只剩 `m1/`，且对子代理只读）。
+> 本 case 实测用的是可写副本 `harmony/.tmp-work/epub-metadata/refs`（`--refs` 实测参数），闭包落在其下 `epub-metadata/closure`。
 
 ## 踩过的坑（都已固化进 prepare / harness / replay）
 

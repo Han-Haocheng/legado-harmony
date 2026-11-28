@@ -52,9 +52,13 @@
 
 ## ① 统计汇总
 
+> **本表止于 2026-11-23 的 26 条**：之后新增的切片**未登记**，条目数、场景数与断言数需体检后重算，
+> 本表数字不得直接当现状引用。实测（2026-11-28）：`cases/*/case.json` 现有 **50** 个，其中含
+> `js-ts`/`js-ts-yoga`/`legado` 三个非 JVM 案例与在制项，与表内 26 条并非同一口径；差额条目待体检。
+
 | 指标 | 值 | 来源 |
 |---|---|---|
-| 登记 case 数 | **26** | `cases/*/case.json` |
+| 登记 case 数 | **26**（登记时点；现状待重算） | `cases/*/case.json` |
 | 总场景数 | **318** | 各 `golden.json` 的 `length` |
 | 总断言项数 | **551** | 各 `golden.json` 的 `pages.length` 求和 |
 | 全 PASS | **26/26** | `case.ts --json` 的 `pass=true` |
@@ -72,6 +76,10 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 "$APK2HAP_BIN" case --case "<repo>/harmony/cases/<id>" --refs "<repo>/harmony/.tmp-work/refs" --timeout 180000 --json
 ```
 
+> **refs 是可再生 scratch，不入库**：热路径是 `<repo>/harmony/.tmp-work/refs`（本机即
+> `/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs`，可写）；仓库根 `/.refs` 已清到只剩 `m1/`
+> 闭包，**只读、不要当写目标**。本文件与各 case README 的命令一律指向热路径。
+
 实测汇总：26 条 case.ts 退出码全为 0，counts 全为 `{fail:0, warn:0, skip:0}`（23 条 `pass=5`、3 条 `pass=6`）。
 
 本轮复核另抽样实测 3 条（不做全量重跑，避免与并行编译抢资源）：`ai-task-manager` `pass=true` `{pass:5}`、
@@ -88,11 +96,11 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 2. L6b 类门禁（lint / reachability / build）全绿只说明「能编译、能装」，不得反推 L6a 行为等价；本表 fidelity 一列才是等价证据。
 3. 本表不含真机、真实网络、真实 Room SQL、真实 SAF/文件落盘、真并发/取消的验证结论。
 
-## ③ 已知阻塞（未进 `cases/`，只有 `.refs/b2` 闭包产物）
+## ③ 已知阻塞（未进 `cases/`，只有 refs scratch `.tmp-work/refs/b2` 里的闭包产物）
 
 | 切片 | 阻塞现状（证据） |
 |---|---|
-| `save-marking-usecase` | `closure-min.json`：**19 文件 / 2183 行**（include 7 / 808 行，coupled 12 / 1375 行 = 63%），耦合面是 8 个 rule 实体 + `BookMarking`/`BookMarkingGateway` + `FileDocExtensions`(439)/`UriExtensions`(360)/`StringExtensions`(209)；`.refs/b2/save-marking-usecase` 下**无 case 目录、无 golden、无 harness** → 未进入 L2a。入口 `SaveMarkingUseCase.kt` 仅 147 行，stub 面（含 gson/MessageDigest/Mac/Uuid）大于转写面 |
+| `save-marking-usecase` | `closure-min.json`：**19 文件 / 2183 行**（include 7 / 808 行，coupled 12 / 1375 行 = 63%），耦合面是 8 个 rule 实体 + `BookMarking`/`BookMarkingGateway` + `FileDocExtensions`(439)/`UriExtensions`(360)/`StringExtensions`(209)；`.tmp-work/refs/b2/save-marking-usecase` 下**无 case 目录、无 golden、无 harness** → 未进入 L2a。入口 `SaveMarkingUseCase.kt` 仅 147 行，stub 面（含 gson/MessageDigest/Mac/Uuid）大于转写面 |
 | `ai-image-repository` | `closure-min.json`：**20 文件 / 2720 行**（include 9 / 1182 行，coupled 11 / 1538 行），外部面为 okhttp3 全家（`Response`/`MediaType`/`RequestBody`/`Headers`）、`java.util.Base64`、`suspendCancellableCoroutine`，另有 `AiModels`(480)/`StrResponse`(89)/`GsonExtensions`(234)；**无 golden / harness**，未进 L2a |
 | `book-source-repository` | `closure-min.json`：**18 文件 / 6155 行**，coupled **15 / 5748 行（93%）**——`ReadBook`(2196)、`AppDatabase`(489)、`BookSourceDao`(419)、`BookSource`(334)、`BaseSource`(352)、`AudioPlay`(481)、`NetworkUtils`(304)；include 仅 3 文件 / 407 行。触 Room/DAO/数据库/播放器，边界比重过高，**无 golden / harness**，未进 L2a |
 
