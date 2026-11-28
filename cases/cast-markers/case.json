@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "cast-markers",
+  "title": "多角色朗读标记与偏移（S 档切片：2 文件闭包 / 第一层 1:1，含标记抹除与引擎下标还原）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs 自举重建（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt --out ${refs}/b2/cast-markers/closure-min --report ${refs}/b2/cast-markers/closure.json；缩根成立依据是 include 2 文件（CastMarkers.kt 267 行 + CastSyntax.kt 108 行 = includeLoc 375）、unresolved 0、boundaries 0、manualExtractions 0；prepare 对「闭包缺期望文件 / 出现 kind=internal / 混进 tools/ 路径」fail-closed"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包自举 + harness 就位（闭包保持干净）",
+      "argv": [
+        "node",
+        "cases/cast-markers/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（16 场景 / 210 项）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b2/cast-markers/closure-min",
+        "--main",
+        "${refs}/b2/cast-markers/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/cast-markers/manual-extractions.json",
+        "--out",
+        "out/case/cast-markers/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 16 场景 / 210 项",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/cast-markers/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/cast-markers/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（210/210 项、16/16 场景）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/cast-markers/golden.json",
+        "--actual",
+        "out/case/cast-markers/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/cast-markers/src/store-only",
+        "--out",
+        "out/case/cast-markers/ets",
+        "--ets",
+        "--report",
+        "out/case/cast-markers/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

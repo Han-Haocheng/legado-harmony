@@ -1,0 +1,63 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+
+const args = process.argv.slice(2);
+function arg(name, fallback) {
+  const i = args.indexOf("--" + name);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+}
+
+const refs = arg("refs", process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const repo = arg("repo", "/mnt/d/Project/legado-with-MD3");
+
+// 闭包 = extract-closure 实测的 3 文件（MediaTypes.java + MediaType.java + util/StringUtil.java，
+// includeLoc 480 / coupledLoc 0 / manualExtractions 0 / unresolved 只有 java.util·java.io）。
+const entries = [
+  "modules/book/src/main/java/me/ag2s/epublib/domain/MediaTypes.java",
+  "modules/book/src/main/java/me/ag2s/epublib/domain/MediaType.java",
+  "modules/book/src/main/java/me/ag2s/epublib/util/StringUtil.java",
+];
+
+const caseDir = resolve(import.meta.dirname, ".");
+const refsRoot = resolve(refs);
+const closure = resolve(refsRoot, "epub-media-types/closure");
+
+// 删除前先确认目标就是本次要重建的闭包目录（防止 --refs 误传导致删错树）。
+if (!closure.startsWith(refsRoot + "/") || !closure.endsWith("/epub-media-types/closure")) {
+  console.error("prepare: 闭包路径不在 refs 下或不含 epub-media-types/closure: " + closure);
+  process.exit(2);
+}
+
+// 闭包必须干净：stub 只经 --manual-extractions 内联 content 落到 .src-manual，
+// 留在闭包里会被 gen-golden 判成「与真实源码冲突」而 fail-closed（exit 2）。
+rmSync(closure, { recursive: true, force: true });
+
+const lines = {};
+for (const entry of entries) {
+  const upstream = resolve(repo, entry);
+  if (!existsSync(upstream)) {
+    console.error("prepare: 上游入口不存在：" + upstream);
+    process.exit(2);
+  }
+  const target = resolve(closure, entry);
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(upstream, target);
+  lines[entry] = readFileSync(upstream, "utf8").split("\n").length;
+}
+
+copyFileSync(resolve(caseDir, "harness/Main.java"), resolve(closure, "Main.java"));
+
+// adapt-arkts 只吃转写主体：replay.ts 会被算成 inline-object-type 假红，故单独放 store-only/。
+mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
+copyFileSync(resolve(caseDir, "src/mediaTypes.ts"), resolve(caseDir, "src/store-only/mediaTypes.ts"));
+
+console.log(JSON.stringify({
+  ok: true,
+  refs: refsRoot,
+  closure,
+  files: entries.length,
+  upstreamLines: lines,
+  harness: "Main.java",
+  stubsInClosure: false,
+  storeOnly: true,
+}));

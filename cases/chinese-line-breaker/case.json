@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "chinese-line-breaker",
+  "title": "中文断行核心（S 档切片：1 文件闭包 / 第三层渲染核心 1:1 转写）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs 自举重建（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt --out ${refs}/b3/chinese-line-breaker/closure-min --report ${refs}/b3/chinese-line-breaker/closure.json；缩根成立依据是 closureMode=minimal、files=1、unresolved=0，prepare 对这三条 fail-closed；manualExtractions=0（无桩），闭包内无 tools/ 路径"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包自举 + 干净）",
+      "argv": [
+        "node",
+        "cases/chinese-line-breaker/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（19 场景）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b3/chinese-line-breaker/closure-min",
+        "--main",
+        "${refs}/b3/chinese-line-breaker/closure-min/Main.kt",
+        "--out",
+        "out/case/chinese-line-breaker/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 19 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/chinese-line-breaker/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/chinese-line-breaker/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（205/205 项、19/19 场景）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/chinese-line-breaker/golden.json",
+        "--actual",
+        "out/case/chinese-line-breaker/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/chinese-line-breaker/src/store-only",
+        "--out",
+        "out/case/chinese-line-breaker/ets",
+        "--ets",
+        "--report",
+        "out/case/chinese-line-breaker/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
