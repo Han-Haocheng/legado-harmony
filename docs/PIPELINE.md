@@ -3,25 +3,26 @@
 本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**（视图侧不是翻译任务，见「视图侧不走本流水线」）。
 任何任务书都必须引用本文件；验收时逐条核对，缺一项不通过。
 
-工具位置：`tools/arkts-port/`（仓库内，随仓库提供）。
+工具位置：**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0；入口 `~/.local/bin/apk2hap` 或在 `PATH` 上）。
+仓内不再有工具副本，也没有 `tools/arkts-port` 兼容链接。
 
 ```bash
-export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
+apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等一律写成 `apk2hap <子命令>`
 ```
 
 ## 九阶段
 
 | # | 阶段 | 命令 | 通过标准 |
 |---|---|---|---|
-| 1 | 耦合分析 | `analyze-coupling.ts --root <dir> --json` | 得到可转写比例与 verdict |
-| 2 | 闭包抽取 | `extract-closure.ts --root . --entry <kt> --out <dir> --force` | 产出闭包与 boundary 清单 |
-| 3 | 边界分诊 | `triage-boundary.ts --root <dir> --top 8` | 确认该文件值得转（非 UI、依赖窄） |
-| 4 | 转换评估 | `assess-conversion.ts --root <dir> --lang jvm --out /tmp/x --json` | 明确 automated/semi/manual 占比 |
-| 5 | 生成 golden | `gen-golden.ts --lang jvm --src <dir> --main Main.kt --out <dir>` | **双跑逐字节一致**，退出码 0 |
+| 1 | 耦合分析 | `apk2hap analyze-coupling --root <dir> --json` | 得到可转写比例与 verdict |
+| 2 | 闭包抽取 | `apk2hap extract-closure --root . --entry <kt> --out <dir> --force` | 产出闭包与 boundary 清单 |
+| 3 | 边界分诊 | `apk2hap triage-boundary --root <dir> --top 8` | 确认该文件值得转（非 UI、依赖窄） |
+| 4 | 转换评估 | `apk2hap assess-conversion --root <dir> --lang jvm --out /tmp/x --json` | 明确 automated/semi/manual 占比 |
+| 5 | 生成 golden | `apk2hap gen-golden --lang jvm --src <dir> --main Main.kt --out <dir>` | **双跑逐字节一致**，退出码 0 |
 | 6 | 语义翻译 | （agent 逐行翻译，同分支顺序、同正则字面量） | TS 与 Kotlin 结构一一对应 |
-| 7 | 保真度 | `verify-fidelity.ts --golden a.json --actual b.json` | **100%**，且不是 `NO_ITEMS` |
-| 8 | ArkTS 适配 | `adapt-arkts.ts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
-| 9 | 可达性 | `reachability-probe.ts --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
+| 7 | 保真度 | `apk2hap verify-fidelity --golden a.json --actual b.json` | **100%**，且不是 `NO_ITEMS` |
+| 8 | ArkTS 适配 | `apk2hap adapt-arkts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
+| 9 | 可达性 | `apk2hap reachability-probe --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
 
 ## 视图侧不走本流水线
 

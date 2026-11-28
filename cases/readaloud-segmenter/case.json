@@ -40,8 +40,8 @@
       "name": "golden",
       "title": "golden 稳定（16 场景）",
       "argv": [
-        "node",
-        "cli/gen-golden.ts",
+        "apk2hap",
+        "gen-golden",
         "--lang",
         "jvm",
         "--src",
@@ -73,8 +73,8 @@
       "name": "fidelity",
       "title": "保真（项/场景两数见 README）",
       "argv": [
-        "node",
-        "cli/verify-fidelity.ts",
+        "apk2hap",
+        "verify-fidelity",
         "--golden",
         "cases/readaloud-segmenter/golden.json",
         "--actual",
@@ -90,8 +90,8 @@
       "name": "adapt",
       "title": "适配残留 0",
       "argv": [
-        "node",
-        "cli/adapt-arkts.ts",
+        "apk2hap",
+        "adapt-arkts",
         "--src",
         "cases/readaloud-segmenter/src/store-only",
         "--out",

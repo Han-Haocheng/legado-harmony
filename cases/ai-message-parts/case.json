@@ -63,8 +63,8 @@
       "name": "fidelity",
       "title": "保真 100%（11/11）",
       "argv": [
-        "node",
-        "cli/verify-fidelity.ts",
+        "apk2hap",
+        "verify-fidelity",
         "--golden",
         "cases/ai-message-parts/golden.json",
         "--actual",
@@ -80,8 +80,8 @@
       "name": "adapt",
       "title": "适配残留 0",
       "argv": [
-        "node",
-        "cli/adapt-arkts.ts",
+        "apk2hap",
+        "adapt-arkts",
         "--src",
         "cases/ai-message-parts/src/store-only",
         "--out",

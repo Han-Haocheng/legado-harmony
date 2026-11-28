@@ -39,8 +39,8 @@
       "name": "golden",
       "title": "golden 稳定（13 场景 / 34 项）",
       "argv": [
-        "node",
-        "cli/gen-golden.ts",
+        "apk2hap",
+        "gen-golden",
         "--lang",
         "jvm",
         "--src",
@@ -73,8 +73,8 @@
       "name": "fidelity",
       "title": "保真 100%（34/34）",
       "argv": [
-        "node",
-        "cli/verify-fidelity.ts",
+        "apk2hap",
+        "verify-fidelity",
         "--golden",
         "cases/check-book-content-quality-usecase/golden.json",
         "--actual",
@@ -95,8 +95,8 @@
       "name": "adapt",
       "title": "适配残留 0",
       "argv": [
-        "node",
-        "cli/adapt-arkts.ts",
+        "apk2hap",
+        "adapt-arkts",
         "--src",
         "cases/check-book-content-quality-usecase/src/store-only",
         "--out",
@@ -115,8 +115,8 @@
       "name": "diff",
       "title": "类型层漂移 0",
       "argv": [
-        "node",
-        "cli/diff-gate.ts",
+        "apk2hap",
+        "diff-gate",
         "--before",
         "cases/check-book-content-quality-usecase/src/store-only",
         "--after",

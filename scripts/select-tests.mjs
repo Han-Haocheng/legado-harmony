@@ -115,7 +115,7 @@ function collectChanged(base) {
       if (raw.length < 4 || !raw.startsWith('??')) continue
       const rest = raw.slice(3).trim().replace(/^"|"$/g, '')
       if (rest === '') continue
-      if (rest.startsWith('harmony/apk2hap-tool/') || rest.startsWith('harmony/.tmp-work/') || rest.startsWith('.refs/')) continue
+      if (rest.startsWith('harmony/.tmp-work/') || rest.startsWith('.refs/')) continue
       if (rest.endsWith('/')) {
         // 未跟踪目录：展开成文件，避免只拿到目录名漏匹配
         const abs = join(REPO_ROOT, rest)
@@ -131,7 +131,7 @@ function collectChanged(base) {
           }
         }
       } else {
-        if (rest.startsWith('harmony/apk2hap-tool/') || rest.startsWith('harmony/.tmp-work/') || rest.startsWith('.refs/')) continue
+        if (rest.startsWith('harmony/.tmp-work/') || rest.startsWith('.refs/')) continue
         paths.add(toPosix(rest))
       }
     }

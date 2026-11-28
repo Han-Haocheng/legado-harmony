@@ -40,8 +40,8 @@
       "name": "golden",
       "title": "golden 稳定（纯 Java 闭包走 javac；9 场景 / 368 项，两次逐字节一致）",
       "argv": [
-        "node",
-        "cli/gen-golden.ts",
+        "apk2hap",
+        "gen-golden",
         "--lang",
         "jvm",
         "--src",
@@ -75,8 +75,8 @@
       "name": "fidelity",
       "title": "保真 100%（368/368 项、9/9 场景、0 MISSING）",
       "argv": [
-        "node",
-        "cli/verify-fidelity.ts",
+        "apk2hap",
+        "verify-fidelity",
         "--golden",
         "cases/epub-media-types/golden.json",
         "--actual",
@@ -98,8 +98,8 @@
       "name": "adapt",
       "title": "适配残留 0（只喂 src/store-only）",
       "argv": [
-        "node",
-        "cli/adapt-arkts.ts",
+        "apk2hap",
+        "adapt-arkts",
         "--src",
         "cases/epub-media-types/src/store-only",
         "--out",

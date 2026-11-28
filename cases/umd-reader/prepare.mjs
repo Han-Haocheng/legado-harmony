@@ -17,7 +17,8 @@ const refsIdx = args.indexOf("--refs");
 const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
 const caseDir = resolve(dirname(fileURLToPath(import.meta.url)));
 const repoRoot = resolve(caseDir, "../../..");
-const toolDir = resolve(repoRoot, "harmony/tools/apk2hap");
+const APK2HAP_BIN = process.env.APK2HAP_BIN ?? resolve(process.env.HOME ?? "", ".local/bin/apk2hap");
+if (!existsSync(APK2HAP_BIN)) { console.error("prepare: 找不到 apk2hap CLI：" + APK2HAP_BIN + "（安装 npm i -g apk2hap-cli，或设 APK2HAP_BIN）"); process.exit(2); }
 const closure = resolve(refs, "umd-reader/closure");
 const entryRel = "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java";
 const entryAbs = resolve(closure, entryRel);
@@ -28,16 +29,16 @@ mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
 // ---- 1. 闭包：缺失则按同一入口重建（extract-closure 的 --out 必须在可写目录）----
 if (!existsSync(entryAbs)) {
   const out = spawnSync(
-    "node",
+    APK2HAP_BIN,
     [
-      resolve(toolDir, "cli/extract-closure.ts"),
+      "extract-closure",
       "--root", repoRoot,
       "--entry", entryRel,
       "--out", closure,
       "--allow-out-in-root",
       "--json",
     ],
-    { cwd: toolDir, encoding: "utf8" },
+    { cwd: repoRoot, encoding: "utf8" },
   );
   if (out.status !== 0) {
     console.error("extract-closure 失败：" + String(out.status) + "\n" + String(out.stderr).slice(-2000));

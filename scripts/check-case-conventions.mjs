@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-case-conventions.mjs — 只读检查 tools/arkts-port/cases/ 下切片 case 的产物口径。
+ * check-case-conventions.mjs — 只读检查 harmony/cases/ 下切片 case 的产物口径。
  *
  * 背景：cases/ 下 28 个切片的 case.json / README 口径不统一，门禁无法批量跑。
  * harmony/docs/facts/gate-matrix.md「发现的 5 条口径/措辞差异」记了 5 类差异
@@ -17,12 +17,12 @@
  *    "summary":{"cases":n,"violations":m,"warnings":w,"rules":{"<rule>":命中数}}}
  *
  * ## 路径基准（判据出处）
- * - 复现命令的工作目录是 tools/arkts-port（cases/README.md「逐条实测命令（可复算）」以
- *   cd tools/arkts-port 为前提），因此 case.json 的 argv 与 README 命令块里的相对路径一律相对
+ * - 复现命令的工作目录是 harmony 仓根（工具已改为全局 CLI apk2hap，cases/README.md「逐条实测命令」以
+ *   cd harmony 为前提），因此 case.json 的 argv 与 README 命令块里的相对路径一律相对
  *   PORT_ROOT 解析；refs 占位符（美元符号 + 花括号 refs）展开为 --refs（默认 <repo>/.refs，
  *   PIPELINE.md 硬性规则 4 约定的可写证据位置）。
  * - 允许根 = case 目录 ∪ refs 根 ∪ PORT_ROOT ∪ PORT_ROOT/out ∪ 仓库根。PORT_ROOT 计入允许根，是因为 cli/*.ts、
- *   cases/<id>/*、out/ 三类路径都以它为准（tools/arkts-port/AGENTS.md §2：out/ 是不入库的产出目录）。
+ *   cases/<id>/*、out/ 三类路径都以它为准（out/ 是不入库的产出目录）。
  * - 在此之上另加「产物必须 case 隔离」：--out/--actual/--report/stdoutFile 落点必须含本 case id 路径段，
  *   否则两个切片并行跑门禁会互相覆盖（28/28 切片当前都是 out/case/<id>/... 或 cases/<id>/...）。
  *
@@ -41,7 +41,7 @@
  *   三条在「全量扫描」与「--case <id>」下一致生效：--case 指向非切片时按跳过处理（exit 0，
  *   记入 summary.skipped），否则 gate-harmony-slice 在 --case / HARMONY_SLICE_ALL=1 下会被假红。
  *
- * 证据真身：切片语料入库在 harmony/cases（tools/arkts-port/cases 只是指向它的相对符号链接，
+ * 证据真身：切片语料入库在 harmony/cases（工具为全局 CLI，仓内已无 cases 兼容链接，
  * 由 harmony/scripts/link-cases.sh 重建）。本脚本扫/读一律以真身为准。
  * 环境逃生门：HARMONY_CASES_DIR 覆盖 cases 根（相对仓库根），默认 harmony/cases；
  * ARKTS_PORT_CASES_ROOT 保留给变异自测（在 /tmp 造假 case 目录），优先级低于 HARMONY_CASES_DIR。
@@ -52,7 +52,8 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..');
-const PORT_ROOT = resolve(process.env.ARKTS_PORT || join(REPO_ROOT, 'tools', 'arkts-port'));
+// 工具已改为全局 CLI（apk2hap）：不再有仓内 PORT_ROOT，工作目录口径改为 harmony 仓根。
+const PORT_ROOT = resolve(join(REPO_ROOT, 'harmony'));
 const CASES_ROOT = resolve(
   process.env.HARMONY_CASES_DIR
     ? (isAbsolute(process.env.HARMONY_CASES_DIR) ? process.env.HARMONY_CASES_DIR : join(REPO_ROOT, process.env.HARMONY_CASES_DIR))

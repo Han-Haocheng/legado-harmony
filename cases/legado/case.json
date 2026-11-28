@@ -57,8 +57,8 @@
       "name": "fidelity",
       "title": "保真 100%（62/62）",
       "argv": [
-        "node",
-        "cli/verify-fidelity.ts",
+        "apk2hap",
+        "verify-fidelity",
         "--golden",
         "cases/legado/golden.json",
         "--actual",
@@ -79,8 +79,8 @@
       "name": "golden",
       "title": "golden 稳定（可选）",
       "argv": [
-        "node",
-        "cli/gen-golden.ts",
+        "apk2hap",
+        "gen-golden",
         "--lang",
         "jvm",
         "--src",
@@ -105,8 +105,8 @@
       "name": "adapt",
       "title": "codemod 43/41/9/9/7（可选）",
       "argv": [
-        "node",
-        "cli/adapt-arkts.ts",
+        "apk2hap",
+        "adapt-arkts",
         "--src",
         "${refs}/arkts-adapt-baseline",
         "--out",
@@ -120,8 +120,8 @@
       "name": "diff",
       "title": "needs-review 0（可选）",
       "argv": [
-        "node",
-        "cli/diff-gate.ts",
+        "apk2hap",
+        "diff-gate",
         "--before",
         "${refs}/arkts-adapt-baseline",
         "--after",

@@ -17,7 +17,8 @@ const refsIdx = args.indexOf("--refs");
 const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
 const caseDir = resolve(import.meta.dirname, ".");
 const repoRoot = resolve(caseDir, "../../..");
-const toolDir = resolve(repoRoot, "harmony/tools/apk2hap");
+const APK2HAP_BIN = process.env.APK2HAP_BIN ?? resolve(process.env.HOME ?? "", ".local/bin/apk2hap");
+if (!existsSync(APK2HAP_BIN)) { console.error("prepare: 找不到 apk2hap CLI：" + APK2HAP_BIN + "（安装 npm i -g apk2hap-cli，或设 APK2HAP_BIN）"); process.exit(2); }
 const appRoot = resolve(repoRoot, "app");
 const closure = resolve(refs, "b1/reader-paginator/closure-min");
 const closureReport = resolve(refs, "b1/reader-paginator/closure.json");
@@ -37,14 +38,14 @@ if (!existsSync(resolve(closure, entryRel))) {
     fail("上游源码缺失：" + appRoot + "（本 case 需要 <repo>/app 的上游 Kotlin 树）");
   }
   mkdirSync(dirname(closure), { recursive: true });
-  const bootstrap = spawnSync("node", [
-    "cli/extract-closure.ts",
+  const bootstrap = spawnSync(APK2HAP_BIN, [
+    "extract-closure",
     "--root", appRoot,
     "--entry", entryRel,
     "--out", closure,
     "--report", closureReport,
     "--json",
-  ], { cwd: toolDir, encoding: "utf8" });
+  ], { cwd: repoRoot, encoding: "utf8" });
   if (bootstrap.status !== 0) {
     fail("extract-closure 自举失败：rc=" + bootstrap.status + "\n" + (bootstrap.stdout ?? "") + (bootstrap.stderr ?? ""));
   }

@@ -19,9 +19,9 @@ REFS="$1"
 # pwd -P：cases/ 是指向 harmony/cases 的符号链接，必须取物理路径再上溯仓库根
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 REPO_ROOT="$(cd "$HERE/../../.." && pwd)"
-PORT_ROOT="$REPO_ROOT/harmony/tools/apk2hap"
+OUT_ROOT="$REPO_ROOT/harmony"
 CLOSURE="$REFS/b2/$CASE_ID/closure-min"
-BIN="$PORT_ROOT/out/case/$CASE_ID/bin"
+BIN="$OUT_ROOT/out/case/$CASE_ID/bin"
 
 if [ ! -x "$BIN/kotlinc" ] || [ ! -f "$BIN/deps.cp" ]; then
   echo "$CASE_ID: 缺 PATH shim（$BIN）——先跑 prepare 阶段" >&2
@@ -33,8 +33,8 @@ if [ ! -f "$CLOSURE/Main.kt" ]; then
 fi
 
 export PATH="$BIN:$PATH"
-cd "$PORT_ROOT"
-exec node cli/gen-golden.ts --lang jvm \
+cd "$OUT_ROOT"
+exec "${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}" gen-golden --lang jvm \
   --src "$CLOSURE" \
   --main "$CLOSURE/Main.kt" \
   --out "out/case/$CASE_ID/golden" \

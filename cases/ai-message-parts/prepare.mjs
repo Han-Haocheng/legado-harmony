@@ -26,7 +26,11 @@ const ANNOTATION_HINT = "1.10.0";
 
 const caseDir = resolve(import.meta.dirname, ".");
 const repoRoot = resolve(caseDir, "..", "..", "..");
-const portRoot = resolve(repoRoot, "harmony", "tools", "apk2hap");
+const APK2HAP_BIN = process.env.APK2HAP_BIN ?? resolve(process.env.HOME ?? "", ".local/bin/apk2hap");
+if (!existsSync(APK2HAP_BIN)) {
+  console.error("prepare(" + CASE_ID + "): 找不到 apk2hap CLI：" + APK2HAP_BIN + "（安装 npm i -g apk2hap-cli，或设 APK2HAP_BIN）");
+  process.exit(2);
+}
 
 function fail(message) {
   console.error("prepare(" + CASE_ID + "): " + message);
@@ -49,19 +53,19 @@ const entryAbs = join(closure, ENTRY_REL);
 if (!existsSync(entryAbs)) {
   mkdirSync(dirname(closure), { recursive: true });
   const extract = spawnSync(
-    process.execPath,
+    APK2HAP_BIN,
     [
-      join(portRoot, "cli", "extract-closure.ts"),
+      "extract-closure",
       "--root", join(repoRoot, "app"),
       "--entry", ENTRY_REL,
       "--out", closure,
       "--report", join(refs, "logs", CASE_ID, "closure.json"),
       "--json",
     ],
-    { cwd: portRoot, encoding: "utf8" },
+    { cwd: repoRoot, encoding: "utf8" },
   );
   if (extract.status !== 0) {
-    const tail = (extract.stderr === null ? "" : extract.stderr).trim().split("\n").slice(-4).join(" | ");
+    const tail = String(extract.stderr ?? extract.error?.message ?? "").trim().split("\n").slice(-4).join(" | ");
     fail("闭包自举失败（extract-closure exit " + String(extract.status) + "）：" + tail);
   }
   if (!existsSync(entryAbs)) fail("闭包自举后仍缺入口文件：" + entryAbs);
@@ -124,7 +128,7 @@ for (const candidate of pluginCandidates) {
 if (pluginJar === null) fail("缺 kotlinx-serialization 编译器插件（" + pluginCandidates.join(" / ") + "）");
 
 const deps = [jsonJar, coreJar, annotationJar].join(":");
-const binDir = join(portRoot, "out", "case", CASE_ID, "bin");
+const binDir = join(repoRoot, "harmony", "out", "case", CASE_ID, "bin");
 mkdirSync(binDir, { recursive: true });
 writeFileSync(join(binDir, "deps.cp"), deps + "\n");
 

@@ -7,13 +7,10 @@
 #   harmony/agents/skills/<name>/    移植技能（DSH 技能目录读取）
 #   harmony/scripts/                 门禁脚本
 # 本地副本（不入库）：
-#   harmony/tools/apk2hap            apk2hap 工具本体
 #
 # 链接（本地，已由 .git/info/exclude 排除）：
-#   tools/arkts-port                 -> ../harmony/tools/apk2hap
 #   .agents/gates/<gate>.json        -> ../../harmony/agents/gates/<gate>.json
 #   .agents/skills/<name>/<file>     -> ../../../harmony/agents/skills/<name>/<file>
-#   harmony/tools/apk2hap/cases      -> ../../cases
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -31,13 +28,8 @@ link() { # $1=链接路径 $2=相对目标
   if [ -e "$1" ]; then made=$((made+1)); else echo "BROKEN $1 -> $2"; fail=1; fi
 }
 
-# 1) 工具本体
-if [ -d harmony/tools/apk2hap ]; then
-  link tools/arkts-port ../harmony/tools/apk2hap
-  link harmony/tools/apk2hap/cases ../../cases
-else
-  echo "MISS  harmony/tools/apk2hap 不存在（本地副本不入库，需手动放置 apk2hap 源码）"; fail=1
-fi
+# 1) 工具：全局 CLI（apk2hap），仓内没有工具副本，也没有 tools/arkts-port 与 harmony/tools/apk2hap，
+#    这里不再造任何工具链接（2026-11-28 换代）。
 
 # 2) 门禁注册
 shopt -s nullglob

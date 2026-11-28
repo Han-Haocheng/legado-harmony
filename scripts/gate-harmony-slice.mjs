@@ -10,13 +10,13 @@
  *   a) conventions —— 若 harmony/scripts/check-case-conventions.mjs 存在：
  *        node <该脚本> --case <id> --json，退出码必须为 0。
  *        该脚本不存在时降级 WARN —— 这是唯一允许降级的步骤（文件由并行子代理产出）。
- *   b) case.ts —— node cli/case.ts --case <id> --refs <refs> --json --timeout <ms>
+ *   b) case —— apk2hap case --case cases/<id> --refs <refs> --json --timeout <ms>（cwd=harmony 仓根）
  *        要求：退出码 0、报告 pass === true、counts.fail === 0、counts.skip === 0。
  *   c) adapt —— 仅当 cases/<id>/src/store-only/ 存在：
- *        node cli/adapt-arkts.ts --src <store-only> --out <tmp> --ets --fail-on-residual
+ *        apk2hap adapt-arkts --src <store-only> --out <tmp> --ets --fail-on-residual
  *        要求退出码 0。
  *        注：README / PIPELINE 里写的 "adapt-arkts --ts <dir> --ets <dir>" 是错的；
- *        2026-11-28 以 "node cli/adapt-arkts.ts --help" 实测为准，实际旗标是
+ *        2026-11-28 以 "apk2hap adapt-arkts --help" 实测为准，实际旗标是
  *        --src <输入目录> --out <输出目录> [--ets] [--fail-on-residual]。
  *
  * 范围（无 --case 时）：
@@ -24,8 +24,8 @@
  *   2. 否则取 git status --porcelain 命中 <CASES_DIR>/<id>/ 的 case。
  *   3. 没有命中 → 全量。
  *   已知事实（2026-11-28 起）：证据真身入库在 harmony/cases（CASES_DIR 默认即此，
- *   HARMONY_CASES_DIR 可覆盖）；tools/arkts-port 仍被 .gitignore:40 排除，因此
- *   tools/arkts-port/cases 只是指向真身的相对符号链接，git 只会看到 harmony/cases 下的改动。
+ *   HARMONY_CASES_DIR 可覆盖）。工具已改为全局 CLI（apk2hap），仓内不再有工具副本或 cases 软链，
+ *   因此 git 只会看到 harmony/cases 下的改动。
  *   第 2 步命中为空时把原因（含 cases 根路径）写进报告 notes，不静默。
  *
  * 非切片（默认排除，口径见 harmony/docs/facts/gate-matrix.md 首段「跳过 js-ts / js-ts-yoga /
@@ -45,32 +45,33 @@
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
-const TOOL_DIR = join(REPO_ROOT, 'tools', 'arkts-port')
-// 工具自 2026-11-28 起切到 /mnt/d/Project/harmony-support/apk2hap-cli（v0.2.0）；
-// harmony/apk2hap-tool 是 shim（cases -> ../cases 指向 harmony/cases）。v0.2.0 的 codeRoot() 读
-// APK2HAP_CODE_ROOT，不设会解析到工具安装目录，--case <id> 会报「未知 case」。
-const CODE_ROOT = join(REPO_ROOT, 'harmony', 'apk2hap-tool')
-const CHILD_ENV = { ...process.env, APK2HAP_CODE_ROOT: CODE_ROOT }
+// 工具自 2026-11-28 起是**全局 CLI**（apk2hap-cli@0.2.0，32 个子命令）：仓内不再有工具副本/shim。
+// 解析顺序：APK2HAP_BIN → $HOME/.local/bin/apk2hap → PATH 上的 apk2hap；都找不到显式报错退 2（不静默跳过）。
+const HARMONY_ROOT = join(REPO_ROOT, 'harmony')
+const APK2HAP_CANDIDATES = [
+  process.env.APK2HAP_BIN,
+  join(homedir(), '.local', 'bin', 'apk2hap'),
+  ...(process.env.PATH ?? '').split(':').filter((dir) => dir !== '').map((dir) => join(dir, 'apk2hap')),
+].filter((value, index, list) => typeof value === 'string' && value !== '' && list.indexOf(value) === index)
+const APK2HAP_BIN = APK2HAP_CANDIDATES.find((file) => existsSync(file)) ?? null
 // 结果缓存与报告默认落 harmony/.tmp-work（gitignored），不入库。
 const DEFAULT_CACHE_DIR = join(REPO_ROOT, 'harmony', '.tmp-work', 'cache')
 const DEFAULT_REPORT_PATH = join(REPO_ROOT, 'harmony', '.tmp-work', 'reports', 'gate-harmony-slice.json')
-const LEGACY_REPORT_CANDIDATES = [join(TOOL_DIR, 'out', 'case-report.json'), DEFAULT_REPORT_PATH]
-// 证据真身入库在 harmony/cases；tools/arkts-port/cases 只是指向它的相对符号链接
-// （由 harmony/scripts/link-cases.sh 重建），case.ts 仍按 --case <id> 经链接解析。
+const LEGACY_REPORT_CANDIDATES = [DEFAULT_REPORT_PATH]
+// 证据真身入库在 harmony/cases；工具是全局 CLI，按 --case cases/<id>（cwd=harmony）解析。
 const CASES_DIR = resolve(
   process.env.HARMONY_CASES_DIR
     ? (isAbsolute(process.env.HARMONY_CASES_DIR) ? process.env.HARMONY_CASES_DIR : join(REPO_ROOT, process.env.HARMONY_CASES_DIR))
     : join(REPO_ROOT, 'harmony', 'cases'),
 )
 const CASES_REL = relative(REPO_ROOT, CASES_DIR).split(sep).join('/')
-const CASE_CLI = join(TOOL_DIR, 'cli', 'case.ts')
-const ADAPT_CLI = join(TOOL_DIR, 'cli', 'adapt-arkts.ts')
+// case 一律用「相对仓库 harmony 根的 cases/<id>」调用（cwd=harmony），不再有工具脚本路径。
 const CONVENTIONS_CLI = join(REPO_ROOT, 'harmony', 'scripts', 'check-case-conventions.mjs')
 const CONVENTIONS_LABEL = 'harmony/scripts/check-case-conventions.mjs'
 const DEFAULT_REFS = join(REPO_ROOT, '.refs')
@@ -434,9 +435,9 @@ function runCase(item, context) {
 
   const caseReportPath = join(context.tmpRoot, item.id + '.case-report.json')
   const caseResult = exec(
-    process.execPath,
-    [CASE_CLI, '--case', item.id, '--refs', context.refsDir, '--json', '--report', caseReportPath, '--timeout', String(context.stageTimeoutMs)],
-    { cwd: TOOL_DIR, timeoutMs: context.stageTimeoutMs * STAGE_BUDGET, env: CHILD_ENV },
+    APK2HAP_BIN,
+    ['case', '--case', 'cases/' + item.id, '--refs', context.refsDir, '--json', '--report', caseReportPath, '--timeout', String(context.stageTimeoutMs)],
+    { cwd: HARMONY_ROOT, timeoutMs: context.stageTimeoutMs * STAGE_BUDGET },
   )
   steps.push({ step: 'case.ts', ...judgeCaseTs(caseResult, context.stageTimeoutMs) })
 
@@ -447,9 +448,9 @@ function runCase(item, context) {
     const outDir = join(context.tmpRoot, item.id, 'ets')
     mkdirSync(outDir, { recursive: true })
     const adaptResult = exec(
-      process.execPath,
-      [ADAPT_CLI, '--src', storeOnly, '--out', outDir, '--ets', '--fail-on-residual', '--json'],
-      { cwd: TOOL_DIR, timeoutMs: context.stageTimeoutMs, env: CHILD_ENV },
+      APK2HAP_BIN,
+      ['adapt-arkts', '--src', storeOnly, '--out', outDir, '--ets', '--fail-on-residual', '--json'],
+      { cwd: HARMONY_ROOT, timeoutMs: context.stageTimeoutMs },
     )
     steps.push({ step: 'adapt', ...judgeAdapt(adaptResult) })
   }
@@ -524,19 +525,21 @@ function toolDigest() {
       rows.push(abs + ':missing')
     }
   }
-  push(join(TOOL_DIR, 'package.json'))
-  push(CASE_CLI)
-  push(ADAPT_CLI)
-  push(join(TOOL_DIR, 'cli', 'gen-golden.ts'))
-  push(join(TOOL_DIR, 'src', 'orchestration', 'case.ts'))
+  push(APK2HAP_BIN ?? '<apk2hap-missing>')
   push(join(REPO_ROOT, 'harmony', 'scripts', 'gate-harmony-slice.mjs'))
   push(join(REPO_ROOT, 'harmony', 'scripts', 'select-tests.mjs'))
   push(join(REPO_ROOT, 'harmony', 'scripts', 'check-case-conventions.mjs'))
-  let version = ''
-  try {
-    version = String(JSON.parse(readFileSync(join(TOOL_DIR, 'package.json'), 'utf8')).version ?? '')
-  } catch (error) {
-    version = ''
+  // 版本号从全局安装的 package.json 读（apk2hap 没有 --version 子命令）；读不到就用 '<unknown>'，
+  // 但 bin 本体的 size/mtime 已进摘要，升级/替换仍会失效缓存。
+  let version = '<unknown>'
+  if (APK2HAP_BIN !== null) {
+    try {
+      const real = realpathSync(APK2HAP_BIN)
+      const pkg = join(dirname(real), '..', '..', 'package.json')
+      if (existsSync(pkg)) version = String(JSON.parse(readFileSync(pkg, 'utf8')).version ?? '<unknown>')
+    } catch (error) {
+      version = '<unknown>'
+    }
   }
   return sha256Text(['apk2hap@' + version, ...rows].join('\n'))
 }
@@ -708,8 +711,9 @@ function main() {
     return EXIT_OK
   }
   if (!existsSync(CASES_DIR)) return failUsage('cases 根不存在（HARMONY_CASES_DIR 或 harmony/cases）：' + CASES_DIR)
-  if (!existsSync(CASE_CLI)) return failUsage('缺少 cli/case.ts：' + CASE_CLI)
-  if (!existsSync(ADAPT_CLI)) return failUsage('缺少 cli/adapt-arkts.ts：' + ADAPT_CLI)
+  if (APK2HAP_BIN === null) {
+    return failUsage('找不到全局 CLI apk2hap（解析顺序 APK2HAP_BIN → ~/.local/bin/apk2hap → PATH；候选：' + APK2HAP_CANDIDATES.join(' / ') + '）')
+  }
 
   const refsDir = resolve(options.refs === null ? DEFAULT_REFS : options.refs)
   if (!existsSync(refsDir)) {

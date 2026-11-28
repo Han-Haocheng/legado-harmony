@@ -70,7 +70,7 @@
 ### 4.1 等价性：只能由 golden + verify-fidelity 给出
 
 - 判据：`verdict=PASS`、`fidelityPct=100`、`missingScenarios=0`，**且 `totalItems > 0`**。
-- `totalItems=0` 时工具判 `NO_ITEMS` 并 **exit 0**（`tools/arkts-port/src/golden/verify-fidelity.ts`
+- `totalItems=0` 时工具判 `NO_ITEMS` 并 **exit 0**（`apk2hap verify-fidelity`，实现 `src/golden/verify-fidelity.ts`
   L166–173：`pass = noItems ? allScenariosEqual : …`），这是**假通过**。扁平数据必须包成
   `[{scenario,pages:[{text}]}]` 形状，或多字段产物按字段分别跑（PIPELINE 硬性规则 5 + 已知工具限制）。
 - 禁止改 golden 迁就实现（s-tier 步 9）。
@@ -99,19 +99,18 @@
 
 ## 5. 写域与 git
 
-- 切片只写两处：`tools/arkts-port/cases/<id>/` 与 `.refs/<lane>/<id>/`（s-tier 铁律 2）。
-- 禁碰：`harmony/`（产品树，接入由 Lead 统一做）、别人的 case、`tools/arkts-port/{cli,src,rules,cases}/`
-  的既有内容、任何 `.ets` / `.kt` 工具源码。
+- 切片只写两处：`harmony/cases/<id>/` 与 `.refs/<lane>/<id>/`（s-tier 铁律 2）。
+- 禁碰：`harmony/`（产品树，接入由 Lead 统一做）、别人的 case、全局 CLI 的安装目录
+  （`~/.local/lib/node_modules/apk2hap-cli/`，工具的源码与规则都不归本仓管）、任何 `.ets` / `.kt` 工具源码。
 - 不改 `.agents/flow`、`.agents/decisions`、`.agents/gates` 等台账。
 - **禁止 git 写**（add/commit/push/checkout 全禁），只改工作区；提交由 Lead 统一做。
 - 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc（s-tier 铁律 4）。
 - 共享桩 `cases/_shared-stubs/` 按子目录分写域，**永远不要**用 `--src cases/_shared-stubs` 整目录；
   根 `README.md` 由 Lead 收口，代理不改。
-- **证据真身入库在 `harmony/cases/`**（随 harmony 子树受版本控制）；`tools/arkts-port/cases` 是指向它的
-  相对符号链接。切片写域是 `harmony/cases/<id>/`（经链接等价于原来的 `tools/arkts-port/cases/<id>/`），
-  `--case <id>` 与 `node cases/<id>/prepare.mjs` 的既有用法不变。
-- 工具本体在 `harmony/tools/apk2hap`（本地副本，不入库，见 §8）；`.agents` 下只有指向 `harmony/agents/**`
-  的符号链接。新克隆 / 新工作树执行一次 `bash harmony/scripts/link-worktree.sh` 重建全部链接。
+- **证据真身入库在 `harmony/cases/`**（随 harmony 子树受版本控制），切片写域就是 `harmony/cases/<id>/`。
+  `apk2hap case --case cases/<id>`（cwd=`harmony/`）与 `node cases/<id>/prepare.mjs` 的用法不变。
+- 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0，见 §8），仓内没有工具副本；`.agents` 下只有指向
+  `harmony/agents/**` 的符号链接。新克隆 / 新工作树执行一次 `bash harmony/scripts/link-worktree.sh` 重建全部链接。
 
 ## 6. 文档更新义务
 
@@ -166,16 +165,17 @@
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
 | 产品代码 | `harmony/entry/`、`harmony/cmp/`、`harmony/kmp/` | — |
-| 切片语料 | `harmony/cases/`（28 条 + 5 个夹具） | `tools/arkts-port/cases` |
+| 切片语料 | `harmony/cases/`（28 条 + 5 个夹具） | —（真身即入库路径，无软链） |
 | 门禁注册 | `harmony/agents/gates/*.json` | `.agents/gates/*.json` |
 | 移植技能 | `harmony/agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
 | 门禁脚本 | `harmony/scripts/` | — |
-| apk2hap 工具 | **本地副本** `harmony/tools/apk2hap`（不入库） | `tools/arkts-port` |
+| apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.0，32 子命令） | —（无工具副本、无 shim） |
 | 证据 scratch | `.refs/`（本地，不入库） | — |
 
 - 本地链接全部登记在 `.git/info/exclude`（不进版本库）；`.gitignore` 保持 `origin/main` 原样，**不要**再往里加
   本机专属规则。
 - 入库前核对：`git diff --name-only origin/main -- . ':!harmony'` **必须为空**；`git status --porcelain` 里
   不应出现 `harmony/` 之外的条目。
-- apk2hap 是外部项目（MIT，Han-Haocheng/apk2hap）：本仓只放本地副本，不 vendor；缺失时从上游取一份放到
-  `harmony/tools/apk2hap` 再跑 `link-worktree.sh`。
+- apk2hap 是外部项目（MIT，Han-Haocheng/apk2hap）：本仓**不再 vendor、也不放本地副本**；按全局 CLI 安装
+  （`npm i -g apk2hap-cli`，入口 `~/.local/bin/apk2hap`）。门禁脚本解析顺序：`APK2HAP_BIN` →
+  `$HOME/.local/bin/apk2hap` → `PATH`，都找不到就显式报错退出。
