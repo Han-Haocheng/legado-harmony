@@ -1,6 +1,6 @@
 # 门禁矩阵复核（37 条切片独立重跑）
 
-树 sha：`harmony/ohos7 @ 5ff6b70f5`｜日期：2026-11-28｜状态：**实测（逐条串行，`--case` 单跑 37 次，12:03:26–12:06:51，wall 205s）**｜证据落盘：`harmony/.tmp-work/facts-docs2/results/<id>.json`（37 份 gate 报告）、`harmony/.tmp-work/facts-docs2/fidelity/<id>.json`（37 份 verify-fidelity 报告）、运行脚本 `harmony/.tmp-work/facts-docs2/run-gate.sh`
+树 sha：`harmony/ohos7 @ 32306b39d`｜日期：2026-11-28｜状态：**实测**（首轮 37 条于 12:03:26–12:06:51 在 `5ff6b70f5` 上逐条串行跑完、wall 205s；`cast-markers` 于 12:2x 在保真修复提交 `32306b39d` 上重跑）｜证据落盘：`harmony/.tmp-work/facts-docs2/results/<id>.json`（37 份 gate 报告）、`harmony/.tmp-work/facts-docs2/fidelity/<id>.json`（37 份 verify-fidelity 报告）、运行脚本 `harmony/.tmp-work/facts-docs2/run-gate.sh`
 
 ## 命令
 
@@ -33,11 +33,13 @@ node tools/arkts-port/cli/verify-fidelity.ts \
 | 逐条串行 wall | **205s**（各 case `durationMs` 求和 **203 299 ms**，两种口径见口径 6） |
 | 最慢单 case | `whole-book-page-coordinator` **8 928 ms** |
 | 最快单 case | `epub-string-util` **1 046 ms** |
-| fidelity（case 内 actual，37 条） | **37 / 37 PASS**、`fidelityPct=100`、`missingScenarios=0`、合计 **2 936 项 / 447 场景**、最小 9 项 / 最大 921 项 |
+| fidelity（case 内 actual，37 条） | **37 / 37 PASS**、`fidelityPct=100`、`missingScenarios=0`、合计 **2 957 项 / 448 场景**（`cast-markers` 修复后 231/17 计入；修前口径为 2 936 / 447）、最小 9 项 / 最大 921 项 |
 | 覆盖范围 | 只覆盖**行为 / 等价门禁**；**不覆盖 reachability**（见口径 4） |
 
 - 今日新增 9 条：`epub-string-util`、`umd-reader`、`string-utils`、`epub-bom`、`epub-relator`、`epub-metadata`、`epub-media-types`、`chinese-line-breaker`、`cast-markers`，全部 PASS。
 - 相对上一版（28/28）：28 + 9 = 37，无 FAIL、无 SKIP；旧 28 条的 `counts` 分布与今日重跑一致（34 例 pass:5 + 3 例 pass:6 未变）。**fidelity 列是本轮首次按 37 条全量复核的口径**——上一版 28/28 页只有 `counts`、没有逐条 fidelity 数字，因此不写「与上一版相同」。
+- **cast-markers 在 12:2x 修复后已重跑并改数**：修前 210 项 / 16 场景 → 修后 **231 项 / 17 场景**，gate 仍 `pass=true`、`counts={pass:5,warn:0,fail:0,skip:0}`、**8 150 ms**。因此本页汇总由 2 936 项 / 447 场景更新为 **2 957 项 / 448 场景**（+21 项 / +1 场景），原因是补了 **NBSP 三类码点**（`U+00A0`/`U+2007`/`U+202F`）与 **emoji 名字** 两类覆盖场景；修复细节见 `known-deviations.md`「保真缺陷」节与 `facts/product-integration-2026-11-28.md` §3bis。
+- **口径差异说明**：修前那份 `cast-markers` 记录（`harmony/.tmp-work/facts-docs2/results/cast-markers.json`，210/16）是 12:03 首轮的快照；本页表格与汇总用 12:2x 重跑后的数字，两者都保留原文件，不互相覆盖。
 
 ## 逐条明细（37 条，2026-11-28 12:03–12:06 实测）
 
@@ -52,7 +54,7 @@ counts 记为 `pass/warn/fail/skip`；用时为 gate 报告自带的 `durationMs
 | `book-knowledge-repository` | PASS | `6/0/0/0` | 5487 | 13/12 | 多一个 `diff:PASS` |
 | `cache-download-repository` | PASS | `5/0/0/0` | 4892 | 9/9 |  |
 | `cache-download-state-store` | PASS | `5/0/0/0` | 5291 | 11/10 |  |
-| `cast-markers` | PASS | `5/0/0/0` | 6495 | 210/16 | 今日新增 |
+| `cast-markers` | PASS | `5/0/0/0` | 8150（修复后重跑；首轮 6495） | **231/17**（修前 210/16） | 今日新增；12:2x 保真修复后由 210/16 增至 231/17（补 NBSP 三码点 + emoji 名字两类覆盖） |
 | `cast-syntax-store` | PASS | `5/0/0/0` | 5445 | 9/9 |  |
 | `check-book-content-quality-usecase` | PASS | `6/0/0/0` | 6609 | 34/13 | 多一个 `diff:PASS` |
 | `chinese-line-breaker` | PASS | `5/0/0/0` | 7034 | 205/19 | 今日新增 |

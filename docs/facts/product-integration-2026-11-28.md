@@ -1,6 +1,6 @@
 # 产品接入实测：ChineseLineBreaker 与 MediaTypes（2026-11-28）
 
-树 sha：`harmony/ohos7 @ 5ff6b70f5`｜日期：2026-11-28｜状态：**实测（编译可达性；两处均未做真机验证）**｜证据落盘：`harmony/.tmp-work/reach-linebreaker/`、`harmony/.tmp-work/reach-mediatypes/`、`harmony/.tmp-work/preflight/`、`harmony/.tmp-work/reach-diag/findings.md`｜相关提交：`ee6642a1f`（line-breaker 接入）、`5ff6b70f5`（MediaType 接入）
+树 sha：`harmony/ohos7 @ a216fe787`｜日期：2026-11-28｜状态：**实测（编译可达性；三处均未做真机验证）**｜证据落盘：`harmony/.tmp-work/reach-linebreaker/`、`harmony/.tmp-work/reach-mediatypes/`、`harmony/.tmp-work/preflight/`、`harmony/.tmp-work/reach-diag/findings.md`｜相关提交：`ee6642a1f`（line-breaker 接入）、`5ff6b70f5`（MediaType 接入）、`a216fe787`（cast-markers 接入）
 
 ## 0 一页结论
 
@@ -12,6 +12,8 @@
 | reach 复跑 | `arktsErrors=0`、`pass=true`、`totalEts=647` | `arktsErrors=0`、`pass=true`、`totalEts=648`、`errors=[]` |
 | 行为变化 | 恢复 `Math.fround`（旧版退化 f64）→ **可能改变断行位置，无真机证据** | 修正旧内联表丢 `.jpeg` 的偏差（旧→octet-stream，新→image/jpeg，上游行为） |
 | 真机验证 | **无** | **无** |
+
+- 第三个接入：**cast-markers**（详见 §3bis）——接入 sha `26c3791d…`（210 项版本）→ 保真修复后重新覆盖为 `19446f00…`（231 项）；reach `totalEts=650`、`arktsErrors=0`、`pass=true`；**仍无真机验证**。
 
 ## 1 chinese-line-breaker → 产品树
 
@@ -163,10 +165,28 @@ errors[0]: level=ERROR rule="?" message="Failed to resolve OhmUrl. Failed to …
 - `git diff` 为空的原因：apk2hap 是**本地副本、不入库**，路径被 `.git/info/exclude` 排除（`harmony/AGENTS.md` §8），所以"没 diff"不等于"没改"。
 - **待同步上游 Han-Haocheng/apk2hap**：上游 `src/arkts/reachability-probe.ts` 同样缺这一行；不补则本仓重新 vendor 时会丢，带 `--include-oh-modules` 的基线会再次出现 2 条 quickjs OhmUrl 伪影。建议上游加回归夹具（`file:` 本地依赖经 `oh_modules` 相对软链 + `useNormalizedOHMUrl=true` 的工程应 0 错）。
 
+## 3bis cast-markers 接入与随后的保真修复
+
+- 接入提交：`a216fe787`（2026-11-28 12:15），改动 `CastMarkers.ets` **628+/309−**、删除 `CastSyntax.ets`（0/137）、`ReaderLocalPresentation.ets` **3+/3−**（`git show --numstat --format="" a216fe787`）。
+- 接入时产品文件与 case store-only 逐字节相同、sha `26c3791d082a9cbfb1e8e3d4eeffbe597baeff4c3a00cf5a7c6a41bad6487f69`（210 项版本；`git show a216fe787:harmony/entry/.../CastMarkers.ets | sha256sum` 与同提交的 `harmony/cases/cast-markers/src/store-only/castMarkers.ts` 同值）。
+- 随后实跑对拍发现**不等价并修复**（修复已随 `32306b39d` 提交——`CastMarkers.ets` sha `19446f00…`，case 侧 8 文件同笔）：根因一，`kotlinTrim/isBlank` 只按 `Character.isWhitespace`（25 码点），漏掉 `isSpaceChar` 独有的 `U+00A0`/`U+2007`/`U+202F`（Kotlin `Char.isWhitespace` = 二者取或，28 码点）；根因二，Java `Pattern` 的 `{1,24}`/`{1,12}` 按码点、JS 无 `u` 标志按 code unit（13 emoji 名字 = 26 unit + 13 码点，按 unit 计超 24 就不匹配）。修后 golden **231 项 / 17 场景**（原 210/16）、`fidelityPct=100`、`missingScenarios=0`、golden sha `caaac135fe5a8927…`（`cmp golden actual` 逐字节相同）；产品文件随后**重新覆盖**为与 case store-only 逐字节相同、sha `19446f00f722ddc253c2c2e48c1aed3722b755f474f36112db170bc24f144dc6`。
+
+### 正文可见行为变化（两处可能改变朗读标记落点）
+
+1. **含 NBSP 的标记 name/pool 现在被裁净**：`labelOf("甲","\u00A0")` 修前 `甲（\u00A0）` → 修后 `甲`；`markerText("甲","\u00A0")` 修前 `<<甲（\u00A0）>>` → 修后 `<<甲>>`；`markerText("\u00A0","")` 修前 `<<\u00A0>>` → 修后 `<null>`。
+2. **纯 NO-BREAK 名字判非法**：`isValidName("\u00A0")` 修前 `true`（会被当成合法标记名）→ 修后 `false`（上游值），只含 NBSP 的标记不再被识别；`parse("<<\u00A0>>")` 修前给出 `name=\u00A0`，修后 `<null>`。
+3. **≥13 个 emoji 的名字由不匹配改为匹配**：`findMarkers("<<"+emoji×13+">>")` 修前 **0 命中** → 修后命中（与 JVM 侧一致）；25 个 emoji（超 24 码点）仍不匹配。
+
+### reach 与验证边界
+
+- 修复后 reach：`harmony/.tmp-work/reach-castmarkers2/reach.json` → `probeModules=649`、`totalEts=650`、`injectedFiles=650`、`missing=[]`、`arktsErrors=0`、`pass=true`、`hvigorExitCode=0`；修复前那次（`harmony/.tmp-work/reach-castmarkers/reach.json`，12:14）同为 `totalEts=650 / arktsErrors=0`。
+- 修复后的门禁复跑：`node harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs …/refs --json` → `pass=true`、case.ts `counts={pass:5,warn:0,fail:0,skip:0}`、`durationMs=8150`。
+- **仍无真机验证**：以上只有编译可达 + golden 对拍（JVM vs TS），没有设备上的标记命中、段落切分或朗读路径实测。
+
 ## 4 口径（引用本页数字时必须一起引用）
 
-1. **reach 只证编译可达，不证运行时行为**：`arktsErrors=0` 说明全量可达图能编过，不说明断行/媒体类型判定在设备上与上游一致。
-2. **两处接入都未做真机验证**：无设备日志、无同一本书的断行/分页对比、无 HAP 安装运行记录。状态记 **待验证**。
+1. **reach 只证编译可达，不证运行时行为**：`arktsErrors=0` 说明全量可达图能编过，不说明断行/媒体类型判定/朗读标记命中在设备上与上游一致。
+2. **三处接入都未做真机验证**：line-breaker 无同一本书的断行/分页对比，media-types 无 EPUB 打开实测，cast-markers 无标记命中/段落切分实测；三处均无设备日志与 HAP 安装运行记录。状态记 **待验证**。
 3. **line-breaker 的行为差异是"可能"而非"已确认"**：`Math.fround` 与 f64 的差异只在长文本累计误差处显现；没有真机或运行时重放就不能断言"断行结果变了/没变"。
 4. **media-types 的 39 条对拍是引用**：数字来自 case README（切片作者实测），本轮只复核了 `.jpeg` 这一条差因；引用时写"引用 + 差因已复核"。
 5. **文件名后缀差异不算差异**：case store-only 产物是 `.ts`，产品侧是 `.ets`，sha256 相同即视为逐字节相同；不要把后缀差异写成"内容改动"。
