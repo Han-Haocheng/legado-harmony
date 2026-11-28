@@ -1,6 +1,6 @@
 # 翻译流水线（强制）
 
-本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**。
+本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**（视图侧不是翻译任务，见「视图侧不走本流水线」）。
 任何任务书都必须引用本文件；验收时逐条核对，缺一项不通过。
 
 工具位置：`tools/arkts-port/`（仓库内，随仓库提供）。
@@ -23,9 +23,21 @@ export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 | 8 | ArkTS 适配 | `adapt-arkts.ts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
 | 9 | 可达性 | `reachability-probe.ts --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
 
+## 视图侧不走本流水线
+
+九阶段与 golden **只适用于逻辑层与数据层**（分层判定见 `arkts-three-layer-spec.md` §1/§2）。
+
+- 视图侧（`*Screen.kt`、`*Content.kt`、`components/`、`sheet/`、`dialog/`）**不是翻译对象**：它走另一条通道
+  「功能点清单 + 真机可用性」，判据见 `arkts-three-layer-spec.md` §1 第二层，验收见同文件 §3。
+- 视图侧任务**不得**按九阶段派单：不产 golden、不跑 `verify-fidelity`、不按上游行数/文件数排期。
+- 视图侧仍要过 `arktsErrors === 0` 与真机可点（`harmony/AGENTS.md` §4.2）；「不走本流水线」不等于放宽证据。
+- **「翻译完成度」这一指标只统计逻辑层 + 数据层。** 视图层单列「待重设计」，按功能点/目的地计；两个数**不许相加**
+  （当前数字与三层缺口见 `facts/conversion-progress.md` 说明段）。
+
 ## 硬性规则
 
-1. **不许跳过 golden**。没有 golden 的翻译产物一律不验收，无论"看起来多等价"。
+1. **不许跳过 golden**。没有 golden 的翻译产物一律不验收，无论"看起来多等价"（本规则只约束逻辑层/数据层产物；
+   视图侧不是翻译对象，见上节）。
 2. **不许手工剥离 boundary**。用 `--manual-extractions <json>`。
 3. **`--main` 必须在 `--src` 里**，否则表现为"编译成功但运行找不到主类"。
 4. **`--logs` / `--out` 指到可写目录**（`.refs/logs`、`.refs/<case>/out`），工具目录只读会崩。
