@@ -30,6 +30,7 @@ import {
   TOCReference,
 } from '../../lib/epublib/Epublib';
 import { Charsets, Strings } from '../../lib/jsoup/Utils';
+import { MediaType as SourceMediaType, MediaTypes } from '../../lib/epublib/MediaTypes';
 
 const FRAGMENT: string = '#';
 const POSSIBLE_NCX_ITEM_IDS: Array<string> = ['toc', 'ncx', 'ncxtoc', 'htmltoc'];
@@ -289,81 +290,10 @@ export interface EpubBookSource {
   readBytes(zipPath: string): Uint8Array | null;
 }
 
-class MediaTypeDef {
-  readonly name: string;
-  readonly extension: string;
-
-  constructor(name: string, extension: string) {
-    this.name = name;
-    this.extension = extension;
-  }
-}
-
-/** 顺序与 epublib MediaTypes.mediaTypes 一致（determineMediaType 按这个顺序比后缀） */
-const MEDIA_TYPE_DEFS: Array<MediaTypeDef> = [
-  new MediaTypeDef('application/xhtml+xml', '.htm'),
-  new MediaTypeDef('application/epub+zip', '.epub'),
-  new MediaTypeDef('image/jpeg', '.jpg'),
-  new MediaTypeDef('image/png', '.png'),
-  new MediaTypeDef('image/gif', '.gif'),
-  new MediaTypeDef('image/webp', '.webp'),
-  new MediaTypeDef('text/css', '.css'),
-  new MediaTypeDef('image/svg+xml', '.svg'),
-  new MediaTypeDef('application/x-truetype-font', '.ttf'),
-  new MediaTypeDef('application/x-dtbncx+xml', '.ncx'),
-  new MediaTypeDef('application/adobe-page-template+xml', '.xpgt'),
-  new MediaTypeDef('application/vnd.ms-opentype', '.otf'),
-  new MediaTypeDef('application/font-woff', '.woff'),
-  new MediaTypeDef('application/smil+xml', '.smil'),
-  new MediaTypeDef('application/pls+xml', '.pls'),
-  new MediaTypeDef('text/javascript', '.js'),
-  new MediaTypeDef('audio/mpeg', '.mp3'),
-  new MediaTypeDef('video/mp4', '.mp4'),
-  new MediaTypeDef('audio/ogg', '.ogg'),
-  new MediaTypeDef('application/octet-stream', ''),
-];
-
-/** XHTML 的三个后缀（MediaTypes.XHTML 的 extensions 是 .htm/.html/.xhtml） */
-const XHTML_EXTENSIONS: Array<string> = ['.htm', '.html', '.xhtml'];
-
-/** MediaType 注册表：名字 → 实例（与 epublib 的 mediaTypesByName 同构，实例可复用） */
-class MediaTypeRegistry {
-  private readonly byName: Map<string, MediaType> = new Map<string, MediaType>();
-
-  constructor() {
-    for (let i: number = 0; i < MEDIA_TYPE_DEFS.length; i++) {
-      const def: MediaTypeDef = MEDIA_TYPE_DEFS[i];
-      this.byName.set(def.name, new MediaType(def.name, def.extension));
-    }
-  }
-
-  get(name: string): MediaType | null {
-    const found: MediaType | undefined = this.byName.get(name);
-    return found === undefined ? null : found;
-  }
-
-  xhtml(): MediaType {
-    return this.require('application/xhtml+xml');
-  }
-
-  ncx(): MediaType {
-    return this.require('application/x-dtbncx+xml');
-  }
-
-  unknown(): MediaType {
-    return this.require('application/octet-stream');
-  }
-
-  private require(name: string): MediaType {
-    const found: MediaType | undefined = this.byName.get(name);
-    if (found === undefined) {
-      return new MediaType(name, null);
-    }
-    return found;
-  }
-}
-
-const MEDIA_TYPES: MediaTypeRegistry = new MediaTypeRegistry();
+// 媒体类型表与查表逻辑统一来自 lib/epublib/MediaTypes.ets（case epub-media-types 的转写产物，
+// 与 harmony/cases/epub-media-types/src/store-only/mediaTypes.ts 逐字节相同）。
+// 原内联 MEDIA_TYPE_DEFS / XHTML_EXTENSIONS / MediaTypeRegistry 已删除：它们只保留了每个类型
+// 一个扩展名（JPG 缺 .jpeg、XHTML 靠特判补 .html/.xhtml），是上游 20 类型 23 扩展名的有损副本。
 
 export class EpubBookAssembler {
   /** OPF 事件流 → OpfInfo */
@@ -807,42 +737,29 @@ export class EpubBookAssembler {
     return -1;
   }
 
-  /** manifest media-type 优先，未识别时按后缀判断（determineMediaType，UNKNOWN 兜底） */
+  /** manifest media-type 优先，未识别时按后缀判断（MediaTypes.determineMediaType，UNKNOWN 兜底） */
   private static mediaTypeOf(item: EpubManifestItem): MediaType {
-    const known: MediaType | null = MEDIA_TYPES.get(item.mediaType);
+    const known: SourceMediaType | null = MediaTypes.getMediaTypeByName(item.mediaType);
     if (known !== null) {
-      return known;
+      return EpubBookAssembler.toEpubMediaType(known);
     }
-    return EpubBookAssembler.mediaTypeByHref(item.href);
+    const byHref: SourceMediaType | null = MediaTypes.determineMediaType(item.href);
+    return EpubBookAssembler.toEpubMediaType(byHref === null ? MediaTypes.UNKNOWN : byHref);
   }
 
-  /** determineMediaType：按 MEDIA_TYPE_DEFS 顺序比后缀，UNKNOWN（空后缀）最后兜底 */
-  private static mediaTypeByHref(href: string): MediaType {
-    for (let i: number = 0; i < MEDIA_TYPE_DEFS.length; i++) {
-      const def: MediaTypeDef = MEDIA_TYPE_DEFS[i];
-      if (def.name === 'application/xhtml+xml') {
-        for (let k: number = 0; k < XHTML_EXTENSIONS.length; k++) {
-          if (EpubBookAssembler.endsWithIgnoreCase(href, XHTML_EXTENSIONS[k])) {
-            return MEDIA_TYPES.xhtml();
-          }
-        }
-        continue;
-      }
-      if (def.extension.length === 0) {
-        return MEDIA_TYPES.unknown();
-      }
-      if (EpubBookAssembler.endsWithIgnoreCase(href, def.extension)) {
-        const mediaType: MediaType | null = MEDIA_TYPES.get(def.name);
-        if (mediaType !== null) {
-          return mediaType;
-        }
-      }
-    }
-    return MEDIA_TYPES.unknown();
+  /** 唯一真源（case 的 MediaType）→ epublib 领域模型；两个字段原样搬运，不做任何逻辑改动 */
+  private static toEpubMediaType(source: SourceMediaType): MediaType {
+    return new MediaType(source.getName(), source.getDefaultExtension());
+  }
+
+  /** case 的 getName() 返回 string | null（上游 name 可为 null），比较前统一收成 string */
+  private static sourceName(mediaType: SourceMediaType): string {
+    const name: string | null = mediaType.getName();
+    return name === null ? '' : name;
   }
 
   private static isNcx(item: EpubManifestItem): boolean {
-    if (item.mediaType === MEDIA_TYPES.ncx().toString()) {
+    if (item.mediaType === EpubBookAssembler.sourceName(MediaTypes.NCX)) {
       return true;
     }
     if (item.mediaType.length > 0) {
@@ -852,7 +769,7 @@ export class EpubBookAssembler {
   }
 
   private static isXhtml(mediaType: MediaType | null): boolean {
-    return mediaType !== null && mediaType.toString() === MEDIA_TYPES.xhtml().toString();
+    return mediaType !== null && mediaType.toString() === EpubBookAssembler.sourceName(MediaTypes.XHTML);
   }
 
   /** mediaType.toString().indexOf("htm") >= 0 的等价判断（application/xhtml+xml / text/html） */

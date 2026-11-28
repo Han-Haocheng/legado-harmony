@@ -6,6 +6,15 @@
 // Resource 不抛 IOException、未复刻 equals/hashCode/Serializable）。
 
 import { must, Strings } from "../jsoup/Utils";
+// MediaType：epublib 领域模型的**窄视图**（只有 name + defaultExtension，toString 恒返回 string）。
+// 媒体类型表与查表的唯一真源是 ./MediaTypes（case epub-media-types 的转写产物，与上游
+// me.ag2s.epublib.domain.MediaType 逐项对齐：含 extensions/equals/hashCode 与「name=null 时
+// toString 返回 null」的上游语义）。两者不合并，原因有二：
+//   1) Resource.mediaType 被 model/localBook/EpubFile.ets:102 的
+//      `must(content.mediaType, "mediaType").toString().indexOf("htm")` 直接消费；换成真源类型后
+//      toString() 变成 string | null，该文件会报 ArkTS「Object is possibly 'null'」，而它不在本卡写域；
+//   2) 领域模型只需要 name/defaultExtension 两个字段。
+// 边界转换只在 EpubBookAssembler.toEpubMediaType 一处发生。
 
 export class MediaType {
   private readonly name: string | null;
