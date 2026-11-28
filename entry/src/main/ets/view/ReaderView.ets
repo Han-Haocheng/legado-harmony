@@ -27,6 +27,7 @@ import { BookSearchService, SearchHit } from '../service/BookSearchService';
 import { display } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { EpubBookParser } from '../service/EpubBookParser';
+import { OnlineBookParser } from '../service/OnlineBookParser';
 import {
   IMAGE_PLACEHOLDER,
   ReaderContentBlock,
@@ -204,6 +205,8 @@ export struct ReaderView {
   @State toast: string = '';
   /** 本地书源文件读不到（备份恢复只带回书籍行）：决定空目录提示说的是「没解析到」还是「文件缺失」 */
   @State localFileMissing: boolean = false;
+  /** 在线书拉目录失败的原因（已翻成用户能看懂的一句话）；空串表示没有失败 */
+  @State tocError: string = '';
 
   private scroller: Scroller = new Scroller();
   private tocSource: TocDataSource = new TocDataSource();
@@ -436,6 +439,9 @@ export struct ReaderView {
       if (this.localFileMissing) {
         return '本地文件缺失，请重新导入该书';
       }
+      if (this.tocError.length > 0) {
+        return '目录拉取失败：' + this.tocError;
+      }
       return '未解析到章节，请返回书架重新导入';
     }
     const chapter: BookChapter = this.chapters[this.chapterIndex];
@@ -606,9 +612,9 @@ export struct ReaderView {
     try {
       let list: BookChapter[] = await AppModule.chapters.getChapterList(this.book.bookUrl);
       if (list.length === 0) {
-        // 库里没有目录：本地书按源文件补解析一次并落库（上游打开阅读页时同序行为）。
-        // 源文件读不到时不做任何伪造，只置 localFileMissing，让 emptyHint 说清真正的原因。
-        list = await this.repairLocalToc();
+        // 库里没有目录：按书重解析一次并落库（上游 ReadBook 打开时同序行为）。
+        // 本地书解源文件，在线书走书源；两边的失败原因都不伪造，交给 emptyHint 说明白。
+        list = await this.repairToc();
       }
       this.chapters = list;
       this.prepareReadableIndexes(list);
@@ -630,28 +636,39 @@ export struct ReaderView {
   }
 
   /**
-   * 本地书目录为空时的补解析（等价上游 ReadBook 打开时的 LocalBook.getChapterList）。
+   * 目录为空时的补解析。分派口径与上游 ReadBook 打开时一致：
+   *   本地书 → 解源文件（LocalBook.getChapterList），落库后返回；
+   *   在线书 → 走书源 ruleToc（OnlineBookParser.parseChapters 内部已落库，见该文件头）。
    *
-   * 只处理本地书：在线书的目录要靠书源拉，不在阅读页这一层做。
-   * 源文件缺失时返回空数组并把 localFileMissing 置真——备份恢复后的常态。
+   * 本地书源文件缺失时置 localFileMissing（备份恢复后的常态），不做任何伪造；
+   * 在线书失败时把 describe() 翻好的原因存进 tocError，由空态文案直出，避免"点了没反应"。
    */
-  private async repairLocalToc(): Promise<BookChapter[]> {
-    if (!AppModule.isLocalBook(this.book)) {
-      return [];
-    }
-    if (LocalBookSource.kindOf(this.book) === LocalSourceKind.MISSING) {
-      this.localFileMissing = true;
-      return [];
-    }
-    this.localFileMissing = false;
-    try {
-      const chapters: BookChapter[] = await AppModule.parserOf(this.book).parseChapters(this.book);
-      if (chapters.length > 0) {
-        await AppModule.chapters.insert(this.book.bookUrl, chapters);
+  private async repairToc(): Promise<BookChapter[]> {
+    this.tocError = '';
+    if (AppModule.isLocalBook(this.book)) {
+      if (LocalBookSource.kindOf(this.book) === LocalSourceKind.MISSING) {
+        this.localFileMissing = true;
+        return [];
       }
-      return chapters;
+      this.localFileMissing = false;
+      try {
+        const chapters: BookChapter[] = await AppModule.parserOf(this.book).parseChapters(this.book);
+        if (chapters.length > 0) {
+          await AppModule.chapters.insert(this.book.bookUrl, chapters);
+        }
+        return chapters;
+      } catch (err) {
+        Logger.error('ReaderView repairToc(local) failed: ' + (err as Error).message);
+        return [];
+      }
+    }
+    try {
+      // 在线书的目录由解析器自己落库（chapters + books 统计），这里不再重复 insert
+      return await AppModule.parserOf(this.book).parseChapters(this.book);
     } catch (err) {
-      Logger.error('ReaderView repairLocalToc failed: ' + (err as Error).message);
+      const reason: string = OnlineBookParser.describe(err instanceof Error ? err as Error : new Error(String(err)));
+      Logger.error('ReaderView repairToc(online) failed: ' + reason);
+      this.tocError = reason;
       return [];
     }
   }
@@ -717,7 +734,10 @@ export struct ReaderView {
       this.content = '';
       this.contentBlocks = [];
       this.contentSegments = [];
-      this.showToast('正文加载失败');
+      // 在线书的失败原因（无书源 / 规则不支持 / 网络失败）翻成一句话直出；本地书保持原文案
+      const reason: string = AppModule.isLocalBook(this.book) ? ''
+        : OnlineBookParser.describe(err instanceof Error ? err as Error : new Error(String(err)));
+      this.showToast(reason.length > 0 ? '正文加载失败：' + reason : '正文加载失败');
     } finally {
       this.loading = false;
     }
