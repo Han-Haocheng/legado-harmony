@@ -4,11 +4,11 @@
 > 与 `apk2hap case --case <abs>/harmony/cases/<id> --refs <abs>/.tmp-work/refs --json` 的实际输出，不含估算。
 > **工具形态（2026-11-28）**：apk2hap 已是全局 CLI（`~/.local/bin/apk2hap`，仓内无副本）；外部语料需
 > `APK2HAP_CODE_ROOT` 指向自造数据根，见 `docs/facts/apk2hap-tool-feedback.md` P0-1。
-> 采集：2026-11-23（首版）；**重算：2026-11-29 全量复核到 51 条**——按 `prepare.mjs` 枚举切片、逐份重读
+> 采集：2026-11-23（首版）；**重算：2026-11-29 全量复核到 52 条**（同日并入 `epub-book-info`，提交 `d06852de7`）——按 `prepare.mjs` 枚举切片、逐份重读
 > `golden.json` 的场景数与 `pages` 项数、逐条取 golden 的 sha256 前 8 位；首版 26 条的数字未变。
 > 收录范围：`cases/` 下除 `js-ts`、`js-ts-yoga`、`legado` 三个既有非 JVM 案例、以及共享桩库 `_shared-stubs`
 > （见文末 ④）之外，**三件齐备**（`prepare.mjs` + `case.json` + `golden.json`）的全部已完成切片；
-> 在制项 `read-record-repository-repair` 见 ③，**不计入**本表与统计。
+> `read-record-repository-repair` 已齐三件（`README.md` 130 行、`golden.json` 非空）但归属另一条线、尚未收口（见 ③），**不计入**本表；门禁池 53 = 本表 52 + 这 1 条。
 
 ## 登记表
 
@@ -31,6 +31,7 @@
 | `coroutine` | 数据面* | `help/coroutine/Coroutine.kt`（254）+ ActivelyCancelException（12）+ LogUtils（148，coupled） | 3 / 414‡ | 12 | 18 | 100% | 33a212a8 | 0 | — | 否 | 扣 tools 污染 4 条 352 行 |
 | `default-manga-reader-session` | 数据面* | `data/repository/manga/DefaultMangaReaderSession.kt`（447） | 4 / 655‡ | 12 | 27 | 100% | 5bc01833 | 0 | — | 是 | 缩根；含 diff 阶段 |
 | `epub-bom` | 数据面* | `modules/book/src/main/java/me/ag2s/epublib/util/commons/io/ByteOrderMark.java`（Java，203） | — | 10 | 115 | 100% | 662967cb | 0 | 40 / — | 否 | Java 上游；javac golden；stubFiles 0 |
+| `epub-book-info` | 数据面* | `model/localBook/EpubFile.kt` 的 `upBookInfo()`（266–292） | 9 / 2301† | 13 | 36 | 100% | 8aa75da8 | 0 | — | 否 | 闭包 9 个真实 Java 源（2301 行）、stub 0；封面/打开链路/JSoup 分支未转写（README §5） |
 | `epub-media-types` | 数据面* | `…/epublib/domain/MediaTypes.java` + MediaType.java + util/StringUtil.java（3 Java） | — | 9 | 368 | 100% | 2eda9dac | 0 | 40 / — | 否 | Java 上游 3 文件；javac golden |
 | `epub-metadata` | 数据面* | `…/epublib/domain/`（9 Java 文件） | — | 15 | 293 | 100% | 0806cfcd | 0 | 40 / — | 否 | Java 上游 9 文件；javac golden |
 | `epub-relator` | 数据面* | `…/epublib/domain/Relator.java`（enum，220 常量） | — | 7 | 921 | 100% | 219e4d64 | 0 | 40 / — | 否 | Java 上游；javac golden |
@@ -65,7 +66,7 @@
 | `translation-manager` | 数据面* | `model/translation/`（包） | 10 / 3017† | 14 | 36 | 100% | 7749dbf6 | 0 | 21 / — | 否 | include 4/336 + coupled 6/2681 |
 | `umd-reader` | 数据面* | `modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java`（9 Java 文件 / 1158 行） | — | 9 | 48 | 100% | f8170c08 | — | 0 / — | 否 | Java 上游；派单给的 lib/umdlib 路径不存在 |
 | `whole-book-page-coordinator` | 数据面* | `ui/book/read/pageestimate/`（7 文件包） | 10 / 1649‡ | 12 | 32 | 100% | 4bb98658 | 0 | 56 / 658 ✗ | 否 | 扣 tools 污染 3 条 599 行 |
-| **合计 51 条** | **数据面 51**（明示 11 / 推定 40） | — | — | **572** | **4264** | 100%（51/51） | — | 0（42/51 有记录） | 有数字 30/51、门 A 通过 0 | 含 diff **13** | 本轮新增 25 条；前端面 0 |
+| **合计 52 条** | **数据面 52**（明示 11 / 推定 41） | — | — | **585** | **4300** | 100%（52/52） | — | 0（43/52 有记录） | 有数字 30/52、门 A 通过 0 | 含 diff **13** | 2026-11-29 复核批 25 条 + 并入 `epub-book-info` 1 条；前端面 0 |
 
 **列口径**
 
@@ -82,23 +83,23 @@
 
 ## ① 统计汇总
 
-> **2026-11-29 全量重算到 51 条**：口径 = `cases/<id>/` 下同时有 `prepare.mjs`、`case.json`、`golden.json` 的目录；
-> `_shared-stubs/`、`js-ts`、`js-ts-yoga`、`legado` 与夹具目录不计入。含 `prepare.mjs` 的目录实际 **52** 个，
-> 多出的 `read-record-repository-repair` 只有 `harness/`、`src/`、`stubs/`、`manual-extractions.json`，缺 golden 与 README，
-> 属在制（见 ③），故不计入。`cases/*/case.json` 现 **54** 个，比表多的是非 JVM 案例与在制项；
+> **2026-11-29 全量重算到 52 条**：口径 = `cases/<id>/` 下同时有 `prepare.mjs`、`case.json`、`golden.json` 的目录；
+> `_shared-stubs/`、`js-ts`、`js-ts-yoga`、`legado` 与夹具目录不计入。含 `prepare.mjs` 的目录实际 **53** 个，
+> 多出的 `read-record-repository-repair` 已齐三件（`README.md` 130 行、`golden.json` 非空）但归属另一条线、尚未收口，
+> 属在制（见 ③），故不计入本表。`cases/*/case.json` 现 **56** 个，比表多的是非 JVM 案例与在制项；
 > 工具 `case --list` 默认只列 31 条，加 `--cases-dir <repo>/harmony/cases` 才全量枚举，本表口径不依赖它。
 
 | 指标 | 值 | 来源 |
 |---|---|---|
-| 登记 case 数 | **51**（2026-11-29 重算） | `cases/<id>/` 三件齐备 |
-| 总场景数 | **572** | 各 `golden.json` 场景数求和 |
-| 总断言项数 | **4264** | 各 `golden.json` 的 `pages` 求和 |
-| 全 PASS | **26/26 实测**（2026-11-23）；新增 25 条本轮未重跑，按各自 README 的 `verify-fidelity` 记录 | `case.ts --json` |
+| 登记 case 数 | **52**（2026-11-29 重算） | `cases/<id>/` 三件齐备 |
+| 总场景数 | **585** | 各 `golden.json` 场景数求和 |
+| 总断言项数 | **4300** | 各 `golden.json` 的 `pages` 求和 |
+| 全 PASS | **27/27 实测**（26 条 2026-11-23 + `epub-book-info` 2026-11-29）；另有 25 条按各自 README 的 `verify-fidelity` 记录 | `case.ts --json` |
 | 含 diff 阶段 | **13** | `case.json` stages 含 `diff`（`pass=6`） |
-| fidelity 100% | **51/51**（26 条实测 + 25 条 README 自记） | `verify-fidelity` |
-| adapt 残留 0 | **42/51**（9 条 README 未记该数字，表中标 `—`） | `adapt-report.json` / README |
-| ROI 有数字条目 | **30/51**（门 A 通过 **0**） | README ROI 节（`autoLines` / `setupCost`） |
-| ROI 无数字条目 | **21** | README 无 ROI 节 |
+| fidelity 100% | **52/52**（27 条实测 + 25 条 README 自记） | `verify-fidelity` |
+| adapt 残留 0 | **43/52**（9 条 README 未记该数字，表中标 `—`） | `adapt-report.json` / README |
+| ROI 有数字条目 | **30/52**（门 A 通过 **0**） | README ROI 节（`autoLines` / `setupCost`） |
+| ROI 无数字条目 | **22** | README 无 ROI 节 |
 | 层归属 | **数据面 51**（README 明示 11 / 依 `arkts-three-layer-spec.md` §2 推定 40）；前端面 **0** | 各 case README 判层节 |
 | 切片目录总数 | **52** 个含 `prepare.mjs`；`read-record-repository-repair` 在制不计入 | `cases/*/prepare.mjs` |
 

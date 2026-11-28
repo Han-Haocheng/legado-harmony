@@ -1,17 +1,18 @@
-## 2026-11-29 更新：52 条口径（本页后续 37 条快照仅作历史）
+## 2026-11-29 更新：53 条口径（本页后续 37 条快照仅作历史）
 
-树 sha：`harmony/feat-m1 @ 4aab752eb`（并入门禁提交 `af1cb5566`）｜日期：2026-11-29｜状态：**实测**
+树 sha：`harmony/feat-m1 @ d06852de7`｜日期：2026-11-29｜状态：**实测**（L1 = 53 条批次实测；L2 / L3 为同日早先一轮，本轮未重跑）
 
 | 层 | 命令 | 结果 | 用时 | 证据 |
 |---|---|---|---|---|
-| L1 | `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main` | `pass=true`，`counts={ran:52,pass:52,fail:0,skippedCached:0,skippedNotSelected:0,failedRetry:0}` | 243 075 ms | `.tmp-work/reports/l1-merge.json` |
+| L1 | `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main` | `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0,skippedNotSelected:0,failedRetry:0}` | 255 068 ms | `.tmp-work/reports/gate-b36.json` |
 | L2 | `bash scripts/test-tier.sh l2`（派生副本剥离签名） | `结论: PASS`，`arktsErrors=0 warn=0 probeModules=663 totalEts=664 missing=0 hvigorExitCode=0` | 28 127 ms | `.tmp-work/reports/l2-merge.log`、`reach.json` |
 | L3 | `bash scripts/test-tier.sh l3` | **`SKIPPED-ENV`**：`hdc list targets=[Empty]`，`rc=2`；DevEco 模拟器 CLI headless 启动崩（见 `l3-emulator-check.md` §8） | — | `.tmp-work/reports/l3-merge.log`、`emulator.log` |
 
-- 切片池由 37 扩到 **52**（`e1129a074` 注册表重建 26→51，实际跑出 52）。
-- 2026-11-29 早先一次 `--changed` 得到 51 ran / 22 pass / 29 fail，红因是 20G 清理删掉冷 `.refs`，**不是回归**；重建闭包后 52/52 全绿，过程见 `refs-recovery.md`。
+- 切片池由 37 扩到 **53**（`e1129a074` 注册表重建 26→51、实际跑出 52；`d06852de7` 并入 `epub-book-info` 后 53）。
+- 2026-11-29 早先一次 `--changed` 得到 51 ran / 22 pass / 29 fail，红因是 20G 清理删掉冷 `.refs`，**不是回归**；重建闭包后 52/52 全绿，本轮并入 `epub-book-info` 后 53/53 全绿，过程见 `refs-recovery.md`。
 - L2 必须在**派生副本**上跑并剥离 `build-profile.json5` 的签名配置，否则 hvigor 读不到用户签名材料；本层用的正是 `test-tier.sh l2` 的 stage 布局。
 - L3 未通过不等于代码红：本机现在没有运行中的模拟器，且 CLI 无法 headless 拉起；需要用户在 DevEco Studio GUI 里启动后再跑 `bash scripts/test-tier.sh l3`。
+- **L2 / L3 本轮未重跑**：表中 L2、L3 两行是同日早先一轮（52 条口径）的实测值，`gate-b36` 只跑了 L1；引用时不要写成 53 条批次三层齐绿。
 
 ---
 # 门禁矩阵复核（37 条切片独立重跑）

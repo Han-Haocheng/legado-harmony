@@ -99,10 +99,11 @@
 - **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**20.7% 行 / 17.1% 文件**（2026-11-29 重算：353 文件 / 82,915 行，配对 664 个 `.ets`）。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 池 **52 条**（2026-11-29 实测 `pass=true`，`counts={ran:52,pass:52,fail:0}`，243 075 ms，命令
-  `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`）。当日早先一次 `--changed` 得到
+  case 池 **53 条**（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
+  `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
+  原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
   51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，
-  过程见 `facts/refs-recovery.md`。`facts/gate-matrix.md` 顶部已是 52 条口径（其下 37 条表是 2026-11-28 历史快照），
+  过程见 `facts/refs-recovery.md`。`facts/gate-matrix.md` 顶部已是 53 条口径（其下 37 条表是 2026-11-28 历史快照），
   不要把历史快照与当前数混说。
 - **不得用 20.7% 推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
   （2026-11-28 Lead 裁定：等价口径以 gate-matrix 为准，结构口径仍以 conversion-progress 为准）。
