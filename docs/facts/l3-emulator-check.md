@@ -104,3 +104,35 @@ install 原始返回：`[Info]App install path:…/io.legato.kazusa-signed.hap m
   `.p12 + .cer + .p7b`；本脚本的公开调试链**不能**用于真机，仓内也不保存任何真机口令。
 - 未验证：跨 API 版本兼容、安装包体积对比、升级/降级安装路径（本轮只走 `install -r` 全新安装）。
 - 未验证：首页之外其余页面在**本次构建**下的渲染（前一轮真机点检基于旧构建 32625）。
+## 8. 附：2026-11-29 L3 复跑记录（设备不可用 → `SKIPPED-ENV`）
+
+- 树 sha：`harmony/feat-m1 @ 3b8d955a8`（分支 `harmony/feat-m1`，即将并入 `harmony/ohos7`）
+- 命令：`bash harmony/scripts/test-tier.sh l3` → `rc=2`，输出原文：
+
+```text
+[L3] 设备点检：模拟器 127.0.0.1:5555（3–5 分钟）
+[L3] 失败：连不上 127.0.0.1:5555（hdc list targets: [Empty]）
+[l3] FAIL rc=2
+```
+
+判定：**`SKIPPED-ENV`，不计通过、不算失败**。L1（52/52）+ L2（`arktsErrors=0`）已绿，L3 因无设备未能执行。
+
+当晚尝试自行拉起模拟器，四条路径都不成立（证据 `harmony/.tmp-work/reports/emulator.log`）：
+
+| 尝试 | 结果 |
+|---|---|
+| `Emulator -avd Small_Phone -no-window` | `Unknown options: avd, no-window, no-audio, gpu` —— 这不是 Android 的 `emulator`，不吃 AVD 参数 |
+| `Emulator -start Small_Phone` | `"Small_Phone" is not found. Please create the device(folder)` —— 实例名不是 AVD 名 |
+| `Emulator -start Pura90Pro` / `-instancePath …` | 同上，提示建目录 `…/DevEcoStudio26.0/Pura90Pro` |
+| `Emulator -start "Pura 90 Pro" -noWindow` | 报 `KVM is supported and accessible` 后崩：`GLib: g_hash_table_remove_all: assertion 'hash_table != NULL' failed` ×3，3 分钟无 hdc target；已 `pkill` |
+
+**Emulator CLI 契约（实测）**：
+
+- 实例名带空格：`Emulator -list` 输出 `Pura 90 Pro`（不是目录名、不是 `-list -details` 里的 `deviceModel`）。
+- `-start` 只认实例名；`-noWindow` 是本代 CLI 的 headless 参数（旧写法 `-no-window` 无效）。
+- 本机 `~/.config/Huawei/DevEcoStudio26.0/emulator/data2/` 只有 `material`，**实例数据不在这个路径下**；`~/.android/avd/Small_Phone.avd` 是 Android 镜像（`target=android-37.1`），与 HarmonyOS 模拟器无关。
+
+结论：**L3 需要用户在 DevEco Studio GUI 里手动启动模拟器**（昨天 2026-11-28 的 §3 数字就是在 GUI 起来的实例上测的）。CLI 冷启动在这台机器上不可用，不要把它写进脚本当默认路径。
+
+启动后复跑：`bash harmony/scripts/test-tier.sh l3`；脚本会复用 `scripts/l3-install.sh` 的签名链与 11 步点检。
+
