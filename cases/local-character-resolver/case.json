@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "local-character-resolver",
+  "title": "本地说话人解析（S 档切片：2 文件闭包 / 别名与提示语正则逐行 1:1）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs 自举重建（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt --out ${refs}/b3/local-character-resolver/closure-min --report ${refs}/b3/local-character-resolver/closure.json；缩根成立依据是 closureMode=minimal、files=2、unresolved=0、boundaries=0，prepare 对这几条 fail-closed；manualExtractions=0（无桩），闭包内无 tools/ 路径"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包自举 + 干净）",
+      "argv": [
+        "node",
+        "cases/local-character-resolver/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（15 场景）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b3/local-character-resolver/closure-min",
+        "--main",
+        "${refs}/b3/local-character-resolver/closure-min/Main.kt",
+        "--out",
+        "out/case/local-character-resolver/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 15 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/local-character-resolver/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/local-character-resolver/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真（项/场景两数见 README）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/local-character-resolver/golden.json",
+        "--actual",
+        "out/case/local-character-resolver/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/local-character-resolver/src/store-only",
+        "--out",
+        "out/case/local-character-resolver/ets",
+        "--ets",
+        "--report",
+        "out/case/local-character-resolver/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

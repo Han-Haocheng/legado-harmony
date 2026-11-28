@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation"
+  ],
+  "stubs": [],
+  "replacements": [
+    {
+      "symbol": "androidx.annotation",
+      "file": "src/main/java/io/legado/app/domain/model/AiModels.kt",
+      "find": "import androidx.annotation.Keep\n",
+      "replace": "",
+      "count": 1
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "file": "src/main/java/io/legado/app/domain/model/AiModels.kt",
+      "find": "@Keep",
+      "replace": "",
+      "count": 19
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-segmenter",
+  "title": "朗读切分核心（S 档切片：8 文件闭包 / 规则切分 + 情绪判定逐行 1:1）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/segment/SpeechEmotionDetector.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs 自举重建（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt --out ${refs}/b3/readaloud-segmenter/closure-min --report ${refs}/b3/readaloud-segmenter/closure.json；缩根成立依据是 closureMode=minimal、files=8、unresolved=0、boundaries=0，prepare 对这几条 fail-closed；manualExtractions=0（无桩），闭包内无 tools/ 路径"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包自举 + 干净）",
+      "argv": [
+        "node",
+        "cases/readaloud-segmenter/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（16 场景）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b3/readaloud-segmenter/closure-min",
+        "--main",
+        "${refs}/b3/readaloud-segmenter/closure-min/Main.kt",
+        "--manual-extractions", "cases/readaloud-segmenter/manual-extractions.json",
+        "--out",
+        "out/case/readaloud-segmenter/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 16 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/readaloud-segmenter/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/readaloud-segmenter/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真（项/场景两数见 README）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/readaloud-segmenter/golden.json",
+        "--actual",
+        "out/case/readaloud-segmenter/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/readaloud-segmenter/src/store-only",
+        "--out",
+        "out/case/readaloud-segmenter/ets",
+        "--ets",
+        "--report",
+        "out/case/readaloud-segmenter/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
