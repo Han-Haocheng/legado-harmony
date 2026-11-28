@@ -4,44 +4,74 @@
 > 与 `apk2hap case --case <abs>/harmony/cases/<id> --refs <abs>/.tmp-work/refs --json` 的实际输出，不含估算。
 > **工具形态（2026-11-28）**：apk2hap 已是全局 CLI（`~/.local/bin/apk2hap`，仓内无副本）；外部语料需
 > `APK2HAP_CODE_ROOT` 指向自造数据根，见 `docs/facts/apk2hap-tool-feedback.md` P0-1。
-> 采集：2026-11-23（首版）；**复核：2026-11-23 逐条重读 26 个 case 的 `case.json` / `golden.json`，
-> 场景数与断言项数与首版完全一致**（并发崩溃未改动已入库切片）。
+> 采集：2026-11-23（首版）；**重算：2026-11-29 全量复核到 51 条**——按 `prepare.mjs` 枚举切片、逐份重读
+> `golden.json` 的场景数与 `pages` 项数、逐条取 golden 的 sha256 前 8 位；首版 26 条的数字未变。
 > 收录范围：`cases/` 下除 `js-ts`、`js-ts-yoga`、`legado` 三个既有非 JVM 案例、以及共享桩库 `_shared-stubs`
-> （见文末 ④）之外的全部已完成切片；`cast-syntax-store` 正在重做，**不计入**本表与统计。
+> （见文末 ④）之外，**三件齐备**（`prepare.mjs` + `case.json` + `golden.json`）的全部已完成切片；
+> 在制项 `read-record-repository-repair` 见 ③，**不计入**本表与统计。
 
 ## 登记表
 
-| case id | 上游入口 | 闭包 files/loc | 场景数 | 断言项数 | fidelity | adapt 残留 | ROI autoLines/setupCost | diff 阶段 | 备注 |
-|---|---|---|---|---|---|---|---|---|---|
-| `ai-chat-repository` | `data/repository/AiChatRepository.kt`（135） | 6 / 471† | 13 | 13 | 100% | 0 | 1 / 566 ✗ | 否 | 缩根 `--root app`；9 个边界 stub |
-| `ai-sse-utils` | `data/repository/ai/AiSseUtils.kt`（121） | 14 / 2167‡ | 11 | 11 | 100% | 0 | 74 / 1216 ✗ | 否 | 扣 tools 污染 2 条 359 行；18 stub |
-| `ai-task-manager` | `domain/usecase/AiTaskManager.kt`（145）+ AiArtifact（36）+ AiArtifactGateway（24） | 3 / 205‡ | 10 | 32 | 100% | 0 | 未测 | 否 | 扣 tools 污染 2 条 40 行；4 stub |
-| `book-image-file-store` | `help/book/BookImageFileStore.kt`（223）+ coupled BookExtensions（748） | 2 / 971‡ | 16 | 36 | 100% | 0 | 未测 | 否 | repo 级 autoConvertible 13.1% < 15% |
-| `book-knowledge-repository` | `data/repository/BookKnowledgeRepository.kt`（142） | 4 / 582‡ | 12 | 13 | 100% | 0 | 0 / 463（÷197≈2.35）✗ | 是 | 缩根；含 diff 阶段 |
-| `cache-download-repository` | `model/cache/CacheDownloadRepository.kt`（108） | 9 / 3552‡ | 9 | 9 | 100% | 0 | 0 / 366 ✗ | 否 | 扣 tools 污染 3 条 347 行 |
-| `cache-download-state-store` | `model/cache/CacheDownloadStateStore.kt`（162）+ CacheDownloadModels（77） | 2 / 239‡ | 10 | 11 | 100% | 0 | 未测 | 否 | 最早样板（2 文件参照物） |
-| `check-book-content-quality-usecase` | `domain/usecase/CheckBookContentQualityUseCase.kt`（188） | 11 / 2466‡ | 13 | 34 | 100% | 0 | 17 / 391（÷278≈1.41）✗ | 是 | 缩根；含 diff 阶段 |
-| `concurrent-rate-limiter` | `help/ConcurrentRateLimiter.kt`（140）+ ConcurrentException（8）+ NoStackTraceException（17） | 5 / 1590‡ | 13 | 13 | 100% | 0 | 0 / 327 ✗ | 否 | include 3/165 + coupled 2/1425 |
-| `coroutine` | `help/coroutine/Coroutine.kt`（254）+ ActivelyCancelException（12）+ LogUtils（148，coupled） | 3 / 414‡ | 12 | 18 | 100% | 0 | 未测 | 否 | 扣 tools 污染 4 条 352 行 |
-| `default-manga-reader-session` | `data/repository/manga/DefaultMangaReaderSession.kt`（447） | 4 / 655‡ | 12 | 27 | 100% | 0 | 19 / 586（÷620≈0.95）✗ | 是 | 缩根；含 diff 阶段 |
-| `latest-chapter-scheduler` | `model/LatestChapterTaskScheduler.kt`（126） | 1 / 126‡ | 10 | 17 | 100% | 0 | 未测 | 否 | 扣 tools 污染 1 条 29 行 |
-| `manga-export-writer` | `data/repository/manga/MangaExportWriter.kt`（142） | 1 / 142‡ | 12 | 33 | 100% | 0 | 未测 | 否 | 单文件闭包 |
-| `okhttp-utils` | `help/http/OkHttpUtils.kt`（202）+ StrResponse（89） | 15 / 1939‡ | 18 | 18 | 100% | 0 | 0 / 1151 ✗ | 否 | 缩根；19 个边界 stub |
-| `progress-manager` | `help/glide/progress/ProgressManager.kt`（107） | 5 / 1277† | 11 | 32 | 100% | 0 | 17 / 324 ✗ | 否 | include 3/134 + coupled 2/1143 |
-| `read-aloud-audio-store` | `help/readaloud/playback/ReadAloudAudioStore.kt`（157） | 7 / 1939† | 12 | 37 | 100% | 0 | 2 / 575 ✗ | 否 | 扣 tools 污染 2 条（README 口径 7 文件） |
-| `read-bookmark-delegate` | `ui/book/read/ReadBookmarkDelegate.kt`（187）+ ReaderBookmarkState（60）+ ReaderBookmarkBadge（41） | 11 / 5513‡ | 12 | 15 | 100% | 0 | 58 / 971 ✗ | 否 | 缩根；tools 污染 0 |
-| `read-record-alias-delegate` | `ui/book/read/ReadRecordAliasDelegate.kt`（104）+ readRecord 实体 3（33/24/16） | 8 / 1936‡ | 12 | 15 | 100% | 0 | 3 / 432 ✗ | 否 | 缩根；tools 污染 0 |
-| `reader-session` | `model/ReaderSession.kt`（138）+ `data/entities/BookProgress.kt`（21） | 4 / 2870‡ | 11 | 13 | 100% | 0 | 0 / 304 ✗ | 否 | coupled 含 ReadBook 2196 |
-| `regex-cast-store` | `help/readaloud/cast/RegexCastRuleStore.kt`（317）+ CastPoolModels（67） | 9 / 1892‡ | 11 | 13 | 100% | 0 | 未测 | 否 | package-complete 会膨胀到 366 文件 |
-| `resolve-bookshelf-conflict-usecase` | `domain/usecase/ResolveBookshelfConflictUseCase.kt` | 13 / 4668† | 12 | 14 | 100% | 0 | 1 / 616 ✗ | 否 | include 3/339 + coupled 10/4329 |
-| `rss-repository` | `data/repository/RssRepository.kt`（160） | 18 / 5840‡ | 18 | 18 | 100% | 0 | 1 / 642 ✗ | 否 | 缩根；tools 污染 0 |
-| `rule-big-data-help` | `help/RuleBigDataHelp.kt` | 8 / 2481† | 12 | 31 | 100% | 0 | 2 / 470 ✗ | 否 | include 3/227 + coupled 5/2254 |
-| `translation-cache-repository` | `data/repository/TranslationCacheRepositoryImpl.kt`（193） | 9 / 2574‡ | 10 | 10 | 100% | 0 | 3 / 554 ✗ | 否 | 扣 tools 污染 11 条 736 行 |
-| `translation-manager` | `model/translation/`（包） | 10 / 3017† | 14 | 36 | 100% | 0 | 21 / 603 ✗ | 否 | include 4/336 + coupled 6/2681 |
-| `whole-book-page-coordinator` | `ui/book/read/pageestimate/`（7 文件包） | 10 / 1649‡ | 12 | 32 | 100% | 0 | 56 / 658 ✗ | 否 | 扣 tools 污染 3 条 599 行 |
+| case id | 层归属 | 上游入口 | 闭包 files/loc | 场景数 | 断言项数 | fidelity | golden sha256 前 8 | adapt 残留 | ROI autoLines/setupCost | diff 阶段 | 备注 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ai-chat-repository` | 数据面* | `data/repository/AiChatRepository.kt`（135） | 6 / 471† | 13 | 13 | 100% | 49f2f1dc | 0 | 1 / 566 ✗ | 否 | 缩根 `--root app`；9 个边界 stub |
+| `ai-message-parts` | 数据面* | `domain/model/AiMessageParts.kt` | — | 11 | 11 | 100% | d880ac23 | 0 | 1 / 463 ✗ | 否 | 缩根 `--root app` |
+| `ai-sse-utils` | 数据面* | `data/repository/ai/AiSseUtils.kt`（121） | 14 / 2167‡ | 11 | 11 | 100% | 3ce5c680 | 0 | 74 / 1216 ✗ | 否 | 扣 tools 污染 2 条 359 行；18 stub |
+| `ai-task-manager` | 数据面* | `domain/usecase/AiTaskManager.kt`（145）+ AiArtifact（36）+ AiArtifactGateway（24） | 3 / 205‡ | 10 | 32 | 100% | 923f5c75 | 0 | — | 否 | 扣 tools 污染 2 条 40 行；4 stub |
+| `book-group-repository` | 数据面 | `data/repository/BookGroupRepository.kt` | — | 10 | 14 | 100% | b69ab73e | 0 | — | 是 | 缩根；M1 数据层第一批 |
+| `book-image-file-store` | 数据面* | `help/book/BookImageFileStore.kt`（223）+ coupled BookExtensions（748） | 2 / 971‡ | 16 | 36 | 100% | 48f3a1af | 0 | — | 否 | repo 级 autoConvertible 13.1% < 15% |
+| `book-knowledge-repository` | 数据面* | `data/repository/BookKnowledgeRepository.kt`（142） | 4 / 582‡ | 12 | 13 | 100% | a03711ef | 0 | — | 是 | 缩根；含 diff 阶段 |
+| `cache-download-repository` | 数据面* | `model/cache/CacheDownloadRepository.kt`（108） | 9 / 3552‡ | 9 | 9 | 100% | e3fe6a50 | 0 | 0 / 366 ✗ | 否 | 扣 tools 污染 3 条 347 行 |
+| `cache-download-state-store` | 数据面* | `model/cache/CacheDownloadStateStore.kt`（162）+ CacheDownloadModels（77） | 2 / 239‡ | 10 | 11 | 100% | da4961fc | 0 | — | 否 | 最早样板（2 文件参照物） |
+| `cast-markers` | 数据面 | `feature/reader/core/cast/CastMarkers.kt` | — | 17 | 231 | 100% | caaac135 | — | 0 / — | 否 | 判层第一层（Q2）；ROI 门 A 不过 |
+| `cast-syntax-store` | 数据面* | `help/readaloud/cast/CastSyntaxStore.kt` | — | 9 | 9 | 100% | 94b82cdc | 0 | 0 / 286 ✗ | 否 | 缩根；重做已落盘，本轮补登记 |
+| `check-book-content-quality-usecase` | 数据面* | `domain/usecase/CheckBookContentQualityUseCase.kt`（188） | 11 / 2466‡ | 13 | 34 | 100% | 77046001 | 0 | — | 是 | 缩根；含 diff 阶段 |
+| `chinese-line-breaker` | 数据面 | `feature/reader/core/layout/ChineseLineBreaker.kt` | — | 19 | 205 | 100% | 3008a3c3 | — | 0 / — | 否 | 判层第三层（Q1 算位置），逐行 1:1 |
+| `concurrent-rate-limiter` | 数据面* | `help/ConcurrentRateLimiter.kt`（140）+ ConcurrentException（8）+ NoStackTraceException（17） | 5 / 1590‡ | 13 | 13 | 100% | 9484af26 | 0 | 0 / 327 ✗ | 否 | include 3/165 + coupled 2/1425 |
+| `coroutine` | 数据面* | `help/coroutine/Coroutine.kt`（254）+ ActivelyCancelException（12）+ LogUtils（148，coupled） | 3 / 414‡ | 12 | 18 | 100% | 33a212a8 | 0 | — | 否 | 扣 tools 污染 4 条 352 行 |
+| `default-manga-reader-session` | 数据面* | `data/repository/manga/DefaultMangaReaderSession.kt`（447） | 4 / 655‡ | 12 | 27 | 100% | 5bc01833 | 0 | — | 是 | 缩根；含 diff 阶段 |
+| `epub-bom` | 数据面* | `modules/book/src/main/java/me/ag2s/epublib/util/commons/io/ByteOrderMark.java`（Java，203） | — | 10 | 115 | 100% | 662967cb | 0 | 40 / — | 否 | Java 上游；javac golden；stubFiles 0 |
+| `epub-media-types` | 数据面* | `…/epublib/domain/MediaTypes.java` + MediaType.java + util/StringUtil.java（3 Java） | — | 9 | 368 | 100% | 2eda9dac | 0 | 40 / — | 否 | Java 上游 3 文件；javac golden |
+| `epub-metadata` | 数据面* | `…/epublib/domain/`（9 Java 文件） | — | 15 | 293 | 100% | 0806cfcd | 0 | 40 / — | 否 | Java 上游 9 文件；javac golden |
+| `epub-relator` | 数据面* | `…/epublib/domain/Relator.java`（enum，220 常量） | — | 7 | 921 | 100% | 219e4d64 | 0 | 40 / — | 否 | Java 上游；javac golden |
+| `epub-string-util` | 数据面* | `modules/book/src/main/java/me/ag2s/epublib/util/StringUtil.java`（Java，305） | — | 12 | 132 | 100% | 77a853ca | 0 | 40 / — | 否 | Java 上游；javac golden |
+| `http-tts-synthesis-limiter` | 数据面* | `help/readaloud/playback/HttpTtsSynthesisLimiter.kt` | — | 9 | 12 | 100% | 44f0fcb1 | 0 | — | 否 | 缩根 `--root app` |
+| `latest-chapter-scheduler` | 数据面* | `model/LatestChapterTaskScheduler.kt`（126） | 1 / 126‡ | 10 | 17 | 100% | 09ae4de9 | 0 | — | 否 | 扣 tools 污染 1 条 29 行 |
+| `local-character-resolver` | 数据面 | `help/readaloud/resolve/LocalCharacterSpeakerResolver.kt` | — | 15 | 29 | 100% | cbfc55d5 | — | 0 / — | 否 | 判层功能侧第一层（Q2） |
+| `manga-export-writer` | 数据面* | `data/repository/manga/MangaExportWriter.kt`（142） | 1 / 142‡ | 12 | 33 | 100% | 3f4bada3 | 0 | — | 否 | 单文件闭包 |
+| `okhttp-utils` | 数据面* | `help/http/OkHttpUtils.kt`（202）+ StrResponse（89） | 15 / 1939‡ | 18 | 18 | 100% | 2d509d35 | 0 | 0 / 1151 ✗ | 否 | 缩根；19 个边界 stub |
+| `pdf-book-parser` | 数据面 | `model/localBook/PdfFile.kt` | — | 12 | 178 | 100% | 0b4ab947 | — | — | 是 | README 明示层归属数据面；PDF 解析 |
+| `progress-manager` | 数据面* | `help/glide/progress/ProgressManager.kt`（107） | 5 / 1277† | 11 | 32 | 100% | 502bdeac | 0 | 17 / — | 否 | include 3/134 + coupled 2/1143 |
+| `read-aloud-audio-store` | 数据面* | `help/readaloud/playback/ReadAloudAudioStore.kt`（157） | 7 / 1939† | 12 | 37 | 100% | 8dad176d | 0 | 2 / — | 否 | 扣 tools 污染 2 条（README 口径 7 文件） |
+| `read-bookmark-delegate` | 数据面* | `ui/book/read/ReadBookmarkDelegate.kt`（187）+ ReaderBookmarkState（60）+ ReaderBookmarkBadge（41） | 11 / 5513‡ | 12 | 15 | 100% | 45f141c9 | 0 | 58 / 971 ✗ | 否 | 缩根；tools 污染 0 |
+| `read-record-alias-delegate` | 数据面* | `ui/book/read/ReadRecordAliasDelegate.kt`（104）+ readRecord 实体 3（33/24/16） | 8 / 1936‡ | 12 | 15 | 100% | 9be6d0fd | 0 | 3 / 432 ✗ | 否 | 缩根；tools 污染 0 |
+| `read-record-repository-codec` | 数据面* | `data/entities/readRecord/`（9 文件 / 201 行） | — | 5 | 30 | 100% | e5897bdd | 0 | — | 是 | 目录级闭包；Room 注解桩 |
+| `read-record-repository-dao-stub` | 数据面* | `data/dao/ReadRecordDao.kt` | — | 4 | 17 | 100% | fdb5434e | 0 | — | 是 | DAO 桩面切片 |
+| `read-record-repository-delete` | 数据面 | `data/repository/ReadRecordRepository.kt`（删除族） | — | 7 | 42 | 100% | 9ac4faf5 | 0 | — | 是 | 数据面切片；方法族子集 |
+| `read-record-repository-progress-save` | 数据面 | `data/repository/ReadRecordRepository.kt`（保存族） | — | 9 | 46 | 100% | 89497267 | 0 | — | 是 | 数据面切片；方法族子集 |
+| `read-record-repository-stats` | 数据面* | `data/repository/ReadRecordRepository.kt`（统计族） | — | 11 | 28 | 100% | 391a45ca | — | — | 是 | 方法族子集 |
+| `read-settings-repository-defaults-a` | 数据面* | `data/repository/ReadSettingsRepository.kt`（默认值 A 组） | — | 2 | 234 | 100% | 24a7fc14 | 0 | — | 是 | 默认值分组 |
+| `read-settings-repository-defaults-b` | 数据面* | `data/repository/ReadSettingsRepository.kt`（默认值 B 组） | — | 5 | 244 | 100% | d22ae07c | 0 | — | 是 | 默认值分组 |
+| `read-settings-repository-writes` | 数据面 | `data/repository/ReadSettingsRepository.kt`（写路径） | — | 5 | 98 | 100% | 1e774820 | 0 | — | 是 | M1 数据层第一批 |
+| `readaloud-segmenter` | 数据面 | `help/readaloud/segment/RuleBasedSpeechSegmenter.kt` | — | 16 | 40 | 100% | 83c18814 | — | 0 / — | 否 | 判层功能侧第一层（Q2） |
+| `reader-paginator` | 数据面 | `feature/reader/core/layout/ReaderPaginator.kt` | — | 11 | 291 | 100% | 2f907e80 | — | 0 / — | 否 | 判层第三层（Q1 算位置），逐行 1:1 |
+| `reader-session` | 数据面* | `model/ReaderSession.kt`（138）+ `data/entities/BookProgress.kt`（21） | 4 / 2870‡ | 11 | 13 | 100% | b8e0770d | 0 | 0 / 304 ✗ | 否 | coupled 含 ReadBook 2196 |
+| `regex-cast-store` | 数据面* | `help/readaloud/cast/RegexCastRuleStore.kt`（317）+ CastPoolModels（67） | 9 / 1892‡ | 11 | 13 | 100% | 16e6d020 | 0 | — | 否 | package-complete 会膨胀到 366 文件 |
+| `resolve-bookshelf-conflict-usecase` | 数据面* | `domain/usecase/ResolveBookshelfConflictUseCase.kt` | 13 / 4668† | 12 | 14 | 100% | f2895b14 | 0 | 1 / — | 否 | include 3/339 + coupled 10/4329 |
+| `rss-repository` | 数据面* | `data/repository/RssRepository.kt`（160） | 18 / 5840‡ | 18 | 18 | 100% | 70fc45c5 | 0 | 1 / 642 ✗ | 否 | 缩根；tools 污染 0 |
+| `rule-big-data-help` | 数据面* | `help/RuleBigDataHelp.kt` | 8 / 2481† | 12 | 31 | 100% | bfb15b5c | 0 | 2 / — | 否 | include 3/227 + coupled 5/2254 |
+| `string-utils` | 数据面 | `utils/StringUtils.kt` | — | 15 | 77 | 100% | 946b2945 | — | 0 / — | 否 | 缩根；判层第一层（Q2） |
+| `translation-cache-repository` | 数据面* | `data/repository/TranslationCacheRepositoryImpl.kt`（193） | 9 / 2574‡ | 10 | 10 | 100% | cd961843 | 0 | 3 / 554 ✗ | 否 | 扣 tools 污染 11 条 736 行 |
+| `translation-manager` | 数据面* | `model/translation/`（包） | 10 / 3017† | 14 | 36 | 100% | 7749dbf6 | 0 | 21 / — | 否 | include 4/336 + coupled 6/2681 |
+| `umd-reader` | 数据面* | `modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java`（9 Java 文件 / 1158 行） | — | 9 | 48 | 100% | f8170c08 | — | 0 / — | 否 | Java 上游；派单给的 lib/umdlib 路径不存在 |
+| `whole-book-page-coordinator` | 数据面* | `ui/book/read/pageestimate/`（7 文件包） | 10 / 1649‡ | 12 | 32 | 100% | 4bb98658 | 0 | 56 / 658 ✗ | 否 | 扣 tools 污染 3 条 599 行 |
+| **合计 51 条** | **数据面 51**（明示 11 / 推定 40） | — | — | **572** | **4264** | 100%（51/51） | — | 0（42/51 有记录） | 有数字 30/51、门 A 通过 0 | 含 diff **13** | 本轮新增 25 条；前端面 0 |
 
 **列口径**
 
+- **层归属**：取各 case README 的判层节（`层归属：` / `判层：` 行）；无明示者按 `arkts-three-layer-spec.md` §2 的 Q1–Q3 推定，标 `数据面*`。
+- **golden sha256 前 8**：`sha256sum cases/<id>/golden.json` 的前 8 位，用于识别 golden 版本。
+- **场景数 / 断言项数**：`golden.json` 的场景数与该文件内 `pages` 条目总数。
 - **闭包 files/loc**：取 `closure-report.json`（或 `closure-min.json`）的 `totals`，**扣掉被 `--root` 索引进来的
   `tools/arkts-port/cases/*/stubs/*` 条目**（备注列给出扣除量，‡ 标记）；无报告的 5 条取各自 README 范围节记载（† 标记）。
 - **fidelity**：`verify-fidelity --json` 的 `fidelityPct`（本次全部 100%，`missingScenarios=0`）。
@@ -52,21 +82,25 @@
 
 ## ① 统计汇总
 
-> **本表止于 2026-11-23 的 26 条**：之后新增的切片**未登记**，条目数、场景数与断言数需体检后重算，
-> 本表数字不得直接当现状引用。实测（2026-11-28）：`cases/*/case.json` 现有 **50** 个，其中含
-> `js-ts`/`js-ts-yoga`/`legado` 三个非 JVM 案例与在制项，与表内 26 条并非同一口径；差额条目待体检。
+> **2026-11-29 全量重算到 51 条**：口径 = `cases/<id>/` 下同时有 `prepare.mjs`、`case.json`、`golden.json` 的目录；
+> `_shared-stubs/`、`js-ts`、`js-ts-yoga`、`legado` 与夹具目录不计入。含 `prepare.mjs` 的目录实际 **52** 个，
+> 多出的 `read-record-repository-repair` 只有 `harness/`、`src/`、`stubs/`、`manual-extractions.json`，缺 golden 与 README，
+> 属在制（见 ③），故不计入。`cases/*/case.json` 现 **54** 个，比表多的是非 JVM 案例与在制项；
+> 工具 `case --list` 默认只列 31 条，加 `--cases-dir <repo>/harmony/cases` 才全量枚举，本表口径不依赖它。
 
 | 指标 | 值 | 来源 |
 |---|---|---|
-| 登记 case 数 | **26**（登记时点；现状待重算） | `cases/*/case.json` |
-| 总场景数 | **318** | 各 `golden.json` 的 `length` |
-| 总断言项数 | **551** | 各 `golden.json` 的 `pages.length` 求和 |
-| 全 PASS | **26/26** | `case.ts --json` 的 `pass=true` |
-| 含 diff 阶段 | **3** | stages 含 `diff`（`pass=6`） |
-| fidelity 100% | **26/26** | `verify-fidelity` |
-| adapt 残留 0 | **26/26** | `adapt-report.json` |
-| ROI 实测条目 | **19/26**（其中通过 **0** 条） | README ROI 节 |
-| ROI 未测条目 | **7** | 无 transcribe-pack 记录 |
+| 登记 case 数 | **51**（2026-11-29 重算） | `cases/<id>/` 三件齐备 |
+| 总场景数 | **572** | 各 `golden.json` 场景数求和 |
+| 总断言项数 | **4264** | 各 `golden.json` 的 `pages` 求和 |
+| 全 PASS | **26/26 实测**（2026-11-23）；新增 25 条本轮未重跑，按各自 README 的 `verify-fidelity` 记录 | `case.ts --json` |
+| 含 diff 阶段 | **13** | `case.json` stages 含 `diff`（`pass=6`） |
+| fidelity 100% | **51/51**（26 条实测 + 25 条 README 自记） | `verify-fidelity` |
+| adapt 残留 0 | **42/51**（9 条 README 未记该数字，表中标 `—`） | `adapt-report.json` / README |
+| ROI 有数字条目 | **30/51**（门 A 通过 **0**） | README ROI 节（`autoLines` / `setupCost`） |
+| ROI 无数字条目 | **21** | README 无 ROI 节 |
+| 层归属 | **数据面 51**（README 明示 11 / 依 `arkts-three-layer-spec.md` §2 推定 40）；前端面 **0** | 各 case README 判层节 |
+| 切片目录总数 | **52** 个含 `prepare.mjs`；`read-record-repository-repair` 在制不计入 | `cases/*/prepare.mjs` |
 
 逐条实测命令（可复算）：
 
@@ -80,7 +114,8 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 > `/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs`，可写）；仓库根 `/.refs` 已清到只剩 `m1/`
 > 闭包，**只读、不要当写目标**。本文件与各 case README 的命令一律指向热路径。
 
-实测汇总：26 条 case.ts 退出码全为 0，counts 全为 `{fail:0, warn:0, skip:0}`（23 条 `pass=5`、3 条 `pass=6`）。
+实测汇总（2026-11-23 批次）：26 条 case.ts 退出码全为 0，counts 全为 `{fail:0, warn:0, skip:0}`（23 条 `pass=5`、3 条 `pass=6`）。
+2026-11-29 只做登记重算：未重跑这 26 条，也未跑新增 25 条（不占编译资源）；新增条目的场景数、项数与 fidelity 均引自各自 case README 的记录。
 
 本轮复核另抽样实测 3 条（不做全量重跑，避免与并行编译抢资源）：`ai-task-manager` `pass=true` `{pass:5}`、
 `book-knowledge-repository` `pass=true` `{pass:6}`、`reader-session` `pass=true` `{pass:5}`；fidelity 分别为
@@ -106,8 +141,11 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 
 三条均未产出 `case.json`，因此不在上表与统计内。解封方向：缩根重抽闭包，或先把 DB / 播放器 / 网络边界改成可注入契约再重估。
 
-`cast-syntax-store` 属于**在制重做**：目录内目前只有 `harness/`、`src/`、`stubs/`、`manual-extractions.json`，
-**缺 `case.json` / `golden.json` / `README.md`**，尚不可复跑，故不计入登记与统计。
+`cast-syntax-store` 的**在制重做已完成**（2026-11-29 复核：`case.json`、`golden.json`、`README.md`、`prepare.mjs` 齐备，
+9 场景 / 9 项、fidelity 100%、adapt 残留 0），已补登记入表。
+
+`read-record-repository-repair` 现为在制：目录内只有 `harness/`、`src/`、`stubs/`、`manual-extractions.json` 与 `prepare.mjs`，
+**缺 `case.json` / `golden.json` / `README.md`**，不可复跑，故不计入登记与统计。
 
 ## ④ 共享桩库 `_shared-stubs`（不计入 case 数）
 
