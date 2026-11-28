@@ -19,27 +19,33 @@
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/tools/arkts-port
-node cli/case.ts --case latest-chapter-scheduler --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/latest-chapter-scheduler" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 单步（与 case.json 五阶段一致）：
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 node cases/latest-chapter-scheduler/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
-node cli/gen-golden.ts --lang jvm --src /mnt/d/Project/legado-with-MD3/.refs/b1/latest-chapter-scheduler/closure-min \
+"$APK2HAP_BIN" gen-golden --lang jvm --src /mnt/d/Project/legado-with-MD3/.refs/b1/latest-chapter-scheduler/closure-min \
   --main /mnt/d/Project/legado-with-MD3/.refs/b1/latest-chapter-scheduler/closure-min/Main.kt \
   --manual-extractions cases/latest-chapter-scheduler/manual-extractions.json --out out/case/latest-chapter-scheduler/golden --json
 node --experimental-strip-types cases/latest-chapter-scheduler/src/replay.ts > out/case/latest-chapter-scheduler/actual.json
-node cli/verify-fidelity.ts --golden cases/latest-chapter-scheduler/golden.json --actual out/case/latest-chapter-scheduler/actual.json --json
+"$APK2HAP_BIN" verify-fidelity --golden cases/latest-chapter-scheduler/golden.json --actual out/case/latest-chapter-scheduler/actual.json --json
 # 产物落 out/case/latest-chapter-scheduler/actual.json（仓库内相对路径；该目录由本节上一条 `gen-golden` 的 `--out` 建出，
 # 与 case.json 的 replay 阶段 stdoutFile、fidelity 阶段 `--actual` 完全同一路径）
-node cli/adapt-arkts.ts --src cases/latest-chapter-scheduler/src/store-only --out out/case/latest-chapter-scheduler/ets \
+"$APK2HAP_BIN" adapt-arkts --src cases/latest-chapter-scheduler/src/store-only --out out/case/latest-chapter-scheduler/ets \
   --ets --report out/case/latest-chapter-scheduler/adapt-report.json --fail-on-residual
 ```
 
-闭包重建（新增/同步上游时）：`node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3 --entry app/src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt --out <refs>/b1/latest-chapter-scheduler/closure-min --report <refs>/b1/latest-chapter-scheduler/closure-min.json --minimal-closure --json`。
+闭包重建（新增/同步上游时）：`"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 --entry app/src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt --out <refs>/b1/latest-chapter-scheduler/closure-min --report <refs>/b1/latest-chapter-scheduler/closure-min.json --minimal-closure --json`。
 
 ⚠️ 工具仓库已是工作区内的**实体副本**（不再是符号链接），以仓库根为 `--root` 时 `extract-closure` 会把 `tools/arkts-port/cases/<别案>/stubs/*.kt` 当项目源码带进闭包（`closure-min.json` 里 `files=2 / loc=155`，第 2 个文件是 `tools/arkts-port/cases/regex-cast-store/stubs/kotlinx_coroutines.kt` 的**索引假阳性**）。
 实际转写闭包是 **1 文件 / 126 行**；`prepare.mjs` 每轮清掉 `closure/tools`、`closure/cases` 与 `closure/stubs`，golden 只编译 `app/.../LatestChapterTaskScheduler.kt` + 内联协程替身 + harness。重建闭包后务必先跑 prepare 再产 golden。

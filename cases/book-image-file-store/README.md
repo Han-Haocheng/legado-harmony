@@ -27,7 +27,7 @@
 | `doctor` | PASS 12 / WARN 0 / FAIL 0 |
 | 3b 去污染 | 闭包内**未出现** `tools/` 路径（无需删除）；`prepare.mjs` 保留 `rm -rf <closure>/tools` 与 `rm -rf <closure>/stubs` 作为护栏（预置 stub 进闭包会让 gen-golden `exit 2`） |
 
-## 映射清单（L3，`node cli/arkts-query.ts --android <符号> --json` 实测）
+## 映射清单（L3，`"$APK2HAP_BIN" arkts-query --android <符号> --json` 实测）
 
 | 平台符号 | 结果 | 等价物 | automation | 本切片的处置 |
 |---|---|---|---|---|
@@ -56,24 +56,29 @@
 ## 复现
 
 ```bash
-node cli/case.ts --case book-image-file-store --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/book-image-file-store" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 分步（与 case.json 的 argv 一致）
 node cases/book-image-file-store/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
-node cli/gen-golden.ts --lang jvm \
+"$APK2HAP_BIN" gen-golden --lang jvm \
   --src /mnt/d/Project/legado-with-MD3/.refs/b1/book-image-file-store/closure-min \
   --main /mnt/d/Project/legado-with-MD3/.refs/b1/book-image-file-store/closure-min/Main.kt \
   --manual-extractions cases/book-image-file-store/manual-extractions.json \
   --out out/case/book-image-file-store/golden --json
 node --experimental-strip-types cases/book-image-file-store/src/replay.ts \
   > out/case/book-image-file-store/actual.json
-node cli/verify-fidelity.ts --golden cases/book-image-file-store/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/book-image-file-store/golden.json \
   --actual out/case/book-image-file-store/actual.json --json
-node cli/adapt-arkts.ts --src cases/book-image-file-store/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/book-image-file-store/src/store-only \
   --out out/case/book-image-file-store/ets --ets \
   --report out/case/book-image-file-store/adapt-report.json --fail-on-residual
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 固定产物（sha256）
 

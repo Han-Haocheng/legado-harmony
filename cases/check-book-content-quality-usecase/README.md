@@ -20,15 +20,18 @@
 
 ```
 # 0) 闭包（一次性）
-cd tools/arkts-port
-node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3/app \
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
+"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt \
   --out /mnt/d/Project/legado-with-MD3/.refs/b2/check-book-content-quality-usecase/closure-min \
   --report /mnt/d/Project/legado-with-MD3/.refs/b2/check-book-content-quality-usecase/closure-min.json --json
 
 # 1) 全链路（prepare → golden → replay → fidelity → adapt → diff）
-node cli/case.ts --case check-book-content-quality-usecase --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/check-book-content-quality-usecase" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 固定产物（sha256）
 

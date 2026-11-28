@@ -48,10 +48,15 @@
 ## 自测证据
 
 ```bash
-node cli/gen-golden.ts --lang jvm --src cases/_shared-stubs/hutool \
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" gen-golden --lang jvm --src cases/_shared-stubs/hutool \
   --main cases/_shared-stubs/hutool/selftest/Main.kt \
   --out /mnt/d/Project/legado-with-MD3/.refs/b2/_shared-stubs/golden-hutool --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 | 项 | 实测 |
 |---|---|

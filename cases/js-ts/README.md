@@ -90,6 +90,9 @@
 ## 3. golden / actual 生成命令（已按此落盘并实测；日常复跑用 §6.2 的 `run.mjs`）
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 UP=/mnt/d/Project/legado-with-MD3/modules/web
 mkdir -p out/js-ts
 
@@ -97,13 +100,13 @@ mkdir -p out/js-ts
 test -f "$UP/src/utils/chapterProgress.ts"
 
 # 0.1) 抽闭包（extract-closure js-ts 已可用；#1 期望 1 文件 / 9 行）
-node cli/extract-closure.ts --root "$UP" --entry src/utils/chapterProgress.ts \
+"$APK2HAP_BIN" extract-closure --root "$UP" --entry src/utils/chapterProgress.ts \
   --lang js-ts --out out/js-ts/closure --report out/js-ts/closure.json --json --closure-mode minimal
 # #2 可选：--entry src/utils/souce.ts → 3 文件（source.d.ts + souce.ts + utils.ts），unresolved: @vueuse/shared
 
 # 1) golden（gen-golden 跑 harness 两次、逐字节一致才写 golden.json）
 #    注意 --out 必须在 harness 目录之外
-node cli/gen-golden.ts --lang js-ts \
+"$APK2HAP_BIN" gen-golden --lang js-ts \
   --main cases/js-ts/harness/chapter-progress.mjs \
   --out out/js-ts/golden --json --report out/js-ts/gen-golden.json
 
@@ -111,16 +114,18 @@ node cli/gen-golden.ts --lang js-ts \
 node cases/js-ts/replay.mjs > out/js-ts/actual.json
 
 # 3) 保真门禁（必须 100%；缺场景也算 FAIL）
-node cli/verify-fidelity.ts \
+"$APK2HAP_BIN" verify-fidelity \
   --golden out/js-ts/golden/golden.json --actual out/js-ts/actual.json \
   --key scenario --items results --field value --json
 
 # 4) （可选）#2：先按 §2.2 准备 out/js-ts/closure，再重复 1)~3)
-node cli/gen-golden.ts --lang js-ts --main cases/js-ts/harness/souce.mjs \
+"$APK2HAP_BIN" gen-golden --lang js-ts --main cases/js-ts/harness/souce.mjs \
   --out out/js-ts/golden-souce --json --report out/js-ts/gen-golden-souce.json
 ```
 
-- harness 骨架：可先跑 `node cli/gen-golden.ts --lang js-ts --out out/js-ts/scaffold`（exit 4，写出基于 `templates/node-harness/harness.example.mjs` 的骨架；已实测），补场景后再用 `--main` 跑正式 golden。
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+
+- harness 骨架：可先跑 `"$APK2HAP_BIN" gen-golden --lang js-ts --out out/js-ts/scaffold`（exit 4，写出基于 `templates/node-harness/harness.example.mjs` 的骨架；已实测），补场景后再用 `--main` 跑正式 golden。
 - 建议把 `out/js-ts/golden/golden.json`（约 200 B、确定性）提交为 `cases/js-ts/golden.json` 作为证据；`actual.json` 与日志留在 `out/`（gitignored）。
 
 ## 4. ArkTS 阶段计划（仅 #1）
@@ -129,6 +134,9 @@ node cli/gen-golden.ts --lang js-ts --main cases/js-ts/harness/souce.mjs \
 
 1. **准备 parity 工程**（不污染 `.refs`）：
    ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
    mkdir -p out/js-ts
    cp -a /mnt/d/Project/legado-with-MD3/.refs/arkts-check out/js-ts/parity
    ```
@@ -136,13 +144,13 @@ node cli/gen-golden.ts --lang js-ts --main cases/js-ts/harness/souce.mjs \
 2. **机械适配入口**：
    ```bash
    mkdir -p out/js-ts/src && cp "$UP/src/utils/chapterProgress.ts" out/js-ts/src/
-   node cli/adapt-arkts.ts --src out/js-ts/src --out out/js-ts/adapt --ets --json --report out/js-ts/adapt-report.json
+   apk2hap adapt-arkts --src out/js-ts/src --out out/js-ts/adapt --ets --json --report out/js-ts/adapt-report.json
    ```
    期望：`adapt-arkts` 对 chapterProgress **0 行文本变化**（实测 `changes: []`、输出 `.ets` 与源一致），仅 `.ts→.ets` 改名。
 3. **放进 parity 工程**：`cp out/js-ts/adapt/chapterProgress.ets out/js-ts/parity/entry/src/main/ets/parity/chapterProgress.ets`；reachability-probe 会自动把它拉进可达图（无需手改 `pages/Index.ets`）。
 4. **ArkTS 门禁**（SDK/hvigor 用 legado 现成路径）：
    ```bash
-   node cli/reachability-probe.ts --project out/js-ts/parity \
+   apk2hap reachability-probe --project out/js-ts/parity \
      --sdk /mnt/d/Project/legado-with-MD3/.ohos-sdk/linux \
      --hvigor /mnt/d/Project/legado-with-MD3/.ohos-tools/node_modules --json
    ```

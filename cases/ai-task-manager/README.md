@@ -22,17 +22,20 @@
 
 ```bash
 # 闭包（3 文件 / 205 行；--minimal-closure 是默认口径，显式写出防回退）
-node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3 \
+"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt \
   --out /mnt/d/Project/legado-with-MD3/.refs/b1/ai-task-manager/closure-min \
   --report /mnt/d/Project/legado-with-MD3/.refs/b1/ai-task-manager/closure-min.json \
   --minimal-closure --json
 
 # 一键复跑（prepare → golden → replay → fidelity → adapt）
-cd /mnt/d/Project/legado-with-MD3/tools/arkts-port
-node cli/case.ts --case ai-task-manager --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/ai-task-manager" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 固定产物（sha256）
 

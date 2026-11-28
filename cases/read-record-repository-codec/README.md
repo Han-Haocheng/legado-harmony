@@ -28,5 +28,17 @@
 2. `ReadRecord.readTime` / `lastRead` 的时间推进逻辑（在仓库层，属 progress/stats 两条）
 3. Kotlin 与 JS 正则方言差异：`\uFEFF` 等 JS `\s` 含而 Kotlin `\s` 不含的字符未纳入 oracle（样本已避开，不宣称等价）
 
-**实体转写状态**：9 个实体已 1:1 落到产品侧（见 `ReadRecordEntities.ets`），progress/stats 不再需要实体 stub。
+**实体转写状态**：9 个实体已 1:1 落到产品侧，progress/stats 不再需要实体 stub。
+
+## 三条切片的实际覆盖面（一句话清单，防误读）
+
+- `read-settings-repository-writes`：97 个 `setXxx` 的「键 -> 写入值」绑定（含 16 个 `coerceIn` 夹取、`setPageKeys` 批量写、`setClickAction` 动态键、`setStyleSelect` 分流）。
+- `read-settings-repository-defaults-a` / `-b`：117 字段默认值表 + 空库读路径（a）／`toGatewayPrefMap` 117 项键映射与回灌往返 + `showBrightnessView`/`brightnessVwPos` 遗留回退 + `comicStyleSelect`/`ReadMenuBlurStyle.Solid` 依赖默认（b）。
+- `read-record-repository-codec`：**4 个纯逻辑单元**（`ReadRecordIdentity` 规范化与身份键、`ReadRecordAliasDecision` 编解码、`ReadRecordTimeTotals` 夹取合计、`ReadRecordSession` 指纹与归属）+ **5 个数据类字段默认值**（ReadRecord / ReadRecordDetail / ReadRecordRepairReport / ReadRecordTimelineDay / HomeRecentBookRow）。
+- **未覆盖且容易误读的一条**：readRecord 的 TypeConverter / JSON 编解码在上游**根本不存在**，本批三条都没有覆盖它，也不能被描述成「已覆盖编解码」。
+
+## 桩边界（回答「桩了什么、为什么无行为影响」）
+
+- 桩：`androidx.room` 的 `@Entity` / `@ColumnInfo` / `@PrimaryKey`。
+- 为什么无行为影响：这三个注解只被 Room 的注解处理器读取，用于生成 DAO 实现与建表 DDL；运行时对数据类实例没有任何行为（无拦截、无字段改写）。本 case 的 golden 只观察 4 个纯逻辑单元与 5 个数据类的**字段默认值**，不触及任何表读写，因此桩不会替上游「决定」任何语义。
 

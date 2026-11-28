@@ -32,8 +32,13 @@
 ## 判栈与环境
 
 ```bash
-node cli/port.ts --src <repo> --stages analyze --report ${refs}/b2/cast-markers/out/port-report.json --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
+
+"$APK2HAP_BIN" port --src <repo> --stages analyze --report ${refs}/b2/cast-markers/out/port-report.json --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 - 实测 `stackGate`：`pass=true`、`exitCode=0`、`route=source-translate`、`confidence=high`、
   `inputSource=--src`、`requiresHuman=false`；`blockers=[modules:rhino, baselineprofile]`
@@ -43,24 +48,27 @@ node cli/port.ts --src <repo> --stages analyze --report ${refs}/b2/cast-markers/
 
 ## 复现
 
-工作目录：`cd tools/arkts-port`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。
+工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。
 `${refs}` 换成任意可写 refs 根（本机实际用 `harmony/.tmp-work/refs`，因为子代理写域只有 `harmony/`）。
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
+
 # 1 自举：闭包缺失时就地跑 extract-closure（参数与 case.json 的 note 同源），随后把 Main.kt 拷进闭包、
 #   按 manual-extractions 的内联 content 派生 stubs/（本切片 0 个）、同步 src/store-only。
 #   全新空 refs 目录实测：rc=0、closureSource=extracted、includeLoc=375、files=2、stubsWritten=0。
 node cases/cast-markers/prepare.mjs --refs ${refs}
 
 # 2 golden（必须串行：与其它切片共用一把 kotlinc 锁）
-flock <可写目录>/.kotlinc.lock -c 'node cli/gen-golden.ts --lang jvm   --src ${refs}/b2/cast-markers/closure-min   --main ${refs}/b2/cast-markers/closure-min/Main.kt   --manual-extractions cases/cast-markers/manual-extractions.json   --out out/case/cast-markers/golden --json'
+flock <可写目录>/.kotlinc.lock -c 'apk2hap gen-golden --lang jvm   --src ${refs}/b2/cast-markers/closure-min   --main ${refs}/b2/cast-markers/closure-min/Main.kt   --manual-extractions cases/cast-markers/manual-extractions.json   --out out/case/cast-markers/golden --json'
 
 # 3 重放 + 保真
 node --experimental-strip-types cases/cast-markers/src/replay.ts > out/case/cast-markers/actual.json
-node cli/verify-fidelity.ts --golden cases/cast-markers/golden.json   --actual out/case/cast-markers/actual.json --json
+"$APK2HAP_BIN" verify-fidelity --golden cases/cast-markers/golden.json   --actual out/case/cast-markers/actual.json --json
 
 # 4 适配（只吃 src/store-only，禁把 replay/harness 喂进去）
-node cli/adapt-arkts.ts --src cases/cast-markers/src/store-only --out out/case/cast-markers/ets   --ets --report out/case/cast-markers/adapt-report.json --fail-on-residual
+"$APK2HAP_BIN" adapt-arkts --src cases/cast-markers/src/store-only --out out/case/cast-markers/ets   --ets --report out/case/cast-markers/adapt-report.json --fail-on-residual
 
 # 5 切片门禁（conventions + case.ts + adapt）
 node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${refs} --json

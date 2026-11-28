@@ -30,31 +30,39 @@
 ## 复现
 
 ```bash
-node cli/case.ts --case progress-manager --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/progress-manager" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
-单步（从 `tools/arkts-port` 起跑）：
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+
+单步（在 `<repo>/harmony` 下执行）：
 
 ```bash
-node cli/port.ts --src /mnt/d/Project/legado-with-MD3 --stages analyze --json      # exit 0, route=source-translate
-node cli/doctor.ts --project ../../harmony --sdk ../../.ohos-sdk/linux --hvigor ../../.ohos-tools/node_modules
-node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3 \
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" port --src /mnt/d/Project/legado-with-MD3 --stages analyze --json      # exit 0, route=source-translate
+"$APK2HAP_BIN" doctor --project ../../harmony --sdk ../../.ohos-sdk/linux --hvigor ../../.ohos-tools/node_modules
+"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt \
   --out ../.refs/b2/progress-manager/closure-min \
   --report ../.refs/b2/progress-manager/closure.json --minimal-closure --json
 node cases/progress-manager/prepare.mjs --refs ../.refs
-node cli/gen-golden.ts --lang jvm --src ../.refs/b2/progress-manager/closure-min \
+"$APK2HAP_BIN" gen-golden --lang jvm --src ../.refs/b2/progress-manager/closure-min \
   --main ../.refs/b2/progress-manager/closure-min/Main.kt \
   --manual-extractions cases/progress-manager/manual-extractions.json \
   --out ../.refs/b2/progress-manager/golden --json
 node --experimental-strip-types cases/progress-manager/src/replay.ts > ../.refs/b2/progress-manager/actual.json
-node cli/verify-fidelity.ts --golden cases/progress-manager/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/progress-manager/golden.json \
   --actual ../.refs/b2/progress-manager/actual.json --json
-node cli/adapt-arkts.ts --src cases/progress-manager/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/progress-manager/src/store-only \
   --out ../.refs/b2/progress-manager/ets --ets \
   --report ../.refs/b2/progress-manager/adapt-report.json --fail-on-residual
-node cli/diff-gate.ts --before cases/progress-manager/src/store-only --after ../.refs/b2/progress-manager/ets --json
+"$APK2HAP_BIN" diff-gate --before cases/progress-manager/src/store-only --after ../.refs/b2/progress-manager/ets --json
 ```
 
 ## ROI 实测（切片级判据）

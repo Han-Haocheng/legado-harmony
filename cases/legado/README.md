@@ -19,14 +19,16 @@
 
 1. 抽闭包（工具）：
    ```bash
-   node cli/extract-closure.ts --root <legado> \
+   apk2hap extract-closure --root <legado> \
      --entry app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt \
      --out out/closure --report out/closure.json --closure-mode minimal
    ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
    真值：21 个上游 include + 1 个 coupled boundary（ReaderChapterBlockMeasurer.kt）；手工抽取 ParagraphDecoration.kt。
 2. 产基准（工具）：
    ```bash
-   node cli/gen-golden.ts --lang jvm --src <closure> --main <closure>/Main.kt --out out/golden
+   apk2hap gen-golden --lang jvm --src <closure> --main <closure>/Main.kt --out out/golden
    ```
    等价于 ``kotlinc src -d out && kotlin -cp out io.legado...Main > golden.json``；两次输出逐字节一致才写 golden。
 3. 外部证据就位 + 语义转写重放：
@@ -36,7 +38,7 @@
    ```
 4. 门禁：
    ```bash
-   node cli/verify-fidelity.ts --golden cases/legado/golden.json --actual out/actual.json
+   apk2hap verify-fidelity --golden cases/legado/golden.json --actual out/actual.json
    ```
 
 ## 关键发现

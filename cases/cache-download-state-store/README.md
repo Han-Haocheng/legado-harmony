@@ -17,9 +17,14 @@
 ## 复现
 
 ```bash
-node cli/case.ts --case cache-download-state-store --refs /mnt/d/Project/legado-with-MD3/.refs --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/cache-download-state-store" --refs /mnt/d/Project/legado-with-MD3/.refs --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 固定产物（sha256）
 

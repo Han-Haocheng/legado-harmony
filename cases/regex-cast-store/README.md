@@ -18,17 +18,22 @@
 ## 复现
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 # 全量（prepare → golden → replay → fidelity → adapt）
-node cli/case.ts --case regex-cast-store --refs /mnt/d/Project/legado-with-MD3/.refs --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/regex-cast-store" --refs /mnt/d/Project/legado-with-MD3/.refs --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
 node cases/regex-cast-store/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
-node cli/gen-golden.ts --lang jvm --src <refs>/s1/closure-min --main <refs>/s1/closure-min/Main.kt \
+"$APK2HAP_BIN" gen-golden --lang jvm --src <refs>/s1/closure-min --main <refs>/s1/closure-min/Main.kt \
   --manual-extractions cases/regex-cast-store/manual-extractions.json --out out/case/regex-cast-store/golden --json
 node --experimental-strip-types cases/regex-cast-store/src/replay.ts > out/case/regex-cast-store/actual.json
-node cli/verify-fidelity.ts --golden cases/regex-cast-store/golden.json --actual out/case/regex-cast-store/actual.json --json
+"$APK2HAP_BIN" verify-fidelity --golden cases/regex-cast-store/golden.json --actual out/case/regex-cast-store/actual.json --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 固定产物（sha256）
 

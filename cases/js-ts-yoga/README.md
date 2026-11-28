@@ -87,6 +87,9 @@ node cases/js-ts-yoga/stage.mjs --src /mnt/d/Project/dsh-TUI/src/native-ts/yoga-
 ## 4. golden / actual / replay 命令
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 # 推荐：一键复跑（stage→closure→pack→gen-golden→replay→fidelity→adapt→diff→probe）
 node cases/js-ts-yoga/run.mjs --stage all            # 人读摘要；--json 输出结构化
 # 支持：--stage g1|g2|g3|g4、--json、--update（同步 golden/actual 到 cases/）、--restage、
@@ -94,17 +97,19 @@ node cases/js-ts-yoga/run.mjs --stage all            # 人读摘要；--json 输
 #       退出码 0 = G1-G4 全 PASS（--no-fix/--g3-record 时 G3 只记录）
 
 # 分步（与 run.mjs 等价；均已实测）
-node cli/extract-closure.ts --root /mnt/d/Project/dsh-TUI \
+"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/dsh-TUI \
   --entry src/native-ts/yoga-layout/index.ts --lang js-ts \
   --out out/js-ts-yoga/closure --report out/js-ts-yoga/closure.json --json --closure-mode minimal
-node cli/pack-context.ts --closure out/js-ts-yoga/closure --lang js-ts \
+"$APK2HAP_BIN" pack-context --closure out/js-ts-yoga/closure --lang js-ts \
   --out out/js-ts-yoga/context.md --report out/js-ts-yoga/context.json --json
-node cli/gen-golden.ts --lang js-ts --main cases/js-ts-yoga/harness/yoga.mjs \
+"$APK2HAP_BIN" gen-golden --lang js-ts --main cases/js-ts-yoga/harness/yoga.mjs \
   --out out/js-ts-yoga/golden --json --report out/js-ts-yoga/gen-golden.json
 node cases/js-ts-yoga/replay.mjs > out/js-ts-yoga/actual.json
-node cli/verify-fidelity.ts --golden out/js-ts-yoga/golden/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden out/js-ts-yoga/golden/golden.json \
   --actual out/js-ts-yoga/actual.json --items results --field value --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 实测基线（本机，2026-11-10 00:00；`run.mjs --stage all`）：
 
@@ -123,9 +128,12 @@ node cli/verify-fidelity.ts --golden out/js-ts-yoga/golden/golden.json \
 ### 5.1 机械适配（实测）
 
 ```bash
-node cli/adapt-arkts.ts --src out/js-ts-yoga/src \
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" adapt-arkts --src out/js-ts-yoga/src \
   --out out/js-ts-yoga/adapt --ets --json --report out/js-ts-yoga/adapt.json
-node cli/diff-gate.ts --before out/js-ts-yoga/src --after out/js-ts-yoga/adapt \
+"$APK2HAP_BIN" diff-gate --before out/js-ts-yoga/src --after out/js-ts-yoga/adapt \
   --json --report out/js-ts-yoga/diff.json
 ```
 
@@ -134,6 +142,9 @@ node cli/diff-gate.ts --before out/js-ts-yoga/src --after out/js-ts-yoga/adapt \
 ### 5.2 parity probe（基线 → arkts-fix → 0/0）
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 # 一键（run.mjs g3）：adapt → arkts-fix → 复制 arkts-check → 放 adapt-fixed .ets → probe（0/0 门禁）
 node cases/js-ts-yoga/run.mjs --stage g3
 # 手工（与 run.mjs 等价）：先修复，再 probe（0/0）
@@ -143,7 +154,7 @@ cp -a /mnt/d/Project/legado-with-MD3/.refs/arkts-check out/js-ts-yoga/parity
 mkdir -p out/js-ts-yoga/parity/entry/src/main/ets/parity/yoga
 cp out/js-ts-yoga/adapt-fixed/yoga/index.ets out/js-ts-yoga/adapt-fixed/yoga/enums.ets \
    out/js-ts-yoga/parity/entry/src/main/ets/parity/yoga/
-node cli/reachability-probe.ts --project out/js-ts-yoga/parity \
+"$APK2HAP_BIN" reachability-probe --project out/js-ts-yoga/parity \
   --sdk /mnt/d/Project/legado-with-MD3/.ohos-sdk/linux \
   --hvigor /mnt/d/Project/legado-with-MD3/.ohos-tools/node_modules --json \
   --report out/js-ts-yoga/reach-fixed.json
@@ -220,6 +231,9 @@ node cli/reachability-probe.ts --project out/js-ts-yoga/parity \
 ## 9. 复跑命令（汇总，均已实测）
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 # 0) 一键（推荐）：stage → closure → pack → gen-golden → replay → fidelity → adapt → diff → fix → probe
 node cases/js-ts-yoga/run.mjs --stage all
 node cases/js-ts-yoga/run.mjs --stage g1 --json    # 只跑 golden 稳定
@@ -232,17 +246,17 @@ node cases/js-ts-yoga/arkts-fix.mjs --json          # 单独跑修复，命中�
 node cases/js-ts-yoga/stage.mjs --check --json
 
 # 2) 手工分步（等价）
-node cli/extract-closure.ts --root /mnt/d/Project/dsh-TUI \
+"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/dsh-TUI \
   --entry src/native-ts/yoga-layout/index.ts --lang js-ts \
   --out out/js-ts-yoga/closure --report out/js-ts-yoga/closure.json --json --closure-mode minimal
-node cli/pack-context.ts --closure out/js-ts-yoga/closure --lang js-ts \
+"$APK2HAP_BIN" pack-context --closure out/js-ts-yoga/closure --lang js-ts \
   --out out/js-ts-yoga/context.md --report out/js-ts-yoga/context.json --json
-node cli/gen-golden.ts --lang js-ts --main cases/js-ts-yoga/harness/yoga.mjs \
+"$APK2HAP_BIN" gen-golden --lang js-ts --main cases/js-ts-yoga/harness/yoga.mjs \
   --out out/js-ts-yoga/golden --json --report out/js-ts-yoga/gen-golden.json
 node cases/js-ts-yoga/replay.mjs > out/js-ts-yoga/actual.json
-node cli/verify-fidelity.ts --golden out/js-ts-yoga/golden/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden out/js-ts-yoga/golden/golden.json \
   --actual out/js-ts-yoga/actual.json --items results --field value --json
-node cli/adapt-arkts.ts --src out/js-ts-yoga/src \
+"$APK2HAP_BIN" adapt-arkts --src out/js-ts-yoga/src \
   --out out/js-ts-yoga/adapt --ets --json --report out/js-ts-yoga/adapt.json
-node cli/diff-gate.ts --before out/js-ts-yoga/src --after out/js-ts-yoga/adapt --json
+"$APK2HAP_BIN" diff-gate --before out/js-ts-yoga/src --after out/js-ts-yoga/adapt --json
 ```

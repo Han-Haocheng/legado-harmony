@@ -21,16 +21,21 @@
 ## 复现
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
 # 1. 闭包（一次性，落 .refs；root 缩到 app）
-node cli/extract-closure.ts --root /mnt/d/Project/legado-with-MD3/app \
+"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt \
   --out /mnt/d/Project/legado-with-MD3/.refs/b2/read-bookmark-delegate/closure-min \
   --report /mnt/d/Project/legado-with-MD3/.refs/b2/read-bookmark-delegate/closure-report.json --json
 
 # 2. case 全量（prepare → golden → replay → fidelity → adapt）
-node cli/case.ts --case read-bookmark-delegate --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-bookmark-delegate" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## ROI 实测（切片级准入，decision-rules §3）
 

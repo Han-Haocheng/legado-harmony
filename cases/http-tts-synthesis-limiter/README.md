@@ -17,7 +17,7 @@
 | 适配输入 | `src/store-only/store.ts`（只喂转写主体，harness/replay 不进 `--fail-on-residual`） |
 | 期望数字 | fidelity **100%（12/12 项、9/9 场景、MISSING 0）**；adapt 残留 **0**；diff-gate `needsReview=0`；case.ts `pass=true counts={pass:5,warn:0,fail:0,skip:0}` |
 
-## 映射清单（L3，`node cli/arkts-query.ts --android <符号> --json` 实测）
+## 映射清单（L3，`"$APK2HAP_BIN" arkts-query --android <符号> --json` 实测）
 
 | 平台符号 | 结果 | 本切片的处置 |
 |---|---|---|
@@ -56,23 +56,28 @@
 ## 复现
 
 ```bash
-node cli/case.ts --case http-tts-synthesis-limiter --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd /mnt/d/Project/legado-with-MD3/harmony
+
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/http-tts-synthesis-limiter" --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 分步
 node cases/http-tts-synthesis-limiter/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
-node cli/gen-golden.ts --lang jvm \
+"$APK2HAP_BIN" gen-golden --lang jvm \
   --src /mnt/d/Project/legado-with-MD3/.refs/b2/http-tts-synthesis-limiter/closure-min \
   --main /mnt/d/Project/legado-with-MD3/.refs/b2/http-tts-synthesis-limiter/closure-min/Main.kt \
   --manual-extractions cases/http-tts-synthesis-limiter/manual-extractions.json \
   --out out/case/http-tts-synthesis-limiter/golden --json
 node --experimental-strip-types cases/http-tts-synthesis-limiter/src/replay.ts > out/case/http-tts-synthesis-limiter/actual.json
-node cli/verify-fidelity.ts --golden cases/http-tts-synthesis-limiter/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/http-tts-synthesis-limiter/golden.json \
   --actual out/case/http-tts-synthesis-limiter/actual.json --json
-node cli/adapt-arkts.ts --src cases/http-tts-synthesis-limiter/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/http-tts-synthesis-limiter/src/store-only \
   --out out/case/http-tts-synthesis-limiter/ets --ets \
   --report out/case/http-tts-synthesis-limiter/adapt-report.json --fail-on-residual
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 固定产物（sha256）
 

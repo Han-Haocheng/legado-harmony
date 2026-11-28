@@ -85,21 +85,24 @@
 ## 复现
 
 ```bash
-cd tools/arkts-port
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
 
 # 全量（prepare → golden → replay → fidelity → adapt）
 node cases/epub-metadata/prepare.mjs --refs <refs>
-node cli/gen-golden.ts --lang jvm \
+"$APK2HAP_BIN" gen-golden --lang jvm \
   --src <refs>/epub-metadata/closure --main <refs>/epub-metadata/closure/Main.java \
   --out out/case/epub-metadata/golden --json
 
 # 单独复跑 golden：两次 stdout 必须逐字节一致（stable=true / runs=2）
-node cli/case.ts --case epub-metadata --refs <refs> --json
+"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-metadata" --refs <refs> --json
 
 # 门禁（含 conventions + case.ts + adapt）
 cd /mnt/d/Project/legado-with-MD3
 node harmony/scripts/gate-harmony-slice.mjs --case epub-metadata --refs <refs> --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`，
 > 并因缺少 `cases/epub-metadata/golden.json` 让 fidelity 失败。

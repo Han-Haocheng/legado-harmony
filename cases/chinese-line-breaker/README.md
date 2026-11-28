@@ -56,10 +56,13 @@ golden 由**真实上游 Kotlin 源码**经 kotlinc 编译执行产出，不是�
 
 ## 复现
 
-工作目录：`cd tools/arkts-port`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根
+工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根
 （本机实际用 `harmony/.tmp-work/chinese-line-breaker/refs`，因为 `/mnt/d` 对子代理只读）。
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
+
 # 1 自举：闭包缺失时就地跑 extract-closure（参数与 case.json 的 note 同源），
 #   然后体检（minimal / 1 文件 / unresolved=0 / entry 在列，任一不符 exit 2），
 #   再把 Main.kt 拷进闭包、同步 src/store-only。全新空 refs 目录实测：
@@ -68,23 +71,25 @@ node cases/chinese-line-breaker/prepare.mjs --refs ${refs}
 
 # 2 golden（必须串行：与其它切片共用一把 kotlinc 锁，本机内存紧张）
 flock ${refs}/../.kotlinc.lock -c \
-  'node cli/gen-golden.ts --lang jvm --src ${refs}/b3/chinese-line-breaker/closure-min \
+  'apk2hap gen-golden --lang jvm --src ${refs}/b3/chinese-line-breaker/closure-min \
      --main ${refs}/b3/chinese-line-breaker/closure-min/Main.kt \
      --out out/case/chinese-line-breaker/golden --json'
 
 # 3 重放 + 保真
 node --experimental-strip-types cases/chinese-line-breaker/src/replay.ts > out/case/chinese-line-breaker/actual.json
-node cli/verify-fidelity.ts --golden cases/chinese-line-breaker/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/chinese-line-breaker/golden.json \
   --actual out/case/chinese-line-breaker/actual.json --json
 
 # 4 适配（只吃 src/store-only，禁把 replay/harness 喂进去）
-node cli/adapt-arkts.ts --src cases/chinese-line-breaker/src/store-only \
+"$APK2HAP_BIN" adapt-arkts --src cases/chinese-line-breaker/src/store-only \
   --out out/case/chinese-line-breaker/ets --ets \
   --report out/case/chinese-line-breaker/adapt-report.json --fail-on-residual
 
 # 5 切片门禁
 node ../../harmony/scripts/gate-harmony-slice.mjs --case chinese-line-breaker --refs ${refs} --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 ## 转写面（重要）
 

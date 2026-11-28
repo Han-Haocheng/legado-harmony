@@ -24,8 +24,13 @@
 ## 判栈与环境
 
 ```bash
-node cli/port.ts --src <repo> --stages analyze --report ${refs}/b2/string-utils/out/port-report.json --json
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
+
+"$APK2HAP_BIN" port --src <repo> --stages analyze --report ${refs}/b2/string-utils/out/port-report.json --json
 ```
+
+工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
 - 实测 `stackGate`：`pass=true`、`exitCode=0`、`route=source-translate`、`confidence=high`、`inputSource=--src`；
   `blockers=[modules:rhino, baselineprofile]` —— 两条都与本切片无关（`StringUtils` 不依赖 Rhino JS 引擎，也不依赖基线 profile 模块），登记备查，不影响本切片。
@@ -34,31 +39,34 @@ node cli/port.ts --src <repo> --stages analyze --report ${refs}/b2/string-utils/
 
 ## 复现
 
-工作目录：`cd tools/arkts-port`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。`${refs}` 换成任意可写 refs 根（本机实际用 `harmony/.tmp-work/refs`，因为 `/mnt/d` 对子代理只读）。
+工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。`${refs}` 换成任意可写 refs 根（本机实际用 `harmony/.tmp-work/refs`，因为 `/mnt/d` 对子代理只读）。
 
 ```bash
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
+cd <repo>/harmony
+
 # 1 自举：闭包缺失时就地跑 extract-closure（参数与 case.json 的 note 同源），随后按
 #   manual-extractions 的内联 content 派生写回 stubs/、把 Main.kt 拷进闭包、同步 src/store-only。
 #   全新空 refs 目录实测：rc=0、closureSource=extracted、includeLoc=420、stubsWritten=3。
 node cases/string-utils/prepare.mjs --refs ${refs}
 
 # 1' 只想单独看闭包报告时（可选；prepare 内置的就是同一段调用，缩根到 app/，include 2 文件）
-node cli/extract-closure.ts --root ../../../app --entry src/main/java/io/legado/app/utils/StringUtils.kt \
+"$APK2HAP_BIN" extract-closure --root ../../../app --entry src/main/java/io/legado/app/utils/StringUtils.kt \
   --out ${refs}/b2/string-utils/closure-min --report ${refs}/b2/string-utils/closure.json --json
 
 # 3 golden（必须串行：flock 与其它切片共用一把 kotlinc 锁）
-node cli/gen-golden.ts --lang jvm --src ${refs}/b2/string-utils/closure-min \
+"$APK2HAP_BIN" gen-golden --lang jvm --src ${refs}/b2/string-utils/closure-min \
   --main ${refs}/b2/string-utils/closure-min/Main.kt \
   --manual-extractions cases/string-utils/manual-extractions.json \
   --out out/case/string-utils/golden --json
 
 # 4 重放 + 保真
 node --experimental-strip-types cases/string-utils/src/replay.ts > out/case/string-utils/actual.json
-node cli/verify-fidelity.ts --golden cases/string-utils/golden.json \
+"$APK2HAP_BIN" verify-fidelity --golden cases/string-utils/golden.json \
   --actual out/case/string-utils/actual.json --json
 
 # 5 适配（只吃 src/store-only，禁把 replay/harness 喂进去）
-node cli/adapt-arkts.ts --src cases/string-utils/src/store-only --out out/case/string-utils/ets \
+"$APK2HAP_BIN" adapt-arkts --src cases/string-utils/src/store-only --out out/case/string-utils/ets \
   --ets --report out/case/string-utils/adapt-report.json --fail-on-residual
 
 # 6 切片门禁

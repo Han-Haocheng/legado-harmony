@@ -1,7 +1,9 @@
 # cases 登记册（apk2hap 已完成的 S 档切片）
 
 > 本文件由案例产物与实测命令生成，**只读登记**：数字均来自 `cases/<id>/case.json`、`golden.json`、`README.md`
-> 与 `node cli/case.ts --case <id> --refs /mnt/d/Project/legado-with-MD3/.refs --json` 的实际输出，不含估算。
+> 与 `apk2hap case --case <abs>/harmony/cases/<id> --refs <abs>/.tmp-work/refs --json` 的实际输出，不含估算。
+> **工具形态（2026-11-28）**：apk2hap 已是全局 CLI（`~/.local/bin/apk2hap`，仓内无副本）；外部语料需
+> `APK2HAP_CODE_ROOT` 指向自造数据根，见 `docs/facts/apk2hap-tool-feedback.md` P0-1。
 > 采集：2026-11-23（首版）；**复核：2026-11-23 逐条重读 26 个 case 的 `case.json` / `golden.json`，
 > 场景数与断言项数与首版完全一致**（并发崩溃未改动已入库切片）。
 > 收录范围：`cases/` 下除 `js-ts`、`js-ts-yoga`、`legado` 三个既有非 JVM 案例、以及共享桩库 `_shared-stubs`
@@ -65,8 +67,9 @@
 逐条实测命令（可复算）：
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/tools/arkts-port
-node cli/case.ts --case <id> --refs /mnt/d/Project/legado-with-MD3/.refs --timeout 180000 --json
+cd <repo>/harmony
+APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
+"$APK2HAP_BIN" case --case "<repo>/harmony/cases/<id>" --refs "<repo>/harmony/.tmp-work/refs" --timeout 180000 --json
 ```
 
 实测汇总：26 条 case.ts 退出码全为 0，counts 全为 `{fail:0, warn:0, skip:0}`（23 条 `pass=5`、3 条 `pass=6`）。
