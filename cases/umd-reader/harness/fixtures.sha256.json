@@ -39,6 +39,11 @@
       "name": "unknown-section",
       "bytes": 20,
       "sha256": "a9471f1774227b4cc7dccfa8f4101889edcce0c350815757c42eda3d1e3dc596"
+    },
+    {
+      "name": "utf16-surrogate",
+      "bytes": 56,
+      "sha256": "1617474b61e73db80e0d02863230e4495a379f23cf66cc318c22f60c1deec56b"
     }
   ]
 }

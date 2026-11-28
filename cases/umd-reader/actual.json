@@ -167,5 +167,25 @@
         "text": "raw|"
       }
     ]
+  },
+  {
+    "scenario": "utf16-surrogate",
+    "pages": [
+      {
+        "text": "header|UmdHeader{umdType=0, title='�', author='�', year='�A', month='A�', day='😀', bookType='�', bookMan='null', shopKeeper='null'}"
+      },
+      {
+        "text": "book|num=0|totalContentLen=0|contentLengths=|contentsSize=0|titleCount=0"
+      },
+      {
+        "text": "titles|"
+      },
+      {
+        "text": "cover|null|null"
+      },
+      {
+        "text": "raw|"
+      }
+    ]
   }
 ]

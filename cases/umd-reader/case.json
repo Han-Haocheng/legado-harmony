@@ -37,7 +37,7 @@
     },
     {
       "name": "golden",
-      "title": "golden 稳定（8 场景，javac 纯 Java 闭包双跑逐字节一致）",
+      "title": "golden 稳定（9 场景，javac 纯 Java 闭包双跑逐字节一致）",
       "argv": [
         "node",
         "cli/gen-golden.ts",
@@ -60,7 +60,7 @@
     },
     {
       "name": "replay",
-      "title": "重放 8 场景（43 项）",
+      "title": "重放 9 场景（48 项）",
       "argv": [
         "node",
         "--experimental-strip-types",
@@ -71,7 +71,7 @@
     },
     {
       "name": "fidelity",
-      "title": "保真 100%（43/43 项、8/8 场景）",
+      "title": "保真 100%（48/48 项、9/9 场景）",
       "argv": [
         "node",
         "cli/verify-fidelity.ts",
@@ -86,8 +86,8 @@
         "exit": 0,
         "report": {
           "fidelityPct": 100,
-          "sameItems": 43,
-          "totalItems": 43
+          "sameItems": 48,
+          "totalItems": 48
         }
       }
     },

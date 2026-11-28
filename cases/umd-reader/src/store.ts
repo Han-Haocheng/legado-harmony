@@ -70,16 +70,18 @@ export function unicodeBytesToString(bytes: number[] | null): string {
   while (i + 1 < bytes.length) {
     const code = bytes[i] | (bytes[i + 1] << 8);
     if (code >= 0xD800 && code <= 0xDBFF) {
-      let paired = false;
+      // JDK 的 UTF_16 解码器把「高位代理 + 非低位代理」整段（2 个码元）判为 malformed，
+      // 只输出 1 个 U+FFFD 并吞掉第二个码元；只有到流尾（后面没有码元可取）时才只吞 1 个。
+      // 实测（Oracle.java）：00d84100 → U+FFFD；00d800d8 → U+FFFD；00d8 → U+FFFD。
       if (i + 3 < bytes.length) {
         const next = bytes[i + 2] | (bytes[i + 3] << 8);
         if (next >= 0xDC00 && next <= 0xDFFF) {
           out += String.fromCharCode(code) + String.fromCharCode(next);
-          i += 4;
-          paired = true;
+        } else {
+          out += "\uFFFD";
         }
-      }
-      if (!paired) {
+        i += 4;
+      } else {
         out += "\uFFFD";
         i += 2;
       }

@@ -117,6 +117,24 @@ const overrun = cat(
 // ---- truncated：声明长度大于实际字节 → readBytes 逐字节读到 EOF 补 0 ----
 const truncated = cat(MAGIC, Buffer.from("#", "ascii"), le16(2), u8(0x01), u8(13), u16("AB"), TRAILER);
 
+// ---- utf16-surrogate：UTF-16LE 解码的代理边界（与 JDK 实测逐条对齐，见 Oracle.java）----
+//   title     00 d8 41 00  → 孤立高位 + 'A'      JDK: 1 个 U+FFFD（吞掉 'A'）
+//   author    00 d8 00 d8  → 高位 + 高位          JDK: 1 个 U+FFFD
+//   year      00 dc 41 00  → 孤立低位 + 'A'      JDK: U+FFFD + 'A'
+//   month     41 00 42     → 奇数尾字节           JDK: 'A' + U+FFFD
+//   day       3d d8 00 de  → 合法代理对           JDK: U+1F600
+//   bookType  00 d8        → 流尾孤立高位         JDK: 1 个 U+FFFD
+const surrogateFx = cat(
+  MAGIC,
+  sec(2, 0x01, Buffer.from([0x00, 0xd8, 0x41, 0x00])),
+  sec(3, 0x01, Buffer.from([0x00, 0xd8, 0x00, 0xd8])),
+  sec(4, 0x01, Buffer.from([0x00, 0xdc, 0x41, 0x00])),
+  sec(5, 0x01, Buffer.from([0x41, 0x00, 0x42])),
+  sec(6, 0x01, Buffer.from([0x3d, 0xd8, 0x00, 0xde])),
+  sec(7, 0x01, Buffer.from([0x00, 0xd8])),
+  TRAILER,
+);
+
 // ---- unknown-section：default 分支按长度原样吞掉 ----
 const unknown = cat(MAGIC, sec(200, 0x00, Buffer.from([0x10, 0x20, 0x30])), sec(2, 0x01, u16("X")), TRAILER);
 
@@ -129,6 +147,7 @@ const fixtures = [
   ["offsets-overrun", overrun],
   ["truncated", truncated],
   ["unknown-section", unknown],
+  ["utf16-surrogate", surrogateFx],
 ];
 
 const hexOf = (buf) => buf.toString("hex").toUpperCase();

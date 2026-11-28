@@ -13,15 +13,16 @@ S 档切片。上游是 `modules/book` 里的 UMD 解析链（Java，9 文件 / 
 | 门 A（自动转写） | 不过（`autoLines=0`）→ 人工/语义转写 + golden 取证 | 侦察结论（本 case 未重算 autoLines） |
 | 门 B（证据投资） | 通过（body 1158 ≥ 80、`stubFiles=0`、evidence≈0.20×） | 侦察值，本 case 未重算 |
 | golden | `runs=2`、`stable=true`、`goldenFormat=json`、exit 0 | `gen-golden --lang jvm`（javac 27 纯 Java 闭包） |
-| 保真 | `fidelityPct=100`、`sameItems=43/43`、`totalScenarios=8/8`、`missingScenarios=0`、`noItems=false` | `verify-fidelity --json`，`verdict=PASS` |
+| 保真 | `fidelityPct=100`、`sameItems=48/48`、`totalScenarios=9/9`、`missingScenarios=0`、`noItems=false` | `verify-fidelity --json`，`verdict=PASS` |
 | ArkTS 适配 | `residuals=0`、exit 0 | `adapt-arkts --src src/store-only --ets --fail-on-residual` |
 | case 自验 | `pass=true`、`counts={pass:5,warn:0,fail:0,skip:0}` | `case.ts --case umd-reader --json` |
 
 产物 sha256：
 
-- `golden.json`（本目录）与 gen-golden 输出：`9ca358b7cccdb493…`（两者逐字节相同；空 refs 目录重建闭包后重跑仍为同一 sha，可复算）
-- `actual.json`（本目录）：`059d129a3f0faa65…`
-- 夹具：`harness/fixtures.sha256.json` 逐条登记，合计 8 个 / 517 字节
+- `golden.json`（本目录）与 gen-golden 输出：`f8170c086825859a…`（两者逐字节相同；空 refs 目录重建闭包后重跑仍为同一 sha，可复算）
+- `actual.json`（本目录）：`028e734170944e42…`
+- `src/store.ts` = `src/store-only/store.ts` = 产品 `entry/src/main/ets/lib/umd/UmdStore.ets`：`94f03b20b31f9608…`（三份逐字节相同）
+- 夹具：`harness/fixtures.sha256.json` 逐条登记，合计 9 个 / 573 字节
 
 ## 前置路径更正（重要）
 
@@ -55,7 +56,7 @@ gen-golden 的 `--out` 落在 `out/case/umd-reader/golden/`；本目录的 `gold
   输出十六进制常量到 `harness/Fixtures.java`（Java 侧）与 `src/fixtures.ts`（TS 侧）。
 - 压缩流只在构造脚本里压一次并固化成字节：JDK 与 Node 的 zlib 版本不保证压缩结果一致，两边各自 deflate 会让 golden
   依赖实现；解压是确定性且版本无关的，所以「压一次、两边都只是读同一段字节」是可复算的做法。
-- golden 契约是 `[{scenario, pages:[{text}]}]`（jvm 规范形状），8 场景 43 项，逐项是可定位的观察点：
+- golden 契约是 `[{scenario, pages:[{text}]}]`（jvm 规范形状），9 场景 48 项，逐项是可定位的观察点：
   `header|` / `book|` / `titles|` / `cover|` / `raw|` / `content|<i>|`，解析抛错时为 `readError|<Java异常简单名>|<message>`。
 - 闭包里的 `System.out.println` 调试行不算 golden 契约：`Main.java` 在跑场景期间把 `System.out` 指向
   `null`，场景跑完再恢复，只让最终 JSON 进 stdout。转写侧不复刻这些日志（s-tier 允许「日志不同」）。
@@ -64,7 +65,8 @@ gen-golden 的 `--out` 落在 `out/case/umd-reader/golden/`；本目录的 `gold
 `minimal`（只有文件头）、`badmagic`（`IOException("Wrong header")`）、`empty-author`（0 长度段 →
 `readBytes(0)` 返回 null → `""`）、`titles-only`（有标题无正文 → `ArrayIndexOutOfBoundsException` 与
 `NegativeArraySizeException`）、`offsets-overrun`（偏移越界 → `ArrayIndexOutOfBoundsException`）、
-`truncated`（声明长度大于实际字节 → 读到 EOF 逐字节补 0）、`unknown-section`（default 分支按长度吞掉）。
+`truncated`（声明长度大于实际字节 → 读到 EOF 逐字节补 0）、`unknown-section`（default 分支按长度吞掉）、
+`utf16-surrogate`（UTF-16LE 代理边界 6 个样本，见下「与 JDK 对拍」）。
 
 | 夹具 | 字节 | sha256（前 16） |
 |---|---|---|
@@ -76,6 +78,47 @@ gen-golden 的 `--out` 落在 `out/case/umd-reader/golden/`；本目录的 `gold
 | `offsets-overrun` | 64 | `5b99b45bd04c1da1` |
 | `truncated` | 14 | `ce7418d611d0313d` |
 | `unknown-section` | 20 | `a9471f1774227b4c` |
+| `utf16-surrogate` | 56 | `1617474b61e73db8` |
+
+## 与 JDK 对拍修的两处（audit-reader 复核实测驱动）
+
+两处都是「JDK 会拒绝/吞码元，我们的实现静默放过」，修完用同一组输入与 JDK 逐字段对拍。
+
+### 1. zlib 容器尾部 Adler-32（严重：坏流当正文显示）
+
+| | 翻转正文流第 10 字节 | 翻转 Adler-32 尾字节 | 好流 |
+|---|---|---|---|
+| JDK `Inflater`（nowrap=false） | `DataFormatException: incorrect data check` | 同左 | OK，3200 字节 |
+| 修复前（只做 2 字节头 + `inflateRaw`） | **静默返回 3200 字节坏数据**（firstDiff@7） | 同样静默放过 | OK |
+| 修复后（`UmdZlibInflater` 校验尾部 4 字节 Adler-32，大端） | `ZipFormatException: zlib adler32 mismatch` | 同左 | OK，3200 字节，sha `2f0fd041239b…`（与 JDK 相同） |
+
+- 校验位置在 **`lib/umd/UmdZlib.ets`**（不在通用原语 `help/http/Zlib.ets` 里）：`inflateZlib` 只有这一个调用方，
+  保持它作为「通用 RFC1950 原语」不被单点语义污染；`inflateZlib` 的 2 字节头校验与 `inflateRaw` 行为均未改动。
+- 依赖的不变量：UMD 正文块的「块长度」字段就是压缩块长度（上游 `writeChaptersChunks` 写 `chunk.length + 9`），
+  所以传入的字节数组恰好是「2 字节头 + DEFLATE + 4 字节 Adler-32」，trailer 严格等于末 4 字节。
+
+### 2. UTF-16LE 孤立高位代理（吞第二个码元）
+
+JDK 的 `UTF_16` 解码器把「高位代理 + 非低位代理」整段（2 个码元）判为 malformed，**只输出 1 个 U+FFFD 并吞掉第二个码元**。
+
+| 输入 | JDK | 修复前 | 修复后 |
+|---|---|---|---|
+| `00 d8 41 00` | 1 码点 `U+FFFD` | `U+FFFD U+0041` | 1 码点 `U+FFFD` |
+| `00 d8 00 d8` | 1 码点 `U+FFFD` | `U+FFFD U+FFFD` | 1 码点 `U+FFFD` |
+| `00 d8`（流尾） | 1 码点 `U+FFFD` | 1 码点 `U+FFFD` | 1 码点 `U+FFFD` |
+| `00 dc 41 00`（孤立低位） | `U+FFFD U+0041` | 同 JDK | 同 JDK |
+| `41 00 42`（奇数尾字节） | `U+0041 U+FFFD` | 同 JDK | 同 JDK |
+| `3d d8 00 de`（合法代理对） | `U+1F600` | 同 JDK | 同 JDK |
+
+对拍方式：JDK 侧 `new String(bytes, StandardCharsets.UTF_16LE)` + `codePointAt`，本侧把
+`lib/umd/UmdStore.ets` 原样复制成 `.ts` 跑同一组样本；7 / 7 样本逐字段全等（`failures=[] pass=true`）。
+这条已固化成 case 夹具 `utf16-surrogate`，进 golden（`header|` 一页就能看出 6 个样本的解码结果）。
+
+### 3. 比上游更安全的地方（不改，登记为偏差）
+
+上游 `UmdUtils.decompress` 的循环是 `while (!inflater.finished())`，且在 `inflate` 返回 0 时没有退出分支：
+输入被截断 / 短流 / FDICT 时会**死循环**。本端这些情况一律抛 `ZipFormatException`（fail-closed）。
+这是刻意的行为偏差（更安全，不是更等价），不要为了「与上游一致」改回挂死。
 
 ## 转写面（重要）
 
@@ -104,8 +147,10 @@ gen-golden 的 `--out` 落在 `out/case/umd-reader/golden/`；本目录的 `gold
   `androidx.annotation.NonNull`（4 条 replacement，删除 import 与注解各 1 处 × 2 文件），**不改任何语义**。
   因此读方向的等价性证明不是自证。
 - **不等于**证明 ArkTS 运行时等价：`actual.json` 由 Node 重放 `src/store.ts` 得到（PIPELINE 硬性规则 8），
-  只证明 TS 语义等价；`.ets` 产物只做了 `adapt-arkts` 结构残留检查，**没有进产品树，也没有跑
-  reachability-probe / hvigor / 真机**。
+  只证明 TS 语义等价。本转写**已进产品树**：`entry/src/main/ets/lib/umd/UmdStore.ets` 与本 case 的
+  `src/store-only/store.ts` 逐字节相同（sha `94f03b20b31f9608…`，`cmp` 无差异），并跑了
+  `reachability-probe --include-oh-modules`（`arktsErrors=0`、`hvigorExitCode=0`、`errors=[]`）；
+  但**没有真机/模拟器实跑**，也没有真实 .umd 样本。
 - 章节切分的上游语义是「`contentLengths` 存每章起始偏移、末章取 `TotalContentLen`」，与写入方向
   `addChapter` 存长度的做法不一致。这是**上游既有行为**，照抄不修正（golden 里 `titles-only` /
   `offsets-overrun` 两个场景把越界失败面也钉住了）。
@@ -124,6 +169,6 @@ harness/fixtures.sha256.json 逐夹具 sha256
 src/store.ts              转写（可被 adapt-arkts 直接消费，无宿主依赖）
 src/fixtures.ts           夹具十六进制（生成物，与 Fixtures.java 同步）
 src/replay.ts             重放：平台 zlib 注入 store 的 Inflater 接口
-src/store-only/store.ts   adapt-arkts 输入（prepare 复制）
+src/store-only/store.ts   adapt-arkts 输入（prepare 复制；与产品 lib/umd/UmdStore.ets 逐字节相同）
 golden.json / actual.json 入库证据镜像
 ```
