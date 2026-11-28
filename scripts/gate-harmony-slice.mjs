@@ -42,8 +42,9 @@
  * 退出码：0 = 全部 case 通过；1 = 有 case 不过；2 = 参数 / 前置错误。
  */
 
+import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -51,6 +52,15 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
 const TOOL_DIR = join(REPO_ROOT, 'tools', 'arkts-port')
+// 工具自 2026-11-28 起切到 /mnt/d/Project/harmony-support/apk2hap-cli（v0.2.0）；
+// harmony/apk2hap-tool 是 shim（cases -> ../cases 指向 harmony/cases）。v0.2.0 的 codeRoot() 读
+// APK2HAP_CODE_ROOT，不设会解析到工具安装目录，--case <id> 会报「未知 case」。
+const CODE_ROOT = join(REPO_ROOT, 'harmony', 'apk2hap-tool')
+const CHILD_ENV = { ...process.env, APK2HAP_CODE_ROOT: CODE_ROOT }
+// 结果缓存与报告默认落 harmony/.tmp-work（gitignored），不入库。
+const DEFAULT_CACHE_DIR = join(REPO_ROOT, 'harmony', '.tmp-work', 'cache')
+const DEFAULT_REPORT_PATH = join(REPO_ROOT, 'harmony', '.tmp-work', 'reports', 'gate-harmony-slice.json')
+const LEGACY_REPORT_CANDIDATES = [join(TOOL_DIR, 'out', 'case-report.json'), DEFAULT_REPORT_PATH]
 // 证据真身入库在 harmony/cases；tools/arkts-port/cases 只是指向它的相对符号链接
 // （由 harmony/scripts/link-cases.sh 重建），case.ts 仍按 --case <id> 经链接解析。
 const CASES_DIR = resolve(
@@ -82,6 +92,14 @@ const USAGE = [
   '                                            [--timeout <ms>] [--help]',
   '',
   '  --case <id>    只查一个 case（目录名，如 regex-cast-store）；缺省按改动/全量选择',
+  '  --changed      只跑 select-tests.mjs 选中的 case（变更文件 + 直接依赖）；选中为空 → 打印',
+  '                 「本次变更无受影响切片」并 exit 0',
+  '  --base <ref>   --changed 的对比基线（默认 origin/main）',
+  '  --rerun-failed 只重跑上一次报告里 FAIL / 非 optional SKIP 的 case（无报告则退化全量）',
+  '  --report <f>   报告落盘路径；--rerun-failed 也默认从这里读上次结果',
+  '  --no-cache     忽略结果缓存，强制全部重跑（合并前用）',
+  '  --cache-dir <d> 缓存目录，默认 harmony/.tmp-work/cache/case-digests.json',
+  '  --files <list> 干跑：把给定变更文件当变更集跑 --changed（不读 git，用于验证选择规则）',
   '  --refs <dir>   外部证据根，默认 <repo>/.refs（传给 case.ts --refs）',
   '  --json         stdout 只输出汇总 JSON（进度与告警走 stderr）',
   '  --timeout <ms> 单个 stage 超时，默认 600000（同时已按 6 倍作为 case.ts 进程超时）',
@@ -109,6 +127,13 @@ function parseArgs(argv) {
     json: false,
     stageTimeoutMs: DEFAULT_STAGE_TIMEOUT_MS,
     help: false,
+    changed: false,
+    base: null,
+    files: null,
+    rerunFailed: false,
+    report: null,
+    noCache: false,
+    cacheDir: null,
   }
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]
@@ -120,12 +145,28 @@ function parseArgs(argv) {
       options.json = true
       continue
     }
-    if (arg === '--case' || arg === '--refs' || arg === '--timeout') {
+    if (arg === '--changed') {
+      options.changed = true
+      continue
+    }
+    if (arg === '--rerun-failed') {
+      options.rerunFailed = true
+      continue
+    }
+    if (arg === '--no-cache') {
+      options.noCache = true
+      continue
+    }
+    if (arg === '--case' || arg === '--refs' || arg === '--timeout' || arg === '--base' || arg === '--report' || arg === '--cache-dir' || arg === '--files') {
       const value = argv[index + 1]
       if (value === undefined || value.startsWith('--')) throw new Error(arg + ' 需要一个值')
       index++
       if (arg === '--case') options.caseId = value
       else if (arg === '--refs') options.refs = value
+      else if (arg === '--base') options.base = value
+      else if (arg === '--report') options.report = resolve(value)
+      else if (arg === '--cache-dir') options.cacheDir = resolve(value)
+      else if (arg === '--files') options.files = value
       else {
         const ms = Number(value)
         if (!Number.isFinite(ms) || ms <= 0) throw new Error('--timeout 必须是正整数毫秒，收到 ' + JSON.stringify(value))
@@ -144,7 +185,7 @@ function exec(command, args, options) {
     encoding: 'utf8',
     timeout: options.timeoutMs,
     maxBuffer: 64 * 1024 * 1024,
-    env: process.env,
+    env: options.env === undefined || options.env === null ? process.env : options.env,
   })
   return {
     exitCode: result.status,
@@ -395,7 +436,7 @@ function runCase(item, context) {
   const caseResult = exec(
     process.execPath,
     [CASE_CLI, '--case', item.id, '--refs', context.refsDir, '--json', '--report', caseReportPath, '--timeout', String(context.stageTimeoutMs)],
-    { cwd: TOOL_DIR, timeoutMs: context.stageTimeoutMs * STAGE_BUDGET },
+    { cwd: TOOL_DIR, timeoutMs: context.stageTimeoutMs * STAGE_BUDGET, env: CHILD_ENV },
   )
   steps.push({ step: 'case.ts', ...judgeCaseTs(caseResult, context.stageTimeoutMs) })
 
@@ -408,7 +449,7 @@ function runCase(item, context) {
     const adaptResult = exec(
       process.execPath,
       [ADAPT_CLI, '--src', storeOnly, '--out', outDir, '--ets', '--fail-on-residual', '--json'],
-      { cwd: TOOL_DIR, timeoutMs: context.stageTimeoutMs },
+      { cwd: TOOL_DIR, timeoutMs: context.stageTimeoutMs, env: CHILD_ENV },
     )
     steps.push({ step: 'adapt', ...judgeAdapt(adaptResult) })
   }
@@ -436,6 +477,225 @@ function renderHuman(report) {
   return lines.join('\n')
 }
 
+// ---- 增量执行：选择器 / 上次报告 / 结果缓存 ---------------------------------
+function sha256Text(text) {
+  return createHash('sha256').update(text).digest('hex')
+}
+
+// case 目录内容摘要：相对路径 + size + mtime（不读文件内容，全量算一遍是毫秒级）。
+function caseDigest(item) {
+  const rows = []
+  let rels = []
+  try {
+    rels = readdirSync(item.dir, { recursive: true })
+  } catch (error) {
+    rels = []
+  }
+  for (const rel of rels.map(String).sort()) {
+    const abs = join(item.dir, rel)
+    let stats
+    try {
+      stats = statSync(abs)
+    } catch (error) {
+      continue
+    }
+    if (!stats.isFile()) continue
+    // 用内容 hash（不是 mtime）：prepare 会重写 src/store-only/ 副本，mtime 每次都变，
+    // 但内容不变，按 mtime 做键会让缓存永远命中不了。
+    let content = ''
+    try {
+      content = readFileSync(abs)
+    } catch (error) {
+      content = ''
+    }
+    rows.push(rel.split(sep).join('/') + ':' + sha256Text(content))
+  }
+  return sha256Text(rows.join('\n'))
+}
+
+// 工具版本 / 代码摘要：被调用的 CLI 源 + 工具 package.json + 本门禁与选择器自身。
+function toolDigest() {
+  const rows = []
+  const push = (abs) => {
+    try {
+      const stats = statSync(abs)
+      rows.push(relative(REPO_ROOT, abs).split(sep).join('/') + ':' + stats.size + ':' + Math.floor(stats.mtimeMs))
+    } catch (error) {
+      rows.push(abs + ':missing')
+    }
+  }
+  push(join(TOOL_DIR, 'package.json'))
+  push(CASE_CLI)
+  push(ADAPT_CLI)
+  push(join(TOOL_DIR, 'cli', 'gen-golden.ts'))
+  push(join(TOOL_DIR, 'src', 'orchestration', 'case.ts'))
+  push(join(REPO_ROOT, 'harmony', 'scripts', 'gate-harmony-slice.mjs'))
+  push(join(REPO_ROOT, 'harmony', 'scripts', 'select-tests.mjs'))
+  push(join(REPO_ROOT, 'harmony', 'scripts', 'check-case-conventions.mjs'))
+  let version = ''
+  try {
+    version = String(JSON.parse(readFileSync(join(TOOL_DIR, 'package.json'), 'utf8')).version ?? '')
+  } catch (error) {
+    version = ''
+  }
+  return sha256Text(['apk2hap@' + version, ...rows].join('\n'))
+}
+
+// refs 摘要：只对「本 case 的闭包子树」做内容 hash（闭包是几 KB 源码），
+// 跳过 prepare 每次重写的 Main.kt/Main.java 与 stubs/（否则 mtime 变就永远命中不了缓存）。
+function digestOfDirContents(root) {
+  const rows = []
+  let rels = []
+  try {
+    rels = readdirSync(root, { recursive: true })
+  } catch (error) {
+    return 'missing'
+  }
+  for (const rel of rels.map(String).sort()) {
+    const name = rel.split(sep).join('/')
+    if (/(^|\/)stubs\//.test(name) || /^Main\.(kt|java)$/.test(name)) continue
+    const abs = join(root, rel)
+    let stats
+    try {
+      stats = statSync(abs)
+    } catch (error) {
+      continue
+    }
+    if (!stats.isFile()) continue
+    let content = ''
+    try {
+      content = readFileSync(abs)
+    } catch (error) {
+      content = ''
+    }
+    rows.push(name + ':' + sha256Text(content))
+  }
+  return sha256Text(rows.join('\n'))
+}
+
+// 找 refs 下 <lane>/<caseId> 形式的本案闭包（b1/b2/b3/s1/s2… 任意车道）。
+function refsDigestFor(refsDir, caseId) {
+  const parts = []
+  let lanes = []
+  try {
+    lanes = readdirSync(refsDir).sort()
+  } catch (error) {
+    return 'missing'
+  }
+  for (const lane of lanes.map(String)) {
+    const caseDir = join(refsDir, lane, caseId)
+    if (existsSync(caseDir)) parts.push(lane + '/' + caseId + '=' + digestOfDirContents(caseDir))
+  }
+  if (parts.length === 0) parts.push('no-closure-under-refs')
+  return sha256Text(parts.join('\n'))
+}
+
+// refs 摘要（浅层全量）：仅在诊断时使用，不参与缓存键（会随 prepare 重写而抖动）。
+function refsDigest(refsDir) {
+  const rows = []
+  const push = (abs, label) => {
+    try {
+      const stats = statSync(abs)
+      rows.push(label + ':' + (stats.isDirectory() ? 'd' : 'f') + ':' + stats.size + ':' + Math.floor(stats.mtimeMs))
+    } catch (error) {
+      rows.push(label + ':missing')
+    }
+  }
+  let top = []
+  try {
+    top = readdirSync(refsDir).sort()
+  } catch (error) {
+    top = []
+  }
+  for (const name of top) {
+    const abs = join(refsDir, name)
+    push(abs, name)
+    let subs = []
+    try {
+      subs = readdirSync(abs).sort()
+    } catch (error) {
+      continue
+    }
+    for (const sub of subs.map(String)) {
+      const subAbs = join(abs, sub)
+      push(subAbs, name + '/' + sub)
+      let leaves = []
+      try {
+        leaves = readdirSync(subAbs).sort()
+      } catch (error) {
+        continue
+      }
+      for (const leaf of leaves.map(String)) push(join(subAbs, leaf), name + '/' + sub + '/' + leaf)
+    }
+  }
+  return sha256Text(rows.join('\n'))
+}
+
+function loadCache(cacheFile) {
+  try {
+    const parsed = JSON.parse(readFileSync(cacheFile, 'utf8'))
+    if (parsed !== null && typeof parsed === 'object' && typeof parsed.cases === 'object' && parsed.cases !== null) {
+      return { schemaVersion: 1, cases: parsed.cases }
+    }
+  } catch (error) {
+    // 缓存缺失/损坏都按空缓存处理（不是错误：缓存只是加速手段）。
+  }
+  return { schemaVersion: 1, cases: {} }
+}
+
+function saveCache(cacheFile, cache) {
+  mkdirSync(dirname(cacheFile), { recursive: true })
+  writeFileSync(cacheFile, JSON.stringify(cache, null, 2) + '\n', 'utf8')
+}
+
+// --changed 的唯一真源是 select-tests.mjs（避免两处规则漂移）。
+function runSelector(options) {
+  const args = [join(REPO_ROOT, 'harmony', 'scripts', 'select-tests.mjs'), '--json']
+  if (options.files !== null) args.push('--files', options.files)
+  else if (options.base !== null) args.push('--base', options.base)
+  const result = exec(process.execPath, args, { cwd: REPO_ROOT, timeoutMs: 120000 })
+  if (result.error !== '') return { error: 'select-tests 未能完成：' + result.error }
+  if (result.exitCode !== 0) return { error: 'select-tests 退出码 ' + result.exitCode + '：' + (meaningfulLines(result.stderr, 3) || '<无输出>') }
+  try {
+    return { data: JSON.parse(result.stdout) }
+  } catch (error) {
+    return { error: 'select-tests 输出不是 JSON：' + error.message }
+  }
+}
+
+// 上一次报告 → 需要重跑的 id 集合（FAIL，或含非 optional SKIP）。
+function readLastReport(options) {
+  const candidates = []
+  if (options.report !== null) candidates.push(options.report)
+  candidates.push(...LEGACY_REPORT_CANDIDATES)
+  const found = candidates.find((path) => existsSync(path))
+  if (found === undefined) return { path: null, ids: null, note: '没有上次报告（尝试：' + candidates.join(' / ') + '），退化为全量' }
+  let parsed
+  try {
+    parsed = JSON.parse(readFileSync(found, 'utf8'))
+  } catch (error) {
+    return { path: found, ids: null, note: '上次报告解析失败：' + error.message + '，退化为全量' }
+  }
+  const ids = []
+  for (const item of Array.isArray(parsed.cases) ? parsed.cases : []) {
+    if (item === null || typeof item !== 'object' || typeof item.id !== 'string') continue
+    const failed = item.pass === false || item.status === 'FAIL'
+    const skipped = Array.isArray(item.steps) && item.steps.some((step) => step !== null && typeof step === 'object' && step.status === 'SKIP')
+    if (failed || skipped) ids.push(item.id)
+  }
+  const unique = [...new Set(ids)]
+  return {
+    path: found,
+    ids: unique,
+    note: unique.length === 0 ? '上次报告没有 FAIL/SKIP（' + found + '），无需重跑' : '上次报告 ' + found + '：重跑 ' + unique.join(', '),
+  }
+}
+
+function writeReport(path, report) {
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, JSON.stringify(report, null, 2) + '\n', 'utf8')
+}
+
 function main() {
   let options
   try {
@@ -458,52 +718,174 @@ function main() {
     )
   }
 
-  const selection = selectCases(discoverCases(), options.caseId)
-  if (selection.error !== undefined) return failUsage(selection.error)
-
+  const allItems = discoverCases()
+  const sliceItems = allItems.filter((item) => item.nonSliceReason === '')
   const notes = []
-  if (selection.mode === 'all' && process.env.HARMONY_SLICE_ALL !== '1') notes.push(selection.reason)
-  for (const entry of selection.excluded) notes.push('排除非切片 ' + entry.id + '：' + entry.reason)
-
   const startedAt = Date.now()
+  let selected = []
+  let mode = 'all'
+  let reason = ''
+  let retryIds = null
+
+  if (options.caseId !== null) {
+    const selection = selectCases(allItems, options.caseId)
+    if (selection.error !== undefined) return failUsage(selection.error)
+    selected = selection.selected
+    mode = selection.mode
+    reason = selection.reason
+    for (const entry of selection.excluded) notes.push('排除非切片 ' + entry.id + '：' + entry.reason)
+  } else if (options.changed) {
+    const selector = runSelector(options)
+    if (selector.error !== undefined) return failUsage(selector.error)
+    const wanted = new Set((Array.isArray(selector.data.cases) ? selector.data.cases : []).map(String))
+    selected = sliceItems.filter((item) => wanted.has(item.id))
+    mode = selected.length === 0 ? 'changed-empty' : 'changed'
+    reason =
+      (options.files === null
+        ? 'select-tests --base ' + (options.base === null ? 'origin/main' : options.base)
+        : 'select-tests --files ' + options.files) +
+      '：changed=' + (Array.isArray(selector.data.changed) ? selector.data.changed.length : 0) + ' files' +
+      '，cases=' + wanted.size + '，reach=' + String(selector.data.reach) + '，device=' + String(selector.data.device)
+    if (selected.length === 0) {
+      const emptyReport = {
+        schemaVersion: 1,
+        gate: 'harmony-slice',
+        repo: REPO_ROOT,
+        refs: refsDir,
+        scope: { mode, reason, total: 0, selected: [] },
+        pass: true,
+        counts: { ran: 0, pass: 0, fail: 0, skippedCached: 0, skippedNotSelected: 0, failedRetry: 0 },
+        notes: [...notes, '本次变更无受影响切片'],
+        cases: [],
+        durationMs: Date.now() - startedAt,
+      }
+      if (options.report !== null) writeReport(options.report, emptyReport)
+      if (options.json) console.log(JSON.stringify(emptyReport, null, 2))
+      else console.log('本次变更无受影响切片（0 个 case；reach=' + String(selector.data.reach) + '，device=' + String(selector.data.device) + '）\n  ' + reason)
+      return EXIT_OK
+    }
+  } else if (options.rerunFailed) {
+    const last = readLastReport(options)
+    if (last.ids === null) {
+      notes.push(last.note)
+      selected = sliceItems
+      mode = 'all'
+      reason = '--rerun-failed 无可用上次报告，退化全量'
+    } else if (last.ids.length === 0) {
+      notes.push(last.note)
+      selected = []
+      mode = 'rerun-failed-empty'
+      reason = last.note
+    } else {
+      retryIds = new Set(last.ids)
+      selected = sliceItems.filter((item) => retryIds.has(item.id))
+      mode = 'rerun-failed'
+      reason = last.note
+      notes.push('--rerun-failed：只重跑 ' + selected.length + ' 条（上次 FAIL/SKIP）')
+    }
+  } else {
+    const selection = selectCases(allItems, options.caseId)
+    selected = selection.selected
+    mode = selection.mode
+    reason = selection.reason
+    if (mode === 'all' && process.env.HARMONY_SLICE_ALL !== '1') notes.push(reason)
+    for (const entry of selection.excluded) notes.push('排除非切片 ' + entry.id + '：' + entry.reason)
+  }
+
+  const cacheDir = options.cacheDir === null ? DEFAULT_CACHE_DIR : options.cacheDir
+  const cacheFile = join(cacheDir, 'case-digests.json')
+  const useCache = !options.noCache
+  const cache = useCache ? loadCache(cacheFile) : { schemaVersion: 1, cases: {} }
+  const currentToolDigest = useCache ? toolDigest() : ''
+
   const tmpRoot = join(tmpdir(), 'gate-harmony-slice-' + process.pid)
   mkdirSync(tmpRoot, { recursive: true })
   const context = { refsDir, stageTimeoutMs: options.stageTimeoutMs, tmpRoot }
   const cases = []
+  const computed = new Map()
+  let ran = 0
+  let skippedCached = 0
+  let failedRetry = 0
   try {
-    const selected = selection.selected
     for (let index = 0; index < selected.length; index++) {
-      if (!options.json) process.stderr.write('[' + (index + 1) + '/' + selected.length + '] ' + selected[index].id + ' …\n')
-      const result = runCase(selected[index], context)
-      cases.push(result)
-      if (!options.json) {
-        const verdict = result.pass ? 'PASS' : 'FAIL'
-        process.stderr.write('[' + (index + 1) + '/' + selected.length + '] ' + verdict + ' ' + result.id + '\n')
+      const item = selected[index]
+      const label = '[' + (index + 1) + '/' + selected.length + '] ' + item.id
+      const digest = useCache ? caseDigest(item) : ''
+      const refsItemDigest = useCache ? refsDigestFor(refsDir, item.id) : ''
+      computed.set(item.id, { caseDigest: digest, refsDigest: refsItemDigest })
+      const cached = useCache ? cache.cases[item.id] : undefined
+      const cacheHit =
+        useCache && cached !== undefined && cached !== null && cached.pass === true &&
+        cached.caseDigest === digest && cached.toolDigest === currentToolDigest && cached.refsDigest === refsItemDigest
+      if (cacheHit) {
+        skippedCached++
+        cases.push({ id: item.id, status: 'SKIPPED_CACHED', pass: true, steps: [], cacheHit: true })
+        if (!options.json) process.stderr.write(label + ' … SKIPPED_CACHED（case/tool/refs 三摘要未变）\n')
+        continue
       }
+      if (!options.json) process.stderr.write(label + ' …\n')
+      const result = runCase(item, context)
+      ran++
+      if (retryIds !== null && retryIds.has(item.id)) failedRetry++
+      cases.push({ ...result, status: result.pass ? 'PASS' : 'FAIL' })
+      if (!options.json) process.stderr.write(label + ' ' + (result.pass ? 'PASS' : 'FAIL') + '\n')
     }
   } finally {
     rmSync(tmpRoot, { recursive: true, force: true })
   }
 
-  const failed = cases.filter((item) => !item.pass)
+  if (useCache) {
+    for (const item of cases) {
+      if (item.status === 'FAIL') {
+        delete cache.cases[item.id]
+        continue
+      }
+      if (item.status === 'PASS') {
+        const digests = computed.get(item.id) ?? { caseDigest: '', refsDigest: '' }
+        cache.cases[item.id] = {
+          caseDigest: digests.caseDigest,
+          toolDigest: currentToolDigest,
+          refsDigest: digests.refsDigest,
+          pass: true,
+          ranAt: new Date().toISOString(),
+        }
+      }
+    }
+    cache.schemaVersion = 1
+    saveCache(cacheFile, cache)
+  }
+
+  const failed = cases.filter((item) => item.status === 'FAIL')
+  const passed = cases.filter((item) => item.status === 'PASS')
+  const selectedIds = new Set(selected.map((item) => item.id))
+  const skippedNotSelected = sliceItems.filter((item) => !selectedIds.has(item.id)).length
   const report = {
     schemaVersion: 1,
     gate: 'harmony-slice',
     repo: REPO_ROOT,
     refs: refsDir,
     scope: {
-      mode: selection.mode,
-      reason: selection.reason,
+      mode,
+      reason,
       total: cases.length,
       selected: cases.map((item) => item.id),
     },
     pass: failed.length === 0,
-    counts: { pass: cases.length - failed.length, fail: failed.length },
+    counts: {
+      ran,
+      pass: passed.length,
+      fail: failed.length,
+      skippedCached,
+      skippedNotSelected,
+      failedRetry,
+    },
+    cache: useCache ? { file: cacheFile, toolDigest: currentToolDigest, keyedBy: 'case+futures+refs(per-case content)' } : null,
     notes,
     cases,
     durationMs: Date.now() - startedAt,
   }
 
+  if (options.report !== null) writeReport(options.report, report)
   if (options.json) {
     console.log(JSON.stringify(report, null, 2))
   } else {

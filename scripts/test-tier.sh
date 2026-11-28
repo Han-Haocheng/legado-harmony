@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# test-tier.sh —— Harmony 测试四档入口。固定顺序 L0 → L1 → L2 → L3：先便宜后贵，
+# 避免在贵档（reach/设备）上才发现低级错误。
+#
+# ── 何时该用哪档 ────────────────────────────────────────────────────────────
+# L0  只编译（约 30s）  改了产品 .ets（harmony/entry/src/main/ets/**）时的第一道兜底。
+#                      只改 harmony/cases/** 不要跑（语料不产生 HAP 产物）。
+# L1  受影响切片        日常提交前的默认档（≈10–30s/条，看条数）。按 select-tests 选中的
+#                      case 跑 gate --changed；带结果缓存，没变的 case 记 SKIPPED_CACHED。
+#                      默认复用热 refs（harmony/.tmp-work/refs），不每次重建闭包/golden。
+# L2  产品可达（40–60s）改了产品树、build-profile.json5、entry/oh-package.json5 时跑；
+#                      合并前必跑（gate-harmony-reach --product-tree，判据 arktsErrors===0）。
+# L3  设备点检（3–5min）改了 UI/数据链路，或收口验收时跑；模拟器 127.0.0.1:5555。
+#
+# ── 口径 ────────────────────────────────────────────────────────────────────
+# 日常：只跑 L1（改了产品再补 L2）。
+# 合并前：L1 + L2 + L3（L0 已被 L2 的产品树编译覆盖，单跑 L0 只在想快速看编译错误时用）。
+# 同一改动反复跑：第二次起 L1 会走缓存；只想重跑上次红项加 --rerun-failed。
+# 验证「prepare 自举」：L1 加 --cold（临时空 refs，方案是每条重跑 extract-closure/gen-golden，慢）。
+#
+# 用法：
+#   bash harmony/scripts/test-tier.sh <l0|l1|l2|l3|all> [选项]
+# 选项：
+#   --cold          L1 用临时空 refs（验 prepare 自举；默认热 refs）
+#   --base <ref>    L1 的对比基线（默认 origin/main）
+#   --no-cache      L1 忽略结果缓存，强制全跑（合并前）
+#   --rerun-failed  L1 只重跑上次报告里的 FAIL/SKIP
+#   --report <f>    L1 报告落盘路径
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+HOT_REFS="$REPO_ROOT/harmony/.tmp-work/refs"
+CACHE_DIR="$REPO_ROOT/harmony/.tmp-work/cache"
+REPORTS="$REPO_ROOT/harmony/.tmp-work/reports"
+HVIGORW="${HVIGORW:-hvigorw}"
+
+TIER="${1:-}"
+[ -z "$TIER" ] && { echo "用法: bash harmony/scripts/test-tier.sh <l0|l1|l2|l3|all> [--cold] [--base <ref>] [--no-cache] [--rerun-failed]" >&2; exit 2; }
+shift || true
+
+COLD=0
+L1_ARGS=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --cold) COLD=1; shift ;;
+    --no-cache) L1_ARGS+=("--no-cache"); shift ;;
+    --rerun-failed) L1_ARGS+=("--rerun-failed"); shift ;;
+    --base) L1_ARGS+=("--base" "${2:-}"); shift 2 ;;
+    --report) L1_ARGS+=("--report" "${2:-}"); shift 2 ;;
+    *) echo "未知参数：$1" >&2; exit 2 ;;
+  esac
+done
+
+mkdir -p "$REPORTS" "$CACHE_DIR"
+
+tier_l0() {
+  echo "[L0] 只编译：$HVIGORW assembleHap --no-daemon（cwd=harmony）"
+  ( cd "$REPO_ROOT/harmony" && "$HVIGORW" assembleHap --no-daemon )
+}
+
+tier_l1() {
+  local refs
+  if [ "$COLD" = "1" ]; then
+    refs="$(mktemp -d /tmp/harmony-cold-refs-XXXXXX)"
+    echo "[L1] 冷启动 refs（验 prepare 自举）：$refs（每条会重跑 extract-closure/gen-golden）"
+  else
+    refs="$HOT_REFS"
+    mkdir -p "$refs"
+    # 热 refs 只补齐缺的 case 子目录（按 case 粒度，不整车道覆盖；已存在的闭包不动）
+    seeded=0
+    for lane in b1 b2 b3 s1 s2; do
+      [ -d "$REPO_ROOT/.refs/$lane" ] || continue
+      mkdir -p "$refs/$lane"
+      for dir in "$REPO_ROOT/.refs/$lane"/*; do
+        [ -e "$dir" ] || continue
+        name="$(basename "$dir")"
+        if [ ! -e "$refs/$lane/$name" ]; then cp -a "$dir" "$refs/$lane/$name"; seeded=$((seeded+1)); fi
+      done
+    done
+    [ "$seeded" -gt 0 ] && echo "[L1] 热 refs 补齐 $seeded 个闭包（从 .refs 按 case 复制，一次性）"
+    echo "[L1] 受影响切片：gate --changed --refs $refs（热 refs，命中缓存则跳过）"
+  fi
+  local rc=0
+  node "$HERE/gate-harmony-slice.mjs" --changed --refs "$refs" \
+    "${L1_ARGS[@]}" --report "${REPORTS}/l1.json" || rc=$?
+  [ "$COLD" = "1" ] && rm -rf "$refs"
+  return "$rc"
+}
+
+tier_l2() {
+  echo "[L2] 产品可达：gate-harmony-reach --product-tree（判据 arktsErrors===0）"
+  node "$HERE/gate-harmony-reach.mjs" --product-tree --report "$REPORTS/reach.json"
+}
+
+tier_l3() {
+  local serial="${HARMONY_DEVICE:-127.0.0.1:5555}"
+  echo "[L3] 设备点检：模拟器 $serial（3–5 分钟）"
+  hdc tconn "$serial" >/dev/null 2>&1 || true
+  local targets
+  targets="$(hdc list targets 2>/dev/null || true)"
+  if ! printf '%s' "$targets" | grep -q "$serial"; then
+    echo "[L3] 失败：连不上 $serial（hdc list targets: $targets）" >&2
+    return 2
+  fi
+  if [ -x "$HERE/device-check.sh" ]; then
+    bash "$HERE/device-check.sh" "$serial"
+    return $?
+  fi
+  if [ -f "$HERE/device-check.mjs" ]; then
+    node "$HERE/device-check.mjs" --serial "$serial"
+    return $?
+  fi
+  echo "[L3] 未配置 device-check.sh/.mjs：只做连接与 target 校验（完整点检脚本仍是缺口）" >&2
+  hdc -t "$serial" shell "bm get -u" >/dev/null 2>&1
+  return $?
+}
+
+rc=0
+case "$TIER" in
+  l0) tier_l0 || rc=$? ;;
+  l1) tier_l1 || rc=$? ;;
+  l2) tier_l2 || rc=$? ;;
+  l3) tier_l3 || rc=$? ;;
+  all)
+    tier_l0 || rc=$?
+    if [ "$rc" = "0" ]; then tier_l1 || rc=$?; fi
+    if [ "$rc" = "0" ]; then tier_l2 || rc=$?; fi
+    if [ "$rc" = "0" ]; then tier_l3 || rc=$?; fi
+    ;;
+  *) echo "未知档位：$TIER（可选 l0|l1|l2|l3|all）" >&2; rc=2 ;;
+esac
+if [ "$rc" = "0" ]; then echo "[$TIER] OK"; else echo "[$TIER] FAIL rc=$rc" >&2; fi
+exit "$rc"
