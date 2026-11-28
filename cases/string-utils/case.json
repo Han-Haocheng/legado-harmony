@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "string-utils",
+  "title": "字符串与日期工具（S 档切片：2 文件闭包 / 第一层 Kotlin object 逐行转写）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/StringUtils.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs **自举重建**（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/utils/StringUtils.kt --out ${refs}/b2/string-utils/closure-min --report ${refs}/b2/string-utils/closure.json；缩根成立依据是 unresolved 全为 kind=external（android.*/java.*）且报告无 internal 符号，prepare 对此 fail-closed；include 2 文件 = StringUtils.kt 388 行 + MapExtensions.kt 32 行（后者同包 HashMap 误命中，未转写，见 README「转写面」），闭包内无 tools/ 路径"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包保持干净）",
+      "argv": [
+        "node",
+        "cases/string-utils/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（15 场景）",
+      "argv": [
+        "node",
+        "cli/gen-golden.ts",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b2/string-utils/closure-min",
+        "--main",
+        "${refs}/b2/string-utils/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/string-utils/manual-extractions.json",
+        "--out",
+        "out/case/string-utils/golden",
+        "--json"
+      ],
+      "optional": true,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 15 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/string-utils/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/string-utils/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（77/77 项、15/15 场景）",
+      "argv": [
+        "node",
+        "cli/verify-fidelity.ts",
+        "--golden",
+        "cases/string-utils/golden.json",
+        "--actual",
+        "out/case/string-utils/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "node",
+        "cli/adapt-arkts.ts",
+        "--src",
+        "cases/string-utils/src/store-only",
+        "--out",
+        "out/case/string-utils/ets",
+        "--ets",
+        "--report",
+        "out/case/string-utils/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

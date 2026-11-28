@@ -1,0 +1,98 @@
+import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { spawnSync } from "node:child_process";
+
+// string-utils 切片的 prepare：干净检出即可自举（缺闭包就地重建），不依赖事先手工跑过 extract-closure。
+// 参数与 case.json 的 upstream.note 一致：
+//   extract-closure --root <repo>/app --entry src/main/java/io/legado/app/utils/StringUtils.kt
+//                   --out ${refs}/b2/string-utils/closure-min --report ${refs}/b2/string-utils/closure.json
+// 缩根到 app/ 的依据：unresolved 只有 kind=external（android.* / java.*），无跨模块 internal 符号；
+// 本切片只转 StringUtils.kt，不需要 modules:book / modules:rhino。
+
+const args = process.argv.slice(2);
+const refsIdx = args.indexOf("--refs");
+const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const caseDir = resolve(import.meta.dirname, ".");
+const repoRoot = resolve(caseDir, "../../..");
+const toolDir = resolve(repoRoot, "harmony/tools/apk2hap");
+const appRoot = resolve(repoRoot, "app");
+const closure = resolve(refs, "b2/string-utils/closure-min");
+const closureReport = resolve(refs, "b2/string-utils/closure.json");
+const entryRel = "src/main/java/io/legado/app/utils/StringUtils.kt";
+
+// 1) 闭包：缺了就自举（参数写死在这里，与 case.json 的 note 同源）
+let closureSource = "reused";
+if (!existsSync(resolve(closure, entryRel))) {
+  if (!existsSync(appRoot)) {
+    console.error("上游源码缺失：" + appRoot + "（本 case 需要 <repo>/app 的上游 Kotlin 树）");
+    process.exit(2);
+  }
+  mkdirSync(dirname(closure), { recursive: true });
+  const bootstrap = spawnSync("node", [
+    "cli/extract-closure.ts",
+    "--root", appRoot,
+    "--entry", entryRel,
+    "--out", closure,
+    "--report", closureReport,
+    "--json",
+  ], { cwd: toolDir, encoding: "utf8" });
+  if (bootstrap.status !== 0) {
+    console.error("extract-closure 自举失败：rc=" + bootstrap.status + "\n" + (bootstrap.stdout ?? "") + (bootstrap.stderr ?? ""));
+    process.exit(2);
+  }
+  closureSource = "extracted";
+}
+
+// 2) 闭包体检：缩根必须成立（无跨模块 internal 未解析符号）
+let includeLoc = -1;
+let files = 0;
+if (existsSync(closureReport)) {
+  const report = JSON.parse(readFileSync(closureReport, "utf8"));
+  includeLoc = report.effectiveIncludeLoc ?? -1;
+  files = (report.files ?? []).length;
+  const internal = (report.unresolved ?? []).filter((item) => item.kind === "internal");
+  if (internal.length > 0) {
+    console.error("闭包出现跨模块 internal 未解析符号 " + internal.length + " 个；不能缩根到 app/，需回退 --root <repo>：" +
+      internal.slice(0, 5).map((item) => item.symbol).join(", "));
+    process.exit(2);
+  }
+}
+
+// 3) stubs 单一来源：manual-extractions.json 的 stubs[].content 才是 gen-golden 的真实输入，
+//    cases/string-utils/stubs/ 由这里派生重写（改桩只改 JSON，再跑本脚本；不会出现「改了但错误不变」）。
+const manualPath = resolve(caseDir, "manual-extractions.json");
+const manual = JSON.parse(readFileSync(manualPath, "utf8"));
+let stubsWritten = 0;
+for (const stub of manual.stubs ?? []) {
+  const dest = resolve(caseDir, stub.path);
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, stub.content);
+  stubsWritten++;
+}
+
+// 4) harness 进闭包（闭包本身必须干净：不带 stubs/）
+mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
+rmSync(resolve(closure, "stubs"), { recursive: true, force: true });
+cpSync(resolve(caseDir, "harness/Main.kt"), resolve(closure, "Main.kt"));
+
+// 5) adapt 输入同步（store-only 是 src 的副本，禁把 replay/harness 喂给 adapt）
+const srcTs = resolve(caseDir, "src/stringUtils.ts");
+let storeOnly = false;
+if (existsSync(srcTs)) {
+  writeFileSync(resolve(caseDir, "src/store-only/stringUtils.ts"), readFileSync(srcTs, "utf8"));
+  storeOnly = true;
+} else {
+  console.log(JSON.stringify({ ok: true, warn: "src/stringUtils.ts 尚未落盘；store-only 暂不可用" }));
+}
+
+console.log(JSON.stringify({
+  ok: true,
+  closure,
+  closureSource,
+  includeLoc,
+  files,
+  stubsWritten,
+  harness: "Main.kt",
+  stubsInClosure: false,
+  storeOnly,
+}));

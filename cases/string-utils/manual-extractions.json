@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.text.TextUtils",
+    "android.util.Base64",
+    "java.text.SimpleDateFormat",
+    "java.text.DecimalFormat",
+    "java.time.LocalDate",
+    "java.util.Calendar",
+    "java.util.zip.GZIPOutputStream",
+    "io.legado.app.utils.printOnDebug",
+    "android.annotation.SuppressLint"
+  ],
+  "stubs": [
+    {
+      "symbol": "android/text/TextUtils",
+      "path": "stubs/android/text/TextUtils.java",
+      "content": "package android.text;\n\n/**\n * 最小替身（stub）：本切片只用 TextUtils.isEmpty(CharSequence)。\n * Android 语义：null 或长度 0 即为空。断言见 StringUtils.trim。\n */\npublic final class TextUtils {\n    private TextUtils() {\n    }\n\n    public static boolean isEmpty(CharSequence str) {\n        return str == null || str.length() == 0;\n    }\n}\n"
+    },
+    {
+      "symbol": "android/util/Base64",
+      "path": "stubs/android/util/Base64.java",
+      "content": "package android.util;\n\n/**\n * 最小替身（stub）：只覆盖 StringUtils 用到的 encodeToString(byte[], int) / decode(String, int) 与 NO_WRAP。\n * 语义按 android.util.Base64 的 NO_WRAP（无换行、标准字母表、带 '=' 填充）实现，底层走 JDK 的 java.util.Base64。\n * 与真实 Android 的差异：Android 的 decode 对空白更宽松；本切片的输入是自产的无空白 base64，\n * 因此该差异不进入 golden（README 已登记「golden 基于 stub」）。\n */\npublic final class Base64 {\n    public static final int DEFAULT = 0;\n    public static final int NO_PADDING = 1;\n    public static final int NO_WRAP = 2;\n    public static final int CRLF = 4;\n    public static final int URL_SAFE = 8;\n\n    private Base64() {\n    }\n\n    public static String encodeToString(byte[] input, int flags) {\n        return java.util.Base64.getEncoder().encodeToString(input);\n    }\n\n    public static byte[] decode(String str, int flags) {\n        return java.util.Base64.getDecoder().decode(str);\n    }\n}\n"
+    },
+    {
+      "symbol": "utils/PrintOnDebug",
+      "path": "stubs/utils/PrintOnDebug.kt",
+      "content": "package io.legado.app.utils\n\n/**\n * 最小替身（stub）：上游 LogUtils.kt:144 的 `fun Throwable.printOnDebug()`。\n * 闭包没有收 LogUtils.kt（会拖进 android.util.Log / 平台日志面），故经 --manual-extractions 内联提供；\n * 它只做 debug 日志，不影响 StringUtils.dateConvert 的返回值（失败分支固定返回 \"\"）。\n */\nfun Throwable.printOnDebug() {\n}\n"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "SuppressLint",
+      "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "find": "import android.annotation.SuppressLint",
+      "replace": "// import android.annotation.SuppressLint（注解类 import 机械剥离，不 stub 注解）",
+      "count": 1
+    },
+    {
+      "symbol": "SuppressLint",
+      "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "find": "@SuppressLint(\"SimpleDateFormat\")",
+      "replace": "// @SuppressLint(\"SimpleDateFormat\") 剥离",
+      "count": 2
+    },
+    {
+      "symbol": "SuppressLint",
+      "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "find": "@SuppressLint(\"DefaultLocale\")",
+      "replace": "// @SuppressLint(\"DefaultLocale\") 剥离",
+      "count": 1
+    }
+  ]
+}
