@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "read-settings-repository-defaults-b",
+  "title": "阅读设置仓储·反向映射与遗留回退（S 档切片；117 项键映射 + 4 个特殊分支）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "ReadSettings.kt 是语义本体，真文件在场（不许 stub）。闭包由 prepare.mjs 自举 + 剪枝 coupled，落地 = entry 759 + ReadSettings 132 + PreferKey 543（+ 常量/边界文件），目标 ≤1500 行"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包就位 + 剪枝 + 边界声明",
+      "argv": [
+        "node",
+        "cases/read-settings-repository-defaults-b/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（5 场景 / 244 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/read-settings-repository-defaults-b/closure-min",
+        "--main",
+        "${refs}/m1/read-settings-repository-defaults-b/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/read-settings-repository-defaults-b/manual-extractions.json",
+        "--out",
+        "out/case/read-settings-repository-defaults-b/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/read-settings-repository-defaults-b/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（244 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/read-settings-repository-defaults-b/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/read-settings-repository-defaults-b/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（244/244）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/read-settings-repository-defaults-b/golden.json",
+        "--actual",
+        "out/case/read-settings-repository-defaults-b/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 244,
+          "totalItems": 244
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/read-settings-repository-defaults-b/src/store-only",
+        "--out",
+        "out/case/read-settings-repository-defaults-b/ets",
+        "--ets",
+        "--report",
+        "out/case/read-settings-repository-defaults-b/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/read-settings-repository-defaults-b/src/store-only",
+        "--after",
+        "out/case/read-settings-repository-defaults-b/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}

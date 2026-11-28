@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "kotlinx.coroutines.flow",
+    "androidx.datastore.preferences.core",
+    "io.legado.app.help.config",
+    "io.legado.app.domain.gateway"
+  ],
+  "stubs": [
+    {
+      "symbol": "kotlinx.coroutines.flow",
+      "path": "stubs/kotlinx_flow.kt",
+      "content": "package kotlinx.coroutines.flow\n\ninterface Flow<T>\n\ninterface StateFlow<T> : Flow<T> {\n    val value: T\n}\n\nfun <T, R> Flow<T>.map(transform: suspend (T) -> R): Flow<R> = object : Flow<R> {}\n"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core",
+      "path": "stubs/datastore_prefs.kt",
+      "content": "package androidx.datastore.preferences.core\n\n/** 边界替身：datastore 的 Preferences 按 name 取值（真实持久化属平台层）。 */\nclass Preferences(val values: Map<String, Any?> = emptyMap()) {\n    class Key<T>(val name: String)\n\n\n    fun <T> get(key: Key<T>): T? = values[key.name] as T?\n}\n\nfun booleanPreferencesKey(name: String): Preferences.Key<Boolean> = Preferences.Key(name)\nfun intPreferencesKey(name: String): Preferences.Key<Int> = Preferences.Key(name)\nfun stringPreferencesKey(name: String): Preferences.Key<String> = Preferences.Key(name)\nfun floatPreferencesKey(name: String): Preferences.Key<Float> = Preferences.Key(name)\n"
+    },
+    {
+      "symbol": "io.legado.app.help.config",
+      "path": "stubs/help_config.kt",
+      "content": "package io.legado.app.help.config\n\nimport androidx.datastore.preferences.core.Preferences\nimport kotlinx.coroutines.flow.StateFlow\n\n/** 边界替身：datastore + 原子覆盖层。atomicUpdate 走真实 toPrefMap 往返（映射本体在真文件里）。 */\nobject AppConfigStore {\n    var current: Preferences = Preferences()\n\n    val preferencesFlow: StateFlow<Preferences> = object : StateFlow<Preferences> {\n        override val value: Preferences get() = AppConfigStore.current\n    }\n\n    fun <T> atomicUpdate(\n        read: (Preferences) -> T,\n        toPrefMap: (T) -> Map<String, Any?>,\n        transform: (T) -> T,\n    ) {\n        val next = transform(read(current))\n        val merged = LinkedHashMap<String, Any?>(current.values)\n        for (entry in toPrefMap(next).entries) {\n            if (entry.value == null) merged.remove(entry.key) else merged[entry.key] = entry.value\n        }\n        current = Preferences(merged)\n    }\n}\n\n/** 边界替身：按默认值运行时类型取值，读不到回退 default（类型转换层见 README 未覆盖清单）。 */\nfun <T : Any> Preferences.compatDsValue(key: Preferences.Key<T>, default: T): T = get(key) ?: default\n\nfun Preferences.compatDsString(key: String): String? = values[key] as? String\n\nfun Preferences.rawPrefValue(key: String): Any? = values[key]\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway",
+      "path": "stubs/domain_gateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\nimport io.legado.app.domain.model.settings.ReadSettings\nimport kotlinx.coroutines.flow.Flow\n\ninterface ReadSettingsGateway {\n    val currentSettings: ReadSettings\n    val settings: Flow<ReadSettings>\n    suspend fun update(transform: (ReadSettings) -> ReadSettings)\n}\n"
+    }
+  ]
+}
