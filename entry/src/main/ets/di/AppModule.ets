@@ -27,6 +27,7 @@ import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { TxtBookParser } from '../service/TxtBookParser';
 import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
+import { UmdBookParser } from '../lib/umd/UmdBookParser';
 import { ImportService } from '../service/ImportService';
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { BookKnowledgeDao } from '../data/dao/BookKnowledgeDao';
@@ -69,6 +70,7 @@ export class AppModule {
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
+  private static umdParser: BookParser | null = null;
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
   /**
@@ -105,6 +107,7 @@ export class AppModule {
       AppModule.bookSourceRepo = new BookSourceRepositoryImpl(store);
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
+      AppModule.umdParser = new UmdBookParser();
       AppModule.importSvc = new ImportService(AppModule.bookRepo, AppModule.chapterRepo, context);
       try {
         // 预热内存快照：首帧就可能进阅读页，不能等到第一次保存设置
@@ -281,6 +284,13 @@ export class AppModule {
         throw new Error('AppModule not initialized');
       }
       return AppModule.epubParser;
+    }
+    // UMD 与 EPUB 同级：本地书按 originName 后缀分流，落到 TxtBookParser 会被按纯文本解析
+    if (Book.isUmd(book)) {
+      if (AppModule.umdParser === null) {
+        throw new Error('AppModule not initialized');
+      }
+      return AppModule.umdParser;
     }
     if (AppModule.txtParser === null) {
       throw new Error('AppModule not initialized');

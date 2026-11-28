@@ -10,6 +10,7 @@ import { AppDatabase } from '../data/AppDatabase';
 import { BookParser } from './BookParser';
 import { TxtBookParser } from './TxtBookParser';
 import { EpubBookParser } from './EpubBookParser';
+import { UmdBookParser } from '../lib/umd/UmdBookParser';
 import { LocalBook } from '../model/localBook/LocalBook';
 import { ImportPlatform } from './localBook/import/ImportPlatform';
 
@@ -36,6 +37,7 @@ export class ImportService {
   private context: common.UIAbilityContext;
   private txtParser: TxtBookParser = new TxtBookParser();
   private epubParser: EpubBookParser = new EpubBookParser();
+  private umdParser: UmdBookParser = new UmdBookParser();
   /** 后台补目录队列：导入只写记录，目录在导入事务之外补（见 scheduleChapterParse） */
   private pendingParse: string[] = [];
   private parsing: boolean = false;
@@ -50,6 +52,7 @@ export class ImportService {
     this.context = context;
     // EPUB 解析器无参构造（AppModule 约定），缓存目录在此注入
     EpubBookParser.setCacheRoot(context.cacheDir);
+    UmdBookParser.setCacheRoot(context.cacheDir);
   }
 
   /** 用户取消返回空数组；全部失败抛错（部分失败只记日志，返回成功部分） */
@@ -228,7 +231,8 @@ export class ImportService {
       if (existing.length > 0) {
         return;
       }
-      const parser: BookParser = Book.isEpub(book) ? this.epubParser : this.txtParser;
+      const parser: BookParser = Book.isEpub(book) ? this.epubParser
+        : (Book.isUmd(book) ? this.umdParser : this.txtParser);
       const chapters: BookChapter[] = await parser.parseChapters(book);
       if (chapters.length === 0) {
         Logger.warn('补解析目录为空: ' + book.name);

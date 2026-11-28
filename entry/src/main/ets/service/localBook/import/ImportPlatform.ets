@@ -6,7 +6,9 @@
 //   openStreamOrNull     → FileProbes.openStreamOrNull（fileIo 包装，打不开返回 null）
 //   saveBookFile         → 复制解压条目到 filesDir/books，返回 file:// 沙箱路径
 //   scriptRunner         → 没有 JS 引擎：返回空 Map，且 importBookFileNameRule 恒为 null
-//   epub/umd/pdf/mobiUpBookInfo → 空实现（EPUB 的作者/封面由 ImportService 导入后异步补，见该文件）
+//   epubUpBookInfo       → 空实现（EPUB 的作者/封面由 ImportService 导入后异步补，见该文件）
+//   umdUpBookInfo        → lib/umd/UmdBookParser.upBookInfo（同步：写封面 + name/author/kind，失败置 intro）
+//   pdf/mobiUpBookInfo   → 空实现
 //   deleteFile           → fileIo.unlinkSync（失败忽略）
 //   onRemoveLocalUriCache→ 空实现（鸿蒙端没有 uri 缓存）
 //   BookHelp sinks       → 空实现（鸿蒙端没有按书缓存目录；EPUB 解压缓存按 bookUrl 散列，接回后自然失效）
@@ -25,6 +27,7 @@ import type { CloseableLike, LocalBookDeps } from '../../../model/localBook/Loca
 import { RdbBookStore } from './BookStoreRdb';
 import { FileProbes, pathOf, safeFileName, uriOf } from './ImportFiles';
 import { ExtractedEntry, ImportArchiveService } from './ImportArchive';
+import { UmdBookParser } from '../../../lib/umd/UmdBookParser';
 
 export class ImportPlatform {
   /** 本次导入实际写过的书籍（顺序去重），ImportService 用它回读成鸿蒙 Book */
@@ -88,8 +91,9 @@ export class ImportPlatform {
       scriptRunner: (_js: string, _tempFileName: string): Map<string, string> => new Map<string, string>(),
       epubUpBookInfo: (_book: Book): void => {
       },
-      umdUpBookInfo: (_book: Book): void => {
-      },
+      // UMD 的 upBookInfo 是同步的（上游 UmdFile.upBookInfo 也只读文件 + 写封面/元数据），
+      // 直接接在规划阶段，不需要像 EPUB 那样挪到事务之后
+      umdUpBookInfo: (book: Book): void => UmdBookParser.upBookInfo(book),
       pdfUpBookInfo: (_book: Book): void => {
       },
       mobiUpBookInfo: (_book: Book): void => {

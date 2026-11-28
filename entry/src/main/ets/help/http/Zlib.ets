@@ -355,6 +355,42 @@ export function gunzip(data: Uint8Array): Uint8Array {
   return inflated;
 }
 
+/**
+ * zlib 容器（RFC 1950）解压：2 字节头校验后交给 inflateRaw 处理 DEFLATE 数据。
+ *
+ * 为什么单独加一个函数而不是改 inflateRaw：inflateRaw 与 JDK 的 Inflater(true) 对齐（不吃任何头），
+ * 而 UMD 正文块、RFC1950 压缩流都是「2 字节头 + RFC1951 数据」，两者不能混用；改动 inflateRaw
+ * 会让 gzip/zip 两条既有路径一起漂移。
+ *
+ * 头部按 RFC 1950 §2.2 校验：
+ *   CM  = CMF & 0x0f 必须是 8（DEFLATE）；
+ *   CINFO = CMF >> 4 必须 ≤ 7（窗口 ≤ 32K，超过的是非法流）；
+ *   FCHECK = (CMF<<8 | FLG) % 31 == 0；
+ *   FDICT = FLG & 0x20 置位表示带预置字典 —— 不支持（UMD 不用）。
+ * 尾部 Adler-32 不校验：与 JDK Inflater 在本端口径一致（本端只看 inflate 结果），
+ * 且真实样本缺失、宁可放过也不误拒（见 case README 的证据边界）。
+ */
+export function inflateZlib(data: Uint8Array): Uint8Array {
+  if (data.length < 6) {
+    throw new ZipFormatException('zlib stream too short');
+  }
+  const cmf: number = data[0];
+  const flg: number = data[1];
+  if ((cmf & 0x0f) !== 8) {
+    throw new ZipFormatException('unsupported zlib compression method ' + (cmf & 0x0f).toString());
+  }
+  if ((cmf >> 4) > 7) {
+    throw new ZipFormatException('zlib window size too large');
+  }
+  if (((cmf << 8) | flg) % 31 !== 0) {
+    throw new ZipFormatException('zlib header check failed');
+  }
+  if ((flg & 0x20) !== 0) {
+    throw new ZipFormatException('zlib preset dictionary not supported');
+  }
+  return inflateRaw(data, 2);
+}
+
 /** ZipInputStream(byteStream()).nextEntry 的等价：解出第一条 entry 的内容 */
 export function unzipFirstEntry(data: Uint8Array): Uint8Array {
   // local file header: PK\x03\x04
