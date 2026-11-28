@@ -1054,10 +1054,12 @@ export class ReaderPaginationSession {
     const letterSpacing = paragraph.letterSpacingPx !== null
       ? paragraph.letterSpacingPx
       : this.config.letterSpacingPx;
-    // F32: (baseTextSizePx + letterSpacing) * indentCharacters
+    // F32: 上游 indentWidth 是 Float——provided 走 .toFloat()，否则按 (baseTextSizePx + letterSpacing) *
+    // indentCharacters 的 Float 链算（两操作数各自是 Float，乘法也落在 Float）。indentWidth 还被
+    // 下面 lineIndent / available 复用，整体保持在 f32 才与上游同一口径。
     const indentWidth = paragraph.indentWidthPx !== null
-      ? paragraph.indentWidthPx
-      : (paragraph.baseTextSizePx + letterSpacing) * paragraph.indentCharacters;
+      ? Math.fround(paragraph.indentWidthPx)
+      : Math.fround(Math.fround(Math.fround(paragraph.baseTextSizePx) + Math.fround(letterSpacing)) * paragraph.indentCharacters);
     let ideographWidth = paragraph.lineHeightPx;
     for (const item of paragraph.items) {
       if (item.kind === "Text" && item.widthPx > 0) {
@@ -1094,18 +1096,21 @@ export class ReaderPaginationSession {
 
     const breakerWidthsPx: number[] = [];
     for (let index = 0; index < paragraph.items.length; index++) {
-      // F32: widthPx + letterSpacing + matchSpacingPx
-      breakerWidthsPx.push(paragraph.items[index].widthPx + letterSpacing + matchSpacingPx[index]);
+      // F32: 上游 breakerWidthsPx 是 FloatArray，逐项按 (widthPx + letterSpacing) + matchSpacingPx 的
+      // Float 左结合相加；三个输入本身也都是 Float，故先各自量化成 f32 再相加，否则条目自带 f64 尾巴。
+      breakerWidthsPx.push(Math.fround(Math.fround(Math.fround(paragraph.items[index].widthPx) + Math.fround(letterSpacing)) + Math.fround(matchSpacingPx[index])));
     }
     const breaker = new ChineseLineBreaker(
       clusters,
       breakerWidthsPx,
       0,
-      Math.trunc(Math.max(this.config.contentWidthPx - paragraph.restLineIndentWidthPx, 0)),
-      // F32: ideographWidth + letterSpacing
-      ideographWidth + letterSpacing,
+      // F32: 上游 (contentWidthPx - restLineIndentWidthPx).coerceAtLeast(0f).toInt()，两个操作数都是 Float
+      Math.trunc(Math.max(Math.fround(Math.fround(this.config.contentWidthPx) - Math.fround(paragraph.restLineIndentWidthPx)), 0)),
+      // F32: ideographWidth + letterSpacing（上游两者都是 Float，先各自量化再相加）
+      Math.fround(Math.fround(ideographWidth) + Math.fround(letterSpacing)),
       letterSpacing,
-      Math.trunc(Math.max(this.config.contentWidthPx - indentWidth, 0)),
+      // F32: 上游 (contentWidthPx - indentWidth).coerceAtLeast(0f).toInt()，同上逐项量化
+      Math.trunc(Math.max(Math.fround(Math.fround(this.config.contentWidthPx) - indentWidth), 0)),
     );
     const originalEnds = breaker.lineClusterStarts.slice(1);
     const refineStartNs = this.metrics !== null ? nowNs() : 0;
