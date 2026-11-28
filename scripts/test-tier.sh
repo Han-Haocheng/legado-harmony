@@ -55,8 +55,67 @@ done
 mkdir -p "$REPORTS" "$CACHE_DIR"
 
 tier_l0() {
-  echo "[L0] 只编译：$HVIGORW assembleHap --no-daemon（cwd=harmony）"
-  ( cd "$REPO_ROOT/harmony" && "$HVIGORW" assembleHap --no-daemon )
+  # ---------------------------------------------------------------------------
+  # L0 口径（2026-11-28 用户裁决，判据写死，不许放宽）：
+  #   L0 只回答「能编译 + 能打包」。**签名从来不是 L0 的判据**。
+  #   通过条件（三条同时满足）：
+  #     a) 日志里 `ArkTS:ERROR` 计数 = 0；
+  #     b) 出现 `Finished :entry:default@CompileArkTS`；
+  #     c) 出现 `Finished :entry:default@PackageHap`（或等价打包完成行）。
+  #   签名豁免（仅此一种）：失败的**只有** `:entry:default@SignHap`，且错误文本命中
+  #     `00303107` / `Invalid profile value` / `p7b` → 判 PASS 并打印 `sign=SKIPPED-ENV`。
+  #   其它任何失败（CompileArkTS 报错、PackageHap 未完成、OOM/构建锁、其它错误码）一律 FAIL；
+  #   不许因为「看见 SignHap」就放过。
+  # 为什么：`harmony/build-profile.json5` 的 `app.signingConfigs` 是用户本机未提交的个人配置，
+  #   缺 `~/.ohos/config/openharmony/auto_ohos_*.p7b` 时 SignHap 必红，而签名与「能不能编译/打包」
+  #   无关；把它算进 L0 等于让 L0 永久作废。编译/打包的失败仍由 a/b/c 三条严格兜住。
+  # ---------------------------------------------------------------------------
+  local log="$REPORTS/l0.log"
+  local plain arkts compile package sign_state=ok sign_exempt=0 rc=0
+  mkdir -p "$REPORTS"
+  echo "[L0] 只编译：$HVIGORW assembleHap --no-daemon（cwd=harmony；日志 $log）"
+  ( cd "$REPO_ROOT/harmony" && "$HVIGORW" assembleHap --no-daemon ) >"$log" 2>&1 || rc=$?
+  plain="$(sed $'s/\x1b\\[[0-9;]*m//g' "$log")"
+
+  arkts="$(printf '%s\n' "$plain" | grep -c 'ArkTS:ERROR' || true)"
+  if printf '%s\n' "$plain" | grep -q 'Finished :entry:default@CompileArkTS'; then compile=ok; else compile=missing; fi
+  if printf '%s\n' "$plain" | grep -qE 'Finished :entry:default@(PackageHap|Package)'; then package=ok; else package=missing; fi
+
+  if [ "$rc" -ne 0 ]; then
+    local only_sign=1 saw_sign=0 failed_tasks task
+    failed_tasks="$(printf '%s\n' "$plain" | grep -oE 'Failed :[A-Za-z0-9_:@]+' | sed 's/^Failed ://' | sort -u)"
+    if [ -n "$failed_tasks" ]; then
+      while IFS= read -r task; do
+        [ -z "$task" ] && continue
+        case "$task" in
+          *@SignHap*) saw_sign=1 ;;
+          *) only_sign=0 ;;
+        esac
+      done <<< "$failed_tasks"
+    else
+      only_sign=0
+    fi
+    if [ "$saw_sign" = "1" ] && [ "$only_sign" = "1" ] \
+      && printf '%s\n' "$plain" | grep -qE '00303107|Invalid profile value|\.p7b'; then
+      sign_exempt=1
+      sign_state=SKIPPED-ENV
+    fi
+  fi
+
+  local reason=""
+  [ "$arkts" -eq 0 ] || reason="arktsErrors=$arkts"
+  [ "$compile" = "ok" ] || reason="${reason:+$reason,}compile=$compile"
+  [ "$package" = "ok" ] || reason="${reason:+$reason,}package=$package"
+  { [ "$rc" -eq 0 ] || [ "$sign_exempt" = "1" ]; } || reason="${reason:+$reason,}exit=$rc"
+
+  if [ -z "$reason" ]; then
+    echo "[l0] PASS arktsErrors=$arkts compile=$compile package=$package sign=$sign_state"
+    return 0
+  fi
+  echo "[l0] FAIL reason=$reason"
+  printf '%s\n' "$plain" | grep -E 'ERROR|error:' | head -5
+  echo "[l0] 完整日志：$log"
+  return 1
 }
 
 tier_l1() {

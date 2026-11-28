@@ -83,12 +83,13 @@ function die(msg) {
 }
 
 function parseArgs(argv) {
-  const opts = { caseId: null, refs: null, json: false };
+  const opts = { caseId: null, refs: null, json: false, selfTest: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') { opts.json = true; continue; }
+    if (a === '--self-test') { opts.selfTest = true; continue; }
     if (a === '--help' || a === '-h') {
-      process.stdout.write('用法: node harmony/scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json]\n');
+      process.stdout.write('用法: node harmony/scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json] [--self-test]\n');
       process.exit(EXIT_OK);
     }
     if (a === '--case' || a === '--refs') {
@@ -242,6 +243,90 @@ function fidelityLabelProblems(lines) {
   return problems;
 }
 
+// ---------------------------------------------------------------- 复现块命令识别（2026-11-28 修）
+/**
+ * 「复现块里有没有命令」必须命中**命令位置**，不是看见关键字就算。
+ * 命令位置的边界：
+ *   1) 行首（允许前导缩进、shell 提示符 `$ ` / `> `、`sudo`/`env`/`timeout N` 前缀、若干 `VAR=value` 赋值前缀）；
+ *   2) 同一行内 `;` / `&&` / `||` / `|` 之后的**段首**；
+ *   3) 命令 token 之后必须跟空白+参数（裸 token 不算，散文里出现 `node` 不算命令）。
+ * 认的命令：node/npm/npx/pnpm/bash/sh/apk2hap，以及变量形态
+ *   "$APK2HAP_BIN" / '$APK2HAP_BIN' / $APK2HAP_BIN / ${APK2HAP_BIN} / "${APK2HAP_BIN}"。
+ * 反例（不命中）：「用 node 跑一下」（段首是汉字）、`node_modules/...`（token 后接 `_` 而非空白）。
+ */
+const REPRO_LEAD = '^(?:(?:sudo|env|timeout\\s+\\d+\\S*)\\s+)?(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|\'[^\']*\'|\\$\\{[^}]*\\}|\\S+)\\s+)*(?:';
+const REPRO_VAR = '"\\$\\{?APK2HAP_BIN\\}?"|\'\\$\\{?APK2HAP_BIN\\}\'|\\$\\{?APK2HAP_BIN\\}?';
+const REPRO_BIN = 'apk2hap|node|npm|npx|pnpm|bash|sh';
+const REPRO_SEGMENT_RE = new RegExp(REPRO_LEAD + '(?:' + REPRO_VAR + '|' + REPRO_BIN + '))(?=\\s|$)');
+
+function hasReproCommand(body) {
+  for (const rawLine of body.split(/\r?\n/)) {
+    const line = rawLine.replace(/^[ \t]*(?:\$|>)[ \t]+/, '');
+    for (const segment of line.split(/&&|\|\||;|\|/)) {
+      if (REPRO_SEGMENT_RE.test(segment.trim())) return true;
+    }
+  }
+  return false;
+}
+
+/** 规则 3 的复现块判定（纯函数，自测直接调）：null = 通过，否则返回违规原因。 */
+function reproBlockProblem(text) {
+  const lines = text.split(/\r?\n/);
+  const blocks = fencedBlocks(lines);
+  if (!/^#{1,6}[^\n]*复现/m.test(text)) return '缺含「复现」的小节标题';
+  if (!blocks.some((b) => hasReproCommand(b.body))) {
+    return '「复现」小节下没有命令代码块（行首/段首须是 node/npm/npx/pnpm/bash/sh/apk2hap 或 "$APK2HAP_BIN" 形态的命令）';
+  }
+  return null;
+}
+
+const REPRO_SELF_TESTS = [
+  {
+    name: 'apk2hap 直调块应过',
+    text: '# 复现\n\n## 复现\n\n```bash\napk2hap case --case cases/x --refs .refs --json\n```\n',
+    expect: null,
+  },
+  {
+    name: '只有 prose 没命令应红',
+    text: '# 复现\n\n## 复现\n\n```text\n先跑一次门禁，看看结果。\n```\n',
+    expect: 'red',
+  },
+  {
+    name: 'node 旧块应过',
+    text: '# 复现\n\n## 复现\n\n```bash\nnode scripts/gate-harmony-slice.mjs --case x --json\n```\n',
+    expect: null,
+  },
+  {
+    name: '"$APK2HAP_BIN" 变量形态应过',
+    text: '# 复现\n\n## 复现\n\n```bash\nAPK2HAP_BIN=apk2hap\n"$APK2HAP_BIN" gen-golden --lang jvm --src a --main b/Main.kt --out c\n```\n',
+    expect: null,
+  },
+  {
+    name: '散文里出现 node 不应过',
+    text: '# 复现\n\n## 复现\n\n```text\n用 node 跑一下即可，不用改代码。\n```\n',
+    expect: 'red',
+  },
+  {
+    name: '段首 ${APK2HAP_BIN} 展开应过',
+    text: '# 复现\n\n## 复现\n\n```bash\n${APK2HAP_BIN} adapt-arkts --src a --out b --ets\n```\n',
+    expect: null,
+  },
+];
+
+function runSelfTest() {
+  let failed = 0;
+  for (const item of REPRO_SELF_TESTS) {
+    const problem = reproBlockProblem(item.text);
+    const wantRed = item.expect === 'red';
+    const gotRed = problem !== null;
+    const ok = wantRed === gotRed;
+    if (!ok) failed++;
+    console.log((ok ? '  ok   ' : '  FAIL ') + item.name + ' => ' + (gotRed ? 'RED' : 'PASS') + (ok ? '' : '（期望 ' + (wantRed ? 'RED' : 'PASS') + '）'));
+  }
+  const total = REPRO_SELF_TESTS.length;
+  console.log('[self-test] readme-repro-block fixtures: ' + (total - failed) + '/' + total + ' ok');
+  return failed === 0 ? 0 : 1;
+}
 function checkReadme(caseDir, caseId, refsRoot, add) {
   const readme = join(caseDir, 'README.md');
   if (!existsSync(readme)) {
@@ -256,10 +341,10 @@ function checkReadme(caseDir, caseId, refsRoot, add) {
   if (!/证据边界/.test(text)) {
     add('readme-evidence-boundary', '缺「证据边界」声明（s-tier-slice-loop.md 步 12：README 必须写明 golden 基于 stub）', readme);
   }
-  const reproHeading = /^#{1,6}[^\n]*复现/m.test(text);
-  const reproBlock = blocks.find((b) => /\bnode\b|\bnpm\b|\bbash\b/.test(b.body));
-  if (!reproHeading) add('readme-repro-block', '缺含「复现」的小节标题', readme);
-  else if (!reproBlock) add('readme-repro-block', '「复现」小节下没有命令代码块（无 node/npm/bash 行）', readme);
+  const reproProblem = reproBlockProblem(text);
+
+  if (reproProblem !== null) add('readme-repro-block', reproProblem, readme);
+
   if (!/sha256/i.test(text)) add('readme-sha256', '缺 sha256 段（固定产物哈希）', readme);
 
   // 规则 4：诚实性红线。
@@ -297,6 +382,7 @@ function checkReadme(caseDir, caseId, refsRoot, add) {
 // ---------------------------------------------------------------- 主流程
 
 const opts = parseArgs(process.argv.slice(2));
+if (opts.selfTest) process.exit(runSelfTest());
 if (!isDir(CASES_ROOT)) die('cases 根不存在或不是目录: ' + CASES_ROOT);
 
 const refsRoot = opts.refs ? resolve(opts.refs) : DEFAULT_REFS;
