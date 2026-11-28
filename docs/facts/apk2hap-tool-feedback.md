@@ -159,3 +159,24 @@ WSL 的 drvfs 上空 `.refs/.../Main.kt` 之类**只读属性文件**被 `cpSync
 归因一句话：gate-runner 那批红主因是**我们侧**（门禁调用形态 + README 文档债）叠加工具路径契约不清；
 工具判据本身没算错，问题是「解析到哪、为什么错」给的信息太少，把每一轮的代价放大了。
 
+### 与工具作者的往返：可达性探针是否默认剥离 `signingConfigs`（2026-11-28，消费方定稿）
+
+**作者立场**：`--strip-signing` 默认关；只把「签名失败」从 ArkTS 桶里拆出来、**不改退出码语义**，
+理由是不悄悄改变现有消费方的判定；若要改成默认剥离，需要我们点头。
+
+**我们的答复：同意默认剥离**（`strip-signing` 默认 on），附三条硬条件：
+
+1. `--json` 顶层必须有 `signing: "stripped" | "kept"`（谁看结果都能知道签名被跳过了）；
+2. 人读摘要打一行说明，例如 `signing skipped (probe judges ArkTS compile only)`；
+3. 保留 `--no-strip-signing`（恢复旧行为）与显式 `--strip-signing`。
+
+**退出码语义不要改**（这一点我们同意作者）：红绿仍只由 ArkTS 编译决定，签名不再成为 `arktsErrors` 的来源。
+「拆桶」在默认剥离下退化为 `--no-strip-signing` 时的兜底行为，两者不冲突。
+
+**理由**：探针的目的是 ArkTS 可达性；签名失败被报成 `arktsErrors=1`（P1-5）是**误报**，
+默认给误报的代价（每轮排查一次假红）大于「同一工程跑出什么」发生变化带来的代价。
+
+**我们的落地条件**：先在对照跑里确认 `arktsErrors=0` 且 JSON 有 `signing` 字段，之后才删
+`scripts/gate-harmony-reach.mjs` 里「自造副本 + 剥离 signingConfigs」这段绕行；**未对照验证前不动**。
+
+
