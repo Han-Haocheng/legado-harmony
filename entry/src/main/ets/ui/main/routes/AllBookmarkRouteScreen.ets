@@ -15,7 +15,7 @@ import { ListDataSource } from './ListDataSource';
  * 页内层级只有一个「总览 → 某本书明细」，回退由 MainNavBackGate 接管一次系统返回，
  * 已在总览时闸门返回 false，交给系统弹栈。
  *
- * 组件映射：AppTabRow（书签/笔记）→ Tabs + TabContent；LazyColumn → List + ListItem + LazyForEach；
+ * 组件映射：AppTabRow（书签/笔记）→ Tabs + TabContent；LazyColumn → List + ListItem + LazyForEach（下拉刷新用 Refresh）；
  * SearchBar → Search；AlertDialog（删除确认）→ promptAction.showDialog；加载 → LoadingProgress。
  * 上游同页用 BookmarkBodyState 在总览/明细间切换，本端同样用页内状态，不起浮层。
  * 导出（txt/markdown）需要系统目录选择器，本批不提供，页面不摆导出按钮。
@@ -38,6 +38,7 @@ const TAB_NOTE: number = 1;
 export struct AllBookmarkRouteScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State loading: boolean = true;
+  @State refreshing: boolean = false;
   @State loadError: string = '';
   @State tab: number = TAB_BOOKMARK;
   @State keyword: string = '';
@@ -104,6 +105,7 @@ export struct AllBookmarkRouteScreen {
       this.loadError = '读取书签失败：' + message;
     } finally {
       this.loading = false;
+      this.refreshing = false;
     }
   }
 
@@ -427,7 +429,8 @@ export struct AllBookmarkRouteScreen {
   }
 
   build() {
-    Column() {
+    Refresh({ refreshing: $$this.refreshing }) {
+      Column() {
       if (this.selectedKey.length > 0) {
         Row() {
           Text(this.selectedTitle)
@@ -509,8 +512,15 @@ export struct AllBookmarkRouteScreen {
         })
       }
     }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.bg())
+    }
+    .layoutWeight(1)
     .width('100%')
-    .height('100%')
-    .backgroundColor(this.bg())
+    .onRefreshing(() => {
+      this.refreshing = true;
+      this.loadAll();
+    })
   }
 }

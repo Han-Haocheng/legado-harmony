@@ -12,6 +12,9 @@ import {
   ReadRecordUiState,
 } from './ReadRecordModels';
 import { ReadRecordViewModel } from './ReadRecordViewModel';
+import { ReadRecordKeysSource } from './ReadRecordKeysSource';
+import { ROUTE_READ_RECORD } from '../../main/MainNavKey';
+import { MainNavBackGate } from '../../main/MainNavBackGate';
 
 /**
  * 阅读记录页。上游：ui/book/readRecord/ReadRecordScreen.kt（1,666 行）
@@ -36,6 +39,12 @@ export struct ReadRecordScreen {
   @State sheetVisible: boolean = false;
   @State repairText: string = '';
   @State busy: boolean = false;
+  @State refreshing: boolean = false;
+
+  /** LazyForEach 数据源（渲染只读它们，状态变了由 refreshState 同步） */
+  private aggSource: ReadRecordKeysSource = new ReadRecordKeysSource([]);
+  private timelineSource: ReadRecordKeysSource = new ReadRecordKeysSource([]);
+  private latestSource: ReadRecordKeysSource = new ReadRecordKeysSource([]);
 
   onBack: () => void = () => {};
   onOpenOverview: () => void = () => {};
@@ -44,19 +53,39 @@ export struct ReadRecordScreen {
   private vm: ReadRecordViewModel = new ReadRecordViewModel(new ReadRecordBookSource());
 
   aboutToAppear(): void {
+    // 多选态下系统返回先退出多选，再交给 Navigation 弹栈
+    MainNavBackGate.register(ROUTE_READ_RECORD, () => {
+      if (this.selectionMode) {
+        this.exitSelection();
+        return true;
+      }
+      return false;
+    });
     this.vm.bind(() => {
-      this.uiState = this.vm.snapshotState();
+      this.refreshState();
     }, (message: string) => {
       this.toast(message);
     });
     this.reload();
   }
 
+  /** 唯一的「快照 → @State + 数据源」入口：保证渲染读到本次状态，避免 ArkTS 不读不重渲染 */
+  private refreshState(): void {
+    this.uiState = this.vm.snapshotState();
+    this.aggSource.reset(this.sortedDates(this.uiState.groupedRecords) as Object[]);
+    this.timelineSource.reset(this.sortedTimelineDates() as Object[]);
+    this.latestSource.reset(this.uiState.latestRecords as Object[]);
+  }
+
+  aboutToDisappear(): void {
+    MainNavBackGate.clear(ROUTE_READ_RECORD);
+  }
+
   private async reload(): Promise<void> {
     this.busy = true;
     try {
       await this.vm.reload();
-      this.uiState = this.vm.snapshotState();
+      this.refreshState();
     } catch (err) {
       Logger.error('ReadRecordScreen.reload failed: ' + (err as Error).message);
     } finally {
@@ -87,7 +116,7 @@ export struct ReadRecordScreen {
 
   private switchMode(mode: string): void {
     this.vm.setDisplayMode(mode);
-    this.uiState = this.vm.snapshotState();
+    this.refreshState();
   }
 
   /** 按日期倒序返回分组键 */
@@ -182,7 +211,7 @@ export struct ReadRecordScreen {
     for (const session of sessions) {
       await this.vm.deleteSession(session);
     }
-    this.uiState = this.vm.snapshotState();
+    this.refreshState();
   }
 
   private showConfirm(message: string, onConfirm: () => void): void {
@@ -218,18 +247,18 @@ export struct ReadRecordScreen {
 
   private async clearAll(): Promise<void> {
     await this.vm.clearReadRecords();
-    this.uiState = this.vm.snapshotState();
+    this.refreshState();
   }
 
   private async scanIssues(): Promise<void> {
     await this.vm.scanRepair();
-    this.uiState = this.vm.snapshotState();
+    this.refreshState();
     this.updateRepairText();
   }
 
   private async repairDatabase(): Promise<void> {
     await this.vm.repairDatabase();
-    this.uiState = this.vm.snapshotState();
+    this.refreshState();
     this.updateRepairText();
   }
 
@@ -244,60 +273,55 @@ export struct ReadRecordScreen {
       + '，字段完全相同的阅读时段记录：' + report.duplicateSessionCount.toString();
   }
 
+  /**
+   * 页内动作条（不含标题与返回）：标题由宿主 NavDestination.title() 出，返回由系统 / 栈出。
+   * 这里只留视图模式副标题、多选计数与动作按钮。
+   */
   @Builder
   header() {
-    Column() {
-      Row() {
-        Button(this.selectionMode ? '取消' : $r('app.string.back'))
-          .fontSize(14)
-          .height(36)
+    Row() {
+      Text(this.selectionMode
+        ? '已选 ' + this.selectedKeys.length.toString() + ' 项，点按项目选择'
+        : this.modeTitle())
+        .fontSize(13)
+        .fontColor('#888888')
+        .layoutWeight(1)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (this.selectionMode) {
+        Button('取消')
+          .fontSize(13)
+          .height(32)
           .backgroundColor('#F0EDE8')
           .fontColor('#333333')
+          .accessibilityText('退出多选')
           .onClick(() => {
-            if (this.selectionMode) {
-              this.exitSelection();
-            } else {
-              this.onBack();
-            }
+            this.exitSelection();
           })
-        Column() {
-          Text(this.selectionMode
-            ? '已选 ' + this.selectedKeys.length.toString() + ' 项'
-            : '阅读记录')
-            .fontSize(18)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#333333')
-          Text(this.selectionMode ? '点按项目选择，返回退出' : this.modeTitle())
-            .fontSize(11)
-            .fontColor('#888888')
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-
-        if (this.selectionMode) {
-          Button($r('app.string.delete_selected'))
-            .fontSize(13)
-            .height(36)
-            .backgroundColor('#D33A3A')
-            .fontColor('#FFFFFF')
-            .onClick(() => {
-              this.confirmDeleteSelected();
-            })
-        } else {
-          Button($r('app.string.more'))
-            .fontSize(14)
-            .height(36)
-            .backgroundColor('#F0EDE8')
-            .fontColor('#333333')
-            .onClick(() => {
-              this.sheetVisible = true;
-            })
-        }
+        Button($r('app.string.delete_selected'))
+          .fontSize(13)
+          .height(32)
+          .margin({ left: 8 })
+          .backgroundColor('#D33A3A')
+          .fontColor('#FFFFFF')
+          .accessibilityText('删除选中的阅读记录')
+          .onClick(() => {
+            this.confirmDeleteSelected();
+          })
+      } else {
+        Button($r('app.string.more'))
+          .fontSize(13)
+          .height(32)
+          .backgroundColor('#F0EDE8')
+          .fontColor('#333333')
+          .accessibilityText('阅读记录更多操作')
+          .onClick(() => {
+            this.sheetVisible = true;
+          })
       }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     }
     .width('100%')
+    .padding({ left: 16, right: 16, top: 6, bottom: 6 })
   }
 
   @Builder
@@ -500,59 +524,70 @@ export struct ReadRecordScreen {
 
   @Builder
   content() {
-    List() {
-      ListItem() {
-        this.summaryCard()
-      }
-      if (this.uiState.displayMode === DisplayMode.AGGREGATE) {
-        ForEach(this.sortedDates(this.uiState.groupedRecords), (date: string) => {
-          ListItem() {
-            Column() {
-              this.dateHeader(date)
-              ForEach(this.uiState.groupedRecords.get(date) ?? [], (detail: ReadRecordDetail) => {
-                this.detailRow(detail)
-              }, (detail: ReadRecordDetail) => this.detailKey(detail))
-            }
-            .width('100%')
-          }
-        }, (date: string) => 'agg_' + date)
-      } else if (this.uiState.displayMode === DisplayMode.TIMELINE) {
-        if (this.sortedTimelineDates().length === 0) {
-          ListItem() {
-            this.emptyState('阅读时段记录需要阅读记录数据层（readRecordSession）接入，当前书籍表没有时段数据')
-          }
+    Refresh({ refreshing: $$this.refreshing }) {
+      List() {
+        ListItem() {
+          this.summaryCard()
         }
-        ForEach(this.sortedTimelineDates(), (date: string) => {
-          ListItem() {
-            Column() {
-              this.dateHeader(date)
-              ForEach(this.uiState.timelineRecords.get(date) ?? [], (session: ReadRecordSession) => {
-                this.sessionRow(session)
-              }, (session: ReadRecordSession) => this.sessionKey(session))
+        if (this.uiState.displayMode === DisplayMode.AGGREGATE) {
+          LazyForEach(this.aggSource, (key: Object) => {
+            ListItem() {
+              Column() {
+                this.dateHeader(key as string)
+                ForEach(this.uiState.groupedRecords.get(key as string) ?? [], (detail: ReadRecordDetail) => {
+                  this.detailRow(detail)
+                }, (detail: ReadRecordDetail) => this.detailKey(detail))
+              }
+              .width('100%')
             }
-            .width('100%')
+          }, (key: Object) => 'agg_' + (key as string))
+        } else if (this.uiState.displayMode === DisplayMode.TIMELINE) {
+          if (this.timelineSource.totalCount() === 0) {
+            ListItem() {
+              this.emptyState('阅读时段记录需要阅读记录数据层（readRecordSession）接入，当前书籍表没有时段数据')
+            }
           }
-        }, (date: string) => 'tl_' + date)
-      } else {
-        if (this.uiState.latestRecords.length === 0) {
-          ListItem() {
-            this.emptyState('没有阅读记录')
+          LazyForEach(this.timelineSource, (key: Object) => {
+            ListItem() {
+              Column() {
+                this.dateHeader(key as string)
+                ForEach(this.uiState.timelineRecords.get(key as string) ?? [], (session: ReadRecordSession) => {
+                  this.sessionRow(session)
+                }, (session: ReadRecordSession) => this.sessionKey(session))
+              }
+              .width('100%')
+            }
+          }, (key: Object) => 'tl_' + (key as string))
+        } else {
+          if (this.latestSource.totalCount() === 0) {
+            ListItem() {
+              this.emptyState('没有阅读记录')
+            }
           }
+          LazyForEach(this.latestSource, (item: Object) => {
+            ListItem() {
+              this.latestRow(item as ReadRecord)
+            }
+          }, (item: Object) => this.recordKey(item as ReadRecord))
         }
-        ForEach(this.uiState.latestRecords, (record: ReadRecord) => {
-          ListItem() {
-            this.latestRow(record)
-          }
-        }, (record: ReadRecord) => this.recordKey(record))
+        ListItem() {
+          // ArkUI 限制：Blank 只能嵌在 Row/Column/Flex 内，不能直接放 ListItem
+          Column().height(24)
+        }
       }
-      ListItem() {
-        // ArkUI 限制：Blank 只能嵌在 Row/Column/Flex 内，不能直接放 ListItem
-        Column().height(24)
-      }
+      .width('100%')
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .backgroundColor('#F7F5F2')
     }
-    .width('100%')
     .layoutWeight(1)
-    .backgroundColor('#F7F5F2')
+    .width('100%')
+    .onRefreshing(() => {
+      this.refreshing = true;
+      this.reload().then(() => {
+        this.refreshing = false;
+      });
+    })
   }
 
   @Builder
@@ -610,7 +645,7 @@ export struct ReadRecordScreen {
         Toggle({ type: ToggleType.Switch, isOn: this.uiState.readRecordEnabled })
           .onChange((isOn: boolean) => {
             this.vm.setReadRecordEnabled(isOn);
-            this.uiState = this.vm.snapshotState();
+            this.refreshState();
           })
       }
       .width('100%')
@@ -623,7 +658,7 @@ export struct ReadRecordScreen {
       if (this.uiState.skipDeleteConfirm) {
         this.actionRow('恢复删除确认', '删除阅读记录前再次进行确认', '#333333', () => {
           this.vm.restoreDeleteConfirmation();
-          this.uiState = this.vm.snapshotState();
+          this.refreshState();
           this.sheetVisible = false;
         })
       }
@@ -659,7 +694,7 @@ export struct ReadRecordScreen {
             .onChange((value: string) => {
               this.searchText = value;
               this.vm.setSearchKey(value);
-              this.uiState = this.vm.snapshotState();
+              this.refreshState();
             })
         }
         .width('100%')

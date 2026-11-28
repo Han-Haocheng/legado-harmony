@@ -706,6 +706,7 @@ export function routeTitleOf(route: string): string {
  */
 export function routeUsesSystemTitleBar(route: string): boolean {
   return route === ROUTE_ABOUT
+    || route === ROUTE_READ_RECORD
     || route === ROUTE_ALL_BOOKMARK
     || route === ROUTE_FILE_MANAGE
     || route === ROUTE_DICT_RULE
