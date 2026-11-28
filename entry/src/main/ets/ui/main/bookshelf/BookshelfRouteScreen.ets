@@ -3,6 +3,7 @@ import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfView } from '../../../view/BookshelfView';
+import { BookshelfManagePanel } from './BookshelfManagePanel';
 
 /**
  * 底部面板：0 无 / 1 编辑书籍 / 2 新建分组。
@@ -34,6 +35,8 @@ export struct BookshelfRouteScreen {
   @State currentGroupId: number = 0;
   @State loading: boolean = false;
   @State activeSheet: number = SHEET_NONE;
+  /** 管理面板：多选/批量/排序/分组（前端面用 ArkUI 标准组件重设计） */
+  @State manageMode: boolean = false;
   @State editName: string = '';
   @State editAuthor: string = '';
   @State groupDraft: string = '';
@@ -90,6 +93,10 @@ export struct BookshelfRouteScreen {
       copy.sort((a: Book, b: Book) => a.name.localeCompare(b.name));
     } else if (this.shelfSort === 2) {
       copy.sort((a: Book, b: Book) => b.addTime - a.addTime);
+    } else if (this.shelfSort === 3) {
+      copy.sort((a: Book, b: Book) => a.author.localeCompare(b.author));
+    } else if (this.shelfSort === 4) {
+      copy.sort((a: Book, b: Book) => a.order - b.order);
     } else {
       copy.sort((a: Book, b: Book) => b.durChapterTime - a.durChapterTime);
     }
@@ -320,6 +327,17 @@ export struct BookshelfRouteScreen {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
+      if (this.manageMode) {
+        BookshelfManagePanel({
+          onExit: () => {
+            this.manageMode = false;
+            this.reload();
+          },
+          onDataChanged: () => {
+            this.reload();
+          }
+        })
+      } else {
       BookshelfView({
         books: this.books,
         groups: this.groups,
@@ -381,6 +399,25 @@ export struct BookshelfRouteScreen {
           this.onOpenBookshelfManage(this.currentGroupId === 0 ? -1 : this.currentGroupId);
         }
       })
+
+      // 管理入口：进入多选 / 批量 / 排序 / 分组
+      Row() {
+        Text('管理')
+          .fontSize(13)
+          .fontColor('#333333')
+          .backgroundColor('#F0EDE8')
+          .borderRadius(16)
+          .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+          .margin({ bottom: 16, right: 12 })
+          .accessibilityText('进入书架管理')
+          .onClick(() => {
+            this.manageMode = true;
+          })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.End)
+      .hitTestBehavior(HitTestMode.Transparent)
+      }
 
       if (this.loading) {
         Column() {
