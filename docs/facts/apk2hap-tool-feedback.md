@@ -212,7 +212,8 @@ $ git diff --name-only origin/main -- .gitignore          → 空
 
 - 构建侧 E2BIG：`build-env-l0-cxx.md` —— `build.ninja` 最长行 **133 947 B** > `MAX_ARG_STRLEN` **131 072**，
   处置 `rm -rf harmony/entry/.cxx` 后重编得 `[l0] PASS`。
-- 批次门禁口径：`gate-matrix.md` 顶部 2026-11-29 的 52 条表（`counts={ran:52,pass:52,fail:0}`、243 075 ms），
-  其下 37 条表是 2026-11-28 历史快照，两者不许混说。
+- 批次门禁口径：`gate-matrix.md` 顶部 2026-11-29 的 **53 条**表（`counts={ran:53,pass:53,fail:0,skippedCached:0}`、
+  255 068 ms，报告 `.tmp-work/reports/gate-b36.json`；此前 52 条/243 075 ms 是并入 `epub-book-info` 前的口径），
+  其下 37 条表是 2026-11-28 历史快照，三者不许混说。
 - 结构覆盖率：`conversion-progress.md`（**20.7% 行 / 17.1% 文件**，2026-11-29 复算）；与等价口径分开引用。
 - L3 设备细则：`l3-emulator-check.md` §8；冷 refs 重建：`refs-recovery.md` §3。
