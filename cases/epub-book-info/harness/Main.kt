@@ -5,6 +5,11 @@ import io.legado.app.model.localBook.EpubFile
 import me.ag2s.epublib.domain.Author
 import me.ag2s.epublib.domain.EpubBook
 import me.ag2s.epublib.domain.Metadata
+import java.io.ByteArrayInputStream
+import java.lang.reflect.Method
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 /**
  * EpubFile.upBookInfo() 的 golden harness。
@@ -107,6 +112,52 @@ object Main {
         f.epubBook = epub(m)
         return export(f)
     }
+
+    // ---------- dc:creator 读取链（14-19）：真跑上游 Java，不手抄 ----------
+    // 作者元不是本切片转写出来的，是 PackageDocumentMetadataReader 造的；本切片只消费
+    // metadata.authors[0].toString()。为了让 golden 钉住「文本 → Author」这一步，
+    // 这里喂真实 OPF 文档、走真实 readMetadata/readCreators，而不是手 New 一个 Author。
+
+    private fun opf(creators: List<String>): String {
+        val sb = StringBuilder()
+        sb.append("""<?xml version="1.0" encoding="UTF-8"?>""")
+        sb.append("<package xmlns=\"http://www.idpf.org/2007/opf\"")
+        sb.append(" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" version=\"2.0\" unique-identifier=\"bid\">")
+        sb.append("<metadata>")
+        sb.append("""<dc:identifier id="bid">urn:uuid:00000000-0000-0000-0000-000000000000</dc:identifier>""")
+        creators.forEach { sb.append("<dc:creator>").append(it).append("</dc:creator>") }
+        sb.append("</metadata></package>")
+        return sb.toString()
+    }
+
+    // 必须 namespace-aware：上游 DOMUtil / PackageDocumentMetadataReader 全部用
+    // getElementsByTagNameNS(NAMESPACE_DUBLIN_CORE|NAMESPACE_OPF, ...) 定位；默认非感知模式下
+    // 元素的 namespaceURI 恒为 null，查不到任何 dc:*，readMetadata 会静默返回空 Metadata。
+    private fun docOf(xml: String): Document =
+        DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+            .parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
+
+    // 上游 reader 是包私有类、readMetadata/createAuthor/readCreators 是静态方法（createAuthor 私有），
+    // 只能反射取。按方法名+签名定位：上游改名就直接抛异常，不会静默跳过。
+    private fun readerMethod(name: String, vararg types: Class<*>): Method {
+        val cls = Class.forName("me.ag2s.epublib.epub.PackageDocumentMetadataReader")
+        val m = cls.getDeclaredMethod(name, *types)
+        m.isAccessible = true
+        return m
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun creatorsOf(xml: String): List<Author> =
+        readerMethod("readCreators", Element::class.java)
+            .invoke(null, docOf(xml).documentElement) as List<Author>
+
+    private fun metadataOf(xml: String): Metadata =
+        readerMethod("readMetadata", Document::class.java)
+            .invoke(null, docOf(xml)) as Metadata
+
+    // 端到端：真实 reader 造 Metadata → upBookInfo 取 authors[0].toString() → 正则 → book.author
+    private fun runReal(scenario: String, b: Book, xml: String): Int =
+        run1(scenario, b, metadataOf(xml)) { it.exportUpBookInfo() }
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -240,6 +291,91 @@ object Main {
             run1(s, b, metadata(emptyList(), emptyList(), listOf("<未>完"))) { it.exportUpBookInfo() }
             rec(s, "intro=" + expect(s, "intro", b.intro ?: "null", "<未>完"))
             rec(s, "introLen=" + expectInt(s, "introLen", b.intro?.length ?: -1, 4))
+        }
+
+        // ---------- 14 dc:creator 单名：createAuthor 无空格 → 单名构造 ----------
+        run {
+            val s = "14 dc:creator 单名刘慈欣：走 Author(singleName)，toString 尾部逗号空格由正则吃掉"
+            val b = book("epub://14", "", "三体.epub")
+            val xml = opf(listOf("刘慈欣"))
+            val creators = creatorsOf(xml)
+            rec(s, "creators=" + expectInt(s, "creators", creators.size, 1))
+            rec(s, "firstname=" + expect(s, "firstname", creators[0].firstname, ""))
+            rec(s, "lastname=" + expect(s, "lastname", creators[0].lastname, "刘慈欣"))
+            rec(s, "toString=" + expect(s, "toString", creators[0].toString(), "刘慈欣, "))
+            val calls = runReal(s, b, xml)
+            rec(s, "author=" + expect(s, "author", b.author, "刘慈欣"))
+            rec(s, "coverCalls=" + expectInt(s, "coverCalls", calls, 1))
+        }
+
+        // ---------- 15 单个空格：只在最后一个空格处切 ----------
+        run {
+            val s = "15 dc:creator 张 三：lastIndexOf(空格) 切出 firstname=张 lastname=三，toString=三, 张"
+            val b = book("epub://15", "", "张三.epub")
+            val xml = opf(listOf("张 三"))
+            val creators = creatorsOf(xml)
+            rec(s, "firstname=" + expect(s, "firstname", creators[0].firstname, "张"))
+            rec(s, "lastname=" + expect(s, "lastname", creators[0].lastname, "三"))
+            rec(s, "toString=" + expect(s, "toString", creators[0].toString(), "三, 张"))
+            val calls = runReal(s, b, xml)
+            rec(s, "author=" + expect(s, "author", b.author, "三, 张"))
+            rec(s, "coverCalls=" + expectInt(s, "coverCalls", calls, 1))
+        }
+
+        // ---------- 16 多空格名：只切最后一个空格，前面的空格留在 firstname 里 ----------
+        run {
+            val s = "16 dc:creator J. K. Rowling：只切最后一个空格，firstname 保留 J. K."
+            val b = book("epub://16", "", "hp.epub")
+            val xml = opf(listOf("J. K. Rowling"))
+            val creators = creatorsOf(xml)
+            rec(s, "firstname=" + expect(s, "firstname", creators[0].firstname, "J. K."))
+            rec(s, "lastname=" + expect(s, "lastname", creators[0].lastname, "Rowling"))
+            rec(s, "toString=" + expect(s, "toString", creators[0].toString(), "Rowling, J. K."))
+            val calls = runReal(s, b, xml)
+            rec(s, "author=" + expect(s, "author", b.author, "Rowling, J. K."))
+            rec(s, "coverCalls=" + expectInt(s, "coverCalls", calls, 1))
+        }
+
+        // ---------- 17 尾部空格：DOMUtil.getTextChildrenContent 先 trim，空格撑不到 createAuthor ----------
+        run {
+            val s = "17 dc:creator 张三 带尾部空格：DOMUtil 取文本时已 trim，仍按单名处理"
+            val b = book("epub://17", "", "张三.epub")
+            val xml = opf(listOf("张三 "))
+            val creators = creatorsOf(xml)
+            rec(s, "creators=" + expectInt(s, "creators", creators.size, 1))
+            rec(s, "lastname=" + expect(s, "lastname", creators[0].lastname, "张三"))
+            rec(s, "toString=" + expect(s, "toString", creators[0].toString(), "张三, "))
+            val calls = runReal(s, b, xml)
+            rec(s, "author=" + expect(s, "author", b.author, "张三"))
+            rec(s, "coverCalls=" + expectInt(s, "coverCalls", calls, 1))
+        }
+
+        // ---------- 18 全空白作者：createAuthor 返回 null，作者不进列表 ----------
+        run {
+            val s = "18 dc:creator 全空白：createAuthor 返回 null，authors 为空，book.author 保持原值"
+            val b = book("epub://18", "", "空白.epub")
+            b.author = "原值"
+            val xml = opf(listOf("   "))
+            val creators = creatorsOf(xml)
+            rec(s, "creators=" + expectInt(s, "creators", creators.size, 0))
+            rec(s, "author=" + expect(s, "author", b.author, "原值"))
+            val calls = runReal(s, b, xml)
+            rec(s, "name=" + expect(s, "name", b.name, "空白"))
+            rec(s, "coverCalls=" + expectInt(s, "coverCalls", calls, 1))
+        }
+
+        // ---------- 19 多作者：readCreators 全收，upBookInfo 只取 [0] ----------
+        run {
+            val s = "19 两个 dc:creator：readCreators 保序全收，upBookInfo 只消费 authors[0]"
+            val b = book("epub://19", "", "合著.epub")
+            val xml = opf(listOf("甲 一", "乙 二"))
+            val creators = creatorsOf(xml)
+            rec(s, "creators=" + expectInt(s, "creators", creators.size, 2))
+            rec(s, "first=" + expect(s, "first", creators[0].toString(), "一, 甲"))
+            rec(s, "second=" + expect(s, "second", creators[1].toString(), "二, 乙"))
+            val calls = runReal(s, b, xml)
+            rec(s, "author=" + expect(s, "author", b.author, "一, 甲"))
+            rec(s, "coverCalls=" + expectInt(s, "coverCalls", calls, 1))
         }
 
         println(render())

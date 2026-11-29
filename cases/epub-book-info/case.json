@@ -24,7 +24,7 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "闭包就位（2 块 / 32 行 + 9 真实 Java 源 + 6 边界）",
+      "title": "闭包就位（2 块 / 32 行 + 11 真实 Java 源 + 7 胶水：2 生成 + 5 替身）",
       "argv": [
         "node",
         "cases/epub-book-info/prepare.mjs",
@@ -38,7 +38,7 @@
     },
     {
       "name": "golden",
-      "title": "golden 生成（13 场景 / 36 项）",
+      "title": "golden 生成（19 场景 / 66 项）",
       "argv": [
         "apk2hap",
         "gen-golden",
@@ -59,7 +59,7 @@
     },
     {
       "name": "replay",
-      "title": "重放 13 场景（36 项）",
+      "title": "重放 19 场景（66 项）",
       "argv": [
         "node",
         "--experimental-strip-types",
@@ -70,7 +70,7 @@
     },
     {
       "name": "fidelity",
-      "title": "保真 100%（36/36）",
+      "title": "保真 100%（66/66）",
       "argv": [
         "apk2hap",
         "verify-fidelity",
@@ -85,8 +85,8 @@
         "exit": 0,
         "report": {
           "fidelityPct": 100,
-          "sameItems": 36,
-          "totalItems": 36,
+          "sameItems": 66,
+          "totalItems": 66,
           "missingScenarios": 0
         }
       }

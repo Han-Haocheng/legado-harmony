@@ -1,6 +1,8 @@
 // plan: EPUB 书信息同步子集的 1:1 转写
 // 上游：io.legado.app.model.localBook.EpubFile.upBookInfo()（EpubFile.kt:266-292，27 行）
 //       io.legado.app.utils.isXml（StringExtensions.kt:69-73，5 行）
+//       me.ag2s.epublib.epub.PackageDocumentMetadataReader.{createAuthor:180-196, readAuthors:145-178}
+//       me.ag2s.epublib.epub.DOMUtil.getTextChildrenContent:161-177（返回前 trim）
 //       me.ag2s.epublib.domain.{Metadata.getFirstTitle,Author.toString}
 //       me.ag2s.epublib.util.StringUtil.{isBlank,isNotBlank}
 // 未转写在 README「转写面（重要）」逐条登记；本文件不静默兜底，缺的能力直接抛出。
@@ -50,6 +52,41 @@ export class Author {
   toString(): string {
     return this.lastname + ", " + this.firstname;
   }
+}
+
+// [转写] java.lang.String.trim()：只剥 <= 0x20 的字符，不是 Character.isWhitespace，
+// 所以 U+3000 全角空格 trim 不掉（与 JavaScript 的 trim() 口径不同，别换成 str.trim()）。
+export function javaTrim(text: string): string {
+  let start: number = 0;
+  let end: number = text.length;
+  while (start < end && text.charCodeAt(start) <= 0x20) start += 1;
+  while (end > start && text.charCodeAt(end - 1) <= 0x20) end -= 1;
+  return text.substring(start, end);
+}
+
+// [转写] PackageDocumentMetadataReader.createAuthor（PackageDocumentMetadataReader.java:180-196）
+//   180 authorString = DOMUtil.getTextChildrenContent(authorElement)   ← 已 trim，见 javaTrim
+//   181 if (StringUtil.isBlank(authorString)) return null
+//   185 spacePos = authorString.lastIndexOf(' ')，只在**最后一个**空格处切：< 0 走单名字构造，
+//       否则 first = 空格前、last = 空格后；"J. K. Rowling" 因此得 "J. K." / "Rowling"。
+//   196 result.setRole(...) 不转写：relator 只影响 getRelator()，不进 toString()，也不进 book.author。
+export function createAuthor(text: string): Author | null {
+  if (isBlank(text)) return null;
+  const spacePos: number = text.lastIndexOf(" ");
+  if (spacePos < 0) return new Author(text);
+  return new Author(text.substring(0, spacePos), text.substring(spacePos + 1));
+}
+
+// [转写] PackageDocumentMetadataReader.readAuthors（PackageDocumentMetadataReader.java:145-178）
+// 循环取 dc:creator（→ readCreators，:137-139）逐个造 Author，只有 null 才跳过 —— 即唯一的过滤点
+// 是 createAuthor 里的 isBlank。空串/全空白作者不进 authors，upBookInfo 的 length > 0 判定随之不成立。
+export function readCreators(creatorTexts: Array<string>): Array<Author> {
+  const result: Array<Author> = [];
+  for (const text of creatorTexts) {
+    const author: Author | null = createAuthor(javaTrim(text));
+    if (author !== null) result.push(author);
+  }
+  return result;
 }
 
 // [转写] me.ag2s.epublib.domain.Metadata.getFirstTitle()（Metadata.java:138-148）

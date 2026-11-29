@@ -78,8 +78,11 @@ mkdirSync(closure, { recursive: true });
 // 真实上游源码：upBookInfo 直接读 Metadata / Author 的 getter，故闭包必须放真实 Java 源，
 // 不许在闭包里塞「Metadata 替身」——那会让 golden 变成替身自证。
 // MediaType / MediaTypes / PackageDocumentBase 是 Metadata.java 与 Date.java 的编译期依赖
-// （MediaTypes.EPUB、PackageDocumentBase），闭包外就没有这 9 个真实 Java 源编译不过；
-// 与 cases/epub-metadata 的闭包口径一致，三个文件也都是上游真实源码，不是 stub。
+// （MediaTypes.EPUB、PackageDocumentBase），闭包外就没有这些真实 Java 源编译不过；
+// 与 cases/epub-metadata 的闭包口径一致，全部是上游真实源码，不是 stub。
+// DOMUtil + PackageDocumentMetadataReader 是 14-19 号场景的「真跑上游 reader」所需：
+// harness 反射调用 readMetadata / readCreators / createAuthor（包私有类 + 私有静态方法），
+// 让 golden 钉住「OPF 文本 → Author → toString」这一步，而不是手 New 一个 Author 自证。
 const bookBase = "modules/book/src/main/java/me/ag2s/epublib";
 const JAVA = [
   bookBase + "/domain/Metadata.java",
@@ -90,6 +93,8 @@ const JAVA = [
   bookBase + "/domain/MediaType.java",
   bookBase + "/domain/MediaTypes.java",
   bookBase + "/epub/PackageDocumentBase.java",
+  bookBase + "/epub/DOMUtil.java",
+  bookBase + "/epub/PackageDocumentMetadataReader.java",
   bookBase + "/util/StringUtil.java",
 ];
 const placed = [];
@@ -222,6 +227,34 @@ const GLUE = {
     "public class Element {",
     "    public String text() {",
     '        throw new UnsupportedOperationException("jsoup 不在闭包内：XML 简介分支不在转写面");',
+    "    }",
+    "}",
+    "",
+  ].join("\n"),
+  // PackageDocumentMetadataReader.java 只把 Log.e(TAG, msg) 当日志出口（:41/:173/:203），
+  // 不参与任何 author 语义。android.util.Log 是平台 API，JVM 闭包里没有，
+  // 故给一个只吞参数、返回 0 的边界替身；它不会改变 golden 里的任何一条断言。
+  "src/main/java/android/util/Log.java": [
+    "package android.util;",
+    "",
+    "// [case-glue] 边界替身：android.util.Log 是平台 API，JVM 闭包内不存在。",
+    "// 上游 PackageDocumentMetadataReader 仅用 Log.e(TAG, msg) 记日志（:41/:173/:203），",
+    "// 日志内容不进 Metadata、不进 Author，故这里全部返回 0、不出任何输出。",
+    "public class Log {",
+    "    public static int e(String tag, String msg) {",
+    "        return 0;",
+    "    }",
+    "",
+    "    public static int d(String tag, String msg) {",
+    "        return 0;",
+    "    }",
+    "",
+    "    public static int i(String tag, String msg) {",
+    "        return 0;",
+    "    }",
+    "",
+    "    public static int w(String tag, String msg) {",
+    "        return 0;",
     "    }",
     "}",
     "",

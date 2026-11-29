@@ -25,12 +25,13 @@ $HOME/.local/bin/apk2hap verify-fidelity \
 |---|---|
 | verdict | **PASS**（`pass: true`） |
 | fidelityPct | **100** |
-| sameItems / totalItems | **36 / 36**（`noItems: false`，不是假通过） |
-| sameScenarios / totalScenarios | 13 / 13 |
+| sameItems / totalItems | **66 / 66**（`noItems: false`，不是假通过） |
+| sameScenarios / totalScenarios | 19 / 19 |
 | missingScenarios | **0** |
-| gen-golden | `stable: true`、`runs: 2`（两次 stdout 逐字节一致）、`compile.durationMs: 3864` |
+| gen-golden | `stable: true`、`runs: 2`（两次 stdout 逐字节一致）、`compile.durationMs: 5749`（javac 697 + kotlinc 5052）、`javaFiles: 15` / `kotlinFiles: 4` |
 | adapt-arkts | 1 文件、**残留 0 处**、rc=0 |
 | 编译器 | `javac → kotlinc` 混合两遍（Kotlin 主类 + 真实 Java 源） |
+| case CLI | `counts={pass:5, warn:0, fail:0, skip:0}`、rc=0（prepare/golden/replay/fidelity/adapt 全 PASS） |
 
 ## 2. 上游语义（逐字照抄的 2 块）
 
@@ -43,9 +44,11 @@ $HOME/.local/bin/apk2hap verify-fidelity \
 `Jsoup.parse`、`书籍导入异常`）由 `prepare.mjs` 在拷闭包前**逐块校验**，块变了直接 fail（exit 2），
 不会静默转写一个已经变形的上游。
 
-闭包里 **9 个真实 Java 源**（`Metadata.java`、`Author.java`、`Relator.java`、`Date.java`、`Identifier.java`、
-`MediaType.java`、`MediaTypes.java`、`epub/PackageDocumentBase.java`、`util/StringUtil.java`），
-共 2301 行；**stub 数 0**。为什么这三支必须真源：`upBookInfo` 的三条语义全在 Java 侧的 getter 里——
+闭包里 **11 个真实 Java 源**（`Metadata.java`、`Author.java`、`Relator.java`、`Date.java`、`Identifier.java`、
+`MediaType.java`、`MediaTypes.java`、`epub/PackageDocumentBase.java`、`epub/DOMUtil.java`、
+`epub/PackageDocumentMetadataReader.java`、`util/StringUtil.java`），共 **2706 行**。真实源里 **stub 数 0**；
+随附的 5 个替身（`Book` / `EpubBook` 字段裁剪、`org.jsoup.*` 抛异常、`android.util.Log` 只吞日志参数）
+都只做**边界**、不改任何一条语义，逐条见 §5。为什么前三支必须真源：`upBookInfo` 的三条语义全在 Java 侧的 getter 里——
 
 1. `book.name = metadata.firstTitle`：`Metadata.getFirstTitle()`（L138–148）遍历 `titles`，返回**第一个
    `StringUtil.isNotBlank` 的元素，且原样返回不 trim**；全空返回 `""`。
@@ -58,16 +61,25 @@ $HOME/.local/bin/apk2hap verify-fidelity \
 4. `epubBook == null`：`eFile = null`、`book.intro = "书籍导入异常"`，**name/author 完全不改**，
    **不调用 `upBookCover()`**（`coverCalls` 必须为 0）。
 
+**14–19 号场景再往前走一步**：它们**不手 New `Author`**，而是喂真实 OPF 文档、由 harness 反射调用
+`PackageDocumentMetadataReader.readMetadata` / `readCreators` / 私有 `createAuthor`，让 golden 钉住
+「OPF 里的 `dc:creator` 文本 → `DOMUtil.getTextChildrenContent` 的 `String.trim()` →
+`lastIndexOf(' ')` 切分 → `Author.toString`」整条链。因此闭包里必须同时放 `DOMUtil.java` 与
+`PackageDocumentMetadataReader.java`（真实源，不是替身）。两个实现细节被实测踩到、已固定在 harness 里：
+`DocumentBuilderFactory` 必须 `isNamespaceAware = true`（上游全用 `getElementsByTagNameNS` 定位，非感知模式下
+`namespaceURI` 恒为 null，`readMetadata` 会静默返回空 `Metadata`）；OPF 的 `xmlns` 属性必须闭合，
+否则 DOM 解析直接抛 `SAXParseException`。反射按「方法名 + 签名」定位，上游改名会直接抛异常而不是静默跳过。
+
 ## 2.1 证据边界（必读）
 
-- golden 是**真编译真运行**产出的：javac 先编 9 个真实 Java 源，kotlinc 再带 `-classpath` 编 `Main.kt` 并跑两次
+- golden 是**真编译真运行**产出的：javac 先编 11 个真实 Java 源（累计 15 个 `.java`），kotlinc 再带 `-classpath` 编 `Main.kt` 并跑两次
   逐字节比对。不是手写期望值。
 - `src/replay.ts` 是 Node 重放 `src/epubBookInfo.ts`，它证明的是 **TS 语义等价**，
   **不是 ArkTS 运行时等价**（`harmony/docs/PIPELINE.md` 硬性规则 8）。
 - 封面**二进制字节不入 golden**：golden 里只有 `coverCalls` 计数（0 / 1），没有图片数据。
 - 输入是构造的 `Metadata` 对象，**不是真实 EPUB 文件**：ZIP 解析 / `EpubReader` 打开链路不在本切片（§5）。
 
-## 3. 场景与项数（13 场景 / 36 项）
+## 3. 场景与项数（19 场景 / 66 项）
 
 | # | 场景 | 断言 |
 |---|---|---|
@@ -84,6 +96,12 @@ $HOME/.local/bin/apk2hap verify-fidelity \
 | 11 | 描述为空串 `[""]` | `introLen=0`：非空列表就写回，被清成空串而非 null |
 | 12 | `Author("","")` | `authorLen=0`：toString `", "` 被行首正则吃掉 |
 | 13 | 简介 `"<未>完"` | `isXml=false`（结尾不是 `>`）→ 原样写入，len 4 |
+| 14 | `dc:creator` = `刘慈欣`（**真跑上游 reader**，非手 New） | `creators=1`、`firstname=`（空）、`lastname=刘慈欣`、`toString="刘慈欣, "`、`author=刘慈欣`、`coverCalls=1` |
+| 15 | `dc:creator` = `张 三` | 只切**最后一个**空格：`firstname=张`、`lastname=三`、`toString=三, 张`、`author=三, 张` |
+| 16 | `dc:creator` = `J. K. Rowling` | `firstname=J. K.`、`lastname=Rowling`、`toString=Rowling, J. K.`、`author=Rowling, J. K.` |
+| 17 | `dc:creator` = `张三 `（尾部空格） | `getTextChildrenContent` 已 trim → `creators=1`、`lastname=张三`、`author=张三`（不是 `张三, `） |
+| 18 | `dc:creator` = `"   "`（全空白） | `createAuthor` 返回 null → `creators=0`、`author=原值`（**不改写**）、`name=空白`（走 originName） |
+| 19 | 两个 `dc:creator`（`甲 一`、`乙 二`） | `creators=2`（保序全收）、`first=一, 甲`、`second=二, 乙`、`author=一, 甲`（只用 `[0]`） |
 
 ## 4. 复现（cwd = `harmony/`）
 
@@ -93,11 +111,12 @@ $HOME/.local/bin/apk2hap case --case $PWD/cases/epub-book-info \
   --refs $PWD/.tmp-work/refs --json                                    # 5 阶段全跑
 ```
 
-`prepare.mjs` 输出 `{"ok":true,...,"realJavaFiles":9,"upstreamLines":2301,"blockLines":32,"glueFiles":6,
+`prepare.mjs` 输出 `{"ok":true,...,"realJavaFiles":11,"upstreamLines":2706,"blockLines":32,"glueFiles":7,
 "jsoupBranch":"not-transcribed"}`。
 
 golden 复算（不覆盖现有 `golden.json`）：把上面的 gen-golden 换成 `--out out/case/epub-book-info/golden-recheck`，
-`sha256sum` 应与 `cases/epub-book-info/golden.json` 一致（当前 `8aa75da879fc634f51a021266e3e0159…`）。
+`sha256sum` 应与 `cases/epub-book-info/golden.json` 一致（当前
+`bd46026e1f1e77009ff796060322b1f4406b776216a8693bf5842afb8a1d0875`，3687 B，19 场景 / 66 项）。
 
 ## 5. 转写面（重要）
 
@@ -105,7 +124,7 @@ golden 复算（不覆盖现有 `golden.json`）：把上面的 gen-golden 换�
 
 | 未转项 | 上游位置 | 为什么不转 / 落在哪个分支 |
 |---|---|---|
-| `upBookCover(fastCheck)` 封面提取 | `EpubFile.kt:242–264` | 依赖 `android.graphics.Bitmap` / `BitmapFactory` / `java.io.File` 写出图片，属平台文件与位图能力，不是纯数据逻辑；闭包里只留 **`coverCalls` 调用计数替身**。`upBookInfo` 里「非 null 分支会调封面」这条**调用关系**有断言（01–09、11–13 记 `coverCalls=1`，10 记 0），**封面内容本身无证据**。 |
+| `upBookCover(fastCheck)` 封面提取 | `EpubFile.kt:242–264` | 依赖 `android.graphics.Bitmap` / `BitmapFactory` / `java.io.File` 写出图片，属平台文件与位图能力，不是纯数据逻辑；闭包里只留 **`coverCalls` 调用计数替身**。`upBookInfo` 里「非 null 分支会调封面」这条**调用关系**有断言（01–09、11–19 记 `coverCalls=1`，10 记 0），**封面内容本身无证据**。 |
 | `epubBook` 的打开链路 `readEpub()` / `EpubReader` / ZIP 解析 | `EpubFile.kt:88–94` 等 | 需要 epublib 的 reader 与 ZIP 流；本切片的 `EpubBook` 只保留 `metadata` 字段，由 harness 直接构造。README §3 的场景因此**不从真实 .epub 文件读**。 |
 | `descriptions[0].isXml() == true` → `Jsoup.parse(...).text()` | `EpubFile.kt:285–289` | jsoup 不在闭包内。闭包里的 `org.jsoup.Jsoup#parse` 是**显式抛异常**的边界替身（`UnsupportedOperationException("jsoup 不在闭包内：XML 简介分支不在转写面")`），`src/epubBookInfo.ts` 的 `jsoupParseText` 同样抛。**这条分支在 golden 与 replay 里都不可能被走过**，也就不可能假通过。场景 11/13 覆盖的是 `isXml=false` 的两条路径（`""`、`"<未>完"`）。 |
 | `authors[1..]` / `descriptions[1..]` | —— | 上游只取 `[0]`，「多作者合并」在 `upBookInfo` 里**根本不存在**（不 join）。列在此处以防误判为漏转：场景 06/08 正是证明后续元素不参与。 |
@@ -115,7 +134,9 @@ golden 复算（不覆盖现有 `golden.json`）：把上面的 gen-golden 换�
 **替身与裁剪清单（全部落在 `prepare.mjs` 的 GLUE 与 `SLICES` 里，可审计）**：
 `EpubFile` 被剪成「`upBookInfo` 真身 + 公开 companion `eFile` + 可写 `epubBook` + `coverCalls` 计数 的壳」；
 `Book` 剪成 5 字段；`EpubBook` 剪成 `metadata` 单字段；`StringExtensions.kt` 只留 `isXml`；
-`org.jsoup.Jsoup` / `org.jsoup.nodes.Element` 是**抛异常**的边界替身。
+`org.jsoup.Jsoup` / `org.jsoup.nodes.Element` 是**抛异常**的边界替身；
+`android.util.Log` 是**吞参数**的边界替身（`e/d/i/w` 全部返回 0）——上游 `PackageDocumentMetadataReader`
+只把它当日志出口（:41/:173/:203），日志内容不进 `Metadata`、不进 `Author`，故不影响任何一条断言。
 一句话口径：**`coverCalls` 与 `epubBook` 的可写性是替身，`upBookInfo` 的三支语义是转写。**
 
 ## 6. 手算推导链（不是照着 golden 抄）
@@ -139,6 +160,15 @@ golden 复算（不覆盖现有 `golden.json`）：把上面的 gen-golden 换�
 8. **异常支**：`epubBook == null` 时先 `eFile = null` 再写 `intro = "书籍导入异常"`，`else` 分支整体不进，
    故 `name`/`author` 保持调用前的值、`upBookCover` 不被调用（`coverCalls=0`，场景 10 同时断言
    `eFileBefore=epub://10` 与 `eFileAfter=null`）。**不发明兜底书名。**
+9. **dc:creator 单名**（场景 14）：OPF 里 `刘慈欣` → `getTextChildrenContent` 取纯文本 → `createAuthor` 里
+   `lastIndexOf(' ')` 得 -1 → `Author("刘慈欣")` 等价于 `Author("", "刘慈欣")` → toString `"刘慈欣, "` →
+   正则 `, $` 吃掉尾部两字符 → `author=刘慈欣`。这条链证明作者元**不是手 New 的**，golden 钉的是上游 reader 的真实现。
+10. **dc:creator 带空格**（场景 15/16/19）：只在**最后一个**空格处切——`张 三` → first=`张` / last=`三`；
+    `J. K. Rowling` → first=`J. K.` / last=`Rowling`。toString 是「姓, 名」，故得 `"三, 张"`、`"Rowling, J. K."`；
+    `^, ` 与 `, $` 都不匹配（逗号不在首尾），**内部逗号原样保留**。
+11. **空白与尾部空格**（场景 17/18）：`getTextChildrenContent` 返回前做 `String.trim()`，`"张三 "` 等价于
+    `"张三"`（单名，toString `"张三, "` → `作者=张三`）；`"   "` trim 后为 `""`，`StringUtil.isBlank` 为真 →
+    `createAuthor` 返回 null → `authors` 为空 → `book.author` **保持原值**（场景 18 的 `author=原值`）。
 
 ## 7. 未验证的风险
 
