@@ -41,13 +41,13 @@
     { "symbol": "com.google.gson.internal", "path": "stubs-gson/com/google/gson/internal/LinkedTreeMap.java", "stub": "../_shared-stubs/gson/com/google/gson/internal/LinkedTreeMap.java" },
     { "symbol": "com.google.gson.internal", "path": "stubs-gson/com/google/gson/internal/LazilyParsedNumber.java", "stub": "../_shared-stubs/gson/com/google/gson/internal/LazilyParsedNumber.java" },
     { "symbol": "kotlinx.coroutines", "path": "stubs/kotlinx/Scheduler.kt", "stub": "../_shared-stubs/coroutines/Scheduler.kt" },
-    { "symbol": "kotlinx.coroutines.sync", "path": "stubs/kotlinx/Sync.kt", "stub": "stubs/Sync.kt" },
+    { "symbol": "kotlinx.coroutines.sync", "path": "stubs/kotlinx/Sync.kt", "stub": "../_shared-stubs/coroutines/Sync.kt" },
     { "symbol": "kotlinx.coroutines.flow", "path": "stubs/kotlinx/Flow.kt", "stub": "../_shared-stubs/coroutines/Flow.kt" },
     { "symbol": "cn.hutool.core.codec", "path": "stubs-hutool/cn/hutool/core/codec/Base64.java", "stub": "../_shared-stubs/hutool/cn/hutool/core/codec/Base64.java" },
     { "symbol": "androidx.room", "path": "stubs/room/Annotations.kt", "stub": "../_shared-stubs/room/Annotations.kt" },
-    { "symbol": "io.legado.app.data.entities.BookMarking", "path": "stubs/upstream/BookMarking.kt", "stub": "../../../app/src/main/java/io/legado/app/data/entities/BookMarking.kt" },
-    { "symbol": "io.legado.app.data.entities.BookContentProcess", "path": "stubs/upstream/BookContentProcess.kt", "stub": "../../../app/src/main/java/io/legado/app/data/entities/BookContentProcess.kt" },
-    { "symbol": "io.legado.app.domain.gateway.BookMarkingGateway", "path": "stubs/upstream/BookMarkingGateway.kt", "stub": "../../../app/src/main/java/io/legado/app/domain/gateway/BookMarkingGateway.kt" },
+    { "symbol": "io.legado.app.data.entities.BookMarking", "path": "stubs/upstream/BookMarking.kt", "stub": "${UPSTREAM_ROOT}/app/src/main/java/io/legado/app/data/entities/BookMarking.kt" },
+    { "symbol": "io.legado.app.data.entities.BookContentProcess", "path": "stubs/upstream/BookContentProcess.kt", "stub": "${UPSTREAM_ROOT}/app/src/main/java/io/legado/app/data/entities/BookContentProcess.kt" },
+    { "symbol": "io.legado.app.domain.gateway.BookMarkingGateway", "path": "stubs/upstream/BookMarkingGateway.kt", "stub": "${UPSTREAM_ROOT}/app/src/main/java/io/legado/app/domain/gateway/BookMarkingGateway.kt" },
     { "symbol": "io.legado.app.utils.GSON", "path": "stubs/GsonBridge.kt", "stub": "stubs/GsonBridge.kt" }
   ],
   "replacements": [

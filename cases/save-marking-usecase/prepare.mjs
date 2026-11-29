@@ -30,4 +30,31 @@ writeFileSync(
   resolve(caseDir, "src/store-only/store.ts"),
   readFileSync(resolve(caseDir, "src/store.ts"), "utf8"),
 );
-console.log(JSON.stringify({ ok: true, closure, harness: "Main.kt", stubsInClosure: false, removedFromClosure: removed, storeOnly: true }));
+// 独立仓（2026-11-29）：上游 Android 源码不在本仓内。manual-extractions.json 里 3 个「上游原文逐字复制」的桩
+// 用 ${UPSTREAM_ROOT}/ 前缀占位，这里解析成真实路径，落一份已解析副本到 out/（已由 .gitignore 忽略），
+// 供 golden stage 的 --manual-extractions 使用（gen-golden 不做环境变量展开）。缺文件一律 fail-closed 退 2。
+const upstreamRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+const extracted = JSON.parse(readFileSync(resolve(caseDir, "manual-extractions.json"), "utf8"));
+// 已解析副本落在 out/ 下（与原 json 不同目录），所以 stub 一律先绝对化：相对路径按原 json 所在目录解析。
+const resolvedStubs = [];
+for (const stub of extracted.stubs ?? []) {
+  if (typeof stub.stub !== "string") continue;
+  const abs = stub.stub.startsWith("${UPSTREAM_ROOT}/")
+    ? resolve(upstreamRoot, stub.stub.slice("${UPSTREAM_ROOT}/".length))
+    : resolve(caseDir, stub.stub);
+  if (!existsSync(abs)) {
+    console.error(
+      "prepare(save-marking-usecase): stub 不存在：" + abs +
+        "（上游桩可用 APK2HAP_UPSTREAM_ROOT 指向上游工作副本，缺省 /mnt/d/Project/legado-with-MD3）",
+    );
+    process.exit(2);
+  }
+  stub.stub = abs;
+  resolvedStubs.push(abs);
+}
+const resolvedManualDir = resolve(caseDir, "../../out/case/save-marking-usecase");
+mkdirSync(resolvedManualDir, { recursive: true });
+const resolvedManual = resolve(resolvedManualDir, "manual-extractions.json");
+writeFileSync(resolvedManual, JSON.stringify(extracted, null, 2) + "\n");
+
+console.log(JSON.stringify({ ok: true, closure, harness: "Main.kt", stubsInClosure: false, removedFromClosure: removed, storeOnly: true, upstreamRoot, resolvedStubs: resolvedStubs.length, resolvedManual }));

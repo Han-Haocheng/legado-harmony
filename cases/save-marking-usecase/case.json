@@ -35,7 +35,7 @@
         "apk2hap", "gen-golden", "--lang", "jvm",
         "--src", "${refs}/b1/save-marking-usecase/closure-min",
         "--main", "${refs}/b1/save-marking-usecase/closure-min/Main.kt",
-        "--manual-extractions", "cases/save-marking-usecase/manual-extractions.json",
+        "--manual-extractions", "out/case/save-marking-usecase/manual-extractions.json",
         "--out", "out/case/save-marking-usecase/golden",
         "--json"
       ],

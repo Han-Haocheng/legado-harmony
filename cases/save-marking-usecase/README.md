@@ -1,7 +1,7 @@
 # case: save-marking-usecase（S 档人写移植）
 
-> **证据边界**：golden 由 6 组**替身**驱动——`cases/_shared-stubs/gson`（Gson 替身）、
-> `_shared-stubs/coroutines`（Dispatchers/withContext/调度器）、本 case 的 `stubs/Sync.kt`（Mutex 替身）、
+> **证据边界**：golden 由 5 组**替身**驱动——`cases/_shared-stubs/gson`（Gson 替身）、
+> `_shared-stubs/coroutines`（Dispatchers/withContext/调度器，以及 **`Sync.kt` 的 `Mutex`/`withLock`**）、
 > `_shared-stubs/room`（Room 注解声明）、`_shared-stubs/hutool`（Base64）与 `stubs/GsonBridge.kt`（GSON 入口）。
 > 它证明「TS 转写与**该替身语义**逐项一致」，**不等于**与原 Android 实现等价：真实 Gson 的 Unsafe 反射绑定、
 > 真实 Room 落库、真实协程调度、真实 CSPRNG 的 uuid 都在证据范围外（逐条见 §未验证 / 风险）。
@@ -52,19 +52,22 @@ node --experimental-strip-types cases/save-marking-usecase/src/replay.ts > out/c
 | `src/replay.ts` | `6ac3f24c044253c772b4993a98f27316e847c1d1fed9c8f8be7a1734c2d3e886` | — |
 | `harness/Main.kt` | `3b2399572db76fe08dcdefcb9938d1097cabcfa84293df609470005268b9a31f` | — |
 | `stubs/GsonBridge.kt` | `4f72406d7e3e38f75cace3556ea00937cd9d6d5c917f91068d4f776d9fea6d39` | — |
-| `stubs/Sync.kt` | `bcb124c76abea813b9a08293f1943c747d6a87849db3280d5ffff783a1b91f50` | — |
-| `manual-extractions.json` | `f859a0f42b2fbe7f017bc96686455bd698ef00014e3fde0a3bb0d7be0c6be1fd` | — |
+| `manual-extractions.json` | `b5e6c97240bdf074c7734b9e0b9c4086c3b008b227ef7a15465dedd717f6d80c` | — |
 
 `actual.json` 是 replay 的 stdout 直出，比 `golden.json` 少 1 字节（尾换行方向不同）；逐项比对由
 `verify-fidelity` 按 `{scenario,pages:[{text}]}` 做，42/42 全等。
 
 ## 边界 stub
 
+> **独立仓（2026-11-29）**：`stubs/upstream/*` 三份「上游原文逐字复制」不随本仓入库——`manual-extractions.json` 里写
+> `${UPSTREAM_ROOT}/app/...` 占位，`prepare.mjs` 解析成上游工作副本的绝对路径（`APK2HAP_UPSTREAM_ROOT` > 缺省
+> `/mnt/d/Project/legado-with-MD3`，缺文件 fail-closed 退 2），并把**已解析副本**写到
+> `out/case/save-marking-usecase/manual-extractions.json` 供 golden stage 使用（gen-golden 不做环境变量展开；`out/` 已入库忽略）。
+
 | 文件 | 规模 | 来源 | 替身语义 / 为什么需要 |
 |---|---|---|---|
 | `_shared-stubs/gson/*` | 24 个 Java | 共享桩 | Gson 的 JSON 树 + pretty 输出；gen-golden 无 `--classpath`，本机 JVM 无法引真实 gson jar，只能走「Java 源参与编译」的替身 |
-| `_shared-stubs/coroutines/Scheduler.kt`、`Flow.kt` | 105 + 106 | 共享桩 | `Dispatchers.IO`/`withContext`/`runBlockingStub`、`Flow`（网关 `flowAll`/`flowByBook` 的返回类型） |
-| `stubs/Sync.kt` | 52 | **本 case** | `Mutex`/`withLock`。与共享桩唯一差异：`withLock` 声明为 `suspend inline`——上游 `withLock { }` 块内有挂起点（`find`/`upsert`），共享桩的非 inline 签名过不了 kotlinc（实测 6 处 error）；真实 kotlinx 本身就是 `suspend inline` |
+| `_shared-stubs/coroutines/Scheduler.kt`、`Flow.kt`、`Sync.kt` | 105 + 106 + 52 | 共享桩 | `Dispatchers.IO`/`withContext`/`runBlockingStub`、`Flow`（网关 `flowAll`/`flowByBook` 的返回类型）、`Mutex`/`withLock`。`Sync.kt` 的 `withLock` 是 `suspend inline`（2026-11-29 对齐上游签名，块内 `find`/`upsert` 挂起点才能编过；修前本 case 自带一份仅差 `inline` 的局部副本，已删——见 `docs/known-deviations.md`「共享桩缺陷」） |
 | `_shared-stubs/room/Annotations.kt` | 59 | 共享桩 | `Entity`/`Index`/`PrimaryKey`/`ColumnInfo` 声明，只让上游实体源可编译（不解析 SQL） |
 | `_shared-stubs/hutool/Base64.java` | 1 个 Java | 共享桩 | `CryptoUtils.kt` 的 `base64ToByteArray`（本切片不调用，但同文件必须可编译） |
 | `stubs/upstream/BookMarking.kt` | 46 | **上游原文逐字复制** | `book_marks` 实体；`copy(...)` 与字段名/默认值都在 golden 断言里 |
