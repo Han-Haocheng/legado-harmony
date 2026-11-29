@@ -1,0 +1,78 @@
+name: Bug 报告
+description: 现象与预期不符（构建、门禁、切片、产品树、文档口径）
+title: '[bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        一条 issue 只写一件事：**范围与验收写死**，后续分支与 PR 都引用这条编号。
+        提交前先读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象
+      description: 发生了什么。贴命令与原始输出或截图，不要只写「报错了」。
+      placeholder: |
+        $ node scripts/gate-harmony-slice.mjs --changed --json
+        （原始输出：保留 counts=… pass=… 这类数字行）
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤与命令
+      description: 最小复现路径，含环境变量与输入；能稳定复现就写清次数（每次都红 / N 次中 M 次）。
+      placeholder: |
+        export PATH=$HOME/.local/bin:$PATH
+        export OHOS_BASE_SDK_HOME=/opt/deveco-sdk/openharmony-sdk
+        export HVIGOR_HOME=$PWD/.ohos-tools/node_modules
+        1. …
+        2. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 期望是什么，判据是哪条门禁的哪个数字应该变成什么。
+      value: |
+        期望：
+        判据命令：
+        期望数字：
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: 影响面
+      description: 影响构建 / 门禁 / 切片等价性 / 产品树运行 / 只有文档口径；是否阻塞后续工作；有没有绕行办法。
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      description: 已知的不用改，缺的补上。
+      value: |
+        apk2hap-cli: 0.2.0 / build 16b3a10bb167
+        OS:
+        node:
+        JDK:
+        仓库树 sha:
+        设备: 模拟器 127.0.0.1:5555 / 真机 <型号> / 无
+    validations:
+      required: true
+
+  - type: input
+    id: evidence-path
+    attributes:
+      label: 证据路径
+      description: 日志/报告落盘位置（如 .tmp-work/reports/l0.log）。贴不进正文的长输出写路径。
+      placeholder: .tmp-work/reports/l0.log

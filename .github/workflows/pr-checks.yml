@@ -1,0 +1,154 @@
+name: pr-checks
+
+# 远程只做「不需要鸿蒙工具链」的便宜检查。
+# 为什么不能更多：GitHub 托管 runner 装不了 DevEco SDK / hvigor，
+# l0/l2 与 apk2hap case（kotlinc + javac）都跑不起来。
+# 编译与门禁仍在本机跑，并由 scripts/report-pr-evidence.sh 贴成 PR 证据评论（见 CONTRIBUTING.md）。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cheap-checks:
+    name: cheap-checks（无鸿蒙工具链）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 工作区洁净（git diff --check）
+        run: |
+          set -uo pipefail
+          base='origin/${{ github.base_ref || 'main' }}'
+          if ! git rev-parse --verify -q "$base" >/dev/null; then
+            echo "$base 不可达，跳过 diff --check"
+            exit 0
+          fi
+          if ! git diff --check "$base...HEAD"; then
+            echo "::error::git diff --check 发现尾随空格或冲突标记（$base...HEAD）"
+            exit 1
+          fi
+          echo "git diff --check 通过：$base...HEAD（0 处问题）"
+
+      # 只校验 cases/ 与 agents/ 下的 JSON（case.json / golden.json / 门禁注册）。
+      # 全仓 *.json 里 testdata/htmlformatter/golden.json 有非法 surrogate escape 转义
+      # （jq 报 surrogate pair 错、node JSON.parse 接受），是既有问题，修它要单独 issue，不在本检查范围。
+      - name: JSON 解析（jq empty：cases/ 与 agents/）
+        run: |
+          set -uo pipefail
+          fail=0
+          n=0
+          while IFS= read -r f; do
+            n=$((n+1))
+            if ! jq empty "$f" >/dev/null 2>&1; then
+              echo "::error file=$f::JSON 解析失败"
+              fail=$((fail+1))
+            fi
+          done < <(git ls-files 'cases/**/*.json' 'agents/**/*.json')
+          echo "JSON：$n 个文件，解析失败 $fail 个"
+          [ "$fail" -eq 0 ]
+
+      - name: YAML 解析（Issue Forms / workflow）
+        run: |
+          set -uo pipefail
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --quiet pyyaml
+          fail=0
+          n=0
+          while IFS= read -r f; do
+            n=$((n+1))
+            if ! python3 -c 'import sys,yaml;yaml.safe_load(open(sys.argv[1],encoding="utf-8"))' "$f"; then
+              echo "::error file=$f::YAML 解析失败"
+              fail=$((fail+1))
+            fi
+          done < <(git ls-files '*.yml' '*.yaml')
+          echo "YAML：$n 个文件，解析失败 $fail 个"
+          [ "$fail" -eq 0 ]
+
+      - name: Shell 语法（bash -n）
+        run: |
+          set -uo pipefail
+          fail=0
+          n=0
+          while IFS= read -r f; do
+            n=$((n+1))
+            if ! bash -n "$f"; then
+              echo "::error file=$f::bash -n 失败"
+              fail=$((fail+1))
+            fi
+          done < <(git ls-files '*.sh')
+          echo "bash -n：$n 个脚本，失败 $fail 个"
+          [ "$fail" -eq 0 ]
+
+      - name: Node 语法（node --check）
+        run: |
+          set -uo pipefail
+          fail=0
+          n=0
+          while IFS= read -r f; do
+            n=$((n+1))
+            if ! node --check "$f" >/dev/null 2>&1; then
+              echo "::error file=$f::node --check 失败"
+              fail=$((fail+1))
+            fi
+          done < <(git ls-files '*.mjs' '*.cjs')
+          echo "node --check：$n 个文件，失败 $fail 个"
+          [ "$fail" -eq 0 ]
+
+      - name: case 目录完整性
+        run: |
+          set -uo pipefail
+          fail=0
+          n=0
+          for d in cases/*/; do
+            name=$(basename "$d")
+            [ "$name" = "_shared-stubs" ] && continue
+            n=$((n+1))
+            for req in case.json golden.json; do
+              [ -f "$d$req" ] || { echo "::error file=$d::缺少 $req"; fail=$((fail+1)); }
+            done
+            if [ ! -d "$d/harness" ] && [ ! -d "$d/src" ]; then
+              echo "::error file=$d::既无 harness/ 也无 src/"; fail=$((fail+1))
+            fi
+            if [ -d "$d/src" ] && [ ! -f "$d/prepare.mjs" ]; then
+              echo "::error file=$d::有 src/ 但缺 prepare.mjs"; fail=$((fail+1))
+            fi
+            mode=$(jq -r '.mode // ""' "$d/case.json" 2>/dev/null)
+            if [ "$mode" = "runner" ]; then
+              jq -e --arg id "$name" '.id == $id' "$d/case.json" >/dev/null 2>&1 \
+                || { echo "::error file=$d/case.json::id 与目录名不一致"; fail=$((fail+1)); }
+            else
+              jq -e --arg id "$name" '.id == $id and ((.stages // []) | length > 0)' "$d/case.json" >/dev/null 2>&1 \
+                || { echo "::error file=$d/case.json::id 与目录名不一致或 stages 为空"; fail=$((fail+1)); }
+            fi
+          done
+          echo "case 目录：$n 个，问题 $fail 处"
+          [ "$fail" -eq 0 ]
+
+      - name: PR 正文硬要求（关联 issue + 未验证项）
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -uo pipefail
+          if ! printf '%s' "$PR_BODY" | grep -Eq '(Fixes|Refs|Closes|Resolves) #[0-9]+'; then
+            echo "::error::PR 正文必须含 Fixes #<N> 或 Refs #<N>"
+            exit 1
+          fi
+          if ! printf '%s' "$PR_BODY" | grep -q '未验证项'; then
+            echo "::error::PR 正文必须保留「未验证项」一节（没有就写「没有」）"
+            exit 1
+          fi
+          echo "PR 正文检查通过"

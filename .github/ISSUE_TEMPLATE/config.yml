@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 协作流程（issue → 分支 → PR → main）
+    url: https://github.com/Han-Haocheng/legado-harmony/blob/main/CONTRIBUTING.md
+    about: 分支命名、PR 正文要求、合并前必须贴的门禁证据、为什么没有分支保护
+  - name: 门禁与验收判据
+    url: https://github.com/Han-Haocheng/legado-harmony/blob/main/AGENTS.md
+    about: 三层划分、golden/verify-fidelity 判据、可达性与点检口径

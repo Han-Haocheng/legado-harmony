@@ -1,0 +1,234 @@
+# 贡献流程（issue → 分支 → PR → main）
+
+本仓（`legado-harmony`）按 **一 issue 一分支一 PR** 推进：`main` 只接受 PR 合并，不接受直接提交。
+本文件是这条流程的**唯一说明处**；PR 正文骨架见 `.github/pull_request_template.md`，
+issue 模板见 `.github/ISSUE_TEMPLATE/`（GitHub Issue Forms，YAML）。
+门禁与验收判据本身不在这里，见 `AGENTS.md` 与 `docs/PIPELINE.md`。
+
+## 1. 全流程一张表
+
+| 步 | 做什么 | 判据 |
+|---|---|---|
+| 1 | 用模板建 issue（`bug` / `feature` / `docs`） | Issue Form 的必填项填满，验收判据可复算 |
+| 2 | 从 `main` 切分支 `<type>/issue-<N>-<slug>` | 分支名带 issue 编号 |
+| 3 | 只改本 issue 范围内的文件 | `git status --porcelain` 只含本任务条目 |
+| 4 | 本地自验，跑对应门禁并留原始输出 | 有命令 + 原始数字 |
+| 5 | 推分支、开 PR（正文含 `Fixes`/`Refs` + 未验证项） | PR 正文按模板填满 |
+| 6 | 远程 CI `pr-checks` 自动跑便宜检查 | Checks 绿 |
+| 7 | 本机跑门禁，用 `report-pr-evidence.sh` 贴成**证据评论** | PR 下有该评论且数字绿 |
+| 8 | Lead 看结论 + 证据评论后 **squash 合并** `main`（提交者不自己合并） | 合并前数字已在 PR 里 |
+| 9 | 合并后删分支（Lead 或作者） | 远端分支消失 |
+
+### 1.1 issue 怎么建（Issue Forms）
+
+`.github/ISSUE_TEMPLATE/` 用的是 **Issue Forms（YAML）**，不是 Markdown 模板；`blank_issues_enabled: false`，
+所以只能从模板建，不会出现空壳 issue：
+
+| 模板 | 用途 | 必填 |
+|---|---|---|
+| `bug.yml` | 现象与预期不符（构建、门禁、切片、产品树、文档口径） | 现象、复现步骤与命令、期望行为、影响面、环境 |
+| `feature.yml` | 新增行为 / 流程 / 口径调整 | 背景、要做、**验收判据（命令 + 期望数字）**、不在范围、依赖 |
+| `docs.yml` | 文档缺失 / 与现状冲突 / 口径对齐（不改代码） | 受影响文档路径、冲突点、依据、验收判据 |
+
+- 验收判据**必须可复算**（命令 + 期望数字）。写「已完成」「看起来对」不算判据。
+- YAML 写错会让模板在 GitHub 上**直接不出现**，所以改完要校验：
+  `python3 -c 'import sys,yaml;yaml.safe_load(open(sys.argv[1],encoding="utf-8"))' .github/ISSUE_TEMPLATE/bug.yml`。
+
+## 2. 分支：一 issue 一分支
+
+- 命名：`<type>/issue-<N>-<slug>`，例：`docs/issue-1-collab-workflow`、`fix/issue-7-gate-exit-code`。
+  `type` 取提交类型前缀：`docs`、`feat`、`fix`、`chore`、`refactor`、`test`、`perf`、`ci`。
+- **必须从 `main` 切出**，不要从别的功能分支续切（续切会把别人的未合并改动带进来）。
+- 一条 issue 一条分支；不同 issue 不复用同一分支。
+
+```bash
+git switch main
+git pull --ff-only
+git switch -c docs/issue-1-collab-workflow
+```
+
+- 工作区里如果已有与本 issue 无关的未提交改动（含未跟踪文件），先处理掉或加进 `.gitignore`，
+  **不要**用 `git add -A` 把别人的东西一起提交。
+
+## 3. 禁止直推 main
+
+`main` 不接受任何直接提交，包括「只改一行文档」。所有改动一律走分支 + PR。
+
+实现方式是**文档约定 + 证据评论 + review**，不是服务端强制——原因见第 7 节。所以它靠每个人自觉，
+也靠 review 检查：如果 `git log --oneline main` 上出现了没有 PR 的提交，就是违规。
+
+## 4. 推送：只用单命令的 gh 凭据助手
+
+本机没有可用于 GitHub 的 SSH key，远端走 HTTPS + `gh` 的 token。**不要**修改全局或仓库级 `git config`
+（那会把 token 的取用方式固化到别人/别的仓库），只在需要推送的那条命令上临时指定：
+
+```bash
+git -c credential.helper='!gh auth git-credential' push -u origin <branch>
+```
+
+前置是 `gh auth status` 显示已登录且 token 有 `repo` scope。推不上去就停下来说明原因，
+**不要**改用 force push、换远端协议或改历史绕过。
+
+## 5. 开 PR
+
+```bash
+gh pr create -R Han-Haocheng/legado-harmony --base main --head <branch> \
+  --title '<type>: <一句话说明>' --body-file <正文文件>
+```
+
+PR 正文的硬要求：
+
+1. **关联行二选一：`Fixes #<N>` 或 `Refs #<N>`**，N 是真实 issue 编号。规则见 5.1。
+2. **必须贴命令与原始数字**，不是「已通过」「全绿」这种结论词（见第 6 节）。
+3. **「未验证项」必填**——没跑的门禁、没覆盖的场景、已知风险，没有就写「无」。
+
+正文骨架用 `.github/pull_request_template.md`，不要自己另起结构。**不要自己合并**：合并由 Lead 做。
+
+### 5.1 `Refs` 还是 `Fixes`（别写出假绿）
+
+| 情况 | 用哪个 | 后果 |
+|---|---|---|
+| 验收判据**已实测达成**（命令跑过、数字对得上） | `Fixes #N` | 合并时自动关闭 issue |
+| 部分交付 / 待 reviewer 复算 / 待设备验证 / 判据未跑 | `Refs #N` | issue 保持 open，等后续 PR |
+| 只是想提一下关联 | `Refs #N` | 同上 |
+
+规则：**验收判据没实测达成时只能写 `Refs`**。写 `Fixes` 却没跑判据 = 制造假绿，
+issue 会在合并瞬间被关掉而实际没做完。二选一，不要两行都留。
+
+## 6. 验证：远程 CI + 本地证据评论（两层）
+
+### 6.1 远程 CI：`.github/workflows/pr-checks.yml`（能跑什么、为什么只有这些）
+
+托管 runner 装不了 DevEco SDK / hvigor，`l0`/`l2` 与 `apk2hap case`（kotlinc + javac）都跑不起来，
+所以远程**只做不需要鸿蒙工具链的便宜检查**（`ubuntu-latest`，触发 `pull_request` 与 `push(main)`）：
+
+| 检查 | 命令实质 | 失败含义 |
+|---|---|---|
+| 工作区洁净 | `git diff --check <base>...HEAD` | 尾随空格 / 冲突标记残留 |
+| JSON 解析 | `jq empty` 遍历 `cases/**/*.json` 与 `agents/**/*.json` | `case.json`/`golden.json`/门禁注册写坏 |
+| YAML 解析 | `yaml.safe_load` 遍历 `*.yml`/`*.yaml` | Issue Forms 或 workflow 语法错（模板会不出现） |
+| Shell 语法 | `bash -n` 遍历 `*.sh` | 脚本语法错 |
+| Node 语法 | `node --check` 遍历 `*.mjs`/`*.cjs` | 脚本语法错 |
+| case 目录完整性 | `case.json`+`golden.json` 存在、`id`==目录名、非 runner case 的 `stages` 非空、有 `src/` 就必须有 `prepare.mjs` | 语料目录残缺 |
+| PR 正文 | 含 `Fixes/Refs #N` 且保留「未验证项」一节 | 正文不合格 |
+
+已知边界：这些检查**不能**代替 `arktsErrors=0`、`verify-fidelity`、切片 golden 或真机点检。
+CI 绿 ≠ 等价性达标；等价性只认 golden + `verify-fidelity`（`AGENTS.md` §4.1）。
+
+### 6.2 本地门禁 → 贴回 PR（合并前置）
+
+环境先置好（`HVIGOR_HOME` 必须显式给，否则含 `${hvigor}` 的 stage 会静默 SKIP，SKIP 不算过）：
+
+```bash
+export PATH=$HOME/.local/bin:$PATH
+export OHOS_BASE_SDK_HOME=/opt/deveco-sdk/openharmony-sdk
+export HVIGOR_HOME=$PWD/.ohos-tools/node_modules
+```
+
+按改动面选档（四档从便宜到贵固定顺序 L0 → L1 → L2 → L3，详见 `README.md`「怎么构建」）：
+
+| 改了哪里 | 至少跑 | 要贴的原始数字 |
+|---|---|---|
+| 只改文档/脚本 | `git diff --check`、`node --check` / `bash -n` | 退出码 0、无输出 |
+| 改了 `cases/**` | `node scripts/gate-harmony-slice.mjs --changed --json` | `counts={ran,pass,fail,skippedCached}`、`pass=true` |
+| 改了产品树（`entry/` 等） | 再加 `node scripts/gate-harmony-reach.mjs --product-tree --json` | `arktsErrors=0`、`hvigorExitCode=0` |
+| 动了签名/打包/依赖 | 再加 `bash scripts/test-tier.sh l0` | `arktsErrors=0`、`compile=ok`、`package=ok` |
+
+跑完用一条命令把**原始行**贴成 PR 评论：
+
+```bash
+bash scripts/report-pr-evidence.sh --pr <N>               # 默认只跑 l0
+bash scripts/report-pr-evidence.sh --pr <N> --tiers l0,l1  # 改了 cases 时加 l1
+bash scripts/report-pr-evidence.sh --pr <N> --dry-run     # 只看要贴的 Markdown，不发评论
+```
+
+脚本做的事：串行跑 `scripts/test-tier.sh <tier>` → 把退出码与 `[l0] PASS arktsErrors=… compile=… package=…`
+这类原始行汇成 Markdown → `gh pr comment <N> --body-file -` 贴到 PR；日志落 `.tmp-work/reports/evidence-*.log`。
+
+**合并前置（两条都要满足）**：
+
+1. PR 下有一条由 `report-pr-evidence.sh` 生成的证据评论，且档位退出码全 0；
+2. reviewer（或 Lead）复算 accept——只需看评论里的数字与改动文件清单，不逐行读 diff（第 9 节）。
+
+规则：**没有数字的「已完成」不验收**（`docs/PIPELINE.md` 硬性规则 9）。复述别人跑的数字要注明来源，
+不要把自己的推测写成实测。
+
+## 7. 分支保护没有开启（重要，别写错）
+
+本仓是 **private 仓 + 免费账号**，GitHub 的分支保护 / Rulesets 要求 Pro 或 public，实测：
+
+```
+$ gh api repos/Han-Haocheng/legado-harmony/branches/main/protection
+gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)
+# body: {"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","status":"403"}
+```
+
+所以：
+
+- **不要**在任何文档、PR 或 issue 里写「已开启分支保护」「main 已只读」——那是假话。
+- 当前真正的约束是三层**约定**：本文档的分支/PR 规则 + PR 证据评论 + reviewer accept；服务端不会拦直推。
+- 如果哪天仓库转 public 或升级 Pro，再回来把本节改成「已开启 + 规则内容（必须 PR / 必须 `pr-checks` / 禁止强推）」。
+
+## 8. 已推送的历史不回改、不强推
+
+- 已经推到远端的提交**不 rebase、不 amend、不 squash 重写**，要改就往上加新提交。
+- 禁止 `git push --force` / `--force-with-lease` / `--mirror` / `push origin +refs/...`。
+- 禁止 `git filter-repo`、`filter-branch`、`rebase -i` 改写已推送范围。
+- 例外只有一种：Lead 明确要求整理某段历史，并在 PR/issue 里写明范围与原因。
+- 同理**不许删别人的分支**；自己推的分支在合并后由合并者处置。
+
+## 9. Review 只看结论，不逐行读 diff
+
+本仓的 Lead 口径：**review 只看结论与证据**——改动文件清单、证据评论里的原始数字、未验证项、有没有越界改文件；
+不逐行通读 diff。这条对 PR 作者的含义是：
+
+- PR 正文与证据评论必须**自证**：只看它们就能判断「改了什么、证据是什么、还有什么没验」。
+- 结论与证据不符（比如贴了绿数但命令是别的分支跑的）比代码错更严重，会被直接打回。
+- 作者要主动声明**范围外文件**：`gh pr view --json files` 的文件清单要和自己说的一致。
+
+## 10. 不可碰的文件与写域
+
+下面这些在普通 PR 里**一律不动**：
+
+| 路径 | 为什么 |
+|---|---|
+| `refs/**` | 冷 refs 是等价性证据真身（闭包源码、golden），改它等于改证据 |
+| `cases/*/golden.json`、`cases/*/actual.json` | golden 是判据，禁止改 golden 迁就实现（`docs/s-tier-slice-loop.md` 步 9） |
+| `.agents/**`、`agents/gates/*.json` 的口径字段 | 台账与门禁判据，改它属于口径变更，要单独 issue + Lead 裁决 |
+
+口径变更（判据、闸门、失败回退）必须**同时**改 `docs/PIPELINE.md` 与 `docs/arkts-three-layer-spec.md`，
+再改引用它们的 `docs/s-tier-slice-loop.md`；只改一处等于制造两份互相矛盾的规格。
+
+## 11. 提交信息
+
+用 Conventional Commits：`<type>(<scope>): <中文一句话>`，type 与分支前缀一致。
+
+```
+docs: 新增 CONTRIBUTING、Issue Forms 与 PR 模板，README 链接协作流程
+fix(gate): gate-harmony-slice 的 --changed 漏掉未跟踪文件
+```
+
+- 一个提交一件事；文档与代码改动不混在同一提交里（除非它们属于同一条 issue 的同一处改动）。
+- 提交前 `git status --porcelain` 再过一遍，别把 scratch 目录（`.tmp-work/`、`out/`、`.dsh-ops/`）带进去。
+
+## 12. 常见错误
+
+| 错误 | 后果 | 正确做法 |
+|---|---|---|
+| `git push origin main` | 违反本流程，历史里留下无 PR 的提交 | 推分支 + 开 PR |
+| 判据没跑就写 `Fixes #N` | issue 被自动关闭，实际没做完（假绿） | 未达成写 `Refs #N` |
+| PR 正文只写「已通过」 | 无数字不验收，直接打回 | 贴命令与原始输出，或跑 `report-pr-evidence.sh` |
+| 分支从别的 feat 分支切 | 把别人的未合并改动带进 PR，diff 变脏 | 一律从 `main` 切 |
+| `git add -A` | 把 scratch / 别人的改动提交进去 | 按路径 `git add <file>` |
+| 一个 PR 顺手改了别的 issue 的文件 | 范围外改动，review 无法只看结论 | 拆 PR 或拆 issue |
+| 用自己的分支 rebase 后强推 | 违反「已推送历史不回改」，评论与 review 锚点全丢 | 加新提交 |
+| Issue Form 改完没校验 YAML | 模板在 GitHub 上不出现，等于没有模板 | `python3 -c 'import yaml,sys;yaml.safe_load(open(sys.argv[1]))' <file>` |
+
+## 13. 引用
+
+- 门禁四档与环境变量：[`README.md`](README.md)「怎么构建」「门禁」
+- 九阶段与硬性规则：[`docs/PIPELINE.md`](docs/PIPELINE.md)
+- 三层划分与验收判据：[`docs/arkts-three-layer-spec.md`](docs/arkts-three-layer-spec.md)、[`AGENTS.md`](AGENTS.md)
+- 切片循环与铁律：[`docs/s-tier-slice-loop.md`](docs/s-tier-slice-loop.md)
+- 远程检查：[`.github/workflows/pr-checks.yml`](.github/workflows/pr-checks.yml)
+- 证据评论脚本：[`scripts/report-pr-evidence.sh`](scripts/report-pr-evidence.sh)

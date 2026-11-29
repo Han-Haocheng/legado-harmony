@@ -28,11 +28,33 @@
 | `testdata/` | 切片复现所需的测试数据 |
 | `UPSTREAM.lock` | 上游 pin（repo / commit / localPath），见「上游如何 pin 与同步」 |
 | `AGENTS.md` | 本仓的工作不变量（资料优先级、三层划分、验收判据、写域与 git 纪律） |
+| `CONTRIBUTING.md`、`.github/` | 协作流程（issue → 分支 → PR → main）、PR 模板、Issue Forms 与远程检查 workflow |
 | `LICENSE`、`NOTICE` | GPL-3.0（与上游逐字节一致）与衍生关系说明 |
 
 `.tmp-work/`（热 refs、报告、派生副本）、`out/`（case stage 产物）、`.agents/`（本地兼容链接）、
 `.ohos-tools/`（本机 hvigor shim）都是本机 scratch，已被 `.gitignore` 忽略。
 
+## 协作流程（issue → 分支 → PR → main）
+
+`main` 只接受 PR 合并，不接受直接提交。完整规则（分支命名、推送方式、`Refs` vs `Fixes`、合并前置的证据评论、
+为什么没有分支保护）见 [`CONTRIBUTING.md`](CONTRIBUTING.md)；issue 用 `.github/ISSUE_TEMPLATE/` 的 Issue Forms 建，
+PR 正文用 `.github/pull_request_template.md`。
+
+一句话版：
+
+1. **用模板建 issue**：`bug` / `feature` / `docs`（YAML Issue Forms，必填项填满，验收判据要可复算）；`blank_issues_enabled: false`，不能开空壳 issue。
+2. **切分支**：一条 issue 一条分支，`<type>/issue-<N>-<slug>`，从 `main` 切出；只改该 issue 范围内的文件
+   （`refs/**`、`cases/*/golden.json`、`cases/*/actual.json` 一律不动）。
+3. **推分支 + 开 PR**：本机 SSH key 不可用，用 `gh` token 的**单命令**凭据助手推送；PR 正文按模板填，
+   关联行按「判据实测达成才写 `Fixes`，否则写 `Refs`」二选一。
+4. **验证两层**：远程 `pr-checks` 自动跑便宜检查（`git diff --check`、JSON/YAML 解析、`bash -n`、`node --check`、
+   case 目录完整性、PR 正文硬要求）；编译与门禁在本机跑，用 `bash scripts/report-pr-evidence.sh --pr <N>`
+   把原始数字**贴成 PR 证据评论**——这条评论是合并前置之一。
+5. **squash 合并 + 删分支**（Lead 做）：提交者不点 merge；合并后删掉远端分支。
+
+> 本仓是 private 仓 + 免费账号，GitHub 分支保护要求 Pro（实测 `GET /branches/main/protection` → HTTP 403
+> `Upgrade to GitHub Pro`），所以**没有**服务端强制的 `main` 只读；流程靠文档约定 + 证据评论 + reviewer accept 维持。
+> 远程 CI 也**不可能**覆盖 `arktsErrors=0` / golden / 真机点检——托管 runner 装不了 DevEco SDK 与 hvigor。
 ## 怎么构建
 
 前置（本机实测口径）：
