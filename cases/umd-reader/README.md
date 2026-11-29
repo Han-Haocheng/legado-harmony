@@ -35,15 +35,15 @@ S 档切片。上游是 `modules/book` 里的 UMD 解析链（Java，9 文件 / 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 # 全流程（闭包缺失会由 prepare.mjs 自动重建）
-"$APK2HAP_BIN" case --case "<repo>/harmony/cases/umd-reader" --refs "<repo>/harmony/.tmp-work/refs" --json
+"$APK2HAP_BIN" case --case "<repo>/cases/umd-reader" --refs "<repo>/.tmp-work/refs" --json
 # 只跑保真
 "$APK2HAP_BIN" verify-fidelity \
-  --golden <repo>/harmony/cases/umd-reader/golden.json \
-  --actual <repo>/harmony/cases/umd-reader/actual.json --json
+  --golden <repo>/cases/umd-reader/golden.json \
+  --actual <repo>/cases/umd-reader/actual.json --json
 # 重放（Node 侧）
-cd <repo>/harmony/cases/umd-reader/src && node --experimental-strip-types replay.ts
+cd <repo>/cases/umd-reader/src && node --experimental-strip-types replay.ts
 # 重建夹具（幂等，产物是两个生成文件 + 一个 sha 清单）
-cd <repo>/harmony/cases/umd-reader && node harness/build-fixtures.mjs
+cd <repo>/cases/umd-reader && node harness/build-fixtures.mjs
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

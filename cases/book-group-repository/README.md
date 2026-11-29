@@ -22,9 +22,9 @@
 ```
 cd harmony
 PATH="$HOME/.local/bin:$PATH" apk2hap case --case "$PWD/cases/book-group-repository" \
-  --refs "/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs" --json
+  --refs ".tmp-work/refs" --json
 
-node harmony/scripts/gate-harmony-slice.mjs --case book-group-repository --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node scripts/gate-harmony-slice.mjs --case book-group-repository --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 `prepare.mjs` 干净检出即可自举：闭包缺失时就地调 `extract-closure`（`APK2HAP_BIN` → `~/.local/bin/apk2hap`），
@@ -46,10 +46,10 @@ node harmony/scripts/gate-harmony-slice.mjs --case book-group-repository --refs 
 
 | 产品文件 | 对齐关系 |
 |---|---|
-| `harmony/entry/src/main/ets/data/BookGroupRepository.ets` | 1:1：类名 + 12 个方法名逐条对齐；差异只在实现形态（Flow→Promise、同步属性→Promise、vararg→数组） |
-| `harmony/entry/src/main/ets/data/dao/BookGroupDao.ets` | 按上游 DAO 方法面补齐：queryShow / querySelect / getByID / getByName / insertAll / updateAll / deleteRange / deleteEverything / idsSum / maxOrder / canAddGroup / enableGroup / getGroupNames / clearCover / getUnusedId / isInRules |
-| `harmony/entry/src/main/ets/data/BookGroupDaoImpl.ets` | 上述方法的 RDB 实现；SQL 逐条照抄上游 @Query（列名按本端 schema：order → sort_order） |
-| `harmony/entry/src/main/ets/di/AppModule.ets` | 新增 `bookGroupRepository` 懒装配 getter（与既有 `bookGroups` DAO 并存，M2 书架走仓储） |
+| `entry/src/main/ets/data/BookGroupRepository.ets` | 1:1：类名 + 12 个方法名逐条对齐；差异只在实现形态（Flow→Promise、同步属性→Promise、vararg→数组） |
+| `entry/src/main/ets/data/dao/BookGroupDao.ets` | 按上游 DAO 方法面补齐：queryShow / querySelect / getByID / getByName / insertAll / updateAll / deleteRange / deleteEverything / idsSum / maxOrder / canAddGroup / enableGroup / getGroupNames / clearCover / getUnusedId / isInRules |
+| `entry/src/main/ets/data/BookGroupDaoImpl.ets` | 上述方法的 RDB 实现；SQL 逐条照抄上游 @Query（列名按本端 schema：order → sort_order） |
+| `entry/src/main/ets/di/AppModule.ets` | 新增 `bookGroupRepository` 懒装配 getter（与既有 `bookGroups` DAO 并存，M2 书架走仓储） |
 
 产品侧偏差（实现形态，不是语义改动）：
 

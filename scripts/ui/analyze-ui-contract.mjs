@@ -3,7 +3,7 @@
  * analyze-ui-contract.mjs — 把上游 Compose MVI 契约（app/.../ui/**\/*Contract.kt）机械转换成 ArkTS 类型。
  *
  * 用法：
- *   node harmony/scripts/ui/analyze-ui-contract.mjs [--root <repo>] [--out <dir>] [--dry-run] [--json]
+ *   node scripts/ui/analyze-ui-contract.mjs [--root <repo>] [--out <dir>] [--dry-run] [--json]
  *
  * 映射（Kotlin → ArkTS）：
  *   @Stable data class X(...)             -> export class X { 字段: 类型 = 默认值; }
@@ -564,13 +564,13 @@ function classInfo(src, name) {
 }
 
 export function buildArktsIndex(root) {
-  const etsRoot = join(root, 'harmony/entry/src/main/ets');
+  const etsRoot = join(root, 'entry/src/main/ets');
   const files = walkFiles(etsRoot, (p) => /\.(ets|ts)$/.test(p));
   const index = new Map();
   for (const abs of files) {
     const src = readFileSync(abs, 'utf8');
     if (src.startsWith('// ' + GEN_HEADER)) continue;
-    const rel = posix(relative(join(root, 'harmony/entry/src/main/ets'), abs)).replace(/\.(ets|ts)$/, '');
+    const rel = posix(relative(join(root, 'entry/src/main/ets'), abs)).replace(/\.(ets|ts)$/, '');
     let m;
     const re = /export\s+(?:declare\s+)?(class|interface|type|enum|function|const|let)\s+([A-Za-z_$][\w$]*)/g;
     while ((m = re.exec(src)) !== null) {
@@ -1110,7 +1110,7 @@ function arktsHasMember(model, entry, member) {
   if (!model.__arktsSrc) model.__arktsSrc = new Map();
   let src = model.__arktsSrc.get(entry.rel);
   if (src === undefined) {
-    const abs = join(model.root, 'harmony/entry/src/main/ets', entry.rel + '.ets');
+    const abs = join(model.root, 'entry/src/main/ets', entry.rel + '.ets');
     try { src = existsSync(abs) ? readFileSync(abs, 'utf8') : ''; } catch { src = ''; }
     model.__arktsSrc.set(entry.rel, src);
   }
@@ -1364,7 +1364,7 @@ export function renderFile(model, file) {
   if (fc.widenings.length) {
     header.push('// TODO: 待上游对齐 — ' + fc.widenings.length + ' 个字段宽松为可空（上游无默认值，ArkTS 无法安全构造）');
   }
-  const etsRoot = join(model.root, 'harmony/entry/src/main/ets');
+  const etsRoot = join(model.root, 'entry/src/main/ets');
   const selfDir = dirname(fc.outRel);
   const okImports = new Map();
   const outSet = model.outputRelSet || new Set();
@@ -1466,7 +1466,7 @@ export function runAnalyze(opts) {
   } else {
     stats.written = writes.map((w) => w.rel);
   }
-  const reportPath = join(root, 'harmony/scripts/ui/ui-contract-report.json');
+  const reportPath = join(root, 'scripts/ui/ui-contract-report.json');
   if (!opts.dryRun) {
     mkdirSync(dirname(reportPath), { recursive: true });
     writeFileSync(reportPath, JSON.stringify({
@@ -1478,7 +1478,7 @@ export function runAnalyze(opts) {
 }
 
 const USAGE = [
-  '用法：node harmony/scripts/ui/analyze-ui-contract.mjs [--root <repo>] [--out <dir>] [--dry-run] [--json]',
+  '用法：node scripts/ui/analyze-ui-contract.mjs [--root <repo>] [--out <dir>] [--dry-run] [--json]',
   '  --root <dir>   仓库根（默认 cwd）',
   '  --out <dir>    输出根（相对 root，默认 .refs/ui-contracts，源码树外）',
   '  --dry-run      只统计不写文件',

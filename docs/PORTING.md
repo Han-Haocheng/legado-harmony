@@ -1,10 +1,13 @@
 # 与上游同步
 
-本仓库是 Android 优先的渐进迁移仓库；鸿蒙端是**纯附加子树** `harmony/`，不改任何 Android 文件。
+本仓（`legado-harmony`）是鸿蒙移植的**独立仓**；上游 Android 源码是外部依赖（`UPSTREAM.lock` pin +
+`APK2HAP_UPSTREAM_ROOT` 定位），本仓不改上游任何文件。
 
 ## 1. 为什么这样放
 
-- `git merge origin/main` 永远不冲突：上游只动 `app/`、`modules/`、`docs/`，鸿蒙端只动 `harmony/`
+- 不再把上游 `git merge` 进本仓：上游与鸿蒙端分仓，天然不会冲突
+- 上游的 `harmony/` 子树已于 2026-11-29 抽成本仓，`scripts/upstream-changed.sh` 与 `scripts/select-tests.mjs`
+  默认把它排除在「上游改动」之外
 - 上游功能演进不会挡住鸿蒙端，鸿蒙端也不必等上游改构建
 - 分支 `harmony/ohos7` 从 `main` 拉出，可随时 rebase
 
@@ -53,10 +56,10 @@ ArkUI `@Prop` 深拷贝只保留数据属性、丢弃类原型，**访问器在 
 
 ## 4. 每次同步的步骤
 
-1. `harmony/scripts/sync-upstream.sh` 看上游新增了什么，以及是否碰过 `harmony/`
+1. `scripts/sync-upstream.sh` 看上游新增了什么提交、改了哪些文件（上游的 `harmony/` 子树已抽成本仓，脚本默认排除）
 2. `--merge` 合并
 3. 按 §3 映射表逐项判断：哪些上游改动落在"已移植"的模块上
-4. `harmony/scripts/build.sh` 验证鸿蒙端仍可构建
+4. `scripts/build.sh` 验证鸿蒙端仍可构建
 5. 需要补的功能，参考实现见 §5
 
 ## 5. 参考实现（GPL-3.0，只借鉴，不整包引入）

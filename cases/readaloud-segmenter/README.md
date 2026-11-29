@@ -9,7 +9,7 @@
 
 ## 范围
 
-- 判层：功能侧（第一层，Q2「定义状态/动作/数据」）→ 逐行 1:1，允许不同的只有日志/异常细节。判据见 `harmony/docs/arkts-three-layer-spec.md` §1/§2。
+- 判层：功能侧（第一层，Q2「定义状态/动作/数据」）→ 逐行 1:1，允许不同的只有日志/异常细节。判据见 `docs/arkts-three-layer-spec.md` §1/§2。
 - 侦察实测（`extract-closure --root <repo>/app --entry ...RuleBasedSpeechSegmenter.kt`）：
   `closureMode=minimal`、`files=8`、`includeLoc=1401`、`coupled=0`、`unresolved=0`、`manualExtractions=0`；
   闭包内无 `tools/` 路径，故不需要 3b 去污染。
@@ -60,7 +60,7 @@
 
 ## 复现
 
-工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根。
+工作目录：`cd <repo>/harmony`（`cases` 与 `cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根。
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
@@ -88,7 +88,7 @@ node --experimental-strip-types cases/readaloud-segmenter/src/replay.ts > out/ca
   --report out/case/readaloud-segmenter/adapt-report.json --fail-on-residual
 
 # 5 切片门禁
-node ../../harmony/scripts/gate-harmony-slice.mjs --case readaloud-segmenter --refs ${refs} --json
+node ../../scripts/gate-harmony-slice.mjs --case readaloud-segmenter --refs ${refs} --json
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

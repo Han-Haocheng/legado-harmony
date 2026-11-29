@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 从生产代码生成 ts/ 镜像（门禁跑的是 harmony/ 里的实现，不是手工副本）。 */
+/** 从生产代码生成 ts/ 镜像（门禁跑的是 entry/ 里的实现，不是手工副本）。 */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CORE, MANIFEST, mirrorPathFor, rewriteImports } from './mirror.mjs';

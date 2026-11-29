@@ -132,13 +132,13 @@ node cases/js-ts/replay.mjs > out/js-ts/actual.json
 
 目标：证明 9 行模块在 ArkTS 工程里可编译，且期望的失败/修复是**可解释、可复现**的。
 
-1. **准备 parity 工程**（不污染 refs scratch `harmony/.tmp-work/refs`）：
+1. **准备 parity 工程**（不污染 refs scratch `.tmp-work/refs`）：
    ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
    mkdir -p out/js-ts
-   cp -a /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/arkts-check out/js-ts/parity
+   cp -a .tmp-work/refs/arkts-check out/js-ts/parity
    ```
    该工程是已验证 0 错误的 ArkTS 工程（entry 可达 45 模块 + 本案例 1 个 = 46）。
 2. **机械适配入口**：
@@ -217,7 +217,7 @@ node cases/js-ts/run.mjs --stage g4            # G4（g3 依赖它）
 node cases/js-ts/run.mjs --stage g3            # G3（缺 adapt 时会先自动跑 g4）
 
 # 环境变量（默认值即 legado 检出；换机器时改这三个）
-export ARKTS_PORT_CASE_REFS=/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
+export ARKTS_PORT_CASE_REFS=.tmp-work/refs
 export OHOS_BASE_SDK_HOME=/mnt/d/Project/legado-with-MD3/.ohos-sdk/linux
 export HVIGOR_HOME=/mnt/d/Project/legado-with-MD3/.ohos-tools/node_modules
 ```

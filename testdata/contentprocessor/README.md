@@ -3,7 +3,7 @@
 > 上游：`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt`（417 行）
 >       `app/src/main/java/io/legado/app/help/book/MixedContentSegments.kt`（113 行，纯文本子集）
 >       `Book` / `BookChapter` / `ReplaceRule` 的字段切片
-> 采用版：`harmony/entry/src/main/ets/service/{ContentProcessor,MixedContentSegments}.ets`
+> 采用版：`entry/src/main/ets/service/{ContentProcessor,MixedContentSegments}.ets`
 > 原始证据：`.refs/contentprocessor-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -37,7 +37,7 @@ tools/                 # check-extraction.py（抽取自检）、make-parity.mjs
 ## 4. 复跑
 
 ```bash
-cd harmony/testdata/contentprocessor
+cd testdata/contentprocessor
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
@@ -53,7 +53,7 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-e
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/contentprocessor
+export CASE=testdata/contentprocessor
 python3 "$CASE/tools/check-extraction.py"   # 抽取自检：上游指纹 / 阶段顺序 / 平台符号清零
 cd "$ARKTS_PORT"
 node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \

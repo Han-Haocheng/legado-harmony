@@ -45,7 +45,7 @@
 
 ## 判据交互（ROI v3 与两道闸）
 
-口径见 `harmony/docs/facts/roi-calibration.md`（`coverage = autoLines/(autoLines+agentLines)`、
+口径见 `docs/facts/roi-calibration.md`（`coverage = autoLines/(autoLines+agentLines)`、
 `evidenceCost = harnessLines + stubLines − 0.7×sharedStubLines`）。
 
 | 闸 | 实测 | 结论 |
@@ -62,13 +62,13 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，�
 cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-bom" \
-  --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 240000 --json
+"$APK2HAP_BIN" case --case "cases/epub-bom" \
+  --refs .tmp-work/refs --timeout 240000 --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
-node cases/epub-bom/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-flock /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/.kotlinc.lock -c \
+node cases/epub-bom/prepare.mjs --refs .tmp-work/refs
+flock .tmp-work/.kotlinc.lock -c \
   "$APK2HAP_BIN gen-golden --lang jvm \
      --src <refs>/epub-bom/closure --main <refs>/epub-bom/closure/Main.java \
      --out out/case/epub-bom/golden --json"

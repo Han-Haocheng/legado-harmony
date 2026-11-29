@@ -1,6 +1,6 @@
 # 字符串资源抽取：规则与核对口径
 
-工具：`harmony/scripts/ui/analyze-string-resources.mjs`（生成）、`harmony/scripts/ui/check-string-resources.mjs`（门禁）
+工具：`scripts/ui/analyze-string-resources.mjs`（生成）、`scripts/ui/check-string-resources.mjs`（门禁）
 本文件是**转换规则的唯一出处**，改名/转义/占位符口径都以这里为准。
 
 ## 1. 输入 / 输出
@@ -9,9 +9,9 @@
 |---|---|
 | 输入（英文） | `app/src/main/res/values/*.xml` 的 `<string name>` |
 | 输入（中文） | `app/src/main/res/values-zh-rCN/*.xml` |
-| 输出（英文） | `harmony/entry/src/main/resources/base/element/string.json` |
-| 输出（英文副本） | `harmony/entry/src/main/resources/en_US/element/string.json` |
-| 输出（中文） | `harmony/entry/src/main/resources/zh_CN/element/string.json` |
+| 输出（英文） | `entry/src/main/resources/base/element/string.json` |
+| 输出（英文副本） | `entry/src/main/resources/en_US/element/string.json` |
+| 输出（中文） | `entry/src/main/resources/zh_CN/element/string.json` |
 
 上游英文 **4252** 条、中文 **4239** 条；产物每份 **4255** 条（多出 3 条是鸿蒙侧已有框架字符串 `module_desc` / `EntryAbility_desc` / `EntryAbility_label`，按名保留不覆盖）。
 `values-zh-rTW` / `values-zh-rHK` 本轮不用（繁体不在目标语言内）。
@@ -145,7 +145,7 @@ Android 用 `%1$s` / `%2$d`（位置参数），按位置取参；HarmonyOS 的 
 只读度量工具，把「迁移进度」变成可核对数字。
 
 ```
-node harmony/scripts/ui/scan-hardcoded-text.mjs [--top N] [--only <前缀>] [--samples N]
+node scripts/ui/scan-hardcoded-text.mjs [--top N] [--only <前缀>] [--samples N]
                                         [--json] [--baseline <json>] [--compare <json>]
 ```
 
@@ -194,7 +194,7 @@ node harmony/scripts/ui/scan-hardcoded-text.mjs [--top N] [--only <前缀>] [--s
 ## 14. 新代码规则（强制）
 
 > **新写的 UI 文案，一律用 `$r('app.string.xxx')`，不要硬编中文。**
-> 需要的 key 去 `harmony/entry/src/main/resources/base/element/string.json`（4,255 条）里找，
+> 需要的 key 去 `entry/src/main/resources/base/element/string.json`（4,255 条）里找，
 > 上游 `R.string.foo` 与鸿蒙 `app.string.foo` **恒等映射**，直接照抄 key。
 > 找不到 key 就在群里说一声，由资源负责人补。
 
@@ -218,10 +218,10 @@ node harmony/scripts/ui/scan-hardcoded-text.mjs [--top N] [--only <前缀>] [--s
 扫描器每轮给出这个数字，涨了就是新代码又硬编了：
 
 ```
-node harmony/scripts/ui/scan-hardcoded-text.mjs                      # 全仓快照
-node harmony/scripts/ui/scan-hardcoded-text.mjs --changed            # 只看未提交改动（本轮新写）
-node harmony/scripts/ui/scan-hardcoded-text.mjs --changed --samples 3
-node harmony/scripts/ui/scan-hardcoded-text.mjs --compare .refs/i18n/baseline.json
+node scripts/ui/scan-hardcoded-text.mjs                      # 全仓快照
+node scripts/ui/scan-hardcoded-text.mjs --changed            # 只看未提交改动（本轮新写）
+node scripts/ui/scan-hardcoded-text.mjs --changed --samples 3
+node scripts/ui/scan-hardcoded-text.mjs --compare .refs/i18n/baseline.json
 ```
 
 ## 15. 工程本地字符串（上游没有的词条）

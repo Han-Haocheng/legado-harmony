@@ -1,6 +1,6 @@
 # L3 宿主对象桥（JS -> QuickJS C -> napi_call_function -> ArkTS）
 
-> 文件域：`harmony/lib/quickjs/**`（native 桥 + HAR 门面 + golden）+ `harmony/entry/src/main/ets/service/jsengine/**`（分发器/prelude）。
+> 文件域：`lib/quickjs/**`（native 桥 + HAR 门面 + golden）+ `entry/src/main/ets/service/jsengine/**`（分发器/prelude）。
 > `model/analyzeRule/**` 未改动；E 类的接线契约见 §6，由上层在 Worker 内完成。
 
 ## 1. 结论：同线程同步回调可行（真机实测）
@@ -165,11 +165,11 @@ base64 按 Android flags（DEFAULT=0 折行 76+末尾 `\n`、NO_PADDING=1、NO_W
 ```bash
 # 1) 原生库
 SDK=.ohos-sdk/linux/26.0.0/native QJS_SRC=.refs/jsengine-case/work/quickjs-2025-09-13 \
-  bash harmony/lib/quickjs/native/build-native.sh
+  bash lib/quickjs/native/build-native.sh
 # 2) 离线 golden（JDK 21+ 与 host qjs；sym 用例标为 deviceOnly 自动跳过）
-cd harmony/lib/quickjs/testdata/jshost
+cd lib/quickjs/testdata/jshost
 node extract.mjs ../../../../entry/src/main/ets/service/jsengine/JsPurePrelude.ets prelude.js
 TZ=Asia/Shanghai java Oracle.java > golden.json
 /path/to/qjs run-golden.js golden.json prelude.js
-# 3) 真机（探针副本，勿污染主树）：.refs/jsvm-probe/harmony/scripts/build.sh + .refs/sign-hap.sh + hdc install
+# 3) 真机（探针副本，勿污染主树）：.refs/jsvm-probe/scripts/build.sh + .refs/sign-hap.sh + hdc install
 ```

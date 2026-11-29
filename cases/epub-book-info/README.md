@@ -3,14 +3,14 @@
 上游：`app/src/main/java/io/legado/app/model/localBook/EpubFile.kt` 的 `upBookInfo()`（L266–292，27 行）
 及它直接读的 `Metadata.getFirstTitle()` / `Author.toString()` / `StringUtil.isBlank()`。
 
-补的缺口：产品树 `harmony/entry/src/main/ets/service/EpubBookParser.ets:144` 自称「同步子集」——只做了
+补的缺口：产品树 `entry/src/main/ets/service/EpubBookParser.ets:144` 自称「同步子集」——只做了
 `intro` 的一支，作者与封面「待补」，因此 EPUB 导入后作者为空、简介缺失。本切片把 `upBookInfo()` 的
 **书名 / 作者 / 简介**三支与 `epubBook == null` 的异常支逐字转写并用 golden 证明。封面见 §5。
 
 ## 1. 判据结果（2026-11-29 实测）
 
 ```bash
-# cwd = harmony/
+# cwd = 仓根
 $HOME/.local/bin/apk2hap gen-golden --lang jvm \
   --src $PWD/.tmp-work/refs/m1/epub-book-info/closure-min \
   --main $PWD/.tmp-work/refs/m1/epub-book-info/closure-min/Main.kt \
@@ -75,7 +75,7 @@ $HOME/.local/bin/apk2hap verify-fidelity \
 - golden 是**真编译真运行**产出的：javac 先编 11 个真实 Java 源（累计 15 个 `.java`），kotlinc 再带 `-classpath` 编 `Main.kt` 并跑两次
   逐字节比对。不是手写期望值。
 - `src/replay.ts` 是 Node 重放 `src/epubBookInfo.ts`，它证明的是 **TS 语义等价**，
-  **不是 ArkTS 运行时等价**（`harmony/docs/PIPELINE.md` 硬性规则 8）。
+  **不是 ArkTS 运行时等价**（`docs/PIPELINE.md` 硬性规则 8）。
 - 封面**二进制字节不入 golden**：golden 里只有 `coverCalls` 计数（0 / 1），没有图片数据。
 - 输入是构造的 `Metadata` 对象，**不是真实 EPUB 文件**：ZIP 解析 / `EpubReader` 打开链路不在本切片（§5）。
 
@@ -103,7 +103,7 @@ $HOME/.local/bin/apk2hap verify-fidelity \
 | 18 | `dc:creator` = `"   "`（全空白） | `createAuthor` 返回 null → `creators=0`、`author=原值`（**不改写**）、`name=空白`（走 originName） |
 | 19 | 两个 `dc:creator`（`甲 一`、`乙 二`） | `creators=2`（保序全收）、`first=一, 甲`、`second=二, 乙`、`author=一, 甲`（只用 `[0]`） |
 
-## 4. 复现（cwd = `harmony/`）
+## 4. 复现（cwd = 仓根）
 
 ```bash
 node cases/epub-book-info/prepare.mjs --refs $PWD/.tmp-work/refs      # 建闭包 + 块 sha 校验，rc=0

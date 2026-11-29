@@ -28,9 +28,9 @@
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd /mnt/d/Project/legado-with-MD3/harmony
-node cases/read-settings-repository-defaults-b/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-settings-repository-defaults-b" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
-node harmony/scripts/gate-harmony-slice.mjs --case read-settings-repository-defaults-b --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node cases/read-settings-repository-defaults-b/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" case --case "cases/read-settings-repository-defaults-b" --refs .tmp-work/refs --json
+node scripts/gate-harmony-slice.mjs --case read-settings-repository-defaults-b --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 ## 固定产物（sha256）

@@ -33,7 +33,7 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 - 视图侧（`*Screen.kt`、`*Content.kt`、`components/`、`sheet/`、`dialog/`）**不是翻译对象**：它走另一条通道
   「功能点清单 + 真机可用性」，判据见 `arkts-three-layer-spec.md` §1 第二层，验收见同文件 §3。
 - 视图侧任务**不得**按九阶段派单：不产 golden、不跑 `verify-fidelity`、不按上游行数/文件数排期。
-- 视图侧仍要过 `arktsErrors === 0` 与真机可点（`harmony/AGENTS.md` §4.2）；「不走本流水线」不等于放宽证据。
+- 视图侧仍要过 `arktsErrors === 0` 与真机可点（`AGENTS.md` §4.2）；「不走本流水线」不等于放宽证据。
 - **渲染核心（2026-11-28 修订）**：画像素/算位置/手势/动画时序的代码改为**用 ArkUI/ArkGraphics 重写**，不再要求逐行 1:1、不要求整文件 golden。
   最低证据线是「纯计算部分的不变量 oracle 抽样」+ 模拟器点检：分页、断行、位置/尺寸测量、章节切块必须给出「输入 → 关键输出」对照
   （页数/首尾偏移/断行下标/总高度），像素与手势无自动证据时须在该模块 `PORTING.md` 显式标注。
@@ -65,4 +65,4 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 ## 证据入库
 
 每个模块完成后，把 `golden.json` + `replay.ts` + `README.md` + 必要小语料放进
-`harmony/testdata/<module>/`，README 里给出复跑命令（用 `$ARKTS_PORT`）。
+`testdata/<module>/`，README 里给出复跑命令（用 `$ARKTS_PORT`）。

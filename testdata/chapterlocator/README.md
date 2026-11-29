@@ -2,7 +2,7 @@
 
 > 上游：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`（1,147 行中的 1,011-1,145 行：`getDurChapter` /
 >       `getChapterNum` 等章节定位方法）+ `utils/StringUtils.kt`、`constant/AppPattern.kt` 切片
-> 采用版：`harmony/entry/src/main/ets/service/ChapterLocator.ets`
+> 采用版：`entry/src/main/ets/service/ChapterLocator.ets`
 > 原始证据：`.refs/bookhelp-case/batch1/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -36,7 +36,7 @@ data/gen-cases.mjs         # Cases.kt / Cases.ts 的场景生成器（改场景�
 ## 4. 复跑
 
 ```bash
-cd harmony/testdata/chapterlocator
+cd testdata/chapterlocator
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
@@ -50,7 +50,7 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-e
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/chapterlocator
+export CASE=testdata/chapterlocator
 cd "$CASE" && node data/gen-cases.mjs           # 重新生成 src/Cases.kt 与 ts/Cases.ts
 cd "$ARKTS_PORT"
 node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \

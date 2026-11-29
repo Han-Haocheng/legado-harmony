@@ -2,7 +2,7 @@
 
 鸿蒙端的备份导出为与 Android 端 Legado **包布局一致**的 ZIP（根目录、逐类 JSON），导入同时接受 Android ZIP 与鸿蒙端历史单文件 JSON。本端有对应数据的类别共 **7 类**（6 张业务表 + 1 份阅读排版）；写包清单与导入清单分别由 `service/backup/BackupPlan.ets`、`service/backup/RestorePlan.ets` 决定，本端做不了的类别统一登记在 `service/backup/BackupSupport.ets`，不静默少文件。
 
-> 文中代码路径相对 `harmony/entry/src/main/ets/`；「上游」指本仓库 Android 侧 `app/src/main/java/io/legado/app/`。
+> 文中代码路径相对 `entry/src/main/ets/`；「上游」指本仓库 Android 侧 `app/src/main/java/io/legado/app/`。
 
 ## 1. 支持范围
 

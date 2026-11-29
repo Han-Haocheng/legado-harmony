@@ -59,14 +59,14 @@
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/book-image-file-store" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 120000 --json
+"$APK2HAP_BIN" case --case "cases/book-image-file-store" --refs .tmp-work/refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 分步（与 case.json 的 argv 一致）
-node cases/book-image-file-store/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
+node cases/book-image-file-store/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" gen-golden --lang jvm \
-  --src /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b1/book-image-file-store/closure-min \
-  --main /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b1/book-image-file-store/closure-min/Main.kt \
+  --src .tmp-work/refs/b1/book-image-file-store/closure-min \
+  --main .tmp-work/refs/b1/book-image-file-store/closure-min/Main.kt \
   --manual-extractions cases/book-image-file-store/manual-extractions.json \
   --out out/case/book-image-file-store/golden --json
 node --experimental-strip-types cases/book-image-file-store/src/replay.ts \

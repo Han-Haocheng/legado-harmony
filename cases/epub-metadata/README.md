@@ -40,7 +40,7 @@
 本案把它们**全部转写且都有 golden 覆盖**（Identifier 19 项、Author+Relator 22+17+7 项、Date 32 项、MediaType(s) 27+26+6 项）。
 再单独做 `epub-identifier`/`epub-author` 只会得到本案的子集，边际证据为零。
 
-> 注：本条只回答 `epub-identifier`/`epub-author`。同一分支上并行出现过的 `harmony/cases/epub-relator/`
+> 注：本条只回答 `epub-identifier`/`epub-author`。同一分支上并行出现过的 `cases/epub-relator/`
 > 不是本会话产物；本案只是把 `Relator` 当作 `Author` 的依赖一并取证（`s6` 17 项覆盖全 220 常量码表 + 9 个 byCode 样例），
 > 它与那份切片的归属由 Lead 收口裁定，本 README 不对其做结论。
 
@@ -95,11 +95,11 @@ node cases/epub-metadata/prepare.mjs --refs <refs>
   --out out/case/epub-metadata/golden --json
 
 # 单独复跑 golden：两次 stdout 必须逐字节一致（stable=true / runs=2）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-metadata" --refs <refs> --json
+"$APK2HAP_BIN" case --case "cases/epub-metadata" --refs <refs> --json
 
 # 门禁（含 conventions + case.ts + adapt）
 cd /mnt/d/Project/legado-with-MD3
-node harmony/scripts/gate-harmony-slice.mjs --case epub-metadata --refs <refs> --json
+node scripts/gate-harmony-slice.mjs --case epub-metadata --refs <refs> --json
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
@@ -108,8 +108,8 @@ node harmony/scripts/gate-harmony-slice.mjs --case epub-metadata --refs <refs> -
 > 并因缺少 `cases/epub-metadata/golden.json` 让 fidelity 失败。
 > 复算一致性：`prepare.mjs` 从库内上游源码重现同一份 9 文件闭包，重跑 `gen-golden` 产出的 `golden.json`
 > sha256 与入库值逐字节一致（`0806cfcd…`）。
-> refs 是可再生 scratch：热路径 `harmony/.tmp-work/refs`（仓库根 `.refs` 已清到只剩 `m1/`，且对子代理只读）。
-> 本 case 实测用的是可写副本 `harmony/.tmp-work/epub-metadata/refs`（`--refs` 实测参数），闭包落在其下 `epub-metadata/closure`。
+> refs 是可再生 scratch：热路径 `.tmp-work/refs`（仓库根 `.refs` 已清到只剩 `m1/`，且对子代理只读）。
+> 本 case 实测用的是可写副本 `.tmp-work/epub-metadata/refs`（`--refs` 实测参数），闭包落在其下 `epub-metadata/closure`。
 
 ## 踩过的坑（都已固化进 prepare / harness / replay）
 

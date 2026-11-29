@@ -177,6 +177,6 @@ apk2hap diff-gate --before cases/book-source-repository/src/store-only \
 
 ## 未做
 
-- 产品接入（`harmony/entry` 新文件与装配）：不在本切片写域，由 Lead 另派。
+- 产品接入（`entry` 新文件与装配）：不在本切片写域，由 Lead 另派。
 - `reachability-probe` / hvigor / 真机点检：批次验证口径下由 Lead 在批次末统一执行；本 case 只承诺
   golden + fidelity 自验与 7 个 stage 的 `case --json` 结论。

@@ -2,14 +2,14 @@
 /**
  * scan-hardcoded-text.mjs — ArkTS 里「未迁移的中文硬编码文案」扫描器（只读）。
  *
- * 口径（严格版，见 harmony/scripts/ui/string-resources.md 第 13 节）：
+ * 口径（严格版，见 scripts/ui/string-resources.md 第 13 节）：
  *   计入（未迁移）：注释外、面向用户位置上的中文字面量（含模板串），即含至少一个 CJK 汉字的字符串
  *   排除：注释（行/块）、纯中文标点、纯符号、logger/hilog/console 日志串、资源名、ASCII 串
  *   已迁移：$r('app.string.*') / $r('app.strarray.*') 调用点数
  *   进度 = 已迁移 / (已迁移 + 未迁移)
  *
  * 用法：
- *   node harmony/scripts/ui/scan-hardcoded-text.mjs [--root <repo>] [--depth 3] [--json] [--top N]
+ *   node scripts/ui/scan-hardcoded-text.mjs [--root <repo>] [--depth 3] [--json] [--top N]
  *        [--baseline <json>] [--compare <json>]
  * 退出码：恒 0（度量工具，不是门禁）。
  */
@@ -138,7 +138,7 @@ function walk(dir, out) {
 
 import { execFileSync } from 'node:child_process';
 
-const ETS_MARKER = 'harmony/entry/src/main/ets/';
+const ETS_MARKER = 'entry/src/main/ets/';
 
 function relKey(p) {
   if (!p) return null;
@@ -194,7 +194,7 @@ export function changedFiles(root, since) {
 
 export function runScan(opts) {
   const root = resolve(opts.root || process.cwd());
-  const etsRoot = join(root, 'harmony/entry/src/main/ets');
+  const etsRoot = join(root, 'entry/src/main/ets');
   let files = walk(etsRoot, []).sort();
   let addedLines = null;
   let baselineInfo = null;
@@ -284,7 +284,7 @@ function fmt(n, w) {
   return ' '.repeat(Math.max(0, w - s.length)) + s;
 }
 
-const USAGE = 'node harmony/scripts/ui/scan-hardcoded-text.mjs [--root <repo>] [--depth 3] [--json] [--top N] [--baseline <json>] [--compare <json>]';
+const USAGE = 'node scripts/ui/scan-hardcoded-text.mjs [--root <repo>] [--depth 3] [--json] [--top N] [--baseline <json>] [--compare <json>]';
 
 export function main(argv) {
   const opts = { root: process.cwd(), depth: 3, json: false, top: 30, baseline: null, compare: null };

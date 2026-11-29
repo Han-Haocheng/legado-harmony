@@ -3,7 +3,7 @@
  * analyze-ui-layout.mjs — 把 Compose Screen 的函数体抽成布局树（JSON）+ ArkUI build() 骨架。
  *
  * 用法：
- *   node harmony/scripts/ui/analyze-ui-layout.mjs [--root <repo>] [--out <dir>] [--depth <n>] [--dry-run] [--json]
+ *   node scripts/ui/analyze-ui-layout.mjs [--root <repo>] [--out <dir>] [--depth <n>] [--dry-run] [--json]
  *
  * 输出：<out>/<Page>/<Entry>.json（布局树）+ <out>/<Page>/<Entry>Skeleton.ets（骨架）
  * 纪律：只写 out 目录（默认 .refs/ui-layout，源码树外）；每棵骨架都带 TODO(人工)，样式一律缺失。
@@ -774,7 +774,7 @@ export function renderSkeleton(result, root, opts, resources) {
 
 export function loadResourceIndex(root) {
   const set = new Set();
-  const base = join(root, 'harmony/entry/src/main/resources');
+  const base = join(root, 'entry/src/main/resources');
   if (!existsSync(base)) return set;
   const walk = (dir) => {
     let names = [];

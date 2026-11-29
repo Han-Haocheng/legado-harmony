@@ -11,7 +11,7 @@
 | 项 | 值 |
 |---|---|
 | 上游入口 | `app/src/main/java/io/legado/app/domain/usecase/SaveMarkingUseCase.kt`（147 行） |
-| ROI 依据 | `harmony/docs/facts/s-tier-roi-scan.md:61`：闭包 22 / auto 44 / agent 64 / setup 1100 → 超自动转写硬线（closureFiles ≤ 20），按人写移植 |
+| ROI 依据 | `docs/facts/s-tier-roi-scan.md:61`：闭包 22 / auto 44 / agent 64 / setup 1100 → 超自动转写硬线（closureFiles ≤ 20），按人写移植 |
 | 闭包 | `--closure-mode minimal`、`--root <repo>/app` 缩根；报告 **19 文件 / 2183 行**（include 7 = 808、coupled 12 = 1375），落盘 include 7，closureSha256 `42e50f426c24a6180d102c7aef0513d4f60008fc973fe1dabed12747817d3e14` |
 | 闭包 3c/3d 闸 | 3c：外部符号族 Gson 13 + coroutines 4 + crypto/JDK 5 → 走 `cases/_shared-stubs`（已自测的语义替身，见 §边界 stub），不手写透传桩；3d：`manualExtractions 13` 命中硬闸②，故**降级人写移植**（本 case 即该通道产物） |
 | 编译面 | 落盘 7 个 include − `GsonExtensions.kt`（prepare.mjs 删除）= **6 个上游源文件 + harness**；「≥2 个真实文件」判据实测满足 |
@@ -23,7 +23,7 @@
 ## 复现
 
 ```bash
-# 0) 闭包（一次性；--root 缩到 app/，cwd = harmony/）
+# 0) 闭包（一次性；--root 缩到 app/，cwd = 仓根）
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/domain/usecase/SaveMarkingUseCase.kt \

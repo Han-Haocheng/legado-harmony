@@ -1,7 +1,7 @@
 # string-utils（第一层，Kotlin 源）
 
 上游主体：`app/src/main/java/io/legado/app/utils/StringUtils.kt`（388 行，`object StringUtils`）。
-转写产物：`harmony/entry` 之外的本 case 内 `src/stringUtils.ts`（909 行，1:1）→ `out/.../ets/stringUtils.ets`。
+转写产物：`entry` 之外的本 case 内 `src/stringUtils.ts`（909 行，1:1）→ `out/.../ets/stringUtils.ets`。
 
 ## 范围
 
@@ -39,7 +39,7 @@ cd <repo>/harmony
 
 ## 复现
 
-工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。`${refs}` 换成任意可写 refs 根（本机实际用 `harmony/.tmp-work/refs`，因为 `/mnt/d` 对子代理只读）。
+工作目录：`cd <repo>/harmony`（`cases` 与 `cases` 是同一真身的符号链接）。`${refs}` 换成任意可写 refs 根（本机实际用 `.tmp-work/refs`，因为 `/mnt/d` 对子代理只读）。
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
@@ -70,7 +70,7 @@ node --experimental-strip-types cases/string-utils/src/replay.ts > out/case/stri
   --ets --report out/case/string-utils/adapt-report.json --fail-on-residual
 
 # 6 切片门禁
-node ../../harmony/scripts/gate-harmony-slice.mjs --case string-utils --refs ${refs} --json
+node ../../scripts/gate-harmony-slice.mjs --case string-utils --refs ${refs} --json
 ```
 
 ## 转写面（重要）
@@ -112,7 +112,7 @@ node -e 'const m=require("./cases/string-utils/manual-extractions.json"),fs=requ
 946b2945cbf6acdd6bc917dcb28d1782223c4062a5934823ff0468d8d79bdeee  actual.json
 ```
 
-（两者字节相同：replay 直接产出的 JSON 与 JVM harness 输出同形；口径差异见 `harmony/docs/facts/gate-matrix.md`。）
+（两者字节相同：replay 直接产出的 JSON 与 JVM harness 输出同形；口径差异见 `docs/facts/gate-matrix.md`。）
 
 ## 文件
 

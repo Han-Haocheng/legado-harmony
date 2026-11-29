@@ -3,7 +3,7 @@
 > 上游：`app/src/main/java/io/legado/app/model/rss/`（Rss.kt 160 + RssParserByRule.kt 131 + RssParserDefault.kt 149）
 >       `data/entities/{RssSource,RssArticle,RssStar,RssReadRecord,BaseRssArticle}.kt`（约 440 行）
 >       `help/source/RssSourceExtensions.kt`（57 行）
-> 采用版：`harmony/entry/src/main/ets/model/rss/*.ets`（8 文件）、`data/entities/Rss*.ets`（5 文件）、`ui/rss/**`
+> 采用版：`entry/src/main/ets/model/rss/*.ets`（8 文件）、`data/entities/Rss*.ets`（5 文件）、`ui/rss/**`
 > 原始证据：`.refs/rss-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -55,7 +55,7 @@ known-deviations.md       # 跨模块已知差异（engine/Utils.getAbsoluteURL 
 
 ```bash
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
-cd harmony/testdata/rss
+cd testdata/rss
 
 # 重放（需要 .refs/source-l1a/ts 规则引擎参考实现；不在本目录，属未入库证据）
 node replay.ts fixtures actual.json

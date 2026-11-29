@@ -52,12 +52,12 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，�
 cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-string-util" \
-  --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "cases/epub-string-util" \
+  --refs .tmp-work/refs --timeout 180000 --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
-node cases/epub-string-util/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
+node cases/epub-string-util/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" gen-golden --lang jvm \
   --src <refs>/epub-string-util/closure --main <refs>/epub-string-util/closure/Main.java \
   --out out/case/epub-string-util/golden --json

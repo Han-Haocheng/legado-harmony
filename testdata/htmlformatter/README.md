@@ -3,7 +3,7 @@
 > 上游：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`（245 行）
 >       `app/src/main/java/io/legado/app/domain/model/TextProjection.kt`（178 行）
 >       `app/src/main/java/io/legado/app/utils/TextProjectionExtensions.kt`（80 行）
-> 采用版：`harmony/entry/src/main/ets/service/epub/{HtmlFormatter,HtmlEntities,HtmlFormatterDependencies,TextProjection,TextProjectionExtensions}.ets`
+> 采用版：`entry/src/main/ets/service/epub/{HtmlFormatter,HtmlEntities,HtmlFormatterDependencies,TextProjection,TextProjectionExtensions}.ets`
 > 原始证据：`.refs/htmlformatter-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -38,7 +38,7 @@ tools/             # 实体表导出（gen-html-entities.mjs）+ 导出快照 ht
 ## 4. 复跑
 
 ```bash
-cd harmony/testdata/htmlformatter
+cd testdata/htmlformatter
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual-batch1.json

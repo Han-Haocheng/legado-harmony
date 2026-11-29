@@ -25,14 +25,14 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，�
 cd <repo>/harmony
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt \
-  --out /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b1/manga-export-writer/closure-min \
-  --report /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b1/manga-export-writer/closure-min.json \
+  --out .tmp-work/refs/b1/manga-export-writer/closure-min \
+  --report .tmp-work/refs/b1/manga-export-writer/closure-min.json \
   --minimal-closure --json
 
 # 1) 全链路复跑
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/manga-export-writer" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 120000 --json
+"$APK2HAP_BIN" case --case "cases/manga-export-writer" --refs .tmp-work/refs --timeout 120000 --json
 
-node harmony/scripts/gate-harmony-slice.mjs --case manga-export-writer --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node scripts/gate-harmony-slice.mjs --case manga-export-writer --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

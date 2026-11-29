@@ -2,7 +2,7 @@
  * 分页门禁重放：用 ts/ 镜像（由生产 `feature/reader/core/**` 生成）跑 16 个场景。
  *
  * 上游：app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt（1,075 行）
- * 采用版：harmony/entry/src/main/ets/feature/reader/core/layout/ReaderPaginator.ets（1,639 行）
+ * 采用版：entry/src/main/ets/feature/reader/core/layout/ReaderPaginator.ets（1,639 行）
  *
  * 布局输入全部来自 layout.json（含 signature 校验）：任何影响分页的常量改动都必须同步改夹具，
  * 否则 signature 不匹配会直接失败——避免「分页变了还是输入变了」分不清。

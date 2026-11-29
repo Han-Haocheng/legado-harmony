@@ -7,7 +7,7 @@
  *   上游：data class 主构造参数个数 / sealed interface 各子类型参数个数 / enum 成员个数
  *   生成物：export class 字段行 / export interface 字段行（减掉判别字段 kind）/ *Map 常量表条目
  *
- * 用法：node harmony/scripts/ui/check-ui-contract.mjs [--root <repo>] [--out <dir>] [--json] [--verbose]
+ * 用法：node scripts/ui/check-ui-contract.mjs [--root <repo>] [--out <dir>] [--json] [--verbose]
  * 退出码：0 = 全部对齐；1 = 有差异；2 = 用法/前置缺失。
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -312,7 +312,7 @@ export function runCheck(opts) {
   return { root, outRoot, rows, problems, comparedFiles, missingFiles, checks, total: upstream.length };
 }
 
-const USAGE = 'node harmony/scripts/ui/check-ui-contract.mjs [--root <repo>] [--out <dir>] [--json] [--verbose]';
+const USAGE = 'node scripts/ui/check-ui-contract.mjs [--root <repo>] [--out <dir>] [--json] [--verbose]';
 const isMain = (() => { try { return (process.argv[1] || '').endsWith('check-ui-contract.mjs'); } catch { return false; } })();
 
 if (isMain) {

@@ -66,7 +66,7 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 # 只编本库（--src 指到子目录，不编译兄弟库）
 "$APK2HAP_BIN" gen-golden --lang jvm --src cases/_shared-stubs/gson \
   --main cases/_shared-stubs/gson/selftest/Main.kt \
-  --out /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/_shared-stubs/golden-gson --json
+  --out .tmp-work/refs/b2/_shared-stubs/golden-gson --json
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

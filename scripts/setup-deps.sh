@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 安装 harmony/entry 的 ohpm 依赖 —— 没有 ohpm CLI 时的等价替代。
+# 安装 entry 的 ohpm 依赖 —— 没有 ohpm CLI 时的等价替代。
 #
-# 背景：harmony/.gitignore 忽略 **/oh_modules，依赖不入库；新 checkout 或本机
+# 背景：.gitignore 忽略 **/oh_modules，依赖不入库；新 checkout 或本机
 # 没有 ohpm CLI 时无法直接安装。本脚本从 ohpm registry 下载每个依赖的 HAR，
 # 解到 entry/oh_modules，并为只有 package.json 的 npm 镜像包补上 hvigor 需要
 # 的 oh-package.json5（GeneratePkgContextInfo 只认 oh-package.json5，缺了会报
@@ -27,7 +27,7 @@ SKIPPED=0
 
 usage() {
   cat <<'EOF'
-用法: bash harmony/scripts/setup-deps.sh [--force]
+用法: bash scripts/setup-deps.sh [--force]
 
   (无参数)  按 entry/oh-package.json5 安装缺失依赖；已装且版本一致的跳过
   --force   忽略已装目录与 HAR 缓存，全部重新下载安装

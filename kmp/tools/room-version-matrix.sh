@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd /mnt/d/Project/legado-with-MD3/harmony/kmp || exit 1
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 1   # 独立仓：kmp/ 就在仓根下
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 export PATH=$JAVA_HOME/bin:$PATH
 export GRADLE_USER_HOME=/mnt/d/Project/legado-with-MD3/.refs/kmp-eval/gh

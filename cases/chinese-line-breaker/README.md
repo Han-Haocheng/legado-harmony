@@ -8,7 +8,7 @@ golden 由**真实上游 Kotlin 源码**经 kotlinc 编译执行产出，不是�
 
 ## 范围
 
-- 判层：第三层（渲染核心，Q1「算位置」）→ 逐行 1:1，不接受组件重建。判据见 `harmony/docs/arkts-three-layer-spec.md` §1/§2。
+- 判层：第三层（渲染核心，Q1「算位置」）→ 逐行 1:1，不接受组件重建。判据见 `docs/arkts-three-layer-spec.md` §1/§2。
 - 侦察实测（`extract-closure --root <repo>/app --entry ...ChineseLineBreaker.kt`）：`closureMode=minimal`、`files=1`、`effectiveIncludeLoc=283`、`coupled=0`、`unresolved=0`、`manualExtractions=0`；闭包内无 `tools/` 路径，故不需要 3b 去污染。
 - 闸门：3c 外部库族未命中（未解析 0 项，无 Gson/OkHttp/Hutool 面）；3d 自研耦合未命中（manualExtractions 0 < 8、coupled 0 文件、无 object/Room/Koin 依赖）。
 - ROI v3：门 A 不过（`autoLines=0`，本切片按第三层要求逐行人工转写，不承诺自动转写）；门 B 过（body 283 ≥ 80、桩 0 文件 ≤ 2×1、evidence 成本低于 2.0×）。
@@ -56,8 +56,8 @@ golden 由**真实上游 Kotlin 源码**经 kotlinc 编译执行产出，不是�
 
 ## 复现
 
-工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根
-（本机实际用 `harmony/.tmp-work/chinese-line-breaker/refs`，因为 `/mnt/d` 对子代理只读）。
+工作目录：`cd <repo>/harmony`（`cases` 与 `cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根
+（本机实际用 `.tmp-work/chinese-line-breaker/refs`，因为 `/mnt/d` 对子代理只读）。
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
@@ -86,7 +86,7 @@ node --experimental-strip-types cases/chinese-line-breaker/src/replay.ts > out/c
   --report out/case/chinese-line-breaker/adapt-report.json --fail-on-residual
 
 # 5 切片门禁
-node ../../harmony/scripts/gate-harmony-slice.mjs --case chinese-line-breaker --refs ${refs} --json
+node ../../scripts/gate-harmony-slice.mjs --case chinese-line-breaker --refs ${refs} --json
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
@@ -132,7 +132,7 @@ node ../../harmony/scripts/gate-harmony-slice.mjs --case chinese-line-breaker --
   - `s14_hang` 的悬挂行行宽允许超过 `widthPx`。
   三处 TS 侧都按原样保留，没有"顺手修好"。
 - 无真机 / ArkTS 运行时验证：只有 Node 侧重放（PIPELINE 硬性规则 8：证明 ETS 语义等价，**不是** ArkTS 运行时等价）。
-  本切片已接入产品树（`harmony/entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets`，与本 case 的
+  本切片已接入产品树（`entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets`，与本 case 的
   `src/chineseLineBreaker.ts` 逐字节同 sha `6435d03d8b32…`）；ArkTS 侧证据是 `reachability-probe --include-oh-modules`
   的 **0 ArkTS 错误**，那是**编译证据、不是行为证据**。
 - **接线层宽度量化不在 golden 覆盖内**：`fidelity 100%` 只覆盖断行算法本身；产品侧把宽度 / 行宽 / 字距量化成 f32 的

@@ -19,7 +19,7 @@
 | 步 | 动作 | 命令要点 | 判据 | 失败回退 |
 |---|---|---|---|---|
 | 0 | 加载技能 | `skill` name=`apk2hap` | 读完再动手 | — |
-| 0b | ROI v3 双门（判定走哪条通道） | 门 A（自动转写）：`coverage ≥ 0.30 ∧ autoLines ≥ 40`；门 B（证据投资）：`body ≥ 80 ∧ evidenceCost/body ≤ 2.0 ∧ stubFiles ≤ 2×includeFiles`。口径见 `harmony/docs/facts/roi-calibration.md` | 门 A 不过 → 不做"自动转写"承诺，按人工/语义转写 + golden 取证；门 B 也不过 → 停手，别做 | 按旧 `20/15` 硬套 → 19/19 全灭，判据失去区分力 |
+| 0b | ROI v3 双门（判定走哪条通道） | 门 A（自动转写）：`coverage ≥ 0.30 ∧ autoLines ≥ 40`；门 B（证据投资）：`body ≥ 80 ∧ evidenceCost/body ≤ 2.0 ∧ stubFiles ≤ 2×includeFiles`。口径见 `docs/facts/roi-calibration.md` | 门 A 不过 → 不做"自动转写"承诺，按人工/语义转写 + golden 取证；门 B 也不过 → 停手，别做 | 按旧 `20/15` 硬套 → 19/19 全灭，判据失去区分力 |
 | 1 | 判栈 | `port --src <repo> --stages analyze` | exit 0，且读 `out/logs/stack-gate.json` 的 blockers | exit 2/5/6 直接回报 blocked |
 | 2 | 环境预检 | `doctor --project <harmony> --sdk … --hvigor …` | 无 FAIL | FAIL 先修环境 |
 | 3 | 最小闭包 | `extract-closure --root <repo>/app --entry <app 内相对路径> --out … --json`（**默认缩根到 app/**，工具自己的 `cases/*/stubs` 就不会进闭包；但**缩根看不见跨模块**——闭包路径前缀变成 `src/main/...`，`:modules:book` / `:modules:rhino` 的符号缺失，此时必须回退 `--root <repo>` + 3b 清理。实测两法差异见 `rule-big-data-help` 的 README）（**默认即 minimal**；`--minimal-closure` 已废弃，需显式口径时用 `--closure-mode <minimal\|package-complete\|full>`） | `closureMode=minimal`，files 为个位数；**注意抽取器不解析 inline FQN**（`BookHelp.getDurChapter()` 这类全限定内联引用既不在 unresolved 也不在 manualExtractions，只能靠 kotlinc 阶段兜底补 stub） | 文件数暴涨 = 误用 package-complete/full，重跑 |
@@ -34,7 +34,7 @@
 | 9 | 保真 | `verify-fidelity --golden … --actual … --json` | `fidelityPct=100`、`missingScenarios=0` | 不过 → 回 7，带 scenario 与 DIFF 项；**禁止改 golden 迁就** |
 | 10 | 适配 | 仅 `src/store-only/`：`adapt-arkts --fail-on-residual` | exit 0、残留 0；**`unknown` 与 `any` 同样算硬残留**（实测 rss-repository 有 6 处 `any-unknown`，Flow 透传这种"只转发不消费"的返回值也必须给具体类型） | 残留 → 回 7 按 residuals 修结构 |
 | 11 | diff 记录 | `diff-gate --before <ts> --after <ets> --json` | 记录 typeOnly/importPath/needsReview，不阻断 | — |
-| 10b | 产品接入（可选） | 四类 ArkTS 错误按 `harmony/docs/facts/arkts-rewrite-playbook.md` 改（27 条 = 3 种变换，通常 1 轮探针到 0）；用 `reachability-probe --include-oh-modules` 验收，判据是 **`arktsErrors === 0`**（不要只看 `rules` 分桶是否为空——未具名编译错误 `rule="?"` 不计入分桶，会假绿），**不要用 `lint-arkts`**：孤儿 `.ets` 不被 lint 编译（实测同一文件 lint 0 ERROR / reach 27 ERROR），fail-open 会把错误全遮住 | reach 内 `arktsErrors=0` 且 `fileCount` 只含新文件（对既有 647 文件零回归） | 拿 lint 绿当证据 → 上线即红 |
+| 10b | 产品接入（可选） | 四类 ArkTS 错误按 `docs/facts/arkts-rewrite-playbook.md` 改（27 条 = 3 种变换，通常 1 轮探针到 0）；用 `reachability-probe --include-oh-modules` 验收，判据是 **`arktsErrors === 0`**（不要只看 `rules` 分桶是否为空——未具名编译错误 `rule="?"` 不计入分桶，会假绿），**不要用 `lint-arkts`**：孤儿 `.ets` 不被 lint 编译（实测同一文件 lint 0 ERROR / reach 27 ERROR），fail-open 会把错误全遮住 | reach 内 `arktsErrors=0` 且 `fileCount` 只含新文件（对既有 647 文件零回归） | 拿 lint 绿当证据 → 上线即红 |
 | 11b | 转写面裁定 | 允许**闭包子集转写**：只转被测主体真正消费的声明，闭包里其余（分页/几何/渲染模型）不转，但必须在 README 写「转写面（重要）」小节，逐条列出未转文件与理由，且不得宣称它们有 golden 覆盖 | 转写面已声明；未转部分不计入完成度 | 全闭包硬转 → 产生大量无 golden 覆盖的未验证代码，反而降低可信度 |
 | 12 | 落盘 | `cases/<id>/`：case.json、prepare.mjs、README（含 sha256 与证据边界）、harness/、stubs/、src/、golden、actual | README 必须写明「golden 基于 stub，不等于与原 Android 实现等价」 | — |
 | 13 | 自验 | `apk2hap case --case <id> --refs <legado>/.refs --json` | `pass=true`；`counts` 里 fail/skip 必须为 0（stage 数可为 5，也可自行加 diff 变 6，如 default-manga-reader-session） | 任一 stage FAIL → 回对应步 |
@@ -56,7 +56,7 @@
 
 1. **不按技能走 = 返工**：本表即技能 L1b/L2a/L2d/L6 的执行化，技能与本表冲突时以技能为准并立即回报。
 2. **禁止 git 写**（add/commit/push/checkout 全禁），只写自己的 `.refs/b1/<id>/` 与 `cases/<id>/`。
-3. 不碰 `harmony/`、不碰别人的 case、不改工具源码（`cli/`、`src/`、`rules/` 只读）。
+3. 不碰产品树（`entry/`、`cmp/`、`kmp/`）、不碰别人的 case、不改工具源码（`cli/`、`src/`、`rules/` 只读）。
 4. 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc。
 5. 卡 30 分钟无进展 → `blocked` 回报，不硬试、不改判据。
 

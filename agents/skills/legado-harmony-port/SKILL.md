@@ -18,11 +18,11 @@ Gradle 模块拆分、`commonMain` 抽取、`expect/actual`、CMP → `legado-km
 ## 开工前必读（不读就动手 = 返工）
 
 1. `AGENTS.md` —— 仓库级不变量（skill 路由、不造空抽象、交付要写未验证风险）。
-2. `harmony/docs/PIPELINE.md` —— 九阶段 + 9 条硬性规则；「已知工具限制」的 5 个坑必看。
-3. `harmony/docs/s-tier-slice-loop.md` —— 15 步表、ROI v3、3c/3d 闸、派单前置、5 条铁律。
+2. `docs/PIPELINE.md` —— 九阶段 + 9 条硬性规则；「已知工具限制」的 5 个坑必看。
+3. `docs/s-tier-slice-loop.md` —— 15 步表、ROI v3、3c/3d 闸、派单前置、5 条铁律。
    **本技能是它的入口；任何冲突以该文件原文为准，并立即回报。**
-4. `harmony/docs/arkts-three-layer-spec.md` —— 三层判据：Q1 画像素/算几何 → 第三层；Q2 定义状态/动作/数据 → 第一层；其余 → 第二层；拿不准归第三层。
-5. `harmony/docs/facts/gate-matrix.md` 与 `facts/conversion-progress.md` —— 证据口径。前者是 27/27 复核样例；
+4. `docs/arkts-three-layer-spec.md` —— 三层判据：Q1 画像素/算几何 → 第三层；Q2 定义状态/动作/数据 → 第一层；其余 → 第二层；拿不准归第三层。
+5. `docs/facts/gate-matrix.md` 与 `facts/conversion-progress.md` —— 证据口径。前者是 27/27 复核样例；
    后者 20.5% 只是**结构**覆盖，不得当等价覆盖引用。
 6. 步 0：先加载 `apk2hap` 技能，读完再动手。
 
@@ -92,7 +92,7 @@ node cli/case.ts --case <id> --refs <repo>/.refs --timeout 180000 --json
 - 只写 `cases/<id>/`（case.json、prepare.mjs、README.md、harness/、stubs/、src/、golden.json、actual.json）
   与 `.refs/<lane>/<id>/`；`_shared-stubs/` 只写自己负责的子目录，根 `README.md` 由 Lead 收口。
 - **禁 git 写**（add/commit/push/checkout 全禁），只改工作区。
-- **禁碰 `harmony/`**（含 `harmony/entry/**`）、不改别人的 case、不改工具源码（`cli/` `src/` `rules/` `cases/` 只读）。
+- **禁碰产品树**（`entry/**`、`cmp/**`、`kmp/**`）、不改别人的 case、不改工具源码（`cli/` `src/` `rules/` `cases/` 只读）。
 - 不跑 gradle/hvigor 全量；自己串行编译，**不并行多开 kotlinc**。
 - 卡 **30 分钟无进展 → 回报 blocked**，不硬试、不改判据。
 - 事实要有据：写进文档的每条判据要能追到 PIPELINE / s-tier-slice-loop / facts 页或命令输出；不确定写「待验证」。

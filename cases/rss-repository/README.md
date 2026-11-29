@@ -33,10 +33,10 @@
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/rss-repository" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 300000 --json
+"$APK2HAP_BIN" case --case "cases/rss-repository" --refs .tmp-work/refs --timeout 300000 --json
 # 实测 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
-node harmony/scripts/gate-harmony-slice.mjs --case rss-repository --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node scripts/gate-harmony-slice.mjs --case rss-repository --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

@@ -48,22 +48,22 @@
 
 | 产品文件 | 对齐关系 |
 |---|---|
-| `harmony/entry/src/main/ets/data/ReadSettingsRepository.ets` | 97 个 `setXxx` 逐条对齐（含 16 个 `coerceIn` 夹取、`setPageKeys` 批量写、`setClickAction` 动态键、`setStyleSelect` 分流）；键为上游 `PreferKey` 常量值字面量 |
-| `harmony/entry/src/main/ets/data/SettingsRepository.ets` | 写端口（5 个 put）+ `ConfigPrefSettingsRepository`（落到既有 `ConfigPrefStore`） |
-| `harmony/entry/src/main/ets/di/AppModule.ets` | 新增 `readSettingsRepository` 懒装配 getter |
+| `entry/src/main/ets/data/ReadSettingsRepository.ets` | 97 个 `setXxx` 逐条对齐（含 16 个 `coerceIn` 夹取、`setPageKeys` 批量写、`setClickAction` 动态键、`setStyleSelect` 分流）；键为上游 `PreferKey` 常量值字面量 |
+| `entry/src/main/ets/data/SettingsRepository.ets` | 写端口（5 个 put）+ `ConfigPrefSettingsRepository`（落到既有 `ConfigPrefStore`） |
+| `entry/src/main/ets/di/AppModule.ets` | 新增 `readSettingsRepository` 懒装配 getter |
 
 产品侧偏差（实现形态，不是语义改动）：上游 `suspend` → `Promise`；上游 `Map<String,String>` → ArkTS `Map`；键由 `PreferKey` 常量改为字面量（值逐字一致，golden 已钉住）。
 
 ## 复现
 
-> 唯一命令块：cwd 必须是 `<repo>/harmony`；`--refs` 指热路径 `harmony/.tmp-work/refs`（相对写法 `$PWD/.tmp-work/refs`）。
+> 唯一命令块：cwd 必须是 `<repo>/harmony`；`--refs` 指热路径 `.tmp-work/refs`（相对写法 `$PWD/.tmp-work/refs`）。
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI；也可 PATH="$HOME/.local/bin:$PATH" 后直接调 apk2hap
 cd /mnt/d/Project/legado-with-MD3/harmony
-node cases/read-settings-repository-writes/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-settings-repository-writes" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
-node harmony/scripts/gate-harmony-slice.mjs --case read-settings-repository-writes --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node cases/read-settings-repository-writes/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" case --case "cases/read-settings-repository-writes" --refs .tmp-work/refs --json
+node scripts/gate-harmony-slice.mjs --case read-settings-repository-writes --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 `prepare.mjs` 干净检出即可自举（读 `<repo>/app` 的上游文件切片），fail-closed：上游缺失 / set 方法数 ≠ 97 / 子集出现 `override` → exit 2。

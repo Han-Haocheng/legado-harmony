@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../../..");
-const harmony = join(repo, "harmony/entry/src/main/ets");
+const harmony = join(repo, "entry/src/main/ets");
 const out = join(here, "..", "parity");
 
 /** 源文件 → 目标相对路径 + import 重写表 */

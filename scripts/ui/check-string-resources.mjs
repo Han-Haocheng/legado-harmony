@@ -10,7 +10,7 @@
  *   5. 抽样：输出 30 组中英对照供人工核对
  *   6. 幂等：再跑抽取器应为「写入 0」
  *
- * 用法：node harmony/scripts/ui/check-string-resources.mjs [--root <repo>] [--json]
+ * 用法：node scripts/ui/check-string-resources.mjs [--root <repo>] [--json]
  * 退出码：0 通过；1 有差异；2 用法/前置缺失。
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -91,7 +91,7 @@ function specs(v) {
 
 export function runCheck(opts) {
   const root = resolve(opts.root || process.cwd());
-  const resRoot = join(root, 'harmony/entry/src/main/resources');
+  const resRoot = join(root, 'entry/src/main/resources');
   const diffs = [];
   const en = loadJson(join(resRoot, 'base/element/string.json'));
   const zh = loadJson(join(resRoot, 'zh_CN/element/string.json'));
@@ -158,7 +158,7 @@ export function runCheck(opts) {
   }
 
   // 6. 幂等
-  const rerun = spawnSync(process.execPath, [join(root, 'harmony/scripts/ui/analyze-string-resources.mjs'), '--root', root], { encoding: 'utf8' });
+  const rerun = spawnSync(process.execPath, [join(root, 'scripts/ui/analyze-string-resources.mjs'), '--root', root], { encoding: 'utf8' });
   const idemLine = (rerun.stdout || '').trim().split('\n').pop() || '';
   if (!/写入 0/.test(idemLine)) diffs.push('不幂等：' + idemLine);
 
@@ -171,7 +171,7 @@ export function runCheck(opts) {
   };
 }
 
-const USAGE = 'node harmony/scripts/ui/check-string-resources.mjs [--root <repo>] [--json]';
+const USAGE = 'node scripts/ui/check-string-resources.mjs [--root <repo>] [--json]';
 const isMain = (() => { try { return (process.argv[1] || '').endsWith('check-string-resources.mjs'); } catch { return false; } })();
 if (isMain) {
   const argv = process.argv.slice(2);

@@ -11,7 +11,7 @@
 #      chain     leaf + Application CA + Application Root CA（顺序必须是 leaf→CA→root）
 #      profile   由 UnsgnedDebugProfileTemplate.json 改 bundle-name/有效期/uuid 后现签
 #    这条链只有 OpenHarmony 设备/模拟器镜像接受。真机（如 10.80.9.233:36963）走华为 CA 信任链，
-#    必须换成用户自己的 .p12 + .cer + .p7b；而 harmony/build-profile.json5 里 signingConfigs 的
+#    必须换成用户自己的 .p12 + .cer + .p7b；而 build-profile.json5 里 signingConfigs 的
 #    keyPassword/storePassword 是 DevEco 加密串（形如 0000001B49…），不能直接喂给 hap-sign-tool，
 #    所以真机签名无法由本脚本代劳。
 #

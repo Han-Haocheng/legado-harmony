@@ -25,11 +25,11 @@
 
 ```bash
 # 全链：conventions + prepare/golden/replay/fidelity/adapt + adapt 复跑
-node harmony/scripts/gate-harmony-slice.mjs --case ai-message-parts --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
+node scripts/gate-harmony-slice.mjs --case ai-message-parts --refs .tmp-work/refs --json
 
 # 只跑本 case 的 stage 清单（工具为全局 CLI，仓内无副本；--case 直接给 case 目录）
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/ai-message-parts" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json --timeout 600000
+"$APK2HAP_BIN" case --case "cases/ai-message-parts" --refs .tmp-work/refs --json --timeout 600000
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
@@ -129,4 +129,4 @@ kotlinx.serialization 的 8 个符号（`Json` / `JsonBuilder.ignoreUnknownKeys`
   必须存在，且 gradle 缓存里必须有 1.11.0 的 core/json（`prepare.mjs` 缺任一即 exit 2，不会静默降级）。
   换了 kotlinc 版本或 serialization 版本，golden 需重产并重比对 sha256。
 - adapt 残留 0 只表示「adapt-arkts 没有可自动改写的规则命中」，不代表 ArkTS 运行时已验；本 case 没有
-  可达性探针（reachability-probe）证据，因为没有产品侧接入点（`harmony/entry` 未接入本切片）。
+  可达性探针（reachability-probe）证据，因为没有产品侧接入点（`entry` 未接入本切片）。

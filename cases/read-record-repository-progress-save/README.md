@@ -156,7 +156,7 @@ node scripts/gate-harmony-slice.mjs --case read-record-repository-progress-save 
 
 - `prepare.mjs` 干净检出即可自举（读 `<repo>/app` 的上游文件切片，写 `<refs>/m1/read-record-repository-progress-save/closure-min`）。
 - `freeze.mjs` 把 `gen-golden` 产物冻结成 case 目录的 `golden.json`（提交物）。
-- 热 refs 用 `harmony/.tmp-work/refs`（仓库根 `.refs` 只读、不要当写目标）。
+- 热 refs 用 `.tmp-work/refs`（仓库根 `.refs` 只读、不要当写目标）。
 
 ## 固定产物（sha256）
 
@@ -187,4 +187,4 @@ node scripts/gate-harmony-slice.mjs --case read-record-repository-progress-save 
 3. 非 UTC 时区、夏令时、跨时区设备的「本地日」切分；
 4. 本切片未驱动的方法族：delete / repair / reassign / stats / 备份恢复（§覆盖/未驱动 已逐条点名）；
 5. 并发写入、嵌套事务、进程崩溃时的持久化状态；
-6. 产品侧（`harmony/entry`）接入：本切片只到 case 语料（数据面切片不写产品树，接入由 Lead 统一做）。
+6. 产品侧（`entry`）接入：本切片只到 case 语料（数据面切片不写产品树，接入由 Lead 统一做）。

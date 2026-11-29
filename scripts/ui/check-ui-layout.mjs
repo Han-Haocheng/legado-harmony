@@ -8,7 +8,7 @@
  *   3. 骨架卫生：GENERATED 头、TODO(人工) 标记、build() 存在、大括号平衡、ForEach 必须带 key 生成器
  *   4. 幂等：再跑一次生成器必须「写入 0」
  *
- * 用法：node harmony/scripts/ui/check-ui-layout.mjs [--root <repo>] [--out <dir>] [--json]
+ * 用法：node scripts/ui/check-ui-layout.mjs [--root <repo>] [--out <dir>] [--json]
  * 退出码：0 通过；1 有差异；2 用法/前置缺失。
  */
 import { existsSync, readFileSync } from 'node:fs';

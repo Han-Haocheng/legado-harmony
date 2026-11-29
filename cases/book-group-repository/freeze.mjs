@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 // case 目录里的 golden 是**提交物**（verify-fidelity 读它），out/ 下的刚生成物只作当次比对输入。
 
 const caseDir = resolve(import.meta.dirname, ".");
-// out/ 是 case CLI 的 cwd（harmony/）下的产物目录，不是仓库根下的 out/
+// out/ 是 case CLI 的 cwd（仓根）下的产物目录
 const outRoot = resolve(caseDir, "../../out/case/book-group-repository/golden");
 const target = resolve(caseDir, "golden.json");
 

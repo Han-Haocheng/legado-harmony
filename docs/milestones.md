@@ -39,12 +39,12 @@
 ### 1.2 一片切片的固定动作
 
 1. 选片：`node scripts/select-tests.mjs --files <改动文件>` 或按里程碑清单。
-2. 实现（域代理）：写 `harmony/cases/<id>/`（case.json + prepare.mjs + harness + golden）并做产品接入。
+2. 实现（域代理）：写 `cases/<id>/`（case.json + prepare.mjs + harness + golden）并做产品接入。
 3. 自验：`apk2hap case --case <abs>/cases/<id> --refs <abs>/.tmp-work/refs`（单条，1–30s）。
 4. Lead 抽样复核约 10%，其余只认 case 自验；**同一 case 不重复复核**。
-5. 提交：显式路径 `git add`；`harmony/build-profile.json5` 永不提交。
+5. 提交：显式路径 `git add`；`build-profile.json5` 永不提交。
 
-### 1.3 门禁档位（`bash harmony/scripts/test-tier.sh <档>`）
+### 1.3 门禁档位（`bash scripts/test-tier.sh <档>`）
 
 | 档 | 内容 | 代价 | 何时用 |
 |---|---|---|---|
@@ -64,7 +64,7 @@
   先 `sign-profile`（改 `bundle-name` + 有效期 + uuid）出 `debug.p7b`，再 `sign-app`（`-appCertFile` 必须是 leaf→CA→root **三段链**，否则报 `verify certificate chain failed`）出 signed HAP，最后 `hdc install -r`。
 - **口径**：这条链只证明**模拟器可装可跑**；真机（华为 CA 信任链）需要那张 `.p7b`，属用户侧待办（DevEco 重生成签名材料）。
 - 判据：`hdc shell bm dump -n io.legato.kazusa` 有版本号 + 冷启动无 FATAL/JsError + 关键路径点按（`uitest dumpLayout` 取证据）。
-- **一条命令出证据**：`bash harmony/scripts/l3-install.sh`（11 步全 PASS 才 exit 0；日志在 `.tmp-work/l3/logs/`），实测记录见 `facts/l3-emulator-check.md`。
+- **一条命令出证据**：`bash scripts/l3-install.sh`（11 步全 PASS 才 exit 0；日志在 `.tmp-work/l3/logs/`），实测记录见 `facts/l3-emulator-check.md`。
 
 ### 1.5 派工规则
 
@@ -126,9 +126,9 @@
 
 ## 4. 每个里程碑的收口动作（固定四步）
 
-1. release 门禁：`bash harmony/scripts/test-tier.sh l1 --no-cache` + `l2`。
+1. release 门禁：`bash scripts/test-tier.sh l1 --no-cache` + `l2`。
 2. 设备点检：L3（模拟器冷启动 + 该里程碑关键路径点按）。
-3. 证据刷新：`bash harmony/docs/facts/conversion-progress.repro.sh`，并更新 `facts/gate-matrix.md` 的 case 数与日期。
+3. 证据刷新：`bash docs/facts/conversion-progress.repro.sh`，并更新 `facts/gate-matrix.md` 的 case 数与日期。
 4. 合并：`harmony/feat-<m>` → `ohos7`，提交信息写清门禁数字与未验证项。
 
 ## 5. 复算命令

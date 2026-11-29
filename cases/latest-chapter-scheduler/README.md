@@ -21,7 +21,7 @@
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/latest-chapter-scheduler" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 120000 --json
+"$APK2HAP_BIN" case --case "cases/latest-chapter-scheduler" --refs .tmp-work/refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
@@ -33,9 +33,9 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
-node cases/latest-chapter-scheduler/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b1/latest-chapter-scheduler/closure-min \
-  --main /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b1/latest-chapter-scheduler/closure-min/Main.kt \
+node cases/latest-chapter-scheduler/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b1/latest-chapter-scheduler/closure-min \
+  --main .tmp-work/refs/b1/latest-chapter-scheduler/closure-min/Main.kt \
   --manual-extractions cases/latest-chapter-scheduler/manual-extractions.json --out out/case/latest-chapter-scheduler/golden --json
 node --experimental-strip-types cases/latest-chapter-scheduler/src/replay.ts > out/case/latest-chapter-scheduler/actual.json
 "$APK2HAP_BIN" verify-fidelity --golden cases/latest-chapter-scheduler/golden.json --actual out/case/latest-chapter-scheduler/actual.json --json

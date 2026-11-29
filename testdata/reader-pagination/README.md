@@ -1,7 +1,7 @@
 # reader-pagination — 分页器 golden 门禁
 
 上游：`app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt`（1,075 行）
-采用版：`harmony/entry/src/main/ets/feature/reader/core/layout/ReaderPaginator.ets`（1,639 行）
+采用版：`entry/src/main/ets/feature/reader/core/layout/ReaderPaginator.ets`（1,639 行）
 
 > 这个 case 和别的 case 有一点不同：**跑的不是手抄的 TS 副本，而是从生产 `.ets` 生成的镜像**。
 > 生成规则在 `mirror.mjs`，生成器 `gen-ts-mirror.mjs`，漂移检查 `check-drift.mjs`（门禁第一步）。
@@ -23,7 +23,7 @@
 ## 2. 复跑
 
 ```bash
-cd harmony/testdata/reader-pagination
+cd testdata/reader-pagination
 node run-gate.mjs
 ```
 
@@ -45,7 +45,7 @@ GREEN
 + 多段大文本 + 密集标点。
 
 当前是**精确相等**（0 容忍）。如果将来因为字形度量差异出现边界差，按
-`harmony/docs/read-port-plan.md` §8.1 的口径记入 `knownDeviation`（同一 layout 输入下差异集合必须固定），
+`docs/read-port-plan.md` §8.1 的口径记入 `knownDeviation`（同一 layout 输入下差异集合必须固定），
 不许「整体放过」。
 
 ## 4. 布局输入锁（为什么有这个文件）
@@ -67,7 +67,7 @@ GREEN
 
 ## 6. 边界
 
-- 不含 `pageestimate`（已确认它消费分页结果、不产生分页结果，见 `harmony/docs/read-port-plan.md` §7-1）。
+- 不含 `pageestimate`（已确认它消费分页结果、不产生分页结果，见 `docs/read-port-plan.md` §7-1）。
 - 不含真实文本测量：block 的逐字宽度是**构造出来的确定性数字**（`layout.json` 的 `widthFormula`/uniform），
   所以这个 case 校验的是**分页算法**，不是 ArkUI 度量。度量差异由真机对比负责（B0 之外）。
 - 不含图片块/富文本块（`<usehtml>`）场景，这两类在 B0 之后的批次里补。

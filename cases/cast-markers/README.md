@@ -48,8 +48,8 @@ cd <repo>/harmony
 
 ## 复现
 
-工作目录：`cd <repo>/harmony`（`cases` 与 `harmony/cases` 是同一真身的符号链接）。
-`${refs}` 换成任意可写 refs 根（本机实际用 `harmony/.tmp-work/refs`，因为子代理写域只有 `harmony/`）。
+工作目录：`cd <repo>/harmony`（`cases` 与 `cases` 是同一真身的符号链接）。
+`${refs}` 换成任意可写 refs 根（本机实际用 `.tmp-work/refs`，因为子代理写域只有本仓内的 `cases/` 与 `.refs/`）。
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
@@ -71,7 +71,7 @@ node --experimental-strip-types cases/cast-markers/src/replay.ts > out/case/cast
 "$APK2HAP_BIN" adapt-arkts --src cases/cast-markers/src/store-only --out out/case/cast-markers/ets   --ets --report out/case/cast-markers/adapt-report.json --fail-on-residual
 
 # 5 切片门禁（conventions + case.ts + adapt）
-node ../../harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs ${refs} --json
+node ../../scripts/gate-harmony-slice.mjs --case cast-markers --refs ${refs} --json
 ```
 
 ## harness 覆盖（17 场景 / 231 项）

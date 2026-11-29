@@ -1,7 +1,7 @@
 # contenthelp 翻译门禁 fixture
 
 > 上游：`app/src/main/java/io/legado/app/help/book/ContentHelp.kt`（664 行，段落重排 / 缩进 / 空行压缩）
-> 采用版：`harmony/entry/src/main/ets/service/ContentHelp.ets`
+> 采用版：`entry/src/main/ets/service/ContentHelp.ets`
 > 原始证据：`.refs/contenthelp-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -34,7 +34,7 @@ tools/extract.py   # 从上游闭包重新抽取 ContentHelp.kt 的脚本（幂�
 ## 4. 复跑
 
 ```bash
-cd harmony/testdata/contenthelp
+cd testdata/contenthelp
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
@@ -48,7 +48,7 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-e
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/contenthelp
+export CASE=testdata/contenthelp
 python3 "$CASE/tools/extract.py"   # 可选：从上游闭包重新抽取 ContentHelp.kt
 cd "$ARKTS_PORT"
 node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \

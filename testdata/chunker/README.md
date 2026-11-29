@@ -2,7 +2,7 @@
 
 > 上游：`app/src/main/java/io/legado/app/domain/model/ContentChunker.kt`（200 行，零 import）
 >       `app/src/main/java/io/legado/app/domain/model/TranslationModels.kt`（66 行，`TextChunk`）
-> 采用版：`harmony/entry/src/main/ets/domain/ContentChunker.ets`、`domain/TranslationModels.ets`
+> 采用版：`entry/src/main/ets/domain/ContentChunker.ets`、`domain/TranslationModels.ets`
 > 原始证据：`.refs/chunker-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -38,7 +38,7 @@ probe/                   # 差分探针：gen-corpus*.mjs 生成语料，DiffPro
 ## 4. 复跑
 
 ```bash
-cd harmony/testdata/chunker
+cd testdata/chunker
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
@@ -52,7 +52,7 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-e
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/chunker
+export CASE=testdata/chunker
 cd "$ARKTS_PORT"
 node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
   --out "$CASE" --logs /tmp/legado-testdata-logs --json
@@ -61,7 +61,7 @@ node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
 差分探针（可选，需 kotlinc/JDK 与 Node；会生成约 655 KB 的 `probe/corpus-bmp.txt`）：
 
 ```bash
-cd harmony/testdata/chunker/probe
+cd testdata/chunker/probe
 node gen-corpus.mjs
 node gen-corpus-bmp.mjs
 # 然后用 kotlinc/java 跑 DiffProbe.kt、用 node 跑 diff-probe.ts，比对两侧输出

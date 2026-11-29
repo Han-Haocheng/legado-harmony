@@ -3,7 +3,7 @@
 > 上游：`app/src/main/java/io/legado/app/model/localBook/EpubFile.kt`（433 行，第 179 行 `elements.outerHtml()`）
 >       `app/src/main/java/io/legado/app/model/localBook/LocalBookSemanticHtml.kt`（442 行，`plainText`）
 >       以及 jsoup 1.16.2 的序列化行为（`prettyPrint=true` 的换行/缩进规则）
-> 采用版：`harmony/entry/src/main/ets/service/epub/{BlockNewline,JsoupEntities}.ets`
+> 采用版：`entry/src/main/ets/service/epub/{BlockNewline,JsoupEntities}.ets`
 > 原始证据：`.refs/epub-blocknewline-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -50,7 +50,7 @@ tools/make-subset-golden.mjs# 从全量 golden 重新生成 golden.json + manife
 ## 4. 复跑
 
 ```bash
-cd harmony/testdata/epub-blocknewline
+cd testdata/epub-blocknewline
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json（62 场景）
@@ -74,8 +74,8 @@ PATH=$PWD/tools/bin:$PATH node "$ARKTS_PORT/cli/gen-golden.ts" \
   --out "$CASE/out/golden" --logs "$CASE/logs" --json --report "$CASE/out/golden/report.json"
 
 # 然后裁出可入库子集（golden.json / golden-real-manifest.json）
-node "$REPO/harmony/testdata/epub-blocknewline/tools/make-subset-golden.mjs" \
-  "$CASE/out/golden/golden.json" "$REPO/harmony/testdata/epub-blocknewline"
+node "$REPO/testdata/epub-blocknewline/tools/make-subset-golden.mjs" \
+  "$CASE/out/golden/golden.json" "$REPO/testdata/epub-blocknewline"
 ```
 
 ## 5. 边界与注意事项

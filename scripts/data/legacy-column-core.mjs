@@ -10,7 +10,7 @@
  *
  * 列名来源：
  *  - 上游：app/schemas/io.legado.app.data.AppDatabase/<版本>.json 的 fields[].columnName
- *  - 本端：harmony/entry/src/main/ets/data/AppDatabaseSchema.ets 各表 createSql 的列定义
+ *  - 本端：entry/src/main/ets/data/AppDatabaseSchema.ets 各表 createSql 的列定义
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -18,16 +18,18 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
-/** 仓库根：harmony/scripts/data → ../../.. */
-export const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..');
+/** 仓根（独立仓 2026-11-29 起：scripts/data → ../..） */
+export const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..');
 
-const SCHEMA_JSON = join(REPO_ROOT, 'app', 'schemas', 'io.legado.app.data.AppDatabase', '133.json');
+// 上游 Android 仓是外部依赖：APK2HAP_UPSTREAM_ROOT 定位，绝对路径兜底（见 UPSTREAM.lock）
+const UPSTREAM_ROOT = process.env.APK2HAP_UPSTREAM_ROOT ?? '/mnt/d/Project/legado-with-MD3';
+const SCHEMA_JSON = join(UPSTREAM_ROOT, 'app', 'schemas', 'io.legado.app.data.AppDatabase', '133.json');
 
 const LOCAL_SCHEMA_ETS = join(
-  REPO_ROOT, 'harmony', 'entry', 'src', 'main', 'ets', 'data', 'AppDatabaseSchema.ets');
+  REPO_ROOT, 'entry', 'src', 'main', 'ets', 'data', 'AppDatabaseSchema.ets');
 
 export const GENERATED_ETS = join(
-  REPO_ROOT, 'harmony', 'entry', 'src', 'main', 'ets', 'data', 'LegacyColumnMap.ets');
+  REPO_ROOT, 'entry', 'src', 'main', 'ets', 'data', 'LegacyColumnMap.ets');
 
 /**
  * 8 张 1.0 历史表：upstream 上游 Room 表名，local 本端表名。
@@ -334,6 +336,8 @@ export function renderEts(derived) {
   const lines = [];
   lines.push('/**');
   lines.push(' * 1.0 历史表 ↔ 上游 Room 列名双向映射。');
+  // 下面三条命令与「本端列名」刻意保留旧前缀 harmony/：它们会输出到产品树里的生成物
+  // entry/src/main/ets/data/LegacyColumnMap.ets；改这两处必须同时重生成该文件（产品树本轮不改）。
   lines.push(' *');
   lines.push(' * 本文件由生成器写出，禁止手改：');
   lines.push(' *   node harmony/scripts/data/gen-legacy-column-map.mjs');

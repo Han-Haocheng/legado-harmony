@@ -3,15 +3,15 @@
  * analyze-string-resources.mjs — 上游 Android strings.xml → HarmonyOS string.json。
  *
  * 输入：app/src/main/res/values/*.xml（英文）、values-zh-rCN/*.xml（中文）
- * 输出：harmony/entry/src/main/resources/{base,zh_CN,en_US}/element/string.json
- * 规则（全部经 hvigor 实测确认，详见 harmony/scripts/ui/string-resources.md）：
+ * 输出：entry/src/main/resources/{base,zh_CN,en_US}/element/string.json
+ * 规则（全部经 hvigor 实测确认，详见 scripts/ui/string-resources.md）：
  *   - 资源名：hvigor 限定 [a-zA-Z0-9_]+；上游 4252 个名字全部合规 => 恒等映射，不改名
  *   - 占位符：%N$s / %N$d 在「中英顺序一致且单调」时降为 %s / %d（两种运行期语义都正确）；
  *     顺序不一致的少数 key 保留位置参数并记入 placeholder-report.json
  *   - 空白：非引号值按 aapt 语义折叠空白并去首尾；引号值保留原样
  *   - 转义：CDATA 拆包、XML 实体解码、Android 转义（\' \" \n \t \uXXXX \@ \? \\）还原
  *
- * 用法：node harmony/scripts/ui/analyze-string-resources.mjs [--root <repo>] [--dry-run] [--json]
+ * 用法：node scripts/ui/analyze-string-resources.mjs [--root <repo>] [--dry-run] [--json]
  * 纪律：幂等；保留鸿蒙侧已有的框架字符串（module_desc / EntryAbility_* 等），不删除。
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -173,7 +173,7 @@ function toJsonFile(entries) {
 
 export function runStrings(opts) {
   const root = resolve(opts.root || process.cwd());
-  const resRoot = join(root, 'harmony/entry/src/main/resources');
+  const resRoot = join(root, 'entry/src/main/resources');
   const { en, zh } = loadUpstream(root);
   const plan = planPlaceholders(en, zh);
 

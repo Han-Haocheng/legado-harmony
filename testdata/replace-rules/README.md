@@ -2,7 +2,7 @@
 
 > 上游：`app/src/main/java/io/legado/app/data/entities/ReplaceRule.kt`（119 行）
 > 替换阶段：`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt`（order 排序 / scope / isRegex / 异常兜底）
-> 采用版：`harmony/entry/src/main/ets/model/ReplaceRule.ets`、`harmony/entry/src/main/ets/service/ReplaceRuleEngine.ets`
+> 采用版：`entry/src/main/ets/model/ReplaceRule.ets`、`entry/src/main/ets/service/ReplaceRuleEngine.ets`
 > 原始证据：`.refs/replace-exp/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -49,7 +49,7 @@ src/                 # Kotlin harness：Main.kt（15 场景）+ ReplaceRule.kt�
 `tools/arkts-port`（下称 `$ARKTS_PORT`）。
 
 ```bash
-cd harmony/testdata/replace-rules
+cd testdata/replace-rules
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node replay.ts                                  # -> actual.json
@@ -63,7 +63,7 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden-pages.json --actual ac
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port）：
 
 ```bash
-export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/replace-rules
+export CASE=testdata/replace-rules
 cd "$ARKTS_PORT"
 node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \
   --out "$CASE" --logs /tmp/legado-testdata-logs --json

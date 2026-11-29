@@ -25,14 +25,14 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 # 1. 闭包（一次性，落 .tmp-work/refs）
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/model/ReaderSession.kt \
-  --out /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/reader-session/closure-min \
-  --report /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs/b2/reader-session/closure-report.json --json
+  --out .tmp-work/refs/b2/reader-session/closure-min \
+  --report .tmp-work/refs/b2/reader-session/closure-report.json --json
 
 # 2. case 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/reader-session" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "cases/reader-session" --refs .tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
-node harmony/scripts/gate-harmony-slice.mjs --case reader-session --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node scripts/gate-harmony-slice.mjs --case reader-session --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

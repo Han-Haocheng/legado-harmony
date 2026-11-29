@@ -26,11 +26,11 @@
  * 当别名定义、再在别处按名引用，那一处需要人工确认（当前上游 DAO 里没有这种写法）。
  *
  * 用法：
- *   node harmony/scripts/data/rewrite-dao-sql.mjs --selftest
- *   node harmony/scripts/data/rewrite-dao-sql.mjs "SELECT bookUrl FROM books"
- *   node harmony/scripts/data/rewrite-dao-sql.mjs --file <sql 文件>
- *   node harmony/scripts/data/rewrite-dao-sql.mjs < in.sql
- *   node harmony/scripts/data/rewrite-dao-sql.mjs --verbose "..."   # 命中明细打到 stderr
+ *   node scripts/data/rewrite-dao-sql.mjs --selftest
+ *   node scripts/data/rewrite-dao-sql.mjs "SELECT bookUrl FROM books"
+ *   node scripts/data/rewrite-dao-sql.mjs --file <sql 文件>
+ *   node scripts/data/rewrite-dao-sql.mjs < in.sql
+ *   node scripts/data/rewrite-dao-sql.mjs --verbose "..."   # 命中明细打到 stderr
  *
  * 退出码：0 = 成功；1 = 自测失败 / 列名歧义 / 用法或读文件错误。
  */
@@ -694,7 +694,7 @@ function rewriteText(text, verbose) {
 }
 
 const USAGE =
-  '用法：node harmony/scripts/data/rewrite-dao-sql.mjs [--selftest | --file <path> | <SQL>] [--verbose]';
+  '用法：node scripts/data/rewrite-dao-sql.mjs [--selftest | --file <path> | <SQL>] [--verbose]';
 
 function main(argv) {
   const verbose = argv.includes('--verbose');

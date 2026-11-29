@@ -1,7 +1,9 @@
-# harmony/AGENTS.md
+# AGENTS.md
 
-本文件是 `harmony/` 子树的路径级不变量：进这个目录做任何事之前先读一遍。仓库级约束仍以根
-`AGENTS.md` 为准；本文件只补充这一子树特有的判据与写域，不复述教程。
+本文件是本仓（`legado-harmony`，鸿蒙移植独立仓）的路径级不变量：动手之前先读一遍。
+2026-11-29 起本仓不再是某个父仓的 `harmony/` 子树——仓根即产品树根；上游 Android 源码是外部依赖，
+由 `UPSTREAM.lock` + `APK2HAP_UPSTREAM_ROOT` 定位（见 `README.md`「上游如何 pin 与同步」）。
+用户级全局约束（`~/.dsh/AGENTS.md`）优先于本文件；本文件只补充本仓特有的判据与写域，不复述教程。
 
 ## 1. 资料优先级
 
@@ -9,11 +11,11 @@
 
 1. 用户本次目标、范围与验收条件。
 2. 本文件。
-3. `harmony/docs/PIPELINE.md`（九阶段强制流程 + 9 条硬性规则）与
-   `harmony/docs/s-tier-slice-loop.md`（步 0–14 切片循环 + 5 条铁律）。
-4. `harmony/docs/arkts-three-layer-spec.md`（三层划分与 Q1–Q3 判据）。
-5. `harmony/docs/facts/*.md`（证据页：口径、数字、已知坑）。
-6. 当前源码（`harmony/entry/src/main/ets/**`、`harmony/cases/**` 等）。
+3. `docs/PIPELINE.md`（九阶段强制流程 + 9 条硬性规则）与
+   `docs/s-tier-slice-loop.md`（步 0–14 切片循环 + 5 条铁律）。
+4. `docs/arkts-three-layer-spec.md`（三层划分与 Q1–Q3 判据）。
+5. `docs/facts/*.md`（证据页：口径、数字、已知坑）。
+6. 当前源码（`entry/src/main/ets/**`、`cases/**` 等）。
 
 - facts 页是**带树 sha 与日期的实测快照**，不是实时读数；引用时连 sha、日期、口径一起引用。
 - **文档与源码冲突时先指出差异，不静默改代码**（同根 `AGENTS.md`「资料优先级」）。
@@ -54,7 +56,7 @@
   `Tabs` + `TabContent`、`List` + `ListItem` + `LazyForEach`、`Search`、`bindSheet`、`bindContentCover`、`Swiper`、
   `Grid`、`Refresh`、`GridRow`/`GridCol`、`SideBarContainer`），禁止手拼系统已有版式、禁止自造脚手架壳（spec §1 第二层）。
 - 偏差分三类（A 故意不复制上游 bug / B 照抄上游 bug / C 平台替身），登记在
-  `harmony/docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷」
+  `docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷」
   「环境与工具链」两个单列节——改前先读骨架，不要整文件重写）。C 类必须写清「替身可证范围」与
   「替身失效范围」，且**不得把替身行为写成上游语义**。
 
@@ -116,26 +118,26 @@
 
 ## 5. 写域与 git
 
-- 切片只写两处：`harmony/cases/<id>/` 与 `.refs/<lane>/<id>/`（s-tier 铁律 2）。
-- 禁碰：`harmony/`（产品树，接入由 Lead 统一做）、别人的 case、全局 CLI 的安装目录
+- 切片只写两处：`cases/<id>/` 与 `.refs/<lane>/<id>/`（s-tier 铁律 2）。
+- 禁碰：产品树（`entry/`、`cmp/`、`kmp/`、`AppScope/`；接入由 Lead 统一做）、别人的 case、全局 CLI 的安装目录
   （`~/.local/lib/node_modules/apk2hap-cli/`，工具的源码与规则都不归本仓管）、任何 `.ets` / `.kt` 工具源码。
 - 不改 `.agents/flow`、`.agents/decisions`、`.agents/gates` 等台账。
 - **禁止 git 写**（add/commit/push/checkout 全禁），只改工作区；提交由 Lead 统一做。
 - 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc（s-tier 铁律 4）。
 - 共享桩 `cases/_shared-stubs/` 按子目录分写域，**永远不要**用 `--src cases/_shared-stubs` 整目录；
   根 `README.md` 由 Lead 收口，代理不改。
-- **证据真身入库在 `harmony/cases/`**（随 harmony 子树受版本控制），切片写域就是 `harmony/cases/<id>/`。
-  `apk2hap case --case cases/<id>`（cwd=`harmony/`）与 `node cases/<id>/prepare.mjs` 的用法不变。
+- **证据真身入库在 `cases/`**（随本仓受版本控制），切片写域就是 `cases/<id>/`。
+  `apk2hap case --case cases/<id>`（cwd=仓根）与 `node cases/<id>/prepare.mjs` 的用法不变。
 - 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0，见 §8），仓内没有工具副本；`.agents` 下只有指向
-  `harmony/agents/**` 的符号链接。新克隆 / 新工作树执行一次 `bash harmony/scripts/link-worktree.sh` 重建全部链接。
+  `agents/**` 的符号链接。新克隆 / 新工作树执行一次 `bash scripts/link-worktree.sh` 重建全部链接。
 
 ## 6. 文档更新义务
 
-- 每批切片并入 `harmony/entry/src/main/ets` 之后重算 `facts/conversion-progress.md`
-  （`bash harmony/docs/facts/conversion-progress.repro.sh`），并更新该页的 sha、日期与期望首行。
+- 每批切片并入 `entry/src/main/ets` 之后重算 `facts/conversion-progress.md`
+  （`bash docs/facts/conversion-progress.repro.sh`），并更新该页的 sha、日期与期望首行。
 - 口径变化（判据、闸门、失败回退）必须**同时**改 `PIPELINE.md` 与 `arkts-three-layer-spec.md`，
   再改引用它们的 `s-tier-slice-loop.md`；只改一处等于制造两份互相矛盾的规格。
-- 新证据落 `harmony/docs/facts/<主题>.md`，必须带树 sha、日期、状态（实测/推测）、命令、数字与原始输出位置。
+- 新证据落 `docs/facts/<主题>.md`，必须带树 sha、日期、状态（实测/推测）、命令、数字与原始输出位置。
 - 没有数字的「已完成」不验收（PIPELINE 硬性规则 9）。
 
 ## 7. 环境与已知坑
@@ -165,7 +167,7 @@
     在 `ohos7` 上直接 `git commit` 时**拒绝提交**；识别到 `MERGE_HEAD`（合并提交）时放行。
   - **唯一例外**：用户明确指示，或为修这条规则本身，可用 `GIT_ALLOW_OHOS7_COMMIT=1 git commit …` 覆盖，
     且必须在提交信息里写明覆盖原因。
-  - 新克隆/新工作树第一件事：`bash harmony/scripts/install-git-hooks.sh`（`harmony/scripts/link-worktree.sh` 已可一并调用）。
+  - 新克隆/新工作树第一件事：`bash scripts/install-git-hooks.sh`（`scripts/link-worktree.sh` 已可一并调用）。
   - **历史遗留**：2026-11-28 当天数十笔提交曾直接落在本地 `ohos7`（该分支无 upstream、未推送）；
     如需还原为纯集成基线，可把这些提交移到 feat 分支后 reset，属可选整理，不阻塞推进。
 - 每个功能一条分支：`harmony/feat-<domain>`（如 `feat-ui-nav`、`feat-data-book`、`feat-readaloud`），从 `ohos7` 拉出；
@@ -174,7 +176,7 @@
   与 `flow gate run harmony-slice`（切片 case.ts 全 PASS、adapt 残留 0）。两个门禁的 `phase` 已从 `commit` 改为 `release`，
   **提交时不再触发**；提交被 hvigor 构建挡住的问题由此消失。
 - 合并后按 §6 重算 `facts/conversion-progress.md`，并在台账记一笔 branch → ohos7 的合并与门禁数字。
-- **里程碑与退出判据见 `harmony/docs/milestones.md`**：M0–M5 的范围、规模、退出判据（含可复算命令）与收口四步。功能分支按里程碑切；**验收只看 case + 点检，不看配对率**。
+- **里程碑与退出判据见 `docs/milestones.md`**：M0–M5 的范围、规模、退出判据（含可复算命令）与收口四步。功能分支按里程碑切；**验收只看 case + 点检，不看配对率**。
 - **验证预算（2026-11-28 定，用户反馈「时间浪费在分析与反复验证上」）**：
   - 一个功能分支**只在合并前验证一次**：一次 `assembleHap` + 一次 `arktsErrors` + 一次真机/模拟器点检。分支内不再逐提交验证、不再逐切片六道复核。
   - 切片复核**改抽样**（约 10%），其余只跑 `case.ts` 单条自验；禁止对已复核过的 case 重复复核。
@@ -190,22 +192,23 @@
 
 ## 8. 工作根布局（2026-11-28 定）
 
-约定：**只改 `harmony/`，仓库其余跟踪内容必须与 `origin/main` 一致**。
+约定：**本仓全部内容都是移植面**；上游 Android 源码不在本仓内（由 `UPSTREAM.lock` pin），
+因此不存在「与父仓 `origin/main` 逐字一致」这条约束。
 
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
-| 产品代码 | `harmony/entry/`、`harmony/cmp/`、`harmony/kmp/` | — |
-| 切片语料 | `harmony/cases/`（28 条 + 5 个夹具） | —（真身即入库路径，无软链） |
-| 门禁注册 | `harmony/agents/gates/*.json` | `.agents/gates/*.json` |
-| 移植技能 | `harmony/agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
-| 门禁脚本 | `harmony/scripts/` | — |
+| 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
+| 切片语料 | `cases/`（28 条 + 5 个夹具） | —（真身即入库路径，无软链） |
+| 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
+| 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
+| 门禁脚本 | `scripts/` | — |
 | apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.0，32 子命令） | —（无工具副本、无 shim） |
-| 证据 scratch | `.refs/`（本地，不入库） | — |
+| 冷 refs 证据 | `refs/`（**入库**，427 文件 / 3.7 MB） | `.tmp-work/refs`（热 refs，本地不入库） |
 
-- 本地链接全部登记在 `.git/info/exclude`（不进版本库）；`.gitignore` 保持 `origin/main` 原样，**不要**再往里加
-  本机专属规则。
-- 入库前核对：`git diff --name-only origin/main -- . ':!harmony'` **必须为空**；`git status --porcelain` 里
-  不应出现 `harmony/` 之外的条目。
+- `.agents/`（本地兼容链接）、`.tmp-work/`、`out/`、`oh_modules/`、`build/`、`.cxx/`、`.ohos-tools/` 由本仓自己的
+  `.gitignore` 忽略；`refs/` **故意不被忽略**（入仓证据，见 §4.1）。
+- 入库前核对：`git status --porcelain` 只应包含本次任务的条目；改过的 `.mjs` 需 `node --check` 通过，
+  且至少一条切片 case（`node scripts/gate-harmony-slice.mjs --case <id> --json`）自验 PASS。
 - apk2hap 是外部项目（MIT，Han-Haocheng/apk2hap）：本仓**不再 vendor、也不放本地副本**；按全局 CLI 安装
   （`npm i -g apk2hap-cli`，入口 `~/.local/bin/apk2hap`）。门禁脚本解析顺序：`APK2HAP_BIN` →
   `$HOME/.local/bin/apk2hap` → `PATH`，都找不到就显式报错退出。

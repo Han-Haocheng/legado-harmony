@@ -73,7 +73,7 @@ entry 产物 sha256 `b77fc2ab9653a4e850ad87bd56c14df7aacf749bf7f23367e94539ae6c7
 > 07 的 134 与设备实测 `kourindou.pdf → 共 1334 章` **不是同一个数**：设备那个 1334 是
 > `ImportService` 缺 PDF 分支、PDF 被当 TXT 按行切的错误结果（见 §5）。本切片复现的是上游**正确**分章。
 
-## 4. 复现与复算命令（cwd = `harmony/`）
+## 4. 复现与复算命令（cwd = 仓根）
 
 ```bash
 node cases/pdf-book-parser/prepare.mjs                     # 校验 5 块 sha256，重建闭包（改块 sha → rc=2）
@@ -113,7 +113,7 @@ node cases/pdf-book-parser/pagecount-oracle.mjs
 ——桩声明为非空，`?.let` 是上游原文，没有为消警告去改原文。`prepare.mjs` 里有一条守卫：entry 中一旦出现
 `override ` 就 `fail`，防止有人把父类继承又加回来而偷偷扩大闭包。
 
-**与诊断的关系**（`harmony/.tmp-work/t2/book-parse-diagnosis.md`）：设备缺陷 #1「PDF 显示 1334 章、无简介」的
+**与诊断的关系**（`.tmp-work/t2/book-parse-diagnosis.md`）：设备缺陷 #1「PDF 显示 1334 章、无简介」的
 三重根因之一是 `entry/src/main/ets/service/ImportService.ets:234-235` 的 `parseChaptersFor` 里**没有
 `isPdf` 分支**，PDF 落到 `TxtBookParser` 的按行切章。本切片提供的正是该分支缺的那份能力：以 `pageCount`
 驱动的 `ceil(pageCount/10)` 分章 + `分段_i`/`pdf_i` 字段 + `<img>` 正文块 + `upBookInfo` 的

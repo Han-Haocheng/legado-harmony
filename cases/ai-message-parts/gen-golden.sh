@@ -16,7 +16,7 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 REFS="$1"
-# pwd -P：cases/ 是指向 harmony/cases 的符号链接，必须取物理路径再上溯仓库根
+# pwd -P：取物理路径再上溯仓根（独立仓后 cases/ 已是实体目录，保留 pwd -P 以兼容旧工作副本）
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 REPO_ROOT="$(cd "$HERE/../../.." && pwd)"
 OUT_ROOT="$REPO_ROOT/harmony"

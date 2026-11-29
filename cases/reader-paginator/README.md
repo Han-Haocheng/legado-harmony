@@ -9,7 +9,7 @@
 
 ## 范围
 
-- 判层：第三层（渲染核心，Q1「算位置」）→ 逐行 1:1，不接受组件重建。判据见 `harmony/docs/arkts-three-layer-spec.md` §1/§2。
+- 判层：第三层（渲染核心，Q1「算位置」）→ 逐行 1:1，不接受组件重建。判据见 `docs/arkts-three-layer-spec.md` §1/§2。
 - 侦察实测（`extract-closure --root <repo>/app --entry .../layout/ReaderPaginator.kt`）：`closureMode=minimal`、`files=7`、
   `effectiveIncludeLoc=2014`、`unresolved=2`（全 `kind=external`：`kotlin.math.max` / `kotlin.math.roundToInt`）、`manualExtractions=2`；
   闭包内无 `tools/` 路径，不需要 3b 去污染。
@@ -131,7 +131,7 @@
 
 ## 复现
 
-工具为**全局 CLI**（`apk2hap-cli@0.2.0`，入口 `$HOME/.local/bin/apk2hap`；**仓内已无 `harmony/tools/apk2hap` 副本**），`<refs>` 换成可写的 refs 根
+工具为**全局 CLI**（`apk2hap-cli@0.2.0`，入口 `$HOME/.local/bin/apk2hap`；**仓内已无 `tools/apk2hap` 副本**），`<refs>` 换成可写的 refs 根
 （**空目录即可**，prepare 会自举闭包）。外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）：
 
 ```bash
@@ -164,16 +164,16 @@ node --experimental-strip-types cases/reader-paginator/src/replay.ts > out/case/
 #    期望 exit 0、residuals=0
 
 # 4) 切片自验（5 stage）
-"$APK2HAP_BIN" case --case "<repo>/harmony/cases/reader-paginator" --refs <refs> --json
+"$APK2HAP_BIN" case --case "<repo>/cases/reader-paginator" --refs <refs> --json
 #    期望 pass=true、counts.fail=0、counts.skip=0
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
-一道门禁：`node harmony/scripts/gate-harmony-slice.mjs --case reader-paginator --refs <refs> --json`（rc=0、三阶段 PASS）。
+一道门禁：`node scripts/gate-harmony-slice.mjs --case reader-paginator --refs <refs> --json`（rc=0、三阶段 PASS）。
 
 ## 口径备忘（别混用）
 
-- **结构覆盖率**与**等价覆盖率**是两个数，见 `harmony/AGENTS.md` §4.3；本页只谈等价（golden + verify-fidelity）。
+- **结构覆盖率**与**等价覆盖率**是两个数，见 `AGENTS.md` §4.3；本页只谈等价（golden + verify-fidelity）。
 - 本 case 的 `src/store.ts` 比上游分页器（1075 行）长，差额来自显式类型标注、`F(...)` 单精度包装，
   以及把 `ReaderPage.kt` 的模型与几何辅助并入同一文件——**不是**新增语义。

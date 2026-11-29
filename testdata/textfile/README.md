@@ -2,7 +2,7 @@
 
 > 上游：`app/src/main/java/io/legado/app/model/localBook/TextFile.kt`（519 行，含分章 / 内容读取 / 缓冲区换载）
 >       `app/src/main/java/io/legado/app/model/localBook/TxtTocRuleSelector.kt`（66 行）
-> 采用版：`harmony/entry/src/main/ets/service/localBook/{TextFile,Models,Utils,TxtTocRuleSelector,Charsets}.ets`
+> 采用版：`entry/src/main/ets/service/localBook/{TextFile,Models,Utils,TxtTocRuleSelector,Charsets}.ets`
 > 原始证据：`.refs/textfile-case/`（未入库；根 `.gitignore` 的 `.*/` 规则排除）
 
 ## 1. 门禁口径
@@ -39,7 +39,7 @@ data/gen-data.mjs# 生成 11 个 TXT 语料（约 1.1 MB，不入库）
 复跑前先生成语料（golden 是对着这批语料生成的）：
 
 ```bash
-cd harmony/testdata/textfile
+cd testdata/textfile
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
 
 node data/gen-data.mjs                          # 生成 data/*.txt（gitignore 已排除）
@@ -54,7 +54,7 @@ node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual-e
 重新生成 golden（可选，需 JDK 21 + kotlinc + arkts-port；先跑一次 `node data/gen-data.mjs`）：
 
 ```bash
-export CASE=/mnt/d/Project/legado-with-MD3/harmony/testdata/textfile
+export CASE=testdata/textfile
 cd "$CASE" && node data/gen-data.mjs
 cd "$ARKTS_PORT"
 node cli/gen-golden.ts --lang jvm --src "$CASE/src" --main "$CASE/src/Main.kt" \

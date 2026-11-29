@@ -46,14 +46,14 @@ tar xzf @ohos/hvigor-ohos-plugin-6.26.9.tgz -C node_modules/@ohos/hvigor-ohos-pl
 ## 4. 依赖安装
 
 `entry/oh-package.json5` 声明了 11 个 ohpm 依赖（书源规则引擎用的 CSS 选择器 / HTML DOM 栈）。依赖目录
-`entry/oh_modules` 被 `harmony/.gitignore` 里的 `**/oh_modules` 忽略、**不入库**，所以全新 checkout
+`entry/oh_modules` 被 `.gitignore` 里的 `**/oh_modules` 忽略、**不入库**，所以全新 checkout
 在构建前必须先装依赖。
 
 本机没有 ohpm CLI 时，用脚本代替 `ohpm install`：
 
 ```bash
-bash harmony/scripts/setup-deps.sh          # 首次安装或补装；已装且版本一致则跳过
-bash harmony/scripts/setup-deps.sh --force  # 忽略已装目录与 HAR 缓存，全部重装
+bash scripts/setup-deps.sh          # 首次安装或补装；已装且版本一致则跳过
+bash scripts/setup-deps.sh --force  # 忽略已装目录与 HAR 缓存，全部重装
 ```
 
 脚本流程：
@@ -86,8 +86,8 @@ README、多份构建产物），提交进仓库只会带来噪声 diff，而公
 首次构建、或删过 `entry/oh_modules` 之后，先执行 §4 的依赖安装。
 
 ```bash
-harmony/scripts/build.sh          # debug
-harmony/scripts/build.sh release  # release
+scripts/build.sh          # debug
+scripts/build.sh release  # release
 ```
 
 脚本等价于：
@@ -101,7 +101,7 @@ node <repo>/.ohos-tools/node_modules/@ohos/hvigor/bin/hvigor.js \
   --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
 ```
 
-产物：`harmony/entry/build/default/outputs/default/entry-default-unsigned.hap`
+产物：`entry/build/default/outputs/default/entry-default-unsigned.hap`
 
 ## 6. 签名
 
@@ -117,7 +117,7 @@ node <repo>/.ohos-tools/node_modules/@ohos/hvigor/bin/hvigor.js \
 | `00308018 SDK management mode has changed` | SDK 组件没放在 `<version>/` 子目录 | 见 §2 目录结构 |
 | `00306042 Specification Limit Violation` | API ≥ 26 的 SDK 版本号必须写成字符串 | `compileSdkVersion: "26.0.0"` |
 | `00303060` syscap 交集为空 | `deviceTypes` 写了 `phone` | OpenHarmony SDK 只认 `default/tablet/2in1/tv/wearable/liteWearable` |
-| `Failed to resolve OhmUrl ... imported by ...` | 依赖包只有 `package.json`、缺 `oh-package.json5`，hvigor 不收录 | `bash harmony/scripts/setup-deps.sh --force` 重装（见 §4） |
+| `Failed to resolve OhmUrl ... imported by ...` | 依赖包只有 `package.json`、缺 `oh-package.json5`，hvigor 不收录 | `bash scripts/setup-deps.sh --force` 重装（见 §4） |
 
 ## 本地签名（自动化）
 

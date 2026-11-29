@@ -43,9 +43,9 @@ SQL 只做三元组等值过滤 → `dev1+书1+a1` 命中 id1、id2（id3 设备
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd /mnt/d/Project/legado-with-MD3/harmony
-node cases/read-record-repository-dao-stub/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/read-record-repository-dao-stub" --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
-node harmony/scripts/gate-harmony-slice.mjs --case read-record-repository-dao-stub --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node cases/read-record-repository-dao-stub/prepare.mjs --refs .tmp-work/refs
+"$APK2HAP_BIN" case --case "cases/read-record-repository-dao-stub" --refs .tmp-work/refs --json
+node scripts/gate-harmony-slice.mjs --case read-record-repository-dao-stub --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
 ## 未建模方法（约束 B 的第 ① 种处理：分支排除 + 转写面声明）
@@ -64,7 +64,7 @@ node harmony/scripts/gate-harmony-slice.mjs --case read-record-repository-dao-st
 
 ## 共享桩版本（7/8 复用时按这里对齐，避免三份分叉）
 
-本 case 闭包里的桩是**构建期副本**，唯一来源是 `harmony/cases/_shared-stubs/`。7/8 的 `prepare.mjs` 应当从**同一来源目录**复制，
+本 case 闭包里的桩是**构建期副本**，唯一来源是 `cases/_shared-stubs/`。7/8 的 `prepare.mjs` 应当从**同一来源目录**复制，
 而不是从本 case 的闭包再复制一次（否则会变成「副本的副本」，三份分叉）：
 
 | 桩 | 来源（唯一真身） | sha256 |

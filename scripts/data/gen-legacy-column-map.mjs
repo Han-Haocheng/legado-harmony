@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * 生成 1.0 历史表 ↔ 上游列名双向映射：
- *   harmony/entry/src/main/ets/data/LegacyColumnMap.ets
+ *   entry/src/main/ets/data/LegacyColumnMap.ets
  *
  * 用法：
- *   node harmony/scripts/data/gen-legacy-column-map.mjs           # 生成/覆盖
- *   node harmony/scripts/data/gen-legacy-column-map.mjs --check   # 只比对，不写文件
+ *   node scripts/data/gen-legacy-column-map.mjs           # 生成/覆盖
+ *   node scripts/data/gen-legacy-column-map.mjs --check   # 只比对，不写文件
  *
  * 推导口径见 legacy-column-core.mjs；未映射数不为 0 时直接失败，不写出半成品。
  */
@@ -14,7 +14,7 @@ import { relative } from 'node:path';
 
 import { REPO_ROOT, GENERATED_ETS, derive, renderEts } from './legacy-column-core.mjs';
 
-const USAGE = '用法：node harmony/scripts/data/gen-legacy-column-map.mjs [--check]';
+const USAGE = '用法：node scripts/data/gen-legacy-column-map.mjs [--check]';
 
 function padEnd(text, width) {
   return text.length >= width ? text : text + ' '.repeat(width - text.length);

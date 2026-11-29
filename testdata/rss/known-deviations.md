@@ -11,7 +11,7 @@
   c=https://example.com/list      # URL(URL("https://example.com/list"), " ")
   ```
 
-- 本端 `harmony/entry/src/main/ets/service/source/engine/Utils.ets` 的 `resolveUrl`：相对地址为空时按
+- 本端 `entry/src/main/ets/service/source/engine/Utils.ets` 的 `resolveUrl`：相对地址为空时按
   「取 base 目录 + 空 path」处理，返回 `https://example.com/`（丢掉了 base 的路径段）。
 - 影响面：任何 `getString(..., isUrl=true)` / `getString(ruleList, isUrl=true)` 的空结果（RSS 的 `ruleLink`
   取不到时 `rssArticle.link` 应为源地址，实际变成源地址的 origin；书源链路的规则型 URL 有同样风险）。

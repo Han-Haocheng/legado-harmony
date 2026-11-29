@@ -156,9 +156,11 @@ node scripts/gate-harmony-slice.mjs --changed --files "$(cat /tmp/upstream-files
 
 ## 已知遗留
 
-- `docs/`、`AGENTS.md` 正文仍大量按旧路径（`harmony/...`）书写；本批只改可执行脚本与门禁注册，
-  文档口径统一留作后续单独一批（不改会误导，但改动面远大于本批）。
-- `scripts/data/*`、`scripts/ui/*` 仍按旧路径解析（`harmony/entry/...`、父仓 `app/schemas/...`），
-  未纳入本批，属已知未迁移项。
+- `docs/facts/**` **故意保留**旧路径与旧数字：它们是切分之前的实测快照，改了就等于篡改历史；
+  该目录 `README.md` 顶部有统一前置说明。
+- `docs/known-deviations.md`、`docs/TRANSLATION-AUDIT.md`、`docs/kmp-cmp-pilot-prep.md` 属记录型页面，
+  其中的 `harmony/...` 引用同属快照，未改。
+- 产品树（`entry/**`）里的注释仍按旧路径书写；其中 `entry/src/main/ets/data/LegacyColumnMap.ets` 是
+  `scripts/data` 的生成物，改注释必须连生成器与生成物一起重写，留给后续单独一批。
 - 3 个非切片 case（`js-ts`、`js-ts-yoga`、`legado`）的 `upstream.paths` 里 3 条指向已不存在的
   `.refs/...` 与父仓外的 `/mnt/d/Project/dsh-TUI/...`，父仓里本来也不存在，未修。

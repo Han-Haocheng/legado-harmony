@@ -8,7 +8,7 @@
  *  3) 例外表每一条都真的命中某列（登记了却没用到 = 静默失效）；
  *  4) 生成物 LegacyColumnMap.ets 存在且与当前推导逐字节一致（防止改了 schema 忘记重跑）。
  *
- * 用法：node harmony/scripts/data/check-legacy-column-map.mjs
+ * 用法：node scripts/data/check-legacy-column-map.mjs
  * 退出码：0 = 全部通过；1 = 有未映射/映射异常/生成物过期。
  */
 import { readFileSync } from 'node:fs';

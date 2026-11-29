@@ -1,7 +1,7 @@
 # cases 登记册（apk2hap 已完成的 S 档切片）
 
 > 本文件由案例产物与实测命令生成，**只读登记**：数字均来自 `cases/<id>/case.json`、`golden.json`、`README.md`
-> 与 `apk2hap case --case <abs>/harmony/cases/<id> --refs <abs>/.tmp-work/refs --json` 的实际输出，不含估算。
+> 与 `apk2hap case --case <abs>/cases/<id> --refs <abs>/.tmp-work/refs --json` 的实际输出，不含估算。
 > **工具形态（2026-11-28）**：apk2hap 已是全局 CLI（`~/.local/bin/apk2hap`，仓内无副本）；外部语料需
 > `APK2HAP_CODE_ROOT` 指向自造数据根，见 `docs/facts/apk2hap-tool-feedback.md` P0-1。
 > 采集：2026-11-23（首版）；**重算：2026-11-29 全量复核到 53 条**（同日并入 `epub-book-info`，提交 `d06852de7`）——按 `prepare.mjs` 枚举切片、逐份重读
@@ -89,7 +89,7 @@
 > **2026-11-29 全量重算到 53 条**：口径 = `cases/<id>/` 下同时有 `prepare.mjs`、`case.json`、`golden.json` 的目录；
 > `_shared-stubs/`、`js-ts`、`js-ts-yoga`、`legado` 与夹具目录不计入。含 `prepare.mjs` 的目录 **53** 个，全部计入本表。
 > `cases/*/case.json` 现 **56** 个，比表多的是非 JVM 案例（`js-ts` / `js-ts-yoga` / `legado`）；
-> 工具 `case --list` 默认只列 31 条，加 `--cases-dir <repo>/harmony/cases` 才全量枚举，本表口径不依赖它。
+> 工具 `case --list` 默认只列 31 条，加 `--cases-dir <repo>/cases` 才全量枚举，本表口径不依赖它。
 
 | 指标 | 值 | 来源 |
 |---|---|---|
@@ -110,11 +110,11 @@
 ```bash
 cd <repo>/harmony
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
-"$APK2HAP_BIN" case --case "<repo>/harmony/cases/<id>" --refs "<repo>/harmony/.tmp-work/refs" --timeout 180000 --json
+"$APK2HAP_BIN" case --case "<repo>/cases/<id>" --refs "<repo>/.tmp-work/refs" --timeout 180000 --json
 ```
 
-> **refs 是可再生 scratch，不入库**：热路径是 `<repo>/harmony/.tmp-work/refs`（本机即
-> `/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs`，可写）；仓库根 `/.refs` 已清到只剩 `m1/`
+> **refs 是可再生 scratch，不入库**：热路径是 `<repo>/.tmp-work/refs`（本机即
+> `.tmp-work/refs`，可写）；仓库根 `/.refs` 已清到只剩 `m1/`
 > 闭包，**只读、不要当写目标**。本文件与各 case README 的命令一律指向热路径。
 
 实测汇总（2026-11-23 批次）：26 条 case.ts 退出码全为 0，counts 全为 `{fail:0, warn:0, skip:0}`（23 条 `pass=5`、3 条 `pass=6`）。

@@ -1,6 +1,6 @@
-# harmony/testdata — 翻译门禁证据索引
+# testdata — 翻译门禁证据索引
 
-> 背景：`harmony/docs/TRANSLATION-AUDIT.md` §8.1 指出，翻译门禁的 golden 与重放脚本原本只在 `.refs/`
+> 背景：`docs/TRANSLATION-AUDIT.md` §8.1 指出，翻译门禁的 golden 与重放脚本原本只在 `.refs/`
 > （被根 `.gitignore` 的 `.*/` 规则排除），生成器 `tools/arkts-port` 已随仓库提供；
 > harmony 没有 `ohosTest`，新克隆无法复跑任何门禁。本目录把 10 个 case 的 golden + 重放脚本 +
 > 必要实现/小语料裁剪入库，保证「golden -> 重放 -> verify-fidelity」这条链可在新克隆上执行。
@@ -22,7 +22,7 @@
 | [`reader-pagination/`](reader-pagination/README.md) | `feature/reader/core/layout/ReaderPaginator.kt`（1,075 行） | 16 场景 / 62 页 | **100%（62/62 页，16/16 场景）**；镜像由生产 `.ets` 生成且有漂移检查 | `feature/reader/core/**`（22 文件） |
 | [`rss/`](rss/README.md) | `model/rss/{Rss,RssParserByRule,RssParserDefault}.kt`（440）+ `data/entities/Rss*.kt`（约 440）+ `help/source/RssSourceExtensions.kt`（57） | 20 场景 / 342 页，152 KB | **100%（342/342，20/20）** | `model/rss/*.ets`（8）、`data/entities/Rss*.ets`（5）、`ui/rss/**` |
 
-等级来源：`harmony/docs/TRANSLATION-AUDIT.md` §7.1。A = 有 golden、有保真数字、采用版与门禁产物可复核一致；
+等级来源：`docs/TRANSLATION-AUDIT.md` §7.1。A = 有 golden、有保真数字、采用版与门禁产物可复核一致；
 B = golden 存在但采用版有已知差异；C = 无有效 golden。
 
 ## 2. 复跑前置
@@ -34,17 +34,17 @@ B = golden 存在但采用版有已知差异；C = 无有效 golden。
 
 ```bash
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"
-cd harmony/testdata/<module>
+cd testdata/<module>
 node replay.ts
 node "$ARKTS_PORT/cli/verify-fidelity.ts" --golden golden.json --actual actual.json
 ```
 
-- `actual*.json` 是重放产物，可随时再生成，已被 `harmony/testdata/.gitignore` 排除。
+- `actual*.json` 是重放产物，可随时再生成，已被 `testdata/.gitignore` 排除。
 
 ## 3. 目录约定
 
 ```
-harmony/testdata/
+testdata/
 ├── README.md                 # 本索引
 ├── package.json              # {"type":"module"}，让 Node 按 ESM 解析 .ts/.mjs 重放脚本
 ├── .gitignore                # 只排除重放产物与生成的 TXT 语料
@@ -77,15 +77,15 @@ harmony/testdata/
 ## 5. `.gitignore` 与可入库性
 
 ```bash
-git check-ignore -v harmony/testdata/README.md harmony/testdata/textfile/golden.json \
-  harmony/testdata/epub-blocknewline/corpus/synth/s01_blocks.xhtml
+git check-ignore -v testdata/README.md testdata/textfile/golden.json \
+  testdata/epub-blocknewline/corpus/synth/s01_blocks.xhtml
 # 无输出，exit 1 -> 没有被忽略
 
 git check-ignore -v .refs/textfile-case/golden.json
 # .gitignore:33:\.*/   .refs/textfile-case/golden.json   -> 仍按原设计被忽略
 ```
 
-`harmony/testdata/.gitignore` 只排除两类可再生产物：`actual*.json`、`textfile/data/*.txt`，
+`testdata/.gitignore` 只排除两类可再生产物：`actual*.json`、`textfile/data/*.txt`，
 不影响 golden/replay/README/源码入库。
 
 ## 6. 已知缺口（诚实清单）

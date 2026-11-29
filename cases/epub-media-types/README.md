@@ -52,7 +52,7 @@
 但**只有被 `MediaTypes` 真正消费的声明全部转写**，`StringUtil.java` 按步 11b 做**闭包子集转写**：
 
 > **产品归属（Lead 2026-11-28 第二次裁定，取代上一条）**：本条实现**已成为产品唯一真源**——
-> `harmony/entry/src/main/ets/lib/epublib/MediaTypes.ets` 与 `src/store-only/mediaTypes.ts` **逐字节相同**
+> `entry/src/main/ets/lib/epublib/MediaTypes.ets` 与 `src/store-only/mediaTypes.ts` **逐字节相同**
 > （sha256 `47a16214…`、`diff -q` 无差异）；`EpubBookAssembler.ets` 的内联 20 项表与内联 `determineMediaType` 已删除，
 > 改调 `MediaTypes.getMediaTypeByName` / `MediaTypes.determineMediaType`。`lib/epublib/Epublib.ets` 的窄 `MediaType`
 > （只有 name/defaultExtension、`toString()` 恒为 string）**保留并加注来源**，因为它被 `EpubFile.ets:102` 的
@@ -152,12 +152,12 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，�
 cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "/mnt/d/Project/legado-with-MD3/harmony/cases/epub-media-types" \
-  --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --timeout 180000 --json
+"$APK2HAP_BIN" case --case "cases/epub-media-types" \
+  --refs .tmp-work/refs --timeout 180000 --json
 # 期望：pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
 # 单步
-node cases/epub-media-types/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs
+node cases/epub-media-types/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" gen-golden --lang jvm \
   --src <refs>/epub-media-types/closure --main <refs>/epub-media-types/closure/Main.java \
   --out out/case/epub-media-types/golden --json
@@ -168,8 +168,8 @@ node --experimental-strip-types cases/epub-media-types/src/replay.ts > out/case/
   --out out/case/epub-media-types/ets --ets --report out/case/epub-media-types/logs/adapt-report.json --fail-on-residual
 
 # 切片门禁（仓库根执行）
-node harmony/scripts/gate-harmony-slice.mjs --case epub-media-types \
-  --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs --json
+node scripts/gate-harmony-slice.mjs --case epub-media-types \
+  --refs .tmp-work/refs --json
 ```
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。

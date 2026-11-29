@@ -1,6 +1,6 @@
 # ui/book/read 移植拆解方案（只做结构，不含实现）
 
-- 对象：上游 `app/src/main/java/io/legado/app/ui/book/read/**`（116 文件 / 44,735 行，本端 `harmony/entry/src/main/ets/ui/book/read/` 目前**空目录**）
+- 对象：上游 `app/src/main/java/io/legado/app/ui/book/read/**`（116 文件 / 44,735 行，本端 `entry/src/main/ets/ui/book/read/` 目前**空目录**）
 - 结论先行：**不能只按 44,735 行拆**。真正的渲染核心不在这个包里，在 `feature/reader/**`（100 文件 / 18,617 行）。
   本端已有一个 1.0 阅读器（约 12,700 行），其中**分页算法是真移植、绘制层是另一种实现**。
 - 本文数字均为实测（`wc -l` / 目录统计），不含工期估算。
@@ -176,7 +176,7 @@ B（渲染核心）
 
 | 批 | 范围 | 产出 | 验证手段 |
 | --- | --- | --- | --- |
-| **B0** ✅ | 固化分页差分夹具（**不含 pageestimate**；必须固定 layout 输入） | 已落地：`harmony/testdata/reader-pagination/`（16 场景/62 页 + layout.json 输入锁 + ts/ 漂移检查 + `run-gate.mjs`） | **62/62 页、16/16 场景、100%**；改生产分页器不重生镜像会红；改夹具 signature 不符会拦 |
+| **B0** ✅ | 固化分页差分夹具（**不含 pageestimate**；必须固定 layout 输入） | 已落地：`testdata/reader-pagination/`（16 场景/62 页 + layout.json 输入锁 + ts/ 漂移检查 + `run-gate.mjs`） | **62/62 页、16/16 场景、100%**；改生产分页器不重生镜像会红；改夹具 signature 不符会拦 |
 | **B1** | C 组骨架：Contract/Intent/Effect/State 枚举 + 三个 bus，先不接 UI | `ui/book/read/` 下的 `ReadBookContract.ets`/`ReadBookViewModel.ets` 空实现 | 与上游 Contract 枚举逐项对照表（名称/字段/默认值）；状态机单测 |
 | **B2** | D 组高频面板迁入 `ui/book/read/sheet/` | 设置/目录/书签/划线/搜索 五块 | 与 `view/SettingsSheet` 等逐项行为对比（人工 + 现有 golden） |
 | **B3** | A 组框架：ReadBookScreen 容器 + 菜单栏 primitives（第 3 层 580 行）+ 顶/底菜单栏 | 菜单能开关、按钮能派发 Intent | 真机：菜单打开/关闭/动作触发 |
