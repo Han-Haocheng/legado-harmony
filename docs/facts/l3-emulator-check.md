@@ -141,7 +141,7 @@ install 原始返回：`[Info]App install path:…/io.legato.kazusa-signed.hap m
 
 ## 9. 附：2026-11-29 晚 L3 真机点检（模拟器在线，三档结论）
 
-- 树 sha：`harmony/feat-m1 @ b0f07de4e`；该树已并入 `harmony/ohos7 @ ec514b4f9`（两 ref 树同为 `180906ac…`，逐字节相同）。
+- 代码快照：`harmony/feat-m1 @ b0f07de4e`；`harmony/ohos7` 已自 `f4b00a7f0` 基线对本分支做**单次** `--no-ff` 合并，两 ref 树相同；其后只余 `docs/facts/*.md` 文档改动（不参与同名配对），合并提交 sha 见 `git log --first-parent harmony/ohos7 -1`。
 - 设备：`Pura 90 Pro` 模拟器，由用户在本机 **DevEco Studio GUI** 启动后在线（`hdc list targets` 不再 `[Empty]`）。
 - 本会话沙箱内 `/dev/kvm` **仍不可见**（`ls /dev/kvm` → `没有那个文件或目录`）；即「L3 能跑」来自 GUI 侧启动，
   与沙箱是否看得见 KVM 无关，勿把 §8 的 KVM 推断当成本轮结论。

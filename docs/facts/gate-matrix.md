@@ -1,6 +1,6 @@
 ## 2026-11-29 批次重跑（`epub-book-info` 收口后）
 
-树 sha：`harmony/ohos7 @ ec514b4f9`（= `harmony/feat-m1 @ b0f07de4e` 的树，两 ref 树同为 `180906ac…`）｜日期：2026-11-29｜状态：**实测**（L1 / L2 / L3 三档；L3 见下表 L3 行的三档结论，**不是无条件 PASS**）
+代码快照：`harmony/feat-m1 @ b0f07de4e`；`harmony/ohos7` 已自 `f4b00a7f0` 基线对本分支做**单次** `--no-ff` 合并，两 ref 树相同；其后只余 `docs/facts/*.md` 文档改动（不参与同名配对），合并提交 sha 见 `git log --first-parent harmony/ohos7 -1`｜日期：2026-11-29｜状态：**实测**（L1 / L2 / L3 三档；L3 见下表 L3 行的三档结论，**不是无条件 PASS**）
 
 | 层 | 命令 | 结果 | 用时 | 证据 |
 |---|---|---|---|---|

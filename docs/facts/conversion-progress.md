@@ -1,6 +1,6 @@
 # 本分支转换进度（结构覆盖口径）
 
-树 sha：`harmony/ohos7 @ ec514b4f9`（树内容与 `harmony/feat-m1 @ b0f07de4e` 相同，`180906ac…`，故读数不变）｜工具：`apk2hap @ 32bf187`｜日期：2026-11-29（12:32 复跑）｜状态：**实测（`conversion-progress.repro.sh` 重跑 rc=0，读数与上次逐项相同：2,064/400,266、664 `.ets`、353/82,915）**｜口径：同名文件配对
+代码快照：`harmony/feat-m1 @ b0f07de4e`（读数口径不变）；`harmony/ohos7` 已自 `f4b00a7f0` 基线对本分支做**单次** `--no-ff` 合并，两 ref 树相同；其后只余 `docs/facts/*.md` 文档改动（不参与同名配对），合并提交 sha 见 `git log --first-parent harmony/ohos7 -1`｜工具：`apk2hap @ 32bf187`｜日期：2026-11-29（12:32 复跑）｜状态：**实测（`conversion-progress.repro.sh` 重跑 rc=0，读数与上次逐项相同：2,064/400,266、664 `.ets`、353/82,915）**｜口径：同名文件配对
 
 ## 结论
 
