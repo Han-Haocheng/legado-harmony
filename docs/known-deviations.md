@@ -1,6 +1,6 @@
 # 已知偏差登记（known-deviations）
 
-树 sha：`harmony/ohos7 @ 32306b39d`；2026-11-29 追加 C 类「平台替身」两条（树 `harmony/feat-m1 @ b65810674`）｜日期：2026-11-28（12:2x 追加「保真缺陷」「方法论」；12:3x 追加「跨语言语义差：javac 对拍审计」）｜状态：**逐条带命令或文件，可复算**｜依据：`docs/arkts-three-layer-spec.md` §5（"偏差登记"）、`harmony/AGENTS.md` §2
+树 sha：`harmony/feat-m1`（2026-11-29 新增两条切片后，本批提交前 tip `d30ddb7c1`；历史快照 `ohos7 @ 32306b39d` 见下方各节）｜2026-11-29 追加 C 类「平台替身」共 **5 条**（EPUB 3 条 + `book-source-repository` / `save-marking-usecase` 2 条）与 **1 条「共享桩缺陷（跨切片，待修）」**｜日期：2026-11-28（12:2x 追加「保真缺陷」「方法论」；12:3x 追加「跨语言语义差：javac 对拍审计」）｜状态：**逐条带命令或文件，可复算**｜依据：`docs/arkts-three-layer-spec.md` §5（"偏差登记"）、`harmony/AGENTS.md` §2
 
 ## 这份文件是什么
 
@@ -41,6 +41,26 @@
 
 ---
 
+## 平台替身（C 类，切片级：2026-11-29 第二批）
+
+> 本节只收**切片级**（`harmony/cases/` 内）的平台替身；产品树的 C 类仍登记在上一节。替身可信时 fidelity 也能 100%，那是自证，不等于上游语义。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| `book-source-repository`：`SourceHelp`（spy）/ `TextUtils` / `Flow`·`Dispatchers` / `androidx.room` 注解四类替身；**`cnCompare` 用 `java.text.Collator` 而非上游 `android.icu`** | 平台替身（C 类，2026-11-29 第二批） | 桩清单：7 个边界桩（`BookSource` / `BookSourcePart` / **`SourceHelp` spy（只记 delete 入参）** / `StringHelpers` / `FlowExtras` / **`TextUtils`** / `BookSourceDaoStub`）+ 3 个共享桩（`_shared-stubs/room/Annotations.kt`、`coroutines/Flow.kt`、`coroutines/Scheduler.kt`），闭包不缩根（`cases/book-source-repository/README.md:13-17`）。**可证范围**：①`TextUtils.join` 与 Android 同语义（delimiter + `String.valueOf` 逐项，`README.md:107`）；②`SourceHelp` spy 只证「仓储层只转发、自己不动表」（`README.md:103`）；③`cnCompare` 在**全小写 ASCII** 分组上与码点序一致（`cases/book-source-repository/src/store.ts:149-152`，注释原文「本 case 的分组全为小写 ASCII，与码点序一致」）。**失效范围**：①删除行为本身、事务原子性、缓存 / `SourceConfig` 联动（spy 不是实现）；②`TextUtils` 除 `join` 外的成员；③**中文分组序无证据**——上游 `android.icu.text.Collator` 走 `ULocale.SIMPLIFIED_CHINESE`，替身是 `Intl.Collator("zh-CN")`，对中文 / 混合大小写 / 带重音串的排序不同，fixture 全 ASCII 所以这条差异**不被任何 golden 覆盖**（`README.md:106` 同句：「中文/混合大小写分组序不在证据内」）。 |
+| `save-marking-usecase`：`GsonBridge` 替身的 `serializeNulls` 与真实 Gson 相反；`isBlank` 用 JS 空白类近似；`uuid` 用 `Math.random`；**并发去重不在 golden 覆盖** | 平台替身（C 类，2026-11-29 第二批） | ①**GSON**：共享替身固定 `serializeNulls=true`，`styleJson` 显式输出 null 键；真实 Gson 默认省略 null。**可证**：解析后语义等价（同值往返）；**失效**：**字节形态不同**，任何拿 `styleJson` 字符串做 sha / 落库迁移 / 字节级比对的场景都不等价（`cases/save-marking-usecase/src/store.ts:270` 注释；`README.md:108`）。②**isBlank**：用 JS 空白类近似 Kotlin `Char.isWhitespace`（28 码点口径）；语料只含 ASCII 空白，`U+00A0`/`U+2007`/`U+202F`/`U+3000` 无 golden（`src/store.ts:67`）。③**uuid**：`Math.random` 生成（`src/store.ts:255`），只断言形状 / 版本位 / 唯一性，**不是 CSPRNG**，不证明与上游 `UUID.randomUUID()` 等价。④**并发去重**：Mutex 替身 FIFO 且**无抢占**，两次并发 `save` 的可观察结果与顺序执行相同，故「并发双击去重」**不在 golden 覆盖内**（`README.md:104-105`；未验证清单第 3 条 `README.md:125-130`）。 |
+
+---
+
+## 共享桩缺陷（跨切片，待修）
+
+> 共享桩是全仓共用的语义替身（`cases/_shared-stubs/`）。它的缺陷按「影响面」登记，不按切片归属，避免每个受害者各记一条。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| `cases/_shared-stubs/coroutines/Sync.kt` 的 `withLock` **不是 `inline`**：上游挂起点过不了 kotlinc，命中挂起点的 case 只能用局部 `stubs/Sync.kt`（`suspend inline`，语义不变） | 共享桩缺陷（跨切片，待修；不是偏差） | 共享桩原文 `cases/_shared-stubs/coroutines/Sync.kt:39`：`suspend fun <T> Mutex.withLock(block: () -> T): T`（无 `inline`）；真实 kotlinx 是 `suspend inline fun`，内联后块内挂起点才能继承协程上下文。触发面实测：`save-marking-usecase` 的 `saveMutex.withLock { … }` 块内含挂起点（`find` / `upsert`），直接引共享桩会报 suspension functions can only be called within coroutine body，故该 case 自落一份 `cases/save-marking-usecase/stubs/Sync.kt`，文件头（`:11-15`）写明「与共享桩的唯一差异：`withLock` 声明为 `suspend inline`」。**影响面（跨切片）**：本仓其余 case 只要在 `withLock` 块内出现挂起点，同样会红；这属**共享桩待修项**，不是某个切片的语义偏差。修法：共享桩改 `suspend inline`（语义不变，只获得可内联），然后删各 case 的局部副本。证据：两处 `Sync.kt` 的行号见左；`save-marking-usecase` 闭包 7 个 `.kt` 里该局部桩仍保留，**未回填共享桩**。 |
+
+---
 ## 保真缺陷（已修正，不是偏差）
 
 > 这一节与「偏差」分开：偏差是**有意**照抄或有意不照抄；缺陷是**当时没对齐、后来修了**。把缺陷登记成偏差会掩盖「曾经不等价」的事实，所以单列。

@@ -21,6 +21,7 @@
 | `book-group-repository` | 数据面 | `data/repository/BookGroupRepository.kt` | — | 10 | 14 | 100% | b69ab73e | 0 | — | 是 | 缩根；M1 数据层第一批 |
 | `book-image-file-store` | 数据面* | `help/book/BookImageFileStore.kt`（223）+ coupled BookExtensions（748） | 2 / 971‡ | 16 | 36 | 100% | 48f3a1af | 0 | — | 否 | repo 级 autoConvertible 13.1% < 15% |
 | `book-knowledge-repository` | 数据面* | `data/repository/BookKnowledgeRepository.kt`（142） | 4 / 582‡ | 12 | 13 | 100% | a03711ef | 0 | — | 是 | 缩根；含 diff 阶段 |
+| `book-source-repository` | 数据面* | `data/repository/BookSourceRepository.kt`（216 / 42 方法）+ BookSourceDao（419）+ AppPattern（76） | 3 / 711† | 16 | 73 | 100% | d3d2f8a4 | 0 | — | 是 | 人写移植（工具口径闭包 21 文件 > ≤20 自动线，按 s-tier 步 3d 处置）；closure-min 14 `.kt`（7 边界桩 + 3 共享桩 + Main.kt）；未覆盖：SourceHelp 删除行为/事务、`cnCompare` 中文分组序 |
 | `cache-download-repository` | 数据面* | `model/cache/CacheDownloadRepository.kt`（108） | 9 / 3552‡ | 9 | 9 | 100% | e3fe6a50 | 0 | 0 / 366 ✗ | 否 | 扣 tools 污染 3 条 347 行 |
 | `cache-download-state-store` | 数据面* | `model/cache/CacheDownloadStateStore.kt`（162）+ CacheDownloadModels（77） | 2 / 239‡ | 10 | 11 | 100% | da4961fc | 0 | — | 否 | 最早样板（2 文件参照物） |
 | `cast-markers` | 数据面 | `feature/reader/core/cast/CastMarkers.kt` | — | 17 | 231 | 100% | caaac135 | — | 0 / — | 否 | 判层第一层（Q2）；ROI 门 A 不过 |
@@ -62,12 +63,13 @@
 | `resolve-bookshelf-conflict-usecase` | 数据面* | `domain/usecase/ResolveBookshelfConflictUseCase.kt` | 13 / 4668† | 12 | 14 | 100% | f2895b14 | 0 | 1 / — | 否 | include 3/339 + coupled 10/4329 |
 | `rss-repository` | 数据面* | `data/repository/RssRepository.kt`（160） | 18 / 5840‡ | 18 | 18 | 100% | 70fc45c5 | 0 | 1 / 642 ✗ | 否 | 缩根；tools 污染 0 |
 | `rule-big-data-help` | 数据面* | `help/RuleBigDataHelp.kt` | 8 / 2481† | 12 | 31 | 100% | bfb15b5c | 0 | 2 / — | 否 | include 3/227 + coupled 5/2254 |
+| `save-marking-usecase` | 数据面* | `domain/usecase/SaveMarkingUseCase.kt`（147） | 6 / 574† | 14 | 42 | 100% | 771b843d | 0 | — | 是 | 人写移植（闭包 22 文件 > ≤20 自动线、manualExtractions 13 命中 3d 硬闸，按 s-tier 步 3d 处置）；编译面 = 落盘 7 − GsonExtensions = 6 上游源 + harness；未覆盖：并发去重、真实 Gson 字节形态、CSPRNG uuid |
 | `string-utils` | 数据面 | `utils/StringUtils.kt` | — | 15 | 77 | 100% | 946b2945 | — | 0 / — | 否 | 缩根；判层第一层（Q2） |
 | `translation-cache-repository` | 数据面* | `data/repository/TranslationCacheRepositoryImpl.kt`（193） | 9 / 2574‡ | 10 | 10 | 100% | cd961843 | 0 | 3 / 554 ✗ | 否 | 扣 tools 污染 11 条 736 行 |
 | `translation-manager` | 数据面* | `model/translation/`（包） | 10 / 3017† | 14 | 36 | 100% | 7749dbf6 | 0 | 21 / — | 否 | include 4/336 + coupled 6/2681 |
 | `umd-reader` | 数据面* | `modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java`（9 Java 文件 / 1158 行） | — | 9 | 48 | 100% | f8170c08 | — | 0 / — | 否 | Java 上游；派单给的 lib/umdlib 路径不存在 |
 | `whole-book-page-coordinator` | 数据面* | `ui/book/read/pageestimate/`（7 文件包） | 10 / 1649‡ | 12 | 32 | 100% | 4bb98658 | 0 | 56 / 658 ✗ | 否 | 扣 tools 污染 3 条 599 行 |
-| **合计 53 条** | **数据面 53**（明示/推定拆分未复核） | — | — | **597** | **4336** | 100%（53/53） | — | 0（44/53 有记录） | 有数字 30/53、门 A 通过 0 | 含 diff **14** | 2026-11-29 复核批 25 条 + 并入 `epub-book-info` 1 条 + 补登记 `read-record-repository-repair` 1 条；前端面 0（`有数字 30/53` 与 `含 diff 14` 本轮已按表内逐行重数 —— 14 = 15 个 `case.json` 含 `diff` 阶段减去不计入的 `legado`；明示/推定拆分仍未复核） |
+| **合计 55 条** | **数据面 55**（明示/推定拆分未复核） | — | — | **627** | **4451** | 100%（55/55） | — | 0（46/55 有记录） | 有数字 30（未复核）、门 A 通过 0 | 含 diff **16** | 2026-11-29 复核批 25 条 + 并入 `epub-book-info` 1 条 + 补登记 `read-record-repository-repair` 1 条 + **本轮新增 `book-source-repository` / `save-marking-usecase` 2 条**；前端面 0（`含 diff 16` = 12 条 7 stage + 4 条 6 stage，本轮逐条重数；`ROI 有数字 30` 的分子沿用上轮、**未复核**；明示/推定拆分仍未复核） |
 
 **列口径**
 
@@ -91,17 +93,17 @@
 
 | 指标 | 值 | 来源 |
 |---|---|---|
-| 登记 case 数 | **53**（2026-11-29 重算） | `cases/<id>/` 三件齐备 |
-| 总场景数 | **597** | 各 `golden.json` 场景数求和 |
-| 总断言项数 | **4336** | 各 `golden.json` 的 `pages` 求和 |
-| 全 PASS | 本轮门禁 **53/53** `case.ts` PASS（`gate-b36.json`：`counts={ran:53,pass:53,fail:0,skippedCached:0}`，逐条 `status=PASS`、`pass=true`）；历史自记 27 条（26 条 2026-11-23 + `epub-book-info` 2026-11-29）与 25 条 README 自记另计，两个口径不合并 | `gate-b36.json` / `case.ts --json` |
-| 含 diff 阶段 | **14** | `case.json` stages 含 `diff`；本轮门禁 `case.ts` 计数 11 条 `pass=7` / 3 条 `pass=6`（`gate-b36.json`） |
-| fidelity 100% | **53/53**（27 条实测 + 26 条 README 自记） | `verify-fidelity` |
-| adapt 残留 0 | **44/53**（9 条 README 未记该数字，表中标 `—`） | `adapt-report.json` / README |
-| ROI 有数字条目 | **30/53**（门 A 通过 **0**） | README ROI 节（`autoLines` / `setupCost`） |
-| ROI 无数字条目 | **23** | README 无 ROI 节 |
-| 层归属 | **数据面 53**（README 明示 / 依 `arkts-three-layer-spec.md` §2 推定 的拆分未随本次重算复核）；前端面 **0** | 各 case README 判层节 |
-| 切片目录总数 | **53** 个含 `prepare.mjs`，全部计入本表（`cases/*/case.json` 56 个 = 53 + 非 JVM 三例） | `cases/*/prepare.mjs` |
+| 登记 case 数 | **55**（2026-11-29 重算 + 本轮新增 2 条） | `cases/<id>/` 三件齐备 |
+| 总场景数 | **627** | 各 `golden.json` 场景数求和 |
+| 总断言项数 | **4451** | 各 `golden.json` 的 `pages` 求和 |
+| 全 PASS | 本轮门禁 **53/53** `case.ts` PASS（`gate-b36.json`：`counts={ran:53,pass:53,fail:0,skippedCached:0}`，逐条 `status=PASS`、`pass=true`）；历史自记 27 条（26 条 2026-11-23 + `epub-book-info` 2026-11-29）与 25 条 README 自记另计，两个口径不合并；**本轮新增 2 条**按各自 case README 自记 `7/7`、`6/6` 全 PASS | `gate-b36.json` / `case.ts --json` |
+| 含 diff 阶段 | **16** | `case.json` stages 含 `diff`（本轮逐条重数：12 条 7 stage + 4 条 6 stage）；旧 14 条的 `case.ts` 计数 11 条 `pass=7` / 3 条 `pass=6` 见 `gate-b36.json`，本轮新增 2 条自验 7/7、6/6 |
+| fidelity 100% | **55/55**（27 条实测 + 28 条 README 自记） | `verify-fidelity` |
+| adapt 残留 0 | **46/55**（9 条 README 未记该数字，表中标 `—`） | `adapt-report.json` / README |
+| ROI 有数字条目 | **30/55**（门 A 通过 **0**） | README ROI 节；**分子沿用上轮、未复核**（`grep -l 'ROI 实测'` 只命中 18 条 README，无法复现 30 的口径），本轮新增 2 条无 ROI 实测节 |
+| ROI 无数字条目 | **25** | README 无 ROI 节 |
+| 层归属 | **数据面 55**（README 明示 / 依 `arkts-three-layer-spec.md` §2 推定 的拆分未随本次重算复核）；前端面 **0** | 各 case README 判层节 |
+| 切片目录总数 | **55** 个含 `prepare.mjs`，全部计入本表（`cases/*/case.json` 58 个 = 55 + 非 JVM 三例） | `cases/*/prepare.mjs` |
 
 逐条实测命令（可复算）：
 
