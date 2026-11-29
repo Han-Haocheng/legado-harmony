@@ -1,0 +1,52 @@
+name: 文档 / 口径问题
+description: 文档缺失、与现状冲突、口径需要对齐（不改代码）
+title: '[docs] '
+labels: ['documentation']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本模板只处理**文档与口径**。要改代码、门禁判据或产品树，请用「功能 / 改进需求」。
+        规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+  - type: textarea
+    id: paths
+    attributes:
+      label: 受影响的文档路径
+      description: 一行一个；新文件写「新增」，改现有文件写「修改（第几节）」。
+      placeholder: |
+        docs/PIPELINE.md（修改：硬性规则 5）
+        CONTRIBUTING.md（新增：第 6 节）
+    validations:
+      required: true
+
+  - type: textarea
+    id: conflict
+    attributes:
+      label: 与现状的冲突点
+      description: 文档现在怎么写、事实是什么、冲突在哪。贴命令输出或文件行号，不贴推测。
+      placeholder: |
+        文档写：…
+        实测：$ …（原始输出）
+        冲突：…
+    validations:
+      required: true
+
+  - type: textarea
+    id: basis
+    attributes:
+      label: 依据
+      description: 改写的依据：实测命令与输出、上游文档出处、Lead 裁定、既有 facts 页（带 sha 与日期）。
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收判据
+      description: 怎么算改完（文件存在 / 链接不悬空 / 命令通过），可复算。
+      value: |
+        命令：
+        期望结果：
+    validations:
+      required: true

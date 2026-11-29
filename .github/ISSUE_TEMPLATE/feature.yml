@@ -1,0 +1,64 @@
+name: 功能 / 改进需求
+description: 要新增的行为、文档或流程（含口径与门禁调整）
+title: '[feat] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        一条 issue 只写一件事。**验收判据必须可复算**（命令 + 期望数字），否则无法验收。
+        规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: 现在是什么状况、缺什么。写可观测事实（命令输出、文件是否存在、界面行为），不写主观评价。
+      placeholder: |
+        现状：…
+        证据：$ ls docs/xxx.md  → No such file
+    validations:
+      required: true
+
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 要做
+      description: 逐条可勾选；涉及口径写清「改哪个文件的哪一节」，涉及流程写清「谁在什么时候执行」。
+      value: |
+        - [ ]（要做的事 1）
+        - [ ]（要做的事 2）
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收判据（必填，必须可复算）
+      description: 命令 + 期望数字。只写「已完成」「看起来对」不算验收判据。
+      value: |
+        命令：
+        期望数字：
+        复算方式：
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 不在范围
+      description: 明确列出这次**不做**什么，避免 PR 越界。
+      value: |
+        - 不改 refs/**、cases/*/golden.json、cases/*/actual.json（除非本 issue 明确要求并写明理由）
+        - （其它不做的事）
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 依赖
+      description: 依赖的 issue / 上游提交 / 本地产物（SDK、hvigor shim、CMP 产物）；没有就写「无」。
+    validations:
+      required: true
