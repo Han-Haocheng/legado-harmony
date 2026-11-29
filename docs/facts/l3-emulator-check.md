@@ -133,6 +133,66 @@ install 原始返回：`[Info]App install path:…/io.legato.kazusa-signed.hap m
 - 本机 `~/.config/Huawei/DevEcoStudio26.0/emulator/data2/` 只有 `material`，**实例数据不在这个路径下**；`~/.android/avd/Small_Phone.avd` 是 Android 镜像（`target=android-37.1`），与 HarmonyOS 模拟器无关。
 
 结论：**L3 需要用户在 DevEco Studio GUI 里手动启动模拟器**（昨天 2026-11-28 的 §3 数字就是在 GUI 起来的实例上测的）。CLI 冷启动在这台机器上不可用，不要把它写进脚本当默认路径。
+（2026-11-29 晚已验证这条路可行：用户在 GUI 启动 `Pura 90 Pro` 后设备在线并完成点检，见 §9；注：本会话沙箱内 `/dev/kvm` 仍不可见，`ls /dev/kvm` → ENOENT。）
 
 启动后复跑：`bash harmony/scripts/test-tier.sh l3`；脚本会复用 `scripts/l3-install.sh` 的签名链与 11 步点检。
+**更正（2026-11-29 晚静态核对）**：`test-tier.sh` L165–175 只有在 `scripts/device-check.sh`（或 `.mjs`）存在时才跑真点检；
+该文件当前不存在，所以 `bash scripts/test-tier.sh l3` 实际只做「连接 + `bm get -u`」，输出 `[l3] OK` **不等于点检**（见 §9.5）。
+
+## 9. 附：2026-11-29 晚 L3 真机点检（模拟器在线，三档结论）
+
+- 树 sha：`harmony/feat-m1 @ b0f07de4e`；该树已并入 `harmony/ohos7 @ ec514b4f9`（两 ref 树同为 `180906ac…`，逐字节相同）。
+- 设备：`Pura 90 Pro` 模拟器，由用户在本机 **DevEco Studio GUI** 启动后在线（`hdc list targets` 不再 `[Empty]`）。
+- 本会话沙箱内 `/dev/kvm` **仍不可见**（`ls /dev/kvm` → `没有那个文件或目录`）；即「L3 能跑」来自 GUI 侧启动，
+  与沙箱是否看得见 KVM 无关，勿把 §8 的 KVM 推断当成本轮结论。
+- 交付：`device-smoke` 子代理；证据目录 `harmony/.tmp-work/device-smoke/`（本节引用均为其中相对路径）。
+- 状态：**实测**（安装/启动、首屏 dump、EPUB 取值链二次导入）；**阅读链路未验证**。
+
+### 9.1 安装/启动：`hdc install -r` 退出码 0 却是假成功（新坑）
+
+- 首次安装 `hdc install -r` **rc=0**，但 `logs/install.log` 原文：
+  `msg:error: failed to install bundle. code:9568332 error: install sign info inconsistent` ——
+  设备上已有 13:34 用另一套证书装的同一个 bundle，签名信息不一致，**退出码却报成功**。
+- 处置：`hdc uninstall io.legato.kazusa` 后重装 → `logs/install2.log`：`msg:install bundle successfully`。
+- 复核（`logs/bm-after2.json`，`bm dump` 输出）：`versionCode 32625`、`versionName 3.26.25`、
+  `installTime 1795948393019`（= 2026-11-29 18:33:13）。`aa start` 后进程 pid `21111`（`logs/hilog2.txt` L428 起）。
+- 取证边界：`aa start` 的原始 stdout 未单独落盘（`device-check.sh` 第 90 行以 `grep -q "start ability successfully"` 断言）；
+  交付口述的「冷启 26967」在本目录任何文件里都搜不到，**不要引用**。
+
+### 9.2 首屏渲染：通过
+
+- `uitest dumpLayout` → `layout-home2.json`（58 433 B），文本节点含 `书架/导入/更多/全部/+/列表/排序`，
+  底栏含 `首页/书架/发现/订阅/我的`（上述关键词逐个命中）。
+- 截图 `screen-home2.jpeg`：1256×2760（`file` 读数）。
+
+### 9.3 EPUB 取值链：**二次导入**通过；首次导入回退文件名
+
+- 样本 `.tmp-work/import/book.epub`，其 OPF 为 `dc:title=橘子小姐，从恋爱养成游戏开始`、`dc:creator=' 往月_'`（含前导空格）。
+- 首次导入（`logs/hilog-import3.txt` L1400）：`补解析目录为空(0 章): book book.epub` → 书名落成**文件名**。
+- 同一文件二次导入（同文件 L2163）：`补解析目录为空(0 章): 橘子小姐，从恋爱养成游戏开始 book.epub` → 书名取到 OPF 的 `dc:title`。
+- 拉库复核 `db/legado.db` 的 `books` 行：`name=橘子小姐，从恋爱养成游戏开始`、`author=往月_`（前导空格已 trim）、
+  `origin_name=book.epub`、`cover_url=/data/storage/el2/base/haps/entry/cache/covers/2775bcfb.jpg`（非空 ⇒ 封面已落盘）、
+  `intro` 起首「穿越者苏柚子，私立惠群园学院二年级生。」。
+- 取证边界：`books` 表**没有 `has_cover` 列**（封面列名是 `cover_url`/`cover_path`），封面有无以 `cover_url` 非空为准。
+
+### 9.4 未通过 / 未验证
+
+- `chapters` 表 **0 行**（`select count(*) from chapters` → `0`）：目录补解析为空，**阅读链路（翻页/正文渲染）未验证**。
+- 未验证：真实书源网络、跨 API 版本兼容、首页之外其余页面在本次构建下的渲染。
+
+### 9.5 `test-tier.sh l3` 的 `OK` ≠ 点检
+
+- 代码位：`scripts/test-tier.sh` L165–175 —— 只有 `scripts/device-check.sh`（或 `.mjs`）存在时才跑真点检；
+  当前 `scripts/device-check.sh` **不存在**，于是走 L173 兜底：打印「未配置 device-check.sh/.mjs：只做连接与 target 校验
+  （完整点检脚本仍是缺口）」，再跑一条 `bm get -u` 就 `return`，最终由 L192 打印 `[l3] OK`。
+- 所以 `[l3] OK` 只等于「连得上」。本轮点检结论全部来自 `device-smoke` 的 dump / 截图 / hilog / 拉库证据；
+  该代理写的 `device-check.sh`（6 241 B）在 `harmony/.tmp-work/device-smoke/` 里，**尚未**装到 `scripts/` ——
+  要让 `test-tier.sh l3` 自己出真结论，需把它放进 `scripts/`（本轮未动，避免改门禁形态）。
+
+### 9.6 安装包指纹
+
+- `io.legato.kazusa-signed.hap`：**62 719 749 B**，sha256 `4b58e9ea9c70c6642b8a02f55aefe1418c0687c738af84023f3c454db4f317f2`。
+- 解包 `hapchk/ets/modules.abc`：**12 005 284 B**、mtime **2026-11-29 13:34**，含 `authorOf`/`readMetadata`/`epubUpBookInfo`（各 2 处命中）
+  ⇒ 装的确为 13:34 那批产物（对应 `599bf50e9`）。
+- 取证边界：`entry-default-unsigned.hap` 现已不在树上，无法用其 mtime（交付口述的 13:34:44）取证；以 `modules.abc` 的 mtime 与符号为准。
 

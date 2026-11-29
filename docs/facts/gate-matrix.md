@@ -1,12 +1,12 @@
 ## 2026-11-29 批次重跑（`epub-book-info` 收口后）
 
-树 sha：`harmony/feat-m1 @ fc3fbe593`（本批**未并入** `harmony/ohos7`）｜日期：2026-11-29｜状态：**实测**（L1 / L2 本轮重跑；L3 仍被环境阻塞）
+树 sha：`harmony/ohos7 @ ec514b4f9`（= `harmony/feat-m1 @ b0f07de4e` 的树，两 ref 树同为 `180906ac…`）｜日期：2026-11-29｜状态：**实测**（L1 / L2 / L3 三档；L3 见下表 L3 行的三档结论，**不是无条件 PASS**）
 
 | 层 | 命令 | 结果 | 用时 | 证据 |
 |---|---|---|---|---|
 | L1 | `node scripts/gate-harmony-slice.mjs --changed --json` | `pass=true`，`counts={ran:29,pass:29,fail:0,skippedCached:24}` | 303 459 ms | `.tmp-work/reports/l1-batch-1225.json` |
 | L2 | `bash scripts/test-tier.sh l2` | `结论: PASS`，`arktsErrors=0 warn=0 probeModules=663 totalEts=664 injectedFiles=664 missing=0 hvigorExitCode=0` | 63 980 ms | `.tmp-work/reports/reach.json`、`.tmp-work/reports/l2-batch-1232.log` |
-| L3 | 未跑 | `SKIPPED-ENV`：无设备（`hdc list targets=[Empty]`），且本沙箱 `/dev/kvm` 不存在 | — | `l3-emulator-check.md` §8 |
+| L3 | `device-smoke` 点检（`hdc` / `uitest dumpLayout` / `hilog` / 拉库复核） | **安装启动 通过（需先 `hdc uninstall`：`hdc install -r` 退出码 0 却假成功，实为 `code:9568332 install sign info inconsistent`）；首屏渲染 通过（`layout-home2.json` 58 433 B + 1256×2760 截图）；EPUB 取值链 二次导入通过、首次导入回退文件名（`dc:title`/`dc:creator` 已落 `books`）；阅读链路未验证（`chapters` 0 行）** | — | `l3-emulator-check.md` §9、`.tmp-work/device-smoke/` |
 
 - **L1 只能这样报**：本轮 29 条实跑全绿 + 24 条缓存命中（`SKIPPED_CACHED`）。按仓库口径 SKIP 不算过，所以**不是 53/53 全绿**；下一段的 53/53 是 `d06852de7` 那次 `--no-cache` 的读数。
 - `l0` 同日重跑：`[l0] PASS arktsErrors=0 compile=ok package=ok sign=ok`（`sign` 已不再是 `SKIPPED-ENV` —— 用户签名配置生效，l0 红不能再归因为「签名环境跳过」）。
