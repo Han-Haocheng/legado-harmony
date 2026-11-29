@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "id": "book-source-repository",
+  "title": "书源仓库（S 档切片：42 方法薄转发 + 3 个重排算法 + DAO 默认方法口径）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/BookSourceRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/dao/BookSourceDao.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/AppPattern.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包由 prepare.mjs 自举：3 个上游真身逐字节照抄（BookSourceRepository.kt 216 行 / BookSourceDao.kt 419 行 / AppPattern.kt 76 行，sha 逐个断言）+ 7 个本 case 边界桩 + 3 个共享桩（room/coroutines）。闭包 14 个 .kt（含 Main.kt），真身 3 文件 / 711 行。ROI 页记 closureFiles=21（工具口径含被裁掉的规则/平台闭包），本切片按人写移植只收 3 个真身，差额见 README「转写面（重要）」"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包就位（3 真身 / 711 行 + 7 边界桩 + 3 共享桩 + harness）",
+      "argv": [
+        "node",
+        "cases/book-source-repository/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（16 场景 / 73 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/book-source-repository/closure-min",
+        "--main",
+        "${refs}/m1/book-source-repository/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/book-source-repository/manual-extractions.json",
+        "--out",
+        "out/case/book-source-repository/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/book-source-repository/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 16 场景（73 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/book-source-repository/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/book-source-repository/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（73/73）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/book-source-repository/golden.json",
+        "--actual",
+        "out/case/book-source-repository/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 73,
+          "totalItems": 73
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/book-source-repository/src/store-only",
+        "--out",
+        "out/case/book-source-repository/ets",
+        "--ets",
+        "--report",
+        "out/case/book-source-repository/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap",
+        "diff-gate",
+        "--before",
+        "cases/book-source-repository/src/store-only",
+        "--after",
+        "out/case/book-source-repository/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "counts": {
+            "typeOnly": 0,
+            "importPath": 0,
+            "needsReview": 0,
+            "cannotPair": 0
+          }
+        }
+      }
+    }
+  ]
+}
