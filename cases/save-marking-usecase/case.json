@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "save-marking-usecase",
+  "title": "划线/笔记保存用例（S 档人写切片：7 文件闭包 / 锚点归一化 + 同锚点原地更新）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/SaveMarkingUseCase.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包由 extract-closure 抽到 ${refs}/b1/save-marking-usecase/closure-min（--root 限定为 app/，--closure-mode minimal）；prepare.mjs 会从闭包副本删除 GsonExtensions.kt（见 README §边界 stub）"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "/mnt/d/Project/legado-with-MD3/.refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包保持干净，GsonExtensions.kt 退出转写面）",
+      "argv": ["node", "cases/save-marking-usecase/prepare.mjs", "--refs", "${refs}"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（14 场景 / 42 项）",
+      "argv": [
+        "apk2hap", "gen-golden", "--lang", "jvm",
+        "--src", "${refs}/b1/save-marking-usecase/closure-min",
+        "--main", "${refs}/b1/save-marking-usecase/closure-min/Main.kt",
+        "--manual-extractions", "cases/save-marking-usecase/manual-extractions.json",
+        "--out", "out/case/save-marking-usecase/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "重放 14 场景（42 项）",
+      "argv": ["node", "--experimental-strip-types", "cases/save-marking-usecase/src/replay.ts"],
+      "stdoutFile": "out/case/save-marking-usecase/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（42/42）",
+      "argv": [
+        "apk2hap", "verify-fidelity",
+        "--golden", "cases/save-marking-usecase/golden.json",
+        "--actual", "out/case/save-marking-usecase/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0, "report": { "fidelityPct": 100, "sameItems": 42, "totalItems": 42 } }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap", "adapt-arkts",
+        "--src", "cases/save-marking-usecase/src/store-only",
+        "--out", "out/case/save-marking-usecase/ets",
+        "--ets",
+        "--report", "out/case/save-marking-usecase/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "diff",
+      "title": "类型层漂移 0",
+      "argv": [
+        "apk2hap", "diff-gate",
+        "--before", "cases/save-marking-usecase/src/store-only",
+        "--after", "out/case/save-marking-usecase/ets",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0, "report": { "counts": { "typeOnly": 0, "importPath": 0, "needsReview": 0, "cannotPair": 0 } } }
+    }
+  ]
+}
