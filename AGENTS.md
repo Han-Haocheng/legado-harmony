@@ -53,8 +53,10 @@
   完成度按勾选算，不按行数算。视图侧**强制**使用 ArkUI 标准容器/组件（`Navigation` + `NavDestination`、
   `Tabs` + `TabContent`、`List` + `ListItem` + `LazyForEach`、`Search`、`bindSheet`、`bindContentCover`、`Swiper`、
   `Grid`、`Refresh`、`GridRow`/`GridCol`、`SideBarContainer`），禁止手拼系统已有版式、禁止自造脚手架壳（spec §1 第二层）。
-- 偏差分两类（照抄上游 bug / 故意不照抄），登记在 `harmony/docs/known-deviations.md`（spec §5）。
-  该文件当前尚未建立，写偏差前先确认落点。
+- 偏差分三类（A 故意不复制上游 bug / B 照抄上游 bug / C 平台替身），登记在
+  `harmony/docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷」
+  「环境与工具链」两个单列节——改前先读骨架，不要整文件重写）。C 类必须写清「替身可证范围」与
+  「替身失效范围」，且**不得把替身行为写成上游语义**。
 
 ## 3. 强制流水线
 

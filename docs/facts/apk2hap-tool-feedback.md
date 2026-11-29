@@ -217,3 +217,42 @@ $ git diff --name-only origin/main -- .gitignore          → 空
   其下 37 条表是 2026-11-28 历史快照，三者不许混说。
 - 结构覆盖率：`conversion-progress.md`（**20.7% 行 / 17.1% 文件**，2026-11-29 复算）；与等价口径分开引用。
 - L3 设备细则：`l3-emulator-check.md` §8；冷 refs 重建：`refs-recovery.md` §3。
+
+### D10 l0 热重跑假红：日志里没有 `Finished :…` 就判 `compile=missing,package=missing`
+
+- 状态：**实测（前序会话，未在本轮复跑）**。本轮只做只读脚本核对与既有日志取证，**未跑** hvigor / test-tier。
+- 现象：什么都不改直接 `bash harmony/scripts/test-tier.sh l0`，hvigor 全部任务 `UP-TO-DATE`，日志里没有
+  `Finished :…` 行，脚本打 `[l0] FAIL reason=compile=missing,package=missing`（`arktsErrors=0`，脚本 rc=1，
+  耗时约 2 s）。前序会话记录（`harmony/.tmp-work/handover-2026-11-29.md` §6 第 1 条；reason 串为原文，
+  两侧提示行按脚本 L76 / L115 的打印格式）：
+
+```text
+[L0] 只编译：hvigorw assembleHap --no-daemon（cwd=harmony；日志 …/l0.log）
+[l0] FAIL reason=compile=missing,package=missing
+```
+
+- 判据（`scripts/test-tier.sh` 静态核对，本轮实读行号）：
+  - L77 是唯一的构建调用 `( cd "$REPO_ROOT/harmony" && "$HVIGORW" assembleHap --no-daemon ) >"$log" 2>&1 || rc=$?`，
+    **没有** clean / 强制重编开关；热态下 hvigor 跳过任务，日志自然不出现 `Finished :` 行。
+  - L81 `grep -q 'Finished :entry:default@CompileArkTS' … then compile=ok; else compile=missing`；
+    L82 `grep -qE 'Finished :entry:default@(PackageHap|Package)' … then package=ok; else package=missing`。
+    即「编译绿/打包绿」只是**日志标记是否出现**，不看任务是被执行还是被跳过（`UP-TO-DATE` 不算证据）。
+  - L106–109 拼 `reason`，顺序是 `arktsErrors=` → `compile=` → `package=` → `exit=`；L111–118 非空即打
+    `[l0] FAIL` 并 `return 1`。观测到的串 `compile=missing,package=missing` 与该拼接顺序一致。
+  - 静态推断（由 reason 串反推，未复跑）：该串**不含** `exit=`；按 L109，只有 `rc≠0` 且未命中签名豁免才追加
+    `exit=`，所以前序会话那次 hvigor 自身 rc=0，rc=1 来自 L118 的 `return 1` —— 这是纯日志判据造成的假红，
+    不是编译失败。
+  - 签名豁免（L84–L103）在这里不生效：整段在 `rc -ne 0` 分支内，且要求**只**失败 `@SignHap`。
+- 处置：改动过的 `.ets` 用 `touch` 强制重编后再跑 `l0`；或给 `l0` 增加冷跑入口（见下条差异）。
+- 与脚本实现的差异（如实记录，不替脚本圆场）：
+  - **`--cold` 不能直接救 l0**。脚本里 `COLD` 只在 L46 解析（`--cold) COLD=1; shift ;;`）、L123
+    `if [ "$COLD" = "1" ]` 消费，而 L121 `tier_l1()` 是唯一读它的函数；`tier_l0()`（L57–119）全程不引用
+    `COLD`。对 l0 传 `--cold` 只被解析、无效果 —— 所以 handover §6 写的「或加 `--cold`」在**当前**脚本上
+    对 l0 不成立，须先实现（例如 l0 分支加 clean，或对目标 `.ets` 批量 `touch`）。L19 / L24 的注释也写明
+    `--cold` 语义是「L1 用临时空 refs 验 prepare 自举」，与 l0 无关。
+  - **假红日志已被覆盖，不能当样本**：`.tmp-work/reports/l0.log`（246 179 B，mtime 2026-11-29 08:09:19）
+    是后续一次**真编译**的运行的日志 —— 本轮 `grep -c` 读数：`Finished :entry:default@CompileArkTS` → `1`、
+    `@PackageHap` → `1`、`UP-TO-DATE` → `22`、`ArkTS:ERROR` → `0`、`Failed :` → `1`。抓假红请当场存日志
+    副本，别指望事后从这份 `l0.log` 复原。
+- 正确读法：`[l0] PASS` 必须同时看到 `arktsErrors=0 compile=ok package=ok`（L112）；见到 `compile=missing` /
+  `package=missing` 先怀疑热跳过与增量判据，再怀疑代码。
