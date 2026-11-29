@@ -9,8 +9,9 @@ import { dirname, join, resolve } from "node:path";
 
 const CASE_ID = "read-record-repository-stats";
 const caseDir = resolve(import.meta.dirname, ".");
+// 本仓根 = 含 cases/ 的目录 = caseDir/../..（旧布局里它就是 harmony/ 子树根，语义不变）
 const harmonyRoot = resolve(caseDir, "../..");
-const repoRoot = resolve(harmonyRoot, "..");
+const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
 const appRoot = join(repoRoot, "app/src/main/java/io/legado/app");
 const SRC = join(appRoot, "data/repository/ReadRecordRepository.kt");
 const ENTITY_DIR = join(appRoot, "data/entities/readRecord");
@@ -32,7 +33,7 @@ function arg(name, fallback) {
   return value;
 }
 
-const refs = resolve(arg("--refs", process.env.ARKTS_PORT_CASE_REFS || join(repoRoot, ".refs")));
+const refs = resolve(arg("--refs", process.env.ARKTS_PORT_CASE_REFS || join(harmonyRoot, "refs")));
 const closure = resolve(refs, "m1/" + CASE_ID + "/closure-min");
 
 if (!existsSync(SRC)) fail("上游文件缺失：" + SRC);

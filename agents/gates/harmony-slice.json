@@ -6,7 +6,7 @@
   "steps": [
     {
       "id": "slice-gate",
-      "run": "node harmony/scripts/gate-harmony-slice.mjs --json",
+      "run": "node scripts/gate-harmony-slice.mjs --json",
       "expect": "exit 0",
       "timeoutSeconds": 3600
     }

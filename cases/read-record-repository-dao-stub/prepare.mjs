@@ -8,7 +8,9 @@ const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
 const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
 const caseDir = resolve(import.meta.dirname, ".");
-const repoRoot = resolve(caseDir, "../../..");
+// 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
+const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 本仓根 = 含 cases/ 的目录 = caseDir/../..（旧布局里它就是 harmony/ 子树根，语义不变）
 const harmonyRoot = resolve(caseDir, "../..");
 const closure = resolve(refs, "m1/read-record-repository-dao-stub/closure-min");
 const EXPECTED_UPSTREAM_LINES = 594;

@@ -20,8 +20,9 @@ import { dirname, join, resolve } from "node:path";
 
 const CASE_ID = "book-source-repository";
 const caseDir = resolve(import.meta.dirname, ".");
+// 本仓根 = 含 cases/ 的目录 = caseDir/../..（旧布局里它就是 harmony/ 子树根，语义不变）
 const harmonyRoot = resolve(caseDir, "../..");
-const repoRoot = resolve(harmonyRoot, "..");
+const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
 const appRoot = join(repoRoot, "app/src/main/java");
 
 function fail(message) {
@@ -41,7 +42,7 @@ function arg(name, fallback) {
   return value;
 }
 
-const refs = resolve(arg("--refs", process.env.ARKTS_PORT_CASE_REFS || join(repoRoot, ".refs")));
+const refs = resolve(arg("--refs", process.env.ARKTS_PORT_CASE_REFS || join(harmonyRoot, "refs")));
 const closure = resolve(refs, "m1/" + CASE_ID + "/closure-min");
 
 /** 真身：上游相对 app/src/main/java 的路径 / 期望行数 / 期望 sha256。行数按 "wc -l" 口径。 */

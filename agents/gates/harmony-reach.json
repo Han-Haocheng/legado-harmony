@@ -1,12 +1,12 @@
 {
   "id": "harmony-reach",
-  "title": "产品树可达性门禁（release 阶段=合并回 ohos7 前，默认启用）：不注入 case，直接对整棵 harmony/ 产品树跑一次 reachability-probe 全量可达编译，判据 arktsErrors===0 且 hvigorExitCode===0 才 exit 0，否则 exit 1 并把 errors[] 前 10 条打到 stderr；耗时 33–60s（冷跑）；需要 /opt/deveco-sdk/openharmony-sdk（含 26.0.0/ets）与 .ohos-tools/node_modules（含 @ohos/hvigor/bin/hvigor.js），缺任一 fail-closed 退 2 并打印缺失项与设置示例；报告落 harmony/.tmp-work/gates/reach.json（已 gitignore）。逐切片细查仍用 --case 模式（分钟级到小时级）",
+  "title": "产品树可达性门禁（release 阶段=合并回 ohos7 前，默认启用）：不注入 case，直接对整棵产品树（仓根）跑一次 reachability-probe 全量可达编译，判据 arktsErrors===0 且 hvigorExitCode===0 才 exit 0，否则 exit 1 并把 errors[] 前 10 条打到 stderr；耗时 33–60s（冷跑）；需要 /opt/deveco-sdk/openharmony-sdk（含 26.0.0/ets）与 .ohos-tools/node_modules（含 @ohos/hvigor/bin/hvigor.js），缺任一 fail-closed 退 2 并打印缺失项与设置示例；报告落 .tmp-work/gates/reach.json（已 gitignore）。逐切片细查仍用 --case 模式（分钟级到小时级）",
   "phase": "release",
   "enabled": true,
   "steps": [
     {
       "id": "reach-gate",
-      "run": "node harmony/scripts/gate-harmony-reach.mjs --product-tree --json",
+      "run": "node scripts/gate-harmony-reach.mjs --product-tree --json",
       "expect": "exit 0",
       "timeoutSeconds": 900
     }

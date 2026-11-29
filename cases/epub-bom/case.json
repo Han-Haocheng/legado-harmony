@@ -14,7 +14,7 @@
   },
   "external": {
     "refsEnv": "ARKTS_PORT_CASE_REFS",
-    "refsDefault": "/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs"
+    "refsDefault": "refs"
   },
   "defaults": {
     "sdkEnv": "OHOS_BASE_SDK_HOME",

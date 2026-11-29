@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "comment": "产品文件 → case id。只登记已接入产品树的 4 处；其它产品文件不映射。键是仓库相对路径，值是 case id（可数组）。",
   "map": {
-    "harmony/entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets": "chinese-line-breaker",
-    "harmony/entry/src/main/ets/lib/epublib/MediaTypes.ets": "epub-media-types",
-    "harmony/entry/src/main/ets/feature/reader/core/cast/CastMarkers.ets": "cast-markers",
-    "harmony/entry/src/main/ets/lib/umd/UmdBookParser.ets": "umd-reader"
+    "entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets": "chinese-line-breaker",
+    "entry/src/main/ets/lib/epublib/MediaTypes.ets": "epub-media-types",
+    "entry/src/main/ets/feature/reader/core/cast/CastMarkers.ets": "cast-markers",
+    "entry/src/main/ets/lib/umd/UmdBookParser.ets": "umd-reader"
   }
 }

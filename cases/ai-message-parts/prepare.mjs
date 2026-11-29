@@ -25,7 +25,10 @@ const SERIALIZATION_VERSION = "1.11.0";
 const ANNOTATION_HINT = "1.10.0";
 
 const caseDir = resolve(import.meta.dirname, ".");
-const repoRoot = resolve(caseDir, "..", "..", "..");
+// 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
+const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 本仓根 = 含 cases/ 的目录 = caseDir/../..（binDir 落在本仓 out/）
+const harmonyRoot = resolve(caseDir, "../..");
 const APK2HAP_BIN = process.env.APK2HAP_BIN ?? resolve(process.env.HOME ?? "", ".local/bin/apk2hap");
 if (!existsSync(APK2HAP_BIN)) {
   console.error("prepare(" + CASE_ID + "): 找不到 apk2hap CLI：" + APK2HAP_BIN + "（安装 npm i -g apk2hap-cli，或设 APK2HAP_BIN）");
@@ -44,7 +47,7 @@ const rawRefs = refsIndex >= 0 ? argv[refsIndex + 1] : envRefs;
 if (refsIndex >= 0 && (rawRefs === undefined || rawRefs.startsWith("--"))) fail("--refs 需要一个值");
 const refs = rawRefs !== undefined && rawRefs !== ""
   ? (isAbsolute(rawRefs) ? rawRefs : resolve(process.cwd(), rawRefs))
-  : join(repoRoot, ".refs");
+  : join(harmonyRoot, "refs");
 
 const closure = join(refs, "b2", CASE_ID, "closure-min");
 const entryAbs = join(closure, ENTRY_REL);
@@ -128,7 +131,7 @@ for (const candidate of pluginCandidates) {
 if (pluginJar === null) fail("缺 kotlinx-serialization 编译器插件（" + pluginCandidates.join(" / ") + "）");
 
 const deps = [jsonJar, coreJar, annotationJar].join(":");
-const binDir = join(repoRoot, "harmony", "out", "case", CASE_ID, "bin");
+const binDir = join(harmonyRoot, "out", "case", CASE_ID, "bin");
 mkdirSync(binDir, { recursive: true });
 writeFileSync(join(binDir, "deps.cp"), deps + "\n");
 

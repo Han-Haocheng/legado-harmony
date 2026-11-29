@@ -9,7 +9,8 @@ function arg(name, fallback) {
 }
 
 const refs = arg("refs", process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
-const repo = arg("repo", "/mnt/d/Project/legado-with-MD3");
+// 独立仓（2026-11-29）：上游仓可重定位（APK2HAP_UPSTREAM_ROOT），绝对路径兜底
+const repo = arg("repo", process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3");
 const caseId = "epub-book-info";
 const caseDir = resolve(import.meta.dirname, ".");
 const closure = resolve(refs, "m1", caseId, "closure-min");

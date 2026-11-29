@@ -8,7 +8,8 @@ function arg(name, fallback) {
 }
 
 const refs = arg("refs", process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
-const repo = arg("repo", "/mnt/d/Project/legado-with-MD3");
+// 独立仓（2026-11-29）：上游仓可重定位（APK2HAP_UPSTREAM_ROOT），绝对路径兜底
+const repo = arg("repo", process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3");
 
 // 闭包 = extract-closure 实测的 3 文件（MediaTypes.java + MediaType.java + util/StringUtil.java，
 // includeLoc 480 / coupledLoc 0 / manualExtractions 0 / unresolved 只有 java.util·java.io）。
