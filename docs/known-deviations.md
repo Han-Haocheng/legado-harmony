@@ -1,6 +1,6 @@
 # 已知偏差登记（known-deviations）
 
-树 sha：`harmony/feat-m1`（2026-11-29 新增两条切片后，本批提交前 tip `d30ddb7c1`；历史快照 `ohos7 @ 32306b39d` 见下方各节）｜2026-11-29 追加 C 类「平台替身」共 **5 条**（EPUB 3 条 + `book-source-repository` / `save-marking-usecase` 2 条）与 **1 条「共享桩缺陷（跨切片，待修）」**｜日期：2026-11-28（12:2x 追加「保真缺陷」「方法论」；12:3x 追加「跨语言语义差：javac 对拍审计」）｜状态：**逐条带命令或文件，可复算**｜依据：`docs/arkts-three-layer-spec.md` §5（"偏差登记"）、`harmony/AGENTS.md` §2
+树 sha：`harmony/feat-m1`（2026-11-29 新增两条切片后，本批提交前 tip `d30ddb7c1`；历史快照 `ohos7 @ 32306b39d` 见下方各节）｜2026-11-29 追加 C 类「平台替身」共 **5 条**（EPUB 3 条 + `book-source-repository` / `save-marking-usecase` 2 条）与 **1 条「共享桩缺陷（跨切片，已修 2026-11-29）」**｜日期：2026-11-28（12:2x 追加「保真缺陷」「方法论」；12:3x 追加「跨语言语义差：javac 对拍审计」）｜状态：**逐条带命令或文件，可复算**｜依据：`docs/arkts-three-layer-spec.md` §5（"偏差登记"）、`harmony/AGENTS.md` §2
 
 ## 这份文件是什么
 
@@ -52,13 +52,13 @@
 
 ---
 
-## 共享桩缺陷（跨切片，待修）
+## 共享桩缺陷（跨切片，已修 2026-11-29）
 
 > 共享桩是全仓共用的语义替身（`cases/_shared-stubs/`）。它的缺陷按「影响面」登记，不按切片归属，避免每个受害者各记一条。
 
 | 偏差 | 类别 | 证据与理由 |
 |---|---|---|
-| `cases/_shared-stubs/coroutines/Sync.kt` 的 `withLock` **不是 `inline`**：上游挂起点过不了 kotlinc，命中挂起点的 case 只能用局部 `stubs/Sync.kt`（`suspend inline`，语义不变） | 共享桩缺陷（跨切片，待修；不是偏差） | 共享桩原文 `cases/_shared-stubs/coroutines/Sync.kt:39`：`suspend fun <T> Mutex.withLock(block: () -> T): T`（无 `inline`）；真实 kotlinx 是 `suspend inline fun`，内联后块内挂起点才能继承协程上下文。触发面实测：`save-marking-usecase` 的 `saveMutex.withLock { … }` 块内含挂起点（`find` / `upsert`），直接引共享桩会报 suspension functions can only be called within coroutine body，故该 case 自落一份 `cases/save-marking-usecase/stubs/Sync.kt`，文件头（`:11-15`）写明「与共享桩的唯一差异：`withLock` 声明为 `suspend inline`」。**影响面（跨切片）**：本仓其余 case 只要在 `withLock` 块内出现挂起点，同样会红；这属**共享桩待修项**，不是某个切片的语义偏差。修法：共享桩改 `suspend inline`（语义不变，只获得可内联），然后删各 case 的局部副本。证据：两处 `Sync.kt` 的行号见左；`save-marking-usecase` 闭包 7 个 `.kt` 里该局部桩仍保留，**未回填共享桩**。 |
+| `cases/_shared-stubs/coroutines/Sync.kt` 的 `withLock` 曾**不是 `inline`**（2026-11-29 已修）：上游挂起点过不了 kotlinc，命中挂起点的 case 只能用局部 `stubs/Sync.kt`（`suspend inline`，语义不变） | 共享桩缺陷（跨切片，**已修正 2026-11-29**；不是偏差） | 共享桩原文 `cases/_shared-stubs/coroutines/Sync.kt:39`：`suspend fun <T> Mutex.withLock(block: () -> T): T`（无 `inline`）；真实 kotlinx 是 `suspend inline fun`，内联后块内挂起点才能继承协程上下文。触发面实测：`save-marking-usecase` 的 `saveMutex.withLock { … }` 块内含挂起点（`find` / `upsert`），直接引共享桩会报 suspension functions can only be called within coroutine body，故该 case 自落一份 `cases/save-marking-usecase/stubs/Sync.kt`，文件头（`:11-15`）写明「与共享桩的唯一差异：`withLock` 声明为 `suspend inline`」。**影响面（跨切片）**：本仓其余 case 只要在 `withLock` 块内出现挂起点，同样会红；这属**共享桩历史缺陷**（已于 2026-11-29 修正），不是某个切片的语义偏差。**已修（2026-11-29）**：共享桩改为 `suspend inline fun <T> Mutex.withLock(block: () -> T): T`（语义不变，只获得可内联），并删掉 `cases/save-marking-usecase/stubs/Sync.kt` 局部副本、该 case 改经 `manual-extractions.json` 引共享桩（另修了该 json 里 3 个上游桩的路径：切分后 `../../../app/…` 已失效，改用 `${UPSTREAM_ROOT}` 占位由 `prepare.mjs` 解析）。**判据（实测）**：`ARKTS_PORT_CASE_REFS=$PWD/refs apk2hap case --case cases/save-marking-usecase --json` → `pass=true`、`counts={pass:6,fail:0,skip:0}`、`fidelityPct=100`（42/42）；`grep -rl "coroutines/Sync" cases/` 共 2 个文件：本案 `manual-extractions.json`（真实引用，正是本次修法的目标）与 `_shared-stubs/coroutines/README.md`（文档示例），无第二份局部副本。**残留（与本条无关）**：`book-image-file-store` / `read-bookmark-delegate` / `coroutine` 各带自己的 `stubs/kotlinx_coroutines_sync.kt`（语义不同：ReentrantLock 版 / 最小空实现），从不引共享桩。 |
 
 ---
 ## 保真缺陷（已修正，不是偏差）

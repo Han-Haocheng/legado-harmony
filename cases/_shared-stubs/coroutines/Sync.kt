@@ -36,7 +36,13 @@ class Mutex {
     }
 }
 
-suspend fun <T> Mutex.withLock(block: () -> T): T {
+/**
+ * 与上游 `kotlinx.coroutines.sync.withLock` 对齐：真实实现是 `public suspend inline fun`。
+ * **必须 inline**：调用块内出现挂起点（如 SaveMarkingUseCase 的 `find` / `upsert`）时，
+ * 非 inline 签名会让 kotlinc 报 "suspension functions can only be called within coroutine body"；
+ * 内联后 lambda 继承协程上下文。语义不变：FIFO 等待队列、unlock 直接把锁交给队头、单线程模型。
+ */
+suspend inline fun <T> Mutex.withLock(block: () -> T): T {
     lock()
     try {
         return block()

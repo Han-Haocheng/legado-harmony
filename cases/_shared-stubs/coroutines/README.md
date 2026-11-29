@@ -9,7 +9,7 @@
 | 文件 | 提供 | 语义 |
 |---|---|---|
 | `Scheduler.kt` | `VirtualScheduler`（就绪队列 + 定时器 + `drain()`/`now`/`steps`）、`Dispatchers.IO/Default/Main/Unconfined`（可观测 `dispatches`）、`withContext`（`PASSTHROUGH`/`SWITCH` 两档）、`launch`/`async`、`Job`/`Deferred`/`await`/`join`/`cancel`、`delay`（虚拟时钟）、`runBlockingStub` | 只有 `drain()` 推进；取消是**注入式**（在 `delay` 恢复点生效，不打断执行中的代码）；`runBlockingStub` 在队列空而协程未完成时**抛错** |
-| `Sync.kt` | `kotlinx.coroutines.sync.Mutex`、`withLock` | 单线程互斥，等待者 FIFO，`unlock` 直接移交队首 |
+| `Sync.kt` | `kotlinx.coroutines.sync.Mutex`、`withLock` | 单线程互斥，等待者 FIFO，`unlock` 直接移交队首。`withLock` 是 **`suspend inline`**（与上游签名一致；非 inline 时调用块内的挂起点过不了 kotlinc，见 `docs/known-deviations.md`「共享桩缺陷」） |
 | `Flow.kt` | `Flow`/`FlowCollector`、`StateFlow`/`MutableStateFlow`/`update`、`map`/`filter`/`first`/`toList`、`flow { }` 冷流构建器 | 见下方「sequence / flow builder 语义受限」 |
 
 ### sequence / flow builder 语义受限（硬约束）
