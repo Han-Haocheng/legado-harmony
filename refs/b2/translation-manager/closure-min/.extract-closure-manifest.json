@@ -1,0 +1,10 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/entities/TranslationCache.kt",
+    "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+    "src/main/java/io/legado/app/model/translation/TranslationChapterState.kt",
+    "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+  ]
+}

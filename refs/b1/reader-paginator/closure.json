@@ -1,0 +1,573 @@
+{
+  "entry": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+  "entryPackage": "io.legado.app.feature.reader.core.layout",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "18fb23d36c6fcf40a69268439eab507c2d93a36e66625f79bea6e57bafd0ed90",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+      "loc": 283,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.layout",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt",
+      "loc": 816,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.feature.reader.core.layout",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+      "loc": 1075,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.layout",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "loc": 41,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.model",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+      "loc": 53,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.model",
+      "vias": [
+        "import",
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "loc": 449,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.model",
+      "vias": [
+        "import",
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt",
+      "loc": 113,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.style",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 7,
+    "loc": 2830,
+    "include": 6,
+    "coupled": 1,
+    "test": 0,
+    "includeLoc": 2014,
+    "coupledLoc": 816
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt",
+      "reason": "平台 import：kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReaderParagraphDecorationKind",
+          "kind": "enum",
+          "line": 42,
+          "visibility": "public"
+        },
+        {
+          "name": "ReaderParagraphDecoration",
+          "kind": "class",
+          "line": 44,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ReaderTextShaperFactory",
+          "kind": "interface",
+          "line": 17,
+          "needed": false
+        },
+        {
+          "name": "ReaderHtmlSourceResolver",
+          "kind": "interface",
+          "line": 21,
+          "needed": false
+        },
+        {
+          "name": "ReaderHtmlParagraph",
+          "kind": "class",
+          "line": 25,
+          "needed": false
+        },
+        {
+          "name": "ReaderParagraphDecorationKind",
+          "kind": "enum",
+          "line": 42,
+          "needed": true
+        },
+        {
+          "name": "ReaderParagraphDecoration",
+          "kind": "class",
+          "line": 44,
+          "needed": true
+        },
+        {
+          "name": "ReaderImageDimensions",
+          "kind": "class",
+          "line": 52,
+          "needed": false
+        },
+        {
+          "name": "ReaderImageLayoutMode",
+          "kind": "enum",
+          "line": 54,
+          "needed": false
+        },
+        {
+          "name": "ReaderInlineImagePlaceholder",
+          "kind": "enum",
+          "line": 60,
+          "needed": false
+        },
+        {
+          "name": "ReaderImageOptions",
+          "kind": "class",
+          "line": 71,
+          "needed": false
+        },
+        {
+          "name": "ReaderImageDimensionsResolver",
+          "kind": "interface",
+          "line": 86,
+          "needed": false
+        },
+        {
+          "name": "ReaderImageOptionsResolver",
+          "kind": "interface",
+          "line": 90,
+          "needed": false
+        },
+        {
+          "name": "ReaderChapterMeasureStyle",
+          "kind": "class",
+          "line": 100,
+          "needed": false
+        },
+        {
+          "name": "ReaderChapterMeasureResult",
+          "kind": "interface",
+          "line": 131,
+          "needed": false
+        },
+        {
+          "name": "ReaderChapterMeasureMetrics",
+          "kind": "class",
+          "line": 137,
+          "needed": false
+        },
+        {
+          "name": "ReaderChapterBlockMeasurer",
+          "kind": "class",
+          "line": 172,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "symbols": [
+            "ReaderParagraphDecoration",
+            "ReaderParagraphDecorationKind"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.math.max",
+      "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    },
+    {
+      "symbol": "kotlin.math.roundToInt",
+      "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.compose.runtime.Stable",
+      "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "ReaderParagraphDecorationKind",
+      "kind": "enum",
+      "declaredIn": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReaderParagraphDecoration",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+      "role": "include",
+      "loc": 1075,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReaderPaginationSession",
+          "kind": "class",
+          "loc": 801
+        },
+        {
+          "symbol": "ReaderMeasuredInlineItem",
+          "kind": "interface",
+          "loc": 55
+        },
+        {
+          "symbol": "ReaderPaginationConfig",
+          "kind": "class",
+          "loc": 53
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt",
+      "role": "coupled",
+      "loc": 816,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ReaderParagraphDecoration, ReaderParagraphDecorationKind"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderParagraphDecoration",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReaderParagraphDecorationKind",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReaderChapterBlockMeasurer",
+          "kind": "class",
+          "loc": 492
+        },
+        {
+          "symbol": "fallbackHtmlParagraphs",
+          "kind": "fun",
+          "loc": 36
+        },
+        {
+          "symbol": "ReaderChapterMeasureMetrics",
+          "kind": "class",
+          "loc": 35
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "role": "include",
+      "loc": 449,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderElement, ReaderPage, ReaderPageDecoration, ReaderPageId, ReaderRect, ReaderTextBackgroundImage, ReaderTextStyle, ReaderUnderline, frameBottomPx, frameLeftPx, frameRightPx, frameTopPx",
+        "同 package 隐式引用：ReaderElement, ReaderPage"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "frameBottomPx",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "frameLeftPx",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "frameRightPx",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "frameTopPx",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderElement",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderPage",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderPageDecoration",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderPageId",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderRect",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderTextBackgroundImage",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderTextStyle",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderElement",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReaderPage",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReaderTextBackgroundImage",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderUnderline",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ReaderElement / ReaderPage / ReaderPageDecoration / ReaderPageId / ReaderRect / ReaderTextBackgroundImage / ReaderTextStyle / ReaderUnderline / frameBottomPx / frameLeftPx / frameRightPx / frameTopPx 拖入，但引用含非类型声明（interface/class/fun），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReaderElement",
+          "kind": "interface",
+          "loc": 126
+        },
+        {
+          "symbol": "ReaderPage",
+          "kind": "class",
+          "loc": 50
+        },
+        {
+          "symbol": "withBitmapSize",
+          "kind": "fun",
+          "loc": 42
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+      "role": "include",
+      "loc": 283,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ChineseLineBreaker"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ChineseLineBreaker",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ChineseLineBreaker 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ChineseLineBreaker",
+          "kind": "class",
+          "loc": 280
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt",
+      "role": "include",
+      "loc": 113,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderCharacterStyle"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderCharacterStyle",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ReaderCharacterStyle 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReaderCharacterStyleResolver",
+          "kind": "object",
+          "loc": 37
+        },
+        {
+          "symbol": "ReaderCompiledStyleRanges",
+          "kind": "class",
+          "loc": 33
+        },
+        {
+          "symbol": "ReaderCharacterStyle",
+          "kind": "class",
+          "loc": 21
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+      "role": "include",
+      "loc": 53,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderEmphasisUnderline",
+        "同 package 隐式引用：ReaderEmphasisUnderline"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderEmphasisUnderline",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderEmphasisUnderline",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "underlineRuns",
+          "kind": "fun",
+          "loc": 17
+        },
+        {
+          "symbol": "emphasisUnderlineRuns",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "ReaderEmphasisUnderlineRun",
+          "kind": "class",
+          "loc": 8
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "role": "include",
+      "loc": 41,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ReaderBookmarkBadge"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderBookmarkBadge",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReaderBookmarkBadge",
+          "kind": "class",
+          "loc": 35
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 2014,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

@@ -1,0 +1,138 @@
+{
+  "entry": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+  "entryPackage": "io.legado.app.model.cache",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "c59aaf86539515fed6c38a6bdd637a7492b9f23fc3571d8c92b071efabac6da6",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/model/cache/CacheDownloadModels.kt",
+      "loc": 77,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.model.cache",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+      "loc": 162,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.model.cache",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 2,
+    "loc": 239,
+    "include": 2,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 239,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.flow.asStateFlow",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableStateFlow",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.update",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+      "role": "include",
+      "loc": 162,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CacheDownloadStateStore",
+          "kind": "class",
+          "loc": 156
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/cache/CacheDownloadModels.kt",
+      "role": "include",
+      "loc": 77,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：CacheBookDownloadState, CacheChapterProgress, CacheDownloadState"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "CacheBookDownloadState",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "CacheChapterProgress",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "CacheDownloadState",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CacheBookDownloadState",
+          "kind": "class",
+          "loc": 11
+        },
+        {
+          "symbol": "CacheDownloadState",
+          "kind": "class",
+          "loc": 10
+        },
+        {
+          "symbol": "CacheChapterProgress",
+          "kind": "class",
+          "loc": 8
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 239,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

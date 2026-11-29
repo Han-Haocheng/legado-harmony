@@ -1,0 +1,9 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/exception/ConcurrentException.kt",
+    "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+    "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt"
+  ]
+}

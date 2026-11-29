@@ -1,0 +1,729 @@
+{
+  "entry": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+  "entryPackage": "io.legado.app.ui.book.read.pageestimate",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "d083bc197badea46c4e6d16b5f64bf2729c872b48da27cf4a951d683e7c78440",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "loc": 489,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/ExactChapterPageCountEntity.kt",
+      "loc": 31,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/ChapterPageEstimator.kt",
+      "loc": 29,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+      "loc": 81,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/HeuristicPageEstimator.kt",
+      "loc": 39,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateCalibrationStore.kt",
+      "loc": 158,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateConfig.kt",
+      "loc": 164,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateMetrics.kt",
+      "loc": 110,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "loc": 416,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageIndex.kt",
+      "loc": 132,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.ui.book.read.pageestimate",
+      "vias": [
+        "same-package"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 10,
+    "loc": 1649,
+    "include": 7,
+    "coupled": 3,
+    "test": 0,
+    "includeLoc": 971,
+    "coupledLoc": 678
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "reason": "平台 import：android.content.ContentValues, android.database.sqlite.SQLiteDatabase, androidx.room.AutoMigration, androidx.room.Room, androidx.room.RoomDatabase, androidx.sqlite.db.SupportSQLiteDatabase；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.ContentValues",
+        "import android.database.sqlite.SQLiteDatabase",
+        "import androidx.room.AutoMigration",
+        "import androidx.room.Room",
+        "import androidx.room.RoomDatabase",
+        "import androidx.sqlite.db.SupportSQLiteDatabase"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "needed": true
+        },
+        {
+          "name": "AppDatabase",
+          "kind": "class",
+          "line": 286,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+          "symbols": [
+            "appDb"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/ExactChapterPageCountEntity.kt",
+      "reason": "平台 import：androidx.room.ForeignKey, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.ForeignKey",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ExactChapterPageCountEntity",
+          "kind": "class",
+          "line": 22,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ExactChapterPageCountEntity",
+          "kind": "class",
+          "line": 22,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+          "symbols": [
+            "ExactChapterPageCountEntity"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateCalibrationStore.kt",
+      "reason": "平台 import：android.content.Context；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "PageEstimateCalibration",
+          "kind": "class",
+          "line": 17,
+          "visibility": "public"
+        },
+        {
+          "name": "PageEstimateCalibrationStore",
+          "kind": "interface",
+          "line": 43,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "PageEstimateCalibration",
+          "kind": "class",
+          "line": 17,
+          "needed": true
+        },
+        {
+          "name": "PageEstimateCalibrationStore",
+          "kind": "interface",
+          "line": 43,
+          "needed": true
+        },
+        {
+          "name": "PageEstimateSamples",
+          "kind": "class",
+          "line": 63,
+          "needed": false
+        },
+        {
+          "name": "LocalPageEstimateCalibrationStore",
+          "kind": "object",
+          "line": 117,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateMetrics.kt",
+          "symbols": [
+            "PageEstimateCalibration"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "symbols": [
+            "PageEstimateCalibration",
+            "PageEstimateCalibrationStore"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.math.ceil",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/HeuristicPageEstimator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    },
+    {
+      "symbol": "kotlin.math.abs",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    },
+    {
+      "symbol": "kotlin.math.ceil",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CompletableDeferred",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.ensureActive",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Job",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "appDb",
+      "kind": "val",
+      "declaredIn": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ExactChapterPageCountEntity",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/ExactChapterPageCountEntity.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "PageEstimateCalibration",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateCalibrationStore.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateMetrics.kt",
+        "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "PageEstimateCalibrationStore",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateCalibrationStore.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "role": "coupled",
+      "loc": 489,
+      "packageComplete": false,
+      "reasons": [
+        "import：appDb"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "appDb",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppDatabase",
+          "kind": "class",
+          "loc": 204
+        },
+        {
+          "symbol": "appDb",
+          "kind": "val",
+          "loc": 157
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+      "role": "include",
+      "loc": 416,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "WholeBookPageCoordinator",
+          "kind": "class",
+          "loc": 404
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateConfig.kt",
+      "role": "include",
+      "loc": 164,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ChapterLengthInfo, PageEstimateConfig, toInput"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ChapterLengthInfo",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "PageEstimateConfig",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "toInput",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ChapterLengthInfo / PageEstimateConfig / toInput 拖入，但引用含非类型声明（class/fun），不能安全桩化",
+      "top": [
+        {
+          "symbol": "PageEstimateConfig",
+          "kind": "class",
+          "loc": 74
+        },
+        {
+          "symbol": "StablePageHash",
+          "kind": "class",
+          "loc": 35
+        },
+        {
+          "symbol": "ChapterContentHasher",
+          "kind": "object",
+          "loc": 23
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateCalibrationStore.kt",
+      "role": "coupled",
+      "loc": 158,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：PageEstimateCalibration, PageEstimateCalibrationStore"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "PageEstimateCalibration",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateMetrics.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "PageEstimateCalibration",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "PageEstimateCalibrationStore",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "PageEstimateSamples",
+          "kind": "class",
+          "loc": 54
+        },
+        {
+          "symbol": "LocalPageEstimateCalibrationStore",
+          "kind": "object",
+          "loc": 42
+        },
+        {
+          "symbol": "PageEstimateCalibration",
+          "kind": "class",
+          "loc": 26
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageIndex.kt",
+      "role": "include",
+      "loc": 132,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：WholeBookPageIndex, WholeBookPageState"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "WholeBookPageIndex",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "WholeBookPageState",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 WholeBookPageIndex / WholeBookPageState 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "WholeBookPageIndex",
+          "kind": "class",
+          "loc": 121
+        },
+        {
+          "symbol": "WholeBookPageState",
+          "kind": "class",
+          "loc": 9
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateMetrics.kt",
+      "role": "include",
+      "loc": 110,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：PageEstimateMetric, PageEstimateMetrics"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "PageEstimateMetric",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "PageEstimateMetrics",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": true,
+      "stubReason": "被 PageEstimateMetric / PageEstimateMetrics 拖入（仅 interface 声明，可保留声明文本代替整文件）",
+      "top": [
+        {
+          "symbol": "LocalPageEstimateMetrics",
+          "kind": "object",
+          "loc": 36
+        },
+        {
+          "symbol": "PageEstimateMetric",
+          "kind": "interface",
+          "loc": 31
+        },
+        {
+          "symbol": "details",
+          "kind": "fun",
+          "loc": 25
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+      "role": "include",
+      "loc": 81,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ExactChapterPageCount, ExactChapterPageCountStore"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ExactChapterPageCount",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ExactChapterPageCountStore",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ExactChapterPageCount / ExactChapterPageCountStore 拖入，但引用含非类型声明（class/interface），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ExactChapterPageCountStore",
+          "kind": "interface",
+          "loc": 26
+        },
+        {
+          "symbol": "RoomExactChapterPageCountStore",
+          "kind": "object",
+          "loc": 18
+        },
+        {
+          "symbol": "ExactChapterPageCount",
+          "kind": "class",
+          "loc": 11
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/HeuristicPageEstimator.kt",
+      "role": "include",
+      "loc": 39,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：HeuristicPageEstimator"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "HeuristicPageEstimator",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "HeuristicPageEstimator",
+          "kind": "class",
+          "loc": 35
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/ExactChapterPageCountEntity.kt",
+      "role": "coupled",
+      "loc": 31,
+      "packageComplete": false,
+      "reasons": [
+        "import：ExactChapterPageCountEntity"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ExactChapterPageCountEntity",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ExactChapterPageCountEntity",
+          "kind": "class",
+          "loc": 10
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/pageestimate/ChapterPageEstimator.kt",
+      "role": "include",
+      "loc": 29,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ChapterPageEstimateInput, ChapterPageEstimator"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ChapterPageEstimateInput",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/HeuristicPageEstimator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ChapterPageEstimator",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/HeuristicPageEstimator.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ChapterPageEstimateInput",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateConfig.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ChapterPageEstimator",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ChapterPageEstimateInput",
+          "kind": "class",
+          "loc": 18
+        },
+        {
+          "symbol": "ChapterPageEstimator",
+          "kind": "interface",
+          "loc": 9
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 971,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

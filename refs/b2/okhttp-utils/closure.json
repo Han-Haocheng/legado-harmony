@@ -1,0 +1,1759 @@
+{
+  "entry": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+  "entryPackage": "io.legado.app.help.http",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "d5c3b20fc0a7019883e4ff2ea6abb6585416e3fef1dd0036fd6b2fce4375ed7a",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/rule/BookInfoRule.kt",
+      "loc": 43,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities.rule",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/rule/ContentRule.kt",
+      "loc": 44,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities.rule",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/rule/ExploreRule.kt",
+      "loc": 42,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities.rule",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/rule/ReviewRule.kt",
+      "loc": 36,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities.rule",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/rule/SearchRule.kt",
+      "loc": 39,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities.rule",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/rule/TocRule.kt",
+      "loc": 34,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities.rule",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "loc": 202,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.http",
+      "vias": [
+        "entry",
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "loc": 89,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.http",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/EncodingDetect.kt",
+      "loc": 98,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/FileDocExtensions.kt",
+      "loc": 439,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "loc": 234,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/MapExtensions.kt",
+      "loc": 32,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "loc": 209,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "loc": 360,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/Utf8BomUtils.kt",
+      "loc": 38,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 15,
+    "loc": 1939,
+    "include": 5,
+    "coupled": 10,
+    "test": 0,
+    "includeLoc": 595,
+    "coupledLoc": 1344
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/BookInfoRule.kt",
+      "reason": "平台 import：android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookInfoRule",
+          "kind": "class",
+          "line": 12,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookInfoRule",
+          "kind": "class",
+          "line": 12,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "BookInfoRule"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/ContentRule.kt",
+      "reason": "平台 import：android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ContentRule",
+          "kind": "class",
+          "line": 12,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ContentRule",
+          "kind": "class",
+          "line": 12,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "ContentRule"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/ExploreRule.kt",
+      "reason": "平台 import：android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ExploreRule",
+          "kind": "class",
+          "line": 12,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ExploreRule",
+          "kind": "class",
+          "line": 12,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "ExploreRule"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/ReviewRule.kt",
+      "reason": "平台 import：android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReviewRule",
+          "kind": "class",
+          "line": 9,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ReviewRule",
+          "kind": "class",
+          "line": 9,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "ReviewRule"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/SearchRule.kt",
+      "reason": "平台 import：android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "SearchRule",
+          "kind": "class",
+          "line": 12,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "SearchRule",
+          "kind": "class",
+          "line": 12,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "SearchRule"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/TocRule.kt",
+      "reason": "平台 import：android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "TocRule",
+          "kind": "class",
+          "line": 9,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "TocRule",
+          "kind": "class",
+          "line": 9,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "TocRule"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/EncodingDetect.kt",
+      "reason": "平台 import：android.text.TextUtils；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.text.TextUtils"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "EncodingDetect",
+          "kind": "object",
+          "line": 12,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "EncodingDetect",
+          "kind": "object",
+          "line": 12,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+          "symbols": [
+            "EncodingDetect"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/FileDocExtensions.kt",
+      "reason": "平台 import：android.app.DownloadManager, android.content.Context, android.net.Uri, android.os.ParcelFileDescriptor, android.provider.DocumentsContract, androidx.core.net.toUri, androidx.documentfile.provider.DocumentFile；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.app.DownloadManager",
+        "import android.content.Context",
+        "import android.net.Uri",
+        "import android.os.ParcelFileDescriptor",
+        "import android.provider.DocumentsContract",
+        "import androidx.core.net.toUri",
+        "import androidx.documentfile.provider.DocumentFile"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "list",
+          "kind": "fun",
+          "line": 203,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "FileDoc",
+          "kind": "class",
+          "line": 22,
+          "needed": false
+        },
+        {
+          "name": "FileDocFilter",
+          "kind": "typealias",
+          "line": 138,
+          "needed": false
+        },
+        {
+          "name": "treeChildren",
+          "kind": "fun",
+          "line": 159,
+          "needed": false
+        },
+        {
+          "name": "list",
+          "kind": "fun",
+          "line": 203,
+          "needed": true
+        },
+        {
+          "name": "find",
+          "kind": "fun",
+          "line": 220,
+          "needed": false
+        },
+        {
+          "name": "find",
+          "kind": "fun",
+          "line": 246,
+          "needed": false
+        },
+        {
+          "name": "createFileIfNotExist",
+          "kind": "fun",
+          "line": 273,
+          "needed": false
+        },
+        {
+          "name": "createFolderIfNotExist",
+          "kind": "fun",
+          "line": 288,
+          "needed": false
+        },
+        {
+          "name": "openInputStream",
+          "kind": "fun",
+          "line": 302,
+          "needed": false
+        },
+        {
+          "name": "openOutputStream",
+          "kind": "fun",
+          "line": 306,
+          "needed": false
+        },
+        {
+          "name": "openReadPfd",
+          "kind": "fun",
+          "line": 310,
+          "needed": false
+        },
+        {
+          "name": "openWritePfd",
+          "kind": "fun",
+          "line": 314,
+          "needed": false
+        },
+        {
+          "name": "exists",
+          "kind": "fun",
+          "line": 318,
+          "needed": false
+        },
+        {
+          "name": "exists",
+          "kind": "fun",
+          "line": 330,
+          "needed": false
+        },
+        {
+          "name": "writeText",
+          "kind": "fun",
+          "line": 338,
+          "needed": false
+        },
+        {
+          "name": "writeFile",
+          "kind": "fun",
+          "line": 346,
+          "needed": false
+        },
+        {
+          "name": "delete",
+          "kind": "fun",
+          "line": 354,
+          "needed": false
+        },
+        {
+          "name": "checkWrite",
+          "kind": "fun",
+          "line": 361,
+          "needed": false
+        },
+        {
+          "name": "listFileDocs",
+          "kind": "fun",
+          "line": 374,
+          "needed": false
+        },
+        {
+          "name": "openInputStream",
+          "kind": "fun",
+          "line": 385,
+          "needed": false
+        },
+        {
+          "name": "openOutputStream",
+          "kind": "fun",
+          "line": 390,
+          "needed": false
+        },
+        {
+          "name": "writeText",
+          "kind": "fun",
+          "line": 395,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 400,
+          "needed": false
+        },
+        {
+          "name": "readText",
+          "kind": "fun",
+          "line": 405,
+          "needed": false
+        },
+        {
+          "name": "readBytes",
+          "kind": "fun",
+          "line": 410,
+          "needed": false
+        },
+        {
+          "name": "checkWrite",
+          "kind": "fun",
+          "line": 420,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "list"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "reason": "平台 import：android.icu.text.Collator, android.icu.util.ULocale, android.net.Uri, android.text.Editable, androidx.core.net.toUri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.icu.text.Collator",
+        "import android.icu.util.ULocale",
+        "import android.net.Uri",
+        "import android.text.Editable",
+        "import androidx.core.net.toUri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "isJsonObject",
+          "kind": "fun",
+          "line": 57,
+          "visibility": "public"
+        },
+        {
+          "name": "isJsonArray",
+          "kind": "fun",
+          "line": 63,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "safeTrim",
+          "kind": "fun",
+          "line": 20,
+          "needed": false
+        },
+        {
+          "name": "isContentScheme",
+          "kind": "fun",
+          "line": 22,
+          "needed": false
+        },
+        {
+          "name": "toEditable",
+          "kind": "fun",
+          "line": 24,
+          "needed": false
+        },
+        {
+          "name": "parseToUri",
+          "kind": "fun",
+          "line": 26,
+          "needed": false
+        },
+        {
+          "name": "isUri",
+          "kind": "fun",
+          "line": 32,
+          "needed": false
+        },
+        {
+          "name": "isAbsUrl",
+          "kind": "fun",
+          "line": 37,
+          "needed": false
+        },
+        {
+          "name": "isDataUrl",
+          "kind": "fun",
+          "line": 42,
+          "needed": false
+        },
+        {
+          "name": "isJson",
+          "kind": "fun",
+          "line": 47,
+          "needed": false
+        },
+        {
+          "name": "isJsonObject",
+          "kind": "fun",
+          "line": 57,
+          "needed": true
+        },
+        {
+          "name": "isJsonArray",
+          "kind": "fun",
+          "line": 63,
+          "needed": true
+        },
+        {
+          "name": "isXml",
+          "kind": "fun",
+          "line": 69,
+          "needed": false
+        },
+        {
+          "name": "isTrue",
+          "kind": "fun",
+          "line": 75,
+          "needed": false
+        },
+        {
+          "name": "isHex",
+          "kind": "fun",
+          "line": 82,
+          "needed": false
+        },
+        {
+          "name": "splitNotBlank",
+          "kind": "fun",
+          "line": 88,
+          "needed": false
+        },
+        {
+          "name": "splitNotBlank",
+          "kind": "fun",
+          "line": 93,
+          "needed": false
+        },
+        {
+          "name": "cnCompare",
+          "kind": "fun",
+          "line": 98,
+          "needed": false
+        },
+        {
+          "name": "memorySize",
+          "kind": "fun",
+          "line": 109,
+          "needed": false
+        },
+        {
+          "name": "isChinese",
+          "kind": "fun",
+          "line": 117,
+          "needed": false
+        },
+        {
+          "name": "toStringArray",
+          "kind": "fun",
+          "line": 126,
+          "needed": false
+        },
+        {
+          "name": "escapeRegex",
+          "kind": "fun",
+          "line": 139,
+          "needed": false
+        },
+        {
+          "name": "encodeURI",
+          "kind": "fun",
+          "line": 143,
+          "needed": false
+        },
+        {
+          "name": "normalizeFileName",
+          "kind": "fun",
+          "line": 169,
+          "needed": false
+        },
+        {
+          "name": "escapeForJs",
+          "kind": "fun",
+          "line": 176,
+          "needed": false
+        },
+        {
+          "name": "parseIpsFromString",
+          "kind": "fun",
+          "line": 188,
+          "needed": false
+        },
+        {
+          "name": "quoteReplacementJs",
+          "kind": "fun",
+          "line": 196,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "isJsonArray",
+            "isJsonObject"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "reason": "平台 import：android.content.Context, android.content.Intent, android.content.pm.PackageManager, android.net.Uri, android.os.ParcelFileDescriptor, androidx.appcompat.app.AppCompatActivity, androidx.documentfile.provider.DocumentFile, androidx.fragment.app.Fragment；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.content.Intent",
+        "import android.content.pm.PackageManager",
+        "import android.net.Uri",
+        "import android.os.ParcelFileDescriptor",
+        "import androidx.appcompat.app.AppCompatActivity",
+        "import androidx.documentfile.provider.DocumentFile",
+        "import androidx.fragment.app.Fragment"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "inputStream",
+          "kind": "fun",
+          "line": 223,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "isContentScheme",
+          "kind": "fun",
+          "line": 28,
+          "needed": false
+        },
+        {
+          "name": "isFileScheme",
+          "kind": "fun",
+          "line": 30,
+          "needed": false
+        },
+        {
+          "name": "takePersistablePermissionSafely",
+          "kind": "fun",
+          "line": 36,
+          "needed": false
+        },
+        {
+          "name": "readUri",
+          "kind": "fun",
+          "line": 79,
+          "needed": false
+        },
+        {
+          "name": "readUri",
+          "kind": "fun",
+          "line": 119,
+          "needed": false
+        },
+        {
+          "name": "readBytes",
+          "kind": "fun",
+          "line": 151,
+          "needed": false
+        },
+        {
+          "name": "readText",
+          "kind": "fun",
+          "line": 171,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 178,
+          "needed": false
+        },
+        {
+          "name": "writeText",
+          "kind": "fun",
+          "line": 200,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 204,
+          "needed": false
+        },
+        {
+          "name": "inputStream",
+          "kind": "fun",
+          "line": 223,
+          "needed": true
+        },
+        {
+          "name": "outputStream",
+          "kind": "fun",
+          "line": 249,
+          "needed": false
+        },
+        {
+          "name": "toReadPfd",
+          "kind": "fun",
+          "line": 275,
+          "needed": false
+        },
+        {
+          "name": "toWritePfd",
+          "kind": "fun",
+          "line": 306,
+          "needed": false
+        },
+        {
+          "name": "toRequestBody",
+          "kind": "fun",
+          "line": 337,
+          "needed": false
+        },
+        {
+          "name": "canRead",
+          "kind": "fun",
+          "line": 355,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "symbols": [
+            "inputStream"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.io.File",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.IOException",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.nio.charset.Charset",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.nio）"
+    },
+    {
+      "symbol": "java.util.zip.ZipInputStream",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlin.coroutines.resume",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlin.coroutines.resumeWithException",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.suspendCancellableCoroutine",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "okhttp3.Call",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Call）"
+    },
+    {
+      "symbol": "okhttp3.Callback",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Callback）"
+    },
+    {
+      "symbol": "okhttp3.FormBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.FormBody）"
+    },
+    {
+      "symbol": "okhttp3.HttpUrl.Companion.toHttpUrl",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.HttpUrl）"
+    },
+    {
+      "symbol": "okhttp3.internal.http.RealResponseBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.internal）"
+    },
+    {
+      "symbol": "okhttp3.MediaType.Companion.toMediaType",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.MediaType）"
+    },
+    {
+      "symbol": "okhttp3.MultipartBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.MultipartBody）"
+    },
+    {
+      "symbol": "okhttp3.OkHttpClient",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.OkHttpClient）"
+    },
+    {
+      "symbol": "okhttp3.Request",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Request）"
+    },
+    {
+      "symbol": "okhttp3.RequestBody.Companion.asRequestBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.RequestBody）"
+    },
+    {
+      "symbol": "okhttp3.RequestBody.Companion.toRequestBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.RequestBody）"
+    },
+    {
+      "symbol": "okhttp3.Response",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Response）"
+    },
+    {
+      "symbol": "okhttp3.ResponseBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.ResponseBody）"
+    },
+    {
+      "symbol": "okio.buffer",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okio.buffer）"
+    },
+    {
+      "symbol": "okio.source",
+      "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（okio.source）"
+    },
+    {
+      "symbol": "okhttp3.Headers",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Headers）"
+    },
+    {
+      "symbol": "okhttp3.Protocol",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Protocol）"
+    },
+    {
+      "symbol": "okhttp3.Request",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Request）"
+    },
+    {
+      "symbol": "okhttp3.Response",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Response）"
+    },
+    {
+      "symbol": "okhttp3.Response.Builder",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.Response）"
+    },
+    {
+      "symbol": "okhttp3.ResponseBody",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "kind": "external",
+      "reason": "外部依赖（okhttp3.ResponseBody）"
+    },
+    {
+      "symbol": "com.google.gson.Gson",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.GsonBuilder",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.internal.LinkedTreeMap",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.JsonDeserializationContext",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.JsonDeserializer",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.JsonElement",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.JsonParseException",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.JsonSyntaxException",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.reflect.TypeToken",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.stream.JsonWriter",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.Strictness",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "com.google.gson.ToNumberPolicy",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（com.google）"
+    },
+    {
+      "symbol": "java.io.InputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.InputStreamReader",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.OutputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.OutputStreamWriter",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.lang.reflect.Type",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.lang）"
+    },
+    {
+      "symbol": "kotlin.math.ceil",
+      "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "BookInfoRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/rule/BookInfoRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ContentRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/rule/ContentRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "EncodingDetect",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/utils/EncodingDetect.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/http/OkHttpUtils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ExploreRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/rule/ExploreRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "inputStream",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "isJsonArray",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "isJsonObject",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "list",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/FileDocExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReviewRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/rule/ReviewRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "SearchRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/rule/SearchRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "TocRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/rule/TocRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/GsonExtensions.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/utils/FileDocExtensions.kt",
+      "role": "coupled",
+      "loc": 439,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：list"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "list",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "FileDoc",
+          "kind": "class",
+          "loc": 116
+        },
+        {
+          "symbol": "treeChildren",
+          "kind": "fun",
+          "loc": 44
+        },
+        {
+          "symbol": "find",
+          "kind": "fun",
+          "loc": 26
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "role": "coupled",
+      "loc": 360,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：inputStream"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "inputStream",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "takePersistablePermissionSafely",
+          "kind": "fun",
+          "loc": 43
+        },
+        {
+          "symbol": "readUri",
+          "kind": "fun",
+          "loc": 40
+        },
+        {
+          "symbol": "readUri",
+          "kind": "fun",
+          "loc": 32
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "role": "include",
+      "loc": 234,
+      "packageComplete": false,
+      "reasons": [
+        "import：GSON"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "GSON",
+          "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 GSON 拖入，但引用含非类型声明（val），不能安全桩化",
+      "top": [
+        {
+          "symbol": "MapDeserializerDoubleAsIntFix",
+          "kind": "class",
+          "loc": 65
+        },
+        {
+          "symbol": "IntJsonDeserializer",
+          "kind": "class",
+          "loc": 26
+        },
+        {
+          "symbol": "writeToOutputStream",
+          "kind": "fun",
+          "loc": 20
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "role": "coupled",
+      "loc": 209,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：isJsonArray, isJsonObject"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "isJsonArray",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "isJsonObject",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "encodeURI",
+          "kind": "fun",
+          "loc": 18
+        },
+        {
+          "symbol": "quoteReplacementJs",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "toStringArray",
+          "kind": "fun",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+      "role": "include",
+      "loc": 202,
+      "packageComplete": false,
+      "reasons": [
+        "entry",
+        "同 package 隐式引用：get"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "get",
+          "fromFile": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 get 拖入，但引用含非类型声明（fun），不能安全桩化",
+      "top": [
+        {
+          "symbol": "postMultipart",
+          "kind": "fun",
+          "loc": 37
+        },
+        {
+          "symbol": "newCallResponse",
+          "kind": "fun",
+          "loc": 20
+        },
+        {
+          "symbol": "await",
+          "kind": "fun",
+          "loc": 18
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/EncodingDetect.kt",
+      "role": "coupled",
+      "loc": 98,
+      "packageComplete": false,
+      "reasons": [
+        "import：EncodingDetect"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "EncodingDetect",
+          "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "EncodingDetect",
+          "kind": "object",
+          "loc": 87
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/http/StrResponse.kt",
+      "role": "include",
+      "loc": 89,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：StrResponse"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "StrResponse",
+          "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 StrResponse 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "StrResponse",
+          "kind": "class",
+          "loc": 74
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/ContentRule.kt",
+      "role": "coupled",
+      "loc": 44,
+      "packageComplete": false,
+      "reasons": [
+        "import：ContentRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ContentRule",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ContentRule",
+          "kind": "class",
+          "loc": 33
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/BookInfoRule.kt",
+      "role": "coupled",
+      "loc": 43,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookInfoRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookInfoRule",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookInfoRule",
+          "kind": "class",
+          "loc": 32
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/ExploreRule.kt",
+      "role": "coupled",
+      "loc": 42,
+      "packageComplete": false,
+      "reasons": [
+        "import：ExploreRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ExploreRule",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ExploreRule",
+          "kind": "class",
+          "loc": 31
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/SearchRule.kt",
+      "role": "coupled",
+      "loc": 39,
+      "packageComplete": false,
+      "reasons": [
+        "import：SearchRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SearchRule",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SearchRule",
+          "kind": "class",
+          "loc": 28
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/Utf8BomUtils.kt",
+      "role": "include",
+      "loc": 38,
+      "packageComplete": false,
+      "reasons": [
+        "import：Utf8BomUtils"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Utf8BomUtils",
+          "fromFile": "src/main/java/io/legado/app/help/http/OkHttpUtils.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Utf8BomUtils",
+          "kind": "object",
+          "loc": 35
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/ReviewRule.kt",
+      "role": "coupled",
+      "loc": 36,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReviewRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReviewRule",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReviewRule",
+          "kind": "class",
+          "loc": 28
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/rule/TocRule.kt",
+      "role": "coupled",
+      "loc": 34,
+      "packageComplete": false,
+      "reasons": [
+        "import：TocRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TocRule",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TocRule",
+          "kind": "class",
+          "loc": 26
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/MapExtensions.kt",
+      "role": "include",
+      "loc": 32,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：MutableMap"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "MutableMap",
+          "fromFile": "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "MutableMap",
+          "kind": "fun",
+          "loc": 12
+        },
+        {
+          "symbol": "HashMap",
+          "kind": "fun",
+          "loc": 9
+        },
+        {
+          "symbol": "HashMap",
+          "kind": "fun",
+          "loc": 9
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 595,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

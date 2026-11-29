@@ -1,0 +1,16 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordAliasDecision.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordDetail.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordIdentity.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordRepairReport.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordSession.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordTimeTotals.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordTimelineDay.kt",
+    "src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+    "src/main/java/io/legado/app/domain/model/BookMatchKey.kt"
+  ]
+}

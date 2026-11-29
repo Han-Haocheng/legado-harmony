@@ -1,0 +1,785 @@
+{
+  "entry": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+  "entryPackage": "io.legado.app.model.translation",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "ac4c077ca368ce8170a15251a373e1a96b056519ce03e91f7dab39a9c7640ed4",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "loc": 179,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/TranslationCache.kt",
+      "loc": 29,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+      "loc": 70,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/TranslationSettingsGateway.kt",
+      "loc": 10,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/TranslateChapterUseCase.kt",
+      "loc": 576,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "loc": 1147,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "loc": 254,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.coroutine",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/translation/TranslationChapterState.kt",
+      "loc": 35,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.model.translation",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "loc": 202,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.model.translation",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 10,
+    "loc": 3017,
+    "include": 4,
+    "coupled": 6,
+    "test": 0,
+    "includeLoc": 336,
+    "coupledLoc": 2681
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+          "symbols": [
+            "Book"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.ForeignKey, androidx.room.Index, kotlinx.coroutines.CancellationException；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.ForeignKey",
+        "import androidx.room.Index",
+        "import kotlinx.coroutines.CancellationException"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+          "symbols": [
+            "BookChapter"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "symbols": [
+            "BookChapter"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/TranslationSettingsGateway.kt",
+      "reason": "平台 import：kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "TranslationSettingsGateway",
+          "kind": "interface",
+          "line": 6,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "TranslationSettingsGateway",
+          "kind": "interface",
+          "line": 6,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "symbols": [
+            "TranslationSettingsGateway"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/TranslateChapterUseCase.kt",
+      "reason": "平台 import：kotlinx.coroutines.CancellationException, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.flow.collect, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CancellationException",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.flow.collect",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "TranslateChapterUseCase",
+          "kind": "class",
+          "line": 35,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "TranslateChapterUseCase",
+          "kind": "class",
+          "line": 35,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "symbols": [
+            "TranslateChapterUseCase"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "reason": "平台 import：android.graphics.BitmapFactory, android.os.ParcelFileDescriptor, android.system.Os, androidx.collection.LruCache, androidx.documentfile.provider.DocumentFile, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.channels.Channel, kotlinx.coroutines.coroutineScope, kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.asFlow, kotlinx.coroutines.flow.collect, kotlinx.coroutines.flow.flow, kotlinx.coroutines.flow.toList, kotlinx.coroutines.launch, kotlinx.coroutines.sync.Mutex, kotlinx.coroutines.sync.withLock, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.graphics.BitmapFactory",
+        "import android.os.ParcelFileDescriptor",
+        "import android.system.Os",
+        "import androidx.collection.LruCache",
+        "import androidx.documentfile.provider.DocumentFile",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.channels.Channel",
+        "import kotlinx.coroutines.coroutineScope",
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.asFlow",
+        "import kotlinx.coroutines.flow.collect",
+        "import kotlinx.coroutines.flow.flow",
+        "import kotlinx.coroutines.flow.toList",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.sync.Mutex",
+        "import kotlinx.coroutines.sync.withLock",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookHelp",
+          "kind": "object",
+          "line": 74,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookHelp",
+          "kind": "object",
+          "line": 74,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "symbols": [
+            "BookHelp"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "reason": "平台 import：kotlinx.coroutines.CancellationException, kotlinx.coroutines.CompletionHandler, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.CoroutineStart, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.DisposableHandle, kotlinx.coroutines.Job, kotlinx.coroutines.MainScope, kotlinx.coroutines.ensureActive, kotlinx.coroutines.isActive, kotlinx.coroutines.launch, kotlinx.coroutines.plus, kotlinx.coroutines.sync.Semaphore, kotlinx.coroutines.withContext, kotlinx.coroutines.withTimeout；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CancellationException",
+        "import kotlinx.coroutines.CompletionHandler",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.CoroutineStart",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.DisposableHandle",
+        "import kotlinx.coroutines.Job",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.isActive",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.plus",
+        "import kotlinx.coroutines.sync.Semaphore",
+        "import kotlinx.coroutines.withContext",
+        "import kotlinx.coroutines.withTimeout"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Coroutine",
+          "kind": "class",
+          "line": 26,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Coroutine",
+          "kind": "class",
+          "line": 26,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "symbols": [
+            "Coroutine"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.io.File",
+      "fromFile": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.util.concurrent.ConcurrentHashMap",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableStateFlow",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.StateFlow",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.update",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "org.koin.core.component.inject",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（org.koin）"
+    },
+    {
+      "symbol": "org.koin.core.component.KoinComponent",
+      "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（org.koin）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "fromFile": "src/main/java/io/legado/app/data/entities/TranslationCache.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "BookChapter",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+        "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookHelp",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+        "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Coroutine",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "TranslateChapterUseCase",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/domain/usecase/TranslateChapterUseCase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "TranslationSettingsGateway",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/domain/gateway/TranslationSettingsGateway.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/translation/TranslationManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "role": "coupled",
+      "loc": 1147,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookHelp"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookHelp",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookHelp",
+          "kind": "object",
+          "loc": 1074
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/TranslateChapterUseCase.kt",
+      "role": "coupled",
+      "loc": 576,
+      "packageComplete": false,
+      "reasons": [
+        "import：TranslateChapterUseCase"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TranslateChapterUseCase",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslateChapterUseCase",
+          "kind": "class",
+          "loc": 542
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "role": "coupled",
+      "loc": 254,
+      "packageComplete": false,
+      "reasons": [
+        "import：Coroutine"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Coroutine",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Coroutine",
+          "kind": "class",
+          "loc": 229
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "role": "include",
+      "loc": 202,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslationManager",
+          "kind": "object",
+          "loc": 184
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "role": "coupled",
+      "loc": 179,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookChapter"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookChapter",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookChapter",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookChapter",
+          "kind": "class",
+          "loc": 138
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+      "role": "include",
+      "loc": 70,
+      "packageComplete": false,
+      "reasons": [
+        "import：TranslationCacheGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TranslationCacheGateway",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslationCacheGateway",
+          "kind": "interface",
+          "loc": 63
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/translation/TranslationChapterState.kt",
+      "role": "include",
+      "loc": 35,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：TranslationChapterKey, TranslationChapterState, TranslationChapterStatus"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TranslationChapterKey",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "TranslationChapterState",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "TranslationChapterStatus",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslationChapterStatus",
+          "kind": "enum",
+          "loc": 12
+        },
+        {
+          "symbol": "TranslationChapterState",
+          "kind": "class",
+          "loc": 9
+        },
+        {
+          "symbol": "TranslationChapterKey",
+          "kind": "class",
+          "loc": 8
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/TranslationCache.kt",
+      "role": "include",
+      "loc": 29,
+      "packageComplete": false,
+      "reasons": [
+        "import：TranslationCache"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TranslationCache",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslationCache",
+          "kind": "class",
+          "loc": 20
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/TranslationSettingsGateway.kt",
+      "role": "coupled",
+      "loc": 10,
+      "packageComplete": false,
+      "reasons": [
+        "import：TranslationSettingsGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TranslationSettingsGateway",
+          "fromFile": "src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslationSettingsGateway",
+          "kind": "interface",
+          "loc": 5
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 336,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

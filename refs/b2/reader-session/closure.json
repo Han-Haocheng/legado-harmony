@@ -1,0 +1,366 @@
+{
+  "entry": "src/main/java/io/legado/app/model/ReaderSession.kt",
+  "entryPackage": "io.legado.app.model",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "26620d943875836065c0bd5fb30796dbaca346ad3ed51b90d31e5993c4925bae",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import",
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookProgress.kt",
+      "loc": 21,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "loc": 2196,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/ReaderSession.kt",
+      "loc": 138,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 4,
+    "loc": 2870,
+    "include": 2,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 159,
+    "coupledLoc": 2711
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/entities/BookProgress.kt",
+          "symbols": [
+            "Book"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/model/ReaderSession.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "reason": "平台 import：kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.Dispatchers.Main, kotlinx.coroutines.Job, kotlinx.coroutines.MainScope, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.cancelChildren, kotlinx.coroutines.delay, kotlinx.coroutines.ensureActive, kotlinx.coroutines.flow.MutableStateFlow, kotlinx.coroutines.flow.StateFlow, kotlinx.coroutines.flow.asStateFlow, kotlinx.coroutines.flow.takeWhile, kotlinx.coroutines.isActive, kotlinx.coroutines.launch, kotlinx.coroutines.sync.Semaphore, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.Dispatchers.Main",
+        "import kotlinx.coroutines.Job",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.cancelChildren",
+        "import kotlinx.coroutines.delay",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.flow.MutableStateFlow",
+        "import kotlinx.coroutines.flow.StateFlow",
+        "import kotlinx.coroutines.flow.asStateFlow",
+        "import kotlinx.coroutines.flow.takeWhile",
+        "import kotlinx.coroutines.isActive",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.sync.Semaphore",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "LegacyReaderSnapshot",
+          "kind": "class",
+          "line": 112,
+          "visibility": "public"
+        },
+        {
+          "name": "ReadBook",
+          "kind": "object",
+          "line": 133,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "LegacyReaderSnapshot",
+          "kind": "class",
+          "line": 112,
+          "needed": true
+        },
+        {
+          "name": "ReaderPaginationEnvironment",
+          "kind": "class",
+          "line": 122,
+          "needed": false
+        },
+        {
+          "name": "ReadBook",
+          "kind": "object",
+          "line": 133,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/ReaderSession.kt",
+          "symbols": [
+            "LegacyReaderSnapshot",
+            "ReadBook"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.flow.asSharedFlow",
+      "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableSharedFlow",
+      "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.SharedFlow",
+      "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.StateFlow",
+      "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/entities/BookProgress.kt",
+        "src/main/java/io/legado/app/model/ReaderSession.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "LegacyReaderSnapshot",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/ReaderSession.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadBook",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/ReaderSession.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "role": "coupled",
+      "loc": 2196,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：LegacyReaderSnapshot, ReadBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "LegacyReaderSnapshot",
+          "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReadBook",
+          "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadBook",
+          "kind": "object",
+          "loc": 2064
+        },
+        {
+          "symbol": "ReaderPaginationEnvironment",
+          "kind": "class",
+          "loc": 11
+        },
+        {
+          "symbol": "LegacyReaderSnapshot",
+          "kind": "class",
+          "loc": 10
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book",
+        "同 package 隐式引用：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/data/entities/BookProgress.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/ReaderSession.kt",
+      "role": "include",
+      "loc": 138,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "LegacyReaderSession",
+          "kind": "class",
+          "loc": 53
+        },
+        {
+          "symbol": "ReaderSession",
+          "kind": "interface",
+          "loc": 44
+        },
+        {
+          "symbol": "ReaderSessionEvent",
+          "kind": "interface",
+          "loc": 25
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookProgress.kt",
+      "role": "include",
+      "loc": 21,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookProgress"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookProgress",
+          "fromFile": "src/main/java/io/legado/app/model/ReaderSession.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookProgress",
+          "kind": "class",
+          "loc": 19
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 159,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

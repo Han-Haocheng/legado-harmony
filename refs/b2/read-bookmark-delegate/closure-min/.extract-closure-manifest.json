@@ -1,0 +1,13 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+    "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+    "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+    "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+    "src/main/java/io/legado/app/feature/reader/core/semantic/ReaderSemanticLocation.kt",
+    "src/main/java/io/legado/app/model/ReaderBookmarkState.kt",
+    "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt"
+  ]
+}

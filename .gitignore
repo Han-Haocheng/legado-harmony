@@ -21,7 +21,7 @@ local.properties
 # 切片重放/日志临时目录（2026-11-29：read-record-repository-repair 曾误入库，见 45ce03c3b）
 **/.tmp/
 
-# CMP 试点：原生产物与解包 HAR 不入库（由 harmony/cmp 构建生成）
+# CMP 试点：原生产物与解包 HAR 不入库（由 cmp 构建生成）
 entry/libs/
 entry/src/main/cpp/include/
 cmp/ohpm/
@@ -33,3 +33,18 @@ cmp/shared/build/
 
 # KMP 测量工程的暂存副本（每轮测量会整体替换，不入库；探针 probe/、kspprobe/ 保留）
 kmp/shared/src/commonMain/kotlin/io/
+
+# ── 独立仓（2026-11-29 抽出为 legado-harmony）────────────────────────────────
+# case stage 产物（case.json 里 out/case/<id>/… 相对仓根解析）
+/out/
+# 本地 scratch：热 refs、报告、派生副本
+.tmp-work/
+# hvigor 的 CMake 配置缓存（entry/.cxx）
+**/.cxx/
+# 本地兼容链接（scripts/link-worktree.sh 重建：.agents/gates、.agents/skills）
+.agents/
+# 本机 hvigor shim（.ohos-tools/node_modules/@ohos/{hvigor,hvigor-ohos-plugin}）
+.ohos-tools/
+#
+# 注意：refs/ 是**入仓**的冷证据（427 个文件，见 README「refs 为何入仓」），
+#       故意**不**写进本文件；不要往里加 refs/ 或 refs/** 的行。

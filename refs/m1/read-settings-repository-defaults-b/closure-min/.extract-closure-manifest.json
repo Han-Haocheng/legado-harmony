@@ -1,0 +1,9 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/constant/PreferKey.kt",
+    "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+    "src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt"
+  ]
+}

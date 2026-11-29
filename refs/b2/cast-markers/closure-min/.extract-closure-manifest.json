@@ -1,0 +1,8 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+    "src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt"
+  ]
+}

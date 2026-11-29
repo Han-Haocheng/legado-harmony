@@ -1,0 +1,774 @@
+{
+  "entry": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+  "entryPackage": "io.legado.app.domain.usecase",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "5f06403ace1d632459a493d7675436e25b08bef8bd48629deb624a1efbbe5fe7",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/dao/BookChapterDao.kt",
+      "loc": 69,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/dao/BookSourceDao.kt",
+      "loc": 419,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "loc": 179,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "loc": 334,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/SearchBook.kt",
+      "loc": 146,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/ContentQuality.kt",
+      "loc": 32,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+      "loc": 188,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+      "loc": 58,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+      "loc": 17,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.exception",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "loc": 509,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model.webBook",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 11,
+    "loc": 2466,
+    "include": 4,
+    "coupled": 7,
+    "test": 0,
+    "includeLoc": 295,
+    "coupledLoc": 2171
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookChapterDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy, kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy",
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookChapterDao",
+          "kind": "interface",
+          "line": 13,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookChapterDao",
+          "kind": "interface",
+          "line": 13,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "symbols": [
+            "BookChapterDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookSourceDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.flowOn, kotlinx.coroutines.flow.map；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.flowOn",
+        "import kotlinx.coroutines.flow.map"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookSourceDao",
+          "kind": "interface",
+          "line": 21,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookSourceDao",
+          "kind": "interface",
+          "line": 21,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "symbols": [
+            "BookSourceDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.ForeignKey, androidx.room.Index, kotlinx.coroutines.CancellationException；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.ForeignKey",
+        "import androidx.room.Index",
+        "import kotlinx.coroutines.CancellationException"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "symbols": [
+            "BookChapter"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "reason": "平台 import：android.os.Parcelable, android.text.TextUtils, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import android.text.TextUtils",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookSource",
+          "kind": "class",
+          "line": 33,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookSource",
+          "kind": "class",
+          "line": 33,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "symbols": [
+            "BookSource"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/SearchBook.kt",
+      "reason": "平台 import：android.content.Context, android.os.Parcelable, androidx.room.ForeignKey, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.os.Parcelable",
+        "import androidx.room.ForeignKey",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "SearchBook",
+          "kind": "class",
+          "line": 30,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "SearchBook",
+          "kind": "class",
+          "line": 30,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "symbols": [
+            "SearchBook"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "reason": "平台 import：kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.CoroutineStart, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive, kotlinx.coroutines.sync.Semaphore；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.CoroutineStart",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.sync.Semaphore"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "WebBook",
+          "kind": "object",
+          "line": 31,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "WebBook",
+          "kind": "object",
+          "line": 31,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "symbols": [
+            "WebBook"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.coroutines.coroutineContext",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.ensureActive",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "BookChapterDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/BookChapterDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookChapter",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookSourceDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/BookSourceDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookSource",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "SearchBook",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/SearchBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "WebBook",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "role": "coupled",
+      "loc": 509,
+      "packageComplete": false,
+      "reasons": [
+        "import：WebBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "WebBook",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "WebBook",
+          "kind": "object",
+          "loc": 479
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookSourceDao.kt",
+      "role": "coupled",
+      "loc": 419,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookSourceDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookSourceDao",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookSourceDao",
+          "kind": "interface",
+          "loc": 399
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "role": "coupled",
+      "loc": 334,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookSource"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookSource",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookSource",
+          "kind": "class",
+          "loc": 302
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+      "role": "include",
+      "loc": 188,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CheckBookContentQualityUseCase",
+          "kind": "class",
+          "loc": 178
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "role": "coupled",
+      "loc": 179,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookChapter"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookChapter",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookChapter",
+          "kind": "class",
+          "loc": 138
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/SearchBook.kt",
+      "role": "coupled",
+      "loc": 146,
+      "packageComplete": false,
+      "reasons": [
+        "import：SearchBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SearchBook",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SearchBook",
+          "kind": "class",
+          "loc": 117
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookChapterDao.kt",
+      "role": "coupled",
+      "loc": 69,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookChapterDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookChapterDao",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookChapterDao",
+          "kind": "interface",
+          "loc": 57
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+      "role": "include",
+      "loc": 58,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：GetChapterContentUseCase"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "GetChapterContentUseCase",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "GetChapterContentUseCase",
+          "kind": "class",
+          "loc": 48
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/ContentQuality.kt",
+      "role": "include",
+      "loc": 32,
+      "packageComplete": false,
+      "reasons": [
+        "import：ContentQualityConfig, ContentQualityProgress, ContentQualityResult, ContentQualityStage"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ContentQualityConfig",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ContentQualityProgress",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ContentQualityResult",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ContentQualityStage",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ContentQualityResult",
+          "kind": "class",
+          "loc": 9
+        },
+        {
+          "symbol": "ContentQualityStage",
+          "kind": "enum",
+          "loc": 8
+        },
+        {
+          "symbol": "ContentQualityProgress",
+          "kind": "class",
+          "loc": 7
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+      "role": "include",
+      "loc": 17,
+      "packageComplete": false,
+      "reasons": [
+        "import：NoStackTraceException"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "NoStackTraceException",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "NoStackTraceException",
+          "kind": "class",
+          "loc": 12
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 295,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

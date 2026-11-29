@@ -1,0 +1,23 @@
+# UPSTREAM.lock —— 上游 Android 仓的 pin（2026-11-29 独立仓改造）
+#
+# 本仓（legado-harmony）是鸿蒙移植的**独立仓**：上游 Android 源码不在本仓内，
+# 而是外部依赖，靠本文件 pin 住「对照基线」。所有需要「上游」的动作都读这里：
+#   - scripts/select-tests.mjs --base 缺省值（= commit）
+#   - scripts/upstream-changed.sh 的比对起点（= commit）
+#   - README「上游如何 pin 与同步」
+#
+# 格式：每行 key: value；# 开头为注释；未知键忽略（向后兼容）。
+# 必须含 repo 与 commit（缺任一项，消费方一律显式报错退 2，不静默跑空）。
+
+repo: https://github.com/HapeLee/legado-with-MD3
+# 上游对照基线：上游 origin/main 的提交（Android 侧公共基线）
+# 上游里的移植工作分支（harmony/*）不在本仓历史内；本仓历史由 git subtree split 抽出
+commit: 2e2c63c3a7d2786719919fd0b11a197af9cf29bd
+# 本机上游工作副本的缺省位置（APK2HAP_UPSTREAM_ROOT 未设置时用；不存在则显式报错）
+localPath: /mnt/d/Project/legado-with-MD3
+# 抽出本仓历史时上游工作副本所在分支与提交（仅记录来源，不参与判定）
+portBranch: harmony/feat-m1
+portTip: e210a2adc88bb729d879348096d5ce21222eb50e
+subtreePrefix: harmony
+# 记录日期（本文件最后一次核对上游的日期）
+syncedAt: 2026-11-29

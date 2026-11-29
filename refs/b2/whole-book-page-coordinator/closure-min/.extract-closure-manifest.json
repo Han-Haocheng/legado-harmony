@@ -1,0 +1,13 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/ChapterPageEstimator.kt",
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/ExactChapterPageCountStore.kt",
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/HeuristicPageEstimator.kt",
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateConfig.kt",
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/PageEstimateMetrics.kt",
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageCoordinator.kt",
+    "src/main/java/io/legado/app/ui/book/read/pageestimate/WholeBookPageIndex.kt"
+  ]
+}

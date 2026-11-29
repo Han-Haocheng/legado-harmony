@@ -1,0 +1,129 @@
+{
+  "entry": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+  "entryPackage": "io.legado.app.help.readaloud.resolve",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "d892f51175d5f93884a3b45fcf849652d6ed722d66e0a347225c1ba00e134a1e",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudSpeechModels.kt",
+      "loc": 235,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.readaloud",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+      "loc": 108,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.readaloud.resolve",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 2,
+    "loc": 343,
+    "include": 2,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 343,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudSpeechModels.kt",
+      "role": "include",
+      "loc": 235,
+      "packageComplete": false,
+      "reasons": [
+        "import：CanonicalSpeechParagraph, ChapterSpeechSegment, SpeakerCharacter, SpeechResolutionSource, SpeechRoleType"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "CanonicalSpeechParagraph",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ChapterSpeechSegment",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "SpeakerCharacter",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "SpeechResolutionSource",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "SpeechRoleType",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 CanonicalSpeechParagraph / ChapterSpeechSegment / SpeakerCharacter / SpeechResolutionSource / SpeechRoleType 拖入，但引用含非类型声明（class/enum），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReadAloudVoice",
+          "kind": "class",
+          "loc": 34
+        },
+        {
+          "symbol": "BookVoiceBinding",
+          "kind": "class",
+          "loc": 28
+        },
+        {
+          "symbol": "ChapterSpeechSegment",
+          "kind": "class",
+          "loc": 28
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt",
+      "role": "include",
+      "loc": 108,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "LocalCharacterSpeakerResolver",
+          "kind": "object",
+          "loc": 100
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 343,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

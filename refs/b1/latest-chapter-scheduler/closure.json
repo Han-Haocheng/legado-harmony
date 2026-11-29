@@ -1,0 +1,119 @@
+{
+  "entry": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+  "entryPackage": "io.legado.app.model",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "d30ab1f01029825815857c854c9ec73671e98732a57379d4080ad2706222c672",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "loc": 126,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 1,
+    "loc": 126,
+    "include": 1,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 126,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [
+    {
+      "symbol": "kotlin.coroutines.cancellation.CancellationException",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlin.coroutines.CoroutineContext",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CompletableDeferred",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineStart",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Deferred",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Job",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt",
+      "role": "include",
+      "loc": 126,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "LatestChapterTaskScheduler",
+          "kind": "class",
+          "loc": 114
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 126,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

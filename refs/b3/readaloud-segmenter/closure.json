@@ -1,0 +1,365 @@
+{
+  "entry": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+  "entryPackage": "io.legado.app.help.readaloud.segment",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "d9d00055f353b1c3053c9b982c3a3c06028d38800b5a092564209859775286e5",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/domain/model/AiModels.kt",
+      "loc": 480,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/TranslationConstants.kt",
+      "loc": 54,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudContentSplit.kt",
+      "loc": 244,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.readaloud",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudSpeechModels.kt",
+      "loc": 235,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.readaloud",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/readaloud/SpeechEmotion.kt",
+      "loc": 18,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.readaloud",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/settings/ReadAloudSettings.kt",
+      "loc": 108,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.settings",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+      "loc": 232,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.readaloud.segment",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/segment/SpeechEmotionDetector.kt",
+      "loc": 30,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.readaloud.segment",
+      "vias": [
+        "same-package"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 8,
+    "loc": 1401,
+    "include": 8,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 1401,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [],
+  "removableImports": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiModels.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/domain/model/AiModels.kt",
+      "role": "include",
+      "loc": 480,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiReasoningLevel"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiReasoningLevel",
+          "fromFile": "src/main/java/io/legado/app/domain/model/settings/ReadAloudSettings.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": true,
+      "stubReason": "被 AiReasoningLevel 拖入（仅 enum 声明，可保留声明文本代替整文件）",
+      "top": [
+        {
+          "symbol": "AiProviderPresets",
+          "kind": "object",
+          "loc": 92
+        },
+        {
+          "symbol": "AiReasoningLevel",
+          "kind": "enum",
+          "loc": 61
+        },
+        {
+          "symbol": "AiGenerationParams",
+          "kind": "class",
+          "loc": 54
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudContentSplit.kt",
+      "role": "include",
+      "loc": 244,
+      "packageComplete": false,
+      "reasons": [
+        "import：ContentSplitPolicy"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ContentSplitPolicy",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ContentSplitPolicy 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReadAloudContentSplitter",
+          "kind": "object",
+          "loc": 71
+        },
+        {
+          "symbol": "ContentSplitPolicies",
+          "kind": "object",
+          "loc": 50
+        },
+        {
+          "symbol": "ReadAloudSplitSymbol",
+          "kind": "enum",
+          "loc": 45
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudSpeechModels.kt",
+      "role": "include",
+      "loc": 235,
+      "packageComplete": false,
+      "reasons": [
+        "import：CanonicalSpeechParagraph, SpeechRoleType, SpeechSegmentDraft"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "CanonicalSpeechParagraph",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "SpeechRoleType",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "SpeechSegmentDraft",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 CanonicalSpeechParagraph / SpeechRoleType / SpeechSegmentDraft 拖入，但引用含非类型声明（class/enum），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReadAloudVoice",
+          "kind": "class",
+          "loc": 34
+        },
+        {
+          "symbol": "BookVoiceBinding",
+          "kind": "class",
+          "loc": 28
+        },
+        {
+          "symbol": "ChapterSpeechSegment",
+          "kind": "class",
+          "loc": 28
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+      "role": "include",
+      "loc": 232,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RuleBasedSpeechSegmenter",
+          "kind": "object",
+          "loc": 216
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/settings/ReadAloudSettings.kt",
+      "role": "include",
+      "loc": 108,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadAloudContentSplitMode"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadAloudContentSplitMode",
+          "fromFile": "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudContentSplit.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": true,
+      "stubReason": "被 ReadAloudContentSplitMode 拖入（仅 enum 声明，可保留声明文本代替整文件）",
+      "top": [
+        {
+          "symbol": "ReadAloudSettings",
+          "kind": "class",
+          "loc": 62
+        },
+        {
+          "symbol": "ReadAloudContentSplitMode",
+          "kind": "enum",
+          "loc": 26
+        },
+        {
+          "symbol": "ReadAloudTimerMode",
+          "kind": "enum",
+          "loc": 10
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/TranslationConstants.kt",
+      "role": "include",
+      "loc": 54,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：TranslationConstants"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "TranslationConstants",
+          "fromFile": "src/main/java/io/legado/app/domain/model/AiModels.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "TranslationConstants",
+          "kind": "object",
+          "loc": 52
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/segment/SpeechEmotionDetector.kt",
+      "role": "include",
+      "loc": 30,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：SpeechEmotionDetector"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SpeechEmotionDetector",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SpeechEmotionDetector",
+          "kind": "object",
+          "loc": 25
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/readaloud/SpeechEmotion.kt",
+      "role": "include",
+      "loc": 18,
+      "packageComplete": false,
+      "reasons": [
+        "import：SpeechEmotion"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SpeechEmotion",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/segment/SpeechEmotionDetector.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SpeechEmotion",
+          "kind": "enum",
+          "loc": 16
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 1401,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

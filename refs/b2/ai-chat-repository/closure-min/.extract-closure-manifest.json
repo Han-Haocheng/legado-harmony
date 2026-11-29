@@ -1,0 +1,9 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/entities/AiChatConversation.kt",
+    "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+    "src/main/java/io/legado/app/domain/model/AiMessageParts.kt"
+  ]
+}

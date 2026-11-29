@@ -1,0 +1,299 @@
+{
+  "entry": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+  "entryPackage": "io.legado.app.domain.usecase",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "e2f177399e58b45f2b2947ead21c1b2a88501d573af5d31d947da032dc50f47e",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/AiArtifact.kt",
+      "loc": 36,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/AiArtifactGateway.kt",
+      "loc": 24,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "loc": 145,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 3,
+    "loc": 205,
+    "include": 1,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 145,
+    "coupledLoc": 60
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/AiArtifact.kt",
+      "reason": "平台 import：androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AiArtifact",
+          "kind": "class",
+          "line": 14,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AiArtifact",
+          "kind": "class",
+          "line": 14,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+          "symbols": [
+            "AiArtifact"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/AiArtifactGateway.kt",
+      "reason": "平台 import：kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AiArtifactGateway",
+          "kind": "interface",
+          "line": 6,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AiArtifactGateway",
+          "kind": "interface",
+          "line": 6,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+          "symbols": [
+            "AiArtifactGateway"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.util.concurrent.ConcurrentHashMap",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CancellationException",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.map",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableStateFlow",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.update",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Job",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.SupervisorJob",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "AiArtifactGateway",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/domain/gateway/AiArtifactGateway.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "AiArtifact",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/AiArtifact.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+      "role": "include",
+      "loc": 145,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiTaskManager",
+          "kind": "class",
+          "loc": 107
+        },
+        {
+          "symbol": "AiTaskSnapshot",
+          "kind": "class",
+          "loc": 12
+        },
+        {
+          "symbol": "AiTaskReporter",
+          "kind": "interface",
+          "loc": 10
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/AiArtifact.kt",
+      "role": "coupled",
+      "loc": 36,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiArtifact"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiArtifact",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiArtifact",
+          "kind": "class",
+          "loc": 23
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/AiArtifactGateway.kt",
+      "role": "coupled",
+      "loc": 24,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiArtifactGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiArtifactGateway",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/AiTaskManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiArtifactGateway",
+          "kind": "interface",
+          "loc": 19
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 145,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

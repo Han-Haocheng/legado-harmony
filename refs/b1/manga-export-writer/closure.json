@@ -1,0 +1,123 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+  "entryPackage": "io.legado.app.data.repository.manga",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "fc0f881f9c0b4ab7e31f0062c45eb03454ad67fc2d65b7e633a2fa242ea52562",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "loc": 142,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository.manga",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 1,
+    "loc": 142,
+    "include": 1,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 142,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [
+    {
+      "symbol": "java.io.InputStream",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.IOException",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.OutputStream",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.util.zip.Deflater",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "java.util.zip.ZipEntry",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "java.util.zip.ZipOutputStream",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.currentCoroutineContext",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.ensureActive",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt",
+      "role": "include",
+      "loc": 142,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "MangaExportWriter",
+          "kind": "object",
+          "loc": 119
+        },
+        {
+          "symbol": "MangaExportPage",
+          "kind": "class",
+          "loc": 7
+        },
+        {
+          "symbol": "MangaExportPageException",
+          "kind": "class",
+          "loc": 3
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 142,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

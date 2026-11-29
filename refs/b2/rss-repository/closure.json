@@ -1,0 +1,1797 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+  "entryPackage": "io.legado.app.data.repository",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "26476abf5a35cd2452190cd1afd4863c867e07577203aa7c7904de4690b1dfaa",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/constant/SourceType.kt",
+      "loc": 16,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.constant",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "loc": 489,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/dao/RssSourceDao.kt",
+      "loc": 160,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "loc": 352,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "loc": 334,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookSourcePart.kt",
+      "loc": 81,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/RssSource.kt",
+      "loc": 214,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+      "loc": 160,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/CacheManager.kt",
+      "loc": 205,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/config/SourceConfig.kt",
+      "loc": 45,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.config",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "loc": 254,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.coroutine",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+      "loc": 175,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.source",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/AudioPlay.kt",
+      "loc": 481,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "loc": 2196,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/EncoderUtils.kt",
+      "loc": 51,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/NetworkUtils.kt",
+      "loc": 304,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "loc": 209,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "loc": 114,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 18,
+    "loc": 5840,
+    "include": 3,
+    "coupled": 15,
+    "test": 0,
+    "includeLoc": 351,
+    "coupledLoc": 5489
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "reason": "平台 import：android.content.ContentValues, android.database.sqlite.SQLiteDatabase, androidx.room.AutoMigration, androidx.room.Room, androidx.room.RoomDatabase, androidx.sqlite.db.SupportSQLiteDatabase；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.ContentValues",
+        "import android.database.sqlite.SQLiteDatabase",
+        "import androidx.room.AutoMigration",
+        "import androidx.room.Room",
+        "import androidx.room.RoomDatabase",
+        "import androidx.sqlite.db.SupportSQLiteDatabase"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "needed": true
+        },
+        {
+          "name": "AppDatabase",
+          "kind": "class",
+          "line": 286,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "appDb"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/RssSourceDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.flowOn, kotlinx.coroutines.flow.map；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.flowOn",
+        "import kotlinx.coroutines.flow.map"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "RssSourceDao",
+          "kind": "interface",
+          "line": 19,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "RssSourceDao",
+          "kind": "interface",
+          "line": 19,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+          "symbols": [
+            "RssSourceDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "reason": "平台 import：kotlinx.coroutines.runBlocking；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.runBlocking"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BaseSource",
+          "kind": "interface",
+          "line": 31,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BaseSource",
+          "kind": "interface",
+          "line": 31,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "BaseSource"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "reason": "平台 import：android.os.Parcelable, android.text.TextUtils, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import android.text.TextUtils",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookSource",
+          "kind": "class",
+          "line": 33,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookSource",
+          "kind": "class",
+          "line": 33,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "BookSource"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSourcePart.kt",
+      "reason": "平台 import：android.text.TextUtils；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.text.TextUtils"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookSourcePart",
+          "kind": "class",
+          "line": 17,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookSourcePart",
+          "kind": "class",
+          "line": 17,
+          "needed": true
+        },
+        {
+          "name": "toBookSource",
+          "kind": "fun",
+          "line": 79,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "BookSourcePart"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/RssSource.kt",
+      "reason": "平台 import：android.os.Parcelable, android.text.TextUtils, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import android.text.TextUtils",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "RssSource",
+          "kind": "class",
+          "line": 15,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "RssSource",
+          "kind": "class",
+          "line": 15,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+          "symbols": [
+            "RssSource"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "RssSource"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/CacheManager.kt",
+      "reason": "平台 import：androidx.collection.LruCache；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.collection.LruCache"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AppCacheManager",
+          "kind": "object",
+          "line": 25,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AppCacheManager",
+          "kind": "object",
+          "line": 25,
+          "needed": true
+        },
+        {
+          "name": "CacheManager",
+          "kind": "object",
+          "line": 52,
+          "needed": false
+        },
+        {
+          "name": "WebCacheManager",
+          "kind": "object",
+          "line": 158,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "AppCacheManager"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/config/SourceConfig.kt",
+      "reason": "平台 import：android.content.Context.MODE_PRIVATE, androidx.core.content.edit；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context.MODE_PRIVATE",
+        "import androidx.core.content.edit"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "SourceConfig",
+          "kind": "object",
+          "line": 7,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "SourceConfig",
+          "kind": "object",
+          "line": 7,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "SourceConfig"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "reason": "平台 import：kotlinx.coroutines.CancellationException, kotlinx.coroutines.CompletionHandler, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.CoroutineStart, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.DisposableHandle, kotlinx.coroutines.Job, kotlinx.coroutines.MainScope, kotlinx.coroutines.ensureActive, kotlinx.coroutines.isActive, kotlinx.coroutines.launch, kotlinx.coroutines.plus, kotlinx.coroutines.sync.Semaphore, kotlinx.coroutines.withContext, kotlinx.coroutines.withTimeout；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CancellationException",
+        "import kotlinx.coroutines.CompletionHandler",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.CoroutineStart",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.DisposableHandle",
+        "import kotlinx.coroutines.Job",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.isActive",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.plus",
+        "import kotlinx.coroutines.sync.Semaphore",
+        "import kotlinx.coroutines.withContext",
+        "import kotlinx.coroutines.withTimeout"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Coroutine",
+          "kind": "class",
+          "line": 26,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Coroutine",
+          "kind": "class",
+          "line": 26,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "Coroutine"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/AudioPlay.kt",
+      "reason": "平台 import：android.content.Context, android.content.Intent, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.MainScope, kotlinx.coroutines.cancelChildren；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.content.Intent",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.cancelChildren"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AudioPlay",
+          "kind": "object",
+          "line": 37,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AudioPlay",
+          "kind": "object",
+          "line": 37,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "AudioPlay"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "reason": "平台 import：kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.Dispatchers.Main, kotlinx.coroutines.Job, kotlinx.coroutines.MainScope, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.cancelChildren, kotlinx.coroutines.delay, kotlinx.coroutines.ensureActive, kotlinx.coroutines.flow.MutableStateFlow, kotlinx.coroutines.flow.StateFlow, kotlinx.coroutines.flow.asStateFlow, kotlinx.coroutines.flow.takeWhile, kotlinx.coroutines.isActive, kotlinx.coroutines.launch, kotlinx.coroutines.sync.Semaphore, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.Dispatchers.Main",
+        "import kotlinx.coroutines.Job",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.cancelChildren",
+        "import kotlinx.coroutines.delay",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.flow.MutableStateFlow",
+        "import kotlinx.coroutines.flow.StateFlow",
+        "import kotlinx.coroutines.flow.asStateFlow",
+        "import kotlinx.coroutines.flow.takeWhile",
+        "import kotlinx.coroutines.isActive",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.sync.Semaphore",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReadBook",
+          "kind": "object",
+          "line": 133,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "LegacyReaderSnapshot",
+          "kind": "class",
+          "line": 112,
+          "needed": false
+        },
+        {
+          "name": "ReaderPaginationEnvironment",
+          "kind": "class",
+          "line": 122,
+          "needed": false
+        },
+        {
+          "name": "ReadBook",
+          "kind": "object",
+          "line": 133,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "ReadBook"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/EncoderUtils.kt",
+      "reason": "平台 import：android.util.Base64；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.util.Base64"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "EncoderUtils",
+          "kind": "object",
+          "line": 9,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "EncoderUtils",
+          "kind": "object",
+          "line": 9,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "EncoderUtils"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/NetworkUtils.kt",
+      "reason": "平台 import：android.net.ConnectivityManager, android.net.NetworkCapabilities, android.os.Build；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.net.ConnectivityManager",
+        "import android.net.NetworkCapabilities",
+        "import android.os.Build"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "NetworkUtils",
+          "kind": "object",
+          "line": 18,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "NetworkUtils",
+          "kind": "object",
+          "line": 18,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "NetworkUtils"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "reason": "平台 import：android.icu.text.Collator, android.icu.util.ULocale, android.net.Uri, android.text.Editable, androidx.core.net.toUri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.icu.text.Collator",
+        "import android.icu.util.ULocale",
+        "import android.net.Uri",
+        "import android.text.Editable",
+        "import androidx.core.net.toUri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "splitNotBlank",
+          "kind": "fun",
+          "line": 88,
+          "visibility": "public"
+        },
+        {
+          "name": "splitNotBlank",
+          "kind": "fun",
+          "line": 93,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "safeTrim",
+          "kind": "fun",
+          "line": 20,
+          "needed": false
+        },
+        {
+          "name": "isContentScheme",
+          "kind": "fun",
+          "line": 22,
+          "needed": false
+        },
+        {
+          "name": "toEditable",
+          "kind": "fun",
+          "line": 24,
+          "needed": false
+        },
+        {
+          "name": "parseToUri",
+          "kind": "fun",
+          "line": 26,
+          "needed": false
+        },
+        {
+          "name": "isUri",
+          "kind": "fun",
+          "line": 32,
+          "needed": false
+        },
+        {
+          "name": "isAbsUrl",
+          "kind": "fun",
+          "line": 37,
+          "needed": false
+        },
+        {
+          "name": "isDataUrl",
+          "kind": "fun",
+          "line": 42,
+          "needed": false
+        },
+        {
+          "name": "isJson",
+          "kind": "fun",
+          "line": 47,
+          "needed": false
+        },
+        {
+          "name": "isJsonObject",
+          "kind": "fun",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "isJsonArray",
+          "kind": "fun",
+          "line": 63,
+          "needed": false
+        },
+        {
+          "name": "isXml",
+          "kind": "fun",
+          "line": 69,
+          "needed": false
+        },
+        {
+          "name": "isTrue",
+          "kind": "fun",
+          "line": 75,
+          "needed": false
+        },
+        {
+          "name": "isHex",
+          "kind": "fun",
+          "line": 82,
+          "needed": false
+        },
+        {
+          "name": "splitNotBlank",
+          "kind": "fun",
+          "line": 88,
+          "needed": true
+        },
+        {
+          "name": "splitNotBlank",
+          "kind": "fun",
+          "line": 93,
+          "needed": true
+        },
+        {
+          "name": "cnCompare",
+          "kind": "fun",
+          "line": 98,
+          "needed": false
+        },
+        {
+          "name": "memorySize",
+          "kind": "fun",
+          "line": 109,
+          "needed": false
+        },
+        {
+          "name": "isChinese",
+          "kind": "fun",
+          "line": 117,
+          "needed": false
+        },
+        {
+          "name": "toStringArray",
+          "kind": "fun",
+          "line": 126,
+          "needed": false
+        },
+        {
+          "name": "escapeRegex",
+          "kind": "fun",
+          "line": 139,
+          "needed": false
+        },
+        {
+          "name": "encodeURI",
+          "kind": "fun",
+          "line": 143,
+          "needed": false
+        },
+        {
+          "name": "normalizeFileName",
+          "kind": "fun",
+          "line": 169,
+          "needed": false
+        },
+        {
+          "name": "escapeForJs",
+          "kind": "fun",
+          "line": 176,
+          "needed": false
+        },
+        {
+          "name": "parseIpsFromString",
+          "kind": "fun",
+          "line": 188,
+          "needed": false
+        },
+        {
+          "name": "quoteReplacementJs",
+          "kind": "fun",
+          "line": 196,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "splitNotBlank"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "reason": "平台 import：android.content.Context, android.widget.Toast, androidx.fragment.app.Fragment；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.widget.Toast",
+        "import androidx.fragment.app.Fragment"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 21,
+          "visibility": "public"
+        },
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 25,
+          "visibility": "public"
+        },
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 107,
+          "visibility": "public"
+        },
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 109,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 21,
+          "needed": true
+        },
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 25,
+          "needed": true
+        },
+        {
+          "name": "toastOnUiLegacy",
+          "kind": "fun",
+          "line": 35,
+          "needed": false
+        },
+        {
+          "name": "longToastOnUi",
+          "kind": "fun",
+          "line": 49,
+          "needed": false
+        },
+        {
+          "name": "longToastOnUi",
+          "kind": "fun",
+          "line": 53,
+          "needed": false
+        },
+        {
+          "name": "longToastOnUiLegacy",
+          "kind": "fun",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "toastForJs",
+          "kind": "fun",
+          "line": 74,
+          "needed": false
+        },
+        {
+          "name": "toastForJs",
+          "kind": "fun",
+          "line": 89,
+          "needed": false
+        },
+        {
+          "name": "longToastForJs",
+          "kind": "fun",
+          "line": 93,
+          "needed": false
+        },
+        {
+          "name": "longToastForJs",
+          "kind": "fun",
+          "line": 97,
+          "needed": false
+        },
+        {
+          "name": "toastForJs",
+          "kind": "fun",
+          "line": 102,
+          "needed": false
+        },
+        {
+          "name": "toastForJs",
+          "kind": "fun",
+          "line": 103,
+          "needed": false
+        },
+        {
+          "name": "longToastForJs",
+          "kind": "fun",
+          "line": 104,
+          "needed": false
+        },
+        {
+          "name": "longToastForJs",
+          "kind": "fun",
+          "line": 105,
+          "needed": false
+        },
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 107,
+          "needed": true
+        },
+        {
+          "name": "toastOnUi",
+          "kind": "fun",
+          "line": 109,
+          "needed": true
+        },
+        {
+          "name": "longToast",
+          "kind": "fun",
+          "line": 111,
+          "needed": false
+        },
+        {
+          "name": "longToast",
+          "kind": "fun",
+          "line": 113,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "symbols": [
+            "toastOnUi"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+      "kind": "external",
+      "reason": "外部依赖（splitties.init）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.annotation.IntDef",
+      "fromFile": "src/main/java/io/legado/app/constant/SourceType.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "AppCacheManager",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/help/CacheManager.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "appDb",
+      "kind": "val",
+      "declaredIn": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "AudioPlay",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/AudioPlay.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BaseSource",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookSourcePart",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookSourcePart.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookSource",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Coroutine",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "EncoderUtils",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/utils/EncoderUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "NetworkUtils",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/utils/NetworkUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadBook",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "RssSourceDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/RssSourceDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/RssRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "RssSource",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/RssSource.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "SourceConfig",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/help/config/SourceConfig.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "splitNotBlank",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "splitNotBlank",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "toastOnUi",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "toastOnUi",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "toastOnUi",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "toastOnUi",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "role": "coupled",
+      "loc": 2196,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadBook",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadBook",
+          "kind": "object",
+          "loc": 2064
+        },
+        {
+          "symbol": "ReaderPaginationEnvironment",
+          "kind": "class",
+          "loc": 11
+        },
+        {
+          "symbol": "LegacyReaderSnapshot",
+          "kind": "class",
+          "loc": 10
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "role": "coupled",
+      "loc": 489,
+      "packageComplete": false,
+      "reasons": [
+        "import：appDb"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "appDb",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppDatabase",
+          "kind": "class",
+          "loc": 204
+        },
+        {
+          "symbol": "appDb",
+          "kind": "val",
+          "loc": 157
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/AudioPlay.kt",
+      "role": "coupled",
+      "loc": 481,
+      "packageComplete": false,
+      "reasons": [
+        "import：AudioPlay"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AudioPlay",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AudioPlay",
+          "kind": "object",
+          "loc": 445
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "role": "coupled",
+      "loc": 352,
+      "packageComplete": false,
+      "reasons": [
+        "import：BaseSource"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BaseSource",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BaseSource",
+          "kind": "interface",
+          "loc": 322
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "role": "coupled",
+      "loc": 334,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookSource"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookSource",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookSource",
+          "kind": "class",
+          "loc": 302
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/NetworkUtils.kt",
+      "role": "coupled",
+      "loc": 304,
+      "packageComplete": false,
+      "reasons": [
+        "import：NetworkUtils"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "NetworkUtils",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "NetworkUtils",
+          "kind": "object",
+          "loc": 287
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "role": "coupled",
+      "loc": 254,
+      "packageComplete": false,
+      "reasons": [
+        "import：Coroutine"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Coroutine",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Coroutine",
+          "kind": "class",
+          "loc": 229
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/RssSource.kt",
+      "role": "coupled",
+      "loc": 214,
+      "packageComplete": false,
+      "reasons": [
+        "import：RssSource"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "RssSource",
+          "fromFile": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "RssSource",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RssSource",
+          "kind": "class",
+          "loc": 200
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "role": "coupled",
+      "loc": 209,
+      "packageComplete": false,
+      "reasons": [
+        "import：splitNotBlank"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "splitNotBlank",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "encodeURI",
+          "kind": "fun",
+          "loc": 18
+        },
+        {
+          "symbol": "quoteReplacementJs",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "toStringArray",
+          "kind": "fun",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/CacheManager.kt",
+      "role": "coupled",
+      "loc": 205,
+      "packageComplete": false,
+      "reasons": [
+        "import：AppCacheManager"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AppCacheManager",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CacheManager",
+          "kind": "object",
+          "loc": 106
+        },
+        {
+          "symbol": "WebCacheManager",
+          "kind": "object",
+          "loc": 48
+        },
+        {
+          "symbol": "AppCacheManager",
+          "kind": "object",
+          "loc": 27
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+      "role": "include",
+      "loc": 175,
+      "packageComplete": false,
+      "reasons": [
+        "import：SourceHelp"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SourceHelp",
+          "fromFile": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 SourceHelp 拖入，但引用含非类型声明（object），不能安全桩化",
+      "top": [
+        {
+          "symbol": "SourceHelp",
+          "kind": "object",
+          "loc": 156
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/RssSourceDao.kt",
+      "role": "coupled",
+      "loc": 160,
+      "packageComplete": false,
+      "reasons": [
+        "import：RssSourceDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "RssSourceDao",
+          "fromFile": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RssSourceDao",
+          "kind": "interface",
+          "loc": 142
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+      "role": "include",
+      "loc": 160,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RssRepository",
+          "kind": "class",
+          "loc": 151
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/ToastUtils.kt",
+      "role": "coupled",
+      "loc": 114,
+      "packageComplete": false,
+      "reasons": [
+        "import：toastOnUi"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "toastOnUi",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "longToastOnUiLegacy",
+          "kind": "fun",
+          "loc": 17
+        },
+        {
+          "symbol": "toastForJs",
+          "kind": "fun",
+          "loc": 15
+        },
+        {
+          "symbol": "toastOnUiLegacy",
+          "kind": "fun",
+          "loc": 14
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSourcePart.kt",
+      "role": "coupled",
+      "loc": 81,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookSourcePart"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookSourcePart",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookSourcePart",
+          "kind": "class",
+          "loc": 62
+        },
+        {
+          "symbol": "toBookSource",
+          "kind": "fun",
+          "loc": 3
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/EncoderUtils.kt",
+      "role": "coupled",
+      "loc": 51,
+      "packageComplete": false,
+      "reasons": [
+        "import：EncoderUtils"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "EncoderUtils",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "EncoderUtils",
+          "kind": "object",
+          "loc": 43
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/config/SourceConfig.kt",
+      "role": "coupled",
+      "loc": 45,
+      "packageComplete": false,
+      "reasons": [
+        "import：SourceConfig"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SourceConfig",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SourceConfig",
+          "kind": "object",
+          "loc": 39
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/constant/SourceType.kt",
+      "role": "include",
+      "loc": 16,
+      "packageComplete": false,
+      "reasons": [
+        "import：SourceType"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SourceType",
+          "fromFile": "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SourceType",
+          "kind": "object",
+          "loc": 11
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 351,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

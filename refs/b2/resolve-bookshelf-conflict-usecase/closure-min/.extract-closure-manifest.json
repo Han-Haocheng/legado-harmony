@@ -1,0 +1,9 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/constant/BookType.kt",
+    "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+    "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+  ]
+}

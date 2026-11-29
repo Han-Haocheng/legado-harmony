@@ -1,0 +1,733 @@
+{
+  "entry": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+  "entryPackage": "io.legado.app.model.cache",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "3669f7d4680deb7bfe8448945f334f8c53dc3fd4e1c19ea6ec078dfad238afe2",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "loc": 489,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "loc": 179,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "loc": 334,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+      "loc": 17,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.exception",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "loc": 1147,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "loc": 254,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.coroutine",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+      "loc": 108,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.model.cache",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "loc": 509,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model.webBook",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 9,
+    "loc": 3552,
+    "include": 2,
+    "coupled": 7,
+    "test": 0,
+    "includeLoc": 125,
+    "coupledLoc": 3427
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "reason": "平台 import：android.content.ContentValues, android.database.sqlite.SQLiteDatabase, androidx.room.AutoMigration, androidx.room.Room, androidx.room.RoomDatabase, androidx.sqlite.db.SupportSQLiteDatabase；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.ContentValues",
+        "import android.database.sqlite.SQLiteDatabase",
+        "import androidx.room.AutoMigration",
+        "import androidx.room.Room",
+        "import androidx.room.RoomDatabase",
+        "import androidx.sqlite.db.SupportSQLiteDatabase"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "needed": true
+        },
+        {
+          "name": "AppDatabase",
+          "kind": "class",
+          "line": 286,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "appDb"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.ForeignKey, androidx.room.Index, kotlinx.coroutines.CancellationException；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.ForeignKey",
+        "import androidx.room.Index",
+        "import kotlinx.coroutines.CancellationException"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "BookChapter"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "reason": "平台 import：android.os.Parcelable, android.text.TextUtils, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import android.text.TextUtils",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookSource",
+          "kind": "class",
+          "line": 33,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookSource",
+          "kind": "class",
+          "line": 33,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "BookSource"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "reason": "平台 import：android.graphics.BitmapFactory, android.os.ParcelFileDescriptor, android.system.Os, androidx.collection.LruCache, androidx.documentfile.provider.DocumentFile, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.channels.Channel, kotlinx.coroutines.coroutineScope, kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.asFlow, kotlinx.coroutines.flow.collect, kotlinx.coroutines.flow.flow, kotlinx.coroutines.flow.toList, kotlinx.coroutines.launch, kotlinx.coroutines.sync.Mutex, kotlinx.coroutines.sync.withLock, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.graphics.BitmapFactory",
+        "import android.os.ParcelFileDescriptor",
+        "import android.system.Os",
+        "import androidx.collection.LruCache",
+        "import androidx.documentfile.provider.DocumentFile",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.channels.Channel",
+        "import kotlinx.coroutines.coroutineScope",
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.asFlow",
+        "import kotlinx.coroutines.flow.collect",
+        "import kotlinx.coroutines.flow.flow",
+        "import kotlinx.coroutines.flow.toList",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.sync.Mutex",
+        "import kotlinx.coroutines.sync.withLock",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookHelp",
+          "kind": "object",
+          "line": 74,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookHelp",
+          "kind": "object",
+          "line": 74,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "BookHelp"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "reason": "平台 import：kotlinx.coroutines.CancellationException, kotlinx.coroutines.CompletionHandler, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.CoroutineStart, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.DisposableHandle, kotlinx.coroutines.Job, kotlinx.coroutines.MainScope, kotlinx.coroutines.ensureActive, kotlinx.coroutines.isActive, kotlinx.coroutines.launch, kotlinx.coroutines.plus, kotlinx.coroutines.sync.Semaphore, kotlinx.coroutines.withContext, kotlinx.coroutines.withTimeout；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CancellationException",
+        "import kotlinx.coroutines.CompletionHandler",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.CoroutineStart",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.DisposableHandle",
+        "import kotlinx.coroutines.Job",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.isActive",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.plus",
+        "import kotlinx.coroutines.sync.Semaphore",
+        "import kotlinx.coroutines.withContext",
+        "import kotlinx.coroutines.withTimeout"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Coroutine",
+          "kind": "class",
+          "line": 26,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Coroutine",
+          "kind": "class",
+          "line": 26,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "Coroutine"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "reason": "平台 import：kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.CoroutineStart, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive, kotlinx.coroutines.sync.Semaphore；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.CoroutineStart",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.sync.Semaphore"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "WebBook",
+          "kind": "object",
+          "line": 31,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "WebBook",
+          "kind": "object",
+          "line": 31,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "symbols": [
+            "WebBook"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.coroutines.CoroutineContext",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineStart",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.Semaphore",
+      "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "appDb",
+      "kind": "val",
+      "declaredIn": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookChapter",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookHelp",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookSource",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Coroutine",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "WebBook",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "role": "coupled",
+      "loc": 1147,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookHelp"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookHelp",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookHelp",
+          "kind": "object",
+          "loc": 1074
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "role": "coupled",
+      "loc": 509,
+      "packageComplete": false,
+      "reasons": [
+        "import：WebBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "WebBook",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "WebBook",
+          "kind": "object",
+          "loc": 479
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "role": "coupled",
+      "loc": 489,
+      "packageComplete": false,
+      "reasons": [
+        "import：appDb"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "appDb",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppDatabase",
+          "kind": "class",
+          "loc": 204
+        },
+        {
+          "symbol": "appDb",
+          "kind": "val",
+          "loc": 157
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "role": "coupled",
+      "loc": 334,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookSource"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookSource",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookSource",
+          "kind": "class",
+          "loc": 302
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "role": "coupled",
+      "loc": 254,
+      "packageComplete": false,
+      "reasons": [
+        "import：Coroutine"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Coroutine",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Coroutine",
+          "kind": "class",
+          "loc": 229
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "role": "coupled",
+      "loc": 179,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookChapter"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookChapter",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookChapter",
+          "kind": "class",
+          "loc": 138
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+      "role": "include",
+      "loc": 108,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CacheDownloadRepository",
+          "kind": "class",
+          "loc": 93
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+      "role": "include",
+      "loc": 17,
+      "packageComplete": false,
+      "reasons": [
+        "import：NoStackTraceException"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "NoStackTraceException",
+          "fromFile": "src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "NoStackTraceException",
+          "kind": "class",
+          "loc": 12
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 125,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

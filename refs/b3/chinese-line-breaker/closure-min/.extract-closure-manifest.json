@@ -1,0 +1,7 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt"
+  ]
+}

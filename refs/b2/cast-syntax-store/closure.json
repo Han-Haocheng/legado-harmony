@@ -1,0 +1,133 @@
+{
+  "entry": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+  "entryPackage": "io.legado.app.help.readaloud.cast",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "7f4d8cfddea6543be715d90c048065c054a46da9561e4acd1010e61240d1b40a",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt",
+      "loc": 108,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.cast",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+      "loc": 105,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.readaloud.cast",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 2,
+    "loc": 213,
+    "include": 2,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 213,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [
+    {
+      "symbol": "android.content.Context",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（android.content）"
+    },
+    {
+      "symbol": "android.content.SharedPreferences",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（android.content）"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（org.koin）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt",
+      "role": "include",
+      "loc": 108,
+      "packageComplete": false,
+      "reasons": [
+        "import：CastSyntax, CastSyntaxHolder"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "CastSyntax",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "CastSyntaxHolder",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 CastSyntax / CastSyntaxHolder 拖入，但引用含非类型声明（class/object），不能安全桩化",
+      "top": [
+        {
+          "symbol": "CastSyntax",
+          "kind": "class",
+          "loc": 83
+        },
+        {
+          "symbol": "CastSyntaxHolder",
+          "kind": "object",
+          "loc": 6
+        },
+        {
+          "symbol": "escapeForCharacterClass",
+          "kind": "fun",
+          "loc": 6
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+      "role": "include",
+      "loc": 105,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CastSyntaxStore",
+          "kind": "object",
+          "loc": 90
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 213,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

@@ -1,0 +1,9 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/help/glide/progress/DownloadProgress.kt",
+    "src/main/java/io/legado/app/help/glide/progress/OnProgressListener.kt",
+    "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt"
+  ]
+}

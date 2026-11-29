@@ -1,0 +1,7 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt"
+  ]
+}

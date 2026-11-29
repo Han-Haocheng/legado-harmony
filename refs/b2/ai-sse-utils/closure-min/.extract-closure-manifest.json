@@ -1,0 +1,11 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/repository/ai/AiSseUtils.kt",
+    "src/main/java/io/legado/app/domain/model/AiModels.kt",
+    "src/main/java/io/legado/app/domain/model/TranslationConstants.kt",
+    "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+    "src/main/java/io/legado/app/utils/MapExtensions.kt"
+  ]
+}

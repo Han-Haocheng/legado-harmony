@@ -1,0 +1,14 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/domain/model/AiModels.kt",
+    "src/main/java/io/legado/app/domain/model/TranslationConstants.kt",
+    "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudContentSplit.kt",
+    "src/main/java/io/legado/app/domain/model/readaloud/ReadAloudSpeechModels.kt",
+    "src/main/java/io/legado/app/domain/model/readaloud/SpeechEmotion.kt",
+    "src/main/java/io/legado/app/domain/model/settings/ReadAloudSettings.kt",
+    "src/main/java/io/legado/app/help/readaloud/segment/RuleBasedSpeechSegmenter.kt",
+    "src/main/java/io/legado/app/help/readaloud/segment/SpeechEmotionDetector.kt"
+  ]
+}

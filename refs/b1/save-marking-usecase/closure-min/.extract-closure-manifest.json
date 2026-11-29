@@ -1,0 +1,13 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/domain/model/BookContentProcessEngine.kt",
+    "src/main/java/io/legado/app/domain/model/BookContentProcessModels.kt",
+    "src/main/java/io/legado/app/domain/usecase/SaveMarkingUseCase.kt",
+    "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+    "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+    "src/main/java/io/legado/app/utils/MD5Utils.kt",
+    "src/main/java/io/legado/app/utils/MapExtensions.kt"
+  ]
+}

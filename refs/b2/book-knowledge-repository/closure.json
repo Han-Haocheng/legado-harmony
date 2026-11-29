@@ -1,0 +1,428 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+  "entryPackage": "io.legado.app.data.repository",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "a1c13176cf6b879caf7d231c053be9ca9e12736b95cd1a5bc54a69c55ccd45c2",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/dao/BookKnowledgeDao.kt",
+      "loc": 174,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "loc": 193,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+      "loc": 142,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+      "loc": 73,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 4,
+    "loc": 582,
+    "include": 2,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 215,
+    "coupledLoc": 367
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookKnowledgeDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookKnowledgeDao",
+          "kind": "interface",
+          "line": 14,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookKnowledgeDao",
+          "kind": "interface",
+          "line": 14,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "symbols": [
+            "BookKnowledgeDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "reason": "平台 import：androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookCharacterProfile",
+          "kind": "class",
+          "line": 15,
+          "visibility": "public"
+        },
+        {
+          "name": "BookCharacterEvent",
+          "kind": "class",
+          "line": 79,
+          "visibility": "public"
+        },
+        {
+          "name": "BookCharacterRelation",
+          "kind": "class",
+          "line": 106,
+          "visibility": "public"
+        },
+        {
+          "name": "BookKnowledgeEntry",
+          "kind": "class",
+          "line": 132,
+          "visibility": "public"
+        },
+        {
+          "name": "BookOutlineNode",
+          "kind": "class",
+          "line": 169,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookCharacterProfile",
+          "kind": "class",
+          "line": 15,
+          "needed": true
+        },
+        {
+          "name": "BookCharacterEvent",
+          "kind": "class",
+          "line": 79,
+          "needed": true
+        },
+        {
+          "name": "BookCharacterRelation",
+          "kind": "class",
+          "line": 106,
+          "needed": true
+        },
+        {
+          "name": "BookKnowledgeEntry",
+          "kind": "class",
+          "line": 132,
+          "needed": true
+        },
+        {
+          "name": "BookOutlineNode",
+          "kind": "class",
+          "line": 169,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "symbols": [
+            "BookCharacterEvent",
+            "BookCharacterProfile",
+            "BookCharacterRelation",
+            "BookKnowledgeEntry",
+            "BookOutlineNode"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+          "symbols": [
+            "BookCharacterEvent",
+            "BookCharacterProfile",
+            "BookCharacterRelation",
+            "BookKnowledgeEntry",
+            "BookOutlineNode"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "BookCharacterEvent",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+        "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookCharacterProfile",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+        "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookCharacterRelation",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+        "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookKnowledgeDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/BookKnowledgeDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookKnowledgeEntry",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+        "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookOutlineNode",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+        "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "role": "coupled",
+      "loc": 193,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookCharacterEvent, BookCharacterProfile, BookCharacterRelation, BookKnowledgeEntry, BookOutlineNode"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookCharacterEvent",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookCharacterProfile",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookCharacterRelation",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookKnowledgeEntry",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookOutlineNode",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookCharacterEvent",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookCharacterProfile",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookCharacterRelation",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookKnowledgeEntry",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookOutlineNode",
+          "fromFile": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookCharacterProfile",
+          "kind": "class",
+          "loc": 64
+        },
+        {
+          "symbol": "BookKnowledgeEntry",
+          "kind": "class",
+          "loc": 37
+        },
+        {
+          "symbol": "BookCharacterEvent",
+          "kind": "class",
+          "loc": 27
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookKnowledgeDao.kt",
+      "role": "coupled",
+      "loc": 174,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookKnowledgeDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookKnowledgeDao",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookKnowledgeDao",
+          "kind": "interface",
+          "loc": 161
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+      "role": "include",
+      "loc": 142,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookKnowledgeRepository",
+          "kind": "class",
+          "loc": 130
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/BookKnowledgeGateway.kt",
+      "role": "include",
+      "loc": 73,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookKnowledgeGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookKnowledgeGateway",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookKnowledgeRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookKnowledgeGateway",
+          "kind": "interface",
+          "loc": 65
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 215,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

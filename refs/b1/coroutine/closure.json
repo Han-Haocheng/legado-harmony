@@ -1,0 +1,295 @@
+{
+  "entry": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+  "entryPackage": "io.legado.app.help.coroutine",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "43f72df95467bdf1b53330847948191b5a5221c38cb4772c1c2f109866c910d2",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/help/coroutine/ActivelyCancelException.kt",
+      "loc": 12,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.coroutine",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "loc": 254,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.coroutine",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "loc": 148,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 3,
+    "loc": 414,
+    "include": 2,
+    "coupled": 1,
+    "test": 0,
+    "includeLoc": 266,
+    "coupledLoc": 148
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "reason": "平台 import：android.content.Context, android.os.Build, android.webkit.WebSettings；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.os.Build",
+        "import android.webkit.WebSettings"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "printOnDebug",
+          "kind": "fun",
+          "line": 144,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "LogUtils",
+          "kind": "object",
+          "line": 26,
+          "needed": false
+        },
+        {
+          "name": "printOnDebug",
+          "kind": "fun",
+          "line": 144,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+          "symbols": [
+            "printOnDebug"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.coroutines.cancellation.CancellationException",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/ActivelyCancelException.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlin.coroutines.CoroutineContext",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CancellationException",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CompletionHandler",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineStart",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.DisposableHandle",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.ensureActive",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.isActive",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Job",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.MainScope",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.plus",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.Semaphore",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withTimeout",
+      "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "printOnDebug",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/coroutine/Coroutine.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+      "role": "include",
+      "loc": 254,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Coroutine",
+          "kind": "class",
+          "loc": 229
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "role": "coupled",
+      "loc": 148,
+      "packageComplete": false,
+      "reasons": [
+        "import：printOnDebug"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "printOnDebug",
+          "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "LogUtils",
+          "kind": "object",
+          "loc": 118
+        },
+        {
+          "symbol": "printOnDebug",
+          "kind": "fun",
+          "loc": 5
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/coroutine/ActivelyCancelException.kt",
+      "role": "include",
+      "loc": 12,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ActivelyCancelException"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ActivelyCancelException",
+          "fromFile": "src/main/java/io/legado/app/help/coroutine/Coroutine.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ActivelyCancelException",
+          "kind": "class",
+          "loc": 8
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 266,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

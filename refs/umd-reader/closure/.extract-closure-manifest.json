@@ -1,0 +1,15 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdBook.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdChapters.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdCover.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdEnd.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/domain/UmdHeader.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/tool/StreamReader.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/tool/UmdUtils.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/tool/WrapOutputStream.java",
+    "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java"
+  ]
+}

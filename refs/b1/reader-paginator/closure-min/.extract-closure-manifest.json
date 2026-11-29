@@ -1,0 +1,12 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+    "src/main/java/io/legado/app/feature/reader/core/layout/ReaderPaginator.kt",
+    "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+    "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+    "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+    "src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt"
+  ]
+}

@@ -1,0 +1,31 @@
+NOTICE —— legado-harmony
+=========================
+
+本仓是从 Legado（阅读）的 Android 源码上做的鸿蒙（HarmonyOS / ArkTS）移植工程，
+2026-11-29 抽成独立仓（历史由 git subtree split --prefix=harmony 从上游工作副本抽出，
+232 个提交、2039 个文件，tip e21d4ca）。
+
+上游与衍生关系
+--------------
+1. 原始项目：Legado（阅读），作者 legadoapp / 社区贡献者。
+2. 本仓的直接上游工作副本：HapeLee/legado-with-MD3
+   - 仓库地址：https://github.com/HapeLee/legado-with-MD3
+   - 移植基线（对照 commit，见 UPSTREAM.lock 的 commit 字段）：
+     2e2c63c3a7d2786719919fd0b11a197af9cf29bd（该仓 origin/main）
+   - 抽出本仓历史的来源分支与提交（仅记录，不参与判定）：
+     harmony/feat-m1 @ e210a2adc88bb729d879348096d5ce21222eb50e，子树前缀 harmony/
+3. 上游 Android 源码自本仓建立之日起是**外部依赖**，不在本仓内；
+   本仓 pin 在上游仓里的哪一个提交由 UPSTREAM.lock 记录，比对方式见 README「上游如何 pin 与同步」。
+
+许可证继承
+----------
+- 上游 Legado 与 HapeLee/legado-with-MD3 均为 GPL-3.0。本仓是其衍生作品，**整体以 GPL-3.0 发布**，
+  不另立许可证；仓根 LICENSE 与上游 LICENSE 逐字节一致（674 行，md5 bd20aea0f3ab580870b6fc63e51a6209）。
+- 本仓 cases/ 下的切片语料（闭包源码、golden、断言）来自上游 Kotlin/Java 源码或其等价转写，
+  同样受 GPL-3.0 约束；case.json 里 upstream.license 记为 "GPL-3.0" 的地方即此含义。
+- 第三方依赖（例如 epub 相关的 me.ag2s 代码、jsoup 等）各自保留其原有许可证与版权声明，
+  其条款从其 LICENSE/头部说明，不因本仓的 GPL-3.0 而改变；再分发时须一并保留。
+
+无担保
+------
+本仓按 GPL-3.0 第 15、16 条「AS IS」提供，不附带任何担保。

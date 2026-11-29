@@ -1,0 +1,89 @@
+{
+  "entry": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+  "entryPackage": "io.legado.app.help.readaloud.playback",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "232f294b462a5392a4e574ec2fe19bc1447f73b71ee3a654b6b86dc67d7b19cd",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+      "loc": 40,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.readaloud.playback",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 1,
+    "loc": 40,
+    "include": 1,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 40,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [
+    {
+      "symbol": "java.io.Closeable",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.util.concurrent.atomic.AtomicBoolean",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.first",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableStateFlow",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/playback/HttpTtsSynthesisLimiter.kt",
+      "role": "include",
+      "loc": 40,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "HttpTtsSynthesisLimiter",
+          "kind": "class",
+          "loc": 32
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 40,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

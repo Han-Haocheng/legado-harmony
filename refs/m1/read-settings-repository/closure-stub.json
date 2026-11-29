@@ -1,0 +1,856 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+  "entryPackage": "io.legado.app.data.repository",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "092098af829594cf7db66ff6e5c62dab1d6642a18af9f6ecfd353a8dc2e4fb59",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/constant/PreferKey.kt",
+      "loc": 543,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.constant",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt",
+      "loc": 59,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "loc": 759,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "loc": 175,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/ReadSettingsGateway.kt",
+      "loc": 18,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt",
+      "loc": 132,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.settings",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/config/AppConfigStore.kt",
+      "loc": 304,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.config",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt",
+      "loc": 108,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.config",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 8,
+    "loc": 2098,
+    "include": 3,
+    "coupled": 5,
+    "test": 0,
+    "includeLoc": 1434,
+    "coupledLoc": 664
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt",
+      "reason": "平台 import：androidx.datastore.preferences.core.Preferences, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.distinctUntilChanged, kotlinx.coroutines.flow.map；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.datastore.preferences.core.Preferences",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.distinctUntilChanged",
+        "import kotlinx.coroutines.flow.map"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "toPrefMap",
+          "kind": "fun",
+          "line": 47,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookExportSettingsRepository",
+          "kind": "class",
+          "line": 16,
+          "needed": false
+        },
+        {
+          "name": "toBookExportSettings",
+          "kind": "fun",
+          "line": 33,
+          "needed": false
+        },
+        {
+          "name": "toPrefMap",
+          "kind": "fun",
+          "line": 47,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "symbols": [
+            "toPrefMap"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "reason": "平台 import：android.content.Context, androidx.datastore.core.DataMigration, androidx.datastore.core.DataStore, androidx.datastore.preferences.SharedPreferencesMigration, androidx.datastore.preferences.core.Preferences, androidx.datastore.preferences.core.booleanPreferencesKey, androidx.datastore.preferences.core.emptyPreferences, androidx.datastore.preferences.core.floatPreferencesKey, androidx.datastore.preferences.core.intPreferencesKey, androidx.datastore.preferences.core.longPreferencesKey, androidx.datastore.preferences.core.stringPreferencesKey, androidx.datastore.preferences.core.stringSetPreferencesKey, androidx.datastore.preferences.preferencesDataStore, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.catch, kotlinx.coroutines.flow.distinctUntilChanged, kotlinx.coroutines.flow.first, kotlinx.coroutines.flow.map；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import androidx.datastore.core.DataMigration",
+        "import androidx.datastore.core.DataStore",
+        "import androidx.datastore.preferences.SharedPreferencesMigration",
+        "import androidx.datastore.preferences.core.Preferences",
+        "import androidx.datastore.preferences.core.booleanPreferencesKey",
+        "import androidx.datastore.preferences.core.emptyPreferences",
+        "import androidx.datastore.preferences.core.floatPreferencesKey",
+        "import androidx.datastore.preferences.core.intPreferencesKey",
+        "import androidx.datastore.preferences.core.longPreferencesKey",
+        "import androidx.datastore.preferences.core.stringPreferencesKey",
+        "import androidx.datastore.preferences.core.stringSetPreferencesKey",
+        "import androidx.datastore.preferences.preferencesDataStore",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.catch",
+        "import kotlinx.coroutines.flow.distinctUntilChanged",
+        "import kotlinx.coroutines.flow.first",
+        "import kotlinx.coroutines.flow.map"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "SettingsRepository",
+          "kind": "class",
+          "line": 103,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "dataStore",
+          "kind": "val",
+          "line": 30,
+          "needed": false
+        },
+        {
+          "name": "LocalUiStatusMigration",
+          "kind": "class",
+          "line": 44,
+          "needed": false
+        },
+        {
+          "name": "mergeMissingLocalPreferences",
+          "kind": "fun",
+          "line": 61,
+          "needed": false
+        },
+        {
+          "name": "ShowBrightnessViewMigration",
+          "kind": "object",
+          "line": 73,
+          "needed": false
+        },
+        {
+          "name": "SettingsRepository",
+          "kind": "class",
+          "line": 103,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "symbols": [
+            "SettingsRepository"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/ReadSettingsGateway.kt",
+      "reason": "平台 import：kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReadSettingsGateway",
+          "kind": "interface",
+          "line": 6,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ReadSettingsGateway",
+          "kind": "interface",
+          "line": 6,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "symbols": [
+            "ReadSettingsGateway"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/config/AppConfigStore.kt",
+      "reason": "平台 import：android.content.Context, androidx.datastore.preferences.core.Preferences, androidx.datastore.preferences.core.edit, androidx.datastore.preferences.core.emptyPreferences, kotlinx.coroutines.CompletableDeferred, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.MutableStateFlow, kotlinx.coroutines.flow.StateFlow, kotlinx.coroutines.flow.catch, kotlinx.coroutines.flow.distinctUntilChanged, kotlinx.coroutines.flow.first, kotlinx.coroutines.flow.map, kotlinx.coroutines.launch, kotlinx.coroutines.runBlocking；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import androidx.datastore.preferences.core.Preferences",
+        "import androidx.datastore.preferences.core.edit",
+        "import androidx.datastore.preferences.core.emptyPreferences",
+        "import kotlinx.coroutines.CompletableDeferred",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.MutableStateFlow",
+        "import kotlinx.coroutines.flow.StateFlow",
+        "import kotlinx.coroutines.flow.catch",
+        "import kotlinx.coroutines.flow.distinctUntilChanged",
+        "import kotlinx.coroutines.flow.first",
+        "import kotlinx.coroutines.flow.map",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.runBlocking"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AppConfigStore",
+          "kind": "object",
+          "line": 40,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AppConfigStore",
+          "kind": "object",
+          "line": 40,
+          "needed": true
+        },
+        {
+          "name": "PendingOverlayCore",
+          "kind": "class",
+          "line": 150,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "symbols": [
+            "AppConfigStore"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt",
+      "reason": "平台 import：androidx.datastore.preferences.core.MutablePreferences, androidx.datastore.preferences.core.Preferences, androidx.datastore.preferences.core.booleanPreferencesKey, androidx.datastore.preferences.core.floatPreferencesKey, androidx.datastore.preferences.core.intPreferencesKey, androidx.datastore.preferences.core.longPreferencesKey, androidx.datastore.preferences.core.stringPreferencesKey, androidx.datastore.preferences.core.stringSetPreferencesKey；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.datastore.preferences.core.MutablePreferences",
+        "import androidx.datastore.preferences.core.Preferences",
+        "import androidx.datastore.preferences.core.booleanPreferencesKey",
+        "import androidx.datastore.preferences.core.floatPreferencesKey",
+        "import androidx.datastore.preferences.core.intPreferencesKey",
+        "import androidx.datastore.preferences.core.longPreferencesKey",
+        "import androidx.datastore.preferences.core.stringPreferencesKey",
+        "import androidx.datastore.preferences.core.stringSetPreferencesKey"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "rawPrefValue",
+          "kind": "fun",
+          "line": 28,
+          "visibility": "public"
+        },
+        {
+          "name": "compatDsString",
+          "kind": "fun",
+          "line": 30,
+          "visibility": "public"
+        },
+        {
+          "name": "compatDsValue",
+          "kind": "fun",
+          "line": 81,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "rawPrefValue",
+          "kind": "fun",
+          "line": 28,
+          "needed": true
+        },
+        {
+          "name": "compatDsString",
+          "kind": "fun",
+          "line": 30,
+          "needed": true
+        },
+        {
+          "name": "compatDsInt",
+          "kind": "fun",
+          "line": 36,
+          "needed": false
+        },
+        {
+          "name": "compatDsBoolean",
+          "kind": "fun",
+          "line": 42,
+          "needed": false
+        },
+        {
+          "name": "compatDsLong",
+          "kind": "fun",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "compatDsFloat",
+          "kind": "fun",
+          "line": 63,
+          "needed": false
+        },
+        {
+          "name": "compatDsStringSet",
+          "kind": "fun",
+          "line": 69,
+          "needed": false
+        },
+        {
+          "name": "compatDsValue",
+          "kind": "fun",
+          "line": 81,
+          "needed": true
+        },
+        {
+          "name": "setPrefValue",
+          "kind": "fun",
+          "line": 96,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "symbols": [
+            "compatDsString",
+            "compatDsValue",
+            "rawPrefValue"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "androidx.datastore.preferences.core.booleanPreferencesKey",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（androidx.datastore）"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core.floatPreferencesKey",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（androidx.datastore）"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core.intPreferencesKey",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（androidx.datastore）"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core.Preferences",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（androidx.datastore）"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core.stringPreferencesKey",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（androidx.datastore）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.map",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.StateFlow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "AppConfigStore",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/help/config/AppConfigStore.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "compatDsString",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "compatDsValue",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "rawPrefValue",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadSettingsGateway",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/domain/gateway/ReadSettingsGateway.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "SettingsRepository",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "toPrefMap",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": 100,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "role": "include",
+      "loc": 759,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadSettingsRepository",
+          "kind": "class",
+          "loc": 618
+        },
+        {
+          "symbol": "toGatewayPrefMap",
+          "kind": "fun",
+          "loc": 119
+        },
+        {
+          "symbol": "ReadPreferences",
+          "kind": "typealias",
+          "loc": 2
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/constant/PreferKey.kt",
+      "role": "include",
+      "loc": 543,
+      "packageComplete": false,
+      "reasons": [
+        "import：PreferKey, ReadMenuBlurMode, ReadMenuBlurStyle"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "PreferKey",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReadMenuBlurMode",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReadMenuBlurStyle",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReadMenuBlurMode",
+          "fromFile": "src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReadMenuBlurStyle",
+          "fromFile": "src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 PreferKey / ReadMenuBlurMode / ReadMenuBlurStyle 拖入，但引用含非类型声明（object），不能安全桩化",
+      "top": [
+        {
+          "symbol": "PreferKey",
+          "kind": "object",
+          "loc": 516
+        },
+        {
+          "symbol": "ReadAloudBgMode",
+          "kind": "object",
+          "loc": 7
+        },
+        {
+          "symbol": "CoverRatio",
+          "kind": "object",
+          "loc": 6
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/config/AppConfigStore.kt",
+      "role": "coupled",
+      "loc": 304,
+      "packageComplete": false,
+      "reasons": [
+        "import：AppConfigStore"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AppConfigStore",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "PendingOverlayCore",
+          "kind": "class",
+          "loc": 155
+        },
+        {
+          "symbol": "AppConfigStore",
+          "kind": "object",
+          "loc": 110
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "role": "coupled",
+      "loc": 175,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：SettingsRepository"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SettingsRepository",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SettingsRepository",
+          "kind": "class",
+          "loc": 73
+        },
+        {
+          "symbol": "ShowBrightnessViewMigration",
+          "kind": "object",
+          "loc": 30
+        },
+        {
+          "symbol": "LocalUiStatusMigration",
+          "kind": "class",
+          "loc": 17
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt",
+      "role": "include",
+      "loc": 132,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadSettings"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadSettings",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ReadSettings 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReadSettings",
+          "kind": "class",
+          "loc": 127
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt",
+      "role": "coupled",
+      "loc": 108,
+      "packageComplete": false,
+      "reasons": [
+        "import：compatDsString, compatDsValue, rawPrefValue"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "compatDsString",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "compatDsValue",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "rawPrefValue",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "compatDsBoolean",
+          "kind": "fun",
+          "loc": 15
+        },
+        {
+          "symbol": "compatDsValue",
+          "kind": "fun",
+          "loc": 15
+        },
+        {
+          "symbol": "setPrefValue",
+          "kind": "fun",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt",
+      "role": "coupled",
+      "loc": 59,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：toPrefMap"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "toPrefMap",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookExportSettingsRepository",
+          "kind": "class",
+          "loc": 17
+        },
+        {
+          "symbol": "toBookExportSettings",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "toPrefMap",
+          "kind": "fun",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/ReadSettingsGateway.kt",
+      "role": "coupled",
+      "loc": 18,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadSettingsGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadSettingsGateway",
+          "fromFile": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadSettingsGateway",
+          "kind": "interface",
+          "loc": 13
+        }
+      ]
+    }
+  ],
+  "stubs": [
+    {
+      "file": "src/main/java/io/legado/app/constant/PreferKey.kt",
+      "loc": 543,
+      "mode": "manual",
+      "symbols": [
+        "PreferKey",
+        "ReadMenuBlurMode",
+        "ReadMenuBlurStyle"
+      ],
+      "stubLoc": null,
+      "reason": "被 object 引用，无法安全桩化；保留整文件"
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt",
+      "loc": 759,
+      "mode": "manual",
+      "symbols": [],
+      "stubLoc": null,
+      "reason": "找不到被引用符号的声明（无法定位）；保留整文件"
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt",
+      "loc": 132,
+      "mode": "manual",
+      "symbols": [
+        "ReadSettings"
+      ],
+      "stubLoc": null,
+      "reason": "被 class 引用，无法安全桩化；保留整文件"
+    }
+  ],
+  "effectiveIncludeLoc": 1434,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

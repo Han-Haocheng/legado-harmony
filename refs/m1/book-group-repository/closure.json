@@ -1,0 +1,231 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+  "entryPackage": "io.legado.app.data.repository",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "ba7c7221c23ed3a865b808709c21db33d010b10d6ee8e1eb81d143bcf8ebf635",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/dao/BookGroupDao.kt",
+      "loc": 86,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookGroup.kt",
+      "loc": 99,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+      "loc": 56,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 3,
+    "loc": 241,
+    "include": 1,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 56,
+    "coupledLoc": 185
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookGroupDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy, kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy",
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookGroupDao",
+          "kind": "interface",
+          "line": 13,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookGroupDao",
+          "kind": "interface",
+          "line": 13,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+          "symbols": [
+            "BookGroupDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookGroup.kt",
+      "reason": "平台 import：android.content.Context, android.os.Parcelable；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.os.Parcelable"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookGroup",
+          "kind": "class",
+          "line": 14,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookGroup",
+          "kind": "class",
+          "line": 14,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+          "symbols": [
+            "BookGroup"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "BookGroupDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/BookGroupDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookGroup",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookGroup.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookGroup.kt",
+      "role": "coupled",
+      "loc": 99,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookGroup"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookGroup",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookGroup",
+          "kind": "class",
+          "loc": 86
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BookGroupDao.kt",
+      "role": "coupled",
+      "loc": 86,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookGroupDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookGroupDao",
+          "fromFile": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookGroupDao",
+          "kind": "interface",
+          "loc": 74
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookGroupRepository.kt",
+      "role": "include",
+      "loc": 56,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookGroupRepository",
+          "kind": "class",
+          "loc": 50
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 56,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

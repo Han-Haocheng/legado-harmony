@@ -1,0 +1,1123 @@
+{
+  "entry": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+  "entryPackage": "io.legado.app.help",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "84740d9232b3ce3a5880b6498157f1aac04603dcccd297dd1cd2d6a0e43635c4",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "loc": 489,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+      "loc": 146,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "loc": 55,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.crypto",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/ContextExtensions.kt",
+      "loc": 495,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "loc": 88,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/FileUtils.kt",
+      "loc": 822,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+      "loc": 26,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "loc": 360,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 8,
+    "loc": 2481,
+    "include": 3,
+    "coupled": 5,
+    "test": 0,
+    "includeLoc": 227,
+    "coupledLoc": 2254
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "reason": "平台 import：android.content.ContentValues, android.database.sqlite.SQLiteDatabase, androidx.room.AutoMigration, androidx.room.Room, androidx.room.RoomDatabase, androidx.sqlite.db.SupportSQLiteDatabase；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.ContentValues",
+        "import android.database.sqlite.SQLiteDatabase",
+        "import androidx.room.AutoMigration",
+        "import androidx.room.Room",
+        "import androidx.room.RoomDatabase",
+        "import androidx.sqlite.db.SupportSQLiteDatabase"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "needed": true
+        },
+        {
+          "name": "AppDatabase",
+          "kind": "class",
+          "line": 286,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "symbols": [
+            "appDb"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/ContextExtensions.kt",
+      "reason": "平台 import：android.app.Activity, android.app.PendingIntent, android.app.PendingIntent.FLAG_MUTABLE, android.app.PendingIntent.FLAG_UPDATE_CURRENT, android.app.PendingIntent.getActivity, android.app.PendingIntent.getBroadcast, android.app.PendingIntent.getService, android.app.Service, android.content.BroadcastReceiver, android.content.ClipData, android.content.Context, android.content.Intent, android.content.IntentFilter, android.content.pm.ApplicationInfo, android.content.pm.PackageManager, android.content.res.ColorStateList, android.content.res.Configuration, android.graphics.Bitmap, android.graphics.drawable.Drawable, android.net.ConnectivityManager, android.net.Uri, android.os.BatteryManager, android.os.Build, android.os.Process, android.provider.Settings, android.util.TypedValue, androidx.core.content.ContextCompat, androidx.core.content.FileProvider, androidx.core.net.toUri, kotlinx.coroutines.runBlocking；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.app.Activity",
+        "import android.app.PendingIntent",
+        "import android.app.PendingIntent.FLAG_MUTABLE",
+        "import android.app.PendingIntent.FLAG_UPDATE_CURRENT",
+        "import android.app.PendingIntent.getActivity",
+        "import android.app.PendingIntent.getBroadcast",
+        "import android.app.PendingIntent.getService",
+        "import android.app.Service",
+        "import android.content.BroadcastReceiver",
+        "import android.content.ClipData",
+        "import android.content.Context",
+        "import android.content.Intent",
+        "import android.content.IntentFilter",
+        "import android.content.pm.ApplicationInfo",
+        "import android.content.pm.PackageManager",
+        "import android.content.res.ColorStateList",
+        "import android.content.res.Configuration",
+        "import android.graphics.Bitmap",
+        "import android.graphics.drawable.Drawable",
+        "import android.net.ConnectivityManager",
+        "import android.net.Uri",
+        "import android.os.BatteryManager",
+        "import android.os.Build",
+        "import android.os.Process",
+        "import android.provider.Settings",
+        "import android.util.TypedValue",
+        "import androidx.core.content.ContextCompat",
+        "import androidx.core.content.FileProvider",
+        "import androidx.core.net.toUri",
+        "import kotlinx.coroutines.runBlocking"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "externalFiles",
+          "kind": "val",
+          "line": 398,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "startActivity",
+          "kind": "fun",
+          "line": 60,
+          "needed": false
+        },
+        {
+          "name": "startActivityForBook",
+          "kind": "fun",
+          "line": 73,
+          "needed": false
+        },
+        {
+          "name": "startActivityForBook",
+          "kind": "fun",
+          "line": 93,
+          "needed": false
+        },
+        {
+          "name": "startService",
+          "kind": "fun",
+          "line": 113,
+          "needed": false
+        },
+        {
+          "name": "stopService",
+          "kind": "fun",
+          "line": 117,
+          "needed": false
+        },
+        {
+          "name": "servicePendingIntent",
+          "kind": "fun",
+          "line": 122,
+          "needed": false
+        },
+        {
+          "name": "activityPendingIntent",
+          "kind": "fun",
+          "line": 139,
+          "needed": false
+        },
+        {
+          "name": "activityPendingIntent",
+          "kind": "fun",
+          "line": 153,
+          "needed": false
+        },
+        {
+          "name": "broadcastPendingIntent",
+          "kind": "fun",
+          "line": 169,
+          "needed": false
+        },
+        {
+          "name": "startForegroundServiceCompat",
+          "kind": "fun",
+          "line": 184,
+          "needed": false
+        },
+        {
+          "name": "getPrefBoolean",
+          "kind": "fun",
+          "line": 195,
+          "needed": false
+        },
+        {
+          "name": "putPrefBoolean",
+          "kind": "fun",
+          "line": 198,
+          "needed": false
+        },
+        {
+          "name": "getPrefInt",
+          "kind": "fun",
+          "line": 202,
+          "needed": false
+        },
+        {
+          "name": "putPrefInt",
+          "kind": "fun",
+          "line": 205,
+          "needed": false
+        },
+        {
+          "name": "getPrefLong",
+          "kind": "fun",
+          "line": 209,
+          "needed": false
+        },
+        {
+          "name": "putPrefLong",
+          "kind": "fun",
+          "line": 212,
+          "needed": false
+        },
+        {
+          "name": "getPrefFloat",
+          "kind": "fun",
+          "line": 216,
+          "needed": false
+        },
+        {
+          "name": "putPrefFloat",
+          "kind": "fun",
+          "line": 219,
+          "needed": false
+        },
+        {
+          "name": "getPrefString",
+          "kind": "fun",
+          "line": 223,
+          "needed": false
+        },
+        {
+          "name": "putPrefString",
+          "kind": "fun",
+          "line": 226,
+          "needed": false
+        },
+        {
+          "name": "getPrefStringSet",
+          "kind": "fun",
+          "line": 230,
+          "needed": false
+        },
+        {
+          "name": "putPrefStringSet",
+          "kind": "fun",
+          "line": 236,
+          "needed": false
+        },
+        {
+          "name": "removePref",
+          "kind": "fun",
+          "line": 240,
+          "needed": false
+        },
+        {
+          "name": "getCompatColor",
+          "kind": "fun",
+          "line": 245,
+          "needed": false
+        },
+        {
+          "name": "getCompatDrawable",
+          "kind": "fun",
+          "line": 247,
+          "needed": false
+        },
+        {
+          "name": "getCompatColorStateList",
+          "kind": "fun",
+          "line": 249,
+          "needed": false
+        },
+        {
+          "name": "checkSelfUriPermission",
+          "kind": "fun",
+          "line": 252,
+          "needed": false
+        },
+        {
+          "name": "restart",
+          "kind": "fun",
+          "line": 255,
+          "needed": false
+        },
+        {
+          "name": "sysScreenOffTime",
+          "kind": "val",
+          "line": 276,
+          "needed": false
+        },
+        {
+          "name": "statusBarHeight",
+          "kind": "val",
+          "line": 285,
+          "needed": false
+        },
+        {
+          "name": "navigationBarHeight",
+          "kind": "val",
+          "line": 295,
+          "needed": false
+        },
+        {
+          "name": "share",
+          "kind": "fun",
+          "line": 302,
+          "needed": false
+        },
+        {
+          "name": "share",
+          "kind": "fun",
+          "line": 313,
+          "needed": false
+        },
+        {
+          "name": "shareWithQr",
+          "kind": "fun",
+          "line": 334,
+          "needed": false
+        },
+        {
+          "name": "sendToClip",
+          "kind": "fun",
+          "line": 362,
+          "needed": false
+        },
+        {
+          "name": "getClipText",
+          "kind": "fun",
+          "line": 368,
+          "needed": false
+        },
+        {
+          "name": "sendMail",
+          "kind": "fun",
+          "line": 377,
+          "needed": false
+        },
+        {
+          "name": "sysBattery",
+          "kind": "val",
+          "line": 391,
+          "needed": false
+        },
+        {
+          "name": "externalFiles",
+          "kind": "val",
+          "line": 398,
+          "needed": true
+        },
+        {
+          "name": "externalCache",
+          "kind": "val",
+          "line": 401,
+          "needed": false
+        },
+        {
+          "name": "openUrl",
+          "kind": "fun",
+          "line": 404,
+          "needed": false
+        },
+        {
+          "name": "openUrl",
+          "kind": "fun",
+          "line": 413,
+          "needed": false
+        },
+        {
+          "name": "openFileUri",
+          "kind": "fun",
+          "line": 423,
+          "needed": false
+        },
+        {
+          "name": "isWifiConnect",
+          "kind": "val",
+          "line": 443,
+          "needed": false
+        },
+        {
+          "name": "isPad",
+          "kind": "val",
+          "line": 450,
+          "needed": false
+        },
+        {
+          "name": "isTv",
+          "kind": "val",
+          "line": 455,
+          "needed": false
+        },
+        {
+          "name": "channel",
+          "kind": "val",
+          "line": 458,
+          "needed": false
+        },
+        {
+          "name": "isDebuggable",
+          "kind": "val",
+          "line": 470,
+          "needed": false
+        },
+        {
+          "name": "bookshelfLayoutMode",
+          "kind": "val",
+          "line": 473,
+          "needed": false
+        },
+        {
+          "name": "bookshelfLayoutGrid",
+          "kind": "val",
+          "line": 480,
+          "needed": false
+        },
+        {
+          "name": "themeColor",
+          "kind": "fun",
+          "line": 487,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "symbols": [
+            "externalFiles"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "reason": "平台 import：android.net.Uri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.net.Uri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "getFile",
+          "kind": "fun",
+          "line": 9,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "getFile",
+          "kind": "fun",
+          "line": 9,
+          "needed": true
+        },
+        {
+          "name": "exists",
+          "kind": "fun",
+          "line": 14,
+          "needed": false
+        },
+        {
+          "name": "listFileDocs",
+          "kind": "fun",
+          "line": 19,
+          "needed": false
+        },
+        {
+          "name": "createFileIfNotExist",
+          "kind": "fun",
+          "line": 36,
+          "needed": false
+        },
+        {
+          "name": "createFileReplace",
+          "kind": "fun",
+          "line": 44,
+          "needed": false
+        },
+        {
+          "name": "createFolderIfNotExist",
+          "kind": "fun",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "createFolderReplace",
+          "kind": "fun",
+          "line": 64,
+          "needed": false
+        },
+        {
+          "name": "checkWrite",
+          "kind": "fun",
+          "line": 72,
+          "needed": false
+        },
+        {
+          "name": "outputStream",
+          "kind": "fun",
+          "line": 86,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "symbols": [
+            "getFile"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/FileUtils.kt",
+      "reason": "平台 import：android.os.Environment, android.webkit.MimeTypeMap；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Environment",
+        "import android.webkit.MimeTypeMap"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "FileUtils",
+          "kind": "object",
+          "line": 13,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "FileUtils",
+          "kind": "object",
+          "line": 13,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "symbols": [
+            "FileUtils"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "reason": "平台 import：android.content.Context, android.content.Intent, android.content.pm.PackageManager, android.net.Uri, android.os.ParcelFileDescriptor, androidx.appcompat.app.AppCompatActivity, androidx.documentfile.provider.DocumentFile, androidx.fragment.app.Fragment；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.content.Intent",
+        "import android.content.pm.PackageManager",
+        "import android.net.Uri",
+        "import android.os.ParcelFileDescriptor",
+        "import androidx.appcompat.app.AppCompatActivity",
+        "import androidx.documentfile.provider.DocumentFile",
+        "import androidx.fragment.app.Fragment"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "inputStream",
+          "kind": "fun",
+          "line": 223,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "isContentScheme",
+          "kind": "fun",
+          "line": 28,
+          "needed": false
+        },
+        {
+          "name": "isFileScheme",
+          "kind": "fun",
+          "line": 30,
+          "needed": false
+        },
+        {
+          "name": "takePersistablePermissionSafely",
+          "kind": "fun",
+          "line": 36,
+          "needed": false
+        },
+        {
+          "name": "readUri",
+          "kind": "fun",
+          "line": 79,
+          "needed": false
+        },
+        {
+          "name": "readUri",
+          "kind": "fun",
+          "line": 119,
+          "needed": false
+        },
+        {
+          "name": "readBytes",
+          "kind": "fun",
+          "line": 151,
+          "needed": false
+        },
+        {
+          "name": "readText",
+          "kind": "fun",
+          "line": 171,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 178,
+          "needed": false
+        },
+        {
+          "name": "writeText",
+          "kind": "fun",
+          "line": 200,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 204,
+          "needed": false
+        },
+        {
+          "name": "inputStream",
+          "kind": "fun",
+          "line": 223,
+          "needed": true
+        },
+        {
+          "name": "outputStream",
+          "kind": "fun",
+          "line": 249,
+          "needed": false
+        },
+        {
+          "name": "toReadPfd",
+          "kind": "fun",
+          "line": 275,
+          "needed": false
+        },
+        {
+          "name": "toWritePfd",
+          "kind": "fun",
+          "line": 306,
+          "needed": false
+        },
+        {
+          "name": "toRequestBody",
+          "kind": "fun",
+          "line": 337,
+          "needed": false
+        },
+        {
+          "name": "canRead",
+          "kind": "fun",
+          "line": 355,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+          "symbols": [
+            "inputStream"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.io.InputStream",
+      "fromFile": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.security.MessageDigest",
+      "fromFile": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.security）"
+    },
+    {
+      "symbol": "javax.crypto.Mac",
+      "fromFile": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（javax.crypto）"
+    },
+    {
+      "symbol": "javax.crypto.spec.SecretKeySpec",
+      "fromFile": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（javax.crypto）"
+    },
+    {
+      "symbol": "kotlin.io.encoding.Base64",
+      "fromFile": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.io）"
+    },
+    {
+      "symbol": "java.io.File",
+      "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers.IO",
+      "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+      "kind": "external",
+      "reason": "外部依赖（splitties.init）"
+    },
+    {
+      "symbol": "java.io.InputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "appDb",
+      "kind": "val",
+      "declaredIn": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/RuleBigDataHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "externalFiles",
+      "kind": "val",
+      "declaredIn": "src/main/java/io/legado/app/utils/ContextExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/RuleBigDataHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "FileUtils",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/utils/FileUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/RuleBigDataHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "getFile",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/RuleBigDataHelp.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "inputStream",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/MD5Utils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/utils/FileUtils.kt",
+      "role": "coupled",
+      "loc": 822,
+      "packageComplete": false,
+      "reasons": [
+        "import：FileUtils"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "FileUtils",
+          "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "FileUtils",
+          "kind": "object",
+          "loc": 810
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/ContextExtensions.kt",
+      "role": "coupled",
+      "loc": 495,
+      "packageComplete": false,
+      "reasons": [
+        "import：externalFiles"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "externalFiles",
+          "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "shareWithQr",
+          "kind": "fun",
+          "loc": 28
+        },
+        {
+          "symbol": "restart",
+          "kind": "fun",
+          "loc": 21
+        },
+        {
+          "symbol": "share",
+          "kind": "fun",
+          "loc": 21
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "role": "coupled",
+      "loc": 489,
+      "packageComplete": false,
+      "reasons": [
+        "import：appDb"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "appDb",
+          "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppDatabase",
+          "kind": "class",
+          "loc": 204
+        },
+        {
+          "symbol": "appDb",
+          "kind": "val",
+          "loc": 157
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "role": "coupled",
+      "loc": 360,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：inputStream"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "inputStream",
+          "fromFile": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "takePersistablePermissionSafely",
+          "kind": "fun",
+          "loc": 43
+        },
+        {
+          "symbol": "readUri",
+          "kind": "fun",
+          "loc": 40
+        },
+        {
+          "symbol": "readUri",
+          "kind": "fun",
+          "loc": 32
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+      "role": "include",
+      "loc": 146,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RuleBigDataHelp",
+          "kind": "object",
+          "loc": 134
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "role": "coupled",
+      "loc": 88,
+      "packageComplete": false,
+      "reasons": [
+        "import：getFile"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "getFile",
+          "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "listFileDocs",
+          "kind": "fun",
+          "loc": 17
+        },
+        {
+          "symbol": "checkWrite",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "createFileReplace",
+          "kind": "fun",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "role": "include",
+      "loc": 55,
+      "packageComplete": false,
+      "reasons": [
+        "import：digest, toHexString"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "digest",
+          "fromFile": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "toHexString",
+          "fromFile": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "digest",
+          "kind": "fun",
+          "loc": 11
+        },
+        {
+          "symbol": "toHexString",
+          "kind": "fun",
+          "loc": 10
+        },
+        {
+          "symbol": "base64ToByteArray",
+          "kind": "fun",
+          "loc": 7
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/MD5Utils.kt",
+      "role": "include",
+      "loc": 26,
+      "packageComplete": false,
+      "reasons": [
+        "import：MD5Utils"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "MD5Utils",
+          "fromFile": "src/main/java/io/legado/app/help/RuleBigDataHelp.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "MD5Utils",
+          "kind": "object",
+          "loc": 16
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 227,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

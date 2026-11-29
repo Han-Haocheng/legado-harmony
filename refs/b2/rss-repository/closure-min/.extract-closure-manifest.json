@@ -1,0 +1,9 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/constant/SourceType.kt",
+    "src/main/java/io/legado/app/data/repository/RssRepository.kt",
+    "src/main/java/io/legado/app/help/source/SourceHelp.kt"
+  ]
+}

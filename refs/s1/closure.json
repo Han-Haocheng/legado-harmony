@@ -1,0 +1,709 @@
+{
+  "entry": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+  "entryPackage": "io.legado.app.help.readaloud.cast",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "4bfef597a98a8d6a1da73501397480b46ed954fa64074d1eb793559c715558d5",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "loc": 72,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.constant",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "loc": 489,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/dao/BgmPoolDao.kt",
+      "loc": 169,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/dao/VoicePoolDao.kt",
+      "loc": 126,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/RegexCastGroup.kt",
+      "loc": 40,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/RegexCastRule.kt",
+      "loc": 97,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/cast/CastPoolModels.kt",
+      "loc": 67,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.readaloud.cast",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "loc": 317,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.readaloud.cast",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 9,
+    "loc": 1892,
+    "include": 2,
+    "coupled": 7,
+    "test": 0,
+    "includeLoc": 384,
+    "coupledLoc": 1508
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "reason": "平台 import：android.util.Log；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.util.Log"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AppLog",
+          "kind": "object",
+          "line": 11,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AppLog",
+          "kind": "object",
+          "line": 11,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "AppLog"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "reason": "平台 import：android.content.ContentValues, android.database.sqlite.SQLiteDatabase, androidx.room.AutoMigration, androidx.room.Room, androidx.room.RoomDatabase, androidx.sqlite.db.SupportSQLiteDatabase；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.ContentValues",
+        "import android.database.sqlite.SQLiteDatabase",
+        "import androidx.room.AutoMigration",
+        "import androidx.room.Room",
+        "import androidx.room.RoomDatabase",
+        "import androidx.sqlite.db.SupportSQLiteDatabase"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "appDb",
+          "kind": "val",
+          "line": 129,
+          "needed": true
+        },
+        {
+          "name": "AppDatabase",
+          "kind": "class",
+          "line": 286,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "appDb"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BgmPoolDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BgmPoolDao",
+          "kind": "interface",
+          "line": 16,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BgmPoolDao",
+          "kind": "interface",
+          "line": 16,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "BgmPoolDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/VoicePoolDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "VoicePoolDao",
+          "kind": "interface",
+          "line": 14,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "VoicePoolDao",
+          "kind": "interface",
+          "line": 14,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "VoicePoolDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/RegexCastGroup.kt",
+      "reason": "平台 import：androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "RegexCastGroup",
+          "kind": "class",
+          "line": 26,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "RegexCastGroup",
+          "kind": "class",
+          "line": 26,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "RegexCastGroup"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/RegexCastRule.kt",
+      "reason": "平台 import：androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "RegexCastRule",
+          "kind": "class",
+          "line": 38,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "RegexCastRule",
+          "kind": "class",
+          "line": 38,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "symbols": [
+            "RegexCastRule"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.io.File",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.util.UUID",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "appDb",
+      "kind": "val",
+      "declaredIn": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "AppLog",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BgmPoolDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/BgmPoolDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "RegexCastGroup",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/RegexCastGroup.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "RegexCastRule",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/RegexCastRule.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "VoicePoolDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/VoicePoolDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/AppDatabase.kt",
+      "role": "coupled",
+      "loc": 489,
+      "packageComplete": false,
+      "reasons": [
+        "import：appDb"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "appDb",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppDatabase",
+          "kind": "class",
+          "loc": 204
+        },
+        {
+          "symbol": "appDb",
+          "kind": "val",
+          "loc": 157
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "role": "include",
+      "loc": 317,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RegexCastRuleStore",
+          "kind": "object",
+          "loc": 273
+        },
+        {
+          "symbol": "RegexCastEffect",
+          "kind": "class",
+          "loc": 18
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/BgmPoolDao.kt",
+      "role": "coupled",
+      "loc": 169,
+      "packageComplete": false,
+      "reasons": [
+        "import：BgmPoolDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BgmPoolDao",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BgmPoolDao",
+          "kind": "interface",
+          "loc": 154
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/VoicePoolDao.kt",
+      "role": "coupled",
+      "loc": 126,
+      "packageComplete": false,
+      "reasons": [
+        "import：VoicePoolDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "VoicePoolDao",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "VoicePoolDao",
+          "kind": "interface",
+          "loc": 113
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/RegexCastRule.kt",
+      "role": "coupled",
+      "loc": 97,
+      "packageComplete": false,
+      "reasons": [
+        "import：RegexCastRule"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "RegexCastRule",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RegexCastRule",
+          "kind": "class",
+          "loc": 60
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "role": "coupled",
+      "loc": 72,
+      "packageComplete": false,
+      "reasons": [
+        "import：AppLog"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AppLog",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppLog",
+          "kind": "object",
+          "loc": 62
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/readaloud/cast/CastPoolModels.kt",
+      "role": "include",
+      "loc": 67,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：CastGroupRow, CastPoolRow"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "CastGroupRow",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "CastPoolRow",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CastPoolRow",
+          "kind": "class",
+          "loc": 23
+        },
+        {
+          "symbol": "CastGroupRow",
+          "kind": "class",
+          "loc": 13
+        },
+        {
+          "symbol": "CastMemberRow",
+          "kind": "class",
+          "loc": 9
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/RegexCastGroup.kt",
+      "role": "coupled",
+      "loc": 40,
+      "packageComplete": false,
+      "reasons": [
+        "import：RegexCastGroup"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "RegexCastGroup",
+          "fromFile": "src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "RegexCastGroup",
+          "kind": "class",
+          "loc": 15
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 384,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

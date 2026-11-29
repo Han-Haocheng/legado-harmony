@@ -1,0 +1,331 @@
+{
+  "entry": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+  "entryPackage": "io.legado.app.help.glide.progress",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "e018ab65256890ede09ca8277e1138139a2a0e45da217c959ca650aac12ccfba",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/help/glide/progress/DownloadProgress.kt",
+      "loc": 24,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.glide.progress",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/glide/progress/OnProgressListener.kt",
+      "loc": 3,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.help.glide.progress",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "loc": 107,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.glide.progress",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/glide/progress/ProgressResponseBody.kt",
+      "loc": 70,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.glide.progress",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "loc": 1073,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model.analyzeRule",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 5,
+    "loc": 1277,
+    "include": 3,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 134,
+    "coupledLoc": 1143
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/help/glide/progress/ProgressResponseBody.kt",
+      "reason": "平台 import：android.os.Handler, android.os.Looper；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Handler",
+        "import android.os.Looper"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ProgressResponseBody",
+          "kind": "class",
+          "line": 14,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ProgressResponseBody",
+          "kind": "class",
+          "line": 14,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+          "symbols": [
+            "ProgressResponseBody"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "reason": "平台 import：android.util.Base64, androidx.media3.common.MediaItem, kotlinx.coroutines.runBlocking；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.util.Base64",
+        "import androidx.media3.common.MediaItem",
+        "import kotlinx.coroutines.runBlocking"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AnalyzeUrl",
+          "kind": "class",
+          "line": 87,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AnalyzeUrl",
+          "kind": "class",
+          "line": 87,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+          "symbols": [
+            "AnalyzeUrl"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.util.concurrent.ConcurrentHashMap",
+      "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "java.util.concurrent.CopyOnWriteArrayList",
+      "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.asSharedFlow",
+      "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableSharedFlow",
+      "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.SharedFlow",
+      "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "AnalyzeUrl",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ProgressResponseBody",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/help/glide/progress/ProgressResponseBody.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "role": "coupled",
+      "loc": 1073,
+      "packageComplete": false,
+      "reasons": [
+        "import：AnalyzeUrl"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AnalyzeUrl",
+          "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AnalyzeUrl",
+          "kind": "class",
+          "loc": 987
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+      "role": "include",
+      "loc": 107,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ProgressManager",
+          "kind": "object",
+          "loc": 85
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/glide/progress/ProgressResponseBody.kt",
+      "role": "coupled",
+      "loc": 70,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ProgressResponseBody"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ProgressResponseBody",
+          "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ProgressResponseBody",
+          "kind": "class",
+          "loc": 57
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/glide/progress/DownloadProgress.kt",
+      "role": "include",
+      "loc": 24,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：DownloadProgress"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "DownloadProgress",
+          "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "DownloadProgress",
+          "kind": "class",
+          "loc": 15
+        },
+        {
+          "symbol": "ProgressUrlTag",
+          "kind": "class",
+          "loc": 1
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/glide/progress/OnProgressListener.kt",
+      "role": "include",
+      "loc": 3,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：OnProgressListener"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "OnProgressListener",
+          "fromFile": "src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "OnProgressListener",
+          "kind": "typealias",
+          "loc": 1
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 134,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

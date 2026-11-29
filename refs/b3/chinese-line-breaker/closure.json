@@ -1,0 +1,64 @@
+{
+  "entry": "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+  "entryPackage": "io.legado.app.feature.reader.core.layout",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "f702de75eb56988097adb00336bfbdd6162e3a6e6f29ba61f86604a6ba3e964c",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+      "loc": 283,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.layout",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 1,
+    "loc": 283,
+    "include": 1,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 283,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/layout/ChineseLineBreaker.kt",
+      "role": "include",
+      "loc": 283,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ChineseLineBreaker",
+          "kind": "class",
+          "loc": 280
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 283,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

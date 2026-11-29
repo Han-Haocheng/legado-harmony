@@ -1,0 +1,403 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+  "entryPackage": "io.legado.app.data.repository.manga",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "9a2028a2e0fab4db7c4bb69d7bc6ebdd966ca2249fcf63d1991aa5cd72ed60c3",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "loc": 447,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository.manga",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/MangaReaderDataGateway.kt",
+      "loc": 40,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/MangaReaderSession.kt",
+      "loc": 14,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/manga/MangaReaderSessionModels.kt",
+      "loc": 154,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model.manga",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 4,
+    "loc": 655,
+    "include": 2,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 601,
+    "coupledLoc": 54
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/MangaReaderDataGateway.kt",
+      "reason": "平台 import：kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "MangaReaderDataGateway",
+          "kind": "interface",
+          "line": 9,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "MangaReaderDataGateway",
+          "kind": "interface",
+          "line": 9,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "symbols": [
+            "MangaReaderDataGateway"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/MangaReaderSession.kt",
+      "reason": "平台 import：kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.StateFlow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.StateFlow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "MangaReaderSession",
+          "kind": "interface",
+          "line": 9,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "MangaReaderSession",
+          "kind": "interface",
+          "line": 9,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "symbols": [
+            "MangaReaderSession"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "io.legado.app.R",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "internal",
+      "reason": "工程内包存在，但符号未在索引中找到（可解析的内部符号不应出现在这里）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.cancel",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CancellationException",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.channels.Channel",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineDispatcher",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.currentCoroutineContext",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.delay",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.ensureActive",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.asSharedFlow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.asStateFlow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableSharedFlow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.MutableStateFlow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Job",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.SupervisorJob",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "kind": "external",
+      "reason": "外部依赖（splitties.init）"
+    },
+    {
+      "symbol": "kotlin.uuid.Uuid",
+      "fromFile": "src/main/java/io/legado/app/domain/model/manga/MangaReaderSessionModels.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.uuid）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "MangaReaderDataGateway",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/domain/gateway/MangaReaderDataGateway.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "MangaReaderSession",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/domain/gateway/MangaReaderSession.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+      "role": "include",
+      "loc": 447,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "DefaultMangaReaderSession",
+          "kind": "class",
+          "loc": 419
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/model/manga/MangaReaderSessionModels.kt",
+      "role": "include",
+      "loc": 154,
+      "packageComplete": false,
+      "reasons": [
+        "import：MangaChapterState, MangaSessionCommand, MangaSessionEvent, MangaSessionId, MangaSessionState"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "MangaChapterState",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "MangaSessionCommand",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "MangaSessionEvent",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "MangaSessionId",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "MangaSessionState",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 MangaChapterState / MangaSessionCommand / MangaSessionEvent / MangaSessionId / MangaSessionState 拖入，但引用含非类型声明（interface/class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "MangaSessionCommand",
+          "kind": "interface",
+          "loc": 34
+        },
+        {
+          "symbol": "MangaSessionState",
+          "kind": "class",
+          "loc": 23
+        },
+        {
+          "symbol": "MangaBookState",
+          "kind": "class",
+          "loc": 17
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/MangaReaderDataGateway.kt",
+      "role": "coupled",
+      "loc": 40,
+      "packageComplete": false,
+      "reasons": [
+        "import：MangaReaderDataGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "MangaReaderDataGateway",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "MangaReaderDataGateway",
+          "kind": "interface",
+          "loc": 32
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/MangaReaderSession.kt",
+      "role": "coupled",
+      "loc": 14,
+      "packageComplete": false,
+      "reasons": [
+        "import：MangaReaderSession"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "MangaReaderSession",
+          "fromFile": "src/main/java/io/legado/app/data/repository/manga/DefaultMangaReaderSession.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "MangaReaderSession",
+          "kind": "interface",
+          "loc": 6
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 601,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

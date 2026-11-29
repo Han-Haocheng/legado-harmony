@@ -1,0 +1,534 @@
+{
+  "entry": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+  "entryPackage": "io.legado.app.help.book",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "de6367d634e3623a29c5740b4b490b4b758fe1ac0a8460889fd3a66a18f8b1fb",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "loc": 748,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "loc": 223,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 2,
+    "loc": 971,
+    "include": 1,
+    "coupled": 1,
+    "test": 0,
+    "includeLoc": 223,
+    "coupledLoc": 748
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "reason": "平台 import：android.net.Uri, androidx.core.net.toUri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.net.Uri",
+        "import androidx.core.net.toUri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "sync",
+          "kind": "fun",
+          "line": 550,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "isAudio",
+          "kind": "val",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "isImage",
+          "kind": "val",
+          "line": 60,
+          "needed": false
+        },
+        {
+          "name": "isVideo",
+          "kind": "val",
+          "line": 63,
+          "needed": false
+        },
+        {
+          "name": "isLocal",
+          "kind": "val",
+          "line": 66,
+          "needed": false
+        },
+        {
+          "name": "isLocalTxt",
+          "kind": "val",
+          "line": 74,
+          "needed": false
+        },
+        {
+          "name": "isEpub",
+          "kind": "val",
+          "line": 77,
+          "needed": false
+        },
+        {
+          "name": "isUmd",
+          "kind": "val",
+          "line": 80,
+          "needed": false
+        },
+        {
+          "name": "isPdf",
+          "kind": "val",
+          "line": 83,
+          "needed": false
+        },
+        {
+          "name": "isMobi",
+          "kind": "val",
+          "line": 86,
+          "needed": false
+        },
+        {
+          "name": "isOnLineTxt",
+          "kind": "val",
+          "line": 91,
+          "needed": false
+        },
+        {
+          "name": "isWebFile",
+          "kind": "val",
+          "line": 94,
+          "needed": false
+        },
+        {
+          "name": "isUpError",
+          "kind": "val",
+          "line": 97,
+          "needed": false
+        },
+        {
+          "name": "isArchive",
+          "kind": "val",
+          "line": 100,
+          "needed": false
+        },
+        {
+          "name": "isNotShelf",
+          "kind": "val",
+          "line": 103,
+          "needed": false
+        },
+        {
+          "name": "archiveName",
+          "kind": "val",
+          "line": 106,
+          "needed": false
+        },
+        {
+          "name": "getBookTypeName",
+          "kind": "fun",
+          "line": 114,
+          "needed": false
+        },
+        {
+          "name": "contains",
+          "kind": "fun",
+          "line": 130,
+          "needed": false
+        },
+        {
+          "name": "getSourceTagList",
+          "kind": "fun",
+          "line": 143,
+          "needed": false
+        },
+        {
+          "name": "getCustomTagList",
+          "kind": "fun",
+          "line": 146,
+          "needed": false
+        },
+        {
+          "name": "getDisplayTagList",
+          "kind": "fun",
+          "line": 149,
+          "needed": false
+        },
+        {
+          "name": "canSafelyRebindTo",
+          "kind": "fun",
+          "line": 155,
+          "needed": false
+        },
+        {
+          "name": "getLocalUri",
+          "kind": "fun",
+          "line": 179,
+          "needed": false
+        },
+        {
+          "name": "getArchiveUri",
+          "kind": "fun",
+          "line": 277,
+          "needed": false
+        },
+        {
+          "name": "cacheLocalUri",
+          "kind": "fun",
+          "line": 287,
+          "needed": false
+        },
+        {
+          "name": "removeLocalUriCache",
+          "kind": "fun",
+          "line": 291,
+          "needed": false
+        },
+        {
+          "name": "getRemoteUrl",
+          "kind": "fun",
+          "line": 295,
+          "needed": false
+        },
+        {
+          "name": "setType",
+          "kind": "fun",
+          "line": 302,
+          "needed": false
+        },
+        {
+          "name": "addType",
+          "kind": "fun",
+          "line": 307,
+          "needed": false
+        },
+        {
+          "name": "removeType",
+          "kind": "fun",
+          "line": 313,
+          "needed": false
+        },
+        {
+          "name": "removeAllBookType",
+          "kind": "fun",
+          "line": 319,
+          "needed": false
+        },
+        {
+          "name": "clearType",
+          "kind": "fun",
+          "line": 323,
+          "needed": false
+        },
+        {
+          "name": "isType",
+          "kind": "fun",
+          "line": 327,
+          "needed": false
+        },
+        {
+          "name": "upType",
+          "kind": "fun",
+          "line": 329,
+          "needed": false
+        },
+        {
+          "name": "upKind",
+          "kind": "fun",
+          "line": 344,
+          "needed": false
+        },
+        {
+          "name": "parseHighlightedTags",
+          "kind": "fun",
+          "line": 382,
+          "needed": false
+        },
+        {
+          "name": "applyTagGroupRules",
+          "kind": "fun",
+          "line": 431,
+          "needed": false
+        },
+        {
+          "name": "applyTagGroupRules",
+          "kind": "fun",
+          "line": 445,
+          "needed": false
+        },
+        {
+          "name": "applyTagGroupRulesForBook",
+          "kind": "fun",
+          "line": 508,
+          "needed": false
+        },
+        {
+          "name": "sync",
+          "kind": "fun",
+          "line": 550,
+          "needed": true
+        },
+        {
+          "name": "update",
+          "kind": "fun",
+          "line": 569,
+          "needed": false
+        },
+        {
+          "name": "primaryStr",
+          "kind": "fun",
+          "line": 573,
+          "needed": false
+        },
+        {
+          "name": "updateTo",
+          "kind": "fun",
+          "line": 577,
+          "needed": false
+        },
+        {
+          "name": "hasVariable",
+          "kind": "fun",
+          "line": 605,
+          "needed": false
+        },
+        {
+          "name": "getFolderNameNoCache",
+          "kind": "fun",
+          "line": 609,
+          "needed": false
+        },
+        {
+          "name": "getBookSource",
+          "kind": "fun",
+          "line": 615,
+          "needed": false
+        },
+        {
+          "name": "isLocalModified",
+          "kind": "fun",
+          "line": 619,
+          "needed": false
+        },
+        {
+          "name": "releaseHtmlData",
+          "kind": "fun",
+          "line": 623,
+          "needed": false
+        },
+        {
+          "name": "isSameNameAuthor",
+          "kind": "fun",
+          "line": 628,
+          "needed": false
+        },
+        {
+          "name": "getExportFileName",
+          "kind": "fun",
+          "line": 635,
+          "needed": false
+        },
+        {
+          "name": "getExportFileName",
+          "kind": "fun",
+          "line": 687,
+          "needed": false
+        },
+        {
+          "name": "simulatedTotalChapterNum",
+          "kind": "fun",
+          "line": 710,
+          "needed": false
+        },
+        {
+          "name": "readSimulating",
+          "kind": "fun",
+          "line": 734,
+          "needed": false
+        },
+        {
+          "name": "tryParesExportFileName",
+          "kind": "fun",
+          "line": 738,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+          "symbols": [
+            "sync"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.io.Closeable",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.File",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.FileOutputStream",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.InputStream",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.IOException",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.nio.file.Files",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.nio）"
+    },
+    {
+      "symbol": "java.nio.file.StandardCopyOption.ATOMIC_MOVE",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.nio）"
+    },
+    {
+      "symbol": "java.nio.file.StandardCopyOption.REPLACE_EXISTING",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.nio）"
+    },
+    {
+      "symbol": "java.util.concurrent.atomic.AtomicBoolean",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.Mutex",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.withLock",
+      "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "sync",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/book/BookImageFileStore.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "role": "coupled",
+      "loc": 748,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：sync"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "sync",
+          "fromFile": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "getLocalUri",
+          "kind": "fun",
+          "loc": 98
+        },
+        {
+          "symbol": "applyTagGroupRules",
+          "kind": "fun",
+          "loc": 63
+        },
+        {
+          "symbol": "getExportFileName",
+          "kind": "fun",
+          "loc": 52
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookImageFileStore.kt",
+      "role": "include",
+      "loc": 223,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookImageFileStore",
+          "kind": "class",
+          "loc": 208
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 223,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

@@ -1,0 +1,10 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordAliasDecision.kt",
+    "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordIdentity.kt",
+    "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt"
+  ]
+}

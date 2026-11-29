@@ -1,0 +1,608 @@
+{
+  "entry": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+  "entryPackage": "io.legado.app.ui.book.read",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "134fe7cea37983e601cbf013ffed3d40550f645f14902d42cbf30cf33fa6dbe1",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt",
+      "loc": 16,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.data.entities.readRecord",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordAliasDecision.kt",
+      "loc": 33,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.data.entities.readRecord",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordIdentity.kt",
+      "loc": 24,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.data.entities.readRecord",
+      "vias": [
+        "import",
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/local/preferences/LocalPreferences.kt",
+      "loc": 79,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.local.preferences",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "loc": 990,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "loc": 175,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+      "loc": 104,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.ui.book.read",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 8,
+    "loc": 1936,
+    "include": 4,
+    "coupled": 4,
+    "test": 0,
+    "includeLoc": 177,
+    "coupledLoc": 1759
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/local/preferences/LocalPreferences.kt",
+      "reason": "平台 import：android.content.Context, androidx.datastore.core.DataStore, androidx.datastore.preferences.core.Preferences, androidx.datastore.preferences.core.booleanPreferencesKey, androidx.datastore.preferences.core.floatPreferencesKey, androidx.datastore.preferences.core.intPreferencesKey, androidx.datastore.preferences.core.longPreferencesKey, androidx.datastore.preferences.core.stringPreferencesKey, androidx.datastore.preferences.preferencesDataStore；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import androidx.datastore.core.DataStore",
+        "import androidx.datastore.preferences.core.Preferences",
+        "import androidx.datastore.preferences.core.booleanPreferencesKey",
+        "import androidx.datastore.preferences.core.floatPreferencesKey",
+        "import androidx.datastore.preferences.core.intPreferencesKey",
+        "import androidx.datastore.preferences.core.longPreferencesKey",
+        "import androidx.datastore.preferences.core.stringPreferencesKey",
+        "import androidx.datastore.preferences.preferencesDataStore"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "LocalPreferencesKeys",
+          "kind": "object",
+          "line": 15,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "localDataStore",
+          "kind": "val",
+          "line": 13,
+          "needed": false
+        },
+        {
+          "name": "LocalPreferencesKeys",
+          "kind": "object",
+          "line": 15,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "symbols": [
+            "LocalPreferencesKeys"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "reason": "平台 import：androidx.room.withTransaction, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.combine, kotlinx.coroutines.flow.first, kotlinx.coroutines.flow.flowOn, kotlinx.coroutines.flow.map, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.withTransaction",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.combine",
+        "import kotlinx.coroutines.flow.first",
+        "import kotlinx.coroutines.flow.flowOn",
+        "import kotlinx.coroutines.flow.map",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReadRecordRepository",
+          "kind": "class",
+          "line": 34,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ReadRecordRepository",
+          "kind": "class",
+          "line": 34,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "symbols": [
+            "ReadRecordRepository"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "reason": "平台 import：android.content.Context, androidx.datastore.core.DataMigration, androidx.datastore.core.DataStore, androidx.datastore.preferences.SharedPreferencesMigration, androidx.datastore.preferences.core.Preferences, androidx.datastore.preferences.core.booleanPreferencesKey, androidx.datastore.preferences.core.emptyPreferences, androidx.datastore.preferences.core.floatPreferencesKey, androidx.datastore.preferences.core.intPreferencesKey, androidx.datastore.preferences.core.longPreferencesKey, androidx.datastore.preferences.core.stringPreferencesKey, androidx.datastore.preferences.core.stringSetPreferencesKey, androidx.datastore.preferences.preferencesDataStore, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.catch, kotlinx.coroutines.flow.distinctUntilChanged, kotlinx.coroutines.flow.first, kotlinx.coroutines.flow.map；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import androidx.datastore.core.DataMigration",
+        "import androidx.datastore.core.DataStore",
+        "import androidx.datastore.preferences.SharedPreferencesMigration",
+        "import androidx.datastore.preferences.core.Preferences",
+        "import androidx.datastore.preferences.core.booleanPreferencesKey",
+        "import androidx.datastore.preferences.core.emptyPreferences",
+        "import androidx.datastore.preferences.core.floatPreferencesKey",
+        "import androidx.datastore.preferences.core.intPreferencesKey",
+        "import androidx.datastore.preferences.core.longPreferencesKey",
+        "import androidx.datastore.preferences.core.stringPreferencesKey",
+        "import androidx.datastore.preferences.core.stringSetPreferencesKey",
+        "import androidx.datastore.preferences.preferencesDataStore",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.catch",
+        "import kotlinx.coroutines.flow.distinctUntilChanged",
+        "import kotlinx.coroutines.flow.first",
+        "import kotlinx.coroutines.flow.map"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "SettingsRepository",
+          "kind": "class",
+          "line": 103,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "dataStore",
+          "kind": "val",
+          "line": 30,
+          "needed": false
+        },
+        {
+          "name": "LocalUiStatusMigration",
+          "kind": "class",
+          "line": 44,
+          "needed": false
+        },
+        {
+          "name": "mergeMissingLocalPreferences",
+          "kind": "fun",
+          "line": 61,
+          "needed": false
+        },
+        {
+          "name": "ShowBrightnessViewMigration",
+          "kind": "object",
+          "line": 73,
+          "needed": false
+        },
+        {
+          "name": "SettingsRepository",
+          "kind": "class",
+          "line": 103,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "symbols": [
+            "SettingsRepository"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.first",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.room.ColumnInfo",
+      "fromFile": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt",
+      "usage": "annotation-only"
+    },
+    {
+      "symbol": "androidx.room.Entity",
+      "fromFile": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "LocalPreferencesKeys",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/data/local/preferences/LocalPreferences.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadRecordRepository",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "SettingsRepository",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt",
+      "role": "coupled",
+      "loc": 990,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadRecordRepository"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadRecordRepository",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadRecordRepository",
+          "kind": "class",
+          "loc": 957
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/SettingsRepository.kt",
+      "role": "coupled",
+      "loc": 175,
+      "packageComplete": false,
+      "reasons": [
+        "import：SettingsRepository"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "SettingsRepository",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "SettingsRepository",
+          "kind": "class",
+          "loc": 73
+        },
+        {
+          "symbol": "ShowBrightnessViewMigration",
+          "kind": "object",
+          "loc": 30
+        },
+        {
+          "symbol": "LocalUiStatusMigration",
+          "kind": "class",
+          "loc": 17
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+      "role": "include",
+      "loc": 104,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadRecordAliasDelegate",
+          "kind": "class",
+          "loc": 89
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/local/preferences/LocalPreferences.kt",
+      "role": "coupled",
+      "loc": 79,
+      "packageComplete": false,
+      "reasons": [
+        "import：LocalPreferencesKeys"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "LocalPreferencesKeys",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "LocalPreferencesKeys",
+          "kind": "object",
+          "loc": 65
+        },
+        {
+          "symbol": "localDataStore",
+          "kind": "val",
+          "loc": 2
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordAliasDecision.kt",
+      "role": "include",
+      "loc": 33,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadRecordAliasAction, ReadRecordAliasDecision"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadRecordAliasAction",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReadRecordAliasDecision",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadRecordAliasDecision",
+          "kind": "object",
+          "loc": 27
+        },
+        {
+          "symbol": "ReadRecordAliasAction",
+          "kind": "enum",
+          "loc": 3
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordIdentity.kt",
+      "role": "include",
+      "loc": 24,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadRecordIdentity",
+        "同 package 隐式引用：ReadRecordIdentity"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadRecordIdentity",
+          "fromFile": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecordAliasDecision.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReadRecordIdentity",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadRecordIdentity",
+          "kind": "object",
+          "loc": 16
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt",
+      "role": "include",
+      "loc": 16,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadRecord"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadRecord",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadRecordAliasDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadRecord",
+          "kind": "class",
+          "loc": 10
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 177,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

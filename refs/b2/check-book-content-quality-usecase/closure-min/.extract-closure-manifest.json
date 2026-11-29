@@ -1,0 +1,10 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/domain/model/ContentQuality.kt",
+    "src/main/java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt",
+    "src/main/java/io/legado/app/domain/usecase/GetChapterContentUseCase.kt",
+    "src/main/java/io/legado/app/exception/NoStackTraceException.kt"
+  ]
+}

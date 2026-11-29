@@ -1,0 +1,1451 @@
+{
+  "entry": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+  "entryPackage": "io.legado.app.domain.usecase",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "85bc93d52efe5260c4183d94b6bb41acdf93f4bce45936125d28caa83cfe89ca",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "loc": 72,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.constant",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/constant/BookType.kt",
+      "loc": 83,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.constant",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "loc": 515,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "loc": 179,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/BookRepository.kt",
+      "loc": 277,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/BookSourceRepository.kt",
+      "loc": 216,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+      "loc": 117,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/ChangeBookSourceUseCase.kt",
+      "loc": 249,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+      "loc": 139,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.usecase",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "loc": 748,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "loc": 1147,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/book/ContentProcessor.kt",
+      "loc": 417,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.help.book",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "loc": 509,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model.webBook",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 13,
+    "loc": 4668,
+    "include": 3,
+    "coupled": 10,
+    "test": 0,
+    "includeLoc": 339,
+    "coupledLoc": 4329
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "reason": "平台 import：android.util.Log；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.util.Log"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AppLog",
+          "kind": "object",
+          "line": 11,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AppLog",
+          "kind": "object",
+          "line": 11,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "AppLog"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Book",
+          "kind": "class",
+          "line": 41,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "symbols": [
+            "Book"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "Book"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.ForeignKey, androidx.room.Index, kotlinx.coroutines.CancellationException；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.ForeignKey",
+        "import androidx.room.Index",
+        "import kotlinx.coroutines.CancellationException"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookChapter",
+          "kind": "class",
+          "line": 42,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "symbols": [
+            "BookChapter"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "BookChapter"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookRepository.kt",
+      "reason": "平台 import：androidx.room.withTransaction, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.FlowPreview, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.debounce, kotlinx.coroutines.flow.emitAll, kotlinx.coroutines.flow.flow, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.withTransaction",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.FlowPreview",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.debounce",
+        "import kotlinx.coroutines.flow.emitAll",
+        "import kotlinx.coroutines.flow.flow",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookRepository",
+          "kind": "class",
+          "line": 47,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "SHELF_INVALIDATE_DEBOUNCE_MS",
+          "kind": "val",
+          "line": 25,
+          "needed": false
+        },
+        {
+          "name": "debounceSkippingFirst",
+          "kind": "fun",
+          "line": 33,
+          "needed": false
+        },
+        {
+          "name": "BookRepository",
+          "kind": "class",
+          "line": 47,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "BookRepository"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookSourceRepository.kt",
+      "reason": "平台 import：kotlinx.coroutines.Dispatchers, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookSourceRepository",
+          "kind": "class",
+          "line": 11,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookSourceRepository",
+          "kind": "class",
+          "line": 11,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "BookSourceRepository"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/ChangeBookSourceUseCase.kt",
+      "reason": "平台 import：androidx.room.withTransaction, kotlinx.coroutines.flow.asFlow, kotlinx.coroutines.flow.toList；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.withTransaction",
+        "import kotlinx.coroutines.flow.asFlow",
+        "import kotlinx.coroutines.flow.toList"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ChangeSourceMigrationOptions",
+          "kind": "class",
+          "line": 23,
+          "visibility": "public"
+        },
+        {
+          "name": "ChangeBookSourceUseCase",
+          "kind": "class",
+          "line": 71,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ChangeSourceMigrationOptions",
+          "kind": "class",
+          "line": 23,
+          "needed": true
+        },
+        {
+          "name": "ChangeBookSourceResult",
+          "kind": "class",
+          "line": 35,
+          "needed": false
+        },
+        {
+          "name": "BatchChangeBookSourceResult",
+          "kind": "class",
+          "line": 40,
+          "needed": false
+        },
+        {
+          "name": "BatchChangeSourceCandidate",
+          "kind": "class",
+          "line": 46,
+          "needed": false
+        },
+        {
+          "name": "BatchChangeSourcePreviewItem",
+          "kind": "class",
+          "line": 52,
+          "needed": false
+        },
+        {
+          "name": "BatchChangeSourcePreviewStatus",
+          "kind": "enum",
+          "line": 65,
+          "needed": false
+        },
+        {
+          "name": "ChangeBookSourceUseCase",
+          "kind": "class",
+          "line": 71,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "symbols": [
+            "ChangeSourceMigrationOptions"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "ChangeBookSourceUseCase",
+            "ChangeSourceMigrationOptions"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "reason": "平台 import：android.net.Uri, androidx.core.net.toUri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.net.Uri",
+        "import androidx.core.net.toUri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "removeType",
+          "kind": "fun",
+          "line": 313,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "isAudio",
+          "kind": "val",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "isImage",
+          "kind": "val",
+          "line": 60,
+          "needed": false
+        },
+        {
+          "name": "isVideo",
+          "kind": "val",
+          "line": 63,
+          "needed": false
+        },
+        {
+          "name": "isLocal",
+          "kind": "val",
+          "line": 66,
+          "needed": false
+        },
+        {
+          "name": "isLocalTxt",
+          "kind": "val",
+          "line": 74,
+          "needed": false
+        },
+        {
+          "name": "isEpub",
+          "kind": "val",
+          "line": 77,
+          "needed": false
+        },
+        {
+          "name": "isUmd",
+          "kind": "val",
+          "line": 80,
+          "needed": false
+        },
+        {
+          "name": "isPdf",
+          "kind": "val",
+          "line": 83,
+          "needed": false
+        },
+        {
+          "name": "isMobi",
+          "kind": "val",
+          "line": 86,
+          "needed": false
+        },
+        {
+          "name": "isOnLineTxt",
+          "kind": "val",
+          "line": 91,
+          "needed": false
+        },
+        {
+          "name": "isWebFile",
+          "kind": "val",
+          "line": 94,
+          "needed": false
+        },
+        {
+          "name": "isUpError",
+          "kind": "val",
+          "line": 97,
+          "needed": false
+        },
+        {
+          "name": "isArchive",
+          "kind": "val",
+          "line": 100,
+          "needed": false
+        },
+        {
+          "name": "isNotShelf",
+          "kind": "val",
+          "line": 103,
+          "needed": false
+        },
+        {
+          "name": "archiveName",
+          "kind": "val",
+          "line": 106,
+          "needed": false
+        },
+        {
+          "name": "getBookTypeName",
+          "kind": "fun",
+          "line": 114,
+          "needed": false
+        },
+        {
+          "name": "contains",
+          "kind": "fun",
+          "line": 130,
+          "needed": false
+        },
+        {
+          "name": "getSourceTagList",
+          "kind": "fun",
+          "line": 143,
+          "needed": false
+        },
+        {
+          "name": "getCustomTagList",
+          "kind": "fun",
+          "line": 146,
+          "needed": false
+        },
+        {
+          "name": "getDisplayTagList",
+          "kind": "fun",
+          "line": 149,
+          "needed": false
+        },
+        {
+          "name": "canSafelyRebindTo",
+          "kind": "fun",
+          "line": 155,
+          "needed": false
+        },
+        {
+          "name": "getLocalUri",
+          "kind": "fun",
+          "line": 179,
+          "needed": false
+        },
+        {
+          "name": "getArchiveUri",
+          "kind": "fun",
+          "line": 277,
+          "needed": false
+        },
+        {
+          "name": "cacheLocalUri",
+          "kind": "fun",
+          "line": 287,
+          "needed": false
+        },
+        {
+          "name": "removeLocalUriCache",
+          "kind": "fun",
+          "line": 291,
+          "needed": false
+        },
+        {
+          "name": "getRemoteUrl",
+          "kind": "fun",
+          "line": 295,
+          "needed": false
+        },
+        {
+          "name": "setType",
+          "kind": "fun",
+          "line": 302,
+          "needed": false
+        },
+        {
+          "name": "addType",
+          "kind": "fun",
+          "line": 307,
+          "needed": false
+        },
+        {
+          "name": "removeType",
+          "kind": "fun",
+          "line": 313,
+          "needed": true
+        },
+        {
+          "name": "removeAllBookType",
+          "kind": "fun",
+          "line": 319,
+          "needed": false
+        },
+        {
+          "name": "clearType",
+          "kind": "fun",
+          "line": 323,
+          "needed": false
+        },
+        {
+          "name": "isType",
+          "kind": "fun",
+          "line": 327,
+          "needed": false
+        },
+        {
+          "name": "upType",
+          "kind": "fun",
+          "line": 329,
+          "needed": false
+        },
+        {
+          "name": "upKind",
+          "kind": "fun",
+          "line": 344,
+          "needed": false
+        },
+        {
+          "name": "parseHighlightedTags",
+          "kind": "fun",
+          "line": 382,
+          "needed": false
+        },
+        {
+          "name": "applyTagGroupRules",
+          "kind": "fun",
+          "line": 431,
+          "needed": false
+        },
+        {
+          "name": "applyTagGroupRules",
+          "kind": "fun",
+          "line": 445,
+          "needed": false
+        },
+        {
+          "name": "applyTagGroupRulesForBook",
+          "kind": "fun",
+          "line": 508,
+          "needed": false
+        },
+        {
+          "name": "sync",
+          "kind": "fun",
+          "line": 550,
+          "needed": false
+        },
+        {
+          "name": "update",
+          "kind": "fun",
+          "line": 569,
+          "needed": false
+        },
+        {
+          "name": "primaryStr",
+          "kind": "fun",
+          "line": 573,
+          "needed": false
+        },
+        {
+          "name": "updateTo",
+          "kind": "fun",
+          "line": 577,
+          "needed": false
+        },
+        {
+          "name": "hasVariable",
+          "kind": "fun",
+          "line": 605,
+          "needed": false
+        },
+        {
+          "name": "getFolderNameNoCache",
+          "kind": "fun",
+          "line": 609,
+          "needed": false
+        },
+        {
+          "name": "getBookSource",
+          "kind": "fun",
+          "line": 615,
+          "needed": false
+        },
+        {
+          "name": "isLocalModified",
+          "kind": "fun",
+          "line": 619,
+          "needed": false
+        },
+        {
+          "name": "releaseHtmlData",
+          "kind": "fun",
+          "line": 623,
+          "needed": false
+        },
+        {
+          "name": "isSameNameAuthor",
+          "kind": "fun",
+          "line": 628,
+          "needed": false
+        },
+        {
+          "name": "getExportFileName",
+          "kind": "fun",
+          "line": 635,
+          "needed": false
+        },
+        {
+          "name": "getExportFileName",
+          "kind": "fun",
+          "line": 687,
+          "needed": false
+        },
+        {
+          "name": "simulatedTotalChapterNum",
+          "kind": "fun",
+          "line": 710,
+          "needed": false
+        },
+        {
+          "name": "readSimulating",
+          "kind": "fun",
+          "line": 734,
+          "needed": false
+        },
+        {
+          "name": "tryParesExportFileName",
+          "kind": "fun",
+          "line": 738,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "symbols": [
+            "removeType"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "removeType"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "reason": "平台 import：android.graphics.BitmapFactory, android.os.ParcelFileDescriptor, android.system.Os, androidx.collection.LruCache, androidx.documentfile.provider.DocumentFile, kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.channels.Channel, kotlinx.coroutines.coroutineScope, kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.asFlow, kotlinx.coroutines.flow.collect, kotlinx.coroutines.flow.flow, kotlinx.coroutines.flow.toList, kotlinx.coroutines.launch, kotlinx.coroutines.sync.Mutex, kotlinx.coroutines.sync.withLock, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.graphics.BitmapFactory",
+        "import android.os.ParcelFileDescriptor",
+        "import android.system.Os",
+        "import androidx.collection.LruCache",
+        "import androidx.documentfile.provider.DocumentFile",
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.channels.Channel",
+        "import kotlinx.coroutines.coroutineScope",
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.asFlow",
+        "import kotlinx.coroutines.flow.collect",
+        "import kotlinx.coroutines.flow.flow",
+        "import kotlinx.coroutines.flow.toList",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.sync.Mutex",
+        "import kotlinx.coroutines.sync.withLock",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookHelp",
+          "kind": "object",
+          "line": 74,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookHelp",
+          "kind": "object",
+          "line": 74,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "symbols": [
+            "BookHelp"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/ContentProcessor.kt",
+      "reason": "平台 import：android.os.Build, kotlinx.coroutines.CancellationException；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Build",
+        "import kotlinx.coroutines.CancellationException"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ContentProcessor",
+          "kind": "class",
+          "line": 37,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ContentProcessor",
+          "kind": "class",
+          "line": 37,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "symbols": [
+            "ContentProcessor"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "reason": "平台 import：kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.CoroutineStart, kotlinx.coroutines.Dispatchers, kotlinx.coroutines.currentCoroutineContext, kotlinx.coroutines.ensureActive, kotlinx.coroutines.sync.Semaphore；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.CoroutineStart",
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.currentCoroutineContext",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.sync.Semaphore"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "WebBook",
+          "kind": "object",
+          "line": 31,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "WebBook",
+          "kind": "object",
+          "line": 31,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "symbols": [
+            "WebBook"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.annotation.IntDef",
+      "fromFile": "src/main/java/io/legado/app/constant/BookType.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "AppLog",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookChapter",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookHelp",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/BookMigration.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookRepository",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/BookRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "BookSourceRepository",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/BookSourceRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Book",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ChangeBookSourceUseCase",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/domain/usecase/ChangeBookSourceUseCase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ChangeSourceMigrationOptions",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/domain/usecase/ChangeBookSourceUseCase.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ContentProcessor",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/help/book/ContentProcessor.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/BookMigration.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "removeType",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "WebBook",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "role": "coupled",
+      "loc": 1147,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookHelp"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookHelp",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookHelp",
+          "kind": "object",
+          "loc": 1074
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "role": "coupled",
+      "loc": 748,
+      "packageComplete": false,
+      "reasons": [
+        "import：removeType"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "removeType",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "removeType",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "getLocalUri",
+          "kind": "fun",
+          "loc": 98
+        },
+        {
+          "symbol": "applyTagGroupRules",
+          "kind": "fun",
+          "loc": 63
+        },
+        {
+          "symbol": "getExportFileName",
+          "kind": "fun",
+          "loc": 52
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Book.kt",
+      "role": "coupled",
+      "loc": 515,
+      "packageComplete": false,
+      "reasons": [
+        "import：Book"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "Book",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Book",
+          "kind": "class",
+          "loc": 475
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/webBook/WebBook.kt",
+      "role": "coupled",
+      "loc": 509,
+      "packageComplete": false,
+      "reasons": [
+        "import：WebBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "WebBook",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "WebBook",
+          "kind": "object",
+          "loc": 479
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/book/ContentProcessor.kt",
+      "role": "coupled",
+      "loc": 417,
+      "packageComplete": false,
+      "reasons": [
+        "import：ContentProcessor"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ContentProcessor",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ContentProcessor",
+          "kind": "class",
+          "loc": 381
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookRepository.kt",
+      "role": "coupled",
+      "loc": 277,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookRepository"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookRepository",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookRepository",
+          "kind": "class",
+          "loc": 231
+        },
+        {
+          "symbol": "debounceSkippingFirst",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "SHELF_INVALIDATE_DEBOUNCE_MS",
+          "kind": "val",
+          "loc": 8
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/ChangeBookSourceUseCase.kt",
+      "role": "coupled",
+      "loc": 249,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ChangeBookSourceUseCase, ChangeSourceMigrationOptions"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ChangeSourceMigrationOptions",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ChangeBookSourceUseCase",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ChangeSourceMigrationOptions",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ChangeBookSourceUseCase",
+          "kind": "class",
+          "loc": 179
+        },
+        {
+          "symbol": "BatchChangeSourcePreviewItem",
+          "kind": "class",
+          "loc": 13
+        },
+        {
+          "symbol": "ChangeSourceMigrationOptions",
+          "kind": "class",
+          "loc": 12
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookSourceRepository.kt",
+      "role": "coupled",
+      "loc": 216,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookSourceRepository"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookSourceRepository",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookSourceRepository",
+          "kind": "class",
+          "loc": 206
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BookChapter.kt",
+      "role": "coupled",
+      "loc": 179,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookChapter"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookChapter",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookChapter",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookChapter",
+          "kind": "class",
+          "loc": 138
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+      "role": "include",
+      "loc": 139,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ResolveBookshelfConflictUseCase",
+          "kind": "class",
+          "loc": 103
+        },
+        {
+          "symbol": "BookTocUnavailableException",
+          "kind": "class",
+          "loc": 5
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+      "role": "include",
+      "loc": 117,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：copyMigratableFieldsTo"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "copyMigratableFieldsTo",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 copyMigratableFieldsTo 拖入，但引用含非类型声明（fun），不能安全桩化",
+      "top": [
+        {
+          "symbol": "migrateInto",
+          "kind": "fun",
+          "loc": 66
+        },
+        {
+          "symbol": "copyMigratableFieldsTo",
+          "kind": "fun",
+          "loc": 33
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/constant/BookType.kt",
+      "role": "include",
+      "loc": 83,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookType"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookType",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/BookMigration.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "BookType",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 BookType 拖入，但引用含非类型声明（object），不能安全桩化",
+      "top": [
+        {
+          "symbol": "BookType",
+          "kind": "object",
+          "loc": 73
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/constant/AppLog.kt",
+      "role": "coupled",
+      "loc": 72,
+      "packageComplete": false,
+      "reasons": [
+        "import：AppLog"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AppLog",
+          "fromFile": "src/main/java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AppLog",
+          "kind": "object",
+          "loc": 62
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 339,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

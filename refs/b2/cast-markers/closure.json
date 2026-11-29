@@ -1,0 +1,114 @@
+{
+  "entry": "src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+  "entryPackage": "io.legado.app.feature.reader.core.cast",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "dd4b3f4d6ec1b75e1c573d13655e9aeb71bff6d290454636522d5e2c9f4cc7df",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+      "loc": 267,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.cast",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt",
+      "loc": 108,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.cast",
+      "vias": [
+        "same-package"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 2,
+    "loc": 375,
+    "include": 2,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 375,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [],
+  "removableImports": [],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+      "role": "include",
+      "loc": 267,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "CastMarkers",
+          "kind": "object",
+          "loc": 251
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt",
+      "role": "include",
+      "loc": 108,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：CastSyntax, CastSyntaxHolder"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "CastSyntax",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "CastSyntaxHolder",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/cast/CastMarkers.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 CastSyntax / CastSyntaxHolder 拖入，但引用含非类型声明（class/object），不能安全桩化",
+      "top": [
+        {
+          "symbol": "CastSyntax",
+          "kind": "class",
+          "loc": 83
+        },
+        {
+          "symbol": "CastSyntaxHolder",
+          "kind": "object",
+          "loc": 6
+        },
+        {
+          "symbol": "escapeForCharacterClass",
+          "kind": "fun",
+          "loc": 6
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 375,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

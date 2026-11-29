@@ -1,0 +1,99 @@
+{
+  "entry": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+  "entryPackage": "io.legado.app.domain.model",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "97de52015a7dfdfe53c3c958f710b8071e05af86dcb96aea9326148f6e6330f4",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "loc": 178,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 1,
+    "loc": 178,
+    "include": 1,
+    "coupled": 0,
+    "test": 0,
+    "includeLoc": 178,
+    "coupledLoc": 0
+  },
+  "boundaries": [],
+  "unresolved": [
+    {
+      "symbol": "kotlinx.serialization.json.Json",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.serialization）"
+    },
+    {
+      "symbol": "kotlinx.serialization.Serializable",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.serialization）"
+    },
+    {
+      "symbol": "kotlinx.serialization.SerialName",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.serialization）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "role": "include",
+      "loc": 178,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiMessagePart",
+          "kind": "interface",
+          "loc": 71
+        },
+        {
+          "symbol": "AiMessagePartJson",
+          "kind": "object",
+          "loc": 47
+        },
+        {
+          "symbol": "AiToolApprovalState",
+          "kind": "enum",
+          "loc": 20
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 178,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

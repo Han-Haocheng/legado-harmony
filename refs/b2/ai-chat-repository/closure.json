@@ -1,0 +1,456 @@
+{
+  "entry": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+  "entryPackage": "io.legado.app.data.repository",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "2d27c9593f2de5879c5f009c14d65c67c4b983b943692f3eb586d8389ea146d2",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/dao/AiChatDao.kt",
+      "loc": 85,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.dao",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/AiChatConversation.kt",
+      "loc": 15,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/entities/AiChatMessage.kt",
+      "loc": 24,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+      "loc": 135,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/gateway/AiChatGateway.kt",
+      "loc": 34,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.domain.gateway",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "loc": 178,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.domain.model",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 6,
+    "loc": 471,
+    "include": 3,
+    "coupled": 3,
+    "test": 0,
+    "includeLoc": 328,
+    "coupledLoc": 143
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/dao/AiChatDao.kt",
+      "reason": "平台 import：androidx.room.OnConflictStrategy, kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.OnConflictStrategy",
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AiChatDao",
+          "kind": "interface",
+          "line": 17,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BranchCount",
+          "kind": "class",
+          "line": 11,
+          "needed": false
+        },
+        {
+          "name": "AiChatDao",
+          "kind": "interface",
+          "line": 17,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "symbols": [
+            "AiChatDao"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/AiChatMessage.kt",
+      "reason": "平台 import：androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AiChatMessage",
+          "kind": "class",
+          "line": 12,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AiChatMessage",
+          "kind": "class",
+          "line": 12,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "symbols": [
+            "AiChatMessage"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/AiChatGateway.kt",
+      "reason": "平台 import：kotlinx.coroutines.flow.Flow；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.flow.Flow"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "AiChatGateway",
+          "kind": "interface",
+          "line": 8,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "AiChatGateway",
+          "kind": "interface",
+          "line": 8,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "symbols": [
+            "AiChatGateway"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.uuid.Uuid",
+      "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.uuid）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.serialization.json.Json",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.serialization）"
+    },
+    {
+      "symbol": "kotlinx.serialization.Serializable",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.serialization）"
+    },
+    {
+      "symbol": "kotlinx.serialization.SerialName",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.serialization）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.room.Entity",
+      "fromFile": "src/main/java/io/legado/app/data/entities/AiChatConversation.kt",
+      "usage": "annotation-only"
+    },
+    {
+      "symbol": "androidx.room.PrimaryKey",
+      "fromFile": "src/main/java/io/legado/app/data/entities/AiChatConversation.kt",
+      "usage": "annotation-only"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "fromFile": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "AiChatDao",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/dao/AiChatDao.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/AiChatRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "AiChatGateway",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/domain/gateway/AiChatGateway.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/AiChatRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "AiChatMessage",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/AiChatMessage.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/data/repository/AiChatRepository.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/domain/model/AiMessageParts.kt",
+      "role": "include",
+      "loc": 178,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiMessagePart, AiMessagePartJson"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiMessagePart",
+          "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "AiMessagePartJson",
+          "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 AiMessagePart / AiMessagePartJson 拖入，但引用含非类型声明（interface/object），不能安全桩化",
+      "top": [
+        {
+          "symbol": "AiMessagePart",
+          "kind": "interface",
+          "loc": 71
+        },
+        {
+          "symbol": "AiMessagePartJson",
+          "kind": "object",
+          "loc": 47
+        },
+        {
+          "symbol": "AiToolApprovalState",
+          "kind": "enum",
+          "loc": 20
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+      "role": "include",
+      "loc": 135,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiChatRepository",
+          "kind": "class",
+          "loc": 122
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/dao/AiChatDao.kt",
+      "role": "coupled",
+      "loc": 85,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiChatDao"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiChatDao",
+          "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiChatDao",
+          "kind": "interface",
+          "loc": 69
+        },
+        {
+          "symbol": "BranchCount",
+          "kind": "class",
+          "loc": 6
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/domain/gateway/AiChatGateway.kt",
+      "role": "coupled",
+      "loc": 34,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiChatGateway"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiChatGateway",
+          "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiChatGateway",
+          "kind": "interface",
+          "loc": 27
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/AiChatMessage.kt",
+      "role": "coupled",
+      "loc": 24,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiChatMessage"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiChatMessage",
+          "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiChatMessage",
+          "kind": "class",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/AiChatConversation.kt",
+      "role": "include",
+      "loc": 15,
+      "packageComplete": false,
+      "reasons": [
+        "import：AiChatConversation"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "AiChatConversation",
+          "fromFile": "src/main/java/io/legado/app/data/repository/AiChatRepository.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AiChatConversation",
+          "kind": "class",
+          "loc": 9
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 328,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

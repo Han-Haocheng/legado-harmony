@@ -1,0 +1,732 @@
+{
+  "entry": "src/main/java/io/legado/app/utils/StringUtils.kt",
+  "entryPackage": "io.legado.app.utils",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "f1f0bff99afe1bb444f71d0f974227c1a83765200c02604ff0450e9daa9d7ad5",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "loc": 88,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "loc": 148,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/MapExtensions.kt",
+      "loc": 32,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/RegexExtensions.kt",
+      "loc": 116,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "loc": 388,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "loc": 360,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.utils",
+      "vias": [
+        "same-package"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 6,
+    "loc": 1132,
+    "include": 2,
+    "coupled": 4,
+    "test": 0,
+    "includeLoc": 420,
+    "coupledLoc": 712
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "reason": "平台 import：android.net.Uri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.net.Uri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "outputStream",
+          "kind": "fun",
+          "line": 86,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "getFile",
+          "kind": "fun",
+          "line": 9,
+          "needed": false
+        },
+        {
+          "name": "exists",
+          "kind": "fun",
+          "line": 14,
+          "needed": false
+        },
+        {
+          "name": "listFileDocs",
+          "kind": "fun",
+          "line": 19,
+          "needed": false
+        },
+        {
+          "name": "createFileIfNotExist",
+          "kind": "fun",
+          "line": 36,
+          "needed": false
+        },
+        {
+          "name": "createFileReplace",
+          "kind": "fun",
+          "line": 44,
+          "needed": false
+        },
+        {
+          "name": "createFolderIfNotExist",
+          "kind": "fun",
+          "line": 57,
+          "needed": false
+        },
+        {
+          "name": "createFolderReplace",
+          "kind": "fun",
+          "line": 64,
+          "needed": false
+        },
+        {
+          "name": "checkWrite",
+          "kind": "fun",
+          "line": 72,
+          "needed": false
+        },
+        {
+          "name": "outputStream",
+          "kind": "fun",
+          "line": 86,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "symbols": [
+            "outputStream"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "reason": "平台 import：android.content.Context, android.os.Build, android.webkit.WebSettings；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.os.Build",
+        "import android.webkit.WebSettings"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "printOnDebug",
+          "kind": "fun",
+          "line": 144,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "LogUtils",
+          "kind": "object",
+          "line": 26,
+          "needed": false
+        },
+        {
+          "name": "printOnDebug",
+          "kind": "fun",
+          "line": 144,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "symbols": [
+            "printOnDebug"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/RegexExtensions.kt",
+      "reason": "平台 import：androidx.core.os.postDelayed, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.runBlocking, kotlinx.coroutines.suspendCancellableCoroutine；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import androidx.core.os.postDelayed",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.runBlocking",
+        "import kotlinx.coroutines.suspendCancellableCoroutine"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "replace",
+          "kind": "fun",
+          "line": 24,
+          "visibility": "public"
+        },
+        {
+          "name": "replace",
+          "kind": "fun",
+          "line": 33,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "replace",
+          "kind": "fun",
+          "line": 24,
+          "needed": true
+        },
+        {
+          "name": "replace",
+          "kind": "fun",
+          "line": 33,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "symbols": [
+            "replace"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "reason": "平台 import：android.content.Context, android.content.Intent, android.content.pm.PackageManager, android.net.Uri, android.os.ParcelFileDescriptor, androidx.appcompat.app.AppCompatActivity, androidx.documentfile.provider.DocumentFile, androidx.fragment.app.Fragment；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.content.Context",
+        "import android.content.Intent",
+        "import android.content.pm.PackageManager",
+        "import android.net.Uri",
+        "import android.os.ParcelFileDescriptor",
+        "import androidx.appcompat.app.AppCompatActivity",
+        "import androidx.documentfile.provider.DocumentFile",
+        "import androidx.fragment.app.Fragment"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "inputStream",
+          "kind": "fun",
+          "line": 223,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "isContentScheme",
+          "kind": "fun",
+          "line": 28,
+          "needed": false
+        },
+        {
+          "name": "isFileScheme",
+          "kind": "fun",
+          "line": 30,
+          "needed": false
+        },
+        {
+          "name": "takePersistablePermissionSafely",
+          "kind": "fun",
+          "line": 36,
+          "needed": false
+        },
+        {
+          "name": "readUri",
+          "kind": "fun",
+          "line": 79,
+          "needed": false
+        },
+        {
+          "name": "readUri",
+          "kind": "fun",
+          "line": 119,
+          "needed": false
+        },
+        {
+          "name": "readBytes",
+          "kind": "fun",
+          "line": 151,
+          "needed": false
+        },
+        {
+          "name": "readText",
+          "kind": "fun",
+          "line": 171,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 178,
+          "needed": false
+        },
+        {
+          "name": "writeText",
+          "kind": "fun",
+          "line": 200,
+          "needed": false
+        },
+        {
+          "name": "writeBytes",
+          "kind": "fun",
+          "line": 204,
+          "needed": false
+        },
+        {
+          "name": "inputStream",
+          "kind": "fun",
+          "line": 223,
+          "needed": true
+        },
+        {
+          "name": "outputStream",
+          "kind": "fun",
+          "line": 249,
+          "needed": false
+        },
+        {
+          "name": "toReadPfd",
+          "kind": "fun",
+          "line": 275,
+          "needed": false
+        },
+        {
+          "name": "toWritePfd",
+          "kind": "fun",
+          "line": 306,
+          "needed": false
+        },
+        {
+          "name": "toRequestBody",
+          "kind": "fun",
+          "line": 337,
+          "needed": false
+        },
+        {
+          "name": "canRead",
+          "kind": "fun",
+          "line": 355,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "symbols": [
+            "inputStream"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "android.text.TextUtils.isEmpty",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（android.text）"
+    },
+    {
+      "symbol": "android.util.Base64",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（android.util）"
+    },
+    {
+      "symbol": "java.io.ByteArrayInputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.ByteArrayOutputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.io.IOException",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.io）"
+    },
+    {
+      "symbol": "java.text.DecimalFormat",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.text）"
+    },
+    {
+      "symbol": "java.text.SimpleDateFormat",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.text）"
+    },
+    {
+      "symbol": "java.time.LocalDate",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.time）"
+    },
+    {
+      "symbol": "java.time.temporal.ChronoUnit",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.time）"
+    },
+    {
+      "symbol": "java.time.ZoneId",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.time）"
+    },
+    {
+      "symbol": "java.util.Calendar",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "java.util.Locale",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "java.util.zip.GZIPInputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "java.util.zip.GZIPOutputStream",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlin.math.abs",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "android.annotation.SuppressLint",
+      "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "inputStream",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/StringUtils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "outputStream",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/StringUtils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "printOnDebug",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/StringUtils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "replace",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/RegexExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/StringUtils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "replace",
+      "kind": "fun",
+      "declaredIn": "src/main/java/io/legado/app/utils/RegexExtensions.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/utils/StringUtils.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/utils/StringUtils.kt",
+      "role": "include",
+      "loc": 388,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "StringUtils",
+          "kind": "object",
+          "loc": 367
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/UriExtensions.kt",
+      "role": "coupled",
+      "loc": 360,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：inputStream"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "inputStream",
+          "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "takePersistablePermissionSafely",
+          "kind": "fun",
+          "loc": 43
+        },
+        {
+          "symbol": "readUri",
+          "kind": "fun",
+          "loc": 40
+        },
+        {
+          "symbol": "readUri",
+          "kind": "fun",
+          "loc": 32
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/LogUtils.kt",
+      "role": "coupled",
+      "loc": 148,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：printOnDebug"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "printOnDebug",
+          "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "LogUtils",
+          "kind": "object",
+          "loc": 118
+        },
+        {
+          "symbol": "printOnDebug",
+          "kind": "fun",
+          "loc": 5
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/RegexExtensions.kt",
+      "role": "coupled",
+      "loc": 116,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：replace"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "replace",
+          "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "replace",
+          "kind": "fun",
+          "loc": 84
+        },
+        {
+          "symbol": "replace",
+          "kind": "fun",
+          "loc": 9
+        },
+        {
+          "symbol": "handler",
+          "kind": "val",
+          "loc": 5
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/FileExtensions.kt",
+      "role": "coupled",
+      "loc": 88,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：outputStream"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "outputStream",
+          "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "listFileDocs",
+          "kind": "fun",
+          "loc": 17
+        },
+        {
+          "symbol": "checkWrite",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "createFileReplace",
+          "kind": "fun",
+          "loc": 13
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/utils/MapExtensions.kt",
+      "role": "include",
+      "loc": 32,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：HashMap"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "HashMap",
+          "fromFile": "src/main/java/io/legado/app/utils/StringUtils.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "MutableMap",
+          "kind": "fun",
+          "loc": 12
+        },
+        {
+          "symbol": "HashMap",
+          "kind": "fun",
+          "loc": 9
+        },
+        {
+          "symbol": "HashMap",
+          "kind": "fun",
+          "loc": 9
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 420,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

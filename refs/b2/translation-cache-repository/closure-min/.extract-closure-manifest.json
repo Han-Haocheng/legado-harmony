@@ -1,0 +1,11 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/data/entities/TranslationCache.kt",
+    "src/main/java/io/legado/app/data/repository/TranslationCacheRepositoryImpl.kt",
+    "src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+    "src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+    "src/main/java/io/legado/app/utils/MD5Utils.kt"
+  ]
+}

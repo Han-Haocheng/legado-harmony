@@ -1,0 +1,994 @@
+{
+  "entry": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+  "entryPackage": "io.legado.app.ui.book.read",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "34487712c249f9c954333777e25dc060bdfe095c92a68981e274ef6dd77039d6",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/Bookmark.kt",
+      "loc": 29,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/data/repository/BookmarkRepository.kt",
+      "loc": 53,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.repository",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "loc": 41,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.model",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+      "loc": 53,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.model",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "loc": 449,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.model",
+      "vias": [
+        "import",
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+      "loc": 292,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.navigation",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/feature/reader/core/semantic/ReaderSemanticLocation.kt",
+      "loc": 41,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.feature.reader.core.semantic",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "loc": 2196,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/ReaderBookmarkState.kt",
+      "loc": 60,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.model",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+      "loc": 2112,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.ui.book.read",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "loc": 187,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.ui.book.read",
+      "vias": [
+        "entry"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 11,
+    "loc": 5513,
+    "include": 7,
+    "coupled": 4,
+    "test": 0,
+    "includeLoc": 1123,
+    "coupledLoc": 4390
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Bookmark.kt",
+      "reason": "平台 import：android.os.Parcelable, androidx.room.Index；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.os.Parcelable",
+        "import androidx.room.Index"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "Bookmark",
+          "kind": "class",
+          "line": 15,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "Bookmark",
+          "kind": "class",
+          "line": 15,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/model/ReaderBookmarkState.kt",
+          "symbols": [
+            "Bookmark"
+          ]
+        },
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "symbols": [
+            "Bookmark"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookmarkRepository.kt",
+      "reason": "平台 import：kotlinx.coroutines.Dispatchers, kotlinx.coroutines.flow.Flow, kotlinx.coroutines.flow.flowOn, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.Dispatchers",
+        "import kotlinx.coroutines.flow.Flow",
+        "import kotlinx.coroutines.flow.flowOn",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BookmarkRepository",
+          "kind": "class",
+          "line": 10,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BookmarkRepository",
+          "kind": "class",
+          "line": 10,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "symbols": [
+            "BookmarkRepository"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "reason": "平台 import：kotlinx.coroutines.CoroutineScope, kotlinx.coroutines.Dispatchers.IO, kotlinx.coroutines.Dispatchers.Main, kotlinx.coroutines.Job, kotlinx.coroutines.MainScope, kotlinx.coroutines.SupervisorJob, kotlinx.coroutines.cancelChildren, kotlinx.coroutines.delay, kotlinx.coroutines.ensureActive, kotlinx.coroutines.flow.MutableStateFlow, kotlinx.coroutines.flow.StateFlow, kotlinx.coroutines.flow.asStateFlow, kotlinx.coroutines.flow.takeWhile, kotlinx.coroutines.isActive, kotlinx.coroutines.launch, kotlinx.coroutines.sync.Semaphore, kotlinx.coroutines.withContext；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.CoroutineScope",
+        "import kotlinx.coroutines.Dispatchers.IO",
+        "import kotlinx.coroutines.Dispatchers.Main",
+        "import kotlinx.coroutines.Job",
+        "import kotlinx.coroutines.MainScope",
+        "import kotlinx.coroutines.SupervisorJob",
+        "import kotlinx.coroutines.cancelChildren",
+        "import kotlinx.coroutines.delay",
+        "import kotlinx.coroutines.ensureActive",
+        "import kotlinx.coroutines.flow.MutableStateFlow",
+        "import kotlinx.coroutines.flow.StateFlow",
+        "import kotlinx.coroutines.flow.asStateFlow",
+        "import kotlinx.coroutines.flow.takeWhile",
+        "import kotlinx.coroutines.isActive",
+        "import kotlinx.coroutines.launch",
+        "import kotlinx.coroutines.sync.Semaphore",
+        "import kotlinx.coroutines.withContext"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReadBook",
+          "kind": "object",
+          "line": 133,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "LegacyReaderSnapshot",
+          "kind": "class",
+          "line": 112,
+          "needed": false
+        },
+        {
+          "name": "ReaderPaginationEnvironment",
+          "kind": "class",
+          "line": 122,
+          "needed": false
+        },
+        {
+          "name": "ReadBook",
+          "kind": "object",
+          "line": 133,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "symbols": [
+            "ReadBook"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+      "reason": "平台 import：android.net.Uri；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.net.Uri"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "ReadBookEffect",
+          "kind": "interface",
+          "line": 1170,
+          "visibility": "public"
+        },
+        {
+          "name": "ReadBookSheet",
+          "kind": "interface",
+          "line": 1314,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "ReminderUiState",
+          "kind": "class",
+          "line": 37,
+          "needed": false
+        },
+        {
+          "name": "ReminderType",
+          "kind": "interface",
+          "line": 45,
+          "needed": false
+        },
+        {
+          "name": "ReadBookMenuState",
+          "kind": "class",
+          "line": 50,
+          "needed": false
+        },
+        {
+          "name": "ReadBookMenuRoute",
+          "kind": "interface",
+          "line": 62,
+          "needed": false
+        },
+        {
+          "name": "ReadBookStyleConfig",
+          "kind": "class",
+          "line": 74,
+          "needed": false
+        },
+        {
+          "name": "ReadSheetConfigUiState",
+          "kind": "class",
+          "line": 121,
+          "needed": false
+        },
+        {
+          "name": "CacheRangePreview",
+          "kind": "class",
+          "line": 215,
+          "needed": false
+        },
+        {
+          "name": "PendingBookmarkTarget",
+          "kind": "class",
+          "line": 226,
+          "needed": false
+        },
+        {
+          "name": "ReadSeekUiState",
+          "kind": "class",
+          "line": 239,
+          "needed": false
+        },
+        {
+          "name": "ReadBookUiState",
+          "kind": "class",
+          "line": 246,
+          "needed": false
+        },
+        {
+          "name": "EyeProtectionUiState",
+          "kind": "class",
+          "line": 442,
+          "needed": false
+        },
+        {
+          "name": "ContentProcessConfigUiState",
+          "kind": "class",
+          "line": 455,
+          "needed": false
+        },
+        {
+          "name": "ContentProcessItemUi",
+          "kind": "class",
+          "line": 463,
+          "needed": false
+        },
+        {
+          "name": "ReplaceRuleItemUi",
+          "kind": "class",
+          "line": 475,
+          "needed": false
+        },
+        {
+          "name": "ReadMenuConfig",
+          "kind": "class",
+          "line": 485,
+          "needed": false
+        },
+        {
+          "name": "ReadBookButtonConfigItem",
+          "kind": "class",
+          "line": 535,
+          "needed": false
+        },
+        {
+          "name": "ReadBookButtonIds",
+          "kind": "val",
+          "line": 541,
+          "needed": false
+        },
+        {
+          "name": "MoreActionIds",
+          "kind": "val",
+          "line": 567,
+          "needed": false
+        },
+        {
+          "name": "ReadBookInitRequest",
+          "kind": "class",
+          "line": 578,
+          "needed": false
+        },
+        {
+          "name": "ReadAloudSubPage",
+          "kind": "enum",
+          "line": 592,
+          "needed": false
+        },
+        {
+          "name": "ReadBookIntent",
+          "kind": "interface",
+          "line": 603,
+          "needed": false
+        },
+        {
+          "name": "ReadBookEffect",
+          "kind": "interface",
+          "line": 1170,
+          "needed": true
+        },
+        {
+          "name": "ReadBookSheet",
+          "kind": "interface",
+          "line": 1314,
+          "needed": true
+        },
+        {
+          "name": "ReadBookDialog",
+          "kind": "interface",
+          "line": 1393,
+          "needed": false
+        },
+        {
+          "name": "ConfigUpdateAction",
+          "kind": "interface",
+          "line": 1414,
+          "needed": false
+        },
+        {
+          "name": "ConfigUpdate",
+          "kind": "interface",
+          "line": 1462,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "symbols": [
+            "ReadBookEffect",
+            "ReadBookSheet"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "kotlin.math.roundToInt",
+      "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "internal",
+      "reason": "工程内包存在，但符号未在索引中找到（可解析的内部符号不应出现在这里）"
+    },
+    {
+      "symbol": "kotlin.math.abs",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlin.math）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.CoroutineScope",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers.IO",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers.Main",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.ExperimentalCoroutinesApi",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.distinctUntilChanged",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.flatMapLatest",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.flowOf",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.map",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.launch",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.Mutex",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.withLock",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.withContext",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "kind": "external",
+      "reason": "外部依赖（splitties.init）"
+    }
+  ],
+  "removableImports": [
+    {
+      "symbol": "androidx.compose.runtime.Stable",
+      "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "usage": "annotation-only"
+    }
+  ],
+  "manualExtractions": [
+    {
+      "symbol": "BookmarkRepository",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/repository/BookmarkRepository.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "Bookmark",
+      "kind": "class",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/Bookmark.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/model/ReaderBookmarkState.kt",
+        "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadBookEffect",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadBookSheet",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    },
+    {
+      "symbol": "ReadBook",
+      "kind": "object",
+      "declaredIn": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/ReadBook.kt",
+      "role": "coupled",
+      "loc": 2196,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReadBook"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadBook",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadBook",
+          "kind": "object",
+          "loc": 2064
+        },
+        {
+          "symbol": "ReaderPaginationEnvironment",
+          "kind": "class",
+          "loc": 11
+        },
+        {
+          "symbol": "LegacyReaderSnapshot",
+          "kind": "class",
+          "loc": 10
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/ReadBookContract.kt",
+      "role": "coupled",
+      "loc": 2112,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ReadBookEffect, ReadBookSheet"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReadBookEffect",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReadBookSheet",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ConfigUpdate",
+          "kind": "interface",
+          "loc": 651
+        },
+        {
+          "symbol": "ReadBookIntent",
+          "kind": "interface",
+          "loc": 567
+        },
+        {
+          "symbol": "ReadBookUiState",
+          "kind": "class",
+          "loc": 196
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "role": "include",
+      "loc": 449,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderElement, ReaderPage, ReaderPageId, ReaderPageWindow",
+        "同 package 隐式引用：ReaderElement, ReaderPage"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderElement",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReaderPage",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+          "via": "same-package"
+        },
+        {
+          "symbol": "ReaderElement",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderPage",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderPageId",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "ReaderPageWindow",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ReaderElement / ReaderPage / ReaderPageId / ReaderPageWindow 拖入，但引用含非类型声明（interface/class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReaderElement",
+          "kind": "interface",
+          "loc": 126
+        },
+        {
+          "symbol": "ReaderPage",
+          "kind": "class",
+          "loc": 50
+        },
+        {
+          "symbol": "withBitmapSize",
+          "kind": "fun",
+          "loc": 42
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+      "role": "include",
+      "loc": 292,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderPageContext"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderPageContext",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": "被 ReaderPageContext 拖入，但引用含非类型声明（class），不能安全桩化",
+      "top": [
+        {
+          "symbol": "ReaderPageNavigator",
+          "kind": "object",
+          "loc": 262
+        },
+        {
+          "symbol": "ReaderPageContext",
+          "kind": "class",
+          "loc": 10
+        },
+        {
+          "symbol": "ReaderChapterPagePosition",
+          "kind": "class",
+          "loc": 6
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+      "role": "include",
+      "loc": 187,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReadBookmarkDelegate",
+          "kind": "class",
+          "loc": 157
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/ReaderBookmarkState.kt",
+      "role": "include",
+      "loc": 60,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderBookmarkState"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderBookmarkState",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReaderBookmarkState",
+          "kind": "object",
+          "loc": 45
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/repository/BookmarkRepository.kt",
+      "role": "coupled",
+      "loc": 53,
+      "packageComplete": false,
+      "reasons": [
+        "import：BookmarkRepository"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BookmarkRepository",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BookmarkRepository",
+          "kind": "class",
+          "loc": 44
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+      "role": "include",
+      "loc": 53,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ReaderEmphasisUnderline"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderEmphasisUnderline",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "underlineRuns",
+          "kind": "fun",
+          "loc": 17
+        },
+        {
+          "symbol": "emphasisUnderlineRuns",
+          "kind": "fun",
+          "loc": 14
+        },
+        {
+          "symbol": "ReaderEmphasisUnderlineRun",
+          "kind": "class",
+          "loc": 8
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/model/ReaderBookmarkBadge.kt",
+      "role": "include",
+      "loc": 41,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：ReaderBookmarkBadge"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderBookmarkBadge",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReaderBookmarkBadge",
+          "kind": "class",
+          "loc": 35
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/feature/reader/core/semantic/ReaderSemanticLocation.kt",
+      "role": "include",
+      "loc": 41,
+      "packageComplete": false,
+      "reasons": [
+        "import：ReaderSemanticLocation"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ReaderSemanticLocation",
+          "fromFile": "src/main/java/io/legado/app/feature/reader/core/navigation/ReaderPageNavigator.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ReaderSemanticLocation",
+          "kind": "object",
+          "loc": 32
+        },
+        {
+          "symbol": "SemanticRange",
+          "kind": "class",
+          "loc": 6
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/Bookmark.kt",
+      "role": "coupled",
+      "loc": 29,
+      "packageComplete": false,
+      "reasons": [
+        "import：Bookmark"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "Bookmark",
+          "fromFile": "src/main/java/io/legado/app/model/ReaderBookmarkState.kt",
+          "via": "import"
+        },
+        {
+          "symbol": "Bookmark",
+          "fromFile": "src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "Bookmark",
+          "kind": "class",
+          "loc": 15
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 1123,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}

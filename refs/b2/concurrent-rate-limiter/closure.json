@@ -1,0 +1,291 @@
+{
+  "entry": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+  "entryPackage": "io.legado.app.help",
+  "root": "/mnt/d/Project/legado-with-MD3/app",
+  "lang": "jvm",
+  "closureMode": "minimal",
+  "closureSha256": "5485988b88a5949f8c9d99cc0cf9563aa83182f334836df196af789fdbd74fa1",
+  "packageComplete": false,
+  "files": [
+    {
+      "path": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "loc": 352,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.data.entities",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/exception/ConcurrentException.kt",
+      "loc": 8,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.exception",
+      "vias": [
+        "import"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+      "loc": 17,
+      "role": "include",
+      "coupled": false,
+      "pkg": "io.legado.app.exception",
+      "vias": [
+        "same-package"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+      "loc": 140,
+      "role": "include",
+      "coupled": true,
+      "pkg": "io.legado.app.help",
+      "vias": [
+        "entry"
+      ]
+    },
+    {
+      "path": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "loc": 1073,
+      "role": "coupled",
+      "coupled": true,
+      "pkg": "io.legado.app.model.analyzeRule",
+      "vias": [
+        "import"
+      ]
+    }
+  ],
+  "totals": {
+    "files": 5,
+    "loc": 1590,
+    "include": 3,
+    "coupled": 2,
+    "test": 0,
+    "includeLoc": 165,
+    "coupledLoc": 1425
+  },
+  "boundaries": [
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "reason": "平台 import：kotlinx.coroutines.runBlocking；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import kotlinx.coroutines.runBlocking"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [
+        {
+          "name": "BaseSource",
+          "kind": "interface",
+          "line": 31,
+          "visibility": "public"
+        }
+      ],
+      "declarations": [
+        {
+          "name": "BaseSource",
+          "kind": "interface",
+          "line": 31,
+          "needed": true
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+          "symbols": [
+            "BaseSource"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "reason": "平台 import：android.util.Base64, androidx.media3.common.MediaItem, kotlinx.coroutines.runBlocking；platformPatterns[0]（adapters/languages.json#jvm）",
+      "evidence": [
+        "import android.util.Base64",
+        "import androidx.media3.common.MediaItem",
+        "import kotlinx.coroutines.runBlocking"
+      ],
+      "patterns": [
+        0
+      ],
+      "symbols": [],
+      "declarations": [
+        {
+          "name": "AnalyzeUrl",
+          "kind": "class",
+          "line": 87,
+          "needed": false
+        }
+      ],
+      "neededBy": [
+        {
+          "file": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+          "symbols": [
+            "ConcurrentRecord"
+          ]
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": "java.util.concurrent.ConcurrentHashMap",
+      "fromFile": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+      "kind": "external",
+      "reason": "外部依赖（java.util）"
+    },
+    {
+      "symbol": "kotlinx.coroutines.delay",
+      "fromFile": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+      "kind": "external",
+      "reason": "外部依赖（kotlinx.coroutines）"
+    }
+  ],
+  "removableImports": [],
+  "manualExtractions": [
+    {
+      "symbol": "BaseSource",
+      "kind": "interface",
+      "declaredIn": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "neededBy": [
+        "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt"
+      ],
+      "reason": "闭包需要该声明，但它声明在耦合文件（boundary）里。按 adapters/jvm.md，把它抽成纯逻辑模块后即可 include。"
+    }
+  ],
+  "aliasesEnabled": false,
+  "aliases": [],
+  "aliasConfigs": [],
+  "minimalClosure": true,
+  "stubLarge": null,
+  "inflation": [
+    {
+      "file": "src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "role": "coupled",
+      "loc": 1073,
+      "packageComplete": false,
+      "reasons": [
+        "import：ConcurrentRecord"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ConcurrentRecord",
+          "fromFile": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "AnalyzeUrl",
+          "kind": "class",
+          "loc": 987
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "role": "coupled",
+      "loc": 352,
+      "packageComplete": false,
+      "reasons": [
+        "import：BaseSource"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "BaseSource",
+          "fromFile": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "BaseSource",
+          "kind": "interface",
+          "loc": 322
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+      "role": "include",
+      "loc": 140,
+      "packageComplete": false,
+      "reasons": [
+        "entry"
+      ],
+      "pulledBy": [],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ConcurrentRateLimiter",
+          "kind": "class",
+          "loc": 132
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/exception/NoStackTraceException.kt",
+      "role": "include",
+      "loc": 17,
+      "packageComplete": false,
+      "reasons": [
+        "同 package 隐式引用：NoStackTraceException"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "NoStackTraceException",
+          "fromFile": "src/main/java/io/legado/app/exception/ConcurrentException.kt",
+          "via": "same-package"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "NoStackTraceException",
+          "kind": "class",
+          "loc": 12
+        }
+      ]
+    },
+    {
+      "file": "src/main/java/io/legado/app/exception/ConcurrentException.kt",
+      "role": "include",
+      "loc": 8,
+      "packageComplete": false,
+      "reasons": [
+        "import：ConcurrentException"
+      ],
+      "pulledBy": [
+        {
+          "symbol": "ConcurrentException",
+          "fromFile": "src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt",
+          "via": "import"
+        }
+      ],
+      "stubCandidate": false,
+      "stubReason": null,
+      "top": [
+        {
+          "symbol": "ConcurrentException",
+          "kind": "class",
+          "loc": 1
+        }
+      ]
+    }
+  ],
+  "stubs": [],
+  "effectiveIncludeLoc": 165,
+  "stubSavedLines": 0,
+  "scannedFiles": 2473
+}
