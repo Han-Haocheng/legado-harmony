@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * sync-case-refs —— 把 .refs 里各 lane 的 case 闭包按**文件清单**同步进热 refs 目录（fail-closed）。
+ * sync-case-refs —— 把入仓的 refs/ 里各 lane 的 case 闭包按**文件清单**同步进热 refs 目录（fail-closed）。
  *
  * 为什么不是「目录存在就跳过」：2026-11-28 实测热 refs 里有 9 个 case 的 closure-min 只剩
  * Main.kt（闭包不完整），旧逻辑只看目录在不在，于是永久跳过 → 9 条 case 的 golden 阶段必红
@@ -8,10 +8,10 @@
  * 缺谁补谁；源本身不全（除 Main.* 外没有任何源码）时必须显式报错并 exit 1，不许静默放行。
  *
  * 用法：
- *   node harmony/scripts/sync-case-refs.mjs [--refs <热refs>] [--source <源refs>]
- *                                           [--cases <id,id>] [--check] [--json] [--help]
- *   --refs    目标热 refs（默认 <repo>/harmony/.tmp-work/refs）
- *   --source  源 refs（默认 <repo>/.refs）
+ *   node scripts/sync-case-refs.mjs [--refs <热refs>] [--source <源refs>]
+ *                                     [--cases <id,id>] [--check] [--json] [--help]
+ *   --refs    目标热 refs（默认 <repo>/.tmp-work/refs）
+ *   --source  源 refs（默认入仓的 <repo>/refs）
  *   --cases   只处理这些 case（缺省=源里出现过的全部）
  *   --check   只报告差异不写盘
  *
@@ -23,9 +23,10 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..', '..')
-const DEFAULT_TARGET = join(REPO_ROOT, 'harmony', '.tmp-work', 'refs')
-const DEFAULT_SOURCE = join(REPO_ROOT, '.refs')
+// 独立仓（2026-11-29 起）：脚本在 <repo>/scripts 下，仓根 = HERE/..；冷 refs 入仓在 refs/。
+const REPO_ROOT = resolve(HERE, '..')
+const DEFAULT_TARGET = join(REPO_ROOT, '.tmp-work', 'refs')
+const DEFAULT_SOURCE = join(REPO_ROOT, 'refs')
 const HARNESS_NAMES = new Set(['Main.kt', 'Main.java'])
 
 function parseArgs(argv) {
@@ -100,7 +101,7 @@ function findSourceClosures(sourceRoot, caseId, wantedLanes) {
 function main() {
   const options = parseArgs(process.argv.slice(2))
   if (options.help) {
-    console.log('用法: node harmony/scripts/sync-case-refs.mjs [--refs <dir>] [--source <dir>] [--cases <a,b>] [--check] [--json]')
+    console.log('用法: node scripts/sync-case-refs.mjs [--refs <dir>] [--source <dir>] [--cases <a,b>] [--check] [--json]')
     return 0
   }
   if (!existsSync(options.source)) { console.error('sync-case-refs: 源 refs 不存在：' + options.source); return 2 }

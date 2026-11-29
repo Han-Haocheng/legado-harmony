@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * check-case-conventions.mjs — 只读检查 harmony/cases/ 下切片 case 的产物口径。
+ * check-case-conventions.mjs — 只读检查 cases/ 下切片 case 的产物口径。
  *
  * 背景：cases/ 下 28 个切片的 case.json / README 口径不统一，门禁无法批量跑。
- * harmony/docs/facts/gate-matrix.md「发现的 5 条口径/措辞差异」记了 5 类差异
+ * docs/facts/gate-matrix.md「发现的 5 条口径/措辞差异」记了 5 类差异
  * （README 里 --actual 的 4 种写法含 1 例 /tmp、missing 的 4 种写法、fidelity 括号省略项/场景、
  * golden 与 actual 10 例字节相同 / 17 例仅格式不同）。本脚本只判定、不修复。
  *
  * 用法：
- *   node harmony/scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json]
+ *   node scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json]
  * 退出码：0 = 全合规；1 = 有违规；2 = 参数/环境错误。
  *
  * --json（warnings / summary.rules 为附加字段，必需字段不增删）：
@@ -41,9 +41,9 @@
  *   三条在「全量扫描」与「--case <id>」下一致生效：--case 指向非切片时按跳过处理（exit 0，
  *   记入 summary.skipped），否则 gate-harmony-slice 在 --case / HARMONY_SLICE_ALL=1 下会被假红。
  *
- * 证据真身：切片语料入库在 harmony/cases（工具为全局 CLI，仓内已无 cases 兼容链接，
- * 由 harmony/scripts/link-cases.sh 重建）。本脚本扫/读一律以真身为准。
- * 环境逃生门：HARMONY_CASES_DIR 覆盖 cases 根（相对仓库根），默认 harmony/cases；
+ * 证据真身：切片语料入库在 cases/（工具为全局 CLI，仓内已无 cases 兼容链接，
+ * 由 scripts/link-cases.sh 重建）。本脚本扫/读一律以真身为准。
+ * 环境逃生门：HARMONY_CASES_DIR 覆盖 cases 根（相对仓根），默认 cases/；
  * ARKTS_PORT_CASES_ROOT 保留给变异自测（在 /tmp 造假 case 目录），优先级低于 HARMONY_CASES_DIR。
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -51,15 +51,17 @@ import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'no
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..');
-// 工具已改为全局 CLI（apk2hap）：不再有仓内 PORT_ROOT，工作目录口径改为 harmony 仓根。
-const PORT_ROOT = resolve(join(REPO_ROOT, 'harmony'));
+// 独立仓（2026-11-29 起）：脚本在 <repo>/scripts 下，仓根 = SCRIPT_DIR/..
+const REPO_ROOT = resolve(SCRIPT_DIR, '..');
+// 工具已改为全局 CLI（apk2hap）：不再有仓内 PORT_ROOT，工作目录口径改为本仓根。
+const PORT_ROOT = REPO_ROOT;
 const CASES_ROOT = resolve(
   process.env.HARMONY_CASES_DIR
     ? (isAbsolute(process.env.HARMONY_CASES_DIR) ? process.env.HARMONY_CASES_DIR : join(REPO_ROOT, process.env.HARMONY_CASES_DIR))
-    : process.env.ARKTS_PORT_CASES_ROOT || join(REPO_ROOT, 'harmony', 'cases'),
+    : process.env.ARKTS_PORT_CASES_ROOT || join(REPO_ROOT, 'cases'),
 );
-const DEFAULT_REFS = resolve(join(REPO_ROOT, '.refs'));
+// 冷 refs 自 2026-11-29 起入仓（refs/），默认就指这里。
+const DEFAULT_REFS = resolve(join(REPO_ROOT, 'refs'));
 const OUT_ROOT = join(PORT_ROOT, 'out');
 
 /** cases/README.md §收录范围 明确排除的既有非切片案例（其余非切片靠 case.json 结构判定）。 */
@@ -89,7 +91,7 @@ function parseArgs(argv) {
     if (a === '--json') { opts.json = true; continue; }
     if (a === '--self-test') { opts.selfTest = true; continue; }
     if (a === '--help' || a === '-h') {
-      process.stdout.write('用法: node harmony/scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json] [--self-test]\n');
+      process.stdout.write('用法: node scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json] [--self-test]\n');
       process.exit(EXIT_OK);
     }
     if (a === '--case' || a === '--refs') {

@@ -3,15 +3,15 @@
  * gate-harmony-slice —— 切片行为门禁（commit 阶段，fail-closed）
  *
  * 用法：
- *   node harmony/scripts/gate-harmony-slice.mjs [--case <id>] [--refs <dir>] [--json]
+ *   node scripts/gate-harmony-slice.mjs [--case <id>] [--refs <dir>] [--json]
  *                                              [--timeout <ms>] [--help]
  *
  * 每个 case 依次判定（任一不过即该 case 不过）：
- *   a) conventions —— 若 harmony/scripts/check-case-conventions.mjs 存在：
+ *   a) conventions —— 若 scripts/check-case-conventions.mjs 存在：
  *        node <该脚本> --case <id> --json，退出码必须为 0。
  *        该脚本不存在时降级 WARN —— 这是唯一允许降级的步骤（文件由并行子代理产出）。
- *   b) case —— apk2hap case --case <绝对路径 harmony/cases/<id>> --refs <绝对 refs> --json --timeout <ms>
- *      （cwd=harmony 仓根；env 的 PATH 前置 CLI 目录，供 stage 里的裸 `apk2hap ...` 解析）
+ *   b) case —— apk2hap case --case <绝对路径 cases/<id>> --refs <绝对 refs> --json --timeout <ms>
+ *      （cwd=本仓根；env 的 PATH 前置 CLI 目录，供 stage 里的裸 `apk2hap ...` 解析）
  *        要求：退出码 0、报告 pass === true、counts.fail === 0、counts.skip === 0。
  *   c) adapt —— 仅当 cases/<id>/src/store-only/ 存在：
  *        apk2hap adapt-arkts --src <store-only> --out <tmp> --ets --fail-on-residual
@@ -24,12 +24,12 @@
  *   1. HARMONY_SLICE_ALL=1 → 全量。
  *   2. 否则取 git status --porcelain 命中 <CASES_DIR>/<id>/ 的 case。
  *   3. 没有命中 → 全量。
- *   已知事实（2026-11-28 起）：证据真身入库在 harmony/cases（CASES_DIR 默认即此，
+ *   已知事实（2026-11-29 起本仓为独立仓）：证据真身入库在 cases/（CASES_DIR 默认即此，
  *   HARMONY_CASES_DIR 可覆盖）。工具已改为全局 CLI（apk2hap），仓内不再有工具副本或 cases 软链，
- *   因此 git 只会看到 harmony/cases 下的改动。
+ *   因此 git 只会看到 cases/ 下的改动。
  *   第 2 步命中为空时把原因（含 cases 根路径）写进报告 notes，不静默。
  *
- * 非切片（默认排除，口径见 harmony/docs/facts/gate-matrix.md 首段「跳过 js-ts / js-ts-yoga /
+ * 非切片（默认排除，口径见 docs/facts/gate-matrix.md 首段「跳过 js-ts / js-ts-yoga /
  * legado / _shared-stubs（非切片）」）：
  *   - case.json 里 mode 不是 "stages" 的 runner case（js-ts、js-ts-yoga）——机械判据；
  *   - NON_SLICE_CASES 显式列出的 legado（stages 模式，但带 acceptance 整仓验收 stage）。
@@ -51,10 +51,12 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..', '..')
+// 独立仓（2026-11-29 起）：脚本在 <repo>/scripts 下，仓根 = HERE/..
+const REPO_ROOT = resolve(HERE, '..')
 // 工具自 2026-11-28 起是**全局 CLI**（apk2hap-cli@0.2.0，32 个子命令）：仓内不再有工具副本/shim。
 // 解析顺序：APK2HAP_BIN → $HOME/.local/bin/apk2hap → PATH 上的 apk2hap；都找不到显式报错退 2（不静默跳过）。
-const HARMONY_ROOT = join(REPO_ROOT, 'harmony')
+// 独立仓里「产品树根」就是仓根本身；保留 HARMONY_ROOT 这个名字，免得几十处调用点跟着改。
+const HARMONY_ROOT = REPO_ROOT
 const APK2HAP_CANDIDATES = [
   process.env.APK2HAP_BIN,
   join(homedir(), '.local', 'bin', 'apk2hap'),
@@ -74,7 +76,7 @@ const PATH_ENTRIES = (process.env.PATH ?? '')
 // runner 模式（case.json mode!=="stages"）仍按 toolDataPath(repoRoot) 解析，cases/<id>/… 会落到安装包
 // 自带的同名 case（只读 → EROFS，或静默跑错语料）。只有这类 case 才把 APK2HAP_CODE_ROOT 指到本仓
 // 「数据根」：package.json 带 harmonySupportRole 标记，cli/src/rules/templates/adapters/skills 软链到
-// 安装包，cases 软链到 harmony/cases。
+// 安装包，cases 软链到本仓 cases/。
 const TOOL_ROOT = join(HARMONY_ROOT, '.tmp-work', 'toolroot')
 function findPackageRoot(binPath) {
   let dir = dirname(binPath)
@@ -112,23 +114,26 @@ const childEnv = (refsDir, codeRoot) => ({
   ...process.env,
   PATH: [CLI_DIR, ...PATH_ENTRIES].filter((dir) => dir !== '').join(':'),
   ARKTS_PORT_CASE_REFS: refsDir,
+  // apk2hap 的 DEFAULT_HVIGOR 是写死的绝对路径（工具缺陷），独立仓必须显式给本仓 shim。
+  HVIGOR_HOME: process.env.HVIGOR_HOME ?? join(REPO_ROOT, '.ohos-tools', 'node_modules'),
   ...(codeRoot === null || codeRoot === undefined ? {} : { APK2HAP_CODE_ROOT: codeRoot }),
 })
-// 结果缓存与报告默认落 harmony/.tmp-work（gitignored），不入库。
-const DEFAULT_CACHE_DIR = join(REPO_ROOT, 'harmony', '.tmp-work', 'cache')
-const DEFAULT_REPORT_PATH = join(REPO_ROOT, 'harmony', '.tmp-work', 'reports', 'gate-harmony-slice.json')
+// 结果缓存与报告默认落 .tmp-work（gitignored），不入库。
+const DEFAULT_CACHE_DIR = join(REPO_ROOT, '.tmp-work', 'cache')
+const DEFAULT_REPORT_PATH = join(REPO_ROOT, '.tmp-work', 'reports', 'gate-harmony-slice.json')
 const LEGACY_REPORT_CANDIDATES = [DEFAULT_REPORT_PATH]
-// 证据真身入库在 harmony/cases；工具是全局 CLI，按 --case cases/<id>（cwd=harmony）解析。
+// 证据真身入库在 cases/；工具是全局 CLI，按 --case cases/<id>（cwd=仓根）解析。
 const CASES_DIR = resolve(
   process.env.HARMONY_CASES_DIR
     ? (isAbsolute(process.env.HARMONY_CASES_DIR) ? process.env.HARMONY_CASES_DIR : join(REPO_ROOT, process.env.HARMONY_CASES_DIR))
-    : join(REPO_ROOT, 'harmony', 'cases'),
+    : join(REPO_ROOT, 'cases'),
 )
 const CASES_REL = relative(REPO_ROOT, CASES_DIR).split(sep).join('/')
-// case 一律用「相对仓库 harmony 根的 cases/<id>」调用（cwd=harmony），不再有工具脚本路径。
-const CONVENTIONS_CLI = join(REPO_ROOT, 'harmony', 'scripts', 'check-case-conventions.mjs')
-const CONVENTIONS_LABEL = 'harmony/scripts/check-case-conventions.mjs'
-const DEFAULT_REFS = join(REPO_ROOT, '.refs')
+// case 一律用「相对仓根的 cases/<id>」调用（cwd=仓根），不再有工具脚本路径。
+const CONVENTIONS_CLI = join(REPO_ROOT, 'scripts', 'check-case-conventions.mjs')
+const CONVENTIONS_LABEL = 'scripts/check-case-conventions.mjs'
+// 冷 refs 自 2026-11-29 起入仓（refs/），默认 --refs 就指这里，不再依赖父仓 .refs。
+const DEFAULT_REFS = join(REPO_ROOT, 'refs')
 const DEFAULT_STAGE_TIMEOUT_MS = 600000
 // 一个 case.ts 运行最多串 5-6 个 stage，进程级超时给 stage 超时的 6 倍上限。
 const STAGE_BUDGET = 6
@@ -143,19 +148,20 @@ const EXIT_USAGE = 2
 
 const USAGE = [
   '用法：',
-  '  node harmony/scripts/gate-harmony-slice.mjs [--case <id>] [--refs <dir>] [--json]',
+  '  node scripts/gate-harmony-slice.mjs [--case <id>] [--refs <dir>] [--json]',
   '                                            [--timeout <ms>] [--help]',
   '',
   '  --case <id>    只查一个 case（目录名，如 regex-cast-store）；缺省按改动/全量选择',
   '  --changed      只跑 select-tests.mjs 选中的 case（变更文件 + 直接依赖）；选中为空 → 打印',
   '                 「本次变更无受影响切片」并 exit 0',
-  '  --base <ref>   --changed 的对比基线（默认 origin/main）',
+  '  --base <ref>   --changed 的对比基线（默认读 UPSTREAM.lock 的 commit，比上游 Android 仓；',
+  '                 给本仓 ref 时比本仓历史）',
   '  --rerun-failed 只重跑上一次报告里 FAIL / 非 optional SKIP 的 case（无报告则退化全量）',
   '  --report <f>   报告落盘路径；--rerun-failed 也默认从这里读上次结果',
   '  --no-cache     忽略结果缓存，强制全部重跑（合并前用）',
-  '  --cache-dir <d> 缓存目录，默认 harmony/.tmp-work/cache/case-digests.json',
+  '  --cache-dir <d> 缓存目录，默认 .tmp-work/cache/case-digests.json',
   '  --files <list> 干跑：把给定变更文件当变更集跑 --changed（不读 git，用于验证选择规则）',
-  '  --refs <dir>   外部证据根，默认 <repo>/.refs（传给 case.ts --refs）',
+  '  --refs <dir>   外部证据根，默认 <repo>/refs（传给 case.ts --refs）',
   '  --json         stdout 只输出汇总 JSON（进度与告警走 stderr）',
   '  --timeout <ms> 单个 stage 超时，默认 600000（同时已按 6 倍作为 case.ts 进程超时）',
   '  --help, -h     显示本帮助',
@@ -612,9 +618,9 @@ function toolDigest() {
     }
   }
   push(APK2HAP_BIN ?? '<apk2hap-missing>')
-  push(join(REPO_ROOT, 'harmony', 'scripts', 'gate-harmony-slice.mjs'))
-  push(join(REPO_ROOT, 'harmony', 'scripts', 'select-tests.mjs'))
-  push(join(REPO_ROOT, 'harmony', 'scripts', 'check-case-conventions.mjs'))
+  push(join(REPO_ROOT, 'scripts', 'gate-harmony-slice.mjs'))
+  push(join(REPO_ROOT, 'scripts', 'select-tests.mjs'))
+  push(join(REPO_ROOT, 'scripts', 'check-case-conventions.mjs'))
   // 版本号从全局安装的 package.json 读（apk2hap 没有 --version 子命令）；读不到就用 '<unknown>'，
   // 但 bin 本体的 size/mtime 已进摘要，升级/替换仍会失效缓存。
   let version = '<unknown>'
@@ -739,7 +745,7 @@ function saveCache(cacheFile, cache) {
 
 // --changed 的唯一真源是 select-tests.mjs（避免两处规则漂移）。
 function runSelector(options) {
-  const args = [join(REPO_ROOT, 'harmony', 'scripts', 'select-tests.mjs'), '--json']
+  const args = [join(REPO_ROOT, 'scripts', 'select-tests.mjs'), '--json']
   if (options.files !== null) args.push('--files', options.files)
   else if (options.base !== null) args.push('--base', options.base)
   const result = exec(process.execPath, args, { cwd: REPO_ROOT, timeoutMs: 120000 })
@@ -796,7 +802,7 @@ function main() {
     printUsage()
     return EXIT_OK
   }
-  if (!existsSync(CASES_DIR)) return failUsage('cases 根不存在（HARMONY_CASES_DIR 或 harmony/cases）：' + CASES_DIR)
+  if (!existsSync(CASES_DIR)) return failUsage('cases 根不存在（HARMONY_CASES_DIR 或 cases/）：' + CASES_DIR)
   if (APK2HAP_BIN === null) {
     return failUsage('找不到全局 CLI apk2hap（解析顺序 APK2HAP_BIN → ~/.local/bin/apk2hap → PATH；候选：' + APK2HAP_CANDIDATES.join(' / ') + '）')
   }
@@ -831,7 +837,7 @@ function main() {
     mode = selected.length === 0 ? 'changed-empty' : 'changed'
     reason =
       (options.files === null
-        ? 'select-tests --base ' + (options.base === null ? 'origin/main' : options.base)
+        ? 'select-tests --base ' + (options.base === null ? 'UPSTREAM.lock commit' : options.base)
         : 'select-tests --files ' + options.files) +
       '：changed=' + (Array.isArray(selector.data.changed) ? selector.data.changed.length : 0) + ' files' +
       '，cases=' + wanted.size + '，reach=' + String(selector.data.reach) + '，device=' + String(selector.data.device)

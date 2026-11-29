@@ -3,12 +3,12 @@
  * gate-harmony-reach —— 产品接入可达性门禁（release 阶段，默认 enabled=false）
  *
  * 用法：
- *   node harmony/scripts/gate-harmony-reach.mjs [--product-tree] [--report <file>]
+ *   node scripts/gate-harmony-reach.mjs [--product-tree] [--report <file>]
  *        [--case <id>] [--json] [--keep]
  *        [--sdk <dir>] [--hvigor <dir>] [--without-oh-modules] [--timeout <ms>]
  *        [--probe-json <file>] [--help]
  *
- * 为什么必须用 reachability-probe（口径见 harmony/AGENTS.md §4.2）：
+ * 为什么必须用 reachability-probe（口径见 AGENTS.md §4.2）：
  *   lint-arkts 对「没被任何页面 import 的孤儿 .ets」是 fail-open —— 实测同一文件
  *   lint 0 ERROR / reach 27 ERROR（facts/product-integration-pilot.md §2.2）。
  *   因此本门禁只认 reachability-probe，判据是输出 JSON 的 arktsErrors === 0；
@@ -16,7 +16,7 @@
  *
  * 每个 case 的流程（产物全部落 os.tmpdir()，不改仓库）：
  *   1) adapt  —— node cli/adapt-arkts.ts --src cases/<id>/src/store-only --out <tmp>/ets --ets
- *   2) 复制   —— 把 harmony/ 复制成 <tmp>/project（跳过 build/.hvigor/oh_modules 等构建产物）
+ *   2) 复制   —— 把产品树（本仓根）复制成 <tmp>/project（跳过 build/.hvigor/oh_modules/refs 等）
  *   3) 注入   —— <tmp>/project/entry/src/main/ets/legacy/<id>/<file>.ets
  *                （落点对齐 facts/product-integration-pilot.md §1 的 legacy/ 目录约定）
  *   4) 探针   —— node cli/reachability-probe.ts --project <tmp>/project --sdk <sdk> --hvigor <hvigor> --json
@@ -39,9 +39,9 @@
  * 两种模式：
  *
  *   ① --product-tree（提交门禁的判据，默认启用）—— 不注入、不逐 case，直接把整棵产品树
- *      harmony/ 交给探针跑一次全量可达编译（冷跑 33–60s）。判据：arktsErrors === 0 且
+ *      产品树交给探针跑一次全量可达编译（冷跑 33–60s）。判据：arktsErrors === 0 且
  *      hvigorExitCode === 0 才 exit 0，否则 exit 1；报告落
- *      harmony/.tmp-work/gates/reach.json（.tmp-work 已在 .git/info/exclude 里排除，不入库），
+ *      .tmp-work/gates/reach.json（.tmp-work 已 gitignore，不入库），
  *      失败时把 errors[] 前 10 条打到 stderr。前置缺省直取本机布局（可用 --sdk/--hvigor 或
  *      环境变量覆盖）：
  *        sdk     /opt/deveco-sdk/openharmony-sdk   需含 26.0.0/ets
@@ -64,9 +64,10 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..', '..')
-const HARMONY_DIR = join(REPO_ROOT, 'harmony')
-const CASES_DIR = join(HARMONY_DIR, 'cases')
+// 独立仓（2026-11-29 起）：脚本在 <repo>/scripts 下，仓根 = HERE/..；产品树根就是仓根基身。
+const REPO_ROOT = resolve(HERE, '..')
+const HARMONY_DIR = REPO_ROOT
+const CASES_DIR = join(REPO_ROOT, 'cases')
 // 工具自 2026-11-28 起是全局 CLI（apk2hap-cli@0.2.0），仓内不再有工具副本。
 // 解析顺序：APK2HAP_BIN → ~/.local/bin/apk2hap → PATH 上的 apk2hap；都找不到在 main 里显式报错。
 const CLI_CANDIDATES = [
@@ -84,12 +85,14 @@ const SDK_VERSION = '26.0.0'
 const PROBE_TIMEOUT_MS = 1800000
 // --product-tree 的缺省前置（本机布局；可用 --sdk/--hvigor 或环境变量覆盖）
 const DEFAULT_SDK_DIR = '/opt/deveco-sdk/openharmony-sdk'
+// 本仓内的 hvigor shim（gitignored）：.ohos-tools/node_modules/@ohos/{hvigor,hvigor-ohos-plugin}
 const DEFAULT_HVIGOR_DIR = join(REPO_ROOT, '.ohos-tools', 'node_modules')
-// 探针 JSON 报告落盘位置：harmony/.tmp-work/ 已在 .git/info/exclude 里排除，不入库
+// 探针 JSON 报告落盘位置：.tmp-work/ 已 gitignore，不入库
 const DEFAULT_REPORT_PATH = join(HARMONY_DIR, '.tmp-work', 'gates', 'reach.json')
 // 复制工程时跳过的构建产物/依赖目录；默认保留 oh_modules/node_modules（见文件头实测记录），
 // --without-oh-modules 时它们也跳过。
-const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist', '.tmp-work'])
+// refs/ 是入仓的冷证据（与编译无关），不进派生副本，否则每次 --product-tree 白拷一遍。
+const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist', '.tmp-work', 'refs'])
 
 const EXIT_OK = 0
 const EXIT_FAIL = 1
@@ -97,13 +100,13 @@ const EXIT_USAGE = 2
 
 const USAGE = [
   '用法：',
-  '  node harmony/scripts/gate-harmony-reach.mjs [--product-tree] [--report <file>]',
+  '  node scripts/gate-harmony-reach.mjs [--product-tree] [--report <file>]',
   '       [--case <id>] [--json] [--keep]',
   '       [--sdk <dir>] [--hvigor <dir>] [--without-oh-modules] [--timeout <ms>]',
   '       [--probe-json <file>] [--help]',
   '',
   '  --product-tree       整棵产品树跑一次全量可达编译（不注入 case；冷跑 33–60s）',
-  '  --report <file>      --product-tree 的探针 JSON 落盘路径（默认 harmony/.tmp-work/gates/reach.json）',
+  '  --report <file>      --product-tree 的探针 JSON 落盘路径（默认 .tmp-work/gates/reach.json）',
   '  --case <id>          只查一个 case；缺省查全部带 src/store-only/ 的 case（小时级）',
   '  --json               stdout 只输出汇总 JSON（进度与告警走 stderr）',
   '  --keep               保留临时工程副本与探针 workDir（排查用，结束不删）',
@@ -262,7 +265,7 @@ function printPrerequisiteHelp(prerequisites) {
   console.error('')
   console.error('示例（本机实测布局，2026-11-28）：')
   console.error('  export ' + ENV_SDK + '=/opt/deveco-sdk/openharmony-sdk      # 需含 ' + SDK_VERSION + '/ets')
-  console.error('  export ' + ENV_HVIGOR + '=' + join(REPO_ROOT, '.refs', 'lead', 'hvigor-home') + '   # 需含 @ohos/hvigor/bin/hvigor.js')
+  console.error('  export ' + ENV_HVIGOR + '=' + join(REPO_ROOT, '.ohos-tools', 'node_modules') + '   # 需含 @ohos/hvigor/bin/hvigor.js')
   console.error('  # hvigor shim 造法（hvigor 包不在 node_modules 布局下时）：')
   console.error('  #   mkdir -p <shim>/@ohos')
   console.error('  #   ln -s /opt/deveco-studio/tools/hvigor/hvigor <shim>/@ohos/hvigor')
@@ -332,7 +335,7 @@ function copyProject(from, to, withOhModules) {
   })
 }
 
-// 逐项拷贝并套用 COPY_SKIP。为什么不用 cpSync：派生副本就放在 harmony/.tmp-work 里，
+// 逐项拷贝并套用 COPY_SKIP。为什么不用 cpSync：派生副本就放在 .tmp-work 里，
 // 即「目标在源内部」，cpSync 会直接 ERR_FS_CP_EINVAL；这里自己走目录树，跳过 .tmp-work 即可。
 function copyTreeInto(from, to, withOhModules) {
   mkdirSync(to, { recursive: true })
@@ -457,9 +460,9 @@ function printErrorsToStderr(payload, count) {
   if (errors.length > count) console.error('  …还有 ' + (errors.length - count) + ' 条，完整列表见报告 JSON')
 }
 
-// --product-tree 的派生副本：把 harmony/ 拷到 harmony/.tmp-work/reach-stage/project。
-// 签名剥离**不再由本门禁手写 JSON5 文本改写**：探针自带 --strip-signing，在它自己的 tempdir 副本里
-// 剥离（源 harmony/build-profile.json5 一个字不动），signing 以探针报告 JSON 的 signing 字段为准。
+// --product-tree 的派生副本：把产品树（仓根）拷到 .tmp-work/reach-stage/project（按 COPY_SKIP 跳过
+// .git/.hvigor/build/refs 等）。签名剥离**不再由本门禁手写 JSON5 文本改写**：探针自带 --strip-signing，
+// 在它自己的 tempdir 副本里剥离（源 build-profile.json5 一个字不动），signing 以探针报告 JSON 为准。
 function stageProductTree(options) {
   const stageRoot = join(HARMONY_DIR, '.tmp-work', 'reach-stage')
   const project = join(stageRoot, 'project')

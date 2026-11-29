@@ -3,11 +3,11 @@
 # 避免在贵档（reach/设备）上才发现低级错误。
 #
 # ── 何时该用哪档 ────────────────────────────────────────────────────────────
-# L0  只编译（约 30s）  改了产品 .ets（harmony/entry/src/main/ets/**）时的第一道兜底。
-#                      只改 harmony/cases/** 不要跑（语料不产生 HAP 产物）。
+# L0  只编译（约 30s）  改了产品 .ets（entry/src/main/ets/**）时的第一道兜底。
+#                      只改 cases/** 不要跑（语料不产生 HAP 产物）。
 # L1  受影响切片        日常提交前的默认档（≈10–30s/条，看条数）。按 select-tests 选中的
 #                      case 跑 gate --changed；带结果缓存，没变的 case 记 SKIPPED_CACHED。
-#                      默认复用热 refs（harmony/.tmp-work/refs），不每次重建闭包/golden。
+#                      默认复用热 refs（.tmp-work/refs），不每次重建闭包/golden。
 # L2  产品可达（40–60s）改了产品树、build-profile.json5、entry/oh-package.json5 时跑；
 #                      合并前必跑（gate-harmony-reach --product-tree，判据 arktsErrors===0）。
 # L3  设备点检（3–5min）改了 UI/数据链路，或收口验收时跑；模拟器 127.0.0.1:5555。
@@ -19,24 +19,28 @@
 # 验证「prepare 自举」：L1 加 --cold（临时空 refs，方案是每条重跑 extract-closure/gen-golden，慢）。
 #
 # 用法：
-#   bash harmony/scripts/test-tier.sh <l0|l1|l2|l3|all> [选项]
+#   bash scripts/test-tier.sh <l0|l1|l2|l3|all> [选项]
 # 选项：
 #   --cold          L1 用临时空 refs（验 prepare 自举；默认热 refs）
-#   --base <ref>    L1 的对比基线（默认 origin/main）
+#   --base <ref>    L1 的对比基线（默认读 UPSTREAM.lock 的 commit，比上游 Android 仓）
 #   --no-cache      L1 忽略结果缓存，强制全跑（合并前）
 #   --rerun-failed  L1 只重跑上次报告里的 FAIL/SKIP
 #   --report <f>    L1 报告落盘路径
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-REPO_ROOT="$(cd "$HERE/../.." && pwd)"
-HOT_REFS="$REPO_ROOT/harmony/.tmp-work/refs"
-CACHE_DIR="$REPO_ROOT/harmony/.tmp-work/cache"
-REPORTS="$REPO_ROOT/harmony/.tmp-work/reports"
+# 独立仓（2026-11-29 起）：脚本在 <repo>/scripts 下，仓根 = HERE/..（产品树根就是仓根）
+REPO_ROOT="$(cd "$HERE/.." && pwd)"
+# hvigor shim：apk2hap 的 DEFAULT_HVIGOR 是写死的绝对路径（工具缺陷，已报上游），
+# 独立仓必须显式指到本仓 .ohos-tools，否则会静默用到别处的 node_modules 或直接 SKIP。
+export HVIGOR_HOME="${HVIGOR_HOME:-$REPO_ROOT/.ohos-tools/node_modules}"
+HOT_REFS="$REPO_ROOT/.tmp-work/refs"
+CACHE_DIR="$REPO_ROOT/.tmp-work/cache"
+REPORTS="$REPO_ROOT/.tmp-work/reports"
 HVIGORW="${HVIGORW:-hvigorw}"
 
 TIER="${1:-}"
-[ -z "$TIER" ] && { echo "用法: bash harmony/scripts/test-tier.sh <l0|l1|l2|l3|all> [--cold] [--base <ref>] [--no-cache] [--rerun-failed]" >&2; exit 2; }
+[ -z "$TIER" ] && { echo "用法: bash scripts/test-tier.sh <l0|l1|l2|l3|all> [--cold] [--base <ref>] [--no-cache] [--rerun-failed]" >&2; exit 2; }
 shift || true
 
 COLD=0
@@ -66,15 +70,15 @@ tier_l0() {
   #     `00303107` / `Invalid profile value` / `p7b` → 判 PASS 并打印 `sign=SKIPPED-ENV`。
   #   其它任何失败（CompileArkTS 报错、PackageHap 未完成、OOM/构建锁、其它错误码）一律 FAIL；
   #   不许因为「看见 SignHap」就放过。
-  # 为什么：`harmony/build-profile.json5` 的 `app.signingConfigs` 是用户本机未提交的个人配置，
+  # 为什么：`build-profile.json5` 的 `app.signingConfigs` 是用户本机未提交的个人配置（随历史带入本仓），
   #   缺 `~/.ohos/config/openharmony/auto_ohos_*.p7b` 时 SignHap 必红，而签名与「能不能编译/打包」
   #   无关；把它算进 L0 等于让 L0 永久作废。编译/打包的失败仍由 a/b/c 三条严格兜住。
   # ---------------------------------------------------------------------------
   local log="$REPORTS/l0.log"
   local plain arkts compile package sign_state=ok sign_exempt=0 rc=0
   mkdir -p "$REPORTS"
-  echo "[L0] 只编译：$HVIGORW assembleHap --no-daemon（cwd=harmony；日志 $log）"
-  ( cd "$REPO_ROOT/harmony" && "$HVIGORW" assembleHap --no-daemon ) >"$log" 2>&1 || rc=$?
+  echo "[L0] 只编译：$HVIGORW assembleHap --no-daemon（cwd=仓根；日志 $log）"
+  ( cd "$REPO_ROOT" && "$HVIGORW" assembleHap --no-daemon ) >"$log" 2>&1 || rc=$?
   plain="$(sed $'s/\x1b\\[[0-9;]*m//g' "$log")"
 
   arkts="$(printf '%s\n' "$plain" | grep -c 'ArkTS:ERROR' || true)"
@@ -129,15 +133,15 @@ tier_l1() {
     # 热 refs 只补齐缺的 case 子目录（按 case 粒度，不整车道覆盖；已存在的闭包不动）
     seeded=0
     for lane in b1 b2 b3 s1 s2; do
-      [ -d "$REPO_ROOT/.refs/$lane" ] || continue
+      [ -d "$REPO_ROOT/refs/$lane" ] || continue
       mkdir -p "$refs/$lane"
-      for dir in "$REPO_ROOT/.refs/$lane"/*; do
+      for dir in "$REPO_ROOT/refs/$lane"/*; do
         [ -e "$dir" ] || continue
         name="$(basename "$dir")"
         if [ ! -e "$refs/$lane/$name" ]; then cp -a "$dir" "$refs/$lane/$name"; seeded=$((seeded+1)); fi
       done
     done
-    [ "$seeded" -gt 0 ] && echo "[L1] 热 refs 补齐 $seeded 个闭包（从 .refs 按 case 复制，一次性）"
+    [ "$seeded" -gt 0 ] && echo "[L1] 热 refs 补齐 $seeded 个闭包（从入仓 refs/ 按 case 复制，一次性）"
     echo "[L1] 受影响切片：gate --changed --refs $refs（热 refs，命中缓存则跳过）"
   fi
   local rc=0
