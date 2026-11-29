@@ -7,7 +7,7 @@ import { BookParser } from './BookParser';
 import { prettyPrintBlockNewlines } from '../lib/jsoup/BlockNewline';
 import { plainText } from '../model/localBook/LocalBookSemanticHtml';
 import { EpubImagePath } from './EpubImagePath';
-import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, OpfInfo } from './epub/EpubBookAssembler';
+import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, EpubXmlNode, EpubXmlTree, OpfInfo } from './epub/EpubBookAssembler';
 import { EpubBook, Resource } from '../lib/epublib/Epublib';
 import { cutChapterBodyText } from './epub/EpubFragmentText';
 import { EpubFile } from '../model/localBook/EpubFile';
@@ -55,7 +55,6 @@ class OpfDocument {
   tocId: string = '';
   ncxHref: string = '';
   navHref: string = '';
-  author: string = '';
   /** <meta name="cover" content="..."> 指向的 manifest id */
   coverId: string = '';
   /** manifest 里 properties 含 cover-image 的条目 href */
@@ -125,6 +124,99 @@ class DirEpubSource implements EpubBookSource {
   }
 }
 
+/** [转写] epublib Author（Author.java:21-51）：firstname/lastname 原样保存，toString() 反序拼「姓, 名」。 */
+class EpubAuthor {
+  firstname: string = '';
+  lastname: string = '';
+
+  constructor(firstname: string, lastname: string) {
+    this.firstname = firstname;
+    this.lastname = lastname;
+  }
+
+  /** [转写] Author.toString()（Author.java:49-51）：lastname + ", " + firstname，不 trim。 */
+  toString(): string {
+    return this.lastname + ', ' + this.firstname;
+  }
+}
+
+/**
+ * OPF metadata 的最小同步视图：dc:title / dc:creator / dc:description。
+ * 文本一律按 DOMUtil.getTextChildrenContent 取（已 trim），creator 另按 createAuthor 切成 firstname/lastname。
+ */
+class EpubMetadata {
+  titles: Array<string> = new Array<string>();
+  authors: Array<EpubAuthor> = new Array<EpubAuthor>();
+  descriptions: Array<string> = new Array<string>();
+}
+
+/**
+ * [转写] java.lang.String.trim()（DOMUtil.java:175 的 result.toString().trim()）：
+ * 只剥 <= U+0020 的字符，不是 Character.isWhitespace —— U+3000 全角空格、U+00A0(NBSP) 都剥不掉，
+ * 与 JS trim() 口径不同，别换回 str.trim()。
+ */
+function javaTrim(text: string): string {
+  let start: number = 0;
+  let end: number = text.length;
+  while (start < end && text.charCodeAt(start) <= 0x20) {
+    start += 1;
+  }
+  while (end > start && text.charCodeAt(end - 1) <= 0x20) {
+    end -= 1;
+  }
+  return text.substring(start, end);
+}
+
+/**
+ * [转写] Kotlin String.trim()：逐 Char.isWhitespace()（= Character.isWhitespace || isSpaceChar，
+ * 见 lib/jsoup/Utils.ets 的 Strings.isKotlinWhitespace）剥离。与 javaTrim 不同（U+3000/U+00A0/U+2007/U+202F 要剥），
+ * 也与 JS trim() 不同（U+FEFF 不剥、U+001C..U+001F 要剥）。
+ */
+function kotlinTrim(text: string): string {
+  let start: number = 0;
+  let end: number = text.length;
+  while (start < end && Strings.isKotlinWhitespace(text.charCodeAt(start))) {
+    start += 1;
+  }
+  while (end > start && Strings.isKotlinWhitespace(text.charCodeAt(end - 1))) {
+    end -= 1;
+  }
+  return text.substring(start, end);
+}
+
+/**
+ * [转写] epublib DOMUtil.getTextChildrenContent（DOMUtil.java:161-178）：
+ * 只拼**直接** TEXT_NODE 的 data（嵌套元素里的文字不取），末尾走 java.lang.String.trim（见 javaTrim）。
+ * EpubXmlNode.text 就是直接文本子节点的拼接，故等价于逐节点 getData() append 后 javaTrim。
+ */
+function domTextChildrenContent(node: EpubXmlNode): string {
+  return javaTrim(node.text);
+}
+
+/** [转写] io.legado.app.utils.isXml（StringExtensions.kt:69-73）：Kotlin trim() 后判首尾尖括号，见 kotlinTrim */
+function isXmlText(text: string): boolean {
+  const str: string = kotlinTrim(text);
+  return str.startsWith('<') && str.endsWith('>');
+}
+
+/**
+ * 上游 Jsoup.parse(html).text() 的**平台替身，非 jsoup 等价**：去标签 + 解 5 个基础实体 + 折叠空白。
+ * 与 jsoup 的已知差异：不建 DOM（一维剥离，script/style 内容保留）、只解 &amp; &lt; &gt; &quot; &#39;、
+ * 把**每个**标签（含内联）换成空格，而 jsoup 只在块级/\`<br>\` 边界补一个空格（不是换行）；
+ * 折叠用 JS 空白类（含 U+00A0 与 U+3000，jsoup 的 isActuallyWhitespace 含 U+00A0、但保留 U+3000）。
+ * 实跑对拍与偏差登记见 docs/known-deviations.md 的「产品树」节。
+ */
+function htmlToText(html: string): string {
+  const noTags: string = html.replace(/<[^>]*>/g, ' ');
+  const decoded: string = noTags
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+  return decoded.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * 本地 EPUB 解析：zip 解压到 cacheDir，container.xml → OPF → 目录树 → 章节列表。
  * chapter.url 是 zip 内路径（manifest href 相对 OPF 解析后的结果，与上游 epublib 的 Resource.href 同口径），
@@ -141,16 +233,25 @@ export class EpubBookParser implements BookParser {
   }
 
   /**
-   * 上游 EpubFile.upBookInfo()(:266-292) 的同步子集，供导入规划阶段（LocalBook.epubUpBookInfo）调用。
-   * 覆盖两条可同步判定的语义：
+   * 上游 EpubFile.upBookInfo()（EpubFile.kt:266-292）的移植，供导入规划阶段（LocalBook.epubUpBookInfo）同步调用。
+   * 分支与上游同序：
    *   1) epubBook == null → book.intro = "书籍导入异常"：规划阶段没有打开 epubBook，等价判据退化为
-   *      「没有已解压缓存且源文件不可读」；
-   *   2) metadata.firstTitle 为空 → name = originName.replace(".epub", "")。
-   * 未覆盖：作者 / 简介 / 封面都要打开 EPUB（异步 readBytes 或封面落盘），由 ImportService.enrichEpubInfo
-   * 在导入事务之后补（作者、封面）；description → intro 目前仍缺。
+   *      「没有已解压缓存且源文件不可读」；此时 name/author 保持调用前的值，也不读封面；
+   *   2) upBookCover()：封面落盘要异步写文件，仍由 ImportService.enrichEpubInfo（readCover）补，本方法不调用；
+   *   3) book.name = metadata.firstTitle（上游 else 分支无条件赋值，会覆盖调用前的值；读取端已按 java.lang.String.trim 剥过，
+   *      本方法不再 trim），为空则 name = originName.replaceAll(".epub", "")；
+   *   4) metadata.authors 非空 → book.author = authors[0].toString() 去掉一个前/后 ", "（只取 authors[0]，不 join）；
+   *      authors 由 readMetadata 按 createAuthor（PackageDocumentMetadataReader.java:180-196）建：isBlank 的
+   *      dc:creator 直接跳过，其余按 lastIndexOf(' ') 切 firstname/lastname，Author.toString()（Author.java:49-51）
+   *      = lastname + ", " + firstname；含空格作者会被反序，这是上游 epublib 行为，照抄（"张 三" → "三, 张"）；
+   *   5) metadata.descriptions 非空 → intro = isXml(desc) ? 去标签替身(desc) : desc（读取端已 trim）。
+   * metadata 只有已解压目录才能同步读（OPF）；首次导入尚未解压时只走 1) 与 3) 的空名回退，
+   * 作者由 ImportService.enrichEpubInfo 在导入事务后经 readAuthor（同一 readMetadata + authorOf）补齐。
+   * 简介的 XML 分支是**平台替身，非 jsoup 等价**，见 htmlToText。
    */
   static upBookInfo(book: Book): void {
-    if (EpubBookParser.extractedDirOf(book).length === 0) {
+    const dir: string = EpubBookParser.extractedDirOf(book);
+    if (dir.length === 0) {
       const epubPath: string = EpubBookParser.pathOf(book.bookUrl);
       if (!fileIo.accessSync(epubPath)) {
         book.intro = '书籍导入异常';
@@ -158,9 +259,98 @@ export class EpubBookParser implements BookParser {
         return;
       }
     }
+    const metadata: EpubMetadata = dir.length === 0 ? new EpubMetadata() : EpubBookParser.readMetadata(dir);
+    book.name = EpubBookParser.firstTitleOf(metadata);
     if (book.name.length === 0) {
-      book.name = book.originName.replace('.epub', '');
+      book.name = book.originName.replaceAll('.epub', '');
     }
+    if (metadata.authors.length > 0) {
+      book.author = EpubBookParser.authorOf(metadata);
+    }
+    if (metadata.descriptions.length > 0) {
+      const desc: string = metadata.descriptions[0];
+      book.intro = isXmlText(desc) ? htmlToText(desc) : desc;
+    }
+  }
+
+  /** 同步读取 OPF 的 dc:title / dc:creator / dc:description；无缓存目录或解析失败返回空元数据，不抛。 */
+  private static readMetadata(dir: string): EpubMetadata {
+    const metadata: EpubMetadata = new EpubMetadata();
+    try {
+      const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
+      if (opfRel.length === 0) {
+        return metadata;
+      }
+      const root: EpubXmlNode = EpubXmlTree.build(EpubBookParser.tokenizeXml(dir + '/' + opfRel));
+      metadata.titles = EpubBookParser.collectTexts(root, 'title');
+      metadata.authors = EpubBookParser.collectAuthors(root);
+      metadata.descriptions = EpubBookParser.collectTexts(root, 'description');
+    } catch (err) {
+      Logger.warn('读取 EPUB metadata 失败: ' + (err as Error).message);
+      return new EpubMetadata();
+    }
+    return metadata;
+  }
+
+  private static collectTexts(root: EpubXmlNode, name: string): Array<string> {
+    const nodes: Array<EpubXmlNode> = root.descendants(name, new Array<EpubXmlNode>());
+    const texts: Array<string> = new Array<string>();
+    for (let i: number = 0; i < nodes.length; i++) {
+      texts.push(domTextChildrenContent(nodes[i]));
+    }
+    return texts;
+  }
+
+  /**
+   * [转写] readCreators → readAuthors(DCTags.creator)（PackageDocumentMetadataReader.java:137-158）：
+   * 文档顺序遍历 dc:creator，createAuthor 返回 null 的不入列表。
+   */
+  private static collectAuthors(root: EpubXmlNode): Array<EpubAuthor> {
+    const nodes: Array<EpubXmlNode> = root.descendants('creator', new Array<EpubXmlNode>());
+    const authors: Array<EpubAuthor> = new Array<EpubAuthor>();
+    for (let i: number = 0; i < nodes.length; i++) {
+      // 上游 authorString 已被 getTextChildrenContent trim，再交给 createAuthor
+      const author: EpubAuthor | null = EpubBookParser.createAuthor(domTextChildrenContent(nodes[i]));
+      if (author !== null) {
+        authors.push(author);
+      }
+    }
+    return authors;
+  }
+
+  /**
+   * [转写] createAuthor（PackageDocumentMetadataReader.java:180-196）：
+   * StringUtil.isBlank 为真 → 返回 null（调用方跳过，不进 authors）；
+   * 否则按 lastIndexOf(' ') 切：无空格 → firstname=""，lastname=原文；有空格 → firstname=[0,spacePos)，
+   * lastname=(spacePos+1, end)，两段都不 trim。
+   */
+  private static createAuthor(authorString: string): EpubAuthor | null {
+    if (Strings.isBlank(authorString)) {
+      return null;
+    }
+    const spacePos: number = authorString.lastIndexOf(' ');
+    if (spacePos < 0) {
+      return new EpubAuthor('', authorString);
+    }
+    return new EpubAuthor(authorString.substring(0, spacePos), authorString.substring(spacePos + 1));
+  }
+
+  /** [转写] epublib Metadata.getFirstTitle()（Metadata.java:138-148）：第一个 isNotBlank 的 title，不 trim。 */
+  private static firstTitleOf(metadata: EpubMetadata): string {
+    for (let i: number = 0; i < metadata.titles.length; i++) {
+      if (Strings.isNotBlank(metadata.titles[i])) {
+        return metadata.titles[i];
+      }
+    }
+    return '';
+  }
+
+  /**
+   * [转写] upBookInfo 的 metadata.authors[0].toString().replace("^, |, $".toRegex(), "")（EpubFile.kt:281-284）：
+   * 只吃一个前/后 ", "，内部 ", " 保留（", " 会整体剥成空串）。
+   */
+  private static authorOf(metadata: EpubMetadata): string {
+    return metadata.authors[0].toString().replace(/^, |, $/g, '');
   }
 
   async parseChapters(book: Book): Promise<BookChapter[]> {
@@ -311,15 +501,15 @@ export class EpubBookParser implements BookParser {
     return '';
   }
 
-  /** 读取 OPF 里的作者（dc:creator），失败返回空串 */
+  /** 读取 OPF 里的作者（dc:creator 首个的 Author.toString()，与 upBookInfo 同格式），无作者或失败返回空串 */
   async readAuthor(book: Book): Promise<string> {
     try {
       const dir: string = await this.ensureExtracted(book);
-      const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
-      if (opfRel.length === 0) {
+      const metadata: EpubMetadata = EpubBookParser.readMetadata(dir);
+      if (metadata.authors.length === 0) {
         return '';
       }
-      return EpubBookParser.parseOpf(dir + '/' + opfRel).author;
+      return EpubBookParser.authorOf(metadata);
     } catch (err) {
       return '';
     }
@@ -493,7 +683,6 @@ export class EpubBookParser implements BookParser {
 
   private static parseOpf(opfPath: string): OpfDocument {
     const opf = new OpfDocument();
-    let author: string = '';
     const sink = new XmlSink();
     sink.onTag = (name: string, attrs: Map<string, string>): void => {
       if (name === 'item') {
@@ -535,13 +724,7 @@ export class EpubBookParser implements BookParser {
         }
       }
     };
-    sink.onText = (text: string): void => {
-      if (sink.tagName === 'creator') {
-        author += text;
-      }
-    };
     EpubBookParser.walkXml(opfPath, sink);
-    opf.author = author.trim();
     // meta 指向的 id 优先于 properties 标记
     if (opf.coverId.length > 0) {
       const coverItem = opf.manifest.get(opf.coverId);
