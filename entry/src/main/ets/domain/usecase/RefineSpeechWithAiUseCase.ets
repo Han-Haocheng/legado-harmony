@@ -205,7 +205,8 @@ export class RefineSpeechWithAiUseCase {
         break;
       }
     }
-    const status: string = needsPartial ? SpeechAnalysisStatus.Partial : SpeechAnalysisStatus.Success;
+    const status: SpeechAnalysisStatus = needsPartial
+      ? SpeechAnalysisStatus.Partial : SpeechAnalysisStatus.Success;
     const analysis: ChapterSpeechAnalysis = RefineSpeechWithAiUseCase.copyAnalysis(analysisResult.analysis,
       status, '', now);
     await this.chapterSpeechGateway.saveAnalysis(analysis, refined);
@@ -643,8 +644,8 @@ export class RefineSpeechWithAiUseCase {
     return copy;
   }
 
-  private static copyAnalysis(analysis: ChapterSpeechAnalysis, status: string, error: string,
-    now: number): ChapterSpeechAnalysis {
+  private static copyAnalysis(analysis: ChapterSpeechAnalysis, status: SpeechAnalysisStatus,
+    error: string, now: number): ChapterSpeechAnalysis {
     const copy: ChapterSpeechAnalysis = new ChapterSpeechAnalysis();
     copy.id = analysis.id;
     copy.bookUrl = analysis.bookUrl;

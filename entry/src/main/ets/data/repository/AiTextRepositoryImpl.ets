@@ -8,9 +8,12 @@ import {
   AiGenerateResponse,
   AiProtocol,
   AiProviderConfig,
-  AiStreamEvent
+  AiStreamEvent as ModelStreamEvent
 } from '../../domain/model/AiModels';
-import { AiStreamListener, AiTextGateway } from '../../domain/gateway/AiTextGateway';
+import {
+  AiStreamEvent as GatewayStreamEvent, AiStreamEventContent, AiStreamEventReasoning,
+  AiStreamEventToolCallDelta, AiStreamListener, AiTextGateway
+} from '../../domain/gateway/AiTextGateway';
 
 /**
  * AI 文本生成仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiTextRepositoryImpl.kt`（50 行）。
@@ -43,10 +46,23 @@ export class AiTextRepositoryImpl implements AiTextGateway {
   async generateStream(request: AiGenerateRequest, listener: AiStreamListener): Promise<void> {
     AiTextRepositoryImpl.assertTextModel(request);
     await this.registry.handlerFor(request.model.provider.protocol)
-      .stream(request, (event: AiStreamEvent): void => {
-        listener.onEvent(event);
+      .stream(request, (event: ModelStreamEvent): void => {
+        // 两套同名事件：domain/model 是 handler 的生产类型，domain/gateway 是网关的消费类型
+        listener.onEvent(AiTextRepositoryImpl.toGatewayEvent(event));
       });
     listener.onComplete();
+  }
+
+  /** 生产事件 → 网关事件（字段一一对应，纯搬运） */
+  private static toGatewayEvent(event: ModelStreamEvent): GatewayStreamEvent {
+    if (event.kind === 'content') {
+      return new AiStreamEventContent(event.text);
+    }
+    if (event.kind === 'reasoning') {
+      return new AiStreamEventReasoning(event.text);
+    }
+    return new AiStreamEventToolCallDelta(event.toolCallId, event.toolIndex, event.toolName,
+      event.argumentsDelta, event.rawType);
   }
 
   /** 上游 override suspend fun fetchModels(provider): Result<List<AiAvailableModel>> */

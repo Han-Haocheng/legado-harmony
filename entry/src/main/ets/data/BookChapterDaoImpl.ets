@@ -1,4 +1,5 @@
 import { relationalStore } from '@kit.ArkData';
+import { AppDatabase } from './AppDatabase';
 import { BookChapter } from './entities/BookChapter';
 import { BookChapterDao } from './dao/BookChapterDao';
 import { Logger } from '../utils/AppLog';
@@ -37,14 +38,19 @@ export class BookChapterDaoImpl implements BookChapterDao {
     this.store = store;
   }
 
+  /**
+   * 整本目录覆盖写放在一个事务里。
+   *
+   * 用 AppDatabase.withTransaction 而不是本方法自己 beginTransaction：外层（导入/补目录）会把这
+   * 一次覆盖写和「书的统计列更新」包成同一个事务，自开事务撞上外层会抛「已在事务中」。
+   * withTransaction 在已有事务时直接复用，不自开自合并。
+   */
   async insert(bookUrl: string, chapters: BookChapter[]): Promise<void> {
-    let txId: number = 0;
     try {
-      this.store.beginTransaction();
-      txId = 1;
-      await this.store.executeSql(SQL_DELETE_BY_BOOK, [bookUrl]);
-      for (const chapter of chapters) {
-        await this.store.executeSql(SQL_INSERT, [
+      await AppDatabase.withTransaction(async (): Promise<void> => {
+        await this.store.executeSql(SQL_DELETE_BY_BOOK, [bookUrl]);
+        for (const chapter of chapters) {
+          await this.store.executeSql(SQL_INSERT, [
           bookUrl,
           chapter.index,
           chapter.title,
@@ -63,12 +69,11 @@ export class BookChapterDaoImpl implements BookChapterDao {
           chapter.startFragmentId,
           chapter.endFragmentId,
           chapter.variable,
-          chapter.reviewImg
-        ]);
-      }
-      this.store.commit();
+            chapter.reviewImg
+          ]);
+        }
+      });
     } catch (err) {
-      this.rollbackQuietly();
       Logger.error('BookChapterDaoImpl.insert failed: ' + (err as Error).message);
       throw err as Error;
     }
@@ -156,15 +161,6 @@ export class BookChapterDaoImpl implements BookChapterDao {
     } catch (err) {
       Logger.error('BookChapterDaoImpl.getChapterCacheInfoList failed: ' + (err as Error).message);
       throw err as Error;
-    }
-  }
-
-  /** 事务回滚失败只记日志，不覆盖原始异常 */
-  private rollbackQuietly(): void {
-    try {
-      this.store.rollBack();
-    } catch (rollbackErr) {
-      Logger.error('BookChapterDaoImpl rollback failed: ' + (rollbackErr as Error).message);
     }
   }
 

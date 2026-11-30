@@ -85,6 +85,11 @@ export class AppLocaleRepository implements AppLocaleGateway {
     }
   }
 
+  /** 网关成员：配置变化订阅（替代上游语言 Flow 的 collect）；返回退订函数 */
+  subscribe(listener: () => void): () => void {
+    return AppConfigStore.subscribe(listener);
+  }
+
   private publish(language: string): void {
     const normalized: string = normalizeLanguage(language);
     if (this.languageValue !== normalized) {

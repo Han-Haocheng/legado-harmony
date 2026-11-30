@@ -344,6 +344,11 @@ export class AppDatabase {
   /**
    * 事务入口：把一段多行写入包成原子操作。
    *
+   * 与同步导入通道的关系（重要）：`service/localBook/import/BookStoreRdb.runInTransaction` 自带一套
+   * **同步**事务与 txDepth 计数（executeSync/querySqlSync 路径，导入 200 本一块）。两个入口各数各的深度，
+   * 所以**不能交叉嵌套**：若在 BookStoreRdb 的块事务里调本方法，本方法看到 transactionDepth=0 会再 begin，
+   * 直接抛「已在事务中」。当前调用链不交叉（同步导入整块在 await 之前跑完），新增调用时须保持这个前提。
+   *
    * 为什么需要：产品此前没有事务入口，导入、自动分组、分组重算、朗读声音表、批量替换规则这 13 处
    * 多行写入路径都是「逐条 executeSql 直接提交」——中途抛错会留下已提交的部分行，库进入半更新状态。
    *
