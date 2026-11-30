@@ -1,6 +1,7 @@
 import { AiArtifact } from '../../data/entities/AiArtifact';
 import { AiArtifactGateway } from '../../domain/gateway/AiArtifactGateway';
 import {
+  AiGenerationParams,
   AiGenerateRequest,
   AiMessage,
   AiMessageRole,
@@ -159,7 +160,8 @@ export class CleanSelectedTextUseCase {
       return cached.output;
     }
     const responseText: string = await this.aiToolAwareGenerationUseCase.generate(
-      CleanSelectedTextUseCase.request(preset, prompt, input, bookUrl, chapterIndex, chapterTitle));
+      CleanSelectedTextUseCase.request(preset, prompt, input, bookUrl, chapterIndex, chapterTitle,
+        reasoningLevel));
     const replacement: string = parseCleanReplacement(responseText);
     await this.saveArtifact(bookUrl, chapterIndex, contentHash, promptHash, preset, replacement);
     return replacement;
@@ -187,7 +189,8 @@ export class CleanSelectedTextUseCase {
     let rawText: string = '';
     let reasoning: string = '';
     await this.aiToolAwareGenerationUseCase.generateStream(
-      CleanSelectedTextUseCase.request(preset, prompt, input, bookUrl, chapterIndex, chapterTitle),
+      CleanSelectedTextUseCase.request(preset, prompt, input, bookUrl, chapterIndex, chapterTitle,
+        reasoningLevel),
       (event: AiStreamEvent) => {
         if (event.kind === 'content') {
           rawText += event.text;
@@ -256,13 +259,19 @@ export class CleanSelectedTextUseCase {
   }
 
   private static request(preset: AiTaskPresetConfig, prompt: string, input: string, bookUrl: string,
-    chapterIndex: number, chapterTitle: string): AiGenerateRequest {
+    chapterIndex: number, chapterTitle: string, reasoningLevel: string): AiGenerateRequest {
     const messages: AiMessage[] = [
       new AiMessage(AiMessageRole.SYSTEM, prompt),
       new AiMessage(AiMessageRole.USER, input),
     ];
-    // TODO(接入): 上游 params.copy(maxOutputTokens=..., reasoningLevel=...) 未生效，见文件头 TODO 2。
-    return new AiGenerateRequest(preset.model, messages, preset.params, [],
+    // 上游 preset.params.copy(maxOutputTokens = min(现值, 1200) ?: 1200, reasoningLevel = ...)
+    const clampedMax: number = preset.params.maxOutputTokens === null
+      ? CleanSelectedTextUseCase.MAX_OUTPUT_TOKENS
+      : Math.min(preset.params.maxOutputTokens, CleanSelectedTextUseCase.MAX_OUTPUT_TOKENS);
+    const params: AiGenerationParams = preset.params.withMaxOutputTokens(clampedMax)
+      .withReasoningLevel(reasoningLevel === AiReasoningLevel.AUTO
+        ? preset.params.reasoningLevel : reasoningLevel);
+    return new AiGenerateRequest(preset.model, messages, params, [],
       new AiToolContext(bookUrl, null, chapterIndex, chapterTitle), null, null);
   }
 

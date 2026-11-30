@@ -3,6 +3,7 @@ import { BookChapter } from '../../data/entities/BookChapter';
 import { TranslationCache } from '../../data/entities/TranslationCache';
 import { ContentChunker, TextChunk } from '../model/ContentChunker';
 import {
+  AiGenerationParams,
   AiGenerateRequest,
   AiHttpException,
   AiMessage,
@@ -13,7 +14,10 @@ import {
   AiTaskType,
 } from '../model/AiModels';
 import { DictPair } from '../model/TranslationModels';
-import { PartialChunkTranslation } from '../model/PartialTranslationAssembler';
+import { PartialTranslationAssembler, PartialChunkTranslation } from '../model/PartialTranslationAssembler';
+import { TranslationResultPreviewParser } from '../model/TranslationResultPreviewParser';
+import { TranslationDictionaryPolicy } from '../model/TranslationDictionaryPolicy';
+import { GoogleTranslateClient } from '../../data/repository/translation/GoogleTranslateClient';
 import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
 
 /**
@@ -65,36 +69,6 @@ export class RetryReason {
   static readonly EMPTY_RESPONSE: string = 'EMPTY_RESPONSE';
   static readonly PERMANENT_FAILURE: string = 'PERMANENT_FAILURE';
   static readonly UNKNOWN: string = 'UNKNOWN';
-}
-
-export interface PartialTranslationAssemblerPort {
-  /** 上游 PartialTranslationAssembler.assemble(chunks, translatedMap, partialChunk?) */
-  assemble(chunks: TextChunk[], translatedMap: Map<number, string>,
-    partialChunk: PartialChunkTranslation | null): string;
-}
-
-export interface TranslationDictionaryPolicyPort {
-  normalizeOriginal(value: string): string;
-
-  isValidNewOriginal(value: string): boolean;
-
-  selectRelevantPairs(all: DictPair[], content: string): DictPair[];
-}
-
-export interface TranslationPreviewParserPort {
-  /** 上游 TranslationResultPreviewParser.feed(text)：返回可展示的预览片段 */
-  feed(text: string): string[];
-
-  /** 上游 finish()：冲刷尾部预览 */
-  finish(): string[];
-}
-
-export interface TranslationPreviewParserFactoryPort {
-  create(): TranslationPreviewParserPort;
-}
-
-export interface GoogleTranslatePort {
-  translate(text: string, targetLanguage: string): Promise<string>;
 }
 
 export class DictionaryBundle {
@@ -199,26 +173,19 @@ export class TranslateChapterUseCase {
   private readonly dictionaryGateway: DictionaryGateway;
   private readonly aiProfileGateway: AiProfileGateway;
   private readonly translationSettingsGateway: TranslationSettingsGatewayPort;
-  private readonly googleTranslate: GoogleTranslatePort;
-  private readonly assembler: PartialTranslationAssemblerPort;
-  private readonly dictionaryPolicy: TranslationDictionaryPolicyPort;
-  private readonly previewParserFactory: TranslationPreviewParserFactoryPort;
+  private readonly googleTranslate: GoogleTranslateClient;
   private readonly bookContent: BookContentReadPort;
 
   constructor(aiTextGateway: AiTextStreamPort, translationCacheGateway: TranslationCacheGateway,
     dictionaryGateway: DictionaryGateway, aiProfileGateway: AiProfileGateway,
-    translationSettingsGateway: TranslationSettingsGatewayPort, googleTranslate: GoogleTranslatePort,
-    assembler: PartialTranslationAssemblerPort, dictionaryPolicy: TranslationDictionaryPolicyPort,
-    previewParserFactory: TranslationPreviewParserFactoryPort, bookContent: BookContentReadPort) {
+    translationSettingsGateway: TranslationSettingsGatewayPort, googleTranslate: GoogleTranslateClient,
+    bookContent: BookContentReadPort) {
     this.aiTextGateway = aiTextGateway;
     this.translationCacheGateway = translationCacheGateway;
     this.dictionaryGateway = dictionaryGateway;
     this.aiProfileGateway = aiProfileGateway;
     this.translationSettingsGateway = translationSettingsGateway;
     this.googleTranslate = googleTranslate;
-    this.assembler = assembler;
-    this.dictionaryPolicy = dictionaryPolicy;
-    this.previewParserFactory = previewParserFactory;
     this.bookContent = bookContent;
   }
 
@@ -273,7 +240,7 @@ export class TranslateChapterUseCase {
     }
 
     if (translatedChunks.size > 0) {
-      const mixedContent: string = this.assembler.assemble(chunks, translatedChunks, null);
+      const mixedContent: string = PartialTranslationAssembler.assemble(chunks, translatedChunks, null);
       onProgress(new TranslationProgress(translatedChunks.size, chunks.length, mixedContent,
         TranslateChapterUseCase.keysOf(translatedChunks)));
     }
@@ -290,7 +257,7 @@ export class TranslateChapterUseCase {
     const sortedPending: TextChunk[] = TranslateChapterUseCase.sortedByIndex(pendingChunks);
     for (const chunk of sortedPending) {
       const publishWithoutPartial = (): void => {
-        const mixed: string = this.assembler.assemble(chunks, translatedChunks, null);
+        const mixed: string = PartialTranslationAssembler.assemble(chunks, translatedChunks, null);
         onProgress(new TranslationProgress(translatedChunks.size, chunks.length, mixed,
           TranslateChapterUseCase.keysOf(translatedChunks)));
       };
@@ -298,7 +265,7 @@ export class TranslateChapterUseCase {
       try {
         translated = await this.translateAndCacheChunk(chunk, book, bookChapter, targetLanguage, contentHash,
           provider, preset, settings.retryCount, (preview: string): void => {
-            const mixed: string = this.assembler.assemble(chunks, translatedChunks,
+            const mixed: string = PartialTranslationAssembler.assemble(chunks, translatedChunks,
               new PartialChunkTranslation(chunk.index, preview));
             onProgress(new TranslationProgress(translatedChunks.size, chunks.length, mixed,
               TranslateChapterUseCase.keysOf(translatedChunks)));
@@ -375,7 +342,7 @@ export class TranslateChapterUseCase {
           const bundle: DictionaryBundle = await this.dictionaryGateway.getBookDictionaries(book);
           const allDictionaries: DictPair[] = bundle.pairs;
           return await this.translateWithAiGateway(chunk.content, targetLanguage, preset, allDictionaries,
-            this.dictionaryPolicy.selectRelevantPairs(allDictionaries, chunk.content), lastRetryReason,
+            TranslationDictionaryPolicy.selectRelevantPairs(allDictionaries, chunk.content), lastRetryReason,
             onPreviewSnapshot, onThinkingChanged);
         }
         throw new Error('Unknown translation provider: ' + provider);
@@ -406,14 +373,21 @@ export class TranslateChapterUseCase {
     const retryInstruction: string = TranslateChapterUseCase.buildRetryInstruction(retryReason);
     const systemPrompt: string = TranslateChapterUseCase.buildSystemPrompt(preset.promptTemplate, targetLanguage,
       dictionaryInstruction, retryInstruction, TranslationConstants.OUTPUT_FORMAT);
-    // TODO(接入): 上游 preset.params.copy(temperature = ... 默认 0.7) 未生效（AiGenerationParams 无 copy），
-    // 这里直接传 preset.params；params 补 copy 后回填。
+    // 上游 preset.params.copy(temperature = params.temperature ?: model.defaultParams.temperature ?: 0.7)
+    let temperature: number | null = preset.params.temperature;
+    if (temperature === null) {
+      temperature = preset.model.defaultParams === null ? null : preset.model.defaultParams.temperature;
+    }
+    if (temperature === null) {
+      temperature = TranslationConstants.DEFAULT_TEMPERATURE;
+    }
+    const params: AiGenerationParams = preset.params.withTemperature(temperature);
     const request: AiGenerateRequest = new AiGenerateRequest(preset.model,
       [new AiMessage(AiMessageRole.SYSTEM, systemPrompt),
         new AiMessage(AiMessageRole.USER, 'Translate the following text:\n\n' + text)],
-      preset.params, [], null, null, null);
+      params, [], null, null, null);
     let rawContent: string = '';
-    const previewParser: TranslationPreviewParserPort = this.previewParserFactory.create();
+    const previewParser: TranslationResultPreviewParser = new TranslationResultPreviewParser();
     try {
       await this.aiTextGateway.generateStream(request, (event: AiStreamEvent) => {
         if (event.kind === 'reasoning') {

@@ -7,11 +7,14 @@
  * 形态差异：object -> 导出函数；Kotlin 的 `take(32)`（取十六进制前 32 位）-> substring(0, 32)；
  * 分隔符沿用上游的 \u0000 / \u0001 / \u0002（本端写作 String.fromCharCode(0/1/2)，避免不可见字符进源码）。
  *
- * TODO(依赖 ReadAloudSpeechModels)：解析入参类型 CanonicalSpeechParagraph / SpeakerCharacter 尚未落地，
- * import 指向本轮还未写的文件；等它随 ReadAloudSpeechModels.ets 一起落地即可编译。
+ * 类型来源（上游 ReadAloudSpeechModels.kt 的两个 data class）：
+ *  - CanonicalSpeechParagraph：产品侧已在 model/audio/ReadAloudTypes.ets L241 落地（字段同名同序）；
+ *  - SpeakerCharacter：目前落在 domain/usecase/ResolveLocalSpeakersUseCase.ets L63（字段同名同序），
+ *    属借用位置，口径是把领域模型挪回 domain/model/readaloud 后再改 import（记为技术债，不是我这份文件该定的）。
  */
 import { sha256Hex } from './SpeechHash';
-import { CanonicalSpeechParagraph, SpeakerCharacter } from './ReadAloudSpeechModels';
+import { CanonicalSpeechParagraph } from '../../../model/audio/ReadAloudTypes';
+import { SpeakerCharacter } from '../../usecase/ResolveLocalSpeakersUseCase';
 
 const NUL: string = String.fromCharCode(0);
 const SOH: string = String.fromCharCode(1);

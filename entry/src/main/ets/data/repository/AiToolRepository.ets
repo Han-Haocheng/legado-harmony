@@ -521,7 +521,8 @@ export class AiToolRepository implements AiToolGateway {
     artifact.contentHash = contentHash;
     artifact.promptHash = promptHash;
     artifact.modelProfileId = 'tool';
-    artifact.status = AiArtifact.STATUS_SUCCESS;
+    // 上游 AiArtifact.STATUS_SUCCESS = 2（常量未在产品实体导出，按上游值落库）
+    artifact.status = 2;
     artifact.output = output;
     artifact.createdAt = now;
     artifact.updatedAt = now;
@@ -562,15 +563,18 @@ export class AiToolRepository implements AiToolGateway {
     profile.role = AiToolRepository.argString(args, 'role')
       ?? (existing !== null ? existing.role : '');
     profile.voiceGender = AiToolRepository.argString(args, 'voiceGender')
-      ?? (existing !== null ? existing.voiceGender : BookCharacterProfile.VOICE_GENDER_UNKNOWN);
+      // TODO：上游 BookCharacterProfile.VOICE_GENDER_UNKNOWN 常量产品未导出，用其值 "unknown"
+      ?? (existing !== null ? existing.voiceGender : 'unknown');
     profile.voiceAgeBand = AiToolRepository.argString(args, 'voiceAgeBand')
-      ?? (existing !== null ? existing.voiceAgeBand : BookCharacterProfile.VOICE_AGE_UNKNOWN);
+      // TODO：上游 VOICE_AGE_UNKNOWN 常量未导出，用其值 "unknown"
+      ?? (existing !== null ? existing.voiceAgeBand : 'unknown');
     profile.personality = AiToolRepository.argString(args, 'personality')
       ?? (existing !== null ? existing.personality : '');
     profile.summary = AiToolRepository.argString(args, 'summary')
       ?? (existing !== null ? existing.summary : '');
-    profile.status = existing !== null ? existing.status : BookCharacterProfile.STATUS_ACTIVE;
-    profile.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    // TODO：上游 STATUS_ACTIVE 常量未导出，用默认值 1（产品实体 status 默认即 1）
+    profile.status = existing !== null ? existing.status : 1;
+    profile.source = AiToolRepository.argString(args, 'source') ?? 'ai'; // 上游 BookCharacterProfile.SOURCE_AI = "ai"
     profile.confidence = AiToolRepository.argFloat(args, 'confidence', existing !== null ? existing.confidence : 0.8);
     profile.createdAt = existing !== null ? existing.createdAt : now;
     profile.updatedAt = now;
@@ -605,7 +609,7 @@ export class AiToolRepository implements AiToolGateway {
     event.importance = AiToolRepository.argInt(args, 'importance', 0);
     event.sourceTextHash = AiToolRepository.argString(args, 'sourceTextHash');
     event.evidenceJson = AiToolRepository.argString(args, 'evidenceJson') ?? '[]';
-    event.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    event.source = AiToolRepository.argString(args, 'source') ?? 'ai'; // 上游 BookCharacterProfile.SOURCE_AI = "ai"
     event.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
     event.createdAt = now;
     event.updatedAt = now;
@@ -653,8 +657,8 @@ export class AiToolRepository implements AiToolGateway {
     relation.attitude = AiToolRepository.argString(args, 'attitude') ?? '';
     relation.evidenceJson = AiToolRepository.argString(args, 'evidenceJson') ?? '[]';
     relation.chapterIndex = AiToolRepository.toIntOrNullArg(args, 'chapterIndex');
-    relation.status = AiToolRepository.argInt(args, 'status', BookCharacterProfile.STATUS_ACTIVE);
-    relation.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    relation.status = AiToolRepository.argInt(args, 'status', 1);
+    relation.source = AiToolRepository.argString(args, 'source') ?? 'ai'; // 上游 BookCharacterProfile.SOURCE_AI = "ai"
     relation.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
     relation.createdAt = now;
     relation.updatedAt = now;
@@ -689,7 +693,7 @@ export class AiToolRepository implements AiToolGateway {
     entry.scopeStartChapter = AiToolRepository.toIntOrNullArg(args, 'scopeStartChapter');
     entry.scopeEndChapter = AiToolRepository.toIntOrNullArg(args, 'scopeEndChapter');
     entry.priority = AiToolRepository.argInt(args, 'priority', 0);
-    entry.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    entry.source = AiToolRepository.argString(args, 'source') ?? 'ai'; // 上游 BookCharacterProfile.SOURCE_AI = "ai"
     entry.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
     entry.evidenceJson = AiToolRepository.argString(args, 'evidenceJson') ?? '[]';
     entry.createdAt = now;
@@ -726,7 +730,7 @@ export class AiToolRepository implements AiToolGateway {
     node.startChapterIndex = AiToolRepository.toIntOrNullArg(args, 'startChapterIndex');
     node.endChapterIndex = AiToolRepository.toIntOrNullArg(args, 'endChapterIndex');
     node.order = AiToolRepository.argInt(args, 'order', 0);
-    node.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    node.source = AiToolRepository.argString(args, 'source') ?? 'ai'; // 上游 BookCharacterProfile.SOURCE_AI = "ai"
     node.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
     node.createdAt = now;
     node.updatedAt = now;

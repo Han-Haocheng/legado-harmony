@@ -1,6 +1,7 @@
 import { AiArtifact } from '../../data/entities/AiArtifact';
 import { AiArtifactGateway } from '../../domain/gateway/AiArtifactGateway';
 import {
+  AiGenerationParams,
   AiGenerateRequest,
   AiMessage,
   AiMessageRole,
@@ -285,14 +286,14 @@ export class GenerateChapterSummaryUseCase {
   private async generate(preset: AiTaskPresetConfig, userContent: string, toolContext: AiToolContext,
     reasoningLevel: string): Promise<string> {
     return this.aiToolAwareGenerationUseCase.generate(GenerateChapterSummaryUseCase.request(
-      preset, userContent, toolContext));
+      preset, userContent, toolContext, reasoningLevel));
   }
 
   private async collectGenerateStream(preset: AiTaskPresetConfig, userContent: string,
     toolContext: AiToolContext, reasoningLevel: string,
     onChunk: (event: SummaryStreamEvent, text: string) => void): Promise<void> {
     await this.aiToolAwareGenerationUseCase.generateStream(
-      GenerateChapterSummaryUseCase.request(preset, userContent, toolContext),
+      GenerateChapterSummaryUseCase.request(preset, userContent, toolContext, reasoningLevel),
       (event: AiStreamEvent) => {
         if (event.kind === 'content') {
           onChunk(SummaryStreamEvent.content(event.text), event.text);
@@ -303,14 +304,16 @@ export class GenerateChapterSummaryUseCase {
       });
   }
 
-  private static request(preset: AiTaskPresetConfig, userContent: string,
-    toolContext: AiToolContext): AiGenerateRequest {
+  private static request(preset: AiTaskPresetConfig, userContent: string, toolContext: AiToolContext,
+    reasoningLevel: string): AiGenerateRequest {
     const messages: AiMessage[] = [
       new AiMessage(AiMessageRole.SYSTEM, preset.promptTemplate),
       new AiMessage(AiMessageRole.USER, userContent),
     ];
-    // TODO(接入): 上游 params.copy(reasoningLevel=...) 未生效，见文件头 TODO 4。
-    return new AiGenerateRequest(preset.model, messages, preset.params, [], toolContext, null, null);
+    // 上游 preset.params.copy(reasoningLevel = ...)：AUTO 表示沿用预设里的级别。
+    const params: AiGenerationParams = preset.params.withReasoningLevel(
+      reasoningLevel === AiReasoningLevel.AUTO ? preset.params.reasoningLevel : reasoningLevel);
+    return new AiGenerateRequest(preset.model, messages, params, [], toolContext, null, null);
   }
 
   private static toToolContext(book: Book, bookChapter: BookChapter): AiToolContext {
