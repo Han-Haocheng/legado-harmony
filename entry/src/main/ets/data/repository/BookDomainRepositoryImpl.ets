@@ -10,25 +10,9 @@ import { BookDomainRepository } from '../../domain/repository/BookDomainReposito
  * 书籍域聚合（缓存/删除/分组装配）。上游：`app/src/main/java/io/legado/app/data/repository/BookDomainRepositoryImpl.kt`（73 行）。
  *
  * 1:1 口径：方法名/参数顺序一致；上游 vararg update/delete → 本端数组参数（产品 BookDao 即数组签名）。
- * TODO(依赖缺口)：缺 `domain/repository/BookDomainRepository.ets`（上游 domain/repository/BookDomainRepository.kt），
- *   本类暂以同名接口声明放在本文件下方并由本类实现，等公共接口文件落地后改为 import（类型签名一致）。
+ * 端口接口已归位到 domain/repository/BookDomainRepository.ets（本文件只实现，不再内联声明）。
  * `Book.isLocal` 用产品实体已有方法（data/entities/Book.ets 的 isLocal()，对应上游 Book.isLocal）。
  */
-export interface BookDomainRepository {
-  getCacheableBooks(bookUrls: string[]): Promise<CacheableBook[]>;
-
-  getDeletableBooks(bookUrls: string[]): Promise<DeletableBook[]>;
-
-  getBookGroupAssignments(bookUrls: string[]): Promise<BookGroupAssignment[]>;
-
-  updateBookGroups(assignments: BookGroupAssignment[]): Promise<void>;
-
-  removeGroupFromBooks(groupId: number): Promise<void>;
-
-  deleteBooks(bookUrls: string[]): Promise<void>;
-
-  deleteChaptersByBook(bookUrl: string): Promise<void>;
-}
 
 export class BookDomainRepositoryImpl implements BookDomainRepository {
   private readonly bookDao: BookDao;

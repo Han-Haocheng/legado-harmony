@@ -8,12 +8,12 @@
  * 异常：MangaLocalEngineUnavailableException 由同期落地的 engine/MangaLocalEngine.ets 提供（上游 engine/MangaLocalEngine.kt L47），
  * 本文件直接 import 并抛出它——不复制第二份定义。
  */
-import { MangaOcrModelGateway } from '../../../domain/gateway/MangaOcrModelGateway';
-import { MangaInpaintModelGateway } from '../../../domain/gateway/MangaInpaintModelGateway';
-import { MangaVisionModelGateway } from '../../../domain/gateway/MangaVisionModelGateway';
-import { MangaLocalOcrEngine, MangaOcrModelPhase, MangaOcrModelState } from '../../../domain/model/manga/MangaOcrEngine';
-import { MangaInpaintEngine, MangaInpaintModelState } from '../../../domain/model/manga/MangaInpaintEngine';
-import { MangaVisionModelState } from '../../../domain/model/manga/MangaVisionModelState';
+import { MangaOcrModelGateway } from '../../../../domain/gateway/MangaOcrModelGateway';
+import { MangaInpaintModelGateway } from '../../../../domain/gateway/MangaInpaintModelGateway';
+import { MangaVisionModelGateway } from '../../../../domain/gateway/MangaVisionModelGateway';
+import { MangaLocalOcrEngine, MangaOcrModelPhase, MangaOcrModelState } from '../../../../domain/model/manga/MangaOcrEngine';
+import { MangaInpaintEngine, MangaInpaintModelState } from '../../../../domain/model/manga/MangaInpaintEngine';
+import { MangaVisionModelState } from '../../../../domain/model/manga/MangaVisionModelState';
 import { MangaLocalEngineUnavailableException } from './MangaLocalEngine';
 
 export class UnavailableMangaOcrModelGateway implements MangaOcrModelGateway {

@@ -6,7 +6,7 @@
  * `engine.downloadable` / `engine.sourceLanguages` -> MangaOcrEngine.ets 的导出函数
  * mangaLocalOcrEngineDownloadable / mangaLocalOcrEngineSourceLanguages（枚举挂不了成员，产品既定形态）。
  */
-import { MangaLocalOcrEngine, mangaLocalOcrEngineDownloadable, mangaLocalOcrEngineSourceLanguages } from '../../../domain/model/manga/MangaOcrEngine';
+import { MangaLocalOcrEngine, mangaLocalOcrEngineDownloadable, mangaLocalOcrEngineSourceLanguages } from '../../../../domain/model/manga/MangaOcrEngine';
 
 /** 一个钉死版本的权重文件（上游 internal data class MangaOcrModelFile）。 */
 export class MangaOcrModelFile {

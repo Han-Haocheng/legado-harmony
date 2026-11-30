@@ -15,47 +15,12 @@
  *  - ReadAloudContentSplitMode 由 help/config/settings/SettingsEnums.ets 提供（常量类 + fromStorage），不重复落。
  */
 import { ReadAloudContentSplitMode } from '../../../help/config/settings/SettingsEnums';
+import { ContentSplitPolicy, ReadAloudSplitUnit } from '../../../model/audio/ReadAloudTypes';
+// 单一实现：ContentSplitPolicy / ReadAloudSplitUnit 由 model/audio/ReadAloudTypes.ets 承载（上游同一文件），
+// 本文件不再声明第二份——两份同名实现会出现「一份改了另一份没改」的静默分叉。
+// 注意：上游 Companion.SentenceLevel 在产品侧是 ContentSplitPolicy.sentenceLevel()（小写 s），调用处照此改。
 
-/**
- * 一个朗读划分单元：在章节语义文本中的绝对位置 + 该位置的原始文本。
- * chapterPosition 是模型侧唯一坐标来源，调用方不得用累加偏移推算（按页切分不引入换行符，累加会漂移）。
- */
-export class ReadAloudSplitUnit {
-  readonly text: string;
-  readonly chapterPosition: number;
 
-  constructor(text: string, chapterPosition: number) {
-    this.text = text;
-    this.chapterPosition = chapterPosition;
-  }
-}
-
-/**
- * 内容划分策略：把使用者选择的划分方式固化成切分所需的最小输入。
- * allowRoleSplits 为 false 时表示「一个划分单元内不再按引号/冒号拆成多个片段」。
- */
-export class ContentSplitPolicy {
-  readonly mode: string;
-  /** 上游 Set<Char>，本端用单字符串集合（char 语义等价） */
-  readonly symbols: Set<string>;
-  readonly allowRoleSplits: boolean;
-  /** 设置或缓存失效用的稳定标识，不参与切分计算。 */
-  readonly identifier: string;
-
-  constructor(mode: string, symbols: Set<string>, allowRoleSplits: boolean) {
-    this.mode = mode;
-    this.symbols = symbols;
-    this.allowRoleSplits = allowRoleSplits;
-    const sorted: string[] = Array.from(symbols).sort();
-    this.identifier = mode + ':' + (allowRoleSplits ? '1' : '0') + ':' + sorted.join('');
-  }
-
-  /** 不指定划分方式时的默认策略：按句末标点划分并允许段内角色切分。 */
-  static SentenceLevel(): ContentSplitPolicy {
-    return new ContentSplitPolicy(ReadAloudContentSplitMode.Default,
-      ReadAloudSplitSymbol.sentenceEnds(), true);
-  }
-}
 
 /**
  * 把使用者选择的划分方式与标点集合解析成实际切分策略。

@@ -1,4 +1,4 @@
-import { ReadStyleState } from '../model/settings/ReadStyleState';
+import { ReadStyleState } from '../../help/config/settings/ReadStyleState';
 import { ReadStyleMutation } from './ReadStyleMutation';
 
 /**

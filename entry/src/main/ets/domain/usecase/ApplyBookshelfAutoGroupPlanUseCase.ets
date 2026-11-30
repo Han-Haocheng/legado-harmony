@@ -1,100 +1,23 @@
+import {
+  BookshelfAutoGroupApplyResult,
+  BookshelfAutoGroupIgnoredBook,
+  BookshelfAutoGroupOptions,
+  BookshelfAutoGroupPlan,
+  BookshelfAutoGroupPlanBook,
+  BookshelfAutoGroupPlanGroup,
+} from '../model/BookshelfAutoGroup';
+import { BookshelfAutoGroupGateway } from '../gateway/BookshelfAutoGroupGateway';
+
 /**
  * 上游 domain/usecase/ApplyBookshelfAutoGroupPlanUseCase.kt（60 行）的 1:1 落地。
  *
- * TODO(接入): 上游 domain/model/BookshelfAutoGroup.kt 与 domain/gateway/BookshelfAutoGroupGateway.kt
- * 都未移植；本文件内联本用例用到的 5 个模型投影与一个网关端口（字段逐个对齐）。
+ * 模型与端口用规范定义，不再内联：
+ *  - `domain/model/BookshelfAutoGroup.ets`（Plan / PlanGroup / PlanBook / IgnoredBook / Options / ApplyResult）；
+ *  - `domain/gateway/BookshelfAutoGroupGateway.ets`（loadSource + applyPlan）。
+ *
+ * 形态差异：规范模型是「字段 + 默认值」的类（上游 data class 的等价物），没有位置构造参数，
+ * 本文件用 makeGroup / makePlan 两个私有助手按字段赋值后返回；**对外方法名与签名不变**。
  */
-export class BookshelfAutoGroupPlanBook {
-  bookUrl: string;
-  name: string;
-  author: string;
-  currentGroupNames: string[];
-  reason: string;
-
-  constructor(bookUrl: string, name: string, author: string, currentGroupNames: string[],
-    reason: string) {
-    this.bookUrl = bookUrl;
-    this.name = name;
-    this.author = author;
-    this.currentGroupNames = currentGroupNames;
-    this.reason = reason;
-  }
-}
-
-export class BookshelfAutoGroupPlanGroup {
-  key: string;
-  name: string;
-  description: string;
-  reuseExisting: boolean;
-  books: BookshelfAutoGroupPlanBook[];
-
-  constructor(key: string, name: string, description: string, reuseExisting: boolean,
-    books: BookshelfAutoGroupPlanBook[]) {
-    this.key = key;
-    this.name = name;
-    this.description = description;
-    this.reuseExisting = reuseExisting;
-    this.books = books;
-  }
-}
-
-export class BookshelfAutoGroupIgnoredBook {
-  bookUrl: string;
-  name: string;
-  author: string;
-  reason: string;
-
-  constructor(bookUrl: string, name: string, author: string, reason: string) {
-    this.bookUrl = bookUrl;
-    this.name = name;
-    this.author = author;
-    this.reason = reason;
-  }
-}
-
-export class BookshelfAutoGroupPlan {
-  groups: BookshelfAutoGroupPlanGroup[];
-  ignoredBooks: BookshelfAutoGroupIgnoredBook[];
-
-  constructor(groups: BookshelfAutoGroupPlanGroup[],
-    ignoredBooks: BookshelfAutoGroupIgnoredBook[] = []) {
-    this.groups = groups;
-    this.ignoredBooks = ignoredBooks;
-  }
-}
-
-export class BookshelfAutoGroupOptions {
-  incrementalOnly: boolean;
-  includeBookIntro: boolean;
-  enableDeepThinking: boolean;
-
-  constructor(incrementalOnly: boolean = true, includeBookIntro: boolean = false,
-    enableDeepThinking: boolean = false) {
-    this.incrementalOnly = incrementalOnly;
-    this.includeBookIntro = includeBookIntro;
-    this.enableDeepThinking = enableDeepThinking;
-  }
-}
-
-export class BookshelfAutoGroupApplyResult {
-  createdGroupCount: number;
-  reusedGroupCount: number;
-  updatedBookCount: number;
-  ignoredBookCount: number;
-
-  constructor(createdGroupCount: number, reusedGroupCount: number, updatedBookCount: number,
-    ignoredBookCount: number) {
-    this.createdGroupCount = createdGroupCount;
-    this.reusedGroupCount = reusedGroupCount;
-    this.updatedBookCount = updatedBookCount;
-    this.ignoredBookCount = ignoredBookCount;
-  }
-}
-
-export interface BookshelfAutoGroupGateway {
-  applyPlan(plan: BookshelfAutoGroupPlan, options: BookshelfAutoGroupOptions): Promise<BookshelfAutoGroupApplyResult>;
-}
-
 export class ApplyBookshelfAutoGroupPlanUseCase {
   private static readonly MAX_GROUP_NAME_CHARS: number = 24;
 
@@ -114,9 +37,11 @@ export class ApplyBookshelfAutoGroupPlanUseCase {
   }
 
   /** 组名 trim 后按 24 字截断；同名组合并；同一本书只进第一个组；ignored 去掉已分配的与重复的。 */
-  normalize(plan: BookshelfAutoGroupPlan, existingGroupNames: Set<string> = new Set<string>()): BookshelfAutoGroupPlan {
+  normalize(plan: BookshelfAutoGroupPlan,
+    existingGroupNames: Set<string> = new Set<string>()): BookshelfAutoGroupPlan {
     const assignedBookUrls: Set<string> = new Set<string>();
-    const groupsByName: Map<string, BookshelfAutoGroupPlanGroup> = new Map<string, BookshelfAutoGroupPlanGroup>();
+    const groupsByName: Map<string, BookshelfAutoGroupPlanGroup> =
+      new Map<string, BookshelfAutoGroupPlanGroup>();
     for (const group of plan.groups) {
       const trimmed: string = group.name.trim();
       const name: string = trimmed.length > ApplyBookshelfAutoGroupPlanUseCase.MAX_GROUP_NAME_CHARS
@@ -136,11 +61,11 @@ export class ApplyBookshelfAutoGroupPlanUseCase {
       }
       const existing: BookshelfAutoGroupPlanGroup | undefined = groupsByName.get(name);
       if (existing === undefined) {
-        groupsByName.set(name, new BookshelfAutoGroupPlanGroup(group.key, name, group.description,
-          existingGroupNames.has(name), uniqueBooks));
+        groupsByName.set(name, ApplyBookshelfAutoGroupPlanUseCase.makeGroup(group.key, name,
+          group.description, existingGroupNames.has(name), uniqueBooks));
       } else {
-        groupsByName.set(name, new BookshelfAutoGroupPlanGroup(existing.key, name, existing.description,
-          existingGroupNames.has(name), existing.books.concat(uniqueBooks)));
+        groupsByName.set(name, ApplyBookshelfAutoGroupPlanUseCase.makeGroup(existing.key, name,
+          existing.description, existingGroupNames.has(name), existing.books.concat(uniqueBooks)));
       }
     }
     const ignoredUrls: Set<string> = new Set<string>();
@@ -152,6 +77,26 @@ export class ApplyBookshelfAutoGroupPlanUseCase {
       ignoredUrls.add(book.bookUrl);
       ignoredBooks.push(book);
     }
-    return new BookshelfAutoGroupPlan(Array.from(groupsByName.values()), ignoredBooks);
+    return ApplyBookshelfAutoGroupPlanUseCase.makePlan(Array.from(groupsByName.values()), ignoredBooks);
+  }
+
+  /** 上游 BookshelfAutoGroupPlanGroup(...) 的等价构造（规范模型没有位置构造参数）。 */
+  private static makeGroup(key: string, name: string, description: string, reuseExisting: boolean,
+    books: BookshelfAutoGroupPlanBook[]): BookshelfAutoGroupPlanGroup {
+    const group: BookshelfAutoGroupPlanGroup = new BookshelfAutoGroupPlanGroup();
+    group.key = key;
+    group.name = name;
+    group.description = description;
+    group.reuseExisting = reuseExisting;
+    group.books = books;
+    return group;
+  }
+
+  private static makePlan(groups: BookshelfAutoGroupPlanGroup[],
+    ignoredBooks: BookshelfAutoGroupIgnoredBook[]): BookshelfAutoGroupPlan {
+    const plan: BookshelfAutoGroupPlan = new BookshelfAutoGroupPlan();
+    plan.groups = groups;
+    plan.ignoredBooks = ignoredBooks;
+    return plan;
   }
 }

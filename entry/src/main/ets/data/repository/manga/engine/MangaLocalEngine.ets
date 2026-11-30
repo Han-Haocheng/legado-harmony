@@ -13,10 +13,10 @@
  */
 import { image } from '@kit.ImageKit';
 import { MangaBubbleDetection } from '../translation/MangaBubbleDetection';
-import { MangaInpaintEngine } from '../../../domain/model/manga/MangaInpaintEngine';
-import { MangaLocalOcrEngine } from '../../../domain/model/manga/MangaOcrEngine';
-import { MangaOcrOptions } from '../../../domain/model/manga/MangaOcrOptions';
-import { MangaTranslatedRegion } from '../../../domain/model/manga/MangaTranslation';
+import { MangaInpaintEngine } from '../../../../domain/model/manga/MangaInpaintEngine';
+import { MangaLocalOcrEngine } from '../../../../domain/model/manga/MangaOcrEngine';
+import { MangaOcrOptions } from '../../../../domain/model/manga/MangaOcrOptions';
+import { MangaTranslatedRegion } from '../../../../domain/model/manga/MangaTranslation';
 
 export interface MangaLocalEngine {
   /** 当前产物是否真的内置本地推理；上层据此把不可达的选项降级，而不是让用户停在必然失败的分支上。 */
