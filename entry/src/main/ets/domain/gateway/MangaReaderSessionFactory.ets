@@ -1,11 +1,12 @@
+import { MangaReaderSession } from './MangaReaderSession';
+
 /**
- * MangaReaderSessionFactory —— 上游 domain/gateway/MangaReaderSessionFactory.kt（5 行，1 个方法）。
+ * MangaReaderSessionFactory —— 上游 domain/gateway/MangaReaderSessionFactory.kt（5 行，1 个方法）逐项复刻。
  *
- * TODO(依赖缺失)：上游是 `fun interface`，create() 返回 domain/gateway/MangaReaderSession.kt（14 行）
- * 里的 MangaReaderSession 类型；该类型在产品树还没有对应物，所以本接口暂不声明 create()。
- * 补齐方式：先翻译 MangaReaderSession.ets（连同它引用的 MangaPage 等漫画模型），再把下面这行加回来：
- *   create(): MangaReaderSession;
- * 另：ArkTS 没有 SAM 自动转换（Kotlin 的 fun interface 可直接传 lambda），实现侧需要用对象/类显式满足接口。
+ * 形态差异：上游是 Kotlin 的 `fun interface`（SAM，可直接传 lambda），ArkTS 没有 SAM 自动转换，
+ * 实现侧需要用类/对象显式满足本接口；方法形状（无参、返回会话）不变。
  */
 export interface MangaReaderSessionFactory {
+  /** 上游 fun create(): MangaReaderSession */
+  create(): MangaReaderSession;
 }

@@ -1,0 +1,41 @@
+import { BookExportSettingsGateway } from '../../domain/gateway/BookExportSettingsGateway';
+import { BookExportSettings } from '../../help/config/settings/BookExportSettings';
+import { AppConfigStore } from '../../help/config/AppConfigStore';
+
+/**
+ * 导出设置仓储。上游：`app/src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt`（59 行）。
+ *
+ * 1:1 口径：currentSettings / settings / update 三面与上游一致；上游 Preferences 扩展
+ * `toBookExportSettings()`/`toPrefMap()` 在产品里已是 `BookExportSettings.read(prefs)`（help/config/settings），
+ * 本类只做聚合，不再重复维护 11 个键。
+ *
+ * TODO(依赖缺口)：上游 `AppConfigStore.atomicUpdate(read, toPrefMap, transform)`（一次读改写 + 原子提交）
+ *   尚未转写，update(transform) 先留 TODO；等 atomicUpdate 落地后按
+ *   `read → transform → toPrefMap → 批量写` 接上。
+ * TODO(依赖缺口)：`settings: Flow<BookExportSettings>` 的推送语义 → 本端 getter + subscribe 回调
+ *   （每次读都是最新值；没有 distinctUntilChanged 的去重推送）。
+ */
+export class BookExportSettingsRepository implements BookExportSettingsGateway {
+
+  /** 上游 override val currentSettings: BookExportSettings */
+  get currentSettings(): BookExportSettings {
+    return BookExportSettings.read(AppConfigStore.preferences);
+  }
+
+  /** 上游 override val settings: Flow<BookExportSettings>（本端 getter 现算，见文件头 TODO） */
+  get settings(): BookExportSettings {
+    return this.currentSettings;
+  }
+
+  /** 上游 override suspend fun update(transform: (BookExportSettings) -> BookExportSettings) */
+  async update(transform: (settings: BookExportSettings) => BookExportSettings): Promise<void> {
+    // TODO(依赖缺口)：AppConfigStore.atomicUpdate 尚未转写
+    const next: BookExportSettings = transform(this.currentSettings);
+    throw new Error('BookExportSettingsRepository.update: AppConfigStore.atomicUpdate 未转写');
+  }
+
+  /** 配置变化订阅（替代上游 StateFlow.collect；返回取消订阅函数） */
+  subscribe(listener: () => void): () => void {
+    return AppConfigStore.subscribe(listener);
+  }
+}

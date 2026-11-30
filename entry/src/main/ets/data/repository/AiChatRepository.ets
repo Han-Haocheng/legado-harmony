@@ -4,6 +4,7 @@ import { AiChatConversation } from '../entities/AiChatConversation';
 import { AiChatMessage } from '../entities/AiChatMessage';
 import { BranchCount } from '../entities/BranchCount';
 import { AiMessagePart, AiMessagePartJson } from '../../domain/model/AiMessageParts';
+import { AiChatGateway as DomainAiChatGateway } from '../../domain/gateway/AiChatGateway';
 
 /**
  * 上游 domain/gateway/AiChatGateway.kt 的方法集合（逐方法声明）。
@@ -12,34 +13,7 @@ import { AiMessagePart, AiMessagePartJson } from '../../domain/model/AiMessagePa
  * 数据层只有 AiChatDao。本接口由下面的 AiChatRepository 自身完整实现，不是空端口。
  * 形态差异沿用本端数据层约定：上游 Flow<List<T>> -> Promise<T[]>（一次性取当前快照）。
  */
-export interface AiChatGateway {
-  observeConversations(): Promise<AiChatConversation[]>;
-
-  observeMessages(conversationId: string): Promise<AiChatMessage[]>;
-
-  observeSelectedMessages(conversationId: string): Promise<AiChatMessage[]>;
-
-  getConversation(id: string): Promise<AiChatConversation | null>;
-
-  createConversation(title: string): Promise<AiChatConversation>;
-
-  saveMessage(conversationId: string, role: string, parts: AiMessagePart[],
-    parentMessageId: string | null, thinkingDuration: number): Promise<AiChatMessage>;
-
-  saveRegeneratedMessage(conversationId: string, role: string, parts: AiMessagePart[],
-    parentMessageId: string, thinkingDuration: number): Promise<AiChatMessage>;
-
-  selectBranch(messageId: string): Promise<void>;
-
-  getBranches(parentMessageId: string): Promise<AiChatMessage[]>;
-
-  getBranchCounts(conversationId: string): Promise<Map<string, number>>;
-
-  updateConversationTitle(conversationId: string, title: string): Promise<void>;
-
-  updateReasoningLevel(conversationId: string, reasoningLevel: string): Promise<void>;
-
-  deleteConversation(conversationId: string): Promise<void>;
+export interface AiChatGateway extends DomainAiChatGateway {
 }
 
 /**
