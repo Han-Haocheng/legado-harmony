@@ -188,11 +188,13 @@ export class AiToolRepository implements AiToolGateway {
     if (book === null) return '{"error":"Book not found"}';
     const detail: Map<string, Object> = AiToolRepository.toSummaryMap(book);
     detail.set('bookUrl', book.bookUrl);
-    detail.set('kind', book.kind ?? '');
+    // 上游 Map<String, Any?> 允许 null，GSON 默认不 serializeNulls ⇒ null 值在 JSON 里是「键缺失」。
+    // 这里逐条对齐：可空字段走 putIfNotNull，不写空串。
+    AiToolRepository.putIfNotNull(detail, 'kind', book.kind);
     // TODO(依赖缺口)：上游 book.getDisplayIntro()（BookExtensions）未转写，这里按 customIntro→intro→listIntro 回退
     detail.set('intro', book.customIntro ?? (book.intro ?? (book.listIntro ?? '')));
-    detail.set('remark', book.remark);
-    detail.set('latestChapterTitle', book.latestChapterTitle);
+    AiToolRepository.putIfNotNull(detail, 'remark', book.remark);
+    AiToolRepository.putIfNotNull(detail, 'latestChapterTitle', book.latestChapterTitle);
     detail.set('lastCheckCount', book.lastCheckCount);
     detail.set('canUpdate', book.canUpdate);
     return AiToolRepository.toJson(detail);
@@ -845,7 +847,7 @@ export class AiToolRepository implements AiToolGateway {
     const map: Map<string, Object> = AiToolRepository.toIdentityMap(book);
     map.set('originName', book.originName);
     map.set('currentChapterIndex', book.durChapterIndex);
-    map.set('currentChapterTitle', book.durChapterTitle);
+    AiToolRepository.putIfNotNull(map, 'currentChapterTitle', book.durChapterTitle);
     map.set('totalChapterNum', book.totalChapterNum);
     map.set('wordCount', book.wordCount);
     map.set('lastReadTime', book.durChapterTime);
@@ -910,10 +912,24 @@ export class AiToolRepository implements AiToolGateway {
     ]);
   }
 
-  private static mapOf(entries: Array<[string, Object]>): Map<string, Object> {
+  /**
+   * 上游 mapOf(...)（值类型是 Any?）：GSON 默认不 serializeNulls，null 值在输出 JSON 里表现为「键缺失」，
+   * 所以这里接受可空值并在写入时跳过 null——与上游序列化结果一致，不是把 null 洗成空串。
+   */
+  private static mapOf(entries: Array<[string, Object | null]>): Map<string, Object> {
     const map: Map<string, Object> = new Map<string, Object>();
-    for (const entry of entries) map.set(entry[0], entry[1]);
+    for (const entry of entries) {
+      const value: Object | null = entry[1];
+      if (value !== null) map.set(entry[0], value);
+    }
     return map;
+  }
+
+  /** Map.set 的可空值入口（同 GSON 不 serializeNulls 的语义：null 不写键） */
+  private static putIfNotNull(target: Map<string, Object>, key: string, value: Object | null): void {
+    if (value !== null) {
+      target.set(key, value);
+    }
   }
 
   private static parseArgs(argsJson: string): Record<string, Object> {
@@ -975,8 +991,11 @@ export class AiToolRepository implements AiToolGateway {
     return nameUuidFromString(Date.now().toString() + ':' + Math.random().toString());
   }
 
-  /** GSON.toJson(Map) 的等价：先把 Map 递归转普通对象再 stringify */
-  private static toJson(value: Object): string {
+  /** GSON.toJson(Map) 的等价：先把 Map 递归转普通对象再 stringify（可空入参与 GSON 一致，null → "null"） */
+  private static toJson(value: Object | null): string {
+    if (value === null) {
+      return 'null';
+    }
     return JSON.stringify(AiToolRepository.toPlain(value));
   }
 

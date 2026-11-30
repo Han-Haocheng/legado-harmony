@@ -22,7 +22,8 @@ function mangaTextBoxIntersects(a: MangaTextBox, b: MangaTextBox): boolean {
 }
 
 function mangaTextBoxInset(box: MangaTextBox, dx: number, dy: number): MangaTextBox {
-  return new MangaTextBox(box.left - dx, box.top - dy, box.right + dx, box.bottom + dy);
+  // 上游 Rect.inset(dx, dy)：left += dx, top += dy, right -= dx, bottom -= dy；传负数即外扩
+  return new MangaTextBox(box.left + dx, box.top + dy, box.right - dx, box.bottom - dy);
 }
 
 export function mangaBackgroundGroups(sources: MangaTextBox[], bounds: MangaTextBox[]): number[][] {
