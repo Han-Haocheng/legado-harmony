@@ -3,6 +3,7 @@ import { Book } from '../entities/Book';
 import { BookChapter } from '../entities/BookChapter';
 import { TranslationCache } from '../entities/TranslationCache';
 import { md5Encode, md5Encode16 } from '../../utils/MD5Utils';
+import { util } from '@kit.ArkTS';
 
 /**
  * 上游 data/repository/TranslationCacheRepositoryImpl.kt（193 行）—— 翻译缓存（正文整章 + 分块 JSONL）。
@@ -249,6 +250,11 @@ export class TranslationCacheRepositoryImpl {
     }
   }
 
+  /** 文件字节数（fileIo.statSync().size） */
+  private static fileSize(path: string): number {
+    return fs.statSync(path).size;
+  }
+
   private static isDirectory(path: string): boolean {
     try {
       return fs.statSync(path).isDirectory();
@@ -357,6 +363,5 @@ export class TranslationCacheRepositoryImpl {
 function bufferToString(buffer: ArrayBuffer, byteLength: number): string {
   const bytes: Uint8Array = new Uint8Array(buffer, 0, byteLength);
   let text: string = '';
-  const decoder: TextDecoder = new TextDecoder('utf-8');
-  return decoder.decode(bytes);
+  return util.TextDecoder.create('utf-8').decodeToString(bytes);
 }
