@@ -124,6 +124,9 @@ import { BgmSceneDao } from '../data/dao/BgmSceneDao';
 import { BgmSceneDaoImpl } from '../data/BgmSceneDaoImpl';
 import { CloudTtsEngineDao } from '../data/dao/CloudTtsEngineDao';
 import { CloudTtsEngineDaoImpl } from '../data/CloudTtsEngineDaoImpl';
+import { AppShellSettingsRepository, ThemeSettingsRepository, CoverSettingsRepository, OtherSettingsRepository, DownloadCacheSettingsRepository, LabSettingsRepository, TranslationSettingsRepository, BackupSettingsRepository } from '../data/repository/FeatureSettingsRepositories';
+import { HomepageSettingsRepository } from '../data/repository/HomepageSettingsRepository';
+import { ImportBookSettingsRepository } from '../data/repository/ImportBookSettingsRepository';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -265,6 +268,28 @@ export class AppModule {
   /** 上游 data/repository/BookshelfRepository.kt 的实现（data/repository/BookshelfRepository.ets） */
   private static bookshelfRepositoryInstance: BookshelfRepository | null = null;
 
+  // ── 收口接线 第 3 批（2026-11-30）：10 个零依赖 data/repository 实现（构造器零参）──────────
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static appShellSettingsRepositoryInstance: AppShellSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static themeSettingsRepositoryInstance: ThemeSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static coverSettingsRepositoryInstance: CoverSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static otherSettingsRepositoryInstance: OtherSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static downloadCacheSettingsRepositoryInstance: DownloadCacheSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static labSettingsRepositoryInstance: LabSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static translationSettingsRepositoryInstance: TranslationSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static backupSettingsRepositoryInstance: BackupSettingsRepository | null = null;
+  /** 上游 data/repository/HomepageSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static homepageSettingsRepositoryInstance: HomepageSettingsRepository | null = null;
+  /** 上游 data/repository/ImportBookSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static importBookSettingsRepositoryInstance: ImportBookSettingsRepository | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -350,6 +375,18 @@ export class AppModule {
       AppModule.readAloudSettingsRepositoryInstance = new ReadAloudSettingsRepository();
       AppModule.checkSourceSettingsRepositoryInstance = new CheckSourceSettingsRepository();
       AppModule.bookshelfRepositoryInstance = new BookshelfRepository();
+
+      // 收口接线 第 3 批：10 个零依赖仓储（零参构造，不读 store/端口）
+      AppModule.appShellSettingsRepositoryInstance = new AppShellSettingsRepository();
+      AppModule.themeSettingsRepositoryInstance = new ThemeSettingsRepository();
+      AppModule.coverSettingsRepositoryInstance = new CoverSettingsRepository();
+      AppModule.otherSettingsRepositoryInstance = new OtherSettingsRepository();
+      AppModule.downloadCacheSettingsRepositoryInstance = new DownloadCacheSettingsRepository();
+      AppModule.labSettingsRepositoryInstance = new LabSettingsRepository();
+      AppModule.translationSettingsRepositoryInstance = new TranslationSettingsRepository();
+      AppModule.backupSettingsRepositoryInstance = new BackupSettingsRepository();
+      AppModule.homepageSettingsRepositoryInstance = new HomepageSettingsRepository();
+      AppModule.importBookSettingsRepositoryInstance = new ImportBookSettingsRepository();
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -930,6 +967,78 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.bookshelfRepositoryInstance;
+  }
+
+  // ── 收口接线 第 3 批的读取口 ───────────────────────────────────────────────
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get appShellSettingsRepository(): AppShellSettingsRepository {
+    if (AppModule.appShellSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.appShellSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get themeSettingsRepository(): ThemeSettingsRepository {
+    if (AppModule.themeSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.themeSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get coverSettingsRepository(): CoverSettingsRepository {
+    if (AppModule.coverSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.coverSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get otherSettingsRepository(): OtherSettingsRepository {
+    if (AppModule.otherSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.otherSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get downloadCacheSettingsRepository(): DownloadCacheSettingsRepository {
+    if (AppModule.downloadCacheSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.downloadCacheSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get labSettingsRepository(): LabSettingsRepository {
+    if (AppModule.labSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.labSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get translationSettingsRepository(): TranslationSettingsRepository {
+    if (AppModule.translationSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.translationSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get backupSettingsRepository(): BackupSettingsRepository {
+    if (AppModule.backupSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.backupSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/HomepageSettingsRepository.ets；未初始化时明确报错，不返回空实现 */
+  static get homepageSettingsRepository(): HomepageSettingsRepository {
+    if (AppModule.homepageSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/ImportBookSettingsRepository.ets；未初始化时明确报错，不返回空实现 */
+  static get importBookSettingsRepository(): ImportBookSettingsRepository {
+    if (AppModule.importBookSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.importBookSettingsRepositoryInstance;
   }
 
 
