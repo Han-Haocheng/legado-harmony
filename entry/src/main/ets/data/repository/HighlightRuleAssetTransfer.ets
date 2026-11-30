@@ -5,18 +5,18 @@ import { Logger } from '../../utils/AppLog';
 
 /**
  * 高亮规则「背景图/字体」文件的导入导出与可用性判定。
- * 上游：\`app/src/main/java/io/legado/app/data/repository/HighlightRuleAssetTransfer.kt\`（145 行）。
+ * 上游：`app/src/main/java/io/legado/app/data/repository/HighlightRuleAssetTransfer.kt`（145 行）。
  *
  * 1:1 面：ExportResult（rules + files）、prepareExport、restoreImport、clearUnreadableReferences、
  * 私有 exportReference / restoreReference / safeFileName；两个可读性判定
  * （isReadableHighlightBackground / isReadableHighlightFont）与上游同名前缀。
  *
  * C 类平台替身（可证/失效范围）：
- *  1. \`File\` → @kit.CoreFileKit fileIo：可证=同路径同名同内容与 exists/length 语义，失效=无 POSIX 权限位；
- *  2. \`copyAsset(source, target)\` 上游是同步 lambda 返回 Boolean → 本端允许返回 Promise<boolean>
+ *  1. `File` → @kit.CoreFileKit fileIo：可证=同路径同名同内容与 exists/length 语义，失效=无 POSIX 权限位；
+ *  2. `copyAsset(source, target)` 上游是同步 lambda 返回 Boolean → 本端允许返回 Promise<boolean>
  *     （鸿蒙资源/文件拷贝本身是异步 API），调用方必须 await；
- *  3. 可读性判定上游是 Context 扩展、同步；本端 \`isReadable*(path)\` 返回 Promise
- *     （resourceManager.getRawFileContent 是异步），因此 \`clearUnreadableReferences\` 也是 async。
+ *  3. 可读性判定上游是 Context 扩展、同步；本端 `isReadable*(path)` 返回 Promise
+ *     （resourceManager.getRawFileContent 是异步），因此 `clearUnreadableReferences` 也是 async。
  *
  * ⚠️ content:// 差异（类头重复）：上游用 contentResolver.openAssetFileDescriptor 判可读；
  *   鸿蒙端没有对应能力，本端把 content:// 参考文献**一律视为可读**（保守：宁可不清理，
