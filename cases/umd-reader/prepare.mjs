@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
+import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const args = process.argv.slice(2);
@@ -26,12 +26,18 @@ const closure = resolve(refs, "umd-reader/closure");
 const entryRel = "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java";
 const entryAbs = resolve(closure, entryRel);
 
+// 0) 上游 pin gate（issue #8 / gh#21）：必须在**本文件第一个写操作之前**。
+//    旧位置在 mkdirSync 之后：脏 upstream 会先建 refs 目录/产物再 rc=3。
+//    这里用只校「UPSTREAM.lock files: 清单」的静态校验（无 HEAD 要求）：HEAD 漂移但被读文件逐字节一致时仍放行。
+assertUpstreamPin(repoRoot);
+
 mkdirSync(refs, { recursive: true });
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
 
 // ---- 1. 闭包：缺失则按同一入口重建（extract-closure 的 --out 必须在可写目录）----
 if (!existsSync(entryAbs)) {
-  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 先核对上游 HEAD == pin。
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 必须核对上游 HEAD == pin。
+  // gh#21：HEAD 严格校验留在自举路径内，但要先于本分支第一个写操作（--out 落盘 / mkdir）。
   assertUpstreamPinForExtraction(repoRoot, entryRel);
   const out = spawnSync(
     APK2HAP_BIN,
