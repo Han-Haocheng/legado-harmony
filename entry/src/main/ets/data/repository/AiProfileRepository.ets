@@ -16,6 +16,7 @@ import {
 } from '../../domain/model/AiModels';
 import { AiImageModels } from '../../domain/model/AiImageModels';
 import { nameUuidFromString } from '../../utils/Crypto';
+import { AiProfileGateway } from '../../domain/gateway/AiProfileGateway';
 
 /**
  * AI 供应商 / 模型 / 任务预设仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiProfileRepository.kt`（486 行）。
@@ -33,7 +34,11 @@ import { nameUuidFromString } from '../../utils/Crypto';
  * 已接：`utils/Crypto.nameUuidFromString`（RFC 4122 v3/MD5，与上游 UuidExtensions.kt 一致）承载
  *   `stableModelId`，跨端 id 互认成立；仅 `newId` 的随机性来源不同（上游 Uuid.random() v4，
  *   本端用时间+随机数种子过同一名称哈希），id 形状一致、无碰撞语义差异。
- * TODO(依赖缺口)：网关 `domain/gateway/AiProfileGateway` 不存在，本类暂不 implements（该目录归 ci-impl）。
+ * 2026-11-30：网关 `domain/gateway/AiProfileGateway` 已建立（上游同名文件 `:13-35` 的 13 成员子集，见该文件头），
+ *   本类改为 `implements AiProfileGateway`。`getModelConfig` 早于接口即已真实现（`:129-135`：DAO 取模型 → enabled →
+ *   取 provider → enabled → `toModelConfig`），补接口不需要改任何方法体。
+ * TODO(依赖缺口)：该接口仍有 3 个 draft 形参成员（saveProvider / saveModel / saveDefaultChatProfile）未进接口，
+ *   原因同本文件中三处 draft 就地声明；等 `domain/model` 的 AiProfileDraft 一族落地后一起收口。
  * TODO(依赖缺口)：产品 `AiTaskPresetConfig` 没有 runtimeOptions 字段（上游有），toConfig 里解析出的
  *   `AiTaskRuntimeOptions` 暂时丢弃并留 TODO；等模型补字段后接上。
  */
@@ -84,7 +89,7 @@ export class AiProfileDraft {
 /** 上游 AiPromptTemplate.DEFAULT_CHAPTER_SUMMARY（domain/model/AiModels.kt:47，脚本抽取原文，未手抄） */
 const DEFAULT_CHAPTER_SUMMARY_PROMPT: string = "Summarize the following fiction chapter in the reader's language. Keep it concise, cover key events, character changes, conflicts, and unresolved hooks. Do not invent facts.";
 
-export class AiProfileRepository {
+export class AiProfileRepository implements AiProfileGateway {
   private static readonly DEFAULT_TRANSLATE_PRESET_ID: string = 'default_translate_chapter';
   private static readonly DEFAULT_SUMMARY_PRESET_ID: string = 'default_summarize_chapter';
   private static readonly DEFAULT_CHAT_PRESET_ID: string = 'default_chat';

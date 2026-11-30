@@ -56,7 +56,7 @@ import { TranslationSettingsGateway } from '../../../../domain/gateway/Translati
 import { AiTextGateway } from '../../../../domain/gateway/AiTextGateway';
 // 上游构造参数 profiles: AiProfileGateway；本端该端口定义在 domain/usecase/GenerateChapterSummaryUseCase.ets（AI 领域尚未拆出独立 gateway 文件）
 // type-only：该端口所在文件 import 了 data/entities，值导入会形成 data → domain/usecase → data 循环
-import type { AiProfileGateway } from '../../../../domain/usecase/GenerateChapterSummaryUseCase';
+import type { AiProfileGateway } from '../../../../domain/gateway/AiProfileGateway';
 import { MangaLocalEngine } from '../../manga/engine/MangaLocalEngine';
 import { MangaGoogleTranslator } from './MangaGoogleTranslator';
 import { MangaPaddleModelCatalog } from './MangaPaddleModelCatalog';
