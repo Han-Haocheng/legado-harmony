@@ -125,6 +125,18 @@ SymbolGlyph($r('sys.symbol.ellipsis')).fontSize(24).fontColor([$r('sys.color.fon
 - [ ] 触控热区 → 与上游大致一致（图标 ≥ 40vp；整行可点）
 - [ ] 刷新 → 与上游相同触发方式（下拉/按钮/自动）
 
+## 5.5 交互行必须用「天然可聚焦组件」承载（2026-12-01 设备实测）
+
+- **结论**：在本 SDK（emulator 7.0.0.107 / API 26）上，`Row` + `.focusable(true)` **不产生 tab 停靠点**。
+  设备实测：同一 `SheetPage` 内 `Button` 可停靠，而 9 个 `Row + focusable(true)` 用 TAB×15 一个都进不去；
+  `dumpLayout` 的属性表里也没有 `focusable` 字段，无法从组件树证明属性是否生效。
+- **规则**：可交互的行/卡片/选项，用以下组件**承载整行**，不要在 `Row`/`Column` 上加 `focusable` 硬凑：
+  `Button({ type: ButtonType.Normal, stateEffect: false })`（透明背景 + `padding(0)` 保持视觉）、
+  `ListItem`、`MenuItem`。
+- **必须同时给** `.accessibilityText(...)`：读屏用户需要读得出这一行是什么。
+- **判据（可复算）**：TAB 走查时该行的 `focused=true` 能出现；否则记「不可达」，不许用坐标点击冒充通过。
+- 反面证据留档：`docs/facts/device-shelf-check.md` §2（修复前 9 行全不可达的 15 步原始记录）。
+
 ## 6. 与数据化断言的关系
 
 界面改造**不能**成为"结果对了但界面没变"的挡箭牌，也不能反过来。判定按 `AGENTS.md` §9 四条原则：
