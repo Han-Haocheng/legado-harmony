@@ -161,7 +161,8 @@ export class AiMessagePartJson {
         + ',"approvalState":' + JSON.stringify(tool.approvalState)
         + ',"rawType":' + JSON.stringify(tool.rawType);
       if (tool.metadata !== null) {
-        json += ',"metadata":' + JSON.stringify(tool.metadata);
+        const metadata: string = tool.metadata;
+        json += ',"metadata":' + JSON.stringify(metadata);
       }
       return json + '}';
     }
@@ -171,19 +172,24 @@ export class AiMessagePartJson {
       + ',"name":' + JSON.stringify(book.name)
       + ',"author":' + JSON.stringify(book.author);
     if (book.origin !== null) {
-      json += ',"origin":' + JSON.stringify(book.origin);
+      const origin: string = book.origin;
+      json += ',"origin":' + JSON.stringify(origin);
     }
     if (book.coverPath !== null) {
-      json += ',"coverPath":' + JSON.stringify(book.coverPath);
+      const coverPath: string = book.coverPath;
+      json += ',"coverPath":' + JSON.stringify(coverPath);
     }
     if (book.latestChapterTitle !== null) {
-      json += ',"latestChapterTitle":' + JSON.stringify(book.latestChapterTitle);
+      const latestChapterTitle: string = book.latestChapterTitle;
+      json += ',"latestChapterTitle":' + JSON.stringify(latestChapterTitle);
     }
     if (book.currentChapterTitle !== null) {
-      json += ',"currentChapterTitle":' + JSON.stringify(book.currentChapterTitle);
+      const currentChapterTitle: string = book.currentChapterTitle;
+      json += ',"currentChapterTitle":' + JSON.stringify(currentChapterTitle);
     }
     if (book.intro !== null) {
-      json += ',"intro":' + JSON.stringify(book.intro);
+      const intro: string = book.intro;
+      json += ',"intro":' + JSON.stringify(intro);
     }
     return json + '}';
   }

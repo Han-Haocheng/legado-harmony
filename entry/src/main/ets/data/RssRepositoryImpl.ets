@@ -192,11 +192,14 @@ export class RssRepositoryImpl implements RssRepository {
       return;
     }
     const rows: RssSource[] = await this.rssSourceDao.getRssSources(ids);
-    for (let i: number = 0; i < rows.length; i++) {
-      const source: RssSource = rows[i];
-      source.addGroup(group);
-      await this.rssSourceDao.update(source);
-    }
+    // 批量改分组成员包成一个事务：中途失败会留下部分源已进/已出该组，同一分组下成员不一致
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < rows.length; i++) {
+        const source: RssSource = rows[i];
+        source.addGroup(group);
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async removeGroup(ids: string[], group: string): Promise<void> {
@@ -204,11 +207,14 @@ export class RssRepositoryImpl implements RssRepository {
       return;
     }
     const rows: RssSource[] = await this.rssSourceDao.getRssSources(ids);
-    for (let i: number = 0; i < rows.length; i++) {
-      const source: RssSource = rows[i];
-      source.removeGroup(group);
-      await this.rssSourceDao.update(source);
-    }
+    // 批量改分组成员包成一个事务：中途失败会留下部分源已进/已出该组，同一分组下成员不一致
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < rows.length; i++) {
+        const source: RssSource = rows[i];
+        source.removeGroup(group);
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async renameGroup(oldGroup: string, newGroup: string): Promise<void> {
@@ -228,9 +234,12 @@ export class RssRepositoryImpl implements RssRepository {
       source.sourceGroup = Array.from(groups).join(',');
     }
     // 上游对 getByGroup 命中的**全部**行执行 update（命中行里 sourceGroup 为 null 的也照更）。
-    for (let i: number = 0; i < sources.length; i++) {
-      await this.rssSourceDao.update(sources[i]);
-    }
+    // 改名包成一个事务：中途失败会留下「一半源已改名、一半还是旧名」的新旧两名并存
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < sources.length; i++) {
+        await this.rssSourceDao.update(sources[i]);
+      }
+    });
   }
 
   async deleteGroup(group: string): Promise<void> {
@@ -245,9 +254,11 @@ export class RssRepositoryImpl implements RssRepository {
       groups.delete(group);
       source.sourceGroup = Array.from(groups).join(',');
     }
-    for (let i: number = 0; i < sources.length; i++) {
-      await this.rssSourceDao.update(sources[i]);
-    }
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < sources.length; i++) {
+        await this.rssSourceDao.update(sources[i]);
+      }
+    });
   }
 
   async deleteGroups(groups: string[]): Promise<void> {
