@@ -1,4 +1,5 @@
 import { relationalStore } from '@kit.ArkData';
+import { AppDatabase } from './AppDatabase';
 import { Book, ReadConfig } from './entities/Book';
 import { BookShelfItem } from './entities/BookShelfItem';
 import { BookInfoRule, BookSource, ContentRule, ExploreRule, ReviewRule, SearchRule, TocRule } from './entities/BookSource';
@@ -2018,22 +2019,13 @@ export class BookDaoImpl implements BookDao {
     return [m.bookUrl, m.tocUrl, m.origin, m.originName, m.name, m.author, m.kind, m.customTag, m.coverUrl, m.customCoverUrl, m.intro, m.customIntro, m.remark, m.charset, m.type, m.group, m.isPrivate ? 1 : 0, m.latestChapterTitle, m.latestChapterTime, m.lastCheckTime, m.lastCheckCount, m.totalChapterNum, m.durChapterTitle, m.durChapterIndex, m.durChapterPos, m.durChapterTime, m.wordCount, m.canUpdate ? 1 : 0, m.disableReadRecord ? 1 : 0, m.order, m.originOrder, m.variable, m.readConfig === null ? null : ReadConfig.toJson(m.readConfig), m.syncTime, m.listIntro];
   }
 
-  /** Book → UPDATE 的 SET 列（主键之外）+ WHERE 主键 */
-  private static setValuesBook(m: Book): relationalStore.ValueType[] {
-    return [m.tocUrl, m.origin, m.originName, m.name, m.author, m.kind, m.customTag, m.coverUrl, m.customCoverUrl, m.intro, m.customIntro, m.remark, m.charset, m.type, m.group, m.isPrivate ? 1 : 0, m.latestChapterTitle, m.latestChapterTime, m.lastCheckTime, m.lastCheckCount, m.totalChapterNum, m.durChapterTitle, m.durChapterIndex, m.durChapterPos, m.durChapterTime, m.wordCount, m.canUpdate ? 1 : 0, m.disableReadRecord ? 1 : 0, m.order, m.originOrder, m.variable, m.readConfig === null ? null : ReadConfig.toJson(m.readConfig), m.syncTime, m.listIntro, m.bookUrl];
-  }
-
   /** Book → DELETE 的主键绑定值 */
   private static pkValuesBook(m: Book): relationalStore.ValueType[] {
     return [m.bookUrl];
   }
 
-  /** 事务失败后的回滚：回滚本身再失败时只记日志，不掩盖原始异常 */
-  private rollbackQuietly(): void {
-    try {
-      this.store.rollBack();
-    } catch (rollbackErr) {
-      Logger.error('BookDaoImpl rollback failed: ' + (rollbackErr as Error).message);
-    }
+  /** Book → UPDATE 的 SET 列（主键之外）+ WHERE 主键 */
+  private static setValuesBook(m: Book): relationalStore.ValueType[] {
+    return [m.tocUrl, m.origin, m.originName, m.name, m.author, m.kind, m.customTag, m.coverUrl, m.customCoverUrl, m.intro, m.customIntro, m.remark, m.charset, m.type, m.group, m.isPrivate ? 1 : 0, m.latestChapterTitle, m.latestChapterTime, m.lastCheckTime, m.lastCheckCount, m.totalChapterNum, m.durChapterTitle, m.durChapterIndex, m.durChapterPos, m.durChapterTime, m.wordCount, m.canUpdate ? 1 : 0, m.disableReadRecord ? 1 : 0, m.order, m.originOrder, m.variable, m.readConfig === null ? null : ReadConfig.toJson(m.readConfig), m.syncTime, m.listIntro, m.bookUrl];
   }
 }
