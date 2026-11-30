@@ -6,6 +6,7 @@ import { BookSource } from '../../../data/entities/BookSource';
 import { BookType } from '../../../constant/BookType';
 import { BookHelp } from '../../../help/book/BookHelp';
 import { Logger } from '../../../utils/AppLog';
+import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
 import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
 import { ChangeSourceCandidate, ChangeSourceUseCase } from './ChangeSourceUseCase';
@@ -1044,6 +1045,9 @@ export class BookInfoViewModel {
         await this.loadBookSource();
         this.message('已切换到新书源（尚未入架）');
       }
+      // 上游 changeTo 的 onSuccess 末尾 postEvent(EventBus.SOURCE_CHANGED, book.bookUrl)：
+      // 已入架与仅内存迁移两条路径都投递，payload 是新书 URL（订阅端见 utils/AppEventBus.ets）
+      AppEventBus.post(new SourceChangedEvent(newBook.bookUrl));
     } catch (err) {
       Logger.error('BookInfo replaceWithSource failed: ' + (err as Error).message);
       this.message('换源失败：' + (err as Error).message);
