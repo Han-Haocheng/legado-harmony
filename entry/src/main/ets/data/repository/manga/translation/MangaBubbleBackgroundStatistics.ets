@@ -3,7 +3,7 @@
  * （来自 ciddwd/overlay-translator 64a7aa2，Apache-2.0）。
  * 气泡底色估计用的原始、稳定的颜色统计：计数排序 + 秩中位数，不改动输入。
  *
- * 形态差异（都影响数值，逐一说明）：
+ * 静默数值差异（不会报错只会计错，审计时先看这里）：
  *  - IntArray -> number[]，颜色按无符号 32 位处理（`color >>> 0`）；
  *  - `roundToInt()` -> Math.round()：Kotlin 的 roundToInt 与 java.lang.Math.round 同语义（.5 向正无穷），JS Math.round 亦然，故一致；
  *  - `value / 1000` 是 Kotlin 整数除法（向零取整），因亮度公式三项均非负，用 Math.floor 等价，且已在下方注释标明前提；

@@ -1,11 +1,11 @@
 import { AiArtifactDao } from '../dao/AiArtifactDao';
+import { AiArtifactGateway } from '../../domain/gateway/AiArtifactGateway';
 import { AiArtifact } from '../entities/AiArtifact';
 
 /**
  * AI 产物缓存仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiArtifactRepository.kt`（53 行）。
  *
  * 1:1 口径：方法名/参数名/参数顺序一致；Flow→Promise。
- * TODO(依赖缺口)：缺 domain/gateway/AiArtifactGateway.ets，本类暂不 implements。
  * TODO(实现差异)：上游 getCachedArtifact 的 chapterIndex 可空（Int?）；产品 AiArtifactDao 该参数是非空 number，
  *   null 暂映射为 -1（与 DAO 内「章节无关产物用 -1」的口径一致，见 AiArtifactDaoImpl）。
  */

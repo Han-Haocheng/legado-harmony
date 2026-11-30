@@ -104,6 +104,8 @@ interface ColumnDef {
  */
 export class AppDatabase {
   private static store: relationalStore.RdbStore | null = null;
+  /** withTransaction 嵌套深度：>0 时内层直接复用外层事务，不重复 begin */
+  private static transactionDepth: number = 0;
 
   static async init(context: common.UIAbilityContext): Promise<void> {
     if (AppDatabase.store !== null) {
@@ -337,5 +339,39 @@ export class AppDatabase {
       throw new Error('AppDatabase not initialized');
     }
     return AppDatabase.store;
+  }
+
+  /**
+   * 事务入口：把一段多行写入包成原子操作。
+   *
+   * 为什么需要：产品此前没有事务入口，导入、自动分组、分组重算、朗读声音表、批量替换规则这 13 处
+   * 多行写入路径都是「逐条 executeSql 直接提交」——中途抛错会留下已提交的部分行，库进入半更新状态。
+   *
+   * 语义（与上游 Room 的 @Transaction 对齐）：
+   *   - 正常返回 -> commit；抛错 -> rollBack 后把原错误继续抛出（不吞、不包装）；
+   *   - 嵌套调用（fn 里再调 withTransaction）只开一次事务，内层复用外层的提交/回滚点；
+   *     这样拆开的小事务方法可以被外层整体包住，不会自开自合并导致中途提交；
+   *   - store 全程只在 AppDatabase 静态字段里，不通过参数交给回调——避免异步期间被别处复用/关闭。
+   *
+   * RdbStore 的 beginTransaction / commit / rollBack 都是同步方法，这里不 await（await 会把同步异常变成 rejection）。
+   */
+  static async withTransaction<T>(fn: () => Promise<T>): Promise<T> {
+    const store: relationalStore.RdbStore = AppDatabase.getStore();
+    if (AppDatabase.transactionDepth > 0) {
+      // 已在事务里：直接执行，交给最外层决定 commit / rollBack
+      return fn();
+    }
+    store.beginTransaction();
+    AppDatabase.transactionDepth = 1;
+    try {
+      const result: T = await fn();
+      store.commit();
+      return result;
+    } catch (err) {
+      store.rollBack();
+      throw err as Error;
+    } finally {
+      AppDatabase.transactionDepth = 0;
+    }
   }
 }

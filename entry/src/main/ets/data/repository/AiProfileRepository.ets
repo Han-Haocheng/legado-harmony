@@ -80,10 +80,10 @@ export class AiProfileDraft {
   retryCount: number = AiTaskRuntimeOptions.DEFAULT_RETRY_COUNT;
 }
 
-/** 上游 AiPromptTemplate.DEFAULT_CHAPTER_SUMMARY（TODO：常量类未落地） */
-const DEFAULT_CHAPTER_SUMMARY_PROMPT: string = '';
-/** 上游 TranslationConstants.DEFAULT_PROMPT（TODO：常量类未落地） */
-const DEFAULT_TRANSLATION_PROMPT: string = '';
+/** 上游 AiPromptTemplate.DEFAULT_CHAPTER_SUMMARY（domain/model/AiModels.kt:47，脚本抽取原文） */
+const DEFAULT_CHAPTER_SUMMARY_PROMPT: string = \"Summarize the following fiction chapter in the reader's language. Keep it concise, cover key events, character changes, conflicts, and unresolved hooks. Do not invent facts.\";
+/** 上游 TranslationConstants.DEFAULT_PROMPT（domain/model/TranslationConstants.kt，脚本抽取 """ 块原文） */
+const DEFAULT_TRANSLATION_PROMPT: string = \"You are a professional literary translator, please translate according to the following requirements:\\n\\n1. Keep the original paragraph count and order unchanged\\n2. Maintain the literary style and tone of the original text\\n3. Do not summarize, condense, or omit any content\\n4. Only output the translation result, do not add comments or explanations\\n5. Keep name consistency across abbreviations/nicknames (e.g., Alexander → Alex → same name). Add nickname mapping to dictionary.\\n\\n\";
 
 export class AiProfileRepository {
   private static readonly DEFAULT_TRANSLATE_PRESET_ID: string = 'default_translate_chapter';
@@ -470,7 +470,7 @@ export class AiProfileRepository {
     translatePreset.taskType = AiTaskType.TRANSLATE_CHAPTER;
     translatePreset.name = 'Default Translation';
     translatePreset.modelProfileId = modelProfileId;
-    translatePreset.promptTemplate = DEFAULT_TRANSLATION_PROMPT; // TODO：上游 TranslationConstants.DEFAULT_PROMPT
+    translatePreset.promptTemplate = DEFAULT_TRANSLATION_PROMPT;
     translatePreset.paramsJson = JSON.stringify(params);
     translatePreset.chunkPolicyJson = JSON.stringify(runtimeOptions);
     translatePreset.isDefault = true;
