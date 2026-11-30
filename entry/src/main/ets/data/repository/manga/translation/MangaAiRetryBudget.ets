@@ -77,14 +77,14 @@ export class MangaAiRetryBudget {
     // 上游 currentCoroutineContext().ensureActive()：取消优先于重试判定
     const timeout = isTimeout(error);
     if (isCancellation(error) && !timeout) {
-      throw error;
+      throw error as Error;
     }
     const status = statusCodeOf(error);
     const transient = error instanceof MangaAiEmptyResponseException ||
       (isNetworkFailure(error) && !isSslFailure(error)) ||
       (status === 408 || status === 429 || (status >= 500 && status <= 599));
     if (this.used >= this.maximum || (!invalidResponse && !transient && !timeout)) {
-      throw error;
+      throw error as Error;
     }
     this.used++;
     // 上游 delay(minOf(8000L, 500L shl (used-1).coerceAtMost(4)))：500/1000/2000/4000/8000ms 封顶

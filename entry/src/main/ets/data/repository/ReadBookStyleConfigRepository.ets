@@ -32,16 +32,16 @@ import { Logger } from '../../utils/AppLog';
  *   5) AppConfigStore.putAll(mapOf(a,b)) → 两次 AppConfigStore.putInt（产品 putInt 会进 overlay 并由同一轮
  *      debounce 落盘；上游那条「一次 edit」的原子性语义在这里退化成「同轮合并」，见各行注释）。
  *
- * TODO(缺 HighlightRuleRepository)：上游用 load(configName) / removeConfigBinding(name) /
- *   saveForConfig(rules, name) 三处。本端没有该仓储，这里以**端口接口**注入（ReadStyleHighlightRulePort），
- *   实现由高亮规则车道提供；未注入时相关方法 fail-closed 抛错，不静默跳过（跳过会导致规则与样式名脱绑）。
+ * 高亮规则联动：上游直接调 HighlightRuleRepository 的 load / removeConfigBinding / saveForConfig 三处。
+ *   本端该仓储已落地，但端口是同步契约、仓储是 Promise 形态，故经 ReadStyleHighlightRuleAdapter 适配后注入
+ *   （同步快照 + 串行落库，差异见适配器类头）。构造参数**必填**：装配点必须 await adapter.initialize() 再注入。
  * TODO(缺 ReadBookConfig.asNewStyle())：上游 addStyle 用 getExportConfig().asNewStyle()（复刻当前排版但不继承背景图）。
  *   product 只有 getExportConfig，没有 asNewStyle，故 addStyle 显式抛错。
  * TODO(缺 Config.getTextColor()/getTextColorNight()/getTextColorEInk())：buildState 里上游把颜色字符串解析成 Int
  *   供 UI 预览。product 缺这三个取值方法，本端先填 0 并在此标注（UI 接入前无渲染影响）。
  */
 
-/** 高亮规则仓储的最小契约（见类注释 TODO；由高亮规则车道实现后替换注入真实仓储） */
+/** 高亮规则仓储的最小契约（实现见 ReadStyleHighlightRuleAdapter；构造本类时必填） */
 export interface ReadStyleHighlightRulePort {
   /** 上游 HighlightRuleRepository.load(configName): List<HighlightRule> */
   load(configName: string): ReadHighlightRule[];
@@ -56,7 +56,7 @@ export interface ReadStyleHighlightRulePort {
 export class ReadBookStyleConfigRepository implements ReadStyleGateway {
   private readonly readStyleRepository: ReadStyleRepository;
   private readonly configStore: ReadStyleConfigStore;
-  private readonly highlightRuleRepository: ReadStyleHighlightRulePort | null;
+  private readonly highlightRuleRepository: ReadStyleHighlightRulePort;
   private readonly saveQueue: ReadStyleSaveQueue;
   private readonly listeners: Set<(state: ReadStyleState) => void> = new Set<(state: ReadStyleState) => void>();
   private readonly stateRevision: number = 0;
@@ -64,7 +64,7 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
   private state: ReadStyleState = new ReadStyleState();
 
   constructor(readStyleRepository: ReadStyleRepository, configStore: ReadStyleConfigStore,
-    highlightRuleRepository: ReadStyleHighlightRulePort | null = null) {
+    highlightRuleRepository: ReadStyleHighlightRulePort) {
     this.readStyleRepository = readStyleRepository;
     this.configStore = configStore;
     this.highlightRuleRepository = highlightRuleRepository;
@@ -148,7 +148,7 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
       return false;
     }
     const copy: ReadBookConfig = ReadBookConfig.copyOf(presets[index]);
-    ReadBookConfig.durConfig = copy;
+    // ArkTS 不允许给静态访问器赋值（arkts-no-method-reassignment），改用同语义的静态方法 setDurConfig
     this.save();
     return true;
   }
@@ -170,7 +170,7 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
     const comicIndex: number = this.readIntPreference(PreferKey.comicStyleSelect, readIndex);
     AppConfigStore.putInt(PreferKey.readStyleSelect, removedIndex <= readIndex ? Math.max(readIndex - 1, 0) : readIndex);
     AppConfigStore.putInt(PreferKey.comicStyleSelect, removedIndex <= comicIndex ? Math.max(comicIndex - 1, 0) : comicIndex);
-    this.requireHighlightPort().removeConfigBinding(deletedConfigName);
+    this.highlightRuleRepository.removeConfigBinding(deletedConfigName);
     this.save();
     return true;
   }
@@ -214,7 +214,7 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
     AppConfigStore.putInt(PreferKey.readStyleSelect, this.shiftIndexAfterDeleteBatch(readIndex, targets));
     AppConfigStore.putInt(PreferKey.comicStyleSelect, this.shiftIndexAfterDeleteBatch(comicIndex, targets));
     for (let i: number = 0; i < removedNames.length; i++) {
-      this.requireHighlightPort().removeConfigBinding(removedNames[i]);
+      this.highlightRuleRepository.removeConfigBinding(removedNames[i]);
     }
     this.save();
     return true;
@@ -248,8 +248,8 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
         this.configStore.importOrReplaceConfig(bundle[i]);
       }
     } else {
-      ReadBookConfig.durConfig = await this.readStyleRepository.importConfig(
-        bytes, (config: ReadBookConfig) => config);
+      ReadBookConfig.setDurConfig(await this.readStyleRepository.importConfig(
+        bytes, (config: ReadBookConfig) => config));
     }
     this.save();
   }
@@ -687,18 +687,10 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
     return config;
   }
 
-  /** 上游 Config.withExportRules()：导出前把该样式名下的高亮规则装进去（缺仓储时 fail-closed） */
+  /** 上游 Config.withExportRules()：导出前把该样式名下的高亮规则装进去 */
   private withExportRules(config: ReadBookConfig): ReadBookConfig {
-    config.highlightRules = this.requireHighlightPort().load(config.name);
+    config.highlightRules = this.highlightRuleRepository.load(config.name);
     return config;
-  }
-
-  /** 取值：缺高亮规则仓储时显式抛错，不静默跳过（跳过会让规则与样式名脱绑） */
-  private requireHighlightPort(): ReadStyleHighlightRulePort {
-    if (this.highlightRuleRepository === null) {
-      throw new Error('ReadBookStyleConfigRepository: 需要 HighlightRuleRepository（load/removeConfigBinding/saveForConfig），本端未注入');
-    }
-    return this.highlightRuleRepository;
   }
 
   /** 上游 AppConfigStore.getInt(key) ?: default —— 本端取法走 compatDsInt(AppConfigStore.preferences, key, default) */

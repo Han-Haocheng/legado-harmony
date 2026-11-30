@@ -10,14 +10,10 @@ import { ReplaceRule } from '../entities/ReplaceRule';
  *
  * 形态差异：上游 5 个 Flow → 本端一次性 Promise 快照；vararg rule → 数组参数。
  *
- * ⚠️ 依赖缺口（类头重复，避免扫读漏看）：产品 ReplaceRuleDao 只有 6 个方法
- *   （getAll / insert / update / delete / setEnabled / deleteAll），上游 DAO 的
- *   flowGroups / flowAll / flowNoGroup / flowGroupSearch / flowSearch / findById / maxOrder / minOrder /
- *   noGroup / getByGroup / clearGroups / getByIds / updateEnabled(List) 都没有。因此：
- *   1. 四个搜索类 flow*（除 flowAll）显式抛「SQL 面缺失」，**不用内存过滤冒充 SQL**；
- *   2. clearGroups 显式抛「未转写」；
- *   3. maxOrder/minOrder/findById/getByIds/noGroup/getByGroup 用「读全表再筛选」替代
- *      （行集等价、性能不等价，已逐处标 TODO）；批量写退化为逐行 update（原子性不等价，同样标 TODO）。
+ * SQL 面来源：flowGroups / flowAll / flowNoGroup / flowGroupSearch / flowSearch / findById /
+ *   maxOrder / minOrder / clearGroups / getByIds / updateEnabled 全部走 ReplaceRuleDao 的对应方法
+ *   （DAO 已落地，2026-11-30 回填）。仍差一个 `getByGroup(groups)`：addGroup/upGroup/delGroup 里
+ *   与组名匹配的行集改由「读全表 + 内存筛选」得到（行集等价、性能不等价，已就地标注）。
  *
  * 另：TextUtils.join(",", set) → 本地 joinGroups()；splitNotBlank(",") → 本地 splitGroups()
  *   （按逗号切、去空白、丢空项，与上游扩展一致）。
@@ -29,9 +25,9 @@ export class ReplaceRuleRepository {
     this.dao = dao;
   }
 
-  /** 上游 fun flowGroups(): Flow<List<String>>（依赖 DAO flowGroups 的 SQL） */
+  /** 上游 fun flowGroups(): Flow<List<String>> */
   async flowGroups(): Promise<string[]> {
-    throw new Error('ReplaceRuleRepository.flowGroups: ReplaceRuleDao.flowGroups 未转写');
+    return await this.dao.flowGroups();
   }
 
   /** 上游 fun flowAll(): Flow<List<ReplaceRule>> */
@@ -39,34 +35,28 @@ export class ReplaceRuleRepository {
     return await this.dao.getAll();
   }
 
-  /** 上游 fun flowNoGroup(): Flow<List<ReplaceRule>>（依赖 SQL WHERE group 为空） */
+  /** 上游 fun flowNoGroup(): Flow<List<ReplaceRule>> */
   async flowNoGroup(): Promise<ReplaceRule[]> {
-    throw new Error('ReplaceRuleRepository.flowNoGroup: ReplaceRuleDao.flowNoGroup 未转写');
+    return await this.dao.flowNoGroup();
   }
 
   /** 上游 fun flowGroupSearch(key): Flow<List<ReplaceRule>> */
   async flowGroupSearch(key: string): Promise<ReplaceRule[]> {
-    throw new Error('ReplaceRuleRepository.flowGroupSearch: ReplaceRuleDao.flowGroupSearch 未转写');
+    return await this.dao.flowGroupSearch(key);
   }
 
   /** 上游 fun flowSearch(key): Flow<List<ReplaceRule>> */
   async flowSearch(key: string): Promise<ReplaceRule[]> {
-    throw new Error('ReplaceRuleRepository.flowSearch: ReplaceRuleDao.flowSearch 未转写');
+    return await this.dao.flowSearch(key);
   }
 
   /** 上游 suspend fun findById(id): ReplaceRule? */
   async findById(id: number): Promise<ReplaceRule | null> {
-    // TODO(DAO 缺 findById)：读全表再按主键筛，行集等价、性能不等价
-    const all: ReplaceRule[] = await this.dao.getAll();
-    for (const rule of all) {
-      if (rule.id === id) return rule;
-    }
-    return null;
+    return await this.dao.findById(id);
   }
 
   /** 上游 suspend fun getNextOrder(): Int = dao.maxOrder + 1 */
   async getNextOrder(): Promise<number> {
-    // TODO(DAO 缺 maxOrder)：全表取最大 order
     return (await this.maxOrder()) + 1;
   }
 
@@ -150,21 +140,19 @@ export class ReplaceRuleRepository {
 
   /** 上游 suspend fun clearGroups(groups) */
   async clearGroups(groups: string[]): Promise<void> {
-    // TODO(DAO 缺 clearGroups)：上游是一条批量 SQL；不逐个 update 冒充（会丢事务语义）
-    throw new Error('ReplaceRuleRepository.clearGroups: ReplaceRuleDao.clearGroups 未转写');
+    await this.dao.clearGroups(groups);
   }
 
   /** 上游 suspend fun enableByIds(ids) */
   async enableByIds(ids: Set<number>): Promise<void> {
     if (ids.size === 0) return;
-    // TODO(DAO 缺 updateEnabled(List))：逐条写，非单事务
-    for (const id of Array.from(ids)) await this.dao.setEnabled(id, true);
+    await this.dao.updateEnabled(Array.from(ids), true);
   }
 
   /** 上游 suspend fun disableByIds(ids) */
   async disableByIds(ids: Set<number>): Promise<void> {
     if (ids.size === 0) return;
-    for (const id of Array.from(ids)) await this.dao.setEnabled(id, false);
+    await this.dao.updateEnabled(Array.from(ids), false);
   }
 
   /** 上游 suspend fun deleteByIds(ids)：先查再删 */
@@ -251,34 +239,19 @@ export class ReplaceRuleRepository {
     for (const rule of currentRules) await this.dao.update(rule);
   }
 
-  /** 上游 dao.getByIds(ids)（DAO 缺该方法 → 全表筛，TODO 同 findById） */
+  /** 上游 dao.getByIds(ids) */
   private async byIds(ids: Set<number>): Promise<ReplaceRule[]> {
-    const all: ReplaceRule[] = await this.dao.getAll();
-    const result: ReplaceRule[] = [];
-    for (const rule of all) {
-      if (ids.has(rule.id)) result.push(rule);
-    }
-    return result;
+    return await this.dao.getByIds(ids);
   }
 
   /** 上游 dao.maxOrder */
   private async maxOrder(): Promise<number> {
-    const all: ReplaceRule[] = await this.dao.getAll();
-    let max: number = 0;
-    for (const rule of all) {
-      if (rule.order > max) max = rule.order;
-    }
-    return max;
+    return await this.dao.maxOrder();
   }
 
   /** 上游 dao.minOrder */
   private async minOrder(): Promise<number> {
-    const all: ReplaceRule[] = await this.dao.getAll();
-    let min: number | null = null;
-    for (const rule of all) {
-      if (min === null || rule.order < min) min = rule.order;
-    }
-    return min === null ? 0 : min;
+    return await this.dao.minOrder();
   }
 
   /** 上游 String?.splitNotBlank(",") 的等价：按逗号切、去空白、丢空项 */

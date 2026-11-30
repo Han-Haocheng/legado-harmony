@@ -60,9 +60,10 @@ export class HighlightRuleDaoImpl implements HighlightRuleDao {
   /** 上游 @Update fun update(rule)：整行按主键覆盖 */
   async update(rule: HighlightRule): Promise<void> {
     const sets: string[] = [];
-    for (let i: number = 0; i < cols.length; i++) {
-      if (cols[i] !== 'id') {
-        sets.push(cols[i] + '=?');
+    const columnList: string[] = COLUMNS.split(', ');
+    for (let i: number = 0; i < columnList.length; i++) {
+      if (columnList[i] !== 'id') {
+        sets.push(columnList[i] + '=?');
       }
     }
     const values: Array<relationalStore.ValueType> = HighlightRuleDaoImpl.toValues(rule);

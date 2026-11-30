@@ -66,6 +66,14 @@ export class HighlightRuleRepository {
     return await this.clearUnreadableReferences(filtered);
   }
 
+  /**
+   * 整表读取（dao.getAll）：上游在其内部用 dao.getAll() 组装，本端摘成方法，
+   * 供「同步端口 + 异步仓储」之间的适配器预热快照用（ReadStyleHighlightRulePort 是同步契约）。
+   */
+  async loadAll(): Promise<HighlightRule[]> {
+    return await this.dao.getAll();
+  }
+
   /** 上游 fun loadEnabled(configName) */
   async loadEnabled(configName: string): Promise<HighlightRule[]> {
     const all: HighlightRule[] = await this.dao.getEnabled();

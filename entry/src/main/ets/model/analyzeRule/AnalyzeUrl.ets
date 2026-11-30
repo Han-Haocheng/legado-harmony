@@ -489,7 +489,13 @@ export class AnalyzeUrl {
       return response;
     } catch (error) {
       if (!isTest) {
-        throw error;
+        // ArkTS arkts-limited-throw：throw 的值必须是确定类型（catch 变量推成 unknown）。
+        // 真 Error（IOException/SocketTimeoutException 等）原样抛，保持上层按类型分流的语义；
+        // 非 Error 的抛出值统一包一层 Error，不丢文本。
+        if (error instanceof Error) {
+          throw error;
+        }
+        throw new Error(String(error));
       }
       const detail: string = error instanceof Error ? error.message : String(error);
       const failed: StrResponse = StrResponse.fromUrl(this.url, detail);

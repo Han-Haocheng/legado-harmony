@@ -431,24 +431,24 @@ export class MangaTranslationPlan {
     const assigned = new Set<string>();
     for (const flow of this.flows) {
       if (!(flow.id.trim().length > 0 && flow.id.length <= 80 && flow.regionIds.length > 0 && flow.regionIds.length <= 256)) {
-        throw new Error('Invalid dialogue flow';)
+        throw new Error('Invalid dialogue flow')
       }
       for (const regionId of flow.regionIds) {
         const known = regionIds.has(regionId);
         const fresh = !assigned.has(regionId);
         assigned.add(regionId);
         if (!(known && fresh)) {
-          throw new Error('Duplicate or unknown flow region';)
+          throw new Error('Duplicate or unknown flow region')
         }
       }
     }
     for (const region of this.regions) {
       if (!(region.id.trim().length > 0 && region.id.length <= 80 &&
         region.original.trim().length > 0 && region.translation.trim().length > 0)) {
-        throw new Error('Incomplete translation';)
+        throw new Error('Incomplete translation')
       }
       if (!(region.original.length <= 8000 && region.translation.length <= 8000)) {
-        throw new Error('Text region is too long';)
+        throw new Error('Text region is too long')
       }
       region.textBox.validate();
       if (region.recognitionBox !== null) {
@@ -463,29 +463,29 @@ export class MangaTranslationPlan {
         region.typesetting.validate(region.translation);
       }
       if (region.sourceColumnCount !== null && !(region.sourceColumnCount >= 1 && region.sourceColumnCount <= 64)) {
-        throw new Error('Invalid source column count';)
+        throw new Error('Invalid source column count')
       }
       if (!(region.sourceLines.length <= 128)) {
-        throw new Error('Too many source lines';)
+        throw new Error('Too many source lines')
       }
       for (const line of region.sourceLines) {
         if (!(line.text.trim().length > 0 && line.text.length <= 8000)) {
-          throw new Error('Invalid source line text';)
+          throw new Error('Invalid source line text')
         }
         line.bounds.validate();
         if (line.quad !== null) {
           line.quad.validate();
         }
         if (!mangaTextBoxContains(region.textBox, line.bounds, 5)) {
-          throw new Error('Source line outside text block';)
+          throw new Error('Source line outside text block')
         }
       }
       if (region.sourceFontSize !== null && !(Number.isFinite(region.sourceFontSize) &&
         region.sourceFontSize > 0 && region.sourceFontSize <= 1000)) {
-        throw new Error('Invalid source font size';)
+        throw new Error('Invalid source font size')
       }
       if (!(region.eraseBoxes.length > 0 && region.eraseBoxes.length <= 128)) {
-        throw new Error('Invalid erase regions';)
+        throw new Error('Invalid erase regions')
       }
       for (const box of region.eraseBoxes) {
         box.validate();
@@ -494,7 +494,7 @@ export class MangaTranslationPlan {
         const inside = box.left >= region.textBox.left - 5 && box.top >= region.textBox.top - 5 &&
           box.right <= region.textBox.right + 5 && box.bottom <= region.textBox.bottom + 5;
         if (!inside) {
-          throw new Error('Erase region extends outside source lettering';)
+          throw new Error('Erase region extends outside source lettering')
         }
       }
     }
@@ -534,40 +534,40 @@ export class MangaTranslationPlan {
       return;
     }
     if (!(geometry.containerId === null || (geometry.containerId.trim().length > 0 && geometry.containerId.length <= 80))) {
-      throw new Error('Invalid AI container id';)
+      throw new Error('Invalid AI container id')
     }
     if (!((geometry.containerId === null) === (geometry.containerBox === null))) {
-      throw new Error('Incomplete AI container';)
+      throw new Error('Incomplete AI container')
     }
     if (geometry.containerBox !== null) {
       geometry.containerBox.validate();
       if (!mangaTextBoxContains(geometry.containerBox, region.textBox, 5)) {
-        throw new Error('Source outside AI container';)
+        throw new Error('Source outside AI container')
       }
     }
     if (geometry.safeBox !== null) {
       geometry.safeBox.validate();
       if (geometry.containerBox !== null && !mangaTextBoxContains(geometry.containerBox, geometry.safeBox, 0)) {
-        throw new Error('Safe area outside container';)
+        throw new Error('Safe area outside container')
       }
     }
     if (!(geometry.glyphSamples.length <= 8)) {
-      throw new Error('Too many glyph samples';)
+      throw new Error('Too many glyph samples')
     }
     for (const glyph of geometry.glyphSamples) {
       if (!(glyph.text.trim().length > 0 && glyph.text.length <= 16)) {
-        throw new Error('Invalid glyph sample text';)
+        throw new Error('Invalid glyph sample text')
       }
       glyph.bounds.validate();
       if (!mangaTextBoxContains(region.textBox, glyph.bounds, 5)) {
-        throw new Error('Glyph sample outside source';)
+        throw new Error('Glyph sample outside source')
       }
     }
     if (region.fontMeasurement !== null) {
       const m = region.fontMeasurement;
       if (!(Number.isFinite(m.glyphHeight) && m.glyphHeight > 0 && m.glyphHeight <= 1000 &&
         m.samples >= 1 && m.samples <= 128 && m.version === 1)) {
-        throw new Error('Invalid font measurement';)
+        throw new Error('Invalid font measurement')
       }
     }
   }

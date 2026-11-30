@@ -1,10 +1,18 @@
 import { ReplaceRule } from './ReplaceRule';
+import { getAbsoluteURL as resolveAbsoluteUrl } from '../../service/source/engine/Utils';
 import { ChineseUtils } from '../../utils/ChineseUtils';
 import { md5Encode16 } from '../../utils/MD5Utils';
 import { isNotBlank, replaceLiteralAll, replaceRegexAll } from '../../utils/RegexDeadlineSequence';
 
 /** 上游 AppPattern.rnRegex = Regex("[\\r\\n]") */
 const RN_PATTERN: string = "[\\r\\n]";
+
+/**
+ * 上游 AnalyzeUrl.paramPattern = Regex("\\s*,\\s*(?=\\{)")：Url 里 ",{...}" 选项段的起点。
+ * 就地声明而不是从 model/analyzeRule/AnalyzeUrl 导入：实体层 -> 规则引擎层会形成循环导入
+ * （AnalyzeUrl 的实例面要引用 BookChapter），模块初始化顺序不保证。两处必须同步修改。
+ */
+const PARAM_PATTERN: RegExp = /\s*,\s*(?=\{)/;
 
 /** Kotlin String.format("%05d") 的补位（负数走 "%05d" 的符号位，与实际章节号无关） */
 function pad5(value: number): string {
@@ -157,6 +165,22 @@ export class BookChapter {
   getFileName(suffix: string = "nb"): string {
     return pad5(this.index) + "-" + md5Encode16(this.title) + "." + suffix;
   }
+
+  /**
+   * 上游 BookChapter.kt:147 fun getAbsoluteURL(): String
+   * 用 baseUrl 把相对 url 拼成绝对地址；若 baseUrl 自带 ",{...}" 选项段，把该段原样接在结果后面
+   * （上游就是把 baseUrl 的选项段续在绝对 url 尾部，测试源依赖这个形态）。
+   */
+  getAbsoluteURL(): string {
+    const match: RegExpExecArray | null = PARAM_PATTERN.exec(this.baseUrl);
+    if (match !== null) {
+      const urlNoOption: string = this.baseUrl.substring(0, match.index);
+      const urlAbsolute: string = resolveAbsoluteUrl(urlNoOption, this.url);
+      return urlAbsolute + this.baseUrl.substring(match.index + match[0].length);
+    }
+    return resolveAbsoluteUrl(this.baseUrl, this.url);
+  }
+
 
   /**
    * 写入章节变量，返回语义对齐上游 RuleDataInterface.putVariable：

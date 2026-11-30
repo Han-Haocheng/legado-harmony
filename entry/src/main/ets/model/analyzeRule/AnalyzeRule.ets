@@ -11,6 +11,7 @@ import { getAbsoluteURL, isJsonText, splitNotBlank, unescapeHtml4 } from '../../
 import { JsRuleEval } from '../../service/jsengine/JsRuleEval';
 import { elementsOuterHtml, isElement, outerHtmlOf } from '../../lib/jsoup/Dom';
 import { DomNode } from '../../lib/jsoup/lib/DomBridge';
+import { BookChapter } from '../../data/entities/BookChapter';
 
 export class UnsupportedRuleModeException extends Error {
   readonly mode: string;
@@ -123,6 +124,10 @@ export class AnalyzeRule {
   private regexCache: Map<string, string | null> = new Map<string, string | null>();
   private loggedNonStandardJSON: boolean = false;
   readonly notes: string[] = [];
+  /** 上游 private var chapter: BookChapter?（JS 作用域里的 chapter 绑定 + 目录规则求值上下文） */
+  private chapter: BookChapter | null = null;
+  /** 上游 private var nextChapterUrl: String?（JS 作用域里的 nextChapterUrl 绑定） */
+  private nextChapterUrl: string | null = null;
 
   constructor(ruleData: RuleData | null = null) {
     this.ruleData = ruleData;
@@ -130,6 +135,18 @@ export class AnalyzeRule {
 
   setRuleData(ruleData: RuleData | null): AnalyzeRule {
     this.ruleData = ruleData;
+    return this;
+  }
+
+  /** 上游 fun AnalyzeRule.setChapter(chapter: BookChapter?): AnalyzeRule（AnalyzeRule.kt:975） */
+  setChapter(chapter: BookChapter | null): AnalyzeRule {
+    this.chapter = chapter;
+    return this;
+  }
+
+  /** 上游 fun AnalyzeRule.setNextChapterUrl(nextChapterUrl: String?): AnalyzeRule（AnalyzeRule.kt:970） */
+  setNextChapterUrl(nextChapterUrl: string | null): AnalyzeRule {
+    this.nextChapterUrl = nextChapterUrl;
     return this;
   }
 

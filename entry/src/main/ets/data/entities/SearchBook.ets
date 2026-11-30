@@ -26,11 +26,16 @@ export class SearchBook {
   chapterWordCountText: string | null = null;
   chapterWordCount: number = -1;
   respondTime: number = -1;
+  /** 详情页 HTML 缓存（上游 SearchBook.kt 的 @Ignore 字段，不入库；toBook 时拷给 Book） */
+  infoHtml: string | null = null;
+  /** 目录页 HTML 缓存（上游 @Ignore；toBook 时拷给 Book） */
+  tocHtml: string | null = null;
 
   /**
    * 上游 data/entities/SearchBook.kt 的 toBook()：搜索命中 → 书架 Book（主键 bookUrl，其余字段直接映射）。
-   * 差异：上游还复制 infoHtml / tocHtml，本端 SearchBook 与 Book 两个实体都还没有这两个字段
-   * （上游这两个字段是「详情页 HTML 缓存」用途，本端详情页走即时抓取），待补字段时在这里补两行。
+   * infoHtml / tocHtml 是上游 @Ignore 的「详情页 HTML 缓存」，本端已补字段并在此复制（与上游逐字一致）。
+   * 其余字段（kind/coverUrl/intro/wordCount/latestChapterTitle/type/originOrder/variable）仍缺映射，
+   * 属该实体方法既有遗留项，不在本次改动范围。
    */
   toBook(): Book {
     const book: Book = new Book();
@@ -40,6 +45,8 @@ export class SearchBook {
     book.name = this.name;
     book.author = this.author;
     book.tocUrl = this.tocUrl;
+    book.infoHtml = this.infoHtml;
+    book.tocHtml = this.tocHtml;
     return book;
   }
 }
