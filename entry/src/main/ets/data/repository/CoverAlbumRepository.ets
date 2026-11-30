@@ -662,7 +662,7 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
   }
 
   private writeText(path: string, text: string): void {
-    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE | fs.OpenMode.TRUNC);
+    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
     try {
       fs.writeSync(file.fd, text);
     } finally {
@@ -683,7 +683,7 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
   }
 
   private writeBytes(path: string, bytes: Uint8Array): void {
-    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE | fs.OpenMode.TRUNC);
+    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
     try {
       fs.writeSync(file.fd, bytes.buffer);
     } finally {
@@ -717,7 +717,7 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
         fs.unlinkSync(path);
         return;
       }
-      const names: string[] = fs.readdirSync(path);
+      const names: string[] = fs.listFileSync(path);
       for (const name of names) {
         this.deleteRecursively(path + '/' + name);
       }

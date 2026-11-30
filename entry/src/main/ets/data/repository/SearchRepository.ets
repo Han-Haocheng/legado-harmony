@@ -8,8 +8,9 @@ import { BookSource } from '../entities/BookSource';
 import { BookSourcePart } from '../entities/BookSourcePart';
 import { SearchBook } from '../entities/SearchBook';
 import { SearchKeyword } from '../entities/SearchKeyword';
-import { BookSearchScope, ParsedSearchScope, ScopeSourceItem } from '../../ui/book/search/SearchScope';
+import { BookSearchScope } from '../../ui/book/search/SearchScope';
 import { BookShelfKey } from '../../domain/usecase/ResolveBookShelfStateUseCase';
+import { BookType } from '../../constant/BookType';
 
 /**
  * 上游 data/repository/SearchRepository.kt（171 行）—— 搜索页的数据面（范围、历史、搜索书缓存、书源投影）。
@@ -83,8 +84,8 @@ export class SearchRepositoryImpl implements SearchRepository {
     const keys: Set<BookShelfKey> = new Set<BookShelfKey>();
     for (let i: number = 0; i < items.length; i++) {
       const item: BookShelfItem = items[i];
-      // 上游 Book.isNotShelf 是成员属性；本端是 static（data/entities/Book.ets:642）
-      if (Book.isNotShelf(item as unknown as Book)) {
+      // 上游 Book.isNotShelf 是成员属性；本端 BookShelfItem 不是 Book，按同一判据取位（BookType.notShelf）
+      if ((item.type & BookType.notShelf) !== 0) {
         continue;
       }
       keys.add(new BookShelfKey(item.name, item.author, item.bookUrl));
@@ -145,24 +146,25 @@ export class SearchRepositoryImpl implements SearchRepository {
    *   这里 1:1 保留实现，便于上层在接入 BookSearchGateway 时直接用）
    */
   async getBookSourceParts(scope: BookSearchScope): Promise<BookSourcePart[]> {
-    const parsed: ParsedSearchScope = scope.parsed;
     const selected: Set<BookSourcePart> = new Set<BookSourcePart>();
-    if (parsed.isAll()) {
+    if (scope.isAll()) {
       const all: BookSourcePart[] = await this.bookSourceDao.allEnabledPart();
       for (let i: number = 0; i < all.length; i++) {
         selected.add(all[i]);
       }
-    } else if (parsed.sources.length > 0) {
-      for (let i: number = 0; i < parsed.sources.length; i++) {
-        const item: ScopeSourceItem = parsed.sources[i];
-        const part: BookSourcePart | null = await this.bookSourceDao.getBookSourcePart(item.url);
+    } else if (scope.isSource()) {
+      // parsed 是 BookSearchScope 的私有缓存，对外只有 sourceUrls()/groupNames() 这组访问器
+      const urls: string[] = scope.sourceUrls();
+      for (let i: number = 0; i < urls.length; i++) {
+        const part: BookSourcePart | null = await this.bookSourceDao.getBookSourcePart(urls[i]);
         if (part !== null) {
           selected.add(part);
         }
       }
     } else {
-      for (let i: number = 0; i < parsed.groups.length; i++) {
-        const parts: BookSourcePart[] = await this.bookSourceDao.getEnabledPartByGroup(parsed.groups[i]);
+      const groups: string[] = scope.groupNames();
+      for (let i: number = 0; i < groups.length; i++) {
+        const parts: BookSourcePart[] = await this.bookSourceDao.getEnabledPartByGroup(groups[i]);
         for (let j: number = 0; j < parts.length; j++) {
           selected.add(parts[j]);
         }

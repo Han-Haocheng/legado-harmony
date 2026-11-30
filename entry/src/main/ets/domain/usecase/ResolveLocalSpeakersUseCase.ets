@@ -5,6 +5,7 @@ import {
   CharacterPerformanceProfile,
   SpeechAnalysisStatus,
   SpeechResolutionSource,
+  SpeechRoleType,
 } from '../../model/audio/ReadAloudTypes';
 import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechRepository';
 
@@ -132,7 +133,7 @@ export class ResolveLocalSpeakersUseCase {
       this.resolver.resolve(paragraphs, resetSegments, characters);
     let needsResolution: boolean = false;
     for (const segment of resolved) {
-      if (segment.needsSpeakerResolution) {
+      if (segment.roleType === SpeechRoleType.Character || segment.roleType === SpeechRoleType.Thought) {
         needsResolution = true;
         break;
       }
@@ -194,14 +195,12 @@ export class ResolveLocalSpeakersUseCase {
     copy.start = segment.start;
     copy.end = segment.end;
     copy.text = segment.text;
-    copy.role = segment.role;
     copy.roleType = segment.roleType;
     copy.characterId = segment.characterId;
     copy.characterName = segment.characterName;
     copy.confidence = segment.confidence;
     copy.source = segment.source;
     copy.userLocked = segment.userLocked;
-    copy.needsSpeakerResolution = segment.needsSpeakerResolution;
     return copy;
   }
 }

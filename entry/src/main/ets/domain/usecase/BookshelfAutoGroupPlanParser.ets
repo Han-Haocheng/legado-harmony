@@ -73,8 +73,8 @@ export class BookshelfAutoGroupPlanParser {
               continue;
             }
             assignedIds.add(promptId);
-            books.push(new BookshelfAutoGroupPlanBook(book.bookUrl, book.name, book.author,
-              book.currentGroupNames, BookshelfAutoGroupPlanParser.toShortReason(bookEntry.reason)));
+            books.push(BookshelfAutoGroupPlanParser.makePlanBook(book,
+              BookshelfAutoGroupPlanParser.toShortReason(bookEntry.reason)));
           }
         }
         if (books.length === 0) {
@@ -82,7 +82,7 @@ export class BookshelfAutoGroupPlanParser {
         }
         const description: string = (groupEntry.description === undefined ? '' : groupEntry.description.trim())
           .slice(0, BookshelfAutoGroupPlanParser.MAX_DESCRIPTION_CHARS);
-        groups.push(new BookshelfAutoGroupPlanGroup(util.generateRandomUUID(true), name, description,
+        groups.push(BookshelfAutoGroupPlanParser.makeGroup(util.generateRandomUUID(true), name, description,
           existingGroupNames.has(name), books));
       }
     }
@@ -100,7 +100,7 @@ export class BookshelfAutoGroupPlanParser {
         }
         if (!assignedIds.has(promptId)) {
           assignedIds.add(promptId);
-          ignored.push(new BookshelfAutoGroupIgnoredBook(book.bookUrl, book.name, book.author,
+          ignored.push(BookshelfAutoGroupPlanParser.makeIgnoredBook(book,
             BookshelfAutoGroupPlanParser.toShortReason(ignoredEntry.reason)));
         }
       }
@@ -111,11 +111,11 @@ export class BookshelfAutoGroupPlanParser {
         assignedIds.add(promptId);
         const book: BookshelfAutoGroupBook | undefined = booksByPromptId.get(promptId);
         if (book !== undefined) {
-          ignored.push(new BookshelfAutoGroupIgnoredBook(book.bookUrl, book.name, book.author, ''));
+          ignored.push(BookshelfAutoGroupPlanParser.makeIgnoredBook(book, ''));
         }
       }
     }
-    return new BookshelfAutoGroupPlan(this.mergeGroups(groups, existingGroupNames), ignored);
+    return BookshelfAutoGroupPlanParser.makePlan(this.mergeGroups(groups, existingGroupNames), ignored);
   }
 
   /**
@@ -196,7 +196,7 @@ export class BookshelfAutoGroupPlanParser {
     for (const group of groups) {
       const existing: BookshelfAutoGroupPlanGroup | undefined = groupsByName.get(group.name);
       if (existing === undefined) {
-        groupsByName.set(group.name, new BookshelfAutoGroupPlanGroup(group.key, group.name,
+        groupsByName.set(group.name, BookshelfAutoGroupPlanParser.makeGroup(group.key, group.name,
           group.description, existingNames.has(group.name), group.books));
         order.push(group.name);
       } else {
@@ -204,7 +204,7 @@ export class BookshelfAutoGroupPlanParser {
         for (const book of group.books) {
           mergedBooks.push(book);
         }
-        groupsByName.set(group.name, new BookshelfAutoGroupPlanGroup(existing.key, existing.name,
+        groupsByName.set(group.name, BookshelfAutoGroupPlanParser.makeGroup(existing.key, existing.name,
           existing.description, existing.reuseExisting, mergedBooks));
       }
     }
@@ -216,6 +216,47 @@ export class BookshelfAutoGroupPlanParser {
       }
     }
     return merged;
+  }
+
+  /** 规范模型只有字段+默认值（无位置构造参数），统一用 make 助手，不改规范类。 */
+  private static makePlanBook(book: BookshelfAutoGroupBook,
+    reason: string): BookshelfAutoGroupPlanBook {
+    const planBook: BookshelfAutoGroupPlanBook = new BookshelfAutoGroupPlanBook();
+    planBook.bookUrl = book.bookUrl;
+    planBook.name = book.name;
+    planBook.author = book.author;
+    planBook.currentGroupNames = book.currentGroupNames;
+    planBook.reason = reason;
+    return planBook;
+  }
+
+  private static makeGroup(key: string, name: string, description: string, reuseExisting: boolean,
+    books: BookshelfAutoGroupPlanBook[]): BookshelfAutoGroupPlanGroup {
+    const group: BookshelfAutoGroupPlanGroup = new BookshelfAutoGroupPlanGroup();
+    group.key = key;
+    group.name = name;
+    group.description = description;
+    group.reuseExisting = reuseExisting;
+    group.books = books;
+    return group;
+  }
+
+  private static makeIgnoredBook(book: BookshelfAutoGroupBook,
+    reason: string): BookshelfAutoGroupIgnoredBook {
+    const ignoredBook: BookshelfAutoGroupIgnoredBook = new BookshelfAutoGroupIgnoredBook();
+    ignoredBook.bookUrl = book.bookUrl;
+    ignoredBook.name = book.name;
+    ignoredBook.author = book.author;
+    ignoredBook.reason = reason;
+    return ignoredBook;
+  }
+
+  private static makePlan(groups: BookshelfAutoGroupPlanGroup[],
+    ignoredBooks: BookshelfAutoGroupIgnoredBook[]): BookshelfAutoGroupPlan {
+    const plan: BookshelfAutoGroupPlan = new BookshelfAutoGroupPlan();
+    plan.groups = groups;
+    plan.ignoredBooks = ignoredBooks;
+    return plan;
   }
 
   private static groupName(raw: string | undefined): string | null {

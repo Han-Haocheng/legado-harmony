@@ -397,7 +397,7 @@ export class HighlightRuleRepository {
 
   private listNames(dir: string): string[] {
     try {
-      return fs.readdirSync(dir);
+      return fs.listFileSync(dir);
     } catch (error) {
       return [];
     }

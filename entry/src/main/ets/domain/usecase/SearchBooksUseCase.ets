@@ -540,17 +540,41 @@ export class SearchBooksUseCase {
     if (url.trim().length === 0) {
       return false;
     }
-    const scriptPattern: RegExp = /{{[sS]*?}}|<js>[sS]*?</js>|@js:[sS]*/gi;
-    const tokenPattern: RegExp = /(?<![A-Za-z0-9_])page(?![A-Za-z0-9_])/;
+    // 上游三条正则：{{...}} / <js>...</js> / @js:...。这里用 [^]（任意字符，含换行）与 [/]
+    // 表达同样的字符集，避免 ArkTS 正则字面量里的反斜杠转义在转写中被吞掉。
+    const scriptPattern: RegExp = /{{[^]*?}}|<js>[^]*?<[/]js>|@js:[^]*/gi;
     const matches: RegExpMatchArray | null = url.match(scriptPattern);
     if (matches !== null) {
       for (const match of matches) {
-        if (tokenPattern.test(match)) {
+        if (SearchBooksUseCase.hasPageToken(match)) {
           return true;
         }
       }
     }
     const staticUrl: string = url.replace(scriptPattern, '');
     return /<[^<>]+>/.test(staticUrl);
+  }
+
+  /** 上游 (?<![A-Za-z0-9_])page(?![A-Za-z0-9_])：Unicode lookbehind 在 ArkTS 不可靠 → 手写边界判定 */
+  static hasPageToken(text: string): boolean {
+    let from: number = 0;
+    while (true) {
+      const index: number = text.indexOf('page', from);
+      if (index < 0) {
+        return false;
+      }
+      const beforeOk: boolean = index === 0 || !SearchBooksUseCase.isWordChar(text.charAt(index - 1));
+      const afterIndex: number = index + 4;
+      const afterOk: boolean = afterIndex >= text.length
+        || !SearchBooksUseCase.isWordChar(text.charAt(afterIndex));
+      if (beforeOk && afterOk) {
+        return true;
+      }
+      from = index + 1;
+    }
+  }
+
+  private static isWordChar(ch: string): boolean {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch === '_';
   }
 }

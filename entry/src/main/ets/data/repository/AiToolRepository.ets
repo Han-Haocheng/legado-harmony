@@ -115,7 +115,7 @@ export class AiToolRepository implements AiToolGateway {
   /** 只有书名+作者时（书签、阅读统计）按名作者反查一次再判定；查不到就当与私密无关 */
   private async isReadableByName(name: string, author: string): Promise<boolean> {
     if (name.trim().length === 0 || author.trim().length === 0) return true;
-    const book: Book | null = await this.bookDao.getBookByNameAuthor(name, author);
+    const book: Book | null = await this.bookDao.getBookByName(name, author);
     if (book === null) return true;
     return await this.isReadable(book.bookUrl);
   }

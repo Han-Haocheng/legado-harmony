@@ -44,11 +44,7 @@ export class BookDomainRepositoryImpl implements BookDomainRepository {
     const books: Book[] = await this.getBooks(bookUrls);
     const result: DeletableBook[] = [];
     for (const book of books) {
-      const deletable = new DeletableBook();
-      deletable.bookUrl = book.bookUrl;
-      deletable.origin = book.origin;
-      deletable.isLocal = book.isLocal();
-      result.push(deletable);
+      result.push(new DeletableBook(book.bookUrl, book.origin, Book.isLocal(book)));
     }
     return result;
   }
@@ -58,10 +54,7 @@ export class BookDomainRepositoryImpl implements BookDomainRepository {
     const books: Book[] = await this.getBooks(bookUrls);
     const result: BookGroupAssignment[] = [];
     for (const book of books) {
-      const assignment = new BookGroupAssignment();
-      assignment.bookUrl = book.bookUrl;
-      assignment.group = book.group;
-      result.push(assignment);
+      result.push(new BookGroupAssignment(book.bookUrl, book.group));
     }
     return result;
   }
