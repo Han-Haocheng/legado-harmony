@@ -12,9 +12,8 @@
  *
  * 判类（纯计算 / 像素绘制）：纯计算全部真实现；像素绘制只留签名 + 依赖清单，见 draw() 的 TODO(依赖像素层)。
  *
- * TODO(symbol: MangaTextTypesetter.vertical) 上游 owner 是 MangaTextTypesetter.kt:74，该切片尚未落地；
- *   本文件内联私有 1:1 副本 mangaTextVertical（Character.isLetter + UnicodeScript 的 cjk*2 >= letters 判据），
- *   待 MangaTextTypesetter.ets 落地后改为 import 并删除本副本。
+ * 已复用（不再是 TODO）：MangaTextTypesetter.vertical —— 上游 MangaTextTypesetter.kt:74，
+ *   本端已在 MangaTextTypesetter.ets 落地（mangaTextVertical，45,498 项对拍 0 失败），本文件 import 而不复制。
  * TODO(symbol: Character.isLetter / Character.UnicodeScript HAN|HIRAGANA|KATAKANA|HANGUL)
  *   JVM 字符属性在 ArkTS 无等价 API；mangaIsLetter / mangaScriptIsCjk 用码位区段实现。
  *   可证范围：ASCII / Latin-1 补充 / 希腊 / 西里尔 / CJK 统一表意及扩展 A/B / 假名 / 谚文 / 全角字母。
@@ -48,6 +47,7 @@ import {
 } from './MangaShapeTextLayout';
 import { mangaSourceColumnCount } from './MangaSourceColumns';
 import { mangaTextBoxLayoutPixels } from './MangaPageComposer';
+import { mangaTextVertical } from './MangaTextTypesetter';
 
 /** alpha 掩码（颜色掩码保留 alpha 只换 RGB 时用）。 */
 const MANGA_ALPHA_MASK = 0xff000000;
@@ -629,31 +629,6 @@ function mangaInkContrast(color: number, background: number, threshold: number):
   const green = Math.abs(((color >>> 8) & 0xff) - ((background >>> 8) & 0xff));
   const blue = Math.abs((color & 0xff) - (background & 0xff));
   return Math.max(red, Math.max(green, blue)) >= threshold;
-}
-
-/**
- * TODO(symbol: MangaTextTypesetter.vertical) 上游 MangaTextTypesetter.kt:74 的 1:1 内联副本：
- * 非源竖排直接 false；否则 cjk 字母数 > 0 且 cjk * 2 >= 字母数（标点/数字/拉丁文都不计入 cjk）。
- */
-function mangaTextVertical(text: string, sourceVertical: boolean): boolean {
-  if (!sourceVertical) {
-    return false;
-  }
-  let letters = 0;
-  let cjk = 0;
-  let index = 0;
-  while (index < text.length) {
-    const code = text.codePointAt(index);
-    const point = code === undefined ? 0 : code;
-    if (mangaIsLetter(point)) {
-      letters++;
-      if (mangaScriptIsCjk(point)) {
-        cjk++;
-      }
-    }
-    index += point > 0xffff ? 2 : 1;
-  }
-  return cjk > 0 && cjk * 2 >= letters;
 }
 
 /** 上游 Character.isLetterOrDigit（有界替身，见文件头 TODO）。 */
