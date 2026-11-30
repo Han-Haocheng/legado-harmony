@@ -31,7 +31,7 @@
 | 6 | golden | `gen-golden --lang jvm --src <闭包> --main <闭包>/Main.kt --manual-extractions <json> --out <out>` | exit 0、`stable=true`、`runs=2` | 不稳 → 回 5 去随机化/排序 |
 | 7 | TS 转写 | 写 `src/store.ts` + `src/replay.ts`（禁 any/unknown/as const/globalThis） | 类型显式、场景与 harness 一一对应 | — |
 | 8 | 重放 | `node --experimental-strip-types replay.ts > actual.json` | JSON 数组、场景数一致；**同一 scenario 必须往同一个 pages 里追加**（每 rec 新建 scenario 会被拆散，实测 fidelity 从 100% 掉到 35%） | 场景被拆散 → 回 7 改 replay 的分组写法 |
-| 9 | 保真 | `verify-fidelity --golden … --actual … --json` | `fidelityPct=100`、`missingScenarios=0` | 不过 → 回 7，带 scenario 与 DIFF 项；**禁止改 golden 迁就** |
+| 9 | 保真 | `verify-fidelity --golden … --actual … --json` | `fidelityPct=100`、`missingScenarios=0`、`totalItems>0`（`NO_ITEMS`/0 项默认 exit 1，不许 `--allow-empty` 放行，见 `facts/apk2hap-021-upgrade.md`） | 不过 → 回 7，带 scenario 与 DIFF 项；**禁止改 golden 迁就** |
 | 10 | 适配 | 仅 `src/store-only/`：`adapt-arkts --fail-on-residual` | exit 0、残留 0；**`unknown` 与 `any` 同样算硬残留**（实测 rss-repository 有 6 处 `any-unknown`，Flow 透传这种"只转发不消费"的返回值也必须给具体类型） | 残留 → 回 7 按 residuals 修结构 |
 | 11 | diff 记录 | `diff-gate --before <ts> --after <ets> --json` | 记录 typeOnly/importPath/needsReview，不阻断 | — |
 | 10b | 产品接入（可选） | 四类 ArkTS 错误按 `docs/facts/arkts-rewrite-playbook.md` 改（27 条 = 3 种变换，通常 1 轮探针到 0）；用 `reachability-probe --include-oh-modules` 验收，判据是 **`arktsErrors === 0`**（不要只看 `rules` 分桶是否为空——未具名编译错误 `rule="?"` 不计入分桶，会假绿），**不要用 `lint-arkts`**：孤儿 `.ets` 不被 lint 编译（实测同一文件 lint 0 ERROR / reach 27 ERROR），fail-open 会把错误全遮住 | reach 内 `arktsErrors=0` 且 `fileCount` 只含新文件（对既有 647 文件零回归） | 拿 lint 绿当证据 → 上线即红 |

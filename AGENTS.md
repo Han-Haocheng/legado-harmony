@@ -83,9 +83,12 @@
   不要用「oracle 抽样通过」宣称整页渲染等价。
 
 - 判据：`verdict=PASS`、`fidelityPct=100`、`missingScenarios=0`，**且 `totalItems > 0`**。
-- `totalItems=0` 时工具判 `NO_ITEMS` 并 **exit 0**（`apk2hap verify-fidelity`，实现 `src/golden/verify-fidelity.ts`
-  L166–173：`pass = noItems ? allScenariosEqual : …`），这是**假通过**。扁平数据必须包成
-  `[{scenario,pages:[{text}]}]` 形状，或多字段产物按字段分别跑（PIPELINE 硬性规则 5 + 已知工具限制）。
+- `totalItems=0`（`NO_ITEMS`）**不是通过**——「0 项可比 ≠ 全部一致」。`apk2hap` **0.2.1 起默认 fail-closed**：
+  不再打印误导的 `0%`，改打印 `保真度: N/A（0 items 可比较）` + `门禁: FAIL（NO_ITEMS：…等价性未证明）`，
+  **exit 1**；JSON 为 `{noItems:true, verdict:"NO_ITEMS", pass:false}`。加 `--allow-empty` 才 exit 0，
+  但输出仍写 `--allow-empty 已显式放行（exit 0），等价性仍未证明`、`verdict` 仍是 `NO_ITEMS`——
+  **它不是证据，不要用它绕过**。正确做法：扁平数据包成 `[{scenario,pages:[{text}]}]`，或多字段产物按字段分别跑
+  （PIPELINE 硬性规则 5）。实测命令与原始输出见 `docs/facts/apk2hap-021-upgrade.md`。
 - 禁止改 golden 迁就实现（s-tier 步 9）。
 
 ### 4.2 进产品：只能用 reachability-probe
@@ -95,6 +98,9 @@
 - **禁止用 `lint-arkts` 作证据**：孤儿 `.ets` 不被 lint 编译，fail-open 会把错误全遮住。实测同一文件
   `lint 0 ERROR` / `reach 27 ERROR`（`facts/product-integration-pilot.md`：`grep -c legacy/cache lint-after.log → 0`，
   `reach-after.log → 27`）。
+- `reachability-probe` 仍**没有**「编译阶段真的跑了」的自证标记，也没有内置阳性对照（0.2.1 实测：
+  `grep -rlE 'arktsStageRan|positiveControl|failOpen' dist` → **0 文件**）：探针绿仍可能 fail-open 假绿，
+  **阳性对照必须调用方自己加**（塞一个必错 `.ets` 确认 `arktsErrors>0`，再撤掉重跑）。见 `facts/apk2hap-021-upgrade.md`。
 - ArkTS 改写变换查 `facts/arkts-rewrite-playbook.md`（27 条 = 3 种变换，1 轮探针到 0）；其中「判别联合的负向窄化」
   一类**仍未解决**，不要假装有通法。
 
@@ -128,7 +134,7 @@
   根 `README.md` 由 Lead 收口，代理不改。
 - **证据真身入库在 `cases/`**（随本仓受版本控制），切片写域就是 `cases/<id>/`。
   `apk2hap case --case cases/<id>`（cwd=仓根）与 `node cases/<id>/prepare.mjs` 的用法不变。
-- 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0，见 §8），仓内没有工具副本；`.agents` 下只有指向
+- 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`，见 §8），仓内没有工具副本；`.agents` 下只有指向
   `agents/**` 的符号链接。新克隆 / 新工作树执行一次 `bash scripts/link-worktree.sh` 重建全部链接。
 
 ## 6. 文档更新义务
@@ -154,7 +160,8 @@
   `unresolved` 也不在 `manualExtractions`，只能靠 kotlinc 阶段兜底补 stub（s-tier 步 3）。
 - 其余工具限制：`--main` 必须在 `--src` 里（否则「编译成功但运行找不到主类」）；`--logs`/`--out` 指到可写目录；
   `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
-  `reachability-probe` 无「只查单文件」入口（PIPELINE 硬性规则 3/4 + 已知工具限制）。
+  `reachability-probe` **0.2.1 起有 `--files <a,b>`**（只把列出的 `.ets` 及其 import 闭包拉进可达图，找不到 exit 2），
+  不必再靠临时工程副本倒腾；但它仍无 fail-open 自证与内置阳性对照（见 §4.2）。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
@@ -202,7 +209,7 @@
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
 | 门禁脚本 | `scripts/` | — |
-| apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.0，32 子命令） | —（无工具副本、无 shim） |
+| apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`，34 子命令） | —（无工具副本、无 shim） |
 | 冷 refs 证据 | `refs/`（**入库**，427 文件 / 3.7 MB） | `.tmp-work/refs`（热 refs，本地不入库） |
 
 - `.agents/`（本地兼容链接）、`.tmp-work/`、`out/`、`oh_modules/`、`build/`、`.cxx/`、`.ohos-tools/` 由本仓自己的

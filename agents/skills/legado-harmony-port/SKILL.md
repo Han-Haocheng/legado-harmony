@@ -78,7 +78,7 @@ node cli/case.ts --case <id> --refs <repo>/.refs --timeout 180000 --json
 
 | 判据 | 命令 | 通过条件 |
 |---|---|---|
-| 保真 100% | `verify-fidelity` | `fidelityPct=100`、`missingScenarios=0`，且**不是 `NO_ITEMS` 裸通过**（该状态须场景全等；扁平数据会被假通过，先包成 `[{scenario,pages:[{text}]}]`） |
+| 保真 100% | `verify-fidelity` | `verdict=PASS`、`fidelityPct=100`、`missingScenarios=0`、**`totalItems > 0`**。`NO_ITEMS`（0 项可比）自 apk2hap 0.2.1 起**默认 exit 1 fail-closed**；`--allow-empty` 放行时 `verdict` 仍是 `NO_ITEMS`、`fidelityPct=null`，而 `pass:true` 与之矛盾——**看 `verdict`+`totalItems`，不要看 `pass`**；放行不是证据，扁平数据先包成 `[{scenario,pages:[{text}]}]` |
 | adapt 无残留 | `adapt-arkts --fail-on-residual` | exit 0（exit 3 = 有 residual）；harness 文件不计入，但仍不许把 harness 当转写主体 |
 | 可达性 | `reachability-probe --include-oh-modules` | **`arktsErrors === 0`**，不是 `rules` 分桶为空（未具名错误 `rule="?"` 不进分桶，会假绿） |
 | 切片自验 | `case.ts --case <id>` | `pass=true`、fail/skip 全 0 |
@@ -112,7 +112,7 @@ K 缺口：<证据边界：golden 基于 stub；未验证项；待验证>
 | 现象 | 原因 | 处置 |
 |---|---|---|
 | lint 0 ERROR 但出包红 | 孤儿 `.ets` 不被 lint 编译（fail-open） | 改跑 `reachability-probe`，认 `arktsErrors` |
-| `verify-fidelity` 报 `NO_ITEMS/PASS` | 扁平数据没有 `[{scenario,pages}]` 形状 | 先包装再比；确认 `totalItems > 0` |
+| `verify-fidelity` 报 `NO_ITEMS`（0.2.1 起默认 exit 1；旧版是 exit 0 假通过） | 扁平数据没有 `[{scenario,pages}]` 形状 | 先包装再比；确认 `totalItems > 0`。`--allow-empty` 只是放行，`verdict` 仍非 `PASS`，不得当证据 |
 | fidelity 从 100% 掉到 35% | replay 每条记录新建 scenario，被拆页 | 回步 7 改成往同一 pages 追加 |
 | 编译 exit 2 / 改了错误不变 | stub 预置进闭包；或只改磁盘文件没重建 `manual-extractions.json` | stub 只经内联 content；改桩后重建 json |
 | adapt 假红 | 把 harness/`Main.kt` 喂给 adapt 当转写主体 | 只对 `src/store-only/` 跑；harness 不计残留但不许当主体 |
