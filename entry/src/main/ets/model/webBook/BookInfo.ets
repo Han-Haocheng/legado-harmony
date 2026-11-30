@@ -16,7 +16,7 @@ import { BookInfoRule, BookSource } from '../../data/entities/BookSource';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeRule, RuleData } from '../analyzeRule/AnalyzeRule';
 import { Debug } from '../Debug';
-import { HtmlFormatter } from '../../utils/HtmlFormatter';
+import { format as formatHtml } from '../../utils/HtmlFormatter';
 import { BookHelp, stringToInt } from '../../help/book/BookHelp';
 import { isWebFile } from '../../help/book/BookExtensions';
 import { getAbsoluteURL } from '../../service/source/engine/Utils';
@@ -126,7 +126,7 @@ export class BookInfo {
         book.intro = introTrim;
         Debug.log(bookSource.bookSourceUrl, '└' + introTrim);
       } else {
-        let formatted: string = HtmlFormatter.format(introTrim);
+        let formatted: string = formatHtml(introTrim);
         if (formatted.length > 5000) {
           formatted = formatted.substring(0, 5000);
         }

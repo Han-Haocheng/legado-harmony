@@ -106,8 +106,7 @@ export class ResolveLocalSpeakersUseCase {
       characters.push(new SpeakerCharacter(profile.id, profile.name,
         ResolveLocalSpeakersUseCase.parseAliases(profile.aliasesJson), profile.role,
         profile.voiceGender, profile.voiceAgeBand, profile.updatedAt));
-      characterPerformances.push(new CharacterPerformanceProfile(profile.id, profile.role,
-        profile.voiceGender, profile.voiceAgeBand, profile.personality, profile.updatedAt));
+      characterPerformances.push(ResolveLocalSpeakersUseCase.makePerformanceProfile(profile));
     }
     const characterRevision: string = this.resolver.version() + ':'
       + ResolveLocalSpeakersUseCase.characterRevision(characters);
@@ -183,6 +182,18 @@ export class ResolveLocalSpeakersUseCase {
     } catch (err) {
       return [];
     }
+  }
+
+  /** 规范模型只有字段+默认值（无位置构造参数），用私有 make 助手，不改规范类。 */
+  private static makePerformanceProfile(profile: BookCharacterProfile): CharacterPerformanceProfile {
+    const performance: CharacterPerformanceProfile = new CharacterPerformanceProfile();
+    performance.characterId = profile.id;
+    performance.role = profile.role;
+    performance.voiceGender = profile.voiceGender;
+    performance.voiceAgeBand = profile.voiceAgeBand;
+    performance.personality = profile.personality;
+    performance.updatedAt = profile.updatedAt;
+    return performance;
   }
 
   private static copySegment(segment: ChapterSpeechSegment): ChapterSpeechSegment {

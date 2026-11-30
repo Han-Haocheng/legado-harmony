@@ -10,7 +10,7 @@
 //
 // 可证范围：日志文本、状态码分类（-1/10/20/30/40/1000）、相对时间格式与上游一致。
 // 失效范围：依赖 Debug.startDebug/Event Flow 的 UI 呈现能力（本端尚无调试页）。
-import { HtmlFormatter } from '../utils/HtmlFormatter';
+import { format as formatHtml } from '../utils/HtmlFormatter';
 import { Logger } from '../utils/AppLog';
 
 /** 上游 Debug.EventKind（state 数字 -> 分类） */
@@ -59,7 +59,7 @@ export class Debug {
    */
   static log(sourceUrl: string | null, msg: string = '', print: boolean = true, isHtml: boolean = false,
     showTime: boolean = true, state: number = 1): void {
-    const message: string = isHtml ? HtmlFormatter.format(msg) : msg;
+    const message: string = isHtml ? formatHtml(msg) : msg;
     const event: DebugEvent = new DebugEvent();
     event.kind = Debug.kindOf(state);
     event.message = message;

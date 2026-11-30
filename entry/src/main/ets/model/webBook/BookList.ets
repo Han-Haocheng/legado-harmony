@@ -21,7 +21,7 @@ import { AnalyzeRule, RuleData, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { BookInfo, ruleDataOf, wordCountFormatText } from './BookInfo';
 import { Debug } from '../Debug';
 import { BookHelp } from '../../help/book/BookHelp';
-import { HtmlFormatter } from '../../utils/HtmlFormatter';
+import { format as formatHtml } from '../../utils/HtmlFormatter';
 import { getAbsoluteURL } from '../../service/source/engine/Utils';
 import { BookType } from '../../constant/BookType';
 
@@ -211,7 +211,7 @@ export class BookList {
       }
       Debug.log(bookSource.bookSourceUrl, '┌获取简介', log);
       try {
-        let intro: string = HtmlFormatter.format(analyzeRule.getStringOf(ruleIntro));
+        let intro: string = formatHtml(analyzeRule.getStringOf(ruleIntro));
         if (intro.length > 5000) {
           intro = intro.substring(0, 5000);
         }
