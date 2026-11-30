@@ -166,7 +166,8 @@ tier_l3() {
     echo "[L3] 失败：连不上 $serial（hdc list targets: $targets）" >&2
     return 2
   fi
-  if [ -x "$HERE/device-check.sh" ]; then
+  if [ -f "$HERE/device-check.sh" ]; then
+    # 真点检实现（issue #2）：判据见 docs/facts/l3-emulator-check.md §9
     bash "$HERE/device-check.sh" "$serial"
     return $?
   fi
@@ -174,9 +175,11 @@ tier_l3() {
     node "$HERE/device-check.mjs" --serial "$serial"
     return $?
   fi
-  echo "[L3] 未配置 device-check.sh/.mjs：只做连接与 target 校验（完整点检脚本仍是缺口）" >&2
-  hdc -t "$serial" shell "bm get -u" >/dev/null 2>&1
-  return $?
+  # fail-closed（issue #2）：旧实现在这里跑 hdc shell "bm get -u" 后 return $?，
+  # 只要设备连得上这条命令必然 exit 0，等于什么都没验却报绿。缺实现必须红。
+  echo "[L3] 失败：缺少点检实现——$HERE/device-check.sh 与 $HERE/device-check.mjs 都不存在。" >&2
+  echo "[L3] fail-closed：不再用必然 0 的命令冒充点检（issue #2）。" >&2
+  return 3
 }
 
 rc=0
