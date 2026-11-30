@@ -2,6 +2,7 @@ import { util } from '@kit.ArkTS';
 import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { READ_STYLE_PRESET_COUNT } from '../../help/config/settings/ReadStyleState';
 import { ReadStyleRepository } from './ReadStyleRepository';
+import { DefaultData } from '../../help/DefaultData';
 import { Logger } from '../../utils/AppLog';
 
 /**
@@ -21,9 +22,8 @@ import { Logger } from '../../utils/AppLog';
  *   2) @Synchronized 的可见性保证 → 本端用「快照返回新数组」代替（configsSnapshot 返回 slice()）。
  *   3) UUID.randomUUID() → util.generateRandomUUID(true)。utils.move(from,to) → 本端内联实现（先移除再插入）。
  *
- * TODO(缺 help/DefaultData.readConfigs)：configAt / updateStyleAt 在「列表不足 5 份预设」时上游会
- *   resetAllLocked()（清空后用 DefaultData.readConfigs 补齐 5 份并落盘）。本端没有 DefaultData，
- *   resetAllLocked 显式抛错（不静默塞空列表：那会让「配置丢了」看起来像「没有排版」）。
+ * 默认数据：configAt / updateStyleAt 在「列表不足 5 份预设」时调 resetAllLocked()——清空后用
+ *   help/DefaultData.readConfigs() 补齐预设并落盘（与上游一致；DefaultData 已入库）。
  */
 export class ReadStyleConfigStore {
   private readonly readStyleRepository: ReadStyleRepository;
@@ -259,7 +259,8 @@ export class ReadStyleConfigStore {
 
   /** 上游 resetAllLocked()：清空后用 DefaultData.readConfigs 补齐 5 份并落盘（本端无 DefaultData，见类注释 TODO） */
   private resetAllLocked(): void {
-    throw new Error('ReadStyleConfigStore.resetAllLocked: help/DefaultData.readConfigs 尚未移植（排版列表缺 5 份预设时无法恢复默认）');
+    this.configs = DefaultData.readConfigs();
+    this.save();
   }
 
   /** 上游 utils.move(from, to)：先移除，再插入到 to（目标下标语义为「插入后的位置」） */

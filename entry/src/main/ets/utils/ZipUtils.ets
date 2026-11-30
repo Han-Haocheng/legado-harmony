@@ -133,6 +133,14 @@ export class ZipUtils {
     }
   }
 
+  /**
+   * 列出目录下所有文件（递归）。上游用 ZipInputStream 逐条读条目；本端先解到目录再递归列，
+   * 这个入口就是其等价物（ReadStyleRepository.importStylesIfBundle 用它找内层 .zip）。
+   */
+  static listFilesRecursive(dirPath: string): string[] {
+    return ZipUtils.collectFiles(dirPath);
+  }
+
   // ---- 内部 ------------------------------------------------------------------
 
   /** 递归收集目录下所有文件路径（对应上游 unZipToPath 的 List<File> 返回值形状） */
