@@ -211,6 +211,24 @@ export class ReplaceRuleDaoImpl implements ReplaceRuleDao {
     return this.aggregateOrder('MIN');
   }
 
+  /**
+   * 上游 ReplaceRuleDao.findEnabledByTitleScope（ReplaceRuleDao.kt:116-122）逐字照抄：
+   *   SELECT * FROM replace_rules WHERE isEnabled = 1 and scopeTitle = 1
+   *     AND (scope LIKE '%' || :name || '%' or scope LIKE '%' || :origin || '%' or scope is null or scope = '')
+   *     and (excludeScope is null or (excludeScope not LIKE '%' || :name || '%' and excludeScope not LIKE '%' || :origin || '%'))
+   *     order by sortOrder
+   * 谓词留在 SQL 里（与上游一致），不在调用方重写一份过滤；列名按本端建表口径映射
+   * （isEnabled→is_enabled、scopeTitle→scope_title、excludeScope→exclude_scope、sortOrder→sort_order）。
+   */
+  async findEnabledByTitleScope(name: string, origin: string): Promise<ReplaceRule[]> {
+    return this.queryList(
+      'SELECT ' + COLUMNS + ' FROM replace_rules WHERE is_enabled = 1 AND scope_title = 1 ' +
+        "AND (scope LIKE '%' || ? || '%' OR scope LIKE '%' || ? || '%' OR scope IS NULL OR scope = '') " +
+        "AND (exclude_scope IS NULL OR (exclude_scope NOT LIKE '%' || ? || '%' " +
+        "AND exclude_scope NOT LIKE '%' || ? || '%')) ORDER BY sort_order",
+      [name, origin, name, origin]);
+  }
+
   private async aggregateOrder(fn: string): Promise<number> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
       'SELECT ' + fn + '(sort_order) AS v FROM replace_rules');

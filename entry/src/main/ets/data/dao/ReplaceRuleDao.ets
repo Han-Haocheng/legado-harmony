@@ -53,4 +53,11 @@ export interface ReplaceRuleDao {
 
   /** 上游 @get:Query("SELECT MIN(sortOrder) FROM replace_rules") val minOrder: Int */
   minOrder(): Promise<number>;
+
+  /**
+   * 上游 @Query（ReplaceRuleDao.kt:116-122 findEnabledByTitleScope）：isEnabled + scopeTitle +
+   * scope/excludeScope 命中书名或书源（空 scope 视为全局）。上游 ContentProcessor.loadReplaceRules
+   * （ContentProcessor.kt:112-116）就是拿它填 titleReplaceRules，换源迁移的标题净化取同一份。
+   */
+  findEnabledByTitleScope(name: string, origin: string): Promise<ReplaceRule[]>;
 }
