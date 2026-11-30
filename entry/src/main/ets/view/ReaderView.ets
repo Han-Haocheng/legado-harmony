@@ -14,6 +14,7 @@ import { Bookmark } from '../data/entities/Bookmark';
 import { MarkingSheet } from './MarkingSheet';
 import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
+import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { util } from '@kit.ArkTS';
 import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
 import {
@@ -1095,29 +1096,19 @@ export struct ReaderView {
       return;
     }
     try {
-      const existing: BookMarking[] = await AppModule.markings.getForChapterSync(this.book.bookUrl, this.chapterIndex);
-      for (let i = 0; i < existing.length; i++) {
-        if (BookMarkingCodec.anchorText(existing[i]) === excerpt) {
-          this.showToast('本章已划线');
-          return;
-        }
+      // 落库统一走上游 domain/usecase/SaveMarkingUseCase.kt 的落地：
+      // 同锚点（章序 + 章内位置 + 归一化文本）已存在则原地更新，否则新增；id 用 Uuid。
+      const position: number = Math.max(this.content.indexOf(excerpt), 0);
+      const existing: BookMarking | null = await AppModule.saveMarkings.find(this.book.name, this.book.author,
+        this.chapterIndex, position, excerpt);
+      if (existing !== null) {
+        this.showToast('本章已划线');
+        return;
       }
       const chapter: BookChapter = this.chapters[this.chapterIndex];
-      const now: number = Date.now();
-      const marking: BookMarking = new BookMarking();
-      // 上游 SaveMarkingUseCase 用 Uuid.random().toString()；迁移进来的老数据才是 'legacy-<ms>'
-      marking.id = util.generateRandomUUID(true);
-      marking.createdAt = now;
-      marking.updatedAt = now;
-      marking.bookName = this.book.name;
-      marking.bookAuthor = this.book.author;
-      marking.bookUrl = this.book.bookUrl;
-      marking.chapterIndex = this.chapterIndex;
-      marking.chapterName = chapter === undefined ? '' : chapter.title;
-      marking.anchorJson = BookMarkingCodec.buildAnchor(this.chapterIndex,
-        Math.max(this.content.indexOf(excerpt), 0), excerpt);
-      marking.styleJson = BookMarkingCodec.DEFAULT_STYLE_JSON;
-      await AppModule.markings.insert(marking);
+      await AppModule.saveMarkings.save(this.book.name, this.book.author, this.book.bookUrl,
+        this.chapterIndex, position, excerpt, SaveMarkingUseCase.DEFAULT_STYLE,
+        chapter === undefined ? '' : chapter.title);
       await this.loadMarkings();
       this.showToast('已划线本章');
     } catch (err) {
