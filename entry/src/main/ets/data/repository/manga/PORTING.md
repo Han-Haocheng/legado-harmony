@@ -8,7 +8,7 @@
 | 1 | `DefaultMangaReaderSession.kt` | 447 | A（协程状态机，无像素） | **已移植**：`DefaultMangaReaderSession.ets`（516 行） |
 | 2 | `MangaReaderDataRepository.kt` | 268 | A（网关实现，依赖多） | 未移植，见 §2 |
 | 3 | `MangaReaderActionRepository.kt` | 259 | **B（Bitmap + coil3）** | 只留签名，见 §3 |
-| 4 | `MangaExportWriter.kt` | 142 | **B（java.util.zip 流式写）** | 只留签名，见 §4 |
+| 4 | `MangaExportWriter.kt` | 142 | B→方案 B（目录+整目录压缩） | **已移植**：`MangaExportWriter.ets`（155）+ 纯逻辑 `utils/MangaExportNaming.ets`（147），见 §4 |
 | 5 | `MangaExportRepository.kt` | 135 | A（文件系统 + 网关） | 未移植，见 §5 |
 | 6 | `LocalMangaLoader.kt` | 130 | **C/B（DocumentFile + ArchiveUtils + MD5）** | 只留签名，见 §6 |
 
@@ -63,7 +63,25 @@ class MangaReaderActionRepository(
   payCurrentChapter(...)
 ```
 
-## 4. MangaExportWriter（B：java.util.zip 流式写）
+## 4. MangaExportWriter（已按方案 B 移植，2026-11-30 裁定）
+
+**裁定**：不自研 zip entry 流写入（要自己管中央目录/CRC32/压缩方法，几百行且易错）；改为**先落真实文件树，再 `@ohos.zlib` 整目录压缩**。消费者只解压，不依赖 entry 顺序。
+
+拆成两个文件：
+
+| 文件 | 行 | 内容 | 判类 |
+|---|---|---|---|
+| `utils/MangaExportNaming.ets` | 147 | `safeName` / `uniqueName` / `imageExtension` 魔数表 / 补齐宽度 / 条目路径拼接 | **数据面 1:1**（可单独做 golden） |
+| `data/repository/manga/MangaExportWriter.ets` | 155 | `prepare` / `writeFolder` / `writeCbz`（方案 B） | C 类偏差，文件头写死「可证范围」 |
+
+C 类偏差登记（文件头同款）：
+
+- **可证**：解压后条目名与字节内容一致（路径由 1:1 的 `entryPath` 生成；字节是 `copyFile` 直拷，不解码）。
+- **不可证**：zip 内 entry 排列顺序、压缩方法与参数（上游 ZipOutputStream 逐 entry + Deflater 默认，本端 zlib 默认）。
+- **待实测**：zlib 对目录打包时是否包含顶层目录名、空目录是否保留 → 已留 TODO，接入时把结论补回文件头表格。
+- **硬要求已落实**：`writeCbz` 的临时目录在 `finally` 里递归删除，成功/失败/抛错三路径都删。
+
+原 B 类签名清单保留在上一版 §4（已由本次实现取代），此节为当前状态。
 
 依赖：`java.util.zip.ZipOutputStream/ZipEntry/Deflater`、`java.io.InputStream/OutputStream`。
 鸿蒙 `@ohos.zlib` 只提供「整文件/整目录压缩解压」，**没有**「往任意 OutputStream 里逐个 entry 写」的能力，所以这不是替换 API 能解决的，属 B 类。
