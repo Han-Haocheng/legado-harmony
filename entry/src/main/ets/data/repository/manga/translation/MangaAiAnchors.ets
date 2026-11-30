@@ -22,7 +22,7 @@
  *  - kotlinx.serialization JsonElement 树 -> domain/model/manga/MangaJsonElement.ets（读：mangaParseJsonElement；
  *    写：mangaJsonElementToText）。写回是**键序＝插入序**的紧凑文本，与上游 `JsonObject(...).toString()` 一致。
  *  - Float 文本（上游 `JsonPrimitive(Float).content`）不在本文件重写第二份：复用
- *    MangaTranslationRepository.ets 的 mangaKotlinFloatText（已对拍 3015 个位模式），见文件末「跨文件复用」。
+ *    utils/MangaKotlinFloat.ets 的 mangaKotlinFloatText（已对拍 3015 个位模式；真身已从仓库文件搬出）。
  *  - `MangaTextBox.pixels(width, height)` -> 从 './MangaPageComposer' 导入 mangaTextBoxPixels（保守覆盖口径）。
  *  - `require(...)` -> throw new Error（消息与上游逐字一致）。
  *
@@ -57,7 +57,7 @@ import { MangaBubbleDetection } from './MangaBubbleDetection';
 import { MangaContainerGeometry } from './MangaContainerGeometry';
 import { MangaAiFrame } from './MangaAiFrames';
 import { MangaShapeRect } from './MangaShapeGeometry';
-import { mangaKotlinFloatText } from './MangaTranslationRepository';
+import { mangaKotlinFloatText } from '../../../../utils/MangaKotlinFloat';
 
 /**
  * 上游 data class MangaAiAnchor：几何在**原图预览**上量，模型把译文绑到不可变 id。
