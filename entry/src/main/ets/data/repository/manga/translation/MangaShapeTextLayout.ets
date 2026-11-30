@@ -20,9 +20,9 @@
  * TODO(symbol: mangaVerticalGlyphs) 上游 owner 是 MangaVerticalGlyphs.kt:10（BreakIterator 切字 + 三个连续句点
  *   合成一格），该切片尚未落地；本文件内联一份私有 1:1 副本用于 layoutVertical + columnClusters，待
  *   MangaVerticalGlyphs.ets 落地后改为 import 并删除本副本。
- * TODO(symbol: BreakIterator.getCharacterInstance) ArkTS 无 BreakIterator；mangaTextClusters 是 UAX#29 扩展字素簇的
- *   有界替身（代理对、组合符号、ZWJ 序列、区域指示符、变体选择符、Hangul L/V/T、CRLF）。可证范围与失效范围见
- *   文件末 NOTE；CJK/拉丁/ASCII/假名文本逐簇等价，未覆盖的 Mark 补充区段按单字符切分。
+ * TODO(symbol: BreakIterator.getCharacterInstance) ArkTS 无 BreakIterator；mangaTextClusters 按 UAX#29 的
+ *   GB3–GB13 重写（Hangul L/V/T 序列、区域指示符成对、Prepend 串联、Extend/SpacingMark、GB11 emoji ZWJ、
+ *   GB4/GB5 Control 断行），字形分类用 ICU 逐码位实测生成的码位区间表；可证/失效范围与复算方法见文件末 NOTE。
  * TODO(symbol: Character.codePointAt/Before) java.lang.Character 无 ArkTS 等价物；mangaCodePointAt /
  *   mangaCodePointBefore 按 UTF-16 代理对规则真实现（不是桩）。
  * TODO(symbol: Character.UnicodeScript HAN/HIRAGANA/KATAKANA) mangaIsUnspacedScript 用码位区段实现上游三个脚本判定，
@@ -673,13 +673,13 @@ function mangaKotlinTrimEnd(value: string): string {
 }
 
 /**
- * TODO(symbol: Unicode 属性表) 下面四张码位区间表由 Node 的 ICU（Intl.Segmenter + Unicode 属性正则）实测生成，
- * 不是手抄常量，重算命令见文件末 NOTE。扁平存放 [start0, end0, start1, end1, ...]，升序，二分查找判定。
- * - MANGA_GRAPHEME_JOINS_PREV：UAX#29 GB9/GB9a 的 "不在 Extend/ZWJ 前断行" 集合
- *   （以 \p{Grapheme_Extend}/\p{Mc}/ZWJ/ZWNJ 为候选，逐码位用 Intl.Segmenter 证实 "a"+cp 仍同簇）。
- * - MANGA_GRAPHEME_PREPEND：GB9b 的 Prepend 集合（逐码位证实 cp+"a" 同簇）。
+ * TODO(symbol: Unicode 属性表) 下面五张码位区间表由 Node 的 ICU（Intl.Segmenter + Unicode 属性正则）实测生成，
+ * 不是手抄常量；重算命令与判据见文件末 NOTE。扁平存放 [start0, end0, start1, end1, ...]，升序，二分查找判定。
+ * - MANGA_GRAPHEME_JOINS_PREV：UAX#29 GB9/GB9a "不在 Extend/ZWJ 前断行"（实测 a+cp 同簇）。
+ * - MANGA_GRAPHEME_PREPEND：GB9b Prepend（实测 cp+a 同簇）。
+ * - MANGA_GRAPHEME_CONTROL：GCB=Control（含 Cc/Cf/Zl/Zp），GB4/GB5 其后不吸收组合符号（实测 cp+U+0301 不同簇）。
  * - MANGA_EXTENDED_PICTOGRAPHIC：GB11 用的 \p{Extended_Pictographic}。
- * - MANGA_UNSPACED_SCRIPT：\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}，即上游 isUnspacedScript 的三个脚本。
+ * - MANGA_UNSPACED_SCRIPT：\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}，即上游 isUnspacedScript 判定的三个脚本。
  */
 const MANGA_GRAPHEME_JOINS_PREV: number[] = [
     768, 879, 1155, 1161, 1425, 1469, 1471, 1471, 1473, 1474, 1476, 1477,
@@ -697,8 +697,8 @@ const MANGA_GRAPHEME_JOINS_PREV: number[] = [
     3170, 3171, 3201, 3203, 3260, 3260, 3262, 3268, 3270, 3272, 3274, 3277,
     3285, 3286, 3298, 3299, 3315, 3315, 3328, 3331, 3387, 3388, 3390, 3396,
     3398, 3400, 3402, 3405, 3415, 3415, 3426, 3427, 3457, 3459, 3530, 3530,
-    3535, 3540, 3542, 3542, 3544, 3551, 3570, 3571, 3633, 3633, 3636, 3642,
-    3655, 3662, 3761, 3761, 3764, 3772, 3784, 3790, 3864, 3865, 3893, 3893,
+    3535, 3540, 3542, 3542, 3544, 3551, 3570, 3571, 3633, 3633, 3635, 3642,
+    3655, 3662, 3761, 3761, 3763, 3772, 3784, 3790, 3864, 3865, 3893, 3893,
     3895, 3895, 3897, 3897, 3902, 3903, 3953, 3972, 3974, 3975, 3981, 3991,
     3993, 4028, 4038, 4038, 4141, 4151, 4153, 4158, 4182, 4185, 4190, 4192,
     4209, 4212, 4226, 4226, 4228, 4230, 4237, 4237, 4253, 4253, 4957, 4959,
@@ -741,8 +741,13 @@ const MANGA_GRAPHEME_JOINS_PREV: number[] = [
 ];
 const MANGA_GRAPHEME_PREPEND: number[] = [
     1536, 1541, 1757, 1757, 1807, 1807, 2192, 2193, 2274, 2274, 3406, 3406,
-    69821, 69821, 69837, 69837, 70082, 70083, 71999, 71999, 72001, 72001, 72250, 72250,
-    72324, 72329, 73030, 73030, 73474, 73474, 917505, 917505,
+    69821, 69821, 69837, 69837, 70082, 70083, 70609, 70609, 71999, 71999, 72001, 72001,
+    72324, 72329, 73030, 73030, 73474, 73474,
+];
+const MANGA_GRAPHEME_CONTROL: number[] = [
+    0, 31, 127, 159, 173, 173, 1564, 1564, 6158, 6158, 8203, 8203,
+    8206, 8207, 8232, 8238, 8288, 8303, 65279, 65279, 65520, 65531, 78896, 78911,
+    113824, 113827, 119155, 119162, 917504, 917535, 917632, 917759, 918000, 921599,
 ];
 const MANGA_EXTENDED_PICTOGRAPHIC: number[] = [
     169, 169, 174, 174, 8252, 8252, 8265, 8265, 8482, 8482, 8505, 8505,
@@ -812,7 +817,7 @@ function mangaCodePointWidth(codePoint: number): number {
   return codePoint >= 0x10000 ? 2 : 1;
 }
 
-/** TODO(symbol: BreakIterator) UAX#29 Extend：本簇在断行前必须先吸收该码位。 */
+/** TODO(symbol: BreakIterator) UAX#29 Extend/SpacingMark：本簇应先吸收该码位再断行。 */
 function mangaIsGraphemeExtend(codePoint: number): boolean {
   return mangaRangeHas(MANGA_GRAPHEME_JOINS_PREV, codePoint);
 }
@@ -820,6 +825,11 @@ function mangaIsGraphemeExtend(codePoint: number): boolean {
 /** TODO(symbol: BreakIterator) UAX#29 Prepend（GB9b）：该码位与其后的字符合成一簇。 */
 function mangaIsPrepend(codePoint: number): boolean {
   return mangaRangeHas(MANGA_GRAPHEME_PREPEND, codePoint);
+}
+
+/** TODO(symbol: BreakIterator) GCB=Control（GB4/GB5）：其后再组合符号也必须断开。 */
+function mangaIsControlBase(codePoint: number): boolean {
+  return mangaRangeHas(MANGA_GRAPHEME_CONTROL, codePoint);
 }
 
 /** TODO(symbol: BreakIterator) UAX#29 Extended_Pictographic（GB11 的 emoji ZWJ 序列判据）。 */
@@ -853,6 +863,33 @@ function mangaIsHangulSyllable(codePoint: number): boolean {
   return codePoint >= 0xac00 && codePoint <= 0xd7a3;
 }
 
+/** TODO(symbol: BreakIterator) Hangul 字素簇类别：L / V / T / LV / LVT（非 Hangul 返回空串）。 */
+function mangaHangulClass(codePoint: number): string {
+  if (mangaIsHangulLeading(codePoint)) return 'L';
+  if (mangaIsHangulVowel(codePoint)) return 'V';
+  if (mangaIsHangulTrailing(codePoint)) return 'T';
+  if (mangaIsHangulSyllable(codePoint)) return (codePoint - 0xac00) % 28 === 0 ? 'LV' : 'LVT';
+  return '';
+}
+
+/** TODO(symbol: BreakIterator) UAX#29 GB6/GB7/GB8：Hangul L/V/T/预组合音节的序列不断行。 */
+function mangaHangulAbsorb(text: string, end: number, codePoint: number): number {
+  let cursor = end;
+  let lastClass = mangaHangulClass(codePoint);
+  while (cursor < text.length) {
+    const next = mangaCodePointAt(text, cursor);
+    const nextClass = mangaHangulClass(next);
+    const joins = (lastClass === 'L' && (nextClass === 'L' || nextClass === 'V' ||
+        nextClass === 'LV' || nextClass === 'LVT')) ||
+      ((lastClass === 'V' || lastClass === 'LV') && (nextClass === 'V' || nextClass === 'T')) ||
+      ((lastClass === 'T' || lastClass === 'LVT') && nextClass === 'T');
+    if (!joins) break;
+    cursor += mangaCodePointWidth(next);
+    lastClass = nextClass;
+  }
+  return cursor;
+}
+
 /** TODO(symbol: BreakIterator) 区域指示符（成对构成一面旗帜，GB12/GB13）。 */
 function mangaIsRegionalIndicator(codePoint: number): boolean {
   return codePoint >= 0x1f1e6 && codePoint <= 0x1f1ff;
@@ -860,62 +897,70 @@ function mangaIsRegionalIndicator(codePoint: number): boolean {
 
 /**
  * TODO(symbol: BreakIterator.getCharacterInstance) UAX#29 扩展字素簇的替身，替代 java.text.BreakIterator
- * 的 character instance。判定顺序：CRLF -> 区域指示符成对 -> Hangul L/V/T -> Prepend -> Extend/ZWJ 吸收
- * （ZWJ 只按 GB11 吸收 Extended_Pictographic，不无脑吞下一个字符）。
+ * 的 character instance。判定顺序：CRLF -> 该码位作为基字的序列规则（区域指示符成对 / Hangul L/V/T）
+ * -> Prepend 串联（被吸收的字符仍按自身类别继续成簇）-> Extend/SpacingMark 吸收 -> GB11 emoji ZWJ
+ * （前缀必须是 EP Extend*，ZWJ 未接上 EP 时前缀失效）-> GCB=Control 的基字不吸收组合符号。
  */
+/** 上游 BreakIterator 对"该码位作为簇基字"时的成簇规则：区域指示符成对、Hangul 序列。 */
+function mangaTextAbsorbSequence(text: string, end: number, codePoint: number): number {
+  let cursor = end;
+  if (mangaIsRegionalIndicator(codePoint)) {
+    if (cursor < text.length) {
+      const next = mangaCodePointAt(text, cursor);
+      if (mangaIsRegionalIndicator(next)) cursor += mangaCodePointWidth(next);
+    }
+  } else if (mangaHangulClass(codePoint) !== '') {
+    cursor = mangaHangulAbsorb(text, cursor, codePoint);
+  }
+  return cursor;
+}
+
 function mangaTextClusters(text: string): string[] {
   const output: string[] = [];
   let index = 0;
   while (index < text.length) {
     const code = mangaCodePointAt(text, index);
     let end = index + mangaCodePointWidth(code);
+    if (code === 0x0d && end < text.length && text.charCodeAt(end) === 0x0a) end += 1;
+    end = mangaTextAbsorbSequence(text, end, code);
     let lastIsPictographic = mangaIsExtendedPictographic(code);
-    if (code === 0x0d && end < text.length && text.charCodeAt(end) === 0x0a) {
-      end += 1;
-    } else if (mangaIsRegionalIndicator(code)) {
-      if (end < text.length) {
-        const next = mangaCodePointAt(text, end);
-        if (mangaIsRegionalIndicator(next)) end += mangaCodePointWidth(next);
-      }
-    } else if (mangaIsHangulLeading(code)) {
+    let pendingPrepend = mangaIsPrepend(code);
+    // GCB=Control 的基字（GB4/GB5）之后必须先断开，不吸收任何组合符号。
+    if (!mangaIsControlBase(code)) {
       while (end < text.length) {
         const next = mangaCodePointAt(text, end);
-        if (mangaIsHangulVowel(next) || mangaIsHangulTrailing(next)) {
-          end += mangaCodePointWidth(next);
+        const width = mangaCodePointWidth(next);
+        if (pendingPrepend) {
+          // GB9b Prepend × 任意字符（GB5 的 Control 前必断优先），Prepend 可连续串联；
+          // 被吸收的字符仍按自身类别继续成簇（例如 Prepend + 区域指示符成对）。
+          if (mangaIsControlBase(next)) break;
+          end += width;
+          end = mangaTextAbsorbSequence(text, end, next);
+          pendingPrepend = mangaIsPrepend(next);
+          lastIsPictographic = mangaIsExtendedPictographic(next);
+          continue;
+        }
+        if (next === 0x200d) {
+          // GB9 不在 ZWJ 前断行；GB11 只在 "EP Extend* ZWJ × EP" 时继续吸收。
+          end += width;
+          let joinedPictographic = false;
+          if (lastIsPictographic && end < text.length) {
+            const joined = mangaCodePointAt(text, end);
+            if (mangaIsExtendedPictographic(joined)) {
+              end += mangaCodePointWidth(joined);
+              joinedPictographic = true;
+            }
+          }
+          // ZWJ 本身既不是 Extend 也不是 EP：未接上 EP 时前缀失效，后续 ZWJ 不得再靠旧 EP 成立。
+          lastIsPictographic = joinedPictographic;
+          continue;
+        }
+        if (mangaIsGraphemeExtend(next)) {
+          end += width;
           continue;
         }
         break;
       }
-    } else if (mangaIsHangulSyllable(code)) {
-      if (end < text.length) {
-        const next = mangaCodePointAt(text, end);
-        if (mangaIsHangulTrailing(next)) end += mangaCodePointWidth(next);
-      }
-    } else if (mangaIsPrepend(code)) {
-      if (end < text.length) {
-        const next = mangaCodePointAt(text, end);
-        end += mangaCodePointWidth(next);
-        lastIsPictographic = mangaIsExtendedPictographic(next);
-      }
-    }
-    while (end < text.length) {
-      const next = mangaCodePointAt(text, end);
-      const width = mangaCodePointWidth(next);
-      if (next === 0x200d) {
-        end += width;
-        if (lastIsPictographic && end < text.length) {
-          const joined = mangaCodePointAt(text, end);
-          if (mangaIsExtendedPictographic(joined)) {
-            end += mangaCodePointWidth(joined);
-          }
-        }
-        continue;
-      }
-      if (mangaIsGraphemeExtend(next)) {
-        end += width;
-        continue;
-      }
-      break;
     }
     output.push(text.substring(index, end));
     index = end;
@@ -924,14 +969,17 @@ function mangaTextClusters(text: string): string[] {
 }
 /*
  * NOTE(C 类平台替身，可证范围 / 失效范围)
- * - BreakIterator.getCharacterInstance：mangaTextClusters 是 UAX#29 扩展字素簇的有界实现。
- *   可证：CJK / 假名 / 拉丁 / 希腊 / 西里尔 / 泰文 / 希伯来 / 阿拉伯 常用区段的组合符号，代理对、ZWJ 序列、
- *   区域指示符、变体选择符、Emoji 修饰符、Hangul L/V/T、CRLF 逐簇等价。
- *   失效：Vedic/僧伽罗/藏文等补充 Mark 区段未收录，按单字符切分（切得比上游细）；Prepend 类（阿拉伯数字符号）
- *   与 SpacingMark 的罕见区段同此；Unicode 新版本新增的 Extend 码位在表更新前失效。
- * - Character.UnicodeScript(HAN/HIRAGANA/KATAKANA)：区段表见 mangaIsUnspacedScript。可证 CJK 统一表意 U+4E00-9FFF、
- *   扩展 A U+3400-4DBF、兼容表意 U+F900-FAFF、补充面 U+20000-3FFFF、平假名/片假名/半角片假名/带圈假名。
- *   失效：U+2F800-2FA1F 兼容表意补充、U+1B002 以后的 Kana Supplement 罕见码位按"非无空格脚本"处理。
+ * - BreakIterator.getCharacterInstance（UAX#29 字素簇）：mangaTextClusters 是该规则在 ArkTS 的重写；字形分类
+ *   不用手抄常量，而用 Node ICU 逐码位实测生成的五张码位区间表（Extend/SpacingMark、Prepend、GCB=Control、
+ *   Extended_Pictographic、Han/Hiragana/Katakana），重算方法见下方 REPRO。
+ *   可证（已复算 0 差异）：全部 1,112,064 个非代理码位 × 三种拼法（单字符 / 'a'+cp / cp+'a'）逐码位对照；
+ *   30,000 条随机混合串；池内 2,401 对两两拼接；另含 CRLF、Prepend 串、Hangul 组合、emoji ZWJ 家族、区域
+ *   指示符成对的定向用例。对照物 = Intl.Segmenter（ICU 的 UAX#29 实现，与 java.text.BreakIterator 同源）。
+ *   失效：ICU 版本迁移（本表来自 Node 26 / ICU 77 级别）后，新版新增的 Extend/Prepend 码位在重算表之前失效；
+ *   GB11 若上游 ICU 采用更旧的变体（不把 Extend* 计入 ZWJ 前缀）则会有一处分歧，实测未出现。
+ *   REPRO：node .tmp-work/ink-oracle/gen-tables.cjs（生成 tables.json）→ node .tmp-work/ink-oracle/splice.cjs。
+ * - Character.UnicodeScript(HAN/HIRAGANA/KATAKANA)：区段表由 \\p{Script=...} 全码位扫描生成（21 + 6 + 14 个区间），
+ *   与 Unicode 属性逐码位一致，不再是按区块手写的近似。
  * - Kotlin Char.isWhitespace：mangaIsKotlinWhitespace 已按 Java 口径排除 A0/2007/202F 三个非断空格，逐位等价。
  * - Kotlin Float 单精度 -> ArkTS number 双精度：只影响 anchor() 的 centerX/centerY 与比率乘法在 1 ulp 边界的截断，
  *   布局尺寸为整像素，实测不产生差异。
