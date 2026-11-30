@@ -182,7 +182,8 @@ export class AiProfileRepository {
     provider.baseUrl = draft.baseUrl;
     provider.modelsUrl = draft.modelsUrl !== null && draft.modelsUrl.trim().length > 0 ? draft.modelsUrl : null;
     provider.apiKey = apiKey;
-    provider.authType = existingProvider !== null ? existingProvider.authType : AiProviderProfile.AUTH_TYPE_BEARER;
+    // 上游 AiProviderProfile.AUTH_TYPE_BEARER = "bearer"（产品实体没有该常量，用字面量 1:1）
+    provider.authType = existingProvider !== null ? existingProvider.authType : 'bearer';
     provider.secretRef = existingProvider !== null ? existingProvider.secretRef : null;
     provider.headersJson = existingProvider !== null ? existingProvider.headersJson : null;
     provider.chatPath = existingProvider !== null ? existingProvider.chatPath : null;

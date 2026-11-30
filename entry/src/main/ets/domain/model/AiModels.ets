@@ -397,6 +397,14 @@ export class AiGenerationParams {
     this.reasoningLevel = reasoningLevel;
   }
 
+  /**
+   * 上游 `preset.params.copy(reasoningLevel = level)` 的等价物：本端实体没有 data class 的 copy，
+   * 用「返回新实例」的方法补上**同一语义**（不是原地改）。其余字段逐项带过去，null 也保留。
+   */
+  withReasoningLevel(level: string): AiGenerationParams {
+    return new AiGenerationParams(this.temperature, this.maxOutputTokens, this.topP, level);
+  }
+
   /** 上游 TranslationConstants.DEFAULT_TEMPERATURE = 0.8f */
   static readonly DEFAULT_TEMPERATURE: number = 0.8;
 

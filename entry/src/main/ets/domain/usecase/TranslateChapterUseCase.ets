@@ -274,7 +274,7 @@ export class TranslateChapterUseCase {
       await this.translationCacheGateway.getCachedChunks(book, bookChapter, targetLanguage, contentHash);
     const cachedChunkMap: Map<number, TranslationCache> = new Map<number, TranslationCache>();
     for (const cached of cachedChunks) {
-      if (TranslationCache.isSuccess(cached) && cached.translatedChunkContent !== null) {
+      if (cached.status === TranslationCache.STATUS_SUCCESS && cached.translatedChunkContent !== null) {
         cachedChunkMap.set(cached.chunkIndex, cached);
       }
     }
@@ -352,3 +352,342 @@ export class TranslateChapterUseCase {
     await this.translationCacheGateway.writeTranslation(book, bookChapter, targetLanguage, mergedContent);
     return mergedContent;
   }
+
+  private async translateAndCacheChunk(chunk: TextChunk, book: Book, bookChapter: BookChapter,
+    targetLanguage: string, contentHash: string, provider: string, preset: AiTaskPresetConfig | null,
+    retryCount: number, onPreviewSnapshot: (preview: string) => void, onPreviewReset: () => void,
+    onThinkingChanged: (thinking: boolean) => void): Promise<string> {
+    const existingCache: TranslationCache | null = await this.translationCacheGateway.getCachedChunk(book,
+      bookChapter, targetLanguage, chunk.index);
+    if (existingCache !== null && existingCache.status === TranslationCache.STATUS_SUCCESS
+      && existingCache.translatedChunkContent !== null) {
+      return existingCache.translatedChunkContent;
+    }
+    const translated: ChunkTranslation = await this.translateChunkWithRetry(chunk, book, targetLanguage,
+      provider, preset, retryCount, onPreviewSnapshot, onPreviewReset, onThinkingChanged);
+    if (translated.discoveredPairs.length > 0) {
+      await this.dictionaryGateway.mergeDiscoveredPairs(book, translated.discoveredPairs);
+    }
+    await this.translationCacheGateway.saveChunk(book, bookChapter, targetLanguage, chunk.index,
+      chunk.content, contentHash, provider, TranslationCache.STATUS_SUCCESS, translated.text, null);
+    return translated.text;
+  }
+
+  private async translateChunkWithRetry(chunk: TextChunk, book: Book, targetLanguage: string,
+    provider: string, preset: AiTaskPresetConfig | null, retryCount: number,
+    onPreviewSnapshot: (preview: string) => void, onPreviewReset: () => void,
+    onThinkingChanged: (thinking: boolean) => void): Promise<ChunkTranslation> {
+    let lastError: Error | null = null;
+    let lastRetryReason: string | null = null;
+    const attempts: number = Math.min(Math.max(retryCount, 0), 5);
+    for (let attempt: number = 0; attempt <= attempts; attempt++) {
+      try {
+        if (provider === TranslationConstants.PROVIDER_GOOGLE) {
+          const text: string = await this.googleTranslate.translate(chunk.content, targetLanguage);
+          return new ChunkTranslation(text);
+        }
+        if (provider === TranslationConstants.PROVIDER_APP_AI) {
+          if (preset === null) {
+            throw new Error('No AI translation preset configured');
+          }
+          const bundle: DictionaryBundle = await this.dictionaryGateway.getBookDictionaries(book);
+          const allDictionaries: DictPair[] = bundle.pairs;
+          return await this.translateWithAiGateway(chunk.content, targetLanguage, preset, allDictionaries,
+            this.dictionaryPolicy.selectRelevantPairs(allDictionaries, chunk.content), lastRetryReason,
+            onPreviewSnapshot, onThinkingChanged);
+        }
+        throw new Error('Unknown translation provider: ' + provider);
+      } catch (err) {
+        onPreviewReset();
+        lastError = err as Error;
+        lastRetryReason = TranslateChapterUseCase.parseRetryReason(lastError);
+      }
+    }
+    throw (lastError !== null ? lastError : new Error('Translation failed after retries'));
+  }
+
+  private async translateWithAiGateway(text: string, targetLanguage: string, preset: AiTaskPresetConfig,
+    allDictionaries: DictPair[], relevantDictionaries: DictPair[], retryReason: string | null,
+    onPreviewSnapshot: (preview: string) => void,
+    onThinkingChanged: (thinking: boolean) => void): Promise<ChunkTranslation> {
+    if (targetLanguage === 'en' && TranslateChapterUseCase.isMostlyEnglish(text)) {
+      return new ChunkTranslation(text);
+    }
+    if (targetLanguage === 'zh' && TranslateChapterUseCase.isMostlyChinese(text)) {
+      return new ChunkTranslation(text);
+    }
+    if (preset.model.provider.baseUrl.trim().length === 0 || preset.model.provider.apiKey.trim().length === 0
+      || preset.model.modelId.trim().length === 0) {
+      throw new Error('AI model configuration is incomplete');
+    }
+    const dictionaryInstruction: string = TranslateChapterUseCase.buildDictionaryInstruction(relevantDictionaries);
+    const retryInstruction: string = TranslateChapterUseCase.buildRetryInstruction(retryReason);
+    const systemPrompt: string = TranslateChapterUseCase.buildSystemPrompt(preset.promptTemplate, targetLanguage,
+      dictionaryInstruction, retryInstruction, TranslationConstants.OUTPUT_FORMAT);
+    // TODO(接入): 上游 preset.params.copy(temperature = ... 默认 0.7) 未生效（AiGenerationParams 无 copy），
+    // 这里直接传 preset.params；params 补 copy 后回填。
+    const request: AiGenerateRequest = new AiGenerateRequest(preset.model,
+      [new AiMessage(AiMessageRole.SYSTEM, systemPrompt),
+        new AiMessage(AiMessageRole.USER, 'Translate the following text:\n\n' + text)],
+      preset.params, [], null, null, null);
+    let rawContent: string = '';
+    const previewParser: TranslationPreviewParserPort = this.previewParserFactory.create();
+    try {
+      await this.aiTextGateway.generateStream(request, (event: AiStreamEvent) => {
+        if (event.kind === 'reasoning') {
+          onThinkingChanged(true);
+        } else if (event.kind === 'content') {
+          onThinkingChanged(false);
+          rawContent += event.text;
+          for (const preview of previewParser.feed(event.text)) {
+            onPreviewSnapshot(preview);
+          }
+        }
+        // ToolCallDelta：上游同样不处理
+      });
+      for (const preview of previewParser.finish()) {
+        onPreviewSnapshot(preview);
+      }
+    } finally {
+      onThinkingChanged(false);
+    }
+    if (rawContent.trim().length === 0) {
+      throw new Error('Empty translation result');
+    }
+    const parseResult: ParseOutputResult = TranslateChapterUseCase.parseLlmOutput(rawContent, allDictionaries);
+    const finalText: string = targetLanguage === 'zh'
+      ? TranslateChapterUseCase.filterHighEnglishParagraphs(parseResult.translatedText)
+      : parseResult.translatedText;
+    if (finalText.trim().length === 0) {
+      throw new Error('Empty translation result');
+    }
+    return new ChunkTranslation(finalText, parseResult.extractedPairs.slice(0, 10));
+  }
+
+  /** 上游 parseLlmOutput：[dictionary] 段进术语表，[result] 段是正文；没有分段标记时整段当正文。 */
+  private static parseLlmOutput(rawOutput: string, existingDictionaries: DictPair[]): ParseOutputResult {
+    const existingOriginals: Set<string> = new Set<string>();
+    for (const pair of existingDictionaries) {
+      existingOriginals.add(TranslateChapterUseCase.normalizeOriginalKey(pair.original));
+    }
+    let dictionarySection: string = '';
+    let resultSection: string = '';
+    let currentSection: string = '';
+    for (const line of rawOutput.split('\n')) {
+      const trimmedLine: string = line.trim();
+      const lower: string = trimmedLine.toLowerCase();
+      if (lower.startsWith('[dictionary]')) {
+        currentSection = 'dictionary';
+        const rest: string = trimmedLine.substring('[dictionary]'.length).trim();
+        if (rest.length > 0) {
+          dictionarySection = rest + '\n';
+        }
+      } else if (lower.startsWith('[result]')) {
+        currentSection = 'result';
+        const rest: string = trimmedLine.substring('[result]'.length).trimStart();
+        if (rest.length > 0) {
+          resultSection = rest + '\n';
+        }
+      } else if (currentSection === 'dictionary') {
+        dictionarySection += line + '\n';
+      } else if (currentSection === 'result') {
+        resultSection += line + '\n';
+      }
+    }
+    const extractedPairs: DictPair[] = dictionarySection.length > 0
+      ? TranslateChapterUseCase.parseDictionarySection(dictionarySection, existingOriginals) : [];
+    const translatedText: string = resultSection.trim().length > 0 ? resultSection.trim() : rawOutput.trim();
+    return new ParseOutputResult(translatedText, extractedPairs);
+  }
+
+  private static parseDictionarySection(section: string, existingOriginals: Set<string>): DictPair[] {
+    const pairs: DictPair[] = [];
+    for (const line of section.split('\n')) {
+      const trimmedLine: string = line.trim();
+      if (trimmedLine.length === 0) {
+        continue;
+      }
+      if (trimmedLine.startsWith('[') || trimmedLine.toLowerCase().startsWith('dictionary')) {
+        continue;
+      }
+      const separator: string | null = TranslateChapterUseCase.findSeparator(trimmedLine);
+      if (separator === null) {
+        continue;
+      }
+      const index: number = trimmedLine.indexOf(separator);
+      const original: string = trimmedLine.substring(0, index).trim();
+      const translation: string = trimmedLine.substring(index + separator.length).trim();
+      if (original.length === 0 || translation.length === 0) {
+        continue;
+      }
+      if (existingOriginals.has(TranslateChapterUseCase.normalizeOriginalKey(original))) {
+        continue;
+      }
+      pairs.push(new DictPair(original, translation));
+      if (pairs.length >= 10) {
+        break;
+      }
+    }
+    return pairs;
+  }
+
+  /** 上游分隔符判定顺序：' -> ' / ' ->' / '-> ' / '->' / ' : ' / ': ' / ' :' / ':'。 */
+  private static findSeparator(line: string): string | null {
+    for (const separator of [' -> ', ' ->', '-> ', '->', ' : ', ': ', ' :', ':']) {
+      if (line.indexOf(separator) >= 0) {
+        return separator;
+      }
+    }
+    return null;
+  }
+
+  private static buildDictionaryInstruction(dictionaries: DictPair[]): string {
+    if (dictionaries.length === 0) {
+      return '';
+    }
+    const parts: string[] = [];
+    for (const pair of dictionaries) {
+      parts.push(pair.original + ' -> ' + pair.translation);
+    }
+    return '\n\nTerminology Dictionary (use these exact translations):\n' + parts.join('\n') + '\n';
+  }
+
+  private static buildRetryInstruction(retryReason: string | null): string {
+    if (retryReason === RetryReason.EMPTY_RESPONSE) {
+      return '\nPrevious attempt returned empty content. Return only the required formatted translation.';
+    }
+    if (retryReason === RetryReason.PARSE_ERROR) {
+      return '\nPrevious attempt used an invalid format. Follow the [dictionary] and [result] format exactly.';
+    }
+    return '';
+  }
+
+  private static buildSystemPrompt(prompt: string, targetLanguage: string, dictionaryInstruction: string,
+    retryInstruction: string, outputFormat: string): string {
+    let systemPrompt: string = prompt;
+    systemPrompt += '\nTarget language: ' + TranslateChapterUseCase.getLanguageDisplayName(targetLanguage);
+    if (dictionaryInstruction.length > 0) {
+      systemPrompt += dictionaryInstruction;
+    }
+    if (retryInstruction.length > 0) {
+      systemPrompt += retryInstruction;
+    }
+    systemPrompt += '\n' + outputFormat;
+    return systemPrompt;
+  }
+
+  private static getLanguageDisplayName(code: string): string {
+    const index: number = TranslationConstants.targetLanguages.indexOf(code);
+    return index >= 0 ? TranslationConstants.targetLanguageNames[index] : code;
+  }
+
+  private static isMostlyEnglish(text: string): boolean {
+    if (text.length === 0) {
+      return false;
+    }
+    let englishChars: number = 0;
+    const punctuation: string = '.,!?;:\'"-()[]{}-';
+    for (const ch of text) {
+      if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || punctuation.indexOf(ch) >= 0) {
+        englishChars++;
+      }
+    }
+    return englishChars / text.length > 0.8;
+  }
+
+  private static isMostlyChinese(text: string): boolean {
+    if (text.length === 0) {
+      return false;
+    }
+    const chinesePunctuation: string = '。，！？；：“”‘’（）【】《》';
+    let chineseChars: number = 0;
+    for (const ch of text) {
+      if ((ch >= '一' && ch <= '鿿') || chinesePunctuation.indexOf(ch) >= 0) {
+        chineseChars++;
+      }
+    }
+    return chineseChars / text.length > 0.8;
+  }
+
+  private static filterHighEnglishParagraphs(text: string): string {
+    const paragraphs: string[] = [];
+    for (const paragraph of text.split('\n')) {
+      if (!TranslateChapterUseCase.isMostlyEnglish(paragraph)) {
+        paragraphs.push(paragraph);
+      }
+    }
+    return paragraphs.join('\n');
+  }
+
+  /**
+   * 上游 parseRetryReason：AiHttpException 只看 statusCode（消息里含响应体原文，不能扫数字）；
+   * 其它异常按 message 关键字猜。
+   */
+  private static parseRetryReason(error: Error | null): string | null {
+    if (error !== null && error instanceof AiHttpException) {
+      const statusCode: number = (error as AiHttpException).statusCode;
+      if (statusCode === 429) {
+        return RetryReason.RATE_LIMIT;
+      }
+      if (statusCode === 500 || statusCode === 502 || statusCode === 503 || statusCode === 504) {
+        return RetryReason.SERVER_ERROR;
+      }
+      if (statusCode === 401 || statusCode === 403) {
+        return RetryReason.AUTH_ERROR;
+      }
+      return RetryReason.UNKNOWN;
+    }
+    if (error === null) {
+      return null;
+    }
+    const message: string = error.message;
+    if (message.indexOf('429') >= 0) {
+      return RetryReason.RATE_LIMIT;
+    }
+    if (message.indexOf('500') >= 0 || message.indexOf('502') >= 0 || message.indexOf('503') >= 0
+      || message.indexOf('504') >= 0) {
+      return RetryReason.SERVER_ERROR;
+    }
+    if (message.indexOf('401') >= 0 || message.indexOf('403') >= 0) {
+      return RetryReason.AUTH_ERROR;
+    }
+    const lower: string = message.toLowerCase();
+    if (lower.indexOf('timeout') >= 0 || lower.indexOf('timed out') >= 0) {
+      return RetryReason.TIMEOUT;
+    }
+    if (lower.indexOf('network') >= 0 || lower.indexOf('connect') >= 0) {
+      return RetryReason.NETWORK_ERROR;
+    }
+    return RetryReason.UNKNOWN;
+  }
+
+  private static normalizeOriginalKey(value: string): string {
+    return value.trim().toLowerCase();
+  }
+
+  private async resolveTranslationPreset(): Promise<AiTaskPresetConfig | null> {
+    return this.aiProfileGateway.getTaskPreset(AiTaskType.TRANSLATE_CHAPTER);
+  }
+
+  private static sortedByIndex(chunks: TextChunk[]): TextChunk[] {
+    const sorted: TextChunk[] = chunks.slice();
+    sorted.sort((left: TextChunk, right: TextChunk): number => left.index - right.index);
+    return sorted;
+  }
+
+  private static indexSet(chunks: TextChunk[]): Set<number> {
+    const indices: Set<number> = new Set<number>();
+    for (const chunk of chunks) {
+      indices.add(chunk.index);
+    }
+    return indices;
+  }
+
+  private static keysOf(translatedChunks: Map<number, string>): Set<number> {
+    const indices: Set<number> = new Set<number>();
+    for (const key of translatedChunks.keys()) {
+      indices.add(key);
+    }
+    return indices;
+  }
+}
