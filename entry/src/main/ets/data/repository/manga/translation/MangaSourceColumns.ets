@@ -26,7 +26,7 @@ import { MangaTranslatedRegion } from '../../../../domain/model/manga/MangaTrans
 import { MangaTextBox } from '../../../../domain/model/manga/MangaTranslation';
 
 /** 按行终止符切分（\r\n / \r / \n），等价于 Kotlin 的 String.lines()。 */
-function mangaSourceLines(text: string): string[] {
+export function mangaSplitLines(text: string): string[] {
   const parts: string[] = [];
   let start = 0;
   for (let i = 0; i < text.length; i++) {
@@ -51,7 +51,7 @@ export function mangaSourceColumnCount(region: MangaTranslatedRegion): number | 
     return region.sourceColumnCount;
   }
   let explicit = 0;
-  for (const line of mangaSourceLines(region.original)) {
+  for (const line of mangaSplitLines(region.original)) {
     if (line.trim().length > 0) {
       explicit++;
     }
