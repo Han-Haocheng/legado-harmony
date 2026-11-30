@@ -25,6 +25,8 @@ import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { BookGroupDaoImpl } from '../data/BookGroupDaoImpl';
 import { BookGroupRepository } from '../data/BookGroupRepository';
 import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
+// 同名不同类：data/ 下是「写路径 97 setter」，data/repository/ 下才是 implements ReadSettingsGateway 的读路径。
+import { ReadSettingsRepository as ReadSettingsGatewayRepository } from '../data/repository/ReadSettingsRepository';
 import { ConfigPrefSettingsRepository, SettingsRepository } from '../data/SettingsRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
@@ -160,6 +162,10 @@ import { AiToolRepository } from '../data/repository/AiToolRepository';
 import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
 import { DictionaryRepositoryImpl } from '../data/repository/DictionaryRepositoryImpl';
 import { LocalMangaLoader } from '../data/repository/manga/LocalMangaLoader';
+import { ReadRecordRepositoryImpl } from '../data/ReadRecordRepositoryImpl';
+import { CacheBookDownloadRepository } from '../data/repository/CacheBookDownloadRepository';
+import { BookMigrationSupportImpl } from '../data/repository/BookMigrationSupportImpl';
+import { MangaReaderActionRepository } from '../data/repository/manga/MangaReaderActionRepository';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -391,6 +397,23 @@ export class AppModule {
   /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（data/repository/DictionaryRepositoryImpl.ets） */
   private static dictionaryRepositoryInstance: DictionaryRepositoryImpl | null = null;
 
+  // ── 收口接线 第 9 批（2026-11-30）：漫画动作仓储 + 它的四个依赖槽位 ──────────────
+  // MangaReaderActionRepository（上游 data/repository/manga/MangaReaderActionRepository.kt，260 行）要 7 个构造参数：
+  // context / book DAO / bookSource DAO / bookChapter DAO / 两个设置网关 / 迁移支持端口。
+  // book、chapters、otherSettingsRepository、readSettingsRepository 已有槽位，本批补四个缺槽位。
+  // 注意：readRecord 槽位已存在但是 ReadRecordDao（DAO 层），阅读记录**仓储**另起名 readRecordRepository，不覆盖。
+  /** 上游 database.bookSourceDao 的对应槽位（data/BookSourceDaoImpl.ets）。与既有 chapterSourceDao 是两件事：
+   *  后者是 setWebBookPort 用的 WebBook 章节源句柄；本槽位供漫画动作仓储这类按上游 database 取数的新调用方用 */
+  private static bookSourceDaoInstance: BookSourceDao | null = null;
+  /** 上游 data/repository/ReadRecordRepository.kt 的实现（data/ReadRecordRepositoryImpl.ets；store + bookDao 装配） */
+  private static readRecordRepositoryInstance: ReadRecordRepositoryImpl | null = null;
+  /** 上游 data/repository/CacheBookDownloadRepository.kt 的实现（data/repository/CacheBookDownloadRepository.ets；只吃 bookDao） */
+  private static cacheBookDownloadInstance: CacheBookDownloadRepository | null = null;
+  /** 迁移支持端口（domain/usecase/BookMigration.ets 声明）的产品实现（data/repository/BookMigrationSupportImpl.ets） */
+  private static bookMigrationSupportInstance: BookMigrationSupportImpl | null = null;
+  /** 上游 data/repository/manga/MangaReaderActionRepository.kt 的实现（data/repository/manga/MangaReaderActionRepository.ets） */
+  private static mangaReaderActionRepositoryInstance: MangaReaderActionRepository | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -539,6 +562,19 @@ export class AppModule {
         AppModule.chapters, bookCacheRoot);
       AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
 
+      // 收口接线 第 9 批：漫画动作仓储（上游 MangaReaderActionRepository.kt）
+      // 依赖顺序：三个 DAO 槽位（只依赖 store / bookDao）→ 迁移支持端口（只依赖替换规则 DAO）→ 动作仓储本体。
+      // 三个 DAO 与迁移端口都补成正式槽位，不在 init 里把 new 内联进构造参数（其它调用方也能取到同一实例）。
+      AppModule.bookSourceDaoInstance = new BookSourceDaoImpl(store);
+      AppModule.readRecordRepositoryInstance = new ReadRecordRepositoryImpl(store, AppModule.book);
+      AppModule.cacheBookDownloadInstance = new CacheBookDownloadRepository(AppModule.book);
+      AppModule.bookMigrationSupportInstance = new BookMigrationSupportImpl(AppModule.replaceRules);
+      AppModule.readSettingsGatewayInstance =
+        new ReadSettingsGatewayRepository(new ConfigPrefSettingsRepository(AppModule.settings));
+      AppModule.mangaReaderActionRepositoryInstance = new MangaReaderActionRepository(AppModule.context,
+        AppModule.book, AppModule.bookSourceDao, AppModule.chapters, AppModule.otherSettingsRepository,
+        AppModule.readSettingsGateway, AppModule.bookMigrationSupport);
+
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
@@ -654,10 +690,21 @@ export class AppModule {
   /** 阅读设置仓储·写路径实例（M1；懒构造，用 ConfigPrefStore 装配） */
   private static readSettingsRepositoryInstance: ReadSettingsRepository | null = null;
 
+  /** 阅读设置·读路径（data/repository/ReadSettingsRepository，implements ReadSettingsGateway）。 */
+  private static readSettingsGatewayInstance: ReadSettingsGatewayRepository | null = null;
+
   /**
    * 阅读设置仓储·写路径（1:1 上游 ReadSettingsRepository 的 97 个 setter）。
    * 读路径（currentSettings / settings / update）不在本类，见 read-settings-repository-defaults。
    */
+  /** 阅读设置·读路径网关（与 readSettingsRepository 的写路径是两个类，见文件头 import 注释）。 */
+  static get readSettingsGateway(): ReadSettingsGatewayRepository {
+    if (AppModule.readSettingsGatewayInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readSettingsGatewayInstance;
+  }
+
   static get readSettingsRepository(): ReadSettingsRepository {
     if (AppModule.readSettingsRepositoryInstance === null) {
       AppModule.readSettingsRepositoryInstance =
@@ -1370,6 +1417,46 @@ export class AppModule {
     return AppModule.dictionaryRepositoryInstance;
   }
 
+
+  /** 上游 database.bookSourceDao 槽位（data/BookSourceDaoImpl.ets）；与 chapterSourceDao 不同用途，见槽位注释 */
+  static get bookSourceDao(): BookSourceDao {
+    if (AppModule.bookSourceDaoInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookSourceDaoInstance;
+  }
+
+  /** 上游 data/repository/ReadRecordRepository.kt 的产品实现（阅读记录仓储；DAO 层的 readRecord 槽位不变） */
+  static get readRecordRepository(): ReadRecordRepositoryImpl {
+    if (AppModule.readRecordRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readRecordRepositoryInstance;
+  }
+
+  /** 上游 data/repository/CacheBookDownloadRepository.kt 的产品实现（缓存下载入口，4 个 start 重载） */
+  static get cacheBookDownload(): CacheBookDownloadRepository {
+    if (AppModule.cacheBookDownloadInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cacheBookDownloadInstance;
+  }
+
+  /** 迁移支持端口的产品实现（BookMigrationSupportPort）：换源 / 批量换源 / 加入书架迁移共用 */
+  static get bookMigrationSupport(): BookMigrationSupportImpl {
+    if (AppModule.bookMigrationSupportInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookMigrationSupportInstance;
+  }
+
+  /** 上游 data/repository/manga/MangaReaderActionRepository.kt 的实现（漫画动作侧：加书架 / 换源 / 存图 / 付费重取目录） */
+  static get mangaReaderActionRepository(): MangaReaderActionRepository {
+    if (AppModule.mangaReaderActionRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.mangaReaderActionRepositoryInstance;
+  }
 
   /** 对应上游 Book.isEpub：本地书 + 文件名后缀 .epub */
   private static isLocalEpub(book: Book): boolean {

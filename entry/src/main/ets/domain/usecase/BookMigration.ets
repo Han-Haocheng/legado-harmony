@@ -1,5 +1,6 @@
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
+import { ReplaceRule } from '../../data/entities/ReplaceRule';
 import { BookType } from '../../constant/BookType';
 import { ChangeSourceMigrationOptions } from '../../ui/book/info/BookInfoContract';
 import { removeType } from './ResolveBookshelfConflictUseCase';
@@ -12,19 +13,28 @@ import { removeType } from './ResolveBookshelfConflictUseCase';
  * ResolveBookshelfConflictUseCase.ets 里以模块函数形式存在，等两边合并到本文件后删掉那份
  * （名字与签名一致，合并时注意不要留两份实现）。
  *
- * TODO(接入)：三处上游辅助能力在产品树没有实现，收成端口：
- *  BookHelp.getDurChapter（按标题在旧/新目录间找同一章）、
- *  ContentProcessor.get(...).getTitleReplaceRules() 与 BookChapter.getDisplayTitle(...)（章节标题替换/繁简）、
- *  Book.getUseReplaceRule(defaultReplaceEnabled)。
+ * 三处上游辅助能力在上游是分散的（BookHelp object / ContentProcessor 按书缓存 / 实体实例方法），
+ * 本端收成端口；产品实现见 data/repository/BookMigrationSupportImpl.ets（四成员全部真实现，无 TODO）：
+ *  BookHelp.getDurChapter（按标题在旧/新目录间找同一章）→ help/book/BookHelp.ets:533、
+ *  ContentProcessor.get(...).getTitleReplaceRules() → data/dao/ReplaceRuleDao.ets findEnabledByTitleScope、
+ *  BookChapter.getDisplayTitle(...) 与 Book.getUseReplaceRule(...) → 两个实体方法直接委派。
  */
 export interface BookMigrationSupportPort {
   /** 上游 BookHelp.getDurChapter(durChapterIndex, durChapterTitle, chapters, totalChapterNum) */
   getDurChapter(durChapterIndex: number, durChapterTitle: string | null, chapters: BookChapter[],
     totalChapterNum: number): number;
 
-  getTitleReplaceRules(bookName: string, origin: string): string[];
+  /**
+   * 上游 `ContentProcessor.get(bookName, bookOrigin).getTitleReplaceRules()`（ContentProcessor.kt:132，
+   * 由 :112-116 用 replaceRuleDao.findEnabledByTitleScope 填充）。
+   *
+   * 返回 Promise 只因本端关系型存储只有异步 API（上游 Room 的 findEnabledByTitleScope 是同步 getter）；
+   * 返回 ReplaceRule[] 而不是字符串数组：上游接着把这些规则对象交给 getDisplayTitle，
+   * isRegex / replacement / pattern 都是净化必需的——只给字符串会静默丢掉规则语义。
+   */
+  getTitleReplaceRules(bookName: string, origin: string): Promise<ReplaceRule[]>;
 
-  getDisplayTitle(chapter: BookChapter, rules: string[], useReplaceRule: boolean,
+  getDisplayTitle(chapter: BookChapter, rules: ReplaceRule[], useReplaceRule: boolean,
     chineseConverterType: number): string;
 
   getUseReplaceRule(book: Book, defaultReplaceEnabled: boolean): boolean;
@@ -40,7 +50,10 @@ export async function migrateInto(source: Book, target: Book, chapters: BookChap
   options: ChangeSourceMigrationOptions, defaultReplaceEnabled: boolean, chineseConverterType: number,
   support: BookMigrationSupportPort): Promise<void> {
   target.totalChapterNum = chapters.length;
-  const titleRules: string[] = support.getTitleReplaceRules(target.name, target.origin);
+  // 上游在两个分支里各调一次 ContentProcessor.get(target.name, target.origin).getTitleReplaceRules()，
+  // 两次入参相同、结果同值；这里在分支前取一次（少一次读表），取值点与上游一致：target 的 name/origin
+  // 在本次迁移内不会被改写，故两处等价。
+  const titleRules: ReplaceRule[] = await support.getTitleReplaceRules(target.name, target.origin);
   const useReplaceRule: boolean = support.getUseReplaceRule(source, defaultReplaceEnabled);
   if (options.migrateReadingProgress && chapters.length > 0) {
     const located: number = support.getDurChapter(source.durChapterIndex, source.durChapterTitle,

@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { Book, ReadConfig } from '../../entities/Book';
+import { ReplaceRule } from '../../entities/ReplaceRule';
 import { BookChapter } from '../../entities/BookChapter';
 import { BookSource } from '../../entities/BookSource';
 import { BookType } from '../../../constant/BookType';
@@ -288,11 +289,13 @@ export class MangaReaderActionRepository {
    * 先按旧进度定位新章 -> 取新书名字作用域的标题规则 -> 取是否启用净化 -> 算展示标题 -> 逐字段搬运
    * -> fixedType 时连 type 一起搬 -> 搬 readConfig -> wordCount 为空才补。
    */
-  static migrateTo(source: Book, target: Book, toc: BookChapter[], defaultReplaceEnabled: boolean,
-    chineseConverterType: number, support: BookMigrationSupportPort): Book {
+  static async migrateTo(source: Book, target: Book, toc: BookChapter[], defaultReplaceEnabled: boolean,
+    chineseConverterType: number, support: BookMigrationSupportPort): Promise<Book> {
     target.durChapterIndex = support.getDurChapter(source.durChapterIndex, source.durChapterTitle, toc,
       source.totalChapterNum);
-    const titleRules: string[] = support.getTitleReplaceRules(target.name, target.origin);
+    // 上游 ContentProcessor.get(target.name, target.origin) 是同步 Room 读；本端规则表是异步 RDB，
+    // 故本方法改 async（语义不变：取规则时点与上游相同——都在取展示标题之前）。
+    const titleRules: ReplaceRule[] = await support.getTitleReplaceRules(target.name, target.origin);
     const useReplaceRule: boolean = support.getUseReplaceRule(source, defaultReplaceEnabled);
     // 上游 toc[newBook.durChapterIndex].getDisplayTitle(rules, useReplace, chineseConverterType = ...)：
     // 第三个位置参数（chineseConvert）上游是默认值 true，具名实参只改了 chineseConverterType。
@@ -371,8 +374,8 @@ export class MangaReaderActionRepository {
         (await this.otherSettingsGateway.currentSettings()).replaceEnableDefault;
       const chineseConverterType: number =
         (await this.readSettingsGateway.currentSettings()).chineseConverterType;
-      MangaReaderActionRepository.migrateTo(current, book, toc, defaultReplaceEnabled, chineseConverterType,
-        this.migrationSupport);
+      await MangaReaderActionRepository.migrateTo(current, book, toc, defaultReplaceEnabled,
+        chineseConverterType, this.migrationSupport);
     }
     removeType(book, BookType.updateError);
     const oldBook: Book | null = await this.bookDao.getBook(currentBookUrl);
