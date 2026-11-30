@@ -12,6 +12,8 @@ import {
   AiTaskPresetConfig,
   AiTaskType,
 } from '../model/AiModels';
+import { DictPair } from '../model/TranslationModels';
+import { PartialChunkTranslation } from '../model/PartialTranslationAssembler';
 import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
 
 /**
@@ -25,8 +27,9 @@ import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
  *
  * TODO(接入)：上游 domain/model 的 5 个纯逻辑件与 6 个网关在产品树没有对应实现，全部就地声明：
  *  - 常量/枚举/数据类（TranslationConstants / RetryReason / DictPair）→ 本文件按上游字面值内联；
- *  - PartialTranslationAssembler / TranslationDictionaryPolicy / TranslationResultPreviewParser / GoogleTranslateClient
- *    → 端口（算法本体不在本文件，避免「读一半猜一半」）；
+ *  - PartialTranslationAssembler / TranslationResultPreviewParser / TranslationDictionaryPolicy / GoogleTranslateClient
+ *    → **已落地为规范文件**（domain/model 三个 + data/repository/translation 一个），本文件仍保留同名端口声明，
+ *      等下一步回填时把端口换成规范类的直接调用（端口签名与规范类一致，只差实例化方式）；
  *  - TranslationCacheGateway / DictionaryGateway / TranslationSettingsGateway / AiTextGateway
  *    → 端口（产品虽有同名文件，但签名未核对，先按上游调用面声明；核对后换 import）。
  * 另：上游 `Result<T>` 统一改成「成功返回值 / 失败抛错」；`Flow<AiStreamEvent>` 改成回调。
@@ -62,27 +65,6 @@ export class RetryReason {
   static readonly EMPTY_RESPONSE: string = 'EMPTY_RESPONSE';
   static readonly PERMANENT_FAILURE: string = 'PERMANENT_FAILURE';
   static readonly UNKNOWN: string = 'UNKNOWN';
-}
-
-/** 上游 domain/model/TranslationModels.kt 的 data class DictPair */
-export class DictPair {
-  original: string;
-  translation: string;
-
-  constructor(original: string, translation: string) {
-    this.original = original;
-    this.translation = translation;
-  }
-}
-
-export class PartialChunkTranslation {
-  chunkIndex: number;
-  text: string;
-
-  constructor(chunkIndex: number, text: string) {
-    this.chunkIndex = chunkIndex;
-    this.text = text;
-  }
 }
 
 export interface PartialTranslationAssemblerPort {
