@@ -55,6 +55,7 @@
   完成度按勾选算，不按行数算。视图侧**强制**使用 ArkUI 标准容器/组件（`Navigation` + `NavDestination`、
   `Tabs` + `TabContent`、`List` + `ListItem` + `LazyForEach`、`Search`、`bindSheet`、`bindContentCover`、`Swiper`、
   `Grid`、`Refresh`、`GridRow`/`GridCol`、`SideBarContainer`），禁止手拼系统已有版式、禁止自造脚手架壳（spec §1 第二层）。
+  **起手先套模板**：骨架、组件映射表、手拼自查命令与操作习惯核对表见 `docs/ui-baseline.md`（2026-11-30 用户令：尽量别手写、尽量套模板、与上游操作习惯一致）。
 - 偏差分三类（A 故意不复制上游 bug / B 照抄上游 bug / C 平台替身），登记在
   `docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷」
   「环境与工具链」两个单列节——改前先读骨架，不要整文件重写）。C 类必须写清「替身可证范围」与
