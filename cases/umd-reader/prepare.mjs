@@ -9,7 +9,7 @@
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 import { caseRefs } from "../../scripts/case-refs.mjs";
@@ -103,13 +103,22 @@ for (const item of manual.replacements) {
   }
 }
 
+// 报告本身入库（refs/umd-reader/prepare-report.json 受 git 跟踪），所以只写**仓内相对路径**：
+// 绝对路径随工作树/机器漂移，会让同一 case 在任何车道跑完都把入库文件变成 M（repo-friction，gh#27）。
+// 目前没有消费方读这个文件；保留它是为了留一份「闭包 / 夹具 / 边界剥离」的可读记录。
+const repoRootForReport = resolve(caseDir, "../..");
+const relFromRepo = (absPath) => {
+  const rel = relative(repoRootForReport, absPath).split(sep).join("/");
+  // 外部 refs（--refs 指到仓外）时相对路径会带 ..，那本身不可跨树复用，只能写回绝对路径。
+  return rel.startsWith("..") ? absPath : rel;
+};
 writeFileSync(
   resolve(refs, "umd-reader/prepare-report.json"),
   JSON.stringify({
-    closure,
+    closure: relFromRepo(closure),
     fixtures: javaHex.length,
     replacements: manual.replacements.length,
-    storeOnly: resolve(caseDir, "src/store-only/store.ts"),
+    storeOnly: relFromRepo(resolve(caseDir, "src/store-only/store.ts")),
   }, null, 2) + "\n",
   "utf8",
 );
