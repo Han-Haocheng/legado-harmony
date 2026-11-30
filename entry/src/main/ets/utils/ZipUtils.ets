@@ -101,9 +101,6 @@ export class ZipUtils {
       // 见类注释 TODO：鸿蒙没有 zip 注释入口
     }
     try {
-      if (FileUtils.getName(zipFilePath).split('.').pop() !== 'zip') {
-        // 文档要求压缩产物扩展名为 zip（与上游命名约定一致，这里只做提示性校验，不强行改名）
-      }
       await zlib.compressFile(srcFilePath, zipFilePath, defaultOptions());
       return true;
     } catch (err) {

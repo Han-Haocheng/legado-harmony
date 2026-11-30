@@ -70,10 +70,15 @@ export class SpeechVoiceRouter {
       const primaryId = cue.voice === null ? null : cue.voice.id;
       return new RoutedSpeechVoice(selected, selected.id !== primaryId);
     }
-    const runtimeDefault = new ReadAloudVoice(
-      'runtime-default:' + defaultRoute.engineType + ':' + defaultRoute.engineId + ':' + defaultRoute.speakerId,
-      defaultRoute.engineType, defaultRoute.engineId, defaultRoute.speakerId, '', '[]', '[]', 'user', true, true,
-      false, 0, 0, 0);
+    // 产品侧 ReadAloudVoice 是无参构造 + 可变字段的 DTO（model/audio/ReadAloudTypes.ets L147），
+    // 不是 Kotlin 那种带全参构造的 data class，所以这里逐字段赋值。
+    const runtimeDefault = new ReadAloudVoice();
+    runtimeDefault.id = 'runtime-default:' + defaultRoute.engineType + ':' + defaultRoute.engineId + ':' + defaultRoute.speakerId;
+    runtimeDefault.engineType = defaultRoute.engineType;
+    runtimeDefault.engineId = defaultRoute.engineId;
+    runtimeDefault.speakerId = defaultRoute.speakerId;
+    runtimeDefault.displayName = '';
+    runtimeDefault.managedBy = ReadAloudVoice.MANAGED_BY_USER;
     return new RoutedSpeechVoice(runtimeDefault, true);
   }
 }

@@ -29,8 +29,9 @@ import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
  *  逐块走翻译（Google 直连 / 应用 AI 流式，带术语表 + 重试原因指令 + 预览解析器）→
  *  全块齐了合并、写整章缓存、报完成。
  *
- * TODO(接入)：上游 domain/model 的 5 个纯逻辑件与 6 个网关在产品树没有对应实现，全部就地声明：
- *  - 常量/枚举/数据类（TranslationConstants / RetryReason / DictPair）→ 本文件按上游字面值内联；
+ * 依赖分三类（已于回填批收口）：
+ *  - 常量/枚举：TranslationConstants / RetryReason 仍在本文件内联（上游 domain/model 无对应 .ets）；
+ *    DictPair 已挪到 domain/model/TranslationModels.ets 并从此 import；
  *  - PartialTranslationAssembler / TranslationDictionaryPolicy → 静态直接调用（端口已删）；
  *    TranslationResultPreviewParser → 每块 new 一个实例；GoogleTranslateClient → 构造注入实参
  *    （上游同样是数据层客户端被 domain 用例直接使用，保持 1:1）；
