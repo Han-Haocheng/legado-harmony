@@ -21,6 +21,7 @@ import { AppConfigStoreDaoImpl } from '../data/AppConfigStoreDaoImpl';
 import { ReplaceRuleDaoImpl } from '../data/ReplaceRuleDaoImpl';
 import { BookmarkDaoImpl } from '../data/BookmarkDaoImpl';
 import { BookMarkingDaoImpl } from '../data/BookMarkingDaoImpl';
+import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { BookGroupDaoImpl } from '../data/BookGroupDaoImpl';
 import { BookGroupRepository } from '../data/BookGroupRepository';
 import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
@@ -60,6 +61,8 @@ export class AppModule {
   private static replaceRuleRepo: ReplaceRuleDao | null = null;
   private static bookmarkRepo: BookmarkDao | null = null;
   private static markingRepo: BookMarkingDao | null = null;
+  /** 划线笔记用例（上游 domain/usecase/SaveMarkingUseCase.kt；薄封装它的 DAO） */
+  private static saveMarkingUc: SaveMarkingUseCase | null = null;
   private static bookGroupRepo: BookGroupDao | null = null;
   private static txtTocRuleRepo: TxtTocRuleDao | null = null;
   private static knowledgeRepo: BookKnowledgeDao | null = null;
@@ -98,6 +101,7 @@ export class AppModule {
       AppModule.replaceRuleRepo = new ReplaceRuleDaoImpl(store);
       AppModule.bookmarkRepo = new BookmarkDaoImpl(store);
       AppModule.markingRepo = new BookMarkingDaoImpl(store);
+      AppModule.saveMarkingUc = new SaveMarkingUseCase(AppModule.markingRepo);
       AppModule.bookGroupRepo = new BookGroupDaoImpl(store);
       AppModule.txtTocRuleRepo = new TxtTocRuleDaoImpl(store);
       AppModule.knowledgeRepo = new BookKnowledgeDaoImpl(store);
@@ -182,6 +186,13 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.markingRepo;
+  }
+
+  static get saveMarkings(): SaveMarkingUseCase {
+    if (AppModule.saveMarkingUc === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.saveMarkingUc;
   }
 
   static get bookGroups(): BookGroupDao {
