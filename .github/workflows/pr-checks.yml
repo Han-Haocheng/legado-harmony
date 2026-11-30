@@ -33,9 +33,11 @@ jobs:
         run: |
           set -uo pipefail
           base='origin/${{ github.base_ref || 'main' }}'
-          if ! git rev-parse --verify -q "$base" >/dev/null; then
-            echo "$base 不可达，跳过 diff --check"
-            exit 0
+          if ! rev_err=$(git rev-parse --verify "$base" 2>&1); then
+            echo "::error::base $base 不可达：算不出 $base...HEAD 的 diff（shallow clone / 分支名写错 / 上游 force-push 都会走到这里），这一项不是通过"
+            echo "git rev-parse --verify $base 的原始报错："
+            printf '%s\n' "$rev_err"
+            exit 1
           fi
           if ! git diff --check "$base...HEAD"; then
             echo "::error::git diff --check 发现尾随空格或冲突标记（$base...HEAD）"
@@ -46,19 +48,25 @@ jobs:
       # 只校验 cases/ 与 agents/ 下的 JSON（case.json / golden.json / 门禁注册）。
       # 全仓 *.json 里 testdata/htmlformatter/golden.json 有非法 surrogate escape 转义
       # （jq 报 surrogate pair 错、node JSON.parse 接受），是既有问题，修它要单独 issue，不在本检查范围。
-      - name: JSON 解析（jq empty：cases/ 与 agents/）
+      - name: JSON 解析（jq empty：cases/ 与 agents/，含未跟踪新增）
         run: |
           set -uo pipefail
           fail=0
           n=0
+          # --others 把「新增但还没 git add」的文件也纳入：本地手跑时也会扫到未 add 的新增文件。
+          # --exclude-standard 仍然尊重 .gitignore，不把被忽略的产物（.tmp-work/ 等）算进来。
           while IFS= read -r f; do
             n=$((n+1))
             if ! jq empty "$f" >/dev/null 2>&1; then
               echo "::error file=$f::JSON 解析失败"
               fail=$((fail+1))
             fi
-          done < <(git ls-files 'cases/**/*.json' 'agents/**/*.json')
+          done < <(git ls-files --cached --others --exclude-standard 'cases/**/*.json' 'agents/**/*.json')
           echo "JSON：$n 个文件，解析失败 $fail 个"
+          if [ "$n" -eq 0 ]; then
+            echo "::error::JSON 校验范围为空：cases/**/*.json 与 agents/**/*.json 一个都没匹配到，这不是通过"
+            exit 1
+          fi
           [ "$fail" -eq 0 ]
 
       - name: YAML 解析（Issue Forms / workflow）

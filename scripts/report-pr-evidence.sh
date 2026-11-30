@@ -9,7 +9,7 @@
 # 用法：
 #   bash scripts/report-pr-evidence.sh --pr <N> [--tiers l0,l1] [--repo owner/name] [--dry-run] [--max-lines N]
 #     --pr <N>        必填，PR 编号（不带 #）
-#     --tiers         要跑的档位，逗号分隔，默认 l0；按给定顺序串行跑（l0|l1|l2|l3）
+#     --tiers         要跑的档位，逗号或空白分隔，默认 l0；按给定顺序串行跑（l0|l1|l2|l3|all），白名单外退 2
 #     --repo          默认 Han-Haocheng/legado-harmony
 #     --dry-run       只生成 Markdown 并打印头部，不调用 gh
 #     --max-lines N   每个档位附带的原始输出尾巴行数，默认 10
@@ -42,7 +42,26 @@ while [ $# -gt 0 ]; do
 done
 
 case "$PR" in ''|*[!0-9]*) echo '缺少或非法的 --pr <N>' >&2; usage; exit 2 ;; esac
-case "$TIERS" in ''|*[!l0-3,],[,]*|*,) echo "非法的 --tiers：$TIERS" >&2; exit 2 ;; esac
+# --tiers 白名单：只认 l0|l1|l2|l3|all（逗号或空白分隔），不认识的值当场 usage + exit 2。
+# 旧实现是一条手写 glob，`--tiers bogus` 能穿透到 test-tier.sh，于是它的退出码 2 被本脚本折成 1，
+# 与上面「参数错误退 2」的承诺不符（issue #9 第 4 条）。
+# 空白/分隔符单独出现也必须退 2：否则下面的 for 循环零次、rc_all 保持 0，
+# 会打印「结果：全部档位 PASS」而一个档位都没跑（档位表只有表头）——同一类 fail-open。
+_no_ws=$(printf '%s' "$TIERS" | tr -d '[:space:]')
+case "$_no_ws" in
+  '') echo "非法的 --tiers：'$TIERS'（空值或纯空白/纯分隔符，至少要一个档位）" >&2; usage; exit 2 ;;
+  ,*|*,|*,,*) echo "非法的 --tiers：'$TIERS'（有空项）" >&2; usage; exit 2 ;;
+esac
+_tier_n=0
+for _tier in $(printf '%s' "$TIERS" | tr ',' ' '); do
+  case "$_tier" in
+    l0|l1|l2|l3|all) _tier_n=$((_tier_n+1)) ;;
+    *) echo "非法的 --tiers：'$_tier'（只允许 l0|l1|l2|l3|all，逗号或空白分隔）" >&2; usage; exit 2 ;;
+  esac
+done
+if [ "$_tier_n" -eq 0 ]; then
+  echo "非法的 --tiers：'$TIERS'（一个档位都没解析出来）" >&2; usage; exit 2
+fi
 command -v gh >/dev/null 2>&1 || { echo '找不到 gh' >&2; exit 2; }
 if [ "$DRY_RUN" = 1 ]; then :; else gh auth status >/dev/null 2>&1 || { echo 'gh 未登录（gh auth status 失败）' >&2; exit 2; }; fi
 
