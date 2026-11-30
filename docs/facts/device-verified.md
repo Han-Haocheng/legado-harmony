@@ -221,38 +221,5 @@ bash .tmp-work/device-probe/run-probe.sh   # 产出 dsc.log + 控制台判定表
 | `entry/src/main/ets/domain/reader/MangaImageCodec.ets` | §4「未验证」清单已按本页结果标注已验/未验 |
 | `entry/src/main/ets/domain/reader/MangaPixelBuffer.ets` | RGBA/BGRA 字节序解释；BGRA 语义仍缺（本页 §4 第 3 条） |
 | `docs/known-deviations.md`「环境与工具链」 | 登记「LOW/MEDIUM 塌档」平台事实 |
----
 
-## 书架（M2）前端面点检
-
-树 sha：`feat/m1-integration @ 504c886`（全 sha `504c8863243e977068a4f5e3dd2d785cbdff6152`）｜日期：2026-12-01｜状态：**实测**｜设备：`127.0.0.1:5555`，`emulator 7.0.0.107(SP8DEVC00E999R4P11)`（API 26），bundle `io.legato.kazusa`｜取证方式：`hdc shell uitest dumpLayout`（组件树 + `focused`/`clickable`/`bounds`）、`keyEvent` 键盘序列、`sqlite3 -readonly`（`book_groups`）、`persistent_storage` XML（`shelfLayout`/`shelfSortCode`）；**全程不用坐标点击**（AGENTS §9 原则 4）。
-
-> 本节是追加在「像素能力探针 A–H」页上的前端面点检记录；上文 A–H 各节原样保留、未改写。命令小抄见 `docs/facts/device-ui-cheatsheet.md`。
-
-### 1 点检结论（真）
-
-- 顶栏三图标 `clickable` 且 `bounds` 不重叠；分组 Tab「全部」存在；空态三段文案齐备（`text` / `detail` / `actionText`），且「导入本地书」真的拉起系统文件选择器（`ModalPage`/`UIExtensionComponent`，页签「最近 | 浏览」）。
-- 搜索图标激活后 `Search` 出现；建分组后 `book_groups` 0→1、Tab 变「全部 | shfa 0」。
-- 搜索 `zzqqxx` 出现「没有找到匹配的书 / 换个关键词再试」。
-- `force-stop` 重启后分组仍在（`book_groups=1`）。
-- 设置持久化：`shelfLayout` 1→0 跨两次重启保持（`persistent_storage` XML）。
-
-### 2 修复前无法判定、修复后可验（真 a11y 缺陷）
-
-| 缺陷 | 修复前（设备读数） | 修复后（设备读数） | 仓内锚点 |
-|---|---|---|---|
-| 顶栏「更多」不在 TAB 焦点序列 | 10 次 TAB 从未获得焦点 | 补 `focusable(true)` 后 TAB3 落到「更多」，ENTER 打开 12 项菜单 | `entry/src/main/ets/ui/main/bookshelf/BookshelfScreen.ets:268-273`（`.accessibilityText('更多操作')` + `.focusable(true)`；同段另两图标 `:252`/`:264`） |
-| 排序面板 7 选项与升/降序行无 `focusable` | TAB×14 只在 `SheetPage` 容器循环；升/降序此前无可读标签 | 补 `focusable` + `accessibilityText` 后各行为可聚焦项、读屏有标签 | 同文件 `sortSheet()` `:529-589`：7 项 `ForEach(SHELF_SORT_OPTIONS)`（常量 `:36-38` = TIME/LATEST/NAME/MANUAL/DOUBLE/AUTHOR/ADDED）`.focusable(true)` `:546`、`.accessibilityText('排序 …')` `:545`；升序 `:563-564`、降序 `:580-581` |
-
-修复提交：`ae1f8b7`（顶栏三图标 `focusable(true)`）、`504c886`（排序面板 7 选项与升/降序行补 `focusable` + `accessibilityText`）——即本页树 sha 所在提交。
-
-**这些是真正的无障碍缺陷，不是为测试而加的钩子**：无 `focusable` 时，键盘用户与读屏用户**根本无法操作**顶栏三图标与整个排序面板；补 `.focusable(true)` + `.accessibilityText(...)` 是产品侧修复，`uitest` 点检只是把修复效果读出来。
-
-### 3 口径纠正
-
-设置**不落** `preferences/`（该目录始终为空），实际在 `/data/app/el2/100/base/<bundle>/haps/entry/files/persistent_storage`（XML，`PersistentStorage` 的落盘位置）；键名见 `entry/src/main/ets/pages/Index.ets:61/65`（`shelfLayout` / `shelfSortCode`）。**此前「prefs 为空 → 从未落盘」的结论作废。**
-
-### 4 复算
-
-按 `docs/facts/device-ui-cheatsheet.md` 的 10 条执行；复算判据三条：①`dumpLayout` 里 `focused=true` 的叶子节点随 TAB 逐次前进（第 3 次到顶栏「更多」）；②建组后 `select count(*) from book_groups` 与 Tab 文案同时变；③两次 `force-stop` 冷启动后 `persistent_storage` 中 `shelfLayout` 仍为动作后的值。
-
+> 书架（M2）前端面点检：已独立成页 `docs/facts/device-shelf-check.md`（`uitest` 组件树 / 键盘 TAB / `book_groups` / `persistent_storage`）。本页只保留像素能力探针 A–H 单主题。
