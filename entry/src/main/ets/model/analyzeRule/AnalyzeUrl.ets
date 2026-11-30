@@ -470,8 +470,13 @@ export class AnalyzeUrl {
               postForm(builder, '');
             } else if (contentType !== null) {
               builder.post(RequestBody.create(MediaType.toMediaType(contentType), body));
-            } else {
+            } else if (AnalyzeUrl.isJsonOrXml(body)) {
               postJson(builder, body);
+            } else {
+              // 上游 analyzeFields(it)：body 不是 JSON/XML 且没指定 Content-Type 时按 charset 重新编码 key/value，
+              // 然后 postForm(encodedForm)。本端 applyOptions 只做模板替换、不重编码（L1a），
+              // 所以把规则原文当「已编码表单」发出去 —— 差异只在需要按 GBK 等字符集重编码的源上。
+              postForm(builder, body);
             }
           } else if (this.requestValue.method === RequestMethod.HEAD) {
             builder.url(this.url);
@@ -504,6 +509,15 @@ export class AnalyzeUrl {
    */
   evalJS(jsStr: string, result: Object | null = null): Object | null {
     throw new Error('AnalyzeUrl.evalJS: source-scope JS（java/source/cookie/cache 绑定）与 Rhino 求值尚未移植');
+  }
+
+  /** 上游 String.isJson() / String.isXml()：trim 后 JSON 以 { 或 [ 开头，XML 以 < 开头且 > 结尾 */
+  private static isJsonOrXml(text: string): boolean {
+    const trimmed: string = text.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      return true;
+    }
+    return trimmed.startsWith('<') && trimmed.endsWith('>');
   }
 
   /** 大小写不敏感地取一个请求头的值（POST 分支判断 Content-Type 用） */

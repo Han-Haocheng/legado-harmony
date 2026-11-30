@@ -12,13 +12,10 @@
  *  - require(...) -> 抛 Error（消息与上游逐字一致）。
  */
 import { image } from '@kit.ImageKit';
-import { MangaAiGeometry } from '../../../../domain/model/manga/MangaAiGeometry';
-import {
-  MangaDialogueFlow,
-  MangaTextBox,
-  MangaTranslatedRegion,
-  MangaTranslationPlan,
-} from '../../../../domain/model/manga/MangaTranslation';
+import { MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan } from '../../../../domain/model/manga/MangaTranslation';
+// MangaDialogueFlow 的出口在 MangaAiGeometry.ets（上游同属 MangaAiGeometry.kt），不在 MangaTranslation.ets；
+// 已按 glob 自检报出的 NO_EXPORT 改指向，不猜。
+import { MangaAiGeometry, MangaDialogueFlow } from '../../../../domain/model/manga/MangaAiGeometry';
 
 /** 上游 plan.copy(regions = regions)：其余字段（含几何版本/来源）全部继承。 */
 function makePlanLike(source: MangaTranslationPlan, regions: MangaTranslatedRegion[]): MangaTranslationPlan {
