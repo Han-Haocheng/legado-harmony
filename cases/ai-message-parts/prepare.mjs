@@ -18,6 +18,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 
 const CASE_ID = "ai-message-parts";
 const ENTRY_REL = "src/main/java/io/legado/app/domain/model/AiMessageParts.kt";
@@ -55,6 +56,8 @@ const entryAbs = join(closure, ENTRY_REL);
 // ---- 1) 闭包自举 -----------------------------------------------------------
 if (!existsSync(entryAbs)) {
   mkdirSync(dirname(closure), { recursive: true });
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 先核对上游 HEAD == pin。
+  assertUpstreamPinForExtraction(repoRoot, ENTRY_REL);
   const extract = spawnSync(
     APK2HAP_BIN,
     [

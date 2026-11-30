@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 
 // book-group-repository 的 prepare：干净检出即可自举（缺闭包就地重建），不依赖事先手工跑过 extract-closure。
 // 参数与 case.json 的 upstream.note 同源：
@@ -40,6 +41,8 @@ if (!existsSync(resolve(closure, entryRel))) {
     fail("找不到 apk2hap CLI：" + APK2HAP_BIN + "（安装 npm i -g apk2hap-cli，或设 APK2HAP_BIN）");
   }
   mkdirSync(dirname(closure), { recursive: true });
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 先核对上游 HEAD == pin。
+  assertUpstreamPinForExtraction(repoRoot, entryRel);
   const bootstrap = spawnSync(APK2HAP_BIN, [
     "extract-closure",
     "--root", appRoot,

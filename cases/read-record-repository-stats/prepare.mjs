@@ -6,12 +6,15 @@
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 const CASE_ID = "read-record-repository-stats";
 const caseDir = resolve(import.meta.dirname, ".");
 // 本仓根 = 含 cases/ 的目录 = caseDir/../..（旧布局里它就是 harmony/ 子树根，语义不变）
 const harmonyRoot = resolve(caseDir, "../..");
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(repoRoot);
 const appRoot = join(repoRoot, "app/src/main/java/io/legado/app");
 const SRC = join(appRoot, "data/repository/ReadRecordRepository.kt");
 const ENTITY_DIR = join(appRoot, "data/entities/readRecord");

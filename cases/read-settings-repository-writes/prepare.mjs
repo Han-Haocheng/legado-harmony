@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 // read-settings-repository-writes 的 prepare：从上游 ReadSettingsRepository.kt 按行切片出「写路径子集入口」。
 //
@@ -17,6 +18,8 @@ const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REF
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(repoRoot);
 const upstream = resolve(repoRoot, "app/src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt");
 const closure = resolve(refs, "m1/read-settings-repository-writes/closure-min");
 const entryRel = "src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt";

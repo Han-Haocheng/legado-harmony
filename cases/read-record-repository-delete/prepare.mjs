@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve, dirname, join } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 // read-record-repository-delete 的 prepare：闭包 = 上游 ReadRecordRepository.kt 的「delete 方法族」行区间子集
 // （9 个方法块逐字节照抄）+ delete 链真正用到的 4 个 readRecord 实体 + 共享 room 桩 + 边界桩 + harness。
@@ -15,6 +16,8 @@ const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REF
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(repoRoot);
 // 本仓根 = 含 cases/ 的目录 = caseDir/../..（旧布局里它就是 harmony/ 子树根，语义不变）
 const harmonyRoot = resolve(caseDir, "../..");
 const closure = resolve(refs, "m1/read-record-repository-delete/closure-min");

@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { resolve, join } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 // read-record-repository-dao-stub 的 prepare：闭包 = 上游真文件（DAO 接口 + 9 实体）+ 共享 room/coroutines 桩 + 本 case 的替身 + harness。
 // 共享桩从 cases/_shared-stubs 复制进闭包（只读复制，不改源目录）。fail-closed：上游缺文件/行数不符 → exit 2。
@@ -10,6 +11,8 @@ const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REF
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(repoRoot);
 // 本仓根 = 含 cases/ 的目录 = caseDir/../..（旧布局里它就是 harmony/ 子树根，语义不变）
 const harmonyRoot = resolve(caseDir, "../..");
 const closure = resolve(refs, "m1/read-record-repository-dao-stub/closure-min");

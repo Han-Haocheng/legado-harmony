@@ -11,6 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
@@ -29,6 +30,8 @@ mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
 
 // ---- 1. 闭包：缺失则按同一入口重建（extract-closure 的 --out 必须在可写目录）----
 if (!existsSync(entryAbs)) {
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 先核对上游 HEAD == pin。
+  assertUpstreamPinForExtraction(repoRoot, entryRel);
   const out = spawnSync(
     APK2HAP_BIN,
     [

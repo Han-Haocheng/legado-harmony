@@ -8,6 +8,7 @@
 #
 # 格式：每行 key: value；# 开头为注释；未知键忽略（向后兼容）。
 # 必须含 repo 与 commit（缺任一项，消费方一律显式报错退 2，不静默跑空）。
+# files: 是唯一的多行块（缩进行属于它）：被读上游文件清单，逐文件 sha256（issue #8）。
 
 repo: https://github.com/HapeLee/legado-with-MD3
 # 上游对照基线：上游 origin/main 的提交（Android 侧公共基线）
@@ -19,5 +20,55 @@ localPath: /mnt/d/Project/legado-with-MD3
 portBranch: harmony/feat-m1
 portTip: e210a2adc88bb729d879348096d5ce21222eb50e
 subtreePrefix: harmony
+# 被读上游文件清单（issue #8）：prepare/case **静态读取**的全部上游文件，逐文件 sha256
+# 取值口径：sha256( pin commit 里的 blob 内容 )，不是本机工作副本的当前内容。
+# 校验：bash scripts/check-upstream-pin.sh（= node scripts/upstream-pin.mjs）；prepare.mjs 读上游文件前
+# 也会调 assertUpstreamPin()，任一条不一致即 fail-closed 退 3 并点名文件。
+# 动态读（extract-closure 按整棵上游树重抽闭包）管不到本清单，另要求上游工作副本 HEAD == commit。
+# 格式：两空格缩进 "<64 位 sha256>  <上游相对路径>"（与 sha256sum 同口径，可在上游根下 sha256sum -c）。
+files:
+  a086bdaa9e6d63b793698b907a22a129546ee331c118c97b6c2dc6d6e7a05efd  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecord.kt
+  a89ac44a443b2c268a50b46e5f2776a1590f854caaa43215d36e1c91324b4449  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordDetail.kt
+  7f8397eba841cba7f3eeb65d13b7dccca320007799aca48baec05ca5763305c2  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordIdentity.kt
+  81c5772e68c8eb53b2ab2e7ce03297ce69485e9c406a3581c376db7d9189e5a5  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordRepairReport.kt
+  d26ac1071138148398a17cc1822e36aa8c99ac1b8d66a96c69fb2d926da4d3fa  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordSession.kt
+  50aa1755b3e777c3a90c92253dea2173cf147e4bb95c19ed3723be766d9a78b7  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordTimelineDay.kt
+  9e04ae85499b8012a1744b4ff435925320e9be0df3a3ac6202dae87606e2ec7b  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordTimeTotals.kt
+  ee727b03e420b25774b7507a39f2ba91f3b9d5bf863f472719c08d7ec2638c8d  app/src/main/java/io/legado/app/data/entities/readRecord/ReadRecordAliasDecision.kt
+  b4414cf5cfd65c49c3d8324ebbd792c6a2d3c68d3d7a4b26666c6a36b573b089  app/src/main/java/io/legado/app/data/entities/readRecord/HomeRecentBookRow.kt
+  0e8ba0c9b7524a9d277cdcdd322eadd5467122a90cca1038f79297f38d96e203  app/src/main/java/io/legado/app/data/dao/ReadRecordDao.kt
+  b7940c6d17a19bae9b7bcfae5e657f90ce69aaec80e124eb893eedbc4736fdaa  app/src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt
+  f548bc771569df73ee8c07a5776809f78c015bedd0958c009b9aef74da62375f  app/src/main/java/io/legado/app/data/repository/BookSourceRepository.kt
+  64220baeb3ddffef412f514ffc15187b4a538863bc7855dea4b074f9ac98a9c9  app/src/main/java/io/legado/app/data/dao/BookSourceDao.kt
+  71feafedd85c06c25ab8f879d7bd4277109185ee2b8862e9dd4096383ebb28e1  app/src/main/java/io/legado/app/constant/AppPattern.kt
+  4bf41267aa9f6e6a64adb19afa17addbe90d4a3a90da7ec1e75b68d3e42b34c1  app/src/main/java/io/legado/app/constant/PreferKey.kt
+  93b713672c3f7924f8ca9f330d49406cb2f1bf1fd526a982d7246958afccaf94  app/src/main/java/io/legado/app/model/localBook/PdfFile.kt
+  e9056901cc48eef129536e15e4f613efb68995dd666aab084fc19ea2b80485f6  app/src/main/java/io/legado/app/model/localBook/EpubFile.kt
+  fc780f508e12cfeddfcd6b91ff43ddab1f03103fbee5b627b5f3edb6b8edda01  app/src/main/java/io/legado/app/utils/StringExtensions.kt
+  a9880f6de7762504b15d423c33ddfd3637028c9d32e3bd59721ff4f780ee1a5c  app/src/main/java/io/legado/app/data/entities/BookMarking.kt
+  a5c16a70f929c6d6c91a67f61e12e79eeac8385ab3b3e543d59dd832d894b137  app/src/main/java/io/legado/app/data/entities/BookContentProcess.kt
+  e3837287192f35c3462adfbaa84b82a880a5c36e7f3aabec13b962db4bddba7d  app/src/main/java/io/legado/app/domain/gateway/BookMarkingGateway.kt
+  4a79914f0ca055967ddfb3bc1e014c1fa0105f9ac8710d213c1ec197e00f7f7a  app/src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt
+  0ed9839b495f2755a2479be56b4f2bdc9040af69ef842a3548571f4900cce206  app/src/main/java/io/legado/app/data/repository/SettingsRepository.kt
+  f519344bfcf4829b15b1fb79aa90b5db5c3dfdf2477967ddba5bdfb42ed3fbde  app/src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt
+  b8bcdb7ee8ec69d634b6dc5064b16beb39835e71c7dada4835967ad8ea2cec3c  app/src/main/java/io/legado/app/domain/gateway/ReadSettingsGateway.kt
+  61c34d420c905acdcac2bc69bff282491a01cf499c6adb7594fe73a97f57eb51  app/src/main/java/io/legado/app/domain/model/settings/ReadSettings.kt
+  3174173c0c365d03a2e8194c3f269bed0497f56985664e2b57e9b0a84fcd2c16  app/src/main/java/io/legado/app/domain/model/BookMatchKey.kt
+  7ea1d7d92830c902c3bbfd87010a53670d86948f0a0913c3dbba120746a7245a  app/src/main/java/io/legado/app/data/entities/ShelfBookSummary.kt
+  77ccc11e46cb7e12af202bbaee0f952f48a487665309e3bf0155a1fc7974f600  app/src/main/java/io/legado/app/help/config/AppConfigStore.kt
+  503d1259b936c3a88793fc1587a535d0aaeec420a86e18d83c53a0b07aaa2026  app/src/main/java/io/legado/app/help/config/PreferencesDsCompat.kt
+  3f2a89ba311285296a7856e22641a61d72b375e7be30bac586c6634e023793f6  modules/book/src/main/java/me/ag2s/epublib/domain/Metadata.java
+  d6c822dea449a7817b99981981027f5b557fea507e8c4589f78517b35ea2326b  modules/book/src/main/java/me/ag2s/epublib/domain/Author.java
+  7f906b9a5cf481dfe2cba5e668a452155d56013a6ae0a7d2660553b94982d5cb  modules/book/src/main/java/me/ag2s/epublib/domain/Relator.java
+  e8329c86776deab980533fbd76de527e202bea0237e449e9c58dca75e09077ed  modules/book/src/main/java/me/ag2s/epublib/domain/Date.java
+  dab4eb4a794c243e9d4236747d556a269ef954964f974a36b07bb587dba36e38  modules/book/src/main/java/me/ag2s/epublib/domain/Identifier.java
+  287b0e52f6587ae4c0f2633291ab3a6a6bfde8b297125c6004cce1bcd5436e70  modules/book/src/main/java/me/ag2s/epublib/domain/MediaType.java
+  ca689cd96fd752a5e02d794c30c73349adf1672862138cfd8a79f7ff08a0e441  modules/book/src/main/java/me/ag2s/epublib/domain/MediaTypes.java
+  e894182bc0a04c15c5d0a88ad6c9cf62e9fb000f3eb60dce5b7be0c593dc9a33  modules/book/src/main/java/me/ag2s/epublib/epub/PackageDocumentBase.java
+  aba71dec1ecad2444063169e24d2efcac0678122f688fb36dfc282fdd1729270  modules/book/src/main/java/me/ag2s/epublib/epub/DOMUtil.java
+  c91371f7756873ceae77a355f5d4690ab0f9057fe1ed909f89c7fb97c5b555b3  modules/book/src/main/java/me/ag2s/epublib/epub/PackageDocumentMetadataReader.java
+  99b02b2b29751ff15e57b4197fa737db5a21234a00ad4577fbf1c51bb15c8972  modules/book/src/main/java/me/ag2s/epublib/util/StringUtil.java
+  a46f3283a785d9d8a5ddd19b5f459967c5a6bea960cf0400c45f9ca18e6c0f60  modules/book/src/main/java/me/ag2s/epublib/util/commons/io/ByteOrderMark.java
+
 # 记录日期（本文件最后一次核对上游的日期）
 syncedAt: 2026-11-29

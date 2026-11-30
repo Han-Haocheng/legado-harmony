@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 
 // readaloud-segmenter 的 prepare：干净检出即可自举（缺闭包就地重建），不依赖事先手工跑过 extract-closure。
 // 参数与 case.json 的 upstream.note 同源：
@@ -36,6 +37,8 @@ if (!existsSync(resolve(closure, entryRel))) {
     fail("上游源码缺失：" + appRoot + "（本 case 需要 <repo>/app 的上游 Kotlin 树）");
   }
   mkdirSync(dirname(closure), { recursive: true });
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 先核对上游 HEAD == pin。
+  assertUpstreamPinForExtraction(repoRoot, entryRel);
   const bootstrap = spawnSync(APK2HAP_BIN, [
     "extract-closure",
     "--root", appRoot,

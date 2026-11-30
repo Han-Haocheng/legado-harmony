@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 const args = process.argv.slice(2);
 function arg(name, fallback) {
@@ -10,6 +11,8 @@ function arg(name, fallback) {
 const refs = arg("refs", process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/harmony/.tmp-work/refs");
 // 独立仓（2026-11-29）：上游仓可重定位（APK2HAP_UPSTREAM_ROOT），绝对路径兜底
 const repo = arg("repo", process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3");
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(repo);
 const entry = arg("entry", "modules/book/src/main/java/me/ag2s/epublib/domain/Relator.java");
 
 const caseDir = resolve(import.meta.dirname, ".");

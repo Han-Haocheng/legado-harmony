@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
@@ -34,6 +35,8 @@ writeFileSync(
 // 用 ${UPSTREAM_ROOT}/ 前缀占位，这里解析成真实路径，落一份已解析副本到 out/（已由 .gitignore 忽略），
 // 供 golden stage 的 --manual-extractions 使用（gen-golden 不做环境变量展开）。缺文件一律 fail-closed 退 2。
 const upstreamRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(upstreamRoot);
 const extracted = JSON.parse(readFileSync(resolve(caseDir, "manual-extractions.json"), "utf8"));
 // 已解析副本落在 out/ 下（与原 json 不同目录），所以 stub 一律先绝对化：相对路径按原 json 所在目录解析。
 const resolvedStubs = [];
