@@ -184,7 +184,7 @@ export class WebBook {
   /**
    * 上游 fun exploreBook(scope, bookSource, url, page = 1, context = Dispatchers.IO): Coroutine<List<SearchBook>>
    */
-  static exploreBook(scope: CoroutineScope, bookSource: BookSource, url: string, page: number = 1,
+  static exploreBook(scope: CoroutineScope, bookSource: BookSource, url: string, page: number | null = 1,
     context: CoroutineContext = DISPATCHER_IO): Coroutine<SearchBook[]> {
     return new Coroutine<SearchBook[]>(() => WebBook.exploreBookAwait(bookSource, url, page), CoroutineStart.DEFAULT);
   }
@@ -197,7 +197,7 @@ export class WebBook {
    *  -> loginCheckJs -> checkRedirect -> listRuleData（when ruleData: is RuleData -> ruleData;
    *  is Book / else -> RuleData()）-> BookList.analyzeBookList(..., isSearch)。
    */
-  static async exploreBookAwait(bookSource: BookSource, url: string, page: number = 1,
+  static async exploreBookAwait(bookSource: BookSource, url: string, page: number | null = 1,
     ruleData: RuleData | Book = new RuleData(), key: string | null = null,
     isSearch: boolean = false): Promise<SearchBook[]> {
     // 上游在这一步就建 AnalyzeUrl 并取响应；本端缺响应层，直接显式抛错（先于任何副作用）。
@@ -205,7 +205,7 @@ export class WebBook {
   }
 
   /** 上游 suspend fun exploreBookSuspend(...)：直接转 exploreBookAwait（参数顺序一致） */
-  static exploreBookSuspend(bookSource: BookSource, url: string, page: number = 1,
+  static exploreBookSuspend(bookSource: BookSource, url: string, page: number | null = 1,
     ruleData: RuleData | Book = new RuleData(), key: string | null = null,
     isSearch: boolean = false): Promise<SearchBook[]> {
     return WebBook.exploreBookAwait(bookSource, url, page, ruleData, key, isSearch);
@@ -218,13 +218,13 @@ export class WebBook {
    * TODO(依赖缺失): AnalyzeUrl.getStrResponseAwait（resolvedUrl 来自 res.url）/ BookList.analyzeBookList；
    * 另外 Book.tocHtml 缺失使 listRuleData 的 Book 分支无从判断（上游本身也是回退成 RuleData()）。
    */
-  static async exploreBookWithResolvedUrl(bookSource: BookSource, url: string, page: number = 1,
+  static async exploreBookWithResolvedUrl(bookSource: BookSource, url: string, page: number | null = 1,
     ruleData: RuleData | Book = new RuleData()): Promise<ResolvedExploreResult> {
     throw new Error('WebBook.exploreBookWithResolvedUrl: AnalyzeUrl.getStrResponseAwait 与 BookList.analyzeBookList 尚未移植');
   }
 
   /** 上游 suspend fun exploreBookWithRuleData(bookSource, url, page = 1): ArrayList<SearchBook>（固定 isSearch = false） */
-  static async exploreBookWithRuleData(bookSource: BookSource, url: string, page: number = 1): Promise<SearchBook[]> {
+  static async exploreBookWithRuleData(bookSource: BookSource, url: string, page: number | null = 1): Promise<SearchBook[]> {
     throw new Error('WebBook.exploreBookWithRuleData: AnalyzeUrl.getStrResponseAwait 与 BookList.analyzeBookList 尚未移植');
   }
 
