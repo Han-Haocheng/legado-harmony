@@ -157,6 +157,9 @@ import { PrivateAccessGateway } from '../domain/gateway/PrivateAccessGateway';
 import { PrivateAccessRepository } from '../data/repository/PrivateAccessRepository';
 import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRepositoryImpl';
 import { AiToolRepository } from '../data/repository/AiToolRepository';
+import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
+import { DictionaryRepositoryImpl } from '../data/repository/DictionaryRepositoryImpl';
+import { LocalMangaLoader } from '../data/repository/manga/LocalMangaLoader';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -376,6 +379,18 @@ export class AppModule {
   /** 上游 data/repository/AiToolRepository.kt 的实现（data/repository/AiToolRepository.ets；8 个构造参数全取自已装配槽位） */
   private static aiToolRepositoryInstance: AiToolRepository | null = null;
 
+  // ── 收口接线 第 8 批（2026-11-30）：漫画本地加载器 / 书缓存维护 / 词典仓储 ────────
+  // 三者都只依赖既有槽位或平台路径：LocalMangaLoader 只需缓存根字符串；
+  // BookCacheMaintenance 取既有 book / chapters 两个 DAO；Dictionary 只要书缓存根。
+  // 书缓存根与上游 BookHelp.cachePath（getExternalFilesDir(null)/book_cache）同口径：context.filesDir + '/book_cache'
+  // （C 类偏差，见两文件文件头；必须与阅读链路写缓存的根一致，故本类统一算一次后注入）。
+  /** 上游 data/repository/manga/LocalMangaLoader.kt 的实现（data/repository/manga/LocalMangaLoader.ets） */
+  private static localMangaLoaderInstance: LocalMangaLoader | null = null;
+  /** 上游 data/repository/BookCacheMaintenanceRepository.kt 的实现（data/repository/BookCacheMaintenanceRepository.ets） */
+  private static bookCacheMaintenanceRepositoryInstance: BookCacheMaintenanceRepository | null = null;
+  /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（data/repository/DictionaryRepositoryImpl.ets） */
+  private static dictionaryRepositoryInstance: DictionaryRepositoryImpl | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -514,6 +529,15 @@ export class AppModule {
       AppModule.aiToolRepositoryInstance = new AiToolRepository(AppModule.book, AppModule.chapters,
         AppModule.bookmarks, AppModule.readRecord, AppModule.aiArtifact, AppModule.aiMemoryRepository,
         AppModule.bookKnowledgeRepository, AppModule.privateAccessGateway);
+
+      // 收口接线 第 8 批：漫画本地加载器 / 书缓存维护 / 词典仓储
+      // 两个「书缓存」仓储必须注入同一个根（BookCacheMaintenance 扫目录、Dictionary 读写同一批子目录），
+      // 这里算一次、分别注入，避免两处各自硬编一份布局。
+      const bookCacheRoot: string = AppModule.context.filesDir + '/book_cache';
+      AppModule.localMangaLoaderInstance = new LocalMangaLoader(AppModule.context.cacheDir + '/local-manga');
+      AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepository(AppModule.book,
+        AppModule.chapters, bookCacheRoot);
+      AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -1321,6 +1345,29 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.aiToolRepositoryInstance;
+  }
+
+  // ── 收口接线 第 8 批的读取口：漫画本地加载器 / 书缓存维护 / 词典仓储 ─────────────
+  /** 上游 data/repository/manga/LocalMangaLoader.kt 的落地（缓存根 = context.cacheDir + '/local-manga'）；未初始化时明确报错 */
+  static get localMangaLoader(): LocalMangaLoader {
+    if (AppModule.localMangaLoaderInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.localMangaLoaderInstance;
+  }
+  /** 上游 data/repository/BookCacheMaintenanceRepository.kt 的实现（书缓存根 = context.filesDir + '/book_cache'）；未初始化时明确报错 */
+  static get bookCacheMaintenanceRepository(): BookCacheMaintenanceRepository {
+    if (AppModule.bookCacheMaintenanceRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCacheMaintenanceRepositoryInstance;
+  }
+  /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（书缓存根同 BookCacheMaintenance）；未初始化时明确报错 */
+  static get dictionaryRepository(): DictionaryRepositoryImpl {
+    if (AppModule.dictionaryRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.dictionaryRepositoryInstance;
   }
 
 
