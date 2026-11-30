@@ -116,6 +116,14 @@ export class ReadStyleRepository {
     return list;
   }
 
+  /**
+   * 上游 fun clearBgAndCache(configs)（见下方 TODO 块）：清掉没有任何排版引用的背景图与导入导出缓存。
+   * 依赖未就位，方法体显式抛错 —— 静默返回会让「背景图一直堆在磁盘上」变成看不见的问题。
+   */
+  async clearBgAndCache(_configs: ReadBookConfig[]): Promise<void> {
+    throw new Error('ReadStyleRepository.clearBgAndCache: ReadStyleResolver.backgroundPath / FileUtils / externalFiles 尚未移植');
+  }
+
   /*
    * TODO(缺 ReadStyleResolver.backgroundPath + Config.getBgPath + FileUtils + externalFiles/externalCache)：
    *   fun clearBgAndCache(configs: List<ReadBookConfig.Config>)
@@ -143,11 +151,55 @@ export class ReadStyleRepository {
    * 以上方法都至少同时缺两项依赖，写任何一个都会引入「导出的包里少了背景/字体」这类静默错误，
    * 因此在本批不落地；接入顺序建议：FileUtils/ZipUtils → DefaultData → HighlightRule* → 再按上游顺序逐个补齐。
    */
-}
 
-// ---- 文件 IO（与 TranslationCacheRepositoryImpl 同一套写法） -------------------
+  // ---- 文件 IO（与 TranslationCacheRepositoryImpl 同一套写法） -----------------
 
-function bufferToUtf8(buffer: ArrayBuffer, byteLength: number): string {
-  const bytes: Uint8Array = new Uint8Array(buffer, 0, byteLength);
-  return new TextDecoder('utf-8').decode(bytes);
+  private static exists(path: string): boolean {
+    try {
+      fs.accessSync(path);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  private static readText(path: string): string {
+    const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+    try {
+      const size: number = fs.statSync(path).size;
+      if (size <= 0) {
+        return '';
+      }
+      const buffer: ArrayBuffer = new ArrayBuffer(size);
+      const readLen: number = fs.readSync(file.fd, buffer);
+      const bytes: Uint8Array = new Uint8Array(buffer, 0, readLen);
+      return new TextDecoder('utf-8').decode(bytes);
+    } finally {
+      fs.closeSync(file);
+    }
+  }
+
+  /**
+   * 上游 FileUtils.writeTextAtomic：写临时文件 → rename 覆盖。
+   * 目标文件要么是旧内容、要么是新内容，不会出现「写了一半」的可见状态。
+   */
+  private static writeTextAtomic(path: string, content: string): void {
+    const tmpPath: string = path + '.tmp';
+    const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+    try {
+      fs.writeSync(file.fd, content);
+    } finally {
+      fs.closeSync(file);
+    }
+    try {
+      fs.renameSync(tmpPath, path);
+    } catch (err) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch (ignored) {
+        // 临时文件已不存在则忽略
+      }
+      throw err as Error;
+    }
+  }
 }
