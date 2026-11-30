@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
@@ -23,7 +24,7 @@ function opt(name, fallback) {
   return fallback;
 }
 
-const refs = resolve(opt("refs", process.env.ARKTS_PORT_CASE_REFS || resolve(repoRoot, ".refs")));
+const refs = caseRefs(opt("refs", undefined));
 const closure = resolve(refs, "m1/pdf-book-parser/closure-min");
 const UPSTREAM = resolve(repoRoot, "app/src/main/java/io/legado/app/model/localBook/PdfFile.kt");
 

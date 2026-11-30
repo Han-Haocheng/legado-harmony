@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const CASE_ID = "read-record-repository-stats";
 const caseDir = resolve(import.meta.dirname, ".");
@@ -36,7 +37,7 @@ function arg(name, fallback) {
   return value;
 }
 
-const refs = resolve(arg("--refs", process.env.ARKTS_PORT_CASE_REFS || join(harmonyRoot, "refs")));
+const refs = caseRefs(arg("--refs", undefined));
 const closure = resolve(refs, "m1/" + CASE_ID + "/closure-min");
 
 if (!existsSync(SRC)) fail("上游文件缺失：" + SRC);

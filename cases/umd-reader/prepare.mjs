@@ -12,10 +12,11 @@ import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(dirname(fileURLToPath(import.meta.url)));
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";

@@ -1,13 +1,14 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 // read-record-repository-dao-stub 的 prepare：闭包 = 上游真文件（DAO 接口 + 9 实体）+ 共享 room/coroutines 桩 + 本 case 的替身 + harness。
 // 共享桩从 cases/_shared-stubs 复制进闭包（只读复制，不改源目录）。fail-closed：上游缺文件/行数不符 → exit 2。
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";

@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, rea
 import { createHash } from "node:crypto";
 import { resolve, dirname, join } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 // read-record-repository-delete 的 prepare：闭包 = 上游 ReadRecordRepository.kt 的「delete 方法族」行区间子集
 // （9 个方法块逐字节照抄）+ delete 链真正用到的 4 个 readRecord 实体 + 共享 room 桩 + 边界桩 + harness。
@@ -12,7 +13,7 @@ import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
