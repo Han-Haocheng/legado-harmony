@@ -44,7 +44,7 @@ shelfLayout 语义：0 = 网格 / 1 = 列表（BookshelfScreen.ets:84 gridMode =
 
 设备 XML 里同时存在旧 key `shelfSort`（值 `0`）与 `shelfSortCode`（`0`）/ `shelfSortOrder`（`1`）两个新 key（`pages/Index.ets:65-66` 注册，默认 `0`/`1`）。
 
-**旧 key `shelfSort`（待修缺陷，不是无害残留）**：仍被 `BookshelfRouteScreen` / `BookshelfManagePanel` 以 `@StorageLink` 读写（`:53`/`:33` 声明，`:136-147`/`:57-100` 读，`:400`/`:150` 写），但 `PersistentStorage.persistProp` 已撤（`Index.ets:62-66` 只剩新 key 两行）→ 改它只在内存生效、重启丢失；旧 5 档 `0-4`（阅读时间/书名/添加时间/作者/手动）与新 7 档 `0-6`（进度时间/最新章节/书名/order/双时间/作者/加入时间，`BookshelfViewModel.ets:14-21`）语义不同。**属待修缺陷（两个屏的排序无法持久化），不是无害残留。** 误判风险：把 XML 里残留的 `shelfSort=0` 当成书架主屏当前档位（主屏只读 `shelfSortCode`）；或以为改 `shelfSort` 会持久化（不会）。收口方向：两个屏迁到 `shelfSortCode`/`shelfSortOrder` 后删除旧 key。
+**旧 key `shelfSort`（2026-12-01 已修复：迁移见下段；原文保留作历史）**：仍被 `BookshelfRouteScreen` / `BookshelfManagePanel` 以 `@StorageLink` 读写（`:53`/`:33` 声明，`:136-147`/`:57-100` 读，`:400`/`:150` 写），但 `PersistentStorage.persistProp` 已撤（`Index.ets:62-66` 只剩新 key 两行）→ 改它只在内存生效、重启丢失；旧 5 档 `0-4`（阅读时间/书名/添加时间/作者/手动）与新 7 档 `0-6`（进度时间/最新章节/书名/order/双时间/作者/加入时间，`BookshelfViewModel.ets:14-21`）语义不同。**属待修缺陷（两个屏的排序无法持久化），不是无害残留。** 误判风险：把 XML 里残留的 `shelfSort=0` 当成书架主屏当前档位（主屏只读 `shelfSortCode`）；或以为改 `shelfSort` 会持久化（不会）。收口方向：两个屏迁到 `shelfSortCode`/`shelfSortOrder` 后删除旧 key。
 
 ### 4 复算
 
@@ -58,6 +58,12 @@ hdc shell uitest uiInput keyEvent 2049 && hdc shell uitest dumpLayout -p /data/l
 # 排序落盘现值
 hdc shell cat /data/app/el2/100/base/io.legato.kazusa/haps/entry/files/persistent_storage | grep -o 'shelfSortCode">[0-9]'
 ```
+
+> **修复（2026-12-01，提交 `861158a`）**：两屏改迁到 `shelfSortCode`/`shelfSortOrder`（`@StorageLink` 换键、删各自本地比较器、改委托 `BookshelfViewModel.sortBooksByCode`）；
+> 旧 5 档按语义映射到新 7 档（0→0 / 1→2 / 2→6 / 3→5 / 4→3），方向由 `shelfSortDefaultOrder` 给默认，面板另加升降序两行；
+> `reload()` 改为先 `loadGroups` 再排序（原顺序使分组 `bookSort` 覆盖不生效）；旧 key 代码引用 0（4 处命中全是注释）。
+> 另注：这两屏当前其实是死代码（`MainScreen.ets:57` `USE_NEW_BOOKSHELF = true`，`BookshelfRouteScreen` 的 else 分支不可达），
+> 所以修复对运行时零行为变化，真实价值是「旧键残留清除 + 开关回退时不丢设置」。
 
 判据：T1–T9 逐行命中 9 个行 Button、T11 起回环；`shelfSortCode` 随「按加入时间」变为 `6`、`shelfSortOrder` 随「升序」变为 `0`，两次 `force-stop` 后不变（§6）。
 
