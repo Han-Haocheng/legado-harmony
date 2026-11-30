@@ -1,6 +1,8 @@
 import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 // cast-markers 切片的 prepare：干净检出即可自举（缺闭包就地重建），不依赖事先手工跑过 extract-closure。
 // 参数与 case.json 的 upstream.note 一致：
@@ -13,7 +15,7 @@ import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
@@ -28,6 +30,12 @@ const EXPECTED_CLOSURE_FILES = [
   "src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt",
 ];
 
+// 0) 上游 pin gate（issue #8 / gh#21）：必须在**本文件第一个写操作之前**。
+//    旧位置在 mkdirSync/cpSync 之后：脏 upstream 时会先覆写 refs 产物再 rc=3（save-marking 实测脏标记被抹掉）。
+//    这里用只校「UPSTREAM.lock files: 清单」的静态校验（无 HEAD 要求）：上游 HEAD 漂移但被读文件逐字节一致时仍放行；
+//    把 HEAD 严格的 ForExtraction 提前到无条件位置会让 9 个 case 在缓存闭包路径上误红（实测），故分工如上。
+assertUpstreamPin(repoRoot);
+
 // 1) 闭包：缺了就自举（参数写死在这里，与 case.json 的 note 同源）
 let closureSource = "reused";
 if (!existsSync(resolve(closure, entryRel))) {
@@ -35,6 +43,9 @@ if (!existsSync(resolve(closure, entryRel))) {
     console.error("上游源码缺失：" + appRoot + "（本 case 需要 <repo>/app 的上游 Kotlin 树）");
     process.exit(2);
   }
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 必须核对上游 HEAD == pin。
+  // gh#21：HEAD 严格校验留在自举路径内，但要先于本分支第一个写操作（mkdirSync）。
+  assertUpstreamPinForExtraction(repoRoot, entryRel);
   mkdirSync(dirname(closure), { recursive: true });
   const bootstrap = spawnSync(APK2HAP_BIN, [
     "extract-closure",

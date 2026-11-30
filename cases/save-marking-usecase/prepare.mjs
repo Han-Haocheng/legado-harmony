@@ -1,11 +1,19 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(import.meta.dirname, ".");
 const closure = resolve(refs, "b1/save-marking-usecase/closure-min");
+
+// 0) 上游 pin gate：必须早于**本文件第一个写操作**（issue #8 / gh#21）。
+//    本 case 的 manual-extractions 桩要从上游原文复制，旧位置在 mkdir/cp/writeFile 之后，
+//    脏 upstream 时会先覆写 refs 闭包里的 harness Main.kt 再 rc=3（复核探针：脏标记被抹掉）。
+const upstreamRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+assertUpstreamPin(upstreamRoot);
 
 mkdirSync(closure, { recursive: true });
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
@@ -33,7 +41,7 @@ writeFileSync(
 // 独立仓（2026-11-29）：上游 Android 源码不在本仓内。manual-extractions.json 里 3 个「上游原文逐字复制」的桩
 // 用 ${UPSTREAM_ROOT}/ 前缀占位，这里解析成真实路径，落一份已解析副本到 out/（已由 .gitignore 忽略），
 // 供 golden stage 的 --manual-extractions 使用（gen-golden 不做环境变量展开）。缺文件一律 fail-closed 退 2。
-const upstreamRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 0) 上游 pin gate 见文件顶部（必须先于 mkdir/cp/writeFile 执行）。
 const extracted = JSON.parse(readFileSync(resolve(caseDir, "manual-extractions.json"), "utf8"));
 // 已解析副本落在 out/ 下（与原 json 不同目录），所以 stub 一律先绝对化：相对路径按原 json 所在目录解析。
 const resolvedStubs = [];

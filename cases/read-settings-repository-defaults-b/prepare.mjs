@@ -1,6 +1,8 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 // read-settings-repository-defaults-b 的 prepare：闭包自举 + 剪枝 + 边界声明。
 // ReadSettings.kt 是**语义本体**，必须真文件在场（不许 stub，否则 golden 变成自证）。
@@ -10,10 +12,12 @@ import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(import.meta.dirname, ".");
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
+// 独立仓（issue #8）：读上游文件前先核对 UPSTREAM.lock 的 files: 清单，任一条漂移即 fail-closed 退 3。
+assertUpstreamPin(repoRoot);
 const APK2HAP_BIN = process.env.APK2HAP_BIN ?? resolve(process.env.HOME ?? "", ".local/bin/apk2hap");
 const appRoot = resolve(repoRoot, "app");
 const closure = resolve(refs, "m1/read-settings-repository-defaults-b/closure-min");
@@ -43,6 +47,8 @@ if (!existsSync(resolve(closure, entryRel))) {
   if (!existsSync(appRoot)) fail("上游源码缺失：" + appRoot);
   if (!existsSync(APK2HAP_BIN)) fail("找不到 apk2hap CLI：" + APK2HAP_BIN);
   mkdirSync(dirname(closure), { recursive: true });
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 先核对上游 HEAD == pin。
+  assertUpstreamPinForExtraction(repoRoot, entryRel);
   const bootstrap = spawnSync(APK2HAP_BIN, ["extract-closure", "--root", appRoot, "--entry", entryRel,
     "--out", closure, "--report", closureReport, "--json"], { cwd: repoRoot, encoding: "utf8" });
   if (bootstrap.status !== 0) fail("extract-closure 自举失败：rc=" + bootstrap.status);

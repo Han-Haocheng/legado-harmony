@@ -9,12 +9,14 @@
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
+import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
-const refs = refsIdx >= 0 ? args[refsIdx + 1] : (process.env.ARKTS_PORT_CASE_REFS ?? "/mnt/d/Project/legado-with-MD3/.refs");
+const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(dirname(fileURLToPath(import.meta.url)));
 // 独立仓（2026-11-29）：repoRoot = 上游 Android 仓（外部依赖，APK2HAP_UPSTREAM_ROOT 可重定位）
 const repoRoot = process.env.APK2HAP_UPSTREAM_ROOT ?? "/mnt/d/Project/legado-with-MD3";
@@ -24,11 +26,19 @@ const closure = resolve(refs, "umd-reader/closure");
 const entryRel = "modules/book/src/main/java/me/ag2s/umdlib/umd/UmdReader.java";
 const entryAbs = resolve(closure, entryRel);
 
+// 0) 上游 pin gate（issue #8 / gh#21）：必须在**本文件第一个写操作之前**。
+//    旧位置在 mkdirSync 之后：脏 upstream 会先建 refs 目录/产物再 rc=3。
+//    这里用只校「UPSTREAM.lock files: 清单」的静态校验（无 HEAD 要求）：HEAD 漂移但被读文件逐字节一致时仍放行。
+assertUpstreamPin(repoRoot);
+
 mkdirSync(refs, { recursive: true });
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
 
 // ---- 1. 闭包：缺失则按同一入口重建（extract-closure 的 --out 必须在可写目录）----
 if (!existsSync(entryAbs)) {
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 必须核对上游 HEAD == pin。
+  // gh#21：HEAD 严格校验留在自举路径内，但要先于本分支第一个写操作（--out 落盘 / mkdir）。
+  assertUpstreamPinForExtraction(repoRoot, entryRel);
   const out = spawnSync(
     APK2HAP_BIN,
     [
@@ -93,13 +103,22 @@ for (const item of manual.replacements) {
   }
 }
 
+// 报告本身入库（refs/umd-reader/prepare-report.json 受 git 跟踪），所以只写**仓内相对路径**：
+// 绝对路径随工作树/机器漂移，会让同一 case 在任何车道跑完都把入库文件变成 M（repo-friction，gh#27）。
+// 目前没有消费方读这个文件；保留它是为了留一份「闭包 / 夹具 / 边界剥离」的可读记录。
+const repoRootForReport = resolve(caseDir, "../..");
+const relFromRepo = (absPath) => {
+  const rel = relative(repoRootForReport, absPath).split(sep).join("/");
+  // 外部 refs（--refs 指到仓外）时相对路径会带 ..，那本身不可跨树复用，只能写回绝对路径。
+  return rel.startsWith("..") ? absPath : rel;
+};
 writeFileSync(
   resolve(refs, "umd-reader/prepare-report.json"),
   JSON.stringify({
-    closure,
+    closure: relFromRepo(closure),
     fixtures: javaHex.length,
     replacements: manual.replacements.length,
-    storeOnly: resolve(caseDir, "src/store-only/store.ts"),
+    storeOnly: relFromRepo(resolve(caseDir, "src/store-only/store.ts")),
   }, null, 2) + "\n",
   "utf8",
 );

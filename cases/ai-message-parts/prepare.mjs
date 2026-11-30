@@ -18,6 +18,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
 
 const CASE_ID = "ai-message-parts";
 const ENTRY_REL = "src/main/java/io/legado/app/domain/model/AiMessageParts.kt";
@@ -52,8 +53,18 @@ const refs = rawRefs !== undefined && rawRefs !== ""
 const closure = join(refs, "b2", CASE_ID, "closure-min");
 const entryAbs = join(closure, ENTRY_REL);
 
+// 0) 上游 pin gate（issue #8 / gh#21）：必须在**本文件第一个写操作之前**。
+//    旧位置在 mkdirSync/cpSync 之后：脏 upstream 时会先覆写 refs 产物再 rc=3（save-marking 实测脏标记被抹掉）。
+//    这里用只校「UPSTREAM.lock files: 清单」的静态校验（无 HEAD 要求）：上游 HEAD 漂移但被读文件逐字节一致时仍放行；
+//    把 HEAD 严格的 ForExtraction 提前到无条件位置会让 9 个 case 在缓存闭包路径上误红（实测），故分工如上。
+assertUpstreamPin(repoRoot);
+
+
 // ---- 1) 闭包自举 -----------------------------------------------------------
 if (!existsSync(entryAbs)) {
+  // 独立仓（issue #8）：extract-closure 按整棵上游树重抽闭包，文件清单管不住 → 必须核对上游 HEAD == pin。
+  // gh#21：HEAD 严格校验留在自举路径内，但要先于本分支第一个写操作（mkdirSync）。
+  assertUpstreamPinForExtraction(repoRoot, ENTRY_REL);
   mkdirSync(dirname(closure), { recursive: true });
   const extract = spawnSync(
     APK2HAP_BIN,
