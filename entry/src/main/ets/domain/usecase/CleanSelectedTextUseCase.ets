@@ -29,8 +29,8 @@ import {
  * TODO(接入)：
  *  1. 上游 AiPromptTemplate 在产品 AiModels.ets 里没有（只落了枚举/请求 DTO）→ 本文件内联
  *     DEFAULT_CLEAN_SELECTION，**提示词文本逐字复制自上游**（改它等于改行为，别顺手润色）；
- *  2. 上游 `preset.params.copy(maxOutputTokens=..., reasoningLevel=...)`：产品 AiGenerationParams 没有 copy，
- *     暂直接传 preset.params（maxOutputTokens 上限与 reasoningLevel 覆盖都不生效）——和 GenerateChapterSummary 同一条 TODO；
+ *  2. 上游 `preset.params.copy(maxOutputTokens=..., reasoningLevel=...)`：已用 withMaxOutputTokens +
+ *     withReasoningLevel 回填（maxOutputTokens 取 min(现值, 1200)、缺省 1200；AUTO 沿用预设级别）；
  *  3. 上游 Flow<StreamEvent> → 回调式 executeStream(..., onEvent)；CancellationException 语义随 Flow 丢失；
  *  4. AiArtifact.STATUS_SUCCESS → 字面量 1（产品实体无常量）；
  *  5. AiProfileGateway / AiToolAwareGeneration / AiTaskManager 端口复用 GenerateChapterSummaryUseCase.ets 的声明

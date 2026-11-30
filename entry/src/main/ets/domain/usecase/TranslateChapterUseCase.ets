@@ -31,9 +31,9 @@ import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
  *
  * TODO(接入)：上游 domain/model 的 5 个纯逻辑件与 6 个网关在产品树没有对应实现，全部就地声明：
  *  - 常量/枚举/数据类（TranslationConstants / RetryReason / DictPair）→ 本文件按上游字面值内联；
- *  - PartialTranslationAssembler / TranslationResultPreviewParser / TranslationDictionaryPolicy / GoogleTranslateClient
- *    → **已落地为规范文件**（domain/model 三个 + data/repository/translation 一个），本文件仍保留同名端口声明，
- *      等下一步回填时把端口换成规范类的直接调用（端口签名与规范类一致，只差实例化方式）；
+ *  - PartialTranslationAssembler / TranslationDictionaryPolicy → 静态直接调用（端口已删）；
+ *    TranslationResultPreviewParser → 每块 new 一个实例；GoogleTranslateClient → 构造注入实参
+ *    （上游同样是数据层客户端被 domain 用例直接使用，保持 1:1）；
  *  - TranslationCacheGateway / DictionaryGateway / TranslationSettingsGateway / AiTextGateway
  *    → 端口（产品虽有同名文件，但签名未核对，先按上游调用面声明；核对后换 import）。
  * 另：上游 `Result<T>` 统一改成「成功返回值 / 失败抛错」；`Flow<AiStreamEvent>` 改成回调。

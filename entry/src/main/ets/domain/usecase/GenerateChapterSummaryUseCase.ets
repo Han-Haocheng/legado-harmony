@@ -33,8 +33,8 @@ export const CACHE_PROMPT_VERSION: string = 'tool-aware-generation-v1';
  *     取消语义（CancellationException）随 Flow 一起丢失，调用方要自己在回调里判断是否已脱离界面；
  *  3. 上游 DTO/CACHE_PROMPT_VERSION 已在 domain/model/AiModels.ets 与 domain/gateway/AiArtifactGateway.ets 落地，
  *     直接复用；AiArtifact.STATUS_SUCCESS 产品实体没有对应常量 → 先写字面量 1（TODO：实体补常量后替换）；
- *  4. 上游 `preset.params.copy(reasoningLevel = ...)`：产品 AiGenerationParams 没有 copy()，这里暂时直接传
- *     preset.params（reasoningLevel 覆盖不生效），等 params 加 copy 后补；
+ *  4. 上游 `preset.params.copy(reasoningLevel = ...)`：已用 AiGenerationParams.withReasoningLevel 回填
+ *     （返回新实例，不改原对象；AUTO 表示沿用预设级别）；
  *  5. BookHelp.getContent(book, chapter) 未移植 → BookContentPort。
  */
 export class SummaryStreamEvent {
