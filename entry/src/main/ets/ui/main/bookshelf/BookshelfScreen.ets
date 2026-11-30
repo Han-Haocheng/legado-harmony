@@ -531,54 +531,68 @@ export struct BookshelfScreen {
     Column({ space: 4 }) {
       AppText({ text: '排序方式', style: AppTextStyle.TITLE_SMALL })
       ForEach(SHELF_SORT_OPTIONS, (code: number) => {
+        // 用 Button 承载整行：Row + focusable(true) 在本 SDK 上不产生 tab 停靠点（设备实测 9 行全部不可达），
+        // 而 Button 天然进 tab 序。视觉靠透明背景 + padding(0) 保持原样。
+        Button({ type: ButtonType.Normal, stateEffect: false }) {
+          Row() {
+            AppText({ text: shelfSortLabel(code), style: AppTextStyle.BODY_MEDIUM })
+            Blank()
+            if (this.state.sort === code) {
+              SymbolGlyph($r('sys.symbol.checkmark'))
+                .fontSize(18)
+                .fontColor([this.colors().accent])
+            }
+          }
+          .width('100%')
+          .padding({ top: 12, bottom: 12 })
+        }
+        .width('100%')
+        .padding(0)
+        .backgroundColor(Color.Transparent)
+        .accessibilityText('排序 ' + shelfSortLabel(code))
+        .onClick(() => {
+          this.applySort(code);
+        })
+      }, (code: number) => 'sort_' + code.toString())
+
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
         Row() {
-          AppText({ text: shelfSortLabel(code), style: AppTextStyle.BODY_MEDIUM })
+          AppText({ text: '升序', style: AppTextStyle.BODY_MEDIUM })
           Blank()
-          if (this.state.sort === code) {
+          if (this.state.sortAscending) {
             SymbolGlyph($r('sys.symbol.checkmark'))
               .fontSize(18)
               .fontColor([this.colors().accent])
           }
         }
         .width('100%')
-        .padding({ top: 12, bottom: 12 })
-        .accessibilityText('排序 ' + shelfSortLabel(code))
-        .focusable(true)
-        .onClick(() => {
-          this.applySort(code);
-        })
-      }, (code: number) => 'sort_' + code.toString())
-
-      Row() {
-        AppText({ text: '升序', style: AppTextStyle.BODY_MEDIUM })
-        Blank()
-        if (this.state.sortAscending) {
-          SymbolGlyph($r('sys.symbol.checkmark'))
-            .fontSize(18)
-            .fontColor([this.colors().accent])
-        }
+        .padding({ top: 12, bottom: 4 })
       }
       .width('100%')
-      .padding({ top: 12, bottom: 4 })
+      .padding(0)
+      .backgroundColor(Color.Transparent)
       .accessibilityText('升序')
-      .focusable(true)
       .onClick(() => {
         this.applySortOrder(SHELF_ORDER_ASC);
       })
 
-      Row() {
-        AppText({ text: '降序', style: AppTextStyle.BODY_MEDIUM })
-        Blank()
-        if (!this.state.sortAscending) {
-          SymbolGlyph($r('sys.symbol.checkmark'))
-            .fontSize(18)
-            .fontColor([this.colors().accent])
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        Row() {
+          AppText({ text: '降序', style: AppTextStyle.BODY_MEDIUM })
+          Blank()
+          if (!this.state.sortAscending) {
+            SymbolGlyph($r('sys.symbol.checkmark'))
+              .fontSize(18)
+              .fontColor([this.colors().accent])
+          }
         }
+        .width('100%')
+        .padding({ top: 4, bottom: 12 })
       }
       .width('100%')
-      .padding({ top: 4, bottom: 12 })
+      .padding(0)
+      .backgroundColor(Color.Transparent)
       .accessibilityText('降序')
-      .focusable(true)
       .onClick(() => {
         this.applySortOrder(SHELF_ORDER_DESC);
       })
