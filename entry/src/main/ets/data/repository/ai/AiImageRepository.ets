@@ -1,7 +1,7 @@
-import { AiCapability, AiImageInput, AiModelConfig, AiProtocol, AiProviderConfig } from '../../domain/model/AiModels';
-import { AiImageModels, AiImageRequest, AiImageResult } from '../../domain/model/AiImageModels';
-import { AiImageGateway } from '../../domain/gateway/AiImageGateway';
-import { OkHttpClient } from '../../../help/http/OkHttpClient';
+import { AiCapability, AiImageInput, AiModelConfig, AiProtocol, AiProviderConfig } from '../../../domain/model/AiModels';
+import { AiImageModels, AiImageRequest, AiImageResult } from '../../../domain/model/AiImageModels';
+import { AiImageGateway } from '../../../domain/gateway/AiImageGateway';
+import { OkHttpClient, OkHttpClientBuilder } from '../../../help/http/OkHttpClient';
 import { Request, RequestBuilder } from '../../../help/http/Request';
 import { Response } from '../../../help/http/Response';
 import { MediaType } from '../../../help/http/MediaType';
@@ -316,4 +316,146 @@ function buildSpec(request: AiImageRequest, protocol: string): WireSpec {
     return new WireSpec('/images/generations', jsonBody(JsonWriter.obj(fields)));
   }
   throw new Error('Unsupported image protocol');
+}
+
+/** 上游 GSON.toJson(value).toRequestBody(application/json) */
+function jsonBody(value: string): RequestBody {
+  return RequestBody.create(MediaType.toMediaType('application/json'), value);
+}
+
+/** 上游 JsonObject.getAsJsonObject(name)：这里是安全降级版 */
+function asObject(value: Object | undefined): Record<string, Object> | null {
+  if (value === undefined || value === null || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, Object>;
+}
+
+function arrayAt(obj: Record<string, Object> | null, name: string): Object[] {
+  const value: Object[] | null = jsonArray(obj, name);
+  return value === null ? [] : value;
+}
+
+/** 上游 JsonParser.parseString(text).asJsonObject（坏 JSON 返回 null） */
+function parseImageJson(text: string): Record<string, Object> | null {
+  try {
+    const parsed: Object = JSON.parse(text) as Object;
+    if (parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as Record<string, Object>;
+  } catch (err) {
+    return null;
+  }
+}
+
+function isSupportedImageMime(mime: string | null): boolean {
+  return mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/webp';
+}
+
+/** 上游 internal fun imagePayload(root, protocol): ImagePayload */
+function imagePayload(root: Record<string, Object> | null, protocol: string): ImagePayload {
+  if (protocol === AiProtocol.GEMINI_IMAGES) {
+    const status: string | null = jsonString(root, 'status');
+    if (status !== null && status !== 'completed') {
+      throw new Error('Image interaction did not complete');
+    }
+    const steps: Object[] = arrayAt(root, 'steps');
+    for (const step of steps) {
+      const stepObj: Record<string, Object> | null = asObject(step);
+      if (stepObj === null || jsonString(stepObj, 'type') !== 'model_output') {
+        continue;
+      }
+      const content: Object[] = arrayAt(stepObj, 'content');
+      for (const part of content) {
+        const partObj: Record<string, Object> | null = asObject(part);
+        if (partObj === null || jsonString(partObj, 'type') !== 'image') {
+          continue;
+        }
+        if (!isSupportedImageMime(jsonString(partObj, 'mime_type'))) {
+          throw new Error('Unsupported output image format');
+        }
+        return new ImagePayload(jsonString(partObj, 'data'), jsonString(partObj, 'uri'));
+      }
+    }
+    throw new Error('Gemini returned no output image (possibly blocked or text-only)');
+  }
+  if (protocol === AiProtocol.GEMINI_IMAGES_LEGACY) {
+    const candidates: Object[] = arrayAt(root, 'candidates');
+    for (const candidate of candidates) {
+      const candidateObj: Record<string, Object> | null = asObject(candidate);
+      if (candidateObj === null) {
+        continue;
+      }
+      const contentObj: Record<string, Object> | null = jsonObjectSafe(candidateObj, 'content');
+      const parts: Object[] = arrayAt(contentObj, 'parts');
+      for (const part of parts) {
+        const partObj: Record<string, Object> | null = asObject(part);
+        if (partObj === null) {
+          continue;
+        }
+        const thought: Object | undefined = partObj['thought'];
+        if (typeof thought === 'boolean' && (thought as boolean)) {
+          continue;
+        }
+        let inline: Record<string, Object> | null = asObject(partObj['inlineData']);
+        if (inline === null) {
+          inline = asObject(partObj['inline_data']);
+        }
+        if (inline === null) {
+          continue;
+        }
+        let mime: string | null = jsonString(inline, 'mimeType');
+        if (mime === null) {
+          mime = jsonString(inline, 'mime_type');
+        }
+        if (!isSupportedImageMime(mime)) {
+          throw new Error('Unsupported output image format');
+        }
+        return new ImagePayload(jsonString(inline, 'data'), null);
+      }
+    }
+    throw new Error('Gemini returned no output image (possibly blocked or text-only)');
+  }
+  if (protocol === AiProtocol.DASHSCOPE_IMAGES) {
+    const output: Record<string, Object> | null = jsonObjectSafe(root, 'output');
+    const choices: Object[] = arrayAt(output, 'choices');
+    for (const choice of choices) {
+      const choiceObj: Record<string, Object> | null = asObject(choice);
+      const message: Record<string, Object> | null = jsonObjectSafe(choiceObj, 'message');
+      const content: Object[] = arrayAt(message, 'content');
+      for (const part of content) {
+        const partObj: Record<string, Object> | null = asObject(part);
+        const image: string | null = jsonString(partObj, 'image');
+        if (image === null) {
+          continue;
+        }
+        if (image.startsWith('data:image/')) {
+          const index: number = image.indexOf(';base64,');
+          return new ImagePayload(index >= 0 ? image.substring(index + ';base64,'.length) : image, null);
+        }
+        return new ImagePayload(null, image);
+      }
+    }
+    throw new Error('DashScope returned no image');
+  }
+  if (protocol === AiProtocol.SILICONFLOW_IMAGES) {
+    const images: Object[] = arrayAt(root, 'images');
+    if (images.length > 0) {
+      const first: Record<string, Object> | null = asObject(images[0]);
+      return new ImagePayload(null, jsonString(first, 'url'));
+    }
+    throw new Error('SiliconFlow returned no image');
+  }
+  const data: Object[] = arrayAt(root, 'data');
+  if (data.length > 0) {
+    const first: Record<string, Object> | null = asObject(data[0]);
+    return new ImagePayload(jsonString(first, 'b64_json'), jsonString(first, 'url'));
+  }
+  throw new Error('Image service returned no image');
+}
+
+/** jsonObject 的别名（避免与上面 asObject 语义混淆：这个按字段名取子对象） */
+function jsonObjectSafe(obj: Record<string, Object> | null, name: string): Record<string, Object> | null {
+  return jsonObject(obj, name);
 }

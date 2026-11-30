@@ -2,6 +2,7 @@ import { Book } from '../entities/Book';
 import { BookGroup } from '../entities/BookGroup';
 import { BookDao } from '../dao/BookDao';
 import { BookGroupDao } from '../dao/BookGroupDao';
+import { AppDatabase } from '../AppDatabase';
 import { BookshelfAutoGroupGateway } from '../../domain/gateway/BookshelfAutoGroupGateway';
 import {
   BookshelfAutoGroupApplyResult,
@@ -87,7 +88,6 @@ export class BookshelfAutoGroupRepository implements BookshelfAutoGroupGateway {
   /** 上游 override suspend fun applyPlan(plan, options): BookshelfAutoGroupApplyResult */
   async applyPlan(plan: BookshelfAutoGroupPlan,
                   options: BookshelfAutoGroupOptions): Promise<BookshelfAutoGroupApplyResult> {
-    // TODO(依赖缺口)：缺 database.withTransaction，下面整段未包事务
     const allGroups: BookGroup[] = await this.bookGroupDao.queryAll();
     let privateGroupMask: number = 0;
     let publicGroupMask: number = 0;
@@ -146,57 +146,62 @@ export class BookshelfAutoGroupRepository implements BookshelfAutoGroupGateway {
     }
 
     const targetGroupIds: Map<string, number> = new Map<string, number>();
-    for (const entry of applicableGroups) {
-      const group: BookshelfAutoGroupPlanGroup = entry[0];
-      const existing: BookGroup | undefined = existingGroups.get(group.name);
-      let groupId: number = 0;
-      if (existing !== undefined) {
-        reusedGroupCount = reusedGroupCount + 1;
-        groupId = existing.groupId;
-      } else {
-        const newGroupId: number = await this.bookGroupDao.getUnusedId();
-        // A zero id means all group bits are already occupied; Long.MIN_VALUE is the reserved
-        // private-group bit and must not back a public group.
-        if (newGroupId === 0 || newGroupId === BookshelfAutoGroupRepository.LONG_MIN_VALUE) {
-          throw new BookshelfAutoGroupException(BookshelfAutoGroupErrorReason.GroupCapacityExceeded);
-        }
-        const newGroup = new BookGroup();
-        newGroup.groupId = newGroupId;
-        newGroup.groupName = group.name;
-        newGroup.order = (await this.bookGroupDao.maxOrder()) + 1;
-        newGroup.enableRefresh = true;
-        newGroup.show = true;
-        newGroup.bookSort = -1;
-        newGroup.isPrivate = false;
-        // Clear any stale bit before reusing a historical group id.
-        await this.bookDao.removeGroup(newGroupId);
-        await this.bookGroupDao.insert(newGroup);
-        existingGroups.set(group.name, newGroup);
-        createdGroupCount = createdGroupCount + 1;
-        groupId = newGroupId;
-      }
-      targetGroupIds.set(group.key, groupId);
-    }
-
     const updates: Book[] = [];
-    for (const entry of applicableGroups) {
-      const group: BookshelfAutoGroupPlanGroup = entry[0];
-      const books: Book[] = entry[1];
-      const targetGroupId: number | undefined = targetGroupIds.get(group.key);
-      if (targetGroupId === undefined) continue;
-      for (const entity of books) {
-        // Auto-grouping replaces public memberships but never removes private ones.
-        const updatedGroup: number = (entity.group & privateGroupMask) | targetGroupId;
-        if (entity.group !== updatedGroup) {
-          const copy: Book = Book.copyOf(entity);
-          copy.group = updatedGroup;
-          updates.push(copy);
+    // 建组 + 批量归组放同一个事务：改前两条写路径各自提交，中途失败会留下
+    // 「空分组」（book_groups 有行、没有任何 books.groupId 指它），
+    // 以及 removeGroup(newGroupId) 与 insert(newGroup) 之间失败 → 历史组 id 的成员清掉了、组却没建。
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (const entry of applicableGroups) {
+        const group: BookshelfAutoGroupPlanGroup = entry[0];
+        const existing: BookGroup | undefined = existingGroups.get(group.name);
+        let groupId: number = 0;
+        if (existing !== undefined) {
+          reusedGroupCount = reusedGroupCount + 1;
+          groupId = existing.groupId;
+        } else {
+          const newGroupId: number = await this.bookGroupDao.getUnusedId();
+          // A zero id means all group bits are already occupied; Long.MIN_VALUE is the reserved
+          // private-group bit and must not back a public group.
+          if (newGroupId === 0 || newGroupId === BookshelfAutoGroupRepository.LONG_MIN_VALUE) {
+            throw new BookshelfAutoGroupException(BookshelfAutoGroupErrorReason.GroupCapacityExceeded);
+          }
+          const newGroup = new BookGroup();
+          newGroup.groupId = newGroupId;
+          newGroup.groupName = group.name;
+          newGroup.order = (await this.bookGroupDao.maxOrder()) + 1;
+          newGroup.enableRefresh = true;
+          newGroup.show = true;
+          newGroup.bookSort = -1;
+          newGroup.isPrivate = false;
+          // Clear any stale bit before reusing a historical group id.
+          await this.bookDao.removeGroup(newGroupId);
+          await this.bookGroupDao.insert(newGroup);
+          existingGroups.set(group.name, newGroup);
+          createdGroupCount = createdGroupCount + 1;
+          groupId = newGroupId;
+        }
+        targetGroupIds.set(group.key, groupId);
+      }
+
+      for (const entry of applicableGroups) {
+        const group: BookshelfAutoGroupPlanGroup = entry[0];
+        const books: Book[] = entry[1];
+        const targetGroupId: number | undefined = targetGroupIds.get(group.key);
+        if (targetGroupId === undefined) continue;
+        for (const entity of books) {
+          // Auto-grouping replaces public memberships but never removes private ones.
+          const updatedGroup: number = (entity.group & privateGroupMask) | targetGroupId;
+          if (entity.group !== updatedGroup) {
+            const copy: Book = Book.copyOf(entity);
+            copy.group = updatedGroup;
+            updates.push(copy);
+          }
         }
       }
-    }
-    if (updates.length > 0) {
-      await this.bookDao.update(updates);
-    }
+      if (updates.length > 0) {
+        await this.bookDao.update(updates);
+      }
+    });
 
     const result = new BookshelfAutoGroupApplyResult();
     result.createdGroupCount = createdGroupCount;

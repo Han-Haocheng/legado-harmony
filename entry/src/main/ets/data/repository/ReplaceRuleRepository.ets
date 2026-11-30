@@ -1,4 +1,5 @@
 import { ReplaceRuleDao } from '../dao/ReplaceRuleDao';
+import { AppDatabase } from '../AppDatabase';
 import { ReplaceRule } from '../entities/ReplaceRule';
 
 /**
@@ -62,8 +63,9 @@ export class ReplaceRuleRepository {
 
   /** 上游 suspend fun update(vararg rule) */
   async update(rule: ReplaceRule[]): Promise<void> {
-    // TODO(DAO 只有单条 update)：逐行写，非单事务（上游是单个 DAO 调用）
-    for (const item of rule) await this.dao.update(item);
+    // DAO 只有单条 update（Room 的 vararg 在 SQLite 里也是一行一条语句），
+    // 这里把整批包成一个事务：改前逐行写，中途失败会留下「批量编辑只生效前 k 条」
+    await this.updateAll(rule);
   }
 
   /** 上游 suspend fun setEnabled(id, enabled) */
@@ -73,7 +75,10 @@ export class ReplaceRuleRepository {
 
   /** 上游 suspend fun insert(vararg rule) */
   async insert(rule: ReplaceRule[]): Promise<void> {
-    for (const item of rule) await this.dao.insert(item);
+    // 同 update：整批插入包一个事务，避免「前几条已入库、后面失败」的半批导入
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (const item of rule) await this.dao.insert(item);
+    });
   }
 
   /** 上游 suspend fun delete(rule) */
@@ -100,7 +105,7 @@ export class ReplaceRuleRepository {
     for (const rule of rules) {
       if (rule.order >= 0) rule.order = normalOrder++;
     }
-    for (const rule of rules) await this.dao.update(rule);
+    await this.updateAll(rules);
   }
 
   /** 上游 suspend fun addGroup(group)：把无分组规则挂到该组 */
@@ -110,7 +115,7 @@ export class ReplaceRuleRepository {
       const g: string | null = rule.group;
       if (g === null || g.trim().length === 0) rule.group = group;
     }
-    for (const rule of rules) await this.dao.update(rule);
+    await this.updateAll(rules);
   }
 
   /** 上游 suspend fun upGroup(oldGroup, newGroup)：组改名（新旧都在则合并） */
@@ -123,7 +128,7 @@ export class ReplaceRuleRepository {
       if (newGroup !== null && newGroup.length > 0) names.add(newGroup);
       rule.group = ReplaceRuleRepository.joinGroups(names);
     }
-    for (const rule of rules) await this.dao.update(rule);
+    await this.updateAll(rules);
   }
 
   /** 上游 suspend fun delGroup(group)：从每条规则的组列表里摘掉该组 */
@@ -135,7 +140,7 @@ export class ReplaceRuleRepository {
       names.delete(group);
       rule.group = ReplaceRuleRepository.joinGroups(names);
     }
-    for (const rule of rules) await this.dao.update(rule);
+    await this.updateAll(rules);
   }
 
   /** 上游 suspend fun clearGroups(groups) */
@@ -171,16 +176,16 @@ export class ReplaceRuleRepository {
       for (const rule of rules) {
         maxOrder++;
         rule.order = maxOrder;
-        await this.dao.update(rule);
       }
     } else {
       let minOrder: number = await this.minOrder();
       for (const rule of rules) {
         minOrder--;
         rule.order = minOrder;
-        await this.dao.update(rule);
       }
     }
+    // 序号先算完再一次性写（一个事务）：边算边写会让中途失败留下断号
+    await this.updateAll(rules);
   }
 
   /** 上游 suspend fun bottomByIds(ids, isDesc = false) */
@@ -192,16 +197,15 @@ export class ReplaceRuleRepository {
       for (const rule of rules) {
         minOrder--;
         rule.order = minOrder;
-        await this.dao.update(rule);
       }
     } else {
       let maxOrder: number = await this.maxOrder();
       for (const rule of rules) {
         maxOrder++;
         rule.order = maxOrder;
-        await this.dao.update(rule);
       }
     }
+    await this.updateAll(rules);
   }
 
   /** 上游 suspend fun moveReplaceRule(draggedId, anchorId, afterAnchor)：拖到锚点前后并整体重排 */
@@ -227,7 +231,7 @@ export class ReplaceRuleRepository {
     if (insertIndex > remaining.length) insertIndex = remaining.length;
     remaining.splice(insertIndex, 0, dragged);
     for (let index = 0; index < remaining.length; index++) remaining[index].order = index + 1;
-    for (const rule of remaining) await this.dao.update(rule);
+    await this.updateAll(remaining);
   }
 
   /** 上游 suspend fun moveOrder(currentRules, isDesc = false)：按当前顺序重写 order */
@@ -236,12 +240,20 @@ export class ReplaceRuleRepository {
     for (let index = 0; index < size; index++) {
       currentRules[index].order = isDesc ? size - index : index + 1;
     }
-    for (const rule of currentRules) await this.dao.update(rule);
+    await this.updateAll(currentRules);
   }
 
   /** 上游 dao.getByIds(ids) */
   private async byIds(ids: Set<number>): Promise<ReplaceRule[]> {
     return await this.dao.getByIds(ids);
+  }
+
+  /** 批量写：一个事务里逐行 update（DAO 只有单条语句，事务保证整批生效或整批不生效） */
+  private async updateAll(rules: ReplaceRule[]): Promise<void> {
+    if (rules.length === 0) return;
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (const rule of rules) await this.dao.update(rule);
+    });
   }
 
   /** 上游 dao.maxOrder */
