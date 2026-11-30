@@ -543,6 +543,7 @@ export struct BookshelfScreen {
         .width('100%')
         .padding({ top: 12, bottom: 12 })
         .accessibilityText('排序 ' + shelfSortLabel(code))
+        .focusable(true)
         .onClick(() => {
           this.applySort(code);
         })
@@ -559,6 +560,8 @@ export struct BookshelfScreen {
       }
       .width('100%')
       .padding({ top: 12, bottom: 4 })
+      .accessibilityText('升序')
+      .focusable(true)
       .onClick(() => {
         this.applySortOrder(SHELF_ORDER_ASC);
       })
@@ -574,6 +577,8 @@ export struct BookshelfScreen {
       }
       .width('100%')
       .padding({ top: 4, bottom: 12 })
+      .accessibilityText('降序')
+      .focusable(true)
       .onClick(() => {
         this.applySortOrder(SHELF_ORDER_DESC);
       })
