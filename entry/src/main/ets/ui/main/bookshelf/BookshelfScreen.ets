@@ -249,6 +249,7 @@ export struct BookshelfScreen {
         .fontColor([this.colors().text])
         .padding(8)
         .accessibilityText('搜索书架')
+        .focusable(true)
         .onClick(() => {
           this.searchOpen = !this.searchOpen;
           const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.SET_SEARCH_MODE);
@@ -260,6 +261,7 @@ export struct BookshelfScreen {
         .fontColor([this.colors().text])
         .padding(8)
         .accessibilityText('导入本地书籍')
+        .focusable(true)
         .onClick(() => {
           this.importLocal();
         })
@@ -268,6 +270,7 @@ export struct BookshelfScreen {
         .fontColor([this.colors().text])
         .padding(8)
         .accessibilityText('更多操作')
+        .focusable(true)
         .bindMenu([
           {
             value: '搜索书架',
