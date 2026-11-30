@@ -325,17 +325,27 @@ export class TranslationCacheRepositoryImpl {
     }
   }
 
-  /** 上游 Gson().toJson(TranslationCache)：字段顺序与实体一致，字段名即 Gson 默认名 */
+  /**
+   * 上游 Gson().toJson(TranslationCache)：字段顺序与实体声明一致，字段名即 Gson 默认名。
+   * Gson 默认不 serializeNulls ⇒ 可空字段为 null 时该键缺失（不是 "key":null，也不是空串）；
+   * parseChunk 侧对 null / undefined 双判，所以键缺失与旧写法在解析上等价，但字节形态回到上游行为。
+   */
   private static chunkToJson(chunk: TranslationCache): string {
-    const raw: Record<string, Object> = {
-      'chunkIndex': chunk.chunkIndex,
-      'originalChunkContent': chunk.originalChunkContent,
-      'translatedChunkContent': chunk.translatedChunkContent === null ? null : chunk.translatedChunkContent,
-      'status': chunk.status,
-      'errorMessage': chunk.errorMessage === null ? null : chunk.errorMessage,
-      'originalContentHash': chunk.originalContentHash,
-      'provider': chunk.provider
-    };
+    const raw: Record<string, Object> = {};
+    raw['chunkIndex'] = chunk.chunkIndex;
+    raw['originalChunkContent'] = chunk.originalChunkContent;
+    // ArkTS 不窄化属性访问：先落局部变量再判空，避免三元仍被推断成 string | null
+    const translated: string | null = chunk.translatedChunkContent;
+    if (translated !== null) {
+      raw['translatedChunkContent'] = translated;
+    }
+    raw['status'] = chunk.status;
+    const errorMessage: string | null = chunk.errorMessage;
+    if (errorMessage !== null) {
+      raw['errorMessage'] = errorMessage;
+    }
+    raw['originalContentHash'] = chunk.originalContentHash;
+    raw['provider'] = chunk.provider;
     return JSON.stringify(raw);
   }
 

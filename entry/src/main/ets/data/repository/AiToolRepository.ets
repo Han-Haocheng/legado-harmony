@@ -849,7 +849,7 @@ export class AiToolRepository implements AiToolGateway {
     map.set('currentChapterIndex', book.durChapterIndex);
     AiToolRepository.putIfNotNull(map, 'currentChapterTitle', book.durChapterTitle);
     map.set('totalChapterNum', book.totalChapterNum);
-    map.set('wordCount', book.wordCount);
+    AiToolRepository.putIfNotNull(map, 'wordCount', book.wordCount);
     map.set('lastReadTime', book.durChapterTime);
     return map;
   }
