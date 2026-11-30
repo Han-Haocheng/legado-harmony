@@ -45,7 +45,7 @@ export class BookshelfAutoGroupRepository implements BookshelfAutoGroupGateway {
 
   /** 上游 override suspend fun loadSource(): BookshelfAutoGroupSource */
   async loadSource(): Promise<BookshelfAutoGroupSource> {
-    const allGroups: BookGroup[] = await this.bookGroupDao.all();
+    const allGroups: BookGroup[] = await this.bookGroupDao.queryAll();
     const publicGroups: BookGroup[] = allGroups.filter((group: BookGroup) =>
       BookshelfAutoGroupRepository.isUserGroup(group) && !group.isPrivate);
     let privateGroupMask: number = 0;
@@ -88,7 +88,7 @@ export class BookshelfAutoGroupRepository implements BookshelfAutoGroupGateway {
   async applyPlan(plan: BookshelfAutoGroupPlan,
                   options: BookshelfAutoGroupOptions): Promise<BookshelfAutoGroupApplyResult> {
     // TODO(依赖缺口)：缺 database.withTransaction，下面整段未包事务
-    const allGroups: BookGroup[] = await this.bookGroupDao.all();
+    const allGroups: BookGroup[] = await this.bookGroupDao.queryAll();
     let privateGroupMask: number = 0;
     let publicGroupMask: number = 0;
     for (const group of allGroups) {

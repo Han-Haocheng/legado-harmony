@@ -1,0 +1,24 @@
+import { CoverSettings } from '../../help/config/settings/CoverSettings';
+
+/**
+ * CoverSettingsGateway — 上游 domain/gateway/CoverSettingsGateway.kt（11 行）逐项复刻。
+ *
+ * 形态差异（本仓 settings 网关的统一映射，与已有 10 个 *SettingsGateway 同一口径）：
+ *  - val currentSettings: X（同步属性）        -> currentSettings(): Promise<X>
+ *  - val settings: Flow<X>                     -> settings(): Promise<X>（一次性快照，本端无 Flow）
+ *  - 订阅（Flow 的替代）                        -> subscribe(listener): () => void，返回退订函数
+ *  - suspend fun update(transform: (X) -> X)    -> update(transform): Promise<void>
+ */
+export interface CoverSettingsGateway {
+  /** 上游 val currentSettings: CoverSettings */
+  currentSettings(): Promise<CoverSettings>;
+
+  /** 上游 val settings: Flow<CoverSettings>（本端取一次快照） */
+  settings(): Promise<CoverSettings>;
+
+  /** Flow 的订阅替代：通知监听者当前值与后续变更，返回退订函数。 */
+  subscribe(listener: (value: CoverSettings) => void): () => void;
+
+  /** 上游 suspend fun update(transform: (CoverSettings) -> CoverSettings) */
+  update(transform: (value: CoverSettings) => CoverSettings): Promise<void>;
+}
