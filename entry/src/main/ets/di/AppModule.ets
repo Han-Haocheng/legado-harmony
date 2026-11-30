@@ -36,6 +36,7 @@ import { ImportService } from '../service/ImportService';
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { BookKnowledgeDao } from '../data/dao/BookKnowledgeDao';
 import { BookKnowledgeDaoImpl } from '../data/BookKnowledgeDaoImpl';
+import { BookKnowledgeRepository } from '../data/repository/BookKnowledgeRepository';
 import { CastCharacterDao } from '../data/dao/CastCharacterDao';
 import { CastCharacterDaoImpl } from '../data/CastCharacterDaoImpl';
 import { ReadAloudVoiceDao } from '../data/dao/ReadAloudVoiceDao';
@@ -73,6 +74,8 @@ export class AppModule {
   private static bgmScenesRepo: BgmSceneDao | null = null;
   private static cloudTtsEnginesRepo: CloudTtsEngineDao | null = null;
   private static bookSourceRepo: BookSourceRepository | null = null;
+  /** 知识仓库（上游 data/repository/BookKnowledgeRepository.kt；懒构造，装配 BookKnowledgeDao） */
+  private static bookKnowledgeRepositoryInstance: BookKnowledgeRepository | null = null;
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
@@ -243,6 +246,14 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.knowledgeRepo;
+  }
+
+  /** 知识仓库：1:1 上游 data/repository/BookKnowledgeRepository.kt（trim + limit 夹取），装配 BookKnowledgeDao。 */
+  static get bookKnowledgeRepository(): BookKnowledgeRepository {
+    if (AppModule.bookKnowledgeRepositoryInstance === null) {
+      AppModule.bookKnowledgeRepositoryInstance = new BookKnowledgeRepository(AppModule.knowledge);
+    }
+    return AppModule.bookKnowledgeRepositoryInstance;
   }
 
   static get castCharacters(): CastCharacterDao {

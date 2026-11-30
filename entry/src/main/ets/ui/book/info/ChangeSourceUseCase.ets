@@ -7,6 +7,14 @@ import { BookHelp } from '../../../help/book/BookHelp';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
 import { Logger } from '../../../utils/AppLog';
 import { ChangeSourceMigrationOptions } from './BookInfoContract';
+import {
+  BookshelfConflictBookPort,
+  BookshelfConflictChangeSourcePort,
+  BookshelfConflictLogPort,
+  BookshelfConflictSourcePort,
+  BookshelfConflictWebBookPort,
+  ResolveBookshelfConflictUseCase,
+} from '../../../domain/usecase/ResolveBookshelfConflictUseCase';
 
 /**
  * 换源用例。上游：domain/usecase/ChangeBookSourceUseCase.kt（249 行）+ BookMigration.kt（117 行）
@@ -265,4 +273,97 @@ export class ChangeSourceCandidate {
   source: BookSource = new BookSource();
   book: Book = new Book();
   chapters: BookChapter[] = [];
+}
+
+// ---- 加入书架冲突用例的装配点（M1 接入；上游 BookInfoViewModel 里也是这条链） --------------
+// 为什么放在这里而不是 di/AppModule：changeTo 的产品实现就是本文件的 ChangeSourceUseCase.changeTo，
+// 而 AppModule 已被本文件 import；di 再反向 import 本文件会形成 AppModule ↔ ui 的循环导入。
+// 等 ChangeSourceUseCase 按它自己的文件头计划搬回 domain/usecase 之后，这段装配可整体上移到 AppModule。
+
+/** 上游 constant/AppLog.put：有异常按 error 记，否则按 info 记（toast 由 UI 层决定，日志层不处理）。 */
+class BookshelfConflictAppLog implements BookshelfConflictLogPort {
+  put(message: string, error: Error | null, _toast: boolean): void {
+    if (error === null) {
+      Logger.info(message);
+    } else {
+      Logger.error(message + (error.message.length > 0 ? ': ' + error.message : ''));
+    }
+  }
+}
+
+/** 上游 BookRepository 的最小投影：getMinOrder / insert / insertChapters 走产品 DAO。 */
+class BookshelfConflictBooks implements BookshelfConflictBookPort {
+  async getBook(bookUrl: string): Promise<Book | null> {
+    return AppModule.books.getBook(bookUrl);
+  }
+
+  /** 上游 BookDao.getMinOrder：`select min(`order`) from books`；空书架按 Room Cursor.getInt(NULL)=0 处理。 */
+  async getMinOrder(): Promise<number> {
+    const books: Book[] = await AppModule.books.getAll();
+    let min: number = 0;
+    let seen: boolean = false;
+    for (let index: number = 0; index < books.length; index++) {
+      if (!seen || books[index].order < min) {
+        min = books[index].order;
+        seen = true;
+      }
+    }
+    return min;
+  }
+
+  async insert(book: Book): Promise<void> {
+    await AppModule.books.insert(book);
+  }
+
+  async insertChapters(bookUrl: string, chapters: BookChapter[]): Promise<void> {
+    await AppModule.chapters.insert(bookUrl, chapters);
+  }
+}
+
+class BookshelfConflictSources implements BookshelfConflictSourcePort {
+  async getBookSource(bookSourceUrl: string): Promise<BookSource | null> {
+    return AppModule.bookSources.getBookSource(bookSourceUrl);
+  }
+}
+
+class BookshelfConflictChangeSource implements BookshelfConflictChangeSourcePort {
+  async changeTo(oldBook: Book, newBook: Book, chapters: BookChapter[],
+    options: ChangeSourceMigrationOptions): Promise<void> {
+    await ChangeSourceUseCase.changeTo(oldBook, newBook, chapters, options);
+  }
+}
+
+/**
+ * WebBook 端口的产品侧占位：产品树还没有 WebBook（上游 model/webBook/WebBook.kt）。
+ *
+ * fail-closed：直接拒绝而不是返回空目录 —— 共存路径按上游语义降级（记日志 + 暂不写目录），
+ * 迁移路径会转成 BookTocUnavailableException 中止。调用方（详情页/书架）应把已加载的 chapters 传进来；
+ * WebBook 移植后把本类换成真实实现即可，用例代码不用改。
+ */
+class BookshelfConflictWebBookUnavailable implements BookshelfConflictWebBookPort {
+  async getBookInfoAwait(source: BookSource, book: Book): Promise<Book> {
+    throw new Error('WebBook 未移植（' + book.name + '/' + source.bookSourceUrl
+      + '）：ResolveBookshelfConflictUseCase 需要调用方传入 chapters');
+  }
+
+  async getChapterListAwait(source: BookSource, book: Book): Promise<BookChapter[]> {
+    throw new Error('WebBook 未移植（' + book.name + '/' + source.bookSourceUrl
+      + '）：ResolveBookshelfConflictUseCase 需要调用方传入 chapters');
+  }
+}
+
+let bookshelfConflictUseCase: ResolveBookshelfConflictUseCase | null = null;
+
+/** 加入书架冲突用例（懒构造；装配一次，之后共用）。 */
+export function resolveBookshelfConflictUseCase(): ResolveBookshelfConflictUseCase {
+  if (bookshelfConflictUseCase === null) {
+    bookshelfConflictUseCase = new ResolveBookshelfConflictUseCase(
+      new BookshelfConflictBooks(),
+      new BookshelfConflictSources(),
+      new BookshelfConflictChangeSource(),
+      new BookshelfConflictWebBookUnavailable(),
+      new BookshelfConflictAppLog(),
+    );
+  }
+  return bookshelfConflictUseCase;
 }
