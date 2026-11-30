@@ -1,7 +1,7 @@
 /**
  * MangaCloudOcrProtocol —— 上游 MangaCloudOcrProtocol.kt（124 行）逐项复刻（纯算部分）。
- * 已实现：公开标识、错误码、语言映射、TC3 签名、四家响应解析。
- * 留 TODO：baiduOcrRequest / tencentOcrRequest（okhttp Request/FormBody 的等价物未落地）。
+ * 已实现：公开标识、错误码、语言映射、TC3 签名、BAIDU/TENCENT 两家请求构造、四家响应解析。
+ * 无留 TODO（okhttp Request/FormBody/MediaType 等价物已在 help/http 落地，直接复用）。
  *
  * 静默数值差异（不会报错只会计错，审计先看这里）：
  *  1. 坐标归一化 `x * 1000 / width` 在 Kotlin 是 **Float 运算**（corners 是 FloatArray，1000/width 里 width 是 Int 会先转 Float），
@@ -15,13 +15,24 @@
  *  7. HMAC 的 key 若超过 64 字节要先做一次 SHA-256（上游 `SecretKeySpec` 内部就是这样）；短 key 右补 0 到 64。
  *  8. `cloudOcrError` 的过滤是 `isLetterOrDigit() || c in "._-"`，再 `take(80)`；先截断再过滤会得到不同字符串。
  *  9. `baiduOcrRequest` 的语言表缺省是 "auto_detect"，腾讯缺省是 "auto"（两者**不同**，别合并成一张表）。
+ * 10. 腾讯请求体是 gson `JsonObject().toString()`：裸 JsonElement 的 JsonWriter 是 htmlSafe=false，
+ *     `=` / `+` / `/` 原样输出（不像 Gson 实例会写成 \u003d）。base64 与语言码的字符域内本文件用
+ *     mangaJsonElementToText 逐字节相同（对拍脚本 .tmp-work/ocr-builders/compare.mjs）。
+ * 11. 腾讯 `config.region.ifBlank { "ap-guangzhou" }` 是 Kotlin isBlank（含 NBSP/NNBSP 一族），
+ *     用 JS trim()==='' 会漏判；这里复用 utils/kt/KtText 的 ktIsBlank。
  *
  * 形态差异：gson JsonObject/JsonArray/JsonElement -> MangaJsonElement 树（本项目自有解析器，失败返回 null）；
  * `Nothing` -> 抛 Error；`FloatArray` -> number[]；`data class` 用类构造。
  * 依赖：mangaSourceQuad 来自 MangaSourceGeometry.ets；MangaTextQuad/MangaTextBox/MangaSourceLine/MangaTranslatedRegion
  * 来自 domain/model/manga/MangaTranslation.ets。
  */
-import { MangaJsonArray, MangaJsonElement, MangaJsonPrimitive, MangaJsonObject } from '../../../../domain/model/manga/MangaJsonElement';
+import {
+  MangaJsonArray,
+  MangaJsonElement,
+  MangaJsonObject,
+  MangaJsonPrimitive,
+  mangaJsonElementToText
+} from '../../../../domain/model/manga/MangaJsonElement';
 import { MangaCloudOcrConfig, MangaCloudOcrProvider } from '../../../../domain/model/manga/MangaCloudOcr';
 import {
   MangaSourceLine,
@@ -29,10 +40,14 @@ import {
   MangaTranslatedRegion
 } from '../../../../domain/model/manga/MangaTranslation';
 import { mangaSourceQuad } from './MangaSourceGeometry';
+import { FormBody, RequestBody } from '../../../../help/http/RequestBody';
+import { MediaType } from '../../../../help/http/MediaType';
+import { Request } from '../../../../help/http/Request';
+import { ktIsBlank } from '../../../../utils/kt/KtText';
 
 /** 上游 PADDLE_JOBS_URL */
 export const PADDLE_JOBS_URL: string = 'https://paddleocr.aistudio-app.com/api/v2/ocr/jobs';
-/** 上游 cloudOcrJson（okhttp MediaType）——只保留内容类型字符串，Request 侧 TODO 时复用 */
+/** 上游 cloudOcrJson（okhttp MediaType）——RequestBody.create 的 Content-Type */
 export const CLOUD_OCR_JSON: string = 'application/json; charset=utf-8';
 
 /** 上游 cloudOcrPublicIdentity：provider|endpoint(trim)|region|accurate|model|authScheme */
@@ -523,20 +538,48 @@ function clamp1000(value: number): number {
 }
 
 /**
- * 上游 baiduOcrRequest / tencentOcrRequest：okhttp Request/FormBody 的等价物尚未落地，留 TODO。
- * 依赖清单：
- *  ① HTTP 请求抽象（方法/URL/头/表单体/JSON 体）——仓内已有 help/http/HttpFetcher、RequestMethod，但形态是自有封装，
- *     需要先定「请求构建器」这一层，再让本文件产出它而不是 okhttp Request；
- *  ② 表单编码（FormBody.Builder().add(...) 的 urlencode 规则）；
- *  ③ 上面的签名/语言/动作函数已可用，接入时直接调用，不要重写。
+ * 上游 tencentOcrRequest 里的请求体：`JsonObject().apply { addProperty("ImageBase64", ..); addProperty("LanguageType", ..) }.toString()`。
+ * gson 裸 JsonElement 的 JsonWriter 是 htmlSafe=false（`=`/`+`/`/` 原样），本文件用工程内的紧凑写回，字符域内逐字节相同。
  */
+function mangaCloudOcrTencentBody(base64: string, lang: string): string {
+  const body: MangaJsonObject = new MangaJsonObject();
+  body.put('ImageBase64', MangaJsonPrimitive.ofString(base64));
+  body.put('LanguageType', MangaJsonPrimitive.ofString(lang));
+  return mangaJsonElementToText(body);
+}
+
+/** 上游 baiduOcrRequest / tencentOcrRequest（MangaCloudOcrProtocol.kt L23–L40）。 */
 export class MangaCloudOcrRequestBuilders {
-  static baiduOcrRequest(base64: string, language: string, token: string, accurate: boolean): never {
-    throw new Error('TODO: baiduOcrRequest 依赖 HTTP 请求抽象（okhttp Request/FormBody 等价物）');
+  /** 上游 L23–L28：百度表单（image/language_type/detect_direction/vertexes_location/probability 顺序即发送顺序）。 */
+  static baiduOcrRequest(base64: string, language: string, token: string, accurate: boolean): Request {
+    const lang: string = mangaBaiduOcrLanguage(language);
+    return Request.builder()
+      .url('https://aip.baidubce.com/rest/2.0/ocr/v1/' + mangaBaiduOcrAction(accurate) + '?access_token=' + token)
+      .post(FormBody.builder()
+        .add('image', base64)
+        .add('language_type', lang)
+        .add('detect_direction', 'false')
+        .add('vertexes_location', 'true')
+        .add('probability', 'true')
+        .build())
+      .build();
   }
 
-  static tencentOcrRequest(base64: string, language: string, config: MangaCloudOcrConfig, timestamp: number): never {
-    throw new Error('TODO: tencentOcrRequest 依赖 HTTP 请求抽象（okhttp Request 等价物）');
+  /** 上游 L31–L40：TC3 对实际发送的 UTF-8 负载签名；头序 Authorization/X-TC-Action/X-TC-Version/X-TC-Timestamp/X-TC-Region。 */
+  static tencentOcrRequest(base64: string, language: string, config: MangaCloudOcrConfig,
+    timestamp: number): Request {
+    const lang: string = mangaTencentOcrLanguage(language);
+    const body: string = mangaCloudOcrTencentBody(base64, lang);
+    return Request.builder()
+      .url('https://ocr.tencentcloudapi.com/')
+      .header('Authorization', mangaCloudOcrTc3Authorization(config.apiKey, config.secretKey,
+        timestamp, 'ocr.tencentcloudapi.com', 'ocr', body))
+      .header('X-TC-Action', mangaTencentOcrAction(config.accurate))
+      .header('X-TC-Version', '2018-11-19')
+      .header('X-TC-Timestamp', String(timestamp))
+      .header('X-TC-Region', ktIsBlank(config.region) ? 'ap-guangzhou' : config.region)
+      .post(RequestBody.create(MediaType.toMediaType(CLOUD_OCR_JSON), body))
+      .build();
   }
 }
 

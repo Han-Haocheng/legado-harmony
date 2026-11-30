@@ -29,8 +29,8 @@
  *   MangaVerticalGlyphs.kt:10/32/41（三个小纯函数），该切片尚未落地；本文件内联 1:1 副本，
  *   mangaVerticalGlyphs 已导出供 MangaOverlayTypesetter 复用（同 mangaTextVertical 的做法），
  *   待 MangaVerticalGlyphs.ets 落地后改为 import 并删除。
- * TODO(symbol: mangaInkContrast) 上游 owner 是 MangaLetteringGeometry.kt:13（3 行纯函数），该切片尚未落地；
- *   本文件内联私有 1:1 副本（同 MangaSourceInkCleanup.ets 的既有做法）。
+ * 已复用（不再是 TODO）：mangaInkContrast —— 上游 owner 是 MangaLetteringGeometry.kt:13，
+ *   本端已由 MangaLetteringGeometry.ets 导出并 import（模块私有副本已删除）。
  * 已复用（不再是 TODO）：MangaTextBox.layoutPixels —— 上游 MangaPageComposer.kt:24，本端已在
  *   MangaPageComposer.ets:186 落地（mangaTextBoxLayoutPixels，单调投影：四边 round 后夹到 0..边），本文件 import 而不复制。
  * TODO(symbol: Color.parseColor / Color.rgb / Color.red|green|blue) android.graphics.Color 无 ArkTS 等价物；
@@ -46,6 +46,7 @@ import {
   MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan
 } from '../../../../domain/model/manga/MangaTranslation';
 import { MangaShapeRect } from './MangaShapeGeometry';
+import { mangaInkContrast } from './MangaLetteringGeometry';
 import {
   MangaShapeTextLayout, MangaShapeTextLayoutOrientation, MangaShapeTextLayoutReason,
   MangaShapeTextLayoutResult, MangaShapeTextLayoutRun, MangaShapeTextMeasurerOf,
@@ -677,17 +678,6 @@ function mangaParseColor(value: string): number {
 
 function mangaIsHexDigit(code: number): boolean {
   return (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x46) || (code >= 0x61 && code <= 0x66);
-}
-
-/**
- * TODO(symbol: mangaInkContrast) 上游 MangaLetteringGeometry.kt:13 的 1:1 内联副本：
- * 单通道最大差 >= 阈值（不是三通道平均差，也不是亮度差）。
- */
-function mangaInkContrast(color: number, background: number, threshold: number): boolean {
-  const red = Math.abs(((color >>> 16) & 0xff) - ((background >>> 16) & 0xff));
-  const green = Math.abs(((color >>> 8) & 0xff) - ((background >>> 8) & 0xff));
-  const blue = Math.abs((color & 0xff) - (background & 0xff));
-  return Math.max(red, Math.max(green, blue)) >= threshold;
 }
 
 /** 上游 Character.isLetterOrDigit（有界替身，见文件头 TODO）。 */

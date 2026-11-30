@@ -17,7 +17,7 @@
  *  | eraseRects(region, w, h)          | 纯计算（擦除矩形 + 字形厚度外扩）    | 已实现                             |
  *  | erasureGlyphSize(region, h)       | 纯计算                              | 已实现（private）                  |
  *  | luminance(color)                  | 纯计算（上游本文件内无调用点的死函数）| 已实现（private，保持 1:1）        |
- *  | prepare(bitmap, ...)              | 像素（attach / 排版器 / 像素细化）  | 仍 TODO（缺 attach / refine / measure）|
+ *  | prepare(bitmap, ...)              | 像素（attach / 排版器 / 像素细化）  | 已接线（AI 排版分支可用；旧 plan 路径被 recover/planLayout 的 TODO 挡住）|
  *  | anchor(bitmap, plan)              | 像素（sourceSize 读像素）           | 已接线（本轮）                      |
  *  | planLayout(bitmap, plan, scale)   | 像素（读空白条像素 + fitsAtSize）   | 仍 TODO（只缺 measurer 注入）        |
  *  | erasureMask(bitmap, plan, ...)    | 像素（走 erase 的 maskOnly）        | 已接线（本轮）                      |
@@ -61,29 +61,35 @@
  *   ① 读写像素接口 —— **已接入**：domain/reader/MangaPixelBuffer.ets 的
  *      mangaPixelBufferFromPixelMapSync / WriteToPixelMapSync（同步孪生，逐行口径与字节序同异步版），
  *      加上 getPixels / setPixels / getPixel / fillRect。上游 Bitmap 的同步语义由此对齐。
- *   ② mangaInkContrast —— 上游 MangaLetteringGeometry.kt:13 私有函数，owner 切片仍未导出，本文件按同目录
- *      既有判例内联 1:1 副本（第 4 份，见文件末 TODO(symbol) 注释）；
+ *   ② mangaInkContrast —— 上游 MangaLetteringGeometry.kt:13，owner 切片已落地（MangaLetteringGeometry.ets
+ *      导出 mangaInkContrast / refineMangaLettering），本文件改为 import，不再持有副本；
  *   ③ MangaAiTypesetter.draw 已落地；MangaTextTypesetter.vertical（mangaTextVertical）、
  *      MangaOverlayTypesetter.fitsAtSize（需注入 MangaAiTextMeasurer）、translationSourceGlyphHeight 均已落地；
  *   ④ mangaSourceInkCoverage（MangaSourceInkCleanup.ets）、MangaBackgroundContacts（MangaBackgroundGroups.ets）、
  *      MangaContainerGeometry.raster 均已落地并接入；
- *   ⑤ **仍缺**（所以 prepare / planLayout / draw 还是 TODO）：
- *      - MangaContainerGeometry.attach（本仓留 TODO，读像素部分已可复用 ①）；
- *      - refineMangaLettering（上游 MangaLetteringGeometry.kt，无对应 .ets）；
- *      - measureMangaSourceColumns（MangaSourceColumns.ets 留 TODO）；
+ *   ⑤ **prepare 的三项依赖本轮全部落地**：MangaContainerGeometry.attach（像素读取走 ①）、
+ *      refineMangaLettering（MangaLetteringGeometry.ets）、measureMangaSourceColumns（MangaSourceColumns.ets）；
+ *      另给 background 加了缓冲级入口 backgroundIn（同一实现，省掉重复整图解码，见该成员注释）。
+ *   ⑥ **仍缺**（所以 prepare 的第 3 段 / planLayout / draw 还是 TODO）：
+ *      - recoverMangaBubbles / outlineBubbleShapes（MangaBubbleGeometry.ets 留 TODO，只差 MangaTextMeasurer 注入）；
  *      - MangaTextMeasurer 注入方案（planLayout 的 fits() 与 draw 都要；上游用进程级 textPaint()）；
  */
 import { image } from '@kit.ImageKit';
 import {
-  MangaBubbleSource, MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan
+  MangaBubbleShape, MangaBubbleSource, MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan
 } from '../../../../domain/model/manga/MangaTranslation';
 import {
   MangaPixelBuffer, mangaColorRgb, mangaPixelBufferFromPixelMapSync, mangaPixelBufferGetPixel,
   mangaPixelBufferGetPixels, mangaPixelBufferSetPixels, mangaPixelBufferWriteToPixelMapSync
 } from '../../../../domain/reader/MangaPixelBuffer';
+import { MangaAiGeometry } from '../../../../domain/model/manga/MangaAiGeometry';
+import { constrainMangaAiSafety } from './MangaAiSafety';
 import { MangaBubbleDetection } from './MangaBubbleDetection';
 import { MangaBackgroundContacts } from './MangaBackgroundGroups';
+import { outlineBubbleShapes, recoverMangaBubbles } from './MangaBubbleGeometry';
 import { MangaContainerGeometry } from './MangaContainerGeometry';
+import { mangaInkContrast, refineMangaLettering } from './MangaLetteringGeometry';
+import { mangaSourceColumnCount, measureMangaSourceColumns } from './MangaSourceColumns';
 import { translationSourceGlyphHeight } from './MangaOverlayFontPolicy';
 import { mangaTextQuadEdgeLengths } from './MangaSourceGeometry';
 import { mangaSourceInkCoverage } from './MangaSourceInkCleanup';
@@ -190,6 +196,59 @@ function withLayoutBox(region: MangaTranslatedRegion, layoutBox: MangaTextBox): 
     region.typesetting, region.sourceColumnCount);
 }
 
+/** 上游 prepare 第 1 段的 region.copy(sourceColumnCount = ...)：只改列数。 */
+function withSourceColumnCount(region: MangaTranslatedRegion,
+  sourceColumnCount: number | null): MangaTranslatedRegion {
+  return new MangaTranslatedRegion(region.id, region.original, region.translation, region.textBox,
+    region.layoutBox, region.eraseBoxes, region.vertical, region.sourceFontSize, region.recognitionBox,
+    region.bubbleShape, region.sourceLines, region.aiGeometry, region.fontMeasurement, region.typesetting,
+    sourceColumnCount);
+}
+
+/** 上游 prepare 第 3 段的 region.copy(sourceFontSize = ..., bubbleShape = ...)：重置旧基线度量。 */
+function withSourceMetrics(region: MangaTranslatedRegion, sourceFontSize: number | null,
+  bubbleShape: MangaBubbleShape | null): MangaTranslatedRegion {
+  return new MangaTranslatedRegion(region.id, region.original, region.translation, region.textBox,
+    region.layoutBox, region.eraseBoxes, region.vertical, sourceFontSize, region.recognitionBox,
+    bubbleShape, region.sourceLines, region.aiGeometry, region.fontMeasurement, region.typesetting,
+    region.sourceColumnCount);
+}
+
+/** 上游 prepare 第 3 段的 region.copy(aiGeometry = geometry.copy(containerId = null, containerBox = null))。 */
+function withAiGeometry(region: MangaTranslatedRegion, aiGeometry: MangaAiGeometry): MangaTranslatedRegion {
+  return new MangaTranslatedRegion(region.id, region.original, region.translation, region.textBox,
+    region.layoutBox, region.eraseBoxes, region.vertical, region.sourceFontSize, region.recognitionBox,
+    region.bubbleShape, region.sourceLines, aiGeometry, region.fontMeasurement, region.typesetting,
+    region.sourceColumnCount);
+}
+
+/** 上游 `plan.copy(regions = ..., localGeometryVersion = ..., geometrySource = ...)`：显式给版本与来源。 */
+function makePlanVersioned(source: MangaTranslationPlan, regions: MangaTranslatedRegion[],
+  localGeometryVersion: number, geometrySource: string): MangaTranslationPlan {
+  return new MangaTranslationPlan(regions, source.terms, source.noText, localGeometryVersion,
+    geometrySource, source.flows);
+}
+
+/**
+ * 上游 `bubbleSource.name`（Kotlin 枚举名）。本端 MangaBubbleSource 是数值枚举，没有 .name；
+ * 名称表与 MangaTranslationRepository.mangaBubbleSourceName 同口径，此处不 import 它是为了避免
+ * composer 反向依赖编解码层（该文件会把整张模型图拖进本模块的依赖图）。
+ */
+function mangaBubbleSourceLabel(value: MangaBubbleSource): string {
+  switch (value) {
+    case MangaBubbleSource.AI:
+      return 'AI';
+    case MangaBubbleSource.OUTLINE:
+      return 'OUTLINE';
+    case MangaBubbleSource.OFF:
+      return 'OFF';
+    case MangaBubbleSource.AUTO:
+      return 'AUTO';
+    default:
+      return 'DEVICE';
+  }
+}
+
 /** 上游 MangaTextBox.pixels(width, height)：源/擦除框的**保守覆盖**策略（左/上截断、右/下取整）。 */
 export function mangaTextBoxPixels(box: MangaTextBox, width: number, height: number): MangaShapeRect {
   return new MangaShapeRect(
@@ -221,19 +280,91 @@ export class MangaPageComposer {
   static readonly GEOMETRY_VERSION: number = 13;
 
   /**
-   * TODO：缺口见文件末「像素层状态」⑤（attach / refine / measure，均非取像素）。上游流程（供补齐时对照）：
-   *  竖排且无 sourceColumnCount -> 补列数（mangaSourceColumnCount ?: measureMangaSourceColumns）；
-   *  全部 region 都有 typesetting -> 只做气泡遮罩（attach + outlineBubbleShapes）+ 还原 AI layoutBox + separateLayouts；
-   *  localGeometryVersion >= GEOMETRY_VERSION -> 原样返回；否则清 sourceFontSize / bubbleShape 后
-   *  recoverMangaBubbles -> refineMangaLettering -> attach -> anchor -> planLayout -> constrainMangaAiSafety -> validate。
+   * 上游 prepare（47-81）：本地几何的唯一入口，三段照抄：
+   *  1) 竖排且无 sourceColumnCount -> 补列数（mangaSourceColumnCount ?: measureMangaSourceColumns）；
+   *  2) 全部 region 都有 typesetting -> 只做气泡遮罩（attach + outlineBubbleShapes）+ 还原 AI layoutBox + separateLayouts；
+   *  3) localGeometryVersion >= GEOMETRY_VERSION -> 原样返回；否则清 sourceFontSize / bubbleShape 后
+   *     recoverMangaBubbles -> refineMangaLettering -> attach -> anchor -> planLayout -> constrainMangaAiSafety -> validate。
+   *
+   * 现状：第 1、2 段全通（attach / refine / measure 已落地）；第 3 段按上游顺序调用，而 recoverMangaBubbles 与
+   * planLayout 仍按各自的 TODO 抛错（只差 MangaTextMeasurer 注入）——本函数不替它们兜底，不写自证替身。
    */
   static prepare(bitmap: image.PixelMap, input: MangaTranslationPlan,
     containers: MangaBubbleDetection[] = [], fontScale: number = 1,
     bubbleSource: MangaBubbleSource = MangaBubbleSource.DEVICE): MangaTranslationPlan {
-    throw new Error('TODO: MangaPageComposer.prepare 仍缺 ③ 个非像素依赖（像素接口已具备）：' +
-      'MangaContainerGeometry.attach（本仓留 TODO）、refineMangaLettering（无对应 .ets）、' +
-      'measureMangaSourceColumns（MangaSourceColumns.ets 留 TODO）；' +
-      'planLayout 还缺 MangaTextMeasurer 注入，见 planLayout 的 TODO');
+    const size = bitmap.getImageInfoSync().size;
+    const width = size.width;
+    const height = size.height;
+    const outline = bubbleSource === MangaBubbleSource.OUTLINE;
+    // 1) 竖排补列数：先由源证据数，再退到原图像素投影。
+    const measured: MangaTranslatedRegion[] = [];
+    for (const region of input.regions) {
+      if (!region.vertical || region.sourceColumnCount !== null) {
+        measured.push(region);
+        continue;
+      }
+      const explicit = mangaSourceColumnCount(region);
+      const columns = explicit !== null ? explicit : measureMangaSourceColumns(bitmap, region);
+      measured.push(withSourceColumnCount(region, columns));
+    }
+    const plan = makePlanLike(input, measured);
+    let allTypeset = plan.regions.length > 0;
+    for (const region of plan.regions) {
+      if (region.typesetting === null) {
+        allTypeset = false;
+        break;
+      }
+    }
+    if (allTypeset) {
+      // AI 已给出排版坐标：本地不再推 layoutBox，但仍要把气泡框变成擦除遮罩，
+      // 否则「有 typesetting」反而比「没有」擦得更宽。
+      const shaped = MangaContainerGeometry.attach(bitmap,
+        outline ? outlineBubbleShapes(bitmap, plan) : plan,
+        outline ? [] : containers,
+        bubbleSource !== MangaBubbleSource.DEVICE);
+      // attach 会顺手把 layoutBox 改写成气泡 bounds；AI 排版的坐标优先。
+      const authoredRegions: MangaTranslatedRegion[] = [];
+      for (let index = 0; index < shaped.regions.length; index++) {
+        authoredRegions.push(withLayoutBox(shaped.regions[index], plan.regions[index].layoutBox));
+      }
+      const separated = MangaPageComposer.separateLayouts(width, height,
+        makePlanLike(shaped, authoredRegions));
+      return makePlanVersioned(separated, separated.regions, MangaPageComposer.GEOMETRY_VERSION,
+        mangaBubbleSourceLabel(bubbleSource)).validate();
+    }
+    if (plan.localGeometryVersion >= MangaPageComposer.GEOMETRY_VERSION) {
+      return plan;
+    }
+    // 旧基线一律从原图像素重估，预览期被放大的缓存也不例外。
+    const unmeasuredRegions: MangaTranslatedRegion[] = [];
+    for (const region of plan.regions) {
+      unmeasuredRegions.push(withSourceMetrics(region,
+        region.fontMeasurement !== null ? region.fontMeasurement.glyphHeight : null, null));
+    }
+    const unmeasured = makePlanLike(plan, unmeasuredRegions);
+    // 「本地轮廓推断」只认像素证据：模型容器框与端侧气泡框都不参与，其它来源的输入保持原样。
+    let pixelOnly = unmeasured;
+    if (outline) {
+      const strippedRegions: MangaTranslatedRegion[] = [];
+      for (const region of unmeasured.regions) {
+        const geometry = region.aiGeometry;
+        if (geometry === null) {
+          strippedRegions.push(region);
+          continue;
+        }
+        strippedRegions.push(withAiGeometry(region,
+          new MangaAiGeometry(null, null, geometry.safeBox, geometry.glyphSamples)));
+      }
+      pixelOnly = makePlanLike(unmeasured, strippedRegions);
+    }
+    const refined = MangaContainerGeometry.attach(bitmap,
+      refineMangaLettering(bitmap, recoverMangaBubbles(bitmap, pixelOnly, outline)),
+      outline ? [] : containers,
+      bubbleSource !== MangaBubbleSource.DEVICE);
+    const constrained = constrainMangaAiSafety(bitmap,
+      MangaPageComposer.planLayout(bitmap, MangaPageComposer.anchor(bitmap, refined), fontScale));
+    return makePlanVersioned(constrained, constrained.regions, MangaPageComposer.GEOMETRY_VERSION,
+      mangaBubbleSourceLabel(bubbleSource)).validate();
   }
 
   /**
@@ -738,7 +869,16 @@ export class MangaPageComposer {
    * 采样步长 max(1, len/32) 是 Int 整数除法；桶 key 是 color and 0xFFF0F0F0（不是 >> 4）。
    */
   static background(bitmap: image.PixelMap, rect: MangaShapeRect, samplePadding: number = 3): number {
-    return MangaPageComposer.backgroundOf(mangaPixelBufferFromPixelMapSync(bitmap), rect, samplePadding);
+    return MangaPageComposer.backgroundIn(mangaPixelBufferFromPixelMapSync(bitmap), rect, samplePadding);
+  }
+
+  /**
+   * background 的**缓冲级入口**（本端附加，上游没有这个签名）：算法与采样口径完全一致，只是省掉一次
+   * fromPixelMapSync，供已持有 MangaPixelBuffer 的调用方（attach / refineMangaLettering /
+   * measureMangaSourceColumns / erase 内部路径）复用。不是替身，不改变任何判据。
+   */
+  static backgroundIn(buffer: MangaPixelBuffer, rect: MangaShapeRect, samplePadding: number = 3): number {
+    return MangaPageComposer.backgroundOf(buffer, rect, samplePadding);
   }
 
   /** coerceIn(min, max) 的浮点版（min <= max 由调用点保证）。 */
@@ -975,20 +1115,6 @@ export class MangaPageComposer {
     return Math.floor((red * 299 + green * 587 + blue * 114) / 1000);
   }
 }
-/**
- * TODO(symbol: mangaInkContrast) 上游 MangaLetteringGeometry.kt:13 的私有纯函数（该切片尚未落地）：
- * 单通道最大差 >= 阈值——不是三通道平均差，也不是亮度差（彩色字与背景等亮度时仍能判出）。
- * 与同目录 MangaBubbleGeometry.ets / MangaAiTypesetter.ets / MangaSourceInkCleanup.ets 的私有同名副本
- * 同一口径（本仓第 4 份）；待 owner 切片导出后统一改 import。erase / eraseRect / sourceSize /
- * componentSpan 全部经它，是像素擦除的唯一墨迹判据。
- */
-function mangaInkContrast(color: number, background: number, threshold: number): boolean {
-  const red = Math.abs(((color >>> 16) & 0xff) - ((background >>> 16) & 0xff));
-  const green = Math.abs(((color >>> 8) & 0xff) - ((background >>> 8) & 0xff));
-  const blue = Math.abs((color & 0xff) - (background & 0xff));
-  return Math.max(red, Math.max(green, blue)) >= threshold;
-}
-
 /** Kotlin roundToInt()：floor(x + 0.5)（不是银行家舍入，也不是单边 floor/ceil）。 */
 function mangaRoundInt(value: number): number {
   return Math.trunc(Math.floor(value + 0.5));

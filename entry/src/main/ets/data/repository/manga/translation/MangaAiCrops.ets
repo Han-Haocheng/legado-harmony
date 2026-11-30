@@ -9,7 +9,7 @@
  *  | MangaCropFrame.hint(box)                           | 纯计算（1000 归一化双向映射 + 夹取）   | 真实现                            |
  *  | mangaCropFrame(region, width, height, index)       | 纯计算（外扩量 + 容器并集 + floor/ceil）| 真实现                           |
  *  | withMangaOriginalCrop(decoder, band, frame, block) | 像素/解码（decodeRegion + 缩放 + 回收） | 已接（解码/所有权/滤波缩放）      |
- *  | measureMangaOriginalFonts(decoder, band, plan)      | 像素（getPixel + background + sourceSize）| 只留签名 + TODO（外域依赖）      |
+ *  | measureMangaOriginalFonts(decoder, band, plan)      | 像素（getPixel + background + sourceSize）| 已接线（owner 切片落地后）        |
  *
  * 接线状态（像素层 domain/reader/MangaPixelBuffer.ets 落地后，2026-11-30 接）：
  *  - withMangaOriginalCrop：**已接**「解码 -> 滤波缩放 -> 所有权」：
@@ -21,8 +21,9 @@
  *    ⑥ 采样尺寸来自 mangaTranslationPreview(bounds.width, bounds.height, 1024*1024, 2048)（不重写比例算式）；
  *    ⑧ NonCancellable / ensureActive 在 Promise 下没有取消面，等价物是「await 完成后才进消费者」；
  *       recycle 对应 PixelMap.release()：外层 finally 释放解码瓦片，尺寸相等时 prepared === bitmap 只释放一次。
- *  - measureMangaOriginalFonts：**仍留签名 + TODO**，缺的不是本文件算术，而是两个**外域**依赖 +
- *    一个尚未落地切片、也未导出的私有纯函数，见该方法注释。
+ *  - measureMangaOriginalFonts：**已接线**（2026-11-30）。此前卡住它的两个外域依赖均已就位：
+ *    MangaPageComposer.background / sourceSize（mask 批已接）与 MangaLetteringGeometry.mangaInkContrast
+ *    （owner 切片导出，本文件不再复制第 5 份）；剩余是逐像素算术本身。
  * 纯几何（frame 构造 + hint 映射）已全部真实现，落地时本文件只补解码与逐像素动作。
  *
  * 静默数值差异（不报错只算错，审计先看这里）：
@@ -63,11 +64,16 @@ import {
 } from '../../../../domain/model/manga/MangaTranslation';
 import { MangaImageRegion, MangaRegionDecoder } from '../../../../domain/reader/MangaRegionDecoder';
 import {
-  MangaPixelBuffer,
-  mangaPixelBufferFromPixelMap,
-  mangaPixelBufferToPixelMap
+  MangaPixelBuffer, mangaPixelBufferFromPixelMap, mangaPixelBufferFromPixelMapSync,
+  mangaPixelBufferGetPixel, mangaPixelBufferToPixelMap
 } from '../../../../domain/reader/MangaPixelBuffer';
 import { mangaImageScaleToSize } from '../../../../domain/reader/MangaImageCodec';
+import {
+  MangaFontEvidence, MangaFontMeasurement, MangaGlyphRole
+} from '../../../../domain/model/manga/MangaAiGeometry';
+import { MangaPageComposer, mangaTextBoxPixels } from './MangaPageComposer';
+import { MangaShapeRect } from './MangaShapeGeometry';
+import { mangaInkContrast } from './MangaLetteringGeometry';
 
 /** 上游 kotlin.math.floor 后接 toInt()：正数截断与 floor 同值，负数按 flo 语义（本处坐标非负）。 */
 function mangaFloorToInt(value: number): number {
@@ -191,18 +197,216 @@ export async function withMangaOriginalCrop<T>(decoder: MangaRegionDecoder<image
   }
 }
 
+/** 上游小假名/小字排除集（`character in "..."`）：带任一个就不当字形样本。 */
+const MANGA_SMALL_KANA = 'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶｧｨｩｪｫｯｬｭｮ';
+
+/** 上游 `it.text.none { character -> character in MANGA_SMALL_KANA }`。 */
+function mangaHasSmallKana(text: string): boolean {
+  for (const character of text) {
+    if (MANGA_SMALL_KANA.indexOf(character) >= 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 上游 `codePoints().filter { Character.isLetter(it) }.count()`：只数**字母**（不含数字，
+ * 与 MangaLetteringGeometry.refineMangaLettering 用的 isLetterOrDigit 不是同一判据）。
+ */
+function mangaLetterCount(text: string): number {
+  let count = 0;
+  for (const character of text) {
+    if (/[\p{L}]/u.test(character)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+/**
+ * android.graphics.Rect 的可变替身（本文件私有，只服务 outer 环）。
+ * 上游 `Rect(source).apply { inset(-2, -2); intersect(0, 0, bitmap.width, bitmap.height) }`：
+ * inset 负值即外扩；intersect 失败时 AOSP 当前实现**不改动**原矩形。
+ */
+class MangaCropRing {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+
+  constructor(left: number, top: number, right: number, bottom: number) {
+    this.left = left;
+    this.top = top;
+    this.right = right;
+    this.bottom = bottom;
+  }
+
+  intersect(left: number, top: number, right: number, bottom: number): boolean {
+    if (this.left < right && left < this.right && this.top < bottom && top < this.bottom) {
+      this.left = Math.max(this.left, left);
+      this.top = Math.max(this.top, top);
+      this.right = Math.min(this.right, right);
+      this.bottom = Math.min(this.bottom, bottom);
+      return true;
+    }
+    return false;
+  }
+}
+
+/** 上游 `Rect(source).apply { inset(-2, -2); intersect(0, 0, w, h) }`：外扩 2 px 后夹进图内。 */
+function mangaCropOuterRing(source: MangaShapeRect, width: number, height: number): MangaCropRing {
+  const ring = new MangaCropRing(source.left - 2, source.top - 2, source.right + 2, source.bottom + 2);
+  ring.intersect(0, 0, width, height);
+  return ring;
+}
+
+/** 上游 `region.copy(aiGeometry = null)`：容器框不参与裁剪框外扩。 */
+function regionWithoutGeometry(region: MangaTranslatedRegion): MangaTranslatedRegion {
+  return new MangaTranslatedRegion(region.id, region.original, region.translation, region.textBox,
+    region.layoutBox, region.eraseBoxes, region.vertical, region.sourceFontSize, region.recognitionBox,
+    region.bubbleShape, region.sourceLines, null, region.fontMeasurement, region.typesetting,
+    region.sourceColumnCount);
+}
+
+/** 上游 `region.copy(textBox=..., layoutBox=..., eraseBoxes=..., sourceLines=emptyList())`。 */
+function regionWithLocalBoxes(region: MangaTranslatedRegion, textBox: MangaTextBox,
+  eraseBoxes: MangaTextBox[]): MangaTranslatedRegion {
+  return new MangaTranslatedRegion(region.id, region.original, region.translation, textBox,
+    textBox, eraseBoxes, region.vertical, region.sourceFontSize, region.recognitionBox,
+    region.bubbleShape, [], region.aiGeometry, region.fontMeasurement, region.typesetting,
+    region.sourceColumnCount);
+}
+
+/** 上游 `region.copy(sourceFontSize=..., fontMeasurement=...)`。 */
+function regionWithMeasurement(region: MangaTranslatedRegion, sourceFontSize: number,
+  fontMeasurement: MangaFontMeasurement): MangaTranslatedRegion {
+  return new MangaTranslatedRegion(region.id, region.original, region.translation, region.textBox,
+    region.layoutBox, region.eraseBoxes, region.vertical, sourceFontSize, region.recognitionBox,
+    region.bubbleShape, region.sourceLines, region.aiGeometry, fontMeasurement, region.typesetting,
+    region.sourceColumnCount);
+}
+
+/** 上游 `plan.copy(regions = regions)`。 */
+function withRegions(source: MangaTranslationPlan, regions: MangaTranslatedRegion[]): MangaTranslationPlan {
+  return new MangaTranslationPlan(regions, source.terms, source.noText, source.localGeometryVersion,
+    source.geometrySource, source.flows);
+}
+
 /**
  * 上游 suspend fun measureMangaOriginalFonts(decoder, band, plan)：在**原图**裁剪的像素上测字形高
  * （BODY 且单字母码点样本取中位数；否则用 sourceSize 墨迹高度），只有可靠才写入 fontMeasurement。
- * 整条是逐像素通道，纯几何（frame + hint）已真实现。
+ * 判据：Measured on original ROI pixels, not the downsampled page preview or repaired image.
+ * 预算 8 MB 按**预测预览面积**扣减；`area > budget` 时整条跳过且不扣减（不是扣减后再退回）。
  */
 export async function measureMangaOriginalFonts(decoder: MangaRegionDecoder<image.PixelMap>,
   band: MangaTranslationBand, plan: MangaTranslationPlan): Promise<MangaTranslationPlan> {
-  throw new Error('TODO(待裁定: mangaInkContrast): MangaAiCrops.measureMangaOriginalFonts 只差一点像素能力就全线就位——'
-    + '已可用：decodeRegion（注入）/ withMangaOriginalCrop（本批已接）/ mangaTranslationPreview / CropFrame.hint / '
-    + 'mangaTextBoxPixels / MangaPageComposer.background(bitmap, rect) 与 sourceSize(bitmap, region)（mask 批已接）/ '
-    + '逐像素读数 mangaPixelBufferGetPixel；仍缺：mangaInkContrast(color, background, threshold) —— 上游是'
-    + 'MangaLetteringGeometry.kt 的私有纯函数，本仓现有 4 份模块私有 1:1 副本（MangaSourceInkCleanup / '
-    + 'MangaBubbleGeometry / MangaAiTypesetter / MangaPageComposer）均未导出；本文件要不要再加第 5 份副本'
-    + '属跨批约定，待 Lead 裁定后再接（不静默复制）；8MB 预算与 samples 过滤属纯算段，落地时按上游逐条照写');
+  let budget = 8 * 1024 * 1024;
+  const regions: MangaTranslatedRegion[] = [];
+  const bandHeight = band.bottom - band.top;
+  for (let index = 0; index < plan.regions.length; index++) {
+    const region: MangaTranslatedRegion = plan.regions[index];
+    // 已有排版结果 / 已有字号测量 / 预算耗尽：三种都原样保留，不重测。
+    if (region.typesetting !== null || region.fontMeasurement !== null || budget <= 0) {
+      regions.push(region);
+      continue;
+    }
+    const frame: MangaCropFrame = mangaCropFrame(regionWithoutGeometry(region),
+      decoder.imageSize.width, bandHeight, index);
+    const predicted: MangaTranslationPreview =
+      mangaTranslationPreview(frame.bounds.width, frame.bounds.height, 1024 * 1024, 2048);
+    const area = predicted.width * predicted.height;
+    if (area > budget) {
+      regions.push(region);
+      continue;
+    }
+    budget -= area;
+    regions.push(await withMangaOriginalCrop(decoder, band, frame,
+      async (bitmap: image.PixelMap): Promise<MangaTranslatedRegion> => {
+        // 上游每次 getPixel 都是同步 Bitmap 调用；解码一次后逐点读同一份缓冲。
+        const buffer: MangaPixelBuffer = mangaPixelBufferFromPixelMapSync(bitmap);
+        const width = buffer.width;
+        const height = buffer.height;
+        const hint: MangaTextBox = frame.hint(region.textBox);
+        const eraseBoxes: MangaTextBox[] = [];
+        for (const box of region.eraseBoxes) {
+          eraseBoxes.push(frame.hint(box));
+        }
+        const local = regionWithLocalBoxes(region, hint, eraseBoxes);
+        // 样本过滤：BODY + 不含小假名 + 字母码点数恰好 1（数字不算字母）。
+        const samples: number[] = [];
+        const geometry = region.aiGeometry;
+        const glyphs = geometry === null ? [] : geometry.glyphSamples;
+        for (const glyph of glyphs) {
+          if (glyph.role !== MangaGlyphRole.BODY || mangaHasSmallKana(glyph.text) ||
+            mangaLetterCount(glyph.text) !== 1) {
+            continue;
+          }
+          const box: MangaShapeRect = mangaTextBoxPixels(frame.hint(glyph.bounds), width, height);
+          const bg = MangaPageComposer.background(bitmap, box);
+          let top = box.bottom;
+          let bottom = box.top;
+          let count = 0;
+          for (let y = box.top; y < box.bottom; y++) {
+            for (let x = box.left; x < box.right; x++) {
+              if (mangaInkContrast(mangaPixelBufferGetPixel(buffer, x, y), bg, 48)) {
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y + 1);
+                count++;
+              }
+            }
+          }
+          // 墨迹太少 / 上下压不成高度 / 墨迹超过框面积 80%（有纹理）都丢弃这个样本。
+          if (count < 3 || bottom <= top || count > box.width * box.height * 0.8) {
+            continue;
+          }
+          samples.push(bottom - top);
+        }
+        samples.sort((a: number, b: number): number => a - b);
+        const source: MangaShapeRect = mangaTextBoxPixels(local.textBox, width, height);
+        const bg = MangaPageComposer.background(bitmap, source);
+        let ink = 0;
+        let matching = 0;
+        let edge = 0;
+        for (let y = source.top; y < source.bottom; y++) {
+          for (let x = source.left; x < source.right; x++) {
+            if (mangaInkContrast(mangaPixelBufferGetPixel(buffer, x, y), bg, 48)) {
+              ink++;
+            }
+          }
+        }
+        // Reject texture and blank ROIs instead of recording a heuristic as measured evidence.
+        const outer = mangaCropOuterRing(source, width, height);
+        for (let x = outer.left; x < outer.right; x++) {
+          const columnYs: number[] = [outer.top, outer.bottom - 1];
+          for (const y of columnYs) {
+            edge++;
+            if (!mangaInkContrast(mangaPixelBufferGetPixel(buffer, x, y), bg, 32)) {
+              matching++;
+            }
+          }
+        }
+        for (let y = outer.top; y < outer.bottom; y++) {
+          const rowXs: number[] = [outer.left, outer.right - 1];
+          for (const x of rowXs) {
+            edge++;
+            if (!mangaInkContrast(mangaPixelBufferGetPixel(buffer, x, y), bg, 32)) {
+              matching++;
+            }
+          }
+        }
+        const reliable = ink >= 3 && ink < source.width * source.height * 0.65 && matching >= edge * 0.85;
+        if (samples.length === 0 && !reliable) {
+          return region;
+        }
+        const glyph = samples.length > 0 ? samples[Math.trunc(samples.length / 2)]
+          : MangaPageComposer.sourceSize(bitmap, local);
+        // 归一化：「局部像素 -> 裁剪高比 -> 带高比」，先除后乘会丢掉整数像素的分数部分。
+        const normalized = glyph * frame.bounds.height / height * 1000 / frame.bandHeight;
+        return regionWithMeasurement(region, normalized,
+          new MangaFontMeasurement(normalized, Math.max(samples.length, 1),
+            samples.length > 0 ? MangaFontEvidence.ORIGINAL_GLYPHS : MangaFontEvidence.ORIGINAL_INK));
+      }));
+  }
+  return withRegions(plan, regions);
 }

@@ -67,6 +67,7 @@ import {
   MangaBubbleShape, MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan
 } from '../../../../domain/model/manga/MangaTranslation';
 import { MangaShapeRect } from './MangaShapeGeometry';
+import { mangaInkContrast } from './MangaLetteringGeometry';
 import { MangaTextLayout, MangaTextMeasurer, MangaTextTypesetter, mangaTextVertical } from './MangaTextTypesetter';
 
 /** 上游 kotlin.math.min / max（Int）。 */
@@ -90,19 +91,6 @@ function mangaClamp(value: number, minimum: number, maximum: number): number {
  */
 function mangaHypot(dx: number, dy: number): number {
   return Math.sqrt(dx * dx + dy * dy);
-}
-
-/**
- * TODO(symbol: mangaInkContrast) 上游 MangaLetteringGeometry.kt:13 的私有纯函数（该切片尚未落地）：
- * 单通道最大差 >= 阈值——不是三通道平均差，也不是亮度差（彩色字与背景等亮度时仍能判出）。
- * 与同目录 MangaAiTypesetter.ets / MangaSourceInkCleanup.ets 的私有同名副本同一口径；
- * 待 owner 切片导出后统一改 import（本卡片写域不含那两个文件）。
- */
-function mangaInkContrast(color: number, background: number, threshold: number): boolean {
-  const red = Math.abs(((color >>> 16) & 0xff) - ((background >>> 16) & 0xff));
-  const green = Math.abs(((color >>> 8) & 0xff) - ((background >>> 8) & 0xff));
-  const blue = Math.abs((color & 0xff) - (background & 0xff));
-  return Math.max(red, Math.max(green, blue)) >= threshold;
 }
 
 /** TODO(symbol: Character.isLetterOrDigit) 码位区段的有界替身（拉丁 / 拉丁补充 / 希腊 / 西里尔 / 中日韩 / 韩文 / 全角 / 数字）。 */

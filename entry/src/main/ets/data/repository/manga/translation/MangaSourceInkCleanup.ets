@@ -15,9 +15,8 @@
  * - Kotlin Float 单精度 -> ArkTS number 双精度：仅影响阈值边缘（alpha 0.08~1.35、±32、×2.1 等比较）的
  *   极端取值，属 C 类平台差异，已在文件末 NOTE 记录可证范围。
  *
- * TODO(symbol: mangaInkContrast) 上游 owner 是 MangaLetteringGeometry.kt:13（3 行纯函数），该切片尚未落地。
- *   为满足"纯计算必须真实现 + 可执行对拍"，本文件内联一份私有 1:1 副本；MangaLetteringGeometry.ets 落地后
- *   改为 import 并删除本副本。
+ * 已复用（不再是 TODO）：mangaInkContrast —— 上游 owner 是 MangaLetteringGeometry.kt:13，
+ *   本端已由 MangaLetteringGeometry.ets 导出并 import（模块私有副本已删除）。
  * TODO(symbol: MangaShapeRect.contains) MangaShapeRect 只提供字段与 width/height 取值器，没有
  *   contains(x, y) / contains(Rect)。本文件用模块内 mangaInkContainsPoint / mangaInkContainsRect 两个私有
  *   函数补齐（语义 = android.graphics.Rect.contains 的半开区间），不改 MangaShapeGeometry.ets。
@@ -26,6 +25,7 @@
  */
 
 import { MangaShapeRect } from './MangaShapeGeometry';
+import { mangaInkContrast } from './MangaLetteringGeometry';
 
 /**
  * Source coverage is independent of translated runs and of holes in a layout-only mask.
@@ -332,16 +332,6 @@ function selectOutlinedSourceInk(colors: number[], width: number, height: number
       }
     }
   }
-}
-
-/**
- * TODO(symbol: mangaInkContrast) 上游 MangaLetteringGeometry.kt:13 的 1:1 内联副本：
- * max(|red 差|, max(|green 差|, |blue 差|)) >= threshold（Color.red/green/blue = shr 16/8/0 and 255）。
- */
-function mangaInkContrast(color: number, background: number, threshold: number): boolean {
-  return Math.max(Math.abs((color >> 16 & 255) - (background >> 16 & 255)),
-    Math.max(Math.abs((color >> 8 & 255) - (background >> 8 & 255)),
-      Math.abs((color & 255) - (background & 255)))) >= threshold;
 }
 
 /** TODO(symbol: MangaShapeRect.contains) android.graphics.Rect.contains(x, y)：半开区间 left <= x < right。 */

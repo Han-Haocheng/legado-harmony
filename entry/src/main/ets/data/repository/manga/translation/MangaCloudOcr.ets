@@ -14,11 +14,10 @@
  *  | json(request)                        | 编解码（复用 MangaJsonElement 树）         | 真实现                                         |
  *  | execute(request, transport)           | 传输（成功判定 / 8MB 上限 / 权限闸）       | 真实现（help/http 的 Call）                     |
  *  | 图片缩放 + JPEG 压缩（Base64 已落地）  | 像素（编码通道）                            | 真实现（MangaCloudOcrPixelEncoder -> MangaImageCodec） |
- *  | baiduOcrRequest / tencentOcrRequest   | 请求构造面                                 | 不在此文件：调用 Protocol 的 MangaCloudOcrRequestBuilders（那边 TODO） |
+ *  | baiduOcrRequest / tencentOcrRequest   | 请求构造面                                 | 不在此文件：调用 Protocol 的 MangaCloudOcrRequestBuilders（已落地） |
  *
- * TODO 共 1 类 / 2 处调用点（请求构建器）；编码端口 2026-11-30 已接 MangaImageCodec：
- *  ① TODO(依赖 MangaCloudOcrProtocol) detect 的 BAIDU / TENCENT 两个分支 —— 同一依赖的两处调用点，
- *     直接调那边的请求构建器，不自建第二份。
+ * 无留 TODO：编码端口 2026-11-30 接 MangaImageCodec；请求构建器（BAIDU / TENCENT 两个分支）同日由
+ * MangaCloudOcrProtocol 的 MangaCloudOcrRequestBuilders 落地，本文件只调用、不自建第二份。
  * 已接（MangaCloudOcrPixelEncoder.encode）：ratio -> 缩放 -> 质量梯度 [92,80,65] -> 3MB 上限 -> NO_WRAP Base64。
  *  算术全部留在本文件（mangaCloudOcrScaleRatio / mangaCloudOcrScaledDimension / MANGA_CLOUD_OCR_JPEG_QUALITIES /
  *  mangaCloudOcrBase64），能力层（MangaImageCodec）只提供「缩放 / 编码 / Base64」的实现体，不搬算术。
@@ -464,13 +463,10 @@ export class MangaCloudOcr {
     const base64: string = mangaCloudOcrBase64(encoded.bytes);
     let root: MangaJsonObject;
     if (provider === MangaCloudOcrProvider.BAIDU) {
-      // TODO(依赖 MangaCloudOcrProtocol): 百度分支只能调那边的请求构建器（尚未落地，见其类注释），
-      // 不在本文件自建第二份；语言表与 token 获取两侧都已就位。
       const request: Request = MangaCloudOcrRequestBuilders.baiduOcrRequest(base64, language,
         await this.baiduToken(config), config.accurate);
       root = await this.json(request);
     } else if (provider === MangaCloudOcrProvider.TENCENT) {
-      // TODO(依赖 MangaCloudOcrProtocol): 同上，腾讯请求构建器在 Protocol 侧。
       const request: Request = MangaCloudOcrRequestBuilders.tencentOcrRequest(base64, language, config,
         Math.floor(Date.now() / 1000));
       root = await this.json(request);

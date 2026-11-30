@@ -1,29 +1,48 @@
 /**
- * MangaSourceColumns —— 上游 MangaSourceColumns.kt（49 行）逐项复刻。
- * 判据：源列数只能从**源证据**数出来，不能从译文行数或气泡形状倒推。
+ * MangaSourceColumns —— 上游 data/repository/manga/translation/MangaSourceColumns.kt（49 行）逐项复刻。
+ * 判据：源列数只能从**源证据**数出来，不能从译文行数或气泡形状倒推。**两条路径都已是真实现**：
+ * mangaSourceColumnCount 走源行元数据（纯计算），measureMangaSourceColumns 走原图像素投影（像素，读像素经
+ * domain/reader/MangaPixelBuffer.ets 的同步通道，与 Android Bitmap.getPixels 同语义）。
+ *
+ * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
+ *  | 上游成员                                  | 判类                                  | 本文件状态 |
+ *  | mangaSourceColumnCount(region)            | 纯计算（源行/原文行数 -> 列数）        | 已实现 |
+ *  | measureMangaSourceColumns(bitmap, region) | 像素（列投影计数）                    | 已实现 |
+ *  |   └ mangaSourceColumnSpans(...)           | 纯计算（活跃列 -> span 计数）          | 已实现（本端附加出口，供 oracle 对拍）|
  *
  * 静默数值差异（不会报错只会计错，审计时先看这里）：
  *  1. `it.coerceAtMost(64)` -> Math.min(explicit, 64)：上限护栏丢了不会报错，只会让列数超界。
  *  2. `minOf(right - left, box.right - box.left) * .5f` 的重叠判据用 **较窄者的一半**，不是较宽者；
- *     改成 /2 只是同一件事，改成「较宽者的一半」会让相邻列被误并。
+ *     改成「较宽者的一半」会让相邻列被误并。
  *  3. 并集扩展 `minOf(left…) to maxOf(right…)` 是**取并集**，不是取交集重叠区。
  *  4. `it in 1..64`（源列）与 `it in 1..8`（像素投影）是**两个不同上限**，别合并成一个常量。
  *  5. `region.original.lines()` 按行终止符切（\r\n / \r / \n 都算），不是只按 \n。
+ *  6. `gap = maxOf(1, ((font ?: 16f) * .08f).roundToInt())`：roundToInt 是 **floor(x + 0.5)**，
+ *     且 font 缺省值是 16f（不是 0）；gap 为 0 会让每个活跃列各自成 span。
+ *  7. `rect.height() / 40` 是 **Int 整数除法** -> Math.trunc；活跃列门槛是 max(2, 高/40)，不是固定 2。
+ *  8. `spans.any { it > font * 2.2f }` 只在 font != null 时判定；缺 font 时**不做**宽度护栏（别顺手加上）。
+ *  9. `rect.width().toLong() * rect.height() > 1024 * 1024` 是先 Long 乘再比；大图直接放弃测量，不降采样。
+ * 10. `font = typesetting?.fontSize?.let { it * bitmap.height / 1000 } ?: sourceFontSize?.let { … }`：
+ *     typesetting **优先**，缺失才退到 sourceFontSize；两者都缺则 font = null。
  *
- * 形态差异：object/顶层函数 -> 导出函数；`Pair<Float,Float>` 列表 -> number[] 两元组数组；
- * Kotlin `sortedBy { it.bounds.left }` -> 稳定排序副本（slice + sort，sort 在等值时保持原顺序不保证语义差异：
- * 上游 sortedBy 是稳定排序；JS sort 自 ES2019 起也是稳定排序，故等价）。
+ * 形态差异：
+ *  - object/顶层函数 -> 导出函数；`Pair<Float,Float>` 列表 -> number[] 两元组数组；
+ *  - Kotlin `sortedBy { it.bounds.left }` -> 稳定排序副本（JS sort 自 ES2019 稳定，等值保持原序）；
+ *  - MangaTextBox.pixels(width, height) -> 从 './MangaPageComposer' 导入同名同义导出函数 mangaTextBoxPixels；
+ *  - MangaPageComposer.background(bitmap, rect, 1) -> 本端附加的缓冲级入口 backgroundIn(buffer, rect, 1)
+ *    （同一实现，已持有 buffer 时避免整图重复解码）；
+ *  - mangaInkContrast 从 owner 切片 './MangaLetteringGeometry' 导入（不再自留私有副本）。
  *
- * TODO(依赖像素层)：measureMangaSourceColumns 依赖三样产品侧还没有的东西——
- *   ① MangaPageComposer.background(bitmap, rect, 1)（区块背景估计，整个 MangaPageComposer 尚未落地）
- *   ② mangaInkContrast(pixel, background, 64)（墨迹对比判据）
- *   ③ MangaTextBox.pixels(width, height)（归一化框转像素 Rect）
- * 以及 android Bitmap.getPixels 的等价位图读像素接口。缺任何一个都会写成一个自证替身，故只留签名与 TODO，
- * 不猜实现；这三样落地后本函数可直接补齐（上游实现逻辑见文件末注释）。
+ * 对拍：.tmp-work/geom-slices/（不进库）。mangaSourceColumnCount 与 mangaSourceColumnSpans 与独立参考实现
+ * 按随机源行/随机像素场对拍；measureMangaSourceColumns 的编排另有端到端对拍。
  */
 import { image } from '@kit.ImageKit';
-import { MangaTranslatedRegion } from '../../../../domain/model/manga/MangaTranslation';
-import { MangaTextBox } from '../../../../domain/model/manga/MangaTranslation';
+import { MangaTextBox, MangaTranslatedRegion } from '../../../../domain/model/manga/MangaTranslation';
+import {
+  MangaPixelBuffer, mangaPixelBufferFromPixelMapSync, mangaPixelBufferGetPixels
+} from '../../../../domain/reader/MangaPixelBuffer';
+import { mangaInkContrast } from './MangaLetteringGeometry';
+import { mangaTextBoxPixels, MangaPageComposer } from './MangaPageComposer';
 
 /** 按行终止符切分（\r\n / \r / \n），等价于 Kotlin 的 String.lines()。 */
 export function mangaSplitLines(text: string): string[] {
@@ -94,17 +113,73 @@ interface MangaTextBoxOwner {
 }
 
 /**
- * 上游 measureMangaSourceColumns：缺少源行元数据时的兜底，用原始像素投影数可供优化的列数。
- * 见文件头 TODO：依赖像素层三件套（MangaPageComposer.background / mangaInkContrast / MangaTextBox.pixels）尚未落地。
- * 上游行为（供补齐时对照）：
- *  - 取 textBox 像素矩形；面积 > 1024*1024 直接返回 null（大图不扫）；
- *  - background = MangaPageComposer.background(bitmap, rect, 1)；读矩形内像素；
- *  - font = typesetting.fontSize 或 sourceFontSize 归一化 × 图高，缺省 16；gap = max(1, round(font*0.08))；
- *  - 每列统计墨迹对比 ≥ 64 的行数，达到 max(2, 高/40) 记为活跃列；
- *  - 活跃列按 gap 合并成 spans；若 spans 里任一段 > font*2.2 则返回 null；
- *  - 返回 spans.size，仅当落在 1..8。
+ * 上游 measureMangaSourceColumns 的纯核心：紧排 ARGB（stride = width）-> 活跃列投影 -> span 计数。
+ * 返回 null 表示上游会放弃测量（无可测列 / span 数不在 1..8 / 有 span 超过 font*2.2）。
  */
-export function measureMangaSourceColumns(bitmap: image.PixelMap, region: MangaTranslatedRegion): number | null {
-  throw new Error('TODO: measureMangaSourceColumns 依赖 MangaPageComposer / mangaInkContrast / MangaTextBox.pixels，尚未落地');
+export function mangaSourceColumnSpans(pixels: number[], width: number, height: number,
+  background: number, font: number | null): number | null {
+  // Kotlin roundToInt()：floor(x + 0.5)；font 缺省 16f，gap 至少 1。
+  const gap = Math.max(1, Math.trunc(Math.floor((font === null ? 16 : font) * 0.08 + 0.5)));
+  const activeThreshold = Math.max(2, Math.trunc(height / 40));
+  const active: boolean[] = [];
+  for (let x = 0; x < width; x++) {
+    let count = 0;
+    for (let y = 0; y < height; y++) {
+      if (mangaInkContrast(pixels[y * width + x], background, 64)) {
+        count++;
+      }
+    }
+    active.push(count >= activeThreshold);
+  }
+  const spans: number[] = [];
+  let first = -1;
+  let last = -1;
+  for (let x = 0; x < active.length; x++) {
+    if (!active[x]) {
+      continue;
+    }
+    // 与上一段间隔超过 gap 才断列：gap + 1 是「允许的最大间隙数」，少 1 会把同一列切断。
+    if (first >= 0 && x - last > gap + 1) {
+      spans.push(last - first + 1);
+      first = -1;
+    }
+    if (first < 0) {
+      first = x;
+    }
+    last = x;
+  }
+  if (first >= 0) {
+    spans.push(last - first + 1);
+  }
+  // 单列宽到 font*2.2 以上说明投影已经把多列并成一列，宁可放弃也不能报错列数。
+  if (font !== null && spans.some((span: number): boolean => span > font * 2.2)) {
+    return null;
+  }
+  return spans.length >= 1 && spans.length <= 8 ? spans.length : null;
 }
 
+/**
+ * 上游 measureMangaSourceColumns：缺少源行元数据时的兜底，用原始像素投影数可供优化的列数。
+ * 上游逐段：textBox 像素矩形 -> 面积护栏 -> 矩形外 pad=1 采样背景 -> 读像素 -> 定 font -> 列投影。
+ */
+export function measureMangaSourceColumns(bitmap: image.PixelMap, region: MangaTranslatedRegion): number | null {
+  const buffer: MangaPixelBuffer = mangaPixelBufferFromPixelMapSync(bitmap);
+  const width = buffer.width;
+  const height = buffer.height;
+  const rect = mangaTextBoxPixels(region.textBox, width, height);
+  // 大图不扫：上游是 rect.width().toLong() * rect.height() > 1024 * 1024。
+  if (rect.width * rect.height > 1024 * 1024) {
+    return null;
+  }
+  const background = MangaPageComposer.backgroundIn(buffer, rect, 1);
+  const pixels: number[] = new Array<number>(rect.width * rect.height).fill(0);
+  mangaPixelBufferGetPixels(buffer, pixels, 0, rect.width, rect.left, rect.top, rect.width, rect.height);
+  // typesetting 自带字号优先，缺失才退到源字号估计；两者都没有则不设字体护栏（见静默差异 8）。
+  let font: number | null = null;
+  if (region.typesetting !== null) {
+    font = region.typesetting.fontSize * height / 1000;
+  } else if (region.sourceFontSize !== null) {
+    font = region.sourceFontSize * height / 1000;
+  }
+  return mangaSourceColumnSpans(pixels, rect.width, rect.height, background, font);
+}
