@@ -25,7 +25,7 @@ import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { BookGroupDaoImpl } from '../data/BookGroupDaoImpl';
 import { BookGroupRepository } from '../data/BookGroupRepository';
 import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
-import { ConfigPrefSettingsRepository } from '../data/SettingsRepository';
+import { ConfigPrefSettingsRepository, SettingsRepository } from '../data/SettingsRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { AiChatDao } from '../data/dao/AiChatDao';
@@ -150,6 +150,9 @@ import { AiArtifactDao } from '../data/dao/AiArtifactDao';
 import { AiArtifactDaoImpl } from '../data/AiArtifactDaoImpl';
 import { CookieDao } from '../data/dao/CookieDao';
 import { CookieDaoImpl } from '../data/CookieDaoImpl';
+import { HomeDashboardRepository } from '../data/repository/HomeDashboardRepository';
+import { MangaExportRepository } from '../data/repository/manga/MangaExportRepository';
+import { TranslationCacheRepositoryImpl } from '../data/repository/TranslationCacheRepositoryImpl';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -157,6 +160,8 @@ import { CookieDaoImpl } from '../data/CookieDaoImpl';
  */
 export class AppModule {
   private static initialized: boolean = false;
+  /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */
+  private static appContext: common.UIAbilityContext | null = null;
   private static bookRepo: BookRepository | null = null;
   private static chapterRepo: BookChapterDao | null = null;
   private static settingsRepo: AppConfigStoreDao | null = null;
@@ -346,6 +351,18 @@ export class AppModule {
   /** 上游 data/dao/CookieDao.kt 的实现（data/CookieDaoImpl.ets；RdbStore 直用） */
   private static cookieDao: CookieDao | null = null;
 
+  // ── 收口接线 第 6 批（2026-11-30）：首页看板 / 漫画导出 / 翻译缓存 ──────────────
+  // 三个仓储的依赖分别取：既有 DAO 槽位 + 设置仓储 / 平台上下文 + 既有 DAO / 缓存根目录字符串。
+  /** 上游 data/repository/SettingsRepository.kt 的落地（data/SettingsRepository.ets 的 ConfigPrefSettingsRepository）；
+   *  复用 AppModule.settings（AppConfigStoreDao）当 ConfigPrefStore，不新造 store */
+  private static settingsRepositoryInstance: SettingsRepository | null = null;
+  /** 上游 data/repository/HomeDashboardRepository.kt 的实现（data/repository/HomeDashboardRepository.ets） */
+  private static homeDashboardRepositoryInstance: HomeDashboardRepository | null = null;
+  /** 上游 data/repository/manga/MangaExportRepository.kt 的实现（data/repository/manga/MangaExportRepository.ets） */
+  private static mangaExportRepositoryInstance: MangaExportRepository | null = null;
+  /** 上游 data/repository/TranslationCacheRepositoryImpl.kt 的实现（data/repository/TranslationCacheRepositoryImpl.ets） */
+  private static translationCacheRepositoryInstance: TranslationCacheRepositoryImpl | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -361,6 +378,7 @@ export class AppModule {
     if (AppModule.initialized) {
       return;
     }
+    AppModule.appContext = context;
     try {
       await AppDatabase.init(context);
       const store: relationalStore.RdbStore = AppDatabase.getStore();
@@ -461,6 +479,18 @@ export class AppModule {
       AppModule.bookDao = new BookDaoImpl(store);
       AppModule.aiArtifactDao = new AiArtifactDaoImpl(store);
       AppModule.cookieDao = new CookieDaoImpl(store);
+
+      // 收口接线 第 6 批：首页看板 / 漫画导出 / 翻译缓存
+      // 设置仓储复用 AppModule.settings（AppConfigStoreDao 即 ConfigPrefStore 端口），不新造 store
+      AppModule.settingsRepositoryInstance = new ConfigPrefSettingsRepository(AppModule.settings);
+      AppModule.homeDashboardRepositoryInstance = new HomeDashboardRepository(AppModule.readRecord,
+        AppModule.settingsRepository);
+      AppModule.mangaExportRepositoryInstance = new MangaExportRepository(AppModule.context, AppModule.book,
+        AppModule.chapters);
+      // 缓存根：上游是 File(BookHelp.cachePath)（下载目录下的缓存文件夹），本端 help/book/BookHelp.ets 没有 cachePath，
+      // 按 MangaExportRepository.ets:57 的既有惯例取沙箱内 cacheDir 的子目录——C 类偏差（平台替身），登记由 Lead 做。
+      AppModule.translationCacheRepositoryInstance =
+        new TranslationCacheRepositoryImpl(AppModule.context.cacheDir + '/translation');
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -1208,6 +1238,43 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.cookieDao;
+  }
+
+  // ── 收口接线 第 6 批的读取口：平台上下文 / 设置仓储 / 首页看板 / 漫画导出 / 翻译缓存 ──────
+  /** 应用上下文（EntryAbility.onCreate 传给 init 的那个）；未初始化时明确报错，不返回空值 */
+  static get context(): common.UIAbilityContext {
+    if (AppModule.appContext === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.appContext;
+  }
+  /** 上游 SettingsRepository（data/SettingsRepository.ets 的 ConfigPrefSettingsRepository 落地）；未初始化时明确报错 */
+  static get settingsRepository(): SettingsRepository {
+    if (AppModule.settingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.settingsRepositoryInstance;
+  }
+  /** 上游 HomeDashboardRepository（首页看板统计 + 最近阅读）；未初始化时明确报错 */
+  static get homeDashboardRepository(): HomeDashboardRepository {
+    if (AppModule.homeDashboardRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homeDashboardRepositoryInstance;
+  }
+  /** 上游 MangaExportRepository（漫画导出）；未初始化时明确报错 */
+  static get mangaExportRepository(): MangaExportRepository {
+    if (AppModule.mangaExportRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.mangaExportRepositoryInstance;
+  }
+  /** 上游 TranslationCacheRepositoryImpl（翻译缓存文件读写；缓存根 = context.cacheDir + '/translation'）；未初始化时明确报错 */
+  static get translationCacheRepository(): TranslationCacheRepositoryImpl {
+    if (AppModule.translationCacheRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.translationCacheRepositoryInstance;
   }
 
 
