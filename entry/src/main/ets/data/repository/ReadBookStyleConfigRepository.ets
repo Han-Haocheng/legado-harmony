@@ -12,6 +12,7 @@ import {
 import { ReadStyleConfigStore } from './ReadStyleConfigStore';
 import { ReadStyleRepository } from './ReadStyleRepository';
 import { ReadStyleSaveQueue, ReadStyleSaveSnapshot } from './ReadStyleSaveQueue';
+import { compatDsInt } from '../../help/config/ConfigPrefs';
 import { Logger } from '../../utils/AppLog';
 
 /**
@@ -700,9 +701,8 @@ export class ReadBookStyleConfigRepository implements ReadStyleGateway {
     return this.highlightRuleRepository;
   }
 
-  /** 上游 AppConfigStore.getInt(key) ?: default */
+  /** 上游 AppConfigStore.getInt(key) ?: default —— 本端取法走 compatDsInt(AppConfigStore.preferences, key, default) */
   private readIntPreference(key: string, fallback: number): number {
-    const value: number | null = AppConfigStore.getInt(key);
-    return value === null ? fallback : value;
+    return compatDsInt(AppConfigStore.preferences, key, fallback);
   }
 }
