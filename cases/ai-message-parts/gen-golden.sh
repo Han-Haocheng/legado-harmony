@@ -18,8 +18,9 @@ fi
 REFS="$1"
 # pwd -P：取物理路径再上溯仓根（独立仓后 cases/ 已是实体目录，保留 pwd -P 以兼容旧工作副本）
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
-REPO_ROOT="$(cd "$HERE/../../.." && pwd)"
-OUT_ROOT="$REPO_ROOT/harmony"
+# 独立仓布局：case 目录是 <repo>/cases/<id>，仓根是 $HERE/../..；不再有 <parent>/harmony 那一层。
+REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+OUT_ROOT="$REPO_ROOT"
 CLOSURE="$REFS/b2/$CASE_ID/closure-min"
 BIN="$OUT_ROOT/out/case/$CASE_ID/bin"
 

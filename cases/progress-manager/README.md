@@ -31,7 +31,8 @@
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
-cd /mnt/d/Project/legado-with-MD3/harmony
+UPSTREAM_ROOT=${APK2HAP_UPSTREAM_ROOT:-$(sed -n 's/^localPath: *//p' UPSTREAM.lock)}   # 上游工作副本，版本由 UPSTREAM.lock 钉住
+cd "$(git rev-parse --show-toplevel)"
 
 "$APK2HAP_BIN" case --case "cases/progress-manager" --refs .tmp-work/refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
@@ -39,15 +40,16 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 
 工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
 
-单步（在 `<repo>/harmony` 下执行）：
+单步（在本仓根下执行）：
 
 ```bash
 APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
-cd /mnt/d/Project/legado-with-MD3/harmony
+UPSTREAM_ROOT=${APK2HAP_UPSTREAM_ROOT:-$(sed -n 's/^localPath: *//p' UPSTREAM.lock)}   # 上游工作副本，版本由 UPSTREAM.lock 钉住
+cd "$(git rev-parse --show-toplevel)"
 
-"$APK2HAP_BIN" port --src /mnt/d/Project/legado-with-MD3 --stages analyze --json      # exit 0, route=source-translate
+"$APK2HAP_BIN" port --src "$UPSTREAM_ROOT" --stages analyze --json      # exit 0, route=source-translate
 "$APK2HAP_BIN" doctor --project ../../harmony --sdk ../../.ohos-sdk/linux --hvigor ../../.ohos-tools/node_modules
-"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
+"$APK2HAP_BIN" extract-closure --root "$UPSTREAM_ROOT" \
   --entry app/src/main/java/io/legado/app/help/glide/progress/ProgressManager.kt \
   --out .tmp-work/refs/b2/progress-manager/closure-min \
   --report .tmp-work/refs/b2/progress-manager/closure.json --minimal-closure --json
