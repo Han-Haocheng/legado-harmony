@@ -323,7 +323,7 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setReadBarStyle(value: Int) */
   async setReadBarStyle(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readBarStyle, value.coerceIn(0, 2));
+    await this.settingsRepository.putInt(PreferKey.readBarStyle, ReadSettingsRepository.clamp(value, 0, 2));
   }
 
   /** 上游 suspend fun setClickAction(key: String, value: Int) */
@@ -378,7 +378,7 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setReadMenuColorMode(value: Int) */
   async setReadMenuColorMode(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuColorMode, value.coerceIn(0, 1));
+    await this.settingsRepository.putInt(PreferKey.readMenuColorMode, ReadSettingsRepository.clamp(value, 0, 1));
   }
 
   /** 上游 suspend fun setReadMenuIconShowText(value: Boolean) */
@@ -388,27 +388,27 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setReadMenuIconStyle(value: Int) */
   async setReadMenuIconStyle(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuIconStyle, value.coerceIn(0, 2));
+    await this.settingsRepository.putInt(PreferKey.readMenuIconStyle, ReadSettingsRepository.clamp(value, 0, 2));
   }
 
   /** 上游 suspend fun setTitleBarIconStyle(value: Int) */
   async setTitleBarIconStyle(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.titleBarIconStyle, value.coerceIn(0, 2));
+    await this.settingsRepository.putInt(PreferKey.titleBarIconStyle, ReadSettingsRepository.clamp(value, 0, 2));
   }
 
   /** 上游 suspend fun setReadMenuIconItemsPerRow(value: Int) */
   async setReadMenuIconItemsPerRow(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuIconItemsPerRow, value.coerceIn(2, 8));
+    await this.settingsRepository.putInt(PreferKey.readMenuIconItemsPerRow, ReadSettingsRepository.clamp(value, 2, 8));
   }
 
   /** 上游 suspend fun setReadMenuIconRowCount(value: Int) */
   async setReadMenuIconRowCount(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuIconRowCount, value.coerceIn(1, 2));
+    await this.settingsRepository.putInt(PreferKey.readMenuIconRowCount, ReadSettingsRepository.clamp(value, 1, 2));
   }
 
   /** 上游 suspend fun setReadMenuBottomCornerRadius(value: Int) */
   async setReadMenuBottomCornerRadius(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuBottomCornerRadius, value.coerceIn(0, 32));
+    await this.settingsRepository.putInt(PreferKey.readMenuBottomCornerRadius, ReadSettingsRepository.clamp(value, 0, 32));
   }
 
   /** 上游 suspend fun setReadMenuFloatingBottomBar(value: Boolean) */
@@ -418,12 +418,12 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setReadMenuTopBarBlurMode(value: Int) */
   async setReadMenuTopBarBlurMode(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuTopBarBlurMode, value.coerceIn(0, 2));
+    await this.settingsRepository.putInt(PreferKey.readMenuTopBarBlurMode, ReadSettingsRepository.clamp(value, 0, 2));
   }
 
   /** 上游 suspend fun setReadMenuBottomBarBlurMode(value: Int) */
   async setReadMenuBottomBarBlurMode(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuBottomBarBlurMode, value.coerceIn(0, 2));
+    await this.settingsRepository.putInt(PreferKey.readMenuBottomBarBlurMode, ReadSettingsRepository.clamp(value, 0, 2));
   }
 
   /** 上游 suspend fun setReadMenuTopBarLiquidGlassButtons(value: Boolean) */
@@ -453,22 +453,22 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setReadMenuTopBarBlurStyle(value: Int) */
   async setReadMenuTopBarBlurStyle(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuTopBarBlurStyle, value.coerceIn(0, 1));
+    await this.settingsRepository.putInt(PreferKey.readMenuTopBarBlurStyle, ReadSettingsRepository.clamp(value, 0, 1));
   }
 
   /** 上游 suspend fun setReadMenuBottomBarBlurStyle(value: Int) */
   async setReadMenuBottomBarBlurStyle(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuBottomBarBlurStyle, value.coerceIn(0, 1));
+    await this.settingsRepository.putInt(PreferKey.readMenuBottomBarBlurStyle, ReadSettingsRepository.clamp(value, 0, 1));
   }
 
   /** 上游 suspend fun setReadMenuBlurRadius(value: Int) */
   async setReadMenuBlurRadius(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuBlurRadius, value.coerceIn(0, 32));
+    await this.settingsRepository.putInt(PreferKey.readMenuBlurRadius, ReadSettingsRepository.clamp(value, 0, 32));
   }
 
   /** 上游 suspend fun setReadMenuBlurAlpha(value: Int) */
   async setReadMenuBlurAlpha(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuBlurAlpha, value.coerceIn(0, 100));
+    await this.settingsRepository.putInt(PreferKey.readMenuBlurAlpha, ReadSettingsRepository.clamp(value, 0, 100));
   }
 
   /** 上游 suspend fun setReadMenuBlurColor(value: Int) */
@@ -488,12 +488,12 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setReadMenuLensRadius(value: Float) */
   async setReadMenuLensRadius(value: number): Promise<void> {
-    await this.settingsRepository.putFloat(PreferKey.readMenuLensRadius, value.coerceIn(0f, 48f));
+    await this.settingsRepository.putFloat(PreferKey.readMenuLensRadius, ReadSettingsRepository.clamp(value, 0, 48));
   }
 
   /** 上游 suspend fun setReadMenuBorderWidth(value: Int) */
   async setReadMenuBorderWidth(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.readMenuBorderWidth, value.coerceIn(0, 4));
+    await this.settingsRepository.putInt(PreferKey.readMenuBorderWidth, ReadSettingsRepository.clamp(value, 0, 4));
   }
 
   /** 上游 suspend fun setReadMenuBorderColor(value: Int) */
@@ -518,7 +518,7 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
 
   /** 上游 suspend fun setTitleBarIconPosition(value: Int) */
   async setTitleBarIconPosition(value: number): Promise<void> {
-    await this.settingsRepository.putInt(PreferKey.titleBarIconPosition, value.coerceIn(0, 3));
+    await this.settingsRepository.putInt(PreferKey.titleBarIconPosition, ReadSettingsRepository.clamp(value, 0, 3));
   }
 
   /** 上游 suspend fun setShowTitleBarIcons(value: Boolean) */
@@ -549,4 +549,11 @@ export class ReadSettingsRepository implements ReadSettingsGateway {
       await this.setReadStyleSelect(value);
     }
   }
+  /** 上游 coerceIn：越界钳到区间内 */
+  private static clamp(value: number, min: number, max: number): number {
+    if (value < min) return min;
+    if (value > max) return max;
+    return value;
+  }
+
 }
