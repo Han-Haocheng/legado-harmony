@@ -38,6 +38,46 @@ import { RssRepository } from '../data/repository/RssRepository';
 import { RssRepositoryImpl } from '../data/RssRepositoryImpl';
 import { RssSourceDaoImpl } from '../data/RssSourceDaoImpl';
 import { RssArticleDaoImpl } from '../data/RssArticleDaoImpl';
+import { ServerDao } from '../data/dao/ServerDao';
+import { ServerDaoImpl } from '../data/ServerDaoImpl';
+import { RuleSubDao } from '../data/dao/RuleSubDao';
+import { RuleSubDaoImpl } from '../data/RuleSubDaoImpl';
+import { AiMemoryDao } from '../data/dao/AiMemoryDao';
+import { AiMemoryDaoImpl } from '../data/AiMemoryDaoImpl';
+import { AiPromptPresetDao } from '../data/dao/AiPromptPresetDao';
+import { AiPromptPresetDaoImpl } from '../data/AiPromptPresetDaoImpl';
+import { BookContentProcessDao } from '../data/dao/BookContentProcessDao';
+import { BookContentProcessDaoImpl } from '../data/BookContentProcessDaoImpl';
+import { KeyboardAssistsDao } from '../data/dao/KeyboardAssistsDao';
+import { KeyboardAssistsDaoImpl } from '../data/KeyboardAssistsDaoImpl';
+import { ExactChapterPageCountDao } from '../data/dao/ExactChapterPageCountDao';
+import { ExactChapterPageCountDaoImpl } from '../data/ExactChapterPageCountDaoImpl';
+import { HomepageCustomSetDao } from '../data/dao/HomepageCustomSetDao';
+import { HomepageCustomSetDaoImpl } from '../data/HomepageCustomSetDaoImpl';
+import { ReadAloudAudioDownloadDao } from '../data/dao/ReadAloudAudioDownloadDao';
+import { ReadAloudAudioDownloadDaoImpl } from '../data/ReadAloudAudioDownloadDaoImpl';
+import { BookCastMemoryDao } from '../data/dao/BookCastMemoryDao';
+import { BookCastMemoryDaoImpl } from '../data/BookCastMemoryDaoImpl';
+import { BgmPoolDao } from '../data/dao/BgmPoolDao';
+import { BgmPoolDaoImpl } from '../data/BgmPoolDaoImpl';
+import { VoicePoolDao } from '../data/dao/VoicePoolDao';
+import { VoicePoolDaoImpl } from '../data/VoicePoolDaoImpl';
+import { ChapterRoleAssignmentDao } from '../data/dao/ChapterRoleAssignmentDao';
+import { ChapterRoleAssignmentDaoImpl } from '../data/ChapterRoleAssignmentDaoImpl';
+import { HighlightRuleDao } from '../data/dao/HighlightRuleDao';
+import { HighlightRuleDaoImpl } from '../data/HighlightRuleDaoImpl';
+import { HomepageModuleDao } from '../data/dao/HomepageModuleDao';
+import { HomepageModuleDaoImpl } from '../data/HomepageModuleDaoImpl';
+import { HttpTTSDao } from '../data/dao/HttpTTSDao';
+import { HttpTTSDaoImpl } from '../data/HttpTTSDaoImpl';
+import { ChapterSpeechDao } from '../data/dao/ChapterSpeechDao';
+import { ChapterSpeechDaoImpl } from '../data/ChapterSpeechDaoImpl';
+import { DictRuleDao } from '../data/dao/DictRuleDao';
+import { DictRuleDaoImpl } from '../data/DictRuleDaoImpl';
+import { TagGroupRuleDao } from '../data/dao/TagGroupRuleDao';
+import { TagGroupRuleDaoImpl } from '../data/TagGroupRuleDaoImpl';
+import { HighlightTagRuleDao } from '../data/dao/HighlightTagRuleDao';
+import { HighlightTagRuleDaoImpl } from '../data/HighlightTagRuleDaoImpl';
 import { CacheDaoImpl } from '../data/CacheDaoImpl';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
@@ -114,6 +154,51 @@ export class AppModule {
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
   private static umdParser: BookParser | null = null;
+
+  // ── 收口接线 第 1 批（2026-11-30）：20 个 data/*DaoImpl ──────────────────────
+  // 这些实现此前没有任何静态 import，reach 根本不编译它们（入边 0）；在此 new 出来
+  // 即把文件拉进编译图。构造函数统一是 (store: relationalStore.RdbStore)，无其它依赖。
+  // 其中 10 个是历史遗留（2026-11-21 入库、一直未接线）的 DAO 实现。
+  /** 上游 data/dao/ServerDao.kt 的实现（data/ServerDaoImpl.ets；RdbStore 直用） */
+  private static serverDao: ServerDao | null = null;
+  /** 上游 data/dao/RuleSubDao.kt 的实现（data/RuleSubDaoImpl.ets；RdbStore 直用） */
+  private static ruleSubDao: RuleSubDao | null = null;
+  /** 上游 data/dao/AiMemoryDao.kt 的实现（data/AiMemoryDaoImpl.ets；RdbStore 直用） */
+  private static aiMemoryDao: AiMemoryDao | null = null;
+  /** 上游 data/dao/AiPromptPresetDao.kt 的实现（data/AiPromptPresetDaoImpl.ets；RdbStore 直用） */
+  private static aiPromptPresetDao: AiPromptPresetDao | null = null;
+  /** 上游 data/dao/BookContentProcessDao.kt 的实现（data/BookContentProcessDaoImpl.ets；RdbStore 直用） */
+  private static bookContentProcessDao: BookContentProcessDao | null = null;
+  /** 上游 data/dao/KeyboardAssistsDao.kt 的实现（data/KeyboardAssistsDaoImpl.ets；RdbStore 直用） */
+  private static keyboardAssistsDao: KeyboardAssistsDao | null = null;
+  /** 上游 data/dao/ExactChapterPageCountDao.kt 的实现（data/ExactChapterPageCountDaoImpl.ets；RdbStore 直用） */
+  private static exactChapterPageCountDao: ExactChapterPageCountDao | null = null;
+  /** 上游 data/dao/HomepageCustomSetDao.kt 的实现（data/HomepageCustomSetDaoImpl.ets；RdbStore 直用） */
+  private static homepageCustomSetDao: HomepageCustomSetDao | null = null;
+  /** 上游 data/dao/ReadAloudAudioDownloadDao.kt 的实现（data/ReadAloudAudioDownloadDaoImpl.ets；RdbStore 直用） */
+  private static readAloudAudioDownloadDao: ReadAloudAudioDownloadDao | null = null;
+  /** 上游 data/dao/BookCastMemoryDao.kt 的实现（data/BookCastMemoryDaoImpl.ets；RdbStore 直用） */
+  private static bookCastMemoryDao: BookCastMemoryDao | null = null;
+  /** 上游 data/dao/BgmPoolDao.kt 的实现（data/BgmPoolDaoImpl.ets；RdbStore 直用） */
+  private static bgmPoolDao: BgmPoolDao | null = null;
+  /** 上游 data/dao/VoicePoolDao.kt 的实现（data/VoicePoolDaoImpl.ets；RdbStore 直用） */
+  private static voicePoolDao: VoicePoolDao | null = null;
+  /** 上游 data/dao/ChapterRoleAssignmentDao.kt 的实现（data/ChapterRoleAssignmentDaoImpl.ets；RdbStore 直用） */
+  private static chapterRoleAssignmentDao: ChapterRoleAssignmentDao | null = null;
+  /** 上游 data/dao/HighlightRuleDao.kt 的实现（data/HighlightRuleDaoImpl.ets；RdbStore 直用） */
+  private static highlightRuleDao: HighlightRuleDao | null = null;
+  /** 上游 data/dao/HomepageModuleDao.kt 的实现（data/HomepageModuleDaoImpl.ets；RdbStore 直用） */
+  private static homepageModuleDao: HomepageModuleDao | null = null;
+  /** 上游 data/dao/HttpTTSDao.kt 的实现（data/HttpTTSDaoImpl.ets；RdbStore 直用） */
+  private static httpTtsDao: HttpTTSDao | null = null;
+  /** 上游 data/dao/ChapterSpeechDao.kt 的实现（data/ChapterSpeechDaoImpl.ets；RdbStore 直用） */
+  private static chapterSpeechDao: ChapterSpeechDao | null = null;
+  /** 上游 data/dao/DictRuleDao.kt 的实现（data/DictRuleDaoImpl.ets；RdbStore 直用） */
+  private static dictRuleDao: DictRuleDao | null = null;
+  /** 上游 data/dao/TagGroupRuleDao.kt 的实现（data/TagGroupRuleDaoImpl.ets；RdbStore 直用） */
+  private static tagGroupRuleDao: TagGroupRuleDao | null = null;
+  /** 上游 data/dao/HighlightTagRuleDao.kt 的实现（data/HighlightTagRuleDaoImpl.ets；RdbStore 直用） */
+  private static highlightTagRuleDao: HighlightTagRuleDao | null = null;
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
   /**
@@ -156,6 +241,27 @@ export class AppModule {
       // RSS 源的删除路径与上游一致：源 + 该源文章 + 该源变量缓存（SourceHelp.deleteRssSources 的内联版）
       AppModule.rssRepo = new RssRepositoryImpl(new RssSourceDaoImpl(store), new RssArticleDaoImpl(store), new CacheDaoImpl(store));
       AppModule.chapterSourceDao = new BookSourceDaoImpl(store);
+      // 收口接线 第 1 批：20 个 DAO 实现（全部只依赖 store）
+      AppModule.serverDao = new ServerDaoImpl(store);
+      AppModule.ruleSubDao = new RuleSubDaoImpl(store);
+      AppModule.aiMemoryDao = new AiMemoryDaoImpl(store);
+      AppModule.aiPromptPresetDao = new AiPromptPresetDaoImpl(store);
+      AppModule.bookContentProcessDao = new BookContentProcessDaoImpl(store);
+      AppModule.keyboardAssistsDao = new KeyboardAssistsDaoImpl(store);
+      AppModule.exactChapterPageCountDao = new ExactChapterPageCountDaoImpl(store);
+      AppModule.homepageCustomSetDao = new HomepageCustomSetDaoImpl(store);
+      AppModule.readAloudAudioDownloadDao = new ReadAloudAudioDownloadDaoImpl(store);
+      AppModule.bookCastMemoryDao = new BookCastMemoryDaoImpl(store);
+      AppModule.bgmPoolDao = new BgmPoolDaoImpl(store);
+      AppModule.voicePoolDao = new VoicePoolDaoImpl(store);
+      AppModule.chapterRoleAssignmentDao = new ChapterRoleAssignmentDaoImpl(store);
+      AppModule.highlightRuleDao = new HighlightRuleDaoImpl(store);
+      AppModule.homepageModuleDao = new HomepageModuleDaoImpl(store);
+      AppModule.httpTtsDao = new HttpTTSDaoImpl(store);
+      AppModule.chapterSpeechDao = new ChapterSpeechDaoImpl(store);
+      AppModule.dictRuleDao = new DictRuleDaoImpl(store);
+      AppModule.tagGroupRuleDao = new TagGroupRuleDaoImpl(store);
+      AppModule.highlightTagRuleDao = new HighlightTagRuleDaoImpl(store);
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
@@ -454,6 +560,147 @@ export class AppModule {
       (book.type & BookType.local) > 0;
   }
 
+  // ── 收口接线 第 1 批的读取口：给上层用例/服务取 DAO ─────────────────────────
+  /** 上游 ServerDao（data/ServerDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get server(): ServerDao {
+    if (AppModule.serverDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.serverDao;
+  }
+  /** 上游 RuleSubDao（data/RuleSubDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get ruleSub(): RuleSubDao {
+    if (AppModule.ruleSubDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.ruleSubDao;
+  }
+  /** 上游 AiMemoryDao（data/AiMemoryDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiMemory(): AiMemoryDao {
+    if (AppModule.aiMemoryDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiMemoryDao;
+  }
+  /** 上游 AiPromptPresetDao（data/AiPromptPresetDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiPromptPreset(): AiPromptPresetDao {
+    if (AppModule.aiPromptPresetDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiPromptPresetDao;
+  }
+  /** 上游 BookContentProcessDao（data/BookContentProcessDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookContentProcess(): BookContentProcessDao {
+    if (AppModule.bookContentProcessDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookContentProcessDao;
+  }
+  /** 上游 KeyboardAssistsDao（data/KeyboardAssistsDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get keyboardAssists(): KeyboardAssistsDao {
+    if (AppModule.keyboardAssistsDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.keyboardAssistsDao;
+  }
+  /** 上游 ExactChapterPageCountDao（data/ExactChapterPageCountDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get exactChapterPageCount(): ExactChapterPageCountDao {
+    if (AppModule.exactChapterPageCountDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.exactChapterPageCountDao;
+  }
+  /** 上游 HomepageCustomSetDao（data/HomepageCustomSetDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get homepageCustomSet(): HomepageCustomSetDao {
+    if (AppModule.homepageCustomSetDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageCustomSetDao;
+  }
+  /** 上游 ReadAloudAudioDownloadDao（data/ReadAloudAudioDownloadDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get readAloudAudioDownload(): ReadAloudAudioDownloadDao {
+    if (AppModule.readAloudAudioDownloadDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readAloudAudioDownloadDao;
+  }
+  /** 上游 BookCastMemoryDao（data/BookCastMemoryDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookCastMemory(): BookCastMemoryDao {
+    if (AppModule.bookCastMemoryDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCastMemoryDao;
+  }
+  /** 上游 BgmPoolDao（data/BgmPoolDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get bgmPool(): BgmPoolDao {
+    if (AppModule.bgmPoolDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bgmPoolDao;
+  }
+  /** 上游 VoicePoolDao（data/VoicePoolDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get voicePool(): VoicePoolDao {
+    if (AppModule.voicePoolDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.voicePoolDao;
+  }
+  /** 上游 ChapterRoleAssignmentDao（data/ChapterRoleAssignmentDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get chapterRoleAssignment(): ChapterRoleAssignmentDao {
+    if (AppModule.chapterRoleAssignmentDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.chapterRoleAssignmentDao;
+  }
+  /** 上游 HighlightRuleDao（data/HighlightRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get highlightRule(): HighlightRuleDao {
+    if (AppModule.highlightRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.highlightRuleDao;
+  }
+  /** 上游 HomepageModuleDao（data/HomepageModuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get homepageModule(): HomepageModuleDao {
+    if (AppModule.homepageModuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageModuleDao;
+  }
+  /** 上游 HttpTTSDao（data/HttpTTSDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get httpTts(): HttpTTSDao {
+    if (AppModule.httpTtsDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.httpTtsDao;
+  }
+  /** 上游 ChapterSpeechDao（data/ChapterSpeechDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get chapterSpeech(): ChapterSpeechDao {
+    if (AppModule.chapterSpeechDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.chapterSpeechDao;
+  }
+  /** 上游 DictRuleDao（data/DictRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get dictRule(): DictRuleDao {
+    if (AppModule.dictRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.dictRuleDao;
+  }
+  /** 上游 TagGroupRuleDao（data/TagGroupRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get tagGroupRule(): TagGroupRuleDao {
+    if (AppModule.tagGroupRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.tagGroupRuleDao;
+  }
+  /** 上游 HighlightTagRuleDao（data/HighlightTagRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get highlightTagRule(): HighlightTagRuleDao {
+    if (AppModule.highlightTagRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.highlightTagRuleDao;
+  }
   /** 对应上游 Book.isEpub：本地书 + 文件名后缀 .epub */
   private static isLocalEpub(book: Book): boolean {
     if (!AppModule.isLocalBook(book)) {

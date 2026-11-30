@@ -8,10 +8,10 @@ import {
   AiHttpException,
   AiMessage,
   AiMessageRole,
-  AiStreamEvent,
   AiTaskPresetConfig,
   AiTaskType,
 } from '../model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning } from '../gateway/AiTextGateway';
 import { DictPair, TextChunk } from '../model/TranslationModels';
 import { PartialTranslationAssembler, PartialChunkTranslation } from '../model/PartialTranslationAssembler';
 import { TranslationResultPreviewParser } from '../model/TranslationResultPreviewParser';
@@ -390,12 +390,13 @@ export class TranslateChapterUseCase {
     const previewParser: TranslationResultPreviewParser = new TranslationResultPreviewParser();
     try {
       await this.aiTextGateway.generateStream(request, (event: AiStreamEvent) => {
-        if (event.kind === 'reasoning') {
+        if (event instanceof AiStreamEventReasoning) {
           onThinkingChanged(true);
-        } else if (event.kind === 'content') {
+        } else if (event instanceof AiStreamEventContent) {
+          const content: AiStreamEventContent = event as AiStreamEventContent;
           onThinkingChanged(false);
-          rawContent += event.text;
-          for (const preview of previewParser.feed(event.text)) {
+          rawContent += content.text;
+          for (const preview of previewParser.feed(content.text)) {
             onPreviewSnapshot(preview);
           }
         }

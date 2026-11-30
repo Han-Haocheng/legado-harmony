@@ -2,13 +2,19 @@ import {
   AiGenerateRequest,
   AiMessage,
   AiMessageRole,
-  AiStreamEvent,
   AiToolCall,
   AiToolContext,
   AiToolDefinition,
   AiToolResult,
 } from '../model/AiModels';
-import { AiStreamListener, AiTextGateway } from '../gateway/AiTextGateway';
+import {
+  AiStreamEvent,
+  AiStreamEventContent,
+  AiStreamEventReasoning,
+  AiStreamEventToolCallDelta,
+  AiStreamListener,
+  AiTextGateway,
+} from '../gateway/AiTextGateway';
 import { AiToolGateway } from '../gateway/AiToolGateway';
 
 /**
@@ -48,16 +54,16 @@ class ToolCallAccumulator {
   private readonly names: Map<number, string> = new Map<number, string>();
   private readonly argumentsJson: Map<number, string> = new Map<number, string>();
 
-  append(event: AiStreamEvent): void {
-    const index: number = event.toolIndex === null ? -1 : event.toolIndex;
+  append(event: AiStreamEventToolCallDelta): void {
+    const index: number = event.index === null ? -1 : event.index;
     if (index < 0) {
       return;
     }
-    if (event.toolCallId !== null && event.toolCallId.length > 0) {
-      this.ids.set(index, event.toolCallId);
+    if (event.id !== null && event.id.length > 0) {
+      this.ids.set(index, event.id);
     }
-    if (event.toolName !== null && event.toolName.length > 0) {
-      this.names.set(index, event.toolName);
+    if (event.name !== null && event.name.length > 0) {
+      this.names.set(index, event.name);
     }
     const previous: string = this.argumentsJson.get(index) ?? '';
     const delta: string = event.argumentsDelta === null ? '' : event.argumentsDelta;
@@ -93,8 +99,9 @@ export class AiToolAwareGenerationUseCase {
   async generate(request: AiGenerateRequest): Promise<string> {
     let output: string = '';
     await this.generateStream(request, (event: AiStreamEvent): void => {
-      if (event.kind === 'content') {
-        output += event.text;
+      if (event instanceof AiStreamEventContent) {
+        const content: AiStreamEventContent = event as AiStreamEventContent;
+        output += content.text;
       }
     });
     const trimmed: string = output.trim();
@@ -112,13 +119,15 @@ export class AiToolAwareGenerationUseCase {
       let roundContent: string = '';
       const listener: AiStreamListener = new AiStreamListener();
       listener.onEvent = (event: AiStreamEvent): void => {
-        if (event.kind === 'content') {
-          roundContent += event.text;
+        if (event instanceof AiStreamEventContent) {
+          const content: AiStreamEventContent = event as AiStreamEventContent;
+          roundContent += content.text;
           onEvent(event);
-        } else if (event.kind === 'reasoning') {
+        } else if (event instanceof AiStreamEventReasoning) {
           onEvent(event);
-        } else if (event.kind === 'toolCallDelta') {
-          toolTrace.append(event);
+        } else if (event instanceof AiStreamEventToolCallDelta) {
+          const delta: AiStreamEventToolCallDelta = event as AiStreamEventToolCallDelta;
+          toolTrace.append(delta);
           onEvent(event);
         }
       };

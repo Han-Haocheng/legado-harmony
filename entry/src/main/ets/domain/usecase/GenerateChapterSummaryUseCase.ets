@@ -6,11 +6,11 @@ import {
   AiMessage,
   AiMessageRole,
   AiReasoningLevel,
-  AiStreamEvent,
   AiTaskPresetConfig,
   AiTaskType,
   AiToolContext,
 } from '../model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning } from '../gateway/AiTextGateway';
 import { ContentChunker } from '../model/ContentChunker';
 import { TextChunk } from '../model/TranslationModels';
 import { md5Encode } from '../../utils/MD5Utils';
@@ -296,10 +296,12 @@ export class GenerateChapterSummaryUseCase {
     await this.aiToolAwareGenerationUseCase.generateStream(
       GenerateChapterSummaryUseCase.request(preset, userContent, toolContext, reasoningLevel),
       (event: AiStreamEvent) => {
-        if (event.kind === 'content') {
-          onChunk(SummaryStreamEvent.content(event.text), event.text);
-        } else if (event.kind === 'reasoning') {
-          onChunk(SummaryStreamEvent.reasoning(event.text), event.text);
+        if (event instanceof AiStreamEventContent) {
+          const content: AiStreamEventContent = event as AiStreamEventContent;
+          onChunk(SummaryStreamEvent.content(content.text), content.text);
+        } else if (event instanceof AiStreamEventReasoning) {
+          const reasoning: AiStreamEventReasoning = event as AiStreamEventReasoning;
+          onChunk(SummaryStreamEvent.reasoning(reasoning.text), reasoning.text);
         }
         // ToolCallDelta：上游同样不处理
       });

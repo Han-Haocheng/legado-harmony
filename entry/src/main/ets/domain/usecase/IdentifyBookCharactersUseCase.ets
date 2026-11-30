@@ -8,11 +8,11 @@ import {
   AiMessage,
   AiMessageRole,
   AiReasoningLevel,
-  AiStreamEvent,
   AiTaskPresetConfig,
   AiTaskType,
   AiToolContext,
 } from '../model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning, AiStreamEventToolCallDelta } from '../gateway/AiTextGateway';
 import { md5Encode } from '../../utils/MD5Utils';
 import { AiProfileGateway, AiToolAwareGenerationPort, CACHE_PROMPT_VERSION } from './GenerateChapterSummaryUseCase';
 
@@ -249,12 +249,15 @@ export class IdentifyBookCharactersUseCase {
     let response: string = '';
     await this.aiToolAwareGenerationUseCase.generateStream(this.buildRequest(preset, prompt, bookUrl,
       reasoningLevel), (event: AiStreamEvent): void => {
-      if (event.kind === 'content') {
-        response += event.text;
-      } else if (event.kind === 'reasoning') {
-        onProgress(IdentifyProgress.reasoning(event.text));
-      } else if (event.kind === 'toolCallDelta') {
-        const name: string | null = event.toolName;
+      if (event instanceof AiStreamEventContent) {
+        const content: AiStreamEventContent = event as AiStreamEventContent;
+        response += content.text;
+      } else if (event instanceof AiStreamEventReasoning) {
+        const reasoning: AiStreamEventReasoning = event as AiStreamEventReasoning;
+        onProgress(IdentifyProgress.reasoning(reasoning.text));
+      } else if (event instanceof AiStreamEventToolCallDelta) {
+        const delta: AiStreamEventToolCallDelta = event as AiStreamEventToolCallDelta;
+        const name: string | null = delta.name;
         if (name !== null && name.trim().length > 0) {
           onProgress(IdentifyProgress.toolCall(name));
         }

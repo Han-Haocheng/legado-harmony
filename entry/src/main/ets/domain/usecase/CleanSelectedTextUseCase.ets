@@ -6,11 +6,11 @@ import {
   AiMessage,
   AiMessageRole,
   AiReasoningLevel,
-  AiStreamEvent,
   AiTaskPresetConfig,
   AiTaskType,
   AiToolContext,
 } from '../model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning } from '../gateway/AiTextGateway';
 import { md5Encode } from '../../utils/MD5Utils';
 import {
   AiProfileGateway,
@@ -192,12 +192,14 @@ export class CleanSelectedTextUseCase {
       CleanSelectedTextUseCase.request(preset, prompt, input, bookUrl, chapterIndex, chapterTitle,
         reasoningLevel),
       (event: AiStreamEvent) => {
-        if (event.kind === 'content') {
-          rawText += event.text;
-          onEvent(CleanStreamEvent.content(event.text));
-        } else if (event.kind === 'reasoning') {
-          reasoning += event.text;
-          onEvent(CleanStreamEvent.reasoning(event.text));
+        if (event instanceof AiStreamEventContent) {
+          const content: AiStreamEventContent = event as AiStreamEventContent;
+          rawText += content.text;
+          onEvent(CleanStreamEvent.content(content.text));
+        } else if (event instanceof AiStreamEventReasoning) {
+          const reasoningEvent: AiStreamEventReasoning = event as AiStreamEventReasoning;
+          reasoning += reasoningEvent.text;
+          onEvent(CleanStreamEvent.reasoning(reasoningEvent.text));
         }
         // ToolCallDelta：上游同样不处理
       });
