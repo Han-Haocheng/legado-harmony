@@ -21,7 +21,7 @@ import { SearchBook } from '../entities/SearchBook';
  * TODO(依赖缺口·三处显式失败，不造替身)：
  *   1. `exploreBooks` 依赖 `WebBook.exploreBookSuspend`（web-impl 正在转写 WebBook）→ 本端抛错；
  *   2. `deleteSource` 依赖 `SourceHelp.deleteBookSource`（help 层未移植，且它会连带清书/分组）→ 抛错；
- *   3. `refreshSourceExploreKinds` 上游先 `clearExploreKindsCache()` 再解析；产品 |BaseSource 只有
+ *   3. `refreshSourceExploreKinds` 上游先 `clearExploreKindsCache()` 再解析；产品 BaseSource 只有
  *      `refreshExplore()` 接口声明、没有缓存清理实现 → 这里只重新解析并留 TODO（**缓存未清，可能与上游结果不同**）。
  *
  * TODO(映射差异)：上游 `book.isNotShelf` 过滤；产品 `BookShelfItem` 投影没有该列，

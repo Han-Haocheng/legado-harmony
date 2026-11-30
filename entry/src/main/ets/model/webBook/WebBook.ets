@@ -26,7 +26,7 @@
  *
  * 就地展开的小依赖（上游 help 层函数，等对应文件落地后改 import，届时删掉本文件的私有实现）：
  *  - help/book/BookExtensions.removeAllBookType（一行位运算）
- *  - help/source/BookSourceExtensions.getBookType（5 分支映射；它依赖的 BookSourceType 常量同样就地声明）
+ *  - help/source/BookSourceExtensions.getBookType（5 分支映射；BookSourceType 取值以字面量对应，见方法注释）
  *
  * 平台投影（写法差异，不是语义差异）：
  *  - Coroutine<ArrayList<T>> -> Coroutine<T[]>
@@ -141,17 +141,6 @@ export type SearchBookFilter = (name: string, author: string, kind: string | nul
 
 /** 上游 searchBookAwait 的 shouldBreak: ((size: Int) -> Boolean)? */
 export type SearchShouldBreak = (size: number) => boolean;
-
-/**
- * 上游 constant/BookSourceType.kt 的 5 个取值（0 文本 / 1 音频 / 2 图片 / 3 文件 / 4 视频）。
- * TODO(依赖缺失): 产品 constant/ 还没有 BookSourceType.ets（该文件不在本批写域）；这里的常量只服务
- * getBookType，等该文件落地后删掉、改 import。
- */
-const SOURCE_TYPE_DEFAULT: number = 0;
-const SOURCE_TYPE_AUDIO: number = 1;
-const SOURCE_TYPE_IMAGE: number = 2;
-const SOURCE_TYPE_FILE: number = 3;
-const SOURCE_TYPE_VIDEO: number = 4;
 
 /** 上游 object WebBook */
 export class WebBook {
@@ -358,11 +347,11 @@ export class WebBook {
     const contentRule = bookSource.getContentRule();
     const contentRuleText: string | null = contentRule.content;
     if (contentRuleText === null || contentRuleText.length === 0) {
-      // TODO(依赖缺失): model/Debug.log（上游 "=>>正文规则为空,使用章节链接:" + chapter.url）
+      // TODO(依赖缺失): model/Debug.log（上游 "⇒正文规则为空,使用章节链接:" + chapter.url）
       return bookChapter.url;
     }
     if (bookChapter.isVolume && bookChapter.url.startsWith(bookChapter.title)) {
-      // TODO(依赖缺失): model/Debug.log（上游 "=>>一级目录正文不解析规则"）
+      // TODO(依赖缺失): model/Debug.log（上游 "⇒一级目录正文不解析规则"）
       return bookChapter.tag === null ? '' : bookChapter.tag;
     }
     throw new Error('WebBook.getContentAwait: AnalyzeUrl.getStrResponseAwait / BookContent.analyzeContent 与 Book.tocHtml 尚未移植');
@@ -392,7 +381,7 @@ export class WebBook {
    * 上游 suspend fun preciseSearchAwait(bookSource, name, author): Result<Book>。
    *
    * 已落地：过滤条件（name/author 全等 + 命中即停）、取首条 toBook()、未命中抛错（文案逐字）。
-   * 失败来自下游 searchBookAwait（依赖缺失），故本端 путь 现在一定抛错，但分支逻辑与上游一致。
+   * 失败来自下游 searchBookAwait（依赖缺失），故本端这条路径现在一定抛错，但分支逻辑与上游一致。
    * 返回类型投影：上游 Result<Book>，本端失败即抛（调用点只有 getOrNull）。
    */
   static async preciseSearchAwait(bookSource: BookSource, name: string, author: string): Promise<Book> {
@@ -436,20 +425,20 @@ export class WebBook {
 
   /**
    * 上游 help/source/BookSourceExtensions.kt 的 BookSource.getBookType(): Int —— 5 分支映射，无外部依赖。
-   * TODO(依赖缺失): 该扩展方法的产品落点还没建（help/source 目录不存在）；BookSourceType 常量同样就地声明
-   * （见文件上方 SOURCE_TYPE_*）。等 help/source 落地后删掉本方法改 import。
+   * 取值见上游 constant/BookSourceType.kt：0 文本 / 1 音频 / 2 图片 / 3 文件 / 4 视频（其它一律文本）。
+   * TODO(依赖缺失): 该扩展方法的产品落点还没建（产品没有 help/source 目录，也没有 constant/BookSourceType.ets）；
+   * 这里用字面量逐条对应上游分支，等两处落地后删掉本方法改 import。
    */
   private static getBookType(bookSource: BookSource): number {
     switch (bookSource.bookSourceType) {
-      case SOURCE_TYPE_FILE:
+      case 3:
         return BookType.text | BookType.webFile;
-      case SOURCE_TYPE_IMAGE:
+      case 2:
         return BookType.image;
-      case SOURCE_TYPE_AUDIO:
+      case 1:
         return BookType.audio;
-      case SOURCE_TYPE_VIDEO:
+      case 4:
         return BookType.video;
-      case SOURCE_TYPE_DEFAULT:
       default:
         return BookType.text;
     }
