@@ -153,6 +153,10 @@ import { CookieDaoImpl } from '../data/CookieDaoImpl';
 import { HomeDashboardRepository } from '../data/repository/HomeDashboardRepository';
 import { MangaExportRepository } from '../data/repository/manga/MangaExportRepository';
 import { TranslationCacheRepositoryImpl } from '../data/repository/TranslationCacheRepositoryImpl';
+import { PrivateAccessGateway } from '../domain/gateway/PrivateAccessGateway';
+import { PrivateAccessRepository } from '../data/repository/PrivateAccessRepository';
+import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRepositoryImpl';
+import { AiToolRepository } from '../data/repository/AiToolRepository';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -363,6 +367,15 @@ export class AppModule {
   /** 上游 data/repository/TranslationCacheRepositoryImpl.kt 的实现（data/repository/TranslationCacheRepositoryImpl.ets） */
   private static translationCacheRepositoryInstance: TranslationCacheRepositoryImpl | null = null;
 
+  // ── 收口接线 第 7 批（2026-11-30）：私密访问网关 + AI 工具仓储 ─────────────────
+  // 依赖顺序：私密访问宿主（设置仓储已就绪）→ 网关实现（只读宿主内存态）→ AI 工具仓储（8 参全齐）。
+  /** 上游 data/repository/PrivateAccessRepository.kt 的落地（data/repository/PrivateAccessRepository.ets） */
+  private static privateAccessRepositoryInstance: PrivateAccessRepository | null = null;
+  /** 上游 domain/gateway/PrivateAccessGateway.kt 的 isGrantedNow 实现（data/repository/PrivateAccessRepositoryImpl.ets） */
+  private static privateAccessGatewayInstance: PrivateAccessGateway | null = null;
+  /** 上游 data/repository/AiToolRepository.kt 的实现（data/repository/AiToolRepository.ets；8 个构造参数全取自已装配槽位） */
+  private static aiToolRepositoryInstance: AiToolRepository | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -491,6 +504,16 @@ export class AppModule {
       // 按 MangaExportRepository.ets:57 的既有惯例取沙箱内 cacheDir 的子目录——C 类偏差（平台替身），登记由 Lead 做。
       AppModule.translationCacheRepositoryInstance =
         new TranslationCacheRepositoryImpl(AppModule.context.cacheDir + '/translation');
+
+      // 收口接线 第 7 批：私密访问网关 + AI 工具仓储
+      // AiToolRepository 的 8 个构造参数取自已装配槽位：book / chapters / bookmarks / readRecord /
+      // aiArtifact / aiMemoryRepository / bookKnowledgeRepository / privateAccessGateway（第 8 个即本批新接）。
+      AppModule.privateAccessRepositoryInstance = new PrivateAccessRepository(AppModule.settingsRepository);
+      AppModule.privateAccessGatewayInstance =
+        new PrivateAccessRepositoryImpl(AppModule.privateAccessRepository);
+      AppModule.aiToolRepositoryInstance = new AiToolRepository(AppModule.book, AppModule.chapters,
+        AppModule.bookmarks, AppModule.readRecord, AppModule.aiArtifact, AppModule.aiMemoryRepository,
+        AppModule.bookKnowledgeRepository, AppModule.privateAccessGateway);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -1275,6 +1298,29 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.translationCacheRepositoryInstance;
+  }
+
+  // ── 收口接线 第 7 批的读取口：私密访问宿主 / 私密访问网关 / AI 工具仓储 ──────────
+  /** 上游 data/repository/PrivateAccessRepository.kt 的落地；未初始化时明确报错，不返回空实现 */
+  static get privateAccessRepository(): PrivateAccessRepository {
+    if (AppModule.privateAccessRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.privateAccessRepositoryInstance;
+  }
+  /** 上游 domain/gateway/PrivateAccessGateway 的 isGrantedNow 实现（PrivateAccessRepositoryImpl）；未初始化时明确报错 */
+  static get privateAccessGateway(): PrivateAccessGateway {
+    if (AppModule.privateAccessGatewayInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.privateAccessGatewayInstance;
+  }
+  /** 上游 data/repository/AiToolRepository.kt 的实现；未初始化时明确报错，不返回空实现 */
+  static get aiToolRepository(): AiToolRepository {
+    if (AppModule.aiToolRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiToolRepositoryInstance;
   }
 
 

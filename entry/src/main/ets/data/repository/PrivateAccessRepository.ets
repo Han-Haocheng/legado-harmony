@@ -17,7 +17,8 @@ import { SettingsRepository } from '../SettingsRepository';
  *     lock()、onAppBackground()、以及进程内存态的解锁 / 启动门槛 / 按书 / 按组授权集合。
  *
  * 尚未移植、按「不造透传替身」留 TODO 的部分：
- *   - domain/gateway/PrivateAccessGateway（本端 gateway 层只有 BookKnowledgeGateway）→ 暂不 implements
+ *   - domain/gateway/PrivateAccessGateway 的其余成员（isGrantedNow 已由 data/repository/PrivateAccessRepositoryImpl.ets
+ *     实现；state / settings / verifyPassword / revoke 等仍缺）→ 本类暂不 implements
  *   - domain/model/PrivateAccessState、PrivateBiometricStatus、PrivateUnlockTarget（本端 domain/model 无对应文件）
  *   - help/security/PrivatePasswordCipher（盐 / 校验值 / 信封校验）、help/security/BiometricUnlockLauncher（生物识别探测）
  *   - 上游 state / settings 两条 Flow：本端无 Flow，且 gateway 未定，先只提供内存态读取口，接入时按端口形状补
@@ -81,6 +82,29 @@ export class PrivateAccessRepository {
   }
 
   /**
+   * 上游 grantedBookUrlsFlow.value / grantedGroupIdsFlow.value 的同步读口。
+   *
+   * 给同步判定口 data/repository/PrivateAccessRepositoryImpl.ets 用（上游 isGrantedNow 就是
+   * 拿这两个 flow 的当前值构造 PrivateAccessState）；返回数组快照，每次新数组，避免调用方
+   * 改到本类的 Set。只在 EveryTime 频率下有内容，进程内有效。
+   */
+  getGrantedBookUrlsNow(): string[] {
+    const urls: string[] = [];
+    this.grantedBookUrls.forEach((url: string) => {
+      urls.push(url);
+    });
+    return urls;
+  }
+
+  getGrantedGroupIdsNow(): number[] {
+    const ids: number[] = [];
+    this.grantedGroupIds.forEach((id: number) => {
+      ids.push(id);
+    });
+    return ids;
+  }
+
+  /**
    * 上游 lock()：解锁态、启动门槛、两个授权集合全部清空
    * （主动回到锁定态要重新过启动门槛，否则「锁了却还留在应用里」）。
    */
@@ -110,7 +134,7 @@ export class PrivateAccessRepository {
    * TODO(缺 PrivateAccessState / PrivateBiometricStatus / PrivateUnlockTarget)：
    *   verifyPassword(password, target): Boolean —— 校验通过后按 unlockScope 分流：
    *       scope != EveryTime → 进程级解锁；target == null → 只记「过启动门槛」；否则按书 / 按组授权
-   *   isGrantedNow(bookUrl, group): Boolean    —— 由 PrivateAccessState.isTargetGranted 求值
+   *   isGrantedNow(bookUrl, group): Boolean    —— 已落地：data/repository/PrivateAccessRepositoryImpl.ets（读本类内存态 + isTargetGranted）
    *   revoke(target)                            —— 只在 EveryTime 频率下撤销对应授权
    *   state: Flow<PrivateAccessState>           —— 解锁 / 有密码 / 生物状态 / 生物开关 / 授权集合的组合流
    *   settings: Flow<PrivateAccessSettings>     —— 上游由 settingsRepository.getString/getBoolean/getInt 组合而来

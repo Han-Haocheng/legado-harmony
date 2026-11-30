@@ -1,5 +1,6 @@
 import { AiToolCall, AiToolDefinition, AiToolResult } from '../../domain/model/AiModels';
 import { AiToolGateway } from '../../domain/gateway/AiToolGateway';
+import { PrivateAccessGateway } from '../../domain/gateway/PrivateAccessGateway';
 import { AiMemoryGateway } from '../../domain/gateway/AiMemoryGateway';
 import { BookKnowledgeGateway } from '../../domain/gateway/BookKnowledgeGateway';
 import { AiArtifactDao } from '../dao/AiArtifactDao';
@@ -32,16 +33,12 @@ import { nameUuidFromString } from '../../utils/Crypto';
  * 下半（各工具的实现体 + Book/Chapter 映射 + JSON 取值扩展）下一轮补齐，本文件对应方法先抛
  * 「not ported」错误——**不是**假成功，调用即失败可见。
  *
- * TODO(依赖缺口)：网关 `domain/gateway/PrivateAccessGateway` 不存在，本文件就地声明同名接口
- *   （isGrantedNow(bookUrl, groupMask)），等 ci-impl 落文件后改 import。
+ * 网关 PrivateAccessGateway 已落地：声明搬到 domain/gateway/PrivateAccessGateway.ets（实现见
+ *   data/repository/PrivateAccessRepositoryImpl.ets），本文件改为 import，方法签名未改。
  * TODO(依赖缺口，下半要用的)：`BookHelp.getContent`、`ContentProcessor.get`、
  *   `BookChapterDao.getChapterList(bookUrl,start,end)`、`BookChapterDao.search`、
  *   `BookDao.getBook(name, author)` 的按名作者重载、`MD5Utils.md5Encode` 对应的产品方法。
  */
-export interface PrivateAccessGateway {
-  isGrantedNow(bookUrl: string, groupMask: number): boolean;
-}
-
 export class AiToolRepository implements AiToolGateway {
   static readonly TOOL_SEARCH_BOOKS: string = 'search_books';
   static readonly TOOL_GET_BOOK_DETAIL: string = 'get_book_detail';
