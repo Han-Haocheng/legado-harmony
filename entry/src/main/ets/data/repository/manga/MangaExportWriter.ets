@@ -110,7 +110,12 @@ export class MangaExportWriter {
       await MangaExportWriter.writeFolder(pages, tempDir, onProgress);
       // TODO(能力待核实)：zlib.compressFile 对目录的打包语义需在目标设备实测——
       // 是否包含顶层目录名、空目录是否保留。实测后把结论补进文件头的 C 类偏差表。
-      await zlib.compressFile(tempDir, outputPath);
+      // SDK 签名：compressFile(inFile, outFile, options: Options): Promise<void> —— options 必填（3 参），
+      // 不传会报 "Expected 3-4 arguments, but got 2"。等级用上游 Deflater 默认（DEFAULT_COMPRESSION）。
+      const options: zlib.Options = {
+        level: zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION
+      };
+      await zlib.compressFile(tempDir, outputPath, options);
     } finally {
       // 硬要求：临时目录用完必删，失败也要删，不在用户目录留垃圾
       MangaExportWriter.deleteTreeQuietly(tempDir);
