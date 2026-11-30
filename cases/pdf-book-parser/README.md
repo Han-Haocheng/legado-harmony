@@ -78,8 +78,8 @@ entry 产物 sha256 `b77fc2ab9653a4e850ad87bd56c14df7aacf749bf7f23367e94539ae6c7
 ```bash
 node cases/pdf-book-parser/prepare.mjs                     # 校验 5 块 sha256，重建闭包（改块 sha → rc=2）
 $HOME/.local/bin/apk2hap gen-golden --lang jvm \
-  --src /mnt/d/Project/legado-with-MD3/.refs/m1/pdf-book-parser/closure-min \
-  --main /mnt/d/Project/legado-with-MD3/.refs/m1/pdf-book-parser/closure-min/Main.kt \
+  --src refs/m1/pdf-book-parser/closure-min \
+  --main refs/m1/pdf-book-parser/closure-min/Main.kt \
   --manual-extractions cases/pdf-book-parser/manual-extractions.json \
   --out out/case/pdf-book-parser/golden --json
 node cases/pdf-book-parser/freeze.mjs                      # 冻结到 cases/pdf-book-parser/golden.json
