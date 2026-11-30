@@ -6,6 +6,11 @@
  * cryptoFramework 的摘要接口是异步的，而 SpeechIdentity 的调用点都是同步纯函数。
  * 这里是同算法同输出的纯计算实现，不是替身：结果用 Node crypto 对拍过（空串 / "abc" / 长中文串）。
  * 后续若落地同步 SHA-256 平台工具，把 sha256Hex 的实现替换掉即可，签名不变。
+ *
+ * 与 utils/Crypto.sha256 同输出，已对拍：legado / 空串 / abc / a×1000 / 中文+emoji 五组全等，
+ * 且两边都与 Node crypto 的 SHA-256 一致（2026-11-30 实测）。本文件是同步版，专供 domain/model 里的纯函数调用
+ * （SpeechIdentity 的 id 生成是同步 API；utils/Crypto 走 cryptoFramework 的异步摘要路径）。
+ * 两处实现若有一处改动，必须同时重跑这份对拍。
  */
 const K: number[] = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

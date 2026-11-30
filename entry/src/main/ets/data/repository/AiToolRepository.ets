@@ -9,6 +9,20 @@ import { BookmarkDao } from '../dao/BookmarkDao';
 import { ReadRecordDao } from '../dao/ReadRecordDao';
 import { Book } from '../entities/Book';
 import { PrivateBookFacts } from '../entities/PrivateBookFacts';
+import { AiArtifact } from '../entities/AiArtifact';
+import { AiMemory } from '../entities/AiMemory';
+import { BookChapter } from '../entities/BookChapter';
+import { BookCharacterEvent } from '../entities/BookCharacterEvent';
+import { BookCharacterProfile } from '../entities/BookCharacterProfile';
+import { BookCharacterRelation } from '../entities/BookCharacterRelation';
+import { BookKnowledgeEntry } from '../entities/BookKnowledgeEntry';
+import { Bookmark } from '../entities/Bookmark';
+import { BookOutlineNode } from '../entities/BookOutlineNode';
+import { ReadRecord } from '../entities/ReadRecord';
+import { ReadRecordDetail } from '../entities/ReadRecordDetail';
+import { md5Encode } from '../../utils/MD5Utils';
+import { nameUuidFromString } from '../../utils/Crypto';
+
 
 /**
  * AI 工具集（工具注册 / 权限 / 调度）。上游：`app/src/main/java/io/legado/app/data/repository/AiToolRepository.kt`（1247 行）。
@@ -145,136 +159,837 @@ export class AiToolRepository implements AiToolGateway {
     return new AiToolResult(call.id, call.name, content);
   }
 
-  /** 上游 search_books(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 search_books(args) */
   private async searchBooks(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: search_books');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 8), 1, 20);
+    const allBooks: Book[] = await this.bookDao.all();
+    const readable: Book[] = [];
+    for (const book of allBooks) {
+      if (await this.isReadable(book.bookUrl)) readable.push(book);
+    }
+    const lower: string = query.toLowerCase();
+    const matched: Book[] = readable.filter((book: Book) =>
+      query.length === 0
+      || book.name.toLowerCase().indexOf(lower) >= 0
+      || book.author.toLowerCase().indexOf(lower) >= 0
+      || book.originName.toLowerCase().indexOf(lower) >= 0);
+    matched.sort((left: Book, right: Book) => right.durChapterTime - left.durChapterTime);
+    const books: Map<string, Object>[] = [];
+    for (const book of matched.slice(0, limit)) books.push(AiToolRepository.toSummaryMap(book));
+    return AiToolRepository.toJson(AiToolRepository.mapOf([['books', books]]));
   }
 
-  /** 上游 get_book_detail(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_book_detail(args) */
   private async getBookDetail(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_book_detail');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const detail: Map<string, Object> = AiToolRepository.toSummaryMap(book);
+    detail.set('bookUrl', book.bookUrl);
+    detail.set('kind', book.kind ?? '');
+    // TODO(依赖缺口)：上游 book.getDisplayIntro()（BookExtensions）未转写，这里按 customIntro→intro→listIntro 回退
+    detail.set('intro', book.customIntro ?? (book.intro ?? (book.listIntro ?? '')));
+    detail.set('remark', book.remark);
+    detail.set('latestChapterTitle', book.latestChapterTitle);
+    detail.set('lastCheckCount', book.lastCheckCount);
+    detail.set('canUpdate', book.canUpdate);
+    return AiToolRepository.toJson(detail);
   }
 
-  /** 上游 list_book_chapters(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 list_book_chapters(args) */
   private async listBookChapters(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: list_book_chapters');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    const start: number = Math.max(AiToolRepository.argInt(args, 'start', 0), 0);
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 20), 1, 80);
+    let chapters: BookChapter[];
+    if (query.length === 0) {
+      // TODO(依赖缺口)：BookChapterDao 无 getChapterList(bookUrl, start, end)（SQL LIMIT 分页），
+      // 这里取全量后内存切片——行集等价、性能不等价，等 DAO 补分页 SQL 后换掉。
+      const all: BookChapter[] = await this.bookChapterDao.getChapterList(book.bookUrl);
+      chapters = all.slice(start, start + limit);
+    } else {
+      // TODO(依赖缺口)：BookChapterDao 无 search(bookUrl, query)，按口径不用内存过滤冒充 SQL
+      return '{"error":"chapter title search is not ported"}';
+    }
+    const chapterList: Map<string, Object>[] = [];
+    for (const chapter of chapters) {
+      chapterList.push(AiToolRepository.mapOf([
+        ['index', chapter.index],
+        ['title', chapter.title],
+        ['isVolume', chapter.isVolume],
+        ['wordCount', chapter.wordCount ?? ''],
+        ['tag', chapter.tag ?? '']
+      ]));
+    }
+    const payload: Map<string, Object> = AiToolRepository.mapOf([
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['chapters', chapterList]
+    ]);
+    return AiToolRepository.toJson(payload);
   }
 
-  /** 上游 get_chapter_content(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_chapter_content(args)：唯一会吐正文的读工具之一，先过 resolveBook 的私密守卫 */
   private async getChapterContent(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_chapter_content');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    // TODO(依赖缺口)：BookHelp.getContent(book, chapter)（缓存正文读取）与
+    // ContentProcessor.get(book.name, book.origin).getContent(...)（净化/替换）都未转写，
+    // 本工具在两者落地前不返回正文，避免把未净化原文交给模型。
+    return '{"error":"Chapter content is not ported (BookHelp.getContent + ContentProcessor.get)"}';
   }
 
-  /** 上游 get_chapter_window(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_chapter_window(args) */
   private async getChapterWindow(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_chapter_window');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    // TODO(依赖缺口)：同上，缺 BookHelp.getContent + ContentProcessor.get
+    return '{"error":"Chapter window is not ported (BookHelp.getContent + ContentProcessor.get)"}';
   }
 
-  /** 上游 search_chapter_content(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 search_chapter_content(args) */
   private async searchChapterContent(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: search_chapter_content');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    if (query.length === 0) return '{"error":"query is required"}';
+    // TODO(依赖缺口)：同上，缺缓存正文读取与内容处理
+    return '{"error":"Chapter text search is not ported (BookHelp.getContent + ContentProcessor.get)"}';
   }
 
-  /** 上游 search_bookmarks(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 search_bookmarks(args) */
   private async searchBookmarks(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: search_bookmarks');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 10), 1, 30);
+    const bookName: string = (AiToolRepository.argString(args, 'bookName') ?? '').trim();
+    const bookAuthor: string = (AiToolRepository.argString(args, 'bookAuthor') ?? '').trim();
+    const allBookmarks: Bookmark[] = await this.bookmarkDao.queryAll();
+    const lower: string = query.toLowerCase();
+    const filtered: Bookmark[] = [];
+    for (const bookmark of allBookmarks) {
+      // 私密书未获准时连笔记与正文片段都不给
+      if (!(await this.isReadableByName(bookmark.bookName, bookmark.bookAuthor))) continue;
+      if (bookName.length > 0 && bookmark.bookName.toLowerCase() !== bookName.toLowerCase()) continue;
+      if (bookAuthor.length > 0 && bookmark.bookAuthor.toLowerCase() !== bookAuthor.toLowerCase()) continue;
+      if (query.length > 0
+        && bookmark.bookName.toLowerCase().indexOf(lower) < 0
+        && bookmark.bookAuthor.toLowerCase().indexOf(lower) < 0
+        && bookmark.chapterName.toLowerCase().indexOf(lower) < 0
+        && bookmark.content.toLowerCase().indexOf(lower) < 0
+        && bookmark.bookText.toLowerCase().indexOf(lower) < 0) continue;
+      filtered.push(bookmark);
+    }
+    filtered.sort((left: Bookmark, right: Bookmark) => {
+      if (left.bookName !== right.bookName) return left.bookName < right.bookName ? -1 : 1;
+      if (left.chapterIndex !== right.chapterIndex) return left.chapterIndex - right.chapterIndex;
+      return left.chapterPos - right.chapterPos;
+    });
+    const bookmarks: Map<string, Object>[] = [];
+    for (const item of filtered.slice(0, limit)) {
+      bookmarks.push(AiToolRepository.mapOf([
+        ['bookName', item.bookName],
+        ['bookAuthor', item.bookAuthor],
+        ['chapterIndex', item.chapterIndex],
+        ['chapterName', item.chapterName],
+        ['chapterPos', item.chapterPos],
+        ['note', item.content],
+        ['text', item.bookText.substring(0, 500)],
+        ['time', item.time]
+      ]));
+    }
+    return AiToolRepository.toJson(AiToolRepository.mapOf([['bookmarks', bookmarks]]));
   }
 
-  /** 上游 get_reading_stats(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_reading_stats(args) */
   private async getReadingStats(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_reading_stats');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    const date: string = (AiToolRepository.argString(args, 'date') ?? '').trim();
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 10), 1, 30);
+    const lower: string = query.toLowerCase();
+    const allRecords: ReadRecord[] = await this.readRecordDao.all();
+    const recordsFiltered: ReadRecord[] = [];
+    for (const record of allRecords) {
+      if (!(await this.isReadableByName(record.bookName, record.bookAuthor))) continue;
+      if (query.length > 0
+        && record.bookName.toLowerCase().indexOf(lower) < 0
+        && record.bookAuthor.toLowerCase().indexOf(lower) < 0) continue;
+      recordsFiltered.push(record);
+    }
+    recordsFiltered.sort((left: ReadRecord, right: ReadRecord) => right.lastRead - left.lastRead);
+    const records: Map<string, Object>[] = [];
+    for (const record of recordsFiltered.slice(0, limit)) {
+      records.push(AiToolRepository.mapOf([
+        ['bookName', record.bookName],
+        ['bookAuthor', record.bookAuthor],
+        ['readTimeMillis', record.readTime],
+        ['lastReadTime', record.lastRead]
+      ]));
+    }
+    const allDetails: ReadRecordDetail[] = await this.readRecordDao.allDetail();
+    const detailsFiltered: ReadRecordDetail[] = allDetails.filter((detail: ReadRecordDetail) =>
+      (date.length === 0 || detail.date === date)
+      && (query.length === 0
+        || detail.bookName.toLowerCase().indexOf(lower) >= 0
+        || detail.bookAuthor.toLowerCase().indexOf(lower) >= 0));
+    detailsFiltered.sort((left: ReadRecordDetail, right: ReadRecordDetail) => {
+      if (left.date !== right.date) return left.date < right.date ? 1 : -1;
+      return right.lastReadTime - left.lastReadTime;
+    });
+    const dailyDetails: Map<string, Object>[] = [];
+    for (const detail of detailsFiltered.slice(0, limit)) {
+      dailyDetails.push(AiToolRepository.mapOf([
+        ['date', detail.date],
+        ['bookName', detail.bookName],
+        ['bookAuthor', detail.bookAuthor],
+        ['readTimeMillis', detail.readTime],
+        ['readWords', detail.readWords],
+        ['firstReadTime', detail.firstReadTime],
+        ['lastReadTime', detail.lastReadTime]
+      ]));
+    }
+    let totalReadTime: number = 0;
+    for (const record of allRecords) totalReadTime += record.readTime;
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['totalReadTimeMillis', totalReadTime],
+      ['recentRecords', records],
+      ['dailyDetails', dailyDetails]
+    ]));
   }
 
-  /** 上游 get_ai_artifacts(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_ai_artifacts(args) */
   private async getAiArtifacts(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_ai_artifacts');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    const taskType: string = (AiToolRepository.argString(args, 'taskType') ?? '').trim();
+    const chapterIndexRaw: string | null = AiToolRepository.argString(args, 'chapterIndex');
+    const chapterIndex: number | null = chapterIndexRaw === null ? null : AiToolRepository.toIntOrNull(chapterIndexRaw);
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 8), 1, 30);
+    // TODO(依赖缺口)：产品 AiArtifactDao.queryArtifacts 的 bookUrl/taskType/chapterIndex 都是必填非空，
+    // 上游允许把三者当可选过滤条件；这里对 null 传空串/-1，**查询语义可能不等价**，等 DAO 补可选过滤面。
+    const artifacts: AiArtifact[] = await this.aiArtifactDao.queryArtifacts(
+      book !== null ? book.bookUrl : '',
+      taskType,
+      chapterIndex === null ? -1 : chapterIndex,
+      limit);
+    const list: Map<string, Object>[] = [];
+    for (const artifact of artifacts) {
+      const output: string = artifact.output ?? '';
+      list.push(AiToolRepository.mapOf([
+        ['id', artifact.id],
+        ['bookUrl', artifact.bookUrl],
+        ['chapterIndex', artifact.chapterIndex === null ? -1 : artifact.chapterIndex],
+        ['taskType', artifact.taskType],
+        ['status', artifact.status],
+        ['modelProfileId', artifact.modelProfileId],
+        ['updatedAt', artifact.updatedAt],
+        ['output', output.substring(0, 4000)],
+        ['errorMessage', artifact.errorMessage ?? ''],
+        ['truncated', output.length > 4000]
+      ]));
+    }
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['book', book !== null ? AiToolRepository.toIdentityMap(book) : null],
+      ['artifacts', list]
+    ]));
   }
 
-  /** 上游 search_book_characters(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 search_book_characters(args) */
   private async searchBookCharacters(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: search_book_characters');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 8), 1, 30);
+    const profiles: BookCharacterProfile[] =
+      await this.bookKnowledgeGateway.searchCharacterProfiles(book.bookUrl, query, limit);
+    const characters: Map<string, Object>[] = [];
+    for (const profile of profiles) characters.push(AiToolRepository.profileToMap(profile));
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['query', query],
+      ['characters', characters]
+    ]));
   }
 
-  /** 上游 get_character_profile(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_character_profile(args) */
   private async getCharacterProfile(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_character_profile');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const idOrName: string | null = AiToolRepository.argString(args, 'characterId')
+      ?? AiToolRepository.argString(args, 'characterName');
+    if (idOrName === null) return '{"error":"characterId or characterName is required"}';
+    const profile: BookCharacterProfile | null =
+      await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, idOrName.trim());
+    if (profile === null) return '{"error":"Character not found"}';
+    const maxRaw: string | null = AiToolRepository.argString(args, 'maxChapterIndex')
+      ?? AiToolRepository.argString(args, 'chapterIndex');
+    const maxChapterIndex: number | null = maxRaw === null ? null : AiToolRepository.toIntOrNull(maxRaw);
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 20), 1, 60);
+    const events: BookCharacterEvent[] = await this.bookKnowledgeGateway.getCharacterEvents(
+      book.bookUrl, profile.id, maxChapterIndex, limit);
+    const relations: BookCharacterRelation[] = await this.bookKnowledgeGateway.getCharacterRelations(
+      book.bookUrl, profile.id, limit);
+    const eventMaps: Map<string, Object>[] = [];
+    for (const event of events) eventMaps.push(AiToolRepository.eventToMap(event));
+    const relationMaps: Map<string, Object>[] = [];
+    for (const relation of relations) relationMaps.push(AiToolRepository.relationToMap(relation));
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['character', AiToolRepository.profileToMap(profile)],
+      ['maxChapterIndex', maxChapterIndex === null ? -1 : maxChapterIndex],
+      ['events', eventMaps],
+      ['relations', relationMaps]
+    ]));
   }
 
-  /** 上游 search_book_knowledge(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 search_book_knowledge(args) */
   private async searchBookKnowledge(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: search_book_knowledge');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const query: string = (AiToolRepository.argString(args, 'query') ?? '').trim();
+    const typeRaw: string = (AiToolRepository.argString(args, 'type') ?? '').trim();
+    const type: string | null = typeRaw.length > 0 ? typeRaw : null;
+    const chapterRaw: string | null = AiToolRepository.argString(args, 'chapterIndex');
+    const chapterIndex: number | null = chapterRaw === null ? null : AiToolRepository.toIntOrNull(chapterRaw);
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 12), 1, 50);
+    const entries: BookKnowledgeEntry[] = await this.bookKnowledgeGateway.searchKnowledgeEntries(
+      book.bookUrl, query, type, chapterIndex, limit);
+    const list: Map<string, Object>[] = [];
+    for (const entry of entries) list.push(AiToolRepository.entryToMap(entry));
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['query', query],
+      ['type', type === null ? '' : type],
+      ['chapterIndex', chapterIndex === null ? -1 : chapterIndex],
+      ['entries', list]
+    ]));
   }
 
-  /** 上游 get_book_outline(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 get_book_outline(args) */
   private async getBookOutline(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: get_book_outline');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const chapterRaw: string | null = AiToolRepository.argString(args, 'chapterIndex');
+    const chapterIndex: number | null = chapterRaw === null ? null : AiToolRepository.toIntOrNull(chapterRaw);
+    const nodeTypeRaw: string = (AiToolRepository.argString(args, 'nodeType') ?? '').trim();
+    const nodeType: string | null = nodeTypeRaw.length > 0 ? nodeTypeRaw : null;
+    const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 20), 1, 80);
+    const nodes: BookOutlineNode[] = await this.bookKnowledgeGateway.getOutlineNodes(
+      book.bookUrl, chapterIndex, nodeType, limit);
+    const list: Map<string, Object>[] = [];
+    for (const node of nodes) list.push(AiToolRepository.outlineToMap(node));
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['chapterIndex', chapterIndex === null ? -1 : chapterIndex],
+      ['nodeType', nodeType === null ? '' : nodeType],
+      ['outline', list]
+    ]));
   }
 
-  /** 上游 save_ai_artifact(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_ai_artifact(args) */
   private async saveAiArtifact(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_ai_artifact');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const output: string = (AiToolRepository.argString(args, 'output') ?? '').trim();
+    if (output.length === 0) return '{"error":"output is required"}';
+    const taskTypeRaw: string = (AiToolRepository.argString(args, 'taskType') ?? '').trim();
+    const taskType: string = taskTypeRaw.length > 0 ? taskTypeRaw : 'ai_note';
+    const chapterRaw: string | null = AiToolRepository.argString(args, 'chapterIndex');
+    const chapterIndex: number | null = chapterRaw === null ? null : AiToolRepository.toIntOrNull(chapterRaw);
+    const now: number = Date.now();
+    const contentHash: string = md5Encode(output);
+    const promptHash: string = md5Encode('tool:' + AiToolRepository.TOOL_SAVE_AI_ARTIFACT + ':' + taskType);
+    const artifact = new AiArtifact();
+    artifact.id = 'tool_' + book.bookUrl + '_' + (chapterIndex === null ? 'book' : chapterIndex.toString())
+      + '_' + taskType + '_' + contentHash;
+    artifact.taskType = taskType;
+    artifact.bookUrl = book.bookUrl;
+    artifact.chapterIndex = chapterIndex;
+    artifact.contentHash = contentHash;
+    artifact.promptHash = promptHash;
+    artifact.modelProfileId = 'tool';
+    artifact.status = AiArtifact.STATUS_SUCCESS;
+    artifact.output = output;
+    artifact.createdAt = now;
+    artifact.updatedAt = now;
+    await this.aiArtifactDao.upsert(artifact);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true],
+      ['artifactId', artifact.id],
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['taskType', taskType],
+      ['chapterIndex', chapterIndex === null ? -1 : chapterIndex],
+      ['updatedAt', now]
+    ]));
   }
 
-  /** 上游 save_book_character_profile(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_book_character_profile(args) */
   private async saveBookCharacterProfile(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_book_character_profile');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const name: string = (AiToolRepository.argString(args, 'name') ?? '').trim();
+    if (name.length === 0) return '{"error":"name is required"}';
+    const now: number = Date.now();
+    const existing: BookCharacterProfile | null =
+      await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, name);
+    const idArg: string = (AiToolRepository.argString(args, 'id') ?? '').trim();
+    const profile = new BookCharacterProfile();
+    profile.id = idArg.length > 0
+      ? idArg
+      : (existing !== null ? existing.id : 'character_' + md5Encode(book.bookUrl + ':' + name));
+    profile.bookUrl = book.bookUrl;
+    profile.name = name;
+    profile.aliasesJson = AiToolRepository.argString(args, 'aliasesJson')
+      ?? (existing !== null ? existing.aliasesJson : '[]');
+    profile.avatarUri = AiToolRepository.argString(args, 'avatarUri')
+      ?? (existing !== null ? existing.avatarUri : null);
+    profile.tagsJson = AiToolRepository.argString(args, 'tagsJson')
+      ?? (existing !== null ? existing.tagsJson : '[]');
+    profile.role = AiToolRepository.argString(args, 'role')
+      ?? (existing !== null ? existing.role : '');
+    profile.voiceGender = AiToolRepository.argString(args, 'voiceGender')
+      ?? (existing !== null ? existing.voiceGender : BookCharacterProfile.VOICE_GENDER_UNKNOWN);
+    profile.voiceAgeBand = AiToolRepository.argString(args, 'voiceAgeBand')
+      ?? (existing !== null ? existing.voiceAgeBand : BookCharacterProfile.VOICE_AGE_UNKNOWN);
+    profile.personality = AiToolRepository.argString(args, 'personality')
+      ?? (existing !== null ? existing.personality : '');
+    profile.summary = AiToolRepository.argString(args, 'summary')
+      ?? (existing !== null ? existing.summary : '');
+    profile.status = existing !== null ? existing.status : BookCharacterProfile.STATUS_ACTIVE;
+    profile.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    profile.confidence = AiToolRepository.argFloat(args, 'confidence', existing !== null ? existing.confidence : 0.8);
+    profile.createdAt = existing !== null ? existing.createdAt : now;
+    profile.updatedAt = now;
+    await this.bookKnowledgeGateway.upsertCharacterProfile(profile);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true],
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['character', AiToolRepository.profileToMap(profile)]
+    ]));
   }
 
-  /** 上游 save_book_character_event(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_book_character_event(args) */
   private async saveBookCharacterEvent(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_book_character_event');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const character: BookCharacterProfile | null = await this.resolveCharacterForKnowledgeTool(book, args);
+    if (character === null) return '{"error":"Character not found"}';
+    const content: string = (AiToolRepository.argString(args, 'content') ?? '').trim();
+    if (content.length === 0) return '{"error":"content is required"}';
+    const now: number = Date.now();
+    const idArg: string = (AiToolRepository.argString(args, 'id') ?? '').trim();
+    const event = new BookCharacterEvent();
+    // 上游 Uuid.random().toString()；本端用名称哈希承载随机种子（形状一致，非 v4）
+    event.id = idArg.length > 0 ? idArg : AiToolRepository.randomId();
+    event.bookUrl = book.bookUrl;
+    event.characterId = character.id;
+    event.chapterIndex = AiToolRepository.toIntOrNullArg(args, 'chapterIndex');
+    event.chapterTitle = AiToolRepository.argString(args, 'chapterTitle') ?? '';
+    event.eventTimeText = AiToolRepository.argString(args, 'eventTimeText') ?? '';
+    event.content = content;
+    event.importance = AiToolRepository.argInt(args, 'importance', 0);
+    event.sourceTextHash = AiToolRepository.argString(args, 'sourceTextHash');
+    event.evidenceJson = AiToolRepository.argString(args, 'evidenceJson') ?? '[]';
+    event.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    event.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
+    event.createdAt = now;
+    event.updatedAt = now;
+    await this.bookKnowledgeGateway.upsertCharacterEvent(event);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true],
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['event', AiToolRepository.eventToMap(event)]
+    ]));
   }
 
-  /** 上游 save_book_character_relation(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_book_character_relation(args) */
   private async saveBookCharacterRelation(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_book_character_relation');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const fromId: string | null = AiToolRepository.argString(args, 'fromCharacterId');
+    let from: BookCharacterProfile | null = null;
+    if (fromId !== null) from = await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, fromId);
+    if (from === null) {
+      const fromName: string | null = AiToolRepository.argString(args, 'fromCharacterName');
+      if (fromName !== null) from = await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, fromName);
+    }
+    if (from === null) return '{"error":"fromCharacterId or fromCharacterName is required"}';
+    const toId: string | null = AiToolRepository.argString(args, 'toCharacterId');
+    let to: BookCharacterProfile | null = null;
+    if (toId !== null) to = await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, toId);
+    if (to === null) {
+      const name: string | null = AiToolRepository.argString(args, 'toCharacterName');
+      if (name !== null) to = await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, name);
+    }
+    if (to === null) return '{"error":"toCharacterId or toCharacterName is required"}';
+    const relationType: string = (AiToolRepository.argString(args, 'relationType') ?? '').trim();
+    if (relationType.length === 0) return '{"error":"relationType is required"}';
+    const now: number = Date.now();
+    const idArg: string = (AiToolRepository.argString(args, 'id') ?? '').trim();
+    const relation = new BookCharacterRelation();
+    relation.id = idArg.length > 0
+      ? idArg : 'relation_' + md5Encode(book.bookUrl + ':' + from.id + ':' + to.id);
+    relation.bookUrl = book.bookUrl;
+    relation.fromCharacterId = from.id;
+    relation.toCharacterId = to.id;
+    relation.relationType = relationType;
+    relation.summary = AiToolRepository.argString(args, 'summary') ?? '';
+    relation.attitude = AiToolRepository.argString(args, 'attitude') ?? '';
+    relation.evidenceJson = AiToolRepository.argString(args, 'evidenceJson') ?? '[]';
+    relation.chapterIndex = AiToolRepository.toIntOrNullArg(args, 'chapterIndex');
+    relation.status = AiToolRepository.argInt(args, 'status', BookCharacterProfile.STATUS_ACTIVE);
+    relation.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    relation.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
+    relation.createdAt = now;
+    relation.updatedAt = now;
+    await this.bookKnowledgeGateway.upsertCharacterRelation(relation);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true],
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['relation', AiToolRepository.relationToMap(relation)]
+    ]));
   }
 
-  /** 上游 save_book_knowledge_entry(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_book_knowledge_entry(args) */
   private async saveBookKnowledgeEntry(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_book_knowledge_entry');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const type: string = (AiToolRepository.argString(args, 'type') ?? '').trim();
+    const title: string = (AiToolRepository.argString(args, 'title') ?? '').trim();
+    const content: string = (AiToolRepository.argString(args, 'content') ?? '').trim();
+    if (type.length === 0) return '{"error":"type is required"}';
+    if (title.length === 0) return '{"error":"title is required"}';
+    if (content.length === 0) return '{"error":"content is required"}';
+    const now: number = Date.now();
+    const idArg: string = (AiToolRepository.argString(args, 'id') ?? '').trim();
+    const entry = new BookKnowledgeEntry();
+    entry.id = idArg.length > 0 ? idArg : AiToolRepository.randomId();
+    entry.bookUrl = book.bookUrl;
+    entry.type = type;
+    entry.title = title;
+    entry.keywordsJson = AiToolRepository.argString(args, 'keywordsJson') ?? '[]';
+    entry.content = content;
+    entry.scopeStartChapter = AiToolRepository.toIntOrNullArg(args, 'scopeStartChapter');
+    entry.scopeEndChapter = AiToolRepository.toIntOrNullArg(args, 'scopeEndChapter');
+    entry.priority = AiToolRepository.argInt(args, 'priority', 0);
+    entry.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    entry.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
+    entry.evidenceJson = AiToolRepository.argString(args, 'evidenceJson') ?? '[]';
+    entry.createdAt = now;
+    entry.updatedAt = now;
+    await this.bookKnowledgeGateway.upsertKnowledgeEntry(entry);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true],
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['entry', AiToolRepository.entryToMap(entry)]
+    ]));
   }
 
-  /** 上游 save_book_outline_node(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_book_outline_node(args) */
   private async saveBookOutlineNode(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_book_outline_node');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const book: Book | null = await this.resolveBook(args);
+    if (book === null) return '{"error":"Book not found"}';
+    const nodeType: string = (AiToolRepository.argString(args, 'nodeType') ?? '').trim();
+    const title: string = (AiToolRepository.argString(args, 'title') ?? '').trim();
+    const summary: string = (AiToolRepository.argString(args, 'summary') ?? '').trim();
+    if (nodeType.length === 0) return '{"error":"nodeType is required"}';
+    if (title.length === 0) return '{"error":"title is required"}';
+    if (summary.length === 0) return '{"error":"summary is required"}';
+    const now: number = Date.now();
+    const idArg: string = (AiToolRepository.argString(args, 'id') ?? '').trim();
+    const parentArg: string = (AiToolRepository.argString(args, 'parentId') ?? '').trim();
+    const node = new BookOutlineNode();
+    node.id = idArg.length > 0 ? idArg : AiToolRepository.randomId();
+    node.bookUrl = book.bookUrl;
+    node.parentId = parentArg.length > 0 ? parentArg : null;
+    node.nodeType = nodeType;
+    node.title = title;
+    node.summary = summary;
+    node.startChapterIndex = AiToolRepository.toIntOrNullArg(args, 'startChapterIndex');
+    node.endChapterIndex = AiToolRepository.toIntOrNullArg(args, 'endChapterIndex');
+    node.order = AiToolRepository.argInt(args, 'order', 0);
+    node.source = AiToolRepository.argString(args, 'source') ?? BookCharacterProfile.SOURCE_AI;
+    node.confidence = AiToolRepository.argFloat(args, 'confidence', 0.8);
+    node.createdAt = now;
+    node.updatedAt = now;
+    await this.bookKnowledgeGateway.upsertOutlineNode(node);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true],
+      ['book', AiToolRepository.toIdentityMap(book)],
+      ['outlineNode', AiToolRepository.outlineToMap(node)]
+    ]));
   }
 
-  /** 上游 save_memory(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 save_memory(args) */
   private async saveMemory(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: save_memory');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const key: string = (AiToolRepository.argString(args, 'key') ?? '').trim();
+    if (key.length === 0) return '{"error":"key is required"}';
+    const value: string = (AiToolRepository.argString(args, 'value') ?? '').trim();
+    if (value.length === 0) return '{"error":"value is required"}';
+    const conversationId: string = (AiToolRepository.argString(args, 'conversationId') ?? '').trim();
+    const memory = new AiMemory();
+    memory.conversationId = conversationId;
+    memory.key = key;
+    memory.value = value;
+    await this.aiMemoryGateway.upsert(memory);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([
+      ['saved', true], ['key', key],
+      ['scope', conversationId.length === 0 ? 'global' : 'conversation']
+    ]));
   }
 
-  /** 上游 recall_memory(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 recall_memory(args) */
   private async recallMemory(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: recall_memory');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const conversationId: string = (AiToolRepository.argString(args, 'conversationId') ?? '').trim();
+    const memories: AiMemory[] = await this.aiMemoryGateway.getForPrompt(conversationId);
+    const list: Map<string, Object>[] = [];
+    for (const memory of memories) {
+      list.push(AiToolRepository.mapOf([
+        ['key', memory.key], ['value', memory.value],
+        ['scope', memory.conversationId.length === 0 ? 'global' : 'conversation']
+      ]));
+    }
+    return AiToolRepository.toJson(AiToolRepository.mapOf([['memories', list]]));
   }
 
-  /** 上游 delete_memory(args: JsonObject) —— 实现体见下半交付 */
+  /** 上游 delete_memory(args) */
   private async deleteMemory(argsJson: string): Promise<string> {
-    // TODO(下半交付)：工具实现体
-    throw new Error('AiToolRepository: tool not ported: delete_memory');
+    const args: Record<string, Object> = AiToolRepository.parseArgs(argsJson);
+    const key: string = (AiToolRepository.argString(args, 'key') ?? '').trim();
+    if (key.length === 0) return '{"error":"key is required"}';
+    const conversationId: string = (AiToolRepository.argString(args, 'conversationId') ?? '').trim();
+    await this.aiMemoryGateway.delete(conversationId, key);
+    return AiToolRepository.toJson(AiToolRepository.mapOf([['deleted', true], ['key', key]]));
+  }
+
+  /**
+   * 唯一能吐正文的入口：解析出来的书必须仍然可读，否则一律按"找不到"处理。
+   * 这道守卫必须在解析处而不是各工具里——工具十来处，漏一个就漏一次正文。
+   */
+  private async resolveBook(args: Record<string, Object>): Promise<Book | null> {
+    const book: Book | null = await this.resolveBookIgnoringPrivacy(args);
+    if (book === null) return null;
+    return (await this.isReadable(book.bookUrl)) ? book : null;
+  }
+
+  private async resolveBookIgnoringPrivacy(args: Record<string, Object>): Promise<Book | null> {
+    const url: string = (AiToolRepository.argString(args, 'bookUrl') ?? '').trim();
+    if (url.length > 0) {
+      const byUrl: Book | null = await this.bookDao.getBook(url);
+      if (byUrl !== null) return byUrl;
+    }
+    const name: string = (AiToolRepository.argString(args, 'bookName') ?? '').trim();
+    const author: string = (AiToolRepository.argString(args, 'bookAuthor') ?? '').trim();
+    if (name.length > 0 && author.length > 0) {
+      // TODO(依赖缺口)：BookDao 无 getBook(name, author) 重载；就地用 findByName(names[]) 反查后按作者过滤
+      const candidates: Book[] = await this.bookDao.findByName([name]);
+      for (const candidate of candidates) {
+        if (candidate.author === author) return candidate;
+      }
+    }
+    if (name.length > 0) {
+      // TODO(依赖缺口)：BookDao.findByName 上游返回 List 并按最近阅读排序，本端无排序契约，取首个匹配
+      const candidates: Book[] = await this.bookDao.findByName([name]);
+      if (candidates.length > 0) return candidates[0];
+    }
+    return await this.bookDao.lastReadBook();
+  }
+
+  /** 上游 resolveCharacterForKnowledgeTool */
+  private async resolveCharacterForKnowledgeTool(book: Book,
+                                                 args: Record<string, Object>): Promise<BookCharacterProfile | null> {
+    const id: string = (AiToolRepository.argString(args, 'characterId') ?? '').trim();
+    if (id.length > 0) {
+      const profile: BookCharacterProfile | null =
+        await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, id);
+      if (profile !== null) return profile;
+    }
+    const name: string = (AiToolRepository.argString(args, 'characterName') ?? '').trim();
+    if (name.length > 0) {
+      return await this.bookKnowledgeGateway.getCharacterProfile(book.bookUrl, name);
+    }
+    return null;
+  }
+
+  private static toIdentityMap(book: Book): Map<string, Object> {
+    return AiToolRepository.mapOf([
+      ['bookUrl', book.bookUrl], ['name', book.name], ['author', book.author]
+    ]);
+  }
+
+  private static toSummaryMap(book: Book): Map<string, Object> {
+    const map: Map<string, Object> = AiToolRepository.toIdentityMap(book);
+    map.set('originName', book.originName);
+    map.set('currentChapterIndex', book.durChapterIndex);
+    map.set('currentChapterTitle', book.durChapterTitle);
+    map.set('totalChapterNum', book.totalChapterNum);
+    map.set('wordCount', book.wordCount);
+    map.set('lastReadTime', book.durChapterTime);
+    return map;
+  }
+
+  private static profileToMap(profile: BookCharacterProfile): Map<string, Object> {
+    return AiToolRepository.mapOf([
+      ['id', profile.id], ['bookUrl', profile.bookUrl], ['name', profile.name],
+      ['aliasesJson', profile.aliasesJson], ['avatarUri', profile.avatarUri ?? ''],
+      ['tagsJson', profile.tagsJson], ['role', profile.role],
+      ['voiceGender', profile.voiceGender], ['voiceAgeBand', profile.voiceAgeBand],
+      ['personality', profile.personality], ['summary', profile.summary],
+      ['status', profile.status], ['source', profile.source],
+      ['confidence', profile.confidence], ['updatedAt', profile.updatedAt]
+    ]);
+  }
+
+  private static eventToMap(event: BookCharacterEvent): Map<string, Object> {
+    return AiToolRepository.mapOf([
+      ['id', event.id], ['characterId', event.characterId],
+      ['chapterIndex', event.chapterIndex === null ? -1 : event.chapterIndex],
+      ['chapterTitle', event.chapterTitle], ['eventTimeText', event.eventTimeText],
+      ['content', event.content], ['importance', event.importance],
+      ['sourceTextHash', event.sourceTextHash ?? ''], ['evidenceJson', event.evidenceJson],
+      ['source', event.source], ['confidence', event.confidence], ['updatedAt', event.updatedAt]
+    ]);
+  }
+
+  private static relationToMap(relation: BookCharacterRelation): Map<string, Object> {
+    return AiToolRepository.mapOf([
+      ['id', relation.id], ['fromCharacterId', relation.fromCharacterId],
+      ['toCharacterId', relation.toCharacterId], ['relationType', relation.relationType],
+      ['summary', relation.summary], ['attitude', relation.attitude],
+      ['evidenceJson', relation.evidenceJson],
+      ['chapterIndex', relation.chapterIndex === null ? -1 : relation.chapterIndex],
+      ['status', relation.status], ['source', relation.source],
+      ['confidence', relation.confidence], ['updatedAt', relation.updatedAt]
+    ]);
+  }
+
+  private static entryToMap(entry: BookKnowledgeEntry): Map<string, Object> {
+    return AiToolRepository.mapOf([
+      ['id', entry.id], ['type', entry.type], ['title', entry.title],
+      ['keywordsJson', entry.keywordsJson], ['content', entry.content],
+      ['scopeStartChapter', entry.scopeStartChapter === null ? -1 : entry.scopeStartChapter],
+      ['scopeEndChapter', entry.scopeEndChapter === null ? -1 : entry.scopeEndChapter],
+      ['priority', entry.priority], ['source', entry.source],
+      ['confidence', entry.confidence], ['evidenceJson', entry.evidenceJson],
+      ['updatedAt', entry.updatedAt]
+    ]);
+  }
+
+  private static outlineToMap(node: BookOutlineNode): Map<string, Object> {
+    return AiToolRepository.mapOf([
+      ['id', node.id], ['parentId', node.parentId ?? ''],
+      ['nodeType', node.nodeType], ['title', node.title], ['summary', node.summary],
+      ['startChapterIndex', node.startChapterIndex === null ? -1 : node.startChapterIndex],
+      ['endChapterIndex', node.endChapterIndex === null ? -1 : node.endChapterIndex],
+      ['order', node.order], ['source', node.source],
+      ['confidence', node.confidence], ['updatedAt', node.updatedAt]
+    ]);
+  }
+
+  private static mapOf(entries: Array<[string, Object]>): Map<string, Object> {
+    const map: Map<string, Object> = new Map<string, Object>();
+    for (const entry of entries) map.set(entry[0], entry[1]);
+    return map;
+  }
+
+  private static parseArgs(argsJson: string): Record<string, Object> {
+    try {
+      return JSON.parse(argsJson) as Record<string, Object>;
+    } catch (error) {
+      return {};
+    }
+  }
+
+  private static argString(args: Record<string, Object>, name: string): string | null {
+    const value: Object | undefined = args[name];
+    if (value === undefined || value === null) return null;
+    return typeof value === 'string' ? value : null;
+  }
+
+  private static argInt(args: Record<string, Object>, name: string, defaultValue: number): number {
+    const value: Object | undefined = args[name];
+    if (typeof value === 'number') return Math.trunc(value);
+    if (typeof value === 'string') {
+      const parsed: number = parseInt(value, 10);
+      return isNaN(parsed) ? defaultValue : parsed;
+    }
+    return defaultValue;
+  }
+
+  private static argFloat(args: Record<string, Object>, name: string, defaultValue: number): number {
+    const value: Object | undefined = args[name];
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') {
+      const parsed: number = parseFloat(value);
+      return isNaN(parsed) ? defaultValue : parsed;
+    }
+    return defaultValue;
+  }
+
+  private static toIntOrNull(text: string): number | null {
+    const parsed: number = parseInt(text, 10);
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  private static toIntOrNullArg(args: Record<string, Object>, name: string): number | null {
+    const text: string | null = AiToolRepository.argString(args, name);
+    if (text === null) {
+      const value: Object | undefined = args[name];
+      return typeof value === 'number' ? Math.trunc(value) : null;
+    }
+    return AiToolRepository.toIntOrNull(text);
+  }
+
+  private static clamp(value: number, min: number, max: number): number {
+    if (value < min) return min;
+    if (value > max) return max;
+    return value;
+  }
+
+  /** 上游 Uuid.random().toString() 的本端承载（形状一致，随机种子走名称哈希） */
+  private static randomId(): string {
+    return nameUuidFromString(Date.now().toString() + ':' + Math.random().toString());
+  }
+
+  /** GSON.toJson(Map) 的等价：先把 Map 递归转普通对象再 stringify */
+  private static toJson(value: Object): string {
+    return JSON.stringify(AiToolRepository.toPlain(value));
+  }
+
+  private static toPlain(value: Object): Object {
+    if (value instanceof Map) {
+      const record: Record<string, Object> = {};
+      (value as Map<string, Object>).forEach((item: Object, key: string) => {
+        record[key] = AiToolRepository.toPlain(item);
+      });
+      return record;
+    }
+    if (Array.isArray(value)) {
+      const list: Object[] = [];
+      for (const item of value as Object[]) list.push(AiToolRepository.toPlain(item));
+      return list;
+    }
+    return value;
   }
 
   /** 上游 AiToolDefinition 列表：22 个工具，顺序与上游一致 */
