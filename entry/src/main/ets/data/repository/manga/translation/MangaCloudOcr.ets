@@ -16,9 +16,10 @@
  *  | 图片缩放 + JPEG 压缩 + Base64          | 像素                                       | 只留签名 + 依赖清单（MangaCloudOcrPixelEncoder） |
  *  | baiduOcrRequest / tencentOcrRequest   | 请求构造面                                 | 不在此文件：调用 Protocol 的 MangaCloudOcrRequestBuilders（那边 TODO） |
  *
- * TODO 共 2 处：
+ * TODO 共 3 个站点 / 2 类（下面 2 条 + 像素编码类里的 1 处方法级标记）：
  *  ① TODO(像素层) MangaCloudOcrPixelEncoder.encode —— 缩放 + 质量序列 + Base64，依赖清单写在类注释里；
- *  ② TODO(依赖 MangaCloudOcrProtocol) detect 的 BAIDU/TENCENT 分支 —— 直接调那边的请求构建器，不自建第二份。
+ *  ② TODO(依赖 MangaCloudOcrProtocol) detect 的 BAIDU / TENCENT 两个分支 —— 同一依赖的两处调用点，
+ *     直接调那边的请求构建器，不自建第二份。
  *
  * 静默数值差异（不报错只算错，审计先看这里）：
  *  1. 缩放比是 Float 运算：minOf(1f, 4096f / maxOf(w, h), sqrt(4_194_304f / (w.toLong() * h)))；
@@ -354,10 +355,12 @@ export interface MangaCloudOcrImageEncoder {
 export class MangaCloudOcrPixelEncoder implements MangaCloudOcrImageEncoder {
   /**
    * TODO(像素层): 缩放 + JPEG 质量序列 + Base64 需要下列能力，均属 @kit.ImageKit 尚未在本目录落地的通道：
-   *  ① Bitmap.createScaledBitmap(src, w, h, true) 的等价物（PixelMap 缩放 + 滤波）：image.createImageSource
-   *     的 createPixelMap(options.desiredSize) 或 PixelMap.scaleSync(x, y)，两者的滤波语义与上游不同，需实测；
+   *  ① Bitmap.createScaledBitmap(src, w, h, true) 的等价物（PixelMap 缩放 + 滤波）：逐像素读写已可用
+   *     domain/reader/MangaPixelBuffer.ets（mangaPixelBufferFromPixelMap / mangaPixelBufferToPixelMap /
+   *     mangaPixelBufferGetPixels / mangaPixelBufferSetPixels），但**滤波缩放本身仍要自己写**
+   *     （createImageSource 的 desiredSize 或 scaleSync 的滤波语义与上游不同，需实测）；
    *  ② Bitmap.compress(JPEG, quality) 的等价物：ImagePacker.packToData（packing('image/jpeg', { quality })），
-   *     质量参数口径需实测；
+   *     质量参数口径需实测 —— 这一项 MangaPixelBuffer 没有覆盖；
    *  ③ 尺寸来自 getImageInfo()（异步），缩放比由本文件 mangaCloudOcrScaleRatio / mangaCloudOcrScaledDimension
    *     提供，落地时直接调用，不要重写算术；
    *  ④ Base64.encodeToString(bytes, NO_WRAP)：@kit.ArkTS util.Base64Helper.encodeToStringSync

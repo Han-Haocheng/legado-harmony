@@ -46,7 +46,7 @@
  *    这里用可选参数 + 构造体内解析表达同样语义。
  *  - Canvas / Paint / BitmapFactory 无对应物（见 edit 的 TODO 依赖清单）。
  *
- * TODO 共 1 处：edit（像素 + 编解码通道），依赖清单见该方法注释。
+ * TODO 共 1 个站点：edit（像素 + 编解码通道），依赖清单见该方法注释。
  */
 import { image } from '@kit.ImageKit';
 import { AiModelConfig, AiProtocol } from '../../../../domain/model/AiModels';
@@ -191,13 +191,15 @@ export class MangaImageEditor {
    *
    * TODO(像素层): 整条编辑链是「画布合成 → PNG 编码 → 网关请求 → 解码探测 → 回裁」，纯算术部分已提成
    * mangaImageEditorPlan（边长/提示词/端点/源矩形），落地时只需补下面这些通道，不要再算一遍：
-   *  ① 1024x1024 ARGB_8888 白底画布 + Canvas.scale + drawBitmap(FILTER_BITMAP)：本端用 ImageKit 的
-   *     PixelMap 组合（createPixelMap 放大 + 自绘 / drawing 的 Canvas）实现，需实测滤波与白底铺底顺序；
-   *  ② Bitmap.compress(PNG, 100) -> ImagePacker.packToData(packing('image/png'))；
+   *  ① 1024x1024 ARGB_8888 白底画布 + Canvas.scale + drawBitmap(FILTER_BITMAP)：逐像素读写已可用
+   *     domain/reader/MangaPixelBuffer.ets（mangaPixelBufferCreate / Fill / CopyInto，含 premultiply 口径），
+   *     但**缩放滤波本身**仍要自己写；白底铺底顺序（先 fill 白再贴图）与上游一致，别反过来；
+   *  ② Bitmap.compress(PNG, 100) -> ImagePacker.packToData(packing('image/png'))（MangaPixelBuffer 未覆盖）；
    *  ③ Base64.encodeToString(png, NO_WRAP) -> @kit.ArkTS util.Base64Helper.encodeToStringSync；
    *  ④ BitmapFactory.Options(inJustDecodeBounds) 的尺寸探测 -> image.createImageSource(buf).getImageInfo()；
    *  ⑤ BitmapFactory.decodeByteArray(bytes, 0, size) 的解码 -> createImageSource(buf).createPixelMap()；
-   *  ⑥ Canvas.drawBitmap(src, srcRect, dstRect, FILTER_BITMAP_FLAG) 的缩放贴图（dstRect 恒为原图尺寸）；
+   *  ⑥ Canvas.drawBitmap(src, srcRect, dstRect, FILTER_BITMAP_FLAG) 的缩放贴图（dstRect 恒为原图尺寸）：
+   *     源矩形由 mangaImageEditorSourceRect 给出，贴图本身可用 mangaPixelBufferClip + CopyInto 手写；
    *  ⑦ Bitmap.recycle 的生命周期：上游 finally 里回收 square/edited，本端 PixelMap.release() 之后句柄失效，
    *     调用方若复用入参会拿到已释放对象——所有权约定需在落地时写清楚；
    *  ⑧ 网关侧已就绪：AiImageRepository.generate(AiImageRequest) 在 data/repository/ai/AiImageRepository.ets，
