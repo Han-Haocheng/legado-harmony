@@ -49,6 +49,12 @@ export interface ImportSettingsPort {
 }
 
 /** 上游 `Result<Unit>`：ArkTS 无 Result，改成显式成败对象。 */
+/** 备份 JSON 的单行形状：只有 name/author 是导入判定用的键，其余忽略。 */
+interface ImportedBookJson {
+  name?: string;
+  author?: string;
+}
+
 export class ImportBookshelfResult {
   success: boolean;
   message: string;
@@ -118,9 +124,9 @@ export class ImportBookshelfUseCase {
     const rows: object[] = parsed as object[];
 
     for (const row of rows) {
-      const bookInfo: Record<string, string> = row as Record<string, string>;
-      const name: string = bookInfo['name'] === undefined ? '' : bookInfo['name'];
-      const author: string = bookInfo['author'] === undefined ? '' : bookInfo['author'];
+      const bookInfo: ImportedBookJson = row as ImportedBookJson;
+      const name: string = bookInfo.name === undefined ? '' : bookInfo.name;
+      const author: string = bookInfo.author === undefined ? '' : bookInfo.author;
       if (name.length === 0 || (await this.bookRepository.getBookByNameAuthor(name, author)) !== null) {
         continue;
       }
