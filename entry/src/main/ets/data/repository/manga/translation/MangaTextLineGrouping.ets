@@ -221,7 +221,17 @@ export class MangaTextLineGrouping {
         parts.push(part);
       }
     }
-    return parts;
+    // 上游 .sortedBy { it.min() } 再逐组 order(...)：切分只产出下标，顺序在这一步定。
+    parts.sort((x: number[], y: number[]) => Math.min(...x.slice()) - Math.min(...y.slice()));
+    const result: MangaTranslatedRegion[][] = [];
+    for (const part of parts) {
+      const members: MangaTranslatedRegion[] = [];
+      for (const index of part) {
+        members.push(regions[index]);
+      }
+      result.push(MangaTextLineGrouping.order(members, width, height));
+    }
+    return result;
   }
 
   private static cut(members: number[], edges: MangaTextLineCandidate[],
