@@ -227,6 +227,33 @@ jobs:
       - name: 工具自检
         run: apk2hap --version
 
+      # case.json 的 upstream.paths 写死作者机器绝对路径（上游 apk2hap-cli #28 / 本仓在办同类现象）：
+      # 三条代表 case 在 CI 上会因「上游源码缺失」把 prepare/golden/replay/... 全部判 SKIP → case 退出码 3 → 门禁红。
+      # 最小改动：把 pin 的上游 clone 软链到那个前缀，不改仓内 cases/ 数据。
+      - name: 让 case.json 里写死的上游路径可解析（临时软链）
+        run: |
+          set -euo pipefail
+          hard='/mnt/d/Project/legado-with-MD3'
+          root="${APK2HAP_UPSTREAM_ROOT:?缺少 APK2HAP_UPSTREAM_ROOT（上游 clone 步骤没跑成功）}"
+          if [ ! -e "$hard" ]; then
+            sudo mkdir -p "$(dirname "$hard")"
+            sudo ln -sfn "$root" "$hard"
+            echo "已软链：$hard -> $root"
+          else
+            echo "已存在：$hard（跳过软链）"
+          fi
+          miss=0
+          for f in \
+            app/src/main/java/io/legado/app/data/repository/AiChatRepository.kt \
+            app/src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt \
+            app/src/main/java/io/legado/app/data/repository/BookSourceRepository.kt; do
+            if [ ! -f "$hard/$f" ]; then
+              echo "::error::软链后仍缺上游入口：$hard/$f"
+              miss=$((miss+1))
+            fi
+          done
+          [ "$miss" -eq 0 ] || exit 1
+          echo "上游入口 3/3 可解析（软链前缀：$hard）"
       - name: 切片门禁子集（fail-closed）
         run: bash scripts/ci-slice-subset.sh --refs "$PWD/refs"
 
