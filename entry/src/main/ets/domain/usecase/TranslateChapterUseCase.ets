@@ -8,7 +8,6 @@ import {
   AiHttpException,
   AiMessage,
   AiMessageRole,
-  AiReasoningLevel,
   AiStreamEvent,
   AiTaskPresetConfig,
   AiTaskType,
