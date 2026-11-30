@@ -8,7 +8,7 @@ import { ConfigPrefs, ConfigValue } from '../../help/config/ConfigPrefs';
  * 其中约 100 行是 30+ 个键的 Preferences 扩展；这些映射在产品里已由 `BookshelfSettings.read(prefs)` 承载）。
  *
  * 与 BookExportSettingsRepository 同口径：
- * TODO(依赖缺口)：AppConfigStore.atomicUpdate 未转写 → update(transform) 留 TODO 并抛错；
+ * 注：update(transform) 走 AppConfigStore.updateAndAwait（atomicUpdate 已转写）；
  * TODO(依赖缺口)：Flow<BookshelfSettings> → getter + subscribe（无 distinctUntilChanged）。
  */
 export class BookshelfSettingsRepository implements BookshelfSettingsGateway {

@@ -8,7 +8,7 @@ import { ConfigPrefs, ConfigValue } from '../../help/config/ConfigPrefs';
  *
  * 1:1：4 个键（importBookPath / bookImportFileName / localBookImportSort / remoteServerId）与默认值
  * 由产品 `ImportBookSettings.read(prefs)` 承载，本类不重复维护键表。
- * TODO(依赖缺口)：`AppConfigStore.atomicUpdate` 未转写 → update(transform) 抛「未转写」错误（不写假成功）；
+ * 注：update(transform) 走 AppConfigStore.updateAndAwait（原子读改写，只写有变化的键），
  * 与 BookExport/Bookshelf/ChangeSource 三个设置仓储同一口径。
  */
 export class ImportBookSettingsRepository implements ImportBookSettingsGateway {

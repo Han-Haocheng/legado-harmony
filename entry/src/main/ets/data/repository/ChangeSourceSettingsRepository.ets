@@ -13,7 +13,7 @@ import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
  *   migrateChapters..migrateReadConfig 全 true、deleteDownloadedChapters false。
  * 形态：按产品 `ChangeSourceSettingsGateway`（已有文件）的签名实现——currentSettings()/settings()
  *   返回 Promise 快照、subscribe(listener) 通知、update(transform) 待 atomicUpdate。
- * TODO(依赖缺口)：`AppConfigStore.atomicUpdate` 未转写 → update(transform) 抛「未转写」错误（不写假成功）。
+ * 注：update(transform) 走 AppConfigStore.updateAndAwait；setMigrationOptions 走 putAllAndAwait（整批一次落盘）。
  * TODO(实现差异)：上游 `putAll(map)` 批量写 → 本端 9 次 putBoolean / putString 逐键写（键同上游常量）。
  */
 export class ChangeSourceSettingsRepository implements ChangeSourceSettingsGateway {

@@ -6,6 +6,7 @@ import {
   SpeechAnalysisStatus,
   SpeechResolutionSource,
 } from '../../model/audio/ReadAloudTypes';
+import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechRepository';
 
 /**
  * 上游 domain/usecase/ResolveLocalSpeakersUseCase.kt（106 行）的 1:1 落地。
@@ -22,29 +23,6 @@ import {
  *     语义上唯一但**与上游缓存键不同**，SHA-256 工具落地后改回摘要；
  *  4. 上游 GSON.fromJsonArray<String>(aliasesJson) → JSON.parse（非法 JSON 当空数组，等同于上游 getOrNull().orEmpty()）。
  */
-export class ChapterSpeechAnalysis {
-  id: string;
-  bookUrl: string;
-  chapterIndex: number;
-  characterRevision: string;
-  status: SpeechAnalysisStatus;
-  updatedAt: number;
-
-  constructor(id: string, bookUrl: string, chapterIndex: number, characterRevision: string,
-    status: SpeechAnalysisStatus, updatedAt: number) {
-    this.id = id;
-    this.bookUrl = bookUrl;
-    this.chapterIndex = chapterIndex;
-    this.characterRevision = characterRevision;
-    this.status = status;
-    this.updatedAt = updatedAt;
-  }
-
-  copyWith(characterRevision: string, status: SpeechAnalysisStatus, updatedAt: number): ChapterSpeechAnalysis {
-    return new ChapterSpeechAnalysis(this.id, this.bookUrl, this.chapterIndex, characterRevision, status, updatedAt);
-  }
-}
-
 export class ChapterSpeechAnalysisResult {
   analysis: ChapterSpeechAnalysis;
   segments: ChapterSpeechSegment[];
@@ -161,8 +139,18 @@ export class ResolveLocalSpeakersUseCase {
     }
     const status: SpeechAnalysisStatus = needsResolution
       ? SpeechAnalysisStatus.Partial : SpeechAnalysisStatus.Success;
-    const analysis: ChapterSpeechAnalysis =
-      analysisResult.analysis.copyWith(characterRevision, status, now);
+    const previous: ChapterSpeechAnalysis = analysisResult.analysis;
+    const analysis: ChapterSpeechAnalysis = new ChapterSpeechAnalysis();
+    analysis.id = previous.id;
+    analysis.bookUrl = previous.bookUrl;
+    analysis.chapterIndex = previous.chapterIndex;
+    analysis.contentHash = previous.contentHash;
+    analysis.resolverVersion = previous.resolverVersion;
+    analysis.characterRevision = characterRevision;
+    analysis.status = status;
+    analysis.error = previous.error;
+    analysis.createdAt = previous.createdAt;
+    analysis.updatedAt = now;
     await this.chapterSpeechGateway.saveAnalysis(analysis, resolved);
     return new ChapterSpeechAnalysisResult(analysis, resolved, false, characterPerformances);
   }

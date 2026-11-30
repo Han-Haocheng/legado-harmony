@@ -13,13 +13,19 @@
  *     fromJson / parse / toJsonObject / toJson，BookSource 提供 fromJson / toJson / toJsonArray。
  *  2. Gson 默认不写 null 字段；本端的 toJsonObject 同样把 null 折成 undefined（JSON.stringify 会
  *     跳过该键），因此导出的 bookSource.json、写进规则列的 JSON 与 Android 端读写的字段集合一致。
- *  3. 上游的运行时辅助（Parcelable、temporaryVariable、getTag / getKey、getSearchRule 等懒创建）
- *     没有搬：数据层与导入导出只用持久化字段；懒创建会写回实体，属于抓取侧语义，等抓取适配层
- *     落地时再加，避免这里先造一份没人用的可变状态。
+ *  3. 上游的运行时辅助分两半：Parcelable 与 temporaryVariable（内存临时变量）仍未搬，留给抓取适配层；
+ *     getSearchRule / getExploreRule / getBookInfoRule / getTocRule / getContentRule 的懒创建、
+ *     分组方法（addGroup / removeGroup / hasGroup / removeInvalidGroups）、错误注释方法
+ *     （addErrorComment / removeErrorComment）、getCheckKeyword / getInvalidGroupNames 与
+ *     exploreKinds 已按上游补回 —— WebBook 与 BookSourceCheckRepository 都要经实体拿规则与分组，
+ *     见类内「实例方法面」一节。
  *
  * 注意：规则 JSON 列里「字段缺失」与「字段为 null」等价（都表示该规则项没有配置）；Gson 不写
  * null 字段，所以真实备份与真实列里绝大多数字段是缺失而不是 null。
  */
+
+import { ExploreKind } from './rule/ExploreKind';
+import { FlexChildStyle } from './rule/FlexChildStyle';
 
 /** 书源列表规则（上游 interface BookListRule）：搜索 / 发现结果的 10 个公共字段。 */
 export interface BookListRule {
@@ -632,6 +638,228 @@ export class BookSource {
   /** 首页模块定义，JSON 数组 */
   homepageModules: string | null = null;
 
+  // ---------------- 上游 data/entities/BookSource.kt 的实例方法面 ----------------
+  //
+  // 补齐原因：WebBook（model/webBook/WebBook.ets）与 BookSourceCheckRepository 都要经实体
+  // 拿规则、分组与校验关键字；上游这些都写在 data class 内（不是扩展函数），所以落回实体。
+  // 唯一的例外是 exploreKinds：上游是 help/source/BookSourceExtensions.kt 的扩展函数，
+  // ArkTS 没有扩展函数，为保持调用点写法 source.exploreKinds() 一致，挂成实例方法。
+
+  /** 上游 fun getSearchRule(): SearchRule —— 懒创建并写回实体（上游就是写回，调用方共享同一实例） */
+  getSearchRule(): SearchRule {
+    if (this.ruleSearch !== null) {
+      return this.ruleSearch;
+    }
+    const rule: SearchRule = new SearchRule();
+    this.ruleSearch = rule;
+    return rule;
+  }
+
+  /** 上游 fun getExploreRule(): ExploreRule —— 懒创建并写回实体 */
+  getExploreRule(): ExploreRule {
+    if (this.ruleExplore !== null) {
+      return this.ruleExplore;
+    }
+    const rule: ExploreRule = new ExploreRule();
+    this.ruleExplore = rule;
+    return rule;
+  }
+
+  /** 上游 fun getBookInfoRule(): BookInfoRule —— 懒创建并写回实体 */
+  getBookInfoRule(): BookInfoRule {
+    if (this.ruleBookInfo !== null) {
+      return this.ruleBookInfo;
+    }
+    const rule: BookInfoRule = new BookInfoRule();
+    this.ruleBookInfo = rule;
+    return rule;
+  }
+
+  /** 上游 fun getTocRule(): TocRule —— 懒创建并写回实体 */
+  getTocRule(): TocRule {
+    if (this.ruleToc !== null) {
+      return this.ruleToc;
+    }
+    const rule: TocRule = new TocRule();
+    this.ruleToc = rule;
+    return rule;
+  }
+
+  /** 上游 fun getContentRule(): ContentRule —— 懒创建并写回实体（WebBook.getContentAwait 靠它读 content/webJs） */
+  getContentRule(): ContentRule {
+    if (this.ruleContent !== null) {
+      return this.ruleContent;
+    }
+    const rule: ContentRule = new ContentRule();
+    this.ruleContent = rule;
+    return rule;
+  }
+
+  /** 上游 bookSourceGroup?.splitNotBlank(splitGroupRegex)?.toHashSet() 的公共前缀；分组为 null 时返回 null */
+  private groupSet(): Set<string> | null {
+    if (this.bookSourceGroup === null) {
+      return null;
+    }
+    const groups: Set<string> = new Set<string>();
+    for (const group of splitGroupNames(this.bookSourceGroup)) {
+      groups.add(group);
+    }
+    return groups;
+  }
+
+  /**
+   * 上游 fun addGroup(groups: String): BookSource。
+   * 语义：现有分组按 [,;，；] 切开去重，并入新分组后以 ',' 写回；原分组为 null/空白时直接取 groups 原文。
+   */
+  addGroup(groups: string): BookSource {
+    const current: Set<string> | null = this.groupSet();
+    if (current !== null) {
+      for (const group of splitGroupNames(groups)) {
+        current.add(group);
+      }
+      this.bookSourceGroup = joinGroupSet(current);
+    }
+    if (this.bookSourceGroup === null || this.bookSourceGroup.trim().length === 0) {
+      this.bookSourceGroup = groups;
+    }
+    return this;
+  }
+
+  /** 上游 fun removeGroup(groups: String): BookSource —— 只删不补；删空后写回空串（上游同样不回填 null） */
+  removeGroup(groups: string): BookSource {
+    const current: Set<string> | null = this.groupSet();
+    if (current !== null) {
+      for (const group of splitGroupNames(groups)) {
+        current.delete(group);
+      }
+      this.bookSourceGroup = joinGroupSet(current);
+    }
+    return this;
+  }
+
+  /** 上游 fun hasGroup(group: String): Boolean */
+  hasGroup(group: string): boolean {
+    const current: Set<string> | null = this.groupSet();
+    return current !== null && current.has(group);
+  }
+
+  /** 上游 fun removeInvalidGroups()：把「失效」与「校验超时」分组从书源上摘掉 */
+  removeInvalidGroups(): void {
+    this.removeGroup(this.getInvalidGroupNames());
+  }
+
+  /**
+   * 上游 fun removeErrorComment()：按 "\n\n" 分段，丢掉以 "// Error: " 开头的段。
+   * 注意上游用 joinToString("\n") 重组（不是 "\n\n"），段间空行因此消失 —— 上游就这样，
+   * 照抄不修（否则与上游写出的注释文本对不上）。
+   */
+  removeErrorComment(): void {
+    if (this.bookSourceComment === null) {
+      return;
+    }
+    const segments: string[] = this.bookSourceComment.split('\n\n');
+    const kept: string[] = [];
+    for (const segment of segments) {
+      if (!segment.startsWith('// Error: ')) {
+        kept.push(segment);
+      }
+    }
+    this.bookSourceComment = kept.join('\n');
+  }
+
+  /**
+   * 上游 fun addErrorComment(e: Throwable)：把 "// Error: <localizedMessage>" 顶到注释最前，已有注释空一行。
+   * 平台差异：上游用 Throwable.localizedMessage（可为 null，会写出 "...: null"）；本端收 Error，
+   * 用 message（string，可能为空串），空串时写出 "...: "。
+   */
+  addErrorComment(e: Error): void {
+    const prefix: string = '// Error: ' + e.message;
+    if (this.bookSourceComment === null || this.bookSourceComment.trim().length === 0) {
+      this.bookSourceComment = prefix;
+    } else {
+      this.bookSourceComment = prefix + '\n\n' + this.bookSourceComment;
+    }
+  }
+
+  /**
+   * 上游 fun getCheckKeyword(default: String)：搜索校验用关键字。
+   * ruleSearch.checkKeyWord 非空白、且不像 URL / JS / 规则片段（不含 http、::、++、--）时用它，
+   * 否则用调用方给的默认词。参数名 default 是 Kotlin 标识符、TS 里是保留字，改叫 defaultKeyword（内部名）。
+   */
+  getCheckKeyword(defaultKeyword: string): string {
+    const rule: SearchRule | null = this.ruleSearch;
+    if (rule !== null && rule.checkKeyWord !== null) {
+      const keyword: string = rule.checkKeyWord;
+      if (keyword.trim().length > 0
+        && keyword.indexOf('http') < 0
+        && keyword.indexOf('::') < 0
+        && keyword.indexOf('++') < 0
+        && keyword.indexOf('--') < 0) {
+        return keyword;
+      }
+    }
+    return defaultKeyword;
+  }
+
+  /**
+   * 上游 fun getInvalidGroupNames(): String —— 含「失效」的分组、或正好「校验超时」的分组，
+   * 以 ", " 拼回（上游 joinToString() 默认分隔符）。
+   */
+  getInvalidGroupNames(): string {
+    if (this.bookSourceGroup === null) {
+      return '';
+    }
+    const invalid: string[] = [];
+    for (const group of splitGroupNames(this.bookSourceGroup)) {
+      const isInvalid: boolean = group.indexOf('失效') >= 0 || group === '校验超时';
+      if (isInvalid && invalid.indexOf(group) < 0) {
+        invalid.push(group);
+      }
+    }
+    return invalid.join(', ');
+  }
+
+  /**
+   * 上游 help/source/BookSourceExtensions.kt:52 suspend fun BookSource.exploreKinds(): List<ExploreKind>。
+   *
+   * 已落地：exploreUrl 为空 → 空列表；JSON 数组 → ExploreKind 列表；A::B 与换行分隔的文本 → 逐段构造；
+   * JSON 解析失败 → 上游的 ExploreKind("ERROR:…", 堆栈) 兜底项。
+   * 未落地（见 TODO）：
+   *  - exploreKindsMap / ACache / Mutex 三级缓存：本端没有 utils/ACache。不缓存只影响重复解析开销，
+   *    不影响返回内容（缓存键是 md5(bookSourceUrl + exploreUrl)，没有内容差异）。
+   *  - <js> / @js: 形态的发现规则：要 JsBridge 的 evalJS + infoMap 绑定，缺则显式抛错。
+   */
+  async exploreKinds(): Promise<ExploreKind[]> {
+    const exploreUrl: string | null = this.exploreUrl;
+    if (exploreUrl === null || exploreUrl.trim().length === 0) {
+      return [];
+    }
+    if (isJsRuleText(exploreUrl)) {
+      // TODO(依赖缺失): help/source 的 evalJS 入口（service/jsengine 有宿主对象与 JsRuleEval，但没有
+      //   「在书源 scope 里跑脚本取回字符串 + put("infoMap", …)」的等价入口）、utils/ACache 缓存、
+      //   getExploreInfoMap(bookSourceUrl) 的 infoMap 绑定。上游此分支：跑 JS 拿 ruleStr 并写 aCache。
+      throw new Error('BookSource.exploreKinds: <js>/@js: 发现规则依赖 JsBridge evalJS 与 ACache，尚未移植');
+    }
+    if (isJsonArrayText(exploreUrl)) {
+      return parseExploreKindsJson(exploreUrl);
+    }
+    const kinds: ExploreKind[] = [];
+    const rawSegments: string[] = exploreUrl.split(/(?:&&|\n)+/);
+    // Java/Kotlin 的 split(limit = 0) 丢尾部空串，JS 的 split 保留；按 Kotlin 口径截掉尾部空段。
+    let end: number = rawSegments.length;
+    while (end > 0 && rawSegments[end - 1].length === 0) {
+      end--;
+    }
+    for (let i = 0; i < end; i++) {
+      const kindCfg: string[] = rawSegments[i].split('::');
+      const kind: ExploreKind = new ExploreKind();
+      kind.title = kindCfg.length > 0 ? kindCfg[0] : '';
+      kind.url = kindCfg.length > 1 ? kindCfg[1] : null;
+      kinds.push(kind);
+    }
+    return kinds;
+  }
+
   /** 上游 SearchRule 等实体的默认值语义：URL 与名称是书源可用的最小条件 */
   isValid(): boolean {
     return this.bookSourceUrl.length > 0 && this.bookSourceName.length > 0;
@@ -789,3 +1017,157 @@ function optionalText(value: string | null): string | undefined {
 function optionalTextBoolean(value: boolean | null): boolean | undefined {
   return value === null ? undefined : value;
 }
+
+// ---------------- 分组 / 发现分类的模块级辅助（上游 help 与 utils 的对应物） ----------------
+
+/**
+ * 上游 constant/AppPattern.kt:39 val splitGroupRegex = Regex("[,;，；]")。
+ * TODO(依赖缺失): 产品 constant/AppPattern.ets 目前只有 nameRegex / authorRegex / bookFileRegex /
+ * archiveFileRegex（该文件不在本批写域），没有 splitGroupRegex；等补齐后删掉本常量、改 import。
+ */
+const SPLIT_GROUP_REGEX: RegExp = /[,;，；]/;
+
+/** 上游 utils/StringExtensions.kt 的 String.splitNotBlank(regex)：先 split，再 trim，再丢空串 */
+function splitGroupNames(text: string): string[] {
+  const parts: string[] = text.split(SPLIT_GROUP_REGEX);
+  const names: string[] = [];
+  for (const part of parts) {
+    const trimmed: string = part.trim();
+    if (trimmed.length > 0) {
+      names.push(trimmed);
+    }
+  }
+  return names;
+}
+
+/** 上游 TextUtils.join(",", set)：Kotlin toHashSet() 是 LinkedHashSet，迭代顺序 = 插入顺序，本端 Set 一致 */
+function joinGroupSet(groups: Set<string>): string {
+  const names: string[] = [];
+  groups.forEach((group: string) => {
+    names.push(group);
+  });
+  return names.join(',');
+}
+
+/** 上游 utils/StringExtensions.kt:63 String?.isJsonArray()：trim 后以 [ 开头、] 结尾 */
+function isJsonArrayText(text: string): boolean {
+  const trimmed: string = text.trim();
+  return trimmed.startsWith('[') && trimmed.endsWith(']');
+}
+
+/** 上游 help/source/BookSourceExtensions.kt:57 的 startsWith("<js>", true) || startsWith("@js:", true) */
+function isJsRuleText(text: string): boolean {
+  const lower: string = text.toLowerCase();
+  return lower.startsWith('<js>') || lower.startsWith('@js:');
+}
+
+/** 取 JSON 对象里的字符串字段；缺失 / null → null（Gson 对缺失字段也是 null） */
+function textField(raw: Record<string, Object>, key: string): string | null {
+  const value: Object | undefined = raw[key];
+  return value === undefined || value === null ? null : String(value);
+}
+
+/** 取 JSON 对象里的数字字段；缺失 / 非数字 → fallback */
+function numberField(raw: Record<string, Object>, key: string, fallback: number): number {
+  const value: Object | undefined = raw[key];
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  const parsed: number = Number(value);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+/**
+ * 上游 exploreKinds 的 JSON 分支：GSON.fromJsonArray of ExploreKind。
+ * 失败时按上游口径返回一个 ERROR 分类（title = "ERROR:" + 失败信息，url = 堆栈文本），不抛错 ——
+ * 上游就是 runCatching 失败后把 ExploreKind("ERROR:" + localizedMessage, stackTraceToString()) 加进列表。
+ */
+function parseExploreKindsJson(text: string): ExploreKind[] {
+  try {
+    const rawList: Object[] = JSON.parse(text) as Object[];
+    if (!Array.isArray(rawList)) {
+      throw new Error('不是 JSON 数组');
+    }
+    const kinds: ExploreKind[] = [];
+    for (const item of rawList) {
+      if (item === null || item === undefined) {
+        continue;
+      }
+      kinds.push(exploreKindFromJson(item as Record<string, Object>));
+    }
+    return kinds;
+  } catch (err) {
+    const detail: string = err instanceof Error ? err.message : String(err);
+    const stackText: string = err instanceof Error && err.stack !== undefined ? err.stack : '';
+    const fallback: ExploreKind = new ExploreKind();
+    fallback.title = 'ERROR:' + detail;
+    fallback.url = stackText;
+    return [fallback];
+  }
+}
+
+/**
+ * 上游 ExploreKind 的 Gson 反序列化（字段名与 ExploreKind.kt 一致）。
+ * 已知形态差异：ExploreKind.type 在本端是非空 string（上游 Gson 对缺失字段会给 null），
+ * 这里回落 ExploreKindType.url（= Kotlin 默认值），不把 null 塞进非空字段。
+ */
+function exploreKindFromJson(raw: Record<string, Object>): ExploreKind {
+  const kind: ExploreKind = new ExploreKind();
+  const title: string | null = textField(raw, 'title');
+  kind.title = title === null ? '' : title;
+  const url: string | null = textField(raw, 'url');
+  if (url !== null) {
+    kind.url = url;
+  }
+  const type: string | null = textField(raw, 'type');
+  if (type !== null) {
+    kind.type = type;
+  }
+  const action: string | null = textField(raw, 'action');
+  if (action !== null) {
+    kind.action = action;
+  }
+  const defaultText: string | null = textField(raw, 'default');
+  if (defaultText !== null) {
+    kind.default = defaultText;
+  }
+  const viewName: string | null = textField(raw, 'viewName');
+  if (viewName !== null) {
+    kind.viewName = viewName;
+  }
+  const charsValue: Object | undefined = raw['chars'];
+  if (charsValue !== undefined && charsValue !== null && Array.isArray(charsValue)) {
+    const chars: Array<string | null> = [];
+    for (const item of charsValue as Object[]) {
+      chars.push(item === null || item === undefined ? null : String(item));
+    }
+    kind.chars = chars;
+  }
+  const styleValue: Object | undefined = raw['style'];
+  if (styleValue !== undefined && styleValue !== null) {
+    kind.style = flexChildStyleFromJson(styleValue as Record<string, Object>);
+  }
+  return kind;
+}
+
+/** 上游 FlexChildStyle 的 Gson 反序列化（6 个字段，字段名就是 Gson 键名） */
+function flexChildStyleFromJson(raw: Record<string, Object>): FlexChildStyle {
+  const style: FlexChildStyle = new FlexChildStyle();
+  style.layout_flexGrow = numberField(raw, 'layout_flexGrow', style.layout_flexGrow);
+  style.layout_flexShrink = numberField(raw, 'layout_flexShrink', style.layout_flexShrink);
+  const alignSelf: string | null = textField(raw, 'layout_alignSelf');
+  if (alignSelf !== null) {
+    style.layout_alignSelf = alignSelf;
+  }
+  style.layout_flexBasisPercent = numberField(raw, 'layout_flexBasisPercent', style.layout_flexBasisPercent);
+  const wrapBefore: Object | undefined = raw['layout_wrapBefore'];
+  if (wrapBefore === true || wrapBefore === false) {
+    style.layout_wrapBefore = wrapBefore as boolean;
+  }
+  const justifySelf: string | null = textField(raw, 'layout_justifySelf');
+  if (justifySelf !== null) {
+    style.layout_justifySelf = justifySelf;
+  }
+  return style;
+}
+

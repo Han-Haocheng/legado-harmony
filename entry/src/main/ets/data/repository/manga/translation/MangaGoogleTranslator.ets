@@ -75,9 +75,7 @@ export class MangaGoogleTranslator {
         try {
           translated = await this.request(text, targetLanguage);
         } catch (error) {
-          ate: {
-            release();
-          }
+          release();
           throw new MangaGoogleTranslationException(text, error);
         }
         release();

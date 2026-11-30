@@ -11,7 +11,7 @@ import { ConfigPrefs, ConfigValue } from '../../help/config/ConfigPrefs';
  * 本类只做聚合，不再重复维护 11 个键。
  *
  * TODO(依赖缺口)：上游 `AppConfigStore.atomicUpdate(read, toPrefMap, transform)`（一次读改写 + 原子提交）
- *   尚未转写，update(transform) 先留 TODO；等 atomicUpdate 落地后按
+ *   已随 AppConfigStore.updateAndAwait 转写，update(transform) 直接走它（按
  *   `read → transform → toPrefMap → 批量写` 接上。
  * TODO(依赖缺口)：`settings: Flow<BookExportSettings>` 的推送语义 → 本端 getter + subscribe 回调
  *   （每次读都是最新值；没有 distinctUntilChanged 的去重推送）。
