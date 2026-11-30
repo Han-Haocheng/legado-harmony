@@ -11,7 +11,8 @@ import {
   AiTaskType,
   AiToolContext,
 } from '../model/AiModels';
-import { ContentChunker, TextChunk } from '../model/ContentChunker';
+import { ContentChunker } from '../model/ContentChunker';
+import { TextChunk } from '../model/TranslationModels';
 import { md5Encode } from '../../utils/MD5Utils';
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';

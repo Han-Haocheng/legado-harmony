@@ -5,7 +5,8 @@ import {
   SpeechAnalysisStatus,
   SpeechRoleType,
 } from '../../model/audio/ReadAloudTypes';
-import { ChapterSpeechAnalysis, ChapterSpeechAnalysisResult } from './ResolveLocalSpeakersUseCase';
+import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechRepository';
+import { ChapterSpeechAnalysisResult } from './ResolveLocalSpeakersUseCase';
 import { RuleBasedSpeechSegmenter } from '../../help/audio/readaloud/segment/RuleBasedSpeechSegmenter';
 import {
   speechAnalysisId,
@@ -24,9 +25,9 @@ import {
  * TODO(接入)：
  *  1. 上游 domain/gateway/ChapterSpeechGateway 没有接口文件（产品的 ChapterSpeechRepository 直接吃 DAO），
  *     本文件声明同名端口，等 ci-impl 抽出 gateway 后换 import；
- *  2. ChapterSpeechAnalysis / ChapterSpeechAnalysisResult 现由 ResolveLocalSpeakersUseCase.ets 与
- *     data/repository/ChapterSpeechRepository.ets 两处持有（同一数据类两份），本文件统一从**用例侧**那份 import，
- *     待 domain/model/readaloud 落类后一并改成规范 import；
+ *  2. ChapterSpeechAnalysis 已从规范位置 data/repository/ChapterSpeechRepository.ets import
+ *     （该文件注明「等 ci-impl 在 domain/model/readaloud 落类后改为 import」）；ChapterSpeechAnalysisResult
+ *     目前只有用例侧一份（ResolveLocalSpeakersUseCase.ets），暂从那里取，落类后同样改规范 import；
  *  3. `suspend` → `async`；`operator fun invoke` → `invoke`。
  */
 export interface ChapterSpeechGateway {

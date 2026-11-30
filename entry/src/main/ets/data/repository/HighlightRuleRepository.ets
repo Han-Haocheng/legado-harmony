@@ -1,4 +1,10 @@
+import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
+import {
+  HighlightRuleAssetTransfer,
+  isReadableHighlightBackground,
+  isReadableHighlightFont
+} from './HighlightRuleAssetTransfer';
 import { HighlightRuleDao } from '../dao/HighlightRuleDao';
 import { CastCharacterDao } from '../dao/CastCharacterDao';
 import { HighlightRule } from '../entities/HighlightRule';
@@ -8,22 +14,20 @@ import { PreferKey } from '../../constant/PreferKey';
 import { Logger } from '../../utils/AppLog';
 
 /**
- * 高亮规则仓储。上游：\`app/src/main/java/io/legado/app/data/repository/HighlightRuleRepository.kt\`（431 行）。
+ * 高亮规则仓储。上游：`app/src/main/java/io/legado/app/data/repository/HighlightRuleRepository.kt`（431 行）。
  *
  * 1:1 面：14 个成员（load / loadEnabled / save / saveForConfig / delete / removeConfigBinding / reset /
  * createBackupData / restoreBackupData / sanitizeRule / createDefaultRules + 三个私有：cleanupUnusedBgImages /
  * castBubblePaths / restoreRuleBgImage）与上游同名同序；BackupData 三字段一致；
- * 文件级 \`String.configNames()\` / \`List<String>.toJsonArray()\` 以同名自由函数搬到本文件末尾。
+ * 文件级 `String.configNames()` / `List<String>.toJsonArray()` 以同名自由函数搬到本文件末尾。
  *
- * ⚠️ 行为差异（类头重复一次）：\`load\` / \`loadEnabled\` 上游先过
- *   \`HighlightRuleAssetTransfer.clearUnreadableReferences(...)\`——它会把引用已失效的背景图/字体路径清掉并回写；
- *   该模块（同目录另一文件，145 行）尚未转写，本端**原样返回、不回写**，
- *   因此失效引用会留在规则里（等 AssetTransfer 落地后补这两行）。
+ * `load` / `loadEnabled` 与上游一致：先过 `HighlightRuleAssetTransfer.clearUnreadableReferences`，
+ *   把引用已失效的背景图/字体路径置空，并逐条回写有变化的规则（该模块已落地）。
  *
  * C 类平台替身：
- *  - \`Context\` → 构造注入 filesDir（背景图目录 \`bg_images\`）+ AppConfigStore 静态读写三个开关；
- *  - \`File\` → @kit.CoreFileKit fileIo（cp/rm/readdir），可证=同目录同名同内容，失效=无 POSIX 权限位语义；
- *  - GSON 的 \`fromJsonArray<String>\`/\`toJson\` → JSON.parse/JSON.stringify（configName 是字符串数组）。
+ *  - `Context` → 构造注入 UIAbilityContext（由其派生 filesDir 与资源管理器），三个开关走 AppConfigStore 静态读写；
+ *  - `File` → @kit.CoreFileKit fileIo（cp/rm/readdir），可证=同目录同名同内容，失效=无 POSIX 权限位语义；
+ *  - GSON 的 `fromJsonArray<String>`/`toJson` → JSON.parse/JSON.stringify（configName 是字符串数组）。
  */
 const MAX_MATCH_SPACING_DP: number = 40;
 
@@ -41,12 +45,15 @@ export class HighlightRuleRepository {
 
   private readonly dao: HighlightRuleDao;
   private readonly castCharacterDao: CastCharacterDao;
+  private readonly context: common.UIAbilityContext;
   private readonly filesDir: string;
 
-  constructor(dao: HighlightRuleDao, castCharacterDao: CastCharacterDao, filesDir: string) {
+  constructor(dao: HighlightRuleDao, castCharacterDao: CastCharacterDao,
+              context: common.UIAbilityContext) {
     this.dao = dao;
     this.castCharacterDao = castCharacterDao;
-    this.filesDir = filesDir;
+    this.context = context;
+    this.filesDir = context.filesDir;
   }
 
   /** 上游 fun load(configName): List<HighlightRule> */
@@ -224,11 +231,20 @@ export class HighlightRuleRepository {
     return copy;
   }
 
-  /** 上游 private fun clearUnreadableReferences：依赖 HighlightRuleAssetTransfer（见类头 ⚠️） */
+  /** 上游 private fun clearUnreadableReferences(rules)：清掉不可读引用并回写有变化的规则 */
   private async clearUnreadableReferences(rules: HighlightRule[]): Promise<HighlightRule[]> {
-    // TODO(依赖缺口)：HighlightRuleAssetTransfer.clearUnreadableReferences 未转写 →
-    // 原样返回（失效的背景图/字体引用不会被清理，也不回写），不是「检查通过」而是「没检查」
-    return rules;
+    const cleaned: HighlightRule[] = await HighlightRuleAssetTransfer.clearUnreadableReferences(
+      rules,
+      (path: string): Promise<boolean> => isReadableHighlightBackground(this.context, path),
+      (path: string): Promise<boolean> => isReadableHighlightFont(this.context, path));
+    for (let index = 0; index < rules.length; index++) {
+      const original: HighlightRule = rules[index];
+      const updated: HighlightRule = cleaned[index];
+      if (original.bgImage !== updated.bgImage || original.fontPath !== updated.fontPath) {
+        await this.dao.update(updated);
+      }
+    }
+    return cleaned;
   }
 
   private static normalizeTargetScope(value: number): number {

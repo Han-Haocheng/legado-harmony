@@ -1,7 +1,7 @@
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { TranslationCache } from '../../data/entities/TranslationCache';
-import { ContentChunker, TextChunk } from '../model/ContentChunker';
+import { ContentChunker } from '../model/ContentChunker';
 import {
   AiGenerationParams,
   AiGenerateRequest,
@@ -12,7 +12,7 @@ import {
   AiTaskPresetConfig,
   AiTaskType,
 } from '../model/AiModels';
-import { DictPair } from '../model/TranslationModels';
+import { DictPair, TextChunk } from '../model/TranslationModels';
 import { PartialTranslationAssembler, PartialChunkTranslation } from '../model/PartialTranslationAssembler';
 import { TranslationResultPreviewParser } from '../model/TranslationResultPreviewParser';
 import { TranslationDictionaryPolicy } from '../model/TranslationDictionaryPolicy';
