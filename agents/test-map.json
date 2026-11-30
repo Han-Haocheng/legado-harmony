@@ -1,11 +1,13 @@
 {
   "schemaVersion": 1,
-  "comment": "产品文件 → case id。只登记已接入产品树的 5 处；其它产品文件不映射。键是仓库相对路径，值是 case id（可数组）。",
+  "comment": "产品文件 → case id。只登记已接入产品树的 7 处；其它产品文件不映射。键是仓库相对路径，值是 case id（可数组）。",
   "map": {
     "entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets": "chinese-line-breaker",
     "entry/src/main/ets/lib/epublib/MediaTypes.ets": "epub-media-types",
     "entry/src/main/ets/feature/reader/core/cast/CastMarkers.ets": "cast-markers",
     "entry/src/main/ets/lib/umd/UmdBookParser.ets": "umd-reader",
-    "entry/src/main/ets/domain/usecase/SaveMarkingUseCase.ets": "save-marking-usecase"
+    "entry/src/main/ets/domain/usecase/SaveMarkingUseCase.ets": "save-marking-usecase",
+    "entry/src/main/ets/data/repository/AiChatRepository.ets": "ai-chat-repository",
+    "entry/src/main/ets/model/cache/CacheDownloadRepository.ets": "cache-download-repository"
   }
 }
