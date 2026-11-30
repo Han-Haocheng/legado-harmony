@@ -1,6 +1,6 @@
 /**
  * MangaAiCrops —— 上游 data/repository/manga/translation/MangaAiCrops.kt（107 行）逐项复刻。
- * 判据：AI 裁剪框与「按原图测字号」。**纯计算真实现 + 不变量 oracle；解码/所有权已接（滤波缩放分支仍 TODO）**。
+ * 判据：AI 裁剪框与「按原图测字号」。**纯计算真实现 + 不变量 oracle；解码/所有权/滤波缩放已接**。
  * 上游注释（语义要保留）：Unrotated crops in the decoder's displayed EXIF-corrected frame. No preview pixel rounding.
  *
  * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
@@ -8,17 +8,19 @@
  *  | MangaCropFrame（data class）                       | 值对象                                | 真实现（class + clone）            |
  *  | MangaCropFrame.hint(box)                           | 纯计算（1000 归一化双向映射 + 夹取）   | 真实现                            |
  *  | mangaCropFrame(region, width, height, index)       | 纯计算（外扩量 + 容器并集 + floor/ceil）| 真实现                           |
- *  | withMangaOriginalCrop(decoder, band, frame, block) | 像素/解码（decodeRegion + 缩放 + 回收） | 已接（解码/所有权/等尺寸直通）    |
+ *  | withMangaOriginalCrop(decoder, band, frame, block) | 像素/解码（decodeRegion + 缩放 + 回收） | 已接（解码/所有权/滤波缩放）      |
  *  | measureMangaOriginalFonts(decoder, band, plan)      | 像素（getPixel + background + sourceSize）| 只留签名 + TODO（外域依赖）      |
  *
  * 接线状态（像素层 domain/reader/MangaPixelBuffer.ets 落地后，2026-11-30 接）：
- *  - withMangaOriginalCrop：**已接**「解码 -> 所有权 -> 等尺寸直通」：
+ *  - withMangaOriginalCrop：**已接**「解码 -> 滤波缩放 -> 所有权」：
  *    ① 瓦片由注入的 MangaRegionDecoder<image.PixelMap>.decodeRegion 提供（本仓既有平台边界，不在此造）；
+ *    ② 滤波缩放**已接**（2026-11-30，MangaImageCodec.mangaImageScaleToSize(..., true)）：
+ *       尺寸不符时 prepared = createScaledBitmap(bitmap, size.width, size.height, true) 的语义位置，
+ *       prepared 是新建 PixelMap（由内层 finally 释放），尺寸相等时 prepared === bitmap 只在外层释放一次。
+ *       **未验证**：PixelMap.scale + AntiAliasingLevel.LOW 与 Skia 滤波不逐像素等价（见 MangaImageCodec §4）。
  *    ⑥ 采样尺寸来自 mangaTranslationPreview(bounds.width, bounds.height, 1024*1024, 2048)（不重写比例算式）；
  *    ⑧ NonCancellable / ensureActive 在 Promise 下没有取消面，等价物是「await 完成后才进消费者」；
  *       recycle 对应 PixelMap.release()：外层 finally 释放解码瓦片，尺寸相等时 prepared === bitmap 只释放一次。
- *  - **仍缺 ② 滤波缩放**：prepared = Bitmap.createScaledBitmap(bitmap, size.width, size.height, true) 那一支
- *    没有等价物（PixelMap.scale / createImageSource.desiredSize 的滤波口径未与 Skia 对拍），出 TODO 不降级。
  *  - measureMangaOriginalFonts：**仍留签名 + TODO**，缺的不是本文件算术，而是两个**外域**依赖 +
  *    一个尚未落地切片、也未导出的私有纯函数，见该方法注释。
  * 纯几何（frame 构造 + hint 映射）已全部真实现，落地时本文件只补解码与逐像素动作。
@@ -60,6 +62,12 @@ import {
   mangaTranslationPreview
 } from '../../../../domain/model/manga/MangaTranslation';
 import { MangaImageRegion, MangaRegionDecoder } from '../../../../domain/reader/MangaRegionDecoder';
+import {
+  MangaPixelBuffer,
+  mangaPixelBufferFromPixelMap,
+  mangaPixelBufferToPixelMap
+} from '../../../../domain/reader/MangaPixelBuffer';
+import { mangaImageScaleToSize } from '../../../../domain/reader/MangaImageCodec';
 
 /** 上游 kotlin.math.floor 后接 toInt()：正数截断与 floor 同值，负数按 flo 语义（本处坐标非负）。 */
 function mangaFloorToInt(value: number): number {
@@ -146,8 +154,8 @@ export function mangaCropFrame(region: MangaTranslatedRegion, width: number, hei
 /**
  * 上游 suspend fun <T> withMangaOriginalCrop(decoder, band, frame, block)：按预览采样解码**原图**裁剪
  * （top/bottom 加 band 偏移），尺寸不符时缩放到预览尺寸，并在消费者退出后只回收自己创建的副本。
- * 现状：解码（注入端口）/ band 偏移 / 所有权（finally 里 release）/ 等尺寸直通已接；尺寸不符那一支抛
- * TODO(滤波缩放)。纯几何仍由 MangaCropFrame.hint 提供，本函数不重算。
+ * 现状：解码（注入端口）/ band 偏移 / 所有权（finally 里 release）/ 等尺寸直通 / 尺寸不符的滤波缩放均已接
+ * （见文件头 ② 与内层 finally）。纯几何仍由 MangaCropFrame.hint 提供，本函数不重算。
  */
 export async function withMangaOriginalCrop<T>(decoder: MangaRegionDecoder<image.PixelMap>,
   band: MangaTranslationBand, frame: MangaCropFrame, block: (tile: image.PixelMap) => Promise<T>): Promise<T> {
@@ -161,14 +169,22 @@ export async function withMangaOriginalCrop<T>(decoder: MangaRegionDecoder<image
   const bitmap: image.PixelMap = await decoder.decodeRegion(region, preview.sampleSize);
   try {
     const info: image.ImageInfo = bitmap.getImageInfoSync();
+    // 上游：prepared = if (尺寸相等) bitmap else createScaledBitmap(bitmap, size.width, size.height, true)
+    let prepared: image.PixelMap = bitmap;
     if (info.size.width !== preview.width || info.size.height !== preview.height) {
-      // 上游 prepared = Bitmap.createScaledBitmap(bitmap, size.width, size.height, true)（滤波缩放）。
-      throw new Error('TODO(滤波缩放): MangaAiCrops.withMangaOriginalCrop 需要 createScaledBitmap 的等价物（解码瓦片 '
-        + info.size.width + 'x' + info.size.height + ' -> 预览 ' + preview.width + 'x' + preview.height + '）；'
-        + 'PixelMap.scale / createImageSource.desiredSize 的滤波口径未与 Skia 对拍，不在此处降级替代');
+      // 滤波缩放走能力层（见文件头 ②）；入参瓦片不被改写，返回新建的 PixelMap 作为 prepared。
+      const scaled: MangaPixelBuffer = await mangaImageScaleToSize(
+        await mangaPixelBufferFromPixelMap(bitmap), preview.width, preview.height, true);
+      prepared = await mangaPixelBufferToPixelMap(scaled);
     }
-    // 上游尺寸相等时 prepared === bitmap：内层 prepared !== bitmap 分支不执行，瓦片只由外层 release 一次。
-    return await block(bitmap);
+    try {
+      return await block(prepared);
+    } finally {
+      // 上游 finally { if (prepared !== bitmap) prepared.recycle() }：缩放副本只在这里释放一次。
+      if (prepared !== bitmap) {
+        await prepared.release();
+      }
+    }
   } finally {
     // 上游 finally { bitmap.recycle() }：消费者抛错也要释放解码瓦片（瓦片归本函数，source 归解码器）。
     await bitmap.release();

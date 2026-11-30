@@ -1,7 +1,7 @@
 /**
  * MangaOcrPreprocessor —— 上游 data/repository/manga/translation/MangaOcrPreprocessor.kt（95 行）逐项复刻。
  * 判据：OCR 输入的工作副本（可选放大 / 反色 / 二值化）。**纯计算真实现 + 不变量 oracle；像素通道已接 MangaPixelBuffer**
- * （仅「需要滤波缩放」的那一支留 TODO，见下）。
+ * （2026-11-30 起滤波缩放那一支也已接 MangaImageCodec，无剩余 TODO）。
  * 上游 SPDX 头（要保留）：Apache-2.0；处理顺序与 Otsu 参考 overlay-translator BitmapPreprocessor（Apache-2.0）。
  *
  * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
@@ -9,7 +9,7 @@
  *  | MangaOcrInputSize（data class）       | 值对象                                      | 真实现（class + clone）         |
  *  | mangaOcrInputSize(w, h, upscale2x)    | 纯计算（2x / 4096 边长 / 4M 像素三重上限）   | 真实现                         |
  *  | withMangaOcrInput(source, options, b) | 像素/协程（预处理副本 + 回收 + 取消面）      | 已接（透传/所有权/释放）       |
- *  | mangaOcrPreprocess(source, options)   | 像素（createScaledBitmap / getPixels / setPixels）| 已接（缩放分支留 TODO）        |
+ *  | mangaOcrPreprocess(source, options)   | 像素（createScaledBitmap / getPixels / setPixels）| 已接（含滤波缩放）             |
  *  | 局部 fun luma(pixel)                  | 纯计算（alpha 合成 + 299/587/114）           | 真实现，导出 mangaOcrLuma       |
  *  | 像素改写内联分支（binarize / invert）  | 纯计算（阈值比较 + 通道异或）                | 真实现，导出 mangaOcrBinarizedPixel / mangaOcrInvertedPixel |
  *  | mangaOtsuThreshold(histogram)          | 纯计算（类间方差最大，初始 127）             | 真实现                         |
@@ -21,10 +21,10 @@
  *    Bitmap.copy(ARGB_8888, true) == mangaPixelBufferClone；
  *    getPixels(row, 0, width, 0, y, width, 1) / setPixels(...) == MangaPixelBuffer 的 8 参版本；
  *    返回值是**新建** PixelMap（mangaPixelBufferToPixelMap），不是 source 的别名。
- *  - **仍缺 ① 滤波缩放**：Bitmap.createScaledBitmap(src, w, h, true) 的等价物不在 MangaPixelBuffer 的窄接口里
- *    （PixelMap 的 scale/scaleSync 与 createImageSource 的 desiredSize 都是**平台滤波**，口径未与 Skia 对拍，
- *    按「不许造替身」留 TODO）。所以只有「工作副本尺寸 == 源尺寸」的分支可跑（例如只开 invert / binarize 的小图）；
- *    一旦三重上限要求缩放就抛 TODO，**不静默降采样**。
+ *  - ① 滤波缩放**已接**（2026-11-30，MangaImageCodec.mangaImageScaleToSize(..., true)）：
+ *    尺寸不同 -> Bitmap.createScaledBitmap(source, size.width, size.height, true) 的语义位置；
+ *    尺寸相同 -> source.copy(ARGB_8888, true) 的深拷贝（mangaPixelBufferClone）。
+ *    **未验证**：PixelMap.scale + AntiAliasingLevel.LOW 与 Skia 的滤波不逐像素等价（见 MangaImageCodec §4）。
  *  - ② isMutable / recycle：PixelMap 没有 mutable 概念（MangaPixelBuffer 本身可变），
  *    recycle 对应 release()（见 withMangaOcrInput 的 finally）。
  *  - ④ withContext(Dispatchers.Default) 与 ensureActive()：Promise 没有派发与取消面，本端不模拟；
@@ -66,6 +66,7 @@ import {
   MangaPixelBuffer, mangaPixelBufferClone, mangaPixelBufferFromPixelMap, mangaPixelBufferGetPixels,
   mangaPixelBufferSetPixels, mangaPixelBufferToPixelMap
 } from '../../../../domain/reader/MangaPixelBuffer';
+import { mangaImageScaleToSize } from '../../../../domain/reader/MangaImageCodec';
 
 /** 上游 coerceAtLeast(1)。 */
 function mangaAtLeastOne(value: number): number {
@@ -124,21 +125,22 @@ export async function withMangaOcrInput<T>(source: image.PixelMap, options: Mang
 /**
  * 上游 suspend fun mangaOcrPreprocess(source, options)：按三重上限建工作副本，按需反色/二值化，
  * 失败时只回收自己创建的副本。逐行 getPixels/setPixels 属像素通道。
- * 现状：逐行读/算/写回已接（MangaPixelBuffer 的 8 参 getPixels/setPixels）；只有「尺寸需要缩放」那一支抛
- * TODO(滤波缩放)，因为 Bitmap.createScaledBitmap(..., true) 的滤波语义没有对拍过的等价物。
+ * 现状：整条通道已接 —— 缩放走 MangaImageCodec.mangaImageScaleToSize（滤波 = true），
+ * 逐行读/算/写回走 MangaPixelBuffer 的 8 参 getPixels/setPixels。
  */
 export async function mangaOcrPreprocess(source: image.PixelMap, options: MangaOcrOptions): Promise<image.PixelMap> {
   const info: image.ImageInfo = source.getImageInfoSync();
   const size: MangaOcrInputSize = mangaOcrInputSize(info.size.width, info.size.height, options.upscale2x);
+  let current: MangaPixelBuffer;
   if (size.width !== info.size.width || size.height !== info.size.height) {
-    // 上游这一支是 Bitmap.createScaledBitmap(source, size.width, size.height, true)（滤波缩放）。
-    throw new Error('TODO(滤波缩放): MangaOcrPreprocessor.mangaOcrPreprocess 需要 '
-      + 'Bitmap.createScaledBitmap(src, w, h, true) 的等价物（源 ' + info.size.width + 'x' + info.size.height
-      + ' -> 工作副本 ' + size.width + 'x' + size.height + '）；'
-      + 'PixelMap.scale / createImageSource.desiredSize 的滤波口径未与 Skia 对拍，不在此处降级替代');
+    // 上游 Bitmap.createScaledBitmap(source, size.width, size.height, true)（滤波缩放，见文件头 ①）。
+    // 转换为内存缓冲再缩放：缩放结果本身是新建缓冲，不再额外 clone。
+    current = await mangaImageScaleToSize(await mangaPixelBufferFromPixelMap(source),
+      size.width, size.height, true);
+  } else {
+    // 上游 source.copy(Bitmap.Config.ARGB_8888, true)：尺寸相同时的 ARGB_8888 深拷贝。
+    current = mangaPixelBufferClone(await mangaPixelBufferFromPixelMap(source));
   }
-  // 上游 source.copy(Bitmap.Config.ARGB_8888, true)：尺寸相同时的 ARGB_8888 深拷贝。
-  const current: MangaPixelBuffer = mangaPixelBufferClone(await mangaPixelBufferFromPixelMap(source));
   // 上游 checkNotNull(current) 与 isMutable 分支：PixelMap 无 mutable 概念，缓冲恒可变，故无需第二份拷贝。
   if (!options.invert && !options.binarize) {
     return await mangaPixelBufferToPixelMap(current);
