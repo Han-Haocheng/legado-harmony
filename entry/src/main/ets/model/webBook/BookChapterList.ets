@@ -57,7 +57,7 @@ export class BookChapterList {
       let nextUrl: string = chapterData.nextUrls[0];
       while (nextUrl.length > 0 && nextUrlList.indexOf(nextUrl) < 0) {
         nextUrlList.push(nextUrl);
-        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(nextUrl, null, null, '', bookSource, null, book);
+        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(nextUrl, null, null, '', bookSource, null, null);
         const res = await analyzeUrl.getStrResponseAwait();
         if (res.body !== null) {
           const nextBody: string = res.body;
@@ -74,10 +74,10 @@ export class BookChapterList {
       Debug.log(bookSource.bookSourceUrl, '◇并发解析目录,总页数:' + chapterData.nextUrls.length);
       // 上游 mapAsync(threadCount)：本端串行（见文件头差异 2）
       for (const urlStr of chapterData.nextUrls) {
-        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(urlStr, null, null, '', bookSource, null, book);
+        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(urlStr, null, null, '', bookSource, null, null);
         const res = await analyzeUrl.getStrResponseAwait();
         const nextBody: string = res.body === null ? '' : res.body;
-        const page: ChapterData = await BookChapterList.analyzeChapterListOf(book, urlStr, res.url, nextBody,
+        const page: ChapterData = await BookChapterList.analyzeChapterListOf(book, urlStr, res.url(), nextBody,
           tocRule, listRule, bookSource, true, false);
         for (const chapter of page.chapters) {
           chapterList.push(chapter);

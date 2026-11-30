@@ -80,11 +80,11 @@ export class BookContent {
           break;
         }
         nextUrlList.push(nextUrl);
-        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(nextUrl, null, null, '', bookSource, null, book);
+        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(nextUrl, null, null, '', bookSource, null, null);
         const res = await analyzeUrl.getStrResponseAwait();
         if (res.body !== null) {
           const nextBody: string = res.body;
-          contentData = await BookContent.analyzeContentOf(book, nextUrl, res.url, nextBody, contentRule,
+          contentData = await BookContent.analyzeContentOf(book, nextUrl, res.url(), nextBody, contentRule,
             bookChapter, bookSource, mNextChapterUrl, false, false);
           nextUrl = contentData.nextUrls.length > 0 ? contentData.nextUrls[0] : '';
           appendContent(contentData.content);
@@ -96,10 +96,10 @@ export class BookContent {
       Debug.log(bookSource.bookSourceUrl, '◇并发解析正文,总页数:' + contentData.nextUrls.length);
       // 上游 mapAsync(threadCount.coerceIn(1, MAX_NEXT_PAGE_CONCURRENCY))：本端串行（见文件头差异 2）
       for (const urlStr of contentData.nextUrls) {
-        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(urlStr, null, null, '', bookSource, null, book);
+        const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(urlStr, null, null, '', bookSource, null, null);
         const res = await analyzeUrl.getStrResponseAwait();
         const nextBody: string = res.body === null ? '' : res.body;
-        const page: ContentData = await BookContent.analyzeContentOf(book, urlStr, res.url, nextBody,
+        const page: ContentData = await BookContent.analyzeContentOf(book, urlStr, res.url(), nextBody,
           contentRule, bookChapter, bookSource, mNextChapterUrl, false, false);
         appendContent(page.content);
       }
@@ -109,7 +109,7 @@ export class BookContent {
       const rawSubContent: string = analyzeRule.getStringUnescaped(subContentRule, false).trim();
       let subContent: string = rawSubContent;
       if (rawSubContent.toLowerCase().startsWith('http')) {
-        const subAnalyzeUrl: AnalyzeUrl = AnalyzeUrl.create(rawSubContent, null, null, '', bookSource, null, book);
+        const subAnalyzeUrl: AnalyzeUrl = AnalyzeUrl.create(rawSubContent, null, null, '', bookSource, null, null);
         const subRes = await subAnalyzeUrl.getStrResponseAwait();
         subContent = subRes.body === null ? '' : subRes.body;
       }

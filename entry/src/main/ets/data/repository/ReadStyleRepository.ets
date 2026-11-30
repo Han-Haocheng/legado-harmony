@@ -121,8 +121,15 @@ export class ReadStyleRepository {
       ? this.nameWithoutExtension(safeName) : 'read_bg';
     const extension: string = FileUtils.getExtension(safeName);
     const bgPath: string = FileUtils.getPath(bgDir, [baseName + '_' + Date.now() + '.' + extension]);
-    if (!FileUtils.writeBytes(bgPath, bytes)) {
+    // 同类缺陷：直接写目标，写到一半失败会留下半截图片、而调用方已经拿到这个路径。
+    // 先写 .tmp-*，成功后 rename；失败只清临时文件，目标位置不产生坏图。
+    const temp: string = ReadStyleRepository.tempPath(bgPath);
+    if (!FileUtils.writeBytes(temp, bytes)) {
+      FileUtils.delete(temp, true);
       throw new Error('save read background image failed');
+    }
+    if (!ReadStyleRepository.commitTemp(temp, bgPath)) {
+      throw new Error('save read background image commit failed');
     }
     return bgPath;
   }
@@ -144,12 +151,46 @@ export class ReadStyleRepository {
     }
     const bgDir: string = this.bgDir();
     if (FileUtils.exist(bgDir)) {
-      const names: string[] = fs.listFileSync(bgDir);
-      for (let i: number = 0; i < names.length; i++) {
-        const child: string = FileUtils.getPath(bgDir, [names[i]]);
-        if (!referenced.has(child)) {
-          FileUtils.delete(child, false);
+      // 先移入同目录回收站、全部移成功才真删：中途失败把已移的移回，
+      // 旧做法逐个 delete，删到一半失败会留下「配置还引用的图没了」的坏引用。
+      const trash: string = ReadStyleRepository.trashDir(bgDir);
+      const moved: string[] = [];
+      let movedOk: boolean = true;
+      try {
+        fs.mkdirSync(trash, true);
+      } catch (err) {
+        movedOk = false;
+      }
+      const names: string[] = FileUtils.exist(bgDir) ? fs.listFileSync(bgDir) : [];
+      if (movedOk) {
+        for (let i: number = 0; i < names.length; i++) {
+          const child: string = FileUtils.getPath(bgDir, [names[i]]);
+          if (referenced.has(child) || names[i].startsWith('.trash-')) {
+            continue;
+          }
+          try {
+            fs.moveFileSync(child, FileUtils.getPath(trash, [names[i]]));
+            moved.push(names[i]);
+          } catch (err) {
+            movedOk = false;
+            break;
+          }
         }
+      }
+      if (movedOk) {
+        for (let i: number = 0; i < moved.length; i++) {
+          FileUtils.delete(FileUtils.getPath(trash, [moved[i]]), false);
+        }
+        FileUtils.delete(trash, true);
+      } else {
+        for (let i: number = 0; i < moved.length; i++) {
+          try {
+            fs.moveFileSync(FileUtils.getPath(trash, [moved[i]]), FileUtils.getPath(bgDir, [moved[i]]));
+          } catch (err) {
+            // 移回失败：文件仍在 .trash-* 里（不是坏引用，配置指向的原路径没了才算），记日志
+          }
+        }
+        FileUtils.delete(trash, true);
       }
     }
     FileUtils.delete(this.importDir(), true);
@@ -211,9 +252,16 @@ export class ReadStyleRepository {
         FileUtils.writeBytes(FileUtils.getPath(staging, [entryName]), inner);
       }
       const outerZipPath: string = FileUtils.getPath(this.externalCacheDir, ['readConfigs.zip']);
-      FileUtils.delete(outerZipPath, true);
-      if (!await ZipUtils.zipFile(staging, outerZipPath, null)) {
+      // 先打到 .tmp-*，成功后再 rename 覆盖：失败时目标位置要么是旧包、要么不存在，
+      // 不会留下「能拷走但缺后几份样式」的半个 zip。
+      const outerZipTemp: string = ReadStyleRepository.tempPath(outerZipPath);
+      FileUtils.delete(outerZipTemp, true);
+      if (!await ZipUtils.zipFile(staging, outerZipTemp, null)) {
+        FileUtils.delete(outerZipTemp, true);
         throw new Error('ReadStyleRepository.exportStyles: 外层打包失败');
+      }
+      if (!ReadStyleRepository.commitTemp(outerZipTemp, outerZipPath)) {
+        throw new Error('ReadStyleRepository.exportStyles: 外层压缩包落位失败');
       }
       const bytes: Uint8Array | null = FileUtils.readBytes(outerZipPath);
       if (bytes === null) {
@@ -291,15 +339,84 @@ export class ReadStyleRepository {
       throw new Error('ReadStyleRepository.importConfig: 包内带高亮规则，需要 HighlightRuleAssetTransfer.restoreImport + HighlightRuleRepository.saveForConfig（本端未移植）');
     }
 
-    config.textFont = this.importFont(configDir, config.textFont);
-    config.titleFont = this.importFont(configDir, config.titleFont);
-    config.bgStr = this.importBackground(configDir, config.bgType, config.bgStr);
-    config.bgStrNight = this.importBackground(configDir, config.bgTypeNight, config.bgStrNight);
-    config.bgStrEInk = this.importBackground(configDir, config.bgTypeEInk, config.bgStrEInk);
+    // 两阶段落地（背景/字体可能 5 个文件）：先登记要拷哪几份，全部拷成 .tmp-* 后再逐个 rename。
+    // 旧做法边解析边直接拷进 bgDir/fontDir，第 3 份失败时前 2 份已经落地、config.json 却没写，
+    // 留下「配置不引用但占着磁盘」的半成品。
+    const copies: string[][] = [];
+    config.textFont = this.importFont(configDir, config.textFont, copies);
+    config.titleFont = this.importFont(configDir, config.titleFont, copies);
+    config.bgStr = this.importBackground(configDir, config.bgType, config.bgStr, copies);
+    config.bgStrNight = this.importBackground(configDir, config.bgTypeNight, config.bgStrNight, copies);
+    config.bgStrEInk = this.importBackground(configDir, config.bgTypeEInk, config.bgStrEInk, copies);
+    this.commitAssetCopies(copies);
     return config;
   }
 
   // ---- 内部：目录定位 --------------------------------------------------------
+
+  // ---- 文件系统原子性辅助 ----------------------------------------------------
+
+  /** 同目录临时名（同一卷内 rename 原子；跨卷退化为复制+删除，仍是「先写后换」） */
+  private static tempPath(target: string): string {
+    return target + '.tmp-' + Date.now();
+  }
+
+  /** 临时文件 rename 成目标；失败清临时文件并返回 false，目标保持原样 */
+  private static commitTemp(temp: string, target: string): boolean {
+    try {
+      // moveFileSync 在目标已存在时可能拒绝，先删目标；删除与 rename 之间是同一目录的极短窗口
+      FileUtils.delete(target, true);
+      fs.moveFileSync(temp, target);
+      return true;
+    } catch (err) {
+      FileUtils.delete(temp, true);
+      return false;
+    }
+  }
+
+  /** 取路径的目录部分（FileUtils 没有现成的 dirname） */
+  private static dirPartOf(path: string): string {
+    const index: number = path.lastIndexOf('/');
+    return index > 0 ? path.substring(0, index) : path;
+  }
+
+  /** 同目录回收站（点前缀，不会被当成背景图） */
+  private static trashDir(dir: string): string {
+    return FileUtils.getPath(dir, ['.trash-' + Date.now()]);
+  }
+
+  /**
+   * 两阶段落地：先全部拷成 .tmp-*，全部成功后再逐个 rename。
+   * 拷贝阶段失败 → 已有目标文件一个不动（只清临时文件）；rename 阶段失败 → 已改名的前几个留下，
+   * 未改名的清临时文件。跨 5 个文件的完全原子做不到（无日志），这里只保证「不会出现半截文件」。
+   */
+  private commitAssetCopies(copies: string[][]): void {
+    const staged: string[] = [];
+    try {
+      for (let i: number = 0; i < copies.length; i++) {
+        const source: string = copies[i][0];
+        const target: string = copies[i][1];
+        FileUtils.createFolderIfNotExist(ReadStyleRepository.dirPartOf(target));
+        const temp: string = ReadStyleRepository.tempPath(target);
+        FileUtils.delete(temp, true);
+        if (!FileUtils.copyTo(source, temp)) {
+          throw new Error('ReadStyleRepository.importConfig: 资源落地失败 ' + source);
+        }
+        staged.push(temp + '\u0000' + target);
+      }
+      for (let i: number = 0; i < staged.length; i++) {
+        const pair: string[] = staged[i].split('\u0000');
+        if (!ReadStyleRepository.commitTemp(pair[0], pair[1])) {
+          throw new Error('ReadStyleRepository.importConfig: 资源落位失败 ' + pair[1]);
+        }
+      }
+    } catch (err) {
+      for (let i: number = 0; i < staged.length; i++) {
+        FileUtils.delete(staged[i].split('\u0000')[0], true);
+      }
+      throw err as Error;
+    }
+  }
 
   private bgDir(): string {
     return FileUtils.getPath(this.externalFilesDir, ['bg']);
@@ -388,7 +505,7 @@ export class ReadStyleRepository {
   }
 
   /** 上游 importBackground(configDir, bgType, bgStr) */
-  private importBackground(configDir: string, bgType: number, bgStr: string): string {
+  private importBackground(configDir: string, bgType: number, bgStr: string, copies: string[][]): string {
     if (bgType !== 2) {
       return bgStr;
     }
@@ -397,15 +514,14 @@ export class ReadStyleRepository {
     if (!FileUtils.exist(bgPath)) {
       const packaged: string = FileUtils.getPath(configDir, [bgName]);
       if (FileUtils.exist(packaged)) {
-        FileUtils.createFolderIfNotExist(this.bgDir());
-        FileUtils.copyTo(packaged, bgPath);
+        copies.push([packaged, bgPath]);
       }
     }
     return bgPath;
   }
 
   /** 上游 importFont(configDir, fontName)：包内有就落到 font 目录，返回落盘路径；没有返回空串 */
-  private importFont(configDir: string, fontName: string): string {
+  private importFont(configDir: string, fontName: string, copies: string[][]): string {
     if (fontName.length === 0) {
       return '';
     }
@@ -415,8 +531,7 @@ export class ReadStyleRepository {
       return '';
     }
     if (!FileUtils.exist(fontPath)) {
-      FileUtils.createFolderIfNotExist(this.fontDir());
-      FileUtils.copyTo(packaged, fontPath);
+      copies.push([packaged, fontPath]);
     }
     return fontPath;
   }

@@ -4,8 +4,8 @@
 //
 // 平台差异：
 //  1. 构造 AnalyzeRule：上游 AnalyzeRule(book, bookSource) 把 Book 当 RuleDataInterface（变量读写直接落库）；
-//     产品 AnalyzeRule 只收 RuleData 类，Book/BookChapter 未实现该接口，所以这里用私有 ruleDataOf(book)
-//     把 book.variable 的 JSON 灌进一个只读 RuleData。可证范围：变量读；失效范围：变量写回落库（依赖
+//     产品 AnalyzeRule 只收 RuleData 类，Book/BookChapter 未实现该接口，所以文件末尾导出 ruleDataOf(variable)
+//     把 variable 的 JSON 灌进一个只读 RuleData（BookList/WebBook 共用同一份）。可证范围：变量读；失效范围：变量写回落库（依赖
 //     JS 子系统的位面，尚未移植，见 evalJS 的 TODO）。
 //  2. setCoroutineContext：产品 AnalyzeRule 没有协程上下文，取消语义靠调用方的 Promise；不传。
 //  3. webFile 分支：上游写 book.downloadUrls（books.downloadUrls 列）并判空。产品 Book 实体尚无该字段，

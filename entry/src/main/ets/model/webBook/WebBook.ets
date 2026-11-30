@@ -45,6 +45,12 @@ import { addType } from '../../help/book/BookExtensions';
 import { StrResponse } from '../../help/http/StrResponse';
 import { RuleData } from '../analyzeRule/AnalyzeRule';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
+import { Debug } from '../Debug';
+import { BookList } from './BookList';
+import { BookInfo } from './BookInfo';
+import { BookChapterList } from './BookChapterList';
+import { BookContent } from './BookContent';
 
 /** 上游 kotlinx.coroutines.CoroutineStart 的投影：只保留取值形状，调度语义见 Coroutine 的说明 */
 export class CoroutineStart {
@@ -159,9 +165,9 @@ export class WebBook {
   /**
    * 上游 suspend fun searchBookAwait(bookSource, key, page = 1, filter = null, shouldBreak = null)。
    *
-   * TODO(依赖缺失): 主路径两处断点，故取响应那一步显式抛错：
-   *  1. AnalyzeUrl 没有 getStrResponseAwait / evalJS（见文件头「未移植」）；
-   *  2. BookList.analyzeBookList 没有上游同名落点。
+   * 已落地：RuleData() -> AnalyzeUrl.create(searchUrl, key, page, bookSource.bookSourceUrl, bookSource, ruleData)
+   *  -> getStrResponseAwait -> loginCheckJs（非空时显式抛，见 fetchStrResponse）-> checkRedirect
+   *  -> BookList.analyzeBookList(...)。isRedirect 恒 false（Response.networkResponse 平台边界，见方法内注释）。
    * 上游顺序（保留备查）：searchUrl 为空 -> NoStackTraceException("搜索url不能为空")；
    *  RuleData() -> AnalyzeUrl(mUrl=searchUrl, key, page, baseUrl=bookSource.bookSourceUrl, source,
    *  ruleData, coroutineContext) -> getStrResponseAwait() -> loginCheckJs 非空时 evalJS(checkJs, res)
@@ -176,7 +182,14 @@ export class WebBook {
     if (searchUrl === null || searchUrl.trim().length === 0) {
       throw new NoStackTraceException('搜索url不能为空');
     }
-    throw new Error('WebBook.searchBookAwait: AnalyzeUrl.getStrResponseAwait / evalJS 与 BookList.analyzeBookList 尚未移植');
+    const ruleData: RuleData = new RuleData();
+    const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(searchUrl, key, page, bookSource.bookSourceUrl,
+      bookSource, ruleData);
+    const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl);
+    // isRedirect：上游看 res.raw.priorResponse?.isRedirect；本端 Response.networkResponse 恒为 null（平台差异），
+    // 重定向跟随由 help/http 引擎在底层完成，翻库语义与「无 priorResponse」一致 → false。
+    return BookList.analyzeBookList(bookSource, ruleData, analyzeUrl, res.url(), res.body, true, false,
+      filter, shouldBreak);
   }
 
   // ---------------- 发现 ----------------
@@ -193,15 +206,18 @@ export class WebBook {
    * 上游 suspend fun exploreBookAwait(bookSource, url, page = 1, ruleData = RuleData(), key = null,
    *   isSearch = false)。
    *
-   * TODO(依赖缺失): 同 searchBookAwait 的两处断点。上游后续顺序：AnalyzeUrl(...) -> getStrResponseAwait()
-   *  -> loginCheckJs -> checkRedirect -> listRuleData（when ruleData: is RuleData -> ruleData;
-   *  is Book / else -> RuleData()）-> BookList.analyzeBookList(..., isSearch)。
+   * 已落地：AnalyzeUrl.create(...) -> getStrResponseAwait() -> loginCheckJs（非空时显式抛，见 fetchStrResponse）
+   *  -> checkRedirect -> listRuleData（is RuleData -> ruleData；Book/其它 -> new RuleData()）
+   *  -> BookList.analyzeBookList(..., isSearch)。
    */
   static async exploreBookAwait(bookSource: BookSource, url: string, page: number | null = 1,
     ruleData: RuleData | Book = new RuleData(), key: string | null = null,
     isSearch: boolean = false): Promise<SearchBook[]> {
-    // 上游在这一步就建 AnalyzeUrl 并取响应；本端缺响应层，直接显式抛错（先于任何副作用）。
-    throw new Error('WebBook.exploreBookAwait: AnalyzeUrl.getStrResponseAwait / evalJS 与 BookList.analyzeBookList 尚未移植');
+    const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(url, key, page, bookSource.bookSourceUrl, bookSource, null);
+    const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl);
+    // 上游 when (ruleData) { is RuleData -> ruleData; is Book -> RuleData(); else -> RuleData() }
+    const listRuleData: RuleData = ruleData instanceof RuleData ? ruleData : new RuleData();
+    return BookList.analyzeBookList(bookSource, listRuleData, analyzeUrl, res.url(), res.body, isSearch, false);
   }
 
   /** 上游 suspend fun exploreBookSuspend(...)：直接转 exploreBookAwait（参数顺序一致） */
@@ -215,17 +231,27 @@ export class WebBook {
    * 上游 suspend fun exploreBookWithResolvedUrl(bookSource, url, page = 1, ruleData = RuleData()):
    *   Pair<String, ArrayList<SearchBook>> —— 与 exploreBookAwait 同一路径，额外把响应最终地址带出来。
    *
-   * TODO(依赖缺失): AnalyzeUrl.getStrResponseAwait（resolvedUrl 来自 res.url）/ BookList.analyzeBookList；
-   * 另外 Book.tocHtml 缺失使 listRuleData 的 Book 分支无从判断（上游本身也是回退成 RuleData()）。
+   * 已落地：AnalyzeUrl.create(...) -> getStrResponseAwait -> loginCheckJs -> checkRedirect
+   *  -> resolvedUrl = res.url() -> BookList.analyzeBookList(isSearch = false)；
+   *  listRuleData：RuleData 直传，Book/其它 -> new RuleData()（与上游 when 一致）。
    */
   static async exploreBookWithResolvedUrl(bookSource: BookSource, url: string, page: number | null = 1,
     ruleData: RuleData | Book = new RuleData()): Promise<ResolvedExploreResult> {
-    throw new Error('WebBook.exploreBookWithResolvedUrl: AnalyzeUrl.getStrResponseAwait 与 BookList.analyzeBookList 尚未移植');
+    const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(url, null, page, bookSource.bookSourceUrl, bookSource, null);
+    const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl);
+    const resolvedUrl: string = res.url();
+    const listRuleData: RuleData = ruleData instanceof RuleData ? ruleData : new RuleData();
+    const books: SearchBook[] = await BookList.analyzeBookList(bookSource, listRuleData, analyzeUrl,
+      res.url(), res.body, false, false);
+    return new ResolvedExploreResult(resolvedUrl, books);
   }
 
   /** 上游 suspend fun exploreBookWithRuleData(bookSource, url, page = 1): ArrayList<SearchBook>（固定 isSearch = false） */
   static async exploreBookWithRuleData(bookSource: BookSource, url: string, page: number | null = 1): Promise<SearchBook[]> {
-    throw new Error('WebBook.exploreBookWithRuleData: AnalyzeUrl.getStrResponseAwait 与 BookList.analyzeBookList 尚未移植');
+    const ruleData: RuleData = new RuleData();
+    const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(url, null, page, bookSource.bookSourceUrl, bookSource, null);
+    const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl);
+    return BookList.analyzeBookList(bookSource, ruleData, analyzeUrl, res.url(), res.body, false, false);
   }
 
   // ---------------- 书籍信息 ----------------
@@ -243,10 +269,13 @@ export class WebBook {
    *
    * 已落地：书源类型位归一（上游 book.removeAllBookType(); book.addType(bookSource.getBookType())，
    * 受 book.config.fixedType 保护）。
-   * TODO(依赖缺失):
-   *  - Book.infoHtml：上游「已缓存详情页 HTML 就直接解析」的分支用 book.infoHtml，本端 Book 没有该字段。
-   *  - AnalyzeUrl.getStrResponseAwait / evalJS 与 BookInfo.analyzeBookInfo：else 分支整条不可用，
-   *    故在归一之后显式抛错（不返回未填充的 book 冒充成功）。
+   * 已落地：
+   *  - Book.infoHtml 非空 -> BookInfo.analyzeBookInfo(baseUrl = book.bookUrl, redirectUrl = book.bookUrl,
+   *    body = book.infoHtml)；
+   *  - else -> AnalyzeUrl.create(book.bookUrl, baseUrl = bookSource.bookSourceUrl) -> getStrResponseAwait
+   *    -> loginCheckJs -> checkRedirect -> BookInfo.analyzeBookInfo(baseUrl = book.bookUrl,
+   *    redirectUrl = res.url(), body = res.body)。
+   * 仍缺：loginCheckJs 非空时显式抛（source-scope JS），见 fetchStrResponse。
    * 上游 else 分支顺序：AnalyzeUrl(mUrl=book.bookUrl, baseUrl=bookSource.bookSourceUrl, source,
    *  ruleData=book) -> getStrResponseAwait() -> loginCheckJs -> checkRedirect
    *  -> BookInfo.analyzeBookInfo(bookSource, book, baseUrl=book.bookUrl, redirectUrl=res.url,
@@ -258,7 +287,17 @@ export class WebBook {
       WebBook.removeAllBookType(book);
       addType(book, WebBook.getBookType(bookSource));
     }
-    throw new Error('WebBook.getBookInfoAwait: AnalyzeUrl.getStrResponseAwait / BookInfo.analyzeBookInfo 与 Book.infoHtml 尚未移植');
+    const infoHtml: string | null = book.infoHtml;
+    if (infoHtml !== null && infoHtml.length > 0) {
+      // 上游 Book.infoHtml 非空分支：直接用缓存的详情页 HTML，省一次请求
+      await BookInfo.analyzeBookInfo(bookSource, book, book.bookUrl, book.bookUrl, infoHtml, canReName);
+    } else {
+      const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(book.bookUrl, null, null, bookSource.bookSourceUrl,
+        bookSource, null);
+      const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl);
+      await BookInfo.analyzeBookInfo(bookSource, book, book.bookUrl, res.url(), res.body, canReName);
+    }
+    return book;
   }
 
   // ---------------- 目录 ----------------
@@ -296,10 +335,9 @@ export class WebBook {
    * 上游 suspend fun getChapterListAwait(bookSource, book, runPerJs = false): Result<List<BookChapter>>。
    *
    * 已落地：书源类型位归一、runPerJs 时先跑 preUpdateJs（失败即抛，对应上游 getOrThrow）。
-   * TODO(依赖缺失):
-   *  - Book.tocHtml：上游「bookUrl == tocUrl 且 tocHtml 非空则直接解析缓存」的分支用 book.tocHtml，
-   *    本端 Book 没有该字段，分支不可达，固定走上游 else 分支。
-   *  - AnalyzeUrl.getStrResponseAwait / evalJS 与 BookChapterList.analyzeChapterList：else 分支整条不可用。
+   * 已落地：bookUrl == tocUrl 且 tocHtml 非空 -> 直接解析缓存；否则
+   *  AnalyzeUrl.create(tocUrl, baseUrl=bookUrl) -> getStrResponseAwait -> loginCheckJs -> checkRedirect
+   *  -> BookChapterList.analyzeChapterList。
    * 返回类型投影：上游 Result<List<BookChapter>>，本端失败即抛（同 runPreUpdateJs）。
    */
   static async getChapterListAwait(bookSource: BookSource, book: Book, runPerJs: boolean = false): Promise<BookChapter[]> {
@@ -311,7 +349,13 @@ export class WebBook {
     if (runPerJs) {
       await WebBook.runPreUpdateJs(bookSource, book);
     }
-    throw new Error('WebBook.getChapterListAwait: AnalyzeUrl.getStrResponseAwait / BookChapterList.analyzeChapterList 与 Book.tocHtml 尚未移植');
+    if (book.bookUrl === book.tocUrl && book.tocHtml !== null && book.tocHtml.length > 0) {
+      // 上游 Book.tocHtml 非空分支：详情页就是目录页，直接用缓存 HTML
+      return BookChapterList.analyzeChapterList(bookSource, book, book.tocUrl, book.tocUrl, book.tocHtml);
+    }
+    const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(book.tocUrl, null, null, book.bookUrl, bookSource, null);
+    const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl);
+    return BookChapterList.analyzeChapterList(bookSource, book, book.tocUrl, res.url(), res.body);
   }
 
   // ---------------- 章节内容 ----------------
@@ -336,25 +380,36 @@ export class WebBook {
    * 已落地的两条早退分支（与上游逐字同序）：
    *  1. ContentRule.content 为空 -> 记一条调试日志后返回 bookChapter.url（上游 Debug.log，日志无落点）；
    *  2. 卷名章节（isVolume 且 url 以 title 开头）-> 返回 bookChapter.tag ?: ""（同样有 Debug.log）。
-   * TODO(依赖缺失):
-   *  - model/Debug.log：本端只有 utils/AppLog 的 hilog 门面，没有调试面板日志，两条日志点未落。
-   *  - Book.tocHtml 分支（bookChapter.url == book.bookUrl 且 tocHtml 非空）：Book 无该字段，不可达。
-   *  - AnalyzeUrl.getStrResponseAwait(jsStr=ContentRule.webJs, sourceRegex=ContentRule.sourceRegex) /
-   *    evalJS 与 BookContent.analyzeContent：else 分支整条不可用，故显式抛错。
+   * 已落地：两条早退分支 + Book.tocHtml 分支（url == bookUrl 且 tocHtml 非空）+ else 分支
+   *  （AnalyzeUrl.create(chapter.getAbsoluteURL(), baseUrl=tocUrl) -> getStrResponseAwait(webJs, sourceRegex)
+   *  -> loginCheckJs -> checkRedirect -> BookContent.analyzeContent）。
+   * 仍缺：ContentRule.webJs / sourceRegex 非空时 getStrResponseAwait 显式抛（WebView 未移植）；
+   *  loginCheckJs 非空时显式抛（source-scope JS 未移植）。
    */
   static async getContentAwait(bookSource: BookSource, book: Book, bookChapter: BookChapter,
     nextChapterUrl: string | null = null, needSave: boolean = true): Promise<string> {
     const contentRule = bookSource.getContentRule();
     const contentRuleText: string | null = contentRule.content;
     if (contentRuleText === null || contentRuleText.length === 0) {
-      // TODO(依赖缺失): model/Debug.log（上游 "⇒正文规则为空,使用章节链接:" + chapter.url）
+      Debug.log(bookSource.bookSourceUrl, '⇒正文规则为空,使用章节链接:' + bookChapter.url);
       return bookChapter.url;
     }
     if (bookChapter.isVolume && bookChapter.url.startsWith(bookChapter.title)) {
-      // TODO(依赖缺失): model/Debug.log（上游 "⇒一级目录正文不解析规则"）
+      Debug.log(bookSource.bookSourceUrl, '⇒一级目录正文不解析规则');
       return bookChapter.tag === null ? '' : bookChapter.tag;
     }
-    throw new Error('WebBook.getContentAwait: AnalyzeUrl.getStrResponseAwait / BookContent.analyzeContent 与 Book.tocHtml 尚未移植');
+    const absoluteUrl: string = bookChapter.getAbsoluteURL();
+    if (bookChapter.url === book.bookUrl && book.tocHtml !== null && book.tocHtml.length > 0) {
+      // 上游 Book.tocHtml 分支：章节页就是详情页，直接解析缓存 HTML
+      return BookContent.analyzeContent(bookSource, book, bookChapter, absoluteUrl, absoluteUrl,
+        book.tocHtml, nextChapterUrl, needSave);
+    }
+    const analyzeUrl: AnalyzeUrl = AnalyzeUrl.create(absoluteUrl, null, null, book.tocUrl, bookSource, null,
+      bookChapter);
+    const res: StrResponse = await WebBook.fetchStrResponse(bookSource, analyzeUrl, contentRule.webJs,
+      contentRule.sourceRegex);
+    return BookContent.analyzeContent(bookSource, book, bookChapter, absoluteUrl, res.url(), res.body,
+      nextChapterUrl, needSave);
   }
 
   // ---------------- 精准搜索 ----------------
@@ -404,6 +459,23 @@ export class WebBook {
    * 因此 priorResponse 链不可读；model/Debug 也没有落点。上游三条日志在本端一条都落不了，
    * 保留空实现是为了让未来接入响应层时的调用点已经就位（这是日志，不是数据语义）。
    */
+  /**
+   * 上游每处响应取用的公共收尾：getStrResponseAwait(jsStr, sourceRegex) -> loginCheckJs -> checkRedirect。
+   * TODO(依赖缺失): loginCheckJs 非空时上游用 AnalyzeUrl.evalJS(checkJs, res) 重算响应；source-scope JS
+   *   （java/source/cookie/cache 绑定）未移植，这里显式抛错，不静默跳过 —— 否则「已登录/未登录」判断会被
+   *   无声绕过，校验会把需要登录的源误判为可用。
+   */
+  private static async fetchStrResponse(bookSource: BookSource, analyzeUrl: AnalyzeUrl,
+    jsStr: string | null = null, sourceRegex: string | null = null): Promise<StrResponse> {
+    const res: StrResponse = await analyzeUrl.getStrResponseAwait(jsStr, sourceRegex);
+    const checkJs: string | null = bookSource.loginCheckJs;
+    if (checkJs !== null && checkJs.trim().length > 0) {
+      throw new Error('WebBook.fetchStrResponse: 书源 loginCheckJs 需要 AnalyzeUrl.evalJS（source-scope JS），尚未移植');
+    }
+    WebBook.checkRedirect(bookSource, res);
+    return res;
+  }
+
   private static checkRedirect(bookSource: BookSource, response: StrResponse): void {
   }
 
