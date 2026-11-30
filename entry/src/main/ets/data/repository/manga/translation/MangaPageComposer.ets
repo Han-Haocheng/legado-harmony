@@ -1,6 +1,11 @@
 /**
  * MangaPageComposer —— 上游 data/repository/manga/translation/MangaPageComposer.kt（465 行）逐项复刻。
- * 判据：本地像素操作（擦除 / 绘制 / 背景估计）与布局几何。**纯计算真实现 + 不变量 oracle；像素部分只留签名 + TODO**。
+ * 判据：本地像素操作（擦除 / 绘制 / 背景估计）与布局几何。**纯计算真实现 + 不变量 oracle；像素部分本轮接线**：
+ * background / anchor / sourceSize / componentSpan / erase / eraseRect / erasureMask / eraseSharedBackground
+ * 已换成真实现（读写像素走 domain/reader/MangaPixelBuffer.ets 的同步通道）；prepare / planLayout / draw 仍是
+ * 签名 + TODO，缺口见文件末「像素层状态」（都不是取像素的问题）。
+ * 仍缺的平台能力（不在本文件范围）：滤波缩放（createScaledBitmap 口径）、JPEG/PNG 编解码、getImageInfo
+ * 之外的图像元数据入口、Base64。
  *
  * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
  *  | 上游成员                          | 判类                              | 本文件状态                          |
@@ -12,17 +17,17 @@
  *  | eraseRects(region, w, h)          | 纯计算（擦除矩形 + 字形厚度外扩）    | 已实现                             |
  *  | erasureGlyphSize(region, h)       | 纯计算                              | 已实现（private）                  |
  *  | luminance(color)                  | 纯计算（上游本文件内无调用点的死函数）| 已实现（private，保持 1:1）        |
- *  | prepare(bitmap, ...)              | 像素（attach / 排版器 / 像素细化）  | 只留签名 + TODO                    |
- *  | anchor(bitmap, plan)              | 像素（sourceSize 读像素）           | 只留签名 + TODO                    |
- *  | planLayout(bitmap, plan, scale)   | 像素（读空白条像素 + fitsAtSize）   | 只留签名 + TODO                    |
- *  | erasureMask(bitmap, plan, ...)    | 像素（走 erase 的 maskOnly）        | 只留签名 + TODO                    |
- *  | erase(bitmap, plan, ...)          | 像素（getPixels / setPixels）       | 只留签名 + TODO                    |
- *  | eraseRect(...)（private）         | 像素（填充传播 + 背景取样）         | 只在注释里保留签名与依赖            |
- *  | eraseSharedBackground(...)        | 像素（Bitmap.createBitmap 合成）    | 只留签名 + TODO                    |
- *  | draw(bitmap, plan, ...)           | 像素绘制（排版器画字）              | 只留签名 + TODO                    |
- *  | sourceSize(bitmap, region)        | 像素（读像素 + 连通域）             | 只留签名 + TODO                    |
- *  | componentSpan(...)（private）     | 纯计算，但唯一调用方是像素层        | 只在注释里保留签名与理由            |
- *  | background(bitmap, rect, pad)     | 像素（getPixel 取样）               | 只留签名 + TODO                    |
+ *  | prepare(bitmap, ...)              | 像素（attach / 排版器 / 像素细化）  | 仍 TODO（缺 attach / refine / measure）|
+ *  | anchor(bitmap, plan)              | 像素（sourceSize 读像素）           | 已接线（本轮）                      |
+ *  | planLayout(bitmap, plan, scale)   | 像素（读空白条像素 + fitsAtSize）   | 仍 TODO（只缺 measurer 注入）        |
+ *  | erasureMask(bitmap, plan, ...)    | 像素（走 erase 的 maskOnly）        | 已接线（本轮）                      |
+ *  | erase(bitmap, plan, ...)          | 像素（getPixels / setPixels）       | 已接线（本轮）                      |
+ *  | eraseRect(...)（private）         | 像素（填充传播 + 背景取样）         | 已接线（本轮）                      |
+ *  | eraseSharedBackground(...)        | 像素（原图副本合成 + contacts.blend）| 已接线（本轮）                     |
+ *  | draw(bitmap, plan, ...)           | 像素绘制（排版器画字）              | 仍 TODO（MangaOverlayTypesetter.draw）|
+ *  | sourceSize(bitmap, region)        | 像素（读像素 + 连通域）             | 已接线（本轮）                      |
+ *  | componentSpan(...)（private）     | 纯计算，但唯一调用方是像素层        | 已接线（本轮）                      |
+ *  | background(bitmap, rect, pad)     | 像素（getPixel 取样）               | 已接线（本轮）                      |
  *
  * 静默数值差异（不报错只算错，审计先看这里）：
  *  1. `(left * width / 1000).toInt()` 是 **Float 向零截断** → Math.trunc；`right/bottom` 用 roundToInt() → Math.round。
@@ -52,22 +57,37 @@
  *  - separateLayouts 上游吃 Bitmap 但函数体只读 bitmap.width / bitmap.height（无 getPixels），
  *    本端改吃 (width, height, plan)：这是 C 类偏差，替身可证范围「只用到宽高的纯几何」，替身失效范围「无」。
  *
- * TODO(像素层)：9 个公开像素成员只留签名并抛 TODO，缺口是平台能力与未落地依赖，不是算术——
- *   ① Bitmap.getPixels / setPixels / getPixel 的等价读写像素接口（PixelMap readPixelsToBuffer + 写回）；
- *   ② MangaBubbleMaskAnalyzer（MangaBubbleMaskAnalyzer.kt 未落地）；
- *   ③ MangaAiTypesetter.draw 已落地（MangaAiTypesetter.ets:566，bitmap 参数在该文件里先按 object 占位）；
- *      MangaTextTypesetter.vertical 与 MangaOverlayTypesetter.fitsAtSize 仍未落地（无对应 .ets）；
- *   ④ translationSourceGlyphHeight（MangaOverlayFontPolicy.kt 未落地）；
- *   ⑤ mangaInkContrast（MangaLetteringGeometry.kt 的私有函数，本仓 MangaSourceInkCleanup.ets 内亦为模块私有，未导出）；
- *   ⑥ mangaSourceInkCoverage（MangaSourceInkCleanup.ets 已实现，签名兼容）；
- *   ⑦ MangaBackgroundContacts（MangaBackgroundGroups.ets 已实现）；
- *   ⑧ MangaContainerGeometry.attach / raster（本批：raster 已实现，attach 留 TODO）。
+ * 像素层状态（本轮接线后的口径）：
+ *   ① 读写像素接口 —— **已接入**：domain/reader/MangaPixelBuffer.ets 的
+ *      mangaPixelBufferFromPixelMapSync / WriteToPixelMapSync（同步孪生，逐行口径与字节序同异步版），
+ *      加上 getPixels / setPixels / getPixel / fillRect。上游 Bitmap 的同步语义由此对齐。
+ *   ② mangaInkContrast —— 上游 MangaLetteringGeometry.kt:13 私有函数，owner 切片仍未导出，本文件按同目录
+ *      既有判例内联 1:1 副本（第 4 份，见文件末 TODO(symbol) 注释）；
+ *   ③ MangaAiTypesetter.draw 已落地；MangaTextTypesetter.vertical（mangaTextVertical）、
+ *      MangaOverlayTypesetter.fitsAtSize（需注入 MangaAiTextMeasurer）、translationSourceGlyphHeight 均已落地；
+ *   ④ mangaSourceInkCoverage（MangaSourceInkCleanup.ets）、MangaBackgroundContacts（MangaBackgroundGroups.ets）、
+ *      MangaContainerGeometry.raster 均已落地并接入；
+ *   ⑤ **仍缺**（所以 prepare / planLayout / draw 还是 TODO）：
+ *      - MangaContainerGeometry.attach（本仓留 TODO，读像素部分已可复用 ①）；
+ *      - refineMangaLettering（上游 MangaLetteringGeometry.kt，无对应 .ets）；
+ *      - measureMangaSourceColumns（MangaSourceColumns.ets 留 TODO）；
+ *      - MangaTextMeasurer 注入方案（planLayout 的 fits() 与 draw 都要；上游用进程级 textPaint()）；
  */
 import { image } from '@kit.ImageKit';
 import {
   MangaBubbleSource, MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan
 } from '../../../../domain/model/manga/MangaTranslation';
+import {
+  MangaPixelBuffer, mangaColorRgb, mangaPixelBufferFromPixelMapSync, mangaPixelBufferGetPixel,
+  mangaPixelBufferGetPixels, mangaPixelBufferSetPixels, mangaPixelBufferWriteToPixelMapSync
+} from '../../../../domain/reader/MangaPixelBuffer';
 import { MangaBubbleDetection } from './MangaBubbleDetection';
+import { MangaBackgroundContacts } from './MangaBackgroundGroups';
+import { MangaContainerGeometry } from './MangaContainerGeometry';
+import { translationSourceGlyphHeight } from './MangaOverlayFontPolicy';
+import { mangaTextQuadEdgeLengths } from './MangaSourceGeometry';
+import { mangaSourceInkCoverage } from './MangaSourceInkCleanup';
+import { mangaTextVertical } from './MangaTextTypesetter';
 import { MangaShapeRect } from './MangaShapeGeometry';
 
 /** Kotlin coerceIn(min, max)（min <= max 恒成立时与上游同值）。 */
@@ -201,7 +221,7 @@ export class MangaPageComposer {
   static readonly GEOMETRY_VERSION: number = 13;
 
   /**
-   * TODO(像素层)：见文件头 TODO ① ② ③ ⑤ ⑧。上游流程（供补齐时对照）：
+   * TODO：缺口见文件末「像素层状态」⑤（attach / refine / measure，均非取像素）。上游流程（供补齐时对照）：
    *  竖排且无 sourceColumnCount -> 补列数（mangaSourceColumnCount ?: measureMangaSourceColumns）；
    *  全部 region 都有 typesetting -> 只做气泡遮罩（attach + outlineBubbleShapes）+ 还原 AI layoutBox + separateLayouts；
    *  localGeometryVersion >= GEOMETRY_VERSION -> 原样返回；否则清 sourceFontSize / bubbleShape 后
@@ -210,20 +230,46 @@ export class MangaPageComposer {
   static prepare(bitmap: image.PixelMap, input: MangaTranslationPlan,
     containers: MangaBubbleDetection[] = [], fontScale: number = 1,
     bubbleSource: MangaBubbleSource = MangaBubbleSource.DEVICE): MangaTranslationPlan {
-    throw new Error('TODO: MangaPageComposer.prepare 依赖 MangaContainerGeometry.attach + ' +
-      'MangaBubbleMaskAnalyzer + MangaTextTypesetter + measureMangaSourceColumns，尚未落地');
+    throw new Error('TODO: MangaPageComposer.prepare 仍缺 ③ 个非像素依赖（像素接口已具备）：' +
+      'MangaContainerGeometry.attach（本仓留 TODO）、refineMangaLettering（无对应 .ets）、' +
+      'measureMangaSourceColumns（MangaSourceColumns.ets 留 TODO）；' +
+      'planLayout 还缺 MangaTextMeasurer 注入，见 planLayout 的 TODO');
   }
 
-  /** TODO(像素层)：依赖 sourceSize（读像素）① ④ ⑤。 */
+  /**
+   * 上游 anchor（84-86）：擦除前把源字号估出来并持久化，**绝不**从修好后的背景反推。
+   * 已有 sourceFontSize 的区域原样保留（不重算），其余按 sourceSize/图高 归一化并夹到 0.01..1000。
+   */
   static anchor(bitmap: image.PixelMap, plan: MangaTranslationPlan): MangaTranslationPlan {
-    throw new Error('TODO: MangaPageComposer.anchor 依赖 MangaPageComposer.sourceSize（读像素 + 连通域），尚未落地');
+    const height = bitmap.getImageInfoSync().size.height;
+    const regions: MangaTranslatedRegion[] = [];
+    for (const region of plan.regions) {
+      if (region.sourceFontSize !== null) {
+        regions.push(region);
+        continue;
+      }
+      const normalized = MangaPageComposer.clampFloat(MangaPageComposer.sourceSize(bitmap, region) * 1000 / height,
+        0.01, 1000);
+      regions.push(new MangaTranslatedRegion(region.id, region.original, region.translation, region.textBox,
+        region.layoutBox, region.eraseBoxes, region.vertical, normalized, region.recognitionBox,
+        region.bubbleShape, region.sourceLines, region.aiGeometry, region.fontMeasurement,
+        region.typesetting, region.sourceColumnCount));
+    }
+    return makePlanLike(plan, regions);
   }
 
-  /** TODO(像素层)：依赖 getPixels 空白条扫描 + MangaTextTypesetter.vertical + MangaOverlayTypesetter.fitsAtSize ③。 */
+  /**
+   * TODO(像素层)：**只差字体度量注入**。像素侧已具备（mangaPixelBufferFromPixelMapSync + getPixels 已接），
+   * 纯算侧 mangaTextVertical / MangaOverlayTypesetter.fitsAtSize 也都已落地，但 fitsAtSize 的首参是
+   * MangaAiTextMeasurer（上游从进程级 textPaint() 现造 Paint，本仓改注入）。本成员签名里没有度量对象，
+   * 加可选参数就等于改上游签名，所以本轮保持原签名 + TODO，等统一度量注入方案（③ 的收口）落地后补齐。
+   * 补齐时按上游 93-153 逐段搬：预留框 union、空白条扫描（stripPixels）、四边 stopped 循环、
+   * baseMargin/margin 的 coerceIn(2,48)/(baseMargin,96)、area.set 后回写 layoutBox。
+   */
   static planLayout(bitmap: image.PixelMap, plan: MangaTranslationPlan,
     fontScale: number = 1): MangaTranslationPlan {
-    throw new Error('TODO: MangaPageComposer.planLayout 依赖 Bitmap.getPixels 空白条扫描 + ' +
-      'MangaTextTypesetter.vertical + MangaOverlayTypesetter.fitsAtSize，尚未落地');
+    throw new Error('TODO: MangaPageComposer.planLayout 只差 MangaTextMeasurer 注入 ' +
+      '（MangaOverlayTypesetter.fitsAtSize 首参），像素与纯算依赖均已就绪');
   }
 
   /** 只看归一化 layoutBox 是否相交（纯计算，不碰像素）。 */
@@ -387,51 +433,535 @@ export class MangaPageComposer {
     return size === null ? null : size * height / 1000;
   }
 
-  /** TODO(像素层)：依赖 erase(maskOnly) ①。 */
+  /**
+   * 上游 erasureMask（239-240）：整页大小的掩膜，靠 erase(maskOnly=...) 填。
+   * protectedRects 是调用方给的「不许擦」矩形（上游同名参数），语义与 erase 完全一致。
+   */
   static erasureMask(bitmap: image.PixelMap, plan: MangaTranslationPlan,
     protectedRects: MangaShapeRect[] = []): boolean[] {
-    throw new Error('TODO: MangaPageComposer.erasureMask 依赖 erase(maskOnly) 的读像素实现，尚未落地');
-  }
-
-  /** TODO(像素层)：依赖 eraseRect（getPixels / setPixels / 背景填充传播）① ⑤ ⑥ ⑧。 */
-  static erase(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean = false,
-    protectedRects: MangaShapeRect[] = [], maskOnly: boolean[] | null = null,
-    coverage: boolean[] | null = null): void {
-    throw new Error('TODO: MangaPageComposer.erase 依赖 Bitmap.getPixels/setPixels 等价接口 + ' +
-      'mangaInkContrast + mangaSourceInkCoverage + MangaContainerGeometry.raster，尚未落地');
-  }
-
-  /** TODO(像素层)：依赖 Bitmap.createBitmap / getPixels / setPixels 与 MangaBackgroundContacts ⑦。 */
-  static eraseSharedBackground(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean,
-    protectedRects: MangaShapeRect[]): void {
-    throw new Error('TODO: MangaPageComposer.eraseSharedBackground 依赖 Bitmap.createBitmap 合成 + ' +
-      'MangaBackgroundContacts.blend，尚未落地');
-  }
-
-  /** TODO(像素层绘制)：依赖 MangaAiTypesetter.draw / MangaOverlayTypesetter.draw ③。 */
-  static draw(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean, fontScale: number,
-    protectedRects: MangaShapeRect[] = []): void {
-    throw new Error('TODO: MangaPageComposer.draw 仍缺 MangaOverlayTypesetter.draw 与读像素接口（MangaAiTypesetter.draw 已落地）');
-  }
-
-  /** TODO(像素层)：依赖 getPixels + 连通域 + translationSourceGlyphHeight ① ④ ⑤。 */
-  static sourceSize(bitmap: image.PixelMap, region: MangaTranslatedRegion): number {
-    throw new Error('TODO: MangaPageComposer.sourceSize 依赖 Bitmap.getPixels 等价接口 + ' +
-      'translationSourceGlyphHeight + mangaInkContrast，尚未落地');
+    const info = bitmap.getImageInfoSync();
+    const mask = new Array<boolean>(info.size.width * info.size.height).fill(false);
+    MangaPageComposer.erase(bitmap, plan, false, protectedRects, mask, null);
+    return mask;
   }
 
   /**
-   * 上游 private fun componentSpan(colors, width, height, bg, vertical, cjk): Float?
-   * 纯计算（IntArray 上的 8 邻域连通域 + 加权中位数），但**唯一调用方是像素层 sourceSize**，
-   * 且内部逐像素用 mangaInkContrast——该函数在 MangaLetteringGeometry.kt 是私有，本仓 MangaSourceInkCleanup.ets
-   * 里同样是模块私有且未导出。为不制造第二份墨迹判据（两份会静默分歧），此处只留签名与依赖，待 ⑤ 导出后补齐。
+   * 上游 erase（242-255）：逐区域、逐擦除框调用 eraseRect。所有像素都写进同一张 PixelMap。
+   * 关键不变量：
+   *  1. maskOnly 非 null 时**一个像素都不写回**（只填掩膜），故本端在最后统一决定是否落盘；
+   *  2. neighbors = protectedRects + 其它区域的 textBox（含自己以外的全部区域，顺序即上游 filter 顺序）；
+   *  3. allowed 来自 bubbleShape 的栅格化（MangaContainerGeometry.raster），为 null 表示不受气泡约束；
+   *  4. localAnchor / source / protectedAreas 都**减掉 area 左上角**再传给 eraseRect（局部坐标）。
    */
-
-  /** TODO(像素层)：依赖 Bitmap.getPixel ①；background 是 attach / eraseRect / planLayout / sourceSize 的公共前置。 */
-  static background(bitmap: image.PixelMap, rect: MangaShapeRect, samplePadding: number = 3): number {
-    throw new Error('TODO: MangaPageComposer.background 依赖 Bitmap.getPixel 等价接口，尚未落地');
+  static erase(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean = false,
+    protectedRects: MangaShapeRect[] = [], maskOnly: boolean[] | null = null,
+    coverage: boolean[] | null = null): void {
+    const buffer = mangaPixelBufferFromPixelMapSync(bitmap);
+    MangaPageComposer.eraseBuffer(buffer, plan, patch, protectedRects, maskOnly, coverage);
+    if (maskOnly === null) {
+      mangaPixelBufferWriteToPixelMapSync(buffer, bitmap);
+    }
   }
 
+  /**
+   * 上游 eraseSharedBackground（312-332）：每个区域都在**同一张原图**上单独擦一遍（各拿一份副本），
+   * 只把该区域被选中的像素合进 output，再用 MangaBackgroundContacts 磨平区域之间的接触缝。
+   * 上游用 Bitmap.createBitmap 造 layer；本端用同一份 ARGB 缓冲的副本（MangaPixelBuffer），
+   * 语义等价且不需要平台建图权限。
+   */
+  static eraseSharedBackground(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean,
+    protectedRects: MangaShapeRect[]): void {
+    const buffer = mangaPixelBufferFromPixelMapSync(bitmap);
+    const width = buffer.width;
+    const height = buffer.height;
+    const original = buffer.pixels.slice();
+    const output = original.slice();
+    const contacts = new MangaBackgroundContacts(width, height);
+    for (const region of plan.regions) {
+      const layer = new MangaPixelBuffer(width, height, original.slice(), buffer.alphaType);
+      const mask = new Array<boolean>(original.length).fill(false);
+      const neighbors: MangaShapeRect[] = [];
+      for (const protectedRect of protectedRects) {
+        neighbors.push(protectedRect);
+      }
+      for (const other of plan.regions) {
+        if (other !== region) {
+          neighbors.push(mangaTextBoxPixels(other.textBox, width, height));
+        }
+      }
+      MangaPageComposer.eraseBuffer(layer, new MangaTranslationPlan([region]), patch, neighbors, mask, null);
+      const colors = layer.pixels;
+      for (let index = 0; index < mask.length; index++) {
+        if (mask[index]) {
+          output[index] = colors[index];
+        }
+      }
+      contacts.add(mask);
+    }
+    contacts.blend(output);
+    mangaPixelBufferSetPixels(buffer, output, 0, width, 0, 0, width, height);
+    mangaPixelBufferWriteToPixelMapSync(buffer, bitmap);
+  }
+
+  /** TODO(像素层绘制)：MangaAiTypesetter.draw 已落地；缺 MangaOverlayTypesetter.draw 的画字通道（③ 收口）。 */
+  static draw(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean, fontScale: number,
+    protectedRects: MangaShapeRect[] = []): void {
+    throw new Error('TODO: MangaPageComposer.draw 仍缺 MangaOverlayTypesetter.draw 的画字通道'
+      + '（读像素与 background 已具备，MangaAiTypesetter.draw 已落地）');
+  }
+
+  /**
+   * 上游 sourceSize（345-411）：源字号估计。两条分支：
+   *  1. region.sourceLines 非空 -> 用每行的 quad 边长（横向边算字形高、纵向边算沿文长度）走
+   *     translationSourceGlyphHeight；
+   *  2. 否则按每个 eraseBox 的墨迹投影（行/列方向的占用跨度）取中位数，再叠加 8 邻域连通域
+   *     componentSpan 只在差异大时纠偏；都测不出时用保守估计（不拿整块高度当单个字）。
+   *
+   * A 类偏差：上游在 eraseBoxes 为空时 `(sourceLines + size - 1) / size` 会抛 ArithmeticException；
+   *   本端显式抛同文案的 Error（不静默跳过，也不编一个默认值）。
+   */
+  static sourceSize(bitmap: image.PixelMap, region: MangaTranslatedRegion): number {
+    const buffer = mangaPixelBufferFromPixelMapSync(bitmap);
+    const width = buffer.width;
+    const height = buffer.height;
+    if (region.sourceLines.length > 0) {
+      const lines: MangaShapeRect[] = [];
+      for (const line of region.sourceLines) {
+        lines.push(mangaTextBoxPixels(line.bounds, width, height));
+      }
+      const edges: (number[] | null)[] = [];
+      for (const line of region.sourceLines) {
+        edges.push(line.quad === null ? null : mangaTextQuadEdgeLengths(line.quad, width, height));
+      }
+      const lineHeights: number[] = [];
+      const lineLengths: number[] = [];
+      for (let index = 0; index < lines.length; index++) {
+        const edge = edges[index];
+        if (edge === null) {
+          lineHeights.push(region.vertical ? lines[index].width : lines[index].height);
+          lineLengths.push(lines[index].height);
+        } else {
+          lineHeights.push(mangaRoundInt(region.vertical ? edge[0] : edge[1]));
+          lineLengths.push(mangaRoundInt(edge[1]));
+        }
+      }
+      const glyphCount = region.vertical ? mangaNonWhitespaceCodePoints(region.original) : 0;
+      return translationSourceGlyphHeight(lineHeights, 1, glyphCount, lineLengths);
+    }
+    const cjk = mangaTextVertical(region.original, true);
+    const sourceLineCount = Math.max(mangaNonBlankLineCount(region.original), 1);
+    if (region.eraseBoxes.length === 0) {
+      throw new Error('sourceSize requires a non-empty eraseBoxes list');
+    }
+    const linesPerMask = Math.max(Math.trunc((sourceLineCount + region.eraseBoxes.length - 1) /
+      region.eraseBoxes.length), 1);
+    const sizes: number[] = [];
+    for (const box of region.eraseBoxes) {
+      const rect = mangaTextBoxPixels(box, width, height);
+      const area = rect.width * rect.height;
+      if (area > 1024 * 1024) {
+        continue;
+      }
+      const colors = new Array<number>(area).fill(0);
+      mangaPixelBufferGetPixels(buffer, colors, 0, rect.width, rect.left, rect.top, rect.width, rect.height);
+      const bg = MangaPageComposer.backgroundOf(buffer, rect, 3);
+      const length = region.vertical ? rect.width : rect.height;
+      const occupied = new Array<boolean>(length).fill(false);
+      for (let index = 0; index < colors.length; index++) {
+        if (mangaInkContrast(colors[index], bg, 48)) {
+          occupied[region.vertical ? index % rect.width : Math.trunc(index / rect.width)] = true;
+        }
+      }
+      let first = -1;
+      let last = -1;
+      for (let index = 0; index < occupied.length; index++) {
+        if (occupied[index]) {
+          if (first < 0) {
+            first = index;
+          }
+          last = index;
+        }
+      }
+      if (first < 0) {
+        continue;
+      }
+      const runs: number[] = [];
+      let start = -1;
+      let previous = -1;
+      const gap = Math.min(Math.max(1, Math.trunc(Math.min(rect.width, rect.height) / 16)), 4);
+      for (let index = 0; index < occupied.length; index++) {
+        if (occupied[index]) {
+          if (start >= 0 && index - previous > gap + 1) {
+            runs.push(previous - start + 1);
+            start = -1;
+          }
+          if (start < 0) {
+            start = index;
+          }
+          previous = index;
+        }
+      }
+      if (start >= 0) {
+        runs.push(previous - start + 1);
+      }
+      const ordered = runs.slice().sort((left: number, right: number): number => left - right);
+      let projection = ordered[Math.trunc(ordered.length / 2)];
+      if (linesPerMask > 1) {
+        projection = Math.min(projection, (last - first + 1) / linesPerMask);
+      }
+      const component = MangaPageComposer.componentSpan(colors, rect.width, rect.height, bg, region.vertical, cjk);
+      if (component !== null) {
+        // 紧排的多行可能被并成一条投影；CJK 的偏旁又会把单字拆开，只有差异大时才采信连通域。
+        projection = projection > Math.max(component * 1.7, component + 3) ? component
+          : Math.max(projection, component);
+      }
+      sizes.push(projection);
+    }
+    if (sizes.length > 0) {
+      sizes.sort((left: number, right: number): number => left - right);
+      const thickness = sizes[Math.trunc(sizes.length / 2)];
+      if (!region.vertical) {
+        return thickness;
+      }
+      const rounded: number[] = [];
+      for (const size of sizes) {
+        rounded.push(mangaRoundInt(size));
+      }
+      const boxHeights: number[] = [];
+      for (const box of region.eraseBoxes) {
+        boxHeights.push(mangaTextBoxPixels(box, width, height).height);
+      }
+      return translationSourceGlyphHeight(rounded, mangaRoundInt(thickness),
+        mangaNonWhitespaceCodePoints(region.original), boxHeights, thickness);
+    }
+    // 测不出墨迹时是低置信估计，不是「整块高度当一个字」的许可。
+    const textRect = mangaTextBoxPixels(region.textBox, width, height);
+    let longest = 1;
+    const textLines = region.original.split('\n');
+    for (const line of textLines) {
+      if (mangaIsBlank(line)) {
+        continue;
+      }
+      longest = Math.max(longest, mangaCodePointCount(line));
+    }
+    const extent = region.vertical ? textRect.height : textRect.width;
+    const minor = region.vertical ? textRect.width : textRect.height;
+    const estimate = Math.min(minor / sourceLineCount, extent / (longest * (cjk ? 1 : 0.6)));
+    return Math.max(Math.min(estimate, Math.min(width, height) * 0.04), 0.5);
+  }
+
+  /**
+   * 上游 private fun componentSpan（413-447）：8 邻域墨迹连通域，按跨度升序累加像素数，
+   * 到总像素 75% 处返回该跨度；没有连通域返回 null。cjk 的「一 / 丨」特判：跨度 <= 3 且横向 >= 3 倍时取横向。
+   */
+  private static componentSpan(colors: number[], width: number, height: number, background: number,
+    vertical: boolean, cjk: boolean): number | null {
+    const seen = new Array<boolean>(colors.length).fill(false);
+    const queue = new Array<number>(colors.length).fill(0);
+    const spans: number[] = [];
+    const pixels: number[] = [];
+    for (let seed = 0; seed < colors.length; seed++) {
+      if (seen[seed] || !mangaInkContrast(colors[seed], background, 48)) {
+        continue;
+      }
+      let head = 0;
+      let tail = 1;
+      queue[0] = seed;
+      seen[seed] = true;
+      let left = width;
+      let top = height;
+      let right = 0;
+      let bottom = 0;
+      while (head < tail) {
+        const index = queue[head];
+        head++;
+        const x = index % width;
+        const y = Math.trunc(index / width);
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || nx >= width || ny < 0 || ny >= height) {
+              continue;
+            }
+            const next = ny * width + nx;
+            if (!seen[next] && mangaInkContrast(colors[next], background, 48)) {
+              seen[next] = true;
+              queue[tail] = next;
+              tail++;
+            }
+          }
+        }
+      }
+      if (tail < 2) {
+        continue;
+      }
+      let span = vertical ? right - left : bottom - top;
+      const cross = vertical ? bottom - top : right - left;
+      if (cjk && span <= 3 && cross >= span * 3) {
+        span = cross;
+      }
+      spans.push(span);
+      pixels.push(tail);
+    }
+    if (spans.length === 0) {
+      return null;
+    }
+    let total = 0;
+    for (const count of pixels) {
+      total += count;
+    }
+    const target = total * 0.75;
+    const order: number[] = [];
+    for (let index = 0; index < spans.length; index++) {
+      order.push(index);
+    }
+    // 上游 sortedBy 是稳定排序：跨度相同的连通域保持发现顺序。
+    order.sort((a: number, b: number): number => spans[a] === spans[b] ? a - b : spans[a] - spans[b]);
+    let accumulated = 0;
+    for (const index of order) {
+      accumulated += pixels[index];
+      if (accumulated >= target) {
+        return spans[index];
+      }
+    }
+    return spans[order[order.length - 1]];
+  }
+
+  /**
+   * 上游 background（448-463）：在矩形**外扩 pad** 的边框上按 32 等分步进采样，取出现次数最多的
+   * 0xFFF0F0F0 掩码桶（复色近似），返回该桶第一次出现时的原色；采不到样本返回白色。
+   * 采样步长 max(1, len/32) 是 Int 整数除法；桶 key 是 color and 0xFFF0F0F0（不是 >> 4）。
+   */
+  static background(bitmap: image.PixelMap, rect: MangaShapeRect, samplePadding: number = 3): number {
+    return MangaPageComposer.backgroundOf(mangaPixelBufferFromPixelMapSync(bitmap), rect, samplePadding);
+  }
+
+  /** coerceIn(min, max) 的浮点版（min <= max 由调用点保证）。 */
+  private static clampFloat(value: number, minimum: number, maximum: number): number {
+    return Math.min(Math.max(value, minimum), maximum);
+  }
+
+  /** 上游 Bitmap.getPixel(x, y) or Color.BLACK：读单点并强制补上 alpha 位（Color.BLACK = 0xFF000000）。 */
+  private static pixelAt(buffer: MangaPixelBuffer, x: number, y: number): number {
+    return (mangaPixelBufferGetPixel(buffer, x, y) | mangaColorRgb(0, 0, 0)) | 0;
+  }
+
+  /** 上游 background 的缓冲级实现（decode 一次、多矩形复用；public background 只是它的取图包装）。 */
+  private static backgroundOf(buffer: MangaPixelBuffer, rect: MangaShapeRect, samplePadding: number): number {
+    const width = buffer.width;
+    const height = buffer.height;
+    const pad = samplePadding;
+    const left = Math.max(rect.left - pad, 0);
+    const right = Math.min(rect.right + pad, width - 1);
+    const top = Math.max(rect.top - pad, 0);
+    const bottom = Math.min(rect.bottom + pad, height - 1);
+    const counts = new Map<number, number>();
+    const representatives = new Map<number, number>();
+    for (let x = left; x <= right; x += Math.max(1, Math.trunc((right - left) / 32))) {
+      MangaPageComposer.collectSample(buffer, x, top, counts, representatives);
+      MangaPageComposer.collectSample(buffer, x, bottom, counts, representatives);
+    }
+    for (let y = top; y <= bottom; y += Math.max(1, Math.trunc((bottom - top) / 32))) {
+      MangaPageComposer.collectSample(buffer, left, y, counts, representatives);
+      MangaPageComposer.collectSample(buffer, right, y, counts, representatives);
+    }
+    let bestKey = -1;
+    let bestCount = -1;
+    counts.forEach((count: number, key: number): void => {
+      if (count > bestCount) {
+        bestCount = count;
+        bestKey = key;
+      }
+    });
+    if (bestKey < 0) {
+      return mangaColorRgb(255, 255, 255);
+    }
+    const representative = representatives.get(bestKey);
+    return representative === undefined ? mangaColorRgb(255, 255, 255) : representative;
+  }
+
+  /** 上游 inner fun sample(x, y)：桶 key = color and 0xFFF0F0F0，代表色只记首次出现的原色。 */
+  private static collectSample(buffer: MangaPixelBuffer, x: number, y: number, counts: Map<number, number>,
+    representatives: Map<number, number>): void {
+    const color = MangaPageComposer.pixelAt(buffer, x, y);
+    const key = (color & 0xfff0f0f0) | 0;
+    const previous = counts.get(key);
+    counts.set(key, previous === undefined ? 1 : previous + 1);
+    if (!representatives.has(key)) {
+      representatives.set(key, color);
+    }
+  }
+
+  /**
+   * 上游 erase（242-255）的缓冲级实现：一次 decode 内按区域/擦除框逐块擦，供 erase 与
+   * eraseSharedBackground 复用（后者对每个区域用一份原图副本，等价上游 Bitmap.createBitmap 的 layer）。
+   */
+  private static eraseBuffer(buffer: MangaPixelBuffer, plan: MangaTranslationPlan, patch: boolean,
+    protectedRects: MangaShapeRect[], maskOnly: boolean[] | null, coverage: boolean[] | null): void {
+    const width = buffer.width;
+    const height = buffer.height;
+    for (const region of plan.regions) {
+      const neighbors: MangaShapeRect[] = [];
+      for (const protectedRect of protectedRects) {
+        neighbors.push(protectedRect);
+      }
+      for (const other of plan.regions) {
+        if (other !== region) {
+          neighbors.push(mangaTextBoxPixels(other.textBox, width, height));
+        }
+      }
+      const areas = MangaPageComposer.eraseRects(region, width, height);
+      const limit = Math.min(areas.length, region.eraseBoxes.length);
+      for (let index = 0; index < limit; index++) {
+        const area = areas[index];
+        const anchorRect = mangaTextBoxPixels(region.eraseBoxes[index], width, height);
+        let allowed: boolean[] | null = null;
+        if (region.bubbleShape !== null) {
+          allowed = MangaContainerGeometry.raster(region.bubbleShape, width, height, area);
+        }
+        const localAnchor = new MangaShapeRect(anchorRect.left - area.left, anchorRect.top - area.top,
+          anchorRect.right - area.left, anchorRect.bottom - area.top);
+        const sourceRect = mangaTextBoxPixels(region.textBox, width, height);
+        const localSource = new MangaShapeRect(sourceRect.left - area.left, sourceRect.top - area.top,
+          sourceRect.right - area.left, sourceRect.bottom - area.top);
+        const protectedAreas: MangaShapeRect[] = [];
+        for (const neighbor of neighbors) {
+          if (MangaPixelRect.intersects(MangaPixelRect.of(neighbor), MangaPixelRect.of(area))) {
+            protectedAreas.push(new MangaShapeRect(neighbor.left - area.left, neighbor.top - area.top,
+              neighbor.right - area.left, neighbor.bottom - area.top));
+          }
+        }
+        MangaPageComposer.eraseRect(buffer, area, localAnchor, localSource, region.vertical, allowed,
+          protectedAreas, mangaCodePointCount(region.original), patch,
+          MangaPageComposer.erasureGlyphSize(region, height), maskOnly, coverage);
+      }
+    }
+  }
+
+  /**
+   * 上游 private fun eraseRect（257-309）：像素级擦除内核。
+   * 四条出口（顺序与上游一致，改顺序会改变掩膜/覆盖率/落盘结果）：
+   *  1. grown 全假 -> 直接返回（不动像素、不写 coverage/maskOnly）；
+   *  2. coverage/maskOnly 只打标记不落盘；patch=true 时把选中像素涂成背景色；
+   *  3. 多源填充：先收集「已知背景」像素（!grown 且 非墨迹），一个都没有就把 grown 全涂成 bg；
+   *  4. 否则 4 邻域 BFS 把最近的非墨迹像素值传播到 grown 区域，再整块写回。
+   * 静默数值差异：glyphSize != null 时已知像素判据的阈值是 64（不是 25），别混。
+   */
+  private static eraseRect(buffer: MangaPixelBuffer, rect: MangaShapeRect, anchor: MangaShapeRect,
+    source: MangaShapeRect, vertical: boolean, allowed: boolean[] | null, protectedAreas: MangaShapeRect[],
+    characters: number, patch: boolean, glyphSize: number | null, maskOnly: boolean[] | null,
+    coverage: boolean[] | null): void {
+    const w = rect.width;
+    const h = rect.height;
+    if (w <= 0 || h <= 0) {
+      return;
+    }
+    const colors = new Array<number>(w * h).fill(0);
+    mangaPixelBufferGetPixels(buffer, colors, 0, w, rect.left, rect.top, w, h);
+    // 背景在源字形**紧邻外侧**采样（pad=1），不是在加过 pad 的搜索 ROI 外侧。
+    const background = glyphSize === null ? MangaPageComposer.backgroundOf(buffer, rect, 3)
+      : MangaPageComposer.backgroundOf(buffer, new MangaShapeRect(source.left + rect.left,
+        source.top + rect.top, source.right + rect.left, source.bottom + rect.top), 1);
+    const inkMask = new Array<boolean>(colors.length).fill(false);
+    for (let index = 0; index < colors.length; index++) {
+      inkMask[index] = mangaInkContrast(colors[index], background, 25);
+    }
+    const grown = mangaSourceInkCoverage(colors, w, h, background, anchor, source, vertical, allowed,
+      protectedAreas, characters, patch, glyphSize);
+    let anySelected = false;
+    for (const selected of grown) {
+      if (selected) {
+        anySelected = true;
+        break;
+      }
+    }
+    if (!anySelected) {
+      return;
+    }
+    if (coverage !== null) {
+      for (let index = 0; index < grown.length; index++) {
+        if (grown[index]) {
+          coverage[(rect.top + Math.trunc(index / w)) * buffer.width + rect.left + index % w] = true;
+        }
+      }
+    }
+    if (maskOnly !== null) {
+      for (let index = 0; index < grown.length; index++) {
+        if (grown[index]) {
+          maskOnly[(rect.top + Math.trunc(index / w)) * buffer.width + rect.left + index % w] = true;
+        }
+      }
+      return;
+    }
+    if (patch) {
+      for (let index = 0; index < colors.length; index++) {
+        if (grown[index]) {
+          colors[index] = background;
+        }
+      }
+      mangaPixelBufferSetPixels(buffer, colors, 0, w, rect.left, rect.top, w, h);
+      return;
+    }
+    const queue = new Array<number>(colors.length).fill(0);
+    const visited = new Array<boolean>(grown.length).fill(false);
+    for (let index = 0; index < grown.length; index++) {
+      visited[index] = !grown[index];
+    }
+    let head = 0;
+    let tail = 0;
+    for (let index = 0; index < visited.length; index++) {
+      if (visited[index] && (!inkMask[index] || (glyphSize !== null &&
+        !mangaInkContrast(colors[index], background, 64)))) {
+        queue[tail] = index;
+        tail++;
+      }
+    }
+    if (tail === 0) {
+      // 紧裁的实心字块也没有「已知外背景」：整块涂成背景色，而不是按密度阈值放手不改。
+      const replaced = new Array<number>(colors.length).fill(0);
+      for (let index = 0; index < colors.length; index++) {
+        replaced[index] = grown[index] ? background : colors[index];
+      }
+      mangaPixelBufferSetPixels(buffer, replaced, 0, w, rect.left, rect.top, w, h);
+      return;
+    }
+    while (head < tail) {
+      const index = queue[head];
+      head++;
+      const x = index % w;
+      const y = Math.trunc(index / w);
+      if (x > 0 && !visited[index - 1]) {
+        visited[index - 1] = true;
+        colors[index - 1] = colors[index];
+        queue[tail] = index - 1;
+        tail++;
+      }
+      if (x + 1 < w && !visited[index + 1]) {
+        visited[index + 1] = true;
+        colors[index + 1] = colors[index];
+        queue[tail] = index + 1;
+        tail++;
+      }
+      if (y > 0 && !visited[index - w]) {
+        visited[index - w] = true;
+        colors[index - w] = colors[index];
+        queue[tail] = index - w;
+        tail++;
+      }
+      if (y + 1 < h && !visited[index + w]) {
+        visited[index + w] = true;
+        colors[index + w] = colors[index];
+        queue[tail] = index + w;
+        tail++;
+      }
+    }
+    mangaPixelBufferSetPixels(buffer, colors, 0, w, rect.left, rect.top, w, h);
+  }
   /**
    * 上游 private fun luminance(color: Int)：(r*299 + g*587 + b*114) / 1000，整数除法。
    * 上游本文件内**没有任何调用点**（死函数），保留以对齐文件结构；同式在
@@ -445,3 +975,89 @@ export class MangaPageComposer {
     return Math.floor((red * 299 + green * 587 + blue * 114) / 1000);
   }
 }
+/**
+ * TODO(symbol: mangaInkContrast) 上游 MangaLetteringGeometry.kt:13 的私有纯函数（该切片尚未落地）：
+ * 单通道最大差 >= 阈值——不是三通道平均差，也不是亮度差（彩色字与背景等亮度时仍能判出）。
+ * 与同目录 MangaBubbleGeometry.ets / MangaAiTypesetter.ets / MangaSourceInkCleanup.ets 的私有同名副本
+ * 同一口径（本仓第 4 份）；待 owner 切片导出后统一改 import。erase / eraseRect / sourceSize /
+ * componentSpan 全部经它，是像素擦除的唯一墨迹判据。
+ */
+function mangaInkContrast(color: number, background: number, threshold: number): boolean {
+  const red = Math.abs(((color >>> 16) & 0xff) - ((background >>> 16) & 0xff));
+  const green = Math.abs(((color >>> 8) & 0xff) - ((background >>> 8) & 0xff));
+  const blue = Math.abs((color & 0xff) - (background & 0xff));
+  return Math.max(red, Math.max(green, blue)) >= threshold;
+}
+
+/** Kotlin roundToInt()：floor(x + 0.5)（不是银行家舍入，也不是单边 floor/ceil）。 */
+function mangaRoundInt(value: number): number {
+  return Math.trunc(Math.floor(value + 0.5));
+}
+
+/** 上游 text.codePointCount(0, text.length)：代理对按 1 个码点计。 */
+function mangaCodePointCount(text: string): number {
+  let count = 0;
+  let index = 0;
+  while (index < text.length) {
+    const code = text.codePointAt(index);
+    index += code !== undefined && code > 0xffff ? 2 : 1;
+    count++;
+  }
+  return count;
+}
+
+/** 上游 codePoints().filter { !Character.isWhitespace(it) }.count()（Java 口径）。 */
+function mangaNonWhitespaceCodePoints(text: string): number {
+  let count = 0;
+  let index = 0;
+  while (index < text.length) {
+    const code = text.codePointAt(index);
+    if (code === undefined) {
+      break;
+    }
+    index += code > 0xffff ? 2 : 1;
+    if (!mangaJavaIsWhitespace(code)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+/**
+ * java.lang.Character.isWhitespace 的常用子集：含 0x1C-0x1F 与 U+3000 / U+2000..U+200A / U+205F，
+ * 排除 U+00A0 / U+2007 / U+202F 三个非断空格（上游此处用 isWhitespace，不是 Kotlin Char.isWhitespace）。
+ */
+function mangaJavaIsWhitespace(code: number): boolean {
+  if (code === 0x20 || (code >= 0x09 && code <= 0x0d) || (code >= 0x1c && code <= 0x1f)) {
+    return true;
+  }
+  if (code === 0x1680 || (code >= 0x2000 && code <= 0x2006) || (code >= 0x2008 && code <= 0x200a)) {
+    return true;
+  }
+  return code === 0x2028 || code === 0x2029 || code === 0x205f || code === 0x3000;
+}
+
+/** Kotlin String.isBlank()：空串，或每个 UTF-16 单元都是 Java 空白。 */
+function mangaIsBlank(text: string): boolean {
+  if (text.length === 0) {
+    return true;
+  }
+  for (let index = 0; index < text.length; index++) {
+    if (!mangaJavaIsWhitespace(text.charCodeAt(index))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** 上游 original.lines().count { it.isNotBlank() }：按 LF 切行后统计非空行数。 */
+function mangaNonBlankLineCount(text: string): number {
+  let count = 0;
+  for (const line of text.split('\n')) {
+    if (!mangaIsBlank(line)) {
+      count++;
+    }
+  }
+  return count;
+}
+

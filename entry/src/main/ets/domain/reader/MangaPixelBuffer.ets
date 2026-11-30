@@ -94,6 +94,9 @@
  *   - `mangaPixelBufferUnpremultiply`：预乘 -> 直通（`mangaPixelBufferFromPixelMap` 内部复用）
  *  PixelMap 通道（**未在设备上验证**，见 §6）：
  *   - `mangaPixelBufferFromPixelMap(pm)` / `mangaPixelBufferToPixelMap(buf)` / `mangaPixelBufferWriteToPixelMap(buf, pm)`
+ *   - 同步孪生 `mangaPixelBufferFromPixelMapSync(pm)` / `mangaPixelBufferWriteToPixelMapSync(buf, pm)`：
+ *     逐行口径、字节序、反预乘、三条写回前置与异步版完全一致，只把 await 换成 SDK 的 *Sync 通道；
+ *     给 `MangaPageComposer` 这类同步成员用（上游 Bitmap.getPixels/setPixels 是同步）。
  *  **不提供**（各自需要独立 golden，不在这层的「窄」范围内）：
  *   - 缩放（`createScaledBitmap` 的滤波口径）、Canvas 画字/旋转、source-over 混合、PNG/JPEG 编码、
  *     流式 deflate。消费方仍需各自的车道去接。
@@ -516,6 +519,53 @@ export async function mangaPixelBufferFromPixelMap(pixelMap: image.PixelMap): Pr
   return buffer;
 }
 
+/**
+ * 同步版 `mangaPixelBufferFromPixelMap`（`readPixelsToBufferSync`）：逐行口径、字节序、反预乘与异步版
+ * **完全一致**，供 `MangaPageComposer` 这类同步成员使用（上游 `Bitmap.getPixels` 是同步调用）。
+ * 未验证项与异步版同（见文件头 §6），不因为多了一个入口而获得新证据。
+ */
+export function mangaPixelBufferFromPixelMapSync(pixelMap: image.PixelMap): MangaPixelBuffer {
+  const info: image.ImageInfo = pixelMap.getImageInfoSync();
+  const width: number = info.size.width;
+  const height: number = info.size.height;
+  if (width <= 0 || height <= 0) {
+    throw new Error('PixelMap 尺寸非法: ' + width + 'x' + height);
+  }
+  const format: number = info.pixelFormat;
+  if (!mangaPixelFormatIsSupported(format)) {
+    throw mangaPixelFormatError(format);
+  }
+  const bgra: boolean = format === image.PixelMapFormat.BGRA_8888;
+  const minRowBytes: number = width * MANGA_PIXEL_BYTES_PER_PIXEL;
+  const rowBytes: number = pixelMap.getBytesNumberPerRow();
+  if (rowBytes < minRowBytes) {
+    throw new Error('getBytesNumberPerRow()=' + rowBytes + ' 小于 width*4=' + minRowBytes +
+      '：像素格式与尺寸不自洽（' + mangaPixelFormatName(format) + '）');
+  }
+  const byteLength: number = Math.max(rowBytes * height, pixelMap.getPixelBytesNumber(), minRowBytes * height);
+  const raw: ArrayBuffer = new ArrayBuffer(byteLength);
+  const bytes: Uint8Array = new Uint8Array(raw);
+  pixelMap.readPixelsToBufferSync(raw);
+  const pixels: number[] = new Array<number>(width * height).fill(0);
+  for (let row = 0; row < height; row++) {
+    const sourceBase: number = row * rowBytes;
+    const targetBase: number = row * width;
+    for (let col = 0; col < width; col++) {
+      const at: number = sourceBase + col * MANGA_PIXEL_BYTES_PER_PIXEL;
+      if (bgra) {
+        pixels[targetBase + col] = mangaColorArgb(bytes[at + 3], bytes[at + 2], bytes[at + 1], bytes[at]);
+      } else {
+        pixels[targetBase + col] = mangaColorArgb(bytes[at + 3], bytes[at], bytes[at + 1], bytes[at + 2]);
+      }
+    }
+  }
+  const buffer: MangaPixelBuffer = new MangaPixelBuffer(width, height, pixels, MANGA_ALPHA_TYPE_UNPREMUL);
+  if (info.alphaType === image.AlphaType.PREMUL) {
+    mangaPixelBufferUnpremultiply(buffer);
+  }
+  return buffer;
+}
+
 /** 把 buffer 的 ARGB int 逐行写成 RGBA 字节（紧排，无 padding）。 */
 function mangaPixelBufferWriteRgbaBytes(buffer: MangaPixelBuffer, bytes: Uint8Array,
   rowBytes: number, bgra: boolean): void {
@@ -596,4 +646,37 @@ export async function mangaPixelBufferWriteToPixelMap(buffer: MangaPixelBuffer,
   const bytes: Uint8Array = new Uint8Array(raw);
   mangaPixelBufferWriteRgbaBytes(buffer, bytes, rowBytes, bgra);
   await pixelMap.writeBufferToPixels(raw);
+}
+
+/**
+ * 同步版 `mangaPixelBufferWriteToPixelMap`（`writeBufferToPixelsSync`）：尺寸/格式/editable 三条前置与
+ * 异步版逐字一致，字节序也一致。`MangaPageComposer.erase` 这类同步成员靠它落盘。
+ */
+export function mangaPixelBufferWriteToPixelMapSync(buffer: MangaPixelBuffer,
+  pixelMap: image.PixelMap): void {
+  const info: image.ImageInfo = pixelMap.getImageInfoSync();
+  const width: number = info.size.width;
+  const height: number = info.size.height;
+  if (width !== buffer.width || height !== buffer.height) {
+    throw new Error('写回尺寸不一致: PixelMap ' + width + 'x' + height +
+      '，buffer ' + buffer.width + 'x' + buffer.height);
+  }
+  const format: number = info.pixelFormat;
+  if (!mangaPixelFormatIsSupported(format)) {
+    throw mangaPixelFormatError(format);
+  }
+  if (!pixelMap.isEditable) {
+    throw new Error('PixelMap.editable=false，无法写回；请用 mangaPixelBufferToPixelMap 新建（其 editable=true）');
+  }
+  const bgra: boolean = format === image.PixelMapFormat.BGRA_8888;
+  const minRowBytes: number = width * MANGA_PIXEL_BYTES_PER_PIXEL;
+  const rowBytes: number = pixelMap.getBytesNumberPerRow();
+  if (rowBytes < minRowBytes) {
+    throw new Error('getBytesNumberPerRow()=' + rowBytes + ' 小于 width*4=' + minRowBytes);
+  }
+  const byteLength: number = Math.max(rowBytes * height, pixelMap.getPixelBytesNumber(), minRowBytes * height);
+  const raw: ArrayBuffer = new ArrayBuffer(byteLength);
+  const bytes: Uint8Array = new Uint8Array(raw);
+  mangaPixelBufferWriteRgbaBytes(buffer, bytes, rowBytes, bgra);
+  pixelMap.writeBufferToPixelsSync(raw);
 }

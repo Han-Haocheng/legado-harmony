@@ -10,7 +10,8 @@
  *   paint.textSize 的赋值改为把尺寸作为参数传给 measurer（同一次度量，数值不变）。
  * - 上游 layout(...) 10 参重载调用 -> MangaShapeTextLayout.layoutWithOptions（本端已落地，非替身）。
  *
- * 判类（纯计算 / 像素绘制）：纯计算全部真实现；像素绘制只留签名 + 依赖清单，见 draw() 的 TODO(依赖像素层)。
+ * 判类（纯计算 / 像素绘制）：纯计算全部真实现；像素绘制 draw() 已接画字层 MangaTextCanvas（画布/裁剪/两遍绘制/竖排逐字）
+ *   与产品侧像素通道 MangaPageComposer.background / erase（两者已由像素车道落地，draw() 按上游顺序调用）。
  *
  * 已复用（不再是 TODO）：MangaTextTypesetter.vertical —— 上游 MangaTextTypesetter.kt:74，
  *   本端已在 MangaTextTypesetter.ets 落地（mangaTextVertical，45,498 项对拍 0 失败），本文件 import 而不复制。
@@ -25,7 +26,8 @@
  *   UAX#29 扩展字素簇的有界替身（代理对 / 组合符号 / ZWJ 序列 / 区域指示符 / 变体选择符 / CRLF）。
  *   失效范围：完整 emoji ZWJ 组合序列不保证逐簇合并（本模块只处理中日文正文，不影响列宽与字号判定）。
  * TODO(symbol: mangaVerticalGlyphs / mangaVerticalDisplay / mangaVerticalRotates) 上游 owner 是
- *   MangaVerticalGlyphs.kt:10/32/41（三个小纯函数），该切片尚未落地；本文件内联私有 1:1 副本，
+ *   MangaVerticalGlyphs.kt:10/32/41（三个小纯函数），该切片尚未落地；本文件内联 1:1 副本，
+ *   mangaVerticalGlyphs 已导出供 MangaOverlayTypesetter 复用（同 mangaTextVertical 的做法），
  *   待 MangaVerticalGlyphs.ets 落地后改为 import 并删除。
  * TODO(symbol: mangaInkContrast) 上游 owner 是 MangaLetteringGeometry.kt:13（3 行纯函数），该切片尚未落地；
  *   本文件内联私有 1:1 副本（同 MangaSourceInkCleanup.ets 的既有做法）。
@@ -39,15 +41,25 @@
 import {
   MangaAiTypesetting, MangaTextAlign, MangaTextVerticalAlign, mangaAiLinesPreserveText,
 } from '../../../../domain/model/manga/MangaAiTypesetting';
-import { MangaTextBox, MangaTranslatedRegion } from '../../../../domain/model/manga/MangaTranslation';
+import { image } from '@kit.ImageKit';
+import {
+  MangaTextBox, MangaTranslatedRegion, MangaTranslationPlan
+} from '../../../../domain/model/manga/MangaTranslation';
 import { MangaShapeRect } from './MangaShapeGeometry';
 import {
-  MangaShapeTextLayout, MangaShapeTextLayoutOrientation, MangaShapeTextLayoutResult,
-  MangaShapeTextLayoutRun, MangaShapeTextMeasurerOf,
+  MangaShapeTextLayout, MangaShapeTextLayoutOrientation, MangaShapeTextLayoutReason,
+  MangaShapeTextLayoutResult, MangaShapeTextLayoutRun, MangaShapeTextMeasurerOf,
 } from './MangaShapeTextLayout';
 import { mangaSourceColumnCount } from './MangaSourceColumns';
-import { mangaTextBoxLayoutPixels } from './MangaPageComposer';
+import { mangaTextBoxLayoutPixels, mangaTextBoxPixels, MangaPageComposer } from './MangaPageComposer';
 import { mangaTextVertical } from './MangaTextTypesetter';
+import { MangaTextLayoutException } from './MangaOverlayTypesetter';
+import {
+  MangaDrawingFontMeasurer, MangaTextCanvas, MangaTextDrawStyle, MangaTextFontSpec, MangaTextJoinStyle,
+  MangaTextRect, MangaTextRowPlacement, MangaTextVerticalGlyphPlacement, mangaTextDrawStyleOf,
+  mangaTextFontSpecOf, mangaTextRectOf, mangaTextStrokeWidth
+} from '../../../../domain/reader/MangaTextCanvas';
+import { mangaColorRgb } from '../../../../domain/reader/MangaPixelBuffer';
 
 /** alpha 掩码（颜色掩码保留 alpha 只换 RGB 时用）。 */
 const MANGA_ALPHA_MASK = 0xff000000;
@@ -113,6 +125,27 @@ export class MangaAiTextMeasurerOf implements MangaAiTextMeasurer {
 
   textBounds(text: string, fontSizePx: number): MangaAiTextInk {
     return this.bounds(text, fontSizePx);
+  }
+}
+
+/**
+ * 画字层字体度量 -> MangaAiTextMeasurer 的适配（画字层头注 §3 的「调用点一行适配」）：
+ * measureText -> drawing.Font.measureText；textBounds -> TextBlob.bounds（逐边 Math.round，舍入口径未在真机对拍）。
+ */
+export class MangaAiDrawingMeasurer implements MangaAiTextMeasurer {
+  private readonly font: MangaDrawingFontMeasurer;
+
+  constructor() {
+    this.font = new MangaDrawingFontMeasurer();
+  }
+
+  measureText(text: string, fontSizePx: number): number {
+    return this.font.measure(text, fontSizePx);
+  }
+
+  textBounds(text: string, fontSizePx: number): MangaAiTextInk {
+    const ink: MangaTextRect = this.font.bounds(text, fontSizePx);
+    return new MangaAiTextInk(ink.left, ink.top, ink.right, ink.bottom);
   }
 }
 
@@ -548,26 +581,52 @@ export class MangaAiTypesetter {
   }
 
   /**
-   * 上游 draw(bitmap, region, scale, patch, protectedRects)：像素绘制，只留签名。
-   * TODO(依赖像素层) 本函数整条是像素通道，缺下面任何一项都只能写成自证替身，故不猜实现：
-   *   1. MangaPageComposer.background(bitmap, textBox.pixels(w,h), samplePadding = 1)——本端已落地
-   *      （MangaPageComposer.ets:431；其默认 samplePadding 是 3，本调用点必须显式传 1）。
-   *   2. MangaPageComposer.erase(bitmap, MangaTranslationPlan(listOf(region)), patch, protectedRects)——已落地（:397）。
-   *   3. MangaTextBox.pixels(width, height)——已落地为 mangaTextBoxPixels（:174；保守覆盖口径，与 layoutPixels 不同，别合并）。
-   *   4. MangaTextLayoutException(MangaShapeTextLayoutReason.NO_FIT)——上游 typesetter 侧异常类型，尚未落地；
-   *      本端以 MangaAiTypesetterLayout.fits === false 表达同一判据，draw 落地时再抛。
-   *   5. 绘制通道：ImageKit Canvas 的 save / restore / clipRect / drawText / rotate。
-   *   6. 字体：Typeface.create("sans-serif", bold ? BOLD : NORMAL) + Paint.ANTI_ALIAS_FLAG；
-   *      描边+填充两遍画（strokeWidth = max(1, size * .06)，strokeJoin = ROUND，描边色 light ? WHITE : BLACK）。
-   *   7. drawMangaVerticalGlyph(canvas, paint, value, centerX, centerY)——MangaVerticalGlyphs.kt:43，未落地
-   *      （竖排旋转字形 + 墨迹中心对齐）。
-   *   8. android.util.Log.d("MangaTypesetter", ...) 的等价日志通道。
-   * 纯计算部分已全部由 layoutOf / rowPlacements / glyphPlacements / foregroundColor 提供，落地时本函数只做像素动作。
+   * 上游 draw(bitmap, region, scale, patch, protectedRects)：像素动作只剩「背景取样 -> 可选擦除 -> 落字」。
+   * 排版求解/字号收缩/行列派生全部复用 layoutOf，落笔点复用 rowPlacements / glyphPlacements（纯算段未改）。
+   * 像素通道：画布/裁剪/两遍绘制/竖排逐字 -> MangaTextCanvas；背景取样与擦除 -> MangaPageComposer（产品侧）。
    */
-  static draw(bitmap: object, region: MangaTranslatedRegion, scale: number, patch: boolean,
+  static draw(bitmap: image.PixelMap, region: MangaTranslatedRegion, scale: number, patch: boolean,
     protectedRects: MangaShapeRect[]): void {
-    throw new Error('TODO(依赖像素层): MangaAiTypesetter.draw 需要 MangaPageComposer.background/erase、'
-      + 'MangaTextBox.pixels、MangaTextLayoutException 与 ImageKit 绘制通道');
+    // 画布即「同一 PixelMap 的绘制目标」，尺寸从它取（等价上游 bitmap.width / bitmap.height）。
+    const canvas: MangaTextCanvas = MangaTextCanvas.createFromPixelMap(bitmap);
+    const width: number = canvas.getWidth();
+    const height: number = canvas.getHeight();
+    // 上游 fun metrics(size) 的度量注入：同一次度量既判空间又落笔（字号、行高、列宽同源）。
+    const measurer: MangaAiTextMeasurer = new MangaAiDrawingMeasurer();
+    const layout: MangaAiTypesetterLayout = MangaAiTypesetter.layoutOf(region, measurer, width, height, scale);
+    const area: MangaShapeRect = mangaTextBoxLayoutPixels(region.layoutBox, width, height);
+    if (!layout.fits) {
+      throw new MangaTextLayoutException(MangaShapeTextLayoutReason.NO_FIT);
+    }
+    // 上游 background(bitmap, region.textBox.pixels(bitmap.width, bitmap.height), samplePadding = 1)：
+    // 默认 samplePadding 是 3，本调用点必须显式传 1。
+    const background: number = MangaPageComposer.background(bitmap,
+      mangaTextBoxPixels(region.textBox, width, height), 1);
+    if (patch) {
+      MangaPageComposer.erase(bitmap, new MangaTranslationPlan([region]), true, protectedRects);
+    }
+    const light: boolean = MangaAiTypesetter.isLight(background);
+    const foreground: number = MangaAiTypesetter.foregroundColor(layout.style, background);
+    const size: number = layout.size;
+    const font: MangaTextFontSpec = mangaTextFontSpecOf('sans-serif', size,
+      mangaTextStrokeWidth(size, MangaAiTypesetter.STROKE_RATIO), MangaTextJoinStyle.ROUND, true);
+    // 上游 glyph() 的两遍颜色：描边 light ? WHITE : BLACK，填充 foreground。
+    const style: MangaTextDrawStyle = mangaTextDrawStyleOf(foreground,
+      light ? mangaColorRgb(255, 255, 255) : mangaColorRgb(0, 0, 0));
+    const areaRect: MangaTextRect = mangaTextRectOf(area.left, area.top, area.right, area.bottom);
+    if (!layout.style.vertical) {
+      const rows: MangaAiTypesetterRowPlacement[] = MangaAiTypesetter.rowPlacements(measurer, layout, area);
+      for (const row of rows) {
+        canvas.drawText(font, [new MangaTextRowPlacement(row.text, row.x, row.y)], style, areaRect);
+      }
+    } else {
+      const placements: MangaAiTypesetterGlyphPlacement[] = MangaAiTypesetter.glyphPlacements(layout, area);
+      const glyphs: MangaTextVerticalGlyphPlacement[] = [];
+      for (const glyph of placements) {
+        glyphs.push(new MangaTextVerticalGlyphPlacement(glyph.value, glyph.centerX, glyph.centerY));
+      }
+      canvas.drawTextVertical(font, glyphs, style, areaRect);
+    }
   }
 }
 
@@ -738,7 +797,7 @@ function mangaKotlinTrim(text: string): string {
  * TODO(symbol: mangaVerticalGlyphs) 上游 MangaVerticalGlyphs.kt:10 的 1:1 内联副本：
  * 按字素簇切分，三个连续句点（. 或 ．）合成一格。
  */
-function mangaVerticalGlyphs(text: string): string[] {
+export function mangaVerticalGlyphs(text: string): string[] {
   const clusters = mangaGraphemeClusters(text);
   const result: string[] = [];
   let index = 0;

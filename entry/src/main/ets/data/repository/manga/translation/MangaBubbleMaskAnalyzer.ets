@@ -6,11 +6,15 @@
  * fillEnclosedHoles）、包围盒（Polygon.bounds / buildSeedCandidates 的多边形扫描）、边缘距离与梯度
  * （edgeBarrier / edgeDarkBarrierThreshold）、面积阈值（contentTooSmall / minimumLongSide /
  * minimumContentArea）、ROI 扩展（candidateRois / roiCandidates）、成员覆盖率、暗底/候选亮度阈值与诊断构造。
- * **未转面**（只留签名 + 依赖清单，见各自 TODO(依赖像素层)）：
+ * 像素通道（本次已接线，全部是 argb 缓冲上的整数算子、不持有任何平台句柄）：
  *   estimateBubbleInterior / estimateBubble / estimateBackgroundAroundText / extractLuminances /
- *   extractRoiFeatures / findEdgeBoundedRegion —— 这六个是 argb 像素通道（阈值化、形态学、重采样），
- *   按本仓口径不属于数据面；等 MangaPageComposer / Bitmap 等价物落地后按上游 1:1 补齐。
- * **不得**把本文件当作 929 行已转完；缺口就是上面六个函数。
+ *   extractRoiFeatures / findEdgeBoundedRegion —— 入参 argb 由调用方按 MangaPixelBuffer 的
+ *   0xAARRGGBB / 行优先紧排 口径从 PixelMap 读出（见 domain/reader/MangaPixelBuffer.ets），
+ *   本文件只做阈值化 / 形态学 / 重采样 / 掩膜连通域，不含取像素与写像素。
+ * 仍然缺的平台能力（不在本文件范围内）：滤波缩放、JPEG/PNG 编解码、getImageInfo、Base64。
+ * 依赖清单（本次接线用到的既有实现）：MangaSeedSearchOrder.spatialSeeds、floodCandidateRegion、
+ *   fillEnclosedHoles、rasterizePolygons、buildSeedCandidates、edgeBarrier、BinarySquareDilation.dilate、
+ *   MangaBubbleBackgroundScratch.ensureSampleCapacity/estimate、MangaInstanceMask.contains。
  *
  * 判类表见文件末 NOTE。
  *
@@ -30,6 +34,7 @@ import {
   MangaBubbleBackgroundScratch, mangaBubbleLuminance, mangaBubbleLuminanceOfColor,
 } from './MangaBubbleBackgroundStatistics';
 import { MangaSeedSearchOrder } from './MangaSeedSearchOrder';
+import { BinarySquareDilation } from './BinarySquareDilation';
 
 /** 上游 data class Point(val x: Float, val y: Float)。 */
 export class MangaBubbleMaskPoint {
@@ -290,6 +295,10 @@ export class MangaBubbleMaskAnalyzer {
   private static readonly EDGE_MAX_DARK_THRESHOLD = 64;
   private static readonly EDGE_GRADIENT_THRESHOLD = 72;
   private static readonly EDGE_BARRIER_DILATION_PX = 1;
+  private static readonly SAMPLE_STRIDE_PX = 3;
+  private static readonly MIN_BACKGROUND_SAMPLES = 12;
+  private static readonly BRIGHT_SAMPLE_START_RATIO = 0.45;
+  private static readonly BACKGROUND_LOW_SAMPLE_RATIO = 0.30;
   private static readonly EDGE_PREFERRED_SIZE_RATIO = 1.05;
   private static readonly IDEAL_REGION_ROI_RATIO = 0.35;
   private static readonly MAX_REGION_ROI_RATIO = 0.82;
@@ -726,68 +735,425 @@ export class MangaBubbleMaskAnalyzer {
   }
 
   /**
-   * 上游 internal fun estimateBubbleInterior(width, height, argb, polygons, bubble, output, timing, workspace)。
-   * TODO(依赖像素层) 整条是 argb 像素通道：requires 校验 + estimateBubble。不缺等价位图前不写替身。
+   * 上游 internal fun estimateBubbleInterior（74-97）：三条 require 之后原样转 estimateBubble。
+   * 上游 require 无消息（IllegalArgumentException），本端保留同序同判据，消息只作定位用。
    */
   static estimateBubbleInterior(width: number, height: number, argb: number[],
     polygons: MangaBubbleMaskPolygon[], bubble: MangaBubbleMaskBubbleInput, output: boolean[],
     timing: MangaBubbleMaskBubbleTiming | null = null,
     workspace: MangaBubbleMaskWorkspace | null = null): MangaBubbleMaskBubbleDiagnostic {
-    throw new Error('TODO(依赖像素层): estimateBubbleInterior 需要 argb 像素通道');
+    if (!(width > 0 && height > 0)) {
+      throw new Error('require(width > 0 && height > 0)');
+    }
+    if (!(argb.length === width * height)) {
+      throw new Error('require(argb.size == width * height)');
+    }
+    if (!(output.length === width * height)) {
+      throw new Error('require(output.size == width * height)');
+    }
+    return MangaBubbleMaskAnalyzer.estimateBubble(width, height, argb, polygons, bubble, output, timing,
+      workspace === null ? new MangaBubbleMaskWorkspace() : workspace);
   }
 
   /**
    * 上游 private fun estimateBubble（118-404）：ROI 循环 + 背景估计 + 候选掩膜 + 泛洪 + 边缘兜底 + 填洞 + 覆盖率。
-   * TODO(依赖像素层) 依赖 estimateBackgroundAroundText / extractRoiFeatures / findEdgeBoundedRegion
-   *   / MangaSeedSearchOrder.spatialSeeds 与 argb 缓冲；纯算子部分已在本类中拆出可单独对拍。
+   * 判据全部是 argb 缓冲上的整数运算，不碰任何平台句柄：入参 argb 已由图片解码层按
+   * MangaPixelBuffer 的 0xAARRGGBB / 行优先紧排 口径给出，读取方负责取像素。
+   *
+   * 静默数值差异（不报错只算错，改前先看）：
+   *  1. maxOf(MIN_REGION_PIXELS, content.width * content.height / 5) 的除法是 Int 整数除法 -> Math.trunc；
+   *  2. (roi.width * roi.height * MAX_REGION_ROI_RATIO).roundToInt() 与
+   *     (bestRegionPixels * EDGE_PREFERRED_SIZE_RATIO).roundToInt() 是 floor(x + 0.5)，不是银行家舍入；
+   *  3. colorDistanceSquared[i].toFloat() <= maximumColorDistanceSquared：两侧量级 < 2^24，
+   *     float 与 double 的比较结果逐位相同（本端用 double，不加容差）；
+   *  4. seeds 的 distinct() 去重保序（LinkedHashSet），本端用 indexOf 保序去重；
+   *  5. confidence 的 coerceIn(0.1f, 1f) 是上下界夹取，漏任一端都会让置信度越界；
+   *  6. System.nanoTime() 换成本端 mangaNanoTime（毫秒 x 1e6）：计时只进诊断字段，不参与任何判定。
    */
   static estimateBubble(width: number, height: number, argb: number[], polygons: MangaBubbleMaskPolygon[],
     bubble: MangaBubbleMaskBubbleInput, output: boolean[], timing: MangaBubbleMaskBubbleTiming | null,
     workspace: MangaBubbleMaskWorkspace): MangaBubbleMaskBubbleDiagnostic {
-    throw new Error('TODO(依赖像素层): estimateBubble 需要 argb 像素通道');
+    const members: MangaBubbleMaskPolygon[] = [];
+    for (const memberIndex of bubble.memberIndices) {
+      const polygon = polygons[memberIndex];
+      if (polygon !== undefined) {
+        members.push(polygon);
+      }
+    }
+    if (members.length === 0) {
+      return MangaBubbleMaskAnalyzer.rejected(MangaBubbleMaskAnalyzer.clamp(bubble.contentBounds, width, height),
+        'no_members');
+    }
+    const content = MangaBubbleMaskAnalyzer.clamp(bubble.contentBounds, width, height);
+    if (content.width <= 0 || content.height <= 0) {
+      return MangaBubbleMaskAnalyzer.rejected(content, 'empty_content');
+    }
+    if (MangaBubbleMaskAnalyzer.contentTooSmall(content, width, height)) {
+      return MangaBubbleMaskAnalyzer.rejected(content, 'content_too_small');
+    }
+    const rois = MangaBubbleMaskAnalyzer.roiCandidates(bubble, content, width, height);
+    let preparedSeedCandidates: MangaSeedSearchOrder[] | null = null;
+    let lastReason = 'region_leaked_to_roi';
+    let lastPixels = 0;
+    let lastRoi = rois[0];
+    for (let attemptIndex = 0; attemptIndex < rois.length; attemptIndex++) {
+      const roi = rois[attemptIndex];
+      const attempts = attemptIndex + 1;
+      lastRoi = roi;
+      if (roi.width < MangaBubbleMaskAnalyzer.MIN_ROI_SIDE_PX ||
+        roi.height < MangaBubbleMaskAnalyzer.MIN_ROI_SIDE_PX) {
+        return MangaBubbleMaskAnalyzer.rejected(roi, 'roi_too_small', 0, attempts);
+      }
+      const backgroundStartedAtNs = mangaNanoTime();
+      const background = MangaBubbleMaskAnalyzer.estimateBackgroundAroundText(argb, width, roi, members,
+        workspace.background);
+      if (timing !== null) {
+        timing.backgroundNs += mangaNanoTime() - backgroundStartedAtNs;
+      }
+      if (background === null) {
+        return MangaBubbleMaskAnalyzer.rejected(roi, 'no_light_background', 0, attempts);
+      }
+      if (background.luminance < MangaBubbleMaskAnalyzer.MIN_BACKGROUND_LUMINANCE) {
+        return MangaBubbleMaskAnalyzer.rejected(roi, 'background_too_dark', 0, attempts);
+      }
+      let seedCandidates: MangaSeedSearchOrder[];
+      if (preparedSeedCandidates !== null) {
+        seedCandidates = preparedSeedCandidates;
+      } else {
+        const seedCandidateStartedAtNs = mangaNanoTime();
+        const prepared: MangaSeedSearchOrder[] = [];
+        for (const polygon of members) {
+          prepared.push(MangaBubbleMaskAnalyzer.buildSeedCandidates(polygon, width, height));
+        }
+        preparedSeedCandidates = prepared;
+        if (timing !== null) {
+          timing.seedNs += mangaNanoTime() - seedCandidateStartedAtNs;
+        }
+        seedCandidates = prepared;
+      }
+      const luminanceStartedAtNs = mangaNanoTime();
+      const roiFeatures = MangaBubbleMaskAnalyzer.extractRoiFeatures(argb, width, roi, background);
+      if (timing !== null) {
+        timing.luminanceNs += mangaNanoTime() - luminanceStartedAtNs;
+      }
+      const candidate = new Array<boolean>(roi.width * roi.height).fill(false);
+      let allowedInterior: boolean[] | null = null;
+      if (bubble.interiorConstraint !== null) {
+        const constraint = bubble.interiorConstraint;
+        const constraintMask = new Array<boolean>(candidate.length).fill(false);
+        for (let index = 0; index < candidate.length; index++) {
+          constraintMask[index] = constraint.contains(roi.left + index % roi.width,
+            roi.top + Math.trunc(index / roi.width));
+        }
+        allowedInterior = constraintMask;
+      }
+      const workQueue = new Array<number>(candidate.length).fill(0);
+      let bestRegion: boolean[] | null = null;
+      let bestRegionPixels = 0;
+      let bestProfileIndex = 0;
+      let retryWithExpandedRoi = false;
+      let invalidatedByLeak = false;
+      for (let profileIndex = 0; profileIndex < MangaBubbleMaskAnalyzer.CANDIDATE_PROFILES.length; profileIndex++) {
+        const profile = MangaBubbleMaskAnalyzer.CANDIDATE_PROFILES[profileIndex];
+        const candidateStartedAtNs = mangaNanoTime();
+        const maximumColorDistanceSquared = profile.maxColorDistance * profile.maxColorDistance;
+        const minimumLuminance = MangaBubbleMaskAnalyzer.minimumCandidateLuminance(background, profile);
+        for (let localIndex = 0; localIndex < candidate.length; localIndex++) {
+          candidate[localIndex] = (allowedInterior === null || allowedInterior[localIndex]) &&
+            roiFeatures.colorDistanceSquared[localIndex] <= maximumColorDistanceSquared &&
+            roiFeatures.luminances[localIndex] >= minimumLuminance;
+        }
+        if (timing !== null) {
+          timing.candidateBuildNs += mangaNanoTime() - candidateStartedAtNs;
+        }
+        const seedStartedAtNs = mangaNanoTime();
+        const seeds: number[] = [];
+        for (const order of seedCandidates) {
+          for (const seed of order.spatialSeeds(candidate, roi)) {
+            if (seeds.indexOf(seed) < 0) {
+              seeds.push(seed);
+            }
+          }
+        }
+        if (timing !== null) {
+          timing.seedNs += mangaNanoTime() - seedStartedAtNs;
+        }
+        if (seeds.length === 0) {
+          lastReason = 'no_background_seed';
+          continue;
+        }
+        const floodStartedAtNs = mangaNanoTime();
+        const flood = MangaBubbleMaskAnalyzer.floodCandidateRegion(candidate, roi.width, roi.height, seeds,
+          workQueue);
+        if (timing !== null) {
+          timing.floodNs += mangaNanoTime() - floodStartedAtNs;
+        }
+        const region = flood.mask;
+        const rawRegionPixels = flood.pixelCount;
+        lastPixels = rawRegionPixels;
+        if (rawRegionPixels < Math.max(MangaBubbleMaskAnalyzer.MIN_REGION_PIXELS,
+          Math.trunc(content.width * content.height / 5))) {
+          lastReason = 'region_too_small';
+          continue;
+        }
+        const leaked = flood.touchesBoundary;
+        const tooLarge = rawRegionPixels >= Math.floor(roi.width * roi.height *
+          MangaBubbleMaskAnalyzer.MAX_REGION_ROI_RATIO + 0.5);
+        if (leaked || tooLarge) {
+          lastReason = leaked ? 'region_leaked_to_roi' : 'region_too_large';
+          retryWithExpandedRoi = attemptIndex < rois.length - 1;
+          invalidatedByLeak = true;
+          break;
+        }
+        if (rawRegionPixels > bestRegionPixels) {
+          bestRegion = region;
+          bestRegionPixels = rawRegionPixels;
+          bestProfileIndex = profileIndex;
+        }
+      }
+      const edgeStartedAtNs = mangaNanoTime();
+      const edgeAttempt = MangaBubbleMaskAnalyzer.findEdgeBoundedRegion(argb, width, roi, members, background,
+        roiFeatures.luminances, workQueue, seedCandidates, allowedInterior);
+      if (timing !== null) {
+        timing.edgeNs += mangaNanoTime() - edgeStartedAtNs;
+      }
+      if (edgeAttempt.regionPixels > lastPixels) {
+        lastPixels = edgeAttempt.regionPixels;
+        lastReason = edgeAttempt.reason;
+      }
+      const colorRegion: boolean[] | null = invalidatedByLeak ? null : bestRegion;
+      const useEdgeRegion: boolean = edgeAttempt.region !== null && (colorRegion === null ||
+        edgeAttempt.regionPixels > Math.floor(bestRegionPixels *
+          MangaBubbleMaskAnalyzer.EDGE_PREFERRED_SIZE_RATIO + 0.5));
+      const selectedRegion: boolean[] | null = useEdgeRegion ? edgeAttempt.region : colorRegion;
+      if (selectedRegion === null) {
+        if (attemptIndex < rois.length - 1 && (retryWithExpandedRoi || edgeAttempt.canRetryWithExpandedRoi)) {
+          continue;
+        }
+        return MangaBubbleMaskAnalyzer.rejected(roi, lastReason, lastPixels, attempts);
+      }
+      const fillStartedAtNs = mangaNanoTime();
+      const filledRegion = MangaBubbleMaskAnalyzer.fillEnclosedHoles(selectedRegion, roi.width, roi.height,
+        workQueue);
+      if (timing !== null) {
+        timing.fillNs += mangaNanoTime() - fillStartedAtNs;
+      }
+      const filled = filledRegion.mask;
+      if (allowedInterior !== null) {
+        // 只回收字形空洞：把被区域包住的封闭轮廓/画面一并收进来会超出检测框的近似椭圆。
+        const shifted: MangaBubbleMaskPolygon[] = [];
+        for (const polygon of members) {
+          const points: MangaBubbleMaskPoint[] = [];
+          for (const point of polygon.points) {
+            points.push(new MangaBubbleMaskPoint(point.x - roi.left, point.y - roi.top));
+          }
+          shifted.push(new MangaBubbleMaskPolygon(points));
+        }
+        const textSupport = MangaBubbleMaskAnalyzer.rasterizePolygons(roi.width, roi.height, shifted);
+        for (let index = 0; index < filled.length; index++) {
+          filled[index] = allowedInterior[index] &&
+            (selectedRegion[index] || (filled[index] && textSupport[index]));
+        }
+      }
+      let regionPixels: number = filledRegion.pixelCount;
+      if (allowedInterior !== null) {
+        regionPixels = 0;
+        for (const included of filled) {
+          if (included) {
+            regionPixels++;
+          }
+        }
+      }
+      const coverageStartedAtNs = mangaNanoTime();
+      const memberCoverage = MangaBubbleMaskAnalyzer.memberRegionCoverage(filled, roi, members);
+      if (memberCoverage < MangaBubbleMaskAnalyzer.MIN_MEMBER_REGION_COVERAGE) {
+        if (timing !== null) {
+          timing.coverageAndCopyNs += mangaNanoTime() - coverageStartedAtNs;
+        }
+        return new MangaBubbleMaskBubbleDiagnostic(roi, false, 0, 'member_coverage_low', regionPixels, attempts,
+          memberCoverage);
+      }
+      const coverage = regionPixels / Math.max(roi.width * roi.height, 1);
+      const rawConfidence = 1 - Math.max(coverage - MangaBubbleMaskAnalyzer.IDEAL_REGION_ROI_RATIO, 0) /
+        (MangaBubbleMaskAnalyzer.MAX_REGION_ROI_RATIO - MangaBubbleMaskAnalyzer.IDEAL_REGION_ROI_RATIO);
+      const confidence = Math.min(Math.max(rawConfidence, 0.1), 1);
+      for (let localY = 0; localY < roi.height; localY++) {
+        const globalOffset = (roi.top + localY) * width + roi.left;
+        const localOffset = localY * roi.width;
+        for (let localX = 0; localX < roi.width; localX++) {
+          if (filled[localOffset + localX]) {
+            output[globalOffset + localX] = true;
+          }
+        }
+      }
+      if (timing !== null) {
+        timing.coverageAndCopyNs += mangaNanoTime() - coverageStartedAtNs;
+      }
+      let reason: string;
+      if (useEdgeRegion) {
+        reason = attempts > 1 ? 'accepted_edge_after_roi_expand' : 'accepted_edge';
+      } else {
+        reason = MangaBubbleMaskAnalyzer.acceptedReason(attempts, bestProfileIndex);
+      }
+      return new MangaBubbleMaskBubbleDiagnostic(roi, true, confidence, reason, regionPixels, attempts,
+        memberCoverage);
+    }
+    return MangaBubbleMaskAnalyzer.rejected(lastRoi, lastReason, lastPixels, rois.length);
   }
 
   /**
-   * 上游 private fun estimateBackgroundAroundText(argb, width, roi, members, scratch): BackgroundColor?。
-   * TODO(依赖像素层) 依赖 Bitmap 取像素（argb 缓冲）、步进采样 SAMPLE_STRIDE_PX=3、
-   *   MangaBubbleBackgroundScratch.estimate（本端已落地，可直接用）。
+   * 上游 private fun estimateBackgroundAroundText（471-520）：成员多边形内按 SAMPLE_STRIDE_PX=3 步进采样，
+   * 样本不足 12 个判 null（不是退回白色）。clamp(polygon.bounds, roi.right, roi.bottom) 拿 ROI 的右下角
+   * 当画布尺寸是**上游原样**（不是笔误改写），逐字保留。
    */
   static estimateBackgroundAroundText(argb: number[], width: number, roi: MangaShapeRect,
     members: MangaBubbleMaskPolygon[], scratch: MangaBubbleBackgroundScratch): MangaBubbleMaskBackgroundColor | null {
-    throw new Error('TODO(依赖像素层): estimateBackgroundAroundText 需要 argb 像素通道');
+    let capacity = 0;
+    for (const polygon of members) {
+      const bounds = MangaBubbleMaskAnalyzer.clamp(polygon.bounds, roi.right, roi.bottom);
+      const sampleWidth = Math.max(Math.min(bounds.right, roi.right) - Math.max(bounds.left, roi.left), 0);
+      const sampleHeight = Math.max(Math.min(bounds.bottom, roi.bottom) - Math.max(bounds.top, roi.top), 0);
+      capacity += Math.trunc((sampleWidth + MangaBubbleMaskAnalyzer.SAMPLE_STRIDE_PX - 1) /
+        MangaBubbleMaskAnalyzer.SAMPLE_STRIDE_PX) *
+        Math.trunc((sampleHeight + MangaBubbleMaskAnalyzer.SAMPLE_STRIDE_PX - 1) /
+          MangaBubbleMaskAnalyzer.SAMPLE_STRIDE_PX);
+    }
+    scratch.ensureSampleCapacity(capacity);
+    let sampleCount = 0;
+    for (const polygon of members) {
+      const bounds = MangaBubbleMaskAnalyzer.clamp(polygon.bounds, roi.right, roi.bottom);
+      const left = Math.max(bounds.left, roi.left);
+      const top = Math.max(bounds.top, roi.top);
+      const right = Math.min(bounds.right, roi.right);
+      const bottom = Math.min(bounds.bottom, roi.bottom);
+      let y = top;
+      while (y < bottom) {
+        let x = left;
+        while (x < right) {
+          if (MangaBubbleMaskAnalyzer.pointInPolygon(x + 0.5, y + 0.5, polygon.points)) {
+            scratch.setSample(sampleCount, argb[y * width + x]);
+            sampleCount++;
+          }
+          x += MangaBubbleMaskAnalyzer.SAMPLE_STRIDE_PX;
+        }
+        y += MangaBubbleMaskAnalyzer.SAMPLE_STRIDE_PX;
+      }
+    }
+    if (sampleCount < MangaBubbleMaskAnalyzer.MIN_BACKGROUND_SAMPLES) {
+      return null;
+    }
+    const estimate = scratch.estimate(sampleCount, MangaBubbleMaskAnalyzer.BRIGHT_SAMPLE_START_RATIO,
+      MangaBubbleMaskAnalyzer.BACKGROUND_LOW_SAMPLE_RATIO);
+    return new MangaBubbleMaskBackgroundColor(estimate.red, estimate.green, estimate.blue, estimate.luminance,
+      estimate.lowLuminance);
   }
 
-  /**
-   * 上游 private fun extractLuminances(argb, imageWidth, roi): IntArray。
-   * TODO(依赖像素层) 逐像素抽亮度（重采样/搬运），按上游 1:1 需 Bitmap.getPixels 等价物。
-   */
+  /** 上游 private fun extractLuminances（620-634）：ROI 内逐像素取亮度，行优先后写局部下标。 */
   static extractLuminances(argb: number[], imageWidth: number, roi: MangaShapeRect): number[] {
-    throw new Error('TODO(依赖像素层): extractLuminances 需要 argb 像素通道');
+    const luminances = new Array<number>(roi.width * roi.height).fill(0);
+    for (let localY = 0; localY < roi.height; localY++) {
+      const globalOffset = (roi.top + localY) * imageWidth + roi.left;
+      const localOffset = localY * roi.width;
+      for (let localX = 0; localX < roi.width; localX++) {
+        luminances[localOffset + localX] = MangaBubbleMaskAnalyzer.luminanceOfColor(argb[globalOffset + localX]);
+      }
+    }
+    return luminances;
   }
 
   /**
-   * 上游 private fun extractRoiFeatures(argb, imageWidth, roi, background): RoiFeatures。
-   * TODO(依赖像素层) 逐像素算亮度 + 与背景的色差平方（阈值化前的特征抽取），需要 argb 缓冲。
+   * 上游 private fun extractRoiFeatures（636-664）：亮度 + 与背景的三通道色差平方。色差用背景的
+   * red/green/blue 字段（不是背景像素本身），有符号差平方后非负，不做 clamp。
    */
   static extractRoiFeatures(argb: number[], imageWidth: number, roi: MangaShapeRect,
     background: MangaBubbleMaskBackgroundColor): MangaBubbleMaskRoiFeatures {
-    throw new Error('TODO(依赖像素层): extractRoiFeatures 需要 argb 像素通道');
+    const luminances = new Array<number>(roi.width * roi.height).fill(0);
+    const colorDistanceSquared = new Array<number>(luminances.length).fill(0);
+    for (let localY = 0; localY < roi.height; localY++) {
+      const globalOffset = (roi.top + localY) * imageWidth + roi.left;
+      const localOffset = localY * roi.width;
+      for (let localX = 0; localX < roi.width; localX++) {
+        const localIndex = localOffset + localX;
+        const color = argb[globalOffset + localX];
+        const red = (color >>> 16) & 0xff;
+        const green = (color >>> 8) & 0xff;
+        const blue = color & 0xff;
+        const dr = red - background.red;
+        const dg = green - background.green;
+        const db = blue - background.blue;
+        luminances[localIndex] = MangaBubbleMaskAnalyzer.luminance(red, green, blue);
+        colorDistanceSquared[localIndex] = dr * dr + dg * dg + db * db;
+      }
+    }
+    return new MangaBubbleMaskRoiFeatures(luminances, colorDistanceSquared);
   }
 
   /**
-   * 上游 private fun findEdgeBoundedRegion(argb, imageWidth, roi, members, background, luminances, queue,
-   * seedCandidates, allowedInterior): EdgeRegionAttempt。灰度渐变兜底：暗像素 + 强梯度当屏障后泛洪。
-   * TODO(依赖像素层) 需要 extractLuminances（argb 抽取）与 BinarySquareDilation.dilate（本端已落地）
-   *   + MangaSeedSearchOrder.spatialSeeds（本端已落地）+ floodCandidateRegion（本类已实现）。
-   *   屏障构造已拆成纯算子 edgeBarrier（可单独对拍），故只差像素抽取这一段。
+   * 上游 private fun findEdgeBoundedRegion（550-618）：灰度渐变兜底。屏障 = 暗像素 或 强四邻梯度，
+   * 方核膨胀 1 像素封缝后从成员种子泛洪；结果只在比彩色分割更大时才被 estimateBubble 采用。
+   * 屏障构造已抽成纯算子 edgeBarrier（同判据、可单独对拍），膨胀复用 BinarySquareDilation。
    */
   static findEdgeBoundedRegion(argb: number[], imageWidth: number, roi: MangaShapeRect,
     members: MangaBubbleMaskPolygon[], background: MangaBubbleMaskBackgroundColor,
     luminances: number[] | null = null, queue: number[] | null = null,
     seedCandidates: MangaSeedSearchOrder[] | null = null,
     allowedInterior: boolean[] | null = null): MangaBubbleMaskEdgeRegionAttempt {
-    throw new Error('TODO(依赖像素层): findEdgeBoundedRegion 需要 argb 像素通道');
+    const localLuminances: number[] = luminances === null
+      ? MangaBubbleMaskAnalyzer.extractLuminances(argb, imageWidth, roi) : luminances;
+    if (!(localLuminances.length === roi.width * roi.height)) {
+      throw new Error('require(localLuminances.size == roi.width * roi.height)');
+    }
+    const barrier = MangaBubbleMaskAnalyzer.edgeBarrier(localLuminances, roi.width, roi.height, background);
+    const sealedBarrier = BinarySquareDilation.dilate(barrier, roi.width, roi.height,
+      MangaBubbleMaskAnalyzer.EDGE_BARRIER_DILATION_PX);
+    const walkable = new Array<boolean>(sealedBarrier.length).fill(false);
+    for (let index = 0; index < sealedBarrier.length; index++) {
+      walkable[index] = !sealedBarrier[index] && (allowedInterior === null || allowedInterior[index]);
+    }
+    let reusableSeeds: MangaSeedSearchOrder[];
+    if (seedCandidates !== null) {
+      reusableSeeds = seedCandidates;
+    } else {
+      reusableSeeds = [];
+      for (const polygon of members) {
+        reusableSeeds.push(MangaBubbleMaskAnalyzer.buildSeedCandidates(polygon, imageWidth,
+          Math.trunc(argb.length / imageWidth)));
+      }
+    }
+    const seeds: number[] = [];
+    for (const order of reusableSeeds) {
+      for (const seed of order.spatialSeeds(walkable, roi)) {
+        if (seeds.indexOf(seed) < 0) {
+          seeds.push(seed);
+        }
+      }
+    }
+    if (seeds.length === 0) {
+      return new MangaBubbleMaskEdgeRegionAttempt(null, 0, 'edge_no_seed', false);
+    }
+    const flood = MangaBubbleMaskAnalyzer.floodCandidateRegion(walkable, roi.width, roi.height, seeds, queue);
+    const region = flood.mask;
+    const regionPixels = flood.pixelCount;
+    if (regionPixels < MangaBubbleMaskAnalyzer.MIN_REGION_PIXELS) {
+      return new MangaBubbleMaskEdgeRegionAttempt(null, regionPixels, 'edge_region_too_small', false);
+    }
+    if (flood.touchesBoundary) {
+      return new MangaBubbleMaskEdgeRegionAttempt(null, regionPixels, 'edge_region_leaked', true);
+    }
+    if (regionPixels >= Math.floor(roi.width * roi.height * MangaBubbleMaskAnalyzer.MAX_REGION_ROI_RATIO +
+      0.5)) {
+      return new MangaBubbleMaskEdgeRegionAttempt(null, regionPixels, 'edge_region_too_large', true);
+    }
+    return new MangaBubbleMaskEdgeRegionAttempt(region, regionPixels, 'accepted_edge', false);
   }
+}
+
+/**
+ * System.nanoTime() 的替身：毫秒 * 1e6 得到纳秒量级。只喂 BubbleTiming 的诊断字段，
+ * 不参与任何判定（精度低于上游，但单调递增、量级一致）；调用点不做跨字段相减以外的运算。
+ */
+function mangaNanoTime(): number {
+  return Date.now() * 1000000;
 }
 
 /** Kotlin coerceIn(min, max) 的有界实现（min <= max 由调用点保证）。 */

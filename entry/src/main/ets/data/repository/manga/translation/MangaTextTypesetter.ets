@@ -4,7 +4,7 @@
  *
  * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
  *  | 上游成员                      | 判类                                        | 本文件状态                        |
- *  | MangaTextLayout（字段 + draw） | 值对象真实现 / draw 是像素绘制              | 字段与构造真实现；draw 只留签名+TODO |
+ *  | MangaTextLayout（字段 + draw） | 值对象真实现 / draw 是像素绘制              | 字段与构造真实现；draw 竖排分支已接画字层，横排分支待 StaticLayout 段落绘制 |
  *  | MangaTextTypesetter.typeface  | 平台字体资源（C 类替身）                    | 字体族名 'sans-serif'（不新造字体） |
  *  | closing / opening             | 常量（禁则字符集）                          | 真实现（private static readonly）  |
  *  | inkRatio                      | 纯计算（度量注入）                          | 真实现                            |
@@ -41,12 +41,31 @@
  *     不是按码点、也不是排序后去重。
  */
 import { MangaShapeRect } from './MangaShapeGeometry';
+import {
+  MangaDrawingFontMeasurer, MangaTextCanvas, MangaTextDrawStyle, MangaTextFontSpec, MangaTextJoinStyle,
+  MangaTextRect, MangaTextRowPlacement, mangaTextColumnGlyphCenter, mangaTextColumnLeft, mangaTextColumnTop,
+  mangaTextDrawStyleOf, mangaTextFontSpecOf, mangaTextRectOf
+} from '../../../../domain/reader/MangaTextCanvas';
+import {
+  mangaColorBlue, mangaColorGreen, mangaColorRed, mangaColorRgb
+} from '../../../../domain/reader/MangaPixelBuffer';
 
 /** 上游 android.graphics.Paint.Join（ordinal 与上游一致：MITER / ROUND / BEVEL）。 */
 export enum MangaPaintJoin {
   MITER,
   ROUND,
   BEVEL,
+}
+
+/** 上游 `paint.strokeJoin`（Paint.Join）→ 画字层的 JoinStyle：两边都是 MITER=0 / ROUND=1 / BEVEL=2。 */
+function mangaTextJoinStyleOfPaint(join: MangaPaintJoin): MangaTextJoinStyle {
+  if (join === MangaPaintJoin.MITER) {
+    return MangaTextJoinStyle.MITER;
+  }
+  if (join === MangaPaintJoin.ROUND) {
+    return MangaTextJoinStyle.ROUND;
+  }
+  return MangaTextJoinStyle.BEVEL;
 }
 
 /** 上游 TextPaint 的取值投影：只承载 paint 的字段，绘制动作仍缺（见 MangaTextLayout.draw 的 TODO）。 */
@@ -122,21 +141,50 @@ export class MangaTextLayout {
   }
 
   /**
-   * 上游 `fun draw(canvas, area: Rect, color: Int)`：像素绘制，只留签名。
-   * TODO(依赖像素层) 整条是绘制通道，缺任一项都只能写成自证替身，故不猜实现：
-   *   1. ImageKit Canvas 的 save / restore / clipRect(area) / translate / drawText。
-   *   2. 描边+填充两遍画：paint.style 在 STROKE / FILL 之间切换（strokeWidth 已由 atSize 定好）。
-   *   3. 描边色判据 `(Color.red + Color.green + Color.blue) / 3 > 128` 是**整数除法**（非负处 trunc == floor）
-   *      → 本端已有等价算式，但需要 android.graphics.Color 通道；见 MangaAiTypesetter.mangaParseColor 口径。
-   *   4. Rect.exactCenterX()/exactCenterY() 与 `paint.getTextBounds` 的浮点中心：
-   *      本端 MangaShapeRect 只带整数四边，exactCenterX/Y 是 (left+right)/2，按需在落地时补。
-   *   5. `columns.maxOf { it.size }` 的空集合语义（上游抛 NoSuchElementException）需在落地时确认。
-   * 纯计算部分（字号、列宽、行高、字素切分、装不装得下）已全部由 fit / atSize / graphemes 提供，
-   * 落地时本方法只做像素动作。
+   * 上游 `fun draw(canvas, area: Rect, color: Int)`：每个字形两遍落笔（描边先、填充后，见上游 `outlined`）。
+   * 竖排分支已接画字层 `MangaTextCanvas.drawText`（逐字基线 + 面积裁剪 + 两遍绘制都在画字层）；
+   * 横排分支仍缺 StaticLayout 的**段落绘制**——本端 `MangaTextHorizontalLayout` 只投影了 height / lineWidths，
+   * 没有逐行文本与基线，画字层也明确不提供断行/塑形（MangaTextCanvas 头注 §5「不提供」），故仍抛 TODO，
+   * 不写自证替身。纯计算部分（字号、列宽、行高、字素切分、装不装得下）全部由 fit / atSize / graphemes 提供。
    */
-  draw(canvas: object, area: MangaShapeRect, color: number): void {
-    throw new Error('TODO(依赖像素层): MangaTextLayout.draw 需要 ImageKit Canvas 的 '
-      + 'save/restore/clipRect/translate/drawText 与 Paint.Style.STROKE|FILL 两遍绘制通道');
+  draw(canvas: MangaTextCanvas, area: MangaShapeRect, color: number): void {
+    // 上游 `(Color.red + Color.green + Color.blue) / 3 > 128` 是 Int 除法（非负处 trunc == floor）。
+    const outline: number =
+      Math.trunc((mangaColorRed(color) + mangaColorGreen(color) + mangaColorBlue(color)) / 3) > 128
+        ? mangaColorRgb(0, 0, 0) : mangaColorRgb(255, 255, 255);
+    const style: MangaTextDrawStyle = mangaTextDrawStyleOf(color, outline);
+    const areaRect: MangaTextRect = mangaTextRectOf(area.left, area.top, area.right, area.bottom);
+    const font: MangaTextFontSpec = mangaTextFontSpecOf(this.paint.typeface, this.fontSize,
+      this.paint.strokeWidth, mangaTextJoinStyleOfPaint(this.paint.strokeJoin), this.paint.antiAlias);
+    if (this.horizontal !== null) {
+      // 上游 `canvas.translate(...); outlined { horizontal.draw(canvas) }`：StaticLayout.draw 是段落绘制。
+      throw new Error('TODO(依赖段落排版): MangaTextLayout.draw 横排分支需要 StaticLayout.draw 的逐行文本与基线，'
+        + 'MangaTextCanvas 不提供断行/塑形（头注 §5）');
+    }
+    if (this.columns.length === 0) {
+      // 上游 `columns.maxOf { it.size }` 在空集合上抛 NoSuchElementException（消息与 Kotlin 一致）。
+      throw new Error('Collection is empty.');
+    }
+    let maxColumnSize = 0;
+    for (const column of this.columns) {
+      maxColumnSize = Math.max(maxColumnSize, column.length);
+    }
+    const left: number = mangaTextColumnLeft(areaRect, this.columns.length, this.cellWidth);
+    const top: number = mangaTextColumnTop(areaRect, maxColumnSize, this.cellHeight);
+    // 墨迹中心：上游 `paint.getTextBounds(char, 0, char.length, ink)`（int Rect，exactCenter 取浮点中点）。
+    const measurer: MangaDrawingFontMeasurer = new MangaDrawingFontMeasurer();
+    for (let column = 0; column < this.columns.length; column++) {
+      const glyphs: string[] = this.columns[column];
+      for (let row = 0; row < glyphs.length; row++) {
+        const value: string = glyphs[row];
+        const ink: MangaTextRect = measurer.bounds(value, this.fontSize);
+        const center: number[] = mangaTextColumnGlyphCenter(left, top, column, row,
+          this.columns.length, this.cellWidth, this.cellHeight);
+        const x: number = center[0] - (ink.left + ink.right) / 2;
+        const baseline: number = center[1] - (ink.top + ink.bottom) / 2;
+        canvas.drawText(font, [new MangaTextRowPlacement(value, x, baseline)], style, areaRect);
+      }
+    }
   }
 }
 

@@ -13,11 +13,18 @@
  *  | paddleJob(bytes, config)             | 网络 + 轮询状态机（间隔放大是纯算）        | 真实现                                         |
  *  | json(request)                        | 编解码（复用 MangaJsonElement 树）         | 真实现                                         |
  *  | execute(request, transport)           | 传输（成功判定 / 8MB 上限 / 权限闸）       | 真实现（help/http 的 Call）                     |
- *  | 图片缩放 + JPEG 压缩 + Base64          | 像素                                       | 只留签名 + 依赖清单（MangaCloudOcrPixelEncoder） |
+ *  | 图片缩放 + JPEG 压缩（Base64 已落地）  | 像素（编码通道）                            | 仅编码端口留 TODO（MangaCloudOcrPixelEncoder） |
  *  | baiduOcrRequest / tencentOcrRequest   | 请求构造面                                 | 不在此文件：调用 Protocol 的 MangaCloudOcrRequestBuilders（那边 TODO） |
  *
- * TODO 共 3 个站点 / 2 类（下面 2 条 + 像素编码类里的 1 处方法级标记）：
- *  ① TODO(像素层) MangaCloudOcrPixelEncoder.encode —— 缩放 + 质量序列 + Base64，依赖清单写在类注释里；
+ * TODO 共 2 个站点 / 2 类（编码端口 1 处 + 请求构建器 2 处调用点）：
+ *  ① TODO MangaCloudOcrPixelEncoder.encode —— **仍抛**，但缺口已收敛到「缩放 + JPEG 编码」两件事：
+ *     Base64 那一步本文件早就落地（文件末 mangaCloudOcrBase64 -> util.Base64Helper.encodeToStringSync，
+ *     detect 里已经在用），不在缺口清单里；真正缺的是
+ *       - 滤波缩放：Bitmap.createScaledBitmap(src, w, h, true) 的语义等价物（PixelMap.scale
+ *         api/@ohos.multimedia.image.d.ts:5233 是平台滤波，口径未与 Skia 对拍）；
+ *       - JPEG 编码：ImagePacker.packToData(PixelMap, PackingOption)（image.d.ts:12927，PackingOption :3013，
+ *         createImagePacker :4374 可用），但**图像编码不属于本批接线范围**（本批只接「取像素 -> 算 -> 写回像素」
+ *         与「画字」两类实现体），且压缩质量口径需真机实测，故不在此硬接。
  *  ② TODO(依赖 MangaCloudOcrProtocol) detect 的 BAIDU / TENCENT 两个分支 —— 同一依赖的两处调用点，
  *     直接调那边的请求构建器，不自建第二份。
  *
@@ -354,18 +361,18 @@ export interface MangaCloudOcrImageEncoder {
 /** 默认端口：本地没有像素层，只抛 TODO，绝不伪造成功。 */
 export class MangaCloudOcrPixelEncoder implements MangaCloudOcrImageEncoder {
   /**
-   * TODO(像素层): 缩放 + JPEG 质量序列 + Base64 需要下列能力，均属 @kit.ImageKit 尚未在本目录落地的通道：
-   *  ① Bitmap.createScaledBitmap(src, w, h, true) 的等价物（PixelMap 缩放 + 滤波）：逐像素读写已可用
-   *     domain/reader/MangaPixelBuffer.ets（mangaPixelBufferFromPixelMap / mangaPixelBufferToPixelMap /
-   *     mangaPixelBufferGetPixels / mangaPixelBufferSetPixels），但**滤波缩放本身仍要自己写**
-   *     （createImageSource 的 desiredSize 或 scaleSync 的滤波语义与上游不同，需实测）；
-   *  ② Bitmap.compress(JPEG, quality) 的等价物：ImagePacker.packToData（packing('image/jpeg', { quality })），
-   *     质量参数口径需实测 —— 这一项 MangaPixelBuffer 没有覆盖；
-   *  ③ 尺寸来自 getImageInfo()（异步），缩放比由本文件 mangaCloudOcrScaleRatio / mangaCloudOcrScaledDimension
-   *     提供，落地时直接调用，不要重写算术；
-   *  ④ Base64.encodeToString(bytes, NO_WRAP)：@kit.ArkTS util.Base64Helper.encodeToStringSync
-   *     （同 data/security/MangaOcrCredentialCipher.ets 的既有用法）；
-   *  ⑤ image.recycle() 的所有权分支：上游 finally 里回收工作副本，source 永远归调用方。
+   * TODO(编码通道): 缩放 + JPEG 质量序列仍缺，Base64 已落地。逐项现状（不是全部缺失）：
+   *  ① 滤波缩放：**仍缺**。Bitmap.createScaledBitmap(src, w, h, true) 的等价物不在 MangaPixelBuffer 的窄接口里；
+   *     PixelMap.scale(x, y)（api/@ohos.multimedia.image.d.ts:5233）/ createImageSource(buf).createPixelMap({desiredSize})
+   *     （:4258 / :4296 系列）都是平台滤波，口径未与 Skia 对拍 —— 不许用它们冒充等价实现。
+   *  ② JPEG 编码：**不在本批接线范围**（本批只接「取像素 -> 算 -> 写回像素」与「画字」两类实现体）。
+   *     平台 API 是 ImagePacker.packToData(source: PixelMap, options: PackingOption)（image.d.ts:12927，
+   *     PackingOption :3013，createImagePacker :4374）；质量取值与上游 compress(JPEG, quality) 的对应关系需真机实测。
+   *  ③ 尺寸：本类拿到的是 PixelMap，取尺寸用 getImageInfoSync() 即可（不需要 getImageInfo 的字节解码面）；
+   *     缩放比直接调本文件 mangaCloudOcrScaleRatio / mangaCloudOcrScaledDimension，不要重写算术。
+   *  ④ Base64：**已落地**，见文件末 mangaCloudOcrBase64（util.Base64Helper.encodeToStringSync，NO_WRAP）。
+   *  ⑤ 所有权：上游 finally 回收工作副本、source 归调用方；本端工作副本用 mangaPixelBufferToPixelMap 建，
+   *     由本类释放（PixelMap.release()），不触碰入参。
    */
   async encode(bitmap: image.PixelMap, qualities: number[]): Promise<MangaCloudOcrEncodedImage> {
     throw new Error('TODO(像素层): MangaCloudOcrPixelEncoder.encode 需要 ① PixelMap 缩放 ② ImagePacker JPEG 压缩 '

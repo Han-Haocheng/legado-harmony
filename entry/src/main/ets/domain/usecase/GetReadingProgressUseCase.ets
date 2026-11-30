@@ -1,23 +1,16 @@
 import { ReadingProgress } from '../model/ReadingProgress';
+import { ReadingProgressGateway } from '../gateway/ReadingProgressGateway';
 
 /**
  * 上游 domain/usecase/GetReadingProgressUseCase.kt（26 行）的 1:1 落地。
  *
- * TODO(接入): 上游 domain/gateway/ReadingProgressGateway.kt 未移植。本文件只声明读取侧用到的四个成员
- * （上传侧 uploadProgress 声明在 UploadReadingProgressUseCase.ets）。
- * isConfiguredFlow 在上游是 `Flow<Boolean>`（可用性变更流）；按「Flow→Promise」口径本端先降级成
- * 一次性快照，UI 侧若需要「后到的初始化成功也能刷新状态」必须等 gateway 提供回调/订阅后再改，
- * 现在只读一次会停在旧快照——这是已知的语义缺口，不要当成已对齐。
+ * 端口来自 domain/gateway/ReadingProgressGateway.ets（唯一声明处，实现是
+ * data/repository/WebDavReadingProgressRepository.ets）。此前本文件与
+ * UploadReadingProgressUseCase.ets 各声明一份同名 interface，ArkTS 名义类型下两份互不兼容，
+ * 已合并成一份 import。
+ * isConfiguredFlow 在上游是 `Flow<Boolean>`（可用性变更流）；按「Flow→Promise」口径本端是
+ * 一次性快照，需要跟随变化的 UI 请用 gateway.subscribeIsConfigured（订阅真实变更）。
  */
-export interface ReadingProgressGateway {
-  readonly isConfigured: boolean;
-
-  isConfiguredFlow(): Promise<boolean>;
-
-  ensureConfigured(): Promise<void>;
-
-  getProgress(name: string, author: string): Promise<ReadingProgress | null>;
-}
 
 export class GetReadingProgressUseCase {
   private readonly readingProgressGateway: ReadingProgressGateway;
@@ -31,7 +24,7 @@ export class GetReadingProgressUseCase {
     return this.readingProgressGateway.isConfigured;
   }
 
-  /** 上游 `val isConfiguredFlow: Flow<Boolean>`（本端为快照，见文件头 TODO） */
+  /** 上游 `val isConfiguredFlow: Flow<Boolean>`（本端为快照，见文件头说明） */
   async isConfiguredFlow(): Promise<boolean> {
     return this.readingProgressGateway.isConfiguredFlow();
   }

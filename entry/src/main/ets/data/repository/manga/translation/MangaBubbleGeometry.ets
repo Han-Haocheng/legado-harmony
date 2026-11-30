@@ -5,21 +5,26 @@
  *
  * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
  *  | 上游成员                                   | 判类                                       | 本文件状态                          |
- *  | recoverMangaBubbles(bitmap, plan, shapes)  | 像素（getPixels / background / anchor）     | 只留签名 + TODO                     |
- *  | outlineBubbleShapes(bitmap, plan)          | 像素（复用 recoverMangaBubbles）            | 只留签名 + TODO                     |
+ *  | recoverMangaBubbles(bitmap, plan, shapes)  | 像素（getPixels / background / anchor）     | 仍 TODO（只缺度量注入）              |
+ *  | outlineBubbleShapes(bitmap, plan)          | 像素（复用 recoverMangaBubbles）            | 仍 TODO（同上一条）                  |
  *  | BubbleInterior.shape(id, w, h)             | 纯计算（行跨段落 runs 编码 + 归一化）       | 真实现（MangaBubbleInterior.shape）  |
  *  | BubbleInterior.lettering(bg, vertical)     | 纯计算（IntArray 扫描 + gap 合并 + 逐行贴合）| 真实现                             |
  *  | BubbleInterior.layout(region, imageHeight) | 纯计算（首尾细尾裁剪 + 候选面积/字号选择）   | 真实现（度量注入）                   |
  *  | findBubble(crop, pixels, ...)              | 纯计算（5x5 种子 + 4 邻域洪泛 + 打分）      | 真实现（mangaFindBubble）            |
  *  | recover 内局部 normalized(rect)            | 纯计算（left/top 加 0.01 的 0..1000 归一化）| 真实现（mangaNormalizeBubbleBox）    |
  *
- * TODO(像素层)：2 个公开成员只留签名并抛 TODO，缺口是平台能力与未落地依赖，**不是算术**——
- *   ① Bitmap.getPixels(pixels, offset, stride, x, y, w, h) 的等价读像素接口（PixelMap readPixelsToBuffer + 视图）；
- *   ② MangaPageComposer.background(bitmap, rect)（本仓已留签名，实现同样卡在 ①）；
- *   ③ MangaPageComposer.anchor(bitmap, plan)（依赖 sourceSize 读像素 + 连通域）；
- *   ④ bitmap.width / bitmap.height 的读数（PixelMap getImageInfo().size）——落地时先取好再进纯内核；
- *   ⑤ recoverMangaBubbles 的 region.copy(...)（15 字段逐项搬运，同目录各文件各自持有私有助手，见 MangaAiAnchors.ets）。
- * 纯内核（findBubble / lettering / layout / shape / normalized）已全部真实现，落地时本文件只补像素与搬字段。
+ * TODO(像素层)：2 个公开成员仍留签名并抛 TODO。**像素能力已全部具备**（本轮接线后），只剩一条阻塞——
+ *   ① getPixels 等价接口 —— 已具备：domain/reader/MangaPixelBuffer.ets 的
+ *      mangaPixelBufferFromPixelMapSync + mangaPixelBufferGetPixels（同步、逐行 stride 口径同 Android）；
+ *   ② MangaPageComposer.background —— 已接线（本轮）：getPixel 取样 + 0xFFF0F0F0 桶 + 32 等分边框采样；
+ *   ③ MangaPageComposer.anchor —— 已接线（本轮）：内部走 sourceSize 的墨迹投影 + 连通域；
+ *   ④ bitmap.width / bitmap.height —— 已具备：PixelMap getImageInfoSync().size；
+ *   ⑤ recoverMangaBubbles 的 region.copy(...) —— 纯字段搬运，无平台依赖（见 MangaAiAnchors.ets 的私有助手判例）；
+ *   ⑥ **仍缺（唯一阻塞）**：MangaBubbleInterior.layout 的 measurer —— 上游用进程级 textPaint()，本仓把字体
+ *      度量抽成 MangaTextMeasurer 注入（MangaTextTypesetter.ets:92），atSize / fit 都必须吃度量对象；
+ *      本函数签名 (bitmap, plan, withShapes) 里没有度量入口，加参数即改上游签名，故保持原签名 + TODO。
+ * 纯内核（findBubble / lettering / layout / shape / normalized）已全部真实现；度量注入方案落地后，本文件只需
+ * 补「取像素 + 搬字段」两段，不涉及任何算术改动。
  *
  * 静默数值差异（不报错只算错，审计先看这里）：
  *  1. `(rect.left + 0.01f) * 1000 / width` 的 +0.01f **只加在 left/top**，right/bottom 不加；
@@ -574,17 +579,28 @@ export function mangaFindBubble(crop: MangaShapeRect, pixels: number[], source: 
 /**
  * 上游 recoverMangaBubbles(bitmap, plan, withShapes)：逐条区域在源框外扩的裁剪里找闭合气泡，
  * 用它改写 textBox / eraseBoxes / layoutBox，并在 withShapes 时持久化轮廓掩膜。
- * 整条是像素通道（getPixels + background + anchor），纯内核已由 mangaFindBubble /
- * MangaBubbleInterior.lettering / layout / shape 提供，落地时本函数只做像素读取与 region.copy 搬字段。
+ *
+ * 依赖盘点（本轮接线后）：
+ *  ① getPixels 等价接口 —— **已具备**：domain/reader/MangaPixelBuffer.ets 的
+ *     mangaPixelBufferFromPixelMapSync + mangaPixelBufferGetPixels（逐行 stride 口径同 Android）；
+ *  ② MangaPageComposer.background —— **已接线**（本轮，getPixel 取样 + 0xFFF0F0F0 桶）；
+ *  ③ MangaPageComposer.anchor —— **已接线**（本轮，内部走 sourceSize）；
+ *  ④ 仍缺：MangaBubbleInterior.layout(region, imageHeight, measurer) 的首参 MangaTextMeasurer。
+ *     上游此处用进程级 textPaint()，本仓把字体度量抽成注入接口（MangaTextTypesetter.ets:92），
+ *     atSize / fit 都必须吃一个度量对象。本函数签名 (bitmap, plan, withShapes) 里没有度量入口，
+ *     加参数就是改上游签名，故保持原样 + TODO，等统一度量注入方案落地后按上游 14-44 逐段补齐。
  */
 export function recoverMangaBubbles(bitmap: image.PixelMap, plan: MangaTranslationPlan,
   withShapes: boolean = false): MangaTranslationPlan {
-  throw new Error('TODO(依赖像素层): MangaBubbleGeometry.recoverMangaBubbles 需要 ① Bitmap.getPixels 等价接口、'
-    + '② MangaPageComposer.background、③ MangaPageComposer.anchor，以及 bitmap.width/height 读数');
+  throw new Error('TODO: MangaBubbleGeometry.recoverMangaBubbles 只差 MangaTextMeasurer 注入 '
+    + '（MangaBubbleInterior.layout 的 atSize/fit 首参）；像素接口与 background/anchor 已就绪');
 }
 
-/** 上游 outlineBubbleShapes(bitmap, plan)：AI 排版路径只补一张本地可证掩膜，其它字段不动（复用 recover）。 */
+/**
+ * 上游 outlineBubbleShapes(bitmap, plan)：AI 排版路径只补一张本地可证掩膜，其它字段不动（复用 recover）。
+ * 阻塞点与 recoverMangaBubbles 完全相同且只有一条：MangaTextMeasurer 注入（见上）。
+ */
 export function outlineBubbleShapes(bitmap: image.PixelMap, plan: MangaTranslationPlan): MangaTranslationPlan {
-  throw new Error('TODO(依赖像素层): MangaBubbleGeometry.outlineBubbleShapes 复用 recoverMangaBubbles，'
-    + '同样卡在 Bitmap.getPixels / MangaPageComposer.background / anchor');
+  throw new Error('TODO: MangaBubbleGeometry.outlineBubbleShapes 复用 recoverMangaBubbles，'
+    + '同样只差 MangaTextMeasurer 注入；像素接口 / background / anchor 均已就绪');
 }

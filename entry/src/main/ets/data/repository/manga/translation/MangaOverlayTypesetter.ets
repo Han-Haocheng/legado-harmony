@@ -1,13 +1,13 @@
 /**
  * MangaOverlayTypesetter —— 上游 data/repository/manga/translation/MangaOverlayTypesetter.kt（95 行）逐项复刻。
  *
- * 判类：**C 混合**（纯计算已落地 / 像素绘制只留签名）
+ * 判类：**C 混合**（纯计算已落地 / 像素绘制 draw() 已接画字层 + 产品侧擦除通道）
  *  - 纯计算 = 排版求解与「该字号装得下吗」：solve() 与 fitsAtSize()。上游这两段只用到
  *    Paint.measureText / Paint.getTextBounds（**字体度量**，不是像素绘制）与 MangaShapeTextLayout（本端已落地、
  *    已对拍），按同目录 MangaAiTypesetter.ets 的既有判例把字体度量抽成 MangaAiTextMeasurer 注入 —— 于是断行、
  *    列数、行高、排序与 fits 判定全部可脱离 Bitmap 计算、可对拍。
- *  - 像素绘制 = draw()：Canvas/Paint/Color/Typeface/clipRect/drawText/save/restore、气泡掩膜栅格化、
- *    擦除通道与竖排逐字绘制。只留签名 + 依赖清单，不写自证替身。
+ *  - 像素绘制 = draw()：已接画字层 `MangaTextCanvas`（画布/裁剪/描边填充两遍/竖排逐字）、
+ *    `MangaContainerGeometry.raster`（气泡掩膜，已落地）与 `MangaPageComposer.erase`（擦除通道，已落地）。
  *
  * 形态差异（本仓惯例）：
  * - internal object MangaOverlayTypesetter -> export class + static 成员。
@@ -39,25 +39,41 @@
  *   纯计算 + 对拍）；mangaTextVertical -> ./MangaTextTypesetter；mangaSourceColumnCount -> ./MangaSourceColumns；
  *   MangaShapeTextLayout.layoutWithOptions / normalize / anchor -> ./MangaShapeTextLayout（均已落地）。
  *
- * TODO(像素层)：draw() 缺 6 样产品侧能力，缺任何一样都只能写自证替身，故只留签名：
- *   ① 气泡掩膜栅格化：MangaContainerGeometry.raster(shape, width, height, area)（MangaContainerGeometry.ets 未落地）
- *   ② 擦除通道：MangaPageComposer.erase(bitmap, plan, patch = true, protectedRects)（本目录只留签名，见其 TODO ① ⑤）
- *   ③ Canvas 等价物：ImageKit 只能拿到 PixelMap，没有「挂到 PixelMap 上的 Canvas」；绘图要经
- *      @kit.ArkGraphics2D 的 drawing.Canvas 绑定画布，再把像素回写 PixelMap
- *   ④ 文字绘制：Canvas.drawText + clipRect + save/restore + Paint.Style.STROKE/FILL 切换 + strokeJoin = ROUND
- *   ⑤ 竖排逐字绘制：drawMangaVerticalGlyph（上游 owner MangaVerticalGlyphs.kt:43，未落地）与
- *      mangaVerticalGlyphs（同文件 :10，未落地）
- *   ⑥ 字体度量绑定：本文件只注入接口，真正接 drawing.Font 的适配类要等 ③ 一起做
- *   draw() 里的排版求解（range / primary / 第二轮 / anchors 并集 / anchor 居中）在 ③ 到位后可直接复用本文件既有纯计算。
+ * 像素通道接线（2026-11-30，draw() 的六项依赖去向）：
+ *   ① 气泡掩膜栅格化：MangaContainerGeometry.raster(shape, width, height, area)——已落地，draw() 内直接调用。
+ *   ② 擦除通道：MangaPageComposer.erase(bitmap, plan, patch = true, protectedRects)——已由像素车道落地
+ *      （mangaPixelBufferFromPixelMapSync 读写整块像素），draw() 按上游顺序调用。
+ *   ③ Canvas 等价物：MangaTextCanvas.createFromPixelMap（drawing.Canvas 绑定 PixelMap），替代「无 Canvas」缺口。
+ *   ④ 文字绘制：MangaTextCanvas.drawText（clipRect + 描边/填充两遍 + strokeJoin = ROUND）。
+ *   ⑤ 竖排逐字：MangaTextCanvas.drawTextVertical + mangaVerticalGlyphs（自 MangaAiTypesetter 复用 1:1 副本；
+ *      上游 owner 仍是 MangaVerticalGlyphs.kt，该切片未单独落地）。
+ *   ⑥ 字体度量绑定：MangaAiDrawingMeasurer（drawing.Font.measureText / TextBlob.bounds）。
+ *   仍缺：android.util.Log 等价日志通道（本仓一贯以注释/返回值替代）；drawing.Canvas 落笔是否即时可见于
+ *   PixelMap 仍未真机验证（画字层头注 §6.2），不影响本文件的接线口径。
  */
 import { image } from '@kit.ImageKit';
-import { MangaTranslatedRegion } from '../../../../domain/model/manga/MangaTranslation';
+import {
+  MangaTranslatedRegion, MangaTranslationPlan
+} from '../../../../domain/model/manga/MangaTranslation';
 import { MangaShapeRect } from './MangaShapeGeometry';
 import {
   MangaShapeTextLayout, MangaShapeTextLayoutOrientation, MangaShapeTextLayoutReason,
   MangaShapeTextLayoutResult, MangaShapeTextMeasurerOf
 } from './MangaShapeTextLayout';
-import { MangaAiTextMeasurer } from './MangaAiTypesetter';
+import {
+  MangaAiDrawingMeasurer, MangaAiTextInk, MangaAiTextMeasurer, mangaVerticalGlyphs
+} from './MangaAiTypesetter';
+import { mangaSourceColumnCount } from './MangaSourceColumns';
+import { mangaTextVertical } from './MangaTextTypesetter';
+import { mangaTextBoxLayoutPixels, mangaTextBoxPixels, MangaPageComposer } from './MangaPageComposer';
+import { MangaContainerGeometry } from './MangaContainerGeometry';
+import { MangaGlyphSizeRange, measureTranslationGlyphRange } from './MangaOverlayFontPolicy';
+import {
+  MangaTextCanvas, MangaTextDrawStyle, MangaTextFontSpec, MangaTextJoinStyle, MangaTextRect,
+  MangaTextRowPlacement, MangaTextVerticalGlyphPlacement, mangaTextDrawStyleOf, mangaTextFontSpecOf,
+  mangaTextRectOf, mangaTextStrokeWidth, mangaTextVerticalCellCenters, MANGA_TEXT_STROKE_RATIO_OVERLAY
+} from '../../../../domain/reader/MangaTextCanvas';
+import { mangaColorRgb } from '../../../../domain/reader/MangaPixelBuffer';
 
 /** Kotlin 枚举 toString()（常量名）：用于异常消息；ArkTS 的数字枚举直接拼接会得到序号。 */
 function mangaShapeTextLayoutReasonName(reason: MangaShapeTextLayoutReason): string {
@@ -122,11 +138,103 @@ export class MangaOverlayTypesetter {
 
   /**
    * 上游 fun draw(bitmap, region, sourceSize, scale, patch, background, protectedRects = emptyList())。
-   * 像素绘制成员：只留签名，实现依赖文件头 TODO(像素层) ①②③④⑤⑥。
+   * 排版求解（range / primary / 第二轮 / anchors 并集 / anchor 居中）全部复用本文件既有纯计算，
+   * 像素动作只剩「掩膜栅格化 -> 可选擦除 -> 逐 run 裁剪落字」。
    */
   static draw(bitmap: image.PixelMap, region: MangaTranslatedRegion, sourceSize: number, scale: number,
     patch: boolean, background: number, protectedRects: MangaShapeRect[] = []): void {
-    throw new Error('TODO: MangaOverlayTypesetter.draw 依赖像素绘制通道（掩膜栅格化 / 擦除 / Canvas 文字绘制 / '
-      + '竖排逐字），见本文件 TODO(像素层) ①~⑥');
+    // 画布即「同一 PixelMap 的绘制目标」，尺寸从它取（等价上游 bitmap.width / bitmap.height）。
+    const canvas: MangaTextCanvas = MangaTextCanvas.createFromPixelMap(bitmap);
+    const width: number = canvas.getWidth();
+    const height: number = canvas.getHeight();
+    const area: MangaShapeRect = mangaTextBoxLayoutPixels(region.layoutBox, width, height);
+    // 上游 region.bubbleShape?.let { MangaContainerGeometry.raster(it, w, h, area) }。
+    let mask: boolean[] | null = null;
+    if (region.bubbleShape !== null) {
+      mask = MangaContainerGeometry.raster(region.bubbleShape, width, height, area);
+    }
+    const measurer: MangaAiTextMeasurer = new MangaAiDrawingMeasurer();
+    const text: string = MangaShapeTextLayout.normalize(region.translation);
+    // 上游 requireNotNull(measureTranslationGlyphRange(paint, text, sourceSize * scale, true, fontMeasurement != null))。
+    const range: MangaGlyphSizeRange | null = measureTranslationGlyphRange(measurer, text, sourceSize * scale,
+      true, region.fontMeasurement !== null);
+    if (range === null) {
+      throw new Error('Required value was null.');
+    }
+    const vertical: boolean = mangaTextVertical(text, region.vertical);
+    const rangeMinimum: number = range.minPx;
+    const primary: MangaShapeTextLayoutResult = MangaOverlayTypesetter.solve(measurer, text, vertical,
+      area.width, area.height, mask, rangeMinimum, range.targetPx, mangaSourceColumnCount(region));
+    // 第二轮：primary 未接受 **且** emergencyMinimum < range.minPx **且** reason ∈ {NO_FIT, MASK_TOO_SMALL}。
+    const emergencyMinimum: number = Math.min(8, rangeMinimum);
+    let fitted: MangaShapeTextLayoutResult = primary;
+    if (!primary.accepted && emergencyMinimum < rangeMinimum &&
+      (primary.reason === MangaShapeTextLayoutReason.NO_FIT ||
+        primary.reason === MangaShapeTextLayoutReason.MASK_TOO_SMALL)) {
+      fitted = MangaOverlayTypesetter.solve(measurer, text, vertical, area.width, area.height, mask,
+        emergencyMinimum, rangeMinimum - 1);
+    }
+    if (!fitted.accepted) {
+      throw new MangaTextLayoutException(fitted.reason);
+    }
+    // 上游 sourceLines.map { it.bounds }.ifEmpty { eraseBoxes }.map { it.pixels(w, h) } 再 union。
+    const anchors: MangaShapeRect[] = [];
+    if (region.sourceLines.length > 0) {
+      for (const line of region.sourceLines) {
+        anchors.push(mangaTextBoxPixels(line.bounds, width, height));
+      }
+    } else {
+      for (const box of region.eraseBoxes) {
+        anchors.push(mangaTextBoxPixels(box, width, height));
+      }
+    }
+    if (anchors.length === 0) {
+      throw new Error('List is empty.');
+    }
+    let source: MangaShapeRect = anchors[0];
+    for (let index = 1; index < anchors.length; index++) {
+      const next: MangaShapeRect = anchors[index];
+      source = new MangaShapeRect(Math.min(source.left, next.left), Math.min(source.top, next.top),
+        Math.max(source.right, next.right), Math.max(source.bottom, next.bottom));
+    }
+    const layout: MangaShapeTextLayoutResult = MangaShapeTextLayout.anchor(fitted, area.width, area.height, mask,
+      (source.left + source.right) / 2 - area.left, (source.top + source.bottom) / 2 - area.top);
+    if (patch) {
+      MangaPageComposer.erase(bitmap, new MangaTranslationPlan([region]), true, protectedRects);
+      // 上游 layout.runs.forEach { canvas.drawRect(area.left + r.left, ..., bg) }：逐 run 用背景色盖掉。
+      for (const run of layout.runs) {
+        canvas.erase(mangaTextRectOf(area.left + run.bounds.left, area.top + run.bounds.top,
+          area.left + run.bounds.right, area.top + run.bounds.bottom), background);
+      }
+    }
+    const size: number = layout.fontSizePx;
+    const font: MangaTextFontSpec = mangaTextFontSpecOf('sans-serif', size,
+      mangaTextStrokeWidth(size, MANGA_TEXT_STROKE_RATIO_OVERLAY), MangaTextJoinStyle.ROUND, true);
+    // 上游 (r + g + b) >= 384 判浅色；两遍绘制：浅色先白描边再 (24,24,24) 填充，深色先黑描边再 (245,245,245) 填充。
+    const light: boolean = (((background >>> 16) & 0xff) + ((background >>> 8) & 0xff) + (background & 0xff)) >= 384;
+    const style: MangaTextDrawStyle = mangaTextDrawStyleOf(
+      light ? mangaColorRgb(24, 24, 24) : mangaColorRgb(245, 245, 245),
+      light ? mangaColorRgb(255, 255, 255) : mangaColorRgb(0, 0, 0));
+    for (const run of layout.runs) {
+      const bounds: MangaShapeRect = run.bounds;
+      const clip: MangaTextRect = mangaTextRectOf(area.left + bounds.left, area.top + bounds.top,
+        area.left + bounds.right, area.top + bounds.bottom);
+      const centerX: number = area.left + (bounds.left + bounds.right) / 2;
+      if (!vertical) {
+        const ink: MangaAiTextInk = measurer.textBounds(run.text, size);
+        const baseline: number = area.top + (bounds.top + bounds.bottom) / 2 - ink.exactCenterY;
+        canvas.drawText(font, [new MangaTextRowPlacement(run.text, centerX - ink.exactCenterX, baseline)],
+          style, clip);
+      } else {
+        const characters: string[] = mangaVerticalGlyphs(run.text);
+        const centers: number[] = mangaTextVerticalCellCenters(area.top + bounds.top, bounds.height,
+          characters.length);
+        const glyphs: MangaTextVerticalGlyphPlacement[] = [];
+        for (let index = 0; index < characters.length; index++) {
+          glyphs.push(new MangaTextVerticalGlyphPlacement(characters[index], centerX, centers[index]));
+        }
+        canvas.drawTextVertical(font, glyphs, style, clip);
+      }
+    }
   }
 }

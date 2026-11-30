@@ -1,15 +1,14 @@
 import { ReadingProgress } from '../model/ReadingProgress';
+import { ReadingProgressGateway } from '../gateway/ReadingProgressGateway';
 
 /**
  * 上游 domain/usecase/UploadReadingProgressUseCase.kt（13 行）的 1:1 落地。
  *
- * TODO(接入): 上游 domain/gateway/ReadingProgressGateway.kt 未移植。本文件只声明上传侧用到的
- * uploadProgress；getProgress / isConfigured / ensureConfigured 的读取侧声明在 GetReadingProgressUseCase.ets。
- * 两处端口都是同一个上游接口的投影，gateway 落地后合并为一条 import。
+ * 端口来自 domain/gateway/ReadingProgressGateway.ets（唯一声明处，实现是
+ * data/repository/WebDavReadingProgressRepository.ets）。此前本文件与
+ * GetReadingProgressUseCase.ets 各声明一份同名 interface，ArkTS 名义类型下两份互不兼容，
+ * 已合并成一份 import。
  */
-export interface ReadingProgressGateway {
-  uploadProgress(progress: ReadingProgress): Promise<number | null>;
-}
 
 export class UploadReadingProgressUseCase {
   private readonly readingProgressGateway: ReadingProgressGateway;
