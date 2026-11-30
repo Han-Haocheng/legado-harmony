@@ -913,7 +913,11 @@ function main() {
         : '选中 0 个 case，这不是通过：未验证任何 case（确需放行请显式 --allow-empty）',
     )
     if (mode === 'rerun-failed-empty') {
-      emptyNotes.push('--rerun-failed 的上次报告没有 FAIL/SKIP（无红项可重跑）；要 rc=0 请显式 --allow-empty')
+      emptyNotes.push(
+        allowed
+          ? '--rerun-failed 的上次报告没有 FAIL/SKIP（无红项可重跑）'
+          : '--rerun-failed 的上次报告没有 FAIL/SKIP（无红项可重跑）；要 rc=0 请显式 --allow-empty',
+      )
     }
     const emptyReport = {
       schemaVersion: 1,
@@ -923,6 +927,8 @@ function main() {
       scope: { mode, reason, total: 0, selected: [] },
       pass: allowed,
       counts: { ran: 0, pass: 0, fail: 0, skippedCached: 0, skippedNotSelected: sliceItems.length, failedRetry: 0 },
+      // 与正常报告 schema 对齐：空集没有缓存参与，显式给 null，消费方读 .cache 不会拿 undefined。
+      cache: null,
       notes: emptyNotes,
       cases: [],
       durationMs: Date.now() - startedAt,
