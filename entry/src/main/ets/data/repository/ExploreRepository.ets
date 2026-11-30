@@ -24,6 +24,10 @@ import { SearchBook } from '../entities/SearchBook';
  *   3. `refreshSourceExploreKinds` 上游先 `clearExploreKindsCache()` 再解析；产品 BaseSource 只有
  *      `refreshExplore()` 接口声明、没有缓存清理实现 → 这里只重新解析并留 TODO（**缓存未清，可能与上游结果不同**）。
  *
+ * ⚠️ 行为差异（类头重复一次，避免扫读漏看）：`refreshSourceExploreKinds` **没有清发现缓存**——
+ *   产品的 BaseSource 只有 refreshExplore() 接口声明、无 clearExploreKindsCache 实现，
+ *   因此刷新后仍可能读到旧缓存结果（与上游不等价，等 cache 层落地后补一行）。
+ *
  * TODO(映射差异)：上游 `book.isNotShelf` 过滤；产品 `BookShelfItem` 投影没有该列，
  *   且 `BookShelfItem.type` 是 number（上游 Book.type 是 String）→ 映射按数值直传，等投影补列后校正。
  */

@@ -8,8 +8,8 @@ import {
   AiToolDefinition,
   AiToolResult,
 } from '../model/AiModels';
-import { AiTextGateway } from '../domain/gateway/AiTextGateway';
-import { AiToolGateway } from '../domain/gateway/AiToolGateway';
+import { AiStreamListener, AiTextGateway } from '../gateway/AiTextGateway';
+import { AiToolGateway } from '../gateway/AiToolGateway';
 
 /**
  * 上游 domain/usecase/AiToolAwareGenerationUseCase.kt（116 行）的 1:1 落地。
@@ -110,20 +110,17 @@ export class AiToolAwareGenerationUseCase {
     while (true) {
       const toolTrace: ToolCallAccumulator = new ToolCallAccumulator();
       let roundContent: string = '';
-      const listener = {
-        onEvent: (event: AiStreamEvent): void => {
-          if (event.kind === 'content') {
-            roundContent += event.text;
-            onEvent(event);
-          } else if (event.kind === 'reasoning') {
-            onEvent(event);
-          } else if (event.kind === 'toolCallDelta') {
-            toolTrace.append(event);
-            onEvent(event);
-          }
-        },
-        onError: (_error: Error): void => {},
-        onComplete: (): void => {},
+      const listener: AiStreamListener = new AiStreamListener();
+      listener.onEvent = (event: AiStreamEvent): void => {
+        if (event.kind === 'content') {
+          roundContent += event.text;
+          onEvent(event);
+        } else if (event.kind === 'reasoning') {
+          onEvent(event);
+        } else if (event.kind === 'toolCallDelta') {
+          toolTrace.append(event);
+          onEvent(event);
+        }
       };
       await this.aiTextGateway.generateStream(currentRequest, listener);
 
