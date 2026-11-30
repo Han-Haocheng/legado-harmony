@@ -17,6 +17,7 @@ import {
   StopGeneratingIntent, UpdateDraftIntent, UpdateReasoningLevelIntent
 } from './chat/AiChatContract';
 import { AiChatPort, AiGenerationPort, AiProfilePort } from './chat/AiChatPorts';
+import { AppModule } from '../../di/AppModule';
 import { AiChatModel } from './chat/AiChatModel';
 import { AiChatScreen } from './chat/AiChatScreen';
 
@@ -39,7 +40,9 @@ export struct AiChatRouteScreen {
   private model: AiChatModel | null = null;
 
   aboutToAppear(): void {
-    const chatPort: AiChatPort | null = this.chatPort;
+    // 宿主没显式注入时用 AppModule 装配的 AiChatRepositoryPort（首个真实实现）；
+    // 数据层未初始化时仍返回 null，页面照旧显示未就绪占位。
+    const chatPort: AiChatPort | null = this.chatPort !== null ? this.chatPort : AppModule.aiChatPortOrNull;
     if (chatPort === null) {
       this.ready = false;
       return;

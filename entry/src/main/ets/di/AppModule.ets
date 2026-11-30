@@ -28,6 +28,12 @@ import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
 import { ConfigPrefSettingsRepository } from '../data/SettingsRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
+import { AiChatDao } from '../data/dao/AiChatDao';
+import { AiChatDaoImpl } from '../data/AiChatDaoImpl';
+import { AiChatRepository } from '../data/repository/AiChatRepository';
+import { AiChatRepositoryPort } from '../ui/ai/chat/AiChatRepositoryPort';
+import { AiChatPort } from '../ui/ai/chat/AiChatPorts';
+import { CacheDownloadRepository } from '../model/cache/CacheDownloadRepository';
 import { TxtBookParser } from '../service/TxtBookParser';
 import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
@@ -73,6 +79,17 @@ export class AppModule {
   private static bgmScenesRepo: BgmSceneDao | null = null;
   private static cloudTtsEnginesRepo: CloudTtsEngineDao | null = null;
   private static bookSourceRepo: BookSourceRepository | null = null;
+  private static aiChatDao: AiChatDao | null = null;
+  /** AI 会话仓储（上游 data/repository/AiChatRepository.kt 的产品落地；全依赖有真身） */
+  private static aiChatRepo: AiChatRepository | null = null;
+  /** 上面那个仓储的 UI 端口实现（AiChatModel 认的就是这个接口） */
+  private static aiChatUiPort: AiChatRepositoryPort | null = null;
+  /**
+   * 缓存下载仓储（上游 model/cache/CacheDownloadRepository.kt）。
+   * 只装配、暂无调用方，且两个端口（BookCachePort / ContentDownloadPort）还没有产品实现：
+   * 用到端口的方法会抛可读错误，不会静默返回假值。
+   */
+  private static cacheDownloadRepo: CacheDownloadRepository | null = null;
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
@@ -112,6 +129,10 @@ export class AppModule {
       AppModule.bgmScenesRepo = new BgmSceneDaoImpl(store);
       AppModule.cloudTtsEnginesRepo = new CloudTtsEngineDaoImpl(store);
       AppModule.bookSourceRepo = new BookSourceRepositoryImpl(store);
+      AppModule.aiChatDao = new AiChatDaoImpl(store);
+      AppModule.aiChatRepo = new AiChatRepository(AppModule.aiChatDao);
+      AppModule.aiChatUiPort = new AiChatRepositoryPort(AppModule.aiChatRepo);
+      AppModule.cacheDownloadRepo = new CacheDownloadRepository(AppModule.chapterRepo);
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
@@ -193,6 +214,28 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.saveMarkingUc;
+  }
+
+  static get aiChatRepository(): AiChatRepository {
+    if (AppModule.aiChatRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiChatRepo;
+  }
+
+  /**
+   * AI 对话页端口（可空）：未初始化时返回 null，让页面走既有「AI 数据层未就绪」占位而不是崩。
+   * 这是 AiChatModel 唯一的取用口，也是「原本直调 AiChatPort」的地方改成走新类的接线点。
+   */
+  static get aiChatPortOrNull(): AiChatPort | null {
+    return AppModule.aiChatUiPort;
+  }
+
+  static get cacheDownloads(): CacheDownloadRepository {
+    if (AppModule.cacheDownloadRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cacheDownloadRepo;
   }
 
   static get bookGroups(): BookGroupDao {

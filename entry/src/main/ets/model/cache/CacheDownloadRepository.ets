@@ -116,7 +116,12 @@ export class CacheDownloadRepository {
   private readonly bookCache: BookCachePort;
   private readonly contentDownload: ContentDownloadPort;
 
-  constructor(bookChapterDao: BookChapterDao, bookCache: BookCachePort, contentDownload: ContentDownloadPort) {
+  /**
+   * 端口是可选的：产品树目前还没有这两个端口的实现，AppModule 只装配 DAO（见 init）。
+   * 传入 null 时实例仍可构造，但用到端口的方法会抛可读错误——不静默返回假值。
+   */
+  constructor(bookChapterDao: BookChapterDao, bookCache: BookCachePort | null = null,
+    contentDownload: ContentDownloadPort | null = null) {
     this.bookChapterDao = bookChapterDao;
     this.bookCache = bookCache;
     this.contentDownload = contentDownload;
@@ -127,17 +132,37 @@ export class CacheDownloadRepository {
     return this.bookChapterDao.getChapter(bookUrl, index);
   }
 
+  /**
+   * 端口取用点：未装配就抛可读错误（fail-closed）。
+   * 为什么不在构造时强制：产品树还没有 BookHelp 图片缓存批次与 WebBook，
+   * 强行要求实现就只能造假替身（本仓 3c/3d 明令禁止）。
+   */
+  private requireCachePort(): BookCachePort {
+    if (this.bookCache === null) {
+      throw new Error('BookCachePort 未装配：help/book/BookHelp.ets 的图片缓存批次尚未转写');
+    }
+    return this.bookCache;
+  }
+
+  private requireContentPort(): ContentDownloadPort {
+    if (this.contentDownload === null) {
+      throw new Error('ContentDownloadPort 未装配：model/webBook/WebBook.ets 尚未转写');
+    }
+    return this.contentDownload;
+  }
+
   /** 上游 hasImageContent：explicitDownload 决定走「显式图片下载」还是「普通图片内容」判定 */
   hasImageContent(book: Book, chapter: BookChapter, explicitDownload: boolean = false): boolean {
+    const cache: BookCachePort = this.requireCachePort();
     if (explicitDownload) {
-      return this.bookCache.hasExplicitImageContent(book, chapter);
+      return cache.hasExplicitImageContent(book, chapter);
     }
-    return this.bookCache.hasImageContent(book, chapter);
+    return cache.hasImageContent(book, chapter);
   }
 
   /** 上游 hasContent(book, chapter) */
   hasContent(book: Book, chapter: BookChapter): boolean {
-    return this.bookCache.hasContent(book, chapter);
+    return this.requireCachePort().hasContent(book, chapter);
   }
 
   /** 上游 saveCachedImagesTask：返回 LAZY 任务，startNow()/await() 才真正下图片 */
@@ -157,13 +182,14 @@ export class CacheDownloadRepository {
   /** 上游 saveCachedImagesAwait：缺正文 / 缓存不完整各自抛 NoStackTraceException（文案逐字） */
   async saveCachedImagesAwait(bookSource: BookSource, book: Book, chapter: BookChapter,
     onProgress: ProgressCallback | null = null, explicitDownload: boolean = false): Promise<void> {
-    const content: string | null = this.bookCache.getContent(book, chapter);
+    const cache: BookCachePort = this.requireCachePort();
+    const content: string | null = cache.getContent(book, chapter);
     if (content === null) {
       throw new NoStackTraceException(book.name + ' ' + chapter.title + ' 图片缓存未完成：缺少正文');
     }
     const failures: number =
-      await this.bookCache.saveImages(bookSource, book, chapter, content, 1, onProgress, explicitDownload);
-    if (!this.bookCache.isChapterImageCacheComplete(book, chapter, failures)) {
+      await cache.saveImages(bookSource, book, chapter, content, 1, onProgress, explicitDownload);
+    if (!cache.isChapterImageCacheComplete(book, chapter, failures)) {
       throw new NoStackTraceException(book.name + ' ' + chapter.title + ' 图片缓存未完成');
     }
   }
@@ -174,16 +200,17 @@ export class CacheDownloadRepository {
     executeContext: CoroutineContextLike | null = null,
     semaphore: SemaphoreLike | null = null): CacheTask<string> {
     const execute: CoroutineContextLike = executeContext === null ? context : executeContext;
-    return this.contentDownload.getContent(scope, bookSource, book, chapter, context, start, execute, semaphore);
+    return this.requireContentPort()
+      .getContent(scope, bookSource, book, chapter, context, start, execute, semaphore);
   }
 
   /** 上游 cacheContentTask：包一层 task，任务体才调 getContentAwait */
   cacheContentTask(scope: CoroutineScopeLike, bookSource: BookSource, book: Book, chapter: BookChapter,
     context: CoroutineContextLike, start: string = CoroutineStart.LAZY,
     executeContext: CoroutineContextLike | null = null): CacheTask<string> {
-    const execute: CoroutineContextLike = executeContext === null ? context : executeContext;
+    const download: ContentDownloadPort = this.requireContentPort();
     const task: CacheTask<string> = new CacheTask<string>(async (): Promise<string> => {
-      return this.contentDownload.getContentAwait(bookSource, book, chapter);
+      return download.getContentAwait(bookSource, book, chapter);
     });
     if (start !== CoroutineStart.LAZY) {
       task.startNow();
@@ -193,6 +220,6 @@ export class CacheDownloadRepository {
 
   /** 上游 downloadContentAwait */
   async downloadContentAwait(bookSource: BookSource, book: Book, chapter: BookChapter): Promise<string> {
-    return this.contentDownload.getContentAwait(bookSource, book, chapter);
+    return this.requireContentPort().getContentAwait(bookSource, book, chapter);
   }
 }
