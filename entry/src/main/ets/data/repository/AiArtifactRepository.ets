@@ -9,7 +9,7 @@ import { AiArtifact } from '../entities/AiArtifact';
  * TODO(实现差异)：上游 getCachedArtifact 的 chapterIndex 可空（Int?）；产品 AiArtifactDao 该参数是非空 number，
  *   null 暂映射为 -1（与 DAO 内「章节无关产物用 -1」的口径一致，见 AiArtifactDaoImpl）。
  */
-export class AiArtifactRepository {
+export class AiArtifactRepository implements AiArtifactGateway {
   private readonly aiArtifactDao: AiArtifactDao;
 
   constructor(aiArtifactDao: AiArtifactDao) {

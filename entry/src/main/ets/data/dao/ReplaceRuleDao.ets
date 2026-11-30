@@ -21,4 +21,36 @@ export interface ReplaceRuleDao {
   delete(id: number): Promise<void>;
 
   setEnabled(id: number, enabled: boolean): Promise<void>;
+
+  // === 批 4 补齐：pin 的 ReplaceRuleRepository 要用的上游方法面（名字与上游一致） ===
+
+  /** 上游 flowSearchAsc：group/name/pattern/replacement/scope 五个 LIKE，key 由调用方带 % */
+  flowSearch(key: string): Promise<ReplaceRule[]>;
+
+  /** 上游 flowGroupSearchAsc：只搜分组列，LIKE '%' || key || '%' */
+  flowGroupSearch(key: string): Promise<ReplaceRule[]>;
+
+  /** 上游 flowNoGroup：未分组（NULL / 全空白 / 含「未分组」） */
+  flowNoGroup(): Promise<ReplaceRule[]>;
+
+  /** 上游 fun flowGroups() = flowGroupsUnProcessed().map { dealGroups(it) } */
+  flowGroups(): Promise<string[]>;
+
+  /** 上游 @Query("SELECT * FROM replace_rules WHERE id = :id")；无行返回 null */
+  findById(id: number): Promise<ReplaceRule | null>;
+
+  /** 上游 @Query("SELECT * FROM replace_rules WHERE id IN (:ids)") */
+  getByIds(ids: Set<number>): Promise<ReplaceRule[]>;
+
+  /** 上游 @Query("UPDATE replace_rules SET group = NULL WHERE group IN (:groups)") */
+  clearGroups(groups: string[]): Promise<void>;
+
+  /** 上游 suspend fun updateEnabled(ids: List<Long>, enabled: Boolean)（批量版；单条版见 setEnabled） */
+  updateEnabled(ids: number[], enabled: boolean): Promise<void>;
+
+  /** 上游 @get:Query("SELECT MAX(sortOrder) FROM replace_rules") val maxOrder: Int */
+  maxOrder(): Promise<number>;
+
+  /** 上游 @get:Query("SELECT MIN(sortOrder) FROM replace_rules") val minOrder: Int */
+  minOrder(): Promise<number>;
 }

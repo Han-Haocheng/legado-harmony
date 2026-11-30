@@ -1,4 +1,5 @@
 import { AiPromptPresetDao } from '../dao/AiPromptPresetDao';
+import { AiPromptPresetGateway } from '../../domain/gateway/AiPromptPresetGateway';
 import { AiPromptPreset } from '../entities/AiPromptPreset';
 
 /**
@@ -6,9 +7,8 @@ import { AiPromptPreset } from '../entities/AiPromptPreset';
  *
  * 1:1 口径：方法名、参数名、参数顺序一致；上游 `*Sync` 方法在 Room 里是同步阻塞调用，
  * 本端 DAO 统一返回 Promise，故同名列改为 async（差异仅实现形态）。
- * TODO(依赖缺口)：缺 domain/gateway/AiPromptPresetGateway.ets，本类暂不 implements。
  */
-export class AiPromptPresetRepository {
+export class AiPromptPresetRepository implements AiPromptPresetGateway {
   private readonly dao: AiPromptPresetDao;
 
   constructor(dao: AiPromptPresetDao) {
