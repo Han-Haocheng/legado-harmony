@@ -1,6 +1,7 @@
 import { ImportBookSettingsGateway } from '../../domain/gateway/ImportBookSettingsGateway';
 import { ImportBookSettings } from '../../help/config/settings/ImportBookSettings';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { ConfigPrefs, ConfigValue } from '../../help/config/ConfigPrefs';
 
 /**
  * 导入书设置仓储。上游：`app/src/main/java/io/legado/app/data/repository/ImportBookSettingsRepository.kt`（44 行）。
@@ -19,9 +20,12 @@ export class ImportBookSettingsRepository implements ImportBookSettingsGateway {
 
   /** 上游 override suspend fun update(transform) */
   async update(transform: (settings: ImportBookSettings) => ImportBookSettings): Promise<void> {
-    // TODO(依赖缺口)：AppConfigStore.atomicUpdate 尚未转写
-    const next: ImportBookSettings = transform(this.currentSettings);
-    throw new Error('ImportBookSettingsRepository.update: AppConfigStore.atomicUpdate 未转写');
+    // 上游 atomicUpdate(read, toPrefMap, transform)：基于生效快照读改写、只入队有变化的键、单次落盘
+    await AppConfigStore.updateAndAwait<ImportBookSettings>(
+      (prefs: ConfigPrefs): ImportBookSettings => ImportBookSettings.read(prefs),
+      (value: ImportBookSettings): Map<string, ConfigValue> => value.toPrefMap(),
+      transform
+    );
   }
 
   subscribe(listener: () => void): () => void {

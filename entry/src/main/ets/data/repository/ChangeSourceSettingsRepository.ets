@@ -2,6 +2,7 @@ import { ChangeSourceSettingsGateway } from '../../domain/gateway/ChangeSourceSe
 import { ChangeSourceSettings } from '../../help/config/settings/ChangeSourceSettings';
 import { ChangeSourceMigrationOptions } from '../../ui/book/info/BookInfoContract';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { ConfigPrefs, ConfigValue } from '../../help/config/ConfigPrefs';
 import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
 
 /**
@@ -46,22 +47,27 @@ export class ChangeSourceSettingsRepository implements ChangeSourceSettingsGatew
 
   /** 上游 override suspend fun update(transform: (ChangeSourceSettings) -> ChangeSourceSettings) */
   async update(transform: (value: ChangeSourceSettings) => ChangeSourceSettings): Promise<void> {
-    // TODO(依赖缺口)：AppConfigStore.atomicUpdate 尚未转写
-    const next: ChangeSourceSettings = transform(ChangeSourceSettings.read(AppConfigStore.preferences));
-    throw new Error('ChangeSourceSettingsRepository.update: AppConfigStore.atomicUpdate 未转写');
+    // 上游 atomicUpdate(read, toPrefMap, transform)
+    await AppConfigStore.updateAndAwait<ChangeSourceSettings>(
+      (prefs: ConfigPrefs): ChangeSourceSettings => ChangeSourceSettings.read(prefs),
+      (value: ChangeSourceSettings): Map<string, ConfigValue> => value.toPrefMap(),
+      transform
+    );
   }
 
   /** 上游 override suspend fun setMigrationOptions(options: ChangeSourceMigrationOptions) */
   async setMigrationOptions(options: ChangeSourceMigrationOptions): Promise<void> {
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_CHAPTERS, options.migrateChapters);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_READING_PROGRESS, options.migrateReadingProgress);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_GROUP, options.migrateGroup);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_COVER, options.migrateCover);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_CATEGORY, options.migrateCategory);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_REMARK, options.migrateRemark);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_AUTHOR, options.migrateAuthor);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_READ_CONFIG, options.migrateReadConfig);
-    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_DELETE_DOWNLOADED_CHAPTERS,
-      options.deleteDownloadedChapters);
+    // 上游 putAll(mapOf(...))：整批一次落盘（不是逐键写），与 9 个开关同表
+    const values: Map<string, ConfigValue> = new Map<string, ConfigValue>();
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_CHAPTERS, options.migrateChapters);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_READING_PROGRESS, options.migrateReadingProgress);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_GROUP, options.migrateGroup);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_COVER, options.migrateCover);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_CATEGORY, options.migrateCategory);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_REMARK, options.migrateRemark);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_AUTHOR, options.migrateAuthor);
+    values.set(ChangeSourceSettingsRepository.KEY_MIGRATE_READ_CONFIG, options.migrateReadConfig);
+    values.set(ChangeSourceSettingsRepository.KEY_DELETE_DOWNLOADED_CHAPTERS, options.deleteDownloadedChapters);
+    await AppConfigStore.putAllAndAwait(values);
   }
 }

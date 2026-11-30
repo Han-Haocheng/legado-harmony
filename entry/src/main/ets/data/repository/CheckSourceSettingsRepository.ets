@@ -30,12 +30,15 @@ export class CheckSourceSettingsRepository implements CheckSourceSettingsGateway
     if (!settings.checkSearch && !settings.checkDiscovery) {
       throw new Error('either search or discovery check must be enabled');
     }
-    AppConfigStore.putLong(LocalPreferenceKeys.CHECK_SOURCE_TIMEOUT, settings.timeoutMillis);
-    AppConfigStore.putBoolean(LocalPreferenceKeys.CHECK_SOURCE_SEARCH, settings.checkSearch);
-    AppConfigStore.putBoolean(LocalPreferenceKeys.CHECK_SOURCE_DISCOVERY, settings.checkDiscovery);
-    AppConfigStore.putBoolean(LocalPreferenceKeys.CHECK_SOURCE_INFO, settings.checkInfo);
-    AppConfigStore.putBoolean(LocalPreferenceKeys.CHECK_SOURCE_CATEGORY, settings.checkCategory);
-    AppConfigStore.putBoolean(LocalPreferenceKeys.CHECK_SOURCE_CONTENT, settings.checkContent);
+    // 上游 putAllAndAwait(mapOf(...))：6 个键整批一次落盘
+    const values: Map<string, ConfigValue> = new Map<string, ConfigValue>();
+    values.set(LocalPreferenceKeys.CHECK_SOURCE_TIMEOUT, settings.timeoutMillis);
+    values.set(LocalPreferenceKeys.CHECK_SOURCE_SEARCH, settings.checkSearch);
+    values.set(LocalPreferenceKeys.CHECK_SOURCE_DISCOVERY, settings.checkDiscovery);
+    values.set(LocalPreferenceKeys.CHECK_SOURCE_INFO, settings.checkInfo);
+    values.set(LocalPreferenceKeys.CHECK_SOURCE_CATEGORY, settings.checkCategory);
+    values.set(LocalPreferenceKeys.CHECK_SOURCE_CONTENT, settings.checkContent);
+    await AppConfigStore.putAllAndAwait(values);
   }
 
   /** 上游 private fun Preferences.toSettings() */
