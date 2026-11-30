@@ -94,10 +94,11 @@ CMP 产物注入（`PACKAGE_FIND_FILE = entry/.cxx/.../hvigor/<abi>/summary.cmak
 |---|---|---|
 | `entry/libs/compose.har`、`entry/libs/<abi>/libkn.so` | `cmp`（CMP 试点）构建产物 | 70 MB |
 | `cmp/ohpm/@cpf-kmp-cmp/compose/`（含 `libs/<abi>/libskikobridge.so`） | CMP 的 ohpm 安装产物 | 3.3 MB |
+| `entry/src/main/cpp/include/<abi>/libkn_api.h` | 同一批 K/N link 产物（`napi_init.cpp` 直接 include，缺它报 `fatal error: 'libkn_api.h' file not found`） | 15747 B |
 | `oh_modules/`、`entry/oh_modules/` | `ohpm install`（或 `bash scripts/setup-deps.sh`） | 6.6 MB |
 | `.ohos-tools/node_modules/@ohos/{hvigor,hvigor-ohos-plugin}` | 上面的 shim | — |
 
-这四类都不入库（`.gitignore` 明确忽略），新克隆后需自行构建 CMP 或从既有工作副本复制。
+这五类都不入库（`.gitignore` 明确忽略）。新 git worktree 执行 `bash scripts/link-worktree.sh` 会**从主工作树硬链接克隆**它们（`cp -al`，已存在则跳过，缺源只 WARN 不阻断）；没有主工作树可借时需自行构建 CMP 或手工复制。
 
 ## 门禁
 
