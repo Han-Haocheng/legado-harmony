@@ -1,16 +1,18 @@
 import { BookDao } from '../dao/BookDao';
 import { Book } from '../entities/Book';
 import { BookCacheDownloadGateway } from '../../domain/gateway/BookCacheDownloadGateway';
-import { CacheDownloadRequest, ChapterSelectionRange } from '../../domain/usecase/BatchCacheDownloadUseCase';
+import { CACHE_SOURCE_BATCH, CacheDownloadRequest } from '../../domain/usecase/BatchCacheDownloadUseCase';
 
 /**
  * 缓存下载入口。上游：`app/src/main/java/io/legado/app/data/repository/CacheBookDownloadRepository.kt`（42 行）。
  *
  * 1:1 口径：4 个 start 的入参归一与「书不存在直接返回」的短路顺序一致。
  * TODO(依赖缺口)：`model/CacheBook.start(appCtx, request...)`（下载调度器）尚未转写，
- *   4 个方法体尾部的调度调用先留 TODO；请求对象的构造（含本地书标志 isLocal）已按上游保留。
- * TODO(实现差异)：上游 4 个 start 重载 → 本端按形态改名为 start/startAll/startByIndices/startByRange
- *   （ArkTS 不支持重载），语义与参数不变。
+ *   start/startAll 尾部的调度调用留 TODO；请求对象构造已按上游保留（含本地书标志）。
+ * TODO(依赖缺口)：上游 `ChapterSelection.Indices(chapterIndices.toSet())` 在产品无等价物
+ *   （产品 CacheDownloadRequest.selection 只有 ChapterRange 起止下标），startByIndices 留 TODO 不造替身。
+ * TODO(实现差异)：上游 4 个 start 重载 → 本端改名 start/startAll/startByIndices/startByRange
+ *   （ArkTS 不支持重载），参数与语义不变。
  */
 export class CacheBookDownloadRepository implements BookCacheDownloadGateway {
   private readonly bookDao: BookDao;
@@ -34,19 +36,17 @@ export class CacheBookDownloadRepository implements BookCacheDownloadGateway {
 
   /** 上游 override suspend fun start(bookUrl, chapterIndices: List<Int>) */
   async startByIndices(bookUrl: string, chapterIndices: number[]): Promise<void> {
-    const request: CacheDownloadRequest = {
-      bookUrl: bookUrl,
-      selection: new ChapterSelectionRange(0, 0, chapterIndices) as Object
-    } as CacheDownloadRequest;
-    await this.start(request);
+    // TODO(依赖缺口)：缺 ChapterSelection.Indices（按离散章节集合选择）；产品只有起止区间，
+    // 不能用 Range 表达离散集合，故不构造替身请求。
   }
 
   /** 上游 override suspend fun start(bookUrl, startIndex: Int, endIndex: Int) */
   async startByRange(bookUrl: string, startIndex: number, endIndex: number): Promise<void> {
     const request: CacheDownloadRequest = {
       bookUrl: bookUrl,
-      selection: new ChapterSelectionRange(startIndex, endIndex, []) as Object
-    } as CacheDownloadRequest;
+      selection: { startIndex: startIndex, endIndex: endIndex },
+      source: CACHE_SOURCE_BATCH
+    };
     await this.start(request);
   }
 }

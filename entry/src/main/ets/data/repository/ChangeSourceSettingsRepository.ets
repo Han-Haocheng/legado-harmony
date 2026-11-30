@@ -1,0 +1,67 @@
+import { ChangeSourceSettingsGateway } from '../../domain/gateway/ChangeSourceSettingsGateway';
+import { ChangeSourceSettings } from '../../help/config/settings/ChangeSourceSettings';
+import { ChangeSourceMigrationOptions } from '../../ui/book/info/BookInfoContract';
+import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
+
+/**
+ * 换源设置仓储。上游：`app/src/main/java/io/legado/app/data/repository/ChangeSourceSettingsRepository.kt`（90 行）。
+ *
+ * 1:1 口径：读（5 个搜索/加载开关）+ 迁移选项（9 个开关）的键与默认值逐条对齐：
+ *   searchScope ""、checkAuthor/loadInfo/loadToc/loadWordCount 全 false；
+ *   migrateChapters..migrateReadConfig 全 true、deleteDownloadedChapters false。
+ * 形态：按产品 `ChangeSourceSettingsGateway`（已有文件）的签名实现——currentSettings()/settings()
+ *   返回 Promise 快照、subscribe(listener) 通知、update(transform) 待 atomicUpdate。
+ * TODO(依赖缺口)：`AppConfigStore.atomicUpdate` 未转写 → update(transform) 抛「未转写」错误（不写假成功）。
+ * TODO(实现差异)：上游 `putAll(map)` 批量写 → 本端 9 次 putBoolean / putString 逐键写（键同上游常量）。
+ */
+export class ChangeSourceSettingsRepository implements ChangeSourceSettingsGateway {
+  private static readonly KEY_MIGRATE_CHAPTERS: string = 'migrateChapters';
+  private static readonly KEY_MIGRATE_READING_PROGRESS: string = 'migrateReadingProgress';
+  private static readonly KEY_MIGRATE_GROUP: string = 'migrateGroup';
+  private static readonly KEY_MIGRATE_COVER: string = 'migrateCover';
+  private static readonly KEY_MIGRATE_CATEGORY: string = 'migrateCategory';
+  private static readonly KEY_MIGRATE_REMARK: string = 'migrateRemark';
+  private static readonly KEY_MIGRATE_AUTHOR: string = 'migrateAuthor';
+  private static readonly KEY_MIGRATE_READ_CONFIG: string = 'migrateReadConfig';
+  private static readonly KEY_DELETE_DOWNLOADED_CHAPTERS: string = 'deleteDownloadedChapters';
+
+  /** 上游 override val currentSettings: ChangeSourceSettings */
+  async currentSettings(): Promise<ChangeSourceSettings> {
+    return ChangeSourceSettings.read(AppConfigStore.preferences);
+  }
+
+  /** 上游 override val settings: Flow<ChangeSourceSettings>（本端一次性快照） */
+  async settings(): Promise<ChangeSourceSettings> {
+    return await this.currentSettings();
+  }
+
+  /** Flow 的订阅替代：立即推一次当前值，之后配置变化再推；返回退订函数 */
+  subscribe(listener: (value: ChangeSourceSettings) => void): () => void {
+    listener(ChangeSourceSettings.read(AppConfigStore.preferences));
+    return AppConfigStore.subscribe(() => {
+      listener(ChangeSourceSettings.read(AppConfigStore.preferences));
+    });
+  }
+
+  /** 上游 override suspend fun update(transform: (ChangeSourceSettings) -> ChangeSourceSettings) */
+  async update(transform: (value: ChangeSourceSettings) => ChangeSourceSettings): Promise<void> {
+    // TODO(依赖缺口)：AppConfigStore.atomicUpdate 尚未转写
+    const next: ChangeSourceSettings = transform(ChangeSourceSettings.read(AppConfigStore.preferences));
+    throw new Error('ChangeSourceSettingsRepository.update: AppConfigStore.atomicUpdate 未转写');
+  }
+
+  /** 上游 override suspend fun setMigrationOptions(options: ChangeSourceMigrationOptions) */
+  async setMigrationOptions(options: ChangeSourceMigrationOptions): Promise<void> {
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_CHAPTERS, options.migrateChapters);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_READING_PROGRESS, options.migrateReadingProgress);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_GROUP, options.migrateGroup);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_COVER, options.migrateCover);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_CATEGORY, options.migrateCategory);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_REMARK, options.migrateRemark);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_AUTHOR, options.migrateAuthor);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_MIGRATE_READ_CONFIG, options.migrateReadConfig);
+    AppConfigStore.putBoolean(ChangeSourceSettingsRepository.KEY_DELETE_DOWNLOADED_CHAPTERS,
+      options.deleteDownloadedChapters);
+  }
+}
