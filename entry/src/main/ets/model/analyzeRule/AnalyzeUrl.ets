@@ -493,7 +493,9 @@ export class AnalyzeUrl {
         // 真 Error（IOException/SocketTimeoutException 等）原样抛，保持上层按类型分流的语义；
         // 非 Error 的抛出值统一包一层 Error，不丢文本。
         if (error instanceof Error) {
-          throw error;
+          // 同 CoverAlbumRepository:156 / BookStoreRdb:215 的写法：arkts-limited-throw 要求
+          // 抛出表达式静态类型就是 Error，narrowing 不足以满足，显式 as Error 强转（对象不变、类型不丢）。
+          throw error as Error;
         }
         throw new Error(String(error));
       }

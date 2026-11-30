@@ -36,14 +36,14 @@ export class BookInfo {
     }
     Debug.log(bookSource.bookSourceUrl, '≡获取成功:' + baseUrl);
     Debug.log(bookSource.bookSourceUrl, body, true, false, true, 20);
-    const analyzeRule: AnalyzeRule = new AnalyzeRule(BookInfo.ruleDataOf(book));
+    const analyzeRule: AnalyzeRule = new AnalyzeRule(ruleDataOf(book.variable));
     analyzeRule.setContent(body).setBaseUrl(baseUrl);
     analyzeRule.setRedirectUrl(redirectUrl);
     BookInfo.analyzeBookInfoOf(book, body, analyzeRule, bookSource, baseUrl, redirectUrl, canReName);
   }
 
-  /** 上游 suspend fun analyzeBookInfo(book, body, analyzeRule, bookSource, baseUrl, redirectUrl, canReName) */
-  private static analyzeBookInfoOf(book: Book, body: string, analyzeRule: AnalyzeRule, bookSource: BookSource,
+  /** 上游 suspend fun analyzeBookInfo(book, body, analyzeRule, bookSource, baseUrl, redirectUrl, canReName)——公开给 BookList 复用 */
+  static analyzeBookInfoOf(book: Book, body: string, analyzeRule: AnalyzeRule, bookSource: BookSource,
     baseUrl: string, redirectUrl: string, canReName: boolean): void {
     const infoRule: BookInfoRule = bookSource.getBookInfoRule();
     const init: string | null = infoRule.init;
@@ -93,7 +93,7 @@ export class BookInfo {
 
     Debug.log(bookSource.bookSourceUrl, '┌获取字数');
     try {
-      const wordCountText: string = BookInfo.wordCountFormatText(analyzeRule.getString(infoRule.wordCount));
+      const wordCountText: string = wordCountFormatText(analyzeRule.getString(infoRule.wordCount));
       if (wordCountText.length > 0) {
         book.wordCount = wordCountText;
       }
@@ -169,13 +169,33 @@ export class BookInfo {
     }
   }
 
-  /**
-   * 上游 AnalyzeRule(book, bookSource) 的只读替身：把 book.variable 的 JSON 灌进 RuleData。
-   * 失效范围：put 不写回 book.variable / 数据库（上游 Book 实现 RuleDataInterface 会落库）。
-   */
-  private static ruleDataOf(book: Book): RuleData {
-    const ruleData: RuleData = new RuleData();
-    const json: string | null = book.variable;
+  /** 上游 StringUtils.isNumeric：要求全为 ASCII 数字且非空 */
+  private static isNumericText(text: string): boolean {
+    if (text.length === 0) {
+      return false;
+    }
+    for (let i: number = 0; i < text.length; i++) {
+      const code: number = text.charCodeAt(i);
+      if (code < 0x30 || code > 0x39) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static errorText(err: Object): string {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
+/**
+ * 上游 AnalyzeRule(book, bookSource) 的只读替身：把 variable 的 JSON 灌进 RuleData。
+ * 失效范围：put 不写回实体/数据库（上游 Book/BookChapter 实现 RuleDataInterface 会落库）。
+ * 供 BookInfo / BookList / WebBook 共用（同一份语义，避免每个解析类各写一遍）。
+ */
+export function ruleDataOf(variable: string | null): RuleData {
+  const ruleData: RuleData = new RuleData();
+  const json: string | null = variable;
     if (json === null || json.length === 0) {
       return ruleData;
     }
