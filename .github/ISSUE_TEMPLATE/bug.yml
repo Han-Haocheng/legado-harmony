@@ -47,6 +47,23 @@ body:
     validations:
       required: true
 
+  # 独立必填：判据不许只活在别的字段的预填模板里（预填可以整段删掉再提交 = fail-open）。
+  # 这里故意不给 value: 预填，只给 placeholder，所以 required: true 是真的要人自己敲进去才会放行。
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 可复算验收判据（必填：命令 + 期望数字）
+      description: |
+        一条命令 + 一个期望数字，别人能照着复算。只写「已修复」「看起来对」不算判据，本条会被打回。
+        例：`apk2hap case --case cases/x --json` → `fidelityPct=100`。
+      placeholder: |
+        命令：apk2hap case --case cases/x --json
+        期望：fidelityPct=100
+        不修时的反证：同一条命令 → verdict=FAIL（先证明会红，再说修好了）
+      render: shell
+    validations:
+      required: true
+
   - type: textarea
     id: impact
     attributes:
