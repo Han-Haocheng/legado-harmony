@@ -17,9 +17,11 @@
  *  9. `baiduOcrRequest` 的语言表缺省是 "auto_detect"，腾讯缺省是 "auto"（两者**不同**，别合并成一张表）。
  * 10. 腾讯请求体是 gson `JsonObject().toString()`：裸 JsonElement 的 JsonWriter 是 htmlSafe=false，
  *     `=` / `+` / `/` 原样输出（不像 Gson 实例会写成 \u003d）。base64 与语言码的字符域内本文件用
- *     mangaJsonElementToText 逐字节相同（对拍脚本 .tmp-work/ocr-builders/compare.mjs）。
+ *     mangaJsonElementToText 逐字节相同（对拍 .tmp-work/ocr-builders/real/compare.mjs：111 例 url/method/头序/体字节全等）。
  * 11. 腾讯 `config.region.ifBlank { "ap-guangzhou" }` 是 Kotlin isBlank（含 NBSP/NNBSP 一族），
  *     用 JS trim()==='' 会漏判；这里复用 utils/kt/KtText 的 ktIsBlank。
+ * 12. 百度走 FormBody：base64 的 `+` / `/` / `=` 必须按 okhttp 5.5.0 的 FORM_ENCODE_SET 转义（`+` -> %2B）；
+ *     旧版 help/http/RequestBody 漏了 `+`/`%` 且把空格写成 %20，2026-12-01 用真 okhttp 逐字符扫描后修正。
  *
  * 形态差异：gson JsonObject/JsonArray/JsonElement -> MangaJsonElement 树（本项目自有解析器，失败返回 null）；
  * `Nothing` -> 抛 Error；`FloatArray` -> number[]；`data class` 用类构造。

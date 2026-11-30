@@ -14,8 +14,11 @@
 import { MediaType } from './MediaType';
 import { utf8Bytes } from './HttpUrl';
 
-/** okhttp FormBody.FORM_ENCODE_SET */
-const FORM_ENCODE_SET: string = ' \\"\':;<=>@[]^`{}|/\\?#&!$(),~';
+/**
+ * okhttp 5.5.0 FormBody 的转义集（用真实 okhttp 扫 0x20..0x7e 逐字符得证，见 .tmp-work/ocr-builders/real/sweep-real.tsv）。
+ * 空格不在此集：它按 plusIsSpace 写成 '+'。
+ */
+const FORM_ENCODE_SET: string = '!"#$%&\'()+,/:;<=>?@[\\]^`{|}~';
 
 export class RequestBody {
   private readonly contentTypeValue: MediaType | null;
@@ -128,14 +131,32 @@ export class FormBodyBuilder {
   }
 }
 
-/** okhttp canonicalize(FORM_ENCODE_SET, plusIsSpace = true) */
+/**
+ * okhttp canonicalize(FORM_ENCODE_SET, plusIsSpace = true, alreadyEncoded = false)。
+ * 空格 -> '+'；'%' 与 '+' 必须转义（否则服务端把 '+' 解成空格、把 '%XX' 当已编码）；
+ * 其余 >=0x80 / <0x20 / 0x7f / 在集合内的一律 UTF-8 百分号转义。
+ * 代理对按码点整体编码（okhttp 用 codePointAt），不能逐 charCode 编成两个 '?'。
+ */
 function canonicalizeForm(value: string, alreadyEncoded: boolean): string {
   let out: string = '';
   for (let i = 0; i < value.length; i++) {
     const ch: string = value.charAt(i);
-    const code: number = ch.charCodeAt(0);
-    if (code >= 0x80 || code < 0x20 || code === 0x7f || FORM_ENCODE_SET.indexOf(ch) >= 0) {
-      const bytes: Uint8Array = utf8Bytes(ch);
+    const code: number = value.charCodeAt(i);
+    if (ch === ' ') {
+      out += '+';
+      continue;
+    }
+    let unit: string = ch;
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length) {
+      const low: number = value.charCodeAt(i + 1);
+      if (low >= 0xdc00 && low <= 0xdfff) {
+        unit = ch + value.charAt(i + 1);
+        i++;
+      }
+    }
+    if (unit.length > 1 || code >= 0x80 || code < 0x20 || code === 0x7f ||
+      FORM_ENCODE_SET.indexOf(ch) >= 0) {
+      const bytes: Uint8Array = utf8Bytes(unit);
       for (let bi = 0; bi < bytes.length; bi++) {
         const b: number = bytes[bi];
         out += '%';
@@ -144,7 +165,7 @@ function canonicalizeForm(value: string, alreadyEncoded: boolean): string {
       }
       continue;
     }
-    out += ch;
+    out += unit;
   }
   return out;
 }
