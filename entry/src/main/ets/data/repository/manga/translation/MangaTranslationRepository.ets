@@ -23,27 +23,39 @@
  *   （见 storageNote 注释）；File → 路径字符串 + FileUtils。
  *
  * C 类平台替身（docs/known-deviations.md 口径）：
- *   - kotlinx.serialization Json（encodeDefaults / ignoreUnknownKeys）→ **无等价物**：BookState / GlobalSettings /
- *     PublishedPage / MangaTranslationPlan 的编解码一律 TODO，不用 JSON.parse + 手写映射冒充；
+ *   - kotlinx.serialization Json（encodeDefaults = true / ignoreUnknownKeys）→ **自研等价物**：MangaJsonElement 的
+ *     树读写 + 本文件 JSON 编解码区（逐字段照上游 data class 声明序）；与真实 kotlinx-serialization-json 1.11.0
+ *     的 json.encodeToString 输出逐字节对拍（.tmp-work/json-codec）。不用 JSON.parse + 手写映射冒充；
  *   - Android AtomicFile（.bak 恢复 + NIO ATOMIC_MOVE）→ FileUtils.writeTextAtomic（临时文件 + rename），
  *     可证范围：单机单进程的「要么旧全量、要么新全量」；失效范围：没有 fsync、没有 .bak 恢复语义；
  *   - java.io.File.length() → fileIo.statSync(path).size；File.listFiles() → FileUtils.listDirsAndFiles；
- *   - Kotlin Float 的 toString（1.0f → "1.0"）→ mangaKotlinFloatText：可证范围 0.5..2 内 float32 可精确表示的值与整数；
- *     失效范围：其余小数（Math.fround 后 String() 会给出长尾），只会让缓存 key 串不同（缓存未命中），不会算出不同排版；
+ *   - Kotlin Float 的 toString（1.0f → "1.0"、1.234E-4）→ mangaKotlinFloatText：按「float32 最短往返 + Java 呈现规则」实现，
+ *     可证范围扩到全部 float32（3015 个位模式逐条对比 java.lang.Float.toString）；JSON 的 Float 字段与缓存 key 共用同一函数；
  *   - kotlin data class toString（fingerprint 里的 defaultParams）→ mangaGenerationParamsText，字段顺序取
  *     domain/model/AiModels.ets 的 AiGenerationParams 构造顺序。
  *
- * TODO 汇总（详见各方法体）：像素层 14 项、端侧模型 3 项、AI 网关 4 项、Room DAO 1 项、JSON 编解码 11 项。
+ * TODO 汇总（详见各方法体，共 25 项）：像素层 15 项、端侧模型 2 项、AI 领域 7 项、Room DAO 1 项；
+ * JSON 编解码 0 项（编解码层 + 15 个设置/词表/锚点成员已落地，见下「JSON 编解码」区）。
  */
 import { fileIo as fs } from '@kit.CoreFileKit';
 import {
-  MangaBubbleSource, MangaComposition, MangaLocator, MangaTranslatedRegion,
+  MangaBubbleShape, MangaBubbleSource, MangaComposition, MangaLocator, MangaSourceLine,
+  MangaTextBox, MangaTextPoint, MangaTextQuad, MangaTranslatedRegion,
   MangaTranslateEngine, MangaTranslationBand, MangaTranslationGlobalSettings, MangaTranslationPage,
   MangaTranslationPlan, MangaTranslationProgress, MangaTranslationResult, MangaTranslationSettings,
   mangaTranslationResolvedEngine,
 } from '../../../../domain/model/manga/MangaTranslation';
 // MangaDialogueFlow 定义在 MangaAiGeometry（MangaTranslation 只是 import 未 re-export）
-import { MangaDialogueFlow } from '../../../../domain/model/manga/MangaAiGeometry';
+import {
+  MangaAiGeometry, MangaDialogueFlow, MangaFontEvidence, MangaFontMeasurement, MangaGlyphRole, MangaSourceGlyph,
+} from '../../../../domain/model/manga/MangaAiGeometry';
+import { MangaAiTypesetting, MangaTextAlign, MangaTextVerticalAlign }
+  from '../../../../domain/model/manga/MangaAiTypesetting';
+import { MangaOcrDetectionProfile, MangaOcrOptions } from '../../../../domain/model/manga/MangaOcrOptions';
+import {
+  MangaJsonArray, MangaJsonElement, MangaJsonKind, MangaJsonObject, MangaJsonPrimitive,
+  mangaJsonElementToText, mangaParseJsonElement,
+} from '../../../../domain/model/manga/MangaJsonElement';
 import {
   MangaInpaintEngine, mangaInpaintEngineCacheIdentity, mangaInpaintEngineDownloadable,
 } from '../../../../domain/model/manga/MangaInpaintEngine';
@@ -173,14 +185,83 @@ export function mangaModelFingerprint(model: AiModelConfig | null): string {
     mangaGenerationParamsText(model.defaultParams) + '|[' + sorted.join(', ') + ']';
 }
 
-/** 上游 `"${settings.fontScale}"`（Kotlin Float.toString）。语义见文件头 C 类替身说明。 */
+/**
+ * 上游 "${settings.fontScale}" 与 JSON 里所有 Float 字段的文本（Java/Kotlin Float.toString）：
+ * float32 的**最短往返**十进制；十进制指数 >= 7 或 < -3 用 1.0E7 / 1.234E-4 的 E 记法；整数补 .0；-0.0 保号。
+ * 算法：p = 1..9 逐个试 toExponential(p-1)，取第一个能经 Math.fround 还原的位数（= 最短），再按 Java 呈现规则排版。
+ * 对拍：.tmp-work/json-codec（3015 个位模式 vs 真实 java.lang.Float.toString）。
+ */
 export function mangaKotlinFloatText(value: number): string {
   const single = Math.fround(value);
-  if (!Number.isFinite(single)) {
-    return String(single);
+  if (Number.isNaN(single)) {
+    return 'NaN';
   }
-  const text = String(single);
-  return text.indexOf('.') < 0 && text.indexOf('e') < 0 && text.indexOf('E') < 0 ? text + '.0' : text;
+  if (!Number.isFinite(single)) {
+    return single > 0 ? 'Infinity' : '-Infinity';
+  }
+  if (single === 0) {
+    return (1 / single) < 0 ? '-0.0' : '0.0';
+  }
+  const negative = single < 0;
+  const abs = Math.abs(single);
+  let digits = '';
+  let exponent = 0;
+  for (let precision = 1; precision <= 9; precision++) {
+    const text = abs.toExponential(precision - 1);
+    if (Math.fround(Number(text)) !== abs) {
+      continue;
+    }
+    const parts = text.split('e');
+    digits = parts[0].split('.').join('');
+    exponent = Number(parts[1]);
+    digits = mangaFloatEvenDigits(abs, digits, exponent);
+    break;
+  }
+  const body = mangaFloatBody(digits, exponent);
+  return negative ? '-' + body : body;
+}
+
+/** Java 的平局规则：p 位数四舍五入正好落在两个候选正中时，取末位为偶数者（3962022.25 → 3962022.2）。 */
+function mangaFloatEvenDigits(abs: number, digits: string, exponent: number): string {
+  const step = Math.pow(10, exponent - (digits.length - 1));
+  if (!Number.isFinite(step) || step === 0) {
+    return digits;
+  }
+  const scaled = abs / step;
+  const lower = Math.floor(scaled);
+  const remainder = scaled - lower;
+  const tolerance = Math.max(1e-12, scaled * 1e-15);
+  if (Math.abs(remainder - 0.5) > tolerance) {
+    return digits;
+  }
+  const chosen = lower % 2 === 0 ? lower : lower + 1;
+  const text = String(chosen);
+  return text.length === digits.length ? text : digits;
+}
+
+/** Java Float.toString 的呈现规则：十进制指数 [-3, 7) 用普通写法，其余用 E 记法；尾数至少一位小数。 */
+function mangaFloatBody(digits: string, exponent: number): string {
+  if (exponent >= -3 && exponent < 7) {
+    if (exponent >= 0) {
+      const integerLength = exponent + 1;
+      const integerPart = digits.length > integerLength
+        ? digits.substring(0, integerLength)
+        : digits + mangaFloatRepeat('0', integerLength - digits.length);
+      const fraction = digits.length > integerLength ? digits.substring(integerLength) : '';
+      return fraction.length === 0 ? integerPart + '.0' : integerPart + '.' + fraction;
+    }
+    return '0.' + mangaFloatRepeat('0', -exponent - 1) + digits;
+  }
+  const mantissa = digits.length > 1 ? digits.charAt(0) + '.' + digits.substring(1) : digits + '.0';
+  return mantissa + 'E' + String(exponent);
+}
+
+function mangaFloatRepeat(text: string, count: number): string {
+  let out = '';
+  for (let i = 0; i < count; i++) {
+    out += text;
+  }
+  return out;
 }
 
 /** 上游 data class MangaTranslationSettings 的 copy(...) 子集：null 表示「不改这个字段」。 */
@@ -629,6 +710,1061 @@ export function mangaTextCachePath(filesDir: string, bookUrl: string): string {
   return FileUtils.getPathFromRoot(filesDir, [MANGA_ROOT_DIR, sha256(bookUrl), 'texts']);
 }
 
+// ============================ JSON 编解码（kotlinx.serialization Json 等价物） ============================
+
+/**
+ * 上游 `MangaTranslationPlan.json = Json { ignoreUnknownKeys = true; encodeDefaults = true }` 的等价物。
+ * 口径（全部由 .tmp-work/json-codec 的真实 kotlinx golden 逐字节对拍）：
+ *  - **键序＝上游 data class 声明序**（不是 .ets 构造器参数序）；
+ *  - encodeDefaults = true：默认值字段照样写出，null 写 null；
+ *  - 枚举写常量名；Map<String,String> 按插入序写对象；Set<String> 写数组；
+ *  - Int/Long 写十进制；Float 用 mangaKotlinFloatText（Java Float.toString）；
+ *  - 解码：未知键忽略（ignoreUnknownKeys）、缺省走默认值、缺必填/类型不符/未知枚举值抛
+ *    MangaJsonSerializationException（上游抛 SerializationException，readStored 捕获后回落默认值）。
+ */
+export class MangaJsonSerializationException extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MangaJsonSerializationException';
+  }
+}
+
+/** 按路径读字段的解码器：每个 getter 都带字段路径，报错信息与上游同名（便于 .corrupt 现场排查）。 */
+class MangaJsonRead {
+  private readonly object: MangaJsonObject;
+  private readonly path: string;
+
+  constructor(object: MangaJsonObject, path: string) {
+    this.object = object;
+    this.path = path;
+  }
+
+  private where(key: string): string {
+    return this.path + '.' + key;
+  }
+
+  private fail(key: string, message: string): void {
+    throw new MangaJsonSerializationException(this.where(key) + ': ' + message);
+  }
+
+  /** 字段存在且不是 JSON null。 */
+  present(key: string): boolean {
+    const value = this.object.get(key);
+    return value !== null && value.kind !== MangaJsonKind.NULL;
+  }
+
+  element(key: string): MangaJsonElement {
+    const value = this.object.get(key);
+    if (value === null) {
+      this.fail(key, 'missing required field');
+    }
+    return value as MangaJsonElement;
+  }
+
+  objectOf(key: string): MangaJsonObject {
+    const value = this.element(key);
+    if (value.kind !== MangaJsonKind.OBJECT) {
+      this.fail(key, 'expected JSON object');
+    }
+    return value as MangaJsonObject;
+  }
+
+  arrayOf(key: string): MangaJsonElement[] {
+    const value = this.element(key);
+    if (value.kind !== MangaJsonKind.ARRAY) {
+      this.fail(key, 'expected JSON array');
+    }
+    return (value as MangaJsonArray).items;
+  }
+
+  stringValue(key: string): string {
+    const value = this.element(key);
+    if (value.kind !== MangaJsonKind.STRING) {
+      this.fail(key, 'expected JSON string');
+    }
+    return (value as MangaJsonPrimitive).content;
+  }
+
+  stringOr(key: string, fallback: string): string {
+    return this.present(key) ? this.stringValue(key) : fallback;
+  }
+
+  optionalString(key: string): string | null {
+    return this.present(key) ? this.stringValue(key) : null;
+  }
+
+  booleanValue(key: string): boolean {
+    const value = this.element(key);
+    if (value.kind !== MangaJsonKind.BOOLEAN) {
+      this.fail(key, 'expected JSON boolean');
+    }
+    return (value as MangaJsonPrimitive).content === 'true';
+  }
+
+  booleanOr(key: string, fallback: boolean): boolean {
+    return this.present(key) ? this.booleanValue(key) : fallback;
+  }
+
+  intValue(key: string): number {
+    const value = this.element(key);
+    return mangaJsonIntOf(value, this.where(key));
+  }
+
+  intOr(key: string, fallback: number): number {
+    return this.present(key) ? this.intValue(key) : fallback;
+  }
+
+  optionalInt(key: string): number | null {
+    return this.present(key) ? this.intValue(key) : null;
+  }
+
+  floatValue(key: string): number {
+    const value = this.element(key);
+    return mangaJsonFloatOf(value, this.where(key));
+  }
+
+  floatOr(key: string, fallback: number): number {
+    return this.present(key) ? this.floatValue(key) : fallback;
+  }
+
+  optionalFloat(key: string): number | null {
+    return this.present(key) ? this.floatValue(key) : null;
+  }
+
+  enumValue(key: string, fallback: string | null): string {
+    if (!this.present(key)) {
+      if (fallback === null) {
+        this.fail(key, 'missing required field');
+      }
+      return fallback as string;
+    }
+    return this.stringValue(key);
+  }
+}
+
+/** 上游 JsonDecoder 的 Int：原文必须是十进制整数且落在 int32 内。 */
+function mangaJsonIntOf(element: MangaJsonElement, path: string): number {
+  if (element.kind !== MangaJsonKind.NUMBER) {
+    throw new MangaJsonSerializationException(path + ': expected JSON number (Int)');
+  }
+  const raw = (element as MangaJsonPrimitive).content;
+  if (!/^-?(0|[1-9][0-9]*)$/.test(raw)) {
+    throw new MangaJsonSerializationException(path + ': expected integer literal, got ' + raw);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value > 2147483647 || value < -2147483648) {
+    throw new MangaJsonSerializationException(path + ': Int out of range: ' + raw);
+  }
+  return value;
+}
+
+/** 上游 JsonDecoder 的 Long：安全整数范围（帧内 termRevision 不会超过 2^53）。 */
+function mangaJsonLongOf(element: MangaJsonElement, path: string): number {
+  if (element.kind !== MangaJsonKind.NUMBER) {
+    throw new MangaJsonSerializationException(path + ': expected JSON number (Long)');
+  }
+  const raw = (element as MangaJsonPrimitive).content;
+  if (!/^-?(0|[1-9][0-9]*)$/.test(raw)) {
+    throw new MangaJsonSerializationException(path + ': expected integer literal, got ' + raw);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) {
+    throw new MangaJsonSerializationException(path + ': Long out of safe range: ' + raw);
+  }
+  return value;
+}
+
+/** 上游 JsonDecoder 的 Float：原文转 float32（Kotlin Float）。 */
+function mangaJsonFloatOf(element: MangaJsonElement, path: string): number {
+  if (element.kind !== MangaJsonKind.NUMBER) {
+    throw new MangaJsonSerializationException(path + ': expected JSON number (Float)');
+  }
+  const value = Math.fround(Number((element as MangaJsonPrimitive).content));
+  if (!Number.isFinite(value)) {
+    throw new MangaJsonSerializationException(path + ': Float is not finite');
+  }
+  return value;
+}
+
+function mangaJsonObjectAt(element: MangaJsonElement, path: string): MangaJsonObject {
+  if (element.kind !== MangaJsonKind.OBJECT) {
+    throw new MangaJsonSerializationException(path + ': expected JSON object');
+  }
+  return element as MangaJsonObject;
+}
+
+function mangaJsonArrayAt(element: MangaJsonElement, path: string): MangaJsonElement[] {
+  if (element.kind !== MangaJsonKind.ARRAY) {
+    throw new MangaJsonSerializationException(path + ': expected JSON array');
+  }
+  return (element as MangaJsonArray).items;
+}
+
+/** 上游 decodeFromString<T>() 的入口：解析失败（宽容降级返回 null）同样抛异常。 */
+function mangaJsonDocument(text: string): MangaJsonElement {
+  const root = mangaParseJsonElement(text);
+  if (root === null) {
+    throw new MangaJsonSerializationException('Unexpected JSON token: document is not valid JSON');
+  }
+  return root;
+}
+
+// ---------- 值编码小工具（encodeDefaults = true 下逐字段写出） ----------
+
+function mangaJsonIntElement(value: number): MangaJsonPrimitive {
+  return MangaJsonPrimitive.ofNumber(String(value));
+}
+
+function mangaJsonFloatElement(value: number): MangaJsonPrimitive {
+  return MangaJsonPrimitive.ofNumber(mangaKotlinFloatText(value));
+}
+
+function mangaJsonOptionalFloat(value: number | null): MangaJsonPrimitive {
+  return value === null ? MangaJsonPrimitive.ofNull() : mangaJsonFloatElement(value);
+}
+
+function mangaJsonOptionalInt(value: number | null): MangaJsonPrimitive {
+  return value === null ? MangaJsonPrimitive.ofNull() : mangaJsonIntElement(value);
+}
+
+function mangaJsonOptionalString(value: string | null): MangaJsonPrimitive {
+  return value === null ? MangaJsonPrimitive.ofNull() : MangaJsonPrimitive.ofString(value);
+}
+
+function mangaJsonStringMapElement(values: Map<string, string>): MangaJsonObject {
+  const object = new MangaJsonObject();
+  values.forEach((value: string, key: string) => {
+    object.put(key, MangaJsonPrimitive.ofString(value));
+  });
+  return object;
+}
+
+function mangaJsonStringSetElement(values: Set<string>): MangaJsonArray {
+  const items: MangaJsonElement[] = [];
+  values.forEach((value: string) => {
+    items.push(MangaJsonPrimitive.ofString(value));
+  });
+  return new MangaJsonArray(items);
+}
+
+function mangaJsonStringListElement(values: string[]): MangaJsonArray {
+  const items: MangaJsonElement[] = [];
+  for (const value of values) {
+    items.push(MangaJsonPrimitive.ofString(value));
+  }
+  return new MangaJsonArray(items);
+}
+
+function mangaJsonReadStringMap(element: MangaJsonElement, path: string): Map<string, string> {
+  const object = mangaJsonObjectAt(element, path);
+  const out = new Map<string, string>();
+  for (const key of object.keys()) {
+    const value = object.get(key);
+    if (value === null || value.kind !== MangaJsonKind.STRING) {
+      throw new MangaJsonSerializationException(path + '.' + key + ': expected JSON string');
+    }
+    out.set(key, (value as MangaJsonPrimitive).content);
+  }
+  return out;
+}
+
+function mangaJsonReadStringSet(element: MangaJsonElement, path: string): Set<string> {
+  const items = mangaJsonArrayAt(element, path);
+  const out = new Set<string>();
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item.kind !== MangaJsonKind.STRING) {
+      throw new MangaJsonSerializationException(path + '[' + i + ']: expected JSON string');
+    }
+    out.add((item as MangaJsonPrimitive).content);
+  }
+  return out;
+}
+
+function mangaJsonReadStringList(element: MangaJsonElement, path: string): string[] {
+  const items = mangaJsonArrayAt(element, path);
+  const out: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item.kind !== MangaJsonKind.STRING) {
+      throw new MangaJsonSerializationException(path + '[' + i + ']: expected JSON string');
+    }
+    out.push((item as MangaJsonPrimitive).content);
+  }
+  return out;
+}
+
+// ---------- 枚举名（上游 enum 常量名；反序列化同名，MangaInpaintEngine 额外接受旧档 LOCAL） ----------
+
+export function mangaInpaintEngineName(value: MangaInpaintEngine): string {
+  return MangaInpaintEngine[value];
+}
+
+function mangaInpaintEngineOf(text: string, path: string): MangaInpaintEngine {
+  if (text === 'BUILTIN' || text === 'LOCAL') {
+    return MangaInpaintEngine.BUILTIN;
+  }
+  if (text === 'MI_GAN') {
+    return MangaInpaintEngine.MI_GAN;
+  }
+  if (text === 'LAMA') {
+    return MangaInpaintEngine.LAMA;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaInpaintEngine value ' + text);
+}
+
+function mangaOcrDetectionProfileOf(text: string, path: string): MangaOcrDetectionProfile {
+  if (text === 'FAST') {
+    return MangaOcrDetectionProfile.FAST;
+  }
+  if (text === 'ACCURATE') {
+    return MangaOcrDetectionProfile.ACCURATE;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaOcrDetectionProfile value ' + text);
+}
+
+function mangaLocatorOf(text: string, path: string): MangaLocator {
+  if (text === 'AI') {
+    return MangaLocator.AI;
+  }
+  if (text === 'LOCAL') {
+    return MangaLocator.LOCAL;
+  }
+  if (text === 'CLOUD') {
+    return MangaLocator.CLOUD;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaLocator value ' + text);
+}
+
+function mangaCompositionOf(text: string, path: string): MangaComposition {
+  if (text === 'SMART') {
+    return MangaComposition.SMART;
+  }
+  if (text === 'PATCH') {
+    return MangaComposition.PATCH;
+  }
+  if (text === 'AI_REPAIR') {
+    return MangaComposition.AI_REPAIR;
+  }
+  if (text === 'AI_REGION') {
+    return MangaComposition.AI_REGION;
+  }
+  if (text === 'AI_PAGE') {
+    return MangaComposition.AI_PAGE;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaComposition value ' + text);
+}
+
+function mangaTranslateEngineOf(text: string, path: string): MangaTranslateEngine {
+  if (text === 'AI') {
+    return MangaTranslateEngine.AI;
+  }
+  if (text === 'GOOGLE') {
+    return MangaTranslateEngine.GOOGLE;
+  }
+  if (text === 'FOLLOW_SETTINGS') {
+    return MangaTranslateEngine.FOLLOW_SETTINGS;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaTranslateEngine value ' + text);
+}
+
+function mangaBubbleSourceOf(text: string, path: string): MangaBubbleSource {
+  if (text === 'DEVICE') {
+    return MangaBubbleSource.DEVICE;
+  }
+  if (text === 'AI') {
+    return MangaBubbleSource.AI;
+  }
+  if (text === 'OUTLINE') {
+    return MangaBubbleSource.OUTLINE;
+  }
+  if (text === 'OFF') {
+    return MangaBubbleSource.OFF;
+  }
+  if (text === 'AUTO') {
+    return MangaBubbleSource.AUTO;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaBubbleSource value ' + text);
+}
+
+function mangaLocalOcrEngineOf(text: string, path: string): MangaLocalOcrEngine {
+  if (text === 'ML_KIT') {
+    return MangaLocalOcrEngine.ML_KIT;
+  }
+  if (text === 'PADDLE_V5') {
+    return MangaLocalOcrEngine.PADDLE_V5;
+  }
+  if (text === 'PADDLE_V6_SMALL') {
+    return MangaLocalOcrEngine.PADDLE_V6_SMALL;
+  }
+  if (text === 'PADDLE_V6_MEDIUM') {
+    return MangaLocalOcrEngine.PADDLE_V6_MEDIUM;
+  }
+  if (text === 'PADDLE_V6_MANGA') {
+    return MangaLocalOcrEngine.PADDLE_V6_MANGA;
+  }
+  if (text === 'PADDLE_V5_KOREAN') {
+    return MangaLocalOcrEngine.PADDLE_V5_KOREAN;
+  }
+  if (text === 'PADDLE_V5_ESLAV') {
+    return MangaLocalOcrEngine.PADDLE_V5_ESLAV;
+  }
+  if (text === 'PADDLE_V6_TINY') {
+    return MangaLocalOcrEngine.PADDLE_V6_TINY;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaLocalOcrEngine value ' + text);
+}
+
+function mangaCloudOcrProviderOf(text: string, path: string): MangaCloudOcrProvider {
+  if (text === 'BAIDU') {
+    return MangaCloudOcrProvider.BAIDU;
+  }
+  if (text === 'TENCENT') {
+    return MangaCloudOcrProvider.TENCENT;
+  }
+  if (text === 'PADDLE') {
+    return MangaCloudOcrProvider.PADDLE;
+  }
+  if (text === 'PADDLE_SERVER') {
+    return MangaCloudOcrProvider.PADDLE_SERVER;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaCloudOcrProvider value ' + text);
+}
+
+function mangaTextAlignOf(text: string, path: string): MangaTextAlign {
+  if (text === 'LEFT') {
+    return MangaTextAlign.LEFT;
+  }
+  if (text === 'CENTER') {
+    return MangaTextAlign.CENTER;
+  }
+  if (text === 'RIGHT') {
+    return MangaTextAlign.RIGHT;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaTextAlign value ' + text);
+}
+
+function mangaTextVerticalAlignOf(text: string, path: string): MangaTextVerticalAlign {
+  if (text === 'TOP') {
+    return MangaTextVerticalAlign.TOP;
+  }
+  if (text === 'CENTER') {
+    return MangaTextVerticalAlign.CENTER;
+  }
+  if (text === 'BOTTOM') {
+    return MangaTextVerticalAlign.BOTTOM;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaTextVerticalAlign value ' + text);
+}
+
+function mangaGlyphRoleOf(text: string, path: string): MangaGlyphRole {
+  if (text === 'BODY') {
+    return MangaGlyphRole.BODY;
+  }
+  if (text === 'RUBY') {
+    return MangaGlyphRole.RUBY;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaGlyphRole value ' + text);
+}
+
+function mangaFontEvidenceOf(text: string, path: string): MangaFontEvidence {
+  if (text === 'ORIGINAL_GLYPHS') {
+    return MangaFontEvidence.ORIGINAL_GLYPHS;
+  }
+  if (text === 'ORIGINAL_INK') {
+    return MangaFontEvidence.ORIGINAL_INK;
+  }
+  throw new MangaJsonSerializationException(path + ': unknown MangaFontEvidence value ' + text);
+}
+
+// ---------- 几何 / 排版 / 流程图（上游 data class 声明序逐字段） ----------
+
+export function mangaJsonEncodeTextBox(box: MangaTextBox): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('left', mangaJsonFloatElement(box.left));
+  object.put('top', mangaJsonFloatElement(box.top));
+  object.put('right', mangaJsonFloatElement(box.right));
+  object.put('bottom', mangaJsonFloatElement(box.bottom));
+  return object;
+}
+
+export function mangaJsonDecodeTextBox(element: MangaJsonElement, path: string): MangaTextBox {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaTextBox(read.floatValue('left'), read.floatValue('top'),
+    read.floatValue('right'), read.floatValue('bottom'));
+}
+
+export function mangaJsonEncodeTextPoint(point: MangaTextPoint): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('x', mangaJsonFloatElement(point.x));
+  object.put('y', mangaJsonFloatElement(point.y));
+  return object;
+}
+
+function mangaJsonDecodeTextPoint(element: MangaJsonElement, path: string): MangaTextPoint {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaTextPoint(read.floatValue('x'), read.floatValue('y'));
+}
+
+function mangaJsonEncodeTextQuad(quad: MangaTextQuad): MangaJsonObject {
+  const object = new MangaJsonObject();
+  const points: MangaJsonElement[] = [];
+  for (const point of quad.points) {
+    points.push(mangaJsonEncodeTextPoint(point));
+  }
+  object.put('points', new MangaJsonArray(points));
+  return object;
+}
+
+function mangaJsonDecodeTextQuad(element: MangaJsonElement, path: string): MangaTextQuad {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const items = read.arrayOf('points');
+  const points: MangaTextPoint[] = [];
+  for (let i = 0; i < items.length; i++) {
+    points.push(mangaJsonDecodeTextPoint(items[i], path + '.points[' + i + ']'));
+  }
+  return new MangaTextQuad(points);
+}
+
+export function mangaJsonEncodeSourceLine(line: MangaSourceLine): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('text', MangaJsonPrimitive.ofString(line.text));
+  object.put('bounds', mangaJsonEncodeTextBox(line.bounds));
+  object.put('quad', line.quad === null ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeTextQuad(line.quad));
+  return object;
+}
+
+export function mangaJsonDecodeSourceLine(element: MangaJsonElement, path: string): MangaSourceLine {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const quad = read.present('quad') ? mangaJsonDecodeTextQuad(read.element('quad'), path + '.quad') : null;
+  return new MangaSourceLine(read.stringValue('text'), mangaJsonDecodeTextBox(read.element('bounds'), path + '.bounds'), quad);
+}
+
+export function mangaJsonEncodeBubbleShape(shape: MangaBubbleShape): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('id', MangaJsonPrimitive.ofString(shape.id));
+  object.put('bounds', mangaJsonEncodeTextBox(shape.bounds));
+  object.put('width', mangaJsonIntElement(shape.width));
+  object.put('height', mangaJsonIntElement(shape.height));
+  const runs: MangaJsonElement[] = [];
+  for (const run of shape.runs) {
+    runs.push(mangaJsonIntElement(run));
+  }
+  object.put('runs', new MangaJsonArray(runs));
+  return object;
+}
+
+export function mangaJsonDecodeBubbleShape(element: MangaJsonElement, path: string): MangaBubbleShape {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const items = read.arrayOf('runs');
+  const runs: number[] = [];
+  for (let i = 0; i < items.length; i++) {
+    runs.push(mangaJsonIntOf(items[i], path + '.runs[' + i + ']'));
+  }
+  return new MangaBubbleShape(read.stringValue('id'),
+    mangaJsonDecodeTextBox(read.element('bounds'), path + '.bounds'),
+    read.intValue('width'), read.intValue('height'), runs);
+}
+
+export function mangaJsonEncodeDialogueFlow(flow: MangaDialogueFlow): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('id', MangaJsonPrimitive.ofString(flow.id));
+  object.put('regionIds', mangaJsonStringListElement(flow.regionIds));
+  return object;
+}
+
+export function mangaJsonDecodeDialogueFlow(element: MangaJsonElement, path: string): MangaDialogueFlow {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaDialogueFlow(read.stringValue('id'), mangaJsonReadStringList(read.element('regionIds'), path + '.regionIds'));
+}
+
+export function mangaJsonEncodeSourceGlyph(glyph: MangaSourceGlyph): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('text', MangaJsonPrimitive.ofString(glyph.text));
+  object.put('bounds', mangaJsonEncodeTextBox(glyph.bounds));
+  object.put('role', MangaJsonPrimitive.ofString(MangaGlyphRole[glyph.role]));
+  return object;
+}
+
+function mangaJsonDecodeSourceGlyph(element: MangaJsonElement, path: string): MangaSourceGlyph {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaSourceGlyph(read.stringValue('text'),
+    mangaJsonDecodeTextBox(read.element('bounds'), path + '.bounds'),
+    mangaGlyphRoleOf(read.enumValue('role', 'BODY'), path + '.role'));
+}
+
+export function mangaJsonEncodeAiGeometry(geometry: MangaAiGeometry): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('containerId', mangaJsonOptionalString(geometry.containerId));
+  object.put('containerBox', geometry.containerBox === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeTextBox(geometry.containerBox));
+  object.put('safeBox', geometry.safeBox === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeTextBox(geometry.safeBox));
+  const glyphs: MangaJsonElement[] = [];
+  for (const glyph of geometry.glyphSamples) {
+    glyphs.push(mangaJsonEncodeSourceGlyph(glyph));
+  }
+  object.put('glyphSamples', new MangaJsonArray(glyphs));
+  return object;
+}
+
+export function mangaJsonDecodeAiGeometry(element: MangaJsonElement, path: string): MangaAiGeometry {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const containerBox = read.present('containerBox')
+    ? mangaJsonDecodeTextBox(read.element('containerBox'), path + '.containerBox') : null;
+  const safeBox = read.present('safeBox')
+    ? mangaJsonDecodeTextBox(read.element('safeBox'), path + '.safeBox') : null;
+  const glyphSamples: MangaSourceGlyph[] = [];
+  if (read.present('glyphSamples')) {
+    const items = read.arrayOf('glyphSamples');
+    for (let i = 0; i < items.length; i++) {
+      glyphSamples.push(mangaJsonDecodeSourceGlyph(items[i], path + '.glyphSamples[' + i + ']'));
+    }
+  }
+  const containerId = read.optionalString('containerId');
+  return new MangaAiGeometry(containerId, containerBox, safeBox, glyphSamples);
+}
+
+export function mangaJsonEncodeFontMeasurement(measurement: MangaFontMeasurement): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('glyphHeight', mangaJsonFloatElement(measurement.glyphHeight));
+  object.put('samples', mangaJsonIntElement(measurement.samples));
+  object.put('evidence', MangaJsonPrimitive.ofString(MangaFontEvidence[measurement.evidence]));
+  object.put('version', mangaJsonIntElement(measurement.version));
+  return object;
+}
+
+export function mangaJsonDecodeFontMeasurement(element: MangaJsonElement, path: string): MangaFontMeasurement {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaFontMeasurement(read.floatValue('glyphHeight'), read.intValue('samples'),
+    mangaFontEvidenceOf(read.stringValue('evidence'), path + '.evidence'), read.intOr('version', 1));
+}
+
+export function mangaJsonEncodeAiTypesetting(typesetting: MangaAiTypesetting): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('lines', mangaJsonStringListElement(typesetting.lines));
+  object.put('fontSize', mangaJsonFloatElement(typesetting.fontSize));
+  object.put('vertical', MangaJsonPrimitive.ofBoolean(typesetting.vertical));
+  object.put('align', MangaJsonPrimitive.ofString(MangaTextAlign[typesetting.align]));
+  object.put('verticalAlign', MangaJsonPrimitive.ofString(MangaTextVerticalAlign[typesetting.verticalAlign]));
+  object.put('lineSpacing', mangaJsonFloatElement(typesetting.lineSpacing));
+  object.put('bold', MangaJsonPrimitive.ofBoolean(typesetting.bold));
+  object.put('color', mangaJsonOptionalString(typesetting.color));
+  return object;
+}
+
+export function mangaJsonDecodeAiTypesetting(element: MangaJsonElement, path: string): MangaAiTypesetting {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const lines = read.present('lines') ? mangaJsonReadStringList(read.element('lines'), path + '.lines') : [];
+  return new MangaAiTypesetting(read.floatValue('fontSize'), lines,
+    read.booleanOr('vertical', false),
+    mangaTextAlignOf(read.enumValue('align', 'CENTER'), path + '.align'),
+    mangaTextVerticalAlignOf(read.enumValue('verticalAlign', 'CENTER'), path + '.verticalAlign'),
+    read.floatOr('lineSpacing', Math.fround(1.2)), read.booleanOr('bold', false), read.optionalString('color'));
+}
+
+// ---------- 区域 / 计划 / 档位 ----------
+
+export function mangaJsonEncodeTranslatedRegion(region: MangaTranslatedRegion): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('id', MangaJsonPrimitive.ofString(region.id));
+  object.put('original', MangaJsonPrimitive.ofString(region.original));
+  object.put('translation', MangaJsonPrimitive.ofString(region.translation));
+  object.put('textBox', mangaJsonEncodeTextBox(region.textBox));
+  object.put('layoutBox', mangaJsonEncodeTextBox(region.layoutBox));
+  const boxes: MangaJsonElement[] = [];
+  for (const box of region.eraseBoxes) {
+    boxes.push(mangaJsonEncodeTextBox(box));
+  }
+  object.put('eraseBoxes', new MangaJsonArray(boxes));
+  object.put('vertical', MangaJsonPrimitive.ofBoolean(region.vertical));
+  object.put('sourceFontSize', mangaJsonOptionalFloat(region.sourceFontSize));
+  object.put('recognitionBox', region.recognitionBox === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeTextBox(region.recognitionBox));
+  object.put('bubbleShape', region.bubbleShape === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeBubbleShape(region.bubbleShape));
+  const lines: MangaJsonElement[] = [];
+  for (const line of region.sourceLines) {
+    lines.push(mangaJsonEncodeSourceLine(line));
+  }
+  object.put('sourceLines', new MangaJsonArray(lines));
+  object.put('aiGeometry', region.aiGeometry === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeAiGeometry(region.aiGeometry));
+  object.put('fontMeasurement', region.fontMeasurement === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeFontMeasurement(region.fontMeasurement));
+  object.put('typesetting', region.typesetting === null
+    ? MangaJsonPrimitive.ofNull() : mangaJsonEncodeAiTypesetting(region.typesetting));
+  object.put('sourceColumnCount', mangaJsonOptionalInt(region.sourceColumnCount));
+  return object;
+}
+
+export function mangaJsonDecodeTranslatedRegion(element: MangaJsonElement, path: string): MangaTranslatedRegion {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const eraseBoxes: MangaTextBox[] = [];
+  if (read.present('eraseBoxes')) {
+    const items = read.arrayOf('eraseBoxes');
+    for (let i = 0; i < items.length; i++) {
+      eraseBoxes.push(mangaJsonDecodeTextBox(items[i], path + '.eraseBoxes[' + i + ']'));
+    }
+  }
+  const sourceLines: MangaSourceLine[] = [];
+  if (read.present('sourceLines')) {
+    const items = read.arrayOf('sourceLines');
+    for (let i = 0; i < items.length; i++) {
+      sourceLines.push(mangaJsonDecodeSourceLine(items[i], path + '.sourceLines[' + i + ']'));
+    }
+  }
+  return new MangaTranslatedRegion(
+    read.stringValue('id'),
+    read.stringValue('original'),
+    read.stringValue('translation'),
+    mangaJsonDecodeTextBox(read.element('textBox'), path + '.textBox'),
+    read.present('layoutBox') ? mangaJsonDecodeTextBox(read.element('layoutBox'), path + '.layoutBox') : null,
+    read.present('eraseBoxes') ? eraseBoxes : null,
+    read.booleanOr('vertical', false),
+    read.optionalFloat('sourceFontSize'),
+    read.present('recognitionBox') ? mangaJsonDecodeTextBox(read.element('recognitionBox'), path + '.recognitionBox') : null,
+    read.present('bubbleShape') ? mangaJsonDecodeBubbleShape(read.element('bubbleShape'), path + '.bubbleShape') : null,
+    sourceLines,
+    read.present('aiGeometry') ? mangaJsonDecodeAiGeometry(read.element('aiGeometry'), path + '.aiGeometry') : null,
+    read.present('fontMeasurement')
+      ? mangaJsonDecodeFontMeasurement(read.element('fontMeasurement'), path + '.fontMeasurement') : null,
+    read.present('typesetting')
+      ? mangaJsonDecodeAiTypesetting(read.element('typesetting'), path + '.typesetting') : null,
+    read.optionalInt('sourceColumnCount'));
+}
+
+export function mangaJsonEncodePlan(plan: MangaTranslationPlan): MangaJsonObject {
+  const object = new MangaJsonObject();
+  const regions: MangaJsonElement[] = [];
+  for (const region of plan.regions) {
+    regions.push(mangaJsonEncodeTranslatedRegion(region));
+  }
+  object.put('regions', new MangaJsonArray(regions));
+  object.put('terms', mangaJsonStringMapElement(plan.terms));
+  object.put('noText', MangaJsonPrimitive.ofBoolean(plan.noText));
+  object.put('localGeometryVersion', mangaJsonIntElement(plan.localGeometryVersion));
+  object.put('geometrySource', MangaJsonPrimitive.ofString(plan.geometrySource));
+  const flows: MangaJsonElement[] = [];
+  for (const flow of plan.flows) {
+    flows.push(mangaJsonEncodeDialogueFlow(flow));
+  }
+  object.put('flows', new MangaJsonArray(flows));
+  return object;
+}
+
+export function mangaJsonDecodePlan(element: MangaJsonElement, path: string = 'plan'): MangaTranslationPlan {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const regions: MangaTranslatedRegion[] = [];
+  const items = read.arrayOf('regions');
+  for (let i = 0; i < items.length; i++) {
+    regions.push(mangaJsonDecodeTranslatedRegion(items[i], path + '.regions[' + i + ']'));
+  }
+  const terms = read.present('terms')
+    ? mangaJsonReadStringMap(read.element('terms'), path + '.terms') : new Map<string, string>();
+  const flows: MangaDialogueFlow[] = [];
+  if (read.present('flows')) {
+    const flowItems = read.arrayOf('flows');
+    for (let i = 0; i < flowItems.length; i++) {
+      flows.push(mangaJsonDecodeDialogueFlow(flowItems[i], path + '.flows[' + i + ']'));
+    }
+  }
+  return new MangaTranslationPlan(regions, terms, read.booleanOr('noText', false),
+    read.intOr('localGeometryVersion', 0), read.stringOr('geometrySource', ''), flows);
+}
+
+export function mangaJsonEncodeBand(band: MangaTranslationBand): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('top', mangaJsonIntElement(band.top));
+  object.put('bottom', mangaJsonIntElement(band.bottom));
+  object.put('coreTop', mangaJsonIntElement(band.coreTop));
+  object.put('coreBottom', mangaJsonIntElement(band.coreBottom));
+  return object;
+}
+
+export function mangaJsonDecodeBand(element: MangaJsonElement, path: string): MangaTranslationBand {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaTranslationBand(read.intValue('top'), read.intValue('bottom'),
+    read.intValue('coreTop'), read.intValue('coreBottom'));
+}
+
+// ---------- 设置 / 全局设置 / BookState ----------
+
+export function mangaJsonEncodeOcrOptions(options: MangaOcrOptions): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('detectionProfile', MangaJsonPrimitive.ofString(MangaOcrDetectionProfile[options.detectionProfile]));
+  object.put('probabilityThreshold', mangaJsonOptionalFloat(options.probabilityThreshold));
+  object.put('boxScoreThreshold', mangaJsonOptionalFloat(options.boxScoreThreshold));
+  object.put('unclipRatio', mangaJsonOptionalFloat(options.unclipRatio));
+  object.put('upscale2x', MangaJsonPrimitive.ofBoolean(options.upscale2x));
+  object.put('invert', MangaJsonPrimitive.ofBoolean(options.invert));
+  object.put('binarize', MangaJsonPrimitive.ofBoolean(options.binarize));
+  return object;
+}
+
+export function mangaJsonDecodeOcrOptions(element: MangaJsonElement, path: string): MangaOcrOptions {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaOcrOptions(
+    mangaOcrDetectionProfileOf(read.enumValue('detectionProfile', 'FAST'), path + '.detectionProfile'),
+    read.optionalFloat('probabilityThreshold'), read.optionalFloat('boxScoreThreshold'),
+    read.optionalFloat('unclipRatio'), read.booleanOr('upscale2x', false),
+    read.booleanOr('invert', false), read.booleanOr('binarize', false));
+}
+
+export function mangaJsonEncodeSettings(settings: MangaTranslationSettings): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('automatic', MangaJsonPrimitive.ofBoolean(settings.automatic));
+  object.put('retryCount', mangaJsonIntElement(settings.retryCount));
+  object.put('sourceLanguage', MangaJsonPrimitive.ofString(settings.sourceLanguage));
+  object.put('targetLanguage', MangaJsonPrimitive.ofString(settings.targetLanguage));
+  object.put('locator', MangaJsonPrimitive.ofString(mangaLocatorName(settings.locator)));
+  object.put('composition', MangaJsonPrimitive.ofString(mangaCompositionName(settings.composition)));
+  object.put('textEngine', MangaJsonPrimitive.ofString(mangaTranslateEngineName(settings.textEngine)));
+  object.put('modelId', MangaJsonPrimitive.ofString(settings.modelId));
+  object.put('imageModelId', MangaJsonPrimitive.ofString(settings.imageModelId));
+  object.put('imageEditPath', MangaJsonPrimitive.ofString(settings.imageEditPath));
+  object.put('fontScale', mangaJsonFloatElement(settings.fontScale));
+  object.put('reasoningLevel', MangaJsonPrimitive.ofString(settings.reasoningLevel));
+  object.put('localOcrEngine', MangaJsonPrimitive.ofString(mangaLocalOcrEngineName(settings.localOcrEngine)));
+  object.put('ocrModelId', MangaJsonPrimitive.ofString(settings.ocrModelId));
+  object.put('cloudOcrProvider', MangaJsonPrimitive.ofString(mangaCloudOcrProviderName(settings.cloudOcrProvider)));
+  object.put('ocrOptions', mangaJsonEncodeOcrOptions(settings.ocrOptions));
+  object.put('geometryDiagnostics', MangaJsonPrimitive.ofBoolean(settings.geometryDiagnostics));
+  object.put('inpaintEngine', MangaJsonPrimitive.ofString(mangaInpaintEngineName(settings.inpaintEngine)));
+  object.put('bubbleSource', MangaJsonPrimitive.ofString(mangaBubbleSourceName(settings.bubbleSource)));
+  return object;
+}
+
+export function mangaJsonDecodeSettings(element: MangaJsonElement, path: string): MangaTranslationSettings {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const defaults = new MangaTranslationSettings();
+  const ocrOptions = read.present('ocrOptions')
+    ? mangaJsonDecodeOcrOptions(read.element('ocrOptions'), path + '.ocrOptions') : new MangaOcrOptions();
+  return new MangaTranslationSettings(
+    read.booleanOr('automatic', false),
+    read.intOr('retryCount', 3),
+    read.stringOr('sourceLanguage', 'ja'),
+    read.stringOr('targetLanguage', 'zh-CN'),
+    mangaLocatorOf(read.enumValue('locator', 'AI'), path + '.locator'),
+    mangaCompositionOf(read.enumValue('composition', 'SMART'), path + '.composition'),
+    mangaTranslateEngineOf(read.enumValue('textEngine', 'AI'), path + '.textEngine'),
+    read.stringOr('modelId', ''),
+    read.stringOr('imageModelId', ''),
+    read.stringOr('imageEditPath', '/images/edits'),
+    read.floatOr('fontScale', Math.fround(1)),
+    read.stringOr('reasoningLevel', defaults.reasoningLevel),
+    mangaLocalOcrEngineOf(read.enumValue('localOcrEngine', 'ML_KIT'), path + '.localOcrEngine'),
+    read.stringOr('ocrModelId', ''),
+    mangaCloudOcrProviderOf(read.enumValue('cloudOcrProvider', 'BAIDU'), path + '.cloudOcrProvider'),
+    ocrOptions,
+    read.booleanOr('geometryDiagnostics', false),
+    mangaInpaintEngineOf(read.enumValue('inpaintEngine', 'BUILTIN'), path + '.inpaintEngine'),
+    mangaBubbleSourceOf(read.enumValue('bubbleSource', 'DEVICE'), path + '.bubbleSource'));
+}
+
+export function mangaJsonEncodeGlobalSettings(settings: MangaTranslationGlobalSettings): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('automatic', MangaJsonPrimitive.ofBoolean(settings.automatic));
+  object.put('defaults', mangaJsonEncodeSettings(settings.defaults));
+  return object;
+}
+
+export function mangaJsonDecodeGlobalSettings(element: MangaJsonElement,
+  path: string = 'global'): MangaTranslationGlobalSettings {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const defaults = read.present('defaults')
+    ? mangaJsonDecodeSettings(read.element('defaults'), path + '.defaults') : new MangaTranslationSettings();
+  return new MangaTranslationGlobalSettings(read.booleanOr('automatic', false), defaults);
+}
+
+export function mangaJsonEncodeBookState(state: MangaBookState): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('settings', mangaJsonEncodeSettings(state.settings));
+  object.put('useGlobal', MangaJsonPrimitive.ofBoolean(state.useGlobal));
+  object.put('automaticOverride', state.automaticOverride === null
+    ? MangaJsonPrimitive.ofNull() : MangaJsonPrimitive.ofBoolean(state.automaticOverride));
+  object.put('customized', MangaJsonPrimitive.ofBoolean(state.customized));
+  object.put('terms', mangaJsonStringMapElement(state.terms));
+  object.put('termRevision', MangaJsonPrimitive.ofNumber(String(state.termRevision)));
+  object.put('blockedTerms', mangaJsonStringSetElement(state.blockedTerms));
+  return object;
+}
+
+export function mangaJsonDecodeBookState(element: MangaJsonElement, path: string = 'book'): MangaBookState {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const settings = read.present('settings')
+    ? mangaJsonDecodeSettings(read.element('settings'), path + '.settings') : new MangaTranslationSettings();
+  const terms = read.present('terms')
+    ? mangaJsonReadStringMap(read.element('terms'), path + '.terms') : new Map<string, string>();
+  const blockedTerms = read.present('blockedTerms')
+    ? mangaJsonReadStringSet(read.element('blockedTerms'), path + '.blockedTerms') : new Set<string>();
+  let termRevision = 0;
+  if (read.present('termRevision')) {
+    termRevision = mangaJsonLongOf(read.element('termRevision'), path + '.termRevision');
+  }
+  const automaticOverride = read.present('automaticOverride') ? read.booleanValue('automaticOverride') : null;
+  return new MangaBookState(settings, read.booleanOr('useGlobal', true), automaticOverride,
+    read.booleanOr('customized', false), terms, termRevision, blockedTerms);
+}
+
+// ---------- 已发布页锚点（PublishedPage / SavedChunk） ----------
+
+/** 上游 private data class SavedChunk（@Serializable）。 */
+export class MangaSavedChunk {
+  readonly band: MangaTranslationBand;
+  readonly plan: MangaTranslationPlan;
+
+  constructor(band: MangaTranslationBand, plan: MangaTranslationPlan) {
+    this.band = band;
+    this.plan = plan;
+  }
+}
+
+/** 上游 private data class PublishedPage（@Serializable）：字段序即 JSON 键序。 */
+export class MangaPublishedPage {
+  readonly image: string;
+  readonly width: number;
+  readonly height: number;
+  readonly chunks: MangaSavedChunk[];
+
+  constructor(image: string, width: number = 0, height: number = 0, chunks: MangaSavedChunk[] = []) {
+    this.image = image;
+    this.width = width;
+    this.height = height;
+    this.chunks = chunks;
+  }
+
+  get canRecompose(): boolean {
+    return mangaCanRecompose(this.width, this.height, this.chunks.length);
+  }
+}
+
+export function mangaJsonEncodeSavedChunk(chunk: MangaSavedChunk): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('band', mangaJsonEncodeBand(chunk.band));
+  object.put('plan', mangaJsonEncodePlan(chunk.plan));
+  return object;
+}
+
+export function mangaJsonDecodeSavedChunk(element: MangaJsonElement, path: string): MangaSavedChunk {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  return new MangaSavedChunk(mangaJsonDecodeBand(read.element('band'), path + '.band'),
+    mangaJsonDecodePlan(read.element('plan'), path + '.plan'));
+}
+
+export function mangaJsonEncodePublishedPage(page: MangaPublishedPage): MangaJsonObject {
+  const object = new MangaJsonObject();
+  object.put('image', MangaJsonPrimitive.ofString(page.image));
+  object.put('width', mangaJsonIntElement(page.width));
+  object.put('height', mangaJsonIntElement(page.height));
+  const chunks: MangaJsonElement[] = [];
+  for (const chunk of page.chunks) {
+    chunks.push(mangaJsonEncodeSavedChunk(chunk));
+  }
+  object.put('chunks', new MangaJsonArray(chunks));
+  return object;
+}
+
+export function mangaJsonDecodePublishedPage(element: MangaJsonElement,
+  path: string = 'published'): MangaPublishedPage {
+  const read = new MangaJsonRead(mangaJsonObjectAt(element, path), path);
+  const chunks: MangaSavedChunk[] = [];
+  if (read.present('chunks')) {
+    const items = read.arrayOf('chunks');
+    for (let i = 0; i < items.length; i++) {
+      chunks.push(mangaJsonDecodeSavedChunk(items[i], path + '.chunks[' + i + ']'));
+    }
+  }
+  return new MangaPublishedPage(read.stringValue('image'), read.intOr('width', 0),
+    read.intOr('height', 0), chunks);
+}
+
+// ---------- 文本入口（上游 json.encodeToString(T) / json.decodeFromString<T>(text)） ----------
+
+export function mangaEncodeBookState(state: MangaBookState): string {
+  return mangaJsonElementToText(mangaJsonEncodeBookState(state));
+}
+
+export function mangaDecodeBookState(text: string): MangaBookState {
+  return mangaJsonDecodeBookState(mangaJsonDocument(text));
+}
+
+export function mangaEncodeGlobalSettings(settings: MangaTranslationGlobalSettings): string {
+  return mangaJsonElementToText(mangaJsonEncodeGlobalSettings(settings));
+}
+
+export function mangaDecodeGlobalSettings(text: string): MangaTranslationGlobalSettings {
+  return mangaJsonDecodeGlobalSettings(mangaJsonDocument(text));
+}
+
+export function mangaEncodePublishedPage(page: MangaPublishedPage): string {
+  return mangaJsonElementToText(mangaJsonEncodePublishedPage(page));
+}
+
+export function mangaDecodePublishedPage(text: string): MangaPublishedPage {
+  return mangaJsonDecodePublishedPage(mangaJsonDocument(text));
+}
+
+export function mangaEncodePlan(plan: MangaTranslationPlan): string {
+  return mangaJsonElementToText(mangaJsonEncodePlan(plan));
+}
+
+export function mangaDecodePlan(text: string): MangaTranslationPlan {
+  return mangaJsonDecodePlan(mangaJsonDocument(text));
+}
+
+export function mangaEncodeBandList(bands: MangaTranslationBand[]): string {
+  const items: MangaJsonElement[] = [];
+  for (const band of bands) {
+    items.push(mangaJsonEncodeBand(band));
+  }
+  return mangaJsonElementToText(new MangaJsonArray(items));
+}
+
+export function mangaDecodeBandList(text: string): MangaTranslationBand[] {
+  const items = mangaJsonArrayAt(mangaJsonDocument(text), 'bands');
+  const out: MangaTranslationBand[] = [];
+  for (let i = 0; i < items.length; i++) {
+    out.push(mangaJsonDecodeBand(items[i], 'bands[' + i + ']'));
+  }
+  return out;
+}
+
+export function mangaEncodeRegionList(regions: MangaTranslatedRegion[]): string {
+  const items: MangaJsonElement[] = [];
+  for (const region of regions) {
+    items.push(mangaJsonEncodeTranslatedRegion(region));
+  }
+  return mangaJsonElementToText(new MangaJsonArray(items));
+}
+
+export function mangaDecodeRegionList(text: string): MangaTranslatedRegion[] {
+  const items = mangaJsonArrayAt(mangaJsonDocument(text), 'regions');
+  const out: MangaTranslatedRegion[] = [];
+  for (let i = 0; i < items.length; i++) {
+    out.push(mangaJsonDecodeTranslatedRegion(items[i], 'regions[' + i + ']'));
+  }
+  return out;
+}
+
+/** 词表（Map<String,String>）的编码：上游 json.encodeToString(terms) 写在提示词里。 */
+export function mangaEncodeTermMap(terms: Map<string, string>): string {
+  return mangaJsonElementToText(mangaJsonStringMapElement(terms));
+}
+
+export function mangaDecodeTermMap(text: string): Map<string, string> {
+  return mangaJsonReadStringMap(mangaJsonDocument(text), 'terms');
+}
+
+/** 流程（List<MangaDialogueFlow>）的编码：上游 json.encodeToString(source.flows)。 */
+export function mangaEncodeDialogueFlows(flows: MangaDialogueFlow[]): string {
+  const items: MangaJsonElement[] = [];
+  for (const flow of flows) {
+    items.push(mangaJsonEncodeDialogueFlow(flow));
+  }
+  return mangaJsonElementToText(new MangaJsonArray(items));
+}
+
 // ============================ ORACLE-END ============================
 
 /**
@@ -722,73 +1858,134 @@ export class MangaTranslationRepository implements MangaTranslationGateway {
     return mangaHash(value);
   }
 
+  /** 上游 write(file, text)：AtomicFile.startWrite/finishWrite → FileUtils.writeTextAtomic（临时文件 + rename）。 */
+  private writeText(file: string, text: string): void {
+    FileUtils.writeTextAtomic(file, text);
+  }
+
+  /** 上游 runCatching { file.copyTo(.corrupt) }：现场留一份，失败不打断回落。 */
+  private quarantineCorrupt(file: string): void {
+    try {
+      FileUtils.copy(file, file + '.corrupt');
+    } catch (failure) {
+      // 上游同样用 runCatching 吞掉：留证失败不影响「回落默认值」这条主路径。
+    }
+  }
+
   /**
-   * [依赖 JSON·签名] 上游 globalState()：读 settings.json 后缓存。
-   * TODO(依赖 JSON 编解码层): kotlinx.serialization Json(encodeDefaults=true) 无等价物；
-   *   本端只有 domain/model/manga/MangaJsonElement.ets 的**只读**解析器，写回需要手写编码器，
-   *   按 MangaTranslationPlan.parse 的既有口径（JSON.parse + 手写映射不冒充）留 TODO。
+   * [依赖 JSON 编解码层] 上游 globalState()：读 settings.json（解析失败回落默认值 + 留 .corrupt 现场）后缓存。
+   * Mutex.withLock → 本端同一 isolate 内按调用顺序串行（见类注释）。
    */
   async globalState(): Promise<MangaTranslationGlobalSettings> {
-    throw new Error('TODO(依赖 JSON 编解码层): globalState 需要 settings.json 的反序列化');
+    if (this.global !== null) {
+      return this.global;
+    }
+    const stored = await this.readStoredGlobal();
+    this.global = stored;
+    return stored;
   }
 
   /**
-   * [依赖 JSON·签名] 上游 inline fun <reified T> readStored(file, fallback)：解析失败回落默认值 +
-   *   现场复制 .corrupt。ArkTS 没有 reified 泛型，按调用点拆成 readGlobalSettings/readBookState 两个入口，
-   *   两者同样依赖 JSON 编解码层，故本轮只留说明。
+   * [依赖 JSON 编解码层] 上游 inline fun <reified T> readStored(file, fallback)：解析失败回落默认值 +
+   *   现场复制 .corrupt。ArkTS 没有 reified 泛型，按调用点拆成 readStoredGlobal / readStoredBook 两个入口。
+   * 与上游的已知差异：AtomicFile 的 .bak 恢复本端没有（见文件头 C 类替身说明），只判主文件是否存在。
    */
   async readStoredGlobal(): Promise<MangaTranslationGlobalSettings> {
-    throw new Error('TODO(依赖 JSON 编解码层): readStored(globalFile)');
+    const file = this.globalFile();
+    if (!FileUtils.exist(file)) {
+      return new MangaTranslationGlobalSettings();
+    }
+    try {
+      return mangaDecodeGlobalSettings(FileUtils.readText(file));
+    } catch (failure) {
+      this.quarantineCorrupt(file);
+      return new MangaTranslationGlobalSettings();
+    }
   }
 
-  /** [依赖 JSON·签名] 上游 readStored(book.json) */
+  /** [依赖 JSON 编解码层] 上游 readStored(book.json) */
   async readStoredBook(bookUrl: string): Promise<MangaBookState> {
-    throw new Error('TODO(依赖 JSON 编解码层): readStored(book.json)');
+    const file = FileUtils.getPathFromRoot(this.directory(bookUrl), [MANGA_BOOK_FILE]);
+    if (!FileUtils.exist(file)) {
+      return new MangaBookState();
+    }
+    try {
+      return mangaDecodeBookState(FileUtils.readText(file));
+    } catch (failure) {
+      this.quarantineCorrupt(file);
+      return new MangaBookState();
+    }
   }
 
-  /** [依赖 JSON·签名] 上游 globalSettings(): Flow —— 网关已收敛为 Promise 快照。 */
+  /** [依赖 JSON 编解码层] 上游 globalSettings(): Flow —— 网关已收敛为 Promise 快照，defaults 走 usable() 降级。 */
   async globalSettings(): Promise<MangaTranslationGlobalSettings> {
-    throw new Error('TODO(依赖 JSON 编解码层): globalSettings 需要 globalState()');
+    const state = await this.globalState();
+    return mangaGlobalWithDefaults(state, this.usable(state.defaults));
   }
 
-  /** [依赖 JSON·签名] 上游 updateGlobal(transform) */
+  /** [依赖 JSON 编解码层] 上游 updateGlobal(transform)：usable 降级 + automatic=false + 校验 + 写回 + 更新缓存。 */
   async updateGlobal(transform: (settings: MangaTranslationGlobalSettings) => MangaTranslationGlobalSettings): Promise<void> {
-    throw new Error('TODO(依赖 JSON 编解码层): updateGlobal 需要 settings.json 的序列化写回');
+    const state = await this.globalState();
+    const transformed = transform(state);
+    const updated = mangaGlobalWithDefaults(transformed,
+      mangaSettingsWithAutomatic(this.usable(transformed.defaults), false));
+    this.validateSettings(updated.defaults);
+    this.writeText(this.globalFile(), mangaEncodeGlobalSettings(updated));
+    this.global = updated;
   }
 
-  /** [依赖 JSON·签名] 上游 book(bookUrl)：按需读 book.json 并缓存。 */
+  /** [依赖 JSON 编解码层] 上游 book(bookUrl)：按需读 book.json 并缓存。 */
   async book(bookUrl: string): Promise<MangaBookState> {
-    throw new Error('TODO(依赖 JSON 编解码层): book 需要 book.json 的反序列化');
+    const cached = this.books.get(bookUrl);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const stored = await this.readStoredBook(bookUrl);
+    this.books.set(bookUrl, stored);
+    return stored;
   }
 
-  /** [依赖 JSON·签名] 上游 mutate(bookUrl, transform)：改内存 + 写 book.json。 */
+  /** [依赖 JSON 编解码层] 上游 mutate(bookUrl, transform)：改内存 + 写 book.json。 */
   async mutate(bookUrl: string, transform: (state: MangaBookState) => MangaBookState): Promise<void> {
-    throw new Error('TODO(依赖 JSON 编解码层): mutate 需要 book.json 的序列化写回');
+    const state = await this.book(bookUrl);
+    const updated = transform(state);
+    this.writeText(FileUtils.getPathFromRoot(this.directory(bookUrl), [MANGA_BOOK_FILE]),
+      mangaEncodeBookState(updated));
+    this.books.set(bookUrl, updated);
   }
 
-  /** [依赖 JSON·签名] 上游 effectiveBook(bookUrl) */
+  /** [依赖 JSON 编解码层] 上游 effectiveBook(bookUrl)：book() + globalState() 后合并。 */
   async effectiveBook(bookUrl: string): Promise<MangaBookState> {
-    throw new Error('TODO(依赖 JSON 编解码层): effectiveBook 需要 book() + globalState()');
+    const local = await this.book(bookUrl);
+    const global = await this.globalState();
+    return this.effective(local, global);
   }
 
-  /** [依赖 JSON·签名] 上游 useGlobalSettings(bookUrl): Flow<Boolean> */
+  /** [依赖 JSON 编解码层] 上游 useGlobalSettings(bookUrl): Flow<Boolean> → Promise 快照。 */
   async useGlobalSettings(bookUrl: string): Promise<boolean> {
-    throw new Error('TODO(依赖 JSON 编解码层): useGlobalSettings 需要 book()');
+    return (await this.book(bookUrl)).useGlobal;
   }
 
-  /** [依赖 JSON·签名] 上游 setUseGlobalSettings(bookUrl, enabled) */
+  /** [依赖 JSON 编解码层] 上游 setUseGlobalSettings(bookUrl, enabled)。 */
   async setUseGlobalSettings(bookUrl: string, enabled: boolean): Promise<void> {
-    throw new Error('TODO(依赖 JSON 编解码层): setUseGlobalSettings 需要 globalState() + mutate()');
+    const global = await this.globalState();
+    await this.mutate(bookUrl, (state: MangaBookState): MangaBookState =>
+      state.withUseGlobalSettings(enabled, state.customized || !enabled,
+        (!enabled && !state.customized) ? this.effective(state, global).settings : state.settings));
   }
 
-  /** [依赖 JSON·签名] 上游 settings(bookUrl): Flow<MangaTranslationSettings> */
+  /** [依赖 JSON 编解码层] 上游 settings(bookUrl): Flow<MangaTranslationSettings> → Promise 快照。 */
   async settings(bookUrl: string): Promise<MangaTranslationSettings> {
-    throw new Error('TODO(依赖 JSON 编解码层): settings 需要 book() + globalState()');
+    return (await this.effectiveBook(bookUrl)).settings;
   }
 
-  /** [依赖 JSON·签名] 上游 storedSettings(bookUrl)：未降级的存储值。 */
+  /** [依赖 JSON 编解码层] 上游 storedSettings(bookUrl)：未降级的存储值。 */
   async storedSettings(bookUrl: string): Promise<MangaTranslationSettings> {
-    throw new Error('TODO(依赖 JSON 编解码层): storedSettings 需要 book() + globalState()');
+    const state = await this.book(bookUrl);
+    const shared = await this.globalState();
+    const base = state.useGlobal ? shared.defaults : state.settings;
+    return mangaSettingsWithAutomatic(base,
+      state.automaticOverride === null ? shared.automatic : state.automaticOverride);
   }
 
   /**
@@ -827,9 +2024,9 @@ export class MangaTranslationRepository implements MangaTranslationGateway {
     });
   }
 
-  /** [依赖 JSON·签名] 上游 glossary(bookUrl) */
+  /** [依赖 JSON 编解码层] 上游 glossary(bookUrl)：直接返回 book 的 terms。 */
   async glossary(bookUrl: string): Promise<Map<string, string>> {
-    throw new Error('TODO(依赖 JSON 编解码层): glossary 需要 book()');
+    return (await this.book(bookUrl)).terms;
   }
 
   /** [依赖 JSON·签名] 上游 translationModel(settings)：显式选择或章节翻译预设。 */
@@ -856,14 +2053,44 @@ export class MangaTranslationRepository implements MangaTranslationGateway {
     throw new Error('TODO(依赖端侧模型): detectContainers 需要 PixelMap 与本地引擎异常映射');
   }
 
-  /** [依赖 JSON·签名] 上游 published(bookUrl, sourceHash)：读 <hash>.published.json 并校验文件名。 */
-  published(bookUrl: string, sourceHash: string): object | null {
-    throw new Error('TODO(依赖 JSON 编解码层): published 需要 PublishedPage 反序列化');
+  /**
+   * [依赖 JSON 编解码层] 上游 published(bookUrl, sourceHash)：读 <sourceHash>.published.json 并校验文件名
+   *   （require(image == File(image).name && image.endsWith(".png"))）。解析失败照上游抛，不吞。
+   */
+  published(bookUrl: string, sourceHash: string): MangaPublishedPage | null {
+    const file = FileUtils.getPathFromRoot(this.directory(bookUrl), [sourceHash + '.published.json']);
+    if (!FileUtils.exist(file)) {
+      return null;
+    }
+    const page = mangaDecodePublishedPage(FileUtils.readText(file));
+    const name = FileUtils.getName(page.image);
+    if (!(page.image === name && page.image.endsWith('.png'))) {
+      throw new Error('Invalid published image name');
+    }
+    return page;
   }
 
-  /** [依赖 JSON·签名] 上游 savePublished(bookUrl, sourceHash, saved, preserveExisting)。 */
-  async savePublished(bookUrl: string, sourceHash: string, saved: object, preserveExisting: boolean = false): Promise<object> {
-    throw new Error('TODO(依赖 JSON 编解码层): savePublished 需要 PublishedPage 序列化');
+  /**
+   * [依赖 JSON 编解码层] 上游 savePublished(bookUrl, sourceHash, saved, preserveExisting)：
+   *   两份指针（<image>.metadata.json 与 <sourceHash>.published.json）+ 删 <sourceHash>.cleared。
+   * preserveExisting 时沿用磁盘上「png 非空」的既有锚点，避免旧缓存接管刚落地的详情。
+   */
+  async savePublished(bookUrl: string, sourceHash: string, saved: MangaPublishedPage,
+    preserveExisting: boolean = false): Promise<MangaPublishedPage> {
+    let committed = saved;
+    if (preserveExisting) {
+      const existing = this.published(bookUrl, sourceHash);
+      if (existing !== null &&
+        MangaTranslationRepository.fileLength(FileUtils.getPathFromRoot(this.directory(bookUrl), [existing.image])) > 0) {
+        committed = existing;
+      }
+    }
+    const metadata = FileUtils.getPathFromRoot(this.directory(bookUrl), [committed.image + '.metadata.json']);
+    this.writeText(metadata, mangaEncodePublishedPage(committed));
+    const pointer = FileUtils.getPathFromRoot(this.directory(bookUrl), [sourceHash + '.published.json']);
+    this.writeText(pointer, mangaEncodePublishedPage(committed));
+    FileUtils.delete(FileUtils.getPathFromRoot(this.directory(bookUrl), [sourceHash + '.cleared']));
+    return committed;
   }
 
   /**
@@ -987,12 +2214,17 @@ export class MangaTranslationRepository implements MangaTranslationGateway {
     throw new Error('TODO(依赖像素层 + 端侧/云端识别): analyzeOcr 需要识别结果');
   }
 
-  /** [依赖 JSON·签名] 上游 translateText(...)：纯文字阶段的唯一入口（按 engine 分流）。 */
+  /**
+   * [依赖 AI 领域] 上游 translateText(...)：纯文字阶段的唯一入口（按 engine 分流）。
+   * TODO 原因更新：JSON 编解码层已落地（mangaDecode… 可用），本成员剩余缺口是 AI 请求面
+   *   （requestValidatedAi / requestAi）与 domain/model/manga/MangaTranslation.ets 里
+   *   MangaTranslationPlan.parse / translateDetected（TextTranslations 解码）两条，均未落地。
+   */
   async translateText(userMessage: string, bookUrl: string, detected: MangaTranslatedRegion[],
     flows: MangaDialogueFlow[], settings: MangaTranslationSettings, model: AiModelConfig | null,
     frame: object, phase: MangaTranslationProgress,
     progress: (progress: MangaTranslationProgress) => void): Promise<MangaTranslationPlan> {
-    throw new Error('TODO(依赖 JSON 编解码层): translateText 需要 MangaTranslationPlan.translateDetected');
+    throw new Error('TODO(依赖 AI 领域): translateText 需要 requestValidatedAi 与 MangaTranslationPlan.translateDetected');
   }
 
   /** [依赖 AI 领域·签名] 上游 translateTextWithAi(...) */

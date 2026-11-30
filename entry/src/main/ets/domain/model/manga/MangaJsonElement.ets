@@ -1,5 +1,6 @@
 /**
- * MangaJsonElement —— `kotlinx.serialization.json` 的**最小树读取器**，替代 `Json.parseToJsonElement`。
+ * MangaJsonElement —— `kotlinx.serialization.json` 的**最小树读写器**：读取替代 `Json.parseToJsonElement`，
+ * 写回（mangaJsonElementToText）替代 `Json.encodeToString(JsonElement)` / encodeToString(T) 的文本半边。
  * 为什么需要：上游 manga 多处（`MangaAiResponseRecovery`、`MangaAiTypesetting` 等）按树读取模型返回的 JSON，
  * 依赖三件本仓没有、`JSON.parse` 也给不出的语义：
  *  ① **宽容降级**：解析失败返回 null（上游 `catch (_: IllegalArgumentException) { null }`），不是抛异常；
@@ -51,6 +52,20 @@ export class MangaJsonPrimitive extends MangaJsonElement {
 
   static ofString(text: string): MangaJsonPrimitive {
     return new MangaJsonPrimitive(MangaJsonKind.STRING, text, true);
+  }
+
+  /** 数字按**原文**构造（1.0 不会变成 1），对应上游 JsonPrimitive(1.0) 读回的 content。 */
+  static ofNumber(text: string): MangaJsonPrimitive {
+    return new MangaJsonPrimitive(MangaJsonKind.NUMBER, text, false);
+  }
+
+  static ofBoolean(value: boolean): MangaJsonPrimitive {
+    return new MangaJsonPrimitive(MangaJsonKind.BOOLEAN, value ? 'true' : 'false', false);
+  }
+
+  /** 上游 JsonNull（JsonPrimitive 的子类，content 是 "null"）。 */
+  static ofNull(): MangaJsonPrimitive {
+    return new MangaJsonPrimitive(MangaJsonKind.NULL, 'null', false);
   }
 }
 
@@ -373,5 +388,96 @@ class MangaJsonParser {
 /** 上游 `Json.parseToJsonElement(text)` + 宽容降级：失败返回 null，不抛。 */
 export function mangaParseJsonElement(text: string): MangaJsonElement | null {
   return new MangaJsonParser(text).parse();
+}
+
+// ============================ 写回（encodeToString 的树 → 文本半边） ============================
+
+/**
+ * kotlinx.serialization Json 的字符串转义：`"` / `\` 加反斜杠；0x08/0x09/0x0A/0x0C/0x0D 用短转义；
+ * 其余 < 0x20 写 `\u00xx`（小写十六进制）；`/` 不转义；非 ASCII（中文/emoji/组合字符/代理对）原样输出。
+ * 与上游一致的范围：Json { encodeDefaults = true } 下逐字节可比（对拍脚本 .tmp-work/json-codec）。
+ */
+export function mangaJsonQuote(text: string): string {
+  const out: string[] = ['"'];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charAt(i);
+    const code = text.charCodeAt(i);
+    if (c === '"') {
+      out.push('\\"');
+    } else if (c === '\\') {
+      out.push('\\\\');
+    } else if (code === 0x08) {
+      out.push('\\b');
+    } else if (code === 0x09) {
+      out.push('\\t');
+    } else if (code === 0x0a) {
+      out.push('\\n');
+    } else if (code === 0x0c) {
+      out.push('\\f');
+    } else if (code === 0x0d) {
+      out.push('\\r');
+    } else if (code < 0x20) {
+      out.push('\\u' + mangaJsonHex4(code));
+    } else {
+      out.push(c);
+    }
+  }
+  out.push('"');
+  return out.join('');
+}
+
+/** 4 位小写十六进制（短转义形态），与 kotlinx 的 printHex 同形。 */
+function mangaJsonHex4(code: number): string {
+  const digits = '0123456789abcdef';
+  let text = '';
+  let rest = code;
+  for (let i = 0; i < 4; i++) {
+    text = digits.charAt(rest % 16) + text;
+    rest = Math.floor(rest / 16);
+  }
+  return text;
+}
+
+function mangaJsonWriteInto(element: MangaJsonElement, out: string[]): void {
+  if (element.kind === MangaJsonKind.OBJECT) {
+    const object = element as MangaJsonObject;
+    const keys = object.keys();
+    out.push('{');
+    for (let i = 0; i < keys.length; i++) {
+      if (i > 0) {
+        out.push(',');
+      }
+      out.push(mangaJsonQuote(keys[i]));
+      out.push(':');
+      const child = object.get(keys[i]);
+      mangaJsonWriteInto(child === null ? MangaJsonPrimitive.ofNull() : child, out);
+    }
+    out.push('}');
+    return;
+  }
+  if (element.kind === MangaJsonKind.ARRAY) {
+    const array = element as MangaJsonArray;
+    out.push('[');
+    for (let i = 0; i < array.items.length; i++) {
+      if (i > 0) {
+        out.push(',');
+      }
+      mangaJsonWriteInto(array.items[i], out);
+    }
+    out.push(']');
+    return;
+  }
+  const primitive = element as MangaJsonPrimitive;
+  out.push(primitive.kind === MangaJsonKind.STRING ? mangaJsonQuote(primitive.content) : primitive.content);
+}
+
+/**
+ * 上游 Json.encodeToString(JsonElement) 面的等价物：紧凑（无空白/无缩进）、**键序＝插入序**、
+ * 数字保留构造时的原文（1.0 / 1e3 不归一化）、null 写 null、字符串按 mangaJsonQuote 转义。
+ */
+export function mangaJsonElementToText(element: MangaJsonElement): string {
+  const out: string[] = [];
+  mangaJsonWriteInto(element, out);
+  return out.join('');
 }
 

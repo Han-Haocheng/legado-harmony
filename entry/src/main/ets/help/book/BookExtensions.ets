@@ -2,6 +2,7 @@
 // Kotlin 扩展属性 book.isEpub → TS 函数 isEpub(book)；调用点与顺序不变。
 
 import { Book } from "../../data/entities/Book";
+import { md5Encode16 } from "../../utils/MD5Utils";
 import { FileDoc } from "../../service/localBook/import/Models";
 import { BookType } from "../../constant/BookType";
 import {
@@ -13,6 +14,9 @@ import {
   splitNotBlank,
   trimJava,
 } from "../../service/localBook/import/Utils";
+
+/** 上游 AppPattern.fileNameRegex = Regex("[\\\\/:*?\"<>|.]")（含点号；见 getBookFolderNameNoCache 的 TODO） */
+const FILE_NAME_REGEX: RegExp = /[\\\\/:*?"<>|.]/g;
 
 /** 上游 companion 里的两条 kind 过滤正则（Java \\s / . 已展开） */
 const FILE_SIZE_PATTERN: RegExp = /^[0-9][0-9,.]*[ \t\n\u000B\f\r]*(b|kb|M|G|T)$/i;
@@ -57,6 +61,23 @@ export function isMobi(book: Book): boolean {
 
 export function isOnLineTxt(book: Book): boolean {
   return !isLocal(book) && isType(book, BookType.text);
+}
+
+/**
+ * 上游 fun Book.getFolderNameNoCache(): String（help/book/BookExtensions.kt:609）
+ * = name 去掉 AppPattern.fileNameRegex 后取前 9 位 + MD5Utils.md5Encode16(bookUrl)。
+ *
+ * 书缓存目录名（book_cache/<这个名字>/...）的唯一出处。上游 Book.getFolderName() 只是把它缓存进
+ * Book.folderName 字段（Book.kt:376），值相同；产品 Book 实体没有该字段，直接调本函数。
+ *
+ * TODO(缺 constant/AppPattern.fileNameRegex)：产品 constant/AppPattern.ets 没有该正则，这里按上游同名值
+ *   内联（字符集 [\\\\/:*?"<>|.]，含点号）；常量入库后改引用。
+ * 注：data/repository/TranslationCacheRepositoryImpl.ets 内有一份同规则的 private 副本（早于本函数），
+ *   收口时应改为调用本函数，避免两处规则漂移。
+ */
+export function getBookFolderNameNoCache(book: Book): string {
+  const safeName: string = book.name.replace(FILE_NAME_REGEX, "");
+  return safeName.substring(0, Math.min(9, safeName.length)) + md5Encode16(book.bookUrl);
 }
 
 export function isWebFile(book: Book): boolean {
