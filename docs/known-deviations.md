@@ -75,6 +75,10 @@
 
 ---
 
+| 主题样式导入/导出走**异步文件 IO**：上游 `ReadStyleGateway` 的 7 个方法是同步签名（Android 阻塞 IO 的产物），本端改为 `Promise` | 平台替身（A 类裁定，Lead 2026-11-30） | 受影响：`refresh()`、`importCurrentStyle()`、`importOrReplaceStyle()`、`importStylesAsNew()`、`exportCurrentStyle()`、`exportStyles()`、`exportStyleAt()`（`entry/src/main/ets/domain/gateway/ReadStyleGateway.ets`）。**可证范围**：文件读写与 zip 编解码结果（字节、返回名、下标、`null` 语义）与上游一致，只是拿到结果的时机变成 await 之后；**失效范围**：任何要求「同步返回结果」的调用点（如构造函数里直接取导出字节）必须改成 await，否则拿到的是 Promise 对象。实现类 `data/repository/ReadBookStyleConfigRepository.ets` 早已是 Promise 形态（`:98,243,262,284,305,311,326`），本次是把**接口**对齐实现，不是改实现 |
+
+---
+
 ## 设计缺口（不是翻译能解决的）
 
 > 判据：**上游有明确语义、本端因平台/架构缺失而无法 1:1 承载**。这类不能靠多写代码补上，必须先定方案。完整取证明细见 `.tmp-work/handover/03-design-gaps.md`（收口清单 D1–D8）。
