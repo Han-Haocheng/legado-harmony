@@ -61,6 +61,17 @@ class InitialSelection {
   darkAlbumId: string | null = null;
 }
 
+/**
+ * ⚠️ 调用契约（与上游不同，装配时必须遵守）：
+ *   构造本类后**必须先 `await initialize()`** 再读 albums/selection/selectedImagePaths，
+ *   否则拿到的是一份空集（上游在构造器里 runBlocking 预载 + init 协程做迁移）。
+ *
+ * ⚠️ 临时绕过（待 SettingsRepository 落地后改回注入，不在生产代码长期保留）：
+ *   当前直接读写 4 个配置键——SELECTED_COVER_ALBUM_ID / SELECTED_LIGHT_COVER_ALBUM_ID /
+ *   SELECTED_DARK_COVER_ALBUM_ID / COVER_ALBUM_MIGRATED，以及迁移用的 defaultCover / defaultCoverDark。
+ *   这四处（initialSelection、migrateLegacyCoversIfNeeded、persistSelection、syncLegacyCoverPaths）
+ *   在 SettingsRepository 就绪后一律换成注入调用。
+ */
 export class CoverAlbumRepository implements CoverAlbumGateway {
   private static readonly FORMAT_VERSION: number = 2;
   private static readonly INDEX_FILE_NAME: string = 'albums.json';
