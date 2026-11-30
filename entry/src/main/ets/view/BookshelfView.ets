@@ -42,7 +42,8 @@ export struct BookshelfView {
   /** 0=网格 1=列表 */
   @Prop layoutMode: number;
   onToggleLayout: () => void = () => {};
-  onPickSort: (mode: number) => void = () => {};
+  /** 排序码（上游 bookSort：0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间） */
+  onPickSort: (code: number) => void = () => {};
   onOpenInfo: (book: Book) => void = () => {};
   onOpenSearch: () => void = () => {};
   onOpenTocRules: () => void = () => {};
@@ -379,21 +380,45 @@ export struct BookshelfView {
             .accessibilityText('选择排序方式')
             .bindMenu([
               {
-                value: '按阅读时间',
+                value: '按阅读进度',
                 action: () => {
                   this.onPickSort(0);
                 }
               },
               {
-                value: '按书名',
+                value: '按最新章节',
                 action: () => {
                   this.onPickSort(1);
                 }
               },
               {
-                value: '按添加时间',
+                value: '按书名',
                 action: () => {
                   this.onPickSort(2);
+                }
+              },
+              {
+                value: '手动排序',
+                action: () => {
+                  this.onPickSort(3);
+                }
+              },
+              {
+                value: '按最近有变化',
+                action: () => {
+                  this.onPickSort(4);
+                }
+              },
+              {
+                value: '按作者',
+                action: () => {
+                  this.onPickSort(5);
+                }
+              },
+              {
+                value: '按加入时间',
+                action: () => {
+                  this.onPickSort(6);
                 }
               }
             ])

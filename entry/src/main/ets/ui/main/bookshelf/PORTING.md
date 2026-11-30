@@ -128,3 +128,4 @@ grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/Boo
 - 下拉刷新只重读本地库，未接上游 `RefreshBooks`（更新目录/更新书籍）。
 - 封面预取、AI 自动分组、私密解锁仍未移植。
 - 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。
+- 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）在 `MainScreen.USE_NEW_BOOKSHELF = true` 后不可达；2026-12-01 已把它们的旧键 `shelfSort`（5 档 0-4）迁到 `shelfSortCode` / `shelfSortOrder`（7 档 + 方向），比较器统一走 `BookshelfViewModel.sortBooksByCode` → `BookshelfRepository.sortBooks`，旧键全仓零引用。整条旧路径待删除（删除会改 reach 文件数，交 Lead 决策）。

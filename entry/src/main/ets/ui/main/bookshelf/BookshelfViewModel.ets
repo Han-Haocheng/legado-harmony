@@ -48,6 +48,61 @@ export function shelfSortLabel(code: number): string {
 }
 
 /**
+ * 排序项默认方向：时间类默认降序，名称/手动默认升序。
+ * 旧 5 档（shelfSort 0-4）各自固定方向，迁移到「排序码 + 方向」两键后由本函数给出默认值。
+ */
+export function shelfSortDefaultOrder(code: number): number {
+  if (code === SHELF_SORT_NAME || code === SHELF_SORT_MANUAL || code === SHELF_SORT_AUTHOR) {
+    return SHELF_ORDER_ASC;
+  }
+  return SHELF_ORDER_DESC;
+}
+
+/**
+ * 书架排序的唯一实现：Book → 上游排序行 → BookshelfRepository.sortBooks → Book。
+ *
+ * 新书架（本文件 ViewModel）、BookshelfRouteScreen、BookshelfManagePanel 共用本函数，
+ * 禁止再写第二份比较器。group 非空且 bookSort >= 0 时由分组覆盖全局排序码（上游 sortBooks 第一行）。
+ */
+export function sortBooksByCode(list: Book[], group: BookGroup | null, code: number, order: number): Book[] {
+  if (code === SHELF_SORT_ADDED) {
+    // 本端扩展档：上游没有「加入时间」，按 books.add_time 排（旧书架一直有这一档）
+    const copy: Book[] = list.slice();
+    copy.sort((a: Book, b: Book): number => order === SHELF_ORDER_ASC ? a.addTime - b.addTime : b.addTime - a.addTime);
+    return copy;
+  }
+  const rows: BookShelfItem[] = [];
+  for (const book of list) {
+    rows.push(toSortRow(book));
+  }
+  const sortedRows: BookShelfItem[] = AppModule.bookshelfRepository.sortBooks(rows, group, code, order);
+  const byUrl: Map<string, Book> = new Map<string, Book>();
+  for (const book of list) {
+    byUrl.set(book.bookUrl, book);
+  }
+  const out: Book[] = [];
+  for (const row of sortedRows) {
+    const book: Book | undefined = byUrl.get(row.bookUrl);
+    if (book !== undefined) {
+      out.push(book);
+    }
+  }
+  return out;
+}
+
+/** Book → 上游排序行（只用排序涉及的列） */
+function toSortRow(book: Book): BookShelfItem {
+  const row: BookShelfItem = new BookShelfItem();
+  row.bookUrl = book.bookUrl;
+  row.name = book.name;
+  row.author = book.author;
+  row.latestChapterTime = book.latestChapterTime;
+  row.durChapterTime = book.durChapterTime;
+  row.order = book.order;
+  return row;
+}
+
+/**
  * 书架 ViewModel。上游：ui/main/bookshelf/BookshelfViewModel.kt（1,436 行）
  *
  * 本轮承接：分组（位掩码过滤）/ 排序（6 种上游排序 + 方向 + 分组覆盖）/ 搜索（5 字段）/
@@ -123,32 +178,8 @@ export class BookshelfViewModel {
   }
 
   private sortBooks(list: Book[], groupId: number): Book[] {
-    const code: number = this.state.sort;
-    const ascending: boolean = this.state.sortAscending;
-    if (code === SHELF_SORT_ADDED) {
-      const copy: Book[] = list.slice();
-      copy.sort((a: Book, b: Book): number => ascending ? a.addTime - b.addTime : b.addTime - a.addTime);
-      return copy;
-    }
-    // 上游排序实现只有一份，这里转成 BookShelfItem 排序行再排，避免第二份比较器
-    const rows: BookShelfItem[] = [];
-    for (const book of list) {
-      rows.push(BookshelfViewModel.toSortRow(book));
-    }
-    const sortedRows: BookShelfItem[] = AppModule.bookshelfRepository.sortBooks(
-      rows, this.findGroup(groupId), code, ascending ? SHELF_ORDER_ASC : SHELF_ORDER_DESC);
-    const byUrl: Map<string, Book> = new Map<string, Book>();
-    for (const book of list) {
-      byUrl.set(book.bookUrl, book);
-    }
-    const out: Book[] = [];
-    for (const row of sortedRows) {
-      const book: Book | undefined = byUrl.get(row.bookUrl);
-      if (book !== undefined) {
-        out.push(book);
-      }
-    }
-    return out;
+    const order: number = this.state.sortAscending ? SHELF_ORDER_ASC : SHELF_ORDER_DESC;
+    return sortBooksByCode(list, this.findGroup(groupId), this.state.sort, order);
   }
 
   private findGroup(groupId: number): BookGroup | null {
@@ -158,18 +189,6 @@ export class BookshelfViewModel {
       }
     }
     return null;
-  }
-
-  /** Book → 上游排序行（只用排序涉及的列） */
-  private static toSortRow(book: Book): BookShelfItem {
-    const row: BookShelfItem = new BookShelfItem();
-    row.bookUrl = book.bookUrl;
-    row.name = book.name;
-    row.author = book.author;
-    row.latestChapterTime = book.latestChapterTime;
-    row.durChapterTime = book.durChapterTime;
-    row.order = book.order;
-    return row;
   }
 
   private notify(): void {

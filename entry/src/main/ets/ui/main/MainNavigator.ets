@@ -11,7 +11,9 @@ import { Logger } from '../../utils/AppLog';
  *   'readTheme'         number  当前阅读主题（ReadTheme），供各页面取用
  *   'shelfRefreshTick'  number  书架需要重读库的信号（备份恢复、详情页改书、退出阅读）
  *   'shelfLayout'       number  书架布局（0 网格 / 1 列表），PersistentStorage 持久化
- *   'shelfSort'         number  书架排序（0 阅读时间 / 1 书名 / 2 添加时间），同上
+ *   'shelfSortCode'     number  书架排序码（上游 bookSort：0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间），同上
+ *   'shelfSortOrder'    number  书架排序方向（上游 bookshelfSortOrder：0 升序 / 1 降序），同上
+ *                              旧键 'shelfSort' 已删除（两处旧屏迁到上面两个键），不要再加回来
  */
 export class MainNavigator {
   private static stack: NavPathStack | null = null;

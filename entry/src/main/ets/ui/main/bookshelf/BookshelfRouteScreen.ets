@@ -4,6 +4,12 @@ import { BookGroup } from '../../../data/entities/BookGroup';
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfView } from '../../../view/BookshelfView';
 import { BookshelfManagePanel } from './BookshelfManagePanel';
+import {
+  SHELF_ORDER_DESC,
+  SHELF_SORT_TIME,
+  shelfSortDefaultOrder,
+  sortBooksByCode
+} from './BookshelfViewModel';
 import { MainNavigator } from '../MainNavigator';
 import {
   APP_EVENT_SOURCE_CHANGED,
@@ -49,8 +55,13 @@ export struct BookshelfRouteScreen {
   @State groupDraft: string = '';
   /** 0=网格 1=列表（PersistentStorage 持久化，注册在 pages/Index.ets） */
   @StorageLink('shelfLayout') shelfLayout: number = 0;
-  /** 0=阅读时间 1=书名 2=添加时间 */
-  @StorageLink('shelfSort') shelfSort: number = 0;
+  /**
+   * 排序码：与上游 bookSort 一致（0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间）。
+   * 键与主书架（BookshelfScreen）共用，注册在 pages/Index.ets 的 PersistentStorage.persistProp。
+   */
+  @StorageLink('shelfSortCode') sortCode: number = SHELF_SORT_TIME;
+  /** 排序方向（上游 bookshelfSortOrder：0 升序 / 1 降序） */
+  @StorageLink('shelfSortOrder') sortOrder: number = SHELF_ORDER_DESC;
   /** 别的页面改动了书架数据（详情页删书/改书、备份恢复、退出阅读）时递增 */
   @StorageLink('shelfRefreshTick') @Watch('onShelfRefreshRequested') shelfRefreshTick: number = 0;
   private editTarget: Book = new Book();
@@ -121,8 +132,9 @@ export struct BookshelfRouteScreen {
   private async reload(): Promise<void> {
     try {
       const list: Book[] = await AppModule.books.getAll();
-      this.allBooks = this.sortBooks(list);
+      // 先取分组再排序：分组上的 bookSort 会覆盖全局排序码（上游 sortBooks 第一行）
       await this.loadGroups();
+      this.allBooks = this.sortBooks(list);
       this.applyGroupFilter();
     } catch (err) {
       Logger.error('reload failed: ' + JSON.stringify(err));
@@ -130,21 +142,26 @@ export struct BookshelfRouteScreen {
     }
   }
 
-  /** 按当前排序方式排列书架 */
+  /**
+   * 按当前排序方式排列书架。
+   * 实现只有一份：BookshelfViewModel.sortBooksByCode（→ BookshelfRepository.sortBooks），
+   * 本屏不再自带比较器。
+   */
   private sortBooks(list: Book[]): Book[] {
-    const copy: Book[] = list.slice();
-    if (this.shelfSort === 1) {
-      copy.sort((a: Book, b: Book) => a.name.localeCompare(b.name));
-    } else if (this.shelfSort === 2) {
-      copy.sort((a: Book, b: Book) => b.addTime - a.addTime);
-    } else if (this.shelfSort === 3) {
-      copy.sort((a: Book, b: Book) => a.author.localeCompare(b.author));
-    } else if (this.shelfSort === 4) {
-      copy.sort((a: Book, b: Book) => a.order - b.order);
-    } else {
-      copy.sort((a: Book, b: Book) => b.durChapterTime - a.durChapterTime);
+    return sortBooksByCode(list, this.currentGroupEntity(), this.sortCode, this.sortOrder);
+  }
+
+  /** 当前分组实体（分组上设了 bookSort >= 0 时覆盖全局排序码） */
+  private currentGroupEntity(): BookGroup | null {
+    if (this.currentGroupId === 0) {
+      return null;
     }
-    return copy;
+    for (const group of this.groups) {
+      if (group.groupId === this.currentGroupId) {
+        return group;
+      }
+    }
+    return null;
   }
 
   private async loadGroups(): Promise<void> {
@@ -396,8 +413,10 @@ export struct BookshelfRouteScreen {
         onToggleLayout: () => {
           this.shelfLayout = this.shelfLayout === 0 ? 1 : 0;
         },
-        onPickSort: (mode: number) => {
-          this.shelfSort = mode;
+        onPickSort: (code: number) => {
+          // 旧 5 档每个档位方向固定；迁移后按档位给默认方向，方向仍可由书架排序面板单独改
+          this.sortCode = code;
+          this.sortOrder = shelfSortDefaultOrder(code);
           this.allBooks = this.sortBooks(this.allBooks);
           this.applyGroupFilter();
         },
