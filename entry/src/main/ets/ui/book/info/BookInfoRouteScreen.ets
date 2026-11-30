@@ -10,6 +10,12 @@ import {
 } from './BookInfoContract';
 import { BookInfoScreen } from './BookInfoScreen';
 import { BookInfoViewModel } from './BookInfoViewModel';
+import {
+  APP_EVENT_SOURCE_CHANGED,
+  AppEventBus,
+  AppEventPayload,
+  SourceChangedEvent
+} from '../../../utils/AppEventBus';
 
 /**
  * 书籍详情页宿主。上游：ui/book/info/BookInfoRouteScreen.kt（348 行）
@@ -48,6 +54,12 @@ export struct BookInfoDetailHost {
   /** ViewModel 状态变化的驱动计数 */
   @State version: number = 0;
   private vm: BookInfoViewModel = new BookInfoViewModel();
+  /**
+   * 换源事件的退订句柄（AppEventBus.subscribe 的返回值）。
+   * 初值给空函数，生命周期里可以无脑先退订再订阅；aboutToDisappear 不保证一定执行（进程被杀），
+   * 靠「先退订」保证不会残留登记导致一次换源重读两遍。
+   */
+  private offSourceChanged: () => void = () => {};
 
   onBack: () => void = () => {};
   onOpenReader: (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean) => void =
@@ -66,12 +78,41 @@ export struct BookInfoDetailHost {
     this.vm.onChanged = () => {
       this.version = this.version + 1;
     };
+    this.bindSourceChanged();
     this.initData();
   }
 
   aboutToDisappear(): void {
+    // 换源订阅只活在本页：离开就退订（幂等，重复调用无副作用）
+    this.offSourceChanged();
+    this.offSourceChanged = () => {};
     // 上游在 ON_RESUME 刷新书架态；鸿蒙侧在离开本页时统一通知一次
     this.onShelfChanged();
+  }
+
+  /**
+   * 本书换了书源（AppEventBus 的 SOURCE_CHANGED）之后重读本页。
+   *
+   * 只处理当前这本书：事件带 bookUrl，换的是别的书就不动。
+   * 本页自己发起的换源也会收到一次（上游 BookInfoViewModel.kt:1229 就是在本页投递这条事件）：
+   * 重新 initData 只重读库里的书 / 目录 / 书源，不打网络，重复执行是幂等的；
+   * 书架由书架页自己的订阅（'shelfRefreshTick' 通道）刷新，这里不重复通知。
+   */
+  private bindSourceChanged(): void {
+    this.offSourceChanged();
+    this.offSourceChanged = AppEventBus.subscribe(APP_EVENT_SOURCE_CHANGED,
+      (event: AppEventPayload): void => {
+        if (!(event instanceof SourceChangedEvent) || event.bookUrl !== this.bookUrl) {
+          return;
+        }
+        this.reloadAfterSourceChanged();
+      });
+  }
+
+  private reloadAfterSourceChanged(): void {
+    this.initData().catch((err: Error): void => {
+      Logger.error('BookInfoDetailHost reload after source changed failed: ' + err.message);
+    });
   }
 
   private async initData(): Promise<void> {

@@ -27,6 +27,10 @@ import { BookGroupRepository } from '../data/BookGroupRepository';
 import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
 // 同名不同类：data/ 下是「写路径 97 setter」，data/repository/ 下才是 implements ReadSettingsGateway 的读路径。
 import { ReadSettingsRepository as ReadSettingsGatewayRepository } from '../data/repository/ReadSettingsRepository';
+import { WebDavReadingProgressRepository } from '../data/repository/WebDavReadingProgressRepository';
+import { GetReadingProgressUseCase } from '../domain/usecase/GetReadingProgressUseCase';
+import { UploadReadingProgressUseCase } from '../domain/usecase/UploadReadingProgressUseCase';
+import { MangaReaderDataRepository } from '../data/repository/manga/MangaReaderDataRepository';
 import { ConfigPrefSettingsRepository, SettingsRepository } from '../data/SettingsRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
@@ -571,9 +575,18 @@ export class AppModule {
       AppModule.bookMigrationSupportInstance = new BookMigrationSupportImpl(AppModule.replaceRules);
       AppModule.readSettingsGatewayInstance =
         new ReadSettingsGatewayRepository(new ConfigPrefSettingsRepository(AppModule.settings));
+      // 进度同步：网关 → 两个用例 → 漫画数据仓储（顺序不能反，用例构造要网关）
+      AppModule.readingProgressGatewayInstance =
+        new WebDavReadingProgressRepository(AppModule.backupSettingsRepository);
+      AppModule.getReadingProgressUseCaseInstance = new GetReadingProgressUseCase(AppModule.readingProgressGateway);
+      AppModule.uploadReadingProgressUseCaseInstance = new UploadReadingProgressUseCase(AppModule.readingProgressGateway);
       AppModule.mangaReaderActionRepositoryInstance = new MangaReaderActionRepository(AppModule.context,
         AppModule.book, AppModule.bookSourceDao, AppModule.chapters, AppModule.otherSettingsRepository,
         AppModule.readSettingsGateway, AppModule.bookMigrationSupport);
+      AppModule.mangaReaderDataRepositoryInstance = new MangaReaderDataRepository(AppModule.context,
+        AppModule.book, AppModule.bookSourceDao, AppModule.chapters, AppModule.getReadingProgressUseCase,
+        AppModule.uploadReadingProgressUseCase, AppModule.backupSettingsRepository,
+        AppModule.readRecordRepository, AppModule.cacheBookDownload);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -693,10 +706,48 @@ export class AppModule {
   /** 阅读设置·读路径（data/repository/ReadSettingsRepository，implements ReadSettingsGateway）。 */
   private static readSettingsGatewayInstance: ReadSettingsGatewayRepository | null = null;
 
+  /** WebDAV 阅读进度网关（implements ReadingProgressGateway，进度同步）。 */
+  private static readingProgressGatewayInstance: WebDavReadingProgressRepository | null = null;
+
+  /** 读/上传阅读进度两个用例（薄编排，只转发网关）。 */
+  private static getReadingProgressUseCaseInstance: GetReadingProgressUseCase | null = null;
+  private static uploadReadingProgressUseCaseInstance: UploadReadingProgressUseCase | null = null;
+
+  /** 漫画阅读数据仓储（上游 MangaReaderDataRepository.kt）。 */
+  private static mangaReaderDataRepositoryInstance: MangaReaderDataRepository | null = null;
+
   /**
    * 阅读设置仓储·写路径（1:1 上游 ReadSettingsRepository 的 97 个 setter）。
    * 读路径（currentSettings / settings / update）不在本类，见 read-settings-repository-defaults。
    */
+  static get readingProgressGateway(): WebDavReadingProgressRepository {
+    if (AppModule.readingProgressGatewayInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readingProgressGatewayInstance;
+  }
+
+  static get getReadingProgressUseCase(): GetReadingProgressUseCase {
+    if (AppModule.getReadingProgressUseCaseInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.getReadingProgressUseCaseInstance;
+  }
+
+  static get uploadReadingProgressUseCase(): UploadReadingProgressUseCase {
+    if (AppModule.uploadReadingProgressUseCaseInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.uploadReadingProgressUseCaseInstance;
+  }
+
+  static get mangaReaderDataRepository(): MangaReaderDataRepository {
+    if (AppModule.mangaReaderDataRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.mangaReaderDataRepositoryInstance;
+  }
+
   /** 阅读设置·读路径网关（与 readSettingsRepository 的写路径是两个类，见文件头 import 注释）。 */
   static get readSettingsGateway(): ReadSettingsGatewayRepository {
     if (AppModule.readSettingsGatewayInstance === null) {

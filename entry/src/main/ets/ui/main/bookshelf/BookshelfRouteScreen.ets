@@ -4,6 +4,13 @@ import { BookGroup } from '../../../data/entities/BookGroup';
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfView } from '../../../view/BookshelfView';
 import { BookshelfManagePanel } from './BookshelfManagePanel';
+import { MainNavigator } from '../MainNavigator';
+import {
+  APP_EVENT_SOURCE_CHANGED,
+  AppEventBus,
+  AppEventPayload,
+  SourceChangedEvent
+} from '../../../utils/AppEventBus';
 
 /**
  * 底部面板：0 无 / 1 编辑书籍 / 2 新建分组。
@@ -47,6 +54,13 @@ export struct BookshelfRouteScreen {
   /** 别的页面改动了书架数据（详情页删书/改书、备份恢复、退出阅读）时递增 */
   @StorageLink('shelfRefreshTick') @Watch('onShelfRefreshRequested') shelfRefreshTick: number = 0;
   private editTarget: Book = new Book();
+  /**
+   * 换源事件的退订句柄（AppEventBus.subscribe 的返回值）。
+   * 初值给空函数：aboutToAppear / aboutToDisappear 都能无脑调用，不需要判空。
+   * ArkTS 页面生命周期里 aboutToDisappear 不保证一定执行（进程被杀就不会跑），
+   * 所以订阅前先退订一次，残留登记不会让一次换源触发两次 reload。
+   */
+  private offSourceChanged: () => void = () => {};
 
   onOpenInfo: (book: Book) => void = () => {};
   onOpenShelfSearch: () => void = () => {};
@@ -63,7 +77,37 @@ export struct BookshelfRouteScreen {
   onOpenBookshelfManage: (groupId: number) => void = () => {};
 
   aboutToAppear(): void {
+    this.bindSourceChanged();
     this.reload();
+  }
+
+  aboutToDisappear(): void {
+    // 换源订阅只活在本页：离开就退订。退订函数幂等（AppEventBus 按登记对象身份移除），重复调用无副作用
+    this.offSourceChanged();
+    this.offSourceChanged = () => {};
+  }
+
+  /**
+   * 换源（AppEventBus 的 SOURCE_CHANGED，投递点 data/repository/manga/MangaReaderActionRepository.changeSource
+   * 与 ui/book/info/BookInfoViewModel 的换源分支）之后重读书架。
+   *
+   * 复用既有通道，不新增第二套刷新机制：这里只往 'shelfRefreshTick' 加一拍，真正的重读仍由
+   * @StorageLink('shelfRefreshTick') @Watch('onShelfRefreshRequested') -> reload() 完成
+   * （与备份恢复、详情页改书、退出阅读走同一条路）。
+   *
+   * 订阅前先退订旧句柄：上一轮如果没走 aboutToDisappear（进程被杀 / 页面重建），
+   * 残留登记会让同一次换源跑两遍 reload。
+   */
+  private bindSourceChanged(): void {
+    this.offSourceChanged();
+    this.offSourceChanged = AppEventBus.subscribe(APP_EVENT_SOURCE_CHANGED,
+      (event: AppEventPayload): void => {
+        if (!(event instanceof SourceChangedEvent)) {
+          return;
+        }
+        // 书架关心「有书换了源」这件事本身，不看是哪一本：整表重读一次最省事也最不容易漏
+        MainNavigator.requestShelfRefresh();
+      });
   }
 
   onShelfRefreshRequested(): void {
