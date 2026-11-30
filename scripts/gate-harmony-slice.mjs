@@ -40,7 +40,11 @@
  * 不写仓库内文件：本次报告、case.ts --report、adapt 产物全部落在 os.tmpdir() 下的临时目录，
  * 运行结束即删除（case.ts 自身 stages 的 out/ 由 case.json 决定，属工具既有产物，非本脚本写入）。
  *
- * 退出码：0 = 全部 case 通过；1 = 有 case 不过；2 = 参数 / 前置错误。
+ * 退出码：0 = 全部 case 通过；1 = 有 case 不过（含「选中 0 个 case」）；2 = 参数 / 前置错误。
+ *
+ * 空集判红（fail-closed）：选中 0 个 case 时门禁一条都没验，默认 exit 1 并写「选中 0 个 case，这不是通过」；
+ * 只有显式 --allow-empty 才 rc=0，且报告 notes 写「空选择（已显式放行）」。
+ * --changed 的选中数等于切片池总数时按「全池重跑」记账（scope.mode=changed-all），不许写成「只跑变更」。
  */
 
 import { createHash } from 'node:crypto'
@@ -152,8 +156,9 @@ const USAGE = [
   '                                            [--timeout <ms>] [--help]',
   '',
   '  --case <id>    只查一个 case（目录名，如 regex-cast-store）；缺省按改动/全量选择',
-  '  --changed      只跑 select-tests.mjs 选中的 case（变更文件 + 直接依赖）；选中为空 → 打印',
-  '                 「本次变更无受影响切片」并 exit 0',
+  '  --changed      只跑 select-tests.mjs 选中的 case（变更文件 + 直接依赖）；选中 0 个默认判红',
+  '                 （exit 1，文案「选中 0 个 case，这不是通过」）；选中全部切片记「全池重跑」',
+  '  --allow-empty  显式放行「选中 0 个 case」：rc=0，报告写「空选择（已显式放行）」',
   '  --base <ref>   --changed 的对比基线（默认读 UPSTREAM.lock 的 commit，比上游 Android 仓；',
   '                 给本仓 ref 时比本仓历史）',
   '  --rerun-failed 只重跑上一次报告里 FAIL / 非 optional SKIP 的 case（无报告则退化全量）',
@@ -189,6 +194,7 @@ function parseArgs(argv) {
     stageTimeoutMs: DEFAULT_STAGE_TIMEOUT_MS,
     help: false,
     changed: false,
+    allowEmpty: false,
     base: null,
     files: null,
     rerunFailed: false,
@@ -208,6 +214,10 @@ function parseArgs(argv) {
     }
     if (arg === '--changed') {
       options.changed = true
+      continue
+    }
+    if (arg === '--allow-empty') {
+      options.allowEmpty = true
       continue
     }
     if (arg === '--rerun-failed') {
@@ -570,6 +580,23 @@ function renderHuman(report) {
   return lines.join('\n')
 }
 
+// 空集报告的人类可读形态：必须一眼看出「这不是通过」，不能只说「无受影响切片」。
+function renderEmptyHuman(report, allowed) {
+  const lines = []
+  lines.push('gate-harmony-slice')
+  lines.push('  仓库: ' + report.repo)
+  lines.push('  refs: ' + report.refs)
+  lines.push('  范围: ' + report.scope.mode + '（' + report.scope.reason + '）共 0 个 case')
+  for (const note of report.notes) lines.push('  注意: ' + note)
+  lines.push(
+    allowed
+      ? '结果: PASS（空选择，已显式放行；本次未验证任何 case，不构成行为证据）'
+      : '结果: FAIL（选中 0 个 case，这不是通过）',
+  )
+  if (!allowed) lines.push('  处理：检查选择集（--changed 的 --base/--files、cases 目录）确认为什么选不中；确需放行再加 --allow-empty。')
+  return lines.join('\n')
+}
+
 // ---- 增量执行：选择器 / 上次报告 / 结果缓存 ---------------------------------
 function sha256Text(text) {
   return createHash('sha256').update(text).digest('hex')
@@ -841,23 +868,11 @@ function main() {
         : 'select-tests --files ' + options.files) +
       '：changed=' + (Array.isArray(selector.data.changed) ? selector.data.changed.length : 0) + ' files' +
       '，cases=' + wanted.size + '，reach=' + String(selector.data.reach) + '，device=' + String(selector.data.device)
-    if (selected.length === 0) {
-      const emptyReport = {
-        schemaVersion: 1,
-        gate: 'harmony-slice',
-        repo: REPO_ROOT,
-        refs: refsDir,
-        scope: { mode, reason, total: 0, selected: [] },
-        pass: true,
-        counts: { ran: 0, pass: 0, fail: 0, skippedCached: 0, skippedNotSelected: 0, failedRetry: 0 },
-        notes: [...notes, '本次变更无受影响切片'],
-        cases: [],
-        durationMs: Date.now() - startedAt,
-      }
-      if (options.report !== null) writeReport(options.report, emptyReport)
-      if (options.json) console.log(JSON.stringify(emptyReport, null, 2))
-      else console.log('本次变更无受影响切片（0 个 case；reach=' + String(selector.data.reach) + '，device=' + String(selector.data.device) + '）\n  ' + reason)
-      return EXIT_OK
+    // 选中数 = 切片池总数时，本次实际是全池重跑；报告不许让人读成「只跑变更」。
+    if (selected.length > 0 && selected.length === sliceItems.length) {
+      mode = 'changed-all'
+      reason += '；选中 ' + selected.length + '/' + sliceItems.length + ' 条切片 = 全部切片，本次是全池重跑'
+      notes.push('--changed 命中全部切片（' + selected.length + '/' + sliceItems.length + '）：全池重跑，不是只跑变更')
     }
   } else if (options.rerunFailed) {
     const last = readLastReport(options)
@@ -885,6 +900,37 @@ function main() {
     reason = selection.reason
     if (mode === 'all' && process.env.HARMONY_SLICE_ALL !== '1') notes.push(reason)
     for (const entry of selection.excluded) notes.push('排除非切片 ' + entry.id + '：' + entry.reason)
+  }
+
+  // 空集不是通过（fail-closed）：0 个 case 时门禁什么都没验，默认判红，只有显式 --allow-empty 才放行。
+  // 这道闸放在所有选择分支之后：--changed / --rerun-failed / 全量 选空走同一条口径。
+  if (selected.length === 0) {
+    const allowed = options.allowEmpty
+    const emptyNotes = [...notes]
+    emptyNotes.push(
+      allowed
+        ? '空选择（已显式放行）：本次未验证任何 case，不构成行为证据'
+        : '选中 0 个 case，这不是通过：未验证任何 case（确需放行请显式 --allow-empty）',
+    )
+    if (mode === 'rerun-failed-empty') {
+      emptyNotes.push('--rerun-failed 的上次报告没有 FAIL/SKIP（无红项可重跑）；要 rc=0 请显式 --allow-empty')
+    }
+    const emptyReport = {
+      schemaVersion: 1,
+      gate: 'harmony-slice',
+      repo: REPO_ROOT,
+      refs: refsDir,
+      scope: { mode, reason, total: 0, selected: [] },
+      pass: allowed,
+      counts: { ran: 0, pass: 0, fail: 0, skippedCached: 0, skippedNotSelected: sliceItems.length, failedRetry: 0 },
+      notes: emptyNotes,
+      cases: [],
+      durationMs: Date.now() - startedAt,
+    }
+    if (options.report !== null) writeReport(options.report, emptyReport)
+    if (options.json) console.log(JSON.stringify(emptyReport, null, 2))
+    else console.log(renderEmptyHuman(emptyReport, allowed))
+    return allowed ? EXIT_OK : EXIT_FAIL
   }
 
   const cacheDir = options.cacheDir === null ? DEFAULT_CACHE_DIR : options.cacheDir
