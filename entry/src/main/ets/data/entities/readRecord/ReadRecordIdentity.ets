@@ -13,6 +13,11 @@ export class ReadRecordIdentity {
     return ReadRecordIdentity.normalize(value);
   }
 
+  /** 上游 key(bookName, author)：跨恢复/合并流程复用的稳定身份键（\u0000 分隔，两端先规范化） */
+  static key(bookName: string, author: string): string {
+    return ReadRecordIdentity.bookName(bookName) + '\u0000' + ReadRecordIdentity.author(author);
+  }
+
   private static normalize(value: string): string {
     const out: string[] = [];
     let pendingSpace = false;

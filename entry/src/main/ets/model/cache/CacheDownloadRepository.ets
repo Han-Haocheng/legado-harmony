@@ -113,8 +113,9 @@ export interface ContentDownloadPort {
  */
 export class CacheDownloadRepository {
   private readonly bookChapterDao: BookChapterDao;
-  private readonly bookCache: BookCachePort;
-  private readonly contentDownload: ContentDownloadPort;
+  /** null = 端口未装配（见构造函数注释与 requireCachePort/requireContentPort） */
+  private readonly bookCache: BookCachePort | null;
+  private readonly contentDownload: ContentDownloadPort | null;
 
   /**
    * 端口是可选的：产品树目前还没有这两个端口的实现，AppModule 只装配 DAO（见 init）。
@@ -138,17 +139,21 @@ export class CacheDownloadRepository {
    * 强行要求实现就只能造假替身（本仓 3c/3d 明令禁止）。
    */
   private requireCachePort(): BookCachePort {
-    if (this.bookCache === null) {
+    // 先落到局部常量再判空：ArkTS 不对 this.xxx 的只读字段做窄化，
+    // 直接 return this.bookCache 会报「BookCachePort | null 不可赋给 BookCachePort」。
+    const port: BookCachePort | null = this.bookCache;
+    if (port === null) {
       throw new Error('BookCachePort 未装配：help/book/BookHelp.ets 的图片缓存批次尚未转写');
     }
-    return this.bookCache;
+    return port;
   }
 
   private requireContentPort(): ContentDownloadPort {
-    if (this.contentDownload === null) {
+    const port: ContentDownloadPort | null = this.contentDownload;
+    if (port === null) {
       throw new Error('ContentDownloadPort 未装配：model/webBook/WebBook.ets 尚未转写');
     }
-    return this.contentDownload;
+    return port;
   }
 
   /** 上游 hasImageContent：explicitDownload 决定走「显式图片下载」还是「普通图片内容」判定 */
