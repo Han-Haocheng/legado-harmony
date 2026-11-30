@@ -1,9 +1,11 @@
 name: pr-checks
 
-# 远程只做「不需要鸿蒙工具链」的便宜检查。
-# 为什么不能更多：GitHub 托管 runner 装不了 DevEco SDK / hvigor，
-# l0/l2 与 apk2hap case（kotlinc + javac）都跑不起来。
-# 编译与门禁仍在本机跑，并由 scripts/report-pr-evidence.sh 贴成 PR 证据评论（见 CONTRIBUTING.md）。
+# 远程分两层：
+#   1) cheap-checks —— 不需要编译器的便宜检查（JSON/YAML/Shell/Node 语法、case 完整性、PR 正文）。
+#   2) slice-subset —— 3 条代表切片的 apk2hap 门禁子集（JDK + kotlinc + Node 可装在 ubuntu-latest）：
+#      refs 随仓入库、上游按 UPSTREAM.lock 的 commit 现 clone、CLI 按 APK2HAP_SHA 现构建；判据 fail-closed。
+# 仍然上不了云：DevEco SDK / hvigor 缺席 → l0、l2（reach）、l3（设备点检）必须本机跑，
+# 再用 scripts/report-pr-evidence.sh 贴成 PR 证据评论（见 CONTRIBUTING §6）。
 on:
   pull_request:
   push:
@@ -160,3 +162,113 @@ jobs:
             exit 1
           fi
           echo "PR 正文检查通过"
+
+  # 切片门禁子集：3 条代表 case 走完整 jvm 链路（prepare → golden → replay → fidelity → adapt）。
+  # 为什么能跑：这条链路只要 JDK + kotlinc + Node，不需要 DevEco SDK / hvigor。
+  # 为什么可信：refs/ 随仓入库（闭包与 golden 的输入），上游按 UPSTREAM.lock 的 commit 现 clone，
+  #             apk2hap CLI 按 APK2HAP_SHA 现构建 —— 全部可对提交，不依赖作者机器。
+  # 判据：scripts/ci-slice-subset.sh 内写死 fail-closed（SKIP 与 FAIL 同罪，ran=0 不算过）。
+  slice-subset:
+    name: slice-subset（3 条代表切片 · fail-closed）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KOTLIN_VERSION: '2.4.21'
+      APK2HAP_REPO: 'https://github.com/Han-Haocheng/apk2hap-cli'
+      APK2HAP_SHA: '1ebd54eb350d13e0739225c221fdc3453402f55e'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Kotlin 编译器（gen-golden 用）
+        run: |
+          set -euo pipefail
+          url="https://github.com/JetBrains/kotlin/releases/download/v${KOTLIN_VERSION}/kotlin-compiler-${KOTLIN_VERSION}.zip"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/kotlin.zip" "$url"
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          # gen-golden 有一处按 /usr/bin/kotlinc 探测：补软链，避免只靠 PATH 时行为不一致
+          sudo ln -sf "$RUNNER_TEMP/kotlinc/bin/kotlinc" /usr/bin/kotlinc
+          kotlinc -version
+
+      - name: 按 UPSTREAM.lock clone 上游（只取 pin 的 commit）
+        run: |
+          set -euo pipefail
+          repo=$(sed -n 's/^repo:[[:space:]]*//p' UPSTREAM.lock | head -1)
+          commit=$(sed -n 's/^commit:[[:space:]]*//p' UPSTREAM.lock | head -1)
+          [ -n "$repo" ] || { echo "::error::UPSTREAM.lock 缺 repo"; exit 1; }
+          [ -n "$commit" ] || { echo "::error::UPSTREAM.lock 缺 commit"; exit 1; }
+          root="$RUNNER_TEMP/upstream"
+          git init -q "$root"
+          git -C "$root" remote add origin "$repo"
+          git -C "$root" fetch -q --depth 1 origin "$commit"
+          git -C "$root" checkout -q FETCH_HEAD
+          echo "APK2HAP_UPSTREAM_ROOT=$root" >> "$GITHUB_ENV"
+          echo "upstream: $repo @ $(git -C \"$root\" rev-parse HEAD)"
+
+      - name: 构建 apk2hap CLI（源 = APK2HAP_SHA）
+        run: |
+          set -euo pipefail
+          cli="$RUNNER_TEMP/apk2hap-cli"
+          git clone -q "$APK2HAP_REPO" "$cli"
+          git -C "$cli" checkout -q "$APK2HAP_SHA"
+          npm --prefix "$cli" ci --no-audit --no-fund
+          npm --prefix "$cli" run build:dist
+          test -f "$cli/dist/bin/apk2hap.mjs"
+          echo "APK2HAP_BIN=$cli/dist/bin/apk2hap.mjs" >> "$GITHUB_ENV"
+          # case.json 的 stage 用裸命令 apk2hap 起子进程（上游现象 #38），PATH 必须带上
+          # dist/bin 里只有 apk2hap.mjs，没有同名可执行入口；落一个包装器，让裸命令 apk2hap 可解析
+          printf '#!/bin/sh\nexec node "%s" "$@"\n' "$cli/dist/bin/apk2hap.mjs" > "$cli/dist/bin/apk2hap"
+          chmod +x "$cli/dist/bin/apk2hap" "$cli/dist/bin/apk2hap.mjs"
+          echo "$cli/dist/bin" >> "$GITHUB_PATH"
+
+      - name: 工具自检
+        run: apk2hap --version
+
+      # case.json 的 upstream.paths 写死作者机器绝对路径（上游 apk2hap-cli #28 / 本仓在办同类现象）：
+      # 三条代表 case 在 CI 上会因「上游源码缺失」把 prepare/golden/replay/... 全部判 SKIP → case 退出码 3 → 门禁红。
+      # 最小改动：把 pin 的上游 clone 软链到那个前缀，不改仓内 cases/ 数据。
+      - name: 让 case.json 里写死的上游路径可解析（临时软链）
+        run: |
+          set -euo pipefail
+          hard='/mnt/d/Project/legado-with-MD3'
+          root="${APK2HAP_UPSTREAM_ROOT:?缺少 APK2HAP_UPSTREAM_ROOT（上游 clone 步骤没跑成功）}"
+          if [ ! -e "$hard" ]; then
+            sudo mkdir -p "$(dirname "$hard")"
+            sudo ln -sfn "$root" "$hard"
+            echo "已软链：$hard -> $root"
+          else
+            echo "已存在：$hard（跳过软链）"
+          fi
+          miss=0
+          for f in \
+            app/src/main/java/io/legado/app/data/repository/AiChatRepository.kt \
+            app/src/main/java/io/legado/app/model/cache/CacheDownloadRepository.kt \
+            app/src/main/java/io/legado/app/data/repository/BookSourceRepository.kt; do
+            if [ ! -f "$hard/$f" ]; then
+              echo "::error::软链后仍缺上游入口：$hard/$f"
+              miss=$((miss+1))
+            fi
+          done
+          [ "$miss" -eq 0 ] || exit 1
+          echo "上游入口 3/3 可解析（软链前缀：$hard）"
+      - name: 切片门禁子集（fail-closed）
+        run: bash scripts/ci-slice-subset.sh --refs "$PWD/refs"
+
+      - name: 上传报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-slice-reports
+          path: .tmp-work/reports/ci-slice
+          if-no-files-found: warn

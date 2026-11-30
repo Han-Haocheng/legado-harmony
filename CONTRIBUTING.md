@@ -97,10 +97,14 @@ issue 会在合并瞬间被关掉而实际没做完。二选一，不要两行�
 
 ## 6. 验证：远程 CI + 本地证据评论（两层）
 
-### 6.1 远程 CI：`.github/workflows/pr-checks.yml`（能跑什么、为什么只有这些）
+### 6.1 远程 CI：`.github/workflows/pr-checks.yml`（分两层：便宜检查 + 切片子集）
 
-托管 runner 装不了 DevEco SDK / hvigor，`l0`/`l2` 与 `apk2hap case`（kotlinc + javac）都跑不起来，
-所以远程**只做不需要鸿蒙工具链的便宜检查**（`ubuntu-latest`，触发 `pull_request` 与 `push(main)`）：
+远程分两层，分级细则见 [`docs/ci-tiering.md`](docs/ci-tiering.md)：
+
+- **`cheap-checks`**：不需要任何编译器的便宜检查（下表）。
+- **`slice-subset`**：3 条代表切片的 apk2hap 门禁子集。`ubuntu-latest` 装 JDK 17 + kotlinc 2.4.21 + Node 22；
+  `refs/` 随仓入库，上游按 `UPSTREAM.lock` 的 commit 现 clone，CLI 按 workflow 里的 `APK2HAP_SHA` 现构建；
+  跑 `bash scripts/ci-slice-subset.sh`，判据 fail-closed（gate rc=0 且 `pass=true`、`counts.fail=0`、`counts.skip=0`、`counts.ran>=1`）。
 
 | 检查 | 命令实质 | 失败含义 |
 |---|---|---|
@@ -111,9 +115,12 @@ issue 会在合并瞬间被关掉而实际没做完。二选一，不要两行�
 | Node 语法 | `node --check` 遍历 `*.mjs`/`*.cjs` | 脚本语法错 |
 | case 目录完整性 | `case.json`+`golden.json` 存在、`id`==目录名、非 runner case 的 `stages` 非空、有 `src/` 就必须有 `prepare.mjs` | 语料目录残缺 |
 | PR 正文 | 含 `Fixes/Refs #N` 且保留「未验证项」一节 | 正文不合格 |
+| 切片门禁子集 | `scripts/ci-slice-subset.sh`（3 条 case 的 prepare→golden→replay→fidelity→adapt） | 这 3 条切片的 golden/fidelity 不再等价 |
 
-已知边界：这些检查**不能**代替 `arktsErrors=0`、`verify-fidelity`、切片 golden 或真机点检。
+已知边界：`cheap-checks` 与 `slice-subset` 都**不能**代替 `arktsErrors=0`、全量 `verify-fidelity`（55 条池）或真机点检；
+`slice-subset` 只覆盖 3 条代表 case，**通过 ≠ 全量等价**。l0/l2/l3 仍在本机跑（§6.2）。
 CI 绿 ≠ 等价性达标；等价性只认 golden + `verify-fidelity`（`AGENTS.md` §4.1）。
+
 
 ### 6.2 本地门禁 → 贴回 PR（合并前置）
 
