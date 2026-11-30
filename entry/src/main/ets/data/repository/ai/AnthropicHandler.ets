@@ -12,8 +12,10 @@
  */
 import {
   AiAvailableModel, AiGenerateRequest, AiGenerateResponse, AiMessage, AiProviderConfig, AiProtocol,
-  AiStreamEvent, AiToolDefinition
+  AiToolDefinition
 } from '../../../domain/model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning, AiStreamEventToolCallDelta } from '../../../domain/gateway/AiTextGateway';
+
 import { AiProtocolHandler } from './AiProtocolHandler';
 import { AiHttpResult, defaultProtocolHeaders, ensureSuccess, getJson, joinUrl, parseModelsResponse,
   postJson } from './AiHandlerBase';
@@ -241,7 +243,7 @@ export class AnthropicHandler implements AiProtocolHandler {
     if (type === 'content_block_start') {
       const block: Record<string, Object> | null = jsonObject(root, 'content_block');
       if (block !== null && jsonString(block, 'type') === 'tool_use') {
-        emitEvent(AiStreamEvent.toolCallDelta(jsonString(block, 'id'),
+        emitEvent(new AiStreamEventToolCallDelta(jsonString(block, 'id'),
           jsonNumberValue(root, 'index'), jsonString(block, 'name'), '', 'tool_use'));
       }
       return;
@@ -257,21 +259,21 @@ export class AnthropicHandler implements AiProtocolHandler {
     if (deltaType === 'text_delta') {
       const text: string | null = jsonString(delta, 'text');
       if (text !== null && text.length > 0) {
-        emitEvent(AiStreamEvent.content(text));
+        emitEvent(new AiStreamEventContent(text));
       }
       return;
     }
     if (deltaType === 'thinking_delta') {
       const thinking: string | null = jsonString(delta, 'thinking');
       if (thinking !== null && thinking.length > 0) {
-        emitEvent(AiStreamEvent.reasoning(thinking));
+        emitEvent(new AiStreamEventReasoning(thinking));
       }
       return;
     }
     if (deltaType === 'input_json_delta') {
       const partial: string | null = jsonString(delta, 'partial_json');
       if (partial !== null && partial.length > 0) {
-        emitEvent(AiStreamEvent.toolCallDelta(null, jsonNumberValue(root, 'index'), null,
+        emitEvent(new AiStreamEventToolCallDelta(null, jsonNumberValue(root, 'index'), null,
           partial, 'tool_use'));
       }
     }

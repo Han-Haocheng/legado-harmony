@@ -8,12 +8,8 @@ import {
   AiGenerateResponse,
   AiProtocol,
   AiProviderConfig,
-  AiStreamEvent as ModelStreamEvent
 } from '../../domain/model/AiModels';
-import {
-  AiStreamEvent as GatewayStreamEvent, AiStreamEventContent, AiStreamEventReasoning,
-  AiStreamEventToolCallDelta, AiStreamListener, AiTextGateway
-} from '../../domain/gateway/AiTextGateway';
+import { AiStreamEvent, AiStreamListener, AiTextGateway } from '../../domain/gateway/AiTextGateway';
 
 /**
  * AI 文本生成仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiTextRepositoryImpl.kt`（50 行）。
@@ -46,9 +42,8 @@ export class AiTextRepositoryImpl implements AiTextGateway {
   async generateStream(request: AiGenerateRequest, listener: AiStreamListener): Promise<void> {
     AiTextRepositoryImpl.assertTextModel(request);
     await this.registry.handlerFor(request.model.provider.protocol)
-      .stream(request, (event: ModelStreamEvent): void => {
-        // 两套同名事件：domain/model 是 handler 的生产类型，domain/gateway 是网关的消费类型
-        listener.onEvent(AiTextRepositoryImpl.toGatewayEvent(event));
+      .stream(request, (event: AiStreamEvent): void => {
+        listener.onEvent(event);
       });
     listener.onComplete();
   }

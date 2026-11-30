@@ -14,8 +14,10 @@
  */
 import {
   AiAvailableModel, AiGenerateRequest, AiGenerateResponse, AiMessage, AiProviderConfig, AiProtocol,
-  AiStreamEvent, AiToolDefinition
+  AiToolDefinition
 } from '../../../domain/model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning, AiStreamEventToolCallDelta } from '../../../domain/gateway/AiTextGateway';
+
 import { AiProtocolHandler } from './AiProtocolHandler';
 import { AiHttpResult, defaultProtocolHeaders, ensureSuccess, getJson, joinUrl,
   parseModelsResponse, postJson } from './AiHandlerBase';
@@ -255,14 +257,14 @@ export class OpenAiChatHandler implements AiProtocolHandler {
     }
     const content: string | null = jsonString(delta, 'content');
     if (content !== null && content.length > 0) {
-      emitEvent(AiStreamEvent.content(content));
+      emitEvent(new AiStreamEventContent(content));
     }
     let reasoning: string | null = jsonString(delta, 'reasoning_content');
     if (reasoning === null) {
       reasoning = jsonString(delta, 'reasoning');
     }
     if (reasoning !== null && reasoning.length > 0) {
-      emitEvent(AiStreamEvent.reasoning(reasoning));
+      emitEvent(new AiStreamEventReasoning(reasoning));
     }
     const toolCalls: Object[] | null = jsonArray(delta, 'tool_calls');
     if (toolCalls === null) {
@@ -279,7 +281,7 @@ export class OpenAiChatHandler implements AiProtocolHandler {
       const functionObject: Record<string, Object> | null = jsonObject(call, 'function');
       const name: string | null = jsonString(functionObject, 'name');
       const argumentsDelta: string | null = jsonString(functionObject, 'arguments');
-      emitEvent(AiStreamEvent.toolCallDelta(id, Number.isNaN(index) ? 0 : index, name,
+      emitEvent(new AiStreamEventToolCallDelta(id, Number.isNaN(index) ? 0 : index, name,
         argumentsDelta, 'tool_call'));
     }
   }

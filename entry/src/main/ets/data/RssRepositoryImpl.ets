@@ -3,6 +3,7 @@ import { RssRepository } from './repository/RssRepository';
 import { RssSourceDao } from './dao/RssSourceDao';
 import { RssArticleDao } from './dao/RssArticleDao';
 import { CacheDao } from './dao/CacheDao';
+import { AppDatabase } from './AppDatabase';
 
 /**
  * RssRepository 的存储实现 —— 上游 data/repository/RssRepository.kt 的 26 个方法逐个对应。
@@ -16,7 +17,8 @@ import { CacheDao } from './dao/CacheDao';
  *   2) 上游 delete 委托 SourceHelp.deleteRssSources（appDb.runInTransaction 包住 rssSourceDao.delete +
  *      rssArticleDao.delete + cacheDao.deleteSourceVariables，末尾 AppCacheManager.clearSourceVariables()）。
  *      本端 SourceHelp 尚未接入，故把这三步**内联**在本类私有方法里（顺序一致），并补注入两个 DAO；
- *      RDB 没有可用的跨 DAO 事务入口，逐条执行 —— 中途失败会留下部分删除（已知偏差，登记在案）。
+ *      跨 DAO 事务入口本端已有（AppDatabase.withTransaction，按源一个事务）：改前「逐条执行、
+ *      中途失败留下部分删除」的偏差已消除，见 deleteOneByKey。
  *      末尾的 clearSourceVariables 是全量清空（本端 help/http/MemoryCache.ets 只有 clear()，语义是全清，
  *      范围大于上游的「源变量」），故不调用。
  *   3) 上游 minOrder / maxOrder 是 Room 的 `select min/max(customOrder)` 聚合查询（表空时为 null）；
@@ -103,22 +105,26 @@ export class RssRepositoryImpl implements RssRepository {
     const minOrder: number = await this.getMinOrder();
     const base: number = minOrder - 1;
     const sorted: RssSource[] = this.sortedByCustomOrder(sources);
-    for (let i: number = 0; i < sorted.length; i++) {
-      const source: RssSource = sorted[i];
-      source.customOrder = base - i;
-      await this.rssSourceDao.update(source);
-    }
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < sorted.length; i++) {
+        const source: RssSource = sorted[i];
+        source.customOrder = base - i;
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async bottomSources(sources: RssSource[]): Promise<void> {
     const maxOrder: number = await this.getMaxOrder();
     const base: number = maxOrder + 1;
     const sorted: RssSource[] = this.sortedByCustomOrder(sources);
-    for (let i: number = 0; i < sorted.length; i++) {
-      const source: RssSource = sorted[i];
-      source.customOrder = base + i;
-      await this.rssSourceDao.update(source);
-    }
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < sorted.length; i++) {
+        const source: RssSource = sorted[i];
+        source.customOrder = base + i;
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async disableSource(source: RssSource): Promise<void> {
@@ -144,20 +150,26 @@ export class RssRepositoryImpl implements RssRepository {
   }
 
   async saveOrder(sources: RssSource[]): Promise<void> {
-    for (let i: number = 0; i < sources.length; i++) {
-      const source: RssSource = sources[i];
-      source.customOrder = i + 1;
-      await this.rssSourceDao.update(source);
-    }
+    // 多行重排包成一个事务：中途失败会留下「一半新序号、一半旧序号」，排序面板出现断号/重号
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < sources.length; i++) {
+        const source: RssSource = sources[i];
+        source.customOrder = i + 1;
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async normalizeOrder(): Promise<void> {
     const all: RssSource[] = await this.rssSourceDao.flowAll();
-    for (let i: number = 0; i < all.length; i++) {
-      const source: RssSource = all[i];
-      source.customOrder = i + 1;
-      await this.rssSourceDao.update(source);
-    }
+    // 多行重排包成一个事务：中途失败会留下「一半新序号、一半旧序号」，排序面板出现断号/重号
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < all.length; i++) {
+        const source: RssSource = all[i];
+        source.customOrder = i + 1;
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async setEnabled(ids: string[], enabled: boolean): Promise<void> {
@@ -165,11 +177,14 @@ export class RssRepositoryImpl implements RssRepository {
       return;
     }
     const rows: RssSource[] = await this.rssSourceDao.getRssSources(ids);
-    for (let i: number = 0; i < rows.length; i++) {
-      const source: RssSource = rows[i];
-      source.enabled = enabled;
-      await this.rssSourceDao.update(source);
-    }
+    // 批量启停包成一个事务：中途失败会留下「部分已停用」，面板开关与实际状态不一致
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < rows.length; i++) {
+        const source: RssSource = rows[i];
+        source.enabled = enabled;
+        await this.rssSourceDao.update(source);
+      }
+    });
   }
 
   async addGroup(ids: string[], group: string): Promise<void> {
@@ -262,9 +277,13 @@ export class RssRepositoryImpl implements RssRepository {
     }
     // 上游：if (allSources.isNotEmpty()) dao.update(*allSources.values.toTypedArray())
     const values: RssSource[] = Array.from(allSources.values());
-    for (let i: number = 0; i < values.length; i++) {
-      await this.rssSourceDao.update(values[i]);
-    }
+    // 删分组 = 只改源的 sourceGroup 串（本端无 rss_groups 表）：包成一个事务，
+    // 中途失败不会留下「一半源已摘掉该分组、一半还挂着」的幽灵分组
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (let i: number = 0; i < values.length; i++) {
+        await this.rssSourceDao.update(values[i]);
+      }
+    });
   }
 
   async getMinOrder(): Promise<number> {
@@ -299,12 +318,17 @@ export class RssRepositoryImpl implements RssRepository {
 
   /**
    * 上游 SourceHelp.deleteRssSourceInternal(key)：删源 + 删该源的文章 + 删该源的变量缓存。
-   * 上游用 appDb.runInTransaction 包住；本端 RDB 无跨 DAO 事务入口，逐条执行（见类注释 2）。
+   * 上游用 appDb.runInTransaction 包住；本端同样包成**按源一个事务**（AppDatabase.withTransaction）。
+   *
+   * 为什么按源而不是按批：上游就是每个 key 一个事务；批内某个源失败时，已删的源保持已删、
+   * 失败的源整源回滚，不会留下「源没了、文章还在」或「源还在、文章没了」的半删除。
    */
   private async deleteOneByKey(sourceUrl: string): Promise<void> {
-    await this.rssSourceDao.deleteByUrl(sourceUrl);
-    await this.rssArticleDao.delete(sourceUrl);
-    await this.cacheDao.deleteSourceVariables(sourceUrl);
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      await this.rssSourceDao.deleteByUrl(sourceUrl);
+      await this.rssArticleDao.delete(sourceUrl);
+      await this.cacheDao.deleteSourceVariables(sourceUrl);
+    });
   }
 
   /** 上游 `sources.sortedBy { it.customOrder }`（稳定排序；JS 的 Array#sort 自 ES2019 起也是稳定的） */

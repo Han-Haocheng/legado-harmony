@@ -13,8 +13,10 @@
  */
 import {
   AiAvailableModel, AiGenerateRequest, AiGenerateResponse, AiMessage, AiProviderConfig, AiProtocol,
-  AiStreamEvent, AiToolDefinition
+  AiToolDefinition
 } from '../../../domain/model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning, AiStreamEventToolCallDelta } from '../../../domain/gateway/AiTextGateway';
+
 import { AiProtocolHandler } from './AiProtocolHandler';
 import { AiHttpResult, defaultProtocolHeaders, ensureSuccess, getJson, joinUrl, parseModelsResponse,
   postJson } from './AiHandlerBase';
@@ -228,7 +230,7 @@ export class OpenAiResponsesHandler implements AiProtocolHandler {
     if (type === 'response.output_text.delta') {
       const delta: string | null = jsonString(root, 'delta');
       if (delta !== null && delta.length > 0) {
-        emitEvent(AiStreamEvent.content(delta));
+        emitEvent(new AiStreamEventContent(delta));
       }
       return;
     }
@@ -236,7 +238,7 @@ export class OpenAiResponsesHandler implements AiProtocolHandler {
       || type === 'response.reasoning_text.delta') {
       const delta: string | null = jsonString(root, 'delta');
       if (delta !== null && delta.length > 0) {
-        emitEvent(AiStreamEvent.reasoning(delta));
+        emitEvent(new AiStreamEventReasoning(delta));
       }
       return;
     }
@@ -247,7 +249,7 @@ export class OpenAiResponsesHandler implements AiProtocolHandler {
       }
       const itemType: string | null = jsonString(item, 'type');
       if (itemType === 'function_call') {
-        emitEvent(AiStreamEvent.toolCallDelta(jsonString(item, 'call_id'),
+        emitEvent(new AiStreamEventToolCallDelta(jsonString(item, 'call_id'),
           jsonNumberAsInt(root, 'output_index'), jsonString(item, 'name'), '', 'function_call'));
       }
       return;
@@ -255,7 +257,7 @@ export class OpenAiResponsesHandler implements AiProtocolHandler {
     if (type === 'response.function_call_arguments.delta') {
       const delta: string | null = jsonString(root, 'delta');
       if (delta !== null && delta.length > 0) {
-        emitEvent(AiStreamEvent.toolCallDelta(jsonString(root, 'call_id'),
+        emitEvent(new AiStreamEventToolCallDelta(jsonString(root, 'call_id'),
           jsonNumberAsInt(root, 'output_index'), null, delta, 'function_call'));
       }
     }
