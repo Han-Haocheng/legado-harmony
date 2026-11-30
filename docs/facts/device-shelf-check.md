@@ -50,12 +50,61 @@ shelfLayout 语义：0 = 网格 / 1 = 列表（BookshelfScreen.ets:84 gridMode =
 
 按 `docs/facts/device-ui-cheatsheet.md` 的 10 条执行；复算判据三条：①`dumpLayout` 里 `focused=true` 的叶子节点随 TAB 逐次前进（第 3 次到顶栏「更多」）；②建组后 `select count(*) from book_groups` 与 Tab 文案同时变；③两次 `force-stop` 冷启动后 `persistent_storage` 中 `shelfLayout` 仍为动作后的值。
 
+**排序面板复验（§6）的两条命令**：
+
+```bash
+# TAB 走查（15 次，逐次 dumpLayout 读 focused=true 的叶子；2049 = TAB 移焦，不用坐标）
+hdc shell uitest uiInput keyEvent 2049 && hdc shell uitest dumpLayout -p /data/local/tmp/tab-01.json   # 重复 15 次
+# 排序落盘现值
+hdc shell cat /data/app/el2/100/base/io.legato.kazusa/haps/entry/files/persistent_storage | grep -o 'shelfSortCode">[0-9]'
+```
+
+判据：T1–T9 逐行命中 9 个行 Button、T11 起回环；`shelfSortCode` 随「按加入时间」变为 `6`、`shelfSortOrder` 随「升序」变为 `0`，两次 `force-stop` 后不变（§6）。
+
 ### 5 相关
 
 | 文件 | 关系 |
 |---|---|
 | `docs/facts/device-verified.md` | 同一次设备会话的像素能力探针 A–H（本页从这里拆出） |
 | `docs/facts/device-ui-cheatsheet.md` | 10 条设备验证命令小抄 |
-| `docs/ui-baseline.md` §5.5 | 口径页：交互行用天然可聚焦组件承载（`Row + focusable` 在本 SDK 无效，提交 `7738e49`） |
+| `docs/ui-baseline.md` §5.5 | 口径页：交互行用天然可聚焦组件承载（`Row + focusable` 在本 SDK 无效；排序面板 9 行改 Button 后 TAB×15 达 9/9，读数与试错见本页 §6；提交 `3969245` / `7738e49`） |
 | `docs/known-deviations.md`「环境与工具链」 | 登记「可交互的非 Button 元素必须 `.focusable(true)` + `.accessibilityText(...)`」 |
 | `entry/src/main/ets/ui/main/bookshelf/BookshelfScreen.ets` | 顶栏图标与排序面板的 `focusable`/`accessibilityText` 修复现场 |
+
+### 6 排序复验（2026-12-01，修复后第三轮）
+
+结论：排序 9 行全部可达并落盘，判真。
+
+可达性（TAB×15 走查）：T1–T9 逐行命中 9 个行 Button，T10 是弹层拖拽按钮，T11 起回环；
+  修复前 TAB×14 只在 SheetPage 容器与一个 Button 之间循环，9 行全部不可达。
+行 bounds：按阅读进度 [70,1234][1186,1392] / 按最新章节 [70,1406][1186,1564] / 按书名 [70,1578][1186,1736] /
+  手动排序 [70,1750][1186,1908] / 按最近有变化 [70,1922][1186,2080] / 按作者 [70,2094][1186,2252] /
+  按加入时间 [70,2266][1186,2424] / 升序 [70,2438][1186,2568] / 降序 [70,2582][1186,2712]
+
+落盘（persistent_storage XML，等待 2.2s）：baseline shelfSortCode=0/shelfSortOrder=1 →
+  选「按加入时间」→ code=6；选「升序」→ order=0。
+重启保持：两次 force-stop 后 6/1 → 6/0 不变；面板勾选位置与值一致（勾选图标 bounds 必须落在对应行 bounds 内）：
+  勾选图标 [1123,2314][1186,2377] ⊂ 「按加入时间」行 y2266–2424 ✓；
+  勾选图标 [1123,2486][1186,2549] ⊂ 「升序」行 y2438–2568 ✓。
+  （注：勾选图标自身高 63px，行高 158/130px，两者不是同一量，早期记录曾把图标带误写成行带，已按行 bounds 校正。）
+
+部分验证：列表顺序在 books=0 时无法观察，顺序正确性只由数据面单测覆盖（BookshelfRepository.sortBooks）。
+
+平台限制结论（可复算）：Row 容器 + .focusable(true) 在本 SDK（API 26 / 当前 ArkUI）上**不产生 tab 停靠点**；
+  同一弹层内叶子组件（SymbolGlyph / TextInput / Button）都能获焦，说明不是弹层子树被排除；
+  整行改用 Button({type: ButtonType.Normal, stateEffect:false}) 承载后 9/9 可达。
+  补：dumpLayout 属性表里没有 focusable 字段 —— 这类修复只能行为验证，不能靠组件树证明属性存在。
+
+修复提交：3969245（9 行改 Button）/ 7738e49（ui-baseline §5.5 定稿）/ ae1f8b7（顶栏三图标）
+
+#### 6.1 试错记录：三轮才通（同类需求直接照第三种做）
+
+| 轮次 | 做法 | 设备读数 | 判定 |
+|---|---|---|---|
+| ① | `Row` + `.focusable(true)`（树 `504c886`） | TAB×15 不进任何一行，焦点只在 `SheetPage` 容器与一个 `Button` 之间循环 | 无效 |
+| ② | `Row` + `.focusable(true)` + `tabIndex` | **未试**（① 失败后直接改判定，没走 ② 就转 ③） | — |
+| ③ | 整行 `Button({ type: ButtonType.Normal, stateEffect: false })`（树 `3969245`） | T1–T9 逐行命中 9 个行 Button | 有效 |
+
+**回避结论：同类「整行可聚焦」需求直接照第三种做——整行用 `Button({ type: ButtonType.Normal, stateEffect: false })` 承载，不要先试 ①（`Row + focusable`）与 ②（再加 `tabIndex`）。**
+理由：`focusable` 只声明「可获焦」，不保证进入 TAB 停靠序列；本 SDK 上容器型组件的 TAB 停靠点不因 `focusable(true)` 而生成（见上「平台限制结论」）。
+
