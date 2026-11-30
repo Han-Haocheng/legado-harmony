@@ -15,6 +15,7 @@ import { isLocal } from '../../../help/book/BookExtensions';
 import { WebBook } from '../../../model/webBook/WebBook';
 import { NoStackTraceException } from '../../../service/localBook/import/Models';
 import { isNotBlank } from '../../../utils/RegexDeadlineSequence';
+import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
 
 /**
  * MangaReaderActionRepository —— 上游 data/repository/manga/MangaReaderActionRepository.kt（260 行）逐项复刻。
@@ -76,8 +77,8 @@ import { isNotBlank } from '../../../utils/RegexDeadlineSequence';
  *    .apply { setCoroutineContext(currentCoroutineContext()); setBaseUrl(chapter.url); setChapter(chapter) }
  *    .evalJS(payAction)。本端 model/analyzeRule/AnalyzeRule.ets 只有 new AnalyzeRule(ruleData) + 规则求值，
  *    没有 book/source 构造、没有 setCoroutineContext、没有 evalJS（model/webBook/WebBook.ets:319 同样记为缺口）。
- * 7. TODO(postEvent / EventBus)：上游 changeSource 末尾 postEvent(EventBus.SOURCE_CHANGED, book.bookUrl)；
- *    本端没有 EventBus，换源后不广播，书架/详情页不会自动刷新 —— 已在调用点标注。
+ * 7. 已接（postEvent / EventBus）：changeSource 末尾按上游补 AppEventBus.post(new SourceChangedEvent(book.bookUrl))；
+ *    事件总线本体见 utils/AppEventBus.ets（本仓最小事件集只有 SOURCE_CHANGED）。
  * 8. TODO(收敛 SourceType)：上游 help/source/BaseSourceExtensions.kt 的 getSourceType() 未移植；漫画阅读的
  *    source 恒是 BookSource -> SourceType.book=0，本端用 SOURCE_TYPE_BOOK 常量内联（与 MangaReaderDataRepository.ets:30 同名）。
  * 9. TODO(收敛 isAbsUrl / isTrue)：上游 utils/StringExtensions.kt:37/75 的两个扩展在全仓已有两处私有副本
@@ -384,8 +385,8 @@ export class MangaReaderActionRepository {
     }
     await this.bookDao.insert([book]);
     await this.bookChapterDao.insert(book.bookUrl, toc);
-    // TODO(依赖缺口 7)：上游 postEvent(EventBus.SOURCE_CHANGED, book.bookUrl) —— 本端没有 EventBus，
-    // 换源后不广播（书架/详情页不会自动刷新）。事件总线落地后在这里补一行。
+    // 上游 postEvent(EventBus.SOURCE_CHANGED, book.bookUrl)：广播换源结果（订阅端见 utils/AppEventBus.ets）
+    AppEventBus.post(new SourceChangedEvent(book.bookUrl));
   }
 
   /** 上游 suspend fun removeTemporaryBook(bookUrl: String) */
