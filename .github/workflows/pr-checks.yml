@@ -219,8 +219,10 @@ jobs:
           test -f "$cli/dist/bin/apk2hap.mjs"
           echo "APK2HAP_BIN=$cli/dist/bin/apk2hap.mjs" >> "$GITHUB_ENV"
           # case.json 的 stage 用裸命令 apk2hap 起子进程（上游现象 #38），PATH 必须带上
+          # dist/bin 里只有 apk2hap.mjs，没有同名可执行入口；落一个包装器，让裸命令 apk2hap 可解析
+          printf '#!/bin/sh\nexec node "%s" "$@"\n' "$cli/dist/bin/apk2hap.mjs" > "$cli/dist/bin/apk2hap"
+          chmod +x "$cli/dist/bin/apk2hap" "$cli/dist/bin/apk2hap.mjs"
           echo "$cli/dist/bin" >> "$GITHUB_PATH"
-          chmod +x "$cli/dist/bin/apk2hap.mjs"
 
       - name: 工具自检
         run: apk2hap --version
@@ -235,4 +237,3 @@ jobs:
           name: ci-slice-reports
           path: .tmp-work/reports/ci-slice
           if-no-files-found: warn
-
