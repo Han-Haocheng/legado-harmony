@@ -79,6 +79,13 @@
 
 ---
 
+## AI 数据层（`entry/src/main/ets/data/repository/ai`）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| SSE 取消语义：上游把阻塞 socket 读放在子协程，父协程从 `Channel.receive()` 醒来后**关闭响应**，用「关 socket」打断那次读；本端改为 `SseCall.cancel()` → 平台 `request.destroy()` | 平台替身（C 类，2026-11-30） | 上游：`app/src/main/java/io/legado/app/data/repository/ai/AiSseUtils.kt` 的 `readSseData`（注释原文：`aiOkHttpClient` 的 readTimeout 是 0，连接挂着就会一直等，父协程从 `receive()` 里醒得过来——醒来把响应关掉，socket 一关那个读才会抛，否则这一路流式会永远卡在半章上）与 `pumpSse`。本端：`entry/src/main/ets/help/http/SseClient.ets` 的 `SseCall.cancel()`（`canceled` 标记 + `request.destroy()`，`:153-157`）、`SseFrameParser`（`:58-129`，多行 `data:` 用 `join('\n').trim()`、`[DONE]` 截止、空载荷丢弃，与 `pumpSse` 逐条一致）；三个协议 handler（`AnthropicHandler` / `OpenAiChatHandler` / `OpenAiResponsesHandler`）全部走 `SseRequest`，**0 处**自建帧解析。**可证范围**：帧解析与载荷分发（`data:` 前缀、多行拼接、`[DONE]`、空载荷）逐条等价；取消后不再回调（`canceled` 标记在 `onData`/`onComplete` 里判）。**失效范围**：①取消的**时延**不同——上游靠关闭响应让读操作抛 `IOException`，本端靠 `request.destroy()` 主动拆连接，无法证明两者在中止时刻上一致；②上游「父协程被取消 → `finally` 关响应 → 子协程读抛错」这条链路在本端不存在对应结构（ArkTS 无协程取消传播），平台 `destroy()` 之后底层回调是否还会到达，取决于 `@ohos.net.http` 的实现，**无真机时序证据**；③上游 `SseItem.Failure` 的异常传播路径在本端折成 `onError` 回调，错误对象形态不同 |
+---
+
 ## 设计缺口（不是翻译能解决的）
 
 > 判据：**上游有明确语义、本端因平台/架构缺失而无法 1:1 承载**。这类不能靠多写代码补上，必须先定方案。完整取证明细见 `.tmp-work/handover/03-design-gaps.md`（收口清单 D1–D8）。

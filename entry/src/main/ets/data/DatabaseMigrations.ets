@@ -13,6 +13,17 @@
  *      只有 epubChapters（31→32 上游已 DROP）与 sourceSubs（25→26 已改名为 ruleSubs）不在本端 schema，
  *      与上游最终形态一致。
  *
+ * 3c 判定（2026-11-30 复测，实测数字）：
+ *   39 段合计 134 条 execSQL；按语句类分：5 段含 ALTER TABLE ADD COLUMN、7 段含 CREATE INDEX、
+ *   19 段含 CREATE TABLE（多为「minSdk 26 无 DROP COLUMN，整表重建」手法）、16 段含数据语句（UPDATE/DELETE/INSERT/DROP）。
+ *   - ADD COLUMN 类：本端 AppDatabase.syncColumns 用 PRAGMA table_info 比对 schema 自动补列，已**泛化覆盖**；
+ *     逐段硬编码 ALTER 反而更易腐烂（上游改列名，本端不会跟）。
+ *   - CREATE TABLE / CREATE INDEX 类：本端 schema 描述（AppDatabaseSchema，SCHEMA_VERSION = 133）已是终态，
+ *     重建类迁移只对「旧数据形状」有意义。
+ *   - 数据修复类（16 段）：依赖旧库里真实存在的行；本端 assertUpgradeable 对 fromVersion 不在 {0, 133} 的情况
+ *     fail-closed 抛错，这些语句永远没有输入。
+ *   → 结论：维持「登记 + 守卫」，不逐段移植 902 行 SQL。翻案条件见下方 TODO。
+ *
  * 本文件提供什么：
  *   - SEGMENTS：39 段逐段登记（上游行号区间 + 触及的表 + implemented=false），审计与将来补做时可直接定位；
  *   - assertUpgradeable(fromVersion)：fail-closed 守卫。AppDatabase 目前不看旧版本、直接把
