@@ -18,6 +18,11 @@ export class ImportBookSettingsRepository implements ImportBookSettingsGateway {
     return ImportBookSettings.read(AppConfigStore.preferences);
   }
 
+  /** 上游 override val settings: Flow<ImportBookSettings>（本端 getter 现算，与 currentSettings 同值） */
+  get settings(): ImportBookSettings {
+    return this.currentSettings;
+  }
+
   /** 上游 override suspend fun update(transform) */
   async update(transform: (settings: ImportBookSettings) => ImportBookSettings): Promise<void> {
     // 上游 atomicUpdate(read, toPrefMap, transform)：基于生效快照读改写、只入队有变化的键、单次落盘

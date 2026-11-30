@@ -59,8 +59,8 @@ export class AppLocaleRepository implements AppLocaleGateway {
     return this.languageValue;
   }
 
-  /** 上游 override fun setLanguage(language: String) */
-  setLanguage(language: string): void {
+  /** 上游 override fun setLanguage(language: String)（网关口径：Promise） */
+  async setLanguage(language: string): Promise<void> {
     const normalized: string = normalizeLanguage(language);
     this.publish(normalized);
     const locales: string[] = localeListForLanguage(normalized);
@@ -70,18 +70,18 @@ export class AppLocaleRepository implements AppLocaleGateway {
     }
   }
 
-  /** 上游 override fun synchronizeFromPlatform() */
-  synchronizeFromPlatform(): void {
+  /** 上游 override fun synchronizeFromPlatform()（网关口径：Promise） */
+  async synchronizeFromPlatform(): Promise<void> {
     this.publish(languageForLocaleList(this.platform.getApplicationLocales()));
   }
 
-  /** 上游 override fun migrateLegacyLanguage(language: String) */
-  migrateLegacyLanguage(language: string): void {
+  /** 上游 override fun migrateLegacyLanguage(language: String)（网关口径：Promise） */
+  async migrateLegacyLanguage(language: string): Promise<void> {
     const platformLocales: string[] = this.platform.getApplicationLocales();
     if (platformLocales.length === 0 && normalizeLanguage(language) !== 'auto') {
-      this.setLanguage(language);
+      await this.setLanguage(language);
     } else {
-      this.synchronizeFromPlatform();
+      await this.synchronizeFromPlatform();
     }
   }
 

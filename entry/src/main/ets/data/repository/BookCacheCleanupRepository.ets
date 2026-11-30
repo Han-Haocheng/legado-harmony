@@ -17,7 +17,7 @@ export class BookCacheCleanupRepository implements BookCacheCleanupGateway {
   }
 
   /** 上游 override fun clearAll() */
-  clearAll(): void {
+  async clearAll(): Promise<void> {
     // TODO(依赖缺口)：BookHelp.clearCache()（无参全量清理）尚未转写
   }
 

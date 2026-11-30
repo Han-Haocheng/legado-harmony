@@ -37,7 +37,7 @@ export class AppUiConfigurationRepository implements AppUiConfigurationGateway {
   }
 
   /** 上游 override fun synchronizeSystemDarkTheme(isDarkTheme: Boolean) */
-  synchronizeSystemDarkTheme(isDarkTheme: boolean): void {
+  async synchronizeSystemDarkTheme(isDarkTheme: boolean): Promise<void> {
     this.systemDarkTheme = isDarkTheme;
   }
 

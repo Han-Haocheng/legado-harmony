@@ -10,7 +10,7 @@ import {
   AiProviderConfig,
   AiStreamEvent
 } from '../../domain/model/AiModels';
-import { AiTextGateway } from '../../domain/gateway/AiTextGateway';
+import { AiStreamListener, AiTextGateway } from '../../domain/gateway/AiTextGateway';
 
 /**
  * AI 文本生成仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiTextRepositoryImpl.kt`（50 行）。
@@ -39,11 +39,14 @@ export class AiTextRepositoryImpl implements AiTextGateway {
     return await this.registry.handlerFor(request.model.provider.protocol).generate(request);
   }
 
-  /** 上游 override fun generateStream(request): Flow<AiStreamEvent>（本端用 emit 回调表达增量） */
-  async generateStream(request: AiGenerateRequest,
-                       emitEvent: (event: AiStreamEvent) => void): Promise<void> {
+  /** 上游 override fun generateStream(request): Flow<AiStreamEvent>（本端投影成 AiStreamListener 回调） */
+  async generateStream(request: AiGenerateRequest, listener: AiStreamListener): Promise<void> {
     AiTextRepositoryImpl.assertTextModel(request);
-    await this.registry.handlerFor(request.model.provider.protocol).stream(request, emitEvent);
+    await this.registry.handlerFor(request.model.provider.protocol)
+      .stream(request, (event: AiStreamEvent): void => {
+        listener.onEvent(event);
+      });
+    listener.onComplete();
   }
 
   /** 上游 override suspend fun fetchModels(provider): Result<List<AiAvailableModel>> */

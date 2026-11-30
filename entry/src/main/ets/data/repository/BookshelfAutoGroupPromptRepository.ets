@@ -56,7 +56,8 @@ export class BookshelfAutoGroupPromptRepository implements BookshelfAutoGroupPro
   /** 上游 context.getString(R.string.x)：按名取资源，缺资源返回空串（TODO 见文件头） */
   private readString(name: string): string {
     try {
-      return this.context.resourceManager.getStringSync(this.context.resourceManager.getSystemResourceIdSync(name));
+      // 按资源名直接取串（ArkTS 没有 getSystemResourceIdSync；getStringByNameSync 才是名字入口）
+      return this.context.resourceManager.getStringByNameSync(name);
     } catch (err) {
       return '';
     }

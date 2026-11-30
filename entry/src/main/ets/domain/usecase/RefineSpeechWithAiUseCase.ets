@@ -14,7 +14,6 @@ import {
   ContentSplitPolicy,
   SpeechAnalysisMode,
   SpeechAnalysisStatus,
-  SpeechEmotion,
   SpeechResolutionSource,
   SpeechRoleType,
   speechEmotionFromStorage,
@@ -26,6 +25,8 @@ import { ruleResolverVersion } from './PrepareChapterSpeechPlanUseCase';
 import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
 import { md5Encode } from '../../utils/MD5Utils';
 import { speechSegmentId } from '../model/readaloud/SpeechIdentity';
+import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechRepository';
+import { speechRoleTypeFromStorage } from '../../model/audio/ReadAloudTypes';
 
 /**
  * 上游 domain/usecase/RefineSpeechWithAiUseCase.kt（430 行）的 1:1 落地。
@@ -73,12 +74,12 @@ export interface RefineSpeechKnowledgePort {
 
 export class AiSegmentDecision {
   segmentId: string;
-  roleType: string;
+  roleType: SpeechRoleType;
   characterId: string | null;
   emotion: string;
   confidence: number;
 
-  constructor(segmentId: string, roleType: string, characterId: string | null, emotion: string,
+  constructor(segmentId: string, roleType: SpeechRoleType, characterId: string | null, emotion: string,
     confidence: number) {
     this.segmentId = segmentId;
     this.roleType = roleType;
@@ -90,12 +91,12 @@ export class AiSegmentDecision {
 
 export class AiAtomGroup {
   atomIds: string[];
-  roleType: string;
+  roleType: SpeechRoleType;
   characterId: string | null;
   emotion: string;
   confidence: number;
 
-  constructor(atomIds: string[], roleType: string, characterId: string | null, emotion: string,
+  constructor(atomIds: string[], roleType: SpeechRoleType, characterId: string | null, emotion: string,
     confidence: number) {
     this.atomIds = atomIds;
     this.roleType = roleType;
@@ -146,7 +147,8 @@ export class RefineSpeechWithAiUseCase {
   }
 
   /** 上游 resolverVersion：规则前缀 + 版本 + 模式 + 模型 + 提示词哈希 + 人物修订，冒号拼接。 */
-  async resolverVersion(bookUrl: string, mode: string, policy: ContentSplitPolicy): Promise<string> {
+  async resolverVersion(bookUrl: string, mode: SpeechAnalysisMode,
+    policy: ContentSplitPolicy): Promise<string> {
     if (mode === SpeechAnalysisMode.Rule) {
       return ruleResolverVersion(policy);
     }
@@ -172,7 +174,7 @@ export class RefineSpeechWithAiUseCase {
 
   /** 上游 operator fun invoke → invoke。 */
   async invoke(analysisResult: ChapterSpeechAnalysisResult, paragraphs: CanonicalSpeechParagraph[],
-    mode: string, reasoningLevel: string = AiReasoningLevel.OFF,
+    mode: SpeechAnalysisMode, reasoningLevel: string = AiReasoningLevel.OFF,
     policy: ContentSplitPolicy, now: number = Date.now()): Promise<ChapterSpeechAnalysisResult> {
     if (mode === SpeechAnalysisMode.Rule) {
       return analysisResult;
@@ -232,12 +234,10 @@ export class RefineSpeechWithAiUseCase {
     const chunks: ChapterSpeechSegment[][] = RefineSpeechWithAiUseCase.chunkByTextLength(candidates,
       RefineSpeechWithAiUseCase.MAX_CHUNK_CHARS, (segment: ChapterSpeechSegment): string => segment.text);
     for (const chunk of chunks) {
-      const payload: Map<string, Object> = new Map<string, Object>();
-      payload.set('characters', RefineSpeechWithAiUseCase.profilesPromptValue(profiles));
-      payload.set('segments', RefineSpeechWithAiUseCase.segmentsPromptValue(chunk));
-      const decisions: AiSegmentDecision[] =
-        this.parseSegmentDecisions(await this.generate(preset, SpeechAnalysisMode.RuleWithAi, payload,
-          reasoningLevel));
+      const payloadJson: string = '{"characters":' + RefineSpeechWithAiUseCase.profilesJson(profiles)
+        + ',"segments":' + RefineSpeechWithAiUseCase.segmentsJson(chunk) + '}';
+      const decisions: AiSegmentDecision[] = this.parseSegmentDecisions(
+        await this.generate(preset, SpeechAnalysisMode.RuleWithAi, payloadJson, reasoningLevel));
       for (const decision of decisions) {
         let inChunk: boolean = false;
         for (const segment of chunk) {
@@ -290,7 +290,7 @@ export class RefineSpeechWithAiUseCase {
         continue;
       }
       const decision: AiSegmentDecision | undefined = updates.get(segment.id);
-      const roleType: string = decision === undefined ? segment.roleType : decision.roleType;
+      const roleType: SpeechRoleType = decision === undefined ? segment.roleType : decision.roleType;
       let character: BookCharacterProfile | undefined = undefined;
       if (decision !== undefined && decision.characterId !== null) {
         character = profilesById.get(decision.characterId);
@@ -328,12 +328,10 @@ export class RefineSpeechWithAiUseCase {
     const chunks: RefineSpeechAtom[][] = RefineSpeechWithAiUseCase.chunkByTextLength(atoms,
       RefineSpeechWithAiUseCase.MAX_CHUNK_CHARS, (atom: RefineSpeechAtom): string => atom.text);
     for (const chunk of chunks) {
-      const payload: Map<string, Object> = new Map<string, Object>();
-      payload.set('characters', RefineSpeechWithAiUseCase.profilesPromptValue(profiles));
-      payload.set('atoms', RefineSpeechWithAiUseCase.atomsPromptValue(chunk));
-      const groups: AiAtomGroup[] =
-        this.parseAtomGroups(await this.generate(preset, SpeechAnalysisMode.AiUnderstanding, payload,
-          reasoningLevel));
+      const payloadJson: string = '{"characters":' + RefineSpeechWithAiUseCase.profilesJson(profiles)
+        + ',"atoms":' + RefineSpeechWithAiUseCase.atomsJson(chunk) + '}';
+      const groups: AiAtomGroup[] = this.parseAtomGroups(
+        await this.generate(preset, SpeechAnalysisMode.AiUnderstanding, payloadJson, reasoningLevel));
       RefineSpeechWithAiUseCase.validateCoverage(chunk, groups);
       for (const group of groups) {
         if (group.characterId !== null && !profilesById.has(group.characterId)) {
@@ -407,11 +405,11 @@ export class RefineSpeechWithAiUseCase {
     return result;
   }
 
-  private async generate(preset: AiTaskPresetConfig, mode: string, payload: Map<string, Object>,
+  private async generate(preset: AiTaskPresetConfig, mode: SpeechAnalysisMode, payloadJson: string,
     reasoningLevel: string): Promise<string> {
     const messages: AiMessage[] = [
       new AiMessage(AiMessageRole.SYSTEM, this.systemPrompt(preset, mode)),
-      new AiMessage(AiMessageRole.USER, RefineSpeechWithAiUseCase.payloadToJson(payload)),
+      new AiMessage(AiMessageRole.USER, payloadJson),
     ];
     const request: AiGenerateRequest = new AiGenerateRequest(preset.model, messages,
       speechAnalysisParams(preset, reasoningLevel), [], null, null, null);
@@ -442,7 +440,7 @@ export class RefineSpeechWithAiUseCase {
     return active;
   }
 
-  systemPrompt(preset: AiTaskPresetConfig, mode: string): string {
+  systemPrompt(preset: AiTaskPresetConfig, mode: SpeechAnalysisMode): string {
     let base: string = RefineSpeechWithAiUseCase.DEFAULT_PROMPT;
     if (preset.taskType === AiTaskType.ANALYZE_SPEECH && preset.promptTemplate.trim().length > 0) {
       base = preset.promptTemplate;
@@ -510,18 +508,20 @@ export class RefineSpeechWithAiUseCase {
     }
   }
 
-  private static roleTypeOf(item: RawDecisionEntry): string {
+  private static roleTypeOf(item: RawDecisionEntry): SpeechRoleType {
     const value: string = RefineSpeechWithAiUseCase.requiredString(item, 'roleType');
-    const roleType: string | null = RefineSpeechWithAiUseCase.roleTypeFromStorage(value);
-    if (roleType === null) {
+    const allowed: string[] = [SpeechRoleType.Narrator, SpeechRoleType.Character, SpeechRoleType.Thought,
+      SpeechRoleType.Unknown];
+    if (allowed.indexOf(value) < 0) {
       throw new Error('AI returned invalid roleType: ' + value);
     }
-    return roleType;
+    return speechRoleTypeFromStorage(value);
   }
 
   private static emotionOf(item: RawDecisionEntry): string {
     const raw: string = RefineSpeechWithAiUseCase.optionalString(item, 'emotion');
-    return SpeechEmotion[speechEmotionFromStorage(raw)];
+    // 上游 SpeechEmotion.fromStorage(...).storageValue；产品是字符串枚举，枚举值即 storageValue
+    return speechEmotionFromStorage(raw);
   }
 
   private static confidenceOf(item: RawDecisionEntry): number {
@@ -576,39 +576,9 @@ export class RefineSpeechWithAiUseCase {
     }
   }
 
-  private static modeStorageValue(mode: string): string {
-    // 上游 SpeechAnalysisMode.storageValue；产品枚举是字符串常量，值本身即 storageValue。
+  private static modeStorageValue(mode: SpeechAnalysisMode): string {
+    // 上游 SpeechAnalysisMode.storageValue；产品是字符串枚举，枚举值本身即 storageValue。
     return mode;
-  }
-
-  private static roleTypeFromStorage(value: string): string | null {
-    if (value === RefineSpeechWithAiUseCase.roleTypeStorage(SpeechRoleType.Narrator)) {
-      return SpeechRoleType.Narrator;
-    }
-    if (value === RefineSpeechWithAiUseCase.roleTypeStorage(SpeechRoleType.Character)) {
-      return SpeechRoleType.Character;
-    }
-    if (value === RefineSpeechWithAiUseCase.roleTypeStorage(SpeechRoleType.Thought)) {
-      return SpeechRoleType.Thought;
-    }
-    if (value === RefineSpeechWithAiUseCase.roleTypeStorage(SpeechRoleType.Unknown)) {
-      return SpeechRoleType.Unknown;
-    }
-    return null;
-  }
-
-  private static roleTypeStorage(roleType: string): string {
-    // 上游 SpeechRoleType.storageValue；产品常量取小写名（见 model/audio/ReadAloudTypes.ets）
-    if (roleType === SpeechRoleType.Narrator) {
-      return 'narrator';
-    }
-    if (roleType === SpeechRoleType.Character) {
-      return 'character';
-    }
-    if (roleType === SpeechRoleType.Thought) {
-      return 'thought';
-    }
-    return 'unknown';
   }
 
   private static allLockedOrAi(segments: ChapterSpeechSegment[]): boolean {
@@ -689,77 +659,42 @@ export class RefineSpeechWithAiUseCase {
     return copy;
   }
 
-  private static profilesPromptValue(profiles: BookCharacterProfile[]): Object[] {
-    const items: Object[] = [];
+  /**
+   * 上游 GSON.toJson(payload)：产品侧手写 JSON。Map 用 JSON.stringify 会得到 {}，
+   * 所以这里逐字段拼字符串（字段名与上游 toPromptMap/atom 物化完全一致）。
+   */
+  private static profilesJson(profiles: BookCharacterProfile[]): string {
+    const items: string[] = [];
     for (const profile of profiles) {
-      const item: Map<string, Object> = new Map<string, Object>();
-      item.set('characterId', profile.id);
-      item.set('name', profile.name);
-      item.set('aliasesJson', profile.aliasesJson);
-      item.set('role', profile.role);
-      item.set('voiceGender', profile.voiceGender);
-      item.set('voiceAgeBand', profile.voiceAgeBand);
-      item.set('personality', profile.personality);
-      items.push(item);
+      items.push('{"characterId":' + JSON.stringify(profile.id)
+        + ',"name":' + JSON.stringify(profile.name)
+        + ',"aliasesJson":' + JSON.stringify(profile.aliasesJson)
+        + ',"role":' + JSON.stringify(profile.role)
+        + ',"voiceGender":' + JSON.stringify(profile.voiceGender)
+        + ',"voiceAgeBand":' + JSON.stringify(profile.voiceAgeBand)
+        + ',"personality":' + JSON.stringify(profile.personality) + '}');
     }
-    return items;
+    return '[' + items.join(',') + ']';
   }
 
-  private static segmentsPromptValue(segments: ChapterSpeechSegment[]): Object[] {
-    const items: Object[] = [];
+  private static segmentsJson(segments: ChapterSpeechSegment[]): string {
+    const items: string[] = [];
     for (const segment of segments) {
-      const item: Map<string, Object> = new Map<string, Object>();
-      item.set('segmentId', segment.id);
-      item.set('text', segment.text);
-      item.set('roleType', segment.roleType);
-      item.set('characterId', segment.characterId);
-      item.set('confidence', segment.confidence);
-      items.push(item);
+      items.push('{"segmentId":' + JSON.stringify(segment.id)
+        + ',"text":' + JSON.stringify(segment.text)
+        + ',"roleType":' + JSON.stringify(segment.roleType)
+        + ',"characterId":' + (segment.characterId === null ? 'null' : JSON.stringify(segment.characterId))
+        + ',"confidence":' + segment.confidence + '}');
     }
-    return items;
+    return '[' + items.join(',') + ']';
   }
 
-  private static atomsPromptValue(atoms: RefineSpeechAtom[]): Object[] {
-    const items: Object[] = [];
+  private static atomsJson(atoms: RefineSpeechAtom[]): string {
+    const items: string[] = [];
     for (const atom of atoms) {
-      const item: Map<string, Object> = new Map<string, Object>();
-      item.set('atomId', atom.id);
-      item.set('text', atom.text);
-      items.push(item);
+      items.push('{"atomId":' + JSON.stringify(atom.id) + ',"text":' + JSON.stringify(atom.text) + '}');
     }
-    return items;
-  }
-
-  private static payloadToJson(payload: Map<string, Object>): string {
-    const root: Map<string, Object> = new Map<string, Object>();
-    for (const key of payload.keys()) {
-      root.set(key, payload.get(key) as Object);
-    }
-    return JSON.stringify(RefineSpeechWithAiUseCase.mapToPlain(root));
-  }
-
-  private static mapToPlain(value: Object): Object {
-    if (value instanceof Map) {
-      const map: Map<string, Object> = value as Map<string, Object>;
-      const out: Map<string, Object> = new Map<string, Object>();
-      for (const key of map.keys()) {
-        out.set(key, RefineSpeechWithAiUseCase.mapToPlain(map.get(key) as Object));
-      }
-      const plain: Map<string, Object> = new Map<string, Object>();
-      for (const key of out.keys()) {
-        plain.set(key, out.get(key) as Object);
-      }
-      return plain;
-    }
-    if (Array.isArray(value)) {
-      const list: Object[] = value as Object[];
-      const out: Object[] = [];
-      for (const item of list) {
-        out.push(RefineSpeechWithAiUseCase.mapToPlain(item));
-      }
-      return out;
-    }
-    return value;
+    return '[' + items.join(',') + ']';
   }
 }
 

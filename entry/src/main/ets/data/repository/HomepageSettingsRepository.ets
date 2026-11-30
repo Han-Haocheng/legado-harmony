@@ -16,6 +16,11 @@ export class HomepageSettingsRepository implements HomepageSettingsGateway {
     return HomepageSettings.read(AppConfigStore.preferences);
   }
 
+  /** 上游 override val settings: Flow<HomepageSettings>（本端 getter 现算，与 currentSettings 同值） */
+  get settings(): HomepageSettings {
+    return this.currentSettings;
+  }
+
   /** 上游 override suspend fun setHiddenSourceUrlsJson(value) */
   async setHiddenSourceUrlsJson(value: string): Promise<void> {
     AppConfigStore.putString(KEY_HOMEPAGE_SOURCE_HIDDEN, value);

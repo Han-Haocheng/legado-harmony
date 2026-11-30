@@ -1,7 +1,7 @@
 import { HttpTTSDao } from '../dao/HttpTTSDao';
 import { HttpTTS } from '../entities/HttpTTS';
 import { HttpTtsEngineGateway } from '../../domain/gateway/HttpTtsEngineGateway';
-import { TtsEngineDescriptor, TtsEngineKind } from '../../model/audio/ReadAloudTypes';
+import { TtsEngineDescriptor, TtsEngineKind } from '../../domain/model/readaloud/TtsCatalogModels';
 
 /**
  * HTTP TTS 引擎描述符仓储。上游：`app/src/main/java/io/legado/app/data/repository/HttpTtsEngineRepository.kt`（27 行）。

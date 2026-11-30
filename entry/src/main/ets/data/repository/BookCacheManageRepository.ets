@@ -30,7 +30,7 @@ export class BookCacheManageRepository {
 
   /** 上游 fun flowSelectableGroups(): Flow<List<BookGroup>> */
   async flowSelectableGroups(): Promise<BookGroup[]> {
-    return await this.bookGroupDao.flowSelect();
+    return await this.bookGroupDao.querySelect();
   }
 
   /** 上游 suspend fun getAllBooks(): List<Book> */
