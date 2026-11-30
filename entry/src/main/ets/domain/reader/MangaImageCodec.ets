@@ -45,16 +45,23 @@
  *  - `mangaImageScaleFactor(s)` / `mangaImageFitScaleFactor` / `mangaImageScaledDimension` / `mangaImageSampleSize`：
  *    缩放比与尺寸计算（PixelMap.scale 吃的是**缩放因子**，不是目标尺寸；Canvas.drawBitmap 吃 dstRect）。
  *
- * ## 4. 未验证（ImageKit 调用，本机没有设备/模拟器实测；Node 里也没有 ImageKit）
+ * ## 4. 未验证（ImageKit 调用；部分项已设备验证，见 `docs/facts/device-verified.md`；Node 里没有 ImageKit）
  *  - `mangaImageEncode` / `mangaImageEncodePng` / `mangaImageEncodeJpeg` / `mangaImageEncodeBase64` /
- *    `mangaImageEncodeWithinBudget`：packToData 的 format/quality 实值口径、编码字节是否与 Skia 逐字节一致，
- *    **均未验证**；质量参数的语义按 d.ts 注释（仅 JPEG/HEIF 生效、webp/png 无损）落地，未实测。
+ *    `mangaImageEncodeWithinBudget`：**已设备验证（见 facts/device-verified.md，E 段）**——`packToData` 的 JPEG
+ *    质量单调（jpeg92=2670 > jpeg80=1824 > jpeg65=1386 字节）、PNG 编码→解码 `diff=0/16384`（**仅 alpha=255
+ *    全不透明像素**）。仍未验证：编码字节是否与 Skia 逐字节一致；**含半透明像素的 PNG 无损未验证**；
+ *    质量参数语义仍按 d.ts 注释（仅 JPEG/HEIF 生效、webp/png 无损）落地。
  *  - `mangaImageDecode` / `mangaImageDecodeFromUri`：desiredPixelFormat=RGBA_8888 能否保证返回 RGBA_8888
  *    （MangaPixelBuffer 只收 RGBA_8888/BGRA_8888），**未验证**；desiredSize 的取整口径未验证。
+ *    **BGRA 语义仍未验证**：C 段只做了写读对称往返，语义字节序未单独证明。
+ *    已设备验证的部分（D 段）：平台接受 ARGB_8888（pixelFormat 未被改写），rgba-red 读回 `ffff0000`（A 在首），
+ *    能力层拒绝 ARGB 的理由成立，与 RGBA 内存序 R,G,B,A（C 段）不矛盾。
  *  - `mangaImageInfoFromBytes` / `mangaImageInfoFromUri`：mimeType 是否就是「格式」、EXIF 方向是否影响 size，**未验证**。
  *  - `mangaImageScale` / `mangaImageScaleToSize` / `mangaImageScaleWithLevel`：PixelMap.scale 是**原地**缩放
- *    （d.ts:5219 "Scales this image"），滤波档位与上游 `isFilterBitmap=true` 的等价关系**未验证**；
- *    `mangaImageAntiAliasingLevel(true)` 取 LOW 是「双线性≈LOW」的推断，不是实测结论，需要真机对拍才知道该取 LOW/MEDIUM/HIGH。
+ *    （d.ts:5219 "Scales this image"）；**档位开关已设备验证生效（见 facts/device-verified.md，F 段）**：
+ *    LOW≠NONE（3060 字节差）、LOW≠HIGH（3060），但本机 **LOW 与 MEDIUM 输出逐字节相同（diff=0）**、**LOW 不是最近邻**——
+ *    **LOW/MEDIUM 塌档仍未验证/属平台异常**，未与参照实现同参对照；滤波档位与上游 `isFilterBitmap=true` 的
+ *    等价关系**仍未验证**；`mangaImageAntiAliasingLevel(true)` 取 LOW 仍是推断。
  *  - util.Base64Helper：签名与类型来自 d.ts（:1739/:1790/:1806/-:1679），运行时输出未在本机验证；
  *    编码用 BASIC（=NO_WRAP，不产生换行），解码先按 Android DEFAULT 口径剥 \r\n 再 BASIC 解码。
  *

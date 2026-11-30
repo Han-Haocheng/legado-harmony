@@ -129,7 +129,11 @@ export enum BookshelfIntentKind {
   IMPORT_FROM_URI = 25,
   UPDATE_SETTING = 26,
   TOGGLE_LAYOUT = 27,
-  CHANGE_SORT = 28
+  CHANGE_SORT = 28,
+  /** 排序方向（上游 bookshelfSortOrder：0 升序 / 1 降序） */
+  SET_SORT_ORDER = 29,
+  /** 导入本地书籍（上游 ImportSheet 的「本地导入」入口） */
+  IMPORT_LOCAL_BOOKS = 30
 }
 
 export class BookshelfIntent {
@@ -151,8 +155,10 @@ export class BookshelfIntent {
   settingKey: string = '';
   settingValue: boolean = false;
   settingNumber: number = 0;
-  /** 排序方式（CHANGE_SORT） */
+  /** 排序方式（CHANGE_SORT；取值见 BookshelfViewModel 的 SHELF_SORT_*） */
   sort: number = 0;
+  /** 排序方向（SET_SORT_ORDER；0 升序 / 1 降序） */
+  sortOrder: number = 1;
 
   static of(kind: BookshelfIntentKind): BookshelfIntent {
     const intent: BookshelfIntent = new BookshelfIntent();

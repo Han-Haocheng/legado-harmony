@@ -54,7 +54,7 @@ import { Book } from '../../data/entities/Book';
  * 开发期开关：true = 走 ui/main/bookshelf 的新书架（P1），false = 走老 view/BookshelfView 宿主。
  * 按 Lead 要求不进用户设置；新实现验收通过后，删掉这个常量、else 分支和 bookshelfBookOf()。
  */
-const USE_NEW_BOOKSHELF: boolean = false;
+const USE_NEW_BOOKSHELF: boolean = true;
 
 @Component
 export struct MainScreen {
@@ -253,6 +253,32 @@ export struct MainScreen {
         BookshelfScreen({
           onOpenInfo: (bookUrl: string) => {
             this.openBookInfoByUrl(bookUrl);
+          },
+          onOpenShelfSearch: () => {
+            MainNavigator.navigateToRoute(ROUTE_SHELF_SEARCH, new Object());
+          },
+          onOpenBookshelfManage: (groupId: number) => {
+            const param: BookManageParam = new BookManageParam();
+            param.groupId = groupId;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
+          },
+          onOpenBackup: () => {
+            MainNavigator.navigateToRoute(ROUTE_SETTINGS_BACKUP, new Object());
+          },
+          onOpenReplaceRules: () => {
+            MainNavigator.navigateToRoute(ROUTE_REPLACE_RULES, new Object());
+          },
+          onOpenTxtTocRule: () => {
+            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new Object());
+          },
+          onOpenSourceSearch: () => {
+            MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
+          },
+          onOpenSourceManage: () => {
+            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
+          },
+          onOpenWebServiceTab: () => {
+            this.switchToRoute('my');
           }
         })
       } else {

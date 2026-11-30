@@ -88,3 +88,43 @@
   重建的书架页只保留「入口」，不重复实现管理功能。
 - **不移植（本轮）**：封面预取（P3，等 ArkUI 图片缓存方案）、AI 自动分组（AI 波次）、
   私密书籍解锁（PrivateAccessGateway 未移植，先按非私密渲染并在文件头标注）。
+
+## 6. 前端面骨架对齐（2026-12-01，口径 docs/ui-baseline.md）
+
+现网书架从 `view/BookshelfView.ets`（手绘 Column+Row 标题栏与圆角 chip）切到 `ui/main/bookshelf/BookshelfScreen.ets`，
+`MainScreen.USE_NEW_BOOKSHELF = true`。旧宿主 `BookshelfRouteScreen.ets` 与 `BookshelfView` 暂时保留但不再挂载。
+
+| 元素 | 上游 | 本端实现 |
+|---|---|---|
+| 顶栏 | `Scaffold + TopAppBar` | `Navigation.title('书架') + menus(CustomBuilder)` |
+| 顶栏图标 | 图标按钮 | `SymbolGlyph`（`magnifyingglass` / `square_and_arrow_down` / `line_3_horizontal`；`sys.symbol.ellipsis` 在本 SDK 无此符号） |
+| 分组条 | `FilterChip` / `TabRow` | `Tabs({ barMode: Scrollable }) + SubTabBarStyle`（带计数） |
+| 书籍区 | `LazyVerticalGrid` | `Refresh` + `Grid/GridItem` + `LazyForEach`（key = bookUrl，按宽度断点切列数） |
+| 列表态 | `LazyColumn` | `List/ListItem + LazyForEach` |
+| 搜索 | 顶栏内嵌 SearchBar | `Search` 组件，输入即时过滤 |
+| 长按菜单 | 条目菜单 | `bindMenu(isShow, builder)`，`onLongPress` 置状态打开（不按坐标） |
+| 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 移到分组） |
+| 空态 | 空态文案 | `EmptyMessage`（保留「书架还是空的，点右上角导入本地书籍」；搜索无结果时单独文案） |
+
+### 操作习惯核对（ui-baseline §5）
+
+- [x] 点击书封 → 书籍详情（`onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
+- [x] 长按 → 条目菜单（详情 / 移到分组 / 删除）
+- [x] 返回 → 交给 `Navigation` 栈（本页是一级目的地，`hideBackButton(true)`）
+- [x] 空态 → 文案 + 下一步动作（导入）
+- [x] 加载/失败态 → 读取失败 / 导入失败 toast
+- [x] 触控热区 → 图标 `.padding(8)` + fontSize 22；整卡可点
+- [x] 下拉刷新 → `Refresh`（重读本地书架；**未接上游「更新目录」网络刷新**）
+
+### 自检数字（2026-12-01，m1int HEAD 30841d7 + 本批改动）
+
+```
+grep -cE '^\s+(List|Grid|Search|Tabs|SegmentButton|SymbolGlyph)\b' ui/main/bookshelf/BookshelfScreen.ets   # 10
+grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/BookshelfScreen.ets   # 0
+```
+
+### 未完成（本批不做）
+
+- 下拉刷新只重读本地库，未接上游 `RefreshBooks`（更新目录/更新书籍）。
+- 封面预取、AI 自动分组、私密解锁仍未移植。
+- 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。

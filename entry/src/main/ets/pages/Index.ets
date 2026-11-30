@@ -59,7 +59,11 @@ struct Index {
   aboutToAppear(): void {
     // 书架布局/排序的持久化注册必须早于书架组件挂载（BookshelfRouteScreen 用 @StorageLink 取）
     PersistentStorage.persistProp('shelfLayout', 0);
-    PersistentStorage.persistProp('shelfSort', 0);
+    // 旧键 shelfSort（0 阅读时间 / 1 书名 / 2 添加时间 / 3 作者 / 4 手动）保留不再读写，
+    // 新键用上游 bookSort 取值（0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间），
+    // 另加方向键（上游 bookshelfSortOrder：0 升序 / 1 降序）
+    PersistentStorage.persistProp('shelfSortCode', 0);
+    PersistentStorage.persistProp('shelfSortOrder', 1);
     MainNavigator.bind(this.pageStack);
     this.initServices();
   }
