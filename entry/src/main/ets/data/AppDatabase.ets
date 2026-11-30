@@ -6,6 +6,7 @@ import { Logger } from '../utils/AppLog';
 import { BookType } from '../constant/BookType';
 import { TABLES, VIEWS, SCHEMA_VERSION } from './AppDatabaseSchema';
 import { BookMarkingMigration } from './BookMarkingMigration';
+import { assertUpgradeable } from './DatabaseMigrations';
 
 export { SCHEMA_VERSION, TABLES } from './AppDatabaseSchema';
 
@@ -96,7 +97,10 @@ interface ColumnDef {
  *   2. runLegacyMigrations —— 跑 1.0 历史表的补列/改名/回填（吞掉「已生效」错误）；
  *   3. syncColumns       —— 非 legacy 表用 PRAGMA table_info 比对，缺列自动 ALTER，
  *                          这是后续跟随上游加列的升级路径，不需要再手写迁移脚本；
- *   4. 写 store.version = SCHEMA_VERSION（对齐上游 Room version 133）。
+ *   4. assertUpgradeable(store.version) —— 版本守卫：**不守卫就会留下「结构旧、版本号新」的库**，
+ *      之后所有 schema 校验都会认为它是最新版，后续迁移再也不会执行（运行期丢数据，不是编译错）。
+ *      放行口径只有两条：0（新建库）、133（同版）；其它版本先抛错并列出上游未实现的迁移段。
+ *   5. 写 store.version = SCHEMA_VERSION（对齐上游 Room version 133）。
  */
 export class AppDatabase {
   private static store: relationalStore.RdbStore | null = null;
@@ -111,6 +115,8 @@ export class AppDatabase {
         securityLevel: relationalStore.SecurityLevel.S1
       };
       const store: relationalStore.RdbStore = await AppDatabase.openStore(context, config);
+      // 版本守卫必须在建表/补列之前：老库直接失败，不要先改结构再写版本号（否则结构旧、版本号新）
+      assertUpgradeable(store.version);
       await AppDatabase.createSchema(store);
       await AppDatabase.runLegacyMigrations(store);
       await AppDatabase.syncColumns(store);
