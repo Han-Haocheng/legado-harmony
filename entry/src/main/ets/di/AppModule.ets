@@ -220,49 +220,52 @@ export class AppModule {
   /** 上游 data/dao/HighlightTagRuleDao.kt 的实现（data/HighlightTagRuleDaoImpl.ets；RdbStore 直用） */
   private static highlightTagRuleDao: HighlightTagRuleDao | null = null;
 
+
   // ── 收口接线 第 2 批（2026-11-30）：20 个 data/repository/* 实现 ────────────
   // 依赖全部取自已装配槽位（第 1 批的 DAO 与既有仓储）；无端口依赖、无平台上下文依赖。
-  // 与第 1 批一样，此前这些文件入边 0，reach 不编译它们。
+  // 字段统一 `xxxRepositoryInstance` + 同名 `xxxRepository` getter，避免与第 1 批的 DAO 槽位混名。
   /** 上游 data/repository/ReplaceRuleRepository.kt 的实现（data/repository/ReplaceRuleRepository.ets） */
-  private static replaceRuleRepository: ReplaceRuleRepository | null = null;
+  private static replaceRuleRepositoryInstance: ReplaceRuleRepository | null = null;
   /** 上游 data/repository/HomepageModulesRepository.kt 的实现（data/repository/HomepageModulesRepository.ets） */
-  private static homepageModulesRepository: HomepageModulesRepository | null = null;
+  private static homepageModulesRepositoryInstance: HomepageModulesRepository | null = null;
   /** 上游 data/repository/ReadAloudVoiceRepository.kt 的实现（data/repository/ReadAloudVoiceRepository.ets） */
-  private static readAloudVoiceRepository: ReadAloudVoiceRepository | null = null;
+  private static readAloudVoiceRepositoryInstance: ReadAloudVoiceRepository | null = null;
   /** 上游 data/repository/HighlightTagRuleRepository.kt 的实现（data/repository/HighlightTagRuleRepository.ets） */
-  private static highlightTagRuleRepository: HighlightTagRuleRepository | null = null;
+  private static highlightTagRuleRepositoryInstance: HighlightTagRuleRepository | null = null;
   /** 上游 data/repository/DictRuleRepository.kt 的实现（data/repository/DictRuleRepository.ets） */
-  private static dictRuleRepository: DictRuleRepository | null = null;
+  private static dictRuleRepositoryInstance: DictRuleRepository | null = null;
   /** 上游 data/repository/TxtTocRuleRepository.kt 的实现（data/repository/TxtTocRuleRepository.ets） */
-  private static txtTocRuleRepository: TxtTocRuleRepository | null = null;
+  private static txtTocRuleRepositoryInstance: TxtTocRuleRepository | null = null;
   /** 上游 data/repository/TagGroupRuleRepository.kt 的实现（data/repository/TagGroupRuleRepository.ets） */
-  private static tagGroupRuleRepository: TagGroupRuleRepository | null = null;
+  private static tagGroupRuleRepositoryInstance: TagGroupRuleRepository | null = null;
   /** 上游 data/repository/AiTextRepositoryImpl.kt 的实现（data/repository/AiTextRepositoryImpl.ets） */
-  private static aiTextRepository: AiTextRepositoryImpl | null = null;
+  private static aiTextRepositoryInstance: AiTextRepositoryImpl | null = null;
   /** 上游 data/repository/AiMemoryRepository.kt 的实现（data/repository/AiMemoryRepository.ets） */
-  private static aiMemoryRepository: AiMemoryRepository | null = null;
+  private static aiMemoryRepositoryInstance: AiMemoryRepository | null = null;
   /** 上游 data/repository/BookmarkRepository.kt 的实现（data/repository/BookmarkRepository.ets） */
-  private static bookmarkRepository: BookmarkRepository | null = null;
+  private static bookmarkRepositoryInstance: BookmarkRepository | null = null;
   /** 上游 data/repository/RemoteBookRepository.kt 的实现（data/repository/RemoteBookRepository.ets） */
-  private static remoteBookRepository: RemoteBookRepository | null = null;
+  private static remoteBookRepositoryInstance: RemoteBookRepository | null = null;
   /** 上游 data/repository/BookContentProcessRepository.kt 的实现（data/repository/BookContentProcessRepository.ets） */
-  private static bookContentProcessRepository: BookContentProcessRepository | null = null;
+  private static bookContentProcessRepositoryInstance: BookContentProcessRepository | null = null;
   /** 上游 data/repository/AiPromptPresetRepository.kt 的实现（data/repository/AiPromptPresetRepository.ets） */
-  private static aiPromptPresetRepository: AiPromptPresetRepository | null = null;
+  private static aiPromptPresetRepositoryInstance: AiPromptPresetRepository | null = null;
   /** 上游 data/repository/RuleSubscriptionRepository.kt 的实现（data/repository/RuleSubscriptionRepository.ets） */
-  private static ruleSubscriptionRepository: RuleSubscriptionRepository | null = null;
+  private static ruleSubscriptionRepositoryInstance: RuleSubscriptionRepository | null = null;
   /** 上游 data/repository/BookMarkingRepository.kt 的实现（data/repository/BookMarkingRepository.ets） */
-  private static bookMarkingRepository: BookMarkingRepository | null = null;
+  private static bookMarkingRepositoryInstance: BookMarkingRepository | null = null;
   /** 上游 data/repository/DirectLinkSettingsRepository.kt 的实现（data/repository/OtherConfigAuxiliaryRepositories.ets） */
-  private static directLinkSettingsRepository: DirectLinkSettingsRepository | null = null;
+  private static directLinkSettingsRepositoryInstance: DirectLinkSettingsRepository | null = null;
   /** 上游 data/repository/ChangeSourceSettingsRepository.kt 的实现（data/repository/ChangeSourceSettingsRepository.ets） */
-  private static changeSourceSettingsRepository: ChangeSourceSettingsRepository | null = null;
+  private static changeSourceSettingsRepositoryInstance: ChangeSourceSettingsRepository | null = null;
   /** 上游 data/repository/ReadAloudSettingsRepository.kt 的实现（data/repository/ReadAloudSettingsRepository.ets） */
-  private static readAloudSettingsRepository: ReadAloudSettingsRepository | null = null;
+  private static readAloudSettingsRepositoryInstance: ReadAloudSettingsRepository | null = null;
   /** 上游 data/repository/CheckSourceSettingsRepository.kt 的实现（data/repository/CheckSourceSettingsRepository.ets） */
-  private static checkSourceSettingsRepository: CheckSourceSettingsRepository | null = null;
+  private static checkSourceSettingsRepositoryInstance: CheckSourceSettingsRepository | null = null;
   /** 上游 data/repository/BookshelfRepository.kt 的实现（data/repository/BookshelfRepository.ets） */
-  private static bookshelfRepository: BookshelfRepository | null = null;
+  private static bookshelfRepositoryInstance: BookshelfRepository | null = null;
+
+
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
   /**
@@ -306,48 +309,27 @@ export class AppModule {
       AppModule.rssRepo = new RssRepositoryImpl(new RssSourceDaoImpl(store), new RssArticleDaoImpl(store), new CacheDaoImpl(store));
       AppModule.chapterSourceDao = new BookSourceDaoImpl(store);
       // 收口接线 第 2 批：20 个 data/repository/* 实现（参数取自已装配槽位）
-      AppModule.replaceRuleRepository = new ReplaceRuleRepository(AppModule.replaceRuleRepo);
-      AppModule.homepageModulesRepository = new HomepageModulesRepository(AppModule.homepageModuleDao, AppModule.homepageCustomSetDao);
-      AppModule.readAloudVoiceRepository = new ReadAloudVoiceRepository(AppModule.readAloudVoicesRepo);
-      AppModule.highlightTagRuleRepository = new HighlightTagRuleRepository(AppModule.highlightTagRuleDao);
-      AppModule.dictRuleRepository = new DictRuleRepository(AppModule.dictRuleDao);
-      AppModule.txtTocRuleRepository = new TxtTocRuleRepository(AppModule.txtTocRuleRepo);
-      AppModule.tagGroupRuleRepository = new TagGroupRuleRepository(AppModule.tagGroupRuleDao);
-      AppModule.aiTextRepository = new AiTextRepositoryImpl();
-      AppModule.aiMemoryRepository = new AiMemoryRepository(AppModule.aiMemoryDao);
-      AppModule.bookmarkRepository = new BookmarkRepository(AppModule.bookmarkRepo);
-      AppModule.remoteBookRepository = new RemoteBookRepository(AppModule.serverDao);
-      AppModule.bookContentProcessRepository = new BookContentProcessRepository(AppModule.bookContentProcessDao);
-      AppModule.aiPromptPresetRepository = new AiPromptPresetRepository(AppModule.aiPromptPresetDao);
-      AppModule.ruleSubscriptionRepository = new RuleSubscriptionRepository(AppModule.ruleSubDao);
-      AppModule.bookMarkingRepository = new BookMarkingRepository(AppModule.markingRepo);
-      AppModule.directLinkSettingsRepository = new DirectLinkSettingsRepository();
-      AppModule.changeSourceSettingsRepository = new ChangeSourceSettingsRepository();
-      AppModule.readAloudSettingsRepository = new ReadAloudSettingsRepository();
-      AppModule.checkSourceSettingsRepository = new CheckSourceSettingsRepository();
-      AppModule.bookshelfRepository = new BookshelfRepository();
-      // 收口接线 第 1 批：20 个 DAO 实现（全部只依赖 store）
-      // 第 2 批在 init 末尾（DAO 全部就绪后）按依赖顺序装配
-      AppModule.serverDao = new ServerDaoImpl(store);
-      AppModule.ruleSubDao = new RuleSubDaoImpl(store);
-      AppModule.aiMemoryDao = new AiMemoryDaoImpl(store);
-      AppModule.aiPromptPresetDao = new AiPromptPresetDaoImpl(store);
-      AppModule.bookContentProcessDao = new BookContentProcessDaoImpl(store);
-      AppModule.keyboardAssistsDao = new KeyboardAssistsDaoImpl(store);
-      AppModule.exactChapterPageCountDao = new ExactChapterPageCountDaoImpl(store);
-      AppModule.homepageCustomSetDao = new HomepageCustomSetDaoImpl(store);
-      AppModule.readAloudAudioDownloadDao = new ReadAloudAudioDownloadDaoImpl(store);
-      AppModule.bookCastMemoryDao = new BookCastMemoryDaoImpl(store);
-      AppModule.bgmPoolDao = new BgmPoolDaoImpl(store);
-      AppModule.voicePoolDao = new VoicePoolDaoImpl(store);
-      AppModule.chapterRoleAssignmentDao = new ChapterRoleAssignmentDaoImpl(store);
-      AppModule.highlightRuleDao = new HighlightRuleDaoImpl(store);
-      AppModule.homepageModuleDao = new HomepageModuleDaoImpl(store);
-      AppModule.httpTtsDao = new HttpTTSDaoImpl(store);
-      AppModule.chapterSpeechDao = new ChapterSpeechDaoImpl(store);
-      AppModule.dictRuleDao = new DictRuleDaoImpl(store);
-      AppModule.tagGroupRuleDao = new TagGroupRuleDaoImpl(store);
-      AppModule.highlightTagRuleDao = new HighlightTagRuleDaoImpl(store);
+      AppModule.replaceRuleRepositoryInstance = new ReplaceRuleRepository(AppModule.replaceRuleRepo);
+      AppModule.homepageModulesRepositoryInstance = new HomepageModulesRepository(AppModule.homepageModuleDao, AppModule.homepageCustomSetDao);
+      AppModule.readAloudVoiceRepositoryInstance = new ReadAloudVoiceRepository(AppModule.readAloudVoicesRepo);
+      AppModule.highlightTagRuleRepositoryInstance = new HighlightTagRuleRepository(AppModule.highlightTagRuleDao);
+      AppModule.dictRuleRepositoryInstance = new DictRuleRepository(AppModule.dictRuleDao);
+      AppModule.txtTocRuleRepositoryInstance = new TxtTocRuleRepository(AppModule.txtTocRuleRepo);
+      AppModule.tagGroupRuleRepositoryInstance = new TagGroupRuleRepository(AppModule.tagGroupRuleDao);
+      AppModule.aiTextRepositoryInstance = new AiTextRepositoryImpl();
+      AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemoryDao);
+      AppModule.bookmarkRepositoryInstance = new BookmarkRepository(AppModule.bookmarkRepo);
+      AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.serverDao);
+      AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepository(AppModule.bookContentProcessDao);
+      AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPresetDao);
+      AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepository(AppModule.ruleSubDao);
+      AppModule.bookMarkingRepositoryInstance = new BookMarkingRepository(AppModule.markingRepo);
+      AppModule.directLinkSettingsRepositoryInstance = new DirectLinkSettingsRepository();
+      AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
+      AppModule.readAloudSettingsRepositoryInstance = new ReadAloudSettingsRepository();
+      AppModule.checkSourceSettingsRepositoryInstance = new CheckSourceSettingsRepository();
+      AppModule.bookshelfRepositoryInstance = new BookshelfRepository();
+
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
@@ -789,145 +771,147 @@ export class AppModule {
   }
   // ── 收口接线 第 2 批的读取口 ───────────────────────────────────────────────
   /** 上游 ReplaceRuleRepository（data/repository/ReplaceRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get ReplaceRule(): ReplaceRuleRepository {
-    if (AppModule.replaceRuleRepository === null) {
+  static get replaceRuleRepository(): ReplaceRuleRepository {
+    if (AppModule.replaceRuleRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.replaceRuleRepository;
+    return AppModule.replaceRuleRepositoryInstance;
   }
   /** 上游 HomepageModulesRepository（data/repository/HomepageModulesRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get HomepageModules(): HomepageModulesRepository {
-    if (AppModule.homepageModulesRepository === null) {
+  static get homepageModulesRepository(): HomepageModulesRepository {
+    if (AppModule.homepageModulesRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.homepageModulesRepository;
+    return AppModule.homepageModulesRepositoryInstance;
   }
   /** 上游 ReadAloudVoiceRepository（data/repository/ReadAloudVoiceRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get ReadAloudVoice(): ReadAloudVoiceRepository {
-    if (AppModule.readAloudVoiceRepository === null) {
+  static get readAloudVoiceRepository(): ReadAloudVoiceRepository {
+    if (AppModule.readAloudVoiceRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.readAloudVoiceRepository;
+    return AppModule.readAloudVoiceRepositoryInstance;
   }
   /** 上游 HighlightTagRuleRepository（data/repository/HighlightTagRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get HighlightTagRule(): HighlightTagRuleRepository {
-    if (AppModule.highlightTagRuleRepository === null) {
+  static get highlightTagRuleRepository(): HighlightTagRuleRepository {
+    if (AppModule.highlightTagRuleRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.highlightTagRuleRepository;
+    return AppModule.highlightTagRuleRepositoryInstance;
   }
   /** 上游 DictRuleRepository（data/repository/DictRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get DictRule(): DictRuleRepository {
-    if (AppModule.dictRuleRepository === null) {
+  static get dictRuleRepository(): DictRuleRepository {
+    if (AppModule.dictRuleRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.dictRuleRepository;
+    return AppModule.dictRuleRepositoryInstance;
   }
   /** 上游 TxtTocRuleRepository（data/repository/TxtTocRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get TxtTocRule(): TxtTocRuleRepository {
-    if (AppModule.txtTocRuleRepository === null) {
+  static get txtTocRuleRepository(): TxtTocRuleRepository {
+    if (AppModule.txtTocRuleRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.txtTocRuleRepository;
+    return AppModule.txtTocRuleRepositoryInstance;
   }
   /** 上游 TagGroupRuleRepository（data/repository/TagGroupRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get TagGroupRule(): TagGroupRuleRepository {
-    if (AppModule.tagGroupRuleRepository === null) {
+  static get tagGroupRuleRepository(): TagGroupRuleRepository {
+    if (AppModule.tagGroupRuleRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.tagGroupRuleRepository;
+    return AppModule.tagGroupRuleRepositoryInstance;
   }
   /** 上游 AiTextRepositoryImpl（data/repository/AiTextRepositoryImpl.ets）；未初始化时明确报错，不返回空实现 */
-  static get AiText(): AiTextRepositoryImpl {
-    if (AppModule.aiTextRepository === null) {
+  static get aiTextRepository(): AiTextRepositoryImpl {
+    if (AppModule.aiTextRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.aiTextRepository;
+    return AppModule.aiTextRepositoryInstance;
   }
   /** 上游 AiMemoryRepository（data/repository/AiMemoryRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get AiMemory(): AiMemoryRepository {
-    if (AppModule.aiMemoryRepository === null) {
+  static get aiMemoryRepository(): AiMemoryRepository {
+    if (AppModule.aiMemoryRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.aiMemoryRepository;
+    return AppModule.aiMemoryRepositoryInstance;
   }
   /** 上游 BookmarkRepository（data/repository/BookmarkRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get Bookmark(): BookmarkRepository {
-    if (AppModule.bookmarkRepository === null) {
+  static get bookmarkRepository(): BookmarkRepository {
+    if (AppModule.bookmarkRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.bookmarkRepository;
+    return AppModule.bookmarkRepositoryInstance;
   }
   /** 上游 RemoteBookRepository（data/repository/RemoteBookRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get RemoteBook(): RemoteBookRepository {
-    if (AppModule.remoteBookRepository === null) {
+  static get remoteBookRepository(): RemoteBookRepository {
+    if (AppModule.remoteBookRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.remoteBookRepository;
+    return AppModule.remoteBookRepositoryInstance;
   }
   /** 上游 BookContentProcessRepository（data/repository/BookContentProcessRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get BookContentProcess(): BookContentProcessRepository {
-    if (AppModule.bookContentProcessRepository === null) {
+  static get bookContentProcessRepository(): BookContentProcessRepository {
+    if (AppModule.bookContentProcessRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.bookContentProcessRepository;
+    return AppModule.bookContentProcessRepositoryInstance;
   }
   /** 上游 AiPromptPresetRepository（data/repository/AiPromptPresetRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get AiPromptPreset(): AiPromptPresetRepository {
-    if (AppModule.aiPromptPresetRepository === null) {
+  static get aiPromptPresetRepository(): AiPromptPresetRepository {
+    if (AppModule.aiPromptPresetRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.aiPromptPresetRepository;
+    return AppModule.aiPromptPresetRepositoryInstance;
   }
   /** 上游 RuleSubscriptionRepository（data/repository/RuleSubscriptionRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get RuleSubscription(): RuleSubscriptionRepository {
-    if (AppModule.ruleSubscriptionRepository === null) {
+  static get ruleSubscriptionRepository(): RuleSubscriptionRepository {
+    if (AppModule.ruleSubscriptionRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.ruleSubscriptionRepository;
+    return AppModule.ruleSubscriptionRepositoryInstance;
   }
   /** 上游 BookMarkingRepository（data/repository/BookMarkingRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get BookMarking(): BookMarkingRepository {
-    if (AppModule.bookMarkingRepository === null) {
+  static get bookMarkingRepository(): BookMarkingRepository {
+    if (AppModule.bookMarkingRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.bookMarkingRepository;
+    return AppModule.bookMarkingRepositoryInstance;
   }
   /** 上游 DirectLinkSettingsRepository（data/repository/OtherConfigAuxiliaryRepositories.ets）；未初始化时明确报错，不返回空实现 */
-  static get DirectLinkSettings(): DirectLinkSettingsRepository {
-    if (AppModule.directLinkSettingsRepository === null) {
+  static get directLinkSettingsRepository(): DirectLinkSettingsRepository {
+    if (AppModule.directLinkSettingsRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.directLinkSettingsRepository;
+    return AppModule.directLinkSettingsRepositoryInstance;
   }
   /** 上游 ChangeSourceSettingsRepository（data/repository/ChangeSourceSettingsRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get ChangeSourceSettings(): ChangeSourceSettingsRepository {
-    if (AppModule.changeSourceSettingsRepository === null) {
+  static get changeSourceSettingsRepository(): ChangeSourceSettingsRepository {
+    if (AppModule.changeSourceSettingsRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.changeSourceSettingsRepository;
+    return AppModule.changeSourceSettingsRepositoryInstance;
   }
   /** 上游 ReadAloudSettingsRepository（data/repository/ReadAloudSettingsRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get ReadAloudSettings(): ReadAloudSettingsRepository {
-    if (AppModule.readAloudSettingsRepository === null) {
+  static get readAloudSettingsRepository(): ReadAloudSettingsRepository {
+    if (AppModule.readAloudSettingsRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.readAloudSettingsRepository;
+    return AppModule.readAloudSettingsRepositoryInstance;
   }
   /** 上游 CheckSourceSettingsRepository（data/repository/CheckSourceSettingsRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get CheckSourceSettings(): CheckSourceSettingsRepository {
-    if (AppModule.checkSourceSettingsRepository === null) {
+  static get checkSourceSettingsRepository(): CheckSourceSettingsRepository {
+    if (AppModule.checkSourceSettingsRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.checkSourceSettingsRepository;
+    return AppModule.checkSourceSettingsRepositoryInstance;
   }
   /** 上游 BookshelfRepository（data/repository/BookshelfRepository.ets）；未初始化时明确报错，不返回空实现 */
-  static get Bookshelf(): BookshelfRepository {
-    if (AppModule.bookshelfRepository === null) {
+  static get bookshelfRepository(): BookshelfRepository {
+    if (AppModule.bookshelfRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
-    return AppModule.bookshelfRepository;
+    return AppModule.bookshelfRepositoryInstance;
   }
+
+
   /** 对应上游 Book.isEpub：本地书 + 文件名后缀 .epub */
   private static isLocalEpub(book: Book): boolean {
     if (!AppModule.isLocalBook(book)) {
