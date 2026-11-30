@@ -130,7 +130,21 @@ class LocalMangaLoader(
 
 关键语义（重设计时必须保留）：`imageGroups` 按「章节目录名 → 图片列表」分组，`AlphanumComparator` 决定页序（`p1,p2,p10` 而不是字典序）；`commonParent` 用来把两个路径收敛到共同父目录（上游用它判断目录归属）。
 
-## 7. 下一步与阻塞
+## 7. 本端文件系统 API 口径（Lead 2026-11-30 定，踩过的坑写死）
+
+`#5`/`#6` 要的 SAF 能力，鸿蒙都有直接对应，**不要造 SAF 替身**：
+
+| 上游（SAF） | 本端（`@kit.CoreFileKit` 的 `fileIo`） | 坑 |
+|---|---|---|
+| `DocumentFile.listFiles()` | `fs.listFileSync(dir)` | **不要用 `fs.readdirSync`，鸿蒙没有这个 API**（已踩过）；需要 stat 就对每项 `fs.statSync(path)` |
+| `DocumentFile.createFile(...).openOutputStream()` | `fs.openSync(path, fs.OpenMode.CREATE \| fs.OpenMode.READ_WRITE \| fs.OpenMode.TRUNC)` + `fs.closeSync(fd)` | **`WRITE` 不是合法 OpenMode**（已踩过）；必须 `CREATE\|READ_WRITE\|TRUNC` 三合一，否则写出来是空文件或直接抛 |
+
+**C 类偏差（SAF → 沙箱路径）**，写进每个用到它的文件头：
+
+- **可证范围**：目录列举结果一致、写入字节内容一致。
+- **失效范围**：SAF 的 URI 授权模型——用户在其他 App 的目录里选的文件（`content://`），本端只能处理沙箱内路径；跨应用授权的场景不支持，且不得声称等价。
+
+## 8. 下一步与阻塞
 
 - 可立即继续：#5 `MangaExportRepository`（先确认 `FileDoc` 替身能力），再 #2（需先落 4 个 usecase/gateway）。
 - 需先决策的：`MangaExportWriter.writeCbz` 的鸿蒙实现路径（`@ohos.zlib` 整目录压缩 vs 自研 zip writer），这决定 #4 是「只留签名」还是「可 1:1 补上」。

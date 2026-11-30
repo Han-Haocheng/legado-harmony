@@ -13,6 +13,8 @@
 
 | 日期 | 落地件 | 结果 |
 |---|---|---|
+| 2026-11-30 | `MangaBackgroundGroups`(85) | **A 类完成**：`mangaBackgroundGroups`（inset −2 接触判定／组内 ≤8／并集 ≤1M 面积／合并后排序）＋ `MangaBackgroundContacts`（缝检测/BFS 距离≤5/12 轮加权混合）；14 项不变量 0 失败 |
+| 2026-11-30 | `MangaInpaintPixels`(51) | **C 类**：纯算三件（targetSize／pixelsFromResized／compositeInpainting）已实现，20 项不变量 0 失败；`mangaInpaintInput` 的 PixelMap 缩放+读像素留 TODO |
 | 2026-11-30 | `MangaAiResponseRecovery`(48) | **契约占位（TODO）**：整段依赖 kotlinx JsonElement 树形读取与宽容降级，按 `MangaAiTypesetting.ets` 同裁决留 TODO + 依赖清单 + 13 条上游行为抄录；A 类可直翻件由 8 降为 7 件 / 1,944 行 |
 
 ## 判据（可复算）
