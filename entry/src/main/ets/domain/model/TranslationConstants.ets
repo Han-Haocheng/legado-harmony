@@ -7,8 +7,8 @@ import { TranslationTargetLanguage } from './TranslationTargetLanguage';
  * （本仓无 Pair，见 docs/known-deviations.md「API 映射约定」）；三引号字符串 -> 原样字符串常量
  * （换行用 \n 显式写出，**不改字面量内容**：尾部缩进空格保留原样）。
  *
- * 落地前这两个常量只有局部替身：`domain/model/manga/MangaTranslationDeps.ets:54` 声明了 6 个 provider/temperature
- * 常量（无 DEFAULT_PROMPT / OUTPUT_FORMAT / 显示名 / 目标语言表）。本文件是规范位置，替身应改为 import。
+ * 本文件是规范位置，无替身：`domain/model/manga/MangaTranslationDeps.ets` 已改为从本文件 import，
+ * 不再自带 provider/temperature 常量。
  */
 export class TranslationConstants {
   static readonly PROVIDER_OPENAI: string = 'openai';
