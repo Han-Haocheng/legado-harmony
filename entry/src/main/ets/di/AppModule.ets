@@ -128,6 +128,28 @@ import { CloudTtsEngineDaoImpl } from '../data/CloudTtsEngineDaoImpl';
 import { AppShellSettingsRepository, ThemeSettingsRepository, CoverSettingsRepository, OtherSettingsRepository, DownloadCacheSettingsRepository, LabSettingsRepository, TranslationSettingsRepository, BackupSettingsRepository } from '../data/repository/FeatureSettingsRepositories';
 import { HomepageSettingsRepository } from '../data/repository/HomepageSettingsRepository';
 import { ImportBookSettingsRepository } from '../data/repository/ImportBookSettingsRepository';
+import { SearchKeywordDao } from '../data/dao/SearchKeywordDao';
+import { SearchKeywordDaoImpl } from '../data/SearchKeywordDaoImpl';
+import { SearchContentHistoryDao } from '../data/dao/SearchContentHistoryDao';
+import { SearchContentHistoryDaoImpl } from '../data/SearchContentHistoryDaoImpl';
+import { SearchBookDao } from '../data/dao/SearchBookDao';
+import { SearchBookDaoImpl } from '../data/SearchBookDaoImpl';
+import { RssStarDao } from '../data/dao/RssStarDao';
+import { RssStarDaoImpl } from '../data/RssStarDaoImpl';
+import { RssReadRecordDao } from '../data/dao/RssReadRecordDao';
+import { RssReadRecordDaoImpl } from '../data/RssReadRecordDaoImpl';
+import { RssArticleDao } from '../data/dao/RssArticleDao';
+import { ReadRecordDao } from '../data/dao/ReadRecordDao';
+import { ReadRecordDaoImpl } from '../data/ReadRecordDaoImpl';
+import { CacheDao } from '../data/dao/CacheDao';
+import { AiProfileDao } from '../data/dao/AiProfileDao';
+import { AiProfileDaoImpl } from '../data/AiProfileDaoImpl';
+import { BookDao } from '../data/dao/BookDao';
+import { BookDaoImpl } from '../data/BookDaoImpl';
+import { AiArtifactDao } from '../data/dao/AiArtifactDao';
+import { AiArtifactDaoImpl } from '../data/AiArtifactDaoImpl';
+import { CookieDao } from '../data/dao/CookieDao';
+import { CookieDaoImpl } from '../data/CookieDaoImpl';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -295,6 +317,35 @@ export class AppModule {
   /** 上游 data/repository/BookSourceCheckRepository.kt 的实现（data/repository/BookSourceCheckRepository.ets） */
   private static bookSourceCheckRepositoryInstance: BookSourceCheckRepository | null = null;
 
+  // ── 收口接线 第 5 批（2026-11-30）：12 个已存在但未装配的 data/*DaoImpl ──────────
+  // 构造器签名与第 1 批一致（只吃 store: relationalStore.RdbStore），无端口/上下文依赖。
+  // 其中 data/RssArticleDaoImpl.ets 与 data/CacheDaoImpl.ets 此前只在 init 里内联 new 过
+  // （作为 rssRepo 的构造参数），既无槽位也无 getter；这里补成正式槽位。
+  /** 上游 data/dao/SearchKeywordDao.kt 的实现（data/SearchKeywordDaoImpl.ets；RdbStore 直用） */
+  private static searchKeywordDao: SearchKeywordDao | null = null;
+  /** 上游 data/dao/SearchContentHistoryDao.kt 的实现（data/SearchContentHistoryDaoImpl.ets；RdbStore 直用） */
+  private static searchContentHistoryDao: SearchContentHistoryDao | null = null;
+  /** 上游 data/dao/SearchBookDao.kt 的实现（data/SearchBookDaoImpl.ets；RdbStore 直用） */
+  private static searchBookDao: SearchBookDao | null = null;
+  /** 上游 data/dao/RssStarDao.kt 的实现（data/RssStarDaoImpl.ets；RdbStore 直用） */
+  private static rssStarDao: RssStarDao | null = null;
+  /** 上游 data/dao/RssReadRecordDao.kt 的实现（data/RssReadRecordDaoImpl.ets；RdbStore 直用） */
+  private static rssReadRecordDao: RssReadRecordDao | null = null;
+  /** 上游 data/dao/RssArticleDao.kt 的实现（data/RssArticleDaoImpl.ets；RdbStore 直用） */
+  private static rssArticleDao: RssArticleDao | null = null;
+  /** 上游 data/dao/ReadRecordDao.kt 的实现（data/ReadRecordDaoImpl.ets；RdbStore 直用） */
+  private static readRecordDao: ReadRecordDao | null = null;
+  /** 上游 data/dao/CacheDao.kt 的实现（data/CacheDaoImpl.ets；RdbStore 直用） */
+  private static cacheDao: CacheDao | null = null;
+  /** 上游 data/dao/AiProfileDao.kt 的实现（data/AiProfileDaoImpl.ets；RdbStore 直用） */
+  private static aiProfileDao: AiProfileDao | null = null;
+  /** 上游 data/dao/BookDao.kt 的实现（data/BookDaoImpl.ets；RdbStore 直用） */
+  private static bookDao: BookDao | null = null;
+  /** 上游 data/dao/AiArtifactDao.kt 的实现（data/AiArtifactDaoImpl.ets；RdbStore 直用） */
+  private static aiArtifactDao: AiArtifactDao | null = null;
+  /** 上游 data/dao/CookieDao.kt 的实现（data/CookieDaoImpl.ets；RdbStore 直用） */
+  private static cookieDao: CookieDao | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -396,6 +447,20 @@ export class AppModule {
       // 收口接线 第 4 批：书源校验仓储（三参齐备：书源仓储已在第 1 批、两个设置网关已在第 2/3 批就绪）
       AppModule.bookSourceCheckRepositoryInstance = new BookSourceCheckRepository(AppModule.bookSources,
         AppModule.checkSourceSettingsRepository, AppModule.downloadCacheSettingsRepository);
+
+      // 收口接线 第 5 批：12 个未装配的 data/*DaoImpl（全部只依赖 store；getter 在未赋值时抛错）
+      AppModule.searchKeywordDao = new SearchKeywordDaoImpl(store);
+      AppModule.searchContentHistoryDao = new SearchContentHistoryDaoImpl(store);
+      AppModule.searchBookDao = new SearchBookDaoImpl(store);
+      AppModule.rssStarDao = new RssStarDaoImpl(store);
+      AppModule.rssReadRecordDao = new RssReadRecordDaoImpl(store);
+      AppModule.rssArticleDao = new RssArticleDaoImpl(store);
+      AppModule.readRecordDao = new ReadRecordDaoImpl(store);
+      AppModule.cacheDao = new CacheDaoImpl(store);
+      AppModule.aiProfileDao = new AiProfileDaoImpl(store);
+      AppModule.bookDao = new BookDaoImpl(store);
+      AppModule.aiArtifactDao = new AiArtifactDaoImpl(store);
+      AppModule.cookieDao = new CookieDaoImpl(store);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -1057,6 +1122,92 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.bookSourceCheckRepositoryInstance;
+  }
+
+  // ── 收口接线 第 5 批的读取口：给上层用例/服务取 DAO ─────────────────────────
+  /** 上游 SearchKeywordDao（data/SearchKeywordDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchKeyword(): SearchKeywordDao {
+    if (AppModule.searchKeywordDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchKeywordDao;
+  }
+  /** 上游 SearchContentHistoryDao（data/SearchContentHistoryDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchContentHistory(): SearchContentHistoryDao {
+    if (AppModule.searchContentHistoryDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchContentHistoryDao;
+  }
+  /** 上游 SearchBookDao（data/SearchBookDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchBook(): SearchBookDao {
+    if (AppModule.searchBookDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchBookDao;
+  }
+  /** 上游 RssStarDao（data/RssStarDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get rssStar(): RssStarDao {
+    if (AppModule.rssStarDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssStarDao;
+  }
+  /** 上游 RssReadRecordDao（data/RssReadRecordDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get rssReadRecord(): RssReadRecordDao {
+    if (AppModule.rssReadRecordDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssReadRecordDao;
+  }
+  /** 上游 RssArticleDao（data/RssArticleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get rssArticle(): RssArticleDao {
+    if (AppModule.rssArticleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssArticleDao;
+  }
+  /** 上游 ReadRecordDao（data/ReadRecordDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get readRecord(): ReadRecordDao {
+    if (AppModule.readRecordDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readRecordDao;
+  }
+  /** 上游 CacheDao（data/CacheDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get cache(): CacheDao {
+    if (AppModule.cacheDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cacheDao;
+  }
+  /** 上游 AiProfileDao（data/AiProfileDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiProfile(): AiProfileDao {
+    if (AppModule.aiProfileDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiProfileDao;
+  }
+  /** 上游 BookDao（data/BookDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get book(): BookDao {
+    if (AppModule.bookDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookDao;
+  }
+  /** 上游 AiArtifactDao（data/AiArtifactDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiArtifact(): AiArtifactDao {
+    if (AppModule.aiArtifactDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiArtifactDao;
+  }
+  /** 上游 CookieDao（data/CookieDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get cookie(): CookieDao {
+    if (AppModule.cookieDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cookieDao;
   }
 
 
