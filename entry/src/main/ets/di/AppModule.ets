@@ -58,6 +58,7 @@ import { ChangeSourceSettingsRepository } from '../data/repository/ChangeSourceS
 import { ReadAloudSettingsRepository } from '../data/repository/ReadAloudSettingsRepository';
 import { CheckSourceSettingsRepository } from '../data/repository/CheckSourceSettingsRepository';
 import { BookshelfRepository } from '../data/repository/BookshelfRepository';
+import { BookSourceCheckRepository } from '../data/repository/BookSourceCheckRepository';
 import { ServerDao } from '../data/dao/ServerDao';
 import { ServerDaoImpl } from '../data/ServerDaoImpl';
 import { RuleSubDao } from '../data/dao/RuleSubDao';
@@ -290,6 +291,10 @@ export class AppModule {
   /** 上游 data/repository/ImportBookSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
   private static importBookSettingsRepositoryInstance: ImportBookSettingsRepository | null = null;
 
+  // ── 收口接线 第 4 批（2026-11-30）：书源校验仓储（依赖书源仓储 + 两个设置网关）──────────
+  /** 上游 data/repository/BookSourceCheckRepository.kt 的实现（data/repository/BookSourceCheckRepository.ets） */
+  private static bookSourceCheckRepositoryInstance: BookSourceCheckRepository | null = null;
+
 
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
@@ -387,6 +392,10 @@ export class AppModule {
       AppModule.backupSettingsRepositoryInstance = new BackupSettingsRepository();
       AppModule.homepageSettingsRepositoryInstance = new HomepageSettingsRepository();
       AppModule.importBookSettingsRepositoryInstance = new ImportBookSettingsRepository();
+
+      // 收口接线 第 4 批：书源校验仓储（三参齐备：书源仓储已在第 1 批、两个设置网关已在第 2/3 批就绪）
+      AppModule.bookSourceCheckRepositoryInstance = new BookSourceCheckRepository(AppModule.bookSources,
+        AppModule.checkSourceSettingsRepository, AppModule.downloadCacheSettingsRepository);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -1039,6 +1048,15 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.importBookSettingsRepositoryInstance;
+  }
+
+  // ── 收口接线 第 4 批的读取口 ───────────────────────────────────────────────
+  /** 上游 BookSourceCheckRepository（data/repository/BookSourceCheckRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookSourceCheckRepository(): BookSourceCheckRepository {
+    if (AppModule.bookSourceCheckRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookSourceCheckRepositoryInstance;
   }
 
 
