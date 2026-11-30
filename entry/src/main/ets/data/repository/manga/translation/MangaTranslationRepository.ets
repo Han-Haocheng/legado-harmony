@@ -37,11 +37,13 @@
  */
 import { fileIo as fs } from '@kit.CoreFileKit';
 import {
-  MangaBubbleSource, MangaComposition, MangaDialogueFlow, MangaLocator, MangaTranslatedRegion,
+  MangaBubbleSource, MangaComposition, MangaLocator, MangaTranslatedRegion,
   MangaTranslateEngine, MangaTranslationBand, MangaTranslationGlobalSettings, MangaTranslationPage,
   MangaTranslationPlan, MangaTranslationProgress, MangaTranslationResult, MangaTranslationSettings,
   mangaTranslationResolvedEngine,
 } from '../../../../domain/model/manga/MangaTranslation';
+// MangaDialogueFlow 定义在 MangaAiGeometry（MangaTranslation 只是 import 未 re-export）
+import { MangaDialogueFlow } from '../../../../domain/model/manga/MangaAiGeometry';
 import {
   MangaInpaintEngine, mangaInpaintEngineCacheIdentity, mangaInpaintEngineDownloadable,
 } from '../../../../domain/model/manga/MangaInpaintEngine';
