@@ -150,6 +150,11 @@ export function md5Encode(text: string): string {
   return bytesToHex(md5Bytes(utf8Bytes(text)));
 }
 
+/** MD5 原始摘要字节（16 字节）。供 nameUuidFromBytes 做 UUID 版本位/变体位运算，勿在别处当加密用。 */
+export function md5DigestBytes(message: number[]): number[] {
+  return md5Bytes(message);
+}
+
 export function md5Encode16(text: string): string {
   const hex: string = md5Encode(text);
   return hex.substring(8, 24);

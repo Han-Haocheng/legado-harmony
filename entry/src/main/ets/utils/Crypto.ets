@@ -17,6 +17,8 @@
  */
 
 /** 上游 SpeechIdentity.sha256(value)：UTF-8 → SHA-256 → 64 位小写 hex */
+import { md5DigestBytes } from './MD5Utils';
+
 export function sha256(value: string): string {
   const digest: number[] = sha256Words(utf8Bytes(value));
   let out: string = '';
@@ -160,3 +162,53 @@ const SHA256_K: number[] = [
   0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
 ];
+/**
+ * 上游 utils/UuidExtensions.kt（11 行）—— 逐行 1:1：
+ *
+ *   fun nameUuidFromBytes(bytes: ByteArray): Uuid {
+ *       val md5 = MessageDigest.getInstance("MD5").digest(bytes)
+ *       md5[6] = (md5[6].toInt() and 0x0F or 0x30).toByte()
+ *       md5[8] = (md5[8].toInt() and 0x3F or 0x80).toByte()
+ *       return Uuid.fromByteArray(md5)
+ *   }
+ *
+ * 即 **MD5 + 版本位 0x3 + 变体位 0x8**（RFC 4122 v3 语义，与 Java 的 UUID.nameUUIDFromBytes 同义），
+ * 输出 8-4-4-4-12 小写带连字符。注意：这不是 v5（v5 用 SHA-1、版本位 0x5）——按上游实现取 MD5。
+ * 调用点：data/repository/AiProfileRepository.kt:480 nameUuidFromBytes("$providerId:$modelId".toByteArray())。
+ */
+export function nameUuidFromBytes(bytes: Uint8Array): string {
+  const digest: number[] = md5DigestBytes(nameUuidBytesToNumbers(bytes));
+  // 版本位：高 4 位固定 0011（v3）
+  digest[6] = (digest[6] & 0x0f) | 0x30;
+  // 变体位：高 2 位固定 10（RFC 4122）
+  digest[8] = (digest[8] & 0x3f) | 0x80;
+  let hex: string = '';
+  for (let i: number = 0; i < digest.length; i++) {
+    hex += byteToHex(digest[i] & 0xff);
+  }
+  return hex.substring(0, 8) + '-' + hex.substring(8, 12) + '-' + hex.substring(12, 16)
+    + '-' + hex.substring(16, 20) + '-' + hex.substring(20);
+}
+
+/** 上游 "$a:$b".toByteArray() 的等价写法：按 UTF-8 取字节后调用 nameUuidFromBytes */
+export function nameUuidFromString(text: string): string {
+  return nameUuidFromBytes(utf8Encode(text));
+}
+
+/** 字符串 → UTF-8 字节数组（对外暴露，供 nameUuidFromBytes 之类的字节接口使用） */
+export function utf8Encode(text: string): Uint8Array {
+  const bytes: number[] = utf8Bytes(text);
+  const out: Uint8Array = new Uint8Array(bytes.length);
+  for (let i: number = 0; i < bytes.length; i++) {
+    out[i] = bytes[i];
+  }
+  return out;
+}
+
+function nameUuidBytesToNumbers(bytes: Uint8Array): number[] {
+  const out: number[] = [];
+  for (let i: number = 0; i < bytes.length; i++) {
+    out.push(bytes[i] & 0xff);
+  }
+  return out;
+}
