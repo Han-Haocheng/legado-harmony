@@ -5,6 +5,7 @@
  * `fun of(settings, capabilities, stored = settings)` 参数默认值在 ArkTS 里用可选参数表达，未传时取 settings。
  */
 import { MangaBubbleSource, MangaComposition, MangaLocator, MangaTranslationSettings } from './MangaTranslation';
+import { mangaInpaintEngineUsesModel } from './MangaInpaintEngine';
 import { MangaCompositionAiImage, MangaCompositionLocalLayout, MangaCompositionLocalOverlay,
   MangaRecognitionAiVision, MangaRecognitionCloudOcr, MangaRecognitionLocalOcr, MangaRecognitionUnused,
   MangaTranslationPipeline, MangaTranslationStepFollowSettings, MangaTranslationStepFused,
@@ -169,7 +170,7 @@ export class MangaSettingsRelevance {
       if (storedSettings.locator === MangaLocator.LOCAL) {
         degraded.set(MangaSettingField.LOCATOR, MangaSettingReason.PRODUCT_WITHOUT_LOCAL_ENGINE);
       }
-      if (storedSettings.inpaintEngine.usesModel) {
+      if (mangaInpaintEngineUsesModel(storedSettings.inpaintEngine)) {
         degraded.set(MangaSettingField.INPAINT_ENGINE, MangaSettingReason.PRODUCT_WITHOUT_LOCAL_ENGINE);
       }
       if (storedSettings.bubbleSource === MangaBubbleSource.DEVICE) {

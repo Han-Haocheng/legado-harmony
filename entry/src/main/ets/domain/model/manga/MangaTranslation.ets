@@ -18,8 +18,7 @@ import { MangaOcrOptions } from './MangaOcrOptions';
 import { MangaInpaintEngine } from './MangaInpaintEngine';
 import { MangaLocalOcrEngine } from './MangaOcrEngine';
 import { MangaCloudOcrProvider } from './MangaCloudOcr';
-import { AiReasoningLevel } from '../AiReasoningLevel';
-import { TranslationConstants } from '../TranslationConstants';
+import { AiReasoningLevel, aiReasoningLevelStorageValue, TranslationConstants } from './MangaTranslationDeps';
 
 export enum MangaLocator { AI, LOCAL, CLOUD }
 
@@ -126,7 +125,7 @@ export class MangaTranslationSettings {
     targetLanguage: string = 'zh-CN', locator: MangaLocator = MangaLocator.AI,
     composition: MangaComposition = MangaComposition.SMART, textEngine: MangaTranslateEngine = MangaTranslateEngine.AI,
     modelId: string = '', imageModelId: string = '', imageEditPath: string = '/images/edits', fontScale: number = 1,
-    reasoningLevel: string = AiReasoningLevel.OFF.storageValue, localOcrEngine: MangaLocalOcrEngine = MangaLocalOcrEngine.ML_KIT,
+    reasoningLevel: string = aiReasoningLevelStorageValue(AiReasoningLevel.OFF), localOcrEngine: MangaLocalOcrEngine = MangaLocalOcrEngine.ML_KIT,
     ocrModelId: string = '', cloudOcrProvider: MangaCloudOcrProvider = MangaCloudOcrProvider.BAIDU,
     ocrOptions: MangaOcrOptions = new MangaOcrOptions(), geometryDiagnostics: boolean = false,
     inpaintEngine: MangaInpaintEngine = MangaInpaintEngine.BUILTIN,
