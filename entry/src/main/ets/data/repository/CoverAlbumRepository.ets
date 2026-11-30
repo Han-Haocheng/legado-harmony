@@ -8,9 +8,8 @@ import {
   CoverAlbumImageInput,
   CoverAlbumSelection
 } from '../../domain/model/CoverAlbum';
-import { AppConfigStore } from '../../help/config/AppConfigStore';
-import { ConfigValue } from '../../help/config/ConfigPrefs';
 import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
+import { SettingsRepository } from '../SettingsRepository';
 import { PreferKey } from '../../constant/PreferKey';
 import { nameUuidFromString } from '../../utils/Crypto';
 import { Logger } from '../../utils/AppLog';
@@ -32,8 +31,8 @@ import { Logger } from '../../utils/AppLog';
  *
  * TODO(C 类平台差异)：上游构造函数里 runBlocking 预载 selection + albums，并在 init 里启动协程做历史封面迁移；
  *   ArkTS 构造器不能 await，本类改为「构造后调用 initialize() 才装载」，getter 在 initialize 前返回空集。
- * TODO(依赖缺口)：上游注入 SettingsRepository（getPreference/updatePreference 的 Flow 版），产品无该类；
- *   本类直接用 AppConfigStore + LocalPreferenceKeys 读写同名键，等 SettingsRepository 落地后改注入。
+ * 设置读写：与上游一致注入 SettingsRepository（选中相册 3 键 + COVER_ALBUM_MIGRATED 走它）；
+ *   旧封面路径键 defaultCover / defaultCoverDark 上游是直接 AppConfigStore 读写，本端保持同一分界。
  * TODO(依赖缺口)：默认相册名取 R.string.default_cover（上游 context.getString）；产品资源键未核实，
  *   暂用常量 DEFAULT_COVER_ALBUM_NAME 并标此 TODO（不编造本地化）。
  */
@@ -65,12 +64,6 @@ class InitialSelection {
  * ⚠️ 调用契约（与上游不同，装配时必须遵守）：
  *   构造本类后**必须先 `await initialize()`** 再读 albums/selection/selectedImagePaths，
  *   否则拿到的是一份空集（上游在构造器里 runBlocking 预载 + init 协程做迁移）。
- *
- * ⚠️ 临时绕过（待 SettingsRepository 落地后改回注入，不在生产代码长期保留）：
- *   当前直接读写 4 个配置键——SELECTED_COVER_ALBUM_ID / SELECTED_LIGHT_COVER_ALBUM_ID /
- *   SELECTED_DARK_COVER_ALBUM_ID / COVER_ALBUM_MIGRATED，以及迁移用的 defaultCover / defaultCoverDark。
- *   这四处（initialSelection、migrateLegacyCoversIfNeeded、persistSelection、syncLegacyCoverPaths）
- *   在 SettingsRepository 就绪后一律换成注入调用。
  */
 export class CoverAlbumRepository implements CoverAlbumGateway {
   private static readonly FORMAT_VERSION: number = 2;
@@ -78,6 +71,7 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
   private static readonly LEGACY_DEFAULT_ALBUM_ID: string = 'default-cover';
 
   private readonly context: common.UIAbilityContext;
+  private readonly preferences: SettingsRepository;
   private readonly rootDir: string;
   private readonly indexFile: string;
   private readonly listeners: Array<() => void> = [];
@@ -87,8 +81,9 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
   /** 操作串行化（替代上游 operationMutex） */
   private operationChain: Promise<void> = Promise.resolve();
 
-  constructor(context: common.UIAbilityContext) {
+  constructor(context: common.UIAbilityContext, preferences: SettingsRepository) {
     this.context = context;
+    this.preferences = preferences;
     // 上游 rootDir = (getExternalFilesDir(null) ?: filesDir) / "cover_albums"
     this.rootDir = context.filesDir + '/cover_albums';
     this.indexFile = this.rootDir + '/' + CoverAlbumRepository.INDEX_FILE_NAME;
@@ -97,7 +92,7 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
   /** 替代上游构造期预载 + init 协程（见文件头 TODO） */
   async initialize(): Promise<void> {
     await this.withLock(async () => {
-      const selection: InitialSelection = this.initialSelection();
+      const selection: InitialSelection = await this.initialSelection();
       this.albumsValue = await this.loadAlbums(selection);
       this.selectionValue = new CoverAlbumSelection(
         selection.albumId ?? (selection.lightAlbumId ?? selection.darkAlbumId));
@@ -446,13 +441,16 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
       }
       if (!exists) await this.persistSelection(null);
     }
-    const migrated: boolean = CoverAlbumRepository.readBoolean(LocalPreferenceKeys.COVER_ALBUM_MIGRATED, false);
-    const legacyLight: string[] = this.toExistingFiles(CoverAlbumRepository.readString(PreferKey.defaultCover));
-    const legacyDark: string[] = this.toExistingFiles(CoverAlbumRepository.readString(PreferKey.defaultCoverDark));
+    const migrated: boolean =
+      await this.preferences.getBoolean(LocalPreferenceKeys.COVER_ALBUM_MIGRATED, false);
+    const legacyLight: string[] =
+      this.toExistingFiles(await this.preferences.getString(PreferKey.defaultCover, ''));
+    const legacyDark: string[] =
+      this.toExistingFiles(await this.preferences.getString(PreferKey.defaultCoverDark, ''));
     const needsRecovery: boolean = this.albumsValue.length === 0 && this.selectionValue.albumId === null
       && (legacyLight.length > 0 || legacyDark.length > 0);
     if (migrated && !needsRecovery) {
-      AppConfigStore.putString(LocalPreferenceKeys.SELECTED_COVER_ALBUM_ID, this.selectionValue.albumId ?? '');
+      await this.preferences.putString(LocalPreferenceKeys.SELECTED_COVER_ALBUM_ID, this.selectionValue.albumId ?? '');
       await this.syncLegacyCoverPaths();
       return;
     }
@@ -481,46 +479,42 @@ export class CoverAlbumRepository implements CoverAlbumGateway {
     if (!CoverAlbumRepository.sameAlbums(updatedAlbums, this.albumsValue)) {
       await this.replaceAlbums(updatedAlbums);
     }
-    AppConfigStore.putBoolean(LocalPreferenceKeys.COVER_ALBUM_MIGRATED, true);
+    await this.preferences.putBoolean(LocalPreferenceKeys.COVER_ALBUM_MIGRATED, true);
     await this.syncLegacyCoverPaths();
   }
 
   /** 上游 private suspend fun persistSelection(albumId) */
   private async persistSelection(albumId: string | null): Promise<void> {
     this.selectionValue = new CoverAlbumSelection(albumId);
-    AppConfigStore.putString(LocalPreferenceKeys.SELECTED_COVER_ALBUM_ID, albumId ?? '');
+    await this.preferences.putString(LocalPreferenceKeys.SELECTED_COVER_ALBUM_ID, albumId ?? '');
     this.notifyListeners();
   }
 
   /** 上游 private fun syncLegacyCoverPaths()：把亮/暗选中相册的图片路径写回旧键 */
   private async syncLegacyCoverPaths(): Promise<void> {
     const light: string[] = await this.selectedImagePaths(false);
-    AppConfigStore.putString(PreferKey.defaultCover, light.join(','));
     const dark: string[] = await this.selectedImagePaths(true);
-    AppConfigStore.putString(PreferKey.defaultCoverDark, dark.join(','));
+    // 上游 putAll(mapOf(defaultCover…, defaultCoverDark…)) → 本端批量 putStrings，仍走注入的设置仓储
+    const values: Map<string, string> = new Map<string, string>();
+    values.set(PreferKey.defaultCover, light.join(','));
+    values.set(PreferKey.defaultCoverDark, dark.join(','));
+    await this.preferences.putStrings(values);
   }
 
   // ───────────────────────── 平台适配小工具 ─────────────────────────
 
-  private initialSelection(): InitialSelection {
+  private async initialSelection(): Promise<InitialSelection> {
     const selection = new InitialSelection();
-    const albumId: string = CoverAlbumRepository.readString(LocalPreferenceKeys.SELECTED_COVER_ALBUM_ID).trim();
-    const light: string = CoverAlbumRepository.readString(LocalPreferenceKeys.SELECTED_LIGHT_COVER_ALBUM_ID).trim();
-    const dark: string = CoverAlbumRepository.readString(LocalPreferenceKeys.SELECTED_DARK_COVER_ALBUM_ID).trim();
+    const albumId: string =
+      (await this.preferences.getString(LocalPreferenceKeys.SELECTED_COVER_ALBUM_ID, '')).trim();
+    const light: string =
+      (await this.preferences.getString(LocalPreferenceKeys.SELECTED_LIGHT_COVER_ALBUM_ID, '')).trim();
+    const dark: string =
+      (await this.preferences.getString(LocalPreferenceKeys.SELECTED_DARK_COVER_ALBUM_ID, '')).trim();
     selection.albumId = albumId.length > 0 ? albumId : null;
     selection.lightAlbumId = light.length > 0 ? light : null;
     selection.darkAlbumId = dark.length > 0 ? dark : null;
     return selection;
-  }
-
-  private static readString(key: string): string {
-    const value: ConfigValue | undefined = AppConfigStore.preferences.get(key);
-    return typeof value === 'string' ? value : '';
-  }
-
-  private static readBoolean(key: string, fallback: boolean): boolean {
-    const value: ConfigValue | undefined = AppConfigStore.preferences.get(key);
-    return typeof value === 'boolean' ? value : fallback;
   }
 
   /** 上游 withLock / Mutex：把操作排进串行链 */
