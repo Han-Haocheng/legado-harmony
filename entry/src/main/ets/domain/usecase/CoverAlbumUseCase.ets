@@ -1,83 +1,22 @@
+import { CoverAlbum, CoverAlbumImageInput, CoverAlbumSelection } from '../model/CoverAlbum';
+import { CoverAlbumGateway } from '../gateway/CoverAlbumGateway';
+
 /**
  * 上游 domain/usecase/CoverAlbumUseCase.kt（38 行）的 1:1 落地。
  *
- * TODO(接入): 上游 domain/gateway/CoverAlbumGateway.kt 与 domain/model/CoverAlbum.kt 都未移植，
- * 本文件内联声明本用例用到的模型与端口。两处已知缺口：
- *  1. `albums` / `selection` 上游是 StateFlow，这里按「Flow→Promise」降级为一次性快照（UI 侧变更要等 gateway）；
- *  2. `CoverAlbumImageInput.openStream: () -> InputStream` 没有鸿蒙等价物（选图拿到的是 uri，要用 fileIo 打开），
- *     目前只保留 displayName 字段，等封面相册文件能力层落地再补。
+ * 模型与端口用规范定义，不再内联：
+ *  - `domain/model/CoverAlbum.ets`（CoverAlbumImage / CoverAlbum / CoverAlbumSelection / CoverAlbumImageInput）；
+ *  - `domain/gateway/CoverAlbumGateway.ets`（10 个成员）。
+ *
+ * 与上游的形态差异（都在规范文件里，本用例只承接）：
+ *  1. `albums` / `selection` 上游是 StateFlow → 规范 gateway 是 readonly 属性（快照），
+ *     所以本用例的 `albums()` / `selection()` 方法名不变、内容变成「读属性」的异步包装；
+ *  2. `selectedImagePaths(isDark)` 上游同步返回 List<String>，规范 gateway 是 Promise<string[]>
+ *     （与本批其它 gateway 口径一致），因此**本方法返回类型随之改成 Promise<string[]>，方法名不变**；
+ *     这是唯一一处被迫的签名变化，调用方 await 即可；
+ *  3. `CoverAlbumImageInput.openStream` 的 C 类替身（openStream: () => Promise<Uint8Array>）在模型文件里，
+ *     可证/失效范围写在那里，本文件不重复。
  */
-
-/** 上游 `data class CoverAlbumImage` */
-export class CoverAlbumImage {
-  id: string;
-  fileName: string;
-  path: string;
-
-  constructor(id: string, fileName: string, path: string) {
-    this.id = id;
-    this.fileName = fileName;
-    this.path = path;
-  }
-}
-
-/** 上游 `data class CoverAlbum` */
-export class CoverAlbum {
-  id: string;
-  name: string;
-  lightImages: CoverAlbumImage[];
-  darkImages: CoverAlbumImage[];
-
-  constructor(id: string, name: string, lightImages: CoverAlbumImage[], darkImages: CoverAlbumImage[]) {
-    this.id = id;
-    this.name = name;
-    this.lightImages = lightImages;
-    this.darkImages = darkImages;
-  }
-}
-
-/** 上游 `data class CoverAlbumSelection` */
-export class CoverAlbumSelection {
-  albumId: string | null;
-
-  constructor(albumId: string | null = null) {
-    this.albumId = albumId;
-  }
-}
-
-/** 上游 `data class CoverAlbumImageInput`（openStream 见文件头 TODO 2） */
-export class CoverAlbumImageInput {
-  displayName: string;
-
-  constructor(displayName: string) {
-    this.displayName = displayName;
-  }
-}
-
-/** 上游 `interface CoverAlbumGateway`（两个 StateFlow 已按快照降级） */
-export interface CoverAlbumGateway {
-  albums(): Promise<CoverAlbum[]>;
-
-  selection(): Promise<CoverAlbumSelection>;
-
-  selectedImagePaths(isDark: boolean): string[];
-
-  createAlbum(name: string): Promise<string>;
-
-  importAlbum(name: string, lightImages: CoverAlbumImageInput[],
-    darkImages: CoverAlbumImageInput[]): Promise<string>;
-
-  renameAlbum(albumId: string, name: string): Promise<void>;
-
-  deleteAlbum(albumId: string): Promise<void>;
-
-  addImages(albumId: string, isDark: boolean, images: CoverAlbumImageInput[]): Promise<void>;
-
-  removeImage(albumId: string, isDark: boolean, imageId: string): Promise<void>;
-
-  selectAlbum(albumId: string | null): Promise<void>;
-}
-
 export class CoverAlbumUseCase {
   private readonly gateway: CoverAlbumGateway;
 
@@ -85,17 +24,18 @@ export class CoverAlbumUseCase {
     this.gateway = gateway;
   }
 
-  /** 上游 `val albums = gateway.albums`（StateFlow → 快照） */
+  /** 上游 `val albums = gateway.albums`（StateFlow → 属性快照） */
   async albums(): Promise<CoverAlbum[]> {
-    return this.gateway.albums();
+    return this.gateway.albums;
   }
 
-  /** 上游 `val selection = gateway.selection`（StateFlow → 快照） */
+  /** 上游 `val selection = gateway.selection`（StateFlow → 属性快照） */
   async selection(): Promise<CoverAlbumSelection> {
-    return this.gateway.selection();
+    return this.gateway.selection;
   }
 
-  selectedImagePaths(isDark: boolean): string[] {
+  /** 上游 `fun selectedImagePaths(isDark: Boolean): List<String>`（见文件头差异 2） */
+  async selectedImagePaths(isDark: boolean): Promise<string[]> {
     return this.gateway.selectedImagePaths(isDark);
   }
 

@@ -14,6 +14,7 @@ import {
   AiTaskType
 } from '../../domain/model/AiModels';
 import { AiImageModels } from '../../domain/model/AiImageModels';
+import { nameUuidFromString } from '../../utils/Crypto';
 
 /**
  * AI 供应商 / 模型 / 任务预设仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiProfileRepository.kt`（486 行）。
@@ -28,9 +29,9 @@ import { AiImageModels } from '../../domain/model/AiImageModels';
  *     - AiModelRegistry.inferCapabilities（用同名本地静态函数代替）
  *     - AiPromptTemplate.DEFAULT_CHAPTER_SUMMARY、TranslationConstants.DEFAULT_PROMPT（默认提示词常量）
  *   等 ci-impl / tool-issue 在 domain/model 落地后改为 import。
- * TODO(依赖缺口)：`utils.nameUuidFromBytes`（UUIDv5 名称哈希）与 `kotlin.uuid.Uuid.random()` 缺失，
- *   本文件用 `localUuidName`（djb2 哈希 32 位十六进制）近似；**语义不同**：上游是 RFC 4122 v5 稳定
- *   UUID，本端只保证同输入同输出且不含 "-"，不与上游 id 互认（跨端导入模型会生成不同 id）。
+ * 已接：`utils/Crypto.nameUuidFromString`（RFC 4122 v3/MD5，与上游 UuidExtensions.kt 一致）承载
+ *   `stableModelId`，跨端 id 互认成立；仅 `newId` 的随机性来源不同（上游 Uuid.random() v4，
+ *   本端用时间+随机数种子过同一名称哈希），id 形状一致、无碰撞语义差异。
  * TODO(依赖缺口)：网关 `domain/gateway/AiProfileGateway` 不存在，本类暂不 implements（该目录归 ci-impl）。
  * TODO(依赖缺口)：产品 `AiTaskPresetConfig` 没有 runtimeOptions 字段（上游有），toConfig 里解析出的
  *   `AiTaskRuntimeOptions` 暂时丢弃并留 TODO；等模型补字段后接上。
@@ -655,31 +656,19 @@ export class AiProfileRepository {
     return [];
   }
 
-  /** 上游 private companion object newId(prefix) */
+  /** 上游 private companion object newId(prefix)：Uuid.random() 的本端等价（随机种子走 nameUuidFromString，非 RFC4122 v4） */
   private static newId(prefix: string): string {
-    return prefix + '_' + AiProfileRepository.localUuidName(Date.now().toString() + Math.random().toString());
+    return prefix + '_' + AiProfileRepository.uuidNoDash(Date.now().toString() + ':' + Math.random().toString());
   }
 
-  /** 上游 private companion object stableModelId(providerId, modelId)（TODO：非 RFC4122 v5，见文件头） */
+  /** 上游 private companion object stableModelId(providerId, modelId)：nameUuidFromBytes("$providerId:$modelId") */
   private static stableModelId(providerId: string, modelId: string): string {
-    return 'model_' + AiProfileRepository.localUuidName(providerId + ':' + modelId);
+    return 'model_' + AiProfileRepository.uuidNoDash(providerId + ':' + modelId);
   }
 
-  /** djb2 → 32 位十六进制（TODO：上游 nameUuidFromBytes 的 RFC4122 v5 等价物，语义不同） */
-  private static localUuidName(seed: string): string {
-    let high: number = 5381;
-    for (let index = 0; index < seed.length; index++) {
-      high = ((high * 33) ^ seed.charCodeAt(index)) >>> 0;
-    }
-    let low: number = 52711;
-    for (let index = seed.length - 1; index >= 0; index--) {
-      low = ((low * 31) ^ seed.charCodeAt(index)) >>> 0;
-    }
-    let text: string = high.toString(16);
-    while (text.length < 8) text = '0' + text;
-    let tail: string = low.toString(16);
-    while (tail.length < 8) tail = '0' + tail;
-    return text + tail;
+  /** utils/Crypto.nameUuidFromString（RFC4122 v3/MD5，与上游 UuidExtensions.kt 一致），去掉 "-" 对齐上游 replace */
+  private static uuidNoDash(seed: string): string {
+    return nameUuidFromString(seed).replace(/-/g, '');
   }
 
   /** 上游 AiTaskPreset.copy(...)：产品实体无 copy，逐字段复制 */
