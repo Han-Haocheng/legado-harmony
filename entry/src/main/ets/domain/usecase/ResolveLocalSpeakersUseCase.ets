@@ -14,7 +14,7 @@ import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechReposi
  *
  * 用角色档案（只看 status == ACTIVE）解析段落说话人；characterRevision 不变就直接复用缓存结果。
  * 用户手改过（userLocked）或非 Local 来源的片段不被重置；重置时 confidence 压到 0.72、来源降为 Rule。
- * 解析后仍有 needsSpeakerResolution 的片段 → 整章状态 Partial，否则 Success。
+ * 解析后仍有 Character/Thought 片段 → 整章状态 Partial，否则 Success。
  *
  * TODO(接入) 四处：
  *  1. 上游 domain/model/readaloud 的 ChapterSpeechAnalysis / ChapterSpeechAnalysisResult / SpeakerCharacter

@@ -169,20 +169,6 @@ export class BookInfo {
     }
   }
 
-  /** 上游 StringUtils.isNumeric：要求全为 ASCII 数字且非空 */
-  private static isNumericText(text: string): boolean {
-    if (text.length === 0) {
-      return false;
-    }
-    for (let i: number = 0; i < text.length; i++) {
-      const code: number = text.charCodeAt(i);
-      if (code < 0x30 || code > 0x39) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   private static errorText(err: Object): string {
     return err instanceof Error ? err.message : String(err);
   }
@@ -195,51 +181,45 @@ export class BookInfo {
  */
 export function ruleDataOf(variable: string | null): RuleData {
   const ruleData: RuleData = new RuleData();
-  const json: string | null = variable;
-    if (json === null || json.length === 0) {
-      return ruleData;
-    }
-    try {
-      const parsed: Record<string, string> = JSON.parse(json) as Record<string, string>;
-      const keys: string[] = Object.keys(parsed);
-      for (const key of keys) {
-        const value: string = parsed[key];
-        if (typeof value === 'string') {
-          ruleData.variableMap.set(key, value);
-        }
-      }
-    } catch (err) {
-      // 上游 GSON 解析失败同样得到空 map
-    }
+  if (variable === null || variable.length === 0) {
     return ruleData;
   }
-
-  /** 上游 StringUtils.wordCountFormat(wc: String?)：null -> ""；纯数字按字数格式化；其它原样返回 */
-  private static wordCountFormatText(wc: string | null): string {
-    if (wc === null) {
-      return '';
-    }
-    if (BookInfo.isNumeric(wc)) {
-      return wordCountFormat(stringToInt(wc));
-    }
-    return wc;
-  }
-
-  /** 上游 StringUtils.isNumeric：要求全为 ASCII 数字且非空 */
-  private static isNumeric(text: string): boolean {
-    if (text.length === 0) {
-      return false;
-    }
-    for (let i: number = 0; i < text.length; i++) {
-      const code: number = text.charCodeAt(i);
-      if (code < 0x30 || code > 0x39) {
-        return false;
+  try {
+    const parsed: Record<string, string> = JSON.parse(variable) as Record<string, string>;
+    const keys: string[] = Object.keys(parsed);
+    for (const key of keys) {
+      const value: string = parsed[key];
+      if (typeof value === 'string') {
+        ruleData.variableMap.set(key, value);
       }
     }
-    return true;
+  } catch (err) {
+    // 上游 GSON 解析失败同样得到空 map
   }
+  return ruleData;
+}
 
-  private static errorText(err: Object): string {
-    return err instanceof Error ? err.message : String(err);
+/** 上游 StringUtils.wordCountFormat(wc: String?)：null -> ""；纯数字按字数格式化；其它原样返回 */
+export function wordCountFormatText(wc: string | null): string {
+  if (wc === null) {
+    return '';
   }
+  if (isNumericText(wc)) {
+    return wordCountFormat(stringToInt(wc));
+  }
+  return wc;
+}
+
+/** 上游 StringUtils.isNumeric：要求全为 ASCII 数字且非空 */
+function isNumericText(text: string): boolean {
+  if (text.length === 0) {
+    return false;
+  }
+  for (let i: number = 0; i < text.length; i++) {
+    const code: number = text.charCodeAt(i);
+    if (code < 0x30 || code > 0x39) {
+      return false;
+    }
+  }
+  return true;
 }
