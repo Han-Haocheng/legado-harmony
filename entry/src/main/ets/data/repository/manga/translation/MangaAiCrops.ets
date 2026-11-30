@@ -1,6 +1,6 @@
 /**
  * MangaAiCrops —— 上游 data/repository/manga/translation/MangaAiCrops.kt（107 行）逐项复刻。
- * 判据：AI 裁剪框与「按原图测字号」。**纯计算真实现 + 不变量 oracle；像素/解码部分只留签名 + TODO**。
+ * 判据：AI 裁剪框与「按原图测字号」。**纯计算真实现 + 不变量 oracle；解码/所有权已接（滤波缩放分支仍 TODO）**。
  * 上游注释（语义要保留）：Unrotated crops in the decoder's displayed EXIF-corrected frame. No preview pixel rounding.
  *
  * 三层判类（docs/arkts-three-layer-spec.md §2 Q1：能脱离 UI 独立算 → 数据面 1:1 + oracle）：
@@ -8,20 +8,19 @@
  *  | MangaCropFrame（data class）                       | 值对象                                | 真实现（class + clone）            |
  *  | MangaCropFrame.hint(box)                           | 纯计算（1000 归一化双向映射 + 夹取）   | 真实现                            |
  *  | mangaCropFrame(region, width, height, index)       | 纯计算（外扩量 + 容器并集 + floor/ceil）| 真实现                           |
- *  | withMangaOriginalCrop(decoder, band, frame, block) | 像素/解码（decodeRegion + 缩放 + 回收） | 只留签名 + TODO                  |
- *  | measureMangaOriginalFonts(decoder, band, plan)      | 像素（getPixel + background + sourceSize）| 只留签名 + TODO                |
+ *  | withMangaOriginalCrop(decoder, band, frame, block) | 像素/解码（decodeRegion + 缩放 + 回收） | 已接（解码/所有权/等尺寸直通）    |
+ *  | measureMangaOriginalFonts(decoder, band, plan)      | 像素（getPixel + background + sourceSize）| 只留签名 + TODO（外域依赖）      |
  *
- * TODO(像素层)：2 个 suspend 成员只留签名并抛 TODO，缺口是平台能力与未落地依赖，不是算术——
- *   ① MangaRegionDecoder.decodeRegion 的 Bitmap 瓦片（本仓 MangaRegionDecoder.ets 已是泛型接缝，Tile 取 PixelMap）；
- *   ② Bitmap.createScaledBitmap / recycle / isRecycled 的等价物（ImageKit PixelMap 缩放 + release）；
- *   ③ Bitmap.getPixel(x, y) 逐像素读数（PixelMap readPixelsToBuffer）；
- *   ④ MangaPageComposer.background(bitmap, rect)（本批已留签名，实现卡在 ③）；
- *   ⑤ MangaPageComposer.sourceSize(bitmap, region)（读像素 + 连通域）；
- *   ⑥ MangaTextBox.pixels(width, height) —— 已落地为同目录 MangaPageComposer.mangaTextBoxPixels；
- *   ⑦ mangaTranslationPreview(width, height, 1024*1024, 2048) —— 已落地在
- *      domain/model/manga/MangaTranslation.ets（落地本函数时 import，别在此重写一份比例算式）；
- *   ⑧ kotlinx.coroutines NonCancellable / ensureActive / withContext(Dispatchers.Default) 的取消面
- *      （取消后仍持有工作图直到消费者退出——这是所有权语义，不是算术，替身会静默丢语义）。
+ * 接线状态（像素层 domain/reader/MangaPixelBuffer.ets 落地后，2026-11-30 接）：
+ *  - withMangaOriginalCrop：**已接**「解码 -> 所有权 -> 等尺寸直通」：
+ *    ① 瓦片由注入的 MangaRegionDecoder<image.PixelMap>.decodeRegion 提供（本仓既有平台边界，不在此造）；
+ *    ⑥ 采样尺寸来自 mangaTranslationPreview(bounds.width, bounds.height, 1024*1024, 2048)（不重写比例算式）；
+ *    ⑧ NonCancellable / ensureActive 在 Promise 下没有取消面，等价物是「await 完成后才进消费者」；
+ *       recycle 对应 PixelMap.release()：外层 finally 释放解码瓦片，尺寸相等时 prepared === bitmap 只释放一次。
+ *  - **仍缺 ② 滤波缩放**：prepared = Bitmap.createScaledBitmap(bitmap, size.width, size.height, true) 那一支
+ *    没有等价物（PixelMap.scale / createImageSource.desiredSize 的滤波口径未与 Skia 对拍），出 TODO 不降级。
+ *  - measureMangaOriginalFonts：**仍留签名 + TODO**，缺的不是本文件算术，而是两个**外域**依赖 +
+ *    一个尚未落地切片、也未导出的私有纯函数，见该方法注释。
  * 纯几何（frame 构造 + hint 映射）已全部真实现，落地时本文件只补解码与逐像素动作。
  *
  * 静默数值差异（不报错只算错，审计先看这里）：
@@ -57,7 +56,8 @@
  */
 import { image } from '@kit.ImageKit';
 import {
-  MangaTextBox, MangaTranslatedRegion, MangaTranslationBand, MangaTranslationPlan
+  MangaTextBox, MangaTranslatedRegion, MangaTranslationBand, MangaTranslationPlan, MangaTranslationPreview,
+  mangaTranslationPreview
 } from '../../../../domain/model/manga/MangaTranslation';
 import { MangaImageRegion, MangaRegionDecoder } from '../../../../domain/reader/MangaRegionDecoder';
 
@@ -146,13 +146,33 @@ export function mangaCropFrame(region: MangaTranslatedRegion, width: number, hei
 /**
  * 上游 suspend fun <T> withMangaOriginalCrop(decoder, band, frame, block)：按预览采样解码**原图**裁剪
  * （top/bottom 加 band 偏移），尺寸不符时缩放到预览尺寸，并在消费者退出后只回收自己创建的副本。
- * 整条是解码/像素/所有权通道，纯几何已由 MangaCropFrame.hint 提供。
+ * 现状：解码（注入端口）/ band 偏移 / 所有权（finally 里 release）/ 等尺寸直通已接；尺寸不符那一支抛
+ * TODO(滤波缩放)。纯几何仍由 MangaCropFrame.hint 提供，本函数不重算。
  */
 export async function withMangaOriginalCrop<T>(decoder: MangaRegionDecoder<image.PixelMap>,
   band: MangaTranslationBand, frame: MangaCropFrame, block: (tile: image.PixelMap) => Promise<T>): Promise<T> {
-  throw new Error('TODO(依赖像素层): MangaAiCrops.withMangaOriginalCrop 需要 ① decodeRegion 的 PixelMap 瓦片、'
-    + '② createScaledBitmap / recycle 等价物、③ NonCancellable/ensureActive 的取消面，以及'
-    + ' mangaTranslationPreview(bounds.width, bounds.height, 1024*1024, 2048) 的采样尺寸');
+  const bounds: MangaImageRegion = frame.bounds;
+  const preview: MangaTranslationPreview = mangaTranslationPreview(bounds.width, bounds.height,
+    1024 * 1024, 2048);
+  // 上游 bounds.copy(top = bounds.top + band.top, bottom = bounds.bottom + band.top)：band 偏移只加在上下两边。
+  const region: MangaImageRegion = new MangaImageRegion(bounds.left, bounds.top + band.top,
+    bounds.right, bounds.bottom + band.top);
+  // 上游 withContext(NonCancellable) { decodeRegion(...) }：Promise 无取消面，await 中途不会被打断。
+  const bitmap: image.PixelMap = await decoder.decodeRegion(region, preview.sampleSize);
+  try {
+    const info: image.ImageInfo = bitmap.getImageInfoSync();
+    if (info.size.width !== preview.width || info.size.height !== preview.height) {
+      // 上游 prepared = Bitmap.createScaledBitmap(bitmap, size.width, size.height, true)（滤波缩放）。
+      throw new Error('TODO(滤波缩放): MangaAiCrops.withMangaOriginalCrop 需要 createScaledBitmap 的等价物（解码瓦片 '
+        + info.size.width + 'x' + info.size.height + ' -> 预览 ' + preview.width + 'x' + preview.height + '）；'
+        + 'PixelMap.scale / createImageSource.desiredSize 的滤波口径未与 Skia 对拍，不在此处降级替代');
+    }
+    // 上游尺寸相等时 prepared === bitmap：内层 prepared !== bitmap 分支不执行，瓦片只由外层 release 一次。
+    return await block(bitmap);
+  } finally {
+    // 上游 finally { bitmap.recycle() }：消费者抛错也要释放解码瓦片（瓦片归本函数，source 归解码器）。
+    await bitmap.release();
+  }
 }
 
 /**
@@ -162,7 +182,11 @@ export async function withMangaOriginalCrop<T>(decoder: MangaRegionDecoder<image
  */
 export async function measureMangaOriginalFonts(decoder: MangaRegionDecoder<image.PixelMap>,
   band: MangaTranslationBand, plan: MangaTranslationPlan): Promise<MangaTranslationPlan> {
-  throw new Error('TODO(依赖像素层): MangaAiCrops.measureMangaOriginalFonts 需要 ① decodeRegion、'
-    + '② Bitmap.getPixel 等价接口、③ MangaPageComposer.background、④ MangaPageComposer.sourceSize、'
-    + '⑤ MangaTextBox.pixels（已落地为 mangaTextBoxPixels），以及 8MB 预算的逐条跳过口径');
+  throw new Error('TODO(待裁定: mangaInkContrast): MangaAiCrops.measureMangaOriginalFonts 只差一点像素能力就全线就位——'
+    + '已可用：decodeRegion（注入）/ withMangaOriginalCrop（本批已接）/ mangaTranslationPreview / CropFrame.hint / '
+    + 'mangaTextBoxPixels / MangaPageComposer.background(bitmap, rect) 与 sourceSize(bitmap, region)（mask 批已接）/ '
+    + '逐像素读数 mangaPixelBufferGetPixel；仍缺：mangaInkContrast(color, background, threshold) —— 上游是'
+    + 'MangaLetteringGeometry.kt 的私有纯函数，本仓现有 4 份模块私有 1:1 副本（MangaSourceInkCleanup / '
+    + 'MangaBubbleGeometry / MangaAiTypesetter / MangaPageComposer）均未导出；本文件要不要再加第 5 份副本'
+    + '属跨批约定，待 Lead 裁定后再接（不静默复制）；8MB 预算与 samples 过滤属纯算段，落地时按上游逐条照写');
 }
