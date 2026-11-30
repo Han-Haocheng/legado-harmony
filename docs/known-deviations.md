@@ -1,6 +1,6 @@
 # 已知偏差登记（known-deviations）
 
-树 sha：`harmony/feat-m1`（2026-11-29 新增两条切片后，本批提交前 tip `d30ddb7c1`；历史快照 `ohos7 @ 32306b39d` 见下方各节）｜2026-11-29 追加 C 类「平台替身」共 **5 条**（EPUB 3 条 + `book-source-repository` / `save-marking-usecase` 2 条）与 **1 条「共享桩缺陷（跨切片，已修 2026-11-29）」**｜日期：2026-11-28（12:2x 追加「保真缺陷」「方法论」；12:3x 追加「跨语言语义差：javac 对拍审计」）｜状态：**逐条带命令或文件，可复算**｜依据：`docs/arkts-three-layer-spec.md` §5（"偏差登记"）、`harmony/AGENTS.md` §2
+树 sha：`harmony/feat-m1`（2026-11-29 新增两条切片后，本批提交前 tip `d30ddb7c1`；历史快照 `ohos7 @ 32306b39d` 见下方各节）｜2026-11-29 追加 C 类「平台替身」共 **5 条**（EPUB 3 条 + `book-source-repository` / `save-marking-usecase` 2 条）与 **1 条「共享桩缺陷（跨切片，已修 2026-11-29）」**｜日期：2026-11-28（12:2x 追加「保真缺陷」「方法论」；12:3x 追加「跨语言语义差：javac 对拍审计」）｜状态：**逐条带命令或文件，可复算**｜依据：`docs/arkts-three-layer-spec.md` §5（"偏差登记"）、`harmony/AGENTS.md` §2｜2026-11-30 新增三节：API 映射约定 / 设计缺口 / 合并承载与命名偏差（树 sha `feat/m1-integration @ d4c3da3`）
 
 ## 这份文件是什么
 
@@ -41,6 +41,29 @@
 
 ---
 
+## API 映射约定（跨语言形态差，全队统一）
+
+> 2026-11-30 Lead 批准、全队执行。**这一节是规则，不是逐条偏差**：后续所有网关/模型都按它落，不再逐文件登记。
+
+| 上游形态 | 本端形态 | 理由 / 证据 |
+|---|---|---|
+| 属性型 `val x: StateFlow<T>` / `val settings: Flow<T>` | `readonly x: T` + `subscribe(listener: () => void): () => void` | 「当前值 + 变化通知」；退订靠返回函数。证据：`entry/src/main/ets/domain/gateway/LabSettingsGateway.ets:9,26`、`MangaInpaintModelGateway.ets:25`、`MangaOcrModelGateway.ets:22` |
+| 方法型 `fun x(): Flow<T>` | `x(): Promise<T>`（一次性快照） | 方法语义是「取一次」，属性语义是「持续观察」；混用会让调用点误以为有重放 |
+| `suspend fun` | `async` + `Promise` | 全仓 `domain/gateway/*.ets` 40+ 文件一致 |
+| 回调 `(T) -> Unit` | 函数类型参数 `(t: T) => void` | ArkTS 无函数引用别名；上游带默认值的参数在接口里写成必填 + 注释标注默认值 |
+| `Result<T>` | `Promise` resolve/reject（不落 `Result` 壳） | 本仓不建 `Result` 类；失败走 reject，避免两套错误通道 |
+| `data class` | `class` + `readonly` 字段 + 构造默认值 | 上游默认值一一映射；**规范模型只有字段+默认值时，调用点加私有 `makeXxx` 助手，不改规范类**（Lead 2026-11-30 口径） |
+| 无 payload `enum class` | ArkTS `enum`，值取枚举名 | 存盘即字符串者与上游一致 |
+| 带方法/属性的 `enum class` | 类 + 静态常量 + 静态方法（receiver 改首参） | ArkTS enum 装不下成员。证据：`domain/model/BookContentProcessModels.ets` 的 `MarkingEffect`、`model/HomepageModels.ets` |
+| `object`（有方法） | 类 + 静态方法（**不是导出函数**） | Lead 2026-11-30 裁定。证据：`domain/model/AiModelRegistry.ets` |
+| `sealed interface` / `sealed class` | `abstract class` + `kind: string` + 子类 | 判别联合口径。证据：`domain/model/PrivateAccess.ets` 的 `PrivateUnlockTarget` |
+| `Set<T>` / `List<T>` | `T[]`（去重本身是语义时才用 `Set<T>`） | 产品 DAO 多为数组签名 |
+| `Map<K, V>`（K 为常量值） | `Map<string, V>` | 证据：`MangaInpaintModelGateway` 的 `Map<string, MangaInpaintModelState>` |
+| Kotlin `Pair<A, B>` | 具名私有类 | 证据：`domain/reader/MangaRegionDecoder.ets` 的 `MangaImagePoint` |
+| `@Keep` | 忽略 | 鸿蒙无反射裁剪问题 |
+
+---
+
 ## 平台替身（C 类，切片级：2026-11-29 第二批）
 
 > 本节只收**切片级**（`harmony/cases/` 内）的平台替身；产品树的 C 类仍登记在上一节。替身可信时 fidelity 也能 100%，那是自证，不等于上游语义。
@@ -49,6 +72,22 @@
 |---|---|---|
 | `book-source-repository`：`SourceHelp`（spy）/ `TextUtils` / `Flow`·`Dispatchers` / `androidx.room` 注解四类替身；**`cnCompare` 用 `java.text.Collator` 而非上游 `android.icu`** | 平台替身（C 类，2026-11-29 第二批） | 桩清单：7 个边界桩（`BookSource` / `BookSourcePart` / **`SourceHelp` spy（只记 delete 入参）** / `StringHelpers` / `FlowExtras` / **`TextUtils`** / `BookSourceDaoStub`）+ 3 个共享桩（`_shared-stubs/room/Annotations.kt`、`coroutines/Flow.kt`、`coroutines/Scheduler.kt`），闭包不缩根（`cases/book-source-repository/README.md:13-17`）。**可证范围**：①`TextUtils.join` 与 Android 同语义（delimiter + `String.valueOf` 逐项，`README.md:107`）；②`SourceHelp` spy 只证「仓储层只转发、自己不动表」（`README.md:103`）；③`cnCompare` 在**全小写 ASCII** 分组上与码点序一致（`cases/book-source-repository/src/store.ts:149-152`，注释原文「本 case 的分组全为小写 ASCII，与码点序一致」）。**失效范围**：①删除行为本身、事务原子性、缓存 / `SourceConfig` 联动（spy 不是实现）；②`TextUtils` 除 `join` 外的成员；③**中文分组序无证据**——上游 `android.icu.text.Collator` 走 `ULocale.SIMPLIFIED_CHINESE`，替身是 `Intl.Collator("zh-CN")`，对中文 / 混合大小写 / 带重音串的排序不同，fixture 全 ASCII 所以这条差异**不被任何 golden 覆盖**（`README.md:106` 同句：「中文/混合大小写分组序不在证据内」）。 |
 | `save-marking-usecase`：`GsonBridge` 替身的 `serializeNulls` 与真实 Gson 相反；`isBlank` 用 JS 空白类近似；`uuid` 用 `Math.random`；**并发去重不在 golden 覆盖** | 平台替身（C 类，2026-11-29 第二批） | ①**GSON**：共享替身固定 `serializeNulls=true`，`styleJson` 显式输出 null 键；真实 Gson 默认省略 null。**可证**：解析后语义等价（同值往返）；**失效**：**字节形态不同**，任何拿 `styleJson` 字符串做 sha / 落库迁移 / 字节级比对的场景都不等价（`cases/save-marking-usecase/src/store.ts:270` 注释；`README.md:108`）。②**isBlank**：用 JS 空白类近似 Kotlin `Char.isWhitespace`（28 码点口径）；语料只含 ASCII 空白，`U+00A0`/`U+2007`/`U+202F`/`U+3000` 无 golden（`src/store.ts:67`）。③**uuid**：`Math.random` 生成（`src/store.ts:255`），只断言形状 / 版本位 / 唯一性，**不是 CSPRNG**，不证明与上游 `UUID.randomUUID()` 等价。④**并发去重**：Mutex 替身 FIFO 且**无抢占**，两次并发 `save` 的可观察结果与顺序执行相同，故「并发双击去重」**不在 golden 覆盖内**（`README.md:104-105`；未验证清单第 3 条 `README.md:125-130`）。 |
+
+---
+
+## 设计缺口（不是翻译能解决的）
+
+> 判据：**上游有明确语义、本端因平台/架构缺失而无法 1:1 承载**。这类不能靠多写代码补上，必须先定方案。完整取证明细见 `.tmp-work/handover/03-design-gaps.md`（收口清单 D1–D8）。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 跨 DAO 事务没有边界：上游 `database.withTransaction {}` 在本端无对应物，13 处写入路径未包事务 | 平台替身（语义缺失，非等价替身） | `BookGroupMutationRepository.ets:17,42,74,91`、`BookshelfAutoGroupRepository.ets:24,90`、`BookImportRepository.ets:45`、`ReadAloudVoiceRepository.ets:13,91`、`ReplaceRuleRepository.ets:75,153,160`、`TagGroupRuleApplier.ets:4`。**失效范围**：中途抛错留下部分行已提交，无回滚。**已定方向（Lead 2026-11-30）**：在 `AppDatabase` 加 `withTransaction`，13 处包装留到翻译清零后统一做，不改各仓储签名 |
+| 缓存目录没有统一布局契约：上游靠 Android 全局 `appCtx.cacheDir/externalCache`，本端改为显式注入 | 平台替身 | `entry/src/main/ets/utils/FileUtils.ets:156` fail-closed；`data/repository/ReadStyleRepository.ets:16` 记录 `(filesDir, externalFilesDir, externalCacheDir)` 注入口径；用法分布 `cacheDir` 50 / `filesDir` 45 / `externalCacheDir` 12。**失效范围**：清理任务与阅读器缓存各用一套目录，清理责任边界未定义 |
+| 文件移动非原子：`ATOMIC_MOVE` → `fileIo.moveFile` | 平台替身 | `data/repository/CoverAlbumRepository.ets:352`（注释 `:26-27` 已写）。**可证**：同目录移动同名同内容；**失效**：跨卷不原子，崩溃窗口可能留半个文件。补记：全仓 `AUTO_MOVE` **0 命中**（上游亦无该符号，需求文字里的 `AUTO_MOVE` 系口误），实际只有 `ATOMIC_MOVE`，且 3 处全在 CoverAlbum |
+| 默认提示词曾为**空串**：`DEFAULT_CHAPTER_SUMMARY_PROMPT` / `DEFAULT_TRANSLATION_PROMPT` 未落地 | 故意不照抄（临时留白，不算等价） | `data/repository/AiProfileRepository.ets:83-86`、`:473`。**失效范围**：新建摘要/翻译预设的提示词为空，请求照发但提示词缺失。**已定方向（Lead 2026-11-30）**：照抄上游原文、不许留空串；已派 pin-impl 用脚本从上游抽取字面量 |
+| 分组位掩码上界从 63 位降到 31 位（`Long` → JS 32 位位运算） | 平台替身 | `data/repository/BookshelfAutoGroupRepository.ets:26`（注释已声明）。**失效范围**：分组序号 ≥ 32 时归属判定静默出错 |
+| `MimeTypeMap` 无等价表：`getMimeType()` 直接抛错 | 平台替身（fail-closed，不伪造） | `utils/FileUtils.ets:380-382`。这是**正确的失败形态**：宁可抛错也不返回错 MIME；调用方需自备扩展名→MIME 表 |
+| `assets/` 无对应物：`resolveAssetFile()` 抛错 | 平台替身（fail-closed） | `utils/FileUtils.ets:387`；鸿蒙走 `rawfile`，不支持目录列举 |
 
 ---
 
@@ -61,6 +100,19 @@
 | `cases/_shared-stubs/coroutines/Sync.kt` 的 `withLock` 曾**不是 `inline`**（2026-11-29 已修）：上游挂起点过不了 kotlinc，命中挂起点的 case 只能用局部 `stubs/Sync.kt`（`suspend inline`，语义不变） | 共享桩缺陷（跨切片，**已修正 2026-11-29**；不是偏差） | 共享桩原文 `cases/_shared-stubs/coroutines/Sync.kt:39`：`suspend fun <T> Mutex.withLock(block: () -> T): T`（无 `inline`）；真实 kotlinx 是 `suspend inline fun`，内联后块内挂起点才能继承协程上下文。触发面实测：`save-marking-usecase` 的 `saveMutex.withLock { … }` 块内含挂起点（`find` / `upsert`），直接引共享桩会报 suspension functions can only be called within coroutine body，故该 case 自落一份 `cases/save-marking-usecase/stubs/Sync.kt`，文件头（`:11-15`）写明「与共享桩的唯一差异：`withLock` 声明为 `suspend inline`」。**影响面（跨切片）**：本仓其余 case 只要在 `withLock` 块内出现挂起点，同样会红；这属**共享桩历史缺陷**（已于 2026-11-29 修正），不是某个切片的语义偏差。**已修（2026-11-29）**：共享桩改为 `suspend inline fun <T> Mutex.withLock(block: () -> T): T`（语义不变，只获得可内联），并删掉 `cases/save-marking-usecase/stubs/Sync.kt` 局部副本、该 case 改经 `manual-extractions.json` 引共享桩（另修了该 json 里 3 个上游桩的路径：切分后 `../../../app/…` 已失效，改用 `${UPSTREAM_ROOT}` 占位由 `prepare.mjs` 解析）。**判据（实测）**：`ARKTS_PORT_CASE_REFS=$PWD/refs apk2hap case --case cases/save-marking-usecase --json` → `pass=true`、`counts={pass:6,fail:0,skip:0}`、`fidelityPct=100`（42/42）；`grep -rl "coroutines/Sync" cases/` 共 2 个文件：本案 `manual-extractions.json`（真实引用，正是本次修法的目标）与 `_shared-stubs/coroutines/README.md`（文档示例），无第二份局部副本。**残留（与本条无关）**：`book-image-file-store` / `read-bookmark-delegate` / `coroutine` 各带自己的 `stubs/kotlinx_coroutines_sync.kt`（语义不同：ReentrantLock 版 / 最小空实现），从不引共享桩。 |
 
 ---
+## 合并承载与命名偏差（文件级）
+
+> 判据：**类名和字段必须与上游一致**；只有「文件承载位置」可以不同，且必须在表里可查。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| `ReadAloudTypes` 合并体：上游 `domain/model/readaloud/` 多个文件（`SpeechEmotion.kt`、`ReadAloudSpeechModels.kt`、`TtsCatalogDraft.kt` 等）在本端合并为单文件 `model/audio/ReadAloudTypes.ets` | 派单口径差异（文件级合并，类名未改） | 实测 `entry/src/main/ets/model/audio/ReadAloudTypes.ets` 432 行，导出 `SpeechEmotion`/`SpeechRoleType`/`SpeechResolutionSource`/`SpeechAnalysisStatus`/`SpeechAnalysisMode` 5 个枚举 + 各自 `xxxFromStorage()` + `ReadAloudVoice`/`ReadAloudEngineSelection` 等类。**已产生的副作用**：`data/repository/ChapterSpeechRepository.ets:19` 记「产品该文件只有 `ChapterSpeechSegment` 与 5 个枚举，故本文件就地声明」——合并体直接导致了**就地重复声明**，收口时应反向消除。**归位建议**：按上游文件边界拆回 `model/audio/`，或至少在合并体文件头列「上游文件 → 本端段」对照表 |
+| `BookKnowledgeEntry` 的文件位置：上游 5 个数据类同处 `data/entities/BookKnowledge.kt`，本端拆成 5 个 `.ets` | 派单口径差异（文件级拆分，**类名未改**） | 上游 `app/src/main/java/io/legado/app/data/entities/BookKnowledge.kt` 内：`BookCharacterProfile:15`、`BookCharacterEvent:79`、`BookCharacterRelation:106`、`BookKnowledgeEntry:132`、`BookOutlineNode:169`；本端对应 `data/entities/{BookCharacterProfile,BookCharacterEvent,BookCharacterRelation,BookKnowledgeEntry,BookOutlineNode}.ets`，每个文件 `export class` 同名。**注意**：曾按「改名」理解过，核实结论是**没有改名**，只是文件拆分；对账时按「一个 .kt → 五个 .ets」核 schema/DAO |
+| `CacheableBook` 的位置：上游 `domain/model/CacheableBook.kt`，本端 `data/entities/CacheableBook.ets` | 派单口径差异（层位偏差） | 全仓 `export class CacheableBook` 仅 1 处，在 `data/entities/CacheableBook.ets`；`domain/model/` 无同名文件。原因：`BookDao.getCacheableBooks` 一条 SQL 直接产出该投影。**已缓解**：`domain/repository/BookDomainRepository.ets` 从 `data/entities` 导入并注明「归位后只改这一行 import」，方法签名不变。**归位建议**：若要恢复层位，把类移到 `domain/model/CacheableBook.ets` 并让 DAO 反向依赖 |
+| `TextProcessAnchor` / `TextProcessStyle` / `TextProcessAction` 曾就地声明在 `domain/usecase/SaveMarkingUseCase.ets`、`SaveBookContentProcessUseCase.ets`，现已有 1:1 规范位置 `domain/model/BookContentProcessModels.ets` | 待收口（重复声明，不是偏差） | `SaveMarkingUseCase.ets:7`（`interface TextProcessAnchor`）、`:17`（`interface TextProcessStyle` + `DEFAULT_STYLE` 对象字面量）、`SaveBookContentProcessUseCase.ets:18`（`class TextProcessAction`）。规范文件类同名同字段，属**可机械迁移**；注意 `TextProcessStyle` 从 interface 换成 class 时，`DEFAULT_STYLE = {...}` 需改成 `new TextProcessStyle(...)` |
+
+---
+
 ## 保真缺陷（已修正，不是偏差）
 
 > 这一节与「偏差」分开：偏差是**有意**照抄或有意不照抄；缺陷是**当时没对齐、后来修了**。把缺陷登记成偏差会掩盖「曾经不等价」的事实，所以单列。
