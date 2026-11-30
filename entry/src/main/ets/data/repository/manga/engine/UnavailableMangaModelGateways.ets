@@ -5,8 +5,8 @@
  * 气泡检测在轻量产品里不存在，状态恒为 MISSING（排版降级为按文字块分组）。
  * 形态差异：MutableStateFlow/StateFlow -> readonly 属性 + subscribe（本类状态不变，subscribe 返回空取消函数）；
  * suspend -> async；`fun unavailable(): Nothing` -> 抛错方法。
- * TODO(依赖 MangaLocalEngine.ets)：MangaLocalEngineUnavailableException 上游定义在 engine/MangaLocalEngine.kt L47，
- * 该文件未落地；为避免两份会漂的实现，本文件只抛 Error(message)，等 engine 批落地后改为 import 并抛该异常类。
+ * 异常：MangaLocalEngineUnavailableException 由同期落地的 engine/MangaLocalEngine.ets 提供（上游 engine/MangaLocalEngine.kt L47），
+ * 本文件直接 import 并抛出它——不复制第二份定义。
  */
 import { MangaOcrModelGateway } from '../../../domain/gateway/MangaOcrModelGateway';
 import { MangaInpaintModelGateway } from '../../../domain/gateway/MangaInpaintModelGateway';
@@ -14,6 +14,7 @@ import { MangaVisionModelGateway } from '../../../domain/gateway/MangaVisionMode
 import { MangaLocalOcrEngine, MangaOcrModelPhase, MangaOcrModelState } from '../../../domain/model/manga/MangaOcrEngine';
 import { MangaInpaintEngine, MangaInpaintModelState } from '../../../domain/model/manga/MangaInpaintEngine';
 import { MangaVisionModelState } from '../../../domain/model/manga/MangaVisionModelState';
+import { MangaLocalEngineUnavailableException } from './MangaLocalEngine';
 
 export class UnavailableMangaOcrModelGateway implements MangaOcrModelGateway {
   readonly state: Map<string, MangaOcrModelState> = new Map<string, MangaOcrModelState>();
@@ -39,7 +40,7 @@ export class UnavailableMangaOcrModelGateway implements MangaOcrModelGateway {
   }
 
   private unavailable(): void {
-    throw new Error(this.message);
+    throw new MangaLocalEngineUnavailableException(this.message);
   }
 }
 
@@ -67,7 +68,7 @@ export class UnavailableMangaInpaintModelGateway implements MangaInpaintModelGat
   }
 
   private unavailable(): void {
-    throw new Error(this.message);
+    throw new MangaLocalEngineUnavailableException(this.message);
   }
 }
 
@@ -95,6 +96,6 @@ export class UnavailableMangaVisionModelGateway implements MangaVisionModelGatew
   }
 
   private unavailable(): void {
-    throw new Error(this.message);
+    throw new MangaLocalEngineUnavailableException(this.message);
   }
 }
