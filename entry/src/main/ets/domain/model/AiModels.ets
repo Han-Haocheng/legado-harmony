@@ -418,8 +418,8 @@ export class AiGenerationParams {
     return new AiGenerationParams(this.temperature, maxOutputTokens, this.topP, this.reasoningLevel);
   }
 
-  /** 上游 TranslationConstants.DEFAULT_TEMPERATURE = 0.8f */
-  static readonly DEFAULT_TEMPERATURE: number = 0.8;
+  /** 上游 TranslationConstants.DEFAULT_TEMPERATURE = 0.7f（domain/model/TranslationConstants.kt:10） */
+  static readonly DEFAULT_TEMPERATURE: number = 0.7;
 
   /** 上游 mergeWithFallback(modelParams, modelMaxOutputTokens, taskType) */
   mergeWithFallback(modelParams: AiGenerationParams | null, modelMaxOutputTokens: number = 0,
