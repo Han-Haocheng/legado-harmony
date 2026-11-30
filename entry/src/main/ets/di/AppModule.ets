@@ -34,6 +34,15 @@ import { AiChatRepository } from '../data/repository/AiChatRepository';
 import { AiChatRepositoryPort } from '../ui/ai/chat/AiChatRepositoryPort';
 import { AiChatPort } from '../ui/ai/chat/AiChatPorts';
 import { CacheDownloadRepository } from '../model/cache/CacheDownloadRepository';
+import { RssRepository } from '../data/repository/RssRepository';
+import { RssRepositoryImpl } from '../data/RssRepositoryImpl';
+import { RssSourceDaoImpl } from '../data/RssSourceDaoImpl';
+import { RssArticleDaoImpl } from '../data/RssArticleDaoImpl';
+import { CacheDaoImpl } from '../data/CacheDaoImpl';
+import { BookSourceDao } from '../data/dao/BookSourceDao';
+import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
+import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
+import { CheckBookContentQualityUseCase } from '../domain/usecase/CheckBookContentQualityUseCase';
 import { TxtBookParser } from '../service/TxtBookParser';
 import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
@@ -93,6 +102,14 @@ export class AppModule {
   private static cacheDownloadRepo: CacheDownloadRepository | null = null;
   /** 知识仓库（上游 data/repository/BookKnowledgeRepository.kt；懒构造，装配 BookKnowledgeDao） */
   private static bookKnowledgeRepositoryInstance: BookKnowledgeRepository | null = null;
+  /** RSS 源仓储（上游 data/repository/RssRepository.kt；实现见 data/RssRepositoryImpl.ets） */
+  private static rssRepo: RssRepository | null = null;
+  /** 章节正文用例的书源读取口（上游 GetChapterContentUseCase 的 bookSourceDao） */
+  private static chapterSourceDao: BookSourceDao | null = null;
+  /** 章节正文用例（上游 domain/usecase/GetChapterContentUseCase.kt） */
+  private static chapterContentUc: GetChapterContentUseCase | null = null;
+  /** 内容质量检测用例（上游 domain/usecase/CheckBookContentQualityUseCase.kt） */
+  private static qualityUc: CheckBookContentQualityUseCase | null = null;
   private static importSvc: ImportService | null = null;
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
@@ -136,6 +153,9 @@ export class AppModule {
       AppModule.aiChatRepo = new AiChatRepository(AppModule.aiChatDao);
       AppModule.aiChatUiPort = new AiChatRepositoryPort(AppModule.aiChatRepo);
       AppModule.cacheDownloadRepo = new CacheDownloadRepository(AppModule.chapterRepo);
+      // RSS 源的删除路径与上游一致：源 + 该源文章 + 该源变量缓存（SourceHelp.deleteRssSources 的内联版）
+      AppModule.rssRepo = new RssRepositoryImpl(new RssSourceDaoImpl(store), new RssArticleDaoImpl(store), new CacheDaoImpl(store));
+      AppModule.chapterSourceDao = new BookSourceDaoImpl(store);
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
@@ -346,6 +366,35 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.bookSourceRepo;
+  }
+
+  /** RSS 源仓储（上游 data/repository/RssRepository.kt 的 26 个方法） */
+  static get rssSources(): RssRepository {
+    if (AppModule.rssRepo === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssRepo;
+  }
+
+  /**
+   * 注入在线章节抓取端口（上游 model/webBook/WebBook 的接入点，见 domain/usecase/GetChapterContentUseCase.ets 的 WebBookPort）。
+   * 端口一到位就把「章节正文用例 → 内容质量检测用例」这条链装好；在此之前 qualityUc 保持 null，
+   * 调用方取 checkBookContentQuality 会明确报「未接入」，而不是拿一个空实现假装能用。
+   */
+  static setWebBookPort(port: WebBookPort): void {
+    if (AppModule.chapterSourceDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    AppModule.chapterContentUc = new GetChapterContentUseCase(AppModule.chapterSourceDao, port);
+    AppModule.qualityUc = new CheckBookContentQualityUseCase(AppModule.chapterContentUc);
+  }
+
+  /** 内容质量检测用例（上游 domain/usecase/CheckBookContentQualityUseCase.kt）；需先 setWebBookPort */
+  static get checkBookContentQuality(): CheckBookContentQualityUseCase {
+    if (AppModule.qualityUc === null) {
+      throw new Error('AppModule: WebBook 端口未接入，内容质量检测用例未装配（见 setWebBookPort）');
+    }
+    return AppModule.qualityUc;
   }
 
   static get importer(): ImportService {
