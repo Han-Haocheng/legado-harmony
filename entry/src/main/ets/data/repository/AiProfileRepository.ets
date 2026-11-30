@@ -1,4 +1,5 @@
 import { AiProfileDao } from '../dao/AiProfileDao';
+import { TranslationConstants } from '../../domain/model/TranslationConstants';
 import { AiModelProfile } from '../entities/AiModelProfile';
 import { AiProviderProfile } from '../entities/AiProviderProfile';
 import { AiTaskPreset } from '../entities/AiTaskPreset';
@@ -82,8 +83,6 @@ export class AiProfileDraft {
 
 /** 上游 AiPromptTemplate.DEFAULT_CHAPTER_SUMMARY（domain/model/AiModels.kt:47，脚本抽取原文，未手抄） */
 const DEFAULT_CHAPTER_SUMMARY_PROMPT: string = "Summarize the following fiction chapter in the reader's language. Keep it concise, cover key events, character changes, conflicts, and unresolved hooks. Do not invent facts.";
-/** 上游 TranslationConstants.DEFAULT_PROMPT（domain/model/TranslationConstants.kt 的三引号块原文，脚本抽取，未手抄） */
-const DEFAULT_TRANSLATION_PROMPT: string = "You are a professional literary translator, please translate according to the following requirements:\n\n1. Keep the original paragraph count and order unchanged\n2. Maintain the literary style and tone of the original text\n3. Do not summarize, condense, or omit any content\n4. Only output the translation result, do not add comments or explanations\n5. Keep name consistency across abbreviations/nicknames (e.g., Alexander → Alex → same name). Add nickname mapping to dictionary.\n\n";
 
 export class AiProfileRepository {
   private static readonly DEFAULT_TRANSLATE_PRESET_ID: string = 'default_translate_chapter';
@@ -470,7 +469,7 @@ export class AiProfileRepository {
     translatePreset.taskType = AiTaskType.TRANSLATE_CHAPTER;
     translatePreset.name = 'Default Translation';
     translatePreset.modelProfileId = modelProfileId;
-    translatePreset.promptTemplate = DEFAULT_TRANSLATION_PROMPT;
+    translatePreset.promptTemplate = TranslationConstants.DEFAULT_PROMPT;
     translatePreset.paramsJson = JSON.stringify(params);
     translatePreset.chunkPolicyJson = JSON.stringify(runtimeOptions);
     translatePreset.isDefault = true;
@@ -699,7 +698,7 @@ export class AiProfileRepository {
 
   /** 上游 when(taskType) 的默认提示词 */
   private static defaultPrompt(taskType: string): string {
-    if (taskType === AiTaskType.TRANSLATE_CHAPTER) return DEFAULT_TRANSLATION_PROMPT;
+    if (taskType === AiTaskType.TRANSLATE_CHAPTER) return TranslationConstants.DEFAULT_PROMPT;
     if (taskType === AiTaskType.SUMMARIZE_CHAPTER) return DEFAULT_CHAPTER_SUMMARY_PROMPT;
     return 'You are a helpful AI assistant.';
   }

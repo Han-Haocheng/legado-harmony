@@ -2,6 +2,7 @@ import { i18n } from '@kit.LocalizationKit';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { ConfigValue } from '../../help/config/ConfigPrefs';
 import { PreferKey } from '../../constant/PreferKey';
+import { AppLocaleGateway } from '../../domain/gateway/AppLocaleGateway';
 
 /**
  * 应用语言仓储。上游：`app/src/main/java/io/legado/app/data/repository/AppLocaleRepository.kt`（108 行）。
@@ -11,7 +12,6 @@ import { PreferKey } from '../../constant/PreferKey';
  * 替身可证范围：语言标签的读写与「auto=空」语义；失效范围：Android 的 LocaleList 多语言回退链）。
  * 偏好镜像键沿用上游 `PreferKey.language`（AppConfigStore）。
  *
- * TODO(依赖缺口)：缺 domain/gateway/AppLocaleGateway.ets，本类暂不 implements。
  */
 interface AppLocalePlatform {
   getApplicationLocales(): string[];
@@ -35,7 +35,7 @@ class I18nLocalePlatform implements AppLocalePlatform {
   }
 }
 
-export class AppLocaleRepository {
+export class AppLocaleRepository implements AppLocaleGateway {
   private readonly platform: AppLocalePlatform;
   private mirroredLanguage: string;
   private languageValue: string;

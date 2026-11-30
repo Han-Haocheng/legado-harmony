@@ -10,19 +10,19 @@ import {
   AiProviderConfig,
   AiStreamEvent
 } from '../../domain/model/AiModels';
+import { AiTextGateway } from '../../domain/gateway/AiTextGateway';
 
 /**
  * AI 文本生成仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiTextRepositoryImpl.kt`（50 行）。
  *
  * 1:1 口径：类名、方法名、参数顺序一致；上游 `Flow<AiStreamEvent>` → 本端「emit 回调 + Promise」，
  * 上游 `Result<T>` → 本端直接返回 T、异常抛出（生态里没有 Result 类型），调用方按 try/catch 处理。
- * TODO(依赖缺口)：缺 domain/gateway/AiTextGateway.ets（含 AiStreamEvent 别名约定），本类暂不 implements。
  * TODO(依赖缺口)：上游 `AiImageModels.outputCapabilities`（domain/model/AiImageModels.kt）尚未转写，
  *   图生文模型的输出能力集合先按 `IMAGE_OUTPUT_CAPABILITIES` 常量近似；补 AiImageModels 后改用其常量。
  */
 const IMAGE_OUTPUT_CAPABILITIES: string[] = ['image', 'image_output', 'image_generation'];
 
-export class AiTextRepositoryImpl {
+export class AiTextRepositoryImpl implements AiTextGateway {
   private readonly registry: AiProviderRegistry;
 
   constructor() {

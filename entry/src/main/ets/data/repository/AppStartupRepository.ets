@@ -1,4 +1,5 @@
 import { BookDao } from '../dao/BookDao';
+import { AppStartupGateway } from '../../domain/gateway/AppStartupGateway';
 
 /**
  * 启动期数据动作。上游：`app/src/main/java/io/legado/app/data/repository/AppStartupRepository.kt`（13 行）。
@@ -8,9 +9,8 @@ import { BookDao } from '../dao/BookDao';
  * TODO(依赖缺口)：产品如补 AppDatabase.bookDao 访问器，可改回注入 AppDatabase（当前直接注入 BookDao，行为等价）。
  *
  * 上游接口 `domain/gateway/AppStartupGateway`：本端 domain/gateway 下只有 BookKnowledgeGateway.ets，
- * TODO(依赖缺口)：缺 domain/gateway/AppStartupGateway.ets，本类暂不 implements（补网关文件后再挂）。
  */
-export class AppStartupRepository {
+export class AppStartupRepository implements AppStartupGateway {
   private readonly bookDao: BookDao;
 
   constructor(bookDao: BookDao) {

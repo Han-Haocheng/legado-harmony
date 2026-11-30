@@ -1,15 +1,15 @@
 import { BookDao } from '../dao/BookDao';
 import { Book } from '../entities/Book';
 import { BookHelp } from '../../help/book/BookHelp';
+import { BookCacheCleanupGateway } from '../../domain/gateway/BookCacheCleanupGateway';
 
 /**
  * 书源缓存清理。上游：`app/src/main/java/io/legado/app/data/repository/BookCacheCleanupRepository.kt`（20 行）。
  *
- * TODO(依赖缺口)：缺 domain/gateway/BookCacheCleanupGateway.ets，本类暂不 implements。
  * TODO(依赖缺口)：产品 BookHelp 只有 `clearCache(book: Book)`，没有上游的 `BookHelp.clearCache()` 全量入口，
  *   clearAll() 暂留空实现，补无参 clearCache 后改为一行转发。
  */
-export class BookCacheCleanupRepository {
+export class BookCacheCleanupRepository implements BookCacheCleanupGateway {
   private readonly bookDao: BookDao;
 
   constructor(bookDao: BookDao) {

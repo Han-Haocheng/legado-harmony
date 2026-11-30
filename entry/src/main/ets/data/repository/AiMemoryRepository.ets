@@ -1,13 +1,13 @@
 import { AiMemoryDao } from '../dao/AiMemoryDao';
 import { AiMemory } from '../entities/AiMemory';
+import { AiMemoryGateway } from '../../domain/gateway/AiMemoryGateway';
 
 /**
  * AI 记忆仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiMemoryRepository.kt`（48 行）。
  *
  * 1:1 口径：Flow→Promise 数组、withContext(IO)→async；upsert 前把 updatedAt 置为当前时间（上游 copy）。
- * TODO(依赖缺口)：缺 domain/gateway/AiMemoryGateway.ets，本类暂不 implements。
  */
-export class AiMemoryRepository {
+export class AiMemoryRepository implements AiMemoryGateway {
   private readonly aiMemoryDao: AiMemoryDao;
 
   constructor(aiMemoryDao: AiMemoryDao) {

@@ -3,6 +3,7 @@ import { AppShellSettings } from '../../help/config/settings/AppShellSettings';
 import { CoverSettings } from '../../help/config/settings/CoverSettings';
 import { ThemeSettings } from '../../help/config/settings/ThemeSettings';
 import { AppUiConfiguration } from '../../help/config/settings/AppUiConfiguration';
+import { AppUiConfigurationGateway } from '../../domain/gateway/AppUiConfigurationGateway';
 
 /**
  * 应用级 UI 配置聚合仓储。上游：`app/src/main/java/io/legado/app/data/repository/AppUiConfigurationRepository.kt`（61 行）。
@@ -13,11 +14,10 @@ import { AppUiConfiguration } from '../../help/config/settings/AppUiConfiguratio
  * 因此 configuration 改为「getter 现算 + subscribe 转发」：语义等价（每次读取都是最新组合值），
  * 但不再有 pushed 状态的缓存值，见下方 TODO 记录 StateFlow 差异。
  *
- * TODO(依赖缺口)：缺 domain/gateway/AppUiConfigurationGateway.ets，本类暂不 implements。
- * TODO(依赖缺口)：缺 domain/gateway/AppLocaleGateway.ets；本端用注入的 languageProvider 回调取当前语言
- *   （接 AppLocaleRepository.currentLanguage 即可），上游是 Flow<String>。
+ * 语言来源：上游 Flow<String> → 本端注入 languageProvider 回调（装配点传 AppLocaleRepository.currentLanguage）；
+ *   AppLocaleGateway 已落地，装配时也可直接接它的 subscribe 转发。
  */
-export class AppUiConfigurationRepository {
+export class AppUiConfigurationRepository implements AppUiConfigurationGateway {
   private readonly languageProvider: () => string;
   private systemDarkTheme: boolean;
 

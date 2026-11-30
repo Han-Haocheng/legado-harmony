@@ -18,7 +18,8 @@ import { MangaOcrOptions } from './MangaOcrOptions';
 import { MangaInpaintEngine } from './MangaInpaintEngine';
 import { MangaLocalOcrEngine } from './MangaOcrEngine';
 import { MangaCloudOcrProvider } from './MangaCloudOcr';
-import { AiReasoningLevel, aiReasoningLevelStorageValue, TranslationConstants } from './MangaTranslationDeps';
+import { AiReasoningLevel, aiReasoningLevelStorageValue } from './MangaTranslationDeps';
+import { TranslationConstants } from '../TranslationConstants';
 
 export enum MangaLocator { AI, LOCAL, CLOUD }
 
