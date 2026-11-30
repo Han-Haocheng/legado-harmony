@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../common/Constants';
 import { ReadStyleConfigStore } from '../../data/repository/ReadStyleConfigStore';
 import { ReadSettings } from './settings/ReadSettings';
+import { ReadSessionState } from '../../model/ReadSessionState';
 
 /**
  * 页眉 / 页脚单个位置可显示的信息类型，移植自上游 constant/ReadTipType.kt。
@@ -741,8 +742,7 @@ export class ReadBookConfig {
    */
   private static readSettingsRef: ReadSettings | null = null;
 
-  /** 上游 ReadSessionState.isComic（会话态，非设置项）；产品侧尚无该状态类，先由此承载。 */
-  private static comicMode: boolean = false;
+  /** 上游 ReadSessionState.isComic：本体在 model/ReadSessionState.ets，这里只做转发（见下方 setComicMode） */
 
   /** 上游 init(configStore, readSettingsGateway) 的 configStore 部分 */
   static bindConfigStore(store: ReadStyleConfigStore): void {
@@ -756,7 +756,7 @@ export class ReadBookConfig {
 
   /** 上游 ReadSessionState.isComic 的写入点（阅读器打开漫画/文本时设置） */
   static setComicMode(isComic: boolean): void {
-    ReadBookConfig.comicMode = isComic;
+    ReadSessionState.setComic(isComic);
   }
 
   /** 上游 val config 的 configStore 依赖：未注入时直接抛错，避免静默读到空配置 */
@@ -793,7 +793,7 @@ export class ReadBookConfig {
 
   /** 上游 val styleSelect get() = if (ReadSessionState.isComic) comicStyleSelect else readStyleSelect */
   static styleSelect(): number {
-    return ReadBookConfig.comicMode ? ReadBookConfig.comicStyleSelect() : ReadBookConfig.readStyleSelect();
+    return ReadSessionState.isComic() ? ReadBookConfig.comicStyleSelect() : ReadBookConfig.readStyleSelect();
   }
 
   /** 上游 var durConfig: Config（读：configStore.configAt(styleSelect)） */
@@ -890,18 +890,14 @@ export class ReadBookConfig {
 
   // ==================== 模式判据（上游 ReadStyleResolver） ====================
 
-  /**
-   * 上游 ReadStyleResolver.isNightTheme() = ReadSessionState.isDarkThemeOverride ?: isNightThemeCompat。
-   * TODO(接入): 产品侧还没有 ReadSessionState（全局夜间/墨水屏会话态），两项判据先恒为 false；
-   * 落地后此处改为读会话态，withCur* 的三态分支即随之生效（当前恒走 day 分支）。
-   */
+  /** 上游 ReadStyleResolver.isNightTheme() = ReadSessionState.isDarkThemeOverride ?: isNightThemeCompat */
   static isNightTheme(): boolean {
-    return false;
+    return ReadSessionState.isNightTheme();
   }
 
-  /** 上游 isEInkModeCompat（同上，等 ReadSessionState 落地） */
+  /** 上游 ReadStyleResolver.isEInkModeCompat：appTheme == "4" 即墨水屏主题 */
   static isEInkMode(): boolean {
-    return false;
+    return ReadSessionState.isEInkModeCompat();
   }
 
   /** 上游 Int.hexString：ARGB 整数 -> 小写 8 位十六进制（含 #），与上游 '#' + hexString 结果一致 */
