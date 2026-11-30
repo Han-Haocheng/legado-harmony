@@ -39,9 +39,11 @@
  *
  * TODO(像素层，见 attach)：缺口是**平台能力 + 未落地依赖**，不是算术——
  *   ① Bitmap.getPixels / setPixels 的等价读像素接口（PixelMap 走 readPixelsToBuffer + ArrayBuffer 视图）；
- *   ② MangaBubbleMaskAnalyzer.estimateBubbleInterior / Polygon / Point / BubbleInput（MangaBubbleMaskAnalyzer.kt 未落地）；
+ *   ② MangaBubbleMaskAnalyzer.estimateBubbleInterior：已落地为 MangaBubbleMaskAnalyzer.ets（本批写时仍未被 git 跟踪），
+ *      嵌套类型改名为 MangaBubbleMaskPoint / MangaBubbleMaskPolygon / MangaBubbleMaskBubbleInput，取用时按该文件的确切名；
  *   ③ MangaPageComposer.background（本批已留签名，实现依赖 ①）；
  *   ④ BooleanArray(size) { predicate } 的等价构造（本批只在纯计算处用显式循环，不需要它）。
+ * 结论：attach 剩下的唯一硬阻塞是 ①（读写像素的平台接口）；② 已可引用，③ 的前置也是 ①。
  */
 import { image } from '@kit.ImageKit';
 import {
@@ -259,8 +261,8 @@ export class MangaContainerGeometry {
    */
   static attach(bitmap: image.PixelMap, plan: MangaTranslationPlan, detections: MangaBubbleDetection[],
     acceptAiContainers: boolean = true): MangaTranslationPlan {
-    throw new Error('TODO: MangaContainerGeometry.attach 依赖 Bitmap.getPixels/setPixels 等价接口 + ' +
-      'MangaBubbleMaskAnalyzer.estimateBubbleInterior + MangaPageComposer.background，尚未落地' +
+    throw new Error('TODO: MangaContainerGeometry.attach 缺 Bitmap.getPixels/setPixels 等价读像素接口（见文件头 ①）；' +
+      'MangaBubbleMaskAnalyzer 与 MangaPageComposer.background 的签名已就位，background 同样等 ①' +
       `（acceptAiContainers=${acceptAiContainers}，detections=${detections.length}）`);
   }
 

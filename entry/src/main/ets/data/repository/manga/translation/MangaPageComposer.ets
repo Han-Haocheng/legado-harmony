@@ -55,7 +55,8 @@
  * TODO(像素层)：9 个公开像素成员只留签名并抛 TODO，缺口是平台能力与未落地依赖，不是算术——
  *   ① Bitmap.getPixels / setPixels / getPixel 的等价读写像素接口（PixelMap readPixelsToBuffer + 写回）；
  *   ② MangaBubbleMaskAnalyzer（MangaBubbleMaskAnalyzer.kt 未落地）；
- *   ③ MangaTextTypesetter.vertical / MangaOverlayTypesetter.fitsAtSize / MangaAiTypesetter.draw（未落地）；
+ *   ③ MangaAiTypesetter.draw 已落地（MangaAiTypesetter.ets:566，bitmap 参数在该文件里先按 object 占位）；
+ *      MangaTextTypesetter.vertical 与 MangaOverlayTypesetter.fitsAtSize 仍未落地（无对应 .ets）；
  *   ④ translationSourceGlyphHeight（MangaOverlayFontPolicy.kt 未落地）；
  *   ⑤ mangaInkContrast（MangaLetteringGeometry.kt 的私有函数，本仓 MangaSourceInkCleanup.ets 内亦为模块私有，未导出）；
  *   ⑥ mangaSourceInkCoverage（MangaSourceInkCleanup.ets 已实现，签名兼容）；
@@ -410,7 +411,7 @@ export class MangaPageComposer {
   /** TODO(像素层绘制)：依赖 MangaAiTypesetter.draw / MangaOverlayTypesetter.draw ③。 */
   static draw(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean, fontScale: number,
     protectedRects: MangaShapeRect[] = []): void {
-    throw new Error('TODO: MangaPageComposer.draw 依赖 MangaAiTypesetter.draw / MangaOverlayTypesetter.draw，尚未落地');
+    throw new Error('TODO: MangaPageComposer.draw 仍缺 MangaOverlayTypesetter.draw 与读像素接口（MangaAiTypesetter.draw 已落地）');
   }
 
   /** TODO(像素层)：依赖 getPixels + 连通域 + translationSourceGlyphHeight ① ④ ⑤。 */
