@@ -30,8 +30,8 @@
  *   待 MangaVerticalGlyphs.ets 落地后改为 import 并删除。
  * TODO(symbol: mangaInkContrast) 上游 owner 是 MangaLetteringGeometry.kt:13（3 行纯函数），该切片尚未落地；
  *   本文件内联私有 1:1 副本（同 MangaSourceInkCleanup.ets 的既有做法）。
- * TODO(symbol: MangaTextBox.layoutPixels) 上游 owner 是 MangaPageComposer.kt:24 的扩展函数，该切片尚未落地；
- *   本文件内联私有 1:1 副本 mangaLayoutPixels（单调投影：四边 roundToInt 后 coerceIn(0..边)）。
+ * 已复用（不再是 TODO）：MangaTextBox.layoutPixels —— 上游 MangaPageComposer.kt:24，本端已在
+ *   MangaPageComposer.ets:186 落地（mangaTextBoxLayoutPixels，单调投影：四边 round 后夹到 0..边），本文件 import 而不复制。
  * TODO(symbol: Color.parseColor / Color.rgb / Color.red|green|blue) android.graphics.Color 无 ArkTS 等价物；
  *   mangaParseColor 按 Android 口径真实现 #RGB / #ARGB / #RRGGBB / #AARRGGBB（不是桩），非法串抛 Error；
  *   颜色掩码按本仓惯例 and 0xff000000 保留 alpha 只换 RGB。
@@ -47,6 +47,7 @@ import {
   MangaShapeTextLayoutRun, MangaShapeTextMeasurerOf,
 } from './MangaShapeTextLayout';
 import { mangaSourceColumnCount } from './MangaSourceColumns';
+import { mangaTextBoxLayoutPixels } from './MangaPageComposer';
 
 /** alpha 掩码（颜色掩码保留 alpha 只换 RGB 时用）。 */
 const MANGA_ALPHA_MASK = 0xff000000;
@@ -394,8 +395,8 @@ export class MangaAiTypesetter {
   static layoutOf(region: MangaTranslatedRegion, measurer: MangaAiTextMeasurer, bitmapWidth: number,
     bitmapHeight: number, scale: number): MangaAiTypesetterLayout {
     const authored = MangaAiTypesetter.authoredStyle(region);
-    const area = mangaLayoutPixels(region.layoutBox, bitmapWidth, bitmapHeight);
-    const source = mangaLayoutPixels(region.textBox, bitmapWidth, bitmapHeight);
+    const area = mangaTextBoxLayoutPixels(region.layoutBox, bitmapWidth, bitmapHeight);
+    const source = mangaTextBoxLayoutPixels(region.textBox, bitmapWidth, bitmapHeight);
     const cjk = MangaAiTypesetter.cjk(region.translation);
     const punctuationOnly = MangaAiTypesetter.punctuationOnly(region.translation);
     const sourceVertical = MangaAiTypesetter.sourceVertical(region, area, source, cjk, punctuationOnly);
@@ -549,10 +550,10 @@ export class MangaAiTypesetter {
   /**
    * 上游 draw(bitmap, region, scale, patch, protectedRects)：像素绘制，只留签名。
    * TODO(依赖像素层) 本函数整条是像素通道，缺下面任何一项都只能写成自证替身，故不猜实现：
-   *   1. MangaPageComposer.background(bitmap, textBox.pixels(w,h), samplePadding = 1)——上游 MangaPageComposer.kt，
-   *      尚未落地；用于描边挑黑白与前景色对比度判定。
-   *   2. MangaPageComposer.erase(bitmap, MangaTranslationPlan(listOf(region)), patch, protectedRects)——同上，未落地。
-   *   3. MangaTextBox.pixels(width, height)——MangaPageComposer.kt:14（保守覆盖口径，与 layoutPixels 不同，别合并）。
+   *   1. MangaPageComposer.background(bitmap, textBox.pixels(w,h), samplePadding = 1)——本端已落地
+   *      （MangaPageComposer.ets:431；其默认 samplePadding 是 3，本调用点必须显式传 1）。
+   *   2. MangaPageComposer.erase(bitmap, MangaTranslationPlan(listOf(region)), patch, protectedRects)——已落地（:397）。
+   *   3. MangaTextBox.pixels(width, height)——已落地为 mangaTextBoxPixels（:174；保守覆盖口径，与 layoutPixels 不同，别合并）。
    *   4. MangaTextLayoutException(MangaShapeTextLayoutReason.NO_FIT)——上游 typesetter 侧异常类型，尚未落地；
    *      本端以 MangaAiTypesetterLayout.fits === false 表达同一判据，draw 落地时再抛。
    *   5. 绘制通道：ImageKit Canvas 的 save / restore / clipRect / drawText / rotate。
@@ -628,22 +629,6 @@ function mangaInkContrast(color: number, background: number, threshold: number):
   const green = Math.abs(((color >>> 8) & 0xff) - ((background >>> 8) & 0xff));
   const blue = Math.abs((color & 0xff) - (background & 0xff));
   return Math.max(red, Math.max(green, blue)) >= threshold;
-}
-
-/**
- * TODO(symbol: MangaTextBox.layoutPixels) 上游 MangaPageComposer.kt:24 的 1:1 内联副本：
- * 布局边共用一条单调投影（四边 roundToInt 后 coerceIn(0..边)），与 pixels() 的保守覆盖口径不同。
- */
-function mangaLayoutPixels(box: MangaTextBox, width: number, height: number): MangaShapeRect {
-  const left = mangaClamp(Math.floor(box.left * width / 1000 + 0.5), 0, width);
-  const top = mangaClamp(Math.floor(box.top * height / 1000 + 0.5), 0, height);
-  const right = mangaClamp(Math.floor(box.right * width / 1000 + 0.5), 0, width);
-  const bottom = mangaClamp(Math.floor(box.bottom * height / 1000 + 0.5), 0, height);
-  return new MangaShapeRect(left, top, right, bottom);
-}
-
-function mangaClamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(Math.max(value, minimum), maximum);
 }
 
 /**
