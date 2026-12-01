@@ -285,8 +285,9 @@ export class RestoreDataParser {
    *   - 跳过负 id 的内置分组（在读/未读/本地…）。上游这些分组不在用户分组表里，
    *     鸿蒙端的 book_groups 也没有它们的行；搬进来只会多出一堆空分组。
    *   - 备份里没有 order 时按出现顺序补（上游 order_num 升序）。
-   * groupId 原样保留在返回值里，由调用方（pages/Index.ets）建立「备份 groupId → 本地自增 id」
-   * 映射后写书；BookGroupDaoImpl.insert 不保留上游 groupId。
+   * groupId 原样保留在返回值里。BookGroupDaoImpl.insert 已按上游 @Insert(REPLACE) 写主键
+   * （BookGroupDao.kt:48-49），所以调用方（ui/main/routes/BackupRouteScreen.ets）**不再做 id 映射**，
+   * 书里的 group 位掩码也原样保留（上游 Restore.kt:133-154 同样不映射）。
    */
   static groups(text: string): BookGroup[] {
     const raw: BookGroup[] = JSON.parse(text) as BookGroup[];

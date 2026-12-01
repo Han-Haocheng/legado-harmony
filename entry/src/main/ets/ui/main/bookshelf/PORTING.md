@@ -239,13 +239,18 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - **本端功能点**（逐条对上游，入口都挂在现有 `SHEET_GROUP`，不新造 group-manage 覆盖层）：
   1. 「应用标签分组规则」——规则正则命中书的显示标签（`kind` + `customTag` 切分去重）→ `books.group_id |= 分组 id`，**只加不减**；
      规则表为空时按钮置灰并给说明（不静默成功）。
-  2. 「管理标签规则」→ 独立 sheet：`List`+`ListItem` 列出规则、两个 `TextInput`+`Button` 新增、行内删除。
+  2. 「管理标签规则」→ 独立 sheet：`List`+`ListItem` 列出规则、`TextInput`（正则 + 分组名）+`Button` 新增、行内删除。
+     分组名除手打外，还有「已有分组」`bindMenu`（数据源 `BookGroupRepository.flowAll()` 里 `groupId > 0` 的组名）。
      这是**精简版**（上游是 `ui/tagGroupRule/` 整页：还有拖拽排序、导入导出、搜索、正则试匹配），本轮不做。
-- **实现位置**：`BookshelfScreen.ets:62`（SHEET_RULES）、`:463-492`（open/load/add/delete）、`:1082-1121`（应用 + 入口）、
-  `:1164-1252`（rulesSheet）、`:1262`（dispatch）；ViewModel `:374-449`；引擎 `help/book/BookExtensions.ets:168-278`。
+     **前端面交互改进（不是 1:1）**：上游 `TagGroupRuleEditSheet`（pin `2e2c63c` 该文件 `:123-131`）分组名是**纯输入框**，
+     没有下拉；本端加下拉是为少造空组（手打错字 → `getByName`→新建 → 多一个空组），不改数据语义。
+- **实现位置**：`BookshelfScreen.ets:62`（SHEET_RULES）、`:465-517`（open/load/add/delete/选分组菜单）、`:1103-1142`（应用 + 入口）、
+  `:1185-1273`（rulesSheet）、`:1295`（dispatch）；ViewModel `:374-470`（含 `bookGroupNames`）；引擎 `help/book/BookExtensions.ets:168-278`。
 - **可断言**（sqlite3 -readonly）：规则 `select id,pattern,groupName,"order" from tag_group_rules;`；
   归组 `select book_url,kind,custom_tag,group_id from books`（命中 = 旧值|组 id，未命中不变）；幂等重跑不变。
-- **已知限制**：分组 id 必须是 2 的幂（位掩码），本轮同时修了 `BookGroupDaoImpl.insert` 漏写 `group_id` 的缺陷；
-  但**旧库里已存在的非 2 的幂 id**（修复前建的第 3+ 个分组）不会自动迁移，检测：
-  `select group_id from book_groups where group_id > 0 and (group_id & (group_id-1)) != 0;`。
+- **分组 id 与旧库**：分组 id 必须是 2 的幂（位掩码）。`BookGroupDaoImpl.insert` 已改为显式写 `group_id`；
+  `getUnusedId` 再加一层 `getByID` 复核（**A 类偏差**，故意不复制上游「只靠 SUM 位运算」的缺陷，登记见
+  `docs/known-deviations.md`「分组 id 分配（A 类）」）。复核层兜住旧库的连号 id、改选更靠后的位，
+  但**不会自动迁移旧 id**。检测：
+  `select group_id from book_groups where group_id > 0 and (group_id & (group_id-1)) != 0;`（非空 = 旧库中招）。
 

@@ -107,6 +107,8 @@ export struct BookshelfScreen {
   @State rules: TagGroupRule[] = [];
   @State ruleDraftPattern: string = '';
   @State ruleDraftGroupName: string = '';
+  /** 「选已有分组」下拉的候选（groupId > 0 的自定义分组名） */
+  @State groupNames: string[] = [];
   @State moveTargetUrls: string[] = [];
   /** 网格列数（按宽度断点：<400 → 3，<600 → 4，否则 5） */
   @State columnCount: number = 3;
@@ -467,7 +469,26 @@ export struct BookshelfScreen {
 
   private async openRulesSheet(): Promise<void> {
     await this.reloadRules();
+    this.groupNames = await this.viewModel.bookGroupNames();
     this.sheetMode = SHEET_RULES;
+  }
+
+  /** 「选已有分组」菜单项：点一条把分组名填进输入框（输入框仍可手打新组名） */
+  private groupNameMenuItems(): MenuElement[] {
+    const items: MenuElement[] = [];
+    if (this.groupNames.length === 0) {
+      items.push({ value: '（还没有自定义分组，可直接输入新组名）', action: () => {} });
+      return items;
+    }
+    for (const name of this.groupNames) {
+      items.push({
+        value: name,
+        action: () => {
+          this.ruleDraftGroupName = name;
+        }
+      });
+    }
+    return items;
   }
 
   private async reloadRules(): Promise<void> {
@@ -1175,12 +1196,24 @@ export struct BookshelfScreen {
           .onChange((value: string) => {
             this.ruleDraftPattern = value;
           })
-        TextInput({ placeholder: '分组名', text: this.ruleDraftGroupName })
+      }
+      .width('100%')
+
+      // 分组名：可直接输入新名，也可从已有分组里选（上游 pin 2e2c63c 的 TagGroupRuleEditSheet:123-131 只有输入框，
+      // 本端加这个下拉是为了少造空组：手打错字会被 applyTagGroupRules 的 getByName→新建 变成一个空组）
+      Row({ space: 8 }) {
+        TextInput({ placeholder: '分组名（可直接输入新名）', text: this.ruleDraftGroupName })
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
           .onChange((value: string) => {
             this.ruleDraftGroupName = value;
           })
+        Button('已有分组')
+          .height(44)
+          .backgroundColor(this.colors().surfaceLow)
+          .fontColor(this.colors().text)
+          .accessibilityText('从已有分组里选')
+          .bindMenu(this.groupNameMenuItems())
       }
       .width('100%')
 

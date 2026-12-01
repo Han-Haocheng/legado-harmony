@@ -7,6 +7,9 @@ const COLUMNS: string = 'group_id, group_name, cover, sort_order, enable_refresh
 
 /** book_groups 表的 RDB 实现。列名与上游实体字段一一对应。 */
 export class BookGroupDaoImpl implements BookGroupDao {
+  /** 分组 id 是位掩码的「位」：上限 2^30（JS 位运算是 32 位有符号，2^31 起会变负） */
+  private static readonly MAX_GROUP_BIT: number = 1073741824;
+
   private store: relationalStore.RdbStore;
 
   constructor(store: relationalStore.RdbStore) {
@@ -167,12 +170,31 @@ export class BookGroupDaoImpl implements BookGroupDao {
     await this.store.executeSql('UPDATE book_groups SET cover = NULL WHERE group_id = ?', [groupId]);
   }
 
-  /** 上游 DAO 默认方法：最小未占用位。Kotlin 的 id.shl(1) 在这里写成 *2，避免 32 位位运算截断 */
+  /**
+   * 上游 BookGroupDao.kt（pin 2e2c63c）:78-85 的同名默认方法：从 1 起找第一个没被 `idsSum` 占用的位。
+   * Kotlin 的 id.shl(1) 在 ArkTS 里写成 *2（位运算会被截成 32 位）。
+   *
+   * **A 类偏差（故意不复制上游缺陷）**：上游只靠「库里所有 group_id 都是 2 的幂」这个不变量，
+   * 用 `SUM(group_id)` 的位运算判断空位，不做复核。本端 2026-12-01 之前 `insert` 漏写 group_id，
+   * 旧库可能已存在 3/5/6 这类连号 id——此时 `sum(1,2,3)=6`，`1 & 6 === 0` 会把**已占用的 1**
+   * 判成空闲，新分组 INSERT OR REPLACE 就会顶掉 id=1 的组（丢数据）。
+   * 所以在 SUM 选出的候选位之后再加一层 `getByID` 复核：真被占用就继续翻倍。
+   * 正常数据（id 全是 2 的幂）下复核必然通过，结果与上游**完全一致**；只有历史脏 id 库才会偏离。
+   * 登记见 docs/known-deviations.md「分组 id 分配（A 类）」。
+   */
   async getUnusedId(): Promise<number> {
     let id: number = 1;
     const sum: number = await this.idsSum();
-    while ((id & sum) !== 0) {
+    // 上游原逻辑（加法取位）；加 id 上限只为防死循环，正常数据下不会碰到
+    while (id <= BookGroupDaoImpl.MAX_GROUP_BIT && (id & sum) !== 0) {
       id = id * 2;
+    }
+    // 本端复核层：SUM 在「连号 id」库里会误判，按行存在性再确认一次
+    while (id <= BookGroupDaoImpl.MAX_GROUP_BIT && (await this.getByID(id)) !== null) {
+      id = id * 2;
+    }
+    if (id > BookGroupDaoImpl.MAX_GROUP_BIT) {
+      throw new Error('book_groups 分组位已用尽：找不到空闲的 2 的幂 id（上限 2^30）');
     }
     return id;
   }

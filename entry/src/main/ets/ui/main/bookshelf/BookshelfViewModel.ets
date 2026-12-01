@@ -381,6 +381,30 @@ export class BookshelfViewModel {
   }
 
   /**
+   * 已有自定义分组名（groupId > 0，排除内置负 id 组）。规则编辑面的「选已有分组」数据源。
+   * 注：上游 TagGroupRuleEditSheet 的分组名是**纯输入框**（pin 2e2c63c 该文件 :123-131），没有下拉；
+   * 本端加下拉是为少造空组（手打错字会被 applyTagGroupRules 的 getByName→新建 变成一个空组），
+   * 属前端面交互改进，不动数据语义，输入框仍保留（新组名照样能手打）。
+   */
+  async bookGroupNames(): Promise<string[]> {
+    try {
+      const groups: BookGroup[] = await AppModule.bookGroupRepository.flowAll();
+      const names: string[] = [];
+      const seen: Set<string> = new Set<string>();
+      for (const group of groups) {
+        if (group.groupId > 0 && group.groupName.length > 0 && !seen.has(group.groupName)) {
+          seen.add(group.groupName);
+          names.push(group.groupName);
+        }
+      }
+      return names;
+    } catch (err) {
+      Logger.error('bookGroupNames failed: ' + (err as Error).message);
+      return [];
+    }
+  }
+
+  /**
    * 新增一条标签分组规则。成功返回 null，失败返回给用户看的原因（前端面文案，不是上游契约）。
    * 上游 Profile 侧的规则编辑走 TagGroupRuleEditSheet + 表单校验；本端最小编辑面只校验「非空 + 正则可编译」。
    */

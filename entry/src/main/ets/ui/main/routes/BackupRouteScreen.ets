@@ -85,19 +85,14 @@ export struct BackupRouteScreen {
       for (const rule of data.replaceRules) {
         await AppModule.replaceRules.insert(rule);
       }
-      // 分组必须先入库：BookGroupDao.insert 不保留上游 groupId（本地自增），
-      // 书里的 group 得跟着换成新 id，否则导入的书全都落不到原分组。
-      const groupIds: Map<number, number> = new Map<number, number>();
-      for (const group of data.groups) {
-        const localGroupId: number = await AppModule.bookGroups.insert(group);
-        groupIds.set(group.groupId, localGroupId);
-      }
       // 书与书签都是 INSERT OR REPLACE：bookUrl 唯一、书签主键是 time，
       // 重复导入同一份备份只会覆盖，不会产生重复行。
+      //
+      // book.group 是分组位掩码（上游 BookGroupDao.kt 的 (groupId & :id) > 0 判定：属于组 1+2 的书
+      // group = 3），上游 Restore.kt:133-154 按备份行原样写书、不做任何 id 映射；本端
+      // BookGroupDao.insert 现在也原样保留备份 groupId（@Insert(REPLACE) 写主键，BookGroupDao.kt:48-49），
+      // 所以这里同样**不映射**：group=3 必须还是 3，按「整值查表」会把它落成 0，多组归属就丢了。
       for (const book of data.books) {
-        const mappedGroupId: number | undefined = groupIds.get(book.group);
-        // 内置分组（在读/未读/本地…，负 id）或分组没进备份时落到「全部」
-        book.group = mappedGroupId === undefined ? 0 : mappedGroupId;
         await AppModule.books.insert(book);
       }
       for (const bookmark of data.bookmarks) {
@@ -107,6 +102,13 @@ export struct BackupRouteScreen {
       // bookUrl 已在解析阶段按书名 + 作者补齐（上游经典备份没有这一列）。
       for (const marking of data.markings) {
         await AppModule.markings.insert(marking);
+      }
+      // 分组整表替换，位置照上游：书表在 Restore.kt:133-154，分组在 Restore.kt:173-175。
+      // 上游 replaceAll = BookGroupDao.kt:52-60 的 deleteAll() + insert(*groups)，
+      // 不先清表就会留下「本地独有分组」（恢复后成了 本地 ∪ 备份）。
+      await AppModule.bookGroups.deleteEverything();
+      for (const group of data.groups) {
+        await AppModule.bookGroups.insert(group);
       }
       // 书源按 bookSourceUrl 去重：库里已有则整行覆盖（备份里带着源的最新配置），没有才插入。
       // 不做 deleteAll：上游 Restore 对 bookSource.json 的语义就是逐条 insert(REPLACE)，
