@@ -33,7 +33,8 @@
 | 排序显示 | ✅ | `BookshelfSettings.bookshelfSort/bookshelfSortOrder` |
 | 删除源文件 | ❌ | LocalConfig / SAF 未移植；开关不写入，避免给出假能力 |
 | 缓存 / 一键缓存 / 下载状态 | ❌ | CacheBook 服务未移植 |
-| 批量换源（含预览弹层） | ❌ | ChangeBookSourceUseCase / SearchRepository 未移植 |
+| 批量换源（选目标书源 → 逐本换源） | ✅ | domain/usecase/ChangeBookSourceUseCase.batchChangeTo（装配见 ui/book/info/ChangeSourcePorts.ets） |
+| 批量换源候选预览弹层（prepareBatchChange） | ❌ | 用例方法已可用，弹层（上游 ChangeSourceMigrationOptionsSheet + 预览列表）未接 |
 | 导出执行（普通/漫画、章节范围） | ❌ | ExportBookService 未移植 |
 | 分组内手动排序（MoveBookOrder） | ❌ | `BookRepository` 只有整本 update，缺 order 写回接口，避免写坏排序 |
 
@@ -48,4 +49,7 @@
 ## 5. 遗留
 
 - BookRepository 需要补 `updateBookOrder(bookUrls, orders)`（或 order 级 SQL）才能做分组内拖拽排序；
-- 批量换源/导出/cache 三个服务由数据层与 service 波次负责，接线后本页把 `controller.unavailable()` 换成真实调用即可。
+- 导出/cache 两个服务由数据层与 service 波次负责，接线后本页把 `controller.unavailable()` 换成真实调用即可；
+- 批量换源已接 `ChangeBookSourceUseCase.batchChangeTo`，但**只接了一条实现**：详情页单本换源仍走产品版
+  `ui/book/info/ChangeSourceUseCase.ets`，两套实现并存是已知债务（上游只有一个 ChangeBookSourceUseCase）；
+- 批量换源的「候选预览」（`prepareBatchChange`）未接弹层，当前是「选源 → 直接逐本换」。

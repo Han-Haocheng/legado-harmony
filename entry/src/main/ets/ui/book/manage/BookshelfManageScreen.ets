@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { Book } from '../../../data/entities/Book';
+import { BookSource } from '../../../data/entities/BookSource';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfManageController } from './BookshelfManageController';
@@ -14,21 +15,25 @@ import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
  *   - 顶栏：返回、标题「书架管理」、分组筛选（按分组筛选 / 全选 / 反选 / 清除选择）；
  *   - 列表：每行封面占位 + 书名 + 作者 + 最新章节 + 进度，点按切换选中；
  *   - 底部批量条：移入分组、删除、导出设置、换源；
- *   - 弹层：分组选择、导出设置（导出格式 / 编码 / 文件名模板 / 是否用替换 / 是否并行）。
+ *   - 弹层：分组选择、导出设置（导出格式 / 编码 / 文件名模板 / 是否用替换 / 是否并行）、换源（选目标书源）。
  *
  * 能力边界（真实状态，见 BookshelfManageController 文件头）：
- *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写；
- *   未移植：缓存/下载、批量换源、导出执行、删除源文件 —— 入口保留，点击给出明确提示。
+ *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写、
+ *          批量换源（BookshelfManageController.batchChangeSource → domain ChangeBookSourceUseCase.batchChangeTo）；
+ *   未移植：缓存/下载、导出执行、删除源文件、批量换源的「候选预览」弹层 —— 入口保留，点击给出明确提示。
  * 上游的分组内排序切换（MoveBookOrder）属于「手动排序」，需要 Book.order 写回接口，
  * 本端 BookRepository 只有整本 update；本轮不做，避免写坏 order，已在 README 记为遗留。
  */
 @Component
 export struct BookshelfManageScreen {
   @State uiState: BookshelfManageUiState = new BookshelfManageUiState();
-  /** 0 无 / 1 分组选择 / 2 导出设置 */
+  /** 0 无 / 1 分组选择 / 2 导出设置 / 3 换源（选目标书源） */
   @State sheet: number = 0;
   @State busy: boolean = false;
   @State exportSettings: BookExportSettings = new BookExportSettings();
+  /** 换源弹层的启用书源列表与当前选中的目标源 */
+  @State changeSourceList: BookSource[] = [];
+  @State pendingSourceUrl: string = '';
 
   onBack: () => void = () => {};
   /**
@@ -95,6 +100,50 @@ export struct BookshelfManageScreen {
     const current: number = book.durChapterIndex + 1;
     const percent: number = Math.floor(current * 100 / book.totalChapterNum);
     return current.toString() + '/' + book.totalChapterNum.toString() + '（' + percent.toString() + '%）';
+  }
+
+  /**
+   * 上游底部批量条「换源」（BookshelfManageScreen.kt:811 BatchChangeBookSource）：
+   * 先校验选中，再拉启用书源开弹层（上游弹层里选源 + 勾迁移项，本端迁移项沿用换源设置）。
+   */
+  private async openChangeSourceSheet(): Promise<void> {
+    if (this.selectedCount() === 0) {
+      this.toast('请先选择书籍');
+      return;
+    }
+    this.changeSourceList = await this.controller.loadEnabledSources();
+    if (this.changeSourceList.length === 0) {
+      this.toast('没有启用中的书源');
+      return;
+    }
+    this.pendingSourceUrl = '';
+    this.sheet = 3;
+  }
+
+  /** 确认批量换源：逐本 changeTo，完成后提示成功 / 失败 / 跳过计数 */
+  private async confirmChangeSource(): Promise<void> {
+    let source: BookSource | null = null;
+    for (const item of this.changeSourceList) {
+      if (item.bookSourceUrl === this.pendingSourceUrl) {
+        source = item;
+        break;
+      }
+    }
+    if (source === null) {
+      this.toast('请选择目标书源');
+      return;
+    }
+    const target: BookSource = source;
+    this.sheet = 0;
+    this.busy = true;
+    await this.controller.batchChangeSource(target);
+    this.busy = false;
+    this.syncState();
+    if (this.uiState.changeSourceError.length > 0) {
+      this.toast(this.uiState.changeSourceError);
+      return;
+    }
+    this.toast(this.uiState.changeSourceMessage);
   }
 
   private confirmDelete(): void {
@@ -322,7 +371,7 @@ export struct BookshelfManageScreen {
         .backgroundColor(HosColors.componentNormal)
         .fontColor(HosColors.textPrimary)
         .onClick(() => {
-          this.toast(this.controller.unavailable('批量换源'));
+          this.openChangeSourceSheet();
         })
     }
     .width('100%')
@@ -531,10 +580,60 @@ export struct BookshelfManageScreen {
   }
 
   @Builder
+  changeSourceSheet() {
+    Column({ space: HosSpacing.sm }) {
+      Text('批量换源')
+        .fontSize(HosType.subtitle1)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(HosColors.textPrimary)
+        .width('100%')
+      Text('把选中的 ' + this.selectedCount().toString() + ' 本书换到目标书源；本地书与已在该源的书会跳过。')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .width('100%')
+      List({ space: HosSpacing.xs }) {
+        ForEach(this.changeSourceList, (item: BookSource) => {
+          ListItem() {
+            Row() {
+              Text(item.bookSourceName)
+                .fontSize(HosType.body2)
+                .fontColor(HosColors.textPrimary)
+                .layoutWeight(1)
+              Text(this.pendingSourceUrl === item.bookSourceUrl ? '已选' : '')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.emphasize)
+            }
+            .width('100%')
+            .constraintSize({ minHeight: 44 })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+          }
+          .onClick(() => {
+            this.pendingSourceUrl = item.bookSourceUrl;
+          })
+        }, (item: BookSource) => item.bookSourceUrl)
+      }
+      .layoutWeight(1)
+      .width('100%')
+      Button('开始换源')
+        .width('100%')
+        .constraintSize({ minHeight: 44 })
+        .enabled(this.pendingSourceUrl.length > 0)
+        .onClick(() => {
+          this.confirmChangeSource();
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(HosSpacing.md)
+  }
+
+  @Builder
   sheetContent() {
     Column() {
       if (this.sheet === 2) {
         this.exportSheet()
+      } else if (this.sheet === 3) {
+        this.changeSourceSheet()
       } else {
         this.groupSheet()
       }

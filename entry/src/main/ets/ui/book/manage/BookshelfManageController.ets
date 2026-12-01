@@ -1,9 +1,15 @@
 import { Book } from '../../../data/entities/Book';
+import { BookSource } from '../../../data/entities/BookSource';
 import { AppModule } from '../../../di/AppModule';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
 import { BookshelfSettings } from '../../../help/config/settings/BookshelfSettings';
 import { Logger } from '../../../utils/AppLog';
+import { AppConfigStore } from '../../../help/config/AppConfigStore';
+import { ChangeSourceSettings } from '../../../help/config/settings/ChangeSourceSettings';
+import { BatchChangeBookSourceResult } from '../../../domain/usecase/ChangeBookSourceUseCase';
+import { ChangeSourceWorkflow } from '../info/ChangeSourcePorts';
+import { ChangeSourceMigrationOptions } from '../info/BookInfoContract';
 import {
   BookshelfManageUiState,
   BookshelfSortMode,
@@ -21,8 +27,10 @@ import {
  *   ✅ 载入书籍 / 分组、跨分组多选、分组筛选、按书架排序设置排序
  *   ✅ 移入分组（BookGroupDao.moveBook）、删除书籍（BookRepository.delete + BookChapterDao.delByBook）
  *   ✅ 导出设置（BookExportSettings 走 help/config 的 ConfigGateway，上游同一个 Gateway）
- *   ❌ 缓存/下载（CacheBook 服务未移植）、批量换源（ChangeBookSourceUseCase / SearchRepository 未移植）、
- *      导出执行（ExportBookService 未移植）、删除源文件（LocalConfig / SAF 未移植）
+ *   ✅ 批量换源（domain/usecase/ChangeBookSourceUseCase.batchChangeTo，上游
+ *      BookshelfManageScreenViewModel.kt:818 batchChangeBookSource → :1033 changeTo 逐本）
+ *   ❌ 缓存/下载（CacheBook 服务未移植）、导出执行（ExportBookService 未移植）、
+ *      删除源文件（LocalConfig / SAF 未移植）、批量换源「候选预览」（prepareBatchChange 已可用但未接弹层）
  * 不可用能力统一走 unavailable()，由页面提示"尚未移植"，不静默失败。
  */
 export class BookshelfManageController {
@@ -184,6 +192,72 @@ export class BookshelfManageController {
 
   saveExportSettings(transform: (current: BookExportSettings) => BookExportSettings): void {
     SettingsGateways.bookExport.update(transform);
+  }
+
+  // ---------------- 批量换源 ----------------
+
+  /**
+   * 上游 batchChangeBookSource 读的是「换源设置里的迁移开关」（ChangeSourceSettings），
+   * 不是页面临时状态 —— 与详情页换源共用同一份设置，两个入口语义才一致。
+   */
+  currentChangeSourceOptions(): ChangeSourceMigrationOptions {
+    const settings: ChangeSourceSettings = ChangeSourceSettings.read(AppConfigStore.preferences);
+    const options: ChangeSourceMigrationOptions = new ChangeSourceMigrationOptions();
+    options.migrateChapters = settings.migrateChapters;
+    options.migrateReadingProgress = settings.migrateReadingProgress;
+    options.migrateGroup = settings.migrateGroup;
+    options.migrateCover = settings.migrateCover;
+    options.migrateCategory = settings.migrateCategory;
+    options.migrateRemark = settings.migrateRemark;
+    options.migrateAuthor = settings.migrateAuthor;
+    options.migrateReadConfig = settings.migrateReadConfig;
+    options.deleteDownloadedChapters = settings.deleteDownloadedChapters;
+    return options;
+  }
+
+  /** 批量换源的目标源下拉：启用中的书源（上游同一个 bookSourceDao.enabled 过滤） */
+  async loadEnabledSources(): Promise<BookSource[]> {
+    try {
+      return await AppModule.bookSources.getAllEnabled();
+    } catch (err) {
+      Logger.error('BookshelfManageController.loadEnabledSources failed: ' + (err as Error).message);
+      return [];
+    }
+  }
+
+  /**
+   * 上游 BookshelfManageScreenViewModel.batchChangeBookSource → 逐本 changeTo。
+   * 逐本语义由 domain 用例承担：本地书 / 同源跳过，搜索或目录失败计入 failed，不中断队列。
+   *
+   * 返回计数供页面提示；进度写进 state.changeSourceProgress（页面直接显示）。
+   */
+  async batchChangeSource(source: BookSource): Promise<BatchChangeBookSourceResult> {
+    const books: Book[] = this.state.selectedBooks.slice();
+    this.state.isChangingSource = true;
+    this.state.changeSourceProgress = '0 / ' + books.length.toString();
+    this.state.changeSourceMessage =
+      '开始换源：' + books.length.toString() + ' 本 → ' + source.bookSourceName;
+    this.state.changeSourceError = '';
+    let result: BatchChangeBookSourceResult = new BatchChangeBookSourceResult(0, 0, 0);
+    try {
+      result = await ChangeSourceWorkflow.batchChangeTo(books, source, this.currentChangeSourceOptions(),
+        (current: number, total: number, bookName: string): void => {
+          this.state.changeSourceProgress = current.toString() + ' / ' + total.toString() + '  ' + bookName;
+        });
+      this.state.changeSourceMessage = '换源完成：成功 ' + result.changedCount.toString()
+        + ' 本，失败 ' + result.failedCount.toString()
+        + ' 本，跳过 ' + result.skippedCount.toString() + ' 本';
+      this.state.selectedBookUrls = [];
+      this.state.selectedBooks = [];
+      await this.load();
+    } catch (err) {
+      this.state.changeSourceError = '批量换源失败：' + (err as Error).message;
+      Logger.error('BookshelfManageController.batchChangeSource failed: ' + (err as Error).message);
+    } finally {
+      this.state.isChangingSource = false;
+      this.state.changeSourceProgress = '';
+    }
+    return result;
   }
 
   // ---------------- 未移植能力的统一提示 ----------------
