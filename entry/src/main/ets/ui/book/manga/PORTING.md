@@ -88,8 +88,8 @@
 - 章节加载：`AppModule.parserOf(book).loadChapterContent` → `imgPattern`（逐字照抄上游）→ `getAbsoluteURL`；
 - 进度：`BookRepository.upReadProgress(bookUrl, chapterIndex, pageIndex)`；启动按 `durChapterIndex/durChapterPos` 续读；
 - 目录：全章列表（卷显示、点击卷跳卷内首章）、当前章高亮、跳转；
-- 设置：滚动模式/页面缩放/缩放起点/宽页模式/双页（含封面单页/反转/错位）/禁用缩放/禁用动画/禁用淡入/禁点击滚动/长按/自动背景/侧边距；页脚 4 开关；菜单隐藏书名；滤镜（灰度/墨水屏阈值/红绿蓝透明/亮度落库）；自动阅读速度；
-- 设置写回：滚动模式/背景/滤镜 → `Book.readConfig.mangaScrollMode / mangaBackground / mangaColorFilter`（上游 Book.ReadConfig 嵌套类，本端同构）；其余 → `SettingsGateways.manga.update`；
+- 设置：滚动模式/页面缩放/缩放起点/宽页模式/双页（含封面单页/反转/错位）/禁用缩放/禁用动画/禁用淡入/禁点击滚动/长按/自动背景/侧边距；页脚 4 开关（存 `footerConfig` JSON，跨会话/跨重启保持，见 §4.4）；菜单隐藏书名；滤镜（灰度/墨水屏阈值/红绿蓝透明/亮度落库）；自动阅读速度；
+- 设置写回：滚动模式/背景/滤镜 → `Book.readConfig.mangaScrollMode / mangaBackground / mangaColorFilter`（上游 Book.ReadConfig 嵌套类，本端同构）；页脚 → `MangaSettings.footerConfig`（`MangaFooterConfig` JSON，`PreferKey.mangaFooterConfig`）；其余 → `SettingsGateways.manga.update`；
 - 自动阅读：按速度定时翻页，章末自动下一章；
 - 错误态：整章失败可重试；单页失败可重试（重建 Image）。
 
@@ -106,9 +106,23 @@
 | 九宫格点击动作编辑 | 位置命中未实现；当前固定左右翻页/中间菜单 |
 | 条漫行槽位高度上限（BitsNeedForSize 防护） | ArkUI 无 Compose 约束位限制，不需要 |
 | MangaBookSnapshot / 换源快照 | 无换源入口 |
-| 页脚配置持久化（footerConfig JSON） | 上游 footerConfig 的读写在本端未接；页脚开关只在本会话生效，设置页已写明 |
 
-### 4.3 差异（与上游行为不同的地方，逐条登记）
+### 4.3 页脚配置持久化（2026-12-01 接线）
+
+上游把页脚 4 开关存进 `MangaSettings.footerConfig`（GSON 序列化的 `MangaFooterConfig`），读在
+`MangaReaderViewModel.kt:1429`（readSettings），写在 `MangaReaderViewModel.kt:1040-1060`（updateFooterSetting），
+落盘键 `PreferKey.mangaFooterConfig`（`MangaSettingsRepository.kt:43/93`）。本端 2026-12-01 接上同一条通路：
+
+| 环节 | 上游 | 本端 |
+| --- | --- | --- |
+| 序列化 | GSON `toJson/fromJsonObject` | `data/model/MangaFooterConfig.ets` 的 `toJson/fromJson`（9 字段、声明序；空串/坏 JSON 回退默认） |
+| 读 | `readSettings` 反序列化后填 `MangaReaderSettings` | `MangaReaderSettings.from`（`MangaReaderContract.ets`） |
+| 写 | `updateFooterSetting` → `settings.copy(footerConfig = GSON.toJson(config))` | `MangaReaderModel.persistFooterBool` → `SettingsGateways.manga.update` 改 `MangaSettings.footerConfig` |
+
+C 类偏差：坏 JSON 上游抛异常，本端回退默认值（避免一条坏配置让阅读器打不开）；可证范围「合法 JSON 往返逐字段一致」，
+失效范围「上游抛异常这一行为未复刻」。
+
+### 4.4 差异（与上游行为不同的地方，逐条登记）
 
 - **D1 双页渲染未接**：`buildMangaSpreads` 已移植但视图只用单页；双页设置会落库并在设置页回显。处置方式是**保留入口并写明「本批仅落配置，渲染未接」**（可发现 + 原因 + 条件），不是隐藏入口。下一批接 spread 渲染时无需改设置/接口。
 - **D2 自动背景**：上游按图片边缘色动态取背景（提取边色→亮度判定）；本端固定黑，`autoBackground` 开关只决定黑/主题背景。

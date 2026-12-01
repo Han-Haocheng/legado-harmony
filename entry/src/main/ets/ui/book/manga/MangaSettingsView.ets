@@ -5,7 +5,7 @@
  * 分类照抄上游 5 类：阅读 / 页脚 / 菜单 / 滤镜 / 自动阅读。
  *  - 阅读：滚动模式、页面缩放、缩放起始位置、宽页模式、双页模式（+封面单页/反转/错位）、
  *    禁用双指缩放、禁用滚动动画、禁用交叉淡入、禁止点击滚动、长按、自动背景、侧边距；
- *  - 页脚：隐藏页脚/章节名/页码/进度（上游存 footerConfig JSON；本端只做会话内开关，已登记）；
+ *  - 页脚：隐藏页脚/章节名/页码/进度（上游存 footerConfig JSON；本端已接线，跨会话保持，见 PORTING.md §4.3）；
  *  - 菜单：隐藏书名；菜单配色/玻璃/浮动条等需要 Material3 动态取色与模糊，按「占位」禁用并给出原因；
  *  - 滤镜：灰度、墨水屏（阈值）、红/绿/蓝/透明度/亮度 —— 通过 drawing.ColorFilter 矩阵真实生效；
  *  - 自动阅读：每页停留秒数。
@@ -297,7 +297,7 @@ export struct MangaSettingsView {
   @Builder
   footerContent() {
     Column() {
-      Text('页脚设置只对当前阅读会话生效：上游把页脚存进 footerConfig JSON，本端尚未接这个配置的持久化（见 PORTING.md 差异表）。')
+      Text('页脚开关存在 footerConfig JSON 里（上游 MangaReaderViewModel.updateFooterSetting）：改动会立即写回全局设置，重开书或重启应用后保持。')
         .width('100%')
         .fontSize(HosType.caption)
         .fontColor(this.colors().subText)

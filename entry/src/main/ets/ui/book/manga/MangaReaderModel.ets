@@ -18,6 +18,7 @@ import { BookChapterDao } from '../../../data/dao/BookChapterDao';
 import { BookRepository } from '../../../data/repository/BookRepository';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { MangaSettings } from '../../../help/config/settings/MangaSettings';
+import { MangaFooterConfig } from '../../../data/model/MangaFooterConfig';
 import { Logger } from '../../../utils/AppLog';
 import {
   MangaChapterItem,
@@ -336,6 +337,7 @@ export class MangaReaderModel {
     }
     if (isFooterKey(key)) {
       applyFooterInt(this.state.settings, key, value);
+      persistFooterBool(key, value !== 0);
       this.emit();
       return;
     }
@@ -359,6 +361,7 @@ export class MangaReaderModel {
     }
     if (isFooterKey(key)) {
       applyFooterBool(this.state.settings, key, value);
+      persistFooterBool(key, value);
       this.emit();
       return;
     }
@@ -454,6 +457,29 @@ function applyFooterInt(settings: MangaReaderSettings, key: string, value: numbe
   if (key.length === 0) {
     settings.hideFooter = value !== 0;
   }
+}
+
+/**
+ * 上游 MangaReaderViewModel.updateFooterSetting（MangaReaderViewModel.kt:1040-1060）：
+ * 读 settings.footerConfig → GSON 反序列化 → 改一项 → GSON 序列化写回。
+ * 本端等价：SettingsGateways.manga.update 改 MangaSettings.footerConfig，落 PreferKey.mangaFooterConfig
+ * （上游 MangaSettingsRepository.kt:43/93），因此页脚开关跨会话、跨重启保持。
+ */
+function persistFooterBool(key: string, value: boolean): void {
+  SettingsGateways.manga.update((current: MangaSettings): MangaSettings => {
+    const config: MangaFooterConfig = MangaFooterConfig.fromJson(current.footerConfig);
+    if (key === MangaReaderSettingKey.HIDE_FOOTER) {
+      config.hideFooter = value;
+    } else if (key === MangaReaderSettingKey.HIDE_CHAPTER_NAME) {
+      config.hideChapterName = value;
+    } else if (key === MangaReaderSettingKey.HIDE_PAGE_NUMBER) {
+      config.hidePageNumber = value;
+    } else if (key === MangaReaderSettingKey.HIDE_PROGRESS) {
+      config.hideProgressRatio = value;
+    }
+    current.footerConfig = config.toJson();
+    return current;
+  });
 }
 
 function applyMangaSettingBool(current: MangaSettings, key: string, value: boolean): void {
