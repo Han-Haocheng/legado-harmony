@@ -22,6 +22,9 @@ export default class EntryAbility extends UIAbility {
     // 才能取到 dark 分区，否则用户在设置里选「暗色」而系统是亮色时整棵树仍是亮色
     AppConfigBootstrap.ready(this.context).then(() => {
       MainNavigator.applyPersistedThemeMode(this.context);
+      // 字号倍数也要在首帧前发布：HosType/WidgetTypography 是 getter，首帧读到的是 AppStorage 里的值。
+      // 不发布的话「设置里的字体大小」重启后仍是 1.0（2026-12-01 实测缺陷）。
+      MainNavigator.applyPersistedFontScale();
     });
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
   }

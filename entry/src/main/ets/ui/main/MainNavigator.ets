@@ -1,7 +1,8 @@
 import { Logger } from '../../utils/AppLog';
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
-import { compatDsString } from '../../help/config/ConfigPrefs';
+import { compatDsInt, compatDsString } from '../../help/config/ConfigPrefs';
+import { HosFontScale } from '../theme/HosTokens';
 import { PreferKey } from '../../constant/PreferKey';
 
 /**
@@ -119,6 +120,33 @@ export class MainNavigator {
   /** 主题变化后同步给各页面（页面用 @StorageProp('readTheme') 取） */
   static publishReadTheme(theme: number): void {
     AppStorage.setOrCreate<number>('readTheme', theme);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 应用内字号缩放（上游「字体大小」设置，10 = 1.0 倍）
+  //
+  // 上游：AppDensity.kt:13-20 resolveAppFontScale -> AppTheme.kt:96-99/:180 LocalDensity.fontScale
+  //       （整棵 Compose 树按倍数缩放），同时 AppContextWrapper.kt:16-25 写进 Configuration.fontScale。
+  // 本端：倍数发布到 AppStorage['appFontScale']，HosType / WidgetTypography 的 getter 读它
+  //       （见 ui/theme/HosTokens.ets 的 HosFontScale）。组件加 @StorageProp('appFontScale') 即订阅。
+  // ---------------------------------------------------------------------------
+
+  /** 启动时按持久化的 fontScale 发布一次；设置系统未就绪时保持 1.0，不抛错 */
+  static applyPersistedFontScale(): void {
+    if (!AppConfigStore.initialized) {
+      Logger.error('MainNavigator.applyPersistedFontScale: 设置系统未就绪，跳过（字号按 1.0）');
+      return;
+    }
+    try {
+      HosFontScale.publish(compatDsInt(AppConfigStore.preferences, PreferKey.fontScale, 10));
+    } catch (err) {
+      Logger.error('MainNavigator.applyPersistedFontScale failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 设置页改「字体大小」时发布（10 = 1.0 倍），返回生效倍数 */
+  static publishFontScale(setting: number): number {
+    return HosFontScale.publish(setting);
   }
 
   // ---------------------------------------------------------------------------

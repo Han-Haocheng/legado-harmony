@@ -198,6 +198,9 @@ export struct ThemeConfigScreen {
               next.fontScale = Math.round(value);
               return next;
             });
+            // 立刻生效：HosType / WidgetTypography 的 getter 读 AppStorage['appFontScale']，
+            // 发布后本页与之后构建的页面按新倍数排版（上游同样是改完即生效，不用重启）
+            MainNavigator.publishFontScale(this.appShell.fontScale);
           }
         })
 

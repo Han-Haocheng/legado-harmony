@@ -1,5 +1,5 @@
 import { ReadTheme } from '../../common/Constants';
-import { HosColors, HosFontPx, HosRadius, HosSizes } from '../theme/HosTokens';
+import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSizes } from '../theme/HosTokens';
 
 /**
  * 组件库设计令牌 —— **HosTokens 的适配层**（不是第二套令牌）。
@@ -59,22 +59,41 @@ export class WidgetColors {
 }
 
 /**
- * 上游 LegadoTheme.typography 的最小集（单位 sp→number px）。
- * 数值镜像 HosType 的 base 值，改档位时两处同改：
+ * 上游 LegadoTheme.typography 的最小集（单位 sp→number fp）。
+ * 数值 = HosFontPx 基准值 × HosFontScale 当前倍数（与 HosType 同一个乘算层，不另存一份基准）：
  *   titleLarge 24 = headline7 / titleMedium 18 = headline9 / titleSmall 16 = sub_title2
  *   bodyLarge 16 = body1 / bodyMedium 14 = body2 / bodySmall 12 = body3
  *   labelLarge 14 = sub_title3 / labelMedium 12 = body3 / labelSmall 10 = caption1
+ * 用 getter：应用内「字体大小」改倍数后，组件重绘即取到新值（static readonly 会在类初始化时冻住 1.0）。
  */
 export class WidgetTypography {
-  static readonly bodyLarge: number = HosFontPx.body1;
-  static readonly bodyMedium: number = HosFontPx.body2;
-  static readonly bodySmall: number = HosFontPx.body3;
-  static readonly titleLarge: number = HosFontPx.title2;
-  static readonly titleMedium: number = HosFontPx.title4;
-  static readonly titleSmall: number = HosFontPx.subtitle1;
-  static readonly labelLarge: number = HosFontPx.subtitle2;
-  static readonly labelMedium: number = HosFontPx.body3;
-  static readonly labelSmall: number = HosFontPx.caption;
+  static get bodyLarge(): number {
+    return HosFontScale.px(HosFontPx.body1);
+  }
+  static get bodyMedium(): number {
+    return HosFontScale.px(HosFontPx.body2);
+  }
+  static get bodySmall(): number {
+    return HosFontScale.px(HosFontPx.body3);
+  }
+  static get titleLarge(): number {
+    return HosFontScale.px(HosFontPx.title2);
+  }
+  static get titleMedium(): number {
+    return HosFontScale.px(HosFontPx.title4);
+  }
+  static get titleSmall(): number {
+    return HosFontScale.px(HosFontPx.subtitle1);
+  }
+  static get labelLarge(): number {
+    return HosFontScale.px(HosFontPx.subtitle2);
+  }
+  static get labelMedium(): number {
+    return HosFontScale.px(HosFontPx.body3);
+  }
+  static get labelSmall(): number {
+    return HosFontScale.px(HosFontPx.caption);
+  }
 }
 
 /**

@@ -116,42 +116,146 @@ export class HosColors {
 }
 
 /**
- * 字号档位（Resource 形态，直接给 `fontSize()`）。
- * 单位差异是硬事实（docs/ui-hds-guidelines.md §3.2）：headline/caption 档在 SDK 里是 vp（不随系统字体缩放），
- * sub_title/body/button/dialog 档是 fp（随系统字体缩放）。正文一律走 fp 档。
+ * 应用内字号缩放（上游「字体大小」设置，10 = 1.0 倍）—— 本端唯一乘算层。
+ *
+ * 上游取证（本机只读 pin：/mnt/d/Project/legado-with-MD3）：
+ *   AppDensity.kt:13-14    resolveAppFontScale(setting, systemFontScale)
+ *                          = (setting / 10f).takeIf { it in 0.8f..1.6f } ?: systemFontScale
+ *   AppTheme.kt:96-99/:180 用该倍数构造 Compose Density(density, fontScale)，经 LocalDensity 覆盖整棵 Compose 树
+ *   AppContextWrapper.kt:16-25 + BaseActivity.kt:362-369 + BaseComposeActivity.kt:214-218
+ *                          把同一倍数写进 Android Configuration.fontScale（legacy View / 三方弹窗）
+ * 结论：上游是**全局字号缩放**（全部 sp 文字乘倍数，dp 布局不变），不是某一页的局部放大。
+ * 本端 sp 的等价物是 fp，所以乘算结果仍交给 `fontSize(number)`（单位 fp），不混用 vp 字符串。
+ *
+ * 为什么乘在 `HosType` 出口、而不是各页面自己乘：
+ *   1) 基准值只有一份（下面的 HosFontPx 数值表），页面永远不写 `16 * 1.6` 这种算式；
+ *   2) `$r('sys.float.ohos_id_text_size_*')` 是 Resource，不能参与乘法；而 ArkUI `fontSize(number)`
+ *      的单位就是 fp、与这些系统字号资源同单位，换成 number 语义不变；
+ *   3) 只有这一处读倍数 —— 不会出现「令牌层按 vp 写、页面按 fp 写」两套并存。
+ *
+ * 倍数来源：AppStorage['appFontScale']（启动时 MainNavigator.publishFontScale 发布，设置页改值再发布）。
+ * 组件加 `@StorageProp('appFontScale') appFontScale: number = 1;` 即可在改值时立刻重绘。
+ *
+ * 已知偏差（报告如实写，不改判据）：上游用设置值**替换**系统缩放；本端 fp 仍叠加系统缩放。
+ * 要完全对齐得改 AppScope/app.json5 的 fontSizeScale=nonFollowSystem，或调
+ * ApplicationContext.setFontSizeScale（SDK API 13+，@ohos.app.ability.ApplicationContext），
+ * 两者都在本卡写域之外（AppScope 禁碰）。
  */
-export class HosType {
-  /** 38vp（headline5） —— 全站最大字（36/38 字面量归到这一档） */
-  static readonly display: Resource = $r('sys.float.ohos_id_text_size_headline5');
-  /** 30vp（headline6） */
-  static readonly title1: Resource = $r('sys.float.ohos_id_text_size_headline6');
-  /** 24vp（headline7） */
-  static readonly title2: Resource = $r('sys.float.ohos_id_text_size_headline7');
-  /** 20vp（headline8） */
-  static readonly title3: Resource = $r('sys.float.ohos_id_text_size_headline8');
-  /** 18vp（headline9） */
-  static readonly title4: Resource = $r('sys.float.ohos_id_text_size_headline9');
-  /** 16fp（sub_title2） */
-  static readonly subtitle1: Resource = $r('sys.float.ohos_id_text_size_sub_title2');
-  /** 14fp（sub_title3 = body2 = button2） */
-  static readonly subtitle2: Resource = $r('sys.float.ohos_id_text_size_sub_title3');
-  /** 16fp（body1） —— 正文大 */
-  static readonly body1: Resource = $r('sys.float.ohos_id_text_size_body1');
-  /** 14fp（body2） —— 正文默认 */
-  static readonly body2: Resource = $r('sys.float.ohos_id_text_size_body2');
-  /** 12fp（body3） —— 次要正文 */
-  static readonly body3: Resource = $r('sys.float.ohos_id_text_size_body3');
-  /** 10fp（caption1） —— 说明/角标 */
-  static readonly caption: Resource = $r('sys.float.ohos_id_text_size_caption1');
-  /** 20fp（dialog_tittle） —— 弹层标题 */
-  static readonly dialogTitle: Resource = $r('sys.float.ohos_id_text_size_dialog_tittle');
+export class HosFontScale {
+  /** 设置值下界（上游滑杆 8..16，见 ThemeConfigScreen 的 SliderSettingItem） */
+  static readonly SETTING_MIN: number = 8;
+  /** 设置值上界 */
+  static readonly SETTING_MAX: number = 16;
+  /** 默认值：10 = 1.0 倍 */
+  static readonly SETTING_DEFAULT: number = 10;
+  /** AppStorage 键（组件用 @StorageProp 订阅它） */
+  static readonly STORAGE_KEY: string = 'appFontScale';
+
+  /**
+   * 设置值 → 倍数。上游 AppDensity.kt:13-14：0.8..1.6 之外回落系统缩放；
+   * 本端不读系统缩放（见类注释「已知偏差」），越界按 1.0 处理（滑杆固定 8..16，越界只可能是脏数据）。
+   */
+  static ratioOf(setting: number): number {
+    if (!Number.isFinite(setting)) {
+      return 1;
+    }
+    const ratio: number = setting / 10;
+    if (ratio < 0.8 || ratio > 1.6) {
+      return 1;
+    }
+    return ratio;
+  }
+
+  /** 当前倍数：只读 AppStorage（主线程零 IO）；未发布时 1.0 */
+  static current(): number {
+    const ratio: number | undefined = AppStorage.get<number>(HosFontScale.STORAGE_KEY);
+    if (ratio === undefined || !Number.isFinite(ratio) || ratio <= 0) {
+      return 1;
+    }
+    return ratio;
+  }
+
+  /** 发布倍数（启动与设置变更各一次），返回生效倍数 */
+  static publish(setting: number): number {
+    const ratio: number = HosFontScale.ratioOf(setting);
+    AppStorage.setOrCreate<number>(HosFontScale.STORAGE_KEY, ratio);
+    return ratio;
+  }
+
+  /** 基准字号（fp）→ 应用内字号（fp）。只给「没有对应令牌的裸数字」用；有令牌写 HosType.xxx */
+  static px(base: number): number {
+    return base * HosFontScale.current();
+  }
 }
 
 /**
- * 字号档位的数值镜像（fp）。仅在需要算术语（lineHeight = fontSize * 1.5、图标尺寸换算）时使用；
- * 值必须等于上面 HosType 对应令牌 base 分区的数值，改一处必须改两处（本文件内相邻排列，便于比对）。
+ * 字号档位（**乘算后的 fp 数值**，直接给 `fontSize()`）。
+ * 基准值只有一份：下面 HosFontPx 的数值表（来源 `sys.float.ohos_id_text_size_*` 的 base 分区）。
+ * 本类只做乘法，不另存数值 —— 改档位只改 HosFontPx 一处。
+ * 用 getter 而不是 static readonly：倍数在运行时变，字段初始化只跑一次会把旧值冻住。
+ * 注意：原实现给的是 Resource（headline/caption 档在 SDK 里是 vp、不随字体缩放）；
+ * 换成 number(fp) 后这些档位也参与缩放，与上游「全部 sp 文字都缩放」一致。
+ */
+export class HosType {
+  /** 38fp（headline5） —— 全站最大字（36/38 字面量归到这一档） */
+  static get display(): number {
+    return HosFontScale.px(HosFontPx.display);
+  }
+  /** 30fp（headline6） */
+  static get title1(): number {
+    return HosFontScale.px(HosFontPx.title1);
+  }
+  /** 24fp（headline7） */
+  static get title2(): number {
+    return HosFontScale.px(HosFontPx.title2);
+  }
+  /** 20fp（headline8） */
+  static get title3(): number {
+    return HosFontScale.px(HosFontPx.title3);
+  }
+  /** 18fp（headline9） */
+  static get title4(): number {
+    return HosFontScale.px(HosFontPx.title4);
+  }
+  /** 16fp（sub_title2） */
+  static get subtitle1(): number {
+    return HosFontScale.px(HosFontPx.subtitle1);
+  }
+  /** 14fp（sub_title3 = body2 = button2） */
+  static get subtitle2(): number {
+    return HosFontScale.px(HosFontPx.subtitle2);
+  }
+  /** 16fp（body1） —— 正文大 */
+  static get body1(): number {
+    return HosFontScale.px(HosFontPx.body1);
+  }
+  /** 14fp（body2） —— 正文默认 */
+  static get body2(): number {
+    return HosFontScale.px(HosFontPx.body2);
+  }
+  /** 12fp（body3） —— 次要正文 */
+  static get body3(): number {
+    return HosFontScale.px(HosFontPx.body3);
+  }
+  /** 10fp（caption1） —— 说明/角标 */
+  static get caption(): number {
+    return HosFontScale.px(HosFontPx.caption);
+  }
+  /** 20fp（dialog_tittle） —— 弹层标题 */
+  static get dialogTitle(): number {
+    return HosFontScale.px(HosFontPx.dialogTitle);
+  }
+}
+
+/**
+ * 字号基准表（fp 数值，**不含应用内缩放**）—— 全站唯一一份基准数字。
+ * HosType 的每个档位 = 本表同名字段 × HosFontScale 当前倍数；改档位只改这里一处。
+ * 数值来源：`sys.float.ohos_id_text_size_*` 的 base 分区（SDK 26.0.0 resources.txt 实测），
+ * 与原先 `$r('sys.float.*')` 的解析结果同单位同数值（fp），换成 number 后 `fontSize` 语义不变。
+ * 需要「基准值」而不是「乘算值」的算术语（lineHeight = fontSize * 1.5、图标尺寸换算）读本表。
  */
 export class HosFontPx {
+  static readonly display: number = 38;
   static readonly title1: number = 30;
   static readonly title2: number = 24;
   static readonly title3: number = 20;
