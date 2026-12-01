@@ -68,8 +68,10 @@
 5. **条件显示**：实验室「墨水屏」只在启用实验室后出现；外观「同步增强」只在同步阅读进度开启后出现；
    阅读界面「亮度条位置」只在"显示亮度调节控件=竖排"时出现；翻译「AI 设置」段只在 provider=应用 AI 接口时出现。
 6. **返回栈**：设置根页返回=关整屏；子页返回=回根页；系统返回手势与顶栏返回键行为一致（`ConfigNav.back()`）。
-7. **深色切换**：改「深色模式」后 `ConfigHost` 的 `SettingsTheme.setDark` 只在进入设置时取一次（不做实时换肤），
-   预期是重进设置页才变色；若要求实时变色，需要主题体系接进来，见 §5。
+7. **深色切换**：改「深色模式」会立刻写进系统 colorMode（`MainNavigator.applyThemeMode`），而取色已全部是
+   `$r('sys.color.*')` 系统令牌（dark 分区覆盖同一资源 id），所以解析结果随 colorMode 走；
+   `SettingsTheme.setSystemDark` 仍保留，只服务 `AppBackground` 的背景图明暗判定。
+   **「不重进页面就变色」这条需设备点检确认**（旧实现是手写色板，确实要重进）。
 8. **设置搜索**：空输入显示提示语、无命中显示空态、有命中显示「N 项结果」；输入法回车/清空按钮；
    中文分词按空白切（上游同款），所以「字体」能命中、连写长串不保证命中。
 9. **搜索跳转**：搜「护眼」→ 点结果进阅读界面；搜「气泡」→ 点结果进「尚未移植」占位页并显示上游文件路径；
@@ -169,8 +171,12 @@ auto|always|landscape|off、`multi_pane_layout_values` = auto|landscape|always|o
    `state.showEInkTheme` 过滤「"4" 墨水屏」；`R.array.theme_mode_v / composeEngine_value /
    navigation_animation_value` 的取值表还没提取。
 2. **两个自定义选择器**：`ThemeModeSelector`（3 段）与 `ThemeColorSelector`（14 色块网格，取色依赖主题色板）。
+   `ThemeModeSelector` 已用「深色模式」下拉落地；**`ThemeColorSelector` 自 2026-12-01 起不再计划移植**——
+   UI 已统一到系统色板，14 套预设色与纯黑在本端不可表达，设置入口已隐藏（C 类口径见
+   `docs/known-deviations.md`）。
 3. **主题运行时**：`ui/theme/`（MaterialExpressiveTheme / Miuix / 14 套色板 / ThemePackageManager）未移植，
-   色块与实时预览无数据源；纯设置项（isPureBlack/fontScale/predictiveBack/readerSharedElement）可以先落。
+   作为数据面保留（`ThemeEngine` / `ColorScheme*` 未删），**当前无 UI 消费者**；
+   纯设置项中 fontScale / predictiveBack / readerSharedElement 已落，isPureBlack 已从 UI 隐藏。
 
 拆卡进度：
 ① 主题组（appTheme 14 值选择器 + 主题色板 + pureBlack + 字体设置/自定义颜色/切换图标/主题管理/背景图片）→ **未做**，依赖主题色板；

@@ -91,9 +91,12 @@ transparentAppearance / miuixEngine / mochiEngine` 全为 false，界面据此�
 
 ## 3. 与设置体系（ui/config）的接线
 
-- `ui/config/components/SettingItems.ets` 的 `SettingsTheme`：**取色源换成 `ThemeEngine`**
-  （之前是 `view/Theme.ets` 的三色板）。API 未变，10 个设置页无需改动。
-  解析链：`themeMode`（'1' 浅色 / '2' 深色 / 其它跟随系统）→ 明暗；`appTheme` → 预设；`isPureBlack` → 压黑四表面。
+- `ui/config/components/SettingItems.ets` 的 `SettingsTheme`：**取色源是 `ui/theme/HosTokens` 的 `HosColors`**
+  （全是 `$r('sys.color.*')` 系统令牌，深浅色自动跟随；API 与类名未变，10 个设置页无需改动）。
+  2026-12-01（Lead 裁决 1）：原先的 `ThemeEngine.getColorScheme(appTheme, isDark, isPureBlack)` 消费点已删除——
+  UI 全部走系统色板后 `appTheme`（14 套预设）/ `composeEngine` / `isPureBlack` 在 UI 侧零消费者，
+  设置入口已隐藏。**本文件的 `ThemeEngine` / `ColorScheme*` 数据面保持不变**；
+  口径与失效范围见 `docs/known-deviations.md` 的「UI 配色走系统色板」C 类条目。
 - `ui/config/ConfigHost.ets`：进入设置时把「系统是否深色」传给 `SettingsTheme.setSystemDark()`
   （`UIAbilityContext.config.colorMode == COLOR_MODE_DARK`；基类 Context 没有 config，已按 UIAbilityContext 取）。
 - `ui/config/themeConfig/ThemeConfigScreen.ets`（**我自己的域，不是别人的**）：原来「主题」组只有界面类条目，

@@ -125,6 +125,8 @@ export class SettingsTheme {
  */
 @Component
 export struct SettingsGroup {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   /** 上游 LocalSplicedColumnGroupState.enableItemDivider（主题项，默认 false） */
   @Prop enableItemDivider: boolean = false;
@@ -153,6 +155,10 @@ export struct SettingsGroup {
       }
       .width('100%')
       .backgroundColor(SettingsTheme.container())
+      // 2026-12-01（Lead 裁决 2）：卡片底色与页面底色在浅色档同为 #ffffff（都是系统令牌，
+      // 同一资源 id 才能保证「状态栏底色 == 页面底色」这条恒等），所以靠 0.5vp 描边分块。
+      // 描边色 = list_separator（浅色 #33182431 / 深色 #33ffffff），不用阴影（HDS 未查到阴影单位口径）。
+      .border({ width: 0.5, color: SettingsTheme.outline() })
       .borderRadius(16)
       .clip(true)
     }
@@ -252,6 +258,8 @@ struct SettingRow {
 /** 上游 ClickableSettingItem：点击跳转/执行，尾部 chevron */
 @Component
 export struct ClickableSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop option: ResourceStr = '';
@@ -273,6 +281,8 @@ export struct ClickableSettingItem {
 /** 上游 SwitchSettingItem */
 @Component
 export struct SwitchSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop checked: boolean = false;
@@ -325,6 +335,8 @@ export struct SwitchSettingItem {
 /** 上游 InputSettingItem：点条目改一个字符串/数字（行内展开，见文件头差异 3） */
 @Component
 export struct InputSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop value: string = '';
@@ -373,7 +385,7 @@ export struct InputSettingItem {
           TextInput({ text: this.draft })
             .type(this.numeric ? InputType.Number : (this.password ? InputType.Password : InputType.Normal))
             .layoutWeight(1)
-            .height(40)
+            .constraintSize({ minHeight: 40 })
             .fontSize(14)
             .backgroundColor(SettingsTheme.background())
             .onChange((value: string) => {
@@ -382,7 +394,7 @@ export struct InputSettingItem {
           Button('取消')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
             .fontSize(14)
-            .height(40)
+            .constraintSize({ minHeight: 40 })
             .margin({ left: 4 })
             .onClick(() => {
               this.cancel();
@@ -390,7 +402,7 @@ export struct InputSettingItem {
           Button('确定')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
             .fontSize(14)
-            .height(40)
+            .constraintSize({ minHeight: 40 })
             .onClick(() => {
               this.confirm();
             })
@@ -407,6 +419,8 @@ export struct InputSettingItem {
 /** 上游 SliderSettingItem：点开在条目内展开滑杆（见文件头差异 4） */
 @Component
 export struct SliderSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop value: number = 0;
@@ -467,6 +481,8 @@ export struct SliderSettingItem {
 /** 上游 DropdownListSettingItem（displayEntries 显示、entryValues 落库） */
 @Component
 export struct DropdownSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   /** 当前值（entryValues 中的一项） */
@@ -557,6 +573,8 @@ export struct DropdownSettingItem {
 /** 上游 LabConfigScreen 的 HintText：小号强调色提示 */
 @Component
 export struct SettingsHintText {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop text: ResourceStr = '';
 
   build() {
@@ -574,6 +592,8 @@ export struct SettingsHintText {
  */
 @Component
 export struct SettingsPage {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   onBack: () => void = () => {};
   @BuilderParam content: () => void = this.emptyContent;

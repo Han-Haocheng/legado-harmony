@@ -5,8 +5,6 @@ import { AppShellSettings } from '../../../help/config/settings/AppShellSettings
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
 import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
-import { AppThemeMode } from '../../theme/AppThemeMode';
-import { ThemeEngine } from '../../theme/ThemeEngine';
 import { MainNavigator } from '../../main/MainNavigator';
 
 /**
@@ -15,9 +13,10 @@ import { MainNavigator } from '../../main/MainNavigator';
  *
  * 本次只搬与选项表有关、不依赖主题色板的条目，顺序与上游一致：
  *   组「主题模式」：深色模式（themeMode）
- *   组「主题」（上游这一段在同名组下的无标题续组）：主题风格（composeEngine）/
- *     导航动画（navigationAnimation）/ 预见性返回手势（predictiveBack）/
+ *   组「主题」：导航动画（navigationAnimation）/ 预见性返回手势（predictiveBack）/
  *     阅读界面共享元素动画（readerSharedElement）/ 字体大小（fontScale）
+ *     （上游同组的「主题模式（14 套预设色板）」「主题风格（composeEngine）」「纯黑深色模式」
+ *      三个入口 2026-12-01 按 Lead 裁决隐藏，理由见下方「与上游的差异」第 2 条）
  *   组「主界面」：显示状态栏（showStatusBar）/ 启用滑动时动画（swipeAnimation）/
  *     导航布局（tabletInterface）/ 多栏布局（multiPaneMode）
  *
@@ -39,7 +38,12 @@ import { MainNavigator } from '../../main/MainNavigator';
  *   主题管理、背景图片、首页与导航、顶栏与底栏、书籍详情页组、护眼模式组、模糊效果组、容器/卡片/边框组。
  *
  * 与上游的差异（ArkUI 适配，不是行为改进）：
- *   深色模式：上游 ThemeModeSelector 是三段选择器，这里用下拉（同一个 theme_mode_v 值表、同一个落库键）。
+ *   1) 深色模式：上游 ThemeModeSelector 是三段选择器，这里用下拉（同一个 theme_mode_v 值表、同一个落库键）。
+ *   2) 2026-12-01 隐藏三个入口（Lead 裁决 1）：主题模式（appTheme，14 套预设色板）/
+ *      主题风格（composeEngine）/ 纯黑深色模式（isPureBlack）。改完后 UI 颜色全部来自
+ *      ui/theme/HosTokens 的 $r('sys.color.*')，这三项在 UI 侧**零消费者**，留着就是「点了没反应」的假设置。
+ *      数据面保留：三个存盘键、ThemeSettings.appTheme/isPureBlack、ui/theme/ColorScheme*（上游 M3 47 角色 + 12 套预设）
+ *      一律未动；偏差登记见 docs/known-deviations.md 的「UI 配色走系统色板」C 类条目。
  */
 @Component
 export struct ThemeConfigScreen {
@@ -50,16 +54,6 @@ export struct ThemeConfigScreen {
   private reload(): void {
     this.appShell = SettingsGateways.appShell.currentSettings;
     this.themeSettings = SettingsGateways.theme.currentSettings;
-  }
-
-  private saveTheme(transform: (settings: ThemeSettings) => ThemeSettings): void {
-    SettingsGateways.theme.update(transform);
-    this.reload();
-  }
-
-  /** 上游 ThemeResolver + ThemeEngine：本端不支持的模式给出如实说明 */
-  private degradationText(): string {
-    return ThemeEngine.degradationOf(this.themeSettings.appTheme);
   }
 
   private save(transform: (settings: AppShellSettings) => AppShellSettings): void {
@@ -106,45 +100,12 @@ export struct ThemeConfigScreen {
       }
 
       SettingsGroup({ title: '主题' }) {
-        DropdownSettingItem({
-          title: '主题模式（预设色板）',
-          selectedValue: this.themeSettings.appTheme,
-          displayEntries: AppThemeMode.labels(),
-          entryValues: AppThemeMode.values(),
-          onValueChange: (value: string) => {
-            this.saveTheme((current: ThemeSettings): ThemeSettings => {
-              const next: ThemeSettings = current.clone();
-              next.appTheme = value;
-              return next;
-            });
-          }
-        })
-        if (this.degradationText().length > 0) {
-          SettingsHintText({ text: this.degradationText() })
-        }
-        SwitchSettingItem({
-          title: '纯黑深色模式',
-          checked: this.themeSettings.isPureBlack,
-          onCheckedChange: (value: boolean) => {
-            this.saveTheme((current: ThemeSettings): ThemeSettings => {
-              const next: ThemeSettings = current.clone();
-              next.isPureBlack = value;
-              return next;
-            });
-          }
-        })
-        DropdownSettingItem({
-          title: '主题风格',
-          selectedValue: this.appShell.composeEngine,
-          displayEntries: ['Material Design', 'Miuix', 'Mochi'],
-          entryValues: ['material', 'miuix', 'mochi'],
-          onValueChange: (value: string) => {
-            this.save((current: AppShellSettings): AppShellSettings => {
-              const next: AppShellSettings = current.clone();
-              next.composeEngine = value;
-              return next;
-            });
-          }
+        // 2026-12-01（Lead 裁决 1）：三个入口隐藏，改为说明性文字。
+        // 判据 = 「宁可没有入口，也不留点了没反应的开关」：UI 已全部改走系统色板（ui/theme/HosTokens），
+        // appTheme / composeEngine / isPureBlack 在 UI 侧零消费者；数据面与存盘键未动。
+        SettingsHintText({
+          text: '本端外观由系统色板决定：页面底色、强调色与深浅色跟随系统（上面「深色模式」可切亮/暗）。'
+            + '上游的预设色板与纯黑模式在本端没有对应渲染能力，故不提供入口。'
         })
         DropdownSettingItem({
           title: '导航动画',
@@ -272,7 +233,6 @@ export struct ThemeConfigScreen {
 export const THEME_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('theme.theme_mode', '深色模式', '主题模式', ''),
   new SettingSpec('theme.custom_theme_colors', '自定义颜色', '主题', '仅在「主题模式」选到「自定义」时可用'),
-  new SettingSpec('theme.compose_engine', '主题风格', '', ''),
   new SettingSpec('theme.navigation_animation', '导航动画', '', ''),
   new SettingSpec('theme.predictive_back', '预见性返回手势', '', '启用系统预见性返回手势'),
   new SettingSpec('theme.reader_shared_element', '阅读界面共享元素动画', '', '进入阅读界面时从封面展开，关闭后使用渐变过渡'),
