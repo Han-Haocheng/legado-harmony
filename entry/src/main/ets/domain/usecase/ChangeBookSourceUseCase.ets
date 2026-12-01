@@ -16,7 +16,8 @@ import { BookMigrationSupportPort, migrateInto } from './BookMigration';
  *     ui/book/info/BookInfoContract.ets 的那一份（字段逐个对齐），本文件直接复用，domain 落地后换 import；
  *  2. AppDatabase.withTransaction / BookDao / BookChapterDao / ReadRecordRepository.reassignBookReadSessions /
  *     BookHelp.clearCache|updateCacheFolder / ReadBook.onChapterListUpdated / WebBook 三个 await 入口
- *     全部收成端口（产品树暂无这些实现）；
+ *     全部收成端口；装配见 ui/book/info/ChangeSourcePorts.ets（事务、reassign 已落地；
+ *     onChapterListUpdated 返回 false = 没有接收方，降级进 ChangeBookSourceResult.warnings）；
  *  3. 上游 mapAsync(concurrency) 做有序并发；本端先串行（顺序与结果不变、吞吐不同），
  *     并发池落地后再按 concurrency 恢复；
  *  4. 上游 `runCatching{...}.onFailure { AppLog.put(...) }` 的日志收进 ChangeSourceLogPort，抛错语义保持。
@@ -24,10 +25,13 @@ import { BookMigrationSupportPort, migrateInto } from './BookMigration';
 export class ChangeBookSourceResult {
   oldBookUrl: string;
   book: Book;
+  /** 换源已提交、但上游有、本端做不到的通知（例如章节列表变更通知没有阅读器接收方）。空数组 = 全送达。 */
+  warnings: string[];
 
-  constructor(oldBookUrl: string, book: Book) {
+  constructor(oldBookUrl: string, book: Book, warnings: string[] = []) {
     this.oldBookUrl = oldBookUrl;
     this.book = book;
+    this.warnings = warnings;
   }
 }
 
@@ -35,11 +39,14 @@ export class BatchChangeBookSourceResult {
   changedCount: number;
   failedCount: number;
   skippedCount: number;
+  /** 已成功换源、但通知类能力缺失的降级项（逐本累积，页面必须显示）。 */
+  warnings: string[];
 
-  constructor(changedCount: number, failedCount: number, skippedCount: number) {
+  constructor(changedCount: number, failedCount: number, skippedCount: number, warnings: string[] = []) {
     this.changedCount = changedCount;
     this.failedCount = failedCount;
     this.skippedCount = skippedCount;
+    this.warnings = warnings;
   }
 }
 
@@ -119,7 +126,8 @@ export interface ChangeSourceHelpPort {
 }
 
 export interface ChangeSourceReadBookPort {
-  onChapterListUpdated(book: Book): void;
+  /** 上游 `ReadBook.onChapterListUpdated(book)`：把新书刷进阅读器内存态。返回 false = 通知未送达（调用方必须感知）。 */
+  onChapterListUpdated(book: Book): boolean;
 }
 
 export interface ChangeSourceWebBookPort {
@@ -175,6 +183,7 @@ export class ChangeBookSourceUseCase {
   async changeTo(oldBook: Book, newBook: Book, chapters: BookChapter[],
     options: ChangeSourceMigrationOptions): Promise<ChangeBookSourceResult> {
     const oldBookUrl: string = oldBook.bookUrl;
+    const warnings: string[] = [];
     await this.applyMigration(oldBook, newBook, chapters, options);
     if (options.deleteDownloadedChapters) {
       await this.help.clearCache(oldBook);
@@ -192,9 +201,15 @@ export class ChangeBookSourceUseCase {
       await this.readRecordRepository.reassignBookReadSessions(oldBook, newBook);
     });
     if (options.migrateChapters) {
-      this.readBook.onChapterListUpdated(newBook);
+      // 上游 ReadBook.onChapterListUpdated(book)：刷新阅读器内存态。本端口返回 false = 没有接收方，
+      // 不许静默成功：记 error 并把降级带回调用方（换源本身已提交，不能因此抛错说换源失败）。
+      if (!this.readBook.onChapterListUpdated(newBook)) {
+        const warning: string = '章节列表变更通知未送达：本端没有常驻阅读器（阅读页打开时从库重读目录）';
+        this.appLog.put(warning, new Error(warning), false);
+        warnings.push(warning);
+      }
     }
-    return new ChangeBookSourceResult(oldBookUrl, newBook);
+    return new ChangeBookSourceResult(oldBookUrl, newBook, warnings);
   }
 
   async batchChangeTo(books: Book[], source: BookSource, options: ChangeSourceMigrationOptions,
@@ -202,6 +217,7 @@ export class ChangeBookSourceUseCase {
     let changedCount: number = 0;
     let failedCount: number = 0;
     let skippedCount: number = 0;
+    const warnings: string[] = [];
     for (let index: number = 0; index < books.length; index++) {
       const book: Book = books[index];
       onProgress(index + 1, books.length, book.name);
@@ -242,11 +258,14 @@ export class ChangeBookSourceUseCase {
       if (chapters === null) {
         failedCount++;
       } else {
-        await this.changeTo(book, target, chapters, options);
+        const changed: ChangeBookSourceResult = await this.changeTo(book, target, chapters, options);
+        for (const warning of changed.warnings) {
+          warnings.push(warning);
+        }
         changedCount++;
       }
     }
-    return new BatchChangeBookSourceResult(changedCount, failedCount, skippedCount);
+    return new BatchChangeBookSourceResult(changedCount, failedCount, skippedCount, warnings);
   }
 
   /** 上游按 concurrency 有序并发；本端串行（见 TODO 3），顺序与结果不变。 */

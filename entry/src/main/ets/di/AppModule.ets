@@ -145,6 +145,8 @@ import { SearchContentHistoryDao } from '../data/dao/SearchContentHistoryDao';
 import { SearchContentHistoryDaoImpl } from '../data/SearchContentHistoryDaoImpl';
 import { SearchBookDao } from '../data/dao/SearchBookDao';
 import { SearchBookDaoImpl } from '../data/SearchBookDaoImpl';
+import { SearchRepository, SearchRepositoryImpl } from '../data/repository/SearchRepository';
+import { AppLocaleRepository } from '../data/repository/AppLocaleRepository';
 import { RssStarDao } from '../data/dao/RssStarDao';
 import { RssStarDaoImpl } from '../data/RssStarDaoImpl';
 import { RssReadRecordDao } from '../data/dao/RssReadRecordDao';
@@ -362,6 +364,10 @@ export class AppModule {
   private static searchContentHistoryDao: SearchContentHistoryDao | null = null;
   /** 上游 data/dao/SearchBookDao.kt 的实现（data/SearchBookDaoImpl.ets；RdbStore 直用） */
   private static searchBookDao: SearchBookDao | null = null;
+  /** 上游 data/repository/SearchRepository.kt 的实现（data/repository/SearchRepository.ets；四个 DAO 装配） */
+  private static searchRepositoryInstance: SearchRepository | null = null;
+  /** 上游 data/repository/AppLocaleRepository.kt 的实现（data/repository/AppLocaleRepository.ets；零依赖） */
+  private static appLocaleRepositoryInstance: AppLocaleRepository | null = null;
   /** 上游 data/dao/RssStarDao.kt 的实现（data/RssStarDaoImpl.ets；RdbStore 直用） */
   private static rssStarDao: RssStarDao | null = null;
   /** 上游 data/dao/RssReadRecordDao.kt 的实现（data/RssReadRecordDaoImpl.ets；RdbStore 直用） */
@@ -601,6 +607,11 @@ export class AppModule {
       // 依赖顺序：三个 DAO 槽位（只依赖 store / bookDao）→ 迁移支持端口（只依赖替换规则 DAO）→ 动作仓储本体。
       // 三个 DAO 与迁移端口都补成正式槽位，不在 init 里把 new 内联进构造参数（其它调用方也能取到同一实例）。
       AppModule.bookSourceDaoInstance = new BookSourceDaoImpl(store);
+      // 收口接线（issue #27 下一批）：搜索页数据面。依赖已就绪：searchKeyword/searchBook（542-544）、book（551）、bookSource（603）。
+      AppModule.searchRepositoryInstance = new SearchRepositoryImpl(
+        AppModule.bookSourceDao, AppModule.book, AppModule.searchKeyword, AppModule.searchBook);
+      // 应用语言仓储：零依赖（平台默认 I18nLocalePlatform），语言落 PreferKey.language（与上游 persistLanguage 同键）
+      AppModule.appLocaleRepositoryInstance = new AppLocaleRepository();
       AppModule.readRecordRepositoryInstance = new ReadRecordRepositoryImpl(store, AppModule.book);
       AppModule.cacheBookDownloadInstance = new CacheBookDownloadRepository(AppModule.book);
       AppModule.bookMigrationSupportInstance = new BookMigrationSupportImpl(AppModule.replaceRules);
@@ -1395,6 +1406,20 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.searchBookDao;
+  }
+  /** 上游 data/repository/SearchRepository.kt 的实现（data/repository/SearchRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchRepository(): SearchRepository {
+    if (AppModule.searchRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchRepositoryInstance;
+  }
+  /** 上游 data/repository/AppLocaleRepository.kt 的实现（data/repository/AppLocaleRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get appLocale(): AppLocaleRepository {
+    if (AppModule.appLocaleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.appLocaleRepositoryInstance;
   }
   /** 上游 RssStarDao（data/RssStarDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
   static get rssStar(): RssStarDao {

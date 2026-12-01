@@ -244,9 +244,14 @@ export class BookshelfManageController {
         (current: number, total: number, bookName: string): void => {
           this.state.changeSourceProgress = current.toString() + ' / ' + total.toString() + '  ' + bookName;
         });
-      this.state.changeSourceMessage = '换源完成：成功 ' + result.changedCount.toString()
+      let message: string = '换源完成：成功 ' + result.changedCount.toString()
         + ' 本，失败 ' + result.failedCount.toString()
         + ' 本，跳过 ' + result.skippedCount.toString() + ' 本';
+      // 降级项不是「成功」的一部分：逐项显示，避免用户以为阅读器已跟着换源刷新。
+      if (result.warnings.length > 0) {
+        message += '（降级 ' + result.warnings.length.toString() + ' 项：' + result.warnings[0] + '）';
+      }
+      this.state.changeSourceMessage = message;
       this.state.selectedBookUrls = [];
       this.state.selectedBooks = [];
       await this.load();

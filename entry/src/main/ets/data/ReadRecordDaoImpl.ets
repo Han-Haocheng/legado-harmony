@@ -98,6 +98,14 @@ const SQL_INSERT_SESSION: string = 'INSERT OR REPLACE INTO readRecordSession '
 const SQL_UPDATE_SESSION: string = 'UPDATE readRecordSession SET deviceId = ?, bookName = ?, bookAuthor = ?, '
   + 'bookUrl = ?, startTime = ?, endTime = ?, words = ? WHERE id = ?';
 
+/** 上游 `@Query("SELECT * FROM readRecordSession WHERE bookUrl = :bookUrl ORDER BY startTime ASC")` */
+const SQL_SESSIONS_BY_URL: string = 'SELECT id, deviceId, bookName, bookAuthor, bookUrl, startTime, endTime, words '
+  + 'FROM readRecordSession WHERE bookUrl = ? ORDER BY startTime ASC';
+
+/** 上游 reassignSessionOwnership：旧副本的时段整体改挂到新副本，书名作者同步改写 */
+const SQL_REASSIGN_SESSION_OWNERSHIP: string = 'UPDATE readRecordSession SET bookUrl = ?, bookName = ?, '
+  + 'bookAuthor = ? WHERE bookUrl = ?';
+
 const SQL_DELETE_SESSION: string = 'DELETE FROM readRecordSession WHERE id = ?';
 
 const SQL_DELETE_SESSIONS_BY_NAME: string = 'DELETE FROM readRecordSession WHERE bookName = ? AND bookAuthor = ?';
@@ -390,6 +398,16 @@ export class ReadRecordDaoImpl implements ReadRecordDao {
 
   async getAllSessions(): Promise<ReadRecordSession[]> {
     return await this.querySessions(SQL_ALL_SESSIONS, []);
+  }
+
+  async getSessionsByBookUrl(bookUrl: string): Promise<ReadRecordSession[]> {
+    return await this.querySessions(SQL_SESSIONS_BY_URL, [bookUrl]);
+  }
+
+  async reassignSessionOwnership(oldBookUrl: string, newBookUrl: string, newBookName: string,
+                                 newBookAuthor: string): Promise<void> {
+    await this.store.executeSql(SQL_REASSIGN_SESSION_OWNERSHIP,
+      [newBookUrl, newBookName, newBookAuthor, oldBookUrl]);
   }
 
   private async queryRecords(sql: string, args: relationalStore.ValueType[]): Promise<ReadRecord[]> {

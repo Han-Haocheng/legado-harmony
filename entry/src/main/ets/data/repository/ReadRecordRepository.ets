@@ -3,6 +3,7 @@ import { ReadRecordDetail } from '../entities/ReadRecordDetail';
 import { ReadRecordSession } from '../entities/ReadRecordSession';
 import { ReadRecordRepairReport } from '../entities/readRecord/ReadRecordRepairReport';
 import { ReadRecordTimelineDay } from '../entities/readRecord/ReadRecordTimelineDay';
+import { Book } from '../entities/Book';
 
 /**
  * 阅读记录仓储契约（上游 `data/repository/ReadRecordRepository.kt`，990 行 / 42 个方法）。
@@ -69,6 +70,14 @@ export interface ReadRecordRepository {
 
   // ---------------- 修复（case: repair，golden 100%）
 
+  /**
+   * 上游 reassignBookReadSessions(oldBook, newBook)（ReadRecordRepository.kt:264）：副本迁移/换源后
+   * 把旧副本名下的阅读时段整体改挂到目标副本（平移 + 重算，不做 sum 合并）。
+   *
+   * 事务：上游要求调用方已在事务中；实现不自开事务，换源路径由 AppDatabase.withTransaction 保证。
+   */
+  reassignBookReadSessions(oldBook: Book, newBook: Book): Promise<void>;
+
   /** 上游 repairDuplicateSessions()：删字段完全相同的时段并重建汇总/明细；返回删除条数 */
   repairDuplicateSessions(): Promise<number>;
 
@@ -129,6 +138,5 @@ export class InMemoryReadRecordPreferences implements ReadRecordPreferences {
  *   - getTotalReadTime / observeTotalReadBookCount / observeReadTimeByDate（首页统计 Flow）
  *   - getBookCopyReadTime（可由 getBookCopyTimelineDays 同源推导，暂无调用方）
  *   - getMergeCandidates / getUnknownAuthorRecords（合并候选弹层）
- *   - reassignBookReadSessions（换源/副本迁移，需 Book + 事务内调用方）
  */
 export {};

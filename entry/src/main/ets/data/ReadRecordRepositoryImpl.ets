@@ -980,6 +980,91 @@ export class ReadRecordRepositoryImpl implements ReadRecordRepository {
     }
   }
 
+  /**
+   * 上游 `reassignBookReadSessions`（ReadRecordRepository.kt:264）：副本迁移/换源后把旧副本名下的
+   * 阅读时段整体改挂到目标副本。只为「同一段历史换了一个副本」服务：会话平移 + 重算，绝不做 sum 合并。
+   *
+   * 事务：上游要求「调用方必须已经处于事务中」，本方法不自开事务——换源先删旧书再插新书，会话必须同生共死；
+   * 调用方放在 `AppDatabase.withTransaction` 里（见 ui/book/info/ChangeSourcePorts.ets 的装配）。
+   * 单独调用时每条语句各自提交，不具备原子性。
+   */
+  async reassignBookReadSessions(oldBook: Book, newBook: Book): Promise<void> {
+    if (oldBook.bookUrl === newBook.bookUrl) {
+      return;
+    }
+    const oldName: string = ReadRecordIdentity.bookName(oldBook.name);
+    const oldAuthor: string = ReadRecordIdentity.author(oldBook.author);
+    const newName: string = ReadRecordIdentity.bookName(newBook.name);
+    const newAuthor: string = ReadRecordIdentity.author(newBook.author);
+    const oldUrlSessions: ReadRecordSession[] = await this.dao.getSessionsByBookUrl(oldBook.bookUrl);
+    const deviceIds: string[] = [];
+    for (const session of oldUrlSessions) {
+      if (deviceIds.indexOf(session.deviceId) < 0) {
+        deviceIds.push(session.deviceId);
+      }
+    }
+    // 书名作者不变时，会话改挂只换了副本归属，作品维度的聚合完全不变，无需重算明细。
+    const sameIdentity: boolean = oldName === newName && oldAuthor === newAuthor;
+    // 明细里已计入旧会话的时间只能靠改挂前的快照还原，因此必须在 UPDATE 前取数。
+    const oldKeySessions: Map<string, ReadRecordSession[]> = new Map<string, ReadRecordSession[]>();
+    const oldKeyDetails: Map<string, ReadRecordDetail[]> = new Map<string, ReadRecordDetail[]>();
+    const newKeySessions: Map<string, ReadRecordSession[]> = new Map<string, ReadRecordSession[]>();
+    const newKeyDetails: Map<string, ReadRecordDetail[]> = new Map<string, ReadRecordDetail[]>();
+    const oldKeyRecords: Map<string, ReadRecord> = new Map<string, ReadRecord>();
+    const newKeyRecords: Map<string, ReadRecord> = new Map<string, ReadRecord>();
+    for (const deviceId of deviceIds) {
+      oldKeySessions.set(deviceId, await this.dao.getSessionsByBook(deviceId, oldName, oldAuthor));
+      oldKeyDetails.set(deviceId, await this.dao.getDetailsByBook(deviceId, oldName, oldAuthor));
+      newKeySessions.set(deviceId, await this.dao.getSessionsByBook(deviceId, newName, newAuthor));
+      newKeyDetails.set(deviceId, await this.dao.getDetailsByBook(deviceId, newName, newAuthor));
+      const oldRecord: ReadRecord | null = await this.dao.getReadRecord(deviceId, oldName, oldAuthor);
+      if (oldRecord !== null) {
+        oldKeyRecords.set(deviceId, oldRecord);
+      }
+      const newRecord: ReadRecord | null = await this.dao.getReadRecord(deviceId, newName, newAuthor);
+      if (newRecord !== null) {
+        newKeyRecords.set(deviceId, newRecord);
+      }
+    }
+    await this.dao.reassignSessionOwnership(oldBook.bookUrl, newBook.bookUrl, newName, newAuthor);
+    if (deviceIds.length === 0 || sameIdentity) {
+      return;
+    }
+    for (const deviceId of deviceIds) {
+      await this.dao.deleteDuplicateSessionsByBook(deviceId, newName, newAuthor);
+      await this.rebuildDetailsAfterSessionRepair(deviceId, oldName, oldAuthor,
+        this.listOrEmpty(oldKeySessions, deviceId), this.listOrEmptyDetail(oldKeyDetails, deviceId));
+      await this.rebuildDetailsAfterSessionRepair(deviceId, newName, newAuthor,
+        this.listOrEmpty(newKeySessions, deviceId), this.listOrEmptyDetail(newKeyDetails, deviceId));
+      const oldSessionTime: number = ReadRecordRepositoryImpl.sumDurations(this.listOrEmpty(oldKeySessions, deviceId));
+      const newSessionTime: number = ReadRecordRepositoryImpl.sumDurations(this.listOrEmpty(newKeySessions, deviceId));
+      const oldRecord: ReadRecord | undefined = oldKeyRecords.get(deviceId);
+      const newRecord: ReadRecord | undefined = newKeyRecords.get(deviceId);
+      await this.updateReadRecordTotal(deviceId, oldName, oldAuthor,
+        ReadRecordTimeTotals.legacy(oldRecord === undefined ? 0 : oldRecord.readTime, oldSessionTime));
+      await this.updateReadRecordTotal(deviceId, newName, newAuthor,
+        ReadRecordTimeTotals.legacy(newRecord === undefined ? 0 : newRecord.readTime, newSessionTime));
+    }
+  }
+
+  private listOrEmpty(map: Map<string, ReadRecordSession[]>, deviceId: string): ReadRecordSession[] {
+    const value: ReadRecordSession[] | undefined = map.get(deviceId);
+    return value === undefined ? [] : value;
+  }
+
+  private listOrEmptyDetail(map: Map<string, ReadRecordDetail[]>, deviceId: string): ReadRecordDetail[] {
+    const value: ReadRecordDetail[] | undefined = map.get(deviceId);
+    return value === undefined ? [] : value;
+  }
+
+  private static sumDurations(sessions: ReadRecordSession[]): number {
+    let total: number = 0;
+    for (const session of sessions) {
+      total += session.endTime - session.startTime;
+    }
+    return total;
+  }
+
   private async rebuildDetailsAfterSessionRepair(deviceId: string, bookName: string, bookAuthor: string,
                                                  oldSessions: ReadRecordSession[],
                                                  oldDetails: ReadRecordDetail[]): Promise<void> {

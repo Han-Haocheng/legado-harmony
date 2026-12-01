@@ -1,4 +1,5 @@
 import { AppModule } from '../../../di/AppModule';
+import { AppDatabase } from '../../../data/AppDatabase';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { BookSource } from '../../../data/entities/BookSource';
@@ -40,20 +41,23 @@ import {
  *  - ChangeSourceSettingsPort → OtherSettings.read(AppConfigStore.preferences).replaceEnableDefault（同步读快照，
  *    与 ChangeSourceSettingsRepository.ets:32 同一口径）+ AppModule.currentReadConfig.chineseConverterType。
  *
- * 三个「上游有、本端没有」的端口实现，一律不静默成功，全部就地写明：
- *  1. ChangeSourceDatabasePort.withTransaction：本端 RDB 没有跨 DAO 事务入口（与
- *     data/repository/BookGroupMutationRepository.ets:17、TagGroupRuleApplier.ets:14 同一缺口），按上游块内顺序串行执行；
- *     中途失败会留下「旧书已删、新书未插入」的中间态——上游事务能回滚，这里不能。
- *  2. ChangeSourceReadRecordPort.reassignBookReadSessions：data/repository/ReadRecordRepository.ets:132 只有
- *     TODO 注释，方法本体不存在 —— 换源后阅读时长会话不会改挂到新书。跳过，不伪造。
- *  3. ChangeSourceReadBookPort.onChapterListUpdated：ui/book/read 尚未移植，没有订阅者 —— 跳过。
+ * 三个曾「上游有、本端没有」的端口实现，现在的状态（不许再退回静默 no-op）：
+ *  1. ChangeSourceDatabasePort.withTransaction：已接真事务——AppDatabase.withTransaction
+ *     （data/AppDatabase.ets:363，原语 relationalStore.RdbStore.beginTransaction/commit/rollBack :369-377，
+ *     嵌套复用 :365）。换源中途失败会整体回滚，不再出现「旧书已删、新书未插入」。
+ *  2. ChangeSourceReadRecordPort.reassignBookReadSessions：已实现——换源后把旧副本的阅读时段整体改挂到新书
+ *     （ReadRecordRepositoryImpl.reassignBookReadSessions，逐行照抄上游 ReadRecordRepository.kt:264）。
+ *     上游要求调用方已在事务中，这里正好跑在 1 的事务里。
+ *  3. ChangeSourceReadBookPort.onChapterListUpdated：**显式失败**——本端没有常驻阅读器内存态
+ *     （ReaderView 每次打开都从 bookChapterDao 重读目录，view/ReaderView.ets:902），通知无接收方；
+ *     端口返回 false，上层记 error 并把降级写进 ChangeBookSourceResult.warnings，不再假装送达。
  */
 
-/** 上游 AppDatabase.withTransaction。缺口见文件头第 1 条。 */
-class SequentialDatabasePort implements ChangeSourceDatabasePort {
+/** 上游 AppDatabase.withTransaction：真事务（见文件头第 1 条）。 */
+class AppDatabaseTransactionPort implements ChangeSourceDatabasePort {
   async withTransaction<T>(action: () => Promise<T>): Promise<T> {
-    // TODO(依赖缺口): 本端无跨 DAO 事务 API，按上游块内语句顺序串行执行，不做回滚。
-    return await action();
+    // 嵌套安全：已在事务里时内层直接复用外层提交/回滚点（AppDatabase.ets:365）。
+    return await AppDatabase.withTransaction(action);
   }
 }
 
@@ -79,10 +83,10 @@ class ChapterDaoPort implements ChangeSourceChapterDaoPort {
   }
 }
 
-/** 上游 ReadRecordRepository.reassignBookReadSessions。缺口见文件头第 2 条。 */
+/** 上游 ReadRecordRepository.reassignBookReadSessions。实现见文件头第 2 条。 */
 class ReadRecordPort implements ChangeSourceReadRecordPort {
-  async reassignBookReadSessions(_oldBook: Book, _newBook: Book): Promise<void> {
-    // TODO(依赖缺口): ReadRecordRepository.reassignBookReadSessions 未落地（只有 TODO 注释，见 :132）。
+  async reassignBookReadSessions(oldBook: Book, newBook: Book): Promise<void> {
+    await AppModule.readRecordRepository.reassignBookReadSessions(oldBook, newBook);
   }
 }
 
@@ -113,10 +117,15 @@ class HelpPort implements ChangeSourceHelpPort {
   }
 }
 
-/** 上游 ReadBook.onChapterListUpdated。缺口见文件头第 3 条。 */
+/**
+ * 上游 ReadBook.onChapterListUpdated。缺口见文件头第 3 条。
+ *
+ * 返回 false = 通知没有送达（本端没有常驻阅读器内存态，阅读页每次打开都从库重读目录）。
+ * 不抛异常：换源此时已提交，抛出去只会让调用方以为换源失败；改为把降级交给结果对象。
+ */
 class ReadBookPort implements ChangeSourceReadBookPort {
-  onChapterListUpdated(_book: Book): void {
-    // TODO(依赖缺口): ui/book/read 尚未移植，暂无 onChapterListUpdated 订阅者。
+  onChapterListUpdated(_book: Book): boolean {
+    return false;
   }
 }
 
@@ -170,7 +179,7 @@ export class ChangeSourceWorkflow {
     if (ChangeSourceWorkflow.useCaseInstance === null) {
       const settings: AppSettingsPort = new AppSettingsPort();
       ChangeSourceWorkflow.useCaseInstance = new ChangeBookSourceUseCase(
-        new SequentialDatabasePort(), new BookDaoPort(), new ChapterDaoPort(),
+        new AppDatabaseTransactionPort(), new BookDaoPort(), new ChapterDaoPort(),
         settings, settings, new ReadRecordPort(), new HelpPort(), new ReadBookPort(),
         new WebBookPort(), AppModule.bookMigrationSupport, new AppLogPort());
     }

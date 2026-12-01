@@ -16,6 +16,8 @@
  * 中断靠 token + isSearching 标记（平台请求本身不可中断，见 help/http 文件头）。
  */
 import { BookSource } from '../../../data/entities/BookSource';
+import { BookSourcePart } from '../../../data/entities/BookSourcePart';
+import { BookShelfKey } from '../../../domain/usecase/ResolveBookShelfStateUseCase';
 import { Book } from '../../../data/entities/Book';
 import { BookType } from '../../../constant/BookType';
 import { AppModule } from '../../../di/AppModule';
@@ -216,15 +218,21 @@ export class BookSearchModel {
 
   private async reloadSources(): Promise<void> {
     try {
-      const enabled: BookSource[] = await AppModule.bookSources.getAllEnabled();
+      // 上游 observeEnabledGroups：repository.enabledGroups（已启用书源的分组名）
+      this.state.enabledGroups = await AppModule.searchRepository.enabledGroups();
+      // 上游 observeEnabledSources：repository.enabledSources（BookSourcePart 投影）。
+      // 搜索执行要「带规则的整源」：上游由 SearchBooksUseCase 经 BookSearchGateway 取，
+      // 本端网关未移植（SearchRepository.ets 文件头 TODO），这里按 url 逐个回取——仍然是同一仓储，不直连 DAO。
+      const parts: BookSourcePart[] = await AppModule.searchRepository.enabledSources();
+      const enabled: BookSource[] = [];
+      for (const part of parts) {
+        const source: BookSource | null = await AppModule.searchRepository.getBookSource(part.bookSourceUrl);
+        if (source !== null) {
+          enabled.push(source);
+        }
+      }
       enabled.sort((left: BookSource, right: BookSource) => left.customOrder - right.customOrder);
       this.allEnabled = enabled;
-      const groups: string[] = [];
-      const groupResult = await AppModule.bookSources.allGroups();
-      for (const group of groupResult) {
-        groups.push(group.groupName);
-      }
-      this.state.enabledGroups = groups;
       this.state.enabledSources = enabled;
     } catch (err) {
       Logger.error('加载书源失败：' + (err as Error).message);
@@ -251,7 +259,13 @@ export class BookSearchModel {
     } else {
       const keptGroups: string[] = [];
       for (const group of parsed.groupNames()) {
-        const sources: BookSource[] = await AppModule.bookSources.getEnabledByGroup(true, group);
+        // 上游 BookSearchScope 的分组判定 = BookSource.hasGroup（按 [,;，；] 切分），不再走 DAO 的 LIKE
+        const sources: BookSource[] = [];
+        for (const candidate of this.allEnabled) {
+          if (candidate.hasGroup(group)) {
+            sources.push(candidate);
+          }
+        }
         if (sources.length > 0) {
           keptGroups.push(group);
           for (const source of sources) {
@@ -282,7 +296,7 @@ export class BookSearchModel {
       }
     }
     try {
-      return await AppModule.bookSources.getBookSource(url);
+      return await AppModule.searchRepository.getBookSource(url);
     } catch (err) {
       return null;
     }
@@ -562,14 +576,17 @@ export class BookSearchModel {
   /** 书架快照：bookUrl 集合 + 书名作者集合（上游 observeBookshelf + resolveBookShelfState） */
   private async reloadBookshelf(): Promise<void> {
     try {
-      const books: Book[] = await AppModule.books.getAll();
+      // 上游 observeBookshelf：repository.bookshelfKeys（flowBookShelf 过滤 notShelf → BookShelfKey(name, author, url)）
+      const keys: Set<BookShelfKey> = await AppModule.searchRepository.bookshelfKeys();
       const urls: Map<string, boolean> = new Map<string, boolean>();
       const nameAuthors: Map<string, boolean> = new Map<string, boolean>();
-      for (const book of books) {
-        urls.set(book.bookUrl, true);
-        nameAuthors.set(book.name.trim().toLowerCase() + '\u0000'
-          + book.author.trim().toLowerCase(), true);
-      }
+      keys.forEach((key: BookShelfKey) => {
+        if (key.url !== null) {
+          urls.set(key.url, true);
+        }
+        nameAuthors.set(key.name.trim().toLowerCase() + '\u0000'
+          + key.author.trim().toLowerCase(), true);
+      });
       this.state.shelfUrls = urls;
       this.state.shelfNameAuthors = nameAuthors;
     } catch (err) {

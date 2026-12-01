@@ -15,8 +15,9 @@ import { HomeRecentBookRow } from '../entities/readRecord/HomeRecentBookRow';
  *
  * 只落本端仓储真实调用的方法面（与 cases/read-record-repository-* 的转写面一致）；
  * 上游仅供 UI 首页/日历使用的 Flow 查询（observeRecentHomeBooks / observeReadTimeByDate /
- * getTotalReadTime / getAllReadDates / searchDetailsByDate）与副本迁移专用查询
- * （reassignSessionOwnership / getSessionsByBookUrl）未落，见文末「未落方法」。
+ * getTotalReadTime / getAllReadDates / searchDetailsByDate）未落，见文末「未落方法」；
+ * 副本迁移的两个查询（getSessionsByBookUrl / reassignSessionOwnership）由
+ * ReadRecordRepository.reassignBookReadSessions（换源改挂阅读时段）落地。
  */
 export interface ReadRecordDao {
   // ---------------- 读全表（上游 @get:Query("select * from ...") 属性）
@@ -133,6 +134,13 @@ export interface ReadRecordDao {
   /** 上游 getAllSessions()（跨设备，Flow → Promise） */
   getAllSessions(): Promise<ReadRecordSession[]>;
 
+  /** 上游 `@Query("SELECT * FROM readRecordSession WHERE bookUrl = :bookUrl ORDER BY startTime ASC")` */
+  getSessionsByBookUrl(bookUrl: string): Promise<ReadRecordSession[]>;
+
+  /** 上游 reassignSessionOwnership(oldBookUrl, newBookUrl, newBookName, newBookAuthor)：副本改挂（换源/迁移用） */
+  reassignSessionOwnership(oldBookUrl: string, newBookUrl: string, newBookName: string,
+                           newBookAuthor: string): Promise<void>;
+
   // ---------------- 首页看板（HomeDashboardRepository 依赖，上游 ReadRecordDao.kt L27-78） ----------------
 
   /** 上游 @Query("SELECT sum(readTime) FROM readRecord") fun getTotalReadTime(): Flow<Long?> */
@@ -155,7 +163,6 @@ export interface ReadRecordDao {
  *   - getAllReadDates(deviceId) / getDetailsByDate(deviceId, date) / searchDetailsByDate(...)（日历页）
  *   - getReadRecordsByNameExcludingAuthor / getMergeCandidates* / getUnknownAuthorRecords（合并候选弹层）
  *   - getAllSessions(deviceId)（按设备过滤）/ getSessionsByBookFlow / getLatestSessionByBook
- *   - getSessionsByBookUrl / reassignSessionOwnership（副本迁移，随换源流程接入）
  *   - getSessionsByDate(deviceId, date) / getSessionsByBookAndDate(...)（日历页时段）
  */
 export {};
