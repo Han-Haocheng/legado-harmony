@@ -5,6 +5,7 @@ import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { Logger } from '../utils/AppLog';
 import { AppModule } from '../di/AppModule';
 import { compileRuleRegex } from '../utils/JavaRegexCompat';
+import { DefaultData } from '../help/DefaultData';
 import { InputStream } from './localBook/Utils';
 import { TextFile } from '../model/localBook/TextFile';
 
@@ -183,11 +184,20 @@ export class TxtFileAdapter {
     return 'UTF-8';
   }
 
-  /** 按 serialNumber 升序取全部规则（含已禁用），正则已归一化成 JS 可编译的写法 */
+  /**
+   * 按 serialNumber 升序取全部规则（含已禁用），正则已归一化成 JS 可编译的写法。
+   *
+   * 规则表为空时先落内置规则再返回 —— 对齐上游 TextFile.getTocRules()：
+   *   var rules = appDb.txtTocRuleDao.enabled
+   *   if (appDb.txtTocRuleDao.count == 0) rules = DefaultData.txtTocRules.apply { insert(...) }.filter { it.enable }
+   * 上游把这段写在 TextFile 里（那里能直接拿 appDb）；本端 TextFile 不碰数据库，该分支落在
+   * 「tocRules 边界」这一层。缺了它 selectTxtTocRule 拿到空表会返回 null，tocUrl 留空，
+   * 整本书退回无规则分章（每 3000 字一段，标题是「第N章(M)」）。
+   */
   static async tocRules(): Promise<TxtTocRule[]> {
     let rows: TxtTocRule[] = [];
     try {
-      rows = await AppModule.txtTocRules.queryAll();
+      rows = await TxtFileAdapter.ensureDefaultTocRules();
     } catch (err) {
       Logger.error('读取 TXT 分章规则失败: ' + (err as Error).message);
       return [];
@@ -213,6 +223,28 @@ export class TxtFileAdapter {
       ));
     }
     return rules;
+  }
+
+  /**
+   * 取全部规则；规则表为空时先把 DefaultData.txtTocRules 落库再返回（幂等）。
+   * 对应上游 DefaultData.txtTocRules.apply { appDb.txtTocRuleDao.insert(*this.toTypedArray()) }；
+   * 单条写失败只记日志，不影响返回（上游 runCatching 语义）。
+   */
+  static async ensureDefaultTocRules(): Promise<TxtTocRule[]> {
+    const rows: TxtTocRule[] = await AppModule.txtTocRules.queryAll();
+    if (rows.length > 0) {
+      return rows;
+    }
+    const defaults: TxtTocRule[] = DefaultData.txtTocRules();
+    for (let i = 0; i < defaults.length; i++) {
+      try {
+        await AppModule.txtTocRules.insert(defaults[i]);
+      } catch (err) {
+        Logger.error('写入内置 TXT 分章规则失败: ' + defaults[i].name + ' / ' + (err as Error).message);
+      }
+    }
+    Logger.info('TXT 分章规则表为空，已写入 ' + defaults.length + ' 条内置规则');
+    return defaults;
   }
 
   /**
