@@ -1,13 +1,18 @@
-// 正文 fragment 截取的文本级等价物（上游 app/.../localBook/LocalBookSemanticHtml.kt 的 cutChapterBody）。
+// 【C 类平台替身 / fallback，不是主路径】正文 fragment 截取的文本级实现。
 //
-// 上游在 jsoup DOM 上做：trimBefore(startEl) 删掉 startEl 之前的所有兄弟、trimAfter(endEl) 删掉 endEl
-// 及其之后的所有兄弟，再删 style 含 display:none 的元素。鸿蒙端正文链是「原始 xhtml 文本 → 块级换行
-// → plainText」，没有 DOM，因此这里只改「截哪一段」：保留 startId 元素起点到 endId 元素起点之间的
-// 片段（endEl 自身按上游语义一并去掉），其余交回既有内容链。
+// 主路径是 model/localBook/LocalBookSemanticHtml.ets 的 cutChapterBodyHtml()：
+// 它按上游 LocalBookSemanticHtml.kt:53-114 在 lib/jsoup/Dom.ets 的 DOM 上做 trimBefore/trimAfter，
+// 并删 [style*=display:none]。本文件**只在 DOM 解析抛错时**由那个入口内部调用，
+// 调用方（service/EpubBookParser）不得直接 import 本文件。
 //
-// 与上游的差异（记录在集成汇报里）：
-//   1. 祖先包装标签在截断处被丢弃（上游保留空壳祖先），块级换行可能少一层缩进；
-//   2. 未删 [style*=display:none] 元素（既有内容链本来也不处理）。
+// 替身可证范围：片段边界只按「元素起始标签的字符位置」判定，能覆盖
+//   1) startId/endId 都命中且不在同一嵌套层；2) 只有一端命中（另一端不截）；3) 两个 id 都不存在（原样返回）。
+// 替身失效范围（与上游 DOM 语义不同，均为已知偏差）：
+//   1) 祖先包装标签在截断处被丢弃（上游保留空壳祖先），块级换行可能少一层缩进；
+//   2) 不删 [style*=display:none] 元素（DOM 主路径会删）；
+//   3) 不按 id/name 的属性语义查找：只看标签里有没有 name="ID"/id="ID" 这个字面串，
+//      大小写与 HTML 实体解码行为都不保证与 jsoup 一致。
+// 上一轮曾把它当主路径，本批已降级；它的存在只为「DOM 解析失败也给出近似片段」。
 
 import { EpubBookAssembler } from './EpubBookAssembler';
 

@@ -1,0 +1,12 @@
+{
+  "goldenStatus": "pending",
+  "note": "这里不是 golden。scenarios 只记录输入与期望的语义结论，供后续 harness（jsoup 1.16.2 或下游纯文本链）生成 golden.json；无 golden 不得当门禁切片使用。",
+  "scenarios": [
+    { "id": "f1-basic-id", "fixture": "f1-basic-id.xhtml", "startFragmentId": "s1", "endFragmentId": "s2", "expect": "片段从 S1-BODY 起、到 S2-HEAD 之前止（S2 自身被删）；before-1 与 after-1 不出现" },
+    { "id": "f2-name-attr", "fixture": "f2-name-attr.xhtml", "startFragmentId": "page2", "endFragmentId": null, "expect": "按 name 找到（大小写不敏感 + 属性值 trim），仅一段：P2-BODY 与 tail；上游 kt:76 的 getElementsByAttributeValue 语义" },
+    { "id": "f3-nested", "fixture": "f3-nested.xhtml", "startFragmentId": "inner", "endFragmentId": null, "expect": "trimBefore 逐级上溯删掉 section/div 里的前置兄弟：junk-A 与 junk-B 都不出现；空壳祖先保留（上游不清扫只做 trimBefore 时）" },
+    { "id": "f4-display-none", "fixture": "f4-display-none.xhtml", "startFragmentId": "s4", "endFragmentId": null, "expect": "HIDDEN-TEXT 被 body.select([style*=display:none]) 删除；HIDDEN-CASE 因属性值大小写不同保留（css-select 的 *= 大小写敏感、jsoup 同）" },
+    { "id": "f5-no-body", "fixture": "f5-no-body.xhtml", "startFragmentId": "s5", "endFragmentId": null, "expect": "替身路径：无 body 时以 root 充当 body，截取后只留 NO-BODY-2 起的片段" },
+    { "id": "f6-missing-id", "fixture": "f6-missing-id.xhtml", "startFragmentId": "no-such-id", "endFragmentId": "also-missing", "expect": "两个 id 都找不到 → 不做任何裁剪，输出与输入正文等价（上游 kt:62-70 两个 if 都不进）" }
+  ]
+}

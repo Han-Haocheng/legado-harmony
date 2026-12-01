@@ -531,11 +531,23 @@ function textNodeHtml(node: MaybeNode, depth: number, settings: OutputSettings):
   return out;
 }
 
-/** jsoup Element.outerHtml()：html 用 prettyPrint=true/indentAmount=1，xml 用 prettyPrint=false */
-export function outerHtmlOf(node: MaybeNode): string {
-  const xml = isXmlTree(node);
-  const settings = defaultSettings();
-  settings.prettyPrint = !xml;
+/**
+ * jsoup Element.outerHtml()：html 用 prettyPrint=true/indentAmount=1，xml 用 prettyPrint=false。
+ *
+ * settings 是**可选覆盖**（默认 null = 完全保留上面的 jsoup 规则，现有调用方零改动）：
+ * 本地书正文链路要「HTML 解析语义 + 不产出排版缩进」，由调用方显式传 { prettyPrint: false }。
+ * 之所以需要这个口子：排版缩进只应由下游 prettyPrintBlockNewlines 做一次（它完全重 tokenize、
+ * 丢掉输入排版空白），这里再缩进一次等于两套排版叠加。
+ */
+export function outerHtmlOf(node: MaybeNode, overrideSettings: OutputSettings | null = null): string {
+  let resolvedSettings: OutputSettings;
+  if (overrideSettings === null) {
+    resolvedSettings = defaultSettings();
+    resolvedSettings.prettyPrint = !isXmlTree(node);
+  } else {
+    resolvedSettings = overrideSettings;
+  }
+  const settings = resolvedSettings;
   let out = '';
   const walk = (n: MaybeNode, depth: number): void => {
     if (n === null || n === undefined) return;
