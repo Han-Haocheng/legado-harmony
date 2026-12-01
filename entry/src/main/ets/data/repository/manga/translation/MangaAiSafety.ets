@@ -59,4 +59,3 @@ export function constrainMangaAiSafety(bitmap: image.PixelMap, plan: MangaTransl
   }
   return makePlanLike(plan, constrained);
 }
-

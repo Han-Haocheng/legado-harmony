@@ -1170,4 +1170,3 @@ function flexChildStyleFromJson(raw: Record<string, Object>): FlexChildStyle {
   }
   return style;
 }
-

@@ -155,4 +155,3 @@ export function mangaCompositeInpainting(original: number[], repaired: number[],
 export function mangaInpaintInput(bitmap: image.PixelMap, mask: boolean[]): MangaInpaintInput {
   throw new Error('TODO: mangaInpaintInput 依赖 PixelMap 缩放与读像素（createScaledBitmap/getPixels 等价物），尚未落地');
 }
-

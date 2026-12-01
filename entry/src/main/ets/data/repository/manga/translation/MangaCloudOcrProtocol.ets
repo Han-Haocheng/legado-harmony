@@ -584,4 +584,3 @@ export class MangaCloudOcrRequestBuilders {
       .build();
   }
 }
-

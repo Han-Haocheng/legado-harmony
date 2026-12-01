@@ -480,4 +480,3 @@ export function mangaJsonElementToText(element: MangaJsonElement): string {
   mangaJsonWriteInto(element, out);
   return out.join('');
 }
-

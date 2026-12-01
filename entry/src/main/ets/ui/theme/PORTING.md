@@ -293,4 +293,3 @@ export class SettingText {
 **保留说明（防误读）**：`FadingEdge.ets`（§1 表中那一行）**不随本次删除**——它是**滚动渐隐组件**（渐变 4 色标 + `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)` 蒙版，查证记录见 §0.1），**不是主题皮肤**，与 MD3 / Miuix / Mochi 无关。
 
 **当前 `ui/theme/` 实际内容**（`ls -1 entry/src/main/ets/ui/theme/`）：`AdaptivePadding.ets`、`AppBackground.ets`、`AppThemeMode.ets`、`ColorPalette.ets`、`ColorPickerSheet.ets`、`FadingEdge.ets`、`HosTokens.ets`、`PORTING.md`、`ThemeResolver.ets`、`Typography.ets`。
-

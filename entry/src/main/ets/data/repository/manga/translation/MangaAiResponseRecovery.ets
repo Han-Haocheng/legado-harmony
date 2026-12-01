@@ -174,4 +174,3 @@ function typesettingLines(block: MangaJsonObject): string | null {
   normalized = normalized.split('\t').join(' ');
   return normalized;
 }
-

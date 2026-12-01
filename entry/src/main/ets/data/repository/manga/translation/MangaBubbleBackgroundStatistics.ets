@@ -124,4 +124,3 @@ export function mangaBubbleLuminanceOfColor(color: number): number {
 export function mangaBubbleLuminance(red: number, green: number, blue: number): number {
   return Math.floor((red * 299 + green * 587 + blue * 114) / 1000);
 }
-

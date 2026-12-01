@@ -1211,4 +1211,3 @@ function mangaNonBlankLineCount(text: string): number {
   }
   return count;
 }
-

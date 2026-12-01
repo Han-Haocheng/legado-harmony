@@ -378,4 +378,3 @@ export class MangaTextLineGrouping {
 function partContainsAll(members: number[], edge: MangaTextLineCandidate): boolean {
   return members.indexOf(edge.a) >= 0 && members.indexOf(edge.b) >= 0;
 }
-

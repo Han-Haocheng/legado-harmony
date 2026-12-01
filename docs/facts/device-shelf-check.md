@@ -113,4 +113,3 @@ hdc shell cat /data/app/el2/100/base/io.legato.kazusa/haps/entry/files/persisten
 
 **回避结论：同类「整行可聚焦」需求直接照第三种做——整行用 `Button({ type: ButtonType.Normal, stateEffect: false })` 承载，不要先试 ①（`Row + focusable`）与 ②（再加 `tabIndex`）。**
 理由：`focusable` 只声明「可获焦」，不保证进入 TAB 停靠序列；本 SDK 上容器型组件的 TAB 停靠点不因 `focusable(true)` 而生成（见上「平台限制结论」）。
-
