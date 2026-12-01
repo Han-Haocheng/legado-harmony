@@ -1,5 +1,6 @@
 import { ConfigCatalog, ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
 import { ClickableSettingItem, SettingsGroup, SettingsPage, SettingsTheme } from './components/SettingItems';
+import { HosFontScale } from '../theme/HosTokens';
 
 /**
  * 设置主页。
@@ -14,6 +15,8 @@ import { ClickableSettingItem, SettingsGroup, SettingsPage, SettingsTheme } from
  */
 @Component
 export struct ConfigNavScreen {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   /** 关闭整屏设置（宿主控制显隐） */
   onClose: () => void = () => {};
 
@@ -35,7 +38,7 @@ export struct ConfigNavScreen {
             this.onClose();
           })
         Text('设置')
-          .fontSize(20)
+          .fontSize(HosFontScale.px(20))
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)
@@ -92,6 +95,8 @@ export struct ConfigNavScreen {
  */
 @Component
 export struct ConfigPendingScreen {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: string = '';
   @Prop upstreamFile: string = '';
   onBack: () => void = () => {};
@@ -101,18 +106,18 @@ export struct ConfigPendingScreen {
       SettingsGroup() {
         Column() {
           Text('该页尚未移植')
-            .fontSize(16)
+            .fontSize(HosFontScale.px(16))
             .fontColor(SettingsTheme.text())
             .width('100%')
             .textAlign(TextAlign.Start)
           Text('上游实现：' + this.upstreamFile)
-            .fontSize(12)
+            .fontSize(HosFontScale.px(12))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
             .margin({ top: 4 })
           Text('状态见 harmony/entry/src/main/ets/ui/config/PORTING.md')
-            .fontSize(12)
+            .fontSize(HosFontScale.px(12))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)

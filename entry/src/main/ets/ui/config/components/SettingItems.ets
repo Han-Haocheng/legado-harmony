@@ -1,7 +1,7 @@
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ThemeResolver } from '../../theme/ThemeResolver';
-import { HosColors } from '../../theme/HosTokens';
+import { HosColors, HosFontScale } from '../../theme/HosTokens';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { LegadoTypography } from '../../theme/Typography';
 import { common } from '@kit.AbilityKit';
@@ -140,7 +140,7 @@ export struct SettingsGroup {
     Column() {
       if (hasSettingText(this.title)) {
         Text(this.title)
-          .fontSize(13)
+          .fontSize(HosFontScale.px(13))
           .fontColor(SettingsTheme.accent())
           .fontWeight(FontWeight.Medium)
           .width('100%')
@@ -200,14 +200,14 @@ struct SettingRow {
       Column() {
         // 上游 SettingItem：title=titleMedium、description=bodySmall、option=labelMediumEmphasized
         Text(this.title)
-          .fontSize(TYPO.titleMedium.fontSize)
+          .fontSize(HosFontScale.px(TYPO.titleMedium.fontSize))
           .fontWeight(TYPO.titleMedium.fontWeight)
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
-            .fontSize(TYPO.bodySmall.fontSize)
+            .fontSize(HosFontScale.px(TYPO.bodySmall.fontSize))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -215,7 +215,7 @@ struct SettingRow {
         }
         if (hasSettingText(this.option)) {
           Text(this.option)
-            .fontSize(TYPO.labelMediumEmphasized.fontSize)
+            .fontSize(HosFontScale.px(TYPO.labelMediumEmphasized.fontSize))
             .fontWeight(TYPO.labelMediumEmphasized.fontWeight)
             .fontColor(SettingsTheme.accent())
             .width('100%')
@@ -294,13 +294,13 @@ export struct SwitchSettingItem {
     Row() {
       Column() {
         Text(this.title)
-          .fontSize(16)
+          .fontSize(HosFontScale.px(16))
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
-            .fontSize(12)
+            .fontSize(HosFontScale.px(12))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -386,14 +386,14 @@ export struct InputSettingItem {
             .type(this.numeric ? InputType.Number : (this.password ? InputType.Password : InputType.Normal))
             .layoutWeight(1)
             .constraintSize({ minHeight: 40 })
-            .fontSize(14)
+            .fontSize(HosFontScale.px(14))
             .backgroundColor(SettingsTheme.background())
             .onChange((value: string) => {
               this.draft = value;
             })
           Button('取消')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
-            .fontSize(14)
+            .fontSize(HosFontScale.px(14))
             .constraintSize({ minHeight: 40 })
             .margin({ left: 4 })
             .onClick(() => {
@@ -401,7 +401,7 @@ export struct InputSettingItem {
             })
           Button('确定')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
-            .fontSize(14)
+            .fontSize(HosFontScale.px(14))
             .constraintSize({ minHeight: 40 })
             .onClick(() => {
               this.confirm();
@@ -464,7 +464,7 @@ export struct SliderSettingItem {
               }
             })
           Text(this.formatValue(this.value))
-            .fontSize(13)
+            .fontSize(HosFontScale.px(13))
             .fontColor(SettingsTheme.accent())
             .width(64)
             .textAlign(TextAlign.End)
@@ -535,13 +535,13 @@ export struct DropdownSettingItem {
     Row() {
       Column() {
         Text(this.title)
-          .fontSize(16)
+          .fontSize(HosFontScale.px(16))
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
-            .fontSize(12)
+            .fontSize(HosFontScale.px(12))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -552,7 +552,7 @@ export struct DropdownSettingItem {
       .layoutWeight(1)
 
       Text(this.displayText())
-        .fontSize(14)
+        .fontSize(HosFontScale.px(14))
         .fontColor(SettingsTheme.accent())
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -579,7 +579,7 @@ export struct SettingsHintText {
 
   build() {
     Text(this.text)
-      .fontSize(12)
+      .fontSize(HosFontScale.px(12))
       .fontColor(SettingsTheme.accent())
       .width('100%')
       .padding({ left: 16, right: 16, top: 4, bottom: 8 })
@@ -615,7 +615,7 @@ export struct SettingsPage {
             this.onBack();
           })
         Text(this.title)
-          .fontSize(20)
+          .fontSize(HosFontScale.px(20))
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)

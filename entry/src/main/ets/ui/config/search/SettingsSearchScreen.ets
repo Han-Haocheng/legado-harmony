@@ -1,6 +1,7 @@
 import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { SettingsSearchJump } from '../../widget/components/SearchableSetting';
 import { ClickableSettingItem, SettingsGroup, SettingsPage, SettingsTheme } from '../components/SettingItems';
+import { HosFontScale } from '../../theme/HosTokens';
 import { SettingSearchEntry, SettingsSearchMatcher } from './SettingSpec';
 import { SettingsSearchCatalog } from './SettingsSearchCatalog';
 
@@ -23,6 +24,8 @@ import { SettingsSearchCatalog } from './SettingsSearchCatalog';
  */
 @Component
 export struct SettingsSearchScreen {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   onBack: () => void = () => {};
   @State private query: string = '';
   @State private results: SettingSearchEntry[] = [];
@@ -77,7 +80,7 @@ export struct SettingsSearchScreen {
             this.onBack();
           })
         Text('搜索设置项')
-          .fontSize(20)
+          .fontSize(HosFontScale.px(20))
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)
@@ -95,7 +98,7 @@ export struct SettingsSearchScreen {
         TextInput({ text: this.query, placeholder: '搜索全部设置' })
           .layoutWeight(1)
           .height(44)
-          .fontSize(15)
+          .fontSize(HosFontScale.px(15))
           .backgroundColor(SettingsTheme.container())
           // 同卡片：浅色档底色与页面同为 #ffffff，用 0.5vp 描边让它可见（Lead 裁决 2 同口径）
           .border({ width: 0.5, color: SettingsTheme.outline() })
@@ -121,7 +124,7 @@ export struct SettingsSearchScreen {
       .padding({ left: 12, right: 12, top: 4, bottom: 8 })
 
       Text(this.statusText())
-        .fontSize(12)
+        .fontSize(HosFontScale.px(12))
         .fontColor(SettingsTheme.subText())
         .width('100%')
         .padding({ left: 20, right: 20, top: 4, bottom: 8 })
