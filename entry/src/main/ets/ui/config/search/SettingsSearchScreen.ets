@@ -99,6 +99,7 @@ export struct SettingsSearchScreen {
           .layoutWeight(1)
           .height(44)
           .fontSize(HosFontScale.px(15))
+          .caretColor(SettingsTheme.accent())
           .backgroundColor(SettingsTheme.container())
           // 同卡片：浅色档底色与页面同为 #ffffff，用 0.5vp 描边让它可见（Lead 裁决 2 同口径）
           .border({ width: 0.5, color: SettingsTheme.outline() })

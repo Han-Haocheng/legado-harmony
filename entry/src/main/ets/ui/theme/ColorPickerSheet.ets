@@ -89,7 +89,7 @@ export struct ColorPickerSheet {
    */
   @Prop surfaceColor: ResourceColor = $r('sys.color.ohos_id_color_dialog_bg');
   @Prop onSurfaceColor: ResourceColor = $r('sys.color.ohos_id_color_text_primary');
-  @Prop accentColor: ResourceColor = $r('sys.color.ohos_id_color_emphasize');
+  @Prop accentColor: ResourceColor = HosColors.emphasize;
   @Prop containerColor: ResourceColor = $r('sys.color.ohos_id_color_card_bg');
   @Prop outlineVariantColor: ResourceColor = $r('sys.color.ohos_id_color_list_separator');
   @Prop errorColor: ResourceColor = $r('sys.color.ohos_id_color_warning');

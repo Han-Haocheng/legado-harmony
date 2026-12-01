@@ -75,7 +75,7 @@ export class SettingsTheme {
   }
 
   /**
-   * 页面底色 —— sys.color.ohos_id_color_background（base #ffffff / dark #18181a）。
+   * 页面底色 —— HosColors.background（app.color.page_background；base #ffffff / dark #18181a）。
    * 与书架页 Navigation、以及系统状态栏（entryability/SystemBarTheme）解析的是**同一个资源 id**，
    * 所以「页面底色 == 状态栏底色」在构造上成立，不再靠两处人工对齐。
    */
@@ -113,7 +113,7 @@ export class SettingsTheme {
     return HosColors.textSecondary;
   }
 
-  /** 强调色/选中态 —— sys.color.ohos_id_color_emphasize（base #007dff / dark #006cde，蓝系） */
+  /** 强调色/选中态 —— HosColors.emphasize（app.color.accent；base #007dff / dark #006cde，蓝系） */
   static accent(): ResourceColor {
     return HosColors.emphasize;
   }
@@ -387,6 +387,8 @@ export struct InputSettingItem {
             .layoutWeight(1)
             .constraintSize({ minHeight: 40 })
             .fontSize(HosFontScale.px(14))
+            // 光标也走统一强调色：不显式给就会吃系统默认（深色实测为 #317af7，不是 #006cde）
+            .caretColor(SettingsTheme.accent())
             .backgroundColor(SettingsTheme.background())
             .onChange((value: string) => {
               this.draft = value;

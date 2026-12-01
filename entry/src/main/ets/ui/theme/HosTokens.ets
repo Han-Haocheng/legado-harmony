@@ -36,6 +36,12 @@
  *     本仓自定义；**此值在深浅色下相同**（同一常量，不随主题切换）。
  *   - `HosColors.transparent`：取自 ArkUI 枚举 `Color.Transparent`（不是 `sys.color.*` 资源），
  *     导出它是为了让页面不再写 `'#00000000'` 这类字面量；**此值在深浅色下相同**。
+ *   - `HosColors.background` / `HosColors.emphasize` 改绑 app 资源 `app.color.page_background` /
+ *     `app.color.accent`（`resources/base|dark/element/color.json`，dark 目录只放覆盖项）：
+ *     2026-12-01 设备实测（API 26 / emulator 7.0.0.107）深色下 `ohos_id_color_background` → #000000、
+ *     强调像素 → #317af7，与 SDK 26.0.0 previewer `resources.txt` 的 #18181a / #006cde 不一致；
+ *     继续用系统 token 就拿不到设计期望值。**深浅色仍随 colorMode 切换**（靠 dark 限定词目录），
+ *     只是这两项取值不再由系统色表决定；设备复验判据：页底 #18181a、强调 #006cde。
  */
 
 /**
@@ -43,8 +49,12 @@
  * 深浅色取值见行尾注释（base / dark）。
  */
 export class HosColors {
-  /** 页面底色 —— base #ffffffff / dark #ff18181a */
-  static readonly background: ResourceColor = $r('sys.color.ohos_id_color_background');
+  /**
+   * 页面底色 —— base #ffffffff / dark #ff18181a
+   * 绑 app 资源而非 sys.color：设备实测深色下 `ohos_id_color_background` 解析成 #000000
+   * （页底与状态栏两处都取到纯黑，见文件头「已知例外」），拿不到设计期望值。
+   */
+  static readonly background: ResourceColor = $r('app.color.page_background');
   /** 卡片、卡片式容器底 —— base #ffffffff / dark #ff2e3033 */
   static readonly surface: ResourceColor = $r('sys.color.ohos_id_color_card_bg');
   /** 页面内的次级面（分组块、面板底） —— base #fff1f3f5 / dark #ff000000 */
@@ -65,8 +75,12 @@ export class HosColors {
   static readonly textHint: ResourceColor = $r('sys.color.ohos_id_color_text_hint');
   /** 分隔线/描边 —— base #33182431 / dark #33ffffff */
   static readonly separator: ResourceColor = $r('sys.color.ohos_id_color_list_separator');
-  /** 强调色/品牌主色 —— base #ff007dff / dark #ff006cde */
-  static readonly emphasize: ResourceColor = $r('sys.color.ohos_id_color_emphasize');
+  /**
+   * 强调色/品牌主色 —— base #ff007dff / dark #ff006cde
+   * 绑 app 资源而非 sys.color：设备深色实测强调像素为 #317af7（SDK 的 component_activated_dark 值，
+   * emphasize_dark 应为 #006cde），系统色表与 SDK 期望不一致。
+   */
+  static readonly emphasize: ResourceColor = $r('app.color.accent');
   /** 强调底上的文字（选中 chip 白字） —— base #ffffffff / dark #ffffffff */
   static readonly onEmphasize: ResourceColor = $r('sys.color.font_on_primary');
   /** 选中态 —— base #ff007dff / dark #ff3f97e9 */

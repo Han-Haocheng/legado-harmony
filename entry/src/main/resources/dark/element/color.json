@@ -1,0 +1,7 @@
+{
+  "color": [
+    { "name": "start_window_background", "value": "#18181A" },
+    { "name": "page_background", "value": "#18181A" },
+    { "name": "accent", "value": "#006CDE" }
+  ]
+}

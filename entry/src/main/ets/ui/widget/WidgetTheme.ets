@@ -21,12 +21,12 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSizes } from '../them
  *     数值 = HosTokens 对应令牌 base 分区的数值镜像，逐条注释标注对应令牌。
  *
  * 上游对应关系：
- *   colorScheme.background      → background   = sys.color.ohos_id_color_background
+ *   colorScheme.background      → background   = app.color.page_background
  *   colorScheme.surface         → surface      = sys.color.ohos_id_color_card_bg
  *   colorScheme.surfaceContainerLow → surfaceLow = sys.color.ohos_id_color_sub_background
  *   colorScheme.onSurface       → text         = sys.color.ohos_id_color_text_primary
  *   colorScheme.onSurfaceVariant→ subText      = sys.color.ohos_id_color_text_secondary
- *   colorScheme.primary         → accent       = sys.color.ohos_id_color_emphasize
+ *   colorScheme.primary         → accent       = app.color.accent
  *   colorScheme.outlineVariant  → outline      = sys.color.ohos_id_color_list_separator
  *   colorScheme.error           → danger       = sys.color.ohos_id_color_warning（SDK 的 warning 才是红）
  */

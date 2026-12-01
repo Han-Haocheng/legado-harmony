@@ -21,9 +21,11 @@ const TAG: string = 'Legado';
  *   只把状态栏底色/文字色显式设成**与页面同一套令牌**，深浅色切换时重设一次。
  *
  * 令牌取值在运行期用 ResourceManager 解析，不写字面量
- *   statusBarColor        ← sys.color.ohos_id_color_background（页面底色；base #ffffff / dark #18181a）
+ *   statusBarColor        ← app.color.page_background（页面底色；base #ffffff / dark #18181a）
  *   statusBarContentColor ← sys.color.ohos_id_color_text_primary（主文字色；base #182431 / dark #dbffffff）
- *   两个资源 id 在 dark 分区被覆盖，解析结果自动跟随应用 colorMode（由
+ *   前者是 app 资源（resources/base|dark/element/color.json）：设备深色下
+ *   sys.color.ohos_id_color_background 实测解析成 #000000，与页面期望值不符（2026-12-01）；
+ *   后者仍走系统 id，在 dark 分区被覆盖，解析结果跟随应用 colorMode（由
  *   MainNavigator.applyPersistedThemeMode 写进 setColorMode）。
  *
  * SDK 出处（本机 /opt/deveco-sdk/openharmony-sdk/26.0.0/ets/api/）
@@ -49,7 +51,7 @@ export class SystemBarTheme {
     }
     try {
       const props: window.SystemBarProperties = {
-        statusBarColor: SystemBarTheme.hexOf(resMgr, $r('sys.color.ohos_id_color_background')),
+        statusBarColor: SystemBarTheme.hexOf(resMgr, $r('app.color.page_background')),
         statusBarContentColor: SystemBarTheme.hexOf(resMgr, $r('sys.color.ohos_id_color_text_primary'))
       };
       win.setWindowSystemBarProperties(props).catch((err: BusinessError) => {

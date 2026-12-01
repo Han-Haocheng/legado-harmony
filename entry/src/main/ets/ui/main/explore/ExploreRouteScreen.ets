@@ -142,8 +142,9 @@ export struct ExploreRouteScreen {
       title: '在线发现还不能用',
       message: '端上缺少书源「发现」规则执行链路：model/analyzeRule 下没有 explore 能力，'
         + '也没有发现展示页（MainRouteExploreShow 未实现）。因此这里只展示书源自带的发现规则，不假装能拉到书目。',
-      // showDialog 的 ButtonOptions.color 在 SDK 声明里是 string|Resource，不接受 ResourceColor，故此处直接取系统资源
-      buttons: [{ text: '知道了', color: $r('sys.color.ohos_id_color_emphasize') }]
+      // showDialog 的 ButtonOptions.color 在 SDK 声明里是 string|Resource，不接受 ResourceColor，
+      // 故直接取 Resource（与 HosColors.emphasize 同一个 app.color.accent，深色跟随不变）
+      buttons: [{ text: '知道了', color: $r('app.color.accent') }]
     });
   }
 
