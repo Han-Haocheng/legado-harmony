@@ -6,20 +6,25 @@ import { BookSource } from '../entities/BookSource';
 import { BookSourcePart } from '../entities/BookSourcePart';
 import { ExploreKind } from '../entities/rule/ExploreKind';
 import { SearchBook } from '../entities/SearchBook';
+import { RuleData } from '../../model/analyzeRule/AnalyzeRule';
+import { WebBook } from '../../model/webBook/WebBook';
+import { ExploreBooksGateway } from '../../domain/usecase/ExploreBooksUseCase';
 
 /**
  * 发现/探索仓储。上游：`app/src/main/java/io/legado/app/data/repository/ExploreRepository.kt`（117 行）。
  *
- * 1:1 面：8 个方法名、参数、顺序与上游一致；两处网关/接口在本端缺位（见下），先就地声明。
+ * 1:1 面：8 个方法名、参数、顺序与上游一致；网关接口取 usecase 那份，见下。
  *
  * 形态差异：上游 3 个 `Flow`（书架项 / 发现分组 / 发现书源）→ 本端一次性 Promise 快照。
  *
- * TODO(跨域缺位)：`domain/gateway/ExploreBooksGateway` 尚未建立，本文件就地声明同名接口
- *   （只含 exploreBooks + saveSearchBooks，与上游该网关的方法面一致）；落地后删掉这里的声明改 import。
+ * 网关接口：`ExploreBooksGateway` 直接用 domain/usecase/ExploreBooksUseCase.ets 的那一份
+ *   （getBookSource / copyWithTemporaryVariable / exploreBooks / saveSearchBooks），本文件不再就地
+ *   声明同形接口 —— 两份同名接口会让「本仓储能不能当 usecase 的网关」退化成隐式结构匹配，ArkTS 不支持。
  *   `ExploreRepository` 上游是定义在同一个 .kt 里的接口，本端同样就地声明。
  *
- * TODO(依赖缺口·三处显式失败，不造替身)：
- *   1. `exploreBooks` 依赖 `WebBook.exploreBookSuspend`（web-impl 正在转写 WebBook）→ 本端抛错；
+ * TODO(依赖缺口·两处显式失败，不造替身)：
+ *   1. `exploreBooks` 已接 `WebBook.exploreBookSuspend`（WebBook 已落地）；WebBook 内部遇到
+ *      loginCheckJs / @js: / <js> / @webjs: / @XPath: 仍显式抛错，错误原文上抛给页面显示；
  *   2. `deleteSource` 依赖 `SourceHelp.deleteBookSource`（help 层未移植，且它会连带清书/分组）→ 抛错；
  *   3. `refreshSourceExploreKinds` 上游先 `clearExploreKindsCache()` 再解析；产品 BaseSource 只有
  *      `refreshExplore()` 接口声明、没有缓存清理实现 → 这里只重新解析并留 TODO（**缓存未清，可能与上游结果不同**）。
@@ -31,13 +36,6 @@ import { SearchBook } from '../entities/SearchBook';
  * TODO(映射差异)：上游 `book.isNotShelf` 过滤；产品 `BookShelfItem` 投影没有该列，
  *   且 `BookShelfItem.type` 是 number（上游 Book.type 是 String）→ 映射按数值直传，等投影补列后校正。
  */
-
-/** 上游 domain/gateway/ExploreBooksGateway（本端暂缺，落地后改为 import） */
-export interface ExploreBooksGateway {
-  exploreBooks(bookSource: BookSource, url: string, page: number, key: string | null): Promise<SearchBook[]>;
-
-  saveSearchBooks(books: SearchBook[]): Promise<void>;
-}
 
 /** 上游 ExploreRepository.kt 内定义的同名接口 */
 export interface ExploreRepository {
@@ -114,10 +112,24 @@ export class ExploreRepositoryImpl implements ExploreRepository, ExploreBooksGat
     return await this.bookSourceDao.getBookSource(sourceUrl);
   }
 
-  /** 上游 override suspend fun exploreBooks(...)：依赖 WebBook（见文件头 TODO） */
+  /** 上游 override suspend fun exploreBooks(bookSource, url, page, key) */
   async exploreBooks(bookSource: BookSource, url: string, page: number,
                      key: string | null): Promise<SearchBook[]> {
-    throw new Error('ExploreRepositoryImpl.exploreBooks: WebBook.exploreBookSuspend 未转写');
+    // 上游 ExploreRepository 里就是 WebBook.exploreBookSuspend(bookSource, url, page, key = key)；
+    // 产品签名多一个 ruleData 形参，发现页不传规则变量，按默认 RuleData() 传入。
+    return await WebBook.exploreBookSuspend(bookSource, url, page, new RuleData(), key, false);
+  }
+
+  /**
+   * 上游 ExploreBooksGateway.copyWithTemporaryVariable：
+   *   `BookSource.copy().also { setTemporaryVariable(args) }`。
+   * 产品 BookSource 还没有 temporaryVariable（实体文件头已登记该缺口），这里**显式失败**而不是原样返回 ——
+   * 静默丢掉 args 会让依赖源自定义变量的模板取值不对，却看不出任何差异。
+   * 可达性：ExploreBooksUseCase.resolveRequest 只在 args 非空时调用；发现页固定传 null，故当前不可达。
+   */
+  copyWithTemporaryVariable(source: BookSource, args: string): BookSource {
+    throw new Error('ExploreRepositoryImpl.copyWithTemporaryVariable: BookSource.temporaryVariable 未移植（args='
+      + args + '）');
   }
 
   /** 上游 override suspend fun saveSearchBooks(books) */

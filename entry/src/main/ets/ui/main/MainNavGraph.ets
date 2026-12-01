@@ -3,6 +3,7 @@ import {
   BookKnowledgeParam,
   BookManageParam,
   CastPageParam,
+  ExploreShowParam,
   ReadAloudParam,
   SearchParam,
   TocParam,
@@ -83,8 +84,10 @@ import { AboutRouteScreen } from './routes/AboutRouteScreen';
 import { AllBookmarkRouteScreen } from './routes/AllBookmarkRouteScreen';
 import { FileManageRouteScreen } from './routes/FileManageRouteScreen';
 import { FeatureUnavailableScreen } from './routes/FeatureUnavailableScreen';
+import { ExploreShowScreen } from './explore/ExploreShowScreen';
 import { AiChatRouteScreen } from '../ai/AiChatRouteScreen';
 import { Book } from '../../data/entities/Book';
+import { SearchBook } from '../../data/entities/SearchBook';
 import { AppModule } from '../../di/AppModule';
 import { Logger } from '../../utils/AppLog';
 
@@ -124,6 +127,10 @@ export struct MainNavGraphContent {
 
   private castPageParam(): CastPageParam {
     return MainNavigator.routeParam(this.routeName) as CastPageParam;
+  }
+
+  private exploreShowParam(): ExploreShowParam {
+    return MainNavigator.routeParam(this.routeName) as ExploreShowParam;
   }
 
   private mangaParam(): MangaReaderParam {
@@ -492,6 +499,24 @@ export struct MainNavGraphContent {
             + '· 给章节加缓存状态（列或独立表）并提供查询口\n'
             + '· 之后本页接列表 + 展开 + 启停 + 删除\n'
             + '这些都属于数据层/服务层，本次写域不含，故明示不可用。'
+        })
+      } else if (this.routeName === ROUTE_EXPLORE_SHOW) {
+        // 上游 MainNavGraph.kt 的 entry<MainRouteExploreShow> → feature/explore/ExploreShowScreen.kt
+        // 点一本书走「详情页」：与上游一致，复用 MainRouteBookInfo（BookInfoParam 带 origin=书源主键）
+        ExploreShowScreen({
+          bookSourceUrl: this.exploreShowParam().bookSourceUrl,
+          onBack: () => {
+            this.back();
+          },
+          onOpenBook: (book: SearchBook) => {
+            const param: BookInfoParam = new BookInfoParam();
+            param.name = book.name;
+            param.author = book.author;
+            param.bookUrl = book.bookUrl;
+            param.origin = book.origin.length > 0 ? book.origin : this.exploreShowParam().bookSourceUrl;
+            param.coverPath = book.coverUrl === null ? '' : book.coverUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+          }
         })
       } else {
         UnimplementedRouteScreen({

@@ -136,18 +136,18 @@
 
 ### 发现（Tab 目的地 `explore`，上游 `ui/main/explore/ExploreScreen.kt`）
 
-端上文件：`ui/main/explore/ExploreRouteScreen.ets`（Tab 页 body）
+端上文件：`ui/main/explore/ExploreRouteScreen.ets`（Tab 页 body）+ `ui/main/explore/ExploreShowScreen.ets`（书单页，路由 `ROUTE_EXPLORE_SHOW`）
 组件映射：`Search`、`List`+`ListItem`+`LazyForEach`、`bindSheet`（来源详情）、`LoadingProgress`。
 
 | # | 上游区块 | 端上实现 | 数据来源 / 状态 |
 | --- | --- | --- | --- |
 | 1 | `ExploreSourceHeader` 来源列表 | 已启用书源列表（名称/分组/有无发现规则/是否启用发现） | `AppModule.bookSources.getAllEnabled()` —— **实时真数据** |
-| 2 | 来源展开（explore kinds） | `bindSheet` 显示该源 `exploreUrl` 规则原文 | 配置**真数据**；kinds 请求与解析**不可用** |
-| 3 | 点来源进入 `ExploreShow` | 明示不可用（对话框说明缺哪条链路） | `model/analyzeRule` 无 explore 能力、无 `MainRouteExploreShow` 实现（grep 0 命中） |
+| 2 | 来源展开（explore kinds） | `bindSheet` 只用于「无规则 / 发现已关闭」的来源，显示 `exploreUrl` 规则原文；有规则且开启的来源点按直接进书单 | 配置**真数据**；分类由 `BookSource.exploreKinds()` 本地解析，只渲染 `type=url` 分类（text/button/toggle/select 需要 JS，不渲染） |
+| 3 | 点来源进入 `ExploreShow` | **实现**：`ROUTE_EXPLORE_SHOW` → `ExploreShowScreen`（`List`+`ListItem`+`LazyForEach`+`Refresh`，分类横向 `Scroll`，点书进 `ROUTE_BOOK_INFO`） | `ExploreBooksUseCase` → `ExploreRepositoryImpl.exploreBooks` → `WebBook` → `AnalyzeUrl`（`{{page}}/``{{key}}`）→ `BookList` 真实抓取，命中落 `searchBooks` |
 | 4 | 来源快捷操作（置顶/编辑/搜索/登录） | 只给「书源管理」真实入口（`ROUTE_BOOK_SOURCE_MANAGE`） | 置顶/登录未做（需书源仓储与登录页） |
 | 5 | 来源搜索 | `Search` 按名称/分组过滤 | **实现** |
 | 6 | 空态 `explore_empty` | 「还没有启用任何书源」+「去书源管理」按钮 | **实现**（真数据为空时给入口） |
 
-计数：6 条 —— 实现 3（#1/#5/#6）、部分 1（#2 只读配置）、明示不可用 2（#3、#4 的其余动作）；空态 2 处（无启用书源 / 无匹配）。
+计数：6 条 —— 实现 4（#1/#3/#5/#6）、部分 2（#2 分类只支持 `type=url`、#4 置顶/登录未做）；空态 2 处（无启用书源 / 无匹配）+ 书单页空态 3 处（取书单失败 / 分类无书 / 无可用规则）。
 
 > 口径提醒：首页 #2 与上游统计卡**不是同一指标**，卡片与本文都标注「书架口径」；后续接入阅读记录统计时应换成上游口径并同步改这里，不要两套口径并存。
