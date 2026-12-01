@@ -101,7 +101,7 @@
 | `ui/config/themeConfig/ThemeConfigScreen.kt` (1541) | `themeConfig/ThemeConfigScreen.ets` | **卡①（界面组）已落**：深色模式/composeEngine/navigationAnimation/predictiveBack/readerSharedElement/fontScale/showStatusBar/swipeAnimation/tabletInterface/multiPane 共 10 项；主题色板与其余组待后续卡，见 §5 |
 | `ui/config/themeConfig/*Sheet.kt` (6 文件 1109) | — | 未移植（背景图/标签色/图标/导航栏/上下栏） |
 | `ui/config/themeManage/ThemeManageScreen.kt` (331) + `EditThemeSheet` (403) | — | 未移植 |
-| `ui/config/customTheme/CustomThemeScreen.kt` (282) | — | 未移植 |
+| `ui/config/customTheme/CustomThemeScreen.kt` (282) | `customTheme/CustomThemeScreen.ets` | **已移植，入口已隐藏（2026-12-01）**：槽位颜色不参与渲染（UI 取系统色板），主题页入口 / 搜索索引 / 未移植占位表三处均已移除；页面文件与 `ThemeSettings` 槽位字段保留，理由见 §5 ⑥ |
 | `ui/config/backupConfig/BackupConfigScreen.kt` (578) + `BackupRestoreOptionSheets` (70) | `backupConfig/BackupConfigScreen.ets` | **卡②（WebDav 设置段）已落**：5 个输入 + 测试连接(TODO) + 4 个开关/下拉 共 10 项；「备份与恢复」组等 W4 的 service/backup 与 SAF，见 §5 |
 | `ui/config/coverConfig/CoverConfigScreen.kt` (573) | `coverConfig/CoverConfigScreen.ets` | **卡⑤ 已落**：18 项全对齐（无标题组 8 项 / 封面信息方向 / 网络书籍角标 4 选 / 白天 4 项 / 夜间 4 项）；颜色 4 项只读展示当前值（取色器未移植），封面规则与默认封面（相册）两行留占位 |
 | `CoverAlbumManageScreen` (449) + `CoverAlbumSelectSheet` (164) + `CoverRuleConfigSheet` (83) | — | 未移植（相册数据层与规则引擎未接，本页对应行点击如实提示） |
@@ -185,7 +185,11 @@ swipeAnimation / tabletInterface / multiPane，另纳入同组的深色模式）
 ③ 容器与卡片外观（containerOpacity / cornerRadius / border / 背景图 / 标签色）→ 未做，依赖主题包；
 ④ 顶栏底栏（TopBottomBarSettingsSheet 203 行）→ 未做；
 ⑤ 主题管理 + 编辑主题（ThemeManageScreen 331 + EditThemeSheet 403）→ 未做；
-⑥ 自定义颜色（CustomThemeScreen 282）→ 未做；
+⑥ 自定义颜色（CustomThemeScreen 282）→ **已移植并已隐藏入口**（2026-12-01，Lead 裁决 1 延伸）：
+   页面文件 `ui/config/customTheme/CustomThemeScreen.ets` 与 `ThemeSettings` 的 12 个槽位字段保留（数据面），
+   但「外观 › 主题」里 `appTheme == "12"` 才出现的入口、设置搜索索引里的同名页与条目、未移植占位表里的同名页均已移除。
+   原因：槽位颜色**不参与渲染**（UI 颜色全部取系统色板 `$r('sys.color.*')`），属
+   `docs/known-deviations.md`「UI 配色走系统色板」C 类替身的一部分，与上游 14 套预设色板同因——留入口就是假设置；
 另：文字动画（TextAnimationSettings，`textAnimationLevel`）与「首页与导航」（MainNavigationSettingsSheet 193）也还没搬。
 
 ### Backup（578 行 + VM 414 行 + Sheets 70 行）—— WebDav 设置段已完成，余下等 W4

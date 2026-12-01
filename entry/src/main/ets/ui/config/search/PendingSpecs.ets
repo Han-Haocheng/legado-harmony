@@ -59,10 +59,6 @@ export const PENDING_BUCKETS: SettingPageBucket[] = [
         new SettingSpec('prompt.ai_prompt_restore_all', '全部恢复默认', '', '将所有提示词重置为默认值'),
     ]),
   new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '自定义颜色', 'ui/config/customTheme/CustomThemeScreen.kt', false),
-    [
-    ]),
-  new SettingPageBucket(
     new SettingPageInfo(ConfigRoutes.PENDING, '主题管理', 'ui/config/themeManage/ThemeManageScreen.kt', false),
     [
 

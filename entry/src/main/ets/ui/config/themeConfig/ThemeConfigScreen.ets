@@ -1,10 +1,8 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
+import { DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
-import { ConfigNav, ConfigRoutes } from '../ConfigNav';
-import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
 import { MainNavigator } from '../../main/MainNavigator';
 
 /**
@@ -39,21 +37,21 @@ import { MainNavigator } from '../../main/MainNavigator';
  *
  * 与上游的差异（ArkUI 适配，不是行为改进）：
  *   1) 深色模式：上游 ThemeModeSelector 是三段选择器，这里用下拉（同一个 theme_mode_v 值表、同一个落库键）。
- *   2) 2026-12-01 隐藏三个入口（Lead 裁决 1）：主题模式（appTheme，14 套预设色板）/
- *      主题风格（composeEngine）/ 纯黑深色模式（isPureBlack）。改完后 UI 颜色全部来自
- *      ui/theme/HosTokens 的 $r('sys.color.*')，这三项在 UI 侧**零消费者**，留着就是「点了没反应」的假设置。
- *      数据面保留：三个存盘键、ThemeSettings.appTheme/isPureBlack、ui/theme/ColorScheme*（上游 M3 47 角色 + 12 套预设）
- *      一律未动；偏差登记见 docs/known-deviations.md 的「UI 配色走系统色板」C 类条目。
+ *   2) 2026-12-01 隐藏四个入口（Lead 裁决 1，含同原则延伸）：主题模式（appTheme，14 套预设色板）/
+ *      主题风格（composeEngine）/ 纯黑深色模式（isPureBlack）/ 自定义颜色（appTheme == "12" 时的入口）。
+ *      改完后 UI 颜色全部来自 ui/theme/HosTokens 的 $r('sys.color.*')，这四项在 UI 侧**零消费者**，
+ *      留着就是「点了没反应」的假设置。数据面保留：存盘键、ThemeSettings.appTheme/isPureBlack 与 12 个槽位字段、
+ *      ui/theme/ColorScheme*（上游 M3 47 角色 + 12 套预设）、customTheme/CustomThemeScreen.ets 页面文件
+ *      一律未动（该文件仍被 ConfigHost 的 CUSTOM_THEME 分支引用，按可达图不删）；
+ *      偏差登记见 docs/known-deviations.md 的「UI 配色走系统色板」C 类条目。
  */
 @Component
 export struct ThemeConfigScreen {
   onBack: () => void = () => {};
   @State private appShell: AppShellSettings = SettingsGateways.appShell.currentSettings;
-  @State private themeSettings: ThemeSettings = SettingsGateways.theme.currentSettings;
 
   private reload(): void {
     this.appShell = SettingsGateways.appShell.currentSettings;
-    this.themeSettings = SettingsGateways.theme.currentSettings;
   }
 
   private save(transform: (settings: AppShellSettings) => AppShellSettings): void {
@@ -165,15 +163,11 @@ export struct ThemeConfigScreen {
           }
         })
 
-        // 上游：仅 appTheme == "12"（自定义）时出现，跳「自定义颜色」页
-        if (this.themeSettings.appTheme === '12') {
-          ClickableSettingItem({
-            title: '自定义颜色',
-            onClickAction: () => {
-              ConfigNav.push(ConfigRoutes.CUSTOM_THEME);
-            }
-          })
-        }      }
+        // 2026-12-01（Lead 裁决 1 延伸）：上游「自定义颜色」入口（仅 appTheme == "12" 时出现）一并隐藏。
+        // 它保存的 12 个槽位颜色在本端**不参与渲染**（UI 颜色全部取系统色板 $r('sys.color.*')），
+        // 属同一类假设置。页面文件 CustomThemeScreen.ets 与 ThemeSettings 的槽位字段保留（数据面），
+        // 口径见 ui/config/PORTING.md 与 docs/known-deviations.md。
+      }
 
       SettingsGroup({ title: '主界面' }) {
         SwitchSettingItem({
@@ -232,7 +226,6 @@ export struct ThemeConfigScreen {
 /** 本页设置项清单（搜索索引的唯一来源：新增/删除设置项必须同步这里，否则搜不到） */
 export const THEME_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('theme.theme_mode', '深色模式', '主题模式', ''),
-  new SettingSpec('theme.custom_theme_colors', '自定义颜色', '主题', '仅在「主题模式」选到「自定义」时可用'),
   new SettingSpec('theme.navigation_animation', '导航动画', '', ''),
   new SettingSpec('theme.predictive_back', '预见性返回手势', '', '启用系统预见性返回手势'),
   new SettingSpec('theme.reader_shared_element', '阅读界面共享元素动画', '', '进入阅读界面时从封面展开，关闭后使用渐变过渡'),

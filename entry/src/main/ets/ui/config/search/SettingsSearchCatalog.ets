@@ -11,7 +11,6 @@ import { LAB_SETTING_SPECS } from '../labConfig/LabConfigScreen';
 import { MANGA_SETTING_SPECS } from '../mangaConfig/MangaConfigScreen';
 import { COVER_SETTING_SPECS } from '../coverConfig/CoverConfigScreen';
 import { BUBBLE_SETTING_SPECS } from '../bubbleConfig/BubbleConfigScreen';
-import { CUSTOM_SETTING_SPECS } from '../customTheme/CustomThemeScreen';
 
 /**
  * 设置搜索索引的聚合点。
@@ -67,10 +66,6 @@ export class SettingsSearchCatalog {
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.BUBBLE, '段评气泡', 'ui/config/bubble/BubbleConfigScreen.kt', true),
         BUBBLE_SETTING_SPECS),
-      new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.CUSTOM_THEME, '自定义颜色',
-          'ui/config/customTheme/CustomThemeScreen.kt', true),
-        CUSTOM_SETTING_SPECS),
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.LAB, '实验室', 'ui/config/labConfig/LabConfigScreen.kt', true),
         LAB_SETTING_SPECS)
