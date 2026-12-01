@@ -2,6 +2,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookShelfItem } from '../../../data/entities/BookShelfItem';
+import { TagGroupRule } from '../../../data/entities/TagGroupRule';
 import { AppDatabase } from '../../../data/AppDatabase';
 import { BookshelfQuery } from '../../../data/repository/BookshelfQuery';
 import { Logger } from '../../../utils/AppLog';
@@ -369,21 +370,78 @@ export class BookshelfViewModel {
     }
   }
 
+  /** 标签分组规则列表（上游 ui/tagGroupRule/TagGroupRuleViewModel 的 flowAll；本端一次性快照） */
+  async tagGroupRules(): Promise<TagGroupRule[]> {
+    try {
+      return await AppModule.tagGroupRuleRepository.getAll();
+    } catch (err) {
+      Logger.error('tagGroupRules failed: ' + (err as Error).message);
+      return [];
+    }
+  }
+
+  /**
+   * 新增一条标签分组规则。成功返回 null，失败返回给用户看的原因（前端面文案，不是上游契约）。
+   * 上游 Profile 侧的规则编辑走 TagGroupRuleEditSheet + 表单校验；本端最小编辑面只校验「非空 + 正则可编译」。
+   */
+  async addTagGroupRule(pattern: string, groupName: string): Promise<string | null> {
+    const trimmedPattern: string = pattern.trim();
+    const trimmedGroupName: string = groupName.trim();
+    if (trimmedPattern.length === 0 || trimmedGroupName.length === 0) {
+      return '正则和分组名都不能为空';
+    }
+    try {
+      new RegExp(trimmedPattern);
+    } catch (err) {
+      return '正则不合法：' + (err as Error).message;
+    }
+    try {
+      const rule: TagGroupRule = new TagGroupRule();
+      rule.pattern = trimmedPattern;
+      rule.groupName = trimmedGroupName;
+      // 追加到末尾：dao.maxOrder 是 COALESCE(MAX(order), -1)，+1 得到 0,1,2… 的稳定顺序（表按 order 升序读）
+      rule.order = (await AppModule.tagGroupRuleRepository.getMaxOrder()) + 1;
+      await AppModule.tagGroupRuleRepository.insert([rule]);
+      return null;
+    } catch (err) {
+      Logger.error('addTagGroupRule failed: ' + (err as Error).message);
+      return '添加规则失败';
+    }
+  }
+
+  /** 删除一条标签分组规则 */
+  async deleteTagGroupRule(rule: TagGroupRule): Promise<void> {
+    try {
+      await AppModule.tagGroupRuleRepository.delete([rule]);
+    } catch (err) {
+      Logger.error('deleteTagGroupRule failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('删除规则失败'));
+    }
+  }
+
   /**
    * 应用标签分组规则（上游 ui/tagGroupRule/TagGroupRuleViewModel.syncGroups:228-237：
    * bookRepository.getAll + repository.getAll + applyTagGroupRules，成功提示「分组同步完成」）。
    * 上游 2 参 applyTagGroupRules 自己开事务（appDb.runInTransaction）；本端事务入口在数据层，这里包一层。
+   * 规则为空时不再静默成功：明确提示「没有规则可应用」并返回 false（界面上的按钮同时置灰）。
    */
-  async applyTagGroupRules(): Promise<void> {
+  async applyTagGroupRules(): Promise<boolean> {
     try {
+      const rules: TagGroupRule[] = await AppModule.tagGroupRuleRepository.getAll();
+      if (rules.length === 0) {
+        this.onEffect(BookshelfEffect.toast('没有标签分组规则可应用，先添加规则'));
+        return false;
+      }
       await AppDatabase.withTransaction(async (): Promise<void> => {
         await AppModule.tagGroupRuleApplier.applyInCurrentTransaction();
       });
       await this.load();
       this.onEffect(BookshelfEffect.toast('分组同步完成'));
+      return true;
     } catch (err) {
       Logger.error('applyTagGroupRules failed: ' + (err as Error).message);
       this.onEffect(BookshelfEffect.toast('应用标签分组规则失败'));
+      return false;
     }
   }
 

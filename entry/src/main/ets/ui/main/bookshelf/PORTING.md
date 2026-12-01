@@ -174,7 +174,10 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 ### 6.7 未完成（本批不做）
 
 - 下拉刷新只重读本地库，未接上游 `RefreshBooks`（更新目录/更新书籍）。
-- 封面预取、AI 自动分组、私密解锁仍未移植（私密图标按上游门控，`privateEnabled` 恒 false → 不显示）。
+- 封面预取、**AI 自动分组**、私密解锁仍未移植（私密图标按上游门控，`privateEnabled` 恒 false → 不显示）。
+  AI 自动分组本轮裁定**不接**：端上连 AI 配置面都没有（`ConfigHost.ets:110` 落占位、`ConfigNav.ets:86` implemented=false、
+  `AiChatPorts.ets:44 AiProfilePort` 只有接口、`AiProfileRepository` 无构造点），`resolvePreset()` 必然空 → 接上去是「点了必失败」的入口。
+  **离线替代（标签分组规则）已落地**，见 §6.9。
 - 编辑态「下载」入口在，但 `DOWNLOAD_BOOKS` 意图未在 ViewModel 承接（点了是「该功能尚未移植」toast）。
 - 网格书卡的「未读角标 / 更新圆点 / 左下类型标签」（上游 `BookItem.kt:806-808`）未做。
 - 分组样式 3 档（标签 / 隐藏标签 / 文件夹）未做，恒为「标签」。
@@ -228,3 +231,21 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - UI 侧只负责显示：网格卡 = 书名（2 行居中，主信息）+ 最近章节（1 行，次要信息），
   章节行**不是**唯一信息，符合「别让它成为唯一信息」的要求。
 - 章名本身是 `第N章(N)` 是 TXT 分章规则没取到真实标题（数据层），本卡不改。
+
+### 6.9 离线标签分组（2026-12-01 第三轮；替代 AI 自动分组）
+
+- **上游链路**：`help/book/BookExtensions.kt:431/445 applyTagGroupRules`（纯本地正则 + 分组位或，无网络无 AI）
+  + `data/repository/TagGroupRuleApplier.kt:6-15`；UI 入口在上游 `GroupManageSheet.kt:172-183`（`tag_group_sync`）。
+- **本端功能点**（逐条对上游，入口都挂在现有 `SHEET_GROUP`，不新造 group-manage 覆盖层）：
+  1. 「应用标签分组规则」——规则正则命中书的显示标签（`kind` + `customTag` 切分去重）→ `books.group_id |= 分组 id`，**只加不减**；
+     规则表为空时按钮置灰并给说明（不静默成功）。
+  2. 「管理标签规则」→ 独立 sheet：`List`+`ListItem` 列出规则、两个 `TextInput`+`Button` 新增、行内删除。
+     这是**精简版**（上游是 `ui/tagGroupRule/` 整页：还有拖拽排序、导入导出、搜索、正则试匹配），本轮不做。
+- **实现位置**：`BookshelfScreen.ets:62`（SHEET_RULES）、`:463-492`（open/load/add/delete）、`:1082-1121`（应用 + 入口）、
+  `:1164-1252`（rulesSheet）、`:1262`（dispatch）；ViewModel `:374-449`；引擎 `help/book/BookExtensions.ets:168-278`。
+- **可断言**（sqlite3 -readonly）：规则 `select id,pattern,groupName,"order" from tag_group_rules;`；
+  归组 `select book_url,kind,custom_tag,group_id from books`（命中 = 旧值|组 id，未命中不变）；幂等重跑不变。
+- **已知限制**：分组 id 必须是 2 的幂（位掩码），本轮同时修了 `BookGroupDaoImpl.insert` 漏写 `group_id` 的缺陷；
+  但**旧库里已存在的非 2 的幂 id**（修复前建的第 3+ 个分组）不会自动迁移，检测：
+  `select group_id from book_groups where group_id > 0 and (group_id & (group_id-1)) != 0;`。
+

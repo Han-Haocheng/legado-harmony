@@ -27,22 +27,33 @@ export class BookGroupDaoImpl implements BookGroupDao {
     return list;
   }
 
+  /**
+   * 上游 data/dao/BookGroupDao.kt（pin 2e2c63c）：
+   *   @Insert(onConflict = OnConflictStrategy.REPLACE) fun insert(vararg bookGroup: BookGroup)
+   * 主键是 BookGroup.kt 的 `@PrimaryKey val groupId: Long = 0b1`——由调用方给定，Room 把
+   * group_id 列**原样写进 INSERT**（不是让自增列发号）。
+   *
+   * 本端旧实现漏了这一列（只写 group_name/cover/... 七列），表上的 AUTOINCREMENT 于是发 1,2,3…
+   * 的连号，把调用方（BookGroupMutationRepository.addGroup:43、BookshelfAutoGroupRepository:162、
+   * applyTagGroupRules、备份恢复）算好的 getUnusedId() **2 的幂**吞掉：第 3 个分组的 id 会变成 3，
+   * 而分组过滤是位运算 `books.group_id & 分组 id`，3 = 1|2 → 该书会同时出现在组 1、组 2。
+   * 这里按上游语义显式写列；也不再回读 `ORDER BY group_id DESC LIMIT 1`（那正是旧错源）。
+   *
+   * 取值规则：调用方给了正 id 就用它（与本文件 insertAll:102 的写法一致）；
+   * 没给（实体默认 0，仅有「新建分组」这样的旧调用点）才现取一个空闲位 getUnusedId()。
+   * onConflict REPLACE 同样对齐上游，避免备份恢复遇到同 id 行时直接 UNIQUE 冲突。
+   */
   async insert(group: BookGroup): Promise<number> {
-    await this.store.executeSql(
-      'INSERT INTO book_groups(group_name, cover, sort_order, enable_refresh, show, book_sort, is_private) ' +
-      'VALUES(?,?,?,?,?,?,?)',
-      [group.groupName, group.cover === null ? '' : group.cover, group.order,
-        group.enableRefresh ? 1 : 0, group.show ? 1 : 0, group.bookSort, group.isPrivate ? 1 : 0]);
-    const rs: relationalStore.ResultSet =
-      await this.store.querySql('SELECT group_id FROM book_groups ORDER BY group_id DESC LIMIT 1');
-    try {
-      if (rs.goToNextRow()) {
-        return rs.getLong(rs.getColumnIndex('group_id'));
-      }
-      return 0;
-    } finally {
-      rs.close();
+    let groupId: number = group.groupId;
+    if (groupId <= 0) {
+      groupId = await this.getUnusedId();
     }
+    await this.store.executeSql(
+      'INSERT OR REPLACE INTO book_groups(group_id, group_name, cover, sort_order, enable_refresh, show, book_sort, is_private) ' +
+      'VALUES(?,?,?,?,?,?,?,?)',
+      [groupId, group.groupName, group.cover === null ? '' : group.cover, group.order,
+        group.enableRefresh ? 1 : 0, group.show ? 1 : 0, group.bookSort, group.isPrivate ? 1 : 0]);
+    return groupId;
   }
 
   async update(group: BookGroup): Promise<void> {

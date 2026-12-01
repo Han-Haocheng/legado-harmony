@@ -3,6 +3,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { AppTabRow } from '../../widget/components/AppTabRow';
+import { TagGroupRule } from '../../../data/entities/TagGroupRule';
 import { BookshelfGridItem, BookshelfListItem } from './BookItem';
 import { BookUiItem, BookshelfGroupUi } from './BookshelfModels';
 import {
@@ -57,6 +58,8 @@ const SHEET_NONE: number = 0;
 const SHEET_SORT: number = 1;
 const SHEET_GROUP: number = 2;
 const SHEET_MOVE: number = 3;
+/** 标签分组规则编辑面（本端最小实现；上游是独立的 ui/tagGroupRule/ 页） */
+const SHEET_RULES: number = 4;
 
 /** 编辑态批量操作（顶栏图标分派用；不把回调塞进 @Builder 参数） */
 const EDIT_SELECT_ALL: number = 0;
@@ -100,6 +103,10 @@ export struct BookshelfScreen {
   @State refreshing: boolean = false;
   @State sheetMode: number = SHEET_NONE;
   @State groupDraft: string = '';
+  /** 标签分组规则（本端最小编辑面：规则列表 + 两个输入框） */
+  @State rules: TagGroupRule[] = [];
+  @State ruleDraftPattern: string = '';
+  @State ruleDraftGroupName: string = '';
   @State moveTargetUrls: string[] = [];
   /** 网格列数（按宽度断点：<400 → 3，<600 → 4，否则 5） */
   @State columnCount: number = 3;
@@ -451,6 +458,39 @@ export struct BookshelfScreen {
     this.dispatch(BookshelfIntent.of(BookshelfIntentKind.IMPORT_LOCAL_BOOKS));
   }
 
+  // ------------------------------------------------------------ 标签分组规则（最小编辑面）
+  /** 打开「新建分组」sheet 前先取规则数：「应用标签分组规则」按规则数置灰，不让空规则静默成功 */
+  private async openGroupSheet(): Promise<void> {
+    await this.reloadRules();
+    this.sheetMode = SHEET_GROUP;
+  }
+
+  private async openRulesSheet(): Promise<void> {
+    await this.reloadRules();
+    this.sheetMode = SHEET_RULES;
+  }
+
+  private async reloadRules(): Promise<void> {
+    this.rules = await this.viewModel.tagGroupRules();
+  }
+
+  private async addRule(): Promise<void> {
+    const reason: string | null =
+      await this.viewModel.addTagGroupRule(this.ruleDraftPattern, this.ruleDraftGroupName);
+    if (reason !== null) {
+      this.getUIContext().getPromptAction().showToast({ message: reason, duration: 2000 });
+      return;
+    }
+    this.ruleDraftPattern = '';
+    this.ruleDraftGroupName = '';
+    await this.reloadRules();
+  }
+
+  private async deleteRule(rule: TagGroupRule): Promise<void> {
+    await this.viewModel.deleteTagGroupRule(rule);
+    await this.reloadRules();
+  }
+
   private createGroup(): void {
     const name: string = this.groupDraft.trim();
     if (name.length === 0) {
@@ -619,7 +659,7 @@ export struct BookshelfScreen {
           {
             value: '新建分组',
             action: () => {
-              this.sheetMode = SHEET_GROUP;
+              this.openGroupSheet();
             }
           },
           {
@@ -1039,9 +1079,11 @@ export struct BookshelfScreen {
       // 上游挂在分组管理 sheet 的「+」菜单里（GroupManageSheet.kt:172-183 的 tag_group_sync 项），
       // 本端复用现有的新建分组 sheet，不新造 group-manage 覆盖层。
       // 文案差异：上游 string tag_group_sync 是「同步标签分组」，这里按派工要求写「应用标签分组规则」。
-      Button({ type: ButtonType.Normal, stateEffect: true }) {
+      Button({ type: ButtonType.Normal, stateEffect: this.rules.length > 0 }) {
         Row() {
           AppText({ text: '应用标签分组规则', style: AppTextStyle.BODY_MEDIUM })
+          Blank()
+          AppText({ text: this.rules.length.toString() + ' 条规则', style: AppTextStyle.LABEL_SMALL })
         }
         .width('100%')
         .padding({ top: 12, bottom: 12 })
@@ -1049,10 +1091,33 @@ export struct BookshelfScreen {
       .width('100%')
       .padding(0)
       .backgroundColor(Color.Transparent)
+      .enabled(this.rules.length > 0)
+      .opacity(this.rules.length > 0 ? 1 : 0.4)
       .accessibilityText('应用标签分组规则')
       .onClick(() => {
-        this.sheetMode = SHEET_NONE;
         this.viewModel.applyTagGroupRules();
+        this.sheetMode = SHEET_NONE;
+      })
+      if (this.rules.length === 0) {
+        AppText({
+          text: '没有标签规则可应用——规则为空时点它不会改动任何分组。先「管理标签规则」加一条。',
+          style: AppTextStyle.BODY_SMALL
+        })
+      }
+      // 最小规则编辑面入口（上游是独立的 ui/tagGroupRule/ 页；这里只做：列表 / 新增 / 删除）
+      Button({ type: ButtonType.Normal, stateEffect: true }) {
+        Row() {
+          AppText({ text: '管理标签规则', style: AppTextStyle.BODY_MEDIUM })
+        }
+        .width('100%')
+        .padding({ top: 12, bottom: 12 })
+      }
+      .width('100%')
+      .padding(0)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('管理标签规则')
+      .onClick(() => {
+        this.openRulesSheet();
       })
     }
     .width('100%')
@@ -1090,6 +1155,102 @@ export struct BookshelfScreen {
     .alignItems(HorizontalAlign.Start)
   }
 
+  /**
+   * 标签分组规则编辑面（最小实现；上游是 ui/tagGroupRule/ 的整页 + 编辑 sheet）。
+   * 只做三件事：列出规则（List/ListItem）、新增（两个 TextInput + Button）、删除。
+   * 规则语义见 help/book/BookExtensions.ets 的 applyTagGroupRules：正则命中书的标签 → 加进同名分组，只加不减。
+   */
+  @Builder
+  rulesSheet() {
+    Column({ space: 10 }) {
+      AppText({ text: '标签分组规则', style: AppTextStyle.TITLE_SMALL })
+      AppText({
+        text: '用正则匹配书的标签（书源标签 kind、或自定义标签），命中就加进同名分组；只加不减，手工分组保留。',
+        style: AppTextStyle.BODY_SMALL
+      })
+      Row({ space: 8 }) {
+        TextInput({ placeholder: '标签正则，如 科幻|玄幻', text: this.ruleDraftPattern })
+          .layoutWeight(1)
+          .constraintSize({ minHeight: 44 })
+          .onChange((value: string) => {
+            this.ruleDraftPattern = value;
+          })
+        TextInput({ placeholder: '分组名', text: this.ruleDraftGroupName })
+          .layoutWeight(1)
+          .constraintSize({ minHeight: 44 })
+          .onChange((value: string) => {
+            this.ruleDraftGroupName = value;
+          })
+      }
+      .width('100%')
+
+      Button('添加规则')
+        .width('100%')
+        .height(44)
+        .backgroundColor(this.colors().accent)
+        .enabled(this.ruleDraftPattern.trim().length > 0 && this.ruleDraftGroupName.trim().length > 0)
+        .onClick(() => {
+          this.addRule();
+        })
+
+      if (this.rules.length === 0) {
+        AppText({ text: '还没有规则。没有规则时「应用标签分组规则」不会改动任何分组。', style: AppTextStyle.BODY_SMALL })
+      } else {
+        List({ space: 2 }) {
+          ForEach(this.rules, (rule: TagGroupRule) => {
+            ListItem() {
+              Row({ space: 8 }) {
+                Column({ space: 2 }) {
+                  AppText({ text: rule.pattern, style: AppTextStyle.BODY_MEDIUM })
+                  AppText({ text: '→ ' + rule.groupName, style: AppTextStyle.LABEL_MEDIUM })
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+
+                Button('删除')
+                  .height(36)
+                  .backgroundColor(this.colors().surfaceLow)
+                  .fontColor(this.colors().text)
+                  .accessibilityText('删除规则 ' + rule.pattern)
+                  .onClick(() => {
+                    this.deleteRule(rule);
+                  })
+              }
+              .width('100%')
+              .padding({ top: 6, bottom: 6 })
+            }
+          }, (rule: TagGroupRule) => 'tag_rule_' + rule.id.toString())
+        }
+        .width('100%')
+        .height(Math.min(56 * this.rules.length, 220))
+      }
+
+      Row({ space: 12 }) {
+        Button('应用标签分组规则')
+          .layoutWeight(1)
+          .height(44)
+          .backgroundColor(this.colors().accent)
+          .enabled(this.rules.length > 0)
+          .onClick(() => {
+            this.viewModel.applyTagGroupRules();
+            this.sheetMode = SHEET_NONE;
+          })
+        Button('关闭')
+          .layoutWeight(1)
+          .height(44)
+          .backgroundColor(this.colors().surfaceLow)
+          .fontColor(this.colors().text)
+          .onClick(() => {
+            this.sheetMode = SHEET_NONE;
+          })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
   @Builder
   sheetContent() {
     if (this.sheetMode === SHEET_SORT) {
@@ -1098,6 +1259,8 @@ export struct BookshelfScreen {
       this.groupSheet()
     } else if (this.sheetMode === SHEET_MOVE) {
       this.moveSheet()
+    } else if (this.sheetMode === SHEET_RULES) {
+      this.rulesSheet()
     }
   }
 

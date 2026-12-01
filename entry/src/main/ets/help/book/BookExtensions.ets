@@ -228,9 +228,8 @@ export async function applyTagGroupRules(books: Book[], rules: TagGroupRule[],
       } else {
         // 上游：val newId = getUnusedId(); groupDao.insert(BookGroup(groupId = newId, groupName = ...))
         //      —— Room 的 @PrimaryKey 会把指定 id 写进库。
-        // 本端 BookGroupDaoImpl.insert 不写 group_id 列（data/BookGroupDaoImpl.ets:30-46，建表是 AUTOINCREMENT），
-        // 所以「库里的真实 id」只能取 insert 的返回值；用它当位，否则位掩码会指向一条不存在的分组。
-        // ⚠ 该返回值不保证是 2 的幂（第 3 个分组会是 3），根因在 DAO 不在本函数，见交付报告的「跨域异议」。
+        // 本端 BookGroupDaoImpl.insert 也已按上游语义显式写 group_id（见该文件 insert 的注释），
+        // 正常情况返回的就是这里算出的空闲位；仍以返回值为准，能挡住「调用方与 DAO 语义再次分叉」的回归。
         const newId: number = await groupDao.getUnusedId();
         const created: BookGroup = new BookGroup();
         created.groupId = newId;
