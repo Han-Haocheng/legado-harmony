@@ -83,10 +83,17 @@ jobs:
             if [ "$ready" = "1" ]; then
               if [ "$mergeable" = "true" ] || [ "$mergeable" = "MERGEABLE" ]; then
                 echo "全部 check 通过，合并"
-                if ! out=$(gh pr merge "$PR" --repo "$REPO" --merge 2>&1); then
-                  echo "::error::合并失败：$out"; exit 1
-                fi
-                echo "$out"; exit 0
+                # GitHub 偶发 GraphQL 瞬时报错（实测见过 "Something went wrong while executing your query"），重试三次
+                merged=0
+                for m in 1 2 3; do
+                  if out=$(gh pr merge "$PR" --repo "$REPO" --merge 2>&1); then
+                    echo "$out"; merged=1; break
+                  fi
+                  echo "第 $m 次合并失败：$out"
+                  sleep 10
+                done
+                if [ "$merged" = "0" ]; then echo "::error::合并三次均失败，不静默"; exit 1; fi
+                exit 0
               fi
               echo "check 已全绿但当前不可合并（mergeable=$mergeable），继续等"
             fi
