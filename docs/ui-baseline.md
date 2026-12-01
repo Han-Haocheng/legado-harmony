@@ -136,6 +136,18 @@ SymbolGlyph($r('sys.symbol.ellipsis')).fontSize(24).fontColor([$r('sys.color.fon
 - **必须同时给** `.accessibilityText(...)`：读屏用户需要读得出这一行是什么。
 - **判据（可复算）**：TAB 走查时该行的 `focused=true` 能出现；否则记「不可达」，不许用坐标点击冒充通过。
 - 反面证据留档：`docs/facts/device-shelf-check.md` §2（修复前 9 行全不可达的 15 步原始记录）。
+- **本轮实例（可核对行号）**：书架排序面板 = `BookshelfScreen.ets` `sortSheet()` `:929` 内 `ForEach(SHELF_SORT_OPTIONS)`（`:932`）**一行一个** `Button({ type: ButtonType.Normal, stateEffect: false })`（`:933`），升序 `:955`、降序 `:976`；底栏每个 tab 同构（`AppBottomBar.ets:77` 整项 Button，`SymbolGlyph` `:79`、文案 `:84`、`accessibilityText` `:104`）。设备读数：T1–T9 逐行命中 9/9（`device-shelf-check.md` §6），修复前 TAB×14 只在本容器与一个 Button 间循环。
+
+## 5.6 颜色与尺寸只走 HosTokens（2026-12-01 定）
+
+- **唯一真源**：`entry/src/main/ets/ui/theme/HosTokens.ets`。页面、组件、新页面只从这里取颜色 / 字号 / 圆角 / 间距；**不在页面里写 `$r('sys.*')` 字面量**（语义名集中一处，改名只动令牌层）。
+  - 契约与归属裁定（三套令牌谁读谁不读、新增颜色的唯一路径、例外登记表、门禁接入理由）见 **`docs/ui-token-contract.md`**；本轮起点与终点数字见 `docs/facts/ui-unification.md`。
+  - `ColorScheme`（M3 47 角色 + 12 预设）是**数据面**，页面不得 import；`WidgetTheme` 是**适配层**，既有 36 个调用点可用、**不许新增**。
+  - 取值必须系统资源（`sys.color.*` / `sys.float.*`）；系统确实没有的登记到契约 §4 例外表（现有 4 条：`theme/**`、漫画半透明白、EYE 眼保护 8 色、详情页封面调色板）。
+- **颜色不许写 hex**：`ui/` 下除 `ui/theme/**` 与契约 §4 登记文件外，`'#RRGGBB'`、`'#AARRGGBB'`、`Color.White` 一律违规；透明写 `HosColors.transparent`，遮罩写 `HosColors.mask*`。
+- **改 `ui/**` 的提交前跑一次**：`node scripts/check-ui-tokens.mjs`。判据 `current[file][metric] <= baseline`（只降不升，新文件按 0 算），机读加 `--json`，收紧基线用 `--write-baseline`（变大即 exit 1，需 `--allow-increase` 并在提交信息写明理由）。
+  - 基线 `scripts/ui-tokens-baseline.json`；**不进合并门禁**（`harmony-reach`/`harmony-slice` 不调用它），红了按新增债务处理。
+  - 当前读数（2026-12-01T13:28，树 `2c4036e`）：hex **15 值 / 5 行 / 13 种**、字号 131 处、圆角 46 处、间距 178 处、判定 PASS。**「纳入门禁」不等于「已统一」**：字号/圆角尚未归零，仍是基线上限。
 
 ## 6. 与数据化断言的关系
 
