@@ -87,7 +87,10 @@ for (const f of allFiles) {
   let m;
   while ((m = LITERAL_RE.exec(src))) {
     // 'entry/ets/workers/X.ets' -> entry/src/main/ets/workers/X.ets
-    const mapped = path.resolve(path.dirname(ETS_ROOT), m[1]);
+    // 2026-12-01 修：原先 resolve(dirname(ETS_ROOT), 'entry/ets/...') 会拼成
+    // entry/src/main/entry/ets/...（多一层），导致 worker 链整体被误判为不可达。
+    // 正确做法：先剥掉字面量里的 `entry/` 前缀，再相对 module 根解析。
+    const mapped = path.resolve(path.dirname(ETS_ROOT), m[1].replace(/^entry\//, ''));
     if (fileSet.has(mapped) && mapped !== f) lits.add(mapped);
   }
   if (lits.size) literalRefs.set(f, lits);
