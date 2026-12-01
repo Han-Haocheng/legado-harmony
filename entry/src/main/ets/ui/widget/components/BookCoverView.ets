@@ -24,6 +24,11 @@ export struct BookCoverView {
   @Prop coverHeight: number = 146;
   @Prop cornerRadius: number = 6;
   @Prop showShadow: boolean = true;
+  /**
+   * true = 铺满父容器（宽高都用 100%），由父容器用 aspectRatio 决定形状。
+   * 书架网格需要 5:7 封面随列宽缩放，固定像素宽会把封面压成小块；其余页面仍走固定宽高。
+   */
+  @Prop fillContainer: boolean = false;
   @State loadFailed: boolean = false;
 
   private imageSource(): string {
@@ -59,8 +64,8 @@ export struct BookCoverView {
     Stack({ alignContent: Alignment.Center }) {
       if (this.imageSource().length > 0) {
         Image(this.imageSource())
-          .width(this.coverWidth)
-          .height(this.coverHeight)
+          .width(this.fillContainer ? '100%' : this.coverWidth)
+          .height(this.fillContainer ? '100%' : this.coverHeight)
           .borderRadius(this.cornerRadius)
           .objectFit(ImageFit.Cover)
           .alt('')
@@ -69,17 +74,17 @@ export struct BookCoverView {
           })
       } else {
         Text(this.initial())
-          .fontSize(this.coverWidth * 0.35)
+          .fontSize(this.fillContainer ? 32 : this.coverWidth * 0.35)
           .fontColor('#FFFFFF')
-          .width(this.coverWidth)
-          .height(this.coverHeight)
+          .width(this.fillContainer ? '100%' : this.coverWidth)
+          .height(this.fillContainer ? '100%' : this.coverHeight)
           .textAlign(TextAlign.Center)
           .backgroundColor(this.coverColor())
           .borderRadius(this.cornerRadius)
       }
     }
-    .width(this.coverWidth)
-    .height(this.coverHeight)
+    .width(this.fillContainer ? '100%' : this.coverWidth)
+    .height(this.fillContainer ? '100%' : this.coverHeight)
     .borderRadius(this.cornerRadius)
     .shadow(this.showShadow ? { radius: 12, color: '#33000000', offsetY: 4 } : { radius: 0 })
     .accessibilityText(this.name.length > 0 ? this.name + ' 封面' : '封面')

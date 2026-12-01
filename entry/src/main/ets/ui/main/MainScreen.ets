@@ -6,6 +6,10 @@ import { MainNavigator } from './MainNavigator';
 import {
   BookManageParam,
   BookSourceManageParam,
+  MangaReaderParam,
+  ReadAloudParam,
+  ReadBookParam,
+  SearchParam,
   ROUTE_ABOUT,
   ROUTE_AI_CHAT,
   ROUTE_FILE_MANAGE,
@@ -17,6 +21,9 @@ import {
   ROUTE_BOOK_SOURCE_MANAGE,
   ROUTE_DICT_RULE,
   ROUTE_HIGHLIGHT_TAG_RULE,
+  ROUTE_READ_ALOUD,
+  ROUTE_READ_BOOK,
+  ROUTE_READ_MANGA,
   ROUTE_READ_RECORD,
   ROUTE_REPLACE_RULES,
   ROUTE_SEARCH,
@@ -36,6 +43,7 @@ import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
 import { RssRouteScreen } from './rss/RssRouteScreen';
 import { RouteParams } from './routes/RouteParams';
 import { Book } from '../../data/entities/Book';
+import { BookType } from '../../constant/BookType';
 
 /**
  * 主界面壳。上游：ui/main/MainScreen.kt
@@ -218,6 +226,34 @@ export struct MainScreen {
     });
   }
 
+  /**
+   * 书架点书卡 = 直接进阅读器。上游 MainNavGraph.kt:559-586 按书类型分派：
+   *   视频 → 播放页；音频 → 播放页；非本地漫画 → 漫画阅读页；其余 → 阅读页。
+   *
+   * 本端对应关系：
+   *   漫画（image 位且非本地） → ROUTE_READ_MANGA（MangaReaderParam）
+   *   音频（audio 位）         → ROUTE_READ_ALOUD（ReadAloudParam）
+   *   其余（含视频）           → ROUTE_READ_BOOK（ReadBookParam）
+   * 偏差：本端没有独立视频播放页路由，视频书按阅读页打开（见报告「未做/偏差」）。
+   */
+  private openShelfBook(bookUrl: string, bookType: number): void {
+    if ((bookType & BookType.image) !== 0 && (bookType & BookType.local) === 0) {
+      const mangaParam: MangaReaderParam = new MangaReaderParam();
+      mangaParam.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_READ_MANGA, mangaParam);
+      return;
+    }
+    if ((bookType & BookType.audio) !== 0) {
+      const aloudParam: ReadAloudParam = new ReadAloudParam();
+      aloudParam.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_READ_ALOUD, aloudParam);
+      return;
+    }
+    const readParam: ReadBookParam = new ReadBookParam();
+    readParam.bookUrl = bookUrl;
+    MainNavigator.navigateToRoute(ROUTE_READ_BOOK, readParam);
+  }
+
   @Builder
   tabItem(dest: MainDestination, index: number) {
     Column({ space: 3 }) {
@@ -251,11 +287,17 @@ export struct MainScreen {
       // 验过新实现后，删掉这个常量与 else 分支即可（不进用户设置）。
       if (USE_NEW_BOOKSHELF) {
         BookshelfScreen({
+          onOpenBook: (bookUrl: string, bookType: number) => {
+            this.openShelfBook(bookUrl, bookType);
+          },
           onOpenInfo: (bookUrl: string) => {
             this.openBookInfoByUrl(bookUrl);
           },
           onOpenShelfSearch: () => {
             MainNavigator.navigateToRoute(ROUTE_SHELF_SEARCH, new Object());
+          },
+          onOpenGlobalSearch: () => {
+            MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
           },
           onOpenBookshelfManage: (groupId: number) => {
             const param: BookManageParam = new BookManageParam();

@@ -89,43 +89,93 @@
 - **不移植（本轮）**：封面预取（P3，等 ArkUI 图片缓存方案）、AI 自动分组（AI 波次）、
   私密书籍解锁（PrivateAccessGateway 未移植，先按非私密渲染并在文件头标注）。
 
-## 6. 前端面骨架对齐（2026-12-01，口径 docs/ui-baseline.md）
+## 6. 前端面骨架对齐（2026-12-01 重做，口径 docs/ui-spec-bookshelf.md A 部分 + docs/ui-hds-guidelines.md §9）
 
 现网书架从 `view/BookshelfView.ets`（手绘 Column+Row 标题栏与圆角 chip）切到 `ui/main/bookshelf/BookshelfScreen.ets`，
 `MainScreen.USE_NEW_BOOKSHELF = true`。旧宿主 `BookshelfRouteScreen.ets` 与 `BookshelfView` 暂时保留但不再挂载。
 
-| 元素 | 上游 | 本端实现 |
+### 6.1 骨架（按规格 A1 的三段式）
+
+| 区块 | 上游 | 本端实现 |
 |---|---|---|
-| 顶栏 | `Scaffold + TopAppBar` | `Navigation.title('书架') + menus(CustomBuilder)` |
-| 顶栏图标 | 图标按钮 | `SymbolGlyph`（`magnifyingglass` / `square_and_arrow_down` / `line_3_horizontal`；`sys.symbol.ellipsis` 在本 SDK 无此符号） |
-| 分组条 | `FilterChip` / `TabRow` | `Tabs({ barMode: Scrollable }) + SubTabBarStyle`（带计数） |
+| 顶栏标题 | `TopAppBar` 标题（分组名 / 书架）+ 编辑态副标题 | `Navigation.title(CustomBuilder)`：常态 = 当前分组名（0 → 「书架」）；编辑态 = 左侧 ✕ + 「书架」+「已选X本 · 共Y本」 |
+| 顶栏动作 | 搜索 + ⋮（2 个）；编辑态 6 个批量图标 | `Navigation.menus(CustomBuilder)`：常态 2 个 `Button`+ `SymbolGlyph`（`magnifyingglass` / `more`）；编辑态整组图标（`checkmark_square` / `arrow_left_arrow_right` / `arrow_down_to_line` / `folder_badge_plus` / `lock`（仅 privateEnabled）/ `trash`） |
+| 顶栏下沿 | 搜索框（上）+ 分组条（下） | 内容区首两行：`Search`（仅内联筛选态）+ `AppTabRow` |
+| 分组条 | `AppTabRow.kt`（左对齐纯文字、可横滑、无数量） | `AppTabRow`（同源组件）——**不带数量**；标签整块用 `Button` 承载以进 tab 序 |
+| 分页 | `HorizontalPager` | `Swiper`（`loop(false)` / `indicator(false)`），左右滑切分组 |
 | 书籍区 | `LazyVerticalGrid` | `Refresh` + `Grid/GridItem` + `LazyForEach`（key = bookUrl，按宽度断点切列数） |
 | 列表态 | `LazyColumn` | `List/ListItem + LazyForEach` |
-| 搜索 | 顶栏内嵌 SearchBar | `Search` 组件，输入即时过滤 |
-| 长按菜单 | 条目菜单 | `bindMenu(isShow, builder)`，`onLongPress` 置状态打开（不按坐标） |
+| 编辑态浮层 | 顶部居中摘要卡（已选N本 · 共M本 + 分组名胶囊） | `Stack(alignContent: Top)` 叠在分页之上：✕ + 计数 + 分组名胶囊（点开分组菜单） |
 | 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 移到分组） |
-| 空态 | 空态文案 | `EmptyMessage`（保留「书架还是空的，点右上角导入本地书籍」；搜索无结果时单独文案） |
+| 空态 | 两种文案（书架空 / 搜索无结果） | `EmptyMessage`：书架空 =「书架还空着，先去搜索书籍或从发现里添加吧！」；搜索无结果 =「没有书籍，尝试全局搜索」+ 按钮 |
 
-### 操作习惯核对（ui-baseline §5）
+### 6.2 操作习惯核对（ui-baseline §5 + 规格 A8）
 
-- [x] 点击书封 → 书籍详情（`onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
-- [x] 长按 → 条目菜单（详情 / 移到分组 / 删除）
+- [x] 点击书卡 → **进阅读器**（`onOpenBook(bookUrl, bookType)`；宿主按类型分派 阅读页 / 漫画页 / 朗读页）
+- [x] 长按书卡 → **书籍详情**（`onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
+- [x] 搜索图标：点击 = 全局搜索页；长按 = 展开/收起内联筛选条
+- [x] 内联搜索框回车 = 全局搜索
+- [x] ⋮ 菜单 → 「选择模式」进编辑模式（13 项，含导入本地书籍）
+- [x] 编辑态：左 ✕ 退出；顶栏批量操作（全选/反选/下载/移入分组/删除；私密按上游门控）
 - [x] 返回 → 交给 `Navigation` 栈（本页是一级目的地，`hideBackButton(true)`）
-- [x] 空态 → 文案 + 下一步动作（导入）
+- [x] 空态 → 文案 + 下一步动作（全局搜索）
 - [x] 加载/失败态 → 读取失败 / 导入失败 toast
-- [x] 触控热区 → 图标 `.padding(8)` + fontSize 22；整卡可点
+- [x] 触控热区 → 顶栏图标 40×40vp（HDS §2.3 下限），整卡 `Button` 承载
 - [x] 下拉刷新 → `Refresh`（重读本地书架；**未接上游「更新目录」网络刷新**）
+- [x] 外部刷新信号 → `@StorageProp('shelfRefreshTick') @Watch`（`MainNavigator.requestShelfRefresh`）
 
-### 自检数字（2026-12-01，m1int HEAD 30841d7 + 本批改动）
+### 6.3 尺寸口径
+
+| 项 | 值 | 出处 |
+|---|---|---|
+| 网格行/列间距 | 8 / 8 | 上游 `BookshelfScreen.kt:1789-1790`（用户任务书第 7 条） |
+| 内容区左右留白 | 8 | 上游 `BookshelfScreen.kt:1785` |
+| 封面比例 | 5:7 | 上游 `BookItem.kt:286` |
+| 封面内边距 / 圆角 | 4 / 4 | 上游 `BookItem.kt:284` / `:288` |
+| 书名 | 封面下方、居中、2 行 | 上游 `BookItem.kt:139-150` |
+| 顶栏图标 / 热区 | 24 / 40 | `ui-hds-guidelines.md` §2.4 / §2.3（SDK sysResource.js 实测） |
+
+> 与 `ui-hds-guidelines.md` §9 的**已知冲突**：该文档建议页面边距 20vp、卡片间距 12vp；本页按用户任务书第 7 条取上游的 8/8/8。
+> 冲突已上报 Lead 裁决，未擅自改动。
+
+### 6.4 分组过滤规则（`data/repository/BookshelfQuery.ets`）
+
+| 情形 | groupId 入参 | 判据 | 结果 |
+|---|---|---|---|
+| 全部 | `GROUP_ALL = 0` | `groupId === 0` → 恒真 | 不过滤，返回所有书（含未分组） |
+| 具体分组 | 分组的位掩码值 | `(book.groupId & gid) !== 0` | 命中该分组的书（一本书可属多组） |
+| 未分组 | 无独立入口 | `book.groupId === 0` 且按具体分组过滤时 `0 & gid === 0` | 只在「全部」出现 |
+
+### 6.5 已知坑：书架恒显示空态（2026-12-01 修）
+
+- 现象：设备上 `books` 表有行、同进程其它读取路径正常，书架页始终空态；切分组 / 下拉刷新 / 切 tab 都不变。
+- 真因（**不是**分组位掩码）：页面首帧在 `load()` 的 `await` 之前渲染（必然空），之后 ViewModel 原地改
+  自己那份 `BookshelfUiState`，页面执行 `this.state = this.viewModel.state` 赋的是**同一引用**，
+  `@State` 先做 `===` 比较判定未变化 → 不重渲染；同时 `sources` 是普通字段，赋值也不产生通知。
+- 修法：`sources` 提升为 `@State`（每次重建赋新 Map）；`onChanged` 里用 `snapshotState()` 换**新实例**。
+- 新增 `BookshelfUiState` 字段时必须同步加进 `snapshotState()`，否则该字段对应的界面会停在初值。
+
+### 6.6 自检数字（2026-12-01，m1int 工作树，本批改动后）
 
 ```
-grep -cE '^\s+(List|Grid|Search|Tabs|SegmentButton|SymbolGlyph)\b' ui/main/bookshelf/BookshelfScreen.ets   # 10
-grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/BookshelfScreen.ets   # 0
+grep -cE '^\s+(List|Grid|Search|Tabs|SegmentButton|SymbolGlyph|Refresh)\b' ui/main/bookshelf/BookshelfScreen.ets  # 12
+grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/BookshelfScreen.ets  # 0
+grep -cE '^\s+(List|Grid|Search|Tabs|SegmentButton|SymbolGlyph|Refresh)\b' ui/main/bookshelf/BookItem.ets      # 0（条目本身只摆 Image/Text/Stack）
+grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/BookItem.ets      # 2（列表项 Row→Column→Text，见下）
+grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/BookshelfScreen.ets  # 0
+grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/BookItem.ets      # 0
 ```
 
-### 未完成（本批不做）
+- `BookItem.ets` 的 2 处深嵌套是列表项的 `Row → Column → Text`，属"系统没有对应组件"的普通排版，
+  按 ui-baseline §2 允许（偶发 1–2 处，需注明原因）。
+
+### 6.7 未完成（本批不做）
 
 - 下拉刷新只重读本地库，未接上游 `RefreshBooks`（更新目录/更新书籍）。
-- 封面预取、AI 自动分组、私密解锁仍未移植。
+- 封面预取、AI 自动分组、私密解锁仍未移植（私密图标按上游门控，`privateEnabled` 恒 false → 不显示）。
+- 编辑态「下载」入口在，但 `DOWNLOAD_BOOKS` 意图未在 ViewModel 承接（点了是「该功能尚未移植」toast）。
+- 网格书卡的「未读角标 / 更新圆点 / 左下类型标签」（上游 `BookItem.kt:806-808`）未做。
+- 分组样式 3 档（标签 / 隐藏标签 / 文件夹）未做，恒为「标签」。
+- 视频书没有独立播放页路由，按阅读页打开（偏差）。
 - 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。
-- 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）在 `MainScreen.USE_NEW_BOOKSHELF = true` 后不可达；2026-12-01 已把它们的旧键 `shelfSort`（5 档 0-4）迁到 `shelfSortCode` / `shelfSortOrder`（7 档 + 方向），比较器统一走 `BookshelfViewModel.sortBooksByCode` → `BookshelfRepository.sortBooks`，旧键全仓零引用。整条旧路径待删除（删除会改 reach 文件数，交 Lead 决策）。
+- 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）在 `MainScreen.USE_NEW_BOOKSHELF = true` 后**不可达（死代码）**：`BookshelfView` 只被 `BookshelfRouteScreen` import，后者只在 `MainScreen` 的 `else` 分支。整条旧路径待删除（删除会改 reach 文件数，交 Lead 决策）。

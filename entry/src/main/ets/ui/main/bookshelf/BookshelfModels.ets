@@ -41,6 +41,16 @@ export class BookUiItem {
     return (this.type & BookType.audio) !== 0;
   }
 
+  /** 漫画/图片书（上游 Book.isImage；书架点击时按它分派到漫画阅读页） */
+  isImage(): boolean {
+    return (this.type & BookType.image) !== 0;
+  }
+
+  /** 视频书（上游 Book.isVideo；本端暂无独立播放页，宿主按阅读页打开并登记为偏差） */
+  isVideo(): boolean {
+    return (this.type & BookType.video) !== 0;
+  }
+
   hasUpdateError(): boolean {
     return (this.type & BookType.updateError) !== 0;
   }
