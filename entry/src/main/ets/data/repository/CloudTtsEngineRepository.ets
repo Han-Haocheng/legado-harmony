@@ -2,6 +2,7 @@ import { CloudTtsEngineDao } from '../dao/CloudTtsEngineDao';
 import { CloudTtsEngineEntity } from '../entities/CloudTtsEngineEntity';
 import { CloudTtsCredentialCipher } from '../security/CloudTtsCredentialCipher';
 import { CloudTtsEngine, CloudTtsProviderType } from '../../domain/model/readaloud/CloudTtsModels';
+import { CloudTtsEngineGateway } from '../../domain/gateway/CloudTtsEngineGateway';
 
 /**
  * 云端 TTS 引擎仓储（凭据加密落库）。上游：`app/src/main/java/io/legado/app/data/repository/CloudTtsEngineRepository.kt`（89 行）。
@@ -10,9 +11,10 @@ import { CloudTtsEngine, CloudTtsProviderType } from '../../domain/model/readalo
  * 以及 entity↔domain 的 13 字段映射逐条对齐；Flow→Promise、suspend→async（cipher 也是 async）。
  * 差异：上游数据类 `encrypted != engine` 用结构相等，本端无 equals，改判两个凭据列是否变化。
  *
- * TODO(依赖缺口)：网关 `domain/gateway/CloudTtsEngineGateway` 不存在，本类暂不 implements（该目录归 ci-impl）。
+ * 上游 `class CloudTtsEngineRepository(...) : CloudTtsEngineGateway`；本类 implements
+ * domain/gateway/CloudTtsEngineGateway.ets（5 个方法签名逐一对齐，2026-12-01 复核）。
  */
-export class CloudTtsEngineRepository {
+export class CloudTtsEngineRepository implements CloudTtsEngineGateway {
   private readonly dao: CloudTtsEngineDao;
   private readonly credentialCipher: CloudTtsCredentialCipher;
 

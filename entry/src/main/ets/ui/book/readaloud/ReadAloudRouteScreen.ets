@@ -30,7 +30,7 @@ import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
 import { RegexCastRuleDao } from '../../../data/dao/RegexCastRuleDao';
 import { VoiceEffectDao } from '../../../data/dao/VoiceEffectDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
-import { CloudTtsEngineDao } from '../../../data/dao/CloudTtsEngineDao';
+import { CloudTtsEngineRepository } from '../../../data/repository/CloudTtsEngineRepository';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /** 底部面板：0 无 / 1 音色 / 2 定时。 */
@@ -568,9 +568,10 @@ export struct ReadAloudRouteScreen {
     }
   }
 
-  private cloudDao(): CloudTtsEngineDao | null {
+  /** 云端引擎入口探针：与上游 ViewModel 同层，探仓储而不是 DAO。 */
+  private cloudTtsRepo(): CloudTtsEngineRepository | null {
     try {
-      return AppModule.cloudTtsEngines;
+      return AppModule.cloudTtsEngineRepository;
     } catch (e) {
       return null;
     }
@@ -668,9 +669,9 @@ export struct ReadAloudRouteScreen {
           this.onOpenCastEffects(this.s.chapterIndex);
         })
       this.entryGroup('云端 TTS')
-      this.entryRow('云端引擎', '可管理；云端合成器与凭据加密未移植，不参与朗读',
-        this.cloudDao() !== null,
-        this.cloudDao() === null ? '数据层未接线（AppModule 未初始化）' : '', () => {
+      this.entryRow('云端引擎', '可管理；云端合成器未移植，不参与朗读',
+        this.cloudTtsRepo() !== null,
+        this.cloudTtsRepo() === null ? '数据层未接线（AppModule 未初始化）' : '', () => {
           this.onOpenCloudTts();
         })
     }

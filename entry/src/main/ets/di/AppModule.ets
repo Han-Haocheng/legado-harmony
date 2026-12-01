@@ -48,6 +48,9 @@ import { RssArticleDaoImpl } from '../data/RssArticleDaoImpl';
 import { ReplaceRuleRepository } from '../data/repository/ReplaceRuleRepository';
 import { HomepageModulesRepository } from '../data/repository/HomepageModulesRepository';
 import { ReadAloudVoiceRepository } from '../data/repository/ReadAloudVoiceRepository';
+import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
+import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
+import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
 import { HighlightTagRuleRepository } from '../data/repository/HighlightTagRuleRepository';
 import { DictRuleRepository } from '../data/repository/DictRuleRepository';
 import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
@@ -200,6 +203,10 @@ export class AppModule {
   private static voiceEffectsRepo: VoiceEffectDao | null = null;
   private static bgmScenesRepo: BgmSceneDao | null = null;
   private static cloudTtsEnginesRepo: CloudTtsEngineDao | null = null;
+  /** 上游 data/security/CloudTtsCredentialCipher.kt 的产品落地；零参构造，HUKS 密钥别名内置 */
+  private static cloudTtsCredentialCipherInstance: CloudTtsCredentialCipher | null = null;
+  /** 上游 data/repository/CloudTtsEngineRepository.kt 的产品落地（凭据加密落库；implements CloudTtsEngineGateway） */
+  private static cloudTtsEngineRepositoryInstance: CloudTtsEngineRepository | null = null;
   private static bookSourceRepo: BookSourceRepository | null = null;
   private static aiChatDao: AiChatDao | null = null;
   /** AI 会话仓储（上游 data/repository/AiChatRepository.kt 的产品落地；全依赖有真身） */
@@ -282,6 +289,8 @@ export class AppModule {
   private static homepageModulesRepositoryInstance: HomepageModulesRepository | null = null;
   /** 上游 data/repository/ReadAloudVoiceRepository.kt 的实现（data/repository/ReadAloudVoiceRepository.ets） */
   private static readAloudVoiceRepositoryInstance: ReadAloudVoiceRepository | null = null;
+  /** 上游 data/repository/ChapterSpeechRepository.kt 的产品落地（分析行 + 分段；注册后仍无 UI 消费者） */
+  private static chapterSpeechRepositoryInstance: ChapterSpeechRepository | null = null;
   /** 上游 data/repository/HighlightTagRuleRepository.kt 的实现（data/repository/HighlightTagRuleRepository.ets） */
   private static highlightTagRuleRepositoryInstance: HighlightTagRuleRepository | null = null;
   /** 上游 data/repository/DictRuleRepository.kt 的实现（data/repository/DictRuleRepository.ets） */
@@ -609,6 +618,14 @@ export class AppModule {
         AppModule.book, AppModule.bookSourceDao, AppModule.chapters, AppModule.getReadingProgressUseCase,
         AppModule.uploadReadingProgressUseCase, AppModule.backupSettingsRepository,
         AppModule.readRecordRepository, AppModule.cacheBookDownload);
+
+      // 收口接线 第 10 批：朗读域仓储（依赖序同上游 di/appModule.kt:553-555：cipher → 云端引擎仓储 → 章节语音仓储）
+      // 三个依赖都已就绪：cipher 零参（HUKS 密钥由系统托管），两个仓储的 DAO 分别在第 1 批装配
+      // （cloudTtsEnginesRepo / chapterSpeechDao）；chapterSpeechRepository 暂时没有调用方，仅装配。
+      AppModule.cloudTtsCredentialCipherInstance = new CloudTtsCredentialCipher();
+      AppModule.cloudTtsEngineRepositoryInstance =
+        new CloudTtsEngineRepository(AppModule.cloudTtsEngines, AppModule.cloudTtsCredentialCipher);
+      AppModule.chapterSpeechRepositoryInstance = new ChapterSpeechRepository(AppModule.chapterSpeech);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -1134,6 +1151,27 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.readAloudVoiceRepositoryInstance;
+  }
+  /** 上游 CloudTtsEngineRepository（data/repository/CloudTtsEngineRepository.ets，implements CloudTtsEngineGateway）；未初始化时明确报错，不返回空实现 */
+  static get cloudTtsEngineRepository(): CloudTtsEngineRepository {
+    if (AppModule.cloudTtsEngineRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cloudTtsEngineRepositoryInstance;
+  }
+  /** 上游 CloudTtsCredentialCipher（data/security/CloudTtsCredentialCipher.ets）；未初始化时明确报错，不返回空实现 */
+  static get cloudTtsCredentialCipher(): CloudTtsCredentialCipher {
+    if (AppModule.cloudTtsCredentialCipherInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cloudTtsCredentialCipherInstance;
+  }
+  /** 上游 ChapterSpeechRepository（data/repository/ChapterSpeechRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get chapterSpeechRepository(): ChapterSpeechRepository {
+    if (AppModule.chapterSpeechRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.chapterSpeechRepositoryInstance;
   }
   /** 上游 HighlightTagRuleRepository（data/repository/HighlightTagRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
   static get highlightTagRuleRepository(): HighlightTagRuleRepository {
