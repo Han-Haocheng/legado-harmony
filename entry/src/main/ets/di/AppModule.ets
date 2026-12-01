@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../utils/AppLog';
 import { Book } from '../data/entities/Book';
+import { BookHelp } from '../help/book/BookHelp';
 import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
@@ -51,6 +52,7 @@ import { HighlightTagRuleRepository } from '../data/repository/HighlightTagRuleR
 import { DictRuleRepository } from '../data/repository/DictRuleRepository';
 import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
 import { TagGroupRuleRepository } from '../data/repository/TagGroupRuleRepository';
+import { TagGroupRuleApplier } from '../data/repository/TagGroupRuleApplier';
 import { AiTextRepositoryImpl } from '../data/repository/AiTextRepositoryImpl';
 import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
 import { BookmarkRepository } from '../data/repository/BookmarkRepository';
@@ -575,6 +577,15 @@ export class AppModule {
       AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepository(AppModule.book, bookCacheRoot);
       AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepository(AppModule.book,
         AppModule.chapters, AppModule.bookGroups);
+      // BookHelp 的两个按书缓存目录边界（上游 BookHelp.kt:123-157 clearCache / updateCacheFolder）。
+      // help 层不能反向依赖 data/ 与 di/，sink 就是为这条依赖方向存在；装配点放组合根（本 init），
+      // 而不是 ImportPlatform —— 后者只在导入本地书时构造，普通用户永远走不到，且它原先把
+      // sink 覆盖成空实现（删书/换源「报成功但磁盘不降」的另一半原因）。
+      BookHelp.setSinks((book: Book): void => {
+        AppModule.bookCacheMaintenanceRepository.clearBookCacheDir(book);
+      }, (oldBook: Book, newBook: Book): void => {
+        AppModule.bookCacheMaintenanceRepository.moveBookCacheDir(oldBook, newBook);
+      });
       AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
 
       // 收口接线 第 9 批：漫画动作仓储（上游 MangaReaderActionRepository.kt）
@@ -787,6 +798,21 @@ export class AppModule {
       AppModule.bookGroupRepositoryInstance = new BookGroupRepository(AppModule.bookGroups);
     }
     return AppModule.bookGroupRepositoryInstance;
+  }
+
+  /** 标签分组规则应用器实例（上游 data/repository/TagGroupRuleApplier.kt；懒构造，首次访问时用 DAO 装配） */
+  private static tagGroupRuleApplierInstance: TagGroupRuleApplier | null = null;
+
+  /**
+   * 标签分组规则应用器（1:1 上游 data/repository/TagGroupRuleApplier.kt）。
+   * 只做「按规则把标签映射到分组」，无网络、无 AI；事务由调用方用 AppDatabase.withTransaction 包裹。
+   */
+  static get tagGroupRuleApplier(): TagGroupRuleApplier {
+    if (AppModule.tagGroupRuleApplierInstance === null) {
+      AppModule.tagGroupRuleApplierInstance =
+        new TagGroupRuleApplier(AppModule.book, AppModule.bookGroups, AppModule.tagGroupRule);
+    }
+    return AppModule.tagGroupRuleApplierInstance;
   }
 
   static get txtTocRules(): TxtTocRuleDao {

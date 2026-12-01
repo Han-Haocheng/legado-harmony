@@ -572,6 +572,50 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
     return deleted;
   }
 
+  // ---- BookHelp 的两个缓存目录边界（上游 BookHelp.kt:123-157） -----------------
+
+  /**
+   * 上游 BookHelp.clearCache(book)（BookHelp.kt:123-126）+ deleteImageCacheDirectory(128-133)：
+   * 删 <book_cache>/<书目录>，并按上游回调的判据校验「删完确实不存在」（!it.exists()）。
+   *
+   * 与上游的差异（C 类）：上游走 imageFiles.deleteIfIdle(...)，缓存正被读图/下载占用时排队
+   * 延后删；本端没有 imageFiles 队列（图片缓存子系统未移植），这里立即删 —— 与
+   * BookCacheMaintenanceRepository:99-106 记录的「产品当前没有任何并发写缓存目录的一方」
+   * 同一前提。该前提失效（下载/读图开始写缓存）时必须补队列，否则可能删到正在写的目录。
+   */
+  clearBookCacheDir(book: Book): boolean {
+    const dir: string = this.bookDir(book);
+    FileUtils.delete(dir, true);
+    return !BookCacheMaintenanceRepository.exists(dir);
+  }
+
+  /**
+   * 上游 BookHelp.updateCacheFolder(oldBook, newBook)（BookHelp.kt:135-157）。
+   *
+   *   目录名相同            → 直接返回（上游 :138 的 if (oldFolderName == newFolderName) return）
+   *   旧目录不存在且无挂起   → 无事可做（上游 :151 的条件不成立）
+   *   否则 FileUtils.move   → = File.renameTo（上游 :152，utils/FileUtils.kt rename = src.renameTo(tar)）
+   *
+   * **目标已存在怎么办**：上游不处理 —— renameTo 对非空目标目录直接失败，成功替换空目录；
+   * 失败时上游把 (source→target) 塞进 pendingImageCacheMoves 等下次重试（:154-155），
+   * 从不删除/覆盖已存在的目标。本端没有 pending 队列，故失败时保留旧目录并返回 false，
+   * 绝不为了「迁移成功」而清掉目标目录。
+   *
+   * 返回 true = 已改名或本来就无需改名；false = 旧目录不在（无需迁移）或改名失败（旧目录保留）。
+   */
+  moveBookCacheDir(oldBook: Book, newBook: Book): boolean {
+    const oldName: string = getBookFolderNameNoCache(oldBook);
+    const newName: string = getBookFolderNameNoCache(newBook);
+    if (oldName === newName) {
+      return true;
+    }
+    const source: string = this.bookCacheRoot + '/' + oldName;
+    if (!BookCacheMaintenanceRepository.exists(source)) {
+      return false;
+    }
+    return FileUtils.move(source, this.bookCacheRoot + '/' + newName);
+  }
+
   // ---- 文件系统小工具（上游 java.io.File 的等价物） ----------------------------
 
   /** 上游 File.listFiles()：目录不存在/不可读返回 null（与空目录区分开） */

@@ -1034,6 +1034,26 @@ export struct BookshelfScreen {
           })
       }
       .width('100%')
+
+      // 标签分组规则（离线自动归组，无网络、无 AI）：
+      // 上游挂在分组管理 sheet 的「+」菜单里（GroupManageSheet.kt:172-183 的 tag_group_sync 项），
+      // 本端复用现有的新建分组 sheet，不新造 group-manage 覆盖层。
+      // 文案差异：上游 string tag_group_sync 是「同步标签分组」，这里按派工要求写「应用标签分组规则」。
+      Button({ type: ButtonType.Normal, stateEffect: true }) {
+        Row() {
+          AppText({ text: '应用标签分组规则', style: AppTextStyle.BODY_MEDIUM })
+        }
+        .width('100%')
+        .padding({ top: 12, bottom: 12 })
+      }
+      .width('100%')
+      .padding(0)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('应用标签分组规则')
+      .onClick(() => {
+        this.sheetMode = SHEET_NONE;
+        this.viewModel.applyTagGroupRules();
+      })
     }
     .width('100%')
     .padding({ left: 20, right: 20, top: 16, bottom: 24 })

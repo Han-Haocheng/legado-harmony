@@ -2,6 +2,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookShelfItem } from '../../../data/entities/BookShelfItem';
+import { AppDatabase } from '../../../data/AppDatabase';
 import { BookshelfQuery } from '../../../data/repository/BookshelfQuery';
 import { Logger } from '../../../utils/AppLog';
 import { BookUiItem, BookshelfGroupUi, isBookLocked, toBookUiItem, toBookshelfGroupUi } from './BookshelfModels';
@@ -365,6 +366,24 @@ export class BookshelfViewModel {
     } catch (err) {
       Logger.error('createGroup failed: ' + (err as Error).message);
       this.onEffect(BookshelfEffect.toast('创建分组失败'));
+    }
+  }
+
+  /**
+   * 应用标签分组规则（上游 ui/tagGroupRule/TagGroupRuleViewModel.syncGroups:228-237：
+   * bookRepository.getAll + repository.getAll + applyTagGroupRules，成功提示「分组同步完成」）。
+   * 上游 2 参 applyTagGroupRules 自己开事务（appDb.runInTransaction）；本端事务入口在数据层，这里包一层。
+   */
+  async applyTagGroupRules(): Promise<void> {
+    try {
+      await AppDatabase.withTransaction(async (): Promise<void> => {
+        await AppModule.tagGroupRuleApplier.applyInCurrentTransaction();
+      });
+      await this.load();
+      this.onEffect(BookshelfEffect.toast('分组同步完成'));
+    } catch (err) {
+      Logger.error('applyTagGroupRules failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('应用标签分组规则失败'));
     }
   }
 

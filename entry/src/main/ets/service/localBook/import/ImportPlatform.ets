@@ -14,7 +14,8 @@
 //   mobiUpBookInfo       → 空实现
 //   deleteFile           → fileIo.unlinkSync（失败忽略）
 //   onRemoveLocalUriCache→ 空实现（鸿蒙端没有 uri 缓存）
-//   BookHelp sinks       → 空实现（鸿蒙端没有按书缓存目录；EPUB 解压缓存按 bookUrl 散列，接回后自然失效）
+//   BookHelp sinks       → 由 di/AppModule.init 注入（本类不再注册，见构造函数的说明）：
+//                          BookCacheMaintenanceRepository.clearBookCacheDir / moveBookCacheDir
 
 import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
@@ -26,7 +27,6 @@ import { PdfBookParser } from '../../PdfBookParser';
 import { Book } from '../../../data/entities/Book';
 import { FileDoc, NoStackTraceException } from './Models';
 import type { ExtractedFile } from './Models';
-import { BookHelp } from '../../../help/book/BookHelp';
 import { LocalBook, setAppLogSink } from '../../../model/localBook/LocalBook';
 import type { CloseableLike, LocalBookDeps } from '../../../model/localBook/LocalBook';
 import { RdbBookStore } from './BookStoreRdb';
@@ -52,11 +52,9 @@ export class ImportPlatform {
     this.bookStore = new RdbBookStore(store);
     FileDoc.setProbes((uri: string, isDir: boolean): FileDoc => this.probes.fromUri(uri, isDir),
       (path: string): FileDoc => this.probes.fromFile(path));
-    BookHelp.setSinks((book: Book): void => {
-      // 上游 BookHelp.clearCache 清理按书缓存目录；鸿蒙端缓存按 bookUrl 散列，由解析器自己覆盖
-    }, (oldBook: Book, newBook: Book): void => {
-      // 上游 BookHelp.updateCacheFolder 改缓存目录名；鸿蒙端没有该目录
-    });
+    // 不在这里注册 BookHelp 的缓存目录 sink：本类只在「导入本地书」时构造，普通用户永远走不到，
+    // 原先这里注册的空 lambda 还会把组合根（di/AppModule.init）注入的真实现覆盖掉，
+    // 形成「删书/换源报成功但磁盘不降」。sink 统一由 di/AppModule 在启动时注入。
     setAppLogSink((message: string, error: Error | null): void => {
       Logger.warn(message + (error === null ? '' : '\n' + error.message));
     });
