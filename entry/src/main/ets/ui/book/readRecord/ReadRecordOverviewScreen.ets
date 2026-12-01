@@ -12,6 +12,7 @@ import {
 import { GetReadRecordOverviewUseCase } from './ReadRecordOverviewUseCase';
 import { ReadingTimeBarChartCard, ReadRecordStatsCard } from './ReadRecordCharts';
 import { Logger } from '../../../utils/AppLog';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 阅读记录总览页。上游：ui/book/readRecord/ReadRecordOverviewScreen.kt（547 行）
@@ -103,21 +104,21 @@ export struct ReadRecordOverviewScreen {
   header() {
     Row() {
       Button($r('app.string.back'))
-        .fontSize(14)
-        .height(36)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.onBack();
         })
       Column() {
         Text('阅读记录总览')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(HosColors.textPrimary)
         Text('按书 / 按时间统计')
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
@@ -129,7 +130,7 @@ export struct ReadRecordOverviewScreen {
 
   @Builder
   periodBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       this.periodButton('日', ReadPeriod.DAY)
       this.periodButton('周', ReadPeriod.WEEK)
       this.periodButton('月', ReadPeriod.MONTH)
@@ -143,11 +144,11 @@ export struct ReadRecordOverviewScreen {
   @Builder
   periodButton(label: string, period: string) {
     Button(label)
-      .fontSize(12)
-      .height(32)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 32 })
       .layoutWeight(1)
-      .backgroundColor(this.period === period ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.period === period ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.period === period ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.period === period ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.setPeriod(period);
       })
@@ -157,26 +158,26 @@ export struct ReadRecordOverviewScreen {
   dateBar() {
     Row() {
       Button('‹')
-        .fontSize(16)
-        .height(32)
+        .fontSize(HosType.subtitle1)
+        .constraintSize({ minHeight: 32 })
         .width(44)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .enabled(this.period !== ReadPeriod.ALL)
         .onClick(() => {
           this.shiftDate(-1);
         })
       Text(this.periodLabel())
-        .fontSize(13)
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
       Button('›')
-        .fontSize(16)
-        .height(32)
+        .fontSize(HosType.subtitle1)
+        .constraintSize({ minHeight: 32 })
         .width(44)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .enabled(this.period !== ReadPeriod.ALL)
         .onClick(() => {
           this.shiftDate(1);
@@ -191,45 +192,45 @@ export struct ReadRecordOverviewScreen {
     Column() {
       Row() {
         Text('▤')
-          .fontSize(16)
-          .fontColor('#C0633F')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.emphasize)
         Text('阅读排行')
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(HosColors.textPrimary)
           .margin({ left: 8 })
       }
       .width('100%')
 
       if (this.overview.topBooks.length === 0) {
         Text('该周期没有阅读记录')
-          .fontSize(12)
-          .fontColor('#888888')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textSecondary)
           .width('100%')
           .margin({ top: 12 })
       } else {
         ForEach(this.overview.topBooks, (ranking: ReadBookRanking, index: number) => {
           Row() {
             Text((index + 1).toString())
-              .fontSize(12)
-              .fontColor('#C0633F')
+              .fontSize(HosType.body3)
+              .fontColor(HosColors.emphasize)
               .width(20)
             Column() {
               Text(ranking.bookName)
-                .fontSize(14)
-                .fontColor('#333333')
+                .fontSize(HosType.body2)
+                .fontColor(HosColors.textPrimary)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(ranking.bookAuthor.length > 0 ? ranking.bookAuthor : '未知作者')
-                .fontSize(11)
-                .fontColor('#888888')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.textSecondary)
                 .margin({ top: 2 })
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Start)
             Text(ReadRecordFormatter.formatDuration(ranking.readTime))
-              .fontSize(12)
-              .fontColor('#333333')
+              .fontSize(HosType.body3)
+              .fontColor(HosColors.textPrimary)
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
@@ -238,8 +239,8 @@ export struct ReadRecordOverviewScreen {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
-    .borderRadius(12)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 8 })
   }
 
@@ -257,8 +258,8 @@ export struct ReadRecordOverviewScreen {
             }
             this.rankingCard()
             Text('统计口径：汇总视图按书籍累计阅读时长（Book.readTime）；逐日明细/时段需阅读记录数据层接入后自动细化')
-              .fontSize(10)
-              .fontColor('#AAAAAA')
+              .fontSize(HosType.caption)
+              .fontColor(HosColors.textTertiary)
               .width('100%')
               .padding({ left: 16, right: 16, top: 8, bottom: 24 })
           }
@@ -268,19 +269,19 @@ export struct ReadRecordOverviewScreen {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F5F2')
+      .backgroundColor(HosColors.background)
 
       if (this.busy) {
         Column() {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#33000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')

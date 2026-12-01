@@ -1,0 +1,217 @@
+/**
+ * HosTokens —— HarmonyOS 系统设计令牌层（本端唯一「页面/组件取色取尺寸」入口）
+ *
+ * 为什么有这一层
+ *   审计（docs/ui-theme-audit.md，2026-12-01）测到：`ui/` 下 1862 行硬编码颜色（80 文件）、
+ *   840 处字号字面量（18 档）、154 处圆角字面量（12 档）、`$r('sys.color.*')` 0 处。
+ *   页面自造了一套「浅色皮肤」，深色模式与大字体都接不住（页面从不读 readTheme）。
+ *   本层把语义名收敛到**系统资源**：同一资源 id 在 resources.txt 的 dark 分区被覆盖，
+ *   因此 `sys.color.*` 引用天然跟随深浅色，`fp` 字号天然跟随系统大字体。
+ *
+ * 与现有两套令牌的关系（**不造第四套**）
+ *   1) `ui/theme/ColorScheme.ets` + `typography`（M3 47 角色 + 12 预设，1312 行）
+ *      = **上游逐字数据面**，保留不动，继续当主题引擎的取色数据（12 套预设色板）。
+ *      它不是 UI 取色入口：页面 0 处引用它，本层不依赖它，也不复制它的值。
+ *   2) `ui/widget/WidgetTheme.ets`（WidgetColors 8 角色 / WidgetTypography 9 档 / WidgetMetrics 3 圆角）
+ *      = **本层的适配层**：字段类型放宽到 ResourceColor，取值改为委托本层；
+ *      保留 `WidgetColors.of(theme)` 的形状是为了 27 个既有组件调用点不破。
+ *      WidgetTypography/WidgetMetrics 保留 number 形态（组件里有 `size / 2`、`fontSize * 1.5` 之类的算术语），
+ *      数值 = 本层 Resource 令牌 base 分区的数值镜像，注释里逐条标注对应令牌。
+ *   3) 页面迁移：把 `'#333333'` 换成 `HosColors.textPrimary`，不在页面里写 `$r('sys.color.*')` 字面量
+ *      （语义名集中在本文件，改名只动一处）。
+ *
+ * 取值来源（全部本机 SDK 26.0.0 实测，不是记忆）
+ *   名字：/opt/deveco-sdk/openharmony-sdk/26.0.0/ets/build-tools/ets-loader/sysResource.js
+ *         （color 表 2–1033 行、float 表 1034 行起）
+ *   取值：/opt/deveco-sdk/openharmony-sdk/26.0.0/previewer/common/resources/entry/resources.txt
+ *         base 分区 1395–9058、dark 分区 9812–10241
+ *   取值写入注释一律标 base/dark 两份。
+ *
+ * 已知例外（系统无对应令牌，保留显式常量）
+ *   - 护眼主题 `ReadTheme.EYE` 的绿底绿字：系统色板没有「护眼」档，由 WidgetTheme 适配层显式保留。
+ *   - 图片/封面之上的半透明遮罩：用 `HosColors.mask*`（系统 mask 档），不用 #33000000 之类裸值。
+ *   - `#F3E2DE` 这类「危险按钮淡红底」：系统 `*_transparent` 令牌与实色同值（实测 #fffa2a2d，非半透明），
+ *     没有可直接用的「淡红容器」，故用中性组件底 `dangerContainer` 承载，红语义由 `warning` 文字色表达。
+ */
+
+/**
+ * 语义颜色。名字只描述用途，不描述色相；取值一律系统资源，深浅色自动切换。
+ * 深浅色取值见行尾注释（base / dark）。
+ */
+export class HosColors {
+  /** 页面底色 —— base #ffffffff / dark #ff18181a */
+  static readonly background: ResourceColor = $r('sys.color.ohos_id_color_background');
+  /** 卡片、卡片式容器底 —— base #ffffffff / dark #ff2e3033 */
+  static readonly surface: ResourceColor = $r('sys.color.ohos_id_color_card_bg');
+  /** 页面内的次级面（分组块、面板底） —— base #fff1f3f5 / dark #ff000000 */
+  static readonly surfaceContainerLow: ResourceColor = $r('sys.color.ohos_id_color_sub_background');
+  /** 组件填充（胶囊按钮、分段控件、未选中 chip） —— base #19182431 / dark #19ffffff */
+  static readonly componentNormal: ResourceColor = $r('sys.color.ohos_id_color_component_normal');
+  /** 输入框底 —— base #ffffffff / dark #19ffffff */
+  static readonly textFieldBackground: ResourceColor = $r('sys.color.ohos_id_color_text_field_bg');
+  /** 弹层/底部面板底 —— base #ffffffff / dark #ff202224 */
+  static readonly dialogBackground: ResourceColor = $r('sys.color.ohos_id_color_dialog_bg');
+  /** 主文字 —— base #ff182431 / dark #dbffffff */
+  static readonly textPrimary: ResourceColor = $r('sys.color.ohos_id_color_text_primary');
+  /** 次文字 —— base #99182431 / dark #99ffffff */
+  static readonly textSecondary: ResourceColor = $r('sys.color.ohos_id_color_text_secondary');
+  /** 三级文字 —— base #66182431 / dark #66ffffff */
+  static readonly textTertiary: ResourceColor = $r('sys.color.ohos_id_color_text_tertiary');
+  /** 占位/提示文字 —— base #99182431 / dark #99ffffff（hint 与 secondary 同值，语义分开） */
+  static readonly textHint: ResourceColor = $r('sys.color.ohos_id_color_text_hint');
+  /** 分隔线/描边 —— base #33182431 / dark #33ffffff */
+  static readonly separator: ResourceColor = $r('sys.color.ohos_id_color_list_separator');
+  /** 强调色/品牌主色 —— base #ff007dff / dark #ff006cde */
+  static readonly emphasize: ResourceColor = $r('sys.color.ohos_id_color_emphasize');
+  /** 强调底上的文字（选中 chip 白字） —— base #ffffffff / dark #ffffffff */
+  static readonly onEmphasize: ResourceColor = $r('sys.color.font_on_primary');
+  /** 选中态 —— base #ff007dff / dark #ff3f97e9 */
+  static readonly activated: ResourceColor = $r('sys.color.ohos_id_color_activated');
+  /**
+   * 危险/删除/错误（红）。
+   * 注意：SDK 命名与直觉相反 —— `warning` 是红 #fffa2a2d，`alert` 是橙 #ffff7500。
+   * 这里按**观感语义**指派：红 → warning，橙 → alert；用途见下两行与 `alert` 注释。
+   */
+  static readonly warning: ResourceColor = $r('sys.color.ohos_id_color_warning');
+  /** 警示/提醒（橙） —— base #ffff7500 / dark #ffba5500，用于「注意/待处理」而非销毁动作 */
+  static readonly alert: ResourceColor = $r('sys.color.ohos_id_color_alert');
+  /** 危险动作的容器底（系统无淡红令牌，取中性组件底，红语义交给文字色） */
+  static readonly dangerContainer: ResourceColor = $r('sys.color.ohos_id_color_component_normal');
+  /** 选中行/选中块的容器底（同上：系统无品牌淡色容器令牌） */
+  static readonly selectionContainer: ResourceColor = $r('sys.color.ohos_id_color_component_normal');
+  /** 图片/弹层之上的遮罩 —— base #66000000（mask_light） */
+  static readonly maskLight: ResourceColor = $r('sys.color.ohos_id_color_mask_light');
+  /** 图片之上的重遮罩 —— base #cc000000（mask_thick） */
+  static readonly maskThick: ResourceColor = $r('sys.color.ohos_id_color_mask_thick');
+  /** 普通遮罩 —— base #99000000（mask_regular） */
+  static readonly maskRegular: ResourceColor = $r('sys.color.ohos_id_color_mask_regular');
+}
+
+/**
+ * 字号档位（Resource 形态，直接给 `fontSize()`）。
+ * 单位差异是硬事实（docs/ui-hds-guidelines.md §3.2）：headline/caption 档在 SDK 里是 vp（不随系统字体缩放），
+ * sub_title/body/button/dialog 档是 fp（随系统字体缩放）。正文一律走 fp 档。
+ */
+export class HosType {
+  /** 38vp（headline5） —— 全站最大字（36/38 字面量归到这一档） */
+  static readonly display: Resource = $r('sys.float.ohos_id_text_size_headline5');
+  /** 30vp（headline6） */
+  static readonly title1: Resource = $r('sys.float.ohos_id_text_size_headline6');
+  /** 24vp（headline7） */
+  static readonly title2: Resource = $r('sys.float.ohos_id_text_size_headline7');
+  /** 20vp（headline8） */
+  static readonly title3: Resource = $r('sys.float.ohos_id_text_size_headline8');
+  /** 18vp（headline9） */
+  static readonly title4: Resource = $r('sys.float.ohos_id_text_size_headline9');
+  /** 16fp（sub_title2） */
+  static readonly subtitle1: Resource = $r('sys.float.ohos_id_text_size_sub_title2');
+  /** 14fp（sub_title3 = body2 = button2） */
+  static readonly subtitle2: Resource = $r('sys.float.ohos_id_text_size_sub_title3');
+  /** 16fp（body1） —— 正文大 */
+  static readonly body1: Resource = $r('sys.float.ohos_id_text_size_body1');
+  /** 14fp（body2） —— 正文默认 */
+  static readonly body2: Resource = $r('sys.float.ohos_id_text_size_body2');
+  /** 12fp（body3） —— 次要正文 */
+  static readonly body3: Resource = $r('sys.float.ohos_id_text_size_body3');
+  /** 10fp（caption1） —— 说明/角标 */
+  static readonly caption: Resource = $r('sys.float.ohos_id_text_size_caption1');
+  /** 20fp（dialog_tittle） —— 弹层标题 */
+  static readonly dialogTitle: Resource = $r('sys.float.ohos_id_text_size_dialog_tittle');
+}
+
+/**
+ * 字号档位的数值镜像（fp）。仅在需要算术语（lineHeight = fontSize * 1.5、图标尺寸换算）时使用；
+ * 值必须等于上面 HosType 对应令牌 base 分区的数值，改一处必须改两处（本文件内相邻排列，便于比对）。
+ */
+export class HosFontPx {
+  static readonly title1: number = 30;
+  static readonly title2: number = 24;
+  static readonly title3: number = 20;
+  static readonly title4: number = 18;
+  static readonly subtitle1: number = 16;
+  static readonly subtitle2: number = 14;
+  static readonly body1: number = 16;
+  static readonly body2: number = 14;
+  static readonly body3: number = 12;
+  static readonly caption: number = 10;
+  static readonly dialogTitle: number = 20;
+}
+
+/** 圆角（Resource 形态；base 分区 = 手机基线，眼镜分区的 8/16vp 不采用） */
+export class HosRadius {
+  /** 卡片 24vp（corner_radius_card） */
+  static readonly card: Resource = $r('sys.float.ohos_id_corner_radius_card');
+  /** 按钮 20vp（corner_radius_button） */
+  static readonly button: Resource = $r('sys.float.ohos_id_corner_radius_button');
+  /** 弹层 24vp（corner_radius_dialog） */
+  static readonly dialog: Resource = $r('sys.float.ohos_id_corner_radius_dialog');
+  /** 输入框 20vp（corner_radius_text_field） */
+  static readonly textField: Resource = $r('sys.float.ohos_id_corner_radius_text_field');
+  /** 小按钮 14vp（corner_radius_small_button） */
+  static readonly smallButton: Resource = $r('sys.float.ohos_id_corner_radius_small_button');
+  /** 网格内小卡片 12vp（corner_radius_grid） */
+  static readonly grid: Resource = $r('sys.float.ohos_id_corner_radius_grid');
+  /** 方形图标/封面 8vp（corner_radius_icon） */
+  static readonly icon: Resource = $r('sys.float.ohos_id_corner_radius_icon');
+}
+
+/**
+ * 间距阶梯。系统给的是「组件默认内边距」与「元素外边距」两类，页面级没有统一阶梯，
+ * 故此处给 4/8/12/16/20/24 六档：前四档与系统令牌同值（标注令牌名），20/24 为设计补位（无系统令牌）。
+ */
+export class HosSpacing {
+  /** 4vp（= elements_margin_horizontal_s） */
+  static readonly xs: number = 4;
+  /** 8vp（= elements_margin_horizontal_m） */
+  static readonly sm: number = 8;
+  /** 12vp（= default_padding_start/end、card_margin_start/end，元素间距 l 档） */
+  static readonly md: number = 12;
+  /** 16vp（= elements_margin_horizontal_l） */
+  static readonly lg: number = 16;
+  /** 20vp（无系统令牌，设计补位） */
+  static readonly xl: number = 20;
+  /** 24vp（= default_padding_bottom_fixed） */
+  static readonly xxl: number = 24;
+  /** 页面左右边距，直接引用系统默认内边距 —— 12vp */
+  static readonly pageHorizontal: Resource = $r('sys.float.ohos_id_default_padding_start');
+  /** 页面顶边距 —— 12vp */
+  static readonly pageTop: Resource = $r('sys.float.ohos_id_default_padding_top');
+}
+
+/**
+ * 关键尺寸。用于把「固定高度」改成 `constraintSize({ minHeight })`，大字体下允许撑高。
+ */
+export class HosSizes {
+  /** 顶栏/导航栏高度 56vp（navigation_bar_height） */
+  static readonly topBarHeight: number = 56;
+  /** 可交互行最小高度 56vp（titlebar/列表行基线；大字体下由内容撑高） */
+  static readonly rowMinHeight: number = 56;
+  /** 触控热区下限 40vp（HDS §2.3 强制标准） */
+  static readonly touchTarget: number = 40;
+  /** 常规图标 24vp（navigation_bar_menu_icon_size） */
+  static readonly icon: number = 24;
+  /** 小按钮 32vp */
+  static readonly smallButton: number = 32;
+  /** 中按钮 40vp */
+  static readonly mediumButton: number = 40;
+}
+
+/**
+ * 阴影。系统给 4 档颜色 + 4 档 radius；注意 radius 的单位官方未说明（docs/ui-hds-guidelines.md §5.2
+ * 「未查到」），施工时按系统值试、以真机观感为准，不要把它当既定 vp 传给 layout 尺寸。
+ */
+export class HosShadow {
+  /** sm 阴影色 #26000000 */
+  static readonly smColor: ResourceColor = $r('sys.color.ohos_id_shadow_default_sm');
+  /** md 阴影色 #33000000 */
+  static readonly mdColor: ResourceColor = $r('sys.color.ohos_id_shadow_default_md');
+  /** sm radius 40.0（单位未证实） */
+  static readonly smRadius: Resource = $r('sys.float.ohos_id_shadow_default_sm_shadow');
+  /** md radius 60.0（单位未证实） */
+  static readonly mdRadius: Resource = $r('sys.float.ohos_id_shadow_default_md_shadow');
+
+  /** 卡片阴影（md 色 + md radius，offsetY 2） */
+  static readonly card: ShadowOptions = { radius: 20, color: $r('sys.color.ohos_id_shadow_default_md'), offsetX: 0, offsetY: 2 };
+  /** 弹层阴影（lg 观感：md 色 + 更大 offset） */
+  static readonly sheet: ShadowOptions = { radius: 30, color: $r('sys.color.ohos_id_shadow_default_md'), offsetX: 0, offsetY: -2 };
+}

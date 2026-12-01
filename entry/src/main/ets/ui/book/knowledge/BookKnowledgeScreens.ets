@@ -13,6 +13,7 @@ import {
   toIntOrNull,
 } from './KnowledgeModels';
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader, KnowledgeTagEditor } from './KnowledgeSharedComponents';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 
 /**
  * 知识条目列表 + 详情。
@@ -91,11 +92,11 @@ export struct BookKnowledgeListScreen {
   @Builder
   filterChip(label: string, type: string) {
     Button(label)
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.typeFilter === type ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.typeFilter === type ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.typeFilter === type ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.typeFilter === type ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.setFilter(type);
       })
@@ -132,23 +133,23 @@ export struct BookKnowledgeListScreen {
               Column() {
                 Row() {
                   Text(item.title)
-                    .fontSize(15)
-                    .fontColor('#333333')
+                    .fontSize(HosType.subtitle1)
+                    .fontColor(HosColors.textPrimary)
                     .layoutWeight(1)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(KnowledgeType.label(item.type))
-                    .fontSize(10)
-                    .fontColor('#C0633F')
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.emphasize)
                     .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                    .backgroundColor('#FBEDE5')
-                    .borderRadius(8)
+                    .backgroundColor(HosColors.selectionContainer)
+                    .borderRadius(HosRadius.grid)
                 }
                 .width('100%')
 
                 Text(item.summary)
-                  .fontSize(12)
-                  .fontColor('#888888')
+                  .fontSize(HosType.body3)
+                  .fontColor(HosColors.textSecondary)
                   .margin({ top: 4 })
                   .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -156,8 +157,8 @@ export struct BookKnowledgeListScreen {
               }
               .width('100%')
               .padding(14)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(12)
+              .backgroundColor(HosColors.surface)
+              .borderRadius(HosRadius.card)
               .margin({ left: 12, right: 12, top: 6 })
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
@@ -175,7 +176,7 @@ export struct BookKnowledgeListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -184,7 +185,7 @@ export struct BookKnowledgeListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F5F2')
+    .backgroundColor(HosColors.background)
   }
 }
 
@@ -322,7 +323,7 @@ export struct BookKnowledgeDetailScreen {
       },
       secondaryButton: {
         value: $r('app.string.delete'),
-        fontColor: '#D33A3A',
+        fontColor: HosColors.warning,
         action: () => {
           this.delete();
         }
@@ -334,11 +335,11 @@ export struct BookKnowledgeDetailScreen {
   @Builder
   typeChip(label: string, type: string) {
     Button(label)
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.type === type ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.type === type ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.type === type ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.type === type ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.uiState.type = type;
       })
@@ -360,8 +361,8 @@ export struct BookKnowledgeDetailScreen {
       Scroll() {
         Column() {
           Text($r('app.string.knowledge_type'))
-            .fontSize(11)
-            .fontColor('#888888')
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.textSecondary)
             .width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(KnowledgeType.options(), (type: string) => {
@@ -445,10 +446,10 @@ export struct BookKnowledgeDetailScreen {
           if (this.uiState.entryId.length > 0) {
             Button('删除知识条目')
               .width('100%')
-              .height(44)
-              .fontSize(14)
-              .backgroundColor('#FDECEC')
-              .fontColor('#D33A3A')
+              .constraintSize({ minHeight: 44 })
+              .fontSize(HosType.body2)
+              .backgroundColor(HosColors.dangerContainer)
+              .fontColor(HosColors.warning)
               .margin({ top: 16, bottom: 24 })
               .onClick(() => {
                 this.confirmDelete();
@@ -465,7 +466,7 @@ export struct BookKnowledgeDetailScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -474,6 +475,6 @@ export struct BookKnowledgeDetailScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F5F2')
+    .backgroundColor(HosColors.background)
   }
 }

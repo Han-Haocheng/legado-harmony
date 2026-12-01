@@ -40,6 +40,7 @@ import {
 } from './MangaReaderContract';
 import { MangaReaderModel } from './MangaReaderModel';
 import { MangaScrollMode } from './config/MangaReaderConfig';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 const TOP_BAR_HEIGHT: number = 52;
 const BOTTOM_BAR_HEIGHT: number = 64;
@@ -432,17 +433,17 @@ export struct MangaReaderView {
       if (page.loadState === MangaPageLoadState.FAILED) {
         Column() {
           Text('图片加载失败')
-            .fontSize(13)
-            .fontColor('#FFFFFF')
+            .fontSize(HosType.body2)
+            .fontColor(HosColors.onEmphasize)
           Text(page.imageUrl)
-            .fontSize(9)
+            .fontSize(HosType.caption)
             .fontColor('#AAFFFFFF')
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .margin({ top: 4, bottom: 8 })
           Button('重试')
-            .fontSize(12)
-            .height(30)
+            .fontSize(HosType.body3)
+            .constraintSize({ minHeight: 30 })
             .backgroundColor(this.colors().accent)
             .onClick(() => {
               this.retryPage(page);
@@ -493,11 +494,11 @@ export struct MangaReaderView {
       if (page.loadState === MangaPageLoadState.FAILED) {
         Column() {
           Text('图片加载失败')
-            .fontSize(13)
-            .fontColor('#FFFFFF')
+            .fontSize(HosType.body2)
+            .fontColor(HosColors.onEmphasize)
           Button('重试')
-            .fontSize(12)
-            .height(30)
+            .fontSize(HosType.body3)
+            .constraintSize({ minHeight: 30 })
             .margin({ top: 8 })
             .backgroundColor(this.colors().accent)
             .onClick(() => {
@@ -535,23 +536,23 @@ export struct MangaReaderView {
         LoadingProgress()
           .width(40)
           .height(40)
-          .color('#FFFFFF')
+          .color(HosColors.onEmphasize)
       } else if (this.errorMessage.length > 0) {
         Column() {
           Text(this.errorMessage)
-            .fontSize(14)
-            .fontColor('#FFFFFF')
+            .fontSize(HosType.body2)
+            .fontColor(HosColors.onEmphasize)
             .textAlign(TextAlign.Center)
             .padding({ left: 32, right: 32 })
           Row({ space: 20 }) {
             Text('返回')
-              .fontSize(13)
-              .fontColor('#DDDDDD')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.textTertiary)
               .onClick(() => {
                 this.onExit();
               })
             Text('重试')
-              .fontSize(13)
+              .fontSize(HosType.body2)
               .fontColor(this.colors().accent)
               .onClick(() => {
                 this.retryChapter();
@@ -566,11 +567,11 @@ export struct MangaReaderView {
         LoadingProgress()
           .width(40)
           .height(40)
-          .color('#FFFFFF')
+          .color(HosColors.onEmphasize)
       } else if (this.pages.length === 0) {
         Text('本章没有图片')
-          .fontSize(14)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.onEmphasize)
       } else if (this.isWebtoon()) {
         List() {
           ForEach(this.pages, (page: MangaPageItem) => {
@@ -622,8 +623,8 @@ export struct MangaReaderView {
       Text('返回')
         .width(52)
         .textAlign(TextAlign.Center)
-        .fontSize(14)
-        .fontColor('#FFFFFF')
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.onEmphasize)
         .padding({ top: 10, bottom: 10 })
         .accessibilityText('返回')
         .onClick(() => {
@@ -633,42 +634,42 @@ export struct MangaReaderView {
         Text(this.settings.hideMangaTitle || this.bookName.length === 0 ? this.chapterName : this.bookName)
           .width('100%')
           .textAlign(TextAlign.Center)
-          .fontSize(15)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (!this.settings.hideMangaTitle) {
           Text(this.chapterName)
             .width('100%')
             .textAlign(TextAlign.Center)
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor('#CCFFFFFF')
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
       .layoutWeight(1)
-      Row({ space: 2 }) {
+      Row({ space: HosSpacing.xs }) {
         Text(this.autoReadEnabled ? '自动中' : '自动')
-          .fontSize(11)
-          .fontColor(this.autoReadEnabled ? this.colors().accent : '#FFFFFF')
+          .fontSize(HosType.caption)
+          .fontColor(this.autoReadEnabled ? this.colors().accent : HosColors.onEmphasize)
           .padding(6)
           .accessibilityText(this.autoReadEnabled ? '关闭自动阅读' : '开启自动阅读')
           .onClick(() => {
             this.toggleAutoRead();
           })
         Text('目录')
-          .fontSize(11)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.onEmphasize)
           .padding(6)
           .accessibilityText('打开目录')
           .onClick(() => {
             this.openSheet(MangaReaderSheet.CATALOG);
           })
         Text('设置')
-          .fontSize(11)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.onEmphasize)
           .padding(6)
           .accessibilityText('打开设置')
           .onClick(() => {
@@ -681,16 +682,16 @@ export struct MangaReaderView {
     .width('100%')
     .height(TOP_BAR_HEIGHT)
     .padding({ left: 6, right: 8 })
-    .backgroundColor('#CC000000')
+    .backgroundColor(HosColors.maskThick)
   }
 
   @Builder
   bottomBar() {
     Column() {
-      Row({ space: 10 }) {
+      Row({ space: HosSpacing.md }) {
         Text('上一章')
-          .fontSize(11)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             const model: MangaReaderModel | null = this.model;
             if (model !== null) {
@@ -717,8 +718,8 @@ export struct MangaReaderView {
             }
           })
         Text('下一章')
-          .fontSize(11)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             const model: MangaReaderModel | null = this.model;
             if (model !== null) {
@@ -732,7 +733,7 @@ export struct MangaReaderView {
       Row() {
         if (!this.settings.hideChapterName) {
           Text(this.chapterName)
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor('#BBFFFFFF')
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -742,13 +743,13 @@ export struct MangaReaderView {
         }
         if (!this.settings.hidePageNumber) {
           Text((this.currentPage + 1).toString() + '/' + this.pages.length.toString())
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor('#BBFFFFFF')
             .margin({ left: 12 })
         }
         if (this.chapterCount > 0) {
           Text('章 ' + (this.chapterIndexInList() + 1).toString() + '/' + this.chapterCount.toString())
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor('#99FFFFFF')
             .margin({ left: 12 })
         }
@@ -759,7 +760,7 @@ export struct MangaReaderView {
     .width('100%')
     .height(BOTTOM_BAR_HEIGHT)
     .padding({ left: 14, right: 14, top: 6 })
-    .backgroundColor('#CC000000')
+    .backgroundColor(HosColors.maskThick)
   }
 
   /** 底栏展示用：当前章在目录里的位置（模型里没有直接暴露 chapterIndex，这里按标题反查） */
@@ -837,7 +838,7 @@ export struct MangaReaderView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.End)
-        .backgroundColor('#88000000')
+        .backgroundColor(HosColors.maskRegular)
       }
 
       if (this.activeSheet === MangaReaderSheet.SETTINGS) {
@@ -863,7 +864,7 @@ export struct MangaReaderView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.End)
-        .backgroundColor('#88000000')
+        .backgroundColor(HosColors.maskRegular)
       }
     }
     .width('100%')

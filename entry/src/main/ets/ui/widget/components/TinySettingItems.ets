@@ -85,7 +85,7 @@ export struct TinySettingItem {
         }
       }
       .width('100%')
-      .height(56)
+      .constraintSize({ minHeight: 56 })
       .padding({ left: 12, right: 12 })
       .alignItems(VerticalAlign.Center)
       .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))

@@ -111,7 +111,7 @@ export struct LoadMoreFooter {
             .fontColor(this.colors().subText)
         }
         .width('100%')
-        .height(52)
+        .constraintSize({ minHeight: 52 })
         .justifyContent(FlexAlign.Center)
       } else if (this.errorMsg.length > 0) {
         Row({ space: 8 }) {
@@ -129,7 +129,7 @@ export struct LoadMoreFooter {
             })
         }
         .width('100%')
-        .height(52)
+        .constraintSize({ minHeight: 52 })
         .padding({ left: 16, right: 16 })
         .backgroundColor(this.colors().surfaceLow)
         .borderRadius(12)

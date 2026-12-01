@@ -618,7 +618,7 @@ export struct SettingsPage {
           .height(48)
       }
       .width('100%')
-      .height(56)
+      .constraintSize({ minHeight: 56 })
       .alignItems(VerticalAlign.Center)
       .padding({ left: 4, right: 4 })
 

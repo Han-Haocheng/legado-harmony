@@ -4,6 +4,7 @@ import { BookExportSettings } from '../../../help/config/settings/BookExportSett
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfManageController } from './BookshelfManageController';
 import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 书架管理页。上游：ui/book/manage/BookshelfManageScreen.kt（1,803 行）
@@ -113,7 +114,7 @@ export struct BookshelfManageScreen {
       },
       secondaryButton: {
         value: $r('app.string.delete'),
-        fontColor: '#D33A3A',
+        fontColor: HosColors.warning,
         action: () => {
           this.deleteSelected();
         }
@@ -156,30 +157,30 @@ export struct BookshelfManageScreen {
   header() {
     Row() {
       Button($r('app.string.back'))
-        .fontSize(14)
-        .height(36)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.onBack();
         })
       Column() {
         Text($r('app.string.bookshelf_management'))
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(HosColors.textPrimary)
         Text('已选 ' + this.selectedCount().toString() + ' 项 · ' + this.controller.sortLabel())
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
 
       Button(this.uiState.groupName.length > 0 ? this.uiState.groupName : '分组')
-        .fontSize(13)
-        .height(36)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.sheet = 1;
         })
@@ -190,33 +191,33 @@ export struct BookshelfManageScreen {
 
   @Builder
   selectionBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Button($r('app.string.select_all'))
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.controller.selectVisibleBooks();
           this.syncState();
         })
       Button($r('app.string.revert_selection'))
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.controller.invertVisibleBooks();
           this.syncState();
         })
       Button('清除选择')
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.controller.clearBookSelection();
           this.syncState();
@@ -231,27 +232,27 @@ export struct BookshelfManageScreen {
     Row() {
       // 勾选指示用文本字形：ArkUI Checkbox 的 group/name 语义在批量列表里没有收益，且可选态由行点击统一处理
       Text(this.isSelected(book) ? '☑' : '☐')
-        .fontSize(18)
-        .fontColor(this.isSelected(book) ? '#C0633F' : '#BBBBBB')
+        .fontSize(HosType.title4)
+        .fontColor(this.isSelected(book) ? HosColors.emphasize : HosColors.textTertiary)
         .width(24)
         .textAlign(TextAlign.Center)
 
       Column() {
         Text(book.name)
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text((book.author.length > 0 ? book.author : '未知作者')
           + '  ·  ' + (book.group !== undefined ? '分组 ' + book.group.toString() : '未分组'))
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
           .margin({ top: 2 })
         Text(book.latestChapterTitle !== null && book.latestChapterTitle.length > 0
           ? book.latestChapterTitle
           : '暂无最新章节')
-          .fontSize(11)
-          .fontColor('#AAAAAA')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textTertiary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .margin({ top: 2 })
@@ -261,12 +262,12 @@ export struct BookshelfManageScreen {
       .margin({ left: 8 })
 
       Text(this.progressText(book))
-        .fontSize(11)
-        .fontColor('#C0633F')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.emphasize)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.isSelected(book) ? '#FBEDE5' : '#FFFFFF')
+    .backgroundColor(this.isSelected(book) ? HosColors.selectionContainer : HosColors.surface)
     .onClick(() => {
       this.controller.toggleBookSelection(book.bookUrl);
       this.syncState();
@@ -288,66 +289,66 @@ export struct BookshelfManageScreen {
 
   @Builder
   bottomBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Button($r('app.string.move_to_group'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .onClick(() => {
           this.sheet = 1;
         })
       Button($r('app.string.delete'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
-        .backgroundColor('#D33A3A')
+        .backgroundColor(HosColors.warning)
         .onClick(() => {
           this.confirmDelete();
         })
       Button($r('app.string.export'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.exportSettings = this.controller.exportSettings();
           this.sheet = 2;
         })
       Button($r('app.string.change_origin'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.toast(this.controller.unavailable('批量换源'));
         })
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 8, bottom: 12 })
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(HosColors.surface)
   }
 
   @Builder
   groupSheet() {
     Column() {
       Text($r('app.string.move_to_group'))
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .margin({ bottom: 8 })
       ForEach(this.controller.groupOptions(), (option: GroupOption) => {
         Row() {
           Text(option.label)
-            .fontSize(15)
-            .fontColor('#333333')
+            .fontSize(HosType.subtitle1)
+            .fontColor(HosColors.textPrimary)
             .layoutWeight(1)
           if (this.uiState.groupId === option.groupId) {
             Text('✓')
-              .fontSize(14)
-              .fontColor('#C0633F')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.emphasize)
           }
         }
         .width('100%')
@@ -363,8 +364,8 @@ export struct BookshelfManageScreen {
         })
       }, (option: GroupOption) => option.groupId.toString())
       Text('选中书籍时点分组 = 移入该分组；未选中时点分组 = 切换筛选')
-        .fontSize(10)
-        .fontColor('#AAAAAA')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textTertiary)
         .width('100%')
         .margin({ top: 8 })
     }
@@ -376,16 +377,16 @@ export struct BookshelfManageScreen {
   exportSheet() {
     Column() {
       Text('导出设置')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .margin({ bottom: 8 })
 
       Row() {
         Text($r('app.string.replace_purify'))
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.exportUseReplace })
           .onChange((isOn: boolean) => {
@@ -402,26 +403,26 @@ export struct BookshelfManageScreen {
 
       Row() {
         Text($r('app.string.export_charset'))
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Text(this.exportSettings.exportCharset)
-          .fontSize(13)
-          .fontColor('#888888')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textSecondary)
       }
       .width('100%')
       .padding({ top: 8, bottom: 8 })
 
       Row() {
         Text('导出文件名模板')
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Text(this.exportSettings.bookExportFileName !== null
           ? this.exportSettings.bookExportFileName
           : '{name} - {author}')
-          .fontSize(12)
-          .fontColor('#888888')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textSecondary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('50%')
@@ -431,8 +432,8 @@ export struct BookshelfManageScreen {
 
       Row() {
         Text('并行导出')
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.parallelExportBook })
           .onChange((isOn: boolean) => {
@@ -447,12 +448,12 @@ export struct BookshelfManageScreen {
       .width('100%')
       .padding({ top: 8, bottom: 8 })
 
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .onClick(() => {
             this.sheet = 0;
           })
@@ -481,8 +482,8 @@ export struct BookshelfManageScreen {
             ListItem() {
               Column() {
                 Text('该分组下没有书籍')
-                  .fontSize(13)
-                  .fontColor('#888888')
+                  .fontSize(HosType.body2)
+                  .fontColor(HosColors.textSecondary)
               }
               .width('100%')
               .padding({ top: 80 })
@@ -496,7 +497,7 @@ export struct BookshelfManageScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .backgroundColor('#F7F5F2')
+        .backgroundColor(HosColors.background)
         .margin({ bottom: 64 })
       }
       .width('100%')
@@ -509,12 +510,12 @@ export struct BookshelfManageScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#33000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')
