@@ -24,7 +24,9 @@ import {
   ReaderPaginator
 } from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
-import { BookSearchService, SearchHit } from '../service/BookSearchService';
+import { SearchHit } from '../service/BookSearchService';
+import { InBookSearchModel } from '../ui/book/search/InBookSearchModel';
+import { InBookSearchSheet } from '../ui/book/search/InBookSearchSheet';
 import { display } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { EpubBookParser } from '../service/EpubBookParser';
@@ -187,6 +189,13 @@ export struct ReaderView {
   @State searchKeyword: string = '';
   @State searchResults: SearchHit[] = [];
   @State searching: boolean = false;
+  /** 上一次真正执行完搜索的关键词（结果空态与命中高亮用；与输入框里的草稿值分开） */
+  @State searchCommittedKeyword: string = '';
+  /** 命中被 BookSearchService 的 80 条上限截断：是正常提前结束，不是错误 */
+  @State searchHitLimitReached: boolean = false;
+  @State searchErrorMessage: string = '';
+  /** 书内搜索状态机（可读章节过滤 / 过期结果丢弃 / 上限哨兵），首次打开面板时按当前章节表构造 */
+  private searchModel: InBookSearchModel | null = null;
   /** 分页结果；为空时回退到滚动模式 */
   @State pages: ReaderPage[] = [];
   @State pageIndex: number = 0;
@@ -941,38 +950,40 @@ export struct ReaderView {
     return height > 0 ? height : this.viewportHeightPx();
   }
 
-  /** 打开书签面板并刷新列表 */
+  /** 打开书内搜索面板（状态机在 InBookSearchModel；按打开时的章节表新建，换书/重开即作废旧结果） */
   private openSearch(): void {
     this.searchResults = [];
+    this.searchCommittedKeyword = '';
+    this.searchHitLimitReached = false;
+    this.searchErrorMessage = '';
+    this.searchModel = new InBookSearchModel(this.book, this.chapters);
     this.sheetType = SHEET_SEARCH;
     this.sheetVisible = true;
   }
 
+  /**
+   * 书内搜索：匹配/上下文切片在 service/BookSearchService（SearchContentRepository 的 1:1 产物），
+   * InBookSearchModel 负责「只把可读章节交给搜索 / 丢弃过期结果 / 80 条上限」三件事。
+   * 上限哨兵不是错误：旧实现把它当异常，命中超过 80 条会整批丢弃并提示「搜索失败」。
+   */
   private async doSearch(): Promise<void> {
     const key: string = this.searchKeyword.trim();
     if (key.length === 0 || this.searching) {
       return;
     }
-    this.searching = true;
-    try {
-      // 卷没有正文：只把可读章节交给书内搜索，命中就一定是能打开的正文
-      // （BookChapter.index 不变，结果里的 chapterIndex 仍是真实章节下标）
-      const readable: BookChapter[] = [];
-      for (let i: number = 0; i < this.chapters.length; i++) {
-        if (!this.chapters[i].isVolume) {
-          readable.push(this.chapters[i]);
-        }
-      }
-      this.searchResults = await BookSearchService.search(this.book, readable, key);
-      if (this.searchResults.length === 0) {
-        this.showToast('没有找到匹配内容');
-      }
-    } catch (err) {
-      Logger.error('search failed: ' + (err as Error).message);
-      this.showToast('搜索失败');
-    } finally {
-      this.searching = false;
+    if (this.searchModel === null) {
+      this.searchModel = new InBookSearchModel(this.book, this.chapters);
     }
+    const model: InBookSearchModel = this.searchModel;
+    model.updateChapters(this.chapters);
+    model.keyword = key;
+    this.searching = true;
+    await model.search();
+    this.searchResults = model.hits;
+    this.searchCommittedKeyword = model.committedKeyword;
+    this.searchHitLimitReached = model.hitLimitReached;
+    this.searchErrorMessage = model.errorMessage;
+    this.searching = model.searching;
   }
 
   private jumpToChapter(index: number): void {
@@ -1534,65 +1545,30 @@ export struct ReaderView {
     })
   }
 
+  /**
+   * 书内搜索面板：直接挂 ui/book/search 的既有组件（不在这里手拼第二套搜索 UI）。
+   * 组件用的是 List + ListItem + TextInput/Button + LoadingProgress，命中摘要按关键词高亮。
+   */
   @Builder
   searchContent() {
-    Column({ space: 10 }) {
-      Row({ space: 8 }) {
-        TextInput({ placeholder: '搜索本书内容', text: this.searchKeyword })
-          .layoutWeight(1)
-          .height(40)
-          .onChange((value: string) => {
-            this.searchKeyword = value;
-          })
-          .onSubmit(() => {
-            this.doSearch();
-          })
-        Button(this.searching ? '搜索中' : '搜索')
-          .height(40)
-          .enabled(!this.searching && this.searchKeyword.trim().length > 0)
-          .onClick(() => {
-            this.doSearch();
-          })
+    InBookSearchSheet({
+      keyword: this.searchKeyword,
+      committedKeyword: this.searchCommittedKeyword,
+      hits: this.searchResults,
+      searching: this.searching,
+      hitLimitReached: this.searchHitLimitReached,
+      errorMessage: this.searchErrorMessage,
+      theme: this.config.theme,
+      onKeywordChange: (value: string) => {
+        this.searchKeyword = value;
+      },
+      onSearch: () => {
+        this.doSearch();
+      },
+      onJump: (hit: SearchHit) => {
+        this.jumpToChapter(hit.chapterIndex);
       }
-      .width('100%')
-
-      if (this.searchResults.length > 0) {
-        Text('找到 ' + this.searchResults.length.toString() + ' 条')
-          .fontSize(12)
-          .fontColor(this.colors().subText)
-          .width('100%')
-      }
-      List() {
-        ForEach(this.searchResults, (item: SearchHit) => {
-          ListItem() {
-            Column({ space: 4 }) {
-              Text(item.chapterTitle)
-                .fontSize(13)
-                .fontColor(this.colors().accent)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(item.resultText)
-                .fontSize(14)
-                .fontColor(this.colors().text)
-                .maxLines(2)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-            .padding({ top: 8, bottom: 8 })
-            .accessibilityText(item.chapterTitle + ' ' + item.resultText)
-            .onClick(() => {
-              this.jumpToChapter(item.chapterIndex);
-            })
-          }
-        }, (item: SearchHit, index: number) => item.chapterIndex.toString() + '-' + index.toString())
-      }
-      .layoutWeight(1)
-      .width('100%')
-    }
-    .width('100%')
-    .height('100%')
-    .padding({ left: 16, right: 16, top: 12 })
+    })
   }
 
   /** 目录/搜索之外的半模态高度：书签 420、划线 460、设置 380 */
@@ -1837,6 +1813,10 @@ export struct ReaderView {
       backgroundColor: this.colors().surface,
       onDisappear: () => {
         this.sheetVisible = false;
+        // 收起面板即作废还在跑的那次搜索，别再回调到已隐藏的列表上
+        if (this.searchModel !== null) {
+          this.searchModel.cancel();
+        }
       }
     })
   }
