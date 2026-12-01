@@ -253,4 +253,3 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
   `docs/known-deviations.md`「分组 id 分配（A 类）」）。复核层兜住旧库的连号 id、改选更靠后的位，
   但**不会自动迁移旧 id**。检测：
   `select group_id from book_groups where group_id > 0 and (group_id & (group_id-1)) != 0;`（非空 = 旧库中招）。
-
