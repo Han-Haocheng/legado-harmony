@@ -1,30 +1,36 @@
-import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, UIAbility, Want } from '@kit.AbilityKit';
+import { preferences } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { AppConfigBootstrap } from './AppConfigBootstrap';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { SystemBarTheme } from './SystemBarTheme';
+import { Constants } from '../common/Constants';
+import { PreferKey } from '../constant/PreferKey';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'Legado';
 
 export default class EntryAbility extends UIAbility {
-  /** 主窗口：状态栏跟随色板要在深浅色切换时重设（见 entryability/SystemBarTheme.ets） */
+  /** 主窗口：状态栏与窗口底色都要随色板重设（见 entryability/SystemBarTheme.ets） */
   private mainWindow: window.Window | null = null;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
-    // 上游 App.onCreate 首行是 AppConfigStore.init(context)：设置系统必须先装配，
-    // 否则任何设置读写都会抛「AppConfigStore 未初始化」。这里同步启动、页面侧 await 就绪。
+    // ① 先把外观定下来（同步、短路径）。窗口在这之后才创建，startWindowBackground 才可能按
+    //    暗色解析。不能等 AppConfigBootstrap.ready()：那是异步读盘（getPreferences + loadAll），
+    //    实测等到它就绪时系统早已按「系统亮色」画完启动背景 → 暗色冷启动整屏 #FFFFFF ≈1.4s
+    //    （2026-12-01 设备复验：系统亮色 + 应用内强制暗色）。
+    this.applyThemeModeEarly();
+    // ② 设置系统仍照旧异步装配（页面侧 await AppConfigBootstrap.ready）
     AppConfigBootstrap.start(this.context);
-    // 设置还没读出来：先跟随系统（与旧行为一致），避免启动瞬间闪一下错误的外观
-    this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
-    // 设置就绪后按持久化的 themeMode 覆盖一次：HosTokens 的 sys.color.* 依赖系统 colorMode
-    // 才能取到 dark 分区，否则用户在设置里选「暗色」而系统是亮色时整棵树仍是亮色
+    // ③ 装配完成后按设置库的权威值再覆盖一次（同步读失败或值与库不一致时兜底），
+    //    并把窗口底色、状态栏重新刷一遍（此时窗口已存在）
     AppConfigBootstrap.ready(this.context).then(() => {
       MainNavigator.applyPersistedThemeMode(this.context);
       // 字号倍数也要在首帧前发布：HosType/WidgetTypography 是 getter，首帧读到的是 AppStorage 里的值。
       // 不发布的话「设置里的字体大小」重启后仍是 1.0（2026-12-01 实测缺陷）。
       MainNavigator.applyPersistedFontScale();
+      this.applyWindowChrome();
     });
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
   }
@@ -40,20 +46,21 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, TAG, 'loadContent succeeded');
-      // 状态栏：内容装载成功后才拿得到主窗口。底色/文字色按当前 colorMode 解析系统令牌，
-      // 不铺全屏（那会让每个页面都自己补安全区），见 entryability/SystemBarTheme.ets。
+      // 内容装载成功后才拿得到主窗口（@ohos.window.d.ts:9274 WindowStage.getMainWindowSync）
       this.mainWindow = windowStage.getMainWindowSync();
-      SystemBarTheme.apply(this.mainWindow, this.context.resourceManager);
+      // 兜底：启动窗口由系统绘制，若它仍是亮的，主窗口一出现就把自身底色设成页面色，
+      // 把「splash 亮 → 首帧暗」之间可能残留的白帧压到 ≤1 帧。
+      this.applyWindowChrome();
     });
   }
 
   /**
-   * 系统配置变化（系统切深浅色，或应用 setColorMode 生效）后状态栏要重设：
-   * 令牌在每次 apply 时重新解析，所以这里重设一次即可。
+   * 系统配置变化（系统切深浅色，或应用 setColorMode 生效）后窗口底色与状态栏要重设：
+   * 令牌每次重新解析，所以这里重设一次即可。
    */
   onConfigurationUpdate(newConfig: Configuration): void {
     hilog.info(DOMAIN, TAG, 'onConfigurationUpdate colorMode=%{public}s', String(newConfig.colorMode));
-    SystemBarTheme.apply(this.mainWindow, this.context.resourceManager);
+    this.applyWindowChrome();
   }
 
   onWindowStageDestroy(): void {
@@ -66,5 +73,48 @@ export default class EntryAbility extends UIAbility {
 
   onBackground(): void {
     hilog.info(DOMAIN, TAG, 'EntryAbility onBackground');
+  }
+
+  /**
+   * 启动早期的外观：只同步读 preferences 里的 themeMode 一个键，不装配设置库。
+   *
+   * 约束（不许踩）：
+   *   - 不阻塞：只读一个键，读不到就按「跟随系统」，绝不 await、绝不重试；
+   *   - 不抛：任何异常都吞掉记日志，启动照常继续；
+   *   - 口径与设置库一致：盘上是 's:2' 这种带类型前缀的编码（见 data/AppConfigStoreDaoImpl.ets
+   *     encode/decode），无前缀的存量值按纯字符串处理，与 decode 的兼容口径同源。
+   */
+  private applyThemeModeEarly(): void {
+    let themeMode: string = '0';
+    try {
+      const options: preferences.Options = { name: Constants.PREF_NAME };
+      const pref: preferences.Preferences = preferences.getPreferencesSync(this.context, options);
+      const stored: string = String(pref.getSync(PreferKey.themeMode, ''));
+      themeMode = stored.startsWith('s:') ? stored.substring(2) : stored;
+      if (themeMode !== '1' && themeMode !== '2') {
+        themeMode = '0';
+      }
+    } catch (err) {
+      hilog.warn(DOMAIN, TAG, 'early themeMode read failed (%{public}s), follow system', (err as Error).message);
+      themeMode = '0';
+    }
+    MainNavigator.applyThemeMode(this.context, themeMode);
+  }
+
+  /** 按当前 colorMode 重设窗口底色 + 状态栏；窗口还没就绪时静默跳过 */
+  private applyWindowChrome(): void {
+    const win: window.Window | null = this.mainWindow;
+    if (win === null) {
+      return;
+    }
+    const pageBackground: string = SystemBarTheme.pageBackgroundHex(this.context.resourceManager);
+    if (pageBackground.length > 0) {
+      try {
+        win.setWindowBackgroundColor(pageBackground);
+      } catch (error) {
+        hilog.error(DOMAIN, TAG, 'setWindowBackgroundColor failed: %{public}s', (error as Error).message);
+      }
+    }
+    SystemBarTheme.apply(win, this.context.resourceManager);
   }
 }

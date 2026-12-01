@@ -62,6 +62,23 @@ export class SystemBarTheme {
     }
   }
 
+  /**
+   * 页面底色（`app.color.page_background`，按当前 colorMode 解析）的 '#AARRGGBB'。
+   * 窗口底色兜底用（`Window.setWindowBackgroundColor`，@ohos.window.d.ts:6427）。
+   * 资源缺失/解析失败返回 ''，调用方据此跳过——宁可不动窗口，也不写错色。
+   */
+  static pageBackgroundHex(resMgr: resourceManager.ResourceManager | null): string {
+    if (resMgr === null) {
+      return '';
+    }
+    try {
+      return SystemBarTheme.hexOf(resMgr, $r('app.color.page_background'));
+    } catch (error) {
+      hilog.error(DOMAIN, TAG, 'pageBackgroundHex failed: %{public}s', (error as Error).message);
+      return '';
+    }
+  }
+
   /** 系统颜色资源 → '#AARRGGBB'（SystemBarProperties 只收字符串） */
   private static hexOf(resMgr: resourceManager.ResourceManager, color: Resource): string {
     const argb: number = resMgr.getColorSync(color.id) >>> 0;
