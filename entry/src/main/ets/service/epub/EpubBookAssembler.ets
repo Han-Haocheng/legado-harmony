@@ -127,10 +127,17 @@ export class EpubXmlEventCollector {
       }
       let target: number = -1;
       for (let j: number = i - 1; j >= 0; j--) {
-        if (this.tokens[j].kind === RawToken.ATTR) {
+        const prev: RawToken = this.tokens[j];
+        if (prev.kind === RawToken.ATTR) {
           continue;
         }
-        if (this.tokens[j].kind === RawToken.START && this.tokens[j].name === token.name) {
+        // 自闭合标签的属性回调在 tokenValueCallback 返回之后才到达，而 tokenizeXml 已先补发
+        // 本元素的 END：跳过同名 END 才能回到它自己的 START。其它 token 一律中止匹配，
+        // 保留同名判据是为了不让属性贴到相邻元素上。
+        if (prev.kind === RawToken.END && prev.name === token.name) {
+          continue;
+        }
+        if (prev.kind === RawToken.START && prev.name === token.name) {
           const found: number | undefined = eventIndexOfToken.get(j);
           if (found !== undefined) {
             target = found;
@@ -140,10 +147,14 @@ export class EpubXmlEventCollector {
       }
       if (target < 0) {
         for (let k: number = i + 1; k < this.tokens.length; k++) {
-          if (this.tokens[k].kind === RawToken.ATTR) {
+          const next: RawToken = this.tokens[k];
+          if (next.kind === RawToken.ATTR) {
             continue;
           }
-          if (this.tokens[k].kind === RawToken.START && this.tokens[k].name === token.name) {
+          if (next.kind === RawToken.END && next.name === token.name) {
+            continue;
+          }
+          if (next.kind === RawToken.START && next.name === token.name) {
             const found: number | undefined = eventIndexOfToken.get(k);
             if (found !== undefined) {
               target = found;
