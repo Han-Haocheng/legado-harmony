@@ -4,6 +4,7 @@
 - 适用范围：`entry/src/main/ets/ui/**/*.ets`（206 个文件，其中 `ui/theme/**` 26 个）
 - 机器判据：`node scripts/check-ui-tokens.mjs`，基线 `scripts/ui-tokens-baseline.json`
 - 数字快照：`feat/m1-integration @ 38e8263`，2026-12-01T12:26+08:00
+- 本轮快照（令牌补 2 个 + 字面量替换）：工作树未提交，2026-12-01T13:11+08:00 —— hex **84 → 64**（实测替换 12 处 + `WidgetTheme` EYE 8 色登记豁免），明细见 §10
 - 依据：`docs/ui-theme-audit.md`（现状与系统资源映射表）、`docs/ui-hds-guidelines.md`（HDS 规范）、`entry/src/main/ets/ui/theme/HosTokens.ets`（令牌定义）
 
 > 并发提示：生成本快照时 `git status` 里仍有 40+ 个 `ui/**` 文件正被其它车道迁移，页面侧数字还在下降。**引用数字必须带快照时间，重跑为准。**
@@ -19,7 +20,7 @@
 | 圆角 | `.borderRadius(12)` | `HosRadius.card` |
 | 间距 | `.padding(12)`、`space: 8` | `HosSpacing.md`、`HosSpacing.sm` |
 
-- `Color.Transparent` 不算违规：透明不承载主题色。
+- 透明一律用 `HosColors.transparent`（= `Color.Transparent`）；直写 `Color.Transparent` 仍不计违规（透明不承载主题色），但新代码用令牌——页面不再写 `'#00000000'` 这类字面量。
 - `ui/theme/**` 与 §4 登记的文件是例外，不由本规则约束。
 - 本规则只管 `ui/`；`ui/` 之外还有 177 值 / 17 文件（快照 12:24），见 §8「未覆盖面」。
 
@@ -31,7 +32,7 @@
 |---|---|---|---|---|---|
 | ColorScheme + `colorScheme/` 12 预设 + Typography + AdaptivePadding | `ui/theme/**`（26 文件 / 1312 行色板） | 上游 M3 **数据面** | `theme/**` 内部（ThemeEngine / ThemeResolver / UserCustomTheme / ColorPickerSheet）+ 配置页 4 处 import | 页面与组件 | **不能** |
 | WidgetTheme（WidgetColors / WidgetTypography / WidgetMetrics / WidgetRadius / WidgetShadow） | `ui/widget/WidgetTheme.ets`（111 行） | **HosTokens 的适配层** | 既有 36 个调用点（兼容期）+ 组件内部 | 新代码；页面新逻辑 | **不能**（EYE 8 色下一步上移） |
-| HosTokens（7 类 71 导出） | `ui/theme/HosTokens.ets` | **唯一真源** | 全部页面 / 组件 | — | **只能加到这里** |
+| HosTokens（7 类 73 导出） | `ui/theme/HosTokens.ets` | **唯一真源** | 全部页面 / 组件 | — | **只能加到这里** |
 
 ### 裁定一：ColorScheme 是数据面，不是 UI 取色入口
 
@@ -44,6 +45,7 @@
 - 8 个颜色字段已委托 `HosColors.*`；`WidgetTypography` / `WidgetMetrics` 是 `HosType` / `HosSizes` 的数值镜像（保留 number，因为组件里有 `size / 2`、`fontSize * 1.5` 之类算术语）。
 - 现在仍有 36 个文件 import 它（`widget/` 144 处、`main/` 37 处、`theme/` 2 处）——这是**兼容面**：既有调用点允许继续用，**不允许新增**；页面新写颜色直接用 `HosColors`。
 - 适配层里不得再出现 hex：唯一例外是 EYE 护眼档 8 色（系统色板没有对应档）。下一步应上移到 HosTokens（如 `HosEye`），迁完从基线里消失。
+  2026-12-01 该 8 色已按 §4 登记进基线白名单（`widget/WidgetTheme.ets`），不再计入页面残留；白名单条目只覆盖 EYE 档，新增其它 hex 仍按违规处理。
 - 目标态：WidgetTheme 只剩「类型放宽 + 数值镜像 + 兼容 `of(theme)` 形状」，所有颜色定义都在 HosTokens。
 
 ### 裁定三：HosTokens 是唯一真源
@@ -60,9 +62,18 @@
 3. 系统确实没有（护眼绿、封面调色板这类）→ 登记到 §4 例外表，不要塞进 HosTokens 当「令牌」。
 4. 页面改为引用；跑 `node scripts/check-ui-tokens.mjs`；基线数字不应变化（新增令牌本身不增加字面量）。
 
+### 2.1 两个「系统无对应值」的令牌（2026-12-01 新增）
+
+| 令牌 | 取值 | 依据 | 深色行为 |
+|---|---|---|---|
+| `HosColors.success` | `#4C9A4C`（常量，非 `$r()`） | **系统没有 success 语义色**：`sysResource.js` 的 `color` 段 463 个 `ohos_id_color_*` 名字里按 `green|positive|success|confirm` grep = **0 命中**。色板里的绿都是非语义槽位（`palette4` base #ff47cc47 / `palette_aux4` base #ff92c48d / `connected` base #ff00cb87），前两者压在白底文字上实测对比度 2.10:1 / 1.89:1（WCAG 正文 4.5:1、UI 3:1），不可用作状态文字；`connected` 是「网络已连接」青语义，借来会改观感。基准值取页面原用的 `#4C9A4C`，把另一处 `#5C8A5C` 统一到同一档 | **深浅色同值**（同一常量，不随主题切换）。实测对比度：白底 3.48:1 / 暗卡片 #2e3033 3.80:1 / 暗页面 #18181a 5.09:1 / 浅次面 #f1f3f5 3.13:1 —— 四档均 ≥3:1 |
+| `HosColors.transparent` | `Color.Transparent`（ArkUI 枚举） | 「不铺底」不该写 hex；系统没有名为 transparent 的 `sys.color.*`，`Color.Transparent` 是枚举而非资源，故由令牌层导出 | **深浅色同值**（透明两端一致） |
+
+两条都写在 `HosTokens` 类内并在文件头「已知例外」注明「此值在深浅色下相同」，符合 §1 裁定三「取值必须系统资源、系统无对应值的登记例外」。替换覆盖 `'#00000000'` 10 处（`ui/`）与状态绿 2 处，见 §10。
+
 ## 3 迁移优先级（按残留数）
 
-快照：**71 个文件仍有残留、合计 484 处**；其余 107 个判定文件已经为 0；另 28 个文件按 §4 豁免。
+快照（2026-12-01T13:11）：**67 个文件仍有残留、合计 464 处**（hex 64 / 字号 168 / 圆角 47 / 间距 185）；其余 110 个判定文件已经为 0；另 29 个文件按 §4 豁免。下表 Top15 仍是 12:26 快照，数字以重跑为准。
 
 | # | 文件（`ui/` 下） | 颜色 | 字号 | 圆角 | 间距 | 合计 |
 |---|---|---|---|---|---|---|
@@ -92,7 +103,8 @@
 | 登记项 | 文件 / 目录 | 理由 | 登记日期 | 复核日期 |
 |---|---|---|---|---|
 | `theme/**` | `ui/theme/**`（26 文件，1326 值） | 令牌定义与上游 M3 色板本体，不是页面取色点；HosTokens 的 base/dark 说明注释也在这里 | 2026-12-01 | 2027-06-01 |
-| `book/manga/MangaReaderView.ets` | `ui/book/manga/MangaReaderView.ets`（6 值） | 漫画页在页面位图上叠半透明白/黑遮罩（页码底、工具栏浮层），遮罩值与图片亮度成对出现，系统没有「图片遮罩」令牌 | 2026-12-01 | 2027-06-01 |
+| `book/manga/MangaReaderView.ets` | `ui/book/manga/MangaReaderView.ets`（6 值） | 漫画页在页面位图上叠**半透明白色**遮罩（页码底、工具栏浮层）与黑色压暗层，取值必须与图片亮度成对出现。系统 mask **只有黑色档**（`mask_light` #66000000 / `mask_regular` #99000000 / `mask_thick` #cc000000），**没有白色档**；压成不透明令牌会把白色遮罩变成实色块，直接改变视觉（白字/黑字可读性反转） | 2026-12-01 | 2027-06-01 |
+| `widget/WidgetTheme.ets` | `ui/widget/WidgetTheme.ets`（8 值） | 适配层的 **EYE 护眼档整档 8 色**（#CCE8CF / #DBEFDE / #C9E3CC / #2B3A2B / #5F6E5F / #4C7A4C / #B6CFB9 + 护眼红 #B23A3A）：护眼模式是**产品自定义档位**，系统色板无对应档（`sysResource.js` 的 463 个 `ohos_id_color_*` 里没有 eye / 护眼 / paper 语义），无法用 `sys.color.*` 表达；其余档位（LIGHT/DARK 与 12 套预设）已全部委托 HosTokens。本条只覆盖 EYE 档，新增任何其它 hex 按违规处理；首选终态是上移到 `HosEye`，迁完删除本条 | 2026-12-01 | 2027-06-01 |
 | `book/info/BookInfoScreen.ets` | `ui/book/info/BookInfoScreen.ets`（10 值） | 详情页从封面位图取主色生成调色板（亮/暗两套对比色 + 遮罩），颜色运行时由图片决定，无法写成静态令牌 | 2026-12-01 | 2027-06-01 |
 
 规则：
@@ -164,7 +176,7 @@ node scripts/check-ui-tokens.mjs --write-baseline
 
 ## 8 统计口径与已知盲区
 
-- **只数代码、不数注释**：注释里的 hex（HosTokens 头部的 base/dark 说明）不计。同一时刻 `rg` 任意匹配 1457 值，其中 47 值在注释里、1326 在豁免目录、84 是页面残留。
+- **只数代码、不数注释**：注释里的 hex（HosTokens 头部的 base/dark 说明）不计。快照（2026-12-01T13:11）：豁免目录 1335 值、页面残留 64 值，其余在注释里；`ui/` 正被并发迁移，重跑为准。
 - **只数「整串 hex」**：`'#FFFFFF'` 计入；`'rgba(…)'`、`'#FFFFFF' + alpha`、模板插值、把 `#FFFFFF` 拼进长字符串都不计（已知盲区）。
 - **条件表达式不计**：`.fontSize(x ? 12 : 14)` 这类不匹配（已知盲区；目前数量少）。
 - `space: 0` 计为间距字面量（0 也是字面量；批量归零时一次清掉）。
@@ -190,3 +202,4 @@ node scripts/check-ui-tokens.mjs --top 5; echo $?
 | 日期 | 变更 |
 |---|---|
 | 2026-12-01 | 建立契约、扫描器与基线（84 色值 / 168 字号 / 47 圆角 / 185 间距，豁免 28 文件）；裁定三套令牌归属 |
+| 2026-12-01T13:11 | 补 `success` / `transparent` 两个令牌（§2.1）；替换 `'#00000000'` 10 处（SplicedColumnGroup:48 / SettingItems:118 / SearchBars:78,141 / SearchableSetting:116 / ListScaffold:98 / AppCheckbox:40 / ReadAloudRouteScreen:380,716,854）与状态绿 2 处（ExploreRouteScreen:164 `#5C8A5C` → success、BookSourceManageView:911 `#4C9A4C` → success）；基线 84 → **64**（替换 −12，`WidgetTheme` EYE 8 色登记豁免 −8），文件 71 → 67，豁免 28 → 29。另：`TinySettingItems.ets:418` 的 `@Prop colorValue: string = '#00000000'` 是 `string` 形态无法改 `ResourceColor`，`view/` 两处（SourceSearchView:1239、BookSourceEditView:470）在门禁覆盖面外，均未动 |
