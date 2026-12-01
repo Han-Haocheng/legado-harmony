@@ -37,7 +37,7 @@ export struct AppCheckbox {
         .width(20)
         .height(20)
         .borderRadius(HosRadius.grid)
-        .backgroundColor(this.checked || this.indeterminate ? this.colors().accent : '#00000000')
+        .backgroundColor(this.checked || this.indeterminate ? this.colors().accent : HosColors.transparent)
         .border({
           width: this.checked || this.indeterminate ? 0 : 1.5,
           color: this.isEnabled ? this.colors().subText : this.colors().outline

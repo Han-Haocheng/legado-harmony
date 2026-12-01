@@ -1,7 +1,8 @@
 # 书架重建盘点（ui/main/bookshelf）
 
 上游：`app/src/main/java/io/legado/app/ui/main/bookshelf/`，**12 个文件 7,635 行**。
-本端现状：`BookshelfRouteScreen.ets` 413 行（只是包裹 `view/BookshelfView.ets` 的宿主壳），
+本端现状：`BookshelfScreen.ets` + `BookshelfViewModel.ets` + `BookshelfContract.ets`（P1 重建已上线），
+旧宿主 `BookshelfRouteScreen.ets`/`BookshelfManagePanel.ets`/`view/BookshelfView.ets` 已于 2026-12-01 删除；
 另有 `ui/book/manage/`（书架管理，另一波次）871 行。基线提交 cac41d19d。
 
 ## 1. 上游文件构成与归属
@@ -91,8 +92,9 @@
 
 ## 6. 前端面骨架对齐（2026-12-01 重做，口径 docs/ui-spec-bookshelf.md A 部分 + docs/ui-hds-guidelines.md §9）
 
-现网书架从 `view/BookshelfView.ets`（手绘 Column+Row 标题栏与圆角 chip）切到 `ui/main/bookshelf/BookshelfScreen.ets`，
-`MainScreen.USE_NEW_BOOKSHELF = true`。旧宿主 `BookshelfRouteScreen.ets` 与 `BookshelfView` 暂时保留但不再挂载。
+现网书架从 `view/BookshelfView.ets`（手绘 Column+Row 标题栏与圆角 chip）切到 `ui/main/bookshelf/BookshelfScreen.ets`。
+开发期开关 `MainScreen.USE_NEW_BOOKSHELF` 已于 2026-12-01 与新屏一起收口，旧宿主 `BookshelfRouteScreen.ets`、
+`BookshelfManagePanel.ets` 与 `view/BookshelfView.ets` 同批删除（可达图证据见 `scripts/deadcode-reachability.mjs`）。
 
 ### 6.1 骨架（按规格 A1 的三段式）
 
@@ -178,7 +180,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - 分组样式 3 档（标签 / 隐藏标签 / 文件夹）未做，恒为「标签」。
 - 视频书没有独立播放页路由，按阅读页打开（偏差）。
 - 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。
-- 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）在 `MainScreen.USE_NEW_BOOKSHELF = true` 后**不可达（死代码）**：`BookshelfView` 只被 `BookshelfRouteScreen` import，后者只在 `MainScreen` 的 `else` 分支。整条旧路径待删除（删除会改 reach 文件数，交 Lead 决策）。
+- 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）已于 2026-12-01 删除：删掉 `MainScreen` 的 `USE_NEW_BOOKSHELF` 开关与 else 分支后可达图证明三者全不可达（`BookshelfView` 的唯一 importer 是 `BookshelfRouteScreen`），无新增类型错误。
 
 ### 6.8 设备实测三处修正（2026-12-01 第二轮）
 

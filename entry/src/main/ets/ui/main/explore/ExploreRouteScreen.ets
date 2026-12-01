@@ -161,7 +161,7 @@ export struct ExploreRouteScreen {
           Text((item as ExploreSource).hasExploreRule ? ((item as ExploreSource).exploreEnabled ? '有发现规则' : '发现已关闭')
             : '无发现规则')
             .fontSize(HosType.caption)
-            .fontColor((item as ExploreSource).hasExploreRule && (item as ExploreSource).exploreEnabled ? '#5C8A5C' : HosColors.textTertiary)
+            .fontColor((item as ExploreSource).hasExploreRule && (item as ExploreSource).exploreEnabled ? HosColors.success : HosColors.textTertiary)
         }
         .width('100%')
         if ((item as ExploreSource).group.length > 0) {

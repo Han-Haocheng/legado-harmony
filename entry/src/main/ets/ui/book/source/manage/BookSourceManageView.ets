@@ -908,7 +908,7 @@ export struct BookSourceManageView {
             if (row.source.exploreUrl !== null && row.source.exploreUrl.length > 0) {
               Text('●')
                 .fontSize(HosType.caption)
-                .fontColor(row.source.enabledExplore ? '#4C9A4C' : HosColors.warning)
+                .fontColor(row.source.enabledExplore ? HosColors.success : HosColors.warning)
             }
             if (row.domain.length > 0) {
               Text(row.domain)

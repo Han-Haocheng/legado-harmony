@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
-import { HosType, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 设置项。上游：
@@ -115,7 +115,7 @@ export struct InputSettingItem {
         .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .fontSize(WidgetTypography.bodyMedium)
-        .backgroundColor('#00000000')
+        .backgroundColor('HosColors.transparent')
         .onChange((value: string) => {
           this.onValueChange(value);
         })

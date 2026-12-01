@@ -34,7 +34,6 @@ import {
 } from './MainNavKey';
 import { MainViewModel } from './MainViewModel';
 import { AppModule } from '../../di/AppModule';
-import { BookshelfRouteScreen } from './bookshelf/BookshelfRouteScreen';
 import { BookshelfScreen } from './bookshelf/BookshelfScreen';
 import { ExploreRouteScreen } from './explore/ExploreRouteScreen';
 import { HomeRouteScreen } from './home/HomeRouteScreen';
@@ -60,11 +59,6 @@ import { BookType } from '../../constant/BookType';
  * 书源管理 / 替换净化 / 字典规则 / TXT 目录规则 / 书签 / 缓存管理 / 阅读记录 直接跳路由，
  * 其余（打开 URL、拷贝 URL、退出、关于、标签规则）交给 MainViewModel 产生 MainEffect。
  */
-/**
- * 开发期开关：true = 走 ui/main/bookshelf 的新书架（P1），false = 走老 view/BookshelfView 宿主。
- * 按 Lead 要求不进用户设置；新实现验收通过后，删掉这个常量、else 分支和 bookshelfBookOf()。
- */
-const USE_NEW_BOOKSHELF: boolean = true;
 
 @Component
 export struct MainScreen {
@@ -267,59 +261,26 @@ export struct MainScreen {
     if (dest.route === 'home') {
       HomeRouteScreen()
     } else if (dest.route === 'bookshelf') {
-      // 开发期开关：新书架（ui/main/bookshelf 的 P1 实现）与老实现（view/BookshelfView 宿主）并存。
-      // 验过新实现后，删掉这个常量与 else 分支即可（不进用户设置）。
-      if (USE_NEW_BOOKSHELF) {
-        BookshelfScreen({
-          onOpenBook: (bookUrl: string, bookType: number) => {
-            this.openShelfBook(bookUrl, bookType);
-          },
-          onOpenInfo: (bookUrl: string) => {
-            this.openBookInfoByUrl(bookUrl);
-          },
-          onOpenShelfSearch: () => {
-            MainNavigator.navigateToRoute(ROUTE_SHELF_SEARCH, new Object());
-          },
-          onOpenGlobalSearch: () => {
-            MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
-          },
-          onOpenBookshelfManage: (groupId: number) => {
-            const param: BookManageParam = new BookManageParam();
-            param.groupId = groupId;
-            MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
-          },
-          onOpenBackup: () => {
-            MainNavigator.navigateToRoute(ROUTE_SETTINGS_BACKUP, new Object());
-          },
-          onOpenReplaceRules: () => {
-            MainNavigator.navigateToRoute(ROUTE_REPLACE_RULES, new Object());
-          },
-          onOpenTxtTocRule: () => {
-            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new Object());
-          },
-          onOpenSourceSearch: () => {
-            MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
-          },
-          onOpenSourceManage: () => {
-            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
-          },
-          onOpenWebServiceTab: () => {
-            this.switchToRoute('my');
-          }
-        })
-      } else {
-        BookshelfRouteScreen({
-        onOpenInfo: (book: Book) => {
-          this.openBookInfo(book);
+      BookshelfScreen({
+        onOpenBook: (bookUrl: string, bookType: number) => {
+          this.openShelfBook(bookUrl, bookType);
+        },
+        onOpenInfo: (bookUrl: string) => {
+          this.openBookInfoByUrl(bookUrl);
         },
         onOpenShelfSearch: () => {
           MainNavigator.navigateToRoute(ROUTE_SHELF_SEARCH, new Object());
         },
-        onOpenSourceSearch: () => {
-          MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
+        onOpenGlobalSearch: () => {
+          MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
         },
-        onOpenSourceManage: () => {
-          MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
+        onOpenBookshelfManage: (groupId: number) => {
+          const param: BookManageParam = new BookManageParam();
+          param.groupId = groupId;
+          MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
+        },
+        onOpenBackup: () => {
+          MainNavigator.navigateToRoute(ROUTE_SETTINGS_BACKUP, new Object());
         },
         onOpenReplaceRules: () => {
           MainNavigator.navigateToRoute(ROUTE_REPLACE_RULES, new Object());
@@ -327,21 +288,16 @@ export struct MainScreen {
         onOpenTxtTocRule: () => {
           MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new Object());
         },
-        onOpenBackup: () => {
-          MainNavigator.navigateToRoute(ROUTE_SETTINGS_BACKUP, new Object());
+        onOpenSourceSearch: () => {
+          MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
+        },
+        onOpenSourceManage: () => {
+          MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
         },
         onOpenWebServiceTab: () => {
-          // 上游没有「书架 → Web 服务」：Web 服务在「我的」页
           this.switchToRoute('my');
-        },
-          // 集成接线（agent-4）：书架管理入口（上游 MainRouteCache(groupId)）
-          onOpenBookshelfManage: (groupId: number) => {
-            const param: BookManageParam = new BookManageParam();
-            param.groupId = groupId;
-            MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
-          }
-        })
-      }
+        }
+      })
     } else if (dest.route === 'explore') {
       ExploreRouteScreen()
     } else if (dest.route === 'rss') {

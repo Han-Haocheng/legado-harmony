@@ -113,7 +113,7 @@ export struct SettingSearchTarget {
     }
     .width('100%')
     .borderRadius(HosRadius.grid)
-    .backgroundColor(this.highlighted ? HosColors.selectionContainer : '#00000000')
+    .backgroundColor(this.highlighted ? HosColors.selectionContainer : HosColors.transparent)
     .border(this.highlighted ? { width: 1, color: this.colors().accent } : { width: 0 })
     .accessibilityText(a11yText(this.getUIContext(), this.highlighted ? this.locatedDescription : ''))
   }

@@ -3,7 +3,7 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { TopBarNavigationButton } from './TopBar';
 import { hasText, a11yText } from '../WidgetText';
-import { HosType, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 列表页脚手架。上游：ui/widget/components/list/
@@ -95,7 +95,7 @@ export struct ListScaffold {
         .layoutWeight(1)
         .constraintSize({ minHeight: 40 })
         .fontSize(WidgetTypography.bodyMedium)
-        .backgroundColor('#00000000')
+        .backgroundColor(HosColors.transparent)
         .onChange((value: string) => {
           this.onQueryChange(value);
         })

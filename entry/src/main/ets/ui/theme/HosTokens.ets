@@ -32,6 +32,10 @@
  *   - 图片/封面之上的半透明遮罩：用 `HosColors.mask*`（系统 mask 档），不用 #33000000 之类裸值。
  *   - `#F3E2DE` 这类「危险按钮淡红底」：系统 `*_transparent` 令牌与实色同值（实测 #fffa2a2d，非半透明），
  *     没有可直接用的「淡红容器」，故用中性组件底 `dangerContainer` 承载，红语义由 `warning` 文字色表达。
+ *   - `HosColors.success` 的状态绿 `#4C9A4C`：系统**没有** success / positive 语义色（证据写在该字段注释里），
+ *     本仓自定义；**此值在深浅色下相同**（同一常量，不随主题切换）。
+ *   - `HosColors.transparent`：取自 ArkUI 枚举 `Color.Transparent`（不是 `sys.color.*` 资源），
+ *     导出它是为了让页面不再写 `'#00000000'` 这类字面量；**此值在深浅色下相同**。
  */
 
 /**
@@ -75,6 +79,23 @@ export class HosColors {
   static readonly warning: ResourceColor = $r('sys.color.ohos_id_color_warning');
   /** 警示/提醒（橙） —— base #ffff7500 / dark #ffba5500，用于「注意/待处理」而非销毁动作 */
   static readonly alert: ResourceColor = $r('sys.color.ohos_id_color_alert');
+  /**
+   * 成功 / 已启用（绿） —— 本仓自定义 `#4C9A4C`，**深浅色下同一值**（不是系统资源，不随主题切换）。
+   *
+   * 为什么系统色用不了（本机 SDK 26.0.0 实测，2026-12-01）：
+   *   1) `sysResource.js` 的 `color` 段共 463 个 `ohos_id_color_*` 名字，
+   *      按 `green|positive|success|confirm` grep = **0 命中** —— 系统没有 success 语义色。
+   *   2) 色板里有绿，但都是**非语义槽位**，不能当状态色：
+   *      `palette4` base #ff47cc47 / dark #ff007900、`palette_aux4` base #ff92c48d / dark #ff5c8059、
+   *      `connected` base #ff00cb87 / dark #ff00b377。前两者的浅色值是霓虹绿/浅绿，
+   *      压在白底文字上实测对比度 2.10:1 与 1.89:1（WCAG AA 正文 4.5:1、UI 3:1），不可用；
+   *      `connected` 是「网络已连接」的青语义，借来会改变观感。
+   * 基准值来源：页面里已在用的 `#4C9A4C`（原 `ui/book/source/manage/BookSourceManageView.ets`
+   *   「发现已启用」圆点）；把另一处 `#5C8A5C`（原 `ui/main/explore/ExploreRouteScreen.ets`）统一到同一档。
+   * 实测对比度（WCAG 相对亮度，本文件算）：白底 3.48:1 / 暗色卡片 #2e3033 3.80:1 /
+   *   暗色页面 #18181a 5.09:1 / 浅色次面 #f1f3f5 3.13:1 —— 四档均 ≥3:1，深色下 5.09:1 达正文线。
+   */
+  static readonly success: ResourceColor = '#4C9A4C';
   /** 危险动作的容器底（系统无淡红令牌，取中性组件底，红语义交给文字色） */
   static readonly dangerContainer: ResourceColor = $r('sys.color.ohos_id_color_component_normal');
   /** 选中行/选中块的容器底（同上：系统无品牌淡色容器令牌） */
@@ -85,6 +106,13 @@ export class HosColors {
   static readonly maskThick: ResourceColor = $r('sys.color.ohos_id_color_mask_thick');
   /** 普通遮罩 —— base #99000000（mask_regular） */
   static readonly maskRegular: ResourceColor = $r('sys.color.ohos_id_color_mask_regular');
+  /**
+   * 完全透明（「不铺底」） —— ArkUI 枚举 `Color.Transparent`，**深浅色下相同**。
+   * 系统没有名为 transparent 的 `sys.color.*`（`Color.Transparent` 是枚举不是资源），故在此直接导出：
+   * 页面用 `HosColors.transparent` 表达「条件表达式里的空分支 / 输入框去底色 / 按钮去底色」，
+   * 不再写 `'#00000000'` 这类 8 位 ARGB 字面量。
+   */
+  static readonly transparent: ResourceColor = Color.Transparent;
 }
 
 /**

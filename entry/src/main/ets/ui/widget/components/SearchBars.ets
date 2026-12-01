@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { a11yText } from '../WidgetText';
-import { HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 搜索组件族。上游：
@@ -75,7 +75,7 @@ export struct AppSearchBar {
             .layoutWeight(1)
             .constraintSize({ minHeight: 40 })
             .fontSize(WidgetTypography.bodyMedium)
-            .backgroundColor('#00000000')
+            .backgroundColor(HosColors.transparent)
             .focusable(this.autoFocus)
             .onChange((value: string) => {
               this.onQueryChange(value);
@@ -138,7 +138,7 @@ export struct SearchBar {
         .layoutWeight(1)
         .constraintSize({ minHeight: 40 })
         .fontSize(WidgetTypography.bodyMedium)
-        .backgroundColor('#00000000')
+        .backgroundColor(HosColors.transparent)
         .focusable(this.autoFocus)
         .onChange((value: string) => {
           this.onQueryChange(value);

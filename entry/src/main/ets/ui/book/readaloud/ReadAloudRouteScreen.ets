@@ -377,7 +377,7 @@ export struct ReadAloudRouteScreen {
     Button(label)
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 38 })
-      .backgroundColor('#00000000')
+      .backgroundColor(HosColors.transparent)
       .fontColor(this.colors().text)
       .onClick(() => {
         action();
@@ -713,7 +713,7 @@ export struct ReadAloudRouteScreen {
         Button('取消')
           .fontSize(HosType.body3)
           .constraintSize({ minHeight: 34 })
-          .backgroundColor('#00000000')
+          .backgroundColor(HosColors.transparent)
           .fontColor(this.colors().text)
           .enabled(this.s.download.running)
           .onClick(() => {
@@ -851,7 +851,7 @@ export struct ReadAloudRouteScreen {
         Button('关闭定时')
           .fontSize(HosType.body3)
           .constraintSize({ minHeight: 34 })
-          .backgroundColor('#00000000')
+          .backgroundColor(HosColors.transparent)
           .fontColor(this.colors().text)
           .onClick(() => {
             this.send(ReadAloudIntentKind.SetTimerMinutes, 0);
