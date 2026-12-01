@@ -164,6 +164,8 @@ import { PrivateAccessRepository } from '../data/repository/PrivateAccessReposit
 import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRepositoryImpl';
 import { AiToolRepository } from '../data/repository/AiToolRepository';
 import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
+import { BookCacheCleanupRepository } from '../data/repository/BookCacheCleanupRepository';
+import { BookCacheManageRepository } from '../data/repository/BookCacheManageRepository';
 import { DictionaryRepositoryImpl } from '../data/repository/DictionaryRepositoryImpl';
 import { LocalMangaLoader } from '../data/repository/manga/LocalMangaLoader';
 import { ReadRecordRepositoryImpl } from '../data/ReadRecordRepositoryImpl';
@@ -398,6 +400,10 @@ export class AppModule {
   private static localMangaLoaderInstance: LocalMangaLoader | null = null;
   /** 上游 data/repository/BookCacheMaintenanceRepository.kt 的实现（data/repository/BookCacheMaintenanceRepository.ets） */
   private static bookCacheMaintenanceRepositoryInstance: BookCacheMaintenanceRepository | null = null;
+  /** 上游 data/repository/BookCacheCleanupRepository.kt 的实现（ClearBookCacheUseCase 的网关） */
+  private static bookCacheCleanupRepositoryInstance: BookCacheCleanupRepository | null = null;
+  /** 上游 data/repository/BookCacheManageRepository.kt 的实现（缓存管理页读面） */
+  private static bookCacheManageRepositoryInstance: BookCacheManageRepository | null = null;
   /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（data/repository/DictionaryRepositoryImpl.ets） */
   private static dictionaryRepositoryInstance: DictionaryRepositoryImpl | null = null;
 
@@ -564,6 +570,11 @@ export class AppModule {
       AppModule.localMangaLoaderInstance = new LocalMangaLoader(AppModule.context.cacheDir + '/local-manga');
       AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepository(AppModule.book,
         AppModule.chapters, bookCacheRoot);
+      // 缓存管理页（ROUTE_BOOK_CACHE_MANAGE）的两个仓储：清理仓储只要 bookDao + 同一个缓存根
+      // （与维护仓储共用一份布局，别再硬编第二份路径）；管理仓储是上游那 3 个 DAO 依赖。
+      AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepository(AppModule.book, bookCacheRoot);
+      AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepository(AppModule.book,
+        AppModule.chapters, AppModule.bookGroups);
       AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
 
       // 收口接线 第 9 批：漫画动作仓储（上游 MangaReaderActionRepository.kt）
@@ -1459,6 +1470,20 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.bookCacheMaintenanceRepositoryInstance;
+  }
+  /** 上游 data/repository/BookCacheCleanupRepository.kt 的实现（书缓存根同 BookCacheMaintenance）；未初始化时明确报错 */
+  static get bookCacheCleanupRepository(): BookCacheCleanupRepository {
+    if (AppModule.bookCacheCleanupRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCacheCleanupRepositoryInstance;
+  }
+  /** 上游 data/repository/BookCacheManageRepository.kt 的实现（缓存管理页）；未初始化时明确报错 */
+  static get bookCacheManageRepository(): BookCacheManageRepository {
+    if (AppModule.bookCacheManageRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCacheManageRepositoryInstance;
   }
   /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（书缓存根同 BookCacheMaintenance）；未初始化时明确报错 */
   static get dictionaryRepository(): DictionaryRepositoryImpl {

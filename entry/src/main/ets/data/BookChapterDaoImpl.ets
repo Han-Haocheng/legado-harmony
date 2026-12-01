@@ -1,6 +1,7 @@
 import { relationalStore } from '@kit.ArkData';
 import { AppDatabase } from './AppDatabase';
 import { BookChapter } from './entities/BookChapter';
+import { BookChapterCacheInfo } from './model/BookChapterCacheInfo';
 import { BookChapterDao } from './dao/BookChapterDao';
 import { Logger } from '../utils/AppLog';
 
@@ -22,6 +23,16 @@ const SQL_QUERY_BY_INDEX: string = 'SELECT ' + COLUMNS + ' FROM chapters WHERE b
 const SQL_INSERT: string = 'INSERT INTO chapters(' + COLUMNS + ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
 const SQL_DELETE_BY_BOOK: string = 'DELETE FROM chapters WHERE book_url = ?';
+
+/** 上游 getChapterCount：select count(url) from chapters where bookUrl = :bookUrl */
+const SQL_COUNT_CHAPTERS: string = 'SELECT COUNT(url) FROM chapters WHERE book_url = ?';
+
+/** 上游 getVolumeCount：select count(url) from chapters where bookUrl = :bookUrl and isVolume = 1 */
+const SQL_COUNT_VOLUMES: string = 'SELECT COUNT(url) FROM chapters WHERE book_url = ? AND is_volume = 1';
+
+/** 上游 getChapterCacheInfoList(bookUrl)：select url, title, isVolume, index ... order by index */
+const SQL_QUERY_CACHE_INFO: string = 'SELECT url, title, is_volume, chapter_index FROM chapters '
+  + 'WHERE book_url = ? ORDER BY chapter_index ASC';
 
 /** 批量目录骨架投影（上游 getChapterCacheInfoList）：只读三列，占位符按书籍数量拼在括号里 */
 const SQL_VOLUME_MARKS_HEAD: string = 'SELECT book_url, chapter_index, is_volume FROM chapters WHERE book_url IN (';
@@ -160,6 +171,58 @@ export class BookChapterDaoImpl implements BookChapterDao {
       return marks;
     } catch (err) {
       Logger.error('BookChapterDaoImpl.getChapterCacheInfoList failed: ' + (err as Error).message);
+      throw err as Error;
+    }
+  }
+
+  /** 上游 suspend getChapterCount(bookUrl)：COUNT(url) */
+  async getChapterCount(bookUrl: string): Promise<number> {
+    return await this.countBySql(SQL_COUNT_CHAPTERS, [bookUrl]);
+  }
+
+  /** 上游 getVolumeCount(bookUrl)：COUNT(url) and isVolume = 1 */
+  async getVolumeCount(bookUrl: string): Promise<number> {
+    return await this.countBySql(SQL_COUNT_VOLUMES, [bookUrl]);
+  }
+
+  /** 上游 getChapterCacheInfoList(bookUrl)：四列投影，按 chapter_index 升序 */
+  async getChapterCacheInfoListForBook(bookUrl: string): Promise<BookChapterCacheInfo[]> {
+    try {
+      const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_QUERY_CACHE_INFO, [bookUrl]);
+      try {
+        const list: BookChapterCacheInfo[] = [];
+        while (resultSet.goToNextRow()) {
+          const info: BookChapterCacheInfo = new BookChapterCacheInfo();
+          info.url = BookChapterDaoImpl.getString(resultSet, 'url');
+          info.title = BookChapterDaoImpl.getString(resultSet, 'title');
+          info.isVolume = BookChapterDaoImpl.getBoolean(resultSet, 'is_volume');
+          info.index = BookChapterDaoImpl.getLong(resultSet, 'chapter_index');
+          list.push(info);
+        }
+        return list;
+      } finally {
+        resultSet.close();
+      }
+    } catch (err) {
+      Logger.error('BookChapterDaoImpl.getChapterCacheInfoListForBook failed: ' + (err as Error).message);
+      throw err as Error;
+    }
+  }
+
+  /** COUNT 查询：无行或异常时返回 0（上游 Room 的 count 同理不会返回 null） */
+  private async countBySql(sql: string, args: relationalStore.ValueType[]): Promise<number> {
+    try {
+      const resultSet: relationalStore.ResultSet = await this.store.querySql(sql, args);
+      try {
+        if (resultSet.goToFirstRow()) {
+          return resultSet.getLong(0);
+        }
+        return 0;
+      } finally {
+        resultSet.close();
+      }
+    } catch (err) {
+      Logger.error('BookChapterDaoImpl.countBySql failed: ' + (err as Error).message);
       throw err as Error;
     }
   }

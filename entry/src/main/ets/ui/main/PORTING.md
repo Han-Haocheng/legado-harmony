@@ -69,7 +69,7 @@
 | `ROUTE_ABOUT` | `ui/about/AboutScreen.kt` + `AboutViewModel.kt` | `ui/main/routes/AboutRouteScreen.ets`（新） | 部分 | 许可/隐私/免责 md 未打包进 HAP（上游读 assets）；更新检查、第三方许可页未做 |
 | `ROUTE_ALL_BOOKMARK` | `ui/book/bookmark/AllBookmarkScreen.kt` + VM | `ui/main/routes/AllBookmarkRouteScreen.ets`（新） | 部分 | 导出（txt/markdown，需系统目录选择器）未做；无 UI 侧新增 DAO |
 | `ROUTE_FILE_MANAGE` | `ui/file/FileManageActivity.kt` + VM | `ui/main/routes/FileManageRouteScreen.ets`（新） | 部分 | 删除文件未做（上游有确认框 + delFile）；根目录取 filesDir（鸿蒙无外部私有目录层） |
-| `ROUTE_BOOK_CACHE_MANAGE` | `ui/book/cache/manage/BookCacheManageScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 无 `BookCacheDownloadPort` 实现、章节无缓存标记、`getChapterCacheInfoList` 已退化为目录投影 |
+| `ROUTE_BOOK_CACHE_MANAGE` | `ui/book/cache/manage/BookCacheManageScreen.kt` + VM | `ui/book/cache/manage/BookCacheManageScreen.ets`（新） | 部分 | 下载/排队/暂停/全部下载未做（无 `BookCacheDownloadPort` 实现）；章节「已缓存」按正文文件判（`isChapterCacheComplete` 的图片缓存面未移植）；缓存维护页入口未做 |
 | `ROUTE_DICT_RULE` | `ui/dict/rule/DictRuleScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 表 `dictRules` 与实体在，缺 `DictRuleDao` 与 `AppModule` 注册 |
 | `ROUTE_HIGHLIGHT_TAG_RULE` | `ui/highlightTagRule/HighlightTagRuleScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 表 `highlight_tag_rules` 与实体在，缺 `HighlightTagRuleDao` 与 `AppModule` 注册；阅读渲染未消费规则 |
 

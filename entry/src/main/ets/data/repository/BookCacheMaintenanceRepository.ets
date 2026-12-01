@@ -484,6 +484,94 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
       + '：BookChapterDao.upWordCount(bookUrl, chapterUrl, wordCount) 未转写');
   }
 
+  // ---- 缓存管理页的读取/删除面（上游 BookHelp 的同名成员） ---------------------
+
+  /**
+   * 上游 BookHelp.getChapterFiles(book)（BookHelp.kt:751-770）：书缓存目录下的文件名集合
+   * —— 目录条目（新布局的章节子目录）展开成其中的文件名，文件条目直接取名字。
+   *
+   * 与上游的差异：上游开头会 FileUtils.createFolderIfNotExist 先把书目录建出来；
+   * 本方法只读不建目录（缓存管理页扫一遍不该产生副作用）。
+   */
+  async getCachedFileNames(book: Book): Promise<string[]> {
+    const names: string[] = [];
+    if (isLocalTxt(book)) {
+      return names;
+    }
+    const entries: CacheEntry[] | null = BookCacheMaintenanceRepository.listEntries(this.bookDir(book));
+    if (entries === null) {
+      return names;
+    }
+    const seen: Set<string> = new Set<string>();
+    for (const entry of entries) {
+      if (entry.isDirectory) {
+        const children: CacheEntry[] | null = BookCacheMaintenanceRepository.listEntries(entry.path);
+        if (children !== null) {
+          for (const child of children) {
+            if (!seen.has(child.name)) {
+              seen.add(child.name);
+              names.push(child.name);
+            }
+          }
+        }
+      } else if (!seen.has(entry.name)) {
+        seen.add(entry.name);
+        names.push(entry.name);
+      }
+    }
+    return names;
+  }
+
+  /** 上游 BookHelp.countCachedChapters(book)（BookHelp.kt:775-779）：卷标题恒算已缓存，其余看正文文件 */
+  async countCachedChapters(book: Book): Promise<number> {
+    const chapters: BookChapter[] = await this.bookChapterDao.getChapterList(book.bookUrl);
+    let count: number = 0;
+    for (const chapter of chapters) {
+      if (chapter.isVolume || this.hasChapterContent(book, chapter)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** 上游 BookHelp.hasContent(book, bookChapter)（BookHelp.kt:789-797）的公开入口：逐章判「已缓存」 */
+  isChapterContentCached(book: Book, chapter: BookChapter): boolean {
+    return this.hasChapterContent(book, chapter);
+  }
+
+  /** 整本书缓存目录的字节数（上游 CacheMaintenance 的 File.length() 递归求同口径） */
+  bookCacheBytes(book: Book): number {
+    const entries: CacheEntry[] | null = BookCacheMaintenanceRepository.listEntries(this.bookDir(book));
+    if (entries === null) {
+      return 0;
+    }
+    let total: number = 0;
+    for (const entry of entries) {
+      total += BookCacheMaintenanceRepository.lengthOf(entry);
+    }
+    return total;
+  }
+
+  /**
+   * 上游 BookHelp.delContent(book, bookChapter) 的正文面：
+   * 删新布局文件 → 删历史布局文件 → 删空的章节目录（目录里还有图片时删不掉，不误删）。
+   * 上游返回 Unit，本端返回「是否真的删到了东西」供页面提示，是签名差异不是语义放宽。
+   * 未接线：上游末尾的 ContentProcessor.invalidateSemanticContent（产品
+   * help/book/ContentProcessor.ets 没有该方法，语义缓存也未移植）。
+   */
+  deleteChapterContent(book: Book, chapter: BookChapter): boolean {
+    const current: string = this.chapterContentFile(book, chapter);
+    let deleted: boolean = BookCacheMaintenanceRepository.removeFileIfExists(current);
+    if (BookCacheMaintenanceRepository.removeFileIfExists(this.legacyChapterContentFile(book, chapter))) {
+      deleted = true;
+    }
+    const slash: number = current.lastIndexOf('/');
+    if (slash > 0) {
+      BookCacheMaintenanceRepository.removeDirIfEmpty(current.substring(0, slash));
+    }
+    return deleted;
+  }
+
   // ---- 文件系统小工具（上游 java.io.File 的等价物） ----------------------------
 
   /** 上游 File.listFiles()：目录不存在/不可读返回 null（与空目录区分开） */
@@ -538,6 +626,33 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
   private static isFile(path: string): boolean {
     try {
       return fs.statSync(path).isFile();
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /** 上游 File.delete() for a file：只删文件，不碰目录 */
+  private static removeFileIfExists(path: string): boolean {
+    if (!BookCacheMaintenanceRepository.isFile(path)) {
+      return false;
+    }
+    try {
+      fs.unlinkSync(path);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /** 上游 file.parentFile?.delete()：目录非空时不删（章节目录里还有图片就保留） */
+  private static removeDirIfEmpty(dir: string): boolean {
+    const entries: CacheEntry[] | null = BookCacheMaintenanceRepository.listEntries(dir);
+    if (entries === null || entries.length > 0) {
+      return false;
+    }
+    try {
+      fs.rmdirSync(dir);
+      return true;
     } catch (error) {
       return false;
     }

@@ -1,11 +1,13 @@
 /**
- * 上游 data/model/BookChapterCacheInfo.kt（8 行）—— 目录缓存条目的最小快照。
+ * BookChapterCacheInfo —— 上游 data/model/BookChapterCacheInfo.kt（8 行）逐项复刻。
  *
  *   data class BookChapterCacheInfo(
  *       val url: String, val title: String, val isVolume: Boolean, val index: Int)
  *
  * 形状差异：ArkTS 没有 data class，字段以可变字段声明 + clone() 提供等价拷贝
  * （与产品其它 entity/model 的写法一致；上游四个字段全是 val，本端不改写它们）。
+ * 来源 SQL 同上游 data/dao/BookChapterDao.kt:25 的
+ * "select url, title, isVolume, `index` from chapters where bookUrl = :bookUrl order by `index`"。
  */
 export class BookChapterCacheInfo {
   /** 上游 val url: String */
