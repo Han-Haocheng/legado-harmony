@@ -20,6 +20,7 @@ import { BgmSceneDao } from '../../../../data/dao/BgmSceneDao';
 import { VoiceEffectPreset } from '../../../../data/entities/VoiceEffectPreset';
 import { BgmSceneMark } from '../../../../data/entities/BgmSceneMark';
 import { Logger } from '../../../../utils/AppLog';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 @Component
 export struct CastEffectBgmScreen {
@@ -113,15 +114,15 @@ export struct CastEffectBgmScreen {
     Column() {
       Row() {
         Button('返回')
-          .fontSize(14)
-          .height(36)
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 36 })
           .backgroundColor(this.colors().surface)
           .fontColor(this.colors().text)
           .onClick(() => {
             this.onBack();
           })
         Text('变声器与背景音乐')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
@@ -132,7 +133,7 @@ export struct CastEffectBgmScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: 12 }) {
+        Column({ space: HosSpacing.md }) {
           this.banner()
           this.effectCard()
           this.bgmCard()
@@ -151,70 +152,70 @@ export struct CastEffectBgmScreen {
 
   @Builder
   banner() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('能管理数据，但当前不改变听感')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#8A4B00')
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('变声器需要挂在播放器音频会话上的 AudioEffect（help/readaloud/effect 未移植）；本端只能存预设，不生效。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('背景音乐是并行第二音轨（ReadAloudBgmPlayer 未移植）；场景标记可管理，播放不发生。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor('#FFF4E5')
-    .borderRadius(10)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   effectCard() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text('变声器预设（' + this.effects.length.toString() + '）')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         if (this.loading) {
           Text('加载中…')
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
         }
       }
       .width('100%')
       if (this.effects.length === 0) {
         Text(this.effectReady ? '还没有变声器预设。' : '数据层未接线：AppModule 未初始化')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
         ForEach(this.effects, (item: VoiceEffectPreset) => {
-          Column({ space: 4 }) {
+          Column({ space: HosSpacing.xs }) {
             Row() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : '未命名预设')
-                  .fontSize(13)
+                  .fontSize(HosType.body2)
                   .fontColor(item.enabled ? this.colors().text : this.colors().subText)
                 Text(this.effectSummary(item)
                   + (item.builtin ? ' · 内置' : '')
                   + ' · 本端不生效')
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
             }
             .width('100%')
-            Row({ space: 4 }) {
+            Row({ space: HosSpacing.xs }) {
               Text('启用')
-                .fontSize(11)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().text)
               Toggle({ type: ToggleType.Switch, isOn: item.enabled })
                 .onChange((isOn: boolean) => {
@@ -226,7 +227,7 @@ export struct CastEffectBgmScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: '#22000000' })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: VoiceEffectPreset) => item.name)
       }
@@ -234,38 +235,38 @@ export struct CastEffectBgmScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   bgmCard() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('背景音乐场景（本章 ' + this.marks.length.toString() + ' 条）')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
       if (this.bookUrl.length === 0 || this.chapterIndex < 0) {
         Text('需要从阅读页带着书与章号进入，才能看本章的配乐标记。')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else if (this.marks.length === 0) {
         Text(this.bgmReady ? '本章还没有配乐标记。' : '数据层未接线：AppModule 未初始化')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
         ForEach(this.marks, (item: BgmSceneMark) => {
           Row() {
-            Column({ space: 2 }) {
+            Column({ space: HosSpacing.xs }) {
               Text('第 ' + (item.paragraphOrdinal + 1).toString() + ' 段 · ' + item.trackName)
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.colors().text)
               Text('池：' + item.poolName + ' · 音量 ' + item.volume.toFixed(2)
                 + (item.enabled ? '' : ' · 已停用') + ' · 不生效')
-                .fontSize(10)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().subText)
             }
             .layoutWeight(1)
@@ -273,14 +274,14 @@ export struct CastEffectBgmScreen {
           }
           .width('100%')
           .padding({ top: 6, bottom: 6 })
-          .border({ width: { bottom: 0.5 }, color: '#22000000' })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
         }, (item: BgmSceneMark) => item.paragraphOrdinal.toString() + ':' + item.trackName)
       }
     }
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 }

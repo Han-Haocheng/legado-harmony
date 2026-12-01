@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
+import { HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 设置项。上游：
@@ -45,8 +46,8 @@ export struct SettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyLarge)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -72,7 +73,7 @@ export struct SettingItem {
       }
       if (this.showChevron) {
         Text('›')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontColor(this.colors().subText)
       }
     }
@@ -103,7 +104,7 @@ export struct InputSettingItem {
   }
 
   build() {
-    Row({ space: 12 }) {
+    Row({ space: HosSpacing.md }) {
       Text(this.title)
         .fontSize(WidgetTypography.bodyLarge)
         .fontColor(this.colors().text)
@@ -111,7 +112,7 @@ export struct InputSettingItem {
         .textAlign(TextAlign.Start)
       TextInput({ text: this.value, placeholder: this.placeholder })
         .type(this.inputType)
-        .height(40)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .fontSize(WidgetTypography.bodyMedium)
         .backgroundColor('#00000000')
@@ -140,8 +141,8 @@ export struct SettingSwitchRow {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyLarge)
           .fontColor(this.colors().text)

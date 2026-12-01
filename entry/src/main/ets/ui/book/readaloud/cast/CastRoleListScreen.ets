@@ -22,6 +22,7 @@ import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
 import { CastCharacter } from '../../../../data/entities/CastCharacter';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 /** 音色选择面板的可见行。 */
 class VoiceChoice {
@@ -224,15 +225,15 @@ export struct CastRoleListScreen {
     Column() {
       Row() {
         Button('返回')
-          .fontSize(14)
-          .height(36)
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 36 })
           .backgroundColor(this.colors().surface)
           .fontColor(this.colors().text)
           .onClick(() => {
             this.onBack();
           })
         Text('角色与音色')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
@@ -243,7 +244,7 @@ export struct CastRoleListScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: 12 }) {
+        Column({ space: HosSpacing.md }) {
           this.boundaryBanner()
           this.createCard()
           this.listCard()
@@ -270,70 +271,70 @@ export struct CastRoleListScreen {
 
   @Builder
   boundaryBanner() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('多角色朗读：数据可编辑，朗读侧路由未移植')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#8A4B00')
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('角色的音色绑定会写入数据库；当前朗读服务还没有多角色音色路由（上游 help/readaloud/cast 未移植），绑定暂不改变实际发音。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('多角色自动识别（规则/AI 分配）也未移植；本页支持手动创建与绑定。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor('#FFF4E5')
-    .borderRadius(10)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   createCard() {
-    Column({ space: 8 }) {
+    Column({ space: HosSpacing.sm }) {
       Row() {
         Text('新建角色')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         if (!this.ready) {
           Text('数据层未接线')
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
         }
       }
       .width('100%')
       TextInput({ placeholder: '角色名（必填）', text: this.newName })
-        .fontSize(12)
-        .height(36)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 36 })
         .enabled(this.ready)
         .onChange((value: string) => {
           this.newName = value;
         })
       TextInput({ placeholder: '声音池标签（可空）', text: this.newPool })
-        .fontSize(12)
-        .height(36)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 36 })
         .enabled(this.ready)
         .onChange((value: string) => {
           this.newPool = value;
         })
       Button('创建')
-        .fontSize(12)
-        .height(34)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 34 })
         .backgroundColor(this.colors().accent)
-        .fontColor('#FFFFFF')
+        .fontColor(HosColors.onEmphasize)
         .enabled(this.ready && this.bookUrl.length > 0)
         .onClick(() => {
           this.createCast();
         })
       if (this.bookUrl.length === 0) {
         Text('未指定书籍：从阅读页进入本页才能编辑角色。')
-          .fontSize(10)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       }
@@ -341,55 +342,55 @@ export struct CastRoleListScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   listCard() {
-    Column({ space: 8 }) {
+    Column({ space: HosSpacing.sm }) {
       Row() {
         Text('角色（' + this.casts.length.toString() + '）')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         if (this.loading) {
           Text('加载中…')
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
         }
       }
       .width('100%')
       if (this.casts.length === 0) {
         Text(this.ready ? '这本书还没有角色。' : '数据层未接线：AppModule 未初始化')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
         ForEach(this.casts, (item: CastCharacter) => {
-          Column({ space: 6 }) {
+          Column({ space: HosSpacing.sm }) {
             Row() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : item.id)
-                  .fontSize(13)
+                  .fontSize(HosType.body2)
                   .fontColor(this.colors().text)
                 Text('音色：' + this.voiceNameOf(item.voiceId)
                   + (item.poolLabel.length > 0 ? ('   池：' + item.poolLabel) : ''))
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
               Text('↑')
-                .fontSize(14)
+                .fontSize(HosType.body2)
                 .fontColor(this.colors().subText)
                 .padding({ left: 8, right: 8 })
                 .onClick(() => {
                   this.move(item.id, -1);
                 })
               Text('↓')
-                .fontSize(14)
+                .fontSize(HosType.body2)
                 .fontColor(this.colors().subText)
                 .padding({ left: 8, right: 8 })
                 .onClick(() => {
@@ -397,9 +398,9 @@ export struct CastRoleListScreen {
                 })
             }
             .width('100%')
-            Row({ space: 8 }) {
+            Row({ space: HosSpacing.sm }) {
               Text('绑定音色')
-                .fontSize(11)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().accent)
                 .onClick(() => {
                   this.bindingCastId = item.id;
@@ -407,7 +408,7 @@ export struct CastRoleListScreen {
                 })
               if (item.voiceId.length > 0) {
                 Text('解绑')
-                  .fontSize(11)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
                   .onClick(() => {
                     this.bindVoice(item.id, '');
@@ -415,8 +416,8 @@ export struct CastRoleListScreen {
               }
               Blank()
               Text('删除')
-                .fontSize(11)
-                .fontColor('#B3261E')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.warning)
                 .onClick(() => {
                   this.deleteCast(item.id);
                 })
@@ -425,7 +426,7 @@ export struct CastRoleListScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: '#22000000' })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: CastCharacter) => item.id)
       }
@@ -433,41 +434,41 @@ export struct CastRoleListScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   voiceSheet() {
-    Column({ space: 6 }) {
+    Column({ space: HosSpacing.sm }) {
       Text('为角色选择音色')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
         .padding({ left: 16, right: 16 })
       Text('系统音色在本 SDK 不可用（没有系统语音合成 API），只能选 HTTP TTS 音色。')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .width('100%')
         .padding({ left: 16, right: 16 })
-      List({ space: 2 }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.voiceChoices(), (item: VoiceChoice) => {
           ListItem() {
             Row() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name)
-                  .fontSize(14)
+                  .fontSize(HosType.body2)
                   .fontColor(item.selectable ? this.colors().text : this.colors().subText)
                 Text(item.subtitle)
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
               if (!item.selectable) {
                 Text('不可选')
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
             }

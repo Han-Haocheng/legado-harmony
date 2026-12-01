@@ -14,6 +14,7 @@ import {
 } from './AiChatContract';
 import { AiGeneratedMessageContent } from './AiGeneratedMessageContent';
 import { AiReasoningModeButton } from '../AiReasoningModeButton';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 @Component
 export struct AiChatScreen {
@@ -52,12 +53,12 @@ export struct AiChatScreen {
 
   @Builder
   topBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Text('‹')
-        .fontSize(30)
+        .fontSize(HosType.title1)
         .fontColor(this.colors().text)
         .width(48)
-        .height(52)
+        .constraintSize({ minHeight: 52 })
         .textAlign(TextAlign.Center)
         .accessibilityText('返回')
         .onClick(() => {
@@ -65,14 +66,14 @@ export struct AiChatScreen {
         })
       Column({ space: 0 }) {
         Text(this.currentTitle())
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.modelLabel.length > 0) {
           Text(this.modelLabel)
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .maxLines(1)
         }
@@ -81,20 +82,20 @@ export struct AiChatScreen {
       .alignItems(HorizontalAlign.Center)
 
       Text('新建')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .width(48)
-        .height(52)
+        .constraintSize({ minHeight: 52 })
         .textAlign(TextAlign.Center)
         .accessibilityText('新建对话')
         .onClick(() => {
           this.onNewConversation();
         })
       Text('记录')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
         .width(48)
-        .height(52)
+        .constraintSize({ minHeight: 52 })
         .textAlign(TextAlign.Center)
         .accessibilityText('对话记录')
         .onClick(() => {
@@ -112,18 +113,18 @@ export struct AiChatScreen {
       if (message.isUser()) {
         Column() {
           Text(message.content)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .lineHeight(22)
-            .fontColor('#FFFFFF')
+            .fontColor(HosColors.onEmphasize)
             .width('100%')
             .copyOption(CopyOptions.LocalDevice)
         }
         .constraintSize({ maxWidth: '78%' })
         .padding(12)
-        .borderRadius(14)
+        .borderRadius(HosRadius.card)
         .backgroundColor(this.colors().accent)
       } else {
-        Column({ space: 4 }) {
+        Column({ space: HosSpacing.xs }) {
           AiGeneratedMessageContent({
             parts: message.parts,
             thinkingDuration: message.thinkingDuration,
@@ -136,7 +137,7 @@ export struct AiChatScreen {
           if (message.totalBranches > 1) {
             Text('分支 ' + message.branchIndex.toString() + ' / '
               + message.totalBranches.toString())
-              .fontSize(11)
+              .fontSize(HosType.caption)
               .fontColor(this.colors().subText)
           }
         }
@@ -153,10 +154,10 @@ export struct AiChatScreen {
   @Builder
   streamingBubble(message: AiChatMessageUi) {
     Row() {
-      Column({ space: 6 }) {
+      Column({ space: HosSpacing.sm }) {
         if (message.reasoning !== null && message.reasoning.length > 0) {
           Text(message.reasoning)
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
             .maxLines(8)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -164,18 +165,18 @@ export struct AiChatScreen {
         }
         if (message.content.length > 0) {
           Text(message.content)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .lineHeight(22)
             .fontColor(this.colors().text)
             .width('100%')
         } else {
-          Row({ space: 6 }) {
+          Row({ space: HosSpacing.sm }) {
             LoadingProgress()
               .width(16)
               .height(16)
               .color(this.colors().accent)
             Text('正在生成…')
-              .fontSize(12)
+              .fontSize(HosType.body3)
               .fontColor(this.colors().subText)
           }
           .alignItems(VerticalAlign.Center)
@@ -192,11 +193,11 @@ export struct AiChatScreen {
   @Builder
   readingContextBar() {
     if (this.ui.readingContext !== null) {
-      Row({ space: 6 }) {
+      Row({ space: HosSpacing.sm }) {
         Text('上下文：' + (this.ui.readingContext as AiReadingContext).bookName
           + ((this.ui.readingContext as AiReadingContext).chapterTitle.length > 0
             ? ' / ' + (this.ui.readingContext as AiReadingContext).chapterTitle : ''))
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .layoutWeight(1)
           .maxLines(1)
@@ -209,12 +210,12 @@ export struct AiChatScreen {
 
   @Builder
   inputBar() {
-    Column({ space: 6 }) {
-      Row({ space: 8 }) {
+    Column({ space: HosSpacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ text: this.ui.draft, placeholder: '问点什么…' })
           .layoutWeight(1)
-          .height(42)
-          .fontSize(14)
+          .constraintSize({ minHeight: 42 })
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .backgroundColor(this.colors().surface)
           .borderRadius(21)
@@ -228,10 +229,10 @@ export struct AiChatScreen {
             }
           })
         Button(this.ui.isSending ? '停止' : '发送')
-          .height(42)
-          .fontSize(14)
+          .constraintSize({ minHeight: 42 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.ui.isSending ? this.colors().surface : this.colors().accent)
-          .fontColor(this.ui.isSending ? this.colors().text : '#FFFFFF')
+          .fontColor(this.ui.isSending ? this.colors().text : HosColors.onEmphasize)
           .borderRadius(21)
           .padding({ left: 16, right: 16 })
           .enabled(this.ui.isSending || this.canSend())
@@ -246,7 +247,7 @@ export struct AiChatScreen {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         AiReasoningModeButton({
           level: this.ui.reasoningLevel,
           theme: this.theme,
@@ -255,7 +256,7 @@ export struct AiChatScreen {
           }
         })
         Text('思考强度')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .layoutWeight(1)
       }
@@ -270,14 +271,14 @@ export struct AiChatScreen {
   @Builder
   conversationsPanel() {
     Column({ space: 0 }) {
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         Text('对话记录')
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Text('关闭')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .onClick(() => {
             this.onToggleConversations(false);
@@ -291,21 +292,21 @@ export struct AiChatScreen {
       List() {
         ForEach(this.ui.conversations, (conversation: AiChatConversationUi) => {
           ListItem() {
-            Row({ space: 8 }) {
-              Column({ space: 2 }) {
+            Row({ space: HosSpacing.sm }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(conversation.title)
-                  .fontSize(14)
+                  .fontSize(HosType.body2)
                   .fontColor(conversation.isSelected ? this.colors().accent : this.colors().text)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                 Text(AiChatScreen.formatTime(conversation.updatedAt))
-                  .fontSize(11)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
               Text('删除')
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.colors().subText)
                 .padding({ left: 8, right: 4 })
                 .accessibilityText('删除对话 ' + conversation.title)
@@ -325,7 +326,7 @@ export struct AiChatScreen {
         if (this.ui.conversations.length === 0) {
           ListItem() {
             Text('还没有对话记录')
-              .fontSize(13)
+              .fontSize(HosType.body2)
               .fontColor(this.colors().subText)
               .width('100%')
               .padding({ left: 16, top: 24 })
@@ -361,17 +362,17 @@ export struct AiChatScreen {
 
           if (this.ui.messages.length === 0 && this.ui.streamingMessage === null) {
             ListItem() {
-              Column({ space: 8 }) {
+              Column({ space: HosSpacing.sm }) {
                 Text('AI 对话')
-                  .fontSize(16)
+                  .fontSize(HosType.subtitle1)
                   .fontColor(this.colors().text)
                 Text('问书籍相关的问题，或让 AI 帮你梳理人物、情节。')
-                  .fontSize(12)
+                  .fontSize(HosType.body3)
                   .fontColor(this.colors().subText)
                   .textAlign(TextAlign.Center)
                 if (this.modelLabel.length === 0) {
                   Text('还没有可用的模型：请先到「AI 设置」添加 provider 与模型')
-                    .fontSize(12)
+                    .fontSize(HosType.body3)
                     .fontColor(this.colors().accent)
                     .textAlign(TextAlign.Center)
                 }

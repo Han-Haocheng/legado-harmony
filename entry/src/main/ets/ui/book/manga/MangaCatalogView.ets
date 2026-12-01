@@ -10,6 +10,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { MangaChapterItem } from './MangaReaderContract';
+import { HosColors, HosType } from '../../theme/HosTokens';
 
 @Component
 export struct MangaCatalogView {
@@ -29,11 +30,11 @@ export struct MangaCatalogView {
       Row() {
         Column() {
           Text('目录')
-            .fontSize(16)
+            .fontSize(HosType.subtitle1)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.colors().text)
           Text('共 ' + this.chapters.length.toString() + ' 章 · 当前 ' + (this.currentIndex + 1).toString())
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .margin({ top: 2 })
         }
@@ -41,7 +42,7 @@ export struct MangaCatalogView {
         .alignItems(HorizontalAlign.Start)
 
         Text('关闭')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .padding(6)
           .accessibilityText('关闭目录')
@@ -58,20 +59,20 @@ export struct MangaCatalogView {
             Row() {
               Text((index + 1).toString())
                 .width(38)
-                .fontSize(11)
+                .fontSize(HosType.caption)
                 .fontColor(chapter.index === this.currentIndex ? this.colors().accent : this.colors().subText)
                 .textAlign(TextAlign.Center)
               Column() {
                 Text(chapter.title)
                   .width('100%')
-                  .fontSize(14)
+                  .fontSize(HosType.body2)
                   .fontWeight(chapter.index === this.currentIndex ? FontWeight.Bold : FontWeight.Normal)
                   .fontColor(chapter.index === this.currentIndex ? this.colors().accent : this.colors().text)
                   .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                 if (chapter.isVolume) {
                   Text('卷')
-                    .fontSize(9)
+                    .fontSize(HosType.caption)
                     .fontColor(this.colors().subText)
                     .margin({ top: 2 })
                 }
@@ -94,7 +95,7 @@ export struct MangaCatalogView {
       .scrollBar(BarState.Auto)
       .divider({
         strokeWidth: 0.5,
-        color: '#22000000'
+        color: HosColors.separator
       })
     }
     .width('100%')

@@ -7,6 +7,7 @@ import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
 import { AppThemeMode } from '../../theme/AppThemeMode';
 import { ThemeEngine } from '../../theme/ThemeEngine';
+import { MainNavigator } from '../../main/MainNavigator';
 
 /**
  * 外观（主题设置）页 —— 卡①：先落「界面组」。
@@ -95,6 +96,11 @@ export struct ThemeConfigScreen {
               next.themeMode = value;
               return next;
             });
+            // 立刻生效：写进系统 colorMode（sys.color.* 取色随之切换），否则要等下次启动才变
+            const host = this.getUIContext().getHostContext();
+            if (host !== undefined) {
+              MainNavigator.applyThemeMode(host, value);
+            }
           }
         })
       }

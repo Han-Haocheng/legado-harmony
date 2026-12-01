@@ -5,6 +5,8 @@ import { MainNavigator } from '../MainNavigator';
 import { BookSourceManageParam, ROUTE_BOOK_SOURCE_MANAGE } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 发现（Tab 目的地，body）。上游：ui/main/explore/ExploreScreen.kt + ExploreViewModel.kt
@@ -60,20 +62,24 @@ export struct ExploreRouteScreen {
     this.loadAll();
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F7F5F2');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
   }
 
-  private surface(): string {
-    return this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF';
+  private bg(): ResourceColor {
+    return this.colors().background;
+  }
+
+  private surface(): ResourceColor {
+    return this.colors().surface;
   }
 
   private toast(message: string): void {
@@ -136,7 +142,8 @@ export struct ExploreRouteScreen {
       title: '在线发现还不能用',
       message: '端上缺少书源「发现」规则执行链路：model/analyzeRule 下没有 explore 能力，'
         + '也没有发现展示页（MainRouteExploreShow 未实现）。因此这里只展示书源自带的发现规则，不假装能拉到书目。',
-      buttons: [{ text: '知道了', color: '#6C63C7' }]
+      // showDialog 的 ButtonOptions.color 在 SDK 声明里是 string|Resource，不接受 ResourceColor，故此处直接取系统资源
+      buttons: [{ text: '知道了', color: $r('sys.color.ohos_id_color_emphasize') }]
     });
   }
 
@@ -146,20 +153,20 @@ export struct ExploreRouteScreen {
       Column() {
         Row() {
           Text((item as ExploreSource).name)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.textColor())
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text((item as ExploreSource).hasExploreRule ? ((item as ExploreSource).exploreEnabled ? '有发现规则' : '发现已关闭')
             : '无发现规则')
-            .fontSize(11)
-            .fontColor((item as ExploreSource).hasExploreRule && (item as ExploreSource).exploreEnabled ? '#5C8A5C' : '#A9A28F')
+            .fontSize(HosType.caption)
+            .fontColor((item as ExploreSource).hasExploreRule && (item as ExploreSource).exploreEnabled ? '#5C8A5C' : HosColors.textTertiary)
         }
         .width('100%')
         if ((item as ExploreSource).group.length > 0) {
           Text((item as ExploreSource).group)
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.subColor())
             .width('100%')
             .margin({ top: 2 })
@@ -180,41 +187,41 @@ export struct ExploreRouteScreen {
     Column() {
       if (this.sheetSource !== null) {
         Text(this.sheetSource.name)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.textColor())
           .width('100%')
         Text(this.sheetSource.exploreUrl.trim().length > 0
           ? ('发现规则：' + this.sheetSource.exploreUrl)
           : '这个书源没有配置发现规则（exploreUrl 为空）')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.subColor())
           .width('100%')
           .margin({ top: 8 })
           .lineHeight(18)
         Text('端上暂时不能执行发现规则：model/analyzeRule 下没有 explore 能力，也没有发现展示页。')
-          .fontSize(11)
-          .fontColor('#C0633F')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.emphasize)
           .width('100%')
           .margin({ top: 8 })
           .lineHeight(16)
         Row() {
           Button('去书源管理')
-            .fontSize(13)
-            .height(34)
-            .backgroundColor('#EFEBE6')
-            .fontColor('#333333')
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 34 })
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
             .accessibilityText('打开书源管理')
             .onClick(() => {
               this.sheetVisible = false;
               this.openSourceManage();
             })
           Button('为什么不能用')
-            .fontSize(13)
-            .height(34)
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 34 })
             .margin({ left: 10 })
-            .backgroundColor('#6C63C7')
-            .fontColor('#FFFFFF')
+            .backgroundColor(HosColors.emphasize)
+            .fontColor(HosColors.onEmphasize)
             .accessibilityText('查看不可用原因')
             .onClick(() => {
               this.explainUnavailable();
@@ -232,12 +239,12 @@ export struct ExploreRouteScreen {
     Column() {
       Row() {
         Text('发现')
-          .fontSize(22)
+          .fontSize(HosType.title2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.textColor())
           .layoutWeight(1)
         Text('书源管理')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.subColor())
           .padding({ left: 10, right: 6, top: 6, bottom: 6 })
           .accessibilityText('打开书源管理')
@@ -267,20 +274,20 @@ export struct ExploreRouteScreen {
         ListItem() {
           Column() {
             Text('在线发现：明示不可用')
-              .fontSize(14)
+              .fontSize(HosType.body2)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.textColor())
               .width('100%')
             Text('端上没有书源探索规则的执行链路（model/analyzeRule 无 explore 能力）与发现展示页，'
               + '所以不展示推荐位或书目列表。下面是本机已启用的书源与它们的发现规则配置。')
-              .fontSize(12)
+              .fontSize(HosType.body3)
               .fontColor(this.subColor())
               .width('100%')
               .margin({ top: 6 })
               .lineHeight(18)
             Text('已启用书源 ' + this.total.toString() + ' 个，其中带发现规则 ' + this.withRule.toString() + ' 个')
-              .fontSize(11)
-              .fontColor('#C0633F')
+              .fontSize(HosType.caption)
+              .fontColor(HosColors.emphasize)
               .width('100%')
               .margin({ top: 6 })
           }
@@ -288,7 +295,7 @@ export struct ExploreRouteScreen {
           .padding(14)
           .margin({ left: 12, right: 12, top: 6, bottom: 10 })
           .backgroundColor(this.surface())
-          .borderRadius(12)
+          .borderRadius(HosRadius.card)
           .alignItems(HorizontalAlign.Start)
         }
 
@@ -297,7 +304,7 @@ export struct ExploreRouteScreen {
             Column() {
               LoadingProgress().width(36).height(36)
               Text('正在读取书源…')
-                .fontSize(13)
+                .fontSize(HosType.body2)
                 .fontColor(this.subColor())
                 .margin({ top: 8 })
             }
@@ -309,11 +316,11 @@ export struct ExploreRouteScreen {
           ListItem() {
             Column() {
               Text('书源读不出来')
-                .fontSize(15)
+                .fontSize(HosType.subtitle1)
                 .fontColor(this.textColor())
               Text(this.loadError)
-                .fontSize(12)
-                .fontColor('#C0633F')
+                .fontSize(HosType.body3)
+                .fontColor(HosColors.emphasize)
                 .margin({ top: 8 })
                 .textAlign(TextAlign.Center)
             }
@@ -326,21 +333,21 @@ export struct ExploreRouteScreen {
           ListItem() {
             Column() {
               Text(this.total === 0 ? '还没有启用任何书源' : '没有匹配的书源')
-                .fontSize(15)
+                .fontSize(HosType.subtitle1)
                 .fontColor(this.textColor())
               Text(this.total === 0 ? '导入书源后，这里会列出每个书源的发现规则配置'
                 : '换个关键词试试')
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.subColor())
                 .margin({ top: 8 })
                 .textAlign(TextAlign.Center)
               if (this.total === 0) {
                 Button('去书源管理')
-                  .fontSize(13)
-                  .height(32)
+                  .fontSize(HosType.body2)
+                  .constraintSize({ minHeight: 32 })
                   .margin({ top: 12 })
-                  .backgroundColor('#6C63C7')
-                  .fontColor('#FFFFFF')
+                  .backgroundColor(HosColors.emphasize)
+                  .fontColor(HosColors.onEmphasize)
                   .accessibilityText('打开书源管理')
                   .onClick(() => {
                     this.openSourceManage();
@@ -365,7 +372,7 @@ export struct ExploreRouteScreen {
       .width('100%')
       .backgroundColor(this.surface())
       .scrollBar(BarState.Off)
-      .divider({ strokeWidth: 1, color: '#EFEBE6' })
+      .divider({ strokeWidth: 1, color: HosColors.separator })
     }
     .width('100%')
     .height('100%')

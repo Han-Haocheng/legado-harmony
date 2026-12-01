@@ -13,9 +13,10 @@ import { RssSource } from '../../../../data/entities/RssSource';
 import { RssSourceDao } from '../../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { RssModule } from '../../RssModule';
+import { HosColors, HosType, HosSpacing } from '../../../theme/HosTokens';
 
 const TOP_BAR_HEIGHT: number = 52;
-const WARN_COLOR: string = '#D33A3A';
+const WARN_COLOR: ResourceColor = HosColors.warning;
 
 @Component
 export struct RssSourceEditView {
@@ -261,7 +262,7 @@ export struct RssSourceEditView {
       Text('返回')
         .width(56)
         .textAlign(TextAlign.Center)
-        .fontSize(15)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().accent)
         .padding({ top: 10, bottom: 10 })
         .accessibilityText('返回')
@@ -271,14 +272,14 @@ export struct RssSourceEditView {
       Text(this.sourceUrl.length === 0 ? '新建订阅源' : '编辑订阅源')
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
-        .fontSize(17)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
         .maxLines(1)
-      Row({ space: 6 }) {
+      Row({ space: HosSpacing.sm }) {
         if (this.sourceUrl.length > 0) {
           Text('删除')
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(WARN_COLOR)
             .padding(6)
             .accessibilityText('删除订阅源')
@@ -287,7 +288,7 @@ export struct RssSourceEditView {
             })
         }
         Text('保存')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .padding(6)
           .accessibilityText('保存订阅源')
@@ -308,11 +309,11 @@ export struct RssSourceEditView {
   labelText(label: string, hint: string) {
     Column() {
       Text(label)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
         .width('100%')
       Text(hint)
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .width('100%')
         .margin({ top: 1 })
@@ -329,8 +330,8 @@ export struct RssSourceEditView {
         this.labelText('名称', '显示在订阅源列表与分类页标题')
         TextInput({ text: this.name })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.name = value;
@@ -338,8 +339,8 @@ export struct RssSourceEditView {
         this.labelText('地址', 'http(s):// 开头，单 URL 源就是订阅源地址')
         TextInput({ text: this.url })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.url = value;
@@ -347,8 +348,8 @@ export struct RssSourceEditView {
         this.labelText('分组', '逗号分隔；为空 = 未分组')
         TextInput({ text: this.group })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.group = value;
@@ -356,8 +357,8 @@ export struct RssSourceEditView {
         this.labelText('图标', '图片直链')
         TextInput({ text: this.icon })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.icon = value;
@@ -365,8 +366,8 @@ export struct RssSourceEditView {
         this.labelText('注释', '仅本页与导入导出使用')
         TextInput({ text: this.comment })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.comment = value;
@@ -374,8 +375,8 @@ export struct RssSourceEditView {
         this.labelText('分类地址 sortUrl', '普通串按 && 或换行切「名称::地址」；也可以是 JSON 对象或 @js:')
         TextInput({ text: this.sortUrl })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.sortUrl = value;
@@ -383,15 +384,15 @@ export struct RssSourceEditView {
         this.labelText('搜索地址 searchUrl', '留空 = 不支持搜索')
         TextInput({ text: this.searchUrl })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
             this.searchUrl = value;
           })
-        Row({ space: 12 }) {
+        Row({ space: HosSpacing.md }) {
           Column() {
-            Text('启用').fontSize(13).fontColor(this.colors().text)
+            Text('启用').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.sourceEnabled })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -400,7 +401,7 @@ export struct RssSourceEditView {
           }
           .alignItems(HorizontalAlign.Start)
           Column() {
-            Text('单 URL 源').fontSize(13).fontColor(this.colors().text)
+            Text('单 URL 源').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.singleUrl })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -415,8 +416,8 @@ export struct RssSourceEditView {
         this.labelText('列表样式 articleStyle', '0 列表 / 1 大卡片 / 2 网格 / 3 瀑布流（阅读页切换会写回）')
         TextInput({ text: this.articleStyle.toString() })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .type(InputType.Number)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
@@ -426,8 +427,8 @@ export struct RssSourceEditView {
         this.labelText('类型 type', '0 网页 / 1 图片 / 2 视频')
         TextInput({ text: this.type.toString() })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .type(InputType.Number)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
@@ -437,8 +438,8 @@ export struct RssSourceEditView {
         this.labelText('排序号 customOrder', '越小越靠前')
         TextInput({ text: this.customOrder.toString() })
           .width('100%')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .type(InputType.Number)
           .backgroundColor(this.colors().background)
           .onChange((value: string) => {
@@ -459,13 +460,13 @@ export struct RssSourceEditView {
   ruleField(label: string, value: string, onChange: (value: string) => void) {
     Column() {
       Text(label)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
         .width('100%')
       TextInput({ text: value })
         .width('100%')
-        .height(38)
-        .fontSize(13)
+        .constraintSize({ minHeight: 38 })
+        .fontSize(HosType.body2)
         .backgroundColor(this.colors().background)
         .onChange(onChange)
     }
@@ -562,9 +563,9 @@ export struct RssSourceEditView {
         this.ruleField('重定向策略 redirectPolicy', this.redirectPolicy, (value: string): void => {
           this.redirectPolicy = value;
         })
-        Row({ space: 14 }) {
+        Row({ space: HosSpacing.md }) {
           Column() {
-            Text('启用 JS').fontSize(13).fontColor(this.colors().text)
+            Text('启用 JS').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.enableJs })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -573,7 +574,7 @@ export struct RssSourceEditView {
           }
           .alignItems(HorizontalAlign.Start)
           Column() {
-            Text('带 baseUrl 加载').fontSize(13).fontColor(this.colors().text)
+            Text('带 baseUrl 加载').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.loadWithBaseUrl })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -584,9 +585,9 @@ export struct RssSourceEditView {
         }
         .width('100%')
         .margin({ top: 14 })
-        Row({ space: 14 }) {
+        Row({ space: HosSpacing.md }) {
           Column() {
-            Text('预加载').fontSize(13).fontColor(this.colors().text)
+            Text('预加载').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.preload })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -595,7 +596,7 @@ export struct RssSourceEditView {
           }
           .alignItems(HorizontalAlign.Start)
           Column() {
-            Text('优先缓存').fontSize(13).fontColor(this.colors().text)
+            Text('优先缓存').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.cacheFirst })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -604,7 +605,7 @@ export struct RssSourceEditView {
           }
           .alignItems(HorizontalAlign.Start)
           Column() {
-            Text('网页日志').fontSize(13).fontColor(this.colors().text)
+            Text('网页日志').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.showWebLog })
               .selectedColor(this.colors().accent)
               .onChange((isOn: boolean) => {
@@ -638,7 +639,7 @@ export struct RssSourceEditView {
       } else if (this.errorMessage.length > 0) {
         Column() {
           Text(this.errorMessage)
-            .fontSize(14)
+            .fontSize(HosType.body2)
             .fontColor(this.colors().subText)
             .textAlign(TextAlign.Center)
             .padding(24)

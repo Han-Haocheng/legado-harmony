@@ -29,6 +29,7 @@ import {
 } from './SearchContract';
 import { SearchKeyword } from '../../../data/entities/SearchKeyword';
 import { BookSource } from '../../../data/entities/BookSource';
+import { HosColors } from '../../theme/HosTokens';
 
 @Component
 export struct BookSearchRouteScreen {
@@ -131,7 +132,7 @@ export struct BookSearchRouteScreen {
       },
       secondaryButton: {
         value: '清空',
-        fontColor: '#D33A3A',
+        fontColor: HosColors.warning,
         action: () => {
           this.dialogShowing = false;
           this.dispatch(new ConfirmClearHistoryIntent());

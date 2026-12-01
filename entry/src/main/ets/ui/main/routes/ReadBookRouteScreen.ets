@@ -4,6 +4,7 @@ import { ReadBookConfig } from '../../../help/config/ReadBookConfig';
 import { Logger } from '../../../utils/AppLog';
 import { ReaderView } from '../../../view/ReaderView';
 import { MainNavigator } from '../MainNavigator';
+import { HosColors } from '../../theme/HosTokens';
 
 /**
  * 阅读页宿主。上游：MainRouteReadBook → ui/book/read/ReadBookActivity
@@ -71,12 +72,12 @@ export struct ReadBookRouteScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F5F5F3')
+        .backgroundColor(HosColors.background)
       }
     }
     .width('100%')

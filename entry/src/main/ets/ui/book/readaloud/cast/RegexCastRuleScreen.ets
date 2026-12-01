@@ -18,6 +18,7 @@ import { RegexCastRuleDao } from '../../../../data/dao/RegexCastRuleDao';
 import { RegexCastRule } from '../../../../data/entities/RegexCastRule';
 import { RegexCastGroup } from '../../../../data/entities/RegexCastGroup';
 import { Logger } from '../../../../utils/AppLog';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 @Component
 export struct RegexCastRuleScreen {
@@ -110,15 +111,15 @@ export struct RegexCastRuleScreen {
     Column() {
       Row() {
         Button('返回')
-          .fontSize(14)
-          .height(36)
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 36 })
           .backgroundColor(this.colors().surface)
           .fontColor(this.colors().text)
           .onClick(() => {
             this.onBack();
           })
         Text('正则角色规则')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
@@ -129,7 +130,7 @@ export struct RegexCastRuleScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: 12 }) {
+        Column({ space: HosSpacing.md }) {
           this.banner()
           this.ruleCard()
           Blank().height(24)
@@ -147,80 +148,80 @@ export struct RegexCastRuleScreen {
 
   @Builder
   banner() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('正则角色：规则可管理，朗读侧切分未移植')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#8A4B00')
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('规则的启用状态会写入数据库；当前朗读还没有正则角色切分（上游 RegexCastSplitter 未移植），暂不影响朗读。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('新建/编辑规则需要 20 个字段与 scope 语义，本波次未做（避免写出跑不通的规则）。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor('#FFF4E5')
-    .borderRadius(10)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   ruleCard() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text('规则（' + this.rules.length.toString() + '）· 分组（'
           + this.groups.length.toString() + '）')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         if (this.loading) {
           Text('加载中…')
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
         }
       }
       .width('100%')
       if (this.rules.length === 0) {
         Text(this.ready ? '还没有正则角色规则。' : '数据层未接线：AppModule 未初始化')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
         ForEach(this.rules, (item: RegexCastRule) => {
-          Column({ space: 4 }) {
+          Column({ space: HosSpacing.xs }) {
             Row() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : ('规则 #' + item.id.toString()))
-                  .fontSize(13)
+                  .fontSize(HosType.body2)
                   .fontColor(item.enabled ? this.colors().text : this.colors().subText)
                 Text(item.pattern)
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
                   .maxLines(2)
                 Text('分组：' + this.groupNameOf(item.groupId)
                   + (item.poolKind.length > 0 ? ('   池类型：' + item.poolKind) : ''))
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
               Text('删除')
-                .fontSize(11)
-                .fontColor('#B3261E')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.warning)
                 .onClick(() => {
                   this.remove(item);
                 })
             }
             .width('100%')
-            Row({ space: 4 }) {
+            Row({ space: HosSpacing.xs }) {
               Text('启用')
-                .fontSize(11)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().text)
               Toggle({ type: ToggleType.Switch, isOn: item.enabled })
                 .onChange((isOn: boolean) => {
@@ -232,7 +233,7 @@ export struct RegexCastRuleScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: '#22000000' })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: RegexCastRule) => item.id.toString())
       }
@@ -240,7 +241,7 @@ export struct RegexCastRuleScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 }

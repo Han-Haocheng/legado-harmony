@@ -42,6 +42,8 @@ import { MyScreen } from './my/MyScreen';
 import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
 import { RssRouteScreen } from './rss/RssRouteScreen';
 import { RouteParams } from './routes/RouteParams';
+import { AppBottomBarItem } from '../widget/components/AppBottomBar';
+import { HosColors } from '../theme/HosTokens';
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
 
@@ -84,18 +86,6 @@ export struct MainScreen {
 
   private dismissToast(message: string): void {
     this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
-
-  private accentColor(): string {
-    return '#C0633F';
-  }
-
-  private barColor(): string {
-    return '#FFFFFF';
-  }
-
-  private subColor(): string {
-    return '#8A8A8A';
   }
 
   /** 上游 handleMainDestinationClick：切到同一页时不重建，只处理「再点一次」的动作 */
@@ -254,27 +244,21 @@ export struct MainScreen {
     MainNavigator.navigateToRoute(ROUTE_READ_BOOK, readParam);
   }
 
+  /**
+   * 底部页签单项。旧实现是「文字 + 自绘橙色小横条」（accentColor() 里写死一个砖红常量），
+   * 2026-12-01 起改由 ui/widget/components/AppBottomBar 的 AppBottomBarItem 承载：
+   * SymbolGlyph 图标 + 文字 + 主题色选中态，颜色/字号全部走 HosTokens。
+   */
   @Builder
   tabItem(dest: MainDestination, index: number) {
-    Column({ space: 3 }) {
-      if (this.labelVisibilityMode !== 'unlabeled') {
-        Text(dest.label)
-          .fontSize(13)
-          .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
-          .fontColor(this.currentIndex === index ? this.accentColor() : this.subColor())
+    AppBottomBarItem({
+      label: dest.label,
+      route: dest.route,
+      selected: this.currentIndex === index,
+      showLabel: this.labelVisibilityMode !== 'unlabeled',
+      onTap: () => {
+        this.handleMainDestinationClick(index);
       }
-      Row()
-        .width(16)
-        .height(3)
-        .borderRadius(2)
-        .backgroundColor(this.currentIndex === index ? this.accentColor() : '#00000000')
-    }
-    .width('100%')
-    .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .accessibilityText(dest.label + (this.currentIndex === index ? '，已选中' : ''))
-    .onClick(() => {
-      this.handleMainDestinationClick(index);
     })
   }
 
@@ -388,8 +372,9 @@ export struct MainScreen {
         }, (dest: MainDestination) => dest.route)
       }
       .barMode(BarMode.Fixed)
-      .barHeight(this.showBottomView ? 52 : 0)
-      .barBackgroundColor(this.barColor())
+      // 'auto'：条高跟随页签内容（constraintSize 最小 56vp），大字体下不裁字；showBottomView=false 时整条高度 0
+      .barHeight(this.showBottomView ? 'auto' : 0)
+      .barBackgroundColor(HosColors.surface)
       .scrollable(true)
       .animationDuration(200)
       .onChange((index: number) => {
@@ -400,6 +385,6 @@ export struct MainScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F5F5F3')
+    .backgroundColor(HosColors.background)
   }
 }

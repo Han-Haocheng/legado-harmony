@@ -2,6 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
+import { HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 紧凑设置项家族。上游：ui/widget/components/settingItem/TinySettingItems.kt（879 行，39 个页面引用）
@@ -49,13 +50,13 @@ export struct TinySettingItem {
 
   build() {
     Column() {
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         if (this.icon.length > 0) {
           Text(this.icon)
-            .fontSize(16)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
         }
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text(this.title)
             .fontSize(WidgetTypography.bodyMedium)
             .fontColor(this.colors().text)
@@ -80,7 +81,7 @@ export struct TinySettingItem {
 
         if (this.expandable) {
           Text(this.expanded ? AppIcons.UP : AppIcons.DOWN)
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
         }
       }
@@ -109,7 +110,7 @@ export struct TinySettingItem {
     }
     .width('100%')
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
   }
 }
@@ -136,13 +137,13 @@ export struct TinyClickableSettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.colors().subText)
       }
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -163,14 +164,14 @@ export struct TinyClickableSettingItem {
 
       this.trailing()
       Text(AppIcons.FORWARD)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
     }
     .width('100%')
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
@@ -197,8 +198,8 @@ export struct TinySwitchSettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.colors().text)
@@ -228,7 +229,7 @@ export struct TinySwitchSettingItem {
     .height(56)
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
   }
@@ -294,8 +295,8 @@ export struct TinyDropdownSettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -319,14 +320,14 @@ export struct TinyDropdownSettingItem {
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .bindMenu(this.menuElements())
       Text(AppIcons.DOWN)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
     }
     .width('100%')
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .accessibilityText(this.title + ' 当前 ' + this.displayText())
@@ -359,7 +360,7 @@ export struct TinySliderSettingItem {
   }
 
   build() {
-    Column({ space: 2 }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
@@ -396,7 +397,7 @@ export struct TinySliderSettingItem {
     .width('100%')
     .padding({ left: 12, right: 12, top: 10, bottom: 10 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(HorizontalAlign.Start)
   }
@@ -423,15 +424,15 @@ export struct TinyColorSettingItem {
   }
 
   build() {
-    Row({ space: 10 }) {
+    Row({ space: HosSpacing.md }) {
       Row()
         .width(24)
         .height(24)
-        .borderRadius(6)
+        .borderRadius(HosRadius.grid)
         .backgroundColor(this.colorValue)
         .border({ width: 1, color: this.colors().outline })
 
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -452,14 +453,14 @@ export struct TinyColorSettingItem {
         .fontSize(WidgetTypography.labelSmall)
         .fontColor(this.colors().subText)
       Text(AppIcons.FORWARD)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
     }
     .width('100%')
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .accessibilityText(this.title + ' ' + this.colorValue)

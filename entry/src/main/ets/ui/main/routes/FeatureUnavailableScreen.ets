@@ -1,4 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 「上游有这页、本端数据能力还没到位」的明示页（body）。
@@ -25,33 +27,37 @@ export struct FeatureUnavailableScreen {
   /** 要落地还差的工作，每行一条，用 \n 分隔 */
   @Prop nextSteps: string = '';
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F5F5F3');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
   }
 
-  private surface(): string {
-    return this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF';
+  private bg(): ResourceColor {
+    return this.colors().background;
+  }
+
+  private surface(): ResourceColor {
+    return this.colors().surface;
   }
 
   @Builder
-  sectionRow(title: string, body: string, color: string) {
+  sectionRow(title: string, body: string, color: ResourceColor) {
     ListItem() {
       Column() {
         Text(title)
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.textColor())
           .width('100%')
         Text(body)
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(color)
           .width('100%')
           .margin({ top: 6 })
@@ -61,7 +67,7 @@ export struct FeatureUnavailableScreen {
       .padding(14)
       .margin({ left: 12, right: 12, top: 10 })
       .backgroundColor(this.surface())
-      .borderRadius(12)
+      .borderRadius(HosRadius.card)
       .alignItems(HorizontalAlign.Start)
     }
   }
@@ -71,19 +77,19 @@ export struct FeatureUnavailableScreen {
       ListItem() {
         Column() {
           Text('这页在端上还不能用')
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.textColor())
             .width('100%')
           Text(this.missing)
-            .fontSize(12)
-            .fontColor('#C0633F')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.emphasize)
             .width('100%')
             .margin({ top: 6 })
             .lineHeight(18)
           if (this.upstreamOwner.length > 0) {
             Text('上游：' + this.upstreamOwner)
-              .fontSize(11)
+              .fontSize(HosType.caption)
               .fontColor(this.subColor())
               .width('100%')
               .margin({ top: 6 })
@@ -93,7 +99,7 @@ export struct FeatureUnavailableScreen {
         .padding(14)
         .margin({ left: 12, right: 12, top: 12 })
         .backgroundColor(this.surface())
-        .borderRadius(12)
+        .borderRadius(HosRadius.card)
         .alignItems(HorizontalAlign.Start)
       }
       if (this.upstreamFeatures.length > 0) {
@@ -107,8 +113,8 @@ export struct FeatureUnavailableScreen {
       }
       ListItem() {
         Text('本页不摆空列表、不填示例数据：数据能力没到位就如实说，不做静默空壳。')
-          .fontSize(11)
-          .fontColor('#A9A28F')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textTertiary)
           .width('100%')
           .padding({ left: 20, right: 20, top: 10, bottom: 24 })
       }

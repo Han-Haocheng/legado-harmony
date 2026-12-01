@@ -27,6 +27,7 @@ import {
   MangaWidePageMode,
   MangaZoomStartPosition
 } from './config/MangaReaderConfig';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 const CATEGORY_TITLES: string[] = ['阅读', '页脚', '菜单', '滤镜', '自动阅读'];
 
@@ -61,7 +62,7 @@ export struct MangaSettingsView {
   sectionTitle(text: string) {
     Text(text)
       .width('100%')
-      .fontSize(11)
+      .fontSize(HosType.caption)
       .fontColor(this.colors().subText)
       .margin({ top: 10, bottom: 2 })
   }
@@ -71,11 +72,11 @@ export struct MangaSettingsView {
     Row() {
       Column() {
         Text(label)
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
         if (description.length > 0) {
           Text(description)
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .margin({ top: 2 })
         }
@@ -98,11 +99,11 @@ export struct MangaSettingsView {
     Row() {
       Column() {
         Text(label)
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
         if (description.length > 0) {
           Text(description)
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .margin({ top: 2 })
         }
@@ -110,7 +111,7 @@ export struct MangaSettingsView {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       Text(valueText)
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .accessibilityText(label + '，当前 ' + valueText)
     }
@@ -123,11 +124,11 @@ export struct MangaSettingsView {
     Column() {
       Row() {
         Text(label)
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Text(value.toString())
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().subText)
       }
       .width('100%')
@@ -148,11 +149,11 @@ export struct MangaSettingsView {
     Column() {
       Text(label)
         .width('100%')
-        .fontSize(14)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
       Text(reason)
         .width('100%')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 2 })
     }
@@ -298,7 +299,7 @@ export struct MangaSettingsView {
     Column() {
       Text('页脚设置只对当前阅读会话生效：上游把页脚存进 footerConfig JSON，本端尚未接这个配置的持久化（见 PORTING.md 差异表）。')
         .width('100%')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .padding({ top: 6, bottom: 2 })
       this.switchRow('隐藏页脚', MangaReaderSettingKey.HIDE_FOOTER,
@@ -348,7 +349,7 @@ export struct MangaSettingsView {
       this.sliderRow('亮度', MangaReaderSettingKey.FILTER_LIGHT, this.settings.filterLight, -255, 255, 5)
       Text('矩阵口径照抄上游 mangaColorMatrix：灰度 = 饱和度 0；红/绿/蓝/透明度 = (255-值)/255 乘到对应行；亮度项上游矩阵未使用，这里只落配置（PORTING.md 已登记）。')
         .width('100%')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 4 })
     }
@@ -363,7 +364,7 @@ export struct MangaSettingsView {
         this.settings.autoReadSpeed, 1, 30, 1)
       Text('自动阅读在阅读页顶栏/底栏的「自动」按钮开启；开启后按此速度自动翻页，到章末自动进入下一章。')
         .width('100%')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 4 })
       this.sectionTitle('本 SDK 不支持')
@@ -379,11 +380,11 @@ export struct MangaSettingsView {
       Row() {
         Text('阅读设置')
           .layoutWeight(1)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.colors().text)
         Text('关闭')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .padding(6)
           .accessibilityText('关闭设置')
@@ -395,13 +396,13 @@ export struct MangaSettingsView {
       .padding({ bottom: 6 })
 
       Scroll() {
-        Row({ space: 6 }) {
+        Row({ space: HosSpacing.sm }) {
           ForEach(CATEGORY_TITLES, (title: string, index: number) => {
             Text(title)
-              .fontSize(12)
-              .fontColor(this.categoryIndex() === index ? '#FFFFFF' : this.colors().text)
+              .fontSize(HosType.body3)
+              .fontColor(this.categoryIndex() === index ? HosColors.onEmphasize : this.colors().text)
               .backgroundColor(this.categoryIndex() === index ? this.colors().accent : this.colors().background)
-              .borderRadius(12)
+              .borderRadius(HosRadius.card)
               .padding({ left: 10, right: 10, top: 5, bottom: 5 })
               .accessibilityText(title + (this.categoryIndex() === index ? '，已选中' : ''))
               .onClick(() => {

@@ -4,6 +4,7 @@
  */
 import { ReadTheme } from '../../common/Constants';
 import { AppTheme, ThemeColors } from '../../view/Theme';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../theme/HosTokens';
 
 @Component
 export struct AiTaskResultSheet {
@@ -22,14 +23,14 @@ export struct AiTaskResultSheet {
 
   build() {
     Column({ space: 0 }) {
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         Text(this.title)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Text('关闭')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .onClick(() => {
             this.onClose();
@@ -41,7 +42,7 @@ export struct AiTaskResultSheet {
       .padding({ left: 16, right: 16 })
 
       Scroll() {
-        Column({ space: 8 }) {
+        Column({ space: HosSpacing.sm }) {
         }
         .width('100%')
       }
@@ -51,11 +52,11 @@ export struct AiTaskResultSheet {
       if (this.confirmText.length > 0) {
         Row() {
           Button(this.confirmText)
-            .height(40)
-            .fontSize(14)
+            .constraintSize({ minHeight: 40 })
+            .fontSize(HosType.body2)
             .backgroundColor(this.colors().accent)
-            .fontColor('#FFFFFF')
-            .borderRadius(20)
+            .fontColor(HosColors.onEmphasize)
+            .borderRadius(HosRadius.button)
             .enabled(this.confirmEnabled)
             .onClick(() => {
               this.onConfirm();

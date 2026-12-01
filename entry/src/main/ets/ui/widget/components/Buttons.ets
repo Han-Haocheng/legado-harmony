@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 按钮族。上游：ui/widget/components/button/series/ 下的 Material3 Expressive 尺寸/语气矩阵
@@ -37,10 +38,10 @@ export struct SmallPlainButton {
   }
 
   build() {
-    Row({ space: 4 }) {
+    Row({ space: HosSpacing.xs }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
       }
       if (hasText(this.text)) {
@@ -77,10 +78,10 @@ export struct SmallTonalButton {
   }
 
   build() {
-    Row({ space: 4 }) {
+    Row({ space: HosSpacing.xs }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
       }
       if (hasText(this.text)) {
@@ -117,16 +118,16 @@ export struct MediumTonalButton {
   }
 
   build() {
-    Row({ space: 6 }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(17)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.title4)
+          .fontColor(HosColors.onEmphasize)
       }
       if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
       }
     }
     .height(WidgetMetrics.mediumButtonHeight)
@@ -157,10 +158,10 @@ export struct MediumPlainButton {
   }
 
   build() {
-    Row({ space: 6 }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(17)
+          .fontSize(HosType.title4)
           .fontColor(this.isEnabled ? this.colors().accent : this.colors().subText)
       }
       if (hasText(this.text)) {
@@ -196,10 +197,10 @@ export struct MediumOutlinedButton {
   }
 
   build() {
-    Row({ space: 6 }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(17)
+          .fontSize(HosType.title4)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
       }
       if (hasText(this.text)) {
@@ -267,9 +268,9 @@ export struct ActionChip {
   build() {
     Text(this.label)
       .fontSize(WidgetTypography.labelMedium)
-      .fontColor(this.selected ? '#FFFFFF' : this.colors().text)
+      .fontColor(this.selected ? HosColors.onEmphasize : this.colors().text)
       .backgroundColor(this.selected ? this.colors().accent : this.colors().surfaceLow)
-      .borderRadius(14)
+      .borderRadius(HosRadius.card)
       .padding({ left: 12, right: 12, top: 5, bottom: 5 })
       .accessibilityText(a11yText(this.getUIContext(), this.label))
       .onClick(() => {

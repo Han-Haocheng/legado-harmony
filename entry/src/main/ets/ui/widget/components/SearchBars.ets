@@ -2,6 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { a11yText } from '../WidgetText';
+import { HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 搜索组件族。上游：
@@ -39,11 +40,11 @@ export struct AppSearchBar {
   }
 
   build() {
-    Column({ space: 8 }) {
+    Column({ space: HosSpacing.sm }) {
       if (!this.expanded) {
-        Row({ space: 8 }) {
+        Row({ space: HosSpacing.sm }) {
           Text(AppIcons.SEARCH)
-            .fontSize(16)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
           Text(this.label)
             .fontSize(WidgetTypography.bodyMedium)
@@ -52,9 +53,9 @@ export struct AppSearchBar {
             .textAlign(TextAlign.Start)
         }
         .width('100%')
-        .height(40)
+        .constraintSize({ minHeight: 40 })
         .padding({ left: 12, right: 12 })
-        .borderRadius(20)
+        .borderRadius(HosRadius.button)
         .backgroundColor(this.colors().surfaceLow)
         .accessibilityText(a11yText(this.getUIContext(), this.label))
         .onClick(() => {
@@ -66,13 +67,13 @@ export struct AppSearchBar {
         }
         .width('100%')
       } else {
-        Row({ space: 8 }) {
+        Row({ space: HosSpacing.sm }) {
           Text(AppIcons.SEARCH)
-            .fontSize(16)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
           TextInput({ text: this.query, placeholder: this.placeholder })
             .layoutWeight(1)
-            .height(40)
+            .constraintSize({ minHeight: 40 })
             .fontSize(WidgetTypography.bodyMedium)
             .backgroundColor('#00000000')
             .focusable(this.autoFocus)
@@ -93,7 +94,7 @@ export struct AppSearchBar {
         .width('100%')
         .height(44)
         .padding({ left: 12, right: 12 })
-        .borderRadius(22)
+        .borderRadius(HosRadius.button)
         .backgroundColor(this.colors().surfaceLow)
 
         Column() {
@@ -129,13 +130,13 @@ export struct SearchBar {
   }
 
   build() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Text(AppIcons.SEARCH)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
       TextInput({ text: this.query, placeholder: this.placeholder })
         .layoutWeight(1)
-        .height(40)
+        .constraintSize({ minHeight: 40 })
         .fontSize(WidgetTypography.bodyMedium)
         .backgroundColor('#00000000')
         .focusable(this.autoFocus)
@@ -147,7 +148,7 @@ export struct SearchBar {
         })
       if (this.query.length > 0) {
         Text(AppIcons.CLOSE)
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .padding(4)
           .accessibilityText(a11yText(this.getUIContext(), this.clearDescription))
@@ -160,7 +161,7 @@ export struct SearchBar {
     .width('100%')
     .height(44)
     .padding({ left: 12, right: 12 })
-    .borderRadius(22)
+    .borderRadius(HosRadius.button)
     .backgroundColor(this.colors().surfaceLow)
   }
 }
@@ -179,10 +180,10 @@ export struct CompactSearchField {
 
   build() {
     TextInput({ text: this.query, placeholder: this.placeholder })
-      .height(32)
+      .constraintSize({ minHeight: 32 })
       .width('100%')
       .fontSize(WidgetTypography.bodySmall)
-      .borderRadius(10)
+      .borderRadius(HosRadius.grid)
       .backgroundColor(this.colors().surfaceLow)
       .onChange((value: string) => {
         this.onQueryChange(value);

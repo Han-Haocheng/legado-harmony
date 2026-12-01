@@ -19,6 +19,7 @@ import { AppModule } from '../../../../di/AppModule';
 import { CloudTtsEngineDao } from '../../../../data/dao/CloudTtsEngineDao';
 import { CloudTtsEngineEntity } from '../../../../data/entities/CloudTtsEngineEntity';
 import { Logger } from '../../../../utils/AppLog';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 @Component
 export struct CloudTtsEngineScreen {
@@ -107,15 +108,15 @@ export struct CloudTtsEngineScreen {
     Column() {
       Row() {
         Button('返回')
-          .fontSize(14)
-          .height(36)
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 36 })
           .backgroundColor(this.colors().surface)
           .fontColor(this.colors().text)
           .onClick(() => {
             this.onBack();
           })
         Text('云端 TTS 引擎')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
@@ -126,7 +127,7 @@ export struct CloudTtsEngineScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: 12 }) {
+        Column({ space: HosSpacing.md }) {
           this.banner()
           this.engineCard()
           Blank().height(24)
@@ -144,78 +145,78 @@ export struct CloudTtsEngineScreen {
 
   @Builder
   banner() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('云端 TTS：配置可管，朗读与密钥保存未移植')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#8A4B00')
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('云端合成器与各厂商 provider（help/readaloud/playback）未移植，启用引擎也不会参与朗读。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
       Text('凭据加密（CloudTtsCredentialCipher）未移植，所以本页不提供填写/修改 API Key，避免明文落库。')
-        .fontSize(10)
-        .fontColor('#8A4B00')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.alert)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor('#FFF4E5')
-    .borderRadius(10)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   engineCard() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text('引擎（' + this.engines.length.toString() + '）')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         if (this.loading) {
           Text('加载中…')
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
         }
       }
       .width('100%')
       if (this.engines.length === 0) {
         Text(this.ready ? '还没有云端引擎配置。' : '数据层未接线：AppModule 未初始化')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
         ForEach(this.engines, (item: CloudTtsEngineEntity) => {
-          Column({ space: 4 }) {
+          Column({ space: HosSpacing.xs }) {
             Row() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : item.id)
-                  .fontSize(13)
+                  .fontSize(HosType.body2)
                   .fontColor(item.enabled ? this.colors().text : this.colors().subText)
                 Text(item.provider + (item.model.length > 0 ? (' · ' + item.model) : '')
                   + (item.region.length > 0 ? (' · ' + item.region) : ''))
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
                 Text(this.credentialLabel(item) + ' · 引擎不参与朗读')
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
               Text('删除')
-                .fontSize(11)
-                .fontColor('#B3261E')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.warning)
                 .onClick(() => {
                   this.remove(item);
                 })
             }
             .width('100%')
-            Row({ space: 4 }) {
+            Row({ space: HosSpacing.xs }) {
               Text('启用')
-                .fontSize(11)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().text)
               Toggle({ type: ToggleType.Switch, isOn: item.enabled })
                 .onChange((isOn: boolean) => {
@@ -227,7 +228,7 @@ export struct CloudTtsEngineScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: '#22000000' })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: CloudTtsEngineEntity) => item.id)
       }
@@ -235,7 +236,7 @@ export struct CloudTtsEngineScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 }

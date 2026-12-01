@@ -6,6 +6,8 @@ import { ROUTE_ALL_BOOKMARK } from '../MainNavKey';
 import { MainNavBackGate } from '../MainNavBackGate';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
+import { HosColors, HosType } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 书签与划线笔记（body）。上游：MainNavGraph.kt:1895 entry<MainRouteAllBookmark> →
@@ -70,20 +72,24 @@ export struct AllBookmarkRouteScreen {
     MainNavBackGate.clear(ROUTE_ALL_BOOKMARK);
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F7F5F2');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
   }
 
-  private surface(): string {
-    return this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF';
+  private bg(): ResourceColor {
+    return this.colors().background;
+  }
+
+  private surface(): ResourceColor {
+    return this.colors().surface;
   }
 
   private toast(message: string): void {
@@ -237,7 +243,8 @@ export struct AllBookmarkRouteScreen {
     this.getUIContext().getPromptAction().showDialog({
       title: '删除这条书签？',
       message: title,
-      buttons: [{ text: '取消', color: '#888888' }, { text: '删除', color: '#B3462F' }]
+      // showDialog 的 ButtonOptions.color 在 SDK 声明里是 string|Resource，不接受 ResourceColor，故此处直接取系统资源
+      buttons: [{ text: '取消', color: $r('sys.color.ohos_id_color_text_secondary') }, { text: '删除', color: $r('sys.color.ohos_id_color_warning') }]
     }).then((result) => {
       if (result.index === 1) {
         this.removeBookmark(bookmark);
@@ -262,14 +269,14 @@ export struct AllBookmarkRouteScreen {
       Row() {
         Column() {
           Text((item as BookGroupItem).bookName)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.textColor())
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
           Text(((item as BookGroupItem).bookAuthor.length > 0 ? (item as BookGroupItem).bookAuthor + ' · ' : '')
             + (item as BookGroupItem).count.toString() + ' 条')
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.subColor())
             .width('100%')
             .margin({ top: 2 })
@@ -277,8 +284,8 @@ export struct AllBookmarkRouteScreen {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
         Text('›')
-          .fontSize(16)
-          .fontColor('#BBBBBB')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textTertiary)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
@@ -298,7 +305,7 @@ export struct AllBookmarkRouteScreen {
             ? ((item as Bookmark).chapterName.length > 0 ? (item as Bookmark).chapterName
               : ('第 ' + ((item as Bookmark).chapterIndex + 1).toString() + ' 章'))
             : ((item as BookMarking).chapterName.length > 0 ? (item as BookMarking).chapterName : '（章节未知）'))
-            .fontSize(14)
+            .fontSize(HosType.body2)
             .fontColor(this.textColor())
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -306,7 +313,7 @@ export struct AllBookmarkRouteScreen {
           if (this.tab === TAB_BOOKMARK) {
             if ((item as Bookmark).content.length > 0) {
               Text((item as Bookmark).content)
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.subColor())
                 .maxLines(2)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -314,21 +321,21 @@ export struct AllBookmarkRouteScreen {
                 .margin({ top: 4 })
             }
             Text(this.timeText((item as Bookmark).time))
-              .fontSize(11)
-              .fontColor('#A9A28F')
+              .fontSize(HosType.caption)
+              .fontColor(HosColors.textTertiary)
               .width('100%')
               .margin({ top: 4 })
           } else {
             Text((item as BookMarking).note.length > 0 ? (item as BookMarking).note : '（这条划线没有写备注）')
-              .fontSize(12)
+              .fontSize(HosType.body3)
               .fontColor(this.subColor())
               .maxLines(3)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
               .margin({ top: 4 })
             Text(this.timeText((item as BookMarking).createdAt))
-              .fontSize(11)
-              .fontColor('#A9A28F')
+              .fontSize(HosType.caption)
+              .fontColor(HosColors.textTertiary)
               .width('100%')
               .margin({ top: 4 })
           }
@@ -337,10 +344,10 @@ export struct AllBookmarkRouteScreen {
         .alignItems(HorizontalAlign.Start)
         if (this.tab === TAB_BOOKMARK) {
           Button('删除')
-            .fontSize(12)
-            .height(30)
-            .backgroundColor('#F3E2DE')
-            .fontColor('#B3462F')
+            .fontSize(HosType.body3)
+            .constraintSize({ minHeight: 30 })
+            .backgroundColor(HosColors.dangerContainer)
+            .fontColor(HosColors.warning)
             .accessibilityText('删除书签')
             .onClick(() => {
               this.confirmRemoveBookmark(item as Bookmark);
@@ -357,11 +364,11 @@ export struct AllBookmarkRouteScreen {
     ListItem() {
       Column() {
         Text(title)
-          .fontSize(15)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.textColor())
           .textAlign(TextAlign.Center)
         Text(detail)
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.subColor())
           .margin({ top: 8 })
           .textAlign(TextAlign.Center)
@@ -400,7 +407,7 @@ export struct AllBookmarkRouteScreen {
     .layoutWeight(1)
     .backgroundColor(this.surface())
     .scrollBar(BarState.Off)
-    .divider({ strokeWidth: 1, color: '#EFEBE6' })
+    .divider({ strokeWidth: 1, color: HosColors.separator })
   }
 
   @Builder
@@ -425,7 +432,7 @@ export struct AllBookmarkRouteScreen {
     .layoutWeight(1)
     .backgroundColor(this.surface())
     .scrollBar(BarState.Off)
-    .divider({ strokeWidth: 1, color: '#EFEBE6' })
+    .divider({ strokeWidth: 1, color: HosColors.separator })
   }
 
   build() {
@@ -434,13 +441,13 @@ export struct AllBookmarkRouteScreen {
       if (this.selectedKey.length > 0) {
         Row() {
           Text(this.selectedTitle)
-            .fontSize(14)
+            .fontSize(HosType.body2)
             .fontColor(this.textColor())
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text('全部书签')
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.subColor())
             .accessibilityText('返回书签总览')
             .onClick(() => {
@@ -463,7 +470,7 @@ export struct AllBookmarkRouteScreen {
         Column() {
           LoadingProgress().width(36).height(36)
           Text('正在读取书签…')
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(this.subColor())
             .margin({ top: 8 })
         }
@@ -473,11 +480,11 @@ export struct AllBookmarkRouteScreen {
       } else if (this.loadError.length > 0) {
         Column() {
           Text('书签读不出来')
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.textColor())
           Text(this.loadError)
-            .fontSize(12)
-            .fontColor('#C0633F')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.emphasize)
             .margin({ top: 8 })
             .textAlign(TextAlign.Center)
         }

@@ -15,9 +15,10 @@ import { RssStar } from '../../../data/entities/RssStar';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssFavoritesModel, RssFavoritesUiState } from './RssFavoritesModel';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 const TOP_BAR_HEIGHT: number = 52;
-const WARN_COLOR: string = '#D33A3A';
+const WARN_COLOR: ResourceColor = HosColors.warning;
 
 @Component
 export struct RssFavoritesView {
@@ -187,7 +188,7 @@ export struct RssFavoritesView {
       Text('返回')
         .width(56)
         .textAlign(TextAlign.Center)
-        .fontSize(15)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().accent)
         .padding({ top: 10, bottom: 10 })
         .accessibilityText('返回')
@@ -197,14 +198,14 @@ export struct RssFavoritesView {
       Text('收藏')
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
-        .fontSize(17)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
         .maxLines(1)
         .accessibilityText('RSS 收藏')
-      Row({ space: 4 }) {
+      Row({ space: HosSpacing.xs }) {
         Text(this.isSearch ? '关闭' : '搜索')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .padding(8)
           .accessibilityText(this.isSearch ? '关闭搜索' : '搜索收藏')
@@ -215,7 +216,7 @@ export struct RssFavoritesView {
             }
           })
         Text('分组')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .padding(8)
           .accessibilityText('分组菜单')
@@ -265,11 +266,11 @@ export struct RssFavoritesView {
 
   @Builder
   searchBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       TextInput({ placeholder: '搜索标题', text: this.searchKey })
         .layoutWeight(1)
-        .height(36)
-        .fontSize(14)
+        .constraintSize({ minHeight: 36 })
+        .fontSize(HosType.body2)
         .backgroundColor(this.colors().background)
         .onChange((value: string) => {
           const model: RssFavoritesModel | null = this.model;
@@ -278,7 +279,7 @@ export struct RssFavoritesView {
           }
         })
       Text('清空')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .onClick(() => {
           const model: RssFavoritesModel | null = this.model;
@@ -294,13 +295,13 @@ export struct RssFavoritesView {
 
   @Builder
   selectionBar() {
-    Row({ space: 12 }) {
+    Row({ space: HosSpacing.md }) {
       Text('已选 ' + this.selectedIds.length.toString() + ' 项')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
         .layoutWeight(1)
       Text('全选')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .onClick(() => {
           const model: RssFavoritesModel | null = this.model;
@@ -309,7 +310,7 @@ export struct RssFavoritesView {
           }
         })
       Text('反选')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .onClick(() => {
           const model: RssFavoritesModel | null = this.model;
@@ -318,19 +319,19 @@ export struct RssFavoritesView {
           }
         })
       Text('加入分组')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .onClick(() => {
           this.showDialog(1, null);
         })
       Text('移出分组')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .onClick(() => {
           this.showDialog(2, null);
         })
       Text('删除')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(WARN_COLOR)
         .onClick(() => {
           const model: RssFavoritesModel | null = this.model;
@@ -339,7 +340,7 @@ export struct RssFavoritesView {
           }
         })
       Text('取消')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
         .onClick(() => {
           const model: RssFavoritesModel | null = this.model;
@@ -358,7 +359,7 @@ export struct RssFavoritesView {
     Row() {
       if (this.selectionMode()) {
         Text(this.has(RssFavoritesModel.itemId(star)) ? '☑' : '☐')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontColor(this.colors().accent)
           .padding({ right: 10 })
       }
@@ -366,20 +367,20 @@ export struct RssFavoritesView {
         Image(star.image)
           .width(54)
           .height(54)
-          .borderRadius(6)
+          .borderRadius(HosRadius.grid)
           .objectFit(ImageFit.Cover)
           .margin({ right: 10 })
       }
       Column() {
         Text(star.title)
           .width('100%')
-          .fontSize(15)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.colors().text)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text((star.group.length > 0 ? star.group + '  ' : '') + (star.pubDate ?? ''))
           .width('100%')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().subText)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -389,7 +390,7 @@ export struct RssFavoritesView {
       .alignItems(HorizontalAlign.Start)
 
       Text('打开')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().accent)
         .padding(8)
         .accessibilityText('打开收藏 ' + star.title)
@@ -400,7 +401,7 @@ export struct RssFavoritesView {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(10)
+    .borderRadius(HosRadius.grid)
     .accessibilityText(star.title)
     .gesture(
       LongPressGesture().onAction(() => {
@@ -428,7 +429,7 @@ export struct RssFavoritesView {
   emptyState() {
     Column() {
       Text(this.starsReady ? '还没有收藏' : '收藏数据层未装配（等待 data/dao/RssStarDao）')
-        .fontSize(14)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
         .padding(24)
@@ -442,26 +443,26 @@ export struct RssFavoritesView {
   dialog() {
     Column() {
       Text(this.dialogTitle)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
       TextInput({ placeholder: this.dialogHint, text: this.dialogText })
         .width('100%')
-        .height(38)
-        .fontSize(14)
+        .constraintSize({ minHeight: 38 })
+        .fontSize(HosType.body2)
         .margin({ top: 10 })
         .onChange((value: string) => {
           this.dialogText = value;
         })
       Row({ space: 16 }) {
         Text('取消')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .onClick(() => {
             this.dialogVisible = false;
           })
         Text('确定')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .onClick(() => {
             this.confirmDialog();
@@ -474,7 +475,7 @@ export struct RssFavoritesView {
     .width('80%')
     .padding(16)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
   }
 
   build() {
@@ -522,7 +523,7 @@ export struct RssFavoritesView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')

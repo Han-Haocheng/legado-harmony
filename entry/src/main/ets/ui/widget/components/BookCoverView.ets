@@ -1,4 +1,5 @@
 import { fileUri } from '@kit.CoreFileKit';
+import { HosColors } from '../../theme/HosTokens';
 
 /** 无封面时的色块候选，与书架/详情页既有配色一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -75,7 +76,7 @@ export struct BookCoverView {
       } else {
         Text(this.initial())
           .fontSize(this.fillContainer ? 32 : this.coverWidth * 0.35)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .width(this.fillContainer ? '100%' : this.coverWidth)
           .height(this.fillContainer ? '100%' : this.coverHeight)
           .textAlign(TextAlign.Center)
@@ -86,7 +87,7 @@ export struct BookCoverView {
     .width(this.fillContainer ? '100%' : this.coverWidth)
     .height(this.fillContainer ? '100%' : this.coverHeight)
     .borderRadius(this.cornerRadius)
-    .shadow(this.showShadow ? { radius: 12, color: '#33000000', offsetY: 4 } : { radius: 0 })
+    .shadow(this.showShadow ? { radius: 12, color: $r('sys.color.ohos_id_shadow_default_md'), offsetY: 4 } : { radius: 0 })
     .accessibilityText(this.name.length > 0 ? this.name + ' 封面' : '封面')
   }
 }
