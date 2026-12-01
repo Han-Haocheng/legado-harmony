@@ -68,8 +68,10 @@
 5. **条件显示**：实验室「墨水屏」只在启用实验室后出现；外观「同步增强」只在同步阅读进度开启后出现；
    阅读界面「亮度条位置」只在"显示亮度调节控件=竖排"时出现；翻译「AI 设置」段只在 provider=应用 AI 接口时出现。
 6. **返回栈**：设置根页返回=关整屏；子页返回=回根页；系统返回手势与顶栏返回键行为一致（`ConfigNav.back()`）。
-7. **深色切换**：改「深色模式」后 `ConfigHost` 的 `SettingsTheme.setDark` 只在进入设置时取一次（不做实时换肤），
-   预期是重进设置页才变色；若要求实时变色，需要主题体系接进来，见 §5。
+7. **深色切换**：改「深色模式」会立刻写进系统 colorMode（`MainNavigator.applyThemeMode`），而取色已全部是
+   `$r('sys.color.*')` 系统令牌（dark 分区覆盖同一资源 id），所以解析结果随 colorMode 走；
+   `SettingsTheme.setSystemDark` 仍保留，只服务 `AppBackground` 的背景图明暗判定。
+   **「不重进页面就变色」这条需设备点检确认**（旧实现是手写色板，确实要重进）。
 8. **设置搜索**：空输入显示提示语、无命中显示空态、有命中显示「N 项结果」；输入法回车/清空按钮；
    中文分词按空白切（上游同款），所以「字体」能命中、连写长串不保证命中。
 9. **搜索跳转**：搜「护眼」→ 点结果进阅读界面；搜「气泡」→ 点结果进「尚未移植」占位页并显示上游文件路径；
@@ -99,7 +101,7 @@
 | `ui/config/themeConfig/ThemeConfigScreen.kt` (1541) | `themeConfig/ThemeConfigScreen.ets` | **卡①（界面组）已落**：深色模式/composeEngine/navigationAnimation/predictiveBack/readerSharedElement/fontScale/showStatusBar/swipeAnimation/tabletInterface/multiPane 共 10 项；主题色板与其余组待后续卡，见 §5 |
 | `ui/config/themeConfig/*Sheet.kt` (6 文件 1109) | — | 未移植（背景图/标签色/图标/导航栏/上下栏） |
 | `ui/config/themeManage/ThemeManageScreen.kt` (331) + `EditThemeSheet` (403) | — | 未移植 |
-| `ui/config/customTheme/CustomThemeScreen.kt` (282) | — | 未移植 |
+| `ui/config/customTheme/CustomThemeScreen.kt` (282) | — | **已移植 → 已整块删除（2026-12-01）**：入口先隐藏，随后按可达图删除（`customTheme/CustomThemeScreen.ets` 文件、`ConfigHost` 的 `CUSTOM_THEME` 分支、`ConfigRoutes.CUSTOM_THEME`、`CUSTOM_SETTING_SPECS` 全清，grep 0 命中）；`ThemeSettings` 的 12 个槽位字段保留（数据面）。理由见 §5 ⑥ |
 | `ui/config/backupConfig/BackupConfigScreen.kt` (578) + `BackupRestoreOptionSheets` (70) | `backupConfig/BackupConfigScreen.ets` | **卡②（WebDav 设置段）已落**：5 个输入 + 测试连接(TODO) + 4 个开关/下拉 共 10 项；「备份与恢复」组等 W4 的 service/backup 与 SAF，见 §5 |
 | `ui/config/coverConfig/CoverConfigScreen.kt` (573) | `coverConfig/CoverConfigScreen.ets` | **卡⑤ 已落**：18 项全对齐（无标题组 8 项 / 封面信息方向 / 网络书籍角标 4 选 / 白天 4 项 / 夜间 4 项）；颜色 4 项只读展示当前值（取色器未移植），封面规则与默认封面（相册）两行留占位 |
 | `CoverAlbumManageScreen` (449) + `CoverAlbumSelectSheet` (164) + `CoverRuleConfigSheet` (83) | — | 未移植（相册数据层与规则引擎未接，本页对应行点击如实提示） |
@@ -169,8 +171,12 @@ auto|always|landscape|off、`multi_pane_layout_values` = auto|landscape|always|o
    `state.showEInkTheme` 过滤「"4" 墨水屏」；`R.array.theme_mode_v / composeEngine_value /
    navigation_animation_value` 的取值表还没提取。
 2. **两个自定义选择器**：`ThemeModeSelector`（3 段）与 `ThemeColorSelector`（14 色块网格，取色依赖主题色板）。
+   `ThemeModeSelector` 已用「深色模式」下拉落地；**`ThemeColorSelector` 自 2026-12-01 起不再计划移植**——
+   UI 已统一到系统色板，14 套预设色与纯黑在本端不可表达，设置入口已隐藏（C 类口径见
+   `docs/known-deviations.md`）。
 3. **主题运行时**：`ui/theme/`（MaterialExpressiveTheme / Miuix / 14 套色板 / ThemePackageManager）未移植，
-   色块与实时预览无数据源；纯设置项（isPureBlack/fontScale/predictiveBack/readerSharedElement）可以先落。
+   作为数据面保留（`ThemeEngine` / `ColorScheme*` 未删），**当前无 UI 消费者**；
+   纯设置项中 fontScale / predictiveBack / readerSharedElement 已落，isPureBlack 已从 UI 隐藏。
 
 拆卡进度：
 ① 主题组（appTheme 14 值选择器 + 主题色板 + pureBlack + 字体设置/自定义颜色/切换图标/主题管理/背景图片）→ **未做**，依赖主题色板；
@@ -179,7 +185,13 @@ swipeAnimation / tabletInterface / multiPane，另纳入同组的深色模式）
 ③ 容器与卡片外观（containerOpacity / cornerRadius / border / 背景图 / 标签色）→ 未做，依赖主题包；
 ④ 顶栏底栏（TopBottomBarSettingsSheet 203 行）→ 未做；
 ⑤ 主题管理 + 编辑主题（ThemeManageScreen 331 + EditThemeSheet 403）→ 未做；
-⑥ 自定义颜色（CustomThemeScreen 282）→ 未做；
+⑥ 自定义颜色（CustomThemeScreen 282）→ **已移植、入口隐藏、随后整块删除**（2026-12-01，Lead 裁决）：
+   两刀——① 先隐藏入口：「外观 › 主题」里 `appTheme == "12"` 的门、设置搜索索引同名页与条目、
+   未移植占位表同名页全部移除；② 再按可达图删除：`customTheme/CustomThemeScreen.ets` 整个文件、
+   `ConfigHost` 的 import 与 `route === ConfigRoutes.CUSTOM_THEME` 分支、`ConfigRoutes.CUSTOM_THEME` 常量、
+   `CUSTOM_SETTING_SPECS` 导出（无消费者）一并清除；`main_pages.json` 未注册过它、无别处拼字符串引用。
+   `ThemeSettings` 的 12 个槽位字段保留（数据面）。原因：槽位颜色**不参与渲染**（UI 颜色全部取系统色板
+   `$r('sys.color.*')`），属 `docs/known-deviations.md`「UI 配色走系统色板」C 类替身的一部分；
 另：文字动画（TextAnimationSettings，`textAnimationLevel`）与「首页与导航」（MainNavigationSettingsSheet 193）也还没搬。
 
 ### Backup（578 行 + VM 414 行 + Sheets 70 行）—— WebDav 设置段已完成，余下等 W4

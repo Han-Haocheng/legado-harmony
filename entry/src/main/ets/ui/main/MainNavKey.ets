@@ -181,6 +181,11 @@ export class SearchParam {
   scopeRaw: string = '';
 }
 
+/** 上游 MainRouteExploreShow 的字段：要展开的书源（上游 ExploreShow 只带 bookSourceUrl） */
+export class ExploreShowParam {
+  bookSourceUrl: string = '';
+}
+
 /** 上游 MainRouteReplaceRules 的字段 */
 export class ReplaceRulesParam {
   bookUrl: string = '';

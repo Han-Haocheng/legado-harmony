@@ -3,6 +3,7 @@ import {
   BookKnowledgeParam,
   BookManageParam,
   CastPageParam,
+  ExploreShowParam,
   ReadAloudParam,
   SearchParam,
   TocParam,
@@ -65,6 +66,7 @@ import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen'
 import { MangaReaderRouteScreen } from '../book/manga/MangaReaderRouteScreen';
 import { BookshelfManageRouteScreen } from '../book/manage/BookshelfManageRouteScreen';
 import { BookKnowledgeRouteScreen } from '../book/knowledge/BookKnowledgeRouteScreen';
+import { BookCacheManageScreen } from '../book/cache/manage/BookCacheManageScreen';
 import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
 import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
@@ -83,8 +85,10 @@ import { AboutRouteScreen } from './routes/AboutRouteScreen';
 import { AllBookmarkRouteScreen } from './routes/AllBookmarkRouteScreen';
 import { FileManageRouteScreen } from './routes/FileManageRouteScreen';
 import { FeatureUnavailableScreen } from './routes/FeatureUnavailableScreen';
+import { ExploreShowScreen } from './explore/ExploreShowScreen';
 import { AiChatRouteScreen } from '../ai/AiChatRouteScreen';
 import { Book } from '../../data/entities/Book';
+import { SearchBook } from '../../data/entities/SearchBook';
 import { AppModule } from '../../di/AppModule';
 import { Logger } from '../../utils/AppLog';
 
@@ -124,6 +128,10 @@ export struct MainNavGraphContent {
 
   private castPageParam(): CastPageParam {
     return MainNavigator.routeParam(this.routeName) as CastPageParam;
+  }
+
+  private exploreShowParam(): ExploreShowParam {
+    return MainNavigator.routeParam(this.routeName) as ExploreShowParam;
   }
 
   private mangaParam(): MangaReaderParam {
@@ -474,24 +482,30 @@ export struct MainNavGraphContent {
         })
       } else if (this.routeName === ROUTE_BOOK_CACHE_MANAGE) {
         // 上游 MainNavGraph.kt:875 entry<MainRouteBookCacheManage> → ui/book/cache/manage/BookCacheManageScreen.kt
-        FeatureUnavailableScreen({
-          upstreamOwner: 'ui/book/cache/manage/BookCacheManageScreen.kt + BookCacheManageViewModel.kt',
-          missing: '端上没有章节缓存的落地能力：domain/usecase/BatchCacheDownloadUseCase.ets 只有用例与 BookCacheDownloadPort 端口，'
-            + '没有任何实现；BookChapter 实体没有缓存标记，也没有缓存目录扫描；'
-            + 'BookChapterDao.getChapterCacheInfoList 在上游是「按章缓存状态」，本端已退化成目录卷标记投影'
-            + '（data/dao/BookChapterDao.ets 文件头写明这一签名偏差），所以拿不到「哪章已缓存」。',
-          upstreamFeatures: '· 按书列出已缓存章节数 / 总数与进度\n'
-            + '· 展开某本书看到每章状态（已缓存 / 排队 / 下载中 / 暂停 / 失败）\n'
-            + '· 开始 / 停止整本或单章下载\n'
-            + '· 删除整本或单章缓存\n'
-            + '· 全部下载 / 全部停止 + 缓存维护页入口',
-          existingParts: '· 批量缓存用例 BatchCacheDownloadUseCase 与缓存书投影 BookDao.getCacheableBooks 已在\n'
-            + '· 下载设置页 ui/config/downloadCacheConfig/DownloadCacheConfigScreen.ets（配置项）已接入\n'
-            + '· 章节表 chapters 有整本目录，但没有「已缓存」列',
-          nextSteps: '· 实现 BookCacheDownloadPort（真实下载 + 状态机）并记录缓存标记\n'
-            + '· 给章节加缓存状态（列或独立表）并提供查询口\n'
-            + '· 之后本页接列表 + 展开 + 启停 + 删除\n'
-            + '这些都属于数据层/服务层，本次写域不含，故明示不可用。'
+        // 下载/排队/暂停仍未移植（页面顶部提示条如实写明），本页只做「看缓存 + 删缓存」：
+        // 数据全部来自 <filesDir>/book_cache 目录扫描与 chapters 表，不摆假按钮。
+        BookCacheManageScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_EXPLORE_SHOW) {
+        // 上游 MainNavGraph.kt 的 entry<MainRouteExploreShow> → feature/explore/ExploreShowScreen.kt
+        // 点一本书走「详情页」：与上游一致，复用 MainRouteBookInfo（BookInfoParam 带 origin=书源主键）
+        ExploreShowScreen({
+          bookSourceUrl: this.exploreShowParam().bookSourceUrl,
+          onBack: () => {
+            this.back();
+          },
+          onOpenBook: (book: SearchBook) => {
+            const param: BookInfoParam = new BookInfoParam();
+            param.name = book.name;
+            param.author = book.author;
+            param.bookUrl = book.bookUrl;
+            param.origin = book.origin.length > 0 ? book.origin : this.exploreShowParam().bookSourceUrl;
+            param.coverPath = book.coverUrl === null ? '' : book.coverUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+          }
         })
       } else {
         UnimplementedRouteScreen({

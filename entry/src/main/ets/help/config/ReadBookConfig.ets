@@ -1,4 +1,7 @@
 import { ReadTheme } from '../../common/Constants';
+import { ReadStyleConfigStore } from '../../data/repository/ReadStyleConfigStore';
+import { ReadSettings } from './settings/ReadSettings';
+import { ReadSessionState } from '../../model/ReadSessionState';
 
 /**
  * 页眉 / 页脚单个位置可显示的信息类型，移植自上游 constant/ReadTipType.kt。
@@ -722,5 +725,294 @@ export class ReadBookConfig {
     config.id = raw.id === undefined ? config.id : raw.id;
     config.theme = raw.theme === undefined ? config.theme : raw.theme;
     return config;
+  }
+
+  // ==================== 上游 ReadBookConfig 的静态侧（configStore / 设置快照 / 导出合并） ====================
+
+  /**
+   * 上游 lateinit var configStore: ReadStyleConfigStore（构造函数注入）。
+   * 本端静态持有，由接入侧启动时调用 bindConfigStore 注入（等价于上游 init(configStore, readSettingsGateway)）。
+   */
+  private static configStoreRef: ReadStyleConfigStore | null = null;
+
+  /**
+   * 上游 readSettings.readStyleSelect / comicStyleSelect / shareLayout 的同步只读快照。
+   * 上游是构造注入的 ReadSettingsGateway 同步属性；本端 gateway 是异步接口（见 domain/gateway/ReadSettingsGateway.ets），
+   * 故由接入侧在启动与设置变更后调用 bindReadSettings 推一份快照进来，读取路径与上游一致（同步、无等待）。
+   */
+  private static readSettingsRef: ReadSettings | null = null;
+
+  /** 上游 ReadSessionState.isComic：本体在 model/ReadSessionState.ets，这里只做转发（见下方 setComicMode） */
+
+  /** 上游 init(configStore, readSettingsGateway) 的 configStore 部分 */
+  static bindConfigStore(store: ReadStyleConfigStore): void {
+    ReadBookConfig.configStoreRef = store;
+  }
+
+  /** 上游 readSettings 同步快照的注入点（见 readSettingsRef 注释） */
+  static bindReadSettings(settings: ReadSettings): void {
+    ReadBookConfig.readSettingsRef = settings;
+  }
+
+  /** 上游 ReadSessionState.isComic 的写入点（阅读器打开漫画/文本时设置） */
+  static setComicMode(isComic: boolean): void {
+    ReadSessionState.setComic(isComic);
+  }
+
+  /** 上游 val config 的 configStore 依赖：未注入时直接抛错，避免静默读到空配置 */
+  private static requireConfigStore(): ReadStyleConfigStore {
+    const store: ReadStyleConfigStore | null = ReadBookConfig.configStoreRef;
+    if (store === null) {
+      throw new Error('ReadBookConfig: configStore 未注入，接入侧需先调用 bindConfigStore');
+    }
+    return store;
+  }
+
+  /** 上游 val shareConfig: Config get() = configStore.shareConfig */
+  static shareConfig(): ReadBookConfig {
+    return ReadBookConfig.requireConfigStore().shareConfigSnapshot();
+  }
+
+  /** 上游 val shareLayout get() = readSettings.shareLayout */
+  static shareLayout(): boolean {
+    const settings: ReadSettings | null = ReadBookConfig.readSettingsRef;
+    return settings === null ? false : settings.shareLayout;
+  }
+
+  /** 上游 val readStyleSelect get() = readSettings.readStyleSelect */
+  static readStyleSelect(): number {
+    const settings: ReadSettings | null = ReadBookConfig.readSettingsRef;
+    return settings === null ? 0 : settings.readStyleSelect;
+  }
+
+  /** 上游 val comicStyleSelect get() = readSettings.comicStyleSelect */
+  static comicStyleSelect(): number {
+    const settings: ReadSettings | null = ReadBookConfig.readSettingsRef;
+    return settings === null ? 0 : settings.comicStyleSelect;
+  }
+
+  /** 上游 val styleSelect get() = if (ReadSessionState.isComic) comicStyleSelect else readStyleSelect */
+  static styleSelect(): number {
+    return ReadSessionState.isComic() ? ReadBookConfig.comicStyleSelect() : ReadBookConfig.readStyleSelect();
+  }
+
+  /** 上游 var durConfig: Config（读：configStore.configAt(styleSelect)） */
+  static durConfig(): ReadBookConfig {
+    return ReadBookConfig.requireConfigStore().configAt(ReadBookConfig.styleSelect());
+  }
+
+  /** 上游 var durConfig: Config（写：configStore.replaceConfigAt(styleSelect, value, alsoShare = shareLayout)） */
+  static setDurConfig(value: ReadBookConfig): void {
+    ReadBookConfig.requireConfigStore()
+      .replaceConfigAt(ReadBookConfig.styleSelect(), value, ReadBookConfig.shareLayout());
+  }
+
+  /**
+   * 上游 fun getExportConfig(): Config —— 导出前把共享排版那份的排版项并进来。
+   * 共享排版关闭时导出「当前样式」；开启时导出「当前样式的背景 + 共享那份的排版」，故只覆盖排版项。
+   * 上游 copy(highlightRules = arrayListOf()) 表示导出的配置不带高亮规则。
+   */
+  static getExportConfig(): ReadBookConfig {
+    const current: ReadBookConfig = ReadBookConfig.durConfig();
+    const exportConfig: ReadBookConfig = ReadBookConfig.copyOf(current);
+    exportConfig.highlightRules = [];
+    if (!ReadBookConfig.shareLayout()) {
+      return exportConfig;
+    }
+    const shared: ReadBookConfig = ReadBookConfig.shareConfig();
+    exportConfig.textFont = shared.textFont;
+    exportConfig.titleFont = shared.titleFont;
+    exportConfig.headerFont = shared.headerFont;
+    exportConfig.footerFont = shared.footerFont;
+    exportConfig.headerFontSize = shared.headerFontSize;
+    exportConfig.footerFontSize = shared.footerFontSize;
+    exportConfig.applyHeaderStyle = shared.applyHeaderStyle;
+    exportConfig.textBold = shared.textBold;
+    exportConfig.textSize = shared.textSize;
+    exportConfig.letterSpacing = shared.letterSpacing;
+    exportConfig.lineSpacingExtra = shared.lineSpacingExtra;
+    exportConfig.paragraphSpacing = shared.paragraphSpacing;
+    exportConfig.titleMode = shared.titleMode;
+    exportConfig.titleSize = shared.titleSize;
+    exportConfig.titleSizeRelative = shared.titleSizeRelative;
+    exportConfig.titleTopSpacing = shared.titleTopSpacing;
+    exportConfig.titleBottomSpacing = shared.titleBottomSpacing;
+    exportConfig.titleColor = shared.titleColor;
+    exportConfig.titleColorNight = shared.titleColorNight;
+    exportConfig.paddingBottom = shared.paddingBottom;
+    exportConfig.paddingLeft = shared.paddingLeft;
+    exportConfig.paddingRight = shared.paddingRight;
+    exportConfig.paddingTop = shared.paddingTop;
+    exportConfig.headerPaddingBottom = shared.headerPaddingBottom;
+    exportConfig.headerPaddingLeft = shared.headerPaddingLeft;
+    exportConfig.headerPaddingRight = shared.headerPaddingRight;
+    exportConfig.headerPaddingTop = shared.headerPaddingTop;
+    exportConfig.footerPaddingBottom = shared.footerPaddingBottom;
+    exportConfig.footerPaddingLeft = shared.footerPaddingLeft;
+    exportConfig.footerPaddingRight = shared.footerPaddingRight;
+    exportConfig.footerPaddingTop = shared.footerPaddingTop;
+    exportConfig.showHeaderLine = shared.showHeaderLine;
+    exportConfig.showFooterLine = shared.showFooterLine;
+    exportConfig.tipHeaderLeft = shared.tipHeaderLeft;
+    exportConfig.tipHeaderMiddle = shared.tipHeaderMiddle;
+    exportConfig.tipHeaderRight = shared.tipHeaderRight;
+    exportConfig.tipFooterLeft = shared.tipFooterLeft;
+    exportConfig.tipFooterMiddle = shared.tipFooterMiddle;
+    exportConfig.tipFooterRight = shared.tipFooterRight;
+    exportConfig.tipHeaderColor = shared.tipHeaderColor;
+    exportConfig.tipHeaderColorNight = shared.tipHeaderColorNight;
+    exportConfig.tipFooterColor = shared.tipFooterColor;
+    exportConfig.tipFooterColorNight = shared.tipFooterColorNight;
+    exportConfig.headerMode = shared.headerMode;
+    exportConfig.footerMode = shared.footerMode;
+    exportConfig.textItalic = shared.textItalic;
+    exportConfig.textShadow = shared.textShadow;
+    exportConfig.shadowRadius = shared.shadowRadius;
+    exportConfig.shadowDx = shared.shadowDx;
+    exportConfig.shadowDy = shared.shadowDy;
+    exportConfig.titleBold = shared.titleBold;
+    exportConfig.titleLineSpacingExtra = shared.titleLineSpacingExtra;
+    exportConfig.titleLineSpacingSub = shared.titleLineSpacingSub;
+    exportConfig.titleSegType = shared.titleSegType;
+    exportConfig.titleSegScaling = shared.titleSegScaling;
+    exportConfig.titleSegDistance = shared.titleSegDistance;
+    exportConfig.titleSegFlag = shared.titleSegFlag;
+    exportConfig.paragraphIndent = shared.paragraphIndent;
+    exportConfig.underline = shared.underline;
+    exportConfig.underlineHeight = shared.underlineHeight;
+    exportConfig.underlinePadding = shared.underlinePadding;
+    exportConfig.dottedLine = shared.dottedLine;
+    exportConfig.dottedBase = shared.dottedBase;
+    exportConfig.dottedRatio = shared.dottedRatio;
+    exportConfig.bgAlpha = shared.bgAlpha;
+    return exportConfig;
+  }
+
+  // ==================== 模式判据（上游 ReadStyleResolver） ====================
+
+  /** 上游 ReadStyleResolver.isNightTheme() = ReadSessionState.isDarkThemeOverride ?: isNightThemeCompat */
+  static isNightTheme(): boolean {
+    return ReadSessionState.isNightTheme();
+  }
+
+  /** 上游 ReadStyleResolver.isEInkModeCompat：appTheme == "4" 即墨水屏主题 */
+  static isEInkMode(): boolean {
+    return ReadSessionState.isEInkModeCompat();
+  }
+
+  /** 上游 Int.hexString：ARGB 整数 -> 小写 8 位十六进制（含 #），与上游 '#' + hexString 结果一致 */
+  static hexColor(color: number): string {
+    const hex: string = (color >>> 0).toString(16);
+    let padded: string = hex;
+    while (padded.length < 8) {
+      padded = '0' + padded;
+    }
+    return '#' + padded;
+  }
+
+  // ==================== withCur* 助手（上游按当前模式写值） ====================
+  // 说明：上游用 currentModeValue(eInk, night, day) / nightThemeValue(night, day) 做三态/两态选择，
+  // 本端没有函数式默认参数，改为在同一处按 isEInkMode() / isNightTheme() 顺序判定，分支与上游逐一对应。
+
+  /** 上游 fun withCurTextColor(color: Int): Config —— EInk -> textColorEInk，夜间 -> textColorNight，白天 -> textColor */
+  withCurTextColor(color: number): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    const hex: string = ReadBookConfig.hexColor(color);
+    if (ReadBookConfig.isEInkMode()) {
+      next.textColorEInk = hex;
+    } else if (ReadBookConfig.isNightTheme()) {
+      next.textColorNight = hex;
+    } else {
+      next.textColor = hex;
+    }
+    return next;
+  }
+
+  /** 上游 fun withCurTextAccentColor(color: Int): Config */
+  withCurTextAccentColor(color: number): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    const hex: string = ReadBookConfig.hexColor(color);
+    if (ReadBookConfig.isEInkMode()) {
+      next.textAccentColorEInk = hex;
+    } else if (ReadBookConfig.isNightTheme()) {
+      next.textAccentColorNight = hex;
+    } else {
+      next.textAccentColor = hex;
+    }
+    return next;
+  }
+
+  /** 上游 fun withCurShadowColor(color: Int): Config —— 两态（nightThemeValue）：夜间 -> shadowColorN，白天 -> shadowColor */
+  withCurShadowColor(color: number): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    const hex: string = ReadBookConfig.hexColor(color);
+    if (ReadBookConfig.isNightTheme()) {
+      next.shadowColorN = hex;
+    } else {
+      next.shadowColor = hex;
+    }
+    return next;
+  }
+
+  /** 上游 fun withCurUnderlineColor(bg: Int): Config —— 两态：夜间 -> underlineColorNight，白天 -> underlineColor */
+  withCurUnderlineColor(bg: number): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    const hex: string = ReadBookConfig.hexColor(bg);
+    if (ReadBookConfig.isNightTheme()) {
+      next.underlineColorNight = hex;
+    } else {
+      next.underlineColor = hex;
+    }
+    return next;
+  }
+
+  /** 上游 fun withCurStatusIconDark(isDark: Boolean): Config */
+  withCurStatusIconDark(isDark: boolean): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    if (ReadBookConfig.isEInkMode()) {
+      next.darkStatusIconEInk = isDark;
+    } else if (ReadBookConfig.isNightTheme()) {
+      next.darkStatusIconNight = isDark;
+    } else {
+      next.darkStatusIcon = isDark;
+    }
+    return next;
+  }
+
+  /** 上游 fun withCurPageAnim(anim: Int): Config —— EInk -> pageAnimEInk，夜间/白天都写 pageAnim（上游同一字段） */
+  withCurPageAnim(anim: number): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    if (ReadBookConfig.isEInkMode()) {
+      next.pageAnimEInk = anim;
+    } else {
+      next.pageAnim = anim;
+    }
+    return next;
+  }
+
+  /** 上游 fun withPageAnimSpeed(speed: Int): Config —— 翻页速度挡位不随日夜/墨水屏分叉，直接写单一字段 */
+  withPageAnimSpeed(speed: number): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    next.pageAnimSpeed = speed;
+    return next;
+  }
+
+  /**
+   * 上游 fun withCurBg(bgType: Int, bg: String): Config = ReadStyleResolver.withCurrentBackground(this, bgType, bg)
+   * 三态分支与上游一致：EInk -> bgTypeEInk/bgStrEInk，夜间 -> bgTypeNight/bgStrNight，白天 -> bgType/bgStr。
+   */
+  withCurBg(bgType: number, bg: string): ReadBookConfig {
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
+    if (ReadBookConfig.isEInkMode()) {
+      next.bgTypeEInk = bgType;
+      next.bgStrEInk = bg;
+    } else if (ReadBookConfig.isNightTheme()) {
+      next.bgTypeNight = bgType;
+      next.bgStrNight = bg;
+    } else {
+      next.bgType = bgType;
+      next.bgStr = bg;
+    }
+    return next;
   }
 }

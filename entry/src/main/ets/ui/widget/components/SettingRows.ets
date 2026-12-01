@@ -16,6 +16,8 @@ import { hasText, resolve } from '../WidgetText';
 /** 上游 DropdownListSettingItem：标题 + 当前值 + 下拉选择（ArkUI 映射为 bindMenu） */
 @Component
 export struct DropdownListSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -123,6 +125,8 @@ export struct DropdownListSettingItem {
  */
 @Component
 export struct SliderSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -219,6 +223,8 @@ export struct SliderSettingItem {
  */
 @Component
 export struct CustomColorSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   /** ARGB 颜色；0 表示未设置（上游 formatColorOption 返回 null 的分支） */

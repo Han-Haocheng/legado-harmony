@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 /**
  * 设置项搜索定位。上游：feature/settings/search/
  *   SearchableSettingsList.kt —— SearchableSetting(id, content)（全上游 165 处调用，频次第一）
@@ -111,8 +112,8 @@ export struct SettingSearchTarget {
       this.content()
     }
     .width('100%')
-    .borderRadius(8)
-    .backgroundColor(this.highlighted ? '#1FC0633F' : '#00000000')
+    .borderRadius(HosRadius.grid)
+    .backgroundColor(this.highlighted ? HosColors.selectionContainer : HosColors.transparent)
     .border(this.highlighted ? { width: 1, color: this.colors().accent } : { width: 0 })
     .accessibilityText(a11yText(this.getUIContext(), this.highlighted ? this.locatedDescription : ''))
   }
@@ -198,7 +199,7 @@ export struct SearchableSettingsList {
       Column() {
         if (this.showStatus && hasText(this.statusText)) {
           Text(this.statusText)
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(this.colors().subText)
             .width('100%')
             .padding(16)

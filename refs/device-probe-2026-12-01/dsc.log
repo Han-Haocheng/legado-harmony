@@ -1,0 +1,44 @@
+DSC|BEGIN|v1|ts=1796055915850
+DSC|A|fmt=3 alphaType=3 rowBytes=32 pixelBytes=256 w*h*4=256
+DSC|A|before=00000000 afterAsync=ff0000ff afterSync=ff0000ff expectRGBA=ff0000ff
+DSC|A|VERDICT|true:drawColor-立即可见
+DSC|A2|in(4,3)=00ff00ff out(0,0)=000000ff expectIn=00ff00ff out=000000ff
+DSC|A2|VERDICT|true:矩形区域正确
+DSC|B|w=5 h=3 rowBytes=20 w*4=20 rowBytes*h=60 pixelBytes=60 info.stride=20
+DSC|B|readBackDiff=0 writeBackDiff=0/60 back2head=fffa00ffeedb07ff expect=fffa00ffeedb07ff
+DSC|B|VERDICT|roundtrip=true stridePadding=no
+DSC|B2|w=1 rowBytes=4 pixelBytes=8 (应为 4 / 8)
+DSC|C|RGBA_8888 write=11223344 read=11223344 info.pixelFormat=3 alphaType=3
+DSC|C|BGRA_8888 write=11223344 read=11223344 info.pixelFormat=4 alphaType=3
+DSC|C|capabilityFromPixelMap ARGB=0xffff0000 expect=0xffff0000
+DSC|C|VERDICT|rgba内存序=R,G,B,A(与能力层一致)
+DSC|D|create ARGB_8888 ok write=11223344 read=11223344 info.pixelFormat=1 (请求=1)
+DSC|D|rgba-red -> ARGB_8888 read=ffff0000 info.pixelFormat=1 (RGBA序=ff0000ff / A在首=ffff0000)
+DSC|D|VERDICT|A在首字节(与RGBA不同序):能力层拒绝正确
+DSC|E|jpeg92=2670 jpeg80=1824 jpeg65=1386 (92>80>65=true)
+DSC|E|png=3508 jpeg92-vs-raw=16%
+DSC|E|pngDecode diff=0/16384 info=64x64/fmt3/alpha2
+DSC|E|VERDICT|jpegQualityMonotonic=true pngLossless=true
+DSC|F|dims=NONE=32x32,LOW=32x32,MEDIUM=32x32,HIGH=32x32
+DSC|F|diff LOWvsNONE=3060 LOWvsMEDIUM=0 LOWvsHIGH=3060 total=4096
+DSC|F|sample(1,1)rgb NONE=ffffff LOW=9f9f9f MEDIUM=9f9f9f HIGH=9e9e9e
+DSC|F|VERDICT|LOWneqHIGH=true NONEeqLOW=false
+DSC|G|metrics size=16 top=-16.9 ascent=-14.85 descent=3.9 bottom=4.34 leading=0
+DSC|G|size=16 text=Hello advance=38 ink=[l=1,t=-13,r=38,b=1] w=37 h=14
+DSC|G|size=16 text=一 advance=16 ink=[l=0,t=-8,r=16,b=-5] w=16 h=3
+DSC|G|size=16 text=测试ABC advance=63 ink=[l=0,t=-14,r=64,b=2] w=64 h=16
+DSC|G|metrics size=32 top=-33.79 ascent=-29.7 descent=7.81 bottom=8.67 leading=0
+DSC|G|size=32 text=Hello advance=77 ink=[l=2,t=-25,r=76,b=1] w=74 h=26
+DSC|G|size=32 text=一 advance=32 ink=[l=1,t=-15,r=31,b=-11] w=30 h=4
+DSC|G|size=32 text=测试ABC advance=127 ink=[l=1,t=-28,r=127,b=3] w=126 h=31
+DSC|G|metrics size=48 top=-50.69 ascent=-44.54 descent=11.71 bottom=13.01 leading=0
+DSC|G|size=48 text=Hello advance=112 ink=[l=4,t=-37,r=111,b=1] w=107 h=38
+DSC|G|size=48 text=一 advance=48 ink=[l=2,t=-22,r=46,b=-17] w=44 h=5
+DSC|G|size=48 text=测试ABC advance=190 ink=[l=1,t=-41,r=190,b=4] w=189 h=45
+DSC|G|VERDICT|collected(见上行读数，取整口径需与MangaTextMeasurer对照)
+DSC|H|block-ctrl bbox=[16,16]-[25,19] w=10 h=4 px=40
+DSC|H|block-rot90 bbox=[12,16]-[15,25] w=4 h=10 px=40
+DSC|H|glyph-ctrl(一) bbox=[17,14]-[31,16] w=15 h=3 px=45
+DSC|H|glyph-rot90 bbox=[15,17]-[17,31] w=3 h=15 px=45
+DSC|H|VERDICT|顺时针(rotate+90=屏幕顺时针，落点=中心左下)
+DSC|END|A:ok,B:ok,C:ok,D:ok,E:ok,F:ok,G:ok,H:ok|elapsedMs=52

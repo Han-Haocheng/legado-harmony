@@ -6,6 +6,10 @@ import { MainNavigator } from './MainNavigator';
 import {
   BookManageParam,
   BookSourceManageParam,
+  MangaReaderParam,
+  ReadAloudParam,
+  ReadBookParam,
+  SearchParam,
   ROUTE_ABOUT,
   ROUTE_AI_CHAT,
   ROUTE_FILE_MANAGE,
@@ -17,6 +21,9 @@ import {
   ROUTE_BOOK_SOURCE_MANAGE,
   ROUTE_DICT_RULE,
   ROUTE_HIGHLIGHT_TAG_RULE,
+  ROUTE_READ_ALOUD,
+  ROUTE_READ_BOOK,
+  ROUTE_READ_MANGA,
   ROUTE_READ_RECORD,
   ROUTE_REPLACE_RULES,
   ROUTE_SEARCH,
@@ -27,7 +34,6 @@ import {
 } from './MainNavKey';
 import { MainViewModel } from './MainViewModel';
 import { AppModule } from '../../di/AppModule';
-import { BookshelfRouteScreen } from './bookshelf/BookshelfRouteScreen';
 import { BookshelfScreen } from './bookshelf/BookshelfScreen';
 import { ExploreRouteScreen } from './explore/ExploreRouteScreen';
 import { HomeRouteScreen } from './home/HomeRouteScreen';
@@ -35,7 +41,10 @@ import { MyScreen } from './my/MyScreen';
 import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
 import { RssRouteScreen } from './rss/RssRouteScreen';
 import { RouteParams } from './routes/RouteParams';
+import { AppBottomBarItem } from '../widget/components/AppBottomBar';
+import { HosColors } from '../theme/HosTokens';
 import { Book } from '../../data/entities/Book';
+import { BookType } from '../../constant/BookType';
 
 /**
  * 主界面壳。上游：ui/main/MainScreen.kt
@@ -50,11 +59,6 @@ import { Book } from '../../data/entities/Book';
  * 书源管理 / 替换净化 / 字典规则 / TXT 目录规则 / 书签 / 缓存管理 / 阅读记录 直接跳路由，
  * 其余（打开 URL、拷贝 URL、退出、关于、标签规则）交给 MainViewModel 产生 MainEffect。
  */
-/**
- * 开发期开关：true = 走 ui/main/bookshelf 的新书架（P1），false = 走老 view/BookshelfView 宿主。
- * 按 Lead 要求不进用户设置；新实现验收通过后，删掉这个常量、else 分支和 bookshelfBookOf()。
- */
-const USE_NEW_BOOKSHELF: boolean = false;
 
 @Component
 export struct MainScreen {
@@ -76,18 +80,6 @@ export struct MainScreen {
 
   private dismissToast(message: string): void {
     this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
-
-  private accentColor(): string {
-    return '#C0633F';
-  }
-
-  private barColor(): string {
-    return '#FFFFFF';
-  }
-
-  private subColor(): string {
-    return '#8A8A8A';
   }
 
   /** 上游 handleMainDestinationClick：切到同一页时不重建，只处理「再点一次」的动作 */
@@ -218,27 +210,49 @@ export struct MainScreen {
     });
   }
 
+  /**
+   * 书架点书卡 = 直接进阅读器。上游 MainNavGraph.kt:559-586 按书类型分派：
+   *   视频 → 播放页；音频 → 播放页；非本地漫画 → 漫画阅读页；其余 → 阅读页。
+   *
+   * 本端对应关系：
+   *   漫画（image 位且非本地） → ROUTE_READ_MANGA（MangaReaderParam）
+   *   音频（audio 位）         → ROUTE_READ_ALOUD（ReadAloudParam）
+   *   其余（含视频）           → ROUTE_READ_BOOK（ReadBookParam）
+   * 偏差：本端没有独立视频播放页路由，视频书按阅读页打开（见报告「未做/偏差」）。
+   */
+  private openShelfBook(bookUrl: string, bookType: number): void {
+    if ((bookType & BookType.image) !== 0 && (bookType & BookType.local) === 0) {
+      const mangaParam: MangaReaderParam = new MangaReaderParam();
+      mangaParam.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_READ_MANGA, mangaParam);
+      return;
+    }
+    if ((bookType & BookType.audio) !== 0) {
+      const aloudParam: ReadAloudParam = new ReadAloudParam();
+      aloudParam.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_READ_ALOUD, aloudParam);
+      return;
+    }
+    const readParam: ReadBookParam = new ReadBookParam();
+    readParam.bookUrl = bookUrl;
+    MainNavigator.navigateToRoute(ROUTE_READ_BOOK, readParam);
+  }
+
+  /**
+   * 底部页签单项。旧实现是「文字 + 自绘橙色小横条」（accentColor() 里写死一个砖红常量），
+   * 2026-12-01 起改由 ui/widget/components/AppBottomBar 的 AppBottomBarItem 承载：
+   * SymbolGlyph 图标 + 文字 + 主题色选中态，颜色/字号全部走 HosTokens。
+   */
   @Builder
   tabItem(dest: MainDestination, index: number) {
-    Column({ space: 3 }) {
-      if (this.labelVisibilityMode !== 'unlabeled') {
-        Text(dest.label)
-          .fontSize(13)
-          .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
-          .fontColor(this.currentIndex === index ? this.accentColor() : this.subColor())
+    AppBottomBarItem({
+      label: dest.label,
+      route: dest.route,
+      selected: this.currentIndex === index,
+      showLabel: this.labelVisibilityMode !== 'unlabeled',
+      onTap: () => {
+        this.handleMainDestinationClick(index);
       }
-      Row()
-        .width(16)
-        .height(3)
-        .borderRadius(2)
-        .backgroundColor(this.currentIndex === index ? this.accentColor() : '#00000000')
-    }
-    .width('100%')
-    .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .accessibilityText(dest.label + (this.currentIndex === index ? '，已选中' : ''))
-    .onClick(() => {
-      this.handleMainDestinationClick(index);
     })
   }
 
@@ -247,27 +261,26 @@ export struct MainScreen {
     if (dest.route === 'home') {
       HomeRouteScreen()
     } else if (dest.route === 'bookshelf') {
-      // 开发期开关：新书架（ui/main/bookshelf 的 P1 实现）与老实现（view/BookshelfView 宿主）并存。
-      // 验过新实现后，删掉这个常量与 else 分支即可（不进用户设置）。
-      if (USE_NEW_BOOKSHELF) {
-        BookshelfScreen({
-          onOpenInfo: (bookUrl: string) => {
-            this.openBookInfoByUrl(bookUrl);
-          }
-        })
-      } else {
-        BookshelfRouteScreen({
-        onOpenInfo: (book: Book) => {
-          this.openBookInfo(book);
+      BookshelfScreen({
+        onOpenBook: (bookUrl: string, bookType: number) => {
+          this.openShelfBook(bookUrl, bookType);
+        },
+        onOpenInfo: (bookUrl: string) => {
+          this.openBookInfoByUrl(bookUrl);
         },
         onOpenShelfSearch: () => {
           MainNavigator.navigateToRoute(ROUTE_SHELF_SEARCH, new Object());
         },
-        onOpenSourceSearch: () => {
-          MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
+        onOpenGlobalSearch: () => {
+          MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
         },
-        onOpenSourceManage: () => {
-          MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
+        onOpenBookshelfManage: (groupId: number) => {
+          const param: BookManageParam = new BookManageParam();
+          param.groupId = groupId;
+          MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
+        },
+        onOpenBackup: () => {
+          MainNavigator.navigateToRoute(ROUTE_SETTINGS_BACKUP, new Object());
         },
         onOpenReplaceRules: () => {
           MainNavigator.navigateToRoute(ROUTE_REPLACE_RULES, new Object());
@@ -275,21 +288,16 @@ export struct MainScreen {
         onOpenTxtTocRule: () => {
           MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new Object());
         },
-        onOpenBackup: () => {
-          MainNavigator.navigateToRoute(ROUTE_SETTINGS_BACKUP, new Object());
+        onOpenSourceSearch: () => {
+          MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
+        },
+        onOpenSourceManage: () => {
+          MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
         },
         onOpenWebServiceTab: () => {
-          // 上游没有「书架 → Web 服务」：Web 服务在「我的」页
           this.switchToRoute('my');
-        },
-          // 集成接线（agent-4）：书架管理入口（上游 MainRouteCache(groupId)）
-          onOpenBookshelfManage: (groupId: number) => {
-            const param: BookManageParam = new BookManageParam();
-            param.groupId = groupId;
-            MainNavigator.navigateToRoute(ROUTE_BOOK_MANAGE, param);
-          }
-        })
-      }
+        }
+      })
     } else if (dest.route === 'explore') {
       ExploreRouteScreen()
     } else if (dest.route === 'rss') {
@@ -320,8 +328,9 @@ export struct MainScreen {
         }, (dest: MainDestination) => dest.route)
       }
       .barMode(BarMode.Fixed)
-      .barHeight(this.showBottomView ? 52 : 0)
-      .barBackgroundColor(this.barColor())
+      // 'auto'：条高跟随页签内容（constraintSize 最小 56vp），大字体下不裁字；showBottomView=false 时整条高度 0
+      .barHeight(this.showBottomView ? 'auto' : 0)
+      .barBackgroundColor(HosColors.surface)
       .scrollable(true)
       .animationDuration(200)
       .onChange((index: number) => {
@@ -332,6 +341,6 @@ export struct MainScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F5F5F3')
+    .backgroundColor(HosColors.background)
   }
 }

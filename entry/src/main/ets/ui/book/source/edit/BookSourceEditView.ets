@@ -28,6 +28,7 @@ import {
   EDIT_TAB_TITLES
 } from './BookSourceEditFields';
 import { BookSourceEditModel, BookSourceEditState } from './BookSourceEditModel';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 const TOP_BAR_HEIGHT: number = 52;
 const TAB_BAR_HEIGHT: number = 44;
@@ -285,7 +286,7 @@ export struct BookSourceEditView {
       Text('返回')
         .width(52)
         .textAlign(TextAlign.Center)
-        .fontSize(15)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().accent)
         .padding({ top: 10, bottom: 10 })
         .accessibilityText('返回')
@@ -295,14 +296,14 @@ export struct BookSourceEditView {
       Text('编辑书源')
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
-        .fontSize(17)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
         .maxLines(1)
         .accessibilityText('编辑书源')
-      Row({ space: 2 }) {
+      Row({ space: HosSpacing.xs }) {
         Text('调试')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().subText)
           .padding(6)
           .accessibilityText('调试（暂不支持：需在线抓取能力）')
@@ -311,9 +312,9 @@ export struct BookSourceEditView {
           })
         Text('⋯')
           .width(30)
-          .height(34)
+          .constraintSize({ minHeight: 34 })
           .textAlign(TextAlign.Center)
-          .fontSize(17)
+          .fontSize(HosType.title4)
           .fontColor(this.colors().text)
           .accessibilityText('更多操作')
           .bindMenu(this.moreMenu())
@@ -330,13 +331,13 @@ export struct BookSourceEditView {
   @Builder
   tabBar() {
     Scroll() {
-      Row({ space: 6 }) {
+      Row({ space: HosSpacing.sm }) {
         ForEach(EDIT_TAB_TITLES, (title: string, index: number) => {
           Text(title)
-            .fontSize(13)
-            .fontColor(this.tab === index ? '#FFFFFF' : this.colors().text)
+            .fontSize(HosType.body2)
+            .fontColor(this.tab === index ? HosColors.onEmphasize : this.colors().text)
             .backgroundColor(this.tab === index ? this.colors().accent : this.colors().background)
-            .borderRadius(14)
+            .borderRadius(HosRadius.card)
             .padding({ left: 12, right: 12, top: 6, bottom: 6 })
             .accessibilityText(title + (this.tab === index ? '，已选中' : '，未选中'))
             .onClick(() => {
@@ -358,11 +359,11 @@ export struct BookSourceEditView {
     Column() {
       Row() {
         Text('类型')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Text(bookSourceTypeText(this.type()))
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .accessibilityText('书源类型 ' + bookSourceTypeText(this.type()))
           .bindMenu(this.typeMenu())
@@ -372,7 +373,7 @@ export struct BookSourceEditView {
 
       Row() {
         Text('启用')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.flag('enabled', true) })
@@ -387,7 +388,7 @@ export struct BookSourceEditView {
 
       Row() {
         Text('发现')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.flag('enabledExplore', true) })
@@ -402,7 +403,7 @@ export struct BookSourceEditView {
 
       Row() {
         Text('自动保存 Cookie')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.flag('enabledCookieJar', true) })
@@ -417,7 +418,7 @@ export struct BookSourceEditView {
 
       Row() {
         Text('事件监听')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.flag('eventListener', false) })
@@ -432,7 +433,7 @@ export struct BookSourceEditView {
 
       Row() {
         Text('自定义按钮')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.flag('customButton', false) })
@@ -448,7 +449,7 @@ export struct BookSourceEditView {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(10)
+    .borderRadius(HosRadius.grid)
     .margin({ bottom: 8 })
   }
 
@@ -457,11 +458,11 @@ export struct BookSourceEditView {
     Column() {
       Text(spec.label)
         .width('100%')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().text)
       Text(this.fieldValue(spec.path).length === 0 ? '未设置' : this.fieldValue(spec.path))
         .width('100%')
-        .fontSize(11)
+        .fontSize(HosType.caption)
         .fontColor(this.fieldValue(spec.path).length === 0 ? this.colors().subText : this.colors().subText)
         .maxLines(4)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -470,7 +471,7 @@ export struct BookSourceEditView {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(10)
+    .borderRadius(HosRadius.grid)
     .margin({ bottom: 8 })
     .accessibilityText(spec.label + '，' + (this.fieldValue(spec.path).length === 0
       ? '未设置' : '当前值 ' + this.fieldValue(spec.path)) + '，点击编辑')
@@ -506,38 +507,38 @@ export struct BookSourceEditView {
     Column() {
       Text(this.fieldDialogLabel)
         .width('100%')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
       Text('清空后保存 = 删除该规则（与上游一致）')
         .width('100%')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 2, bottom: 8 })
       TextArea({ text: this.fieldDialogText })
         .width('100%')
         .height(180)
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .backgroundColor(this.colors().background)
         .onChange((value: string) => {
           this.fieldDialogText = value;
         })
       Row({ space: 18 }) {
         Text('清空')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .onClick(() => {
             this.clearFieldDialog();
           })
         Blank()
         Text('取消')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .onClick(() => {
             this.fieldDialogVisible = false;
           })
         Text('确定')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .onClick(() => {
             this.confirmFieldDialog();
@@ -549,7 +550,7 @@ export struct BookSourceEditView {
     .width('90%')
     .padding(16)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
   }
 
   build() {
@@ -567,7 +568,7 @@ export struct BookSourceEditView {
         } else if (this.errorMessage.length > 0) {
           Column() {
             Text(this.errorMessage)
-              .fontSize(14)
+              .fontSize(HosType.body2)
               .fontColor(this.colors().subText)
               .textAlign(TextAlign.Center)
               .padding(24)
@@ -599,11 +600,11 @@ export struct BookSourceEditView {
       Row() {
         Button(this.saving ? '保存中…' : '保存')
           .width(96)
-          .height(44)
-          .fontSize(15)
-          .fontColor('#FFFFFF')
+          .constraintSize({ minHeight: 44 })
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.onEmphasize)
           .backgroundColor(this.saving ? this.colors().subText : this.colors().accent)
-          .borderRadius(22)
+          .borderRadius(HosRadius.button)
           .enabled(!this.saving)
           .accessibilityText(this.saving ? '正在保存' : '保存书源')
           .onClick(() => {
@@ -621,7 +622,7 @@ export struct BookSourceEditView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')

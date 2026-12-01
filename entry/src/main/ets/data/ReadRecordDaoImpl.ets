@@ -2,6 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { ReadRecord } from './entities/ReadRecord';
 import { ReadRecordDetail } from './entities/ReadRecordDetail';
 import { ReadRecordSession } from './entities/ReadRecordSession';
+import { HomeRecentBookRow } from './entities/readRecord/HomeRecentBookRow';
 import { ReadRecordDao } from './dao/ReadRecordDao';
 
 /**
@@ -13,6 +14,19 @@ import { ReadRecordDao } from './dao/ReadRecordDao';
  */
 
 const SQL_ALL_RECORD: string = 'SELECT deviceId, bookName, bookAuthor, readTime, lastRead FROM readRecord';
+
+const SQL_TOTAL_READ_TIME: string = 'SELECT sum(readTime) FROM readRecord';
+
+const SQL_TOTAL_READ_BOOK_COUNT: string = 'SELECT COUNT(*) FROM (SELECT 1 FROM readRecord '
+  + 'GROUP BY bookName, bookAuthor)';
+
+const SQL_READ_TIME_BY_DATE: string = 'SELECT SUM(readTime) FROM readRecordDetail WHERE date = ?';
+
+/** 上游 observeRecentHomeBooks：readRecord × books 联查，按 lastRead 倒序取前 limit 条。 */
+const SQL_RECENT_HOME_BOOKS: string = 'SELECT r.bookName, r.bookAuthor, b.book_url, b.origin, b.cover_url, '
+  + 'b.custom_cover_url, b.dur_chapter_title, b.total_chapter_num, b.dur_chapter_index '
+  + 'FROM readRecord r LEFT JOIN books b ON b.name = r.bookName AND b.author = r.bookAuthor '
+  + 'ORDER BY r.lastRead DESC LIMIT ?';
 
 const SQL_ALL_DETAIL: string = 'SELECT deviceId, bookName, bookAuthor, date, readTime, readWords, '
   + 'firstReadTime, lastReadTime FROM readRecordDetail';
@@ -223,6 +237,60 @@ export class ReadRecordDaoImpl implements ReadRecordDao {
     } finally {
       rs.close();
     }
+  }
+
+  async getTotalReadTime(): Promise<number | null> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_TOTAL_READ_TIME, []);
+    try {
+      if (!rs.goToFirstRow()) return null;
+      if (rs.isColumnNull(0)) return null;
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async observeTotalReadBookCount(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_TOTAL_READ_BOOK_COUNT, []);
+    try {
+      if (!rs.goToFirstRow()) return 0;
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async observeReadTimeByDate(date: string): Promise<number | null> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_READ_TIME_BY_DATE, [date]);
+    try {
+      if (!rs.goToFirstRow()) return null;
+      if (rs.isColumnNull(0)) return null;
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
+  async observeRecentHomeBooks(limit: number): Promise<HomeRecentBookRow[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(SQL_RECENT_HOME_BOOKS, [limit]);
+    const rows: HomeRecentBookRow[] = [];
+    try {
+      while (rs.goToNextRow()) {
+        rows.push(new HomeRecentBookRow(
+          rs.getString(0),
+          rs.getString(1),
+          rs.isColumnNull(2) ? null : rs.getString(2),
+          rs.isColumnNull(3) ? null : rs.getString(3),
+          rs.isColumnNull(4) ? null : rs.getString(4),
+          rs.isColumnNull(5) ? null : rs.getString(5),
+          rs.isColumnNull(6) ? null : rs.getString(6),
+          rs.isColumnNull(7) ? null : rs.getLong(7),
+          rs.isColumnNull(8) ? null : rs.getLong(8)));
+      }
+    } finally {
+      rs.close();
+    }
+    return rows;
   }
 
   async insertDetail(detail: ReadRecordDetail): Promise<void> {

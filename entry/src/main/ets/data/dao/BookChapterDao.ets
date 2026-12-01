@@ -1,4 +1,5 @@
 import { BookChapter } from '../entities/BookChapter';
+import { BookChapterCacheInfo } from '../model/BookChapterCacheInfo';
 
 /**
  * 章节存储契约（上游 data/dao/BookChapterDao.kt）。实现见 data/BookChapterDaoImpl.ets。
@@ -24,4 +25,19 @@ export interface BookChapterDao {
    * 没解析过目录的书不会出现在返回的 Map 里。
    */
   getChapterCacheInfoList(bookUrls: string[]): Promise<Map<string, BookChapter[]>>;
+
+  /** 上游 @Query("select count(url) from chapters where bookUrl = :bookUrl") */
+  getChapterCount(bookUrl: string): Promise<number>;
+
+  /** 上游 @Query("select count(url) from chapters where bookUrl = :bookUrl and isVolume = 1") */
+  getVolumeCount(bookUrl: string): Promise<number>;
+
+  /**
+   * 上游 BookChapterDao.getChapterCacheInfoList(bookUrl): List<BookChapterCacheInfo>
+   * （"select url, title, isVolume, `index` from chapters where bookUrl = :bookUrl order by `index`"）。
+   *
+   * 本端改名为 …ForBook：同名批量投影 getChapterCacheInfoList(bookUrls[]) 先占用了该名字
+   * （书架/序号换算要一次查整架），属 BookChapterDao.ets 文件头已登记的签名偏差。
+   */
+  getChapterCacheInfoListForBook(bookUrl: string): Promise<BookChapterCacheInfo[]>;
 }

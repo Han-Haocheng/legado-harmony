@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
+import { HosRadius } from '../../theme/HosTokens';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
 /**
@@ -29,9 +30,9 @@ export struct TopBarNavigationButton {
       .fontSize(22)
       .fontColor(this.colors().text)
       .width(44)
-      .height(44)
+      .constraintSize({ minHeight: 44 })
       .textAlign(TextAlign.Center)
-      .borderRadius(22)
+      .borderRadius(HosRadius.button)
       .accessibilityText(this.contentDescription)
       .onClick(() => {
         this.onTap();
@@ -57,9 +58,9 @@ export struct TopBarActionButton {
       .fontSize(18)
       .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
       .width(40)
-      .height(40)
+      .constraintSize({ minHeight: 40 })
       .textAlign(TextAlign.Center)
-      .borderRadius(20)
+      .borderRadius(HosRadius.button)
       .accessibilityText(this.contentDescription)
       .onClick(() => {
         if (this.isEnabled) {

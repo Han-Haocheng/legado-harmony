@@ -5,6 +5,8 @@ import { MainNavigator } from '../MainNavigator';
 import { ROUTE_READ_BOOK, ROUTE_SETTINGS_BACKUP, ReadBookParam } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 首页（Tab 目的地，body）。上游：ui/main/home/HomeScreen.kt（1,434 行）
@@ -76,20 +78,24 @@ export struct HomeRouteScreen {
     this.loadAll();
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F7F5F2');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
   }
 
-  private surface(): string {
-    return this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF';
+  private bg(): ResourceColor {
+    return this.colors().background;
+  }
+
+  private surface(): ResourceColor {
+    return this.colors().surface;
   }
 
   private toast(message: string): void {
@@ -172,7 +178,7 @@ export struct HomeRouteScreen {
   @Builder
   sectionTitle(text: string) {
     Text(text)
-      .fontSize(13)
+      .fontSize(HosType.body2)
       .fontWeight(FontWeight.Medium)
       .fontColor(this.subColor())
       .width('100%')
@@ -183,20 +189,20 @@ export struct HomeRouteScreen {
   card(title: string, body: string, hint: string) {
     Column() {
       Text(title)
-        .fontSize(14)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.textColor())
         .width('100%')
       Text(body)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.subColor())
         .width('100%')
         .margin({ top: 6 })
         .lineHeight(18)
       if (hint.length > 0) {
         Text(hint)
-          .fontSize(11)
-          .fontColor('#C0633F')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.emphasize)
           .width('100%')
           .margin({ top: 6 })
           .lineHeight(16)
@@ -206,7 +212,7 @@ export struct HomeRouteScreen {
     .padding(14)
     .margin({ left: 12, right: 12, bottom: 10 })
     .backgroundColor(this.surface())
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -214,24 +220,24 @@ export struct HomeRouteScreen {
   recentCard() {
     Column() {
       Text('最近阅读')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.subColor())
         .width('100%')
       if (this.recent === null) {
         Text('书架里还没有阅读进度')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.textColor())
           .width('100%')
           .margin({ top: 8 })
         Text('打开一本书开始阅读后，这里会显示上次读到的章节')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.subColor())
           .width('100%')
           .margin({ top: 4 })
       } else {
         Text(this.recent.name)
-          .fontSize(17)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.textColor())
           .width('100%')
@@ -239,7 +245,7 @@ export struct HomeRouteScreen {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(this.recent.author + ' · ' + this.recent.chapterTitle)
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.subColor())
           .width('100%')
           .margin({ top: 4 })
@@ -250,7 +256,7 @@ export struct HomeRouteScreen {
           .margin({ top: 10 })
         Text('第 ' + (this.recent.chapterIndex + 1).toString() + ' / ' + this.recent.totalChapterNum.toString()
           + ' 章 · ' + this.timeText(this.recent.lastTime))
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.subColor())
           .width('100%')
           .margin({ top: 6 })
@@ -260,7 +266,7 @@ export struct HomeRouteScreen {
     .padding(14)
     .margin({ left: 12, right: 12, bottom: 10 })
     .backgroundColor(this.surface())
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
     .accessibilityText(this.recent === null ? '最近阅读：暂无阅读进度'
       : '最近阅读：' + this.recent.name + '，第 ' + (this.recent.chapterIndex + 1).toString() + ' 章，点按继续阅读')
@@ -275,17 +281,17 @@ export struct HomeRouteScreen {
   statCard(title: string, value: string, note: string) {
     Column() {
       Text(title)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.subColor())
         .width('100%')
       Text(value)
-        .fontSize(24)
+        .fontSize(HosType.title2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.textColor())
         .width('100%')
         .margin({ top: 4 })
       Text(note)
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.subColor())
         .width('100%')
         .margin({ top: 2 })
@@ -293,7 +299,7 @@ export struct HomeRouteScreen {
     .layoutWeight(1)
     .padding(14)
     .backgroundColor(this.surface())
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
     .accessibilityText(title + '：' + value + '，' + note)
   }
@@ -303,13 +309,13 @@ export struct HomeRouteScreen {
     ListItem() {
       Column() {
         Text((item as HomeRecent).name)
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.textColor())
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         Text((item as HomeRecent).chapterTitle)
-          .fontSize(10)
+          .fontSize(HosType.caption)
           .fontColor(this.subColor())
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -320,7 +326,7 @@ export struct HomeRouteScreen {
       .padding(10)
       .margin({ right: 8 })
       .backgroundColor(this.surface())
-      .borderRadius(10)
+      .borderRadius(HosRadius.grid)
       .alignItems(HorizontalAlign.Start)
       .accessibilityText((item as HomeRecent).name + '，' + (item as HomeRecent).chapterTitle + '，点按继续阅读')
       .onClick(() => {
@@ -333,13 +339,13 @@ export struct HomeRouteScreen {
   sheetContent() {
     Column() {
       Text('首页卡片')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.textColor())
         .width('100%')
         .margin({ bottom: 8 })
       Text('关掉的卡片不会删除数据，只影响首页展示')
-        .fontSize(11)
+        .fontSize(HosType.caption)
         .fontColor(this.subColor())
         .width('100%')
         .margin({ bottom: 8 })
@@ -358,7 +364,7 @@ export struct HomeRouteScreen {
   sectionToggle(label: string, key: string) {
     Row() {
       Text(label)
-        .fontSize(15)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.textColor())
         .layoutWeight(1)
       Toggle({ type: ToggleType.Switch, isOn: this.visible(key) })
@@ -377,12 +383,12 @@ export struct HomeRouteScreen {
     Column() {
       Row() {
         Text('首页')
-          .fontSize(22)
+          .fontSize(HosType.title2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.textColor())
           .layoutWeight(1)
         Text('卡片')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.subColor())
           .padding({ left: 10, right: 6, top: 6, bottom: 6 })
           .accessibilityText('选择首页显示哪些卡片')
@@ -404,7 +410,7 @@ export struct HomeRouteScreen {
         Column() {
           LoadingProgress().width(36).height(36)
           Text('正在读取书架…')
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(this.subColor())
             .margin({ top: 8 })
         }
@@ -441,7 +447,7 @@ export struct HomeRouteScreen {
                   this.sectionTitle('最近在读')
                   if (this.recentBooks.length === 0) {
                     Text('还没有读过任何书')
-                      .fontSize(13)
+                      .fontSize(HosType.body2)
                       .fontColor(this.subColor())
                       .width('100%')
                       .padding({ left: 4, bottom: 10 })
@@ -472,26 +478,26 @@ export struct HomeRouteScreen {
               ListItem() {
                 Column() {
                   Text('WebDAV 备份')
-                    .fontSize(14)
+                    .fontSize(HosType.body2)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(this.textColor())
                     .width('100%')
                   Text('端上没有 WebDAV 客户端：明示不可用。')
-                    .fontSize(12)
-                    .fontColor('#C0633F')
+                    .fontSize(HosType.body3)
+                    .fontColor(HosColors.emphasize)
                     .width('100%')
                     .margin({ top: 6 })
                   Text('本地备份与恢复已可用，点下面按钮进入')
-                    .fontSize(11)
+                    .fontSize(HosType.caption)
                     .fontColor(this.subColor())
                     .width('100%')
                     .margin({ top: 4 })
                   Button('备份与恢复')
-                    .fontSize(13)
-                    .height(32)
+                    .fontSize(HosType.body2)
+                    .constraintSize({ minHeight: 32 })
                     .margin({ top: 10 })
-                    .backgroundColor('#6C63C7')
-                    .fontColor('#FFFFFF')
+                    .backgroundColor(HosColors.emphasize)
+                    .fontColor(HosColors.onEmphasize)
                     .accessibilityText('打开备份与恢复')
                     .onClick(() => {
                       this.openBackup();
@@ -501,7 +507,7 @@ export struct HomeRouteScreen {
                 .padding(14)
                 .margin({ left: 12, right: 12, bottom: 10 })
                 .backgroundColor(this.surface())
-                .borderRadius(12)
+                .borderRadius(HosRadius.card)
                 .alignItems(HorizontalAlign.Start)
               }
             }

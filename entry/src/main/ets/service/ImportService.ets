@@ -244,11 +244,16 @@ export class ImportService {
         Logger.info('补解析目录为空(0 章): ' + book.name + ' ' + book.originName);
         return;
       }
-      await this.chapterRepo.insert(book.bookUrl, chapters);
-      book.totalChapterNum = chapters.length;
-      book.latestChapterTitle = chapters[chapters.length - 1].title;
-      // parseChapters 会把 charset / tocUrl / wordCount / intro 写回 book，随整行落库
-      await this.bookRepo.update(book);
+      // 按「一本书」一个事务：目录覆盖写 + 书的统计列更新同时生效。
+      // 改前是两次独立写：insert 成功、update 失败 → 书行还写着旧章数（或 0），
+      // 目录页显示「未解析」但章节表已有行，next 导入走 update 分支不再补，永久错位。
+      await AppDatabase.withTransaction(async (): Promise<void> => {
+        await this.chapterRepo.insert(book.bookUrl, chapters);
+        book.totalChapterNum = chapters.length;
+        book.latestChapterTitle = chapters[chapters.length - 1].title;
+        // parseChapters 会把 charset / tocUrl / wordCount / intro 写回 book，随整行落库
+        await this.bookRepo.update(book);
+      });
       Logger.info('已补解析目录: ' + book.name + ' ' + chapters.length.toString() + ' 章');
     } catch (err) {
       Logger.warn('补解析目录失败: ' + bookUrl + ' ' + (err as Error).message);

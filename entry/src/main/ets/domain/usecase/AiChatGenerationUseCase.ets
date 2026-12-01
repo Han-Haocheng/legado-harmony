@@ -13,9 +13,12 @@
  * ArkTS 提醒（Lead 2026-11-21）：没有 data class 的 copy，状态更新手写；禁 Object.assign。
  */
 import {
-  AiGenerateRequest, AiMessage, AiMessageRole, AiModelConfig, AiReasoningLevel, AiStreamEvent,
+  AiGenerateRequest, AiMessage, AiMessageRole, AiModelConfig, AiReasoningLevel,
   AiTaskType, AiToolCall, AiToolContext, AiToolDefinition
 } from '../model/AiModels';
+import {
+  AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning, AiStreamEventToolCallDelta
+} from '../gateway/AiTextGateway';
 import {
   AiMessagePart, AiMessagePartJson, AiReasoningPart, AiTextPart, AiToolPart
 } from '../model/AiMessageParts';
@@ -145,15 +148,20 @@ export class AiChatGenerationUseCase {
       if (this.cancelled) {
         return;
       }
-      if (event.kind === 'content') {
-        callback.onText(event.text);
+      if (event instanceof AiStreamEventContent) {
+        const content: AiStreamEventContent = event as AiStreamEventContent;
+        callback.onText(content.text);
         return;
       }
-      if (event.kind === 'reasoning') {
-        callback.onReasoning(event.text);
+      if (event instanceof AiStreamEventReasoning) {
+        const reasoning: AiStreamEventReasoning = event as AiStreamEventReasoning;
+        callback.onReasoning(reasoning.text);
         return;
       }
-      callback.onToolCall(event.toolCallId, event.toolIndex, event.toolName, event.argumentsDelta);
+      if (event instanceof AiStreamEventToolCallDelta) {
+        const delta: AiStreamEventToolCallDelta = event as AiStreamEventToolCallDelta;
+        callback.onToolCall(delta.id, delta.index, delta.name, delta.argumentsDelta);
+      }
     };
     try {
       await AiRetryUtils.run(() => handler.stream(request, emit), 3, () => this.cancelled);

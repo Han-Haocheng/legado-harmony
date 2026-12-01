@@ -76,3 +76,39 @@ export class AiRetryUtils {
     });
   }
 }
+/**
+ * 上游 `KeyRotator`（AiRetryUtils.kt:12）：providers 的 apiKey 是逗号分隔的多把 key，按轮次取用。
+ * 纯算术，无 IO；空列表在上游会抛 IndexOutOfBounds，本端在构造期就抛，错误更早暴露。
+ */
+export class KeyRotator {
+  private readonly keys: string[];
+  private index: number = 0;
+
+  constructor(rawKey: string) {
+    const parsed: string[] = [];
+    for (const part of rawKey.split(',')) {
+      const trimmed: string = part.trim();
+      if (trimmed.length > 0) parsed.push(trimmed);
+    }
+    if (parsed.length === 0) {
+      throw new Error('KeyRotator: apiKey 没有任何非空 key');
+    }
+    this.keys = parsed;
+  }
+
+  currentKey(): string {
+    return this.keys[this.index % this.keys.length];
+  }
+
+  hasMultipleKeys(): boolean {
+    return this.keys.length > 1;
+  }
+
+  /** 上游 rotate()：多于一把 key 才前进，返回新 key */
+  rotate(): string {
+    if (this.keys.length > 1) {
+      this.index = (this.index + 1) % this.keys.length;
+    }
+    return this.currentKey();
+  }
+}

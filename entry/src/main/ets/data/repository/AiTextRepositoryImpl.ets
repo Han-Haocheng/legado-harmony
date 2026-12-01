@@ -1,0 +1,71 @@
+import { AiProviderRegistry } from './ai/AiProviderRegistry';
+import { OpenAiChatHandler } from './ai/OpenAiChatHandler';
+import { OpenAiResponsesHandler } from './ai/OpenAiResponsesHandler';
+import { AnthropicHandler } from './ai/AnthropicHandler';
+import {
+  AiAvailableModel,
+  AiGenerateRequest,
+  AiGenerateResponse,
+  AiProtocol,
+  AiProviderConfig,
+} from '../../domain/model/AiModels';
+import { AiStreamEvent, AiStreamListener, AiTextGateway } from '../../domain/gateway/AiTextGateway';
+import { AiImageModels } from '../../domain/model/AiImageModels';
+
+/**
+ * AI 文本生成仓储。上游：`app/src/main/java/io/legado/app/data/repository/AiTextRepositoryImpl.kt`（50 行）。
+ *
+ * 1:1 口径：类名、方法名、参数顺序一致；上游 `Flow<AiStreamEvent>` → 本端「emit 回调 + Promise」，
+ * 上游 `Result<T>` → 本端直接返回 T、异常抛出（生态里没有 Result 类型），调用方按 try/catch 处理。
+ * 图片输出能力集合取 `AiImageModels.outputCapabilities`（domain/model/AiImageModels.ets，与上游同名常量）。
+ */
+
+export class AiTextRepositoryImpl implements AiTextGateway {
+  private readonly registry: AiProviderRegistry;
+
+  constructor() {
+    this.registry = new AiProviderRegistry([
+      new OpenAiChatHandler(),
+      new OpenAiResponsesHandler(),
+      new AnthropicHandler()
+    ]);
+  }
+
+  /** 上游 override suspend fun generate(request): Result<AiGenerateResponse> */
+  async generate(request: AiGenerateRequest): Promise<AiGenerateResponse> {
+    AiTextRepositoryImpl.assertTextModel(request);
+    return await this.registry.handlerFor(request.model.provider.protocol).generate(request);
+  }
+
+  /** 上游 override fun generateStream(request): Flow<AiStreamEvent>（本端投影成 AiStreamListener 回调） */
+  async generateStream(request: AiGenerateRequest, listener: AiStreamListener): Promise<void> {
+    AiTextRepositoryImpl.assertTextModel(request);
+    await this.registry.handlerFor(request.model.provider.protocol)
+      .stream(request, (event: AiStreamEvent): void => {
+        listener.onEvent(event);
+      });
+    listener.onComplete();
+  }
+
+  /** 上游 override suspend fun fetchModels(provider): Result<List<AiAvailableModel>> */
+  async fetchModels(provider: AiProviderConfig): Promise<AiAvailableModel[]> {
+    return await this.registry.handlerFor(provider.protocol).fetchModels(provider);
+  }
+
+  /**
+   * 上游 require(...)：图生文模型必须走图片服务。
+   * 两段校验：协议不在 AiProtocol.imageProtocols()，且模型能力不含图片输出能力。
+   */
+  private static assertTextModel(request: AiGenerateRequest): void {
+    const protocol: string = request.model.provider.protocol;
+    const imageProtocols: string[] = AiProtocol.imageProtocols();
+    if (imageProtocols.indexOf(protocol) >= 0) {
+      throw new Error('Use the image service for image output models');
+    }
+    for (const capability of request.model.capabilities) {
+      if (AiImageModels.outputCapabilities.indexOf(capability) >= 0) {
+        throw new Error('Use the image service for image output models');
+      }
+    }
+  }
+}

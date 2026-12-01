@@ -91,9 +91,12 @@ transparentAppearance / miuixEngine / mochiEngine` 全为 false，界面据此�
 
 ## 3. 与设置体系（ui/config）的接线
 
-- `ui/config/components/SettingItems.ets` 的 `SettingsTheme`：**取色源换成 `ThemeEngine`**
-  （之前是 `view/Theme.ets` 的三色板）。API 未变，10 个设置页无需改动。
-  解析链：`themeMode`（'1' 浅色 / '2' 深色 / 其它跟随系统）→ 明暗；`appTheme` → 预设；`isPureBlack` → 压黑四表面。
+- `ui/config/components/SettingItems.ets` 的 `SettingsTheme`：**取色源是 `ui/theme/HosTokens` 的 `HosColors`**
+  （全是 `$r('sys.color.*')` 系统令牌，深浅色自动跟随；API 与类名未变，10 个设置页无需改动）。
+  2026-12-01（Lead 裁决 1）：原先的 `ThemeEngine.getColorScheme(appTheme, isDark, isPureBlack)` 消费点已删除——
+  UI 全部走系统色板后 `appTheme`（14 套预设）/ `composeEngine` / `isPureBlack` 在 UI 侧零消费者，
+  设置入口已隐藏。**本文件的 `ThemeEngine` / `ColorScheme*` 数据面保持不变**；
+  口径与失效范围见 `docs/known-deviations.md` 的「UI 配色走系统色板」C 类条目。
 - `ui/config/ConfigHost.ets`：进入设置时把「系统是否深色」传给 `SettingsTheme.setSystemDark()`
   （`UIAbilityContext.config.colorMode == COLOR_MODE_DARK`；基类 Context 没有 config，已按 UIAbilityContext 取）。
 - `ui/config/themeConfig/ThemeConfigScreen.ets`（**我自己的域，不是别人的**）：原来「主题」组只有界面类条目，
@@ -238,7 +241,7 @@ build() {
 **已接线**：
 - 封面设置 4 个颜色（日间/夜间 × 正文/阴影）→ 写 `CoverSettings.textColor/shadowColor/textColorDark/shadowColorDark`；
 - 漫画设置「背景色」→ 写 `MangaSettings.background`；
-- 自定义颜色页（6 个颜色）**尚未接线**：要先有 CustomThemeScreen 的移植（`ui/config/customTheme/`），属下一张卡。
+- 自定义颜色页（6 个颜色）**已整块删除**（2026-12-01）：入口先隐藏、页面再按可达图删除（槽位颜色不参与渲染，UI 走系统色板），见 `docs/known-deviations.md`「UI 配色走系统色板」C 类。
 
 落库值与上游完全一致（都是 ARGB 整型），没有改任何存储语义。
 
@@ -263,13 +266,30 @@ export class SettingText {
 
 1. ~~`Typography.ets` + `AdaptivePadding.ets`~~ ✅ 已完成（并被 `ui/config/components/SettingItems.ets` 采用：
    行标题 titleMedium、说明 bodySmall、右值 labelMediumEmphasized、水平边距走 AdaptivePadding）。
-2. ~~`ThemeColorSchemeOverride.ets` + `UserCustomTheme.ets`~~ ✅ 模块已完成；**「自定义颜色」页还没点亮**，
-   卡在取色器：上游 CustomThemeScreen(282) 的 6 个颜色行都打开 `ColorPickerSheet`，本端没有取色器。
-   两条路可选：①先做取色器（ArkUI 侧要自绘色板）；②页面用「十六进制输入行」替取色器（落库值一致，
-   但属界面适配，需拍板再改 CustomThemeScreen 的布局）。
+2. ~~`ThemeColorSchemeOverride.ets` + `UserCustomTheme.ets`~~ ✅ 模块已完成；**「自定义颜色」页已整块删除**
+   （2026-12-01：入口隐藏后按可达图删文件/路由/导出）——槽位颜色不参与渲染，页面留着就是假设置。
+   `ColorPickerSheet.ets` 仍服务封面 4 处与漫画背景色（见 §5.1）。
 3. `OpaqueColorScheme.ets` + `AppBackground.ets` + `FadingEdge.ets`（透明主题与背景图体系）。
-3b. ✅ `ColorPickerSheet.ets` 已完成并接进封面（4 处）与漫画（背景色），见 §5.1；
-   剩「自定义颜色」页要等 `ui/config/customTheme/CustomThemeScreen` 移植（属下一张卡）。
+3b. ✅ `ColorPickerSheet.ets` 已完成并接进封面（4 处）与漫画（背景色），见 §5.1（自定义配色页已删，见上一条）。
 4. `HazeStyle`/毛玻璃、Miuix / Mochi 引擎（需要对应 UI 库，HO​MOS 上没有等价物，先不动）。
 5. 若将来要补 Dynamic/Custom：需要用 ArkTS 实现 HCT/CAM16 + tonal palette（约 800+ 行数学），
    或引入第三方 ArkTS 实现——这是独立评估项，不在本卡。
+
+---
+
+## 7. 状态更正（2026-12-01T17:15 追加；§1 历史原文不改写）
+
+> 本节只追加状态说明。§1 的移植清单（含「✅ 逐字照抄」的 12 套预设色板）是**当时**的记录，此处不回改；但它对已删文件的口径**自本节起作废**。
+
+**已删除：17 个文件**（commit `57affda`，标题 `chore(theme): 删除被 HosTokens 取代的 M3 主题管线 17 文件`）
+
+| 类别 | 文件 | 数量 |
+|---|---|---|
+| 主题管线 | `BaseColorScheme.ets`、`ColorScheme.ets`、`ThemeColorSchemeOverride.ets`、`ThemeEngine.ets`、`UserCustomTheme.ets` | 5 |
+| 12 套预设色板 | `colorScheme/{August,Carlotta,Elink,GR,Koharu,Lemon,Mujika,Phoebe,Sora,Transparent,WH,Yuuka}ColorScheme.ets` | 12 |
+
+**为什么删**：用户裁定本仓 UI **走鸿蒙原生风格**，不复刻 MD3 / Miuix / Mochi 三套引擎；UI 取色统一由 `ui/theme/HosTokens.ets` 的 `HosColors` 承担（`$r('sys.color.*')`＋页面底色与强调色两处改绑 app 资源，见该文件头 `:30-44`），`appTheme`（14 套预设）/ `composeEngine` / `isPureBlack` 在 UI 侧零消费者，设置入口已隐藏。口径与失效范围另见 `docs/known-deviations.md`「UI 配色走系统色板」C 类条目。`colorScheme/` 目录**已不存在**。
+
+**保留说明（防误读）**：`FadingEdge.ets`（§1 表中那一行）**不随本次删除**——它是**滚动渐隐组件**（渐变 4 色标 + `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)` 蒙版，查证记录见 §0.1），**不是主题皮肤**，与 MD3 / Miuix / Mochi 无关。
+
+**当前 `ui/theme/` 实际内容**（`ls -1 entry/src/main/ets/ui/theme/`）：`AdaptivePadding.ets`、`AppBackground.ets`、`AppThemeMode.ets`、`ColorPalette.ets`、`ColorPickerSheet.ets`、`FadingEdge.ets`、`HosTokens.ets`、`PORTING.md`、`ThemeResolver.ets`、`Typography.ets`。

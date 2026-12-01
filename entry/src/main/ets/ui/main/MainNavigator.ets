@@ -1,4 +1,9 @@
 import { Logger } from '../../utils/AppLog';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { compatDsInt, compatDsString } from '../../help/config/ConfigPrefs';
+import { HosFontScale } from '../theme/HosTokens';
+import { PreferKey } from '../../constant/PreferKey';
 
 /**
  * 主界面导航器。上游：ui/main/MainNavigator.kt
@@ -11,7 +16,9 @@ import { Logger } from '../../utils/AppLog';
  *   'readTheme'         number  当前阅读主题（ReadTheme），供各页面取用
  *   'shelfRefreshTick'  number  书架需要重读库的信号（备份恢复、详情页改书、退出阅读）
  *   'shelfLayout'       number  书架布局（0 网格 / 1 列表），PersistentStorage 持久化
- *   'shelfSort'         number  书架排序（0 阅读时间 / 1 书名 / 2 添加时间），同上
+ *   'shelfSortCode'     number  书架排序码（上游 bookSort：0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间），同上
+ *   'shelfSortOrder'    number  书架排序方向（上游 bookshelfSortOrder：0 升序 / 1 降序），同上
+ *                              旧键 'shelfSort' 已删除（两处旧屏迁到上面两个键），不要再加回来
  */
 export class MainNavigator {
   private static stack: NavPathStack | null = null;
@@ -113,5 +120,86 @@ export class MainNavigator {
   /** 主题变化后同步给各页面（页面用 @StorageProp('readTheme') 取） */
   static publishReadTheme(theme: number): void {
     AppStorage.setOrCreate<number>('readTheme', theme);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 应用内字号缩放（上游「字体大小」设置，10 = 1.0 倍）
+  //
+  // 上游：AppDensity.kt:13-20 resolveAppFontScale -> AppTheme.kt:96-99/:180 LocalDensity.fontScale
+  //       （整棵 Compose 树按倍数缩放），同时 AppContextWrapper.kt:16-25 写进 Configuration.fontScale。
+  // 本端：倍数发布到 AppStorage['appFontScale']，HosType / WidgetTypography 的 getter 读它
+  //       （见 ui/theme 的 HosFontScale 类）。组件加 @StorageProp('appFontScale') 即订阅。
+  // ---------------------------------------------------------------------------
+
+  /** 启动时按持久化的 fontScale 发布一次；设置系统未就绪时保持 1.0，不抛错 */
+  static applyPersistedFontScale(): void {
+    if (!AppConfigStore.initialized) {
+      Logger.error('MainNavigator.applyPersistedFontScale: 设置系统未就绪，跳过（字号按 1.0）');
+      return;
+    }
+    try {
+      HosFontScale.publish(compatDsInt(AppConfigStore.preferences, PreferKey.fontScale, 10));
+    } catch (err) {
+      Logger.error('MainNavigator.applyPersistedFontScale failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 设置页改「字体大小」时发布（10 = 1.0 倍），返回生效倍数 */
+  static publishFontScale(setting: number): number {
+    return HosFontScale.publish(setting);
+  }
+
+  // ---------------------------------------------------------------------------
+  // App 外观主题 -> 系统 colorMode（2026-12-01）
+  //
+  // 为什么需要这段：ui/theme/HosTokens 的令牌全部是 $r('sys.color.*')，它们按**系统
+  // Configuration.colorMode** 取 dark 分区还是 base 分区；而设置里的外观项是 themeMode
+  // （'0' 跟随系统 / '1' 亮色 / '2' 暗色，见 help/config/settings/AppShellSettings.ets:22），
+  // 只写进设置库不会改变系统资源解析结果 —— 用户在设置里选「暗色」而系统是亮色时，
+  // HosTokens 系页面仍是亮色值。修法：把 themeMode 直接映射到
+  // ApplicationContext.setColorMode；不要往令牌层再叠一层 readTheme 判断
+  // （那样每个令牌都要判两个来源）。
+  //
+  // 注意区分两个「主题」：
+  //   themeMode（外观：跟随系统/亮/暗） -> 本段驱动系统 colorMode，影响 sys.color.*
+  //   readTheme（ReadTheme 枚举，阅读页主题） -> 只进 AppStorage，与系统资源无关
+  // ---------------------------------------------------------------------------
+
+  /** themeMode（'0'/'1'/'2'）-> 系统 ColorMode；读不到或不认识的值按「跟随系统」处理 */
+  static colorModeOf(themeMode: string): ConfigurationConstant.ColorMode {
+    if (themeMode === '1') {
+      return ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
+    }
+    if (themeMode === '2') {
+      return ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    }
+    return ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+  }
+
+  /** 把外观主题写进系统 colorMode（sys.color.* 随之切深浅色）；失败只记日志，不影响调用方 */
+  static applyThemeMode(context: common.Context, themeMode: string): void {
+    try {
+      context.getApplicationContext().setColorMode(MainNavigator.colorModeOf(themeMode));
+    } catch (err) {
+      Logger.error('MainNavigator.applyThemeMode failed: ' + (err as Error).message);
+    }
+  }
+
+  /**
+   * 启动时按持久化的 themeMode 应用一次。
+   * 前提是设置系统已 init（EntryAbility.onCreate 里 await AppConfigBootstrap.ready 之后调）；
+   * 未就绪时直接返回，保持启动时的「跟随系统」，不抛错。
+   */
+  static applyPersistedThemeMode(context: common.Context): void {
+    if (!AppConfigStore.initialized) {
+      Logger.error('MainNavigator.applyPersistedThemeMode: 设置系统未就绪，跳过（保持跟随系统）');
+      return;
+    }
+    try {
+      const themeMode: string = compatDsString(AppConfigStore.preferences, PreferKey.themeMode, '0');
+      MainNavigator.applyThemeMode(context, themeMode);
+    } catch (err) {
+      Logger.error('MainNavigator.applyPersistedThemeMode failed: ' + (err as Error).message);
+    }
   }
 }

@@ -2,6 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 悬浮操作按钮。上游：ui/widget/components/AppFloatingActionButton.kt（26 个页面引用）
@@ -32,22 +33,23 @@ export struct AppFloatingActionButton {
   }
 
   build() {
-    Row({ space: 6 }) {
+    Row({ space: HosSpacing.sm }) {
       Text(this.icon)
-        .fontSize(20)
-        .fontColor('#FFFFFF')
+        .fontSize(HosType.title3)
+        .fontColor(HosColors.onEmphasize)
       if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
       }
     }
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: hasText(this.text) ? 20 : 18, right: hasText(this.text) ? 20 : 18 })
     .borderRadius(hasText(this.text) ? 28 : 18)
     .backgroundColor(this.isEnabled ? this.colors().accent : this.colors().surfaceLow)
     .justifyContent(FlexAlign.Center)
-    .shadow({ radius: 12, color: '#33000000', offsetY: 4 })
+    // ShadowOptions.color 的类型是 Color|string|Resource，不收 ResourceColor（含 number），故直接取系统资源
+    .shadow({ radius: 12, color: $r('sys.color.ohos_id_shadow_default_md'), offsetY: 4 })
     .accessibilityText(a11yText(this.getUIContext(), hasText(this.description) ? this.description : this.text))
     .onClick(() => {
       if (this.isEnabled) {

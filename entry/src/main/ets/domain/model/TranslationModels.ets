@@ -44,3 +44,14 @@ export class TextChunk {
     );
   }
 }
+
+/** 上游 domain/model/TranslationModels.kt 的 data class DictPair（工具链侧新增，供词典策略/翻译用例共用） */
+export class DictPair {
+  readonly original: string;
+  readonly translation: string;
+
+  constructor(original: string, translation: string) {
+    this.original = original;
+    this.translation = translation;
+  }
+}

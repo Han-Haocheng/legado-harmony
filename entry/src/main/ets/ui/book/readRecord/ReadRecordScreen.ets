@@ -15,6 +15,7 @@ import { ReadRecordViewModel } from './ReadRecordViewModel';
 import { ReadRecordKeysSource } from './ReadRecordKeysSource';
 import { ROUTE_READ_RECORD } from '../../main/MainNavKey';
 import { MainNavBackGate } from '../../main/MainNavBackGate';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 阅读记录页。上游：ui/book/readRecord/ReadRecordScreen.kt（1,666 行）
@@ -226,7 +227,7 @@ export struct ReadRecordScreen {
       },
       secondaryButton: {
         value: $r('app.string.delete'),
-        fontColor: '#D33A3A',
+        fontColor: HosColors.warning,
         action: () => {
           onConfirm();
         }
@@ -283,37 +284,37 @@ export struct ReadRecordScreen {
       Text(this.selectionMode
         ? '已选 ' + this.selectedKeys.length.toString() + ' 项，点按项目选择'
         : this.modeTitle())
-        .fontSize(13)
-        .fontColor('#888888')
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textSecondary)
         .layoutWeight(1)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (this.selectionMode) {
         Button('取消')
-          .fontSize(13)
-          .height(32)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 32 })
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .accessibilityText('退出多选')
           .onClick(() => {
             this.exitSelection();
           })
         Button($r('app.string.delete_selected'))
-          .fontSize(13)
-          .height(32)
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 32 })
           .margin({ left: 8 })
-          .backgroundColor('#D33A3A')
-          .fontColor('#FFFFFF')
+          .backgroundColor(HosColors.warning)
+          .fontColor(HosColors.onEmphasize)
           .accessibilityText('删除选中的阅读记录')
           .onClick(() => {
             this.confirmDeleteSelected();
           })
       } else {
         Button($r('app.string.more'))
-          .fontSize(13)
-          .height(32)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 32 })
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .accessibilityText('阅读记录更多操作')
           .onClick(() => {
             this.sheetVisible = true;
@@ -326,7 +327,7 @@ export struct ReadRecordScreen {
 
   @Builder
   modeBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       this.modeButton('汇总视图', DisplayMode.AGGREGATE)
       this.modeButton('时间线视图', DisplayMode.TIMELINE)
       this.modeButton('最后阅读视图', DisplayMode.LATEST)
@@ -338,11 +339,11 @@ export struct ReadRecordScreen {
   @Builder
   modeButton(label: string, mode: string) {
     Button(label)
-      .fontSize(12)
-      .height(32)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 32 })
       .layoutWeight(1)
-      .backgroundColor(this.uiState.displayMode === mode ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.displayMode === mode ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.displayMode === mode ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.displayMode === mode ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.switchMode(mode);
       })
@@ -354,27 +355,27 @@ export struct ReadRecordScreen {
       Row() {
         Column() {
           Text($r('app.string.read_record_total_achievement'))
-            .fontSize(13)
-            .fontColor('#FFFFFF')
+            .fontSize(HosType.body2)
+            .fontColor(HosColors.onEmphasize)
           Text(ReadRecordFormatter.formatTotalReadingTime(this.uiState.totalReadTime))
-            .fontSize(22)
+            .fontSize(HosType.title2)
             .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
+            .fontColor(HosColors.onEmphasize)
             .margin({ top: 4 })
           Text(ReadRecordFormatter.formatReadDurationDone(this.uiState.totalReadTime)
             + ' · 已读 ' + this.uiState.latestRecords.length.toString() + ' 本书')
-            .fontSize(11)
-            .fontColor('#F3E2D8')
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.onEmphasize)
             .margin({ top: 4 })
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
 
         Button('总览')
-          .fontSize(12)
-          .height(32)
+          .fontSize(HosType.body3)
+          .constraintSize({ minHeight: 32 })
           .backgroundColor('#40FFFFFF')
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             this.onOpenOverview();
           })
@@ -383,8 +384,8 @@ export struct ReadRecordScreen {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#C0633F')
-    .borderRadius(12)
+    .backgroundColor(HosColors.emphasize)
+    .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 8 })
   }
 
@@ -393,25 +394,25 @@ export struct ReadRecordScreen {
     Row() {
       Column() {
         Text(detail.bookName)
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(detail.bookAuthor.length > 0 ? detail.bookAuthor : '未知作者')
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
           .margin({ top: 2 })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
       Text(ReadRecordFormatter.formatDuration(detail.readTime))
-        .fontSize(12)
-        .fontColor('#C0633F')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.emphasize)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.isSelected(this.detailKey(detail)) ? '#FBEDE5' : '#FFFFFF')
+    .backgroundColor(this.isSelected(this.detailKey(detail)) ? HosColors.selectionContainer : HosColors.surface)
     .onClick(() => {
       if (this.selectionMode) {
         this.toggleSelect(this.detailKey(detail));
@@ -429,27 +430,27 @@ export struct ReadRecordScreen {
     Row() {
       Column() {
         Text(session.bookName)
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(ReadRecordFormatter.formatClock(session.startTime) + ' - '
           + ReadRecordFormatter.formatClock(session.endTime)
           + '  ·  ' + (session.bookAuthor.length > 0 ? session.bookAuthor : '未知作者'))
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
           .margin({ top: 2 })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
       Text(ReadRecordFormatter.formatDuration(session.endTime - session.startTime))
-        .fontSize(12)
-        .fontColor('#C0633F')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.emphasize)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.isSelected(this.sessionKey(session)) ? '#FBEDE5' : '#FFFFFF')
+    .backgroundColor(this.isSelected(this.sessionKey(session)) ? HosColors.selectionContainer : HosColors.surface)
     .onClick(() => {
       if (this.selectionMode) {
         this.toggleSelect(this.sessionKey(session));
@@ -465,26 +466,26 @@ export struct ReadRecordScreen {
     Row() {
       Column() {
         Text(record.bookName)
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text((record.bookAuthor.length > 0 ? record.bookAuthor : '未知作者')
           + '  ·  最后阅读 ' + ReadRecordDate.format(record.lastRead))
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
           .margin({ top: 2 })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
       Text(ReadRecordFormatter.formatDuration(record.readTime))
-        .fontSize(12)
-        .fontColor('#C0633F')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.emphasize)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.isSelected(this.recordKey(record)) ? '#FBEDE5' : '#FFFFFF')
+    .backgroundColor(this.isSelected(this.recordKey(record)) ? HosColors.selectionContainer : HosColors.surface)
     .onClick(() => {
       if (this.selectionMode) {
         this.toggleSelect(this.recordKey(record));
@@ -501,10 +502,10 @@ export struct ReadRecordScreen {
   emptyState(message: string) {
     Column() {
       Text('📖')
-        .fontSize(28)
+        .fontSize(HosType.title1)
       Text(message)
-        .fontSize(13)
-        .fontColor('#888888')
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textSecondary)
         .margin({ top: 8 })
         .textAlign(TextAlign.Center)
     }
@@ -516,8 +517,8 @@ export struct ReadRecordScreen {
   @Builder
   dateHeader(title: string) {
     Text(title)
-      .fontSize(12)
-      .fontColor('#888888')
+      .fontSize(HosType.body3)
+      .fontColor(HosColors.textSecondary)
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 4 })
   }
@@ -578,7 +579,7 @@ export struct ReadRecordScreen {
       .width('100%')
       .height('100%')
       .scrollBar(BarState.Off)
-      .backgroundColor('#F7F5F2')
+      .backgroundColor(HosColors.background)
     }
     .layoutWeight(1)
     .width('100%')
@@ -591,25 +592,25 @@ export struct ReadRecordScreen {
   }
 
   @Builder
-  actionRow(title: string, description: string, color: string, action: () => void) {
+  actionRow(title: string, description: string, color: ResourceColor, action: () => void) {
     Column() {
       Row() {
         Column() {
           Text(title)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(color)
           if (description.length > 0) {
             Text(description)
-              .fontSize(11)
-              .fontColor('#888888')
+              .fontSize(HosType.caption)
+              .fontColor(HosColors.textSecondary)
               .margin({ top: 2 })
           }
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
         Text('›')
-          .fontSize(16)
-          .fontColor('#BBBBBB')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textTertiary)
       }
       .width('100%')
       .padding({ top: 12, bottom: 12 })
@@ -624,20 +625,20 @@ export struct ReadRecordScreen {
   sheetContent() {
     Column() {
       Text($r('app.string.read_record_options'))
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .margin({ bottom: 8 })
 
       Row() {
         Column() {
           Text($r('app.string.enable_read_record'))
-            .fontSize(15)
-            .fontColor('#333333')
+            .fontSize(HosType.subtitle1)
+            .fontColor(HosColors.textPrimary)
           Text($r('app.string.enable_read_record_summary'))
-            .fontSize(11)
-            .fontColor('#888888')
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.textSecondary)
             .margin({ top: 2 })
         }
         .layoutWeight(1)
@@ -651,29 +652,29 @@ export struct ReadRecordScreen {
       .width('100%')
       .padding({ top: 8, bottom: 8 })
 
-      this.actionRow('清空阅读记录', '删除全部阅读记录、每日明细和时间线阅读时段记录', '#D33A3A', () => {
+      this.actionRow('清空阅读记录', '删除全部阅读记录、每日明细和时间线阅读时段记录', HosColors.warning, () => {
         this.sheetVisible = false;
         this.confirmClear();
       })
       if (this.uiState.skipDeleteConfirm) {
-        this.actionRow('恢复删除确认', '删除阅读记录前再次进行确认', '#333333', () => {
+        this.actionRow('恢复删除确认', '删除阅读记录前再次进行确认', HosColors.textPrimary, () => {
           this.vm.restoreDeleteConfirmation();
           this.refreshState();
           this.sheetVisible = false;
         })
       }
-      this.actionRow('扫描阅读记录问题', '检查重复汇总记录、每日详情和字段完全相同的阅读时段记录', '#333333', () => {
+      this.actionRow('扫描阅读记录问题', '检查重复汇总记录、每日详情和字段完全相同的阅读时段记录', HosColors.textPrimary, () => {
         this.sheetVisible = false;
         this.scanIssues();
       })
-      this.actionRow('修复阅读记录', '合并可确定归属的记录，并清理字段完全相同的阅读时段记录', '#333333', () => {
+      this.actionRow('修复阅读记录', '合并可确定归属的记录，并清理字段完全相同的阅读时段记录', HosColors.textPrimary, () => {
         this.sheetVisible = false;
         this.repairDatabase();
       })
       if (this.repairText.length > 0) {
         Text(this.repairText)
-          .fontSize(12)
-          .fontColor('#C0633F')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.emphasize)
           .width('100%')
           .margin({ top: 8 })
       }
@@ -702,8 +703,8 @@ export struct ReadRecordScreen {
 
         if (this.repairText.length > 0) {
           Text(this.repairText)
-            .fontSize(12)
-            .fontColor('#C0633F')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.emphasize)
             .width('100%')
             .padding({ left: 16, right: 16, top: 4, bottom: 4 })
         }
@@ -712,19 +713,19 @@ export struct ReadRecordScreen {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F5F2')
+      .backgroundColor(HosColors.background)
 
       if (this.busy) {
         Column() {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#33000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')

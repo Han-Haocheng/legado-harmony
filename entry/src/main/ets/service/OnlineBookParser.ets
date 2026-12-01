@@ -5,6 +5,7 @@ import { BookParser } from './BookParser';
 import { Logger } from '../utils/AppLog';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
+import { AppDatabase } from '../data/AppDatabase';
 import { BookSourceRepository } from '../data/repository/BookSourceRepository';
 import {
   BookInfo,
@@ -85,8 +86,12 @@ export class OnlineBookParser implements BookParser {
       // 任何情况下都不能把「0 章」当成同步成功，否则详情页又回到「目录 0 章」。
       throw new OnlineBookException('书源没有解析出章节，规则可能已失效');
     }
-    await this.chapterRepo.insert(book.bookUrl, chapters);
-    await this.writeBackStats(book, chapters);
+    // 与本地导入同一口径：目录覆盖写 + 书统计列更新包成按书一个事务。
+    // 改前两次独立写，insert 成功、writeBackStats 失败会留下「目录有了、书还写着 0 章」。
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      await this.chapterRepo.insert(book.bookUrl, chapters);
+      await this.writeBackStats(book, chapters);
+    });
     Logger.info('在线目录已落库: ' + book.name + ' ' + chapters.length.toString() + ' 章 <- '
       + source.bookSourceName);
     return chapters;

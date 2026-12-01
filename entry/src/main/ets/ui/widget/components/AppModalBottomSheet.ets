@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText } from '../WidgetText';
+import { HosColors, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 底部面板。上游：ui/widget/components/modalBottomSheet/AppModalBottomSheet.kt（88 个页面引用，
@@ -56,7 +57,7 @@ export struct AppModalBottomSheet {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor('#66000000')
+          .backgroundColor(HosColors.maskLight)
           .onClick(() => {
             this.onDismiss();
           })
@@ -71,7 +72,7 @@ export struct AppModalBottomSheet {
               .margin({ top: 8, bottom: 4 })
           }
 
-          Row({ space: 8 }) {
+          Row({ space: HosSpacing.sm }) {
             if (hasText(this.title)) {
               Text(this.title)
                 .fontSize(WidgetTypography.titleMedium)

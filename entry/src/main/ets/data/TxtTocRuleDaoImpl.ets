@@ -29,7 +29,10 @@ export class TxtTocRuleDaoImpl implements TxtTocRuleDao {
   async insert(rule: TxtTocRule): Promise<void> {
     await this.store.executeSql(
       'INSERT OR REPLACE INTO txt_toc_rules(' + COLUMNS + ') VALUES(?,?,?,?,?,?,?)',
-      [rule.id > 0 ? rule.id : Date.now(), rule.name, rule.chapterRule, rule.volumeRule,
+      // 内置规则的 id 是负数（上游 defaultData/txtTocRule.json 的 -1…-100），必须原样落库：
+      // 若按 `id > 0` 判空，27 条内置规则会在同一毫秒里抢到同一个 Date.now() 主键，REPLACE 后只剩 1 行。
+      // 只有 id 还是实体默认值 0（调用方没给）时才补时间戳，与上游 @PrimaryKey 默认值语义一致。
+      [rule.id !== 0 ? rule.id : Date.now(), rule.name, rule.chapterRule, rule.volumeRule,
         rule.example === null ? '' : rule.example, rule.serialNumber, rule.enable ? 1 : 0]);
   }
 

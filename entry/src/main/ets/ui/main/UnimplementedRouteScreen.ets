@@ -1,4 +1,6 @@
 import { ReadTheme } from '../../common/Constants';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../theme/HosTokens';
+import { WidgetColors } from '../widget/WidgetTheme';
 
 /**
  * 未移植路由的占位页。
@@ -14,31 +16,35 @@ export struct UnimplementedRouteScreen {
   @Prop upstreamOwner: string = '';
   onBack: () => void = () => {};
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F5F5F3');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
+  }
+
+  private bg(): ResourceColor {
+    return this.colors().background;
   }
 
   build() {
     Column() {
       Row() {
         Button('返回')
-          .fontSize(14)
-          .height(36)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 36 })
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .onClick(() => {
             this.onBack();
           })
         Text('目的地')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.textColor())
           .layoutWeight(1)
@@ -48,20 +54,20 @@ export struct UnimplementedRouteScreen {
       .width('100%')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
-      Column({ space: 8 }) {
+      Column({ space: HosSpacing.sm }) {
         Text('这个页面还没有移植')
-          .fontSize(15)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.textColor())
           .width('100%')
           .textAlign(TextAlign.Start)
         Text('路由：' + this.routeName)
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.subColor())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (this.upstreamOwner.length > 0) {
           Text('上游：' + this.upstreamOwner)
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.subColor())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -70,8 +76,8 @@ export struct UnimplementedRouteScreen {
       .width('100%')
       .padding(16)
       .margin({ left: 12, right: 12 })
-      .backgroundColor(this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF')
-      .borderRadius(12)
+      .backgroundColor(this.colors().surface)
+      .borderRadius(HosRadius.card)
       .alignItems(HorizontalAlign.Start)
 
       Blank()

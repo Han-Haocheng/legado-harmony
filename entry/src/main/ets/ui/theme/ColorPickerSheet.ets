@@ -1,4 +1,5 @@
 import { ColorHsv, ColorPalette } from './ColorPalette';
+import { HosColors } from './HosTokens';
 import { LegadoTypography } from './Typography';
 
 /**
@@ -82,13 +83,16 @@ export struct ColorPickerSheet {
   /** 保存：回调 ARGB 整型，随后 onDismiss */
   onColorSelected: (argb: number) => void = () => {};
 
-  /** 配色由调用方传入（不跨域依赖 ui/config）；缺省 = Material 3 基线浅色 */
-  @Prop surfaceColor: string = '#FFFFFBFE';
-  @Prop onSurfaceColor: string = '#FF1C1B1F';
-  @Prop accentColor: string = '#FF6750A4';
-  @Prop containerColor: string = '#FFFFFBFE';
-  @Prop outlineVariantColor: string = '#FFCAC4D0';
-  @Prop errorColor: string = '#FFB3261E';
+  /**
+   * 配色由调用方传入（本文件不跨域依赖 ui/config）；缺省 = 系统令牌（与全应用同一套 $r('sys.color.*')，
+   * 深浅色自动切换；不再写 Material 3 基线 hex）。
+   */
+  @Prop surfaceColor: ResourceColor = $r('sys.color.ohos_id_color_dialog_bg');
+  @Prop onSurfaceColor: ResourceColor = $r('sys.color.ohos_id_color_text_primary');
+  @Prop accentColor: ResourceColor = HosColors.emphasize;
+  @Prop containerColor: ResourceColor = $r('sys.color.ohos_id_color_card_bg');
+  @Prop outlineVariantColor: ResourceColor = $r('sys.color.ohos_id_color_list_separator');
+  @Prop errorColor: ResourceColor = $r('sys.color.ohos_id_color_warning');
 
   @State private currentColor: number = 0xFF000000;
   @State private hexInput: string = '#FF000000';
@@ -147,7 +151,7 @@ export struct ColorPickerSheet {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor('#66000000')
+          .backgroundColor(HosColors.maskLight)
           .onClick(() => {
             this.onDismiss();
           })

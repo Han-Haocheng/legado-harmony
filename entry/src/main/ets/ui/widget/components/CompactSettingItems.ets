@@ -19,6 +19,8 @@ import { hasText, a11yText, resolve } from '../WidgetText';
  */
 @Component
 export struct CompactSwitchSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -75,6 +77,8 @@ export struct CompactSwitchSettingItem {
 /** 上游 CompactClickableSettingItem：紧凑可点行（右侧槽位，默认箭头） */
 @Component
 export struct CompactClickableSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -140,6 +144,8 @@ export struct CompactClickableSettingItem {
  */
 @Component
 export struct CompactDropdownSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -232,6 +238,8 @@ export struct CompactDropdownSettingItem {
  */
 @Component
 export struct CompactSliderSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';

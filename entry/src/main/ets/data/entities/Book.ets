@@ -216,6 +216,13 @@ export class Book {
   remark: string | null = null;
   /** 自定义字符集名称（仅本地书籍） */
   charset: string | null = null;
+  /**
+   * 详情页 HTML 缓存（上游 Book.kt 的 @Ignore 字段，不入库）：搜索/发现页已抓到详情页时存下来，
+   * 进详情页直接用，省一次请求。上游 releaseHtmlData() 会清空两者。
+   */
+  infoHtml: string | null = null;
+  /** 目录页 HTML 缓存（上游 @Ignore） */
+  tocHtml: string | null = null;
   /** 书籍类型位标记，见 BookType。上游 @ColumnInfo(defaultValue = "0") */
   type: number = BookType.text;
   /** 自定义分组索引号 */

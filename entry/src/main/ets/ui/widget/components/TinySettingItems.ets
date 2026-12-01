@@ -2,6 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
+import { HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 紧凑设置项家族。上游：ui/widget/components/settingItem/TinySettingItems.kt（879 行，39 个页面引用）
@@ -24,6 +25,8 @@ import { hasText, a11yText } from '../WidgetText';
  */
 @Component
 export struct TinySettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -49,13 +52,13 @@ export struct TinySettingItem {
 
   build() {
     Column() {
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         if (this.icon.length > 0) {
           Text(this.icon)
-            .fontSize(16)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
         }
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text(this.title)
             .fontSize(WidgetTypography.bodyMedium)
             .fontColor(this.colors().text)
@@ -80,12 +83,12 @@ export struct TinySettingItem {
 
         if (this.expandable) {
           Text(this.expanded ? AppIcons.UP : AppIcons.DOWN)
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
         }
       }
       .width('100%')
-      .height(56)
+      .constraintSize({ minHeight: 56 })
       .padding({ left: 12, right: 12 })
       .alignItems(VerticalAlign.Center)
       .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
@@ -109,7 +112,7 @@ export struct TinySettingItem {
     }
     .width('100%')
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
   }
 }
@@ -117,6 +120,8 @@ export struct TinySettingItem {
 /** 上游 TinyClickableSettingItem：可点行（右侧可挂自定义槽位） */
 @Component
 export struct TinyClickableSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -136,13 +141,13 @@ export struct TinyClickableSettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.colors().subText)
       }
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -163,14 +168,14 @@ export struct TinyClickableSettingItem {
 
       this.trailing()
       Text(AppIcons.FORWARD)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
     }
     .width('100%')
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .accessibilityText(a11yText(this.getUIContext(), this.title, this.description))
@@ -185,6 +190,8 @@ export struct TinyClickableSettingItem {
 /** 上游 TinySwitchSettingItem：开关行 */
 @Component
 export struct TinySwitchSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -197,8 +204,8 @@ export struct TinySwitchSettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.colors().text)
@@ -225,10 +232,11 @@ export struct TinySwitchSettingItem {
         })
     }
     .width('100%')
-    .height(56)
+    // 固定高度会让 1.6× 字号的行被裁：改成最小高度，由内容撑高
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
   }
@@ -241,6 +249,8 @@ export struct TinySwitchSettingItem {
  */
 @Component
 export struct TinyDropdownSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -294,8 +304,8 @@ export struct TinyDropdownSettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -319,14 +329,14 @@ export struct TinyDropdownSettingItem {
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .bindMenu(this.menuElements())
       Text(AppIcons.DOWN)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
     }
     .width('100%')
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .accessibilityText(this.title + ' 当前 ' + this.displayText())
@@ -336,6 +346,8 @@ export struct TinyDropdownSettingItem {
 /** 上游 TinySliderSettingItem：滑杆行（值显示在标题右侧） */
 @Component
 export struct TinySliderSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -359,7 +371,7 @@ export struct TinySliderSettingItem {
   }
 
   build() {
-    Column({ space: 2 }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
@@ -396,7 +408,7 @@ export struct TinySliderSettingItem {
     .width('100%')
     .padding({ left: 12, right: 12, top: 10, bottom: 10 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(HorizontalAlign.Start)
   }
@@ -410,6 +422,8 @@ export struct TinySliderSettingItem {
  */
 @Component
 export struct TinyColorSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -423,15 +437,15 @@ export struct TinyColorSettingItem {
   }
 
   build() {
-    Row({ space: 10 }) {
+    Row({ space: HosSpacing.md }) {
       Row()
         .width(24)
         .height(24)
-        .borderRadius(6)
+        .borderRadius(HosRadius.grid)
         .backgroundColor(this.colorValue)
         .border({ width: 1, color: this.colors().outline })
 
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -452,14 +466,14 @@ export struct TinyColorSettingItem {
         .fontSize(WidgetTypography.labelSmall)
         .fontColor(this.colors().subText)
       Text(AppIcons.FORWARD)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
     }
     .width('100%')
-    .height(56)
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .margin({ bottom: 4 })
     .alignItems(VerticalAlign.Center)
     .accessibilityText(this.title + ' ' + this.colorValue)

@@ -1,7 +1,7 @@
 import { AppModule } from '../di/AppModule';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
-import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
@@ -17,6 +17,14 @@ import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { util } from '@kit.ArkTS';
 import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
+import { readerBackgroundAlpha } from '../feature/reader/core/model/ReaderBackgroundAlpha';
+import { resolveReaderTipColor } from '../feature/reader/core/model/ReaderTipColor';
+import {
+  ReaderTipValueContext,
+  ReaderTipValueFormatter,
+  ReaderTipValueType
+} from '../feature/reader/core/model/ReaderTipValue';
+import type { ReaderTipValueTypeValue } from '../feature/reader/core/model/ReaderTipValue';
 import {
   ReaderMeasuredBlock,
   ReaderMeasuredBlockPageBreak,
@@ -24,8 +32,11 @@ import {
   ReaderPaginator
 } from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
-import { BookSearchService, SearchHit } from '../service/BookSearchService';
+import { SearchHit } from '../service/BookSearchService';
+import { InBookSearchModel } from '../ui/book/search/InBookSearchModel';
+import { InBookSearchSheet } from '../ui/book/search/InBookSearchSheet';
 import { display } from '@kit.ArkUI';
+import { batteryInfo } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
@@ -58,6 +69,29 @@ const SHEET_SETTINGS: number = 2;
 const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
 const SHEET_MARKING: number = 5;
+
+/**
+ * '#RRGGBB' / '#AARRGGBB' + 0..1 不透明度 -> '#AARRGGBB'。
+ * 颜色不是 hex 串（主题包可能存别的写法）时原样返回：宁可保持不透明，也不凭空造一个 ArkUI 不认的色串。
+ */
+function withAlpha(color: string, alpha: number): string {
+  if (color.length === 0 || color.charAt(0) !== '#') {
+    return color;
+  }
+  let hex: string = color.substring(1);
+  if (hex.length === 3) {
+    hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+  }
+  if (hex.length !== 6 && hex.length !== 8) {
+    return color;
+  }
+  const rgb: string = hex.length === 8 ? hex.substring(2) : hex;
+  let head: string = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).toUpperCase();
+  if (head.length < 2) {
+    head = '0' + head;
+  }
+  return '#'.concat(head).concat(rgb.toUpperCase());
+}
 
 // ---------------------------------------------------------------- 富文本段降级
 // <usehtml>…</usehtml> 段在解析层是 ReaderChapterSourceBlockHtml，鸿蒙端没有
@@ -187,6 +221,13 @@ export struct ReaderView {
   @State searchKeyword: string = '';
   @State searchResults: SearchHit[] = [];
   @State searching: boolean = false;
+  /** 上一次真正执行完搜索的关键词（结果空态与命中高亮用；与输入框里的草稿值分开） */
+  @State searchCommittedKeyword: string = '';
+  /** 命中被 BookSearchService 的 80 条上限截断：是正常提前结束，不是错误 */
+  @State searchHitLimitReached: boolean = false;
+  @State searchErrorMessage: string = '';
+  /** 书内搜索状态机（可读章节过滤 / 过期结果丢弃 / 上限哨兵），首次打开面板时按当前章节表构造 */
+  private searchModel: InBookSearchModel | null = null;
   /** 分页结果；为空时回退到滚动模式 */
   @State pages: ReaderPage[] = [];
   @State pageIndex: number = 0;
@@ -277,9 +318,14 @@ export struct ReaderView {
     return 400;
   }
 
-  /** 正文区域背景：白天 / 护眼读 bgStr，夜间读 bgStrNight（与 SettingsSheet 同口径） */
+  /**
+   * 正文区域背景：白天 / 护眼读 bgStr，夜间读 bgStrNight（与 SettingsSheet 同口径）。
+   * 上游 ReadBookConfig.bgAlpha（0..100 百分比）经 readerBackgroundAlpha 折算成 0..1 后写进颜色的
+   * alpha 通道：bgAlpha=100 时结果与原来那个不透明色等价（'#FF' + 原 RGB），改动前行为不变。
+   */
   private pageBackground(): string {
-    return this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
+    const base: string = this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
+    return withAlpha(base, readerBackgroundAlpha(this.config.bgAlpha));
   }
 
   /** 正文颜色：白天 / 护眼读 textColor，夜间读 textColorNight */
@@ -300,6 +346,248 @@ export struct ReaderView {
       return 0xff000000 + value;
     }
     return value;
+  }
+
+  private isNightTheme(): boolean {
+    return this.config.theme === ReadTheme.DARK;
+  }
+
+  /** ARGB 数值 -> '#AARRGGBB'（ArkUI 只认色串，不认上游的 int 颜色）。 */
+  private argbToHex(argb: number): string {
+    let hex: string = (argb >>> 0).toString(16).toUpperCase();
+    while (hex.length < 8) {
+      hex = '0' + hex;
+    }
+    return '#'.concat(hex);
+  }
+
+  /**
+   * 页眉 / 页脚提示色：配置值 0 表示「跟随正文字色」而不是透明（判断落在
+   * ReaderTipColor.resolveReaderTipColor 里），这里只负责挑白天 / 夜间的那一格。
+   */
+  private tipColorArgb(isHeader: boolean): number {
+    const configured: number = isHeader
+      ? (this.isNightTheme() ? this.config.tipHeaderColorNight : this.config.tipHeaderColor)
+      : (this.isNightTheme() ? this.config.tipFooterColorNight : this.config.tipFooterColor);
+    return resolveReaderTipColor(configured, this.textColorArgb());
+  }
+
+  /** 分隔线颜色：-1 = 未设置，退回副文字色。 */
+  private tipDividerHex(): string {
+    if (this.config.tipDividerColor === -1) {
+      return this.colors().subText;
+    }
+    return this.argbToHex(this.config.tipDividerColor);
+  }
+
+  private tipDividerVisible(isHeader: boolean): boolean {
+    return isHeader ? this.config.showHeaderLine : this.config.showFooterLine;
+  }
+
+  /** 上游 ReadTipType（int 常量）-> ReaderTipValueType（本端字符串查封）。 */
+  private tipTypeValue(type: number): ReaderTipValueTypeValue {
+    if (type === ReadTipType.tipChapterTitle) {
+      return ReaderTipValueType.CHAPTER_TITLE;
+    }
+    if (type === ReadTipType.tipTime) {
+      return ReaderTipValueType.TIME;
+    }
+    if (type === ReadTipType.tipBattery) {
+      return ReaderTipValueType.BATTERY;
+    }
+    if (type === ReadTipType.tipPage) {
+      return ReaderTipValueType.PAGE;
+    }
+    if (type === ReadTipType.tipTotalProgress) {
+      return ReaderTipValueType.TOTAL_PROGRESS;
+    }
+    if (type === ReadTipType.tipPageAndTotal) {
+      return ReaderTipValueType.PAGE_AND_TOTAL;
+    }
+    if (type === ReadTipType.tipBookName) {
+      return ReaderTipValueType.BOOK_NAME;
+    }
+    if (type === ReadTipType.tipTimeBattery) {
+      return ReaderTipValueType.TIME_BATTERY;
+    }
+    if (type === ReadTipType.tipChapterTitleArrow) {
+      return ReaderTipValueType.CHAPTER_TITLE_ARROW;
+    }
+    if (type === ReadTipType.tipCustom) {
+      return ReaderTipValueType.CUSTOM;
+    }
+    if (type === ReadTipType.tipWholeBookPage) {
+      return ReaderTipValueType.WHOLE_BOOK_PAGE;
+    }
+    if (type === ReadTipType.tipWholeBookPageAndProgress) {
+      return ReaderTipValueType.WHOLE_BOOK_PAGE_AND_PROGRESS;
+    }
+    // 9/10/11/13..17 是上游用专用图标与「经典样式」另画的一批，ReaderTipValue 不覆盖，落空串。
+    return ReaderTipValueType.NONE;
+  }
+
+  /** 槽位（0 左 / 1 中 / 2 右）里的 ReadTipType 原值。 */
+  private tipSlotRaw(isHeader: boolean, slot: number): number {
+    if (isHeader) {
+      if (slot === 0) {
+        return this.config.tipHeaderLeft;
+      }
+      if (slot === 1) {
+        return this.config.tipHeaderMiddle;
+      }
+      return this.config.tipHeaderRight;
+    }
+    if (slot === 0) {
+      return this.config.tipFooterLeft;
+    }
+    if (slot === 1) {
+      return this.config.tipFooterMiddle;
+    }
+    return this.config.tipFooterRight;
+  }
+
+  /** 槽位里的自定义模板（tipCustom 时用）。 */
+  private tipSlotCustom(isHeader: boolean, slot: number): string {
+    if (isHeader) {
+      if (slot === 0) {
+        return this.config.customTipHeaderLeft;
+      }
+      if (slot === 1) {
+        return this.config.customTipHeaderMiddle;
+      }
+      return this.config.customTipHeaderRight;
+    }
+    if (slot === 0) {
+      return this.config.customTipFooterLeft;
+    }
+    if (slot === 1) {
+      return this.config.customTipFooterMiddle;
+    }
+    return this.config.customTipFooterRight;
+  }
+
+  /** 电池百分比：上游取系统 BatteryManager，本端取 batteryInfo.batterySOC。 */
+  private batteryPercent(): number {
+    const soc: number = batteryInfo.batterySOC;
+    return Math.max(0, Math.min(100, Math.round(soc)));
+  }
+
+  private timeText(): string {
+    const now: Date = new Date();
+    const hour: number = now.getHours();
+    const minute: number = now.getMinutes();
+    return (hour < 10 ? '0' : '').concat(hour.toString()).concat(':')
+      .concat(minute < 10 ? '0' : '').concat(minute.toString());
+  }
+
+  /** 与 progressText 同一口径的百分比数值（提示行的 {ReadProgress} 用）。 */
+  private progressPercent(): number {
+    if (this.readableCount <= 0) {
+      return 0;
+    }
+    const pages: number = Math.max(this.pages.length, 1);
+    const within: number = pages > 1 ? this.pageIndex / pages : 0;
+    const ordinal: number = this.readableOrdinalOf(this.chapterIndex);
+    const position: number = ordinal >= 0 ? ordinal : 0;
+    return Math.round(((position + within) * 100) / this.readableCount);
+  }
+
+  /**
+   * 提示行取值上下文。整书页数（wholeBookPage*）本端没有「全书分页」缓存，传 null
+   * 让 formatter 退回「本章页码」——正是上游「整书页数还没算出来」时的那个兜底分支。
+   */
+  private tipContext(): ReaderTipValueContext {
+    const pageCount: number = Math.max(this.pages.length, 0);
+    return new ReaderTipValueContext({
+      bookName: this.book.name,
+      chapterTitle: this.currentTitle(),
+      time: this.timeText(),
+      batteryPercent: this.batteryPercent(),
+      chapterIndex: Math.max(this.readableOrdinalOf(this.chapterIndex), 0),
+      chapterCount: Math.max(this.readableCount, 0),
+      pageIndex: Math.max(this.pageIndex, 0),
+      pageCount: pageCount,
+      readProgress: this.progressPercent().toString().concat('%'),
+      pageCountText: pageCount > 0 ? pageCount.toString() : ReaderTipValueFormatter.UNKNOWN_PAGE_COUNT,
+      wholeBookPageIndex: null,
+      wholeBookPageCount: null
+    });
+  }
+
+  private tipText(isHeader: boolean, slot: number): string {
+    const type: ReaderTipValueTypeValue = this.tipTypeValue(this.tipSlotRaw(isHeader, slot));
+    if (type === ReaderTipValueType.NONE) {
+      return '';
+    }
+    return ReaderTipValueFormatter.format(type, this.tipContext(), this.tipSlotCustom(isHeader, slot));
+  }
+
+  private tipFontSize(isHeader: boolean): number {
+    return isHeader ? this.config.headerFontSize : this.config.footerFontSize;
+  }
+
+  /** 三槽全空（都是 tipNone 或未覆盖类型）时整行不占位。 */
+  private tipRowVisible(isHeader: boolean): boolean {
+    return this.tipText(isHeader, 0).length > 0 ||
+      this.tipText(isHeader, 1).length > 0 ||
+      this.tipText(isHeader, 2).length > 0;
+  }
+
+  /**
+   * 页眉 / 页脚提示行（上游 ReaderTipRowLayout 那一行）。
+   *
+   * 平台替身（C 类）：上游按 FontMetrics 的 ascent/descent 算基线（headerBaseline /
+   * footerBaseline / extent），ArkUI 不暴露 FontMetrics，本端只保证三槽先后关系、
+   * 内边距、字号、颜色、分隔线与上游一致，基线级对齐不复刻。
+   * 详见 feature/reader/core/PORTING.md §3。
+   */
+  @Builder
+  tipRow(isHeader: boolean) {
+    Column() {
+      // 三槽各占满行宽、靠自身 textAlign 贴到左 / 中 / 右：槽位为空时不挤占别槽的位置。
+      Stack() {
+        Text(this.tipText(isHeader, 0))
+          .width('100%')
+          .textAlign(TextAlign.Start)
+          .fontSize(this.tipFontSize(isHeader))
+          .fontColor(this.argbToHex(this.tipColorArgb(isHeader)))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Text(this.tipText(isHeader, 1))
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .fontSize(this.tipFontSize(isHeader))
+          .fontColor(this.argbToHex(this.tipColorArgb(isHeader)))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Text(this.tipText(isHeader, 2))
+          .width('100%')
+          .textAlign(TextAlign.End)
+          .fontSize(this.tipFontSize(isHeader))
+          .fontColor(this.argbToHex(this.tipColorArgb(isHeader)))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .width('100%')
+      .alignContent(Alignment.Center)
+
+      if (this.tipDividerVisible(isHeader)) {
+        Divider()
+          .strokeWidth(1)
+          .color(this.tipDividerHex())
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({
+      left: isHeader ? this.config.headerPaddingLeft : this.config.footerPaddingLeft,
+      right: isHeader ? this.config.headerPaddingRight : this.config.footerPaddingRight,
+      top: isHeader ? this.config.headerPaddingTop : this.config.footerPaddingTop,
+      bottom: isHeader ? this.config.headerPaddingBottom : this.config.footerPaddingBottom
+    })
+    .backgroundColor(this.pageBackground())
   }
 
   /**
@@ -941,38 +1229,40 @@ export struct ReaderView {
     return height > 0 ? height : this.viewportHeightPx();
   }
 
-  /** 打开书签面板并刷新列表 */
+  /** 打开书内搜索面板（状态机在 InBookSearchModel；按打开时的章节表新建，换书/重开即作废旧结果） */
   private openSearch(): void {
     this.searchResults = [];
+    this.searchCommittedKeyword = '';
+    this.searchHitLimitReached = false;
+    this.searchErrorMessage = '';
+    this.searchModel = new InBookSearchModel(this.book, this.chapters);
     this.sheetType = SHEET_SEARCH;
     this.sheetVisible = true;
   }
 
+  /**
+   * 书内搜索：匹配/上下文切片在 service/BookSearchService（SearchContentRepository 的 1:1 产物），
+   * InBookSearchModel 负责「只把可读章节交给搜索 / 丢弃过期结果 / 80 条上限」三件事。
+   * 上限哨兵不是错误：旧实现把它当异常，命中超过 80 条会整批丢弃并提示「搜索失败」。
+   */
   private async doSearch(): Promise<void> {
     const key: string = this.searchKeyword.trim();
     if (key.length === 0 || this.searching) {
       return;
     }
-    this.searching = true;
-    try {
-      // 卷没有正文：只把可读章节交给书内搜索，命中就一定是能打开的正文
-      // （BookChapter.index 不变，结果里的 chapterIndex 仍是真实章节下标）
-      const readable: BookChapter[] = [];
-      for (let i: number = 0; i < this.chapters.length; i++) {
-        if (!this.chapters[i].isVolume) {
-          readable.push(this.chapters[i]);
-        }
-      }
-      this.searchResults = await BookSearchService.search(this.book, readable, key);
-      if (this.searchResults.length === 0) {
-        this.showToast('没有找到匹配内容');
-      }
-    } catch (err) {
-      Logger.error('search failed: ' + (err as Error).message);
-      this.showToast('搜索失败');
-    } finally {
-      this.searching = false;
+    if (this.searchModel === null) {
+      this.searchModel = new InBookSearchModel(this.book, this.chapters);
     }
+    const model: InBookSearchModel = this.searchModel;
+    model.updateChapters(this.chapters);
+    model.keyword = key;
+    this.searching = true;
+    await model.search();
+    this.searchResults = model.hits;
+    this.searchCommittedKeyword = model.committedKeyword;
+    this.searchHitLimitReached = model.hitLimitReached;
+    this.searchErrorMessage = model.errorMessage;
+    this.searching = model.searching;
   }
 
   private jumpToChapter(index: number): void {
@@ -1534,65 +1824,30 @@ export struct ReaderView {
     })
   }
 
+  /**
+   * 书内搜索面板：直接挂 ui/book/search 的既有组件（不在这里手拼第二套搜索 UI）。
+   * 组件用的是 List + ListItem + TextInput/Button + LoadingProgress，命中摘要按关键词高亮。
+   */
   @Builder
   searchContent() {
-    Column({ space: 10 }) {
-      Row({ space: 8 }) {
-        TextInput({ placeholder: '搜索本书内容', text: this.searchKeyword })
-          .layoutWeight(1)
-          .height(40)
-          .onChange((value: string) => {
-            this.searchKeyword = value;
-          })
-          .onSubmit(() => {
-            this.doSearch();
-          })
-        Button(this.searching ? '搜索中' : '搜索')
-          .height(40)
-          .enabled(!this.searching && this.searchKeyword.trim().length > 0)
-          .onClick(() => {
-            this.doSearch();
-          })
+    InBookSearchSheet({
+      keyword: this.searchKeyword,
+      committedKeyword: this.searchCommittedKeyword,
+      hits: this.searchResults,
+      searching: this.searching,
+      hitLimitReached: this.searchHitLimitReached,
+      errorMessage: this.searchErrorMessage,
+      theme: this.config.theme,
+      onKeywordChange: (value: string) => {
+        this.searchKeyword = value;
+      },
+      onSearch: () => {
+        this.doSearch();
+      },
+      onJump: (hit: SearchHit) => {
+        this.jumpToChapter(hit.chapterIndex);
       }
-      .width('100%')
-
-      if (this.searchResults.length > 0) {
-        Text('找到 ' + this.searchResults.length.toString() + ' 条')
-          .fontSize(12)
-          .fontColor(this.colors().subText)
-          .width('100%')
-      }
-      List() {
-        ForEach(this.searchResults, (item: SearchHit) => {
-          ListItem() {
-            Column({ space: 4 }) {
-              Text(item.chapterTitle)
-                .fontSize(13)
-                .fontColor(this.colors().accent)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(item.resultText)
-                .fontSize(14)
-                .fontColor(this.colors().text)
-                .maxLines(2)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-            .padding({ top: 8, bottom: 8 })
-            .accessibilityText(item.chapterTitle + ' ' + item.resultText)
-            .onClick(() => {
-              this.jumpToChapter(item.chapterIndex);
-            })
-          }
-        }, (item: SearchHit, index: number) => item.chapterIndex.toString() + '-' + index.toString())
-      }
-      .layoutWeight(1)
-      .width('100%')
-    }
-    .width('100%')
-    .height('100%')
-    .padding({ left: 16, right: 16, top: 12 })
+    })
   }
 
   /** 目录/搜索之外的半模态高度：书签 420、划线 460、设置 380 */
@@ -1687,6 +1942,11 @@ export struct ReaderView {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
         this.topBar()
+
+        // 页眉提示行：放在正文区之外，不参与 onAreaChange 的测量面积，分页结果不变
+        if (this.tipRowVisible(true)) {
+          this.tipRow(true)
+        }
 
         Stack() {
           if (this.pages.length > 0) {
@@ -1812,6 +2072,11 @@ export struct ReaderView {
           }
         })
 
+        // 页脚提示行：同样在正文区之外
+        if (this.tipRowVisible(false)) {
+          this.tipRow(false)
+        }
+
         this.bottomBar()
       }
       .width('100%')
@@ -1837,6 +2102,10 @@ export struct ReaderView {
       backgroundColor: this.colors().surface,
       onDisappear: () => {
         this.sheetVisible = false;
+        // 收起面板即作废还在跑的那次搜索，别再回调到已隐藏的列表上
+        if (this.searchModel !== null) {
+          this.searchModel.cancel();
+        }
       }
     })
   }

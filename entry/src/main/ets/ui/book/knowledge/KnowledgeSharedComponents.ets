@@ -1,3 +1,4 @@
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 /**
  * 知识模块的共享组件，转写上游 ui/book/knowledge/KnowledgeSharedComponents.kt（240 行）。
  *
@@ -19,17 +20,17 @@ export struct TagChip {
   build() {
     Row() {
       Text(this.text)
-        .fontSize(11)
-        .fontColor('#7A4A2A')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
       if (this.showClose) {
         Text(' ✕')
-          .fontSize(10)
-          .fontColor('#7A4A2A')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
       }
     }
     .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-    .backgroundColor('#F5E6DA')
-    .borderRadius(12)
+    .backgroundColor(HosColors.componentNormal)
+    .borderRadius(HosRadius.card)
     .onClick(() => {
       this.onTap();
     })
@@ -52,16 +53,16 @@ export struct KnowledgeEditField {
   build() {
     Column() {
       Text(this.label)
-        .fontSize(11)
-        .fontColor('#888888')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
         .width('100%')
       if (this.multiline) {
         TextArea({ placeholder: this.placeholder, text: this.value })
           .width('100%')
           .height(120)
-          .fontSize(14)
-          .backgroundColor('#FFFFFF')
-          .borderRadius(10)
+          .fontSize(HosType.body2)
+          .backgroundColor(HosColors.surface)
+          .borderRadius(HosRadius.grid)
           .margin({ top: 6 })
           .onChange((value: string) => {
             this.onChange(value);
@@ -69,10 +70,10 @@ export struct KnowledgeEditField {
       } else {
         TextInput({ placeholder: this.placeholder, text: this.value })
           .width('100%')
-          .height(40)
-          .fontSize(14)
-          .backgroundColor('#FFFFFF')
-          .borderRadius(10)
+          .constraintSize({ minHeight: 40 })
+          .fontSize(HosType.body2)
+          .backgroundColor(HosColors.surface)
+          .borderRadius(HosRadius.grid)
           .margin({ top: 6 })
           .onChange((value: string) => {
             this.onChange(value);
@@ -98,9 +99,9 @@ export struct KnowledgeTagEditor {
   build() {
     Column() {
       Text(this.title)
-        .fontSize(14)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
 
       Flex({ wrap: FlexWrap.Wrap }) {
@@ -128,8 +129,8 @@ export struct KnowledgeTagEditor {
             this.tagInput = value;
           })
         Button($r('app.string.add'))
-          .height(36)
-          .fontSize(13)
+          .constraintSize({ minHeight: 36 })
+          .fontSize(HosType.body2)
           .margin({ left: 8 })
           .onClick(() => {
             const value: string = this.tagInput.trim();
@@ -155,11 +156,11 @@ export struct KnowledgeEmpty {
   build() {
     Column() {
       Text('—')
-        .fontSize(24)
-        .fontColor('#CCCCCC')
+        .fontSize(HosType.title2)
+        .fontColor(HosColors.textTertiary)
       Text(this.text)
-        .fontSize(13)
-        .fontColor('#888888')
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textSecondary)
         .margin({ top: 8 })
     }
     .width('100%')
@@ -179,25 +180,25 @@ export struct KnowledgeHeader {
   build() {
     Row() {
       Button($r('app.string.back'))
-        .fontSize(14)
-        .height(36)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.onBack();
         })
       Text(this.title)
-        .fontSize(18)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
       if (this.actionLabel.length > 0) {
         Button(this.actionLabel)
-          .fontSize(13)
-          .height(36)
-          .backgroundColor('#C0633F')
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 36 })
+          .backgroundColor(HosColors.emphasize)
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             this.onAction();
           })

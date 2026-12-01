@@ -23,6 +23,8 @@ export enum AppTextStyle {
 
 @Component
 export struct AppText {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop text: ResourceStr = '';
   @Prop style: AppTextStyle = AppTextStyle.BODY_MEDIUM;
   /** 空串表示用主题色（上游 Color.Unspecified 的等价物） */

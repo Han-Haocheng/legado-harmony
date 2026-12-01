@@ -7,6 +7,8 @@ import { AndroidBackupData, BackupService } from '../../../service/BackupService
 import { BookSourceImport, BookSourceImportResult } from '../../../service/BookSourceImport';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../MainNavigator';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 备份与恢复。上游：MainRouteSettingsBackup → ui/config/... 备份页
@@ -83,19 +85,14 @@ export struct BackupRouteScreen {
       for (const rule of data.replaceRules) {
         await AppModule.replaceRules.insert(rule);
       }
-      // 分组必须先入库：BookGroupDao.insert 不保留上游 groupId（本地自增），
-      // 书里的 group 得跟着换成新 id，否则导入的书全都落不到原分组。
-      const groupIds: Map<number, number> = new Map<number, number>();
-      for (const group of data.groups) {
-        const localGroupId: number = await AppModule.bookGroups.insert(group);
-        groupIds.set(group.groupId, localGroupId);
-      }
       // 书与书签都是 INSERT OR REPLACE：bookUrl 唯一、书签主键是 time，
       // 重复导入同一份备份只会覆盖，不会产生重复行。
+      //
+      // book.group 是分组位掩码（上游 BookGroupDao.kt 的 (groupId & :id) > 0 判定：属于组 1+2 的书
+      // group = 3），上游 Restore.kt:133-154 按备份行原样写书、不做任何 id 映射；本端
+      // BookGroupDao.insert 现在也原样保留备份 groupId（@Insert(REPLACE) 写主键，BookGroupDao.kt:48-49），
+      // 所以这里同样**不映射**：group=3 必须还是 3，按「整值查表」会把它落成 0，多组归属就丢了。
       for (const book of data.books) {
-        const mappedGroupId: number | undefined = groupIds.get(book.group);
-        // 内置分组（在读/未读/本地…，负 id）或分组没进备份时落到「全部」
-        book.group = mappedGroupId === undefined ? 0 : mappedGroupId;
         await AppModule.books.insert(book);
       }
       for (const bookmark of data.bookmarks) {
@@ -105,6 +102,13 @@ export struct BackupRouteScreen {
       // bookUrl 已在解析阶段按书名 + 作者补齐（上游经典备份没有这一列）。
       for (const marking of data.markings) {
         await AppModule.markings.insert(marking);
+      }
+      // 分组整表替换，位置照上游：书表在 Restore.kt:133-154，分组在 Restore.kt:173-175。
+      // 上游 replaceAll = BookGroupDao.kt:52-60 的 deleteAll() + insert(*groups)，
+      // 不先清表就会留下「本地独有分组」（恢复后成了 本地 ∪ 备份）。
+      await AppModule.bookGroups.deleteEverything();
+      for (const group of data.groups) {
+        await AppModule.bookGroups.insert(group);
       }
       // 书源按 bookSourceUrl 去重：库里已有则整行覆盖（备份里带着源的最新配置），没有才插入。
       // 不做 deleteAll：上游 Restore 对 bookSource.json 的语义就是逐条 insert(REPLACE)，
@@ -172,29 +176,33 @@ export struct BackupRouteScreen {
     }
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F5F5F3');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
+  }
+
+  private bg(): ResourceColor {
+    return this.colors().background;
   }
 
   @Builder
   backupRow(title: string, hint: string, action: () => void) {
-    Column({ space: 2 }) {
+    Column({ space: HosSpacing.xs }) {
       Text(title)
-        .fontSize(15)
-        .fontColor('#333333')
+        .fontSize(HosType.subtitle1)
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .textAlign(TextAlign.Start)
       Text(hint)
-        .fontSize(12)
-        .fontColor('#999999')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.textTertiary)
         .width('100%')
         .textAlign(TextAlign.Start)
     }
@@ -211,15 +219,15 @@ export struct BackupRouteScreen {
       Column() {
         Row() {
           Button('返回')
-            .fontSize(14)
-            .height(36)
-            .backgroundColor('#F0EDE8')
-            .fontColor('#333333')
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 36 })
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
             .onClick(() => {
               this.onBack();
             })
           Text('备份与恢复')
-            .fontSize(18)
+            .fontSize(HosType.title4)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.textColor())
             .layoutWeight(1)
@@ -242,8 +250,8 @@ export struct BackupRouteScreen {
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 8, bottom: 24 })
-        .backgroundColor('#FFFFFF')
-        .borderRadius(12)
+        .backgroundColor(HosColors.surface)
+        .borderRadius(HosRadius.card)
         .margin({ left: 12, right: 12 })
 
         Blank()
@@ -257,16 +265,16 @@ export struct BackupRouteScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
           Text('处理中…')
-            .fontSize(13)
-            .fontColor('#888888')
+            .fontSize(HosType.body2)
+            .fontColor(HosColors.textSecondary)
             .margin({ top: 8 })
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')

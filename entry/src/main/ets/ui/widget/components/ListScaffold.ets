@@ -3,6 +3,7 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { TopBarNavigationButton } from './TopBar';
 import { hasText, a11yText } from '../WidgetText';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 列表页脚手架。上游：ui/widget/components/list/
@@ -57,6 +58,8 @@ export class InteractionState {
 
 @Component
 export struct ListScaffold {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop subtitle: ResourceStr = '';
@@ -86,15 +89,15 @@ export struct ListScaffold {
 
   @Builder
   searchModeBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Text(AppIcons.SEARCH)
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
       TextInput({ text: this.query, placeholder: this.searchPlaceholder })
         .layoutWeight(1)
-        .height(40)
+        .constraintSize({ minHeight: 40 })
         .fontSize(WidgetTypography.bodyMedium)
-        .backgroundColor('#00000000')
+        .backgroundColor(HosColors.transparent)
         .onChange((value: string) => {
           this.onQueryChange(value);
         })
@@ -111,13 +114,13 @@ export struct ListScaffold {
         })
     }
     .width('100%')
-    .height(WidgetMetrics.topBarHeight)
+    .constraintSize({ minHeight: WidgetMetrics.topBarHeight })
     .padding({ left: 12, right: 12 })
   }
 
   @Builder
   normalBar() {
-    Row({ space: 4 }) {
+    Row({ space: HosSpacing.xs }) {
       if (this.showBack) {
         TopBarNavigationButton({
           onTap: () => {
@@ -125,7 +128,7 @@ export struct ListScaffold {
           }
         })
       }
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.titleMedium)
           .fontWeight(FontWeight.Medium)
@@ -149,10 +152,10 @@ export struct ListScaffold {
 
       if (this.searchable) {
         Text(AppIcons.SEARCH)
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontColor(this.colors().text)
           .width(40)
-          .height(40)
+          .constraintSize({ minHeight: 40 })
           .textAlign(TextAlign.Center)
           .accessibilityText(a11yText(this.getUIContext(), this.searchDescription))
           .onClick(() => {
@@ -162,7 +165,7 @@ export struct ListScaffold {
       this.actions()
     }
     .width('100%')
-    .height(WidgetMetrics.topBarHeight)
+    .constraintSize({ minHeight: WidgetMetrics.topBarHeight })
     .padding({ left: 4, right: 4 })
     .alignItems(VerticalAlign.Center)
   }

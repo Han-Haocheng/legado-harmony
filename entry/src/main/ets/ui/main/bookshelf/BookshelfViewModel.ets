@@ -1,44 +1,130 @@
 import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
+import { BookShelfItem } from '../../../data/entities/BookShelfItem';
+import { TagGroupRule } from '../../../data/entities/TagGroupRule';
+import { AppDatabase } from '../../../data/AppDatabase';
+import { BookshelfQuery } from '../../../data/repository/BookshelfQuery';
 import { Logger } from '../../../utils/AppLog';
-import {
-  BookUiItem,
-  BookshelfGroupUi,
-  isBookLocked,
-  toBookUiItem,
-  toBookshelfGroupUi
-} from './BookshelfModels';
-import { BookshelfEffect, BookshelfEffectKind, BookshelfIntent, BookshelfIntentKind } from './BookshelfContract';
+import { BookUiItem, BookshelfGroupUi, isBookLocked, toBookUiItem, toBookshelfGroupUi } from './BookshelfModels';
+import { BookshelfEffect, BookshelfIntent, BookshelfIntentKind, BookshelfUiState } from './BookshelfContract';
+
+/**
+ * 排序码：与上游 bookSort 取值一致（上游 data/repository/BookshelfRepository.kt:22-48）。
+ * 分组上设了 bookSort >= 0 时，分组覆盖全局设置（上游 sortBooks 第一行）。
+ */
+export const SHELF_SORT_TIME: number = 0;
+export const SHELF_SORT_LATEST: number = 1;
+export const SHELF_SORT_NAME: number = 2;
+export const SHELF_SORT_MANUAL: number = 3;
+export const SHELF_SORT_DOUBLE: number = 4;
+export const SHELF_SORT_AUTHOR: number = 5;
+/** 本端扩展：加入时间（books.add_time；上游没有这个排序项，保留是因为旧书架一直有） */
+export const SHELF_SORT_ADDED: number = 6;
+
+/** 排序方向：与上游 bookshelfSortOrder 一致（0 升序 / 1 降序） */
+export const SHELF_ORDER_ASC: number = 0;
+export const SHELF_ORDER_DESC: number = 1;
+
+/** 排序项文案（页面菜单与设置弹层共用一个来源） */
+export function shelfSortLabel(code: number): string {
+  if (code === SHELF_SORT_LATEST) {
+    return '按最新章节';
+  }
+  if (code === SHELF_SORT_NAME) {
+    return '按书名';
+  }
+  if (code === SHELF_SORT_MANUAL) {
+    return '手动排序';
+  }
+  if (code === SHELF_SORT_DOUBLE) {
+    return '按最近有变化';
+  }
+  if (code === SHELF_SORT_AUTHOR) {
+    return '按作者';
+  }
+  if (code === SHELF_SORT_ADDED) {
+    return '按加入时间';
+  }
+  return '按阅读进度';
+}
+
+/**
+ * 排序项默认方向：时间类默认降序，名称/手动默认升序。
+ * 旧 5 档（shelfSort 0-4）各自固定方向，迁移到「排序码 + 方向」两键后由本函数给出默认值。
+ */
+export function shelfSortDefaultOrder(code: number): number {
+  if (code === SHELF_SORT_NAME || code === SHELF_SORT_MANUAL || code === SHELF_SORT_AUTHOR) {
+    return SHELF_ORDER_ASC;
+  }
+  return SHELF_ORDER_DESC;
+}
+
+/**
+ * 书架排序的唯一实现：Book → 上游排序行 → BookshelfRepository.sortBooks → Book。
+ *
+ * 新书架（本文件 ViewModel）、BookshelfRouteScreen、BookshelfManagePanel 共用本函数，
+ * 禁止再写第二份比较器。group 非空且 bookSort >= 0 时由分组覆盖全局排序码（上游 sortBooks 第一行）。
+ */
+export function sortBooksByCode(list: Book[], group: BookGroup | null, code: number, order: number): Book[] {
+  if (code === SHELF_SORT_ADDED) {
+    // 本端扩展档：上游没有「加入时间」，按 books.add_time 排（旧书架一直有这一档）
+    const copy: Book[] = list.slice();
+    copy.sort((a: Book, b: Book): number => order === SHELF_ORDER_ASC ? a.addTime - b.addTime : b.addTime - a.addTime);
+    return copy;
+  }
+  const rows: BookShelfItem[] = [];
+  for (const book of list) {
+    rows.push(toSortRow(book));
+  }
+  const sortedRows: BookShelfItem[] = AppModule.bookshelfRepository.sortBooks(rows, group, code, order);
+  const byUrl: Map<string, Book> = new Map<string, Book>();
+  for (const book of list) {
+    byUrl.set(book.bookUrl, book);
+  }
+  const out: Book[] = [];
+  for (const row of sortedRows) {
+    const book: Book | undefined = byUrl.get(row.bookUrl);
+    if (book !== undefined) {
+      out.push(book);
+    }
+  }
+  return out;
+}
+
+/** Book → 上游排序行（只用排序涉及的列） */
+function toSortRow(book: Book): BookShelfItem {
+  const row: BookShelfItem = new BookShelfItem();
+  row.bookUrl = book.bookUrl;
+  row.name = book.name;
+  row.author = book.author;
+  row.latestChapterTime = book.latestChapterTime;
+  row.durChapterTime = book.durChapterTime;
+  row.order = book.order;
+  return row;
+}
 
 /**
  * 书架 ViewModel。上游：ui/main/bookshelf/BookshelfViewModel.kt（1,436 行）
  *
- * 本轮（P1）承接的行为：
- *   ChangeGroup / SetSearchKey / SetSearchMode / ToggleEditMode / ExitEditMode / ClearSelection /
- *   SelectAllVisible / InvertVisibleSelection / ToggleBookSelection / MoveBooksToGroup / DeleteBooks /
- *   RefreshBooks / ChangeSort / ToggleLayout / ScrollToTop
- * 未承接（按 Lead 决定后置，遇到时返回「未实现」效应）：
- *   DownloadBooks / RefreshToc / ExportToUri / UploadBookshelf / ImportFromUri / StartDragging /
- *   MoveDragging / FinishDragging / UpdateSetting
+ * 本轮承接：分组（位掩码过滤）/ 排序（6 种上游排序 + 方向 + 分组覆盖）/ 搜索（5 字段）/
+ * 删除 / 批量选择与移动 / 刷新 / 导入。
  *
- * 与上游的差异：
- * 1. 上游用 StateFlow + collectAsState，本端是「VM 持状态 + onChanged 回调让页面刷新」的简单形式
- *    （与 ui/main 其它页面一致，避免在 ArkTS 里手写 Flow）；
- * 2. 封面预取（BookshelfCoverPreloader）、AI 自动分组不在本层；
- * 3. 私密解锁只做「是否已解锁」的布尔与锁定判定，真正的密码/生物解锁等 PrivateAccessGateway 移植后再接。
+ * 口径（与上游一致，不再各自实现）：
+ *   过滤 → data/repository/BookshelfQuery.ets（上游 BookDao.flowByUserGroup + matchesSearchKey）
+ *   排序 → data/repository/BookshelfRepository.ets（上游 BookshelfRepository.sortBooks，1:1）
+ * 私有书籍解锁（PrivateAccessGateway）与封面预取仍未移植，私有字段恒为「未启用」。
  */
 export class BookshelfViewModel {
-  /** 页面读的状态（写操作后调 onChanged） */
-  state: import('./BookshelfContract').BookshelfUiState;
-  /** 全量书籍（分组过滤前的原始数据） */
-  private allBooks: BookUiItem[] = [];
-  /** 页面刷新回调 */
+  state: BookshelfUiState;
+  /** 分组过滤前的全量书籍（Book 实体，过滤/排序都在这层做） */
+  private allBooks: Book[] = [];
+  /** 分组实体（要 bookSort 覆盖，UI 投影里没有） */
+  private groupEntities: BookGroup[] = [];
   onChanged: () => void = () => {};
-  /** 一次性效应回调（toast / 跳转） */
   onEffect: (effect: BookshelfEffect) => void = () => {};
 
-  constructor(state: import('./BookshelfContract').BookshelfUiState) {
+  constructor(state: BookshelfUiState) {
     this.state = state;
   }
 
@@ -46,12 +132,15 @@ export class BookshelfViewModel {
   async load(): Promise<void> {
     try {
       const books: Book[] = await AppModule.books.getAll();
-      const items: BookUiItem[] = [];
-      for (const book of books) {
-        items.push(toBookUiItem(book, book.groupId));
+      const groups: BookGroup[] = await AppModule.bookGroups.queryAll();
+      this.allBooks = books;
+      this.groupEntities = groups;
+      const groupUis: BookshelfGroupUi[] = [];
+      for (const group of groups) {
+        groupUis.push(toBookshelfGroupUi(group, this.countInGroup(group.groupId), group.show));
       }
-      this.allBooks = items;
-      await this.loadGroups();
+      this.state.groups = groupUis;
+      this.state.totalCount = books.length;
       this.applyFilter();
       this.notify();
     } catch (err) {
@@ -60,76 +149,55 @@ export class BookshelfViewModel {
     }
   }
 
-  private async loadGroups(): Promise<void> {
-    try {
-      const groups: BookGroup[] = await AppModule.bookGroups.queryAll();
-      const result: BookshelfGroupUi[] = [];
-      for (const group of groups) {
-        let count: number = 0;
-        for (const book of this.allBooks) {
-          if (book.groupId === group.groupId) {
-            count++;
-          }
-        }
-        result.push(toBookshelfGroupUi(group, count, group.show));
+  /** 某分组下的书数（位掩码口径，与上面过滤同一条判据） */
+  private countInGroup(groupId: number): number {
+    let count: number = 0;
+    for (const book of this.allBooks) {
+      if (BookshelfQuery.matchesGroup(book.groupId, groupId)) {
+        count = count + 1;
       }
-      this.state.groups = result;
-      this.state.totalCount = this.allBooks.length;
-    } catch (err) {
-      Logger.error('loadGroups failed: ' + (err as Error).message);
-      this.state.groups = [];
     }
+    return count;
   }
 
-  /** 分组 + 搜索词过滤 + 排序（上游 filteredBooks / reorderedUiBooks 的合并） */
+  /**
+   * 某个分组的可见书（分组 + 搜索 + 排序），页面按分组各取一份用于 LazyForEach。
+   * 「全部」= BookshelfQuery.GROUP_ALL。
+   */
+  booksFor(groupId: number): BookUiItem[] {
+    const filtered: Book[] = BookshelfQuery.filterBooks(this.allBooks, groupId, this.state.searchKey);
+    const sorted: Book[] = this.sortBooks(filtered, groupId);
+    const items: BookUiItem[] = [];
+    for (const book of sorted) {
+      items.push(toBookUiItem(book, book.groupId));
+    }
+    return items;
+  }
+
   private applyFilter(): void {
-    let list: BookUiItem[] = this.allBooks;
-    if (this.state.currentGroupId !== 0) {
-      const filtered: BookUiItem[] = [];
-      for (const book of list) {
-        if (book.groupId === this.state.currentGroupId) {
-          filtered.push(book);
-        }
-      }
-      list = filtered;
-    }
-    const key: string = this.state.searchKey.trim().toLowerCase();
-    if (key.length > 0) {
-      const matched: BookUiItem[] = [];
-      for (const book of list) {
-        if (book.name.toLowerCase().indexOf(key) >= 0 || book.author.toLowerCase().indexOf(key) >= 0) {
-          matched.push(book);
-        }
-      }
-      list = matched;
-    }
-    this.state.books = this.sortList(list);
+    this.state.books = this.booksFor(this.state.currentGroupId);
     this.state.loadedCount = this.state.books.length;
   }
 
-  /** 上游 bookSort：0 = 最近阅读 / 1 = 书名 / 2 = 添加时间 */
-  private sortList(list: BookUiItem[]): BookUiItem[] {
-    const copy: BookUiItem[] = list.slice();
-    const ascending: boolean = this.state.sortAscending;
-    copy.sort((a: BookUiItem, b: BookUiItem): number => {
-      let result: number = 0;
-      if (this.state.sort === 1) {
-        result = a.name.localeCompare(b.name);
-      } else if (this.state.sort === 2) {
-        result = a.readTime - b.readTime;
-      } else {
-        result = a.readTime - b.readTime;
+  private sortBooks(list: Book[], groupId: number): Book[] {
+    const order: number = this.state.sortAscending ? SHELF_ORDER_ASC : SHELF_ORDER_DESC;
+    return sortBooksByCode(list, this.findGroup(groupId), this.state.sort, order);
+  }
+
+  private findGroup(groupId: number): BookGroup | null {
+    for (const group of this.groupEntities) {
+      if (group.groupId === groupId) {
+        return group;
       }
-      return ascending ? result : -result;
-    });
-    return copy;
+    }
+    return null;
   }
 
   private notify(): void {
     this.onChanged();
   }
 
-  /** 单入口：与上游 onIntent 对齐（只分发本层已承接的意图） */
+  /** 单入口：与上游 onIntent 对齐（只分发已承接的意图，其余明确提示） */
   async onIntent(intent: BookshelfIntent): Promise<void> {
     if (intent.kind === BookshelfIntentKind.CHANGE_GROUP) {
       this.state.currentGroupId = intent.groupId;
@@ -147,8 +215,25 @@ export class BookshelfViewModel {
       this.state.searchMode = intent.searchMode;
       if (!intent.searchMode) {
         this.state.searchKey = '';
-        this.applyFilter();
       }
+      this.applyFilter();
+      this.notify();
+      return;
+    }
+    if (intent.kind === BookshelfIntentKind.CHANGE_SORT) {
+      this.state.sort = intent.sort;
+      this.applyFilter();
+      this.notify();
+      return;
+    }
+    if (intent.kind === BookshelfIntentKind.SET_SORT_ORDER) {
+      this.state.sortAscending = intent.sortOrder === SHELF_ORDER_ASC;
+      this.applyFilter();
+      this.notify();
+      return;
+    }
+    if (intent.kind === BookshelfIntentKind.TOGGLE_LAYOUT) {
+      this.state.gridMode = !this.state.gridMode;
       this.notify();
       return;
     }
@@ -212,65 +297,194 @@ export class BookshelfViewModel {
       await this.deleteBooks(intent.bookUrls);
       return;
     }
-    if (intent.kind === BookshelfIntentKind.CHANGE_SORT) {
-      this.state.sort = intent.sort;
-      this.applyFilter();
-      this.notify();
+    if (intent.kind === BookshelfIntentKind.REFRESH_BOOKS || intent.kind === BookshelfIntentKind.REFRESH_ALL) {
+      await this.load();
       return;
     }
-    if (intent.kind === BookshelfIntentKind.TOGGLE_LAYOUT) {
-      this.state.gridMode = !this.state.gridMode;
-      this.notify();
+    if (intent.kind === BookshelfIntentKind.IMPORT_LOCAL_BOOKS) {
+      await this.importLocalBooks();
       return;
     }
     if (intent.kind === BookshelfIntentKind.SCROLL_TO_TOP) {
       this.onEffect(BookshelfEffect.scrollToTop());
       return;
     }
-    if (intent.kind === BookshelfIntentKind.REFRESH_BOOKS || intent.kind === BookshelfIntentKind.REFRESH_ALL) {
-      await this.load();
-      return;
-    }
-    // 其余意图：本轮未承接，明确提示而不是静默丢弃
     this.onEffect(BookshelfEffect.toast('该功能尚未移植'));
   }
 
+  /** 批量移动分组：上游 BookGroupDao.moveBook（整值替换，不进位或） */
   private async moveToGroup(bookUrls: string[], groupId: number): Promise<void> {
     try {
       for (const url of bookUrls) {
-        const book: Book | null = await AppModule.books.getBook(url);
-        if (book !== null) {
-          const copy: Book = Book.copyOf(book);
-          copy.groupId = groupId;
-          await AppModule.books.update(copy);
-        }
+        await AppModule.bookGroups.moveBook(url, groupId);
       }
       this.state.selectedBookUrls = [];
       this.state.editMode = false;
       await this.load();
-      this.onEffect(BookshelfEffect.toast('已移动'));
+      this.onEffect(BookshelfEffect.toast('已移动到分组'));
     } catch (err) {
       Logger.error('moveToGroup failed: ' + (err as Error).message);
       this.onEffect(BookshelfEffect.toast('移动失败'));
     }
   }
 
+  /**
+   * 批量删除：上游 DeleteBooksUseCase 的顺序是「先删目录、再删书行」，中途失败时书架行还在可重试。
+   * 本地源文件删除（deleteOriginal）与书源回调端口尚未接入，见报告未验证项。
+   */
   private async deleteBooks(bookUrls: string[]): Promise<void> {
     try {
+      let done: number = 0;
       for (const url of bookUrls) {
+        await AppModule.chapters.delByBook(url);
         await AppModule.books.delete(url);
+        done = done + 1;
       }
       this.state.selectedBookUrls = [];
       this.state.editMode = false;
       await this.load();
-      this.onEffect(BookshelfEffect.toast('已删除'));
+      this.onEffect(BookshelfEffect.toast('已删除 ' + done.toString() + ' 本书'));
     } catch (err) {
       Logger.error('deleteBooks failed: ' + (err as Error).message);
       this.onEffect(BookshelfEffect.toast('删除失败'));
     }
   }
 
-  /** 条目的锁定态（上游 isLocked）：本轮 private 相关字段恒为「未启用」 */
+  /** 新建分组（上游 GroupManageSheet 的「新建」）：order 取现有分组数，与旧书架页 saveGroup 一致 */
+  async createGroup(groupName: string): Promise<void> {
+    const name: string = groupName.trim();
+    if (name.length === 0) {
+      this.onEffect(BookshelfEffect.toast('分组名称不能为空'));
+      return;
+    }
+    try {
+      const group: BookGroup = new BookGroup();
+      group.groupName = name;
+      group.order = this.groupEntities.length;
+      await AppModule.bookGroups.insert(group);
+      await this.load();
+      this.onEffect(BookshelfEffect.toast('已创建分组'));
+    } catch (err) {
+      Logger.error('createGroup failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('创建分组失败'));
+    }
+  }
+
+  /** 标签分组规则列表（上游 ui/tagGroupRule/TagGroupRuleViewModel 的 flowAll；本端一次性快照） */
+  async tagGroupRules(): Promise<TagGroupRule[]> {
+    try {
+      return await AppModule.tagGroupRuleRepository.getAll();
+    } catch (err) {
+      Logger.error('tagGroupRules failed: ' + (err as Error).message);
+      return [];
+    }
+  }
+
+  /**
+   * 已有自定义分组名（groupId > 0，排除内置负 id 组）。规则编辑面的「选已有分组」数据源。
+   * 注：上游 TagGroupRuleEditSheet 的分组名是**纯输入框**（pin 2e2c63c 该文件 :123-131），没有下拉；
+   * 本端加下拉是为少造空组（手打错字会被 applyTagGroupRules 的 getByName→新建 变成一个空组），
+   * 属前端面交互改进，不动数据语义，输入框仍保留（新组名照样能手打）。
+   */
+  async bookGroupNames(): Promise<string[]> {
+    try {
+      const groups: BookGroup[] = await AppModule.bookGroupRepository.flowAll();
+      const names: string[] = [];
+      const seen: Set<string> = new Set<string>();
+      for (const group of groups) {
+        if (group.groupId > 0 && group.groupName.length > 0 && !seen.has(group.groupName)) {
+          seen.add(group.groupName);
+          names.push(group.groupName);
+        }
+      }
+      return names;
+    } catch (err) {
+      Logger.error('bookGroupNames failed: ' + (err as Error).message);
+      return [];
+    }
+  }
+
+  /**
+   * 新增一条标签分组规则。成功返回 null，失败返回给用户看的原因（前端面文案，不是上游契约）。
+   * 上游 Profile 侧的规则编辑走 TagGroupRuleEditSheet + 表单校验；本端最小编辑面只校验「非空 + 正则可编译」。
+   */
+  async addTagGroupRule(pattern: string, groupName: string): Promise<string | null> {
+    const trimmedPattern: string = pattern.trim();
+    const trimmedGroupName: string = groupName.trim();
+    if (trimmedPattern.length === 0 || trimmedGroupName.length === 0) {
+      return '正则和分组名都不能为空';
+    }
+    try {
+      new RegExp(trimmedPattern);
+    } catch (err) {
+      return '正则不合法：' + (err as Error).message;
+    }
+    try {
+      const rule: TagGroupRule = new TagGroupRule();
+      rule.pattern = trimmedPattern;
+      rule.groupName = trimmedGroupName;
+      // 追加到末尾：dao.maxOrder 是 COALESCE(MAX(order), -1)，+1 得到 0,1,2… 的稳定顺序（表按 order 升序读）
+      rule.order = (await AppModule.tagGroupRuleRepository.getMaxOrder()) + 1;
+      await AppModule.tagGroupRuleRepository.insert([rule]);
+      return null;
+    } catch (err) {
+      Logger.error('addTagGroupRule failed: ' + (err as Error).message);
+      return '添加规则失败';
+    }
+  }
+
+  /** 删除一条标签分组规则 */
+  async deleteTagGroupRule(rule: TagGroupRule): Promise<void> {
+    try {
+      await AppModule.tagGroupRuleRepository.delete([rule]);
+    } catch (err) {
+      Logger.error('deleteTagGroupRule failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('删除规则失败'));
+    }
+  }
+
+  /**
+   * 应用标签分组规则（上游 ui/tagGroupRule/TagGroupRuleViewModel.syncGroups:228-237：
+   * bookRepository.getAll + repository.getAll + applyTagGroupRules，成功提示「分组同步完成」）。
+   * 上游 2 参 applyTagGroupRules 自己开事务（appDb.runInTransaction）；本端事务入口在数据层，这里包一层。
+   * 规则为空时不再静默成功：明确提示「没有规则可应用」并返回 false（界面上的按钮同时置灰）。
+   */
+  async applyTagGroupRules(): Promise<boolean> {
+    try {
+      const rules: TagGroupRule[] = await AppModule.tagGroupRuleRepository.getAll();
+      if (rules.length === 0) {
+        this.onEffect(BookshelfEffect.toast('没有标签分组规则可应用，先添加规则'));
+        return false;
+      }
+      await AppDatabase.withTransaction(async (): Promise<void> => {
+        await AppModule.tagGroupRuleApplier.applyInCurrentTransaction();
+      });
+      await this.load();
+      this.onEffect(BookshelfEffect.toast('分组同步完成'));
+      return true;
+    } catch (err) {
+      Logger.error('applyTagGroupRules failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('应用标签分组规则失败'));
+      return false;
+    }
+  }
+
+  private async importLocalBooks(): Promise<void> {
+    try {
+      const imported: Book[] = await AppModule.importer.importLocalBooks();
+      await this.load();
+      if (imported.length === 1) {
+        this.onEffect(BookshelfEffect.toast('已导入《' + imported[0].name + '》'));
+      } else if (imported.length > 1) {
+        this.onEffect(BookshelfEffect.toast('已导入 ' + imported.length.toString() + ' 本书'));
+      }
+    } catch (err) {
+      Logger.error('importLocalBooks failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('导入失败，请确认文件格式'));
+    }
+  }
+
+  /** 条目的锁定态（上游 isLocked）：私有网关未移植，privateEnabled 恒 false */
   isLocked(item: BookUiItem): boolean {
     let isPrivateGroup: boolean = false;
     for (const group of this.state.groups) {

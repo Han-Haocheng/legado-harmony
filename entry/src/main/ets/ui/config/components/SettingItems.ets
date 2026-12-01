@@ -1,10 +1,7 @@
-import { ThemeColors } from '../../../view/Theme';
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
-import { ColorScheme } from '../../theme/ColorScheme';
-import { GR_COLOR_SCHEME } from '../../theme/colorScheme/GRColorScheme';
-import { ThemeEngine } from '../../theme/ThemeEngine';
 import { ThemeResolver } from '../../theme/ThemeResolver';
+import { HosColors, HosFontScale } from '../../theme/HosTokens';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { LegadoTypography } from '../../theme/Typography';
 import { common } from '@kit.AbilityKit';
@@ -45,9 +42,16 @@ const TYPO: LegadoTypography = LegadoTypography.material3();
  */
 
 /**
- * 设置界面取色口。上游读 LegadoTheme.colorScheme（material3 的 47 个角色）。
- * 现在接的是 ui/theme/ 的 ThemeEngine：appTheme 选预设、isPureBlack 压黑、themeMode 决定明暗。
- * 主题设置缺失/未装配时退回 view/Theme.ets 的旧色板，保证界面永远有颜色。
+ * 设置界面取色口。
+ *
+ * 2026-12-01 统一色板：不再接 ui/theme/ 的 M3 预设（ThemeEngine.getColorScheme：GR/Mochi 等绿系预设 + 纯黑压暗），
+ * 改为与书架、底栏同一套系统令牌 —— 直接取 ui/theme/HosTokens 的 HosColors（元素全是 $r('sys.color.*')）。
+ * 动机（设备实测）：设置类页面深色底 #1E201B（GR 预设）、书架与底栏 #000000（系统色），同一屏肉眼可辨两套色板。
+ * 同一资源 id 在 dark 分区被覆盖，所以深浅色自动跟随，不再需要 appTheme / isPureBlack / 明暗三分支。
+ * 类名与同名方法保持不变：10 个设置页与全部设置组件不用改调用点。
+ *
+ * 仍然保留 isDark()：它现在只服务「要不要按深色取背景图」（ReadConfigScreen → AppBackground）
+ * 与 ConfigHost 的宿主通知，不再参与取色。
  */
 export class SettingsTheme {
   /** 系统是否深色（themeMode='0' 跟随系统时用；由 ConfigHost 从宿主 Context 的 colorMode 写入） */
@@ -70,64 +74,48 @@ export class SettingsTheme {
     return ThemeResolver.resolveDarkTheme(themeMode, SettingsTheme.systemDark);
   }
 
-  /** 解析结果的缓存：build() 里 colors() 会被调很多次，不能每次都重建 47 角色对象 */
-  private static cachedKey: string = '';
-  private static cachedColors: ThemeColors | null = null;
-
-  private static currentKey(): string {
-    if (!AppConfigStore.initialized) {
-      return 'uninit|' + (SettingsTheme.isDark() ? '1' : '0');
-    }
-    const theme = SettingsGateways.theme.currentSettings;
-    return theme.appTheme + '|' + (theme.isPureBlack ? '1' : '0') + '|' + (SettingsTheme.isDark() ? '1' : '0');
+  /**
+   * 页面底色 —— HosColors.background（app.color.page_background；base #ffffff / dark #18181a）。
+   * 与书架页 Navigation、以及系统状态栏（entryability/SystemBarTheme）解析的是**同一个资源 id**，
+   * 所以「页面底色 == 状态栏底色」在构造上成立，不再靠两处人工对齐。
+   */
+  static background(): ResourceColor {
+    return HosColors.background;
   }
 
-  /** 当前生效的 Material 3 配色方案 */
-  static scheme(): ColorScheme {
-    if (!AppConfigStore.initialized) {
-      return GR_COLOR_SCHEME.getColorScheme(SettingsTheme.isDark());
-    }
-    const theme = SettingsGateways.theme.currentSettings;
-    return ThemeEngine.getColorScheme(theme.appTheme, SettingsTheme.isDark(), theme.isPureBlack);
+  /** 卡片/分组块底 —— sys.color.ohos_id_color_card_bg（base #ffffff / dark #2e3033） */
+  static container(): ResourceColor {
+    return HosColors.surface;
   }
 
-  static colors(): ThemeColors {
-    const key: string = SettingsTheme.currentKey();
-    const cached: ThemeColors | null = SettingsTheme.cachedColors;
-    if (cached !== null && SettingsTheme.cachedKey === key) {
-      return cached;
-    }
-    const scheme: ColorScheme = SettingsTheme.scheme();
-    const colors: ThemeColors = new ThemeColors();
-    colors.background = scheme.background;
-    colors.surface = scheme.surfaceContainer;
-    colors.text = scheme.onSurface;
-    colors.subText = scheme.onSurfaceVariant;
-    colors.accent = scheme.primary;
-    SettingsTheme.cachedColors = colors;
-    SettingsTheme.cachedKey = key;
-    return colors;
+  /** 页面内次级面 / 取色器面板底 —— sys.color.ohos_id_color_sub_background（base #f1f3f5 / dark #000000） */
+  static surfaceLow(): ResourceColor {
+    return HosColors.surfaceContainerLow;
   }
 
-  /** 卡片容器色（上游 surfaceContainerLow） */
-  static container(): string {
-    return SettingsTheme.colors().surface;
+  /** 描边/分隔线 —— sys.color.ohos_id_color_list_separator */
+  static outline(): ResourceColor {
+    return HosColors.separator;
   }
 
-  static text(): string {
-    return SettingsTheme.colors().text;
+  /** 错误/危险 —— sys.color.ohos_id_color_warning（SDK 里 warning 才是红，alert 是橙） */
+  static danger(): ResourceColor {
+    return HosColors.warning;
   }
 
-  static subText(): string {
-    return SettingsTheme.colors().subText;
+  /** 主文字 —— sys.color.ohos_id_color_text_primary */
+  static text(): ResourceColor {
+    return HosColors.textPrimary;
   }
 
-  static accent(): string {
-    return SettingsTheme.colors().accent;
+  /** 次文字 —— sys.color.ohos_id_color_text_secondary */
+  static subText(): ResourceColor {
+    return HosColors.textSecondary;
   }
 
-  static background(): string {
-    return SettingsTheme.colors().background;
+  /** 强调色/选中态 —— HosColors.emphasize（app.color.accent；base #007dff / dark #006cde，蓝系） */
+  static accent(): ResourceColor {
+    return HosColors.emphasize;
   }
 }
 
@@ -137,6 +125,8 @@ export class SettingsTheme {
  */
 @Component
 export struct SettingsGroup {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   /** 上游 LocalSplicedColumnGroupState.enableItemDivider（主题项，默认 false） */
   @Prop enableItemDivider: boolean = false;
@@ -150,7 +140,7 @@ export struct SettingsGroup {
     Column() {
       if (hasSettingText(this.title)) {
         Text(this.title)
-          .fontSize(13)
+          .fontSize(HosFontScale.px(13))
           .fontColor(SettingsTheme.accent())
           .fontWeight(FontWeight.Medium)
           .width('100%')
@@ -165,6 +155,10 @@ export struct SettingsGroup {
       }
       .width('100%')
       .backgroundColor(SettingsTheme.container())
+      // 2026-12-01（Lead 裁决 2）：卡片底色与页面底色在浅色档同为 #ffffff（都是系统令牌，
+      // 同一资源 id 才能保证「状态栏底色 == 页面底色」这条恒等），所以靠 0.5vp 描边分块。
+      // 描边色 = list_separator（浅色 #33182431 / 深色 #33ffffff），不用阴影（HDS 未查到阴影单位口径）。
+      .border({ width: 0.5, color: SettingsTheme.outline() })
       .borderRadius(16)
       .clip(true)
     }
@@ -206,14 +200,14 @@ struct SettingRow {
       Column() {
         // 上游 SettingItem：title=titleMedium、description=bodySmall、option=labelMediumEmphasized
         Text(this.title)
-          .fontSize(TYPO.titleMedium.fontSize)
+          .fontSize(HosFontScale.px(TYPO.titleMedium.fontSize))
           .fontWeight(TYPO.titleMedium.fontWeight)
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
-            .fontSize(TYPO.bodySmall.fontSize)
+            .fontSize(HosFontScale.px(TYPO.bodySmall.fontSize))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -221,7 +215,7 @@ struct SettingRow {
         }
         if (hasSettingText(this.option)) {
           Text(this.option)
-            .fontSize(TYPO.labelMediumEmphasized.fontSize)
+            .fontSize(HosFontScale.px(TYPO.labelMediumEmphasized.fontSize))
             .fontWeight(TYPO.labelMediumEmphasized.fontWeight)
             .fontColor(SettingsTheme.accent())
             .width('100%')
@@ -264,6 +258,8 @@ struct SettingRow {
 /** 上游 ClickableSettingItem：点击跳转/执行，尾部 chevron */
 @Component
 export struct ClickableSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop option: ResourceStr = '';
@@ -285,6 +281,8 @@ export struct ClickableSettingItem {
 /** 上游 SwitchSettingItem */
 @Component
 export struct SwitchSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop checked: boolean = false;
@@ -296,13 +294,13 @@ export struct SwitchSettingItem {
     Row() {
       Column() {
         Text(this.title)
-          .fontSize(16)
+          .fontSize(HosFontScale.px(16))
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
-            .fontSize(12)
+            .fontSize(HosFontScale.px(12))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -337,6 +335,8 @@ export struct SwitchSettingItem {
 /** 上游 InputSettingItem：点条目改一个字符串/数字（行内展开，见文件头差异 3） */
 @Component
 export struct InputSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop value: string = '';
@@ -385,24 +385,26 @@ export struct InputSettingItem {
           TextInput({ text: this.draft })
             .type(this.numeric ? InputType.Number : (this.password ? InputType.Password : InputType.Normal))
             .layoutWeight(1)
-            .height(40)
-            .fontSize(14)
+            .constraintSize({ minHeight: 40 })
+            .fontSize(HosFontScale.px(14))
+            // 光标也走统一强调色：不显式给就会吃系统默认（深色实测为 #317af7，不是 #006cde）
+            .caretColor(SettingsTheme.accent())
             .backgroundColor(SettingsTheme.background())
             .onChange((value: string) => {
               this.draft = value;
             })
           Button('取消')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
-            .fontSize(14)
-            .height(40)
+            .fontSize(HosFontScale.px(14))
+            .constraintSize({ minHeight: 40 })
             .margin({ left: 4 })
             .onClick(() => {
               this.cancel();
             })
           Button('确定')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
-            .fontSize(14)
-            .height(40)
+            .fontSize(HosFontScale.px(14))
+            .constraintSize({ minHeight: 40 })
             .onClick(() => {
               this.confirm();
             })
@@ -419,6 +421,8 @@ export struct InputSettingItem {
 /** 上游 SliderSettingItem：点开在条目内展开滑杆（见文件头差异 4） */
 @Component
 export struct SliderSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop value: number = 0;
@@ -462,7 +466,7 @@ export struct SliderSettingItem {
               }
             })
           Text(this.formatValue(this.value))
-            .fontSize(13)
+            .fontSize(HosFontScale.px(13))
             .fontColor(SettingsTheme.accent())
             .width(64)
             .textAlign(TextAlign.End)
@@ -479,6 +483,8 @@ export struct SliderSettingItem {
 /** 上游 DropdownListSettingItem（displayEntries 显示、entryValues 落库） */
 @Component
 export struct DropdownSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   /** 当前值（entryValues 中的一项） */
@@ -531,13 +537,13 @@ export struct DropdownSettingItem {
     Row() {
       Column() {
         Text(this.title)
-          .fontSize(16)
+          .fontSize(HosFontScale.px(16))
           .fontColor(SettingsTheme.text())
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
-            .fontSize(12)
+            .fontSize(HosFontScale.px(12))
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .textAlign(TextAlign.Start)
@@ -548,7 +554,7 @@ export struct DropdownSettingItem {
       .layoutWeight(1)
 
       Text(this.displayText())
-        .fontSize(14)
+        .fontSize(HosFontScale.px(14))
         .fontColor(SettingsTheme.accent())
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -569,11 +575,13 @@ export struct DropdownSettingItem {
 /** 上游 LabConfigScreen 的 HintText：小号强调色提示 */
 @Component
 export struct SettingsHintText {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop text: ResourceStr = '';
 
   build() {
     Text(this.text)
-      .fontSize(12)
+      .fontSize(HosFontScale.px(12))
       .fontColor(SettingsTheme.accent())
       .width('100%')
       .padding({ left: 16, right: 16, top: 4, bottom: 8 })
@@ -586,6 +594,8 @@ export struct SettingsHintText {
  */
 @Component
 export struct SettingsPage {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   onBack: () => void = () => {};
   @BuilderParam content: () => void = this.emptyContent;
@@ -607,7 +617,7 @@ export struct SettingsPage {
             this.onBack();
           })
         Text(this.title)
-          .fontSize(20)
+          .fontSize(HosFontScale.px(20))
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)
@@ -618,7 +628,7 @@ export struct SettingsPage {
           .height(48)
       }
       .width('100%')
-      .height(56)
+      .constraintSize({ minHeight: 56 })
       .alignItems(VerticalAlign.Center)
       .padding({ left: 4, right: 4 })
 

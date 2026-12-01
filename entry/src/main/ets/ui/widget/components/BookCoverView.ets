@@ -1,4 +1,5 @@
 import { fileUri } from '@kit.CoreFileKit';
+import { HosColors } from '../../theme/HosTokens';
 
 /** 无封面时的色块候选，与书架/详情页既有配色一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -24,6 +25,11 @@ export struct BookCoverView {
   @Prop coverHeight: number = 146;
   @Prop cornerRadius: number = 6;
   @Prop showShadow: boolean = true;
+  /**
+   * true = 铺满父容器（宽高都用 100%），由父容器用 aspectRatio 决定形状。
+   * 书架网格需要 5:7 封面随列宽缩放，固定像素宽会把封面压成小块；其余页面仍走固定宽高。
+   */
+  @Prop fillContainer: boolean = false;
   @State loadFailed: boolean = false;
 
   private imageSource(): string {
@@ -59,8 +65,8 @@ export struct BookCoverView {
     Stack({ alignContent: Alignment.Center }) {
       if (this.imageSource().length > 0) {
         Image(this.imageSource())
-          .width(this.coverWidth)
-          .height(this.coverHeight)
+          .width(this.fillContainer ? '100%' : this.coverWidth)
+          .height(this.fillContainer ? '100%' : this.coverHeight)
           .borderRadius(this.cornerRadius)
           .objectFit(ImageFit.Cover)
           .alt('')
@@ -69,19 +75,19 @@ export struct BookCoverView {
           })
       } else {
         Text(this.initial())
-          .fontSize(this.coverWidth * 0.35)
-          .fontColor('#FFFFFF')
-          .width(this.coverWidth)
-          .height(this.coverHeight)
+          .fontSize(this.fillContainer ? 32 : this.coverWidth * 0.35)
+          .fontColor(HosColors.onEmphasize)
+          .width(this.fillContainer ? '100%' : this.coverWidth)
+          .height(this.fillContainer ? '100%' : this.coverHeight)
           .textAlign(TextAlign.Center)
           .backgroundColor(this.coverColor())
           .borderRadius(this.cornerRadius)
       }
     }
-    .width(this.coverWidth)
-    .height(this.coverHeight)
+    .width(this.fillContainer ? '100%' : this.coverWidth)
+    .height(this.fillContainer ? '100%' : this.coverHeight)
     .borderRadius(this.cornerRadius)
-    .shadow(this.showShadow ? { radius: 12, color: '#33000000', offsetY: 4 } : { radius: 0 })
+    .shadow(this.showShadow ? { radius: 12, color: $r('sys.color.ohos_id_shadow_default_md'), offsetY: 4 } : { radius: 0 })
     .accessibilityText(this.name.length > 0 ? this.name + ' 封面' : '封面')
   }
 }

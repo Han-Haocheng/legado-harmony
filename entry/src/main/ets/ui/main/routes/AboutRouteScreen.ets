@@ -1,6 +1,8 @@
 import { common, bundleManager } from '@kit.AbilityKit';
 import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
+import { HosColors, HosType } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 关于页（body）。上游：MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt + AboutViewModel。
@@ -31,16 +33,20 @@ export struct AboutRouteScreen {
     this.loadInfo();
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F5F5F3');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
+  }
+
+  private bg(): ResourceColor {
+    return this.colors().background;
   }
 
   private toast(message: string): void {
@@ -86,10 +92,10 @@ export struct AboutRouteScreen {
     ListItem() {
       Row() {
         Text(title)
-          .fontSize(15)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.textColor())
         Text(value.length > 0 ? value : '（读不到）')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.subColor())
           .layoutWeight(1)
           .textAlign(TextAlign.End)
@@ -107,16 +113,16 @@ export struct AboutRouteScreen {
       Column() {
         Row() {
           Text(title)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.textColor())
             .layoutWeight(1)
           Text('›')
-            .fontSize(16)
-            .fontColor('#BBBBBB')
+            .fontSize(HosType.subtitle1)
+            .fontColor(HosColors.textTertiary)
         }
         .width('100%')
         Text(detail)
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.subColor())
           .width('100%')
           .margin({ top: 2 })
@@ -136,13 +142,13 @@ export struct AboutRouteScreen {
       ListItem() {
         Column() {
           Text('legado-with-MD3 · 鸿蒙（ArkTS）移植')
-            .fontSize(16)
+            .fontSize(HosType.subtitle1)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.textColor())
             .width('100%')
             .textAlign(TextAlign.Center)
           Text('上游为 Kotlin/Compose 实现；本端逻辑侧 1:1、视图侧用 ArkUI 重设计')
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.subColor())
             .width('100%')
             .textAlign(TextAlign.Center)
@@ -157,8 +163,8 @@ export struct AboutRouteScreen {
       if (this.info.loadError.length > 0) {
         ListItem() {
           Text(this.info.loadError)
-            .fontSize(12)
-            .fontColor('#C0633F')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.emphasize)
             .width('100%')
             .padding({ left: 16, right: 16, bottom: 10 })
         }
@@ -176,6 +182,6 @@ export struct AboutRouteScreen {
     .height('100%')
     .scrollBar(BarState.Off)
     .backgroundColor(this.bg())
-    .divider({ strokeWidth: 1, color: '#EFEBE6' })
+    .divider({ strokeWidth: 1, color: HosColors.separator })
   }
 }

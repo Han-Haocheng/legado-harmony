@@ -8,6 +8,7 @@ import { MainNavBackGate } from '../ui/main/MainNavBackGate';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainScreen } from '../ui/main/MainScreen';
 import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /**
  * 导航目的地的构造器（等价上游 MainActivity 里 NavDisplay 的 entryProvider 接线）。
@@ -59,7 +60,13 @@ struct Index {
   aboutToAppear(): void {
     // 书架布局/排序的持久化注册必须早于书架组件挂载（BookshelfRouteScreen 用 @StorageLink 取）
     PersistentStorage.persistProp('shelfLayout', 0);
-    PersistentStorage.persistProp('shelfSort', 0);
+    // 排序键用上游 bookSort 取值（0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间），
+    // 另加方向键（上游 bookshelfSortOrder：0 升序 / 1 降序）。
+    // 旧键 shelfSort（0 阅读时间 / 1 书名 / 2 添加时间 / 3 作者 / 4 手动）已删除：两个旧屏迁到新键后全仓零引用。
+    // 设备上已落盘的 <string key="shelfSort"> 不会被 PersistentStorage 自动清掉，但它没有读者，
+    // 只在清数据 / 卸载时消失，不影响任何行为。
+    PersistentStorage.persistProp('shelfSortCode', 0);
+    PersistentStorage.persistProp('shelfSortOrder', 1);
     MainNavigator.bind(this.pageStack);
     this.initServices();
   }
@@ -85,6 +92,9 @@ struct Index {
       await AppModule.init(host as common.UIAbilityContext);
       const config = await AppModule.settings.loadReadConfig();
       MainNavigator.publishReadTheme(config.theme);
+      // 字号倍数：EntryAbility.onCreate 里已发布过一次，这里再发布一次兜底
+      // （AppStorage 写入与 UI 首帧的先后顺序不保证；同值重复发布是幂等的）
+      MainNavigator.applyPersistedFontScale();
       this.booted = true;
     } catch (err) {
       Logger.error('initServices failed: ' + JSON.stringify(err));
@@ -103,14 +113,14 @@ struct Index {
             LoadingProgress()
               .width(40)
               .height(40)
-              .color('#C0633F')
+              .color(HosColors.emphasize)
             Text('正在初始化…')
               .fontSize(13)
-              .fontColor('#888888')
+              .fontColor(HosColors.textSecondary)
           } else {
             Text(this.bootError)
               .fontSize(15)
-              .fontColor('#B23A3A')
+              .fontColor(HosColors.warning)
               .textAlign(TextAlign.Center)
               .padding({ left: 32, right: 32 })
           }
@@ -118,13 +128,13 @@ struct Index {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F5F5F3')
+        .backgroundColor(HosColors.background)
       }
     }
     .hideTitleBar(true)
     .mode(NavigationMode.Stack)
     .navDestination(mainNavDestinationBuilder)
-    .backgroundColor('#F5F5F3')
+    .backgroundColor(HosColors.background)
     .width('100%')
     .height('100%')
   }

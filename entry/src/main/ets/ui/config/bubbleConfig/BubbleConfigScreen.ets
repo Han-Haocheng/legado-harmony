@@ -1,3 +1,4 @@
+import { HosFontScale } from '../../theme/HosTokens';
 import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SettingsTheme, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
@@ -20,6 +21,8 @@ import { ReadSettings } from '../../../help/config/settings/ReadSettings';
  */
 @Component
 export struct BubbleConfigScreen {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   /** 上游模板占位符里的美元符号：ArkTS 单引号串里直接写也能用，但拆出来避免和模板字符串混淆 */
   private static readonly DOLLAR: string = '$';
 
@@ -57,7 +60,7 @@ export struct BubbleConfigScreen {
     SettingsPage({ title: '段评气泡', onBack: () => { this.onBack(); } }) {
       Column() {
         Text('段评气泡把书源里的段评数字转成原生 SVG 气泡。点一下某个样式即可应用。')
-          .fontSize(12)
+          .fontSize(HosFontScale.px(12))
           .fontColor(SettingsTheme.subText())
           .width('100%')
           .textAlign(TextAlign.Start)
@@ -83,12 +86,12 @@ export struct BubbleConfigScreen {
 
       Column() {
         Text('还没有气泡样式')
-          .fontSize(14)
+          .fontSize(HosFontScale.px(14))
           .fontColor(SettingsTheme.subText())
           .width('100%')
           .textAlign(TextAlign.Start)
         Text('（气泡包管理器 BubblePackageManager 未移植，列表恒为空：内置包与导入包都不可见）')
-          .fontSize(12)
+          .fontSize(HosFontScale.px(12))
           .fontColor(SettingsTheme.subText())
           .width('100%')
           .textAlign(TextAlign.Start)
@@ -119,7 +122,7 @@ export struct BubbleConfigScreen {
         if (this.helpExpanded) {
           Column() {
             Text(this.helpBody())
-              .fontSize(12)
+              .fontSize(HosFontScale.px(12))
               .fontColor(SettingsTheme.subText())
               .width('100%')
               .textAlign(TextAlign.Start)

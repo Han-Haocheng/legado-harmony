@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText } from '../WidgetText';
+import { HosColors } from '../../theme/HosTokens';
 
 /**
  * 分组容器。上游：ui/widget/components/SplicedColumnGroup.kt（30 个页面引用）
@@ -44,7 +45,7 @@ export struct SplicedColumnGroup {
         this.items()
       }
       .width('100%')
-      .backgroundColor(this.showCard ? this.colors().surface : '#00000000')
+      .backgroundColor(this.showCard ? this.colors().surface : HosColors.transparent)
       .borderRadius(this.showCard ? WidgetMetrics.cardRadius : 0)
     }
     .width('100%')

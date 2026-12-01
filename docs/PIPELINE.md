@@ -3,7 +3,7 @@
 本文件定义鸿蒙端所有"从上游 Kotlin 翻译"任务的**强制流程**（视图侧与渲染核心都不是翻译任务，见「视图侧与渲染核心不走本流水线」）。
 任何任务书都必须引用本文件；验收时逐条核对，缺一项不通过。
 
-工具位置：**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0；入口 `~/.local/bin/apk2hap` 或在 `PATH` 上）。
+工具位置：**全局 CLI** `apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`；入口 `~/.local/bin/apk2hap` 或在 `PATH` 上）。
 仓内不再有工具副本，也没有 `tools/arkts-port` 兼容链接。
 
 ```bash
@@ -20,7 +20,7 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 | 4 | 转换评估 | `apk2hap assess-conversion --root <dir> --lang jvm --out /tmp/x --json` | 明确 automated/semi/manual 占比 |
 | 5 | 生成 golden | `apk2hap gen-golden --lang jvm --src <dir> --main Main.kt --out <dir>` | **双跑逐字节一致**，退出码 0 |
 | 6 | 语义翻译 | （agent 逐行翻译，同分支顺序、同正则字面量） | TS 与 Kotlin 结构一一对应 |
-| 7 | 保真度 | `apk2hap verify-fidelity --golden a.json --actual b.json` | **100%**，且不是 `NO_ITEMS` |
+| 7 | 保真度 | `apk2hap verify-fidelity --golden a.json --actual b.json` | **100%**，且 `totalItems > 0`（`NO_ITEMS` 默认 exit 1，见硬性规则 5） |
 | 8 | ArkTS 适配 | `apk2hap adapt-arkts --src <dir> --out <dir> [--ets]` + `lint-arkts.ts --ets <dir>` | residuals 0 |
 | 9 | 可达性 | `apk2hap reachability-probe --project <副本> --sdk ... --hvigor ...` | 0 ArkTS 错误，门禁 PASS |
 
@@ -49,6 +49,9 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 3. **`--main` 必须在 `--src` 里**，否则表现为"编译成功但运行找不到主类"。
 4. **`--logs` / `--out` 指到可写目录**（`.refs/logs`、`.refs/<case>/out`），工具目录只读会崩。
 5. **`verify-fidelity` 默认只比一个字段**；多字段产物要按字段分别跑，且必须确认 `totalItems > 0`。
+   **0 项可比 ≠ 全部一致**：`apk2hap` 0.2.1 起 `totalItems=0` 默认 fail-closed（`门禁: FAIL`、exit 1）；
+   `--allow-empty` 只是显式放行（exit 0，输出仍写「等价性未证明」、`verdict` 仍是 `NO_ITEMS`），**不得当作通过证据**。
+   实测命令与原始输出见 `docs/facts/apk2hap-021-upgrade.md`。
 6. **正则字面量照抄**。Java 与 JS 的 `\s`、`\u` 位数、`$` 语义都不同；照抄后若 golden 不过，说明确实需要显式展开（如 `\s` → `[ \t\n\u000B\f\r]`），而不是"改好"。
 7. **上游的 bug 就是规格**。例：`[\u20000-\u2A6DF]` 在 Java 里实际是 `0-\u2A6D`，必须照抄。
 8. **真机不可用时的替代验证**：把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 里重放同一份代码——这证明的是 ETS 语义等价，**不是** ArkTS 运行时等价。
@@ -57,8 +60,11 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 ## 已知工具限制（遇到别卡住）
 
 - `gen-golden` 无 `--classpath`：需要第三方 jar 时用 PATH shim 注入 `kotlinc`。
-- `reachability-probe` 无"只查单文件"入口：临时把文件放进工程副本跑，跑完删除。
-- `verify-fidelity` 对扁平数据返回 `NO_ITEMS/PASS`（假通过）：必须用 `[{scenario,pages:[{text}]}]` 形状或先包装。
+- `reachability-probe` **0.2.1 起有 `--files <a,b>`**：只把列出的 `.ets`（及其 import 闭包）拉进可达图，
+  路径找不到 exit 2 并给相近名，不必再临时挪副本。但它仍无「编译阶段真的跑了」的自证标记与内置阳性对照
+  （`grep -rlE 'arktsStageRan|positiveControl|failOpen' dist` → 0 文件），**阳性对照要调用方自己加**，见 `facts/apk2hap-021-upgrade.md`。
+- `verify-fidelity` 对扁平数据会把 `totalItems` 算成 0：0.2.0 及更早返回 `NO_ITEMS/PASS`（假通过），
+  **0.2.1 起返回 `NO_ITEMS/FAIL` + exit 1**（除非 `--allow-empty`）。必须用 `[{scenario,pages:[{text}]}]` 形状或先包装。
 - `assess-conversion` 默认 `package-complete` 会虚高可转写率：评估单入口时用严格闭包对照。
 - `adapt-arkts` 会覆盖目标目录：产物目录要独立，别指向手写平台文件。
 

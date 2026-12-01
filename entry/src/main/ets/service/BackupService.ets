@@ -294,9 +294,10 @@ export class BackupService {
   /**
    * 八类包内 JSON 的分派。字段级兜底在 RestoreDataParser，写库仍在调用方。
    *
-   * groupId 映射（有意偏离上游的兼容处理，勿删）：groups 保留备份里的 groupId
-   * （负 id 内置分组已被 parser 跳过，order 落到本地列 sort_order），调用方据此建立
-   * 「备份 groupId → 本地自增 id」映射后再写书，否则导入的书会全部落到「全部」分组。
+   * groupId（2026-12-01 起**不再映射**）：groups 保留备份里的 groupId（负 id 内置分组已被
+   * parser 跳过，order 落到本地列 sort_order）；BookGroupDaoImpl.insert 按上游 @Insert(REPLACE)
+   * 原样写主键（BookGroupDao.kt:48-49），所以调用方 ui/main/routes/BackupRouteScreen.ets
+   * 直接按备份行写书、书里的 group 位掩码原样保留（整值映射会把多组书 group=3 抹成 0）。
    *
    * 顺序依赖：bookMarking.json 排在 bookshelf.json 之后（RestorePlan 的顺序），所以解析
    * 划线时 data.books 已经是本包里的书架 —— 上游经典备份的划线没有 bookUrl，得靠书架反查

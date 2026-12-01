@@ -4,9 +4,20 @@
 set -euo pipefail
 
 HARMONY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO_ROOT="$(cd "$HARMONY_DIR/.." && pwd)"
+# 2026-11-29 起仓根即产品树根（不再是父仓的 harmony/ 子树）；
+# 在 git worktree 里"上一级"是 .dsh-ops/worktrees，取它会找不到 SDK —— 所以根就是脚本上一级。
+REPO_ROOT="$HARMONY_DIR"
 
-SDK_HOME="${OHOS_BASE_SDK_HOME:-$REPO_ROOT/.ohos-sdk/linux}"
+# SDK 解析顺序：显式环境变量 → 仓内 .ohos-sdk → 系统 /opt/deveco-sdk/openharmony-sdk
+if [ -n "${OHOS_BASE_SDK_HOME:-}" ]; then
+  SDK_HOME="$OHOS_BASE_SDK_HOME"
+elif [ -d "$REPO_ROOT/.ohos-sdk/linux/26.0.0/ets" ]; then
+  SDK_HOME="$REPO_ROOT/.ohos-sdk/linux"
+elif [ -d "/opt/deveco-sdk/openharmony-sdk/26.0.0/ets" ]; then
+  SDK_HOME="/opt/deveco-sdk/openharmony-sdk"
+else
+  SDK_HOME="$REPO_ROOT/.ohos-sdk/linux"
+fi
 HVIGOR_HOME="${HVIGOR_HOME:-$REPO_ROOT/.ohos-tools/node_modules}"
 BUILD_MODE="${1:-debug}"
 

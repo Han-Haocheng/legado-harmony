@@ -29,6 +29,12 @@ export class AppPattern {
   static readonly archiveFileRegex: RegExp = new RegExp(
     "^" + JAVA_DOT + "*\\.(zip|cbz|rar|7z)$", "i",
   );
+  /** 上游 AppPattern.useHtmlRegex = Regex("<usehtml>.*?</usehtml>", DOT_MATCHES_ALL) */
+  static readonly useHtmlRegex: RegExp = new RegExp("<usehtml>[\\s\\S]*?</usehtml>");
+  /** 上游 AppPattern.imgRegex = Regex("(.*)((?:data|https?):[\\s\\S]+)$")：从正文标题拆出段评图 */
+  static readonly imgRegex: RegExp = new RegExp("(.*)((?:data|https?):[\\s\\S]+)$");
+  /** 上游 AppPattern.LFRegex = "\\n".toRegex()（正文按换行切段时用） */
+  static readonly LFRegex: RegExp = new RegExp("\\n", "g");
 
   private constructor() {}
 }

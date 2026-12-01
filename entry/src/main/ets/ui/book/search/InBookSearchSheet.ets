@@ -12,6 +12,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { SearchHit } from '../../../service/BookSearchService';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /** 高亮切分后的一段文本 */
 class ResultSegment {
@@ -76,21 +77,21 @@ export struct InBookSearchSheet {
           .fontWeight(segment.matched ? FontWeight.Medium : FontWeight.Normal)
       }, (segment: ResultSegment, index: number) => index.toString() + segment.text)
     }
-    .fontSize(14)
+    .fontSize(HosType.body2)
     .maxLines(2)
     .textOverflow({ overflow: TextOverflow.Ellipsis })
     .width('100%')
   }
 
   build() {
-    Column({ space: 10 }) {
-      Row({ space: 8 }) {
+    Column({ space: HosSpacing.md }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ text: this.keyword, placeholder: '搜索本书内容' })
           .layoutWeight(1)
-          .height(40)
-          .fontSize(14)
+          .constraintSize({ minHeight: 40 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().surface)
-          .borderRadius(20)
+          .borderRadius(HosRadius.button)
           .padding({ left: 14, right: 14 })
           .onChange((value: string) => {
             this.onKeywordChange(value);
@@ -99,11 +100,11 @@ export struct InBookSearchSheet {
             this.onSearch();
           })
         Button(this.searching ? '搜索中' : '搜索')
-          .height(40)
-          .fontSize(14)
+          .constraintSize({ minHeight: 40 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().accent)
-          .fontColor('#FFFFFF')
-          .borderRadius(20)
+          .fontColor(HosColors.onEmphasize)
+          .borderRadius(HosRadius.button)
           .enabled(!this.searching && this.keyword.length > 0)
           .onClick(() => {
             this.onSearch();
@@ -113,26 +114,26 @@ export struct InBookSearchSheet {
       .alignItems(VerticalAlign.Center)
 
       if (this.searching) {
-        Row({ space: 8 }) {
+        Row({ space: HosSpacing.sm }) {
           LoadingProgress()
             .width(18)
             .height(18)
             .color(this.colors().accent)
           Text('正在搜索…')
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
       } else if (this.errorMessage.length > 0) {
         Text(this.errorMessage)
-          .fontSize(12)
-          .fontColor('#D33A3A')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.warning)
           .width('100%')
       } else if (this.hits.length > 0) {
         Text('找到 ' + this.hits.length.toString() + ' 条'
           + (this.hitLimitReached ? '（已达上限，可缩小关键词）' : ''))
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().subText)
           .width('100%')
       }
@@ -140,9 +141,9 @@ export struct InBookSearchSheet {
       List({ space: 0 }) {
         ForEach(this.hits, (hit: SearchHit, index: number) => {
           ListItem() {
-            Column({ space: 4 }) {
+            Column({ space: HosSpacing.xs }) {
               Text(hit.chapterTitle)
-                .fontSize(13)
+                .fontSize(HosType.body2)
                 .fontColor(this.colors().accent)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -163,12 +164,12 @@ export struct InBookSearchSheet {
         if (this.hits.length === 0 && !this.searching && this.committedKeyword.length > 0
           && this.errorMessage.length === 0) {
           ListItem() {
-            Column({ space: 6 }) {
+            Column({ space: HosSpacing.sm }) {
               Text('没有找到「' + this.committedKeyword + '」')
-                .fontSize(14)
+                .fontSize(HosType.body2)
                 .fontColor(this.colors().text)
               Text('换个关键词，或确认该书正文已下载/可解析')
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.colors().subText)
             }
             .width('100%')

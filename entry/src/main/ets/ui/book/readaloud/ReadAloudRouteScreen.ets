@@ -31,6 +31,7 @@ import { RegexCastRuleDao } from '../../../data/dao/RegexCastRuleDao';
 import { VoiceEffectDao } from '../../../data/dao/VoiceEffectDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { CloudTtsEngineDao } from '../../../data/dao/CloudTtsEngineDao';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /** 底部面板：0 无 / 1 音色 / 2 定时。 */
 const SHEET_NONE: number = 0;
@@ -174,7 +175,7 @@ export struct ReadAloudRouteScreen {
     Column() {
       this.topBar()
       Scroll() {
-        Column({ space: 12 }) {
+        Column({ space: HosSpacing.md }) {
           this.capabilityBanner()
           if (!this.s.depsReady) {
             this.depsBanner()
@@ -211,8 +212,8 @@ export struct ReadAloudRouteScreen {
   topBar() {
     Row() {
       Button('返回')
-        .fontSize(14)
-        .height(36)
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
         .backgroundColor(this.colors().surface)
         .fontColor(this.colors().text)
         .onClick(() => {
@@ -220,12 +221,12 @@ export struct ReadAloudRouteScreen {
         })
       Column() {
         Text('朗读')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
         if (this.s.bookTitle.length > 0) {
           Text(this.s.bookTitle)
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -234,7 +235,7 @@ export struct ReadAloudRouteScreen {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
       Text(this.s.statusLabel)
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
         .width(56)
         .textAlign(TextAlign.End)
@@ -246,47 +247,47 @@ export struct ReadAloudRouteScreen {
   @Builder
   capabilityBanner() {
     if (this.s.engineType === 'system' && !this.s.systemTtsAvailable) {
-      Column({ space: 4 }) {
+      Column({ space: HosSpacing.xs }) {
         Text('系统语音合成在本设备不可用')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#8A4B00')
+          .fontColor(HosColors.alert)
           .width('100%')
         Text(this.s.systemTtsReason.length > 0 ? this.s.systemTtsReason
           : '当前构建 SDK 不提供语音合成 API')
-          .fontSize(11)
-          .fontColor('#8A4B00')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.alert)
           .width('100%')
         Text('可用路径：选择 HTTP TTS 源与音色后，朗读走源合成 + 本地播放。')
-          .fontSize(11)
-          .fontColor('#8A4B00')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.alert)
           .width('100%')
       }
       .width('100%')
       .padding(12)
-      .backgroundColor('#FFF4E5')
-      .borderRadius(10)
+      .backgroundColor(HosColors.surfaceContainerLow)
+      .borderRadius(HosRadius.grid)
       .alignItems(HorizontalAlign.Start)
     }
   }
 
   @Builder
   depsBanner() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('数据层未接线')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
       Text('音色/角色需要 ReadAloudDeps.configure(voiceDao, castDao, httpSourceStore, chapterLoader, context)。')
-        .fontSize(11)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .width('100%')
     }
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(10)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -294,13 +295,13 @@ export struct ReadAloudRouteScreen {
   cardHeader(title: string, action: string) {
     Row() {
       Text(title)
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .layoutWeight(1)
       if (action.length > 0) {
         Text(action)
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().accent)
       }
     }
@@ -309,12 +310,12 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   playerCard() {
-    Column({ space: 8 }) {
+    Column({ space: HosSpacing.sm }) {
       this.cardHeader(this.s.chapterIndex >= 0
         ? ('第 ' + (this.s.chapterIndex + 1).toString() + ' 章') : '未开始', this.engineBadge());
       if (this.s.chapterTitle.length > 0) {
         Text(this.s.chapterTitle)
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().text)
           .width('100%')
           .maxLines(1)
@@ -322,7 +323,7 @@ export struct ReadAloudRouteScreen {
       }
       if (this.s.currentText.length > 0) {
         Text(this.s.currentText)
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().subText)
           .width('100%')
           .maxLines(2)
@@ -332,7 +333,7 @@ export struct ReadAloudRouteScreen {
         .width('100%')
         .height(4)
         .color(this.colors().accent)
-      Row({ space: 6 }) {
+      Row({ space: HosSpacing.sm }) {
         this.controlButton('上一章', () => {
           this.send(ReadAloudIntentKind.PrevChapter);
         })
@@ -340,11 +341,11 @@ export struct ReadAloudRouteScreen {
           this.send(ReadAloudIntentKind.PrevParagraph);
         })
         Button(this.s.status === ReadAloudSessionStatusKind.Playing ? '暂停' : '播放')
-          .fontSize(14)
-          .height(38)
+          .fontSize(HosType.body2)
+          .constraintSize({ minHeight: 38 })
           .layoutWeight(1)
           .backgroundColor(this.colors().accent)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .enabled(this.s.foregroundAvailable)
           .onClick(() => {
             this.send(ReadAloudIntentKind.TogglePlay);
@@ -359,7 +360,7 @@ export struct ReadAloudRouteScreen {
       .width('100%')
       if (!this.s.foregroundAvailable) {
         Text('系统 TTS 不可用：请先选择 HTTP TTS 源与音色')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       }
@@ -367,16 +368,16 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   controlButton(label: string, action: () => void) {
     Button(label)
-      .fontSize(12)
-      .height(38)
-      .backgroundColor('#00000000')
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 38 })
+      .backgroundColor(HosColors.transparent)
       .fontColor(this.colors().text)
       .onClick(() => {
         action();
@@ -385,7 +386,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   rateCard() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       this.cardHeader('语速', this.s.followSystemRate ? '跟随系统' : this.renderRate());
       Row() {
         Slider({ value: this.s.speechRate, min: 0, max: 80, step: 1, style: SliderStyle.OutSet })
@@ -398,7 +399,7 @@ export struct ReadAloudRouteScreen {
             }
           })
         Text(this.renderRate())
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .width(56)
           .textAlign(TextAlign.End)
@@ -406,7 +407,7 @@ export struct ReadAloudRouteScreen {
       .width('100%')
       Row() {
         Text('跟随系统语速')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.s.followSystemRate })
@@ -419,29 +420,29 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   timerCard() {
     Row() {
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text('定时')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
         Text(this.s.timerMinutes > 0
           ? (this.s.timerMinutes.toString() + ' 分钟后停')
           : (this.s.timerChapters > 0
             ? ('再读 ' + this.s.timerChapters.toString() + ' 章后停') : '未设置'))
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       Text('设置')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().accent)
         .onClick(() => {
           this.activeSheet = SHEET_TIMER;
@@ -450,25 +451,25 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
   }
 
   @Builder
   voiceCard() {
     Row() {
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text('音色')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
         Text(this.selectedVoiceName())
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       Text(this.s.voices.length > 0 ? '选择' : '无可用音色')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.s.voices.length > 0 ? this.colors().accent : this.colors().subText)
         .onClick(() => {
           if (this.s.voices.length > 0) {
@@ -481,33 +482,33 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
   }
 
   @Builder
   castCard() {
-    Column({ space: 6 }) {
+    Column({ space: HosSpacing.sm }) {
       this.cardHeader('角色绑定', this.s.casts.length.toString() + ' 个角色');
       if (this.s.casts.length === 0) {
         Text('这本书还没有角色记录。上游由多角色识别或手动分配产生；本端多角色识别未移植。')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
         ForEach(this.s.casts, (item: ReadAloudCastItem) => {
-          Row({ space: 8 }) {
-            Column({ space: 2 }) {
+          Row({ space: HosSpacing.sm }) {
+            Column({ space: HosSpacing.xs }) {
               Text(item.name.length > 0 ? item.name : item.id)
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.colors().text)
               Text('音色：' + this.voiceNameOf(item.voiceId))
-                .fontSize(10)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().subText)
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Start)
             Text('绑定当前音色')
-              .fontSize(11)
+              .fontSize(HosType.caption)
               .fontColor(this.colors().accent)
               .onClick(() => {
                 this.send(ReadAloudIntentKind.BindCastVoice, 0, item.id, false, 0,
@@ -521,7 +522,7 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -592,7 +593,7 @@ export struct ReadAloudRouteScreen {
   @Builder
   entryGroup(title: string) {
     Text(title)
-      .fontSize(12)
+      .fontSize(HosType.body3)
       .fontWeight(FontWeight.Medium)
       .fontColor(this.colors().subText)
       .width('100%')
@@ -601,33 +602,33 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   entryRow(title: string, subtitle: string, enabled: boolean, reason: string, action: () => void) {
-    Column({ space: 2 }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text(title)
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(enabled ? this.colors().text : this.colors().subText)
           Text(subtitle)
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
         Text(enabled ? '›' : '不可用')
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(enabled ? this.colors().accent : this.colors().subText)
       }
       .width('100%')
       if (!enabled && reason.length > 0) {
         Text(reason)
-          .fontSize(10)
-          .fontColor('#8A4B00')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.alert)
           .width('100%')
       }
     }
     .width('100%')
     .padding({ top: 10, bottom: 10 })
-    .border({ width: { bottom: 0.5 }, color: '#22000000' })
+    .border({ width: { bottom: 0.5 }, color: HosColors.separator })
     .alignItems(HorizontalAlign.Start)
     .onClick(() => {
       if (enabled) {
@@ -638,9 +639,9 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   entriesCard() {
-    Column({ space: 2 }) {
+    Column({ space: HosSpacing.xs }) {
       Text('更多设置')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
@@ -676,13 +677,13 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   downloadCard() {
-    Column({ space: 6 }) {
+    Column({ space: HosSpacing.sm }) {
       this.cardHeader('听书音频下载', this.s.download.running ? '进行中' : '空闲');
       if (this.s.download.chapterTotal > 0) {
         Text('章节 ' + this.s.download.chapterDone.toString() + '/' +
@@ -690,7 +691,7 @@ export struct ReadAloudRouteScreen {
           this.s.download.sentenceDone.toString() + '/' +
           this.s.download.sentenceTotal.toString()
           + (this.s.download.failed > 0 ? ('  失败 ' + this.s.download.failed.toString()) : ''))
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
         Progress({ value: this.s.download.sentenceFraction * 100, total: 100,
@@ -699,20 +700,20 @@ export struct ReadAloudRouteScreen {
           .height(4)
           .color(this.colors().accent)
       }
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         Button('下载本章')
-          .fontSize(12)
-          .height(34)
+          .fontSize(HosType.body3)
+          .constraintSize({ minHeight: 34 })
           .backgroundColor(this.colors().accent)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .enabled(!this.s.download.running && this.s.engineType === 'http')
           .onClick(() => {
             this.send(ReadAloudIntentKind.StartDownload);
           })
         Button('取消')
-          .fontSize(12)
-          .height(34)
-          .backgroundColor('#00000000')
+          .fontSize(HosType.body3)
+          .constraintSize({ minHeight: 34 })
+          .backgroundColor(HosColors.transparent)
           .fontColor(this.colors().text)
           .enabled(this.s.download.running)
           .onClick(() => {
@@ -722,14 +723,14 @@ export struct ReadAloudRouteScreen {
       }
       .width('100%')
       Text('下载区的音频在朗读时优先于联网合成；删除按章精确删除。')
-        .fontSize(10)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .width('100%')
     }
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -744,31 +745,31 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   voiceSheet() {
-    Column({ space: 8 }) {
+    Column({ space: HosSpacing.sm }) {
       Text('选择音色')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
         .padding({ left: 16, right: 16 })
-      List({ space: 2 }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.s.voices, (item: ReadAloudVoiceItem) => {
           ListItem() {
-            Row({ space: 8 }) {
-              Column({ space: 2 }) {
+            Row({ space: HosSpacing.sm }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.displayName)
-                  .fontSize(14)
+                  .fontSize(HosType.body2)
                   .fontColor(item.available && !item.excluded
                     ? this.colors().text : this.colors().subText);
                 Text(this.voiceSubtitle(item))
-                  .fontSize(10)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().subText)
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
               if (item.id === this.s.selectedVoiceId) {
                 Text('已选')
-                  .fontSize(11)
+                  .fontSize(HosType.caption)
                   .fontColor(this.colors().accent)
               }
             }
@@ -785,7 +786,7 @@ export struct ReadAloudRouteScreen {
       .width('100%')
       if (this.hasSystemVoice()) {
         Text('系统音色在本 SDK 不可用（没有系统语音合成 API），只能作为记录存在。')
-          .fontSize(10)
+          .fontSize(HosType.caption)
           .fontColor(this.colors().subText)
           .width('100%')
           .padding({ left: 16, right: 16, bottom: 12 })
@@ -799,20 +800,20 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   timerSheet() {
-    Column({ space: 10 }) {
+    Column({ space: HosSpacing.md }) {
       Text('定时停止')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
         .padding({ left: 16, right: 16 })
       Row() {
         Text('分钟')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Text(this.s.timerMinutes.toString() + ' 分钟')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().accent)
       }
       .width('100%')
@@ -828,11 +829,11 @@ export struct ReadAloudRouteScreen {
         })
       Row() {
         Text('章节')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().text)
           .layoutWeight(1)
         Text(this.s.timerChapters > 0 ? ('再读 ' + this.s.timerChapters.toString() + ' 章') : '未设置')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().accent)
       }
       .width('100%')
@@ -846,11 +847,11 @@ export struct ReadAloudRouteScreen {
             this.send(ReadAloudIntentKind.SetTimerChapters, value);
           }
         })
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         Button('关闭定时')
-          .fontSize(12)
-          .height(34)
-          .backgroundColor('#00000000')
+          .fontSize(HosType.body3)
+          .constraintSize({ minHeight: 34 })
+          .backgroundColor(HosColors.transparent)
           .fontColor(this.colors().text)
           .onClick(() => {
             this.send(ReadAloudIntentKind.SetTimerMinutes, 0);
@@ -859,10 +860,10 @@ export struct ReadAloudRouteScreen {
           })
         Blank();
         Button('完成')
-          .fontSize(12)
-          .height(34)
+          .fontSize(HosType.body3)
+          .constraintSize({ minHeight: 34 })
           .backgroundColor(this.colors().accent)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             this.activeSheet = SHEET_NONE;
           })

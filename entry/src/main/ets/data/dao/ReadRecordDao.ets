@@ -1,6 +1,7 @@
 import { ReadRecord } from '../entities/ReadRecord';
 import { ReadRecordDetail } from '../entities/ReadRecordDetail';
 import { ReadRecordSession } from '../entities/ReadRecordSession';
+import { HomeRecentBookRow } from '../entities/readRecord/HomeRecentBookRow';
 
 /**
  * 阅读记录 DAO 契约（上游 `data/dao/ReadRecordDao.kt`，392 行）。
@@ -131,6 +132,20 @@ export interface ReadRecordDao {
 
   /** 上游 getAllSessions()（跨设备，Flow → Promise） */
   getAllSessions(): Promise<ReadRecordSession[]>;
+
+  // ---------------- 首页看板（HomeDashboardRepository 依赖，上游 ReadRecordDao.kt L27-78） ----------------
+
+  /** 上游 @Query("SELECT sum(readTime) FROM readRecord") fun getTotalReadTime(): Flow<Long?> */
+  getTotalReadTime(): Promise<number | null>;
+
+  /** 上游 @Query("SELECT COUNT(*) FROM (SELECT 1 FROM readRecord GROUP BY bookName, bookAuthor)") observeTotalReadBookCount(): Flow<Int> */
+  observeTotalReadBookCount(): Promise<number>;
+
+  /** 上游 @Query("SELECT SUM(readTime) FROM readRecordDetail WHERE date = :date") observeReadTimeByDate(date): Flow<Long?> */
+  observeReadTimeByDate(date: string): Promise<number | null>;
+
+  /** 上游 observeRecentHomeBooks(limit): Flow<List<HomeRecentBookRow>>（readRecord × books 联查，SQL 见 ReadRecordDaoImpl） */
+  observeRecentHomeBooks(limit: number): Promise<HomeRecentBookRow[]>;
 }
 
 /**

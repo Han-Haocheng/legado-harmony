@@ -397,8 +397,29 @@ export class AiGenerationParams {
     this.reasoningLevel = reasoningLevel;
   }
 
-  /** 上游 TranslationConstants.DEFAULT_TEMPERATURE = 0.8f */
-  static readonly DEFAULT_TEMPERATURE: number = 0.8;
+  /**
+   * 上游 `preset.params.copy(reasoningLevel = level)` 的等价物：本端实体没有 data class 的 copy，
+   * 用「返回新实例」的方法补上**同一语义**（不是原地改）。其余字段逐项带过去，null 也保留。
+   */
+  withReasoningLevel(level: string): AiGenerationParams {
+    return new AiGenerationParams(this.temperature, this.maxOutputTokens, this.topP, level);
+  }
+
+  /**
+   * 上游 `copy(temperature = ...)` 的等价物：返回新实例，不原地改。
+   * null 表示「沿用模型默认」，与上游可空字段语义一致。
+   */
+  withTemperature(temperature: number | null): AiGenerationParams {
+    return new AiGenerationParams(temperature, this.maxOutputTokens, this.topP, this.reasoningLevel);
+  }
+
+  /** 上游 `copy(maxOutputTokens = ...)` 的等价物：返回新实例，不原地改。 */
+  withMaxOutputTokens(maxOutputTokens: number | null): AiGenerationParams {
+    return new AiGenerationParams(this.temperature, maxOutputTokens, this.topP, this.reasoningLevel);
+  }
+
+  /** 上游 TranslationConstants.DEFAULT_TEMPERATURE = 0.7f（domain/model/TranslationConstants.kt:10） */
+  static readonly DEFAULT_TEMPERATURE: number = 0.7;
 
   /** 上游 mergeWithFallback(modelParams, modelMaxOutputTokens, taskType) */
   mergeWithFallback(modelParams: AiGenerationParams | null, modelMaxOutputTokens: number = 0,

@@ -11,6 +11,7 @@
  */
 import { MangaSettings } from '../../../help/config/settings/MangaSettings';
 import { MangaDoublePageMode, MangaPageScaleType, MangaScrollMode, MangaWidePageMode, MangaZoomStartPosition } from './config/MangaReaderConfig';
+import { MangaFooterConfig } from '../../../data/model/MangaFooterConfig';
 
 /** 页加载状态（上游 MangaPageLoadState） */
 export class MangaPageLoadState {
@@ -102,7 +103,7 @@ export class MangaReaderSettings {
   filterLight: number = 0;
   autoReadSpeed: number = 3;
   volumeKeyPage: boolean = false;
-  /** 页脚开关：上游存在 footerConfig JSON 里，本端未接该 JSON 的读写，只在会话内生效（PORTING.md 已登记） */
+  /** 页脚开关：上游存在 footerConfig JSON 里（MangaFooterConfig）；本端已接线，读写见 MangaReaderSettings.from 与 MangaReaderModel.persistFooterBool */
   hideFooter: boolean = false;
   hideChapterName: boolean = false;
   hidePageNumber: boolean = false;
@@ -133,6 +134,12 @@ export class MangaReaderSettings {
     s.eInkThreshold = settings.eInkThreshold;
     s.autoReadSpeed = settings.autoPageSpeed;
     s.volumeKeyPage = settings.volumeKeyPage;
+    // 页脚：上游 readSettings 里 GSON.fromJsonObject<MangaFooterConfig>(settings.footerConfig)（MangaReaderViewModel.kt:1429）
+    const footer: MangaFooterConfig = MangaFooterConfig.fromJson(settings.footerConfig);
+    s.hideFooter = footer.hideFooter;
+    s.hideChapterName = footer.hideChapterName;
+    s.hidePageNumber = footer.hidePageNumber;
+    s.hideProgress = footer.hideProgressRatio;
     return s;
   }
 }

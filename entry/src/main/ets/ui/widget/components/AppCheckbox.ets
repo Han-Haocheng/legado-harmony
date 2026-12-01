@@ -2,6 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText } from '../WidgetText';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 复选框族。上游：ui/widget/components/checkBox/
@@ -35,24 +36,24 @@ export struct AppCheckbox {
       Row()
         .width(20)
         .height(20)
-        .borderRadius(4)
-        .backgroundColor(this.checked || this.indeterminate ? this.colors().accent : '#00000000')
+        .borderRadius(HosRadius.grid)
+        .backgroundColor(this.checked || this.indeterminate ? this.colors().accent : HosColors.transparent)
         .border({
           width: this.checked || this.indeterminate ? 0 : 1.5,
           color: this.isEnabled ? this.colors().subText : this.colors().outline
         })
       if (this.indeterminate && !this.checked) {
         Text(AppIcons.REMOVE)
-          .fontSize(14)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.onEmphasize)
       } else if (this.checked) {
         Text(AppIcons.CHECK)
-          .fontSize(14)
-          .fontColor('#FFFFFF')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.onEmphasize)
       }
     }
     .width(36)
-    .height(36)
+    .constraintSize({ minHeight: 36 })
     .accessibilityText(this.indeterminate ? '部分选中' : (this.checked ? '已选中' : '未选中'))
     .onClick(() => {
       if (this.isEnabled) {
@@ -77,7 +78,7 @@ export struct AppCheckboxItem {
   }
 
   build() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       AppCheckbox({
         checked: this.checked,
         isEnabled: this.isEnabled,
@@ -85,7 +86,7 @@ export struct AppCheckboxItem {
           this.onCheckedChange(value);
         }
       })
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -108,7 +109,7 @@ export struct AppCheckboxItem {
     }
     .width('100%')
     .padding({ left: 8, right: 12, top: 8, bottom: 8 })
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
     .backgroundColor(this.checked ? this.colors().surfaceLow : this.colors().surface)
     .alignItems(VerticalAlign.Center)
     .accessibilityText(this.title + (this.checked ? '，已选中' : ''))

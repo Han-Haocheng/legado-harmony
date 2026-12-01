@@ -182,6 +182,11 @@ ConfirmDismissButtonsRow / ToggleChip / SmallOutlinedButton）按 Lead 决定**�
 - **材质**：玻璃（GlassCard / GlassTopAppBar / liquid glass / haze 模糊）全部退化为纯色 + 圆角；
   上游 AppScaffold 的三引擎（Material/Miuix/Mochi）与背景图采样未移植。
 - **图标**：上游是 ImageVector 常量表；本端沿用工程既有约定用字符代替（AppIcons 注释里写了替换方式）。
+- **底部导航图标（AppBottomBar）**：**本 SDK（26.0.0）没有 rss / feed 图标** —— `sysResource.js` symbol 段
+  3382–7410 行内 grep `rss` / `feed` 均命中 0，「订阅」页签改用 `sys.symbol.dot_radiowaves_left_and_right`
+  代替上游的 `RssFeed`；`bookshelf` 与它都没有 `_fill` 实心变体（只有 `bookshelf_badge_*_fill`），
+  这两个页签的选中态只靠主题色（`HosColors.emphasize`）区分，其余三个用 `house_fill` / `discover_fill` /
+  `person_fill` 实心变体。
 - **动效**：SeriesIconButton / Animated* 按钮的按下动效、AppModalBottomSheet 的拖拽与高度动画、
   AppAlertDialog 的进出场动画，本轮都用静态实现。
 - **AppTextField**：上游 TextFieldState 版与 outputTransformation/lineLimits 等高级参数未移植。

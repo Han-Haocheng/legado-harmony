@@ -1,7 +1,8 @@
 # 书架重建盘点（ui/main/bookshelf）
 
 上游：`app/src/main/java/io/legado/app/ui/main/bookshelf/`，**12 个文件 7,635 行**。
-本端现状：`BookshelfRouteScreen.ets` 413 行（只是包裹 `view/BookshelfView.ets` 的宿主壳），
+本端现状：`BookshelfScreen.ets` + `BookshelfViewModel.ets` + `BookshelfContract.ets`（P1 重建已上线），
+旧宿主 `BookshelfRouteScreen.ets`/`BookshelfManagePanel.ets`/`view/BookshelfView.ets` 已于 2026-12-01 删除；
 另有 `ui/book/manage/`（书架管理，另一波次）871 行。基线提交 cac41d19d。
 
 ## 1. 上游文件构成与归属
@@ -88,3 +89,167 @@
   重建的书架页只保留「入口」，不重复实现管理功能。
 - **不移植（本轮）**：封面预取（P3，等 ArkUI 图片缓存方案）、AI 自动分组（AI 波次）、
   私密书籍解锁（PrivateAccessGateway 未移植，先按非私密渲染并在文件头标注）。
+
+## 6. 前端面骨架对齐（2026-12-01 重做，口径 docs/ui-spec-bookshelf.md A 部分 + docs/ui-hds-guidelines.md §9）
+
+现网书架从 `view/BookshelfView.ets`（手绘 Column+Row 标题栏与圆角 chip）切到 `ui/main/bookshelf/BookshelfScreen.ets`。
+开发期开关 `MainScreen.USE_NEW_BOOKSHELF` 已于 2026-12-01 与新屏一起收口，旧宿主 `BookshelfRouteScreen.ets`、
+`BookshelfManagePanel.ets` 与 `view/BookshelfView.ets` 同批删除（可达图证据见 `scripts/deadcode-reachability.mjs`）。
+
+### 6.1 骨架（按规格 A1 的三段式）
+
+| 区块 | 上游 | 本端实现 |
+|---|---|---|
+| 顶栏标题 | `TopAppBar` 标题（分组名 / 书架）+ 编辑态副标题 | `Navigation.title(CustomBuilder)`：常态 = 当前分组名（0 → 「书架」）；编辑态 = 左侧 ✕ + 「书架」+「已选X本 · 共Y本」 |
+| 顶栏动作 | 搜索 + ⋮（2 个）；编辑态 6 个批量图标 | `Navigation.menus(CustomBuilder)`：常态 2 个 `Button`+ `SymbolGlyph`（`magnifyingglass` / `more`）；编辑态整组图标（`checkmark_square` / `arrow_left_arrow_right` / `arrow_down_to_line` / `folder_badge_plus` / `lock`（仅 privateEnabled）/ `trash`） |
+| 顶栏下沿 | 搜索框（上）+ 分组条（下） | 内容区首两行：`Search`（仅内联筛选态）+ `AppTabRow` |
+| 分组条 | `AppTabRow.kt`（左对齐纯文字、可横滑、无数量） | `AppTabRow`（同源组件）——**不带数量**；标签整块用 `Button` 承载以进 tab 序 |
+| 分页 | `HorizontalPager` | `Swiper`（`loop(false)` / `indicator(false)`），左右滑切分组 |
+| 书籍区 | `LazyVerticalGrid` | `Refresh` + `Grid/GridItem` + `LazyForEach`（key = bookUrl，按宽度断点切列数） |
+| 列表态 | `LazyColumn` | `List/ListItem + LazyForEach` |
+| 编辑态浮层 | 顶部居中摘要卡（已选N本 · 共M本 + 分组名胶囊） | `Stack(alignContent: Top)` 叠在分页之上：✕ + 计数 + 分组名胶囊（点开分组菜单） |
+| 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 移到分组） |
+| 空态 | 两种文案（书架空 / 搜索无结果） | `EmptyMessage`：书架空 =「书架还空着，先去搜索书籍或从发现里添加吧！」；搜索无结果 =「没有书籍，尝试全局搜索」+ 按钮 |
+
+### 6.2 操作习惯核对（ui-baseline §5 + 规格 A8）
+
+- [x] 点击书卡 → **进阅读器**（`onOpenBook(bookUrl, bookType)`；宿主按类型分派 阅读页 / 漫画页 / 朗读页）
+- [x] 长按书卡 → **书籍详情**（`onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
+- [x] 搜索图标：点击 = 全局搜索页；长按 = 展开/收起内联筛选条
+- [x] 内联搜索框回车 = 全局搜索
+- [x] ⋮ 菜单 → 「选择模式」进编辑模式（13 项，含导入本地书籍）
+- [x] 编辑态：左 ✕ 退出；顶栏批量操作（全选/反选/下载/移入分组/删除；私密按上游门控）
+- [x] 返回 → 交给 `Navigation` 栈（本页是一级目的地，`hideBackButton(true)`）
+- [x] 空态 → 文案 + 下一步动作（全局搜索）
+- [x] 加载/失败态 → 读取失败 / 导入失败 toast
+- [x] 触控热区 → 顶栏图标 40×40vp（HDS §2.3 下限），整卡 `Button` 承载
+- [x] 下拉刷新 → `Refresh`（重读本地书架；**未接上游「更新目录」网络刷新**）
+- [x] 外部刷新信号 → `@StorageProp('shelfRefreshTick') @Watch`（`MainNavigator.requestShelfRefresh`）
+
+### 6.3 尺寸口径
+
+| 项 | 值 | 出处 |
+|---|---|---|
+| 网格行/列间距 | 8 / 8 | 上游 `BookshelfScreen.kt:1789-1790`（用户任务书第 7 条） |
+| 内容区左右留白 | 8 | 上游 `BookshelfScreen.kt:1785` |
+| 封面比例 | 5:7 | 上游 `BookItem.kt:286` |
+| 封面内边距 / 圆角 | 4 / 4 | 上游 `BookItem.kt:284` / `:288` |
+| 书名 | 封面下方、居中、2 行 | 上游 `BookItem.kt:139-150` |
+| 顶栏图标 / 热区 | 24 / 40 | `ui-hds-guidelines.md` §2.4 / §2.3（SDK sysResource.js 实测） |
+
+> 与 `ui-hds-guidelines.md` §9 的**已知冲突**：该文档建议页面边距 20vp、卡片间距 12vp；本页按用户任务书第 7 条取上游的 8/8/8。
+> 冲突已上报 Lead 裁决，未擅自改动。
+
+### 6.4 分组过滤规则（`data/repository/BookshelfQuery.ets`）
+
+| 情形 | groupId 入参 | 判据 | 结果 |
+|---|---|---|---|
+| 全部 | `GROUP_ALL = 0` | `groupId === 0` → 恒真 | 不过滤，返回所有书（含未分组） |
+| 具体分组 | 分组的位掩码值 | `(book.groupId & gid) !== 0` | 命中该分组的书（一本书可属多组） |
+| 未分组 | 无独立入口 | `book.groupId === 0` 且按具体分组过滤时 `0 & gid === 0` | 只在「全部」出现 |
+
+### 6.5 已知坑：书架恒显示空态（2026-12-01 修）
+
+- 现象：设备上 `books` 表有行、同进程其它读取路径正常，书架页始终空态；切分组 / 下拉刷新 / 切 tab 都不变。
+- 真因（**不是**分组位掩码）：页面首帧在 `load()` 的 `await` 之前渲染（必然空），之后 ViewModel 原地改
+  自己那份 `BookshelfUiState`，页面执行 `this.state = this.viewModel.state` 赋的是**同一引用**，
+  `@State` 先做 `===` 比较判定未变化 → 不重渲染；同时 `sources` 是普通字段，赋值也不产生通知。
+- 修法：`sources` 提升为 `@State`（每次重建赋新 Map）；`onChanged` 里用 `snapshotState()` 换**新实例**。
+- 新增 `BookshelfUiState` 字段时必须同步加进 `snapshotState()`，否则该字段对应的界面会停在初值。
+
+### 6.6 自检数字（2026-12-01，m1int 工作树，本批改动后）
+
+```
+grep -cE '^\s+(List|Grid|Search|Tabs|SegmentButton|SymbolGlyph|Refresh)\b' ui/main/bookshelf/BookshelfScreen.ets  # 12
+grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/BookshelfScreen.ets  # 0
+grep -cE '^\s+(List|Grid|Search|Tabs|SegmentButton|SymbolGlyph|Refresh)\b' ui/main/bookshelf/BookItem.ets      # 0（条目本身只摆 Image/Text/Stack）
+grep -cE '^\s{12,}(Row|Column)\('                          ui/main/bookshelf/BookItem.ets      # 2（列表项 Row→Column→Text，见下）
+grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/BookshelfScreen.ets  # 0
+grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/BookItem.ets      # 0
+```
+
+- `BookItem.ets` 的 2 处深嵌套是列表项的 `Row → Column → Text`，属"系统没有对应组件"的普通排版，
+  按 ui-baseline §2 允许（偶发 1–2 处，需注明原因）。
+
+### 6.7 未完成（本批不做）
+
+- 下拉刷新只重读本地库，未接上游 `RefreshBooks`（更新目录/更新书籍）。
+- 封面预取、**AI 自动分组**、私密解锁仍未移植（私密图标按上游门控，`privateEnabled` 恒 false → 不显示）。
+  AI 自动分组本轮裁定**不接**：端上连 AI 配置面都没有（`ConfigHost.ets:110` 落占位、`ConfigNav.ets:86` implemented=false、
+  `AiChatPorts.ets:44 AiProfilePort` 只有接口、`AiProfileRepository` 无构造点），`resolvePreset()` 必然空 → 接上去是「点了必失败」的入口。
+  **离线替代（标签分组规则）已落地**，见 §6.9。
+- 编辑态「下载」入口在，但 `DOWNLOAD_BOOKS` 意图未在 ViewModel 承接（点了是「该功能尚未移植」toast）。
+- 网格书卡的「未读角标 / 更新圆点 / 左下类型标签」（上游 `BookItem.kt:806-808`）未做。
+- 分组样式 3 档（标签 / 隐藏标签 / 文件夹）未做，恒为「标签」。
+- 视频书没有独立播放页路由，按阅读页打开（偏差）。
+- 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。
+- 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）已于 2026-12-01 删除：删掉 `MainScreen` 的 `USE_NEW_BOOKSHELF` 开关与 else 分支后可达图证明三者全不可达（`BookshelfView` 的唯一 importer 是 `BookshelfRouteScreen`），无新增类型错误。
+
+### 6.8 设备实测三处修正（2026-12-01 第二轮）
+
+**① 顶栏标题贴边、字被裁**
+
+- 根因：`Navigation.title(CustomBuilder)` 的自定义 builder **不带任何左侧 inset**，内容从导航栏内容区 x=0 起排，
+  加上外层没有安全区/边距，标题第一个字被裁掉左半。
+- 修法：给两种形态（常态 / 编辑态）的标题根容器都加 `.padding({ left: TITLE_PAD_LEFT, right: 8 })`，
+  `TITLE_PAD_LEFT = 20`（HDS 页面边距，`docs/ui-hds-guidelines.md` §2.1）。
+  位置：`BookshelfScreen.ets:80`（常量）、`:530`（编辑态分支）、`:546`（常态分支）。
+- 分组条同步对齐：`STRIP_PAD_LEFT = TITLE_PAD_LEFT - 12 = 8`（标签自身还有 12vp 文字内边距），
+  让第一个标签的**文字**左边缘与标题文字左边缘对齐（`:82`、`:735`）。
+- 未验证：`NavigationTitleMode.Mini` 是否会在自定义 builder 上再叠加一层内边距（需设备复测）。
+
+**② 分组条选中态「蓝色下划线」**
+
+- 先排除残留：`grep -n 'SubTabBarStyle\|barMode\|TabContent\|Tabs(' ui/main/bookshelf/*.ets` → **0 命中**，
+  不是没删干净的 `Tabs` 指示器，是本端 `AppTabRow` 自己画的选中态。
+- 上游形态（查证）：`AppTabRow.kt:41-58` 在 Material/Mochi 引擎下用 **Material3 `PrimaryScrollableTabRow`**
+  （`edgePadding = 0.dp`、`divider = {}`、`minTabWidth = 0.dp`），其内置 `PrimaryIndicator` 是
+  **与整个 tab 等宽、3dp 厚、贴在 tab 底边的细线**，颜色 = 主题 primary；**不是**背景胶囊
+  （胶囊是 Miuix 引擎的 `TabRowWithContour`，见 `AppTabRow.kt:29-40`）。
+- 结论：下划线本身是**对的**（蓝 = 主题 primary，本端 `WidgetColors.accent` 现在映射
+  `sys.color.ohos_id_color_emphasize`），错的是几何：原来固定 `width(20) / height(2)`，比 tab 窄。
+- 修法：删掉自绘 `Row`，改用 **按钮底边 border** 表达指示器（`AppTabRow.ets:41-49`）：
+  `.border({ width: { bottom: 3 }, color: { bottom: selected ? accent : Color.Transparent } })`。
+  用 border 而不是 `Row().width('100%')`，是因为后者在 `Scroll` 里会被解析成整屏宽（每个 tab 撑满一屏）；
+  border 宽度随按钮内容自适应，天然等于 tab 宽。未选中时同宽透明，选中/未选中布局不跳动。
+- 字重按上游 `labelLargeEmphasized` 统一为 Medium（`AppTabRow.kt:93`），选中态只靠颜色 + 指示器区分。
+
+**③ 顶栏第二个图标形态（⋮ vs 四点）**
+
+- 查证（`sysResource.js` symbol 段 3383–7410，逐名 grep）：
+  - `ellipsis` —— **不存在**（这是「没查过」的权宜名，已从代码中移除）；
+  - `more` —— 存在（id 125831425 / 码位 0xF0570），但设备截图实测渲染为**2×2 四点**；
+  - `dot_grid_2x2` 同款四点；`dot_grid_1x2` / `dot_grid_2x1` 只有**两点**；
+  - `ellipsis_circle` —— 存在（id 125833751 / 码位 0xF096C），三点 + 外圆环。
+- **本 SDK 没有「裸三点竖排 ⋮」符号**。取最接近的 `ellipsis_circle`（三点语义在，多一圈圆环），
+  位置 `BookshelfScreen.ets:585`。
+- 回退方式：若评审认为圆环不可接受，把 `:585` 换回 `sys.symbol.more`（四点）或
+  `sys.symbol.line_3_horizontal`（汉堡线），一行即可；本 SDK 内没有第四种选择。
+
+**④ 书卡副标题「第5章(54)」（数据层，不在本卡域）**
+
+- UI 侧只负责显示：网格卡 = 书名（2 行居中，主信息）+ 最近章节（1 行，次要信息），
+  章节行**不是**唯一信息，符合「别让它成为唯一信息」的要求。
+- 章名本身是 `第N章(N)` 是 TXT 分章规则没取到真实标题（数据层），本卡不改。
+
+### 6.9 离线标签分组（2026-12-01 第三轮；替代 AI 自动分组）
+
+- **上游链路**：`help/book/BookExtensions.kt:431/445 applyTagGroupRules`（纯本地正则 + 分组位或，无网络无 AI）
+  + `data/repository/TagGroupRuleApplier.kt:6-15`；UI 入口在上游 `GroupManageSheet.kt:172-183`（`tag_group_sync`）。
+- **本端功能点**（逐条对上游，入口都挂在现有 `SHEET_GROUP`，不新造 group-manage 覆盖层）：
+  1. 「应用标签分组规则」——规则正则命中书的显示标签（`kind` + `customTag` 切分去重）→ `books.group_id |= 分组 id`，**只加不减**；
+     规则表为空时按钮置灰并给说明（不静默成功）。
+  2. 「管理标签规则」→ 独立 sheet：`List`+`ListItem` 列出规则、`TextInput`（正则 + 分组名）+`Button` 新增、行内删除。
+     分组名除手打外，还有「已有分组」`bindMenu`（数据源 `BookGroupRepository.flowAll()` 里 `groupId > 0` 的组名）。
+     这是**精简版**（上游是 `ui/tagGroupRule/` 整页：还有拖拽排序、导入导出、搜索、正则试匹配），本轮不做。
+     **前端面交互改进（不是 1:1）**：上游 `TagGroupRuleEditSheet`（pin `2e2c63c` 该文件 `:123-131`）分组名是**纯输入框**，
+     没有下拉；本端加下拉是为少造空组（手打错字 → `getByName`→新建 → 多一个空组），不改数据语义。
+- **实现位置**：`BookshelfScreen.ets:62`（SHEET_RULES）、`:465-517`（open/load/add/delete/选分组菜单）、`:1103-1142`（应用 + 入口）、
+  `:1185-1273`（rulesSheet）、`:1295`（dispatch）；ViewModel `:374-470`（含 `bookGroupNames`）；引擎 `help/book/BookExtensions.ets:168-278`。
+- **可断言**（sqlite3 -readonly）：规则 `select id,pattern,groupName,"order" from tag_group_rules;`；
+  归组 `select book_url,kind,custom_tag,group_id from books`（命中 = 旧值|组 id，未命中不变）；幂等重跑不变。
+- **分组 id 与旧库**：分组 id 必须是 2 的幂（位掩码）。`BookGroupDaoImpl.insert` 已改为显式写 `group_id`；
+  `getUnusedId` 再加一层 `getByID` 复核（**A 类偏差**，故意不复制上游「只靠 SUM 位运算」的缺陷，登记见
+  `docs/known-deviations.md`「分组 id 分配（A 类）」）。复核层兜住旧库的连号 id、改选更靠后的位，
+  但**不会自动迁移旧 id**。检测：
+  `select group_id from book_groups where group_id > 0 and (group_id & (group_id-1)) != 0;`（非空 = 旧库中招）。

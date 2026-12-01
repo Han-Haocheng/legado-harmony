@@ -12,6 +12,7 @@ import {
   toIntOrNull,
 } from './KnowledgeModels';
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader } from './KnowledgeSharedComponents';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 
 /**
  * 剧情事件列表 + 详情。
@@ -120,18 +121,18 @@ export struct BookEventListScreen {
               Column() {
                 Row() {
                   Text(item.characterName.length > 0 ? item.characterName : '未关联人物')
-                    .fontSize(11)
-                    .fontColor('#C0633F')
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.emphasize)
                     .layoutWeight(1)
                   Text(this.importanceText(item.importance))
-                    .fontSize(11)
-                    .fontColor('#E0A030')
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.alert)
                 }
                 .width('100%')
 
                 Text(item.content)
-                  .fontSize(14)
-                  .fontColor('#333333')
+                  .fontSize(HosType.body2)
+                  .fontColor(HosColors.textPrimary)
                   .margin({ top: 4 })
                   .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -139,15 +140,15 @@ export struct BookEventListScreen {
 
                 Text((item.chapterTitle.length > 0 ? item.chapterTitle : '未关联章节')
                   + (item.eventTimeText.length > 0 ? ' · ' + item.eventTimeText : ''))
-                  .fontSize(11)
-                  .fontColor('#888888')
+                  .fontSize(HosType.caption)
+                  .fontColor(HosColors.textSecondary)
                   .margin({ top: 4 })
                   .width('100%')
               }
               .width('100%')
               .padding(14)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(12)
+              .backgroundColor(HosColors.surface)
+              .borderRadius(HosRadius.card)
               .margin({ left: 12, right: 12, top: 6 })
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
@@ -165,7 +166,7 @@ export struct BookEventListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -174,7 +175,7 @@ export struct BookEventListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F5F2')
+    .backgroundColor(HosColors.background)
   }
 }
 
@@ -310,12 +311,12 @@ export struct BookEventDetailScreen {
   @Builder
   importanceChip(value: number) {
     Button(value.toString())
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .width(36)
       .margin({ right: 6 })
-      .backgroundColor(this.uiState.importance === value ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.importance === value ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.importance === value ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.importance === value ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.uiState.importance = value;
       })
@@ -371,8 +372,8 @@ export struct BookEventDetailScreen {
           })
 
           Text('重要度')
-            .fontSize(11)
-            .fontColor('#888888')
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.textSecondary)
             .width('100%')
           Row() {
             this.importanceChip(0)
@@ -395,7 +396,7 @@ export struct BookEventDetailScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -404,6 +405,6 @@ export struct BookEventDetailScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F5F2')
+    .backgroundColor(HosColors.background)
   }
 }

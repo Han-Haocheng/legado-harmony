@@ -479,9 +479,16 @@ function relocateChapterIndex(
 // 5. 按书缓存目录边界（合并自 service/localBook/import/BookHelp.ets）
 // ===========================================================================
 //
-// 上游 BookHelp.clearCache(book) / updateCacheFolder(oldBook, newBook) 操作的是
-// cacheDir 下按书散列的目录。鸿蒙端目前没有这个目录（EPUB 解压缓存按 bookUrl 散列，
-// 由解析器自己覆盖），所以保留成可注入的 sink：默认空实现，平台装配时可用 setSinks 覆盖。
+// 上游 BookHelp.clearCache(book)（BookHelp.kt:123-126）与 updateCacheFolder(oldBook, newBook)
+// （BookHelp.kt:135-157）操作的是 <book_cache>/<书目录>（鸿蒙端缓存根 =
+// filesDir + '/book_cache'，见 di/AppModule.ets）。本层是 help，不能反向依赖 data/，
+// 所以保留成可注入的 sink；**真实现由组合根 di/AppModule.init 注入**
+// （BookCacheMaintenanceRepository.clearBookCacheDir / moveBookCacheDir），
+// 调用方 LocalBook / ChangeSourceUseCase / BookImportRepository 等无需感知。
+//
+// 历史坑（2026-12-01 修）：本文件默认空实现、而唯一注册点
+// service/localBook/import/ImportPlatform.ets 注册的也是空 lambda，于是删书与换源都
+// 「报成功但磁盘不降」；该注册点已删除（它还会覆盖组合根注入的真实现）。
 // 合并前这两条边界和 formatBookName/formatBookAuthor 一起在 service/localBook/import/BookHelp.ets，
 // 与本文件是同一上游文件的两份声明（同名 class BookHelp），批 4 收进这里。
 
@@ -500,7 +507,11 @@ let updateCacheFolderSink: (oldBook: Book, newBook: Book) => void =
  * 把「是否按标题重定位成功」映射成 index / -1 供 pages/Index.ets 使用，一并收进本类。
  */
 export class BookHelp {
-  /** 边界：替代上游 BookHelp.clearCache 的平台缓存目录清理（默认空实现） */
+  /**
+   * 边界：上游 BookHelp.clearCache / updateCacheFolder 的平台实现注入点。
+   * 默认空实现只用于「组合根还没跑」的极端场景；正常启动后由 di/AppModule.init 覆盖成
+   * BookCacheMaintenanceRepository.clearBookCacheDir / moveBookCacheDir。
+   */
   static setSinks(
     clearCache: (book: Book) => void,
     updateCacheFolder: (oldBook: Book, newBook: Book) => void,

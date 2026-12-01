@@ -1,6 +1,7 @@
 import { BookCharacterDetailScreen, BookCharacterListScreen, BookCharacterNetworkScreen } from './BookCharacterScreens';
 import { BookEventDetailScreen, BookEventListScreen } from './BookEventScreens';
 import { BookKnowledgeDetailScreen, BookKnowledgeListScreen } from './BookKnowledgeScreens';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 知识模块路由宿主。上游这一批是 6 个独立目的地（Navigation 3 的 route key）：
@@ -40,33 +41,33 @@ export struct BookKnowledgeRouteScreen {
 
   @Builder
   tabBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Button($r('app.string.book_characters'))
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor(this.tab === 0 ? '#C0633F' : '#F0EDE8')
-        .fontColor(this.tab === 0 ? '#FFFFFF' : '#555555')
+        .backgroundColor(this.tab === 0 ? HosColors.emphasize : HosColors.componentNormal)
+        .fontColor(this.tab === 0 ? HosColors.onEmphasize : HosColors.textTertiary)
         .onClick(() => {
           this.tab = 0;
           this.page = 0;
         })
       Button('事件')
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor(this.tab === 1 ? '#C0633F' : '#F0EDE8')
-        .fontColor(this.tab === 1 ? '#FFFFFF' : '#555555')
+        .backgroundColor(this.tab === 1 ? HosColors.emphasize : HosColors.componentNormal)
+        .fontColor(this.tab === 1 ? HosColors.onEmphasize : HosColors.textTertiary)
         .onClick(() => {
           this.tab = 1;
           this.page = 0;
         })
       Button($r('app.string.book_info_knowledge'))
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor(this.tab === 2 ? '#C0633F' : '#F0EDE8')
-        .fontColor(this.tab === 2 ? '#FFFFFF' : '#555555')
+        .backgroundColor(this.tab === 2 ? HosColors.emphasize : HosColors.componentNormal)
+        .fontColor(this.tab === 2 ? HosColors.onEmphasize : HosColors.textTertiary)
         .onClick(() => {
           this.tab = 2;
           this.page = 0;

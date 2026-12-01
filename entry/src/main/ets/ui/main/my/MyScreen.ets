@@ -3,6 +3,8 @@ import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
 import { ClickableSettingItem, SwitchSettingItem } from '../../config/components/SettingItems';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 「我的」页。上游：ui/main/my/MyScreen.kt
@@ -66,20 +68,24 @@ export struct MyScreen {
     }
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F5F5F3');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private bg(): ResourceColor {
+    return this.colors().background;
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private groupBg(): string {
-    return this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF';
+  private subColor(): ResourceColor {
+    return this.colors().subText;
+  }
+
+  private groupBg(): ResourceColor {
+    return this.colors().surface;
   }
 
   private webServiceDescription(): string {
@@ -92,7 +98,7 @@ export struct MyScreen {
   @Builder
   groupTitle(title: string) {
     Text(title)
-      .fontSize(13)
+      .fontSize(HosType.body2)
       .fontColor(this.subColor())
       .width('100%')
       .padding({ left: 16, right: 16, top: 14, bottom: 6 })
@@ -116,19 +122,19 @@ export struct MyScreen {
         Row() {
           Blank()
           Button('拷贝 URL')
-            .fontSize(13)
-            .height(32)
-            .backgroundColor('#F0EDE8')
-            .fontColor('#333333')
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 32 })
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
             .accessibilityText('拷贝 Web 服务地址')
             .onClick(() => {
               this.onNavigate(PrefClickEvent.copyUrl(this.uiState.webServiceAddress));
             })
           Button('浏览器打开')
-            .fontSize(13)
-            .height(32)
-            .backgroundColor('#F0EDE8')
-            .fontColor('#333333')
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 32 })
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
             .margin({ left: 12 })
             .accessibilityText('用浏览器打开 Web 服务地址')
             .onClick(() => {
@@ -141,14 +147,14 @@ export struct MyScreen {
     }
     .width('100%')
     .backgroundColor(this.groupBg())
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
   }
 
   build() {
     Column() {
       Column() {
         Text('我的')
-          .fontSize(24)
+          .fontSize(HosType.title2)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.textColor())
           .width('100%')
@@ -196,7 +202,7 @@ export struct MyScreen {
           }
           .width('100%')
           .backgroundColor(this.groupBg())
-          .borderRadius(12)
+          .borderRadius(HosRadius.card)
 
           this.groupTitle('其它')
           Column() {
@@ -260,7 +266,7 @@ export struct MyScreen {
           }
           .width('100%')
           .backgroundColor(this.groupBg())
-          .borderRadius(12)
+          .borderRadius(HosRadius.card)
 
           Row()
             .width('100%')

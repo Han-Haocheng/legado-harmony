@@ -6,8 +6,10 @@
  * AiHttpException/IOException，调用方 AiRetryUtils.run 统一处理）；emitEvent 是同步回调。
  */
 import {
-  AiAvailableModel, AiGenerateRequest, AiGenerateResponse, AiProviderConfig, AiStreamEvent
+  AiAvailableModel, AiGenerateRequest, AiGenerateResponse, AiProviderConfig
 } from '../../../domain/model/AiModels';
+import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning, AiStreamEventToolCallDelta } from '../../../domain/gateway/AiTextGateway';
+
 
 export interface AiProtocolHandler {
   /** 支持的协议标识集合 */

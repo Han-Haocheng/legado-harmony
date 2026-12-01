@@ -6,6 +6,7 @@ import {
   BookInfoIntentKind,
   ChangeSourceMigrationOptions
 } from './BookInfoContract';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 详情页底部面板。上游：ui/book/info/BookInfoSheets.kt（297 行）
@@ -36,13 +37,13 @@ export struct BookInfoGroupSheet {
     Column() {
       Row() {
         Text('选择分组')
-          .fontSize(17)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Text('确定')
-          .fontSize(15)
-          .fontColor('#C0633F')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.emphasize)
           .padding(8)
           .accessibilityText('确定选择分组')
           .onClick(() => {
@@ -73,17 +74,17 @@ export struct BookInfoGroupSheet {
   groupRow(groupId: number, label: string) {
     Row() {
       Text(label)
-        .fontSize(15)
-        .fontColor(this.selected === groupId ? '#C0633F' : '#333333')
+        .fontSize(HosType.subtitle1)
+        .fontColor(this.selected === groupId ? HosColors.emphasize : HosColors.textPrimary)
         .layoutWeight(1)
       if (this.selected === groupId) {
         Text('已选')
-          .fontSize(12)
-          .fontColor('#C0633F')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.emphasize)
       }
     }
     .width('100%')
-    .height(48)
+    .constraintSize({ minHeight: 48 })
     .accessibilityText('分组 ' + label)
     .onClick(() => {
       this.selected = groupId;
@@ -118,23 +119,23 @@ export struct BookInfoCoverSheet {
   }
 
   build() {
-    Column({ space: 12 }) {
+    Column({ space: HosSpacing.md }) {
       Text('更换封面')
-        .fontSize(17)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
       Text('上游是用启用中的书源搜同名书、把封面拼成网格任选（ChangeCoverSheet）；'
         + '跨源搜书面板还没移植，这里先支持填封面地址与恢复默认。')
-        .fontSize(12)
-        .fontColor('#999999')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.textTertiary)
         .width('100%')
 
       if (this.previewSource().length > 0) {
         Image(this.previewSource())
           .width(112)
           .height(157)
-          .borderRadius(4)
+          .borderRadius(HosRadius.grid)
           .objectFit(ImageFit.Cover)
           .alt('')
       }
@@ -145,12 +146,12 @@ export struct BookInfoCoverSheet {
           this.draftCover = value;
         })
 
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('恢复书源封面')
           .layoutWeight(1)
           .height(42)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .onClick(() => {
             this.onSelect('');
           })
@@ -262,8 +263,8 @@ export struct BookInfoSourceSheet {
   optionRow(label: string, checked: boolean, onToggle: (value: boolean) => void) {
     Row() {
       Text(label)
-        .fontSize(13)
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
         .layoutWeight(1)
       Toggle({ type: ToggleType.Switch, isOn: checked })
         .accessibilityText(label)
@@ -274,27 +275,27 @@ export struct BookInfoSourceSheet {
         })
     }
     .width('100%')
-    .height(40)
+    .constraintSize({ minHeight: 40 })
   }
 
   build() {
-    Column({ space: 10 }) {
+    Column({ space: HosSpacing.md }) {
       Text('换源')
-        .fontSize(17)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
 
       TextInput({ placeholder: '书名或关键字', text: this.keyword })
-        .height(40)
+        .constraintSize({ minHeight: 40 })
         .onChange((value: string) => {
           this.keyword = value;
         })
 
       if (this.error.length > 0) {
         Text(this.error)
-          .fontSize(12)
-          .fontColor('#B23A3A')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.warning)
           .width('100%')
       }
 
@@ -302,23 +303,23 @@ export struct BookInfoSourceSheet {
         ForEach(this.sources, (source: BookSource) => {
           ListItem() {
             Row() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(source.bookSourceName.length > 0 ? source.bookSourceName : source.bookSourceUrl)
-                  .fontSize(14)
-                  .fontColor('#333333')
+                  .fontSize(HosType.body2)
+                  .fontColor(HosColors.textPrimary)
                   .width('100%')
                   .textAlign(TextAlign.Start)
                 Text(source.bookSourceGroup === null ? '未分组' : source.bookSourceGroup)
-                  .fontSize(11)
-                  .fontColor('#999999')
+                  .fontSize(HosType.caption)
+                  .fontColor(HosColors.textTertiary)
                   .width('100%')
                   .textAlign(TextAlign.Start)
               }
               .layoutWeight(1)
 
               Text(this.searchingUrl === source.bookSourceUrl ? '搜索中…' : '搜索')
-                .fontSize(13)
-                .fontColor('#C0633F')
+                .fontSize(HosType.body2)
+                .fontColor(HosColors.emphasize)
                 .padding(8)
                 .accessibilityText('在 ' + source.bookSourceName + ' 搜索')
                 .onClick(() => {
@@ -335,21 +336,21 @@ export struct BookInfoSourceSheet {
 
       if (this.results.length > 0) {
         Text('搜索结果（' + this.results.length.toString() + ' 条）')
-          .fontSize(12)
-          .fontColor('#666666')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textTertiary)
           .width('100%')
         List() {
           ForEach(this.results, (hit: SearchBook, index: number) => {
             ListItem() {
-              Column({ space: 2 }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(hit.name)
-                  .fontSize(14)
-                  .fontColor(this.pickedIndex === index ? '#C0633F' : '#333333')
+                  .fontSize(HosType.body2)
+                  .fontColor(this.pickedIndex === index ? HosColors.emphasize : HosColors.textPrimary)
                   .width('100%')
                   .textAlign(TextAlign.Start)
                 Text(hit.author + (hit.lastChapter.length > 0 ? ' · ' + hit.lastChapter : ''))
-                  .fontSize(11)
-                  .fontColor('#999999')
+                  .fontSize(HosType.caption)
+                  .fontColor(HosColors.textTertiary)
                   .width('100%')
                   .textAlign(TextAlign.Start)
               }
@@ -390,12 +391,12 @@ export struct BookInfoSourceSheet {
           this.migrateReadConfig = value;
         })
 
-        Row({ space: 12 }) {
+        Row({ space: HosSpacing.md }) {
           Button('作为新书加入')
             .layoutWeight(1)
             .height(42)
-            .backgroundColor('#F0EDE8')
-            .fontColor('#333333')
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
             .enabled(this.pickedIndex >= 0)
             .onClick(() => {
               const intent: BookInfoIntent = this.buildIntent(BookInfoIntentKind.ADD_SOURCE_AS_NEW_BOOK);
@@ -432,31 +433,31 @@ export struct BookInfoShelfDeleteSheet {
   onDismiss: () => void = () => {};
 
   build() {
-    Column({ space: 12 }) {
+    Column({ space: HosSpacing.md }) {
       Text('从书架删除')
-        .fontSize(17)
+        .fontSize(HosType.title4)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
       Text('《' + this.bookName + '》会从书架移除，章节缓存一并清除。'
         + '（上游还会列出同一作品的其他副本供切换，冲突用例未移植。）')
-        .fontSize(12)
-        .fontColor('#999999')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.textTertiary)
         .width('100%')
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
-          .height(44)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .constraintSize({ minHeight: 44 })
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .onClick(() => {
             this.onDismiss();
           })
         Button('删除')
           .layoutWeight(1)
           .height(44)
-          .backgroundColor('#D33A3A')
-          .fontColor('#FFFFFF')
+          .backgroundColor(HosColors.warning)
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             this.onConfirm(this.deleteOriginal);
           })

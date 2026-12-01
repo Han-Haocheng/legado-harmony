@@ -55,6 +55,7 @@
   完成度按勾选算，不按行数算。视图侧**强制**使用 ArkUI 标准容器/组件（`Navigation` + `NavDestination`、
   `Tabs` + `TabContent`、`List` + `ListItem` + `LazyForEach`、`Search`、`bindSheet`、`bindContentCover`、`Swiper`、
   `Grid`、`Refresh`、`GridRow`/`GridCol`、`SideBarContainer`），禁止手拼系统已有版式、禁止自造脚手架壳（spec §1 第二层）。
+  **起手先套模板**：骨架、组件映射表、手拼自查命令与操作习惯核对表见 `docs/ui-baseline.md`（2026-11-30 用户令：尽量别手写、尽量套模板、与上游操作习惯一致）。
 - 偏差分三类（A 故意不复制上游 bug / B 照抄上游 bug / C 平台替身），登记在
   `docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷」
   「环境与工具链」两个单列节——改前先读骨架，不要整文件重写）。C 类必须写清「替身可证范围」与
@@ -83,9 +84,12 @@
   不要用「oracle 抽样通过」宣称整页渲染等价。
 
 - 判据：`verdict=PASS`、`fidelityPct=100`、`missingScenarios=0`，**且 `totalItems > 0`**。
-- `totalItems=0` 时工具判 `NO_ITEMS` 并 **exit 0**（`apk2hap verify-fidelity`，实现 `src/golden/verify-fidelity.ts`
-  L166–173：`pass = noItems ? allScenariosEqual : …`），这是**假通过**。扁平数据必须包成
-  `[{scenario,pages:[{text}]}]` 形状，或多字段产物按字段分别跑（PIPELINE 硬性规则 5 + 已知工具限制）。
+- `totalItems=0`（`NO_ITEMS`）**不是通过**——「0 项可比 ≠ 全部一致」。`apk2hap` **0.2.1 起默认 fail-closed**：
+  不再打印误导的 `0%`，改打印 `保真度: N/A（0 items 可比较）` + `门禁: FAIL（NO_ITEMS：…等价性未证明）`，
+  **exit 1**；JSON 为 `{noItems:true, verdict:"NO_ITEMS", pass:false}`。加 `--allow-empty` 才 exit 0，
+  但输出仍写 `--allow-empty 已显式放行（exit 0），等价性仍未证明`、`verdict` 仍是 `NO_ITEMS`——
+  **它不是证据，不要用它绕过**。正确做法：扁平数据包成 `[{scenario,pages:[{text}]}]`，或多字段产物按字段分别跑
+  （PIPELINE 硬性规则 5）。实测命令与原始输出见 `docs/facts/apk2hap-021-upgrade.md`。
 - 禁止改 golden 迁就实现（s-tier 步 9）。
 
 ### 4.2 进产品：只能用 reachability-probe
@@ -95,25 +99,28 @@
 - **禁止用 `lint-arkts` 作证据**：孤儿 `.ets` 不被 lint 编译，fail-open 会把错误全遮住。实测同一文件
   `lint 0 ERROR` / `reach 27 ERROR`（`facts/product-integration-pilot.md`：`grep -c legacy/cache lint-after.log → 0`，
   `reach-after.log → 27`）。
+- `reachability-probe` 仍**没有**「编译阶段真的跑了」的自证标记，也没有内置阳性对照（0.2.1 实测：
+  `grep -rlE 'arktsStageRan|positiveControl|failOpen' dist` → **0 文件**）：探针绿仍可能 fail-open 假绿，
+  **阳性对照必须调用方自己加**（塞一个必错 `.ets` 确认 `arktsErrors>0`，再撤掉重跑）。见 `facts/apk2hap-021-upgrade.md`。
 - ArkTS 改写变换查 `facts/arkts-rewrite-playbook.md`（27 条 = 3 种变换，1 轮探针到 0）；其中「判别联合的负向窄化」
   一类**仍未解决**，不要假装有通法。
 
 ### 4.3 两个覆盖率口径必须分开说
 
-- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**20.7% 行 / 17.1% 文件**（2026-11-29 重算：353 文件 / 82,915 行，配对 664 个 `.ets`）。它只回答
+- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**30.3% 行 / 33.1% 文件**（2026-11-30 重算：684 文件 / 121,096 行，配对 1030 个 `.ets`，树 sha `67e5108`）。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 池 **53 条**（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
+  case 池 **55 条**（2026-11-30 全池实测 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
   `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
   原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
   51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，
   过程见 `facts/refs-recovery.md`。`facts/gate-matrix.md` 顶部已是 53 条口径（其下 37 条表是 2026-11-28 历史快照），
   不要把历史快照与当前数混说。
-- **不得用 20.7% 推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
+- **不得用 30.3% 推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
   （2026-11-28 Lead 裁定：等价口径以 gate-matrix 为准，结构口径仍以 conversion-progress 为准）。
 - **视图层与渲染核心都不再计入「未翻译」**：三层缺口按逻辑 / 数据 / 视图+渲染分别统计（`facts/conversion-progress.md` 说明段），
   后两者单列「待重设计」按功能点/目的地计。「待复刻」（逻辑 + 数据）与「待重设计」是两种工序，**不许相加**成
-  任何「总完成度」；上面 20.7% 仍是含视图层与渲染核心的全仓结构覆盖率，不是翻译完成度。
+  任何「总完成度」；上面 30.3% 仍是含视图层与渲染核心的全仓结构覆盖率，不是翻译完成度。
   渲染核心的重设计仍有最低证据线：纯计算部分（分页/断行/测量/切块）必须有不变量 oracle 抽样样本。
 
 ## 5. 写域与 git
@@ -128,7 +135,7 @@
   根 `README.md` 由 Lead 收口，代理不改。
 - **证据真身入库在 `cases/`**（随本仓受版本控制），切片写域就是 `cases/<id>/`。
   `apk2hap case --case cases/<id>`（cwd=仓根）与 `node cases/<id>/prepare.mjs` 的用法不变。
-- 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.0，见 §8），仓内没有工具副本；`.agents` 下只有指向
+- 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`，见 §8），仓内没有工具副本；`.agents` 下只有指向
   `agents/**` 的符号链接。新克隆 / 新工作树执行一次 `bash scripts/link-worktree.sh` 重建全部链接。
 
 ## 6. 文档更新义务
@@ -154,7 +161,8 @@
   `unresolved` 也不在 `manualExtractions`，只能靠 kotlinc 阶段兜底补 stub（s-tier 步 3）。
 - 其余工具限制：`--main` 必须在 `--src` 里（否则「编译成功但运行找不到主类」）；`--logs`/`--out` 指到可写目录；
   `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
-  `reachability-probe` 无「只查单文件」入口（PIPELINE 硬性规则 3/4 + 已知工具限制）。
+  `reachability-probe` **0.2.1 起有 `--files <a,b>`**（只把列出的 `.ets` 及其 import 闭包拉进可达图，找不到 exit 2），
+  不必再靠临时工程副本倒腾；但它仍无 fail-open 自证与内置阳性对照（见 §4.2）。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
@@ -186,6 +194,16 @@
   - 分析类任务**一次到位、不复查**：派一个代理做一次盘点/审计，产出即用；不再为同一问题派第二、第三个分析代理。
   - `facts/*.md` 每次合并刷一次，不在每个提交后刷新。
   - 默认目标设备是**本机模拟器**（`127.0.0.1:5555`），真机只在用户明确要求时使用。
+- **并发上限 3–4 个子代理**（2026-11-30 用户令：5 个以上服务端会堵塞）。当前在跑的 + 本次新派的合计不得超过 4；
+  超限时先中断最低价值的那条（判据：是否阻塞其它车道 / 是否在用户当前推进的里程碑上），并把「待重派」写进本轮回报。
+- **非数据区（前端面）实现四条原则**（2026-11-30 用户定，与 §2 三层口径同时生效）：
+  1 **功能一样**：上游该屏的功能点一个不少，逐条清单核对。
+  2 **操作结果一样**：操作之后数据库/状态里该变的东西必须变，且**能断言**（行数、字段、查询顺序、跳转目的地），不靠眼看。
+  3 **界面对应区域一样**：按「信息区块与操作/触控位置大致一致」理解，**不要求像素级对齐**；优先用鸿蒙标准/现代化布局组件整体套用，
+     减少手写版式。像素级复刻要单独立项说明理由，默认不做。
+  4 **数据化处理优先于模拟触控**：断言首选 UiTest 组件查找 + 数据库/状态读取 + hilog；**触控不是禁止，是兜底**
+     （2026-12-01 用户澄清：「不是不能触控，是最好别触控」）。组件级路径走不通时允许按坐标点击推进，但必须同时
+     给出数据侧读数（表行数/字段/组件树）作为判据 —— 坐标点击只能证明"点到了"，不能证明"结果对了"。
 - 并行开发用独立 `git worktree`（`.worktrees/<lane>`）：一个 lane 一个工作树，避免三条线在同棵树里互相踩文件。
 - **派工优先复用领域代理**：同一领域（视图 ui `/` 数据层 `/` 朗读 `/` 排版核心 `/` epublib `/` AI `/` 门禁 `/` 真机 `/` 证据页）长期复用同一个子代理，用 `send_message` 续派，
   不要为每个新任务新建代理；新代理只在"该领域确实无空闲代理"时创建。
@@ -202,7 +220,7 @@
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
 | 门禁脚本 | `scripts/` | — |
-| apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.0，32 子命令） | —（无工具副本、无 shim） |
+| apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`，34 子命令） | —（无工具副本、无 shim） |
 | 冷 refs 证据 | `refs/`（**入库**，427 文件 / 3.7 MB） | `.tmp-work/refs`（热 refs，本地不入库） |
 
 - `.agents/`（本地兼容链接）、`.tmp-work/`、`out/`、`oh_modules/`、`build/`、`.cxx/`、`.ohos-tools/` 由本仓自己的

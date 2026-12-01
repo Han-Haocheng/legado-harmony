@@ -7,6 +7,13 @@ import { ReadAloudVoiceDao } from './dao/ReadAloudVoiceDao';
  * ReadAloudVoiceDao 的 RDB 实现 —— 上游 data/dao/ReadAloudVoiceDao.kt 的 16 个方法逐个对应。
  * 查询 SQL 由上游 @Query 逐字转换（:param → ? 占位符，字符串字面量不参与替换）。
  * 上游 Room 的同步 / Flow 形态在本端统一成 Promise。
+ *
+ * 事务契约（本该由上游 HttpTtsRepository 的 database.withTransaction 提供）：
+ *   「删该引擎的声音 + 删引擎源」与「importWithCatalogs / restore 的整批写入」必须各自在**一个**
+ *   AppDatabase.withTransaction 里完成，否则删声音成功、删源失败会留下「源还在、声音没了」的全哑状态。
+ *   上游调用点：HttpTtsRepository.deleteById(L41-46) / importWithCatalogs(L52-61) / restore(L79-100)。
+ *   本端 HttpTtsRepository 尚未移植（data/repository/ 下无对应文件），**接入时必须按上述分组包事务**；
+ *   DAO 层保持单语句（Room 的 @Dao 也没有跨语句事务），不要在 DAO 里自开事务——那会与外层撞「已在事务中」。
  */
 export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   private store: relationalStore.RdbStore;
@@ -16,7 +23,7 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async observeVoices(): Promise<ReadAloudVoiceEntity[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from read_aloud_voices where excluded = 0", []);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from read_aloud_voices where excluded = 0 order by available desc, enabled desc, displayName collate nocase", []);
     try {
       const list: ReadAloudVoiceEntity[] = [];
       while (rs.goToNextRow()) {
@@ -42,7 +49,9 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async getEnabledVoices(): Promise<ReadAloudVoiceEntity[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from read_aloud_voices where enabled = 1 and available = 1 and excluded = 0", []);
+    // 与上游逐字一致：除了启用/可用/未排除，还要求「非 http 引擎，或该 engineId 仍在 httpTTS 表里」
+    // —— 引擎被删掉后残留的声音不能继续当候选，否则自动选音会选到已不存在引擎的音色。
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from read_aloud_voices where enabled = 1 and available = 1 and excluded = 0 and (engineType != 'http' or exists (select 1 from httpTTS where cast(httpTTS.id as text) = engineId)) order by displayName collate nocase", []);
     try {
       const list: ReadAloudVoiceEntity[] = [];
       while (rs.goToNextRow()) {
@@ -67,7 +76,9 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async getHttpEmotionCatalog(engineId: string): Promise<string | null> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select emotionCatalogJson from read_aloud_voices where engineType = 'http'", []);
+    // 上游带 engineId + managedBy + 非空目录 + order by id limit 1；改前漏掉 engineId 过滤（参数传了 []），
+    // 会把任意引擎的情绪目录当成本引擎的返回。
+    const rs: relationalStore.ResultSet = await this.store.querySql("select emotionCatalogJson from read_aloud_voices where engineType = 'http' and engineId = ? and managedBy = 'http_source_catalog' and emotionCatalogJson != '[]' order by id limit 1", [engineId]);
     try {
       if (!rs.goToNextRow()) {
         return null;
@@ -83,7 +94,9 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async deleteOrphanedHttpVoices(): Promise<void> {
-    await this.store.executeSql("delete from read_aloud_voices where engineType = 'http'", []);
+    // 上游只删「源表里已经没有该引擎」的孤儿行（not exists httpTTS）；改前删掉全部 http 声音，
+    // 一次调用就把所有在线引擎的声音清空（朗读直接全哑），这是本文件里最严重的一条偏差。
+    await this.store.executeSql("delete from read_aloud_voices where engineType = 'http' and not exists (select 1 from httpTTS where cast(httpTTS.id as text) = engineId)", []);
   }
 
   async upsertVoices(voices: ReadAloudVoiceEntity[]): Promise<void> {
@@ -124,7 +137,7 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async observeBindings(bookUrl: string): Promise<BookVoiceBindingEntity[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_voice_bindings where bookUrl = ?", [bookUrl]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_voice_bindings where bookUrl = ? order by subjectType, subjectId", [bookUrl]);
     try {
       const list: BookVoiceBindingEntity[] = [];
       while (rs.goToNextRow()) {
@@ -137,7 +150,7 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async getBindings(bookUrl: string): Promise<BookVoiceBindingEntity[]> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_voice_bindings where bookUrl = ?", [bookUrl]);
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_voice_bindings where bookUrl = ? order by subjectType, subjectId", [bookUrl]);
     try {
       const list: BookVoiceBindingEntity[] = [];
       while (rs.goToNextRow()) {
@@ -150,7 +163,9 @@ export class ReadAloudVoiceDaoImpl implements ReadAloudVoiceDao {
   }
 
   async getBinding(bookUrl: string, subjectType: string, subjectId: string): Promise<BookVoiceBindingEntity | null> {
-    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_voice_bindings where bookUrl = ?", [bookUrl]);
+    // 上游按 (bookUrl, subjectType, subjectId) 三元组取一行；改前只按 bookUrl 过滤，
+    // 会把「这一章的第一个绑定」当成任意 subject 的绑定返回（取错音色）。
+    const rs: relationalStore.ResultSet = await this.store.querySql("select * from book_voice_bindings where bookUrl = ? and subjectType = ? and subjectId = ? limit 1", [bookUrl, subjectType, subjectId]);
     try {
       if (!rs.goToNextRow()) {
         return null;

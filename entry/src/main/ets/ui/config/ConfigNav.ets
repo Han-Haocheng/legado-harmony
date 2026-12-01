@@ -10,8 +10,6 @@ export class ConfigRoutes {
   static readonly HOME: string = 'settings';
   static readonly SEARCH: string = 'settingsSearch';
   static readonly THEME: string = 'settingsTheme';
-  /** 自定义颜色（上游 ui/config/customTheme/CustomThemeScreen） */
-  static readonly CUSTOM_THEME: string = 'settingsCustomTheme';
   static readonly OTHER: string = 'settingsOther';
   static readonly READ: string = 'settingsRead';
   static readonly MANGA: string = 'settingsManga';
@@ -35,7 +33,12 @@ export class ConfigRouteInfo {
   title: string = '';
   /** 上游 description（只有朗读/气泡两行有） */
   description: string = '';
-  /** 本次是否已移植（false 的入口点进去是「尚未移植」占位页，见 ConfigHost） */
+  /**
+   * 本次是否已移植。**唯一的读取点是 ConfigNavScreen 的目录行尾标记**（false 时显示「未实现」）；
+   * 真正决定「进真页面还是进占位页」的是 ConfigHost.build 的 if/else 分支，不是这个字段。
+   * 因此改它就是改 UI 上的可信度：新增页面时必须同时改这里与 ConfigHost 的分支，否则界面会撒谎
+   * （2026-12-01 就出过一次：AI 页标 false 被当成「AI 未实现」）。
+   */
   implemented: boolean = false;
   /** 上游实现文件，占位页展示它，方便按页派工 */
   upstreamFile: string = '';
@@ -72,8 +75,8 @@ export class ConfigCatalog {
         'ui/config/themeConfig/ThemeConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.MANGA, '漫画设置', '', true,
         'feature/settings/manga/MangaConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置', '管理角色声音池、背景音乐池与角色配音分配', false,
-        'ui/book/readaloud 设置页'),
+      new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置', '当前仅音色池（按引擎分组的音色）；试听、移池、背景音乐池与角色配音分配待移植', true,
+        'ui/book/readaloud/cast/VoicePoolScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.COVER, '封面设置', '', true,
         'ui/config/coverConfig/CoverConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.BUBBLE, '段评气泡', '段评入口使用的气泡样式', true,

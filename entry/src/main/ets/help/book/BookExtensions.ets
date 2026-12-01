@@ -2,6 +2,13 @@
 // Kotlin 扩展属性 book.isEpub → TS 函数 isEpub(book)；调用点与顺序不变。
 
 import { Book } from "../../data/entities/Book";
+import { BookGroup } from "../../data/entities/BookGroup";
+import { TagGroupRule } from "../../data/entities/TagGroupRule";
+import { BookDao } from "../../data/dao/BookDao";
+import { BookGroupDao } from "../../data/dao/BookGroupDao";
+import { md5Encode16 } from "../../utils/MD5Utils";
+import { compileRuleRegex } from "../../utils/JavaRegexCompat";
+import { hasMatch } from "../../utils/kt/KtRegex";
 import { FileDoc } from "../../service/localBook/import/Models";
 import { BookType } from "../../constant/BookType";
 import {
@@ -13,6 +20,9 @@ import {
   splitNotBlank,
   trimJava,
 } from "../../service/localBook/import/Utils";
+
+/** 上游 AppPattern.fileNameRegex = Regex("[\\\\/:*?\"<>|.]")（含点号；见 getBookFolderNameNoCache 的 TODO） */
+const FILE_NAME_REGEX: RegExp = /[\\\\/:*?"<>|.]/g;
 
 /** 上游 companion 里的两条 kind 过滤正则（Java \\s / . 已展开） */
 const FILE_SIZE_PATTERN: RegExp = /^[0-9][0-9,.]*[ \t\n\u000B\f\r]*(b|kb|M|G|T)$/i;
@@ -57,6 +67,23 @@ export function isMobi(book: Book): boolean {
 
 export function isOnLineTxt(book: Book): boolean {
   return !isLocal(book) && isType(book, BookType.text);
+}
+
+/**
+ * 上游 fun Book.getFolderNameNoCache(): String（help/book/BookExtensions.kt:609）
+ * = name 去掉 AppPattern.fileNameRegex 后取前 9 位 + MD5Utils.md5Encode16(bookUrl)。
+ *
+ * 书缓存目录名（book_cache/<这个名字>/...）的唯一出处。上游 Book.getFolderName() 只是把它缓存进
+ * Book.folderName 字段（Book.kt:376），值相同；产品 Book 实体没有该字段，直接调本函数。
+ *
+ * TODO(缺 constant/AppPattern.fileNameRegex)：产品 constant/AppPattern.ets 没有该正则，这里按上游同名值
+ *   内联（字符集 [\\\\/:*?"<>|.]，含点号）；常量入库后改引用。
+ * 注：data/repository/TranslationCacheRepositoryImpl.ets 内有一份同规则的 private 副本（早于本函数），
+ *   收口时应改为调用本函数，避免两处规则漂移。
+ */
+export function getBookFolderNameNoCache(book: Book): string {
+  const safeName: string = book.name.replace(FILE_NAME_REGEX, "");
+  return safeName.substring(0, Math.min(9, safeName.length)) + md5Encode16(book.bookUrl);
 }
 
 export function isWebFile(book: Book): boolean {
@@ -131,4 +158,120 @@ export function upKind(book: Book): void {
   }
 
   book.kind = distinctStrings(kinds).join(",");
+}
+
+// ---------------------------------------------------------------- 标签分组规则
+// 上游 BookExtensions.kt:143-150（标签列表）与 :431-497（applyTagGroupRules）。
+// 纯本地计算：正则匹配 + 分组位或，无网络、无 AI —— 这是「按标签自动归组」的离线通道。
+
+/** 上游 fun Book.getSourceTagList(): List<String> = kind?.splitNotBlank(",", "\n").orEmpty().distinct() */
+export function getSourceTagList(book: Book): string[] {
+  const rawKind: string | null = book.kind;
+  if (rawKind === null) {
+    return [];
+  }
+  return distinctStrings(splitNotBlank(rawKind, [",", "\n"]));
+}
+
+/** 上游 fun Book.getCustomTagList(): List<String> = customTag?.splitNotBlank(",", "\n").orEmpty().distinct() */
+export function getCustomTagList(book: Book): string[] {
+  const rawCustomTag: string | null = book.customTag;
+  if (rawCustomTag === null) {
+    return [];
+  }
+  return distinctStrings(splitNotBlank(rawCustomTag, [",", "\n"]));
+}
+
+/** 上游 fun Book.getDisplayTagList(): List<String> = (getCustomTagList() + getSourceTagList()).distinct() */
+export function getDisplayTagList(book: Book): string[] {
+  return distinctStrings(getCustomTagList(book).concat(getSourceTagList(book)));
+}
+
+/**
+ * 上游 fun applyTagGroupRules(books, rules, groupDao, bookDao)（BookExtensions.kt:445-497）。
+ *
+ * 语义（别简化）：
+ *  - 规则正则编译失败 → 丢弃该条规则、不报错（上游 mapNotNull + try/catch）；
+ *  - 组名 → 组 id：先 getByName；没有就 getUnusedId + insert 一个只带 groupId/groupName 的新组（其余字段取默认值）；
+ *  - 命中任一显示标签（kind 或 customTag 切出来的标签）→ group 按位或上该组 id：**只加不减**，手工分组保留；
+ *  - group 没变的书不写库。
+ *
+ * 事务：上游同名 2 参重载在 appDb.runInTransaction 里调本函数；本端事务入口在 data 层，
+ * 见 TagGroupRuleApplier.applyInCurrentTransaction 与调用方 AppDatabase.withTransaction。
+ */
+export async function applyTagGroupRules(books: Book[], rules: TagGroupRule[],
+                                         groupDao: BookGroupDao, bookDao: BookDao): Promise<void> {
+  if (rules.length === 0) {
+    return;
+  }
+
+  const compiledRules: Array<[TagGroupRule, RegExp]> = [];
+  for (const rule of rules) {
+    // 上游 try { Regex(rule.pattern) } catch (_) { 丢弃 }；Java 方言编译见 utils/JavaRegexCompat
+    const regex: RegExp | null = compileRuleRegex(rule.pattern);
+    if (regex !== null) {
+      compiledRules.push([rule, regex]);
+    }
+  }
+  if (compiledRules.length === 0) {
+    return;
+  }
+
+  // 组名 → 组 id（上游 groupDao.getByName / getUnusedId / insert）
+  const groupCache: Map<string, number> = new Map<string, number>();
+  for (const entry of compiledRules) {
+    const groupName: string = entry[0].groupName;
+    if (!groupCache.has(groupName)) {
+      const existing: BookGroup | null = await groupDao.getByName(groupName);
+      if (existing !== null) {
+        groupCache.set(groupName, existing.groupId);
+      } else {
+        // 上游：val newId = getUnusedId(); groupDao.insert(BookGroup(groupId = newId, groupName = ...))
+        //      —— Room 的 @PrimaryKey 会把指定 id 写进库。
+        // 本端 BookGroupDaoImpl.insert 也已按上游语义显式写 group_id（见该文件 insert 的注释），
+        // 正常情况返回的就是这里算出的空闲位；仍以返回值为准，能挡住「调用方与 DAO 语义再次分叉」的回归。
+        const newId: number = await groupDao.getUnusedId();
+        const created: BookGroup = new BookGroup();
+        created.groupId = newId;
+        created.groupName = groupName;
+        const insertedId: number = await groupDao.insert(created);
+        groupCache.set(groupName, insertedId > 0 ? insertedId : newId);
+      }
+    }
+  }
+
+  const updatedBooks: Book[] = [];
+  for (const book of books) {
+    const kinds: string[] = getDisplayTagList(book);
+    let newGroupMask: number = 0;
+    for (const entry of compiledRules) {
+      let matched: boolean = false;
+      for (const kind of kinds) {
+        if (hasMatch(entry[1], kind)) {
+          matched = true;
+          break;
+        }
+      }
+      if (matched) {
+        const groupId: number | undefined = groupCache.get(entry[0].groupName);
+        if (groupId !== undefined) {
+          // TODO(C 类)：上游 group 是 Long 位掩码，本端 number 按 32 位有符号做位或
+          // （与 data/repository/BookshelfAutoGroupRepository.ets 同一处平台退化）。
+          newGroupMask = newGroupMask | groupId;
+        }
+      }
+    }
+    // 标签规则只加不减：手工分组保留（上游原注释）
+    const currentGroup: number = book.group;
+    const finalGroup: number = currentGroup | newGroupMask;
+    if (currentGroup !== finalGroup) {
+      const copy: Book = Book.copyOf(book);
+      copy.group = finalGroup;
+      updatedBooks.push(copy);
+    }
+  }
+
+  if (updatedBooks.length > 0) {
+    await bookDao.update(updatedBooks);
+  }
 }

@@ -30,9 +30,18 @@
  * 真正的「挂 Cookie / 回存 Set-Cookie」在 help/http/CookieManager + CookieNetworkInterceptor。
  */
 import { BookSource } from '../../data/entities/BookSource';
-import { UnsupportedRuleModeException } from './AnalyzeRule';
+import { BookChapter } from '../../data/entities/BookChapter';
+import { RuleData, UnsupportedRuleModeException } from './AnalyzeRule';
 import { getAbsoluteURL } from '../../service/source/engine/Utils';
 import { CookieManager } from '../../help/http/CookieManager';
+import { HttpHelper } from '../../help/http/HttpHelper';
+import { OkHttpClient } from '../../help/http/OkHttpClient';
+import { RequestBuilder } from '../../help/http/Request';
+import { RequestBody } from '../../help/http/RequestBody';
+import { MediaType } from '../../help/http/MediaType';
+import { RequestMethod } from '../../help/http/RequestMethod';
+import { StrResponse } from '../../help/http/StrResponse';
+import { addHeaders, newCallStrResponse, postForm, postJson } from '../../help/http/OkHttpUtils';
 
 /** searchUrl 里 ',{...}' 选项段（上游 UrlOption 的声明式子集）。 */
 export class UrlJsonOptions {
@@ -212,9 +221,9 @@ export class AnalyzeUrl {
   }
 
   /** 书源 header 列（JSON 对象字符串）+ 选项 headers，选项优先；没有 UA 时补默认 UA。 */
-  private static headersFor(source: BookSource, options: UrlJsonOptions | null): Record<string, string> {
+  private static headersFor(source: BookSource | null, options: UrlJsonOptions | null): Record<string, string> {
     const headers: Record<string, string> = {};
-    AnalyzeUrl.mergeSourceHeader(headers, source.header);
+    AnalyzeUrl.mergeSourceHeader(headers, source === null ? null : source.header);
     if (options !== null && options.headers !== null) {
       const keys: string[] = Object.keys(options.headers);
       for (const key of keys) {
@@ -227,7 +236,7 @@ export class AnalyzeUrl {
     // 上游 AnalyzeUrl.setCookie() 的后半段：书源启用 cookie 时打上 CookieJar 标记，
     // 由 help/http 的 CookieNetworkInterceptor 负责「挂 Cookie 头 + 回存 Set-Cookie」。
     // （前半段把数据库 cookie 合进 Cookie 头的工作也在那个拦截器里做，顺序见 CookieManager.loadRequest。）
-    if (source.enabledCookieJar === true) {
+    if (source !== null && source.enabledCookieJar === true) {
       headers[CookieManager.cookieJarHeader] = '1';
     }
     return headers;
@@ -296,6 +305,239 @@ export class AnalyzeUrl {
       }
       request.body = renderTemplate(options.body, bodyVars);
     }
+  }
+
+  // ---------------- 上游实例面（AnalyzeUrl.kt 的构造参数 + 响应层） ----------------
+  //
+  // 上游 AnalyzeUrl 是 1073 行的「URL 解析 + JS 求值 + 发请求 + Cookie」一体类。本批只落
+  // **实例面与响应层**：构造参数、ruleUrl/url/urlNoQuery 的计算、getStrResponseAwait。
+  // 现有静态方法（forSearch / forUrl / splitSpec / ...）保持不变 —— service/source 的
+  // SourceScheduler 继续用它们，两边共享同一套 URL 规则语义。
+  //
+  // 未落（每处都显式抛错，不静默降级）：
+  //  - evalJS：source-scope JS 绑定（java/source/cookie/cache/page/key/result）属 Rhino 子系统；
+  //    产品 service/jsengine 的 JsRuleEval 只有 result/baseUrl/src 三个「规则级」绑定，不能冒充；
+  //  - BackstageWebView / webJs / sourceRegex / bodyJs（WebView 后置脚本、正文改写）；
+  //  - proxy / dnsIp / type（字节响应）/ GlideUrl / MediaItem / upload；
+  //  - ConcurrentRateLimiter（并发率）、CacheManager 登录头、CookieStore 合并
+  //    （Cookie 由 help/http 的 CookieNetworkInterceptor 依 CookieJar 标记处理）。
+
+  private readonly mUrlValue: string;
+  private readonly keyValue: string | null;
+  private readonly pageValue: number | null;
+  private readonly baseUrlValue: string;
+  private readonly sourceValue: BookSource | null;
+  private readonly ruleDataValue: RuleData | null;
+  private readonly chapterValue: BookChapter | null;
+  private readonly requestValue: UrlRequest;
+  private readonly retryValue: number;
+
+  /** 上游 var ruleUrl = ""（private set）：做完 {{}} 替换、切选项段之前的规则原文 */
+  readonly ruleUrl: string;
+  /** 上游 var url = ""（private set）：绝对化后的请求地址（保留 query） */
+  readonly url: string;
+  /** 上游 var urlNoQuery = ""（private set）：GET 时去掉 query 的地址 */
+  readonly urlNoQuery: string;
+
+  private constructor(mUrl: string, key: string | null, page: number | null, baseUrl: string,
+    source: BookSource | null, ruleData: RuleData | null, chapter: BookChapter | null,
+    ruleUrl: string, url: string, urlNoQuery: string, request: UrlRequest, retry: number) {
+    this.mUrlValue = mUrl;
+    this.keyValue = key;
+    this.pageValue = page;
+    this.baseUrlValue = baseUrl;
+    this.sourceValue = source;
+    this.ruleDataValue = ruleData;
+    this.chapterValue = chapter;
+    this.ruleUrl = ruleUrl;
+    this.url = url;
+    this.urlNoQuery = urlNoQuery;
+    this.requestValue = request;
+    this.retryValue = retry;
+  }
+
+  /**
+   * 上游 AnalyzeUrl(mUrl, key, page, speakText, speakSpeed, ..., baseUrl, source, ruleData, chapter, ...)
+   * 的构造投影（ArkTS 没有构造器重载，改成静态工厂）。
+   * 参数只保留 WebBook 四条主路径实际用到的那些：mUrl / key / page / baseUrl / source / ruleData / chapter。
+   * 上游 initUrl() 的顺序在这里就地展开：
+   *   analyzeJs()（@js / <js> 求值 -> 本端 L1a 抛错）-> 替换 {{...}} -> 切选项段 -> 绝对化。
+   */
+  static create(mUrl: string, key: string | null = null, page: number | null = null,
+    baseUrl: string = '', source: BookSource | null = null, ruleData: RuleData | null = null,
+    chapter: BookChapter | null = null): AnalyzeUrl {
+    AnalyzeUrl.assertNoScriptRule(mUrl);
+    AnalyzeUrl.assertSupportedOptions(mUrl);
+    const vars: Map<string, string> = new Map<string, string>();
+    vars.set('baseUrl', AnalyzeUrl.baseUrlOf(baseUrl));
+    if (key !== null) {
+      vars.set('key', urlEncode(key));
+    }
+    if (page !== null) {
+      vars.set('page', String(page));
+    }
+    const rendered: string = renderTemplate(mUrl, vars);
+    const spec: UrlSpec = AnalyzeUrl.splitSpec(rendered);
+    const url: string = getAbsoluteURL(AnalyzeUrl.rawBaseUrlOf(baseUrl), spec.url.trim());
+    const request: UrlRequest = new UrlRequest();
+    request.url = url;
+    request.headers = AnalyzeUrl.headersFor(source, spec.options);
+    AnalyzeUrl.applyOptions(request, spec.options, vars, key === null ? '' : key);
+    let urlNoQuery: string = url;
+    if (request.method === RequestMethod.GET) {
+      const pos: number = url.indexOf('?');
+      if (pos >= 0) {
+        urlNoQuery = url.substring(0, pos);
+      }
+    }
+    // retry 上游来自 UrlOption.retry；产品 UrlJsonOptions 没有该字段，暂固定 0（见 assertSupportedOptions 注释）
+    return new AnalyzeUrl(mUrl, key, page, baseUrl, source, ruleData, chapter,
+      rendered, url, urlNoQuery, request, 0);
+  }
+
+  /**
+   * 上游 UrlOption 里会改变语义、而产品 UrlJsonOptions 没有实现的字段：出现即显式抛错。
+   * （json 里的 method/charset/body/headers 已经由 splitSpec + applyOptions 处理，这里不重复。）
+   * 不抛的字段：retry / webViewDelayTime / serverID —— 没有 WebView/并发层时不影响本路径结果；
+   * useWebView 同理（webview 分支本身未移植，见类内说明）。
+   */
+  private static assertSupportedOptions(rendered: string): void {
+    const index: number = rendered.indexOf(',{');
+    if (index < 0) {
+      return;
+    }
+    let parsed: Record<string, Object> | null = null;
+    try {
+      parsed = JSON.parse(rendered.substring(index + 1)) as Record<string, Object>;
+    } catch (e) {
+      return;
+    }
+    if (parsed === null || parsed === undefined) {
+      return;
+    }
+    const unsupported: string[] = ['js', 'webJs', 'bodyJs', 'type', 'dnsIp', 'proxy'];
+    for (const name of unsupported) {
+      const value: Object | undefined = parsed[name];
+      if (value !== undefined && value !== null) {
+        throw new UnsupportedRuleModeException('UrlOption.' + name, rendered);
+      }
+    }
+  }
+
+  /**
+   * 上游 suspend fun getStrResponseAwait(jsStr = null, sourceRegex = null, useWebView = true,
+   *   isTest = false, skipRateLimit = false): StrResponse。
+   *
+   * 已落地：GET / HEAD / POST 三态发请求（POST 走 form / 指定 Content-Type / JSON 三选一），
+   * 返回带调用耗时的 StrResponse（状态码/头/URL/正文都由 help/http 的真实响应给出）。
+   * 未落地（显式抛错或注释）：webJs / sourceRegex（BackstageWebView）、bodyJs 正文改写、
+   * XML 前缀补齐、type（字节响应转 hex）、ConcurrentRateLimiter（skipRateLimit 无对应物）。
+   */
+  async getStrResponseAwait(jsStr: string | null = null, sourceRegex: string | null = null,
+    useWebView: boolean = true, isTest: boolean = false, skipRateLimit: boolean = false): Promise<StrResponse> {
+    if (jsStr !== null && jsStr.trim().length > 0) {
+      throw new UnsupportedRuleModeException('WebJs', jsStr);
+    }
+    if (sourceRegex !== null && sourceRegex.trim().length > 0) {
+      throw new UnsupportedRuleModeException('SourceRegex', sourceRegex);
+    }
+    return this.executeStrRequest(isTest);
+  }
+
+  /**
+   * 上游 private suspend fun executeStrRequest(jsStr, sourceRegex, useWebView, isTest): StrResponse。
+   * 只保留非 WebView 分支；webViewDelayTime / bodyJs / XML 补齐未落（见 getStrResponseAwait 注释）。
+   * isTest 的失败码：上游按 okhttp 异常类型细分（-2 超时 / -3 域名 / -4 拒绝 / -5 Socket / -6 SSL / -7 其它）；
+   * 产品 help/http/IOException 只有通用 IOException 与 SocketTimeoutException，这里统一记 -7（其它错误）。
+   */
+  private async executeStrRequest(isTest: boolean): Promise<StrResponse> {
+    const startedAt: number = Date.now();
+    try {
+      const client: OkHttpClient = HttpHelper.okHttpClient();
+      const headerMap: Map<string, string> = new Map<string, string>();
+      const headerKeys: string[] = Object.keys(this.requestValue.headers);
+      for (const headerKey of headerKeys) {
+        headerMap.set(headerKey, this.requestValue.headers[headerKey]);
+      }
+      const response: StrResponse = await newCallStrResponse(client, this.retryValue,
+        (builder: RequestBuilder) => {
+          addHeaders(builder, headerMap);
+          const body: string | null = this.requestValue.body;
+          const contentType: string | null = AnalyzeUrl.headerOf(this.requestValue.headers, 'Content-Type');
+          if (this.requestValue.method === RequestMethod.POST) {
+            builder.url(this.urlNoQuery);
+            if (body === null || body.length === 0) {
+              postForm(builder, '');
+            } else if (contentType !== null) {
+              builder.post(RequestBody.create(MediaType.toMediaType(contentType), body));
+            } else if (AnalyzeUrl.isJsonOrXml(body)) {
+              postJson(builder, body);
+            } else {
+              // 上游 analyzeFields(it)：body 不是 JSON/XML 且没指定 Content-Type 时按 charset 重新编码 key/value，
+              // 然后 postForm(encodedForm)。本端 applyOptions 只做模板替换、不重编码（L1a），
+              // 所以把规则原文当「已编码表单」发出去 —— 差异只在需要按 GBK 等字符集重编码的源上。
+              postForm(builder, body);
+            }
+          } else if (this.requestValue.method === RequestMethod.HEAD) {
+            builder.url(this.url);
+            builder.head();
+          } else {
+            builder.url(this.url);
+          }
+        });
+      response.putCallTime(Date.now() - startedAt);
+      return response;
+    } catch (error) {
+      if (!isTest) {
+        // ArkTS arkts-limited-throw：throw 的值必须是确定类型（catch 变量推成 unknown）。
+        // 真 Error（IOException/SocketTimeoutException 等）原样抛，保持上层按类型分流的语义；
+        // 非 Error 的抛出值统一包一层 Error，不丢文本。
+        if (error instanceof Error) {
+          // 同 CoverAlbumRepository:156 / BookStoreRdb:215 的写法：arkts-limited-throw 要求
+          // 抛出表达式静态类型就是 Error，narrowing 不足以满足，显式 as Error 强转（对象不变、类型不丢）。
+          throw error as Error;
+        }
+        throw new Error(String(error));
+      }
+      const detail: string = error instanceof Error ? error.message : String(error);
+      const failed: StrResponse = StrResponse.fromUrl(this.url, detail);
+      failed.putCallTime(-7);
+      return failed;
+    }
+  }
+
+  /**
+   * 上游 fun evalJS(jsStr: String, result: Any? = null): Any? —— 在 source-scope 里跑脚本。
+   *
+   * TODO(依赖缺失): com.script.buildScriptBindings + RhinoScriptEngine（java / source / baseUrl / cookie /
+   *   cache / page / key / book / result / infoMap 绑定 + source 的共享 scope）。产品
+   *   service/jsengine 的 JsRuleEval 只有 result / baseUrl / src 三个「规则级」绑定，无法冒充；
+   *   BaseSource.evalJS 也仍是接口 TODO。
+   * 上游调用点：URL 里的 @js / <js>、{{js}}、UrlOption.js、WebBook 的 loginCheckJs / preUpdateJs。
+   */
+  evalJS(jsStr: string, result: Object | null = null): Object | null {
+    throw new Error('AnalyzeUrl.evalJS: source-scope JS（java/source/cookie/cache 绑定）与 Rhino 求值尚未移植');
+  }
+
+  /** 上游 String.isJson() / String.isXml()：trim 后 JSON 以 { 或 [ 开头，XML 以 < 开头且 > 结尾 */
+  private static isJsonOrXml(text: string): boolean {
+    const trimmed: string = text.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      return true;
+    }
+    return trimmed.startsWith('<') && trimmed.endsWith('>');
+  }
+
+  /** 大小写不敏感地取一个请求头的值（POST 分支判断 Content-Type 用） */
+  private static headerOf(headers: Record<string, string>, name: string): string | null {
+    const lower: string = name.toLowerCase();
+    const keys: string[] = Object.keys(headers);
+    for (const key of keys) {
+      if (key.toLowerCase() === lower) {
+        return headers[key];
+      }
+    }
+    return null;
   }
 }
 

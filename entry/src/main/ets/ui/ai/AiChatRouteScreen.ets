@@ -20,6 +20,7 @@ import { AiChatPort, AiGenerationPort, AiProfilePort } from './chat/AiChatPorts'
 import { AppModule } from '../../di/AppModule';
 import { AiChatModel } from './chat/AiChatModel';
 import { AiChatScreen } from './chat/AiChatScreen';
+import { HosColors, HosType, HosSpacing } from '../theme/HosTokens';
 
 @Component
 export struct AiChatRouteScreen {
@@ -86,19 +87,19 @@ export struct AiChatRouteScreen {
 
   @Builder
   notReady() {
-    Column({ space: 10 }) {
+    Column({ space: HosSpacing.md }) {
       Text('AI 数据层未就绪')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().text)
       Text('对话需要 AiChatPort（会话/消息存储）。请确认数据层已初始化，或检查「AI 设置」里的模型配置。')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
         .padding({ left: 32, right: 32 })
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('AI 设置')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().surface)
           .fontColor(this.colors().text)
           .borderRadius(19)
@@ -106,10 +107,10 @@ export struct AiChatRouteScreen {
             this.onOpenAiSettings();
           })
         Button('返回')
-          .height(38)
-          .fontSize(14)
+          .constraintSize({ minHeight: 38 })
+          .fontSize(HosType.body2)
           .backgroundColor(this.colors().accent)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .borderRadius(19)
           .onClick(() => {
             this.onBack();

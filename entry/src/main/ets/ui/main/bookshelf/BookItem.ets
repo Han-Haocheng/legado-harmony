@@ -1,30 +1,44 @@
 import { ReadTheme } from '../../../common/Constants';
-import { WidgetColors, WidgetTypography } from '../../widget/WidgetTheme';
+import { WidgetColors } from '../../widget/WidgetTheme';
 import { BookCoverView } from '../../widget/components/BookCoverView';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
-import { AppFloatingActionButton } from '../../widget/components/AppFloatingActionButton';
-import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { BookUiItem } from './BookshelfModels';
+import { HosFontScale, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架条目。上游：ui/main/bookshelf/BookItem.kt（1,104 行）
- *   BookshelfGridItem(81) / BookshelfListItem(112) / BookshelfItemCover(18) / BookItemIntro(17)
- *   + BookItem(306)（条目功能态：进度、更新角标、本地/音频标记）+ PrivateLockedBookItem(70)
+ *   BookshelfGridItem(80-153) / BookshelfListItem(165-274) / BookshelfItemCover(276-293)
  *
- * 与上游的差异：
- * 1. 上游按 Material / Miuix / Mochi 三引擎各写一套，本端只有一套形态（对齐 Material）；
- * 2. 私密遮罩（PrivateLockedBookItem）本轮不接 PrivateAccessGateway（未移植），只保留视觉占位；
- * 3. 长按菜单由页面用原生 bindMenu 挂，条目本身只上报回调。
+ * 规格依据（docs/ui-spec-bookshelf.md A4）：
+ *   封面 5:7、圆角 4dp、内边距 4dp   → 上游 BookItem.kt:286 / :288 / :284
+ *   书名在封面下方、居中、默认 2 行   → 上游 BookItem.kt:139-150
+ *   列表项封面宽 84dp、卡片圆角 8dp   → 上游 BookItem.kt:191-273
+ *   选中态卡片背景变化               → 上游 BookItem.kt:100
  *
- * 文本一律 ResourceStr（资源已落地），这里是条目自身的进度/章节文案，由页面传入。
+ * 与上游的差异（写在这里，不静默）：
+ * 1. 上游按 Material / Miuix / Mochi 三引擎各写一套，本端只有一套形态（鸿蒙原生组件）；
+ * 2. 上游封面上的「未读角标 / 左下类型标签」本轮未做（报告「未做」项）；
+ * 3. 私密遮罩（PrivateLockedBookItem）本轮不接 PrivateAccessGateway（未移植），只保留视觉占位；
+ * 4. 网格项在书名下方多一行「最近章节」——上游网格只有书名；保留是为了不丢本端已有信息。
+ *
+ * 可交互性：整张卡片用 Button 承载（docs/ui-baseline §5.5：Row + focusable 不产生 tab 停靠点）。
  */
 
-/** 网格项：2:3 封面 + 书名 + 最近阅读章节 */
+/** 封面比例 5:7（上游 BookItem.kt:286 aspectRatio(5f / 7f)） */
+const COVER_ASPECT: number = 5 / 7;
+/** 上游 BookshelfItemCover 的 padding(4.dp)（BookItem.kt:284） */
+const COVER_PAD: number = 4;
+/** 上游列表项封面宽 84dp（BookItem.kt:191-273），按 5:7 推高 */
+const LIST_COVER_W: number = 84;
+const LIST_COVER_H: number = 118;
+
+/** 网格项：5:7 封面 + 居中书名（2 行）+ 最近章节 */
 @Component
 export struct BookshelfGridItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop item: BookUiItem = new BookUiItem();
-  @Prop showUnreadTag: boolean = true;
   @Prop selected: boolean = false;
   @Prop editMode: boolean = false;
   @Prop locked: boolean = false;
@@ -40,63 +54,104 @@ export struct BookshelfGridItem {
     return this.item.latestChapterTime > this.item.readTime;
   }
 
+  private chapterText(): string {
+    if (this.hasNewChapter()) {
+      return this.item.latestChapterTitle;
+    }
+    return this.item.durChapterTitle;
+  }
+
   build() {
-    Column({ space: 4 }) {
-      Stack({ alignContent: Alignment.BottomEnd }) {
-        BookCoverView({
-          name: this.item.name,
-          coverSource: this.item.coverUrl,
-          coverWidth: 104,
-          coverHeight: 146
-        })
-        if (this.locked) {
-          // 私密遮罩占位（上游 PrivateLockedBookItem）
-          Column() {
-            AppText({ text: '已锁定', style: AppTextStyle.LABEL_SMALL })
+    Button({ type: ButtonType.Normal, stateEffect: false }) {
+      Column({ space: 2 }) {
+        Stack({ alignContent: Alignment.BottomEnd }) {
+          BookCoverView({
+            name: this.item.name,
+            coverSource: this.item.coverUrl,
+            fillContainer: true,
+            cornerRadius: 4,
+            showShadow: false
+          })
+          if (this.locked) {
+            // 私密遮罩占位（上游 PrivateLockedBookItem；网关未移植，按未启用渲染）
+            Column() {
+              Text('已锁定')
+                .fontSize(HosFontScale.px(11))
+                .fontColor(this.colors().subText)
+            }
+            .width('100%')
+            .height('100%')
+            .justifyContent(FlexAlign.Center)
+            .backgroundColor(this.colors().surface)
+            .opacity(0.92)
+            .borderRadius(4)
           }
-          .width('100%')
-          .height('100%')
-          .justifyContent(FlexAlign.Center)
-          .backgroundColor('#CC000000')
-          .borderRadius(4)
+          if (this.editMode) {
+            Column() {
+              AppCheckbox({
+                checked: this.selected,
+                onCheckedChange: () => {
+                  this.onTap(this.item);
+                }
+              })
+            }
+            .padding(2)
+            .margin(4)
+            .backgroundColor(this.colors().surface)
+            .borderRadius(20)
+          }
         }
-        if (this.editMode) {
-          Column() {
-            AppCheckbox({ checked: this.selected, onCheckedChange: () => {
-              this.onTap(this.item);
-            } })
-          }
-          .padding(4)
-          .margin(6)
-          .backgroundColor(this.colors().surface)
-          .borderRadius(12)
+        .width('100%')
+        .aspectRatio(COVER_ASPECT)
+        .padding(COVER_PAD)
+        .borderRadius(4)
+        .clip(true)
+
+        // 书名：封面下方、居中、默认 2 行（上游 BookItem.kt:139-150）
+        Text(this.item.name)
+          .fontSize(HosType.body3)
+          .fontColor(this.colors().text)
+          .width('100%')
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .textAlign(TextAlign.Center)
+          .padding({ left: 4, right: 4 })
+
+        if (this.chapterText().length > 0) {
+          Text(this.chapterText())
+            .fontSize(HosType.caption)
+            .fontColor(this.colors().subText)
+            .width('100%')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .textAlign(TextAlign.Center)
+            .padding({ left: 4, right: 4 })
         }
       }
       .width('100%')
-      .aspectRatio(0.72)
-
-      AppText({ text: this.item.name, style: AppTextStyle.BODY_SMALL, maxLines: 1 })
-      if (this.showUnreadTag && this.hasNewChapter()) {
-        AppText({ text: this.item.latestChapterTitle, style: AppTextStyle.LABEL_SMALL, maxLines: 1 })
-      } else {
-        AppText({ text: this.item.durChapterTitle, style: AppTextStyle.LABEL_SMALL, maxLines: 1 })
-      }
+      .alignItems(HorizontalAlign.Center)
+      .padding({ bottom: 4 })
+      .backgroundColor(this.selected ? this.colors().surfaceLow : Color.Transparent)
+      .borderRadius(4)
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
+    .padding(0)
+    .backgroundColor(Color.Transparent)
     .onClick(() => {
       this.onTap(this.item);
     })
     .gesture(LongPressGesture().onAction(() => {
       this.onLongPress(this.item);
     }))
-    .accessibilityText(this.item.name)
+    .accessibilityText(this.item.name + (this.selected ? '，已选中' : ''))
   }
 }
 
-/** 列表项：左封面 + 右侧书名/作者/进度 */
+/** 列表项：左封面 84 + 右侧书名/作者/进度（上游 BookshelfListItem） */
 @Component
 export struct BookshelfListItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop item: BookUiItem = new BookUiItem();
   @Prop selected: boolean = false;
@@ -112,22 +167,47 @@ export struct BookshelfListItem {
   build() {
     Row({ space: 12 }) {
       if (this.editMode) {
-        AppCheckbox({ checked: this.selected, onCheckedChange: () => {
-          this.onTap(this.item);
-        } })
+        AppCheckbox({
+          checked: this.selected,
+          onCheckedChange: () => {
+            this.onTap(this.item);
+          }
+        })
       }
       BookCoverView({
         name: this.item.name,
         coverSource: this.item.coverUrl,
-        coverWidth: 56,
-        coverHeight: 78
+        coverWidth: LIST_COVER_W,
+        coverHeight: LIST_COVER_H,
+        cornerRadius: 4,
+        showShadow: false
       })
       Column({ space: 4 }) {
-        AppText({ text: this.item.name, style: AppTextStyle.BODY_MEDIUM, maxLines: 1 })
+        Text(this.item.name)
+          .fontSize(HosFontScale.px(15))
+          .fontColor(this.colors().text)
+          .width('100%')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .textAlign(TextAlign.Start)
         if (this.item.author.length > 0) {
-          AppText({ text: this.item.author, style: AppTextStyle.LABEL_SMALL, maxLines: 1 })
+          Text(this.item.author)
+            .fontSize(HosType.body3)
+            .fontColor(this.colors().subText)
+            .width('100%')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .textAlign(TextAlign.Start)
         }
-        AppText({ text: this.item.durChapterTitle, style: AppTextStyle.LABEL_SMALL, maxLines: 1 })
+        if (this.item.durChapterTitle.length > 0) {
+          Text(this.item.durChapterTitle)
+            .fontSize(HosFontScale.px(11))
+            .fontColor(this.colors().subText)
+            .width('100%')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .textAlign(TextAlign.Start)
+        }
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
@@ -135,12 +215,13 @@ export struct BookshelfListItem {
     .width('100%')
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     .alignItems(VerticalAlign.Center)
+    .backgroundColor(this.selected ? this.colors().surfaceLow : Color.Transparent)
     .onClick(() => {
       this.onTap(this.item);
     })
     .gesture(LongPressGesture().onAction(() => {
       this.onLongPress(this.item);
     }))
-    .accessibilityText(this.item.name)
+    .accessibilityText(this.item.name + (this.selected ? '，已选中' : ''))
   }
 }

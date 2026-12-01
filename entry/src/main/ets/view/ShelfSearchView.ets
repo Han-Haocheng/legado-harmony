@@ -1,6 +1,7 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
+import { BookshelfQuery } from '../data/repository/BookshelfQuery';
 import { AppModule } from '../di/AppModule';
 import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
@@ -74,12 +75,14 @@ export struct ShelfSearchView {
     return this.keyword.trim().toLowerCase();
   }
 
-  /** 书名或作者包含关键词即命中（忽略大小写） */
+  /**
+   * 命中判据走数据面 BookshelfQuery.matchesSearchKey（上游 BookshelfViewModel.kt:1422）：
+   * name / author / originName / kind / customTag 五个字段忽略大小写，不再是「书名或作者」两项。
+   */
   private matches(book: Book, keyword: string): boolean {
-    if (book.name.toLowerCase().indexOf(keyword) >= 0) {
-      return true;
-    }
-    return book.author.toLowerCase().indexOf(keyword) >= 0;
+    const kind: string | null = book.kind;
+    const customTag: string | null = book.customTag;
+    return BookshelfQuery.matchesSearchKey(book.name, book.author, book.originName, kind, customTag, keyword);
   }
 
   /** 过滤结果按 durChapterTime 降序；未输入时返回空数组 */

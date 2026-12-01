@@ -24,6 +24,7 @@ import {
   KnowledgeHeader,
   KnowledgeTagEditor,
 } from './KnowledgeSharedComponents';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 人物：列表 + 详情 + 关系网。
@@ -121,11 +122,11 @@ export struct BookCharacterListScreen {
   @Builder
   roleChip(label: string, role: string) {
     Button(label)
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.roleFilter === role ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.roleFilter === role ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.roleFilter === role ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.roleFilter === role ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.setRoleFilter(role);
       })
@@ -137,17 +138,17 @@ export struct BookCharacterListScreen {
       Image(item.avatarUri)
         .width(40)
         .height(40)
-        .borderRadius(20)
+        .borderRadius(HosRadius.button)
         .objectFit(ImageFit.Cover)
-        .backgroundColor('#EFEAE4')
+        .backgroundColor(HosColors.componentNormal)
     } else {
       Text(item.name.length > 0 ? item.name.substring(0, 1) : '?')
         .width(40)
-        .height(40)
-        .borderRadius(20)
-        .backgroundColor('#EFEAE4')
-        .fontSize(16)
-        .fontColor('#8A7A6A')
+        .constraintSize({ minHeight: 40 })
+        .borderRadius(HosRadius.button)
+        .backgroundColor(HosColors.componentNormal)
+        .fontSize(HosType.subtitle1)
+        .fontColor(HosColors.textSecondary)
         .textAlign(TextAlign.Center)
     }
   }
@@ -186,32 +187,32 @@ export struct BookCharacterListScreen {
                 Column() {
                   Row() {
                     Text(item.name)
-                      .fontSize(15)
-                      .fontColor('#333333')
+                      .fontSize(HosType.subtitle1)
+                      .fontColor(HosColors.textPrimary)
                       .layoutWeight(1)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                     Text(CharacterRole.label(item.role))
-                      .fontSize(10)
-                      .fontColor('#C0633F')
+                      .fontSize(HosType.caption)
+                      .fontColor(HosColors.emphasize)
                       .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                      .backgroundColor('#FBEDE5')
-                      .borderRadius(8)
+                      .backgroundColor(HosColors.selectionContainer)
+                      .borderRadius(HosRadius.grid)
                   }
                   .width('100%')
 
                   if (item.tags.length > 0) {
                     Text(item.tags)
-                      .fontSize(11)
-                      .fontColor('#888888')
+                      .fontSize(HosType.caption)
+                      .fontColor(HosColors.textSecondary)
                       .margin({ top: 2 })
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .width('100%')
                   }
                   Text(item.summary.length > 0 ? item.summary : '暂无简介')
-                    .fontSize(11)
-                    .fontColor(item.summary.length > 0 ? '#888888' : '#BBBBBB')
+                    .fontSize(HosType.caption)
+                    .fontColor(item.summary.length > 0 ? HosColors.textSecondary : HosColors.textTertiary)
                     .margin({ top: 2 })
                     .maxLines(2)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -223,8 +224,8 @@ export struct BookCharacterListScreen {
               }
               .width('100%')
               .padding(14)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(12)
+              .backgroundColor(HosColors.surface)
+              .borderRadius(HosRadius.card)
               .margin({ left: 12, right: 12, top: 6 })
               .onClick(() => {
                 this.onOpenDetail(item.id);
@@ -241,7 +242,7 @@ export struct BookCharacterListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -250,7 +251,7 @@ export struct BookCharacterListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F5F2')
+    .backgroundColor(HosColors.background)
   }
 }
 
@@ -422,11 +423,11 @@ export struct BookCharacterDetailScreen {
   @Builder
   roleChip(label: string, role: string) {
     Button(label)
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.role === role ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.role === role ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.role === role ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.role === role ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.uiState.role = role;
       })
@@ -435,11 +436,11 @@ export struct BookCharacterDetailScreen {
   @Builder
   voiceGenderChip(label: string, value: string) {
     Button(label)
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.voiceGender === value ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.voiceGender === value ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.voiceGender === value ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.voiceGender === value ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.uiState.voiceGender = value;
       })
@@ -448,11 +449,11 @@ export struct BookCharacterDetailScreen {
   @Builder
   voicePoolChip(label: string, value: string) {
     Button(label)
-      .fontSize(12)
-      .height(30)
+      .fontSize(HosType.body3)
+      .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.voicePool === value ? '#C0633F' : '#F0EDE8')
-      .fontColor(this.uiState.voicePool === value ? '#FFFFFF' : '#555555')
+      .backgroundColor(this.uiState.voicePool === value ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.voicePool === value ? HosColors.onEmphasize : HosColors.textTertiary)
       .onClick(() => {
         this.uiState.voicePool = value;
       })
@@ -461,9 +462,9 @@ export struct BookCharacterDetailScreen {
   @Builder
   sectionTitle(text: ResourceStr) {
     Text(text)
-      .fontSize(13)
+      .fontSize(HosType.body2)
       .fontWeight(FontWeight.Medium)
-      .fontColor('#333333')
+      .fontColor(HosColors.textPrimary)
       .width('100%')
       .margin({ top: 16, bottom: 6 })
   }
@@ -472,20 +473,20 @@ export struct BookCharacterDetailScreen {
   deleteSheet() {
     Column() {
       Text('删除此人物资料？')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
       Text('除非在下方选择，否则会保留关联数据。')
-        .fontSize(11)
-        .fontColor('#888888')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
         .width('100%')
         .margin({ top: 4, bottom: 12 })
 
       Row() {
         Text($r('app.string.character_delete_relations'))
-          .fontSize(14)
-          .fontColor('#333333')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.deleteRelations })
           .onChange((isOn: boolean) => {
@@ -497,8 +498,8 @@ export struct BookCharacterDetailScreen {
 
       Row() {
         Text($r('app.string.character_delete_events'))
-          .fontSize(14)
-          .fontColor('#333333')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.deleteEvents })
           .onChange((isOn: boolean) => {
@@ -508,19 +509,19 @@ export struct BookCharacterDetailScreen {
       .width('100%')
       .padding({ top: 6, bottom: 6 })
 
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .onClick(() => {
             this.deleteOptionsVisible = false;
           })
         Button($r('app.string.delete'))
           .layoutWeight(1)
           .height(44)
-          .backgroundColor('#D33A3A')
+          .backgroundColor(HosColors.warning)
           .onClick(() => {
             this.doDelete();
           })
@@ -639,19 +640,19 @@ export struct BookCharacterDetailScreen {
             this.sectionTitle('事记')
             if (this.uiState.events.length === 0) {
               Text($r('app.string.character_events_empty'))
-                .fontSize(11)
-                .fontColor('#AAAAAA')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.textTertiary)
                 .width('100%')
             } else {
               ForEach(this.uiState.events, (event: CharacterEventUi) => {
                 Column() {
                   Text(event.title)
-                    .fontSize(11)
-                    .fontColor('#C0633F')
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.emphasize)
                     .width('100%')
                   Text(event.content)
-                    .fontSize(13)
-                    .fontColor('#333333')
+                    .fontSize(HosType.body2)
+                    .fontColor(HosColors.textPrimary)
                     .margin({ top: 2 })
                     .maxLines(3)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -659,8 +660,8 @@ export struct BookCharacterDetailScreen {
                 }
                 .width('100%')
                 .padding(12)
-                .backgroundColor('#FFFFFF')
-                .borderRadius(10)
+                .backgroundColor(HosColors.surface)
+                .borderRadius(HosRadius.grid)
                 .margin({ bottom: 6 })
                 .alignItems(HorizontalAlign.Start)
               }, (event: CharacterEventUi) => event.id)
@@ -669,44 +670,44 @@ export struct BookCharacterDetailScreen {
             this.sectionTitle('人物关系')
             if (this.uiState.relations.length === 0) {
               Text($r('app.string.character_relations_empty'))
-                .fontSize(11)
-                .fontColor('#AAAAAA')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.textTertiary)
                 .width('100%')
             } else {
               ForEach(this.uiState.relations, (relation: CharacterRelationUi) => {
                 Row() {
                   Text(relation.fromName + ' → ' + relation.toName)
-                    .fontSize(13)
-                    .fontColor('#333333')
+                    .fontSize(HosType.body2)
+                    .fontColor(HosColors.textPrimary)
                     .layoutWeight(1)
                   Text(relation.relationType)
-                    .fontSize(11)
-                    .fontColor('#C0633F')
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.emphasize)
                 }
                 .width('100%')
                 .padding(12)
-                .backgroundColor('#FFFFFF')
-                .borderRadius(10)
+                .backgroundColor(HosColors.surface)
+                .borderRadius(HosRadius.grid)
                 .margin({ bottom: 6 })
               }, (relation: CharacterRelationUi) => relation.id)
             }
 
-            Row({ space: 12 }) {
+            Row({ space: HosSpacing.md }) {
               Button($r('app.string.character_network'))
                 .layoutWeight(1)
-                .height(40)
-                .fontSize(13)
-                .backgroundColor('#F0EDE8')
-                .fontColor('#333333')
+                .constraintSize({ minHeight: 40 })
+                .fontSize(HosType.body2)
+                .backgroundColor(HosColors.componentNormal)
+                .fontColor(HosColors.textPrimary)
                 .onClick(() => {
                   this.onOpenNetwork();
                 })
               Button('删除人物')
                 .layoutWeight(1)
-                .height(40)
-                .fontSize(13)
-                .backgroundColor('#FDECEC')
-                .fontColor('#D33A3A')
+                .constraintSize({ minHeight: 40 })
+                .fontSize(HosType.body2)
+                .backgroundColor(HosColors.dangerContainer)
+                .fontColor(HosColors.warning)
                 .enabled(this.uiState.characterId.length > 0)
                 .onClick(() => {
                   this.deleteOptionsVisible = true;
@@ -722,19 +723,19 @@ export struct BookCharacterDetailScreen {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F5F2')
+      .backgroundColor(HosColors.background)
 
       if (this.busy) {
         Column() {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#33000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')
@@ -809,8 +810,8 @@ export struct BookCharacterNetworkScreen {
       })
 
       Text('上游是力导向关系图（Canvas 拖拽）；本端先给关系列表，图布局随渲染波次再补。')
-        .fontSize(10)
-        .fontColor('#AAAAAA')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textTertiary)
         .width('100%')
         .padding({ left: 16, right: 16, top: 4, bottom: 8 })
 
@@ -823,27 +824,27 @@ export struct BookCharacterNetworkScreen {
               Column() {
                 Row() {
                   Text(edge.fromName)
-                    .fontSize(14)
-                    .fontColor('#333333')
+                    .fontSize(HosType.body2)
+                    .fontColor(HosColors.textPrimary)
                   Text(' — ')
-                    .fontSize(12)
-                    .fontColor('#AAAAAA')
+                    .fontSize(HosType.body3)
+                    .fontColor(HosColors.textTertiary)
                   Text(edge.relationType.length > 0 ? edge.relationType : '关系')
-                    .fontSize(12)
-                    .fontColor('#C0633F')
+                    .fontSize(HosType.body3)
+                    .fontColor(HosColors.emphasize)
                   Text(' → ')
-                    .fontSize(12)
-                    .fontColor('#AAAAAA')
+                    .fontSize(HosType.body3)
+                    .fontColor(HosColors.textTertiary)
                   Text(edge.toName)
-                    .fontSize(14)
-                    .fontColor('#333333')
+                    .fontSize(HosType.body2)
+                    .fontColor(HosColors.textPrimary)
                 }
                 .width('100%')
 
                 if (edge.summary.length > 0) {
                   Text(edge.summary)
-                    .fontSize(11)
-                    .fontColor('#888888')
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.textSecondary)
                     .margin({ top: 4 })
                     .maxLines(2)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -852,8 +853,8 @@ export struct BookCharacterNetworkScreen {
               }
               .width('100%')
               .padding(14)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(12)
+              .backgroundColor(HosColors.surface)
+              .borderRadius(HosRadius.card)
               .margin({ left: 12, right: 12, top: 6 })
               .alignItems(HorizontalAlign.Start)
             }
@@ -868,7 +869,7 @@ export struct BookCharacterNetworkScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -877,6 +878,6 @@ export struct BookCharacterNetworkScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F5F2')
+    .backgroundColor(HosColors.background)
   }
 }

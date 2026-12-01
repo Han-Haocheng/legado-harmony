@@ -6,6 +6,7 @@ import { Logger } from '../utils/AppLog';
 import { BookType } from '../constant/BookType';
 import { TABLES, VIEWS, SCHEMA_VERSION } from './AppDatabaseSchema';
 import { BookMarkingMigration } from './BookMarkingMigration';
+import { assertUpgradeable } from './DatabaseMigrations';
 
 export { SCHEMA_VERSION, TABLES } from './AppDatabaseSchema';
 
@@ -96,10 +97,15 @@ interface ColumnDef {
  *   2. runLegacyMigrations —— 跑 1.0 历史表的补列/改名/回填（吞掉「已生效」错误）；
  *   3. syncColumns       —— 非 legacy 表用 PRAGMA table_info 比对，缺列自动 ALTER，
  *                          这是后续跟随上游加列的升级路径，不需要再手写迁移脚本；
- *   4. 写 store.version = SCHEMA_VERSION（对齐上游 Room version 133）。
+ *   4. assertUpgradeable(store.version) —— 版本守卫：**不守卫就会留下「结构旧、版本号新」的库**，
+ *      之后所有 schema 校验都会认为它是最新版，后续迁移再也不会执行（运行期丢数据，不是编译错）。
+ *      放行口径只有两条：0（新建库）、133（同版）；其它版本先抛错并列出上游未实现的迁移段。
+ *   5. 写 store.version = SCHEMA_VERSION（对齐上游 Room version 133）。
  */
 export class AppDatabase {
   private static store: relationalStore.RdbStore | null = null;
+  /** withTransaction 嵌套深度：>0 时内层直接复用外层事务，不重复 begin */
+  private static transactionDepth: number = 0;
 
   static async init(context: common.UIAbilityContext): Promise<void> {
     if (AppDatabase.store !== null) {
@@ -111,6 +117,8 @@ export class AppDatabase {
         securityLevel: relationalStore.SecurityLevel.S1
       };
       const store: relationalStore.RdbStore = await AppDatabase.openStore(context, config);
+      // 版本守卫必须在建表/补列之前：老库直接失败，不要先改结构再写版本号（否则结构旧、版本号新）
+      assertUpgradeable(store.version);
       await AppDatabase.createSchema(store);
       await AppDatabase.runLegacyMigrations(store);
       await AppDatabase.syncColumns(store);
@@ -331,5 +339,44 @@ export class AppDatabase {
       throw new Error('AppDatabase not initialized');
     }
     return AppDatabase.store;
+  }
+
+  /**
+   * 事务入口：把一段多行写入包成原子操作。
+   *
+   * 与同步导入通道的关系（重要）：`service/localBook/import/BookStoreRdb.runInTransaction` 自带一套
+   * **同步**事务与 txDepth 计数（executeSync/querySqlSync 路径，导入 200 本一块）。两个入口各数各的深度，
+   * 所以**不能交叉嵌套**：若在 BookStoreRdb 的块事务里调本方法，本方法看到 transactionDepth=0 会再 begin，
+   * 直接抛「已在事务中」。当前调用链不交叉（同步导入整块在 await 之前跑完），新增调用时须保持这个前提。
+   *
+   * 为什么需要：产品此前没有事务入口，导入、自动分组、分组重算、朗读声音表、批量替换规则这 13 处
+   * 多行写入路径都是「逐条 executeSql 直接提交」——中途抛错会留下已提交的部分行，库进入半更新状态。
+   *
+   * 语义（与上游 Room 的 @Transaction 对齐）：
+   *   - 正常返回 -> commit；抛错 -> rollBack 后把原错误继续抛出（不吞、不包装）；
+   *   - 嵌套调用（fn 里再调 withTransaction）只开一次事务，内层复用外层的提交/回滚点；
+   *     这样拆开的小事务方法可以被外层整体包住，不会自开自合并导致中途提交；
+   *   - store 全程只在 AppDatabase 静态字段里，不通过参数交给回调——避免异步期间被别处复用/关闭。
+   *
+   * RdbStore 的 beginTransaction / commit / rollBack 都是同步方法，这里不 await（await 会把同步异常变成 rejection）。
+   */
+  static async withTransaction<T>(fn: () => Promise<T>): Promise<T> {
+    const store: relationalStore.RdbStore = AppDatabase.getStore();
+    if (AppDatabase.transactionDepth > 0) {
+      // 已在事务里：直接执行，交给最外层决定 commit / rollBack
+      return fn();
+    }
+    store.beginTransaction();
+    AppDatabase.transactionDepth = 1;
+    try {
+      const result: T = await fn();
+      store.commit();
+      return result;
+    } catch (err) {
+      store.rollBack();
+      throw err as Error;
+    } finally {
+      AppDatabase.transactionDepth = 0;
+    }
   }
 }

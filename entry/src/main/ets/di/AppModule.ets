@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../utils/AppLog';
 import { Book } from '../data/entities/Book';
+import { BookHelp } from '../help/book/BookHelp';
 import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
@@ -25,7 +26,13 @@ import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { BookGroupDaoImpl } from '../data/BookGroupDaoImpl';
 import { BookGroupRepository } from '../data/BookGroupRepository';
 import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
-import { ConfigPrefSettingsRepository } from '../data/SettingsRepository';
+// 同名不同类：data/ 下是「写路径 97 setter」，data/repository/ 下才是 implements ReadSettingsGateway 的读路径。
+import { ReadSettingsRepository as ReadSettingsGatewayRepository } from '../data/repository/ReadSettingsRepository';
+import { WebDavReadingProgressRepository } from '../data/repository/WebDavReadingProgressRepository';
+import { GetReadingProgressUseCase } from '../domain/usecase/GetReadingProgressUseCase';
+import { UploadReadingProgressUseCase } from '../domain/usecase/UploadReadingProgressUseCase';
+import { MangaReaderDataRepository } from '../data/repository/manga/MangaReaderDataRepository';
+import { ConfigPrefSettingsRepository, SettingsRepository } from '../data/SettingsRepository';
 import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { AiChatDao } from '../data/dao/AiChatDao';
@@ -38,6 +45,68 @@ import { RssRepository } from '../data/repository/RssRepository';
 import { RssRepositoryImpl } from '../data/RssRepositoryImpl';
 import { RssSourceDaoImpl } from '../data/RssSourceDaoImpl';
 import { RssArticleDaoImpl } from '../data/RssArticleDaoImpl';
+import { ReplaceRuleRepository } from '../data/repository/ReplaceRuleRepository';
+import { HomepageModulesRepository } from '../data/repository/HomepageModulesRepository';
+import { ReadAloudVoiceRepository } from '../data/repository/ReadAloudVoiceRepository';
+import { HighlightTagRuleRepository } from '../data/repository/HighlightTagRuleRepository';
+import { DictRuleRepository } from '../data/repository/DictRuleRepository';
+import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
+import { TagGroupRuleRepository } from '../data/repository/TagGroupRuleRepository';
+import { TagGroupRuleApplier } from '../data/repository/TagGroupRuleApplier';
+import { AiTextRepositoryImpl } from '../data/repository/AiTextRepositoryImpl';
+import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
+import { BookmarkRepository } from '../data/repository/BookmarkRepository';
+import { RemoteBookRepository } from '../data/repository/RemoteBookRepository';
+import { BookContentProcessRepository } from '../data/repository/BookContentProcessRepository';
+import { AiPromptPresetRepository } from '../data/repository/AiPromptPresetRepository';
+import { RuleSubscriptionRepository } from '../data/repository/RuleSubscriptionRepository';
+import { BookMarkingRepository } from '../data/repository/BookMarkingRepository';
+import { DirectLinkSettingsRepository } from '../data/repository/OtherConfigAuxiliaryRepositories';
+import { ChangeSourceSettingsRepository } from '../data/repository/ChangeSourceSettingsRepository';
+import { ReadAloudSettingsRepository } from '../data/repository/ReadAloudSettingsRepository';
+import { CheckSourceSettingsRepository } from '../data/repository/CheckSourceSettingsRepository';
+import { BookshelfRepository } from '../data/repository/BookshelfRepository';
+import { BookSourceCheckRepository } from '../data/repository/BookSourceCheckRepository';
+import { ServerDao } from '../data/dao/ServerDao';
+import { ServerDaoImpl } from '../data/ServerDaoImpl';
+import { RuleSubDao } from '../data/dao/RuleSubDao';
+import { RuleSubDaoImpl } from '../data/RuleSubDaoImpl';
+import { AiMemoryDao } from '../data/dao/AiMemoryDao';
+import { AiMemoryDaoImpl } from '../data/AiMemoryDaoImpl';
+import { AiPromptPresetDao } from '../data/dao/AiPromptPresetDao';
+import { AiPromptPresetDaoImpl } from '../data/AiPromptPresetDaoImpl';
+import { BookContentProcessDao } from '../data/dao/BookContentProcessDao';
+import { BookContentProcessDaoImpl } from '../data/BookContentProcessDaoImpl';
+import { KeyboardAssistsDao } from '../data/dao/KeyboardAssistsDao';
+import { KeyboardAssistsDaoImpl } from '../data/KeyboardAssistsDaoImpl';
+import { ExactChapterPageCountDao } from '../data/dao/ExactChapterPageCountDao';
+import { ExactChapterPageCountDaoImpl } from '../data/ExactChapterPageCountDaoImpl';
+import { HomepageCustomSetDao } from '../data/dao/HomepageCustomSetDao';
+import { HomepageCustomSetDaoImpl } from '../data/HomepageCustomSetDaoImpl';
+import { ReadAloudAudioDownloadDao } from '../data/dao/ReadAloudAudioDownloadDao';
+import { ReadAloudAudioDownloadDaoImpl } from '../data/ReadAloudAudioDownloadDaoImpl';
+import { BookCastMemoryDao } from '../data/dao/BookCastMemoryDao';
+import { BookCastMemoryDaoImpl } from '../data/BookCastMemoryDaoImpl';
+import { BgmPoolDao } from '../data/dao/BgmPoolDao';
+import { BgmPoolDaoImpl } from '../data/BgmPoolDaoImpl';
+import { VoicePoolDao } from '../data/dao/VoicePoolDao';
+import { VoicePoolDaoImpl } from '../data/VoicePoolDaoImpl';
+import { ChapterRoleAssignmentDao } from '../data/dao/ChapterRoleAssignmentDao';
+import { ChapterRoleAssignmentDaoImpl } from '../data/ChapterRoleAssignmentDaoImpl';
+import { HighlightRuleDao } from '../data/dao/HighlightRuleDao';
+import { HighlightRuleDaoImpl } from '../data/HighlightRuleDaoImpl';
+import { HomepageModuleDao } from '../data/dao/HomepageModuleDao';
+import { HomepageModuleDaoImpl } from '../data/HomepageModuleDaoImpl';
+import { HttpTTSDao } from '../data/dao/HttpTTSDao';
+import { HttpTTSDaoImpl } from '../data/HttpTTSDaoImpl';
+import { ChapterSpeechDao } from '../data/dao/ChapterSpeechDao';
+import { ChapterSpeechDaoImpl } from '../data/ChapterSpeechDaoImpl';
+import { DictRuleDao } from '../data/dao/DictRuleDao';
+import { DictRuleDaoImpl } from '../data/DictRuleDaoImpl';
+import { TagGroupRuleDao } from '../data/dao/TagGroupRuleDao';
+import { TagGroupRuleDaoImpl } from '../data/TagGroupRuleDaoImpl';
+import { HighlightTagRuleDao } from '../data/dao/HighlightTagRuleDao';
+import { HighlightTagRuleDaoImpl } from '../data/HighlightTagRuleDaoImpl';
 import { CacheDaoImpl } from '../data/CacheDaoImpl';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
@@ -64,6 +133,47 @@ import { BgmSceneDao } from '../data/dao/BgmSceneDao';
 import { BgmSceneDaoImpl } from '../data/BgmSceneDaoImpl';
 import { CloudTtsEngineDao } from '../data/dao/CloudTtsEngineDao';
 import { CloudTtsEngineDaoImpl } from '../data/CloudTtsEngineDaoImpl';
+import { AppShellSettingsRepository, ThemeSettingsRepository, CoverSettingsRepository, OtherSettingsRepository, DownloadCacheSettingsRepository, LabSettingsRepository, TranslationSettingsRepository, BackupSettingsRepository } from '../data/repository/FeatureSettingsRepositories';
+import { HomepageSettingsRepository } from '../data/repository/HomepageSettingsRepository';
+import { ImportBookSettingsRepository } from '../data/repository/ImportBookSettingsRepository';
+import { SearchKeywordDao } from '../data/dao/SearchKeywordDao';
+import { SearchKeywordDaoImpl } from '../data/SearchKeywordDaoImpl';
+import { SearchContentHistoryDao } from '../data/dao/SearchContentHistoryDao';
+import { SearchContentHistoryDaoImpl } from '../data/SearchContentHistoryDaoImpl';
+import { SearchBookDao } from '../data/dao/SearchBookDao';
+import { SearchBookDaoImpl } from '../data/SearchBookDaoImpl';
+import { RssStarDao } from '../data/dao/RssStarDao';
+import { RssStarDaoImpl } from '../data/RssStarDaoImpl';
+import { RssReadRecordDao } from '../data/dao/RssReadRecordDao';
+import { RssReadRecordDaoImpl } from '../data/RssReadRecordDaoImpl';
+import { RssArticleDao } from '../data/dao/RssArticleDao';
+import { ReadRecordDao } from '../data/dao/ReadRecordDao';
+import { ReadRecordDaoImpl } from '../data/ReadRecordDaoImpl';
+import { CacheDao } from '../data/dao/CacheDao';
+import { AiProfileDao } from '../data/dao/AiProfileDao';
+import { AiProfileDaoImpl } from '../data/AiProfileDaoImpl';
+import { BookDao } from '../data/dao/BookDao';
+import { BookDaoImpl } from '../data/BookDaoImpl';
+import { AiArtifactDao } from '../data/dao/AiArtifactDao';
+import { AiArtifactDaoImpl } from '../data/AiArtifactDaoImpl';
+import { CookieDao } from '../data/dao/CookieDao';
+import { CookieDaoImpl } from '../data/CookieDaoImpl';
+import { HomeDashboardRepository } from '../data/repository/HomeDashboardRepository';
+import { MangaExportRepository } from '../data/repository/manga/MangaExportRepository';
+import { TranslationCacheRepositoryImpl } from '../data/repository/TranslationCacheRepositoryImpl';
+import { PrivateAccessGateway } from '../domain/gateway/PrivateAccessGateway';
+import { PrivateAccessRepository } from '../data/repository/PrivateAccessRepository';
+import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRepositoryImpl';
+import { AiToolRepository } from '../data/repository/AiToolRepository';
+import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
+import { BookCacheCleanupRepository } from '../data/repository/BookCacheCleanupRepository';
+import { BookCacheManageRepository } from '../data/repository/BookCacheManageRepository';
+import { DictionaryRepositoryImpl } from '../data/repository/DictionaryRepositoryImpl';
+import { LocalMangaLoader } from '../data/repository/manga/LocalMangaLoader';
+import { ReadRecordRepositoryImpl } from '../data/ReadRecordRepositoryImpl';
+import { CacheBookDownloadRepository } from '../data/repository/CacheBookDownloadRepository';
+import { BookMigrationSupportImpl } from '../data/repository/BookMigrationSupportImpl';
+import { MangaReaderActionRepository } from '../data/repository/manga/MangaReaderActionRepository';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -71,6 +181,8 @@ import { CloudTtsEngineDaoImpl } from '../data/CloudTtsEngineDaoImpl';
  */
 export class AppModule {
   private static initialized: boolean = false;
+  /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */
+  private static appContext: common.UIAbilityContext | null = null;
   private static bookRepo: BookRepository | null = null;
   private static chapterRepo: BookChapterDao | null = null;
   private static settingsRepo: AppConfigStoreDao | null = null;
@@ -114,6 +226,207 @@ export class AppModule {
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
   private static umdParser: BookParser | null = null;
+
+  // ── 收口接线 第 1 批（2026-11-30）：20 个 data/*DaoImpl ──────────────────────
+  // 这些实现此前没有任何静态 import，reach 根本不编译它们（入边 0）；在此 new 出来
+  // 即把文件拉进编译图。构造函数统一是 (store: relationalStore.RdbStore)，无其它依赖。
+  // 其中 10 个是历史遗留（2026-11-21 入库、一直未接线）的 DAO 实现。
+  /** 上游 data/dao/ServerDao.kt 的实现（data/ServerDaoImpl.ets；RdbStore 直用） */
+  private static serverDao: ServerDao | null = null;
+  /** 上游 data/dao/RuleSubDao.kt 的实现（data/RuleSubDaoImpl.ets；RdbStore 直用） */
+  private static ruleSubDao: RuleSubDao | null = null;
+  /** 上游 data/dao/AiMemoryDao.kt 的实现（data/AiMemoryDaoImpl.ets；RdbStore 直用） */
+  private static aiMemoryDao: AiMemoryDao | null = null;
+  /** 上游 data/dao/AiPromptPresetDao.kt 的实现（data/AiPromptPresetDaoImpl.ets；RdbStore 直用） */
+  private static aiPromptPresetDao: AiPromptPresetDao | null = null;
+  /** 上游 data/dao/BookContentProcessDao.kt 的实现（data/BookContentProcessDaoImpl.ets；RdbStore 直用） */
+  private static bookContentProcessDao: BookContentProcessDao | null = null;
+  /** 上游 data/dao/KeyboardAssistsDao.kt 的实现（data/KeyboardAssistsDaoImpl.ets；RdbStore 直用） */
+  private static keyboardAssistsDao: KeyboardAssistsDao | null = null;
+  /** 上游 data/dao/ExactChapterPageCountDao.kt 的实现（data/ExactChapterPageCountDaoImpl.ets；RdbStore 直用） */
+  private static exactChapterPageCountDao: ExactChapterPageCountDao | null = null;
+  /** 上游 data/dao/HomepageCustomSetDao.kt 的实现（data/HomepageCustomSetDaoImpl.ets；RdbStore 直用） */
+  private static homepageCustomSetDao: HomepageCustomSetDao | null = null;
+  /** 上游 data/dao/ReadAloudAudioDownloadDao.kt 的实现（data/ReadAloudAudioDownloadDaoImpl.ets；RdbStore 直用） */
+  private static readAloudAudioDownloadDao: ReadAloudAudioDownloadDao | null = null;
+  /** 上游 data/dao/BookCastMemoryDao.kt 的实现（data/BookCastMemoryDaoImpl.ets；RdbStore 直用） */
+  private static bookCastMemoryDao: BookCastMemoryDao | null = null;
+  /** 上游 data/dao/BgmPoolDao.kt 的实现（data/BgmPoolDaoImpl.ets；RdbStore 直用） */
+  private static bgmPoolDao: BgmPoolDao | null = null;
+  /** 上游 data/dao/VoicePoolDao.kt 的实现（data/VoicePoolDaoImpl.ets；RdbStore 直用） */
+  private static voicePoolDao: VoicePoolDao | null = null;
+  /** 上游 data/dao/ChapterRoleAssignmentDao.kt 的实现（data/ChapterRoleAssignmentDaoImpl.ets；RdbStore 直用） */
+  private static chapterRoleAssignmentDao: ChapterRoleAssignmentDao | null = null;
+  /** 上游 data/dao/HighlightRuleDao.kt 的实现（data/HighlightRuleDaoImpl.ets；RdbStore 直用） */
+  private static highlightRuleDao: HighlightRuleDao | null = null;
+  /** 上游 data/dao/HomepageModuleDao.kt 的实现（data/HomepageModuleDaoImpl.ets；RdbStore 直用） */
+  private static homepageModuleDao: HomepageModuleDao | null = null;
+  /** 上游 data/dao/HttpTTSDao.kt 的实现（data/HttpTTSDaoImpl.ets；RdbStore 直用） */
+  private static httpTtsDao: HttpTTSDao | null = null;
+  /** 上游 data/dao/ChapterSpeechDao.kt 的实现（data/ChapterSpeechDaoImpl.ets；RdbStore 直用） */
+  private static chapterSpeechDao: ChapterSpeechDao | null = null;
+  /** 上游 data/dao/DictRuleDao.kt 的实现（data/DictRuleDaoImpl.ets；RdbStore 直用） */
+  private static dictRuleDao: DictRuleDao | null = null;
+  /** 上游 data/dao/TagGroupRuleDao.kt 的实现（data/TagGroupRuleDaoImpl.ets；RdbStore 直用） */
+  private static tagGroupRuleDao: TagGroupRuleDao | null = null;
+  /** 上游 data/dao/HighlightTagRuleDao.kt 的实现（data/HighlightTagRuleDaoImpl.ets；RdbStore 直用） */
+  private static highlightTagRuleDao: HighlightTagRuleDao | null = null;
+
+
+  // ── 收口接线 第 2 批（2026-11-30）：20 个 data/repository/* 实现 ────────────
+  // 依赖全部取自已装配槽位（第 1 批的 DAO 与既有仓储）；无端口依赖、无平台上下文依赖。
+  // 字段统一 `xxxRepositoryInstance` + 同名 `xxxRepository` getter，避免与第 1 批的 DAO 槽位混名。
+  /** 上游 data/repository/ReplaceRuleRepository.kt 的实现（data/repository/ReplaceRuleRepository.ets） */
+  private static replaceRuleRepositoryInstance: ReplaceRuleRepository | null = null;
+  /** 上游 data/repository/HomepageModulesRepository.kt 的实现（data/repository/HomepageModulesRepository.ets） */
+  private static homepageModulesRepositoryInstance: HomepageModulesRepository | null = null;
+  /** 上游 data/repository/ReadAloudVoiceRepository.kt 的实现（data/repository/ReadAloudVoiceRepository.ets） */
+  private static readAloudVoiceRepositoryInstance: ReadAloudVoiceRepository | null = null;
+  /** 上游 data/repository/HighlightTagRuleRepository.kt 的实现（data/repository/HighlightTagRuleRepository.ets） */
+  private static highlightTagRuleRepositoryInstance: HighlightTagRuleRepository | null = null;
+  /** 上游 data/repository/DictRuleRepository.kt 的实现（data/repository/DictRuleRepository.ets） */
+  private static dictRuleRepositoryInstance: DictRuleRepository | null = null;
+  /** 上游 data/repository/TxtTocRuleRepository.kt 的实现（data/repository/TxtTocRuleRepository.ets） */
+  private static txtTocRuleRepositoryInstance: TxtTocRuleRepository | null = null;
+  /** 上游 data/repository/TagGroupRuleRepository.kt 的实现（data/repository/TagGroupRuleRepository.ets） */
+  private static tagGroupRuleRepositoryInstance: TagGroupRuleRepository | null = null;
+  /** 上游 data/repository/AiTextRepositoryImpl.kt 的实现（data/repository/AiTextRepositoryImpl.ets） */
+  private static aiTextRepositoryInstance: AiTextRepositoryImpl | null = null;
+  /** 上游 data/repository/AiMemoryRepository.kt 的实现（data/repository/AiMemoryRepository.ets） */
+  private static aiMemoryRepositoryInstance: AiMemoryRepository | null = null;
+  /** 上游 data/repository/BookmarkRepository.kt 的实现（data/repository/BookmarkRepository.ets） */
+  private static bookmarkRepositoryInstance: BookmarkRepository | null = null;
+  /** 上游 data/repository/RemoteBookRepository.kt 的实现（data/repository/RemoteBookRepository.ets） */
+  private static remoteBookRepositoryInstance: RemoteBookRepository | null = null;
+  /** 上游 data/repository/BookContentProcessRepository.kt 的实现（data/repository/BookContentProcessRepository.ets） */
+  private static bookContentProcessRepositoryInstance: BookContentProcessRepository | null = null;
+  /** 上游 data/repository/AiPromptPresetRepository.kt 的实现（data/repository/AiPromptPresetRepository.ets） */
+  private static aiPromptPresetRepositoryInstance: AiPromptPresetRepository | null = null;
+  /** 上游 data/repository/RuleSubscriptionRepository.kt 的实现（data/repository/RuleSubscriptionRepository.ets） */
+  private static ruleSubscriptionRepositoryInstance: RuleSubscriptionRepository | null = null;
+  /** 上游 data/repository/BookMarkingRepository.kt 的实现（data/repository/BookMarkingRepository.ets） */
+  private static bookMarkingRepositoryInstance: BookMarkingRepository | null = null;
+  /** 上游 data/repository/DirectLinkSettingsRepository.kt 的实现（data/repository/OtherConfigAuxiliaryRepositories.ets） */
+  private static directLinkSettingsRepositoryInstance: DirectLinkSettingsRepository | null = null;
+  /** 上游 data/repository/ChangeSourceSettingsRepository.kt 的实现（data/repository/ChangeSourceSettingsRepository.ets） */
+  private static changeSourceSettingsRepositoryInstance: ChangeSourceSettingsRepository | null = null;
+  /** 上游 data/repository/ReadAloudSettingsRepository.kt 的实现（data/repository/ReadAloudSettingsRepository.ets） */
+  private static readAloudSettingsRepositoryInstance: ReadAloudSettingsRepository | null = null;
+  /** 上游 data/repository/CheckSourceSettingsRepository.kt 的实现（data/repository/CheckSourceSettingsRepository.ets） */
+  private static checkSourceSettingsRepositoryInstance: CheckSourceSettingsRepository | null = null;
+  /** 上游 data/repository/BookshelfRepository.kt 的实现（data/repository/BookshelfRepository.ets） */
+  private static bookshelfRepositoryInstance: BookshelfRepository | null = null;
+
+  // ── 收口接线 第 3 批（2026-11-30）：10 个零依赖 data/repository 实现（构造器零参）──────────
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static appShellSettingsRepositoryInstance: AppShellSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static themeSettingsRepositoryInstance: ThemeSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static coverSettingsRepositoryInstance: CoverSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static otherSettingsRepositoryInstance: OtherSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static downloadCacheSettingsRepositoryInstance: DownloadCacheSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static labSettingsRepositoryInstance: LabSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static translationSettingsRepositoryInstance: TranslationSettingsRepository | null = null;
+  /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static backupSettingsRepositoryInstance: BackupSettingsRepository | null = null;
+  /** 上游 data/repository/HomepageSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static homepageSettingsRepositoryInstance: HomepageSettingsRepository | null = null;
+  /** 上游 data/repository/ImportBookSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
+  private static importBookSettingsRepositoryInstance: ImportBookSettingsRepository | null = null;
+
+  // ── 收口接线 第 4 批（2026-11-30）：书源校验仓储（依赖书源仓储 + 两个设置网关）──────────
+  /** 上游 data/repository/BookSourceCheckRepository.kt 的实现（data/repository/BookSourceCheckRepository.ets） */
+  private static bookSourceCheckRepositoryInstance: BookSourceCheckRepository | null = null;
+
+  // ── 收口接线 第 5 批（2026-11-30）：12 个已存在但未装配的 data/*DaoImpl ──────────
+  // 构造器签名与第 1 批一致（只吃 store: relationalStore.RdbStore），无端口/上下文依赖。
+  // 其中 data/RssArticleDaoImpl.ets 与 data/CacheDaoImpl.ets 此前只在 init 里内联 new 过
+  // （作为 rssRepo 的构造参数），既无槽位也无 getter；这里补成正式槽位。
+  /** 上游 data/dao/SearchKeywordDao.kt 的实现（data/SearchKeywordDaoImpl.ets；RdbStore 直用） */
+  private static searchKeywordDao: SearchKeywordDao | null = null;
+  /** 上游 data/dao/SearchContentHistoryDao.kt 的实现（data/SearchContentHistoryDaoImpl.ets；RdbStore 直用） */
+  private static searchContentHistoryDao: SearchContentHistoryDao | null = null;
+  /** 上游 data/dao/SearchBookDao.kt 的实现（data/SearchBookDaoImpl.ets；RdbStore 直用） */
+  private static searchBookDao: SearchBookDao | null = null;
+  /** 上游 data/dao/RssStarDao.kt 的实现（data/RssStarDaoImpl.ets；RdbStore 直用） */
+  private static rssStarDao: RssStarDao | null = null;
+  /** 上游 data/dao/RssReadRecordDao.kt 的实现（data/RssReadRecordDaoImpl.ets；RdbStore 直用） */
+  private static rssReadRecordDao: RssReadRecordDao | null = null;
+  /** 上游 data/dao/RssArticleDao.kt 的实现（data/RssArticleDaoImpl.ets；RdbStore 直用） */
+  private static rssArticleDao: RssArticleDao | null = null;
+  /** 上游 data/dao/ReadRecordDao.kt 的实现（data/ReadRecordDaoImpl.ets；RdbStore 直用） */
+  private static readRecordDao: ReadRecordDao | null = null;
+  /** 上游 data/dao/CacheDao.kt 的实现（data/CacheDaoImpl.ets；RdbStore 直用） */
+  private static cacheDao: CacheDao | null = null;
+  /** 上游 data/dao/AiProfileDao.kt 的实现（data/AiProfileDaoImpl.ets；RdbStore 直用） */
+  private static aiProfileDao: AiProfileDao | null = null;
+  /** 上游 data/dao/BookDao.kt 的实现（data/BookDaoImpl.ets；RdbStore 直用） */
+  private static bookDao: BookDao | null = null;
+  /** 上游 data/dao/AiArtifactDao.kt 的实现（data/AiArtifactDaoImpl.ets；RdbStore 直用） */
+  private static aiArtifactDao: AiArtifactDao | null = null;
+  /** 上游 data/dao/CookieDao.kt 的实现（data/CookieDaoImpl.ets；RdbStore 直用） */
+  private static cookieDao: CookieDao | null = null;
+
+  // ── 收口接线 第 6 批（2026-11-30）：首页看板 / 漫画导出 / 翻译缓存 ──────────────
+  // 三个仓储的依赖分别取：既有 DAO 槽位 + 设置仓储 / 平台上下文 + 既有 DAO / 缓存根目录字符串。
+  /** 上游 data/repository/SettingsRepository.kt 的落地（data/SettingsRepository.ets 的 ConfigPrefSettingsRepository）；
+   *  复用 AppModule.settings（AppConfigStoreDao）当 ConfigPrefStore，不新造 store */
+  private static settingsRepositoryInstance: SettingsRepository | null = null;
+  /** 上游 data/repository/HomeDashboardRepository.kt 的实现（data/repository/HomeDashboardRepository.ets） */
+  private static homeDashboardRepositoryInstance: HomeDashboardRepository | null = null;
+  /** 上游 data/repository/manga/MangaExportRepository.kt 的实现（data/repository/manga/MangaExportRepository.ets） */
+  private static mangaExportRepositoryInstance: MangaExportRepository | null = null;
+  /** 上游 data/repository/TranslationCacheRepositoryImpl.kt 的实现（data/repository/TranslationCacheRepositoryImpl.ets） */
+  private static translationCacheRepositoryInstance: TranslationCacheRepositoryImpl | null = null;
+
+  // ── 收口接线 第 7 批（2026-11-30）：私密访问网关 + AI 工具仓储 ─────────────────
+  // 依赖顺序：私密访问宿主（设置仓储已就绪）→ 网关实现（只读宿主内存态）→ AI 工具仓储（8 参全齐）。
+  /** 上游 data/repository/PrivateAccessRepository.kt 的落地（data/repository/PrivateAccessRepository.ets） */
+  private static privateAccessRepositoryInstance: PrivateAccessRepository | null = null;
+  /** 上游 domain/gateway/PrivateAccessGateway.kt 的 isGrantedNow 实现（data/repository/PrivateAccessRepositoryImpl.ets） */
+  private static privateAccessGatewayInstance: PrivateAccessGateway | null = null;
+  /** 上游 data/repository/AiToolRepository.kt 的实现（data/repository/AiToolRepository.ets；8 个构造参数全取自已装配槽位） */
+  private static aiToolRepositoryInstance: AiToolRepository | null = null;
+
+  // ── 收口接线 第 8 批（2026-11-30）：漫画本地加载器 / 书缓存维护 / 词典仓储 ────────
+  // 三者都只依赖既有槽位或平台路径：LocalMangaLoader 只需缓存根字符串；
+  // BookCacheMaintenance 取既有 book / chapters 两个 DAO；Dictionary 只要书缓存根。
+  // 书缓存根与上游 BookHelp.cachePath（getExternalFilesDir(null)/book_cache）同口径：context.filesDir + '/book_cache'
+  // （C 类偏差，见两文件文件头；必须与阅读链路写缓存的根一致，故本类统一算一次后注入）。
+  /** 上游 data/repository/manga/LocalMangaLoader.kt 的实现（data/repository/manga/LocalMangaLoader.ets） */
+  private static localMangaLoaderInstance: LocalMangaLoader | null = null;
+  /** 上游 data/repository/BookCacheMaintenanceRepository.kt 的实现（data/repository/BookCacheMaintenanceRepository.ets） */
+  private static bookCacheMaintenanceRepositoryInstance: BookCacheMaintenanceRepository | null = null;
+  /** 上游 data/repository/BookCacheCleanupRepository.kt 的实现（ClearBookCacheUseCase 的网关） */
+  private static bookCacheCleanupRepositoryInstance: BookCacheCleanupRepository | null = null;
+  /** 上游 data/repository/BookCacheManageRepository.kt 的实现（缓存管理页读面） */
+  private static bookCacheManageRepositoryInstance: BookCacheManageRepository | null = null;
+  /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（data/repository/DictionaryRepositoryImpl.ets） */
+  private static dictionaryRepositoryInstance: DictionaryRepositoryImpl | null = null;
+
+  // ── 收口接线 第 9 批（2026-11-30）：漫画动作仓储 + 它的四个依赖槽位 ──────────────
+  // MangaReaderActionRepository（上游 data/repository/manga/MangaReaderActionRepository.kt，260 行）要 7 个构造参数：
+  // context / book DAO / bookSource DAO / bookChapter DAO / 两个设置网关 / 迁移支持端口。
+  // book、chapters、otherSettingsRepository、readSettingsRepository 已有槽位，本批补四个缺槽位。
+  // 注意：readRecord 槽位已存在但是 ReadRecordDao（DAO 层），阅读记录**仓储**另起名 readRecordRepository，不覆盖。
+  /** 上游 database.bookSourceDao 的对应槽位（data/BookSourceDaoImpl.ets）。与既有 chapterSourceDao 是两件事：
+   *  后者是 setWebBookPort 用的 WebBook 章节源句柄；本槽位供漫画动作仓储这类按上游 database 取数的新调用方用 */
+  private static bookSourceDaoInstance: BookSourceDao | null = null;
+  /** 上游 data/repository/ReadRecordRepository.kt 的实现（data/ReadRecordRepositoryImpl.ets；store + bookDao 装配） */
+  private static readRecordRepositoryInstance: ReadRecordRepositoryImpl | null = null;
+  /** 上游 data/repository/CacheBookDownloadRepository.kt 的实现（data/repository/CacheBookDownloadRepository.ets；只吃 bookDao） */
+  private static cacheBookDownloadInstance: CacheBookDownloadRepository | null = null;
+  /** 迁移支持端口（domain/usecase/BookMigration.ets 声明）的产品实现（data/repository/BookMigrationSupportImpl.ets） */
+  private static bookMigrationSupportInstance: BookMigrationSupportImpl | null = null;
+  /** 上游 data/repository/manga/MangaReaderActionRepository.kt 的实现（data/repository/manga/MangaReaderActionRepository.ets） */
+  private static mangaReaderActionRepositoryInstance: MangaReaderActionRepository | null = null;
+
+
   /** 在线书解析器：首次取用时按需创建（依赖的三个仓储在 init 里一起就绪） */
   private static onlineParser: BookParser | null = null;
   /**
@@ -128,6 +441,7 @@ export class AppModule {
     if (AppModule.initialized) {
       return;
     }
+    AppModule.appContext = context;
     try {
       await AppDatabase.init(context);
       const store: relationalStore.RdbStore = AppDatabase.getStore();
@@ -156,6 +470,146 @@ export class AppModule {
       // RSS 源的删除路径与上游一致：源 + 该源文章 + 该源变量缓存（SourceHelp.deleteRssSources 的内联版）
       AppModule.rssRepo = new RssRepositoryImpl(new RssSourceDaoImpl(store), new RssArticleDaoImpl(store), new CacheDaoImpl(store));
       AppModule.chapterSourceDao = new BookSourceDaoImpl(store);
+      // 收口接线 第 1 批：20 个 data/*DaoImpl 的实例化（全部只依赖 store）；必须在第 2 批之前，getter 在未赋值时会抛错
+      AppModule.serverDao = new ServerDaoImpl(store);
+      AppModule.ruleSubDao = new RuleSubDaoImpl(store);
+      AppModule.aiMemoryDao = new AiMemoryDaoImpl(store);
+      AppModule.aiPromptPresetDao = new AiPromptPresetDaoImpl(store);
+      AppModule.bookContentProcessDao = new BookContentProcessDaoImpl(store);
+      AppModule.keyboardAssistsDao = new KeyboardAssistsDaoImpl(store);
+      AppModule.exactChapterPageCountDao = new ExactChapterPageCountDaoImpl(store);
+      AppModule.homepageCustomSetDao = new HomepageCustomSetDaoImpl(store);
+      AppModule.readAloudAudioDownloadDao = new ReadAloudAudioDownloadDaoImpl(store);
+      AppModule.bookCastMemoryDao = new BookCastMemoryDaoImpl(store);
+      AppModule.bgmPoolDao = new BgmPoolDaoImpl(store);
+      AppModule.voicePoolDao = new VoicePoolDaoImpl(store);
+      AppModule.chapterRoleAssignmentDao = new ChapterRoleAssignmentDaoImpl(store);
+      AppModule.highlightRuleDao = new HighlightRuleDaoImpl(store);
+      AppModule.homepageModuleDao = new HomepageModuleDaoImpl(store);
+      AppModule.httpTtsDao = new HttpTTSDaoImpl(store);
+      AppModule.chapterSpeechDao = new ChapterSpeechDaoImpl(store);
+      AppModule.dictRuleDao = new DictRuleDaoImpl(store);
+      AppModule.tagGroupRuleDao = new TagGroupRuleDaoImpl(store);
+      AppModule.highlightTagRuleDao = new HighlightTagRuleDaoImpl(store);
+      // 收口接线 第 2 批：20 个 data/repository/* 实现（参数取自已装配槽位）
+      AppModule.replaceRuleRepositoryInstance = new ReplaceRuleRepository(AppModule.replaceRules);
+      AppModule.homepageModulesRepositoryInstance = new HomepageModulesRepository(AppModule.homepageModule, AppModule.homepageCustomSet);
+      AppModule.readAloudVoiceRepositoryInstance = new ReadAloudVoiceRepository(AppModule.readAloudVoices);
+      AppModule.highlightTagRuleRepositoryInstance = new HighlightTagRuleRepository(AppModule.highlightTagRule);
+      AppModule.dictRuleRepositoryInstance = new DictRuleRepository(AppModule.dictRule);
+      AppModule.txtTocRuleRepositoryInstance = new TxtTocRuleRepository(AppModule.txtTocRules);
+      AppModule.tagGroupRuleRepositoryInstance = new TagGroupRuleRepository(AppModule.tagGroupRule);
+      AppModule.aiTextRepositoryInstance = new AiTextRepositoryImpl();
+      AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemory);
+      AppModule.bookmarkRepositoryInstance = new BookmarkRepository(AppModule.bookmarks);
+      AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.server);
+      AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepository(AppModule.bookContentProcess);
+      AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
+      AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepository(AppModule.ruleSub);
+      AppModule.bookMarkingRepositoryInstance = new BookMarkingRepository(AppModule.markings);
+      AppModule.directLinkSettingsRepositoryInstance = new DirectLinkSettingsRepository();
+      AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
+      AppModule.readAloudSettingsRepositoryInstance = new ReadAloudSettingsRepository();
+      AppModule.checkSourceSettingsRepositoryInstance = new CheckSourceSettingsRepository();
+      AppModule.bookshelfRepositoryInstance = new BookshelfRepository();
+
+      // 收口接线 第 3 批：10 个零依赖仓储（零参构造，不读 store/端口）
+      AppModule.appShellSettingsRepositoryInstance = new AppShellSettingsRepository();
+      AppModule.themeSettingsRepositoryInstance = new ThemeSettingsRepository();
+      AppModule.coverSettingsRepositoryInstance = new CoverSettingsRepository();
+      AppModule.otherSettingsRepositoryInstance = new OtherSettingsRepository();
+      AppModule.downloadCacheSettingsRepositoryInstance = new DownloadCacheSettingsRepository();
+      AppModule.labSettingsRepositoryInstance = new LabSettingsRepository();
+      AppModule.translationSettingsRepositoryInstance = new TranslationSettingsRepository();
+      AppModule.backupSettingsRepositoryInstance = new BackupSettingsRepository();
+      AppModule.homepageSettingsRepositoryInstance = new HomepageSettingsRepository();
+      AppModule.importBookSettingsRepositoryInstance = new ImportBookSettingsRepository();
+
+      // 收口接线 第 4 批：书源校验仓储（三参齐备：书源仓储已在第 1 批、两个设置网关已在第 2/3 批就绪）
+      AppModule.bookSourceCheckRepositoryInstance = new BookSourceCheckRepository(AppModule.bookSources,
+        AppModule.checkSourceSettingsRepository, AppModule.downloadCacheSettingsRepository);
+
+      // 收口接线 第 5 批：12 个未装配的 data/*DaoImpl（全部只依赖 store；getter 在未赋值时抛错）
+      AppModule.searchKeywordDao = new SearchKeywordDaoImpl(store);
+      AppModule.searchContentHistoryDao = new SearchContentHistoryDaoImpl(store);
+      AppModule.searchBookDao = new SearchBookDaoImpl(store);
+      AppModule.rssStarDao = new RssStarDaoImpl(store);
+      AppModule.rssReadRecordDao = new RssReadRecordDaoImpl(store);
+      AppModule.rssArticleDao = new RssArticleDaoImpl(store);
+      AppModule.readRecordDao = new ReadRecordDaoImpl(store);
+      AppModule.cacheDao = new CacheDaoImpl(store);
+      AppModule.aiProfileDao = new AiProfileDaoImpl(store);
+      AppModule.bookDao = new BookDaoImpl(store);
+      AppModule.aiArtifactDao = new AiArtifactDaoImpl(store);
+      AppModule.cookieDao = new CookieDaoImpl(store);
+
+      // 收口接线 第 6 批：首页看板 / 漫画导出 / 翻译缓存
+      // 设置仓储复用 AppModule.settings（AppConfigStoreDao 即 ConfigPrefStore 端口），不新造 store
+      AppModule.settingsRepositoryInstance = new ConfigPrefSettingsRepository(AppModule.settings);
+      AppModule.homeDashboardRepositoryInstance = new HomeDashboardRepository(AppModule.readRecord,
+        AppModule.settingsRepository);
+      AppModule.mangaExportRepositoryInstance = new MangaExportRepository(AppModule.context, AppModule.book,
+        AppModule.chapters);
+      // 缓存根：上游是 File(BookHelp.cachePath)（下载目录下的缓存文件夹），本端 help/book/BookHelp.ets 没有 cachePath，
+      // 按 MangaExportRepository.ets:57 的既有惯例取沙箱内 cacheDir 的子目录——C 类偏差（平台替身），登记由 Lead 做。
+      AppModule.translationCacheRepositoryInstance =
+        new TranslationCacheRepositoryImpl(AppModule.context.cacheDir + '/translation');
+
+      // 收口接线 第 7 批：私密访问网关 + AI 工具仓储
+      // AiToolRepository 的 8 个构造参数取自已装配槽位：book / chapters / bookmarks / readRecord /
+      // aiArtifact / aiMemoryRepository / bookKnowledgeRepository / privateAccessGateway（第 8 个即本批新接）。
+      AppModule.privateAccessRepositoryInstance = new PrivateAccessRepository(AppModule.settingsRepository);
+      AppModule.privateAccessGatewayInstance =
+        new PrivateAccessRepositoryImpl(AppModule.privateAccessRepository);
+      AppModule.aiToolRepositoryInstance = new AiToolRepository(AppModule.book, AppModule.chapters,
+        AppModule.bookmarks, AppModule.readRecord, AppModule.aiArtifact, AppModule.aiMemoryRepository,
+        AppModule.bookKnowledgeRepository, AppModule.privateAccessGateway);
+
+      // 收口接线 第 8 批：漫画本地加载器 / 书缓存维护 / 词典仓储
+      // 两个「书缓存」仓储必须注入同一个根（BookCacheMaintenance 扫目录、Dictionary 读写同一批子目录），
+      // 这里算一次、分别注入，避免两处各自硬编一份布局。
+      const bookCacheRoot: string = AppModule.context.filesDir + '/book_cache';
+      AppModule.localMangaLoaderInstance = new LocalMangaLoader(AppModule.context.cacheDir + '/local-manga');
+      AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepository(AppModule.book,
+        AppModule.chapters, bookCacheRoot);
+      // 缓存管理页（ROUTE_BOOK_CACHE_MANAGE）的两个仓储：清理仓储只要 bookDao + 同一个缓存根
+      // （与维护仓储共用一份布局，别再硬编第二份路径）；管理仓储是上游那 3 个 DAO 依赖。
+      AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepository(AppModule.book, bookCacheRoot);
+      AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepository(AppModule.book,
+        AppModule.chapters, AppModule.bookGroups);
+      // BookHelp 的两个按书缓存目录边界（上游 BookHelp.kt:123-157 clearCache / updateCacheFolder）。
+      // help 层不能反向依赖 data/ 与 di/，sink 就是为这条依赖方向存在；装配点放组合根（本 init），
+      // 而不是 ImportPlatform —— 后者只在导入本地书时构造，普通用户永远走不到，且它原先把
+      // sink 覆盖成空实现（删书/换源「报成功但磁盘不降」的另一半原因）。
+      BookHelp.setSinks((book: Book): void => {
+        AppModule.bookCacheMaintenanceRepository.clearBookCacheDir(book);
+      }, (oldBook: Book, newBook: Book): void => {
+        AppModule.bookCacheMaintenanceRepository.moveBookCacheDir(oldBook, newBook);
+      });
+      AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
+
+      // 收口接线 第 9 批：漫画动作仓储（上游 MangaReaderActionRepository.kt）
+      // 依赖顺序：三个 DAO 槽位（只依赖 store / bookDao）→ 迁移支持端口（只依赖替换规则 DAO）→ 动作仓储本体。
+      // 三个 DAO 与迁移端口都补成正式槽位，不在 init 里把 new 内联进构造参数（其它调用方也能取到同一实例）。
+      AppModule.bookSourceDaoInstance = new BookSourceDaoImpl(store);
+      AppModule.readRecordRepositoryInstance = new ReadRecordRepositoryImpl(store, AppModule.book);
+      AppModule.cacheBookDownloadInstance = new CacheBookDownloadRepository(AppModule.book);
+      AppModule.bookMigrationSupportInstance = new BookMigrationSupportImpl(AppModule.replaceRules);
+      AppModule.readSettingsGatewayInstance =
+        new ReadSettingsGatewayRepository(new ConfigPrefSettingsRepository(AppModule.settings));
+      // 进度同步：网关 → 两个用例 → 漫画数据仓储（顺序不能反，用例构造要网关）
+      AppModule.readingProgressGatewayInstance =
+        new WebDavReadingProgressRepository(AppModule.backupSettingsRepository);
+      AppModule.getReadingProgressUseCaseInstance = new GetReadingProgressUseCase(AppModule.readingProgressGateway);
+      AppModule.uploadReadingProgressUseCaseInstance = new UploadReadingProgressUseCase(AppModule.readingProgressGateway);
+      AppModule.mangaReaderActionRepositoryInstance = new MangaReaderActionRepository(AppModule.context,
+        AppModule.book, AppModule.bookSourceDao, AppModule.chapters, AppModule.otherSettingsRepository,
+        AppModule.readSettingsGateway, AppModule.bookMigrationSupport);
+      AppModule.mangaReaderDataRepositoryInstance = new MangaReaderDataRepository(AppModule.context,
+        AppModule.book, AppModule.bookSourceDao, AppModule.chapters, AppModule.getReadingProgressUseCase,
+        AppModule.uploadReadingProgressUseCase, AppModule.backupSettingsRepository,
+        AppModule.readRecordRepository, AppModule.cacheBookDownload);
+
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
@@ -271,10 +725,59 @@ export class AppModule {
   /** 阅读设置仓储·写路径实例（M1；懒构造，用 ConfigPrefStore 装配） */
   private static readSettingsRepositoryInstance: ReadSettingsRepository | null = null;
 
+  /** 阅读设置·读路径（data/repository/ReadSettingsRepository，implements ReadSettingsGateway）。 */
+  private static readSettingsGatewayInstance: ReadSettingsGatewayRepository | null = null;
+
+  /** WebDAV 阅读进度网关（implements ReadingProgressGateway，进度同步）。 */
+  private static readingProgressGatewayInstance: WebDavReadingProgressRepository | null = null;
+
+  /** 读/上传阅读进度两个用例（薄编排，只转发网关）。 */
+  private static getReadingProgressUseCaseInstance: GetReadingProgressUseCase | null = null;
+  private static uploadReadingProgressUseCaseInstance: UploadReadingProgressUseCase | null = null;
+
+  /** 漫画阅读数据仓储（上游 MangaReaderDataRepository.kt）。 */
+  private static mangaReaderDataRepositoryInstance: MangaReaderDataRepository | null = null;
+
   /**
    * 阅读设置仓储·写路径（1:1 上游 ReadSettingsRepository 的 97 个 setter）。
    * 读路径（currentSettings / settings / update）不在本类，见 read-settings-repository-defaults。
    */
+  static get readingProgressGateway(): WebDavReadingProgressRepository {
+    if (AppModule.readingProgressGatewayInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readingProgressGatewayInstance;
+  }
+
+  static get getReadingProgressUseCase(): GetReadingProgressUseCase {
+    if (AppModule.getReadingProgressUseCaseInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.getReadingProgressUseCaseInstance;
+  }
+
+  static get uploadReadingProgressUseCase(): UploadReadingProgressUseCase {
+    if (AppModule.uploadReadingProgressUseCaseInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.uploadReadingProgressUseCaseInstance;
+  }
+
+  static get mangaReaderDataRepository(): MangaReaderDataRepository {
+    if (AppModule.mangaReaderDataRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.mangaReaderDataRepositoryInstance;
+  }
+
+  /** 阅读设置·读路径网关（与 readSettingsRepository 的写路径是两个类，见文件头 import 注释）。 */
+  static get readSettingsGateway(): ReadSettingsGatewayRepository {
+    if (AppModule.readSettingsGatewayInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readSettingsGatewayInstance;
+  }
+
   static get readSettingsRepository(): ReadSettingsRepository {
     if (AppModule.readSettingsRepositoryInstance === null) {
       AppModule.readSettingsRepositoryInstance =
@@ -295,6 +798,21 @@ export class AppModule {
       AppModule.bookGroupRepositoryInstance = new BookGroupRepository(AppModule.bookGroups);
     }
     return AppModule.bookGroupRepositoryInstance;
+  }
+
+  /** 标签分组规则应用器实例（上游 data/repository/TagGroupRuleApplier.kt；懒构造，首次访问时用 DAO 装配） */
+  private static tagGroupRuleApplierInstance: TagGroupRuleApplier | null = null;
+
+  /**
+   * 标签分组规则应用器（1:1 上游 data/repository/TagGroupRuleApplier.kt）。
+   * 只做「按规则把标签映射到分组」，无网络、无 AI；事务由调用方用 AppDatabase.withTransaction 包裹。
+   */
+  static get tagGroupRuleApplier(): TagGroupRuleApplier {
+    if (AppModule.tagGroupRuleApplierInstance === null) {
+      AppModule.tagGroupRuleApplierInstance =
+        new TagGroupRuleApplier(AppModule.book, AppModule.bookGroups, AppModule.tagGroupRule);
+    }
+    return AppModule.tagGroupRuleApplierInstance;
   }
 
   static get txtTocRules(): TxtTocRuleDao {
@@ -452,6 +970,594 @@ export class AppModule {
   static isLocalBook(book: Book): boolean {
     return book.origin === BookType.localTag || book.origin.startsWith(BookType.webDavTag) ||
       (book.type & BookType.local) > 0;
+  }
+
+  // ── 收口接线 第 1 批的读取口：给上层用例/服务取 DAO ─────────────────────────
+  /** 上游 ServerDao（data/ServerDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get server(): ServerDao {
+    if (AppModule.serverDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.serverDao;
+  }
+  /** 上游 RuleSubDao（data/RuleSubDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get ruleSub(): RuleSubDao {
+    if (AppModule.ruleSubDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.ruleSubDao;
+  }
+  /** 上游 AiMemoryDao（data/AiMemoryDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiMemory(): AiMemoryDao {
+    if (AppModule.aiMemoryDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiMemoryDao;
+  }
+  /** 上游 AiPromptPresetDao（data/AiPromptPresetDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiPromptPreset(): AiPromptPresetDao {
+    if (AppModule.aiPromptPresetDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiPromptPresetDao;
+  }
+  /** 上游 BookContentProcessDao（data/BookContentProcessDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookContentProcess(): BookContentProcessDao {
+    if (AppModule.bookContentProcessDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookContentProcessDao;
+  }
+  /** 上游 KeyboardAssistsDao（data/KeyboardAssistsDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get keyboardAssists(): KeyboardAssistsDao {
+    if (AppModule.keyboardAssistsDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.keyboardAssistsDao;
+  }
+  /** 上游 ExactChapterPageCountDao（data/ExactChapterPageCountDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get exactChapterPageCount(): ExactChapterPageCountDao {
+    if (AppModule.exactChapterPageCountDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.exactChapterPageCountDao;
+  }
+  /** 上游 HomepageCustomSetDao（data/HomepageCustomSetDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get homepageCustomSet(): HomepageCustomSetDao {
+    if (AppModule.homepageCustomSetDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageCustomSetDao;
+  }
+  /** 上游 ReadAloudAudioDownloadDao（data/ReadAloudAudioDownloadDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get readAloudAudioDownload(): ReadAloudAudioDownloadDao {
+    if (AppModule.readAloudAudioDownloadDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readAloudAudioDownloadDao;
+  }
+  /** 上游 BookCastMemoryDao（data/BookCastMemoryDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookCastMemory(): BookCastMemoryDao {
+    if (AppModule.bookCastMemoryDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCastMemoryDao;
+  }
+  /** 上游 BgmPoolDao（data/BgmPoolDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get bgmPool(): BgmPoolDao {
+    if (AppModule.bgmPoolDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bgmPoolDao;
+  }
+  /** 上游 VoicePoolDao（data/VoicePoolDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get voicePool(): VoicePoolDao {
+    if (AppModule.voicePoolDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.voicePoolDao;
+  }
+  /** 上游 ChapterRoleAssignmentDao（data/ChapterRoleAssignmentDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get chapterRoleAssignment(): ChapterRoleAssignmentDao {
+    if (AppModule.chapterRoleAssignmentDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.chapterRoleAssignmentDao;
+  }
+  /** 上游 HighlightRuleDao（data/HighlightRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get highlightRule(): HighlightRuleDao {
+    if (AppModule.highlightRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.highlightRuleDao;
+  }
+  /** 上游 HomepageModuleDao（data/HomepageModuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get homepageModule(): HomepageModuleDao {
+    if (AppModule.homepageModuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageModuleDao;
+  }
+  /** 上游 HttpTTSDao（data/HttpTTSDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get httpTts(): HttpTTSDao {
+    if (AppModule.httpTtsDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.httpTtsDao;
+  }
+  /** 上游 ChapterSpeechDao（data/ChapterSpeechDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get chapterSpeech(): ChapterSpeechDao {
+    if (AppModule.chapterSpeechDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.chapterSpeechDao;
+  }
+  /** 上游 DictRuleDao（data/DictRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get dictRule(): DictRuleDao {
+    if (AppModule.dictRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.dictRuleDao;
+  }
+  /** 上游 TagGroupRuleDao（data/TagGroupRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get tagGroupRule(): TagGroupRuleDao {
+    if (AppModule.tagGroupRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.tagGroupRuleDao;
+  }
+  /** 上游 HighlightTagRuleDao（data/HighlightTagRuleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get highlightTagRule(): HighlightTagRuleDao {
+    if (AppModule.highlightTagRuleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.highlightTagRuleDao;
+  }
+  // ── 收口接线 第 2 批的读取口 ───────────────────────────────────────────────
+  /** 上游 ReplaceRuleRepository（data/repository/ReplaceRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get replaceRuleRepository(): ReplaceRuleRepository {
+    if (AppModule.replaceRuleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.replaceRuleRepositoryInstance;
+  }
+  /** 上游 HomepageModulesRepository（data/repository/HomepageModulesRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get homepageModulesRepository(): HomepageModulesRepository {
+    if (AppModule.homepageModulesRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageModulesRepositoryInstance;
+  }
+  /** 上游 ReadAloudVoiceRepository（data/repository/ReadAloudVoiceRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get readAloudVoiceRepository(): ReadAloudVoiceRepository {
+    if (AppModule.readAloudVoiceRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readAloudVoiceRepositoryInstance;
+  }
+  /** 上游 HighlightTagRuleRepository（data/repository/HighlightTagRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get highlightTagRuleRepository(): HighlightTagRuleRepository {
+    if (AppModule.highlightTagRuleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.highlightTagRuleRepositoryInstance;
+  }
+  /** 上游 DictRuleRepository（data/repository/DictRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get dictRuleRepository(): DictRuleRepository {
+    if (AppModule.dictRuleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.dictRuleRepositoryInstance;
+  }
+  /** 上游 TxtTocRuleRepository（data/repository/TxtTocRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get txtTocRuleRepository(): TxtTocRuleRepository {
+    if (AppModule.txtTocRuleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.txtTocRuleRepositoryInstance;
+  }
+  /** 上游 TagGroupRuleRepository（data/repository/TagGroupRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get tagGroupRuleRepository(): TagGroupRuleRepository {
+    if (AppModule.tagGroupRuleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.tagGroupRuleRepositoryInstance;
+  }
+  /** 上游 AiTextRepositoryImpl（data/repository/AiTextRepositoryImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiTextRepository(): AiTextRepositoryImpl {
+    if (AppModule.aiTextRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiTextRepositoryInstance;
+  }
+  /** 上游 AiMemoryRepository（data/repository/AiMemoryRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiMemoryRepository(): AiMemoryRepository {
+    if (AppModule.aiMemoryRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiMemoryRepositoryInstance;
+  }
+  /** 上游 BookmarkRepository（data/repository/BookmarkRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookmarkRepository(): BookmarkRepository {
+    if (AppModule.bookmarkRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookmarkRepositoryInstance;
+  }
+  /** 上游 RemoteBookRepository（data/repository/RemoteBookRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get remoteBookRepository(): RemoteBookRepository {
+    if (AppModule.remoteBookRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.remoteBookRepositoryInstance;
+  }
+  /** 上游 BookContentProcessRepository（data/repository/BookContentProcessRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookContentProcessRepository(): BookContentProcessRepository {
+    if (AppModule.bookContentProcessRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookContentProcessRepositoryInstance;
+  }
+  /** 上游 AiPromptPresetRepository（data/repository/AiPromptPresetRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiPromptPresetRepository(): AiPromptPresetRepository {
+    if (AppModule.aiPromptPresetRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiPromptPresetRepositoryInstance;
+  }
+  /** 上游 RuleSubscriptionRepository（data/repository/RuleSubscriptionRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get ruleSubscriptionRepository(): RuleSubscriptionRepository {
+    if (AppModule.ruleSubscriptionRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.ruleSubscriptionRepositoryInstance;
+  }
+  /** 上游 BookMarkingRepository（data/repository/BookMarkingRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookMarkingRepository(): BookMarkingRepository {
+    if (AppModule.bookMarkingRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookMarkingRepositoryInstance;
+  }
+  /** 上游 DirectLinkSettingsRepository（data/repository/OtherConfigAuxiliaryRepositories.ets）；未初始化时明确报错，不返回空实现 */
+  static get directLinkSettingsRepository(): DirectLinkSettingsRepository {
+    if (AppModule.directLinkSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.directLinkSettingsRepositoryInstance;
+  }
+  /** 上游 ChangeSourceSettingsRepository（data/repository/ChangeSourceSettingsRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get changeSourceSettingsRepository(): ChangeSourceSettingsRepository {
+    if (AppModule.changeSourceSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.changeSourceSettingsRepositoryInstance;
+  }
+  /** 上游 ReadAloudSettingsRepository（data/repository/ReadAloudSettingsRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get readAloudSettingsRepository(): ReadAloudSettingsRepository {
+    if (AppModule.readAloudSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readAloudSettingsRepositoryInstance;
+  }
+  /** 上游 CheckSourceSettingsRepository（data/repository/CheckSourceSettingsRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get checkSourceSettingsRepository(): CheckSourceSettingsRepository {
+    if (AppModule.checkSourceSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.checkSourceSettingsRepositoryInstance;
+  }
+  /** 上游 BookshelfRepository（data/repository/BookshelfRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookshelfRepository(): BookshelfRepository {
+    if (AppModule.bookshelfRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookshelfRepositoryInstance;
+  }
+
+  // ── 收口接线 第 3 批的读取口 ───────────────────────────────────────────────
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get appShellSettingsRepository(): AppShellSettingsRepository {
+    if (AppModule.appShellSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.appShellSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get themeSettingsRepository(): ThemeSettingsRepository {
+    if (AppModule.themeSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.themeSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get coverSettingsRepository(): CoverSettingsRepository {
+    if (AppModule.coverSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.coverSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get otherSettingsRepository(): OtherSettingsRepository {
+    if (AppModule.otherSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.otherSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get downloadCacheSettingsRepository(): DownloadCacheSettingsRepository {
+    if (AppModule.downloadCacheSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.downloadCacheSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get labSettingsRepository(): LabSettingsRepository {
+    if (AppModule.labSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.labSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get translationSettingsRepository(): TranslationSettingsRepository {
+    if (AppModule.translationSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.translationSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/FeatureSettingsRepositories.ets；未初始化时明确报错，不返回空实现 */
+  static get backupSettingsRepository(): BackupSettingsRepository {
+    if (AppModule.backupSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.backupSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/HomepageSettingsRepository.ets；未初始化时明确报错，不返回空实现 */
+  static get homepageSettingsRepository(): HomepageSettingsRepository {
+    if (AppModule.homepageSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homepageSettingsRepositoryInstance;
+  }
+  /** 上游 data/repository/ImportBookSettingsRepository.ets；未初始化时明确报错，不返回空实现 */
+  static get importBookSettingsRepository(): ImportBookSettingsRepository {
+    if (AppModule.importBookSettingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.importBookSettingsRepositoryInstance;
+  }
+
+  // ── 收口接线 第 4 批的读取口 ───────────────────────────────────────────────
+  /** 上游 BookSourceCheckRepository（data/repository/BookSourceCheckRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get bookSourceCheckRepository(): BookSourceCheckRepository {
+    if (AppModule.bookSourceCheckRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookSourceCheckRepositoryInstance;
+  }
+
+  // ── 收口接线 第 5 批的读取口：给上层用例/服务取 DAO ─────────────────────────
+  /** 上游 SearchKeywordDao（data/SearchKeywordDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchKeyword(): SearchKeywordDao {
+    if (AppModule.searchKeywordDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchKeywordDao;
+  }
+  /** 上游 SearchContentHistoryDao（data/SearchContentHistoryDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchContentHistory(): SearchContentHistoryDao {
+    if (AppModule.searchContentHistoryDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchContentHistoryDao;
+  }
+  /** 上游 SearchBookDao（data/SearchBookDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get searchBook(): SearchBookDao {
+    if (AppModule.searchBookDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.searchBookDao;
+  }
+  /** 上游 RssStarDao（data/RssStarDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get rssStar(): RssStarDao {
+    if (AppModule.rssStarDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssStarDao;
+  }
+  /** 上游 RssReadRecordDao（data/RssReadRecordDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get rssReadRecord(): RssReadRecordDao {
+    if (AppModule.rssReadRecordDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssReadRecordDao;
+  }
+  /** 上游 RssArticleDao（data/RssArticleDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get rssArticle(): RssArticleDao {
+    if (AppModule.rssArticleDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssArticleDao;
+  }
+  /** 上游 ReadRecordDao（data/ReadRecordDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get readRecord(): ReadRecordDao {
+    if (AppModule.readRecordDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readRecordDao;
+  }
+  /** 上游 CacheDao（data/CacheDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get cache(): CacheDao {
+    if (AppModule.cacheDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cacheDao;
+  }
+  /** 上游 AiProfileDao（data/AiProfileDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiProfile(): AiProfileDao {
+    if (AppModule.aiProfileDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiProfileDao;
+  }
+  /** 上游 BookDao（data/BookDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get book(): BookDao {
+    if (AppModule.bookDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookDao;
+  }
+  /** 上游 AiArtifactDao（data/AiArtifactDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get aiArtifact(): AiArtifactDao {
+    if (AppModule.aiArtifactDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiArtifactDao;
+  }
+  /** 上游 CookieDao（data/CookieDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
+  static get cookie(): CookieDao {
+    if (AppModule.cookieDao === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cookieDao;
+  }
+
+  // ── 收口接线 第 6 批的读取口：平台上下文 / 设置仓储 / 首页看板 / 漫画导出 / 翻译缓存 ──────
+  /** 应用上下文（EntryAbility.onCreate 传给 init 的那个）；未初始化时明确报错，不返回空值 */
+  static get context(): common.UIAbilityContext {
+    if (AppModule.appContext === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.appContext;
+  }
+  /** 上游 SettingsRepository（data/SettingsRepository.ets 的 ConfigPrefSettingsRepository 落地）；未初始化时明确报错 */
+  static get settingsRepository(): SettingsRepository {
+    if (AppModule.settingsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.settingsRepositoryInstance;
+  }
+  /** 上游 HomeDashboardRepository（首页看板统计 + 最近阅读）；未初始化时明确报错 */
+  static get homeDashboardRepository(): HomeDashboardRepository {
+    if (AppModule.homeDashboardRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.homeDashboardRepositoryInstance;
+  }
+  /** 上游 MangaExportRepository（漫画导出）；未初始化时明确报错 */
+  static get mangaExportRepository(): MangaExportRepository {
+    if (AppModule.mangaExportRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.mangaExportRepositoryInstance;
+  }
+  /** 上游 TranslationCacheRepositoryImpl（翻译缓存文件读写；缓存根 = context.cacheDir + '/translation'）；未初始化时明确报错 */
+  static get translationCacheRepository(): TranslationCacheRepositoryImpl {
+    if (AppModule.translationCacheRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.translationCacheRepositoryInstance;
+  }
+
+  // ── 收口接线 第 7 批的读取口：私密访问宿主 / 私密访问网关 / AI 工具仓储 ──────────
+  /** 上游 data/repository/PrivateAccessRepository.kt 的落地；未初始化时明确报错，不返回空实现 */
+  static get privateAccessRepository(): PrivateAccessRepository {
+    if (AppModule.privateAccessRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.privateAccessRepositoryInstance;
+  }
+  /** 上游 domain/gateway/PrivateAccessGateway 的 isGrantedNow 实现（PrivateAccessRepositoryImpl）；未初始化时明确报错 */
+  static get privateAccessGateway(): PrivateAccessGateway {
+    if (AppModule.privateAccessGatewayInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.privateAccessGatewayInstance;
+  }
+  /** 上游 data/repository/AiToolRepository.kt 的实现；未初始化时明确报错，不返回空实现 */
+  static get aiToolRepository(): AiToolRepository {
+    if (AppModule.aiToolRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.aiToolRepositoryInstance;
+  }
+
+  // ── 收口接线 第 8 批的读取口：漫画本地加载器 / 书缓存维护 / 词典仓储 ─────────────
+  /** 上游 data/repository/manga/LocalMangaLoader.kt 的落地（缓存根 = context.cacheDir + '/local-manga'）；未初始化时明确报错 */
+  static get localMangaLoader(): LocalMangaLoader {
+    if (AppModule.localMangaLoaderInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.localMangaLoaderInstance;
+  }
+  /** 上游 data/repository/BookCacheMaintenanceRepository.kt 的实现（书缓存根 = context.filesDir + '/book_cache'）；未初始化时明确报错 */
+  static get bookCacheMaintenanceRepository(): BookCacheMaintenanceRepository {
+    if (AppModule.bookCacheMaintenanceRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCacheMaintenanceRepositoryInstance;
+  }
+  /** 上游 data/repository/BookCacheCleanupRepository.kt 的实现（书缓存根同 BookCacheMaintenance）；未初始化时明确报错 */
+  static get bookCacheCleanupRepository(): BookCacheCleanupRepository {
+    if (AppModule.bookCacheCleanupRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCacheCleanupRepositoryInstance;
+  }
+  /** 上游 data/repository/BookCacheManageRepository.kt 的实现（缓存管理页）；未初始化时明确报错 */
+  static get bookCacheManageRepository(): BookCacheManageRepository {
+    if (AppModule.bookCacheManageRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookCacheManageRepositoryInstance;
+  }
+  /** 上游 data/repository/DictionaryRepositoryImpl.kt 的实现（书缓存根同 BookCacheMaintenance）；未初始化时明确报错 */
+  static get dictionaryRepository(): DictionaryRepositoryImpl {
+    if (AppModule.dictionaryRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.dictionaryRepositoryInstance;
+  }
+
+
+  /** 上游 database.bookSourceDao 槽位（data/BookSourceDaoImpl.ets）；与 chapterSourceDao 不同用途，见槽位注释 */
+  static get bookSourceDao(): BookSourceDao {
+    if (AppModule.bookSourceDaoInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookSourceDaoInstance;
+  }
+
+  /** 上游 data/repository/ReadRecordRepository.kt 的产品实现（阅读记录仓储；DAO 层的 readRecord 槽位不变） */
+  static get readRecordRepository(): ReadRecordRepositoryImpl {
+    if (AppModule.readRecordRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readRecordRepositoryInstance;
+  }
+
+  /** 上游 data/repository/CacheBookDownloadRepository.kt 的产品实现（缓存下载入口，4 个 start 重载） */
+  static get cacheBookDownload(): CacheBookDownloadRepository {
+    if (AppModule.cacheBookDownloadInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cacheBookDownloadInstance;
+  }
+
+  /** 迁移支持端口的产品实现（BookMigrationSupportPort）：换源 / 批量换源 / 加入书架迁移共用 */
+  static get bookMigrationSupport(): BookMigrationSupportImpl {
+    if (AppModule.bookMigrationSupportInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookMigrationSupportInstance;
+  }
+
+  /** 上游 data/repository/manga/MangaReaderActionRepository.kt 的实现（漫画动作侧：加书架 / 换源 / 存图 / 付费重取目录） */
+  static get mangaReaderActionRepository(): MangaReaderActionRepository {
+    if (AppModule.mangaReaderActionRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.mangaReaderActionRepositoryInstance;
   }
 
   /** 对应上游 Book.isEpub：本地书 + 文件名后缀 .epub */

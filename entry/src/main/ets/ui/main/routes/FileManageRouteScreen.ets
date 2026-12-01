@@ -5,6 +5,8 @@ import { ROUTE_FILE_MANAGE } from '../MainNavKey';
 import { MainNavBackGate } from '../MainNavBackGate';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
+import { HosColors, HosType } from '../../theme/HosTokens';
+import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**
  * 文件管理（body）。上游：ui/file/FileManageActivity.kt + FileManageViewModel.kt（独立 Activity）。
@@ -65,20 +67,24 @@ export struct FileManageRouteScreen {
     MainNavBackGate.clear(ROUTE_FILE_MANAGE);
   }
 
-  private textColor(): string {
-    return this.theme === ReadTheme.DARK ? '#E4E4E4' : (this.theme === ReadTheme.EYE ? '#2B3A2B' : '#1B1B1B');
+  private colors(): WidgetColors {
+    return WidgetColors.of(this.theme);
   }
 
-  private subColor(): string {
-    return this.theme === ReadTheme.DARK ? '#8C8C8C' : (this.theme === ReadTheme.EYE ? '#5F6E5F' : '#8A8A8A');
+  private textColor(): ResourceColor {
+    return this.colors().text;
   }
 
-  private bg(): string {
-    return this.theme === ReadTheme.DARK ? '#121212' : (this.theme === ReadTheme.EYE ? '#CCE8CF' : '#F5F5F3');
+  private subColor(): ResourceColor {
+    return this.colors().subText;
   }
 
-  private surface(): string {
-    return this.theme === ReadTheme.DARK ? '#1D1D1D' : '#FFFFFF';
+  private bg(): ResourceColor {
+    return this.colors().background;
+  }
+
+  private surface(): ResourceColor {
+    return this.colors().surface;
   }
 
   private toast(message: string): void {
@@ -202,17 +208,17 @@ export struct FileManageRouteScreen {
     ListItem() {
       Row() {
         Text((item as FileEntry).isDir ? '📁' : '📄')
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .width(24)
         Column() {
           Text((item as FileEntry).name)
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.textColor())
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
           Text((item as FileEntry).isDir ? '目录' : this.sizeText((item as FileEntry).size))
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.subColor())
             .width('100%')
             .margin({ top: 2 })
@@ -220,8 +226,8 @@ export struct FileManageRouteScreen {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
         Text((item as FileEntry).isDir ? '›' : '')
-          .fontSize(16)
-          .fontColor('#BBBBBB')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textTertiary)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
@@ -236,14 +242,14 @@ export struct FileManageRouteScreen {
     Column() {
       Row() {
         Text(this.pathLabel)
-          .fontSize(11)
+          .fontSize(HosType.caption)
           .fontColor(this.subColor())
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.currentPath.length > 0 && this.currentPath !== this.rootPath) {
           Text('上一级')
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(this.textColor())
             .padding({ left: 10, right: 4, top: 4, bottom: 4 })
             .accessibilityText('返回上一级目录')
@@ -271,7 +277,7 @@ export struct FileManageRouteScreen {
         Column() {
           LoadingProgress().width(36).height(36)
           Text('正在读取目录…')
-            .fontSize(13)
+            .fontSize(HosType.body2)
             .fontColor(this.subColor())
             .margin({ top: 8 })
         }
@@ -281,11 +287,11 @@ export struct FileManageRouteScreen {
       } else if (this.loadError.length > 0) {
         Column() {
           Text('目录读不出来')
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontColor(this.textColor())
           Text(this.loadError)
-            .fontSize(12)
-            .fontColor('#C0633F')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.emphasize)
             .margin({ top: 8 })
             .textAlign(TextAlign.Center)
         }
@@ -299,12 +305,12 @@ export struct FileManageRouteScreen {
             ListItem() {
               Column() {
                 Text(this.keyword.length > 0 ? '当前目录没有匹配的文件' : '这个目录是空的')
-                  .fontSize(15)
+                  .fontSize(HosType.subtitle1)
                   .fontColor(this.textColor())
                 Text(this.keyword.length > 0
                   ? '换个关键词试试'
                   : '应用沙箱里还没有写入文件；导入本地书籍后这里会出现内容')
-                  .fontSize(12)
+                  .fontSize(HosType.body3)
                   .fontColor(this.subColor())
                   .margin({ top: 8 })
                   .textAlign(TextAlign.Center)
@@ -328,12 +334,12 @@ export struct FileManageRouteScreen {
         .width('100%')
         .backgroundColor(this.surface())
         .scrollBar(BarState.Off)
-        .divider({ strokeWidth: 1, color: '#EFEBE6' })
+        .divider({ strokeWidth: 1, color: HosColors.separator })
       }
 
       Text('共 ' + this.dirCount.toString() + ' 个目录、' + this.fileCount.toString() + ' 个文件'
         + (this.keyword.length > 0 ? '（匹配 ' + this.shownCount.toString() + ' 项）' : ''))
-        .fontSize(11)
+        .fontSize(HosType.caption)
         .fontColor(this.subColor())
         .width('100%')
         .padding({ left: 16, right: 16, top: 6, bottom: 10 })

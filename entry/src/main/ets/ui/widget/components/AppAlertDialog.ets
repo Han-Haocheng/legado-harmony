@@ -2,6 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { MediumPlainButton, MediumTonalButton } from './Buttons';
 import { hasText, a11yText } from '../WidgetText';
+import { HosColors, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 对话框。上游：ui/widget/components/alert/AppAlertDialog.kt（77 个页面引用）
@@ -52,12 +53,12 @@ export struct AppAlertDialog {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor('#66000000')
+          .backgroundColor(HosColors.maskLight)
           .onClick(() => {
             this.onDismiss();
           })
 
-        Column({ space: 12 }) {
+        Column({ space: HosSpacing.md }) {
           if (hasText(this.title)) {
             Text(this.title)
               .fontSize(WidgetTypography.titleMedium)
@@ -75,7 +76,7 @@ export struct AppAlertDialog {
           }
           this.content()
 
-          Row({ space: 12 }) {
+          Row({ space: HosSpacing.md }) {
             Blank()
             MediumPlainButton({
               text: this.dismissText,
@@ -87,11 +88,11 @@ export struct AppAlertDialog {
               Row() {
                 Text(this.confirmText)
                   .fontSize(WidgetTypography.labelLarge)
-                  .fontColor('#FFFFFF')
+                  .fontColor(HosColors.onEmphasize)
               }
-              .height(40)
+              .constraintSize({ minHeight: 40 })
               .padding({ left: 18, right: 18 })
-              .borderRadius(20)
+              .borderRadius(HosRadius.button)
               .backgroundColor(this.confirmEnabled ? this.colors().danger : this.colors().surfaceLow)
               .accessibilityText(a11yText(this.getUIContext(), this.confirmText))
               .onClick(() => {
@@ -113,7 +114,7 @@ export struct AppAlertDialog {
         }
         .width('86%')
         .padding(20)
-        .borderRadius(20)
+        .borderRadius(HosRadius.button)
         .backgroundColor(this.colors().surface)
         .onClick(() => {
           // 吞掉卡片内部点击

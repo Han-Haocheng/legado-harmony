@@ -1,9 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { Book } from '../../../data/entities/Book';
+import { BookSource } from '../../../data/entities/BookSource';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfManageController } from './BookshelfManageController';
 import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 书架管理页。上游：ui/book/manage/BookshelfManageScreen.kt（1,803 行）
@@ -13,21 +15,25 @@ import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
  *   - 顶栏：返回、标题「书架管理」、分组筛选（按分组筛选 / 全选 / 反选 / 清除选择）；
  *   - 列表：每行封面占位 + 书名 + 作者 + 最新章节 + 进度，点按切换选中；
  *   - 底部批量条：移入分组、删除、导出设置、换源；
- *   - 弹层：分组选择、导出设置（导出格式 / 编码 / 文件名模板 / 是否用替换 / 是否并行）。
+ *   - 弹层：分组选择、导出设置（导出格式 / 编码 / 文件名模板 / 是否用替换 / 是否并行）、换源（选目标书源）。
  *
  * 能力边界（真实状态，见 BookshelfManageController 文件头）：
- *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写；
- *   未移植：缓存/下载、批量换源、导出执行、删除源文件 —— 入口保留，点击给出明确提示。
+ *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写、
+ *          批量换源（BookshelfManageController.batchChangeSource → domain ChangeBookSourceUseCase.batchChangeTo）；
+ *   未移植：缓存/下载、导出执行、删除源文件、批量换源的「候选预览」弹层 —— 入口保留，点击给出明确提示。
  * 上游的分组内排序切换（MoveBookOrder）属于「手动排序」，需要 Book.order 写回接口，
  * 本端 BookRepository 只有整本 update；本轮不做，避免写坏 order，已在 README 记为遗留。
  */
 @Component
 export struct BookshelfManageScreen {
   @State uiState: BookshelfManageUiState = new BookshelfManageUiState();
-  /** 0 无 / 1 分组选择 / 2 导出设置 */
+  /** 0 无 / 1 分组选择 / 2 导出设置 / 3 换源（选目标书源） */
   @State sheet: number = 0;
   @State busy: boolean = false;
   @State exportSettings: BookExportSettings = new BookExportSettings();
+  /** 换源弹层的启用书源列表与当前选中的目标源 */
+  @State changeSourceList: BookSource[] = [];
+  @State pendingSourceUrl: string = '';
 
   onBack: () => void = () => {};
   /**
@@ -96,6 +102,50 @@ export struct BookshelfManageScreen {
     return current.toString() + '/' + book.totalChapterNum.toString() + '（' + percent.toString() + '%）';
   }
 
+  /**
+   * 上游底部批量条「换源」（BookshelfManageScreen.kt:811 BatchChangeBookSource）：
+   * 先校验选中，再拉启用书源开弹层（上游弹层里选源 + 勾迁移项，本端迁移项沿用换源设置）。
+   */
+  private async openChangeSourceSheet(): Promise<void> {
+    if (this.selectedCount() === 0) {
+      this.toast('请先选择书籍');
+      return;
+    }
+    this.changeSourceList = await this.controller.loadEnabledSources();
+    if (this.changeSourceList.length === 0) {
+      this.toast('没有启用中的书源');
+      return;
+    }
+    this.pendingSourceUrl = '';
+    this.sheet = 3;
+  }
+
+  /** 确认批量换源：逐本 changeTo，完成后提示成功 / 失败 / 跳过计数 */
+  private async confirmChangeSource(): Promise<void> {
+    let source: BookSource | null = null;
+    for (const item of this.changeSourceList) {
+      if (item.bookSourceUrl === this.pendingSourceUrl) {
+        source = item;
+        break;
+      }
+    }
+    if (source === null) {
+      this.toast('请选择目标书源');
+      return;
+    }
+    const target: BookSource = source;
+    this.sheet = 0;
+    this.busy = true;
+    await this.controller.batchChangeSource(target);
+    this.busy = false;
+    this.syncState();
+    if (this.uiState.changeSourceError.length > 0) {
+      this.toast(this.uiState.changeSourceError);
+      return;
+    }
+    this.toast(this.uiState.changeSourceMessage);
+  }
+
   private confirmDelete(): void {
     const count: number = this.selectedCount();
     if (count === 0) {
@@ -113,7 +163,7 @@ export struct BookshelfManageScreen {
       },
       secondaryButton: {
         value: $r('app.string.delete'),
-        fontColor: '#D33A3A',
+        fontColor: HosColors.warning,
         action: () => {
           this.deleteSelected();
         }
@@ -156,30 +206,30 @@ export struct BookshelfManageScreen {
   header() {
     Row() {
       Button($r('app.string.back'))
-        .fontSize(14)
-        .height(36)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.onBack();
         })
       Column() {
         Text($r('app.string.bookshelf_management'))
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(HosColors.textPrimary)
         Text('已选 ' + this.selectedCount().toString() + ' 项 · ' + this.controller.sortLabel())
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
 
       Button(this.uiState.groupName.length > 0 ? this.uiState.groupName : '分组')
-        .fontSize(13)
-        .height(36)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 36 })
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.sheet = 1;
         })
@@ -190,33 +240,33 @@ export struct BookshelfManageScreen {
 
   @Builder
   selectionBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Button($r('app.string.select_all'))
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.controller.selectVisibleBooks();
           this.syncState();
         })
       Button($r('app.string.revert_selection'))
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.controller.invertVisibleBooks();
           this.syncState();
         })
       Button('清除选择')
-        .fontSize(12)
-        .height(32)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.controller.clearBookSelection();
           this.syncState();
@@ -231,27 +281,27 @@ export struct BookshelfManageScreen {
     Row() {
       // 勾选指示用文本字形：ArkUI Checkbox 的 group/name 语义在批量列表里没有收益，且可选态由行点击统一处理
       Text(this.isSelected(book) ? '☑' : '☐')
-        .fontSize(18)
-        .fontColor(this.isSelected(book) ? '#C0633F' : '#BBBBBB')
+        .fontSize(HosType.title4)
+        .fontColor(this.isSelected(book) ? HosColors.emphasize : HosColors.textTertiary)
         .width(24)
         .textAlign(TextAlign.Center)
 
       Column() {
         Text(book.name)
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text((book.author.length > 0 ? book.author : '未知作者')
           + '  ·  ' + (book.group !== undefined ? '分组 ' + book.group.toString() : '未分组'))
-          .fontSize(11)
-          .fontColor('#888888')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
           .margin({ top: 2 })
         Text(book.latestChapterTitle !== null && book.latestChapterTitle.length > 0
           ? book.latestChapterTitle
           : '暂无最新章节')
-          .fontSize(11)
-          .fontColor('#AAAAAA')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textTertiary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .margin({ top: 2 })
@@ -261,12 +311,12 @@ export struct BookshelfManageScreen {
       .margin({ left: 8 })
 
       Text(this.progressText(book))
-        .fontSize(11)
-        .fontColor('#C0633F')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.emphasize)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.isSelected(book) ? '#FBEDE5' : '#FFFFFF')
+    .backgroundColor(this.isSelected(book) ? HosColors.selectionContainer : HosColors.surface)
     .onClick(() => {
       this.controller.toggleBookSelection(book.bookUrl);
       this.syncState();
@@ -288,66 +338,66 @@ export struct BookshelfManageScreen {
 
   @Builder
   bottomBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Button($r('app.string.move_to_group'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .onClick(() => {
           this.sheet = 1;
         })
       Button($r('app.string.delete'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
-        .backgroundColor('#D33A3A')
+        .backgroundColor(HosColors.warning)
         .onClick(() => {
           this.confirmDelete();
         })
       Button($r('app.string.export'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.exportSettings = this.controller.exportSettings();
           this.sheet = 2;
         })
       Button($r('app.string.change_origin'))
-        .fontSize(12)
-        .height(40)
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
-        .backgroundColor('#F0EDE8')
-        .fontColor('#333333')
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
-          this.toast(this.controller.unavailable('批量换源'));
+          this.openChangeSourceSheet();
         })
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 8, bottom: 12 })
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(HosColors.surface)
   }
 
   @Builder
   groupSheet() {
     Column() {
       Text($r('app.string.move_to_group'))
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .margin({ bottom: 8 })
       ForEach(this.controller.groupOptions(), (option: GroupOption) => {
         Row() {
           Text(option.label)
-            .fontSize(15)
-            .fontColor('#333333')
+            .fontSize(HosType.subtitle1)
+            .fontColor(HosColors.textPrimary)
             .layoutWeight(1)
           if (this.uiState.groupId === option.groupId) {
             Text('✓')
-              .fontSize(14)
-              .fontColor('#C0633F')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.emphasize)
           }
         }
         .width('100%')
@@ -363,8 +413,8 @@ export struct BookshelfManageScreen {
         })
       }, (option: GroupOption) => option.groupId.toString())
       Text('选中书籍时点分组 = 移入该分组；未选中时点分组 = 切换筛选')
-        .fontSize(10)
-        .fontColor('#AAAAAA')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textTertiary)
         .width('100%')
         .margin({ top: 8 })
     }
@@ -376,16 +426,16 @@ export struct BookshelfManageScreen {
   exportSheet() {
     Column() {
       Text('导出设置')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .margin({ bottom: 8 })
 
       Row() {
         Text($r('app.string.replace_purify'))
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.exportUseReplace })
           .onChange((isOn: boolean) => {
@@ -402,26 +452,26 @@ export struct BookshelfManageScreen {
 
       Row() {
         Text($r('app.string.export_charset'))
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Text(this.exportSettings.exportCharset)
-          .fontSize(13)
-          .fontColor('#888888')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textSecondary)
       }
       .width('100%')
       .padding({ top: 8, bottom: 8 })
 
       Row() {
         Text('导出文件名模板')
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Text(this.exportSettings.bookExportFileName !== null
           ? this.exportSettings.bookExportFileName
           : '{name} - {author}')
-          .fontSize(12)
-          .fontColor('#888888')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textSecondary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('50%')
@@ -431,8 +481,8 @@ export struct BookshelfManageScreen {
 
       Row() {
         Text('并行导出')
-          .fontSize(15)
-          .fontColor('#333333')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.parallelExportBook })
           .onChange((isOn: boolean) => {
@@ -447,12 +497,12 @@ export struct BookshelfManageScreen {
       .width('100%')
       .padding({ top: 8, bottom: 8 })
 
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
-          .backgroundColor('#F0EDE8')
-          .fontColor('#333333')
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
           .onClick(() => {
             this.sheet = 0;
           })
@@ -481,8 +531,8 @@ export struct BookshelfManageScreen {
             ListItem() {
               Column() {
                 Text('该分组下没有书籍')
-                  .fontSize(13)
-                  .fontColor('#888888')
+                  .fontSize(HosType.body2)
+                  .fontColor(HosColors.textSecondary)
               }
               .width('100%')
               .padding({ top: 80 })
@@ -496,7 +546,7 @@ export struct BookshelfManageScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .backgroundColor('#F7F5F2')
+        .backgroundColor(HosColors.background)
         .margin({ bottom: 64 })
       }
       .width('100%')
@@ -509,12 +559,12 @@ export struct BookshelfManageScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#C0633F')
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#33000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')
@@ -530,10 +580,60 @@ export struct BookshelfManageScreen {
   }
 
   @Builder
+  changeSourceSheet() {
+    Column({ space: HosSpacing.sm }) {
+      Text('批量换源')
+        .fontSize(HosType.subtitle1)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(HosColors.textPrimary)
+        .width('100%')
+      Text('把选中的 ' + this.selectedCount().toString() + ' 本书换到目标书源；本地书与已在该源的书会跳过。')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .width('100%')
+      List({ space: HosSpacing.xs }) {
+        ForEach(this.changeSourceList, (item: BookSource) => {
+          ListItem() {
+            Row() {
+              Text(item.bookSourceName)
+                .fontSize(HosType.body2)
+                .fontColor(HosColors.textPrimary)
+                .layoutWeight(1)
+              Text(this.pendingSourceUrl === item.bookSourceUrl ? '已选' : '')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.emphasize)
+            }
+            .width('100%')
+            .constraintSize({ minHeight: 44 })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+          }
+          .onClick(() => {
+            this.pendingSourceUrl = item.bookSourceUrl;
+          })
+        }, (item: BookSource) => item.bookSourceUrl)
+      }
+      .layoutWeight(1)
+      .width('100%')
+      Button('开始换源')
+        .width('100%')
+        .constraintSize({ minHeight: 44 })
+        .enabled(this.pendingSourceUrl.length > 0)
+        .onClick(() => {
+          this.confirmChangeSource();
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding(HosSpacing.md)
+  }
+
+  @Builder
   sheetContent() {
     Column() {
       if (this.sheet === 2) {
         this.exportSheet()
+      } else if (this.sheet === 3) {
+        this.changeSourceSheet()
       } else {
         this.groupSheet()
       }

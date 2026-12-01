@@ -7,7 +7,6 @@ import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
 import { BackupConfigScreen } from './backupConfig/BackupConfigScreen';
 import { BubbleConfigScreen } from './bubbleConfig/BubbleConfigScreen';
 import { CoverConfigScreen } from './coverConfig/CoverConfigScreen';
-import { CustomThemeScreen } from './customTheme/CustomThemeScreen';
 import { DownloadCacheConfigScreen } from './downloadCacheConfig/DownloadCacheConfigScreen';
 import { LabConfigScreen } from './labConfig/LabConfigScreen';
 import { MangaConfigScreen } from './mangaConfig/MangaConfigScreen';
@@ -16,6 +15,7 @@ import { ReadConfigScreen } from './readConfig/ReadConfigScreen';
 import { SettingsSearchScreen } from './search/SettingsSearchScreen';
 import { ThemeConfigScreen } from './themeConfig/ThemeConfigScreen';
 import { TranslationConfigScreen } from './translation/TranslationConfigScreen';
+import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
 
 /**
  * 设置体系宿主：整屏设置页的路由容器。
@@ -111,6 +111,12 @@ export struct ConfigHost {
             ConfigNav.push(ConfigRoutes.AI);
           }
         })
+      } else if (this.route === ConfigRoutes.ALOUD) {
+        // 朗读设置挂「音色池」（cast/VoicePoolScreen.kt 的移植页）：无入参、自包含，进设置就能用。
+        // 角色列表（CastRoleListScreen）与变声器/BGM（CastEffectBgmScreen）是「按书 / 按章」的页，
+        // 需要 @Prop bookUrl(+chapterIndex)；设置上下文拿不到书，挂进来只会渲染成空页，
+        // 所以它们仍从朗读播放器的「更多设置」进入（MainNavGraph 的 ROUTE_CAST_* 分支）。
+        CastVoicePoolScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.SEARCH) {
         SettingsSearchScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.PENDING) {
@@ -122,8 +128,6 @@ export struct ConfigHost {
         })
       } else if (this.route === ConfigRoutes.THEME) {
         ThemeConfigScreen({ onBack: () => { this.back(); } })
-      } else if (this.route === ConfigRoutes.CUSTOM_THEME) {
-        CustomThemeScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.BACKUP) {
         BackupConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.LAB) {

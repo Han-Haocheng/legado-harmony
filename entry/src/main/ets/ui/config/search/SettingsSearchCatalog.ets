@@ -11,7 +11,6 @@ import { LAB_SETTING_SPECS } from '../labConfig/LabConfigScreen';
 import { MANGA_SETTING_SPECS } from '../mangaConfig/MangaConfigScreen';
 import { COVER_SETTING_SPECS } from '../coverConfig/CoverConfigScreen';
 import { BUBBLE_SETTING_SPECS } from '../bubbleConfig/BubbleConfigScreen';
-import { CUSTOM_SETTING_SPECS } from '../customTheme/CustomThemeScreen';
 
 /**
  * 设置搜索索引的聚合点。
@@ -68,10 +67,6 @@ export class SettingsSearchCatalog {
         new SettingPageInfo(ConfigRoutes.BUBBLE, '段评气泡', 'ui/config/bubble/BubbleConfigScreen.kt', true),
         BUBBLE_SETTING_SPECS),
       new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.CUSTOM_THEME, '自定义颜色',
-          'ui/config/customTheme/CustomThemeScreen.kt', true),
-        CUSTOM_SETTING_SPECS),
-      new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.LAB, '实验室', 'ui/config/labConfig/LabConfigScreen.kt', true),
         LAB_SETTING_SPECS)
     ];
@@ -116,10 +111,10 @@ export class SettingsSearchCatalog {
     if (page.route === ConfigRoutes.OTHER) {
       return SettingsSearchCatalog.ADVANCED_KEYWORDS;
     }
-    // 上游把主题相关三页（Theme / CustomTheme / ThemeManage）都归到同一组关键词
+    // 上游把主题相关三页（Theme / CustomTheme / ThemeManage）都归到同一组关键词；
+    // 本端 CustomTheme 页已整块删除（2026-12-01），未移植页里只剩「主题管理」吃这组关键词
     if (!page.implemented) {
-      const isThemePage: boolean = page.title === '自定义颜色' || page.title === '主题管理';
-      return isThemePage ? SettingsSearchCatalog.THEME_KEYWORDS : '';
+      return page.title === '主题管理' ? SettingsSearchCatalog.THEME_KEYWORDS : '';
     }
     return page.route === ConfigRoutes.THEME ? SettingsSearchCatalog.THEME_KEYWORDS : '';
   }

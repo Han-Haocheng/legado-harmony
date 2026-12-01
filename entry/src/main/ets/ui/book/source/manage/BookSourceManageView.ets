@@ -51,9 +51,10 @@ import {
   FILTER_NO_GROUP,
   PREFIX_GROUP
 } from './BookSourceManageModel';
+import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 const TOP_BAR_HEIGHT: number = 52;
-const WARN_COLOR: string = '#D33A3A';
+const WARN_COLOR: ResourceColor = HosColors.warning;
 const MAX_IMPORT_BYTES: number = 16 * 1024 * 1024;
 
 /** 分组名输入弹层的三种模式（对应上游 TextListInputDialog 的两个入口 + 分组管理重命名） */
@@ -706,7 +707,7 @@ export struct BookSourceManageView {
       Text(this.selectionMode() ? '✕' : '返回')
         .width(52)
         .textAlign(TextAlign.Center)
-        .fontSize(15)
+        .fontSize(HosType.subtitle1)
         .fontColor(this.colors().accent)
         .padding({ top: 10, bottom: 10 })
         .accessibilityText(this.selectionMode() ? '取消选择' : '返回')
@@ -727,7 +728,7 @@ export struct BookSourceManageView {
           : '书源')
           .width('100%')
           .textAlign(TextAlign.Center)
-          .fontSize(17)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.colors().text)
           .maxLines(1)
@@ -736,7 +737,7 @@ export struct BookSourceManageView {
           Text(this.filterName)
             .width('100%')
             .textAlign(TextAlign.Center)
-            .fontSize(11)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .maxLines(1)
             .accessibilityText('当前分组 ' + this.filterName)
@@ -745,12 +746,12 @@ export struct BookSourceManageView {
       .layoutWeight(1)
 
       if (!this.selectionMode()) {
-        Row({ space: 2 }) {
+        Row({ space: HosSpacing.xs }) {
           Text('⌕')
             .width(34)
-            .height(34)
+            .constraintSize({ minHeight: 34 })
             .textAlign(TextAlign.Center)
-            .fontSize(17)
+            .fontSize(HosType.title4)
             .fontColor(this.isSearch ? this.colors().accent : this.colors().text)
             .accessibilityText(this.isSearch ? '关闭搜索' : '搜索书源')
             .onClick(() => {
@@ -761,9 +762,9 @@ export struct BookSourceManageView {
             })
           Text('≡')
             .width(34)
-            .height(34)
+            .constraintSize({ minHeight: 34 })
             .textAlign(TextAlign.Center)
-            .fontSize(17)
+            .fontSize(HosType.title4)
             .fontColor(this.filter.length > 0 ? this.colors().accent : this.colors().text)
             .accessibilityText('分组筛选')
             .onClick(() => {
@@ -771,9 +772,9 @@ export struct BookSourceManageView {
             })
           Text('⋯')
             .width(34)
-            .height(34)
+            .constraintSize({ minHeight: 34 })
             .textAlign(TextAlign.Center)
-            .fontSize(17)
+            .fontSize(HosType.title4)
             .fontColor(this.colors().text)
             .accessibilityText('更多操作')
             .bindMenu(this.moreMenu())
@@ -784,7 +785,7 @@ export struct BookSourceManageView {
         Text('删除')
           .width(56)
           .textAlign(TextAlign.Center)
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(WARN_COLOR)
           .padding({ top: 10, bottom: 10 })
           .accessibilityText('删除选中的书源')
@@ -801,11 +802,11 @@ export struct BookSourceManageView {
 
   @Builder
   searchBar() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       TextInput({ placeholder: '搜索书源', text: this.searchKey })
         .layoutWeight(1)
-        .height(36)
-        .fontSize(14)
+        .constraintSize({ minHeight: 36 })
+        .fontSize(HosType.body2)
         .backgroundColor(this.colors().background)
         .onChange((value: string) => {
           const model: BookSourceManageModel | null = this.model;
@@ -814,7 +815,7 @@ export struct BookSourceManageView {
           }
         })
       Text('清除')
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .onClick(() => {
           const model: BookSourceManageModel | null = this.model;
@@ -830,13 +831,13 @@ export struct BookSourceManageView {
 
   @Builder
   selectionBar() {
-    Row({ space: 12 }) {
+    Row({ space: HosSpacing.md }) {
       Text('已选 ' + this.selected.length.toString() + ' 项')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
         .layoutWeight(1)
       Text('全选')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().accent)
         .onClick(() => {
           const model: BookSourceManageModel | null = this.model;
@@ -845,7 +846,7 @@ export struct BookSourceManageView {
           }
         })
       Text('反选')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().accent)
         .onClick(() => {
           const model: BookSourceManageModel | null = this.model;
@@ -854,7 +855,7 @@ export struct BookSourceManageView {
           }
         })
       Text('更多')
-        .fontSize(12)
+        .fontSize(HosType.body3)
         .fontColor(this.colors().accent)
         .bindMenu(this.selectionMoreMenu())
     }
@@ -867,7 +868,7 @@ export struct BookSourceManageView {
   headerRow(row: BookSourceRow) {
     Text(row.title)
       .width('100%')
-      .fontSize(12)
+      .fontSize(HosType.body3)
       .fontWeight(FontWeight.Medium)
       .fontColor(this.colors().subText)
       .padding({ left: 4, top: 10, bottom: 4 })
@@ -880,38 +881,38 @@ export struct BookSourceManageView {
       Row() {
         if (this.selectionMode()) {
           Text(this.isSelected(row.source) ? '☑' : '☐')
-            .fontSize(17)
+            .fontSize(HosType.title4)
             .fontColor(this.colors().accent)
             .padding({ right: 8 })
         }
         Column() {
           Text(this.nameText(row.source))
             .width('100%')
-            .fontSize(15)
+            .fontSize(HosType.subtitle1)
             .fontWeight(FontWeight.Medium)
             .fontColor(row.source.enabled ? this.colors().text : this.colors().subText)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Row({ space: 6 }) {
+          Row({ space: HosSpacing.sm }) {
             Text(this.groupText(row.source))
-              .fontSize(11)
+              .fontSize(HosType.caption)
               .fontColor(this.colors().subText)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(this.typeText(row.source.bookSourceType))
-              .fontSize(9)
+              .fontSize(HosType.caption)
               .fontColor(this.colors().accent)
-              .backgroundColor('#1AC0633F')
-              .borderRadius(4)
+              .backgroundColor(HosColors.selectionContainer)
+              .borderRadius(HosRadius.grid)
               .padding({ left: 4, right: 4, top: 1, bottom: 1 })
             if (row.source.exploreUrl !== null && row.source.exploreUrl.length > 0) {
               Text('●')
-                .fontSize(9)
-                .fontColor(row.source.enabledExplore ? '#4C9A4C' : '#B05050')
+                .fontSize(HosType.caption)
+                .fontColor(row.source.enabledExplore ? HosColors.success : HosColors.warning)
             }
             if (row.domain.length > 0) {
               Text(row.domain)
-                .fontSize(9)
+                .fontSize(HosType.caption)
                 .fontColor(this.colors().subText)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -928,7 +929,7 @@ export struct BookSourceManageView {
         })
 
         Text('编辑')
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().accent)
           .padding({ left: 8, right: 8, top: 8, bottom: 8 })
           .accessibilityText('编辑书源 ' + this.nameText(row.source))
@@ -943,9 +944,9 @@ export struct BookSourceManageView {
           })
         Text('⋯')
           .width(28)
-          .height(34)
+          .constraintSize({ minHeight: 34 })
           .textAlign(TextAlign.Center)
-          .fontSize(15)
+          .fontSize(HosType.subtitle1)
           .fontColor(this.colors().subText)
           .accessibilityText('书源更多操作 ' + this.nameText(row.source))
           .bindMenu(this.rowMenu(row.source))
@@ -953,7 +954,7 @@ export struct BookSourceManageView {
       .width('100%')
       .padding({ left: 14, right: 6, top: 10, bottom: 10 })
       .backgroundColor(this.colors().surface)
-      .borderRadius(10)
+      .borderRadius(HosRadius.grid)
       .margin({ bottom: 8 })
     }
   }
@@ -963,7 +964,7 @@ export struct BookSourceManageView {
     Column() {
       Text(this.errorMessage.length > 0 ? this.errorMessage
         : (this.items.length === 0 ? '还没有书源，点右下角「+」新建或从「更多」导入' : '没有匹配的书源'))
-        .fontSize(14)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
         .padding(24)
@@ -978,14 +979,14 @@ export struct BookSourceManageView {
     Column() {
       Text('分组')
         .width('100%')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
         .padding({ bottom: 8 })
       TextInput({ placeholder: '搜索分组', text: this.filterSheetSearch })
         .width('100%')
-        .height(36)
-        .fontSize(14)
+        .constraintSize({ minHeight: 36 })
+        .fontSize(HosType.body2)
         .backgroundColor(this.colors().background)
         .onChange((value: string) => {
           this.filterSheetSearch = value;
@@ -994,7 +995,7 @@ export struct BookSourceManageView {
         Column() {
           Text('默认分组')
             .width('100%')
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
             .margin({ top: 10, bottom: 6 })
           Flex({ wrap: FlexWrap.Wrap }) {
@@ -1010,15 +1011,15 @@ export struct BookSourceManageView {
 
           Text('其他分组')
             .width('100%')
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
             .margin({ top: 12, bottom: 6 })
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(this.visibleGroups(), (group: BookSourceGroup) => {
               Text(group.groupName + ' (' + group.count.toString() + ')')
-                .fontSize(12)
+                .fontSize(HosType.body3)
                 .fontColor(this.filter === PREFIX_GROUP + group.groupName
-                  ? '#FFFFFF' : this.colors().text)
+                  ? HosColors.onEmphasize : this.colors().text)
                 .backgroundColor(this.filter === PREFIX_GROUP + group.groupName
                   ? this.colors().accent : this.colors().background)
                 .borderRadius(13)
@@ -1042,7 +1043,7 @@ export struct BookSourceManageView {
       Text('关闭')
         .width('100%')
         .textAlign(TextAlign.Center)
-        .fontSize(14)
+        .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
         .padding({ top: 10, bottom: 6 })
         .accessibilityText('关闭分组筛选')
@@ -1074,8 +1075,8 @@ export struct BookSourceManageView {
   @Builder
   filterChip(value: string, label: string) {
     Text(label)
-      .fontSize(12)
-      .fontColor(this.filter === value ? '#FFFFFF' : this.colors().text)
+      .fontSize(HosType.body3)
+      .fontColor(this.filter === value ? HosColors.onEmphasize : this.colors().text)
       .backgroundColor(this.filter === value ? this.colors().accent : this.colors().background)
       .borderRadius(13)
       .padding({ left: 10, right: 10, top: 5, bottom: 5 })
@@ -1101,11 +1102,11 @@ export struct BookSourceManageView {
       Row() {
         Text('分组管理')
           .layoutWeight(1)
-          .fontSize(16)
+          .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.colors().text)
         Text('关闭')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .accessibilityText('关闭分组管理')
           .onClick(() => {
@@ -1117,7 +1118,7 @@ export struct BookSourceManageView {
 
       if (this.groups.length === 0) {
         Text('还没有分组')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .padding(16)
       } else {
@@ -1127,18 +1128,18 @@ export struct BookSourceManageView {
               Row() {
                 Column() {
                   Text(group.groupName)
-                    .fontSize(14)
+                    .fontSize(HosType.body2)
                     .fontColor(this.colors().text)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(group.count.toString() + ' 个书源')
-                    .fontSize(11)
+                    .fontSize(HosType.caption)
                     .fontColor(this.colors().subText)
                 }
                 .layoutWeight(1)
                 .alignItems(HorizontalAlign.Start)
                 Text('重命名')
-                  .fontSize(12)
+                  .fontSize(HosType.body3)
                   .fontColor(this.colors().accent)
                   .padding(6)
                   .accessibilityText('重命名分组 ' + group.groupName)
@@ -1146,7 +1147,7 @@ export struct BookSourceManageView {
                     this.openGroupDialog(GROUP_DIALOG_RENAME, group.groupName);
                   })
                 Text('删除')
-                  .fontSize(12)
+                  .fontSize(HosType.body3)
                   .fontColor(WARN_COLOR)
                   .padding(6)
                   .accessibilityText('删除分组 ' + group.groupName)
@@ -1175,13 +1176,13 @@ export struct BookSourceManageView {
     Column() {
       Text(this.groupDialogMode === GROUP_DIALOG_ADD ? '加入分组'
         : (this.groupDialogMode === GROUP_DIALOG_REMOVE ? '移出分组' : '重命名分组'))
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
       TextInput({ placeholder: '分组名', text: this.groupDialogText })
         .width('100%')
-        .height(38)
-        .fontSize(14)
+        .constraintSize({ minHeight: 38 })
+        .fontSize(HosType.body2)
         .margin({ top: 10 })
         .onChange((value: string) => {
           this.groupDialogText = value;
@@ -1190,9 +1191,9 @@ export struct BookSourceManageView {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.groups, (group: BookSourceGroup) => {
             Text(group.groupName)
-              .fontSize(11)
+              .fontSize(HosType.caption)
               .fontColor(this.colors().accent)
-              .borderRadius(10)
+              .borderRadius(HosRadius.grid)
               .backgroundColor(this.colors().background)
               .padding({ left: 8, right: 8, top: 3, bottom: 3 })
               .margin({ right: 6, top: 6 })
@@ -1206,13 +1207,13 @@ export struct BookSourceManageView {
       }
       Row({ space: 18 }) {
         Text('取消')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .onClick(() => {
             this.groupDialogVisible = false;
           })
         Text('确定')
-          .fontSize(14)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .onClick(() => {
             this.confirmGroupDialog();
@@ -1225,7 +1226,7 @@ export struct BookSourceManageView {
     .width('82%')
     .padding(16)
     .backgroundColor(this.colors().surface)
-    .borderRadius(12)
+    .borderRadius(HosRadius.card)
   }
 
   @Builder
@@ -1233,44 +1234,44 @@ export struct BookSourceManageView {
     Column() {
       Text('导入书源')
         .width('100%')
-        .fontSize(16)
+        .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
       Text('粘贴书源 JSON，或从文件导入（网络 URL 导入依赖在线抓取，暂不支持）')
         .width('100%')
-        .fontSize(11)
+        .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 4, bottom: 8 })
       TextArea({ placeholder: '粘贴书源 JSON / JSON 数组', text: this.importText })
         .width('100%')
         .height(160)
-        .fontSize(13)
+        .fontSize(HosType.body2)
         .backgroundColor(this.colors().background)
         .onChange((value: string) => {
           this.importText = value;
         })
       Row({ space: 16 }) {
         Text('文件导入')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .onClick(() => {
             this.importFromFile();
           })
         Text('粘贴')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
           .onClick(() => {
             this.pasteAndImport();
           })
         Blank()
         Text('取消')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.colors().subText)
           .onClick(() => {
             this.importSheetVisible = false;
           })
         Text('确定')
-          .fontSize(13)
+          .fontSize(HosType.body2)
           .fontColor(this.importText.trim().length > 0 ? this.colors().accent : this.colors().subText)
           .onClick(() => {
             if (this.importText.trim().length > 0) {
@@ -1338,9 +1339,9 @@ export struct BookSourceManageView {
         Row() {
           Button('+')
             .width(52)
-            .height(52)
+            .constraintSize({ minHeight: 52 })
             .fontSize(26)
-            .fontColor('#FFFFFF')
+            .fontColor(HosColors.onEmphasize)
             .backgroundColor(this.colors().accent)
             .borderRadius(26)
             .accessibilityText('新建书源')
@@ -1360,7 +1361,7 @@ export struct BookSourceManageView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.End)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
       if (this.groupSheetVisible) {
         Column() {
@@ -1369,7 +1370,7 @@ export struct BookSourceManageView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.End)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
       if (this.importSheetVisible) {
         Column() {
@@ -1378,7 +1379,7 @@ export struct BookSourceManageView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.End)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
       if (this.groupDialogVisible) {
         Column() {
@@ -1387,7 +1388,7 @@ export struct BookSourceManageView {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#66000000')
+        .backgroundColor(HosColors.maskLight)
       }
     }
     .width('100%')

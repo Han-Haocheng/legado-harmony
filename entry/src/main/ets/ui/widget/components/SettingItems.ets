@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
+import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 设置项。上游：
@@ -32,6 +33,8 @@ export { ClickableSettingItem, SwitchSettingItem } from '../../config/components
 /** 上游 SettingItem：通用设置行（标题 + 描述 + 右侧值 + 可选点击） */
 @Component
 export struct SettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -45,8 +48,8 @@ export struct SettingItem {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyLarge)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -72,7 +75,7 @@ export struct SettingItem {
       }
       if (this.showChevron) {
         Text('›')
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontColor(this.colors().subText)
       }
     }
@@ -91,6 +94,8 @@ export struct SettingItem {
 /** 上游 InputSettingItem：一行标题 + 行内输入框 */
 @Component
 export struct InputSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop value: string = '';
@@ -103,7 +108,7 @@ export struct InputSettingItem {
   }
 
   build() {
-    Row({ space: 12 }) {
+    Row({ space: HosSpacing.md }) {
       Text(this.title)
         .fontSize(WidgetTypography.bodyLarge)
         .fontColor(this.colors().text)
@@ -111,10 +116,10 @@ export struct InputSettingItem {
         .textAlign(TextAlign.Start)
       TextInput({ text: this.value, placeholder: this.placeholder })
         .type(this.inputType)
-        .height(40)
+        .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .fontSize(WidgetTypography.bodyMedium)
-        .backgroundColor('#00000000')
+        .backgroundColor('HosColors.transparent')
         .onChange((value: string) => {
           this.onValueChange(value);
         })
@@ -128,6 +133,8 @@ export struct InputSettingItem {
 /** 设置页之外的开关行（样式取组件库令牌；设置页内请用 SwitchSettingItem 保持与上游一致） */
 @Component
 export struct SettingSwitchRow {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -140,8 +147,8 @@ export struct SettingSwitchRow {
   }
 
   build() {
-    Row({ space: 8 }) {
-      Column({ space: 2 }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyLarge)
           .fontColor(this.colors().text)

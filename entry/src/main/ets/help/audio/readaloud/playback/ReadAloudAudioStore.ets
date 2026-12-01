@@ -168,13 +168,21 @@ export class ReadAloudAudioStore {
     if (ReadAloudAudioStore.fileSize(source) <= 0) {
       return null;
     }
+    // 先写同目录临时文件，成功后 rename 覆盖目标：中途失败只留 .tmp-*，
+    // 目标既不会被写成半截文件，也不会出现「行说有、文件坏了」的坏引用。
+    const temp: string = ReadAloudAudioStore.tempPath(target);
     try {
-      fs.copyFileSync(source, target);
-      return target;
+      fs.copyFileSync(source, temp);
     } catch (e) {
+      ReadAloudAudioStore.deleteFile(temp);
       Logger.error('ReadAloudAudioStore: 复制失败 ' + (e as Error).message);
       return null;
     }
+    if (!ReadAloudAudioStore.commitTemp(temp, target)) {
+      Logger.error('ReadAloudAudioStore: 临时文件落位失败 ' + target);
+      return null;
+    }
+    return target;
   }
 
   async list(bookUrl: string): Promise<ReadAloudAudioDownload[]> {
@@ -221,10 +229,20 @@ export class ReadAloudAudioStore {
     }
     const dir: string = this.dirOf(bookUrl);
     const names: string[] = row.files.length === 0 ? [] : row.files.split(',');
-    for (const name of names) {
-      ReadAloudAudioStore.deleteFile(dir + '/' + name + '.mp3');
+    // 先移入同目录下的临时回收站，删行成功后才真正删除；删行失败则把文件移回，
+    // 保证「行在 → 文件在」。旧做法先删文件再删行，删行失败就留下指向空文件的坏引用。
+    const trash: string = ReadAloudAudioStore.trashDir(dir);
+    if (!ReadAloudAudioStore.moveToTrash(dir, trash, names)) {
+      Logger.warn('ReadAloudAudioStore: 移入回收站失败，放弃本次删除 ' + bookUrl);
+      return 0;
     }
-    await store.delete(bookUrl, chapterIndex);
+    try {
+      await store.delete(bookUrl, chapterIndex);
+    } catch (e) {
+      ReadAloudAudioStore.restoreFromTrash(dir, trash, names);
+      throw e as Error;
+    }
+    ReadAloudAudioStore.purgeTrash(trash);
     return names.length;
   }
 
@@ -245,16 +263,26 @@ export class ReadAloudAudioStore {
     }
     const rows: ReadAloudAudioDownload[] = await store.getForBook(bookUrl);
     const dir: string = this.dirOf(bookUrl);
-    let total: number = 0;
+    const allNames: string[] = [];
     for (const row of rows) {
       const names: string[] = row.files.length === 0 ? [] : row.files.split(',');
       for (const name of names) {
-        ReadAloudAudioStore.deleteFile(dir + '/' + name + '.mp3');
+        allNames.push(name);
       }
-      total += names.length;
     }
-    await store.deleteForBook(bookUrl);
-    return total;
+    const trash: string = ReadAloudAudioStore.trashDir(dir);
+    if (!ReadAloudAudioStore.moveToTrash(dir, trash, allNames)) {
+      Logger.warn('ReadAloudAudioStore: 整书移入回收站失败，放弃本次删除 ' + bookUrl);
+      return 0;
+    }
+    try {
+      await store.deleteForBook(bookUrl);
+    } catch (e) {
+      ReadAloudAudioStore.restoreFromTrash(dir, trash, allNames);
+      throw e as Error;
+    }
+    ReadAloudAudioStore.purgeTrash(trash);
+    return allNames.length;
   }
 
   private requireStore(): ReadAloudAudioDownloadStore | null {
@@ -279,6 +307,85 @@ export class ReadAloudAudioStore {
       fs.unlinkSync(path);
     } catch (e) {
       // 不存在即视为已删除（上游 FileUtils.delete 忽略失败）
+    }
+  }
+
+  // ---- 文件系统原子性辅助（临时文件 + 同目录 rename / 回收站） ---------------
+
+  /** 目标同目录下的临时名：同一卷内 rename 是原子的，跨卷时退化但仍是「先写后换」 */
+  private static tempPath(target: string): string {
+    return target + '.tmp-' + Date.now();
+  }
+
+  /** 把已经写好的临时文件 rename 成目标；失败清临时文件并返回 false，目标保持不变 */
+  private static commitTemp(temp: string, target: string): boolean {
+    try {
+      fs.moveFileSync(temp, target);
+      return true;
+    } catch (e) {
+      ReadAloudAudioStore.deleteFile(temp);
+      return false;
+    }
+  }
+
+  /** 同目录回收站路径（用点前缀，避免被当成一章的音频） */
+  private static trashDir(dir: string): string {
+    return dir + '/.trash-' + Date.now();
+  }
+
+  /** 把一批文件移进回收站；任一步失败就把已移的移回并返回 false（调用方据此放弃删行） */
+  private static moveToTrash(dir: string, trash: string, names: string[]): boolean {
+    if (names.length === 0) {
+      return true;
+    }
+    try {
+      fs.mkdirSync(trash, true);
+    } catch (e) {
+      return false;
+    }
+    const moved: string[] = [];
+    for (const name of names) {
+      const source: string = dir + '/' + name + '.mp3';
+      if (ReadAloudAudioStore.fileSize(source) <= 0) {
+        continue;
+      }
+      try {
+        fs.moveFileSync(source, trash + '/' + name + '.mp3');
+        moved.push(name);
+      } catch (e) {
+        ReadAloudAudioStore.restoreFromTrash(dir, trash, moved);
+        ReadAloudAudioStore.purgeTrash(trash);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** 从回收站移回下载区（删行失败时回滚，保证「行在 → 文件在」） */
+  private static restoreFromTrash(dir: string, trash: string, names: string[]): void {
+    for (const name of names) {
+      const from: string = trash + '/' + name + '.mp3';
+      if (ReadAloudAudioStore.fileSize(from) <= 0) {
+        continue;
+      }
+      try {
+        fs.moveFileSync(from, dir + '/' + name + '.mp3');
+      } catch (e) {
+        Logger.warn('ReadAloudAudioStore: 回收站回滚失败 ' + from);
+      }
+    }
+  }
+
+  /** 删除干净后清掉回收站目录（目录已空） */
+  private static purgeTrash(trash: string): void {
+    try {
+      const names: string[] = fs.listFileSync(trash);
+      for (const name of names) {
+        ReadAloudAudioStore.deleteFile(trash + '/' + name);
+      }
+      fs.rmdirSync(trash);
+    } catch (e) {
+      // 回收站不存在或已清，忽略（残留的 .trash-* 不是坏引用，下次清理会带走）
     }
   }
 }
