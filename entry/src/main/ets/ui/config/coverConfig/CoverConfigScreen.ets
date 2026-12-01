@@ -84,12 +84,12 @@ export struct CoverConfigScreen {
     ColorPickerSheet({
       show: this.pickerVisible,
       initialColor: this.pickerInitial,
-      surfaceColor: SettingsTheme.scheme().surfaceContainerLow,
+      surfaceColor: SettingsTheme.surfaceLow(),
       onSurfaceColor: SettingsTheme.text(),
       accentColor: SettingsTheme.accent(),
       containerColor: SettingsTheme.container(),
-      outlineVariantColor: SettingsTheme.scheme().outlineVariant,
-      errorColor: SettingsTheme.scheme().error,
+      outlineVariantColor: SettingsTheme.outline(),
+      errorColor: SettingsTheme.danger(),
       onDismiss: () => {
         this.pickerVisible = false;
       },

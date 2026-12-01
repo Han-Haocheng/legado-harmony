@@ -18,7 +18,7 @@ import {
   BookInfoShelfDeleteSheet,
   BookInfoSourceSheet
 } from './BookInfoSheets';
-import { HosColors, HosType, HosRadius, HosSpacing, HosShadow } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius, HosSpacing, HosSizes, HosShadow } from '../../theme/HosTokens';
 
 /** 无封面时的色块候选，与书架/详情页既有实现一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -515,23 +515,48 @@ export struct BookInfoScreen {
     .padding({ left: 16, right: 16, top: 8 })
   }
 
+  /**
+   * 动作行里的单个动作块。
+   *
+   * 载体用 Button：docs/ui-baseline.md §5.5 的设备实测结论是 Row + focusable(true) 在本 SDK 上
+   * 不产生 TAB 停靠点，可交互块必须用 Button/ListItem/MenuItem 承载整块，并给 accessibilityText。
+   * 尺寸全走 HosTokens；minHeight 取触控热区下限（HDS §2.3，40vp），比原来的 32vp 更耐点。
+   */
   @Builder
   actionChip(label: string, enabled: boolean, onTap: () => void) {
-    Text(label)
-      .fontSize(HosType.body2)
-      .fontColor(enabled ? HosColors.onEmphasize : HosColors.textTertiary)
-      .backgroundColor(enabled ? HosColors.emphasize : HosColors.componentNormal)
-      .borderRadius(HosRadius.card)
-      .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-      .accessibilityText(label)
-      .onClick(() => {
-        onTap();
-      })
+    Button({ type: ButtonType.Normal, stateEffect: false }) {
+      Text(label)
+        .fontSize(HosType.body2)
+        .fontColor(enabled ? HosColors.onEmphasize : HosColors.textTertiary)
+        .maxLines(1)
+    }
+    .backgroundColor(enabled ? HosColors.emphasize : HosColors.componentNormal)
+    .borderRadius(HosRadius.card)
+    .padding({ left: HosSpacing.sm, right: HosSpacing.sm, top: HosSpacing.md, bottom: HosSpacing.md })
+    .constraintSize({ minHeight: HosSizes.touchTarget })
+    .margin({ right: HosSpacing.sm, bottom: HosSpacing.xs })
+    .accessibilityText(label)
+    .onClick(() => {
+      onTap();
+    })
   }
 
+  /**
+   * 动作行：阅读 / 加入书架 / 目录 / 换源 / 分组。
+   *
+   * 上游形态（BookInfoScreen.kt:1477-1533）：fillMaxWidth 的单行 Row + 4 个 weight(1f) 的
+   * BookInfoActionCard（:1536-1572，图标 + 最多 2 行标签），左右 16dp、间距 8dp，**不滚动也不换行**；
+   * 上游的「分组」不是独立按钮，而是长按书架卡触发（:1503 onLongClick = onGroupClick）。
+   *
+   * 本端缺陷（2026-12-01 设备实测，1256px / 3.5 = 360vp 屏）：原实现是单行 Row + 5 个自适应宽 chip，
+   * 内容宽只有 328vp，五个 chip 合计约 342vp（「已入架」态），第 5 个「分组」被右边界裁掉约 13vp，
+   * 裁切区也点不到。本端比上游多两个动作（阅读、分组各占一个 chip），单行等分会在 360vp 上把
+   * 4 字标签压成 1 字/行，因此保留上游「单行优先」的形态、用 Flex 换行兜底：
+   * 默认字体一行放得下（约 288vp），系统字体放大后自动折行，不裁、不丢、全部可点。
+   */
   @Builder
   detailActions() {
-    Row({ space: HosSpacing.md }) {
+    Flex({ wrap: FlexWrap.Wrap }) {
       this.actionChip('阅读', true, () => {
         this.onIntent(BookInfoIntent.of(BookInfoIntentKind.READ_CLICK));
       })
@@ -549,7 +574,7 @@ export struct BookInfoScreen {
       })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 12 })
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.md })
   }
 
   /**

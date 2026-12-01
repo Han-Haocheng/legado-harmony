@@ -1,10 +1,7 @@
-import { ThemeColors } from '../../../view/Theme';
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
-import { ColorScheme } from '../../theme/ColorScheme';
-import { GR_COLOR_SCHEME } from '../../theme/colorScheme/GRColorScheme';
-import { ThemeEngine } from '../../theme/ThemeEngine';
 import { ThemeResolver } from '../../theme/ThemeResolver';
+import { HosColors } from '../../theme/HosTokens';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { LegadoTypography } from '../../theme/Typography';
 import { common } from '@kit.AbilityKit';
@@ -45,9 +42,16 @@ const TYPO: LegadoTypography = LegadoTypography.material3();
  */
 
 /**
- * 设置界面取色口。上游读 LegadoTheme.colorScheme（material3 的 47 个角色）。
- * 现在接的是 ui/theme/ 的 ThemeEngine：appTheme 选预设、isPureBlack 压黑、themeMode 决定明暗。
- * 主题设置缺失/未装配时退回 view/Theme.ets 的旧色板，保证界面永远有颜色。
+ * 设置界面取色口。
+ *
+ * 2026-12-01 统一色板：不再接 ui/theme/ 的 M3 预设（ThemeEngine.getColorScheme：GR/Mochi 等绿系预设 + 纯黑压暗），
+ * 改为与书架、底栏同一套系统令牌 —— 直接取 ui/theme/HosTokens 的 HosColors（元素全是 $r('sys.color.*')）。
+ * 动机（设备实测）：设置类页面深色底 #1E201B（GR 预设）、书架与底栏 #000000（系统色），同一屏肉眼可辨两套色板。
+ * 同一资源 id 在 dark 分区被覆盖，所以深浅色自动跟随，不再需要 appTheme / isPureBlack / 明暗三分支。
+ * 类名与同名方法保持不变：10 个设置页与全部设置组件不用改调用点。
+ *
+ * 仍然保留 isDark()：它现在只服务「要不要按深色取背景图」（ReadConfigScreen → AppBackground）
+ * 与 ConfigHost 的宿主通知，不再参与取色。
  */
 export class SettingsTheme {
   /** 系统是否深色（themeMode='0' 跟随系统时用；由 ConfigHost 从宿主 Context 的 colorMode 写入） */
@@ -70,64 +74,48 @@ export class SettingsTheme {
     return ThemeResolver.resolveDarkTheme(themeMode, SettingsTheme.systemDark);
   }
 
-  /** 解析结果的缓存：build() 里 colors() 会被调很多次，不能每次都重建 47 角色对象 */
-  private static cachedKey: string = '';
-  private static cachedColors: ThemeColors | null = null;
-
-  private static currentKey(): string {
-    if (!AppConfigStore.initialized) {
-      return 'uninit|' + (SettingsTheme.isDark() ? '1' : '0');
-    }
-    const theme = SettingsGateways.theme.currentSettings;
-    return theme.appTheme + '|' + (theme.isPureBlack ? '1' : '0') + '|' + (SettingsTheme.isDark() ? '1' : '0');
+  /**
+   * 页面底色 —— sys.color.ohos_id_color_background（base #ffffff / dark #18181a）。
+   * 与书架页 Navigation、以及系统状态栏（entryability/SystemBarTheme）解析的是**同一个资源 id**，
+   * 所以「页面底色 == 状态栏底色」在构造上成立，不再靠两处人工对齐。
+   */
+  static background(): ResourceColor {
+    return HosColors.background;
   }
 
-  /** 当前生效的 Material 3 配色方案 */
-  static scheme(): ColorScheme {
-    if (!AppConfigStore.initialized) {
-      return GR_COLOR_SCHEME.getColorScheme(SettingsTheme.isDark());
-    }
-    const theme = SettingsGateways.theme.currentSettings;
-    return ThemeEngine.getColorScheme(theme.appTheme, SettingsTheme.isDark(), theme.isPureBlack);
+  /** 卡片/分组块底 —— sys.color.ohos_id_color_card_bg（base #ffffff / dark #2e3033） */
+  static container(): ResourceColor {
+    return HosColors.surface;
   }
 
-  static colors(): ThemeColors {
-    const key: string = SettingsTheme.currentKey();
-    const cached: ThemeColors | null = SettingsTheme.cachedColors;
-    if (cached !== null && SettingsTheme.cachedKey === key) {
-      return cached;
-    }
-    const scheme: ColorScheme = SettingsTheme.scheme();
-    const colors: ThemeColors = new ThemeColors();
-    colors.background = scheme.background;
-    colors.surface = scheme.surfaceContainer;
-    colors.text = scheme.onSurface;
-    colors.subText = scheme.onSurfaceVariant;
-    colors.accent = scheme.primary;
-    SettingsTheme.cachedColors = colors;
-    SettingsTheme.cachedKey = key;
-    return colors;
+  /** 页面内次级面 / 取色器面板底 —— sys.color.ohos_id_color_sub_background（base #f1f3f5 / dark #000000） */
+  static surfaceLow(): ResourceColor {
+    return HosColors.surfaceContainerLow;
   }
 
-  /** 卡片容器色（上游 surfaceContainerLow） */
-  static container(): string {
-    return SettingsTheme.colors().surface;
+  /** 描边/分隔线 —— sys.color.ohos_id_color_list_separator */
+  static outline(): ResourceColor {
+    return HosColors.separator;
   }
 
-  static text(): string {
-    return SettingsTheme.colors().text;
+  /** 错误/危险 —— sys.color.ohos_id_color_warning（SDK 里 warning 才是红，alert 是橙） */
+  static danger(): ResourceColor {
+    return HosColors.warning;
   }
 
-  static subText(): string {
-    return SettingsTheme.colors().subText;
+  /** 主文字 —— sys.color.ohos_id_color_text_primary */
+  static text(): ResourceColor {
+    return HosColors.textPrimary;
   }
 
-  static accent(): string {
-    return SettingsTheme.colors().accent;
+  /** 次文字 —— sys.color.ohos_id_color_text_secondary */
+  static subText(): ResourceColor {
+    return HosColors.textSecondary;
   }
 
-  static background(): string {
-    return SettingsTheme.colors().background;
+  /** 强调色/选中态 —— sys.color.ohos_id_color_emphasize（base #007dff / dark #006cde，蓝系） */
+  static accent(): ResourceColor {
+    return HosColors.emphasize;
   }
 }
 
