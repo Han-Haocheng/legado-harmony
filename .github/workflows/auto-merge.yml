@@ -36,12 +36,16 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
+          set +e
           set -uo pipefail
           echo "PR #$PR"
           for i in $(seq 1 60); do
-            json=$(gh pr view "$PR" --repo "$REPO" --json statusCheckRollup,mergeable,state 2>&1)
-            if ! printf "%s" "$json" | jq -e . >/dev/null 2>&1; then
+            if ! json=$(gh pr view "$PR" --repo "$REPO" --json statusCheckRollup,mergeable,state 2>&1); then
               echo "::error::读取 PR 状态失败（不猜、不当作通过）：$json"
+              exit 1
+            fi
+            if ! printf "%s" "$json" | jq -e . >/dev/null 2>&1; then
+              echo "::error::PR 状态不是合法 JSON（不猜）：$json"
               exit 1
             fi
             state=$(printf "%s" "$json" | jq -r ".state // empty")
