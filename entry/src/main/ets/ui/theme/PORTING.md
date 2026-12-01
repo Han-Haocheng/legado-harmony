@@ -274,3 +274,23 @@ export class SettingText {
 4. `HazeStyle`/毛玻璃、Miuix / Mochi 引擎（需要对应 UI 库，HO​MOS 上没有等价物，先不动）。
 5. 若将来要补 Dynamic/Custom：需要用 ArkTS 实现 HCT/CAM16 + tonal palette（约 800+ 行数学），
    或引入第三方 ArkTS 实现——这是独立评估项，不在本卡。
+
+---
+
+## 7. 状态更正（2026-12-01T17:15 追加；§1 历史原文不改写）
+
+> 本节只追加状态说明。§1 的移植清单（含「✅ 逐字照抄」的 12 套预设色板）是**当时**的记录，此处不回改；但它对已删文件的口径**自本节起作废**。
+
+**已删除：17 个文件**（commit `57affda`，标题 `chore(theme): 删除被 HosTokens 取代的 M3 主题管线 17 文件`）
+
+| 类别 | 文件 | 数量 |
+|---|---|---|
+| 主题管线 | `BaseColorScheme.ets`、`ColorScheme.ets`、`ThemeColorSchemeOverride.ets`、`ThemeEngine.ets`、`UserCustomTheme.ets` | 5 |
+| 12 套预设色板 | `colorScheme/{August,Carlotta,Elink,GR,Koharu,Lemon,Mujika,Phoebe,Sora,Transparent,WH,Yuuka}ColorScheme.ets` | 12 |
+
+**为什么删**：用户裁定本仓 UI **走鸿蒙原生风格**，不复刻 MD3 / Miuix / Mochi 三套引擎；UI 取色统一由 `ui/theme/HosTokens.ets` 的 `HosColors` 承担（`$r('sys.color.*')`＋页面底色与强调色两处改绑 app 资源，见该文件头 `:30-44`），`appTheme`（14 套预设）/ `composeEngine` / `isPureBlack` 在 UI 侧零消费者，设置入口已隐藏。口径与失效范围另见 `docs/known-deviations.md`「UI 配色走系统色板」C 类条目。`colorScheme/` 目录**已不存在**。
+
+**保留说明（防误读）**：`FadingEdge.ets`（§1 表中那一行）**不随本次删除**——它是**滚动渐隐组件**（渐变 4 色标 + `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)` 蒙版，查证记录见 §0.1），**不是主题皮肤**，与 MD3 / Miuix / Mochi 无关。
+
+**当前 `ui/theme/` 实际内容**（`ls -1 entry/src/main/ets/ui/theme/`）：`AdaptivePadding.ets`、`AppBackground.ets`、`AppThemeMode.ets`、`ColorPalette.ets`、`ColorPickerSheet.ets`、`FadingEdge.ets`、`HosTokens.ets`、`PORTING.md`、`ThemeResolver.ets`、`Typography.ets`。
+
