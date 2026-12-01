@@ -5,11 +5,10 @@ import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { BookParser } from './BookParser';
 import { prettyPrintBlockNewlines } from '../lib/jsoup/BlockNewline';
-import { plainText } from '../model/localBook/LocalBookSemanticHtml';
+import { cutChapterBodyHtml, plainText } from '../model/localBook/LocalBookSemanticHtml';
 import { EpubImagePath } from './EpubImagePath';
 import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, EpubXmlNode, EpubXmlTree, OpfInfo } from './epub/EpubBookAssembler';
 import { EpubBook, Resource } from '../lib/epublib/Epublib';
-import { cutChapterBodyText } from './epub/EpubFragmentText';
 import { EpubFile } from '../model/localBook/EpubFile';
 import { Strings } from '../lib/jsoup/Utils';
 import { Logger } from '../utils/AppLog';
@@ -436,7 +435,7 @@ export class EpubBookParser implements BookParser {
           continue;
         }
         found = true;
-        pieces.push(cutChapterBodyText(
+        pieces.push(cutChapterBodyHtml(
           EpubBookParser.readResourceText(dir, opf, resource.href),
           chapter.startFragmentId,
           endFragmentId,
@@ -449,12 +448,12 @@ export class EpubBookParser implements BookParser {
       }
       if (nextHref !== resource.href) {
         // 其余部分：同一章跨多个资源
-        pieces.push(cutChapterBodyText(EpubBookParser.readResourceText(dir, opf, resource.href), null, null));
+        pieces.push(cutChapterBodyHtml(EpubBookParser.readResourceText(dir, opf, resource.href), null, null));
         continue;
       }
       // 下一章节的第一个资源：有 fragment 则把它的前半段补进上一章
       if (includeNextResource) {
-        pieces.push(cutChapterBodyText(
+        pieces.push(cutChapterBodyHtml(
           EpubBookParser.readResourceText(dir, opf, resource.href),
           null,
           endFragmentId,
@@ -464,7 +463,7 @@ export class EpubBookParser implements BookParser {
     }
     if (!found) {
       // contents 里没有（目录与 manifest 对不上 / 旧版落库 url）：退回单文件读取
-      pieces.push(cutChapterBodyText(
+      pieces.push(cutChapterBodyHtml(
         EpubBookParser.readResourceText(dir, opf, currentHref),
         chapter.startFragmentId,
         endFragmentId,
