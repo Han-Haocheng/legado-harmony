@@ -6,6 +6,8 @@ import { SettingsGateways } from '../../../help/config/settings/SettingsGateways
 import { OtherSettings } from '../../../help/config/settings/OtherSettings';
 import { ReadAloudSettings } from '../../../help/config/settings/ReadAloudSettings';
 import { PreferKey } from '../../../constant/PreferKey';
+import { AppModule } from '../../../di/AppModule';
+import { Logger } from '../../../utils/AppLog';
 
 /**
  * 高级（其他）设置页。
@@ -76,10 +78,12 @@ export struct OtherConfigScreen {
           displayEntries: ['跟随系统', '简体中文', '繁体中文', '英文'],
           entryValues: ['auto', 'zh', 'tw', 'en'],
           onValueChange: (value: string) => {
-            // TODO(AppLocaleGateway)：上游按 language 落值后重建界面；鸿蒙端还没有多语言资源，
-            // 这里只把上游 key 写下去，保证与上游存档一致，界面语言暂时不变。
+            // 上游 AppLocaleRepository.setLanguage：normalize → persistLanguage(PreferKey.language)
+            // → 平台首选语言；鸿蒙端还没有多语言资源，界面语言暂时不变（上游要重建界面）。
             this.language = value;
-            AppConfigStore.putString(PreferKey.language, value);
+            AppModule.appLocale.setLanguage(value).catch((err: Error) => {
+              Logger.warn('语言设置写入失败：' + err.message);
+            });
             this.toast('语言已记录，界面多语言尚未移植');
           }
         })

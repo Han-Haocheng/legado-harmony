@@ -2,7 +2,7 @@
  * 搜书页路由宿主：上游 `ui/book/search/SearchActivity.kt` + `SearchRouteScreen` 的装配层。
  *
  * 只做三件事：
- *  1. 造模型（模型需要 SearchKeywordDao；数据库没就绪时退回内存历史，不影响搜书）；
+ *  1. 造模型（历史走 AppModule.searchRepository；仓储没就绪时退回内存历史，不影响搜书）；
  *  2. 把模型状态快照成 @State（ArkUI 只有换引用才刷新，且 @Prop 深拷贝会丢类原型）；
  *  3. 挂弹层（范围选择 bindSheet、清空历史 alert）与副作用（toast / 打开详情 / 去书源管理）。
  *
@@ -10,9 +10,7 @@
  * 另外补 onOpenBook / onOpenSourceManage 两个导航回调；导航本身由 MainNavGraph 决定（不在本文件域）。
  */
 import { ReadTheme } from '../../../common/Constants';
-import { AppDatabase } from '../../../data/AppDatabase';
-import { SearchKeywordDaoImpl } from '../../../data/SearchKeywordDaoImpl';
-import { SearchKeywordDao } from '../../../data/dao/SearchKeywordDao';
+import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
 import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
 import { BookSearchScreen } from './BookSearchScreen';
@@ -53,7 +51,7 @@ export struct BookSearchRouteScreen {
   private dialogShowing: boolean = false;
 
   aboutToAppear(): void {
-    const model = new BookSearchModel(new SearchHistoryStore(BookSearchRouteScreen.createHistoryDao()));
+    const model = new BookSearchModel(BookSearchRouteScreen.createHistoryStore());
     this.model = model;
     model.bind(() => {
       this.sync();
@@ -74,13 +72,13 @@ export struct BookSearchRouteScreen {
     }
   }
 
-  /** 数据库没就绪（探针/首次启动失败）时返回 null：历史退化为进程内存储 */
-  private static createHistoryDao(): SearchKeywordDao | null {
+  /** 仓储没就绪（探针/首次启动失败）时传入 null：历史退化为进程内存储 */
+  private static createHistoryStore(): SearchHistoryStore {
     try {
-      return new SearchKeywordDaoImpl(AppDatabase.getStore());
+      return new SearchHistoryStore(AppModule.searchRepository);
     } catch (err) {
-      Logger.warn('SearchKeywordDao 不可用，搜索历史只存在内存：' + String(err));
-      return null;
+      Logger.warn('SearchRepository 不可用，搜索历史只存在内存：' + String(err));
+      return new SearchHistoryStore(null);
     }
   }
 
