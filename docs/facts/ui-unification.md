@@ -2,7 +2,7 @@
 
 树 sha：`m1int @ 2c4036e`（`git rev-parse --short=7 HEAD`；本文档改动**未提交**）｜日期：2026-12-01（采集 13:22–13:30 +08:00）｜状态：**实测**（§2 门禁为实跑；构建读数是 `a341a2e` 提交正文记录，本轮未重跑 hvigor；深色模式/大字体未验成，见 §8）｜设备：`127.0.0.1:5555`，`emulator 7.0.0.107(SP8DEVC00E999R4P11)`（API 26），bundle `io.legato.kazusa`｜设备取证方式：`hdc` + `uitest dumpLayout`（与 `docs/facts/device-shelf-check.md` 同一台模拟器；本页不重复其设备读数）｜符号证据：`node scripts/check-ui-tokens.mjs`、`git log -1 <sha>`、`grep -c`（命令见 §6）
 
-> **2026-12-01T16:10 追加（不改写上文）**：§8 的深色模式 / 大字体 / 底栏 TAB 三条已被设备复验关闭，书架与详情页交互另有读数，全部数字进 §8.1；表头「深色模式/大字体未验成」记的是 13:22 时点口径，未回改。另新增 §9：**设备色表 ≠ previewer 的 `resources.txt`**（本轮挖出的工具事实）。
+> **2026-12-01T16:10 追加（不改写上文）**：§8 的深色模式 / 大字体 / 底栏 TAB 三条已被设备复验关闭，书架与详情页交互另有读数，全部数字进 §8.1；表头「深色模式/大字体未验成」记的是 13:22 时点口径，未回改。另新增 §9：**设备色表 ≠ previewer 的 `resources.txt`**（本轮挖出的工具事实）。另：§8.1 #1「冷启动暗色白帧」**已定因**——白帧由系统启动窗所画，应用侧无解，见 §8.1.1 与 `known-deviations.md` 设计缺口节（该条已从「待修」改判为平台边界、已登记）。
 >
 > 关联页：起点 = `docs/ui-theme-audit.md`（只读审计，2026-12-01）｜契约 = `docs/ui-token-contract.md`｜施工口径 = `docs/ui-baseline.md`｜书架设备点检 = `docs/facts/device-shelf-check.md`（本页不重复其设备读数）。
 > 口径提示：本页「值」= 门禁 `totals.hex`（去空白后的 hex 出现次数）；「行」= 命中行数；「种」= 去重写法。三者不可互换，也不与 `rg` 的原始匹配数直接比（二者统计对象不同，§6 给了两者的对照命令）。
@@ -245,11 +245,39 @@ git log -1 --format='%s%n%b' 10a8601; git log -1 --format='%s%n%b' 2fbfb28; git 
 
 | # | 项 | 现状与原因 |
 |---|---|---|
-| 1 | **冷启动暗色白帧** | 「系统亮色 + 应用强制暗色」下仍整屏 `#FFFFFF` 约 **1.4 s**；根因：`startWindowBackground` 在 `setColorMode` 生效前由系统解析 |
+| 1 | **冷启动暗色白帧** | 「系统亮色 + 应用强制暗色」下仍整屏 `#FFFFFF` 约 **1.4 s**；根因：`startWindowBackground` 在 `setColorMode` 生效前由系统解析。2026-12-01T16:19 复验：判定为系统启动窗所画（hilog 时序见 §8.1.1），应用侧无解，已登记为已知限定，见 `known-deviations.md` 设计缺口节 |
 | 2 | **系统深色下首帧** | 无法验证：镜像无系统设置应用；`param set persist.ace.colorMode` / `persist.sys.colorMode` 均 `errNum 1002` |
 | 3 | **系统大字体 1.75x** | `persist.sys.font.scale` 参数不存在且拒写（`errNum 1002/1001`）；只有应用内字号档可测 |
 | 4 | **搜索框光标色** | 2px 宽闪烁，静态快照未命中，**无法判定**；建议改看 `Search` 组件 `caretColor` 配置 |
 | 5 | 其余 40+ 页面 | 只做令牌迁移，未逐屏点检（同 §8 第 4 条） |
+
+#### 8.1.1 冷启动白帧定因（2026-12-01T16:19 追加）
+
+**定因结论**：白帧**不是应用窗口画的**——是系统在应用 config 生效之前，按**系统** `colorMode` 解析 `startWindowBackground` 画出的启动窗。设备 `1256x2760`、`emulator 7.0.0.107` / API 26、树 sha `m1int`。
+
+**hilog 原始时序**（`hdc shell hilog -x`；`aa force-stop` 后冷启动；`colorMode=0` 即 DARK）：
+
+```
+16:19:17.692 Legado: onConfigurationUpdate colorMode=0
+16:19:17.694 Legado: EntryAbility onCreate
+16:19:17.xxx AppKit: configuration_ {"0#ohos.system.colorMode":"dark","0#ohos.system.colorMode.isSetByApp":"isSetByApp"}
+16:19:17.743 WMSAttribute: GetAbilityColorMode: winId 96, colorMode: dark, hasDarkRes: 1
+16:19:17.770 WMSAttribute: UpdateColorMode: winId 96, colorMode: dark
+16:19:18.151 截图 = #FFFFFF
+16:19:19.620 截图 = #18181A（书架）
+```
+
+**三帧读数**：`16:19:18.151` = `#FFFFFF`（此时应用窗口已是 dark，仍白 → 白帧非应用窗口所画）；`16:19:19.620` = `#18181A`（书架，暗色已生效）。
+
+**白帧区间 1.0–1.9 s 及其测量限制**：`snapshot_display` 单次约 **1.45 s/帧**，间隔取样定位不到边界，故只给区间 **1.0–1.9 s**，**不得写成单值 1.4 s**；错相位连拍在 `launch+1.46 s` 取到的已是 `#18181A`。
+
+**配置侧**：`entry/src/main/module.json5:23-24` 的 `startWindowBackground: $color:start_window_background`；base 值 `#FFFFFF`（`entry/src/main/resources/base/element/color.json:3`），dark 值 `#18181A`（`entry/src/main/resources/dark/element/color.json:3`）——**深色资源存在**，只是启动窗在 config 生效前就按系统亮色解析了 base。
+
+**为什么应用侧无解**：`EntryAbility.onCreate` 首行的同步 `setColorMode` 实测已生效（时序里 `onConfigurationUpdate colorMode=0` 早于 `onCreate`），但对**已画出**的启动窗无影响；只有系统 `colorMode` 本身为 dark 时该帧才会是 `#18181A`，而本模拟器**无法验证系统暗色**（`persist.ace.colorMode` / `persist.sys.colorMode` 写入返回 `errNum 1002`）。故该条从「待修」改判为**平台边界，已登记**（见 `docs/known-deviations.md` 设计缺口节）。
+
+**不回归实测**：亮色 `s:1` 与跟随系统 `s:0` 三次冷启动均为 桌面 → 白启动窗 → 应用 `#FFFFFF`，未变黑。
+
+**附带澄清**：此前记录称 `pages/Index.ets` 仍有硬编码 `#F5F5F3`——`grep -rn F5F5F3 entry/src/main/ets/pages` 返回 **0 命中**；启动页着色已是 `HosColors.background`（`ui/theme/HosTokens.ets:57` = `$r('app.color.page_background')`，暗色 `#18181A`）。
 
 ## 9 工具事实：设备色表 ≠ previewer 的 `resources.txt`（2026-12-01 挖出）
 
@@ -266,7 +294,7 @@ git log -1 --format='%s%n%b' 10a8601; git log -1 --format='%s%n%b' 2fbfb28; git 
 **结论（改口径，不改历史读数）**：
 
 - **previewer 的 `resources.txt` 不能当设备真值表**。它描述的是 SDK 预览器的资源表，设备 ROM 可另行覆盖。
-- 要**精确控制**的色值（页面底色、强调色）→ **改绑 app 资源**（`resources/base` + `resources/dark`），不依赖 `sys.color.*` 的设备取值；语义色（文字/边框/图标）继续走 `sys.color.*`，只要求跟随主题、不要求逐字节可控。
+- 要**精确控制**的色值（页面底色、强调色）→ **改绑 app 资源**（`resources/base` + `resources/dark`），不依赖 `sys.color.*` 的设备取值；语义色（文字/边框/图标）继续走 `sys.color.*`，只要求跟随主题、不要求逐字节可控。 2026-12-01T16:33 校正：该改绑**已完成**——`HosColors.background` 现绑 `$r('app.color.page_background')`（`ui/theme/HosTokens.ets:57`，文件头 `:39-44` 记「改绑 app 资源」+ 2026-12-01 设备实测；`:54-55` 同记原因），本条「改绑 app 资源」是当时待办，不再是债。
 - 因此 §8.1 #2 的页面底色目标值是 **`#18181A`**（app 资源值），而不是设备 sys id 的 `#000000`；两者不是同一个来源，不能互相校验。
 - 复核方式：改绑后再采页面底 / 状态栏 / 书架页底三类位置像素，应同值（本轮 6 点 = `#18181A`）。**原始像素日志未落盘**，本页只留读数，重跑为准。
 - **与 §2 数字的关系（防误读）**：改绑后的 `#18181A` / `#006CDE` 写在 `resources/base` 与 `resources/dark` 里，**不是 `.ets` 字面量**——`check-ui-tokens` 只扫 `.ets`，所以 §2 的 hex 计数不受影响（仍 15 值 / 5 行 / 13 种）。它们也不算「豁免」：app 资源是比 `sys.color.*` 更可控的一层，符合「颜色只能来自令牌层」的规则。
