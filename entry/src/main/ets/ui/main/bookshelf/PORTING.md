@@ -179,3 +179,50 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - 视频书没有独立播放页路由，按阅读页打开（偏差）。
 - 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。
 - 旧书架路径（`BookshelfRouteScreen` / `BookshelfManagePanel` / `view/BookshelfView`）在 `MainScreen.USE_NEW_BOOKSHELF = true` 后**不可达（死代码）**：`BookshelfView` 只被 `BookshelfRouteScreen` import，后者只在 `MainScreen` 的 `else` 分支。整条旧路径待删除（删除会改 reach 文件数，交 Lead 决策）。
+
+### 6.8 设备实测三处修正（2026-12-01 第二轮）
+
+**① 顶栏标题贴边、字被裁**
+
+- 根因：`Navigation.title(CustomBuilder)` 的自定义 builder **不带任何左侧 inset**，内容从导航栏内容区 x=0 起排，
+  加上外层没有安全区/边距，标题第一个字被裁掉左半。
+- 修法：给两种形态（常态 / 编辑态）的标题根容器都加 `.padding({ left: TITLE_PAD_LEFT, right: 8 })`，
+  `TITLE_PAD_LEFT = 20`（HDS 页面边距，`docs/ui-hds-guidelines.md` §2.1）。
+  位置：`BookshelfScreen.ets:80`（常量）、`:530`（编辑态分支）、`:546`（常态分支）。
+- 分组条同步对齐：`STRIP_PAD_LEFT = TITLE_PAD_LEFT - 12 = 8`（标签自身还有 12vp 文字内边距），
+  让第一个标签的**文字**左边缘与标题文字左边缘对齐（`:82`、`:735`）。
+- 未验证：`NavigationTitleMode.Mini` 是否会在自定义 builder 上再叠加一层内边距（需设备复测）。
+
+**② 分组条选中态「蓝色下划线」**
+
+- 先排除残留：`grep -n 'SubTabBarStyle\|barMode\|TabContent\|Tabs(' ui/main/bookshelf/*.ets` → **0 命中**，
+  不是没删干净的 `Tabs` 指示器，是本端 `AppTabRow` 自己画的选中态。
+- 上游形态（查证）：`AppTabRow.kt:41-58` 在 Material/Mochi 引擎下用 **Material3 `PrimaryScrollableTabRow`**
+  （`edgePadding = 0.dp`、`divider = {}`、`minTabWidth = 0.dp`），其内置 `PrimaryIndicator` 是
+  **与整个 tab 等宽、3dp 厚、贴在 tab 底边的细线**，颜色 = 主题 primary；**不是**背景胶囊
+  （胶囊是 Miuix 引擎的 `TabRowWithContour`，见 `AppTabRow.kt:29-40`）。
+- 结论：下划线本身是**对的**（蓝 = 主题 primary，本端 `WidgetColors.accent` 现在映射
+  `sys.color.ohos_id_color_emphasize`），错的是几何：原来固定 `width(20) / height(2)`，比 tab 窄。
+- 修法：删掉自绘 `Row`，改用 **按钮底边 border** 表达指示器（`AppTabRow.ets:41-49`）：
+  `.border({ width: { bottom: 3 }, color: { bottom: selected ? accent : Color.Transparent } })`。
+  用 border 而不是 `Row().width('100%')`，是因为后者在 `Scroll` 里会被解析成整屏宽（每个 tab 撑满一屏）；
+  border 宽度随按钮内容自适应，天然等于 tab 宽。未选中时同宽透明，选中/未选中布局不跳动。
+- 字重按上游 `labelLargeEmphasized` 统一为 Medium（`AppTabRow.kt:93`），选中态只靠颜色 + 指示器区分。
+
+**③ 顶栏第二个图标形态（⋮ vs 四点）**
+
+- 查证（`sysResource.js` symbol 段 3383–7410，逐名 grep）：
+  - `ellipsis` —— **不存在**（这是「没查过」的权宜名，已从代码中移除）；
+  - `more` —— 存在（id 125831425 / 码位 0xF0570），但设备截图实测渲染为**2×2 四点**；
+  - `dot_grid_2x2` 同款四点；`dot_grid_1x2` / `dot_grid_2x1` 只有**两点**；
+  - `ellipsis_circle` —— 存在（id 125833751 / 码位 0xF096C），三点 + 外圆环。
+- **本 SDK 没有「裸三点竖排 ⋮」符号**。取最接近的 `ellipsis_circle`（三点语义在，多一圈圆环），
+  位置 `BookshelfScreen.ets:585`。
+- 回退方式：若评审认为圆环不可接受，把 `:585` 换回 `sys.symbol.more`（四点）或
+  `sys.symbol.line_3_horizontal`（汉堡线），一行即可；本 SDK 内没有第四种选择。
+
+**④ 书卡副标题「第5章(54)」（数据层，不在本卡域）**
+
+- UI 侧只负责显示：网格卡 = 书名（2 行居中，主信息）+ 最近章节（1 行，次要信息），
+  章节行**不是**唯一信息，符合「别让它成为唯一信息」的要求。
+- 章名本身是 `第N章(N)` 是 TXT 分章规则没取到真实标题（数据层），本卡不改。

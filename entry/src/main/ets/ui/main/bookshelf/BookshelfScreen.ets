@@ -72,6 +72,14 @@ const ICON: number = 24;
 /** 书架网格密度：上游 BookshelfScreen.kt:1785（左右 8dp）、:1789-1790（行/列间距 8dp） */
 const GRID_GAP: number = 8;
 const GRID_PAD: number = 8;
+/**
+ * 标题区左内边距。Navigation 的自定义 title builder **不带**任何左侧 inset，
+ * 贴边时文字会被导航栏内容区裁掉左半（2026-12-01 设备截图实测）。
+ * 取 HDS 页面边距 20vp（docs/ui-hds-guidelines.md §2.1）。
+ */
+const TITLE_PAD_LEFT: number = 20;
+/** 分组条左内边距：让第一个标签的**文字**左边缘与标题对齐（标签自身还有 12vp 文字内边距） */
+const STRIP_PAD_LEFT: number = TITLE_PAD_LEFT - 12;
 
 const SHELF_SORT_OPTIONS: number[] = [
   SHELF_SORT_TIME, SHELF_SORT_LATEST, SHELF_SORT_NAME, SHELF_SORT_MANUAL, SHELF_SORT_DOUBLE,
@@ -519,6 +527,7 @@ export struct BookshelfScreen {
         .alignItems(HorizontalAlign.Start)
       }
       .alignItems(VerticalAlign.Center)
+      .padding({ left: TITLE_PAD_LEFT, right: 8 })
     } else {
       Column({ space: 1 }) {
         Text(this.currentGroupName())
@@ -534,6 +543,7 @@ export struct BookshelfScreen {
         }
       }
       .alignItems(HorizontalAlign.Start)
+      .padding({ left: TITLE_PAD_LEFT, right: 8 })
     }
   }
 
@@ -572,7 +582,7 @@ export struct BookshelfScreen {
         }))
 
         Button({ type: ButtonType.Normal, stateEffect: false }) {
-          SymbolGlyph($r('sys.symbol.more'))
+          SymbolGlyph($r('sys.symbol.ellipsis_circle'))
             .fontSize(ICON)
             .fontColor([this.colors().text])
         }
@@ -711,14 +721,18 @@ export struct BookshelfScreen {
   groupStrip() {
     // 上游：分组条只受「分组样式」控制（BookshelfScreen.kt:785），本端没有该设置项（恒为「标签」），
     // 所以只要页面在就显示，只有一个「全部」时也显示（与上游一致）。
-    AppTabRow({
-      titles: this.groupTitles(),
-      selectedIndex: this.groupIndex,
-      scrollable: true,
-      onSelect: (index: number) => {
-        this.selectGroupIndex(index);
-      }
-    })
+    Row() {
+      AppTabRow({
+        titles: this.groupTitles(),
+        selectedIndex: this.groupIndex,
+        scrollable: true,
+        onSelect: (index: number) => {
+          this.selectGroupIndex(index);
+        }
+      })
+    }
+    .width('100%')
+    .padding({ left: STRIP_PAD_LEFT, right: 8 })
   }
 
   private selectGroupIndex(index: number): void {

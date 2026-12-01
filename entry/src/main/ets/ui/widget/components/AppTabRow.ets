@@ -26,24 +26,27 @@ export struct AppTabRow {
   @Builder
   tabItem(title: string, index: number) {
     Button({ type: ButtonType.Normal, stateEffect: false }) {
-      Column({ space: 4 }) {
-        Text(title)
-          .fontSize(WidgetTypography.bodyMedium)
-          .fontWeight(this.selectedIndex === index ? FontWeight.Medium : FontWeight.Normal)
-          .fontColor(this.selectedIndex === index ? this.colors().accent : this.colors().subText)
-          .padding({ left: 12, right: 12 })
-        Row()
-          .width(20)
-          .height(2)
-          .borderRadius(1)
-          .backgroundColor(this.selectedIndex === index ? this.colors().accent : Color.Transparent)
-      }
-      .height(44)
-      .justifyContent(FlexAlign.Center)
+      Text(title)
+        .fontSize(WidgetTypography.bodyMedium)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.selectedIndex === index ? this.colors().accent : this.colors().subText)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .padding({ left: 12, right: 12, top: 10, bottom: 10 })
     }
     .height(44)
     .padding(0)
+    .borderRadius(0)
     .backgroundColor(Color.Transparent)
+    // 选中指示器 = 上游 Material3 PrimaryScrollableTabRow 的 PrimaryIndicator：
+    // 与**整个 tab 等宽**、3dp 厚、贴在 tab 底边（AppTabRow.kt:42-58 + :85-98）。
+    // 用「底边 border」而不是再塞一个 Row 画线：border 宽度随按钮内容自适应，
+    // 不会出现 width('100%') 在 Scroll 里被解析成整屏宽的问题。
+    // 未选中时同宽透明，保证选中/未选中布局不跳动。
+    .border({
+      width: { bottom: 3 },
+      color: { bottom: this.selectedIndex === index ? this.colors().accent : Color.Transparent }
+    })
     .accessibilityText(title + (this.selectedIndex === index ? '，已选中' : ''))
     .onClick(() => {
       this.onSelect(index);
