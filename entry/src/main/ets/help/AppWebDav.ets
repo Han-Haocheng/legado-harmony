@@ -137,6 +137,16 @@ export class AppWebDav {
     return this.authorizationValue !== null;
   }
 
+  /**
+   * 上游 val isJianGuoYun get() = rootWebDavUrl.startsWith(defaultWebDavUrl, true)（AppWebDav.kt:109）。
+   * 判定看的是「拼好子目录之后的 rootWebDavUrl 的前缀」，不是配置里的原始 url：
+   * 配置了子文件夹的坚果云地址（https://dav.jianguoyun.com/dav/foo/）仍为 true。
+   * Kotlin 的 ignoreCase 逐字符比较，本端用 toLowerCase 比较同一批 ASCII 字符（URL 只含 ASCII，等价）。
+   */
+  get isJianGuoYun(): boolean {
+    return this.rootWebDavUrl().toLowerCase().startsWith(AppWebDav.DEFAULT_WEBDAV_URL.toLowerCase());
+  }
+
   /** 上游 val configState: StateFlow<WebDavConfigState>（本端为快照 + subscribe） */
   get configState(): WebDavConfigState {
     return this.configStateValue;
@@ -215,6 +225,36 @@ export class AppWebDav {
       return;
     }
     await this.upConfig();
+  }
+
+  /**
+   * 上游 suspend fun testWebDav(): Boolean（AppWebDav.kt:256-281）。
+   *
+   * 顺序照上游：账号或密码为空 -> false（上游此处 toast「账号或密码为空」）；
+   * 否则 Authorization + 授权校验（check）失败即抛 WebDavException 被 runCatching 收住 -> false；
+   * 校验通过后再落一次 upConfig()（上游 :268-270 的注释：否则「测试同步」通过后 authorization 仍为空，
+   * 阅读界面的进度同步入口不会出现）；最后返回 true（上游此时 toast「WebDAV 服务可用」）。
+   * 上游返回 true 的含义是「授权校验通过」，不是「upConfig 一定成功」——本端保持同义，不额外收窄。
+   * 平台差异：两个 toastOnUi 与 AppLog 未移植，结果只走返回值（Boolean 语义不变，toast 属 UI 副作用）。
+   */
+  async testWebDav(): Promise<boolean> {
+    try {
+      const settings: BackupSettings = this.backupGateway.currentSettings;
+      const account: string = settings.webDavAccount;
+      const password: string = settings.webDavPassword;
+      if (account.length === 0 || password.length === 0) {
+        return false;
+      }
+      const authorization: Authorization = new Authorization(account, password);
+      const reachable: boolean = await new WebDav(this.rootWebDavUrl(), authorization).check();
+      if (!reachable) {
+        throw new WebDavException('WebDAV 授权校验失败（401）：账号或密码错误');
+      }
+      await this.upConfig();
+      return true;
+    } catch (err) {
+      return false;
+    }
   }
 
   /**
