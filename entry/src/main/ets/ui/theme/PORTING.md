@@ -241,7 +241,7 @@ build() {
 **已接线**：
 - 封面设置 4 个颜色（日间/夜间 × 正文/阴影）→ 写 `CoverSettings.textColor/shadowColor/textColorDark/shadowColorDark`；
 - 漫画设置「背景色」→ 写 `MangaSettings.background`；
-- 自定义颜色页（6 个颜色）**尚未接线**：要先有 CustomThemeScreen 的移植（`ui/config/customTheme/`），属下一张卡。
+- 自定义颜色页（6 个颜色）**已整块删除**（2026-12-01）：入口先隐藏、页面再按可达图删除（槽位颜色不参与渲染，UI 走系统色板），见 `docs/known-deviations.md`「UI 配色走系统色板」C 类。
 
 落库值与上游完全一致（都是 ARGB 整型），没有改任何存储语义。
 
@@ -266,13 +266,11 @@ export class SettingText {
 
 1. ~~`Typography.ets` + `AdaptivePadding.ets`~~ ✅ 已完成（并被 `ui/config/components/SettingItems.ets` 采用：
    行标题 titleMedium、说明 bodySmall、右值 labelMediumEmphasized、水平边距走 AdaptivePadding）。
-2. ~~`ThemeColorSchemeOverride.ets` + `UserCustomTheme.ets`~~ ✅ 模块已完成；**「自定义颜色」页还没点亮**，
-   卡在取色器：上游 CustomThemeScreen(282) 的 6 个颜色行都打开 `ColorPickerSheet`，本端没有取色器。
-   两条路可选：①先做取色器（ArkUI 侧要自绘色板）；②页面用「十六进制输入行」替取色器（落库值一致，
-   但属界面适配，需拍板再改 CustomThemeScreen 的布局）。
+2. ~~`ThemeColorSchemeOverride.ets` + `UserCustomTheme.ets`~~ ✅ 模块已完成；**「自定义颜色」页已整块删除**
+   （2026-12-01：入口隐藏后按可达图删文件/路由/导出）——槽位颜色不参与渲染，页面留着就是假设置。
+   `ColorPickerSheet.ets` 仍服务封面 4 处与漫画背景色（见 §5.1）。
 3. `OpaqueColorScheme.ets` + `AppBackground.ets` + `FadingEdge.ets`（透明主题与背景图体系）。
-3b. ✅ `ColorPickerSheet.ets` 已完成并接进封面（4 处）与漫画（背景色），见 §5.1；
-   剩「自定义颜色」页要等 `ui/config/customTheme/CustomThemeScreen` 移植（属下一张卡）。
+3b. ✅ `ColorPickerSheet.ets` 已完成并接进封面（4 处）与漫画（背景色），见 §5.1（自定义配色页已删，见上一条）。
 4. `HazeStyle`/毛玻璃、Miuix / Mochi 引擎（需要对应 UI 库，HO​MOS 上没有等价物，先不动）。
 5. 若将来要补 Dynamic/Custom：需要用 ArkTS 实现 HCT/CAM16 + tonal palette（约 800+ 行数学），
    或引入第三方 ArkTS 实现——这是独立评估项，不在本卡。
