@@ -3,12 +3,14 @@ name: auto-merge
 # 私有仓 + 免费计划下 GitHub 原生 auto-merge 不可用（allow_auto_merge=false），
 # 分支保护同样需要 Pro。这里用 Actions 补一条 label 门控的自动合并。
 #
-# 为什么用 REST 而不是 `gh pr view --json statusCheckRollup`：后者在 GITHUB_TOKEN 下会报
-#   GraphQL: Resource not accessible by integration (…checkSuite.workflowRun)
-# 因为它要读 workflowRun。改用 commits/{sha}/check-runs + commits/{sha}/status 两条 REST。
-#
-# 判据 fail-closed：读不到 → 失败；有失败结论 → 失败；只有全绿且 MERGEABLE 才合并。
-# 注意：GITHUB_TOKEN 发起的合并不再触发后续 workflow（GitHub 防环），预期行为。
+# 踩过的三个坑（都写在这里，免得下一个人重踩）：
+# 1. `gh pr view --json statusCheckRollup` 在 GITHUB_TOKEN 下报
+#    GraphQL: Resource not accessible by integration (…checkSuite.workflowRun) —— 它要读 workflowRun。
+#    改用 REST `commits/{sha}/check-runs`。
+# 2. GitHub Actions 的 shell 带 `-e`，`json=$(gh ...)` 失败会直接退出，连 ::error:: 都打不出来。
+#    故 `set +e` 并用 `if ! ...` 守卫每次调用，**读不到一律判失败**，绝不当作通过。
+# 3. REST `commits/{sha}/status` 在**没有任何 status 时返回 state=pending**。
+#    若要求“非 pending”才合并就会永远等下去。故只有 total_count>0 时才看 status。
 
 on:
   pull_request:
@@ -43,21 +45,21 @@ jobs:
           set -uo pipefail
           echo "PR #$PR sha=$SHA"
           for i in $(seq 1 60); do
-            if ! pr=$(gh api "repos/$REPO/pulls/$PR" 2>&1); then
-              echo "::error::读 PR 失败（不猜）：$pr"; exit 1
+            if ! pv=$(gh pr view "$PR" --repo "$REPO" --json state,mergeable 2>&1); then
+              echo "::error::读 PR 失败（不猜）：$pv"; exit 1
             fi
-            state=$(printf "%s" "$pr" | jq -r ".state // empty")
+            state=$(printf "%s" "$pv" | jq -r ".state // empty")
             case "$state" in
-              merged|closed) echo "PR 已是 $state，无需合并"; exit 0 ;;
-              open) : ;;
+              MERGED|CLOSED) echo "PR 已是 $state，无需合并"; exit 0 ;;
+              OPEN) : ;;
               *) echo "::error::未知 state（$state）"; exit 1 ;;
             esac
-            mergeable=$(printf "%s" "$pr" | jq -r 'if .mergeable == null then "unknown" elif .mergeable then "MERGEABLE" else "CONFLICT" end')
+            mergeable=$(printf "%s" "$pv" | jq -r ".mergeable // empty")
             if ! runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" 2>&1); then
               echo "::error::读 check-runs 失败（不猜）：$runs"; exit 1
             fi
             if ! printf "%s" "$runs" | jq -e . >/dev/null 2>&1; then
-              echo "::error::check-runs 返回不是 JSON（不猜）：$runs"; exit 1
+              echo "::error::check-runs 不是 JSON（不猜）：$runs"; exit 1
             fi
             total=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge")] | length')
             pending=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge") | select(.status != "completed")] | length')
@@ -65,19 +67,28 @@ jobs:
             if ! st=$(gh api "repos/$REPO/commits/$SHA/status" 2>&1); then
               echo "::error::读 status 失败（不猜）：$st"; exit 1
             fi
-            st_state=$(printf "%s" "$st" | jq -r ".state // empty")
-            echo "[$i] total=$total pending=$pending fail=$fail mergeable=$mergeable status=$st_state"
+            st_count=$(printf "%s" "$st" | jq -r '.total_count // 0')
+            st_state=$(printf "%s" "$st" | jq -r '.state // empty')
+            if [ "$st_count" = "0" ]; then st_state="none"; fi
+            echo "[$i] total=$total pending=$pending fail=$fail mergeable=$mergeable status=$st_state(n=$st_count)"
             if [ "$fail" != "0" ]; then echo "::error::有失败的 check，不合并"; exit 1; fi
-            if [ "$st_state" = "failure" ]; then echo "::error::commit status 为 failure，不合并"; exit 1; fi
-            if [ "$pending" = "0" ] && [ "$total" != "0" ] && [ "$st_state" != "pending" ]; then
-              if [ "$mergeable" = "MERGEABLE" ]; then
+            if [ "$st_state" = "failure" ] || [ "$st_state" = "error" ]; then echo "::error::commit status 为 $st_state，不合并"; exit 1; fi
+            if [ "$total" = "0" ] && [ "$i" -gt 3 ]; then
+              echo "::error::连续多轮读不到任何 check，判失败（不当作通过）"; exit 1
+            fi
+            ready=1
+            [ "$pending" = "0" ] || ready=0
+            [ "$total" != "0" ] || ready=0
+            [ "$st_state" = "pending" ] && ready=0
+            if [ "$ready" = "1" ]; then
+              if [ "$mergeable" = "true" ] || [ "$mergeable" = "MERGEABLE" ]; then
                 echo "全部 check 通过，合并"
                 if ! out=$(gh pr merge "$PR" --repo "$REPO" --merge 2>&1); then
                   echo "::error::合并失败：$out"; exit 1
                 fi
                 echo "$out"; exit 0
               fi
-              echo "当前不可合并（$mergeable），继续等"
+              echo "check 已全绿但当前不可合并（mergeable=$mergeable），继续等"
             fi
             sleep 20
           done
