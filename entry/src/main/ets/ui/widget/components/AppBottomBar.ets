@@ -24,6 +24,8 @@ import { HosColors, HosSizes, HosType } from '../../theme/HosTokens';
  */
 @Component
 export struct AppBottomBarItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   /** 页签文字（上游 MainDestination.labelId 对应的中文） */
   @Prop label: string = '';
   /** 目的地 route：home / bookshelf / explore / rss / my（与 MainDestination.route 一致） */

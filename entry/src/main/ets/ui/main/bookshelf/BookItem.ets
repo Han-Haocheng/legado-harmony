@@ -3,6 +3,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
 import { BookCoverView } from '../../widget/components/BookCoverView';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { BookUiItem } from './BookshelfModels';
+import { HosFontScale, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架条目。上游：ui/main/bookshelf/BookItem.kt（1,104 行）
@@ -34,6 +35,8 @@ const LIST_COVER_H: number = 118;
 /** 网格项：5:7 封面 + 居中书名（2 行）+ 最近章节 */
 @Component
 export struct BookshelfGridItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop item: BookUiItem = new BookUiItem();
   @Prop selected: boolean = false;
@@ -73,7 +76,7 @@ export struct BookshelfGridItem {
             // 私密遮罩占位（上游 PrivateLockedBookItem；网关未移植，按未启用渲染）
             Column() {
               Text('已锁定')
-                .fontSize(11)
+                .fontSize(HosFontScale.px(11))
                 .fontColor(this.colors().subText)
             }
             .width('100%')
@@ -106,7 +109,7 @@ export struct BookshelfGridItem {
 
         // 书名：封面下方、居中、默认 2 行（上游 BookItem.kt:139-150）
         Text(this.item.name)
-          .fontSize(12)
+          .fontSize(HosType.body3)
           .fontColor(this.colors().text)
           .width('100%')
           .maxLines(2)
@@ -116,7 +119,7 @@ export struct BookshelfGridItem {
 
         if (this.chapterText().length > 0) {
           Text(this.chapterText())
-            .fontSize(10)
+            .fontSize(HosType.caption)
             .fontColor(this.colors().subText)
             .width('100%')
             .maxLines(1)
@@ -147,6 +150,8 @@ export struct BookshelfGridItem {
 /** 列表项：左封面 84 + 右侧书名/作者/进度（上游 BookshelfListItem） */
 @Component
 export struct BookshelfListItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop item: BookUiItem = new BookUiItem();
   @Prop selected: boolean = false;
@@ -179,7 +184,7 @@ export struct BookshelfListItem {
       })
       Column({ space: 4 }) {
         Text(this.item.name)
-          .fontSize(15)
+          .fontSize(HosFontScale.px(15))
           .fontColor(this.colors().text)
           .width('100%')
           .maxLines(1)
@@ -187,7 +192,7 @@ export struct BookshelfListItem {
           .textAlign(TextAlign.Start)
         if (this.item.author.length > 0) {
           Text(this.item.author)
-            .fontSize(12)
+            .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
             .width('100%')
             .maxLines(1)
@@ -196,7 +201,7 @@ export struct BookshelfListItem {
         }
         if (this.item.durChapterTitle.length > 0) {
           Text(this.item.durChapterTitle)
-            .fontSize(11)
+            .fontSize(HosFontScale.px(11))
             .fontColor(this.colors().subText)
             .width('100%')
             .maxLines(1)

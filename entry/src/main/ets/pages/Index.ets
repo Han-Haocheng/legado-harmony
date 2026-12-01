@@ -8,6 +8,7 @@ import { MainNavBackGate } from '../ui/main/MainNavBackGate';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainScreen } from '../ui/main/MainScreen';
 import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /**
  * 导航目的地的构造器（等价上游 MainActivity 里 NavDisplay 的 entryProvider 接线）。
@@ -91,6 +92,9 @@ struct Index {
       await AppModule.init(host as common.UIAbilityContext);
       const config = await AppModule.settings.loadReadConfig();
       MainNavigator.publishReadTheme(config.theme);
+      // 字号倍数：EntryAbility.onCreate 里已发布过一次，这里再发布一次兜底
+      // （AppStorage 写入与 UI 首帧的先后顺序不保证；同值重复发布是幂等的）
+      MainNavigator.applyPersistedFontScale();
       this.booted = true;
     } catch (err) {
       Logger.error('initServices failed: ' + JSON.stringify(err));
@@ -109,14 +113,14 @@ struct Index {
             LoadingProgress()
               .width(40)
               .height(40)
-              .color('#C0633F')
+              .color(HosColors.emphasize)
             Text('正在初始化…')
               .fontSize(13)
-              .fontColor('#888888')
+              .fontColor(HosColors.textSecondary)
           } else {
             Text(this.bootError)
               .fontSize(15)
-              .fontColor('#B23A3A')
+              .fontColor(HosColors.warning)
               .textAlign(TextAlign.Center)
               .padding({ left: 32, right: 32 })
           }
@@ -124,13 +128,13 @@ struct Index {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F5F5F3')
+        .backgroundColor(HosColors.background)
       }
     }
     .hideTitleBar(true)
     .mode(NavigationMode.Stack)
     .navDestination(mainNavDestinationBuilder)
-    .backgroundColor('#F5F5F3')
+    .backgroundColor(HosColors.background)
     .width('100%')
     .height('100%')
   }

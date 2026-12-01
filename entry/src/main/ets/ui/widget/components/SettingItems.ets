@@ -33,6 +33,8 @@ export { ClickableSettingItem, SwitchSettingItem } from '../../config/components
 /** 上游 SettingItem：通用设置行（标题 + 描述 + 右侧值 + 可选点击） */
 @Component
 export struct SettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -92,6 +94,8 @@ export struct SettingItem {
 /** 上游 InputSettingItem：一行标题 + 行内输入框 */
 @Component
 export struct InputSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop value: string = '';
@@ -129,6 +133,8 @@ export struct InputSettingItem {
 /** 设置页之外的开关行（样式取组件库令牌；设置页内请用 SwitchSettingItem 保持与上游一致） */
 @Component
 export struct SettingSwitchRow {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';

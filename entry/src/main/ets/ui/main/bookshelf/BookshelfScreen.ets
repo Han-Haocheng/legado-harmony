@@ -14,6 +14,7 @@ import {
   shelfSortLabel
 } from './BookshelfViewModel';
 import { ListDataSource } from '../routes/ListDataSource';
+import { HosFontScale, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架页。上游：ui/main/bookshelf/BookshelfScreen.kt（1,889 行）
@@ -88,6 +89,8 @@ const SHELF_SORT_OPTIONS: number[] = [
 
 @Component
 export struct BookshelfScreen {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State state: BookshelfUiState = new BookshelfUiState();
   /** 内联筛选条（上游 isSearch；搜索图标长按展开） */
@@ -516,12 +519,13 @@ export struct BookshelfScreen {
 
         Column({ space: 1 }) {
           Text('书架')
-            .fontSize(17)
+            .fontSize(HosFontScale.px(17))
             .fontWeight(FontWeight.Medium)
             .fontColor(this.colors().text)
+            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           Text('已选' + this.state.selectedBookUrls.length.toString() + '本 · 共'
             + this.state.books.length.toString() + '本')
-            .fontSize(11)
+            .fontSize(HosFontScale.px(11))
             .fontColor(this.colors().subText)
         }
         .alignItems(HorizontalAlign.Start)
@@ -531,12 +535,13 @@ export struct BookshelfScreen {
     } else {
       Column({ space: 1 }) {
         Text(this.currentGroupName())
-          .fontSize(18)
+          .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.state.searchKey.length > 0) {
           Text('筛选：' + this.state.searchKey)
-            .fontSize(11)
+            .fontSize(HosFontScale.px(11))
             .fontColor(this.colors().subText)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -703,7 +708,8 @@ export struct BookshelfScreen {
   searchRow() {
     Search({ value: this.state.searchKey, placeholder: '搜索书名或作者' })
       .width('100%')
-      .height(40)
+      // 大字体：搜索框内文字随倍数放大，固定高度会裁，改最小高度
+      .constraintSize({ minHeight: 40 })
       .margin({ left: 12, right: 12, top: 4, bottom: 4 })
       .onChange((value: string) => {
         const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.SET_SEARCH_KEY);
@@ -794,17 +800,18 @@ export struct BookshelfScreen {
 
       Text('已选' + this.state.selectedBookUrls.length.toString() + '本 · 共'
         + this.state.books.length.toString() + '本')
-        .fontSize(13)
+        .fontSize(HosFontScale.px(13))
         .fontColor(this.colors().text)
 
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         Text(this.currentGroupName())
-          .fontSize(11)
+          .fontSize(HosFontScale.px(11))
           .fontColor(this.colors().subText)
           .padding({ left: 8, right: 8, top: 2, bottom: 2 })
       }
       .padding(0)
-      .height(24)
+      // 分组胶囊里的 11fp 文字在 1.6× 下约 17.6fp，加内边距后 24 装不下 → 最小高度
+      .constraintSize({ minHeight: 24 })
       .backgroundColor(this.colors().surfaceLow)
       .borderRadius(12)
       .accessibilityText('切换分组')
@@ -1004,7 +1011,7 @@ export struct BookshelfScreen {
     Column({ space: 12 }) {
       AppText({ text: '新建分组', style: AppTextStyle.TITLE_SMALL })
       TextInput({ placeholder: '分组名称', text: this.groupDraft })
-        .height(44)
+        .constraintSize({ minHeight: 44 })
         .onChange((value: string) => {
           this.groupDraft = value;
         })

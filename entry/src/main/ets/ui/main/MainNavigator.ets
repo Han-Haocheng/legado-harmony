@@ -128,7 +128,7 @@ export class MainNavigator {
   // 上游：AppDensity.kt:13-20 resolveAppFontScale -> AppTheme.kt:96-99/:180 LocalDensity.fontScale
   //       （整棵 Compose 树按倍数缩放），同时 AppContextWrapper.kt:16-25 写进 Configuration.fontScale。
   // 本端：倍数发布到 AppStorage['appFontScale']，HosType / WidgetTypography 的 getter 读它
-  //       （见 ui/theme/HosTokens.ets 的 HosFontScale）。组件加 @StorageProp('appFontScale') 即订阅。
+  //       （见 ui/theme 的 HosFontScale 类）。组件加 @StorageProp('appFontScale') 即订阅。
   // ---------------------------------------------------------------------------
 
   /** 启动时按持久化的 fontScale 发布一次；设置系统未就绪时保持 1.0，不抛错 */

@@ -41,8 +41,8 @@ import { MainNavigator } from '../../main/MainNavigator';
  *      主题风格（composeEngine）/ 纯黑深色模式（isPureBlack）/ 自定义颜色（appTheme == "12" 时的入口）。
  *      改完后 UI 颜色全部来自 ui/theme/HosTokens 的 $r('sys.color.*')，这四项在 UI 侧**零消费者**，
  *      留着就是「点了没反应」的假设置。数据面保留：存盘键、ThemeSettings.appTheme/isPureBlack 与 12 个槽位字段、
- *      ui/theme/ColorScheme*（上游 M3 47 角色 + 12 套预设）、customTheme/CustomThemeScreen.ets 页面文件
- *      一律未动（该文件仍被 ConfigHost 的 CUSTOM_THEME 分支引用，按可达图不删）；
+ *      ui/theme/ColorScheme*（上游 M3 47 角色 + 12 套预设）一律未动；
+ *      `customTheme/CustomThemeScreen.ets` 本身已按可达图整块删除（先隐藏入口、再删文件/路由/导出，grep 0 命中）；
  *      偏差登记见 docs/known-deviations.md 的「UI 配色走系统色板」C 类条目。
  */
 @Component
@@ -165,8 +165,8 @@ export struct ThemeConfigScreen {
 
         // 2026-12-01（Lead 裁决 1 延伸）：上游「自定义颜色」入口（仅 appTheme == "12" 时出现）一并隐藏。
         // 它保存的 12 个槽位颜色在本端**不参与渲染**（UI 颜色全部取系统色板 $r('sys.color.*')），
-        // 属同一类假设置。页面文件 CustomThemeScreen.ets 与 ThemeSettings 的槽位字段保留（数据面），
-        // 口径见 ui/config/PORTING.md 与 docs/known-deviations.md。
+        // 属同一类假设置；页面文件、CUSTOM_THEME 路由与 CUSTOM_SETTING_SPECS 已按可达图整块删除，
+        // 只保留 ThemeSettings 的槽位字段（数据面）。口径见 ui/config/PORTING.md 与 docs/known-deviations.md。
       }
 
       SettingsGroup({ title: '主界面' }) {

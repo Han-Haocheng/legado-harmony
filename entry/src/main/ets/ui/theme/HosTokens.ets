@@ -136,7 +136,8 @@ export class HosColors {
  * 倍数来源：AppStorage['appFontScale']（启动时 MainNavigator.publishFontScale 发布，设置页改值再发布）。
  * 组件加 `@StorageProp('appFontScale') appFontScale: number = 1;` 即可在改值时立刻重绘。
  *
- * 已知偏差（报告如实写，不改判据）：上游用设置值**替换**系统缩放；本端 fp 仍叠加系统缩放。
+ * 已知偏差（待 Lead 记入 docs/known-deviations.md，本卡写域不含 docs）：上游用设置值**替换**系统缩放；
+ * 本端 fp 仍叠加系统缩放。
  * 要完全对齐得改 AppScope/app.json5 的 fontSizeScale=nonFollowSystem，或调
  * ApplicationContext.setFontSizeScale（SDK API 13+，@ohos.app.ability.ApplicationContext），
  * 两者都在本卡写域之外（AppScope 禁碰）。

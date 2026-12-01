@@ -58,6 +58,8 @@ export class InteractionState {
 
 @Component
 export struct ListScaffold {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop subtitle: ResourceStr = '';
@@ -112,7 +114,7 @@ export struct ListScaffold {
         })
     }
     .width('100%')
-    .height(WidgetMetrics.topBarHeight)
+    .constraintSize({ minHeight: WidgetMetrics.topBarHeight })
     .padding({ left: 12, right: 12 })
   }
 
@@ -163,7 +165,7 @@ export struct ListScaffold {
       this.actions()
     }
     .width('100%')
-    .height(WidgetMetrics.topBarHeight)
+    .constraintSize({ minHeight: WidgetMetrics.topBarHeight })
     .padding({ left: 4, right: 4 })
     .alignItems(VerticalAlign.Center)
   }

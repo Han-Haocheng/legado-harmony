@@ -25,6 +25,8 @@ import { HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
  */
 @Component
 export struct TinySettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -118,6 +120,8 @@ export struct TinySettingItem {
 /** 上游 TinyClickableSettingItem：可点行（右侧可挂自定义槽位） */
 @Component
 export struct TinyClickableSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -186,6 +190,8 @@ export struct TinyClickableSettingItem {
 /** 上游 TinySwitchSettingItem：开关行 */
 @Component
 export struct TinySwitchSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -226,7 +232,8 @@ export struct TinySwitchSettingItem {
         })
     }
     .width('100%')
-    .height(56)
+    // 固定高度会让 1.6× 字号的行被裁：改成最小高度，由内容撑高
+    .constraintSize({ minHeight: 56 })
     .padding({ left: 12, right: 12 })
     .backgroundColor(this.colors().surfaceLow)
     .borderRadius(HosRadius.card)
@@ -242,6 +249,8 @@ export struct TinySwitchSettingItem {
  */
 @Component
 export struct TinyDropdownSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -337,6 +346,8 @@ export struct TinyDropdownSettingItem {
 /** 上游 TinySliderSettingItem：滑杆行（值显示在标题右侧） */
 @Component
 export struct TinySliderSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
@@ -411,6 +422,8 @@ export struct TinySliderSettingItem {
  */
 @Component
 export struct TinyColorSettingItem {
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
+  @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
