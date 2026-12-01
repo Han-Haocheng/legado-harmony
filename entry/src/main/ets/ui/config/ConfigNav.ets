@@ -33,7 +33,12 @@ export class ConfigRouteInfo {
   title: string = '';
   /** 上游 description（只有朗读/气泡两行有） */
   description: string = '';
-  /** 本次是否已移植（false 的入口点进去是「尚未移植」占位页，见 ConfigHost） */
+  /**
+   * 本次是否已移植。**唯一的读取点是 ConfigNavScreen 的目录行尾标记**（false 时显示「未实现」）；
+   * 真正决定「进真页面还是进占位页」的是 ConfigHost.build 的 if/else 分支，不是这个字段。
+   * 因此改它就是改 UI 上的可信度：新增页面时必须同时改这里与 ConfigHost 的分支，否则界面会撒谎
+   * （2026-12-01 就出过一次：AI 页标 false 被当成「AI 未实现」）。
+   */
   implemented: boolean = false;
   /** 上游实现文件，占位页展示它，方便按页派工 */
   upstreamFile: string = '';

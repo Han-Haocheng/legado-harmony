@@ -2,7 +2,7 @@
  * MangaPageComposer —— 上游 data/repository/manga/translation/MangaPageComposer.kt（465 行）逐项复刻。
  * 判据：本地像素操作（擦除 / 绘制 / 背景估计）与布局几何。**纯计算真实现 + 不变量 oracle；像素部分本轮接线**：
  * background / anchor / sourceSize / componentSpan / erase / eraseRect / erasureMask / eraseSharedBackground
- * 已换成真实现（读写像素走 domain/reader/MangaPixelBuffer.ets 的同步通道）；prepare / planLayout / draw 仍是
+ * 已换成真实现（读写像素走 domain/reader/MangaPixelBuffer.ets 的同步通道）；prepare / planLayout 仍是
  * 签名 + TODO，缺口见文件末「像素层状态」（都不是取像素的问题）。
  * 仍缺的平台能力（不在本文件范围）：滤波缩放（createScaledBitmap 口径）、JPEG/PNG 编解码、getImageInfo
  * 之外的图像元数据入口、Base64。
@@ -24,7 +24,7 @@
  *  | erase(bitmap, plan, ...)          | 像素（getPixels / setPixels）       | 已接线（本轮）                      |
  *  | eraseRect(...)（private）         | 像素（填充传播 + 背景取样）         | 已接线（本轮）                      |
  *  | eraseSharedBackground(...)        | 像素（原图副本合成 + contacts.blend）| 已接线（本轮）                     |
- *  | draw(bitmap, plan, ...)           | 像素绘制（排版器画字）              | 仍 TODO（MangaOverlayTypesetter.draw）|
+ *  | draw(bitmap, plan, ...)           | 像素绘制（排版器画字）              | 已接线（本轮：两个排版器都接上）    |
  *  | sourceSize(bitmap, region)        | 像素（读像素 + 连通域）             | 已接线（本轮）                      |
  *  | componentSpan(...)（private）     | 纯计算，但唯一调用方是像素层        | 已接线（本轮）                      |
  *  | background(bitmap, rect, pad)     | 像素（getPixel 取样）               | 已接线（本轮）                      |
@@ -84,6 +84,7 @@ import {
 } from '../../../../domain/reader/MangaPixelBuffer';
 import { MangaAiGeometry } from '../../../../domain/model/manga/MangaAiGeometry';
 import { constrainMangaAiSafety } from './MangaAiSafety';
+import { MangaAiTypesetter } from './MangaAiTypesetter';
 import { MangaBubbleDetection } from './MangaBubbleDetection';
 import { MangaBackgroundContacts } from './MangaBackgroundGroups';
 import { outlineBubbleShapes, recoverMangaBubbles } from './MangaBubbleGeometry';
@@ -91,6 +92,7 @@ import { MangaContainerGeometry } from './MangaContainerGeometry';
 import { mangaInkContrast, refineMangaLettering } from './MangaLetteringGeometry';
 import { mangaSourceColumnCount, measureMangaSourceColumns } from './MangaSourceColumns';
 import { translationSourceGlyphHeight } from './MangaOverlayFontPolicy';
+import { MangaOverlayTypesetter } from './MangaOverlayTypesetter';
 import { mangaTextQuadEdgeLengths } from './MangaSourceGeometry';
 import { mangaSourceInkCoverage } from './MangaSourceInkCleanup';
 import { mangaTextVertical } from './MangaTextTypesetter';
@@ -634,11 +636,34 @@ export class MangaPageComposer {
     mangaPixelBufferWriteToPixelMapSync(buffer, bitmap);
   }
 
-  /** TODO(像素层绘制)：MangaAiTypesetter.draw 已落地；缺 MangaOverlayTypesetter.draw 的画字通道（③ 收口）。 */
+  /**
+   * 上游 draw(bitmap, plan, patch, fontScale, protectedRects)（334-344）：逐 region 选排版器落字。
+   *  - region.typesetting != null -> MangaAiTypesetter.draw（AI 排版通道，已落地）；
+   *  - 否则 bg = background(bitmap, textBox.pixels(w, h))（samplePadding 用上游默认 3）
+   *    + originalSize = sourceFontSize?.let { it * h / 1000 } ?: sourceSize(bitmap, region)
+   *    -> MangaOverlayTypesetter.draw（③ 画字通道，已落地）。
+   * 三项依赖（读像素 / background / 两个排版器）本轮之前都已落地，原先抛错只是因为这里没接线。
+   *
+   * 循环 import 说明：本文件反向 import ./MangaAiTypesetter 与 ./MangaOverlayTypesetter，而两者本来就 import 本文件
+   * （两者之间也互相 import：MangaAiTypesetter 取 MangaTextLayoutException、MangaOverlayTypesetter 取
+   * MangaAiDrawingMeasurer）。三处引用全部只发生在方法体内，没有模块级求值依赖，与既有那条环同型。
+   */
   static draw(bitmap: image.PixelMap, plan: MangaTranslationPlan, patch: boolean, fontScale: number,
     protectedRects: MangaShapeRect[] = []): void {
-    throw new Error('TODO: MangaPageComposer.draw 仍缺 MangaOverlayTypesetter.draw 的画字通道'
-      + '（读像素与 background 已具备，MangaAiTypesetter.draw 已落地）');
+    // 上游 bitmap.width / height -> PixelMap.getImageInfoSync().size（同本文件 prepare / anchor 的取法）。
+    const size = bitmap.getImageInfoSync().size;
+    const width = size.width;
+    const height = size.height;
+    for (const region of plan.regions) {
+      if (region.typesetting !== null) {
+        MangaAiTypesetter.draw(bitmap, region, fontScale, patch, protectedRects);
+        continue;
+      }
+      const bg: number = MangaPageComposer.background(bitmap, mangaTextBoxPixels(region.textBox, width, height));
+      const originalSize: number = region.sourceFontSize !== null ? region.sourceFontSize * height / 1000
+        : MangaPageComposer.sourceSize(bitmap, region);
+      MangaOverlayTypesetter.draw(bitmap, region, originalSize, fontScale, patch, bg, protectedRects);
+    }
   }
 
   /**

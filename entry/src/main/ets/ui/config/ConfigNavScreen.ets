@@ -66,6 +66,9 @@ export struct ConfigNavScreen {
               ClickableSettingItem({
                 title: item.title,
                 description: item.description,
+                // 真的读 ConfigRouteInfo.implemented：未移植项在行尾标出来（上游把未移植页藏掉，本端不藏，
+                // 所以必须让它自己说明「点进去是占位页」，否则这个标志会撒谎、按它派工会判断错）。
+                option: item.implemented ? '' : '未实现',
                 onClickAction: () => {
                   this.open(item.id);
                 }
