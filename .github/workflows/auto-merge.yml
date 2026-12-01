@@ -3,8 +3,8 @@ name: auto-merge
 # 私有仓 + 免费计划下 GitHub 原生 auto-merge 不可用（allow_auto_merge=false），
 # 分支保护同样需要 Pro。这里用 Actions 补一条 label 门控的自动合并：
 #   - PR 必须带 automerge 标签，且不带 no-automerge；
-#   - 排除本工作流自身的 check，等其余 check 全部完成；
-#   - 有任何非 success 结论立刻放弃（fail-closed，不猜）；
+#   - 排除本工作流自身的 check，等其余 check 完成；
+#   - 读不到状态、或有任何非 success 结论，一律失败退出（fail-closed）；
 #   - 全部通过且 mergeable 才 gh pr merge --merge。
 # 注意：GITHUB_TOKEN 发起的合并不再触发后续 workflow（GitHub 防环），这是预期行为。
 
@@ -15,6 +15,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  checks: read
+  statuses: read
 
 concurrency:
   group: auto-merge-${{ github.event.pull_request.number }}
@@ -37,23 +39,30 @@ jobs:
           set -uo pipefail
           echo "PR #$PR"
           for i in $(seq 1 60); do
-            json=$(gh pr view "$PR" --repo "$REPO" --json statusCheckRollup,mergeable,state || echo "{}")
-            state=$(echo "$json" | jq -r '.state // "?"')
-            if [ "$state" != "OPEN" ]; then echo "PR 已不是 OPEN（$state），退出"; exit 0; fi
-            pending=$(echo "$json" | jq '[.statusCheckRollup[]? | select((.workflowName // "") != "auto-merge") | select((.status // "COMPLETED") != "COMPLETED")] | length')
-            fail=$(echo "$json" | jq -r '[.statusCheckRollup[]? | select((.workflowName // "") != "auto-merge") | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "CANCELLED" or .conclusion == "ACTION_REQUIRED" or .conclusion == "STARTUP_FAILURE")] | length')
-            total=$(echo "$json" | jq '[.statusCheckRollup[]? | select((.workflowName // "") != "auto-merge")] | length')
-            mergeable=$(echo "$json" | jq -r '.mergeable // "?"')
+            json=$(gh pr view "$PR" --repo "$REPO" --json statusCheckRollup,mergeable,state 2>&1)
+            if ! printf "%s" "$json" | jq -e . >/dev/null 2>&1; then
+              echo "::error::读取 PR 状态失败（不猜、不当作通过）：$json"
+              exit 1
+            fi
+            state=$(printf "%s" "$json" | jq -r ".state // empty")
+            case "$state" in
+              MERGED|CLOSED) echo "PR 已是 $state，无需合并"; exit 0 ;;
+              OPEN) : ;;
+              *) echo "::error::未知 state（$state），判失败"; exit 1 ;;
+            esac
+            pending=$(printf "%s" "$json" | jq '[.statusCheckRollup[]? | select((.workflowName // "") != "auto-merge") | select((.status // "COMPLETED") != "COMPLETED")] | length')
+            fail=$(printf "%s" "$json" | jq -r '[.statusCheckRollup[]? | select((.workflowName // "") != "auto-merge") | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "CANCELLED" or .conclusion == "ACTION_REQUIRED" or .conclusion == "STARTUP_FAILURE")] | length')
+            total=$(printf "%s" "$json" | jq '[.statusCheckRollup[]? | select((.workflowName // "") != "auto-merge")] | length')
+            mergeable=$(printf "%s" "$json" | jq -r ".mergeable // empty")
             echo "[$i] total=$total pending=$pending fail=$fail mergeable=$mergeable"
             if [ "$fail" != "0" ]; then echo "::error::有失败的 check，不合并"; exit 1; fi
             if [ "$pending" = "0" ] && [ "$total" != "0" ]; then
-              if [ "$mergeable" != "MERGEABLE" ]; then
-                echo "当前不可合并（$mergeable），继续等"
-              else
+              if [ "$mergeable" = "MERGEABLE" ]; then
                 echo "全部 check 通过，合并"
                 gh pr merge "$PR" --repo "$REPO" --merge
                 exit 0
               fi
+              echo "当前不可合并（$mergeable），继续等"
             fi
             sleep 20
           done
