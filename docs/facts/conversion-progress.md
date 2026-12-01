@@ -1,6 +1,6 @@
 # 本分支转换进度（结构覆盖口径）
 
-代码快照：`67e5108a2e05ea145209b546533de384ed27cc60`（m1int 工作树 HEAD，`feat/m1-integration`；数字取自工作树磁盘，比 HEAD 多 7 个未提交 `.ets`——均无同名 Kotlin 对应，故不影响配对数字；HEAD 处 `.ets` 为 1023）；上游 Android 侧不再从仓内 `app/` 读，改为按 `UPSTREAM.lock` 的 pin commit `2e2c63c` 直接读 git 对象（与上游工作副本是否干净无关）｜工具：`apk2hap @ 32bf187`｜日期：2026-11-30｜状态：**实测（`bash docs/facts/conversion-progress.repro.sh` rc=0：2,064/400,266、1030 `.ets`、684/121,096 → 30.3%/33.1%）**｜口径：同名文件配对
+代码快照：`d68463dddfe633980bee2c88faac7c10acd15cee`（m1int 工作树 HEAD，`feat/m1-integration`）；上游 Android 侧按 `UPSTREAM.lock` 的 pin commit `2e2c63c` 直接读 git 对象｜工具：`apk2hap @ 32bf187`｜日期：2026-12-01｜状态：**实测（`bash docs/facts/conversion-progress.repro.sh` rc=0：2,064/400,266、1010 `.ets`、669/120,265 → 30.0%/32.4%）**｜口径：同名文件配对。较 2026-11-30 的 30.3%/33.1%（684/121,096）下降：本轮删掉了被取代的同名文件（如 `data/repository/BookGroupRepository.ets` 78 行，其上游 `BookGroupRepository.kt` 仍有另一份在 `data/` 下），配对分子随之减少——**这是删除重复实现的预期效果，不是回退**
 
 ## 结论
 
