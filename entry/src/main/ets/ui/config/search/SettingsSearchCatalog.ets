@@ -111,10 +111,10 @@ export class SettingsSearchCatalog {
     if (page.route === ConfigRoutes.OTHER) {
       return SettingsSearchCatalog.ADVANCED_KEYWORDS;
     }
-    // 上游把主题相关三页（Theme / CustomTheme / ThemeManage）都归到同一组关键词
+    // 上游把主题相关三页（Theme / CustomTheme / ThemeManage）都归到同一组关键词；
+    // 本端 CustomTheme 页已整块删除（2026-12-01），未移植页里只剩「主题管理」吃这组关键词
     if (!page.implemented) {
-      const isThemePage: boolean = page.title === '自定义颜色' || page.title === '主题管理';
-      return isThemePage ? SettingsSearchCatalog.THEME_KEYWORDS : '';
+      return page.title === '主题管理' ? SettingsSearchCatalog.THEME_KEYWORDS : '';
     }
     return page.route === ConfigRoutes.THEME ? SettingsSearchCatalog.THEME_KEYWORDS : '';
   }
