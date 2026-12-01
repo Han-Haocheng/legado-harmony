@@ -21,6 +21,9 @@ local.properties
 # 切片重放/日志临时目录（2026-11-29：read-record-repository-repair 曾误入库，见 45ce03c3b）
 **/.tmp/
 
+# 临时草稿目录（.tmp-adb 等；2026-12-01 起的 adb 重放草稿，缺 stub/mig 已不可独立运行）
+.tmp-*/
+
 # CMP 试点：原生产物与解包 HAR 不入库（由 cmp 构建生成）
 entry/libs/
 entry/src/main/cpp/include/
