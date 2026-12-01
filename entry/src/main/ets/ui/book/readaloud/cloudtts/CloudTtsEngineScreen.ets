@@ -3,12 +3,13 @@
  *
  * 上游对照：cloudtts/CloudTtsScreen.kt 1,338 · CloudTtsContract.kt 224 ·
  *   CloudTtsViewModel.kt 1,324（引擎 + 凭据 + 音色目录的完整管理页）。
- * 数据：CloudTtsEngineDao（表 cloud_tts_engines）。
+ * 数据：CloudTtsEngineRepository（表 cloud_tts_engines；implements CloudTtsEngineGateway）。
+ *   上游 CloudTtsViewModel 吃的就是 gateway，本页与上游同层，不再直连 DAO。
  *
  * 本页只做有后端支撑的动作：列引擎、启用/停用、删除。
  * 为什么不给「填 API Key」的输入框：
- *   上游把 apiKey/secretKey 经 `data/security/CloudTtsCredentialCipher` 加密后落库；
- *   本端该 cipher 未移植，直接写明文会把「加密存储」的语义悄悄降级——按纪律宁可不提供。
+ *   加密链路已就位（AppModule 装配 CloudTtsCredentialCipher，upsert 必经加密），
+ *   缺的是上游那套编辑表单（CloudTtsScreen.kt 同页 sheet）；表单未移植前不单做了半截输入框，
  *   所以凭据区只显示「已配置/未配置」，不显示、不回显、不修改。
  * 为什么引擎即使启用也播不出来：云端朗读服务（CloudTtsAudioSynthesizer + 6 家 provider，
  *   help/readaloud/playback 未移植）不存在；页面顶部横幅直接写明。
@@ -16,15 +17,15 @@
 import { ReadTheme } from '../../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { AppModule } from '../../../../di/AppModule';
-import { CloudTtsEngineDao } from '../../../../data/dao/CloudTtsEngineDao';
-import { CloudTtsEngineEntity } from '../../../../data/entities/CloudTtsEngineEntity';
+import { CloudTtsEngineRepository } from '../../../../data/repository/CloudTtsEngineRepository';
+import { CloudTtsEngine } from '../../../../domain/model/readaloud/CloudTtsModels';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 @Component
 export struct CloudTtsEngineScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  @State engines: CloudTtsEngineEntity[] = [];
+  @State engines: CloudTtsEngine[] = [];
   @State ready: boolean = false;
   @State loading: boolean = false;
   onBack: () => void = () => {};
@@ -42,15 +43,15 @@ export struct CloudTtsEngineScreen {
   }
 
   private async reload(): Promise<void> {
-    const dao: CloudTtsEngineDao | null = this.engineDao();
-    this.ready = dao !== null;
-    if (dao === null) {
+    const repository: CloudTtsEngineRepository | null = this.engineRepo();
+    this.ready = repository !== null;
+    if (repository === null) {
       this.engines = [];
       return;
     }
     this.loading = true;
     try {
-      this.engines = await dao.getAll();
+      this.engines = await repository.getAll();
     } catch (e) {
       Logger.error('CloudTtsEngine reload: ' + (e as Error).message);
       this.toast('引擎加载失败');
@@ -58,30 +59,35 @@ export struct CloudTtsEngineScreen {
     this.loading = false;
   }
 
-  private credentialLabel(engine: CloudTtsEngineEntity): string {
+  private credentialLabel(engine: CloudTtsEngine): string {
     const configured: boolean = engine.apiKey.length > 0 || engine.secretKey.length > 0
       || engine.appId.length > 0;
     return configured ? '凭据：已配置（不显示值）' : '凭据：未配置';
   }
 
-  /** DAO 一律走 AppModule（UI 不 new 实现）。 */
-  private engineDao(): CloudTtsEngineDao | null {
+  /** 仓储一律走 AppModule（UI 不 new 实现，与上游 ViewModel 只认 gateway 同层）。 */
+  private engineRepo(): CloudTtsEngineRepository | null {
     try {
-      return AppModule.cloudTtsEngines;
+      return AppModule.cloudTtsEngineRepository;
     } catch (e) {
       return null;
     }
   }
 
-  private async setEnabled(engine: CloudTtsEngineEntity, enabled: boolean): Promise<void> {
-    const dao: CloudTtsEngineDao | null = this.engineDao();
-    if (dao === null) {
+  /** 上游 `engine.copy(enabled = …)`：本端 domain 模型字段只读，按同值复制出新实例再落库。 */
+  private withEnabled(engine: CloudTtsEngine, enabled: boolean): CloudTtsEngine {
+    return new CloudTtsEngine(engine.id, engine.name, engine.provider, engine.baseUrl, engine.apiKey,
+      engine.secretKey, engine.region, engine.appId, engine.model, engine.optionsJson, enabled,
+      engine.createdAt, Date.now());
+  }
+
+  private async setEnabled(engine: CloudTtsEngine, enabled: boolean): Promise<void> {
+    const repository: CloudTtsEngineRepository | null = this.engineRepo();
+    if (repository === null) {
       return;
     }
-    engine.enabled = enabled;
-    engine.updatedAt = Date.now();
     try {
-      await dao.upsert(engine);
+      await repository.upsert(this.withEnabled(engine, enabled));
       await this.reload();
     } catch (e) {
       Logger.error('CloudTtsEngine setEnabled: ' + (e as Error).message);
@@ -89,13 +95,13 @@ export struct CloudTtsEngineScreen {
     }
   }
 
-  private async remove(engine: CloudTtsEngineEntity): Promise<void> {
-    const dao: CloudTtsEngineDao | null = this.engineDao();
-    if (dao === null) {
+  private async remove(engine: CloudTtsEngine): Promise<void> {
+    const repository: CloudTtsEngineRepository | null = this.engineRepo();
+    if (repository === null) {
       return;
     }
     try {
-      await dao.delete(engine);
+      await repository.delete(engine);
       await this.reload();
       this.toast('已删除');
     } catch (e) {
@@ -146,16 +152,12 @@ export struct CloudTtsEngineScreen {
   @Builder
   banner() {
     Column({ space: HosSpacing.xs }) {
-      Text('云端 TTS：配置可管，朗读与密钥保存未移植')
+      Text('云端 TTS：配置可管，朗读未移植')
         .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
         .fontColor(HosColors.alert)
         .width('100%')
       Text('云端合成器与各厂商 provider（help/readaloud/playback）未移植，启用引擎也不会参与朗读。')
-        .fontSize(HosType.caption)
-        .fontColor(HosColors.alert)
-        .width('100%')
-      Text('凭据加密（CloudTtsCredentialCipher）未移植，所以本页不提供填写/修改 API Key，避免明文落库。')
         .fontSize(HosType.caption)
         .fontColor(HosColors.alert)
         .width('100%')
@@ -189,7 +191,7 @@ export struct CloudTtsEngineScreen {
           .fontColor(this.colors().subText)
           .width('100%')
       } else {
-        ForEach(this.engines, (item: CloudTtsEngineEntity) => {
+        ForEach(this.engines, (item: CloudTtsEngine) => {
           Column({ space: HosSpacing.xs }) {
             Row() {
               Column({ space: HosSpacing.xs }) {
@@ -230,7 +232,7 @@ export struct CloudTtsEngineScreen {
           .padding({ top: 8, bottom: 8 })
           .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
-        }, (item: CloudTtsEngineEntity) => item.id)
+        }, (item: CloudTtsEngine) => item.id)
       }
     }
     .width('100%')
