@@ -1,6 +1,9 @@
 {
-  "goldenStatus": "pending",
-  "note": "这里不是 golden。scenarios 只记录输入与期望的语义结论，供后续 harness（jsoup 1.16.2 或下游纯文本链）生成 golden.json；无 golden 不得当门禁切片使用。",
+  "kind": "expectation-draft",
+  "isGolden": false,
+  "notASlice": true,
+  "note": "这是人工推导的期望语义草案，不是 golden，也不是对拍结果。本目录没有 case.json，不进切片池（gate-harmony-slice.mjs:332-334 只收带 case.json 的目录）。字段说明：expect 是照上游 LocalBookSemanticHtml.kt:53-114 推导的行为结论，未经任何工具执行验证。",
+  "upstream": "app/src/main/java/io/legado/app/model/localBook/LocalBookSemanticHtml.kt:53-114, 338-340",
   "scenarios": [
     { "id": "f1-basic-id", "fixture": "f1-basic-id.xhtml", "startFragmentId": "s1", "endFragmentId": "s2", "expect": "片段从 S1-BODY 起、到 S2-HEAD 之前止（S2 自身被删）；before-1 与 after-1 不出现" },
     { "id": "f2-name-attr", "fixture": "f2-name-attr.xhtml", "startFragmentId": "page2", "endFragmentId": null, "expect": "按 name 找到（大小写不敏感 + 属性值 trim），仅一段：P2-BODY 与 tail；上游 kt:76 的 getElementsByAttributeValue 语义" },
