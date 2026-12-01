@@ -1,0 +1,166 @@
+# 阅读器渲染核心（feature/reader/core）接线说明
+
+上游：`app/src/main/java/io/legado/app/feature/reader/core/`（模型 / 排版 / 样式三组）。
+本端：`entry/src/main/ets/feature/reader/core/`（30 个 `.ets`，纯模型与几何算法，不含 UI）。
+阅读页 UI：`entry/src/main/ets/view/ReaderView.ets`（1,823 行 → 本轮接线后 2,110 行）。
+
+> **口径**：本目录是**数据面**（纯计算，1:1 + golden），`cases/legado/ts/` 下有副本与 `.provenance.json`。
+> **本轮只做「接到渲染链上」，不改这些文件的算法。**
+> 验证状态：本批**未经构建/真机验证**（构建由 Lead 统一跑）；下列断言路径是**代码可复算**的路径，不是实测结论。
+
+---
+
+## 1. 八个模块的接线表
+
+行数按 `read` 报的 totalLines 计（`wc -l` 各 +1，即 767）。
+
+| # | 模块 | 行 | 解锁的设置项（真实 key） | 接到哪个渲染点 | 状态 |
+| --- | --- | ---: | --- | --- | --- |
+| 1 | `model/ReaderNineSliceLayout.ets` | 152 | `HighlightRule.manualNineSlice`（`data/entities/HighlightRule.ets:37`）+ `npTop/npBottom/npLeft/npRight`；读取侧 `ReadStyleHighlightRuleAdapter.ets:113` | 需要把 `textBackgroundRuns` 产出的 run 按 9 宫格切 cell 绘制（本模块只算 source/destination/painted） | **未接**（见 §2.1） |
+| 2 | `model/ReaderTextBackgroundRun.ets` | 117 | `HighlightRule.bgImage` + np* → `ReaderTextBackgroundImage`（`ReaderPage.ets:260`） | 唯一引用方是 `model/ReaderPageContentClip.ets:108`，而该文件**自身 0 外部引用**（死代码） | **未接**（见 §2.2） |
+| 3 | `style/ReaderBackgroundBounds.ets` | 141 | `HighlightRule.bgColor` / `borderColor`+`borderWidthPx`+`borderRadiusPx` | `mergeBackgroundBounds` 全仓 0 引用 | **未接**（见 §2.2） |
+| 4 | `model/ReaderUnderlineRun.ets` | 66 | `HighlightRule.underlineColor` / `underlineSvgPath`、`ReadBookConfig.underlineHeight`/`underlinePadding` | `underlineRuns` 全仓 0 外部引用 | **未接**（见 §2.2） |
+| 5 | `model/ReaderBackgroundAlpha.ets` | 11 | `ReadBookConfig.bgAlpha`（`help/config/ReadBookConfig.ets:151`，0..100 百分比，默认 100） | `ReaderView.pageBackground()` → 正文区 / 提示行 `.backgroundColor` | **已接**（§3.1） |
+| 6 | `model/ReaderTipColor.ets` | 7 | `tipHeaderColor`/`tipHeaderColorNight`/`tipFooterColor`/`tipFooterColorNight`（`:363-369`，0 = 跟随正文字色） | `ReaderView.tipRow()` 的 `.fontColor` | **已接**（§3.2） |
+| 7 | `model/ReaderTipRowLayout.ets` | 29 | `headerPadding*`/`footerPadding*`（`:317-331`）、`headerFontSize`/`footerFontSize`（`:203/205`） | 无可用渲染点（见左栏） | **判为接不上**（§2.3） |
+| 8 | `model/ReaderTipValue.ets` | 236 | `tipHeaderLeft/Middle/Right`、`tipFooterLeft/Middle/Right`（`:339-349`）、`customTipHeader*/Footer*`（`:351-361`） | `ReaderView.tipRow()` 三个槽位的 `Text` 文本 | **已接**（§3.2） |
+
+合计 759 行（`wc -l` 767）。本轮解锁 **254 行**（5 + 6 + 8），另 1 个模块判定不可接（7）。
+
+### 1.1 与上一轮取证的两处出入（我不同意的地方）
+
+1. **「设置位已经在，用户能改设置」只对了一半。** `ReadBookConfig` 的字段、`ReadBookConfig.merge/json`、
+   `ReadBookStyleConfigRepository.updateCurrentStyle` 的 setter 都在；但**设置界面里没有任何一个控件绑这些 key**：
+   `grep -n 'tipHeader\|tipFooter\|headerMode\|footerMode\|bgAlpha' entry/src/main/ets/ui/` 在阅读设置相关页面
+   **0 命中**（`view/SettingsSheet.ets` 全文也没有），命中的只有 `data/repository/*` 与 `domain/gateway/*`。
+   所以「改了看不到效果」的真因有两个：**渲染没接** + **没有 UI 入口**。本轮补了 `bgAlpha` 的 UI（§3.1），
+   提示行仍然只有数据通道（§3.2 的断言路径走 repository，不走界面）。
+2. **`ReaderNineSliceLayout` 的设置位是 `HighlightRule` 的字段，不是阅读设置项**，而且本仓没有高亮规则编辑页
+   （`manualNineSlice` 在 `ui/` 下 0 命中），所以它连「用户能改」都不成立。
+
+---
+
+## 2. 未接的四个模块：断在哪一层
+
+### 2.1 `ReaderNineSliceLayout` —— 平台不可映射，不是接线
+
+本模块产出 9 个 `ReaderNineSliceCell{source, destination, painted}`，其中 `painted` 做了**半像素拼缝外扩**
+（`seamOverlapPx = 0.5`，L152）、中间行上下界用**带子外扩**（`bandOverhangPx`）而不是文字框。
+ArkUI 的 `Image().resizable({slice: SliceOptions})` 只接受 `left/right/top/bottom` 四个 vp 长度、由框架内部等分切图，
+**没有「逐 cell 指定 source/destination」的入口**，吃掉不进去。要保留这些数字只能 `Canvas` + 逐 cell `drawImage`。
+按「牵动绘制核心的先别动」，本轮不碰。
+
+### 2.2 `ReaderTextBackgroundRun` / `ReaderBackgroundBounds` / `ReaderUnderlineRun` —— 断在**数据生产层**，不在渲染层
+
+先给结论：**现在把这三个函数接进 `ReaderView` 也看不到任何变化**，因为 `ReaderPage.elements[].style` 在生产侧永远是同一个值：
+
+- `service/TextLayoutService.ets:72` —— `buildBlocks()` 对**整章**只造一个
+  `new ReaderTextStyle({ colorArgb, fontSizePx })`，然后 (`:93`) 给**每个字符**塞同一个 `style` 实例；
+  没有 `backgroundArgb` / `underline` / `backgroundImage` 的任何赋值。
+- `feature/reader/core/style/ReaderCharacterStyle.ets` 里的 `ReaderCharacterStyleResolver.compile()`（高亮规则 → 逐字符样式）
+  全仓 **0 引用**；`backgroundImage:` 的赋值只出现在该文件自己（`:75/:114`）。
+- 于是 `textBackgroundRuns(page)` 在 `element.style.backgroundImage === null` 分支恒走
+  （`ReaderTextBackgroundRun.ets:57`），`runs` 恒为空数组；`mergeBackgroundBounds` 在
+  `colorArgb === null && border === null` 恒 `continue`（`ReaderBackgroundBounds.ets:97`）；`underlineRuns` 在
+  `underline === null` 恒重置（`ReaderUnderlineRun.ets:44`）。三个函数都是**恒空**。
+
+**要接的顺序**：① `TextLayoutService.buildBlocks` 收 `HighlightRule[]`，按 `ReaderCharacterStyleResolver`
+逐字符 resolve 出样式 → ② `ReaderView` 才能按 run 分段渲染。第 ② 步还需要 ArkUI 的
+`StyledString` + `ContainerSpan`（`Text` 单组件无法对同一段落内的字分别加底色 / 下划线 / 背景图）。
+这两步都不属于「接线」，是**新功能 + 绘制核心改造**，本轮不做。
+
+### 2.3 `ReaderTipRowLayout` —— 判为接不上（ArkUI 无 FontMetrics）
+
+四个静态方法的入参全部是 `fontTopPx` / `fontBottomPx`，上游来自 Android `Paint.FontMetrics.ascent/descent`：
+
+| 方法 | 入参 | 本端能否取值 |
+| --- | --- | --- |
+| `lineHeight(fontTop, fontBottom)` | 字面上下沿 | 否 |
+| `extent(padTop, fontTop, fontBottom, padBottom, dividerExtent)` | 同上 | 否 |
+| `headerBaseline(padTop, fontTop)` | 同上 | 否 |
+| `footerBaseline(height, padBottom, fontBottom)` | 同上 | 否 |
+
+ArkUI `Text` 不暴露基线度量（`measure.measureTextSize` 只给宽高，不给 ascent/descent）。
+硬接只能把 `fontTopPx` 当 0、`fontBottomPx` 当字号，这是**猜**，会把替身行为写成上游语义（`AGENTS.md` §2 禁止）。
+所以提示行的行高 / 内边距改由 `ReaderView.tipRow()` 直接用
+`ReadBookConfig.headerPadding*` / `footerPadding*` / `headerFontSize` / `footerFontSize` 走 ArkUI 的
+`.padding()` / `.fontSize()`——**信息区块与位置一致，基线级对齐不复刻**，登记为 C 类平台替身（§4）。
+
+---
+
+## 3. 已接部分与断言路径
+
+### 3.1 背景不透明度 `bgAlpha`
+
+- 接线：`ReaderView.ets` `pageBackground()` → `withAlpha(base, readerBackgroundAlpha(this.config.bgAlpha))`
+  （`withAlpha` 在同文件模块级，`readerBackgroundAlpha` 是 `model/ReaderBackgroundAlpha.ets` 原函数，算法未改）。
+- UI 入口（本轮新增）：阅读设置 → 「背景与配色」→ **背景不透明度** 滑杆（`view/SettingsSheet.ets`
+  `SLIDER_BG_ALPHA = 11`，0..100，步长 1，读写 `config.bgAlpha`）。
+- **断言路径（改设置 → 哪个渲染属性变）**：
+
+  | `config.bgAlpha` | `readerBackgroundAlpha()` | `pageBackground()` 返回值 | 变化的渲染属性 |
+  | ---: | ---: | --- | --- |
+  | 100 | 1.0 | `'#FF' + bgStr(去#)` | 与改动前的不透明色等价 |
+  | 50 | 0.5 | `'#80' + rgb`（round(0.5×255)=128=0x80） | 正文区 `Stack.backgroundColor` / 两条提示行 `.backgroundColor` 的 alpha 通道 |
+  | 0 | 0.0 | `'#00' + rgb` | 完全透明，露出 `build()` 最外层 `this.colors().background` |
+
+  取值代码位置：`view/ReaderView.ets` `withAlpha()` 与 `pageBackground()`。
+  `bgStr` 不是 `#` 开头（主题包其它写法）时原样返回，不造 ArkUI 不认的色串。
+- 也可走数据通道复算：`ReadBookStyleConfigRepository.updateCurrentStyle(new ReadStyleIntValue(ReadStyleIntKey.BgAlpha, n))`。
+
+### 3.2 页眉 / 页脚提示行 `ReaderTipValue` + `ReaderTipColor`
+
+- 接线：`ReaderView.ets` 新增 `@Builder tipRow(isHeader: boolean)`，插在 `topBar()` 之后、`bottomBar()` 之前
+  （`build()` 内，**在 `onAreaChange` 测量的 `Stack` 之外**——所以分页面积不变、分页结果零回归）。
+  三槽各占满行宽、靠 `textAlign` 贴左/中/右；三槽全空时整行不渲染（`tipRowVisible()`）。
+- 取值：`tipTypeValue(ReadTipType int) → ReaderTipValueType`，再由
+  `ReaderTipValueFormatter.format(type, tipContext(), customTip*)` 出文本（**算法未改**）。
+- 颜色：`resolveReaderTipColor(configured, textColorArgb())`；`configured = 0` → 跟随正文字色，非 0 → 用它。
+  白天 / 夜间分别取 `tip*Color` / `tip*ColorNight`。
+- **断言路径（改设置 → 哪个 Text 属性变）**：
+
+  | 设置（`ReadStyleIntKey`） | 改前 → 改后 | 可断言的渲染结果 |
+  | --- | --- | --- |
+  | `TipFooterRight` | `tipPageAndTotal`(6) → `tipBookName`(7) | 页脚右槽 `Text` 文本由 `'1/12  8%'` 变 `book.name`；判据取 `ReaderTipValueFormatter.format` 返回值 |
+  | `TipFooterRight` | `tipPageAndTotal`(6) → `tipNone`(0)（左/中也 none 时） | `tipRowVisible(false) === false` → 整个页脚提示行不渲染 |
+  | `TipFooterLeft` | `tipChapterTitle`(1) → `tipTimeBattery`(8) | 左槽文本由章节标题变 `'HH:mm NN%'` |
+  | `TipHeaderRight` | `tipBattery`(3) → `tipBatteryClassic`(15) | 右槽 `Text` 由 `'NN%'` 变空串（15 不在 `ReaderTipValueTypeValue` 覆盖范围，见下方「未覆盖类型」） |
+  | `TipFooterColor` | `0` → `0xFF00FF00` | `resolveReaderTipColor` 返回 `0xFF00FF00` → `argbToHex` → `'#FF00FF00'` → 页脚三槽 `.fontColor` |
+  | `ShowFooterLine`（boolean） | `true` → `false` | `Divider()` 节点从页脚提示行消失（`tipDividerVisible`） |
+  | `TipDividerColor` | `-1` → `0xFF888888` | `Divider().color` 由 `colors().subText` 变 `'#FF888888'` |
+
+  数据通道：`ReadBookStyleConfigRepository.updateCurrentStyle(new ReadStyleIntValue(key, value))`
+  （key 见 `domain/gateway/ReadStyleMutation.ets:16-28`），随后重开书或触发 `publishState` 刷 `ReaderView.config`。
+
+- **未覆盖的提示类型（明确落空串，不是遗漏）**：`ReadTipType` 有 21 个值（0..20），
+  `ReaderTipValueTypeValue` 只有 14 个。上游用专用图标 / 「经典样式」另画的
+  `tipTimeBatteryPercentage`(9)、`tipBatteryPercentage`(10)、`tipTotalProgress1`(11)、
+  `tipBatteryInside`(13)、`tipBatteryIcon`(14)、`tipBatteryClassic`(15)、
+  `tipTimeBatteryClassic`(16)、`tipChapterTitleArrowClassic`(17) 在 `tipTypeValue()` 里落到 `NONE`（空串）。
+  要补这些必须在 `ReaderView` 里另画电池图形，属新增功能。
+- 整书页数：本端没有「全书分页」缓存，`tipContext()` 传 `wholeBookPageIndex/Count = null`，
+  让 formatter 走它自己的「整书页数还没算出来 → 退回本章页码」兜底分支（不是本端新造的分支）。
+- `headerMode` / `footerMode` **未接线**：全仓只有 setter（`ReadBookStyleConfigRepository.ets:435/437`），
+  没有任何注释或使用方说明取值语义（0/1/2 各是什么），不猜。
+
+---
+
+## 4. 平台替身登记（C 类候选，待 Lead 落 `docs/known-deviations.md`）
+
+| 项 | 替身做法 | 可证范围 | 失效范围 |
+| --- | --- | --- | --- |
+| 提示行基线 / 行高 | 不用 `ReaderTipRowLayout` 的 FontMetrics 算法，改由 `header/footerPadding*` + `header/footerFontSize` 走 ArkUI `.padding/.fontSize` | 三槽先后关系、内边距、字号、颜色、分隔线与上游一致 | 基线级对齐（`headerBaseline`/`footerBaseline`/`extent`）不复刻；`ReaderTipRowLayout` 四个方法在本端无调用方 |
+| 电池百分比 | `batteryInfo.batterySOC`（`@kit.BasicServicesKit`）代替上游 BatteryManager | 0..100 整数百分比 | 未验证：该 kit 导出名**未经构建验证**（本轮不能跑构建）；上游「充电中」等状态位未取 |
+| 整书页数 | 传 `null`，走 formatter 兜底 | 与上游「未算出整书页数」时同一分支 | 上游有整书页数时本端显示本章页码，不是整书页码 |
+
+---
+
+## 5. 本轮改动清单
+
+| 文件 | 改动 |
+| --- | --- |
+| `view/ReaderView.ets` | +5 行 import；+1 个模块级 `withAlpha()`；`pageBackground()` 接 `bgAlpha`；+12 个私有取值方法；+1 个 `@Builder tipRow()`；`build()` 插页眉/页脚两行 |
+| `view/SettingsSheet.ets` | +1 个 `SLIDER_BG_ALPHA` kind、6 处派发分支、`updateBgAlpha()`、「背景与配色」区 1 行滑杆 |
+| `feature/reader/core/PORTING.md` | 本文件（新建） |
+
+**未改**：`feature/reader/core/**` 下任何 `.ets` 的算法（8 个模块逐字未动），`cases/`、`.refs/`、任何 git 写。

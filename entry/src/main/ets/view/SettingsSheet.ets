@@ -131,6 +131,7 @@ const SLIDER_PADDING_RIGHT: number = 7;
 const SLIDER_TITLE_SIZE: number = 8;
 const SLIDER_TITLE_TOP: number = 9;
 const SLIDER_TITLE_BOTTOM: number = 10;
+const SLIDER_BG_ALPHA: number = 11;
 
 const CHIP_THEME: number = 0;
 const CHIP_TITLE_POSITION: number = 1;
@@ -227,6 +228,9 @@ export struct SettingsSheet {
     if (kind === SLIDER_TITLE_TOP) {
       return '标题上间距';
     }
+    if (kind === SLIDER_BG_ALPHA) {
+      return '背景不透明度';
+    }
     return '标题下间距';
   }
 
@@ -260,6 +264,9 @@ export struct SettingsSheet {
     }
     if (kind === SLIDER_TITLE_TOP) {
       return this.config.titleTopSpacing;
+    }
+    if (kind === SLIDER_BG_ALPHA) {
+      return this.config.bgAlpha;
     }
     return this.config.titleBottomSpacing;
   }
@@ -295,6 +302,10 @@ export struct SettingsSheet {
     if (kind === SLIDER_TITLE_SIZE) {
       return this.isTitleSizeRelative() ? 24 : 40;
     }
+    if (kind === SLIDER_BG_ALPHA) {
+      // 上游 bgAlpha 是 0..100 的百分比，不是 0..255
+      return 100;
+    }
     return 60;
   }
 
@@ -319,6 +330,9 @@ export struct SettingsSheet {
     if (kind === SLIDER_TITLE_SIZE) {
       const size: number = Math.round(value);
       return this.isTitleSizeRelative() ? '+' + size.toString() + 'sp' : size.toString() + 'sp';
+    }
+    if (kind === SLIDER_BG_ALPHA) {
+      return Math.round(value).toString() + '%';
     }
     return Math.round(value).toString();
   }
@@ -345,7 +359,21 @@ export struct SettingsSheet {
       this.updateTitleSize(Math.round(value));
       return;
     }
+    if (kind === SLIDER_BG_ALPHA) {
+      this.updateBgAlpha(Math.round(value));
+      return;
+    }
     this.updateSpacing(kind, Math.round(value));
+  }
+
+  /** 背景不透明度：上游 ReadBookConfig.bgAlpha（0..100 百分比），渲染侧 readerBackgroundAlpha 折算。 */
+  private updateBgAlpha(percent: number): void {
+    if (percent === this.config.bgAlpha) {
+      return;
+    }
+    const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
+    next.bgAlpha = percent;
+    this.commit(next);
   }
 
   private updateTextSize(size: number): void {
@@ -814,6 +842,7 @@ export struct SettingsSheet {
           this.swatchRow(SWATCH_BG)
           this.colorLabel(SWATCH_TEXT)
           this.swatchRow(SWATCH_TEXT)
+          this.sliderRow(SLIDER_BG_ALPHA)
 
           this.sectionTitle('章节标题')
           this.groupLabel('位置')

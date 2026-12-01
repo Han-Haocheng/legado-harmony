@@ -1,7 +1,7 @@
 import { AppModule } from '../di/AppModule';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
-import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
@@ -17,6 +17,14 @@ import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { util } from '@kit.ArkTS';
 import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
+import { readerBackgroundAlpha } from '../feature/reader/core/model/ReaderBackgroundAlpha';
+import { resolveReaderTipColor } from '../feature/reader/core/model/ReaderTipColor';
+import {
+  ReaderTipValueContext,
+  ReaderTipValueFormatter,
+  ReaderTipValueType
+} from '../feature/reader/core/model/ReaderTipValue';
+import type { ReaderTipValueTypeValue } from '../feature/reader/core/model/ReaderTipValue';
 import {
   ReaderMeasuredBlock,
   ReaderMeasuredBlockPageBreak,
@@ -28,6 +36,7 @@ import { SearchHit } from '../service/BookSearchService';
 import { InBookSearchModel } from '../ui/book/search/InBookSearchModel';
 import { InBookSearchSheet } from '../ui/book/search/InBookSearchSheet';
 import { display } from '@kit.ArkUI';
+import { batteryInfo } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { EpubBookParser } from '../service/EpubBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
@@ -60,6 +69,29 @@ const SHEET_SETTINGS: number = 2;
 const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
 const SHEET_MARKING: number = 5;
+
+/**
+ * '#RRGGBB' / '#AARRGGBB' + 0..1 不透明度 -> '#AARRGGBB'。
+ * 颜色不是 hex 串（主题包可能存别的写法）时原样返回：宁可保持不透明，也不凭空造一个 ArkUI 不认的色串。
+ */
+function withAlpha(color: string, alpha: number): string {
+  if (color.length === 0 || color.charAt(0) !== '#') {
+    return color;
+  }
+  let hex: string = color.substring(1);
+  if (hex.length === 3) {
+    hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+  }
+  if (hex.length !== 6 && hex.length !== 8) {
+    return color;
+  }
+  const rgb: string = hex.length === 8 ? hex.substring(2) : hex;
+  let head: string = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).toUpperCase();
+  if (head.length < 2) {
+    head = '0' + head;
+  }
+  return '#'.concat(head).concat(rgb.toUpperCase());
+}
 
 // ---------------------------------------------------------------- 富文本段降级
 // <usehtml>…</usehtml> 段在解析层是 ReaderChapterSourceBlockHtml，鸿蒙端没有
@@ -286,9 +318,14 @@ export struct ReaderView {
     return 400;
   }
 
-  /** 正文区域背景：白天 / 护眼读 bgStr，夜间读 bgStrNight（与 SettingsSheet 同口径） */
+  /**
+   * 正文区域背景：白天 / 护眼读 bgStr，夜间读 bgStrNight（与 SettingsSheet 同口径）。
+   * 上游 ReadBookConfig.bgAlpha（0..100 百分比）经 readerBackgroundAlpha 折算成 0..1 后写进颜色的
+   * alpha 通道：bgAlpha=100 时结果与原来那个不透明色等价（'#FF' + 原 RGB），改动前行为不变。
+   */
   private pageBackground(): string {
-    return this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
+    const base: string = this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
+    return withAlpha(base, readerBackgroundAlpha(this.config.bgAlpha));
   }
 
   /** 正文颜色：白天 / 护眼读 textColor，夜间读 textColorNight */
@@ -309,6 +346,248 @@ export struct ReaderView {
       return 0xff000000 + value;
     }
     return value;
+  }
+
+  private isNightTheme(): boolean {
+    return this.config.theme === ReadTheme.DARK;
+  }
+
+  /** ARGB 数值 -> '#AARRGGBB'（ArkUI 只认色串，不认上游的 int 颜色）。 */
+  private argbToHex(argb: number): string {
+    let hex: string = (argb >>> 0).toString(16).toUpperCase();
+    while (hex.length < 8) {
+      hex = '0' + hex;
+    }
+    return '#'.concat(hex);
+  }
+
+  /**
+   * 页眉 / 页脚提示色：配置值 0 表示「跟随正文字色」而不是透明（判断落在
+   * ReaderTipColor.resolveReaderTipColor 里），这里只负责挑白天 / 夜间的那一格。
+   */
+  private tipColorArgb(isHeader: boolean): number {
+    const configured: number = isHeader
+      ? (this.isNightTheme() ? this.config.tipHeaderColorNight : this.config.tipHeaderColor)
+      : (this.isNightTheme() ? this.config.tipFooterColorNight : this.config.tipFooterColor);
+    return resolveReaderTipColor(configured, this.textColorArgb());
+  }
+
+  /** 分隔线颜色：-1 = 未设置，退回副文字色。 */
+  private tipDividerHex(): string {
+    if (this.config.tipDividerColor === -1) {
+      return this.colors().subText;
+    }
+    return this.argbToHex(this.config.tipDividerColor);
+  }
+
+  private tipDividerVisible(isHeader: boolean): boolean {
+    return isHeader ? this.config.showHeaderLine : this.config.showFooterLine;
+  }
+
+  /** 上游 ReadTipType（int 常量）-> ReaderTipValueType（本端字符串查封）。 */
+  private tipTypeValue(type: number): ReaderTipValueTypeValue {
+    if (type === ReadTipType.tipChapterTitle) {
+      return ReaderTipValueType.CHAPTER_TITLE;
+    }
+    if (type === ReadTipType.tipTime) {
+      return ReaderTipValueType.TIME;
+    }
+    if (type === ReadTipType.tipBattery) {
+      return ReaderTipValueType.BATTERY;
+    }
+    if (type === ReadTipType.tipPage) {
+      return ReaderTipValueType.PAGE;
+    }
+    if (type === ReadTipType.tipTotalProgress) {
+      return ReaderTipValueType.TOTAL_PROGRESS;
+    }
+    if (type === ReadTipType.tipPageAndTotal) {
+      return ReaderTipValueType.PAGE_AND_TOTAL;
+    }
+    if (type === ReadTipType.tipBookName) {
+      return ReaderTipValueType.BOOK_NAME;
+    }
+    if (type === ReadTipType.tipTimeBattery) {
+      return ReaderTipValueType.TIME_BATTERY;
+    }
+    if (type === ReadTipType.tipChapterTitleArrow) {
+      return ReaderTipValueType.CHAPTER_TITLE_ARROW;
+    }
+    if (type === ReadTipType.tipCustom) {
+      return ReaderTipValueType.CUSTOM;
+    }
+    if (type === ReadTipType.tipWholeBookPage) {
+      return ReaderTipValueType.WHOLE_BOOK_PAGE;
+    }
+    if (type === ReadTipType.tipWholeBookPageAndProgress) {
+      return ReaderTipValueType.WHOLE_BOOK_PAGE_AND_PROGRESS;
+    }
+    // 9/10/11/13..17 是上游用专用图标与「经典样式」另画的一批，ReaderTipValue 不覆盖，落空串。
+    return ReaderTipValueType.NONE;
+  }
+
+  /** 槽位（0 左 / 1 中 / 2 右）里的 ReadTipType 原值。 */
+  private tipSlotRaw(isHeader: boolean, slot: number): number {
+    if (isHeader) {
+      if (slot === 0) {
+        return this.config.tipHeaderLeft;
+      }
+      if (slot === 1) {
+        return this.config.tipHeaderMiddle;
+      }
+      return this.config.tipHeaderRight;
+    }
+    if (slot === 0) {
+      return this.config.tipFooterLeft;
+    }
+    if (slot === 1) {
+      return this.config.tipFooterMiddle;
+    }
+    return this.config.tipFooterRight;
+  }
+
+  /** 槽位里的自定义模板（tipCustom 时用）。 */
+  private tipSlotCustom(isHeader: boolean, slot: number): string {
+    if (isHeader) {
+      if (slot === 0) {
+        return this.config.customTipHeaderLeft;
+      }
+      if (slot === 1) {
+        return this.config.customTipHeaderMiddle;
+      }
+      return this.config.customTipHeaderRight;
+    }
+    if (slot === 0) {
+      return this.config.customTipFooterLeft;
+    }
+    if (slot === 1) {
+      return this.config.customTipFooterMiddle;
+    }
+    return this.config.customTipFooterRight;
+  }
+
+  /** 电池百分比：上游取系统 BatteryManager，本端取 batteryInfo.batterySOC。 */
+  private batteryPercent(): number {
+    const soc: number = batteryInfo.batterySOC;
+    return Math.max(0, Math.min(100, Math.round(soc)));
+  }
+
+  private timeText(): string {
+    const now: Date = new Date();
+    const hour: number = now.getHours();
+    const minute: number = now.getMinutes();
+    return (hour < 10 ? '0' : '').concat(hour.toString()).concat(':')
+      .concat(minute < 10 ? '0' : '').concat(minute.toString());
+  }
+
+  /** 与 progressText 同一口径的百分比数值（提示行的 {ReadProgress} 用）。 */
+  private progressPercent(): number {
+    if (this.readableCount <= 0) {
+      return 0;
+    }
+    const pages: number = Math.max(this.pages.length, 1);
+    const within: number = pages > 1 ? this.pageIndex / pages : 0;
+    const ordinal: number = this.readableOrdinalOf(this.chapterIndex);
+    const position: number = ordinal >= 0 ? ordinal : 0;
+    return Math.round(((position + within) * 100) / this.readableCount);
+  }
+
+  /**
+   * 提示行取值上下文。整书页数（wholeBookPage*）本端没有「全书分页」缓存，传 null
+   * 让 formatter 退回「本章页码」——正是上游「整书页数还没算出来」时的那个兜底分支。
+   */
+  private tipContext(): ReaderTipValueContext {
+    const pageCount: number = Math.max(this.pages.length, 0);
+    return new ReaderTipValueContext({
+      bookName: this.book.name,
+      chapterTitle: this.currentTitle(),
+      time: this.timeText(),
+      batteryPercent: this.batteryPercent(),
+      chapterIndex: Math.max(this.readableOrdinalOf(this.chapterIndex), 0),
+      chapterCount: Math.max(this.readableCount, 0),
+      pageIndex: Math.max(this.pageIndex, 0),
+      pageCount: pageCount,
+      readProgress: this.progressPercent().toString().concat('%'),
+      pageCountText: pageCount > 0 ? pageCount.toString() : ReaderTipValueFormatter.UNKNOWN_PAGE_COUNT,
+      wholeBookPageIndex: null,
+      wholeBookPageCount: null
+    });
+  }
+
+  private tipText(isHeader: boolean, slot: number): string {
+    const type: ReaderTipValueTypeValue = this.tipTypeValue(this.tipSlotRaw(isHeader, slot));
+    if (type === ReaderTipValueType.NONE) {
+      return '';
+    }
+    return ReaderTipValueFormatter.format(type, this.tipContext(), this.tipSlotCustom(isHeader, slot));
+  }
+
+  private tipFontSize(isHeader: boolean): number {
+    return isHeader ? this.config.headerFontSize : this.config.footerFontSize;
+  }
+
+  /** 三槽全空（都是 tipNone 或未覆盖类型）时整行不占位。 */
+  private tipRowVisible(isHeader: boolean): boolean {
+    return this.tipText(isHeader, 0).length > 0 ||
+      this.tipText(isHeader, 1).length > 0 ||
+      this.tipText(isHeader, 2).length > 0;
+  }
+
+  /**
+   * 页眉 / 页脚提示行（上游 ReaderTipRowLayout 那一行）。
+   *
+   * 平台替身（C 类）：上游按 FontMetrics 的 ascent/descent 算基线（headerBaseline /
+   * footerBaseline / extent），ArkUI 不暴露 FontMetrics，本端只保证三槽先后关系、
+   * 内边距、字号、颜色、分隔线与上游一致，基线级对齐不复刻。
+   * 详见 feature/reader/core/PORTING.md §3。
+   */
+  @Builder
+  tipRow(isHeader: boolean) {
+    Column() {
+      // 三槽各占满行宽、靠自身 textAlign 贴到左 / 中 / 右：槽位为空时不挤占别槽的位置。
+      Stack() {
+        Text(this.tipText(isHeader, 0))
+          .width('100%')
+          .textAlign(TextAlign.Start)
+          .fontSize(this.tipFontSize(isHeader))
+          .fontColor(this.argbToHex(this.tipColorArgb(isHeader)))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Text(this.tipText(isHeader, 1))
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .fontSize(this.tipFontSize(isHeader))
+          .fontColor(this.argbToHex(this.tipColorArgb(isHeader)))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        Text(this.tipText(isHeader, 2))
+          .width('100%')
+          .textAlign(TextAlign.End)
+          .fontSize(this.tipFontSize(isHeader))
+          .fontColor(this.argbToHex(this.tipColorArgb(isHeader)))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .width('100%')
+      .alignContent(Alignment.Center)
+
+      if (this.tipDividerVisible(isHeader)) {
+        Divider()
+          .strokeWidth(1)
+          .color(this.tipDividerHex())
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({
+      left: isHeader ? this.config.headerPaddingLeft : this.config.footerPaddingLeft,
+      right: isHeader ? this.config.headerPaddingRight : this.config.footerPaddingRight,
+      top: isHeader ? this.config.headerPaddingTop : this.config.footerPaddingTop,
+      bottom: isHeader ? this.config.headerPaddingBottom : this.config.footerPaddingBottom
+    })
+    .backgroundColor(this.pageBackground())
   }
 
   /**
@@ -1664,6 +1943,11 @@ export struct ReaderView {
       Column() {
         this.topBar()
 
+        // 页眉提示行：放在正文区之外，不参与 onAreaChange 的测量面积，分页结果不变
+        if (this.tipRowVisible(true)) {
+          this.tipRow(true)
+        }
+
         Stack() {
           if (this.pages.length > 0) {
             Column() {
@@ -1787,6 +2071,11 @@ export struct ReaderView {
             this.paginateChapter();
           }
         })
+
+        // 页脚提示行：同样在正文区之外
+        if (this.tipRowVisible(false)) {
+          this.tipRow(false)
+        }
 
         this.bottomBar()
       }
