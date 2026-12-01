@@ -152,10 +152,11 @@ rg -c "(space|Space)\s*:\s*[0-9]+|\.space\(\s*[0-9]+" entry/src/main/ets/ui -g '
 | `sys.float.*` | **1488** 个（其中 `ohos_id_text_size_*` 24 个、`ohos_id_corner_radius_*` 27 个） | 同上 |
 | `sys.symbol.*` | **4027** 个 | 同上 |
 | `sys.string.*` | 687 个（字体族名等） | 同上 |
+| 资源取值表（id → 实际值） | `base` 分区 1395–9058 行、`dark` 9812–10241 行、`phone` 17872–17876 行 | `/opt/deveco-sdk/openharmony-sdk/26.0.0/previewer/common/resources/entry/resources.txt`（每行 `id:125829129, '#ffffffff' 'ohos_id_color_background'`） |
 | 系统 id 表（id/order） | color 1059 / float 1619 / media 249 / pattern 72 / string 731 / symbol 4027 条 | `/opt/deveco-sdk/openharmony-sdk/26.0.0/toolchains/id_defined.json` |
 | ArkUI 主题 Token API（`WithTheme`/`Theme`） | `Colors` 接口 **55 个字段**（brand/primary/onPrimary/container/warning/alert/fontPrimary…interactiveSelect） | `ets/api/@ohos.arkui.theme.d.ts:52`；用法在 `ets/component/with_theme.d.ts`（`WithTheme({ theme, colorMode })`） |
 
-> 核实边界：SDK 只给**名字与 id**，不给每个 token 的具体数值（`id_defined.json` 只有 `type/name/order`）。因此下文映射按**角色**对齐，不编造 hex/fp 数值。
+> 核实边界：**名字→id** 在 `sysResource.js` / `id_defined.json`，**id→实际值**在 `previewer/common/resources/entry/resources.txt` 的分区表里。同一 token 在不同分区取值不同（例：`ohos_id_corner_radius_card` 在 `glasses` 是 8vp、`base` 是 24vp），**引用必须写明分区**；下文一律标 `base` / `dark`。
 
 可用名字（本次实际核到的，供直接抄用）：
 
@@ -167,60 +168,65 @@ rg -c "(space|Space)\s*:\s*[0-9]+|\.space\(\s*[0-9]+" entry/src/main/ets/ui -g '
 
 ---
 
-## 3. 本端 → 鸿蒙系统资源映射表（31 行，可直接落）
+## 3. 本端 → 鸿蒙系统资源映射表（32 行，可直接落）
 
-> 「本端现值」列的次数来自 §1 全量统计；「改动文件」给的是首要落点，不是全部。
+> 取值口径：颜色给 `base / dark` 两份，尺寸给 `base` 一份；全部取自
+> `$SDK/previewer/common/resources/entry/resources.txt`（base 分区 1395–9058、dark 分区 9812–10241）。
+> 「本端现值」次数来自 §1 全量统计；「改动文件」是首要落点，不是全部。
 
 ### 3.1 颜色（12 行）
 
-| 语义名 | 本端现值（次数） | 鸿蒙系统资源 | 改动文件 |
+| 语义名 | 本端现值（次数） | 系统资源（base / dark） | 改动文件 |
 |---|---|---|---|
-| 页面底色 | `#FFFFFF` 96、`#F5F5F3`/`#F7F5F2` 15 | `sys.color.ohos_id_color_background` | 61 个页面文件（如 `BookCharacterScreens.ets:662`） |
-| 卡片/容器底 | `#FFFFFF`（背景类 113 处中约半）、`#F0EDE8` 40 | `sys.color.ohos_id_color_card_bg` | `WidgetTheme.ets:27`、`Cards.ets` |
-| 主文本 | `#333333` 83、`#1B1B1B` 11 | `sys.color.ohos_id_color_text_primary` | 41 个文件（`BookInfoSheets.ets:41` 等） |
-| 次文本 | `#888888` 41、`#8A8A8A` 12 | `sys.color.ohos_id_color_text_secondary` | 同上 |
-| 三级/提示文本 | `#555555` 12、`#8C8C8C` 11 | `sys.color.ohos_id_color_text_tertiary` / `_text_hint` | `WidgetTheme.ets:28` |
-| 强调色（主色） | `#C0633F` 74 | `sys.color.ohos_id_color_emphasize` | `WidgetTheme.ets:30`、`BookshelfManagePanel.ets` |
-| 警告 | `#8A4B00` 16 | `sys.color.ohos_id_color_warning` | 阅读记录/知识库页面 |
-| 错误/危险 | `#D33A3A` 22 | `sys.color.ohos_id_color_alert` | `WidgetTheme.ets:32`、`Buttons.ets` |
-| 分隔线 | `#E4E4E4` 11、`#E4E0D9` | `sys.color.ohos_id_color_list_separator` | `WidgetTheme.ets:31`、`SettingRows.ets` |
-| 输入框底 | `WidgetColors.surfaceLow` `#F0EDE8` | `sys.color.ohos_id_color_text_field_bg` | `SearchBars.ets`、`AppTextField.ets` |
-| 选中/激活 | 无统一值（散落在各页 hex） | `sys.color.ohos_id_color_activated` | `BookshelfScreen.ets`、`ScopeSelectSheet.ets` |
-| 弹层底 | `#FFFFFF`（sheet 内） | `sys.color.ohos_id_color_dialog_bg` | `BookInfoSheets.ets`、`AppModalBottomSheet.ets` |
+| 页面底色 | `#FFFFFF` 96、`#F5F5F3`/`#F7F5F2` 15 | `color.ohos_id_color_background` `#ffffffff` / `#ff18181a` | 61 个非主题文件（如 `BookCharacterScreens.ets:662`） |
+| 卡片/容器底 | `#FFFFFF`（背景类 113 处中约半）、`#F0EDE8` 40 | `color.ohos_id_color_card_bg` `#ffffffff` / `#ff2e3033` | `WidgetTheme.ets:27`、`Cards.ets` |
+| 主文本 | `#333333` 83、`#1B1B1B` 11 | `color.ohos_id_color_text_primary` `#ff182431` / `#dbffffff` | 41 个文件（`BookInfoSheets.ets:41` 等） |
+| 次文本 | `#888888` 41、`#8A8A8A` 12 | `color.ohos_id_color_text_secondary` `#99182431` / `#99ffffff` | 同上 |
+| 三级/提示文本 | `#555555` 12、`#8C8C8C` 11 | `color.ohos_id_color_text_tertiary` `#66182431` / `#66ffffff`（hint 同 secondary） | `WidgetTheme.ets:28` |
+| 强调色（主色） | `#C0633F` 74 | `color.ohos_id_color_emphasize` `#ff007dff` / `#ff006cde` | `WidgetTheme.ets:30`、`BookshelfManagePanel.ets` |
+| 警告 | `#8A4B00` 16 | `color.ohos_id_color_warning` `#fffa2a2d` / `#ffe64548` | 阅读记录/知识库页面 |
+| 错误/危险 | `#D33A3A` 22 | `color.ohos_id_color_alert` `#ffff7500` / `#ffba5500` | `WidgetTheme.ets:32`、`Buttons.ets` |
+| 分隔线 | `#E4E4E4` 11、`#E4E0D9` | `color.ohos_id_color_list_separator` `#33182431` / `#33ffffff` | `WidgetTheme.ets:31`、`SettingRows.ets` |
+| 输入框底 | `WidgetColors.surfaceLow` `#F0EDE8` | `color.ohos_id_color_text_field_bg` `#ffffffff` / `#19ffffff` | `SearchBars.ets`、`AppTextField.ets` |
+| 选中/激活 | 无统一值（散落在各页 hex） | `color.ohos_id_color_activated` `#ff007dff` / `#ff3f97e9` | `BookshelfScreen.ets`、`ScopeSelectSheet.ets` |
+| 弹层底 | `#FFFFFF`（sheet 内） | `color.ohos_id_color_dialog_bg` `#ffffffff` / `#ff202224` | `BookInfoSheets.ets`、`AppModalBottomSheet.ets` |
 
-### 3.2 字号（8 行）
+### 3.2 字号（9 行；系统阶梯 96/72/60/48/38/30/24/20/18/16/14/12/10）
 
-| 语义名 | 本端现值（次数） | 鸿蒙系统资源 | 改动文件 |
+| 系统令牌（base 值） | 顶替的本端现值（次数） | 说明 | 改动文件 |
 |---|---|---|---|
-| 页面大标题 | 28→5、30→2、36→2 | `sys.float.ohos_id_text_size_headline1` | `SettingItems.ets:601`、`ReadRecordScreen.ets` |
-| 区块标题 | 20→11、22→5 | `sys.float.ohos_id_text_size_headline3` | `SettingItems.ets:610` |
-| 列表主标题 | 17→23、16→65 | `sys.float.ohos_id_text_size_sub_title1` | `BookInfoSheets.ets:39` |
-| 列表次标题 | 15→68 | `sys.float.ohos_id_text_size_sub_title2` | `TinySettingItems.ets`、`SettingItems.ets` |
-| 正文 | 14→128 | `sys.float.ohos_id_text_size_body2` | 全站（71 文件） |
-| 次要正文 | 13→141、12→186 | `sys.float.ohos_id_text_size_body3` | 同上 |
-| 说明/角标 | 10→56、9→5、8→3 | `sys.float.ohos_id_text_size_caption` | `AppText.ets`、`LoadMoreFooter.ets` |
-| 按钮文字 | 14→128、16→65 | `sys.float.ohos_id_text_size_button1` | `Buttons.ets`、`AppFloatingActionButton.ets` |
+| `float.ohos_id_text_size_headline5` 38vp | 36（2） | 全站最大字只用 2 次，降一档即可 | `SettingItems.ets:601` |
+| `float.ohos_id_text_size_headline6` 30vp | 30（2）、28（5） | 页面大标题 | `ReadRecordScreen.ets`、`ReadRecordOverviewScreen.ets` |
+| `float.ohos_id_text_size_headline7` 24vp | 26（1）、24（3）、22（5） | 区块标题 | `BookInfoScreen.ets`、`MangaSettingsView.ets` |
+| `float.ohos_id_text_size_headline8` 20vp | 20（11） | 卡片标题 / 弹层标题 | `SettingItems.ets:610`、`BookInfoSheets.ets:39` |
+| `float.ohos_id_text_size_headline9` 18vp | 18（18）、17（23） | 列表主标题 | `BookInfoSheets.ets:39` |
+| `float.ohos_id_text_size_sub_title2` 16fp | 16（65）、15（68） | 列表次标题/正文强调 | `TinySettingItems.ets`、`SettingItems.ets` |
+| `float.ohos_id_text_size_sub_title3` 14fp（= body2/button2） | 14（128）、13（141） | 正文 | 全站（71 文件） |
+| `float.ohos_id_text_size_body3` 12fp（= button3） | 12（186） | 次要正文 | 同上 |
+| `float.ohos_id_text_size_caption` 10vp（caption1 10fp 同值） | 11（118）、10（56）、9（5）、8（3） | 说明/角标（11 与 9/8 都归到 10，避免继续出现 8/9/11 这种非法档） | `AppText.ets`、`LoadMoreFooter.ets` |
+
+> 覆盖度：这 9 行合计 **840/840** 处字号字面量，无遗漏。另 `dialog_tittle` = 20fp、`over_line` = 14vp 可作弹层标题/删除线备用。
 
 ### 3.3 圆角（6 行）
 
-| 语义名 | 本端现值（次数） | 鸿蒙系统资源 | 改动文件 |
+| 系统令牌（base 值） | 本端现值（次数） | 视觉影响 | 改动文件 |
 |---|---|---|---|
-| 卡片 | 12→55、10→30、14→7、8→14 | `sys.float.ohos_id_corner_radius_card` | `Cards.ets`、`BookInfoScreen.ets`（9 处） |
-| 按钮 | 20→10、22→7、19→5、13→4 | `sys.float.ohos_id_corner_radius_button` | `Buttons.ets`、`ReadAloudRouteScreen.ets` |
-| 小按钮/图标钮 | 22→7（TopBar 44×44 → 22） | `sys.float.ohos_id_corner_radius_small_button` | `TopBar.ets:34,62` |
-| 弹层/面板 | 20→10 | `sys.float.ohos_id_corner_radius_dialog` | `AppModalBottomSheet.ets`、`BookInfoSheets.ets` |
-| 输入框 | 8→14、4→8 | `sys.float.ohos_id_corner_radius_text_field` | `SearchBars.ets`、`AppTextField.ets` |
-| 头像/缩略图 | 无数值（靠 `borderRadius(999)` 模拟） | `sys.float.ohos_id_corner_radius_icon` | `BookItem.ets`、`BookCharacterScreens.ets` |
+| `float.ohos_id_corner_radius_card` 24vp | 12（55）、10（30）、14（7）、8（14） | **比现在明显更圆**（最大 12→24），一次全局统一 | `Cards.ets`、`BookInfoScreen.ets`（9 处） |
+| `float.ohos_id_corner_radius_button` 20vp | 20（10）、22（7）、19（5）、13（4） | 按钮统一为 20vp | `Buttons.ets`、`ReadAloudRouteScreen.ets` |
+| `float.ohos_id_corner_radius_small_button` 14vp | 16（4）、14（7） | 小按钮/次按钮 | `TopBar.ets:34,62`、`SmallPlainButton` |
+| `float.ohos_id_corner_radius_dialog` 24vp | 20（10） | 弹层/底部面板 | `AppModalBottomSheet.ets`、`BookInfoSheets.ets` |
+| `float.ohos_id_corner_radius_text_field` 20vp | 8（14）、4（8） | 搜索框/输入框变胶囊感 | `SearchBars.ets`、`AppTextField.ets` |
+| `float.ohos_id_corner_radius_icon` 8vp | `borderRadius(999)` 模拟圆形头像 | 圆形头像保留 999（系统无 50% 令牌），方图用 8vp | `BookItem.ets`、`BookCharacterScreens.ets` |
 
-### 3.4 间距（5 行）
+### 3.4 间距与阴影（5 行）
 
-| 语义名 | 本端现值（次数） | 鸿蒙系统资源 | 改动文件 |
+| 系统令牌（base 值） | 本端现值（次数） | 说明 | 改动文件 |
 |---|---|---|---|
-| 页面左右边距 | 16→15、12→37（混用） | `sys.float.ohos_id_default_padding_start` / `_end` | `AdaptivePadding.ets`、各 RouteScreen |
-| 区块上/下边距 | 24→10、16→15、8→7 | `sys.float.ohos_id_default_padding_top` / `_bottom_fixed` | `ReadAloudRouteScreen.ets`（9 处 padding） |
-| 横向元素间距（小/中/大） | 2→54、4→41、6→27、8→72 | `sys.float.ohos_id_elements_margin_horizontal_s/m/l` | `SettingRows.ets`、`SectionBits.ets` |
-| 列表项内边距 | 12→37、10→7、14→13 | `sys.float.ohos_id_elements_margin_horizontal_m` | `CompactSettingItems.ets`、`TinySettingItems.ets` |
-| 卡片外边距 | 14→13、24→10 | `sys.float.ohos_id_card_margin_start` / `_middle` / `_end` | `Cards.ets`、`BookshelfManagePanel.ets` |
+| `float.ohos_id_default_padding_start/end` 12vp | 12（37）、16（15） | 页面左右边距统一 12（当前 16 偏宽） | `AdaptivePadding.ets`、各 RouteScreen |
+| `float.ohos_id_default_padding_top` 12vp / `_bottom_fixed` 24vp | 24（10）、16（15）、8（7） | 区块上下边距 | `ReadAloudRouteScreen.ets`（9 处 padding） |
+| `float.ohos_id_elements_margin_horizontal_s/m/l` 4/8/16vp | 2（54）、4（41）、6（27）、8（72）、12（36） | 元素间距取 4/8/16 三档，2vp 与 6vp 取消 | `SettingRows.ets`、`SectionBits.ets` |
+| `float.ohos_id_card_margin_start/middle/end` 各 12vp | 14（13）、24（10） | 卡片外边距统一 12（当前 14/24 两种） | `Cards.ets`、`BookshelfManagePanel.ets` |
+| `float.ohos_id_shadow_default_sm_shadow` 40 / offsetY 10（md 60 / 10） | 全 ui 仅 3 处 `.shadow` | 卡片/弹层补 elevation | `Cards.ets`、`SplicedColumnGroup.ets`、`AppModalBottomSheet.ets` |
 
 ---
 
@@ -228,8 +234,8 @@ rg -c "(space|Space)\s*:\s*[0-9]+|\.space\(\s*[0-9]+" entry/src/main/ets/ui -g '
 
 1. **整页底色写死 `#FFFFFF` / `#F5F5F3`（96+15 处），28 个页面从不读 `readTheme`** → 应改为 `sys.color.ohos_id_color_background` → `BookCharacterScreens.ets:662`、`BookInfoScreen.ets:694` 等 61 个非主题文件普遍如此。
 2. **正文色写死 `#333333`（83 处，`.fontColor('#…')` 共 258 处 / 41 文件）**，深色模式直接黑字黑底 → `sys.color.ohos_id_color_text_primary` → `BookInfoSheets.ets:41,125,153`、`BookCharacterScreens.ets:680`。
-3. **字号 18 档、12/13/14/11 占 68%**，层级看不出来 → `sys.float.ohos_id_text_size_body2/body3` + `sub_title1` → `TopBar.ets:29,57`、`SettingItems.ets:601,610`、`ReadAloudRouteScreen.ets`（50 处）。
-4. **圆角 12 种、卡片 8/10/12/14 四种并存** → `sys.float.ohos_id_corner_radius_card/button/dialog` → `BookInfoScreen.ets`（9 处）、`BookSearchScreen.ets`（9 处）、`ReadAloudRouteScreen.ets`（9 处）。
+3. **字号 18 档、12/13/14/11 占 68%**，层级看不出来 → `sys.float.ohos_id_text_size_headline9`（18vp）+ `sub_title2`（16fp）+ `body2`（14fp）+ `body3`（12fp）→ `TopBar.ets:29,57`、`SettingItems.ets:601,610`、`ReadAloudRouteScreen.ets`（50 处）。
+4. **圆角 12 种、卡片 8/10/12/14 四种并存** → `sys.float.ohos_id_corner_radius_card`（24vp，比现在更圆）/`button`（20vp）/`dialog`（24vp） → `BookInfoScreen.ets`（9 处）、`BookSearchScreen.ets`（9 处）、`ReadAloudRouteScreen.ets`（9 处）。
 5. **间距无阶梯（12/14、6/8、10/12 混用，`space:2` 出现 54 次）** → `sys.float.ohos_id_default_padding_*` + `elements_margin_horizontal_s/m/l` → `ReadAloudRouteScreen.ets`、`RssFavoritesView.ets`（各 6–9 处）。
 6. **三套令牌并存且页面全绕开**：`ui/theme` 47 角色（页面 0 引用）、`WidgetTheme` 8 角色（27 文件）、页面字面量 550 行 → 收敛成一层（`WidgetTheme` 转 `sys.*`，页面改用组件） → `WidgetTheme.ets:27-48`、`ColorScheme.ets:13-69`。
 7. **强调色双源**：页面用 `#C0633F`（74 处），M3 预设主色是 `#6750A4`（`ColorScheme.ets:14`）→ `sys.color.ohos_id_color_emphasize` → `BookshelfManagePanel.ets`、`BookshelfManageScreen.ets`。
@@ -314,6 +320,11 @@ rg -c "\bText\(" entry/src/main/ets/ui -g '*.ets' -g '!widget/**' | awk -F: '{s+
 # 系统资源清单（本机 SDK）
 grep -c '^        ohos_id_color_' /opt/deveco-sdk/openharmony-sdk/26.0.0/ets/build-tools/ets-loader/sysResource.js
 grep -n 'export declare interface Colors' /opt/deveco-sdk/openharmony-sdk/26.0.0/ets/api/@ohos.arkui.theme.d.ts
+
+# 系统资源取值（base / dark 分区：id → 实际值）
+f=/opt/deveco-sdk/openharmony-sdk/26.0.0/previewer/common/resources/entry/resources.txt
+sed -n '1395,9058p' $f | grep " 'ohos_id_color_background'\$"    # base: '#ffffffff'
+sed -n '9812,10241p' $f | grep " 'ohos_id_color_background'\$"   # dark: '#ff18181a'
 ```
 
 > 统计口径：`rg -c` = 命中行数，`--count-matches` = 色值出现次数；六位/八位 hex 视为不同 token（`#FFFFFF` 与 `#FFFFFFFF` 分开计），所以「去重 543 种」偏多，但「行数」与「Top 文件」不受影响。
