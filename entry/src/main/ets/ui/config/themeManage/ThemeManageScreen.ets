@@ -73,6 +73,8 @@ export struct ThemeManageScreen {
   @State private entries: SavedThemeEntry[] = [];
   @State private searchText: string = '';
   @State private saveOpen: boolean = false;
+  /** A1 防重入：连点「保存」不应产生两份并发写（同一目录被两路 tmp+rename 互踩） */
+  @State private saving: boolean = false;
   @State private saveName: string = '';
   @State private editDir: string = '';
   @State private editName: string = '';
@@ -106,8 +108,11 @@ export struct ThemeManageScreen {
       return;
     }
     try {
+      ThemePackageStore.trace('list.begin', '');
       this.entries = store.list();
       this.legacyCount = store.legacyFiles().length;
+      ThemePackageStore.trace('list.done', 'n=' + this.entries.length.toString()
+        + ' legacy=' + this.legacyCount.toString());
     } catch (error) {
       Logger.error('ThemeManageScreen.refresh failed: ' + (error as Error).message);
       this.toast('读取已保存主题失败：' + (error as Error).message);
@@ -199,19 +204,41 @@ export struct ThemeManageScreen {
       this.toast('未获取到应用上下文');
       return;
     }
+    // A1：防重入。第二次点击直接返回，不排队、不并发（否则两路同时 tmp+rename 会互踩）
+    if (this.saving) {
+      ThemePackageStore.trace('reentrant.blocked', 'save 已在执行中');
+      this.toast('正在保存上一份主题，请稍候');
+      return;
+    }
     const name: string = this.saveName.trim().length === 0 ? ('主题 ' + Date.now().toString()) : this.saveName.trim();
+    this.saving = true;
     this.busy = true;
+    const started: number = Date.now();
+    // step 是失败定位字段：任何一步抛（含 fs 超时）都打成 phase=failed step=<step>
+    let step: string = 'export';
     try {
-      const data: ThemeExportData = await this.repository.exportCurrent();
-      const entry: SavedThemeEntry = store.saveCurrent(name, data);
+      ThemePackageStore.trace('export.begin', 'name=' + name);
+      // 导出读设置，实测 ms=0；仍给上界，免得它成为下一个「永不 settle」的静默挂起点
+      const data: ThemeExportData = await ThemePackageStore.withTimeout(
+        this.repository.exportCurrent(), ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'export');
+      ThemePackageStore.trace('export.done', 'ms=' + (Date.now() - started).toString());
+      step = 'store.saveCurrent';
+      // 外层兜底：内层每步已各自有界（见 ThemePackageStore.saveCurrent 里的 step 打点），
+      // 再套一层是为了「以后有人在链路里加了无界 await」也不会把 UI 挂死
+      const entry: SavedThemeEntry = await ThemePackageStore.withTimeout(
+        store.saveCurrent(name, data), ThemePackageStore.SAVE_TOTAL_TIMEOUT_MS, 'save');
+      step = 'refresh';
       this.saveOpen = false;
       this.saveName = '';
       this.refresh();
       this.toast('已保存「' + entry.name + '」→ ' + entry.dirPath);
+      ThemePackageStore.trace('done', 'totalMs=' + (Date.now() - started).toString());
     } catch (error) {
       Logger.error('ThemeManageScreen.saveCurrentTheme failed: ' + (error as Error).message);
+      ThemePackageStore.trace('failed', 'step=' + step + ' e=' + (error as Error).message);
       this.toast('保存失败：' + (error as Error).message);
     } finally {
+      this.saving = false;
       this.busy = false;
     }
   }
@@ -280,13 +307,13 @@ export struct ThemeManageScreen {
     }
   }
 
-  private renameEntry(newName: string): void {
+  private async renameEntry(newName: string): Promise<void> {
     const store: ThemePackageStore | null = this.store();
     if (store === null || this.editDir.length === 0) {
       return;
     }
     try {
-      const dirName: string = store.rename(this.editDir, newName);
+      const dirName: string = await store.rename(this.editDir, newName);
       this.editDir = dirName;
       this.refresh();
       this.toast('已改名 → ' + dirName);
@@ -403,7 +430,7 @@ export struct ThemeManageScreen {
       store.ensureRoot();
       temp = store.rootDir() + '/.legacy-import-' + Date.now().toString() + '.json';
       FileUtils.writeTextAtomic(temp, text);
-      const entry: SavedThemeEntry = store.importLegacy(temp);
+      const entry: SavedThemeEntry = await store.importLegacy(temp);
       this.refresh();
       this.toast('已导入旧版主题「' + entry.name + '」→ ' + entry.dirPath);
     } catch (error) {
@@ -417,14 +444,14 @@ export struct ThemeManageScreen {
     }
   }
 
-  private migrateLegacyThemes(): void {
+  private async migrateLegacyThemes(): Promise<void> {
     const store: ThemePackageStore | null = this.store();
     if (store === null) {
       this.toast('未获取到应用上下文');
       return;
     }
     try {
-      const outcome: LegacyMigrationOutcome = store.migrateLegacy();
+      const outcome: LegacyMigrationOutcome = await store.migrateLegacy();
       this.refresh();
       const failed: string = outcome.failedNames.length === 0 ? '' : ('，失败：' + outcome.failedNames.join(' / '));
       this.toast('迁移完成：成功 ' + outcome.migrated.toString() + ' 份，失败 '
@@ -495,14 +522,13 @@ export struct ThemeManageScreen {
             this.saveOpen = false;
             this.saveName = '';
           })
-        Button('保存')
+        Button(this.saving ? '保存中…' : '保存')
           .buttonStyle(ButtonStyleMode.TEXTUAL)
           .fontSize(HosType.subtitle2)
           .constraintSize({ minHeight: 40 })
+          .enabled(!this.saving)
           .onClick(() => {
-            if (!this.busy) {
-              this.saveCurrentTheme();
-            }
+            this.saveCurrentTheme();
           })
       }
       .width('100%')

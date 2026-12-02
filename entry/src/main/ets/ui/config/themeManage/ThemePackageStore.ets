@@ -15,6 +15,7 @@
  * 不改 `help/config/**`（缺方法应回报，不能在这里补语义）。
  */
 import { util } from '@kit.ArkTS';
+import { fileIo as fs } from '@kit.CoreFileKit';
 import { ThemeExportData } from '../../../domain/model/settings/ThemeExportData';
 import { ThemeExportDataJson } from '../../../help/config/ThemeExportDataJson';
 import { PreparedTheme, SavedTheme, ThemeAssetSink, ThemeImportExport } from '../../../help/config/ThemeImportExport';
@@ -90,11 +91,71 @@ class ThemeDirAssetSink implements ThemeAssetSink {
   }
 }
 
+/**
+ * 超时错误的消息前缀。**刻意不用自定义 Error 子类**：本版 ArkTS 把「自定义 Error 子类实例传给
+ * (reason: Error) => void」判成 arkts-no-structural-typing（2026-12-02 构建 :142:16 实测），
+ * 所以超时用一条带固定前缀的普通 Error 表达，识别靠消息前缀，不靠 instanceof、也不靠结构形状。
+ *
+ * 有界的目的**不是掩盖错误**，而是保证 UI 永不无限挂起。设备现象（2026-12-02 21:29，树 055438e）：
+ * 点「保存当前主题」后日志停在 phase=before-name，之后 5 分钟无后续 phase、无 phase=failed、
+ * 无新 faultlog，窗口却仍可交互 —— 同步长阻塞会触发 THREAD_BLOCK_6S 并落 faultlog，抛异常会被
+ * ThemeManageScreen 的 catch 打成 phase=failed；两者都没出现，形态只可能是「某个 await 的 Promise
+ * 永不 settle」。加超时是为了把「无限挂起」变成「该步失败 + 一条 phase=<tag>.timeout」。
+ */
+const FS_STEP_TIMEOUT_PREFIX: string = 'fs 步骤超时：';
+
 export class ThemePackageStore {
+  /** 保存链路单步 fs 的有界上限（ms）：集中一处，点检时调大/调小只改这里 */
+  static readonly SAVE_STEP_TIMEOUT_MS: number = 1500;
+  /**
+   * 整条保存链路的外层兜底（ms）。内层每步各自有界，正常情况下外层永不触发；
+   * 它只挡「以后有人在链路里加了新的无界 await」这类回归，让 UI 侧永远拿得到结果。
+   */
+  static readonly SAVE_TOTAL_TIMEOUT_MS: number = 30000;
+
   private readonly filesDir: string;
 
   constructor(filesDir: string) {
     this.filesDir = filesDir;
+  }
+
+  /** 判定是否本类打出的超时错误：只认消息前缀，不做结构类型判断、不用 any/unknown */
+  static isStepTimeout(error: Error): boolean {
+    return error.message.indexOf(FS_STEP_TIMEOUT_PREFIX) === 0;
+  }
+
+  /**
+   * 有界执行：把任何可能永不 settle 的 Promise 变成「最多等 ms」。
+   * 超时抛带前缀的普通 Error，**不静默转成功** —— 由调用方决定该步失败后是中止还是降级。
+   * 定时器在正常 settle 时清掉，避免链路长了以后堆 setTimeout 句柄。
+   */
+  static withTimeout<T>(task: Promise<T>, ms: number, tag: string): Promise<T> {
+    return new Promise<T>((resolve: (value: T) => void, reject: (reason: Error) => void) => {
+      let settled: boolean = false;
+      const timer: number = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        ThemePackageStore.trace(tag + '.timeout', 'ms=' + ms.toString());
+        reject(new Error(FS_STEP_TIMEOUT_PREFIX + tag + ' 超过 ' + ms.toString() + 'ms 未返回'));
+      }, ms);
+      task.then((value: T): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      }, (error: Error): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
   }
 
   /** files/saved_themes（上游 ThemePackageConstants.SAVED_THEME_DIR） */
@@ -114,10 +175,156 @@ export class ThemePackageStore {
     return FileUtils.exist(this.absDir(dirName));
   }
 
-  /** 目录名撞车时取唯一显示名（上游 ThemePackageManager.uniqueSavedThemeName） */
-  uniqueName(displayName: string): string {
+  // ---- 异步 fs（A1：UI 线程禁止同步 fs；utils/FileUtils.ets 是共享工具，不在本批改动范围）----
+
+  private static parentOf(path: string): string {
+    const index: number = path.lastIndexOf('/');
+    return index > 0 ? path.substring(0, index) : '';
+  }
+
+  /**
+   * 存在性（异步 + 有界）。实现从 fs.access 换成 fs.stat，两条是**实际差异**：
+   *  1 语义二义 vs 单义：access 的声明（本机 /opt/deveco-sdk/openharmony-sdk/26.0.0/ets/api/
+   *    @ohos.file.fs.d.ts:237-239）一边写 `@returns true=存在 / false=不存在`，一边又把
+   *    13900002（No such file）列进 `@throws` —— 同一个「不存在」既可 resolve 也可 reject，
+   *    走哪支由运行时版本决定；stat 只有一条路：不存在必然抛 13900002（同文件 :3166），
+   *    于是「resolve 就一定存在」成立，捕获到的异常才真正代表「不是正常存在」。
+   *  2 信息量：access 只答「存在且可访问」，stat 还能用 Stat.isDirectory() 区分目录/文件；
+   *    保存链路两头都要判（saved_themes/theme_* 是目录，asset 源与 manifest 是文件）。
+   *  3 有界：换 API 不等于好了 —— 设备上「不 settle」可能落在任何一个 fs 原语上，
+   *    所以这里**统一套 withTimeout**，超时按「该步失败（此处降级为不存在）」继续。
+   * 若判定 access 本身无问题（d.ts 也只给了签名与 @throws，**签名不足以判定 settle 行为**），
+   * 仍切换的理由是 1+2；挂起靠超时兜，不指望换原语治挂起。
+   */
+  private static async pathExists(path: string, tag: string): Promise<boolean> {
+    try {
+      await ThemePackageStore.withTimeout(fs.stat(path), ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag);
+      return true;
+    } catch (error) {
+      if (ThemePackageStore.isStepTimeout(error as Error)) {
+        ThemePackageStore.trace(tag + '.degraded', 'path=' + path + ' 该步按「不存在」继续（不冒充成功）');
+      }
+      // 不存在 / 无权限 / 超时：都按「没有」处理（与 FileUtils.exist 同义）
+      return false;
+    }
+  }
+
+  /** 建目录（有界）。已存在视为成功；**超时不算成功**（目录是否真建出来未知，继续写会出半截包） */
+  private static async mkdirs(path: string, tag: string = 'mkdir'): Promise<void> {
+    try {
+      await ThemePackageStore.withTimeout(fs.mkdir(path, true), ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag);
+    } catch (error) {
+      if (ThemePackageStore.isStepTimeout(error as Error)) {
+        throw new Error('建目录超时（' + tag + '）：' + path);
+      }
+      // 已存在（含并发创建）视为成功，与上游 file.exists() 判定一致
+    }
+  }
+
+  /** 单次拷贝（有界）；超时按失败抛出，不返回半截结果 */
+  private static async copyFileBounded(src: string, target: string, tag: string): Promise<void> {
+    try {
+      await ThemePackageStore.withTimeout(fs.copyFile(src, target),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag);
+    } catch (error) {
+      if (ThemePackageStore.isStepTimeout(error as Error)) {
+        throw new Error('拷贝超时（' + tag + '）：' + src);
+      }
+      throw new Error('拷贝失败（' + tag + '）：' + src + ' ' + (error as Error).message);
+    }
+  }
+
+  /** 原子拷贝：先写 .tmp 再 rename，失败退回直接覆盖（对齐 FileUtils.copyFileAtomic 的语义） */
+  private static async copyFileAtomic(src: string, target: string): Promise<void> {
+    const parent: string = ThemePackageStore.parentOf(target);
+    if (parent.length > 0) {
+      await ThemePackageStore.mkdirs(parent, 'copy.mkdir');
+    }
+    const tmp: string = target + '.tmp';
+    await ThemePackageStore.copyFileBounded(src, tmp, 'copyFile');
+    try {
+      await ThemePackageStore.withTimeout(fs.rename(tmp, target),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'copy.rename');
+    } catch (error) {
+      if (ThemePackageStore.isStepTimeout(error as Error)) {
+        // rename 可能已生效也可能没有：不猜，直接按失败中止，避免写出半截包
+        throw new Error('改名超时（copy.rename）：' + target);
+      }
+      await ThemePackageStore.copyFileBounded(tmp, target, 'copyFile.fallback');
+      try {
+        await ThemePackageStore.withTimeout(fs.unlink(tmp), ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'copy.unlink');
+      } catch (unlinkError) {
+        ThemePackageStore.trace('copy.unlink.failed', tmp + ' ' + (unlinkError as Error).message);
+      }
+    }
+  }
+
+  /** 打开临时文件（有界） */
+  private static async openBounded(path: string): Promise<fs.File> {
+    try {
+      return await ThemePackageStore.withTimeout(
+        fs.open(path, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'manifest.open');
+    } catch (error) {
+      throw new Error('打开临时文件失败：' + path + ' ' + (error as Error).message);
+    }
+  }
+
+  /** 原子写文本：.tmp + rename（对齐 FileUtils.writeTextAtomic），每一步都有界 */
+  private static async writeTextAtomic(path: string, text: string): Promise<void> {
+    const parent: string = ThemePackageStore.parentOf(path);
+    if (parent.length > 0) {
+      await ThemePackageStore.mkdirs(parent, 'write.mkdir');
+    }
+    const tmp: string = path + '.tmp';
+    const file: fs.File = await ThemePackageStore.openBounded(tmp);
+    try {
+      await ThemePackageStore.withTimeout(fs.write(file.fd, text),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'manifest.write');
+    } catch (error) {
+      throw new Error('写临时文件失败：' + tmp + ' ' + (error as Error).message);
+    } finally {
+      try {
+        await ThemePackageStore.withTimeout(fs.close(file),
+          ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'manifest.close');
+      } catch (closeError) {
+        // 关闭超时/失败不覆盖上面的失败原因，也不当成功：只记一条
+        ThemePackageStore.trace('manifest.close.failed', tmp + ' ' + (closeError as Error).message);
+      }
+    }
+    try {
+      await ThemePackageStore.withTimeout(fs.rename(tmp, path),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'manifest.rename');
+    } catch (error) {
+      throw new Error('清单落地失败：' + path + ' ' + (error as Error).message);
+    }
+  }
+
+  /**
+   * 目录名撞车时取唯一显示名（上游 ThemePackageManager.uniqueSavedThemeName 的异步版）。
+   * 上游那个静态方法要求注入**同步** exists 回调，没法在里面 await，所以这里按同一命名规则
+   * 重写一遍循环（「 2」「 3」…），语义与 ThemePackageManager.ets:89-97 逐行对应。
+   * 为什么不直接调上游：调用点必须在 UI 线程之外等待，回调用同步 fs 正是 A1 的卡点。
+   */
+  async uniqueName(displayName: string): Promise<string> {
     const wanted: string = displayName.trim().length === 0 ? '未命名主题' : displayName.trim();
-    return ThemePackageManager.uniqueSavedThemeName(wanted, (dirName: string): boolean => this.exists(dirName));
+    const firstDir: string = ThemePackageManager.savedThemeDirName(wanted);
+    const firstPath: string = this.absDir(firstDir);
+    ThemePackageStore.trace('name.check', 'path=' + firstPath);
+    if (!(await ThemePackageStore.pathExists(firstPath, 'name.check'))) {
+      ThemePackageStore.trace('name.result', 'value=free dir=' + firstDir);
+      return wanted;
+    }
+    let index: number = 2;
+    let candidateDir: string = ThemePackageManager.savedThemeDirName(wanted + ' ' + index);
+    ThemePackageStore.trace('name.check', 'path=' + this.absDir(candidateDir));
+    while (await ThemePackageStore.pathExists(this.absDir(candidateDir), 'name.check')) {
+      index += 1;
+      candidateDir = ThemePackageManager.savedThemeDirName(wanted + ' ' + index);
+      ThemePackageStore.trace('name.check', 'path=' + this.absDir(candidateDir));
+    }
+    ThemePackageStore.trace('name.result', 'value=free dir=' + candidateDir + ' index=' + index.toString());
+    return wanted + ' ' + index;
   }
 
   private readManifestText(dirPath: string): string | null {
@@ -188,6 +395,13 @@ export class ThemePackageStore {
     return ThemePackageManager.savedThemeFromFolder(dirName, dirPath, manifest, this.resolveAssets(dirName, manifest));
   }
 
+  private async writeManifestAsync(dirName: string, manifest: ThemePackageManifest): Promise<void> {
+    const dirPath: string = this.absDir(dirName);
+    await ThemePackageStore.mkdirs(dirPath, 'manifest.mkdir');
+    await ThemePackageStore.writeTextAtomic(FileUtils.getPath(dirPath, [ThemePackageConstants.MANIFEST_PATH]),
+      manifest.toJson());
+  }
+
   private writeManifest(dirName: string, manifest: ThemePackageManifest): void {
     const dirPath: string = this.absDir(dirName);
     FileUtils.createFolderIfNotExist(dirPath);
@@ -199,34 +413,98 @@ export class ThemePackageStore {
    * config 走 toSavedConfig（剥离图片/图标路径但保留图集选择），资源按 assetSources 复制进 assets/**，
    * manifest.assets 记「key → 相对路径」，重启后靠 savedThemeData 回填绝对路径。
    */
-  saveCurrent(displayName: string, data: ThemeExportData): SavedThemeEntry {
-    const unique: string = this.uniqueName(displayName);
-    const dirName: string = ThemePackageManager.savedThemeDirName(unique);
-    const dirPath: string = this.absDir(dirName);
-    if (this.exists(dirName)) {
-      throw new Error('同名主题已存在：' + unique);
-    }
-    FileUtils.createFolderIfNotExist(dirPath);
-    const manifest: ThemePackageManifest = new ThemePackageManifest();
-    manifest.formatVersion = ThemePackageConstants.FORMAT_VERSION;
-    manifest.name = unique;
-    manifest.config = ThemePackageManager.toSavedConfig(data);
-    const sources: AssetSource[] = ThemePackageManager.assetSources(data);
-    for (let i: number = 0; i < sources.length; i++) {
-      const source: AssetSource = sources[i];
-      const path: string | null = source.sourcePath;
-      if (path === null || path.trim().length === 0 || !FileUtils.exist(path)) {
-        continue;
+  /**
+   * 保存当前主题（A1：设备上点击即 appfreeze，改成分阶段 + 让出主线程 + 逐步日志）。
+   *
+   * 设备证据（2026-12-02，树 51a3c60）：3 份 THREAD_BLOCK_6S，主线程停在
+   * deamon_io_waiter.cpp HandleFileDescriptorEvent，且 files/saved_themes 下没有产出的文件。
+   * 由此得出两条：① 卡点在 fs 探测/拷贝，不是纯内存计算；② manifest 是**最后**写的，
+   * 所以「目录建了但文件 0」符合「第一个 asset 的 fs 调用就没回来」。
+   * 三条改动（都保留日志，便于点检复跑定位）：
+   *   a. 源路径先判 scheme：只处理沙箱绝对路径；file:///content:// 这类 URI 直接跳过并记日志
+   *      ——对 URI 字符串调 fs.accessSync/fs.copyFileSync 会走 FileAccessFramework，正是 io_waiter 的形态；
+   *   b. 每个 asset 之间 await 一次 setTimeout(0)，把 N 次同步拷贝切成 N 个短块，避免累计超 6s 触发冻结；
+   *   c. 入口记「开始/已有目录/目录建好/每个 asset/清单写完」，卡在哪一段下次日志直接读得出。
+   */
+  async saveCurrent(displayName: string, data: ThemeExportData): Promise<SavedThemeEntry> {
+    const started: number = Date.now();
+    // A1 语句级探针：每条 phase 之间只隔一小段同步代码，卡在哪一步下次日志直接读得出。
+    // step 同时是失败时的定位字段：任何一步抛（含 fs 超时）都会打成 phase=failed step=<step>。
+    let step: string = 'enter';
+    ThemePackageStore.trace('enter', 'name=' + displayName);
+    try {
+      step = 'before-name';
+      ThemePackageStore.trace('before-name', '');
+      const unique: string = await this.uniqueName(displayName);
+      ThemePackageStore.trace('after-name', 'unique=' + unique + ' ms=' + (Date.now() - started).toString());
+      step = 'dir-name';
+      const dirName: string = ThemePackageManager.savedThemeDirName(unique);
+      const dirPath: string = this.absDir(dirName);
+      step = 'dir.exists';
+      if (await ThemePackageStore.pathExists(dirPath, 'dir.exists')) {
+        throw new Error('同名主题已存在：' + unique);
       }
-      const relative: string = source.entryBase + '.'
-        + ThemePackageManager.sourceExtension(path, source.key);
-      const target: string = ThemePackageManager.resolvePackageFile(dirPath, relative);
-      FileUtils.createFolderIfNotExist(target.substring(0, target.lastIndexOf('/')));
-      FileUtils.copyFileAtomic(path, target);
-      manifest.assets.set(source.key, relative);
+      step = 'mkdir';
+      await ThemePackageStore.mkdirs(dirPath, 'mkdir');
+      ThemePackageStore.trace('mkdir', dirPath + ' ms=' + (Date.now() - started).toString());
+      await ThemePackageStore.yieldToUi();
+      const manifest: ThemePackageManifest = new ThemePackageManifest();
+      manifest.formatVersion = ThemePackageConstants.FORMAT_VERSION;
+      manifest.name = unique;
+      manifest.config = ThemePackageManager.toSavedConfig(data);
+      step = 'sources';
+      const sources: AssetSource[] = ThemePackageManager.assetSources(data);
+      ThemePackageStore.trace('sources', 'count=' + sources.length.toString()
+        + ' ms=' + (Date.now() - started).toString());
+      for (let i: number = 0; i < sources.length; i++) {
+        const source: AssetSource = sources[i];
+        const path: string | null = source.sourcePath;
+        step = 'asset#' + i.toString();
+        if (path === null || path.trim().length === 0) {
+          continue;
+        }
+        // a. 只处理沙箱绝对路径；URI 走 fs 会阻塞在文件访问框架（见方法头注释）
+        if (!path.startsWith('/')) {
+          ThemePackageStore.trace('asset.skip', source.key + ' 非沙箱路径(URI): ' + path);
+          continue;
+        }
+        if (!(await ThemePackageStore.pathExists(path, 'asset#' + i.toString() + '.src'))) {
+          ThemePackageStore.trace('asset.skip', source.key + ' 源文件不存在或探测超时: ' + path);
+          continue;
+        }
+        const relative: string = source.entryBase + '.'
+          + ThemePackageManager.sourceExtension(path, source.key);
+        const target: string = ThemePackageManager.resolvePackageFile(dirPath, relative);
+        await ThemePackageStore.copyFileAtomic(path, target);
+        manifest.assets.set(source.key, relative);
+        ThemePackageStore.trace('asset', '#' + i.toString() + ' ' + source.key
+          + ' ms=' + (Date.now() - started).toString());
+        // b. 每拷一个就让出主线程，避免连续 IO 累计到冻结阈值
+        await ThemePackageStore.yieldToUi();
+      }
+      step = 'manifest';
+      await this.writeManifestAsync(dirName, manifest);
+      ThemePackageStore.trace('manifest', dirPath + '/manifest.json assets='
+        + manifest.assets.size.toString() + ' totalMs=' + (Date.now() - started).toString());
+      return new SavedThemeEntry(dirName, dirPath, unique, manifest, false);
+    } catch (error) {
+      // 不许「假成功」：任一步失败（含 fs 超时、asset 拷贝超时、清单落地失败）都从这里往上抛，
+      // 上游 ThemeManageScreen 会打第二条 phase=failed 并 toast，不会写出半截 manifest 当成功。
+      ThemePackageStore.trace('failed', 'step=' + step + ' e=' + (error as Error).message);
+      throw new Error('保存链路失败（step=' + step + '）：' + (error as Error).message);
     }
-    this.writeManifest(dirName, manifest);
-    return new SavedThemeEntry(dirName, dirPath, unique, manifest, false);
+  }
+
+  /** 日志（hilog 可 grep 'ThemeManage:save'）：阶段名 + 附注，点检复跑后按最后一条定位 */
+  static trace(phase: string, detail: string): void {
+    console.info('[ThemeManage:save] phase=' + phase + ' ' + detail);
+  }
+
+  /** 让出主线程一个事件循环：setTimeout(0) 之后 UI 可以绘制/响应一次 */
+  static yieldToUi(): Promise<void> {
+    return new Promise<void>((resolve: () => void) => {
+      setTimeout(resolve, 0);
+    });
   }
 
   /** 编辑 12 色槽（上游 EditThemeSheet 的 12 个输入框 → manifest.config 同名字段） */
@@ -260,22 +538,26 @@ export class ThemePackageStore {
   }
 
   /** 改名：目录随名字重算（上游 ThemeManageViewModel.rename 的语义），manifest.name 同步 */
-  rename(dirName: string, newName: string): string {
+  async rename(dirName: string, newName: string): Promise<string> {
     const manifest: ThemePackageManifest | null = this.manifestOf(dirName);
     if (manifest === null) {
       throw new Error('主题清单损坏，无法改名');
     }
-    const unique: string = this.uniqueName(newName);
+    const unique: string = await this.uniqueName(newName);
     const targetDirName: string = ThemePackageManager.savedThemeDirName(unique);
     manifest.name = unique;
     const source: string = this.absDir(dirName);
     const target: string = this.absDir(targetDirName);
-    this.writeManifest(dirName, manifest);
+    await this.writeManifestAsync(dirName, manifest);
     if (targetDirName === dirName) {
       return dirName;
     }
-    if (!FileUtils.move(source, target)) {
-      throw new Error('改名失败：目录移动被拒绝');
+    try {
+      // 与保存链路同病同治：fs 步骤一律有界（rename 不属于 save 路径，但同样是「不 settle 就没救」）
+      await ThemePackageStore.withTimeout(fs.rename(source, target),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'rename.dir');
+    } catch (error) {
+      throw new Error('改名失败：目录移动被拒绝（' + (error as Error).message + '）');
     }
     return targetDirName;
   }
@@ -329,7 +611,7 @@ export class ThemePackageStore {
       }
       const manifest: ThemePackageManifest = ThemePackageManifest.fromJson(manifestText);
       const rawName: string = manifest.name !== null && manifest.name.trim().length > 0 ? manifest.name : '导入主题';
-      const unique: string = this.uniqueName(rawName);
+      const unique: string = await this.uniqueName(rawName);
       const dirName: string = ThemePackageManager.savedThemeDirName(unique);
       manifest.name = unique;
       manifest.config = ThemePackageManager.toSavedConfig(manifest.config);
@@ -359,12 +641,12 @@ export class ThemePackageStore {
   }
 
   /** 导入一份旧版 JSON（上游 importLegacyTheme）：内嵌 base64 资源 → assets 子目录，配置 → manifest.config */
-  importLegacy(filePath: string): SavedThemeEntry {
+  async importLegacy(filePath: string): Promise<SavedThemeEntry> {
     const text: string = FileUtils.readText(filePath);
     const baseName: string = FileUtils.getName(filePath);
     const dot: number = baseName.lastIndexOf('.');
     const displayName: string = dot > 0 ? baseName.substring(0, dot) : baseName;
-    const unique: string = this.uniqueName(displayName);
+    const unique: string = await this.uniqueName(displayName);
     const dirName: string = ThemePackageManager.savedThemeDirName(unique);
     const dirPath: string = this.absDir(dirName);
     FileUtils.delete(dirPath, true);
@@ -390,13 +672,13 @@ export class ThemePackageStore {
   }
 
   /** 旧版迁移（上游 migrateLegacyThemes）：逐份导入，成功的删掉旧文件，失败的留名回报 */
-  migrateLegacy(): LegacyMigrationOutcome {
+  async migrateLegacy(): Promise<LegacyMigrationOutcome> {
     const outcome: LegacyMigrationOutcome = new LegacyMigrationOutcome();
     const files: string[] = this.legacyFiles();
     for (let i: number = 0; i < files.length; i++) {
       const file: string = files[i];
       try {
-        this.importLegacy(file);
+        await this.importLegacy(file);
         FileUtils.delete(file, false);
         outcome.migrated++;
       } catch (error) {
