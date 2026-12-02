@@ -30,7 +30,7 @@
 
 | 令牌层 | 位置 | 性质 | 谁可以读 | 谁不许读 | 能不能新增颜色 |
 |---|---|---|---|---|---|
-| ColorScheme + `colorScheme/` 12 预设 + Typography + AdaptivePadding | `ui/theme/**`（26 文件 / 1312 行色板） | 上游 M3 **数据面** | `theme/**` 内部（ThemeEngine / ThemeResolver / UserCustomTheme / ColorPickerSheet）+ 配置页 4 处 import | 页面与组件 | **不能** |
+| ColorScheme + `colorScheme/` 12 预设 + Typography + AdaptivePadding | 上游 `ui/theme/colorScheme/` **12 文件 / 1297 行**（pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`，复算：`git -C /mnt/d/Project/legado-with-MD3 ls-tree -r --name-only <pin> app/src/main/java/io/legado/app/ui/theme/colorScheme` 后逐文件 `git show <pin>:<path> \| wc -l`）；本端数据已落 `ui/theme/ColorSchemeData.ets`（12 套 × **47 个 ColorScheme 构造参数** × 明暗 = 1128 值，生成物，见 §1 裁定四） | `theme/**` 内部（ThemeEngine / ThemeResolver / UserCustomTheme / ColorPickerSheet）+ 配置页 4 处 import | 页面与组件 | **不能** |
 | WidgetTheme（WidgetColors / WidgetTypography / WidgetMetrics / WidgetRadius / WidgetShadow） | `ui/widget/WidgetTheme.ets`（111 行） | **HosTokens 的适配层** | 既有 36 个调用点（兼容期）+ 组件内部 | 新代码；页面新逻辑 | **不能**（EYE 8 色下一步上移） |
 | HosTokens（7 类 73 导出） | `ui/theme/HosTokens.ets` | **唯一真源** | 全部页面 / 组件 | — | **只能加到这里** |
 
@@ -47,6 +47,13 @@
 - 适配层里不得再出现 hex：唯一例外是 EYE 护眼档 8 色（系统色板没有对应档）。下一步应上移到 HosTokens（如 `HosEye`），迁完从基线里消失。
   2026-12-01 该 8 色已按 §4 登记进基线白名单（`widget/WidgetTheme.ets`），不再计入页面残留；白名单条目只覆盖 EYE 档，新增其它 hex 仍按违规处理。
 - 目标态：WidgetTheme 只剩「类型放宽 + 数值镜像 + 兼容 `of(theme)` 形状」，所有颜色定义都在 HosTokens。
+
+### 裁定四：预设数据与主题引擎分开落地（2026-12-02）
+
+- **命名口径**：上游每套色板是 `lightColorScheme(...)` / `darkColorScheme(...)` 各 **47 个构造参数**；`LegadoColorScheme` 的 58 个字段里多出的 11 个（customBg/customFont/customTopBar/customNavBar/surfaceInput 等）是引擎派生值，**不算预设数据**，不进数据表。
+- **数据面（本批已落）**：`entry/src/main/ets/ui/theme/ColorSchemeData.ets` 由 `scripts/gen-color-scheme.mjs` 从上游 12 个 `.kt` 生成，12 × 47 × 2 = **1128 值**，golden 见 `cases/color-scheme-presets`（`node cases/color-scheme-presets/run.mjs --json`，判据 `totalItems=1128`、`missing=0`）。
+- **引擎层（另卡，未落）**：①`AppThemeMode → 预设`的选表（上游 `ThemeEngine.kt` 157 行）；②`47 参数 → 组件取色`的分发——Compose 里由 `MaterialTheme` 自动下发，ArkUI 需双轨：系统语义色组件走 `@ohos.arkui.theme` 的 `WithTheme({theme, colorMode})`（作用域）/ `ThemeControl.setDefaultTheme`（全局，SDK `@ohos.arkui.theme.d.ts:728` @since 12），自有 `HosTokens` 组件需让令牌读当前调色板；③ThemeSettings 12 槽覆盖（`ThemeColorSchemeOverride.kt` 264 行）与纯黑/背景图压暗（`OpaqueColorScheme.kt` 53 行）。
+- **不做**：`PaletteStyle`（tonalSpot 等 9 个值是 materialkolor 的**算法**参数，需 HCT 色彩引擎，非数据表）与 Dynamic/Custom 两种种子色模式——不列入缺口。
 
 ### 裁定三：HosTokens 是唯一真源
 
@@ -206,5 +213,6 @@ node scripts/check-ui-tokens.mjs --top 5; echo $?
 
 | 日期 | 变更 |
 |---|---|
+| 2026-12-02 | 新增「裁定四：预设数据与主题引擎分开落地」；§1 表内数字按实测校正为 `colorScheme/` **12 文件 / 1297 行**（原写「26 文件 / 1312 行」）并改称「47 个 ColorScheme 构造参数」；新增数据面产物 `ui/theme/ColorSchemeData.ets`（1128 值，由 `scripts/gen-color-scheme.mjs` 生成）与 golden `cases/color-scheme-presets`（3 阶段 / 1128 项逐值相等） |
 | 2026-12-01 | 建立契约、扫描器与基线（84 色值 / 168 字号 / 47 圆角 / 185 间距，豁免 28 文件）；裁定三套令牌归属 |
 | 2026-12-01T13:11 | 补 `success` / `transparent` 两个令牌（§2.1）；替换 `'#00000000'` 10 处（SplicedColumnGroup:48 / SettingItems:118 / SearchBars:78,141 / SearchableSetting:116 / ListScaffold:98 / AppCheckbox:40 / ReadAloudRouteScreen:380,716,854）与状态绿 2 处（ExploreRouteScreen:164 `#5C8A5C` → success、BookSourceManageView:911 `#4C9A4C` → success）；基线 84 → **64**（替换 −12，`WidgetTheme` EYE 8 色登记豁免 −8），文件 71 → 67，豁免 28 → 29。另：`TinySettingItems.ets:418` 的 `@Prop colorValue: string = '#00000000'` 是 `string` 形态无法改 `ResourceColor`，`view/` 两处（SourceSearchView:1239、BookSourceEditView:470）在门禁覆盖面外，均未动 |
