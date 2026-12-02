@@ -1,0 +1,8 @@
+{
+  "id": "dict-rule-edit",
+  "layer": "view",
+  "upstream": "app/src/main/java/io/legado/app/ui/dict/rule/DictRuleScreen.kt + DictRuleViewModel.kt SaveRule",
+  "assertion": "编辑保存只写用户实际改动的字段；改名不得回写未改字段；sortNumber/enabled 保持 DB 值",
+  "run": "node cases/dict-rule-edit/run.mjs --json",
+  "mutation": "MUTATION=rollback node cases/dict-rule-edit/run.mjs --json 必须 exit 1"
+}

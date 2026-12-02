@@ -38,6 +38,9 @@ export struct DictRuleScreen {
   @State private showEditor: boolean = false;
   /** 非空 = 编辑既有行（主键是 name），空 = 新建 */
   @State private editingName: string = '';
+  /** 面板打开时该行的原始值：保存时只写「面板值 != 原始值」的字段，防止把未改字段回写成旧值 */
+  @State private originUrlRule: string = '';
+  @State private originShowRule: string = '';
 
   aboutToAppear(): void {
     this.reload();
@@ -84,12 +87,27 @@ export struct DictRuleScreen {
     }
   }
 
-  /** 上游 DictRuleScreen.kt:368 onClickEdit = { editingRule = item.rule; showEditSheet = true } */
-  private openEditor(item: DictRule): void {
-    this.editingName = item.name;
-    this.editName = item.name;
-    this.editUrlRule = item.urlRule;
-    this.editShowRule = item.showRule;
+  /**
+   * 上游 DictRuleScreen.kt:368 onClickEdit = { editingRule = item.rule; showEditSheet = true }
+   * 本端不直接用列表里的 item：ForEach 的闭包可能持有上一版 item 对象（键不变时节点不重建），
+   * 所以打开面板时按主键回 DB 取当前行，面板永远以 DB 为准。
+   */
+  private async openEditor(item: DictRule): Promise<void> {
+    let row: DictRule = item;
+    try {
+      const rows: DictRule[] = await AppModule.dictRuleRepository.getByNames([item.name]);
+      if (rows.length > 0) {
+        row = rows[0];
+      }
+    } catch (error) {
+      Logger.error('DictRuleScreen.openEditor failed: ' + (error as Error).message);
+    }
+    this.editingName = row.name;
+    this.originUrlRule = row.urlRule;
+    this.originShowRule = row.showRule;
+    this.editName = row.name;
+    this.editUrlRule = row.urlRule;
+    this.editShowRule = row.showRule;
     this.showEditor = true;
   }
 
@@ -115,8 +133,13 @@ export struct DictRuleScreen {
         const rows: DictRule[] = await AppModule.dictRuleRepository.getByNames([original]);
         const base: DictRule = rows.length > 0 ? rows[0] : rule;
         base.name = rule.name;
-        base.urlRule = rule.urlRule;
-        base.showRule = rule.showRule;
+        // 只写用户这次真正改过的字段：面板值与打开时原值相同的字段一律保留 DB 值
+        if (rule.urlRule !== this.originUrlRule) {
+          base.urlRule = rule.urlRule;
+        }
+        if (rule.showRule !== this.originShowRule) {
+          base.showRule = rule.showRule;
+        }
         if (original !== base.name) {
           // 主键是 name：先取旧行 → 改 name → 写回（replacePrimaryKey(oldName, rule)）
           await AppModule.dictRuleRepository.replacePrimaryKey(original, base);
@@ -126,6 +149,8 @@ export struct DictRuleScreen {
       }
       this.showEditor = false;
       this.editingName = '';
+      this.originUrlRule = '';
+      this.originShowRule = '';
       this.editName = '';
       this.editUrlRule = '';
       this.editShowRule = '';
@@ -270,7 +295,9 @@ export struct DictRuleScreen {
                 .alignItems(HorizontalAlign.Start)
                 .onClick(() => {
                   // 行标题区点击 = 编辑（上游 DictRuleScreen.kt:368 的 onClickEdit）
-                  this.openEditor(item);
+                  this.openEditor(item).catch((error: Error): void => {
+                    this.toast('打开失败：' + error.message);
+                  });
                 })
                 Toggle({ type: ToggleType.Switch, isOn: item.enabled })
                   .onChange((isOn: boolean) => {
@@ -287,7 +314,10 @@ export struct DictRuleScreen {
               .width('100%')
               .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
             }
-          }, (item: DictRule) => item.name + '-' + item.sortNumber.toString())
+            // 键必须覆盖面板可改的全部字段：只带 name 时 showRule 变化不会重建节点，
+            // 闭包会继续持有旧 item 对象（本轮「改名回写旧 showRule」的根因之一）
+          }, (item: DictRule) => item.name + '-' + item.sortNumber.toString() + '-' + item.enabled.toString()
+            + '-' + item.urlRule + '-' + item.showRule)
         }
         .width('100%')
         .layoutWeight(1)
