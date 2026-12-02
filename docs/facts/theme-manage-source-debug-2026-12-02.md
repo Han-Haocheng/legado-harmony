@@ -247,6 +247,117 @@ rc=0 ; -rw-r--r-- 1 shell shell 3 ... /data/local/tmp/probe.txt
 - `themeColor` 未落入 XML；
 - 17 个 asset 源全为空 → `asset#N` 分支本轮未被覆盖（真实资源主题未验）。
 
+
+## 修复后复验 · 第五轮：asset#N 分支（2026-12-02 23:32–00:05）
+
+- 树 sha：`3200ff6`（feat/ui-batch3，已提交、已 `install -r`）；模拟器 `127.0.0.1:5555`
+- 判据：**A 支——asset 分支通过**（同时顺手拿到 C 支原文，见下）
+
+### 资源是怎么造出来的
+
+1. 宿主生成 64×64 PNG → `hdc file send` 到 `/storage/media/100/local/files/Docs/test-bg.png`（**可写**；`/storage/media/100/local/files` 本身 `Permission denied`，`Documents` 目录也不可建，只有 `Docs/` 能落文件）。
+2. 但把 `bgImage` 设成媒体 URI 只会命中 `asset.skip`（非沙箱路径），所以改走**导入设置快照**：
+   用上一轮拉回的 `manifest.json` 的 `config`（104 键）造 `snapshot-bg2.json`，把 `bgImageLight` 指向**沙箱内已存在的文件**
+   `/data/storage/el2/base/haps/entry/files/saved_themes/theme_t7+2/manifest.json`；
+   `hdc file send` 到 `Docs/` → 主题管理 → 导入设置快照（.json）→ 浏览 → 我的手机 → 选中 → 完成。
+3. 落盘读数：`preferences/legado_settings` 出现
+   `<string key="backgroundImage">s:/data/storage/el2/base/haps/entry/files/saved_themes/theme_t7+2/manifest.json</string>`
+   （键名是 `backgroundImage`，值带 `s:` 类型前缀，total 13 330 B）。
+
+### A 支原文（保存名 t8t9）
+
+```
+23:59:50.640 phase=sources count=17 ms=10
+23:59:50.641 phase=asset #0 background.light ms=11
+23:59:50.646 phase=manifest .../theme_t8t9/manifest.json assets=1 totalMs=16
+23:59:50.648 phase=list.done n=3 legacy=0
+23:59:50.648 phase=done totalMs=18
+```
+
+- **N=1**（`assets=1`），`sources count=17` → 其余 16 个源 `sourcePath` 为空，在 trace 前 `continue`，因此无日志。属正常。
+- 设备拉回的 `theme_t8t9/manifest.json`：`name=t8t9`，`assets={"background.light":"assets/background/light.json"}`，`config` 104 键。
+- 页面：`已保存主题（3）`。
+
+### C 支原文（同轮前一次，指向已被删除的 `theme_t7`）
+
+```
+23:52:21.407 phase=asset.read.failed background.light .../theme_t7/manifest.json e=拷贝失败（copyFile）：... No such file or directory
+23:52:21.407 phase=failed step=asset#0 e=无法读取主题资源: .../theme_t7/manifest.json
+23:52:21.407 phase=failed step=store.saveCurrent e=保存链路失败（step=asset#0）：无法读取主题资源: ...
+```
+
+**行为观察**：旧版对不存在的路径是先 `pathExists` 预检再 `asset.skip` 跳过；本版对不存在路径**直接 copy 并中断整次保存**。
+若这是有意收紧（资源缺失即失败），需要在 `docs/known-deviations.md` 记 A/C 类；否则应恢复预检。
+
+### 失败残留（新发现）
+
+那次 `failed step=asset#0` 之前已经 `mkdir theme_t8` 成功，目录留了下来；`list.done n=3` 与页面 `已保存主题（3）`
+说明**失败会话留下的空目录会计入已保存主题列表**（本轮成功保存只有 2 个：`t7 2`、`t8t9`）。建议保存失败时回滚目录。
+
+### 三条读数
+
+- 新 faultlog：**无**（最新仍是 `...20261202212916747.log`，21:29）
+- 进程：存活 `20020063 25852 23:40:52`
+- 取消：保存弹窗点「取消」后 `TextInput` 立即消失（`textinput_after_cancel=0`）
+
+### 缺失 phase
+
+完整序列走完（`export.begin → export.done → enter → before-name → name.check → name.result → after-name → mkdir → sources → asset #0 → manifest → list.begin → list.done → done`），
+本轮**无缺失**；`asset.embed.fallback` 未出现。
+
+
+## 修复后复验 · 第六轮：暂存目录 + rename 转正（2026-12-03 00:10–00:21）
+
+- 树 sha：`1a07012`（feat/ui-batch3，已 `install -r` 装入，未 uninstall）
+- 判据：V1 通过 / V2 通过（回滚生效、计数不变、无残留）/ V3 通过
+
+### V1 正常保存（t10）：转正而非直建正式目录
+
+```
+00:12:57.452 phase=mkdir tmp=.../theme_t10_1796227977452_539670.tmp ms=12
+00:12:57.453 phase=asset #0 background.light ms=13
+00:12:57.455 phase=manifest .../theme_t10_1796227977452_539670.tmp/manifest.json assets=1 totalMs=15
+00:12:57.455 phase=rename .../theme_t10 ms=15
+00:12:57.458 phase=done totalMs=18
+```
+
+- 全程**没有** `phase=mkdir .../theme_t10`（正式名只在 `rename` 行出现）✅
+- 计数：保存前 `已保存主题（3）` → 保存后 `（4）`，+1 ✅
+- 条目副标题：`appTheme=0 · paletteStyle=tonalSpot · fontScale=10 · 资源 1 项` ✅
+
+### V2 失败回滚（t11）：资产指向不存在的沙箱路径
+
+```
+00:16:17.779 phase=mkdir tmp=.../theme_t11_1796228177779_373338.tmp ms=3
+00:16:17.787 phase=asset.read.failed background.light .../theme_not_exist/x.png e=拷贝失败（copyFile）：... No such file or directory
+00:16:17.788 phase=rollback dir=.../theme_t11_1796228177779_373338.tmp ok=true
+00:16:17.789 phase=failed step=asset#0 e=无法读取主题资源: .../theme_not_exist/x.png
+00:16:17.789 phase=failed step=store.saveCurrent e=保存链路失败（step=asset#0）：...
+```
+
+- 计数：失败前 `（4）` → 失败后 `（4）`，**相等** ✅
+- 失败后目录枚举（`ls .../files/saved_themes`）：`theme_t10 theme_t10+2 theme_t7+2 theme_t8 theme_t8t9`
+  → **没有 theme_t11、没有任何 .tmp 残留** ✅
+- 造失败的方式：导入设置快照，`bgImageLight=/data/storage/el2/base/haps/entry/files/saved_themes/theme_not_exist/x.png`
+  （导入后 preferences `backgroundImage` 读到该路径，确认生效后才保存）。
+
+### V3 重名与既有主题
+
+- 再存 `t10`：`name.result value=free dir=theme_t10+2 index=2` → `mkdir tmp=.../theme_t10+2_<nonce>.tmp` → `rename .../theme_t10+2` → `done`；
+  计数 `（4）→（5）` ✅
+- 既有主题仍在：`theme_t10`、`theme_t7+2`、`theme_t8t9` 均在枚举里 ✅
+
+### 遗留（不是本轮回归）
+
+`theme_t8` 是**第五轮**（旧实现，无 tmp/rename）失败保存留下的空目录，无 manifest 但被 list 计入，
+所以本轮计数 5 = 4 个有效 + `theme_t8` 残留。建议 `list()` 顺便过滤「无 manifest 的目录」，或手工清一次。
+
+### 三条读数
+
+- 新 faultlog：**无**（最新仍 `...20261202212916747.log`，21:29）
+- 进程：存活 `20020063 24181 00:10:12`
+- 取消：`textinput_after_cancel=0`（保存弹窗即时关闭）
+
 ## 复算命令
 
 ```bash
