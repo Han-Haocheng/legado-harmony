@@ -44,6 +44,28 @@ jobs:
           set +e
           set -uo pipefail
           echo "PR #$PR sha=$SHA"
+          # ── 门：cheap-checks 必须在「PR 当前 head sha」上 success，否则只扣住、不失败 ──
+          # branch protection 在私有仓+免费计划下不可用（403），所以「红着也能合」只能在这层堵。
+          # 用 event.pull_request.head.sha（分支头，check run 挂在它上面），不用 github.sha（pull_request 里那是
+          # refs/pull/N/merge 合成 commit，base 一动就变，且查不到 pr-checks 的 check run）。
+          # 不满足 = 不合并 + notice + PR 评论，但本 run 不红（它是执行器不是门禁，红也拦不住人手合，只会和 pr-checks 的红重复）；真故障（读不到/判不出/合并失败）仍 exit 1。
+          MARK='<!-- automerge-gate -->'
+          cc_name='cheap-checks（无鸿蒙工具链）'
+          withhold() {  # $1=原因  $2=cheap-checks 观测态
+            echo "::notice title=自动合并扣住::$1（$cc_name=$2，sha=$SHA）"
+            body="$MARK
+          自动合并被扣住：$1
+          - 需要的检查：\`$cc_name\` 必须是 success，实际：$2
+          - 判据 sha：\`$SHA\`（PR 当前 head：\`${cur:-?}\`）
+          - 不合并、也不让工作流失败：修好并 push（或重打 automerge 标签）会重判。"
+            body=$(printf '%s\n' "$body" | sed 's/^ *//')  # 续行带的 YAML 缩进会被 Markdown 当成代码块，去掉行首空格
+            if cs=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" 2>/dev/null); then
+              cid=$(printf '%s' "$cs" | jq -r --arg m "$MARK" '[.[] | select(.user.login=="github-actions[bot]") | select(.body | startswith($m))][0].id // empty' 2>/dev/null)
+              if [ -n "${cid:-}" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$cid" -f body="$body" >/dev/null 2>&1 || echo "::warning::更新门禁评论失败（不影响判定）"
+              else gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" >/dev/null 2>&1 || echo "::warning::写门禁评论失败（不影响判定）"; fi
+            else echo "::warning::读评论列表失败，跳过评论（不影响判定）"; fi
+            exit 0
+          }
           for i in $(seq 1 60); do
             if ! pv=$(gh pr view "$PR" --repo "$REPO" --json state,mergeable 2>&1); then
               echo "::error::读 PR 失败（不猜）：$pv"; exit 1
@@ -55,12 +77,21 @@ jobs:
               *) echo "::error::未知 state（$state）"; exit 1 ;;
             esac
             mergeable=$(printf "%s" "$pv" | jq -r ".mergeable // empty")
+            # 幂等/竞态：判的 sha 必须仍是 PR 当前 head —— push 后旧 sha 的绿不许复用，交给新 run
+            if ! cur=$(gh api "repos/$REPO/pulls/$PR" --jq ".head.sha" 2>&1); then
+              echo "::error::读 PR head sha 失败（不猜）：$cur"; exit 1
+            fi
+            if [ "$cur" != "$SHA" ]; then echo "::notice::本 run 判的 sha=$SHA 已非 PR head（现 $cur），交回新 run 重判"; exit 0; fi
             if ! runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" 2>&1); then
               echo "::error::读 check-runs 失败（不猜）：$runs"; exit 1
             fi
             if ! printf "%s" "$runs" | jq -e . >/dev/null 2>&1; then
               echo "::error::check-runs 不是 JSON（不猜）：$runs"; exit 1
             fi
+            cc_n=$(printf "%s" "$runs" | jq --arg n "$cc_name" '[.check_runs[] | select(.name == $n)] | length')
+            cc_pending=$(printf "%s" "$runs" | jq --arg n "$cc_name" '[.check_runs[] | select(.name == $n) | select(.status != "completed")] | length')
+            cc_last=$(printf "%s" "$runs" | jq -r --arg n "$cc_name" '[.check_runs[] | select(.name == $n) | select(.status == "completed")] | sort_by(.completed_at) | last | .conclusion // "none"')
+            gate=0; if [ "$cc_n" != "0" ] && [ "$cc_pending" = "0" ] && [ "$cc_last" = "success" ]; then gate=1; fi
             total=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge")] | length')
             pending=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge") | select(.status != "completed")] | length')
             fail=$(printf "%s" "$runs" | jq -r '[.check_runs[] | select(.name != "automerge") | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required" or .conclusion == "startup_failure")] | length')
@@ -70,16 +101,19 @@ jobs:
             st_count=$(printf "%s" "$st" | jq -r '.total_count // 0')
             st_state=$(printf "%s" "$st" | jq -r '.state // empty')
             if [ "$st_count" = "0" ]; then st_state="none"; fi
-            echo "[$i] total=$total pending=$pending fail=$fail mergeable=$mergeable status=$st_state(n=$st_count)"
-            if [ "$fail" != "0" ]; then echo "::error::有失败的 check，不合并"; exit 1; fi
-            if [ "$st_state" = "failure" ] || [ "$st_state" = "error" ]; then echo "::error::commit status 为 $st_state，不合并"; exit 1; fi
+            echo "[$i] total=$total pending=$pending fail=$fail gate=$gate($cc_name n=$cc_n pending=$cc_pending last=$cc_last) mergeable=$mergeable status=$st_state(n=$st_count)"
+            if [ "$fail" != "0" ]; then withhold "有失败的 check，不合并" "n=$cc_n pending=$cc_pending last=$cc_last"; fi
+            if [ "$st_state" = "failure" ] || [ "$st_state" = "error" ]; then withhold "commit status=$st_state，不合并" "n=$cc_n pending=$cc_pending last=$cc_last"; fi
             if [ "$total" = "0" ] && [ "$i" -gt 3 ]; then
-              echo "::error::连续多轮读不到任何 check，判失败（不当作通过）"; exit 1
+              withhold "连续 $i 轮读不到任何 check（不当作通过）" "n=$cc_n pending=$cc_pending last=$cc_last"
             fi
+            # 全部 check 已结束、门仍未过 -> 不会再出现新记录，立刻扣住（别空等 20 分钟）
+            if [ "$pending" = "0" ] && [ "$total" != "0" ] && [ "$gate" = "0" ]; then withhold "check 已全部结束，但 $cc_name 不是 success" "n=$cc_n pending=$cc_pending last=$cc_last"; fi
             ready=1
             [ "$pending" = "0" ] || ready=0
             [ "$total" != "0" ] || ready=0
             [ "$st_state" = "pending" ] && ready=0
+            [ "$gate" = "1" ] || ready=0   # cheap-checks 未 success（含尚未出现）一律不合并
             if [ "$ready" = "1" ]; then
               if [ "$mergeable" = "true" ] || [ "$mergeable" = "MERGEABLE" ]; then
                 echo "全部 check 通过，合并"
@@ -99,4 +133,5 @@ jobs:
             fi
             sleep 20
           done
-          echo "::error::等待超时，未合并"; exit 1
+          if [ "${gate:-0}" = "1" ]; then echo "::error::等待超时（cheap-checks 已 success，其它 check 20 分钟内未完成）"; exit 1; fi
+          withhold "等待超时（cheap-checks 未达到 success）" "n=${cc_n:-?} pending=${cc_pending:-?} last=${cc_last:-?}"
