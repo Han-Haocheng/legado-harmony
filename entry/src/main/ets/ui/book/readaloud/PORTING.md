@@ -30,6 +30,15 @@
 - [ ] 朗读引擎与音色：不可用（无引擎注册表）
 - [ ] 多角色识别：不可用（只有 multiRoleCast 布尔）
 
+## 多角色识别（cast/MultiRoleRecognitionScreen.ets）
+
+上游 `cast/MultiRoleRecognitionScreen.kt`（157 行）。四个符号（开始/结束/池开始/池结束）编辑 + 保存 + 恢复默认 + 预览，
+校验与存储全在 `feature/reader/core/cast/CastSyntaxStore.ets`（cast_prefs 4 键：castMarkStart / castMarkEnd / castPoolStart / castPoolEnd）。
+
+- [x] 1-6 见 `MultiRoleRecognitionScreen.ets` 文件头清单
+- 入口：设置 → 朗读（`ConfigRoutes.ALOUD` → `MultiRoleRuleScreen`）里的「多角色识别」项 → `ROUTE_CAST_RECOGNITION`
+- 断言：改符号 → cast_prefs 对应键变化；非法输入（空/超 4 字符/重复）→ 键值不变
+
 ## 音频缓存（cache/TtsCacheScreen.ets）
 
 - [x] 缓存保留时长（audioCacheCleanTime，真实读写）

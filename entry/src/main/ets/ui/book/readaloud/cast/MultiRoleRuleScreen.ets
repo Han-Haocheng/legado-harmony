@@ -18,13 +18,12 @@
  *   [ ] 7. 胶囊外观（CapsuleStyle）：不可用 —— CastCapsuleStyle 存储在端上不存在
  *          （全仓 grep 'CastCapsuleStyle' = 0），没有可编辑的样式数据
  *   [ ] 8. 朗读引擎与音色：不可用 —— 引擎注册表未移植，引擎列表无数据源；音色本身在「角色声音池」里
- *   [ ] 9. 多角色识别：不可用 —— 只存在 ReadAloudSettings.multiRoleCast 一个布尔，
- *          上游的四个标记符号设置键未移植
+ *   [x] 9. 多角色识别（multi_role_recognition）→ ROUTE_CAST_RECOGNITION（CastSyntaxStore：cast_prefs 4 键）
  *
  * 宿主：ConfigRoutes.ALOUD（设置 → 朗读设置）；与上游入口一致。
  */
 import { MainNavigator } from '../../../main/MainNavigator';
-import { CastPageParam, ROUTE_CAST_EFFECTS, ROUTE_CAST_REGEX, ROUTE_CAST_VOICES, ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
+import { CastPageParam, ROUTE_CAST_EFFECTS, ROUTE_CAST_RECOGNITION, ROUTE_CAST_REGEX, ROUTE_CAST_VOICES, ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
 import {
   ClickableSettingItem,
   SettingsGroup,
@@ -73,16 +72,22 @@ export struct MultiRoleRuleScreen {
         })
       }
 
-      SettingsGroup({ title: '数据面未建（上游 3 项）' }) {
+      SettingsGroup({ title: '角色识别' }) {
+        ClickableSettingItem({
+          title: '多角色识别',
+          description: 'aloud.multi_role_recognition：设置角色标记符号（开始/结束/池开始/池结束）与预览',
+          onClickAction: () => {
+            MainNavigator.navigateToRoute(ROUTE_CAST_RECOGNITION, new CastPageParam());
+          }
+        })
+      }
+
+      SettingsGroup({ title: '数据面未建（上游 2 项）' }) {
         SettingsHintText({
           text: '胶囊外观（aloud.capsule_style_title）：数据面未建 —— CastCapsuleStyle 存储在端上不存在（全仓 0 引用）。'
         })
         SettingsHintText({
           text: '朗读引擎与音色（aloud.read_aloud_engines_and_voices）：数据面未建 —— 引擎注册表未移植，引擎列表无数据源。'
-        })
-        SettingsHintText({
-          text: '多角色识别（aloud.multi_role_recognition）：数据面未建 —— 只有 ReadAloudSettings.multiRoleCast 一个布尔，'
-            + '上游四个角色标记符号的设置键未移植。'
         })
       }
 

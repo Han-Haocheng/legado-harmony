@@ -75,6 +75,9 @@ export const ROUTE_CAST_ROLES: string = 'book/readaloud/cast/roles';
 export const ROUTE_CAST_VOICES: string = 'book/readaloud/cast/voices';
 /** 朗读-正则角色规则 */
 export const ROUTE_CAST_REGEX: string = 'book/readaloud/cast/regex';
+
+/** 多角色识别（上游 MultiRoleRecognitionScreen.kt：本端新建的路由，上游是 cast 子页） */
+export const ROUTE_CAST_RECOGNITION: string = 'book/readaloud/cast/recognition';
 /** 朗读-变声器与 BGM */
 export const ROUTE_CAST_EFFECTS: string = 'book/readaloud/cast/effects';
 /** 上游 book/readaloud/cache/TtsCacheScreen.kt：朗读音频缓存与日志（本端缓存面未就绪，页内如实标注） */

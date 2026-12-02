@@ -45,6 +45,7 @@ import {
   WebViewParam,
   ReplaceEditParam,
   ROUTE_CAST_REGEX,
+  ROUTE_CAST_RECOGNITION,
   ROUTE_CAST_ROLES,
   ROUTE_CAST_VOICES,
   ROUTE_CLOUD_TTS,
@@ -108,6 +109,7 @@ import { DictRuleScreen } from '../dict/rule/DictRuleScreen';
 import { HighlightTagRuleScreen } from '../highlightTagRule/HighlightTagRuleScreen';
 import { VideoPlayerScreen } from '../book/video/VideoPlayerScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
+import { MultiRoleRecognitionScreen } from '../book/readaloud/cast/MultiRoleRecognitionScreen';
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
@@ -492,6 +494,13 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_CAST_RECOGNITION) {
+        // 上游 ui/book/readaloud/cast/MultiRoleRecognitionScreen.kt（157 行）
+        MultiRoleRecognitionScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_CAST_EFFECTS) {
         CastEffectBgmScreen({
           bookUrl: this.castPageParam().bookUrl,
@@ -864,6 +873,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_WEB_VIEW) {
     return '内置浏览器';
+  }
+  if (route === ROUTE_CAST_RECOGNITION) {
+    return '多角色识别';
   }
   if (route === ROUTE_CAST_EFFECTS) {
     return '变声与背景音乐';
