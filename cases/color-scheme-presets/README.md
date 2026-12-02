@@ -2,7 +2,7 @@
 
 被测物：`entry/src/main/ets/ui/theme/ColorSchemeData.ets`（生成物，勿手改）
 生成器：`scripts/gen-color-scheme.mjs`
-golden：`cases/color-scheme-presets/upstream.json`（同生成器从上游抽出）
+golden：`cases/color-scheme-presets/golden.json`（同生成器从上游抽出）
 
 ## 规模
 12 套预设 × 47 个 ColorScheme 构造参数 × 2（light/dark）= **1128 值**。

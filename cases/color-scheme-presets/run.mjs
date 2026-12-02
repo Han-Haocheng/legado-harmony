@@ -3,7 +3,7 @@
  * cases/color-scheme-presets/run.mjs —— 主题预设数据面 1:1 校验（1128 值）。
  *
  * 被测物：entry/src/main/ets/ui/theme/ColorSchemeData.ets（由 scripts/gen-color-scheme.mjs 生成）
- * golden：cases/color-scheme-presets/upstream.json（同一生成器从上游 12 个 .kt 抽出，1128 项）
+ * golden：cases/color-scheme-presets/golden.json（同一生成器从上游 12 个 .kt 抽出，1128 项）
  *
  * 用法（仓库根）：
  *   node cases/color-scheme-presets/run.mjs [--stage all|g1|g2|g3] [--json] [--update]
@@ -13,7 +13,7 @@
  *   g2 data-file  解析 ColorSchemeData.ets，要求 12 套 × 47 角色 × 2 = 1128，名字/角色顺序与 golden 一致
  *   g3 fidelity   goldenvs data-file 的 1128 项逐值相等（判据 totalItems=1128 且 missing=0）
  *
- * --update 用现场重抽结果覆写 cases/color-scheme-presets/upstream.json。
+ * --update 用现场重抽结果覆写 cases/color-scheme-presets/golden.json。
  * 退出码：0 = 全 PASS（上游缺失时 SKIP，exit 0）；1 = 有 FAIL；2 = 用法错误。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -25,7 +25,7 @@ const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const CASE = join(REPO, 'cases', 'color-scheme-presets');
 const OUT = join(REPO, 'out', 'color-scheme-presets');
 const DATA_FILE = join(REPO, 'entry/src/main/ets/ui/theme/ColorSchemeData.ets');
-const GOLDEN = join(CASE, 'upstream.json');
+const GOLDEN = join(CASE, 'golden.json');
 const UPSTREAM = process.env.LEGADO_UPSTREAM || '/mnt/d/Project/legado-with-MD3';
 const GATES = ['g1', 'g2', 'g3'];
 const EXPECT_ITEMS = 1128;

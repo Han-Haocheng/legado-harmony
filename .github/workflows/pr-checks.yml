@@ -129,13 +129,19 @@ jobs:
             for req in case.json golden.json; do
               [ -f "$d$req" ] || { echo "::error file=$d::缺少 $req"; fail=$((fail+1)); }
             done
-            if [ ! -d "$d/harness" ] && [ ! -d "$d/src" ]; then
-              echo "::error file=$d::既无 harness/ 也无 src/"; fail=$((fail+1))
-            fi
-            if [ -d "$d/src" ] && [ ! -f "$d/prepare.mjs" ]; then
-              echo "::error file=$d::有 src/ 但缺 prepare.mjs"; fail=$((fail+1))
-            fi
             mode=$(jq -r '.mode // ""' "$d/case.json" 2>/dev/null)
+            # runner 模式（2026-12-02 起）：case 自跑 `node run.mjs`，不需要 harness/ 或 src/；
+            # 但它必须有 run.mjs，且 golden.json 仍是硬要求（runner 也要有可比对的期望值）。
+            if [ "$mode" = "runner" ]; then
+              [ -f "$d/run.mjs" ] || { echo "::error file=$d::runner 模式缺 run.mjs"; fail=$((fail+1)); }
+            else
+              if [ ! -d "$d/harness" ] && [ ! -d "$d/src" ]; then
+                echo "::error file=$d::既无 harness/ 也无 src/"; fail=$((fail+1))
+              fi
+              if [ -d "$d/src" ] && [ ! -f "$d/prepare.mjs" ]; then
+                echo "::error file=$d::有 src/ 但缺 prepare.mjs"; fail=$((fail+1))
+              fi
+            fi
             if [ "$mode" = "runner" ]; then
               jq -e --arg id "$name" '.id == $id' "$d/case.json" >/dev/null 2>&1 \
                 || { echo "::error file=$d/case.json::id 与目录名不一致"; fail=$((fail+1)); }
