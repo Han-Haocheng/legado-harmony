@@ -227,6 +227,17 @@
 
 ---
 
+## UI 令牌化就近取档（C 类：像素级差异，2026-12-02）
+
+背景：`node scripts/check-ui-tokens.mjs` 清零批次把 8 个文件的字号/圆角/间距字面量换成 `HosFontPx` / `HosRadius` / `HosSpacing`。令牌档位是离散的，**部分字面量没有精确档**，按 2026-12-02 裁定（不要求像素级一致）就近取档，不新增令牌，逐条登记。复审 2027-06-01（届时若补档位，按新档位回填）。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 字号就近取档 25 处：`44→HosFontPx.display(38)`、`28→title1(30)`、`17→body1(16)`、`15→subtitle2(14)`、`13→body3(12)`、`11→caption(10)` | 平台替身（C 类，像素级差异） | 涉及 `ui/about/CrashReportScreen.ets`、`ui/book/cache/manage/CacheMaintenanceScreen.ets`、`ui/book/info/edit/BookInfoEditScreen.ets`、`ui/book/searchContent/SearchContentScreen.ets`、`ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets`、`ui/main/bookshelf/BookshelfScreen.ets`、`ui/main/explore/ExploreShowScreen.ets`。`HosFontPx` 现有档位 10/12/14/16/18/20/24/30/38，没有 11/13/15/17/28/44。**差异可见范围**：最大偏差 6vp（崩溃页 44→38 的标题字形），其余 ≤2vp；行高由系统按字号推导，可能连带 1–2vp 的行距变化 |
+| 圆角就近取档 4 处：`19→HosRadius.button(20)`、`21→button(20)`、`10→icon(8)` | 平台替身（C 类，像素级差异） | `ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets:491`（19）、`ui/book/info/edit/BookInfoEditScreen.ets:458/470`（21）、同预览屏 `:276`（10）。`HosRadius` 只映射系统 7 档（8/12/14/20/24…），无 10/19/21。**差异可见范围**：胶囊/按钮圆角 1–2vp 变化 |
+| 间距就近取档 8 处：`1→HosSpacing.xs(4)`×2、`2→xs(4)`×4、`6→xs(4)`×1、`10→sm(8)`×1；另 `Row({ space: 0 })` 改为省略 `space` 参数 | 平台替身（C 类，像素级差异） | 集中在 `ui/main/bookshelf/BookshelfScreen.ets`（标题栈 space 1/2、网格 space 6/10）与 `ui/book/cache/manage/BookCacheManageScreen.ets`（space 2）。`HosSpacing` 最小档 4vp，没有 0/1/2/6/10。**差异可见范围**：紧凑标题栈的行间距 +2~3vp、网格间距 −2vp；零间距那处**无视觉变化**（省略参数等价于 0）。**失效范围**：若后续把这几个位置改成绝对定位/固定行高，取整后的间距会与外层不一致 |
+| `ui/main/explore/ExploreShowScreen.ets` 6 色封面占位调色板进 §4 白名单（`HosTokens` 无对应语义），同屏 `#FFFFFF` 改 `HosColors.onEmphasize` | 平台替身（C 类，视觉差异为 0） | 白名单条目已写进 `scripts/ui-tokens-baseline.json`（pattern `main/explore/ExploreShowScreen.ets`，理由与 `reviewBy 2027-06-01` 同表）。调色板与书架、详情页共用同一组 6 色，属「封面缺省占位色卡」数据，终态是随色卡移到数据层后删除白名单 |
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

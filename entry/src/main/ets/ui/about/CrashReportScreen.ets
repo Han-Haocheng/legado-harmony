@@ -30,6 +30,7 @@
  */
 import { pasteboard } from '@kit.BasicServicesKit';
 import { SettingsPage, SettingsTheme } from '../config/components/SettingItems';
+import { HosFontPx, HosRadius, HosSpacing } from '../theme/HosTokens';
 
 @Component
 export struct CrashReportScreen {
@@ -67,55 +68,55 @@ export struct CrashReportScreen {
       SettingsPage({ title: '崩溃日志', onBack: () => { this.onClose(); } }) {
         Column() {
           Text('💥')
-            .fontSize(44)
+            .fontSize(HosFontPx.display)
             .width('100%')
             .textAlign(TextAlign.Center)
             .margin({ top: 8, bottom: 8 })
           Text('应用遇到了问题')
-            .fontSize(18)
+            .fontSize(HosFontPx.title4)
             .fontWeight(FontWeight.Medium)
             .fontColor(SettingsTheme.text())
             .width('100%')
             .textAlign(TextAlign.Start)
           Text('把下面的信息复制给开发者，能帮助定位问题。')
-            .fontSize(13)
+            .fontSize(HosFontPx.body3)
             .fontColor(SettingsTheme.subText())
             .width('100%')
             .margin({ top: 4, bottom: 10 })
 
           Scroll() {
             Text(this.errorText.trim().length === 0 ? '没有崩溃信息' : this.errorText)
-              .fontSize(12)
+              .fontSize(HosFontPx.body3)
               .fontColor(SettingsTheme.text())
               .fontFamily('monospace')
               .width('100%')
-              .padding(10)
+              .padding(HosSpacing.sm)
           }
           .scrollBar(BarState.Auto)
           .width('100%')
           .height(420)
           .backgroundColor(SettingsTheme.surfaceLow())
-          .borderRadius(12)
+          .borderRadius(HosRadius.grid)
 
           Row() {
             Text('重启应用')
-              .fontSize(15)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.text())
               .constraintSize({ minHeight: 40 })
               .padding({ left: 18, right: 18 })
               .textAlign(TextAlign.Center)
-              .borderRadius(20)
+              .borderRadius(HosRadius.button)
               .border({ width: 1, color: SettingsTheme.outline() })
               .onClick(() => {
                 this.restart();
               })
             Text('复制文本')
-              .fontSize(15)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.accent())
               .constraintSize({ minHeight: 40 })
               .padding({ left: 18, right: 18 })
               .textAlign(TextAlign.Center)
-              .borderRadius(20)
+              .borderRadius(HosRadius.button)
               .border({ width: 1, color: this.errorText.trim().length === 0
                 ? SettingsTheme.outline() : SettingsTheme.accent() })
               .opacity(this.errorText.trim().length === 0 ? 0.45 : 1)

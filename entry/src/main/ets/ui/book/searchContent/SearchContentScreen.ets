@@ -44,6 +44,7 @@ import { SearchContentHistory } from '../../../data/entities/SearchContentHistor
 import { BookSearchService, SearchHit } from '../../../service/BookSearchService';
 import { SettingsHintText, SettingsPage, SettingsTheme } from '../../config/components/SettingItems';
 import { Logger } from '../../../utils/AppLog';
+import { HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 @Component
 export struct SearchContentScreen {
@@ -233,7 +234,7 @@ export struct SearchContentScreen {
         .fontColor(SettingsTheme.accent())
       Span(this.afterHit(hit))
     }
-    .fontSize(14)
+    .fontSize(HosFontPx.subtitle2)
     .fontColor(SettingsTheme.text())
     .width('100%')
   }
@@ -270,14 +271,14 @@ export struct SearchContentScreen {
     Column() {
       Row() {
         Text('搜索历史')
-          .fontSize(13)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
           .layoutWeight(1)
         Text(this.onlyThisBook ? '仅本书' : '全部书')
-          .fontSize(12)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
           .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-          .borderRadius(12)
+          .borderRadius(HosRadius.grid)
           .border({ width: 1, color: SettingsTheme.accent() })
           .onClick(() => {
             this.toggleHistoryScope();
@@ -292,13 +293,13 @@ export struct SearchContentScreen {
         ForEach(this.history, (item: SearchContentHistory) => {
           Row() {
             Text(item.query)
-              .fontSize(14)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.text())
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
             Text('✕')
-              .fontSize(14)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.subText())
               .width(36)
               .textAlign(TextAlign.Center)
@@ -315,9 +316,9 @@ export struct SearchContentScreen {
         }, (item: SearchContentHistory) => item.id.toString())
         Row() {
           Text('清除搜索历史')
-            .fontSize(13)
+            .fontSize(HosFontPx.body3)
             .fontColor(SettingsTheme.danger())
-            .padding(10)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.clearHistory();
             })
@@ -337,7 +338,7 @@ export struct SearchContentScreen {
           Column() {
             Row() {
               Text(this.chapterTitle(hit.chapterIndex))
-                .fontSize(12)
+                .fontSize(HosFontPx.body3)
                 .fontColor(hit.chapterIndex === this.durChapterIndex
                   ? SettingsTheme.accent() : SettingsTheme.subText())
                 .maxLines(1)
@@ -345,7 +346,7 @@ export struct SearchContentScreen {
                 .layoutWeight(1)
               if (hit.chapterIndex === this.durChapterIndex) {
                 Text('当前章')
-                  .fontSize(11)
+                  .fontSize(HosFontPx.caption)
                   .fontColor(SettingsTheme.accent())
               }
             }
@@ -382,9 +383,9 @@ export struct SearchContentScreen {
             TextInput({ text: this.query, placeholder: '搜索正文…' })
               .layoutWeight(1)
               .height(40)
-              .fontSize(14)
+              .fontSize(HosFontPx.subtitle2)
               .backgroundColor(SettingsTheme.surfaceLow())
-              .borderRadius(20)
+              .borderRadius(HosRadius.button)
               .padding({ left: 14, right: 14 })
               .onChange((value: string) => {
                 this.query = value;
@@ -393,7 +394,7 @@ export struct SearchContentScreen {
                 this.submit();
               })
             Text('搜索')
-              .fontSize(14)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.accent())
               .padding({ left: 12, right: 4 })
               .onClick(() => {
@@ -406,11 +407,11 @@ export struct SearchContentScreen {
           if (this.searching) {
             Row() {
               Text('正在搜索…')
-                .fontSize(12)
+                .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.subText())
                 .layoutWeight(1)
               Text('停止')
-                .fontSize(12)
+                .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.danger())
                 .onClick(() => {
                   this.stop();
@@ -429,12 +430,12 @@ export struct SearchContentScreen {
           } else {
             Row() {
               Text('替换开关 / 正则开关不可用（service 固定口径）')
-                .fontSize(11)
+                .fontSize(HosFontPx.caption)
                 .fontColor(SettingsTheme.subText())
                 .layoutWeight(1)
               if (this.results.length > 0) {
                 Text('跳到当前章')
-                  .fontSize(12)
+                  .fontSize(HosFontPx.body3)
                   .fontColor(SettingsTheme.accent())
                   .onClick(() => {
                     this.locateCurrentChapter();

@@ -113,9 +113,14 @@
 - 理由必须是「为什么系统令牌不行」的具体理由，不接受「先这样」。复核日期到期未续期，按违规处理。
 - 迁移顺序：先把该文件降到 0 → 再删白名单条目 → 再 `--write-baseline`（直接删会因「现有基线 > 0」被脚本拒绝写松，这是故意的）。
 
-## 5 门禁接入：独立脚本，不进合并门禁
+## 5 门禁接入：独立脚本，进 PR 检查（2026-12-02 修订）
 
-**判断：做成独立脚本 `scripts/check-ui-tokens.mjs`，不注册进 `precommit` / `release` gate。**
+**判断：做成独立脚本 `scripts/check-ui-tokens.mjs`，注册进 `.github/workflows/pr-checks.yml` 的 `cheap-checks` job；
+仍不注册进 `precommit` / `release` gate。**
+
+2026-12-02 变更：此前只做独立脚本、不进 CI，实测结果是**没人跑**——基线从 0 涨到 29 处超基线，
+新写的屏持续制造字面量。用户裁定「清到绿后立刻进 CI」。进 CI 的理由是「不跑等于没有」，
+不进 commit/release gate 的理由不变（债务棘轮不是 fail-closed 强契约）。
 
 理由：
 

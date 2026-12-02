@@ -147,6 +147,14 @@ jobs:
           echo "case 目录：$n 个，问题 $fail 处"
           [ "$fail" -eq 0 ]
 
+      # UI 令牌门禁：债务棘轮（只降不升）。基线 `scripts/ui-tokens-baseline.json` 记录每个文件允许的残留数，
+      # 超过即红。它不是「必须为 0」，是「不许比昨天多」。
+      # 2026-12-02 用户令：清到绿后立刻进 CI——门禁不进 CI 就等于没有，新屏会持续制造字面量债。
+      - name: UI 令牌门禁（基线棘轮 · 只降不升）
+        run: |
+          set -uo pipefail
+          node scripts/check-ui-tokens.mjs
+
       - name: PR 正文硬要求（关联 issue + 未验证项）
         if: github.event_name == 'pull_request'
         env:

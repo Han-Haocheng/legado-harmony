@@ -41,8 +41,10 @@ import { AppModule } from '../../../../../di/AppModule';
 import { Book } from '../../../../../data/entities/Book';
 import { TxtTocRule } from '../../../../../data/entities/TxtTocRule';
 import { compileRuleRegex } from '../../../../../utils/JavaRegexCompat';
+import { HosColors } from '../../../../../ui/theme/HosTokens';
 import { SettingsHintText, SettingsPage, SettingsTheme } from '../../../../config/components/SettingItems';
 import { Logger } from '../../../../../utils/AppLog';
+import { HosFontPx, HosRadius, HosSpacing } from '../../../../theme/HosTokens';
 
 const MAX_READ_BYTES: number = 32 * 1024 * 1024;
 const MAX_TITLES: number = 500;
@@ -263,23 +265,23 @@ export struct TxtTocRulePreviewScreen {
     Column() {
       Row() {
         Text(item.rule.name)
-          .fontSize(14)
+          .fontSize(HosFontPx.subtitle2)
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
         Text(item.chapterCount.toString() + ' 章')
-          .fontSize(11)
+          .fontSize(HosFontPx.caption)
           .fontColor(SettingsTheme.accent())
           .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-          .borderRadius(10)
+          .borderRadius(HosRadius.icon)
           .backgroundColor(SettingsTheme.surfaceLow())
       }
       .width('100%')
       if (item.rule.example !== null && item.rule.example.length > 0) {
         Text(item.rule.example)
-          .fontSize(11)
+          .fontSize(HosFontPx.caption)
           .fontColor(SettingsTheme.subText())
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -287,7 +289,7 @@ export struct TxtTocRulePreviewScreen {
           .margin({ top: 4 })
       }
       Text(item.rule.chapterRule)
-        .fontSize(10)
+        .fontSize(HosFontPx.caption)
         .fontColor(SettingsTheme.subText())
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -296,8 +298,8 @@ export struct TxtTocRulePreviewScreen {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding(10)
-    .borderRadius(12)
+    .padding(HosSpacing.sm)
+    .borderRadius(HosRadius.grid)
     .backgroundColor(SettingsTheme.container())
     .border({
       width: item.rule.chapterRule === this.selectedRule ? 1.5 : 0.5,
@@ -314,14 +316,14 @@ export struct TxtTocRulePreviewScreen {
     Column() {
       Row() {
         Text(this.sheetItem() === null ? '' : (this.sheetItem() as RulePreviewItem).rule.name)
-          .fontSize(16)
+          .fontSize(HosFontPx.body1)
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)
         Text('编辑')
-          .fontSize(13)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
-          .padding(8)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             const item: RulePreviewItem | null = this.sheetItem();
             if (item !== null) {
@@ -330,9 +332,9 @@ export struct TxtTocRulePreviewScreen {
             }
           })
         Text('应用')
-          .fontSize(13)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
-          .padding(8)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             const item: RulePreviewItem | null = this.sheetItem();
             if (item !== null) {
@@ -351,12 +353,12 @@ export struct TxtTocRulePreviewScreen {
             ListItem() {
               Row() {
                 Text((index + 1).toString())
-                  .fontSize(11)
+                  .fontSize(HosFontPx.caption)
                   .fontColor(SettingsTheme.subText())
                   .width(40)
                   .textAlign(TextAlign.End)
                 Text(title)
-                  .fontSize(13)
+                  .fontSize(HosFontPx.body3)
                   .fontColor(SettingsTheme.text())
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -377,7 +379,7 @@ export struct TxtTocRulePreviewScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(12)
+    .padding(HosSpacing.md)
   }
 
   @Builder
@@ -385,7 +387,7 @@ export struct TxtTocRulePreviewScreen {
     Column() {
       Column() {
         Text('编辑目录规则')
-          .fontSize(17)
+          .fontSize(HosFontPx.body1)
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .width('100%')
@@ -419,16 +421,16 @@ export struct TxtTocRulePreviewScreen {
           })
         Row() {
           Text('取消')
-            .fontSize(14)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.subText())
-            .padding(10)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.editVisible = false;
             })
           Text('保存')
-            .fontSize(14)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(10)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.saveEdit();
             })
@@ -438,14 +440,14 @@ export struct TxtTocRulePreviewScreen {
         .margin({ top: 6 })
       }
       .width('90%')
-      .padding(16)
-      .borderRadius(16)
+      .padding(HosSpacing.lg)
+      .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#66000000')
+    .backgroundColor(HosColors.maskLight)
   }
 
   build() {
@@ -455,9 +457,9 @@ export struct TxtTocRulePreviewScreen {
           Column() {
             Row() {
               Text(this.showSearch ? '收起搜索' : '搜索')
-                .fontSize(13)
+                .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(8)
+                .padding(HosSpacing.sm)
                 .onClick(() => {
                   this.showSearch = !this.showSearch;
                   if (!this.showSearch) {
@@ -465,16 +467,16 @@ export struct TxtTocRulePreviewScreen {
                   }
                 })
               Text(this.gridLayout ? '列表布局' : '网格布局')
-                .fontSize(13)
+                .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(8)
+                .padding(HosSpacing.sm)
                 .onClick(() => {
                   this.gridLayout = !this.gridLayout;
                 })
               Text('管理')
-                .fontSize(13)
+                .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(8)
+                .padding(HosSpacing.sm)
                 .onClick(() => {
                   this.onOpenManage();
                 })
@@ -485,10 +487,10 @@ export struct TxtTocRulePreviewScreen {
             if (this.showSearch) {
               TextInput({ text: this.searchQuery, placeholder: '搜索规则名称 / 正则' })
                 .height(38)
-                .fontSize(14)
+                .fontSize(HosFontPx.subtitle2)
                 .margin({ left: 16, right: 16, bottom: 6 })
                 .backgroundColor(SettingsTheme.surfaceLow())
-                .borderRadius(19)
+                .borderRadius(HosRadius.button)
                 .padding({ left: 14, right: 14 })
                 .onChange((value: string) => {
                   this.searchQuery = value;

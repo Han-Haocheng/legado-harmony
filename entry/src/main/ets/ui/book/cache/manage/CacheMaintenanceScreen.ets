@@ -42,6 +42,7 @@ import {
 } from '../../../../domain/model/CacheMaintenanceIssue';
 import { SettingsHintText, SettingsPage, SettingsTheme } from '../../../config/components/SettingItems';
 import { Logger } from '../../../../utils/AppLog';
+import { HosFontPx, HosSpacing } from '../../../theme/HosTokens';
 
 const TAB_ORPHAN: number = 0;
 const TAB_WORD_COUNT: number = 1;
@@ -278,19 +279,19 @@ export struct CacheMaintenanceScreen {
         Text(this.busyKind === BUSY_SCAN
           ? '正在扫描 ' + this.scannedBooks.toString() + '/' + this.totalBooks.toString()
           : (this.busyKind === BUSY_DELETE ? '正在删除…' : '正在重算…'))
-          .fontSize(14)
+          .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)
         Text('取消')
-          .fontSize(14)
+          .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.danger())
-          .padding(8)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             this.cancel();
           })
       } else {
         Text('立即扫描')
-          .fontSize(14)
+          .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
           .layoutWeight(1)
           .padding({ top: 8, bottom: 8 })
@@ -303,9 +304,9 @@ export struct CacheMaintenanceScreen {
           })
         if (this.tab === TAB_ORPHAN && this.orphanGroups.length > 0) {
           Text(this.selectedOrphanUrls.length === this.orphanGroups.length ? '取消全选' : '全选')
-            .fontSize(14)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(8)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               if (this.selectedOrphanUrls.length === this.orphanGroups.length) {
                 this.selectedOrphanUrls = [];
@@ -320,9 +321,9 @@ export struct CacheMaintenanceScreen {
         }
         if (this.tab === TAB_WORD_COUNT && this.recountTargets.length > 0) {
           Text(this.selectedRecountUrls.length === this.recountTargets.length ? '取消全选' : '全选')
-            .fontSize(14)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(8)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               if (this.selectedRecountUrls.length === this.recountTargets.length) {
                 this.selectedRecountUrls = [];
@@ -337,9 +338,9 @@ export struct CacheMaintenanceScreen {
         }
         if (this.tab === TAB_ORPHAN && this.selectedOrphanUrls.length > 0) {
           Text('删除')
-            .fontSize(14)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.danger())
-            .padding(8)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.getUIContext().showAlertDialog({
                 title: '删除孤儿章节缓存',
@@ -363,9 +364,9 @@ export struct CacheMaintenanceScreen {
         }
         if (this.tab === TAB_WORD_COUNT && this.selectedRecountUrls.length > 0) {
           Text('重算')
-            .fontSize(14)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(8)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.recountSelected();
             })
@@ -407,19 +408,19 @@ export struct CacheMaintenanceScreen {
       ForEach(this.orphanGroups, (group: OrphanedChapterGroup) => {
         Row() {
           Text(this.selectedOrphanUrls.indexOf(group.bookUrl) >= 0 ? '☑' : '☐')
-            .fontSize(18)
+            .fontSize(HosFontPx.title4)
             .fontColor(SettingsTheme.accent())
             .width(36)
             .textAlign(TextAlign.Center)
           Column() {
             Text(group.bookName)
-              .fontSize(15)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.text())
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(group.entryNames.length.toString() + ' 条 · ' + this.formatBytes(group.bytes)
               + (group.containsImages ? ' · 含图片' : ''))
-              .fontSize(12)
+              .fontSize(HosFontPx.body3)
               .fontColor(SettingsTheme.subText())
               .margin({ top: 2 })
           }
@@ -452,13 +453,13 @@ export struct CacheMaintenanceScreen {
       ForEach(this.recountTargets, (target: WordCountRecountTarget) => {
         Row() {
           Text(this.selectedRecountUrls.indexOf(target.bookUrl) >= 0 ? '☑' : '☐')
-            .fontSize(18)
+            .fontSize(HosFontPx.title4)
             .fontColor(SettingsTheme.accent())
             .width(36)
             .textAlign(TextAlign.Center)
           Column() {
             Text(target.bookName)
-              .fontSize(15)
+              .fontSize(HosFontPx.subtitle2)
               .fontColor(SettingsTheme.text())
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -466,7 +467,7 @@ export struct CacheMaintenanceScreen {
               ? ('可重算 ' + target.recountableChapters.toString() + ' 章')
               : ('需重算 ' + target.recountableChapters.toString() + ' 章，其中 '
                 + target.unsolvedChapters.toString() + ' 章字数不可解（整书字数不更新）'))
-              .fontSize(12)
+              .fontSize(HosFontPx.body3)
               .fontColor(target.unsolvedChapters === 0
                 ? SettingsTheme.subText() : SettingsTheme.danger())
               .margin({ top: 2 })

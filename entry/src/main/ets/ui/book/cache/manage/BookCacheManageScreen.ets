@@ -6,7 +6,7 @@ import { ClearBookCacheUseCase } from '../../../../domain/usecase/ClearBookCache
 import { AppModule } from '../../../../di/AppModule';
 import { isAudio, isLocal } from '../../../../help/book/BookExtensions';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 
 /** 列表行：对应上游 ui/book/cache/manage/BookCacheManageViewModel.kt 的 BookCacheBookItem（只保留本端能算的字段） */
 class CacheBookRow {
@@ -296,7 +296,7 @@ export struct BookCacheManageScreen {
         .textAlign(TextAlign.Start)
     }
     .width('100%')
-    .padding(12)
+    .padding(HosSpacing.md)
     .backgroundColor(HosColors.surfaceContainerLow)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, bottom: 8 })
@@ -306,7 +306,7 @@ export struct BookCacheManageScreen {
   bookCard(row: CacheBookRow) {
     Column({ space: HosSpacing.xs }) {
       Row() {
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text(row.name)
             .fontSize(HosType.subtitle1)
             .fontColor(HosColors.textPrimary)
@@ -391,7 +391,7 @@ export struct BookCacheManageScreen {
       }
     }
     .width('100%')
-    .padding(12)
+    .padding(HosSpacing.md)
     .backgroundColor(HosColors.surface)
     .borderRadius(HosRadius.card)
   }
@@ -446,7 +446,7 @@ export struct BookCacheManageScreen {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          List({ space: 8 }) {
+          List({ space: HosSpacing.sm }) {
             ForEach(this.books, (row: CacheBookRow) => {
               ListItem() {
                 this.bookCard(row)

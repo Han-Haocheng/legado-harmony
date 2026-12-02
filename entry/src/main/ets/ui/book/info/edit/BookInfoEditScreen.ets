@@ -47,6 +47,7 @@ import { AppModule } from '../../../../di/AppModule';
 import { Book, ReadConfig } from '../../../../data/entities/Book';
 import { BookType } from '../../../../constant/BookType';
 import { BookHelp } from '../../../../help/book/BookHelp';
+import { HosColors } from '../../../../ui/theme/HosTokens';
 import {
   DropdownSettingItem,
   InputSettingItem,
@@ -56,6 +57,7 @@ import {
   SwitchSettingItem
 } from '../../../config/components/SettingItems';
 import { Logger } from '../../../../utils/AppLog';
+import { HosFontPx, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 
 const TYPE_TEXT: number = 0;
 const TYPE_AUDIO: number = 1;
@@ -302,43 +304,43 @@ export struct BookInfoEditScreen {
                   .width(92)
                   .height(128)
                   .objectFit(ImageFit.Cover)
-                  .borderRadius(8)
+                  .borderRadius(HosRadius.icon)
               } else {
                 Column() {
                   Text('无封面')
-                    .fontSize(12)
+                    .fontSize(HosFontPx.body3)
                     .fontColor(SettingsTheme.subText())
                 }
                 .width(92)
                 .height(128)
                 .justifyContent(FlexAlign.Center)
                 .backgroundColor(SettingsTheme.surfaceLow())
-                .borderRadius(8)
+                .borderRadius(HosRadius.icon)
               }
               Column() {
                 Text('更换封面')
-                  .fontSize(14)
+                  .fontSize(HosFontPx.subtitle2)
                   .fontColor(SettingsTheme.accent())
                   .padding({ top: 6, bottom: 6 })
                   .onClick(() => {
                     this.pickCover();
                   })
                 Text('从本地选择图片')
-                  .fontSize(13)
+                  .fontSize(HosFontPx.body3)
                   .fontColor(SettingsTheme.subText())
                   .padding({ top: 4, bottom: 4 })
                   .onClick(() => {
                     this.pickCover();
                   })
                 Text('恢复书源封面')
-                  .fontSize(13)
+                  .fontSize(HosFontPx.body3)
                   .fontColor(SettingsTheme.subText())
                   .padding({ top: 4, bottom: 4 })
                   .onClick(() => {
                     this.resetCover();
                   })
                 Text('重新获取封面（不可用：封面搜索服务未移植）')
-                  .fontSize(12)
+                  .fontSize(HosFontPx.body3)
                   .fontColor(SettingsTheme.subText())
                   .padding({ top: 4, bottom: 4 })
                   .onClick(() => {
@@ -409,9 +411,9 @@ export struct BookInfoEditScreen {
             })
             Row() {
               Text('按源分类重置')
-                .fontSize(13)
+                .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(8)
+                .padding(HosSpacing.sm)
                 .onClick(() => {
                   this.kindDraft = this.originalKindList.join(',');
                 })
@@ -438,9 +440,9 @@ export struct BookInfoEditScreen {
 
             Row() {
               Text('书籍知识（角色 / 事件 / 知识库）')
-                .fontSize(14)
+                .fontSize(HosFontPx.subtitle2)
                 .fontColor(SettingsTheme.accent())
-                .padding(12)
+                .padding(HosSpacing.md)
                 .onClick(() => {
                   this.onOpenKnowledge(this.bookUrl);
                 })
@@ -450,24 +452,24 @@ export struct BookInfoEditScreen {
 
             Row() {
               Text(this.saving ? '保存中…' : '保存')
-                .fontSize(15)
-                .fontColor('#FFFFFFFF')
+                .fontSize(HosFontPx.subtitle2)
+                .fontColor(HosColors.onEmphasize)
                 .constraintSize({ minHeight: 42 })
                 .padding({ left: 28, right: 28 })
                 .textAlign(TextAlign.Center)
-                .borderRadius(21)
+                .borderRadius(HosRadius.button)
                 .backgroundColor(SettingsTheme.accent())
                 .margin({ left: 16, right: 8, top: 8, bottom: 16 })
                 .onClick(() => {
                   this.save();
                 })
               Text('取消')
-                .fontSize(15)
+                .fontSize(HosFontPx.subtitle2)
                 .fontColor(SettingsTheme.subText())
                 .constraintSize({ minHeight: 42 })
                 .padding({ left: 20, right: 20 })
                 .textAlign(TextAlign.Center)
-                .borderRadius(21)
+                .borderRadius(HosRadius.button)
                 .border({ width: 1, color: SettingsTheme.outline() })
                 .margin({ top: 8, bottom: 16 })
                 .onClick(() => {
