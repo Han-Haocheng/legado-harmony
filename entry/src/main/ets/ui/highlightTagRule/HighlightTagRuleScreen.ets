@@ -150,7 +150,7 @@ export struct HighlightTagRuleScreen {
         .fontSize(HosType.subtitle1)
         .fontColor(HosColors.textPrimary)
         .margin({ top: HosSpacing.md })
-      TextInput({ text: this.editTitle, placeholder: '标题（阅读页标签名）' })
+      TextInput({ text: $$this.editTitle, placeholder: '标题（阅读页标签名）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
@@ -159,7 +159,7 @@ export struct HighlightTagRuleScreen {
         .onChange((value: string) => {
           this.editTitle = value;
         })
-      TextInput({ text: this.editPattern, placeholder: '正则（命中后按该标签着色）' })
+      TextInput({ text: $$this.editPattern, placeholder: '正则（命中后按该标签着色）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)

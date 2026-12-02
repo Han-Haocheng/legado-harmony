@@ -178,7 +178,7 @@ export struct ReplaceEditScreen {
           .padding(HosSpacing.lg)
       } else {
         SettingsGroup({ title: '规则' }) {
-          TextInput({ text: this.name, placeholder: '名称' })
+          TextInput({ text: $$this.name, placeholder: '名称' })
             .height(HosSizes.mediumButton)
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
@@ -188,7 +188,7 @@ export struct ReplaceEditScreen {
             .onChange((value: string) => {
               this.name = value;
             })
-          TextInput({ text: this.pattern, placeholder: '匹配内容（正则时按正则解释）' })
+          TextInput({ text: $$this.pattern, placeholder: '匹配内容（正则时按正则解释）' })
             .height(HosSizes.mediumButton)
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
@@ -198,7 +198,7 @@ export struct ReplaceEditScreen {
             .onChange((value: string) => {
               this.pattern = value;
             })
-          TextInput({ text: this.replacement, placeholder: '替换为（留空 = 删除匹配）' })
+          TextInput({ text: $$this.replacement, placeholder: '替换为（留空 = 删除匹配）' })
             .height(HosSizes.mediumButton)
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
@@ -208,7 +208,7 @@ export struct ReplaceEditScreen {
             .onChange((value: string) => {
               this.replacement = value;
             })
-          TextInput({ text: this.group, placeholder: '分组（可空）' })
+          TextInput({ text: $$this.group, placeholder: '分组（可空）' })
             .height(HosSizes.mediumButton)
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)

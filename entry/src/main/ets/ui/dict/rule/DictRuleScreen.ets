@@ -168,7 +168,7 @@ export struct DictRuleScreen {
         .fontSize(HosType.subtitle1)
         .fontColor(HosColors.textPrimary)
         .margin({ top: HosSpacing.md })
-      TextInput({ text: this.editName, placeholder: '名称' })
+      TextInput({ text: $$this.editName, placeholder: '名称' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
@@ -177,7 +177,7 @@ export struct DictRuleScreen {
         .onChange((value: string) => {
           this.editName = value;
         })
-      TextInput({ text: this.editUrlRule, placeholder: 'URL 规则（含 {{key}} 占位）' })
+      TextInput({ text: $$this.editUrlRule, placeholder: 'URL 规则（含 {{key}} 占位）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
@@ -186,7 +186,7 @@ export struct DictRuleScreen {
         .onChange((value: string) => {
           this.editUrlRule = value;
         })
-      TextInput({ text: this.editShowRule, placeholder: '显示规则（XPath/JSONPath）' })
+      TextInput({ text: $$this.editShowRule, placeholder: '显示规则（XPath/JSONPath）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)

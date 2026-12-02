@@ -154,31 +154,6 @@ export struct MultiRoleRecognitionScreen {
     }
   }
 
-  @Builder
-  symbolField(id: string, title: string, value: string, field: number) {
-    Column() {
-      Text(title)
-        .fontSize(HosType.caption)
-        .fontColor(HosColors.textSecondary)
-        .width('100%')
-      TextInput({ text: value })
-        .id(id)
-        .fontSize(HosType.body2)
-        .fontColor(HosColors.textPrimary)
-        .backgroundColor(HosColors.textFieldBackground)
-        .borderRadius(HosRadius.textField)
-        .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
-        .width('100%')
-        .height(HosSizes.mediumButton)
-        .margin({ top: HosSpacing.xs })
-        .onChange((next: string) => {
-          this.onSymbolChanged(field, next);
-        })
-    }
-    .width('100%')
-    .margin({ bottom: HosSpacing.md })
-  }
-
   build() {
     Column() {
       Row() {
@@ -210,10 +185,83 @@ export struct MultiRoleRecognitionScreen {
             .width('100%')
             .margin({ bottom: HosSpacing.lg })
 
-          this.symbolField('castMarkStart', '开始标记', this.markStart, 0)
-          this.symbolField('castMarkEnd', '结束标记', this.markEnd, 1)
-          this.symbolField('castPoolStart', '池开始', this.poolStart, 2)
-          this.symbolField('castPoolEnd', '池结束', this.poolEnd, 3)
+          // 四个输入一律用 $$ 双向绑定：程序改写 @State（如恢复默认）时输入框显示会跟着变。
+          // 早先用 @Builder(value: string) 传快照，恢复默认只改了状态、输入框仍显示旧值。
+          Column() {
+            Text('开始标记').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
+            TextInput({ text: $$this.markStart })
+              .id('castMarkStart')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.textPrimary)
+              .backgroundColor(HosColors.textFieldBackground)
+              .borderRadius(HosRadius.textField)
+              .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
+              .width('100%')
+              .height(HosSizes.mediumButton)
+              .margin({ top: HosSpacing.xs })
+              .onChange((next: string) => {
+                this.onSymbolChanged(0, next);
+              })
+          }
+          .width('100%')
+          .margin({ bottom: HosSpacing.md })
+
+          Column() {
+            Text('结束标记').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
+            TextInput({ text: $$this.markEnd })
+              .id('castMarkEnd')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.textPrimary)
+              .backgroundColor(HosColors.textFieldBackground)
+              .borderRadius(HosRadius.textField)
+              .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
+              .width('100%')
+              .height(HosSizes.mediumButton)
+              .margin({ top: HosSpacing.xs })
+              .onChange((next: string) => {
+                this.onSymbolChanged(1, next);
+              })
+          }
+          .width('100%')
+          .margin({ bottom: HosSpacing.md })
+
+          Column() {
+            Text('池开始').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
+            TextInput({ text: $$this.poolStart })
+              .id('castPoolStart')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.textPrimary)
+              .backgroundColor(HosColors.textFieldBackground)
+              .borderRadius(HosRadius.textField)
+              .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
+              .width('100%')
+              .height(HosSizes.mediumButton)
+              .margin({ top: HosSpacing.xs })
+              .onChange((next: string) => {
+                this.onSymbolChanged(2, next);
+              })
+          }
+          .width('100%')
+          .margin({ bottom: HosSpacing.md })
+
+          Column() {
+            Text('池结束').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
+            TextInput({ text: $$this.poolEnd })
+              .id('castPoolEnd')
+              .fontSize(HosType.body2)
+              .fontColor(HosColors.textPrimary)
+              .backgroundColor(HosColors.textFieldBackground)
+              .borderRadius(HosRadius.textField)
+              .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
+              .width('100%')
+              .height(HosSizes.mediumButton)
+              .margin({ top: HosSpacing.xs })
+              .onChange((next: string) => {
+                this.onSymbolChanged(3, next);
+              })
+          }
+          .width('100%')
+          .margin({ bottom: HosSpacing.md })
 
           Column() {
             Text('预览')
