@@ -22,6 +22,8 @@ import {
   ROUTE_DICT_RULE,
   ROUTE_HIGHLIGHT_TAG_RULE,
   ROUTE_READ_ALOUD,
+  ROUTE_AUDIO_PLAY,
+  AudioPlayParam,
   ROUTE_READ_BOOK,
   ROUTE_READ_MANGA,
   ROUTE_READ_VIDEO,
@@ -223,6 +225,19 @@ export struct MainScreen {
    *   其余（含视频）           → ROUTE_READ_BOOK（ReadBookParam）
    * 偏差：本端没有独立视频播放页路由，视频书按阅读页打开（见报告「未做/偏差」）。
    */
+  /** 进屏前注入当前书（AppModule.audioPlayBookLookup.setBook，对齐上游 AudioPlay.register 时机） */
+  private async openAudioPlay(bookUrl: string, param: AudioPlayParam): Promise<void> {
+    try {
+      const book: Book | null = await AppModule.books.getBook(bookUrl);
+      if (book !== null) {
+        AppModule.audioPlayBookLookup.setBook(book);
+      }
+    } catch (error) {
+      // 取书失败不阻塞进屏：屏内 INIT 会再次尝试
+    }
+    MainNavigator.navigateToRoute(ROUTE_AUDIO_PLAY, param);
+  }
+
   private openShelfBook(bookUrl: string, bookType: number): void {
     // 上游 MainNavGraph.kt:559-586 分派顺序里视频在最前（Book.isVideo，data/entities/Book.ets:926）
     if ((bookType & BookType.video) !== 0) {
@@ -238,9 +253,10 @@ export struct MainScreen {
       return;
     }
     if ((bookType & BookType.audio) !== 0) {
-      const aloudParam: ReadAloudParam = new ReadAloudParam();
-      aloudParam.bookUrl = bookUrl;
-      MainNavigator.navigateToRoute(ROUTE_READ_ALOUD, aloudParam);
+      // 有声书 → 听书播放器（上游 MainNavGraph.kt:2031-2131 的 overlay；本端用 ROUTE_AUDIO_PLAY 承载）
+      const audioParam: AudioPlayParam = new AudioPlayParam();
+      audioParam.bookUrl = bookUrl;
+      this.openAudioPlay(bookUrl, audioParam);
       return;
     }
     const readParam: ReadBookParam = new ReadBookParam();

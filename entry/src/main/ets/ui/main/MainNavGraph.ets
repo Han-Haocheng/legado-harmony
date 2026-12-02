@@ -49,6 +49,8 @@ import {
   ROUTE_CAST_VOICES,
   ROUTE_CLOUD_TTS,
   ROUTE_READ_ALOUD,
+  ROUTE_AUDIO_PLAY,
+  AudioPlayParam,
   ROUTE_READ_BOOK,
   ROUTE_READ_MANGA,
   MangaReaderParam,
@@ -80,6 +82,7 @@ import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
 import { CmpPilotScreen } from '../debug/CmpPilotScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
+import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
 import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen';
 import { MangaReaderRouteScreen } from '../book/manga/MangaReaderRouteScreen';
@@ -365,6 +368,14 @@ export struct MainNavGraphContent {
             const param: TxtTocRulePreviewParam = new TxtTocRulePreviewParam();
             param.bookUrl = this.tocParam().bookUrl;
             MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE_PREVIEW, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_AUDIO_PLAY) {
+        // 上游 MainNavGraph.kt:2031-2131 AudioPlayerMorphOverlay → 本端 NavDestination
+        AudioPlayScreen({
+          bookUrl: (MainNavigator.routeParam(this.routeName) as AudioPlayParam).bookUrl,
+          onBack: () => {
+            this.back();
           }
         })
       } else if (this.routeName === ROUTE_READ_ALOUD) {
@@ -820,6 +831,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_READ_MANGA) {
     return '漫画阅读';
+  }
+  if (route === ROUTE_AUDIO_PLAY) {
+    return '听书';
   }
   if (route === ROUTE_READ_ALOUD) {
     return '朗读';

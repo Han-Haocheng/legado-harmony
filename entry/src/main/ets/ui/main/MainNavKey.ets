@@ -54,6 +54,17 @@ export const ROUTE_READ_MANGA: string = 'book/read/manga';
 export const ROUTE_TOC: string = 'book/toc';
 /** 朗读播放器。上游 MainRouteReadAloudPlayer（data object） */
 export const ROUTE_READ_ALOUD: string = 'book/readaloud';
+
+/**
+ * 听书播放（上游无路由常量：由 MainNavGraph.kt:2031-2131 的 AudioPlayerMorphOverlay 形变 overlay 驱动；
+ * 本端用 NavDestination 承载，属导航形态差异，见 ui/book/audio/PORTING.md）
+ */
+export const ROUTE_AUDIO_PLAY: string = 'book/audio/play';
+
+/** 听书播放入参 */
+export class AudioPlayParam {
+  bookUrl: string = '';
+}
 /** 书籍管理（上游 MainRouteBookshelfManage 的等价物；上游是书架页内的选择态，本端独立成页） */
 export const ROUTE_BOOK_MANAGE: string = 'book/manage';
 /** 书籍知识/人物/事件。上游 MainRouteBookKnowledge */
