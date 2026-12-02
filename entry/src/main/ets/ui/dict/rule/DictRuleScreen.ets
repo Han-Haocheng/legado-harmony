@@ -38,8 +38,6 @@ export struct DictRuleScreen {
   @State private showEditor: boolean = false;
   /** 非空 = 编辑既有行（主键是 name），空 = 新建 */
   @State private editingName: string = '';
-  /** 编辑行的原 sortNumber：编辑不兼职排序，必须原样带回（上游 SaveRule 从不赋值 sortNumber） */
-  @State private editSortNumber: number = 0;
 
   aboutToAppear(): void {
     this.reload();
@@ -89,7 +87,6 @@ export struct DictRuleScreen {
   /** 上游 DictRuleScreen.kt:368 onClickEdit = { editingRule = item.rule; showEditSheet = true } */
   private openEditor(item: DictRule): void {
     this.editingName = item.name;
-    this.editSortNumber = item.sortNumber;
     this.editName = item.name;
     this.editUrlRule = item.urlRule;
     this.editShowRule = item.showRule;
@@ -112,13 +109,20 @@ export struct DictRuleScreen {
         // 新建：对齐上游实体默认 sortNumber = 0（DictRule.kt:15-24），排序由 MoveItem 负责
         rule.sortNumber = 0;
         await AppModule.dictRuleRepository.insert([rule]);
-      } else if (original !== rule.name) {
-        // 主键是 name：改名要走 replacePrimaryKey（上游 replacePrimaryKey(oldName, rule)），sortNumber 原样带回
-        rule.sortNumber = this.editSortNumber;
-        await AppModule.dictRuleRepository.replacePrimaryKey(original, rule);
       } else {
-        rule.sortNumber = this.editSortNumber;
-        await AppModule.dictRuleRepository.update([rule]);
+        // 基底取 DB 当前行，不取列表缓存里的 item：只覆盖面板里可改的 3 个字段，
+        // enabled/sortNumber 等未出现在面板的字段保留 DB 值（上游 SaveRule 按整行写回，从不回滚未改字段）
+        const rows: DictRule[] = await AppModule.dictRuleRepository.getByNames([original]);
+        const base: DictRule = rows.length > 0 ? rows[0] : rule;
+        base.name = rule.name;
+        base.urlRule = rule.urlRule;
+        base.showRule = rule.showRule;
+        if (original !== base.name) {
+          // 主键是 name：先取旧行 → 改 name → 写回（replacePrimaryKey(oldName, rule)）
+          await AppModule.dictRuleRepository.replacePrimaryKey(original, base);
+        } else {
+          await AppModule.dictRuleRepository.update([base]);
+        }
       }
       this.showEditor = false;
       this.editingName = '';

@@ -219,11 +219,13 @@ export struct MainScreen {
    * 书架点书卡 = 直接进阅读器。上游 MainNavGraph.kt:559-586 按书类型分派：
    *   视频 → 播放页；音频 → 播放页；非本地漫画 → 漫画阅读页；其余 → 阅读页。
    *
-   * 本端对应关系：
+   * 本端对应关系（与下方 openShelfBook 代码一致）：
+   *   视频（video 位）         → ROUTE_READ_VIDEO（VideoPlayerParam）
    *   漫画（image 位且非本地） → ROUTE_READ_MANGA（MangaReaderParam）
-   *   音频（audio 位）         → ROUTE_READ_ALOUD（ReadAloudParam）
-   *   其余（含视频）           → ROUTE_READ_BOOK（ReadBookParam）
-   * 偏差：本端没有独立视频播放页路由，视频书按阅读页打开（见报告「未做/偏差」）。
+   *   音频（audio 位）         → ROUTE_AUDIO_PLAY（AudioPlayParam；进屏前 setBook 注入当前书）
+   *   其余                     → ROUTE_READ_BOOK（ReadBookParam）
+   * 形态差异：上游听书播放器是 MainNavGraph.kt:2031-2131 的 AudioPlayerMorphOverlay（形变 overlay），
+   * 本端用 NavDestination 承载（ROUTE_AUDIO_PLAY），不影响功能点与操作结果，形变动画不做。
    */
   /** 进屏前注入当前书（AppModule.audioPlayBookLookup.setBook，对齐上游 AudioPlay.register 时机） */
   private async openAudioPlay(bookUrl: string, param: AudioPlayParam): Promise<void> {
