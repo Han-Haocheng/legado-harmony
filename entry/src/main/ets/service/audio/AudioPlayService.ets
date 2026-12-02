@@ -3,7 +3,7 @@
  *
  * 判层：控制层（**不产 golden**，判据=功能点 + 可操作结果；Lead 2026-12-03 裁定）。
  * 本文件只落「状态/动作/分支/调用顺序」；播放器复用 help/audio/readaloud/playback/ReadAloudAudioPlayer
- * 的 AVPlayer 包装（不另造一套），媒体会话/通知/长时任务在下一步接 service/audio/ReadAloudBackgroundTask。
+ * 的 AVPlayer 包装（不另造一套），媒体会话/通知/长时任务走 service/audio/AudioPlayBackgroundTask.ets（③ 已接）。
  *
  * 平台替身（C 类）：
  *  - Android Service/Intent/AudioFocus/WakeLock → 无对应；本类以 isRun/paused 状态位 + 调用方驱动的生命周期表达，
@@ -17,6 +17,8 @@ import { audioPlay } from '../../model/audio/AudioPlay';
 import { Book } from '../../data/entities/Book';
 import { ReadAloudAudioPlayer } from '../../help/audio/readaloud/playback/ReadAloudAudioPlayer';
 import { AudioPlayBackgroundTask } from './AudioPlayBackgroundTask';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { Logger } from '../../utils/AppLog';
 
 /** 上游 constant/Status.kt：STOP=0、PLAY=1、PAUSE=3（上游没有 2，原样保留） */
 export class AudioPlayStatus {
@@ -146,6 +148,8 @@ export class AudioPlayService {
     this.player.setVolume(AudioPlayService.volumeOfGain(this.gain));
     this.player.resume();
     this.setStatus(AudioPlayStatus.PLAY);
+    // ③ 起播后把书目/章节推到播控中心（上游 play() 里 upAudioPlayNotification + upMediaMetadata）
+    this.syncMetadata();
     return true;
   }
 

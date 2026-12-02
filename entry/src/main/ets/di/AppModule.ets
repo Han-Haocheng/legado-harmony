@@ -5,6 +5,7 @@ import { Book } from '../data/entities/Book';
 import { BookHelp } from '../help/book/BookHelp';
 import { AudioPlay, audioPlay } from '../model/audio/AudioPlay';
 import { AudioPlayService, audioPlayService } from '../service/audio/AudioPlayService';
+import { AudioPlayUiState } from '../feature/audio/AudioPlayContract';
 import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
@@ -192,6 +193,8 @@ export class AppModule {
   static readonly audioPlay: AudioPlay = audioPlay;
   /** 听书播放服务（控制层：service/audio/AudioPlayService.ets；上游 AudioPlayService.kt） */
   static readonly audioPlayService: AudioPlayService = audioPlayService;
+  /** 听书控制层协议的状态（feature/audio/AudioPlayContract.ets；ViewModel 落地前先由 DI 持有） */
+  static readonly audioPlayUiState: AudioPlayUiState = new AudioPlayUiState();
   private static initialized: boolean = false;
   /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */
   private static appContext: common.UIAbilityContext | null = null;
