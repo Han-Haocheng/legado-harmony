@@ -174,6 +174,8 @@ export class WebViewParam {
 export class CastPageParam {
   bookUrl: string = '';
   chapterIndex: number = -1;
+  /** 同一页承载多个上游入口时区分焦点：'bgm' = 背景音乐池，'effect' = 变声器（默认空 = 两段都展示） */
+  focus: string = '';
 }
 
 /** 上游 MainRouteToc 的字段 */

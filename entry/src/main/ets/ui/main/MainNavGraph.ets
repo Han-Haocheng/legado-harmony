@@ -485,6 +485,7 @@ export struct MainNavGraphContent {
         CastEffectBgmScreen({
           bookUrl: this.castPageParam().bookUrl,
           chapterIndex: this.castPageParam().chapterIndex,
+          focus: this.castPageParam().focus,
           onBack: () => {
             this.back();
           }
