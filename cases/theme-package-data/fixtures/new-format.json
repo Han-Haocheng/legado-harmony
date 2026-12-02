@@ -1,0 +1,10 @@
+{
+  "appTheme": "3",
+  "themeMode": "2",
+  "isPureBlack": true,
+  "fontScale": 12,
+  "themeColor": 16711680,
+  "coverTextColor": -12345,
+  "mainNavigationOrder": "bookshelf,home,explore,rss,my",
+  "bookInfoBackgroundBlur": "off"
+}
