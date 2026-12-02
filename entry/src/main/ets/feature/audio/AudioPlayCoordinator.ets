@@ -12,15 +12,19 @@
  *    → 本端 onAudioEvent() 显式入口；EventBus 未移植。
  *  - 上游 AudioPlay.pause/resume/stop/adjustSpeed/adjustGain/setTimer 走 context.startService(Intent) →
  *    本端直接调 audioPlayService 的方法；可证 = 动作到状态的变化；失效 = 跨进程 Service 生命周期与重入。
- *  - 上游 playbackCapsuleGateway.prepareAudioBook/clearPreparedAudioBook → 未移植（prepareBook 为空实现，见下）。
+ *  - 上游 playbackCapsuleGateway.prepareAudioBook/clearPreparedAudioBook → 最小替身 PlaybackCapsuleGateway
+ *    （service/audio/PlaybackCapsuleGateway.ets）：调用序列与时机一致，无胶囊界面/通知/悬浮窗。
  *
- * 未落：prepareBook/stop 的胶囊清理（PlaybackCapsuleGateway 未移植）、refreshBookSource 的 book.getBookSource()
- * （数据面未移植）、setOpenCredits/setCloseCredits 的 book.save()（本端无 DAO 写入口，留下一卡）。
+ * 未落：refreshBookSource 的 book.getBookSource()（数据面未移植）、章节标题的 getDisplayTitle+替换规则
+ * （ContentProcessor 未移植，本端用 chapter.title 兜底）。
+ * 胶囊：PlaybackCapsuleGateway 已落最小替身（service/audio/PlaybackCapsuleGateway.ets，见其文件头 C 类范围）。
  */
 import { audioPlay } from '../../model/audio/AudioPlay';
 import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
 import { BookChapterDao } from '../../data/dao/BookChapterDao';
+import { BookDao } from '../../data/dao/BookDao';
+import { PlaybackCapsuleGateway } from '../../service/audio/PlaybackCapsuleGateway';
 import { audioPlayService, AudioPlayStatus } from '../../service/audio/AudioPlayService';
 import { AudioPlayCoordinatorState } from './AudioPlayContract';
 import { AudioPlayCoordinatorPort, AudioPlaySettingsPort } from './AudioPlayViewModel';
@@ -30,12 +34,15 @@ export type AudioPlayRefreshListener = () => void;
 export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
   private settings: AudioPlaySettingsPort;
   private chapterDao: BookChapterDao;
+  private bookDao: BookDao;
+  private capsule: PlaybackCapsuleGateway = new PlaybackCapsuleGateway();
   private loading: boolean = false;
   private refreshListeners: AudioPlayRefreshListener[] = [];
 
-  constructor(settings: AudioPlaySettingsPort, chapterDao: BookChapterDao) {
+  constructor(settings: AudioPlaySettingsPort, chapterDao: BookChapterDao, bookDao: BookDao) {
     this.settings = settings;
     this.chapterDao = chapterDao;
+    this.bookDao = bookDao;
   }
 
   /** 上游 :135 refresh()：refreshRequests.tryEmit(Unit) 的替身 */
@@ -111,13 +118,17 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
     this.refresh();
   }
 
-  /** 上游 :147 prepareBook：playbackCapsuleGateway.prepareAudioBook（未移植，空实现，见文件头） */
+  /** 上游 :147 prepareBook：playbackCapsuleGateway.prepareAudioBook（最小替身，见文件头 C 类范围） */
   prepareBook(bookUrl: string): void {
-    // 未落：胶囊预热（PlaybackCapsuleGateway 未移植），留下一卡
+    this.capsule.prepareAudioBook(bookUrl);
   }
 
   /** 上游 :149-152 stop：胶囊清理 + AudioPlay.stop() */
   stop(): void {
+    const book: Book | null = audioPlay.book;
+    if (book !== null) {
+      this.capsule.clearPreparedAudioBook(book.bookUrl);
+    }
     audioPlayService.stop().catch((e: Error) => {
       // 停播失败不阻断 UI 状态刷新，与上游 stopSelf 的容错一致
     });
@@ -163,11 +174,12 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
     this.refresh();
   }
 
-  /** 上游 :174-181 setOpenCredits：coerceIn(0,180) + save（save 未落，见文件头） */
+  /** 上游 :174-181 setOpenCredits：coerceIn(0,180) + book.save()（save 由 persistBook 落 BookDao.update） */
   setOpenCredits(seconds: number): void {
     const book: Book | null = audioPlay.book;
     if (book !== null) {
       book.setOpenCredits(Math.min(180, Math.max(0, seconds)));
+      this.persistBook(book);
     }
     this.refresh();
   }
@@ -177,8 +189,16 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
     const book: Book | null = audioPlay.book;
     if (book !== null) {
       book.setCloseCredits(Math.min(180, Math.max(0, seconds)));
+      this.persistBook(book);
     }
     this.refresh();
+  }
+
+  /** 上游 :193-208 的 book.save() → BookDao.update（本端 DAO 为 Promise，失败只记日志） */
+  private persistBook(book: Book): void {
+    this.bookDao.update([book]).catch((e: Error) => {
+      // 落库失败不阻断 UI 刷新
+    });
   }
 
   /** 上游 :189-192 setAudioGain：AudioPlay.adjustGain(gainMb) + refresh */

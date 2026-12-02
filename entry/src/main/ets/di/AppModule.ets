@@ -204,7 +204,7 @@ export class AppModule {
 
   /** 构造听书 ViewModel（ViewModel/Coordinator/Wiring 由此进入编译面与运行面） */
   static buildAudioPlayViewModel(): AudioPlayViewModel {
-    return createAudioPlayViewModel(AppModule.audioPlayBookLookup, AppModule.chapters);
+    return createAudioPlayViewModel(AppModule.audioPlayBookLookup, AppModule.chapters, AppModule.book);
   }
   private static initialized: boolean = false;
   /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */

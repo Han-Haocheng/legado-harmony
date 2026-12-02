@@ -11,7 +11,7 @@ import { BookSource } from '../../data/entities/BookSource';
  * 属**控制层**（Lead 2026-12-03 裁定），不在此文件，不产 golden。
  *
  * 平台边界（C 类替身可证范围）：上游用 `context.startService<AudioPlayService>` + `EventBus.postEvent`
- * 推进播放器；这里改为注入 AudioPlayHost（stopPlay/loadPlayUrl/saveChapterRead/random/chapterCount/
+ * 推进播放器；这里改为注入 AudioPlayHost（stopPlay/loadPlayUrl/saveChapterRead/random/
  * simulatedTotalChapterNum/updateBook）。可证 = 队列推进与状态字段的变化顺序；
  * 失效 = 跨进程投递、进程重启后恢复、播放器时序（见 cases/audio-play/README.md）。
  *
@@ -88,7 +88,8 @@ export interface AudioPlayHost {
   playNew(): void;
 
   /** 上游 :399-425 saveRead() 的 DAO 段（book.lastCheckCount/durChapterTime/durChapterIndex/durChapterPos + update） */
-  saveChapterRead(book: Book): void;
+  /** chapterChanged 由数据面 saveRead() 的字段算术给出（上游 :406-416 据此重取章节标题） */
+  saveChapterRead(book: Book, chapterChanged: boolean): void;
 
   /** 上游 (0 until size).random()；生产端用 Math.random，case 注入定值 */
   random(): number;
@@ -323,9 +324,9 @@ export class AudioPlay {
     const book: Book | null = this.book;
     const host: AudioPlayHost | null = this.host;
     if (book !== null) {
-      this.applySaveReadFields(book, Date.now());
+      const effect: SaveReadEffect = this.applySaveReadFields(book, Date.now());
       if (host !== null) {
-        host.saveChapterRead(book);
+        host.saveChapterRead(book, effect.chapterChanged);
       }
     }
   }

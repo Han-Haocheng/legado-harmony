@@ -19,6 +19,7 @@ import { compatDsInt } from '../../help/config/ConfigPrefs';
 import { PreferKey } from '../../constant/PreferKey';
 import { Book } from '../../data/entities/Book';
 import { BookChapterDao } from '../../data/dao/BookChapterDao';
+import { BookDao } from '../../data/dao/BookDao';
 import { audioPlay, AudioPlayHost } from '../../model/audio/AudioPlay';
 import { audioPlayService } from '../../service/audio/AudioPlayService';
 import { AudioPlaySettingsPort, AudioPlayViewModel, AudioPlayViewModelHost } from './AudioPlayViewModel';
@@ -101,8 +102,16 @@ export class AudioPlayViewModelHostImpl implements AudioPlayViewModelHost {
 }
 
 
-/** 上游 AudioPlay 的宿主端口实现（stopPlay/loadPlayUrl/saveChapterRead/random/chapterCount/simulatedTotalChapterNum/play/playNew） */
+/** 上游 AudioPlay 的宿主端口实现（stopPlay/loadPlayUrl/saveChapterRead/random/simulatedTotalChapterNum/play/playNew） */
 export class AudioPlayHostImpl implements AudioPlayHost {
+  private bookDao: BookDao;
+  private chapterDao: BookChapterDao;
+
+  constructor(bookDao: BookDao, chapterDao: BookChapterDao) {
+    this.bookDao = bookDao;
+    this.chapterDao = chapterDao;
+  }
+
   stopPlay(): void {
     audioPlayService.stop().catch((e: Error) => {
       // 停播失败不阻断状态刷新（与上游 stopSelf 容错一致）
@@ -120,8 +129,24 @@ export class AudioPlayHostImpl implements AudioPlayHost {
     });
   }
 
-  /** 上游 :399-425 saveRead 的 DAO 段：本端无 BookDao 写入口（未落，留下一卡） */
-  saveChapterRead(book: Book): void {
+  /**
+   * 上游 :399-425 saveRead 的落库段：章节变了先按 :406-416 重取章节标题，再 book.update()。
+   * 标题用 chapter.title（上游 getDisplayTitle + 替换规则依赖 ContentProcessor，未移植）。
+   */
+  saveChapterRead(book: Book, chapterChanged: boolean): void {
+    this.persistRead(book, chapterChanged).catch((e: Error) => {
+      // 落库失败只记日志，不打断播放（与上游 Coroutine.async 的容错一致）
+    });
+  }
+
+  private async persistRead(book: Book, chapterChanged: boolean): Promise<void> {
+    if (chapterChanged) {
+      const chapter = await this.chapterDao.getChapter(book.bookUrl, book.durChapterIndex);
+      if (chapter !== null) {
+        book.durChapterTitle = chapter.title;
+      }
+    }
+    await this.bookDao.update([book]);
   }
 
   random(): number {
@@ -142,10 +167,10 @@ export class AudioPlayHostImpl implements AudioPlayHost {
 }
 /** DI 入口：一行构造 ViewModel + Coordinator + 宿主（三个对象同一份 settings/lookup） */
 export function createAudioPlayViewModel(lookup: AudioPlayBookLookup,
-  chapterDao: BookChapterDao): AudioPlayViewModel {
-  audioPlay.bindHost(new AudioPlayHostImpl());
+  chapterDao: BookChapterDao, bookDao: BookDao): AudioPlayViewModel {
+  audioPlay.bindHost(new AudioPlayHostImpl(bookDao, chapterDao));
   const settings: AudioPlaySettingsImpl = new AudioPlaySettingsImpl();
-  const coordinator: AudioPlayCoordinator = new AudioPlayCoordinator(settings, chapterDao);
+  const coordinator: AudioPlayCoordinator = new AudioPlayCoordinator(settings, chapterDao, bookDao);
   const host: AudioPlayViewModelHostImpl = new AudioPlayViewModelHostImpl(coordinator, settings, lookup);
   const viewModel: AudioPlayViewModel = new AudioPlayViewModel(host);
   coordinator.subscribeRefresh(() => {
