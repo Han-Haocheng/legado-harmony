@@ -123,7 +123,7 @@
 
 ### 4.3 两个覆盖率口径必须分开说
 
-- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**本文件不写死数字**——该页才是权威，引用必须连树 sha 与读数日期一起引（现行快照 2026-12-03 = **32.1% 行 / 33.4% 文件**，`93ebda8`；复算 `bash docs/facts/conversion-progress.repro.sh`，脚本顶部「期望」行需同步改成当次读数）。它只回答
+- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**本文件不写死数字**——该页才是权威，引用必须连树 sha 与读数日期一起引；**本句不复制百分比**（该页数字随树变化，抄到这里必然过期，2026-12-03 已因此过期一次）。复算 `bash docs/facts/conversion-progress.repro.sh`，脚本顶部「期望」行需同步改成当次读数。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
   case 池 **65 条**（2026-12-03 重数：`ls cases/*/case.json | wc -l` = 65；`ls -d cases/*/` = 66 含夹具目录。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
