@@ -250,3 +250,33 @@ export class AudioPlayUiState {
     return this.status === 1;
   }
 }
+/**
+ * 上游 AudioPlayCoordinator.State：ViewModel 的 toUiState 把它 + bgMode/coverRatio/activeSheet
+ * 合成 AudioPlayUiState。放 Contract 里让 ViewModel 与 Coordinator 共用同一类型（避免互相 import）。
+ */
+export class AudioPlayCoordinatorState {
+  bookUrl: string = '';
+  bookName: string = '';
+  author: string = '';
+  coverPath: string | null = null;
+  sourceOrigin: string | null = null;
+  chapterIndex: number = 0;
+  chapterTitle: string = '';
+  chapters: AudioPlayChapterUi[] = [];
+  lyric: string | null = null;
+  status: number = 0;
+  isLoading: boolean = false;
+  position: number = 0;
+  duration: number = 0;
+  speed: number = 1;
+  timerMinutes: number = 0;
+  playMode: PlayMode = PlayMode.LIST_END_STOP;
+  canLogin: boolean = false;
+  wakeLockEnabled: boolean = false;
+  mediaControlEnabled: boolean = false;
+  canPrevious: boolean = false;
+  canNext: boolean = false;
+  openCredits: number = 0;
+  closeCredits: number = 0;
+  audioGain: number = 0;
+}
