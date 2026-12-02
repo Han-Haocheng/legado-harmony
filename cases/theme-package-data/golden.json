@@ -1,0 +1,590 @@
+[
+  {
+    "id": "S1:legacy:parsed",
+    "expected": true
+  },
+  {
+    "id": "S1:field:appTheme",
+    "expected": "v_appTheme"
+  },
+  {
+    "id": "S1:field:themeMode",
+    "expected": "v_themeMode"
+  },
+  {
+    "id": "S1:field:isPureBlack",
+    "expected": true
+  },
+  {
+    "id": "S1:field:composeEngine",
+    "expected": "v_composeEngine"
+  },
+  {
+    "id": "S1:field:paletteStyle",
+    "expected": "v_paletteStyle"
+  },
+  {
+    "id": "S1:field:materialVersion",
+    "expected": "v_materialVersion"
+  },
+  {
+    "id": "S1:field:customMode",
+    "expected": "n_customMode"
+  },
+  {
+    "id": "S1:field:customContrast",
+    "expected": "v_customContrast"
+  },
+  {
+    "id": "S1:field:launcherIcon",
+    "expected": "v_launcherIcon"
+  },
+  {
+    "id": "S1:field:isPredictiveBackEnabled",
+    "expected": false
+  },
+  {
+    "id": "S1:field:fontScale",
+    "expected": 110
+  },
+  {
+    "id": "S1:field:enableDeepPersonalization",
+    "expected": false
+  },
+  {
+    "id": "S1:field:cPrimary",
+    "expected": 112
+  },
+  {
+    "id": "S1:field:cNPrimary",
+    "expected": 113
+  },
+  {
+    "id": "S1:field:themeColor",
+    "expected": 114
+  },
+  {
+    "id": "S1:field:secondaryThemeColor",
+    "expected": 115
+  },
+  {
+    "id": "S1:field:primaryTextColor",
+    "expected": 116
+  },
+  {
+    "id": "S1:field:secondaryTextColor",
+    "expected": 117
+  },
+  {
+    "id": "S1:field:themeBackgroundColor",
+    "expected": 118
+  },
+  {
+    "id": "S1:field:labelContainerColor",
+    "expected": 119
+  },
+  {
+    "id": "S1:field:bookInfoInputColor",
+    "expected": 120
+  },
+  {
+    "id": "S1:field:containerOpacity",
+    "expected": 121
+  },
+  {
+    "id": "S1:field:enableItemDivider",
+    "expected": true
+  },
+  {
+    "id": "S1:field:itemDividerWidth",
+    "expected": 23.5
+  },
+  {
+    "id": "S1:field:itemDividerLength",
+    "expected": 24.5
+  },
+  {
+    "id": "S1:field:itemDividerColor",
+    "expected": 125
+  },
+  {
+    "id": "S1:field:enableBlur",
+    "expected": true
+  },
+  {
+    "id": "S1:field:enableProgressiveBlur",
+    "expected": false
+  },
+  {
+    "id": "S1:field:topBarBlurRadius",
+    "expected": 128
+  },
+  {
+    "id": "S1:field:bottomBarBlurRadius",
+    "expected": 129
+  },
+  {
+    "id": "S1:field:topBarBlurAlpha",
+    "expected": 130
+  },
+  {
+    "id": "S1:field:bottomBarBlurAlpha",
+    "expected": 131
+  },
+  {
+    "id": "S1:field:bottomBarLensRadius",
+    "expected": 32.5
+  },
+  {
+    "id": "S1:field:topBarOpacity",
+    "expected": 133
+  },
+  {
+    "id": "S1:field:bottomBarOpacity",
+    "expected": 134
+  },
+  {
+    "id": "S1:field:enableCustomTagColors",
+    "expected": false
+  },
+  {
+    "id": "S1:field:customTagColorsJson",
+    "expected": "n_customTagColorsJson"
+  },
+  {
+    "id": "S1:field:showHome",
+    "expected": false
+  },
+  {
+    "id": "S1:field:showDiscovery",
+    "expected": true
+  },
+  {
+    "id": "S1:field:showRss",
+    "expected": false
+  },
+  {
+    "id": "S1:field:showStatusBar",
+    "expected": true
+  },
+  {
+    "id": "S1:field:swipeAnimation",
+    "expected": false
+  },
+  {
+    "id": "S1:field:showBottomView",
+    "expected": true
+  },
+  {
+    "id": "S1:field:useFloatingBottomBar",
+    "expected": false
+  },
+  {
+    "id": "S1:field:useFloatingBottomBarLiquidGlass",
+    "expected": true
+  },
+  {
+    "id": "S1:field:tabletInterface",
+    "expected": "v_tabletInterface"
+  },
+  {
+    "id": "S1:field:labelVisibilityMode",
+    "expected": "v_labelVisibilityMode"
+  },
+  {
+    "id": "S1:field:defaultHomePage",
+    "expected": "v_defaultHomePage"
+  },
+  {
+    "id": "S1:field:navIconHome",
+    "expected": "v_navIconHome"
+  },
+  {
+    "id": "S1:field:navIconBookshelf",
+    "expected": "v_navIconBookshelf"
+  },
+  {
+    "id": "S1:field:navIconExplore",
+    "expected": "v_navIconExplore"
+  },
+  {
+    "id": "S1:field:navIconRss",
+    "expected": "v_navIconRss"
+  },
+  {
+    "id": "S1:field:navIconMy",
+    "expected": "v_navIconMy"
+  },
+  {
+    "id": "S1:field:useMiuixMonet",
+    "expected": false
+  },
+  {
+    "id": "S1:field:useFlexibleTopAppBar",
+    "expected": true
+  },
+  {
+    "id": "S1:field:bgImageLight",
+    "expected": "n_bgImageLight"
+  },
+  {
+    "id": "S1:field:bgImageDark",
+    "expected": "n_bgImageDark"
+  },
+  {
+    "id": "S1:field:bgImageBlurring",
+    "expected": 157
+  },
+  {
+    "id": "S1:field:bgImageNBlurring",
+    "expected": 158
+  },
+  {
+    "id": "S1:field:appFontPath",
+    "expected": "n_appFontPath"
+  },
+  {
+    "id": "S1:field:coverLoadOnlyWifi",
+    "expected": true
+  },
+  {
+    "id": "S1:field:coverUseDefault",
+    "expected": false
+  },
+  {
+    "id": "S1:field:coverShowShadow",
+    "expected": true
+  },
+  {
+    "id": "S1:field:coverShowStroke",
+    "expected": false
+  },
+  {
+    "id": "S1:field:coverDefaultColor",
+    "expected": true
+  },
+  {
+    "id": "S1:field:coverDefaultImage",
+    "expected": "v_coverDefaultImage"
+  },
+  {
+    "id": "S1:field:coverTextColor",
+    "expected": 166
+  },
+  {
+    "id": "S1:field:coverShadowColor",
+    "expected": 167
+  },
+  {
+    "id": "S1:field:coverShowName",
+    "expected": true
+  },
+  {
+    "id": "S1:field:coverShowAuthor",
+    "expected": false
+  },
+  {
+    "id": "S1:field:coverDefaultImageDark",
+    "expected": "v_coverDefaultImageDark"
+  },
+  {
+    "id": "S1:field:coverTextColorN",
+    "expected": 171
+  },
+  {
+    "id": "S1:field:coverShadowColorN",
+    "expected": 172
+  },
+  {
+    "id": "S1:field:coverShowNameN",
+    "expected": false
+  },
+  {
+    "id": "S1:field:coverShowAuthorN",
+    "expected": true
+  },
+  {
+    "id": "S1:field:coverInfoOrientation",
+    "expected": "v_coverInfoOrientation"
+  },
+  {
+    "id": "S1:default:themeColorNight",
+    "expected": 0
+  },
+  {
+    "id": "S1:default:secondaryThemeColorNight",
+    "expected": 0
+  },
+  {
+    "id": "S1:default:primaryTextColorNight",
+    "expected": 0
+  },
+  {
+    "id": "S1:default:secondaryTextColorNight",
+    "expected": 0
+  },
+  {
+    "id": "S1:default:themeBackgroundColorNight",
+    "expected": 0
+  },
+  {
+    "id": "S1:default:labelContainerColorNight",
+    "expected": 0
+  },
+  {
+    "id": "S1:default:mainNavigationOrder",
+    "expected": "home,bookshelf,explore,rss,my"
+  },
+  {
+    "id": "S1:default:selectedCoverAlbumId",
+    "expected": null
+  },
+  {
+    "id": "S1:default:bookInfoFollowCoverColor",
+    "expected": true
+  },
+  {
+    "id": "S1:default:topBarButtonStyle",
+    "expected": "tonal"
+  },
+  {
+    "id": "S1:assets:size",
+    "expected": 1
+  },
+  {
+    "id": "S1:assets:value",
+    "expected": "/tmp/legacy-bg-light.jpg"
+  },
+  {
+    "id": "S2:field:appTheme",
+    "expected": "3"
+  },
+  {
+    "id": "S2:field:themeMode",
+    "expected": "2"
+  },
+  {
+    "id": "S2:field:isPureBlack",
+    "expected": true
+  },
+  {
+    "id": "S2:field:fontScale",
+    "expected": 12
+  },
+  {
+    "id": "S2:field:themeColor",
+    "expected": 16711680
+  },
+  {
+    "id": "S2:field:coverTextColor",
+    "expected": -12345
+  },
+  {
+    "id": "S2:field:mainNavigationOrder",
+    "expected": "bookshelf,home,explore,rss,my"
+  },
+  {
+    "id": "S2:field:bookInfoBackgroundBlur",
+    "expected": "off"
+  },
+  {
+    "id": "S2:default:containerOpacity",
+    "expected": 100
+  },
+  {
+    "id": "S2:assets:null",
+    "expected": null
+  },
+  {
+    "id": "S3:unsupported",
+    "expected": null
+  },
+  {
+    "id": "S3:missing-themeMode",
+    "expected": null
+  },
+  {
+    "id": "S3:bad-json",
+    "expected": null
+  },
+  {
+    "id": "S4:key-order",
+    "expected": "formatVersion"
+  },
+  {
+    "id": "S4:formatVersion",
+    "expected": 1
+  },
+  {
+    "id": "S4:name-omitted",
+    "expected": false
+  },
+  {
+    "id": "S4:assets-object",
+    "expected": "assets/background/light.jpg"
+  },
+  {
+    "id": "S4:coverSelection-empty",
+    "expected": "{}"
+  },
+  {
+    "id": "S4:coverAlbums-empty",
+    "expected": 0
+  },
+  {
+    "id": "S4:roundtrip:formatVersion",
+    "expected": 1
+  },
+  {
+    "id": "S4:roundtrip:assets",
+    "expected": "assets/background/light.jpg"
+  },
+  {
+    "id": "S4:roundtrip:config-themeColor",
+    "expected": 114
+  },
+  {
+    "id": "S4:roundtrip:coverSelection",
+    "expected": null
+  },
+  {
+    "id": "S5:dir:cn",
+    "expected": "theme_%E6%9E%81%E7%AE%80+%E4%B8%BB%E9%A2%98"
+  },
+  {
+    "id": "S5:dir:blank",
+    "expected": "theme_theme"
+  },
+  {
+    "id": "S5:unique:free",
+    "expected": "A"
+  },
+  {
+    "id": "S5:unique:taken",
+    "expected": "A 3"
+  },
+  {
+    "id": "S5:name:ext-strip",
+    "expected": "我的主题"
+  },
+  {
+    "id": "S5:name:package-wins",
+    "expected": "包名"
+  },
+  {
+    "id": "S5:name:sanitize",
+    "expected": "a_b_c_d_____e"
+  },
+  {
+    "id": "S5:name:dots",
+    "expected": "主题"
+  },
+  {
+    "id": "S5:name:blank",
+    "expected": "导入主题"
+  },
+  {
+    "id": "S5:path:ok",
+    "expected": "/root/pkg/manifest.json"
+  },
+  {
+    "id": "S5:path:trailing-slash",
+    "expected": "/root/pkg/assets"
+  },
+  {
+    "id": "S5:path:reject-abs",
+    "expected": true
+  },
+  {
+    "id": "S5:path:reject-dotdot",
+    "expected": true
+  },
+  {
+    "id": "S5:path:reject-empty-seg",
+    "expected": true
+  },
+  {
+    "id": "S5:path:reject-backslash",
+    "expected": true
+  },
+  {
+    "id": "S5:ext:jpg",
+    "expected": "jpg"
+  },
+  {
+    "id": "S5:ext:nine-patch",
+    "expected": "9.png"
+  },
+  {
+    "id": "S5:ext:font-fallback",
+    "expected": "ttf"
+  },
+  {
+    "id": "S5:ext:img-fallback",
+    "expected": "img"
+  },
+  {
+    "id": "S5:portable:bg-null",
+    "expected": null
+  },
+  {
+    "id": "S5:portable:nav-empty",
+    "expected": ""
+  },
+  {
+    "id": "S5:portable:album-null",
+    "expected": null
+  },
+  {
+    "id": "S5:portable:keep-color",
+    "expected": 123
+  },
+  {
+    "id": "S5:saved:album-kept",
+    "expected": "album-1"
+  },
+  {
+    "id": "S5:entries:bg",
+    "expected": "assets/background/light.jpg"
+  },
+  {
+    "id": "S5:savedTheme:nav",
+    "expected": "/saved/theme_A/assets/navigation/home.png"
+  },
+  {
+    "id": "S5:savedTheme:bg",
+    "expected": "/saved/theme_A/assets/background/light.jpg"
+  },
+  {
+    "id": "S5:savedTheme:missing-font",
+    "expected": null
+  },
+  {
+    "id": "S5:savedTheme:assets-null",
+    "expected": null
+  },
+  {
+    "id": "S5:legacy-json-names",
+    "expected": "a.json,c.json"
+  },
+  {
+    "id": "S5:migrate-name",
+    "expected": "old theme"
+  },
+  {
+    "id": "S5:migration-result",
+    "expected": 2
+  },
+  {
+    "id": "S5:constants:manifest",
+    "expected": "manifest.json"
+  },
+  {
+    "id": "S5:savedTheme:ctor",
+    "expected": null
+  },
+  {
+    "id": "S5:clone:isolated",
+    "expected": 7
+  }
+]
