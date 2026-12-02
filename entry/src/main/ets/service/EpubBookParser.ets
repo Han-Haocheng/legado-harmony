@@ -366,8 +366,10 @@ export class EpubBookParser implements BookParser {
     } catch (err) {
       const reason: string = (err as Error).message;
       Logger.error('EPUB 目录解析失败: ' + book.name + ' ' + reason);
-      // 带上具体原因：ImportService 会把它写回 book.intro 落库（旧值 '书籍导入异常' 无信息量）
-      book.intro = '书籍导入异常：' + reason;
+      // 逐字对齐上游 EpubFile.kt:269：失败时写死 '书籍导入异常'，原因只进日志，
+      // 不拼进字段（拼了就和上游同一字段的值不一致）。
+      Logger.error('书籍导入异常: ' + reason);
+      book.intro = '书籍导入异常';
       return [];
     }
   }
