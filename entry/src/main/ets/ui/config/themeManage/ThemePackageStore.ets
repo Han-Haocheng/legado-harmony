@@ -221,6 +221,46 @@ export class ThemePackageStore {
     }
   }
 
+  /**
+   * 有界递归删目录（回滚用）。返回是否删干净；任何一步失败只返回 false，**不抛**
+   * —— 回滚失败不能掩盖真正的保存错误，但会通过 phase=rollback ok=false 暴露出来。
+   */
+  private static async removeTree(path: string, tag: string): Promise<boolean> {
+    let ok: boolean = true;
+    try {
+      const names: string[] = await ThemePackageStore.withTimeout(fs.listFile(path),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag + '.list');
+      for (let i: number = 0; i < names.length; i++) {
+        const child: string = path + '/' + names[i];
+        let isDir: boolean = false;
+        try {
+          const info: fs.Stat = await ThemePackageStore.withTimeout(fs.stat(child),
+            ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag + '.stat');
+          isDir = info.isDirectory();
+        } catch (error) {
+          ok = false;
+          continue;
+        }
+        if (isDir) {
+          const childOk: boolean = await ThemePackageStore.removeTree(child, tag);
+          ok = ok && childOk;
+        } else {
+          try {
+            await ThemePackageStore.withTimeout(fs.unlink(child),
+              ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag + '.unlink');
+          } catch (error) {
+            ok = false;
+          }
+        }
+      }
+      await ThemePackageStore.withTimeout(fs.rmdir(path),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, tag + '.rmdir');
+    } catch (error) {
+      ok = false;
+    }
+    return ok;
+  }
+
   /** 单次拷贝（有界）；超时按失败抛出，不返回半截结果 */
   private static async copyFileBounded(src: string, target: string, tag: string): Promise<void> {
     try {
@@ -361,6 +401,11 @@ export class ThemePackageStore {
     for (let i: number = 0; i < dirs.length; i++) {
       const dirPath: string = dirs[i];
       const dirName: string = FileUtils.getName(dirPath);
+      // 保存用的暂存目录（<正式名>_<nonce>.tmp）不算主题：正常失败会被 rollback 删掉，
+      // 进程被杀这类极端残留一律过滤，避免「空目录被计成已保存主题」
+      if (dirName.endsWith('.tmp')) {
+        continue;
+      }
       const manifest: ThemePackageManifest | null = this.manifestOf(dirName);
       const displayName: string = manifest !== null && manifest.name !== null && manifest.name.trim().length > 0
         ? manifest.name : dirName;
@@ -454,13 +499,18 @@ export class ThemePackageStore {
    *      URI 走 FileAccessFramework 可能不返回，由每步 1.5s 有界超时兜住，超时按读取失败处理，
    *      最终报「无法读取主题资源: <path>」让整次保存失败，不再静默跳过写出缺资源的主题；
    *   b. 每个 asset 之间 await 一次 setTimeout(0)，把 N 次同步拷贝切成 N 个短块，避免累计超 6s 触发冻结；
-   *   c. 入口记「开始/已有目录/目录建好/每个 asset/清单写完」，卡在哪一段下次日志直接读得出。
+   *   c. 入口记「开始/已有目录/目录建好/每个 asset/清单写完」，卡在哪一段下次日志直接读得出；
+   *   d. 写的是 <正式名>_<nonce>.tmp 暂存目录，成功后 rename 转正、失败只删暂存（phase=rollback）。
    */
   async saveCurrent(displayName: string, data: ThemeExportData): Promise<SavedThemeEntry> {
     const started: number = Date.now();
     // A1 语句级探针：每条 phase 之间只隔一小段同步代码，卡在哪一步下次日志直接读得出。
     // step 同时是失败时的定位字段：任何一步抛（含 fs 超时）都会打成 phase=failed step=<step>。
     let step: string = 'enter';
+    // 本次新建的暂存目录（回滚只认它，绝不碰正式目录）
+    let tempDirName: string = '';
+    let tempPath: string = '';
+    let tempCreated: boolean = false;
     ThemePackageStore.trace('enter', 'name=' + displayName);
     try {
       step = 'before-name';
@@ -468,15 +518,21 @@ export class ThemePackageStore {
       const unique: string = await this.uniqueName(displayName);
       ThemePackageStore.trace('after-name', 'unique=' + unique + ' ms=' + (Date.now() - started).toString());
       step = 'dir-name';
-      const dirName: string = ThemePackageManager.savedThemeDirName(unique);
-      const dirPath: string = this.absDir(dirName);
+      const finalDirName: string = ThemePackageManager.savedThemeDirName(unique);
+      const finalPath: string = this.absDir(finalDirName);
       step = 'dir.exists';
-      if (await ThemePackageStore.pathExists(dirPath, 'dir.exists')) {
+      if (await ThemePackageStore.pathExists(finalPath, 'dir.exists')) {
         throw new Error('同名主题已存在：' + unique);
       }
+      // 上游 :352-388 saveThemeFolder：先写 <正式名>_<uuid>.tmp 暂存目录，清单落盘后再 renameTo 正式目录，
+      // 失败只删暂存（:384-387）。因此失败后磁盘状态与保存前一致，不会留下被列表当主题的空目录。
       step = 'mkdir';
-      await ThemePackageStore.mkdirs(dirPath, 'mkdir');
-      ThemePackageStore.trace('mkdir', dirPath + ' ms=' + (Date.now() - started).toString());
+      const nonce: string = Date.now().toString() + '_' + Math.trunc(Math.random() * 1000000).toString();
+      tempDirName = finalDirName + '_' + nonce + '.tmp';
+      tempPath = this.absDir(tempDirName);
+      await ThemePackageStore.mkdirs(tempPath, 'mkdir');
+      tempCreated = true;
+      ThemePackageStore.trace('mkdir', 'tmp=' + tempPath + ' ms=' + (Date.now() - started).toString());
       await ThemePackageStore.yieldToUi();
       const manifest: ThemePackageManifest = new ThemePackageManifest();
       manifest.formatVersion = ThemePackageConstants.FORMAT_VERSION;
@@ -497,7 +553,7 @@ export class ThemePackageStore {
         // URI 源（file: / content:）与沙箱绝对路径走**同一条**判定（Lead 2026-12-02 裁决）。
         const relative: string = source.entryBase + '.'
           + ThemePackageManager.sourceExtension(path, source.key);
-        const target: string = ThemePackageManager.resolvePackageFile(dirPath, relative);
+        const target: string = ThemePackageManager.resolvePackageFile(tempPath, relative);
         let copied: boolean = false;
         try {
           await ThemePackageStore.copyFileAtomic(path, target);
@@ -530,11 +586,23 @@ export class ThemePackageStore {
         await ThemePackageStore.yieldToUi();
       }
       step = 'manifest';
-      await this.writeManifestAsync(dirName, manifest);
-      ThemePackageStore.trace('manifest', dirPath + '/manifest.json assets='
+      await this.writeManifestAsync(tempDirName, manifest);
+      ThemePackageStore.trace('manifest', tempPath + '/manifest.json assets='
         + manifest.assets.size.toString() + ' totalMs=' + (Date.now() - started).toString());
-      return new SavedThemeEntry(dirName, dirPath, unique, manifest, false);
+      // 上游 :375-381：正式目录已存在则先删（上面已校验不存在，这里只防并发），再原子改名
+      step = 'rename';
+      await ThemePackageStore.withTimeout(fs.rename(tempPath, finalPath),
+        ThemePackageStore.SAVE_STEP_TIMEOUT_MS, 'rename.tmp2final');
+      tempCreated = false;
+      ThemePackageStore.trace('rename', finalPath + ' ms=' + (Date.now() - started).toString());
+      return new SavedThemeEntry(finalDirName, finalPath, unique, manifest, false);
     } catch (error) {
+      // 回滚：只删本次新建的暂存目录（对齐上游 :384-387 的 tempRoot.deleteRecursively()）。
+      // 正式目录名在保存前已校验不存在，所以这里绝不会误删已存在的同名主题。
+      if (tempCreated && tempPath.length > 0) {
+        const cleaned: boolean = await ThemePackageStore.removeTree(tempPath, 'rollback');
+        ThemePackageStore.trace('rollback', 'dir=' + tempPath + ' ok=' + (cleaned ? 'true' : 'false'));
+      }
       // 不许「假成功」：任一步失败（含 fs 超时、asset 拷贝超时、清单落地失败）都从这里往上抛，
       // 上游 ThemeManageScreen 会打第二条 phase=failed 并 toast，不会写出半截 manifest 当成功。
       ThemePackageStore.trace('failed', 'step=' + step + ' e=' + (error as Error).message);
