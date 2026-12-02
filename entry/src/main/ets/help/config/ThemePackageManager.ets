@@ -1,7 +1,7 @@
 import { ThemeExportData } from '../../domain/model/settings/ThemeExportData';
 import { ThemeExportDataJson } from './ThemeExportDataJson';
 import { ThemePackageManifest } from './ThemePackageManifest';
-import { SavedTheme, ThemeImportExport } from './ThemeImportExport';
+import { SavedTheme } from './ThemeImportExport';
 
 /**
  * 主题包管理（数据面）—— 上游 help/config/ThemePackageManager.kt（1254 行）。
@@ -278,26 +278,26 @@ export class ThemePackageManager {
       ThemePackageConstants.ASSET_CONTAINER_ITEM_LIGHT, null);
     data.itemBackgroundImageDark = ThemePackageManager.resolvedOr(resolved,
       ThemePackageConstants.ASSET_CONTAINER_ITEM_DARK, null);
-    data.navIconHome = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_HOME, '');
-    data.navIconBookshelf = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_BOOKSHELF, '');
-    data.navIconExplore = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_EXPLORE, '');
-    data.navIconRss = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_RSS, '');
-    data.navIconMy = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_MY, '');
-    data.navIconHomeSelected = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_HOME_SELECTED, '');
-    data.navIconBookshelfSelected = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_BOOKSHELF_SELECTED, '');
-    data.navIconExploreSelected = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_EXPLORE_SELECTED, '');
-    data.navIconRssSelected = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_RSS_SELECTED, '');
-    data.navIconMySelected = ThemePackageManager.resolvedOr(resolved,
-      ThemePackageConstants.ASSET_NAV_MY_SELECTED, '');
+    data.navIconHome = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_HOME);
+    data.navIconBookshelf = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_BOOKSHELF);
+    data.navIconExplore = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_EXPLORE);
+    data.navIconRss = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_RSS);
+    data.navIconMy = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_MY);
+    data.navIconHomeSelected = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_HOME_SELECTED);
+    data.navIconBookshelfSelected = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_BOOKSHELF_SELECTED);
+    data.navIconExploreSelected = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_EXPLORE_SELECTED);
+    data.navIconRssSelected = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_RSS_SELECTED);
+    data.navIconMySelected = ThemePackageManager.resolvedText(resolved,
+      ThemePackageConstants.ASSET_NAV_MY_SELECTED);
     data.appFontPath = ThemePackageManager.resolvedOr(resolved,
       ThemePackageConstants.ASSET_FONT, null);
     data.assets = null;
@@ -329,6 +329,15 @@ export class ThemePackageManager {
   static migrateLegacyName(fileName: string, exists: (dirName: string) => boolean): string {
     const base: string = fileName.substring(0, fileName.lastIndexOf('.'));
     return ThemePackageManager.uniqueSavedThemeName(base, exists);
+  }
+
+  /**
+   * 上游 readSavedThemeFolder :326-345 的 `localAssets[ASSET_NAV_*].orEmpty()`：
+   * 资源缺失时回**空串**（不是 null），所以导航图标字段在本端仍是 string。
+   */
+  private static resolvedText(resolved: Map<string, string>, key: string): string {
+    const value: string | undefined = resolved.get(key);
+    return value === undefined ? '' : value;
   }
 
   private static resolvedOr(resolved: Map<string, string>, key: string,

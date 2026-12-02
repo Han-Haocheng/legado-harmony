@@ -1,7 +1,7 @@
 import { ClickableSettingItem, DropdownSettingItem, InputSettingItem, SettingsGroup, SettingsHintText, SettingsPage } from '../components/SettingItems';
 import { ConfigNav } from '../ConfigNav';
 import { AiConfigData } from './AiConfigData';
-import { HosColors } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { AiProfileRepository, AiProviderDraft } from '../../../data/repository/AiProfileRepository';
 import { AiProtocol, AiProviderPresets } from '../../../domain/model/AiModels';
 import { AiModelProfile } from '../../../data/entities/AiModelProfile';
@@ -265,7 +265,7 @@ export struct AiProviderEditScreen {
   @Builder
   apiKeySheet() {
     Column() {
-      Text('API Key').fontSize(18).fontWeight(FontWeight.Medium).width('100%')
+      Text('API Key').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
       InputSettingItem({
         title: 'API Key',
@@ -285,20 +285,20 @@ export struct AiProviderEditScreen {
   @Builder
   headersSheet() {
     Column() {
-      Text('自定义请求头').fontSize(18).fontWeight(FontWeight.Medium).width('100%')
+      Text('自定义请求头').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-      List({ space: 2 }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.headers, (row: HeaderRow) => {
           ListItem() {
             Row() {
               Column() {
-                Text(row.name.length > 0 ? row.name : '（未命名）').fontSize(16).maxLines(1)
-                Text(row.value).fontSize(12).maxLines(1)
+                Text(row.name.length > 0 ? row.name : '（未命名）').fontSize(HosFontPx.body1).maxLines(1)
+                Text(row.value).fontSize(HosFontPx.body3).maxLines(1)
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
               Button('删除', { type: ButtonType.Normal })
-                .fontSize(13)
+                .fontSize(HosFontPx.body3)
                 .onClick(() => {
                   this.removeHeader(this.indexOfHeader(row));
                 })

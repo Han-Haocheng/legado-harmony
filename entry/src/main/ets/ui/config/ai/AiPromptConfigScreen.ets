@@ -1,7 +1,7 @@
 import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsPage } from '../components/SettingItems';
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
-import { HosColors } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 提示词设置。上游：ui/config/ai/prompt/AiPromptConfigScreen.kt（181 行）+ AiPromptConfigViewModel.kt。
@@ -110,7 +110,7 @@ export struct AiPromptConfigScreen {
   @Builder
   editorSheet() {
     Column() {
-      Text('编辑提示词').fontSize(18).fontWeight(FontWeight.Medium).width('100%')
+      Text('编辑提示词').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
       TextArea({ text: this.draft, placeholder: '留空则使用默认提示词' })
         .width('100%')
@@ -119,7 +119,7 @@ export struct AiPromptConfigScreen {
         .onChange((value: string) => {
           this.draft = value;
         })
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .onClick(() => {
@@ -153,7 +153,7 @@ export struct AiPromptConfigScreen {
             })
             Row() {
               Button('重置')
-                .fontSize(13)
+                .fontSize(HosFontPx.body3)
                 .backgroundColor(HosColors.transparent)
                 .fontColor(HosColors.emphasize)
                 .onClick(() => {

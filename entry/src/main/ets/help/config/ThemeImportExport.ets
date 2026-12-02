@@ -296,7 +296,9 @@ export class ThemeImportExport {
     return typeof raw[key] !== 'undefined' && raw[key] !== null;
   }
 
-  private static str(raw: Record<string, Object | null>, key: string, fallback: string): string {
+  /** 上游 :359 JsonObject.string(key, default = "") —— fallback 必须有默认值，否则调用点只传 (raw, key) 会缺参 */
+  private static str(raw: Record<string, Object | null>, key: string,
+    fallback: string = ''): string {
     const value: Object | null | undefined = raw[key];
     return value === null || value === undefined ? fallback : String(value);
   }

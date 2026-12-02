@@ -3,6 +3,7 @@ import { AiConfigData } from './AiConfigData';
 import { AiTaskPresetConfig, AiTaskType } from '../../../domain/model/AiModels';
 import { TranslationConstants } from '../../../domain/model/TranslationConstants';
 import { Logger } from '../../../utils/AppLog';
+import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 章节梗概配置。上游：ui/config/ai/summary/AiSummaryConfigScreen.kt（197 行）+ AiSummaryConfigViewModel.kt。
@@ -105,7 +106,7 @@ export struct AiSummaryConfigScreen {
   @Builder
   editorSheet() {
     Column() {
-      Text('编辑提示词').fontSize(18).fontWeight(FontWeight.Medium).width('100%')
+      Text('编辑提示词').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
       TextArea({ text: this.draft, placeholder: '留空则使用默认提示词' })
         .width('100%')
@@ -114,7 +115,7 @@ export struct AiSummaryConfigScreen {
         .onChange((value: string) => {
           this.draft = value;
         })
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .onClick(() => {
