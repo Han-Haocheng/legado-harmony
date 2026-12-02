@@ -2,22 +2,24 @@
  * 多角色识别（朗读角色标记符号）。上游：ui/book/readaloud/cast/MultiRoleRecognitionScreen.kt（157 行，pin 2e2c63c）。
  *
  * 校验与存储全在 feature/reader/core/cast/CastSyntaxStore.ets（4 键 cast_prefs + validate/save/reset/preview），
- * 本屏只做「取当前值 → 编辑 → 调 save/reset/preview → 渲染结果与提示」，不含状态机与校验逻辑。
+ * 本屏只做「取当前值 → 编辑 → 调 save/reset/preview → 渲染结果」，不含状态机与校验逻辑。
  *
- * 组件映射：
- *   AppScaffold + 顶栏（返回 / 标题）        → 页内顶栏 Row
- *   SymbolTextField × 4（OutlinedTextField） → TextInput × 4
- *   SymbolHint（提示条）                     → 说明文字块
- *   TextButton(restore_default)              → 「恢复默认」按钮
- *   预览文本（R.string.cast_syntax_preview）  → Text（CastSyntaxStore.preview 返回纯文本）
+ * 上游提示语义（供本屏对齐）：
+ *   - MultiRoleRecognitionViewModel.kt:64-75：save 返回 NONE 时把 config 写入 UiState 并把 errorRes 清 0；
+ *     非 NONE 时只写 errorRes。**没有常驻状态标签**——成功靠一次性提示，失败靠 errorRes。
+ *   - MultiRoleRecognitionScreen.kt:73 的 SymbolHint 是功能说明（静态），不是操作结果。
+ *   本端因此：hint 只用于「校验失败」文案，任何输入变化即清空；成功只弹一次 toast，并回读 Store 校验确实落盘。
+ *
+ * 组件映射：AppScaffold+顶栏 → 页内顶栏；SymbolTextField×4 → TextInput×4（带 .id 便于 uitest 定位）；
+ *   restore_default 按钮 → 底部固定操作条（在 Scroll 之外，避免被滚动内容挡住点击）；预览 → Text（纯文本）。
  *
  * 功能点：
- *   [x] 1. 四位符号编辑（开始标记 / 结束标记 / 池开始 / 池结束）
- *   [x] 2. 保存：CastSyntaxStore.save(config) → ValidationError；失败时盘上不变（Store 内先校验后写）
- *   [x] 3. 校验提示按上游顺序：EMPTY / TOO_LONG（>4 字符）/ DUPLICATED
- *   [x] 4. 恢复默认：CastSyntaxStore.reset()（回到 << >> （ ））
- *   [x] 5. 预览：CastSyntaxStore.preview(config)，纯文本标记样例（如「<<张三>>（男青年）」）
- *   [x] 6. 生效时机提示：保存后下一章生效（上游 cast_syntax_applies_next_chapter）
+ *   [x] 1. 四位符号编辑（开始/结束/池开始/池结束）
+ *   [x] 2. 保存：save() → ValidationError；成功后再回读 Store 比对，只有「盘上值 == 输入值」才提示已保存
+ *   [x] 3. 校验提示：EMPTY / TOO_LONG（>4 字符）/ DUPLICATED，失败时盘上不变
+ *   [x] 4. 恢复默认：reset()（回到 << >> （ ））
+ *   [x] 5. 预览：preview(config)，纯文本标记样例
+ *   [x] 6. 生效时机提示：保存后下一章生效
  */
 import { CastSyntaxStore, Config, ValidationError } from '../../../../feature/reader/core/cast/CastSyntaxStore';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
@@ -56,11 +58,26 @@ export struct MultiRoleRecognitionScreen {
     this.previewText = CastSyntaxStore.preview(this.currentConfig());
   }
 
+  /** 输入变化统一走这里：清掉上一次的失败提示（上游 errorRes 在下次动作时被覆盖，无常驻标签） */
+  private onSymbolChanged(field: number, next: string): void {
+    if (field === 0) {
+      this.markStart = next;
+    } else if (field === 1) {
+      this.markEnd = next;
+    } else if (field === 2) {
+      this.poolStart = next;
+    } else {
+      this.poolEnd = next;
+    }
+    this.hint = '';
+    this.refreshPreview();
+  }
+
   private toast(message: string): void {
     this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
   }
 
-  /** 上游 ValidationError → 提示文案（顺序与 Store.validate 一致：空 → 超长 → 重复） */
+  /** 上游 ValidationError → 文案（顺序与 Store.validate 一致：空 → 超长 → 重复） */
   private messageOf(error: ValidationError): string {
     if (error === ValidationError.EMPTY) {
       return '符号不能为空';
@@ -74,22 +91,36 @@ export struct MultiRoleRecognitionScreen {
     return '';
   }
 
+  /** 回读 Store：成功提示只能建立在「盘上值 == 本次输入」之上 */
+  private persistedEquals(config: Config): boolean {
+    const now: Config = CastSyntaxStore.config();
+    return now.markStart === config.markStart && now.markEnd === config.markEnd
+      && now.poolStart === config.poolStart && now.poolEnd === config.poolEnd;
+  }
+
   private async save(): Promise<void> {
     if (this.saving) {
       return;
     }
     this.saving = true;
+    const config: Config = this.currentConfig();
     try {
-      const error: ValidationError = await CastSyntaxStore.save(this.currentConfig());
+      const error: ValidationError = await CastSyntaxStore.save(config);
       if (error !== ValidationError.NONE) {
         this.hint = this.messageOf(error);
         this.toast(this.hint);
-        // 失败时盘上不变：重新读回 Store 里的现值，避免面板停留在非法值上
         this.reloadFromStore();
         return;
       }
-      this.hint = '已保存，下一章生效';
-      this.toast(this.hint);
+      if (!this.persistedEquals(config)) {
+        // 校验通过但盘上不是本次输入：不报成功，直接暴露真实差异
+        this.hint = '保存未生效：盘上仍是 ' + CastSyntaxStore.config().markStart;
+        this.toast(this.hint);
+        this.reloadFromStore();
+        return;
+      }
+      this.hint = '';
+      this.toast('已保存，下一章生效');
       this.reloadFromStore();
     } catch (err) {
       Logger.error('MultiRoleRecognitionScreen.save failed: ' + (err as Error).message);
@@ -100,6 +131,7 @@ export struct MultiRoleRecognitionScreen {
   }
 
   private async restoreDefault(): Promise<void> {
+    const defaults: Config = new Config();
     try {
       const error: ValidationError = await CastSyntaxStore.reset();
       if (error !== ValidationError.NONE) {
@@ -107,7 +139,14 @@ export struct MultiRoleRecognitionScreen {
         this.toast(this.hint);
         return;
       }
-      this.hint = '已恢复默认符号';
+      if (!this.persistedEquals(defaults)) {
+        this.hint = '恢复默认未生效，盘上仍是 ' + CastSyntaxStore.config().markStart;
+        this.toast(this.hint);
+        this.reloadFromStore();
+        return;
+      }
+      this.hint = '';
+      this.toast('已恢复默认符号');
       this.reloadFromStore();
     } catch (err) {
       Logger.error('MultiRoleRecognitionScreen.reset failed: ' + (err as Error).message);
@@ -116,13 +155,14 @@ export struct MultiRoleRecognitionScreen {
   }
 
   @Builder
-  symbolField(title: string, value: string, onChangeAction: (next: string) => void) {
+  symbolField(id: string, title: string, value: string, field: number) {
     Column() {
       Text(title)
         .fontSize(HosType.caption)
         .fontColor(HosColors.textSecondary)
         .width('100%')
       TextInput({ text: value })
+        .id(id)
         .fontSize(HosType.body2)
         .fontColor(HosColors.textPrimary)
         .backgroundColor(HosColors.textFieldBackground)
@@ -132,8 +172,7 @@ export struct MultiRoleRecognitionScreen {
         .height(HosSizes.mediumButton)
         .margin({ top: HosSpacing.xs })
         .onChange((next: string) => {
-          onChangeAction(next);
-          this.refreshPreview();
+          this.onSymbolChanged(field, next);
         })
     }
     .width('100%')
@@ -171,18 +210,10 @@ export struct MultiRoleRecognitionScreen {
             .width('100%')
             .margin({ bottom: HosSpacing.lg })
 
-          this.symbolField('开始标记', this.markStart, (next: string): void => {
-            this.markStart = next;
-          })
-          this.symbolField('结束标记', this.markEnd, (next: string): void => {
-            this.markEnd = next;
-          })
-          this.symbolField('池开始', this.poolStart, (next: string): void => {
-            this.poolStart = next;
-          })
-          this.symbolField('池结束', this.poolEnd, (next: string): void => {
-            this.poolEnd = next;
-          })
+          this.symbolField('castMarkStart', '开始标记', this.markStart, 0)
+          this.symbolField('castMarkEnd', '结束标记', this.markEnd, 1)
+          this.symbolField('castPoolStart', '池开始', this.poolStart, 2)
+          this.symbolField('castPoolEnd', '池结束', this.poolEnd, 3)
 
           Column() {
             Text('预览')
@@ -201,51 +232,54 @@ export struct MultiRoleRecognitionScreen {
           .width('100%')
           .margin({ bottom: HosSpacing.lg })
 
-          if (this.hint.length > 0) {
-            Text(this.hint)
-              .fontSize(HosType.caption)
-              .fontColor(HosColors.textSecondary)
-              .width('100%')
-              .margin({ bottom: HosSpacing.md })
-          }
-
-          Row({ space: HosSpacing.md }) {
-            Text('保存')
-              .fontSize(HosType.body2)
-              .fontColor(HosColors.onEmphasize)
-              .height(HosSizes.mediumButton)
-              .layoutWeight(1)
-              .textAlign(TextAlign.Center)
-              .backgroundColor(HosColors.emphasize)
-              .borderRadius(HosRadius.button)
-              .onClick(() => {
-                this.save();
-              })
-            Text('恢复默认')
-              .fontSize(HosType.body2)
-              .fontColor(HosColors.textPrimary)
-              .height(HosSizes.mediumButton)
-              .layoutWeight(1)
-              .textAlign(TextAlign.Center)
-              .backgroundColor(HosColors.componentNormal)
-              .borderRadius(HosRadius.button)
-              .onClick(() => {
-                this.restoreDefault();
-              })
-          }
-          .width('100%')
-
           Text('保存后下一章生效（当前章已切好的分段不变）。')
             .fontSize(HosType.caption)
             .fontColor(HosColors.textSecondary)
             .width('100%')
-            .margin({ top: HosSpacing.md })
         }
         .width('100%')
         .padding(HosSpacing.lg)
       }
       .layoutWeight(1)
       .scrollBar(BarState.Auto)
+
+      if (this.hint.length > 0) {
+        Text(this.hint)
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.warning)
+          .width('100%')
+          .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+      }
+
+      Row({ space: HosSpacing.md }) {
+        Text('保存')
+          .id('castSave')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.onEmphasize)
+          .height(HosSizes.mediumButton)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .backgroundColor(HosColors.emphasize)
+          .borderRadius(HosRadius.button)
+          .onClick(() => {
+            this.save();
+          })
+        Text('恢复默认')
+          .id('castReset')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+          .height(HosSizes.mediumButton)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .backgroundColor(HosColors.componentNormal)
+          .borderRadius(HosRadius.button)
+          .onClick(() => {
+            this.restoreDefault();
+          })
+      }
+      .width('100%')
+      .padding(HosSpacing.lg)
+      .border({ width: { top: 1 }, color: HosColors.separator })
     }
     .width('100%')
     .height('100%')
