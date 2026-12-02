@@ -26,7 +26,7 @@ export struct TxtTocRuleRouteScreen {
 
   private async loadRules(): Promise<void> {
     try {
-      this.rules = await AppModule.txtTocRules.queryAll();
+      this.rules = await AppModule.txtTocRuleRepository.all();
     } catch (err) {
       Logger.error('loadTocRules failed: ' + (err as Error).message);
       this.toast('分章规则加载失败');
@@ -35,7 +35,7 @@ export struct TxtTocRuleRouteScreen {
 
   private async toggleRule(rule: TxtTocRule): Promise<void> {
     try {
-      await AppModule.txtTocRules.setEnabled(rule.id, !rule.enable);
+      await AppModule.txtTocRuleRepository.enableByIds([rule.id], !rule.enable);
       await this.loadRules();
     } catch (err) {
       Logger.error('toggleTocRule failed: ' + (err as Error).message);
@@ -45,7 +45,7 @@ export struct TxtTocRuleRouteScreen {
 
   private async deleteRule(rule: TxtTocRule): Promise<void> {
     try {
-      await AppModule.txtTocRules.delete(rule.id);
+      await AppModule.txtTocRuleRepository.deleteByIds([rule.id]);
       await this.loadRules();
       this.toast('已删除');
     } catch (err) {
