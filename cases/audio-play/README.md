@@ -76,7 +76,8 @@ node cases/audio-play/run.mjs --update   # 冻结 golden.json（期望值快照�
 
 本端：`ReadConfig` 字段齐（`data/entities/Book.ets:23`、`:43`、`:45`），但 `Book` 上**没有**对应访问器，只有 `readConfig: ReadConfig | null`（`Book.ets:263`）。（上一版把 `:23` 当成了 Book 字段，是错的：那是 `ReadConfig` 类。）
 
-**处置（结论 b：扩展/派生，走宿主端口而非硬读字段）**：`AudioPlayHost` 增加两个端口：
+**处置（2026-12-03 arbiter 裁决后）**：改为**在 Book 上补齐成员访问器**（上游 38 个，见 `cases/book-readconfig/`），`AudioPlay` 直接 `book.setPlayMode()` / `book.readSimulating()`；下列两个 host 端口已移除，仅保留
+`simulatedTotalChapterNum(book)` 供需要注入假日期的测试双使用。裁决前的过渡方案（端口注入）保留为历史记录：
 
 | 端口 | 上游 | 实现端契约 |
 |---|---|---|

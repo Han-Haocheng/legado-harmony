@@ -90,18 +90,12 @@ export interface AudioPlayHost {
   /** 上游 :169/:181 appDb.bookChapterDao.getChapterCount(book.bookUrl) */
   chapterCount(bookUrl: string): number;
 
-  /** 上游 :170-174 book.simulatedTotalChapterNum()（上游 help/book/BookExtensions.kt:710） */
-  simulatedTotalChapterNum(book: Book): number;
-
   /**
-   * 上游 Book.readSimulating()（help/book/BookExtensions.kt:734 → Book.kt:311-317 getReadSimulating()）。
-   * 本端 Book 没有该访问器（只有 data/entities/Book.ets:11-45 的 ReadConfig 字段），故经宿主端口注入；
-   * 实现端读 book.readConfig（Book.ets:263，可空），null 按 false 处理。
+   * 上游 :170-174 book.simulatedTotalChapterNum()（help/book/BookExtensions.kt:710）。
+   * 本端已按成员方法落在 Book.simulatedTotalChapterNum()，保留该端口仅供需要注入时钟/日期假的测试双。
+   * 生产实现直接 book.simulatedTotalChapterNum()。
    */
-  readSimulating(book: Book): boolean;
-
-  /** 上游 Book.setPlayMode(Int)（Book.kt:225-227 → config.playMode = playMode） */
-  setPlayMode(book: Book, playMode: number): void;
+  simulatedTotalChapterNum(book: Book): number;
 }
 
 /**
@@ -257,9 +251,9 @@ export class AudioPlay {
   changePlayMode(): PlayMode {
     this.playMode = nextPlayMode(this.playMode);
     const book: Book | null = this.book;
-    const host: AudioPlayHost | null = this.host;
-    if (book !== null && host !== null) {
-      host.setPlayMode(book, this.playMode);
+    if (book !== null) {
+      // 上游 :87 book.setPlayMode(playMode.ordinal) → Book.kt:225-227 config.playMode
+      book.setPlayMode(this.playMode);
     }
     return this.playMode;
   }
@@ -273,7 +267,7 @@ export class AudioPlay {
     }
     this.chapterSize = host.chapterCount(book.bookUrl);
     // 上游 :170-174：book.readSimulating() ? book.simulatedTotalChapterNum() : chapterSize
-    this.simulatedChapterSize = host.readSimulating(book)
+    this.simulatedChapterSize = book.readSimulating()
       ? host.simulatedTotalChapterNum(book)
       : this.chapterSize;
     if (this.durChapterIndex !== book.durChapterIndex) {

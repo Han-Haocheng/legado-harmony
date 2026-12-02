@@ -1,0 +1,124 @@
+[
+  {
+    "id": "S1:backing-null",
+    "expected": null
+  },
+  {
+    "id": "S1:backing-created",
+    "expected": true
+  },
+  {
+    "id": "S1:roundtrip",
+    "expected": 1
+  },
+  {
+    "id": "S1:other-default",
+    "expected": 0
+  },
+  {
+    "id": "S2:credits",
+    "expected": [
+      5,
+      6
+    ]
+  },
+  {
+    "id": "S2:gain",
+    "expected": -300
+  },
+  {
+    "id": "S3:trio",
+    "expected": [
+      true,
+      false,
+      true
+    ]
+  },
+  {
+    "id": "S4:default-text",
+    "expected": 0
+  },
+  {
+    "id": "S4:set",
+    "expected": 7
+  },
+  {
+    "id": "S4:negative",
+    "expected": 0
+  },
+  {
+    "id": "S4:image-scroll",
+    "expected": 3
+  },
+  {
+    "id": "S4:style-tts",
+    "expected": [
+      "crop",
+      "sys"
+    ]
+  },
+  {
+    "id": "S5:not-sim-start-chapter",
+    "expected": 10
+  },
+  {
+    "id": "S5:not-sim-simulated",
+    "expected": 100
+  },
+  {
+    "id": "S5:simulated-today",
+    "expected": 3
+  },
+  {
+    "id": "S5:start-date",
+    "expected": "2026-12-03"
+  },
+  {
+    "id": "S5:clamp",
+    "expected": 5
+  },
+  {
+    "id": "S5:translation",
+    "expected": true
+  },
+  {
+    "id": "S6:unread",
+    "expected": 5
+  },
+  {
+    "id": "S6:deltag-hit",
+    "expected": true
+  },
+  {
+    "id": "S6:deltag-miss",
+    "expected": false
+  },
+  {
+    "id": "S6:real-author",
+    "expected": "张三"
+  },
+  {
+    "id": "S6:cover-fallback",
+    "expected": "c1"
+  },
+  {
+    "id": "S6:cover-custom",
+    "expected": "c2"
+  },
+  {
+    "id": "S6:intro-fallback",
+    "expected": "i1"
+  },
+  {
+    "id": "S6:folder-len",
+    "expected": 25
+  },
+  {
+    "id": "S6:folder-prefix",
+    "expected": "很长的书名0123"
+  },
+  {
+    "id": "S6:folder-cached",
+    "expected": true
+  }
+]
