@@ -11,6 +11,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # 手动重跑：平台故障/事件丢失时不必再开空提交（Actions 页面选 ref 触发即可；
+  # base 取 github.base_ref || 'main'，故在 feature 分支上触发等价于与 main 比 diff）。
+  workflow_dispatch:
 
 permissions:
   contents: read
