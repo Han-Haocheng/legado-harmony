@@ -186,6 +186,92 @@ export class ReadAloudAudioPlayer {
   }
   
   /** 停止并释放当前句（换句/暂停/停止朗读都走这里）。 */
+  /**
+   * 定位（听书用）。AVPlayer.seek 是异步的，这里不等待：调用方只关心指令已发出，
+   * 实际位置以 onProgress(seekDone) 与 getPositionMs() 为准。
+   */
+  seekTo(positionMs: number): void {
+    const player: media.AVPlayer | null = this.player;
+    if (player === null) {
+      return;
+    }
+    try {
+      // SDK 26：seek(timeMs, mode?): void（同步返回，进度回调里给 seekDone）
+      player.seek(Math.max(0, Math.floor(positionMs)), media.SeekMode.SEEK_CLOSEST);
+    } catch (e) {
+      const error = e as BusinessError;
+      Logger.error(ReadAloudAudioPlayer.TAG + ' seek 失败 code=' + error.code.toString());
+    }
+  }
+
+  /**
+   * 倍速（听书用，上游 AudioPlayService.upSpeed -> exoPlayer.setPlaybackSpeed）。
+   * AVPlayer 只接受 PlaybackSpeed 枚举，这里做「最近档位」映射：0.5/0.75/1.0/1.25/1.75/2.0。
+   * 上游接受任意 Float；本端受限：非这些档位会被吸附到最近档（可证=档位映射表；失效=任意倍速）。
+   */
+  setSpeed(speed: number): void {
+    const player: media.AVPlayer | null = this.player;
+    if (player === null) {
+      return;
+    }
+    try {
+      player.setSpeed(ReadAloudAudioPlayer.toPlaybackSpeed(speed));
+    } catch (e) {
+      const error = e as BusinessError;
+      Logger.error(ReadAloudAudioPlayer.TAG + ' setSpeed 失败 code=' + error.code.toString());
+    }
+  }
+
+  /**
+   * 音量（听书增益的替身）。上游用 LoudnessEnhancer(mB 增益)；AVPlayer 只有 0..1 线性音量，
+   * 故这里只做衰减方向：volume = clamp(1 + gainMb / 6000, 0, 1)。
+   * 可证：负增益→音量下降、0→1.0、正增益→封顶 1.0。
+   * 失效：正增益的实际放大量、频响曲线、与系统音量/音效的叠加。
+   */
+  setVolume(volume: number): void {
+    const player: media.AVPlayer | null = this.player;
+    if (player === null) {
+      return;
+    }
+    const clamped: number = Math.min(1, Math.max(0, volume));
+    try {
+      player.setVolume(clamped);
+    } catch (e) {
+      const error = e as BusinessError;
+      Logger.error(ReadAloudAudioPlayer.TAG + ' setVolume 失败 code=' + error.code.toString());
+    }
+  }
+
+  /** 倍速档位映射（供 AudioPlayService 与单测复用；上游无此表，C 类替身） */
+  static toPlaybackSpeed(speed: number): media.PlaybackSpeed {
+    // SDK 26 的枚举名是大写下划线（@ohos.multimedia.media.d.ts:6243-6328），共 10 档
+    if (speed <= 0.25) {
+      return media.PlaybackSpeed.SPEED_FORWARD_0_25_X;
+    }
+    if (speed < 0.625) {
+      return media.PlaybackSpeed.SPEED_FORWARD_0_50_X;
+    }
+    if (speed < 0.875) {
+      return media.PlaybackSpeed.SPEED_FORWARD_0_75_X;
+    }
+    if (speed < 1.125) {
+      return media.PlaybackSpeed.SPEED_FORWARD_1_00_X;
+    }
+    if (speed < 1.375) {
+      return media.PlaybackSpeed.SPEED_FORWARD_1_25_X;
+    }
+    if (speed < 1.625) {
+      return media.PlaybackSpeed.SPEED_FORWARD_1_50_X;
+    }
+    if (speed < 1.875) {
+      return media.PlaybackSpeed.SPEED_FORWARD_1_75_X;
+    }
+    if (speed < 2.5) {
+      return media.PlaybackSpeed.SPEED_FORWARD_2_00_X;
+    }
+    return media.PlaybackSpeed.SPEED_FORWARD_3_00_X;
+  }
+
   async release(): Promise<void> {
     this.generation++;
     const player = this.player;
