@@ -5,6 +5,10 @@ import {
   TxtTocRulePreviewParam,
   CacheMaintenanceParam,
   CrashReportParam,
+  BookSourceDebugParam,
+  RssSourceDebugParam,
+  ROUTE_RSS_SOURCE_DEBUG,
+  ROUTE_RULE_SUB,
   TxtTocRuleParam,
   BookKnowledgeParam,
   BookManageParam,
@@ -82,6 +86,11 @@ import { BookInfoEditScreen } from '../book/info/edit/BookInfoEditScreen';
 import { SearchContentScreen } from '../book/searchContent/SearchContentScreen';
 import { TxtTocRulePreviewScreen } from '../book/toc/rule/preview/TxtTocRulePreviewScreen';
 import { CrashReportScreen } from '../about/CrashReportScreen';
+import { ImportBookScreen } from '../book/import/ImportBookScreen';
+import { RemoteBookScreen } from '../book/import/RemoteBookScreen';
+import { BookSourceDebugScreen } from '../book/source/debug/BookSourceDebugScreen';
+import { RssSourceDebugScreen } from '../rss/source/debug/RssSourceDebugScreen';
+import { RuleSubScreen } from '../rss/subscription/RuleSubScreen';
 import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
 import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
@@ -225,6 +234,11 @@ export struct MainNavGraphContent {
         BookSourceManageRouteScreen({
           onBack: () => {
             this.back();
+          },
+          onOpenDebug: (sourceUrl: string) => {
+            const param: BookSourceDebugParam = new BookSourceDebugParam();
+            param.sourceUrl = sourceUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_DEBUG, param);
           }
         })
       } else if (this.routeName === ROUTE_BOOK_SOURCE_EDIT) {
@@ -543,6 +557,49 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_IMPORT_LOCAL) {
+        // 上游 ui/book/import/local/ImportBookScreen.kt
+        ImportBookScreen({
+          onBack: () => {
+            this.back();
+          },
+          onImported: (count: number) => {
+            if (count > 0) {
+              MainNavigator.requestShelfRefresh();
+            }
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_IMPORT_REMOTE) {
+        // 上游 ui/book/import/remote/RemoteBookScreen.kt
+        RemoteBookScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_BOOK_SOURCE_DEBUG) {
+        // 上游 ui/book/source/debug/BookSourceDebugScreen.kt
+        BookSourceDebugScreen({
+          sourceUrl: (MainNavigator.routeParam(this.routeName) as BookSourceDebugParam).sourceUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_RSS_SOURCE_DEBUG) {
+        // 上游 ui/rss/source/debug/RssSourceDebugScreen.kt
+        RssSourceDebugScreen({
+          sourceUrl: (MainNavigator.routeParam(this.routeName) as RssSourceDebugParam).sourceUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_RULE_SUB) {
+        // 上游 ui/rss/subscription/RuleSubScreen.kt
+        RuleSubScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_ABOUT) {
         // 上游 MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt
         AboutRouteScreen()
@@ -804,7 +861,13 @@ export function routeTitleOf(route: string): string {
     return '缓存维护';
   }
   if (route === ROUTE_IMPORT_LOCAL) {
-    return '导入本地书';
+    return '导入书籍';
+  }
+  if (route === ROUTE_RSS_SOURCE_DEBUG) {
+    return 'RSS 源调试';
+  }
+  if (route === ROUTE_RULE_SUB) {
+    return '规则订阅';
   }
   if (route === ROUTE_IMPORT_REMOTE) {
     return '导入远程书';

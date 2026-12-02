@@ -84,6 +84,10 @@ export const ROUTE_EXPLORE_SHOW: string = 'explore/show';
 export const ROUTE_READ_RECORD: string = 'read_record';
 /** 上游 MainRouteConst.ROUTE_ABOUT */
 export const ROUTE_ABOUT: string = 'about';
+/** 上游 MainRouteConst.RULE_SUB（ui/rss/subscription/RuleSubScreen.kt） */
+export const ROUTE_RULE_SUB: string = 'rss/subscription';
+/** 上游 MainRouteConst.RSS_SOURCE_DEBUG（ui/rss/source/debug/RssSourceDebugScreen.kt） */
+export const ROUTE_RSS_SOURCE_DEBUG: string = 'rss/source/debug';
 /** 上游 CrashReportActivity（ui/about/CrashReportScreen.kt）：本端无 CrashHandler，改为关于页手动入口 */
 export const ROUTE_CRASH_REPORT: string = 'about/crashReport';
 
@@ -231,6 +235,27 @@ export class TxtTocRulePreviewParam {
 
 /** 上游 MainRouteCacheMaintenance（无字段，占位对象满足 navigateToRoute(param: object)） */
 export class CacheMaintenanceParam {
+}
+
+/** 上游 MainRouteBookSourceDebug(sourceUrl)：空串 = 无指定源 */
+export class BookSourceDebugParam {
+  sourceUrl: string = '';
+}
+
+/** 上游 MainRouteRssSourceDebug(sourceUrl) */
+export class RssSourceDebugParam {
+  sourceUrl: string = '';
+}
+
+/** 上游 MainRouteImportBook / MainRouteImportRemoteBook（无字段） */
+export class ImportBookParam {
+}
+
+export class RemoteBookParam {
+}
+
+/** 上游 MainRouteConst.RULE_SUB（无字段） */
+export class RuleSubParam {
 }
 
 /** 上游 CrashReportActivity 的 errorText（本端无崩溃捕获器，只能由调用方显式传入） */

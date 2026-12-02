@@ -8,6 +8,8 @@ import { ReadAloudSettings } from '../../../help/config/settings/ReadAloudSettin
 import { PreferKey } from '../../../constant/PreferKey';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
+import { MainNavigator } from '../../main/MainNavigator';
+import { RuleSubParam, ROUTE_RULE_SUB } from '../../main/MainNavKey';
 
 /**
  * 高级（其他）设置页。
@@ -136,6 +138,16 @@ export struct OtherConfigScreen {
               next.webServiceAutoStart = value;
               return next;
             });
+          }
+        })
+      }
+
+      SettingsGroup({ title: '规则订阅' }) {
+        ClickableSettingItem({
+          title: '规则订阅',
+          description: '订阅书源 / 订阅源 / 替换规则（上游 RULE_SUB）',
+          onClickAction: () => {
+            MainNavigator.navigateToRoute(ROUTE_RULE_SUB, new RuleSubParam());
           }
         })
       }

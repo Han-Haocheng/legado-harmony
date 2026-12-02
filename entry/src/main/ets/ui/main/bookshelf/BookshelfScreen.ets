@@ -95,6 +95,10 @@ export struct BookshelfScreen {
   /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  /** 打开「导入书籍」（上游 ImportBookScreen：文件列表 + 多选导入） */
+  onOpenImportBooks: () => void = () => {};
+  /** 打开「导入远程书籍」（上游 RemoteBookScreen） */
+  onOpenImportRemoteBooks: () => void = () => {};
   @State state: BookshelfUiState = new BookshelfUiState();
   /** 内联筛选条（上游 isSearch；搜索图标长按展开） */
   @State searchOpen: boolean = false;
@@ -674,7 +678,13 @@ export struct BookshelfScreen {
           {
             value: '导入本地书籍',
             action: () => {
-              this.importLocal();
+              this.onOpenImportBooks();
+            }
+          },
+          {
+            value: '导入远程书籍（WebDAV）',
+            action: () => {
+              this.onOpenImportRemoteBooks();
             }
           },
           {

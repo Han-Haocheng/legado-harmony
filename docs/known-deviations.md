@@ -238,6 +238,15 @@
 | 间距就近取档 8 处：`1→HosSpacing.xs(4)`×2、`2→xs(4)`×4、`6→xs(4)`×1、`10→sm(8)`×1；另 `Row({ space: 0 })` 改为省略 `space` 参数 | 平台替身（C 类，像素级差异） | 集中在 `ui/main/bookshelf/BookshelfScreen.ets`（标题栈 space 1/2、网格 space 6/10）与 `ui/book/cache/manage/BookCacheManageScreen.ets`（space 2）。`HosSpacing` 最小档 4vp，没有 0/1/2/6/10。**差异可见范围**：紧凑标题栈的行间距 +2~3vp、网格间距 −2vp；零间距那处**无视觉变化**（省略参数等价于 0）。**失效范围**：若后续把这几个位置改成绝对定位/固定行高，取整后的间距会与外层不一致 |
 | `ui/main/explore/ExploreShowScreen.ets` 6 色封面占位调色板进 §4 白名单（`HosTokens` 无对应语义），同屏 `#FFFFFF` 改 `HosColors.onEmphasize` | 平台替身（C 类，视觉差异为 0） | 白名单条目已写进 `scripts/ui-tokens-baseline.json`（pattern `main/explore/ExploreShowScreen.ets`，理由与 `reviewBy 2027-06-01` 同表）。调色板与书架、详情页共用同一组 6 色，属「封面缺省占位色卡」数据，终态是随色卡移到数据层后删除白名单 |
 
+## 批 3 书源五屏（C 类形态偏差，2026-12-02）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 书源调试 / RSS 源调试只能空态 | 平台替身（C 类） | 上游 `ui/book/source/debug/BookSourceDebugScreen.kt`、`ui/rss/source/debug/RssSourceDebugScreen.kt` 的调试事件由本地 WebSocket 服务端推送（`web/socket/BookSourceDebugWebSocket.kt`、`RssSourceDebugWebSocket.kt`）；本端 `find entry/src/main/ets -path '*socket*' -name '*.ets'` → 0，端上无服务端。**替身可证范围**：目标/过滤切换、清空、返回可用；**失效范围**：开始/停止调试、日志条目与详情均不可用（按钮置灰 + toast 说明） |
+| 导入远程书籍只有服务器管理 | 平台替身（C 类） | 上游 `model/remote/RemoteBookManager.kt` / `RemoteBookWebDav.kt` 未移植（`grep -rn RemoteBookManager entry/src/main/ets` → 0）；本端只有 `servers` 表读写（`RemoteBookRepository`）。**替身可证范围**：服务器增删改、当前服务器记忆（`ImportBookSettings.remoteServerId`）；**失效范围**：远程目录浏览、下载导入、远程书搜索/排序/多选 |
+| 导入书籍无目录层级 / 扫描文件夹 | 平台替身（C 类） | 上游 `ImportBookScreen.kt` 用 SAF 目录树（FolderPicked / NavigateToLevel / ScanFolder）；本端 `picker.DocumentViewPicker` 只接文件多选，`ImportPlatform` 只按给定 uri 列表规划。**替身可证范围**：文件多选 → 列表 → 批量导入（`ImportPlatform.prepare` → `LocalBook.importFilesBatch`）；**失效范围**：目录遍历、扫描文件夹、按漫画导入、压缩包逐条目挑选、文件名 JS 规则（无 JS 引擎） |
+| 规则订阅只有本地 CRUD | 平台替身（C 类） | `RuleSubscriptionRepository` 只有 all/insert/update/delete；上游「打开订阅」依赖书源在线导入、`RssSourceImportDialog`、`ImportReplaceRuleDialog`，均未移植（`RssSourceImporter.read` 抛「依赖尚未移植」）。**替身可证范围**：订阅增删改、类型切换、重新排序、搜索；**失效范围**：打开订阅内容、立即更新/同步、自动更新执行 |
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。
