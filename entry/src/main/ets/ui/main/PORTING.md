@@ -40,6 +40,9 @@
 | ROUTE_READ_MANGA | `MainRouteReadManga` | 待详情页 owner 补 | 路由已通，入口待补 |
 | ROUTE_CAST_EFFECTS | 上游阅读页内分区 | 朗读 → 变声器与背景音乐 | 已接（带 chapterIndex） |
 | ROUTE_TTS_CACHE | book/readaloud/cache/TtsCacheScreen.kt | 音色池 → TTS 缓存 | 页已交付：清理时长真实读写；缓存文件/日志两页如实标不可用（无落盘缓存与 TTS 日志面） |
+| ROUTE_REPLACE_EDIT | ui/replace/edit/ReplaceEditScreen.kt | 替换净化 → 规则行编辑/新建 | 已接（ReplaceEditParam.ruleId；粘贴规则不可用） |
+| ROUTE_DICT_RULE | ui/dict/rule/DictRuleScreen.kt | 我的 → 词典规则 | 已接（列表/搜索/开关/增删；在线导入不可用） |
+| ROUTE_HIGHLIGHT_TAG_RULE | ui/highlightTagRule/HighlightTagRuleScreen.kt | 我的 → 标签规则 | 已接（列表/开关/编辑/删除/批量启停；导入导出与拖拽不可用） |
 | ROUTE_WEB_VIEW | ui/browser/WebViewRouteScreen.kt | 待入口（上游在阅读页/书源动作里，属 view/**） | 页已交付（Web 组件 + 刷新/复制/系统浏览器/后退）；保存下载链路与 cookie 桥不可用 |
 | ROUTE_AI_CHAT | `MainRouteAiChat` | 我的 → AI 对话 | **页已交付但数据层无实现者，仍走占位** |
 

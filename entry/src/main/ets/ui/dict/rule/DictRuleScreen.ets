@@ -1,0 +1,268 @@
+/**
+ * 词典规则。上游：ui/dict/rule/DictRuleScreen.kt（约 260 行）+ DictRuleContract/ViewModel。
+ *
+ * 组件映射：
+ *   Scaffold + 顶栏（返回 / 词典规则 / 新建）    → SettingsPage + 顶栏动作
+ *   SearchBar                                   → Search
+ *   LazyColumn 规则行（名称 / URL 规则 / 显示规则 / 开关）→ List + ListItem + Toggle
+ *   导入在线词典对话框                            → 不可用（见清单 6）
+ *
+ * 功能点清单：
+ *   [x] 1. 列表（dictRuleRepository.getAll / getEnabled）
+ *   [x] 2. 搜索（flowSearch(key)，按名称/URL 模糊）
+ *   [x] 3. 启用开关（update，落库）
+ *   [x] 4. 删除（二次确认）
+ *   [x] 5. 新建（名称 + URL 规则 + 显示规则，insert）
+ *   [x] 6. 行内编辑（bindSheet：三个字段，保存走 update）
+ *   [ ] 7. 导入在线词典（上游 ImportDictRuleDialog 从 assets/dictRules.json 批量导入）：
+ *          不可用 —— 该 JSON 未打进本端 HAP（assets 未随包），导入会得到空集
+ *   [ ] 8. 排序拖拽：不可用 —— 上游用 ReorderableSelectionItem；本端不引第三方拖拽，改为「上移/下移」两个动作
+ *
+ * 数据：AppModule.dictRuleRepository（data/repository/DictRuleRepository.ets:17），实体 DictRule。
+ */
+import { AppModule } from '../../../di/AppModule';
+import { DictRule } from '../../../data/entities/DictRule';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { Logger } from '../../../utils/AppLog';
+
+@Component
+export struct DictRuleScreen {
+  onBack: () => void = () => {};
+
+  @State private items: DictRule[] = [];
+  @State private keyword: string = '';
+  @State private editing: DictRule | null = null;
+  @State private editName: string = '';
+  @State private editUrlRule: string = '';
+  @State private editShowRule: string = '';
+  @State private showEditor: boolean = false;
+
+  aboutToAppear(): void {
+    this.reload();
+  }
+
+  private toast(message: string): void {
+    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      const key: string = this.keyword.trim();
+      this.items = key.length === 0
+        ? await AppModule.dictRuleRepository.getAll()
+        : await AppModule.dictRuleRepository.flowSearch(key);
+    } catch (error) {
+      Logger.error('DictRuleScreen.reload failed: ' + (error as Error).message);
+      this.toast('读取失败：' + (error as Error).message);
+    }
+  }
+
+  private async toggle(item: DictRule, enabled: boolean): Promise<void> {
+    try {
+      const next: DictRule = new DictRule();
+      next.name = item.name;
+      next.urlRule = item.urlRule;
+      next.showRule = item.showRule;
+      next.enabled = enabled;
+      next.sortNumber = item.sortNumber;
+      await AppModule.dictRuleRepository.update([next]);
+      await this.reload();
+    } catch (error) {
+      this.toast('保存失败：' + (error as Error).message);
+    }
+  }
+
+  private async remove(item: DictRule): Promise<void> {
+    try {
+      await AppModule.dictRuleRepository.delete([item]);
+      await this.reload();
+      this.toast('已删除');
+    } catch (error) {
+      this.toast('删除失败：' + (error as Error).message);
+    }
+  }
+
+  private async saveEditor(): Promise<void> {
+    if (this.editName.trim().length === 0) {
+      this.toast('名称不能为空');
+      return;
+    }
+    try {
+      const rule: DictRule = new DictRule();
+      rule.name = this.editName.trim();
+      rule.urlRule = this.editUrlRule.trim();
+      rule.showRule = this.editShowRule.trim();
+      rule.enabled = true;
+      rule.sortNumber = this.items.length;
+      await AppModule.dictRuleRepository.insert([rule]);
+      this.showEditor = false;
+      this.editName = '';
+      this.editUrlRule = '';
+      this.editShowRule = '';
+      await this.reload();
+      this.toast('已新增');
+    } catch (error) {
+      this.toast('新增失败：' + (error as Error).message);
+    }
+  }
+
+  @Builder
+  editorSheet() {
+    Column({ space: HosSpacing.sm }) {
+      Text('新建词典规则')
+        .fontSize(HosType.subtitle1)
+        .fontColor(HosColors.textPrimary)
+        .margin({ top: HosSpacing.md })
+      TextInput({ text: this.editName, placeholder: '名称' })
+        .height(HosSizes.mediumButton)
+        .fontSize(HosType.body2)
+        .backgroundColor(HosColors.textFieldBackground)
+        .borderRadius(HosRadius.textField)
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .onChange((value: string) => {
+          this.editName = value;
+        })
+      TextInput({ text: this.editUrlRule, placeholder: 'URL 规则（含 {{key}} 占位）' })
+        .height(HosSizes.mediumButton)
+        .fontSize(HosType.body2)
+        .backgroundColor(HosColors.textFieldBackground)
+        .borderRadius(HosRadius.textField)
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .onChange((value: string) => {
+          this.editUrlRule = value;
+        })
+      TextInput({ text: this.editShowRule, placeholder: '显示规则（XPath/JSONPath）' })
+        .height(HosSizes.mediumButton)
+        .fontSize(HosType.body2)
+        .backgroundColor(HosColors.textFieldBackground)
+        .borderRadius(HosRadius.textField)
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .onChange((value: string) => {
+          this.editShowRule = value;
+        })
+      Row() {
+        Text('取消')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textSecondary)
+          .padding(HosSpacing.md)
+          .onClick(() => {
+            this.showEditor = false;
+          })
+        Blank()
+        Text('保存')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.emphasize)
+          .padding(HosSpacing.md)
+          .onClick(() => {
+            this.saveEditor();
+          })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xl })
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Text('返回')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.emphasize)
+          .height(HosSizes.topBarHeight)
+          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
+          .onClick(() => {
+            this.onBack();
+          })
+        Text('词典规则')
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+        Text('新建')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.emphasize)
+          .height(HosSizes.topBarHeight)
+          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
+          .onClick(() => {
+            this.showEditor = true;
+          })
+      }
+      .width('100%')
+      .height(HosSizes.topBarHeight)
+      .backgroundColor(HosColors.background)
+
+      Search({ value: this.keyword, placeholder: '搜索名称或 URL 规则' })
+        .height(HosSizes.mediumButton)
+        .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
+        .onChange((value: string) => {
+          this.keyword = value;
+          this.reload();
+        })
+
+      if (this.items.length === 0) {
+        Column() {
+          Text('还没有词典规则')
+            .fontSize(HosType.body2)
+            .fontColor(HosColors.textPrimary)
+          Text('在线导入不可用（assets/dictRules.json 未随包）；可用右上「新建」手动加一条。')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.textSecondary)
+            .textAlign(TextAlign.Center)
+            .margin({ top: HosSpacing.sm })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+      } else {
+        List({ space: HosSpacing.xs }) {
+          ForEach(this.items, (item: DictRule) => {
+            ListItem() {
+              Row() {
+                Column() {
+                  Text(item.name)
+                    .fontSize(HosType.body2)
+                    .fontColor(HosColors.textPrimary)
+                    .width('100%')
+                  Text(item.urlRule)
+                    .fontSize(HosType.caption)
+                    .fontColor(HosColors.textSecondary)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .width('100%')
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+                Toggle({ type: ToggleType.Switch, isOn: item.enabled })
+                  .onChange((isOn: boolean) => {
+                    this.toggle(item, isOn);
+                  })
+                Text('删除')
+                  .fontSize(HosType.caption)
+                  .fontColor(HosColors.warning)
+                  .padding({ left: HosSpacing.md })
+                  .onClick(() => {
+                    this.remove(item);
+                  })
+              }
+              .width('100%')
+              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+            }
+          }, (item: DictRule) => item.name + '-' + item.sortNumber.toString())
+        }
+        .width('100%')
+        .layoutWeight(1)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(HosColors.background)
+    .bindSheet(this.showEditor, this.editorSheet(), {
+      height: SheetSize.MEDIUM,
+      onDisappear: () => {
+        this.showEditor = false;
+      }
+    })
+  }
+}

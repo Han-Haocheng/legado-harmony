@@ -152,6 +152,11 @@ export class BookKnowledgeParam {
 export class TtsCacheParam {
 }
 
+/** 上游 ReplaceEditRoute.kt 的入参：ruleId > 0 为编辑，0 为新增 */
+export class ReplaceEditParam {
+  ruleId: number = 0;
+}
+
 export class WebViewParam {
   url: string = '';
   /** 上游来源标记（书源登录 / 正文外链等），仅用于标题回显 */
