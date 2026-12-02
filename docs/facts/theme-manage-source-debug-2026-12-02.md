@@ -305,6 +305,59 @@ rc=0 ; -rw-r--r-- 1 shell shell 3 ... /data/local/tmp/probe.txt
 完整序列走完（`export.begin → export.done → enter → before-name → name.check → name.result → after-name → mkdir → sources → asset #0 → manifest → list.begin → list.done → done`），
 本轮**无缺失**；`asset.embed.fallback` 未出现。
 
+
+## 修复后复验 · 第六轮：暂存目录 + rename 转正（2026-12-03 00:10–00:21）
+
+- 树 sha：`1a07012`（feat/ui-batch3，已 `install -r` 装入，未 uninstall）
+- 判据：V1 通过 / V2 通过（回滚生效、计数不变、无残留）/ V3 通过
+
+### V1 正常保存（t10）：转正而非直建正式目录
+
+```
+00:12:57.452 phase=mkdir tmp=.../theme_t10_1796227977452_539670.tmp ms=12
+00:12:57.453 phase=asset #0 background.light ms=13
+00:12:57.455 phase=manifest .../theme_t10_1796227977452_539670.tmp/manifest.json assets=1 totalMs=15
+00:12:57.455 phase=rename .../theme_t10 ms=15
+00:12:57.458 phase=done totalMs=18
+```
+
+- 全程**没有** `phase=mkdir .../theme_t10`（正式名只在 `rename` 行出现）✅
+- 计数：保存前 `已保存主题（3）` → 保存后 `（4）`，+1 ✅
+- 条目副标题：`appTheme=0 · paletteStyle=tonalSpot · fontScale=10 · 资源 1 项` ✅
+
+### V2 失败回滚（t11）：资产指向不存在的沙箱路径
+
+```
+00:16:17.779 phase=mkdir tmp=.../theme_t11_1796228177779_373338.tmp ms=3
+00:16:17.787 phase=asset.read.failed background.light .../theme_not_exist/x.png e=拷贝失败（copyFile）：... No such file or directory
+00:16:17.788 phase=rollback dir=.../theme_t11_1796228177779_373338.tmp ok=true
+00:16:17.789 phase=failed step=asset#0 e=无法读取主题资源: .../theme_not_exist/x.png
+00:16:17.789 phase=failed step=store.saveCurrent e=保存链路失败（step=asset#0）：...
+```
+
+- 计数：失败前 `（4）` → 失败后 `（4）`，**相等** ✅
+- 失败后目录枚举（`ls .../files/saved_themes`）：`theme_t10 theme_t10+2 theme_t7+2 theme_t8 theme_t8t9`
+  → **没有 theme_t11、没有任何 .tmp 残留** ✅
+- 造失败的方式：导入设置快照，`bgImageLight=/data/storage/el2/base/haps/entry/files/saved_themes/theme_not_exist/x.png`
+  （导入后 preferences `backgroundImage` 读到该路径，确认生效后才保存）。
+
+### V3 重名与既有主题
+
+- 再存 `t10`：`name.result value=free dir=theme_t10+2 index=2` → `mkdir tmp=.../theme_t10+2_<nonce>.tmp` → `rename .../theme_t10+2` → `done`；
+  计数 `（4）→（5）` ✅
+- 既有主题仍在：`theme_t10`、`theme_t7+2`、`theme_t8t9` 均在枚举里 ✅
+
+### 遗留（不是本轮回归）
+
+`theme_t8` 是**第五轮**（旧实现，无 tmp/rename）失败保存留下的空目录，无 manifest 但被 list 计入，
+所以本轮计数 5 = 4 个有效 + `theme_t8` 残留。建议 `list()` 顺便过滤「无 manifest 的目录」，或手工清一次。
+
+### 三条读数
+
+- 新 faultlog：**无**（最新仍 `...20261202212916747.log`，21:29）
+- 进程：存活 `20020063 24181 00:10:12`
+- 取消：`textinput_after_cancel=0`（保存弹窗即时关闭）
+
 ## 复算命令
 
 ```bash
