@@ -184,6 +184,69 @@ rc=0 ; -rw-r--r-- 1 shell shell 3 ... /data/local/tmp/probe.txt
 2. 给 `pathExists` 包一层超时（如 `Promise.race` + 2s），超时按「不存在」走并记 `phase=name.timeout`，这样即使平台不返回，保存也能继续到 `mkdir`；
 3. 修完先提交再打板，否则设备包与 `git rev-parse --short HEAD` 对不上（本轮就是这种状态）。
 
+
+## 修复后复验 · 第四轮（2026-12-02 22:40–23:08，withTimeout + fs.stat 版）
+
+- 树 sha：`6b3c7c7`（feat/ui-batch3，代码已提交，设备包与 sha 一致）；HAP `67479218 B / 22:39`
+- 模拟器：宿主侧此前已停，本轮用 `/opt/deveco-sdk/emulator/Emulator -start 'Pura 90 Pro' -instancePath /opt/deveco-sdk -imageRoot /opt/deveco-sdk -noWindow` 后台拉起；
+  该命令回报 `this emulator instance is already running`（实例锁判定），但 **15 s 内** `hdc list targets` 出现 `127.0.0.1:5555`，随后 `hdc install -r` 成功。
+- 判据：**A 支通过**（`phase=done` + 页面计数 + 副标题可读）。
+
+### A1 通过 —— 完整 phase 序列（清缓冲后点「保存当前主题」，名字 t7）
+
+```
+22:49:00.106 phase=export.begin name=t7
+22:49:00.107 phase=export.done ms=1
+22:49:00.107 phase=enter name=t7
+22:49:00.107 phase=before-name
+22:49:00.107 phase=name.check path=/data/storage/el2/base/haps/entry/files/saved_themes/theme_t7
+22:49:00.111 phase=name.result value=free dir=theme_t7
+22:49:00.111 phase=after-name unique=t7 ms=4
+22:49:00.115 phase=mkdir .../theme_t7 ms=8
+22:49:00.116 phase=sources count=17 ms=9
+22:49:00.119 phase=manifest .../theme_t7/manifest.json assets=0 totalMs=12
+22:49:00.119 phase=list.begin
+22:49:00.121 phase=list.done n=1 legacy=0
+22:49:00.125 phase=done totalMs=19
+```
+
+- 页面：`已保存主题（1）`；条目副标题 `appTheme=0 · paletteStyle=tonalSpot · fontScale=10 · 资源 0 项`（= manifest 已落盘并被解析）。
+- **期望序列里缺的 phase**：`asset#N` 一条都没有。原因：`sources count=17` 但 17 个源 `sourcePath` 全为空，代码在 `trace` 之前 `continue`，所以既无 `asset#N` 也无 `asset.skip`（`manifest assets=0` 与之一致）。`asset.skip` 分支本身未被本场景覆盖。
+- 无新 faultlog（最新仍是 `...20261202212916747.log`，21:29）；进程存活 `20020063 3520 22:46:15`；保存弹窗点「取消」立即关闭（dump 中 TextInput 消失）。
+
+### A2 清单字段 vs 设置（抽样 5 键）
+
+`manifest.json` 顶层键：`formatVersion,name,config,assets,coverAlbums,coverSelection`；**`config` 实为 104 键**（UI 文案写「114 个设置键」，差 10，需实现方对齐口径）。
+
+| 键 | manifest | 应用后 preferences | 判定 |
+|---|---|---|---|
+| themeMode | 2 | `s:2` | MATCH |
+| fontScale | 10 | `n:10` | MATCH |
+| paletteStyle | tonalSpot | `s:tonalSpot` | MATCH |
+| appTheme | 0 | `s:0`（键名 `app_theme`） | MATCH |
+| themeColor | 0 | 不存在 | DIFF（未写入 XML） |
+
+### A3 重名「 2」
+
+再存同名 `t7`：`phase=name.check .../theme_t7` → `.../theme_t7+2` → `phase=name.result value=free dir=theme_t7+2 index=2` → `phase=after-name unique=t7 2`。
+**目录名是 `theme_t7+2`**（空格按上游 `urlEncode` 编码成 `+`，不是 `%20`）；页面计数 `（2）`，列表出现 `t7` 与 `t7 2`。
+
+### A4 应用主题写设置键
+
+`应用` 后 `preferences/legado_settings`：**键数 10 → 115**（文件 4 341 B → 12 516 B），新增含 `app_theme`、`fontScale`、`paletteStyle`、`themeColor` 等；
+`themeMode` 保持 `s:2`（与 manifest 一致）。
+
+### A5 删除
+
+确认行文案 `确认删除？目录与 assets 一起移除`；确认后计数 `（2）→（1）`，剩余条目 `t7 2`。
+注意交互细节：动作行「删除」先展开**行内确认行**，其「删除」按钮在 (910,2475)、「取消」在 (1121,2475)——**位置与动作行的「删除」(1121,2475) 重合**，点错会取消。
+
+### 本轮遗留
+
+- `config` 104 键 vs 文案 114 键的口径差；
+- `themeColor` 未落入 XML；
+- 17 个 asset 源全为空 → `asset#N` 分支本轮未被覆盖（真实资源主题未验）。
+
 ## 复算命令
 
 ```bash
