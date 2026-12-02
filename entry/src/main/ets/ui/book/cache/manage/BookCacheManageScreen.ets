@@ -71,6 +71,8 @@ class CacheChapterRow {
 @Component
 export struct BookCacheManageScreen {
   onBack: () => void = () => {};
+  /** 上游 CacheMaintenanceScreen 入口（本端由宿主导航；不传则按钮不显示） */
+  onOpenMaintenance: () => void = () => {};
 
   @State private loading: boolean = false;
   @State private books: CacheBookRow[] = [];
@@ -412,6 +414,14 @@ export struct BookCacheManageScreen {
             .fontColor(HosColors.textPrimary)
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
+          Button('维护')
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 36 })
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
+            .onClick(() => {
+              this.onOpenMaintenance();
+            })
           Button('刷新')
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })

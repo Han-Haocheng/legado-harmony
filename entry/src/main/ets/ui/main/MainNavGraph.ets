@@ -1,5 +1,11 @@
 import {
   BookInfoParam,
+  BookInfoEditParam,
+  SearchContentParam,
+  TxtTocRulePreviewParam,
+  CacheMaintenanceParam,
+  CrashReportParam,
+  TxtTocRuleParam,
   BookKnowledgeParam,
   BookManageParam,
   CastPageParam,
@@ -9,10 +15,13 @@ import {
   TocParam,
   BookSourceEditParam,
   ROUTE_ABOUT,
+  ROUTE_CRASH_REPORT,
   ROUTE_AI_CHAT,
   ROUTE_ALL_BOOKMARK,
   ROUTE_BOOK_CACHE_MANAGE,
+  ROUTE_CACHE_MAINTENANCE,
   ROUTE_BOOK_INFO,
+  ROUTE_BOOK_INFO_EDIT,
   ROUTE_BOOK_SOURCE_DEBUG,
   ROUTE_BOOK_SOURCE_EDIT,
   ROUTE_BOOK_SOURCE_MANAGE,
@@ -52,6 +61,7 @@ import {
   ROUTE_SHELF_SEARCH,
   ROUTE_SOURCE_LOGIN,
   ROUTE_TXT_TOC_RULE,
+  ROUTE_TXT_TOC_RULE_PREVIEW,
   ROUTE_WEB_VIEW,
   ReadBookParam
 } from './MainNavKey';
@@ -67,6 +77,11 @@ import { MangaReaderRouteScreen } from '../book/manga/MangaReaderRouteScreen';
 import { BookshelfManageRouteScreen } from '../book/manage/BookshelfManageRouteScreen';
 import { BookKnowledgeRouteScreen } from '../book/knowledge/BookKnowledgeRouteScreen';
 import { BookCacheManageScreen } from '../book/cache/manage/BookCacheManageScreen';
+import { CacheMaintenanceScreen } from '../book/cache/manage/CacheMaintenanceScreen';
+import { BookInfoEditScreen } from '../book/info/edit/BookInfoEditScreen';
+import { SearchContentScreen } from '../book/searchContent/SearchContentScreen';
+import { TxtTocRulePreviewScreen } from '../book/toc/rule/preview/TxtTocRulePreviewScreen';
+import { CrashReportScreen } from '../about/CrashReportScreen';
 import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
 import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
@@ -150,6 +165,22 @@ export struct MainNavGraphContent {
     return MainNavigator.routeParam(this.routeName) as BookSourceEditParam;
   }
 
+  private bookInfoEditParam(): BookInfoEditParam {
+    return MainNavigator.routeParam(this.routeName) as BookInfoEditParam;
+  }
+
+  private searchContentParam(): SearchContentParam {
+    return MainNavigator.routeParam(this.routeName) as SearchContentParam;
+  }
+
+  private txtTocRulePreviewParam(): TxtTocRulePreviewParam {
+    return MainNavigator.routeParam(this.routeName) as TxtTocRulePreviewParam;
+  }
+
+  private crashReportParam(): CrashReportParam {
+    return MainNavigator.routeParam(this.routeName) as CrashReportParam;
+  }
+
   private back(): void {
     MainNavigator.navigateBack();
   }
@@ -215,6 +246,21 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_SEARCH_CONTENT) {
+        // 上游 MainNavGraph.kt:1285 entry<MainRouteSearchContent>（阅读页叠层；本端由宿主推）
+        SearchContentScreen({
+          bookUrl: this.searchContentParam().bookUrl,
+          searchWord: this.searchContentParam().searchWord,
+          onBack: () => {
+            this.back();
+          },
+          onOpenChapter: (bookUrl: string, chapterIndex: number) => {
+            const param: ReadBookParam = new ReadBookParam();
+            param.bookUrl = bookUrl;
+            param.chapterIndex = chapterIndex;
+            MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          }
+        })
       } else if (this.routeName === ROUTE_SHELF_SEARCH) {
         ShelfSearchRouteScreen({
           onBack: () => {
@@ -271,6 +317,11 @@ export struct MainNavGraphContent {
           },
           onShelfChanged: () => {
             MainNavigator.requestShelfRefresh();
+          },
+          onOpenBookInfoEdit: (bookUrl: string) => {
+            const param: BookInfoEditParam = new BookInfoEditParam();
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_INFO_EDIT, param);
           }
         })
       } else if (this.routeName === ROUTE_TOC) {
@@ -284,6 +335,11 @@ export struct MainNavGraphContent {
             param.bookUrl = this.tocParam().bookUrl;
             param.chapterIndex = chapterIndex;
             MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          },
+          onOpenTocRulePreview: () => {
+            const param: TxtTocRulePreviewParam = new TxtTocRulePreviewParam();
+            param.bookUrl = this.tocParam().bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE_PREVIEW, param);
           }
         })
       } else if (this.routeName === ROUTE_READ_ALOUD) {
@@ -436,6 +492,57 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_BOOK_INFO_EDIT) {
+        // 上游 MainNavGraph.kt:344 entry<MainRouteBookInfoEdit> → ui/book/info/edit/BookInfoEditScreen.kt
+        BookInfoEditScreen({
+          bookUrl: this.bookInfoEditParam().bookUrl,
+          onBack: () => {
+            this.back();
+          },
+          onSaved: () => {
+            this.back();
+          },
+          onOpenKnowledge: (bookUrl: string) => {
+            const param: BookKnowledgeParam = new BookKnowledgeParam();
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_KNOWLEDGE, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_CACHE_MAINTENANCE) {
+        // 上游 MainNavGraph.kt:881 entry<MainRouteCacheMaintenance> → ui/book/cache/manage/CacheMaintenanceScreen.kt
+        CacheMaintenanceScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_TXT_TOC_RULE_PREVIEW) {
+        // 上游 MainNavGraph.kt:1883 entry<MainRouteTxtTocRulePreview> → ui/book/toc/rule/preview/TxtTocRulePreviewScreen.kt
+        TxtTocRulePreviewScreen({
+          bookUrl: this.txtTocRulePreviewParam().bookUrl,
+          currentTocRegex: this.txtTocRulePreviewParam().currentTocRegex,
+          onBack: () => {
+            this.back();
+          },
+          onApplied: () => {
+            this.back();
+          },
+          onOpenManage: () => {
+            const param: TxtTocRuleParam = new TxtTocRuleParam();
+            param.pickForBookUrl = this.txtTocRulePreviewParam().bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_CRASH_REPORT) {
+        // 上游 ui/about/CrashReportActivity（CrashHandler 拉起）；本端只能显式传 errorText 进入
+        CrashReportScreen({
+          errorText: this.crashReportParam().errorText,
+          onClose: () => {
+            this.back();
+          },
+          onRestart: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_ABOUT) {
         // 上游 MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt
         AboutRouteScreen()
@@ -487,6 +594,9 @@ export struct MainNavGraphContent {
         BookCacheManageScreen({
           onBack: () => {
             this.back();
+          },
+          onOpenMaintenance: () => {
+            MainNavigator.navigateToRoute(ROUTE_CACHE_MAINTENANCE, new CacheMaintenanceParam());
           }
         })
       } else if (this.routeName === ROUTE_EXPLORE_SHOW) {
@@ -612,8 +722,14 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_TXT_TOC_RULE) {
     return 'TXT 目录规则';
   }
+  if (route === ROUTE_TXT_TOC_RULE_PREVIEW) {
+    return '选择目录规则';
+  }
   if (route === ROUTE_BOOK_INFO) {
     return '书籍详情';
+  }
+  if (route === ROUTE_BOOK_INFO_EDIT) {
+    return '编辑书籍信息';
   }
   if (route === ROUTE_TOC) {
     return '目录';
@@ -666,6 +782,9 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_ABOUT) {
     return '关于';
   }
+  if (route === ROUTE_CRASH_REPORT) {
+    return '崩溃日志';
+  }
   if (route === ROUTE_ALL_BOOKMARK) {
     return '书签与笔记';
   }
@@ -680,6 +799,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_BOOK_CACHE_MANAGE) {
     return '缓存管理';
+  }
+  if (route === ROUTE_CACHE_MAINTENANCE) {
+    return '缓存维护';
   }
   if (route === ROUTE_IMPORT_LOCAL) {
     return '导入本地书';

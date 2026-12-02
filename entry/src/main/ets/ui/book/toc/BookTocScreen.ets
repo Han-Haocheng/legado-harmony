@@ -47,6 +47,8 @@ export struct BookTocScreen {
   onBack: () => void = () => {};
   /** 跳转：传章节 index（= BookChapter.index），由宿主导航到阅读页对应章 */
   onOpenChapter: (chapterIndex: number) => void = () => {};
+  /** 打开上游 TxtTocRulePreviewScreen（TXT 目录规则预览；仅本地 TXT 书有意义） */
+  onOpenTocRulePreview: () => void = () => {};
 
   @State private book: Book | null = null;
   @State private collapsed: number[] = [];
@@ -271,6 +273,13 @@ export struct BookTocScreen {
       }
     };
     items.push(locate);
+    const previewRule: MenuElement = {
+      value: 'TXT 目录规则预览',
+      action: () => {
+        this.onOpenTocRulePreview();
+      }
+    };
+    items.push(previewRule);
     items.push(expand);
     items.push(collapse);
     items.push(reverse);
