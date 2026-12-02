@@ -155,6 +155,24 @@ jobs:
           set -uo pipefail
           node scripts/check-ui-tokens.mjs
 
+      # 主题预设数据面：1128 个色值（12 套 × 47 构造参数 × 亮/暗）与 golden 逐值比对。
+      # 为什么进 CI：这 1128 个 hex 全在 `ui/theme/**` 豁免区，令牌门禁永久看不见它们，
+      # 只有这条 golden 守着；没有它，手改一个色值不会有任何检查发现。
+      # g1（上游现场重抽）在没有上游树时会 skip，g2/g3 仍会跑（数据文件 vs 仓内 committed golden）。
+      - name: 主题预设数据与 golden 一致（1128 值）
+        run: |
+          set -uo pipefail
+          out=$(node cases/color-scheme-presets/run.mjs --json)
+          printf '%s
+' "$out"
+          node -e '
+            const o = JSON.parse(process.argv[1]);
+            if (o.pass !== true) { console.error("::error::主题预设 golden 未通过"); process.exit(1); }
+            if (o.skipped) {
+              console.log("::warning::g1 跳过（本环境无上游树）；g2/g3 已跑：数据文件与仓内 golden 一致");
+            }
+          ' "$out"
+
       - name: PR 正文硬要求（关联 issue + 未验证项）
         if: github.event_name == 'pull_request'
         env:
