@@ -638,6 +638,42 @@ DB 路径：`/data/app/el2/100/database/io.legato.kazusa/entry/rdb/legado.db`（
 - 进程：存活 20020063 4478 02:55:07
 - hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
 
+
+## 多角色识别屏复验（按组件 id 定位，2026-12-03 03:09–03:15，树 sha 68cc0f5）
+
+定位方式：`uitest dumpLayout` → JSON 里按 `id` 找节点 → 点 `bounds` 中心。可定位 id：
+`castMarkStart [56,873][1200,1013]`、`castMarkEnd [56,1110][1200,1250]`、`castPoolStart [56,1347][1200,1487]`、
+`castPoolEnd [56,1584][1200,1724]`、`castSave [56,2466][607,2606]`、`castReset [649,2466][1200,2606]`（底栏固定）。
+
+| 步骤 | 读数 |
+|---|---|
+| 1 进屏/恢复默认 | 点 castReset → 预览 `<<张三（男青年）>>`；`cast_prefs` 四键 `&lt;&lt;` `&gt;&gt;` `（` `）` |
+| 2 池开始填 abc | TextInput `text="abc"` → 点 castSave → `castPoolStart=abc`，mtime 03:12:24，其余三键不变 ✅（**首次点保存无效：键盘遮挡底栏，必须先 `keyEvent Back` 收键盘再点**） |
+| 3 恢复默认 | 点 castReset → `cast_prefs` 四键回默认（mtime 03:12:47）、预览回 `<<张三（男青年）>>` ✅；**但输入框显示仍是旧值 `[[` / `abc`**（未刷新） |
+| 4 提示条 | 清空开始标记 → 保存 → 提示 `符号不能为空`（`[0,2310][1256,2407]`），`cast_prefs` 不变 ✅；随后向该框输入 `x` → 同一 dump 里该提示节点 **TOTAL 0**（立即消失）✅ |
+| 5 假成功 | 只把开始标记改为 `x` → 保存 → `castMarkStart=x`、mtime 03:14:05、其余三键不变；无「保存未生效」文案 ✅（上一轮的「toast 说已保存但没落盘」未复现） |
+
+### 预览实时性（同一节点 `[56,1821][1200,1962]`）
+
+- 恢复默认后：`<<张三（男青年）>>`
+- 开始标记输入 `x` 后：`x张三（男青年）>>`（同节点、同 bounds，文本即时变化）✅
+
+### 仍存在的缺陷
+
+1. **恢复默认不刷新输入框**：`cast_prefs` 与预览都回默认，`castMarkStart`/`castPoolStart` 的 TextInput 文本仍显示重置前的 `[[` / `abc`
+   （d1/d2/e1 三次 dump 一致；按 id 读到 `text="[["`、`text="abc"`）。后果是用户以为值没改回去。
+2. 输入框为受控/非受控混用导致显示值滞后于状态（同一现象的另一面）：保存时写盘的是状态（`（`），显示却是 `abc`。
+
+### 词典改名
+
+- 本轮未做（Lead 已声明 `cases/dict-rule-edit` 覆盖该缺陷，不再追第三次）。
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29）
+- 进程：存活 20020063 19396 03:08:33
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
 ## 复算命令
 
 ```bash
