@@ -3,6 +3,7 @@ import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../utils/AppLog';
 import { Book } from '../data/entities/Book';
 import { BookHelp } from '../help/book/BookHelp';
+import { AudioPlay, audioPlay } from '../model/audio/AudioPlay';
 import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
@@ -186,6 +187,8 @@ import { MangaReaderActionRepository } from '../data/repository/manga/MangaReade
  * 由 EntryAbility.onCreate 调用 init 完成初始化。
  */
 export class AppModule {
+  /** 听书播放状态机（数据面 1:1：model/AudioPlay.kt；host 由播放服务接线时注入） */
+  static readonly audioPlay: AudioPlay = audioPlay;
   private static initialized: boolean = false;
   /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */
   private static appContext: common.UIAbilityContext | null = null;
