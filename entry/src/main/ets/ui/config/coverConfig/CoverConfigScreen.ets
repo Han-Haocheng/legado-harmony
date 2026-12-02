@@ -3,6 +3,7 @@ import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
+import { ConfigNav } from '../ConfigNav';
 
 /**
  * 封面设置页。
@@ -21,9 +22,9 @@ import { CoverSettings } from '../../../help/config/settings/CoverSettings';
  *   1) 颜色四项（正文/阴影 × 白天夜间）上游打开 ColorPickerSheet；取色器与主题色板未移植，
  *      所以只把当前色值按上游的显示方式（"#" + Integer.toHexString 的大写）展示出来，点击提示未移植。
  *   2) 「封面规则」上游弹 CoverRuleConfigSheet（按正则/规则重取封面），规则引擎那侧没接，点击提示未移植。
- *   3) 「默认封面」上游弹 CoverAlbumSelectSheet（封面相册，含日间/夜间图片集），
- *      CoverAlbum 数据层（CoverAlbumManageViewModel 169 行 + 相册存储）未移植，这里只显示内置封面文案，点击提示未移植。
- *   4) 相册管理页（CoverAlbumManageScreen 449 行）不在本页内，属另一张卡。
+ *   3) 「默认封面」上游弹 CoverAlbumSelectSheet（选择封面相册）；该选择页不在本批，默认封面仍走内置图，点击给提示。
+ *   4) 相册管理页（CoverAlbumManageScreen 449 行）已移植：本页「封面相册」行进
+ *      ui/config/coverConfig/CoverAlbumManageScreen.ets；相册数据层（CoverAlbumRepository）先于本页落地，可真实增删改。
  * 注意：颜色值没有写进任何新逻辑，只是 READ 出来展示 + 原样写回（本页没有颜色写入路径）。
  */
 @Component
@@ -139,8 +140,15 @@ export struct CoverConfigScreen {
           title: '默认封面',
           description: '应用内置封面',
           onClickAction: () => {
-            // TODO(CoverAlbum)：上游弹 CoverAlbumSelectSheet，相册数据层未移植。
-            this.toast('封面相册尚未移植（当前使用应用内置封面）');
+            // 上游弹 CoverAlbumSelectSheet（选择封面相册）；该选择页不在本批，默认封面仍走内置图。
+            this.toast('相册选择页尚未移植（当前使用应用内置封面）');
+          }
+        })
+        ClickableSettingItem({
+          title: '封面相册',
+          description: '管理白天/夜间封面图集（相册数据已落盘；选择默认封面仍不可用）',
+          onClickAction: () => {
+            ConfigNav.openCoverAlbum();
           }
         })
         SwitchSettingItem({
@@ -313,6 +321,7 @@ export const COVER_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('cover.cover_rule', '封面规则', '', '进入详情页时使用封面规则重新获取封面'),
   new SettingSpec('cover.use_default_cover', '总是使用默认封面', '', '总是显示默认封面（不显示网络封面）'),
   new SettingSpec('cover.default_cover', '默认封面', '', ''),
+  new SettingSpec('cover.cover_album', '封面相册', '', '管理白天/夜间封面图集（选择默认封面仍不可用）'),
   new SettingSpec('cover.cover_show_shadow', '显示字体阴影', '', ''),
   new SettingSpec('cover.cover_show_stroke', '显示字体描边', '', ''),
   new SettingSpec('cover.default_color', '使用默认字体颜色', '', ''),

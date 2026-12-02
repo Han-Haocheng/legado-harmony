@@ -1,9 +1,10 @@
-import { DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
+import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
 import { MainNavigator } from '../../main/MainNavigator';
+import { ConfigNav } from '../ConfigNav';
 
 /**
  * 外观（主题设置）页 —— 卡①：先落「界面组」。
@@ -14,7 +15,8 @@ import { MainNavigator } from '../../main/MainNavigator';
  *   组「主题」：导航动画（navigationAnimation）/ 预见性返回手势（predictiveBack）/
  *     阅读界面共享元素动画（readerSharedElement）/ 字体大小（fontScale）
  *     （上游同组的「主题模式（14 套预设色板）」「主题风格（composeEngine）」「纯黑深色模式」
- *      三个入口 2026-12-01 按 Lead 裁决隐藏，理由见下方「与上游的差异」第 2 条）
+ *      三个入口 2026-12-01 按 Lead 裁决隐藏；2026-12-02 批2 按 Lead 指示只恢复「自定义主题颜色」
+ *      与「主题管理」两个入口，上面三个仍隐藏。颜色槽位仍不参与渲染，两页内都有明示）
  *   组「主界面」：显示状态栏（showStatusBar）/ 启用滑动时动画（swipeAnimation）/
  *     导航布局（tabletInterface）/ 多栏布局（multiPaneMode）
  *
@@ -169,6 +171,25 @@ export struct ThemeConfigScreen {
         // 只保留 ThemeSettings 的槽位字段（数据面）。口径见 ui/config/PORTING.md 与 docs/known-deviations.md。
       }
 
+      // 2026-12-02 批2（Lead 指示）：恢复「自定义主题颜色」与「主题管理」两个入口。
+      // 颜色槽位仍不参与渲染（C 类偏差），CustomThemeScreen 页顶与每行都有说明；主题管理只开放设置快照导出/导入。
+      SettingsGroup({ title: '主题包' }) {
+        ClickableSettingItem({
+          title: '自定义主题颜色',
+          description: '12 个颜色槽位 + 种子色/色板风格/对比度/Material 版本（保存后当前界面不变色，页面内有说明）',
+          onClickAction: () => {
+            ConfigNav.openCustomTheme();
+          }
+        })
+        ClickableSettingItem({
+          title: '主题管理',
+          description: '导出/导入主题设置快照（.json）；已保存主题列表暂不可用',
+          onClickAction: () => {
+            ConfigNav.openThemeManage();
+          }
+        })
+      }
+
       SettingsGroup({ title: '主界面' }) {
         SwitchSettingItem({
           title: '显示状态栏',
@@ -234,4 +255,6 @@ export const THEME_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('theme.show_swipe_animation', '启用滑动时动画', '主界面', ''),
   new SettingSpec('theme.tabletInterface', '导航布局', '主界面', ''),
   new SettingSpec('theme.multi_pane_layout', '多栏布局', '主界面', ''),
+  new SettingSpec('theme.custom_theme_colors', '自定义主题颜色', '主题包', '12 个颜色槽位（保存后当前界面不变色）'),
+  new SettingSpec('theme.theme_manage', '主题管理', '主题包', '导出/导入主题设置快照'),
 ];

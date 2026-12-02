@@ -22,6 +22,12 @@ export class ConfigRoutes {
   static readonly TRANSLATION: string = 'settingsTranslation';
   static readonly PRIVATE: string = 'settingsPrivate';
   static readonly LAB: string = 'settingsLabConfig';
+  /** 封面相册管理（上游 coverConfig/CoverAlbumManageScreen.kt） */
+  static readonly COVER_ALBUM: string = 'settingsCoverAlbum';
+  /** 自定义主题颜色（上游 customTheme/CustomThemeScreen.kt） */
+  static readonly CUSTOM_THEME: string = 'settingsCustomTheme';
+  /** 主题管理（上游 themeManage/ThemeManageScreen.kt） */
+  static readonly THEME_MANAGE: string = 'settingsThemeManage';
   /** AI 设置族（ui/config/ai/**：一级页 + 供应商编辑 + 模型编辑 + 提示词 + 章节梗概） */
   static readonly AI_PROVIDER: string = 'settingsAiProvider';
   static readonly AI_MODEL: string = 'settingsAiModel';
@@ -161,6 +167,21 @@ export class ConfigNav {
     AppStorage.setOrCreate<string>(ConfigNav.KEY_AI_MODEL_PROVIDER, providerId);
     AppStorage.setOrCreate<string>(ConfigNav.KEY_AI_MODEL_PROFILE, modelProfileId);
     ConfigNav.push(ConfigRoutes.AI_MODEL);
+  }
+
+  /** 打开封面相册管理 */
+  static openCoverAlbum(): void {
+    ConfigNav.push(ConfigRoutes.COVER_ALBUM);
+  }
+
+  /** 打开自定义主题颜色 */
+  static openCustomTheme(): void {
+    ConfigNav.push(ConfigRoutes.CUSTOM_THEME);
+  }
+
+  /** 打开主题管理 */
+  static openThemeManage(): void {
+    ConfigNav.push(ConfigRoutes.THEME_MANAGE);
   }
 
   static aiProviderId(): string {
