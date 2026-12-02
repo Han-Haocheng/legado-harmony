@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { picker } from '@kit.CoreFileKit';
 import { Book } from '../data/entities/Book';
@@ -55,6 +56,19 @@ export class ImportService {
     // EPUB 解析器无参构造（AppModule 约定），缓存目录在此注入
     EpubBookParser.setCacheRoot(context.cacheDir);
     UmdBookParser.setCacheRoot(context.cacheDir);
+  }
+
+  /**
+   * 导入/补目录过程中的用户可见提示：hilog 留痕 + toast 弹窗。
+   * 之前 0 章只打一行 INFO，用户与库都看不到（issue：三条静默路径）。
+   */
+  private notifyUser(message: string): void {
+    Logger.info('导入提示: ' + message);
+    try {
+      promptAction.showToast({ message: message, duration: 4000 });
+    } catch (err) {
+      Logger.warn('导入提示弹出失败: ' + (err as Error).message);
+    }
   }
 
   /** 用户取消返回空数组；全部失败抛错（部分失败只记日志，返回成功部分） */
@@ -240,8 +254,23 @@ export class ImportService {
           : (Book.isUmd(book) ? this.umdParser : this.txtParser));
       const chapters: BookChapter[] = await parser.parseChapters(book);
       if (chapters.length === 0) {
-        // 0 章分两类：PDF 静态页数不可得已按错误路径写 intro（本行只是记录），不与下方「解析抛错」混同
-        Logger.info('补解析目录为空(0 章): ' + book.name + ' ' + book.originName);
+        // 路径 3：0 章不能只打 INFO 就走。三处判据缺一不算修好：
+        //   ① hilog ERROR（带原因）② 原因落到 book.intro ③ 用户可见 toast
+        const reason: string = book.intro !== null && book.intro.length > 0
+          ? book.intro
+          : '解析器未产出章节（0 章）';
+        Logger.error('补解析目录失败(0 章): ' + book.name + ' ' + book.originName + ' 原因: ' + reason);
+        // 只在 intro 为空或已经是导入异常时覆盖，避免把真实简介冲掉
+        const currentIntro: string = book.intro === null ? '' : book.intro;
+        if (currentIntro.length === 0 || currentIntro.indexOf('书籍导入异常') === 0) {
+          book.intro = reason.indexOf('书籍导入异常') === 0 ? reason : '书籍导入异常：' + reason;
+          try {
+            await this.bookRepo.update(book);
+          } catch (err) {
+            Logger.error('写入导入异常原因失败: ' + book.bookUrl + ' ' + (err as Error).message);
+          }
+        }
+        this.notifyUser('《' + book.name + '》导入异常：未能解析章节。' + reason);
         return;
       }
       // 按「一本书」一个事务：目录覆盖写 + 书的统计列更新同时生效。
@@ -254,6 +283,18 @@ export class ImportService {
         // parseChapters 会把 charset / tocUrl / wordCount / intro 写回 book，随整行落库
         await this.bookRepo.update(book);
       });
+      // 3c 类：目录项存在但没有对应正文（url 是 epub-toc:// 占位），点开是空页，必须提示
+      let placeholders: number = 0;
+      for (let i: number = 0; i < chapters.length; i++) {
+        if (chapters[i].url.indexOf('epub-toc://') === 0) {
+          placeholders += 1;
+        }
+      }
+      if (placeholders > 0) {
+        Logger.warn('补解析目录有占位卷: ' + book.name + ' ' + placeholders + '/'
+          + chapters.length + ' 个目录项没有对应正文');
+        this.notifyUser('《' + book.name + '》有 ' + placeholders + ' 个目录项没有正文，可能无法阅读');
+      }
       Logger.info('已补解析目录: ' + book.name + ' ' + chapters.length.toString() + ' 章');
     } catch (err) {
       Logger.warn('补解析目录失败: ' + bookUrl + ' ' + (err as Error).message);
