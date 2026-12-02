@@ -7,6 +7,7 @@ name: pr-checks
 # 仍然上不了云：DevEco SDK / hvigor 缺席 → l0、l2（reach）、l3（设备点检）必须本机跑，
 # 再用 scripts/report-pr-evidence.sh 贴成 PR 证据评论（见 CONTRIBUTING §6）。
 on:
+  # pull_request 必须在：门禁要在 PR 上跑；只留 push(main) 等于「合进 main 之后才验」，红着也能合（2026-12-02 裁定）。
   pull_request:
   push:
     branches: [main]
@@ -169,8 +170,7 @@ jobs:
         run: |
           set -uo pipefail
           out=$(node cases/color-scheme-presets/run.mjs --json)
-          printf '%s
-' "$out"
+          printf '%s\n' "$out"
           node -e '
             const o = JSON.parse(process.argv[1]);
             if (o.pass !== true) { console.error("::error::主题预设 golden 未通过"); process.exit(1); }
