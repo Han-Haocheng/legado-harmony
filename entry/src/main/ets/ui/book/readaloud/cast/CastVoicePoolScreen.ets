@@ -21,6 +21,7 @@ import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 import { MainNavigator } from '../../../main/MainNavigator';
 import { ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
+import { ReadAloudConfigContent } from '../config/ReadAloudConfigContent';
 
 @Component
 export struct CastVoicePoolScreen {
@@ -169,6 +170,7 @@ export struct CastVoicePoolScreen {
 
       Scroll() {
         Column({ space: HosSpacing.md }) {
+          ReadAloudConfigContent()
           this.banner()
           this.voiceCard()
           Blank().height(24)
