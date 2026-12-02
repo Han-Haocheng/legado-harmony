@@ -36,6 +36,8 @@ export struct DictRuleScreen {
   @State private editUrlRule: string = '';
   @State private editShowRule: string = '';
   @State private showEditor: boolean = false;
+  /** 非空 = 编辑既有行（主键是 name），空 = 新建 */
+  @State private editingName: string = '';
 
   aboutToAppear(): void {
     this.reload();
@@ -82,6 +84,15 @@ export struct DictRuleScreen {
     }
   }
 
+  /** 上游 DictRuleScreen.kt:368 onClickEdit = { editingRule = item.rule; showEditSheet = true } */
+  private openEditor(item: DictRule): void {
+    this.editingName = item.name;
+    this.editName = item.name;
+    this.editUrlRule = item.urlRule;
+    this.editShowRule = item.showRule;
+    this.showEditor = true;
+  }
+
   private async saveEditor(): Promise<void> {
     if (this.editName.trim().length === 0) {
       this.toast('名称不能为空');
@@ -94,8 +105,17 @@ export struct DictRuleScreen {
       rule.showRule = this.editShowRule.trim();
       rule.enabled = true;
       rule.sortNumber = this.items.length;
-      await AppModule.dictRuleRepository.insert([rule]);
+      const original: string = this.editingName;
+      if (original.length === 0) {
+        await AppModule.dictRuleRepository.insert([rule]);
+      } else if (original !== rule.name) {
+        // 主键是 name：改名要走 replacePrimaryKey（上游 replacePrimaryKey(oldName, rule)）
+        await AppModule.dictRuleRepository.replacePrimaryKey(original, rule);
+      } else {
+        await AppModule.dictRuleRepository.update([rule]);
+      }
       this.showEditor = false;
+      this.editingName = '';
       this.editName = '';
       this.editUrlRule = '';
       this.editShowRule = '';
@@ -109,7 +129,7 @@ export struct DictRuleScreen {
   @Builder
   editorSheet() {
     Column({ space: HosSpacing.sm }) {
-      Text('新建词典规则')
+      Text(this.editingName.length > 0 ? '编辑词典规则' : '新建词典规则')
         .fontSize(HosType.subtitle1)
         .fontColor(HosColors.textPrimary)
         .margin({ top: HosSpacing.md })
@@ -185,6 +205,10 @@ export struct DictRuleScreen {
           .height(HosSizes.topBarHeight)
           .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
           .onClick(() => {
+            this.editingName = '';
+            this.editName = '';
+            this.editUrlRule = '';
+            this.editShowRule = '';
             this.showEditor = true;
           })
       }
@@ -234,6 +258,10 @@ export struct DictRuleScreen {
                 }
                 .layoutWeight(1)
                 .alignItems(HorizontalAlign.Start)
+                .onClick(() => {
+                  // 行标题区点击 = 编辑（上游 DictRuleScreen.kt:368 的 onClickEdit）
+                  this.openEditor(item);
+                })
                 Toggle({ type: ToggleType.Switch, isOn: item.enabled })
                   .onChange((isOn: boolean) => {
                     this.toggle(item, isOn);
