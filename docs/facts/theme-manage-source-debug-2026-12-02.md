@@ -522,6 +522,26 @@ DB 路径：`/data/app/el2/100/database/io.legato.kazusa/entry/rdb/legado.db`（
 - 进程：存活 20020063 6082 01:57:48
 - hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
 
+
+## 词典规则编辑入口复验（2026-12-03 02:18–02:30，树 sha b577fa2）
+
+前置：上轮删空后 `dictRules` 0 行，先用「新建」建 `测试词典|https://example.com/d?w=%s|.dict|1|0`，得到 1 行。
+
+| 步骤 | 操作 | 读数 |
+|---|---|---|
+| 1 点标题开面板 | 点 (502,752) 规则标题 | 弹出「编辑词典规则」，三个输入框预填 `测试词典` / `https://example.com/d?w=%s` / `.dict` |
+| 2 改 showRule | `.dict` + 追加 `2` | `rows=1`；`测试词典\|https://example.com/d?w=%s\|.dict2\|1\|1`（name/urlRule/enabled 未变，**sortNumber 0→1**） |
+| 3 改名 | `测试词典` + 追加 `2` | `rows=1`，`old=0`，`new=1`；整行 `测试词典2\|https://example.com/d?w=%s\|.dict2\|1\|1` |
+| 4 新建不带残留 | 点顶栏「新建」 | 面板三个 TextInput 全为 `""` |
+
+结论：编辑入口已生效，按 name 主键 update（不新增行），改 showRule/改名都只影响 1 行。
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于 02:18 装机）
+- 进程：存活 20020063 28074 02:18:41
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
 ## 复算命令
 
 ```bash
