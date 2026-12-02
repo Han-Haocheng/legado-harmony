@@ -364,8 +364,10 @@ export class EpubBookParser implements BookParser {
       // 卷（isVolume/tocLevel）、卷首、fragment、nextUrl 链全在移植版里，这里只负责把 EpubBook 装配出来。
       return new EpubFile(book, epubBook).getChapterList();
     } catch (err) {
-      Logger.error('EPUB 目录解析失败: ' + book.name + ' ' + (err as Error).message);
-      book.intro = '书籍导入异常';
+      const reason: string = (err as Error).message;
+      Logger.error('EPUB 目录解析失败: ' + book.name + ' ' + reason);
+      // 带上具体原因：ImportService 会把它写回 book.intro 落库（旧值 '书籍导入异常' 无信息量）
+      book.intro = '书籍导入异常：' + reason;
       return [];
     }
   }
@@ -396,8 +398,23 @@ export class EpubBookParser implements BookParser {
     if (opfRel.length === 0) {
       throw new Error('EPUB 缺少 OPF 声明: ' + bookName);
     }
-    const events: EpubXmlEvent[] = EpubBookParser.tokenizeXml(dir + '/' + opfRel);
-    return EpubBookAssembler.readOpf(events, opfRel);
+    // 路径 1：OPF 必须真实存在且能解析出结构；否则抛给 parseChapters 的 catch，
+    // 由它写 intro 并落到日志/库里（旧实现只判 opfRel 非空，读不到文件时静默返回空 OpfInfo → 0 章）
+    const opfPath: string = dir + '/' + opfRel;
+    if (!fileIo.accessSync(opfPath)) {
+      throw new Error('EPUB OPF 不存在: ' + opfRel);
+    }
+    const events: EpubXmlEvent[] = EpubBookParser.tokenizeXml(opfPath);
+    if (events.length === 0) {
+      throw new Error('EPUB OPF 内容为空或无法解析: ' + opfRel);
+    }
+    const opf: OpfInfo = EpubBookAssembler.readOpf(events, opfRel);
+    // 只判 manifest：spine 为空是合法形态（纯目录书靠 TOC 出章），由 build() 的 WARN 记录，
+    // 真到 0 章时再由 ImportService 的路径 3 兜住；manifest 为空则是必须报错的结构性失败。
+    if (opf.manifest.size === 0) {
+      throw new Error('EPUB OPF 未解析出 manifest: ' + opfRel);
+    }
+    return opf;
   }
 
   /**

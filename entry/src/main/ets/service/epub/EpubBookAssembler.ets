@@ -30,6 +30,7 @@ import {
   TOCReference,
 } from '../../lib/epublib/Epublib';
 import { Charsets, Strings } from '../../lib/jsoup/Utils';
+import { Logger } from '../../utils/AppLog';
 import { MediaType as SourceMediaType, MediaTypes } from '../../lib/epublib/MediaTypes';
 
 const FRAGMENT: string = '#';
@@ -440,9 +441,17 @@ export class EpubBookAssembler {
     const resources: Resources = new Resources();
     const resourcesById: Map<string, Resource> = new Map<string, Resource>();
     const items: Array<EpubManifestItem> = Array.from(opf.manifest.values());
+    // 路径 2：manifest 条目在解压目录里找不到时，旧实现 continue 了事（零日志）→ 静默 0 章。
+    // 这里统计并打一条 WARN（只列前 5 个 href，避免整本缺文件时刷屏）。
+    let missingCount: number = 0;
+    let missingSample: string = '';
     for (let i: number = 0; i < items.length; i++) {
       const item: EpubManifestItem = items[i];
       if (item.href.length === 0 || !source.exists(item.href)) {
+        missingCount += 1;
+        if (missingCount <= 5) {
+          missingSample += (missingSample.length > 0 ? ', ' : '') + (item.href.length > 0 ? item.href : item.id);
+        }
         continue;
       }
       const mediaType: MediaType = EpubBookAssembler.mediaTypeOf(item);
@@ -456,6 +465,10 @@ export class EpubBookAssembler {
       const resource: Resource = new Resource(item.href, mediaType, data, null, item.id);
       resources.add(resource);
       resourcesById.set(item.id, resource);
+    }
+
+    if (missingCount > 0) {
+      Logger.warn('EPUB 资源缺失: ' + missingCount + '/' + items.length + ' 个 manifest 条目在解压目录中不存在，示例: ' + missingSample);
     }
 
     const spine: Spine = new Spine(new Array<SpineReference>());
@@ -472,6 +485,14 @@ export class EpubBookAssembler {
         continue;
       }
       spine.addSpineReference(new SpineReference(resource, true));
+    }
+
+    // 路径 2：spine 为空也要留痕（旧实现静默返回 0 章）
+    if (spine.size() === 0) {
+      Logger.warn('EPUB spine 为空: manifest 条目全部缺失或 OPF 未声明 spine，将无法生成章节');
+    }
+    if (tocPath.length === 0) {
+      Logger.warn('EPUB 目录文件未定位到: manifest 里没有 nav/NCX，也没有 spine@toc（只能回落 spine）');
     }
 
     const tocResource: Resource | null = tocPath.length > 0 ? resources.getByHref(tocPath) : null;
@@ -553,6 +574,8 @@ export class EpubBookAssembler {
     }
     const navMap: EpubXmlNode | null = root.firstDescendant('navMap');
     if (navMap === null) {
+      // 路径 2：目录文件存在但没有 navMap/nav，旧实现静默返回空目录
+      Logger.warn('EPUB 目录文件里没有 navMap/nav: ' + tocHref);
       return new Array<TOCReference>();
     }
     return EpubBookAssembler.readNavPoints(navMap, tocHref, resources);

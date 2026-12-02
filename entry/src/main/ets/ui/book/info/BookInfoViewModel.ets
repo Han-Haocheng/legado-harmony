@@ -10,6 +10,8 @@ import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
 import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
 import { ChangeSourceCandidate, ChangeSourceUseCase } from './ChangeSourceUseCase';
+import { ChangeSourceWorkflow } from './ChangeSourcePorts';
+import { ChangeBookSourceResult } from '../../../domain/usecase/ChangeBookSourceUseCase';
 import {
   BookInfoBookUi,
   BookInfoDialog,
@@ -1032,14 +1034,23 @@ export class BookInfoViewModel {
       const options: ChangeSourceMigrationOptions =
         intent.options === null ? new ChangeSourceMigrationOptions() : intent.options;
       if (this.inBookshelf) {
-        await ChangeSourceUseCase.changeTo(oldBook, newBook, chapters, options);
+        // 改调 domain 用例（ui/book/info/ChangeSourcePorts.ets 的装配点）：单本与批量换源从此同一条实现，
+        // 拿到真事务（AppDatabase.withTransaction）与阅读会话改挂；返回值不再丢弃。
+        const result: ChangeBookSourceResult =
+          await ChangeSourceWorkflow.changeTo(oldBook, newBook, chapters, options);
         this.currentBook = newBook;
         this.chapterList = chapters;
         this.inBookshelf = true;
         await this.loadBookSource();
-        this.message('已换源：' + source.bookSourceName);
+        let doneMessage: string = '已换源：' + source.bookSourceName;
+        if (result.warnings.length > 0) {
+          // 降级项不是「成功」的一部分：逐项显示，避免用户以为阅读器已跟着换源刷新
+          // （格式同书架批量换源，见 ui/book/manage/BookshelfManageController.ets:251-252）
+          doneMessage += '（降级 ' + result.warnings.length.toString() + ' 项：' + result.warnings[0] + '）';
+        }
+        this.message(doneMessage);
       } else {
-        ChangeSourceUseCase.applyMigration(oldBook, newBook, chapters, options);
+        await ChangeSourceWorkflow.applyMigration(oldBook, newBook, chapters, options);
         this.currentBook = newBook;
         this.chapterList = chapters;
         await this.loadBookSource();
