@@ -16,6 +16,14 @@ import { SettingsSearchScreen } from './search/SettingsSearchScreen';
 import { ThemeConfigScreen } from './themeConfig/ThemeConfigScreen';
 import { TranslationConfigScreen } from './translation/TranslationConfigScreen';
 import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
+import { AiConfigScreen } from './ai/AiConfigScreen';
+import { AiProviderEditScreen } from './ai/AiProviderEditScreen';
+import { AiModelEditScreen } from './ai/AiModelEditScreen';
+import { AiPromptConfigScreen } from './ai/AiPromptConfigScreen';
+import { AiSummaryConfigScreen } from './ai/AiSummaryConfigScreen';
+import { CoverAlbumManageScreen } from './coverConfig/CoverAlbumManageScreen';
+import { CustomThemeScreen } from './customTheme/CustomThemeScreen';
+import { ThemeManageScreen } from './themeManage/ThemeManageScreen';
 
 /**
  * 设置体系宿主：整屏设置页的路由容器。
@@ -132,6 +140,30 @@ export struct ConfigHost {
         BackupConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.LAB) {
         LabConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.AI) {
+        // AI 设置族（上游 ui/config/ai/**）：一级页 → 供应商/模型编辑 → 提示词/章节梗概
+        AiConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.AI_PROVIDER) {
+        AiProviderEditScreen({
+          providerId: ConfigNav.aiProviderId(),
+          onBack: () => { this.back(); }
+        })
+      } else if (this.route === ConfigRoutes.AI_MODEL) {
+        AiModelEditScreen({
+          providerId: ConfigNav.aiModelProviderId(),
+          modelProfileId: ConfigNav.aiModelProfileId(),
+          onBack: () => { this.back(); }
+        })
+      } else if (this.route === ConfigRoutes.AI_PROMPT) {
+        AiPromptConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.AI_SUMMARY) {
+        AiSummaryConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.COVER_ALBUM) {
+        CoverAlbumManageScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.CUSTOM_THEME) {
+        CustomThemeScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.THEME_MANAGE) {
+        ThemeManageScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.HOME) {
         ConfigNavScreen({ onClose: () => { this.onClose(); } })
       } else {

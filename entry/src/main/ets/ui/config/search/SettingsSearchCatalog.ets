@@ -11,6 +11,7 @@ import { LAB_SETTING_SPECS } from '../labConfig/LabConfigScreen';
 import { MANGA_SETTING_SPECS } from '../mangaConfig/MangaConfigScreen';
 import { COVER_SETTING_SPECS } from '../coverConfig/CoverConfigScreen';
 import { BUBBLE_SETTING_SPECS } from '../bubbleConfig/BubbleConfigScreen';
+import { AI_SETTING_SPECS } from '../ai/AiConfigScreen';
 
 /**
  * 设置搜索索引的聚合点。
@@ -68,7 +69,10 @@ export class SettingsSearchCatalog {
         BUBBLE_SETTING_SPECS),
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.LAB, '实验室', 'ui/config/labConfig/LabConfigScreen.kt', true),
-        LAB_SETTING_SPECS)
+        LAB_SETTING_SPECS),
+    new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.AI, 'AI 设置', 'ui/config/ai/AiConfigScreen.kt', true),
+        AI_SETTING_SPECS)
     ];
   }
 

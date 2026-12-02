@@ -22,15 +22,6 @@ export const PENDING_BUCKETS: SettingPageBucket[] = [
         new SettingSpec('aloud.regex_cast_rule', '正则角色管理', '', '正文命中指定文字时，换成别的音色念，或者不念改成放音效'),
     ]),
   new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, 'AI 设置', 'ui/config/ai/AiConfigScreen.kt', false),
-    [
-        new SettingSpec('ai.ai_new_provider', '新建供应商', '供应商', ''),
-        new SettingSpec('ai.ai_current_model', '当前模型', '模型', ''),
-        new SettingSpec('ai.translation_config', '翻译设置', '任务', ''),
-        new SettingSpec('ai.ai_chapter_summary', '章节梗概', '任务', ''),
-        new SettingSpec('ai.ai_prompt_config', '提示词设置', '任务', '编辑各 AI 工具的提示词'),
-    ]),
-  new SettingPageBucket(
     new SettingPageInfo(ConfigRoutes.PENDING, '隐私', 'ui/config/privateConfig/PrivateConfigScreen.kt', false),
     [
         new SettingSpec('private.private_feature_enabled', '启用私密功能', '解锁凭据', '关闭后不再验证、不再脱敏；本地密码与书籍/分组标记都保留。'),
