@@ -20,7 +20,7 @@
 ### 1.1 落点与逐字节相同
 
 ```bash
-sha256sum harmony/cases/chinese-line-breaker/src/store-only/chineseLineBreaker.ts \
+sha256sum cases/chinese-line-breaker/src/store-only/chineseLineBreaker.ts \
           harmony/entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets
 ```
 
@@ -96,7 +96,7 @@ arktsErrors=0     warnArktsErrors=0  pass=true  hvigorExitCode=0  rules={}  erro
 ### 2.1 新建 MediaTypes.ets，与 case store-only 逐字节相同
 
 ```bash
-sha256sum harmony/cases/epub-media-types/src/store-only/mediaTypes.ts \
+sha256sum cases/epub-media-types/src/store-only/mediaTypes.ts \
           harmony/entry/src/main/ets/lib/epublib/MediaTypes.ets
 ```
 
@@ -132,7 +132,7 @@ arktsErrors=0     warnArktsErrors=0  pass=true  hvigorExitCode=0  rules={}  erro
 
 ### 2.4 旧/新 39 条映射语料对拍：唯一差异是 `.jpeg`
 
-- 记录出处：`harmony/cases/epub-media-types/README.md:65-68`——"39 条输入语料对拍旧表与新表，**唯一差异是 `.jpeg`**（`book.jpeg` / `cover.JPEG`：旧 `application/octet-stream` → 新 `image/jpeg`，即上游行为），其余扩展名、大小写、点号前缀、目录前缀、未知/空串/无扩展名全部一致"。
+- 记录出处：`cases/epub-media-types/README.md:65-68`——"39 条输入语料对拍旧表与新表，**唯一差异是 `.jpeg`**（`book.jpeg` / `cover.JPEG`：旧 `application/octet-stream` → 新 `image/jpeg`，即上游行为），其余扩展名、大小写、点号前缀、目录前缀、未知/空串/无扩展名全部一致"。
 - 本轮复核到的**机制**（差因可复算，39 条对拍本身未重跑）：
   - 旧表：`git show 5ff6b70f5^:harmony/entry/src/main/ets/service/epub/EpubBookAssembler.ets` L303 起 `MEDIA_TYPE_DEFS`，L306 为 `new MediaTypeDef('image/jpeg', '.jpg')`，**没有 `.jpeg`**；查表按该数组顺序比后缀，未命中落 `application/octet-stream`。
   - 新表：`MediaTypes.ets:118` `public static readonly JPG: MediaType = new MediaType("image/jpeg", ".jpg", [".jpg", ".jpeg"])`；`determineMediaType` 按 `mediaTypes` 顺序匹配 `.jpeg` → `image/jpeg`（上游行为）。
@@ -162,13 +162,13 @@ errors[0]: level=ERROR rule="?" message="Failed to resolve OhmUrl. Failed to …
 
 - 一行修复：`harmony/tools/apk2hap/src/arkts/reachability-probe.ts:255` 在 `cpSync` 选项里加 `verbatimSymlinks: true,`（`recursive` 之后、`filter` 之前）。（工具已迁全局 CLI，此处路径指当时的仓内副本，现已不存在；该修复已并入工具侧 probe-copy）。
 - 复跑：`harmony/.tmp-work/preflight/reach-after.json` → `arktsErrors=0 / pass=true / totalEts=647`（`arktsErrors` 2 → 0）。
-- `git diff` 为空的原因：apk2hap 是**本地副本、不入库**，路径被 `.git/info/exclude` 排除（`harmony/AGENTS.md` §8），所以"没 diff"不等于"没改"。
+- `git diff` 为空的原因：apk2hap 是**本地副本、不入库**，路径被 `.git/info/exclude` 排除（`AGENTS.md` §8），所以"没 diff"不等于"没改"。
 - **待同步上游 Han-Haocheng/apk2hap**：上游 `src/arkts/reachability-probe.ts` 同样缺这一行；不补则本仓重新 vendor 时会丢，带 `--include-oh-modules` 的基线会再次出现 2 条 quickjs OhmUrl 伪影。建议上游加回归夹具（`file:` 本地依赖经 `oh_modules` 相对软链 + `useNormalizedOHMUrl=true` 的工程应 0 错）。
 
 ## 3bis cast-markers 接入与随后的保真修复
 
 - 接入提交：`a216fe787`（2026-11-28 12:15），改动 `CastMarkers.ets` **628+/309−**、删除 `CastSyntax.ets`（0/137）、`ReaderLocalPresentation.ets` **3+/3−**（`git show --numstat --format="" a216fe787`）。
-- 接入时产品文件与 case store-only 逐字节相同、sha `26c3791d082a9cbfb1e8e3d4eeffbe597baeff4c3a00cf5a7c6a41bad6487f69`（210 项版本；`git show a216fe787:harmony/entry/.../CastMarkers.ets | sha256sum` 与同提交的 `harmony/cases/cast-markers/src/store-only/castMarkers.ts` 同值）。
+- 接入时产品文件与 case store-only 逐字节相同、sha `26c3791d082a9cbfb1e8e3d4eeffbe597baeff4c3a00cf5a7c6a41bad6487f69`（210 项版本；`git show a216fe787:harmony/entry/.../CastMarkers.ets | sha256sum` 与同提交的 `cases/cast-markers/src/store-only/castMarkers.ts` 同值）。
 - 随后实跑对拍发现**不等价并修复**（修复已随 `32306b39d` 提交——`CastMarkers.ets` sha `19446f00…`，case 侧 8 文件同笔）：根因一，`kotlinTrim/isBlank` 只按 `Character.isWhitespace`（25 码点），漏掉 `isSpaceChar` 独有的 `U+00A0`/`U+2007`/`U+202F`（Kotlin `Char.isWhitespace` = 二者取或，28 码点）；根因二，Java `Pattern` 的 `{1,24}`/`{1,12}` 按码点、JS 无 `u` 标志按 code unit（13 emoji 名字 = 26 unit + 13 码点，按 unit 计超 24 就不匹配）。修后 golden **231 项 / 17 场景**（原 210/16）、`fidelityPct=100`、`missingScenarios=0`、golden sha `caaac135fe5a8927…`（`cmp golden actual` 逐字节相同）；产品文件随后**重新覆盖**为与 case store-only 逐字节相同、sha `19446f00f722ddc253c2c2e48c1aed3722b755f474f36112db170bc24f144dc6`。
 
 ### 正文可见行为变化（两处可能改变朗读标记落点）
@@ -180,7 +180,7 @@ errors[0]: level=ERROR rule="?" message="Failed to resolve OhmUrl. Failed to …
 ### reach 与验证边界
 
 - 修复后 reach：`harmony/.tmp-work/reach-castmarkers2/reach.json` → `probeModules=649`、`totalEts=650`、`injectedFiles=650`、`missing=[]`、`arktsErrors=0`、`pass=true`、`hvigorExitCode=0`；修复前那次（`harmony/.tmp-work/reach-castmarkers/reach.json`，12:14）同为 `totalEts=650 / arktsErrors=0`。
-- 修复后的门禁复跑：`node harmony/scripts/gate-harmony-slice.mjs --case cast-markers --refs …/refs --json` → `pass=true`、case.ts `counts={pass:5,warn:0,fail:0,skip:0}`、`durationMs=8150`。
+- 修复后的门禁复跑：`node scripts/gate-harmony-slice.mjs --case cast-markers --refs …/refs --json` → `pass=true`、case.ts `counts={pass:5,warn:0,fail:0,skip:0}`、`durationMs=8150`。
 - **仍无真机验证**：以上只有编译可达 + golden 对拍（JVM vs TS），没有设备上的标记命中、段落切分或朗读路径实测。
 
 ## 4 口径（引用本页数字时必须一起引用）

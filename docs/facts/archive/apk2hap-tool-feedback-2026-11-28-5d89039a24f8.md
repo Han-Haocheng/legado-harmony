@@ -3,6 +3,7 @@
 **归档快照**：`apk2hap-cli 0.2.0`、build **5d89039a24f8**；安装目录 `~/.local/lib/node_modules/apk2hap-cli`，
 mtime **2026-11-28 21:16:10**；入口 `~/.local/bin/apk2hap`。
 **核对日期**：2026-11-28（Asia/Shanghai 21:3x）。
+**路径口径（2026-12-03 注）**：下文的父仓前缀已记作 `<旧前缀>`（当年为 `harmony/`，2026-11-29 起仓根即产品树根）；除该替换外，命令输出字节未改。
 **核对方式**：只读静态核对 + CLI 面实测；本批禁构建，**未跑整条 case、未跑 hvigor、未跑探针**。
 用到的命令：`apk2hap --version`、`stat -c %y ~/.local/lib/node_modules/apk2hap-cli`、`apk2hap case -h`、
 `apk2hap case --list [--cases-dir <H>/cases]`、`apk2hap case --digest --json`、
@@ -122,7 +123,7 @@ build 5d89039a24f8
 默认给误报的代价（每轮排查一次假红）大于「同一工程跑出什么」发生变化带来的代价。
 
 **我们的落地条件**：先在对照跑里确认 `arktsErrors=0` 且 JSON 有 `signing`/`signingErrors` 字段，之后才删
-`harmony/scripts/gate-harmony-reach.mjs` 里「自造副本 + 剥离 signingConfigs」这段绕行；**未对照验证前不动**。
+`scripts/gate-harmony-reach.mjs` 里「自造副本 + 剥离 signingConfigs」这段绕行；**未对照验证前不动**。
 
 ## 7. P2-1 没有 digest / 增量（已修：`case --digest`）
 
@@ -131,7 +132,7 @@ build 5d89039a24f8
 
 ```json
 $ apk2hap case --case <H>/cases/epub-bom --digest --json     # rc=0
-{"caseId":"epub-bom","caseDir":"…/harmony/cases/epub-bom","casesSource":"explicit",
+{"caseId":"epub-bom","caseDir":"…/<旧前缀>/cases/epub-bom","casesSource":"explicit",
  "caseSha":"21c29d7f0c73c9ec85e89cd7386e3722b7f7f90cae3c1cd04c58165d957e7d95","caseFileCount":9,
  "toolSha":"5d89039a24f8","toolVersion":"0.2.0",
  "digest":"3eb29f8748e24f50b088bc67a92f32ee2f373709932535f02d6f27f0279a367e"}
@@ -143,7 +144,7 @@ $ apk2hap case --case <H>/cases/epub-bom --digest --json     # rc=0
 $ apk2hap case --case nosuchid --json        # RC=2
 case: 未知 case：nosuchid
   已尝试（按优先级）：
-    1) /mnt/d/Project/legado-with-MD3/harmony/cases/nosuchid
+    1) /mnt/d/Project/legado-with-MD3/<旧前缀>/cases/nosuchid
     2) /mnt/d/Project/legado-with-MD3/harmony/nosuchid
     3) /home/hanhaocheng/.local/lib/node_modules/apk2hap-cli/cases/nosuchid
 ```

@@ -126,7 +126,7 @@
 - **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**30.3% 行 / 33.1% 文件**（2026-11-30 重算：684 文件 / 121,096 行，配对 1030 个 `.ets`，树 sha `67e5108`）。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 池 **55 条**（2026-11-30 全池实测 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
+  case 池 **65 条**（2026-12-03 重数：`ls cases/*/case.json | wc -l` = 65；`ls -d cases/*/` = 66 含夹具目录。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
   `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
   原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
   51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，

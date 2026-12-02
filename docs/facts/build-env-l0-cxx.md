@@ -40,7 +40,7 @@
 
 ```
 rm -rf harmony/entry/.cxx
-bash harmony/scripts/test-tier.sh l0
+bash scripts/test-tier.sh l0
 # [l0] PASS arktsErrors=0 compile=ok package=ok sign=SKIPPED-ENV
 # [l0] OK   rc=0
 ```

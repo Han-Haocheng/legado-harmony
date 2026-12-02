@@ -49,7 +49,7 @@ hdc -t 127.0.0.1:5555 shell aa dump -a | head -3   # 设备在则继续做点检
 | 朗读 hub 入口 | 3 项逐个进入并返回，落到真实页；背景音乐池/变声器本轮补入 | 同上 |
 | 高亮标签/词典/替换三屏 | 新建/编辑/删除/改名的 DB 行数与前值后值全对 | 同上 |
 | 词典默认数据迁移 | 冷启动后 `汉典|0`、`海词英文|1`、`百度汉语` 删除、二次启动不增行、`needUpDictRule=3` | 同上 |
-| 多角色识别屏 | 组件 id 定位后 4/5 通过（池开始落盘、恢复默认落盘、提示即时消失、真实保存）；**剩余 1 条**：恢复默认后输入框显示不刷新 → 已修为 `$$$this.X`（双向绑定）并入库，**未设备复验** | 同上 |
+| 多角色识别屏 | 组件 id 定位后 4/5 通过（池开始落盘、恢复默认落盘、提示即时消失、真实保存）；**剩余 1 条**：恢复默认后输入框显示不刷新 → 已修为 `$$this.X`（双向绑定）并入库，**未设备复验** | 同上 |
 | 听书数据面 | `cases/audio-play` 48/48、`cases/book-readconfig` 28/28、`cases/cast-syntax` 23 项、`cases/dict-rule-edit` 8 项，均带变异可红 | 各 `cases/<id>/README.md` |
 | CI | `pr-checks` 在 `08a9795`（合并 head）上 **success**；两次失败均因新 case 缺 `case.json`/`golden.json`，已修 | Actions 46948966607 等 |
 
@@ -69,7 +69,7 @@ hdc -t 127.0.0.1:5555 shell aa dump -a | head -3   # 设备在则继续做点检
 3. **路由/常量必须真实存在**：先 grep 定义处。自造常量名出现过 2 次（`ConfigRoutes.ALOUD_VOICES`、`ReplaceEditActivity`）；「新建」不等于「自造」——新建要同时改定义处与分派处。
 4. **`TextInput({ text: this.X })` 是单向入参**：程序回写状态时输入框不刷新。必须 `$$this.X`；`@Prop` 上 `$$ ` 非法，需父层重建组件。全仓扫过 26 处，15 处改。
 5. **`ForEach` key 不含可变字段** → 闭包持有旧 item → 编辑保存把未改字段回滚（词典规则连续复现两轮）。
-6. **新 case 目录必须 `case.json` + `golden.json`**，runner 模式还要求 `id == 目录名` 且有 `run.mjs`；CI 第 9 步会红。
+6. **新 case 目录必须 `case.json` + `golden.json`**，runner 模式还要求 `id == 目录名` 且有 `run.mjs`；CI（cheap-checks）第 8 步会红。
 7. **台账会过期**：`docs/known-deviations.md` 里「未修 / 无视频路由 / 事件只 1 类」三条当时已全部过期，误导过点检。改条目必须带提交号并能复算。
 8. **构建可能读到旧快照**：实现者刚落盘时构建可能读旧文件；核 `mtime` 或重跑一次再判红。
 9. **提交信息含 `$` 会被 shell 展开**（`$$` → PID），出现「改 2 双向绑定」这种后记；含 `$` 的提交信息用单引号。
@@ -88,7 +88,7 @@ hdc -t 127.0.0.1:5555 shell aa dump -a | head -3   # 设备在则继续做点检
 
 ## 6 在途与队列
 
-**在途**：工作流校对代理（`gate-triage`）正在只读校对 `docs/subagent-dispatch.md` 与 `.github/workflows/*`、`scripts/` 的一致性，产出缺口表与补丁建议。**接手方不要重复派同一任务**；若本会话结束前它没回来，直接重派一次即可（任务是纯只读）。
+**已完成（2026-12-03）**：工作流校对（`gate-triage`，全程只读）交付了**缺口表**（A–J 十条实现期硬规则的落点）、**失真表**（8 条，逐条带实证命令）、**工作流自检表**（`pr-checks` 11 个 step 的 fail-closed/fail-open 归属与本机复现命令）。产出已并入本文 §4「坑」与 `docs/subagent-dispatch.md` §五「实现期硬规则（可机检版）」；失真项已按实证修正（`docs/ci-tiering.md` 的 step 表与步数、`AGENTS.md` §4.3 的 case 池数字、全仓 `harmony/` 旧路径前缀）。**接手方不要重复派同一任务。**
 
 **下一批可开工（按收益/阻塞排序）**：
 
@@ -100,6 +100,8 @@ hdc -t 127.0.0.1:5555 shell aa dump -a | head -3   # 设备在则继续做点检
 | 4 | 听书播放页运行时点检 | **零读数** | DB 无 audio 书（`type` 位 audio=32，实测 264=local+text）；要么造一本 audio 书，要么如实记未验证 |
 | 5 | 词典改名缺陷设备复验 | case 级已覆盖 | `cases/dict-rule-edit` 覆盖该缺陷；设备级两次被坐标法卡住，已换组件 id 法 |
 | 6 | issue #54（58 文件只开不收）/#49（朗读门控）/#30（设备断言口径） | 未动 | #30 与本文 §3 的读法直接相关，建议优先并入 |
+| 7 | `scripts/check-case-conventions.mjs` **CI 未调用** | 待办（二选一） | 它与 `pr-checks.yml` cheap-checks 第 8 步（内联 bash）是**两套实现**，规则会漂移：要么让 CI 直接调该脚本（单一来源），要么删脚本并写明内联版才是唯一口径 |
+| 8 | `cheap-checks#11`（PR 正文检查）在 `push` / `workflow_dispatch` 上 **fail-open** | 待办（口径待定） | 现状是 `if: github.event_name == 'pull_request'` 整步跳过；若要求「任何事件都必须有 PR 正文」，改成显式跳过并 `::notice` 打印原因，否则会被当成通过 |
 
 **尚未建卡的缺口**：`AudioPlayHost.simulatedTotalChapterNum` 端口已无调用方（待清理）；`changeTo/migrateTo`（依赖 `Book.migrateTo` + `WebBook` 网络层）；胶囊清理真实实现（当前是空替身，C 类已登记）。
 
