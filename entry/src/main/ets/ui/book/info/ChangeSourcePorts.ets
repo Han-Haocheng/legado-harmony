@@ -11,6 +11,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ChangeSourceMigrationOptions } from './BookInfoContract';
 import {
   BatchChangeBookSourceResult,
+  ChangeBookSourceResult,
   ChangeBookSourceUseCase,
   ChangeSourceBookDaoPort,
   ChangeSourceChapterDaoPort,
@@ -166,10 +167,12 @@ class AppLogPort implements ChangeSourceLogPort {
 }
 
 /**
- * 批量换源的装配入口。**当前只接了书架批量换源一个入口**（ui/book/manage/BookshelfManageController）。
+ * 换源的装配入口。已接两个入口：
+ *  - 书架批量换源：ui/book/manage/BookshelfManageController.batchChangeSource；
+ *  - 详情页单本换源：ui/book/info/BookInfoViewModel.replaceWithSource（2026-12-02 由产品版
+ *    ui/book/info/ChangeSourceUseCase.changeTo 切到本类，单本从此也有真事务与阅读会话改挂）。
  *
- * 单本换源（详情页）仍走产品版 ui/book/info/ChangeSourceUseCase.ets：那条链已接通且有真机路径，
- * 本轮不做替换 —— 两套实现并存属已知债务，登记在后，合并另立卡。
+ * 仍未接的入口：加入书架冲突（ResolveBookshelfConflictUseCase 自带一份 changeTo 端口实现）。
  * 上游「换源 / 批量换源 / 加入书架冲突共用 ChangeBookSourceUseCase」的收敛目标仍是本类。
  */
 export class ChangeSourceWorkflow {
@@ -184,6 +187,26 @@ export class ChangeSourceWorkflow {
         new WebBookPort(), AppModule.bookMigrationSupport, new AppLogPort());
     }
     return ChangeSourceWorkflow.useCaseInstance;
+  }
+
+  /**
+   * 上游 ChangeBookSourceUseCase.changeTo：详情页单本换源。
+   *
+   * 与产品版 ui/book/info/ChangeSourceUseCase.changeTo 的差别（切换后单本才有的）：
+   *   - 五条 DB 写包在 AppDatabase.withTransaction 里（失败整体回滚，不再留「旧书已删、新书未插」）；
+   *   - 阅读会话改挂 reassignBookReadSessions；
+   *   - 迁移走 domain BookMigration.migrateInto（补 fixedType 分支与标题净化/简繁转换）；
+   *   - 返回 ChangeBookSourceResult（含 warnings），调用方必须读 warnings 并显示。
+   */
+  static async changeTo(oldBook: Book, newBook: Book, chapters: BookChapter[],
+    options: ChangeSourceMigrationOptions): Promise<ChangeBookSourceResult> {
+    return await ChangeSourceWorkflow.useCase.changeTo(oldBook, newBook, chapters, options);
+  }
+
+  /** 上游 ChangeBookSourceUseCase.applyMigration：未入架时的纯内存迁移（不落库、不开事务） */
+  static async applyMigration(oldBook: Book, newBook: Book, chapters: BookChapter[],
+    options: ChangeSourceMigrationOptions): Promise<Book> {
+    return await ChangeSourceWorkflow.useCase.applyMigration(oldBook, newBook, chapters, options);
   }
 
   /** 上游 ChangeBookSourceUseCase.batchChangeTo：书架批量换源（local / 同源跳过，搜索或目录失败计 failed） */
