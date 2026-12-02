@@ -450,6 +450,39 @@ private_unlock_scope、private_background_grace_seconds。
 后台宽限秒数是行内 Input + 「取消/确定」按钮，点输入框后输入法弹出会把按钮顶到别的位置，
 必须「输入 → keyEvent Back 收键盘 → 重新 dump 取「确定」坐标再点」，否则会静默丢弃输入（本轮前 4 次都这样丢的）。
 
+
+## 朗读 hub（MultiRoleRule）与视频播放路由点检（2026-12-03 01:55–02:05，树 sha 1158ed4）
+
+### S1 朗读 hub
+
+- 占位特征：`该页尚未移植` 命中 **0**；页面标题 "朗读设置"
+- **hub 实际只有 3 个可点入口**（派单写 7 个，与代码/实机不符；源文件 `ui/book/readaloud/cast/MultiRoleRuleScreen.ets` 里 ClickableSettingItem 也是 3 条 + 2 个说明组）：
+  - "角色声音池, 按引擎分组的音色；启用 = 进朗读候选，排除 = 用户主动排除"
+  - "正则角色规则, 正文命中指定文字时换成别的音色念，或不念改放音效"
+  - "TTS 缓存, 音频缓存保留时长（缓存文件列表不可用，见该页说明）"
+- 逐条点进去的落地页（dump 标题）：
+  - 角色声音池 → **音色池**（顶部还有 "TTS 缓存" 动作，正文含 "朗读行为" 组）
+  - 正则角色规则 → **正则角色规则**（页内说明："正则角色：规则可管理，朗读侧切分未移植"）
+  - TTS 缓存 → **TTS 缓存**（含 "清理策略" 组）
+- 返回：三条返回后都回到 hub（dump 标题回到 "朗读设置"，"角色声音池" 行仍在 y=514）
+- 不可用/需从别处进入的原文（hub 底部两组）：
+  - "需从阅读页进入"："背景音乐池 / 变声与音效 / 角色列表：上游这三页按「书 + 章」取数据，设置上下文里没有书，本端不在这里放入口……"
+  - "不可用项"："胶囊外观：不可用 —— 端上没有胶囊样式存储（CastCapsuleStyle 全仓 0 引用）……"；"朗读引擎与音色：不可用 —— 引擎注册表未移植……"
+
+### S2 VideoPlayer / ROUTE_READ_VIDEO
+
+- DB 事实：`select name,type,(type&4) from books` → `book|264|0`；264 = 256(local) + 8(text)，**video 位（4）为 0**，即**没有视频书**
+- 按要求未改代码、未注入数据；无法造出 isVideo 书（本地导入只有 epub，书源为 0 条）
+- 路由存在性（源码侧）：`MainScreen.ets:229-231` 构造 `VideoPlayerParam` 后 `navigateToRoute(ROUTE_READ_VIDEO, …)`；
+  `MainNavGraph.ets:463` 有 `routeName === ROUTE_READ_VIDEO` 分支；`ui/book/video/VideoPlayerScreen.ets` 存在
+- 倍速：没有播放器实例，**无法实测**（不编结论）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于 01:55 装机）
+- 进程：存活 20020063 4235 01:56:00
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
 ## 复算命令
 
 ```bash
