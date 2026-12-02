@@ -358,6 +358,46 @@ rc=0 ; -rw-r--r-- 1 shell shell 3 ... /data/local/tmp/probe.txt
 - 进程：存活 `20020063 24181 00:10:12`
 - 取消：`textinput_after_cancel=0`（保存弹窗即时关闭）
 
+
+## 第二批视图点检（隐私 / TTS 缓存 / 内置浏览器，2026-12-03 01:01–01:20）
+
+- 设备树 HEAD 实测 019589d（Lead 报 bf6881a，**不一致**，按实测记）；包已 install -r，未 uninstall
+- 目标 127.0.0.1:5555；装机后无新 faultlog
+
+### A 隐私设置 —— 不可验：页面是占位，不是 PrivateConfigScreen
+
+页面 dump（「隐私」顶栏下）：该页尚未移植 / 上游实现：ui/config/privateConfig/PrivateConfigScreen.kt / 状态见 PORTING.md。
+
+根因（接线缺失，10b 类）：
+
+1. PrivateConfigScreen.ets（213 行，9 项功能点在注释里齐全）与 PrivateConfigRouteScreen.ets（34 行，声称挂到 ConfigRoutes.PRIVATE）都在；
+2. grep -c PrivateConfig entry/src/main/ets/ui/config/ConfigHost.ets = **0**；PrivateConfigRouteScreen 只被自己引用（引用文件数 1）；
+3. ConfigHost.ets 的 route 分派链里没有 ConfigRoutes.PRIVATE 分支 → 落到末尾「其余入口：按目录表落到『尚未移植』占位页」（L170）。
+
+因此 9 项（总开关 / 三个验证开关 / 验证保持时长 / 后台宽限 / 立即锁定 / 本地密码 / 生物识别）一项也无法点检。
+键名已在代码里备好（当前 legado_settings 里这些键都不存在，与「从未写入」一致）：
+private_enabled、private_verify_on_enter_group、private_verify_on_open_book、private_verify_on_app_start、
+private_unlock_scope、private_background_grace_seconds。
+
+### B TTS 缓存（音色池顶栏 → TTS 缓存）
+
+1. 能打开、两页签存在：TabBar 下「缓存文件」（314,434）/「日志」（942,434），Tabs + TabContent 均渲染；
+2. 「音频缓存保留时长」是 Slider（不是 dropdown）：拖动后屏幕读数 18，落盘 legado_settings：
+   audioCacheCleanTime = n:18（改前该键不存在，默认 10）→ 持久化成立；
+3. 两页签的「不可用」文案都真的渲染（无假列表、无假日志行）：
+   - 缓存文件：不可用：本端朗读走 HTTP 音频流（service/audio/HttpReadAloudService），没有分章落盘缓存……
+   - 日志：不可用：端上没有 TTS 通道的日志缓冲（现有的 RssDebug / Debug 只覆盖 RSS 与书源解析），本页不伪造日志行。
+
+### C 内置浏览器（ROUTE_WEB_VIEW）
+
+本批无调用方；按要求未尝试进入、未改代码、未注入路由。启动后主界面正常，无崩溃。
+
+### 三条读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于本次装机 01:01）
+- 进程：存活 20020063 11322 01:01:04
+- ArkTS 运行时异常：hilog -x 过滤 TypeError|Unhandled|Error: 且限 io.legato → 0 行
+
 ## 复算命令
 
 ```bash

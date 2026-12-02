@@ -1,6 +1,7 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
 import { ConfigNavScreen, ConfigPendingScreen } from './ConfigNavScreen';
+import { PrivateConfigRouteScreen } from './privateConfig/PrivateConfigRouteScreen';
 import { SettingsTheme } from './components/SettingItems';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
@@ -127,6 +128,12 @@ export struct ConfigHost {
         CastVoicePoolScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.SEARCH) {
         SettingsSearchScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.PRIVATE) {
+        PrivateConfigRouteScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.route === ConfigRoutes.PENDING) {
         // 搜索页点中的未移植设置页：标题与上游文件由 ConfigNav.openPending 带过来
         ConfigPendingScreen({
