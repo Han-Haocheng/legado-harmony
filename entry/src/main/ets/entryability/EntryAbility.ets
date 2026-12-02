@@ -3,6 +3,7 @@ import { preferences } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { AppConfigBootstrap } from './AppConfigBootstrap';
+import { DefaultData } from '../help/DefaultData';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { SystemBarTheme } from './SystemBarTheme';
 import { Constants } from '../common/Constants';
@@ -32,6 +33,14 @@ export default class EntryAbility extends UIAbility {
       MainNavigator.applyPersistedFontScale();
       this.applyWindowChrome();
     });
+    // ④ 默认数据版本门控迁移（上游 App.kt:191 DefaultData.upVersion()，每次冷启动跑一次轻量门控）。
+    //    必须晚于 AppConfigStore 就绪（needUpDictRule 读 legado_settings）；单独一条链，
+    //    失败只记日志，不影响外观/首帧启动路径。
+    AppConfigBootstrap.ready(this.context)
+      .then(() => DefaultData.upVersion(this.context))
+      .catch((error: Error) => {
+        hilog.error(DOMAIN, TAG, 'DefaultData.upVersion failed: %{public}s', error.message);
+      });
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
   }
 

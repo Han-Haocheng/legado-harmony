@@ -15,6 +15,9 @@ import { DictRule } from '../data/entities/DictRule';
 import { DictRuleDao } from '../data/dao/DictRuleDao';
 import { AppConfigStore } from './config/AppConfigStore';
 import { compatDsInt } from './config/ConfigPrefs';
+import { AppDatabase } from '../data/AppDatabase';
+import { DictRuleDaoImpl } from '../data/DictRuleDaoImpl';
+import { Logger } from '../utils/AppLog';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 
@@ -528,5 +531,44 @@ export class DefaultData {
       AppConfigStore.putInt(DefaultData.KEY_NEED_UP_DICT_RULE, DefaultData.DICT_RULE_VERSION);
     }
   }
-}
 
+  /**
+   * 上游 DefaultData.kt:38-58 upVersion()，由 App.kt:191 在**每次冷启动**调用。
+   * 门控只是一次 int 比较（needUpDictRule），很轻；这里不做「进程内只跑一次」的判断，与上游一致
+   * （标记只由 markDictRuleUpToDate 写，且只在版本落后时写）。
+   *
+   * 时机约束（两条，缺一不可）：
+   *   1) 必须在 AppConfigBootstrap.ready() 之后——needUpDictRule 读 legado_settings；
+   *   2) 数据库不在组合根之前可用（产品 AppModule.init 由首页 pages/Index.ets 调用），所以这里自己保证：
+   *      AppDatabase.init 自身幂等（重复启动只做比对），随后直接用 AppDatabase.getStore() 构造 DictRuleDao，
+   *      不依赖 AppModule.init 的先后，也不与它抢初始化（它内部同样是 AppDatabase.init）。
+   */
+  static async upVersion(context: common.UIAbilityContext): Promise<void> {
+    if (!DefaultData.needUpDictRule()) {
+      return;
+    }
+    await DefaultData.migrate(
+      async (): Promise<void> => {
+        await AppDatabase.init(context);
+        const dictRuleDao: DictRuleDao = new DictRuleDaoImpl(AppDatabase.getStore());
+        await DefaultData.importDefaultDictRules(dictRuleDao, context);
+      },
+      (): void => {
+        DefaultData.markDictRuleUpToDate();
+      });
+  }
+
+  /**
+   * 上游 DefaultData.kt:53-58 private fun migrate(needed, import, mark)：
+   * runCatching(import).onSuccess { mark() }.onFailure { it.printOnDebug() }
+   * —— **只有导入成功才提交标记**；失败不写、下次冷启动重试（不吞成「已完成」）。
+   */
+  private static async migrate(importDefault: () => Promise<void>, mark: () => void): Promise<void> {
+    try {
+      await importDefault();
+      mark();
+    } catch (error) {
+      Logger.error('默认数据导入失败（不写版本标记，下次冷启动重试）: ' + (error as Error).message);
+    }
+  }
+}

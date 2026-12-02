@@ -55,7 +55,7 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
       }
     };
   }
- 
+
   /** 上游 :57-69 liveEvents 观察者的替身：接线方在收到播放事件时调一次 */
   onAudioEvent(): void {
     this.refresh();
