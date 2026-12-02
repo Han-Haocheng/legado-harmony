@@ -358,6 +358,322 @@ rc=0 ; -rw-r--r-- 1 shell shell 3 ... /data/local/tmp/probe.txt
 - 进程：存活 `20020063 24181 00:10:12`
 - 取消：`textinput_after_cancel=0`（保存弹窗即时关闭）
 
+
+## 第二批视图点检（隐私 / TTS 缓存 / 内置浏览器，2026-12-03 01:01–01:20）
+
+- 设备树 HEAD 实测 019589d（Lead 报 bf6881a，**不一致**，按实测记）；包已 install -r，未 uninstall
+- 目标 127.0.0.1:5555；装机后无新 faultlog
+
+### A 隐私设置 —— 不可验：页面是占位，不是 PrivateConfigScreen
+
+页面 dump（「隐私」顶栏下）：该页尚未移植 / 上游实现：ui/config/privateConfig/PrivateConfigScreen.kt / 状态见 PORTING.md。
+
+根因（接线缺失，10b 类）：
+
+1. PrivateConfigScreen.ets（213 行，9 项功能点在注释里齐全）与 PrivateConfigRouteScreen.ets（34 行，声称挂到 ConfigRoutes.PRIVATE）都在；
+2. grep -c PrivateConfig entry/src/main/ets/ui/config/ConfigHost.ets = **0**；PrivateConfigRouteScreen 只被自己引用（引用文件数 1）；
+3. ConfigHost.ets 的 route 分派链里没有 ConfigRoutes.PRIVATE 分支 → 落到末尾「其余入口：按目录表落到『尚未移植』占位页」（L170）。
+
+因此 9 项（总开关 / 三个验证开关 / 验证保持时长 / 后台宽限 / 立即锁定 / 本地密码 / 生物识别）一项也无法点检。
+键名已在代码里备好（当前 legado_settings 里这些键都不存在，与「从未写入」一致）：
+private_enabled、private_verify_on_enter_group、private_verify_on_open_book、private_verify_on_app_start、
+private_unlock_scope、private_background_grace_seconds。
+
+### B TTS 缓存（音色池顶栏 → TTS 缓存）
+
+1. 能打开、两页签存在：TabBar 下「缓存文件」（314,434）/「日志」（942,434），Tabs + TabContent 均渲染；
+2. 「音频缓存保留时长」是 Slider（不是 dropdown）：拖动后屏幕读数 18，落盘 legado_settings：
+   audioCacheCleanTime = n:18（改前该键不存在，默认 10）→ 持久化成立；
+3. 两页签的「不可用」文案都真的渲染（无假列表、无假日志行）：
+   - 缓存文件：不可用：本端朗读走 HTTP 音频流（service/audio/HttpReadAloudService），没有分章落盘缓存……
+   - 日志：不可用：端上没有 TTS 通道的日志缓冲（现有的 RssDebug / Debug 只覆盖 RSS 与书源解析），本页不伪造日志行。
+
+### C 内置浏览器（ROUTE_WEB_VIEW）
+
+本批无调用方；按要求未尝试进入、未改代码、未注入路由。启动后主界面正常，无崩溃。
+
+### 三条读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于本次装机 01:01）
+- 进程：存活 20020063 11322 01:01:04
+- ArkTS 运行时异常：hilog -x 过滤 TypeError|Unhandled|Error: 且限 io.legato → 0 行
+
+
+## 隐私页接线复验（2026-12-03 01:22–01:36，树 sha d877fcc）
+
+判据：**占位页消失、真实页可点、六键落盘** —— 全部成立。
+
+### 1 占位特征消失
+
+- 上一轮失败特征 "该页尚未移植" 在 dump 里命中数 **0**（node pick.mjs find 尚未移植 | grep -c → 0）
+- 取而代之的真实控件（dump 原文，各 1 行）：
+  - "启用隐私保护, 关掉即整体休眠：不验证、不脱敏、不放守卫；密码与标记全部保留"（Toggle）
+  - "切到私密分组时验证, 进入私密分组前需要验证"（Toggle）
+  - "打开私密书籍时验证, 打开被标记为私密的书前需要验证"（Toggle）
+  - "启动应用后主动验证, 否则等到首次访问私密内容时才验证"（Toggle）
+  - "验证通过后保持多久, 每次都需要 / 本次会话 / 直到退到后台, 本次会话, ⌄"（四选项下拉，含 3 个 Option 节点）
+  - "后台宽限秒数, 离开前台后多久才要求重新验证；0 = 立即, 0, ⌄"（选「直到退到后台」后才出现，符合上游语义）
+  - "立即锁定, 清掉本次已解锁的书与分组授权，下次进入私密内容重新验证, ›"
+  - 凭据与能力：“设置本地密码与生物识别：不可用 —— 本端 PrivateAccessRepository 没有密码采集/校验接口，也未接入生物识别（userIAM）；因此这两项不摆无效开关。”
+  - “已解锁状态：未解锁；点下方「立即锁定」可清掉当前解锁状态，下次进入私密内容重新验证。”
+
+### 2 六键读数（改前全为「不存在」，`grep -cE 'key="private_' 基线=0`）
+
+| 键 | 改前 | 改后 | 操作 |
+|---|---|---|---|
+| private_enabled | 不存在 | b:1 | 总开关点开 |
+| private_verify_on_enter_group | 不存在（默认 true） | b:0 | 关掉 |
+| private_verify_on_open_book | 不存在（默认 true） | b:0 | 关掉 |
+| private_verify_on_app_start | 不存在（默认 false） | b:1 | 点开 |
+| private_unlock_scope | 不存在 | s:UntilBackground | 选「直到退到后台」 |
+| private_background_grace_seconds | 不存在（默认 0） | n:30 | 行内输入 30 + 「确定」 |
+
+### 3 立即锁定
+
+- 点击后屏幕出现 toast「已锁定」（screenshot `.tmp-work/device-check/lock.jpeg`，01:34:13）
+- 页面「已解锁状态」文案前后都是「未解锁」（本轮本就没有解锁态），因此**可断言读数只有 toast**；
+  解锁态被清空的更强证据需要先解锁一次私密内容，本轮无解锁路径，不编造。
+
+### 4 本地密码 / 生物识别
+
+- 页面上**没有**开关或输入框节点（dump 里该区块只有一段说明文字，无 Toggle / TextInput / Button），即「不可点」而不是「灰掉可点」
+- 原因原文即上一节最后一条引文（PrivateAccessRepository 无密码采集/校验接口、未接入 userIAM）
+
+### 读数
+
+- 新 faultlog：**无**（最新仍 ...20261202212916747.log，21:29，早于 01:22 装机）
+- 进程：存活 20020063 32310 01:22:16
+- hilog 过滤 TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+### 操作坑（供后续点检复用）
+
+后台宽限秒数是行内 Input + 「取消/确定」按钮，点输入框后输入法弹出会把按钮顶到别的位置，
+必须「输入 → keyEvent Back 收键盘 → 重新 dump 取「确定」坐标再点」，否则会静默丢弃输入（本轮前 4 次都这样丢的）。
+
+
+## 朗读 hub（MultiRoleRule）与视频播放路由点检（2026-12-03 01:55–02:05，树 sha 1158ed4）
+
+### S1 朗读 hub
+
+- 占位特征：`该页尚未移植` 命中 **0**；页面标题 "朗读设置"
+- **hub 实际只有 3 个可点入口**（派单写 7 个，与代码/实机不符；源文件 `ui/book/readaloud/cast/MultiRoleRuleScreen.ets` 里 ClickableSettingItem 也是 3 条 + 2 个说明组）：
+  - "角色声音池, 按引擎分组的音色；启用 = 进朗读候选，排除 = 用户主动排除"
+  - "正则角色规则, 正文命中指定文字时换成别的音色念，或不念改放音效"
+  - "TTS 缓存, 音频缓存保留时长（缓存文件列表不可用，见该页说明）"
+- 逐条点进去的落地页（dump 标题）：
+  - 角色声音池 → **音色池**（顶部还有 "TTS 缓存" 动作，正文含 "朗读行为" 组）
+  - 正则角色规则 → **正则角色规则**（页内说明："正则角色：规则可管理，朗读侧切分未移植"）
+  - TTS 缓存 → **TTS 缓存**（含 "清理策略" 组）
+- 返回：三条返回后都回到 hub（dump 标题回到 "朗读设置"，"角色声音池" 行仍在 y=514）
+- 不可用/需从别处进入的原文（hub 底部两组）：
+  - "需从阅读页进入"："背景音乐池 / 变声与音效 / 角色列表：上游这三页按「书 + 章」取数据，设置上下文里没有书，本端不在这里放入口……"
+  - "不可用项"："胶囊外观：不可用 —— 端上没有胶囊样式存储（CastCapsuleStyle 全仓 0 引用）……"；"朗读引擎与音色：不可用 —— 引擎注册表未移植……"
+
+### S2 VideoPlayer / ROUTE_READ_VIDEO
+
+- DB 事实：`select name,type,(type&4) from books` → `book|264|0`；264 = 256(local) + 8(text)，**video 位（4）为 0**，即**没有视频书**
+- 按要求未改代码、未注入数据；无法造出 isVideo 书（本地导入只有 epub，书源为 0 条）
+- 路由存在性（源码侧）：`MainScreen.ets:229-231` 构造 `VideoPlayerParam` 后 `navigateToRoute(ROUTE_READ_VIDEO, …)`；
+  `MainNavGraph.ets:463` 有 `routeName === ROUTE_READ_VIDEO` 分支；`ui/book/video/VideoPlayerScreen.ets` 存在
+- 倍速：没有播放器实例，**无法实测**（不编结论）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于 01:55 装机）
+- 进程：存活 20020063 4235 01:56:00
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+
+## 三屏规则页点检（高亮标签 / 词典 / 替换编辑，2026-12-03 02:00–02:20，树 sha 1158ed4）
+
+DB 路径：`/data/app/el2/100/database/io.legato.kazusa/entry/rdb/legado.db`（+`-wal`/`-shm` 三件套），本地 sqlite3 查。
+
+### A 高亮标签规则（highlight_tag_rules，列：id,title,pattern,enabled,order —— 无 color 列）
+
+| 项 | 前 | 后 |
+|---|---|---|
+| 编辑（正则） | `测试.*` | `测试.*改`（同次 [order] 0→1） |
+| 启用位（行内 Toggle） | `enabled=1` | `enabled=0` |
+| 删除 | 1 行 | 0 行（UI「共 1 条」→「共 0 条」） |
+
+- 排序（order 列）**无 UI 可验**：页面自述「导入/导出与拖拽排序本端不可用（见文件头 7、8）」
+- 该表**没有颜色列**，上一轮派单要的 name+color+regex 里 color 无处落盘
+
+### B 词典规则（dictRules，列：name,urlRule,showRule,enabled,sortNumber）
+
+- 入口：我的 → 字典规则；dump 标题「词典规则」，`该页尚未移植` 命中 **0**
+- 初始列表 **0 行**（DB 也是 0），页面写「在线导入不可用（assets/dictRules.json 未随包）；可用右上「新建」手动加一条」
+  → 派单说的「上游 DictRule 默认数据在 DB 里」**不成立**：默认 json 没随包
+- 新增：0 → 1 行，`测试词典|https://example.com/d?w=%s|.dict|1|0`
+- **编辑不可执行**：行内只有 Toggle + 「删除」，源码 `ui/dict/rule/DictRuleScreen.ets` 虽有 bindSheet 编辑面板，但没有任何触发点（行 Row 无 onClick 打开 showEditor）
+- 删除：1 → 0 行，页面回到「还没有词典规则」
+
+### C 替换规则编辑（replace_rules）
+
+- 入口：我的 → 替换净化；dump 标题「替换净化」，`该页尚未移植` 命中 **0**；初始 0 行（页面「还没有替换规则，点右上角新增」）
+- 先新增一条（正常 UI 操作，非注入）：`id=1,name=测试替换,pattern=测试内容,replacement=替换后,is_enabled=1,is_regex=1`
+- 再编辑 2 项：`name 测试替换 → 测试替换2`、`pattern 测试内容 → 测试内容2`（DB 前后值已核对）
+- 保存后**回到列表**，列表显示 `测试替换2` / `测试内容2` ✅
+- 作用域开关：源码有 `scopeTitle/scopeContent` 状态，但编辑页 dump 里没有「作用于标题/正文」控件，未抽样（按派单只抽样 2 项）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于 01:57 装机）
+- 进程：存活 20020063 6082 01:57:48
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+
+## 词典规则编辑入口复验（2026-12-03 02:18–02:30，树 sha b577fa2）
+
+前置：上轮删空后 `dictRules` 0 行，先用「新建」建 `测试词典|https://example.com/d?w=%s|.dict|1|0`，得到 1 行。
+
+| 步骤 | 操作 | 读数 |
+|---|---|---|
+| 1 点标题开面板 | 点 (502,752) 规则标题 | 弹出「编辑词典规则」，三个输入框预填 `测试词典` / `https://example.com/d?w=%s` / `.dict` |
+| 2 改 showRule | `.dict` + 追加 `2` | `rows=1`；`测试词典\|https://example.com/d?w=%s\|.dict2\|1\|1`（name/urlRule/enabled 未变，**sortNumber 0→1**） |
+| 3 改名 | `测试词典` + 追加 `2` | `rows=1`，`old=0`，`new=1`；整行 `测试词典2\|https://example.com/d?w=%s\|.dict2\|1\|1` |
+| 4 新建不带残留 | 点顶栏「新建」 | 面板三个 TextInput 全为 `""` |
+
+结论：编辑入口已生效，按 name 主键 update（不新增行），改 showRule/改名都只影响 1 行。
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于 02:18 装机）
+- 进程：存活 20020063 28074 02:18:41
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+
+## dictRules sortNumber 保真复验 + 听书路由（2026-12-03 02:28–02:40，树 sha a89c80d）
+
+### A sortNumber
+
+前置：原有 1 行 `测试词典2|1`；用「新建」补到 2 行 → 新行 `测试词典B` 的 sortNumber = **0**（A4 事实）。
+
+| 步骤 | SQL 结果 |
+|---|---|
+| 1/2 改第 1 行 showRule `.dictB → .dictBX` | `测试词典B\|.dictBX\|0` / `测试词典2\|.dict2\|1` → **sortNumber 未变、行序未变** ✅ |
+| 3 改名 `测试词典B → 测试词典B2` | `old=0` `new=1`；`测试词典B2\|.dictB\|0` / `测试词典2\|.dict2\|1` → 主键更新、sortNumber 与行序不变 ✅ |
+| 4 新建行 sortNumber | = **0**（上游实体默认，不是列表长度）✅ |
+
+**新缺陷（这轮新发现）**：步骤 3 改名时，`showRule` 从 `.dictBX` **回写成旧值 `.dictB`**。
+表现是「保存后列表刷新了 name，但编辑面板用的是列表缓存里的旧 showRule，未改动字段被旧值覆盖」——
+与上一轮 sortNumber 0→1 同类（写回非当前 DB 值），只是这次被覆盖的是 showRule。需实现方查编辑面板的数据来源。
+
+### B 听书播放页
+
+- DB：`select name,type,(type&32) from books` → `book|264|0`；264 = local(256) + text(8)，**audio 位（32）为 0 → 没有 audio 书**
+- 分派事实（源码）：`MainScreen.ets:255` `if ((bookType & BookType.audio) !== 0)` → `:257` 构造 `AudioPlayParam` → `openAudioPlay`（`:229`）→ `navigateToRoute(ROUTE_READ_ALOUD)`；
+  `MainNavGraph.ets:381` 有 `routeName === ROUTE_READ_ALOUD` 分支、`:838` 解码参数。**注意路由名是 `ROUTE_READ_ALOUD`，不是派单写的 `ROUTE_AUDIO_PLAY`**
+- 未造 audio 书（本地只有 epub、书源 0 条），按要求不改代码/不注入数据
+- 朗读链未坏：设置 → 朗读（hub 标题「朗读设置」，副标题「朗读设置（上游 7 项）」）→ 角色声音池 → **音色池**页正常（含「朗读行为」组与「朗读引擎选择不可用：端上没有引擎注册表…」说明）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29）
+- 进程：存活 20020063 11358 02:32:15
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+
+## 词典规则回写缺陷复验 + 默认数据迁移（2026-12-03 02:33–02:42，树 sha 7a9b615）
+
+### A 改名回写旧字段 —— 缺陷未修，复现
+
+基线行（`order by sortNumber,name`）：汉典(0)、测试词典B2(0)、测试词典2(1)、海词英文(1)。
+
+| 步骤 | 操作 | `select name,showRule,enabled,sortNumber` |
+|---|---|---|
+| A1 | 只改 `showRule` → **V = `.dictBV`** | `测试词典B2\|.dictBV\|1\|0` ✅ V 已落库 |
+| A2 | 只改 `name`（测试词典B2 → 测试词典B23） | `测试词典B23\|.dictB\|1\|0` ❌ **showRule 回滚为 `.dictB`（A1 之前的值），V 丢失** |
+| A3 | 只切 `enabled`（开关） | `测试词典B23\|.dictB\|0\|0` → enabled 1→0 ✅，showRule 保持当时值（不二次破坏），但 V 已在 A2 丢失 |
+
+结论：**A2 复现上一轮的缺陷**——改名保存时把未改动的 `showRule` 写回 A1 之前的旧值（列表缓存里的 stale 字段覆盖 DB 当前值）。
+行数不变（仍 4 行）、`sortNumber` 不变（0）、行序不变。
+
+### B 词典默认数据迁移
+
+- B1 基线：`count(*)` = **4**，行 = 汉典(0)、测试词典B2(0)、测试词典2(1)、海词英文(1)
+- B2/B3：本次装机**第一次启动时迁移已执行**（我的基线在装机后取得），所以观察到的结果正是迁移后形态：
+  `汉典|0`、`海词英文|1` 都在；我此前的测试行（测试词典B2 / 测试词典2）仍在；`百度汉语` count = **0**（已按规格删除）；
+  总行数 4 = 原测试行 2 + 迁移新增 2 ✅
+- B4 再冷启动一次（force-stop + start）：`count(*)` 仍 = **4**，未增加 → **幂等** ✅
+- B5 版本标记：`preferences/legado_settings` 里 `<int key="needUpDictRule" value="3"/>`（grep 输出 `key="needUpDictRule">n:3`）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29）
+- 进程：存活 20020063 15664 02:36:13
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+
+## 多角色识别屏点检（2026-12-03 02:55–03:05，树 sha 480f0b0）
+
+入口：我的 → 设置 → 朗读设置（hub）→ 多角色识别。
+
+| 步骤 | 读数 |
+|---|---|
+| 1 进得去 | dump 标题「多角色识别」，`该页尚未移植` 命中 **0** |
+| 2 四个输入位 | `开始标记 "<<"` / `结束标记 ">>"` / `池开始 "（"` / `池结束 "）"`，预览初始 `<<张三（男青年）>>` |
+| 3 改开始标记 | 改为 `[[` 保存 → `cast_prefs`：`castMarkStart=[[`、`castMarkEnd=&gt;&gt;`、`castPoolStart=（`、`castPoolEnd=）`，其余三键不变 |
+| 4a 清空 | 提示行 + toast 均为 **「符号不能为空」**；`cast_prefs` 四键不变 |
+| 4b 5 个字符 | 输入 `abcde` 只留下 **`abcd`**（maxLength=4，第 5 个被吃掉，符合上游「最多 4」） |
+| 4c 重复符号 | **未能构造**：向「池开始」`uitest uiInput text >>` 不生效（字段保持空），无法造出与结束标记相同的状态 |
+| 5 恢复默认 | **点击两次（1325,2153 / 1325,2072）均无效果**，四个输入框未回默认值，`cast_prefs` 仍为 `[[ >> （ ）` |
+| 6 预览 | 随输入实时变化：`[[]]张三（男青年）>>`、`abcd张三（男青年）>>` |
+
+### 本屏新发现（待实现方确认）
+
+1. 提示条残留：值已改（abcd）或已保存后，下面仍显示上一次的「符号不能为空」/「已保存，下一章生效」，不随输入清除。
+2. 「保存」toast 与落盘不一致：点保存弹「已保存，下一章生效」，但 `cast_prefs` 的 mtime 停在 03:00:03、四键未变（当次编辑的值未写入）。
+3. 「恢复默认」按钮点击无任何反应（输入框与 `cast_prefs` 都不变）。
+
+### 词典改名复验（B）状态
+
+- 本轮（480f0b0）**未取得新读数**：进入词典页后多次点击命中的是搜索框/标题而不是目标行（sheet 打开时列表坐标偏移），保存点击未生效。
+- 上一轮（7a9b615）的复现读数仍在案：`测试词典B2|.dictBV|1|0` → 只改名后 `测试词典B23|.dictB|1|0`（showRule 回滚为旧值）。
+- 该缺陷状态：**未修复（按 7a9b615 复现，480f0b0 未复验）**。
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29）
+- 进程：存活 20020063 4478 02:55:07
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+
+## 多角色识别屏复验（按组件 id 定位，2026-12-03 03:09–03:15，树 sha 68cc0f5）
+
+定位方式：`uitest dumpLayout` → JSON 里按 `id` 找节点 → 点 `bounds` 中心。可定位 id：
+`castMarkStart [56,873][1200,1013]`、`castMarkEnd [56,1110][1200,1250]`、`castPoolStart [56,1347][1200,1487]`、
+`castPoolEnd [56,1584][1200,1724]`、`castSave [56,2466][607,2606]`、`castReset [649,2466][1200,2606]`（底栏固定）。
+
+| 步骤 | 读数 |
+|---|---|
+| 1 进屏/恢复默认 | 点 castReset → 预览 `<<张三（男青年）>>`；`cast_prefs` 四键 `&lt;&lt;` `&gt;&gt;` `（` `）` |
+| 2 池开始填 abc | TextInput `text="abc"` → 点 castSave → `castPoolStart=abc`，mtime 03:12:24，其余三键不变 ✅（**首次点保存无效：键盘遮挡底栏，必须先 `keyEvent Back` 收键盘再点**） |
+| 3 恢复默认 | 点 castReset → `cast_prefs` 四键回默认（mtime 03:12:47）、预览回 `<<张三（男青年）>>` ✅；**但输入框显示仍是旧值 `[[` / `abc`**（未刷新） |
+| 4 提示条 | 清空开始标记 → 保存 → 提示 `符号不能为空`（`[0,2310][1256,2407]`），`cast_prefs` 不变 ✅；随后向该框输入 `x` → 同一 dump 里该提示节点 **TOTAL 0**（立即消失）✅ |
+| 5 假成功 | 只把开始标记改为 `x` → 保存 → `castMarkStart=x`、mtime 03:14:05、其余三键不变；无「保存未生效」文案 ✅（上一轮的「toast 说已保存但没落盘」未复现） |
+
+### 预览实时性（同一节点 `[56,1821][1200,1962]`）
+
+- 恢复默认后：`<<张三（男青年）>>`
+- 开始标记输入 `x` 后：`x张三（男青年）>>`（同节点、同 bounds，文本即时变化）✅
+
+### 仍存在的缺陷
+
+1. **恢复默认不刷新输入框**：`cast_prefs` 与预览都回默认，`castMarkStart`/`castPoolStart` 的 TextInput 文本仍显示重置前的 `[[` / `abc`
+   （d1/d2/e1 三次 dump 一致；按 id 读到 `text="[["`、`text="abc"`）。后果是用户以为值没改回去。
+2. 输入框为受控/非受控混用导致显示值滞后于状态（同一现象的另一面）：保存时写盘的是状态（`（`），显示却是 `abc`。
+
+### 词典改名
+
+- 本轮未做（Lead 已声明 `cases/dict-rule-edit` 覆盖该缺陷，不再追第三次）。
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29）
+- 进程：存活 20020063 19396 03:08:33
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
 ## 复算命令
 
 ```bash

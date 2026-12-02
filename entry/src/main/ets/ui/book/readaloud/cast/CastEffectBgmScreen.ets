@@ -27,6 +27,8 @@ export struct CastEffectBgmScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop bookUrl: string = '';
   @Prop chapterIndex: number = -1;
+  /** 'bgm' / 'effect'：设置侧 hub 的两个上游入口共用本页时的焦点（空 = 两段都展示） */
+  @Prop focus: string = '';
   @State effects: VoiceEffectPreset[] = [];
   @State marks: BgmSceneMark[] = [];
   @State effectReady: boolean = false;
@@ -121,7 +123,7 @@ export struct CastEffectBgmScreen {
           .onClick(() => {
             this.onBack();
           })
-        Text('变声器与背景音乐')
+        Text(this.focus === 'bgm' ? '背景音乐池' : (this.focus === 'effect' ? '变声器' : '变声器与背景音乐'))
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)

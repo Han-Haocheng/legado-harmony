@@ -22,7 +22,7 @@ export const PENDING_BUCKETS: SettingPageBucket[] = [
         new SettingSpec('aloud.regex_cast_rule', '正则角色管理', '', '正文命中指定文字时，换成别的音色念，或者不念改成放音效'),
     ]),
   new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '隐私', 'ui/config/privateConfig/PrivateConfigScreen.kt', false),
+    new SettingPageInfo(ConfigRoutes.PRIVATE, '隐私', 'ui/config/privateConfig/PrivateConfigScreen.kt', true),
     [
         new SettingSpec('private.private_feature_enabled', '启用私密功能', '解锁凭据', '关闭后不再验证、不再脱敏；本地密码与书籍/分组标记都保留。'),
         new SettingSpec('private.set_local_password', '设置本地密码', '解锁凭据', ''),

@@ -3,6 +3,8 @@ import { preferences } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { AppConfigBootstrap } from './AppConfigBootstrap';
+import { DefaultData } from '../help/DefaultData';
+import { CastSyntaxStore } from '../feature/reader/core/cast/CastSyntaxStore';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { SystemBarTheme } from './SystemBarTheme';
 import { Constants } from '../common/Constants';
@@ -23,6 +25,8 @@ export default class EntryAbility extends UIAbility {
     this.applyThemeModeEarly();
     // ② 设置系统仍照旧异步装配（页面侧 await AppConfigBootstrap.ready）
     AppConfigBootstrap.start(this.context);
+    // 多角色识别符号的 prefs 句柄（上游由 Koin 注入全局 Context；本端在组合根注入，可随时 getSync）
+    CastSyntaxStore.install(this.context);
     // ③ 装配完成后按设置库的权威值再覆盖一次（同步读失败或值与库不一致时兜底），
     //    并把窗口底色、状态栏重新刷一遍（此时窗口已存在）
     AppConfigBootstrap.ready(this.context).then(() => {
@@ -32,6 +36,14 @@ export default class EntryAbility extends UIAbility {
       MainNavigator.applyPersistedFontScale();
       this.applyWindowChrome();
     });
+    // ④ 默认数据版本门控迁移（上游 App.kt:191 DefaultData.upVersion()，每次冷启动跑一次轻量门控）。
+    //    必须晚于 AppConfigStore 就绪（needUpDictRule 读 legado_settings）；单独一条链，
+    //    失败只记日志，不影响外观/首帧启动路径。
+    AppConfigBootstrap.ready(this.context)
+      .then(() => DefaultData.upVersion(this.context))
+      .catch((error: Error) => {
+        hilog.error(DOMAIN, TAG, 'DefaultData.upVersion failed: %{public}s', error.message);
+      });
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
   }
 

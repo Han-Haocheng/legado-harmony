@@ -230,7 +230,7 @@ export struct RemoteBookScreen {
         .fontSize(HosType.subtitle1)
         .fontColor(HosColors.textPrimary)
         .width('100%')
-      TextInput({ text: this.draftName, placeholder: '名称' })
+      TextInput({ text: $$this.draftName, placeholder: '名称' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .margin({ top: HosSpacing.md })
@@ -240,7 +240,7 @@ export struct RemoteBookScreen {
         .onChange((value: string) => {
           this.draftName = value;
         })
-      TextArea({ text: this.draftConfig, placeholder: 'WebDAV 配置（JSON：url / userName / password）' })
+      TextArea({ text: $$this.draftConfig, placeholder: 'WebDAV 配置（JSON：url / userName / password）' })
         .height(140)
         .fontSize(HosType.body3)
         .margin({ top: HosSpacing.sm })

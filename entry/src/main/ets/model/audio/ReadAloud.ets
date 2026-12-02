@@ -36,9 +36,10 @@ export class ReadAloudPlayRequest {
  * 引擎选择（上游 getReadAloudClass()）：
  *  - ttsEngine 是 JSON 且 engineType = cloud_tts -> 云端朗读服务（本端未移植）；
  *  - ttsEngine 为空 -> 系统引擎；
- *  - ttsEngine 是数字 -> httpTTS 源（本端没有 HttpReadAloudService，未移植）；
+ *  - ttsEngine 是数字 -> httpTTS 源（`HttpReadAloudService` 已移植：`service/audio/HttpReadAloudService.ets`
+ *    296 行、已导出且已被本文件 import；本函数只做引擎判定，不查 http_tts 表）；
  *  - 其余 -> 系统引擎，engineId 取 SelectItem.value。
- * 未移植的两种引擎不静默改语义：解析结果照记，起播时打一条明确的「退回系统引擎」日志，
+ * 未移植的云端引擎与仍不查库的 httpTTS 分支都不静默改语义：解析结果照记，起播时打一条明确的「退回系统引擎」日志，
  * 并在 resolveEngine() 的结果里如实返回 engineType，调用方可据此提示用户。
  */
 export class ReadAloud {
@@ -196,7 +197,8 @@ export class ReadAloud {
     }
     if (ReadAloud.isNumeric(engine)) {
       // 上游在这里查 appDb.httpTTSDao.get(id)：查到就用 HttpReadAloudService。
-      // 本端 http_tts 表由数据层提供，但 HttpReadAloudService 尚未移植，因此这里不查库、
+      // 本端 `HttpReadAloudService` 已移植（`service/audio/HttpReadAloudService.ets`，296 行，已导出、
+      // 已由本文件 import），但本分支仍不查库、只记 id，
       // 如实把 engineType 标成 http，由起播处决定退回系统引擎并提示。
       this.coordinatorEngineType = ReadAloudVoice.ENGINE_HTTP;
       this.coordinatorEngineId = engine;

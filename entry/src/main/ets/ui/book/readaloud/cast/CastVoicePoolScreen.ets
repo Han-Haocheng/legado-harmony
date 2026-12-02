@@ -19,6 +19,9 @@ import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { MainNavigator } from '../../../main/MainNavigator';
+import { ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
+import { ReadAloudConfigContent } from '../config/ReadAloudConfigContent';
 
 @Component
 export struct CastVoicePoolScreen {
@@ -154,13 +157,20 @@ export struct CastVoicePoolScreen {
           .fontColor(this.colors().text)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
-        Blank().width(56)
+        Text('TTS 缓存')
+          .fontSize(HosType.body2)
+          .fontColor(this.colors().text)
+          .padding({ left: HosSpacing.sm, right: HosSpacing.sm })
+          .onClick(() => {
+            MainNavigator.navigateToRoute(ROUTE_TTS_CACHE, new TtsCacheParam());
+          })
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
         Column({ space: HosSpacing.md }) {
+          ReadAloudConfigContent()
           this.banner()
           this.voiceCard()
           Blank().height(24)

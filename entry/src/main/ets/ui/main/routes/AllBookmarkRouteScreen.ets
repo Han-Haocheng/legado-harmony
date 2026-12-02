@@ -458,7 +458,7 @@ export struct AllBookmarkRouteScreen {
         .padding({ left: 16, right: 16, top: 10, bottom: 4 })
       }
 
-      Search({ value: this.keyword, placeholder: this.selectedKey.length > 0 ? '搜索章节或内容' : '搜索书名或作者' })
+      Search({ value: $$this.keyword, placeholder: this.selectedKey.length > 0 ? '搜索章节或内容' : '搜索书名或作者' })
         .height(38)
         .margin({ left: 12, right: 12, bottom: 6 })
         .onChange((value: string) => {

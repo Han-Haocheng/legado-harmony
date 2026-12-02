@@ -515,7 +515,7 @@ export struct BookSourceEditView {
         .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 2, bottom: 8 })
-      TextArea({ text: this.fieldDialogText })
+      TextArea({ text: $$this.fieldDialogText })
         .width('100%')
         .height(180)
         .fontSize(HosType.body2)

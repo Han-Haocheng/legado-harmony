@@ -112,7 +112,7 @@ export struct AiPromptConfigScreen {
     Column() {
       Text('编辑提示词').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-      TextArea({ text: this.draft, placeholder: '留空则使用默认提示词' })
+      TextArea({ text: $$this.draft, placeholder: '留空则使用默认提示词' })
         .width('100%')
         .height(280)
         .margin({ left: 16, right: 16 })

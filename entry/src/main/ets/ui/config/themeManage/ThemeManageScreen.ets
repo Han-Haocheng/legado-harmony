@@ -509,7 +509,7 @@ export struct ThemeManageScreen {
   @Builder
   saveForm() {
     Column() {
-      TextInput({ text: this.saveName, placeholder: '主题名（留空则用时间戳）' })
+      TextInput({ text: $$this.saveName, placeholder: '主题名（留空则用时间戳）' })
         .constraintSize({ minHeight: 40 })
         .fontSize(HosType.body1)
         .margin({ left: HosSpacing.md, right: HosSpacing.md })
@@ -749,7 +749,7 @@ export struct ThemeManageScreen {
         }
 
         SettingsGroup({ title: '已保存主题（' + this.entries.length.toString() + '）' }) {
-          Search({ value: this.searchText, placeholder: '搜索已保存主题' })
+          Search({ value: $$this.searchText, placeholder: '搜索已保存主题' })
             .constraintSize({ minHeight: 40 })
             .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
             .onChange((value: string) => {

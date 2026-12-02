@@ -1,0 +1,23 @@
+{
+  "id": "cast-syntax",
+  "note": "基线 23 项全过；--selftest 要求三组变异（defaults/maxchars/writeguard）全部变红，否则 exit 1",
+  "baseline": {
+    "pass": true,
+    "total": 23,
+    "failed": 0
+  },
+  "mutations": [
+    {
+      "id": "defaults",
+      "mustTurnRed": true
+    },
+    {
+      "id": "maxchars",
+      "mustTurnRed": true
+    },
+    {
+      "id": "writeguard",
+      "mustTurnRed": true
+    }
+  ]
+}

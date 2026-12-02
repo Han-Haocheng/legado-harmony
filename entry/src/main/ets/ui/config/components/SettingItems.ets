@@ -382,7 +382,7 @@ export struct InputSettingItem {
 
       if (this.expanded) {
         Row() {
-          TextInput({ text: this.draft })
+          TextInput({ text: $$this.draft })
             .type(this.numeric ? InputType.Number : (this.password ? InputType.Password : InputType.Normal))
             .layoutWeight(1)
             .constraintSize({ minHeight: 40 })

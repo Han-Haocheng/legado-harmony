@@ -54,6 +54,17 @@ export const ROUTE_READ_MANGA: string = 'book/read/manga';
 export const ROUTE_TOC: string = 'book/toc';
 /** 朗读播放器。上游 MainRouteReadAloudPlayer（data object） */
 export const ROUTE_READ_ALOUD: string = 'book/readaloud';
+
+/**
+ * 听书播放（上游无路由常量：由 MainNavGraph.kt:2031-2131 的 AudioPlayerMorphOverlay 形变 overlay 驱动；
+ * 本端用 NavDestination 承载，属导航形态差异，见 ui/book/audio/PORTING.md）
+ */
+export const ROUTE_AUDIO_PLAY: string = 'book/audio/play';
+
+/** 听书播放入参 */
+export class AudioPlayParam {
+  bookUrl: string = '';
+}
 /** 书籍管理（上游 MainRouteBookshelfManage 的等价物；上游是书架页内的选择态，本端独立成页） */
 export const ROUTE_BOOK_MANAGE: string = 'book/manage';
 /** 书籍知识/人物/事件。上游 MainRouteBookKnowledge */
@@ -64,8 +75,13 @@ export const ROUTE_CAST_ROLES: string = 'book/readaloud/cast/roles';
 export const ROUTE_CAST_VOICES: string = 'book/readaloud/cast/voices';
 /** 朗读-正则角色规则 */
 export const ROUTE_CAST_REGEX: string = 'book/readaloud/cast/regex';
+
+/** 多角色识别（上游 MultiRoleRecognitionScreen.kt：本端新建的路由，上游是 cast 子页） */
+export const ROUTE_CAST_RECOGNITION: string = 'book/readaloud/cast/recognition';
 /** 朗读-变声器与 BGM */
 export const ROUTE_CAST_EFFECTS: string = 'book/readaloud/cast/effects';
+/** 上游 book/readaloud/cache/TtsCacheScreen.kt：朗读音频缓存与日志（本端缓存面未就绪，页内如实标注） */
+export const ROUTE_TTS_CACHE: string = 'book/readaloud/cache';
 /** 云端 TTS 引擎 */
 export const ROUTE_CLOUD_TTS: string = 'book/readaloud/cloudtts';
 /** 上游 MainRouteConst.ROUTE_SEARCH */
@@ -145,9 +161,35 @@ export class BookKnowledgeParam {
 }
 
 /** 朗读子页共用参数：cast 页需要 bookUrl，效果页还要 chapterIndex */
+/** 上游 ui/browser/WebViewRouteScreen.kt 的入参 */
+/** 视频播放（上游 MainNavGraph.kt:1247 的 VideoPlayerScreen；本 pin 无 ROUTE_READ_VIDEO 常量，值按本仓命名） */
+export const ROUTE_READ_VIDEO: string = 'book/read/video';
+
+/** 视频播放入参 */
+export class VideoPlayerParam {
+  bookUrl: string = '';
+}
+
+/** 上游 TtsCacheScreen 无入参；本端路由要求 param 非空，给一个空壳 */
+export class TtsCacheParam {
+}
+
+/** 上游 ReplaceEditRoute.kt 的入参：ruleId > 0 为编辑，0 为新增 */
+export class ReplaceEditParam {
+  ruleId: number = 0;
+}
+
+export class WebViewParam {
+  url: string = '';
+  /** 上游来源标记（书源登录 / 正文外链等），仅用于标题回显 */
+  from: string = '';
+}
+
 export class CastPageParam {
   bookUrl: string = '';
   chapterIndex: number = -1;
+  /** 同一页承载多个上游入口时区分焦点：'bgm' = 背景音乐池，'effect' = 变声器（默认空 = 两段都展示） */
+  focus: string = '';
 }
 
 /** 上游 MainRouteToc 的字段 */

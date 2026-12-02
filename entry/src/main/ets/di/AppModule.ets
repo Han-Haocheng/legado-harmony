@@ -3,6 +3,11 @@ import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../utils/AppLog';
 import { Book } from '../data/entities/Book';
 import { BookHelp } from '../help/book/BookHelp';
+import { AudioPlay, audioPlay } from '../model/audio/AudioPlay';
+import { AudioPlayService, audioPlayService } from '../service/audio/AudioPlayService';
+import { AudioPlayUiState } from '../feature/audio/AudioPlayContract';
+import { AudioPlayViewModel } from '../feature/audio/AudioPlayViewModel';
+import { AudioPlayBookLookup, createAudioPlayViewModel } from '../feature/audio/AudioPlayWiring';
 import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
@@ -186,6 +191,21 @@ import { MangaReaderActionRepository } from '../data/repository/manga/MangaReade
  * 由 EntryAbility.onCreate 调用 init 完成初始化。
  */
 export class AppModule {
+  /** 听书播放状态机（数据面 1:1：model/AudioPlay.kt；host 由播放服务接线时注入） */
+  static readonly audioPlay: AudioPlay = audioPlay;
+  /** 听书播放服务（控制层：service/audio/AudioPlayService.ets；上游 AudioPlayService.kt） */
+  static readonly audioPlayService: AudioPlayService = audioPlayService;
+  /** 听书控制层协议的状态（feature/audio/AudioPlayContract.ets；ViewModel 落地前先由 DI 持有） */
+  static readonly audioPlayUiState: AudioPlayUiState = new AudioPlayUiState();
+  /** 听书 ViewModel（Coordinator 落地后由宿主注入 coordinator/settings/findBook 再构造） */
+  static audioPlayViewModel: AudioPlayViewModel | null = null;
+  /** 听书 ViewModel 的书籍查找（进入播放页前 setBook 注入当前书） */
+  static readonly audioPlayBookLookup: AudioPlayBookLookup = new AudioPlayBookLookup();
+
+  /** 构造听书 ViewModel（ViewModel/Coordinator/Wiring 由此进入编译面与运行面） */
+  static buildAudioPlayViewModel(): AudioPlayViewModel {
+    return createAudioPlayViewModel(AppModule.audioPlayBookLookup, AppModule.chapters, AppModule.book);
+  }
   private static initialized: boolean = false;
   /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */
   private static appContext: common.UIAbilityContext | null = null;
