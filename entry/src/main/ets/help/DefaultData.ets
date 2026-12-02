@@ -1,5 +1,6 @@
 /**
- * DefaultData —— 上游 help/DefaultData.kt（158 行）里 readConfigs 与 txtTocRules 两份的落地。
+ * DefaultData —— 上游 help/DefaultData.kt（158 行）里 readConfigs / txtTocRules / dictRules 三份的落地，
+ * 外加词典型的默认数据版本门控（上游 help/config/LocalConfig.kt 的 needUpDictRule / markDictRuleUpToDate）。
  *
  * 上游从 assets/defaultData/readConfig.json 反序列化出 6 份预设（1 份默认「微信读书」+ 预设1..预设5）。
  * 产品侧没有 Android assets 通道（rawfile 里也没有这份 json），因此按 JSON 逐字段在此重建；
@@ -10,6 +11,23 @@
  */
 import { ReadBookConfig } from './config/ReadBookConfig';
 import { TxtTocRule } from '../data/entities/TxtTocRule';
+import { DictRule } from '../data/entities/DictRule';
+import { DictRuleDao } from '../data/dao/DictRuleDao';
+import { AppConfigStore } from './config/AppConfigStore';
+import { compatDsInt } from './config/ConfigPrefs';
+import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
+
+/** 上游 obsoleteDictRules: Map<String, String> 的一条（本端不用 Map 字面量，见 DefaultData 里说明） */
+class ObsoleteDictRule {
+  readonly name: string;
+  readonly urlRule: string;
+
+  constructor(name: string, urlRule: string) {
+    this.name = name;
+    this.urlRule = urlRule;
+  }
+}
 
 export class DefaultData {
   /** 上游 val readConfigs: List<ReadBookConfig.Config> by lazy { ... } —— 6 份预设（默认 + 预设1..5） */
@@ -400,4 +418,115 @@ export class DefaultData {
     c.darkStatusIconNight = false;
     return c;
   }
+
+  // =========================================================================
+  // 6. 内置词典规则（上游 DefaultData.kt:111-117 dictRules / :146-157 importDefaultDictRules）
+  // =========================================================================
+  //
+  // 上游在 APK assets 里读 defaultData/dictRules.json（GSON.fromJsonArray<DictRule>(json).getOrThrow()）；
+  // 本端没有 assets 通道，改走 rawfile：entry/src/main/resources/rawfile/defaultData/dictRules.json
+  // （570 字节，与上游 pin 的 blob 逐字节一致），读法与 service/web/WebApi.ets 相同：
+  // context.resourceManager.getRawFileContentSync + util.TextDecoder 解码。
+  //
+  // 版本门控照上游 help/config/LocalConfig.kt:116-117 / :125：
+  //   needUpDictRule = getInt("needUpDictRule", 0) < DICT_RULE_VERSION(=3)
+  //   markDictRuleUpToDate() = markDefaultDataVersion("needUpDictRule", 3)（只在小于时写回）
+  // 本端没有 LocalConfig 等价模块（LocalConfig.kt 179 行整体未移植，且它管的是本地书/漫画目录与字体），
+  // 而迁移入口就在 DefaultData，所以版本常量、键与门控放在本类；存储仍走全仓统一的
+  // help/config/AppConfigStore（preferences 后端，与其它设置/版本键同库）。语义与上游一致，只是分层不同。
+
+  /** 上游 help/config/LocalConfig.kt:29 private const val DICT_RULE_VERSION = 3 */
+  static readonly DICT_RULE_VERSION: number = 3;
+
+  /** 上游 LocalConfig.kt:117 getInt("needUpDictRule", 0) 的字面键名 */
+  private static readonly KEY_NEED_UP_DICT_RULE: string = 'needUpDictRule';
+
+  /** 上游 appCtx.assets.open("defaultData/dictRules.json") 对应的 rawfile 相对路径 */
+  private static readonly DICT_RULES_ASSET: string = 'defaultData/dictRules.json';
+
+  /** 上游 dictRules 是 by lazy（进程内只读一次）；本端同义缓存 */
+  private static dictRulesCache: DictRule[] | null = null;
+
+  /**
+   * 上游 obsoleteDictRules = mapOf("百度汉语" to "https://dict.baidu.com/s?wd={{key}}")
+   * 只在 urlRule 与旧内置值完全一致时删，避免误删用户自建的同名规则。
+   */
+  private static readonly OBSOLETE_DICT_RULES: ObsoleteDictRule[] = [
+    new ObsoleteDictRule('百度汉语', 'https://dict.baidu.com/s?wd={{key}}')
+  ];
+
+  /**
+   * 上游 val dictRules: List<DictRule> by lazy { ... GSON.fromJsonArray<DictRule>(json).getOrThrow() }
+   * 读不到/解析不出都抛错（对齐 getOrThrow 的失败语义，不做「读不到就当空表」）。
+   */
+  static dictRules(context: common.Context): DictRule[] {
+    const cached: DictRule[] | null = DefaultData.dictRulesCache;
+    if (cached !== null) {
+      return cached;
+    }
+    const bytes: Uint8Array =
+      context.resourceManager.getRawFileContentSync(DefaultData.DICT_RULES_ASSET);
+    const text: string = util.TextDecoder.create('utf-8').decodeToString(bytes);
+    const rules: DictRule[] = DefaultData.parseDictRules(text);
+    DefaultData.dictRulesCache = rules;
+    return rules;
+  }
+
+  /**
+   * 上游 GSON.fromJsonArray<DictRule>：字段缺失取实体默认值（'' / true / 0），结构不对直接抛错。
+   * 解析写法照本仓已验证过的同类入口（data/entities/BookSource.ets:1087 的
+   * `JSON.parse(text) as T[]` + Array.isArray 守卫），不走 any。
+   */
+  private static parseDictRules(text: string): DictRule[] {
+    let raw: DictRule[];
+    try {
+      raw = JSON.parse(text) as DictRule[];
+    } catch (error) {
+      throw new Error('内置词典规则解析失败（defaultData/dictRules.json）: ' + (error as Error).message);
+    }
+    if (!Array.isArray(raw)) {
+      throw new Error('内置词典规则解析失败（defaultData/dictRules.json）：顶层不是数组');
+    }
+    const rules: DictRule[] = [];
+    for (const item of raw) {
+      const rule: DictRule = new DictRule();
+      rule.name = typeof item.name === 'string' ? item.name : '';
+      rule.urlRule = typeof item.urlRule === 'string' ? item.urlRule : '';
+      rule.showRule = typeof item.showRule === 'string' ? item.showRule : '';
+      rule.enabled = typeof item.enabled === 'boolean' ? item.enabled : true;
+      rule.sortNumber = typeof item.sortNumber === 'number' ? item.sortNumber : 0;
+      rules.push(rule);
+    }
+    return rules;
+  }
+
+  /** 上游 fun importDefaultDictRules()：先清理失效的内置规则，再整批 insert（REPLACE 语义由 dao 保证） */
+  static async importDefaultDictRules(dictRuleDao: DictRuleDao, context: common.Context): Promise<void> {
+    for (const obsolete of DefaultData.OBSOLETE_DICT_RULES) {
+      const existing: DictRule | null = await dictRuleDao.getByName(obsolete.name);
+      if (existing === null) {
+        continue;
+      }
+      if (existing.urlRule === obsolete.urlRule) {
+        await dictRuleDao.deleteByName(obsolete.name);
+      }
+    }
+    await dictRuleDao.insert(DefaultData.dictRules(context));
+  }
+
+  /** 上游 LocalConfig.needUpDictRule（getInt("needUpDictRule", 0) < DICT_RULE_VERSION） */
+  static needUpDictRule(): boolean {
+    return compatDsInt(AppConfigStore.preferences, DefaultData.KEY_NEED_UP_DICT_RULE, 0)
+      < DefaultData.DICT_RULE_VERSION;
+  }
+
+  /** 上游 LocalConfig.markDictRuleUpToDate() = markDefaultDataVersion("needUpDictRule", 3)：只在小于时写回 */
+  static markDictRuleUpToDate(): void {
+    const current: number =
+      compatDsInt(AppConfigStore.preferences, DefaultData.KEY_NEED_UP_DICT_RULE, 0);
+    if (current < DefaultData.DICT_RULE_VERSION) {
+      AppConfigStore.putInt(DefaultData.KEY_NEED_UP_DICT_RULE, DefaultData.DICT_RULE_VERSION);
+    }
+  }
 }
+
