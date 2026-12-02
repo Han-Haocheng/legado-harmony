@@ -1,6 +1,8 @@
 # case: audio-play（听书队列数据面）
 
 > **证据边界**：覆盖 `model/AudioPlay.kt`（481 行）中**可脱平台**的 8 段，48 items 逐项断言；
+> **upData 签名（2026-12-03）**：`upData(book, chapterSize)` —— 上游 `AudioPlay.kt:87` 在方法内同步读 `bookChapterDao.getChapterCount`，本端 RDB 只有 Promise API，故查询上移到控制层、结果传入；`simulatedChapterSize` 仍按上游 `:88-92` 由 `book.readSimulating() ? book.simulatedTotalChapterNum() : chapterSize` 计算。
+>
 > **可见性对齐（2026-12-03）**：模型新增公开入口 `loadOrUpPlayUrl()`（上游 `AudioPlay.kt:141`）与私有 `upPlayUrl()`（`:214`）、公开 `play()/playNew()`（`:226/:234`），宿主端口同步加 `play/playNew`；上游 `loadPlayUrl` 是 `private`（`:152`），跨层只走公开入口，**未把私有方法改公开**。
 > `service/AudioPlayService.kt`（755 行）为**控制层 + 平台层**，不产 golden（见判层表）。
 > 机制：`src/audio-play-queue.ts` 是上游转写，Node 直接执行；只证明 ETS 语义等价，**不是 ArkTS 运行时等价**（AGENTS §7）。

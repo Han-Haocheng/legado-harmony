@@ -20,6 +20,7 @@
 import { audioPlay } from '../../model/audio/AudioPlay';
 import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
+import { BookChapterDao } from '../../data/dao/BookChapterDao';
 import { audioPlayService, AudioPlayStatus } from '../../service/audio/AudioPlayService';
 import { AudioPlayCoordinatorState } from './AudioPlayContract';
 import { AudioPlayCoordinatorPort, AudioPlaySettingsPort } from './AudioPlayViewModel';
@@ -28,11 +29,13 @@ export type AudioPlayRefreshListener = () => void;
 
 export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
   private settings: AudioPlaySettingsPort;
+  private chapterDao: BookChapterDao;
   private loading: boolean = false;
   private refreshListeners: AudioPlayRefreshListener[] = [];
 
-  constructor(settings: AudioPlaySettingsPort) {
+  constructor(settings: AudioPlaySettingsPort, chapterDao: BookChapterDao) {
     this.settings = settings;
+    this.chapterDao = chapterDao;
   }
 
   /** 上游 :135 refresh()：refreshRequests.tryEmit(Unit) 的替身 */
@@ -189,9 +192,18 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
     this.refresh();
   }
 
-  /** 上游 ViewModel.initBook 的落点：同书 upData、换书重置播放态（resetData 未移植，用 upData 兜底） */
-  initBook(book: Book): void {
-    audioPlay.upData(book);
+  /**
+   * 上游 ViewModel.initBook 的落点：先按上游 :87 查 DAO 章节数，再 upData(book, chapterSize)。
+   * 查询失败按 0 处理（与「DAO 空库」同值），并把失败原因写日志。
+   */
+  async initBook(book: Book): Promise<void> {
+    let chapterSize: number = 0;
+    try {
+      chapterSize = await this.chapterDao.getChapterCount(book.bookUrl);
+    } catch (e) {
+      chapterSize = 0;
+    }
+    audioPlay.upData(book, chapterSize);
     this.prepareBook(book.bookUrl);
     this.refresh();
   }

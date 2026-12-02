@@ -93,8 +93,8 @@ export interface AudioPlayHost {
   /** 上游 (0 until size).random()；生产端用 Math.random，case 注入定值 */
   random(): number;
 
-  /** 上游 :169/:181 appDb.bookChapterDao.getChapterCount(book.bookUrl) */
-  chapterCount(bookUrl: string): number;
+  // 上游 :169/:181 的 appDb.bookChapterDao.getChapterCount 不在此端口：本端 RDB 只有异步 API，
+  // 查询上移到控制层（AudioPlayCoordinator.initBook），结果经 upData(book, chapterSize) 传入。
 
   /**
    * 上游 :170-174 book.simulatedTotalChapterNum()（help/book/BookExtensions.kt:710）。
@@ -264,17 +264,17 @@ export class AudioPlay {
     return this.playMode;
   }
 
-  /** 上游 :167-176 upData(book)：章节数对齐；书内进度变化才重置播放态 */
-  upData(book: Book): void {
+  /**
+   * 上游 :167-176 upData(book)：章节数对齐；书内进度变化才重置播放态。
+   * chapterSize 由调用方（控制层）用 BookChapterDao.getChapterCount 异步查好后传入：
+   * 上游在方法内同步读 appDb.bookChapterDao，本端 RDB 只有 Promise API，故把「查数」上移，保持本方法同步。
+   */
+  upData(book: Book, chapterSize: number): void {
     this.book = book;
-    const host: AudioPlayHost | null = this.host;
-    if (host === null) {
-      return;
-    }
-    this.chapterSize = host.chapterCount(book.bookUrl);
+    this.chapterSize = chapterSize;
     // 上游 :170-174：book.readSimulating() ? book.simulatedTotalChapterNum() : chapterSize
     this.simulatedChapterSize = book.readSimulating()
-      ? host.simulatedTotalChapterNum(book)
+      ? book.simulatedTotalChapterNum()
       : this.chapterSize;
     if (this.durChapterIndex !== book.durChapterIndex) {
       this.stopPlay();

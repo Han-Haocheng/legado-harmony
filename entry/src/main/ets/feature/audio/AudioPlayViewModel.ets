@@ -35,7 +35,7 @@ import {
 export interface AudioPlayCoordinatorPort {
   snapshot(): AudioPlayCoordinatorState;
   refresh(): void;
-  initBook(book: Book): void;
+  initBook(book: Book): Promise<void>;
   togglePlay(): void;
   stop(): void;
   previous(): void;
@@ -111,7 +111,7 @@ export class AudioPlayViewModel {
   }
 
   /** 上游 :81-92 init(bookUrl, inBookshelf) */
-  init(bookUrl: string, inBookshelf: boolean): void {
+  async init(bookUrl: string, inBookshelf: boolean): Promise<void> {
     if (this.initialized) {
       return;
     }
@@ -126,7 +126,7 @@ export class AudioPlayViewModel {
     if (book === null) {
       return;
     }
-    this.host.coordinator.initBook(book);
+    await this.host.coordinator.initBook(book);
     this.refresh();
   }
 
@@ -155,7 +155,9 @@ export class AudioPlayViewModel {
     const coordinator: AudioPlayCoordinatorPort = this.host.coordinator;
     switch (intent.type) {
       case AudioPlayIntentType.INIT:
-        this.init(intent.bookUrl, intent.inBookshelf);
+        this.init(intent.bookUrl, intent.inBookshelf).catch((e: Error) => {
+          // 初始化失败（DAO/书源）不阻断 UI，保持当前状态
+        });
         return;
       case AudioPlayIntentType.REFRESH:
         coordinator.refresh();

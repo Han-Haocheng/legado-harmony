@@ -18,6 +18,7 @@ import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { compatDsInt } from '../../help/config/ConfigPrefs';
 import { PreferKey } from '../../constant/PreferKey';
 import { Book } from '../../data/entities/Book';
+import { BookChapterDao } from '../../data/dao/BookChapterDao';
 import { audioPlay, AudioPlayHost } from '../../model/audio/AudioPlay';
 import { audioPlayService } from '../../service/audio/AudioPlayService';
 import { AudioPlaySettingsPort, AudioPlayViewModel, AudioPlayViewModelHost } from './AudioPlayViewModel';
@@ -127,11 +128,6 @@ export class AudioPlayHostImpl implements AudioPlayHost {
     return Math.random();
   }
 
-  /** 上游 :169 appDb.bookChapterDao.getChapterCount；本端用已对齐的章节数 */
-  chapterCount(bookUrl: string): number {
-    return audioPlay.simulatedChapterSize;
-  }
-
   simulatedTotalChapterNum(book: Book): number {
     return book.simulatedTotalChapterNum();
   }
@@ -145,10 +141,11 @@ export class AudioPlayHostImpl implements AudioPlayHost {
   }
 }
 /** DI 入口：一行构造 ViewModel + Coordinator + 宿主（三个对象同一份 settings/lookup） */
-export function createAudioPlayViewModel(lookup: AudioPlayBookLookup): AudioPlayViewModel {
+export function createAudioPlayViewModel(lookup: AudioPlayBookLookup,
+  chapterDao: BookChapterDao): AudioPlayViewModel {
   audioPlay.bindHost(new AudioPlayHostImpl());
   const settings: AudioPlaySettingsImpl = new AudioPlaySettingsImpl();
-  const coordinator: AudioPlayCoordinator = new AudioPlayCoordinator(settings);
+  const coordinator: AudioPlayCoordinator = new AudioPlayCoordinator(settings, chapterDao);
   const host: AudioPlayViewModelHostImpl = new AudioPlayViewModelHostImpl(coordinator, settings, lookup);
   const viewModel: AudioPlayViewModel = new AudioPlayViewModel(host);
   coordinator.subscribeRefresh(() => {
