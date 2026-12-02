@@ -79,6 +79,111 @@ $ sqlite3 legado.db "select count(*) from book_sources;"   → 0
 - **C2 通过**：点书 → 阅读页出现 返回/书签/划线/目录/设置；翻页后 dump 取到章节标题 `part.2 柚子小姐有了一个大胆可行的想法` 与内容简介正文（`穿越者苏柚子…`）；点返回后回到书架、书仍在。
 - **C3**：本轮失败项只有 A1（见上）。
 
+
+## 修复后复验（2026-12-02 21:27–21:34）
+
+- 树 sha：`055438e`（feat/ui-batch3，修复版以 `install -r` 装入，未 uninstall）
+- 现象：**A1 仍然失败**，但这次有阶段探针，能定位到具体语句。
+
+```
+$ hdc -t 127.0.0.1:5555 shell "hilog -r"   # 点「保存」前清缓冲
+$ hdc -t 127.0.0.1:5555 shell "hilog" | grep ThemeManage:save
+12-02 21:29:08.672 28008 28008 I A03d00/JSAPP: [ThemeManage:save] phase=export.begin name=t5
+12-02 21:29:08.672 28008 28008 I A03d00/JSAPP: [ThemeManage:save] phase=export.done ms=0
+12-02 21:29:08.672 28008 28008 I A03d00/JSAPP: [ThemeManage:save] phase=enter name=t5
+（此后无任何 phase，直到 21:29:13 faultlog）
+```
+
+**最后一条 phase = `enter`**。按代码，`enter`（ThemePackageStore.ets:217）与 `name`（:219）之间只有一条语句：
+
+```
+:218  const unique: string = this.uniqueName(displayName);
+      → savedThemeDirName(name)（纯字符串）
+      → exists(dirName) → FileUtils.exist(absDir) → fs.accessSync(path)   （utils/FileUtils.ets:160-167）
+```
+
+即卡点在 **同步查重 `fs.accessSync`**（UI 线程上一个不返回的文件系统调用）。
+
+faultlog（21:29，本次）：
+
+```
+Reason:APP_INPUT_BLOCK
+Fault time:2026/12/02-21:29:13
+ Current Running: start at 2026-12-02 21:29:08.669, Event { task name = MMITask,
+   caller = [deamon_io_waiter.cpp(HandleFileDescriptorEvent:211)] }
+EVENTNAME = THREAD_BLOCK_3S   /   this thread has blocked 3000ms.
+```
+
+目录读数：`files/saved_themes` → `total 0`（保存后仍空）。
+
+### 结论与建议
+
+- A1 仍未修好：`export` 已让出主线程（`export.done ms=0` 说明 export 不再是瓶颈），**卡点前移到 `enter` 之后的第一条同步 IO —— `uniqueName` 里的 `fs.accessSync`**。
+- 建议：① 在 `:218` 前后各加一条探针（`before-name` / `after-name`）把范围钉死到 `fs.accessSync`；② 查重同样挪出 UI 线程或改成异步 `fs.access`；③ 若 `fs.accessSync` 本身在沙箱路径上就会挂，需要换成 `fs.access` 异步或先 `ensureRoot()` 再试。
+- A2–A5：仍因 A1 无产物而不可执行。
+- B 组：`book_sources=0`，未导入真实书源，**未验**（不造数据）。
+
+
+## 修复后复验 · 第三轮（2026-12-02 21:36–21:45，异步化版本）
+
+- 代码状态：HEAD `055438e`，但**异步化改动未提交**（`git status` 显示 `M entry/src/main/ets/ui/config/themeManage/{ThemeManageScreen,ThemePackageStore}.ets`），设备包按工作区构建；引用本页时连「工作区未提交」一起引用。
+- 判据归属：**② 停在 `before-name`**（不是 ① 走完，也不是卡在别的 fs 段）。
+
+### 完整 phase 序列（清缓冲后点一次「保存当前主题」，名字 t7）
+
+```
+[ThemeManage:save] phase=export.begin name=t7
+[ThemeManage:save] phase=export.done ms=0
+[ThemeManage:save] phase=enter name=t7
+[ThemeManage:save] phase=before-name
+（此后 5 分钟无 after-name / 无 failed / 无 done）
+```
+
+### 关键差异：这版**不再冻结**，但也不出结果
+
+- `ls -t /data/log/faultlog/faultlogger | head -1` → `...20261202212916747.log`，即 21:29 那份旧记录之后**没有新 faultlog**；
+- 应用进程在跑（`ps`：`20020063 5448 ... 21:36:51 io.legato.kazusa`）；
+- 保存对话框点「取消」立即关闭、页面可继续操作 → **5 秒内可交互：成立**；
+- 产物仍为 0：`files/saved_themes` → `total 0`，页面「已保存主题（0）」。
+
+即：卡死（THREAD_BLOCK_6S）已修掉，但保存流程**静默挂起**——不再有 `after-name`。
+
+### 卡点语句（代码，工作区版本）
+
+```
+ThemePackageStore.ets:302  trace('before-name')
+:303                       const unique = await this.uniqueName(displayName)
+   → :188  await pathExists(absDir(...))   // pathExists = await fs.access(path) + try/catch（:124-134）
+```
+
+`fs.access` 的 Promise 形态对「不存在的路径」在本设备上**既不 resolve 也不 reject**，所以 `await` 永远不返回：
+日志停在 `before-name`，UI 线程空闲（因此不再有 appfreeze），`catch` 也不触发（因此没有 `failed`）。
+
+### 对照实验（hdc 侧写同路径）与结论
+
+```
+$ hdc -t ... shell "ls -ld .../haps/entry/files .../files/saved_themes"
+drwxrwx--- 4 20020063 20020063 4096 2026-12-02 21:10 .../files
+drwxrwxrwx 2 20020063 20020063 4096 2026-12-02 21:10 .../files/saved_themes
+
+$ hdc -t ... shell "echo hi > .../files/probe.txt; echo rc=\$?; ls -l .../files/probe.txt"
+/bin/sh: can't create .../files/probe.txt: Permission denied
+ls: .../files/probe.txt: No such file or directory
+
+$ hdc -t ... shell "echo ok > /data/local/tmp/probe.txt; echo rc=\$?; ls -l /data/local/tmp/probe.txt"
+rc=0 ; -rw-r--r-- 1 shell shell 3 ... /data/local/tmp/probe.txt
+```
+
+判定：hdc 侧被 **权限** 挡住（`files` 是 `drwxrwx---`、属主 app uid 20020063），**不是设备挂起**——错误立即返回。
+因此这条对照**不能**证明「app 沙箱路径写不了」，只能证明 shell uid 无权写。反证 app 侧可写：`saved_themes`（21:10）与 `books`（18:24）都是 app 自己建的，
+说明应用对 `files/` 有写权限 → 排除「环境写不了」。
+
+### 建议（给实现方）
+
+1. 把 `pathExists` 从 `await fs.access(path)` 换成 `await fs.stat(path)`（或 `fs.lstat`）——`access` 在这台模拟器上对 ENOENT 不返回，是本轮唯一没走过的语句；
+2. 给 `pathExists` 包一层超时（如 `Promise.race` + 2s），超时按「不存在」走并记 `phase=name.timeout`，这样即使平台不返回，保存也能继续到 `mkdir`；
+3. 修完先提交再打板，否则设备包与 `git rev-parse --short HEAD` 对不上（本轮就是这种状态）。
+
 ## 复算命令
 
 ```bash
