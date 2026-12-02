@@ -132,7 +132,7 @@ export class BookshelfViewModel {
   async load(): Promise<void> {
     try {
       const books: Book[] = await AppModule.books.getAll();
-      const groups: BookGroup[] = await AppModule.bookGroups.queryAll();
+      const groups: BookGroup[] = await AppModule.bookGroupRepository.flowAll();
       this.allBooks = books;
       this.groupEntities = groups;
       const groupUis: BookshelfGroupUi[] = [];

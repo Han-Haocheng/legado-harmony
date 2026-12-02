@@ -27,7 +27,7 @@ export struct ReplaceRulesRouteScreen {
 
   private async loadRules(): Promise<void> {
     try {
-      this.rules = await AppModule.replaceRules.getAll();
+      this.rules = await AppModule.replaceRuleRepository.flowAll();
     } catch (err) {
       Logger.error('loadReplaceRules failed: ' + (err as Error).message);
       this.toast('规则加载失败');
@@ -36,7 +36,7 @@ export struct ReplaceRulesRouteScreen {
 
   private async toggleRule(rule: ReplaceRule): Promise<void> {
     try {
-      await AppModule.replaceRules.setEnabled(rule.id, !rule.isEnabled);
+      await AppModule.replaceRuleRepository.setEnabled(rule.id, !rule.isEnabled);
       await this.loadRules();
     } catch (err) {
       Logger.error('toggleRule failed: ' + (err as Error).message);
@@ -46,7 +46,7 @@ export struct ReplaceRulesRouteScreen {
 
   private async deleteRule(rule: ReplaceRule): Promise<void> {
     try {
-      await AppModule.replaceRules.delete(rule.id);
+      await AppModule.replaceRuleRepository.delete(rule);
       await this.loadRules();
       this.toast('已删除');
     } catch (err) {
@@ -58,9 +58,9 @@ export struct ReplaceRulesRouteScreen {
   private async saveRule(rule: ReplaceRule): Promise<void> {
     try {
       if (rule.id === 0) {
-        await AppModule.replaceRules.insert(rule);
+        await AppModule.replaceRuleRepository.insert([rule]);
       } else {
-        await AppModule.replaceRules.update(rule);
+        await AppModule.replaceRuleRepository.update([rule]);
       }
       await this.loadRules();
       this.toast('已保存');

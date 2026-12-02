@@ -44,7 +44,7 @@ export class BookshelfManageController {
       this.state.bookSort = bookshelf.bookshelfSort;
       this.state.bookSortOrder = bookshelf.bookshelfSortOrder;
       this.allBooks = await AppModule.books.getAll();
-      this.state.groupList = await AppModule.bookGroups.queryAll();
+      this.state.groupList = await AppModule.bookGroupRepository.flowAll();
       this.applyFilter();
     } catch (err) {
       Logger.error('BookshelfManageController.load failed: ' + (err as Error).message);
