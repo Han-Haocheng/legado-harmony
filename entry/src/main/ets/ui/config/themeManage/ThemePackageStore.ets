@@ -409,6 +409,34 @@ export class ThemePackageStore {
   }
 
   /**
+   * 上游 AssetSource.legacyAssetKey 的对照表（ThemePackageManager.kt:1152-1172）。
+   * 本端 AssetSource 只有 key/sourcePath/entryBase 三个字段，且 help/config/** 不在本批写域，
+   * 所以这张表只能在这里镜像一份；用错会让「有没有内嵌兜底」判反。
+   */
+  private static legacyAssetKeyOf(key: string): string {
+    switch (key) {
+      case ThemePackageConstants.ASSET_BACKGROUND_LIGHT: return 'bgImageLight';
+      case ThemePackageConstants.ASSET_BACKGROUND_DARK: return 'bgImageDark';
+      case ThemePackageConstants.ASSET_CONTAINER_LARGE_LIGHT: return 'largeContainerBackgroundImageLight';
+      case ThemePackageConstants.ASSET_CONTAINER_LARGE_DARK: return 'largeContainerBackgroundImageDark';
+      case ThemePackageConstants.ASSET_CONTAINER_ITEM_LIGHT: return 'itemBackgroundImageLight';
+      case ThemePackageConstants.ASSET_CONTAINER_ITEM_DARK: return 'itemBackgroundImageDark';
+      case ThemePackageConstants.ASSET_NAV_HOME: return 'navIconHome';
+      case ThemePackageConstants.ASSET_NAV_BOOKSHELF: return 'navIconBookshelf';
+      case ThemePackageConstants.ASSET_NAV_EXPLORE: return 'navIconExplore';
+      case ThemePackageConstants.ASSET_NAV_RSS: return 'navIconRss';
+      case ThemePackageConstants.ASSET_NAV_MY: return 'navIconMy';
+      case ThemePackageConstants.ASSET_NAV_HOME_SELECTED: return 'navIconHomeSelected';
+      case ThemePackageConstants.ASSET_NAV_BOOKSHELF_SELECTED: return 'navIconBookshelfSelected';
+      case ThemePackageConstants.ASSET_NAV_EXPLORE_SELECTED: return 'navIconExploreSelected';
+      case ThemePackageConstants.ASSET_NAV_RSS_SELECTED: return 'navIconRssSelected';
+      case ThemePackageConstants.ASSET_NAV_MY_SELECTED: return 'navIconMySelected';
+      case ThemePackageConstants.ASSET_FONT: return 'appFontPath';
+      default: return key;
+    }
+  }
+
+  /**
    * 保存当前主题（上游 ThemeManageViewModel.saveCurrentTheme → ThemePackageManager.saveTheme）：
    * config 走 toSavedConfig（剥离图片/图标路径但保留图集选择），资源按 assetSources 复制进 assets/**，
    * manifest.assets 记「key → 相对路径」，重启后靠 savedThemeData 回填绝对路径。
@@ -421,8 +449,10 @@ export class ThemePackageStore {
    * 由此得出两条：① 卡点在 fs 探测/拷贝，不是纯内存计算；② manifest 是**最后**写的，
    * 所以「目录建了但文件 0」符合「第一个 asset 的 fs 调用就没回来」。
    * 三条改动（都保留日志，便于点检复跑定位）：
-   *   a. 源路径先判 scheme：只处理沙箱绝对路径；file:///content:// 这类 URI 直接跳过并记日志
-   *      ——对 URI 字符串调 fs.accessSync/fs.copyFileSync 会走 FileAccessFramework，正是 io_waiter 的形态；
+   *   a. 源路径**不按 scheme 放宽**（2026-12-02 Lead 裁决）：URI 与沙箱绝对路径走同一条
+   *      「尝试拷贝 → 失败查内嵌兜底 → 无兜底中断保存」判定，依据上游 :514-530 对两者同等处理；
+   *      URI 走 FileAccessFramework 可能不返回，由每步 1.5s 有界超时兜住，超时按读取失败处理，
+   *      最终报「无法读取主题资源: <path>」让整次保存失败，不再静默跳过写出缺资源的主题；
    *   b. 每个 asset 之间 await 一次 setTimeout(0)，把 N 次同步拷贝切成 N 个短块，避免累计超 6s 触发冻结；
    *   c. 入口记「开始/已有目录/目录建好/每个 asset/清单写完」，卡在哪一段下次日志直接读得出。
    */
@@ -463,19 +493,36 @@ export class ThemePackageStore {
         if (path === null || path.trim().length === 0) {
           continue;
         }
-        // a. 只处理沙箱绝对路径；URI 走 fs 会阻塞在文件访问框架（见方法头注释）
-        if (!path.startsWith('/')) {
-          ThemePackageStore.trace('asset.skip', source.key + ' 非沙箱路径(URI): ' + path);
-          continue;
-        }
-        if (!(await ThemePackageStore.pathExists(path, 'asset#' + i.toString() + '.src'))) {
-          ThemePackageStore.trace('asset.skip', source.key + ' 源文件不存在或探测超时: ' + path);
-          continue;
-        }
+        // 上游 :514-530 只分「源路径非空」与「拷贝成功/失败」两种，不按 scheme 区别对待：
+        // URI 源（file: / content:）与沙箱绝对路径走**同一条**判定（Lead 2026-12-02 裁决）。
         const relative: string = source.entryBase + '.'
           + ThemePackageManager.sourceExtension(path, source.key);
         const target: string = ThemePackageManager.resolvePackageFile(dirPath, relative);
-        await ThemePackageStore.copyFileAtomic(path, target);
+        let copied: boolean = false;
+        try {
+          await ThemePackageStore.copyFileAtomic(path, target);
+          copied = true;
+        } catch (error) {
+          // 读取失败探针：URI 打不开、源不存在、拷贝/改名超时都归这里，但仍要按下面的规则决定去留
+          ThemePackageStore.trace('asset.read.failed', source.key + ' ' + path
+            + ' e=' + (error as Error).message);
+        }
+        if (!copied) {
+          // 上游 :526-528：只有 config.assets 里该资源有内嵌兜底时才允许跳过，否则中断整次保存
+          const legacyKey: string = ThemePackageStore.legacyAssetKeyOf(source.key);
+          let embedded: string = '';
+          if (data.assets !== null) {
+            const raw: string | undefined = data.assets.get(legacyKey);
+            if (raw !== undefined) {
+              embedded = raw;
+            }
+          }
+          if (embedded.trim().length === 0) {
+            throw new Error('无法读取主题资源: ' + path);
+          }
+          ThemePackageStore.trace('asset.embed.fallback', source.key + ' ' + path);
+          continue;
+        }
         manifest.assets.set(source.key, relative);
         ThemePackageStore.trace('asset', '#' + i.toString() + ' ' + source.key
           + ' ms=' + (Date.now() - started).toString());
@@ -690,7 +737,7 @@ export class ThemePackageStore {
     return outcome;
   }
 
-  /** 当前主题快照（导出/保存都用它）：仓库 exportCurrent 的 114 键 */
+  /** 当前主题快照（导出/保存都用它）：仓库 exportCurrent 的 116 字段（null 省略，本次态 104 键） */
   static cloneForSave(data: ThemeExportData): ThemeExportData {
     return ThemeExportDataJson.clone(data);
   }

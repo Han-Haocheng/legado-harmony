@@ -15,9 +15,9 @@
  *
  * 功能点清单（13 项，逐项给出「操作 → 方法 → 落盘/设置键」的可断言口径）：
  *   [x] 1. 导出当前设置快照（.json）
- *          导出 → ThemePackageSettingsRepository.exportCurrent() → 用户选定 uri（114 键 JSON，不含图片）
+ *          导出 → ThemePackageSettingsRepository.exportCurrent() → 用户选定 uri（116 字段的 JSON，null 省略；本次态 104 键，不含图片）
  *   [x] 2. 导入设置快照（.json）
- *          导入 → ThemePackageSettingsRepository.applyAndAwait(data) → 设置键（PreferKey.*，114 条）
+ *          导入 → ThemePackageSettingsRepository.applyAndAwait(data) → 设置键（PreferKey.* 共 114 条设置项）
  *   [x] 3. 保存当前主题为命名主题
  *          保存 → repository.exportCurrent() → ThemePackageStore.saveCurrent()
  *          → files/saved_themes/theme_<URLEncoder(name)>/manifest.json + assets 子目录（config 走 toSavedConfig）
@@ -27,7 +27,7 @@
  *          输入 → filteredEntries()（名称 + 摘要本地过滤，不落盘）
  *   [x] 6. 应用已保存主题
  *          应用 → ThemePackageManager.savedThemeFromFolder()（manifest.assets → 绝对路径）
- *          → ThemePackageSettingsRepository.applyAndAwait() → 设置键变化（appTheme/themeMode/114 键）
+ *          → ThemePackageSettingsRepository.applyAndAwait() → 设置键变化（appTheme/themeMode 等 PreferKey 设置项）
  *   [x] 7. 编辑：改名
  *          改名 → ThemePackageStore.rename() → 目录改名为 theme_<新名>、manifest.name 同步
  *   [x] 8. 编辑：12 色槽
@@ -55,6 +55,7 @@ import { util } from '@kit.ArkTS';
 import { ThemePackageSettingsRepository } from '../../../data/repository/ThemePackageSettingsRepository';
 import { ThemeExportData } from '../../../domain/model/settings/ThemeExportData';
 import { SavedTheme } from '../../../help/config/ThemeImportExport';
+import { ThemeExportDataJson } from '../../../help/config/ThemeExportDataJson';
 import { FileUtils } from '../../../utils/FileUtils';
 import { HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { ClickableSettingItem, InputSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SettingsTheme } from '../components/SettingItems';
@@ -146,7 +147,9 @@ export struct ThemeManageScreen {
     this.busy = true;
     try {
       const data: ThemeExportData = await this.repository.exportCurrent();
-      const text: string = JSON.stringify(data);
+      // Gson 语义对齐：上游 toJson 未开 serializeNulls（utils/GsonExtensions.kt:28-41），null 字段整条省略；
+      // JSON.stringify(data) 会把 null 也写进去，与 manifest.config（同样走 toJsonObject）就不是同一口径了。
+      const text: string = JSON.stringify(ThemeExportDataJson.toJsonObject(data));
       const fileName: string = 'theme_' + Date.now().toString() + '.json';
       const options = new picker.DocumentSaveOptions();
       options.newFileNames = [fileName];
@@ -683,14 +686,14 @@ export struct ThemeManageScreen {
       SettingsPage({ title: '主题管理', onBack: () => { this.onBack(); } }) {
         SettingsHintText({
           text: '已保存主题落在 files/saved_themes/theme_<名称>/（manifest.json + assets/**）。'
-            + '应用主题写的是设置键（114 条 PreferKey）；界面颜色仍取系统色板，外观不会变——这是已知 C 类偏差，'
+            + '应用主题写的是设置键（PreferKey 共 114 条设置项）；界面颜色仍取系统色板，外观不会变——这是已知 C 类偏差，'
             + '不是应用失败。'
         })
 
         SettingsGroup({ title: '主题包' }) {
           ClickableSettingItem({
             title: '保存当前主题',
-            description: '把当前 114 个设置键存成命名主题（含背景图/图标/字体资源）',
+            description: '把当前设置快照存成命名主题（116 字段，null 省略；本次态 104 键，含背景图/图标/字体资源）',
             onClickAction: () => {
               this.saveOpen = !this.saveOpen;
             }
@@ -727,7 +730,7 @@ export struct ThemeManageScreen {
           }
           ClickableSettingItem({
             title: '导出设置快照（.json）',
-            description: '只含 114 个设置键，不含图片/图标；不是上游主题包格式',
+            description: '设置快照：116 字段，null 省略（本次态 104 键）；不含图片/图标，不是上游主题包格式',
             onClickAction: () => {
               if (!this.busy) {
                 this.exportSnapshot();
@@ -777,17 +780,17 @@ export struct ThemeManageScreen {
 
 /** 本页设置项清单（搜索索引的唯一来源：页面增删项必须同步这里，否则搜不到） */
 export const THEME_MANAGE_SETTING_SPECS: SettingSpec[] = [
-  new SettingSpec('themeManage.save_current', '保存当前主题', '主题包', '把当前 114 个设置键存成命名主题（含背景图/图标/字体资源）'),
+  new SettingSpec('themeManage.save_current', '保存当前主题', '主题包', '把当前设置快照存成命名主题（116 字段，null 省略；本次态 104 键，含背景图/图标/字体资源）'),
   new SettingSpec('themeManage.import_zip', '导入主题包（zip）', '主题包', '上游包格式：根有 manifest.json，assets/** 带图片/图标/字体'),
   new SettingSpec('themeManage.import_legacy', '导入旧版 JSON 配置', '主题包', '旧版 themes.json 单份，内嵌 base64 资源落到 assets/**'),
   new SettingSpec('themeManage.migrate_legacy', '迁移旧版主题', '主题包', 'saved_themes 根下的旧版 .json 逐份迁移，成功后删除旧文件'),
   new SettingSpec('themeManage.saved_list', '已保存主题列表', '已保存主题', '读 files/saved_themes/*/manifest.json，坏包也列出可删'),
   new SettingSpec('themeManage.search', '搜索已保存主题', '已保存主题', '按名称与摘要本地过滤'),
-  new SettingSpec('themeManage.apply', '应用已保存主题', '已保存主题', '写 114 条 PreferKey 设置键；界面颜色仍取系统色板'),
+  new SettingSpec('themeManage.apply', '应用已保存主题', '已保存主题', '写 PreferKey 共 114 条设置项；界面颜色仍取系统色板'),
   new SettingSpec('themeManage.rename', '主题改名', '已保存主题', '目录改名为 theme_<新名>，manifest.name 同步'),
   new SettingSpec('themeManage.slot_colors', '12 色槽编辑', '已保存主题', '改 manifest.config 的 12 个色槽（亮 6 + 暗 6），不碰全局设置'),
   new SettingSpec('themeManage.delete', '删除已保存主题', '已保存主题', '整目录（含 assets/）移除，删除前二次确认'),
   new SettingSpec('themeManage.export_zip', '导出主题包（zip）', '已保存主题', '目录内文件打包，manifest.json 在包根'),
-  new SettingSpec('themeManage.export_snapshot', '导出设置快照（.json）', '主题包', '只含 114 个设置键，不含图片/图标'),
+  new SettingSpec('themeManage.export_snapshot', '导出设置快照（.json）', '主题包', '设置快照：116 字段，null 省略（本次态 104 键）；不含图片/图标'),
   new SettingSpec('themeManage.import_snapshot', '导入设置快照（.json）', '主题包', '仅接受本页导出的快照，应用后写设置键'),
 ];
