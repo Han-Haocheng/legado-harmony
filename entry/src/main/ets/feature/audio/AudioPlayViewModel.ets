@@ -272,10 +272,13 @@ export class AudioPlayViewModel {
     this.refresh();
   }
 
-  /** 上游 cycleBgMode()：在两种背景模式间循环（本端常量为 0/1，见文件头 C 类说明） */
+  /**
+   * 上游 cycleBgMode()：Solid→Blur→FlowingLight→Transparent→Solid 四档循环。
+   * ReadAloudBgMode 未移植，按上游枚举序取 0..3（Solid=0/Blur=1/FlowingLight=2/Transparent=3）。
+   */
   cycleBgMode(): void {
     const current: number = this.host.settings.bgMode();
-    const next: number = current === 0 ? 1 : 0;
+    const next: number = (current + 1) % 4;
     this.host.settings.setBgMode(next);
     this.refresh();
   }

@@ -1,0 +1,198 @@
+/**
+ * 听书控制层 Coordinator —— 上游 ui/book/audio/AudioPlayCoordinator.kt(303 行)，pin 2e2c63c3。
+ *
+ * 判层：控制层（逻辑一致，不产 golden）。落上游 :109-197 的 snapshot/refresh/setLoading/togglePlay/
+ * prepareBook/stop/previous/next/skipTo/seekTo/changePlayMode/setSpeed/setTimer/setOpenCredits/
+ * setCloseCredits/setAudioGain/refreshBookSource。
+ *
+ * 平台替身（C 类）：
+ *  - 上游 combine(liveEvents, chapters, loading, otherSettings, aloudSettings) 状态流 → 本端 snapshot() +
+ *    subscribeRefresh 回调；可证 = 字段取值与刷新时机；失效 = 每秒 AUDIO_PROGRESS 的合并/去重、章节列表 Room 流。
+ *  - 上游 LiveEventBus（AUDIO_STATE/AUDIO_SUB_TITLE/AUDIO_SIZE/AUDIO_PROGRESS/AUDIO_SPEED/AUDIO_DS/PLAY_MODE_CHANGED）
+ *    → 本端 onAudioEvent() 显式入口；EventBus 未移植。
+ *  - 上游 AudioPlay.pause/resume/stop/adjustSpeed/adjustGain/setTimer 走 context.startService(Intent) →
+ *    本端直接调 audioPlayService 的方法；可证 = 动作到状态的变化；失效 = 跨进程 Service 生命周期与重入。
+ *  - 上游 playbackCapsuleGateway.prepareAudioBook/clearPreparedAudioBook → 未移植（prepareBook 为空实现，见下）。
+ *
+ * 未落：prepareBook/stop 的胶囊清理（PlaybackCapsuleGateway 未移植）、refreshBookSource 的 book.getBookSource()
+ * （数据面未移植）、setOpenCredits/setCloseCredits 的 book.save()（本端无 DAO 写入口，留下一卡）。
+ */
+import { audioPlay } from '../../model/audio/AudioPlay';
+import { Book } from '../../data/entities/Book';
+import { BookSource } from '../../data/entities/BookSource';
+import { audioPlayService, AudioPlayStatus } from '../../service/audio/AudioPlayService';
+import { AudioPlayCoordinatorState } from './AudioPlayContract';
+import { AudioPlayCoordinatorPort, AudioPlaySettingsPort } from './AudioPlayViewModel';
+
+export type AudioPlayRefreshListener = () => void;
+
+export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
+  private settings: AudioPlaySettingsPort;
+  private loading: boolean = false;
+  private refreshListeners: AudioPlayRefreshListener[] = [];
+
+  constructor(settings: AudioPlaySettingsPort) {
+    this.settings = settings;
+  }
+
+  /** 上游 :135 refresh()：refreshRequests.tryEmit(Unit) 的替身 */
+  subscribeRefresh(listener: AudioPlayRefreshListener): () => void {
+    this.refreshListeners.push(listener);
+    return () => {
+      const index: number = this.refreshListeners.indexOf(listener);
+      if (index >= 0) {
+        this.refreshListeners.splice(index, 1);
+      }
+    };
+  }
+ 
+  /** 上游 :57-69 liveEvents 观察者的替身：接线方在收到播放事件时调一次 */
+  onAudioEvent(): void {
+    this.refresh();
+  }
+
+  /** 上游 :109-133 snapshot()：一次性取值（chapters 上游快照也给空列表，见 :120） */
+  snapshot(): AudioPlayCoordinatorState {
+    const state: AudioPlayCoordinatorState = new AudioPlayCoordinatorState();
+    const book: Book | null = audioPlay.book;
+    const chapter = audioPlay.durChapter;
+    state.bookUrl = book === null ? '' : book.bookUrl;
+    state.bookName = book === null ? '' : book.name;
+    state.author = book === null ? '' : book.author;
+    state.coverPath = book === null ? null : book.getDisplayCover();
+    state.sourceOrigin = book === null ? null : book.origin;
+    state.chapterIndex = audioPlay.durChapterIndex;
+    state.chapterTitle = chapter === null ? '' : chapter.title;
+    state.chapters = [];
+    state.lyric = audioPlay.durLyric;
+    state.status = audioPlay.status;
+    state.isLoading = this.loading;
+    state.position = audioPlay.durChapterPos;
+    state.duration = audioPlay.durAudioSize;
+    state.speed = audioPlay.speed;
+    state.timerMinutes = audioPlayService.timeMinute;
+    state.playMode = audioPlay.playMode;
+    const source: BookSource | null = audioPlay.bookSource;
+    state.canLogin = source !== null && source.loginUrl !== null && source.loginUrl.length > 0;
+    state.wakeLockEnabled = this.settings.wakeLockEnabled();
+    state.mediaControlEnabled = this.settings.mediaControlEnabled();
+    state.canPrevious = audioPlay.durChapterIndex > 0;
+    state.canNext = audioPlay.durChapterIndex < audioPlay.simulatedChapterSize - 1;
+    state.openCredits = book === null ? 0 : book.getOpenCredits();
+    state.closeCredits = book === null ? 0 : book.getCloseCredits();
+    state.audioGain = book === null ? 0 : book.getAudioGain();
+    return state;
+  }
+
+  refresh(): void {
+    for (let i: number = 0; i < this.refreshListeners.length; i++) {
+      this.refreshListeners[i]();
+    }
+  }
+
+  /** 上游 :137 setLoading */
+  setLoading(value: boolean): void {
+    this.loading = value;
+    this.refresh();
+  }
+
+  /** 上游 :139-145 togglePlay：PLAY→pause、PAUSE→resume、其余→loadOrUpPlayUrl */
+  togglePlay(): void {
+    if (audioPlay.status === AudioPlayStatus.PLAY) {
+      audioPlayService.pause();
+    } else if (audioPlay.status === AudioPlayStatus.PAUSE) {
+      audioPlayService.resume();
+    } else {
+      audioPlay.loadOrUpPlayUrl();
+    }
+    this.refresh();
+  }
+
+  /** 上游 :147 prepareBook：playbackCapsuleGateway.prepareAudioBook（未移植，空实现，见文件头） */
+  prepareBook(bookUrl: string): void {
+    // 未落：胶囊预热（PlaybackCapsuleGateway 未移植），留下一卡
+  }
+
+  /** 上游 :149-152 stop：胶囊清理 + AudioPlay.stop() */
+  stop(): void {
+    audioPlayService.stop().catch((e: Error) => {
+      // 停播失败不阻断 UI 状态刷新，与上游 stopSelf 的容错一致
+    });
+    this.refresh();
+  }
+
+  /** 上游 :154-165 */
+  previous(): void {
+    audioPlay.prev();
+    this.refresh();
+  }
+
+  next(): void {
+    audioPlay.next();
+    this.refresh();
+  }
+
+  skipTo(index: number): void {
+    audioPlay.skipTo(index);
+    this.refresh();
+  }
+
+  seekTo(positionMs: number): void {
+    audioPlayService.seekTo(positionMs);
+    this.refresh();
+  }
+
+  changePlayMode(): void {
+    audioPlay.changePlayMode();
+    this.refresh();
+  }
+
+  /** 上游 :167-170 setSpeed：AudioPlay.speed = value; adjustSpeed(value) */
+  setSpeed(value: number): void {
+    audioPlay.speed = value;
+    audioPlayService.setSpeed(value);
+    this.refresh();
+  }
+
+  /** 上游 :172 setTimer：AudioPlay.setTimer(minutes) */
+  setTimer(minutes: number): void {
+    audioPlayService.setTimer(minutes);
+    this.refresh();
+  }
+
+  /** 上游 :174-181 setOpenCredits：coerceIn(0,180) + save（save 未落，见文件头） */
+  setOpenCredits(seconds: number): void {
+    const book: Book | null = audioPlay.book;
+    if (book !== null) {
+      book.setOpenCredits(Math.min(180, Math.max(0, seconds)));
+    }
+    this.refresh();
+  }
+
+  /** 上游 :183-187 setCloseCredits */
+  setCloseCredits(seconds: number): void {
+    const book: Book | null = audioPlay.book;
+    if (book !== null) {
+      book.setCloseCredits(Math.min(180, Math.max(0, seconds)));
+    }
+    this.refresh();
+  }
+
+  /** 上游 :189-192 setAudioGain：AudioPlay.adjustGain(gainMb) + refresh */
+  setAudioGain(gainMb: number): void {
+    audioPlayService.setGain(gainMb, audioPlay.book);
+    this.refresh();
+  }
+
+  /** 上游 :194-197 refreshBookSource：book.getBookSource()（数据面未移植）→ 保持现值 + refresh */
+  refreshBookSource(): void {
+    this.refresh();
+  }
+
+  /** 上游 ViewModel.initBook 的落点：同书 upData、换书重置播放态（resetData 未移植，用 upData 兜底） */
+  initBook(book: Book): void {
+    audioPlay.upData(book);
+    this.prepareBook(book.bookUrl);
+    this.refresh();
+  }
+}

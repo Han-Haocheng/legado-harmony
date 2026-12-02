@@ -63,6 +63,8 @@ export class AudioPlayService {
   private listener: AudioPlayServiceListener | null = null;
   /** ③ 媒体会话/长时任务（EntryAbility 注入 context 后由接线方 attach；null = 未接，服务照常前台播） */
   private backgroundTask: AudioPlayBackgroundTask | null = null;
+  /** 定时停止的计时器 id（-1 = 未设置）；上游 PlaybackTimer 未移植，见 setTimer */
+  private timerId: number = -1;
 
   constructor() {
     this.bindPlayer();
@@ -198,6 +200,45 @@ export class AudioPlayService {
     this.position = target;
     this.completionEmitted = false;
     this.player.seekTo(target);
+  }
+
+  /**
+   * 上游 AudioPlay.setTimer(:375-390) → IntentAction.setTimer → PlaybackTimer.normalize(minute)。
+   * PlaybackTimer 未移植：本端 clamp 0..120 分钟后用 setTimeout 到点停播；0 = 取消。
+   * 可证 = 到点调 stop() 且 timeMinute 归零；失效 = 跨进程/被系统冻结的计时精度、通知栏倒计时。
+   */
+  setTimer(minutes: number): void {
+    const normalized: number = Math.min(120, Math.max(0, Math.floor(minutes)));
+    this.timeMinute = normalized;
+    if (this.timerId !== -1) {
+      clearTimeout(this.timerId);
+      this.timerId = -1;
+    }
+    if (normalized > 0) {
+      this.timerId = setTimeout(() => {
+        this.timerId = -1;
+        this.timeMinute = 0;
+        this.stop().catch((e: BusinessError) => {
+          Logger.warn(AudioPlayService.TAG + ': 定时停止失败 ' + (e as Error).message);
+        });
+      }, normalized * 60000);
+    }
+  }
+
+  /**
+   * 上游 AudioPlay.play()(:226-232) 的服务侧落点：从当前位置续播。
+   * 注意：这里**不是** loadOrUpPlayUrl —— 那个公开入口在数据面（AudioPlay.loadOrUpPlayUrl），
+   * service 只实现 host 端口 play/playNew，避免跨层调用数据面的 private 方法。
+   */
+  play(): void {
+    this.resume();
+  }
+
+  /** 上游 AudioPlay.playNew()(:234-246)：新章节从头播 */
+  playNew(): void {
+    this.position = 0;
+    this.player.seekTo(0);
+    this.resume();
   }
 
   /** 上游 upSpeed() :346-357：playSpeed = speed; setPlaybackSpeed(playSpeed) */

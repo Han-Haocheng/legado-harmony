@@ -81,6 +81,12 @@ export interface AudioPlayHost {
   /** 上游 :151 loadPlayUrl() */
   loadPlayUrl(): void;
 
+  /** 上游 :226 play()：从当前位置续播（startService(action=play) 的替身） */
+  play(): void;
+
+  /** 上游 :234 playNew()：从头播放新章节 */
+  playNew(): void;
+
   /** 上游 :399-425 saveRead() 的 DAO 段（book.lastCheckCount/durChapterTime/durChapterIndex/durChapterPos + update） */
   saveChapterRead(book: Book): void;
 
@@ -321,6 +327,43 @@ export class AudioPlay {
       if (host !== null) {
         host.saveChapterRead(book);
       }
+    }
+  }
+
+  /**
+   * 上游 :141-147 loadOrUpPlayUrl()（**公开**入口）：durPlayUrl 为空则取流，否则继续播。
+   * 上游 loadPlayUrl(:152)/upPlayUrl(:214) 都是 private，跨层只能走这个公开入口。
+   */
+  loadOrUpPlayUrl(): void {
+    if (this.durPlayUrl.length === 0) {
+      this.loadPlayUrl();
+    } else {
+      this.upPlayUrl();
+    }
+  }
+
+  /** 上游 :214-225 upPlayUrl()（私有）：播完则从头播新章节，否则续播 */
+  private upPlayUrl(): void {
+    if (this.playToEnd()) {
+      this.playNew();
+    } else {
+      this.play();
+    }
+  }
+
+  /** 上游 :226-232 play()：服务指令，经 host 端口下发 */
+  play(): void {
+    const host: AudioPlayHost | null = this.host;
+    if (host !== null) {
+      host.play();
+    }
+  }
+
+  /** 上游 :234-246 playNew()：从头播放新章节，经 host 端口下发 */
+  playNew(): void {
+    const host: AudioPlayHost | null = this.host;
+    if (host !== null) {
+      host.playNew();
     }
   }
 
