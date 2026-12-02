@@ -39,6 +39,7 @@
 | ROUTE_BOOK_MANAGE / ROUTE_CACHE | `MainRouteCache` | 书架 → 更多 → 书架管理 | 已接（'cache' 与 BOOK_MANAGE 同页） |
 | ROUTE_READ_MANGA | `MainRouteReadManga` | 待详情页 owner 补 | 路由已通，入口待补 |
 | ROUTE_CAST_EFFECTS | 上游阅读页内分区 | 朗读 → 变声器与背景音乐 | 已接（带 chapterIndex） |
+| ROUTE_READ_VIDEO | MainNavGraph.kt:1247 VideoPlayerScreen | 书籍打开分派（MainScreen.openShelfBook，video 位最前） | 已接（VideoPlayerParam.bookUrl；字幕/弹幕/小窗/投屏不可用） |
 | ROUTE_TTS_CACHE | book/readaloud/cache/TtsCacheScreen.kt | 音色池 → TTS 缓存 | 页已交付：清理时长真实读写；缓存文件/日志两页如实标不可用（无落盘缓存与 TTS 日志面） |
 | ROUTE_REPLACE_EDIT | ui/replace/edit/ReplaceEditScreen.kt | 替换净化 → 规则行编辑/新建 | 已接（ReplaceEditParam.ruleId；粘贴规则不可用） |
 | ROUTE_DICT_RULE | ui/dict/rule/DictRuleScreen.kt | 我的 → 词典规则 | 已接（列表/搜索/开关/增删；在线导入不可用） |

@@ -24,6 +24,8 @@ import {
   ROUTE_READ_ALOUD,
   ROUTE_READ_BOOK,
   ROUTE_READ_MANGA,
+  ROUTE_READ_VIDEO,
+  VideoPlayerParam,
   ROUTE_READ_RECORD,
   ROUTE_REPLACE_RULES,
   ROUTE_SEARCH,
@@ -222,6 +224,13 @@ export struct MainScreen {
    * 偏差：本端没有独立视频播放页路由，视频书按阅读页打开（见报告「未做/偏差」）。
    */
   private openShelfBook(bookUrl: string, bookType: number): void {
+    // 上游 MainNavGraph.kt:559-586 分派顺序里视频在最前（Book.isVideo，data/entities/Book.ets:926）
+    if ((bookType & BookType.video) !== 0) {
+      const videoParam: VideoPlayerParam = new VideoPlayerParam();
+      videoParam.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_READ_VIDEO, videoParam);
+      return;
+    }
     if ((bookType & BookType.image) !== 0 && (bookType & BookType.local) === 0) {
       const mangaParam: MangaReaderParam = new MangaReaderParam();
       mangaParam.bookUrl = bookUrl;

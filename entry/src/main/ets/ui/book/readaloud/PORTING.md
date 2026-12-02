@@ -17,6 +17,19 @@
 - [ ] AI 语音分析（speechAnalysisMode）：不可用 —— AI 分析器未接入朗读链路
 - 宿主：`CastVoicePoolScreen`（设置 → 朗读 / 音色池）顶部；音色与试听仍在音色池页。
 
+## 朗读设置 hub（cast/MultiRoleRuleScreen.ets）
+
+上游 `cast/MultiRoleRuleScreen.kt`（pin 2e2c63c，114 行）就是设置侧的朗读设置菜单页，不含增删改；
+增删改在 `cast/RegexCastRuleScreen.kt`（本端已有 cast/RegexCastRuleScreen.ets 247 行）与 `VoicePoolScreen.kt`。
+
+- [x] 角色声音池 → ROUTE_CAST_VOICES
+- [x] 正则角色规则 → ROUTE_CAST_REGEX（落 RegexCastRuleDaoImpl）
+- [x] TTS 缓存 → ROUTE_TTS_CACHE
+- [x] 背景音乐池 / 变声 / 角色列表：改「需从阅读页进入」说明（设置上下文无 bookUrl，放进来是空页）
+- [ ] 胶囊外观：不可用（无 CastCapsuleStyle 存储）
+- [ ] 朗读引擎与音色：不可用（无引擎注册表）
+- [ ] 多角色识别：不可用（只有 multiRoleCast 布尔）
+
 ## 音频缓存（cache/TtsCacheScreen.ets）
 
 - [x] 缓存保留时长（audioCacheCleanTime，真实读写）

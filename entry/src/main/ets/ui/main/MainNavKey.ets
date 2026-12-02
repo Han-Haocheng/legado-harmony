@@ -148,6 +148,14 @@ export class BookKnowledgeParam {
 
 /** 朗读子页共用参数：cast 页需要 bookUrl，效果页还要 chapterIndex */
 /** 上游 ui/browser/WebViewRouteScreen.kt 的入参 */
+/** 视频播放（上游 MainNavGraph.kt:1247 的 VideoPlayerScreen；本 pin 无 ROUTE_READ_VIDEO 常量，值按本仓命名） */
+export const ROUTE_READ_VIDEO: string = 'book/read/video';
+
+/** 视频播放入参 */
+export class VideoPlayerParam {
+  bookUrl: string = '';
+}
+
 /** 上游 TtsCacheScreen 无入参；本端路由要求 param 非空，给一个空壳 */
 export class TtsCacheParam {
 }

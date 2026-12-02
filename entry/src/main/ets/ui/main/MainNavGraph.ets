@@ -40,6 +40,8 @@ import {
   ROUTE_BOOK_MANAGE,
   ROUTE_CAST_EFFECTS,
   ROUTE_TTS_CACHE,
+  ROUTE_READ_VIDEO,
+  VideoPlayerParam,
   WebViewParam,
   ReplaceEditParam,
   ROUTE_CAST_REGEX,
@@ -101,6 +103,7 @@ import { WebViewRouteScreen } from '../browser/WebViewRouteScreen';
 import { ReplaceEditScreen } from '../replace/edit/ReplaceEditScreen';
 import { DictRuleScreen } from '../dict/rule/DictRuleScreen';
 import { HighlightTagRuleScreen } from '../highlightTagRule/HighlightTagRuleScreen';
+import { VideoPlayerScreen } from '../book/video/VideoPlayerScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
@@ -453,6 +456,14 @@ export struct MainNavGraphContent {
         })
       } else if (this.routeName === ROUTE_CAST_REGEX) {
         RegexCastRuleScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_READ_VIDEO) {
+        // 上游 MainNavGraph.kt:1247 VideoPlayerScreen（入口：书籍打开分派处，见 MainScreen.openShelfBook）
+        VideoPlayerScreen({
+          bookUrl: (MainNavigator.routeParam(this.routeName) as VideoPlayerParam).bookUrl,
           onBack: () => {
             this.back();
           }
@@ -829,6 +840,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_CAST_REGEX) {
     return '正则角色规则';
+  }
+  if (route === ROUTE_READ_VIDEO) {
+    return '视频播放';
   }
   if (route === ROUTE_TTS_CACHE) {
     return 'TTS 缓存';
