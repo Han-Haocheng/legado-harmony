@@ -45,6 +45,7 @@ import { CoverAlbumRepository } from '../../../data/repository/CoverAlbumReposit
 import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../domain/model/CoverAlbum';
 import { SettingsHintText, SettingsPage, SettingsTheme } from '../components/SettingItems';
 import { Logger } from '../../../utils/AppLog';
+import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 const NAME_DIALOG_NONE: number = 0;
 const NAME_DIALOG_CREATE: number = 1;
@@ -317,35 +318,35 @@ export struct CoverAlbumManageScreen {
           .width(60)
           .height(84)
           .objectFit(ImageFit.Cover)
-          .borderRadius(10)
+          .borderRadius(HosRadius.icon)
       } else {
         Column() {
           Text('无图')
-            .fontSize(12)
+            .fontSize(HosFontPx.body3)
             .fontColor(SettingsTheme.subText())
         }
         .width(60)
         .height(84)
         .justifyContent(FlexAlign.Center)
         .backgroundColor(SettingsTheme.surfaceLow())
-        .borderRadius(10)
+        .borderRadius(HosRadius.icon)
       }
 
       Column() {
         Text(album.name)
-          .fontSize(16)
+          .fontSize(HosFontPx.body1)
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('白天 ' + album.lightImages.length.toString() + ' 张 · 夜间 '
           + album.darkImages.length.toString() + ' 张')
-          .fontSize(12)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.subText())
           .margin({ top: 4 })
         if (this.selectedAlbumId === album.id) {
           Text('当前使用')
-            .fontSize(11)
+            .fontSize(HosFontPx.caption)
             .fontColor(SettingsTheme.accent())
             .margin({ top: 4 })
         }
@@ -356,14 +357,14 @@ export struct CoverAlbumManageScreen {
 
       Column() {
         Text('重命名')
-          .fontSize(13)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
           .padding({ top: 6, bottom: 6 })
           .onClick(() => {
             this.openRenameDialog(album);
           })
         Text('删除')
-          .fontSize(13)
+          .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.danger())
           .padding({ top: 6, bottom: 6 })
           .onClick(() => {
@@ -374,8 +375,8 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .alignItems(VerticalAlign.Top)
-    .padding(12)
-    .borderRadius(14)
+    .padding(HosSpacing.md)
+    .borderRadius(HosRadius.smallButton)
     .backgroundColor(SettingsTheme.container())
     .margin({ bottom: 10 })
     .onClick(() => {
@@ -389,21 +390,21 @@ export struct CoverAlbumManageScreen {
     Column() {
       Row() {
         Text(this.editingAlbum() === null ? '' : (this.editingAlbum() as CoverAlbum).name)
-          .fontSize(18)
+          .fontSize(HosFontPx.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .layoutWeight(1)
         Text('添加图片')
-          .fontSize(14)
+          .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
-          .padding(8)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             this.addImages(this.dayTabIndex === TABS_NIGHT);
           })
         Text('完成')
-          .fontSize(14)
+          .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
-          .padding(8)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             this.editingAlbumId = '';
           })
@@ -429,7 +430,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(12)
+    .padding(HosSpacing.md)
   }
 
   @Builder
@@ -446,16 +447,16 @@ export struct CoverAlbumManageScreen {
                   .width('100%')
                   .height('100%')
                   .objectFit(ImageFit.Cover)
-                  .borderRadius(10)
+                  .borderRadius(HosRadius.icon)
                 Text('×')
-                  .fontSize(16)
-                  .fontColor(Color.White)
+                  .fontSize(HosFontPx.body1)
+                  .fontColor(HosColors.onEmphasize)
                   .width(26)
                   .height(26)
                   .textAlign(TextAlign.Center)
-                  .borderRadius(13)
-                  .backgroundColor('#B3000000')
-                  .margin(4)
+                  .borderRadius(HosRadius.grid)
+                  .backgroundColor(HosColors.maskThick)
+                  .margin(HosSpacing.xs)
                   .onClick(() => {
                     this.removeImage(isDark, image.id);
                   })
@@ -474,7 +475,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(4)
+    .padding(HosSpacing.xs)
   }
 
   @Builder
@@ -482,7 +483,7 @@ export struct CoverAlbumManageScreen {
     Column() {
       Column() {
         Text(this.nameDialog === NAME_DIALOG_CREATE ? '新建相册' : '重命名相册')
-          .fontSize(18)
+          .fontSize(HosFontPx.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .width('100%')
@@ -494,16 +495,16 @@ export struct CoverAlbumManageScreen {
           })
         Row() {
           Text('取消')
-            .fontSize(15)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.subText())
-            .padding(10)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.closeNameDialog();
             })
           Text('保存')
-            .fontSize(15)
+            .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(10)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.saveName();
             })
@@ -513,14 +514,14 @@ export struct CoverAlbumManageScreen {
         .margin({ top: 8 })
       }
       .width('86%')
-      .padding(16)
-      .borderRadius(16)
+      .padding(HosSpacing.lg)
+      .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#66000000')
+    .backgroundColor(HosColors.maskLight)
   }
 
   build() {
@@ -530,7 +531,7 @@ export struct CoverAlbumManageScreen {
           Column() {
             Row() {
               Text('新建相册')
-                .fontSize(15)
+                .fontSize(HosFontPx.subtitle2)
                 .fontColor(SettingsTheme.accent())
                 .onClick(() => {
                   this.openCreateDialog();

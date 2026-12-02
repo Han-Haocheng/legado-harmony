@@ -30,7 +30,8 @@ import { ImportPlatform } from './localBook/import/ImportPlatform';
  *   - 书名/作者按 nameAuthorPatterns 推导，不再 sanitize 书名、author 不再固定为空；
  *   - 落库写 kind（"TXT,1.21 kb,1208字"），书架角标/筛选用。
  *
- * 对外契约不变：pages/Index.ets 仍只调用 ImportService(构造参数) 与 importLocalBooks()。
+ * 对外契约：pages/Index.ets 仍调用 ImportService(构造参数) 与 importLocalBooks()（内部转 importGivenFiles）；
+ * 本地导入新屏（ui/book/import）直接调 importGivenFiles(uris)，两条路径共用同一套导入 + 后处理。
  */
 export class ImportService {
   private bookRepo: BookRepository;
@@ -61,6 +62,15 @@ export class ImportService {
   /** 用户取消返回空数组；全部失败抛错（部分失败只记日志，返回成功部分） */
   async importLocalBooks(): Promise<Book[]> {
     const uris: string[] = await this.pickFiles();
+    return await this.importGivenFiles(uris);
+  }
+
+  /**
+   * 按给定 uri 列表导入（不自带 picker）。选文件入口 importLocalBooks 与「本地导入」新屏
+   * 共用这一份流程：解压准备 → importFilesBatch → 回读 → EPUB 元信息 → 后台补目录。
+   * 传空列表返回空数组（等同用户取消）；部分文件失败时返回已落库的成功部分。
+   */
+  async importGivenFiles(uris: string[]): Promise<Book[]> {
     if (uris.length === 0) {
       return [];
     }

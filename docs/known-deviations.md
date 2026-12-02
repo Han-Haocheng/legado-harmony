@@ -227,6 +227,36 @@
 
 ---
 
+## UI 令牌化就近取档（C 类：像素级差异，2026-12-02）
+
+背景：`node scripts/check-ui-tokens.mjs` 清零批次把 8 个文件的字号/圆角/间距字面量换成 `HosFontPx` / `HosRadius` / `HosSpacing`。令牌档位是离散的，**部分字面量没有精确档**，按 2026-12-02 裁定（不要求像素级一致）就近取档，不新增令牌，逐条登记。复审 2027-06-01（届时若补档位，按新档位回填）。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 字号就近取档 25 处：`44→HosFontPx.display(38)`、`28→title1(30)`、`17→body1(16)`、`15→subtitle2(14)`、`13→body3(12)`、`11→caption(10)` | 平台替身（C 类，像素级差异） | 涉及 `ui/about/CrashReportScreen.ets`、`ui/book/cache/manage/CacheMaintenanceScreen.ets`、`ui/book/info/edit/BookInfoEditScreen.ets`、`ui/book/searchContent/SearchContentScreen.ets`、`ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets`、`ui/main/bookshelf/BookshelfScreen.ets`、`ui/main/explore/ExploreShowScreen.ets`。`HosFontPx` 现有档位 10/12/14/16/18/20/24/30/38，没有 11/13/15/17/28/44。**差异可见范围**：最大偏差 6vp（崩溃页 44→38 的标题字形），其余 ≤2vp；行高由系统按字号推导，可能连带 1–2vp 的行距变化 |
+| 圆角就近取档 4 处：`19→HosRadius.button(20)`、`21→button(20)`、`10→icon(8)` | 平台替身（C 类，像素级差异） | `ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets:491`（19）、`ui/book/info/edit/BookInfoEditScreen.ets:458/470`（21）、同预览屏 `:276`（10）。`HosRadius` 只映射系统 7 档（8/12/14/20/24…），无 10/19/21。**差异可见范围**：胶囊/按钮圆角 1–2vp 变化 |
+| 间距就近取档 8 处：`1→HosSpacing.xs(4)`×2、`2→xs(4)`×4、`6→xs(4)`×1、`10→sm(8)`×1；另 `Row({ space: 0 })` 改为省略 `space` 参数 | 平台替身（C 类，像素级差异） | 集中在 `ui/main/bookshelf/BookshelfScreen.ets`（标题栈 space 1/2、网格 space 6/10）与 `ui/book/cache/manage/BookCacheManageScreen.ets`（space 2）。`HosSpacing` 最小档 4vp，没有 0/1/2/6/10。**差异可见范围**：紧凑标题栈的行间距 +2~3vp、网格间距 −2vp；零间距那处**无视觉变化**（省略参数等价于 0）。**失效范围**：若后续把这几个位置改成绝对定位/固定行高，取整后的间距会与外层不一致 |
+| `ui/main/explore/ExploreShowScreen.ets` 6 色封面占位调色板进 §4 白名单（`HosTokens` 无对应语义），同屏 `#FFFFFF` 改 `HosColors.onEmphasize` | 平台替身（C 类，视觉差异为 0） | 白名单条目已写进 `scripts/ui-tokens-baseline.json`（pattern `main/explore/ExploreShowScreen.ets`，理由与 `reviewBy 2027-06-01` 同表）。调色板与书架、详情页共用同一组 6 色，属「封面缺省占位色卡」数据，终态是随色卡移到数据层后删除白名单 |
+
+### A 类新增文件（AI 配置 4 屏 + 封面相册屏，2026-12-02 第二批令牌化）
+
+背景：`#55` 合并带来的 5 个新增文件从未进过令牌基线（门禁 `基线判定` 里它们的名字先以 `+27 字号 / +6 圆角 / +13 间距 / +2 hex / +1 枚举` 出现），2026-12-02 逐处换成 `HosFontPx` / `HosRadius` / `HosSpacing` / `HosColors`。涉及：`ui/config/ai/{AiConfigScreen,AiPromptConfigScreen,AiProviderEditScreen,AiSummaryConfigScreen}.ets`、`ui/config/coverConfig/CoverAlbumManageScreen.ets`。复审 2027-06-01。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 字号就近取档：`13→HosFontPx.body3(12)`、`15→subtitle2(14)`、`11→caption(10)`；其余 `12/14/16/18` 本就是精确档 | 平台替身（C 类，像素级差异） | 分布：AI 4 屏 13 处（14 处里 13/15 各若干）+ 封面相册屏 14 处。`HosFontPx` 档位 10/12/14/16/18/20/24/30/38，无 11/13/15。**差异可见范围**：单项 ≤2vp（13→12、15→14、11→10 各差 1vp），行高由系统按字号推导，可能连带 1vp 行距变化。**可证范围**：`node scripts/check-ui-tokens.mjs` 里这 5 个文件字号字面量 `0`；`grep -c '\.fontSize([0-9]' <file>` = 0。**失效范围**：这些字号的原始设计值不再可从代码反推，只能看本条与上游 `ThemeManageScreen.kt`/`CoverAlbumManageScreen.kt` 的原始 dp |
+| 圆角就近取档 6 处：`10→HosRadius.icon(8)`、`13→grid(12)`、`16→smallButton(14)`；`14→smallButton(14)` 为精确档 | 平台替身（C 类，像素级差异） | 全部在 `ui/config/coverConfig/CoverAlbumManageScreen.ets`（缩略图/角标/卡片三类容器）。系统圆角档 8/12/14/20/24，没有 10/13/16。**差异可见范围**：圆角 −2 ~ +2vp，1:1 缩略图上肉眼可辨、列表卡片上基本不可辨。**可证范围**：该文件圆角字面量 `0`（门禁 `圆角字面量` 不再计入本文件）。**失效范围**：若设计后续给出 10/13/16 的专用档，需按档位回填，不能沿用本条 |
+| 间距就近取档：`space: 2→HosSpacing.xs(4)`（Δ+2）、`padding(10)→sm(8)`（Δ−2）；`padding 4/8/12/16`、`space: 12` 为精确档 | 平台替身（C 类，像素级差异） | `space 2` 在 `ui/config/ai/AiConfigScreen.ets`（模型列表项间距）与 `AiProviderEditScreen.ets`（请求头列表）；`padding 10` 在封面相册屏两处（缩略图标题条）。`HosSpacing` 档位 4/8/12/16/20/24，没有 2/10。**差异可见范围**：列表项间距 +2vp（列表总高按项数累加，20 项约 +40vp，可能引起首屏少显示 1 项）、标题条内边距 −2vp。**可证范围**：这两处 `space:`/`padding(` 数字字面量在门禁里计 0。**失效范围**：长列表（>50 项）的累计高度差会被虚拟滚动掩盖，但滑动位置指示会有偏差 |
+| `#B3000000→HosColors.maskThick`（系统 `#cc000000`）、`#66000000→maskLight`（等值）、`Color.White→HosColors.onEmphasize`（系统 `sys.color.font_on_primary`） | 平台替身（C 类，视觉差异：一处略重、两处为零） | 都在 `ui/config/coverConfig/CoverAlbumManageScreen.ets`：`#B3000000` 是封面缺省色块上的 70% 黑渐变底，系统只有 `mask_light #66000000 / mask_regular #99000000 / mask_thick #cc000000` 三档，**没有 70% 档**，取最近档后底更黑（70%→80%），白字对比度略升；`#66000000` 与 `mask_light` 完全等值（0 差异）；`Color.White` 在浅色主题下与 `font_on_primary` 同为白、深色主题下由系统给反色，属语义归位（0 视觉差异，但**不再恒白**）。**可证范围**：门禁 `Color 枚举 0 处`、`硬编码颜色` 里不再出现这两条；**失效范围**：若将来需要精确 70% 压暗（图片上白字可读性），必须在 `ui/theme/**` 增补一档令牌，不能靠本条替代 |
+## 批 3 书源五屏（C 类形态偏差，2026-12-02）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 书源调试 / RSS 源调试只能空态 | 平台替身（C 类） | 上游 `ui/book/source/debug/BookSourceDebugScreen.kt`、`ui/rss/source/debug/RssSourceDebugScreen.kt` 的调试事件由本地 WebSocket 服务端推送（`web/socket/BookSourceDebugWebSocket.kt`、`RssSourceDebugWebSocket.kt`）；本端 `find entry/src/main/ets -path '*socket*' -name '*.ets'` → 0，端上无服务端。**替身可证范围**：目标/过滤切换、清空、返回可用；**失效范围**：开始/停止调试、日志条目与详情均不可用（按钮置灰 + toast 说明） |
+| 导入远程书籍只有服务器管理 | 平台替身（C 类） | 上游 `model/remote/RemoteBookManager.kt` / `RemoteBookWebDav.kt` 未移植（`grep -rn RemoteBookManager entry/src/main/ets` → 0）；本端只有 `servers` 表读写（`RemoteBookRepository`）。**替身可证范围**：服务器增删改、当前服务器记忆（`ImportBookSettings.remoteServerId`）；**失效范围**：远程目录浏览、下载导入、远程书搜索/排序/多选 |
+| 导入书籍无目录层级 / 扫描文件夹 | 平台替身（C 类） | 上游 `ImportBookScreen.kt` 用 SAF 目录树（FolderPicked / NavigateToLevel / ScanFolder）；本端 `picker.DocumentViewPicker` 只接文件多选，`ImportPlatform` 只按给定 uri 列表规划。**替身可证范围**：文件多选 → 列表 → 批量导入（`ImportPlatform.prepare` → `LocalBook.importFilesBatch`）；**失效范围**：目录遍历、扫描文件夹、按漫画导入、压缩包逐条目挑选、文件名 JS 规则（无 JS 引擎） |
+| 规则订阅只有本地 CRUD | 平台替身（C 类） | `RuleSubscriptionRepository` 只有 all/insert/update/delete；上游「打开订阅」依赖书源在线导入、`RssSourceImportDialog`、`ImportReplaceRuleDialog`，均未移植（`RssSourceImporter.read` 抛「依赖尚未移植」）。**替身可证范围**：订阅增删改、类型切换、重新排序、搜索；**失效范围**：打开订阅内容、立即更新/同步、自动更新执行 |
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

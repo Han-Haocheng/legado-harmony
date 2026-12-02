@@ -6,6 +6,7 @@
  * 上游 msg 可能是整页 HTML/XML（state=10 时），hilog 单条过长会被截断，这里限制到 MAX_TEXT 字符。
  */
 import { Logger } from '../../utils/AppLog';
+import { Debug } from '../Debug';
 
 export class RssDebug {
   /** 单条日志上限：整页正文只留前 4000 字符（上游是事件流，不截断） */
@@ -25,6 +26,10 @@ export class RssDebug {
     const body: string = msg.length > RssDebug.MAX_TEXT
       ? msg.substring(0, RssDebug.MAX_TEXT) + '…(' + msg.length.toString() + ' chars)'
       : msg;
+    // 把同一条日志投给 Debug 的会话缓冲：RSS 调试页订阅的是 Debug 侧的 DebugEvent，
+    // 只写 hilog 的话调试页永远是空列表（上游 Debug.log 的 debugSource 投递面）。
+    // 这里传未截断的 msg（会话侧要完整正文），hilog 仍写截断后的 body。
+    Debug.log(sourceUrl, msg, print, isHtml, showTime, state);
     Logger.info(tag + ' ' + stateTag + (isHtml ? '' : '') + body);
   }
 

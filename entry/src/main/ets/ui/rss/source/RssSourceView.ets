@@ -10,6 +10,8 @@ import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { ReadTheme } from '../../../common/Constants';
+import { MainNavigator } from '../../main/MainNavigator';
+import { RssSourceDebugParam, ROUTE_RSS_SOURCE_DEBUG } from '../../main/MainNavKey';
 import { RssSource } from '../../../data/entities/RssSource';
 import { RssSourceDao } from '../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
@@ -222,6 +224,17 @@ export struct RssSourceView {
         .maxLines(1)
         .accessibilityText('订阅源管理')
       Row({ space: HosSpacing.xs }) {
+        Text('调试')
+          .fontSize(HosType.body2)
+          .fontColor(this.colors().accent)
+          // 就近取档：6 → HosSpacing.xs(4)（与相邻按钮的 6 只差 2vp，不新增字面量）
+          .padding(HosSpacing.xs)
+          .accessibilityText('打开 RSS 源调试')
+          .onClick(() => {
+            const param: RssSourceDebugParam = new RssSourceDebugParam();
+            param.sourceUrl = this.items.length > 0 ? this.items[0].sourceUrl : '';
+            MainNavigator.navigateToRoute(ROUTE_RSS_SOURCE_DEBUG, param);
+          })
         Text('收藏')
           .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
@@ -247,7 +260,7 @@ export struct RssSourceView {
             this.onEditSource('');
           })
       }
-      .width(150)
+      .width(196)
       .justifyContent(FlexAlign.End)
     }
     .width('100%')

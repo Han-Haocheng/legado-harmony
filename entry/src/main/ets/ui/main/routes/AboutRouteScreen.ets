@@ -3,6 +3,8 @@ import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { MainNavigator } from '../MainNavigator';
+import { CrashReportParam, ROUTE_CRASH_REPORT } from '../MainNavKey';
 
 /**
  * 关于页（body）。上游：MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt + AboutViewModel。
@@ -172,6 +174,13 @@ export struct AboutRouteScreen {
       this.linkRow('上游项目主页', PROJECT_HOME, () => {
         this.openHomepage();
       })
+      this.linkRow('崩溃报告',
+        '本端无崩溃捕获器，通常为空；上游由 CrashHandler 在崩溃时自动拉起',
+        () => {
+          const param: CrashReportParam = new CrashReportParam();
+          param.errorText = '';
+          MainNavigator.navigateToRoute(ROUTE_CRASH_REPORT, param);
+        })
       this.linkRow('开源许可 / 隐私政策 / 免责声明',
         '上游读 APK assets 里的 LICENSE.md、privacyPolicy.md、disclaimer.md；本端 HAP 未打包这些资源，故不展示正文',
         () => {

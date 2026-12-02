@@ -27,6 +27,8 @@ export struct BookSourceRouteScreen {
   /** 编辑页参数：空串 = 新建 */
   @Prop sourceUrl: string = '';
   onExit: () => void = () => {};
+  /** 打开书源调试页（上游 ui/book/source/debug/BookSourceDebugScreen.kt） */
+  onOpenDebug: (sourceUrl: string) => void = () => {};
 
   @State page: number = PAGE_MANAGE;
   @State editingUrl: string = '';
@@ -47,6 +49,9 @@ export struct BookSourceRouteScreen {
           onEdit: (sourceUrl: string): void => {
             this.editingUrl = sourceUrl;
             this.page = PAGE_EDIT;
+          },
+          onOpenDebug: (sourceUrl: string): void => {
+            this.onOpenDebug(sourceUrl);
           }
         })
       } else {

@@ -28,7 +28,7 @@ import { ExploreRepositoryImpl } from '../../../data/repository/ExploreRepositor
 import { ExploreBooksUseCase, ExploreResult } from '../../../domain/usecase/ExploreBooksUseCase';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 
 /** 无封面时的色块候选（与书架 / 搜书页同一套取色习惯） */
@@ -207,11 +207,11 @@ export struct ExploreShowScreen {
           .width(44)
           .height(60)
           .fontSize(HosType.subtitle1)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .textAlign(TextAlign.Center)
           .backgroundColor(this.coverColor((item as SearchBook).name))
           .borderRadius(HosRadius.button)
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text((item as SearchBook).name)
             .fontSize(HosType.body2)
             .fontColor(this.colors().text)
@@ -290,7 +290,7 @@ export struct ExploreShowScreen {
     Column() {
       Row() {
         Text('‹')
-          .fontSize(28)
+          .fontSize(HosFontPx.title1)
           .fontColor(this.colors().text)
           .width(44)
           .height(44)

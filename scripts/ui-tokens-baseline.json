@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-01T07:08:11.453Z",
+  "generatedAt": "2026-12-02T11:29:13.237Z",
   "scope": "entry/src/main/ets/ui/**/*.ets",
   "judgedMetrics": ["hex","fontSize","radius","colorEnum","spacing"],
   "note": "判据是「不许超过基线」，不是「必须为 0」。只允许下调：迁移后 node scripts/check-ui-tokens.mjs --write-baseline 收紧；新增文件基线为 0。基线变松必须显式 --allow-increase。",
-  "totals": {"hex":15,"fontSize":119,"radius":46,"colorEnum":0,"spacing":178},
+  "totals": {"hex":15,"fontSize":92,"radius":43,"colorEnum":0,"spacing":171},
   "files": {
     "ai/AiChatRouteScreen.ets": {"hex":0,"fontSize":0,"radius":2,"colorEnum":0,"spacing":0},
     "ai/AiReasoningModeButton.ets": {"hex":0,"fontSize":1,"radius":1,"colorEnum":0,"spacing":0},
@@ -35,14 +35,13 @@
     "book/source/edit/BookSourceEditView.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":6},
     "book/source/manage/BookSourceManageView.ets": {"hex":0,"fontSize":1,"radius":3,"colorEnum":0,"spacing":7},
     "book/toc/BookTocScreen.ets": {"hex":0,"fontSize":17,"radius":1,"colorEnum":0,"spacing":0},
-    "config/ConfigNavScreen.ets": {"hex":0,"fontSize":6,"radius":0,"colorEnum":0,"spacing":0},
-    "config/bubbleConfig/BubbleConfigScreen.ets": {"hex":0,"fontSize":4,"radius":0,"colorEnum":0,"spacing":0},
-    "config/components/SettingItems.ets": {"hex":0,"fontSize":16,"radius":1,"colorEnum":0,"spacing":0},
-    "config/search/SettingsSearchScreen.ets": {"hex":0,"fontSize":5,"radius":1,"colorEnum":0,"spacing":0},
+    "config/ConfigNavScreen.ets": {"hex":0,"fontSize":2,"radius":0,"colorEnum":0,"spacing":0},
+    "config/components/SettingItems.ets": {"hex":0,"fontSize":4,"radius":1,"colorEnum":0,"spacing":0},
+    "config/search/SettingsSearchScreen.ets": {"hex":0,"fontSize":2,"radius":1,"colorEnum":0,"spacing":0},
     "debug/CmpPilotScreen.ets": {"hex":0,"fontSize":2,"radius":0,"colorEnum":0,"spacing":1},
     "main/UnimplementedRouteScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":1},
     "main/bookshelf/BookItem.ets": {"hex":0,"fontSize":0,"radius":4,"colorEnum":0,"spacing":6},
-    "main/bookshelf/BookshelfScreen.ets": {"hex":0,"fontSize":4,"radius":3,"colorEnum":0,"spacing":19},
+    "main/bookshelf/BookshelfScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":12},
     "main/explore/ExploreRouteScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":1},
     "main/home/HomeRouteScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":5},
     "main/routes/FeatureUnavailableScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":2},
@@ -91,6 +90,11 @@
     {
       "pattern": "book/info/BookInfoScreen.ets",
       "reason": "书籍详情页从封面位图取主色生成调色板（封面亮/暗两套对比色 + 遮罩），颜色是运行时由图片决定的，无法写成静态令牌；只允许保留与封面取色直接相关的常量。",
+      "reviewBy": "2027-06-01"
+    },
+    {
+      "pattern": "main/explore/ExploreShowScreen.ets",
+      "reason": "探索页封面缺省占位调色板：6 个色值（#C0633F / #4A7C8C / #7A6BAE / #5C8C5C / #B2833F / #A3556E）与书架、详情页共用，用于「无封面时按书名散列取色并彼此区分」；系统没有「封面占位调色板」令牌语义（HosColors 只有单一语义色，不能表达 6 色轮转），且这些色压在不同明亮度的位图上必须保持可区分。调色板是数据而不是主题槽位，终态是随「封面占位色卡」移到数据层后删除本条。本条只豁免本文件的调色板常量，其它新增 hex 一律按违规处理。",
       "reviewBy": "2027-06-01"
     }
   ]

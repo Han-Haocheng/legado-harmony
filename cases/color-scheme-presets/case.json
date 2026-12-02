@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "color-scheme-presets",
+  "title": "M3 主题预设色板数据（12 套 × 47 角色 × 明暗 = 1128 值，数据面 1:1）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/theme/colorScheme"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 12 个 *ColorScheme.kt（pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）不入库；g1 用 scripts/gen-color-scheme.mjs 经 git show 现场重抽，缺上游时 SKIP。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/color-scheme-presets/run.mjs"
+    ],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update",
+    "stages": [
+      "g1",
+      "g2",
+      "g3"
+    ],
+    "passthrough": [
+      "--update"
+    ],
+    "evidence": "out/color-scheme-presets/evidence.json"
+  },
+  "expected": {
+    "scenarios": 3,
+    "items": 1128,
+    "note": "断言以 run.mjs 退出码与 evidence.pass 为准；g3 的 totalItems 必须为 1128（NO_ITEMS 不算通过）"
+  }
+}

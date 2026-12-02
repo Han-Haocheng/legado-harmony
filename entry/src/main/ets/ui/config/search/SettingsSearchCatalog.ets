@@ -12,6 +12,7 @@ import { MANGA_SETTING_SPECS } from '../mangaConfig/MangaConfigScreen';
 import { COVER_SETTING_SPECS } from '../coverConfig/CoverConfigScreen';
 import { BUBBLE_SETTING_SPECS } from '../bubbleConfig/BubbleConfigScreen';
 import { AI_SETTING_SPECS } from '../ai/AiConfigScreen';
+import { THEME_MANAGE_SETTING_SPECS } from '../themeManage/ThemeManageScreen';
 
 /**
  * 设置搜索索引的聚合点。
@@ -72,7 +73,11 @@ export class SettingsSearchCatalog {
         LAB_SETTING_SPECS),
     new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.AI, 'AI 设置', 'ui/config/ai/AiConfigScreen.kt', true),
-        AI_SETTING_SPECS)
+        AI_SETTING_SPECS),
+    new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.THEME_MANAGE, '主题管理',
+          'ui/config/themeManage/ThemeManageScreen.kt', true),
+        THEME_MANAGE_SETTING_SPECS)
     ];
   }
 
@@ -120,7 +125,8 @@ export class SettingsSearchCatalog {
     if (!page.implemented) {
       return page.title === '主题管理' ? SettingsSearchCatalog.THEME_KEYWORDS : '';
     }
-    return page.route === ConfigRoutes.THEME ? SettingsSearchCatalog.THEME_KEYWORDS : '';
+    return page.route === ConfigRoutes.THEME || page.route === ConfigRoutes.THEME_MANAGE
+      ? SettingsSearchCatalog.THEME_KEYWORDS : '';
   }
 
   /** 按 route 找页面信息（占位页要显示上游路径） */

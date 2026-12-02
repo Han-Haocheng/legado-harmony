@@ -110,6 +110,14 @@
 - `reachability-probe` 仍**没有**「编译阶段真的跑了」的自证标记，也没有内置阳性对照（0.2.1 实测：
   `grep -rlE 'arktsStageRan|positiveControl|failOpen' dist` → **0 文件**）：探针绿仍可能 fail-open 假绿，
   **阳性对照必须调用方自己加**（塞一个必错 `.ets` 确认 `arktsErrors>0`，再撤掉重跑）。见 `facts/apk2hap-021-upgrade.md`。
+- **`arktsErrors === 0` 只覆盖 import 可达面**（2026-12-02 实测）：未被任何文件 import 的 `.ets` 不参与编译，
+  里面的语法/类型错误一律隐形。当日 `help/config/ThemePackageManager.ets`（11 处类型错）与 `ThemeImportExport.ets`
+  （7 处缺参）在「初次被引用」之前一直是绿的，接线那一刻才 18 处全爆。
+  所以：**新增数据面文件必须被至少一个 import 引用，否则按死码登记**；接线卡的验收要含「该文件已进入可达图」，
+  并且**合并/接线后必须重跑一次全量构建**，不能用合并前的绿当作合并后的证据。
+- **本地 helper 与上游同名函数的默认参数要逐项对齐**（2026-12-02 教训）：照抄主逻辑常漏抄边界——
+  上游 `JsonObject.string(key, default = "")` 有默认值，本端写成必填三参，7 处按上游习惯只传两参就编译不过。
+  做法：把上游 `private fun` 与本地 helper 的签名列成两列表逐项 diff，参数个数、顺序、默认值都要对。
 - ArkTS 改写变换查 `facts/arkts-rewrite-playbook.md`（27 条 = 3 种变换，1 轮探针到 0）；其中「判别联合的负向窄化」
   一类**仍未解决**，不要假装有通法。
 

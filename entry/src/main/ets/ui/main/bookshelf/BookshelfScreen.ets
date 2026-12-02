@@ -15,7 +15,7 @@ import {
   shelfSortLabel
 } from './BookshelfViewModel';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosFontScale, HosType } from '../../theme/HosTokens';
+import { HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架页。上游：ui/main/bookshelf/BookshelfScreen.kt（1,889 行）
@@ -95,6 +95,10 @@ export struct BookshelfScreen {
   /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  /** 打开「导入书籍」（上游 ImportBookScreen：文件列表 + 多选导入） */
+  onOpenImportBooks: () => void = () => {};
+  /** 打开「导入远程书籍」（上游 RemoteBookScreen） */
+  onOpenImportRemoteBooks: () => void = () => {};
   @State state: BookshelfUiState = new BookshelfUiState();
   /** 内联筛选条（上游 isSearch；搜索图标长按展开） */
   @State searchOpen: boolean = false;
@@ -562,7 +566,7 @@ export struct BookshelfScreen {
   @Builder
   titleBar() {
     if (this.state.editMode) {
-      Row({ space: 2 }) {
+      Row({ space: HosSpacing.xs }) {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
           SymbolGlyph($r('sys.symbol.xmark'))
             .fontSize(ICON)
@@ -578,7 +582,7 @@ export struct BookshelfScreen {
           this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
         })
 
-        Column({ space: 1 }) {
+        Column({ space: HosSpacing.xs }) {
           Text('书架')
             .fontSize(HosFontScale.px(17))
             .fontWeight(FontWeight.Medium)
@@ -594,7 +598,7 @@ export struct BookshelfScreen {
       .alignItems(VerticalAlign.Center)
       .padding({ left: TITLE_PAD_LEFT, right: 8 })
     } else {
-      Column({ space: 1 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.currentGroupName())
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
@@ -616,7 +620,7 @@ export struct BookshelfScreen {
   /** 顶栏右侧动作区：常态 2 个（搜索 + ⋮），编辑态整组批量操作（上游 BookshelfScreen.kt:611-682、1372-1381） */
   @Builder
   actionBar() {
-    Row({ space: 0 }) {
+    Row() {
       if (this.state.editMode) {
         this.editAction($r('sys.symbol.checkmark_square'), '全选', EDIT_SELECT_ALL)
         this.editAction($r('sys.symbol.arrow_left_arrow_right'), '反选', EDIT_INVERT)
@@ -674,7 +678,13 @@ export struct BookshelfScreen {
           {
             value: '导入本地书籍',
             action: () => {
-              this.importLocal();
+              this.onOpenImportBooks();
+            }
+          },
+          {
+            value: '导入远程书籍（WebDAV）',
+            action: () => {
+              this.onOpenImportRemoteBooks();
             }
           },
           {
@@ -843,17 +853,17 @@ export struct BookshelfScreen {
   /** 编辑态浮动摘要卡（上游 BookshelfScreen.kt:1199-1306）：顶部居中，叠在内容区之上 */
   @Builder
   selectionSummary() {
-    Row({ space: 6 }) {
+    Row({ space: HosSpacing.xs }) {
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         SymbolGlyph($r('sys.symbol.xmark'))
-          .fontSize(16)
+          .fontSize(HosFontPx.body1)
           .fontColor([this.colors().subText])
       }
       .width(28)
       .height(28)
       .padding(0)
       .backgroundColor(Color.Transparent)
-      .borderRadius(14)
+      .borderRadius(HosRadius.smallButton)
       .accessibilityText('关闭选择模式')
       .onClick(() => {
         this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
@@ -874,13 +884,13 @@ export struct BookshelfScreen {
       // 分组胶囊里的 11fp 文字在 1.6× 下约 17.6fp，加内边距后 24 装不下 → 最小高度
       .constraintSize({ minHeight: 24 })
       .backgroundColor(this.colors().surfaceLow)
-      .borderRadius(12)
+      .borderRadius(HosRadius.grid)
       .accessibilityText('切换分组')
       .bindMenu(this.groupMenuItems())
     }
     .padding({ left: 6, right: 6, top: 4, bottom: 4 })
     .margin({ top: 6 })
-    .borderRadius(24)
+    .borderRadius(HosRadius.card)
     .backgroundColor(this.colors().surface)
     .border({ width: 1, color: this.colors().outline })
     .alignItems(VerticalAlign.Center)
@@ -995,7 +1005,7 @@ export struct BookshelfScreen {
 
   @Builder
   sortSheet() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       AppText({ text: '排序方式', style: AppTextStyle.TITLE_SMALL })
       ForEach(SHELF_SORT_OPTIONS, (code: number) => {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
@@ -1004,7 +1014,7 @@ export struct BookshelfScreen {
             Blank()
             if (this.state.sort === code) {
               SymbolGlyph($r('sys.symbol.checkmark'))
-                .fontSize(18)
+                .fontSize(HosFontPx.title4)
                 .fontColor([this.colors().accent])
             }
           }
@@ -1026,7 +1036,7 @@ export struct BookshelfScreen {
           Blank()
           if (this.state.sortAscending) {
             SymbolGlyph($r('sys.symbol.checkmark'))
-              .fontSize(18)
+              .fontSize(HosFontPx.title4)
               .fontColor([this.colors().accent])
           }
         }
@@ -1047,7 +1057,7 @@ export struct BookshelfScreen {
           Blank()
           if (!this.state.sortAscending) {
             SymbolGlyph($r('sys.symbol.checkmark'))
-              .fontSize(18)
+              .fontSize(HosFontPx.title4)
               .fontColor([this.colors().accent])
           }
         }
@@ -1069,14 +1079,14 @@ export struct BookshelfScreen {
 
   @Builder
   groupSheet() {
-    Column({ space: 12 }) {
+    Column({ space: HosSpacing.md }) {
       AppText({ text: '新建分组', style: AppTextStyle.TITLE_SMALL })
       TextInput({ placeholder: '分组名称', text: this.groupDraft })
         .constraintSize({ minHeight: 44 })
         .onChange((value: string) => {
           this.groupDraft = value;
         })
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .height(44)
@@ -1148,7 +1158,7 @@ export struct BookshelfScreen {
 
   @Builder
   moveSheet() {
-    Column({ space: 4 }) {
+    Column({ space: HosSpacing.xs }) {
       AppText({ text: '移动到分组', style: AppTextStyle.TITLE_SMALL })
       ForEach(this.state.groups, (group: BookshelfGroupUi) => {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
@@ -1183,13 +1193,13 @@ export struct BookshelfScreen {
    */
   @Builder
   rulesSheet() {
-    Column({ space: 10 }) {
+    Column({ space: HosSpacing.sm }) {
       AppText({ text: '标签分组规则', style: AppTextStyle.TITLE_SMALL })
       AppText({
         text: '用正则匹配书的标签（书源标签 kind、或自定义标签），命中就加进同名分组；只加不减，手工分组保留。',
         style: AppTextStyle.BODY_SMALL
       })
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ placeholder: '标签正则，如 科幻|玄幻', text: this.ruleDraftPattern })
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
@@ -1201,7 +1211,7 @@ export struct BookshelfScreen {
 
       // 分组名：可直接输入新名，也可从已有分组里选（上游 pin 2e2c63c 的 TagGroupRuleEditSheet:123-131 只有输入框，
       // 本端加这个下拉是为了少造空组：手打错字会被 applyTagGroupRules 的 getByName→新建 变成一个空组）
-      Row({ space: 8 }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ placeholder: '分组名（可直接输入新名）', text: this.ruleDraftGroupName })
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
@@ -1229,11 +1239,11 @@ export struct BookshelfScreen {
       if (this.rules.length === 0) {
         AppText({ text: '还没有规则。没有规则时「应用标签分组规则」不会改动任何分组。', style: AppTextStyle.BODY_SMALL })
       } else {
-        List({ space: 2 }) {
+        List({ space: HosSpacing.xs }) {
           ForEach(this.rules, (rule: TagGroupRule) => {
             ListItem() {
-              Row({ space: 8 }) {
-                Column({ space: 2 }) {
+              Row({ space: HosSpacing.sm }) {
+                Column({ space: HosSpacing.xs }) {
                   AppText({ text: rule.pattern, style: AppTextStyle.BODY_MEDIUM })
                   AppText({ text: '→ ' + rule.groupName, style: AppTextStyle.LABEL_MEDIUM })
                 }
@@ -1258,7 +1268,7 @@ export struct BookshelfScreen {
         .height(Math.min(56 * this.rules.length, 220))
       }
 
-      Row({ space: 12 }) {
+      Row({ space: HosSpacing.md }) {
         Button('应用标签分组规则')
           .layoutWeight(1)
           .height(44)

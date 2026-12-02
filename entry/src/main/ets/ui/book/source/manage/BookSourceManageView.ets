@@ -68,6 +68,8 @@ export struct BookSourceManageView {
   onBack: () => void = () => {};
   /** 打开编辑页；空串 = 新建（上游 FAB） */
   onEdit: (sourceUrl: string) => void = () => {};
+  /** 打开书源调试页（上游行菜单「调试」） */
+  onOpenDebug: (sourceUrl: string) => void = () => {};
 
   @State items: BookSource[] = [];
   @State rows: BookSourceRow[] = [];
@@ -416,8 +418,10 @@ export struct BookSourceManageView {
       }
       MenuItem({ content: '搜索（暂不支持：需在线检索）' })
         .enabled(false)
-      MenuItem({ content: '调试（暂不支持：需在线抓取）' })
-        .enabled(false)
+      MenuItem({ content: '调试' })
+        .onClick(() => {
+          this.onOpenDebug(source.bookSourceUrl);
+        })
       MenuItem({ content: '加入分组' })
         .onClick(() => {
           this.singleSelect(source);

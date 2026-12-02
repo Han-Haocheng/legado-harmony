@@ -3,6 +3,7 @@ import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { AiConfigData, AiConfigSnapshot, AiModelRow, AiProviderRow } from './AiConfigData';
 import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
+import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * AI 设置（一级页）。上游：ui/config/ai/AiConfigScreen.kt（214 行）+ AiConfigViewModel.kt。
@@ -80,16 +81,16 @@ export struct AiConfigScreen {
   modelSheet() {
     Column() {
       Text('选择模型')
-        .fontSize(18)
+        .fontSize(HosFontPx.title4)
         .fontWeight(FontWeight.Medium)
         .width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
 
-      List({ space: 2 }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.snapshot.providers, (provider: AiProviderRow) => {
           ListItem() {
             Text(provider.providerName)
-              .fontSize(13)
+              .fontSize(HosFontPx.body3)
               .width('100%')
               .padding({ left: 16, right: 16, top: 8, bottom: 4 })
           }
@@ -97,14 +98,14 @@ export struct AiConfigScreen {
             ListItem() {
               Row() {
                 Column() {
-                  Text(model.modelName).fontSize(16).maxLines(1)
-                  Text(model.modelId).fontSize(12).maxLines(1)
+                  Text(model.modelName).fontSize(HosFontPx.body1).maxLines(1)
+                  Text(model.modelId).fontSize(HosFontPx.body3).maxLines(1)
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
 
                 if (model.isCurrent) {
-                  Text('当前').fontSize(12)
+                  Text('当前').fontSize(HosFontPx.body3)
                 }
               }
               .width('100%')

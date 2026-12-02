@@ -24,6 +24,7 @@ export struct BookTocRouteScreen {
   @Prop bookUrl: string = '';
   onBack: () => void = () => {};
   onOpenChapter: (chapterIndex: number) => void = () => {};
+  onOpenTocRulePreview: () => void = () => {};
 
   build() {
     BookTocScreen({
@@ -33,6 +34,9 @@ export struct BookTocRouteScreen {
       },
       onOpenChapter: (chapterIndex: number) => {
         this.onOpenChapter(chapterIndex);
+      },
+      onOpenTocRulePreview: () => {
+        this.onOpenTocRulePreview();
       }
     })
   }

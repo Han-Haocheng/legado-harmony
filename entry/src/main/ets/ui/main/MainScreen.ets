@@ -32,6 +32,7 @@ import {
   ROUTE_SHELF_SEARCH,
   ROUTE_TXT_TOC_RULE
 } from './MainNavKey';
+import { ImportBookParam, RemoteBookParam, ROUTE_IMPORT_LOCAL, ROUTE_IMPORT_REMOTE } from './MainNavKey';
 import { MainViewModel } from './MainViewModel';
 import { AppModule } from '../../di/AppModule';
 import { BookshelfScreen } from './bookshelf/BookshelfScreen';
@@ -284,6 +285,12 @@ export struct MainScreen {
         },
         onOpenReplaceRules: () => {
           MainNavigator.navigateToRoute(ROUTE_REPLACE_RULES, new Object());
+        },
+        onOpenImportBooks: () => {
+          MainNavigator.navigateToRoute(ROUTE_IMPORT_LOCAL, new ImportBookParam());
+        },
+        onOpenImportRemoteBooks: () => {
+          MainNavigator.navigateToRoute(ROUTE_IMPORT_REMOTE, new RemoteBookParam());
         },
         onOpenTxtTocRule: () => {
           MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new Object());

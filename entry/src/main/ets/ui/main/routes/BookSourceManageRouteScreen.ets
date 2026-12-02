@@ -9,6 +9,8 @@ import { BookSourceRouteScreen } from '../../book/source/BookSourceRouteScreen';
 @Component
 export struct BookSourceManageRouteScreen {
   onBack: () => void = () => {};
+  /** 行菜单「调试」→ 上游 ui/book/source/debug/BookSourceDebugScreen.kt */
+  onOpenDebug: (sourceUrl: string) => void = () => {};
 
   build() {
     BookSourceRouteScreen({
@@ -16,6 +18,9 @@ export struct BookSourceManageRouteScreen {
       sourceUrl: '',
       onExit: () => {
         this.onBack();
+      },
+      onOpenDebug: (sourceUrl: string) => {
+        this.onOpenDebug(sourceUrl);
       }
     })
   }

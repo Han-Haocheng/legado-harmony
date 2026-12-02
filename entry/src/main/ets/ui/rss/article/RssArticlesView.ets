@@ -103,7 +103,7 @@ export struct RssArticlesView {
       + '|' + article.read.toString() + '|' + this.layout.toString();
   }
 
-  private titleColor(article: RssArticle): string {
+  private titleColor(article: RssArticle): ResourceColor {
     return article.read ? this.colors().subText : this.colors().text;
   }
 

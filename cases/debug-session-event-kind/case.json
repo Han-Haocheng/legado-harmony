@@ -1,0 +1,8 @@
+{
+  "id": "debug-session-event-kind",
+  "mode": "runner",
+  "description": "Debug 的纯函数面：EventKind 的 isSourcePayload/isTerminal（7 值 x 2 判定）与 log 的 state->kind 六档映射；期望表转写自上游 model/Debug.kt。",
+  "runner": "run.mjs",
+  "golden": "golden.json",
+  "items": "golden.json:items.length = 20"
+}
