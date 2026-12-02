@@ -542,6 +542,37 @@ DB 路径：`/data/app/el2/100/database/io.legato.kazusa/entry/rdb/legado.db`（
 - 进程：存活 20020063 28074 02:18:41
 - hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
 
+
+## dictRules sortNumber 保真复验 + 听书路由（2026-12-03 02:28–02:40，树 sha a89c80d）
+
+### A sortNumber
+
+前置：原有 1 行 `测试词典2|1`；用「新建」补到 2 行 → 新行 `测试词典B` 的 sortNumber = **0**（A4 事实）。
+
+| 步骤 | SQL 结果 |
+|---|---|
+| 1/2 改第 1 行 showRule `.dictB → .dictBX` | `测试词典B\|.dictBX\|0` / `测试词典2\|.dict2\|1` → **sortNumber 未变、行序未变** ✅ |
+| 3 改名 `测试词典B → 测试词典B2` | `old=0` `new=1`；`测试词典B2\|.dictB\|0` / `测试词典2\|.dict2\|1` → 主键更新、sortNumber 与行序不变 ✅ |
+| 4 新建行 sortNumber | = **0**（上游实体默认，不是列表长度）✅ |
+
+**新缺陷（这轮新发现）**：步骤 3 改名时，`showRule` 从 `.dictBX` **回写成旧值 `.dictB`**。
+表现是「保存后列表刷新了 name，但编辑面板用的是列表缓存里的旧 showRule，未改动字段被旧值覆盖」——
+与上一轮 sortNumber 0→1 同类（写回非当前 DB 值），只是这次被覆盖的是 showRule。需实现方查编辑面板的数据来源。
+
+### B 听书播放页
+
+- DB：`select name,type,(type&32) from books` → `book|264|0`；264 = local(256) + text(8)，**audio 位（32）为 0 → 没有 audio 书**
+- 分派事实（源码）：`MainScreen.ets:255` `if ((bookType & BookType.audio) !== 0)` → `:257` 构造 `AudioPlayParam` → `openAudioPlay`（`:229`）→ `navigateToRoute(ROUTE_READ_ALOUD)`；
+  `MainNavGraph.ets:381` 有 `routeName === ROUTE_READ_ALOUD` 分支、`:838` 解码参数。**注意路由名是 `ROUTE_READ_ALOUD`，不是派单写的 `ROUTE_AUDIO_PLAY`**
+- 未造 audio 书（本地只有 epub、书源 0 条），按要求不改代码/不注入数据
+- 朗读链未坏：设置 → 朗读（hub 标题「朗读设置」，副标题「朗读设置（上游 7 项）」）→ 角色声音池 → **音色池**页正常（含「朗读行为」组与「朗读引擎选择不可用：端上没有引擎注册表…」说明）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29）
+- 进程：存活 20020063 11358 02:32:15
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
 ## 复算命令
 
 ```bash
