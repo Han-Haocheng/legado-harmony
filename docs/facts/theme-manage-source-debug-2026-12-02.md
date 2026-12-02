@@ -398,6 +398,58 @@ private_unlock_scope、private_background_grace_seconds。
 - 进程：存活 20020063 11322 01:01:04
 - ArkTS 运行时异常：hilog -x 过滤 TypeError|Unhandled|Error: 且限 io.legato → 0 行
 
+
+## 隐私页接线复验（2026-12-03 01:22–01:36，树 sha d877fcc）
+
+判据：**占位页消失、真实页可点、六键落盘** —— 全部成立。
+
+### 1 占位特征消失
+
+- 上一轮失败特征 "该页尚未移植" 在 dump 里命中数 **0**（node pick.mjs find 尚未移植 | grep -c → 0）
+- 取而代之的真实控件（dump 原文，各 1 行）：
+  - "启用隐私保护, 关掉即整体休眠：不验证、不脱敏、不放守卫；密码与标记全部保留"（Toggle）
+  - "切到私密分组时验证, 进入私密分组前需要验证"（Toggle）
+  - "打开私密书籍时验证, 打开被标记为私密的书前需要验证"（Toggle）
+  - "启动应用后主动验证, 否则等到首次访问私密内容时才验证"（Toggle）
+  - "验证通过后保持多久, 每次都需要 / 本次会话 / 直到退到后台, 本次会话, ⌄"（四选项下拉，含 3 个 Option 节点）
+  - "后台宽限秒数, 离开前台后多久才要求重新验证；0 = 立即, 0, ⌄"（选「直到退到后台」后才出现，符合上游语义）
+  - "立即锁定, 清掉本次已解锁的书与分组授权，下次进入私密内容重新验证, ›"
+  - 凭据与能力：“设置本地密码与生物识别：不可用 —— 本端 PrivateAccessRepository 没有密码采集/校验接口，也未接入生物识别（userIAM）；因此这两项不摆无效开关。”
+  - “已解锁状态：未解锁；点下方「立即锁定」可清掉当前解锁状态，下次进入私密内容重新验证。”
+
+### 2 六键读数（改前全为「不存在」，`grep -cE 'key="private_' 基线=0`）
+
+| 键 | 改前 | 改后 | 操作 |
+|---|---|---|---|
+| private_enabled | 不存在 | b:1 | 总开关点开 |
+| private_verify_on_enter_group | 不存在（默认 true） | b:0 | 关掉 |
+| private_verify_on_open_book | 不存在（默认 true） | b:0 | 关掉 |
+| private_verify_on_app_start | 不存在（默认 false） | b:1 | 点开 |
+| private_unlock_scope | 不存在 | s:UntilBackground | 选「直到退到后台」 |
+| private_background_grace_seconds | 不存在（默认 0） | n:30 | 行内输入 30 + 「确定」 |
+
+### 3 立即锁定
+
+- 点击后屏幕出现 toast「已锁定」（screenshot `.tmp-work/device-check/lock.jpeg`，01:34:13）
+- 页面「已解锁状态」文案前后都是「未解锁」（本轮本就没有解锁态），因此**可断言读数只有 toast**；
+  解锁态被清空的更强证据需要先解锁一次私密内容，本轮无解锁路径，不编造。
+
+### 4 本地密码 / 生物识别
+
+- 页面上**没有**开关或输入框节点（dump 里该区块只有一段说明文字，无 Toggle / TextInput / Button），即「不可点」而不是「灰掉可点」
+- 原因原文即上一节最后一条引文（PrivateAccessRepository 无密码采集/校验接口、未接入 userIAM）
+
+### 读数
+
+- 新 faultlog：**无**（最新仍 ...20261202212916747.log，21:29，早于 01:22 装机）
+- 进程：存活 20020063 32310 01:22:16
+- hilog 过滤 TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
+### 操作坑（供后续点检复用）
+
+后台宽限秒数是行内 Input + 「取消/确定」按钮，点输入框后输入法弹出会把按钮顶到别的位置，
+必须「输入 → keyEvent Back 收键盘 → 重新 dump 取「确定」坐标再点」，否则会静默丢弃输入（本轮前 4 次都这样丢的）。
+
 ## 复算命令
 
 ```bash
