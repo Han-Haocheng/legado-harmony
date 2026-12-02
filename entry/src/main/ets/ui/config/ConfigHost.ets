@@ -21,6 +21,9 @@ import { AiProviderEditScreen } from './ai/AiProviderEditScreen';
 import { AiModelEditScreen } from './ai/AiModelEditScreen';
 import { AiPromptConfigScreen } from './ai/AiPromptConfigScreen';
 import { AiSummaryConfigScreen } from './ai/AiSummaryConfigScreen';
+import { CoverAlbumManageScreen } from './coverConfig/CoverAlbumManageScreen';
+import { CustomThemeScreen } from './customTheme/CustomThemeScreen';
+import { ThemeManageScreen } from './themeManage/ThemeManageScreen';
 
 /**
  * 设置体系宿主：整屏设置页的路由容器。
@@ -155,6 +158,12 @@ export struct ConfigHost {
         AiPromptConfigScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.AI_SUMMARY) {
         AiSummaryConfigScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.COVER_ALBUM) {
+        CoverAlbumManageScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.CUSTOM_THEME) {
+        CustomThemeScreen({ onBack: () => { this.back(); } })
+      } else if (this.route === ConfigRoutes.THEME_MANAGE) {
+        ThemeManageScreen({ onBack: () => { this.back(); } })
       } else if (this.route === ConfigRoutes.HOME) {
         ConfigNavScreen({ onClose: () => { this.onClose(); } })
       } else {
