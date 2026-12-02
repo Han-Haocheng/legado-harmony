@@ -483,6 +483,45 @@ private_unlock_scope、private_background_grace_seconds。
 - 进程：存活 20020063 4235 01:56:00
 - hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
 
+
+## 三屏规则页点检（高亮标签 / 词典 / 替换编辑，2026-12-03 02:00–02:20，树 sha 1158ed4）
+
+DB 路径：`/data/app/el2/100/database/io.legato.kazusa/entry/rdb/legado.db`（+`-wal`/`-shm` 三件套），本地 sqlite3 查。
+
+### A 高亮标签规则（highlight_tag_rules，列：id,title,pattern,enabled,order —— 无 color 列）
+
+| 项 | 前 | 后 |
+|---|---|---|
+| 编辑（正则） | `测试.*` | `测试.*改`（同次 [order] 0→1） |
+| 启用位（行内 Toggle） | `enabled=1` | `enabled=0` |
+| 删除 | 1 行 | 0 行（UI「共 1 条」→「共 0 条」） |
+
+- 排序（order 列）**无 UI 可验**：页面自述「导入/导出与拖拽排序本端不可用（见文件头 7、8）」
+- 该表**没有颜色列**，上一轮派单要的 name+color+regex 里 color 无处落盘
+
+### B 词典规则（dictRules，列：name,urlRule,showRule,enabled,sortNumber）
+
+- 入口：我的 → 字典规则；dump 标题「词典规则」，`该页尚未移植` 命中 **0**
+- 初始列表 **0 行**（DB 也是 0），页面写「在线导入不可用（assets/dictRules.json 未随包）；可用右上「新建」手动加一条」
+  → 派单说的「上游 DictRule 默认数据在 DB 里」**不成立**：默认 json 没随包
+- 新增：0 → 1 行，`测试词典|https://example.com/d?w=%s|.dict|1|0`
+- **编辑不可执行**：行内只有 Toggle + 「删除」，源码 `ui/dict/rule/DictRuleScreen.ets` 虽有 bindSheet 编辑面板，但没有任何触发点（行 Row 无 onClick 打开 showEditor）
+- 删除：1 → 0 行，页面回到「还没有词典规则」
+
+### C 替换规则编辑（replace_rules）
+
+- 入口：我的 → 替换净化；dump 标题「替换净化」，`该页尚未移植` 命中 **0**；初始 0 行（页面「还没有替换规则，点右上角新增」）
+- 先新增一条（正常 UI 操作，非注入）：`id=1,name=测试替换,pattern=测试内容,replacement=替换后,is_enabled=1,is_regex=1`
+- 再编辑 2 项：`name 测试替换 → 测试替换2`、`pattern 测试内容 → 测试内容2`（DB 前后值已核对）
+- 保存后**回到列表**，列表显示 `测试替换2` / `测试内容2` ✅
+- 作用域开关：源码有 `scopeTitle/scopeContent` 状态，但编辑页 dump 里没有「作用于标题/正文」控件，未抽样（按派单只抽样 2 项）
+
+### 读数
+
+- 新 faultlog：**无**（最新 ...20261202212916747.log，21:29，早于 01:57 装机）
+- 进程：存活 20020063 6082 01:57:48
+- hilog TypeError|Unhandled|Error: 且限 io.legato：**0 行**
+
 ## 复算命令
 
 ```bash
