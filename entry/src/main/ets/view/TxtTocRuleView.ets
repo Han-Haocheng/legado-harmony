@@ -1,11 +1,11 @@
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { AppTheme, ThemeColors } from './Theme';
-import { ThemeTokens } from '../ui/theme/ThemeTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /** 顶栏高度，与替换净化页保持一致 */
 const TOP_BAR_HEIGHT: number = 52;
 /** 删除按钮危险色，与替换净化规则页保持一致 */
-const WARN_COLOR: string = ThemeTokens.tokens().colors.warning;
+const WARN_COLOR: ResourceColor = HosColors.warning;
 
 /**
  * TXT 分章规则管理页：顶栏 + 解析说明 + 规则列表 + 空状态。

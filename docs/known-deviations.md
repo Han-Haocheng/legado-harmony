@@ -227,6 +227,21 @@
 
 ---
 
+## UI 配色改走系统语义色（C 类：视觉差异，2026-12-02）
+
+背景：`view/**` 的 7 处颜色字面量按 `docs/ui-token-contract.md` 改走 `HosTokens`，其中 4 类值系统色板没有同值槽位。按 2026-12-02 裁定（界面对应区域一致、不要求像素级）接受差异，逐条登记。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| warn 红：`#D33A3A` → `HosColors.warning`（系统 `#fffa2a2d`） | 平台替身（C 类，视觉差异） | 4 处：`entry/src/main/ets/view/ReplaceRuleView.ets:146`、同一文件 `:319`、`view/TxtTocRuleView.ets:76`、`view/MarkingSheet.ets:109`、`view/BookmarkSheet.ets:90`（对话框按钮 `fontColor` 与行内危险文字）。**差异可见范围**：红稍偏亮饱和；深色下由系统暗分区自动变浅红（旧常量不自适应）。**可证范围**：仅颜色来源变化，无语义/布局变化 |
+| 禁用底：`#D8D5D0` → `HosColors.componentNormal`（`#19182431` / 暗 `#19ffffff`） | 平台替身（C 类，视觉差异） | `entry/src/main/ets/view/ReplaceRuleView.ets:375` 保存键 disabled 态。**差异可见范围**：由不透明浅米灰变成 10% 半透明中性填充（会透出页面底），但禁用态仍与可用态（强调色实底）明显区分。系统没有 disabled 语义色，`componentNormal` 是本仓既有「未激活填充」令牌。若要实心禁用底，按契约 §2 新增槽位后替换 |
+| 分隔线：`#26FFFFFF` / `#1A000000` → `HosColors.separator`（`#33182431` / 暗 `#33ffffff`） | 平台替身（C 类，视觉差异） | `entry/src/main/ets/view/ShelfSearchView.ets` 的 `dividerColor()`（原按 `ReadTheme.DARK` 二选一）。**差异可见范围**：分隔线从纯黑/纯白半透明改为带主色调的半透明灰；且不再有 `ReadTheme.DARK` 分支，暗色跟随系统深色而非阅读主题值（与 `HosTokens` 其余系统色一致）。**失效范围**：护眼主题下分隔线不再是墨色，走系统浅色值 |
+| 中性反白：`#FFFFFF` → `HosColors.neutralOnColor`（值不变） | 不是偏差（语义归位，登记以便追溯） | `view/ShelfSearchView.ets` 封面色块首字、`view/ReaderView.ets` toast 白字：值与原字面量相同，仅从 `onEmphasize`（强调底字）换到中性反白槽位 |
+
+## 崩溃报告入口（C 类形态偏差，2026-12-02）
+
+上游 `ui/about/CrashReportScreen.kt` 由 `help/CrashHandler.kt:118` 在未捕获异常时自动拉起 CrashReportActivity；本端没有崩溃捕获器（`grep -rn CrashHandler entry/src/main/ets` → 0 命中），运行时不会产生崩溃日志，也就没有自动拉起点。**改为「关于」页的手动入口**（`ui/main/routes/AboutRouteScreen.ets` 的「崩溃报告」行 → `ROUTE_CRASH_REPORT`，errorText 传空串）。**可证范围**：页面本体（展示 / 复制 / 关闭）与上游一致；**失效范围**：不会自动出现崩溃现场，页面通常显示空态「没有崩溃信息」，重启应用按钮因鸿蒙无自重启 API 只 toast 说明。
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

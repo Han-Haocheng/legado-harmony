@@ -6,7 +6,7 @@ import { AppModule } from '../di/AppModule';
 import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
-import { ThemeTokens } from '../ui/theme/ThemeTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /** 无封面时的色块候选，与书架、详情页保持一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -186,9 +186,9 @@ export struct ShelfSearchView {
     return '第 ' + current.toString() + '/' + book.totalChapterNum.toString() + ' 章';
   }
 
-  /** 分隔线：深色主题用白色半透明，浅色用黑色半透明 */
-  private dividerColor(): string {
-    return ThemeTokens.tokensOf(this.theme).colors.coverOverlay;
+  /** 分隔线：系统分隔线令牌（深浅两档由系统分区覆盖，见 docs/known-deviations.md「UI 配色改走系统语义色」） */
+  private dividerColor(): ResourceColor {
+    return HosColors.separator;
   }
 
   /** 进页面自动聚焦到搜索框 */
@@ -271,7 +271,7 @@ export struct ShelfSearchView {
         Text(this.initialOf(book))
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeTokens.tokensOf(this.theme).colors.fontOnPrimary)
+          .fontColor(HosColors.neutralOnColor)
         if (book.coverPath.length > 0) {
           Image(this.coverUri(book))
             .width('100%')

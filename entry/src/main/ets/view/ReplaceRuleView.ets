@@ -1,14 +1,14 @@
 import { ReadTheme } from '../common/Constants';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppTheme, ThemeColors } from './Theme';
-import { ThemeTokens } from '../ui/theme/ThemeTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /** 输入框统一高度 */
 const INPUT_HEIGHT: number = 40;
-/** 保存按钮禁用态底色 */
-const DISABLED_COLOR: string = ThemeTokens.tokens().colors.fontDisabled;
-/** 校验提示与危险操作色 */
-const WARN_COLOR: string = ThemeTokens.tokens().colors.warning;
+/** 保存按钮禁用态底色（系统中性组件填充，见 docs/known-deviations.md「UI 配色改走系统语义色」） */
+const DISABLED_COLOR: ResourceColor = HosColors.componentNormal;
+/** 校验提示与危险操作色（系统红，值与旧字面量不同，已登记视觉差异） */
+const WARN_COLOR: ResourceColor = HosColors.warning;
 
 /**
  * 替换净化规则管理页：顶栏 + 规则列表 + 半模态编辑表单。
@@ -371,7 +371,7 @@ export struct ReplaceRuleView {
           .width('100%')
           .height(44)
           .fontSize(15)
-          .fontColor(ThemeTokens.tokens().colors.fontOnPrimary)
+          .fontColor(HosColors.onEmphasize)
           .backgroundColor(this.canSave() ? this.colors.accent : DISABLED_COLOR)
           .enabled(this.canSave())
           .accessibilityText(this.editingRule === null ? '保存新规则' : '保存修改')

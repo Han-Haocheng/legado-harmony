@@ -71,6 +71,15 @@
 
 两条都写在 `HosTokens` 类内并在文件头「已知例外」注明「此值在深浅色下相同」，符合 §1 裁定三「取值必须系统资源、系统无对应值的登记例外」。替换覆盖 `'#00000000'` 10 处（`ui/`）与状态绿 2 处，见 §10。
 
+### 2.2 阅读器角色色与中性反白（2026-12-02 新增）
+
+| 令牌 | 取值 | 依据 | 深色 / 护眼行为 |
+|---|---|---|---|
+| `HosRead`（5 角色 × 3 档：`background` / `surface` / `text` / `subText` / `accent`） | 亮 `#F5F5F3 / #FFFFFF / #1B1B1B / #8A8A8A / #C0633F`；暗 `#121212 / #1D1D1D / #E4E4E4 / #8C8C8C / #E0916A`；护眼 `#CCE8CF / #DBEFDE / #2B3A2B / #5F6E5F / #4C7A4C` | **系统色板没有「护眼」档**，`app.color.*` 只有 `page_background=#FFFFFF` 与 `accent=#007DFF` 两值，`sys.color.*` 是系统明暗两分区，都表达不出阅读器的三套观感。上一版把这 15 个值留在 `view/Theme.ets` 里，等于第二套令牌（违反裁定三），故上移到 `HosTokens` 当令牌，`view/Theme.ets` 只做「角色名 → 令牌」映射 | 三档各自取值；档位由 `AppStorage['readTheme']` 决定（组件用 `@StorageProp('readTheme')` 订阅，与 `HosFontScale` 同一做法） |
+| `HosColors.neutralOnColor` | `#FFFFFF`（声明为 `string`，string 与 `ResourceColor` 两种消费点都能直接用，不必 `as` 归一） | `onEmphasize` 的语义是「**强调色底上**的字」；封面色块首字、toast 白字压在**非主题色**深底上，语义不同但值同为白，系统只有一个 `font_on_primary` 白字槽位，故由令牌层显式导出中性反白，避免把这两种语义混用 | 深浅色同值 |
+
+**复审日期：2027-06-01**（届时若系统提供护眼 / 中性反白语义槽位，改成 `$r()` 绑定并从本表删除）。两处新增的采用面：`view/Theme.ets`（`HosRead` 五角色）与 `view/ShelfSearchView.ets`、`view/ReaderView.ets`（`neutralOnColor` 各 1 处）。
+
 ## 3 迁移优先级（按残留数）
 
 快照（2026-12-01T13:11）：**67 个文件仍有残留、合计 464 处**（hex 64 / 字号 168 / 圆角 47 / 间距 185）；其余 110 个判定文件已经为 0；另 29 个文件按 §4 豁免。下表 Top15 仍是 12:26 快照，数字以重跑为准。
@@ -201,5 +210,6 @@ node scripts/check-ui-tokens.mjs --top 5; echo $?
 
 | 日期 | 变更 |
 |---|---|
+| 2026-12-02 | 补 `HosRead`（5 角色 × 3 档）与 `HosColors.neutralOnColor`（§2.2，复审 2027-06-01）；`view/Theme.ets` 改为纯 `HosRead` 映射（删除自带三套色板），14 个 `AppTheme.colorsOf` 消费面继续可用；`view/**` 硬编码色 **56 → 29**（剩 21 阅读背景色板（用户可选数据，待落库映射）+ 6 封面占位调色板 + 2 品牌淡色）；warn 红 / 禁用底 / 分隔线改系统语义色并登记视觉差异（`known-deviations.md`「UI 配色改走系统语义色」） |
 | 2026-12-01 | 建立契约、扫描器与基线（84 色值 / 168 字号 / 47 圆角 / 185 间距，豁免 28 文件）；裁定三套令牌归属 |
 | 2026-12-01T13:11 | 补 `success` / `transparent` 两个令牌（§2.1）；替换 `'#00000000'` 10 处（SplicedColumnGroup:48 / SettingItems:118 / SearchBars:78,141 / SearchableSetting:116 / ListScaffold:98 / AppCheckbox:40 / ReadAloudRouteScreen:380,716,854）与状态绿 2 处（ExploreRouteScreen:164 `#5C8A5C` → success、BookSourceManageView:911 `#4C9A4C` → success）；基线 84 → **64**（替换 −12，`WidgetTheme` EYE 8 色登记豁免 −8），文件 71 → 67，豁免 28 → 29。另：`TinySettingItems.ets:418` 的 `@Prop colorValue: string = '#00000000'` 是 `string` 形态无法改 `ResourceColor`，`view/` 两处（SourceSearchView:1239、BookSourceEditView:470）在门禁覆盖面外，均未动 |

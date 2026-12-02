@@ -1,7 +1,7 @@
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
-import { ThemeTokens } from '../ui/theme/ThemeTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /**
  * 阅读设置面板：按上游阅读菜单的分组，只接阅读器真正会消费的字段。
@@ -730,7 +730,7 @@ export struct SettingsSheet {
       ForEach(this.chipLabels(kind), (label: string, index: number) => {
         Text(label)
           .fontSize(13)
-          .fontColor(this.chipSelectedIndex(kind) === index ? ThemeTokens.tokensOf(this.config.theme).colors.fontOnPrimary : this.colors().text)
+          .fontColor(this.chipSelectedIndex(kind) === index ? HosColors.onEmphasize : this.colors().text)
           .backgroundColor(this.chipSelectedIndex(kind) === index ? this.colors().accent : this.colors().background)
           .borderRadius(14)
           .padding({ left: 12, right: 12, top: 6, bottom: 6 })

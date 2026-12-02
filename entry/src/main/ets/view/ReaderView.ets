@@ -5,7 +5,7 @@ import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
-import { ThemeTokens } from '../ui/theme/ThemeTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 import { SettingsSheet } from './SettingsSheet';
 import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
@@ -373,8 +373,8 @@ export struct ReaderView {
     return resolveReaderTipColor(configured, this.textColorArgb());
   }
 
-  /** 分隔线颜色：-1 = 未设置，退回副文字色。 */
-  private tipDividerHex(): string {
+  /** 分隔线颜色：-1 = 未设置，退回副文字色。返回 ResourceColor（Divider.color 的入参宽度），色串仍走 argbToHex。 */
+  private tipDividerHex(): ResourceColor {
     if (this.config.tipDividerColor === -1) {
       return this.colors().subText;
     }
@@ -2086,8 +2086,8 @@ export struct ReaderView {
       if (this.toast.length > 0) {
         Text(this.toast)
           .fontSize(14)
-          .fontColor(ThemeTokens.tokensOf(this.config.theme).colors.fontOnPrimary)
-          .backgroundColor(ThemeTokens.tokensOf(this.config.theme).colors.scrimThick)
+          .fontColor(HosColors.neutralOnColor)
+          .backgroundColor(HosColors.maskThick)
           .borderRadius(18)
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .margin({ bottom: 72 })

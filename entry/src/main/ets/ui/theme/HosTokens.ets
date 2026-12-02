@@ -1,3 +1,5 @@
+import { ReadTheme } from '../../common/Constants';
+
 /**
  * HosTokens —— HarmonyOS 系统设计令牌层（本端唯一「页面/组件取色取尺寸」入口）
  *
@@ -83,6 +85,11 @@ export class HosColors {
   static readonly emphasize: ResourceColor = $r('app.color.accent');
   /** 强调底上的文字（选中 chip 白字） —— base #ffffffff / dark #ffffffff */
   static readonly onEmphasize: ResourceColor = $r('sys.color.font_on_primary');
+  /**
+   * 中性反白：压在任何深色块上的白字（封面色块首字、toast 白字）—— base #ffffffff / dark #ffffffff。
+   * 与 `onEmphasize` 的区别是语义：那张是「强调色底上的字」，这张是「非主题底上的字」（契约 §2.2，2026-12-02 新增）。
+   */
+  static readonly neutralOnColor: string = '#FFFFFF';
   /** 选中态 —— base #ff007dff / dark #ff3f97e9 */
   static readonly activated: ResourceColor = $r('sys.color.ohos_id_color_activated');
   /**
@@ -362,3 +369,68 @@ export class HosShadow {
   /** 弹层阴影（lg 观感：md 色 + 更大 offset） */
   static readonly sheet: ShadowOptions = { radius: 30, color: $r('sys.color.ohos_id_shadow_default_md'), offsetX: 0, offsetY: -2 };
 }
+
+/**
+ * 阅读器 5 角色色（亮 / 暗 / 护眼三档）。
+ *
+ * 为什么进 HosTokens（契约 §2.2，2026-12-02 新增）：阅读底色/字色/强调色是本产品自有的三套观感，
+ * 系统色板没有「护眼」档，`sys.color.*` 与 `app.color.*` 也都不含这三套值；上一版把它们留在
+ * `view/Theme.ets` 里等于第二套令牌，故上移到这里当令牌，`view/Theme.ets` 只做「角色名 → 令牌」映射。
+ *
+ * 取值 = 迁移前 `view/Theme.ets` 的三套色板，逐值相等（「视觉不变」硬判据）：
+ *   background #F5F5F3 / #121212 / #CCE8CF
+ *   surface    #FFFFFF / #1D1D1D / #DBEFDE
+ *   text       #1B1B1B / #E4E4E4 / #2B3A2B
+ *   subText    #8A8A8A / #8C8C8C / #5F6E5F
+ *   accent     #C0633F / #E0916A / #4C7A4C
+ *
+ * 取档口径与 HosFontScale 相同：只读 AppStorage（主线程零 IO）；组件用 `@StorageProp('readTheme')`
+ * 订阅同一个键，切档重绘即取到新值。
+ */
+export class HosRead {
+  /** 档位键（MainNavigator 写入；组件用 @StorageProp 订阅它） */
+  static readonly STORAGE_KEY: string = 'readTheme';
+
+  /** 当前档位：0 亮 / 1 暗 / 2 护眼；未发布时按亮色 */
+  private static preset(): number {
+    const theme: number | undefined = AppStorage.get<number>(HosRead.STORAGE_KEY);
+    return theme === undefined ? ReadTheme.LIGHT : theme;
+  }
+
+  private static pick(light: string, dark: string, eye: string): string {
+    const theme: number = HosRead.preset();
+    if (theme === ReadTheme.DARK) {
+      return dark;
+    }
+    if (theme === ReadTheme.EYE) {
+      return eye;
+    }
+    return light;
+  }
+
+  /** 阅读页底 */
+  static get background(): string {
+    return HosRead.pick('#F5F5F3', '#121212', '#CCE8CF');
+  }
+
+  /** 阅读页卡片 / 面板底 */
+  static get surface(): string {
+    return HosRead.pick('#FFFFFF', '#1D1D1D', '#DBEFDE');
+  }
+
+  /** 正文色 */
+  static get text(): string {
+    return HosRead.pick('#1B1B1B', '#E4E4E4', '#2B3A2B');
+  }
+
+  /** 次要文字 */
+  static get subText(): string {
+    return HosRead.pick('#8A8A8A', '#8C8C8C', '#5F6E5F');
+  }
+
+  /** 强调色 */
+  static get accent(): string {
+    return HosRead.pick('#C0633F', '#E0916A', '#4C7A4C');
+  }
+}
+
