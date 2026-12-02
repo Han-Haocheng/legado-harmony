@@ -2,9 +2,10 @@ import { ReadTheme } from '../common/Constants';
 import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { AppTheme, ThemeColors } from './Theme';
+import { ThemeTokens } from '../ui/theme/ThemeTokens';
 
 /** 删除按钮危险色，与书签、替换净化面板保持一致 */
-const WARN_COLOR: string = '#D33A3A';
+const WARN_COLOR: string = ThemeTokens.tokens().colors.warning;
 /** 顶部标题行高度 */
 const HEADER_HEIGHT: number = 52;
 /** 单行卡片高度估算：章节名 + 时间 + 摘录 2 行 + 笔记 2 行 + 上下内边距 + 行间距 */

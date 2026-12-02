@@ -1,13 +1,14 @@
 import { ReadTheme } from '../common/Constants';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppTheme, ThemeColors } from './Theme';
+import { ThemeTokens } from '../ui/theme/ThemeTokens';
 
 /** 输入框统一高度 */
 const INPUT_HEIGHT: number = 40;
 /** 保存按钮禁用态底色 */
-const DISABLED_COLOR: string = '#D8D5D0';
+const DISABLED_COLOR: string = ThemeTokens.tokens().colors.fontDisabled;
 /** 校验提示与危险操作色 */
-const WARN_COLOR: string = '#D33A3A';
+const WARN_COLOR: string = ThemeTokens.tokens().colors.warning;
 
 /**
  * 替换净化规则管理页：顶栏 + 规则列表 + 半模态编辑表单。
@@ -370,7 +371,7 @@ export struct ReplaceRuleView {
           .width('100%')
           .height(44)
           .fontSize(15)
-          .fontColor('#FFFFFF')
+          .fontColor(ThemeTokens.tokens().colors.fontOnPrimary)
           .backgroundColor(this.canSave() ? this.colors.accent : DISABLED_COLOR)
           .enabled(this.canSave())
           .accessibilityText(this.editingRule === null ? '保存新规则' : '保存修改')

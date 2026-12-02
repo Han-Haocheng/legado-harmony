@@ -5,6 +5,7 @@ import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
+import { ThemeTokens } from '../ui/theme/ThemeTokens';
 import { SettingsSheet } from './SettingsSheet';
 import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
@@ -2085,8 +2086,8 @@ export struct ReaderView {
       if (this.toast.length > 0) {
         Text(this.toast)
           .fontSize(14)
-          .fontColor('#FFFFFF')
-          .backgroundColor('#CC000000')
+          .fontColor(ThemeTokens.tokensOf(this.config.theme).colors.fontOnPrimary)
+          .backgroundColor(ThemeTokens.tokensOf(this.config.theme).colors.scrimThick)
           .borderRadius(18)
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .margin({ bottom: 72 })

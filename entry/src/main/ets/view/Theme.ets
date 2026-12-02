@@ -1,35 +1,28 @@
-import { ReadTheme } from '../common/Constants';
+import { ThemeColorSlots, ThemeTokens } from '../ui/theme/ThemeTokens';
 
 /**
- * 主题色板。字段全部给默认值（浅色），规避 ArkTS 空值判断。
+ * 阅读器/面板用的 5 个角色色（历史 API，保持调用点不变）。
+ * 取值真源已上移到 ui/theme/ThemeTokens（亮/暗/护眼三套预设）：本类只是 5 角色到 token 槽位的映射 DTO。
+ * 字段默认值故意留空串——唯一构造点在 AppTheme.colorsOf（五个字段都会被赋值），
+ * 留旧色值会变成第二份真源、和 token 层漂移。
  */
 export class ThemeColors {
-  background: string = '#F5F5F3';
-  text: string = '#1B1B1B';
-  subText: string = '#8A8A8A';
-  surface: string = '#FFFFFF';
-  accent: string = '#C0633F';
+  background: string = '';
+  text: string = '';
+  subText: string = '';
+  surface: string = '';
+  accent: string = '';
 }
 
-/**
- * 按 Constants.ReadTheme 返回对应色板。
- */
 export class AppTheme {
   static colorsOf(theme: number): ThemeColors {
+    const slots: ThemeColorSlots = ThemeTokens.tokensOf(theme).colors;
     const colors: ThemeColors = new ThemeColors();
-    if (theme === ReadTheme.DARK) {
-      colors.background = '#121212';
-      colors.text = '#E4E4E4';
-      colors.subText = '#8C8C8C';
-      colors.surface = '#1D1D1D';
-      colors.accent = '#E0916A';
-    } else if (theme === ReadTheme.EYE) {
-      colors.background = '#CCE8CF';
-      colors.text = '#2B3A2B';
-      colors.subText = '#5F6E5F';
-      colors.surface = '#DBEFDE';
-      colors.accent = '#4C7A4C';
-    }
+    colors.background = slots.backgroundPrimary;
+    colors.text = slots.fontPrimary;
+    colors.subText = slots.fontSecondary;
+    colors.surface = slots.backgroundSecondary;
+    colors.accent = slots.backgroundEmphasized;
     return colors;
   }
 }
