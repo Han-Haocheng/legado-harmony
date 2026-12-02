@@ -96,7 +96,7 @@ export class ConfigCatalog {
         'ui/config/backupConfig/BackupConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.AI, 'AI 设置', '', true,
         'ui/config/ai/AiConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.PRIVATE, '隐私', '', false,
+      new ConfigRouteInfo(ConfigRoutes.PRIVATE, '隐私', '私密内容验证、验证时机', true,
         'ui/config/privateConfig/PrivateConfigScreen.kt')
     ];
   }

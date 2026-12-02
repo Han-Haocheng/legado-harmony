@@ -66,6 +66,8 @@ export const ROUTE_CAST_VOICES: string = 'book/readaloud/cast/voices';
 export const ROUTE_CAST_REGEX: string = 'book/readaloud/cast/regex';
 /** 朗读-变声器与 BGM */
 export const ROUTE_CAST_EFFECTS: string = 'book/readaloud/cast/effects';
+/** 上游 book/readaloud/cache/TtsCacheScreen.kt：朗读音频缓存与日志（本端缓存面未就绪，页内如实标注） */
+export const ROUTE_TTS_CACHE: string = 'book/readaloud/cache';
 /** 云端 TTS 引擎 */
 export const ROUTE_CLOUD_TTS: string = 'book/readaloud/cloudtts';
 /** 上游 MainRouteConst.ROUTE_SEARCH */
@@ -145,6 +147,17 @@ export class BookKnowledgeParam {
 }
 
 /** 朗读子页共用参数：cast 页需要 bookUrl，效果页还要 chapterIndex */
+/** 上游 ui/browser/WebViewRouteScreen.kt 的入参 */
+/** 上游 TtsCacheScreen 无入参；本端路由要求 param 非空，给一个空壳 */
+export class TtsCacheParam {
+}
+
+export class WebViewParam {
+  url: string = '';
+  /** 上游来源标记（书源登录 / 正文外链等），仅用于标题回显 */
+  from: string = '';
+}
+
 export class CastPageParam {
   bookUrl: string = '';
   chapterIndex: number = -1;

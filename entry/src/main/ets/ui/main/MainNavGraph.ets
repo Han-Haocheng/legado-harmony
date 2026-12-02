@@ -39,6 +39,8 @@ import {
   ROUTE_BOOK_KNOWLEDGE,
   ROUTE_BOOK_MANAGE,
   ROUTE_CAST_EFFECTS,
+  ROUTE_TTS_CACHE,
+  WebViewParam,
   ROUTE_CAST_REGEX,
   ROUTE_CAST_ROLES,
   ROUTE_CAST_VOICES,
@@ -93,6 +95,8 @@ import { RssSourceDebugScreen } from '../rss/source/debug/RssSourceDebugScreen';
 import { RuleSubScreen } from '../rss/subscription/RuleSubScreen';
 import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
 import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
+import { TtsCacheScreen } from '../book/readaloud/cache/TtsCacheScreen';
+import { WebViewRouteScreen } from '../browser/WebViewRouteScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
@@ -446,6 +450,19 @@ export struct MainNavGraphContent {
       } else if (this.routeName === ROUTE_CAST_REGEX) {
         RegexCastRuleScreen({
           onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_TTS_CACHE) {
+        TtsCacheScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_WEB_VIEW) {
+        WebViewRouteScreen({
+          url: (MainNavigator.routeParam(this.routeName) as WebViewParam).url,
+          onBack: (currentUrl: string) => {
             this.back();
           }
         })
@@ -817,6 +834,12 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_CAST_REGEX) {
     return '正则角色规则';
+  }
+  if (route === ROUTE_TTS_CACHE) {
+    return 'TTS 缓存';
+  }
+  if (route === ROUTE_WEB_VIEW) {
+    return '内置浏览器';
   }
   if (route === ROUTE_CAST_EFFECTS) {
     return '变声与背景音乐';
