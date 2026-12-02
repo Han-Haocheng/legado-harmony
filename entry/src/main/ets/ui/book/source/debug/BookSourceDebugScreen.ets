@@ -303,7 +303,7 @@ export struct BookSourceDebugScreen {
         .width('100%')
         .margin({ top: HosSpacing.sm })
 
-        TextInput({ text: this.query, placeholder: '关键字 / 详情 URL / 目录 URL / 正文 URL' })
+        TextInput({ text: this.query, placeholder: '关键字 / 详情 URL / 目录 URL / 正文 URL' })  // 仅用户输入，无程序回写
           .height(HosSizes.mediumButton)
           .fontSize(HosType.body2)
           .margin({ top: HosSpacing.sm })

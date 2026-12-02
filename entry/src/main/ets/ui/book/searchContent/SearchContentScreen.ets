@@ -380,7 +380,7 @@ export struct SearchContentScreen {
       }) {
         Column() {
           Row() {
-            TextInput({ text: this.query, placeholder: '搜索正文…' })
+            TextInput({ text: $$this.query, placeholder: '搜索正文…' })
               .layoutWeight(1)
               .height(40)
               .fontSize(HosFontPx.subtitle2)

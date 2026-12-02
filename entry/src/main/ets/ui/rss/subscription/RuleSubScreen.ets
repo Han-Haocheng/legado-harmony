@@ -299,7 +299,7 @@ export struct RuleSubScreen {
         .fontSize(HosType.subtitle1)
         .fontColor(HosColors.textPrimary)
         .width('100%')
-      TextInput({ text: this.draftName, placeholder: '名称（留空取 URL）' })
+      TextInput({ text: $$this.draftName, placeholder: '名称（留空取 URL）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .margin({ top: HosSpacing.md })
@@ -309,7 +309,7 @@ export struct RuleSubScreen {
         .onChange((value: string) => {
           this.draftName = value;
         })
-      TextInput({ text: this.draftUrl, placeholder: '订阅 URL' })
+      TextInput({ text: $$this.draftUrl, placeholder: '订阅 URL' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .margin({ top: HosSpacing.sm })
@@ -408,7 +408,7 @@ export struct RuleSubScreen {
       .backgroundColor(HosColors.background)
 
       if (this.showSearch) {
-        TextInput({ text: this.query, placeholder: '搜索名称 / URL' })
+        TextInput({ text: $$this.query, placeholder: '搜索名称 / URL' })
           .height(HosSizes.mediumButton)
           .fontSize(HosType.body2)
           .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })

@@ -261,7 +261,7 @@ export struct FileManageRouteScreen {
       .width('100%')
       .padding({ left: 16, right: 12, top: 10, bottom: 6 })
 
-      Search({ value: this.keyword, placeholder: '按文件名过滤当前目录' })
+      Search({ value: $$this.keyword, placeholder: '按文件名过滤当前目录' })
         .height(38)
         .margin({ left: 12, right: 12, bottom: 6 })
         .onChange((value: string) => {

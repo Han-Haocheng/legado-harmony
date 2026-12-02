@@ -268,7 +268,7 @@ export struct RssSourceDebugScreen {
         }
         .width('100%')
 
-        TextInput({ text: this.sourceKey, placeholder: '分类 URL 或 @js 规则（按 key 解析用）' })
+        TextInput({ text: this.sourceKey, placeholder: '分类 URL 或 @js 规则（按 key 解析用）' })  // 仅用户输入，无程序回写
           .height(HosSizes.mediumButton)
           .fontSize(HosType.body2)
           .margin({ top: HosSpacing.sm })

@@ -251,7 +251,7 @@ export struct DictRuleScreen {
       .height(HosSizes.topBarHeight)
       .backgroundColor(HosColors.background)
 
-      Search({ value: this.keyword, placeholder: '搜索名称或 URL 规则' })
+      Search({ value: $$this.keyword, placeholder: '搜索名称或 URL 规则' })
         .height(HosSizes.mediumButton)
         .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
         .onChange((value: string) => {

@@ -415,7 +415,7 @@ export struct BookTocScreen {
 
       if (this.searching) {
         Row() {
-          TextInput({ text: this.query, placeholder: '搜索章节标题' })
+          TextInput({ text: $$this.query, placeholder: '搜索章节标题' })
             .layoutWeight(1)
             .height(40)
             .fontSize(14)

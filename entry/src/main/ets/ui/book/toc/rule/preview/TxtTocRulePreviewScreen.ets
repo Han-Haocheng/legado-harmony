@@ -391,28 +391,28 @@ export struct TxtTocRulePreviewScreen {
           .fontWeight(FontWeight.Medium)
           .fontColor(SettingsTheme.text())
           .width('100%')
-        TextInput({ text: this.editName, placeholder: '规则名称' })
+        TextInput({ text: $$this.editName, placeholder: '规则名称' })
           .width('100%')
           .height(40)
           .margin({ top: 10 })
           .onChange((value: string) => {
             this.editName = value;
           })
-        TextInput({ text: this.editChapterRule, placeholder: '章节规则（正则）' })
+        TextInput({ text: $$this.editChapterRule, placeholder: '章节规则（正则）' })
           .width('100%')
           .height(40)
           .margin({ top: 8 })
           .onChange((value: string) => {
             this.editChapterRule = value;
           })
-        TextInput({ text: this.editVolumeRule, placeholder: '卷规则（可选）' })
+        TextInput({ text: $$this.editVolumeRule, placeholder: '卷规则（可选）' })
           .width('100%')
           .height(40)
           .margin({ top: 8 })
           .onChange((value: string) => {
             this.editVolumeRule = value;
           })
-        TextArea({ text: this.editExample, placeholder: '示例文本' })
+        TextArea({ text: $$this.editExample, placeholder: '示例文本' })
           .width('100%')
           .height(90)
           .margin({ top: 8 })
@@ -485,7 +485,7 @@ export struct TxtTocRulePreviewScreen {
             .padding({ left: 12, right: 12 })
 
             if (this.showSearch) {
-              TextInput({ text: this.searchQuery, placeholder: '搜索规则名称 / 正则' })
+              TextInput({ text: $$this.searchQuery, placeholder: '搜索规则名称 / 正则' })
                 .height(38)
                 .fontSize(HosFontPx.subtitle2)
                 .margin({ left: 16, right: 16, bottom: 6 })

@@ -213,7 +213,7 @@ export struct ColorPickerSheet {
                   .backgroundColor(this.currentColor)
                   .borderRadius(8)
                   .border({ width: 1, color: this.outlineVariantColor, radius: 8 })
-                TextInput({ text: this.hexInput })
+                TextInput({ text: $$this.hexInput })
                   .layoutWeight(1)
                   .height(44)
                   .fontSize(TYPO.bodyMedium.fontSize)

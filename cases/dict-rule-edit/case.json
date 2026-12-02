@@ -1,8 +1,25 @@
 {
+  "schemaVersion": 1,
   "id": "dict-rule-edit",
+  "title": "词典规则编辑保存不得回写未改动字段（陈旧面板回归用例，8 项断言 + 变异）",
+  "lang": "js-ts",
+  "mode": "runner",
   "layer": "view",
-  "upstream": "app/src/main/java/io/legado/app/ui/dict/rule/DictRuleScreen.kt + DictRuleViewModel.kt SaveRule",
-  "assertion": "编辑保存只写用户实际改动的字段；改名不得回写未改字段；sortNumber/enabled 保持 DB 值",
-  "run": "node cases/dict-rule-edit/run.mjs --json",
-  "mutation": "MUTATION=rollback node cases/dict-rule-edit/run.mjs --json 必须 exit 1"
+  "upstream": {
+    "paths": [
+      "app/src/main/java/io/legado/app/ui/dict/rule/DictRuleScreen.kt",
+      "app/src/main/java/io/legado/app/ui/dict/rule/DictRuleViewModel.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本 case 用最小 DAO 镜像 saveEditor/openEditor 的保存路径，不依赖 UI"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/dict-rule-edit/run.mjs"
+    ],
+    "jsonFlag": "--json",
+    "mutation": "MUTATION=rollback node cases/dict-rule-edit/run.mjs --json（必须 exit 1）"
+  }
 }

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "cast-syntax",
+  "title": "多角色标记语法 Store（cast_prefs 4 键 + 三类校验 + preview，23 项断言 + 可变异）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "app/src/main/java/io/legado/app/help/readaloud/cast/CastSyntaxStore.kt",
+      "app/src/main/java/io/legado/app/feature/reader/core/cast/CastSyntax.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；run.mjs 直接吃产品 .ets（只换 import 后缀与平台替身，不改被测逻辑），证据边界见 README"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/cast-syntax/run.mjs"
+    ],
+    "jsonFlag": "--json",
+    "selftestFlag": "--selftest",
+    "mutationFlag": "--mutate <id>"
+  }
+}

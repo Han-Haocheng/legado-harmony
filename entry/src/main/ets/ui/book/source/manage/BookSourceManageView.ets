@@ -1246,7 +1246,7 @@ export struct BookSourceManageView {
         .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 4, bottom: 8 })
-      TextArea({ placeholder: '粘贴书源 JSON / JSON 数组', text: this.importText })
+      TextArea({ placeholder: '粘贴书源 JSON / JSON 数组', text: $$this.importText })
         .width('100%')
         .height(160)
         .fontSize(HosType.body2)
