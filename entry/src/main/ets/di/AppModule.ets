@@ -157,6 +157,7 @@ import { ReadRecordDaoImpl } from '../data/ReadRecordDaoImpl';
 import { CacheDao } from '../data/dao/CacheDao';
 import { AiProfileDao } from '../data/dao/AiProfileDao';
 import { AiProfileDaoImpl } from '../data/AiProfileDaoImpl';
+import { AiProfileRepository } from '../data/repository/AiProfileRepository';
 import { BookDao } from '../data/dao/BookDao';
 import { BookDaoImpl } from '../data/BookDaoImpl';
 import { AiArtifactDao } from '../data/dao/AiArtifactDao';
@@ -380,6 +381,8 @@ export class AppModule {
   private static cacheDao: CacheDao | null = null;
   /** 上游 data/dao/AiProfileDao.kt 的实现（data/AiProfileDaoImpl.ets；RdbStore 直用） */
   private static aiProfileDao: AiProfileDao | null = null;
+  /** AiProfileRepository 进程内单实例（见 get aiProfileRepository） */
+  private static aiProfileRepoInstance: AiProfileRepository | null = null;
   /** 上游 data/dao/BookDao.kt 的实现（data/BookDaoImpl.ets；RdbStore 直用） */
   private static bookDao: BookDao | null = null;
   /** 上游 data/dao/AiArtifactDao.kt 的实现（data/AiArtifactDaoImpl.ets；RdbStore 直用） */
@@ -1462,6 +1465,16 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.aiProfileDao;
+  }
+  /**
+   * 上游 AiProfileRepository（data/repository/AiProfileRepository.ets）。
+   * 进程内单实例：UI 侧（ui/config/ai/**）只经此取，禁止自行 new（会造出第二份缓存态）。
+   */
+  static get aiProfileRepository(): AiProfileRepository {
+    if (AppModule.aiProfileRepoInstance === null) {
+      AppModule.aiProfileRepoInstance = new AiProfileRepository(AppModule.aiProfile);
+    }
+    return AppModule.aiProfileRepoInstance;
   }
   /** 上游 BookDao（data/BookDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
   static get book(): BookDao {
