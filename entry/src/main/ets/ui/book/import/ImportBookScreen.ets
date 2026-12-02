@@ -15,7 +15,7 @@
  *   [x] 3. 名称搜索过滤
  *   [x] 4. 排序：名称 / 大小 / 时间，并写回导入设置（localBookImportSort）
  *   [x] 5. 多选：点行勾选 / 全选 / 反选 / 清空
- *   [x] 6. 加入书架：真实导入（ImportPlatform.prepare → LocalBook.importFilesBatch）
+ *   [x] 6. 加入书架：真实导入（AppModule.importer.importGivenFiles → ImportService 流水线）
  *   [x] 7. 删除选中（从待导入列表移除，不动文件）
  *   [x] 8. 返回宿主
  *   [x] 9. 导入完成回调（宿主据此刷新书架）
@@ -28,15 +28,15 @@
  *   [ ] 14. 导入文件名 JS 规则（SetFileNameRule）：不可用 —— 端上无 JS 规则引擎（rhino 未移植）
  *   [ ] 15. 单本「是否加入书架」确认弹窗：不可用 —— 本端为批量导入流程，单本确认未移植
  *
- * 数据：ImportPlatform / LocalBook 为既有 service 流水线（与 pages/Index.ets 的 ImportService 同一路径），
- *   本页只做编排与展示，不新造数据层。排序落 ImportBookSettingsRepository。
+ * 数据：AppModule.importer（ImportService 单例）的 importGivenFiles(uris) —— 与书架「导入本地书籍」
+ *   共用同一条导入流水线（含 scheduleChapterParse 补目录、enrichEpubInfo 补 EPUB 元信息、部分失败容错）。
+ *   本页只做「选文件 + 编排 + 展示」，不新造数据层；排序落 ImportBookSettingsRepository。
  */
 import { picker } from '@kit.CoreFileKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { AppModule } from '../../../di/AppModule';
-import { AppDatabase } from '../../../data/AppDatabase';
-import { ImportPlatform } from '../../../service/localBook/import/ImportPlatform';
+import { Book } from '../../../data/entities/Book';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 
@@ -235,15 +235,13 @@ export struct ImportBookScreen {
     }
     this.importing = true;
     try {
-      const platform: ImportPlatform = new ImportPlatform(this.context(), AppDatabase.getStore());
-      await platform.prepare(uris);
-      const localBook = platform.createLocalBook();
-      localBook.importFilesBatch(uris);
-      const written: string[] = platform.bookStore.writtenUrls();
-      this.toast('导入完成：' + written.length.toString() + ' 本');
+      // 走 ImportService.importGivenFiles：与书架「导入本地书籍」同一套导入 + 后处理
+      // （scheduleChapterParse 补目录、enrichEpubInfo 补 EPUB 元信息、部分失败容错）
+      const books: Book[] = await AppModule.importer.importGivenFiles(uris);
+      this.toast('导入完成：' + books.length.toString() + ' 本');
       const importedUris: string[] = uris;
       this.items = this.items.filter((item: PickedFile) => importedUris.indexOf(item.uri) < 0);
-      this.onImported(written.length);
+      this.onImported(books.length);
     } catch (error) {
       const message: string = (error as Error).message;
       Logger.error('ImportBookScreen.importSelected failed: ' + message);
