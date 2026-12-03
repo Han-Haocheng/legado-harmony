@@ -85,7 +85,6 @@
 ## 复现
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd <repo>/harmony
 
 # 全量（prepare → golden → replay → fidelity → adapt）
@@ -102,7 +101,7 @@ cd /mnt/d/Project/legado-with-MD3
 node scripts/gate-harmony-slice.mjs --case epub-metadata --refs <refs> --json
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`，
 > 并因缺少 `cases/epub-metadata/golden.json` 让 fidelity 失败。

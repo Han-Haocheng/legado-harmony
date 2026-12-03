@@ -71,7 +71,6 @@
 ## 复现
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
@@ -92,7 +91,7 @@ node --experimental-strip-types cases/epub-relator/src/replay.ts > out/case/epub
   --out out/case/epub-relator/ets --ets --report out/case/epub-relator/logs/adapt-report.json --fail-on-residual
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`。
 > 复算一致性：`prepare.mjs` 重现同一份 1 文件闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致。
