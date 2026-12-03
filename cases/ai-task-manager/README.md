@@ -29,7 +29,6 @@
   --minimal-closure --json
 
 # 一键复跑（prepare → golden → replay → fidelity → adapt）
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 "$APK2HAP_BIN" case --case "cases/ai-task-manager" --refs .tmp-work/refs --timeout 120000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
@@ -37,7 +36,7 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 node scripts/gate-harmony-slice.mjs --case ai-task-manager --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 ## 固定产物（sha256）
 

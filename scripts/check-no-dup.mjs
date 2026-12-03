@@ -424,7 +424,9 @@ function fingerprint(root, group, mode) {
     groups.push({ text: entry[0].split('\u0001')[0].slice(0, 120), sites: entry[1] });
   }
   groups.sort(function (x, y) { return y.sites.length - x.sites.length; });
-  return { count: groups.length, groups: groups, files: files.length };
+  let hits = 0;
+  for (const g of groups) hits += g.sites.length - 1;
+  return { count: groups.length, hits: hits, groups: groups, files: files.length };
 }
 
 function buildFamilies(root) {
@@ -536,7 +538,7 @@ function main(argv) {
     if (args.family && fam.id !== args.family) continue;
     const r = fam.measure();
     const c = cmdTable(fam.id);
-    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
+    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
   }
   if (results.length === 0) { process.stderr.write('--family 没匹配到任何族：' + args.family + '\n'); return 2; }
 
@@ -557,7 +559,7 @@ function main(argv) {
     }
     const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
-      const e = { kind: r.kind, unit: r.unit, count: r.count, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
+      const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });
       else e.files = perFileCounts(r.sites);
       out.families[r.id] = e;
@@ -581,6 +583,8 @@ function main(argv) {
     r.baselineCount = old ? old.count : 0;
     r.delta = r.count - r.baselineCount;
     r.redundant = Math.max(0, r.count - r.expectedTotal);
+    r.hitsBase = old && old.hits != null ? old.hits : null;
+    if (r.hits != null && r.hitsBase != null && r.hits > r.hitsBase) violations.push({ id: r.id, kind: r.kind, reason: 'hits-increase', base: r.hitsBase, count: r.hits, delta: r.hits - r.hitsBase });
     if (r.delta > 0 && r.cmdMissing) { r.recordOnly = true; }
     else if (r.delta > 0) violations.push({ id: r.id, kind: r.kind, reason: 'increase', base: r.baselineCount, count: r.count, delta: r.delta, added: addedSites(r, old) });
     if (r.redundant > 0) pending.push(r);
