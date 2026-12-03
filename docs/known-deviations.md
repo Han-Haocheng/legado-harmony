@@ -112,7 +112,7 @@
 
 ## manga / translation 数据层（`data/repository/manga`，C 类平台替身）
 
-> 本节只收 manga/translation 数据层及其旁挂仓储（翻译缓存）的 **C 类平台替身**，形状同「AI 数据层」「书源校验」两节：一条一行，行内三段依次是**上游证据 / 替身可证范围 / 替身失效范围**。判类依据 `docs/arkts-three-layer-spec.md` §2 Q1（能脱离 UI 独立算 → 数据面 1:1 + oracle）。2026-11-30（树 sha `b95911a0`）登记 4 条；同日（树 sha `5e567ba`）再补 6 条（AtomicFile 原子写 / `File.length` / `Float.toString` / `Mutex` / `java.io.File` / `R.string`），累计 **10 条**，均**不得**读成「上游语义」。
+> 本节只收 manga/translation 数据层及其旁挂仓储（翻译缓存）的 **C 类平台替身**，形状同「AI 数据层」「书源校验」两节：一条一行，行内三段依次是**上游证据 / 替身可证范围 / 替身失效范围**。判类依据 `docs/arkts-three-layer-spec.md` §2 Q1（能脱离 UI 独立算 → **前端面**；2026-12-02 裁定后不再并入数据面、不再要求 oracle）。2026-11-30（树 sha `b95911a0`）登记 4 条；同日（树 sha `5e567ba`）再补 6 条（AtomicFile 原子写 / `File.length` / `Float.toString` / `Mutex` / `java.io.File` / `R.string`），累计 **10 条**，均**不得**读成「上游语义」。
 
 | 偏差 | 类别 | 证据与理由 |
 |---|---|---|
@@ -270,6 +270,56 @@
 | 导入远程书籍只有服务器管理 | 平台替身（C 类） | 上游 `model/remote/RemoteBookManager.kt` / `RemoteBookWebDav.kt` 未移植（`grep -rn RemoteBookManager entry/src/main/ets` → 0）；本端只有 `servers` 表读写（`RemoteBookRepository`）。**替身可证范围**：服务器增删改、当前服务器记忆（`ImportBookSettings.remoteServerId`）；**失效范围**：远程目录浏览、下载导入、远程书搜索/排序/多选 |
 | 导入书籍无目录层级 / 扫描文件夹 | 平台替身（C 类） | 上游 `ImportBookScreen.kt` 用 SAF 目录树（FolderPicked / NavigateToLevel / ScanFolder）；本端 `picker.DocumentViewPicker` 只接文件多选，`ImportPlatform` 只按给定 uri 列表规划。**替身可证范围**：文件多选 → 列表 → 批量导入（`ImportPlatform.prepare` → `LocalBook.importFilesBatch`）；**失效范围**：目录遍历、扫描文件夹、按漫画导入、压缩包逐条目挑选、文件名 JS 规则（无 JS 引擎） |
 | 规则订阅只有本地 CRUD | 平台替身（C 类） | `RuleSubscriptionRepository` 只有 all/insert/update/delete；上游「打开订阅」依赖书源在线导入、`RssSourceImportDialog`、`ImportReplaceRuleDialog`，均未移植（`RssSourceImporter.read` 抛「依赖尚未移植」）。**替身可证范围**：订阅增删改、类型切换、重新排序、搜索；**失效范围**：打开订阅内容、立即更新/同步、自动更新执行 |
+
+## 朗读胶囊（feature/reader/core/cast，C 类：GSON 序列化替身，2026-12-03）
+
+- **上游证据**：`CastCapsuleStyle.kt` 有 12 个 `@SerializedName`；`CastCapsuleStyleStore.kt:72-77` 是 `toJson/fromJson`。
+- **替身可证范围**：12 键名、键序=声明序、缺字段取 Kotlin 默认值；坏 JSON／空串／null 输入时 `fromJson` **返回 null**，上游 `raw()` 再用 `runCatching{…}.getOrNull() ?: Default` **归一为 `Default`**（故 UI 侧不会拿到 null，`CastCapsuleStyleStore.kt:55–59`）；由 golden 的 s1/s2 场景与 behaviour 的 g 组覆盖。
+- **失效范围**：GSON 的类型宽松 coercion（字符串数字互认、null vs 缺字段、未知字段忽略、Unicode 转义）；本端 `intOf/stringOf/boolOf` 只做窄归一。服务端/上游数据若依赖这些宽松行为，本端不等价。
+  - 「int/long 溢出」与「浮点表示」属 **GSON 通用潜在失效面**：本 Store 现阶段 12 字段全为 `Int`/`Boolean`/`String`，**该类失效不可达**，不计入本切片的失效范围。
+
+> 附注：gson 是**无行为注解桩**——`manual-extractions.json` 内自述 kotlinc 与运行期 classpath 都**不含** `gson.jar`，所以「能编译通过」不证明序列化行为与真实 GSON 一致。
+
+## 证据类边界（runner 断言链，非切片）
+
+**这一节管的是「证据能不能顶门禁」，不是移植偏差本身**：当某张卡交出的是 runner 断言链（`cases/<id>/run.mjs` + `replay.ts`，把产品 `.ets` 复制成 `.ts` 在 Node 里重放）时，它属于哪一类、能证明什么、够不够进门禁，按本节判。引进本节的原因：2026-12-03 审查发现「runner 断言链」被当成 §4.1 golden 使用（例如 `cast-capsule-style` 卡），需要把边界写死。
+
+### 1. 类别归属：并入现有「非切片 runner case」，**不新立类型**
+
+| 判据 | 出处（实测） |
+|---|---|
+| `case.json` 的 `mode` 不是 `stages` → 直接标 non-slice（runner case 走 `--mutate`/`--selftest`，没有 golden 阶段） | `scripts/gate-harmony-slice.mjs:341`：`if (manifest.mode !== 'stages') item.nonSliceReason = ...`；同块 `if (NON_SLICE_CASES.has(name)) item.nonSliceReason = NON_SLICE_CASES.get(name)` |
+| 约定校验器用同一集合过滤（两处过滤口径必须一致，否则一绿一红没有意义） | `scripts/check-case-conventions.mjs:445`：`if (NON_SLICE_IDS.has(dirName) \|\| NON_SLICE_IDS.has(caseDef.id)) { skipped.push({...}); continue }`（其上一行注释原话：「过滤必须一致」） |
+| 池子口径已点名 3 条非切片，切片总数 37 = 40 − 3 | `docs/facts/gate-matrix.md:122`（第 2 条「跳过 3 条非切片」：`js-ts`、`js-ts-yoga` 无 golden 阶段；`legado` 有 golden 但是整仓 acceptance 夹具） |
+
+**所以：runner 断言链不需要、也不允许新立第四种 case 类型。** 它进既有的「非切片 runner case」桶。新立类型的副作用是池子分母被悄悄改大或改小，而 `37 = 40 − 3` 是 gate-matrix 的锚点。
+
+### 2. 它**不能**替代 `AGENTS.md` §4.1 的 golden（三条判据，任一条成立即不替代）
+
+1. **字段不同**：runner 报告只有 `{case, baseline:{total,pass,failed...}, mutations:[{id,pass,failed,turnedRed}], pass}`（实测 `cases/cast-capsule-style/run.mjs:127–145`），**没有** `verdict` / `fidelityPct` / `missingScenarios`。§4.1 的判据是 `verdict=PASS && fidelityPct=100 && missingScenarios=0 && totalItems>0`，这四个字段一个都给不出。
+2. **语义层级不同**：`AGENTS.md` §7 末条（PIPELINE 硬性规则 8）原文——「真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：**只证明 ETS 语义等价，不是 ArkTS 运行时等价**」。runner 断言链证明的正是这一层。
+3. **拿它顶门禁是循环论证**：**进池**的门槛本身就是「有 §4.1 golden」。用一份「进不了池的证据」去满足「进池门槛」，前提（它能当 golden）已经在结论里被使用——断言链再密也补不上这个环。
+
+### 3. 登记门槛（五条，任缺一行不予登记为「已证」）
+
+- **a. 可复算**：可复算命令 + 原始输出（`baseline.total > 0` 且 `failed = 0`，以及每处 mutation 的 `turnedRed`）。
+- **b. 阳性对照**：至少一处「改坏必变红」（`failed ≥ 1`）。
+- **c. 期望值干净**：断言的期望值不得 import 产品常量、不得有字面量自比（恒真）项；**命中即按未验证算**。
+- **d. README 诚实**：必须写「未对拍面 + 未验证项」，且其中的数字可复算。
+- **e. 元数据如实**：`mode=runner`，`layer` 如实。
+
+### 4. 登记要求（逐卡条目）
+
+每条必须带：**卡号 / 提交号 / 覆盖清单 / 未覆盖清单 / 复算命令 / §4.1 golden 状态**。提交号取 `git rev-parse --short <commit>`；未提交的写「待提交」，并在 `git status --porcelain` 给出原文。§4.1 状态只允许三种值：**待补（打回中）** / **已补（给 golden 提交号）** / **不适用（说明该卡为何不是 1:1 对象）**。
+
+| 条目 | 类别 | 已证内容 | §4.1 golden 状态 |
+|---|---|---|---|
+| `cast-capsule-style`（卡 A：朗读胶囊样式 Store） | 非切片 runner case（`case.json` 的 `mode: runner`、`lang: js-ts`） | **12 字段/默认值 1:1 对拍 + 行为经 runner 断言（ETS 语义等价）**：`node cases/cast-capsule-style/run.mjs --json` → baseline 40 项断言全绿、mutation 全 `turnedRed: true`。**golden 不含 Store 的 prefs/signature/resolved 与 GSON 序列化**（被测面是样式模型与 JSON 往返，prefs 读写与夜间 resolved 走 stub） | **已补**（golden 提交号待填） |
+| ↳ 提交号 | — | 待提交：`git status --porcelain` → `?? cases/cast-capsule-style/`（2026-12-03 11:0x 实测）；提交后回填 `git rev-parse --short` | — |
+| ↳ 未覆盖（不得暗示覆盖） | — | 几何方法（`cornerPx/avatarCornerPx/avatarDiameter/avatarLeft/avatarCenterOffset`）与 `CastCapsuleGeometry` **未转未断言**（`grep -nE 'cornerPx|avatarDiameter|avatarLeft'` 在被测 `.ets` 上 → 仅 1 条注释命中）；几何归属见 `docs/facts/cast-capsule-style-screen-inventory.md` §0.1（裁决 ③） | — |
+| ↳ 复算命令 | — | `node cases/cast-capsule-style/run.mjs --json`；字段对拍清单见该 case `README.md`「覆盖（40 项断言）」节 | — |
+| ↳ 打回项 ①（恒真自比）｜**已修（打回后）** | — | 原 `expect('a.prefsFile','cast_prefs','cast_prefs')` 是字面量自比（命中门槛 c）。修法：期望值改引产品常量 `CastCapsuleStyleStore.PREFS` 与实际值 `'cast_prefs'` 对照，不再两端都是字面量；复算：`grep -n "a.prefsFile" cases/cast-capsule-style/*.{mjs,ts}` | — |
+| ↳ 打回项 ②（读数过期）｜**已修（打回后）** | — | README 与 `CastCapsuleStyle.ets:15–17` 原写「`grep CastCapsuleGeometry` = 0 命中」，已过期（实测 2 处、均为注释自引）。修法：两处数字改为「**0 实现命中**」（保留 2 处注释自引的事实）；复算：`grep -rn CastCapsuleGeometry entry/src/main/ets cases \| wc -l` = 2 且均为注释 | — |
 
 ## 维护口径
 
