@@ -11,7 +11,7 @@
  *   prefs(): SharedPreferences（Koin 取全局 Context）              → 组合根 install(context) 注入 + @kit.ArkData preferences
  *   private fun CastCapsuleStyle.resolved(night)                  → private static resolved(style, night)
  *   suspend fun preload / saveImage / deleteImage / CastCapsuleImageCache
- *                                                                 → **本轮不做**（卡 B：底图 cast_capsule_images 与 content URI 落盘）
+ *                                                                 → 已转（卡 B：本文件末尾三个方法 + CastCapsuleImageCache.ets）
  *
  * 路径差异（登记在 README）：上游把本类放在 help/readaloud/cast/，本仓放 feature/reader/core/cast/，
  *   与同域已落地的 CastSyntaxStore.ets 同目录（本仓既有分层先例，import 路径因此少一级反转）。
@@ -21,14 +21,19 @@
  *      只能用 async 表达同一序列（与 CastSyntaxStore.save 同口径）。
  *   2) 未 install Context 时 set() 抛错（上游 appCtx 恒存在，走不到该状态）；读取侧不抛，按默认样式工作。
  *   3) resetCache() 是本端新增的测试/重装配入口（上游没有），同时清空 signature 计数。
+ *   4) 底图（卡 B）：saveImage 用 fs 同步 IO + "file://" + 绝对路径（上游 Uri.fromFile().toString() 同形）；
+ *      deleteImage 用「字符串父目录比较 + 显式拒绝 .. 段」代替 File.canonicalFile 的规范化；
+ *      preload 上游 suspend → async（内部 await CastCapsuleImageCache.load）。
  *
  * signature 语义（照抄上游）：每次写样式 +1，分页缓存把它算进章节身份——头像位移会改胶囊宽度，
  *   身份不变旧页会一直挂着量好的宽度。计数器只活在进程内（不落盘），进程启动为 0。
  */
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
 import { Logger } from '../../../../utils/AppLog';
 import { CastCapsuleStyle } from './CastCapsuleStyle';
+import { CastCapsuleImageCache } from './CastCapsuleImageCache';
 import { ReadSessionState } from '../../../../model/ReadSessionState';
 
 /**
@@ -187,5 +192,83 @@ export class CastCapsuleStyleStore {
         copy.bgColorNight = 0;
         copy.bgImageNight = '';
         return copy;
+    }
+
+    // ---------- 底图（卡 B，上游 CastCapsuleStyleStore.kt:92-117） ----------
+
+    /** 上游 IMAGE_DIR = "cast_capsule_images"（Store.kt:35）：底图落盘目录（相对 filesDir）。 */
+    static readonly IMAGE_DIR: string = 'cast_capsule_images';
+
+    /**
+     * 上游 fun saveImage(context: Context, source: Uri): String（Store.kt:95-103）：
+     * 把选中的图片复制进应用目录（content URI 的授权会过期，落盘后才管长期显示），返回 file:// 地址。
+     * 参数差异：上游的 Context 由本端 install(context) 注入（同 prefs 口径）；source 取 picker 给的 URI 串。
+     * 无体积校验：上游也没有——空文件也会被复制并返回地址。
+     */
+    static saveImage(sourceUri: string): string {
+        const context: common.Context | null = CastCapsuleStyleStore.injectedContext;
+        if (context === null) {
+            throw new Error('CastCapsuleStyleStore 未注入 Context：组合根需先调用 CastCapsuleStyleStore.install(context)');
+        }
+        const dir: string = context.filesDir + '/' + CastCapsuleStyleStore.IMAGE_DIR;
+        if (!fs.accessSync(dir)) {
+            fs.mkdirSync(dir, true);
+        }
+        const target: string = dir + '/capsule_' + Date.now().toString() + '.img';
+        const source = fs.openSync(sourceUri, fs.OpenMode.READ_ONLY);
+        try {
+            const stat = fs.statSync(source.fd);
+            const buffer: ArrayBuffer = new ArrayBuffer(stat.size);
+            const read: number = stat.size > 0 ? fs.readSync(source.fd, buffer) : 0;
+            const destination = fs.openSync(target, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+            try {
+                if (read > 0) {
+                    fs.writeSync(destination.fd, buffer.slice(0, read));
+                }
+            } finally {
+                fs.closeSync(destination);
+            }
+        } finally {
+            fs.closeSync(source);
+        }
+        return 'file://' + target;
+    }
+
+    /**
+     * 上游 fun deleteImage(uri: String)（Store.kt:106-112）：换图或清除时把旧文件删掉，只删自己那个目录里的。
+     * 上游靠 File.canonicalFile 做规范化（抵消 .. 与符号链接），本端没有 canonicalFile，改为「显式拒绝 .. 段 +
+     * 父目录字符串相等 + 存在才删」，可证范围与失效范围见 case README 的 C 类替身条目。
+     */
+    static deleteImage(uri: string): void {
+        if (uri.trim().length === 0) {
+            return;
+        }
+        const context: common.Context | null = CastCapsuleStyleStore.injectedContext;
+        if (context === null) {
+            return;
+        }
+        const imageDir: string = context.filesDir + '/' + CastCapsuleStyleStore.IMAGE_DIR;
+        const path: string = uri.startsWith('file://') ? uri.substring('file://'.length) : uri;
+        if (path.length === 0 || path.indexOf('/../') >= 0 || path.indexOf('/..') === path.length - 3) {
+            return;
+        }
+        const slash: number = path.lastIndexOf('/');
+        if (slash <= 0) {
+            return;
+        }
+        if (path.substring(0, slash) !== imageDir) {
+            return;
+        }
+        if (!fs.accessSync(path)) {
+            return;
+        }
+        fs.unlinkSync(path);
+    }
+
+    /** 上游 suspend fun preload(style: CastCapsuleStyle)（Store.kt:114-116）：bgImage 非空才预热解码。 */
+    static async preload(style: CastCapsuleStyle): Promise<void> {
+        if (style.bgImage.length > 0) {
+            await CastCapsuleImageCache.load(style.bgImage);
+        }
     }
 }

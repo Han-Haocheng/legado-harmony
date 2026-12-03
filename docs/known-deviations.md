@@ -292,6 +292,29 @@
 | C-6 | `SliderSettingItem` 展开态「编辑 / 默认」两键（盘点页 §2.2 共用交互第 3 条）：本端复用既有组件（展开 + 拖动吸附 + 值标签），**没有**这两个按钮 | 可证：可展开、可拖、可提交。失效：**功能点缺口** —— 上游展开态两键本端不存在；共享组件的 `@Prop defaultValue` 在 `ui/config/components/SettingItems.ets:429` **只声明未被读取（死参数）**，故「恢复默认」在展开态无入口。影响功能点 **#8 / #20 / #21 / #22 / #23 五条为「部分落」**；补它要改 `ui/config/components/**`，越出屏卡写域，须另开卡 |
 | B-1（同节顺带） | 非角色类型（未分配/配乐）预览胶囊恒为正方形（上游 `squareAvatarOnly = type == ROLE` 使 `square = true`）——配乐「♪ 雨夜」会被 40vp 宽裁住 | 照抄上游（B 类），不擅自修好 |
 
+### C 类偏差逐条（卡 B：胶囊底图存储 C-7…C-12，取自 `cases/cast-capsule-image-store/README.md`「C 类替身」）
+
+上游类：`help/readaloud/cast/CastCapsuleStyleStore.kt` 的 `saveImage / deleteImage / CastCapsuleImageCache`；证据 `cases/cast-capsule-image-store`（A 面 11 场景 / 38 项）。
+
+| 类 | 条目（改前 → 改后） | 替身可证范围 / 替身失效范围 |
+|---|---|---|
+| C-7 | `saveImage(context, source: Uri)` → `saveImage(sourceUri: string)`：Context 由组合根 `install()` 注入（同 prefs 口径），Uri 退化为 string | 可证：给定可读源 → 目录 `cast_capsule_images` 被建、文件名匹 `^capsule_[0-9]+[.]img$`、返回串 = `file://` + 落盘绝对路径（s1/s2）。失效：`Context` 的注入时序与 Android 的 `appCtx` 单例不同；另含 **content URI 授权生命周期**不在 golden 内（见下表共同失效范围） |
+| C-8 | `coverRects(bitmap: Bitmap, …)` → `coverRects(pixelMap: image.PixelMap, …)`：`Bitmap`→`PixelMap`；`Pair<Rect, RectF>`→本文件 `CoverRects`（`CastCapsuleRect` + `CastCapsuleRectF`，平台无同名类型） | 可证：0.5/1/2/4 倍缩放与带偏移框的 src/dst 精确值；0 宽框 → null（s10）。失效：PixelMap 的真实像素内容与 Bitmap 解码器差异（**真实像素解码结果**不在 golden 内） |
+| C-9 | 缓存上限：上游 `LruCache(maxOf(8MB, maxMemory/16))` + `Bitmap.sizeOf` **字节计量** → 本端模块常量 `CAPSULE_MAX_BYTES`（8 MB）+ 私有 Map/访问序数组 + `w*h*4` **估算** | 可证：同一 URI 命中同一实例、空/未命中返回 null、decode 次数受控（s7/s8）。失效：**字节计量与 LRU 淘汰顺序不可等价，不得声称「8 MB 上限等价」**；淘汰行为只是本端自定策略，不进 golden |
+| C-10 | `!isRecycled` 判断 → 本端用 `getImageInfoSync` **抛错即视为已释放**（PixelMap 无 `isRecycled` 对应物） | 可证：释放后再取即抛错 → 走 null 分支、不再返回过期实例。失效：PixelMap 生命周期与 `Bitmap.recycle` 的时机不可逐点对齐，回收竞态在两侧时序不同 |
+| C-11 | `private fun decode` 上游**同步阻塞** → 本端 `async`/Promise（`createImageSource`→`getImageInfoSync`→`createPixelMap`；选型同 `MangaImageCodec.ets` 先例） | 可证：解码失败→null 且不入缓存；正常图首次 decode 1 次、第二次命中后 0 次（s8/s9）。失效：上游在调用栈上**同步返回**，本端返回 Promise——调用方若假设「await 之前已就绪」会读到 undefined |
+| C-12 | `deleteImage`：上游 `canonicalFile.parentFile` 比较（抵消 `..`）→ 本端**显式拒绝 `..` 段 + 父目录字符串相等 + 存在才 `unlinkSync`** | 可证：目录外文件与带 `../` 的路径**不被删**、空串 no-op、非法串不抛（s3/s4/s5/s6，其中 s4 是重点）。失效：上游 `canonicalFile` **解析符号链接后比较父目录**，本端按**字符串父目录比较**——差异方向是「**比上游少删**」（`filesDir/other/link.img` 指向图片目录内真实文件时，上游会删掉目标文件，本端会拒绝删除），**不是「拦不住」，不构成误删风险** |
+
+**共同失效范围（本节 C-7…C-12 全体的证据边界，五项明确不在 golden 内）**：①**真实图片解码结果**（像素、色彩、锐度；采样只证整数因子）；②**`Bitmap.sizeOf`/`Runtime.maxMemory()` 的字节计量与 LRU 淘汰顺序**；③**content URI 的授权生命周期**；④**系统选图器（picker）交互**（属屏侧接线，上游调用在 `CastCapsuleStyleScreen.kt`，不在 store）；⑤**GSON 序列化输出**（见下条闭包剔除）。
+
+**C-12 的方向性说明（2026-12-03 裁定）**：上游 `canonicalFile` 解析符号链接后比较父目录，本端按字符串父目录比较——差异方向是「**比上游少删**」（符号链接指向目录内时本端拒绝删除），不是「拦不住」；**不构成误删风险**。
+
+### 闭包剔除（证据边界，不是 C 类偏差、也不是保真缺陷修正）
+
+- **事实**：`apk2hap extract-closure` 会把 `utils/GsonExtensions.kt` 一并拖进闭包（Store 的 `raw/set` 用到 `GSON`），而该文件依赖 `com.google.gson.*`；`gen-golden` 的 kotlinc 只传 `-d <classes>`、运行期 classpath 只有 classes + kotlin-stdlib，**外部 jar 进不来**。`prepare.mjs` 因此**剔除该文件**，改由 `manual-extractions.json` 提供 `io.legado.app.utils.GSON` 内联桩（**只保证编译**）。
+- **口径**：该 case 的 11 个场景都不碰序列化，**GSON 的序列化/反序列化输出不在本 golden 取证范围内**；剔除后闭包 = 4 文件（`CastCapsuleStyleStore.kt`、`CastCapsuleStyle.kt`、`CastCapsuleGeometry.kt`、`utils/MapExtensions.kt`）。
+- **不得据此说**：「`cast_prefs` 里的 JSON 与上游逐字一致」——序列化面由 `cases/cast-capsule-style` 的 runner 断言（ETS 语义等价）覆盖，不是 golden。
+
 ## 证据类边界（runner 断言链，非切片）
 
 **这一节管的是「证据能不能顶门禁」，不是移植偏差本身**：当某张卡交出的是 runner 断言链（`cases/<id>/run.mjs` + `replay.ts`，把产品 `.ets` 复制成 `.ts` 在 Node 里重放）时，它属于哪一类、能证明什么、够不够进门禁，按本节判。引进本节的原因：2026-12-03 审查发现「runner 断言链」被当成 §4.1 golden 使用（例如 `cast-capsule-style` 卡），需要把边界写死。
