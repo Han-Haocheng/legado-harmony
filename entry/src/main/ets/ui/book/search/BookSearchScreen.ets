@@ -19,6 +19,7 @@ import {
   SearchResultItemUi, SearchUiState, ShelfState, SourceFailure, SourceSectionUi
 } from './SearchContract';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppBar } from '../../common';
 
 /** 封面占位色板：没有封面时按书名散列取色，保证同一本书颜色稳定 */
 const COVER_COLORS: string[] = ['#C0633F', '#4C7A4C', '#3F6C8C', '#8C5A3F', '#6B4C8C', '#8C4C5A'];
@@ -89,38 +90,33 @@ export struct BookSearchScreen {
 
   @Builder
   topBar() {
-    Row() {
-      Text('‹')
-        .fontSize(HosType.title1)
-        .fontColor(this.colors().text)
-        .width(52)
-        .constraintSize({ minHeight: 52 })
-        .textAlign(TextAlign.Center)
-        .accessibilityText('返回')
-        .onClick(() => {
-          this.onBack();
-        })
-      Text('搜书')
-        .fontSize(HosType.title3)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.colors().text)
-        .layoutWeight(1)
-        .textAlign(TextAlign.Center)
-      Text('书源')
-        .fontSize(HosType.body2)
-        .fontColor(this.colors().accent)
-        .width(52)
-        .constraintSize({ minHeight: 52 })
-        .textAlign(TextAlign.Center)
-        .accessibilityText('书源管理')
-        .onClick(() => {
-          this.onOpenSourceManage();
-        })
-    }
-    .width('100%')
-    .height(52)
-    .alignItems(VerticalAlign.Center)
+    AppBar({
+      title: '搜书',
+      hasTrailing: true,
+      backLabel: '返回',
+      onBack: () => {
+        this.onBack();
+      },
+      trailing: () => {
+        this.trailingActions();
+      }
+    })
   }
+
+  @Builder
+  trailingActions() {
+    Text('书源')
+      .fontSize(HosType.body2)
+      .fontColor(this.colors().accent)
+      .width(52)
+      .constraintSize({ minHeight: 52 })
+      .textAlign(TextAlign.Center)
+      .accessibilityText('书源管理')
+      .onClick(() => {
+        this.onOpenSourceManage();
+      })
+  }
+
 
   @Builder
   searchBar() {

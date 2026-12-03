@@ -1,6 +1,6 @@
 import { ConfigCatalog, ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
 import { HosFontScale } from '../theme/HosTokens';
-import { SettingsPage, SettingsGroup, NavRow, SettingsTheme } from '../common';
+import { SettingsPage, SettingsGroup, NavRow, SettingsTheme, AppBar, AppBarAction, AppIcons } from '../common';
 
 /**
  * 设置主页。
@@ -27,37 +27,16 @@ export struct ConfigNavScreen {
   build() {
     Column() {
       // 顶栏：上游 GlassMediumFlexibleTopAppBar(title = setting, actions = 搜索)
-      Row() {
-        Text('‹')
-          .fontSize(28)
-          .fontColor(SettingsTheme.text())
-          .width(48)
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
-            this.onClose();
-          })
-        Text('设置')
-          .fontSize(HosFontScale.px(20))
-          .fontWeight(FontWeight.Medium)
-          .fontColor(SettingsTheme.text())
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Text('⌕')
-          .fontSize(22)
-          .fontColor(SettingsTheme.text())
-          .width(48)
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('搜索设置')
-          .onClick(() => {
-            this.open(ConfigRoutes.SEARCH);
-          })
-      }
-      .width('100%')
-      .constraintSize({ minHeight: 56 })
-      .alignItems(VerticalAlign.Center)
-      .padding({ left: 4, right: 4 })
+      AppBar({
+        title: '设置',
+        actions: [new AppBarAction(AppIcons.SEARCH, '搜索设置', () => {
+          this.open(ConfigRoutes.SEARCH);
+        })],
+        backLabel: '返回',
+        onBack: () => {
+          this.onClose();
+        }
+      })
 
       Scroll() {
         Column() {
