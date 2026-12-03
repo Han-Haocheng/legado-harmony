@@ -359,6 +359,60 @@ export struct RuleSubScreen {
     .alignItems(HorizontalAlign.Start)
   }
 
+  @Builder
+  ruleRow(rule: RuleSub) {
+    Row() {
+      Checkbox({ name: rule.id.toString() })
+        .select(this.isSelected(rule))
+        .onChange(() => {
+          this.toggle(rule);
+        })
+      Column() {
+        Text(rule.name)
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+        Text(rule.url)
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+          .margin({ top: HosSpacing.xs })
+        Text(this.typeLabel(rule.type) + ' · ' + this.timeLabel(rule.update)
+          + (rule.autoUpdate ? ' · 自动更新' : ''))
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textTertiary)
+          .width('100%')
+          .margin({ top: HosSpacing.xs })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .margin({ left: HosSpacing.sm })
+      Text('编辑')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.emphasize)
+        .padding(HosSpacing.sm)
+        .onClick(() => {
+          this.openEdit(rule);
+        })
+      Text('删除')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.warning)
+        .padding(HosSpacing.sm)
+        .onClick(() => {
+          this.removeRule(rule);
+        })
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.lg, right: HosSpacing.sm, top: HosSpacing.sm, bottom: HosSpacing.sm })
+    .onClick(() => {
+      this.toggle(rule);
+    })
+  }
+
   build() {
     Column() {
       Row() {
@@ -446,56 +500,7 @@ export struct RuleSubScreen {
         List({ space: HosSpacing.xs }) {
           ForEach(this.visible(), (rule: RuleSub) => {
             ListItem() {
-              Row() {
-                Checkbox({ name: rule.id.toString() })
-                  .select(this.isSelected(rule))
-                  .onChange(() => {
-                    this.toggle(rule);
-                  })
-                Column() {
-                  Text(rule.name)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                  Text(rule.url)
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                    .margin({ top: HosSpacing.xs })
-                  Text(this.typeLabel(rule.type) + ' · ' + this.timeLabel(rule.update)
-                    + (rule.autoUpdate ? ' · 自动更新' : ''))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textTertiary)
-                    .width('100%')
-                    .margin({ top: HosSpacing.xs })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                .margin({ left: HosSpacing.sm })
-                Text('编辑')
-                  .fontSize(HosType.body3)
-                  .fontColor(HosColors.emphasize)
-                  .padding(HosSpacing.sm)
-                  .onClick(() => {
-                    this.openEdit(rule);
-                  })
-                Text('删除')
-                  .fontSize(HosType.body3)
-                  .fontColor(HosColors.warning)
-                  .padding(HosSpacing.sm)
-                  .onClick(() => {
-                    this.removeRule(rule);
-                  })
-              }
-              .width('100%')
-              .padding({ left: HosSpacing.lg, right: HosSpacing.sm, top: HosSpacing.sm, bottom: HosSpacing.sm })
-              .onClick(() => {
-                this.toggle(rule);
-              })
+              this.ruleRow(rule)
             }
           }, (rule: RuleSub) => rule.id.toString())
         }
