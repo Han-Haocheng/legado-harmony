@@ -292,6 +292,27 @@ export struct ImportBookScreen {
     }
   }
 
+  @Builder
+  fileMeta(item: PickedFile) {
+    Column() {
+      Text(item.name)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+      Text(this.suffixOf(item.name) + ' · ' + (item.size > 0
+        ? (Math.round(item.size / 1024)).toString() + ' KB' : '大小未知'))
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .width('100%')
+        .margin({ top: HosSpacing.xs })
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+    .margin({ left: HosSpacing.sm })
+  }
+
   build() {
     Column() {
       Row() {
@@ -378,23 +399,7 @@ export struct ImportBookScreen {
                   .onChange(() => {
                     this.toggle(item);
                   })
-                Column() {
-                  Text(item.name)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                  Text(this.suffixOf(item.name) + ' · ' + (item.size > 0
-                    ? (Math.round(item.size / 1024)).toString() + ' KB' : '大小未知'))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .width('100%')
-                    .margin({ top: HosSpacing.xs })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                .margin({ left: HosSpacing.sm })
+                this.fileMeta(item)
               }
               .width('100%')
               .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })

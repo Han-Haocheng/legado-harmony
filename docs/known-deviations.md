@@ -356,6 +356,14 @@
 
 | `SettingsSearchScreen` 顶栏改由 `SettingsPage` 提供 | 故意不照抄（组件统一档） | 该屏是最后一个自绘返回行的设置屏（旧实现 `Text('‹')` + `Row` 56vp）。收进页面壳后返回键由 `ui/common/scaffold/AppBar` 统一提供（48vp 热区、id `settingsSearch.back`）。**可证范围**：返回键位置/热区由页面壳统一，标题仍居中；**失效范围**：该屏原本自绘返回行的像素位置（left padding 4）与页面壳的 4 略有差异，不做像素对齐。 |
 
+## 路由常量与死码清理（C 类替身，2026-12-03，分支 `feat/ui-backkey`）
+
+上游 `ui/config/ConfigTag.kt` 是 6 个 Compose **字符串路由常量**；本端导航走 `NavDestination` 名（`ConfigRoutes` / `ConfigNav`），不存在字符串 tag 层，故整文件删除（12 行，除自身 0 引用）。
+- **替身可证范围**：路由目的地与参数等价——`ConfigNav.push(route)` 的目标页与 `ConfigNavScreen` 列表项一一对应，返回由 `ConfigHost.handleBack()` + `NavDestination` 承担。
+- **替身失效范围**：没有「字符串 tag → 目的地」映射层；若将来做深链或外部跳转且依赖 `ConfigTag` 的字符串常量，须重新引入等价路由名常量（**不得**复用已删文件名，避免与上游同名混淆）。
+
+同批删除 `ui/theme/FadingEdge.ets`（110 行）：上游 `grep -rn FadingEdge app --include=*.kt` 排除自身 0 命中，双方均无调用者，属死码而非替身，不计入偏差。
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

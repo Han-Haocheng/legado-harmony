@@ -2,6 +2,7 @@
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除 + §9 派工前置：动手前 node scripts/find-reuse.mjs <能力>",
   "note": "每族有且只有一个 canonical。status=migrating 表示 canonical 是已定的归并目标（可以尚未落地），canonical=已建成唯一出口；deletePlan 指向 docs/facts/no-dup-migration.md 的批次。",
+  "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
       "id": "toast",
@@ -205,7 +206,8 @@
         "手拼",
         "layout"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiHandcraftLayout"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiHandcraftLayout",
+      "detectorNote": "检测口径（启发式）：ui/** 下每个 .ets 取首个匹配 /^( {16,})(Row|Column)\\s*\\(/ 的行，每文件计 1 处（unit=files）。 抓到的是：在 build()/@Builder 里、缩进 ≥16 空格的 Row(...)/Column(...)，即层层嵌套的手写版式；缩进 <16 的浅层手拼、单行内联、顶层直接 Row/Column 都在阈值外。 漏掉：① 用 Flex/Stack/Grid 手拼版式（不叫 Row/Column）；② 抽到 @Builder 后嵌套变浅；③ 一行塞多个容器（只计首个）；④ 反向误报——模板装不下的合理手拼也算命中，启发式不区分对错。 所以 19 的含义是「19 个文件各有至少 1 处深缩进手拼容器」，不是 19 处版式缺陷、也不代表都该换模板；处置时逐个看能否用 ui-baseline 的模板容器替换。"
     },
     {
       "id": "uiDupStruct",
@@ -225,7 +227,7 @@
     },
     {
       "id": "orphanUiFiles",
-      "capability": "ui 下 0 import 的组件文件（死代码）",
+      "capability": "ui 下 0 import 的 .ets：死码 或 待接线的漏引用（不是重复实现，别按重复处理）",
       "canonical": "entry/src/main/ets/ui/common/index.ets",
       "mergeTarget": "收敛到 ui/common 唯一出口",
       "status": "migrating",
@@ -237,7 +239,8 @@
         "dead code",
         "未引用"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles",
+      "note": "判定分两类，必须逐个定性后再处置：① 死码（无上游调用者，或无平台对应物）→ 删；② 漏引用（上游有调用者、本端只是还没接线）→ 补 import，不许删。 孤儿 ≠ 重复实现：它只说明「有文件没人用」，与本族其它检测（同名 struct / 手拼版式）不是一回事。 2026-12-03 实测 5 个的定性：AiTaskResultSheet=漏引用（上游 BookCharacterListScreen.kt:179 调用，本端 BookCharacterScreens.ets:49 自述 AI 入口未接线）；MangaPageSpread=漏引用（MangaReaderView.ets:17-18 自述横屏双页渲染留到下一批）；ConfigTag=死码（ArkUI 走 NavDestination 路由名，无字符串 tag 需求）；ColorSchemeData=数据面证据产物（被 cases/color-scheme-presets + scripts/gen-color-scheme.mjs 消费，产品引擎另卡），不当死码删；FadingEdge=死码（上游 grep 亦 0 调用者）。删/接线由 Lead 在产品树执行。"
     },
     {
       "id": "caseRunEntry",

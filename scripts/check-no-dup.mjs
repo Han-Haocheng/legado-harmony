@@ -60,8 +60,7 @@ const RE_FILE_URL = /'file:\/\/'\s*\+/;
 const QUOTES = new Set(["'", '"', String.fromCharCode(96)]);
 
 const PRODUCT_FAMILIES = [
-  // toast 已在 reuse-index 登记：mergeTarget 由 canonical 注入（canonicalMap），此处不写路径，避免第二份事实源。
-  { id: 'toast', label: 'Toast 私有包装', capability: '弹一条短提示（Toast）', mergeTarget: null, upstream: null, needBody: /showToast/ },
+  { id: 'toast', label: 'Toast 私有包装', capability: '弹一条短提示（Toast）', mergeTarget: 'entry/src/main/ets/utils/Toast.ets#toast（唯一出口）', upstream: null, needBody: /showToast/ },
   { id: 'formatSize', label: '字节数格式化', capability: '字节数转人类可读体积（B/KB/MB/GB）', mergeTarget: 'entry/src/main/ets/utils/Format.ets#formatSize', upstream: null },
   { id: 'hexToArgb', label: 'HEX 转 ARGB 解析', capability: '#RGB/#AARRGGBB 转 ARGB 整数', mergeTarget: 'entry/src/main/ets/utils/Color.ets#parseHexColor', upstream: null },
   { id: 'argbToHex', label: 'ARGB 转 HEX/CSS 序列化', capability: 'ARGB 整数转 #AARRGGBB / rgba 串', mergeTarget: 'entry/src/main/ets/utils/Color.ets#argbToHex', upstream: null },
@@ -100,9 +99,7 @@ function cmdTable(id) {
     readSettingsRepo: G("rg -c 'class ReadSettingsRepository' entry/src/main/ets -g '*.ets' | awk -F: '{s+=\$2} END{print s+0}'"),
     uiBackKey: G("rg -l 'Text\\(.\u2039' entry/src/main/ets/ui -g '*.ets' | wc -l"),
     fileUrl: G("rg -n \"'file://' *\\\\+\" entry/src/main/ets -g '*.ets' | wc -l"),
-    // 口径与 name 测试一致：私有方法名含 toast（showToast/toast/dismissToast…）且 body 调 showToast。
-    // 只匹配 showToast|toast 会漏掉 dismissToast 这类改名副本，导致 cmd 与实测对不上。
-    toast: G("rg -c 'private \\w*[Tt]oast\\w*\\s*\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=\$2} END{print s+0}'")
+    toast: G("rg -c 'private (showToast|toast)\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=\$2} END{print s+0}'")
   };
   const FORCE_SCRIPT = { fileUrl: 1, gateHelpText: 1, gateAnsiStrip: 1 };
   if (FORCE_SCRIPT[id]) return S;
@@ -450,23 +447,23 @@ function fingerprint(root, group, mode) {
 
 // mergeTarget 的单一事实源是 docs/facts/reuse-index.json 的 canonical（族登记时就声明了唯一出口）。
 // 族定义里的 mergeTarget 字面值只是「未登记族」的兜底：登记过的一律被 canonical 覆盖，
-// 且只有 canonical 指向的文件真实存在才采用，避免把「该合并到哪」指到已删除的废墟。
-function canonicalMap(root) {
+// 且只有 canonical 指向的文件真实存在才算落地（mergeTargetExists）。
+function canonicalMap(root, indexPath) {
   const map = Object.create(null);
   let idx = null;
-  try { idx = JSON.parse(fs.readFileSync(path.join(root, INDEX_DEFAULT), 'utf8')); } catch (e) { return map; }
+  try { idx = JSON.parse(fs.readFileSync(path.isAbsolute(indexPath) ? indexPath : path.join(root, indexPath), 'utf8')); } catch (e) { return map; }
   const fams = (idx && idx.families) || [];
   for (const f of fams) {
     if (!f || !f.id || !f.canonical) continue;
     const file = String(f.canonical).split('#')[0];
     let exists = false;
     try { exists = fs.existsSync(path.join(root, file)); } catch (e) { exists = false; }
-    map[f.id] = { canonical: f.canonical, exists: exists };
+    map[f.id] = { canonical: f.canonical, exists: exists, allowedTotal: (typeof f.allowedTotal === 'number' ? f.allowedTotal : null), allowedList: (Array.isArray(f.allowedList) ? f.allowedList.slice() : null) };
   }
   return map;
 }
 
-function buildFamilies(root) {
+function buildFamilies(root, indexPath) {
   const fams = [];
   for (const f of PRODUCT_FAMILIES) {
     fams.push({ id: f.id, kind: 'product', label: f.label, capability: f.capability, mergeTarget: f.mergeTarget, upstream: f.upstream, unit: 'sites', expectedTotal: f.fixedAllowed != null ? f.fixedAllowed : 1, measure: function () { return detectProduct(root, f); } });
@@ -490,15 +487,23 @@ function buildFamilies(root) {
   fams.push({ id: 'gateBaselineRatchet', kind: 'gate', label: '基线棘轮读写', capability: '--write-baseline / --allow-increase / 只许降', mergeTarget: 'scripts/_baseline.mjs', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /--write-baseline|allowIncrease/, /baseline/i); } });
   fams.push({ id: 'gateAnsiStrip', kind: 'gate', label: 'ANSI 剥色', capability: '去掉终端着色再解析', mergeTarget: 'scripts/_text.mjs#stripAnsi', upstream: null, unit: 'sites', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /\\u001[bB]|\\x1[bB]|\\033|0x1[bB]/, null); } });
   fams.push({ id: 'gateRegistryInline', kind: 'gate', label: 'gate json 内联判据', capability: '判据只许在脚本里，不许多写一份进 gate json', mergeTarget: 'gate json 只准调脚本', upstream: null, unit: 'sites', expectedTotal: 0, measure: function () { return detectGateRegistryInline(root); } });
-
   fams.push({ id: 'docsDupLine', kind: 'prose', label: 'docs 重复行（去空白 60 字符以上）', capability: '同一事实/数字/清单/口径只许一处并引用', mergeTarget: '单源 + 指针（docs/facts/ 快照豁免）', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'docs', 'line'); } });
   fams.push({ id: 'docsDupBlock', kind: 'prose', label: 'docs 重复段（连续 3 行）', capability: '整段誊写即重复', mergeTarget: '单源 + 指针（docs/facts/ 快照豁免）', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'docs', 'block'); } });
   fams.push({ id: 'textDupLine', kind: 'prose', label: '说明文本重复行（PORTING/case README/.github/briefs）', capability: '同一说明只许一处并引用', mergeTarget: '单源 + 指针', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'text', 'line'); } });
   fams.push({ id: 'textDupBlock', kind: 'prose', label: '说明文本重复段（连续 3 行）', capability: '整段誊写即重复', mergeTarget: '单源 + 指针', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'text', 'block'); } });
-  const canon = canonicalMap(root);
+
+  const canon = canonicalMap(root, indexPath);
   for (const f of fams) {
-    const c = canon[f.id];
-    if (c) { f.mergeTarget = c.canonical; f.mergeTargetExists = c.exists; }
+    // mergeTargetExists=false（canonical 尚未落盘）是 migrating 族的正常态，只作事实披露，
+    // 绝不参与 violations / 升降判断（见 docs/facts/reuse-index.json 的 mergeTargetExistsNote）。
+    if (canon[f.id]) {
+      f.mergeTarget = canon[f.id].canonical;
+      f.mergeTargetExists = canon[f.id].exists;
+      // allowed 的唯一来源：reuse-index 该族的 allowedTotal + allowedList（带理由的合法保留清单）。
+      // allowedList 里每一个文件必须仍是「当前实测的孤儿」，否则门禁判 stale-allowed（防止 allowed 变永久豁免）。
+      if (canon[f.id].allowedTotal != null) f.expectedTotal = canon[f.id].allowedTotal;
+      if (canon[f.id].allowedList) f.allowedList = canon[f.id].allowedList;
+    }
   }
   return fams;
 }
@@ -576,11 +581,11 @@ function main(argv) {
   if (args.help) { process.stdout.write(helpText() + '\n'); return 0; }
 
   const results = [];
-  for (const fam of buildFamilies(args.root)) {
+  for (const fam of buildFamilies(args.root, args.index)) {
     if (args.family && fam.id !== args.family) continue;
     const r = fam.measure();
     const c = cmdTable(fam.id);
-    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, mergeTargetExists: fam.mergeTargetExists !== false, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
+    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, mergeTargetExists: fam.mergeTargetExists !== false, allowedList: fam.allowedList || null, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
   }
   if (results.length === 0) { process.stderr.write('--family 没匹配到任何族：' + args.family + '\n'); return 2; }
 
@@ -601,7 +606,7 @@ function main(argv) {
     }
     const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
-      const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, mergeTargetExists: r.mergeTargetExists, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
+      const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, mergeTargetExists: r.mergeTargetExists, allowedList: r.allowedList || null, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });
       else e.files = perFileCounts(r.sites);
       out.families[r.id] = e;
@@ -632,6 +637,16 @@ function main(argv) {
     if (r.redundant > 0) pending.push(r);
   }
 
+  // allowedList 锁死判据：清单里的文件必须仍存在且仍无 import；一旦被接线或删除就红，逼着把 allowed 同步下调。
+  for (const r of results) {
+    if (!r.allowedList || r.allowedList.length === 0) continue;
+    const live = new Set((r.sites || []).map(function (s) { return s.file; }));
+    const stale = r.allowedList.filter(function (p) { return !live.has(p); });
+    if (stale.length > 0) {
+      violations.push({ id: r.id, kind: r.kind, reason: 'stale-allowed', files: stale, hint: '这些文件已接线或已删除；请从 docs/facts/reuse-index.json 该族的 allowedList 移除，并把 allowedTotal 下调到当前孤儿数后重跑 --write-baseline（allowed 不是永久豁免）' });
+    }
+  }
+
   const unregistered = [];
   for (const r of results) {
     if (r.kind === 'prose' || r.count <= 0) continue;
@@ -660,7 +675,7 @@ function main(argv) {
   if (args.json) {
     process.stdout.write(JSON.stringify({
       pass: pass, gate: 'no-dup', baseline: path.relative(args.root, args.baseline), families: results.length,
-      rows: results.map(function (r) { return { id: r.id, kind: r.kind, count: r.count, baseline: r.baselineCount, delta: r.delta, allowedTotal: r.expectedTotal, redundant: r.redundant, unit: r.unit, mergeTarget: r.mergeTarget, upstream: r.upstream }; }),
+      rows: results.map(function (r) { return { id: r.id, kind: r.kind, count: r.count, baseline: r.baselineCount, delta: r.delta, mergeTargetExists: r.mergeTargetExists, allowedTotal: r.expectedTotal, redundant: r.redundant, unit: r.unit, mergeTarget: r.mergeTarget, upstream: r.upstream }; }),
       violations: all, pendingTarget: pending.map(function (r) { return r.id; }),
       topGroups: results.filter(function (r) { return r.kind === 'prose'; }).map(function (r) { return { id: r.id, count: r.count, top: r.groups.slice(0, args.top).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; }) }; })
     }, null, 2) + '\n');

@@ -216,6 +216,22 @@
   于是 hvigor 报「缺少 hvigor」、ninja 报 `Cannot read properties of undefined (reading 'getName')`。
   做法：`.gitignore` 一律写不带斜杠的 `.ohos-tools` / `entry/libs`（目录与软链同时覆盖），提交前 `git ls-files -s | awk '$1=="120000"'` 必须为空；
   已被跟踪的先 `git rm --cached` 摘出索引、本地实体保留。
+- **摘掉入库软链之后，每棵工作树都要各自重建一次前置物**（2026-12-03 实测）：`#73` 把 `.ohos-tools` / `entry/libs` 从索引摘掉后，
+  任何人再 `git fetch && git pull --ff-only` 都会把它们从工作树里删掉（索引里删了、checkout 就删），于是主树立刻 `缺少 hvigor`、
+  `entry/libs/arm64-v8a/libkn.so` 也没了。做法：`.ohos-tools` 软链到已有实体（如上游仓的 `.ohos-tools`），
+  `entry/libs` 从实体目录**拷贝**（70 MB 含 `libkn.so`）；两者现在都被 `.gitignore` 不带斜杠的条目覆盖，`git status` 应无条目。
+- **`[ -d ]` 判 import 会给出假 OK：目录存在 ≠ 模块可解析**（2026-12-03 实测）：仓里真有 `entry/src/main/ets/common/`
+  （只有 `Constants.ets`、**没有 `index.ets`**）。所以 `ui/rss/favorites/X.ets` 写 `from '../../../common'` 时，`[ -d ets/common ]` 为真，
+  但 ArkTS 目录导入要求目标有 `index.ets`，构建期才报 `Cannot find module`。校验 import 必须用
+  `[ "$(cd <文件目录> && realpath -m <specifier>)" = "$(realpath -m entry/src/main/ets/ui/common)" ] && [ -f <目标>/index.ets ]`。
+  另：一个文件可能有**多条** `.../common` import（barrel 一条 + 单独命名一条），校验要遍历**全部**匹配，不要只取第一条。
+- **`common` 相对路径深度的机械公式**（2026-12-03，同一处连错两轮）：`hops = 文件所在目录相对 ets/ 的段数 − 1`，
+  停在 `ui/` 这一层再拼 `common`。例：`ui/rss/favorites/X.ets` → `../../common`；`ui/rss/source/debug/X.ets` → `../../../common`；
+  `ui/about/X.ets` → `../common`。**不要用「路径段数 − 1」**（会把文件名也算进去，少减一次）。
+  改 import 后必跑上面那条 realpath 校验，`BAD=0` 才算完。
+  **非 `ui/` 下的文件是第二种形态**（2026-12-03 补）：首段不是 `ui` 的（如 `pages/Index.ets`）要**先上跳到 `ets/` 再进 `ui/common`**，
+  即 `pages/X.ets` → `../ui/common`，而不是按 `ui/` 内公式得出的 `./common`。两种形态合起来：
+  文件目录相对 `ets/` 的段数为 N —— 首段是 `ui` 时 `hops = N − 1` 再拼 `common`；首段不是 `ui` 时 `hops = N` 再拼 `ui/common`。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
