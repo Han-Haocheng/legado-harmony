@@ -180,7 +180,7 @@
     "uiHandcraftLayout": {
       "kind": "ui",
       "unit": "files",
-      "count": 14,
+      "count": 0,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -190,22 +190,7 @@
       "cmd": "node scripts/check-no-dup.mjs --json --family uiHandcraftLayout",
       "cmdKind": "script",
       "cmdMissing": false,
-      "files": {
-        "entry/src/main/ets/ui/book/knowledge/BookEventScreens.ets": 1,
-        "entry/src/main/ets/ui/book/knowledge/BookKnowledgeScreens.ets": 1,
-        "entry/src/main/ets/ui/book/source/debug/BookSourceDebugScreen.ets": 1,
-        "entry/src/main/ets/ui/book/source/manage/BookSourceManageView.ets": 1,
-        "entry/src/main/ets/ui/config/ai/AiConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/dict/rule/DictRuleScreen.ets": 1,
-        "entry/src/main/ets/ui/highlightTagRule/HighlightTagRuleScreen.ets": 1,
-        "entry/src/main/ets/ui/main/bookshelf/BookshelfScreen.ets": 1,
-        "entry/src/main/ets/ui/main/explore/ExploreShowScreen.ets": 1,
-        "entry/src/main/ets/ui/main/home/HomeRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/rss/source/debug/RssSourceDebugScreen.ets": 1,
-        "entry/src/main/ets/ui/rss/subscription/RuleSubScreen.ets": 1,
-        "entry/src/main/ets/ui/theme/ColorPalette.ets": 1,
-        "entry/src/main/ets/ui/theme/ColorPickerSheet.ets": 1
-      }
+      "files": {}
     },
     "uiDupStruct": {
       "kind": "ui",
