@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T12:13:40.247Z",
+  "written_at": "2026-12-03T12:15:02.374Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
       "kind": "product",
       "unit": "sites",
-      "count": 1,
+      "count": 0,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -16,9 +16,7 @@
       "cmd": "rg -c 'private \\w*[Tt]oast\\w*\\s*\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'",
       "cmdKind": "grep",
       "cmdMissing": false,
-      "files": {
-        "entry/src/main/ets/ui/main/MainScreen.ets": 1
-      }
+      "files": {}
     },
     "formatSize": {
       "kind": "product",
