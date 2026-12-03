@@ -5,7 +5,7 @@ import { TranslationConstants } from '../../../domain/model/TranslationConstants
 import { AiModelProfile } from '../../../data/entities/AiModelProfile';
 import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SliderRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SliderRow, AppToast } from '../../common';
 
 /** 模型 defaultParamsJson 的解析目标（上游 AiGenerationParams 的存储字段） */
 class StoredModelParams {
@@ -62,7 +62,7 @@ export struct AiModelEditScreen {
       }
       const model: AiModelProfile | null = await repo.getModel(this.modelProfileId);
       if (model === null) {
-        this.toast('模型不存在或已删除');
+        AppToast.show('模型不存在或已删除');
         return;
       }
       this.providerValue = model.providerId;
@@ -73,7 +73,7 @@ export struct AiModelEditScreen {
       this.applyParams(model.defaultParamsJson);
     } catch (error) {
       Logger.error('AiModelEditScreen.reload failed: ' + (error as Error).message);
-      this.toast('读取模型失败：' + (error as Error).message);
+      AppToast.show('读取模型失败：' + (error as Error).message);
     }
   }
 
@@ -96,9 +96,6 @@ export struct AiModelEditScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 formatTokenLimit：1M / 1K / 原值 */
   private formatTokenLimit(value: number): string {
@@ -180,12 +177,12 @@ export struct AiModelEditScreen {
     draft.reasoningLevel = this.reasoningLevel;
     draft.capabilities = null;
     AiConfigData.repository().saveModel(draft).then((model: AiModelProfile) => {
-      this.toast('模型已保存');
+      AppToast.show('模型已保存');
       this.modelProfileId = model.id;
       this.onBack();
     }).catch((error: Error) => {
       Logger.error('AiModelEditScreen.save failed: ' + error.message);
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
@@ -198,7 +195,7 @@ export struct AiModelEditScreen {
               title: '供应商',
               description: '还没有供应商：先回上一页新建一个',
               onClickAction: () => {
-                this.toast('先新建供应商');
+                AppToast.show('先新建供应商');
               }
             })
           } else {

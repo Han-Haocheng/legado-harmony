@@ -44,7 +44,7 @@ import { SearchContentHistory } from '../../../data/entities/SearchContentHistor
 import { BookSearchService, SearchHit } from '../../../service/BookSearchService';
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsHintText, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
 
 @Component
 export struct SearchContentScreen {
@@ -73,9 +73,6 @@ export struct SearchContentScreen {
     this.init();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async init(): Promise<void> {
     try {
@@ -92,7 +89,7 @@ export struct SearchContentScreen {
     } catch (error) {
       this.loading = false;
       Logger.error('SearchContentScreen.init failed: ' + (error as Error).message);
-      this.toast('读取书籍失败：' + (error as Error).message);
+      AppToast.show('读取书籍失败：' + (error as Error).message);
     }
   }
 
@@ -164,7 +161,7 @@ export struct SearchContentScreen {
   private stop(): void {
     this.token = this.token + 1;
     this.searching = false;
-    this.toast('已停止（底层搜索不可中断，本次结果作废）');
+    AppToast.show('已停止（底层搜索不可中断，本次结果作废）');
   }
 
   private locateCurrentChapter(): void {
@@ -172,7 +169,7 @@ export struct SearchContentScreen {
     if (index >= 0) {
       this.scroller.scrollToIndex(index);
     } else {
-      this.toast('结果里没有当前章节');
+      AppToast.show('结果里没有当前章节');
     }
   }
 
@@ -190,7 +187,7 @@ export struct SearchContentScreen {
       await AppModule.searchContentHistory.delete(item.id);
       await this.reloadHistory();
     } catch (error) {
-      this.toast('删除历史失败：' + (error as Error).message);
+      AppToast.show('删除历史失败：' + (error as Error).message);
     }
   }
 
@@ -203,9 +200,9 @@ export struct SearchContentScreen {
         await AppModule.searchContentHistory.deleteAll();
       }
       await this.reloadHistory();
-      this.toast('已清除搜索历史');
+      AppToast.show('已清除搜索历史');
     } catch (error) {
-      this.toast('清除失败：' + (error as Error).message);
+      AppToast.show('清除失败：' + (error as Error).message);
     }
   }
 

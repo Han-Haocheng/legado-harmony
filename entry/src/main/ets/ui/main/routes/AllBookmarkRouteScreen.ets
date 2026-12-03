@@ -8,6 +8,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppToast } from '../../common';
 
 /**
  * 书签与划线笔记（body）。上游：MainNavGraph.kt:1895 entry<MainRouteAllBookmark> →
@@ -92,9 +93,6 @@ export struct AllBookmarkRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   private async loadAll(): Promise<void> {
     this.loading = true;
@@ -256,10 +254,10 @@ export struct AllBookmarkRouteScreen {
     try {
       await AppModule.bookmarkRepository.delete(bookmark);
       await this.loadAll();
-      this.toast('已删除书签');
+      AppToast.show('已删除书签');
     } catch (err) {
       Logger.error('AllBookmarkRouteScreen.remove failed: ' + (err as Error).message);
-      this.toast('删除失败：' + (err as Error).message);
+      AppToast.show('删除失败：' + (err as Error).message);
     }
   }
 

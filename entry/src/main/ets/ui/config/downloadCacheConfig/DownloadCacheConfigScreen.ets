@@ -1,7 +1,7 @@
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { DownloadCacheSettings } from '../../../help/config/settings/DownloadCacheSettings';
-import { SettingsPage, SettingsGroup, NavRow, InputRow, SwitchRow, SliderRow } from '../../common';
+import { SettingsPage, SettingsGroup, NavRow, InputRow, SwitchRow, SliderRow, AppToast } from '../../common';
 
 /**
  * 下载与缓存设置页。
@@ -41,9 +41,6 @@ export struct DownloadCacheConfigScreen {
     this.settings = SettingsGateways.downloadCache.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 AppAlertDialog(sure_del)：删除类操作先二次确认 */
   private confirmClear(title: string, action: () => void): void {
@@ -80,7 +77,7 @@ export struct DownloadCacheConfigScreen {
           onClickAction: () => {
             this.confirmClear('封面缓存', () => {
               // TODO(封面缓存)：上游 DownloadCacheConfigIntent.ClearCoverCache -> 清封面缓存目录。
-              this.toast('封面缓存清理尚未移植');
+              AppToast.show('封面缓存清理尚未移植');
             });
           }
         })
@@ -90,7 +87,7 @@ export struct DownloadCacheConfigScreen {
           onClickAction: () => {
             this.confirmClear('漫画缓存', () => {
               // TODO(漫画缓存)：上游 ClearMangaCache。
-              this.toast('漫画缓存清理尚未移植');
+              AppToast.show('漫画缓存清理尚未移植');
             });
           }
         })
@@ -240,7 +237,7 @@ export struct DownloadCacheConfigScreen {
           onClickAction: () => {
             this.confirmClear('清理缓存', () => {
               // TODO(BookCacheCleanupGateway)：上游清除已下载书籍与字体缓存。
-              this.toast('缓存清理尚未移植');
+              AppToast.show('缓存清理尚未移植');
             });
           }
         })
@@ -250,7 +247,7 @@ export struct DownloadCacheConfigScreen {
           onClickAction: () => {
             this.confirmClear('压缩数据库', () => {
               // TODO(DatabaseMaintenanceGateway)：上游 VACUUM。
-              this.toast('数据库压缩尚未移植');
+              AppToast.show('数据库压缩尚未移植');
             });
           }
         })
@@ -259,7 +256,7 @@ export struct DownloadCacheConfigScreen {
           description: '清理孤立章节缓存，重算缺失字数',
           onClickAction: () => {
             // TODO(缓存维护页)：上游 onNavigateToMaintenance 目标页未移植。
-            this.toast('缓存维护页尚未移植');
+            AppToast.show('缓存维护页尚未移植');
           }
         })
       }

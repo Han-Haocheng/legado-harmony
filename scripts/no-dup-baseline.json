@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T06:34:20.758Z",
+  "written_at": "2026-12-03T12:10:11.791Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
       "kind": "product",
       "unit": "sites",
-      "count": 72,
+      "count": 1,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -16,75 +16,7 @@
       "cmdKind": "grep",
       "cmdMissing": false,
       "files": {
-        "entry/src/main/ets/pages/Index.ets": 1,
-        "entry/src/main/ets/ui/about/CrashReportScreen.ets": 1,
-        "entry/src/main/ets/ui/book/audio/AudioPlayScreen.ets": 1,
-        "entry/src/main/ets/ui/book/cache/manage/BookCacheManageScreen.ets": 1,
-        "entry/src/main/ets/ui/book/cache/manage/CacheMaintenanceScreen.ets": 1,
-        "entry/src/main/ets/ui/book/import/ImportBookScreen.ets": 1,
-        "entry/src/main/ets/ui/book/import/RemoteBookScreen.ets": 1,
-        "entry/src/main/ets/ui/book/info/BookInfoRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/book/info/edit/BookInfoEditScreen.ets": 1,
-        "entry/src/main/ets/ui/book/knowledge/BookCharacterScreens.ets": 2,
-        "entry/src/main/ets/ui/book/knowledge/BookEventScreens.ets": 2,
-        "entry/src/main/ets/ui/book/knowledge/BookKnowledgeScreens.ets": 2,
-        "entry/src/main/ets/ui/book/manage/BookshelfManageScreen.ets": 1,
-        "entry/src/main/ets/ui/book/manga/MangaReaderView.ets": 1,
-        "entry/src/main/ets/ui/book/readRecord/ReadRecordScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/ReadAloudRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cache/TtsCacheScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/CastCapsuleStyleScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/CastEffectBgmScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/CastRoleListScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/CastVoicePoolScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/MultiRoleRecognitionScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/RegexCastRuleScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cloudtts/CloudTtsEngineScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets": 1,
-        "entry/src/main/ets/ui/book/searchContent/SearchContentScreen.ets": 1,
-        "entry/src/main/ets/ui/book/source/debug/BookSourceDebugScreen.ets": 1,
-        "entry/src/main/ets/ui/book/source/edit/BookSourceEditView.ets": 1,
-        "entry/src/main/ets/ui/book/source/manage/BookSourceManageView.ets": 1,
-        "entry/src/main/ets/ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets": 1,
-        "entry/src/main/ets/ui/book/video/VideoPlayerScreen.ets": 1,
-        "entry/src/main/ets/ui/browser/WebViewRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/config/ai/AiConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/ai/AiModelEditScreen.ets": 1,
-        "entry/src/main/ets/ui/config/ai/AiPromptConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/ai/AiProviderEditScreen.ets": 1,
-        "entry/src/main/ets/ui/config/ai/AiSummaryConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/backupConfig/BackupConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/bubbleConfig/BubbleConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/coverConfig/CoverAlbumManageScreen.ets": 1,
-        "entry/src/main/ets/ui/config/coverConfig/CoverConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/customTheme/CustomThemeScreen.ets": 1,
-        "entry/src/main/ets/ui/config/downloadCacheConfig/DownloadCacheConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/labConfig/LabConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/mangaConfig/MangaConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/otherConfig/OtherConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/privateConfig/PrivateConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/readConfig/ReadConfigScreen.ets": 1,
-        "entry/src/main/ets/ui/config/themeManage/ThemeManageScreen.ets": 1,
-        "entry/src/main/ets/ui/dict/rule/DictRuleScreen.ets": 1,
-        "entry/src/main/ets/ui/highlightTagRule/HighlightTagRuleScreen.ets": 1,
-        "entry/src/main/ets/ui/main/MainScreen.ets": 1,
-        "entry/src/main/ets/ui/main/explore/ExploreRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/home/HomeRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/my/MyScreen.ets": 1,
-        "entry/src/main/ets/ui/main/routes/AboutRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/routes/AllBookmarkRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/routes/FileManageRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/routes/ReplaceRulesRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/routes/TxtTocRuleRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/replace/edit/ReplaceEditScreen.ets": 1,
-        "entry/src/main/ets/ui/rss/article/RssArticlesView.ets": 1,
-        "entry/src/main/ets/ui/rss/favorites/RssFavoritesView.ets": 1,
-        "entry/src/main/ets/ui/rss/read/RssReadView.ets": 1,
-        "entry/src/main/ets/ui/rss/source/RssSourceView.ets": 1,
-        "entry/src/main/ets/ui/rss/source/debug/RssSourceDebugScreen.ets": 1,
-        "entry/src/main/ets/ui/rss/source/edit/RssSourceEditView.ets": 1,
-        "entry/src/main/ets/ui/rss/subscription/RuleSubScreen.ets": 1
+        "entry/src/main/ets/ui/main/MainScreen.ets": 1
       }
     },
     "formatSize": {
@@ -106,7 +38,7 @@
     "hexToArgb": {
       "kind": "product",
       "unit": "sites",
-      "count": 1,
+      "count": 0,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -114,9 +46,7 @@
       "cmd": "node scripts/check-no-dup.mjs --json --family hexToArgb",
       "cmdKind": "script",
       "cmdMissing": false,
-      "files": {
-        "entry/src/main/ets/ui/book/readaloud/cast/CastCapsuleStyleScreen.ets": 1
-      }
+      "files": {}
     },
     "argbToHex": {
       "kind": "product",
@@ -145,8 +75,8 @@
       "cmdKind": "script",
       "cmdMissing": false,
       "files": {
-        "entry/src/main/ets/ui/theme/ColorPalette.ets": 1,
-        "entry/src/main/ets/view/ReaderView.ets": 1
+        "entry/src/main/ets/ui/common/theme/ColorUtils.ets": 1,
+        "entry/src/main/ets/ui/theme/ColorPalette.ets": 1
       }
     },
     "fileUrl": {
@@ -206,7 +136,7 @@
     "toastDirect": {
       "kind": "product",
       "unit": "sites",
-      "count": 20,
+      "count": 0,
       "hits": null,
       "allowedTotal": 0,
       "whitelistBasis": null,
@@ -214,14 +144,12 @@
       "cmd": "node scripts/check-no-dup.mjs --json --family toastDirect",
       "cmdKind": "script",
       "cmdMissing": false,
-      "files": {
-        "entry/src/main/ets/view/ReaderView.ets": 20
-      }
+      "files": {}
     },
     "uiBackKey": {
       "kind": "ui",
       "unit": "sites",
-      "count": 8,
+      "count": 5,
       "hits": null,
       "allowedTotal": 0,
       "whitelistBasis": null,
@@ -231,12 +159,9 @@
       "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/ai/chat/AiChatScreen.ets": 1,
-        "entry/src/main/ets/ui/book/readaloud/cast/CastCapsuleStyleScreen.ets": 1,
         "entry/src/main/ets/ui/book/search/BookSearchScreen.ets": 1,
         "entry/src/main/ets/ui/book/toc/BookTocScreen.ets": 1,
         "entry/src/main/ets/ui/config/ConfigNavScreen.ets": 1,
-        "entry/src/main/ets/ui/config/components/SettingItems.ets": 1,
-        "entry/src/main/ets/ui/config/search/SettingsSearchScreen.ets": 1,
         "entry/src/main/ets/ui/main/explore/ExploreShowScreen.ets": 1
       }
     },
@@ -276,7 +201,7 @@
     "uiDupStruct": {
       "kind": "ui",
       "unit": "sites",
-      "count": 2,
+      "count": 0,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -284,11 +209,7 @@
       "cmd": "node scripts/check-no-dup.mjs --json --family uiDupStruct",
       "cmdKind": "script",
       "cmdMissing": false,
-      "files": {
-        "entry/src/main/ets/ui/config/components/SettingItems.ets": 2,
-        "entry/src/main/ets/ui/widget/components/SettingItems.ets": 1,
-        "entry/src/main/ets/ui/widget/components/SettingRows.ets": 1
-      }
+      "files": {}
     },
     "orphanUiFiles": {
       "kind": "ui",

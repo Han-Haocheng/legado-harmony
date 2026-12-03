@@ -3,7 +3,7 @@ import { promptAction, UIContext } from '@kit.ArkUI';
 /**
  * AppToast —— 全仓唯一 toast 出口。
  *
- * 现状（2026-12-03 实测）：ui/ 与 pages/ 下 private toast( 共 71 处 / 68 文件，
+ * 现状（2026-12-03 实测）：ui/ 与 pages/ 下私有 toast 包装共 71 处 / 68 文件（已按 T0–T3 全部删除），
  * 另有直调 getPromptAction().showToast( 87 处 / 75 文件；duration 有 1500/1800/2000/2200/2500/2600 六种。
  * 本类落地后：私有包装与直调全部改 AppToast.show(...)，并按 T1–T4 分批删除（见 briefs §13）。
  *

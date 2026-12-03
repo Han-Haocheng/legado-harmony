@@ -32,6 +32,7 @@ import { VoiceEffectDao } from '../../../data/dao/VoiceEffectDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { CloudTtsEngineRepository } from '../../../data/repository/CloudTtsEngineRepository';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppToast } from '../../common';
 
 /** 底部面板：0 无 / 1 音色 / 2 定时。 */
 const SHEET_NONE: number = 0;
@@ -98,14 +99,11 @@ export struct ReadAloudRouteScreen {
   private applyEffects(effects: ReadAloudEffect[]): void {
     for (const effect of effects) {
       if (effect.kind === 'toast' && effect.message.length > 0) {
-        this.toast(effect.message);
+        AppToast.show(effect.message);
       }
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private colors(): ThemeColors {
     return AppTheme.colorsOf(this.theme);
@@ -475,7 +473,7 @@ export struct ReadAloudRouteScreen {
           if (this.s.voices.length > 0) {
             this.activeSheet = SHEET_VOICE;
           } else {
-            this.toast('没有音色：先导入 HTTP TTS 源或其音色目录');
+            AppToast.show('没有音色：先导入 HTTP TTS 源或其音色目录');
           }
         })
     }

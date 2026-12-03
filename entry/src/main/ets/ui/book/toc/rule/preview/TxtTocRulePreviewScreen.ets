@@ -44,7 +44,7 @@ import { compileRuleRegex } from '../../../../../utils/JavaRegexCompat';
 import { HosColors } from '../../../../../ui/theme/HosTokens';
 import { Logger } from '../../../../../utils/AppLog';
 import { HosFontPx, HosRadius, HosSpacing } from '../../../../theme/HosTokens';
-import { SettingsPage, SettingsHintText, SettingsTheme } from '../../../../common';
+import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../../../common';
 
 const MAX_READ_BYTES: number = 32 * 1024 * 1024;
 const MAX_TITLES: number = 500;
@@ -94,9 +94,6 @@ export struct TxtTocRulePreviewScreen {
     this.load();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async load(): Promise<void> {
     this.loading = true;
@@ -233,17 +230,17 @@ export struct TxtTocRulePreviewScreen {
       book.tocUrl = rule.chapterRule;
       await AppModule.book.update([book]);
       this.selectedRule = rule.chapterRule;
-      this.toast('已应用规则：' + rule.name);
+      AppToast.show('已应用规则：' + rule.name);
       this.sheetVisible = false;
       this.onApplied();
     } catch (error) {
-      this.toast('应用失败：' + (error as Error).message);
+      AppToast.show('应用失败：' + (error as Error).message);
     }
   }
 
   private async saveEdit(): Promise<void> {
     if (this.editChapterRule.trim().length === 0) {
-      this.toast('章节规则不能为空');
+      AppToast.show('章节规则不能为空');
       return;
     }
     const rule: TxtTocRule = new TxtTocRule(this.editId, this.editName, this.editChapterRule,
@@ -251,10 +248,10 @@ export struct TxtTocRulePreviewScreen {
     try {
       await AppModule.txtTocRuleRepository.insert([rule]);
       this.editVisible = false;
-      this.toast('已保存，正在重算…');
+      AppToast.show('已保存，正在重算…');
       await this.load();
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 

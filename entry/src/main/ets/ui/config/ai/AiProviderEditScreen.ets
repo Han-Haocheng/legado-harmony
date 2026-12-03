@@ -7,7 +7,7 @@ import { AiModelProfile } from '../../../data/entities/AiModelProfile';
 import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 /** 自定义请求头一行（上游 HeaderRowsEditor 的 rows 元素） */
 class HeaderRow {
@@ -69,7 +69,7 @@ export struct AiProviderEditScreen {
     try {
       const provider: AiProviderProfile | null = await repo.getProvider(id);
       if (provider === null) {
-        this.toast('供应商不存在或已删除');
+        AppToast.show('供应商不存在或已删除');
         return;
       }
       this.providerName = provider.name;
@@ -82,7 +82,7 @@ export struct AiProviderEditScreen {
       this.models = await AppModule.aiProfile.getModelsByProvider(id);
     } catch (error) {
       Logger.error('AiProviderEditScreen.reload failed: ' + (error as Error).message);
-      this.toast('读取供应商失败：' + (error as Error).message);
+      AppToast.show('读取供应商失败：' + (error as Error).message);
     }
   }
 
@@ -103,9 +103,6 @@ export struct AiProviderEditScreen {
     return rows;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private textProtocols(): string[] {
     return [AiProtocol.OPENAI_CHAT_COMPLETIONS, AiProtocol.OPENAI_RESPONSES, AiProtocol.ANTHROPIC_MESSAGES];
@@ -216,11 +213,11 @@ export struct AiProviderEditScreen {
   private save(): void {
     AiConfigData.repository().saveProvider(this.buildDraft()).then((provider: AiProviderProfile) => {
       this.savedProviderId = provider.id;
-      this.toast('供应商已保存');
+      AppToast.show('供应商已保存');
       this.reload();
     }).catch((error: Error) => {
       Logger.error('AiProviderEditScreen.save failed: ' + error.message);
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
@@ -244,11 +241,11 @@ export struct AiProviderEditScreen {
       return;
     }
     AiConfigData.repository().deleteProvider(id).then(() => {
-      this.toast('已删除供应商');
+      AppToast.show('已删除供应商');
       this.onBack();
     }).catch((error: Error) => {
       Logger.error('AiProviderEditScreen.delete failed: ' + error.message);
-      this.toast('删除失败：' + error.message);
+      AppToast.show('删除失败：' + error.message);
     });
   }
 
@@ -275,7 +272,7 @@ export struct AiProviderEditScreen {
         onConfirm: (value: string) => {
           this.apiKey = value;
           this.sheetMode = 0;
-          this.toast('API Key 已填入，记得到页尾保存');
+          AppToast.show('API Key 已填入，记得到页尾保存');
         }
       })
     }
@@ -350,7 +347,7 @@ export struct AiProviderEditScreen {
 
   private addHeader(): void {
     if (this.headerDraftName.trim().length === 0) {
-      this.toast('请求头名称不能为空');
+      AppToast.show('请求头名称不能为空');
       return;
     }
     this.headers.push(new HeaderRow(this.headerDraftName.trim(), this.headerDraftValue));
@@ -419,7 +416,7 @@ export struct AiProviderEditScreen {
             title: '测试连接',
             description: '不可用：上游用真实 HTTP 探活，本端 AI 传输面未提供探活入口',
             onClickAction: () => {
-              this.toast('不可用：AI 传输面未提供连通性探活接口');
+              AppToast.show('不可用：AI 传输面未提供连通性探活接口');
             }
           })
         }
@@ -442,7 +439,7 @@ export struct AiProviderEditScreen {
             title: '手动添加模型',
             onClickAction: () => {
               if (this.savedProviderId.length === 0) {
-                this.toast('先保存供应商，再添加模型');
+                AppToast.show('先保存供应商，再添加模型');
                 return;
               }
               ConfigNav.openAiModel(this.savedProviderId, '');
@@ -452,7 +449,7 @@ export struct AiProviderEditScreen {
             title: '拉取并保存模型',
             description: '不可用：需要按 /models 拉模型列表的传输接线（上游 SyncModels → importProviderModels）',
             onClickAction: () => {
-              this.toast('不可用：模型列表拉取未接线（importProviderModels 需现成 AiAvailableModel[]）');
+              AppToast.show('不可用：模型列表拉取未接线（importProviderModels 需现成 AiAvailableModel[]）');
             }
           })
         }

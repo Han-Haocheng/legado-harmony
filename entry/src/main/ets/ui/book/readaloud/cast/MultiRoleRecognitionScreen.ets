@@ -24,6 +24,7 @@
 import { CastSyntaxStore, Config, ValidationError } from '../../../../feature/reader/core/cast/CastSyntaxStore';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
+import { AppToast } from '../../../common';
 
 @Component
 export struct MultiRoleRecognitionScreen {
@@ -73,9 +74,6 @@ export struct MultiRoleRecognitionScreen {
     this.refreshPreview();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 ValidationError → 文案（顺序与 Store.validate 一致：空 → 超长 → 重复） */
   private messageOf(error: ValidationError): string {
@@ -108,23 +106,23 @@ export struct MultiRoleRecognitionScreen {
       const error: ValidationError = await CastSyntaxStore.save(config);
       if (error !== ValidationError.NONE) {
         this.hint = this.messageOf(error);
-        this.toast(this.hint);
+        AppToast.show(this.hint);
         this.reloadFromStore();
         return;
       }
       if (!this.persistedEquals(config)) {
         // 校验通过但盘上不是本次输入：不报成功，直接暴露真实差异
         this.hint = '保存未生效：盘上仍是 ' + CastSyntaxStore.config().markStart;
-        this.toast(this.hint);
+        AppToast.show(this.hint);
         this.reloadFromStore();
         return;
       }
       this.hint = '';
-      this.toast('已保存，下一章生效');
+      AppToast.show('已保存，下一章生效');
       this.reloadFromStore();
     } catch (err) {
       Logger.error('MultiRoleRecognitionScreen.save failed: ' + (err as Error).message);
-      this.toast('保存失败：' + (err as Error).message);
+      AppToast.show('保存失败：' + (err as Error).message);
     } finally {
       this.saving = false;
     }
@@ -136,21 +134,21 @@ export struct MultiRoleRecognitionScreen {
       const error: ValidationError = await CastSyntaxStore.reset();
       if (error !== ValidationError.NONE) {
         this.hint = this.messageOf(error);
-        this.toast(this.hint);
+        AppToast.show(this.hint);
         return;
       }
       if (!this.persistedEquals(defaults)) {
         this.hint = '恢复默认未生效，盘上仍是 ' + CastSyntaxStore.config().markStart;
-        this.toast(this.hint);
+        AppToast.show(this.hint);
         this.reloadFromStore();
         return;
       }
       this.hint = '';
-      this.toast('已恢复默认符号');
+      AppToast.show('已恢复默认符号');
       this.reloadFromStore();
     } catch (err) {
       Logger.error('MultiRoleRecognitionScreen.reset failed: ' + (err as Error).message);
-      this.toast('恢复默认失败：' + (err as Error).message);
+      AppToast.show('恢复默认失败：' + (err as Error).message);
     }
   }
 

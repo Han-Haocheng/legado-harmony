@@ -1,7 +1,7 @@
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { LabSettings } from '../../../help/config/settings/LabSettings';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 实验室设置页。
@@ -31,9 +31,6 @@ export struct LabConfigScreen {
     this.settings = SettingsGateways.lab.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   build() {
     SettingsPage({ title: '实验室', onBack: () => { this.onBack(); } }) {
@@ -82,7 +79,7 @@ export struct LabConfigScreen {
           onClickAction: () => {
             // TODO(页码指标)：上游 LocalPageEstimateMetrics.export() + ACTION_SEND 分享文本。
             // 该指标收集器（ui/book/read/pageestimate）未移植，先在界面上明确告知，不伪造数据。
-            this.toast('页码诊断收集器尚未移植，暂无可导出数据');
+            AppToast.show('页码诊断收集器尚未移植，暂无可导出数据');
           }
         })
       }

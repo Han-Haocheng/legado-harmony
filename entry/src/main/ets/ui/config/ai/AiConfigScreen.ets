@@ -3,7 +3,7 @@ import { AiConfigData, AiConfigSnapshot, AiModelRow, AiProviderRow } from './AiC
 import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
 
 /**
  * AI 设置（一级页）。上游：ui/config/ai/AiConfigScreen.kt（214 行）+ AiConfigViewModel.kt。
@@ -40,13 +40,10 @@ export struct AiConfigScreen {
     } catch (error) {
       this.loading = false;
       Logger.error('AiConfigScreen.reload failed: ' + (error as Error).message);
-      this.toast('读取 AI 配置失败：' + (error as Error).message);
+      AppToast.show('读取 AI 配置失败：' + (error as Error).message);
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 state.models.none { it.text && it.enabled } 的等价判断 */
   private hasSelectableTextModel(): boolean {
@@ -61,11 +58,11 @@ export struct AiConfigScreen {
   private setDefaultModel(modelProfileId: string): void {
     AiConfigData.repository().setDefaultModel(modelProfileId).then(() => {
       this.showModelSheet = false;
-      this.toast('已保存默认 AI 模型');
+      AppToast.show('已保存默认 AI 模型');
       this.reload();
     }).catch((error: Error) => {
       Logger.error('AiConfigScreen.setDefaultModel failed: ' + error.message);
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
@@ -198,7 +195,7 @@ export struct AiConfigScreen {
             title: '新增技能',
             description: '不可用：上游这一行本身是空动作，且技能库（AiSkill）在本端无对应仓储',
             onClickAction: () => {
-              this.toast('不可用：AI 技能库尚未移植（上游 AiSkill 无本端对应物）');
+              AppToast.show('不可用：AI 技能库尚未移植（上游 AiSkill 无本端对应物）');
             }
           })
         }

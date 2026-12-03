@@ -27,7 +27,7 @@ import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSet
 import { SettingsGateways } from '../../../../help/config/settings/SettingsGateways';
 import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
-import { SettingsGroup, DropdownRow, SwitchRow, SliderRow } from '../../../common';
+import { SettingsGroup, DropdownRow, SwitchRow, SliderRow, AppToast } from '../../../common';
 
 @Component
 export struct ReadAloudConfigContent {
@@ -44,16 +44,13 @@ export struct ReadAloudConfigContent {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (current: ReadAloudSettings) => ReadAloudSettings): void {
     try {
       SettingsGateways.readAloud.update(transform);
       this.settings = SettingsGateways.readAloud.currentSettings;
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 
