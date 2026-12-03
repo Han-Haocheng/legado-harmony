@@ -84,7 +84,7 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 9. **汇报必须带实际命令与数字**：golden 场景数、保真度 x/y、可达性模块数/错误数。没有数字的"已完成"不验收。
 
 10. **替换即删除**（2026-12-03 用户令）：新实现必须在同一 PR 删掉旧实现，禁止并行两套（含测试与门禁脚本）。
-    门禁 `node scripts/check-no-dup.mjs`（基线棘轮，只许降；未接 CI）。规则、白名单与例外**只写在 `AGENTS.md` §5.1**，本文件不复制。
+    门禁 `node scripts/check-no-dup.mjs`（基线棘轮，只许降；已接 CI 的 `cheap-checks`，判据见 `AGENTS.md` §5.1）。规则、白名单与例外**只写在 `AGENTS.md` §5.1**，本文件不复制。
 
 ## 已知工具限制（遇到别卡住）
 
