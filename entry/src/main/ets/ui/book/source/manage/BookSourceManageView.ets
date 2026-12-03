@@ -1127,38 +1127,7 @@ export struct BookSourceManageView {
         List() {
           ForEach(this.groups, (group: BookSourceGroup) => {
             ListItem() {
-              Row() {
-                Column() {
-                  Text(group.groupName)
-                    .fontSize(HosType.body2)
-                    .fontColor(this.colors().text)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text(group.count.toString() + ' 个书源')
-                    .fontSize(HosType.caption)
-                    .fontColor(this.colors().subText)
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                Text('重命名')
-                  .fontSize(HosType.body3)
-                  .fontColor(this.colors().accent)
-                  .padding(6)
-                  .accessibilityText('重命名分组 ' + group.groupName)
-                  .onClick(() => {
-                    this.openGroupDialog(GROUP_DIALOG_RENAME, group.groupName);
-                  })
-                Text('删除')
-                  .fontSize(HosType.body3)
-                  .fontColor(WARN_COLOR)
-                  .padding(6)
-                  .accessibilityText('删除分组 ' + group.groupName)
-                  .onClick(() => {
-                    this.confirmDeleteGroup(group.groupName);
-                  })
-              }
-              .width('100%')
-              .padding({ top: 8, bottom: 8 })
+              this.groupRow(group)
             }
           }, (group: BookSourceGroup) => group.groupName)
         }
@@ -1288,6 +1257,42 @@ export struct BookSourceManageView {
     .padding({ left: 16, right: 16, top: 14, bottom: 14 })
     .backgroundColor(this.colors().surface)
     .borderRadius({ topLeft: 16, topRight: 16 })
+  }
+
+  @Builder
+  groupRow(group: BookSourceGroup) {
+    Row() {
+      Column() {
+        Text(group.groupName)
+          .fontSize(HosType.body2)
+          .fontColor(this.colors().text)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(group.count.toString() + ' 个书源')
+          .fontSize(HosType.caption)
+          .fontColor(this.colors().subText)
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      Text('重命名')
+        .fontSize(HosType.body3)
+        .fontColor(this.colors().accent)
+        .padding(6)
+        .accessibilityText('重命名分组 ' + group.groupName)
+        .onClick(() => {
+          this.openGroupDialog(GROUP_DIALOG_RENAME, group.groupName);
+        })
+      Text('删除')
+        .fontSize(HosType.body3)
+        .fontColor(WARN_COLOR)
+        .padding(6)
+        .accessibilityText('删除分组 ' + group.groupName)
+        .onClick(() => {
+          this.confirmDeleteGroup(group.groupName);
+        })
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8 })
   }
 
   build() {

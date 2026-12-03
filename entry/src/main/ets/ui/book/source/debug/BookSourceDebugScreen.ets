@@ -248,6 +248,34 @@ export struct BookSourceDebugScreen {
       })
   }
 
+  @Builder
+  logRow(event: DebugEvent) {
+    Row() {
+      Text(this.kindText(event.kind))
+        .fontSize(HosType.caption)
+        .fontColor(event.kind === DebugEventKind.Error ? HosColors.warning : HosColors.emphasize)
+        .width(48)
+        .textAlign(TextAlign.Start)
+      Column() {
+        Text(event.message)
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textPrimary)
+          .maxLines(6)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+        Text(this.elapsedText(event))
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textTertiary)
+          .width('100%')
+          .margin({ top: HosSpacing.xs })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+  }
+
   build() {
     Column() {
       Row() {
@@ -346,30 +374,7 @@ export struct BookSourceDebugScreen {
         List({ space: HosSpacing.xs }) {
           ForEach(this.filtered(), (event: DebugEvent) => {
             ListItem() {
-              Row() {
-                Text(this.kindText(event.kind))
-                  .fontSize(HosType.caption)
-                  .fontColor(event.kind === DebugEventKind.Error ? HosColors.warning : HosColors.emphasize)
-                  .width(48)
-                  .textAlign(TextAlign.Start)
-                Column() {
-                  Text(event.message)
-                    .fontSize(HosType.body3)
-                    .fontColor(HosColors.textPrimary)
-                    .maxLines(6)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                  Text(this.elapsedText(event))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textTertiary)
-                    .width('100%')
-                    .margin({ top: HosSpacing.xs })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-              }
-              .width('100%')
-              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+              this.logRow(event)
             }
           }, (event: DebugEvent) => event.timestamp.toString() + '-' + event.kind + '-' + event.message.length.toString())
         }
