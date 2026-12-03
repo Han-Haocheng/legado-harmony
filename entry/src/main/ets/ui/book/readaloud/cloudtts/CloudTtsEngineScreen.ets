@@ -21,6 +21,7 @@ import { CloudTtsEngineRepository } from '../../../../data/repository/CloudTtsEn
 import { CloudTtsEngine } from '../../../../domain/model/readaloud/CloudTtsModels';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 @Component
 export struct CloudTtsEngineScreen {
@@ -38,9 +39,6 @@ export struct CloudTtsEngineScreen {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async reload(): Promise<void> {
     const repository: CloudTtsEngineRepository | null = this.engineRepo();
@@ -54,7 +52,7 @@ export struct CloudTtsEngineScreen {
       this.engines = await repository.getAll();
     } catch (e) {
       Logger.error('CloudTtsEngine reload: ' + (e as Error).message);
-      this.toast('引擎加载失败');
+      AppToast.show('引擎加载失败');
     }
     this.loading = false;
   }
@@ -91,7 +89,7 @@ export struct CloudTtsEngineScreen {
       await this.reload();
     } catch (e) {
       Logger.error('CloudTtsEngine setEnabled: ' + (e as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     }
   }
 
@@ -103,10 +101,10 @@ export struct CloudTtsEngineScreen {
     try {
       await repository.delete(engine);
       await this.reload();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (e) {
       Logger.error('CloudTtsEngine remove: ' + (e as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     }
   }
 

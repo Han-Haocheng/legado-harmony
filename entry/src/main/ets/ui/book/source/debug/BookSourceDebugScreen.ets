@@ -34,6 +34,7 @@ import { CoroutineScope } from '../../../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../../../model/Debug';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
+import { AppToast } from '../../../common';
 
 const TARGETS: string[] = ['搜索', '发现', '详情', '目录', '正文'];
 const FILTERS: string[] = ['全部', '消息', '书源', '错误'];
@@ -67,9 +68,6 @@ export struct BookSourceDebugScreen {
     this.stop();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async loadSource(): Promise<void> {
     if (this.sourceUrl.length === 0) {
@@ -105,15 +103,15 @@ export struct BookSourceDebugScreen {
 
   private async start(): Promise<void> {
     if (this.running) {
-      this.toast('已在调试中，先停止');
+      AppToast.show('已在调试中，先停止');
       return;
     }
     if (this.sourceUrl.length === 0) {
-      this.toast('没有调试目标书源');
+      AppToast.show('没有调试目标书源');
       return;
     }
     if (this.query.trim().length === 0) {
-      this.toast('先填查询关键字或 URL');
+      AppToast.show('先填查询关键字或 URL');
       return;
     }
     const scope: CoroutineScope | null = this.scope;
@@ -123,7 +121,7 @@ export struct BookSourceDebugScreen {
     try {
       const source: BookSource | null = await AppModule.bookSourceDao.getBookSource(this.sourceUrl);
       if (source === null) {
-        this.toast('找不到书源：' + this.sourceUrl);
+        AppToast.show('找不到书源：' + this.sourceUrl);
         return;
       }
       this.events = [];
@@ -145,7 +143,7 @@ export struct BookSourceDebugScreen {
       this.running = false;
       const message: string = (error as Error).message;
       Logger.error('BookSourceDebugScreen.start failed: ' + message);
-      this.toast('开始调试失败：' + message);
+      AppToast.show('开始调试失败：' + message);
     }
   }
 
@@ -180,7 +178,7 @@ export struct BookSourceDebugScreen {
   private clear(): void {
     this.events = [];
     Debug.reset();
-    this.toast('已清空本页日志');
+    AppToast.show('已清空本页日志');
   }
 
   private filtered(): DebugEvent[] {
@@ -401,7 +399,7 @@ export struct BookSourceDebugScreen {
           .borderRadius(HosRadius.button)
           .onClick(() => {
             this.stop();
-            this.toast('已停止');
+            AppToast.show('已停止');
           })
         Blank()
         Text('条目 ' + this.filtered().length.toString())

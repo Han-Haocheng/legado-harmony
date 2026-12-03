@@ -31,6 +31,7 @@ import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
+import { AppToast } from '../../common';
 
 const SPEEDS: number[] = [0.5, 1, 1.5, 2];
 
@@ -56,9 +57,6 @@ export struct VideoPlayerScreen {
     this.load();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async load(): Promise<void> {
     try {
@@ -78,7 +76,7 @@ export struct VideoPlayerScreen {
     } catch (error) {
       this.loaded = true;
       Logger.error('VideoPlayerScreen.load failed: ' + (error as Error).message);
-      this.toast('读取视频失败：' + (error as Error).message);
+      AppToast.show('读取视频失败：' + (error as Error).message);
     }
   }
 
@@ -215,7 +213,7 @@ export struct VideoPlayerScreen {
             this.playChapter(this.chapterIndex + 1);
           })
           .onError((): void => {
-            this.toast('视频加载失败：' + this.src);
+            AppToast.show('视频加载失败：' + this.src);
           })
       }
 

@@ -16,6 +16,7 @@ import { ReadRecordKeysSource } from './ReadRecordKeysSource';
 import { ROUTE_READ_RECORD } from '../../main/MainNavKey';
 import { MainNavBackGate } from '../../main/MainNavBackGate';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppToast } from '../../common';
 
 /**
  * 阅读记录页。上游：ui/book/readRecord/ReadRecordScreen.kt（1,666 行）
@@ -65,7 +66,7 @@ export struct ReadRecordScreen {
     this.vm.bind(() => {
       this.refreshState();
     }, (message: string) => {
-      this.toast(message);
+      AppToast.show(message);
     });
     this.reload();
   }
@@ -94,16 +95,6 @@ export struct ReadRecordScreen {
     }
   }
 
-  private toast(message: ResourceStr): void {
-    const context: common.Context | undefined = this.getUIContext().getHostContext();
-    let text: string = '';
-    if (typeof message === 'string') {
-      text = message as string;
-    } else if (context !== undefined) {
-      text = context.resourceManager.getStringSync((message as Resource).id);
-    }
-    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
-  }
 
   private modeTitle(): string {
     if (this.uiState.displayMode === DisplayMode.TIMELINE) {
@@ -174,7 +165,7 @@ export struct ReadRecordScreen {
 
   private confirmDeleteSelected(): void {
     if (!this.vm.dataSource.mutationsAvailable) {
-      this.toast('阅读记录数据层尚未接入，暂不能删除');
+      AppToast.show('阅读记录数据层尚未接入，暂不能删除');
       return;
     }
     const count: number = this.selectedKeys.length;
@@ -238,7 +229,7 @@ export struct ReadRecordScreen {
 
   private confirmClear(): void {
     if (!this.vm.dataSource.mutationsAvailable) {
-      this.toast('阅读记录数据层尚未接入，暂不能清空');
+      AppToast.show('阅读记录数据层尚未接入，暂不能清空');
       return;
     }
     this.showConfirm('确定要清空全部阅读记录吗？此操作无法撤销。', () => {

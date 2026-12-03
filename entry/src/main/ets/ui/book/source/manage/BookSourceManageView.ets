@@ -52,6 +52,7 @@ import {
   PREFIX_GROUP
 } from './BookSourceManageModel';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -128,9 +129,6 @@ export struct BookSourceManageView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2600 });
-  }
 
   private async refresh(): Promise<void> {
     const model: BookSourceManageModel | null = this.model;
@@ -571,7 +569,7 @@ export struct BookSourceManageView {
     const model: BookSourceManageModel | null = this.model;
     if (model !== null) {
       await model.deleteSelection();
-      this.toast('已删除');
+      AppToast.show('已删除');
     }
   }
 
@@ -588,7 +586,7 @@ export struct BookSourceManageView {
           const model: BookSourceManageModel | null = this.model;
           if (model !== null) {
             model.deleteGroup(group).then(() => {
-              this.toast('已删除分组');
+              AppToast.show('已删除分组');
             });
           }
         }
@@ -602,7 +600,7 @@ export struct BookSourceManageView {
   private async importFromFile(): Promise<void> {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     const context = host as common.UIAbilityContext;
@@ -616,13 +614,13 @@ export struct BookSourceManageView {
       }
       const text: string = await this.readText(uris[0]);
       if (text.trim().length === 0) {
-        this.toast('文件内容为空');
+        AppToast.show('文件内容为空');
         return;
       }
       await this.doImport(text);
     } catch (err) {
       Logger.error('book source import failed: ' + (err as Error).message);
-      this.toast('导入失败：' + (err as Error).message);
+      AppToast.show('导入失败：' + (err as Error).message);
     }
   }
 
@@ -633,11 +631,11 @@ export struct BookSourceManageView {
     }
     try {
       const result: BookSourceImportResult = await model.importText(text);
-      this.toast(result.summary());
+      AppToast.show(result.summary());
       this.importSheetVisible = false;
       this.importText = '';
     } catch (err) {
-      this.toast('导入失败：' + (err as Error).message);
+      AppToast.show('导入失败：' + (err as Error).message);
     }
   }
 
@@ -646,10 +644,10 @@ export struct BookSourceManageView {
       const data = await pasteboard.getSystemPasteboard().getData();
       this.importText = data.getPrimaryText();
       if (this.importText.trim().length === 0) {
-        this.toast('剪贴板为空');
+        AppToast.show('剪贴板为空');
       }
     } catch (err) {
-      this.toast('读取剪贴板失败');
+      AppToast.show('读取剪贴板失败');
     }
   }
 
@@ -676,7 +674,7 @@ export struct BookSourceManageView {
     }
     const host = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     const context = host as common.UIAbilityContext;
@@ -696,10 +694,10 @@ export struct BookSourceManageView {
       } finally {
         fileIo.closeSync(file);
       }
-      this.toast('导出成功');
+      AppToast.show('导出成功');
     } catch (err) {
       Logger.error('book source export failed: ' + (err as Error).message);
-      this.toast('导出失败：' + (err as Error).message);
+      AppToast.show('导出失败：' + (err as Error).message);
     }
   }
 

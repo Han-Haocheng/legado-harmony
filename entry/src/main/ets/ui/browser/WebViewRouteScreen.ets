@@ -32,6 +32,7 @@ import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
 import { HosColors, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
+import { AppToast } from '../common';
 
 @Component
 export struct WebViewRouteScreen {
@@ -50,39 +51,36 @@ export struct WebViewRouteScreen {
     this.currentUrl = this.url;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private copyUrl(): void {
     const text: string = this.currentUrl.length > 0 ? this.currentUrl : this.url;
     if (text.length === 0) {
-      this.toast('没有可复制的地址');
+      AppToast.show('没有可复制的地址');
       return;
     }
     const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
     pasteboard.getSystemPasteboard().setData(data).then(() => {
-      this.toast('已复制链接');
+      AppToast.show('已复制链接');
     }).catch((error: Error) => {
       Logger.warn('WebViewRouteScreen.copyUrl failed: ' + error.message);
-      this.toast('复制失败：' + error.message);
+      AppToast.show('复制失败：' + error.message);
     });
   }
 
   private openInBrowser(): void {
     const host: common.Context | undefined = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('打开失败：拿不到应用上下文');
+      AppToast.show('打开失败：拿不到应用上下文');
       return;
     }
     try {
       const uiContext: common.UIAbilityContext = host as common.UIAbilityContext;
       uiContext.openLink(this.currentUrl.length > 0 ? this.currentUrl : this.url)
         .catch((error: Error) => {
-          this.toast('打开浏览器失败：' + error.message);
+          AppToast.show('打开浏览器失败：' + error.message);
         });
     } catch (error) {
-      this.toast('打开浏览器失败：' + (error as Error).message);
+      AppToast.show('打开浏览器失败：' + (error as Error).message);
     }
   }
 
