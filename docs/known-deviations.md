@@ -356,6 +356,14 @@
 | ↳ 打回项 ①（恒真自比）｜**已修（打回后）** | — | 原 `expect('a.prefsFile','cast_prefs','cast_prefs')` 是字面量自比（命中门槛 c）。修法：期望值改引产品常量 `CastCapsuleStyleStore.PREFS` 与实际值 `'cast_prefs'` 对照，不再两端都是字面量；复算：`grep -n "a.prefsFile" cases/cast-capsule-style/*.{mjs,ts}` | — |
 | ↳ 打回项 ②（读数过期）｜**已修（打回后）** | — | README 与 `CastCapsuleStyle.ets:15–17` 原写「`grep CastCapsuleGeometry` = 0 命中」，已过期（实测 2 处、均为注释自引）。修法：两处数字改为「**0 实现命中**」（保留 2 处注释自引的事实）；复算：`grep -rn CastCapsuleGeometry entry/src/main/ets cases \| wc -l` = 2 且均为注释 | — |
 
+## ui/common 组件化（B1b，2026-12-03，分支 `feat/ui-kit`）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| `SwitchRow` 上下内距 10→14、行最小高 56vp（原 `SwitchSettingItem` 为 10 且无最小高） | 故意不照抄（组件统一档） | 收敛到 `HosSpacing.rowVertical=14` + `HosSizes.settingRowMinHeight=56`（HDS 列表行基线）。旧值：`ui/config/components/SettingItems.ets:330`（padding top/bottom 10）。判据：行高由内容撑高，大字体不裁字。 |
+| `SliderRow` 尾值宽度 64vp → `minWidth` 40vp（`HosSizes.smallButton`） | 故意不照抄（组件统一档） | 旧实现 `SettingItems.ets:471` 是固定 `.width(64)`；改最小宽，避免「1.0」这类短值右侧留大片空白。 |
+| `AppToast` 默认时长统一 2000ms（本屏原 2500ms） | 派单口径差异 | 收敛前实测 6 档 duration（1500/1800/2000/2200/2500/2600）。本屏旧值 `:341` 为 2500；2000 是出现最多一档。复算：`grep -rc "private toast(" entry/src/main/ets/ui` 由 71 → 70（B1b 后），T1–T4 分批降到 0。 |
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

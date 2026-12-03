@@ -127,7 +127,7 @@ node tools/arkts-port/cli/reachability-probe.ts --project harmony --sdk .ohos-sd
 
 **已逐行照抄**：打开重置逻辑（show/initialColor → 当前色 + 色值输入 + 清错误态）；顶栏「重置→透明 #00000000」、
 「保存→先 onColorSelected(argb) 再 onDismiss」；主体顺序（色板 + 32 间隔 + 40 预览方块 + 色值输入框）；
-三条色值工具函数与上游逐字一致（`ColorHex.format / normalize / parse`：6 位补 FF、8 位直用、非法即错误态）。
+三条色值工具函数已下沉 ui/common/theme/ColorUtils（`ColorUtils.toHex / normalize / parseArgb`，逐字等价；原 ColorHex 已删除：6 位补 FF、8 位直用、非法即错误态）。
 
 **色板本体（ColorPalette.ets，473 行）已改为逐行对照**：源码快照在 `.refs/miuix-ColorPalette.kt`
 （miuix-core 0.9.4 `top/yukonga/miuix/kmp/basic/ColorPalette.kt`，441 行，Apache-2.0，Lead 从阿里云 Maven 镜像取的 sources.jar）。
@@ -217,7 +217,7 @@ export struct ColorPickerSheet {
   @Prop outlineVariantColor: string = '#FFCAC4D0';
   @Prop errorColor: string = '#FFB3261E';
 }
-export class ColorHex {                      // 色值工具，可单独复用
+export class ColorUtils {                    // 见 ui/common/theme/ColorUtils.ets（原 ColorHex 已删）
   static format(argb: number): string;       // ARGB → '#AARRGGBB'
   static normalize(input: string): string;   // trim + 大写 + 单个 '#'
   static parse(input: string): number | null;// 6 位补 FF / 8 位直用，非法 null

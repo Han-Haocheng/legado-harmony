@@ -3,6 +3,7 @@ import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
+import { ColorUtils } from '../ui/common/theme/ColorUtils';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
@@ -70,28 +71,7 @@ const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
 const SHEET_MARKING: number = 5;
 
-/**
- * '#RRGGBB' / '#AARRGGBB' + 0..1 不透明度 -> '#AARRGGBB'。
- * 颜色不是 hex 串（主题包可能存别的写法）时原样返回：宁可保持不透明，也不凭空造一个 ArkUI 不认的色串。
- */
-function withAlpha(color: string, alpha: number): string {
-  if (color.length === 0 || color.charAt(0) !== '#') {
-    return color;
-  }
-  let hex: string = color.substring(1);
-  if (hex.length === 3) {
-    hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
-  }
-  if (hex.length !== 6 && hex.length !== 8) {
-    return color;
-  }
-  const rgb: string = hex.length === 8 ? hex.substring(2) : hex;
-  let head: string = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).toUpperCase();
-  if (head.length < 2) {
-    head = '0' + head;
-  }
-  return '#'.concat(head).concat(rgb.toUpperCase());
-}
+// 颜色换算（'#RRGGBB' + alpha -> '#AARRGGBB'）已下沉 ui/common/theme/ColorUtils（B1b 删除本地副本）。
 
 // ---------------------------------------------------------------- 富文本段降级
 // <usehtml>…</usehtml> 段在解析层是 ReaderChapterSourceBlockHtml，鸿蒙端没有
@@ -325,7 +305,7 @@ export struct ReaderView {
    */
   private pageBackground(): string {
     const base: string = this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
-    return withAlpha(base, readerBackgroundAlpha(this.config.bgAlpha));
+    return ColorUtils.withAlphaHex(base, readerBackgroundAlpha(this.config.bgAlpha));
   }
 
   /** 正文颜色：白天 / 护眼读 textColor，夜间读 textColorNight */
