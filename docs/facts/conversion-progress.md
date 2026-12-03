@@ -1,22 +1,22 @@
 # 本分支转换进度（结构覆盖口径）
 
-代码快照：`7278136`（`origin/main`，本页分支 `feat/facts-progress` 的 base；读数时刻 2026-12-03 14:35 +08:00）；上游 Android 侧按 `UPSTREAM.lock` 的 pin commit `2e2c63c` 直接读 git 对象｜工具：`apk2hap @ 32bf187`｜日期：2026-12-03（Asia/Shanghai）｜状态：**实测（`bash docs/facts/conversion-progress.repro.sh` rc=0、耗时 0.20 s：2,064/400,266、1075 `.ets`、715/137,898 → 34.5%/34.6%）**｜口径：同名文件配对。较上一版 34.1%/34.4%（@ `42ecb99`，1060 `.ets`、709/136,379）**上升**：PR #66（朗读胶囊样式数据面 + 胶囊屏，`CastCapsuleStyle` 93 行、`CastCapsuleStyleStore` 181、`CastCapsuleGeometry` 131、`CastCapsuleStyleScreen` 776）与 PR #69（`ui/common` 组件包，`AppIcons` 218、`ColorUtils` 120）新增 6 个上游同名对应物、+1,519 行，落在 `app/ui` 50,548 → 51,542、`app/feature` 4,604 → 4,828、`app/help` 11,121 → 11,302、`app/utils` 1,784 → 1,904；`app/data`（34,089）、`app/model`（9,220）、`app/domain`（13,794）、`app/service`（6,336）、`app/lib`（3,877）、`modules/book`（191）未变——**是新增产品文件带来的读数变化，不是口径变化，也不代表等价**
+代码快照：`55c0a2a`（`origin/main`，本页分支 `feat/facts-recompute` 的 base；读数时刻 2026-12-03 20:24 +08:00）；上游 Android 侧按 `UPSTREAM.lock` 的 pin commit `2e2c63c` 直接读 git 对象｜工具：`apk2hap @ 32bf187`｜日期：2026-12-03（Asia/Shanghai）｜状态：**实测（`bash docs/facts/conversion-progress.repro.sh` rc=0、耗时 0.27 s：2,064/400,266、1082 `.ets`、715/137,898 → 34.5%/34.6%）**｜口径：同名文件配对。较上一版 34.5%/34.6%（@ `7278136`，1075 `.ets`、715/137,898）**持平**：B2 删掉的 `SettingItems.ets` 两处（`ui/config/components/` −652 行、`ui/widget/components/` −181 行，合计 −833）在上游只有 `CompactSettingItems.kt`/`TinySettingItems.kt`，无同名对应物；toast 收口改的是各屏 `.ets` 内部私有包装，不动文件基名——**配对口径按「上游文件基名 + 上游行数」计**，所以这几个数不动；同期 `ui/common/settings` 与 `ui/common/theme` 新增 9 个同样无同名上游的文件，`.ets` 1,075 → 1,082、无同名对应 360 → 367。分母是上游树（pin `2e2c63c`），**删产品文件不会让分母变小**；百分比持平是实测结果，不是调口径
 
 ## 结论
 
 | 指标 | 值 |
 |---|---|
 | Android 侧（app + modules/book + baselineProfile，排除 test/generated） | **2,064 文件 / 400,266 行** |
-| ArkTS 侧 | 1075 个 `.ets`（脚本只扫工作树；HEAD 树同为 1075） |
+| ArkTS 侧 | 1082 个 `.ets`（脚本只扫工作树；HEAD 树同为 1082） |
 | 同名配对命中 | **715 文件 / 137,898 行** |
 | **结构覆盖率** | **34.5% 行 / 34.6% 文件** |
-| ArkTS 无同名 Kotlin 对应 | 360 个（33%，DI/页面/shim/改名） |
+| ArkTS 无同名 Kotlin 对应 | 367 个（34%，DI/页面/shim/改名） |
 
 > **准入规则更新（工具 `68cf797` 起）**：15% 工程级硬停已取消，改为切片级 ROI（`autoLines ≥ setupCost` 且 `closureFiles ≤ 20`）。本页的 34.5% 只作背景分布，不是停止条件；切片准入实测见 `s-tier-roi-scan.md`。
 >
-> **这不是等价覆盖。** 等价覆盖只能由 golden + `verify-fidelity` 给出；`gate-matrix.md` 2026-11-28 实测 28 条切片 `pass=true` / `FAIL 0`（等价口径以此为准）。本页的 34.5% 不因该数字变动而变，两者必须分开引用，不得用 34.5% 推断"转对了"。
+> **这不是等价覆盖。** 等价覆盖只能由 golden + `verify-fidelity` 给出；`gate-matrix.md` 顶部最新为 2026-11-29 读数（命令、sha、日期与 counts 见该页，引用时连这三项一起引；等价口径以此为准）。本页的 34.5% 不因该数字变动而变，两者必须分开引用，不得用 34.5% 推断"转对了"。
 >
-> **口径裁定（2026-11-28，Lead）**：本页早前写的「全仓只有 2 个切片达到 100%」是树 sha `5a12ab5c4` 时的读数，已被 `gate-matrix.md` 的等价口径取代（该页 2026-11-28 为 28/28）；两页冲突时等价口径以 `gate-matrix.md` 为准，本页的结构覆盖率数字继续有效。
+> **口径裁定（2026-11-28，Lead）**：本页早前写的「全仓只有 2 个切片达到 100%」是树 sha `5a12ab5c4` 时的读数，已被 `gate-matrix.md` 的等价口径取代（该页顶部最新为 2026-11-29 读数）；两页冲突时等价口径以 `gate-matrix.md` 为准，本页的结构覆盖率数字继续有效。
 
 ## 三层缺口：待复刻 vs 待重设计（2026-12-03 重算 @ `5e2ba1b`）
 
@@ -50,9 +50,9 @@
   **不做逐项差值归因**；本批只报上表这一个读数。旧读数里可单独看的一项：**数据层同名对应 105/10,456 → 264/34,089**（2026-11-30 起的数据层批量并入），
   逻辑层 121/34,734 → 346/58,102、视图 114/34,346 → 105/45,707 的增减则同时受「控制类改判层」影响，同样不归因。
 
-## 分域（按 Android 行数；2026-12-03 重算 @ `7278136`）
+## 分域（按 Android 行数；2026-12-03 重算 @ `55c0a2a`）
 
-> 2026-12-03 14:35 重算（@ `7278136`，数字取自工作树磁盘，`repro.sh` rc=0、0.20 s）：Android 行数不变（pin `2e2c63c` 同一分母），「已匹配行」按 1075 个 `.ets` 的同名集合重算。相对上一版（2026-12-03 @ `42ecb99`：709 文件 / 136,379 行、1060 `.ets`）本轮 **+6 文件 / +1,519 行**，落在 `app/ui`（50,548 → 51,542）、`app/feature`（4,604 → 4,828）、`app/help`（11,121 → 11,302）、`app/utils`（1,784 → 1,904）——即 PR #66 的 4 个胶囊样式文件（`CastCapsuleStyle` 93 行、`CastCapsuleStyleStore` 181 行、`CastCapsuleGeometry` 131 行、`CastCapsuleStyleScreen` 776 行）与 PR #69 的 2 个 `ui/common` 文件（`AppIcons` 218 行、`ColorUtils` 120 行）；`app/data`（34,089）、`app/model`（9,220）、`app/domain`（13,794）、`app/service`（6,336）、`app/lib`（3,877）、`modules/book`（191）六项未变（本轮新增的 15 个 `.ets` 里另有 9 个在上游无同名对应物：`CastCapsuleImageCache` 与 `ui/common` 的 `AppToast`/`index`/`AppBar`/`PageScaffold`/`ColorRow`/`SliderRow`/`SwitchRow`/`HosIcon`）；逐域数字以本节表为准；**同名配对只证「有对应物」**，不证等价。
+> 2026-12-03 20:24 重算（@ `55c0a2a`，数字取自工作树磁盘，`repro.sh` rc=0、0.27 s）：Android 行数不变（pin `2e2c63c` 同一分母），「已匹配行」按 1082 个 `.ets` 的同名集合重算。相对上一版（2026-12-03 @ `7278136`：715 文件 / 137,898 行、1075 `.ets`）本轮 **0 文件 / 0 行**，逐域数字全部未变：B2 删掉的两个 `SettingItems.ets`（`git diff --numstat 7278136 origin/main` 实测 `0 652` 与 `0 181`，合计 −833 行）上游只有 `CompactSettingItems.kt`/`TinySettingItems.kt`，无同名对应物；toast 收口（把各屏私有包装换成 `ui/common` 的 `AppToast`）是 `.ets` 内部方法改动，不影响文件基名；本轮新增的 9 个 `ui/common/settings`、`ui/common/theme` 文件（`DropdownRow`/`InputRow`/`NavRow`/`SettingRowBase`/`SettingsGroup`/`SettingsHintText`/`SettingsPage`/`HasText`/`SettingsTheme`）同样无同名上游文件。`.ets` 1,075 → 1,082（+9 −2）；逐域数字以本节表为准；**同名配对只证「有对应物」**，不证等价。
 
 | 域 | Android 行 | 已匹配行 | 覆盖率 | 备注 |
 |---|---|---|---|---|
@@ -89,14 +89,14 @@ bash docs/facts/conversion-progress.repro.sh
 
 期望首行：`android=2064f/400266l matched=715f/137898l => 34.5% lines, 34.6% files`。
 
-2026-12-03 14:35 实跑（@ `7278136`，rc=0、0.20 s）与声明**无差异**，输出首两行：
+2026-12-03 20:24 实跑（@ `55c0a2a`，rc=0、0.27 s）与声明**无差异**，输出首两行：
 
 ```text
 android=2064f/400266l matched=715f/137898l => 34.5% lines, 34.6% files
-ets=1075
+ets=1082
 ```
 
-相对上一版 2026-12-03（@ `42ecb99`，709/136,379、34.1%/34.4%、1060 `.ets`）：配对 +6 文件 / +1,519 行，`.ets` 1,060 → 1,075，覆盖率 34.1% → 34.5% / 34.4% → 34.6%；新增同名对应物逐文件为 `CastCapsuleStyle` 93、`CastCapsuleStyleStore` 181、`CastCapsuleGeometry` 131、`CastCapsuleStyleScreen` 776（PR #66）与 `AppIcons` 218、`ColorUtils` 120（PR #69）。历史读数（原样保留，未重算）：2026-12-03 @ `93ebda8` = 690/128,630、32.1%/33.4%、1037 `.ets`；2026-12-01 @ `d68463d` = 669/120,265、30.0%/32.4%、1010 `.ets`；2026-11-30 @ `b95911a0` = 662/116,560、29.1%/32.1%、1000 `.ets`；2026-11-29 @ `45ce03c3b` = 353/82,915、20.7%/17.1%、664 `.ets`；2026-11-28 @ `a656fcef6` = 20.5%/17.0%。**Android 侧分母 2,064 文件 / 400,266 行未变**——脚本改按 `UPSTREAM.lock` 的 pin commit 读 git 对象，与 2026-11-29 口径同源（仓内不再有 `app/`）。
+相对上一版 2026-12-03（@ `7278136`，715/137,898、34.5%/34.6%、1075 `.ets`）：配对 **0 文件 / 0 行**（持平），`.ets` 1,075 → 1,082（+9 新增 `ui/common/settings`、`ui/common/theme` 文件，−2 删除 `SettingItems.ets`），覆盖率 34.5% / 34.6% 未变；按本口径，删 `.ets` 内部私有包装（toast 收口）与删「上游无同名文件」的类（两个 `SettingItems.ets`，合计 −833 行）都不改读数，只有「上游有同名文件的 `.ets`」增减才会动分子。历史读数（原样保留，未重算）：2026-12-03 @ `7278136` = 715/137,898、34.5%/34.6%、1075 `.ets`；2026-12-03 @ `42ecb99` = 709/136,379、34.1%/34.4%、1060 `.ets`；2026-12-03 @ `93ebda8` = 690/128,630、32.1%/33.4%、1037 `.ets`；2026-12-01 @ `d68463d` = 669/120,265、30.0%/32.4%、1010 `.ets`；2026-11-30 @ `b95911a0` = 662/116,560、29.1%/32.1%、1000 `.ets`；2026-11-29 @ `45ce03c3b` = 353/82,915、20.7%/17.1%、664 `.ets`；2026-11-28 @ `a656fcef6` = 20.5%/17.0%。**Android 侧分母 2,064 文件 / 400,266 行未变**——脚本按 `UPSTREAM.lock` 的 pin commit 读 git 对象（仓内不再有 `app/`），删产品文件只减分子侧的文件集合、不动分母。
 
 ## 何时该更新
 
