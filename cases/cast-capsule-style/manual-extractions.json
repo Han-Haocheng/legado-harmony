@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "com.google.gson.annotations"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.google.gson.annotations",
+      "path": "stubs/gson/SerializedName.kt",
+      "content": "package com.google.gson.annotations\n\n// 语义替身：Gson 的 @SerializedName 只是「字段 → JSON 键名」的声明，没有行为。\n// 保留 RUNTIME 保留策略，使 golden 侧能用 java 反射读出上游声明序；\n// 本工具 kotlinc 与运行期 classpath 都不含 gson.jar（gen-golden.js 纯 Kotlin 只传 -d <classes>），\n// 所以 GSON 序列化/反序列化的实际输出**不在**本 golden 的取证范围内（见 README 证据边界）。\n@Retention(AnnotationRetention.RUNTIME)\n@Target(AnnotationTarget.FIELD)\nannotation class SerializedName(val value: String)\n"
+    }
+  ]
+}

@@ -57,6 +57,7 @@ import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechReposit
 import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
 import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
 import { HighlightTagRuleRepository } from '../data/repository/HighlightTagRuleRepository';
+import { CastCapsuleStyleStore } from '../feature/reader/core/cast/CastCapsuleStyleStore';
 import { DictRuleRepository } from '../data/repository/DictRuleRepository';
 import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
 import { TagGroupRuleRepository } from '../data/repository/TagGroupRuleRepository';
@@ -480,6 +481,8 @@ export class AppModule {
       return;
     }
     AppModule.appContext = context;
+    // 朗读胶囊样式的 prefs 出口（feature/reader/core/cast/CastCapsuleStyleStore.ets；上游 Koin 里由 appCtx 现取）
+    CastCapsuleStyleStore.install(context);
     try {
       await AppDatabase.init(context);
       const store: relationalStore.RdbStore = AppDatabase.getStore();
