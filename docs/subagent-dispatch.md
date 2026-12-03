@@ -132,6 +132,15 @@ git status --porcelain 原文
 取数据用拉 RDB + 本地 sqlite3（见 docs/facts/device-db-assertions.md）。
 ```
 
+**点检协议（2026-12-03 两次误判后写死，派工任务书原文抄进【边界】）**：
+
+| # | 协议 | 判据 |
+|---|---|---|
+| P1 | **每次点击后立刻 dump，绝不在同一坐标连点两次** | 连点会命中 `bindSheet` 遮罩把弹层关掉 → 第二次 dump 回到原状，看起来像「onClick 没接上」。2026-12-03 `DictRuleScreen 新建` 就是这样被误判成缺陷的 |
+| P2 | `bindSheet` 打开时 **Back 只关弹层、不退屏** | 「按了 Back」不等于「回到上一屏」；Back 之后必须再 dump 确认当前屏（看输入框数/标题）才能继续点 |
+| P3 | 双标题消除的判据**不是**「`TitleBar` 节点数=1」 | 修法是把框架 `TitleBar` 整个删掉改屏内自绘 bar，故字面「=1」读数为 0。正确判据：`__NavdestinationField__*` 节点数 = 0 **且** `<screen>.bar` = 1 **且** 标题 `y ∈ [137,332]` |
+| P4 | 数 `TextInput` 时先确认 type 名 | `SearchField` 在本包是独立 type，不计入 `TextInput`；判据数字必须来自**同包实测**，不许沿用别的包的读数（`DictRule 新建` 实测是 0→3，不是 2→5） |
+
 ## 三、反例（本仓真实发生，用于自检）
 
 ```
