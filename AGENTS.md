@@ -209,6 +209,13 @@
   （软链会让 OhmUrl 解析到源树绝对路径，报 `Failed to get a resolved OhmUrl for .../lib/quickjs/Index.ets`）。
   另：`reachability-probe --files` 在这类残缺工作树里会在 cmake 阶段失败（`hvigorExitCode:255` 且 `arktsErrors:0`），
   看起来像 fail-open 假绿，实际是环境缺件——先补齐再用它。
+- **不要把本机前置物软链入库**（2026-12-03 实测，主树曾被它弄坏）：给新 worktree 补 `.ohos-tools` / `entry/libs` 时若用
+  `ln -s <绝对路径>`，随后在该树 `git add -A` 会把**软链本体**提交进去（`.gitignore` 里写的是 `.ohos-tools/`、`entry/libs/`，
+  带斜杠只匹配目录，**匹配不到软链**）。合到 `main` 后任何 checkout 都会把别人机器上的真实目录替换成自指软链：
+  `.ohos-tools -> /mnt/d/Project/legado-harmony/.ohos-tools`（自己指自己）、`entry/libs -> .../entry/libs`，
+  于是 hvigor 报「缺少 hvigor」、ninja 报 `Cannot read properties of undefined (reading 'getName')`。
+  做法：`.gitignore` 一律写不带斜杠的 `.ohos-tools` / `entry/libs`（目录与软链同时覆盖），提交前 `git ls-files -s | awk '$1=="120000"'` 必须为空；
+  已被跟踪的先 `git rm --cached` 摘出索引、本地实体保留。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
