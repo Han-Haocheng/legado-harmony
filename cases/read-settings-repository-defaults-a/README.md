@@ -29,8 +29,9 @@
 **本类缺口进度**：writes 已绿；本 case 清掉「117 字段默认值表」这半；剩余「反向映射 + 遗留回退 + 非空命中」由 defaults-b 清。
 ## 复现
 
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
+
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd /mnt/d/Project/legado-with-MD3/harmony
 node cases/read-settings-repository-defaults-a/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" case --case "cases/read-settings-repository-defaults-a" --refs .tmp-work/refs --json
@@ -44,5 +45,3 @@ node scripts/gate-harmony-slice.mjs --case read-settings-repository-defaults-a -
 ```text
 24a7fc1484901a68c4dd8560770e70493377b4b40f5de6cd247e4c2721a11cfe  golden.json
 ```
-
-

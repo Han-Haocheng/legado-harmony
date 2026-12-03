@@ -152,6 +152,27 @@
       "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family readSettingsRepo"
     },
     {
+      "id": "settingRow",
+      "capability": "设置行（SettingRow 家族：行基座/分组/开关/滑杆/输入/下拉/颜色/页面/提示文本）",
+      "canonical": "entry/src/main/ets/ui/common/settings/SettingRowBase.ets",
+      "mergeTarget": "ui/common/settings/",
+      "status": "migrating",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/ui/widget/components/settingItem/SettingItem.kt:51",
+      "deletePlan": "docs/facts/no-dup-migration.md B2 批次（设置行家族）",
+      "aliases": [
+        "设置行",
+        "设置项",
+        "SettingRow",
+        "settingRow",
+        "SettingRowBase",
+        "SettingItem",
+        "settingItem",
+        "settings"
+      ],
+      "note": "B2 车道已落地 ui/common/settings/（SettingRowBase/NavRow/SwitchRow/SliderRow/InputRow/DropdownRow/ColorRow/SettingsGroup/SettingsPage/SettingsHintText）；检测族（check-no-dup）尚未建，落地后再加 --family settingRow"
+    },
+    {
       "id": "uiBackKey",
       "capability": "页面返回入口（返回键 / 手势）",
       "canonical": "entry/src/main/ets/ui/common/AppBar.ets#BackKey",

@@ -58,8 +58,9 @@
 
 > 唯一命令块：cwd 必须是 `<repo>/harmony`；`--refs` 指热路径 `.tmp-work/refs`（相对写法 `$PWD/.tmp-work/refs`）。
 
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
+
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI；也可 PATH="$HOME/.local/bin:$PATH" 后直接调 apk2hap
 cd /mnt/d/Project/legado-with-MD3/harmony
 node cases/read-settings-repository-writes/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" case --case "cases/read-settings-repository-writes" --refs .tmp-work/refs --json
@@ -76,5 +77,3 @@ node scripts/gate-harmony-slice.mjs --case read-settings-repository-writes --ref
 ```text
 1e774820d48bdd5ef3e5f2fb5ac1ec3527e7edfdadb139a19973d1d55e2a4d61  golden.json
 ```
-
-

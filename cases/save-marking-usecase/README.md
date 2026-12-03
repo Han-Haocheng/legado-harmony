@@ -22,9 +22,10 @@
 
 ## 复现
 
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
+
 ```bash
 # 0) 闭包（一次性；--root 缩到 app/，cwd = 仓根）
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
   --entry src/main/java/io/legado/app/domain/usecase/SaveMarkingUseCase.kt \
   --out .tmp-work/refs/b1/save-marking-usecase/closure-min \

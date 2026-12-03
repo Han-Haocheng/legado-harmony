@@ -43,8 +43,9 @@
 - 为什么无行为影响：这三个注解只被 Room 的注解处理器读取，用于生成 DAO 实现与建表 DDL；运行时对数据类实例没有任何行为（无拦截、无字段改写）。本 case 的 golden 只观察 4 个纯逻辑单元与 5 个数据类的**字段默认值**，不触及任何表读写，因此桩不会替上游「决定」任何语义。
 ## 复现
 
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
+
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd /mnt/d/Project/legado-with-MD3/harmony
 node cases/read-record-repository-codec/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" case --case "cases/read-record-repository-codec" --refs .tmp-work/refs --json
@@ -64,5 +65,3 @@ node scripts/gate-harmony-slice.mjs --case read-record-repository-codec --refs .
 ```text
 e5897bddf225ad7b888f7d5304b9955cd33575a0ab187f60968566750950873a  golden.json
 ```
-
-
