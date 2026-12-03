@@ -7,15 +7,12 @@ import { HosIcon } from '../theme/icons/HosIcon';
 /**
  * SliderRow —— 滑杆设置行（替代 ui/config/components/SettingItems.ets:423-481 的 SliderSettingItem）。
  *
- * 同批删除：
- *   - 旧组件的 @Prop defaultValue:429（**死参数**：声明后 build() 里从未读取，但 9 处调用点在传值，
- *     TranslationConfig:72 / ThemeConfig:151 / ReadConfig:139,360,403 / MangaConfig:171,349,438,483 /
- *     胶囊样式屏:672）。本行不设该参数。
- *   - 旧组件用 SettingsTheme 间接取色，本行直取 HosTokens（去掉 config 依赖，方向 config -> common）。
+ * 同批删除（旧 ui/config/components/SettingItems.ets 已整文件删除，见 B2c）：
+ *   - 旧组件的 @Prop defaultValue（死参数：声明后 build() 从未读取，9 处调用点在传值）。本行不设该参数。
+ *   - 旧组件用 SettingsTheme 间接取色，本行直取 HosTokens（依赖方向 config -> common，不再是 common -> config）。
  *
- * 初值口径（Lead 附加要求）：删除 defaultValue 后，滑杆显示值仍等于上游默认值 ——
- *   初值只来自调用方传的 value（上游 SliderSettingItem 的 value 由 state 持有，defaultValue 从未参与渲染）。
- *   依据：SettingItems.ets:428（value）/ :429（defaultValue，无引用）/:452-476（build 只用 value/min/max/step）。
+ * 初值口径：删除 defaultValue 后，滑杆显示值仍等于上游默认值 —— 初值只来自调用方传的 value
+ *   （上游 value 由 state 持有，defaultValue 从未参与渲染，判据见 B2a 报告）。
  *
  * 上行外观 = 标题 + 说明 + 尾值 + 展开指示；点行展开/收起滑杆（上游 onValueChangeFinished 的提交时机
  * 对应 SliderChangeMode.End 与 Click）。

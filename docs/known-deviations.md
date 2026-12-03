@@ -352,6 +352,10 @@
 | `SliderRow` 尾值宽度 64vp → `minWidth` 40vp（`HosSizes.smallButton`） | 故意不照抄（组件统一档） | 旧实现 `SettingItems.ets:471` 是固定 `.width(64)`；改最小宽，避免「1.0」这类短值右侧留大片空白。 |
 | `AppToast` 默认时长统一 2000ms（本屏原 2500ms） | 派单口径差异 | 收敛前实测 6 档 duration（1500/1800/2000/2200/2500/2600）。本屏旧值 `:341` 为 2500；2000 是出现最多一档。复算：`grep -rc "private toast(" entry/src/main/ets/ui` 由 71 → 70（B1b 后），T1–T4 分批降到 0。 |
 
+| `HosRadius.lg = 16`（新增令牌） | 令牌补齐，非上游物 | 系统色板/圆角档位（card/button/dialog/textField/smallButton/grid/icon）没有 16vp 卡片的对应档，而旧 `SettingItems.ets:161` 的 `SettingsGroup` 卡片圆角就是 16vp。保数值不变优先于换档：新增 `lg` 并在声明处注明「系统无对应档」。**不得**读成上游 16vp 语义；上游是 Material 的容器圆角档。 |
+
+| `SettingsSearchScreen` 顶栏改由 `SettingsPage` 提供 | 故意不照抄（组件统一档） | 该屏是最后一个自绘返回行的设置屏（旧实现 `Text('‹')` + `Row` 56vp）。收进页面壳后返回键由 `ui/common/scaffold/AppBar` 统一提供（48vp 热区、id `settingsSearch.back`）。**可证范围**：返回键位置/热区由页面壳统一，标题仍居中；**失效范围**：该屏原本自绘返回行的像素位置（left padding 4）与页面壳的 4 略有差异，不做像素对齐。 |
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

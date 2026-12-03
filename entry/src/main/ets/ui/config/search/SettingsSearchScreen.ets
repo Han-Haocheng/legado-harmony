@@ -3,7 +3,7 @@ import { SettingsSearchJump } from '../../widget/components/SearchableSetting';
 import { HosFontScale } from '../../theme/HosTokens';
 import { SettingSearchEntry, SettingsSearchMatcher } from './SettingSpec';
 import { SettingsSearchCatalog } from './SettingsSearchCatalog';
-import { SettingsGroup, NavRow, SettingsTheme } from '../../common';
+import { NavRow, SettingsGroup, SettingsPage, SettingsTheme } from '../../common';
 
 /**
  * 搜索设置项。
@@ -68,32 +68,21 @@ export struct SettingsSearchScreen {
   }
 
   build() {
-    Column() {
-      Row() {
-        Text('‹')
-          .fontSize(28)
-          .fontColor(SettingsTheme.text())
-          .width(48)
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
-            this.onBack();
-          })
-        Text('搜索设置项')
-          .fontSize(HosFontScale.px(20))
-          .fontWeight(FontWeight.Medium)
-          .fontColor(SettingsTheme.text())
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Row()
-          .width(48)
-          .height(48)
+    SettingsPage({
+      title: '搜索设置项',
+      pageKey: 'settingsSearch',
+      onBack: () => {
+        this.onBack();
+      },
+      content: () => {
+        this.body();
       }
-      .width('100%')
-      .height(56)
-      .alignItems(VerticalAlign.Center)
-      .padding({ left: 4, right: 4 })
+    })
+  }
 
+  @Builder
+  body() {
+    Column() {
       Row() {
         TextInput({ text: this.query, placeholder: '搜索全部设置' })
           .layoutWeight(1)
