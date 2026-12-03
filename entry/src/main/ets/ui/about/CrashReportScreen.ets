@@ -6,7 +6,7 @@
  *   BugReport 图标 + 标题文案              → Text（字符图标 + 文案）
  *   SelectionContainer + 双向滚动          → Scroll（纵向）+ 等宽 Text，可长按选中
  *   ConfirmDismissButtonsRow              → Row 两个按钮（重启应用 / 复制文本）
- *   Snackbar                              → promptAction.showToast
+ *   Snackbar                              → AppToast.show
  *
  * 功能点清单：
  *   [x] 1. 展示崩溃文本（errorText），空串时显示「没有崩溃信息」占位

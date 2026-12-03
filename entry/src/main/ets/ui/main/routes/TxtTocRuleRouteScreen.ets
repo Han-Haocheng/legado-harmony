@@ -3,6 +3,7 @@ import { AppModule } from '../../../di/AppModule';
 import { TxtTocRule } from '../../../data/entities/TxtTocRule';
 import { Logger } from '../../../utils/AppLog';
 import { TxtTocRuleView } from '../../../view/TxtTocRuleView';
+import { AppToast } from '../../common';
 
 /**
  * TXT 目录规则。上游：MainRouteTxtTocRule → ui/book/txt/TxtTocRuleActivity
@@ -20,16 +21,13 @@ export struct TxtTocRuleRouteScreen {
     this.loadRules();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async loadRules(): Promise<void> {
     try {
       this.rules = await AppModule.txtTocRuleRepository.all();
     } catch (err) {
       Logger.error('loadTocRules failed: ' + (err as Error).message);
-      this.toast('分章规则加载失败');
+      AppToast.show('分章规则加载失败');
     }
   }
 
@@ -39,7 +37,7 @@ export struct TxtTocRuleRouteScreen {
       await this.loadRules();
     } catch (err) {
       Logger.error('toggleTocRule failed: ' + (err as Error).message);
-      this.toast('操作失败');
+      AppToast.show('操作失败');
     }
   }
 
@@ -47,10 +45,10 @@ export struct TxtTocRuleRouteScreen {
     try {
       await AppModule.txtTocRuleRepository.deleteByIds([rule.id]);
       await this.loadRules();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (err) {
       Logger.error('deleteTocRule failed: ' + (err as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     }
   }
 

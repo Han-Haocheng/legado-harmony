@@ -33,6 +33,7 @@ import { AppModule } from '../../../di/AppModule';
 import { RuleSub } from '../../../data/entities/RuleSub';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
+import { AppToast } from '../../common';
 
 const TYPE_LABELS: string[] = ['书源', '订阅源', '替换规则', '自动识别'];
 
@@ -66,9 +67,6 @@ export struct RuleSubScreen {
   @State private loading: boolean = true;
   @State private errorText: string = '';
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   aboutToAppear(): void {
     this.load();
@@ -153,7 +151,7 @@ export struct RuleSubScreen {
 
   private async saveDraft(): Promise<void> {
     if (this.draftUrl.trim().length === 0) {
-      this.toast('订阅 URL 不能为空');
+      AppToast.show('订阅 URL 不能为空');
       return;
     }
     const rule: RuleSub = new RuleSub();
@@ -171,10 +169,10 @@ export struct RuleSubScreen {
         await AppModule.ruleSubscriptionRepository.insert(rule);
       }
       this.editing = false;
-      this.toast('已保存');
+      AppToast.show('已保存');
       await this.load();
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 
@@ -191,15 +189,15 @@ export struct RuleSubScreen {
     try {
       await AppModule.ruleSubscriptionRepository.delete(rule);
       await this.load();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (error) {
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     }
   }
 
   private async removeSelected(): Promise<void> {
     if (this.selected.length === 0) {
-      this.toast('先勾选要删除的订阅');
+      AppToast.show('先勾选要删除的订阅');
       return;
     }
     try {
@@ -210,9 +208,9 @@ export struct RuleSubScreen {
       }
       this.selected = [];
       await this.load();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (error) {
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     }
   }
 
@@ -229,7 +227,7 @@ export struct RuleSubScreen {
       await AppModule.ruleSubscriptionRepository.update([next]);
       await this.load();
     } catch (error) {
-      this.toast('保存自动更新失败：' + (error as Error).message);
+      AppToast.show('保存自动更新失败：' + (error as Error).message);
     }
   }
 
@@ -250,9 +248,9 @@ export struct RuleSubScreen {
       }
       await AppModule.ruleSubscriptionRepository.update(next);
       await this.load();
-      this.toast('排序已重置');
+      AppToast.show('排序已重置');
     } catch (error) {
-      this.toast('重置失败：' + (error as Error).message);
+      AppToast.show('重置失败：' + (error as Error).message);
     }
   }
 

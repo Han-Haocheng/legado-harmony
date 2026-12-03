@@ -14,6 +14,7 @@ import { RssSourceDao } from '../../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { RssModule } from '../../RssModule';
 import { HosColors, HosType, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -83,9 +84,6 @@ export struct RssSourceEditView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async loadSource(): Promise<void> {
     try {
@@ -160,12 +158,12 @@ export struct RssSourceEditView {
       return;
     }
     if (this.name.trim().length === 0) {
-      this.toast('名称不能为空');
+      AppToast.show('名称不能为空');
       this.activeTab = 0;
       return;
     }
     if (this.url.trim().length === 0 || !/^https?:\/\//i.test(this.url.trim())) {
-      this.toast('地址必须以 http:// 或 https:// 开头');
+      AppToast.show('地址必须以 http:// 或 https:// 开头');
       this.activeTab = 0;
       return;
     }
@@ -218,10 +216,10 @@ export struct RssSourceEditView {
       } else {
         await dao.update(source);
       }
-      this.toast('已保存');
+      AppToast.show('已保存');
       this.onSaved(source.sourceUrl);
     } catch (err) {
-      this.toast('保存失败：' + (err as Error).message);
+      AppToast.show('保存失败：' + (err as Error).message);
     }
   }
 
@@ -249,10 +247,10 @@ export struct RssSourceEditView {
     }
     try {
       await dao.deleteByUrl(this.url);
-      this.toast('已删除');
+      AppToast.show('已删除');
       this.onBack();
     } catch (err) {
-      this.toast('删除失败：' + (err as Error).message);
+      AppToast.show('删除失败：' + (err as Error).message);
     }
   }
 

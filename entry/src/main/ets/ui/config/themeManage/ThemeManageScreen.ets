@@ -11,7 +11,7 @@
  *   AppAlertDialog（删除确认）                → 行内二次确认（pendingDeleteDir）
  *   EditThemeSheet（改名 + 12 色槽）          → editPanel()（13 个 InputRow）
  *   ActivityResult CreateDocument/OpenDocument → picker.DocumentViewPicker.save/select
- *   toastOnUi                                 → promptAction.showToast
+ *   toastOnUi                                 → AppToast.show
  *
  * 功能点清单（13 项，逐项给出「操作 → 方法 → 落盘/设置键」的可断言口径）：
  *   [x] 1. 导出当前设置快照（.json）

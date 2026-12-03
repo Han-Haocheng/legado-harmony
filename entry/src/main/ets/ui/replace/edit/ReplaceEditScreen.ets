@@ -26,7 +26,7 @@ import { AppModule } from '../../../di/AppModule';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow } from '../../common';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 @Component
 export struct ReplaceEditScreen {
@@ -51,9 +51,6 @@ export struct ReplaceEditScreen {
     this.load();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async load(): Promise<void> {
     if (this.ruleId <= 0) {
@@ -63,7 +60,7 @@ export struct ReplaceEditScreen {
     try {
       const rule: ReplaceRule | null = await AppModule.replaceRuleRepository.findById(this.ruleId);
       if (rule === null) {
-        this.toast('规则不存在：' + this.ruleId.toString());
+        AppToast.show('规则不存在：' + this.ruleId.toString());
         this.loaded = true;
         return;
       }
@@ -81,7 +78,7 @@ export struct ReplaceEditScreen {
     } catch (error) {
       this.loaded = true;
       Logger.error('ReplaceEditScreen.load failed: ' + (error as Error).message);
-      this.toast('读取失败：' + (error as Error).message);
+      AppToast.show('读取失败：' + (error as Error).message);
     }
   }
 
@@ -90,11 +87,11 @@ export struct ReplaceEditScreen {
       return;
     }
     if (this.name.trim().length === 0) {
-      this.toast('名称不能为空');
+      AppToast.show('名称不能为空');
       return;
     }
     if (this.pattern.length === 0) {
-      this.toast('匹配内容不能为空');
+      AppToast.show('匹配内容不能为空');
       return;
     }
     this.saving = true;
@@ -121,10 +118,10 @@ export struct ReplaceEditScreen {
       } else {
         await AppModule.replaceRuleRepository.update([rule]);
       }
-      this.toast('已保存');
+      AppToast.show('已保存');
       this.onBack();
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     } finally {
       this.saving = false;
     }
@@ -137,24 +134,24 @@ export struct ReplaceEditScreen {
     }
     try {
       await AppModule.replaceRuleRepository.delete(rule);
-      this.toast('已删除');
+      AppToast.show('已删除');
       this.onBack();
     } catch (error) {
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     }
   }
 
   private copyRule(): void {
     const rule: ReplaceRule | null = this.current;
     if (rule === null) {
-      this.toast('先保存再复制');
+      AppToast.show('先保存再复制');
       return;
     }
     const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, JSON.stringify(rule));
     pasteboard.getSystemPasteboard().setData(data).then(() => {
-      this.toast('已复制规则 JSON');
+      AppToast.show('已复制规则 JSON');
     }).catch((error: Error) => {
-      this.toast('复制失败：' + error.message);
+      AppToast.show('复制失败：' + error.message);
     });
   }
 

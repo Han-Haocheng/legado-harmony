@@ -3,6 +3,7 @@ import { AppModule } from '../../../di/AppModule';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
 import { Logger } from '../../../utils/AppLog';
 import { ReplaceRuleView } from '../../../view/ReplaceRuleView';
+import { AppToast } from '../../common';
 
 /**
  * 替换净化。上游：MainRouteReplaceRules → ui/replace/ReplaceRuleActivity
@@ -21,16 +22,13 @@ export struct ReplaceRulesRouteScreen {
     this.loadRules();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async loadRules(): Promise<void> {
     try {
       this.rules = await AppModule.replaceRuleRepository.flowAll();
     } catch (err) {
       Logger.error('loadReplaceRules failed: ' + (err as Error).message);
-      this.toast('规则加载失败');
+      AppToast.show('规则加载失败');
     }
   }
 
@@ -40,7 +38,7 @@ export struct ReplaceRulesRouteScreen {
       await this.loadRules();
     } catch (err) {
       Logger.error('toggleRule failed: ' + (err as Error).message);
-      this.toast('操作失败');
+      AppToast.show('操作失败');
     }
   }
 
@@ -48,10 +46,10 @@ export struct ReplaceRulesRouteScreen {
     try {
       await AppModule.replaceRuleRepository.delete(rule);
       await this.loadRules();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (err) {
       Logger.error('deleteRule failed: ' + (err as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     }
   }
 
@@ -63,10 +61,10 @@ export struct ReplaceRulesRouteScreen {
         await AppModule.replaceRuleRepository.update([rule]);
       }
       await this.loadRules();
-      this.toast('已保存');
+      AppToast.show('已保存');
     } catch (err) {
       Logger.error('saveRule failed: ' + (err as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     }
   }
 

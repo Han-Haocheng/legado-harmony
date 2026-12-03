@@ -25,6 +25,7 @@ import {
   KnowledgeTagEditor,
 } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppToast } from '../../common';
 
 /**
  * 人物：列表 + 详情 + 关系网。
@@ -72,7 +73,7 @@ export struct BookCharacterListScreen {
       this.applyFilter();
     } catch (err) {
       Logger.error('BookCharacterListScreen.reload failed: ' + (err as Error).message);
-      this.toast('加载人物失败');
+      AppToast.show('加载人物失败');
     } finally {
       this.busy = false;
     }
@@ -103,16 +104,6 @@ export struct BookCharacterListScreen {
     this.uiState.characters = items;
   }
 
-  private toast(message: ResourceStr): void {
-    const context: common.Context | undefined = this.getUIContext().getHostContext();
-    let text: string = '';
-    if (typeof message === 'string') {
-      text = message as string;
-    } else if (context !== undefined) {
-      text = context.resourceManager.getStringSync((message as Resource).id);
-    }
-    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
-  }
 
   private setRoleFilter(role: string): void {
     this.uiState.roleFilter = role;
@@ -343,27 +334,17 @@ export struct BookCharacterDetailScreen {
       this.uiState.isLoading = false;
     } catch (err) {
       Logger.error('BookCharacterDetailScreen.load failed: ' + (err as Error).message);
-      this.toast('加载人物失败');
+      AppToast.show('加载人物失败');
     } finally {
       this.busy = false;
     }
   }
 
-  private toast(message: ResourceStr): void {
-    const context: common.Context | undefined = this.getUIContext().getHostContext();
-    let text: string = '';
-    if (typeof message === 'string') {
-      text = message as string;
-    } else if (context !== undefined) {
-      text = context.resourceManager.getStringSync((message as Resource).id);
-    }
-    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
-  }
 
   private async save(): Promise<void> {
     const name: string = this.uiState.name.trim();
     if (name.length === 0) {
-      this.toast($r('app.string.character_name_empty'));
+      AppToast.show($r('app.string.character_name_empty'));
       return;
     }
     this.busy = true;
@@ -392,10 +373,10 @@ export struct BookCharacterDetailScreen {
       await this.source.upsertCharacterProfile(profile);
       this.currentProfile = profile;
       this.uiState.characterId = profile.id;
-      this.toast($r('app.string.character_saved'));
+      AppToast.show($r('app.string.character_saved'));
     } catch (err) {
       Logger.error('BookCharacterDetailScreen.save failed: ' + (err as Error).message);
-      this.toast('保存人物失败');
+      AppToast.show('保存人物失败');
     } finally {
       this.busy = false;
     }
@@ -409,11 +390,11 @@ export struct BookCharacterDetailScreen {
     try {
       await this.source.deleteCharacterProfile(this.uiState.bookUrl, this.currentProfile.id,
         this.deleteRelations, this.deleteEvents);
-      this.toast($r('app.string.character_deleted'));
+      AppToast.show($r('app.string.character_deleted'));
       this.onBack();
     } catch (err) {
       Logger.error('BookCharacterDetailScreen.delete failed: ' + (err as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     } finally {
       this.busy = false;
       this.deleteOptionsVisible = false;

@@ -5,7 +5,7 @@
  *   AppScaffold + GlassMediumFlexibleTopAppBar + AppTabRow → SettingsPage + Tabs/TabContent（页签）
  *   LazyColumn + SettingItem（勾选行）                     → Column + ForEach + Row（勾号 Text 代 Checkbox 展示）
  *   AppAlertDialog（删除确认）                            → showAlertDialog
- *   Snackbar / toastOnUi                                  → promptAction.showToast
+ *   Snackbar / toastOnUi                                  → AppToast.show
  *   动作行（扫描/全选/删除/重算/取消）                     → actionRow 按钮行
  *
  * 功能点清单：

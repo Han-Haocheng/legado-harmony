@@ -13,6 +13,7 @@ import {
 } from './KnowledgeModels';
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { AppToast } from '../../common';
 
 /**
  * 剧情事件列表 + 详情。
@@ -71,22 +72,12 @@ export struct BookEventListScreen {
       this.uiState.entries = items;
     } catch (err) {
       Logger.error('BookEventListScreen.reload failed: ' + (err as Error).message);
-      this.toast('加载事件列表失败');
+      AppToast.show('加载事件列表失败');
     } finally {
       this.busy = false;
     }
   }
 
-  private toast(message: ResourceStr): void {
-    const context: common.Context | undefined = this.getUIContext().getHostContext();
-    let text: string = '';
-    if (typeof message === 'string') {
-      text = message as string;
-    } else if (context !== undefined) {
-      text = context.resourceManager.getStringSync((message as Resource).id);
-    }
-    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
-  }
 
   private importanceText(value: number): string {
     if (value <= 0) {
@@ -229,32 +220,22 @@ export struct BookEventDetailScreen {
         this.uiState.content = found.content;
         this.uiState.importance = found.importance;
       } else {
-        this.toast($r('app.string.event_not_found'));
+        AppToast.show($r('app.string.event_not_found'));
       }
       this.uiState.isLoading = false;
     } catch (err) {
       Logger.error('BookEventDetailScreen.load failed: ' + (err as Error).message);
-      this.toast('加载事件失败');
+      AppToast.show('加载事件失败');
     } finally {
       this.busy = false;
     }
   }
 
-  private toast(message: ResourceStr): void {
-    const context: common.Context | undefined = this.getUIContext().getHostContext();
-    let text: string = '';
-    if (typeof message === 'string') {
-      text = message as string;
-    } else if (context !== undefined) {
-      text = context.resourceManager.getStringSync((message as Resource).id);
-    }
-    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2000 });
-  }
 
   private async save(): Promise<void> {
     const content: string = this.uiState.content.trim();
     if (content.length === 0) {
-      this.toast($r('app.string.event_content_empty'));
+      AppToast.show($r('app.string.event_content_empty'));
       return;
     }
     this.busy = true;
@@ -299,10 +280,10 @@ export struct BookEventDetailScreen {
       await this.source.upsertCharacterEvent(event);
       this.currentEvent = event;
       this.uiState.eventId = event.id;
-      this.toast($r('app.string.knowledge_saved'));
+      AppToast.show($r('app.string.knowledge_saved'));
     } catch (err) {
       Logger.error('BookEventDetailScreen.save failed: ' + (err as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     } finally {
       this.busy = false;
     }
