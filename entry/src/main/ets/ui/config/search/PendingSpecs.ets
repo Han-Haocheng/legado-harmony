@@ -7,11 +7,14 @@ import { ConfigRoutes } from '../ConfigNav';
  * 数据来源：上游 feature/settings/search/SettingsSearchCatalog.kt 的 SettingsSearchItem 表
  * （id / 标题 / 描述 / 分组标题）+ values-zh-rCN 文案，按 page 分组由脚本生成；未取到中文文案的条目不入索引。
  * 某页移植时：把该页的结构搬进对应屏文件，并从本文件的 PENDING_BUCKETS 里删掉它。
- * 跳转：这些页的 route 统一是 ConfigRoutes.PENDING，点进去由 ConfigHost 渲染「尚未移植 + 上游路径」。
+ * 跳转：未移植页的 route 是 ConfigRoutes.PENDING，点进去由 ConfigHost 渲染「尚未移植 + 上游路径」；
+ *   已移植但条目分散在子页的（朗读设置的 7 项）指向宿主路由 ConfigRoutes.ALOUD，进 hub 后二次跳转。
  */
 export const PENDING_BUCKETS: SettingPageBucket[] = [
   new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '朗读设置', 'ui/book/readaloud 设置页', false),
+    // 朗读设置 hub 已移植（ConfigHost 的 ConfigRoutes.ALOUD 分支 → MultiRoleRuleScreen.ets），
+    // 这些项点进去落在 hub 上（未建项在 hub 内如实标注），不再进 PENDING 占位页。
+    new SettingPageInfo(ConfigRoutes.ALOUD, '朗读设置', 'ui/book/readaloud/cast/MultiRoleRuleScreen.kt', true),
     [
         new SettingSpec('aloud.cast_voice_pool', '角色声音池', '', '管理角色声音池以及池内启用的音色'),
         new SettingSpec('aloud.cast_bgm_pool', '背景音乐池', '', '导入配乐文件，朗读时作为背景音乐播放'),

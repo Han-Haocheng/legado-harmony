@@ -39,6 +39,7 @@ import {
   ROUTE_BOOK_KNOWLEDGE,
   ROUTE_BOOK_MANAGE,
   ROUTE_CAST_EFFECTS,
+  ROUTE_CAST_CAPSULE_STYLE,
   ROUTE_TTS_CACHE,
   ROUTE_READ_VIDEO,
   VideoPlayerParam,
@@ -111,6 +112,7 @@ import { VideoPlayerScreen } from '../book/video/VideoPlayerScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
 import { MultiRoleRecognitionScreen } from '../book/readaloud/cast/MultiRoleRecognitionScreen';
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
+import { CastCapsuleStyleScreen } from '../book/readaloud/cast/CastCapsuleStyleScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
@@ -510,6 +512,13 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_CAST_CAPSULE_STYLE) {
+        // 上游 ui/book/readaloud/cast/CastCapsuleStyleScreen.kt（775 行，pin 2e2c63c）
+        CastCapsuleStyleScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_CLOUD_TTS) {
         CloudTtsEngineScreen({
           onBack: () => {
@@ -879,6 +888,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_CAST_EFFECTS) {
     return '变声与背景音乐';
+  }
+  if (route === ROUTE_CAST_CAPSULE_STYLE) {
+    return '朗读胶囊设置';
   }
   if (route === ROUTE_CLOUD_TTS) {
     return '云端 TTS 引擎';
