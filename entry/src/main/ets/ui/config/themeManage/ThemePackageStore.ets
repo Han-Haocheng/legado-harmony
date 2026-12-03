@@ -175,12 +175,7 @@ export class ThemePackageStore {
     return FileUtils.exist(this.absDir(dirName));
   }
 
-  // ---- 异步 fs（A1：UI 线程禁止同步 fs；utils/FileUtils.ets 是共享工具，不在本批改动范围）----
-
-  private static parentOf(path: string): string {
-    const index: number = path.lastIndexOf('/');
-    return index > 0 ? path.substring(0, index) : '';
-  }
+  // ---- 异步 fs（A1：UI 线程禁止同步 fs；父目录取 FileUtils.parentOf，本类不再自己拼）----
 
   /**
    * 存在性（异步 + 有界）。实现从 fs.access 换成 fs.stat，两条是**实际差异**：
@@ -276,7 +271,7 @@ export class ThemePackageStore {
 
   /** 原子拷贝：先写 .tmp 再 rename，失败退回直接覆盖（对齐 FileUtils.copyFileAtomic 的语义） */
   private static async copyFileAtomic(src: string, target: string): Promise<void> {
-    const parent: string = ThemePackageStore.parentOf(target);
+    const parent: string = FileUtils.parentOf(target);
     if (parent.length > 0) {
       await ThemePackageStore.mkdirs(parent, 'copy.mkdir');
     }
@@ -312,7 +307,7 @@ export class ThemePackageStore {
 
   /** 原子写文本：.tmp + rename（对齐 FileUtils.writeTextAtomic），每一步都有界 */
   private static async writeTextAtomic(path: string, text: string): Promise<void> {
-    const parent: string = ThemePackageStore.parentOf(path);
+    const parent: string = FileUtils.parentOf(path);
     if (parent.length > 0) {
       await ThemePackageStore.mkdirs(parent, 'write.mkdir');
     }

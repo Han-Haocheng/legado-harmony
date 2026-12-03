@@ -31,6 +31,7 @@ import {
 } from '../../lib/epublib/Epublib';
 import { Charsets, Strings } from '../../lib/jsoup/Utils';
 import { Logger } from '../../utils/AppLog';
+import { FileUtils } from '../../utils/FileUtils';
 import { MediaType as SourceMediaType, MediaTypes } from '../../lib/epublib/MediaTypes';
 
 const FRAGMENT: string = '#';
@@ -683,7 +684,7 @@ export class EpubBookAssembler {
     if (decoded.charAt(0) === '/') {
       return EpubBookAssembler.collapsePathDots(decoded);
     }
-    const dir: string = EpubBookAssembler.dirName(opfPath);
+    const dir: string = FileUtils.parentOf(opfPath);
     if (dir.length === 0) {
       return EpubBookAssembler.collapsePathDots(decoded);
     }
@@ -828,11 +829,6 @@ export class EpubBookAssembler {
 
   private static lowerAscii(code: number): number {
     return code >= 0x41 && code <= 0x5a ? code + 32 : code;
-  }
-
-  private static dirName(path: string): string {
-    const index: number = path.lastIndexOf('/');
-    return index > 0 ? path.substring(0, index) : '';
   }
 
   /** epublib StringUtil.isBlank（只认 Character.isWhitespace） */

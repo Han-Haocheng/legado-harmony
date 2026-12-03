@@ -49,6 +49,7 @@ import { BookType } from '../../../../constant/BookType';
 import { BookHelp } from '../../../../help/book/BookHelp';
 import { HosColors } from '../../../../ui/theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
+import { FileUtils } from '../../../../utils/FileUtils';
 import { HosFontPx, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../../common';
 
@@ -304,7 +305,7 @@ export struct BookInfoEditScreen {
           } else {
             Row() {
               if (this.coverUrl.length > 0) {
-                Image(this.coverUrl.indexOf('http') === 0 ? this.coverUrl : 'file://' + this.coverUrl)
+                Image(this.coverUrl.indexOf('http') === 0 ? this.coverUrl : FileUtils.fileUrl(this.coverUrl))
                   .width(92)
                   .height(128)
                   .objectFit(ImageFit.Cover)

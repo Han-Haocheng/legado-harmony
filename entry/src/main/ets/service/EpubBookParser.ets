@@ -12,6 +12,7 @@ import { EpubBook, Resource } from '../lib/epublib/Epublib';
 import { EpubFile } from '../model/localBook/EpubFile';
 import { Strings } from '../lib/jsoup/Utils';
 import { Logger } from '../utils/AppLog';
+import { FileUtils } from '../utils/FileUtils';
 
 const FILE_PREFIX: string = 'file://';
 const CONTAINER_XML: string = 'META-INF/container.xml';
@@ -505,7 +506,7 @@ export class EpubBookParser implements BookParser {
         return '';
       }
     }
-    const resolved: string = EpubBookParser.resolvePath(EpubBookParser.dirName(opf.opfPath), href);
+    const resolved: string = EpubBookParser.resolvePath(FileUtils.parentOf(opf.opfPath), href);
     const secondary: string = dir + '/' + resolved;
     if (fileIo.accessSync(secondary)) {
       try {
@@ -549,7 +550,7 @@ export class EpubBookParser implements BookParser {
       if (opf.coverHref.length === 0) {
         return '';
       }
-      const opfDir: string = EpubBookParser.dirName(opfRel);
+      const opfDir: string = FileUtils.parentOf(opfRel);
       const src: string = dir + '/' + EpubBookParser.resolvePath(opfDir, opf.coverHref);
       if (!fileIo.accessSync(src)) {
         return '';
@@ -851,11 +852,6 @@ export class EpubBookParser implements BookParser {
     } catch (err) {
       return value;
     }
-  }
-
-  private static dirName(path: string): string {
-    const index: number = path.lastIndexOf('/');
-    return index > 0 ? path.substring(0, index) : '';
   }
 
   private static normalizePath(path: string): string {
