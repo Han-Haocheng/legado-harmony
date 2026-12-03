@@ -27,8 +27,8 @@
 ```bash
 export PATH=$HOME/.local/bin:$PATH
 # 3.1 取入口与 lane（入口取 case.json 的上游首个路径，lane 取 prepare.mjs 里的 resolve 参数）
-node -e "const c=require('./harmony/cases/<id>/case.json');console.log(c.upstream.paths[0])"
-grep -o 'resolve(refs, "[a-z0-9]*/' harmony/cases/<id>/prepare.mjs
+node -e "const c=require('./cases/<id>/case.json');console.log(c.upstream.paths[0])"
+grep -o 'resolve(refs, "[a-z0-9]*/' cases/<id>/prepare.mjs
 
 # 3.2 重建闭包（b2 与跨模块切片用 --root <repo>/app 视角；出现 unresolved.kind=internal 再回退 --root <repo>）
 apk2hap extract-closure --root /mnt/d/Project/legado-with-MD3/app \
@@ -39,7 +39,7 @@ apk2hap extract-closure --root /mnt/d/Project/legado-with-MD3/app \
 find .refs/<lane>/<id>/closure-min -name '*.kt' | wc -l
 
 # 3.4 逐条 prepare（把 refs 指向冷根，失败会立刻报 closure 缺失/未解析）
-node harmony/cases/<id>/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
+node cases/<id>/prepare.mjs --refs /mnt/d/Project/legado-with-MD3/.refs
 ```
 
 回填（本轮由 Lead 执行，因为子代理沙箱对 `.refs` 只读）：

@@ -35,7 +35,7 @@
 **口径（2026-11-28 二次修订）——只有两面**：
 
 - **数据面 = 唯一 1:1 对象**：数据管理（实体/DAO/仓库/存储/设置项）＋ 数据处理逻辑（规则解析、编解码、排序分组、
-  缓存与同步策略）。有 golden / 不变量 oracle 证据。（分页/断行/位置测量不在此列，见下方裁定。）
+  缓存与同步策略）。有 golden / fidelity 证据。（分页/断行/位置测量不在此列，见下方裁定。）
 - **前端面 = 显示与操作**：页面、列表、表单、弹窗、手势、动画、绘制，一律用**鸿蒙模板与标准组件**实现；
   只要求与上游**界面框架**一致（功能点、信息结构、交互流程），不做逐行翻译、不按行数计完成度、不产整文件 golden。
 - 渲染核心**整体归前端面**（2026-12-02 用户裁定，覆盖 2026-11-28 的「计算侧并入数据面」）：
@@ -87,7 +87,7 @@
 
 ### 4.1 等价性：只能由 golden + verify-fidelity 给出（适用于 1:1 的功能侧与数据层）
 
-- 数据面（数据管理 + 数据处理逻辑，含渲染里能脱离 UI 独立计算的分页/断行/测量）按本条验收；
+- 数据面（数据管理 + 数据处理逻辑）按本条验收；渲染里能脱离 UI 独立计算的分页/断行/测量**不在本条范围内**——2026-12-02 裁定后：渲染核心整体归前端面（见 §2 三层表与 Q1），其验收是「功能点 + 点检」，不产 golden、不再要求不变量 oracle；
   前端面的显示/操作部分不产 golden，判据是「鸿蒙组件实现 + arktsErrors=0 + 点检」，无自动证据的须在模块 `PORTING.md` 标注。
   不要用「oracle 抽样通过」宣称整页渲染等价。
 
@@ -123,21 +123,21 @@
 
 ### 4.3 两个覆盖率口径必须分开说
 
-- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**30.3% 行 / 33.1% 文件**（2026-11-30 重算：684 文件 / 121,096 行，配对 1030 个 `.ets`，树 sha `67e5108`）。它只回答
+- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**本文件不写死数字**——该页才是权威，引用必须连树 sha 与读数日期一起引；**本句不复制百分比**（该页数字随树变化，抄到这里必然过期，2026-12-03 已因此过期一次）。复算 `bash docs/facts/conversion-progress.repro.sh`，脚本顶部「期望」行需同步改成当次读数。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 池 **55 条**（2026-11-30 全池实测 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
+  case 池 **65 条**（2026-12-03 重数：`ls cases/*/case.json | wc -l` = 65；`ls -d cases/*/` = 66 含夹具目录。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
   `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
   原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
   51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，
   过程见 `facts/refs-recovery.md`。`facts/gate-matrix.md` 顶部已是 53 条口径（其下 37 条表是 2026-11-28 历史快照），
   不要把历史快照与当前数混说。
-- **不得用 30.3% 推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
+- **不得用该页的结构覆盖率推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
   （2026-11-28 Lead 裁定：等价口径以 gate-matrix 为准，结构口径仍以 conversion-progress 为准）。
 - **视图层与渲染核心都不再计入「未翻译」**：三层缺口按逻辑 / 数据 / 视图+渲染分别统计（`facts/conversion-progress.md` 说明段），
   后两者单列「待重设计」按功能点/目的地计。「待复刻」（逻辑 + 数据）与「待重设计」是两种工序，**不许相加**成
-  任何「总完成度」；上面 30.3% 仍是含视图层与渲染核心的全仓结构覆盖率，不是翻译完成度。
-  渲染核心的最低证据线是**功能点 + 点检**（2026-12-02 起不再要求不变量 oracle 抽样；分页/断行属格式控制，用鸿蒙实现，不追求与上游逐页一致）。
+  任何「总完成度」；上面那项结构覆盖率仍是含视图层与渲染核心的全仓结构覆盖率，不是翻译完成度。
+  渲染核心的最低证据线是**功能点 + 点检**（2026-12-02 起不再要求不变量 oracle 抽样；分页/断行属格式控制，用鸿蒙实现，不追求与上游逐页一致）。（有位置类算法时须给可断言读数：跳页目的地/进度/切块边界）
 
 ## 5. 写域与 git
 
@@ -182,24 +182,30 @@
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
-## 9. 分支与验证节奏（2026-11-28 定）
+## 9. 分支与验证节奏（2026-11-28 定；2026-12-03 扩到 `main`）
 
-- **死命令（2026-11-28 用户令，优先于本文件其它一切便利做法）：`harmony/ohos7` 禁止任何直接提交——不区分
-  功能、文档、脚本、case、证据页。** 所有改动一律在 `harmony/feat-*` 分支上提交；`ohos7` 只接受**合并**
-  （`git merge --no-ff`，保留分支痕迹），不做 rebase、不手工挑提交。
-  - **机械执行**：`scripts/git-hooks/pre-commit`（用 `bash scripts/install-git-hooks.sh` 安装到 `.git/hooks/`）
-    在 `ohos7` 上直接 `git commit` 时**拒绝提交**；识别到 `MERGE_HEAD`（合并提交）时放行。
-  - **唯一例外**：用户明确指示，或为修这条规则本身，可用 `GIT_ALLOW_OHOS7_COMMIT=1 git commit …` 覆盖，
-    且必须在提交信息里写明覆盖原因。
+- **死命令（2026-11-28 用户令；2026-12-03 扩到 `main`）：集成基线 `main` 与历史口径 `harmony/ohos7` 禁止任何直接提交
+  ——不区分功能、文档、脚本、case、证据页。** `main` **只接受远程 PR 合并**：本地一律从 `origin/main` 切
+  `feat/*` 分支提交、推送、开 PR，合并由远端 PR 完成；**禁止本地 `git merge` 到 `main` 后 push**（那等于直提），
+  也不做 rebase、不手工挑提交。历史口径 `harmony/ohos7` 同规则保留（若复活也走合并）。
+  - **机械执行（三道，缺一道就退回纯约定）**：① 本地钩子 `scripts/git-hooks/pre-commit`
+    （`bash scripts/install-git-hooks.sh` 装到 `git-common-dir/hooks`，**所有工作树共用**）守护分支集合
+    `main` + `harmony/ohos7`：直接 `git commit` **拒绝提交 exit 1**；识别到 `MERGE_HEAD`（合并提交）放行；
+    其余分支放行。② PR 流程（`CONTRIBUTING.md` §2 / §3.1 / §5）。③ CI `pr-checks` 在 PR 当前 head 绿才合。
+    分支保护在私有仓不可用（`CONTRIBUTING.md` §7），**不要把安全寄托在服务端**。
+  - **本地 `main` 只当镜像**：只做 `git fetch` / `git pull --ff-only`；不在其上开发、不在其上提交、不在其上 merge 后再推。
+  - **唯一例外**：用户明确指示，或为修这条规则本身，可用 `GIT_ALLOW_MAIN_COMMIT=1 git commit …` 覆盖
+    （历史口径 `harmony/ohos7` 仍用 `GIT_ALLOW_OHOS7_COMMIT=1`；`HARMONY_GUARDED_BRANCH` 可替换守护集合，
+    如 `HARMONY_GUARDED_BRANCH=harmony/ohos7`），且必须在提交信息里写明覆盖原因。
   - 新克隆/新工作树第一件事：`bash scripts/install-git-hooks.sh`（`scripts/link-worktree.sh` 已可一并调用）。
   - **历史遗留**：2026-11-28 当天数十笔提交曾直接落在本地 `ohos7`（该分支无 upstream、未推送）；
     如需还原为纯集成基线，可把这些提交移到 feat 分支后 reset，属可选整理，不阻塞推进。
-- 每个功能一条分支：`harmony/feat-<domain>`（如 `feat-ui-nav`、`feat-data-book`、`feat-readaloud`），从 `ohos7` 拉出；
-  分支内持续提交，**不跑门禁**，允许阶段性自验（切片 `case.ts`、局部 reach 自便）。
-- **合并回 `ohos7` 之前**才跑合并门禁：`flow gate run harmony-reach`（整棵产品树 `arktsErrors===0 且 hvigorExitCode===0`）
+- 每个功能一条分支：`feat/<domain>`（如 `feat-ui-nav`、`feat-data-book`、`feat-readaloud`；历史口径带 `harmony/` 前缀），
+  **从 `origin/main` 拉出**；分支内持续提交，**不跑门禁**，允许阶段性自验（切片 `case.ts`、局部 reach 自便）。
+- **合入 `main` 之前**（在 feat 分支 / PR 上）才跑合并门禁：`flow gate run harmony-reach`（整棵产品树 `arktsErrors===0 且 hvigorExitCode===0`）
   与 `flow gate run harmony-slice`（切片 case.ts 全 PASS、adapt 残留 0）。两个门禁的 `phase` 已从 `commit` 改为 `release`，
   **提交时不再触发**；提交被 hvigor 构建挡住的问题由此消失。
-- 合并后按 §6 重算 `facts/conversion-progress.md`，并在台账记一笔 branch → ohos7 的合并与门禁数字。
+- 合并后按 §6 重算 `facts/conversion-progress.md`，并在台账记一笔 branch → main（经远程 PR）的合并与门禁数字。
 - **里程碑与退出判据见 `docs/milestones.md`**：M0–M5 的范围、规模、退出判据（含可复算命令）与收口四步。功能分支按里程碑切；**验收只看 case + 点检，不看配对率**。
 - **验证预算（2026-11-28 定，用户反馈「时间浪费在分析与反复验证上」）**：
   - 一个功能分支**只在合并前验证一次**：一次 `assembleHap` + 一次 `arktsErrors` + 一次真机/模拟器点检。分支内不再逐提交验证、不再逐切片六道复核。
@@ -232,7 +238,7 @@
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
 | 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
-| 切片语料 | `cases/`（28 条 + 5 个夹具） | —（真身即入库路径，无软链） |
+| 切片语料 | `cases/`（条数以 `ls cases/*/case.json` 的行数为准：2026-12-03 = **65 条**；`ls -d cases/*/` = 66，多出的 1 个是夹具目录） | —（真身即入库路径，无软链） |
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
 | 门禁脚本 | `scripts/` | — |

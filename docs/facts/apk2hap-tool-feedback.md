@@ -32,8 +32,8 @@
 
 | 绕行 | 位置 | 21:16 版现状 |
 |---|---|---|
-| 假 code root `ensureToolRoot()` | `harmony/scripts/gate-harmony-slice.mjs` L85 / L106 | 工具侧已具备替代能力：`--cases-dir`（case 目录发现）+ `resolveStagePath()`（stage argv 不再换源，见归档第 2 条）。**能否整段删由门禁线实测裁定** |
-| reach 自造副本 + 剥离 `signingConfigs` | `harmony/scripts/gate-harmony-reach.mjs` L460–527 | 工具侧已有 `--strip-signing`（默认关）与 `signingErrors` 单列（见归档第 6 条）。**先对照跑确认 `arktsErrors` 不变再删** |
+| 假 code root `ensureToolRoot()` | `scripts/gate-harmony-slice.mjs` L85 / L106 | 工具侧已具备替代能力：`--cases-dir`（case 目录发现）+ `resolveStagePath()`（stage argv 不再换源，见归档第 2 条）。**能否整段删由门禁线实测裁定** |
+| reach 自造副本 + 剥离 `signingConfigs` | `scripts/gate-harmony-reach.mjs` L460–527 | 工具侧已有 `--strip-signing`（默认关）与 `signingErrors` 单列（见归档第 6 条）。**先对照跑确认 `arktsErrors` 不变再删** |
 | 门禁读 `out/logs` 找真因 | `gate-harmony-slice.mjs` | `failSummary` 现在带 stderr 片段 + 日志路径，但 `logPath` 仍是相对路径（见上表第 3 条），暂不能只读 JSON |
 
 ## 附录 A：非 apk2hap 条目（未解决，留在本页避免丢失）
@@ -77,7 +77,7 @@ WSL 的 drvfs 上，空 `.refs/.../Main.kt` 这类**只读属性文件**被 `cpS
 
 ## 附录 C：我们侧的绕行脚本
 
-`harmony/scripts/gate-harmony-slice.mjs`：`ensureToolRoot()` 生成 `.tmp-work/toolroot`；
+`scripts/gate-harmony-slice.mjs`：`ensureToolRoot()` 生成 `.tmp-work/toolroot`；
 `childEnv()` 把 CLI 目录前置到 PATH、`ARKTS_PORT_CASE_REFS` 用绝对路径、`APK2HAP_CODE_ROOT` 指向 toolroot。
 （现状与拆除计划见上文「三处绕行现状」。）
 
@@ -102,7 +102,7 @@ $ PATH=$HOME/.local/bin:$PATH bash -c 'command -v apk2hap; apk2hap --version'
 apk2hap-cli 0.2.0 (/home/hanhaocheng/.local/lib/node_modules/apk2hap-cli/dist)
 ```
 
-- 结论（实测）：**不要依赖 shell 初始化**。门禁按 `harmony/AGENTS.md` §8 的解析顺序
+- 结论（实测）：**不要依赖 shell 初始化**。门禁按 `AGENTS.md` §8 的解析顺序
   `APK2HAP_BIN` → `$HOME/.local/bin/apk2hap` → `PATH`，脚本内显式拼绝对路径再调。
 - 与口头记录的差异：上一轮结论是「只有 `bash -c` 不可见、`-lc` 可见」，本机复测 `-lc` **同样不可见**
   （登录 profile 不导出该目录）。以本机实测为准；这是环境事实差异，不是工具 bug。
@@ -212,7 +212,7 @@ $ git diff --name-only origin/main -- .gitignore          → 空
 
 - 规则原文：`# 切片重放/日志临时目录（2026-11-29：read-record-repository-repair 曾误入库，见 45ce03c3b）`
   + `**/.tmp/`。结论（实测）：切片重放产物不再可能误入库；本机专属规则写 `.git/info/exclude`，
-  根 `.gitignore` 保持与 `origin/main` 一致（`harmony/AGENTS.md` §8）。
+  根 `.gitignore` 保持与 `origin/main` 一致（`AGENTS.md` §8）。
 
 ### D9 相关坑的索引（不重复内容）
 
@@ -227,7 +227,7 @@ $ git diff --name-only origin/main -- .gitignore          → 空
 ### D10 l0 热重跑假红：日志里没有 `Finished :…` 就判 `compile=missing,package=missing`
 
 - 状态：**实测（前序会话，未在本轮复跑）**。本轮只做只读脚本核对与既有日志取证，**未跑** hvigor / test-tier。
-- 现象：什么都不改直接 `bash harmony/scripts/test-tier.sh l0`，hvigor 全部任务 `UP-TO-DATE`，日志里没有
+- 现象：什么都不改直接 `bash scripts/test-tier.sh l0`，hvigor 全部任务 `UP-TO-DATE`，日志里没有
   `Finished :…` 行，脚本打 `[l0] FAIL reason=compile=missing,package=missing`（`arktsErrors=0`，脚本 rc=1，
   耗时约 2 s）。前序会话记录（`harmony/.tmp-work/handover-2026-11-29.md` §6 第 1 条；reason 串为原文，
   两侧提示行按脚本 L76 / L115 的打印格式）：

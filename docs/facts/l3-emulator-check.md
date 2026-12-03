@@ -3,7 +3,7 @@
 - 树 sha：`0d1451e86`（`git -C .. rev-parse --short HEAD`），分支 `harmony/ohos7`
 - 日期：2026-11-28 20:12（本机时间）
 - 状态：**实测**（模拟器）；真机部分为**未验证**，见文末
-- 一键复算：`bash scripts/l3-install.sh`（脚本见 `harmony/scripts/l3-install.sh`）
+- 一键复算：`bash scripts/l3-install.sh`（脚本见 `scripts/l3-install.sh`）
 
 ## 1. 环境
 
@@ -107,7 +107,7 @@ install 原始返回：`[Info]App install path:…/io.legato.kazusa-signed.hap m
 ## 8. 附：2026-11-29 L3 复跑记录（设备不可用 → `SKIPPED-ENV`）
 
 - 树 sha：`harmony/feat-m1 @ 3b8d955a8`（分支 `harmony/feat-m1`，即将并入 `harmony/ohos7`）
-- 命令：`bash harmony/scripts/test-tier.sh l3` → `rc=2`，输出原文：
+- 命令：`bash scripts/test-tier.sh l3` → `rc=2`，输出原文：
 
 ```text
 [L3] 设备点检：模拟器 127.0.0.1:5555（3–5 分钟）
@@ -135,7 +135,7 @@ install 原始返回：`[Info]App install path:…/io.legato.kazusa-signed.hap m
 结论：**L3 需要用户在 DevEco Studio GUI 里手动启动模拟器**（昨天 2026-11-28 的 §3 数字就是在 GUI 起来的实例上测的）。CLI 冷启动在这台机器上不可用，不要把它写进脚本当默认路径。
 （2026-11-29 晚已验证这条路可行：用户在 GUI 启动 `Pura 90 Pro` 后设备在线并完成点检，见 §9；注：本会话沙箱内 `/dev/kvm` 仍不可见，`ls /dev/kvm` → ENOENT。）
 
-启动后复跑：`bash harmony/scripts/test-tier.sh l3`；脚本会复用 `scripts/l3-install.sh` 的签名链与 11 步点检。
+启动后复跑：`bash scripts/test-tier.sh l3`；脚本会复用 `scripts/l3-install.sh` 的签名链与 11 步点检。
 **更正（2026-11-29 晚静态核对）**：`test-tier.sh` L165–175 只有在 `scripts/device-check.sh`（或 `.mjs`）存在时才跑真点检；
 该文件当前不存在，所以 `bash scripts/test-tier.sh l3` 实际只做「连接 + `bm get -u`」，输出 `[l3] OK` **不等于点检**（见 §9.5）。
 

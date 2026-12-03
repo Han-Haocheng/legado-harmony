@@ -80,6 +80,11 @@ export const ROUTE_CAST_REGEX: string = 'book/readaloud/cast/regex';
 export const ROUTE_CAST_RECOGNITION: string = 'book/readaloud/cast/recognition';
 /** 朗读-变声器与 BGM */
 export const ROUTE_CAST_EFFECTS: string = 'book/readaloud/cast/effects';
+/**
+ * 朗读-胶囊设置。上游 ui/book/readaloud/cast/CastCapsuleStyleScreen.kt（775 行）+ MainNavKey.kt:351
+ * data object MainRouteCastCapsuleStyle；入口是朗读规则 hub 的「胶囊外观」一项（aloud.capsule_style_title）。
+ */
+export const ROUTE_CAST_CAPSULE_STYLE: string = 'book/readaloud/cast/capsule_style';
 /** 上游 book/readaloud/cache/TtsCacheScreen.kt：朗读音频缓存与日志（本端缓存面未就绪，页内如实标注） */
 export const ROUTE_TTS_CACHE: string = 'book/readaloud/cache';
 /** 云端 TTS 引擎 */

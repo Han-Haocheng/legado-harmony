@@ -2,8 +2,8 @@
 
 > 状态：实测（本轮在本机跑过）＋标注为「推算/标称」的项单列。树 sha `2747d7ff2753`（完整 `2747d7ff27535881e2d5cdcfdd8e6d8ba2f110a8`），
 > 采集时间 2026-11-28 15:10–15:25，分支 `harmony/feat-data-book`。
-> 采集口径：`node harmony/scripts/gate-harmony-slice.mjs --case <id> --refs harmony/.tmp-work/refs --json`；
-> 选择器 `node harmony/scripts/select-tests.mjs`。原始输出位置：`harmony/.tmp-work/reports/*.json`。
+> 采集口径：`node scripts/gate-harmony-slice.mjs --case <id> --refs harmony/.tmp-work/refs --json`；
+> 选择器 `node scripts/select-tests.mjs`。原始输出位置：`harmony/.tmp-work/reports/*.json`。
 
 ## 结论（先读这段）
 
@@ -20,22 +20,22 @@
 
 | 项 | 代价 | 状态 |
 |---|---|---|
-| 切片门禁全量 | 28 条实测 **220s**；当前 39 条切片 **≈5–6 分钟** | 28 条为实测，39 条为按均值推算 |
+| 切片门禁全量 | 28 条实测 **220s**；**当前 65 条 ≈7.2 分钟**（区间 5.2–8.5，见「缺口」3 的算式） | 单位成本实测，65 条按线性外推 |
 | 单条切片 | **1.5–32s**（`epub-bom` 1.4s，`ai-chat-repository` 32s——Kotlin 闭包 stage 多） | 实测 |
 | reach 整树编译 | **33–60s** | gate 自带标称，本轮未实测 |
 | 设备点检 | **3–5 分钟** | 用户口径，本轮未实测（点检脚本仍是缺口） |
-| 只改一个 case README | 分档前=**全量**（5–6 分钟） | 实测推算 |
+| 只改一个 case README | 分档前=**全量**（65 条 ≈7.2 分钟） | 实测推算 |
 
 ## 分档后代价（四档，一档一命令）
 
-脚本：`harmony/scripts/test-tier.sh`（顶部注释写清「何时该用哪档」）。顺序固定 **L0 → L1 → L2 → L3**。
+脚本：`scripts/test-tier.sh`（顶部注释写清「何时该用哪档」）。顺序固定 **L0 → L1 → L2 → L3**。
 
 | 档 | 命令 | 代价 | 何时用 |
 |---|---|---|---|
-| L0 只编译 | `bash harmony/scripts/test-tier.sh l0` | ≈30s（hvigor 标称） | 只改产品 `.ets` 时兜底；只改 cases 不跑 |
-| L1 受影响切片 | `bash harmony/scripts/test-tier.sh l1 [--cold/--no-cache/--rerun-failed]` | **命中缓存 62ms**；1 条未缓存 1.4–9.8s；红项重跑 32s（仅那一条） | 日常提交前默认档 |
-| L2 产品可达 | `bash harmony/scripts/test-tier.sh l2` | 33–60s | 动了产品树/包配置；合并前必跑 |
-| L3 设备点检 | `bash harmony/scripts/test-tier.sh l3` | 3–5 分钟 | UI/数据链路或收口 |
+| L0 只编译 | `bash scripts/test-tier.sh l0` | ≈30s（hvigor 标称） | 只改产品 `.ets` 时兜底；只改 cases 不跑 |
+| L1 受影响切片 | `bash scripts/test-tier.sh l1 [--cold/--no-cache/--rerun-failed]` | **命中缓存 62ms**；1 条未缓存 1.4–9.8s；红项重跑 32s（仅那一条） | 日常提交前默认档 |
+| L2 产品可达 | `bash scripts/test-tier.sh l2` | 33–60s | 动了产品树/包配置；合并前必跑 |
+| L3 设备点检 | `bash scripts/test-tier.sh l3` | 3–5 分钟 | UI/数据链路或收口 |
 
 ### 本轮实测数字（全部带命令）
 
@@ -45,7 +45,7 @@
 | 同一 case 第二次 | 同上 | `ran=0, skippedCached=1`，**62ms**（≈26× 快） |
 | 强制全跑 | 同上 `--no-cache` | `ran=1`，1613ms |
 | 只重跑红项 | 先 `--case ai-chat-repository --refs <空目录>`（prepare 缺闭包 → 真红），再 `--rerun-failed` | 红：`fail=1`；重跑：`ran=1, failedRetry=1, skippedNotSelected=38`，**32.3s**，重跑后 PASS |
-| 受影响切片跑一条 | `gate --changed --files harmony/cases/epub-bom/README.md` | `cases=1`，`ran=1`，**9.8s** |
+| 受影响切片跑一条 | `gate --changed --files cases/epub-bom/README.md` | `cases=1`，`ran=1`，**9.8s** |
 | 无关变更 | `gate --changed --base HEAD`（当时只剩脚本改动） | `mode=changed-empty`，输出「本次变更无受影响切片」，exit 0 |
 | 选择器本身 | `select-tests.mjs --base origin/main` | **132ms**（读 2299 个变更文件） |
 
@@ -67,9 +67,12 @@
 
 ## 缺口
 
-1. `L3` 的点检脚本（`harmony/scripts/device-check.sh|mjs`）**尚不存在**：当前 L3 只做 `hdc tconn 127.0.0.1:5555` +
+1. `L3` 的点检脚本（`scripts/device-check.sh|mjs`）**尚不存在**：当前 L3 只做 `hdc tconn 127.0.0.1:5555` +
    target 校验，3–5 分钟的真实点检没有可复算脚本，数值沿用用户口径。
 2. `L2` 的 33–60s 是 gate 自带标称，本轮未实测（会跑 hvigor 全树，代价大）。
-3. 全量 39 条 ≈5–6 分钟是按 28 条 220s 推算，未逐条计时。
-4. `select-tests` 的 case→上游映射只用 `upstream.paths` 精确路径 + `harmony/cases/<id>/**` + `test-map.json`；
+3. **全量数字的换算（2026-12-03 重算，65 条）**：本页三条实测单位成本——28 条 220s → **7.86 s/条**；
+   53 条 255 s（`--changed --no-cache`，见 `AGENTS.md` §4.3 历史口径）→ **4.81 s/条**；55 条全池 365 s（2026-11-30，`counts.ran=55` 无缓存命中）→ **6.64 s/条**。
+   取最新且最可比的 55 条口径：**65 × 6.64 s ≈ 431 s ≈ 7.2 分钟**；按三条区间则为 **5.2–8.5 分钟**。
+   口径与限制：这是**线性外推**（假设缓存命中率与单条耗时分布不变），**未对 65 条逐条计时**；旧文「39 条 ≈5–6 分钟」按当时条数已作废。
+4. `select-tests` 的 case→上游映射只用 `upstream.paths` 精确路径 + `cases/<id>/**` + `test-map.json`；
    隐式依赖（某 case 的 `_shared-stubs`、cases 里被别的 case 引用的夹具）未建模，改共享夹具时需手动加 `--case`。

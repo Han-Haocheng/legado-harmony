@@ -40,17 +40,17 @@
 cp -a .refs/b1 .refs/b2 .refs/s1 .refs/s2 harmony/.tmp-work/facts-docs2/refs/
 
 # 1) 行为门禁：逐条串行，一次一个 --case
-node harmony/scripts/gate-harmony-slice.mjs --case <id> \
+node scripts/gate-harmony-slice.mjs --case <id> \
   --refs /mnt/d/Project/legado-with-MD3/harmony/.tmp-work/facts-docs2/refs --json
 
 # 2) 保真复核（本页 fidelity 列的数字来自这一步，见口径 3）
 node tools/arkts-port/cli/verify-fidelity.ts \
-  --golden harmony/cases/<id>/golden.json \
-  --actual harmony/cases/<id>/actual.json --json
+  --golden cases/<id>/golden.json \
+  --actual cases/<id>/actual.json --json
 ```
 
 - 37 次 `--case` 串行，不并行（kotlinc/javac 不并发多开，见 `s-tier-slice-loop.md` 铁律 4）。
-- 脚本的全量语义：带 `--json` 但不带 `--case`、且工作区没有命中 `harmony/cases/<id>/` 的改动时回退全量；`HARMONY_SLICE_ALL=1` 会连带 3 条非切片（`js-ts`、`js-ts-yoga`、`legado`），故本页清点只用 `--case`。
+- 脚本的全量语义：带 `--json` 但不带 `--case`、且工作区没有命中 `cases/<id>/` 的改动时回退全量；`HARMONY_SLICE_ALL=1` 会连带 3 条非切片（`js-ts`、`js-ts-yoga`、`legado`），故本页清点只用 `--case`。
 
 ## 结论
 
@@ -119,12 +119,12 @@ counts 记为 `pass/warn/fail/skip`；用时为 gate 报告自带的 `durationMs
 ## 口径限制（引用本页数字时必须一起引用）
 
 1. **`--refs` 是 `.refs` 的可写副本，不是字面 `.refs`**：本轮把 `.refs/{b1,b2,s1,s2}` 整目录 `cp -a` 到 `harmony/.tmp-work/facts-docs2/refs`（20M，`du -sh`），门禁的 `--refs` 指向该副本；`.refs` 本身对本会话只读（`touch .refs/../x` → `只读文件系统`），**没有在 `.refs` 原地复跑过**，不得写成「在真身 refs 上复跑」。
-2. **跳过 3 条非切片**：`js-ts`、`js-ts-yoga` 无 golden 阶段（`mode` 非 `stages` 的 runner case）；`legado` 有 golden 阶段但是整仓 acceptance 夹具（`scripts/gate-harmony-slice.mjs` 的 `NON_SLICE_CASES`）。另有 `_shared-stubs`（无 case.json）与 `cases/README.md`（非目录）不计。**37 = 40 − 3**，`harmony/cases/` 下目录总数不是切片总数。
-3. **本轮确实跑了 `verify-fidelity`，但用的是「case 内 actual.json」**：`--actual harmony/cases/<id>/actual.json`（入库产物，37 次全 rc=0），不是 gate 内 fresh replay 写到 `out/case/<id>/actual.json` 的那一份。两者口径不同，不得混写：gate 的 PASS 证明「新鲜 replay 与 golden 等价」，本页 fidelity 列证明「入库 actual 与 golden 等价」。
+2. **跳过 3 条非切片**：`js-ts`、`js-ts-yoga` 无 golden 阶段（`mode` 非 `stages` 的 runner case）；`legado` 有 golden 阶段但是整仓 acceptance 夹具（`scripts/gate-harmony-slice.mjs` 的 `NON_SLICE_CASES`）。另有 `_shared-stubs`（无 case.json）与 `cases/README.md`（非目录）不计。**37 = 40 − 3**，`cases/` 下目录总数不是切片总数。
+3. **本轮确实跑了 `verify-fidelity`，但用的是「case 内 actual.json」**：`--actual cases/<id>/actual.json`（入库产物，37 次全 rc=0），不是 gate 内 fresh replay 写到 `out/case/<id>/actual.json` 的那一份。两者口径不同，不得混写：gate 的 PASS 证明「新鲜 replay 与 golden 等价」，本页 fidelity 列证明「入库 actual 与 golden 等价」。
 4. **不覆盖 reachability**：进产品判据是 `arktsErrors === 0`（见 `facts/product-integration-2026-11-28.md`）。本页未跑 reach（需 SDK + hvigor），**不能用 37/37 推断「能进产品」**。
 5. **golden 阶段 `optional` 已全量统一为 `false`（30 条翻转）**：翻转提交 `252ba8b33`（`git show --name-only --format='' 252ba8b33 | wc -l` = **30**）；当前扫描 37 条切片的 `stages[golden].optional` 全为 `false`，仅非切片 `legado` 仍为 `true`。**翻转前后 30/30 均 PASS**（本轮逐个对账）：翻转涉及的 30 条在翻转前 `harmony/.tmp-work/optional-flip/res/` 全 PASS（refs=`optional-flip/refs`，11:49–11:50，早于 11:54 的翻转提交；该目录 39 份 `--case` 报告全 PASS），翻转后在本轮 `results/` 同样 30/30 PASS（并集为本轮 37/37）。附注：同目录 `res-clean/` 是「空 refs 自举」那次的失败记录（refs=`refs-clean2`，28 条 `prepare:FAIL(exit 2)`），**不是 optional 翻转的反例**，也不构成 PASS 证据。
 6. **两个耗时不是一回事**：逐条串行 wall **205s**（37 次进程冷启动）与 `durationMs` 求和 **203 299 ms**（脚本内计时）不可互换或相加；`whole-book-page-coordinator 8.9s` 是单 case 的上界。
-7. **结构覆盖率不在本页**：结构口径见 `facts/conversion-progress.md`（20.5% 行 / 17.0% 文件），两口径不得合成一个数（`harmony/AGENTS.md` §4.3）。
+7. **结构覆盖率不在本页**：结构口径见 `facts/conversion-progress.md`（20.5% 行 / 17.0% 文件），两口径不得合成一个数（`AGENTS.md` §4.3）。
 
 ## 历史快照
 
