@@ -445,7 +445,25 @@ function fingerprint(root, group, mode) {
   return { count: groups.length, hits: hits, groups: groups, files: files.length };
 }
 
-function buildFamilies(root) {
+// mergeTarget 的单一事实源是 docs/facts/reuse-index.json 的 canonical（族登记时就声明了唯一出口）。
+// 族定义里的 mergeTarget 字面值只是「未登记族」的兜底：登记过的一律被 canonical 覆盖，
+// 且只有 canonical 指向的文件真实存在才算落地（mergeTargetExists）。
+function canonicalMap(root, indexPath) {
+  const map = Object.create(null);
+  let idx = null;
+  try { idx = JSON.parse(fs.readFileSync(path.isAbsolute(indexPath) ? indexPath : path.join(root, indexPath), 'utf8')); } catch (e) { return map; }
+  const fams = (idx && idx.families) || [];
+  for (const f of fams) {
+    if (!f || !f.id || !f.canonical) continue;
+    const file = String(f.canonical).split('#')[0];
+    let exists = false;
+    try { exists = fs.existsSync(path.join(root, file)); } catch (e) { exists = false; }
+    map[f.id] = { canonical: f.canonical, exists: exists };
+  }
+  return map;
+}
+
+function buildFamilies(root, indexPath) {
   const fams = [];
   for (const f of PRODUCT_FAMILIES) {
     fams.push({ id: f.id, kind: 'product', label: f.label, capability: f.capability, mergeTarget: f.mergeTarget, upstream: f.upstream, unit: 'sites', expectedTotal: f.fixedAllowed != null ? f.fixedAllowed : 1, measure: function () { return detectProduct(root, f); } });
@@ -469,11 +487,17 @@ function buildFamilies(root) {
   fams.push({ id: 'gateBaselineRatchet', kind: 'gate', label: '基线棘轮读写', capability: '--write-baseline / --allow-increase / 只许降', mergeTarget: 'scripts/_baseline.mjs', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /--write-baseline|allowIncrease/, /baseline/i); } });
   fams.push({ id: 'gateAnsiStrip', kind: 'gate', label: 'ANSI 剥色', capability: '去掉终端着色再解析', mergeTarget: 'scripts/_text.mjs#stripAnsi', upstream: null, unit: 'sites', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /\\u001[bB]|\\x1[bB]|\\033|0x1[bB]/, null); } });
   fams.push({ id: 'gateRegistryInline', kind: 'gate', label: 'gate json 内联判据', capability: '判据只许在脚本里，不许多写一份进 gate json', mergeTarget: 'gate json 只准调脚本', upstream: null, unit: 'sites', expectedTotal: 0, measure: function () { return detectGateRegistryInline(root); } });
-
   fams.push({ id: 'docsDupLine', kind: 'prose', label: 'docs 重复行（去空白 60 字符以上）', capability: '同一事实/数字/清单/口径只许一处并引用', mergeTarget: '单源 + 指针（docs/facts/ 快照豁免）', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'docs', 'line'); } });
   fams.push({ id: 'docsDupBlock', kind: 'prose', label: 'docs 重复段（连续 3 行）', capability: '整段誊写即重复', mergeTarget: '单源 + 指针（docs/facts/ 快照豁免）', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'docs', 'block'); } });
   fams.push({ id: 'textDupLine', kind: 'prose', label: '说明文本重复行（PORTING/case README/.github/briefs）', capability: '同一说明只许一处并引用', mergeTarget: '单源 + 指针', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'text', 'line'); } });
   fams.push({ id: 'textDupBlock', kind: 'prose', label: '说明文本重复段（连续 3 行）', capability: '整段誊写即重复', mergeTarget: '单源 + 指针', upstream: null, unit: 'clusters', expectedTotal: 0, measure: function () { return fingerprint(root, 'text', 'block'); } });
+
+  const canon = canonicalMap(root, indexPath);
+  for (const f of fams) {
+    // mergeTargetExists=false（canonical 尚未落盘）是 migrating 族的正常态，只作事实披露，
+    // 绝不参与 violations / 升降判断（见 docs/facts/reuse-index.json 的 mergeTargetExistsNote）。
+    if (canon[f.id]) { f.mergeTarget = canon[f.id].canonical; f.mergeTargetExists = canon[f.id].exists; }
+  }
   return fams;
 }
 
@@ -550,11 +574,11 @@ function main(argv) {
   if (args.help) { process.stdout.write(helpText() + '\n'); return 0; }
 
   const results = [];
-  for (const fam of buildFamilies(args.root)) {
+  for (const fam of buildFamilies(args.root, args.index)) {
     if (args.family && fam.id !== args.family) continue;
     const r = fam.measure();
     const c = cmdTable(fam.id);
-    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
+    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, mergeTargetExists: fam.mergeTargetExists !== false, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
   }
   if (results.length === 0) { process.stderr.write('--family 没匹配到任何族：' + args.family + '\n'); return 2; }
 
@@ -575,7 +599,7 @@ function main(argv) {
     }
     const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
-      const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
+      const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, mergeTargetExists: r.mergeTargetExists, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });
       else e.files = perFileCounts(r.sites);
       out.families[r.id] = e;
@@ -634,7 +658,7 @@ function main(argv) {
   if (args.json) {
     process.stdout.write(JSON.stringify({
       pass: pass, gate: 'no-dup', baseline: path.relative(args.root, args.baseline), families: results.length,
-      rows: results.map(function (r) { return { id: r.id, kind: r.kind, count: r.count, baseline: r.baselineCount, delta: r.delta, allowedTotal: r.expectedTotal, redundant: r.redundant, unit: r.unit, mergeTarget: r.mergeTarget, upstream: r.upstream }; }),
+      rows: results.map(function (r) { return { id: r.id, kind: r.kind, count: r.count, baseline: r.baselineCount, delta: r.delta, mergeTargetExists: r.mergeTargetExists, allowedTotal: r.expectedTotal, redundant: r.redundant, unit: r.unit, mergeTarget: r.mergeTarget, upstream: r.upstream }; }),
       violations: all, pendingTarget: pending.map(function (r) { return r.id; }),
       topGroups: results.filter(function (r) { return r.kind === 'prose'; }).map(function (r) { return { id: r.id, count: r.count, top: r.groups.slice(0, args.top).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; }) }; })
     }, null, 2) + '\n');
