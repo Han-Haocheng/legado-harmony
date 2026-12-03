@@ -32,6 +32,7 @@ import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { Logger } from '../../../../utils/AppLog';
+import { FileUtils } from '../../../../utils/FileUtils';
 import { CastCapsuleStyle } from './CastCapsuleStyle';
 import { CastCapsuleImageCache } from './CastCapsuleImageCache';
 import { ReadSessionState } from '../../../../model/ReadSessionState';
@@ -231,7 +232,7 @@ export class CastCapsuleStyleStore {
         } finally {
             fs.closeSync(source);
         }
-        return 'file://' + target;
+        return FileUtils.fileUrl(target);
     }
 
     /**

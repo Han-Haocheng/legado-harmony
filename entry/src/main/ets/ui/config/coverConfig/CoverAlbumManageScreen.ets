@@ -7,7 +7,7 @@
  *   LazyColumn（相册卡片）                     → SettingsPage 自带 Scroll + Column/ForEach
  *                                                （不嵌 List：避免 List 套 Scroll 双滚动；相册量小）
  *   GlassCard                                  → Column + borderRadius/backgroundColor 卡片
- *   AsyncImage                                 → Image('file://' + path)
+ *   AsyncImage                                 → Image(FileUtils.fileUrl(path))
  *   AppModalBottomSheet（编辑相册）            → bindSheet
  *   CardTabRow（白天/夜间）                    → Tabs + TabContent
  *   LazyVerticalGrid（图片 3 列）              → Grid + GridItem（columnsTemplate '1fr 1fr 1fr'）
@@ -44,6 +44,7 @@ import { AppModule } from '../../../di/AppModule';
 import { CoverAlbumRepository } from '../../../data/repository/CoverAlbumRepository';
 import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../domain/model/CoverAlbum';
 import { Logger } from '../../../utils/AppLog';
+import { FileUtils } from '../../../utils/FileUtils';
 import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
 
@@ -311,7 +312,7 @@ export struct CoverAlbumManageScreen {
   albumCard(album: CoverAlbum) {
     Row() {
       if (this.previewPath(album).length > 0) {
-        Image('file://' + this.previewPath(album))
+        Image(FileUtils.fileUrl(this.previewPath(album)))
           .width(60)
           .height(84)
           .objectFit(ImageFit.Cover)
@@ -440,7 +441,7 @@ export struct CoverAlbumManageScreen {
           ForEach(this.imagesOf(this.editingAlbum(), isDark), (image: CoverAlbumImage) => {
             GridItem() {
               Stack({ alignContent: Alignment.TopEnd }) {
-                Image('file://' + image.path)
+                Image(FileUtils.fileUrl(image.path))
                   .width('100%')
                   .height('100%')
                   .objectFit(ImageFit.Cover)
