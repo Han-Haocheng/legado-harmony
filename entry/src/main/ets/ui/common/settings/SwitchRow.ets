@@ -1,3 +1,4 @@
+import { hasText as hasSettingText } from '../../widget/WidgetText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 
@@ -13,8 +14,7 @@ export struct SwitchRow {
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
-  /** string：本行要判空（取 .length），ResourceStr 上取不到 */
-  @Prop description: string = '';
+  @Prop description: ResourceStr = '';
   @Prop checked: boolean = false;
   /** 不叫 enabled：ArkUI CustomComponent 基类已有 enabled，覆写基类属未定义行为（旧组件同名注释 :289-290） */
   @Prop switchEnabled: boolean = true;
@@ -33,7 +33,7 @@ export struct SwitchRow {
           .fontColor(HosColors.textPrimary)
           .width('100%')
           .textAlign(TextAlign.Start)
-        if (this.description.length > 0) {
+        if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(HosType.body3)
             .fontColor(HosColors.textSecondary)

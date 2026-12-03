@@ -305,7 +305,7 @@ export struct ReaderView {
    */
   private pageBackground(): string {
     const base: string = this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
-    return ColorUtils.withAlphaHex(base, readerBackgroundAlpha(this.config.bgAlpha));
+    return ColorUtils.applyAlphaHex(base, readerBackgroundAlpha(this.config.bgAlpha));
   }
 
   /** 正文颜色：白天 / 护眼读 textColor，夜间读 textColorNight */

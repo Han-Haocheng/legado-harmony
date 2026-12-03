@@ -1,8 +1,8 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SliderSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { TranslationConstants } from '../../../help/config/settings/TranslationConstants';
 import { TranslationSettings } from '../../../help/config/settings/TranslationSettings';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SliderRow } from '../../common';
 
 /**
  * 翻译设置页。
@@ -35,7 +35,7 @@ export struct TranslationConfigScreen {
   build() {
     SettingsPage({ title: '翻译设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: '翻译提供商' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '提供商',
           selectedValue: this.settings.provider,
           displayEntries: ['Google Translate', '应用 AI 接口'],
@@ -52,7 +52,7 @@ export struct TranslationConfigScreen {
       }
 
       SettingsGroup({ title: '翻译选项' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '目标语言',
           selectedValue: this.settings.targetLanguage,
           displayEntries: ['简体中文', 'English', '日本語', '한국어', 'Français', 'Deutsch', 'Español', 'Русский', 'العربية'],
@@ -66,10 +66,9 @@ export struct TranslationConfigScreen {
             this.reload();
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '每块最大字符数',
           value: this.settings.maxCharsPerChunk,
-          defaultValue: 10000,
           min: 1000,
           max: 10000,
           step: 500,
@@ -87,7 +86,7 @@ export struct TranslationConfigScreen {
 
       if (this.settings.provider === TranslationConstants.PROVIDER_APP_AI) {
         SettingsGroup({ title: 'AI 设置' }) {
-          ClickableSettingItem({
+          NavRow({
             title: '使用应用 AI 接口',
             description: '模型、API Key 和协议在 AI 设置中配置。',
             onClickAction: () => {

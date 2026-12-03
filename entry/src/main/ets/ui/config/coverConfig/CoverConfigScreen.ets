@@ -1,10 +1,10 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem, SettingsTheme } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { ColorUtils } from '../../common/theme/ColorUtils';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
 import { ConfigNav } from '../ConfigNav';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SettingsTheme } from '../../common';
 
 /**
  * 封面设置页。
@@ -105,7 +105,7 @@ export struct CoverConfigScreen {
     Column() {
     SettingsPage({ title: '封面设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
-        SwitchSettingItem({
+        SwitchRow({
           title: '仅 WiFi',
           description: '仅在 WiFi 下加载网络封面',
           checked: this.settings.loadOnlyOnWifi,
@@ -117,7 +117,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '封面规则',
           description: '进入详情页时使用封面规则重新获取封面',
           onClickAction: () => {
@@ -125,7 +125,7 @@ export struct CoverConfigScreen {
             this.toast('封面规则设置尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '总是使用默认封面',
           description: '总是显示默认封面（不显示网络封面）',
           checked: this.settings.useDefaultCover,
@@ -137,7 +137,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '默认封面',
           description: '应用内置封面',
           onClickAction: () => {
@@ -145,14 +145,14 @@ export struct CoverConfigScreen {
             this.toast('相册选择页尚未移植（当前使用应用内置封面）');
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '封面相册',
           description: '管理白天/夜间封面图集（相册数据已落盘；选择默认封面仍不可用）',
           onClickAction: () => {
             ConfigNav.openCoverAlbum();
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示字体阴影',
           checked: this.settings.showShadow,
           onCheckedChange: (value: boolean) => {
@@ -163,7 +163,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示字体描边',
           checked: this.settings.showStroke,
           onCheckedChange: (value: boolean) => {
@@ -174,7 +174,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '使用默认字体颜色',
           checked: this.settings.useDefaultColor,
           onCheckedChange: (value: boolean) => {
@@ -185,7 +185,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '限制封面比例',
           description: '开启时封面固定 5:7 显示；关闭后搜索、发现与书籍详情页封面按原图宽高比自适应',
           checked: this.settings.restrictCoverRatio,
@@ -200,7 +200,7 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup() {
-        DropdownSettingItem({
+        DropdownRow({
           title: '封面信息方向',
           selectedValue: this.settings.infoOrientation,
           displayEntries: ['竖向', '横向'],
@@ -216,7 +216,7 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup({ title: '网络书籍角标设置' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '网络书籍角标设置',
           selectedValue: this.settings.exploreFilterState.toString(),
           displayEntries: ['全部显示', '隐藏已在书架的同源书籍', '隐藏已在书架的非同源书籍', '只显示不在书架的书籍'],
@@ -232,21 +232,21 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup({ title: '白天' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '正文',
           option: this.colorText(this.settings.textColor),
           onClickAction: () => {
             this.openPicker(0, this.settings.textColor);
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '阴影',
           option: this.colorText(this.settings.shadowColor),
           onClickAction: () => {
             this.openPicker(1, this.settings.shadowColor);
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示书名',
           checked: this.settings.showName,
           onCheckedChange: (value: boolean) => {
@@ -257,7 +257,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示作者',
           checked: this.settings.showAuthor,
           onCheckedChange: (value: boolean) => {
@@ -271,21 +271,21 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup({ title: '夜间' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '正文',
           option: this.colorText(this.settings.textColorDark),
           onClickAction: () => {
             this.openPicker(2, this.settings.textColorDark);
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '阴影',
           option: this.colorText(this.settings.shadowColorDark),
           onClickAction: () => {
             this.openPicker(3, this.settings.shadowColorDark);
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示书名',
           checked: this.settings.showNameDark,
           onCheckedChange: (value: boolean) => {
@@ -296,7 +296,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示作者',
           checked: this.settings.showAuthorDark,
           onCheckedChange: (value: boolean) => {

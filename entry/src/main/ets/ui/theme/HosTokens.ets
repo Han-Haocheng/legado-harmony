@@ -287,6 +287,8 @@ export class HosFontPx {
 /** 圆角（Resource 形态；base 分区 = 手机基线，眼镜分区的 8/16vp 不采用） */
 export class HosRadius {
   /** 卡片 24vp（corner_radius_card） */
+  /** 16vp，旧 SettingItems 的 SettingsGroup 卡片圆角，系统无对应档（令牌补齐，非上游物；见 docs/known-deviations.md） */
+  static readonly lg: number = 16;
   static readonly card: Resource = $r('sys.float.ohos_id_corner_radius_card');
   /** 按钮 20vp（corner_radius_button） */
   static readonly button: Resource = $r('sys.float.ohos_id_corner_radius_button');
