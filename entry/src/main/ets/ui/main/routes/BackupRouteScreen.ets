@@ -9,7 +9,7 @@ import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../MainNavigator';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * 备份与恢复。上游：MainRouteSettingsBackup → ui/config/... 备份页

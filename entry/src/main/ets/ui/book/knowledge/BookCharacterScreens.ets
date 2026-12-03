@@ -25,7 +25,7 @@ import {
   KnowledgeTagEditor,
 } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * 人物：列表 + 详情 + 关系网。

@@ -13,7 +13,7 @@ import {
 } from './KnowledgeModels';
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * 剧情事件列表 + 详情。

@@ -13,7 +13,7 @@ import { RssSource } from '../../../data/entities/RssSource';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssArticlesLoadState, RssArticlesModel } from './RssArticlesModel';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const PAGE_SIZE_HINT: number = 50;

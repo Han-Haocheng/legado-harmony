@@ -7,7 +7,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * 文件管理（body）。上游：ui/file/FileManageActivity.kt + FileManageViewModel.kt（独立 Activity）。

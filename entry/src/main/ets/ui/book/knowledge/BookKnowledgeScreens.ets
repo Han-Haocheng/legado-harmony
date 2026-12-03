@@ -14,7 +14,7 @@ import {
 } from './KnowledgeModels';
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader, KnowledgeTagEditor } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * 知识条目列表 + 详情。

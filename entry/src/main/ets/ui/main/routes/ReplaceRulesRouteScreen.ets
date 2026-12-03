@@ -3,7 +3,7 @@ import { AppModule } from '../../../di/AppModule';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
 import { Logger } from '../../../utils/AppLog';
 import { ReplaceRuleView } from '../../../view/ReplaceRuleView';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * 替换净化。上游：MainRouteReplaceRules → ui/replace/ReplaceRuleActivity

@@ -3,7 +3,7 @@ import { AppModule } from '../../../di/AppModule';
 import { TxtTocRule } from '../../../data/entities/TxtTocRule';
 import { Logger } from '../../../utils/AppLog';
 import { TxtTocRuleView } from '../../../view/TxtTocRuleView';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 /**
  * TXT 目录规则。上游：MainRouteTxtTocRule → ui/book/txt/TxtTocRuleActivity

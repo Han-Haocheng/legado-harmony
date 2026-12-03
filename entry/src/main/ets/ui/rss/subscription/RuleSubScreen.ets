@@ -33,7 +33,7 @@ import { AppModule } from '../../../di/AppModule';
 import { RuleSub } from '../../../data/entities/RuleSub';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
-import { AppToast } from '../../../common';
+import { AppToast } from '../../common';
 
 const TYPE_LABELS: string[] = ['书源', '订阅源', '替换规则', '自动识别'];
 

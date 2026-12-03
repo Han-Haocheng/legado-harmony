@@ -30,7 +30,7 @@ import { CoroutineScope } from '../../../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../../../model/Debug';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
-import { AppToast } from '../../../../common';
+import { AppToast } from '../../../common';
 
 const MAX_ROWS: number = 400;
 

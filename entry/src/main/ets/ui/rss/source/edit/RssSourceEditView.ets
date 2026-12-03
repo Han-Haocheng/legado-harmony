@@ -14,7 +14,7 @@ import { RssSourceDao } from '../../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { RssModule } from '../../RssModule';
 import { HosColors, HosType, HosSpacing } from '../../../theme/HosTokens';
-import { AppToast } from '../../../../common';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
