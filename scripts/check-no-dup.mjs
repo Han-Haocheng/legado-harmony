@@ -35,11 +35,14 @@
  *   node scripts/check-no-dup.mjs --top 10        # prose 重复组显示条数（默认 5）
  *   node scripts/check-no-dup.mjs --enforce-target  # 同时按 allowedTotal 判红（未修完会红，慎用）
  *   node scripts/check-no-dup.mjs --write-baseline  # 收紧基线（只许降；--allow-increase 才允许变松）
+ *   node scripts/check-no-dup.mjs --check-cmd-drift  # 自查：真跑每个 grep 族的 cmd，与检测器 count 对比（不一致即 FAIL；
+ *                                                    # 豁免要 --allow-drift <族> 且在 reuse-index 写 cmdDriftAllow 理由）
  *   node scripts/check-no-dup.mjs --root <repo> --baseline <file> --index <file>
  *
  * 退出码：0 = 未超基线；1 = 有族上涨 / 未登记 / 新增组件未减孤儿 /（--enforce-target 时）目标未达标；2 = 用法或前置错误。
  */
 import fs from 'node:fs';
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -102,6 +105,14 @@ function cmdTable(id) {
     toast: G("rg -c 'private (showToast|toast)\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=\$2} END{print s+0}'")
   };
   const FORCE_SCRIPT = { fileUrl: 1, gateHelpText: 1, gateAnsiStrip: 1 };
+  // 2026-12-03 修漂移：uiBackKey 的旧 cmd 会把注释里的 Text('‹') 数进来（人照着数出 3、检测器 0）；
+  // toast 的旧 cmd 只认 'private (showToast|toast)'，漏掉 dismissToast 这类改名包装（人 0、检测器 1）。
+  // 这里是「cmd 必须能独立复现 count」的修正版，由 --check-cmd-drift 持续守。
+  const FIX = {
+    uiBackKey: G("rg -n \"Text\\('‹'\\)\" entry/src/main/ets/ui -g '*.ets' | grep -vE ':[0-9]+: *(\\*|//|/\\*)' | wc -l"),
+    toast: G("rg -c 'private \\w*[Tt]oast\\w*\\s*\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'")
+  };
+  if (FIX[id]) return FIX[id];
   if (FORCE_SCRIPT[id]) return S;
   return table[id] || S;
 }
@@ -458,7 +469,18 @@ function canonicalMap(root, indexPath) {
     const file = String(f.canonical).split('#')[0];
     let exists = false;
     try { exists = fs.existsSync(path.join(root, file)); } catch (e) { exists = false; }
-    map[f.id] = { canonical: f.canonical, exists: exists, allowedTotal: (typeof f.allowedTotal === 'number' ? f.allowedTotal : null), allowedList: (Array.isArray(f.allowedList) ? f.allowedList.slice() : null) };
+    // 符号级披露：路径存在但 # 后的符号不在文件里，是最隐蔽的一类漂移（只披露、不判红）。
+    let symbolExists = null;
+    const hashAt = String(f.canonical).indexOf('#');
+    if (exists && hashAt >= 0) {
+      const sym = String(f.canonical).slice(hashAt + 1);
+      const last = sym.split('.').pop();
+      try {
+        const body = fs.readFileSync(path.join(root, file), 'utf8');
+        symbolExists = new RegExp('(^|[^A-Za-z0-9_])' + last + '([^A-Za-z0-9_]|$)').test(body);
+      } catch (e) { symbolExists = null; }
+    }
+    map[f.id] = { canonical: f.canonical, exists: exists, symbolExists: symbolExists, allowedTotal: (typeof f.allowedTotal === 'number' ? f.allowedTotal : null), allowedList: (Array.isArray(f.allowedList) ? f.allowedList.slice() : null) };
   }
   return map;
 }
@@ -499,6 +521,7 @@ function buildFamilies(root, indexPath) {
     if (canon[f.id]) {
       f.mergeTarget = canon[f.id].canonical;
       f.mergeTargetExists = canon[f.id].exists;
+      f.mergeTargetSymbolExists = canon[f.id].symbolExists;
       // allowed 的唯一来源：reuse-index 该族的 allowedTotal + allowedList（带理由的合法保留清单）。
       // allowedList 里每一个文件必须仍是「当前实测的孤儿」，否则门禁判 stale-allowed（防止 allowed 变永久豁免）。
       if (canon[f.id].allowedTotal != null) f.expectedTotal = canon[f.id].allowedTotal;
@@ -521,7 +544,7 @@ function perFileCounts(sites) {
 }
 
 function parseArgs(argv) {
-  const out = { root: REPO_ROOT, baseline: BASELINE_DEFAULT, index: INDEX_DEFAULT, json: false, details: false, writeBaseline: false, allowIncrease: false, enforceTarget: false, family: null, top: 5, help: false };
+  const out = { root: REPO_ROOT, baseline: BASELINE_DEFAULT, index: INDEX_DEFAULT, json: false, details: false, writeBaseline: false, allowIncrease: false, enforceTarget: false, family: null, top: 5, help: false, checkCmdDrift: false, allowDrift: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--root') out.root = path.resolve(argv[++i]);
@@ -532,6 +555,8 @@ function parseArgs(argv) {
     else if (a === '--write-baseline') out.writeBaseline = true;
     else if (a === '--allow-increase') out.allowIncrease = true;
     else if (a === '--enforce-target') out.enforceTarget = true;
+    else if (a === '--check-cmd-drift') out.checkCmdDrift = true;
+    else if (a === '--allow-drift') out.allowDrift.push(argv[++i]);
     else if (a === '--top') out.top = Math.max(1, parseInt(argv[++i], 10) || 5);
     else if (a === '--family') out.family = argv[++i];
     else if (a === '-h' || a === '--help') out.help = true;
@@ -576,16 +601,68 @@ function addedSites(r, oldEntry) {
   return added.length > 0 ? added : ['（同文件新增，无法定位到行）'];
 }
 
+// cmd 漂移自查：cmd 是人写的文本、检测器是代码；两者能独立漂移就一定会在下次重构时漂。
+// 规则：cmdKind=grep 的族必须真跑 cmd 并与检测器 count 相等；要豁免必须 --allow-drift <族> 且在
+// reuse-index 该族写 cmdDriftAllow 说明理由（无理由直接 exit 2）。
+function runCmdDrift(results, idx, args) {
+  const wantAllow = {};
+  for (const a of (args.allowDrift || [])) wantAllow[a] = true;
+  const rows = [], drift = [], exempted = [], skipped = [];
+  for (const r of results) {
+    if (!r.cmd || r.cmdKind !== 'grep') { if (r.cmd) skipped.push({ id: r.id, cmdKind: r.cmdKind }); continue; }
+    let out = '', err = null;
+    try { out = execSync(r.cmd, { cwd: args.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24 }).trim(); }
+    catch (e) { err = String(e.message || '').split('\n')[0]; }
+    const m = err ? null : /^[0-9]+$/.exec(out);
+    const measured = m ? Number(m[0]) : null;
+    const ok = measured === r.count;
+    const row = { id: r.id, detector: r.count, cmdCount: measured, ok: ok, cmd: r.cmd };
+    if (err) row.error = err;
+    if (!ok) {
+      const e = idx ? idx.get(r.id) : null;
+      const reason = e ? e.cmdDriftAllow : null;
+      if (wantAllow[r.id] && reason) { row.exempted = true; row.reason = reason; exempted.push(row); }
+      else if (wantAllow[r.id]) {
+        process.stderr.write('--allow-drift ' + r.id + ' 缺理由：请在 docs/facts/reuse-index.json 该族写 cmdDriftAllow 说明为什么可以不一致。\n');
+        return 2;
+      } else drift.push(row);
+    }
+    rows.push(row);
+  }
+  const pass = drift.length === 0;
+  if (args.json) {
+    process.stdout.write(JSON.stringify({ pass: pass, checked: rows.length, drift: drift, exempted: exempted, skipped: skipped, rows: rows }, null, 2) + '\n');
+  } else {
+    process.stdout.write('cmd 漂移自查：检查 ' + rows.length + ' 族（grep-kind），漂移 ' + drift.length + '，豁免 ' + exempted.length + '，跳过 ' + skipped.length + '\n');
+    for (const row of drift) process.stdout.write('  DRIFT ' + pad(row.id, 20) + '检测器 ' + row.detector + ' / cmd ' + String(row.cmdCount) + '\n    cmd: ' + row.cmd + '\n');
+    for (const row of exempted) process.stdout.write('  豁免  ' + pad(row.id, 20) + String(row.reason) + '\n');
+    for (const s of skipped) process.stdout.write('  跳过  ' + pad(s.id, 20) + 'cmdKind=' + s.cmdKind + '\n');
+    process.stdout.write('结果: ' + (pass ? 'PASS（cmd 与检测器一致）' : 'FAIL（cmd 与检测器不一致）') + '\n');
+  }
+  return pass ? 0 : 1;
+}
+
 function main(argv) {
   const args = parseArgs(argv);
   if (args.help) { process.stdout.write(helpText() + '\n'); return 0; }
+
+  if (args.checkCmdDrift) {
+    const probe = [];
+    for (const fam of buildFamilies(args.root, args.index)) {
+      if (args.family && fam.id !== args.family) continue;
+      const rr = fam.measure();
+      const c = cmdTable(fam.id);
+      probe.push({ id: fam.id, count: rr.count, cmd: c.cmd, cmdKind: c.kind });
+    }
+    return runCmdDrift(probe, indexEntries(args.root, args.index), args);
+  }
 
   const results = [];
   for (const fam of buildFamilies(args.root, args.index)) {
     if (args.family && fam.id !== args.family) continue;
     const r = fam.measure();
     const c = cmdTable(fam.id);
-    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, mergeTargetExists: fam.mergeTargetExists !== false, allowedList: fam.allowedList || null, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
+    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, mergeTargetExists: fam.mergeTargetExists !== false, mergeTargetSymbolExists: fam.mergeTargetSymbolExists === undefined ? null : fam.mergeTargetSymbolExists, allowedList: fam.allowedList || null, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, hits: r.hits == null ? null : r.hits, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
   }
   if (results.length === 0) { process.stderr.write('--family 没匹配到任何族：' + args.family + '\n'); return 2; }
 
@@ -675,7 +752,7 @@ function main(argv) {
   if (args.json) {
     process.stdout.write(JSON.stringify({
       pass: pass, gate: 'no-dup', baseline: path.relative(args.root, args.baseline), families: results.length,
-      rows: results.map(function (r) { return { id: r.id, kind: r.kind, count: r.count, baseline: r.baselineCount, delta: r.delta, mergeTargetExists: r.mergeTargetExists, allowedTotal: r.expectedTotal, redundant: r.redundant, unit: r.unit, mergeTarget: r.mergeTarget, upstream: r.upstream }; }),
+      rows: results.map(function (r) { return { id: r.id, kind: r.kind, count: r.count, baseline: r.baselineCount, delta: r.delta, mergeTargetExists: r.mergeTargetExists, mergeTargetSymbolExists: r.mergeTargetSymbolExists, cmd: r.cmd, cmdKind: r.cmdKind, allowedList: r.allowedList || null, allowedTotal: r.expectedTotal, redundant: r.redundant, unit: r.unit, mergeTarget: r.mergeTarget, upstream: r.upstream }; }),
       violations: all, pendingTarget: pending.map(function (r) { return r.id; }),
       topGroups: results.filter(function (r) { return r.kind === 'prose'; }).map(function (r) { return { id: r.id, count: r.count, top: r.groups.slice(0, args.top).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; }) }; })
     }, null, 2) + '\n');
