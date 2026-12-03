@@ -19,13 +19,7 @@ import {
 } from './components/Buttons';
 import { GlassCard, InfoCard, NormalCard, TextCard } from './components/Cards';
 import { SettingItemDivider, SplicedColumnGroup } from './components/SplicedColumnGroup';
-import {
-  ClickableSettingItem,
-  InputSettingItem,
-  SettingItem,
-  SettingSwitchRow,
-  SwitchSettingItem
-} from './components/SettingItems';
+import { InputRow, NavRow, SwitchRow } from '../common';
 import { EmptyMessage } from './components/EmptyMessage';
 import {
   AppCircularProgressIndicator,
@@ -176,14 +170,14 @@ export struct WidgetGalleryScreen {
 
   @Builder
   settingItemsSlot() {
-    ClickableSettingItem({
+    NavRow({
       title: '书源管理',
       description: '新建 • 导入 • 编辑',
       onClickAction: () => {
       }
     })
     SettingItemDivider()
-    SwitchSettingItem({
+    SwitchRow({
       title: '开关项',
       checked: this.switchOn,
       onCheckedChange: (value: boolean) => {
@@ -191,15 +185,15 @@ export struct WidgetGalleryScreen {
       }
     })
     SettingItemDivider()
-    SettingItem({
+    NavRow({
       title: '通用行',
       description: '描述',
       option: '值',
-      onTap: () => {
+      onClickAction: () => {
       }
     })
     SettingItemDivider()
-    SettingSwitchRow({
+    SwitchRow({
       title: '组件库开关行',
       description: '样式取组件库令牌',
       checked: this.switchOn,
@@ -208,11 +202,10 @@ export struct WidgetGalleryScreen {
       }
     })
     SettingItemDivider()
-    InputSettingItem({
+    InputRow({
       title: '输入项',
       value: this.textDraft,
-      placeholder: '请输入',
-      onValueChange: (value: string) => {
+      onConfirm: (value: string) => {
         this.textDraft = value;
       }
     })

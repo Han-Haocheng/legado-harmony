@@ -2,7 +2,7 @@ import { HosColors } from '../../theme/HosTokens';
 import { PageScaffold } from '../scaffold/PageScaffold';
 
 /**
- * SettingsPage —— 设置子页外壳（替代 ui/config/components/SettingItems.ets:595-652 手拼的返回行 + Scroll）。
+ * SettingsPage —— 设置子页外壳（替代旧 config 设置组件里手拼的返回行 + Scroll，该文件已在 B2c 整文件删除）。
  *
  * 结构照旧：顶栏（返回 + 居中标题）+ 内容滚动区。顶栏改由 ui/common/scaffold 提供，
  * 与胶囊样式屏、后续所有设置屏共用一份 48vp 热区实现（原来是本文件手写 Text('‹')）。

@@ -4,7 +4,7 @@ import { ThemeResolver } from '../../theme/ThemeResolver';
 import { HosColors, HosFontScale } from '../../theme/HosTokens';
 
 /**
- * 设置界面取色口（2026-12-03 从 ui/config/components/SettingItems.ets:56-125 整块迁出）。
+ * 设置界面取色口（2026-12-03 从旧 config 设置组件整块迁出，该文件已在 B2c 删除）。
  * 口径不变：全部取 ui/theme/HosTokens 的 HosColors 系统令牌，深浅色自动跟随。
  */
 export class SettingsTheme {

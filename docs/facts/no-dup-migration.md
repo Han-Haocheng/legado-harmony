@@ -41,7 +41,7 @@
 `prepare.mjs` 样板、harness 改写表、golden 期望值来源、`ui-assert` 像素基线、`HERE` 自推、`docs/facts/*.md` 快照、
 `fidelityPct` 字段——它们**不进棘轮**，查 `node scripts/find-reuse.mjs --exempt`。
 
-- **B2 剩余副本**：`ui/widget/components/SettingItems.ets`（widget 层自带的一份，26 个 widget 组件在用）本批不动，**B3 收口**。
+- **B3 已完成**：`ui/widget/components/SettingItems.ets`（181 行，1 条 shim + 3 个重复 struct）已删除；画廊改用 kit 行，全仓不再有 `SettingItems` 文件（`ui/widget/components/TinySettingItems.ets`、`CompactSettingItems.ets` 是不同组件，保留）。
 
 ## 5. 基线怎么滚
 

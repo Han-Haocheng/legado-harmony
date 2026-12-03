@@ -5,9 +5,9 @@ import { AppIcons } from '../theme/icons/AppIcons';
 import { HosIcon } from '../theme/icons/HosIcon';
 
 /**
- * SliderRow —— 滑杆设置行（替代 ui/config/components/SettingItems.ets:423-481 的 SliderSettingItem）。
+ * SliderRow —— 滑杆设置行（替代旧 config 设置组件的 SliderSettingItem（该文件已在 B2c 整文件删除））。
  *
- * 同批删除（旧 ui/config/components/SettingItems.ets 已整文件删除，见 B2c）：
+ * 同批删除（旧 config 设置组件已在 B2c 整文件删除）：
  *   - 旧组件的 @Prop defaultValue（死参数：声明后 build() 从未读取，9 处调用点在传值）。本行不设该参数。
  *   - 旧组件用 SettingsTheme 间接取色，本行直取 HosTokens（依赖方向 config -> common，不再是 common -> config）。
  *

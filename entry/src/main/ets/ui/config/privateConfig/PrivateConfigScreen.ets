@@ -3,11 +3,11 @@
  *   + PrivateConfigContract.kt + PrivateConfigViewModel.kt + domain/model/settings/PrivateAccessSettings.kt。
  *
  * 组件映射：
- *   Scaffold + 顶栏（返回 / 隐私）                    → SettingsPage（ui/config/components/SettingItems）
+ *   Scaffold + 顶栏（返回 / 隐私）                    → SettingsPage（ui/common）
  *   SplicedColumnGroup（私密凭据）                    → SettingsGroup「私密内容」
  *   SwitchRow × 5                            → SwitchRow
  *   DropdownListSettingItem（验证保持时长）            → DropdownRow
- *   SearchableSetting 包装                            → 直接用 SettingItems（设置搜索页按标题检索）
+ *   SearchableSetting 包装                            → 直接用 kit 设置行（设置搜索页按标题检索）
  *
  * 功能点清单：
  *   [x] 1. 隐私总开关（PrivateAccessSettings.enabled）

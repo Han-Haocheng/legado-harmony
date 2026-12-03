@@ -58,7 +58,7 @@
 
 ## 0.1 需要真机验证的交互清单（冒烟照这个测）
 
-本端控件层为了绕开 ArkUI 特性做过 6 处适配（见 `components/SettingItems.ets` 文件头），下面每条都是
+本端控件层为了绕开 ArkUI 特性做过 6 处适配（见 `ui/common（原 config 设置组件已删）` 文件头），下面每条都是
 「编译能过但运行时行为未经真机确认」的项，按优先级排：
 
 1. **开关行不双触发**：`SwitchSettingItem` 把「点标题区切换」挂在左侧文本列、`Toggle` 自己处理点开关。
@@ -116,8 +116,8 @@
 | `feature/settings/manga/MangaConfigScreen.kt` (305) + `MangaConfigViewModel.kt` (56) | `mangaConfig/MangaConfigScreen.ets` | **卡④ 已落**：五个分组 29 项全对齐（含条件段：条漫留白 / 横屏缩放起始·双页·三个双页开关 / 反转音量键 / 墨水屏阈值 / 自动离线缓存后的预下载），灰度与墨水屏互斥、预下载走 reading gateway 都照抄；翻译组未渲染（等 AI 数据层，见 §5） |
 | `feature/settings/search/SettingsSearchScreen.kt` (173) + `SettingsSearchViewModel` (62) | `search/SettingsSearchScreen.ets` + `search/SettingSpec.ets` | **卡③ 已落**：搜索框、状态行（prompt/empty/「N 项结果」）、结果行（标题/说明/path）、点进跳转；匹配与打分逐字照抄上游 `searchSettings()` |
 | `feature/settings/search/SettingsSearchCatalog.kt` (245) | `search/SettingsSearchCatalog.ets` + 各屏 `XXX_SETTING_SPECS` + `search/PendingSpecs.ets` | **改结构**：上游手写 item 表，本端改成「已移植页的清单写在各自屏文件里」（新增设置项只改一处）；只有未移植页保留从上游 catalog 抄来的 PENDING_BUCKETS |
-| `ui/widget/components/SplicedColumnGroup.kt` (202) | `components/SettingItems.ets` | 已对齐 |
-| `ui/widget/components/settingItem/`：SettingItem(211) / Clickable(58) / Switch(65) / Input(135) / Slider(270) / List(123) | `components/SettingItems.ets` | 已对齐（差异见文件头 1-6 条） |
+| `ui/widget/components/SplicedColumnGroup.kt` (202) | `ui/common（原 config 设置组件已删）` | 已对齐 |
+| `ui/widget/components/settingItem/`：SettingItem(211) / Clickable(58) / Switch(65) / Input(135) / Slider(270) / List(123) | `ui/common（原 config 设置组件已删）` | 已对齐（差异见文件头 1-6 条） |
 
 ## 2. 设置读写约定（W6 接口）
 

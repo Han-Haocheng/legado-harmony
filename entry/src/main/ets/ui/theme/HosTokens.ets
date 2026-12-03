@@ -379,7 +379,7 @@ export class HosShadow {
  * 描边宽度 —— **全站唯一一档**（裁决 ③：0.5 与 1 不许混用）。
  *
  * 为什么只有一个值：0.5vp 在 1x 屏仍能渲染出细线（系统 list_separator 就是按 0.5 用的观感），
- * 而 1vp 会与它同屏出现时明显更粗；两档并存是本轮要消灭的不一致（原 SettingItems.ets:161 用 0.5、
+ * 而 1vp 会与它同屏出现时明显更粗；两档并存是本轮要消灭的不一致（原旧设置组件用 0.5、
  * 同文件 SettingsDivider:175 用 1）。Divider 组件也传本值，不再单独取 1。
  */
 export class HosStroke {

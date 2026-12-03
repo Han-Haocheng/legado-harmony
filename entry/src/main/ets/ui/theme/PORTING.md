@@ -91,7 +91,7 @@ transparentAppearance / miuixEngine / mochiEngine` 全为 false，界面据此�
 
 ## 3. 与设置体系（ui/config）的接线
 
-- `ui/config/components/SettingItems.ets` 的 `SettingsTheme`：**取色源是 `ui/theme/HosTokens` 的 `HosColors`**
+- `ui/common（原 config 设置组件，B2c 已删）` 的 `SettingsTheme`：**取色源是 `ui/theme/HosTokens` 的 `HosColors`**
   （全是 `$r('sys.color.*')` 系统令牌，深浅色自动跟随；API 与类名未变，10 个设置页无需改动）。
   2026-12-01（Lead 裁决 1）：原先的 `ThemeEngine.getColorScheme(appTheme, isDark, isPureBlack)` 消费点已删除——
   UI 全部走系统色板后 `appTheme`（14 套预设）/ `composeEngine` / `isPureBlack` 在 UI 侧零消费者，
@@ -264,7 +264,7 @@ export class SettingText {
 
 ## 6. 后续可做的卡（按依赖排序）
 
-1. ~~`Typography.ets` + `AdaptivePadding.ets`~~ ✅ 已完成（并被 `ui/config/components/SettingItems.ets` 采用：
+1. ~~`Typography.ets` + `AdaptivePadding.ets`~~ ✅ 已完成（并被 `ui/common（原 config 设置组件，B2c 已删）` 采用：
    行标题 titleMedium、说明 bodySmall、右值 labelMediumEmphasized、水平边距走 AdaptivePadding）。
 2. ~~`ThemeColorSchemeOverride.ets` + `UserCustomTheme.ets`~~ ✅ 模块已完成；**「自定义颜色」页已整块删除**
    （2026-12-01：入口隐藏后按可达图删文件/路由/导出）——槽位颜色不参与渲染，页面留着就是假设置。
