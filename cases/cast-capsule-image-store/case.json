@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "cast-capsule-image-store",
+  "title": "朗读胶囊底图（CastCapsuleStyleStore 选图落盘/删除/预热 + CastCapsuleImageCache 缓存与采样，JVM golden）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "${refs}/b2/cast-capsule-image-store/closure-min/src/main/java/io/legado/app/help/readaloud/cast/CastCapsuleStyleStore.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；闭包由 apk2hap extract-closure --root <repo>/app --entry src/main/java/io/legado/app/help/readaloud/cast/CastCapsuleStyleStore.kt 产出在 ${refs}/b2/cast-capsule-image-store/closure-min（4 文件：Store.kt + CastCapsuleStyle.kt + CastCapsuleGeometry.kt + utils/MapExtensions.kt；GsonExtensions.kt 由 prepare.mjs 剔除，见 README「证据边界」）"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位 + 剔除 GsonExtensions.kt（闭包保持干净）",
+      "argv": ["node", "cases/cast-capsule-image-store/prepare.mjs", "--refs", "${refs}"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（11 场景，JVM/kotlinc 两跑一致）",
+      "argv": [
+        "apk2hap", "gen-golden", "--lang", "jvm",
+        "--src", "${refs}/b2/cast-capsule-image-store/closure-min",
+        "--main", "${refs}/b2/cast-capsule-image-store/closure-min/Main.kt",
+        "--manual-extractions", "cases/cast-capsule-image-store/manual-extractions.json",
+        "--out", "out/case/cast-capsule-image-store/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "golden-replay",
+      "title": "actual：产品 .ets 跑同一批 11 场景",
+      "argv": ["node", "cases/cast-capsule-image-store/run.mjs", "--golden"],
+      "stdoutFile": "out/case/cast-capsule-image-store/actual.json",
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（11 项 / 11 场景）",
+      "argv": [
+        "apk2hap", "verify-fidelity",
+        "--golden", "cases/cast-capsule-image-store/golden.json",
+        "--actual", "out/case/cast-capsule-image-store/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "behaviour",
+      "title": "产品侧 runner 断言（桩中介之外的端口行为）",
+      "argv": ["node", "cases/cast-capsule-image-store/run.mjs", "--json"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    }
+  ]
+}

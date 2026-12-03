@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "com.google.gson.annotations",
+    "android.content",
+    "android.net",
+    "android.graphics",
+    "androidx.collection",
+    "splitties.init",
+    "io.legado.app.utils",
+    "io.legado.app.help.config"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.google.gson.annotations",
+      "path": "stubs/gson/SerializedName.kt",
+      "content": "package com.google.gson.annotations\n\n// 语义替身（与 cases/cast-capsule-style 同一份）：@SerializedName 只是「字段 → JSON 键名」的声明，没有行为。\n// 保留 RUNTIME 保留策略，使 golden 侧仍能用 java 反射读出上游声明序；\n// 本工具 kotlinc 与运行期 classpath 都不含 gson.jar，GSON 的真实序列化输出不在本 case 取证范围内（见 README）。\n@Retention(AnnotationRetention.RUNTIME)\n@Target(AnnotationTarget.FIELD)\nannotation class SerializedName(val value: String)\n"
+    },
+    {
+      "symbol": "android.content",
+      "path": "stubs/android/content/Context.kt",
+      "content": "package android.content\n\nimport java.io.File\n\n/**\n * 语义替身：只提供被测代码用到的三件事（filesDir / contentResolver / getSharedPreferences）。\n * 桩本身不含被测算术；openInputStream 的字节由 harness 配置，便于断言「拷了多少字节」。\n */\nclass Context {\n    var filesDir: File = File(\".\")\n\n    val contentResolver = ContentResolver()\n\n    private val preferences = mutableMapOf<String, SharedPreferences>()\n\n    fun getSharedPreferences(name: String, mode: Int): SharedPreferences =\n        preferences.getOrPut(name) { SharedPreferences() }\n\n    companion object {\n        const val MODE_PRIVATE = 0\n    }\n}\n\nclass ContentResolver {\n    var bytes: ByteArray = ByteArray(0)\n    var failOpen: Boolean = false\n    var openCount: Int = 0\n\n    fun openInputStream(uri: android.net.Uri): java.io.InputStream? {\n        openCount++\n        return if (failOpen) null else java.io.ByteArrayInputStream(bytes)\n    }\n}\n\nclass SharedPreferences {\n    private val values = mutableMapOf<String, String>()\n\n    fun getString(key: String, defValue: String?): String? = values[key] ?: defValue\n\n    fun edit(): Editor = Editor(values)\n\n    class Editor(private val values: MutableMap<String, String>) {\n        private val pending = mutableMapOf<String, String>()\n\n        fun putString(key: String, value: String): Editor {\n            pending[key] = value\n            return this\n        }\n\n        fun apply() {\n            values.putAll(pending)\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "android.net",
+      "path": "stubs/android/net/Uri.kt",
+      "content": "package android.net\n\n/** 语义替身：只实现 path / fromFile / toString（上游只用这三样）。 */\nclass Uri private constructor(private val raw: String) {\n\n    val path: String\n        get() {\n            val noScheme = if (raw.startsWith(\"file://\")) raw.substring(\"file://\".length) else raw\n            return noScheme.substringBefore('?')\n        }\n\n    override fun toString(): String = raw\n\n    companion object {\n        fun parse(value: String): Uri = Uri(value)\n\n        fun fromFile(file: java.io.File): Uri = Uri(\"file://\" + file.absolutePath)\n    }\n}\n"
+    },
+    {
+      "symbol": "android.graphics",
+      "path": "stubs/android/graphics/Bitmap.kt",
+      "content": "package android.graphics\n\n/** 语义替身：只保留被测代码读到的 width/height/isRecycled/sizeOf。 */\nclass Bitmap(val width: Int, val height: Int) {\n\n    val isRecycled: Boolean = false\n\n    val sizeOf: Int\n        get() = width * height * 4\n\n    enum class Config { ARGB_8888 }\n}\n"
+    },
+    {
+      "symbol": "android.graphics",
+      "path": "stubs/android/graphics/BitmapFactory.kt",
+      "content": "package android.graphics\n\n/**\n * 语义替身 + 记录器：解码结果由 harness 配置（boundWidth/boundHeight 当 inJustDecodeBounds 的读数，\n * decodeWidth/decodeHeight 当真实解码后的尺寸），并记录最后一次的 inSampleSize 与解码次数。\n * 被测算术（side/1024 的采样）不在桩里——桩只把 Options 原样记录，供 harness 断言。\n */\nclass BitmapFactory {\n\n    class Options {\n        var inJustDecodeBounds: Boolean = false\n        var inSampleSize: Int = 1\n        var inPreferredConfig: Bitmap.Config? = null\n        var outWidth: Int = 0\n        var outHeight: Int = 0\n    }\n\n    companion object {\n        var boundWidth: Int = 0\n        var boundHeight: Int = 0\n        var decodeWidth: Int = 0\n        var decodeHeight: Int = 0\n        var boundCalls: Int = 0\n        var decodeCalls: Int = 0\n        var lastSample: Int = -1\n        var lastConfig: String = \"none\"\n\n        fun decodeFile(path: String, options: Options): Bitmap? {\n            if (options.inJustDecodeBounds) {\n                boundCalls++\n                options.outWidth = boundWidth\n                options.outHeight = boundHeight\n                return null\n            }\n            decodeCalls++\n            lastSample = options.inSampleSize\n            lastConfig = options.inPreferredConfig?.name ?: \"none\"\n            if (decodeWidth <= 0 || decodeHeight <= 0) return null\n            val sample = options.inSampleSize.coerceAtLeast(1)\n            return Bitmap(decodeWidth / sample, decodeHeight / sample)\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "android.graphics",
+      "path": "stubs/android/graphics/Rect.kt",
+      "content": "package android.graphics\n\n/** 语义替身：上游只用构造与四个整数边界。 */\nclass Rect(val left: Int, val top: Int, val right: Int, val bottom: Int)\n"
+    },
+    {
+      "symbol": "android.graphics",
+      "path": "stubs/android/graphics/RectF.kt",
+      "content": "package android.graphics\n\n/** 语义替身：上游只用构造与四个浮点边界。 */\nclass RectF(val left: Float, val top: Float, val right: Float, val bottom: Float)\n"
+    },
+    {
+      "symbol": "androidx.collection",
+      "path": "stubs/androidx/collection/LruCache.kt",
+      "content": "package androidx.collection\n\n/**\n * 语义替身：只实现 get/put（被测代码只用这两样）。**不做**按字节淘汰 ——\n * 字节计量与淘汰顺序是平台面，本 case 的 golden 不覆盖（见 README「C 类替身」）。\n */\nclass LruCache<K, V>(maxSize: Int) {\n\n    private val map = LinkedHashMap<K, V>()\n\n    val size: Int\n        get() = map.size\n\n    fun get(key: K): V? = map[key]\n\n    fun put(key: K, value: V): V? = map.put(key, value)\n}\n"
+    },
+    {
+      "symbol": "splitties.init",
+      "path": "stubs/splitties/init/AppCtx.kt",
+      "content": "package splitties.init\n\n/** 语义替身：上游 deleteImage 用 appCtx.filesDir；harness 会把 filesDir 指到临时目录。 */\nval appCtx: android.content.Context = android.content.Context()\n"
+    },
+    {
+      "symbol": "io.legado.app.utils",
+      "path": "stubs/io/legado/app/utils/GSON.kt",
+      "content": "package io.legado.app.utils\n\n/**\n * 语义替身：上游 raw/set 走 GSON 序列化，而 GsonExtensions.kt 依赖 gson.jar（不在 kotlinc classpath）。\n * 本 case 的 11 个场景不碰序列化，桩只保证编译通过；**序列化输出不在本 golden 取证范围内**（见 README）。\n */\nobject GSON {\n    fun toJson(value: Any?): String = \"\"\n\n    fun <T> fromJson(json: String, clazz: Class<T>): T? = null\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.config",
+      "path": "stubs/io/legado/app/help/config/ReadStyleResolver.kt",
+      "content": "package io.legado.app.help.config\n\n/** 语义替身：上游 current() 用它判深浅；本 case 不测 current()，固定日间。 */\nobject ReadStyleResolver {\n    fun isNightTheme(): Boolean = false\n}\n"
+    }
+  ]
+}

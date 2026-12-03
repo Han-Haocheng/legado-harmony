@@ -1,0 +1,11 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/feature/reader/core/cast/CastCapsuleGeometry.kt",
+    "src/main/java/io/legado/app/feature/reader/core/cast/CastCapsuleStyle.kt",
+    "src/main/java/io/legado/app/help/readaloud/cast/CastCapsuleStyleStore.kt",
+    "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+    "src/main/java/io/legado/app/utils/MapExtensions.kt"
+  ]
+}
