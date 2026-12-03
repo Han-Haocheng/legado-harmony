@@ -202,6 +202,13 @@
   `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
   `reachability-probe` **0.2.1 起有 `--files <a,b>`**（只把列出的 `.ets` 及其 import 闭包拉进可达图，找不到 exit 2），
   不必再靠临时工程副本倒腾；但它仍无 fail-open 自证与内置阳性对照（见 §4.2）。
+- **新 worktree 构建会缺三样未入库前置物**（2026-12-03 实测，`git worktree add` 后直接 `scripts/build.sh` 必红）：
+  ① `.ohos-tools/` + `oh_modules/` + `entry/oh_modules/`（依赖）；② `entry/libs/arm64-v8a/libkn.so`（`.gitignore:28` 忽略，
+  缺它 ninja 报 `no known rule to make it`）；③ `entry/src/main/cpp/include/`（cmake 报 `'libkn_api.h' file not found`）。
+  做法：前三者从已有工作树软链，`entry/src/main/cpp/include`、`types` 复制；**`lib/` 必须实体复制不能软链**
+  （软链会让 OhmUrl 解析到源树绝对路径，报 `Failed to get a resolved OhmUrl for .../lib/quickjs/Index.ets`）。
+  另：`reachability-probe --files` 在这类残缺工作树里会在 cmake 阶段失败（`hvigorExitCode:255` 且 `arktsErrors:0`），
+  看起来像 fail-open 假绿，实际是环境缺件——先补齐再用它。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 

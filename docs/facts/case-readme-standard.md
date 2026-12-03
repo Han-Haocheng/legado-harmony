@@ -76,4 +76,3 @@ APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap} # 工具为全局 CLI，仓
 ## 3. 复算
 
 见 docs/facts/no-dup-migration.md §5 的基线滚动命令；本节表格由本次生成脚本现算（源在提交说明里）。
-
