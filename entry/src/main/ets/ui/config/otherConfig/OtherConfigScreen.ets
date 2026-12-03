@@ -9,7 +9,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../../main/MainNavigator';
 import { RuleSubParam, ROUTE_RULE_SUB } from '../../main/MainNavKey';
-import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
+import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 高级（其他）设置页。
@@ -57,9 +57,6 @@ export struct OtherConfigScreen {
     this.aloud = SettingsGateways.readAloud.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (settings: OtherSettings) => OtherSettings): void {
     SettingsGateways.other.update(transform);
@@ -86,7 +83,7 @@ export struct OtherConfigScreen {
             AppModule.appLocale.setLanguage(value).catch((err: Error) => {
               Logger.warn('语言设置写入失败：' + err.message);
             });
-            this.toast('语言已记录，界面多语言尚未移植');
+            AppToast.show('语言已记录，界面多语言尚未移植');
           }
         })
         DropdownRow({
@@ -186,7 +183,7 @@ export struct OtherConfigScreen {
           description: this.settings.defaultBookTreeUri ?? '',
           onClickAction: () => {
             // TODO(SAF 目录选择)：上游 defaultBookTreeUri 记录 SAF 目录 URI；鸿蒙端用文件选择器另做。
-            this.toast('书籍保存位置选择尚未移植');
+            AppToast.show('书籍保存位置选择尚未移植');
           }
         })
         SwitchRow({
@@ -283,7 +280,7 @@ export struct OtherConfigScreen {
             : '未开启无限制，后台可能被系统终止',
           onClickAction: () => {
             // TODO(电池优化)：上游 OtherConfigOverlay.BatteryOptimizationGuide；鸿蒙端后台策略不同，未接。
-            this.toast('电池优化引导尚未移植');
+            AppToast.show('电池优化引导尚未移植');
           }
         })
         SwitchRow({
@@ -318,7 +315,7 @@ export struct OtherConfigScreen {
           description: '用于导出书源书单时生成直链 URL',
           onClickAction: () => {
             // TODO(直链上传弹层)：上游 DirectLinkUploadBottomSheet。
-            this.toast('直链上传规则尚未移植');
+            AppToast.show('直链上传规则尚未移植');
           }
         })
         InputRow({
@@ -343,7 +340,7 @@ export struct OtherConfigScreen {
           description: '清除内置浏览器所有数据',
           onClickAction: () => {
             // TODO(WebView)：上游清除内置浏览器数据后重启应用。
-            this.toast('清除 WebView 数据尚未移植');
+            AppToast.show('清除 WebView 数据尚未移植');
           }
         })
         SwitchRow({

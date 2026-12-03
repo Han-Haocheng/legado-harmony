@@ -30,6 +30,7 @@ import { AppModule } from '../../di/AppModule';
 import { HighlightTagRule } from '../../data/entities/HighlightTagRule';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
+import { AppToast } from '../common';
 
 @Component
 export struct HighlightTagRuleScreen {
@@ -46,9 +47,6 @@ export struct HighlightTagRuleScreen {
     this.reload();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async reload(): Promise<void> {
     try {
@@ -56,7 +54,7 @@ export struct HighlightTagRuleScreen {
       this.items = list;
     } catch (error) {
       Logger.error('HighlightTagRuleScreen.reload failed: ' + (error as Error).message);
-      this.toast('读取失败：' + (error as Error).message);
+      AppToast.show('读取失败：' + (error as Error).message);
     }
   }
 
@@ -71,7 +69,7 @@ export struct HighlightTagRuleScreen {
       await AppModule.highlightTagRuleRepository.update([next]);
       await this.reload();
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 
@@ -79,15 +77,15 @@ export struct HighlightTagRuleScreen {
     try {
       await AppModule.highlightTagRuleRepository.delete([item]);
       await this.reload();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (error) {
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     }
   }
 
   private async batchEnable(enabled: boolean): Promise<void> {
     if (this.selected.length === 0) {
-      this.toast('先勾选规则');
+      AppToast.show('先勾选规则');
       return;
     }
     const ids: Set<number> = new Set<number>(this.selected);
@@ -99,9 +97,9 @@ export struct HighlightTagRuleScreen {
       }
       this.selected = [];
       await this.reload();
-      this.toast(enabled ? '已启用' : '已禁用');
+      AppToast.show(enabled ? '已启用' : '已禁用');
     } catch (error) {
-      this.toast('批量操作失败：' + (error as Error).message);
+      AppToast.show('批量操作失败：' + (error as Error).message);
     }
   }
 
@@ -120,7 +118,7 @@ export struct HighlightTagRuleScreen {
 
   private async saveEditor(): Promise<void> {
     if (this.editTitle.trim().length === 0 || this.editPattern.trim().length === 0) {
-      this.toast('标题与正则都不能为空');
+      AppToast.show('标题与正则都不能为空');
       return;
     }
     try {
@@ -137,9 +135,9 @@ export struct HighlightTagRuleScreen {
       }
       this.showEditor = false;
       await this.reload();
-      this.toast('已保存');
+      AppToast.show('已保存');
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 

@@ -98,9 +98,6 @@ export struct HomeRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   /** 区块是否显示（hidden 里是逗号分隔的隐藏键） */
   private visible(key: string): boolean {

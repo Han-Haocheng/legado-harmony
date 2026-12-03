@@ -4,7 +4,7 @@ import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { ColorUtils } from '../../common/theme/ColorUtils';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
 import { ConfigNav } from '../ConfigNav';
-import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 封面设置页。
@@ -41,9 +41,6 @@ export struct CoverConfigScreen {
     this.settings = SettingsGateways.cover.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (settings: CoverSettings) => CoverSettings): void {
     SettingsGateways.cover.update(transform);
@@ -122,7 +119,7 @@ export struct CoverConfigScreen {
           description: '进入详情页时使用封面规则重新获取封面',
           onClickAction: () => {
             // TODO(CoverRuleConfigSheet + 规则引擎)：上游按规则重取封面。
-            this.toast('封面规则设置尚未移植');
+            AppToast.show('封面规则设置尚未移植');
           }
         })
         SwitchRow({
@@ -142,7 +139,7 @@ export struct CoverConfigScreen {
           description: '应用内置封面',
           onClickAction: () => {
             // 上游弹 CoverAlbumSelectSheet（选择封面相册）；该选择页不在本批，默认封面仍走内置图。
-            this.toast('相册选择页尚未移植（当前使用应用内置封面）');
+            AppToast.show('相册选择页尚未移植（当前使用应用内置封面）');
           }
         })
         NavRow({

@@ -1,7 +1,7 @@
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
 
 /**
  * 提示词设置。上游：ui/config/ai/prompt/AiPromptConfigScreen.kt（181 行）+ AiPromptConfigViewModel.kt。
@@ -31,13 +31,10 @@ export struct AiPromptConfigScreen {
       this.rows = await AiConfigData.loadPromptTasks();
     } catch (error) {
       Logger.error('AiPromptConfigScreen.reload failed: ' + (error as Error).message);
-      this.toast('读取提示词失败：' + (error as Error).message);
+      AppToast.show('读取提示词失败：' + (error as Error).message);
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private openEditor(row: AiPromptTaskRow): void {
     this.editingTaskType = row.taskType;
@@ -52,21 +49,21 @@ export struct AiPromptConfigScreen {
     }
     AiConfigData.repository().saveTaskPreset(taskType, this.draft, null, null).then(() => {
       this.sheetOpen = false;
-      this.toast('提示词已保存');
+      AppToast.show('提示词已保存');
       this.reload();
     }).catch((error: Error) => {
       Logger.error('AiPromptConfigScreen.savePrompt failed: ' + error.message);
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
   private resetPrompt(taskType: string): void {
     AiConfigData.repository().saveTaskPreset(taskType, '', null, null).then(() => {
-      this.toast('提示词已重置为默认');
+      AppToast.show('提示词已重置为默认');
       this.reload();
     }).catch((error: Error) => {
       Logger.error('AiPromptConfigScreen.resetPrompt failed: ' + error.message);
-      this.toast('重置失败：' + error.message);
+      AppToast.show('重置失败：' + error.message);
     });
   }
 
@@ -89,11 +86,11 @@ export struct AiPromptConfigScreen {
       for (const row of rows) {
         await AiConfigData.repository().saveTaskPreset(row.taskType, '', null, null);
       }
-      this.toast('所有提示词已恢复为默认值');
+      AppToast.show('所有提示词已恢复为默认值');
       await this.reload();
     } catch (error) {
       Logger.error('AiPromptConfigScreen.restoreAll failed: ' + (error as Error).message);
-      this.toast('恢复失败：' + (error as Error).message);
+      AppToast.show('恢复失败：' + (error as Error).message);
     }
   }
 

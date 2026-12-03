@@ -45,7 +45,7 @@ import { CoverAlbumRepository } from '../../../data/repository/CoverAlbumReposit
 import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../domain/model/CoverAlbum';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsHintText, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
 
 const NAME_DIALOG_NONE: number = 0;
 const NAME_DIALOG_CREATE: number = 1;
@@ -87,7 +87,7 @@ export struct CoverAlbumManageScreen {
   private async initRepository(): Promise<void> {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('未获取到应用上下文，封面相册不可用');
+      AppToast.show('未获取到应用上下文，封面相册不可用');
       return;
     }
     try {
@@ -101,7 +101,7 @@ export struct CoverAlbumManageScreen {
       this.refresh();
     } catch (error) {
       Logger.error('CoverAlbumManageScreen.initRepository failed: ' + (error as Error).message);
-      this.toast('读取封面相册失败：' + (error as Error).message);
+      AppToast.show('读取封面相册失败：' + (error as Error).message);
     }
   }
 
@@ -168,7 +168,7 @@ export struct CoverAlbumManageScreen {
   private async saveName(): Promise<void> {
     const name: string = this.nameDraft.trim();
     if (name.length === 0) {
-      this.toast('名称不能为空');
+      AppToast.show('名称不能为空');
       return;
     }
     const repository: CoverAlbumRepository | null = this.repository;
@@ -188,7 +188,7 @@ export struct CoverAlbumManageScreen {
       this.refresh();
     } catch (error) {
       Logger.error('CoverAlbumManageScreen.saveName failed: ' + (error as Error).message);
-      this.toast('保存相册失败：' + (error as Error).message);
+      AppToast.show('保存相册失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -228,7 +228,7 @@ export struct CoverAlbumManageScreen {
       this.refresh();
     } catch (error) {
       Logger.error('CoverAlbumManageScreen.deleteAlbum failed: ' + (error as Error).message);
-      this.toast('删除相册失败：' + (error as Error).message);
+      AppToast.show('删除相册失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -263,10 +263,10 @@ export struct CoverAlbumManageScreen {
       }
       await repository.addImages(albumId, isDark, inputs);
       this.refresh();
-      this.toast('已添加 ' + inputs.length.toString() + ' 张图片');
+      AppToast.show('已添加 ' + inputs.length.toString() + ' 张图片');
     } catch (error) {
       Logger.error('CoverAlbumManageScreen.addImages failed: ' + (error as Error).message);
-      this.toast('添加图片失败：' + (error as Error).message);
+      AppToast.show('添加图片失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -283,7 +283,7 @@ export struct CoverAlbumManageScreen {
       this.refresh();
     } catch (error) {
       Logger.error('CoverAlbumManageScreen.removeImage failed: ' + (error as Error).message);
-      this.toast('删除图片失败：' + (error as Error).message);
+      AppToast.show('删除图片失败：' + (error as Error).message);
     }
   }
 
@@ -304,9 +304,6 @@ export struct CoverAlbumManageScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   // ------------------------------------------------------------ 视图
 

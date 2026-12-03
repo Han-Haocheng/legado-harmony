@@ -5,6 +5,7 @@ import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { MainNavigator } from '../MainNavigator';
 import { CrashReportParam, ROUTE_CRASH_REPORT } from '../MainNavKey';
+import { AppToast } from '../../common';
 
 /**
  * 关于页（body）。上游：MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt + AboutViewModel。
@@ -51,9 +52,6 @@ export struct AboutRouteScreen {
     return this.colors().background;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   private loadInfo(): void {
     const info: AboutInfo = new AboutInfo();
@@ -74,18 +72,18 @@ export struct AboutRouteScreen {
   private openHomepage(): void {
     const host: common.Context | undefined = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('打开失败：拿不到应用上下文');
+      AppToast.show('打开失败：拿不到应用上下文');
       return;
     }
     try {
       const uiContext: common.UIAbilityContext = host as common.UIAbilityContext;
       uiContext.openLink(PROJECT_HOME).catch((err: Error) => {
         Logger.error('AboutRouteScreen.openLink failed: ' + err.message);
-        this.toast('打开浏览器失败：' + err.message);
+        AppToast.show('打开浏览器失败：' + err.message);
       });
     } catch (err) {
       Logger.error('AboutRouteScreen.openLink threw: ' + (err as Error).message);
-      this.toast('打开浏览器失败：' + (err as Error).message);
+      AppToast.show('打开浏览器失败：' + (err as Error).message);
     }
   }
 
@@ -184,7 +182,7 @@ export struct AboutRouteScreen {
       this.linkRow('开源许可 / 隐私政策 / 免责声明',
         '上游读 APK assets 里的 LICENSE.md、privacyPolicy.md、disclaimer.md；本端 HAP 未打包这些资源，故不展示正文',
         () => {
-          this.toast('本端未打包许可文档资源');
+          AppToast.show('本端未打包许可文档资源');
         })
     }
     .width('100%')

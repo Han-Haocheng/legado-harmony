@@ -4,7 +4,7 @@ import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { NavRow, SwitchRow } from '../../common';
+import { NavRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 「我的」页。上游：ui/main/my/MyScreen.kt
@@ -40,9 +40,6 @@ export struct MyScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   private abilityContext(): common.UIAbilityContext | undefined {
     const host = this.getUIContext().getHostContext();
@@ -56,7 +53,7 @@ export struct MyScreen {
   private async setWebService(run: boolean): Promise<void> {
     const message: string = await this.viewModel.setWebService(this.abilityContext(), run);
     if (message.length > 0) {
-      this.toast(message);
+      AppToast.show(message);
     }
   }
 
@@ -64,7 +61,7 @@ export struct MyScreen {
     const message: string = await this.viewModel.toggleWebService(this.abilityContext());
     this.uiState = this.viewModel.snapshot();
     if (message.length > 0) {
-      this.toast(message);
+      AppToast.show(message);
     }
   }
 

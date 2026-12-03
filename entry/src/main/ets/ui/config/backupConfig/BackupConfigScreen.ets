@@ -1,7 +1,7 @@
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BackupSettings } from '../../../help/config/settings/BackupSettings';
-import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
+import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 备份与恢复页 —— 卡②：先落「WebDav 设置」表单段。
@@ -38,9 +38,6 @@ export struct BackupConfigScreen {
     this.settings = SettingsGateways.backup.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (settings: BackupSettings) => BackupSettings): void {
     SettingsGateways.backup.update(transform);
@@ -111,7 +108,7 @@ export struct BackupConfigScreen {
           description: '测试 WebDav 服务工作状态',
           onClickAction: () => {
             // TODO(WebDav 客户端)：上游 BackupConfigIntent.TestWebDav 走 WebDav 客户端探测目录可写。
-            this.toast('WebDav 连通性测试尚未移植');
+            AppToast.show('WebDav 连通性测试尚未移植');
           }
         })
         SwitchRow({

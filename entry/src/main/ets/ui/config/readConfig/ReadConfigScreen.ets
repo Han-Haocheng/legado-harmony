@@ -2,7 +2,7 @@ import { AppBackground } from '../../theme/AppBackground';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
-import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 阅读界面设置页。
@@ -47,9 +47,6 @@ export struct ReadConfigScreen {
     this.settings = SettingsGateways.read.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (settings: ReadSettings) => ReadSettings): void {
     SettingsGateways.read.update(transform);
@@ -220,7 +217,7 @@ export struct ReadConfigScreen {
           option: this.eyeProtectionConfigured ? '已启用' : '已禁用',
           onClickAction: () => {
             // TODO(护眼模式弹层)：上游跳到护眼计划设置（eyeProtectionStartTime/EndTime/Schedule）。
-            this.toast('护眼模式设置尚未移植');
+            AppToast.show('护眼模式设置尚未移植');
           }
         })
         DropdownRow({
@@ -518,7 +515,7 @@ export struct ReadConfigScreen {
           title: $r('app.string.click_regional_config'),
           onClickAction: () => {
             // TODO(点击区域子页)：上游 ClickActionSheet，9 个区域各配动作（clickActionTL..BR 已在上游 ReadSettings 里）。
-            this.toast('点击区域设置尚未移植');
+            AppToast.show('点击区域设置尚未移植');
           }
         })
         SwitchRow({
@@ -536,7 +533,7 @@ export struct ReadConfigScreen {
           title: $r('app.string.custom_page_key'),
           onClickAction: () => {
             // TODO(翻页按键子页)：上游 PageKeySheet，对应 prevKeys / nextKeys。
-            this.toast('自定义翻页按键尚未移植');
+            AppToast.show('自定义翻页按键尚未移植');
           }
         })
         SwitchRow({

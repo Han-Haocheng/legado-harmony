@@ -86,9 +86,6 @@ export struct MangaConfigScreen {
       this.settings.scrollMode === MangaConfigScreen.SCROLL_RTL;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游把 Int 值以字符串交给 DropdownListSettingItem，这里保持一致 */
   private intValues(from: number, to: number): string[] {
