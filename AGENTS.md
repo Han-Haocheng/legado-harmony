@@ -174,7 +174,8 @@
   ② 迁移期分批替换，但必须在 `docs/facts/no-dup-migration.md` 登记「迁移中清单」，且**每批 PR 只能让它变短**。
 - **机械门禁**：`node scripts/check-no-dup.mjs`（基线 `scripts/no-dup-baseline.json`，只许降不许升；
   `--write-baseline` 收紧、`--allow-increase` 才允许变松）；不该合的族登记在 `docs/facts/reuse-index.json`
-  的 `exempt` 段并给判据。**未接 CI**（改 CI 需用户批准）：先挂 `agents/gates/release.json` 的 release 阶段 + 本机手跑。
+  的 `exempt` 段并给判据。**已接 CI**（2026-12-03 用户批准）：`.github/workflows/pr-checks.yml` 的 `cheap-checks` 两步
+  （棘轮 + `--check-cmd-drift`，均 fail-closed），另挂 `agents/gates/release.json` 的 release 阶段 + 本机手跑。
 - **新增族 = 先登记**：检测到同能力第二份而 `docs/facts/reuse-index.json` 没有该族，门禁判红；登记即声明「这是唯一的」。
 
 ## 6. 文档更新义务

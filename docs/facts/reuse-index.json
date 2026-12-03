@@ -107,7 +107,7 @@
     {
       "id": "fileUrl",
       "capability": "本地路径转 Image 可用的 file URI",
-      "canonical": "entry/src/main/ets/utils/FileUtils.ets#fileUrl",
+      "canonical": "entry/src/main/ets/utils/FileUtils.ets#FileUtils",
       "mergeTarget": "utils/FileUtils.ets#fileUrl",
       "status": "migrating",
       "callers": 3,
@@ -177,8 +177,8 @@
     {
       "id": "uiBackKey",
       "capability": "页面返回入口（返回键 / 手势）",
-      "canonical": "entry/src/main/ets/ui/common/AppBar.ets#BackKey",
-      "mergeTarget": "ui/common 唯一出口",
+      "canonical": "entry/src/main/ets/ui/common/scaffold/AppBar.ets#AppBar",
+      "mergeTarget": "ui/common/scaffold/AppBar.ets#AppBar（唯一顶栏，返回键走系统返回/backSlot）",
       "status": "migrating",
       "callers": 8,
       "upstream": null,
@@ -193,7 +193,7 @@
     {
       "id": "uiHandcraftLayout",
       "capability": "页面版式容器（Row/Column 手拼）",
-      "canonical": "entry/src/main/ets/ui/common/index.ets#Layout",
+      "canonical": "entry/src/main/ets/ui/common/scaffold/PageScaffold.ets#PageScaffold",
       "mergeTarget": "ui/common 布局模板 + ui-baseline 组件映射表",
       "status": "migrating",
       "callers": 0,
@@ -240,7 +240,14 @@
         "未引用"
       ],
       "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles",
-      "note": "判定分两类，必须逐个定性后再处置：① 死码（无上游调用者，或无平台对应物）→ 删；② 漏引用（上游有调用者、本端只是还没接线）→ 补 import，不许删。 孤儿 ≠ 重复实现：它只说明「有文件没人用」，与本族其它检测（同名 struct / 手拼版式）不是一回事。 2026-12-03 实测 5 个的定性：AiTaskResultSheet=漏引用（上游 BookCharacterListScreen.kt:179 调用，本端 BookCharacterScreens.ets:49 自述 AI 入口未接线）；MangaPageSpread=漏引用（MangaReaderView.ets:17-18 自述横屏双页渲染留到下一批）；ConfigTag=死码（ArkUI 走 NavDestination 路由名，无字符串 tag 需求）；ColorSchemeData=数据面证据产物（被 cases/color-scheme-presets + scripts/gen-color-scheme.mjs 消费，产品引擎另卡），不当死码删；FadingEdge=死码（上游 grep 亦 0 调用者）。删/接线由 Lead 在产品树执行。"
+      "note": "判定分两类，必须逐个定性后再处置：① 死码（无上游调用者，或无平台对应物）→ 删；② 漏引用（上游有调用者、本端只是还没接线）→ 补 import，不许删。 孤儿 ≠ 重复实现：它只说明「有文件没人用」，与本族其它检测（同名 struct / 手拼版式）不是一回事。 2026-12-03 实测 5 个的定性：AiTaskResultSheet=漏引用（上游 BookCharacterListScreen.kt:179 调用，本端 BookCharacterScreens.ets:49 自述 AI 入口未接线）；MangaPageSpread=漏引用（MangaReaderView.ets:17-18 自述横屏双页渲染留到下一批）；ConfigTag=死码（ArkUI 走 NavDestination 路由名，无字符串 tag 需求）；ColorSchemeData=数据面证据产物（被 cases/color-scheme-presets + scripts/gen-color-scheme.mjs 消费，产品引擎另卡），不当死码删；FadingEdge=死码（上游 grep 亦 0 调用者）。删/接线由 Lead 在产品树执行。",
+      "allowedTotal": 3,
+      "allowedList": [
+        "entry/src/main/ets/ui/theme/ColorSchemeData.ets",
+        "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets",
+        "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets"
+      ],
+      "allowedRationale": "allowed=3 的构成：ColorSchemeData（golden 数据产物，产品侧引擎另卡）＋ AiTaskResultSheet（待 AI 识别人物入口 BookCharacterScreens.ets:49）＋ MangaPageSpread（待横屏双页 MangaReaderView.ets:17）。三者都是「合法保留的孤儿」，不是重复实现。机械判据：allowedList 内每个文件必须仍存在且仍无 import；任一被接线或删除，check-no-dup 立刻报 stale-allowed，必须同步下调 allowedTotal/allowedList（棘轮不得变成永久豁免）。"
     },
     {
       "id": "caseRunEntry",
