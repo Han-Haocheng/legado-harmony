@@ -229,6 +229,9 @@
   停在 `ui/` 这一层再拼 `common`。例：`ui/rss/favorites/X.ets` → `../../common`；`ui/rss/source/debug/X.ets` → `../../../common`；
   `ui/about/X.ets` → `../common`。**不要用「路径段数 − 1」**（会把文件名也算进去，少减一次）。
   改 import 后必跑上面那条 realpath 校验，`BAD=0` 才算完。
+  **非 `ui/` 下的文件是第二种形态**（2026-12-03 补）：首段不是 `ui` 的（如 `pages/Index.ets`）要**先上跳到 `ets/` 再进 `ui/common`**，
+  即 `pages/X.ets` → `../ui/common`，而不是按 `ui/` 内公式得出的 `./common`。两种形态合起来：
+  文件目录相对 `ets/` 的段数为 N —— 首段是 `ui` 时 `hops = N − 1` 再拼 `common`；首段不是 `ui` 时 `hops = N` 再拼 `ui/common`。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
