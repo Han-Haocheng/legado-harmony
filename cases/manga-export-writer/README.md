@@ -21,7 +21,6 @@
 
 ```
 # 0) 闭包（一次性；prepare 只负责把 harness 放进闭包，不产闭包）
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd <repo>/harmony
 "$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
   --entry app/src/main/java/io/legado/app/data/repository/manga/MangaExportWriter.kt \
@@ -35,7 +34,7 @@ cd <repo>/harmony
 node scripts/gate-harmony-slice.mjs --case manga-export-writer --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 ## 固定产物（sha256）
 

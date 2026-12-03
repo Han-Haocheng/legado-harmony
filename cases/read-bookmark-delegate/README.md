@@ -21,7 +21,6 @@
 ## 复现
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 # 1. 闭包（一次性，落 .tmp-work/refs；root 缩到 app）
@@ -37,7 +36,7 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 node scripts/gate-harmony-slice.mjs --case read-bookmark-delegate --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 ## ROI 实测（切片级准入，decision-rules §3）
 
