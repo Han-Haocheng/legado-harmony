@@ -257,24 +257,40 @@ function detectUiDupStruct(root) {
   return { count: dupNames, sites: sites };
 }
 
+// specifier 解析：相对路径按 import 者所在目录归一化，并依次试 x.ets / x/index.ets / x/Index.ets / x。
+// 覆盖 alias（as）、聚合导出（export * from / export {} from）、动态 import('...') 与双引号写法；
+// 目录形式 import（from '../../common'）必须解析到 <dir>/index.ets，否则 index 入口会被误判成孤儿。
+function resolveSpec(root, fromFile, spec) {
+  if (!spec || spec.charAt(0) !== '.') return null;
+  const norm = path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), spec));
+  const cands = [norm + '.ets', norm + '/index.ets', norm + '/Index.ets', norm];
+  for (const c of cands) {
+    try { if (fs.existsSync(path.join(root, c))) return c; } catch (e) { /* ignore */ }
+  }
+  return null;
+}
+
 function detectOrphanUi(root) {
   const files = uiEts(root);
   const imported = new Set();
+  const importedPaths = new Set();
   for (const file of productEts(root)) {
     let src;
     try { src = fs.readFileSync(path.join(root, file), 'utf8'); } catch (e) { continue; }
-    const re = /from\s+'([^']+)'/g;
+    const re = /(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g;
     let m = re.exec(src);
     while (m !== null) {
-      const p = m[1];
-      const base = p.split('/').pop();
-      imported.add(base);
+      const spec = m[1];
+      imported.add(spec.split('/').pop());
+      const resolved = resolveSpec(root, file, spec);
+      if (resolved) importedPaths.add(resolved);
       m = re.exec(src);
     }
   }
   const sites = [];
   for (const file of files) {
     const base = file.split('/').pop().replace(/\.ets$/, '');
+    if (importedPaths.has(file)) continue;
     if (base === 'Index') continue;
     if (imported.has(base) || imported.has('./' + base) || imported.has(base + '.ets')) continue;
     sites.push({ file: file, line: 1, name: 'orphan' });
