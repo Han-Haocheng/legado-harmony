@@ -223,9 +223,26 @@ jobs:
             console.log("重复实现门禁通过：" + n + " 族均未上涨（基线 " + o.baseline + "）");
           '
 
+      # cmd 漂移自查的前置：--check-cmd-drift 会真跑每个 grep 族的 cmd，需要 ripgrep。
+      # ubuntu-latest 镜像不自带 rg（2026-12-03 实测：command -v rg 为空，本步先红在「缺前置」上），所以显式装。
+      - name: 安装 ripgrep（cmd 漂移自查的前置）
+        run: |
+          set -uo pipefail
+          if command -v rg >/dev/null 2>&1; then
+            echo "rg 已存在：$(rg --version | head -1)"
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep
+          if ! command -v rg >/dev/null 2>&1; then
+            echo "::error::ripgrep 安装后仍找不到 rg：cmd 漂移自查无法运行，这不是通过"
+            exit 1
+          fi
+          echo "rg 安装完成：$(rg --version | head -1)"
+
       # cmd 漂移自查：--check-cmd-drift 会真跑每个 grep 族的 cmd，与检测器 count 对比。
       # 为什么单列一步：cmd 是人写的文本、检测器是代码；只跑棘轮看不出「文档里的复核命令已经算不出数」。
-      # 需要 ripgrep（GitHub 托管 runner 自带）；没有就判红，不静默跳过。
+      # 前置缺失仍 fail-closed：找不到 rg 就判红，不静默跳过。
       - name: 复核 cmd 与检测器一致（--check-cmd-drift）
         run: |
           set -uo pipefail
