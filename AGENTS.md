@@ -128,7 +128,7 @@
 - **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**本文件不写死数字**——该页才是权威，引用必须连树 sha 与读数日期一起引；**本句不复制百分比**（该页数字随树变化，抄到这里必然过期，2026-12-03 已因此过期一次）。复算 `bash docs/facts/conversion-progress.repro.sh`，脚本顶部「期望」行需同步改成当次读数。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 池 **65 条**（2026-12-03 重数：`ls cases/*/case.json | wc -l` = 65；`ls -d cases/*/` = 66 含夹具目录。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
+  case 条数**现算**：`ls cases/*/case.json | wc -l`（读数与树 sha 见 `docs/facts/gate-matrix.md`，本节不写死；旧稿的 65 与实测 66 冲突，已删数字）。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
   `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
   原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
   51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，
@@ -263,7 +263,7 @@
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
 | 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
-| 切片语料 | `cases/`（条数以 `ls cases/*/case.json` 的行数为准：2026-12-03 = **65 条**；`ls -d cases/*/` = 66，多出的 1 个是夹具目录） | —（真身即入库路径，无软链） |
+| 切片语料 | `cases/`（条数**现算**：`ls cases/*/case.json | wc -l`；读数与树 sha 见 `docs/facts/gate-matrix.md`，本表不写死——旧稿写 65 与实测 66 冲突，已删数字） | —（真身即入库路径，无软链） |
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
 | 门禁脚本 | `scripts/` | — |

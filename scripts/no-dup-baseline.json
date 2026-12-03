@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T05:40:42.879Z",
+  "written_at": "2026-12-03T05:51:49.706Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -11,6 +11,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/Toast.ets#toast（唯一出口）",
+      "cmd": "rg -c 'private (showToast|toast)\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/pages/Index.ets": 1,
         "entry/src/main/ets/ui/about/CrashReportScreen.ets": 1,
@@ -90,6 +93,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/Format.ets#formatSize",
+      "cmd": "node scripts/check-no-dup.mjs --json --family formatSize",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/service/localBook/import/Utils.ets": 1,
         "entry/src/main/ets/ui/book/cache/manage/CacheMaintenanceScreen.ets": 1
@@ -102,6 +108,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/Color.ets#parseHexColor",
+      "cmd": "node scripts/check-no-dup.mjs --json --family hexToArgb",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/book/readaloud/cast/CastCapsuleStyleScreen.ets": 1
       }
@@ -113,6 +122,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/Color.ets#argbToHex",
+      "cmd": "node scripts/check-no-dup.mjs --json --family argbToHex",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/view/ReaderView.ets": 1
       }
@@ -124,6 +136,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/Color.ets#withAlpha",
+      "cmd": "node scripts/check-no-dup.mjs --json --family withAlpha",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/theme/ColorPalette.ets": 1,
         "entry/src/main/ets/view/ReaderView.ets": 1
@@ -136,6 +151,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/FileUtils.ets#fileUrl",
+      "cmd": "node scripts/check-no-dup.mjs --json --family fileUrl",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/data/repository/manga/LocalMangaLoader.ets": 1,
         "entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyleStore.ets": 1,
@@ -150,6 +168,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/FileUtils.ets#parentOf",
+      "cmd": "node scripts/check-no-dup.mjs --json --family parentOf",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/lib/jsoup/Dom.ets": 1,
         "entry/src/main/ets/service/EpubBookParser.ets": 1,
@@ -166,6 +187,9 @@
       "allowedTotal": 1,
       "whitelistBasis": "app/src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt（上游仅 1 份）",
       "mergeTarget": "entry/src/main/ets/data/repository/ReadSettingsRepository.ets",
+      "cmd": "rg -c 'class ReadSettingsRepository' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/data/ReadSettingsRepository.ets": 1,
         "entry/src/main/ets/data/repository/ReadSettingsRepository.ets": 1
@@ -178,6 +202,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/ui/common/AppToast.ets#toast（唯一出口）",
+      "cmd": "node scripts/check-no-dup.mjs --json --family toastDirect",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/view/ReaderView.ets": 20
       }
@@ -189,6 +216,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "ui/common（唯一出口）",
+      "cmd": "rg -l 'Text\\(.‹' entry/src/main/ets/ui -g '*.ets' | wc -l",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/ai/chat/AiChatScreen.ets": 1,
         "entry/src/main/ets/ui/book/readaloud/cast/CastCapsuleStyleScreen.ets": 1,
@@ -207,6 +237,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "ui/common 布局模板",
+      "cmd": "node scripts/check-no-dup.mjs --json --family uiHandcraftLayout",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/book/import/ImportBookScreen.ets": 1,
         "entry/src/main/ets/ui/book/import/RemoteBookScreen.ets": 1,
@@ -236,6 +269,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "ui/common/index.ets 单文件导出",
+      "cmd": "node scripts/check-no-dup.mjs --json --family uiDupStruct",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/config/components/SettingItems.ets": 2,
         "entry/src/main/ets/ui/widget/components/SettingItems.ets": 1,
@@ -249,6 +285,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "收敛到 ui/common 唯一出口",
+      "cmd": "node scripts/check-no-dup.mjs --json --family orphanUiFiles",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets": 1,
         "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets": 1,
@@ -264,6 +303,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "cases/_shared/runner.mjs",
+      "cmd": "ls cases/*/run.mjs 2>/dev/null | wc -l",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "cases/audio-play/run.mjs": 1,
         "cases/book-readconfig/run.mjs": 1,
@@ -285,6 +327,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "cases/_shared/replay-harness.ts",
+      "cmd": "ls cases/*/replay.ts cases/*/golden-replay.ts 2>/dev/null | wc -l",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "cases/cast-capsule-image-store/golden-replay.ts": 1,
         "cases/cast-capsule-image-store/replay.ts": 1,
@@ -301,6 +346,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "cases/_shared/assert.mjs",
+      "cmd": "node scripts/check-no-dup.mjs --json --family caseAssertHelper",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "cases/ai-message-parts/src/aiMessageParts.ts": 1,
         "cases/ai-message-parts/src/store-only/aiMessageParts.ts": 1,
@@ -323,6 +371,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "cases/_shared/runner.mjs#golden",
+      "cmd": "node scripts/check-no-dup.mjs --json --family caseGoldenBlock",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "cases/audio-play/run.mjs": 1,
         "cases/book-readconfig/run.mjs": 1,
@@ -342,6 +393,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_args.mjs#parseArgs（unknown 策略开关）",
+      "cmd": "rg -l '^function parseArgs' scripts -g '*.mjs' | wc -l",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "scripts/check-case-conventions.mjs": 1,
         "scripts/check-commit-facts.mjs": 1,
@@ -366,6 +420,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_exit.mjs",
+      "cmd": "rg -l 'const EXIT_[A-Z_]+ =' scripts -g '*.mjs' | wc -l",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "scripts/case-refs.mjs": 1,
         "scripts/check-case-conventions.mjs": 1,
@@ -382,6 +439,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_cli.mjs#resolveApk2hap",
+      "cmd": "rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {
         "scripts/check-case-conventions.mjs": 1,
         "scripts/check-no-dup.mjs": 1,
@@ -396,6 +456,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_report.mjs",
+      "cmd": "node scripts/check-no-dup.mjs --json --family gateJsonEnvelope",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "scripts/check-commit-facts.mjs": 1,
         "scripts/check-no-dup.mjs": 1,
@@ -413,6 +476,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_args.mjs#helpText",
+      "cmd": "node scripts/check-no-dup.mjs --json --family gateHelpText",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "scripts/check-case-conventions.mjs": 1,
         "scripts/check-commit-facts.mjs": 1,
@@ -440,6 +506,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_baseline.mjs",
+      "cmd": "node scripts/check-no-dup.mjs --json --family gateBaselineRatchet",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "scripts/check-no-dup.mjs": 1,
         "scripts/check-ui-tokens.mjs": 1
@@ -452,6 +521,9 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_text.mjs#stripAnsi",
+      "cmd": "node scripts/check-no-dup.mjs --json --family gateAnsiStrip",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "files": {
         "scripts/check-no-dup.mjs": 1
       }
@@ -463,6 +535,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "gate json 只准调脚本",
+      "cmd": "rg -c 'grep -c|node -e|awk |sed -n' agents/gates -g '*.json' | awk -F: '{s+=$2} END{print s+0}'",
+      "cmdKind": "grep",
+      "cmdMissing": false,
       "files": {}
     },
     "docsDupLine": {
@@ -472,6 +547,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针（docs/facts/ 快照豁免）",
+      "cmd": "node scripts/check-no-dup.mjs --json --family docsDupLine",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "topGroups": [
         {
           "text": "Fact: {\"v\":1,\"kind\":\"golden\",\"id\":\"cast-capsule-style\",\"verdict\":\"PASS\",\"items\":{\"total\":40,\"pass\":40,\"fail\":0},\"tree\":\"",
@@ -562,6 +640,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针（docs/facts/ 快照豁免）",
+      "cmd": "node scripts/check-no-dup.mjs --json --family docsDupBlock",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "topGroups": [
         {
           "text": "d7c1e02 2026-12-03 gate cast-gate FAIL 1 case 红：golden 40->39",
@@ -596,6 +677,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针",
+      "cmd": "node scripts/check-no-dup.mjs --json --family textDupLine",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "topGroups": [
         {
           "text": "APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap} # 工具为全局 CLI，仓内无副本",
@@ -696,6 +780,9 @@
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针",
+      "cmd": "node scripts/check-no-dup.mjs --json --family textDupBlock",
+      "cmdKind": "script",
+      "cmdMissing": false,
       "topGroups": [
         {
           "text": "\"$APK2HAP_BIN\" extract-closure --root /mnt/d/Project/dsh-TUI \\",

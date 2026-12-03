@@ -17,7 +17,8 @@
         "showToast",
         "提示",
         "Toast"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast"
     },
     {
       "id": "toastDirect",
@@ -28,7 +29,12 @@
       "callers": 87,
       "upstream": null,
       "deletePlan": "批次 1（与 toast 私有包装同一动作：调用点改成 import AppToast）",
-      "aliases": ["promptAction", "直调", "toast"]
+      "aliases": [
+        "promptAction",
+        "直调",
+        "toast"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toastDirect"
     },
     {
       "id": "formatSize",
@@ -38,13 +44,14 @@
       "status": "migrating",
       "callers": 4,
       "upstream": null,
-      "deletePlan": "批次 2",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
       "aliases": [
         "formatSize",
         "formatBytes",
         "体积",
         "格式化"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family formatSize"
     },
     {
       "id": "hexToArgb",
@@ -54,13 +61,14 @@
       "status": "migrating",
       "callers": 3,
       "upstream": null,
-      "deletePlan": "批次 2",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
       "aliases": [
         "hex",
         "parseHexColor",
         "hexToArgb",
         "颜色解析"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family hexToArgb"
     },
     {
       "id": "argbToHex",
@@ -70,12 +78,13 @@
       "status": "migrating",
       "callers": 3,
       "upstream": null,
-      "deletePlan": "批次 2",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
       "aliases": [
         "argbToHex",
         "argbToRgba",
         "颜色序列化"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family argbToHex"
     },
     {
       "id": "withAlpha",
@@ -85,12 +94,13 @@
       "status": "migrating",
       "callers": 2,
       "upstream": null,
-      "deletePlan": "批次 2",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
       "aliases": [
         "withAlpha",
         "透明",
         "alpha"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family withAlpha"
     },
     {
       "id": "fileUrl",
@@ -100,13 +110,14 @@
       "status": "migrating",
       "callers": 3,
       "upstream": null,
-      "deletePlan": "批次 3",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
       "aliases": [
         "file://",
         "fileUrl",
         "封面",
         "图片路径"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family fileUrl"
     },
     {
       "id": "parentOf",
@@ -116,12 +127,13 @@
       "status": "migrating",
       "callers": 2,
       "upstream": null,
-      "deletePlan": "批次 3",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
       "aliases": [
         "parentOf",
         "dirname",
         "父目录"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family parentOf"
     },
     {
       "id": "readSettingsRepo",
@@ -136,7 +148,8 @@
         "ReadSettingsRepository",
         "阅读设置",
         "settings repo"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family readSettingsRepo"
     },
     {
       "id": "uiBackKey",
@@ -146,12 +159,13 @@
       "status": "migrating",
       "callers": 8,
       "upstream": null,
-      "deletePlan": "批次 5",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 5",
       "aliases": [
         "返回键",
         "back",
         "Text(‹)"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiBackKey"
     },
     {
       "id": "uiHandcraftLayout",
@@ -161,14 +175,15 @@
       "status": "migrating",
       "callers": 0,
       "upstream": null,
-      "deletePlan": "批次 5",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 5",
       "aliases": [
         "版式",
         "Row",
         "Column",
         "手拼",
         "layout"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiHandcraftLayout"
     },
     {
       "id": "uiDupStruct",
@@ -178,12 +193,13 @@
       "status": "migrating",
       "callers": 0,
       "upstream": null,
-      "deletePlan": "批次 5",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 5",
       "aliases": [
         "struct",
         "同名组件",
         "重复组件"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiDupStruct"
     },
     {
       "id": "orphanUiFiles",
@@ -198,7 +214,8 @@
         "孤儿",
         "dead code",
         "未引用"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles"
     },
     {
       "id": "caseRunEntry",
@@ -208,12 +225,13 @@
       "status": "migrating",
       "callers": 10,
       "upstream": null,
-      "deletePlan": "批次 6",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 6",
       "aliases": [
         "run.mjs",
         "case runner",
         "对拍"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseRunEntry"
     },
     {
       "id": "caseReplayEntry",
@@ -223,12 +241,13 @@
       "status": "migrating",
       "callers": 6,
       "upstream": null,
-      "deletePlan": "批次 6",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 6",
       "aliases": [
         "replay.ts",
         "重放",
         "golden-replay"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseReplayEntry"
     },
     {
       "id": "caseAssertHelper",
@@ -238,12 +257,13 @@
       "status": "migrating",
       "callers": 9,
       "upstream": null,
-      "deletePlan": "批次 6",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 6",
       "aliases": [
         "assert",
         "expect",
         "item()"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseAssertHelper"
     },
     {
       "id": "caseGoldenBlock",
@@ -258,7 +278,8 @@
         "golden",
         "drift",
         "verdict"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseGoldenBlock"
     },
     {
       "id": "gateArgParse",
@@ -268,12 +289,13 @@
       "status": "migrating",
       "callers": 14,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "parseArgs",
         "参数解析",
         "--json"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateArgParse"
     },
     {
       "id": "gateExitCodes",
@@ -283,12 +305,13 @@
       "status": "migrating",
       "callers": 6,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "EXIT_",
         "退出码",
         "exit code"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateExitCodes"
     },
     {
       "id": "gateApk2hapResolve",
@@ -298,12 +321,13 @@
       "status": "migrating",
       "callers": 2,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "apk2hap",
         "APK2HAP_BIN",
         "PATH"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateApk2hapResolve"
     },
     {
       "id": "gateJsonEnvelope",
@@ -313,12 +337,13 @@
       "status": "migrating",
       "callers": 6,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "verdict",
         "JSON 信封",
         "--json"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateJsonEnvelope"
     },
     {
       "id": "gateHelpText",
@@ -328,12 +353,13 @@
       "status": "migrating",
       "callers": 13,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "--help",
         "helpText",
         "用法"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText"
     },
     {
       "id": "gateBaselineRatchet",
@@ -343,12 +369,13 @@
       "status": "migrating",
       "callers": 1,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "baseline",
         "棘轮",
         "allow-increase"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateBaselineRatchet"
     },
     {
       "id": "gateAnsiStrip",
@@ -358,12 +385,13 @@
       "status": "migrating",
       "callers": 0,
       "upstream": null,
-      "deletePlan": "批次 7",
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
       "aliases": [
         "ansi",
         "剥色",
         "终端着色"
-      ]
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateAnsiStrip"
     },
     {
       "id": "gateRegistryInline",

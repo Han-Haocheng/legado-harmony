@@ -81,6 +81,31 @@ const PRODUCT_NAME_TESTS = {
   readSettingsRepo: function (n) { return n === 'ReadSettingsRepository'; }
 };
 
+// 每个族的可复跑命令（--json --family <id> 打印同样数字）。
+// cmdKind=grep：真实 grep，能独立复现 count；cmdKind=script：命名/结构族用 grep 复现不出整数量
+// （装饰器、箭头 const、多行签名、注释剔除），以脚本单族输出为准（确定性、与基线同源）。
+function cmdTable(id) {
+  const G = function (c) { return { cmd: c, kind: 'grep' }; };
+  const S = { cmd: 'node scripts/check-no-dup.mjs --json --family ' + id, kind: 'script' };
+  const table = {
+    caseRunEntry: G('ls cases/*/run.mjs 2>/dev/null | wc -l'),
+    caseReplayEntry: G('ls cases/*/replay.ts cases/*/golden-replay.ts 2>/dev/null | wc -l'),
+    gateArgParse: G("rg -l '^function parseArgs' scripts -g '*.mjs' | wc -l"),
+    gateExitCodes: G("rg -l 'const EXIT_[A-Z_]+ =' scripts -g '*.mjs' | wc -l"),
+    gateApk2hapResolve: G("rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l"),
+    gateHelpText: G("rg -l -- '--help' scripts -g '*.mjs' | wc -l"),
+    gateAnsiStrip: G("rg -l 'u001[bB]|x1[bB]|0x1[bB]' scripts -g '*.mjs' | wc -l"),
+    gateRegistryInline: G("rg -c 'grep -c|node -e|awk |sed -n' agents/gates -g '*.json' | awk -F: '{s+=\$2} END{print s+0}'"),
+    readSettingsRepo: G("rg -c 'class ReadSettingsRepository' entry/src/main/ets -g '*.ets' | awk -F: '{s+=\$2} END{print s+0}'"),
+    uiBackKey: G("rg -l 'Text\\(.\u2039' entry/src/main/ets/ui -g '*.ets' | wc -l"),
+    fileUrl: G("rg -n \"'file://' *\\\\+\" entry/src/main/ets -g '*.ets' | wc -l"),
+    toast: G("rg -c 'private (showToast|toast)\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=\$2} END{print s+0}'")
+  };
+  const FORCE_SCRIPT = { fileUrl: 1, gateHelpText: 1, gateAnsiStrip: 1 };
+  if (FORCE_SCRIPT[id]) return S;
+  return table[id] || S;
+}
+
 function walk(base, rel, exts, skipDirs, out) {
   let names;
   try { names = fs.readdirSync(rel ? path.join(base, rel) : base); } catch (e) { return out; }
@@ -447,7 +472,7 @@ function perFileCounts(sites) {
 }
 
 function parseArgs(argv) {
-  const out = { root: REPO_ROOT, baseline: BASELINE_DEFAULT, index: INDEX_DEFAULT, json: false, details: false, writeBaseline: false, allowIncrease: false, enforceTarget: false, top: 5, help: false };
+  const out = { root: REPO_ROOT, baseline: BASELINE_DEFAULT, index: INDEX_DEFAULT, json: false, details: false, writeBaseline: false, allowIncrease: false, enforceTarget: false, family: null, top: 5, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--root') out.root = path.resolve(argv[++i]);
@@ -459,6 +484,7 @@ function parseArgs(argv) {
     else if (a === '--allow-increase') out.allowIncrease = true;
     else if (a === '--enforce-target') out.enforceTarget = true;
     else if (a === '--top') out.top = Math.max(1, parseInt(argv[++i], 10) || 5);
+    else if (a === '--family') out.family = argv[++i];
     else if (a === '-h' || a === '--help') out.help = true;
     else { process.stderr.write('未知参数：' + a + '\n用 --help 看用法。\n'); process.exit(2); }
   }
@@ -507,9 +533,12 @@ function main(argv) {
 
   const results = [];
   for (const fam of buildFamilies(args.root)) {
+    if (args.family && fam.id !== args.family) continue;
     const r = fam.measure();
-    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, sites: sortSites(r.sites || []), groups: r.groups || [] });
+    const c = cmdTable(fam.id);
+    results.push({ id: fam.id, kind: fam.kind, label: fam.label, capability: fam.capability, mergeTarget: fam.mergeTarget, upstream: fam.upstream, unit: fam.unit, expectedTotal: fam.expectedTotal, count: r.count, cmd: c.cmd, cmdKind: c.kind, cmdMissing: !c.cmd, sites: sortSites(r.sites || []), groups: r.groups || [] });
   }
+  if (results.length === 0) { process.stderr.write('--family 没匹配到任何族：' + args.family + '\n'); return 2; }
 
   const idx = indexEntries(args.root, args.index);
 
@@ -528,7 +557,7 @@ function main(argv) {
     }
     const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
-      const e = { kind: r.kind, unit: r.unit, count: r.count, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget };
+      const e = { kind: r.kind, unit: r.unit, count: r.count, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });
       else e.files = perFileCounts(r.sites);
       out.families[r.id] = e;
@@ -552,7 +581,8 @@ function main(argv) {
     r.baselineCount = old ? old.count : 0;
     r.delta = r.count - r.baselineCount;
     r.redundant = Math.max(0, r.count - r.expectedTotal);
-    if (r.delta > 0) violations.push({ id: r.id, kind: r.kind, reason: 'increase', base: r.baselineCount, count: r.count, delta: r.delta, added: addedSites(r, old) });
+    if (r.delta > 0 && r.cmdMissing) { r.recordOnly = true; }
+    else if (r.delta > 0) violations.push({ id: r.id, kind: r.kind, reason: 'increase', base: r.baselineCount, count: r.count, delta: r.delta, added: addedSites(r, old) });
     if (r.redundant > 0) pending.push(r);
   }
 
