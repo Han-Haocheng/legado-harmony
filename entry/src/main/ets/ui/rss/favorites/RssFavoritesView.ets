@@ -16,6 +16,7 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssFavoritesModel, RssFavoritesUiState } from './RssFavoritesModel';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -48,7 +49,7 @@ export struct RssFavoritesView {
     try {
       RssModule.ensure();
     } catch (err) {
-      this.toast('数据库未就绪：' + (err as Error).message);
+      AppToast.show('数据库未就绪：' + (err as Error).message);
     }
     const store = RssModule.stars;
     this.starsReady = store !== null;
@@ -73,9 +74,6 @@ export struct RssFavoritesView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async refresh(): Promise<void> {
     const model: RssFavoritesModel | null = this.model;

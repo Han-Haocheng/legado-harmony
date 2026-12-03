@@ -18,6 +18,7 @@ import { RssReadRecord } from '../../../data/entities/RssReadRecord';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssReadArgs, RssReadModel } from './RssReadModel';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 
@@ -47,9 +48,6 @@ export struct RssReadView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async init(): Promise<void> {
     this.fullTitle = this.title;
@@ -105,10 +103,10 @@ export struct RssReadView {
     }
     if (this.favorited) {
       await model.delFavorite();
-      this.toast('已取消收藏');
+      AppToast.show('已取消收藏');
     } else {
       await model.addFavorite();
-      this.toast(this.favorited ? '已收藏' : '收藏失败（数据层未装配）');
+      AppToast.show(this.favorited ? '已收藏' : '收藏失败（数据层未装配）');
     }
   }
 
@@ -125,9 +123,9 @@ export struct RssReadView {
   private copyLink(): void {
     const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.link);
     pasteboard.getSystemPasteboard().setData(data).then(() => {
-      this.toast('已复制链接');
+      AppToast.show('已复制链接');
     }).catch(() => {
-      this.toast('复制失败');
+      AppToast.show('复制失败');
     });
   }
 
@@ -163,7 +161,7 @@ export struct RssReadView {
             if (this.starsReady) {
               this.toggleFavorite();
             } else {
-              this.toast('收藏数据层未装配');
+              AppToast.show('收藏数据层未装配');
             }
           })
         Text('刷新')

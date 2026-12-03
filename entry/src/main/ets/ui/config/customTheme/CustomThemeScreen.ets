@@ -12,7 +12,7 @@
  *   NavRow + ColorSwatch          → NavRow（option 显示 #AARRGGBB 文本；无 trailing 插槽）
  *   DropdownListSettingItem                     → DropdownRow
  *   ColorPickerSheet                            → ui/theme/ColorPickerSheet（同一组件）
- *   Snackbar / Toast                            → promptAction.showToast
+ *   Snackbar / Toast                            → AppToast.show
  *
  * 功能点清单：
  *   [x] 1. 总开关「使用调色板颜色」（= 上游 enableDeepPersonalization 取反）

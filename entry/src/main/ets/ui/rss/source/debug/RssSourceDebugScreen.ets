@@ -30,6 +30,7 @@ import { CoroutineScope } from '../../../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../../../model/Debug';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
+import { AppToast } from '../../../../common';
 
 const MAX_ROWS: number = 400;
 
@@ -59,9 +60,6 @@ export struct RssSourceDebugScreen {
     this.stop();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async loadSource(): Promise<void> {
     if (this.sourceUrl.length === 0) {
@@ -79,12 +77,12 @@ export struct RssSourceDebugScreen {
 
   private async resolveSource(): Promise<RssSource | null> {
     if (this.sourceUrl.length === 0) {
-      this.toast('没有调试目标 RSS 源');
+      AppToast.show('没有调试目标 RSS 源');
       return null;
     }
     const source: RssSource | null = await AppModule.rssSources.getByKey(this.sourceUrl);
     if (source === null) {
-      this.toast('找不到 RSS 源：' + this.sourceUrl);
+      AppToast.show('找不到 RSS 源：' + this.sourceUrl);
       return null;
     }
     return source;
@@ -100,7 +98,7 @@ export struct RssSourceDebugScreen {
 
   private async startList(): Promise<void> {
     if (this.running) {
-      this.toast('已在调试中，先停止');
+      AppToast.show('已在调试中，先停止');
       return;
     }
     const scope: CoroutineScope | null = this.scope;
@@ -121,17 +119,17 @@ export struct RssSourceDebugScreen {
       this.running = false;
       const message: string = (error as Error).message;
       Logger.error('RssSourceDebugScreen.startList failed: ' + message);
-      this.toast('开始调试失败：' + message);
+      AppToast.show('开始调试失败：' + message);
     }
   }
 
   private async startWithKey(): Promise<void> {
     if (this.running) {
-      this.toast('已在调试中，先停止');
+      AppToast.show('已在调试中，先停止');
       return;
     }
     if (this.sourceKey.trim().length === 0) {
-      this.toast('先填分类 URL 或 @js 规则');
+      AppToast.show('先填分类 URL 或 @js 规则');
       return;
     }
     const scope: CoroutineScope | null = this.scope;
@@ -152,7 +150,7 @@ export struct RssSourceDebugScreen {
       this.running = false;
       const message: string = (error as Error).message;
       Logger.error('RssSourceDebugScreen.startWithKey failed: ' + message);
-      this.toast('开始调试失败：' + message);
+      AppToast.show('开始调试失败：' + message);
     }
   }
 
@@ -195,7 +193,7 @@ export struct RssSourceDebugScreen {
   private clear(): void {
     this.events = [];
     Debug.reset();
-    this.toast('已清空本页日志');
+    AppToast.show('已清空本页日志');
   }
 
   private statusText(): string {
@@ -365,7 +363,7 @@ export struct RssSourceDebugScreen {
           .margin({ left: HosSpacing.sm })
           .onClick(() => {
             this.stop();
-            this.toast('已停止');
+            AppToast.show('已停止');
           })
         Blank()
         Text('条目 ' + this.events.length.toString())

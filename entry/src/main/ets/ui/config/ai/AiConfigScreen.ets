@@ -12,7 +12,7 @@ import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../com
  *   AppScaffold + GlassMediumFlexibleTopAppBar  → SettingsPage（含返回键与标题）
  *   SplicedColumnGroup × 4（供应商 / 模型 / 任务 / AI 技能）→ SettingsGroup + NavRow
  *   AppModalBottomSheet（选择模型）              → bindSheet + List/ListItem
- *   SnackbarHost                                → promptAction.showToast
+ *   SnackbarHost                                → AppToast.show
  *
  * 功能点与本职实现：
  *   ① 供应商列表（名称/BaseURL/协议/模型数）→ AiConfigData.loadSnapshot 逐条渲染，点击进编辑页
