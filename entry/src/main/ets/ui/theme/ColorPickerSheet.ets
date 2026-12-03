@@ -107,6 +107,16 @@ export struct ColorPickerSheet {
     this.onDismiss();
   }
 
+  @Builder
+  colorSwatch() {
+    Row()
+      .width(40)
+      .height(40)
+      .backgroundColor(this.currentColor)
+      .borderRadius(8)
+      .border({ width: 1, color: this.outlineVariantColor, radius: 8 })
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       if (this.show) {
@@ -169,12 +179,7 @@ export struct ColorPickerSheet {
                 .height(32)
 
               Row() {
-                Row()
-                  .width(40)
-                  .height(40)
-                  .backgroundColor(this.currentColor)
-                  .borderRadius(8)
-                  .border({ width: 1, color: this.outlineVariantColor, radius: 8 })
+                this.colorSwatch()
                 TextInput({ text: $$this.hexInput })
                   .layoutWeight(1)
                   .height(44)
