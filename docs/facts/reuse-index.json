@@ -378,9 +378,9 @@
     },
     {
       "id": "gateHelpText",
-      "capability": "从脚本头部注释抽 --help 文本",
-      "canonical": "scripts/_args.mjs#helpText",
-      "mergeTarget": "scripts/_args.mjs",
+      "capability": "帮助文本渲染实现（不是 flag 名）：只许一份，由 scripts/_cli.mjs#helpText 从调用方头部注释渲染",
+      "canonical": "scripts/_cli.mjs#helpText",
+      "mergeTarget": "scripts/_cli.mjs#helpText（唯一渲染实现）",
       "status": "migrating",
       "callers": 13,
       "upstream": null,
@@ -390,7 +390,8 @@
         "helpText",
         "用法"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText",
+      "note": "定义（2026-12-03 Lead 裁定）：本族只测「帮助文本渲染实现」——渲染函数（helpText/usageText/printHelp）或列出 >=2 条命令的多行帮助块。单个 --flag 字面量是参数名，不是第二套实现，不计入（旧定义按 /--help/ 计文件，把 17 个脚本的 flag 名全数进来了）。反向验证：把一段 help 块复制进任一脚本，本族 count 必增 1（已实测 6→7）。"
     },
     {
       "id": "gateBaselineRatchet",

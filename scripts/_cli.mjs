@@ -16,5 +16,17 @@ export const EXIT_VIOLATION = 1;
 export const EXIT_USAGE = 2;
 export const EXIT_NOT_PINNED = 3;
 
-// 说明：parseArgs / helpText / jsonEnvelope / resolveApk2hap 的共享实现在下一批从「每脚本各一份」迁入；
-// 本文件当前只承载退出码（gateExitCodes 6→1），避免出现「新实现已写、旧副本未删」的并行两套（§5.1）。
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/** 帮助文本 = 调用脚本自己的头部 doc 注释（逐字保持各脚本 --help 输出不变）。 */
+export function helpText(moduleUrl, opts) {
+  const src = fs.readFileSync(fileURLToPath(moduleUrl), 'utf8');
+  const end = src.indexOf('*/');
+  if (opts && opts.fromStart) return end > 0 ? src.slice(0, end + 2) : src;
+  const start = src.indexOf('/**');
+  return start >= 0 && end > start ? src.slice(start, end + 2) : src;
+}
+
+// 说明：parseArgs / jsonEnvelope / resolveApk2hap 的共享实现按批次迁入（本批只迁 helpText）；
+// 每个能力都等对应脚本的旧副本一起删，避免「新实现已写、旧副本未删」的并行两套（§5.1）。

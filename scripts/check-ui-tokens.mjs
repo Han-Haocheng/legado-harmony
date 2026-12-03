@@ -98,11 +98,7 @@ function parseArgs(argv) {
   return out;
 }
 
-function helpText() {
-  const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
-  const end = src.indexOf('*/');
-  return end > 0 ? src.slice(0, end + 2) : src;
-}
+import { helpText } from './_cli.mjs';
 
 function listEts(dir) {
   const out = [];
@@ -371,7 +367,7 @@ function pad(s, n) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    process.stdout.write(helpText() + '\n');
+    process.stdout.write(helpText(import.meta.url, { fromStart: true }) + '\n');
     return 0;
   }
   const uiDir = path.join(args.root, UI_REL);

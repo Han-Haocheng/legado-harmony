@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T12:57:47.026Z",
+  "written_at": "2026-12-03T13:01:57.994Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -447,34 +447,23 @@
     "gateHelpText": {
       "kind": "gate",
       "unit": "files",
-      "count": 17,
+      "count": 6,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
-      "mergeTarget": "scripts/_args.mjs#helpText",
-      "mergeTargetExists": false,
+      "mergeTarget": "scripts/_cli.mjs#helpText",
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "node scripts/check-no-dup.mjs --json --family gateHelpText",
       "cmdKind": "script",
       "cmdMissing": false,
       "files": {
-        "scripts/check-case-conventions.mjs": 1,
-        "scripts/check-commit-facts.mjs": 1,
-        "scripts/check-no-dup.mjs": 1,
-        "scripts/check-ui-tokens.mjs": 1,
-        "scripts/data/rewrite-dao-sql.mjs": 1,
+        "scripts/_cli.mjs": 1,
         "scripts/fact.mjs": 1,
-        "scripts/find-reuse.mjs": 1,
         "scripts/gate-harmony-reach.mjs": 1,
         "scripts/gate-harmony-slice.mjs": 1,
-        "scripts/gen-color-scheme.mjs": 1,
         "scripts/select-tests.mjs": 1,
-        "scripts/sync-case-refs.mjs": 1,
-        "scripts/ui-assert.mjs": 1,
-        "scripts/ui/analyze-ui-contract.mjs": 1,
-        "scripts/ui/check-string-resources.mjs": 1,
-        "scripts/ui/check-ui-contract.mjs": 1,
-        "scripts/ui/scan-hardcoded-text.mjs": 1
+        "scripts/ui/analyze-ui-contract.mjs": 1
       }
     },
     "gateBaselineRatchet": {
