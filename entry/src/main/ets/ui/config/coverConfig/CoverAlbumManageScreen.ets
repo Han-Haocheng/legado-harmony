@@ -43,9 +43,9 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { AppModule } from '../../../di/AppModule';
 import { CoverAlbumRepository } from '../../../data/repository/CoverAlbumRepository';
 import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../domain/model/CoverAlbum';
-import { SettingsHintText, SettingsPage, SettingsTheme } from '../components/SettingItems';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { SettingsPage, SettingsHintText, SettingsTheme } from '../../common';
 
 const NAME_DIALOG_NONE: number = 0;
 const NAME_DIALOG_CREATE: number = 1;

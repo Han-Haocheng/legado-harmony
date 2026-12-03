@@ -287,6 +287,8 @@ export class HosFontPx {
 /** 圆角（Resource 形态；base 分区 = 手机基线，眼镜分区的 8/16vp 不采用） */
 export class HosRadius {
   /** 卡片 24vp（corner_radius_card） */
+  /** 16vp，旧 SettingItems 的 SettingsGroup 卡片圆角，系统无对应档（令牌补齐，非上游物；见 docs/known-deviations.md） */
+  static readonly lg: number = 16;
   static readonly card: Resource = $r('sys.float.ohos_id_corner_radius_card');
   /** 按钮 20vp（corner_radius_button） */
   static readonly button: Resource = $r('sys.float.ohos_id_corner_radius_button');
@@ -377,7 +379,7 @@ export class HosShadow {
  * 描边宽度 —— **全站唯一一档**（裁决 ③：0.5 与 1 不许混用）。
  *
  * 为什么只有一个值：0.5vp 在 1x 屏仍能渲染出细线（系统 list_separator 就是按 0.5 用的观感），
- * 而 1vp 会与它同屏出现时明显更粗；两档并存是本轮要消灭的不一致（原 SettingItems.ets:161 用 0.5、
+ * 而 1vp 会与它同屏出现时明显更粗；两档并存是本轮要消灭的不一致（原旧设置组件用 0.5、
  * 同文件 SettingsDivider:175 用 1）。Divider 组件也传本值，不再单独取 1。
  */
 export class HosStroke {

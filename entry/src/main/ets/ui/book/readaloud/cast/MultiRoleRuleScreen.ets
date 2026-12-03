@@ -6,7 +6,7 @@
  *
  * 组件映射：
  *   AppScaffold + GlassMediumFlexibleTopAppBar → SettingsPage
- *   SearchableSetting + ClickableSettingItem × 7 → ClickableSettingItem
+ *   SearchableSetting + NavRow × 7 → NavRow
  *   SplicedColumnGroup                          → SettingsGroup
  *
  * 功能点清单（逐条对上游 7 个菜单项）：
@@ -24,12 +24,7 @@
  */
 import { MainNavigator } from '../../../main/MainNavigator';
 import { CastPageParam, ROUTE_CAST_CAPSULE_STYLE, ROUTE_CAST_EFFECTS, ROUTE_CAST_RECOGNITION, ROUTE_CAST_REGEX, ROUTE_CAST_VOICES, ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
-import {
-  ClickableSettingItem,
-  SettingsGroup,
-  SettingsHintText,
-  SettingsPage
-} from '../../../config/components/SettingItems';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../../common';
 
 @Component
 export struct MultiRoleRuleScreen {
@@ -38,14 +33,14 @@ export struct MultiRoleRuleScreen {
   build() {
     SettingsPage({ title: '朗读设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: '朗读设置（上游 7 项）' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '角色声音池',
           description: 'aloud.cast_voice_pool：按引擎分组的音色；启用 = 进朗读候选，排除 = 用户主动排除',
           onClickAction: () => {
             MainNavigator.navigateToRoute(ROUTE_CAST_VOICES, new CastPageParam());
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '背景音乐池',
           description: 'aloud.cast_bgm_pool：朗读时按段落插入的 BGM（与本页共用 CastEffectBgmScreen，focus=bgm）',
           onClickAction: () => {
@@ -54,7 +49,7 @@ export struct MultiRoleRuleScreen {
             MainNavigator.navigateToRoute(ROUTE_CAST_EFFECTS, param);
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '变声器',
           description: 'aloud.voice_effect：正则命中后换音色或放音效（focus=effect）',
           onClickAction: () => {
@@ -63,14 +58,14 @@ export struct MultiRoleRuleScreen {
             MainNavigator.navigateToRoute(ROUTE_CAST_EFFECTS, param);
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '正则角色规则',
           description: 'aloud.regex_cast_rule：正文命中指定文字时换成别的音色念，或不念改放音效',
           onClickAction: () => {
             MainNavigator.navigateToRoute(ROUTE_CAST_REGEX, new CastPageParam());
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '朗读胶囊设置',
           description: 'aloud.capsule_style_title：角色/未分配/配乐三类胶囊的圆角、底色与头像形状位置',
           onClickAction: () => {
@@ -80,7 +75,7 @@ export struct MultiRoleRuleScreen {
       }
 
       SettingsGroup({ title: '角色识别' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '多角色识别',
           description: 'aloud.multi_role_recognition：设置角色标记符号（开始/结束/池开始/池结束）与预览',
           onClickAction: () => {
@@ -96,7 +91,7 @@ export struct MultiRoleRuleScreen {
       }
 
       SettingsGroup({ title: '本端额外入口' }) {
-        ClickableSettingItem({
+        NavRow({
           title: 'TTS 缓存（上游无此项）',
           description: '本端额外入口：上游缓存在朗读设置/缓存域，不在这 7 项里；此处便于点检缓存保留时长',
           onClickAction: () => {

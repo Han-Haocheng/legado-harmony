@@ -5,7 +5,7 @@
  *   系统 SymbolGlyph 需要 sys.symbol.* 资源名，而 SDK 26.0.0 的 sysResource.js 里 symbol: 表
  *   没有可读名字清单（只命中 search_symbol_icon_* 与 female_symbols 等零星条目），无法静态核对
  *   「sys.symbol.chevron_left 是否存在」——写错名字直接编译不过。既有约定是「用字符代替 Material
- *   Symbols」（ui/config/components/SettingItems.ets 文件头差异 6），本轮沿用；换 Resource 单独立项。
+ *   Symbols」（旧 config 设置组件文件头差异 6，该文件已在 B2c 删除），本轮沿用；换 Resource 单独立项。
  *
  * 使用约束（裁③）：
  *   页面不许再写字面量 '‹' / '⌕' / '⌄' / '›' / '✕'，一律 AppIcons.XXX + HosIcon。

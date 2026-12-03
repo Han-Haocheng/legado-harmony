@@ -5,11 +5,11 @@
  *
  * 组件映射（docs/ui-baseline.md §4）：
  *   AppScaffold + GlassMediumFlexibleTopAppBar → SettingsPage
- *   SplicedColumnGroup（包操作）              → SettingsGroup + ClickableSettingItem
+ *   SplicedColumnGroup（包操作）              → SettingsGroup + NavRow
  *   SearchBar（已保存主题搜索）               → Search
  *   GlassCard + SavedThemeItem                → savedRow()（名称 + 摘要 + 应用/导出/编辑/删除）
  *   AppAlertDialog（删除确认）                → 行内二次确认（pendingDeleteDir）
- *   EditThemeSheet（改名 + 12 色槽）          → editPanel()（13 个 InputSettingItem）
+ *   EditThemeSheet（改名 + 12 色槽）          → editPanel()（13 个 InputRow）
  *   ActivityResult CreateDocument/OpenDocument → picker.DocumentViewPicker.save/select
  *   toastOnUi                                 → promptAction.showToast
  *
@@ -58,10 +58,10 @@ import { SavedTheme } from '../../../help/config/ThemeImportExport';
 import { ThemeExportDataJson } from '../../../help/config/ThemeExportDataJson';
 import { FileUtils } from '../../../utils/FileUtils';
 import { HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
-import { ClickableSettingItem, InputSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SettingsTheme } from '../components/SettingItems';
 import { Logger } from '../../../utils/AppLog';
 import { SettingSpec } from '../search/SettingSpec';
 import { LegacyMigrationOutcome, SavedThemeEntry, ThemePackageStore, ThemeSlotKeys } from './ThemePackageStore';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SettingsTheme } from '../../common';
 
 /** 设置快照（纯 JSON）上限 4MB；zip 主题包上限 32MB（含封面图集与字体） */
 const MAX_JSON_BYTES: number = 4 * 1024 * 1024;
@@ -633,7 +633,7 @@ export struct ThemeManageScreen {
   @Builder
   editPanel() {
     SettingsGroup({ title: '编辑已保存主题' }) {
-      InputSettingItem({
+      InputRow({
         title: '主题名（改名会重算目录名）',
         description: '上游 EditThemeSheet 的 name 字段',
         value: this.editName,
@@ -643,7 +643,7 @@ export struct ThemeManageScreen {
         }
       })
       ForEach(ThemeSlotKeys.NAMES, (slotName: string, index: number) => {
-        InputSettingItem({
+        InputRow({
           title: slotName,
           description: 'ARGB 整数（可负）；对应 manifest.config.' + slotName,
           value: this.editSlots[index].toString(),
@@ -691,7 +691,7 @@ export struct ThemeManageScreen {
         })
 
         SettingsGroup({ title: '主题包' }) {
-          ClickableSettingItem({
+          NavRow({
             title: '保存当前主题',
             description: '把当前设置快照存成命名主题（116 字段，null 省略；本次态 104 键，含背景图/图标/字体资源）',
             onClickAction: () => {
@@ -701,7 +701,7 @@ export struct ThemeManageScreen {
           if (this.saveOpen) {
             this.saveForm()
           }
-          ClickableSettingItem({
+          NavRow({
             title: '导入主题包（zip）',
             description: '上游包格式：根有 manifest.json，assets/** 带图片/图标/字体',
             onClickAction: () => {
@@ -710,7 +710,7 @@ export struct ThemeManageScreen {
               }
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '导入旧版 JSON 配置',
             description: '旧版 themes.json 单份（内嵌 base64 资源 → assets/**）',
             onClickAction: () => {
@@ -720,7 +720,7 @@ export struct ThemeManageScreen {
             }
           })
           if (this.legacyCount > 0) {
-            ClickableSettingItem({
+            NavRow({
               title: '迁移旧版主题',
               description: 'saved_themes 根下发现 ' + this.legacyCount.toString() + ' 份旧版 .json，迁移后删除旧文件',
               onClickAction: () => {
@@ -728,7 +728,7 @@ export struct ThemeManageScreen {
               }
             })
           }
-          ClickableSettingItem({
+          NavRow({
             title: '导出设置快照（.json）',
             description: '设置快照：116 字段，null 省略（本次态 104 键）；不含图片/图标，不是上游主题包格式',
             onClickAction: () => {
@@ -737,7 +737,7 @@ export struct ThemeManageScreen {
               }
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '导入设置快照（.json）',
             description: '仅接受本页导出的快照；应用后写设置键',
             onClickAction: () => {

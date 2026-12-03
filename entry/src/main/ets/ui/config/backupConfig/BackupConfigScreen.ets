@@ -1,7 +1,7 @@
-import { ClickableSettingItem, DropdownSettingItem, InputSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BackupSettings } from '../../../help/config/settings/BackupSettings';
+import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
 
 /**
  * 备份与恢复页 —— 卡②：先落「WebDav 设置」表单段。
@@ -50,7 +50,7 @@ export struct BackupConfigScreen {
   build() {
     SettingsPage({ title: '备份与恢复', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: 'WebDav 设置' }) {
-        InputSettingItem({
+        InputRow({
           title: 'WebDav 服务器地址',
           value: this.settings.webDavUrl,
           onConfirm: (value: string) => {
@@ -61,7 +61,7 @@ export struct BackupConfigScreen {
             });
           }
         })
-        InputSettingItem({
+        InputRow({
           title: 'WebDav 账号',
           value: this.settings.webDavAccount,
           onConfirm: (value: string) => {
@@ -72,7 +72,7 @@ export struct BackupConfigScreen {
             });
           }
         })
-        InputSettingItem({
+        InputRow({
           title: 'WebDav 密码',
           value: this.settings.webDavPassword,
           password: true,
@@ -84,7 +84,7 @@ export struct BackupConfigScreen {
             });
           }
         })
-        InputSettingItem({
+        InputRow({
           title: '子文件夹',
           value: this.settings.webDavDir,
           onConfirm: (value: string) => {
@@ -95,7 +95,7 @@ export struct BackupConfigScreen {
             });
           }
         })
-        InputSettingItem({
+        InputRow({
           title: '设备名称',
           value: this.settings.webDavDeviceName,
           onConfirm: (value: string) => {
@@ -106,7 +106,7 @@ export struct BackupConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '测试 WebDav 配置',
           description: '测试 WebDav 服务工作状态',
           onClickAction: () => {
@@ -114,7 +114,7 @@ export struct BackupConfigScreen {
             this.toast('WebDav 连通性测试尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '同步阅读进度',
           description: '进入退出阅读界面时同步阅读进度',
           checked: this.settings.syncBookProgress,
@@ -127,7 +127,7 @@ export struct BackupConfigScreen {
           }
         })
         if (this.settings.syncBookProgress) {
-          SwitchSettingItem({
+          SwitchRow({
             title: '同步增强',
             description: '重新进入页面（息屏、后台返回等）或者网络变为可用时同步云端进度',
             checked: this.settings.syncBookProgressPlus,
@@ -140,7 +140,7 @@ export struct BackupConfigScreen {
             }
           })
         }
-        SwitchSettingItem({
+        SwitchRow({
           title: '自动检查新备份',
           description: '打开软件时检查是否有新备份，有新备份时提示是否更新',
           checked: this.settings.autoCheckNewBackup,
@@ -152,7 +152,7 @@ export struct BackupConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: '自动备份同步',
           description: '选择自动备份时的同步行为',
           selectedValue: this.settings.backupSyncMode,

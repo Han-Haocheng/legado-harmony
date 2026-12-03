@@ -1,8 +1,8 @@
 import { HosFontScale } from '../../theme/HosTokens';
-import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SettingsTheme, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, SettingsTheme } from '../../common';
 
 /**
  * 段评气泡设置页。
@@ -69,7 +69,7 @@ export struct BubbleConfigScreen {
       .padding({ left: 18, right: 18, top: 4, bottom: 4 })
 
       SettingsGroup() {
-        SwitchSettingItem({
+        SwitchRow({
           title: '强制使用软件气泡',
           description: '识别正文图片形式的段评入口，并使用当前气泡样式渲染',
           checked: this.settings.forceSoftwareParagraphBubble,
@@ -101,7 +101,7 @@ export struct BubbleConfigScreen {
       .padding({ left: 18, right: 18, top: 16, bottom: 16 })
 
       SettingsGroup() {
-        ClickableSettingItem({
+        NavRow({
           title: '手动创建',
           description: '以内置气泡为起点改它的 SVG 模板',
           onClickAction: () => {
@@ -112,7 +112,7 @@ export struct BubbleConfigScreen {
       }
 
       SettingsGroup() {
-        ClickableSettingItem({
+        NavRow({
           title: '模板占位符',
           description: this.helpSummary(),
           onClickAction: () => {

@@ -1,7 +1,7 @@
-import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { LabSettings } from '../../../help/config/settings/LabSettings';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow } from '../../common';
 
 /**
  * 实验室设置页。
@@ -38,7 +38,7 @@ export struct LabConfigScreen {
   build() {
     SettingsPage({ title: '实验室', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
-        SwitchSettingItem({
+        SwitchRow({
           title: '启用实验室',
           description: '开启后显示实验性功能，可能不稳定',
           checked: this.settings.enabled,
@@ -55,7 +55,7 @@ export struct LabConfigScreen {
 
       if (this.settings.enabled) {
         SettingsGroup({ title: '显示' }) {
-          SwitchSettingItem({
+          SwitchRow({
             title: '墨水屏显示',
             description: '在平板界面显示墨水屏选项',
             checked: this.settings.eInkDisplay,
@@ -75,7 +75,7 @@ export struct LabConfigScreen {
       }
 
       SettingsGroup({ title: '诊断' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '导出全文页码诊断',
           description: '分享本机最近的估算与校正记录，不会自动上传。',
           option: this.diagnosticCount.toString() + ' 条',

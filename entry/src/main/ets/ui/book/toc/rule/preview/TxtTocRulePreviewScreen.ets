@@ -42,9 +42,9 @@ import { Book } from '../../../../../data/entities/Book';
 import { TxtTocRule } from '../../../../../data/entities/TxtTocRule';
 import { compileRuleRegex } from '../../../../../utils/JavaRegexCompat';
 import { HosColors } from '../../../../../ui/theme/HosTokens';
-import { SettingsHintText, SettingsPage, SettingsTheme } from '../../../../config/components/SettingItems';
 import { Logger } from '../../../../../utils/AppLog';
 import { HosFontPx, HosRadius, HosSpacing } from '../../../../theme/HosTokens';
+import { SettingsPage, SettingsHintText, SettingsTheme } from '../../../../common';
 
 const MAX_READ_BYTES: number = 32 * 1024 * 1024;
 const MAX_TITLES: number = 500;

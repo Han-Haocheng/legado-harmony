@@ -75,7 +75,7 @@ export class ColorUtils {
    * 非 '#' 开头、长度非法 -> 原样返回（宁可保持原色，也不凭空造一个 ArkUI 不认的串）。
    * view/ReaderView.ets:73-95 的原实现。
    */
-  static withAlphaHex(color: string, alpha: number): string {
+  static applyAlphaHex(color: string, alpha: number): string {
     if (color.length === 0 || color.charAt(0) !== '#') {
       return color;
     }

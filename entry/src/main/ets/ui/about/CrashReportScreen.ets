@@ -29,8 +29,8 @@
  * 数据：无数据层依赖；errorText 由路由参数（MainNavKey.CrashReportParam.errorText）传入。
  */
 import { pasteboard } from '@kit.BasicServicesKit';
-import { SettingsPage, SettingsTheme } from '../config/components/SettingItems';
 import { HosFontPx, HosRadius, HosSpacing } from '../theme/HosTokens';
+import { SettingsPage, SettingsTheme } from '../common';
 
 @Component
 export struct CrashReportScreen {

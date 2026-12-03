@@ -36,7 +36,7 @@
 | AppScaffold + GlassMediumFlexibleTopAppBar | 头部 Row（‹ 48vp 热区 + 居中标题），形态与 SettingsPage 头部逐项一致 | id capsuleStyle.back / id capsuleStyle.title |
 | AppTabRow(isScrollable=false) + HorizontalPager + rememberTabPagerState | Tabs + TabContent（BarMode.Fixed）；横滑由 Tabs 原生承担 + onChange 回写 activeIndex | id capsuleStyle.tabs；一次操作只写一次（无自建双状态，故无回环） |
 | LazyColumn + SplicedColumnGroup | List + ListItem + SettingsGroup | 组间 12vp 间距（上游 spacedBy(12.dp)） |
-| SliderSettingItem ×7 / SwitchSettingItem ×3 | ui/config/components/SettingItems 同名组件（点标题展开 + 拖动吸附 + 值标签） | 展开态由组件自管 expanded |
+| SliderSettingItem ×7 / SwitchSettingItem ×3 | kit 的 SliderRow / SwitchRow（原 config 设置组件 B2c 已删）（点标题展开 + 拖动吸附 + 值标签） | 展开态由组件自管 expanded |
 | ClickableSettingItem（复位行） | 同名组件 | 无 |
 | StyleColorRow（本屏私有 composable） | @Builder colorRow（标题 + HEX/跟随说明 + 色块 + 行尾 ✕） | id capsuleStyle.colorRow.day / .night |
 | ColorPickerSheet（miuix ColorPalette 8×12 + AppTextField + 清除 + 保存） | 子组件 `CapsuleColorSheet`（bindSheet 内容）：Grid（8 行明度 × 12 列色相 = 96 色）+ TextInput（`$$this.colorDraft` 双向，`@Link` 接宿主状态）+ 清除/保存回调 | id capsuleStyle.colorSheet.hex 等 |

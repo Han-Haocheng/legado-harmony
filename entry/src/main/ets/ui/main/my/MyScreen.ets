@@ -2,9 +2,9 @@ import { common } from '@kit.AbilityKit';
 import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
-import { ClickableSettingItem, SwitchSettingItem } from '../../config/components/SettingItems';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { NavRow, SwitchRow } from '../../common';
 
 /**
  * 「我的」页。上游：ui/main/my/MyScreen.kt
@@ -109,7 +109,7 @@ export struct MyScreen {
   @Builder
   webServiceBlock() {
     Column() {
-      SwitchSettingItem({
+      SwitchRow({
         title: 'Web 服务',
         description: this.webServiceDescription(),
         checked: this.uiState.isWebServiceRun,
@@ -168,32 +168,32 @@ export struct MyScreen {
 
           this.groupTitle('规则')
           Column() {
-            ClickableSettingItem({
+            NavRow({
               title: '书源管理',
               description: '新建 • 导入 • 编辑或管理书源',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_BOOK_SOURCE_MANAGE));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '替换净化',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_REPLACE_RULES));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: 'TXT 目录规则',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_TXT_TOC_RULE));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '字典规则',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_DICT_RULE));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '标签规则',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_HIGHLIGHT_TAG_RULE));
@@ -206,58 +206,58 @@ export struct MyScreen {
 
           this.groupTitle('其它')
           Column() {
-            ClickableSettingItem({
+            NavRow({
               title: 'AI 对话',
               onClickAction: () => {
                 this.onNavigateToChat();
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '设置',
               onClickAction: () => {
                 this.onOpenSettings();
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '书签',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ALL_BOOKMARK));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '阅读记录',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_READ_RECORD));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '缓存管理',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_BOOK_CACHE_MANAGE));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '文件管理',
               description: '上游走独立 Activity（ui/file/FileManageActivity）',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.startActivity('FileManageActivity'));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '关于',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ABOUT));
               }
             })
             // TODO(正式版移除): 调试入口，冒烟结束后删除
-            ClickableSettingItem({
+            NavRow({
               title: $r('app.string.dev_component_gallery_title'),
               description: $r('app.string.dev_component_gallery_desc'),
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_DEBUG_WIDGET_GALLERY));
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '退出',
               onClickAction: () => {
                 this.onNavigate(PrefClickEvent.simple(PrefClickKind.EXIT_APP));

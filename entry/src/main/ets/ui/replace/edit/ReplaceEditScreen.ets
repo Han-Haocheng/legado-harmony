@@ -4,8 +4,8 @@
  * 组件映射：
  *   Scaffold + TopBar（返回 / 标题 / 保存 / 更多）→ 页内顶栏 Row
  *   AppTextField × 4（名称 / 正则 / 替换为 / 分组）→ TextInput
- *   SwitchSettingItem × 5（启用 / 正则 / 作用于标题 / 作用于正文 / 超时）→ SwitchSettingItem
- *   DropdownListSettingItem（作用域）           → DropdownSettingItem
+ *   SwitchRow × 5（启用 / 正则 / 作用于标题 / 作用于正文 / 超时）→ SwitchRow
+ *   DropdownListSettingItem（作用域）           → DropdownRow
  *   RoundDropdownMenu（复制 / 粘贴规则）        → 「更多」内联动作行
  *
  * 功能点清单：
@@ -24,15 +24,9 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { AppModule } from '../../../di/AppModule';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
-import {
-  ClickableSettingItem,
-  DropdownSettingItem,
-  SettingsGroup,
-  SettingsPage,
-  SwitchSettingItem
-} from '../../config/components/SettingItems';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow } from '../../common';
 
 @Component
 export struct ReplaceEditScreen {
@@ -221,7 +215,7 @@ export struct ReplaceEditScreen {
         }
 
         SettingsGroup({ title: '开关与作用域' }) {
-          SwitchSettingItem({
+          SwitchRow({
             title: '启用',
             description: '关闭后不参与替换',
             checked: this.isEnabled,
@@ -229,7 +223,7 @@ export struct ReplaceEditScreen {
               this.isEnabled = value;
             }
           })
-          SwitchSettingItem({
+          SwitchRow({
             title: '正则表达式',
             description: '按正则解释「匹配内容」',
             checked: this.isRegex,
@@ -237,7 +231,7 @@ export struct ReplaceEditScreen {
               this.isRegex = value;
             }
           })
-          SwitchSettingItem({
+          SwitchRow({
             title: '作用于标题',
             description: '章节标题也替换',
             checked: this.scopeTitle,
@@ -245,7 +239,7 @@ export struct ReplaceEditScreen {
               this.scopeTitle = value;
             }
           })
-          SwitchSettingItem({
+          SwitchRow({
             title: '作用于正文',
             description: '正文替换',
             checked: this.scopeContent,
@@ -253,7 +247,7 @@ export struct ReplaceEditScreen {
               this.scopeContent = value;
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '超时（毫秒）',
             description: '正则匹配超过该时间则跳过本条规则',
             selectedValue: this.timeoutMs.toString(),
@@ -269,14 +263,14 @@ export struct ReplaceEditScreen {
         }
 
         SettingsGroup({ title: '动作' }) {
-          ClickableSettingItem({
+          NavRow({
             title: '保存',
             description: this.saving ? '保存中…' : '写入替换规则表',
             onClickAction: () => {
               this.save();
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '复制规则 JSON',
             description: '把当前规则序列化到剪贴板（粘贴不可用，见文件头 8）',
             onClickAction: () => {
@@ -284,7 +278,7 @@ export struct ReplaceEditScreen {
             }
           })
           if (this.ruleId > 0) {
-            ClickableSettingItem({
+            NavRow({
               title: '删除规则',
               description: '从替换规则表移除（不可撤销）',
               onClickAction: () => {

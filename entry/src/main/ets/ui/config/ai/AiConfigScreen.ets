@@ -1,16 +1,16 @@
-import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsPage } from '../components/SettingItems';
 import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { AiConfigData, AiConfigSnapshot, AiModelRow, AiProviderRow } from './AiConfigData';
 import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../common';
 
 /**
  * AI 设置（一级页）。上游：ui/config/ai/AiConfigScreen.kt（214 行）+ AiConfigViewModel.kt。
  *
  * 组件映射（按 docs/ui-baseline.md）：
  *   AppScaffold + GlassMediumFlexibleTopAppBar  → SettingsPage（含返回键与标题）
- *   SplicedColumnGroup × 4（供应商 / 模型 / 任务 / AI 技能）→ SettingsGroup + ClickableSettingItem
+ *   SplicedColumnGroup × 4（供应商 / 模型 / 任务 / AI 技能）→ SettingsGroup + NavRow
  *   AppModalBottomSheet（选择模型）              → bindSheet + List/ListItem
  *   SnackbarHost                                → promptAction.showToast
  *
@@ -140,7 +140,7 @@ export struct AiConfigScreen {
       SettingsPage({ title: 'AI 设置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '供应商' }) {
           ForEach(this.snapshot.providers, (provider: AiProviderRow) => {
-            ClickableSettingItem({
+            NavRow({
               title: provider.providerName,
               description: provider.baseUrl,
               option: provider.protocol + ' / ' + provider.modelCount.toString(),
@@ -149,7 +149,7 @@ export struct AiConfigScreen {
               }
             })
           }, (provider: AiProviderRow) => provider.providerId)
-          ClickableSettingItem({
+          NavRow({
             title: '新增供应商',
             onClickAction: () => {
               ConfigNav.openAiProvider('');
@@ -162,7 +162,7 @@ export struct AiConfigScreen {
         }
 
         SettingsGroup({ title: '模型' }) {
-          ClickableSettingItem({
+          NavRow({
             title: '当前模型',
             description: this.snapshot.currentModelName.length > 0 ? this.snapshot.currentModelName : '尚未配置模型',
             onClickAction: () => {
@@ -172,19 +172,19 @@ export struct AiConfigScreen {
         }
 
         SettingsGroup({ title: '任务' }) {
-          ClickableSettingItem({
+          NavRow({
             title: '翻译设置',
             onClickAction: () => {
               ConfigNav.push(ConfigRoutes.TRANSLATION);
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '章节梗概',
             onClickAction: () => {
               ConfigNav.push(ConfigRoutes.AI_SUMMARY);
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '提示词设置',
             description: '编辑各 AI 工具的提示词',
             onClickAction: () => {
@@ -194,7 +194,7 @@ export struct AiConfigScreen {
         }
 
         SettingsGroup({ title: 'AI 技能' }) {
-          ClickableSettingItem({
+          NavRow({
             title: '新增技能',
             description: '不可用：上游这一行本身是空动作，且技能库（AiSkill）在本端无对应仓储',
             onClickAction: () => {

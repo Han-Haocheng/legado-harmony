@@ -3,7 +3,6 @@ import { ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
 import { ConfigNavScreen, ConfigPendingScreen } from './ConfigNavScreen';
 import { PrivateConfigRouteScreen } from './privateConfig/PrivateConfigRouteScreen';
 import { MultiRoleRuleScreen } from '../book/readaloud/cast/MultiRoleRuleScreen';
-import { SettingsTheme } from './components/SettingItems';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
 import { BackupConfigScreen } from './backupConfig/BackupConfigScreen';
@@ -25,6 +24,7 @@ import { AiSummaryConfigScreen } from './ai/AiSummaryConfigScreen';
 import { CoverAlbumManageScreen } from './coverConfig/CoverAlbumManageScreen';
 import { CustomThemeScreen } from './customTheme/CustomThemeScreen';
 import { ThemeManageScreen } from './themeManage/ThemeManageScreen';
+import { SettingsTheme } from '../common';
 
 /**
  * 设置体系宿主：整屏设置页的路由容器。

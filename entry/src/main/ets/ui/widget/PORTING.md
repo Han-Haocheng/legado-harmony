@@ -30,14 +30,14 @@
 | TextCard（card/TextCard.kt） | 32 | TextCard | components/Cards.ets | ✅ |
 | SplicedColumnGroup（SplicedColumnGroup.kt） | 30 | SplicedColumnGroup + SettingItemDivider | components/SplicedColumnGroup.ets | ✅ |
 | EmptyMessage（EmptyMessage.kt） | 30 | EmptyMessage | components/EmptyMessage.ets | ✅ |
-| ClickableSettingItem（settingItem/ClickableSettingItem.kt） | 28 | **再导出** ui/config 的实现 | components/SettingItems.ets | ✅ 见 §3 |
+| ClickableSettingItem（settingItem/ClickableSettingItem.kt） | 28 | **已删**（B3：画廊改用 kit 的 `NavRow`） | — | ✅ 见 §3 |
 | AppCircularProgressIndicator（progressIndicator/） | 28 | AppCircularProgressIndicator / AppLinearProgressIndicator / AppContainedLoadingIndicator | components/ProgressIndicators.ets | ✅ |
 | CoilBookCover（image/cover/CoilBookCover.kt） | 23 | BookCoverView | components/BookCoverView.ets | ✅ 简化 |
 | SmallTonalButton（button/series/SmallTonalButton.kt） | 20 | SmallTonalButton | components/Buttons.ets | ✅ |
-| SwitchSettingItem（settingItem/SwitchSettingItem.kt） | 20 | **再导出** ui/config 的实现 | components/SettingItems.ets | ✅ 见 §3 |
+| SwitchSettingItem（settingItem/SwitchSettingItem.kt） | 20 | **已删**（B3：画廊改用 kit 的 `SwitchRow`） | — | ✅ 见 §3 |
 | AppTabRow（tabRow/AppTabRow.kt） | 19 | AppTabRow | components/AppTabRow.ets | ✅ |
-| SettingItem（settingItem/SettingItem.kt） | — | SettingItem | components/SettingItems.ets | ✅ 补通用行 |
-| InputSettingItem（settingItem/InputSettingItem.kt） | — | InputSettingItem | components/SettingItems.ets | ✅ |
+| SettingItem（settingItem/SettingItem.kt） | — | **已删**（B3：画廊改用 kit 的 `NavRow` + `onClickAction`） | | ✅ 补通用行 |
+| InputSettingItem（settingItem/InputSettingItem.kt） | — | **已删**（B3：画廊改用 kit 的 `InputRow`） | ✅ |
 | ActionChip（button/ActionChip.kt） | — | ActionChip | components/Buttons.ets | ✅ |
 | AppIconButton（button/AppIconButton.kt） | — | AppIconButton | components/Buttons.ets | ✅ |
 | MediumPlainButton / MediumOutlinedButton | — | 同名 | components/Buttons.ets | ✅ |
@@ -79,8 +79,8 @@ ConfirmDismissButtonsRow / ToggleChip / SmallOutlinedButton）按 Lead 决定**�
 | # | 上游组件 | 频次 | 本端组件 | 状态 |
 | --- | --- | --- | --- | --- |
 | 1 | SearchableSetting | 165 | SearchableSetting（components/SearchableSetting.ets） | ✅ 本轮新增 |
-| 2 | ClickableSettingItem | 105 | 再导出 ui/config 实现 | ✅ 第一批 |
-| 3 | SwitchSettingItem | 89 | 再导出 ui/config 实现 | ✅ 第一批 |
+| 2 | ClickableSettingItem | 105 | 已删（B3，改用 kit 行） | ✅ 第一批 |
+| 3 | SwitchSettingItem | 89 | 已删（B3，改用 kit 行） | ✅ 第一批 |
 | 4 | AppAlertDialog | 69 | AppAlertDialog | ✅ 第一批 |
 | 5 | SettingSearchTarget | 42 | SettingSearchTarget | ✅ 本轮新增 |
 | 6 | DropdownListSettingItem | 38 | DropdownListSettingItem（components/SettingRows.ets） | ✅ 本轮新增 |
@@ -128,8 +128,8 @@ ConfirmDismissButtonsRow / ToggleChip / SmallOutlinedButton）按 Lead 决定**�
    自身撑满并负责遮罩；`show=false` 时宽高为 0、不拦事件。没有用 bindSheet，理由见各自文件头。
 3. **BuilderParam 显式开关**：ArkUI 无法探测 `@BuilderParam` 是否传入，`AppScaffold` 需要调用方
    同时传 `withTopBar/withBottomBar`，`GlassMediumFlexibleTopAppBar` 需要 `showNavigation`。
-4. **再导出的两个设置项**：`ClickableSettingItem` / `SwitchSettingItem` 的实现目前在
-   `ui/config/components/SettingItems.ets`（设置体系波次的临时版）。组件库用
+4. **原再导出的两个设置项**（`ClickableSettingItem` / `SwitchSettingItem`）已在 B3 删除，画廊改用 kit 的 `NavRow` / `SwitchRow`；原来的实现一度在
+   `ui/common（原 config 设置组件，B2c 已删）`（设置体系波次的临时版）。组件库用
    `export { ... } from` 再导出，保证「一份实现 + 一个导入路径」。
    ⚠ ArkUI 的 @Component 按名字**全局注册**，同名结构体在别的文件里再定义一次会直接编译失败
    （表现是 `CustomComponent` 基类属性不兼容，很难查）。设置波次把它们搬进本文件时，
@@ -152,7 +152,7 @@ ConfirmDismissButtonsRow / ToggleChip / SmallOutlinedButton）按 Lead 决定**�
    | onClick | onTap | 全部组件（`onClick` 是基类成员） |
 
    另：设置体系波次的 `SwitchSettingItem` 早前也踩过这个坑，W2 已改成 `@Prop switchEnabled`
-   （`ui/config/components/SettingItems.ets:288`，注释里写了原因），所以本库的再导出是干净的。
+   （`ui/common（原 config 设置组件，B2c 已删）:288`，注释里写了原因），所以本库的再导出是干净的。
 7. **设置搜索定位（SearchableSetting / SettingSearchTarget / SearchableSettingsList）**：
    **索引只有 W2 一套**（`ui/config/search/SettingSpec.ets` + 各屏 `XXX_SETTING_SPECS` +
    `SettingsSearchCatalog`），组件库不建任何索引表、不存标题文案。组件库只提供「跳转后定位」：

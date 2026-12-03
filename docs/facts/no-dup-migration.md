@@ -20,6 +20,12 @@
 | 5 | 前端结构收敛到 `ui/common`（返回键 / 版式 / 同名 struct / 孤儿组件） | uiBackKey / uiHandcraftLayout / uiDupStruct / orphanUiFiles | 验收看**旧文件消失数**：新增组件必须同时退掉一个孤儿，否则门禁红 |
 | 6 | case 入口收敛到 `cases/_shared/` | caseRunEntry / caseReplayEntry / caseAssertHelper / caseGoldenBlock | 只抽「读 golden + 比对 + 出 verdict」，**不抽期望值来源**（见豁免族） |
 | 7 | 门禁脚本收敛到 `scripts/_*.mjs` | gateArgParse / gateExitCodes / gateApk2hapResolve / gateJsonEnvelope / gateHelpText / gateBaselineRatchet / gateAnsiStrip | 参数解析要带 `unknown` 策略开关（`ui-assert` 静默忽略、其余 exit 2） |
+| `SettingsGroup` / `SettingsDivider` | `ui/common/settings/SettingsGroup.ets`（B2a 新建） | `ui/config/components/SettingItems.ets:126-180` | B2c 整文件删除 |
+| `SettingRow`（行骨架） | `ui/common/settings/SettingRowBase.ets` | `SettingItems.ets:183-258` | B2c |
+| `NavRow`（原 `ClickableSettingItem`） | `ui/common/settings/NavRow.ets` | `SettingItems.ets:260-279` | B2c |
+| `InputRow`（原 `InputSettingItem`） | `ui/common/settings/InputRow.ets` | `SettingItems.ets:337-419` | B2c |
+| `DropdownRow`（原 `DropdownSettingItem`） | `ui/common/settings/DropdownRow.ets` | `SettingItems.ets:485-574` | B2c |
+| `SettingsHintText` / `SettingsPage` / `SettingsTheme` | `ui/common/{settings,theme}/` | `SettingItems.ets:576-589 / 595-652 / 56-125` | B2c |
 
 ## 3. ReadSettingsRepository：不许盲删
 
@@ -34,6 +40,8 @@
 
 `prepare.mjs` 样板、harness 改写表、golden 期望值来源、`ui-assert` 像素基线、`HERE` 自推、`docs/facts/*.md` 快照、
 `fidelityPct` 字段——它们**不进棘轮**，查 `node scripts/find-reuse.mjs --exempt`。
+
+- **B3 已完成**：`ui/widget/components/SettingItems.ets`（181 行，1 条 shim + 3 个重复 struct）已删除；画廊改用 kit 行，全仓不再有 `SettingItems` 文件（`ui/widget/components/TinySettingItems.ets`、`CompactSettingItems.ets` 是不同组件，保留）。
 
 ## 5. 基线怎么滚
 

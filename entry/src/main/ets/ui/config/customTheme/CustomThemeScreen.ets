@@ -8,9 +8,9 @@
  *   AppScaffold + GlassMediumFlexibleTopAppBar → SettingsPage
  *   SplicedColumnGroup（白天/夜间各 1 组）       → SettingsGroup
  *   SearchableSetting（搜索索引）               → 不登记（避免与并行车道的 SettingsSearchCatalog 冲突，见文件末）
- *   SwitchSettingItem（使用调色板颜色）         → SwitchSettingItem（取反语义与上游一致）
- *   ClickableSettingItem + ColorSwatch          → ClickableSettingItem（option 显示 #AARRGGBB 文本；无 trailing 插槽）
- *   DropdownListSettingItem                     → DropdownSettingItem
+ *   SwitchRow（使用调色板颜色）         → SwitchRow（取反语义与上游一致）
+ *   NavRow + ColorSwatch          → NavRow（option 显示 #AARRGGBB 文本；无 trailing 插槽）
+ *   DropdownListSettingItem                     → DropdownRow
  *   ColorPickerSheet                            → ui/theme/ColorPickerSheet（同一组件）
  *   Snackbar / Toast                            → promptAction.showToast
  *
@@ -41,19 +41,11 @@
  *   ThemeSettings 的 12 槽位 + customPrimary/customNightPrimary/paletteStyle/customContrast/materialVersion 字段
  *   均为数据面既有字段，本页不新造数据层、不新加键）。
  */
-import {
-  ClickableSettingItem,
-  DropdownSettingItem,
-  SettingsGroup,
-  SettingsHintText,
-  SettingsPage,
-  SettingsTheme,
-  SwitchSettingItem
-} from '../components/SettingItems';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
 import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { Logger } from '../../../utils/AppLog';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SettingsTheme } from '../../common';
 
 const PICKER_NONE: number = 0;
 /** 1..12 = 12 个槽位；13 = 白天种子；14 = 夜间种子（与上游 CustomThemeColorSlot 顺序一致） */
@@ -204,7 +196,7 @@ export struct CustomThemeScreen {
 
   @Builder
   deepColorRow(row: ColorSlotRow) {
-    ClickableSettingItem({
+    NavRow({
       title: row.title,
       option: this.colorText(this.colorOfSlot(row.slot)),
       onClickAction: () => {
@@ -244,7 +236,7 @@ export struct CustomThemeScreen {
         })
 
         SettingsGroup() {
-          SwitchSettingItem({
+          SwitchRow({
             title: '使用调色板颜色',
             description: '开启时按种子色生成整套色板；关闭时改用下面的 12 个槽位颜色覆盖',
             checked: !this.settings.enableDeepPersonalization,
@@ -269,7 +261,7 @@ export struct CustomThemeScreen {
           }
         } else {
           SettingsGroup({ title: '种子色' }) {
-            ClickableSettingItem({
+            NavRow({
               title: '白天种子色',
               description: '生成白天色板的主色种子（customPrimary）',
               option: this.colorText(this.settings.customPrimary),
@@ -277,7 +269,7 @@ export struct CustomThemeScreen {
                 this.openPicker(PICKER_DAY_SEED);
               }
             })
-            ClickableSettingItem({
+            NavRow({
               title: '夜间种子色',
               description: '生成夜间色板的主色种子（customNightPrimary）',
               option: this.colorText(this.settings.customNightPrimary),
@@ -288,7 +280,7 @@ export struct CustomThemeScreen {
           }
 
           SettingsGroup({ title: '色板生成' }) {
-            DropdownSettingItem({
+            DropdownRow({
               title: '调色板风格',
               selectedValue: this.settings.paletteStyle,
               displayEntries: PALETTE_STYLE_NAMES,
@@ -299,7 +291,7 @@ export struct CustomThemeScreen {
                 });
               }
             })
-            DropdownSettingItem({
+            DropdownRow({
               title: '对比度',
               selectedValue: this.settings.customContrast,
               displayEntries: CONTRAST_NAMES,
@@ -310,7 +302,7 @@ export struct CustomThemeScreen {
                 });
               }
             })
-            DropdownSettingItem({
+            DropdownRow({
               title: 'Material 版本',
               selectedValue: this.settings.materialVersion,
               displayEntries: MATERIAL_VERSION_NAMES,

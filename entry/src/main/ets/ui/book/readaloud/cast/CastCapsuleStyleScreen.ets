@@ -8,9 +8,9 @@
  *   AppTabRow(3 标签) + HorizontalPager         → Tabs + TabContent（BarMode.Fixed；Tabs 原生横滑 = 上游
  *                                                rememberTabPagerState 的标签↔页双向同步，不自建双状态）
  *   LazyColumn + SplicedColumnGroup             → List + ListItem + SettingsGroup
- *   SliderSettingItem / SwitchSettingItem       → ui/common/settings 的 SliderRow / SwitchRow（B1b 已迁，旧组件不再引用）
+ *   SliderRow / SwitchRow       → ui/common/settings 的 SliderRow / SwitchRow（B1b 已迁，旧组件不再引用）
  *   StyleColorRow（原先手拼 54 行）              → ui/common/settings 的 ColorRow
- *   ClickableSettingItem（复位行）               → 仍用 ui/config/components 的同名组件（B2 随设置目录整体迁）
+ *   NavRow（复位行）               → 仍用 ui/config/components 的同名组件（B2 随设置目录整体迁）
  *   ColorPickerSheet（miuix ColorPalette+HEX）  → bindSheet + Grid 色板 + TextInput（$$ 双向）+ 清除/保存
  *                                                （只服务本屏，按裁⑥ 不进 kit）
  *   钉底 PreviewCard（自绘 12 层投影 / 硬分界）  → PageScaffold 的 actionBar 槽（只服务本屏，不进 kit）
@@ -25,14 +25,8 @@
 import { CastCapsuleStyle } from '../../../../feature/reader/core/cast/CastCapsuleStyle';
 import { CastCapsuleStyleStore } from '../../../../feature/reader/core/cast/CastCapsuleStyleStore';
 import { CastCapsuleGeometry, CastCapsuleStyleGeometry } from './CastCapsuleGeometry';
-import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsTheme } from '../../../config/components/SettingItems';
-import { PageScaffold } from '../../../common/scaffold/PageScaffold';
-import { SliderRow } from '../../../common/settings/SliderRow';
-import { SwitchRow } from '../../../common/settings/SwitchRow';
-import { ColorRow } from '../../../common/settings/ColorRow';
-import { AppToast } from '../../../common/feedback/AppToast';
-import { ColorUtils } from '../../../common/theme/ColorUtils';
 import { HosFontScale } from '../../../theme/HosTokens';
+import { AppToast, ColorRow, ColorUtils, NavRow, PageScaffold, SettingsGroup, SettingsHintText, SettingsPage, SettingsTheme, SliderRow, SwitchRow } from '../../../common';
 
 /** 上游 L655 val height = 40.dp：预览胶囊高。 */
 const PREVIEW_H: number = 40;
@@ -739,7 +733,7 @@ export struct CastCapsuleStyleScreen {
 
       ListItem() {
         SettingsGroup() {
-          ClickableSettingItem({
+          NavRow({
             title: RESET_TITLE,
             description: RESET_DESC,
             onClickAction: () => {

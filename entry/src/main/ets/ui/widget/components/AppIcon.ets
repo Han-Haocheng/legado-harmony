@@ -6,7 +6,7 @@ import { WidgetColors } from '../WidgetTheme';
  *
  * 上游 AppIcons 是 ImageVector 常量表（Material Icons），AppIcon 负责 tint/尺寸/无障碍。
  * 鸿蒙侧没有 Material Icons 资源，本工程既有约定是「用字符代替 Material Symbols」
- * （见 ui/config/components/SettingItems.ets 的说明），所以这里给同一批图标的字符替身，
+ * （原说明见 git 历史；config 那份设置组件已在 B2c 整文件删除），所以这里给同一批图标的字符替身，
  * AppIcon 负责着色、尺寸与无障碍语义。
  *
  * 用法：AppIcon({ icon: AppIcons.SEARCH, contentDescription: '搜索' })

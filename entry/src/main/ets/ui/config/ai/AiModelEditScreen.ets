@@ -1,4 +1,3 @@
-import { ClickableSettingItem, DropdownSettingItem, InputSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem } from '../components/SettingItems';
 import { AiConfigData } from './AiConfigData';
 import { AiModelDraft, AiProfileRepository } from '../../../data/repository/AiProfileRepository';
 import { AiReasoningLevel } from '../../../domain/model/AiModels';
@@ -6,6 +5,7 @@ import { TranslationConstants } from '../../../domain/model/TranslationConstants
 import { AiModelProfile } from '../../../data/entities/AiModelProfile';
 import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { Logger } from '../../../utils/AppLog';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SliderRow } from '../../common';
 
 /** 模型 defaultParamsJson 的解析目标（上游 AiGenerationParams 的存储字段） */
 class StoredModelParams {
@@ -25,8 +25,8 @@ class TokenLimitOptions {
  * 模型编辑。上游：ui/config/ai/AiModelEditScreen.kt（259 行）+ AiModelEditViewModel.kt。
  *
  * 组件映射：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
- *   DropdownListSettingItem → DropdownSettingItem；InputSettingItem → InputSettingItem；
- *   SliderSettingItem（温度，steps=19、decimal）→ SliderSettingItem；FAB 保存 → 页尾整行 Button。
+ *   DropdownListSettingItem → DropdownRow；InputRow → InputRow；
+ *   SliderRow（温度，steps=19、decimal）→ SliderRow；FAB 保存 → 页尾整行 Button。
  *
  * 功能点：①供应商下拉（显示「名称 / 协议」）②模型名称 ③模型 ID ④上下文窗口（K/M 档位 + 当前自定义值）
  * ⑤最大输出（同上）⑥思考强度（LOW..MAX，上游 modelConfigEntries）⑦温度（0–2 步进 0.1）⑧保存
@@ -194,7 +194,7 @@ export struct AiModelEditScreen {
       SettingsPage({ title: '模型配置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '模型配置' }) {
           if (this.providers.length === 0) {
-            ClickableSettingItem({
+            NavRow({
               title: '供应商',
               description: '还没有供应商：先回上一页新建一个',
               onClickAction: () => {
@@ -202,7 +202,7 @@ export struct AiModelEditScreen {
               }
             })
           } else {
-            DropdownSettingItem({
+            DropdownRow({
               title: '供应商',
               selectedValue: this.providerValue,
               displayEntries: this.providerLabels(),
@@ -212,21 +212,21 @@ export struct AiModelEditScreen {
               }
             })
           }
-          InputSettingItem({
+          InputRow({
             title: '模型名称',
             value: this.modelName,
             onConfirm: (value: string) => {
               this.modelName = value;
             }
           })
-          InputSettingItem({
+          InputRow({
             title: '模型 ID',
             value: this.modelIdText,
             onConfirm: (value: string) => {
               this.modelIdText = value;
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '上下文窗口',
             selectedValue: this.contextWindow.toString(),
             displayEntries: this.contextWindowOptions().displayEntries,
@@ -235,7 +235,7 @@ export struct AiModelEditScreen {
               this.contextWindow = Number.parseInt(value, 10);
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '最大输出',
             selectedValue: this.maxOutputTokens.toString(),
             displayEntries: this.maxOutputOptions().displayEntries,
@@ -244,7 +244,7 @@ export struct AiModelEditScreen {
               this.maxOutputTokens = Number.parseInt(value, 10);
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '思考强度',
             selectedValue: this.reasoningLevel,
             displayEntries: ['低', '中', '高', '极高', '最高'],
@@ -253,11 +253,10 @@ export struct AiModelEditScreen {
               this.reasoningLevel = value;
             }
           })
-          SliderSettingItem({
+          SliderRow({
             title: '温度',
             description: this.temperature.toString(),
             value: this.temperature,
-            defaultValue: TranslationConstants.DEFAULT_TEMPERATURE,
             min: TranslationConstants.MIN_TEMPERATURE,
             max: TranslationConstants.MAX_TEMPERATURE,
             step: 0.1,

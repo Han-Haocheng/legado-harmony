@@ -40,9 +40,9 @@ import {
   RecountOutcome,
   WordCountRecountTarget
 } from '../../../../domain/model/CacheMaintenanceIssue';
-import { SettingsHintText, SettingsPage, SettingsTheme } from '../../../config/components/SettingItems';
 import { Logger } from '../../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../../theme/HosTokens';
+import { SettingsPage, SettingsHintText, SettingsTheme } from '../../../common';
 
 const TAB_ORPHAN: number = 0;
 const TAB_WORD_COUNT: number = 1;
