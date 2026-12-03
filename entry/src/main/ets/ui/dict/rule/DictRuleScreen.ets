@@ -216,6 +216,45 @@ export struct DictRuleScreen {
     .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xl })
   }
 
+  @Builder
+  ruleRow(item: DictRule) {
+    Row() {
+      Column() {
+        Text(item.name)
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+          .width('100%')
+        Text(item.urlRule)
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .onClick(() => {
+        // 行标题区点击 = 编辑（上游 DictRuleScreen.kt:368 的 onClickEdit）
+        this.openEditor(item).catch((error: Error): void => {
+          AppToast.show('打开失败：' + error.message);
+        });
+      })
+      Toggle({ type: ToggleType.Switch, isOn: item.enabled })
+        .onChange((isOn: boolean) => {
+          this.toggle(item, isOn);
+        })
+      Text('删除')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.warning)
+        .padding({ left: HosSpacing.md })
+        .onClick(() => {
+          this.remove(item);
+        })
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+  }
+
   build() {
     Column() {
       Row() {
@@ -276,41 +315,7 @@ export struct DictRuleScreen {
         List({ space: HosSpacing.xs }) {
           ForEach(this.items, (item: DictRule) => {
             ListItem() {
-              Row() {
-                Column() {
-                  Text(item.name)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .width('100%')
-                  Text(item.urlRule)
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                .onClick(() => {
-                  // 行标题区点击 = 编辑（上游 DictRuleScreen.kt:368 的 onClickEdit）
-                  this.openEditor(item).catch((error: Error): void => {
-                    AppToast.show('打开失败：' + error.message);
-                  });
-                })
-                Toggle({ type: ToggleType.Switch, isOn: item.enabled })
-                  .onChange((isOn: boolean) => {
-                    this.toggle(item, isOn);
-                  })
-                Text('删除')
-                  .fontSize(HosType.caption)
-                  .fontColor(HosColors.warning)
-                  .padding({ left: HosSpacing.md })
-                  .onClick(() => {
-                    this.remove(item);
-                  })
-              }
-              .width('100%')
-              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+              this.ruleRow(item)
             }
             // 键必须覆盖面板可改的全部字段：只带 name 时 showRule 变化不会重建节点，
             // 闭包会继续持有旧 item 对象（本轮「改名回写旧 showRule」的根因之一）

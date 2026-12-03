@@ -1242,25 +1242,7 @@ export struct BookshelfScreen {
         List({ space: HosSpacing.xs }) {
           ForEach(this.rules, (rule: TagGroupRule) => {
             ListItem() {
-              Row({ space: HosSpacing.sm }) {
-                Column({ space: HosSpacing.xs }) {
-                  AppText({ text: rule.pattern, style: AppTextStyle.BODY_MEDIUM })
-                  AppText({ text: '→ ' + rule.groupName, style: AppTextStyle.LABEL_MEDIUM })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-
-                Button('删除')
-                  .height(36)
-                  .backgroundColor(this.colors().surfaceLow)
-                  .fontColor(this.colors().text)
-                  .accessibilityText('删除规则 ' + rule.pattern)
-                  .onClick(() => {
-                    this.deleteRule(rule);
-                  })
-              }
-              .width('100%')
-              .padding({ top: 6, bottom: 6 })
+              this.ruleRow(rule)
             }
           }, (rule: TagGroupRule) => 'tag_rule_' + rule.id.toString())
         }
@@ -1305,6 +1287,29 @@ export struct BookshelfScreen {
     } else if (this.sheetMode === SHEET_RULES) {
       this.rulesSheet()
     }
+  }
+
+  @Builder
+  ruleRow(rule: TagGroupRule) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
+        AppText({ text: rule.pattern, style: AppTextStyle.BODY_MEDIUM })
+        AppText({ text: '→ ' + rule.groupName, style: AppTextStyle.LABEL_MEDIUM })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      Button('删除')
+        .height(36)
+        .backgroundColor(this.colors().surfaceLow)
+        .fontColor(this.colors().text)
+        .accessibilityText('删除规则 ' + rule.pattern)
+        .onClick(() => {
+          this.deleteRule(rule);
+        })
+    }
+    .width('100%')
+    .padding({ top: 6, bottom: 6 })
   }
 
   build() {
