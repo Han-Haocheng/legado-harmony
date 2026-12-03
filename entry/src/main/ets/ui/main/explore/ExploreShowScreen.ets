@@ -287,6 +287,25 @@ export struct ExploreShowScreen {
     }
   }
 
+  @Builder
+  loadMoreFooter() {
+    Column() {
+      Button(this.loadingMore ? '正在加载…' : '加载更多')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 32 })
+        .backgroundColor(this.colors().surface)
+        .fontColor(this.colors().text)
+        .enabled(!this.loadingMore)
+        .accessibilityText('加载下一页')
+        .onClick(() => {
+          this.loadMore();
+        })
+    }
+    .width('100%')
+    .padding({ top: 10, bottom: 16 })
+    .justifyContent(FlexAlign.Center)
+  }
+
   build() {
     Column() {
       AppBar({
@@ -351,21 +370,7 @@ export struct ExploreShowScreen {
             }, (item: Object) => 'b_' + (item as SearchBook).bookUrl)
             if (this.hasMore) {
               ListItem() {
-                Column() {
-                  Button(this.loadingMore ? '正在加载…' : '加载更多')
-                    .fontSize(HosType.body2)
-                    .constraintSize({ minHeight: 32 })
-                    .backgroundColor(this.colors().surface)
-                    .fontColor(this.colors().text)
-                    .enabled(!this.loadingMore)
-                    .accessibilityText('加载下一页')
-                    .onClick(() => {
-                      this.loadMore();
-                    })
-                }
-                .width('100%')
-                .padding({ top: 10, bottom: 16 })
-                .justifyContent(FlexAlign.Center)
+                this.loadMoreFooter()
               }
             }
           }
