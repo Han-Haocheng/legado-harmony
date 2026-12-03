@@ -3,6 +3,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
+import { AppToast } from '../common';
 import {
   BookManageParam,
   BookSourceManageParam,
@@ -81,10 +82,6 @@ export struct MainScreen {
     this.currentIndex = this.viewModel.initialPageIndex();
     this.showBottomView = state.showBottomView;
     this.labelVisibilityMode = state.labelVisibilityMode;
-  }
-
-  private dismissToast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
   }
 
   /** 上游 handleMainDestinationClick：切到同一页时不重建，只处理「再点一次」的动作 */
@@ -176,7 +173,7 @@ export struct MainScreen {
     try {
       await (host as common.UIAbilityContext).openLink(url);
     } catch (err) {
-      this.dismissToast('没有找到可用的浏览器');
+      AppToast.show('没有找到可用的浏览器');
     }
   }
 
@@ -185,9 +182,9 @@ export struct MainScreen {
       const data: pasteboard.PasteData =
         pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, url);
       await pasteboard.getSystemPasteboard().setData(data);
-      this.dismissToast('已拷贝 URL');
+      AppToast.show('已拷贝 URL');
     } catch (err) {
-      this.dismissToast('拷贝失败');
+      AppToast.show('拷贝失败');
     }
   }
 

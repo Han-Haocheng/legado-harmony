@@ -175,17 +175,7 @@ export struct RemoteBookScreen {
           ForEach(this.servers, (server: Server) => {
             ListItem() {
               Row() {
-                Column() {
-                  Text(server.name)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                  Text(server.type + (server.id === this.selectedId ? ' · 当前' : ''))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .margin({ top: HosSpacing.xs })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
+                this.serverMeta(server)
                 Text('编辑')
                   .fontSize(HosType.body3)
                   .fontColor(HosColors.emphasize)
@@ -269,6 +259,21 @@ export struct RemoteBookScreen {
     }
     .width('100%')
     .padding(HosSpacing.lg)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  serverMeta(server: Server) {
+    Column() {
+      Text(server.name)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+      Text(server.type + (server.id === this.selectedId ? ' · 当前' : ''))
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .margin({ top: HosSpacing.xs })
+    }
+    .layoutWeight(1)
     .alignItems(HorizontalAlign.Start)
   }
 
