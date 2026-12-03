@@ -1,6 +1,7 @@
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppIcons } from '../theme/icons/AppIcons';
+import { hasText } from '../theme/HasText';
 import { HosIcon } from '../theme/icons/HosIcon';
 
 /**
@@ -37,12 +38,16 @@ export struct AppBar {
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
+  /** 标题下第二行（聊天页模型名、目录页章节进度等）；空 = 不渲染，保持单行高度 */
+  @Prop subtitle: ResourceStr = '';
   /** id 前缀；空串 = 不生成 id（新建页面应给，便于断言） */
   @Prop barKey: string = '';
   @Prop showBack: boolean = true;
   /** string：透传给 HosIcon.label（accessibilityText 只收 string） */
   @Prop backLabel: string = '返回';
   @Prop elevation: boolean = false;
+  /** true = 右槽由 trailing 自绘，不再补等宽空块（否则标题会被挤偏） */
+  @Prop hasTrailing: boolean = false;
   onBack: () => void = () => {};
   actions: AppBarAction[] = [];
   /** 右槽自定义内容（给 actions 覆盖不了的场景，如搜索框） */
@@ -98,7 +103,7 @@ export struct AppBar {
         })
         .id(this.idOf('action.' + index.toString()))
       }, (item: AppBarAction, index: number) => index.toString())
-    } else {
+    } else if (!this.hasTrailing) {
       Row()
         .width(HosSizes.appBarButton)
         .height(HosSizes.appBarButton)
@@ -114,15 +119,38 @@ export struct AppBar {
           .width(HosSizes.appBarButton)
           .height(HosSizes.appBarButton)
       }
-      Text(this.title)
-        .fontSize(HosType.title3)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(HosColors.textPrimary)
+      if (hasText(this.subtitle)) {
+        Column() {
+          Text(this.title)
+            .fontSize(HosType.title3)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(HosColors.textPrimary)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .id(this.idOf('title'))
+          Text(this.subtitle)
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.textSecondary)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
         .layoutWeight(1)
-        .textAlign(TextAlign.Center)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .id(this.idOf('title'))
+        .alignItems(HorizontalAlign.Center)
+      } else {
+        Text(this.title)
+          .fontSize(HosType.title3)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(HosColors.textPrimary)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .id(this.idOf('title'))
+      }
       this.endSlot()
       this.trailing()
     }

@@ -30,6 +30,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
 import { HosColors, HosFontPx, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppBar } from '../../common';
 
 /** 无封面时的色块候选（与书架 / 搜书页同一套取色习惯） */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -288,36 +289,17 @@ export struct ExploreShowScreen {
 
   build() {
     Column() {
-      Row() {
-        Text('‹')
-          .fontSize(HosFontPx.title1)
-          .fontColor(this.colors().text)
-          .width(44)
-          .height(44)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => {
-            this.onBack();
-          })
-        Text(this.sourceName.length > 0 ? this.sourceName : '发现')
-          .fontSize(HosType.title2)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.colors().text)
-          .layoutWeight(1)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text('刷新')
-          .fontSize(HosType.body2)
-          .fontColor(this.colors().subText)
-          .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-          .accessibilityText('刷新书单')
-          .onClick(() => {
-            this.refreshList();
-          })
-      }
-      .width('100%')
-      .padding({ left: 4, right: 12, top: 8, bottom: 4 })
-      .alignItems(VerticalAlign.Center)
+      AppBar({
+        title: this.sourceName.length > 0 ? this.sourceName : '发现',
+        hasTrailing: true,
+        backLabel: '返回',
+        onBack: () => {
+          this.onBack();
+        },
+        trailing: () => {
+          this.trailingActions();
+        }
+      })
 
       if (this.kinds.length > 0) {
         Scroll() {
@@ -403,5 +385,17 @@ export struct ExploreShowScreen {
     .width('100%')
     .height('100%')
     .backgroundColor(this.colors().background)
+  }
+
+  @Builder
+  trailingActions() {
+    Text('刷新')
+      .fontSize(HosType.body2)
+      .fontColor(this.colors().subText)
+      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+      .accessibilityText('刷新书单')
+      .onClick(() => {
+        this.refreshList();
+      })
   }
 }

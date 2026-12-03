@@ -55,7 +55,7 @@
 | `ThemeComponents.kt` | 329 | — | 未做：Compose 组件封装（TopAppBar/卡片/分隔线等），等对应页面迁移时逐个搬 |
 | `Typography.kt` | 153 | `Typography.ets` | ✅ TextStyle / Typography（M3 15 角色的 Compose 缺省值）/ LegadoTypography（15 × 2，Emphasized = 字重 500，同上游 `toLegadoTypography`）+ lineHeightRatio（上游 withLineHeightRatio 的算法）。Miuix 的三个映射函数不搬（无 Miuix 引擎、无字体加载） |
 | `AdaptivePadding.kt` | 127 | `AdaptivePadding.ets` | ✅ 9 个函数逐条对照（horizontal / horizontalTab / vertical / horizonal / contentPadding ×3 / bookshelf），引擎分支参数化但只走 Material 支；**上游 adaptiveVerticalPadding 把垂直值当水平用，属既有 bug，照抄并注明** |
-| `FadingEdge.kt` | 120 | `FadingEdge.ets` | ✅ 渐变 4 色标逐行照抄；蒙版用 ArkUI **原生等价路径**：渐变层挂 `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)`（common.d.ts:21125，`BlendApplyType.OFFSCREEN` 的 d.ts 描述即 Compose `CompositingStrategy.Offscreen`）。已排除：`mask(ProgressMask)` / `maskShape(...)`（只收形状）、`renderGroup`（无混合模式）、`linearGradientBlur`（是模糊不是 alpha 蒙版）。**真机未验证**，失败表现与回退方案写在文件头 |
+| `FadingEdge.kt` | 120 | **已删除**（2026-12-03） | ✅ 渐变 4 色标逐行照抄；蒙版用 ArkUI **原生等价路径**：渐变层挂 `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)`（common.d.ts:21125，`BlendApplyType.OFFSCREEN` 的 d.ts 描述即 Compose `CompositingStrategy.Offscreen`）。已排除：`mask(ProgressMask)` / `maskShape(...)`（只收形状）、`renderGroup`（无混合模式）、`linearGradientBlur`（是模糊不是 alpha 蒙版）。**真机未验证**，失败表现与回退方案写在文件头 |
 | `HazeStyle.kt` + `hazeStyle/HazeLegado.kt` | 168 | — | 未做：毛玻璃（haze）效果，依赖 Compose haze 库 |
 | `MiuixBarEffects.kt` / `MochiTheme.kt` / `MochiBackdropRegistry.kt` | 261 | — | 未做：Miuix / Mochi 两套引擎（本端只有 Material） |
 | `ThemeColorSchemeOverride.kt` | 264 | `ThemeColorSchemeOverride.ets` | ✅ 搬了 `toLegadoColorScheme`（M3 47 角色 → LegadoColorScheme，含 cardContainer/onCardContainer/onSheetContent/cardPrimaryContainer/surfaceInput）；**没搬** ProvideColorSchemeOverride（CompositionLocalProvider + 引擎分支，ArkUI 无对应物）与 animateColorSchemeAsState（700ms 换肤动画，等实时过渡卡） |
@@ -269,7 +269,7 @@ export class SettingText {
 2. ~~`ThemeColorSchemeOverride.ets` + `UserCustomTheme.ets`~~ ✅ 模块已完成；**「自定义颜色」页已整块删除**
    （2026-12-01：入口隐藏后按可达图删文件/路由/导出）——槽位颜色不参与渲染，页面留着就是假设置。
    `ColorPickerSheet.ets` 仍服务封面 4 处与漫画背景色（见 §5.1）。
-3. `OpaqueColorScheme.ets` + `AppBackground.ets` + `FadingEdge.ets`（透明主题与背景图体系）。
+3. `OpaqueColorScheme.ets` + `AppBackground.ets`（透明主题与背景图体系）。
 3b. ✅ `ColorPickerSheet.ets` 已完成并接进封面（4 处）与漫画（背景色），见 §5.1（自定义配色页已删，见上一条）。
 4. `HazeStyle`/毛玻璃、Miuix / Mochi 引擎（需要对应 UI 库，HO​MOS 上没有等价物，先不动）。
 5. 若将来要补 Dynamic/Custom：需要用 ArkTS 实现 HCT/CAM16 + tonal palette（约 800+ 行数学），
@@ -290,6 +290,6 @@ export class SettingText {
 
 **为什么删**：用户裁定本仓 UI **走鸿蒙原生风格**，不复刻 MD3 / Miuix / Mochi 三套引擎；UI 取色统一由 `ui/theme/HosTokens.ets` 的 `HosColors` 承担（`$r('sys.color.*')`＋页面底色与强调色两处改绑 app 资源，见该文件头 `:30-44`），`appTheme`（14 套预设）/ `composeEngine` / `isPureBlack` 在 UI 侧零消费者，设置入口已隐藏。口径与失效范围另见 `docs/known-deviations.md`「UI 配色走系统色板」C 类条目。`colorScheme/` 目录**已不存在**。
 
-**保留说明（防误读）**：`FadingEdge.ets`（§1 表中那一行）**不随本次删除**——它是**滚动渐隐组件**（渐变 4 色标 + `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)` 蒙版，查证记录见 §0.1），**不是主题皮肤**，与 MD3 / Miuix / Mochi 无关。
+**删除记录（2026-12-03）**：`FadingEdge.ets`（§1 表中那一行）**已整文件删除**（上游 `grep -rn FadingEdge app --include=*.kt` 排除自身 0 命中、本端 0 调用者，属死码）。原「保留说明」保留如下仅作历史：——它是**滚动渐隐组件**（渐变 4 色标 + `.blendMode(BlendMode.DST_IN, BlendApplyType.OFFSCREEN)` 蒙版，查证记录见 §0.1），**不是主题皮肤**，与 MD3 / Miuix / Mochi 无关。
 
-**当前 `ui/theme/` 实际内容**（`ls -1 entry/src/main/ets/ui/theme/`）：`AdaptivePadding.ets`、`AppBackground.ets`、`AppThemeMode.ets`、`ColorPalette.ets`、`ColorPickerSheet.ets`、`FadingEdge.ets`、`HosTokens.ets`、`PORTING.md`、`ThemeResolver.ets`、`Typography.ets`。
+**当前 `ui/theme/` 实际内容**（`ls -1 entry/src/main/ets/ui/theme/`）：`AdaptivePadding.ets`、`AppBackground.ets`、`AppThemeMode.ets`、`ColorPalette.ets`、`ColorPickerSheet.ets`、`HosTokens.ets`、`PORTING.md`、`ThemeResolver.ets`、`Typography.ets`。
