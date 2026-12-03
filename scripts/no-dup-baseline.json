@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T12:50:24.412Z",
+  "written_at": "2026-12-03T12:57:47.026Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -387,7 +387,7 @@
     "gateExitCodes": {
       "kind": "gate",
       "unit": "files",
-      "count": 6,
+      "count": 1,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -398,12 +398,7 @@
       "cmdKind": "grep",
       "cmdMissing": false,
       "files": {
-        "scripts/case-refs.mjs": 1,
-        "scripts/check-case-conventions.mjs": 1,
-        "scripts/gate-harmony-reach.mjs": 1,
-        "scripts/gate-harmony-slice.mjs": 1,
-        "scripts/select-tests.mjs": 1,
-        "scripts/upstream-pin.mjs": 1
+        "scripts/_cli.mjs": 1
       }
     },
     "gateApk2hapResolve": {
@@ -414,7 +409,7 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_cli.mjs#resolveApk2hap",
-      "mergeTargetExists": false,
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l",
       "cmdKind": "grep",

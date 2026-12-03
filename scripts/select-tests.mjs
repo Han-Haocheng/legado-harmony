@@ -56,8 +56,7 @@ const TEST_MAP = join(REPO_ROOT, 'agents', 'test-map.json')
 const LOCK_PATH = join(REPO_ROOT, 'UPSTREAM.lock')
 // APK2HAP_UPSTREAM_ROOT 未设置时的缺省上游根（也是 case.json 历史绝对路径的前缀）
 const DEFAULT_UPSTREAM_ROOT = '/mnt/d/Project/legado-with-MD3'
-const EXIT_OK = 0
-const EXIT_USAGE = 2
+import { EXIT_OK, EXIT_USAGE } from './_cli.mjs';
 // 与切片选择无关的本仓目录（scratch / case 产物 / 本地兼容链接）
 const SKIP_PREFIXES = ['.tmp-work/', 'out/', '.agents/']
 
