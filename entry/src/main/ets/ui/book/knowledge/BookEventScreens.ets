@@ -90,6 +90,46 @@ export struct BookEventListScreen {
     return stars;
   }
 
+  @Builder
+  eventCard(item: EventListItemUi) {
+    Column() {
+      Row() {
+        Text(item.characterName.length > 0 ? item.characterName : '未关联人物')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.emphasize)
+          .layoutWeight(1)
+        Text(this.importanceText(item.importance))
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.alert)
+      }
+      .width('100%')
+
+      Text(item.content)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+        .margin({ top: 4 })
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+
+      Text((item.chapterTitle.length > 0 ? item.chapterTitle : '未关联章节')
+        + (item.eventTimeText.length > 0 ? ' · ' + item.eventTimeText : ''))
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .margin({ top: 4 })
+        .width('100%')
+    }
+    .width('100%')
+    .padding(14)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.card)
+    .margin({ left: 12, right: 12, top: 6 })
+    .alignItems(HorizontalAlign.Start)
+    .onClick(() => {
+      this.onOpenDetail(item.id);
+    })
+  }
+
   build() {
     Column() {
       KnowledgeHeader({
@@ -109,42 +149,7 @@ export struct BookEventListScreen {
         List() {
           ForEach(this.uiState.entries, (item: EventListItemUi) => {
             ListItem() {
-              Column() {
-                Row() {
-                  Text(item.characterName.length > 0 ? item.characterName : '未关联人物')
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.emphasize)
-                    .layoutWeight(1)
-                  Text(this.importanceText(item.importance))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.alert)
-                }
-                .width('100%')
-
-                Text(item.content)
-                  .fontSize(HosType.body2)
-                  .fontColor(HosColors.textPrimary)
-                  .margin({ top: 4 })
-                  .maxLines(2)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .width('100%')
-
-                Text((item.chapterTitle.length > 0 ? item.chapterTitle : '未关联章节')
-                  + (item.eventTimeText.length > 0 ? ' · ' + item.eventTimeText : ''))
-                  .fontSize(HosType.caption)
-                  .fontColor(HosColors.textSecondary)
-                  .margin({ top: 4 })
-                  .width('100%')
-              }
-              .width('100%')
-              .padding(14)
-              .backgroundColor(HosColors.surface)
-              .borderRadius(HosRadius.card)
-              .margin({ left: 12, right: 12, top: 6 })
-              .alignItems(HorizontalAlign.Start)
-              .onClick(() => {
-                this.onOpenDetail(item.id);
-              })
+              this.eventCard(item)
             }
           }, (item: EventListItemUi) => item.id)
         }

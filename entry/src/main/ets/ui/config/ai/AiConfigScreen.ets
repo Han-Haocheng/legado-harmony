@@ -93,20 +93,7 @@ export struct AiConfigScreen {
           }
           ForEach(this.textModelsOf(provider), (model: AiModelRow) => {
             ListItem() {
-              Row() {
-                Column() {
-                  Text(model.modelName).fontSize(HosFontPx.body1).maxLines(1)
-                  Text(model.modelId).fontSize(HosFontPx.body3).maxLines(1)
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                if (model.isCurrent) {
-                  Text('当前').fontSize(HosFontPx.body3)
-                }
-              }
-              .width('100%')
-              .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+              this.modelRow(model)
             }
             .onClick(() => {
               this.setDefaultModel(model.modelProfileId);
@@ -130,6 +117,24 @@ export struct AiConfigScreen {
       }
     }
     return rows;
+  }
+
+  @Builder
+  modelRow(model: AiModelRow) {
+    Row() {
+      Column() {
+        Text(model.modelName).fontSize(HosFontPx.body1).maxLines(1)
+        Text(model.modelId).fontSize(HosFontPx.body3).maxLines(1)
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      if (model.isCurrent) {
+        Text('当前').fontSize(HosFontPx.body3)
+      }
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
   }
 
   build() {

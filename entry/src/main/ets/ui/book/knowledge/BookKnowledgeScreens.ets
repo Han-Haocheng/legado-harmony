@@ -93,6 +93,44 @@ export struct BookKnowledgeListScreen {
       })
   }
 
+  @Builder
+  knowledgeCard(item: KnowledgeEntryUi) {
+    Column() {
+      Row() {
+        Text(item.title)
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
+          .layoutWeight(1)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(KnowledgeType.label(item.type))
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.emphasize)
+          .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+          .backgroundColor(HosColors.selectionContainer)
+          .borderRadius(HosRadius.grid)
+      }
+      .width('100%')
+
+      Text(item.summary)
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.textSecondary)
+        .margin({ top: 4 })
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+    }
+    .width('100%')
+    .padding(14)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.card)
+    .margin({ left: 12, right: 12, top: 6 })
+    .alignItems(HorizontalAlign.Start)
+    .onClick(() => {
+      this.onOpenDetail(item.id);
+    })
+  }
+
   build() {
     Column() {
       KnowledgeHeader({
@@ -121,40 +159,7 @@ export struct BookKnowledgeListScreen {
         List() {
           ForEach(this.uiState.entries, (item: KnowledgeEntryUi) => {
             ListItem() {
-              Column() {
-                Row() {
-                  Text(item.title)
-                    .fontSize(HosType.subtitle1)
-                    .fontColor(HosColors.textPrimary)
-                    .layoutWeight(1)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text(KnowledgeType.label(item.type))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.emphasize)
-                    .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                    .backgroundColor(HosColors.selectionContainer)
-                    .borderRadius(HosRadius.grid)
-                }
-                .width('100%')
-
-                Text(item.summary)
-                  .fontSize(HosType.body3)
-                  .fontColor(HosColors.textSecondary)
-                  .margin({ top: 4 })
-                  .maxLines(2)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .width('100%')
-              }
-              .width('100%')
-              .padding(14)
-              .backgroundColor(HosColors.surface)
-              .borderRadius(HosRadius.card)
-              .margin({ left: 12, right: 12, top: 6 })
-              .alignItems(HorizontalAlign.Start)
-              .onClick(() => {
-                this.onOpenDetail(item.id);
-              })
+              this.knowledgeCard(item)
             }
           }, (item: KnowledgeEntryUi) => item.id)
         }
