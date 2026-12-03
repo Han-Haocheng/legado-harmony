@@ -9,6 +9,7 @@ import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainScreen } from '../ui/main/MainScreen';
 import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
 import { HosColors } from '../ui/theme/HosTokens';
+import { AppToast } from '../ui/common';
 
 /**
  * 导航目的地的构造器（等价上游 MainActivity 里 NavDisplay 的 entryProvider 接线）。
@@ -75,15 +76,12 @@ struct Index {
     MainNavigator.unbind();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async initServices(): Promise<void> {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) {
       this.bootError = '初始化失败：未获取到应用上下文';
-      this.toast(this.bootError);
+      AppToast.show(this.bootError);
       return;
     }
     try {
@@ -99,7 +97,7 @@ struct Index {
     } catch (err) {
       Logger.error('initServices failed: ' + JSON.stringify(err));
       this.bootError = '初始化失败，请重启应用';
-      this.toast(this.bootError);
+      AppToast.show(this.bootError);
     }
   }
 

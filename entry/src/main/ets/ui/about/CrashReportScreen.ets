@@ -30,7 +30,7 @@
  */
 import { pasteboard } from '@kit.BasicServicesKit';
 import { HosFontPx, HosRadius, HosSpacing } from '../theme/HosTokens';
-import { SettingsPage, SettingsTheme } from '../common';
+import { SettingsPage, SettingsTheme, AppToast } from '../common';
 
 @Component
 export struct CrashReportScreen {
@@ -40,9 +40,6 @@ export struct CrashReportScreen {
   /** 上游 onRestart：交给宿主决定（本端无自重启能力，宿主可只做关闭） */
   onRestart: () => void = () => {};
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async copyText(): Promise<void> {
     if (this.errorText.trim().length === 0) {
@@ -52,14 +49,14 @@ export struct CrashReportScreen {
       const data: pasteboard.PasteData =
         pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.errorText);
       await pasteboard.getSystemPasteboard().setData(data);
-      this.toast('已复制崩溃信息');
+      AppToast.show('已复制崩溃信息');
     } catch (error) {
-      this.toast('复制失败：' + (error as Error).message);
+      AppToast.show('复制失败：' + (error as Error).message);
     }
   }
 
   private restart(): void {
-    this.toast('重启应用不可用：鸿蒙未提供自重启接口，请手动重新打开应用');
+    AppToast.show('重启应用不可用：鸿蒙未提供自重启接口，请手动重新打开应用');
     this.onRestart();
   }
 

@@ -6,6 +6,7 @@ import { Logger } from '../../../utils/AppLog';
 import { BookshelfManageController } from './BookshelfManageController';
 import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
 import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
+import { AppToast } from '../../common';
 
 /**
  * 书架管理页。上游：ui/book/manage/BookshelfManageScreen.kt（1,803 行）
@@ -74,16 +75,6 @@ export struct BookshelfManageScreen {
     this.exportSettings = this.controller.exportSettings();
   }
 
-  private toast(message: ResourceStr): void {
-    const context: common.Context | undefined = this.getUIContext().getHostContext();
-    let text: string = '';
-    if (typeof message === 'string') {
-      text = message as string;
-    } else if (context !== undefined) {
-      text = context.resourceManager.getStringSync((message as Resource).id);
-    }
-    this.getUIContext().getPromptAction().showToast({ message: text, duration: 2200 });
-  }
 
   private selectedCount(): number {
     return this.uiState.selectedBookUrls.length;
@@ -108,12 +99,12 @@ export struct BookshelfManageScreen {
    */
   private async openChangeSourceSheet(): Promise<void> {
     if (this.selectedCount() === 0) {
-      this.toast('请先选择书籍');
+      AppToast.show('请先选择书籍');
       return;
     }
     this.changeSourceList = await this.controller.loadEnabledSources();
     if (this.changeSourceList.length === 0) {
-      this.toast('没有启用中的书源');
+      AppToast.show('没有启用中的书源');
       return;
     }
     this.pendingSourceUrl = '';
@@ -130,7 +121,7 @@ export struct BookshelfManageScreen {
       }
     }
     if (source === null) {
-      this.toast('请选择目标书源');
+      AppToast.show('请选择目标书源');
       return;
     }
     const target: BookSource = source;
@@ -140,16 +131,16 @@ export struct BookshelfManageScreen {
     this.busy = false;
     this.syncState();
     if (this.uiState.changeSourceError.length > 0) {
-      this.toast(this.uiState.changeSourceError);
+      AppToast.show(this.uiState.changeSourceError);
       return;
     }
-    this.toast(this.uiState.changeSourceMessage);
+    AppToast.show(this.uiState.changeSourceMessage);
   }
 
   private confirmDelete(): void {
     const count: number = this.selectedCount();
     if (count === 0) {
-      this.toast('请先选择书籍');
+      AppToast.show('请先选择书籍');
       return;
     }
     const params: AlertDialogParamWithButtons = {
@@ -177,10 +168,10 @@ export struct BookshelfManageScreen {
     try {
       const deleted: number = await this.controller.deleteSelectedBooks();
       this.syncState();
-      this.toast('已删除 ' + deleted.toString() + ' 本书');
+      AppToast.show('已删除 ' + deleted.toString() + ' 本书');
     } catch (err) {
       Logger.error('deleteSelected failed: ' + (err as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     } finally {
       this.busy = false;
     }
@@ -188,7 +179,7 @@ export struct BookshelfManageScreen {
 
   private async moveToGroup(groupId: number): Promise<void> {
     if (this.selectedCount() === 0) {
-      this.toast('请先选择书籍');
+      AppToast.show('请先选择书籍');
       return;
     }
     this.sheet = 0;
@@ -196,7 +187,7 @@ export struct BookshelfManageScreen {
     try {
       const moved: boolean = await this.controller.moveSelectedToGroup(groupId);
       this.syncState();
-      this.toast(moved ? '已移入分组' : '移入分组失败');
+      AppToast.show(moved ? '已移入分组' : '移入分组失败');
     } finally {
       this.busy = false;
     }
@@ -511,7 +502,7 @@ export struct BookshelfManageScreen {
           .height(44)
           .onClick(() => {
             this.sheet = 0;
-            this.toast(this.controller.unavailable('导出服务（ExportBookService）'));
+            AppToast.show(this.controller.unavailable('导出服务（ExportBookService）'));
           })
       }
       .width('100%')
