@@ -19,7 +19,8 @@
         "提示",
         "Toast"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast",
+      "note": "canonical 于 2026-12-03 由 ui/common/AppToast.ets#toast 校正为现址（旧值指向已删除文件）"
     },
     {
       "id": "toastDirect",

@@ -189,6 +189,54 @@ export struct HighlightTagRuleScreen {
     .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xl })
   }
 
+  @Builder
+  ruleRow(item: HighlightTagRule) {
+    Row() {
+      Checkbox({ name: 'sel-' + item.id.toString() })
+        .select(this.selected.indexOf(item.id) >= 0)
+        .onChange((value: boolean) => {
+          this.selected = value
+            ? this.selected.concat([item.id])
+            : this.selected.filter((id: number): boolean => id !== item.id);
+        })
+      Column() {
+        Text(item.title)
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+          .width('100%')
+        Text(item.pattern)
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .padding({ left: HosSpacing.sm })
+      Toggle({ type: ToggleType.Switch, isOn: item.enabled })
+        .onChange((isOn: boolean) => {
+          this.toggle(item, isOn);
+        })
+      Text('编辑')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.emphasize)
+        .padding({ left: HosSpacing.md })
+        .onClick(() => {
+          this.openEditor(item);
+        })
+      Text('删除')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.warning)
+        .padding({ left: HosSpacing.md })
+        .onClick(() => {
+          this.remove(item);
+        })
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+  }
+
   build() {
     Column() {
       Row() {
@@ -260,50 +308,7 @@ export struct HighlightTagRuleScreen {
         List({ space: HosSpacing.xs }) {
           ForEach(this.items, (item: HighlightTagRule) => {
             ListItem() {
-              Row() {
-                Checkbox({ name: 'sel-' + item.id.toString() })
-                  .select(this.selected.indexOf(item.id) >= 0)
-                  .onChange((value: boolean) => {
-                    this.selected = value
-                      ? this.selected.concat([item.id])
-                      : this.selected.filter((id: number): boolean => id !== item.id);
-                  })
-                Column() {
-                  Text(item.title)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .width('100%')
-                  Text(item.pattern)
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                .padding({ left: HosSpacing.sm })
-                Toggle({ type: ToggleType.Switch, isOn: item.enabled })
-                  .onChange((isOn: boolean) => {
-                    this.toggle(item, isOn);
-                  })
-                Text('编辑')
-                  .fontSize(HosType.caption)
-                  .fontColor(HosColors.emphasize)
-                  .padding({ left: HosSpacing.md })
-                  .onClick(() => {
-                    this.openEditor(item);
-                  })
-                Text('删除')
-                  .fontSize(HosType.caption)
-                  .fontColor(HosColors.warning)
-                  .padding({ left: HosSpacing.md })
-                  .onClick(() => {
-                    this.remove(item);
-                  })
-              }
-              .width('100%')
-              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+              this.ruleRow(item)
             }
           }, (item: HighlightTagRule) => item.id.toString())
         }
