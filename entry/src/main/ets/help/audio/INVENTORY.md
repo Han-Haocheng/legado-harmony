@@ -5,6 +5,8 @@
 >
 > 上游：`app/src/main/java/io/legado/app/`（commit cac41d19d，分支 harmony/ohos7 基线）。
 > 本端：`harmony/entry/src/main/ets/`。纪律：逐行对齐上游，上游 bug 照抄，不做「顺手改进」。
+>
+> 本文件「本端」列的 `...` 是相对 `entry/src/main/ets/` 的省略写法，读它之前先展开成完整路径，不要按字面找目录（2026-12-03 因误读该省略导致一轮错误判定）。
 
 ## 0. 结论摘要
 
@@ -104,7 +106,7 @@
 | `data/entities/HttpTTS.kt` companion (107) | `model/tts/HttpTtsJson.ets` (182) | 实体 JSON 编解码 + getTag/getKey |
 | `AnalyzeUrl` 的朗读子集（上游 ~200 行相关段） | `model/tts/HttpTtsRequest.ets` (227) | `',{...}'` 选项段、`{{expr}}`/`<js>`/`@js:` 求值（带 speakText/speakSpeed/current* 变量） |
 | `help/readaloud/playback/HttpTtsAudioSynthesizer.kt` (159) | `.../playback/HttpTtsAudioSynthesizer.ets` (250) | 请求 -> 字节 -> Content-Type 校验 -> 缓存文件，含源级配额与缓存键 |
-| ExoPlayer（上游 HttpReadAloudService 内） | `.../playback/ReadAloudAudioPlayer.ets` (192) | AVPlayer 包装：fd 播放、状态机、播完/错误回调、STREAM_USAGE_AUDIOBOOK |
+| ExoPlayer（上游 HttpReadAloudService 内） | `.../playback/ReadAloudAudioPlayer.ets` (221) | AVPlayer 包装：fd 播放、状态机、播完/错误回调、STREAM_USAGE_AUDIOBOOK；**2026-12-03 复核（实测，非计划）**：该行指 `help/audio/readaloud/playback/ReadAloudAudioPlayer.ets`（`...` 简写沿用 §3 本端列约定，相对 `entry/src/main/ets/`），`wc -l` = 221（原写 192 已过期），`media.createAVPlayer()` 在 `:67`/`:92`，由 `service/audio/HttpReadAloudService.ets:45` 持有、`:58`/`:176`/`:193` 调用——**实现已落地，不是计划映射**（曾因按 `service/audio/playback/` 找而误判为未落地） |
 | `HttpReadAloudService.kt` 主干 (~400) | `service/audio/HttpReadAloudService.ets` (296) | 逐句合成+播放+预取 1 句+章末决策 |
 | `BaseReadAloudService` 的 MediaSession/前台服务 | `service/audio/ReadAloudBackgroundTask.ets` (186) | AVSession 元数据/播放态 + AUDIO_PLAYBACK 长时任务 |
 | `help/readaloud/playback/ReadAloudAudioStore.kt` (157) | `.../playback/ReadAloudAudioStore.ets` (284) | 下载区目录/文件名、无声占位判定、进度、按章增删、DAO 端口 |

@@ -1,0 +1,270 @@
+[
+  {
+    "id": "S1:cycle",
+    "expected": [
+      1,
+      2,
+      3,
+      0
+    ]
+  },
+  {
+    "id": "S1:ordinals",
+    "expected": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "S2:index",
+    "expected": 4
+  },
+  {
+    "id": "S2:pos",
+    "expected": 0
+  },
+  {
+    "id": "S2:url",
+    "expected": ""
+  },
+  {
+    "id": "S2:log",
+    "expected": {
+      "stop": 1,
+      "load": 1,
+      "save": 1
+    }
+  },
+  {
+    "id": "S3:index",
+    "expected": 4
+  },
+  {
+    "id": "S3:pos",
+    "expected": 99
+  },
+  {
+    "id": "S3:url",
+    "expected": "u2"
+  },
+  {
+    "id": "S3:log",
+    "expected": {
+      "stop": 1,
+      "load": 0,
+      "save": 0
+    }
+  },
+  {
+    "id": "S4:index",
+    "expected": 2
+  },
+  {
+    "id": "S4:pos",
+    "expected": 0
+  },
+  {
+    "id": "S4:url",
+    "expected": ""
+  },
+  {
+    "id": "S4:log",
+    "expected": {
+      "stop": 1,
+      "load": 1,
+      "save": 1
+    }
+  },
+  {
+    "id": "S5:wrap",
+    "expected": 0
+  },
+  {
+    "id": "S5:mid",
+    "expected": 3
+  },
+  {
+    "id": "S6:range",
+    "expected": [
+      true,
+      true,
+      0,
+      4
+    ]
+  },
+  {
+    "id": "S6:empty-throws",
+    "expected": true
+  },
+  {
+    "id": "S7:back",
+    "expected": [
+      2,
+      0,
+      "",
+      1
+    ]
+  },
+  {
+    "id": "S7:first",
+    "expected": [
+      0,
+      55,
+      "u5",
+      0,
+      1
+    ]
+  },
+  {
+    "id": "S8:ok",
+    "expected": [
+      4,
+      0,
+      "",
+      1
+    ]
+  },
+  {
+    "id": "S8:over",
+    "expected": [
+      2,
+      11,
+      "u7",
+      0
+    ]
+  },
+  {
+    "id": "S8:negative",
+    "expected": [
+      2,
+      11,
+      "u8",
+      0
+    ]
+  },
+  {
+    "id": "S8:same-index",
+    "expected": [
+      true,
+      0
+    ]
+  },
+  {
+    "id": "S9:end",
+    "expected": true
+  },
+  {
+    "id": "S9:pos-short",
+    "expected": false
+  },
+  {
+    "id": "S9:not-last",
+    "expected": false
+  },
+  {
+    "id": "S9:empty-audio-B",
+    "expected": true
+  },
+  {
+    "id": "S10:first",
+    "expected": true
+  },
+  {
+    "id": "S10:dup",
+    "expected": false
+  },
+  {
+    "id": "S10:set",
+    "expected": [
+      7
+    ]
+  },
+  {
+    "id": "S10:removed",
+    "expected": []
+  },
+  {
+    "id": "S10:again",
+    "expected": true
+  },
+  {
+    "id": "S10:remove-missing",
+    "expected": [
+      7
+    ]
+  },
+  {
+    "id": "S11:chapterSize",
+    "expected": 10
+  },
+  {
+    "id": "S11:simulated",
+    "expected": 7
+  },
+  {
+    "id": "S11:same",
+    "expected": [
+      500,
+      "keep",
+      900,
+      0
+    ]
+  },
+  {
+    "id": "S11:changed",
+    "expected": [
+      3,
+      42,
+      "",
+      0,
+      1
+    ]
+  },
+  {
+    "id": "S12:radom-ordinal",
+    "expected": 2
+  },
+  {
+    "id": "S12:over",
+    "expected": 0
+  },
+  {
+    "id": "S12:negative",
+    "expected": 1
+  },
+  {
+    "id": "S12:three",
+    "expected": 3
+  },
+  {
+    "id": "S13:change",
+    "expected": 1
+  },
+  {
+    "id": "S13:changed-flag",
+    "expected": true
+  },
+  {
+    "id": "S13:fields",
+    "expected": [
+      0,
+      1700000000000,
+      4,
+      10
+    ]
+  },
+  {
+    "id": "S13:same-flag",
+    "expected": false
+  },
+  {
+    "id": "S14:end",
+    "expected": true
+  },
+  {
+    "id": "S14:not-end",
+    "expected": false
+  }
+]

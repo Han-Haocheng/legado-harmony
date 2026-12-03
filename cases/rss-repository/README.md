@@ -30,7 +30,6 @@
 ## 复现
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 "$APK2HAP_BIN" case --case "cases/rss-repository" --refs .tmp-work/refs --timeout 300000 --json
@@ -39,7 +38,7 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 node scripts/gate-harmony-slice.mjs --case rss-repository --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 ## ROI 实测（decision-rules §3，工具=transcribe-pack summary）
 

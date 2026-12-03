@@ -34,6 +34,12 @@ issue 模板见 `.github/ISSUE_TEMPLATE/`（GitHub Issue Forms，YAML）。
 - YAML 写错会让模板在 GitHub 上**直接不出现**，所以改完要校验：
   `python3 -c 'import sys,yaml;yaml.safe_load(open(sys.argv[1],encoding="utf-8"))' .github/ISSUE_TEMPLATE/bug.yml`。
 
+### 1.2 PR 检查项：替换即删除
+
+- 本 PR 替代了谁？正文写 `删除：<旧文件:行>`；**只增不减不合并**（看「旧文件消失数」，不看「新增文件数」）。
+- 跑过 `node scripts/check-no-dup.mjs`；新增族必须能在 `docs/facts/reuse-index.json` 找到登记。
+- 规则、白名单与例外**只在 `AGENTS.md` §5.1 写一份**，本节只列检查动作，不复制口径。
+
 ## 2. 分支：一 issue 一分支
 
 - 命名：`<type>/issue-<N>-<slug>`，例：`docs/issue-1-collab-workflow`、`fix/issue-7-gate-exit-code`。
@@ -54,8 +60,29 @@ git switch -c docs/issue-1-collab-workflow
 
 `main` 不接受任何直接提交，包括「只改一行文档」。所有改动一律走分支 + PR。
 
+**禁止本地 `git merge` 到 `main` 再 push**——那等于直提，历史里同样留下没有 PR 的提交。
+
 实现方式是**文档约定 + 证据评论 + review**，不是服务端强制——原因见第 7 节。所以它靠每个人自觉，
 也靠 review 检查：如果 `git log --oneline main` 上出现了没有 PR 的提交，就是违规。
+
+本地另有一道**机械**拦截：`scripts/git-hooks/pre-commit`（装法 `bash scripts/install-git-hooks.sh`，
+装到 `git-common-dir/hooks`，**所有工作树共用**）守护分支集合 `main` + `harmony/ohos7`；在这两个分支上
+直接 `git commit` 会被拒绝（exit 1），合并提交（存在 `MERGE_HEAD`）与其它分支放行。它仍可被
+`git commit --no-verify` 或 `GIT_ALLOW_MAIN_COMMIT=1` 绕过，所以只是「钩子 + PR 流程 + CI」三道里的一道。
+
+### 3.1 分支与合并（机械要求）
+
+| 步 | 做什么 | 判据 |
+|---|---|---|
+| 1 | 从 `origin/main` 切分支：`git fetch origin && git switch -c feat/<scope> origin/main` | 命名沿用第 2 节（`<type>/issue-<N>-<slug>`，`feat`/`fix`/`docs`/… 都是合法前缀）；**不**从别的功能分支续切 |
+| 2 | 在分支上提交，提交信息带 `Fact:` trailer | 见第 11 节；契约 `docs/commit-facts.md`（schema v1） |
+| 3 | 推送（单命令凭据，第 4 节）并开 PR（第 5 节） | 正文有 `Fixes`/`Refs #N`、命令与原始数字、未验证项 |
+| 4 | 等 CI `pr-checks` 在**当前 head** 上跑绿 | workflow `pr-checks`（`cheap-checks` + `slice-subset` 两个 job）conclusion=success；**新 push 之后旧 head 的绿不算** |
+| 5 | 由 Lead 在远端 PR 上合并（squash） | 本地不 merge `main`、不 push `main` |
+
+- 本地 `main` 只当镜像：只做 `git fetch` / `git pull --ff-only`（合并由远端 PR 完成后同步），
+  不在其上开发、不在其上提交、不在其上 merge 后再推。
+- 不 force push、不改写已推送历史（第 8 节）。
 
 ## 4. 推送：只用单命令的 gh 凭据助手
 
@@ -217,6 +244,7 @@ fix(gate): gate-harmony-slice 的 --changed 漏掉未跟踪文件
 
 - 一个提交一件事；文档与代码改动不混在同一提交里（除非它们属于同一条 issue 的同一处改动）。
 - 提交前 `git status --porcelain` 再过一遍，别把 scratch 目录（`.tmp-work/`、`out/`、`.dsh-ops/`）带进去。
+- **末段必须带 `Fact:` trailer 块**：每行一条单行 JSON，`v/kind/id/verdict/tree/at/cmd` 必填，单行 ≤300 字节，`kind` 取 10 个枚举之一。契约、7 条反例与检索 CLI 见 `docs/commit-facts.md`（该文件当前在本分支 `efdf6db` 上）。三条放置硬规则：**必须有标题行**、**`Fact:` 块必须是最后段落**（`Evidence:` 等正文放它之前）、**`Fact` 行之间不许空行**——违反任一条，`git` 会**静默**抽不到，事实等于没写。
 
 ## 12. 常见错误
 

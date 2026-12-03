@@ -1,7 +1,7 @@
-import { ClickableSettingItem, InputSettingItem, SettingsGroup, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { DownloadCacheSettings } from '../../../help/config/settings/DownloadCacheSettings';
+import { SettingsPage, SettingsGroup, NavRow, InputRow, SwitchRow, SliderRow, AppToast } from '../../common';
 
 /**
  * 下载与缓存设置页。
@@ -41,9 +41,6 @@ export struct DownloadCacheConfigScreen {
     this.settings = SettingsGateways.downloadCache.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 AppAlertDialog(sure_del)：删除类操作先二次确认 */
   private confirmClear(title: string, action: () => void): void {
@@ -74,34 +71,33 @@ export struct DownloadCacheConfigScreen {
   build() {
     SettingsPage({ title: '下载与缓存', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: 'HTTP缓存' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '封面缓存',
           description: this.sizeText(this.coverCacheSizeMb),
           onClickAction: () => {
             this.confirmClear('封面缓存', () => {
               // TODO(封面缓存)：上游 DownloadCacheConfigIntent.ClearCoverCache -> 清封面缓存目录。
-              this.toast('封面缓存清理尚未移植');
+              AppToast.show('封面缓存清理尚未移植');
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '漫画缓存',
           description: this.sizeText(this.mangaCacheSizeMb),
           onClickAction: () => {
             this.confirmClear('漫画缓存', () => {
               // TODO(漫画缓存)：上游 ClearMangaCache。
-              this.toast('漫画缓存清理尚未移植');
+              AppToast.show('漫画缓存清理尚未移植');
             });
           }
         })
       }
 
       SettingsGroup({ title: '下载' }) {
-        SliderSettingItem({
+        SliderRow({
           title: '更新和搜索线程',
           description: '控制更新和搜索线程的并发数量。数值越高越不稳定',
           value: this.settings.threadCount,
-          defaultValue: 8,
           min: 1,
           max: 256,
           step: 1,
@@ -115,11 +111,10 @@ export struct DownloadCacheConfigScreen {
             this.reload();
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '书籍缓存下载线程',
           description: '控制离线缓存章节下载的并发数量。数值越高越不稳定',
           value: Math.min(Math.max(this.settings.cacheBookThreadCount, 1), 8),
-          defaultValue: 8,
           min: 1,
           max: 8,
           step: 1,
@@ -133,11 +128,10 @@ export struct DownloadCacheConfigScreen {
             this.reload();
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '向后预下载',
           description: '预先下载向后 ' + this.settings.preDownloadNum.toString() + ' 章正文',
           value: this.settings.preDownloadNum,
-          defaultValue: 10,
           min: 0,
           max: 100,
           step: 1,
@@ -151,11 +145,10 @@ export struct DownloadCacheConfigScreen {
             this.reload();
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '向前预下载',
           description: '预先下载向前 ' + this.settings.preDownloadNumPrev.toString() + ' 章正文',
           value: this.settings.preDownloadNumPrev,
-          defaultValue: 0,
           min: 0,
           max: 100,
           step: 1,
@@ -172,11 +165,10 @@ export struct DownloadCacheConfigScreen {
       }
 
       SettingsGroup({ title: '图片缓存' }) {
-        SliderSettingItem({
+        SliderRow({
           title: '图片绘制缓存',
           description: '当前最大缓存 ' + this.settings.bitmapCacheSize.toString() + ' MB',
           value: this.settings.bitmapCacheSize,
-          defaultValue: 32,
           min: 1,
           max: 2047,
           step: 1,
@@ -190,11 +182,10 @@ export struct DownloadCacheConfigScreen {
             this.reload();
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '漫画保留数量',
           description: '保留已读章节数量 ' + this.settings.imageRetainNum.toString(),
           value: this.settings.imageRetainNum,
-          defaultValue: 10,
           min: 0,
           max: 100,
           step: 1,
@@ -211,7 +202,7 @@ export struct DownloadCacheConfigScreen {
       }
 
       SettingsGroup({ title: '网络' }) {
-        InputSettingItem({
+        InputRow({
           title: '用户代理',
           value: this.settings.userAgent,
           numeric: false,
@@ -224,7 +215,7 @@ export struct DownloadCacheConfigScreen {
             this.reload();
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: 'Cronet',
           description: '使用 Cronet 网络组件',
           checked: this.settings.cronetEnabled,
@@ -240,32 +231,32 @@ export struct DownloadCacheConfigScreen {
       }
 
       SettingsGroup({ title: '其他设置' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '清理缓存',
           description: '清除已下载书籍和字体缓存',
           onClickAction: () => {
             this.confirmClear('清理缓存', () => {
               // TODO(BookCacheCleanupGateway)：上游清除已下载书籍与字体缓存。
-              this.toast('缓存清理尚未移植');
+              AppToast.show('缓存清理尚未移植');
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '压缩数据库',
           description: '减小数据库文件的大小',
           onClickAction: () => {
             this.confirmClear('压缩数据库', () => {
               // TODO(DatabaseMaintenanceGateway)：上游 VACUUM。
-              this.toast('数据库压缩尚未移植');
+              AppToast.show('数据库压缩尚未移植');
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '缓存维护',
           description: '清理孤立章节缓存，重算缺失字数',
           onClickAction: () => {
             // TODO(缓存维护页)：上游 onNavigateToMaintenance 目标页未移植。
-            this.toast('缓存维护页尚未移植');
+            AppToast.show('缓存维护页尚未移植');
           }
         })
       }

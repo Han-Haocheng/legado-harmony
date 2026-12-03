@@ -14,6 +14,7 @@ import { RssSourceDao } from '../../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { RssModule } from '../../RssModule';
 import { HosColors, HosType, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -83,9 +84,6 @@ export struct RssSourceEditView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async loadSource(): Promise<void> {
     try {
@@ -160,12 +158,12 @@ export struct RssSourceEditView {
       return;
     }
     if (this.name.trim().length === 0) {
-      this.toast('名称不能为空');
+      AppToast.show('名称不能为空');
       this.activeTab = 0;
       return;
     }
     if (this.url.trim().length === 0 || !/^https?:\/\//i.test(this.url.trim())) {
-      this.toast('地址必须以 http:// 或 https:// 开头');
+      AppToast.show('地址必须以 http:// 或 https:// 开头');
       this.activeTab = 0;
       return;
     }
@@ -218,10 +216,10 @@ export struct RssSourceEditView {
       } else {
         await dao.update(source);
       }
-      this.toast('已保存');
+      AppToast.show('已保存');
       this.onSaved(source.sourceUrl);
     } catch (err) {
-      this.toast('保存失败：' + (err as Error).message);
+      AppToast.show('保存失败：' + (err as Error).message);
     }
   }
 
@@ -249,10 +247,10 @@ export struct RssSourceEditView {
     }
     try {
       await dao.deleteByUrl(this.url);
-      this.toast('已删除');
+      AppToast.show('已删除');
       this.onBack();
     } catch (err) {
-      this.toast('删除失败：' + (err as Error).message);
+      AppToast.show('删除失败：' + (err as Error).message);
     }
   }
 
@@ -328,7 +326,7 @@ export struct RssSourceEditView {
     Scroll() {
       Column() {
         this.labelText('名称', '显示在订阅源列表与分类页标题')
-        TextInput({ text: this.name })
+        TextInput({ text: $$this.name })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -337,7 +335,7 @@ export struct RssSourceEditView {
             this.name = value;
           })
         this.labelText('地址', 'http(s):// 开头，单 URL 源就是订阅源地址')
-        TextInput({ text: this.url })
+        TextInput({ text: $$this.url })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -346,7 +344,7 @@ export struct RssSourceEditView {
             this.url = value;
           })
         this.labelText('分组', '逗号分隔；为空 = 未分组')
-        TextInput({ text: this.group })
+        TextInput({ text: $$this.group })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -355,7 +353,7 @@ export struct RssSourceEditView {
             this.group = value;
           })
         this.labelText('图标', '图片直链')
-        TextInput({ text: this.icon })
+        TextInput({ text: $$this.icon })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -364,7 +362,7 @@ export struct RssSourceEditView {
             this.icon = value;
           })
         this.labelText('注释', '仅本页与导入导出使用')
-        TextInput({ text: this.comment })
+        TextInput({ text: $$this.comment })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -373,7 +371,7 @@ export struct RssSourceEditView {
             this.comment = value;
           })
         this.labelText('分类地址 sortUrl', '普通串按 && 或换行切「名称::地址」；也可以是 JSON 对象或 @js:')
-        TextInput({ text: this.sortUrl })
+        TextInput({ text: $$this.sortUrl })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -382,7 +380,7 @@ export struct RssSourceEditView {
             this.sortUrl = value;
           })
         this.labelText('搜索地址 searchUrl', '留空 = 不支持搜索')
-        TextInput({ text: this.searchUrl })
+        TextInput({ text: $$this.searchUrl })
           .width('100%')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)

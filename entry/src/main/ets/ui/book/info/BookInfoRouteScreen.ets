@@ -16,6 +16,7 @@ import {
   AppEventPayload,
   SourceChangedEvent
 } from '../../../utils/AppEventBus';
+import { AppToast } from '../../common';
 
 /**
  * 书籍详情页宿主。上游：ui/book/info/BookInfoRouteScreen.kt（348 行）
@@ -120,23 +121,20 @@ export struct BookInfoDetailHost {
       await this.vm.initData(this.bookUrl, this.name, this.author, this.origin, this.coverPath);
     } catch (err) {
       Logger.error('BookInfoDetailHost initData failed: ' + (err as Error).message);
-      this.toast('加载书籍失败');
+      AppToast.show('加载书籍失败');
     }
     this.version = this.version + 1;
     this.runEffects();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   private async copyText(text: string): Promise<void> {
     try {
       const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
       await pasteboard.getSystemPasteboard().setData(data);
-      this.toast('已复制');
+      AppToast.show('已复制');
     } catch (err) {
-      this.toast('复制失败');
+      AppToast.show('复制失败');
     }
   }
 
@@ -145,7 +143,7 @@ export struct BookInfoDetailHost {
     const effects: BookInfoEffect[] = this.vm.drainEffects();
     for (const effect of effects) {
       if (effect.kind === BookInfoEffectKind.SHOW_MESSAGE) {
-        this.toast(effect.message);
+        AppToast.show(effect.message);
       } else if (effect.kind === BookInfoEffectKind.FINISH) {
         this.onShelfChanged();
         this.onBack();

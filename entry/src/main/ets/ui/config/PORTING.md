@@ -25,7 +25,11 @@
 - 未移植页：`search/PendingSpecs.ets` 的 `PENDING_BUCKETS`（10 页 / 82 项，从上游 catalog + zh 文案生成），
   该页移植时把它的 bucket 删掉、清单搬进新屏文件。
 - 当前索引量：已移植页 154 项（阅读 42 / 漫画 29 / 高级 25 / 封面 18 / 下载缓存 12 / 外观 10 / 备份 9 /
-  翻译 4 / 实验室 3 / 段评气泡 2）+ 未移植页 34 项（7 页：朗读、AI、隐私、章节梗概、提示词、自定义颜色、主题管理）= 188 条。
+  翻译 4 / 实验室 3 / 段评气泡 2）+ 未移植页 34 项（6 页：朗读、AI、章节梗概、提示词、自定义颜色、主题管理）= 188 条。
+- 2026-12-03 增补「隐私」页（privateConfig/PrivateConfigScreen.ets，功能点 8 项落地 / 3 项不可用）：
+  总开关、切分组验证、开书验证、启动主动验证、验证保持时长、后台宽限秒数、立即锁定、真实读写
+  （AppModule.privateAccessRepository）；不可用 = 设置本地密码（无密码采集/校验接口）、
+  生物识别（未接 userIAM）、上游 SearchableSetting 包装（本端按标题检索等价）。
 - 跳转：已移植页 → 直接查该路由；未移植页 → `ConfigNav.openPending(title, upstreamFile)` → 占位页显示上游路径。
 
 ## 0.05.1 移植检查清单（每张设置页开工前过一遍，踩过的坑都在这）
@@ -54,7 +58,7 @@
 
 ## 0.1 需要真机验证的交互清单（冒烟照这个测）
 
-本端控件层为了绕开 ArkUI 特性做过 6 处适配（见 `components/SettingItems.ets` 文件头），下面每条都是
+本端控件层为了绕开 ArkUI 特性做过 6 处适配（见 `ui/common（原 config 设置组件已删）` 文件头），下面每条都是
 「编译能过但运行时行为未经真机确认」的项，按优先级排：
 
 1. **开关行不双触发**：`SwitchSettingItem` 把「点标题区切换」挂在左侧文本列、`Toggle` 自己处理点开关。
@@ -91,7 +95,7 @@
 | 上游文件（行数） | 本端产物 | 状态 |
 | --- | --- | --- |
 | `ui/config/ConfigNavScreen.kt` (130) | `ConfigNavScreen.ets` + `ConfigNav.ets` | 已对齐：13 入口、顺序与标题不变；搜索入口在顶栏 |
-| `ui/config/ConfigTag.kt` (11) | `ConfigTag.ets` | 常量逐字一致 |
+| `ui/config/ConfigTag.kt` (11) | **已删除**（2026-12-03） | C 类替身：本端导航走 `NavDestination` 名（`ConfigRoutes`/`ConfigNav`），无字符串 tag 层。见 `docs/known-deviations.md` |
 | `ui/config/readConfig/ReadConfigScreen.kt` (602) | `readConfig/ReadConfigScreen.ets` | 42/43 项，三段分组与顺序一致；gateway: `read` + `lab` |
 | `ui/config/readConfig/ReadConfigViewModel.kt` (225) | `SettingsGateways.read.update` 调用点 | 逐字段 setter 对齐；transform 一律 `clone()` 后改 |
 | `ui/config/otherConfig/OtherConfigScreen.kt` (295) | `otherConfig/OtherConfigScreen.ets` | 27 项，四段一致；gateway: `other` + `readAloud` + `AppConfigStore.putString(language)` |
@@ -112,8 +116,8 @@
 | `feature/settings/manga/MangaConfigScreen.kt` (305) + `MangaConfigViewModel.kt` (56) | `mangaConfig/MangaConfigScreen.ets` | **卡④ 已落**：五个分组 29 项全对齐（含条件段：条漫留白 / 横屏缩放起始·双页·三个双页开关 / 反转音量键 / 墨水屏阈值 / 自动离线缓存后的预下载），灰度与墨水屏互斥、预下载走 reading gateway 都照抄；翻译组未渲染（等 AI 数据层，见 §5） |
 | `feature/settings/search/SettingsSearchScreen.kt` (173) + `SettingsSearchViewModel` (62) | `search/SettingsSearchScreen.ets` + `search/SettingSpec.ets` | **卡③ 已落**：搜索框、状态行（prompt/empty/「N 项结果」）、结果行（标题/说明/path）、点进跳转；匹配与打分逐字照抄上游 `searchSettings()` |
 | `feature/settings/search/SettingsSearchCatalog.kt` (245) | `search/SettingsSearchCatalog.ets` + 各屏 `XXX_SETTING_SPECS` + `search/PendingSpecs.ets` | **改结构**：上游手写 item 表，本端改成「已移植页的清单写在各自屏文件里」（新增设置项只改一处）；只有未移植页保留从上游 catalog 抄来的 PENDING_BUCKETS |
-| `ui/widget/components/SplicedColumnGroup.kt` (202) | `components/SettingItems.ets` | 已对齐 |
-| `ui/widget/components/settingItem/`：SettingItem(211) / Clickable(58) / Switch(65) / Input(135) / Slider(270) / List(123) | `components/SettingItems.ets` | 已对齐（差异见文件头 1-6 条） |
+| `ui/widget/components/SplicedColumnGroup.kt` (202) | `ui/common（原 config 设置组件已删）` | 已对齐 |
+| `ui/widget/components/settingItem/`：SettingItem(211) / Clickable(58) / Switch(65) / Input(135) / Slider(270) / List(123) | `ui/common（原 config 设置组件已删）` | 已对齐（差异见文件头 1-6 条） |
 
 ## 2. 设置读写约定（W6 接口）
 

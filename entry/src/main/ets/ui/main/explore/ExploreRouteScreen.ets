@@ -82,9 +82,6 @@ export struct ExploreRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2200 });
-  }
 
   private async loadAll(): Promise<void> {
     try {
@@ -278,7 +275,7 @@ export struct ExploreRouteScreen {
         }
       })
 
-      Search({ value: this.keyword, placeholder: '按书源名称或分组过滤' })
+      Search({ value: $$this.keyword, placeholder: '按书源名称或分组过滤' })
         .height(38)
         .margin({ left: 12, right: 12, bottom: 6 })
         .onChange((value: string) => {

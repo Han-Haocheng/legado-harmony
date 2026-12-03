@@ -14,8 +14,8 @@ import { HomeRecentBookRow } from '../entities/readRecord/HomeRecentBookRow';
  *   - @Insert(onConflict = REPLACE) → INSERT OR REPLACE；@Update 按主键更新；@Delete 按主键删行。
  *
  * 只落本端仓储真实调用的方法面（与 cases/read-record-repository-* 的转写面一致）；
- * 上游仅供 UI 首页/日历使用的 Flow 查询（observeRecentHomeBooks / observeReadTimeByDate /
- * getTotalReadTime / getAllReadDates / searchDetailsByDate）未落，见文末「未落方法」；
+ * 首页看板的四个 Flow 查询（observeRecentHomeBooks / observeReadTimeByDate / getTotalReadTime /
+ * observeTotalReadBookCount）已落（见接口末段「首页看板」），日历页其余查询仍未落，见文末「未落方法」；
  * 副本迁移的两个查询（getSessionsByBookUrl / reassignSessionOwnership）由
  * ReadRecordRepository.reassignBookReadSessions（换源改挂阅读时段）落地。
  */

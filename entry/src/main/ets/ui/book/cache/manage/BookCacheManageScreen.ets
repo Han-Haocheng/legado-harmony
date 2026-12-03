@@ -6,7 +6,8 @@ import { ClearBookCacheUseCase } from '../../../../domain/usecase/ClearBookCache
 import { AppModule } from '../../../../di/AppModule';
 import { isAudio, isLocal } from '../../../../help/book/BookExtensions';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 /** 列表行：对应上游 ui/book/cache/manage/BookCacheManageViewModel.kt 的 BookCacheBookItem（只保留本端能算的字段） */
 class CacheBookRow {
@@ -71,6 +72,8 @@ class CacheChapterRow {
 @Component
 export struct BookCacheManageScreen {
   onBack: () => void = () => {};
+  /** 上游 CacheMaintenanceScreen 入口（本端由宿主导航；不传则按钮不显示） */
+  onOpenMaintenance: () => void = () => {};
 
   @State private loading: boolean = false;
   @State private books: CacheBookRow[] = [];
@@ -89,9 +92,6 @@ export struct BookCacheManageScreen {
     return AppModule.bookCacheMaintenanceRepository;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 AppAlertDialog(sure_del)：删除类操作先二次确认，确认才真删 */
   private confirm(title: string, action: () => void): void {
@@ -154,7 +154,7 @@ export struct BookCacheManageScreen {
       this.chapters = this.chapters.filter((row: CacheChapterRow): boolean => map.has(row.bookUrl));
     } catch (err) {
       Logger.error('BookCacheManageScreen.reload failed: ' + (err as Error).message);
-      this.toast('读取缓存失败：' + (err as Error).message);
+      AppToast.show('读取缓存失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }
@@ -194,7 +194,7 @@ export struct BookCacheManageScreen {
       this.chapters = this.chapters.filter((row: CacheChapterRow): boolean => row.bookUrl !== bookUrl).concat(rows);
     } catch (err) {
       Logger.error('BookCacheManageScreen.toggleExpand failed: ' + (err as Error).message);
-      this.toast('读取章节缓存失败：' + (err as Error).message);
+      AppToast.show('读取章节缓存失败：' + (err as Error).message);
     }
   }
 
@@ -215,10 +215,10 @@ export struct BookCacheManageScreen {
     this.loading = true;
     try {
       const cleared: string | null = await useCase.execute(bookUrl);
-      this.toast(cleared === null ? '没有可删除的缓存' : '缓存已删除');
+      AppToast.show(cleared === null ? '没有可删除的缓存' : '缓存已删除');
     } catch (err) {
       Logger.error('BookCacheManageScreen.deleteBookCache failed: ' + (err as Error).message);
-      this.toast('删除缓存失败：' + (err as Error).message);
+      AppToast.show('删除缓存失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }
@@ -245,10 +245,10 @@ export struct BookCacheManageScreen {
     this.loading = true;
     try {
       const deleted: boolean = this.maintenance().deleteChapterContent(book, chapter);
-      this.toast(deleted ? '章节缓存已删除' : '该章没有可删除的正文缓存');
+      AppToast.show(deleted ? '章节缓存已删除' : '该章没有可删除的正文缓存');
     } catch (err) {
       Logger.error('BookCacheManageScreen.deleteChapterCache failed: ' + (err as Error).message);
-      this.toast('删除章节缓存失败：' + (err as Error).message);
+      AppToast.show('删除章节缓存失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }
@@ -294,7 +294,7 @@ export struct BookCacheManageScreen {
         .textAlign(TextAlign.Start)
     }
     .width('100%')
-    .padding(12)
+    .padding(HosSpacing.md)
     .backgroundColor(HosColors.surfaceContainerLow)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, bottom: 8 })
@@ -304,7 +304,7 @@ export struct BookCacheManageScreen {
   bookCard(row: CacheBookRow) {
     Column({ space: HosSpacing.xs }) {
       Row() {
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text(row.name)
             .fontSize(HosType.subtitle1)
             .fontColor(HosColors.textPrimary)
@@ -389,7 +389,7 @@ export struct BookCacheManageScreen {
       }
     }
     .width('100%')
-    .padding(12)
+    .padding(HosSpacing.md)
     .backgroundColor(HosColors.surface)
     .borderRadius(HosRadius.card)
   }
@@ -412,6 +412,14 @@ export struct BookCacheManageScreen {
             .fontColor(HosColors.textPrimary)
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
+          Button('维护')
+            .fontSize(HosType.body2)
+            .constraintSize({ minHeight: 36 })
+            .backgroundColor(HosColors.componentNormal)
+            .fontColor(HosColors.textPrimary)
+            .onClick(() => {
+              this.onOpenMaintenance();
+            })
           Button('刷新')
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })
@@ -436,7 +444,7 @@ export struct BookCacheManageScreen {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          List({ space: 8 }) {
+          List({ space: HosSpacing.sm }) {
             ForEach(this.books, (row: CacheBookRow) => {
               ListItem() {
                 this.bookCard(row)

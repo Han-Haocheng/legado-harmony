@@ -23,6 +23,7 @@ import { CastCharacter } from '../../../../data/entities/CastCharacter';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 /** 音色选择面板的可见行。 */
 class VoiceChoice {
@@ -54,9 +55,6 @@ export struct CastRoleListScreen {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async reload(): Promise<void> {
     const castDao: CastCharacterDao | null = this.castDao();
@@ -76,7 +74,7 @@ export struct CastRoleListScreen {
       }
     } catch (e) {
       Logger.error('CastRoleList reload: ' + (e as Error).message);
-      this.toast('角色加载失败');
+      AppToast.show('角色加载失败');
     }
     this.loading = false;
   }
@@ -113,12 +111,12 @@ export struct CastRoleListScreen {
   private async createCast(): Promise<void> {
     const dao: CastCharacterDao | null = this.castDao();
     if (dao === null) {
-      this.toast('数据层未接线（AppModule 未初始化）');
+      AppToast.show('数据层未接线（AppModule 未初始化）');
       return;
     }
     const name: string = this.newName.trim();
     if (name.length === 0) {
-      this.toast('请填写角色名');
+      AppToast.show('请填写角色名');
       return;
     }
     try {
@@ -134,10 +132,10 @@ export struct CastRoleListScreen {
       this.newName = '';
       this.newPool = '';
       await this.reload();
-      this.toast('已创建角色');
+      AppToast.show('已创建角色');
     } catch (e) {
       Logger.error('CastRoleList create: ' + (e as Error).message);
-      this.toast('创建失败');
+      AppToast.show('创建失败');
     }
   }
 
@@ -149,17 +147,17 @@ export struct CastRoleListScreen {
     try {
       const row: CastCharacter | null = await dao.getById(castId);
       if (row === null) {
-        this.toast('角色不存在');
+        AppToast.show('角色不存在');
         return;
       }
       row.voiceId = voiceId;
       row.updatedAt = Date.now();
       await dao.update(row);
       await this.reload();
-      this.toast(voiceId.length === 0 ? '已解绑' : '已绑定');
+      AppToast.show(voiceId.length === 0 ? '已解绑' : '已绑定');
     } catch (e) {
       Logger.error('CastRoleList bind: ' + (e as Error).message);
-      this.toast('绑定失败');
+      AppToast.show('绑定失败');
     }
   }
 
@@ -171,10 +169,10 @@ export struct CastRoleListScreen {
     try {
       await dao.delete(castId);
       await this.reload();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (e) {
       Logger.error('CastRoleList delete: ' + (e as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     }
   }
 
@@ -476,7 +474,7 @@ export struct CastRoleListScreen {
             .padding({ left: 16, right: 16, top: 10, bottom: 10 })
             .onClick(() => {
               if (!item.selectable) {
-                this.toast('该音色不可用');
+                AppToast.show('该音色不可用');
                 return;
               }
               this.bindVoice(this.bindingCastId, item.id);

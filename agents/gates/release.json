@@ -5,6 +5,12 @@
   "enabled": false,
   "steps": [
     {
+      "id": "no-dup",
+      "run": "node scripts/check-no-dup.mjs",
+      "expect": "exit 0",
+      "timeoutSeconds": 300
+    },
+    {
       "id": "baseline",
       "run": "\"/mnt/d/Project/project-flow/bin/flow.mjs\" check release-baseline --marker RELEASE",
       "expect": "exit 0",

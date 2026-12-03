@@ -98,9 +98,6 @@ export struct HomeRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   /** 区块是否显示（hidden 里是逗号分隔的隐藏键） */
   private visible(key: string): boolean {
@@ -379,6 +376,80 @@ export struct HomeRouteScreen {
     .padding({ top: 8, bottom: 8 })
   }
 
+  @Builder
+  webdavCard() {
+    Column() {
+      Text('WebDAV 备份')
+        .fontSize(HosType.body2)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.textColor())
+        .width('100%')
+      Text('端上没有 WebDAV 客户端：明示不可用。')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.emphasize)
+        .width('100%')
+        .margin({ top: 6 })
+      Text('本地备份与恢复已可用，点下面按钮进入')
+        .fontSize(HosType.caption)
+        .fontColor(this.subColor())
+        .width('100%')
+        .margin({ top: 4 })
+      Button('备份与恢复')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 32 })
+        .margin({ top: 10 })
+        .backgroundColor(HosColors.emphasize)
+        .fontColor(HosColors.onEmphasize)
+        .accessibilityText('打开备份与恢复')
+        .onClick(() => {
+          this.openBackup();
+        })
+    }
+    .width('100%')
+    .padding(14)
+    .margin({ left: 12, right: 12, bottom: 10 })
+    .backgroundColor(this.surface())
+    .borderRadius(HosRadius.card)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  recentSection() {
+    Column() {
+      this.sectionTitle('最近在读')
+      if (this.recentBooks.length === 0) {
+        Text('还没有读过任何书')
+          .fontSize(HosType.body2)
+          .fontColor(this.subColor())
+          .width('100%')
+          .padding({ left: 4, bottom: 10 })
+      } else {
+        List() {
+          LazyForEach(this.listSource, (item: Object) => {
+            this.recentRow(item)
+          }, (item: Object) => 'r_' + (item as HomeRecent).bookUrl)
+        }
+        .listDirection(Axis.Horizontal)
+        .height(96)
+        .scrollBar(BarState.Off)
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12 })
+  }
+
+  @Builder
+  statCards() {
+    Row() {
+      this.statCard('书架书籍', this.shelfCount.toString(), '端上口径：书架总数')
+      Column().width(10)
+      this.statCard('已读完', this.finishedCount.toString(), '端上口径：进度到最后一章')
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, bottom: 10 })
+  }
+
   build() {
     Column() {
       Row() {
@@ -432,39 +503,12 @@ export struct HomeRouteScreen {
             }
             if (this.visible('stat')) {
               ListItem() {
-                Row() {
-                  this.statCard('书架书籍', this.shelfCount.toString(), '端上口径：书架总数')
-                  Column().width(10)
-                  this.statCard('已读完', this.finishedCount.toString(), '端上口径：进度到最后一章')
-                }
-                .width('100%')
-                .padding({ left: 12, right: 12, bottom: 10 })
+                this.statCards()
               }
             }
             if (this.visible('recentRow')) {
               ListItem() {
-                Column() {
-                  this.sectionTitle('最近在读')
-                  if (this.recentBooks.length === 0) {
-                    Text('还没有读过任何书')
-                      .fontSize(HosType.body2)
-                      .fontColor(this.subColor())
-                      .width('100%')
-                      .padding({ left: 4, bottom: 10 })
-                  } else {
-                    List() {
-                      LazyForEach(this.listSource, (item: Object) => {
-                        this.recentRow(item)
-                      }, (item: Object) => 'r_' + (item as HomeRecent).bookUrl)
-                    }
-                    .listDirection(Axis.Horizontal)
-                    .height(96)
-                    .scrollBar(BarState.Off)
-                    .width('100%')
-                  }
-                }
-                .width('100%')
-                .padding({ left: 12, right: 12 })
+                this.recentSection()
               }
             }
             if (this.visible('time')) {
@@ -476,39 +520,7 @@ export struct HomeRouteScreen {
             }
             if (this.visible('webdav')) {
               ListItem() {
-                Column() {
-                  Text('WebDAV 备份')
-                    .fontSize(HosType.body2)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(this.textColor())
-                    .width('100%')
-                  Text('端上没有 WebDAV 客户端：明示不可用。')
-                    .fontSize(HosType.body3)
-                    .fontColor(HosColors.emphasize)
-                    .width('100%')
-                    .margin({ top: 6 })
-                  Text('本地备份与恢复已可用，点下面按钮进入')
-                    .fontSize(HosType.caption)
-                    .fontColor(this.subColor())
-                    .width('100%')
-                    .margin({ top: 4 })
-                  Button('备份与恢复')
-                    .fontSize(HosType.body2)
-                    .constraintSize({ minHeight: 32 })
-                    .margin({ top: 10 })
-                    .backgroundColor(HosColors.emphasize)
-                    .fontColor(HosColors.onEmphasize)
-                    .accessibilityText('打开备份与恢复')
-                    .onClick(() => {
-                      this.openBackup();
-                    })
-                }
-                .width('100%')
-                .padding(14)
-                .margin({ left: 12, right: 12, bottom: 10 })
-                .backgroundColor(this.surface())
-                .borderRadius(HosRadius.card)
-                .alignItems(HorizontalAlign.Start)
+                this.webdavCard()
               }
             }
             ListItem() {

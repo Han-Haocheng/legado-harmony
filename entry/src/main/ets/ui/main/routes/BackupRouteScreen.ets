@@ -9,6 +9,7 @@ import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../MainNavigator';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppToast } from '../../common';
 
 /**
  * 备份与恢复。上游：MainRouteSettingsBackup → ui/config/... 备份页
@@ -27,9 +28,6 @@ export struct BackupRouteScreen {
 
   onBack: () => void = () => {};
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private abilityContext(): common.UIAbilityContext | undefined {
     const host = this.getUIContext().getHostContext();
@@ -44,7 +42,7 @@ export struct BackupRouteScreen {
     try {
       const host: common.UIAbilityContext | undefined = this.abilityContext();
       if (host === undefined) {
-        this.toast('未获取到应用上下文');
+        AppToast.show('未获取到应用上下文');
         return;
       }
       const bookmarks: Bookmark[] = await AppModule.bookmarks.queryAll();
@@ -52,10 +50,10 @@ export struct BackupRouteScreen {
       const config = await AppModule.settings.loadReadConfig();
       const saved: string | null =
         await BackupService.exportToFile(host, BackupService.build(bookmarks, rules, config));
-      this.toast(saved === null ? '已取消' : '备份已导出');
+      AppToast.show(saved === null ? '已取消' : '备份已导出');
     } catch (err) {
       Logger.error('doExport failed: ' + (err as Error).message);
-      this.toast('导出失败');
+      AppToast.show('导出失败');
     } finally {
       this.loading = false;
     }
@@ -67,18 +65,18 @@ export struct BackupRouteScreen {
     try {
       const host: common.UIAbilityContext | undefined = this.abilityContext();
       if (host === undefined) {
-        this.toast('未获取到应用上下文');
+        AppToast.show('未获取到应用上下文');
         return;
       }
       const data: AndroidBackupData | null = await BackupService.readAndroidZip(host);
       if (data === null) {
-        this.toast('已取消');
+        AppToast.show('已取消');
         return;
       }
       if (data.books.length === 0 && data.bookmarks.length === 0 && data.markings.length === 0
         && data.groups.length === 0 && data.bookSources.length === 0 && data.replaceRules.length === 0
         && data.txtTocRules.length === 0 && data.readConfig === null) {
-        this.toast('备份里没有可用数据');
+        AppToast.show('备份里没有可用数据');
         return;
       }
       await AppModule.replaceRules.deleteAll();
@@ -125,7 +123,7 @@ export struct BackupRouteScreen {
         MainNavigator.publishReadTheme(data.readConfig.theme);
       }
       MainNavigator.requestShelfRefresh();
-      this.toast('已恢复 ' + data.books.length.toString() + ' 本书、'
+      AppToast.show('已恢复 ' + data.books.length.toString() + ' 本书、'
         + data.bookmarks.length.toString() + ' 条书签、'
         + data.markings.length.toString() + ' 条划线笔记、'
         + data.replaceRules.length.toString() + ' 条净化规则、'
@@ -135,7 +133,7 @@ export struct BackupRouteScreen {
         + (data.readConfig === null ? '' : '、阅读排版'));
     } catch (err) {
       Logger.error('doImportAndroid failed: ' + (err as Error).message);
-      this.toast('恢复失败：' + (err as Error).message);
+      AppToast.show('恢复失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }
@@ -146,12 +144,12 @@ export struct BackupRouteScreen {
     try {
       const host: common.UIAbilityContext | undefined = this.abilityContext();
       if (host === undefined) {
-        this.toast('未获取到应用上下文');
+        AppToast.show('未获取到应用上下文');
         return;
       }
       const text: string | null = await BackupService.importFromFile(host);
       if (text === null) {
-        this.toast('已取消');
+        AppToast.show('已取消');
         return;
       }
       const data = BackupService.parse(text);
@@ -166,11 +164,11 @@ export struct BackupRouteScreen {
       await AppModule.settings.saveReadConfig(data.readConfig);
       MainNavigator.publishReadTheme(data.readConfig.theme);
       MainNavigator.requestShelfRefresh();
-      this.toast('已恢复 ' + data.bookmarks.length.toString() + ' 条书签、'
+      AppToast.show('已恢复 ' + data.bookmarks.length.toString() + ' 条书签、'
         + data.replaceRules.length.toString() + ' 条规则');
     } catch (err) {
       Logger.error('doImport failed: ' + (err as Error).message);
-      this.toast('恢复失败：' + (err as Error).message);
+      AppToast.show('恢复失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }

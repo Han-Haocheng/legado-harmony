@@ -12,7 +12,7 @@ import { HosColors } from '../../theme/HosTokens';
  * （ArkUI 的 @BuilderParam 拿不到子项序号，改成显式插线）。
  *
  * 用法：
- *   SplicedColumnGroup({ title: '规则', items: () => { ClickableSettingItem({...}); SettingItemDivider() } })
+ *   SplicedColumnGroup({ title: '规则', items: () => { NavRow({...}); SettingItemDivider() } })
  */
 @Component
 export struct SplicedColumnGroup {

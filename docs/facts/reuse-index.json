@@ -1,0 +1,482 @@
+{
+  "schema": 1,
+  "contract": "AGENTS.md §5.1 替换即删除 + §9 派工前置：动手前 node scripts/find-reuse.mjs <能力>",
+  "note": "每族有且只有一个 canonical。status=migrating 表示 canonical 是已定的归并目标（可以尚未落地），canonical=已建成唯一出口；deletePlan 指向 docs/facts/no-dup-migration.md 的批次。",
+  "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
+  "families": [
+    {
+      "id": "toast",
+      "capability": "弹一条短提示（Toast）",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
+      "status": "migrating",
+      "callers": 81,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 1",
+      "aliases": [
+        "toast",
+        "showToast",
+        "提示",
+        "Toast"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast",
+      "note": "canonical 于 2026-12-03 由 ui/common/AppToast.ets#toast 校正为现址（旧值指向已删除文件）"
+    },
+    {
+      "id": "toastDirect",
+      "capability": "直接调用提示 API（未走唯一出口）",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
+      "status": "migrating",
+      "callers": 87,
+      "upstream": null,
+      "deletePlan": "批次 1（与 toast 私有包装同一动作：调用点改成 import AppToast）",
+      "aliases": [
+        "promptAction",
+        "直调",
+        "toast"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toastDirect"
+    },
+    {
+      "id": "formatSize",
+      "capability": "字节数转人类可读体积（B/KB/MB/GB）",
+      "canonical": "entry/src/main/ets/utils/Format.ets#formatSize",
+      "mergeTarget": "utils/Format.ets#formatSize",
+      "status": "migrating",
+      "callers": 4,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
+      "aliases": [
+        "formatSize",
+        "formatBytes",
+        "体积",
+        "格式化"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family formatSize"
+    },
+    {
+      "id": "hexToArgb",
+      "capability": "#RGB/#AARRGGBB 转 ARGB 整数",
+      "canonical": "entry/src/main/ets/utils/Color.ets#parseHexColor",
+      "mergeTarget": "utils/Color.ets#parseHexColor",
+      "status": "migrating",
+      "callers": 3,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
+      "aliases": [
+        "hex",
+        "parseHexColor",
+        "hexToArgb",
+        "颜色解析"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family hexToArgb"
+    },
+    {
+      "id": "argbToHex",
+      "capability": "ARGB 整数转 #AARRGGBB / rgba 串",
+      "canonical": "entry/src/main/ets/utils/Color.ets#argbToHex",
+      "mergeTarget": "utils/Color.ets#argbToHex",
+      "status": "migrating",
+      "callers": 3,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
+      "aliases": [
+        "argbToHex",
+        "argbToRgba",
+        "颜色序列化"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family argbToHex"
+    },
+    {
+      "id": "withAlpha",
+      "capability": "给颜色叠加 alpha",
+      "canonical": "entry/src/main/ets/utils/Color.ets#withAlpha",
+      "mergeTarget": "utils/Color.ets#withAlpha",
+      "status": "migrating",
+      "callers": 2,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
+      "aliases": [
+        "withAlpha",
+        "透明",
+        "alpha"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family withAlpha"
+    },
+    {
+      "id": "fileUrl",
+      "capability": "本地路径转 Image 可用的 file URI",
+      "canonical": "entry/src/main/ets/utils/FileUtils.ets#FileUtils",
+      "mergeTarget": "utils/FileUtils.ets#fileUrl",
+      "status": "migrating",
+      "callers": 3,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
+      "aliases": [
+        "file://",
+        "fileUrl",
+        "封面",
+        "图片路径"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family fileUrl"
+    },
+    {
+      "id": "parentOf",
+      "capability": "路径转父目录串",
+      "canonical": "entry/src/main/ets/utils/FileUtils.ets#parentOf",
+      "mergeTarget": "utils/FileUtils.ets#parentOf",
+      "status": "migrating",
+      "callers": 2,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
+      "aliases": [
+        "parentOf",
+        "dirname",
+        "父目录"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family parentOf"
+    },
+    {
+      "id": "readSettingsRepo",
+      "capability": "阅读设置读写仓储",
+      "canonical": "entry/src/main/ets/data/repository/ReadSettingsRepository.ets",
+      "mergeTarget": "data/repository/ReadSettingsRepository.ets",
+      "status": "migrating",
+      "callers": 97,
+      "upstream": "app/src/main/java/io/legado/app/data/repository/ReadSettingsRepository.kt（上游仅 1 份）",
+      "deletePlan": "批次 4（先查 golden 钉的是哪一份）",
+      "aliases": [
+        "ReadSettingsRepository",
+        "阅读设置",
+        "settings repo"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family readSettingsRepo"
+    },
+    {
+      "id": "settingRow",
+      "capability": "设置行（SettingRow 家族：行基座/分组/开关/滑杆/输入/下拉/颜色/页面/提示文本）",
+      "canonical": "entry/src/main/ets/ui/common/settings/SettingRowBase.ets",
+      "mergeTarget": "ui/common/settings/",
+      "status": "migrating",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/ui/widget/components/settingItem/SettingItem.kt:51",
+      "deletePlan": "docs/facts/no-dup-migration.md B2 批次（设置行家族）",
+      "aliases": [
+        "设置行",
+        "设置项",
+        "SettingRow",
+        "settingRow",
+        "SettingRowBase",
+        "SettingItem",
+        "settingItem",
+        "settings"
+      ],
+      "note": "B2 车道已落地 ui/common/settings/（SettingRowBase/NavRow/SwitchRow/SliderRow/InputRow/DropdownRow/ColorRow/SettingsGroup/SettingsPage/SettingsHintText）；检测族（check-no-dup）尚未建，落地后再加 --family settingRow"
+    },
+    {
+      "id": "uiBackKey",
+      "capability": "页面返回入口（返回键 / 手势）",
+      "canonical": "entry/src/main/ets/ui/common/scaffold/AppBar.ets#AppBar",
+      "mergeTarget": "ui/common/scaffold/AppBar.ets#AppBar（唯一顶栏，返回键走系统返回/backSlot）",
+      "status": "migrating",
+      "callers": 8,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 5",
+      "aliases": [
+        "返回键",
+        "back",
+        "Text(‹)"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiBackKey"
+    },
+    {
+      "id": "uiHandcraftLayout",
+      "capability": "页面版式容器（Row/Column 手拼）",
+      "canonical": "entry/src/main/ets/ui/common/scaffold/PageScaffold.ets#PageScaffold",
+      "mergeTarget": "ui/common 布局模板 + ui-baseline 组件映射表",
+      "status": "migrating",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 5",
+      "aliases": [
+        "版式",
+        "Row",
+        "Column",
+        "手拼",
+        "layout"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiHandcraftLayout",
+      "detectorNote": "检测口径（启发式）：ui/** 下每个 .ets 取首个匹配 /^( {16,})(Row|Column)\\s*\\(/ 的行，每文件计 1 处（unit=files）。 抓到的是：在 build()/@Builder 里、缩进 ≥16 空格的 Row(...)/Column(...)，即层层嵌套的手写版式；缩进 <16 的浅层手拼、单行内联、顶层直接 Row/Column 都在阈值外。 漏掉：① 用 Flex/Stack/Grid 手拼版式（不叫 Row/Column）；② 抽到 @Builder 后嵌套变浅；③ 一行塞多个容器（只计首个）；④ 反向误报——模板装不下的合理手拼也算命中，启发式不区分对错。 所以 19 的含义是「19 个文件各有至少 1 处深缩进手拼容器」，不是 19 处版式缺陷、也不代表都该换模板；处置时逐个看能否用 ui-baseline 的模板容器替换。"
+    },
+    {
+      "id": "uiDupStruct",
+      "capability": "同名组件 struct（跨文件两份）",
+      "canonical": "entry/src/main/ets/ui/common/index.ets",
+      "mergeTarget": "ui/common/index.ets 单文件导出",
+      "status": "migrating",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 5",
+      "aliases": [
+        "struct",
+        "同名组件",
+        "重复组件"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiDupStruct"
+    },
+    {
+      "id": "orphanUiFiles",
+      "capability": "ui 下 0 import 的 .ets：死码 或 待接线的漏引用（不是重复实现，别按重复处理）",
+      "canonical": "entry/src/main/ets/ui/common/index.ets",
+      "mergeTarget": "收敛到 ui/common 唯一出口",
+      "status": "migrating",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": "批次 5（新增组件必须同时减一个孤儿）",
+      "aliases": [
+        "孤儿",
+        "dead code",
+        "未引用"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles",
+      "note": "判定分两类，必须逐个定性后再处置：① 死码（无上游调用者，或无平台对应物）→ 删；② 漏引用（上游有调用者、本端只是还没接线）→ 补 import，不许删。 孤儿 ≠ 重复实现：它只说明「有文件没人用」，与本族其它检测（同名 struct / 手拼版式）不是一回事。 2026-12-03 实测 5 个的定性：AiTaskResultSheet=漏引用（上游 BookCharacterListScreen.kt:179 调用，本端 BookCharacterScreens.ets:49 自述 AI 入口未接线）；MangaPageSpread=漏引用（MangaReaderView.ets:17-18 自述横屏双页渲染留到下一批）；ConfigTag=死码（ArkUI 走 NavDestination 路由名，无字符串 tag 需求）；ColorSchemeData=数据面证据产物（被 cases/color-scheme-presets + scripts/gen-color-scheme.mjs 消费，产品引擎另卡），不当死码删；FadingEdge=死码（上游 grep 亦 0 调用者）。删/接线由 Lead 在产品树执行。",
+      "allowedTotal": 3,
+      "allowedList": [
+        "entry/src/main/ets/ui/theme/ColorSchemeData.ets",
+        "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets",
+        "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets"
+      ],
+      "allowedRationale": "allowed=3 的构成：ColorSchemeData（golden 数据产物，产品侧引擎另卡）＋ AiTaskResultSheet（待 AI 识别人物入口 BookCharacterScreens.ets:49）＋ MangaPageSpread（待横屏双页 MangaReaderView.ets:17）。三者都是「合法保留的孤儿」，不是重复实现。机械判据：allowedList 内每个文件必须仍存在且仍无 import；任一被接线或删除，check-no-dup 立刻报 stale-allowed，必须同步下调 allowedTotal/allowedList（棘轮不得变成永久豁免）。"
+    },
+    {
+      "id": "caseRunEntry",
+      "capability": "跑一个 case 的 golden/actual 对拍并输出信封",
+      "canonical": "cases/_shared/runner.mjs",
+      "mergeTarget": "cases/_shared/runner.mjs",
+      "status": "migrating",
+      "callers": 10,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 6",
+      "aliases": [
+        "run.mjs",
+        "case runner",
+        "对拍"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseRunEntry"
+    },
+    {
+      "id": "caseReplayEntry",
+      "capability": "把产品 .ets 复制成 .ts 在 Node 里重放",
+      "canonical": "cases/_shared/replay-harness.ts",
+      "mergeTarget": "cases/_shared/replay-harness.ts",
+      "status": "migrating",
+      "callers": 6,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 6",
+      "aliases": [
+        "replay.ts",
+        "重放",
+        "golden-replay"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseReplayEntry"
+    },
+    {
+      "id": "caseAssertHelper",
+      "capability": "case 内 item()/expect() 断言与打印",
+      "canonical": "cases/_shared/assert.mjs",
+      "mergeTarget": "cases/_shared/assert.mjs",
+      "status": "migrating",
+      "callers": 9,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 6",
+      "aliases": [
+        "assert",
+        "expect",
+        "item()"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseAssertHelper"
+    },
+    {
+      "id": "caseGoldenBlock",
+      "capability": "读 golden、比对、出 verdict 的块",
+      "canonical": "cases/_shared/runner.mjs#golden",
+      "mergeTarget": "cases/_shared/runner.mjs",
+      "status": "migrating",
+      "callers": 3,
+      "upstream": null,
+      "deletePlan": "批次 6（只抽读+比对+verdict，不抽期望值来源）",
+      "aliases": [
+        "golden",
+        "drift",
+        "verdict"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family caseGoldenBlock"
+    },
+    {
+      "id": "gateArgParse",
+      "capability": "门禁脚本参数解析（--json/--help/--root）",
+      "canonical": "scripts/_args.mjs#parseArgs",
+      "mergeTarget": "scripts/_args.mjs（带 unknown 策略开关）",
+      "status": "migrating",
+      "callers": 14,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "parseArgs",
+        "参数解析",
+        "--json"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateArgParse"
+    },
+    {
+      "id": "gateExitCodes",
+      "capability": "0/1/2 退出码语义",
+      "canonical": "scripts/_exit.mjs",
+      "mergeTarget": "scripts/_exit.mjs",
+      "status": "migrating",
+      "callers": 6,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "EXIT_",
+        "退出码",
+        "exit code"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateExitCodes"
+    },
+    {
+      "id": "gateApk2hapResolve",
+      "capability": "apk2hap 可执行文件解析（APK2HAP_BIN → ~/.local/bin → PATH）",
+      "canonical": "scripts/_cli.mjs#resolveApk2hap",
+      "mergeTarget": "scripts/_cli.mjs",
+      "status": "migrating",
+      "callers": 2,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "apk2hap",
+        "APK2HAP_BIN",
+        "PATH"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateApk2hapResolve"
+    },
+    {
+      "id": "gateJsonEnvelope",
+      "capability": "机读输出 {pass, verdict} 与 exit code",
+      "canonical": "scripts/_report.mjs",
+      "mergeTarget": "scripts/_report.mjs",
+      "status": "migrating",
+      "callers": 6,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "verdict",
+        "JSON 信封",
+        "--json"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateJsonEnvelope"
+    },
+    {
+      "id": "gateHelpText",
+      "capability": "帮助文本渲染实现（不是 flag 名）：只许一份，由 scripts/_cli.mjs#helpText 从调用方头部注释渲染",
+      "canonical": "scripts/_cli.mjs#helpText",
+      "mergeTarget": "scripts/_cli.mjs#helpText（唯一渲染实现）",
+      "status": "migrating",
+      "callers": 13,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "--help",
+        "helpText",
+        "用法"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText",
+      "note": "定义（2026-12-03 Lead 裁定）：本族只测「帮助文本渲染实现」——渲染函数（helpText/usageText/printHelp）或列出 >=2 条命令的多行帮助块。单个 --flag 字面量是参数名，不是第二套实现，不计入（旧定义按 /--help/ 计文件，把 17 个脚本的 flag 名全数进来了）。反向验证：把一段 help 块复制进任一脚本，本族 count 必增 1（已实测 6→7）。"
+    },
+    {
+      "id": "gateBaselineRatchet",
+      "capability": "基线棘轮（--write-baseline / --allow-increase / 只许降）",
+      "canonical": "scripts/_baseline.mjs",
+      "mergeTarget": "scripts/_baseline.mjs",
+      "status": "migrating",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "baseline",
+        "棘轮",
+        "allow-increase"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateBaselineRatchet"
+    },
+    {
+      "id": "gateAnsiStrip",
+      "capability": "去掉终端 ANSI 着色再解析",
+      "canonical": "scripts/_text.mjs#stripAnsi",
+      "mergeTarget": "scripts/_text.mjs",
+      "status": "migrating",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "aliases": [
+        "ansi",
+        "剥色",
+        "终端着色"
+      ],
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateAnsiStrip"
+    },
+    {
+      "id": "gateRegistryInline",
+      "capability": "gate json 只准调脚本，不许内联判据",
+      "canonical": "agents/gates/release.json",
+      "mergeTarget": "gate json 只准调脚本",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": "已为 0，新增即红",
+      "aliases": [
+        "gate json",
+        "内联判据",
+        "agents/gates"
+      ]
+    }
+  ],
+  "exempt": [
+    {
+      "id": "casePrepareEntry",
+      "what": "cases/*/prepare.mjs 各自一份样板（56 份）",
+      "criteria": "闭包相对路径、harness 拷贝、stub 注入点都是本 case 特化；且 closure 缺失必须 exit 2 且在 cpSync 之前，抽模板会掩盖缺失"
+    },
+    {
+      "id": "caseHarnessRewrite",
+      "what": "每 case harness 的改写表（STAGE/deEnum、.ets→.ts REWRITE）",
+      "criteria": "改写表由该 case 的上游 API 面决定，不能共用"
+    },
+    {
+      "id": "caseGoldenSource",
+      "what": "golden 期望值来源",
+      "criteria": "期望值必须独立生成（上游逐行阅读/独立表），不得抄实现输出，合并即污染证据"
+    },
+    {
+      "id": "uiAssertPixelBaseline",
+      "what": "scripts/ui-assert.mjs 的 --baseline（像素尺寸/像素差基线）",
+      "criteria": "与基线棘轮仅形似：它存像素期望，不是「只许降」的债务基线"
+    },
+    {
+      "id": "hereDerive",
+      "what": "const HERE = path.dirname(fileURLToPath(import.meta.url))",
+      "criteria": "ESM 无 __dirname，每个入口必须自推 HERE；抽库反而多一层 import"
+    },
+    {
+      "id": "factsSnapshot",
+      "what": "docs/facts/*.md 的实测读数快照",
+      "criteria": "证据页必须自包含（带 sha 与日期），否则无法复核；只在脚本里以目录前缀白名单豁免，不许「找不到就跳过」"
+    },
+    {
+      "id": "fidelityPct",
+      "what": "fidelityPct / missingScenarios",
+      "criteria": "只有 js-ts / js-ts-yoga 两个 apk2hap 型 runner 有这口径，不是 66 条 case 的通用字段，别当通用族"
+    }
+  ]
+}

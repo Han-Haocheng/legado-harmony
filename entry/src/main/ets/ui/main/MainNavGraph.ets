@@ -1,5 +1,15 @@
 import {
   BookInfoParam,
+  BookInfoEditParam,
+  SearchContentParam,
+  TxtTocRulePreviewParam,
+  CacheMaintenanceParam,
+  CrashReportParam,
+  BookSourceDebugParam,
+  RssSourceDebugParam,
+  ROUTE_RSS_SOURCE_DEBUG,
+  ROUTE_RULE_SUB,
+  TxtTocRuleParam,
   BookKnowledgeParam,
   BookManageParam,
   CastPageParam,
@@ -9,10 +19,13 @@ import {
   TocParam,
   BookSourceEditParam,
   ROUTE_ABOUT,
+  ROUTE_CRASH_REPORT,
   ROUTE_AI_CHAT,
   ROUTE_ALL_BOOKMARK,
   ROUTE_BOOK_CACHE_MANAGE,
+  ROUTE_CACHE_MAINTENANCE,
   ROUTE_BOOK_INFO,
+  ROUTE_BOOK_INFO_EDIT,
   ROUTE_BOOK_SOURCE_DEBUG,
   ROUTE_BOOK_SOURCE_EDIT,
   ROUTE_BOOK_SOURCE_MANAGE,
@@ -26,11 +39,20 @@ import {
   ROUTE_BOOK_KNOWLEDGE,
   ROUTE_BOOK_MANAGE,
   ROUTE_CAST_EFFECTS,
+  ROUTE_CAST_CAPSULE_STYLE,
+  ROUTE_TTS_CACHE,
+  ROUTE_READ_VIDEO,
+  VideoPlayerParam,
+  WebViewParam,
+  ReplaceEditParam,
   ROUTE_CAST_REGEX,
+  ROUTE_CAST_RECOGNITION,
   ROUTE_CAST_ROLES,
   ROUTE_CAST_VOICES,
   ROUTE_CLOUD_TTS,
   ROUTE_READ_ALOUD,
+  ROUTE_AUDIO_PLAY,
+  AudioPlayParam,
   ROUTE_READ_BOOK,
   ROUTE_READ_MANGA,
   MangaReaderParam,
@@ -52,6 +74,7 @@ import {
   ROUTE_SHELF_SEARCH,
   ROUTE_SOURCE_LOGIN,
   ROUTE_TXT_TOC_RULE,
+  ROUTE_TXT_TOC_RULE_PREVIEW,
   ROUTE_WEB_VIEW,
   ReadBookParam
 } from './MainNavKey';
@@ -61,16 +84,35 @@ import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
 import { CmpPilotScreen } from '../debug/CmpPilotScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
+import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
 import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen';
 import { MangaReaderRouteScreen } from '../book/manga/MangaReaderRouteScreen';
 import { BookshelfManageRouteScreen } from '../book/manage/BookshelfManageRouteScreen';
 import { BookKnowledgeRouteScreen } from '../book/knowledge/BookKnowledgeRouteScreen';
 import { BookCacheManageScreen } from '../book/cache/manage/BookCacheManageScreen';
+import { CacheMaintenanceScreen } from '../book/cache/manage/CacheMaintenanceScreen';
+import { BookInfoEditScreen } from '../book/info/edit/BookInfoEditScreen';
+import { SearchContentScreen } from '../book/searchContent/SearchContentScreen';
+import { TxtTocRulePreviewScreen } from '../book/toc/rule/preview/TxtTocRulePreviewScreen';
+import { CrashReportScreen } from '../about/CrashReportScreen';
+import { ImportBookScreen } from '../book/import/ImportBookScreen';
+import { RemoteBookScreen } from '../book/import/RemoteBookScreen';
+import { BookSourceDebugScreen } from '../book/source/debug/BookSourceDebugScreen';
+import { RssSourceDebugScreen } from '../rss/source/debug/RssSourceDebugScreen';
+import { RuleSubScreen } from '../rss/subscription/RuleSubScreen';
 import { CastRoleListScreen } from '../book/readaloud/cast/CastRoleListScreen';
 import { CastVoicePoolScreen } from '../book/readaloud/cast/CastVoicePoolScreen';
+import { TtsCacheScreen } from '../book/readaloud/cache/TtsCacheScreen';
+import { WebViewRouteScreen } from '../browser/WebViewRouteScreen';
+import { ReplaceEditScreen } from '../replace/edit/ReplaceEditScreen';
+import { DictRuleScreen } from '../dict/rule/DictRuleScreen';
+import { HighlightTagRuleScreen } from '../highlightTagRule/HighlightTagRuleScreen';
+import { VideoPlayerScreen } from '../book/video/VideoPlayerScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
+import { MultiRoleRecognitionScreen } from '../book/readaloud/cast/MultiRoleRecognitionScreen';
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
+import { CastCapsuleStyleScreen } from '../book/readaloud/cast/CastCapsuleStyleScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
@@ -150,6 +192,22 @@ export struct MainNavGraphContent {
     return MainNavigator.routeParam(this.routeName) as BookSourceEditParam;
   }
 
+  private bookInfoEditParam(): BookInfoEditParam {
+    return MainNavigator.routeParam(this.routeName) as BookInfoEditParam;
+  }
+
+  private searchContentParam(): SearchContentParam {
+    return MainNavigator.routeParam(this.routeName) as SearchContentParam;
+  }
+
+  private txtTocRulePreviewParam(): TxtTocRulePreviewParam {
+    return MainNavigator.routeParam(this.routeName) as TxtTocRulePreviewParam;
+  }
+
+  private crashReportParam(): CrashReportParam {
+    return MainNavigator.routeParam(this.routeName) as CrashReportParam;
+  }
+
   private back(): void {
     MainNavigator.navigateBack();
   }
@@ -194,6 +252,11 @@ export struct MainNavGraphContent {
         BookSourceManageRouteScreen({
           onBack: () => {
             this.back();
+          },
+          onOpenDebug: (sourceUrl: string) => {
+            const param: BookSourceDebugParam = new BookSourceDebugParam();
+            param.sourceUrl = sourceUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_DEBUG, param);
           }
         })
       } else if (this.routeName === ROUTE_BOOK_SOURCE_EDIT) {
@@ -213,6 +276,21 @@ export struct MainNavGraphContent {
               .showToast({ message: '《' + bookName + '》已加入书架', duration: 2000 });
             MainNavigator.requestShelfRefresh();
             this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_SEARCH_CONTENT) {
+        // 上游 MainNavGraph.kt:1285 entry<MainRouteSearchContent>（阅读页叠层；本端由宿主推）
+        SearchContentScreen({
+          bookUrl: this.searchContentParam().bookUrl,
+          searchWord: this.searchContentParam().searchWord,
+          onBack: () => {
+            this.back();
+          },
+          onOpenChapter: (bookUrl: string, chapterIndex: number) => {
+            const param: ReadBookParam = new ReadBookParam();
+            param.bookUrl = bookUrl;
+            param.chapterIndex = chapterIndex;
+            MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
           }
         })
       } else if (this.routeName === ROUTE_SHELF_SEARCH) {
@@ -271,6 +349,11 @@ export struct MainNavGraphContent {
           },
           onShelfChanged: () => {
             MainNavigator.requestShelfRefresh();
+          },
+          onOpenBookInfoEdit: (bookUrl: string) => {
+            const param: BookInfoEditParam = new BookInfoEditParam();
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_INFO_EDIT, param);
           }
         })
       } else if (this.routeName === ROUTE_TOC) {
@@ -284,6 +367,19 @@ export struct MainNavGraphContent {
             param.bookUrl = this.tocParam().bookUrl;
             param.chapterIndex = chapterIndex;
             MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+          },
+          onOpenTocRulePreview: () => {
+            const param: TxtTocRulePreviewParam = new TxtTocRulePreviewParam();
+            param.bookUrl = this.tocParam().bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE_PREVIEW, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_AUDIO_PLAY) {
+        // 上游 MainNavGraph.kt:2031-2131 AudioPlayerMorphOverlay → 本端 NavDestination
+        AudioPlayScreen({
+          bookUrl: (MainNavigator.routeParam(this.routeName) as AudioPlayParam).bookUrl,
+          onBack: () => {
+            this.back();
           }
         })
       } else if (this.routeName === ROUTE_READ_ALOUD) {
@@ -379,10 +475,46 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_READ_VIDEO) {
+        // 上游 MainNavGraph.kt:1247 VideoPlayerScreen（入口：书籍打开分派处，见 MainScreen.openShelfBook）
+        VideoPlayerScreen({
+          bookUrl: (MainNavigator.routeParam(this.routeName) as VideoPlayerParam).bookUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_TTS_CACHE) {
+        TtsCacheScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_WEB_VIEW) {
+        WebViewRouteScreen({
+          url: (MainNavigator.routeParam(this.routeName) as WebViewParam).url,
+          onBack: (currentUrl: string) => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_CAST_RECOGNITION) {
+        // 上游 ui/book/readaloud/cast/MultiRoleRecognitionScreen.kt（157 行）
+        MultiRoleRecognitionScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_CAST_EFFECTS) {
         CastEffectBgmScreen({
           bookUrl: this.castPageParam().bookUrl,
           chapterIndex: this.castPageParam().chapterIndex,
+          focus: this.castPageParam().focus,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_CAST_CAPSULE_STYLE) {
+        // 上游 ui/book/readaloud/cast/CastCapsuleStyleScreen.kt（775 行，pin 2e2c63c）
+        CastCapsuleStyleScreen({
           onBack: () => {
             this.back();
           }
@@ -436,6 +568,100 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_BOOK_INFO_EDIT) {
+        // 上游 MainNavGraph.kt:344 entry<MainRouteBookInfoEdit> → ui/book/info/edit/BookInfoEditScreen.kt
+        BookInfoEditScreen({
+          bookUrl: this.bookInfoEditParam().bookUrl,
+          onBack: () => {
+            this.back();
+          },
+          onSaved: () => {
+            this.back();
+          },
+          onOpenKnowledge: (bookUrl: string) => {
+            const param: BookKnowledgeParam = new BookKnowledgeParam();
+            param.bookUrl = bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_KNOWLEDGE, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_CACHE_MAINTENANCE) {
+        // 上游 MainNavGraph.kt:881 entry<MainRouteCacheMaintenance> → ui/book/cache/manage/CacheMaintenanceScreen.kt
+        CacheMaintenanceScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_TXT_TOC_RULE_PREVIEW) {
+        // 上游 MainNavGraph.kt:1883 entry<MainRouteTxtTocRulePreview> → ui/book/toc/rule/preview/TxtTocRulePreviewScreen.kt
+        TxtTocRulePreviewScreen({
+          bookUrl: this.txtTocRulePreviewParam().bookUrl,
+          currentTocRegex: this.txtTocRulePreviewParam().currentTocRegex,
+          onBack: () => {
+            this.back();
+          },
+          onApplied: () => {
+            this.back();
+          },
+          onOpenManage: () => {
+            const param: TxtTocRuleParam = new TxtTocRuleParam();
+            param.pickForBookUrl = this.txtTocRulePreviewParam().bookUrl;
+            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, param);
+          }
+        })
+      } else if (this.routeName === ROUTE_CRASH_REPORT) {
+        // 上游 ui/about/CrashReportActivity（CrashHandler 拉起）；本端只能显式传 errorText 进入
+        CrashReportScreen({
+          errorText: this.crashReportParam().errorText,
+          onClose: () => {
+            this.back();
+          },
+          onRestart: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_IMPORT_LOCAL) {
+        // 上游 ui/book/import/local/ImportBookScreen.kt
+        ImportBookScreen({
+          onBack: () => {
+            this.back();
+          },
+          onImported: (count: number) => {
+            if (count > 0) {
+              MainNavigator.requestShelfRefresh();
+            }
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_IMPORT_REMOTE) {
+        // 上游 ui/book/import/remote/RemoteBookScreen.kt
+        RemoteBookScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_BOOK_SOURCE_DEBUG) {
+        // 上游 ui/book/source/debug/BookSourceDebugScreen.kt
+        BookSourceDebugScreen({
+          sourceUrl: (MainNavigator.routeParam(this.routeName) as BookSourceDebugParam).sourceUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_RSS_SOURCE_DEBUG) {
+        // 上游 ui/rss/source/debug/RssSourceDebugScreen.kt
+        RssSourceDebugScreen({
+          sourceUrl: (MainNavigator.routeParam(this.routeName) as RssSourceDebugParam).sourceUrl,
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_RULE_SUB) {
+        // 上游 ui/rss/subscription/RuleSubScreen.kt
+        RuleSubScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_ABOUT) {
         // 上游 MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt
         AboutRouteScreen()
@@ -447,38 +673,29 @@ export struct MainNavGraphContent {
         FileManageRouteScreen()
       } else if (this.routeName === ROUTE_DICT_RULE) {
         // 上游 MainNavGraph.kt:1866 entry<MainRouteDictRule> → ui/dict/rule/DictRuleScreen.kt
-        FeatureUnavailableScreen({
-          upstreamOwner: 'ui/dict/rule/DictRuleScreen.kt + DictRuleViewModel.kt',
-          missing: '端上没有字典规则的读取口：建表语句与实体都在（AppDatabaseSchema.ets:321 dictRules 表、data/entities/DictRule.ets），'
-            + '但 data/dao/ 下没有 DictRuleDao，di/AppModule.ets 也没有注册对应仓储，页面拿不到任何一条规则。',
-          upstreamFeatures: '· 列出全部词典规则（名称 / urlRule / showRule / 启用 / 排序号）\n'
-            + '· 开关某条规则的启用状态\n'
-            + '· 新增 / 编辑 / 删除规则（编辑 Sheet）\n'
-            + '· 导入导出：随备份整体迁移',
-          existingParts: '· 表 dictRules 已按上游 schema 建好\n'
-            + '· 实体 data/entities/DictRule.ets 已按上游字段复刻\n'
-            + '· 备份/恢复链路（help/storage/Backup.ets）已覆盖表结构',
-          nextSteps: '· 补 data/dao/DictRuleDao.ets 与实现（查全部 / 增删改 / 开关）\n'
-            + '· 在 di/AppModule.ets 注册仓储\n'
-            + '· 之后本页接 list + 开关 + 编辑 Sheet（上游 DictRuleScreen 的功能点清单）\n'
-            + '本次任务只改导航图与新建页面，不碰数据层，所以这里停在明示不可用。'
+        // 数据层已就绪（data/dao/DictRuleDao.ets、data/repository/DictRuleRepository.ets:17、
+        // AppModule.dictRuleRepository:1201），原「无读取口」的不可用说明已失效，改接真实屏。
+        DictRuleScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
+      } else if (this.routeName === ROUTE_REPLACE_EDIT) {
+        // 上游 ui/replace/edit/ReplaceEditScreen.kt（入参 ReplaceEditRoute.kt: ruleId）
+        ReplaceEditScreen({
+          ruleId: (MainNavigator.routeParam(this.routeName) as ReplaceEditParam).ruleId,
+          onBack: () => {
+            this.back();
+          }
         })
       } else if (this.routeName === ROUTE_HIGHLIGHT_TAG_RULE) {
         // 上游 MainNavGraph.kt:1857 entry<MainRouteHighlightTagRule> → ui/highlightTagRule/HighlightTagRuleScreen.kt
-        FeatureUnavailableScreen({
-          upstreamOwner: 'ui/highlightTagRule/HighlightTagRuleScreen.kt + HighlightTagRuleViewModel.kt',
-          missing: '端上没有高亮标签规则的读取口：表 highlight_tag_rules 与实体 data/entities/HighlightTagRule.ets 都在，'
-            + '但 data/dao/ 下没有 HighlightTagRuleDao，di/AppModule.ets 未注册仓储，页面读不到规则也无法保存。',
-          upstreamFeatures: '· 列出全部标签规则（标题 / 正则 / 是否启用 / 顺序）\n'
-            + '· 开关单条规则、拖动排序\n'
-            + '· 新增 / 编辑 / 删除（编辑 Sheet + 排序 Sheet）\n'
-            + '· 规则命中的文本在阅读页按标签着色',
-          existingParts: '· 表 highlight_tag_rules 已建（列 id/title/pattern/enabled/order 与上游一致）\n'
-            + '· 实体 data/entities/HighlightTagRule.ets 已复刻字段\n'
-            + '· 阅读页目前没有使用标签规则的渲染路径',
-          nextSteps: '· 补 data/dao/HighlightTagRuleDao.ets 与实现\n'
-            + '· 在 di/AppModule.ets 注册仓储\n'
-            + '· 阅读渲染侧接规则（feature/reader 不在本次写域内，需另开切片）'
+        // 数据层已就绪（data/dao/HighlightTagRuleDao.ets、data/repository/HighlightTagRuleRepository.ets:17、
+        // AppModule.highlightTagRuleRepository:1194），原「无读取口」说明已失效，改接真实屏。
+        HighlightTagRuleScreen({
+          onBack: () => {
+            this.back();
+          }
         })
       } else if (this.routeName === ROUTE_BOOK_CACHE_MANAGE) {
         // 上游 MainNavGraph.kt:875 entry<MainRouteBookCacheManage> → ui/book/cache/manage/BookCacheManageScreen.kt
@@ -487,6 +704,9 @@ export struct MainNavGraphContent {
         BookCacheManageScreen({
           onBack: () => {
             this.back();
+          },
+          onOpenMaintenance: () => {
+            MainNavigator.navigateToRoute(ROUTE_CACHE_MAINTENANCE, new CacheMaintenanceParam());
           }
         })
       } else if (this.routeName === ROUTE_EXPLORE_SHOW) {
@@ -557,7 +777,7 @@ export struct MainNavGraphContent {
       return 'ui/about/AboutActivity';
     }
     if (route === ROUTE_REPLACE_EDIT) {
-      return 'ui/replace/ReplaceEditActivity';
+      return 'ui/replace/edit/ReplaceEditScreen.kt';
     }
     if (route === ROUTE_DICT_RULE) {
       return 'ui/dict/DictRuleActivity';
@@ -612,8 +832,14 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_TXT_TOC_RULE) {
     return 'TXT 目录规则';
   }
+  if (route === ROUTE_TXT_TOC_RULE_PREVIEW) {
+    return '选择目录规则';
+  }
   if (route === ROUTE_BOOK_INFO) {
     return '书籍详情';
+  }
+  if (route === ROUTE_BOOK_INFO_EDIT) {
+    return '编辑书籍信息';
   }
   if (route === ROUTE_TOC) {
     return '目录';
@@ -623,6 +849,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_READ_MANGA) {
     return '漫画阅读';
+  }
+  if (route === ROUTE_AUDIO_PLAY) {
+    return '听书';
   }
   if (route === ROUTE_READ_ALOUD) {
     return '朗读';
@@ -645,8 +874,23 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_CAST_REGEX) {
     return '正则角色规则';
   }
+  if (route === ROUTE_READ_VIDEO) {
+    return '视频播放';
+  }
+  if (route === ROUTE_TTS_CACHE) {
+    return 'TTS 缓存';
+  }
+  if (route === ROUTE_WEB_VIEW) {
+    return '内置浏览器';
+  }
+  if (route === ROUTE_CAST_RECOGNITION) {
+    return '多角色识别';
+  }
   if (route === ROUTE_CAST_EFFECTS) {
     return '变声与背景音乐';
+  }
+  if (route === ROUTE_CAST_CAPSULE_STYLE) {
+    return '朗读胶囊设置';
   }
   if (route === ROUTE_CLOUD_TTS) {
     return '云端 TTS 引擎';
@@ -666,6 +910,9 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_ABOUT) {
     return '关于';
   }
+  if (route === ROUTE_CRASH_REPORT) {
+    return '崩溃日志';
+  }
   if (route === ROUTE_ALL_BOOKMARK) {
     return '书签与笔记';
   }
@@ -681,8 +928,17 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_BOOK_CACHE_MANAGE) {
     return '缓存管理';
   }
+  if (route === ROUTE_CACHE_MAINTENANCE) {
+    return '缓存维护';
+  }
   if (route === ROUTE_IMPORT_LOCAL) {
-    return '导入本地书';
+    return '导入书籍';
+  }
+  if (route === ROUTE_RSS_SOURCE_DEBUG) {
+    return 'RSS 源调试';
+  }
+  if (route === ROUTE_RULE_SUB) {
+    return '规则订阅';
   }
   if (route === ROUTE_IMPORT_REMOTE) {
     return '导入远程书';

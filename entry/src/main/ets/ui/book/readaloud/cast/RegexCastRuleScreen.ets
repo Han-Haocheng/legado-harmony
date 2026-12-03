@@ -19,6 +19,7 @@ import { RegexCastRule } from '../../../../data/entities/RegexCastRule';
 import { RegexCastGroup } from '../../../../data/entities/RegexCastGroup';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 @Component
 export struct RegexCastRuleScreen {
@@ -37,9 +38,6 @@ export struct RegexCastRuleScreen {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async reload(): Promise<void> {
     const dao: RegexCastRuleDao | null = this.regexDao();
@@ -55,7 +53,7 @@ export struct RegexCastRuleScreen {
       this.groups = await dao.getGroups();
     } catch (e) {
       Logger.error('RegexCastRule reload: ' + (e as Error).message);
-      this.toast('规则加载失败');
+      AppToast.show('规则加载失败');
     }
     this.loading = false;
   }
@@ -88,7 +86,7 @@ export struct RegexCastRuleScreen {
       await this.reload();
     } catch (e) {
       Logger.error('RegexCastRule setEnabled: ' + (e as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     }
   }
 
@@ -100,10 +98,10 @@ export struct RegexCastRuleScreen {
     try {
       await dao.delete(rule);
       await this.reload();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (e) {
       Logger.error('RegexCastRule remove: ' + (e as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     }
   }
 

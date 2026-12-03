@@ -28,8 +28,9 @@ import { ExploreRepositoryImpl } from '../../../data/repository/ExploreRepositor
 import { ExploreBooksUseCase, ExploreResult } from '../../../domain/usecase/ExploreBooksUseCase';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppBar } from '../../common';
 
 /** 无封面时的色块候选（与书架 / 搜书页同一套取色习惯） */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -207,11 +208,11 @@ export struct ExploreShowScreen {
           .width(44)
           .height(60)
           .fontSize(HosType.subtitle1)
-          .fontColor('#FFFFFF')
+          .fontColor(HosColors.onEmphasize)
           .textAlign(TextAlign.Center)
           .backgroundColor(this.coverColor((item as SearchBook).name))
           .borderRadius(HosRadius.button)
-        Column({ space: 2 }) {
+        Column({ space: HosSpacing.xs }) {
           Text((item as SearchBook).name)
             .fontSize(HosType.body2)
             .fontColor(this.colors().text)
@@ -286,38 +287,38 @@ export struct ExploreShowScreen {
     }
   }
 
+  @Builder
+  loadMoreFooter() {
+    Column() {
+      Button(this.loadingMore ? '正在加载…' : '加载更多')
+        .fontSize(HosType.body2)
+        .constraintSize({ minHeight: 32 })
+        .backgroundColor(this.colors().surface)
+        .fontColor(this.colors().text)
+        .enabled(!this.loadingMore)
+        .accessibilityText('加载下一页')
+        .onClick(() => {
+          this.loadMore();
+        })
+    }
+    .width('100%')
+    .padding({ top: 10, bottom: 16 })
+    .justifyContent(FlexAlign.Center)
+  }
+
   build() {
     Column() {
-      Row() {
-        Text('‹')
-          .fontSize(28)
-          .fontColor(this.colors().text)
-          .width(44)
-          .height(44)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => {
-            this.onBack();
-          })
-        Text(this.sourceName.length > 0 ? this.sourceName : '发现')
-          .fontSize(HosType.title2)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.colors().text)
-          .layoutWeight(1)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text('刷新')
-          .fontSize(HosType.body2)
-          .fontColor(this.colors().subText)
-          .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-          .accessibilityText('刷新书单')
-          .onClick(() => {
-            this.refreshList();
-          })
-      }
-      .width('100%')
-      .padding({ left: 4, right: 12, top: 8, bottom: 4 })
-      .alignItems(VerticalAlign.Center)
+      AppBar({
+        title: this.sourceName.length > 0 ? this.sourceName : '发现',
+        hasTrailing: true,
+        backLabel: '返回',
+        onBack: () => {
+          this.onBack();
+        },
+        trailing: () => {
+          this.trailingActions();
+        }
+      })
 
       if (this.kinds.length > 0) {
         Scroll() {
@@ -369,21 +370,7 @@ export struct ExploreShowScreen {
             }, (item: Object) => 'b_' + (item as SearchBook).bookUrl)
             if (this.hasMore) {
               ListItem() {
-                Column() {
-                  Button(this.loadingMore ? '正在加载…' : '加载更多')
-                    .fontSize(HosType.body2)
-                    .constraintSize({ minHeight: 32 })
-                    .backgroundColor(this.colors().surface)
-                    .fontColor(this.colors().text)
-                    .enabled(!this.loadingMore)
-                    .accessibilityText('加载下一页')
-                    .onClick(() => {
-                      this.loadMore();
-                    })
-                }
-                .width('100%')
-                .padding({ top: 10, bottom: 16 })
-                .justifyContent(FlexAlign.Center)
+                this.loadMoreFooter()
               }
             }
           }
@@ -403,5 +390,17 @@ export struct ExploreShowScreen {
     .width('100%')
     .height('100%')
     .backgroundColor(this.colors().background)
+  }
+
+  @Builder
+  trailingActions() {
+    Text('刷新')
+      .fontSize(HosType.body2)
+      .fontColor(this.colors().subText)
+      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+      .accessibilityText('刷新书单')
+      .onClick(() => {
+        this.refreshList();
+      })
   }
 }

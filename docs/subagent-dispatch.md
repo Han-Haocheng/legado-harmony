@@ -143,3 +143,24 @@ git status --porcelain 原文
 ```
 
 每一条的共同点：**结论比证据走得远**。判据写死的意义就是把结论按回证据上。
+
+## 五、实现期硬规则（可机检版，2026-12-03 补）
+
+> 与 `docs/HANDOVER.md` §4「坑」同源；交接页讲故事，本页只留**判据与复算命令**。
+> 派工任务书必须把本次相关的那几条**原文抄进【禁止清单】**——不抄，子代理就会跳过。
+
+| # | 规则 | 判据 / 复算 |
+|---|---|---|
+| A | 新 `.ets` 零 import 不进编译面 | 每个新文件必须有一个接线点，否则按死码登记；`grep -rn "<文件名>" entry/src/main/ets --include=*.ets` 应至少 1 处（自身除外） |
+| B | 注释里的路由/文件名/屏名必须与代码一致 | 改代码同轮改注释；注释里的 `ROUTE_*` 必须能在 `ui/main/MainNavKey.ets` grep 到 |
+| C | 常量/路由必须真实存在 | 先 `grep -rn "ROUTE_<NAME>" entry/src/main/ets`；0 命中即不许用。「新建」= 同轮改**定义处 + 分派处** |
+| D | `TextInput({ text: this.X })` 是单向入参 | 程序回写该状态必须 `$$this.X`；`@Prop` 上 `$$` 非法 → 父层重建组件 |
+| E | `ForEach` key 必须含「会被修改的字段」 | 否则闭包持旧 item → 保存时把未改字段回滚；改 item 字段的列表逐处核 key 表达式 |
+| F | 新 case 目录 = `case.json` + `golden.json` | runner 模式另需 `id == 目录名` 且 `run.mjs`；本机 `node scripts/check-case-conventions.mjs --case <id>`，CI 在 cheap-checks 第 **8** 步 |
+| G | 台账条目必须带提交号且可复算 | `docs/known-deviations.md` 每条都要能 `git show <sha>:<path>` 回放；改判要写「作废理由 + 失效范围」，不许只改结论 |
+| H | 设备点检走组件 id，不走坐标 | `uitest dumpLayout` → 按 `id`/`text` 找 `bounds`；**禁止截图坐标**（已失败两次）。键盘遮挡底栏先 `keyEvent Back` 收键盘 |
+| I | 提交前 `git diff --check origin/main...HEAD` | 提交信息含 `$` 会被 shell 展开（`$$`→PID），必须用单引号 |
+| J | 构建可能读到未落盘的旧快照 | 判红前先核 mtime（`ls -l --time-style=+%T <file>`）或重跑一次；两次都红才是红 |
+
+**回报补充**：B/C/D/E 属「改了但看起来没改」一类，回报必须逐处给「文件:行 + 改前/改后断言意图一句」，
+不接受「已全量修复」「已扫过 26 处」这种汇总式自证。

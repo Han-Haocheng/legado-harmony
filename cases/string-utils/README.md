@@ -24,13 +24,12 @@
 ## 判栈与环境
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd <repo>/harmony
 
 "$APK2HAP_BIN" port --src <repo> --stages analyze --report ${refs}/b2/string-utils/out/port-report.json --json
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 - 实测 `stackGate`：`pass=true`、`exitCode=0`、`route=source-translate`、`confidence=high`、`inputSource=--src`；
   `blockers=[modules:rhino, baselineprofile]` —— 两条都与本切片无关（`StringUtils` 不依赖 Rhino JS 引擎，也不依赖基线 profile 模块），登记备查，不影响本切片。
@@ -42,7 +41,6 @@ cd <repo>/harmony
 工作目录：`cd <repo>/harmony`（`cases` 与 `cases` 是同一真身的符号链接）。`${refs}` 换成任意可写 refs 根（本机实际用 `.tmp-work/refs`，因为 `/mnt/d` 对子代理只读）。
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd <repo>/harmony
 
 # 1 自举：闭包缺失时就地跑 extract-closure（参数与 case.json 的 note 同源），随后按

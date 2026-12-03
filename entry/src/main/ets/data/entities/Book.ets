@@ -1,6 +1,7 @@
 import { BookOrigin } from '../../common/Constants';
 import { BookType } from '../../constant/BookType';
 import { CharsetCodec, forName } from '../../utils/Charsets';
+import { md5Encode16 } from '../../utils/MD5Utils';
 
 /**
  * 单本书的阅读配置，对应上游 `Book.ReadConfig`（嵌套 data class）。
@@ -306,6 +307,20 @@ export class Book {
    * 三处本地字段（id / addTime / readTime）与两个 1.0 兼容字段（originType / coverPath）
    * 不在上游构造里，仍由字段初始化兜底，落库后由数据层回填。
    */
+  /**
+   * 上游 Book.kt:197-204：@IgnoredOnParcel val config: ReadConfig get() { if (readConfig == null) readConfig = ReadConfig(); return readConfig!! }
+   * 懒建并回写 readConfig（readConfig 是 Book.kt:132 的可空 backing 字段）。
+   */
+  get config(): ReadConfig {
+    const current: ReadConfig | null = this.readConfig;
+    if (current !== null) {
+      return current;
+    }
+    const created: ReadConfig = new ReadConfig();
+    this.readConfig = created;
+    return created;
+  }
+
   constructor(
     bookUrl: string = '',
     tocUrl: string = '',
@@ -387,6 +402,12 @@ export class Book {
    * 鸿蒙端由 TxtFileAdapter 在解析前用同一判据显式写入（模块加载时读不到全局设置）。
    */
   private splitLongChapterFlag: boolean = false;
+
+  /**
+   * 上游 Book.kt 的 transient 目录名缓存（getFolderName 首次计算后回写；@IgnoredOnParcel，不入库）。
+   * 本端手写 JSON 序列化，不会写进 read_config/book 行。
+   */
+  folderName: string | null = null;
   /** 本地文件是否在上次解析后被修改过（上游 isLocalModified() 的 File.mtime 判据的内存替身） */
   localModified: boolean = false;
 
@@ -472,12 +493,14 @@ export class Book {
     return forName(this.charset !== null ? this.charset : 'UTF-8');
   }
 
-  /** 上游 `Book.getSplitLongChapter()`：鸿蒙端由 TxtFileAdapter 按同一判据预置 */
+  /** 上游 Book.kt:303-309 getSplitLongChapter()/setSplitLongChapter()：经 config.splitLongChapter */
   getSplitLongChapter(): boolean {
-    return this.splitLongChapterFlag;
+    return this.config.splitLongChapter;
   }
 
   setSplitLongChapter(limitLongContent: boolean): void {
+    this.config.splitLongChapter = limitLongContent;
+    // 兼容字段：TxtFileAdapter 预置与旧数据仍从这里读（Book.ets 构造/拷贝面未动）
     this.splitLongChapterFlag = limitLongContent;
   }
 
@@ -548,7 +571,7 @@ export class Book {
 
   /** 上游 Book.getUseReplaceRule：readConfig.useReplaceRule 优先，图片类 / 本地 epub 默认关闭净化 */
   getUseReplaceRule(defaultReplaceEnabled: boolean): boolean {
-    const useReplaceRule: boolean | null = this.readConfig === null ? null : this.readConfig.useReplaceRule;
+    const useReplaceRule: boolean | null = this.config.useReplaceRule;
     if (useReplaceRule !== null) {
       return useReplaceRule;
     }
@@ -561,7 +584,286 @@ export class Book {
 
   /** 上游 Book.getReSegment：readConfig 为空等同于关闭 */
   getReSegment(): boolean {
-    return this.readConfig !== null && this.readConfig.reSegment === true;
+    return this.config.reSegment === true;
+  }
+
+  // ---------------- 上游 Book.kt 成员访问器（成组补齐，方法名/签名逐字对齐） ----------------
+  //
+  // 上游 38 个 `fun (get|set)[A-Z]` 全部是 Book 成员方法，经 `val config`（Book.kt:197-204）读写
+  // ReadConfig 的字段。本端原先只有 4 个（splitLongChapter / useReplaceRule / reSegment），
+  // 其余 34 个在此补齐；config 懒建语义见上方 get config()。
+
+  /** 上游 Book.kt:179 getRealAuthor()：去掉「作者：」前缀 */
+  getRealAuthor(): string {
+    return this.author.replace(new RegExp('^\\s*作\\s*者[:：\\s]+|\\s+著'), '');
+  }
+
+  /** 上游 Book.kt:181 getUnreadChapterNum()：max(simulatedTotalChapterNum() - durChapterIndex - 1, 0) */
+  getUnreadChapterNum(): number {
+    return Math.max(this.simulatedTotalChapterNum() - this.durChapterIndex - 1, 0);
+  }
+
+  /** 上游 Book.kt:183 getDisplayCover()：自定义封面为空则用 coverUrl */
+  getDisplayCover(): string | null {
+    const custom: string | null = this.customCoverUrl;
+    if (custom !== null && custom.length > 0) {
+      return custom;
+    }
+    return this.coverUrl;
+  }
+
+  /** 上游 Book.kt:185 getDisplayIntro()：自定义简介为空则用 intro */
+  getDisplayIntro(): string | null {
+    const custom: string | null = this.customIntro;
+    if (custom !== null && custom.length > 0) {
+      return custom;
+    }
+    return this.intro;
+  }
+
+  /** 上游 Book.kt:207-214 音频片头（秒） */
+  setOpenCredits(openCredits: number): void {
+    this.config.openCredits = openCredits;
+  }
+
+  getOpenCredits(): number {
+    return this.config.openCredits;
+  }
+
+  /** 上游 Book.kt:216-223 音频片尾（秒） */
+  setCloseCredits(closeCredits: number): void {
+    this.config.closeCredits = closeCredits;
+  }
+
+  getCloseCredits(): number {
+    return this.config.closeCredits;
+  }
+
+  /** 上游 Book.kt:225-232 音频播放模式（books 表持久化的 ordinal） */
+  setPlayMode(playMode: number): void {
+    this.config.playMode = playMode;
+  }
+
+  getPlayMode(): number {
+    return this.config.playMode;
+  }
+
+  /** 上游 Book.kt:234-241 音频增益（mB） */
+  setAudioGain(audioGain: number): void {
+    this.config.audioGain = audioGain;
+  }
+
+  getAudioGain(): number {
+    return this.config.audioGain;
+  }
+
+  /** 上游 Book.kt:242-248 目录倒序 */
+  setReverseToc(reverseToc: boolean): void {
+    this.config.reverseToc = reverseToc;
+  }
+
+  getReverseToc(): boolean {
+    return this.config.reverseToc;
+  }
+
+  /** 上游 Book.kt:250-252 setUseReplaceRule：null 表示跟随全局，因此接受 boolean */
+  setUseReplaceRule(useReplaceRule: boolean): void {
+    this.config.useReplaceRule = useReplaceRule;
+  }
+
+  /** 上游 Book.kt:266-272 setReSegment */
+  setReSegment(reSegment: boolean): void {
+    this.config.reSegment = reSegment;
+  }
+
+  /** 上游 Book.kt:274-285 setPageAnim/getPageAnim */
+  setPageAnim(pageAnim: number | null): void {
+    this.config.pageAnim = pageAnim;
+  }
+
+  /**
+   * 上游 Book.kt:278-285：
+   *   pageAnim ?: (type and BookType.image > 0 ? PageAnim.scrollPageAnim : ReadBookConfig.pageAnim)；
+   *   若结果 < 0 再回落到 ReadBookConfig.pageAnim。
+   * 本端 PageAnim.scrollPageAnim 与 ReadBookConfig.pageAnim 均未在 Book 的同层可取
+   * （constant/PageAnim.ets 未移植；ReadBookConfig 会反向 import 数据层，不能引），
+   * 故内联上游常量：scrollPageAnim=3（PageAnim.kt:14）、全局默认 0（ReadBookConfig.ets:187 的初值）。
+   * 属本端受限：全局翻页动画被用户改过时这里仍按 0 回落，接线时改为注入全局默认值。
+   */
+  getPageAnim(): number {
+    const globalPageAnim: number = 0;
+    let pageAnim: number = this.config.pageAnim === null
+      ? (Book.isType(this, BookType.image) ? 3 : globalPageAnim)
+      : this.config.pageAnim;
+    if (pageAnim < 0) {
+      pageAnim = globalPageAnim;
+    }
+    return pageAnim;
+  }
+
+  /** 上游 Book.kt:287-293 图片样式 */
+  setImageStyle(imageStyle: string | null): void {
+    this.config.imageStyle = imageStyle;
+  }
+
+  getImageStyle(): string | null {
+    return this.config.imageStyle;
+  }
+
+  /** 上游 Book.kt:295-301 TTS 引擎 */
+  setTtsEngine(ttsEngine: string | null): void {
+    this.config.ttsEngine = ttsEngine;
+  }
+
+  getTtsEngine(): string | null {
+    return this.config.ttsEngine;
+  }
+
+  /** 上游 Book.kt:312-318 模拟阅读开关 */
+  setReadSimulating(readSimulating: boolean): void {
+    this.config.readSimulating = readSimulating;
+  }
+
+  getReadSimulating(): boolean {
+    return this.config.readSimulating;
+  }
+
+  /** 上游 Book.kt:321-323 setStartDate：LocalDate → 存 yyyy-MM-dd 字符串 */
+  setStartDate(startDate: string | null): void {
+    this.config.startDate = startDate;
+  }
+
+  /**
+   * 上游 Book.kt:325-336 getStartDate：非模拟或未设置时返回今天；解析失败也返回今天。
+   * 本端 startDate 已是 yyyy-MM-dd 字符串，解析等价于「能否切成三段数字」。
+   */
+  getStartDate(): string {
+    if (!this.config.readSimulating || this.config.startDate === null) {
+      return Book.todayString();
+    }
+    const parsed: string | null = Book.normalizeDate(this.config.startDate);
+    return parsed === null ? Book.todayString() : parsed;
+  }
+
+  /** 上游 Book.kt:338-345 setStartChapter/getStartChapter：非模拟时读当前进度 */
+  setStartChapter(startChapter: number): void {
+    this.config.startChapter = startChapter;
+  }
+
+  getStartChapter(): number {
+    if (this.config.readSimulating) {
+      const value: number | null = this.config.startChapter;
+      return value === null ? 0 : value;
+    }
+    return this.durChapterIndex;
+  }
+
+  /** 上游 Book.kt:347-353 翻译阅读 */
+  setTranslationMode(enabled: boolean): void {
+    this.config.translationMode = enabled;
+  }
+
+  getTranslationMode(): boolean {
+    return this.config.translationMode;
+  }
+
+  /** 上游 Book.kt:356-362 每日章节数 */
+  setDailyChapters(dailyChapters: number): void {
+    this.config.dailyChapters = dailyChapters;
+  }
+
+  getDailyChapters(): number {
+    return this.config.dailyChapters;
+  }
+
+  /** 上游 Book.kt:364-366 getDelTag(tag)：按位与非零即已删 */
+  getDelTag(tag: number): boolean {
+    return (this.config.delTag & tag) === tag;
+  }
+
+  /** 上游 Book.kt:376-383 getFolderName：缓存优先，未命中走 getFolderNameNoCache */
+  getFolderName(): string {
+    const cached: string | null = this.folderName;
+    if (cached !== null) {
+      return cached;
+    }
+    const computed: string = this.getFolderNameNoCache();
+    this.folderName = computed;
+    return computed;
+  }
+
+  /** 上游 help/book/BookExtensions.kt:609-613 getFolderNameNoCache：书名去非法字符取前 9 位 + md5Encode16(bookUrl) */
+  getFolderNameNoCache(): string {
+    const cleaned: string = this.name.replace(new RegExp('[\\\\/:*?"<>|.]', 'g'), '');
+    const prefix: string = cleaned.substring(0, Math.min(9, cleaned.length));
+    return prefix + md5Encode16(this.bookUrl);
+  }
+
+  // ---------------- 上游扩展函数（BookExtensions.kt）在 ArkTS 无扩展，按成员方法落 ----------------
+  //
+  // 与 getUseReplaceRule/getReSegment 同样的处理（本仓既有先例：help/book/BookExtensions 未移植，
+  // 上游扩展函数改回实体成员方法，保证数据面 1:1 的调用形态）。
+
+  /** 上游 help/book/BookExtensions.kt:734-736 readSimulating()：config.readSimulating */
+  readSimulating(): boolean {
+    return this.config.readSimulating;
+  }
+
+  /**
+   * 上游 help/book/BookExtensions.kt:710-731 simulatedTotalChapterNum()：
+   * 非模拟 → totalChapterNum；模拟 → min(totalChapterNum, max(0, startChapter + days * dailyChapters))，
+   * days = 起始日期到今天的天数 + 1（无起始日期/解析失败按 1）。
+   */
+  simulatedTotalChapterNum(): number {
+    if (!this.config.readSimulating) {
+      return this.totalChapterNum;
+    }
+    const todayDay: number = Book.dayNumber(Book.todayString());
+    let daysPassed: number = 1;
+    const startDate: string | null = this.config.startDate;
+    if (startDate !== null) {
+      const startDay: number = Book.dayNumber(startDate);
+      daysPassed = startDay < 0 ? 1 : (todayDay - startDay) + 1;
+    }
+    const startChapter: number = this.config.startChapter === null ? 0 : this.config.startChapter;
+    const chaptersToUnlock: number = Math.max(0, startChapter + daysPassed * this.config.dailyChapters);
+    return Math.min(this.totalChapterNum, chaptersToUnlock);
+  }
+
+  /** 本地日期 yyyy-MM-dd（对齐上Clock.System.todayIn 的本地时区语义） */
+  private static todayString(): string {
+    const now: Date = new Date();
+    return Book.pad2(now.getFullYear()) + '-' + Book.pad2(now.getMonth() + 1) + '-'
+      + Book.pad2(now.getDate());
+  }
+
+  private static pad2(value: number): string {
+    return value < 10 ? '0' + value : '' + value;
+  }
+
+  /** yyyy-MM-dd → 自 1970-01-01 的 UTC 日序号；非法返回 -1（对齐上游解析失败分支） */
+  private static dayNumber(text: string): number {
+    const parts: string[] = text.split('-');
+    if (parts.length < 3) {
+      return -1;
+    }
+    const year: number = Number(parts[0]);
+    const month: number = Number(parts[1]);
+    const day: number = Number(parts[2]);
+    if (isNaN(year) || isNaN(month) || isNaN(day) || month < 1 || month > 12 || day < 1 || day > 31) {
+      return -1;
+    }
+    return Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+  }
+
+  /** 日期规范化：合法则原样返回（补齐前导零），非法返回 null */
+  private static normalizeDate(text: string): string | null {
+    const day: number = Book.dayNumber(text);
+    if (day < 0) {
+      return null;
+    }
+    const parts: string[] = text.split('-');
+    return Book.pad2(Number(parts[0])) + '-' + Book.pad2(Number(parts[1])) + '-' + Book.pad2(Number(parts[2]));
   }
 
   /** 类型位判定，对应上游 Book.isType：type 与目标位按位与非零即命中 */

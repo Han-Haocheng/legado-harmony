@@ -3,6 +3,11 @@ import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../utils/AppLog';
 import { Book } from '../data/entities/Book';
 import { BookHelp } from '../help/book/BookHelp';
+import { AudioPlay, audioPlay } from '../model/audio/AudioPlay';
+import { AudioPlayService, audioPlayService } from '../service/audio/AudioPlayService';
+import { AudioPlayUiState } from '../feature/audio/AudioPlayContract';
+import { AudioPlayViewModel } from '../feature/audio/AudioPlayViewModel';
+import { AudioPlayBookLookup, createAudioPlayViewModel } from '../feature/audio/AudioPlayWiring';
 import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
@@ -52,6 +57,7 @@ import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechReposit
 import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
 import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
 import { HighlightTagRuleRepository } from '../data/repository/HighlightTagRuleRepository';
+import { CastCapsuleStyleStore } from '../feature/reader/core/cast/CastCapsuleStyleStore';
 import { DictRuleRepository } from '../data/repository/DictRuleRepository';
 import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
 import { TagGroupRuleRepository } from '../data/repository/TagGroupRuleRepository';
@@ -157,6 +163,7 @@ import { ReadRecordDaoImpl } from '../data/ReadRecordDaoImpl';
 import { CacheDao } from '../data/dao/CacheDao';
 import { AiProfileDao } from '../data/dao/AiProfileDao';
 import { AiProfileDaoImpl } from '../data/AiProfileDaoImpl';
+import { AiProfileRepository } from '../data/repository/AiProfileRepository';
 import { BookDao } from '../data/dao/BookDao';
 import { BookDaoImpl } from '../data/BookDaoImpl';
 import { AiArtifactDao } from '../data/dao/AiArtifactDao';
@@ -185,6 +192,21 @@ import { MangaReaderActionRepository } from '../data/repository/manga/MangaReade
  * 由 EntryAbility.onCreate 调用 init 完成初始化。
  */
 export class AppModule {
+  /** 听书播放状态机（数据面 1:1：model/AudioPlay.kt；host 由播放服务接线时注入） */
+  static readonly audioPlay: AudioPlay = audioPlay;
+  /** 听书播放服务（控制层：service/audio/AudioPlayService.ets；上游 AudioPlayService.kt） */
+  static readonly audioPlayService: AudioPlayService = audioPlayService;
+  /** 听书控制层协议的状态（feature/audio/AudioPlayContract.ets；ViewModel 落地前先由 DI 持有） */
+  static readonly audioPlayUiState: AudioPlayUiState = new AudioPlayUiState();
+  /** 听书 ViewModel（Coordinator 落地后由宿主注入 coordinator/settings/findBook 再构造） */
+  static audioPlayViewModel: AudioPlayViewModel | null = null;
+  /** 听书 ViewModel 的书籍查找（进入播放页前 setBook 注入当前书） */
+  static readonly audioPlayBookLookup: AudioPlayBookLookup = new AudioPlayBookLookup();
+
+  /** 构造听书 ViewModel（ViewModel/Coordinator/Wiring 由此进入编译面与运行面） */
+  static buildAudioPlayViewModel(): AudioPlayViewModel {
+    return createAudioPlayViewModel(AppModule.audioPlayBookLookup, AppModule.chapters, AppModule.book);
+  }
   private static initialized: boolean = false;
   /** 应用上下文（上游 di/appModule.kt 里由 Android 注入的 applicationContext 的对应物）；init 时赋值 */
   private static appContext: common.UIAbilityContext | null = null;
@@ -380,6 +402,8 @@ export class AppModule {
   private static cacheDao: CacheDao | null = null;
   /** 上游 data/dao/AiProfileDao.kt 的实现（data/AiProfileDaoImpl.ets；RdbStore 直用） */
   private static aiProfileDao: AiProfileDao | null = null;
+  /** AiProfileRepository 进程内单实例（见 get aiProfileRepository） */
+  private static aiProfileRepoInstance: AiProfileRepository | null = null;
   /** 上游 data/dao/BookDao.kt 的实现（data/BookDaoImpl.ets；RdbStore 直用） */
   private static bookDao: BookDao | null = null;
   /** 上游 data/dao/AiArtifactDao.kt 的实现（data/AiArtifactDaoImpl.ets；RdbStore 直用） */
@@ -457,6 +481,8 @@ export class AppModule {
       return;
     }
     AppModule.appContext = context;
+    // 朗读胶囊样式的 prefs 出口（feature/reader/core/cast/CastCapsuleStyleStore.ets；上游 Koin 里由 appCtx 现取）
+    CastCapsuleStyleStore.install(context);
     try {
       await AppDatabase.init(context);
       const store: relationalStore.RdbStore = AppDatabase.getStore();
@@ -1462,6 +1488,16 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.aiProfileDao;
+  }
+  /**
+   * 上游 AiProfileRepository（data/repository/AiProfileRepository.ets）。
+   * 进程内单实例：UI 侧（ui/config/ai/**）只经此取，禁止自行 new（会造出第二份缓存态）。
+   */
+  static get aiProfileRepository(): AiProfileRepository {
+    if (AppModule.aiProfileRepoInstance === null) {
+      AppModule.aiProfileRepoInstance = new AiProfileRepository(AppModule.aiProfile);
+    }
+    return AppModule.aiProfileRepoInstance;
   }
   /** 上游 BookDao（data/BookDaoImpl.ets）；未初始化时明确报错，不返回空实现 */
   static get book(): BookDao {

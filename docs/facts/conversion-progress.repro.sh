@@ -2,7 +2,9 @@
 # 结构覆盖率复现脚本（同名配对口径）。在 legado-harmony 仓根执行。
 # 上游 Android 源码不在本仓（独立仓改造，见 UPSTREAM.lock）：从 UPSTREAM.lock 读 localPath 与 pin commit，
 # 用 git 对象读内容——不依赖上游工作副本是否干净、当前 checkout 在哪次提交。
-# 期望：android=2064f/400266l matched=684f/121096l => 30.3% lines, 33.1% files
+# 期望（2026-12-03 @ 55c0a2a，工作树 1082 个 .ets）：android=2064f/400266l matched=715f/137898l => 34.5% lines, 34.6% files
+# 读数变了就同步改本行与 facts/conversion-progress.md（AGENTS §4.3）；**不要为了变绿去改期望行**——
+# 先判断是「有对应物变多了」（正常，重算该页）还是「脚本/上游 pin 坏了」（异常）。
 set -euo pipefail
 node -e '
 const {execFileSync}=require("child_process");

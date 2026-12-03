@@ -58,7 +58,6 @@
 ## 复现
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony                    # 单步命令的相对路径以 harmony 为根
 
 # 全量（prepare → golden → replay → fidelity → adapt）
@@ -79,7 +78,7 @@ node --experimental-strip-types cases/epub-bom/src/replay.ts > out/case/epub-bom
   --out out/case/epub-bom/ets --ets --report out/case/epub-bom/logs/adapt-report.json --fail-on-residual
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 > `--refs` 指向**已存在**的目录；指向不存在的目录时 `case.ts` 会把 prepare/golden 判成 `SKIP`
 > （原因文案：`外部证据缺失：--refs / $ARKTS_PORT_CASE_REFS`）。

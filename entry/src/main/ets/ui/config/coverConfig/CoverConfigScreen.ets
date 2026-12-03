@@ -1,8 +1,10 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem, SettingsTheme } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
-import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorUtils } from '../../common/theme/ColorUtils';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
+import { ConfigNav } from '../ConfigNav';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 封面设置页。
@@ -21,9 +23,9 @@ import { CoverSettings } from '../../../help/config/settings/CoverSettings';
  *   1) 颜色四项（正文/阴影 × 白天夜间）上游打开 ColorPickerSheet；取色器与主题色板未移植，
  *      所以只把当前色值按上游的显示方式（"#" + Integer.toHexString 的大写）展示出来，点击提示未移植。
  *   2) 「封面规则」上游弹 CoverRuleConfigSheet（按正则/规则重取封面），规则引擎那侧没接，点击提示未移植。
- *   3) 「默认封面」上游弹 CoverAlbumSelectSheet（封面相册，含日间/夜间图片集），
- *      CoverAlbum 数据层（CoverAlbumManageViewModel 169 行 + 相册存储）未移植，这里只显示内置封面文案，点击提示未移植。
- *   4) 相册管理页（CoverAlbumManageScreen 449 行）不在本页内，属另一张卡。
+ *   3) 「默认封面」上游弹 CoverAlbumSelectSheet（选择封面相册）；该选择页不在本批，默认封面仍走内置图，点击给提示。
+ *   4) 相册管理页（CoverAlbumManageScreen 449 行）已移植：本页「封面相册」行进
+ *      ui/config/coverConfig/CoverAlbumManageScreen.ets；相册数据层（CoverAlbumRepository）先于本页落地，可真实增删改。
  * 注意：颜色值没有写进任何新逻辑，只是 READ 出来展示 + 原样写回（本页没有颜色写入路径）。
  */
 @Component
@@ -39,9 +41,6 @@ export struct CoverConfigScreen {
     this.settings = SettingsGateways.cover.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (settings: CoverSettings) => CoverSettings): void {
     SettingsGateways.cover.update(transform);
@@ -50,7 +49,7 @@ export struct CoverConfigScreen {
 
   /** 上游 option = "#" + Integer.toHexString(color).uppercase()（ARGB 整型按无符号十六进制显示） */
   private colorText(argb: number): string {
-    return ColorHex.format(argb);
+    return ColorUtils.toHex(argb);
   }
 
   /** 打开取色器（上游 CoverConfigSheet.Color(field)） */
@@ -103,7 +102,7 @@ export struct CoverConfigScreen {
     Column() {
     SettingsPage({ title: '封面设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
-        SwitchSettingItem({
+        SwitchRow({
           title: '仅 WiFi',
           description: '仅在 WiFi 下加载网络封面',
           checked: this.settings.loadOnlyOnWifi,
@@ -115,15 +114,15 @@ export struct CoverConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '封面规则',
           description: '进入详情页时使用封面规则重新获取封面',
           onClickAction: () => {
             // TODO(CoverRuleConfigSheet + 规则引擎)：上游按规则重取封面。
-            this.toast('封面规则设置尚未移植');
+            AppToast.show('封面规则设置尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '总是使用默认封面',
           description: '总是显示默认封面（不显示网络封面）',
           checked: this.settings.useDefaultCover,
@@ -135,15 +134,22 @@ export struct CoverConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '默认封面',
           description: '应用内置封面',
           onClickAction: () => {
-            // TODO(CoverAlbum)：上游弹 CoverAlbumSelectSheet，相册数据层未移植。
-            this.toast('封面相册尚未移植（当前使用应用内置封面）');
+            // 上游弹 CoverAlbumSelectSheet（选择封面相册）；该选择页不在本批，默认封面仍走内置图。
+            AppToast.show('相册选择页尚未移植（当前使用应用内置封面）');
           }
         })
-        SwitchSettingItem({
+        NavRow({
+          title: '封面相册',
+          description: '管理白天/夜间封面图集（相册数据已落盘；选择默认封面仍不可用）',
+          onClickAction: () => {
+            ConfigNav.openCoverAlbum();
+          }
+        })
+        SwitchRow({
           title: '显示字体阴影',
           checked: this.settings.showShadow,
           onCheckedChange: (value: boolean) => {
@@ -154,7 +160,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示字体描边',
           checked: this.settings.showStroke,
           onCheckedChange: (value: boolean) => {
@@ -165,7 +171,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '使用默认字体颜色',
           checked: this.settings.useDefaultColor,
           onCheckedChange: (value: boolean) => {
@@ -176,7 +182,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '限制封面比例',
           description: '开启时封面固定 5:7 显示；关闭后搜索、发现与书籍详情页封面按原图宽高比自适应',
           checked: this.settings.restrictCoverRatio,
@@ -191,7 +197,7 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup() {
-        DropdownSettingItem({
+        DropdownRow({
           title: '封面信息方向',
           selectedValue: this.settings.infoOrientation,
           displayEntries: ['竖向', '横向'],
@@ -207,7 +213,7 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup({ title: '网络书籍角标设置' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '网络书籍角标设置',
           selectedValue: this.settings.exploreFilterState.toString(),
           displayEntries: ['全部显示', '隐藏已在书架的同源书籍', '隐藏已在书架的非同源书籍', '只显示不在书架的书籍'],
@@ -223,21 +229,21 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup({ title: '白天' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '正文',
           option: this.colorText(this.settings.textColor),
           onClickAction: () => {
             this.openPicker(0, this.settings.textColor);
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '阴影',
           option: this.colorText(this.settings.shadowColor),
           onClickAction: () => {
             this.openPicker(1, this.settings.shadowColor);
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示书名',
           checked: this.settings.showName,
           onCheckedChange: (value: boolean) => {
@@ -248,7 +254,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示作者',
           checked: this.settings.showAuthor,
           onCheckedChange: (value: boolean) => {
@@ -262,21 +268,21 @@ export struct CoverConfigScreen {
       }
 
       SettingsGroup({ title: '夜间' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '正文',
           option: this.colorText(this.settings.textColorDark),
           onClickAction: () => {
             this.openPicker(2, this.settings.textColorDark);
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '阴影',
           option: this.colorText(this.settings.shadowColorDark),
           onClickAction: () => {
             this.openPicker(3, this.settings.shadowColorDark);
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示书名',
           checked: this.settings.showNameDark,
           onCheckedChange: (value: boolean) => {
@@ -287,7 +293,7 @@ export struct CoverConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示作者',
           checked: this.settings.showAuthorDark,
           onCheckedChange: (value: boolean) => {
@@ -313,6 +319,7 @@ export const COVER_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('cover.cover_rule', '封面规则', '', '进入详情页时使用封面规则重新获取封面'),
   new SettingSpec('cover.use_default_cover', '总是使用默认封面', '', '总是显示默认封面（不显示网络封面）'),
   new SettingSpec('cover.default_cover', '默认封面', '', ''),
+  new SettingSpec('cover.cover_album', '封面相册', '', '管理白天/夜间封面图集（选择默认封面仍不可用）'),
   new SettingSpec('cover.cover_show_shadow', '显示字体阴影', '', ''),
   new SettingSpec('cover.cover_show_stroke', '显示字体描边', '', ''),
   new SettingSpec('cover.default_color', '使用默认字体颜色', '', ''),

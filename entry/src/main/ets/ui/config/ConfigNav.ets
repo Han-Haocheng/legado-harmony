@@ -22,6 +22,17 @@ export class ConfigRoutes {
   static readonly TRANSLATION: string = 'settingsTranslation';
   static readonly PRIVATE: string = 'settingsPrivate';
   static readonly LAB: string = 'settingsLabConfig';
+  /** 封面相册管理（上游 coverConfig/CoverAlbumManageScreen.kt） */
+  static readonly COVER_ALBUM: string = 'settingsCoverAlbum';
+  /** 自定义主题颜色（上游 customTheme/CustomThemeScreen.kt） */
+  static readonly CUSTOM_THEME: string = 'settingsCustomTheme';
+  /** 主题管理（上游 themeManage/ThemeManageScreen.kt） */
+  static readonly THEME_MANAGE: string = 'settingsThemeManage';
+  /** AI 设置族（ui/config/ai/**：一级页 + 供应商编辑 + 模型编辑 + 提示词 + 章节梗概） */
+  static readonly AI_PROVIDER: string = 'settingsAiProvider';
+  static readonly AI_MODEL: string = 'settingsAiModel';
+  static readonly AI_PROMPT: string = 'settingsAiPrompt';
+  static readonly AI_SUMMARY: string = 'settingsAiSummary';
   /** 未移植设置页的占位路由（搜索页点中的未移植项走这里） */
   static readonly PENDING: string = 'settingsPending';
 }
@@ -75,7 +86,8 @@ export class ConfigCatalog {
         'ui/config/themeConfig/ThemeConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.MANGA, '漫画设置', '', true,
         'feature/settings/manga/MangaConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置', '当前仅音色池（按引擎分组的音色）；试听、移池、背景音乐池与角色配音分配待移植', true,
+      new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置',
+        '子页已通：角色声音池、背景音乐池、变声器、正则角色规则、朗读胶囊设置、多角色识别；朗读引擎与音色未建（hub 内如实标注）', true,
         'ui/book/readaloud/cast/VoicePoolScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.COVER, '封面设置', '', true,
         'ui/config/coverConfig/CoverConfigScreen.kt'),
@@ -83,9 +95,9 @@ export class ConfigCatalog {
         'ui/config/bubble/BubbleConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.BACKUP, '备份与恢复', '', true,
         'ui/config/backupConfig/BackupConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.AI, 'AI 设置', '', false,
+      new ConfigRouteInfo(ConfigRoutes.AI, 'AI 设置', '', true,
         'ui/config/ai/AiConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.PRIVATE, '隐私', '', false,
+      new ConfigRouteInfo(ConfigRoutes.PRIVATE, '隐私', '私密内容验证、验证时机', true,
         'ui/config/privateConfig/PrivateConfigScreen.kt')
     ];
   }
@@ -99,6 +111,10 @@ export class ConfigNav {
   private static readonly KEY_PENDING_TITLE: string = 'uiConfigPendingTitle';
   private static readonly KEY_PENDING_FILE: string = 'uiConfigPendingFile';
   private static readonly KEY_STACK: string = 'uiConfigStack';
+  /** AI 设置子页的入参（供应商 / 模型 id；宿主 ConfigHost 读） */
+  private static readonly KEY_AI_PROVIDER: string = 'uiConfigAiProviderId';
+  private static readonly KEY_AI_MODEL_PROVIDER: string = 'uiConfigAiModelProviderId';
+  private static readonly KEY_AI_MODEL_PROFILE: string = 'uiConfigAiModelProfileId';
 
   static current(): string {
     const route: string | undefined = AppStorage.get<string>(ConfigNav.KEY_ROUTE);
@@ -139,6 +155,49 @@ export class ConfigNav {
   static pendingFile(): string {
     const file: string | undefined = AppStorage.get<string>(ConfigNav.KEY_PENDING_FILE);
     return file === undefined ? '（未知上游文件）' : file;
+  }
+
+  /** 打开供应商编辑页（providerId 为空串 = 新建） */
+  static openAiProvider(providerId: string): void {
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_AI_PROVIDER, providerId);
+    ConfigNav.push(ConfigRoutes.AI_PROVIDER);
+  }
+
+  /** 打开模型编辑页（modelProfileId 为空串 = 新建） */
+  static openAiModel(providerId: string, modelProfileId: string): void {
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_AI_MODEL_PROVIDER, providerId);
+    AppStorage.setOrCreate<string>(ConfigNav.KEY_AI_MODEL_PROFILE, modelProfileId);
+    ConfigNav.push(ConfigRoutes.AI_MODEL);
+  }
+
+  /** 打开封面相册管理 */
+  static openCoverAlbum(): void {
+    ConfigNav.push(ConfigRoutes.COVER_ALBUM);
+  }
+
+  /** 打开自定义主题颜色 */
+  static openCustomTheme(): void {
+    ConfigNav.push(ConfigRoutes.CUSTOM_THEME);
+  }
+
+  /** 打开主题管理 */
+  static openThemeManage(): void {
+    ConfigNav.push(ConfigRoutes.THEME_MANAGE);
+  }
+
+  static aiProviderId(): string {
+    const value: string | undefined = AppStorage.get<string>(ConfigNav.KEY_AI_PROVIDER);
+    return value === undefined ? '' : value;
+  }
+
+  static aiModelProviderId(): string {
+    const value: string | undefined = AppStorage.get<string>(ConfigNav.KEY_AI_MODEL_PROVIDER);
+    return value === undefined ? '' : value;
+  }
+
+  static aiModelProfileId(): string {
+    const value: string | undefined = AppStorage.get<string>(ConfigNav.KEY_AI_MODEL_PROFILE);
+    return value === undefined ? '' : value;
   }
 
   static reset(): void {

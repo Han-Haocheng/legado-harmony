@@ -7,6 +7,8 @@ import { SettingsGateways } from '../../../help/config/settings/SettingsGateways
 import { Logger } from '../../../utils/AppLog';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { DownloadState, TocDataSource, TocHierarchy, TocItem } from './TocHierarchy';
+import { AppBar } from '../../common';
+import { HosType } from '../../theme/HosTokens';
 
 /** 取色：与设置体系同一口径（themeMode "2" = 深色），复用现有 view/Theme.ets 的色板 */
 class TocTheme {
@@ -47,6 +49,8 @@ export struct BookTocScreen {
   onBack: () => void = () => {};
   /** 跳转：传章节 index（= BookChapter.index），由宿主导航到阅读页对应章 */
   onOpenChapter: (chapterIndex: number) => void = () => {};
+  /** 打开上游 TxtTocRulePreviewScreen（TXT 目录规则预览；仅本地 TXT 书有意义） */
+  onOpenTocRulePreview: () => void = () => {};
 
   @State private book: Book | null = null;
   @State private collapsed: number[] = [];
@@ -271,6 +275,13 @@ export struct BookTocScreen {
       }
     };
     items.push(locate);
+    const previewRule: MenuElement = {
+      value: 'TXT 目录规则预览',
+      action: () => {
+        this.onOpenTocRulePreview();
+      }
+    };
+    items.push(previewRule);
     items.push(expand);
     items.push(collapse);
     items.push(reverse);
@@ -354,59 +365,22 @@ export struct BookTocScreen {
 
   build() {
     Column() {
-      Row() {
-        Text('‹')
-          .fontSize(28)
-          .fontColor(TocTheme.colors().text)
-          .width(48)
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
-            this.onBack();
-          })
-        Column() {
-          Text('目录')
-            .fontSize(18)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(TocTheme.colors().text)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-          Text(this.subtitle())
-            .fontSize(11)
-            .fontColor(TocTheme.colors().subText)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .margin({ top: 2 })
+      AppBar({
+        title: '目录',
+        subtitle: this.subtitle(),
+        hasTrailing: true,
+        backLabel: '返回',
+        onBack: () => {
+          this.onBack();
+        },
+        trailing: () => {
+          this.trailingActions();
         }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-
-        Text('⌕')
-          .fontSize(20)
-          .fontColor(this.searching ? TocTheme.colors().accent : TocTheme.colors().text)
-          .width(44)
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('搜索目录')
-          .onClick(() => {
-            this.toggleSearch();
-          })
-        Text('⋮')
-          .fontSize(20)
-          .fontColor(TocTheme.colors().text)
-          .width(44)
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('目录菜单')
-          .bindMenu(this.menuItems())
-      }
-      .width('100%')
-      .height(56)
-      .alignItems(VerticalAlign.Center)
+      })
 
       if (this.searching) {
         Row() {
-          TextInput({ text: this.query, placeholder: '搜索章节标题' })
+          TextInput({ text: $$this.query, placeholder: '搜索章节标题' })
             .layoutWeight(1)
             .height(40)
             .fontSize(14)
@@ -495,5 +469,29 @@ export struct BookTocScreen {
     .width('100%')
     .height('100%')
     .backgroundColor(TocTheme.colors().background)
+  }
+
+  @Builder
+  trailingActions() {
+    Row() {
+      Text('⌕')
+        .fontSize(HosType.subtitle1)
+        .fontColor(this.searching ? TocTheme.colors().accent : TocTheme.colors().text)
+        .width(44)
+        .height(48)
+        .textAlign(TextAlign.Center)
+        .accessibilityText('搜索目录')
+        .onClick(() => {
+          this.toggleSearch();
+        })
+      Text('⋮')
+        .fontSize(HosType.subtitle1)
+        .fontColor(TocTheme.colors().text)
+        .width(44)
+        .height(48)
+        .textAlign(TextAlign.Center)
+        .accessibilityText('目录菜单')
+        .bindMenu(this.menuItems())
+    }
   }
 }

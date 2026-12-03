@@ -75,9 +75,7 @@ const FENCE_RE = new RegExp('^\\s*' + FENCE);
 const TMP_TOKEN_RE = /(?:\/var)?\/tmp\/[^\s"')]+/g;
 const TMP_PREFIX_OK = /[\s(=,'"]/;
 
-const EXIT_OK = 0;
-const EXIT_VIOLATION = 1;
-const EXIT_USAGE = 2;
+import { EXIT_OK, EXIT_VIOLATION, EXIT_USAGE } from './_cli.mjs';
 
 function die(msg) {
   process.stderr.write('check-case-conventions: ' + msg + '\n');

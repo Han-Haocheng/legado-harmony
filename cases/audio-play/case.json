@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "audio-play",
+  "title": "听书队列数据面（AudioPlay.kt 纯逻辑子集：播放模式/队列推进/加载集合/进度边界，48 items）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/AudioPlay.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/service/AudioPlayService.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本 case 只覆盖 AudioPlay.kt 的 8 个纯函数/字段段，Service 整个未转写（见 README 转写面）"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "runner": {
+    "cmd": ["node", "cases/audio-play/run.mjs"],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update",
+    "stages": ["g1"],
+    "passthrough": ["--update"],
+    "evidence": "out/audio-play/evidence.json"
+  },
+  "expected": {
+    "scenarios": 14,
+    "items": 48,
+    "note": "只展示；断言以 run.mjs 退出码与 evidence.pass 为准。平台副作用全部注入，无 Android API 依赖"
+  }
+}

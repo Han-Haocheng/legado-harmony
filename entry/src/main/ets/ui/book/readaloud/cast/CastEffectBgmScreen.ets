@@ -21,12 +21,15 @@ import { VoiceEffectPreset } from '../../../../data/entities/VoiceEffectPreset';
 import { BgmSceneMark } from '../../../../data/entities/BgmSceneMark';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 @Component
 export struct CastEffectBgmScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop bookUrl: string = '';
   @Prop chapterIndex: number = -1;
+  /** 'bgm' / 'effect'：设置侧 hub 的两个上游入口共用本页时的焦点（空 = 两段都展示） */
+  @Prop focus: string = '';
   @State effects: VoiceEffectPreset[] = [];
   @State marks: BgmSceneMark[] = [];
   @State effectReady: boolean = false;
@@ -42,9 +45,6 @@ export struct CastEffectBgmScreen {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async reload(): Promise<void> {
     const effectDao: VoiceEffectDao | null = this.effectDao();
@@ -63,7 +63,7 @@ export struct CastEffectBgmScreen {
       }
     } catch (e) {
       Logger.error('CastEffectBgm reload: ' + (e as Error).message);
-      this.toast('加载失败');
+      AppToast.show('加载失败');
     }
     this.loading = false;
   }
@@ -97,7 +97,7 @@ export struct CastEffectBgmScreen {
       await this.reload();
     } catch (e) {
       Logger.error('CastEffectBgm setEffectEnabled: ' + (e as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     }
   }
 
@@ -121,7 +121,7 @@ export struct CastEffectBgmScreen {
           .onClick(() => {
             this.onBack();
           })
-        Text('变声器与背景音乐')
+        Text(this.focus === 'bgm' ? '背景音乐池' : (this.focus === 'effect' ? '变声器' : '变声器与背景音乐'))
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.colors().text)

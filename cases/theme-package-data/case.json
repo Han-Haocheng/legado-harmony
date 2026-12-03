@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "theme-package-data",
+  "title": "主题包数据面（SavedTheme 落盘形态 / 旧版 JSON 还原 / 清单 JSON / 命名与路径，147 items）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/ThemeImportExport.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/ThemePackageManager.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/settings/ThemeExportData.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；期望值由 table.mjs 逐项转写自 ThemeImportExport.kt:296-366"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/theme-package-data/run.mjs"
+    ],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update",
+    "stages": [
+      "g1"
+    ],
+    "passthrough": [
+      "--update"
+    ],
+    "evidence": "out/theme-package-data/evidence.json"
+  },
+  "expected": {
+    "scenarios": 5,
+    "items": 147,
+    "note": "只展示；断言以 run.mjs 退出码与 evidence.pass 为准。zip/File/ContentResolver 等平台 IO 不在覆盖范围（README「无 golden 覆盖」）"
+  }
+}

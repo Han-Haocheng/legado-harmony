@@ -1,9 +1,10 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem, SettingsTheme } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { MangaSettings } from '../../../help/config/settings/MangaSettings';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
-import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorUtils } from '../../common/theme/ColorUtils';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme } from '../../common';
 
 /**
  * 漫画设置页。
@@ -85,9 +86,6 @@ export struct MangaConfigScreen {
       this.settings.scrollMode === MangaConfigScreen.SCROLL_RTL;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游把 Int 值以字符串交给 DropdownListSettingItem，这里保持一致 */
   private intValues(from: number, to: number): string[] {
@@ -104,7 +102,7 @@ export struct MangaConfigScreen {
 
   /** 上游 AccentColorButton 显示的当前背景色（ARGB 整型；与封面页同一套色值格式） */
   private backgroundColorText(): string {
-    return ColorHex.format(this.settings.background);
+    return ColorUtils.toHex(this.settings.background);
   }
 
   /** 取色器浮层：挂在 SettingsPage 上，不改页面布局 */
@@ -136,7 +134,7 @@ export struct MangaConfigScreen {
     Column() {
     SettingsPage({ title: '漫画设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
-        SwitchSettingItem({
+        SwitchRow({
           title: '漫画浏览',
           checked: this.settings.showMangaUi,
           onCheckedChange: (value: boolean) => {
@@ -150,7 +148,7 @@ export struct MangaConfigScreen {
       }
 
       SettingsGroup({ title: '阅读布局' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '默认阅读方式',
           description: '未单独设置的漫画生效',
           selectedValue: this.settings.scrollMode.toString(),
@@ -165,10 +163,9 @@ export struct MangaConfigScreen {
           }
         })
         if (this.isWebtoon()) {
-          SliderSettingItem({
+          SliderRow({
             title: '默认条漫留白',
             value: this.settings.webtoonSidePaddingDp,
-            defaultValue: 0,
             min: 0,
             max: 45,
             step: 1,
@@ -182,7 +179,7 @@ export struct MangaConfigScreen {
             }
           })
         } else {
-          DropdownSettingItem({
+          DropdownRow({
             title: '页面缩放模式',
             selectedValue: this.settings.pageScaleType.toString(),
             displayEntries: ['适应屏幕', '拉伸', '适应宽度', '适应高度', '原始尺寸', '智能适应'],
@@ -195,7 +192,7 @@ export struct MangaConfigScreen {
               });
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '宽页处理',
             selectedValue: this.settings.widePageMode.toString(),
             displayEntries: ['普通适应', '适应宽度', '旋转后适应', '拆分为左右半页'],
@@ -209,7 +206,7 @@ export struct MangaConfigScreen {
             }
           })
           if (this.isHorizontal()) {
-            DropdownSettingItem({
+            DropdownRow({
               title: '缩放起始位置',
               selectedValue: this.settings.zoomStartPosition.toString(),
               displayEntries: ['自动', '左侧', '右侧', '居中'],
@@ -222,7 +219,7 @@ export struct MangaConfigScreen {
                 });
               }
             })
-            DropdownSettingItem({
+            DropdownRow({
               title: '双页模式',
               selectedValue: this.settings.doublePageMode.toString(),
               displayEntries: ['关闭', '仅横屏', '始终'],
@@ -236,7 +233,7 @@ export struct MangaConfigScreen {
               }
             })
             if (this.settings.doublePageMode !== MangaConfigScreen.DOUBLE_PAGE_OFF) {
-              SwitchSettingItem({
+              SwitchRow({
                 title: '章节封面保持单页',
                 checked: this.settings.doublePageCoverSingle,
                 onCheckedChange: (value: boolean) => {
@@ -247,7 +244,7 @@ export struct MangaConfigScreen {
                   });
                 }
               })
-              SwitchSettingItem({
+              SwitchRow({
                 title: '反转双页顺序',
                 checked: this.settings.doublePageInvert,
                 onCheckedChange: (value: boolean) => {
@@ -258,7 +255,7 @@ export struct MangaConfigScreen {
                   });
                 }
               })
-              SwitchSettingItem({
+              SwitchRow({
                 title: '双页错位一页',
                 checked: this.settings.doublePageShift,
                 onCheckedChange: (value: boolean) => {
@@ -272,7 +269,7 @@ export struct MangaConfigScreen {
             }
           }
         }
-        SwitchSettingItem({
+        SwitchRow({
           title: '隐藏章节首尾提示',
           checked: this.settings.hideTitle,
           onCheckedChange: (value: boolean) => {
@@ -286,7 +283,7 @@ export struct MangaConfigScreen {
       }
 
       SettingsGroup({ title: '阅读操作' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '允许双指缩放',
           checked: !this.settings.disableMangaScale,
           onCheckedChange: (value: boolean) => {
@@ -297,7 +294,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '点击区域翻页',
           checked: !this.settings.disableClickScroll,
           onCheckedChange: (value: boolean) => {
@@ -308,7 +305,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '长按保存图片',
           checked: this.settings.longClick,
           onCheckedChange: (value: boolean) => {
@@ -319,7 +316,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '音量键翻页',
           checked: this.settings.volumeKeyPage,
           onCheckedChange: (value: boolean) => {
@@ -331,7 +328,7 @@ export struct MangaConfigScreen {
           }
         })
         if (this.settings.volumeKeyPage) {
-          SwitchSettingItem({
+          SwitchRow({
             title: '反转音量键',
             checked: this.settings.reverseVolumeKeyPage,
             onCheckedChange: (value: boolean) => {
@@ -343,10 +340,9 @@ export struct MangaConfigScreen {
             }
           })
         }
-        SliderSettingItem({
+        SliderRow({
           title: '翻页/滚动速度',
           value: this.settings.autoPageSpeed,
-          defaultValue: 3,
           min: 1,
           max: 15,
           step: 1,
@@ -362,7 +358,7 @@ export struct MangaConfigScreen {
       }
 
       SettingsGroup({ title: '图片显示' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '滚动动画',
           checked: !this.settings.disableMangaScrollAnimation,
           onCheckedChange: (value: boolean) => {
@@ -373,7 +369,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '图片淡入',
           checked: !this.settings.disableMangaCrossFade,
           onCheckedChange: (value: boolean) => {
@@ -384,7 +380,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '自动页面背景色',
           checked: this.settings.autoBackground,
           onCheckedChange: (value: boolean) => {
@@ -396,7 +392,7 @@ export struct MangaConfigScreen {
           }
         })
         if (!this.settings.autoBackground) {
-          ClickableSettingItem({
+          NavRow({
             title: '背景色',
             option: this.backgroundColorText(),
             onClickAction: () => {
@@ -406,7 +402,7 @@ export struct MangaConfigScreen {
             }
           })
         }
-        SwitchSettingItem({
+        SwitchRow({
           title: '灰度模式',
           checked: this.settings.enableGray,
           onCheckedChange: (value: boolean) => {
@@ -419,7 +415,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '墨水屏模式',
           checked: this.settings.enableEInk,
           onCheckedChange: (value: boolean) => {
@@ -432,10 +428,9 @@ export struct MangaConfigScreen {
           }
         })
         if (this.settings.enableEInk) {
-          SliderSettingItem({
+          SliderRow({
             title: '墨水屏阈值',
             value: this.settings.eInkThreshold,
-            defaultValue: 150,
             min: 0,
             max: 255,
             step: 1,
@@ -452,7 +447,7 @@ export struct MangaConfigScreen {
       }
 
       SettingsGroup({ title: '预加载与缓存' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '预加载当前章图片',
           checked: this.settings.preDownloadNum > 0,
           onCheckedChange: (value: boolean) => {
@@ -464,7 +459,7 @@ export struct MangaConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '自动离线缓存',
           checked: this.settings.autoOfflineCache,
           onCheckedChange: (value: boolean) => {
@@ -477,10 +472,9 @@ export struct MangaConfigScreen {
         })
         if (this.settings.autoOfflineCache) {
           SettingsHintText({ text: '章节数量与正文阅读共用' })
-          SliderSettingItem({
+          SliderRow({
             title: '向后预下载',
             value: this.nextChapters,
-            defaultValue: 0,
             min: 0,
             max: 100,
             step: 1,
@@ -495,10 +489,9 @@ export struct MangaConfigScreen {
               this.reload();
             }
           })
-          SliderSettingItem({
+          SliderRow({
             title: '向前预下载',
             value: this.previousChapters,
-            defaultValue: 0,
             min: 0,
             max: 100,
             step: 1,
@@ -513,7 +506,7 @@ export struct MangaConfigScreen {
             }
           })
         }
-        ClickableSettingItem({
+        NavRow({
           title: '下载与缓存',
           onClickAction: () => {
             this.onOpenCacheSettings();

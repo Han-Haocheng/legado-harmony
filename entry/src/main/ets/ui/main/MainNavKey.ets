@@ -54,6 +54,17 @@ export const ROUTE_READ_MANGA: string = 'book/read/manga';
 export const ROUTE_TOC: string = 'book/toc';
 /** 朗读播放器。上游 MainRouteReadAloudPlayer（data object） */
 export const ROUTE_READ_ALOUD: string = 'book/readaloud';
+
+/**
+ * 听书播放（上游无路由常量：由 MainNavGraph.kt:2031-2131 的 AudioPlayerMorphOverlay 形变 overlay 驱动；
+ * 本端用 NavDestination 承载，属导航形态差异，见 ui/book/audio/PORTING.md）
+ */
+export const ROUTE_AUDIO_PLAY: string = 'book/audio/play';
+
+/** 听书播放入参 */
+export class AudioPlayParam {
+  bookUrl: string = '';
+}
 /** 书籍管理（上游 MainRouteBookshelfManage 的等价物；上游是书架页内的选择态，本端独立成页） */
 export const ROUTE_BOOK_MANAGE: string = 'book/manage';
 /** 书籍知识/人物/事件。上游 MainRouteBookKnowledge */
@@ -64,8 +75,18 @@ export const ROUTE_CAST_ROLES: string = 'book/readaloud/cast/roles';
 export const ROUTE_CAST_VOICES: string = 'book/readaloud/cast/voices';
 /** 朗读-正则角色规则 */
 export const ROUTE_CAST_REGEX: string = 'book/readaloud/cast/regex';
+
+/** 多角色识别（上游 MultiRoleRecognitionScreen.kt：本端新建的路由，上游是 cast 子页） */
+export const ROUTE_CAST_RECOGNITION: string = 'book/readaloud/cast/recognition';
 /** 朗读-变声器与 BGM */
 export const ROUTE_CAST_EFFECTS: string = 'book/readaloud/cast/effects';
+/**
+ * 朗读-胶囊设置。上游 ui/book/readaloud/cast/CastCapsuleStyleScreen.kt（775 行）+ MainNavKey.kt:351
+ * data object MainRouteCastCapsuleStyle；入口是朗读规则 hub 的「胶囊外观」一项（aloud.capsule_style_title）。
+ */
+export const ROUTE_CAST_CAPSULE_STYLE: string = 'book/readaloud/cast/capsule_style';
+/** 上游 book/readaloud/cache/TtsCacheScreen.kt：朗读音频缓存与日志（本端缓存面未就绪，页内如实标注） */
+export const ROUTE_TTS_CACHE: string = 'book/readaloud/cache';
 /** 云端 TTS 引擎 */
 export const ROUTE_CLOUD_TTS: string = 'book/readaloud/cloudtts';
 /** 上游 MainRouteConst.ROUTE_SEARCH */
@@ -74,12 +95,22 @@ export const ROUTE_SEARCH: string = 'search';
 export const ROUTE_SEARCH_CONTENT: string = 'book/searchContent';
 /** 上游 MainRouteConst.ROUTE_BOOK_INFO */
 export const ROUTE_BOOK_INFO: string = 'book/info';
+/** 上游 MainRouteBookInfoEdit（ui/book/info/edit/BookInfoEditScreen.kt） */
+export const ROUTE_BOOK_INFO_EDIT: string = 'book/info/edit';
+/** 上游 MainRouteCacheMaintenance（ui/book/cache/manage/CacheMaintenanceScreen.kt） */
+export const ROUTE_CACHE_MAINTENANCE: string = 'book/cache/maintenance';
 /** 上游 MainRouteConst.ROUTE_EXPLORE_SHOW */
 export const ROUTE_EXPLORE_SHOW: string = 'explore/show';
 /** 上游 MainRouteConst.ROUTE_READ_RECORD */
 export const ROUTE_READ_RECORD: string = 'read_record';
 /** 上游 MainRouteConst.ROUTE_ABOUT */
 export const ROUTE_ABOUT: string = 'about';
+/** 上游 MainRouteConst.RULE_SUB（ui/rss/subscription/RuleSubScreen.kt） */
+export const ROUTE_RULE_SUB: string = 'rss/subscription';
+/** 上游 MainRouteConst.RSS_SOURCE_DEBUG（ui/rss/source/debug/RssSourceDebugScreen.kt） */
+export const ROUTE_RSS_SOURCE_DEBUG: string = 'rss/source/debug';
+/** 上游 CrashReportActivity（ui/about/CrashReportScreen.kt）：本端无 CrashHandler，改为关于页手动入口 */
+export const ROUTE_CRASH_REPORT: string = 'about/crashReport';
 
 /** 上游 MainRouteReplaceRules，MainRouteConst 里没有对应字符串，按同风格补 */
 export const ROUTE_REPLACE_RULES: string = 'replace/rules';
@@ -87,6 +118,8 @@ export const ROUTE_REPLACE_RULES: string = 'replace/rules';
 export const ROUTE_REPLACE_EDIT: string = 'replace/edit';
 /** 上游 MainRouteTxtTocRule，MainRouteConst 里没有对应字符串，按同风格补 */
 export const ROUTE_TXT_TOC_RULE: string = 'txt/toc/rule';
+/** 上游 MainRouteTxtTocRulePreview（ui/book/toc/rule/preview/TxtTocRulePreviewScreen.kt） */
+export const ROUTE_TXT_TOC_RULE_PREVIEW: string = 'txt/toc/rule/preview';
 /** 上游 MainRouteDictRule，MainRouteConst 里没有对应字符串，按同风格补 */
 export const ROUTE_DICT_RULE: string = 'dict/rule';
 /** 上游 MainRouteHighlightTagRule，MainRouteConst 里没有对应字符串，按同风格补 */
@@ -133,9 +166,35 @@ export class BookKnowledgeParam {
 }
 
 /** 朗读子页共用参数：cast 页需要 bookUrl，效果页还要 chapterIndex */
+/** 上游 ui/browser/WebViewRouteScreen.kt 的入参 */
+/** 视频播放（上游 MainNavGraph.kt:1247 的 VideoPlayerScreen；本 pin 无 ROUTE_READ_VIDEO 常量，值按本仓命名） */
+export const ROUTE_READ_VIDEO: string = 'book/read/video';
+
+/** 视频播放入参 */
+export class VideoPlayerParam {
+  bookUrl: string = '';
+}
+
+/** 上游 TtsCacheScreen 无入参；本端路由要求 param 非空，给一个空壳 */
+export class TtsCacheParam {
+}
+
+/** 上游 ReplaceEditRoute.kt 的入参：ruleId > 0 为编辑，0 为新增 */
+export class ReplaceEditParam {
+  ruleId: number = 0;
+}
+
+export class WebViewParam {
+  url: string = '';
+  /** 上游来源标记（书源登录 / 正文外链等），仅用于标题回显 */
+  from: string = '';
+}
+
 export class CastPageParam {
   bookUrl: string = '';
   chapterIndex: number = -1;
+  /** 同一页承载多个上游入口时区分焦点：'bgm' = 背景音乐池，'effect' = 变声器（默认空 = 两段都展示） */
+  focus: string = '';
 }
 
 /** 上游 MainRouteToc 的字段 */
@@ -203,6 +262,53 @@ export class TxtTocRuleParam {
  * 入口只在「我的 → 关于」下面，不占主 Tab。
  */
 export const ROUTE_DEBUG_WIDGET_GALLERY: string = 'debug/widget_gallery';
+
+/** 上游 MainRouteBookInfoEdit(bookUrl)（BookInfoEditScreen 的入口参数） */
+export class BookInfoEditParam {
+  bookUrl: string = '';
+}
+
+/** 上游 MainRouteSearchContent(bookUrl, searchWord) */
+export class SearchContentParam {
+  bookUrl: string = '';
+  searchWord: string = '';
+}
+
+/** 上游 MainRouteTxtTocRulePreview(bookUrl, currentTocRegex) */
+export class TxtTocRulePreviewParam {
+  bookUrl: string = '';
+  currentTocRegex: string = '';
+}
+
+/** 上游 MainRouteCacheMaintenance（无字段，占位对象满足 navigateToRoute(param: object)） */
+export class CacheMaintenanceParam {
+}
+
+/** 上游 MainRouteBookSourceDebug(sourceUrl)：空串 = 无指定源 */
+export class BookSourceDebugParam {
+  sourceUrl: string = '';
+}
+
+/** 上游 MainRouteRssSourceDebug(sourceUrl) */
+export class RssSourceDebugParam {
+  sourceUrl: string = '';
+}
+
+/** 上游 MainRouteImportBook / MainRouteImportRemoteBook（无字段） */
+export class ImportBookParam {
+}
+
+export class RemoteBookParam {
+}
+
+/** 上游 MainRouteConst.RULE_SUB（无字段） */
+export class RuleSubParam {
+}
+
+/** 上游 CrashReportActivity 的 errorText（本端无崩溃捕获器，只能由调用方显式传入） */
+export class CrashReportParam {
+  errorText: string = '';
+}
 
 /**
  * 鸿蒙独有：CMP 试点页（调试用）。

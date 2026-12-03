@@ -1,24 +1,71 @@
 import { Logger } from './AppLog';
+import {
+  APP_EVENT_ALOUD_STATE,
+  APP_EVENT_AUDIO_BUFFER_PROGRESS,
+  APP_EVENT_AUDIO_DS,
+  APP_EVENT_AUDIO_PROGRESS,
+  APP_EVENT_AUDIO_SIZE,
+  APP_EVENT_AUDIO_SPEED,
+  APP_EVENT_AUDIO_STATE,
+  APP_EVENT_AUDIO_SUB_TITLE,
+  APP_EVENT_BATTERY_CHANGED,
+  APP_EVENT_NOTIFY_MAIN,
+  APP_EVENT_READ_ALOUD_DS,
+  APP_EVENT_SOURCE_CHANGED,
+  APP_EVENT_TIME_CHANGED,
+  APP_EVENT_TTS_PROGRESS,
+  AppEventType as AppEventName
+} from '../constant/AppEvent';
+
+export {
+  APP_EVENT_ALOUD_STATE,
+  APP_EVENT_AUDIO_BUFFER_PROGRESS,
+  APP_EVENT_AUDIO_DS,
+  APP_EVENT_AUDIO_PROGRESS,
+  APP_EVENT_AUDIO_SIZE,
+  APP_EVENT_AUDIO_SPEED,
+  APP_EVENT_AUDIO_STATE,
+  APP_EVENT_AUDIO_SUB_TITLE,
+  APP_EVENT_BATTERY_CHANGED,
+  APP_EVENT_NOTIFY_MAIN,
+  APP_EVENT_READ_ALOUD_DS,
+  APP_EVENT_SOURCE_CHANGED,
+  APP_EVENT_TIME_CHANGED,
+  APP_EVENT_TTS_PROGRESS
+} from '../constant/AppEvent';
+
+/** 事件类型（实现在 constant/AppEvent.ets；此处保留同名导出，既有 import 路径不变）。 */
+export type AppEventType = AppEventName;
 
 /**
  * AppEventBus —— 上游 EventBus（LiveEventBus / FlowEventBus）的 ArkTS 等价物。
  *
  * 上游对照（pin 2e2c63c3）：
- *   - 事件常量 app/src/main/java/io/legado/app/constant/EventBus.kt（37 个常量，实际投递 29 类：postEvent 27 类/76 次 + FlowEventBus.post 3 类/5 次）
+ *   - 事件常量 app/src/main/java/io/legado/app/constant/EventBus.kt（37 个常量，实际投递 29 类）
  *   - 投递 app/src/main/java/io/legado/app/utils/EventBusExtensions.kt:16 `inline fun postEvent(tag, event)`
  *   - 备用投递 app/src/main/java/io/legado/app/utils/eventBus/FlowEventBus.kt:28 `FlowEventBus.post`
  *
- * ## 最小事件集（本仓只收上游实际用到的 1 类，不预铺 27 类）
+ * ## 事件集（14 类：EventBus.kt:7-19 全 13 类 + 换源 1 类；事件名见 constant/AppEvent.ets）
  *
- * 接线前全仓只有 1 处 postEvent TODO（2 行注释，均在 MangaReaderActionRepository.changeSource；接线后该 TODO 已清零），
- * 其余上游事件在本仓没有 postEvent 站点，已有/另有通道：
- *   - SOURCE_CHANGED（string bookUrl）        -> 本文件，changeSource 末尾投递（唯一事件）
- *   - AUDIO_* / ALOUD_STATE / READ_ALOUD_PLAY -> 朗读侧 BaseReadAloudService 的
- *                                                ReadAloudProgressListener / ReadAloudStatusListener
- *   - UP_BOOKSHELF / BOOKSHELF_REFRESH        -> MainNavigator.requestShelfRefresh() 的 AppStorage
- *                                                'shelfRefreshTick'（书架 BookshelfRouteScreen 监听）
- *   - LOCAL_NETWORK_PERMISSION_REQUIRED       -> LocalNetworkBlockedNotifier.consumePermissionRequest()
- * 新增事件时按文件末尾「新增一类事件」三步走，不要改本类结构。
+ * | 事件 | 上游 payload 证据（pin） | 本端 payload |
+ * |---|---|---|
+ * | SOURCE_CHANGED | MangaReaderActionRepository.kt:100 等 postEvent(..., book.bookUrl) | SourceChangedEvent(bookUrl) |
+ * | ALOUD_STATE | service/BaseReadAloudService.kt:385/743/766/786，payload=constant/Status.kt:4-6（STOP=0/PLAY=1/PAUSE=3） | AloudStateEvent(status) |
+ * | TTS_PROGRESS | service/BaseReadAloudService.kt:811（progress）；消费端 ui/book/read/ReadBookViewModel.kt:1901 eventFlowSticky<Int> | TtsProgressEvent(progress) |
+ * | AUDIO_DS | model/AudioPlay.kt:384（timer）/ service/AudioPlayService.kt:435（timeMinute），分钟 | AudioDsEvent(minutes) |
+ * | READ_ALOUD_DS | service/BaseReadAloudService.kt:1236/1266/1272（timeMinute，Int）；消费端 ReadBookViewModel.kt:1870 eventFlow<Int> | ReadAloudDsEvent(minutes) |
+ * | BATTERY_CHANGED | receiver/TimeBatteryReceiver.kt:26（level: Int，缺省 -1）；ReadBookViewModel.kt:1818 eventFlow<Int> | BatteryChangedEvent(level) |
+ * | TIME_CHANGED | receiver/TimeBatteryReceiver.kt:22（空串，String）；ReadBookViewModel.kt:1812 eventFlow<String> | TimeChangedEvent(time) |
+ * | AUDIO_SUB_TITLE | model/AudioPlay.kt:248（title: String） | AudioSubTitleEvent(title) |
+ * | AUDIO_STATE | service/AudioPlayService.kt:190 等，payload=Status.STOP/PLAY/PAUSE（0/1/3） | AudioStateEvent(status) |
+ * | AUDIO_PROGRESS | model/AudioPlay.kt:250 / service/AudioPlayService.kt:470（durChapterPos: Int） | AudioProgressEvent(progress) |
+ * | AUDIO_BUFFER_PROGRESS | model/AudioPlay.kt:124（0）/ service/AudioPlayService.kt:469（bufferedPosition.toInt()） | AudioBufferProgressEvent(progress) |
+ * | AUDIO_SIZE | model/AudioPlay.kt:249（durAudioSize）/ service/AudioPlayService.kt:381（duration.toInt()） | AudioSizeEvent(size) |
+ * | AUDIO_SPEED | service/AudioPlayService.kt:351（playSpeed: Float） | AudioSpeedEvent(speed) |
+ * | NOTIFY_MAIN | ui/config/themeConfig/ThemeConfigRouteScreen.kt:93（true，Boolean）；base/BaseComposeActivity.kt:201 observeEvent<Boolean> | NotifyMainEvent(value) |
+ *
+ * 上游其余 23 个常量不在本卡范围；本仓已有通道（AUDIO_* 之外的朗读侧 listener、书架
+ * AppStorage 'shelfRefreshTick'、本地网络 consumePermissionRequest）继续沿用，不在本类重复造。
  *
  * ## 与上游的形态差异（平台替身，不假装是上游语义）
  *
@@ -27,7 +74,8 @@ import { Logger } from './AppLog';
  * | 线程 | LiveEventBus 走 LiveData.postValue -> 主线程异步；FlowEventBus 走 Main.immediate 协程 | 同步直接投递：post 返回时订阅者已全部执行完 | ArkTS 单线程 UI，没有 LiveData/协程生命周期；订阅者约定不许长时间阻塞 |
  * | 生命周期 | observe(owner) 随 Activity/Fragment 自动解绑（observeEvent/observeEventSticky） | 显式 subscribe 返回退订函数；页面在 aboutToDisappear 退订 | 鸿蒙 ArkUI 无 owner 概念，沿用本仓既有 listener 模式 |
  * | 类型 | LiveEventBus.get<T>(tag) 靠 reified 泛型，tag 与 payload 由调用方自律 | 每类事件一个 payload 类 + 联合 AppEventPayload；post 用 event.type 路由 | ArkTS 无结构类型，类身份（instanceof）是唯一可靠的收窄依据 |
- * | sticky | observeEventSticky 补发最近一次值 | 不提供 sticky | 本仓唯一事件（换源）是「发生即通知」，无状态可补发 |
+ * | sticky | observeEventSticky / eventFlowSticky 补发最近一次值 | 不提供 sticky | 本仓没有需要补发状态的消费端；伪造 sticky 会把平台差异写成上游语义 |
+ * | 延迟/顺序投递 | postDelay / postOrderly | 不提供 | 本仓无调用点；需要时再单独补，并补齐 timeout/取消语义 |
  *
  * ## 分发语义（对拍判据，脚本 .tmp-work/event-bus/oracle.mjs）
  *
@@ -41,12 +89,6 @@ import { Logger } from './AppLog';
  * 自行 try/catch 并上报，不要依赖本类。
  */
 
-/** 事件类型标识。值与上游 constant/EventBus.kt 的常量值逐字一致，便于日志与上游对照。 */
-export type AppEventType = 'sourceChanged';
-
-/** 上游 constant/EventBus.kt:27 `const val SOURCE_CHANGED = "sourceChanged"` */
-export const APP_EVENT_SOURCE_CHANGED: AppEventType = 'sourceChanged';
-
 /** 换源完成（上游 changeSource 末尾 `postEvent(EventBus.SOURCE_CHANGED, book.bookUrl)`）：payload 是书 URL。 */
 export class SourceChangedEvent {
   readonly type: AppEventType;
@@ -58,10 +100,158 @@ export class SourceChangedEvent {
   }
 }
 
-/** 全量事件 payload 联合：新增事件时把新类加进来（见文件末尾三步）。 */
-export type AppEventPayload = SourceChangedEvent;
+/**
+ * 朗读状态（上游 service/BaseReadAloudService.kt:385/743/766/786）。
+ * payload 是上游 constant/Status.kt:4-6 的 code：STOP=0 / PLAY=1 / PAUSE=3（不是本仓 ReadAloudSessionStatus 的字符串）。
+ */
+export class AloudStateEvent {
+  readonly type: AppEventType;
+  readonly status: number;
 
-/** 订阅回调。当前只有一个事件，参数就是 SourceChangedEvent；出现第二个事件后按 event.type 收窄。 */
+  constructor(status: number) {
+    this.type = APP_EVENT_ALOUD_STATE;
+    this.status = status;
+  }
+}
+
+/** 朗读进度（上游 BaseReadAloudService.kt:811 postEvent(TTS_PROGRESS, progress)；消费端按 Int 收）。 */
+export class TtsProgressEvent {
+  readonly type: AppEventType;
+  readonly progress: number;
+
+  constructor(progress: number) {
+    this.type = APP_EVENT_TTS_PROGRESS;
+    this.progress = progress;
+  }
+}
+
+/** 听书定时（上游 AudioPlay.kt:384 / AudioPlayService.kt:435 传 timeMinute，单位分钟）。 */
+export class AudioDsEvent {
+  readonly type: AppEventType;
+  readonly minutes: number;
+
+  constructor(minutes: number) {
+    this.type = APP_EVENT_AUDIO_DS;
+    this.minutes = minutes;
+  }
+}
+
+/** 朗读定时（上游 service/BaseReadAloudService.kt:1236/1266/1272 传 timeMinute，Int；消费端 ReadBookViewModel.kt:1870 按 Int 收）。 */
+export class ReadAloudDsEvent {
+  readonly type: AppEventType;
+  readonly minutes: number;
+
+  constructor(minutes: number) {
+    this.type = APP_EVENT_READ_ALOUD_DS;
+    this.minutes = minutes;
+  }
+}
+
+/** 电量变化（上游 receiver/TimeBatteryReceiver.kt:26 postEvent(BATTERY_CHANGED, level)，level: Int，取不到时 -1）。 */
+export class BatteryChangedEvent {
+  readonly type: AppEventType;
+  readonly level: number;
+
+  constructor(level: number) {
+    this.type = APP_EVENT_BATTERY_CHANGED;
+    this.level = level;
+  }
+}
+
+/** 时间变化（上游 receiver/TimeBatteryReceiver.kt:22 postEvent(TIME_CHANGED, 空串)，payload 是 String）。 */
+export class TimeChangedEvent {
+  readonly type: AppEventType;
+  readonly time: string;
+
+  constructor(time: string) {
+    this.type = APP_EVENT_TIME_CHANGED;
+    this.time = time;
+  }
+}
+
+/** 听书字幕标题（上游 AudioPlay.kt:248 postEvent(AUDIO_SUB_TITLE, title)，title 是 String）。 */
+export class AudioSubTitleEvent {
+  readonly type: AppEventType;
+  readonly title: string;
+
+  constructor(title: string) {
+    this.type = APP_EVENT_AUDIO_SUB_TITLE;
+    this.title = title;
+  }
+}
+
+/** 听书播放状态（上游 AudioPlayService.kt:190 等；payload 是 Status.STOP=0 / PLAY=1 / PAUSE=3）。 */
+export class AudioStateEvent {
+  readonly type: AppEventType;
+  readonly status: number;
+
+  constructor(status: number) {
+    this.type = APP_EVENT_AUDIO_STATE;
+    this.status = status;
+  }
+}
+
+/** 听书播放进度（上游 AudioPlay.kt:250 / AudioPlayService.kt:470，durChapterPos: Int）。 */
+export class AudioProgressEvent {
+  readonly type: AppEventType;
+  readonly progress: number;
+
+  constructor(progress: number) {
+    this.type = APP_EVENT_AUDIO_PROGRESS;
+    this.progress = progress;
+  }
+}
+
+/** 听书缓冲进度（上游 AudioPlay.kt:124 传 0；AudioPlayService.kt:469 bufferedPosition.toInt()）。 */
+export class AudioBufferProgressEvent {
+  readonly type: AppEventType;
+  readonly progress: number;
+
+  constructor(progress: number) {
+    this.type = APP_EVENT_AUDIO_BUFFER_PROGRESS;
+    this.progress = progress;
+  }
+}
+
+/** 听书音频总长（上游 AudioPlay.kt:249 durAudioSize / AudioPlayService.kt:381 duration.toInt()）。 */
+export class AudioSizeEvent {
+  readonly type: AppEventType;
+  readonly size: number;
+
+  constructor(size: number) {
+    this.type = APP_EVENT_AUDIO_SIZE;
+    this.size = size;
+  }
+}
+
+/** 听书倍速（上游 AudioPlayService.kt:351 postEvent(AUDIO_SPEED, playSpeed)，playSpeed 是 Float）。 */
+export class AudioSpeedEvent {
+  readonly type: AppEventType;
+  readonly speed: number;
+
+  constructor(speed: number) {
+    this.type = APP_EVENT_AUDIO_SPEED;
+    this.speed = speed;
+  }
+}
+
+/** 主题/系统栏变更后通知主界面（上游 ThemeConfigRouteScreen.kt:93 postEvent(NOTIFY_MAIN, true)，Boolean；BaseComposeActivity.kt:201 按 Boolean 收）。 */
+export class NotifyMainEvent {
+  readonly type: AppEventType;
+  readonly value: boolean;
+
+  constructor(value: boolean) {
+    this.type = APP_EVENT_NOTIFY_MAIN;
+    this.value = value;
+  }
+}
+
+/** 全量事件 payload 联合：新增事件时把新类加进来（见文件末尾三步）。 */
+export type AppEventPayload = SourceChangedEvent | AloudStateEvent | TtsProgressEvent | AudioDsEvent
+  | ReadAloudDsEvent | BatteryChangedEvent | TimeChangedEvent | AudioSubTitleEvent | AudioStateEvent
+  | AudioProgressEvent | AudioBufferProgressEvent | AudioSizeEvent | AudioSpeedEvent | NotifyMainEvent;
+
+/** 订阅回调。参数是 10 类事件的联合，订阅方按 event.type / instanceof 收窄到具体 payload 类。 */
 export type AppEventListener = (event: AppEventPayload) => void;
 
 /**
@@ -83,7 +273,7 @@ export class AppEventBus {
 
   /**
    * 订阅一类事件，返回退订函数（幂等：重复调用只退订一次）。
-   * 用法：`const off = AppEventBus.subscribe(APP_EVENT_SOURCE_CHANGED, (e: AppEventPayload) => {...})`。
+   * 用法：`const off = AppEventBus.subscribe(APP_EVENT_ALOUD_STATE, (e: AppEventPayload): void => {...})`。
    */
   static subscribe(type: AppEventType, listener: AppEventListener): () => void {
     const list: AppEventBinding[] = AppEventBus.listFor(type);
@@ -160,7 +350,7 @@ export class AppEventBus {
 
 /*
  * 新增一类事件（也不要重构本类）：
- *   1) 在 AppEventType 里加字面量，并加对应的 `APP_EVENT_<NAME>` 常量（值与上游 EventBus.kt 一致）；
- *   2) 加一个 payload 类（readonly type + readonly 字段 + 构造赋值）；
- *   3) 把该类并进 `AppEventPayload` 联合；订阅方用 `event.type === ...` / `instanceof` 收窄。
+ *   1) 在 constant/AppEvent.ets 的 AppEventType 里加字面量，并加对应的 `APP_EVENT_<NAME>` 常量（值 = 上游 EventBus.kt 值）；
+ *   2) 在本文件加一个 payload 类（readonly type + readonly 字段 + 构造赋值）；
+ *   3) 把该类并进 `AppEventPayload` 联合；订阅方用 `event.type` / `instanceof` 收窄。
  */

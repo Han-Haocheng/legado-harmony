@@ -7,6 +7,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppToast } from '../../common';
 
 /**
  * 文件管理（body）。上游：ui/file/FileManageActivity.kt + FileManageViewModel.kt（独立 Activity）。
@@ -87,9 +88,6 @@ export struct FileManageRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2200 });
-  }
 
   private sizeText(size: number): string {
     if (size < 1024) {
@@ -200,7 +198,7 @@ export struct FileManageRouteScreen {
       this.openDir(entry.fullPath);
       return;
     }
-    this.toast(entry.name + ' · ' + this.sizeText(entry.size) + '\n' + entry.fullPath);
+    AppToast.show(entry.name + ' · ' + this.sizeText(entry.size) + '\n' + entry.fullPath);
   }
 
   @Builder
@@ -261,7 +259,7 @@ export struct FileManageRouteScreen {
       .width('100%')
       .padding({ left: 16, right: 12, top: 10, bottom: 6 })
 
-      Search({ value: this.keyword, placeholder: '按文件名过滤当前目录' })
+      Search({ value: $$this.keyword, placeholder: '按文件名过滤当前目录' })
         .height(38)
         .margin({ left: 12, right: 12, bottom: 6 })
         .onChange((value: string) => {

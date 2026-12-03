@@ -1,0 +1,184 @@
+{
+  "case": "debug-session-event-kind",
+  "note": "期望值由上游 model/Debug.kt 转写而来（L403-406 isSourcePayload/isTerminal；Debug.log 的 state->EventKind 映射），不是 gen-golden 产物，也不是从实现输出反抄。",
+  "upstream": {
+    "file": "app/src/main/java/io/legado/app/model/Debug.kt",
+    "lines": "L403-406（isSourcePayload / isTerminal）、L60-84（log 的 state->kind 分支：-1/10/20/30/40/1000）"
+  },
+  "items": [
+    {
+      "id": "Message.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "Message",
+        "predicate": "isSourcePayload"
+      },
+      "expected": false
+    },
+    {
+      "id": "Message.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "Message",
+        "predicate": "isTerminal"
+      },
+      "expected": false
+    },
+    {
+      "id": "SearchSource.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "SearchSource",
+        "predicate": "isSourcePayload"
+      },
+      "expected": true
+    },
+    {
+      "id": "SearchSource.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "SearchSource",
+        "predicate": "isTerminal"
+      },
+      "expected": false
+    },
+    {
+      "id": "InfoSource.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "InfoSource",
+        "predicate": "isSourcePayload"
+      },
+      "expected": true
+    },
+    {
+      "id": "InfoSource.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "InfoSource",
+        "predicate": "isTerminal"
+      },
+      "expected": false
+    },
+    {
+      "id": "TocSource.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "TocSource",
+        "predicate": "isSourcePayload"
+      },
+      "expected": true
+    },
+    {
+      "id": "TocSource.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "TocSource",
+        "predicate": "isTerminal"
+      },
+      "expected": false
+    },
+    {
+      "id": "ContentSource.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "ContentSource",
+        "predicate": "isSourcePayload"
+      },
+      "expected": true
+    },
+    {
+      "id": "ContentSource.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "ContentSource",
+        "predicate": "isTerminal"
+      },
+      "expected": false
+    },
+    {
+      "id": "Error.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "Error",
+        "predicate": "isSourcePayload"
+      },
+      "expected": false
+    },
+    {
+      "id": "Error.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "Error",
+        "predicate": "isTerminal"
+      },
+      "expected": true
+    },
+    {
+      "id": "Completed.isSourcePayload",
+      "kind": "predicate",
+      "input": {
+        "kind": "Completed",
+        "predicate": "isSourcePayload"
+      },
+      "expected": false
+    },
+    {
+      "id": "Completed.isTerminal",
+      "kind": "predicate",
+      "input": {
+        "kind": "Completed",
+        "predicate": "isTerminal"
+      },
+      "expected": true
+    },
+    {
+      "id": "kindOf(-1)",
+      "kind": "kindOf",
+      "input": {
+        "state": -1
+      },
+      "expected": "Error"
+    },
+    {
+      "id": "kindOf(10)",
+      "kind": "kindOf",
+      "input": {
+        "state": 10
+      },
+      "expected": "SearchSource"
+    },
+    {
+      "id": "kindOf(20)",
+      "kind": "kindOf",
+      "input": {
+        "state": 20
+      },
+      "expected": "InfoSource"
+    },
+    {
+      "id": "kindOf(30)",
+      "kind": "kindOf",
+      "input": {
+        "state": 30
+      },
+      "expected": "TocSource"
+    },
+    {
+      "id": "kindOf(40)",
+      "kind": "kindOf",
+      "input": {
+        "state": 40
+      },
+      "expected": "ContentSource"
+    },
+    {
+      "id": "kindOf(1000)",
+      "kind": "kindOf",
+      "input": {
+        "state": 1000
+      },
+      "expected": "Completed"
+    }
+  ]
+}

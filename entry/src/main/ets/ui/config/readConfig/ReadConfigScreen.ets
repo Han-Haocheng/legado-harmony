@@ -1,8 +1,8 @@
-import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SettingsTheme, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { AppBackground } from '../../theme/AppBackground';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
+import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 阅读界面设置页。
@@ -47,9 +47,6 @@ export struct ReadConfigScreen {
     this.settings = SettingsGateways.read.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private save(transform: (settings: ReadSettings) => ReadSettings): void {
     SettingsGateways.read.update(transform);
@@ -60,7 +57,7 @@ export struct ReadConfigScreen {
     AppBackground({ darkTheme: SettingsTheme.isDark() }) {
     SettingsPage({ title: $r('app.string.read_config'), onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: $r('app.string.screen_settings') }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.screen_direction'),
           selectedValue: this.settings.screenOrientation,
           displayEntries: ['跟随系统', '竖向', '横向', '跟随传感器', '反向竖屏', '反向横屏'],
@@ -73,7 +70,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.keep_light'),
           selectedValue: this.settings.keepLight,
           displayEntries: ['默认', '1分钟', '5分钟', '10分钟', '常亮'],
@@ -86,7 +83,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.pt_hide_status_bar'),
           checked: this.settings.hideStatusBar,
           onCheckedChange: (value: boolean) => {
@@ -97,7 +94,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.pt_hide_navigation_bar'),
           checked: this.settings.hideNavigationBar,
           onCheckedChange: (value: boolean) => {
@@ -108,7 +105,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.padding_display_cutouts'),
           checked: this.settings.paddingDisplayCutouts,
           onCheckedChange: (value: boolean) => {
@@ -119,7 +116,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.title_bar_mode'),
           selectedValue: this.settings.titleBarMode,
           displayEntries: ['在应用栏上显示', '在独立行上显示', '仅显示标题', '不显示'],
@@ -132,11 +129,10 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: $r('app.string.menu_alpha'),
           description: '当前 ' + Math.round(this.settings.readMenuBlurAlpha).toString() + '%',
           value: this.settings.readMenuBlurAlpha,
-          defaultValue: 60,
           min: 0,
           max: 100,
           step: 1,
@@ -149,7 +145,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.read_body_to_lh'),
           checked: this.settings.readBodyToLh,
           onCheckedChange: (value: boolean) => {
@@ -160,7 +156,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.read_change_all'),
           description: $r('app.string.read_change_all_s'),
           checked: this.settings.defaultSourceChangeAll,
@@ -172,7 +168,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.text_full_justify'),
           checked: this.settings.textFullJustify,
           onCheckedChange: (value: boolean) => {
@@ -183,7 +179,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.text_bottom_justify'),
           checked: this.settings.textBottomJustify,
           onCheckedChange: (value: boolean) => {
@@ -194,7 +190,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.adapt_special_style'),
           checked: this.settings.adaptSpecialStyle,
           onCheckedChange: (value: boolean) => {
@@ -205,7 +201,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.use_zh_layout'),
           checked: this.settings.useZhLayout,
           onCheckedChange: (value: boolean) => {
@@ -216,15 +212,15 @@ export struct ReadConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: $r('app.string.eye_protection'),
           option: this.eyeProtectionConfigured ? '已启用' : '已禁用',
           onClickAction: () => {
             // TODO(护眼模式弹层)：上游跳到护眼计划设置（eyeProtectionStartTime/EndTime/Schedule）。
-            this.toast('护眼模式设置尚未移植');
+            AppToast.show('护眼模式设置尚未移植');
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.show_brightness_view'),
           selectedValue: this.settings.showBrightnessView,
           displayEntries: ['关闭', '横排', '竖排'],
@@ -238,7 +234,7 @@ export struct ReadConfigScreen {
           }
         })
         if (this.settings.showBrightnessView === '2') {
-          DropdownSettingItem({
+          DropdownRow({
             title: $r('app.string.brightness_bar_position'),
             selectedValue: this.settings.brightnessVwPos,
             displayEntries: ['左侧', '右侧'],
@@ -252,7 +248,7 @@ export struct ReadConfigScreen {
             }
           })
         }
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.use_underline'),
           checked: this.settings.useUnderline,
           onCheckedChange: (value: boolean) => {
@@ -266,7 +262,7 @@ export struct ReadConfigScreen {
       }
 
       SettingsGroup({ title: $r('app.string.page_control') }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.read_slider_mode'),
           selectedValue: this.settings.readSliderMode,
           displayEntries: ['常驻', '不显示'],
@@ -279,7 +275,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           // 上游 title = ReadSetting.DoublePage.titleRes = R.string.double_page_horizontal（中文确实叫「平板/横屏双页」）
           // 选项来自 R.array.double_page_title（4 项，含「横屏双页」，没有独立 string key）→ 直接吃 strarray
           title: $r('app.string.double_page_horizontal'),
@@ -295,7 +291,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.progress_bar_behavior'),
           selectedValue: this.settings.progressBarBehavior,
           displayEntries: ['调整本章页数', '调整章节位置'],
@@ -308,7 +304,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.mouse_wheel_page'),
           checked: this.settings.mouseWheelPage,
           onCheckedChange: (value: boolean) => {
@@ -319,7 +315,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.volume_key_page'),
           checked: this.settings.volumeKeyPage,
           onCheckedChange: (value: boolean) => {
@@ -330,7 +326,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.volume_key_page_on_play'),
           checked: this.settings.volumeKeyPageOnPlay,
           onCheckedChange: (value: boolean) => {
@@ -341,7 +337,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.key_page_on_long_press'),
           checked: this.settings.keyPageOnLongPress,
           onCheckedChange: (value: boolean) => {
@@ -352,12 +348,11 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: $r('app.string.page_touch_slop_title'),
           description: '滑动多长距离才会触发滑动翻页（系统默认值 '
             + this.settings.pageTouchSlop.toString() + ' px）',
           value: this.settings.pageTouchSlop,
-          defaultValue: 0,
           min: 0,
           max: 1000,
           step: 1,
@@ -373,7 +368,7 @@ export struct ReadConfigScreen {
       }
 
       SettingsGroup({ title: $r('app.string.other') }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.enable_slider_vibrator'),
           checked: this.settings.sliderVibrator,
           onCheckedChange: (value: boolean) => {
@@ -384,7 +379,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.use_new_toc_sheet'),
           checked: this.settings.useNewTocSheet,
           onCheckedChange: (value: boolean) => {
@@ -395,12 +390,11 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: $r('app.string.no_toc_split_length_title'),
           description: '未匹配到目录规则时每个章节的分割字数（当前 '
             + this.settings.maxLengthWithNoToc.toString() + ' 字）',
           value: this.settings.maxLengthWithNoToc,
-          defaultValue: 3000,
           min: 3000,
           max: 100000,
           step: 1000,
@@ -413,7 +407,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.enable_select_vibrator'),
           checked: this.settings.selectVibrator,
           onCheckedChange: (value: boolean) => {
@@ -424,7 +418,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.auto_change_source'),
           checked: this.settings.autoChangeSource,
           onCheckedChange: (value: boolean) => {
@@ -435,7 +429,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.auto_switch_theme_reminder_title'),
           description: $r('app.string.auto_switch_theme_reminder_desc'),
           checked: this.settings.autoSuggestDayNight,
@@ -447,7 +441,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.reading_anchor'),
           description: $r('app.string.reading_anchor_summary'),
           checked: this.settings.readingAnchorEnabled,
@@ -459,7 +453,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.read_aloud_detach_reminder'),
           description: '开启时朗读位置离开当前页会显示"回到朗读位置"悬浮按钮；关闭时手动翻页后朗读跟随新页面',
           checked: this.settings.readAloudDetachReminderEnabled,
@@ -471,7 +465,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.selectText'),
           checked: this.settings.selectText,
           onCheckedChange: (value: boolean) => {
@@ -482,7 +476,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.no_anim_scroll_page'),
           checked: this.settings.noAnimScrollPage,
           onCheckedChange: (value: boolean) => {
@@ -493,7 +487,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: $r('app.string.click_image_way'),
           selectedValue: this.settings.clickImgWay,
           displayEntries: ['新版行为', '预览图片', '经典', '禁用点击', '双击'],
@@ -506,7 +500,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.enable_optimize_render'),
           checked: this.settings.optimizeRender,
           onCheckedChange: (value: boolean) => {
@@ -517,14 +511,14 @@ export struct ReadConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: $r('app.string.click_regional_config'),
           onClickAction: () => {
             // TODO(点击区域子页)：上游 ClickActionSheet，9 个区域各配动作（clickActionTL..BR 已在上游 ReadSettings 里）。
-            this.toast('点击区域设置尚未移植');
+            AppToast.show('点击区域设置尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.disable_return_key'),
           checked: this.settings.disableReturnKey,
           onCheckedChange: (value: boolean) => {
@@ -535,14 +529,14 @@ export struct ReadConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: $r('app.string.custom_page_key'),
           onClickAction: () => {
             // TODO(翻页按键子页)：上游 PageKeySheet，对应 prevKeys / nextKeys。
-            this.toast('自定义翻页按键尚未移植');
+            AppToast.show('自定义翻页按键尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.show_read_title_addition'),
           checked: this.settings.showReadTitleAddition,
           onCheckedChange: (value: boolean) => {
@@ -553,7 +547,7 @@ export struct ReadConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: $r('app.string.show_menu_icon'),
           checked: this.settings.showMenuIcon,
           onCheckedChange: (value: boolean) => {

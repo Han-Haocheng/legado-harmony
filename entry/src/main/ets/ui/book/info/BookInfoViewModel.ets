@@ -172,7 +172,7 @@ export class BookInfoViewModel {
 
   private async loadGroups(): Promise<void> {
     try {
-      this.groups = await AppModule.bookGroups.queryAll();
+      this.groups = await AppModule.bookGroupRepository.flowAll();
     } catch (err) {
       Logger.error('BookInfo loadGroups failed: ' + (err as Error).message);
       this.groups = [];

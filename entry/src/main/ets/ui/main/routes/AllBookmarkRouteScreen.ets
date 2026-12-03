@@ -8,6 +8,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppToast } from '../../common';
 
 /**
  * 书签与划线笔记（body）。上游：MainNavGraph.kt:1895 entry<MainRouteAllBookmark> →
@@ -22,7 +23,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
  * 上游同页用 BookmarkBodyState 在总览/明细间切换，本端同样用页内状态，不起浮层。
  * 导出（txt/markdown）需要系统目录选择器，本批不提供，页面不摆导出按钮。
  *
- * 数据来自现有仓储：AppModule.bookmarks（表 bookmarks）与 AppModule.markings（表 book_marks），
+ * 数据来自现有仓储：AppModule.bookmarkRepository（表 bookmarks）与 AppModule.bookMarkingRepository（表 book_marks），
  * 都由阅读页 ReaderView 写入；没数据时给明确空态，不填 mock。
  */
 
@@ -92,15 +93,12 @@ export struct AllBookmarkRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   private async loadAll(): Promise<void> {
     this.loading = true;
     try {
-      this.bookmarks = await AppModule.bookmarks.queryAll();
-      this.markings = await AppModule.markings.getAll();
+      this.bookmarks = await AppModule.bookmarkRepository.getAll();
+      this.markings = await AppModule.bookMarkingRepository.flowAll();
       this.bookmarkTotal = this.bookmarks.length;
       this.noteTotal = this.markings.length;
       this.loadError = '';
@@ -254,12 +252,12 @@ export struct AllBookmarkRouteScreen {
 
   private async removeBookmark(bookmark: Bookmark): Promise<void> {
     try {
-      await AppModule.bookmarks.delete(bookmark.time);
+      await AppModule.bookmarkRepository.delete(bookmark);
       await this.loadAll();
-      this.toast('已删除书签');
+      AppToast.show('已删除书签');
     } catch (err) {
       Logger.error('AllBookmarkRouteScreen.remove failed: ' + (err as Error).message);
-      this.toast('删除失败：' + (err as Error).message);
+      AppToast.show('删除失败：' + (err as Error).message);
     }
   }
 
@@ -458,7 +456,7 @@ export struct AllBookmarkRouteScreen {
         .padding({ left: 16, right: 16, top: 10, bottom: 4 })
       }
 
-      Search({ value: this.keyword, placeholder: this.selectedKey.length > 0 ? '搜索章节或内容' : '搜索书名或作者' })
+      Search({ value: $$this.keyword, placeholder: this.selectedKey.length > 0 ? '搜索章节或内容' : '搜索书名或作者' })
         .height(38)
         .margin({ left: 12, right: 12, bottom: 6 })
         .onChange((value: string) => {

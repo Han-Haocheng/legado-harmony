@@ -1,6 +1,7 @@
 import { ColorHsv, ColorPalette } from './ColorPalette';
 import { HosColors } from './HosTokens';
 import { LegadoTypography } from './Typography';
+import { ColorUtils } from '../common/theme/ColorUtils';
 
 /**
  * 颜色选择器（底部弹层）。
@@ -31,45 +32,6 @@ import { LegadoTypography } from './Typography';
  * 依赖方向：本文件不引用 ui/config（避免 theme ↔ config 循环），配色由调用方以 props 传入；
  * 不给就落 Material 3 基线浅色值。
  */
-
-/** 色值工具：与上游 ColorPickerSheet.kt 三个扩展函数逐字对应 */
-export class ColorHex {
-  /** 上游 asHexColorString：'#' + 大写十六进制、左补 0 到 8 位 */
-  static format(argb: number): string {
-    const hex: string = (argb >>> 0).toString(16).toUpperCase();
-    const padded: string = hex.length < 8 ? '0'.repeat(8 - hex.length) + hex : hex;
-    return '#' + padded;
-  }
-
-  /** 上游 normalizeHexInput：trim + 大写 + 保证单个 '#' */
-  static normalize(input: string): string {
-    const trimmed: string = input.trim().toUpperCase();
-    if (trimmed.charAt(0) === '#') {
-      return '#' + trimmed.substring(1).split('#').join('');
-    }
-    return trimmed;
-  }
-
-  /** 上游 parseHexColor：6 位补 FF / 8 位直接用；长度或字符非法返回 null */
-  static parse(input: string): number | null {
-    let hex: string = input.trim();
-    if (hex.charAt(0) === '#') {
-      hex = hex.substring(1);
-    }
-    if (hex.length !== 6 && hex.length !== 8) {
-      return null;
-    }
-    for (let i: number = 0; i < hex.length; i++) {
-      const c: string = hex.charAt(i);
-      const isHexChar: boolean = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
-      if (!isHexChar) {
-        return null;
-      }
-    }
-    const argb: string = hex.length === 6 ? 'FF' + hex : hex;
-    return Number.parseInt(argb, 16) | 0;
-  }
-}
 
 const TYPO: LegadoTypography = LegadoTypography.material3();
 
@@ -105,14 +67,14 @@ export struct ColorPickerSheet {
   /** 上游 LaunchedEffect(show, initialColor)：打开时重置 */
   private resetFromInitial(): void {
     this.currentColor = this.initialColor;
-    this.hexInput = ColorHex.format(this.initialColor);
+    this.hexInput = ColorUtils.toHex(this.initialColor);
     this.hexError = false;
   }
 
   private onHexChanged(value: string): void {
-    const normalized: string = ColorHex.normalize(value);
+    const normalized: string = ColorUtils.normalize(value);
     this.hexInput = normalized;
-    const parsed: number | null = ColorHex.parse(normalized);
+    const parsed: number | null = ColorUtils.parseArgb(normalized);
     if (parsed !== null) {
       this.currentColor = parsed;
       this.hexError = false;
@@ -124,7 +86,7 @@ export struct ColorPickerSheet {
   /** 色板/滑条回传（可能是带 alpha 的 ARGB） */
   private onPaletteColor(argb: number): void {
     this.currentColor = argb;
-    this.hexInput = ColorHex.format(argb);
+    this.hexInput = ColorUtils.toHex(argb);
     this.hexError = false;
   }
 
@@ -137,12 +99,22 @@ export struct ColorPickerSheet {
 
   /** 上游顶栏「保存」：先回调再关闭 */
   private save(): void {
-    const parsed: number | null = ColorHex.parse(ColorHex.normalize(this.hexInput));
+    const parsed: number | null = ColorUtils.parseArgb(ColorUtils.normalize(this.hexInput));
     if (parsed === null || this.hexError) {
       return;
     }
     this.onColorSelected(this.currentColor);
     this.onDismiss();
+  }
+
+  @Builder
+  colorSwatch() {
+    Row()
+      .width(40)
+      .height(40)
+      .backgroundColor(this.currentColor)
+      .borderRadius(8)
+      .border({ width: 1, color: this.outlineVariantColor, radius: 8 })
   }
 
   build() {
@@ -207,13 +179,8 @@ export struct ColorPickerSheet {
                 .height(32)
 
               Row() {
-                Row()
-                  .width(40)
-                  .height(40)
-                  .backgroundColor(this.currentColor)
-                  .borderRadius(8)
-                  .border({ width: 1, color: this.outlineVariantColor, radius: 8 })
-                TextInput({ text: this.hexInput })
+                this.colorSwatch()
+                TextInput({ text: $$this.hexInput })
                   .layoutWeight(1)
                   .height(44)
                   .fontSize(TYPO.bodyMedium.fontSize)

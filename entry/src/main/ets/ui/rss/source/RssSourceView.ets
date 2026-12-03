@@ -10,12 +10,15 @@ import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { ReadTheme } from '../../../common/Constants';
+import { MainNavigator } from '../../main/MainNavigator';
+import { RssSourceDebugParam, ROUTE_RSS_SOURCE_DEBUG } from '../../main/MainNavKey';
 import { RssSource } from '../../../data/entities/RssSource';
 import { RssSourceDao } from '../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssImportResult, RssSourceModel, RssSourceUiState } from './RssSourceModel';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppToast } from '../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -74,9 +77,6 @@ export struct RssSourceView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async refresh(): Promise<void> {
     const model: RssSourceModel | null = this.model;
@@ -141,7 +141,7 @@ export struct RssSourceView {
     const model: RssSourceModel | null = this.model;
     if (model !== null) {
       await model.delete(source);
-      this.toast('已删除');
+      AppToast.show('已删除');
     }
   }
 
@@ -152,7 +152,7 @@ export struct RssSourceView {
     }
     const host = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     const context = host as common.UIAbilityContext;
@@ -167,7 +167,7 @@ export struct RssSourceView {
       }
       const text: string = await this.readText(uris[0]);
       if (text.trim().length === 0) {
-        this.toast('文件内容为空');
+        AppToast.show('文件内容为空');
         return;
       }
       const model: RssSourceModel | null = this.model;
@@ -175,10 +175,10 @@ export struct RssSourceView {
         return;
       }
       const result: RssImportResult = await model.importFromText(text);
-      this.toast('新增 ' + result.inserted.toString() + ' / 更新 ' + result.updated.toString()
+      AppToast.show('新增 ' + result.inserted.toString() + ' / 更新 ' + result.updated.toString()
         + ' / 失败 ' + result.failed.toString());
     } catch (err) {
-      this.toast('导入失败：' + (err as Error).message);
+      AppToast.show('导入失败：' + (err as Error).message);
     } finally {
       this.importing = false;
     }
@@ -222,6 +222,17 @@ export struct RssSourceView {
         .maxLines(1)
         .accessibilityText('订阅源管理')
       Row({ space: HosSpacing.xs }) {
+        Text('调试')
+          .fontSize(HosType.body2)
+          .fontColor(this.colors().accent)
+          // 就近取档：6 → HosSpacing.xs(4)（与相邻按钮的 6 只差 2vp，不新增字面量）
+          .padding(HosSpacing.xs)
+          .accessibilityText('打开 RSS 源调试')
+          .onClick(() => {
+            const param: RssSourceDebugParam = new RssSourceDebugParam();
+            param.sourceUrl = this.items.length > 0 ? this.items[0].sourceUrl : '';
+            MainNavigator.navigateToRoute(ROUTE_RSS_SOURCE_DEBUG, param);
+          })
         Text('收藏')
           .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
@@ -247,7 +258,7 @@ export struct RssSourceView {
             this.onEditSource('');
           })
       }
-      .width(150)
+      .width(196)
       .justifyContent(FlexAlign.End)
     }
     .width('100%')

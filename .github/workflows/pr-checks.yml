@@ -7,9 +7,13 @@ name: pr-checks
 # 仍然上不了云：DevEco SDK / hvigor 缺席 → l0、l2（reach）、l3（设备点检）必须本机跑，
 # 再用 scripts/report-pr-evidence.sh 贴成 PR 证据评论（见 CONTRIBUTING §6）。
 on:
+  # pull_request 必须在：门禁要在 PR 上跑；只留 push(main) 等于「合进 main 之后才验」，红着也能合（2026-12-02 裁定）。
   pull_request:
   push:
     branches: [main]
+  # 手动重跑：平台故障/事件丢失时不必再开空提交（Actions 页面选 ref 触发即可；
+  # base 取 github.base_ref || 'main'，故在 feature 分支上触发等价于与 main 比 diff）。
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -129,13 +133,19 @@ jobs:
             for req in case.json golden.json; do
               [ -f "$d$req" ] || { echo "::error file=$d::缺少 $req"; fail=$((fail+1)); }
             done
-            if [ ! -d "$d/harness" ] && [ ! -d "$d/src" ]; then
-              echo "::error file=$d::既无 harness/ 也无 src/"; fail=$((fail+1))
-            fi
-            if [ -d "$d/src" ] && [ ! -f "$d/prepare.mjs" ]; then
-              echo "::error file=$d::有 src/ 但缺 prepare.mjs"; fail=$((fail+1))
-            fi
             mode=$(jq -r '.mode // ""' "$d/case.json" 2>/dev/null)
+            # runner 模式（2026-12-02 起）：case 自跑 `node run.mjs`，不需要 harness/ 或 src/；
+            # 但它必须有 run.mjs，且 golden.json 仍是硬要求（runner 也要有可比对的期望值）。
+            if [ "$mode" = "runner" ]; then
+              [ -f "$d/run.mjs" ] || { echo "::error file=$d::runner 模式缺 run.mjs"; fail=$((fail+1)); }
+            else
+              if [ ! -d "$d/harness" ] && [ ! -d "$d/src" ]; then
+                echo "::error file=$d::既无 harness/ 也无 src/"; fail=$((fail+1))
+              fi
+              if [ -d "$d/src" ] && [ ! -f "$d/prepare.mjs" ]; then
+                echo "::error file=$d::有 src/ 但缺 prepare.mjs"; fail=$((fail+1))
+              fi
+            fi
             if [ "$mode" = "runner" ]; then
               jq -e --arg id "$name" '.id == $id' "$d/case.json" >/dev/null 2>&1 \
                 || { echo "::error file=$d/case.json::id 与目录名不一致"; fail=$((fail+1)); }
@@ -146,6 +156,107 @@ jobs:
           done
           echo "case 目录：$n 个，问题 $fail 处"
           [ "$fail" -eq 0 ]
+
+      # UI 令牌门禁：债务棘轮（只降不升）。基线 `scripts/ui-tokens-baseline.json` 记录每个文件允许的残留数，
+      # 超过即红。它不是「必须为 0」，是「不许比昨天多」。
+      # 2026-12-02 用户令：清到绿后立刻进 CI——门禁不进 CI 就等于没有，新屏会持续制造字面量债。
+      - name: UI 令牌门禁（基线棘轮 · 只降不升）
+        run: |
+          set -uo pipefail
+          node scripts/check-ui-tokens.mjs
+
+      # 主题预设数据面：1128 个色值（12 套 × 47 构造参数 × 亮/暗）与 golden 逐值比对。
+      # 为什么进 CI：这 1128 个 hex 全在 `ui/theme/**` 豁免区，令牌门禁永久看不见它们，
+      # 只有这条 golden 守着；没有它，手改一个色值不会有任何检查发现。
+      # g1（上游现场重抽）在没有上游树时会 skip，g2/g3 仍会跑（数据文件 vs 仓内 committed golden）。
+      - name: 主题预设数据与 golden 一致（1128 值）
+        run: |
+          set -uo pipefail
+          out=$(node cases/color-scheme-presets/run.mjs --json)
+          printf '%s\n' "$out"
+          node -e '
+            const o = JSON.parse(process.argv[1]);
+            if (o.pass !== true) { console.error("::error::主题预设 golden 未通过"); process.exit(1); }
+            if (o.skipped) {
+              console.log("::warning::g1 跳过（本环境无上游树）；g2/g3 已跑：数据文件与仓内 golden 一致");
+            }
+          ' "$out"
+
+      # 重复实现门禁（替换即删除）：规则只写在 AGENTS.md §5.1。基线棘轮，任一族 count 比基线多一个就红。
+      # 为什么进 CI：2026-12-03 用户令「新实现必须把旧功能删除」；不进 CI 的棘轮等于没有（新屏会持续制造重复债）。
+      # fail-closed：脚本/基线/登记索引任一缺失、或判据族表为空，都判红——「没得比」不是「比过了」。
+      - name: 重复实现门禁（基线棘轮 · 任何族上涨即红）
+        run: |
+          set -uo pipefail
+          for f in scripts/check-no-dup.mjs scripts/no-dup-baseline.json docs/facts/reuse-index.json; do
+            if [ ! -s "$f" ]; then
+              echo "::error::前置文件缺失或为空：$f —— 门禁缺件不是通过"
+              exit 1
+            fi
+          done
+          rc=0
+          node scripts/check-no-dup.mjs --json > dup-report.json 2> dup-report.err || rc=$?
+          if [ -s dup-report.err ]; then cat dup-report.err; fi
+          if [ "$rc" -ne 0 ]; then
+            # 红：族名 + 现读数 + 基线 + 定义点（前 5 条），让人在 Actions 页面直接看出该改哪
+            node -e '
+              const fs = require("fs");
+              let o;
+              try { o = JSON.parse(fs.readFileSync("dup-report.json", "utf8")); }
+              catch (e) { console.error("::error::check-no-dup --json 输出不可解析：" + e.message); process.exit(1); }
+              const up = (o.rows || []).filter((r) => r.delta > 0);
+              for (const r of up) {
+                console.error("::error::重复实现族 " + r.id + " 上涨：现读数 " + r.count + " / 基线 " + r.baseline + "（多 " + r.delta + "，kind=" + r.kind + "，单位 " + r.unit + "）");
+              }
+              if (up.length === 0) console.error("::error::检测器 rc≠0 但没有族上涨：未登记族或用法错误，看上面的原始输出");
+            ' || true
+            echo "---- --details 前 5 条（红族定义点）----"
+            node scripts/check-no-dup.mjs --details 2>&1 | grep -A1 '红 ' | head -10 || true
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const o = JSON.parse(fs.readFileSync("dup-report.json", "utf8"));
+            const n = (o.rows || []).length;
+            if (o.pass !== true) { console.error("::error::check-no-dup --json 的 pass 不是 true 却返回 0：判据不可信"); process.exit(1); }
+            if (n === 0) { console.error("::error::判据族表为空（0 族）：这不是通过"); process.exit(1); }
+            console.log("重复实现门禁通过：" + n + " 族均未上涨（基线 " + o.baseline + "）");
+          '
+
+      # cmd 漂移自查的前置：--check-cmd-drift 会真跑每个 grep 族的 cmd，需要 ripgrep。
+      # ubuntu-latest 镜像不自带 rg（2026-12-03 实测：command -v rg 为空，本步先红在「缺前置」上），所以显式装。
+      - name: 安装 ripgrep（cmd 漂移自查的前置）
+        run: |
+          set -uo pipefail
+          if command -v rg >/dev/null 2>&1; then
+            echo "rg 已存在：$(rg --version | head -1)"
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep
+          if ! command -v rg >/dev/null 2>&1; then
+            echo "::error::ripgrep 安装后仍找不到 rg：cmd 漂移自查无法运行，这不是通过"
+            exit 1
+          fi
+          echo "rg 安装完成：$(rg --version | head -1)"
+
+      # cmd 漂移自查：--check-cmd-drift 会真跑每个 grep 族的 cmd，与检测器 count 对比。
+      # 为什么单列一步：cmd 是人写的文本、检测器是代码；只跑棘轮看不出「文档里的复核命令已经算不出数」。
+      # 前置缺失仍 fail-closed：找不到 rg 就判红，不静默跳过。
+      - name: 复核 cmd 与检测器一致（--check-cmd-drift）
+        run: |
+          set -uo pipefail
+          if ! command -v rg >/dev/null 2>&1; then
+            echo "::error::找不到 ripgrep(rg)：cmd 漂移自查无法运行，这不是通过"
+            exit 1
+          fi
+          rc=0
+          node scripts/check-no-dup.mjs --check-cmd-drift 2>&1 || rc=$?
+          case "$rc" in
+            0) exit 0 ;;
+            1) echo "::error::cmd 与检测器不一致（上方 DRIFT 行给出族名与两个读数）"; exit 1 ;;
+            *) echo "::error::--check-cmd-drift 以 rc=$rc 退出（2=用法/前置错误）：这不是通过"; exit 1 ;;
+          esac
 
       - name: PR 正文硬要求（关联 issue + 未验证项）
         if: github.event_name == 'pull_request'

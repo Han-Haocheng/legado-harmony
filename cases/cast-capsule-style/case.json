@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "cast-capsule-style",
+  "title": "朗读胶囊样式（CastCapsuleStyle 12 字段 JVM golden + Store 三键/signature/resolved 产品侧 runner 断言）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "${refs}/b2/cast-capsule-style/closure-min/src/main/java/io/legado/app/feature/reader/core/cast/CastCapsuleStyle.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；闭包由 apk2hap extract-closure --root <repo>/app --entry .../CastCapsuleStyle.kt 产出在 ${refs}/b2/cast-capsule-style/closure-min（2 文件：CastCapsuleStyle.kt + CastCapsuleGeometry.kt）"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包保持干净）",
+      "argv": [
+        "node",
+        "cases/cast-capsule-style/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（8 场景，JVM/kotlinc 两跑一致）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/b2/cast-capsule-style/closure-min",
+        "--main",
+        "${refs}/b2/cast-capsule-style/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/cast-capsule-style/manual-extractions.json",
+        "--out",
+        "out/case/cast-capsule-style/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden-replay",
+      "title": "actual：产品 .ets 跑同一批 8 场景",
+      "argv": [
+        "node",
+        "cases/cast-capsule-style/run.mjs",
+        "--golden"
+      ],
+      "stdoutFile": "out/case/cast-capsule-style/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（8 项 / 8 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/cast-capsule-style/golden.json",
+        "--actual",
+        "out/case/cast-capsule-style/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "behaviour",
+      "title": "prefs/signature/resolved + fromJson 产品侧断言（44 项）",
+      "argv": [
+        "node",
+        "cases/cast-capsule-style/run.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

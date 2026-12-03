@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "book-readconfig",
+  "title": "Book 成员访问器 38 个 + ReadConfig 懒建（Book.kt:179-383，28 items）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/Book.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/book/BookExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；访问器 38 个与上游 grep '^    fun (get|set)[A-Z]' 逐名对齐（差集 0/0）"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "runner": {
+    "cmd": ["node", "cases/book-readconfig/run.mjs"],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update",
+    "stages": ["g1"],
+    "passthrough": ["--update"],
+    "evidence": "out/book-readconfig/evidence.json"
+  },
+  "expected": { "scenarios": 6, "items": 28, "note": "只展示；断言以退出码与 evidence.pass 为准" }
+}

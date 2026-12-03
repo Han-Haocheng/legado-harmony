@@ -3,6 +3,7 @@ import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
 import { Logger } from '../utils/AppLog';
+import { ColorUtils } from '../ui/common/theme/ColorUtils';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { SettingsSheet } from './SettingsSheet';
@@ -63,6 +64,7 @@ import { ReaderContentBlockLayout } from '../service/ReaderContentBlockLayout';
 import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 import { htmlToReaderText } from "../feature/reader/core/source/ReaderHtmlText";
 import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSource';
+import { AppToast } from '../ui/common';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -70,28 +72,7 @@ const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
 const SHEET_MARKING: number = 5;
 
-/**
- * '#RRGGBB' / '#AARRGGBB' + 0..1 不透明度 -> '#AARRGGBB'。
- * 颜色不是 hex 串（主题包可能存别的写法）时原样返回：宁可保持不透明，也不凭空造一个 ArkUI 不认的色串。
- */
-function withAlpha(color: string, alpha: number): string {
-  if (color.length === 0 || color.charAt(0) !== '#') {
-    return color;
-  }
-  let hex: string = color.substring(1);
-  if (hex.length === 3) {
-    hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
-  }
-  if (hex.length !== 6 && hex.length !== 8) {
-    return color;
-  }
-  const rgb: string = hex.length === 8 ? hex.substring(2) : hex;
-  let head: string = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).toUpperCase();
-  if (head.length < 2) {
-    head = '0' + head;
-  }
-  return '#'.concat(head).concat(rgb.toUpperCase());
-}
+// 颜色换算（'#RRGGBB' + alpha -> '#AARRGGBB'）已下沉 ui/common/theme/ColorUtils（B1b 删除本地副本）。
 
 // ---------------------------------------------------------------- 富文本段降级
 // <usehtml>…</usehtml> 段在解析层是 ReaderChapterSourceBlockHtml，鸿蒙端没有
@@ -325,7 +306,7 @@ export struct ReaderView {
    */
   private pageBackground(): string {
     const base: string = this.config.theme === ReadTheme.DARK ? this.config.bgStrNight : this.config.bgStr;
-    return withAlpha(base, readerBackgroundAlpha(this.config.bgAlpha));
+    return ColorUtils.applyAlphaHex(base, readerBackgroundAlpha(this.config.bgAlpha));
   }
 
   /** 正文颜色：白天 / 护眼读 textColor，夜间读 textColorNight */
@@ -887,14 +868,6 @@ export struct ReaderView {
     return (ordinal >= 0 ? ordinal + 1 : 0).toString();
   }
 
-  private showToast(message: string): void {
-    this.toast = message;
-    setTimeout(() => {
-      if (this.toast === message) {
-        this.toast = '';
-      }
-    }, 1600);
-  }
 
   private async initReader(): Promise<void> {
     this.loading = true;
@@ -1026,7 +999,7 @@ export struct ReaderView {
       // 在线书的失败原因（无书源 / 规则不支持 / 网络失败）翻成一句话直出；本地书保持原文案
       const reason: string = AppModule.isLocalBook(this.book) ? ''
         : OnlineBookParser.describe(err instanceof Error ? err as Error : new Error(String(err)));
-      this.showToast(reason.length > 0 ? '正文加载失败：' + reason : '正文加载失败');
+      AppToast.show(reason.length > 0 ? '正文加载失败：' + reason : '正文加载失败');
     } finally {
       this.loading = false;
     }
@@ -1269,7 +1242,7 @@ export struct ReaderView {
     // 搜索命中的是章节下标；万一是卷（老数据）也收敛到可读章节，绝不再显示空正文
     const target: number = this.normalizeReadableIndex(index);
     if (target < 0) {
-      this.showToast('该章节没有正文');
+      AppToast.show('该章节没有正文');
       return;
     }
     this.sheetVisible = false;
@@ -1289,7 +1262,7 @@ export struct ReaderView {
       this.bookmarks = await AppModule.bookmarks.getByBook(this.book.bookUrl);
     } catch (err) {
       Logger.error('loadBookmarks failed: ' + (err as Error).message);
-      this.showToast('书签加载失败');
+      AppToast.show('书签加载失败');
     }
   }
 
@@ -1298,7 +1271,7 @@ export struct ReaderView {
     try {
       const exists: boolean = await AppModule.bookmarks.exists(this.book.bookUrl, this.chapterIndex, 0);
       if (exists) {
-        this.showToast('本章已有书签');
+        AppToast.show('本章已有书签');
         return;
       }
       const chapter: BookChapter = this.chapters[this.chapterIndex];
@@ -1313,10 +1286,10 @@ export struct ReaderView {
       bm.content = this.content.length > 60 ? this.content.substring(0, 60) : this.content;
       await AppModule.bookmarks.insert(bm);
       await this.loadBookmarks();
-      this.showToast('已添加书签');
+      AppToast.show('已添加书签');
     } catch (err) {
       Logger.error('addBookmark failed: ' + (err as Error).message);
-      this.showToast('添加书签失败');
+      AppToast.show('添加书签失败');
     }
   }
 
@@ -1324,7 +1297,7 @@ export struct ReaderView {
     this.sheetVisible = false;
     const target: number = this.normalizeReadableIndex(bm.chapterIndex);
     if (target < 0) {
-      this.showToast('章节已变化，无法跳转');
+      AppToast.show('章节已变化，无法跳转');
       return;
     }
     this.chapterIndex = target;
@@ -1336,10 +1309,10 @@ export struct ReaderView {
     try {
       await AppModule.bookmarks.delete(bm.time);
       await this.loadBookmarks();
-      this.showToast('已删除书签');
+      AppToast.show('已删除书签');
     } catch (err) {
       Logger.error('deleteBookmark failed: ' + (err as Error).message);
-      this.showToast('删除书签失败');
+      AppToast.show('删除书签失败');
     }
   }
 
@@ -1355,7 +1328,7 @@ export struct ReaderView {
       this.markings = await AppModule.markings.getByBook(this.book.name, this.book.author, null);
     } catch (err) {
       Logger.error('loadMarkings failed: ' + (err as Error).message);
-      this.showToast('划线加载失败');
+      AppToast.show('划线加载失败');
     }
   }
 
@@ -1377,12 +1350,12 @@ export struct ReaderView {
    */
   private async addChapterMarking(): Promise<void> {
     if (this.chapters.length === 0) {
-      this.showToast('章节未加载');
+      AppToast.show('章节未加载');
       return;
     }
     const excerpt: string = this.firstParagraph();
     if (excerpt.length === 0) {
-      this.showToast('本章暂无内容');
+      AppToast.show('本章暂无内容');
       return;
     }
     try {
@@ -1392,7 +1365,7 @@ export struct ReaderView {
       const existing: BookMarking | null = await AppModule.saveMarkings.find(this.book.name, this.book.author,
         this.chapterIndex, position, excerpt);
       if (existing !== null) {
-        this.showToast('本章已划线');
+        AppToast.show('本章已划线');
         return;
       }
       const chapter: BookChapter = this.chapters[this.chapterIndex];
@@ -1400,10 +1373,10 @@ export struct ReaderView {
         this.chapterIndex, position, excerpt, SaveMarkingUseCase.DEFAULT_STYLE,
         chapter === undefined ? '' : chapter.title);
       await this.loadMarkings();
-      this.showToast('已划线本章');
+      AppToast.show('已划线本章');
     } catch (err) {
       Logger.error('addChapterMarking failed: ' + (err as Error).message);
-      this.showToast('划线失败');
+      AppToast.show('划线失败');
     }
   }
 
@@ -1411,12 +1384,12 @@ export struct ReaderView {
     this.sheetVisible = false;
     // chapterIndex 在上游是可空列（BookMarking.chapterIndex: Int?）；没有章序的标记无法定位
     if (marking.chapterIndex === null) {
-      this.showToast('章节已变化，无法跳转');
+      AppToast.show('章节已变化，无法跳转');
       return;
     }
     const target: number = this.normalizeReadableIndex(marking.chapterIndex);
     if (target < 0) {
-      this.showToast('章节已变化，无法跳转');
+      AppToast.show('章节已变化，无法跳转');
       return;
     }
     this.chapterIndex = target;
@@ -1428,10 +1401,10 @@ export struct ReaderView {
     try {
       await AppModule.markings.delete(marking.id);
       await this.loadMarkings();
-      this.showToast('已删除划线');
+      AppToast.show('已删除划线');
     } catch (err) {
       Logger.error('deleteMarking failed: ' + (err as Error).message);
-      this.showToast('删除划线失败');
+      AppToast.show('删除划线失败');
     }
   }
 
@@ -1551,7 +1524,7 @@ export struct ReaderView {
       target = delta > 0 ? this.findReadable(-1, 1) : this.findReadable(this.chapters.length, -1);
     }
     if (target < 0) {
-      this.showToast(delta > 0 ? '已经是最后一章' : '已经是第一章');
+      AppToast.show(delta > 0 ? '已经是最后一章' : '已经是第一章');
       return;
     }
     this.chapterIndex = target;

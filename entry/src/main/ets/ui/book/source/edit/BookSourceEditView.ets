@@ -29,6 +29,7 @@ import {
 } from './BookSourceEditFields';
 import { BookSourceEditModel, BookSourceEditState } from './BookSourceEditModel';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;
 const TAB_BAR_HEIGHT: number = 44;
@@ -78,9 +79,6 @@ export struct BookSourceEditView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2600 });
-  }
 
   private async load(): Promise<void> {
     const model: BookSourceEditModel | null = this.model;
@@ -154,10 +152,10 @@ export struct BookSourceEditView {
     }
     try {
       await model.save(this.autoComplete);
-      this.toast('已保存');
+      AppToast.show('已保存');
       this.onBack();
     } catch (err) {
-      this.toast((err as Error).message);
+      AppToast.show((err as Error).message);
     }
   }
 
@@ -192,9 +190,9 @@ export struct BookSourceEditView {
     try {
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, model.exportJson());
       await pasteboard.getSystemPasteboard().setData(data);
-      this.toast('已复制书源');
+      AppToast.show('已复制书源');
     } catch (err) {
-      this.toast('复制失败');
+      AppToast.show('复制失败');
     }
   }
 
@@ -207,14 +205,14 @@ export struct BookSourceEditView {
       const data = await pasteboard.getSystemPasteboard().getData();
       const text: string = data.getPrimaryText();
       if (text.trim().length === 0) {
-        this.toast('剪贴板为空');
+        AppToast.show('剪贴板为空');
         return;
       }
       model.importText(text);
       this.tick = this.tick + 1;
-      this.toast('已粘贴书源');
+      AppToast.show('已粘贴书源');
     } catch (err) {
-      this.toast((err as Error).message);
+      AppToast.show((err as Error).message);
     }
   }
 
@@ -308,7 +306,7 @@ export struct BookSourceEditView {
           .padding(6)
           .accessibilityText('调试（暂不支持：需在线抓取能力）')
           .onClick(() => {
-            this.toast('调试需在线抓取能力，当前版本未接入');
+            AppToast.show('调试需在线抓取能力，当前版本未接入');
           })
         Text('⋯')
           .width(30)
@@ -515,7 +513,7 @@ export struct BookSourceEditView {
         .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .margin({ top: 2, bottom: 8 })
-      TextArea({ text: this.fieldDialogText })
+      TextArea({ text: $$this.fieldDialogText })
         .width('100%')
         .height(180)
         .fontSize(HosType.body2)

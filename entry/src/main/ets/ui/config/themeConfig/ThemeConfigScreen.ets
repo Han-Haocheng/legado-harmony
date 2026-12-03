@@ -1,9 +1,10 @@
-import { DropdownSettingItem, SettingsGroup, SettingsHintText, SettingsPage, SliderSettingItem, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
 import { MainNavigator } from '../../main/MainNavigator';
+import { ConfigNav } from '../ConfigNav';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow } from '../../common';
 
 /**
  * 外观（主题设置）页 —— 卡①：先落「界面组」。
@@ -14,7 +15,8 @@ import { MainNavigator } from '../../main/MainNavigator';
  *   组「主题」：导航动画（navigationAnimation）/ 预见性返回手势（predictiveBack）/
  *     阅读界面共享元素动画（readerSharedElement）/ 字体大小（fontScale）
  *     （上游同组的「主题模式（14 套预设色板）」「主题风格（composeEngine）」「纯黑深色模式」
- *      三个入口 2026-12-01 按 Lead 裁决隐藏，理由见下方「与上游的差异」第 2 条）
+ *      三个入口 2026-12-01 按 Lead 裁决隐藏；2026-12-02 批2 按 Lead 指示只恢复「自定义主题颜色」
+ *      与「主题管理」两个入口，上面三个仍隐藏。颜色槽位仍不参与渲染，两页内都有明示）
  *   组「主界面」：显示状态栏（showStatusBar）/ 启用滑动时动画（swipeAnimation）/
  *     导航布局（tabletInterface）/ 多栏布局（multiPaneMode）
  *
@@ -77,7 +79,7 @@ export struct ThemeConfigScreen {
   build() {
     SettingsPage({ title: '外观', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: '主题模式' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '深色模式',
           selectedValue: this.appShell.themeMode,
           displayEntries: ['跟随系统', '亮色主题', '暗色主题'],
@@ -105,7 +107,7 @@ export struct ThemeConfigScreen {
           text: '本端外观由系统色板决定：页面底色、强调色与深浅色跟随系统（上面「深色模式」可切亮/暗）。'
             + '上游的预设色板与纯黑模式在本端没有对应渲染能力，故不提供入口。'
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: '导航动画',
           selectedValue: this.appShell.navigationAnimationStyle,
           displayEntries: this.navigationAnimationLabels(),
@@ -119,7 +121,7 @@ export struct ThemeConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '预见性返回手势',
           description: '启用系统预见性返回手势',
           checked: this.appShell.predictiveBackEnabled,
@@ -131,7 +133,7 @@ export struct ThemeConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '阅读界面共享元素动画',
           description: '进入阅读界面时从封面展开，关闭后使用渐变过渡',
           checked: this.appShell.readerSharedElementEnabled,
@@ -143,10 +145,9 @@ export struct ThemeConfigScreen {
             });
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '字体大小',
           value: this.appShell.fontScale,
-          defaultValue: 10,
           min: 8,
           max: 16,
           step: 1,
@@ -169,8 +170,27 @@ export struct ThemeConfigScreen {
         // 只保留 ThemeSettings 的槽位字段（数据面）。口径见 ui/config/PORTING.md 与 docs/known-deviations.md。
       }
 
+      // 2026-12-02 批2（Lead 指示）：恢复「自定义主题颜色」与「主题管理」两个入口。
+      // 颜色槽位仍不参与渲染（C 类偏差），CustomThemeScreen 页顶与每行都有说明；主题管理只开放设置快照导出/导入。
+      SettingsGroup({ title: '主题包' }) {
+        NavRow({
+          title: '自定义主题颜色',
+          description: '12 个颜色槽位 + 种子色/色板风格/对比度/Material 版本（保存后当前界面不变色，页面内有说明）',
+          onClickAction: () => {
+            ConfigNav.openCustomTheme();
+          }
+        })
+        NavRow({
+          title: '主题管理',
+          description: '导出/导入主题设置快照（.json）；已保存主题列表暂不可用',
+          onClickAction: () => {
+            ConfigNav.openThemeManage();
+          }
+        })
+      }
+
       SettingsGroup({ title: '主界面' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示状态栏',
           checked: this.appShell.showStatusBar,
           onCheckedChange: (value: boolean) => {
@@ -181,7 +201,7 @@ export struct ThemeConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '启用滑动时动画',
           checked: this.appShell.swipeAnimation,
           onCheckedChange: (value: boolean) => {
@@ -192,7 +212,7 @@ export struct ThemeConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: '导航布局',
           selectedValue: this.appShell.tabletInterface,
           displayEntries: ['自动', '侧栏导航（空间足够时）', '横向窗口使用侧栏', '底部导航'],
@@ -205,7 +225,7 @@ export struct ThemeConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: '多栏布局',
           selectedValue: this.appShell.multiPaneMode,
           displayEntries: ['自动（宽窗口）', '横屏开启（宽窗口）', '始终开启（空间足够时）', '关闭'],
@@ -234,4 +254,6 @@ export const THEME_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('theme.show_swipe_animation', '启用滑动时动画', '主界面', ''),
   new SettingSpec('theme.tabletInterface', '导航布局', '主界面', ''),
   new SettingSpec('theme.multi_pane_layout', '多栏布局', '主界面', ''),
+  new SettingSpec('theme.custom_theme_colors', '自定义主题颜色', '主题包', '12 个颜色槽位（保存后当前界面不变色）'),
+  new SettingSpec('theme.theme_manage', '主题管理', '主题包', '导出/导入主题设置快照'),
 ];

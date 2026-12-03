@@ -1,0 +1,40 @@
+{
+  "id": "dict-rule-edit",
+  "layer": "view",
+  "upstream": "app/src/main/java/io/legado/app/ui/dict/rule/DictRuleScreen.kt + DictRuleViewModel.kt SaveRule",
+  "note": "期望值 = run.mjs 的 8 条断言全过；变异 MUTATION=rollback 必须让第 3 条（改名后 showRule 仍为新值）变红",
+  "checks": [
+    {
+      "id": "step1 只改 showRule 落库",
+      "expected": ".dictBV"
+    },
+    {
+      "id": "step2 改名后行存在",
+      "expected": "测试词典2"
+    },
+    {
+      "id": "step2 改名后 showRule 仍为新值",
+      "expected": ".dictBV"
+    },
+    {
+      "id": "step2 urlRule 未被回写",
+      "expected": "https://example.com/d?w=%s"
+    },
+    {
+      "id": "step2 enabled 未变",
+      "expected": true
+    },
+    {
+      "id": "step2 sortNumber 未变",
+      "expected": 0
+    },
+    {
+      "id": "旧名行已删除",
+      "expected": "deleted"
+    },
+    {
+      "id": "行数仍为 1",
+      "expected": 1
+    }
+  ]
+}
