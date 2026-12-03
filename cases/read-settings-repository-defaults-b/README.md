@@ -25,8 +25,9 @@
 **本类缺口进度**：writes 绿 + defaults-a 绿 + 本 case 绿 ⇒ 缺口 1–5 中的「默认值表、反向映射、遗留回退」全部清空，仅剩 `update`/`settings` 流（缺口 5 的写回侧）待 M2 接线时补。
 ## 复现
 
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
+
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd /mnt/d/Project/legado-with-MD3/harmony
 node cases/read-settings-repository-defaults-b/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" case --case "cases/read-settings-repository-defaults-b" --refs .tmp-work/refs --json
@@ -40,5 +41,3 @@ node scripts/gate-harmony-slice.mjs --case read-settings-repository-defaults-b -
 ```text
 d22ae07c0ed91e8233ad3da3245005f5f866ccfa58bd2b4f9a275bbb5562e137  golden.json
 ```
-
-
