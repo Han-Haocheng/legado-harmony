@@ -144,6 +144,58 @@ export struct BookCharacterListScreen {
     }
   }
 
+  @Builder
+  characterRow(item: CharacterListItemUi) {
+    Row() {
+      this.avatar(item)
+      Column() {
+        Row() {
+          Text(item.name)
+            .fontSize(HosType.subtitle1)
+            .fontColor(HosColors.textPrimary)
+            .layoutWeight(1)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(CharacterRole.label(item.role))
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.emphasize)
+            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+            .backgroundColor(HosColors.selectionContainer)
+            .borderRadius(HosRadius.grid)
+        }
+        .width('100%')
+
+        if (item.tags.length > 0) {
+          Text(item.tags)
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.textSecondary)
+            .margin({ top: 2 })
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+        Text(item.summary.length > 0 ? item.summary : '暂无简介')
+          .fontSize(HosType.caption)
+          .fontColor(item.summary.length > 0 ? HosColors.textSecondary : HosColors.textTertiary)
+          .margin({ top: 2 })
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .margin({ left: 10 })
+    }
+    .width('100%')
+    .padding(14)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.card)
+    .margin({ left: 12, right: 12, top: 6 })
+    .onClick(() => {
+      this.onOpenDetail(item.id);
+    })
+  }
+
   build() {
     Column() {
       KnowledgeHeader({
@@ -173,54 +225,7 @@ export struct BookCharacterListScreen {
         List() {
           ForEach(this.uiState.characters, (item: CharacterListItemUi) => {
             ListItem() {
-              Row() {
-                this.avatar(item)
-                Column() {
-                  Row() {
-                    Text(item.name)
-                      .fontSize(HosType.subtitle1)
-                      .fontColor(HosColors.textPrimary)
-                      .layoutWeight(1)
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    Text(CharacterRole.label(item.role))
-                      .fontSize(HosType.caption)
-                      .fontColor(HosColors.emphasize)
-                      .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                      .backgroundColor(HosColors.selectionContainer)
-                      .borderRadius(HosRadius.grid)
-                  }
-                  .width('100%')
-
-                  if (item.tags.length > 0) {
-                    Text(item.tags)
-                      .fontSize(HosType.caption)
-                      .fontColor(HosColors.textSecondary)
-                      .margin({ top: 2 })
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      .width('100%')
-                  }
-                  Text(item.summary.length > 0 ? item.summary : '暂无简介')
-                    .fontSize(HosType.caption)
-                    .fontColor(item.summary.length > 0 ? HosColors.textSecondary : HosColors.textTertiary)
-                    .margin({ top: 2 })
-                    .maxLines(2)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                .margin({ left: 10 })
-              }
-              .width('100%')
-              .padding(14)
-              .backgroundColor(HosColors.surface)
-              .borderRadius(HosRadius.card)
-              .margin({ left: 12, right: 12, top: 6 })
-              .onClick(() => {
-                this.onOpenDetail(item.id);
-              })
+              this.characterRow(item)
             }
           }, (item: CharacterListItemUi) => item.id)
         }
@@ -514,6 +519,47 @@ export struct BookCharacterDetailScreen {
     .padding({ left: 20, right: 20, top: 16, bottom: 24 })
   }
 
+  @Builder
+  relationRow(relation: CharacterRelationUi) {
+    Row() {
+      Text(relation.fromName + ' → ' + relation.toName)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+        .layoutWeight(1)
+      Text(relation.relationType)
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.emphasize)
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.grid)
+    .margin({ bottom: 6 })
+  }
+
+  @Builder
+  eventRow(event: CharacterEventUi) {
+    Column() {
+      Text(event.title)
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.emphasize)
+        .width('100%')
+      Text(event.content)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+        .margin({ top: 2 })
+        .maxLines(3)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.grid)
+    .margin({ bottom: 6 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
   build() {
     Stack() {
       Column() {
@@ -626,25 +672,7 @@ export struct BookCharacterDetailScreen {
                 .width('100%')
             } else {
               ForEach(this.uiState.events, (event: CharacterEventUi) => {
-                Column() {
-                  Text(event.title)
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.emphasize)
-                    .width('100%')
-                  Text(event.content)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .margin({ top: 2 })
-                    .maxLines(3)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                }
-                .width('100%')
-                .padding(12)
-                .backgroundColor(HosColors.surface)
-                .borderRadius(HosRadius.grid)
-                .margin({ bottom: 6 })
-                .alignItems(HorizontalAlign.Start)
+                this.eventRow(event)
               }, (event: CharacterEventUi) => event.id)
             }
 
@@ -656,20 +684,7 @@ export struct BookCharacterDetailScreen {
                 .width('100%')
             } else {
               ForEach(this.uiState.relations, (relation: CharacterRelationUi) => {
-                Row() {
-                  Text(relation.fromName + ' → ' + relation.toName)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .layoutWeight(1)
-                  Text(relation.relationType)
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.emphasize)
-                }
-                .width('100%')
-                .padding(12)
-                .backgroundColor(HosColors.surface)
-                .borderRadius(HosRadius.grid)
-                .margin({ bottom: 6 })
+                this.relationRow(relation)
               }, (relation: CharacterRelationUi) => relation.id)
             }
 
@@ -778,6 +793,46 @@ export struct BookCharacterNetworkScreen {
     }
   }
 
+  @Builder
+  edgeRow(edge: NetworkEdgeUi) {
+    Column() {
+      Row() {
+        Text(edge.fromName)
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+        Text(' — ')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textTertiary)
+        Text(edge.relationType.length > 0 ? edge.relationType : '关系')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.emphasize)
+        Text(' → ')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textTertiary)
+        Text(edge.toName)
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+      }
+      .width('100%')
+
+      if (edge.summary.length > 0) {
+        Text(edge.summary)
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .margin({ top: 4 })
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .padding(14)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.card)
+    .margin({ left: 12, right: 12, top: 6 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
   build() {
     Column() {
       KnowledgeHeader({
@@ -802,42 +857,7 @@ export struct BookCharacterNetworkScreen {
         List() {
           ForEach(this.edges, (edge: NetworkEdgeUi) => {
             ListItem() {
-              Column() {
-                Row() {
-                  Text(edge.fromName)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                  Text(' — ')
-                    .fontSize(HosType.body3)
-                    .fontColor(HosColors.textTertiary)
-                  Text(edge.relationType.length > 0 ? edge.relationType : '关系')
-                    .fontSize(HosType.body3)
-                    .fontColor(HosColors.emphasize)
-                  Text(' → ')
-                    .fontSize(HosType.body3)
-                    .fontColor(HosColors.textTertiary)
-                  Text(edge.toName)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                }
-                .width('100%')
-
-                if (edge.summary.length > 0) {
-                  Text(edge.summary)
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .margin({ top: 4 })
-                    .maxLines(2)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                }
-              }
-              .width('100%')
-              .padding(14)
-              .backgroundColor(HosColors.surface)
-              .borderRadius(HosRadius.card)
-              .margin({ left: 12, right: 12, top: 6 })
-              .alignItems(HorizontalAlign.Start)
+              this.edgeRow(edge)
             }
           }, (edge: NetworkEdgeUi) => edge.id)
         }
