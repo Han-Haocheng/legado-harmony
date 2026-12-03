@@ -970,17 +970,16 @@ export function routeTitleOf(route: string): string {
 /**
  * 哪些目的地的标题由系统标题栏（NavDestination.title）承载。
  *
- * 只有「视图侧按 ArkUI 重设计」的这几条：它们的 body 不再自绘顶栏，返回交给系统与栈。
- * 其余既有页面仍是页内自绘顶栏（含各自的「返回」按钮），继续 hideTitleBar(true)，
- * 否则会出现双标题栏 —— 那也是本次改造要避免的回退。
+ * 只有「视图侧按 ArkUI 重设计、body 不自绘顶栏」的这几条：返回交给系统与栈。
+ * 其余页面（包括用 PageScaffold/AppBar 自绘顶栏的）继续 hideTitleBar(true)，
+ * 否则会出现双标题栏 —— 2026-12-03 设备点检在 DictionaryRule / HighlightTagRule 上实测到
+ * 「系统 TitleBar 137–332 压着屏内顶栏 332–528」，两屏改 PageScaffold 后从本表移除。
  */
 export function routeUsesSystemTitleBar(route: string): boolean {
   return route === ROUTE_ABOUT
     || route === ROUTE_READ_RECORD
     || route === ROUTE_ALL_BOOKMARK
     || route === ROUTE_FILE_MANAGE
-    || route === ROUTE_DICT_RULE
-    || route === ROUTE_HIGHLIGHT_TAG_RULE
     || route === ROUTE_BOOK_CACHE_MANAGE;
 }
 

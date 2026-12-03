@@ -216,12 +216,17 @@ export class TocHierarchy {
   }
 }
 
-/** 目录行懒加载数据源（与 view/ReaderView.ets 的 TocDataSource 同构，避免上千章一次性建组件） */
-export class TocDataSource implements IDataSource {
-  private data: TocItem[] = [];
+/**
+ * 全仓唯一目录行懒加载数据源（避免上千章一次性建组件）。
+ *
+ * 泛型承接各屏自己的行模型：BookTocScreen 用 TocItem（含 displayTitle/downloadState/isDur），
+ * ReaderView 用自己的 TocItem（chapter/position/level/collapsed）；两份实现已合并到本类。
+ */
+export class TocDataSource<T> implements IDataSource {
+  private data: T[] = [];
   private listeners: DataChangeListener[] = [];
 
-  setData(data: TocItem[]): void {
+  setData(data: T[]): void {
     this.data = data;
     for (let i: number = 0; i < this.listeners.length; i++) {
       this.listeners[i].onDataReloaded();
@@ -232,7 +237,7 @@ export class TocDataSource implements IDataSource {
     return this.data.length;
   }
 
-  getData(index: number): TocItem {
+  getData(index: number): T {
     return this.data[index];
   }
 

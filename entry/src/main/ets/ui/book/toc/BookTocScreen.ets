@@ -66,7 +66,7 @@ export struct BookTocScreen {
 
   private chapters: BookChapter[] = [];
   private items: TocItem[] = [];
-  private source: TocDataSource = new TocDataSource();
+  private source: TocDataSource<TocItem> = new TocDataSource<TocItem>();
   private scroller: Scroller = new Scroller();
   private chineseConverterType: number = 0;
   private pendingScrollIndex: number = -1;

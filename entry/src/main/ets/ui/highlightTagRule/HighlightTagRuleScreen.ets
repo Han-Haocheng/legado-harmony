@@ -3,7 +3,7 @@
  *   + HighlightTagRuleContract/ViewModel + HighlightTagRuleEditSheet.kt。
  *
  * 组件映射：
- *   Scaffold + 顶栏（返回 / 标签规则 / 新建）      → 页内顶栏 Row
+ *   Scaffold + 顶栏（返回 / 标签规则 / 新建）      → PageScaffold + AppBar（返回 / 标题 / 新建动作）
  *   SearchBar                                    → Search
  *   LazyColumn 规则行（标题 / 正则 / 启用开关）    → List + ListItem + Toggle
  *   ActionItem（启用 / 禁用 / 导出 / 删除）        → 「更多」内联动作行
@@ -30,7 +30,7 @@ import { AppModule } from '../../di/AppModule';
 import { HighlightTagRule } from '../../data/entities/HighlightTagRule';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
-import { AppToast } from '../common';
+import { AppToast, PageScaffold, AppBarAction, AppIcons } from '../common';
 
 @Component
 export struct HighlightTagRuleScreen {
@@ -190,131 +190,116 @@ export struct HighlightTagRuleScreen {
   }
 
   @Builder
-  ruleRow(item: HighlightTagRule) {
+  contentArea() {
     Row() {
-      Checkbox({ name: 'sel-' + item.id.toString() })
-        .select(this.selected.indexOf(item.id) >= 0)
-        .onChange((value: boolean) => {
-          this.selected = value
-            ? this.selected.concat([item.id])
-            : this.selected.filter((id: number): boolean => id !== item.id);
-        })
-      Column() {
-        Text(item.title)
-          .fontSize(HosType.body2)
-          .fontColor(HosColors.textPrimary)
-          .width('100%')
-        Text(item.pattern)
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      .padding({ left: HosSpacing.sm })
-      Toggle({ type: ToggleType.Switch, isOn: item.enabled })
-        .onChange((isOn: boolean) => {
-          this.toggle(item, isOn);
-        })
-      Text('编辑')
+      Text('启用所选')
         .fontSize(HosType.caption)
         .fontColor(HosColors.emphasize)
-        .padding({ left: HosSpacing.md })
+        .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
         .onClick(() => {
-          this.openEditor(item);
+          this.batchEnable(true);
         })
-      Text('删除')
+      Text('禁用所选')
         .fontSize(HosType.caption)
-        .fontColor(HosColors.warning)
-        .padding({ left: HosSpacing.md })
+        .fontColor(HosColors.textSecondary)
+        .padding({ left: HosSpacing.md, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
         .onClick(() => {
-          this.remove(item);
+          this.batchEnable(false);
         })
+      Blank()
+      Text('共 ' + this.items.length.toString() + ' 条')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textTertiary)
+        .padding({ right: HosSpacing.lg })
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+
+    if (this.items.length === 0) {
+      Column() {
+        Text('还没有标签规则')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+        Text('右上「新建」加一条：标题 + 正则。导入/导出与拖拽排序本端不可用（见文件头 7、8）。')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textSecondary)
+          .textAlign(TextAlign.Center)
+          .margin({ top: HosSpacing.sm })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .justifyContent(FlexAlign.Center)
+      .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+    } else {
+      List({ space: HosSpacing.xs }) {
+        ForEach(this.items, (item: HighlightTagRule) => {
+          ListItem() {
+            Row() {
+              Checkbox({ name: 'sel-' + item.id.toString() })
+                .select(this.selected.indexOf(item.id) >= 0)
+                .onChange((value: boolean) => {
+                  this.selected = value
+                    ? this.selected.concat([item.id])
+                    : this.selected.filter((id: number): boolean => id !== item.id);
+                })
+              Column() {
+                Text(item.title)
+                  .fontSize(HosType.body2)
+                  .fontColor(HosColors.textPrimary)
+                  .width('100%')
+                Text(item.pattern)
+                  .fontSize(HosType.caption)
+                  .fontColor(HosColors.textSecondary)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              .padding({ left: HosSpacing.sm })
+              Toggle({ type: ToggleType.Switch, isOn: item.enabled })
+                .onChange((isOn: boolean) => {
+                  this.toggle(item, isOn);
+                })
+              Text('编辑')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.emphasize)
+                .padding({ left: HosSpacing.md })
+                .onClick(() => {
+                  this.openEditor(item);
+                })
+              Text('删除')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.warning)
+                .padding({ left: HosSpacing.md })
+                .onClick(() => {
+                  this.remove(item);
+                })
+            }
+            .width('100%')
+            .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+          }
+        }, (item: HighlightTagRule) => item.id.toString())
+      }
+      .width('100%')
+      .layoutWeight(1)
+    }
   }
 
   build() {
     Column() {
-      Row() {
-        Text('返回')
-          .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
-          .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
-          .onClick(() => {
-            this.onBack();
-          })
-        Text('标签规则')
-          .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Text('新建')
-          .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
-          .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
-          .onClick(() => {
-            this.openEditor(null);
-          })
-      }
-      .width('100%')
-      .height(HosSizes.topBarHeight)
-      .backgroundColor(HosColors.background)
-
-      Row() {
-        Text('启用所选')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.emphasize)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
-          .onClick(() => {
-            this.batchEnable(true);
-          })
-        Text('禁用所选')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
-          .padding({ left: HosSpacing.md, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
-          .onClick(() => {
-            this.batchEnable(false);
-          })
-        Blank()
-        Text('共 ' + this.items.length.toString() + ' 条')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.textTertiary)
-          .padding({ right: HosSpacing.lg })
-      }
-      .width('100%')
-
-      if (this.items.length === 0) {
-        Column() {
-          Text('还没有标签规则')
-            .fontSize(HosType.body2)
-            .fontColor(HosColors.textPrimary)
-          Text('右上「新建」加一条：标题 + 正则。导入/导出与拖拽排序本端不可用（见文件头 7、8）。')
-            .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
-            .textAlign(TextAlign.Center)
-            .margin({ top: HosSpacing.sm })
+      PageScaffold({
+        title: '标签规则',
+        barKey: 'highlightTagRule',
+        onBack: () => {
+          this.onBack();
+        },
+        actions: [new AppBarAction(AppIcons.ADD, '新建', () => {
+          this.openEditor(null);
+        })],
+        content: () => {
+          this.contentArea();
         }
-        .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
-        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
-      } else {
-        List({ space: HosSpacing.xs }) {
-          ForEach(this.items, (item: HighlightTagRule) => {
-            ListItem() {
-              this.ruleRow(item)
-            }
-          }, (item: HighlightTagRule) => item.id.toString())
-        }
-        .width('100%')
-        .layoutWeight(1)
-      }
+      })
     }
     .width('100%')
     .height('100%')
