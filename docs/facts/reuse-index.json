@@ -2,12 +2,13 @@
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除 + §9 派工前置：动手前 node scripts/find-reuse.mjs <能力>",
   "note": "每族有且只有一个 canonical。status=migrating 表示 canonical 是已定的归并目标（可以尚未落地），canonical=已建成唯一出口；deletePlan 指向 docs/facts/no-dup-migration.md 的批次。",
+  "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
       "id": "toast",
       "capability": "弹一条短提示（Toast）",
-      "canonical": "entry/src/main/ets/ui/common/AppToast.ets#toast",
-      "mergeTarget": "ui/common/AppToast.ets",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
       "status": "migrating",
       "callers": 81,
       "upstream": null,
@@ -23,8 +24,8 @@
     {
       "id": "toastDirect",
       "capability": "直接调用提示 API（未走唯一出口）",
-      "canonical": "entry/src/main/ets/ui/common/AppToast.ets#toast",
-      "mergeTarget": "ui/common/AppToast.ets",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
       "status": "migrating",
       "callers": 87,
       "upstream": null,
