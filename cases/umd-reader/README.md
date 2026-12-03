@@ -33,7 +33,6 @@ S 档切片。上游是 `modules/book` 里的 UMD 解析链（Java，9 文件 / 
 ## 复现（复跑命令）
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 # 全流程（闭包缺失会由 prepare.mjs 自动重建）
 "$APK2HAP_BIN" case --case "<repo>/cases/umd-reader" --refs "<repo>/.tmp-work/refs" --json
 # 只跑保真
@@ -46,7 +45,7 @@ cd <repo>/cases/umd-reader/src && node --experimental-strip-types replay.ts
 cd <repo>/cases/umd-reader && node harness/build-fixtures.mjs
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 gen-golden 的 `--out` 落在 `out/case/umd-reader/golden/`；本目录的 `golden.json` 是它的入库镜像
 （sha 相同，见上）。`prepare.mjs` 会校验 `harness/Fixtures.java` 与 `src/fixtures.ts` 的夹具十六进制一致，

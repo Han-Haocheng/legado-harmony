@@ -30,7 +30,6 @@
 ## 复现
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 UPSTREAM_ROOT=${APK2HAP_UPSTREAM_ROOT:-$(sed -n 's/^localPath: *//p' UPSTREAM.lock)}   # 上游工作副本，版本由 UPSTREAM.lock 钉住
 cd "$(git rev-parse --show-toplevel)"
 
@@ -38,12 +37,11 @@ cd "$(git rev-parse --show-toplevel)"
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 单步（在本仓根下执行）：
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 UPSTREAM_ROOT=${APK2HAP_UPSTREAM_ROOT:-$(sed -n 's/^localPath: *//p' UPSTREAM.lock)}   # 上游工作副本，版本由 UPSTREAM.lock 钉住
 cd "$(git rev-parse --show-toplevel)"
 

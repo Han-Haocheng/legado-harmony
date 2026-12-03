@@ -63,7 +63,6 @@
 工作目录：`cd <repo>/harmony`（`cases` 与 `cases` 是同一真身的符号链接）。${refs} 换成任意可写 refs 根。
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd <repo>/harmony
 
 # 1 自举：闭包缺失时就地跑 extract-closure，体检（minimal / 8 文件 / unresolved=0 / boundaries=0 / entry 在列，任一不符 exit 2），
@@ -91,7 +90,7 @@ node --experimental-strip-types cases/readaloud-segmenter/src/replay.ts > out/ca
 node ../../scripts/gate-harmony-slice.mjs --case readaloud-segmenter --refs ${refs} --json
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 ## 转写面（重要）
 

@@ -24,7 +24,7 @@
      --out out/closure --report out/closure.json --closure-mode minimal
    ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
    真值：21 个上游 include + 1 个 coupled boundary（ReaderChapterBlockMeasurer.kt）；手工抽取 ParagraphDecoration.kt。
 2. 产基准（工具）：
    ```bash

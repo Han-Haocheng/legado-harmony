@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T06:28:24.061Z",
+  "written_at": "2026-12-03T06:34:20.758Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -700,8 +700,8 @@
     "textDupLine": {
       "kind": "prose",
       "unit": "clusters",
-      "count": 69,
-      "hits": 141,
+      "count": 67,
+      "hits": 99,
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针",
@@ -709,24 +709,6 @@
       "cmdKind": "script",
       "cmdMissing": false,
       "topGroups": [
-        {
-          "text": "APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap} # 工具为全局 CLI，仓内无副本",
-          "n": 24,
-          "at": [
-            "cases/local-character-resolver/README.md:62",
-            "cases/manga-export-writer/README.md:24",
-            "cases/okhttp-utils/README.md:22"
-          ]
-        },
-        {
-          "text": "工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。",
-          "n": 20,
-          "at": [
-            "cases/legado/README.md:27",
-            "cases/local-character-resolver/README.md:89",
-            "cases/manga-export-writer/README.md:38"
-          ]
-        },
         {
           "text": "\"$APK2HAP_BIN\" extract-closure --root /mnt/d/Project/legado-with-MD3/app \\",
           "n": 9,
@@ -741,8 +723,8 @@
           "n": 6,
           "at": [
             "cases/ai-task-manager/README.md:25",
-            "cases/manga-export-writer/README.md:26",
-            "cases/read-aloud-audio-store/README.md:53"
+            "cases/manga-export-writer/README.md:25",
+            "cases/read-aloud-audio-store/README.md:51"
           ]
         },
         {
@@ -758,9 +740,9 @@
           "text": "setupCost = harnessLines + 20 × stubCount + 15 × manualPointCount",
           "n": 5,
           "at": [
-            "cases/progress-manager/README.md:84",
-            "cases/read-aloud-audio-store/README.md:88",
-            "cases/resolve-bookshelf-conflict-usecase/README.md:91"
+            "cases/progress-manager/README.md:82",
+            "cases/read-aloud-audio-store/README.md:86",
+            "cases/resolve-bookshelf-conflict-usecase/README.md:89"
           ]
         },
         {
@@ -794,9 +776,27 @@
           "text": "## 映射清单（`arkts-query --android`，索引 counts: api 10,919 / rules 7 / platform 4 / mappings 131）",
           "n": 4,
           "at": [
-            "cases/read-bookmark-delegate/README.md:58",
-            "cases/read-record-alias-delegate/README.md:67",
-            "cases/reader-session/README.md:55"
+            "cases/read-bookmark-delegate/README.md:57",
+            "cases/read-record-alias-delegate/README.md:66",
+            "cases/reader-session/README.md:54"
+          ]
+        },
+        {
+          "text": "| 适配输入 | `src/store-only/store.ts`（只喂转写主体，harness/replay 不进 `--fail-on-residual`） |",
+          "n": 3,
+          "at": [
+            "cases/book-image-file-store/README.md:17",
+            "cases/http-tts-synthesis-limiter/README.md:17",
+            "cases/manga-export-writer/README.md:17"
+          ]
+        },
+        {
+          "text": "| adapt-arkts | 残留 0 处（`--fail-on-residual` exit 0），扫描 1 文件、`transforms=0`、仅 1 条 `extension-rename` |",
+          "n": 3,
+          "at": [
+            "cases/chinese-line-breaker/README.md:25",
+            "cases/local-character-resolver/README.md:31",
+            "cases/readaloud-segmenter/README.md:34"
           ]
         }
       ]
@@ -804,8 +804,8 @@
     "textDupBlock": {
       "kind": "prose",
       "unit": "clusters",
-      "count": 9,
-      "hits": 9,
+      "count": 8,
+      "hits": 8,
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针",
@@ -875,14 +875,6 @@
           "at": [
             "cases/js-ts-yoga/README.md:106",
             "cases/js-ts-yoga/README.md:252"
-          ]
-        },
-        {
-          "text": "APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap} # 工具为全局 CLI，仓内无副本",
-          "n": 2,
-          "at": [
-            "cases/progress-manager/README.md:33",
-            "cases/progress-manager/README.md:46"
           ]
         }
       ]

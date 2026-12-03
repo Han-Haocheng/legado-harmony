@@ -136,7 +136,6 @@
 
 ```bash
 # 工具为全局 CLI（apk2hap-cli@0.2.0），仓内无副本；单步 prepare/replay 的相对路径以 harmony 为根
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd <repo>/harmony
 
 # 0) 闭包自举 + harness 就位（全新空 <refs> 也能跑）
@@ -168,7 +167,7 @@ node --experimental-strip-types cases/reader-paginator/src/replay.ts > out/case/
 #    期望 pass=true、counts.fail=0、counts.skip=0
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 一道门禁：`node scripts/gate-harmony-slice.mjs --case reader-paginator --refs <refs> --json`（rc=0、三阶段 PASS）。
 
