@@ -99,8 +99,23 @@ for d in .tmp-work/ref-harmony-book/chapter*; do echo "$d $(find $d -name '*.ets
 
 ## 6. 未验证项（不得当结论用）
 
-1. **`@kit.ReaderKit` 运行期是否可用**：SDK 侧确认存在（`/opt/deveco-sdk/HarmonySDK/26.0.0/hms/ets/kits/@kit.ReaderKit.d.ts`，`@since 5.0.4(16)`，hms 非标准 kit），我仓 `runtimeOS: OpenHarmony`（`build-profile.json5:8`）与之矛盾；设备 `127.0.0.1:5555` 实测 API 26 / dist 7.0.0，且 65 个内置包里含 `com.huawei.hms.*`（mapservice/scanservice 等），但**未探到 readerservice/pdfservice 专门包**（`hdc shell 'bm dump -a | grep -i readerservice'` 空）。结论：**既不能说可用，也不能说不可用**，须一次真机最小例证。
-2. **`@kit.PDFKit` 同上**（编译期存在已实测，运行期未验证）。
+1. **`@kit.ReaderKit` 可用性**：已裁定，见 §6.1（NO-GO，对本仓当前 `runtimeOS` 与验收设备）。
+2. **`@kit.PDFKit` 可用性**：同上，见 §6.1（仅 hms 树，运行期同缺）。
 3. **该书 Demo 是否能在真机跑通**：未构建（按约束不跑 hvigor），不推断其行为。
 4. **`bookParser` 的解析覆盖面**（是否支持未加密 EPUB2/3、CSS 排版、内嵌字体、脚注跳转）：d.ts 只暴露 `getCatalogList/getSpineList/getResourceContent/BookInfo` 等 3 个 `function` 声明，能力边界须实测。
 5. **许可状态是时点读数**：若作者后续补 LICENSE，本页结论须重评（无许可证期间依旧禁止复制）。
+
+## 6.1 `@kit.ReaderKit` / `@kit.PDFKit` 可用性裁定（2026-12-03 实测，树 `feat/facts-harmony-ref @ f2a9b1f`）
+
+**裁定：NO-GO（对本仓当前 `runtimeOS: OpenHarmony` 与验收设备 `127.0.0.1:5555`）。** 编译期大概率能过，运行期本机没有 ReaderService 能力；
+用它替 `modules/book`（75 文件 / 13,789 行 EPUB 解析）与阅读器视图，产品路径**无点检即无验收**。
+
+1. **SDK 侧归属 = hms 商用树**：`/opt/deveco-sdk/HarmonySDK/26.0.0/hms/ets/kits/@kit.ReaderKit.d.ts`（389 B，头 `@kit ReaderKit`、`@since 5.0.4(16)`，re-export `@hms.core.readerservice.bookParser` 与 `@hms.core.readerservice.readerComponent`）；
+   同一文件在 `HarmonySDK/26.0.0/openharmony/ets/kits/` 与 `openharmony-sdk/26.0.0/ets/kits/` **均 No such file**；`@kit.PDFKit` 亦只在 hms 树。
+   `hms/ets/api/device-define/api-version/ReaderKit.json` 写 `"OS": "HarmonyOS"`、`syscap: SystemCapability.Reader.ReaderService.BookParser`、`deviceTypes: phone/tablet/2in1`、`isSystemApi: false`。kits 数：hms 56 / openharmony 47。
+2. **hms kit 的编译先例存在，但那是编译先例、不是运行先例**：`entry/src/main/ets/help/audio/TtsEnginePort.ets` 引 `@kit.CoreSpeechKit`，该 kit **只在 hms 树**（两棵 openharmony 树 `ls` 均 No such file），而本仓全量构建绿
+   → `runtimeOS: OpenHarmony`（`build-profile.json5:9`）**不阻止**解析 hms 树，「ReaderKit 编不过」不成立，问题在运行期。
+3. **运行期本机无 ReaderService**：`hdc shell 'hidumper -ls'` 的 43 个 SA 无 readerservice；`hdc shell 'bm dump -a' | grep -iE 'book|read|pdf'` 只命中 `com.huawei.hmos.screenreader`（读屏无障碍，非 ReaderKit）；
+   `/system/etc/syscap.json` 192 个组件里 `Reader|BookParser|PDF` 命中 **0**（该文件也不含 `SystemCapability.Image`，故只作旁证、不作唯一判据）。`ls /system/lib64` 与 `sa list` 均 `Permission denied`，运行期 .so 无法直读——三条合起来是「设备未声明该能力」，不等于「已确认库缺失」。
+4. **因此不出编译探针**（判据第 4 条：不指向「可能可用」就不造探针、不占构建位）。若将来目标设备改为「真机 HarmonyOS 5.0.4+ 且声明 `SystemCapability.Reader.ReaderService.BookParser`」，
+   再按两关走：① 编译探针（`import { bookParser } from '@kit.ReaderKit'` 取一个导出符号，交 Lead 在构建树验）；② 真机点检。两关都过才谈替身。
