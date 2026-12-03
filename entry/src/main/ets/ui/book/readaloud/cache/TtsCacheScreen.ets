@@ -26,7 +26,7 @@ import { SettingsGateways } from '../../../../help/config/settings/SettingsGatew
 import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSettings';
 import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, SliderRow } from '../../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, SliderRow, AppToast } from '../../../common';
 
 @Component
 export struct TtsCacheScreen {
@@ -46,9 +46,6 @@ export struct TtsCacheScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private saveDays(days: number): void {
     try {
@@ -59,7 +56,7 @@ export struct TtsCacheScreen {
       });
       this.cleanDays = days;
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 

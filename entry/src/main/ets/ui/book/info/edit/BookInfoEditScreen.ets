@@ -50,7 +50,7 @@ import { BookHelp } from '../../../../help/book/BookHelp';
 import { HosColors } from '../../../../ui/theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { HosFontPx, HosRadius, HosSpacing } from '../../../theme/HosTokens';
-import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme } from '../../../common';
+import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../../common';
 
 const TYPE_TEXT: number = 0;
 const TYPE_AUDIO: number = 1;
@@ -85,16 +85,13 @@ export struct BookInfoEditScreen {
     this.load();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private async load(): Promise<void> {
     try {
       const book: Book | null = await AppModule.book.getBook(this.bookUrl);
       if (book === null) {
         this.loading = false;
-        this.toast('找不到这本书：' + this.bookUrl);
+        AppToast.show('找不到这本书：' + this.bookUrl);
         return;
       }
       this.book = book;
@@ -113,7 +110,7 @@ export struct BookInfoEditScreen {
     } catch (error) {
       this.loading = false;
       Logger.error('BookInfoEditScreen.load failed: ' + (error as Error).message);
-      this.toast('读取书籍失败：' + (error as Error).message);
+      AppToast.show('读取书籍失败：' + (error as Error).message);
     }
   }
 
@@ -159,7 +156,7 @@ export struct BookInfoEditScreen {
   private async pickCover(): Promise<void> {
     const host = this.getUIContext().getHostContext();
     if (host === undefined) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     const context: common.UIAbilityContext = host as common.UIAbilityContext;
@@ -174,11 +171,11 @@ export struct BookInfoEditScreen {
       const target: string | null = await this.copyCover(context, uris[0]);
       if (target !== null) {
         this.coverUrl = target;
-        this.toast('封面已选中，保存后生效');
+        AppToast.show('封面已选中，保存后生效');
       }
     } catch (error) {
       Logger.error('BookInfoEditScreen.pickCover failed: ' + (error as Error).message);
-      this.toast('选择封面失败：' + (error as Error).message);
+      AppToast.show('选择封面失败：' + (error as Error).message);
     }
   }
 
@@ -193,7 +190,7 @@ export struct BookInfoEditScreen {
     try {
       const stat = await fileIo.stat(src.fd);
       if (stat.size <= 0 || stat.size > MAX_COVER_BYTES) {
-        this.toast('图片大小异常：' + stat.size.toString() + ' 字节');
+        AppToast.show('图片大小异常：' + stat.size.toString() + ' 字节');
         return null;
       }
       const buffer: ArrayBuffer = new ArrayBuffer(stat.size);
@@ -213,7 +210,7 @@ export struct BookInfoEditScreen {
 
   private resetCover(): void {
     this.coverUrl = this.book === null || this.book.coverUrl === null ? '' : this.book.coverUrl;
-    this.toast('已恢复为书源封面（保存后生效）');
+    AppToast.show('已恢复为书源封面（保存后生效）');
   }
 
   // ------------------------------------------------------------ 保存
@@ -224,7 +221,7 @@ export struct BookInfoEditScreen {
       return;
     }
     if (this.name.trim().length === 0) {
-      this.toast('书名不能为空');
+      AppToast.show('书名不能为空');
       return;
     }
     this.saving = true;
@@ -261,11 +258,11 @@ export struct BookInfoEditScreen {
         // 上游 BookHelp.updateCacheFolder(oldBook, book)：缓存目录按书名分目录，改名要跟着搬
         BookHelp.updateCacheFolder(oldBook, book);
       }
-      this.toast('已保存');
+      AppToast.show('已保存');
       this.onSaved();
     } catch (error) {
       Logger.error('BookInfoEditScreen.save failed: ' + (error as Error).message);
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     } finally {
       this.saving = false;
     }
@@ -337,7 +334,7 @@ export struct BookInfoEditScreen {
                   .fontColor(SettingsTheme.subText())
                   .padding({ top: 4, bottom: 4 })
                   .onClick(() => {
-                    this.toast('重新获取封面不可用：需要封面搜索服务，未移植');
+                    AppToast.show('重新获取封面不可用：需要封面搜索服务，未移植');
                   })
               }
               .alignItems(HorizontalAlign.Start)

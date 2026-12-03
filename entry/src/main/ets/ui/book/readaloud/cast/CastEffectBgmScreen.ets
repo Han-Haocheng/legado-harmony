@@ -21,6 +21,7 @@ import { VoiceEffectPreset } from '../../../../data/entities/VoiceEffectPreset';
 import { BgmSceneMark } from '../../../../data/entities/BgmSceneMark';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 @Component
 export struct CastEffectBgmScreen {
@@ -44,9 +45,6 @@ export struct CastEffectBgmScreen {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async reload(): Promise<void> {
     const effectDao: VoiceEffectDao | null = this.effectDao();
@@ -65,7 +63,7 @@ export struct CastEffectBgmScreen {
       }
     } catch (e) {
       Logger.error('CastEffectBgm reload: ' + (e as Error).message);
-      this.toast('加载失败');
+      AppToast.show('加载失败');
     }
     this.loading = false;
   }
@@ -99,7 +97,7 @@ export struct CastEffectBgmScreen {
       await this.reload();
     } catch (e) {
       Logger.error('CastEffectBgm setEffectEnabled: ' + (e as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     }
   }
 

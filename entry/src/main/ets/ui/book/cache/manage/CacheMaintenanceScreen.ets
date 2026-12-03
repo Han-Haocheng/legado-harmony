@@ -42,7 +42,7 @@ import {
 } from '../../../../domain/model/CacheMaintenanceIssue';
 import { Logger } from '../../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../../theme/HosTokens';
-import { SettingsPage, SettingsHintText, SettingsTheme } from '../../../common';
+import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../../common';
 
 const TAB_ORPHAN: number = 0;
 const TAB_WORD_COUNT: number = 1;
@@ -73,9 +73,6 @@ export struct CacheMaintenanceScreen {
     return AppModule.bookCacheMaintenanceRepository;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private isBusy(): boolean {
     return this.busyKind !== BUSY_NONE;
@@ -123,7 +120,7 @@ export struct CacheMaintenanceScreen {
   private cancel(): void {
     this.token = this.token + 1;
     this.busyKind = BUSY_NONE;
-    this.toast('已取消（底层扫描不会中断，本次结果作废）');
+    AppToast.show('已取消（底层扫描不会中断，本次结果作废）');
   }
 
   // ------------------------------------------------------------ 扫描
@@ -151,7 +148,7 @@ export struct CacheMaintenanceScreen {
     } catch (error) {
       if (generation === this.token) {
         Logger.error('CacheMaintenanceScreen.scanOrphans failed: ' + (error as Error).message);
-        this.toast('扫描失败：' + (error as Error).message);
+        AppToast.show('扫描失败：' + (error as Error).message);
       }
     } finally {
       if (generation === this.token && this.busyKind === BUSY_SCAN) {
@@ -183,7 +180,7 @@ export struct CacheMaintenanceScreen {
     } catch (error) {
       if (generation === this.token) {
         Logger.error('CacheMaintenanceScreen.scanRecount failed: ' + (error as Error).message);
-        this.toast('扫描失败：' + (error as Error).message);
+        AppToast.show('扫描失败：' + (error as Error).message);
       }
     } finally {
       if (generation === this.token && this.busyKind === BUSY_SCAN) {
@@ -227,7 +224,7 @@ export struct CacheMaintenanceScreen {
       }
     } catch (error) {
       Logger.error('CacheMaintenanceScreen.doDelete failed: ' + (error as Error).message);
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     } finally {
       if (generation === this.token) {
         this.busyKind = BUSY_NONE;
@@ -262,7 +259,7 @@ export struct CacheMaintenanceScreen {
       }
     } catch (error) {
       Logger.error('CacheMaintenanceScreen.recountSelected failed: ' + (error as Error).message);
-      this.toast('重算失败：' + (error as Error).message);
+      AppToast.show('重算失败：' + (error as Error).message);
     } finally {
       if (generation === this.token) {
         this.busyKind = BUSY_NONE;

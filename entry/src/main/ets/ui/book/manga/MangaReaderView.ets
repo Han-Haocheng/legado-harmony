@@ -121,9 +121,6 @@ export struct MangaReaderView {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
-  }
 
   private isWebtoon(): boolean {
     return MangaScrollMode.isWebtoon(this.settings.scrollMode);
