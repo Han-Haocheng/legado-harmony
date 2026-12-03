@@ -323,6 +323,10 @@ export class HosSpacing {
   static readonly pageHorizontal: Resource = $r('sys.float.ohos_id_default_padding_start');
   /** 页面顶边距 —— 12vp */
   static readonly pageTop: Resource = $r('sys.float.ohos_id_default_padding_top');
+  /** 组与组之间 12vp（原 SettingItems/SettingsGroup 的 8vp 上下距 + 4vp 视觉缝，收敛到此一档） */
+  static readonly sectionGap: number = 12;
+  /** 设置行上下内距 14vp（原 config SettingItems 的 14、widget CompactSettingItems 的 10 收敛到此一档） */
+  static readonly rowVertical: number = 14;
 }
 
 /**
@@ -341,6 +345,12 @@ export class HosSizes {
   static readonly smallButton: number = 32;
   /** 中按钮 40vp */
   static readonly mediumButton: number = 40;
+  /** 顶栏按键热区 48vp（AppBar 返回键/动作键；与 SettingsPage 现有 48 一致） */
+  static readonly appBarButton: number = 48;
+  /** 设置行最小高 56vp（HDS 列表行基线；大字体下由 constraintSize 撑高） */
+  static readonly settingRowMinHeight: number = 56;
+  /** 页面内容底部留白 120vp（上游 contentPadding，28 个设置页一致） */
+  static readonly pageContentBottom: number = 120;
 }
 
 /**
@@ -361,4 +371,26 @@ export class HosShadow {
   static readonly card: ShadowOptions = { radius: 20, color: $r('sys.color.ohos_id_shadow_default_md'), offsetX: 0, offsetY: 2 };
   /** 弹层阴影（lg 观感：md 色 + 更大 offset） */
   static readonly sheet: ShadowOptions = { radius: 30, color: $r('sys.color.ohos_id_shadow_default_md'), offsetX: 0, offsetY: -2 };
+}
+
+/**
+ * 描边宽度 —— **全站唯一一档**（裁决 ③：0.5 与 1 不许混用）。
+ *
+ * 为什么只有一个值：0.5vp 在 1x 屏仍能渲染出细线（系统 list_separator 就是按 0.5 用的观感），
+ * 而 1vp 会与它同屏出现时明显更粗；两档并存是本轮要消灭的不一致（原 SettingItems.ets:161 用 0.5、
+ * 同文件 SettingsDivider:175 用 1）。Divider 组件也传本值，不再单独取 1。
+ */
+export class HosStroke {
+  /** 细描边/分隔线 0.5vp */
+  static readonly hairline: number = 0.5;
+}
+
+/**
+ * 不透明度档 —— 系统**没有** disabled 语义色（实测 SDK 26.0.0 sysResource.js 的 `color` 段
+ * 按 `disabled` grep = 0 命中，只有 focused_outline / switch_outline_off 两个交互态色），
+ * 所以禁用态用「不透明度」表达，不造假色令牌。
+ */
+export class HosOpacity {
+  /** 禁用态 0.4（文字与控件统一） */
+  static readonly disabled: number = 0.4;
 }

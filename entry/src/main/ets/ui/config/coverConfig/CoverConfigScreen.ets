@@ -1,7 +1,8 @@
 import { ClickableSettingItem, DropdownSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem, SettingsTheme } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
-import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorUtils } from '../../common/theme/ColorUtils';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
 import { ConfigNav } from '../ConfigNav';
 
@@ -51,7 +52,7 @@ export struct CoverConfigScreen {
 
   /** 上游 option = "#" + Integer.toHexString(color).uppercase()（ARGB 整型按无符号十六进制显示） */
   private colorText(argb: number): string {
-    return ColorHex.format(argb);
+    return ColorUtils.toHex(argb);
   }
 
   /** 打开取色器（上游 CoverConfigSheet.Color(field)） */

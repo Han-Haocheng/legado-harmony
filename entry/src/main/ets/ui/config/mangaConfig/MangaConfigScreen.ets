@@ -3,7 +3,8 @@ import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { MangaSettings } from '../../../help/config/settings/MangaSettings';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
-import { ColorHex, ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
+import { ColorUtils } from '../../common/theme/ColorUtils';
 
 /**
  * 漫画设置页。
@@ -104,7 +105,7 @@ export struct MangaConfigScreen {
 
   /** 上游 AccentColorButton 显示的当前背景色（ARGB 整型；与封面页同一套色值格式） */
   private backgroundColorText(): string {
-    return ColorHex.format(this.settings.background);
+    return ColorUtils.toHex(this.settings.background);
   }
 
   /** 取色器浮层：挂在 SettingsPage 上，不改页面布局 */

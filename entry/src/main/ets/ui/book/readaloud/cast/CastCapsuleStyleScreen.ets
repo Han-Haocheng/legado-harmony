@@ -3,18 +3,21 @@
  * （pin 2e2c63c3，775 行；1-431 是屏，432-775 是预览/几何/投影辅助）。
  *
  * 组件映射（视图侧用鸿蒙标准容器重设计，不复刻 Compose 结构）：
- *   AppScaffold + GlassMediumFlexibleTopAppBar  → 本页头部 Row（返回 + 标题），形态与 SettingsPage 头部一致
+ *   AppScaffold + GlassMediumFlexibleTopAppBar  → ui/common/scaffold 的 PageScaffold + AppBar（内壳，不碰导航栈）
+ *                                                （顶栏 id 由 barKey 保住 capsuleStyle.back / .title）
  *   AppTabRow(3 标签) + HorizontalPager         → Tabs + TabContent（BarMode.Fixed；Tabs 原生横滑 = 上游
  *                                                rememberTabPagerState 的标签↔页双向同步，不自建双状态）
  *   LazyColumn + SplicedColumnGroup             → List + ListItem + SettingsGroup
- *   SliderSettingItem / SwitchSettingItem       → ui/config/components/SettingItems 的同名组件
- *   ClickableSettingItem（底色/底图/复位三行）   → ClickableSettingItem + 本文件的 StyleColorRow 等价行
+ *   SliderSettingItem / SwitchSettingItem       → ui/common/settings 的 SliderRow / SwitchRow（B1b 已迁，旧组件不再引用）
+ *   StyleColorRow（原先手拼 54 行）              → ui/common/settings 的 ColorRow
+ *   ClickableSettingItem（复位行）               → 仍用 ui/config/components 的同名组件（B2 随设置目录整体迁）
  *   ColorPickerSheet（miuix ColorPalette+HEX）  → bindSheet + Grid 色板 + TextInput（$$ 双向）+ 清除/保存
- *   钉底 PreviewCard（自绘 12 层投影 / 硬分界）  → Column 内的固定底栏（与列表并列，不浮层）+ 两半并排底色
+ *                                                （只服务本屏，按裁⑥ 不进 kit）
+ *   钉底 PreviewCard（自绘 12 层投影 / 硬分界）  → PageScaffold 的 actionBar 槽（只服务本屏，不进 kit）
  *
- * 为什么不复用 SettingsPage：SettingsPage 的内容槽是 Scroll（高度由内容决定），承载不了
- *   「Tabs 占满剩余高度 + 底部固定预览条」这个结构。头部形态（‹ 48vp 热区 + 居中标题）与它逐项一致，
- *   差异已登记在同目录 PORTING.md。
+ * 为什么不复用 SettingsPage：它的内容槽是 Scroll（高度由内容决定），承载不了
+ *   「Tabs 占满剩余高度 + 底部固定预览条」这个结构；PageScaffold 只给内壳与顶栏，滚动方式由屏决定。
+ * 颜色换算全部走 ui/common/theme/ColorUtils（B1b 删除本文件的 CapsuleColor.hexValid/parseHex/argbCss/hex2）。
  *
  * 功能点清单（37 条，逐条勾选表）见同目录 PORTING.md。
  * 几何全部走 ./CastCapsuleGeometry（前端面，裁决 ③），本文件不重抄夹取公式。
@@ -22,14 +25,13 @@
 import { CastCapsuleStyle } from '../../../../feature/reader/core/cast/CastCapsuleStyle';
 import { CastCapsuleStyleStore } from '../../../../feature/reader/core/cast/CastCapsuleStyleStore';
 import { CastCapsuleGeometry, CastCapsuleStyleGeometry } from './CastCapsuleGeometry';
-import {
-  ClickableSettingItem,
-  SettingsGroup,
-  SettingsHintText,
-  SettingsTheme,
-  SliderSettingItem,
-  SwitchSettingItem
-} from '../../../config/components/SettingItems';
+import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsTheme } from '../../../config/components/SettingItems';
+import { PageScaffold } from '../../../common/scaffold/PageScaffold';
+import { SliderRow } from '../../../common/settings/SliderRow';
+import { SwitchRow } from '../../../common/settings/SwitchRow';
+import { ColorRow } from '../../../common/settings/ColorRow';
+import { AppToast } from '../../../common/feedback/AppToast';
+import { ColorUtils } from '../../../common/theme/ColorUtils';
 import { HosFontScale } from '../../../theme/HosTokens';
 
 /** 上游 L655 val height = 40.dp：预览胶囊高。 */
@@ -58,8 +60,6 @@ const PREVIEW_AVATAR_ON_INK: string = 'rgba(0,0,0,0.35)';
 const PREVIEW_AVATAR_ON_LIGHT: string = 'rgba(255,255,255,0.35)';
 /** 上游 R1 自绘投影的近似：ArkUI 单层高斯（失效范围见 PORTING.md）。 */
 const PREVIEW_SHADOW_COLOR: string = 'rgba(0,0,0,0.07)';
-/** 色块未设置时透明（配 0.5vp 描边，判据 #10「色块变为透明」）。 */
-const SWATCH_EMPTY: string = 'rgba(0,0,0,0)';
 /** 取色器「清除/透明」的等价输入值：ARGB 全 0（判据 #27）。 */
 const HEX_TRANSPARENT: string = '#' + '00000000';
 
@@ -103,12 +103,6 @@ const PREVIEW_NAME_ROLE: string = '苏晚';
 const PREVIEW_NAME_BGM: string = '♪ 雨夜';
 const PREVIEW_POOL_ROLE: string = '雨夜';
 
-const SWATCH_SIZE: number = 28;
-const SWATCH_RADIUS: number = 14;
-const CLEAR_TOUCH: number = 40;
-const HEADER_TOUCH: number = 48;
-const HEADER_MIN: number = 56;
-const BORDER_HAIRLINE: number = 0.5;
 const LIST_SPACE: number = 12;
 const GRID_SWATCH_HEIGHT: number = 26;
 const GRID_SWATCH_RADIUS: number = 4;
@@ -123,57 +117,11 @@ const GRID_VALUE_STEP: number = 0.11;
 const GRID_COLUMNS_TEMPLATE: string = '1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr';
 
 /**
- * 取色器的颜色换算（弹层与行内色板共用一份，避免两处各写一遍）。
- * 口径来自上游 AppTextField 的 6/8 位 HEX 校验与 miuix ColorPalette(rows = 8, hueColumns = 12)。
+ * 色板数据（本屏专有，不进 kit）：8 行明度 × 12 列色相，口径来自 miuix ColorPalette(rows = 8, hueColumns = 12)。
+ * 颜色换算（HEX 校验/解析/ARGB→HEX）已下沉 ui/common/theme/ColorUtils —— 本类只剩色板生成。
  */
 export class CapsuleColor {
-  /** 上游 AppTextField 的长度 6/8 + 十六进制校验（L136-158）。 */
-  static hexValid(text: string): boolean {
-    let body: string = text.trim();
-    if (body.startsWith('#')) {
-      body = body.substring(1);
-    }
-    if (body.length !== 6 && body.length !== 8) {
-      return false;
-    }
-    const allowed: string = '0123456789abcdefABCDEF';
-    for (let i = 0; i < body.length; i++) {
-      if (allowed.indexOf(body.charAt(i)) < 0) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /** HEX → ARGB int（6 位补 FF 不透明；非法返回 0 = 清空）。 */
-  static parseHex(text: string): number {
-    let body: string = text.trim();
-    if (body.startsWith('#')) {
-      body = body.substring(1);
-    }
-    if (body.length === 6) {
-      body = 'FF' + body;
-    }
-    if (!CapsuleColor.hexValid(text) || body.length !== 8) {
-      return 0;
-    }
-    const value: number = Number.parseInt(body, 16);
-    return Number.isNaN(value) ? 0 : (value | 0);
-  }
-
-  static argbCss(argb: number): string {
-    const a: number = (argb >>> 24) & 0xFF;
-    const r: number = (argb >>> 16) & 0xFF;
-    const g: number = (argb >>> 8) & 0xFF;
-    const b: number = argb & 0xFF;
-    return '#' + CapsuleColor.hex2(a) + CapsuleColor.hex2(r)
-      + CapsuleColor.hex2(g) + CapsuleColor.hex2(b);
-  }
-
-  private static hex2(value: number): string {
-    const text: string = value.toString(16).toUpperCase();
-    return text.length === 1 ? '0' + text : text;
-  }
+  /** 颜色换算（HEX 校验/解析/ARGB→HEX）已下沉 ui/common/theme/ColorUtils（B1b 删除本类 4 个方法）。 */
 
   /** 色板：8 行明度 × 12 列色相（上游 miuix ColorPalette(rows = 8, hueColumns = 12)，L105-116）。 */
   static palette(): number[] {
@@ -258,7 +206,7 @@ export struct CapsuleColorSheet {
         Button(COLOR_SAVE)
           .buttonStyle(ButtonStyleMode.EMPHASIZED)
           .fontSize(HosFontScale.px(14))
-          .enabled(CapsuleColor.hexValid(this.colorDraft))
+          .enabled(ColorUtils.parseArgb(this.colorDraft) !== null)
           .margin({ left: 8 })
           .onClick(() => {
             this.onSave(this.colorDraft);
@@ -273,7 +221,7 @@ export struct CapsuleColorSheet {
         .fontSize(HosFontScale.px(14))
         .backgroundColor(SettingsTheme.surfaceLow())
         .caretColor(SettingsTheme.accent())
-        .border({ width: CapsuleColor.hexValid(this.colorDraft) ? 0 : 1, color: SettingsTheme.danger() })
+        .border({ width: ColorUtils.parseArgb(this.colorDraft) !== null ? 0 : 1, color: SettingsTheme.danger() })
         .margin({ left: 16, right: 16, bottom: 8 })
         .id('capsuleStyle.colorSheet.hex')
 
@@ -284,13 +232,13 @@ export struct CapsuleColorSheet {
               .width('100%')
               .height(GRID_SWATCH_HEIGHT)
               .borderRadius(GRID_SWATCH_RADIUS)
-              .backgroundColor(CapsuleColor.argbCss(argb))
+              .backgroundColor(ColorUtils.toHex(argb))
           }
           .onClick(() => {
-            this.colorDraft = CapsuleColor.argbCss(argb);
+            this.colorDraft = ColorUtils.toHex(argb);
           })
           .id('capsuleStyle.colorSheet.swatch.' + position)
-        }, (argb: number, position: number) => CapsuleColor.argbCss(argb) + '_' + position)
+        }, (argb: number, position: number) => ColorUtils.toHex(argb) + '_' + position)
       }
       .columnsTemplate(GRID_COLUMNS_TEMPLATE)
       .columnsGap(GRID_GAP)
@@ -337,10 +285,6 @@ export struct CastCapsuleStyleScreen {
     this.drafts = list;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
-
   private draftAt(index: number): CastCapsuleStyle {
     return index >= 0 && index < this.drafts.length ? this.drafts[index] : CastCapsuleStyle.Default;
   }
@@ -379,7 +323,7 @@ export struct CastCapsuleStyleScreen {
     this.drafts = list;
     const type: string = this.types[index];
     CastCapsuleStyleStore.set(type, next).catch((error: Error) => {
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
@@ -397,7 +341,7 @@ export struct CastCapsuleStyleScreen {
     list[index] = new CastCapsuleStyle();
     this.drafts = list;
     CastCapsuleStyleStore.reset(type).catch((error: Error) => {
-      this.toast('恢复默认失败：' + error.message);
+      AppToast.show('恢复默认失败：' + error.message);
     });
   }
 
@@ -406,16 +350,11 @@ export struct CastCapsuleStyleScreen {
     return night ? style.bgColorNight : style.bgColor;
   }
 
-  private swatchColor(index: number, night: boolean): ResourceColor {
-    const argb: number = this.slotColor(index, night);
-    return argb === 0 ? SWATCH_EMPTY : CapsuleColor.argbCss(argb);
-  }
-
   private openColorSheet(index: number, night: boolean): void {
     this.colorIndex = index;
     this.colorNight = night;
     const argb: number = this.slotColor(index, night);
-    this.colorDraft = argb === 0 ? HEX_TRANSPARENT : CapsuleColor.argbCss(argb);
+    this.colorDraft = argb === 0 ? HEX_TRANSPARENT : ColorUtils.toHex(argb);
     this.colorSheetOpen = true;
   }
 
@@ -426,7 +365,7 @@ export struct CastCapsuleStyleScreen {
    */
   private commitColor(hex: string): void {
     this.colorDraft = hex;
-    const argb: number = CapsuleColor.parseHex(hex);
+    const argb: number = ColorUtils.parseArgb(hex) ?? 0;
     const index: number = this.colorIndex;
     const night: boolean = this.colorNight;
     this.patch(index, (style: CastCapsuleStyle) => {
@@ -564,7 +503,7 @@ export struct CastCapsuleStyleScreen {
     if (argb === 0) {
       return night ? PREVIEW_WASH_NIGHT : PREVIEW_WASH_DAY;
     }
-    return CapsuleColor.argbCss(argb);
+    return ColorUtils.toHex(argb);
   }
 
   /** 上游 L620 / L630：浅颗 dayImage ?: nightImage，深颗 nightImage ?: dayImage。 */
@@ -591,35 +530,41 @@ export struct CastCapsuleStyleScreen {
   // ---------------- build ----------------
 
   build() {
+    // bindSheet 只能挂在系统组件上，PageScaffold 外留一层 Column 承载取色弹层
     Column() {
-      Row() {
-        Text('‹')
-          .fontSize(HosFontScale.px(28))
-          .fontColor(SettingsTheme.text())
-          .width(HEADER_TOUCH)
-          .height(HEADER_TOUCH)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
-            this.onBack();
-          })
-          .id('capsuleStyle.back')
-        Text(TITLE_TEXT)
-          .fontSize(HosFontScale.px(20))
-          .fontWeight(FontWeight.Medium)
-          .fontColor(SettingsTheme.text())
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .id('capsuleStyle.title')
-        Row()
-          .width(HEADER_TOUCH)
-          .height(HEADER_TOUCH)
+      PageScaffold({
+        title: TITLE_TEXT,
+        barKey: 'capsuleStyle',
+        showBack: true,
+        backLabel: '返回',
+        onBack: () => {
+          this.onBack();
+        },
+        hasActionBar: true,
+        content: () => {
+          this.tabsArea();
+        },
+        actionBar: () => {
+          this.previewBar();
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet(this.colorSheetOpen, this.colorSheet(), {
+      height: SHEET_HEIGHT,
+      dragBar: true,
+      showClose: true,
+      onDisappear: () => {
+        this.colorSheetOpen = false;
       }
-      .width('100%')
-      .constraintSize({ minHeight: HEADER_MIN })
-      .alignItems(VerticalAlign.Center)
-      .padding({ left: 4, right: 4 })
+    })
+  }
 
-      Tabs({ index: this.activeIndex }) {
+  /** 三页签区（上游 AppTabRow + HorizontalPager 的对应物） */
+  @Builder
+  tabsArea() {
+    Tabs({ index: this.activeIndex }) {
         ForEach(this.types, (type: string, index: number) => {
           TabContent() {
             this.editor(index)
@@ -634,20 +579,6 @@ export struct CastCapsuleStyleScreen {
         this.activeIndex = index;
       })
       .id('capsuleStyle.tabs')
-
-      this.previewBar()
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(SettingsTheme.background())
-    .bindSheet(this.colorSheetOpen, this.colorSheet(), {
-      height: SHEET_HEIGHT,
-      dragBar: true,
-      showClose: true,
-      onDisappear: () => {
-        this.colorSheetOpen = false;
-      }
-    })
   }
 
   /** 一页的编辑列表（上游 CapsuleStyleEditor，L300-431）。 */
@@ -665,11 +596,11 @@ export struct CastCapsuleStyleScreen {
 
       ListItem() {
         SettingsGroup() {
-          SliderSettingItem({
+          SliderRow({
+            rowKey: 'cornerRadius',
             title: CORNER_TITLE,
             description: CORNER_DESC,
             value: this.draftAt(index).cornerRadius,
-            defaultValue: CastCapsuleStyle.FULL,
             min: 0,
             max: CastCapsuleStyle.FULL,
             step: 1,
@@ -680,12 +611,37 @@ export struct CastCapsuleStyleScreen {
               });
             }
           })
-          this.colorRow(index, false)
-          this.colorRow(index, true)
+          ColorRow({
+            rowKey: 'colorDay',
+            title: COLOR_DAY_TITLE,
+            description: this.slotColor(index, false) === 0
+              ? COLOR_FOLLOW : ColorUtils.toHex(this.slotColor(index, false)),
+            argb: this.slotColor(index, false),
+            onTap: () => {
+              this.openColorSheet(index, false);
+            },
+            onClear: () => {
+              this.clearColorSlot(index, false);
+            }
+          })
+          ColorRow({
+            rowKey: 'colorNight',
+            title: COLOR_NIGHT_TITLE,
+            description: this.slotColor(index, true) === 0
+              ? COLOR_FOLLOW : ColorUtils.toHex(this.slotColor(index, true)),
+            argb: this.slotColor(index, true),
+            onTap: () => {
+              this.openColorSheet(index, true);
+            },
+            onClear: () => {
+              this.clearColorSlot(index, true);
+            }
+          })
           SettingsHintText({ text: IMAGE_DAY_HINT })
           SettingsHintText({ text: IMAGE_NIGHT_HINT })
           if (this.types[index] === CastCapsuleStyleStore.ROLE) {
-            SwitchSettingItem({
+            SwitchRow({
+              rowKey: 'showAvatar',
               title: SHOW_AVATAR_TITLE,
               description: SHOW_AVATAR_DESC,
               checked: this.draftAt(index).showAvatar,
@@ -695,7 +651,8 @@ export struct CastCapsuleStyleScreen {
                 });
               }
             })
-            SwitchSettingItem({
+            SwitchRow({
+              rowKey: 'showName',
               title: SHOW_NAME_TITLE,
               description: SHOW_NAME_DESC,
               checked: this.draftAt(index).showName,
@@ -705,7 +662,8 @@ export struct CastCapsuleStyleScreen {
                 });
               }
             })
-            SwitchSettingItem({
+            SwitchRow({
+              rowKey: 'showPool',
               title: SHOW_POOL_TITLE,
               description: SHOW_POOL_DESC,
               checked: this.draftAt(index).showPool,
@@ -717,11 +675,11 @@ export struct CastCapsuleStyleScreen {
             })
           }
           if (this.types[index] !== CastCapsuleStyleStore.BGM && this.draftAt(index).showAvatar) {
-            SliderSettingItem({
+            SliderRow({
+              rowKey: 'avatarScale',
               title: AVATAR_SIZE_TITLE,
               description: AVATAR_SIZE_DESC,
               value: this.draftAt(index).avatarScale,
-              defaultValue: CastCapsuleStyle.FULL,
               min: CastCapsuleStyle.AVATAR_SCALE_MIN,
               max: CastCapsuleStyle.AVATAR_SCALE_MAX,
               step: 1,
@@ -732,11 +690,11 @@ export struct CastCapsuleStyleScreen {
                 });
               }
             })
-            SliderSettingItem({
+            SliderRow({
+              rowKey: 'avatarCornerRadius',
               title: AVATAR_CORNER_TITLE,
               description: AVATAR_CORNER_DESC,
               value: this.draftAt(index).avatarRadius,
-              defaultValue: CastCapsuleStyle.FULL,
               min: 0,
               max: CastCapsuleStyle.FULL,
               step: 1,
@@ -747,10 +705,10 @@ export struct CastCapsuleStyleScreen {
                 });
               }
             })
-            SliderSettingItem({
+            SliderRow({
+              rowKey: 'avatarOffsetX',
               title: AVATAR_DX_TITLE,
               value: this.draftAt(index).avatarDx,
-              defaultValue: 0,
               min: -CastCapsuleStyle.SHIFT_FULL,
               max: CastCapsuleStyle.SHIFT_FULL,
               step: 1,
@@ -761,10 +719,10 @@ export struct CastCapsuleStyleScreen {
                 });
               }
             })
-            SliderSettingItem({
+            SliderRow({
+              rowKey: 'avatarOffsetY',
               title: AVATAR_DY_TITLE,
               value: this.draftAt(index).avatarDy,
-              defaultValue: 0,
               min: -CastCapsuleStyle.SHIFT_FULL,
               max: CastCapsuleStyle.SHIFT_FULL,
               step: 1,
@@ -795,61 +753,6 @@ export struct CastCapsuleStyleScreen {
     .height('100%')
     .padding({ top: 8 })
     .scrollBar(BarState.Off)
-  }
-
-  /** 上游 StyleColorRow（L433-468）：整行点开取色，行尾「✕」清空该槽。 */
-  @Builder
-  colorRow(index: number, night: boolean) {
-    Row() {
-      Row() {
-        Column() {
-          Text(night ? COLOR_NIGHT_TITLE : COLOR_DAY_TITLE)
-            .fontSize(HosFontScale.px(16))
-            .fontColor(SettingsTheme.text())
-            .width('100%')
-            .textAlign(TextAlign.Start)
-          Text(this.slotColor(index, night) === 0
-            ? COLOR_FOLLOW : CapsuleColor.argbCss(this.slotColor(index, night)))
-            .fontSize(HosFontScale.px(12))
-            .fontColor(SettingsTheme.subText())
-            .width('100%')
-            .textAlign(TextAlign.Start)
-            .margin({ top: 2 })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Row()
-          .width(SWATCH_SIZE)
-          .height(SWATCH_SIZE)
-          .borderRadius(SWATCH_RADIUS)
-          .backgroundColor(this.swatchColor(index, night))
-          .border({ width: BORDER_HAIRLINE, color: SettingsTheme.outline() })
-          .margin({ left: 8 })
-      }
-      .layoutWeight(1)
-      .alignItems(VerticalAlign.Center)
-      .onClick(() => {
-        this.openColorSheet(index, night);
-      })
-
-      if (this.slotColor(index, night) !== 0) {
-        Text('✕')
-          .fontSize(HosFontScale.px(16))
-          .fontColor(SettingsTheme.subText())
-          .width(CLEAR_TOUCH)
-          .height(CLEAR_TOUCH)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
-            this.clearColorSlot(index, night);
-          })
-      }
-    }
-    .width('100%')
-    .alignItems(VerticalAlign.Center)
-    .padding({ left: 16, right: 8, top: 10, bottom: 10 })
-    .accessibilityGroup(true)
-    .id(night ? 'capsuleStyle.colorRow.night' : 'capsuleStyle.colorRow.day')
   }
 
   /**
