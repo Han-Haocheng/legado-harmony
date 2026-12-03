@@ -30,9 +30,7 @@ import { join, resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const LOCK_PATH = resolve(REPO_ROOT, "UPSTREAM.lock");
-const EXIT_OK = 0;
-const EXIT_USAGE = 2;
-const EXIT_NOT_PINNED = 3;
+import { EXIT_OK, EXIT_USAGE, EXIT_NOT_PINNED } from './_cli.mjs';
 const DEFAULT_LOCAL_PATH = "/mnt/d/Project/legado-with-MD3";
 
 /** 解析 UPSTREAM.lock：key: value 逐行；缩进行属于上一个空值键（files: 块）。未知键忽略。 */
