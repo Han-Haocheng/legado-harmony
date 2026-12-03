@@ -87,7 +87,6 @@ node cases/js-ts-yoga/stage.mjs --src /mnt/d/Project/dsh-TUI/src/native-ts/yoga-
 ## 4. golden / actual / replay 命令
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 # 推荐：一键复跑（stage→closure→pack→gen-golden→replay→fidelity→adapt→diff→probe）
@@ -109,7 +108,7 @@ node cases/js-ts-yoga/replay.mjs > out/js-ts-yoga/actual.json
   --actual out/js-ts-yoga/actual.json --items results --field value --json
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 实测基线（本机，2026-11-10 00:00；`run.mjs --stage all`）：
 
@@ -128,7 +127,6 @@ node cases/js-ts-yoga/replay.mjs > out/js-ts-yoga/actual.json
 ### 5.1 机械适配（实测）
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 "$APK2HAP_BIN" adapt-arkts --src out/js-ts-yoga/src \
@@ -142,7 +140,6 @@ cd /mnt/d/Project/legado-with-MD3/harmony
 ### 5.2 parity probe（基线 → arkts-fix → 0/0）
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 # 一键（run.mjs g3）：adapt → arkts-fix → 复制 arkts-check → 放 adapt-fixed .ets → probe（0/0 门禁）
@@ -231,7 +228,6 @@ cp out/js-ts-yoga/adapt-fixed/yoga/index.ets out/js-ts-yoga/adapt-fixed/yoga/enu
 ## 9. 复跑命令（汇总，均已实测）
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 # 0) 一键（推荐）：stage → closure → pack → gen-golden → replay → fidelity → adapt → diff → fix → probe

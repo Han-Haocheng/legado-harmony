@@ -90,7 +90,6 @@
 ## 3. golden / actual 生成命令（已按此落盘并实测；日常复跑用 §6.2 的 `run.mjs`）
 
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
 UP=/mnt/d/Project/legado-with-MD3/modules/web
@@ -123,7 +122,7 @@ node cases/js-ts/replay.mjs > out/js-ts/actual.json
   --out out/js-ts/golden-souce --json --report out/js-ts/gen-golden-souce.json
 ```
 
-工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
 
 - harness 骨架：可先跑 `"$APK2HAP_BIN" gen-golden --lang js-ts --out out/js-ts/scaffold`（exit 4，写出基于 `templates/node-harness/harness.example.mjs` 的骨架；已实测），补场景后再用 `--main` 跑正式 golden。
 - 建议把 `out/js-ts/golden/golden.json`（约 200 B、确定性）提交为 `cases/js-ts/golden.json` 作为证据；`actual.json` 与日志留在 `out/`（gitignored）。
@@ -134,7 +133,6 @@ node cases/js-ts/replay.mjs > out/js-ts/actual.json
 
 1. **准备 parity 工程**（不污染 refs scratch `.tmp-work/refs`）：
    ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}   # 工具为全局 CLI，仓内无副本
 cd /mnt/d/Project/legado-with-MD3/harmony
 
    mkdir -p out/js-ts

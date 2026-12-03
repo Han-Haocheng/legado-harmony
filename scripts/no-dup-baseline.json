@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T06:18:42.414Z",
+  "written_at": "2026-12-03T06:28:24.061Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -701,7 +701,7 @@
       "kind": "prose",
       "unit": "clusters",
       "count": 69,
-      "hits": 174,
+      "hits": 141,
       "allowedTotal": 0,
       "whitelistBasis": null,
       "mergeTarget": "单源 + 指针",
@@ -711,20 +711,20 @@
       "topGroups": [
         {
           "text": "APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap} # 工具为全局 CLI，仓内无副本",
-          "n": 43,
+          "n": 24,
           "at": [
-            "cases/check-book-content-quality-usecase/README.md:23",
-            "cases/chinese-line-breaker/README.md:63",
-            "cases/concurrent-rate-limiter/README.md:22"
+            "cases/local-character-resolver/README.md:62",
+            "cases/manga-export-writer/README.md:24",
+            "cases/okhttp-utils/README.md:22"
           ]
         },
         {
           "text": "工具为全局 CLI，仓内无副本；外部语料需 `APK2HAP_CODE_ROOT` 指向自造数据根（详见 `docs/facts/apk2hap-tool-feedback.md` P0-1）。",
-          "n": 34,
+          "n": 20,
           "at": [
-            "cases/check-book-content-quality-usecase/README.md:36",
-            "cases/chinese-line-breaker/README.md:92",
-            "cases/concurrent-rate-limiter/README.md:31"
+            "cases/legado/README.md:27",
+            "cases/local-character-resolver/README.md:89",
+            "cases/manga-export-writer/README.md:38"
           ]
         },
         {
@@ -733,7 +733,7 @@
           "at": [
             "cases/ai-chat-repository/README.md:36",
             "cases/book-knowledge-repository/README.md:25",
-            "cases/check-book-content-quality-usecase/README.md:25"
+            "cases/check-book-content-quality-usecase/README.md:24"
           ]
         },
         {
@@ -749,7 +749,7 @@
           "text": "`golden.json` 是提交物，哈希由文件真实内容重算（`sha256sum cases/<id>/golden.json`）：",
           "n": 6,
           "at": [
-            "cases/read-record-repository-codec/README.md:62",
+            "cases/read-record-repository-codec/README.md:63",
             "cases/read-record-repository-delete/README.md:153",
             "cases/read-record-repository-progress-save/README.md:163"
           ]
@@ -768,8 +768,8 @@
           "n": 4,
           "at": [
             "cases/book-knowledge-repository/README.md:30",
-            "cases/check-book-content-quality-usecase/README.md:30",
-            "cases/default-manga-reader-session/README.md:31"
+            "cases/check-book-content-quality-usecase/README.md:29",
+            "cases/default-manga-reader-session/README.md:30"
           ]
         },
         {
@@ -785,9 +785,9 @@
           "text": "cd /mnt/d/Project/legado-with-MD3/harmony # 单步命令的相对路径以 harmony 为根",
           "n": 4,
           "at": [
-            "cases/epub-bom/README.md:62",
-            "cases/epub-media-types/README.md:152",
-            "cases/epub-relator/README.md:75"
+            "cases/epub-bom/README.md:61",
+            "cases/epub-media-types/README.md:151",
+            "cases/epub-relator/README.md:74"
           ]
         },
         {
@@ -817,64 +817,64 @@
           "text": "\"$APK2HAP_BIN\" extract-closure --root /mnt/d/Project/dsh-TUI \\",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:100",
-            "cases/js-ts-yoga/README.md:249"
+            "cases/js-ts-yoga/README.md:99",
+            "cases/js-ts-yoga/README.md:245"
           ]
         },
         {
           "text": "--entry src/native-ts/yoga-layout/index.ts --lang js-ts \\",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:101",
-            "cases/js-ts-yoga/README.md:250"
+            "cases/js-ts-yoga/README.md:100",
+            "cases/js-ts-yoga/README.md:246"
           ]
         },
         {
           "text": "--out out/js-ts-yoga/closure --report out/js-ts-yoga/closure.json --json --closure-mode minimal",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:102",
-            "cases/js-ts-yoga/README.md:251"
+            "cases/js-ts-yoga/README.md:101",
+            "cases/js-ts-yoga/README.md:247"
           ]
         },
         {
           "text": "\"$APK2HAP_BIN\" pack-context --closure out/js-ts-yoga/closure --lang js-ts \\",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:103",
-            "cases/js-ts-yoga/README.md:252"
+            "cases/js-ts-yoga/README.md:102",
+            "cases/js-ts-yoga/README.md:248"
           ]
         },
         {
           "text": "--out out/js-ts-yoga/context.md --report out/js-ts-yoga/context.json --json",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:104",
-            "cases/js-ts-yoga/README.md:253"
+            "cases/js-ts-yoga/README.md:103",
+            "cases/js-ts-yoga/README.md:249"
           ]
         },
         {
           "text": "\"$APK2HAP_BIN\" gen-golden --lang js-ts --main cases/js-ts-yoga/harness/yoga.mjs \\",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:105",
-            "cases/js-ts-yoga/README.md:254"
+            "cases/js-ts-yoga/README.md:104",
+            "cases/js-ts-yoga/README.md:250"
           ]
         },
         {
           "text": "--out out/js-ts-yoga/golden --json --report out/js-ts-yoga/gen-golden.json",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:106",
-            "cases/js-ts-yoga/README.md:255"
+            "cases/js-ts-yoga/README.md:105",
+            "cases/js-ts-yoga/README.md:251"
           ]
         },
         {
           "text": "node cases/js-ts-yoga/replay.mjs > out/js-ts-yoga/actual.json",
           "n": 2,
           "at": [
-            "cases/js-ts-yoga/README.md:107",
-            "cases/js-ts-yoga/README.md:256"
+            "cases/js-ts-yoga/README.md:106",
+            "cases/js-ts-yoga/README.md:252"
           ]
         },
         {

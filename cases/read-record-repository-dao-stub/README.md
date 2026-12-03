@@ -40,8 +40,9 @@ SQL 只做三元组等值过滤 → `dev1+书1+a1` 命中 id1、id2（id3 设备
 
 ## 复现
 
+复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
+
 ```bash
-APK2HAP_BIN=${APK2HAP_BIN:-$HOME/.local/bin/apk2hap}
 cd /mnt/d/Project/legado-with-MD3/harmony
 node cases/read-record-repository-dao-stub/prepare.mjs --refs .tmp-work/refs
 "$APK2HAP_BIN" case --case "cases/read-record-repository-dao-stub" --refs .tmp-work/refs --json
@@ -79,4 +80,3 @@ node scripts/gate-harmony-slice.mjs --case read-record-repository-dao-stub --ref
 
 替身的语义由**本 case 选定的上游 SQL** 定义（readRecord 家族的 4 个语句）；放进共享目录会让「谁的 SQL 说了算」变模糊，
 也会让后续 stats/maintenance 切片误以为共享替身已经覆盖它们需要的语句。因此替身与 selftest 同住本 case，7/8 复用时在各自 README 声明来源。
-
