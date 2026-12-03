@@ -123,10 +123,12 @@
 
 ### 4.3 两个覆盖率口径必须分开说
 
+**本文件不复制任何覆盖率 / 门禁 / case 条数数字**：一律引用 `docs/facts/conversion-progress.md`（结构覆盖率）与 `docs/facts/gate-matrix.md`（等价覆盖率），引用时必须连树 sha 与读数日期；下方历史数字只是沿革、不是当前读数，新增文字不得再抄（§5.1 文档单源）。
+
 - **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**本文件不写死数字**——该页才是权威，引用必须连树 sha 与读数日期一起引；**本句不复制百分比**（该页数字随树变化，抄到这里必然过期，2026-12-03 已因此过期一次）。复算 `bash docs/facts/conversion-progress.repro.sh`，脚本顶部「期望」行需同步改成当次读数。它只回答
   「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
 - **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 池 **65 条**（2026-12-03 重数：`ls cases/*/case.json | wc -l` = 65；`ls -d cases/*/` = 66 含夹具目录。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
+  case 条数**现算**：`ls cases/*/case.json | wc -l`（读数与树 sha 见 `docs/facts/gate-matrix.md`，本节不写死；旧稿的 65 与实测 66 冲突，已删数字）。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
   `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
   原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
   51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，
@@ -154,6 +156,27 @@
 - 工具是**全局 CLI** `apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`，见 §8），仓内没有工具副本；`.agents` 下只有指向
   `agents/**` 的符号链接。新克隆 / 新工作树执行一次 `bash scripts/link-worktree.sh` 重建全部链接。
 
+## 5.1 替换即删除（硬规则，2026-12-03 用户令）
+
+> 「新实现的功能必须把旧功能删除，禁止重复实现相似功能」；「包括测试和门禁实现」；
+> 「很多时候因为忘记上下文，老是重复实现」——所以动手前先查 `node scripts/find-reuse.mjs <能力>`（见 §9）。
+
+- **同一 PR 内删旧**：任何新实现 / 新组件 / 新工具函数落地，必须在**同一个 PR** 里删除被它替代的旧实现；
+  禁止两套并行，**包括**私有 helper 副本、同名双类、注释里写「旧的不动」、测试与门禁脚本各写一份判据。
+- **验收看「旧文件消失数」，不看「新增文件数」**：PR 正文写 `删除：<旧文件:行>`；只增不减的 PR 不合并。
+- **允许重复的唯一白名单**（判据是路径 + 上游依据，不是「文件在哪」）：`data/**`、`model/**`、`domain/**`，
+  以及 `*Contract.ets` / `*ViewModel.ets` / `*Controller.ets` 里**与上游实体字段对齐的模型/状态/动作定义部分**。
+  白名单内的重复**必须能给出上游 `文件:行`**（写进 `docs/facts/reuse-index.json` 的 `upstream`）；给不出依据的一律按禁止处理。
+- **其余全部禁止并行两套**：`ui/**`、`view/**`、`utils/**`、`help/**`、`service/**`、`feature/**`、`scripts/**`、
+  `cases/**`、`docs/**` 与仓内说明文本。**文档同样适用**：同一事实 / 数字 / 清单 / 口径只许一处（单源 + 指针）；
+  `docs/facts/*.md` 的实测读数快照因为必须自包含而豁免（脚本里是显式目录前缀白名单）。
+- **例外只有两类**：① 上游数据面 1:1 要求的逐文件重复（有 Upper pin 依据，写进 `reuse-index.upstream`）；
+  ② 迁移期分批替换，但必须在 `docs/facts/no-dup-migration.md` 登记「迁移中清单」，且**每批 PR 只能让它变短**。
+- **机械门禁**：`node scripts/check-no-dup.mjs`（基线 `scripts/no-dup-baseline.json`，只许降不许升；
+  `--write-baseline` 收紧、`--allow-increase` 才允许变松）；不该合的族登记在 `docs/facts/reuse-index.json`
+  的 `exempt` 段并给判据。**未接 CI**（改 CI 需用户批准）：先挂 `agents/gates/release.json` 的 release 阶段 + 本机手跑。
+- **新增族 = 先登记**：检测到同能力第二份而 `docs/facts/reuse-index.json` 没有该族，门禁判红；登记即声明「这是唯一的」。
+
 ## 6. 文档更新义务
 
 - 每批切片并入 `entry/src/main/ets` 之后重算 `facts/conversion-progress.md`
@@ -179,10 +202,19 @@
   `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
   `reachability-probe` **0.2.1 起有 `--files <a,b>`**（只把列出的 `.ets` 及其 import 闭包拉进可达图，找不到 exit 2），
   不必再靠临时工程副本倒腾；但它仍无 fail-open 自证与内置阳性对照（见 §4.2）。
+- **新 worktree 构建会缺三样未入库前置物**（2026-12-03 实测，`git worktree add` 后直接 `scripts/build.sh` 必红）：
+  ① `.ohos-tools/` + `oh_modules/` + `entry/oh_modules/`（依赖）；② `entry/libs/arm64-v8a/libkn.so`（`.gitignore:28` 忽略，
+  缺它 ninja 报 `no known rule to make it`）；③ `entry/src/main/cpp/include/`（cmake 报 `'libkn_api.h' file not found`）。
+  做法：前三者从已有工作树软链，`entry/src/main/cpp/include`、`types` 复制；**`lib/` 必须实体复制不能软链**
+  （软链会让 OhmUrl 解析到源树绝对路径，报 `Failed to get a resolved OhmUrl for .../lib/quickjs/Index.ets`）。
+  另：`reachability-probe --files` 在这类残缺工作树里会在 cmake 阶段失败（`hvigorExitCode:255` 且 `arktsErrors:0`），
+  看起来像 fail-open 假绿，实际是环境缺件——先补齐再用它。
 - 真机不可用时把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 重放：只证明 ETS 语义等价，
   **不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 
 ## 9. 分支与验证节奏（2026-11-28 定；2026-12-03 扩到 `main`）
+
+- **派工前与动手前先查复用**：`node scripts/find-reuse.mjs <能力关键词>`；命中就复用或替换，不许新写第二份；未命中先登记进 `docs/facts/reuse-index.json` 再实现（§5.1）。
 
 - **死命令（2026-11-28 用户令；2026-12-03 扩到 `main`）：集成基线 `main` 与历史口径 `harmony/ohos7` 禁止任何直接提交
   ——不区分功能、文档、脚本、case、证据页。** `main` **只接受远程 PR 合并**：本地一律从 `origin/main` 切
@@ -238,7 +270,7 @@
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
 | 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
-| 切片语料 | `cases/`（条数以 `ls cases/*/case.json` 的行数为准：2026-12-03 = **65 条**；`ls -d cases/*/` = 66，多出的 1 个是夹具目录） | —（真身即入库路径，无软链） |
+| 切片语料 | `cases/`（条数**现算**：`ls cases/*/case.json | wc -l`；读数与树 sha 见 `docs/facts/gate-matrix.md`，本表不写死——旧稿写 65 与实测 66 冲突，已删数字） | —（真身即入库路径，无软链） |
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
 | 门禁脚本 | `scripts/` | — |

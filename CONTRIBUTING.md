@@ -34,6 +34,12 @@ issue 模板见 `.github/ISSUE_TEMPLATE/`（GitHub Issue Forms，YAML）。
 - YAML 写错会让模板在 GitHub 上**直接不出现**，所以改完要校验：
   `python3 -c 'import sys,yaml;yaml.safe_load(open(sys.argv[1],encoding="utf-8"))' .github/ISSUE_TEMPLATE/bug.yml`。
 
+### 1.2 PR 检查项：替换即删除
+
+- 本 PR 替代了谁？正文写 `删除：<旧文件:行>`；**只增不减不合并**（看「旧文件消失数」，不看「新增文件数」）。
+- 跑过 `node scripts/check-no-dup.mjs`；新增族必须能在 `docs/facts/reuse-index.json` 找到登记。
+- 规则、白名单与例外**只在 `AGENTS.md` §5.1 写一份**，本节只列检查动作，不复制口径。
+
 ## 2. 分支：一 issue 一分支
 
 - 命名：`<type>/issue-<N>-<slug>`，例：`docs/issue-1-collab-workflow`、`fix/issue-7-gate-exit-code`。

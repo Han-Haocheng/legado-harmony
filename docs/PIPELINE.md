@@ -83,6 +83,9 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 8. **真机不可用时的替代验证**：把 `.ets` 复制成 `.ts`（只改 import 后缀）在 Node 里重放同一份代码——这证明的是 ETS 语义等价，**不是** ArkTS 运行时等价。
 9. **汇报必须带实际命令与数字**：golden 场景数、保真度 x/y、可达性模块数/错误数。没有数字的"已完成"不验收。
 
+10. **替换即删除**（2026-12-03 用户令）：新实现必须在同一 PR 删掉旧实现，禁止并行两套（含测试与门禁脚本）。
+    门禁 `node scripts/check-no-dup.mjs`（基线棘轮，只许降；未接 CI）。规则、白名单与例外**只写在 `AGENTS.md` §5.1**，本文件不复制。
+
 ## 已知工具限制（遇到别卡住）
 
 - `gen-golden` 无 `--classpath`：需要第三方 jar 时用 PATH shim 注入 `kotlinc`。
