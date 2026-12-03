@@ -12,13 +12,8 @@
  *   Text(this.title)                                // 直接渲染
  */
 
-/** 是否有内容：字符串看长度，Resource 一律视为有内容 */
-export function hasText(value: ResourceStr): boolean {
-  if (typeof value === 'string') {
-    return value.length > 0;
-  }
-  return true;
-}
+/** 判空已下沉 ui/common/theme/HasText.ets（唯一实现）；这里只转发，旧调用点不改 */
+export { hasText } from '../common/theme/HasText';
 
 /** 无障碍文案：两段都是字符串时拼接，含 Resource 时只取主文案（Resource 无法拼接） */
 export function combineText(primary: ResourceStr, secondary: ResourceStr): ResourceStr {

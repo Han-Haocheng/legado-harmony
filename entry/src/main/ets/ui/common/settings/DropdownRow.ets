@@ -1,6 +1,6 @@
 import { HosColors, HosFontScale, HosType } from '../../theme/HosTokens';
 import { SettingRow } from './SettingRowBase';
-import { hasText as hasSettingText, resolve as resolveSettingText } from '../../widget/WidgetText';
+import { hasText as hasSettingText, resolve as resolveSettingText } from '../theme/HasText';
 import { SettingsTheme } from '../theme/SettingsTheme';
 
 @Component

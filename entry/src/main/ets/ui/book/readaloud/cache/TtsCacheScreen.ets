@@ -6,7 +6,7 @@
  *   Tabs（缓存文件 / 日志）                        → Tabs + TabContent
  *   LazyColumn 缓存文件列表                        → List + ListItem（当前为空态）
  *   SearchBar                                     → TextInput（条件显示）
- *   「缓存清理时间」设置项                          → SliderSettingItem（真实设置项）
+ *   「缓存清理时间」设置项                          → SliderRow（真实设置项）
  *
  * 功能点清单：
  *   [x] 1. 音频缓存保留时长设置（ReadAloudSettings.audioCacheCleanTime，真实读写，单位「天」）
@@ -24,14 +24,9 @@
  */
 import { SettingsGateways } from '../../../../help/config/settings/SettingsGateways';
 import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSettings';
-import {
-  SettingsGroup,
-  SettingsHintText,
-  SettingsPage,
-  SliderSettingItem
-} from '../../../config/components/SettingItems';
 import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
+import { SettingsPage, SettingsGroup, SettingsHintText, SliderRow } from '../../../common';
 
 @Component
 export struct TtsCacheScreen {
@@ -74,7 +69,7 @@ export struct TtsCacheScreen {
         TabContent() {
           Column() {
             SettingsGroup({ title: '清理策略' }) {
-              SliderSettingItem({
+              SliderRow({
                 title: '音频缓存保留时长',
                 description: '超过该天数的缓存会被清理（上游 audioCacheCleanTime）',
                 value: this.cleanDays,

@@ -1,4 +1,4 @@
-import { hasText as hasSettingText } from '../../widget/WidgetText';
+import { hasText as hasSettingText } from '../theme/HasText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 

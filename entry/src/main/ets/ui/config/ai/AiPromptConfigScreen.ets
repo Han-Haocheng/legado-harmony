@@ -1,13 +1,13 @@
-import { ClickableSettingItem, SettingsGroup, SettingsHintText, SettingsPage } from '../components/SettingItems';
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../common';
 
 /**
  * 提示词设置。上游：ui/config/ai/prompt/AiPromptConfigScreen.kt（181 行）+ AiPromptConfigViewModel.kt。
  *
  * 组件映射：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
- *   ClickableSettingItem（行尾 IconButton「重置」）→ ClickableSettingItem + 行内 Button；
+ *   NavRow（行尾 IconButton「重置」）→ NavRow + 行内 Button；
  *   AppAlertDialog（编辑提示词 / 全部恢复默认）→ bindSheet（多行 TextArea）+ promptAction.showDialog。
  *
  * 功能点：①8 个任务各一行（名称 + 说明 + 当前提示词摘要）②点行编辑提示词（多行输入，确认保存）
@@ -143,7 +143,7 @@ export struct AiPromptConfigScreen {
       SettingsPage({ title: '提示词设置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '提示词设置' }) {
           ForEach(this.rows, (row: AiPromptTaskRow) => {
-            ClickableSettingItem({
+            NavRow({
               title: row.title,
               description: row.description,
               option: this.summaryOf(row),
@@ -170,7 +170,7 @@ export struct AiPromptConfigScreen {
         }
 
         SettingsGroup() {
-          ClickableSettingItem({
+          NavRow({
             title: '全部恢复默认',
             description: '将所有提示词重置为默认值',
             onClickAction: () => {

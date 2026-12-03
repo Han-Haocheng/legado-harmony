@@ -5,8 +5,8 @@
  * 组件映射：
  *   Scaffold + 顶栏（返回 / 隐私）                    → SettingsPage（ui/config/components/SettingItems）
  *   SplicedColumnGroup（私密凭据）                    → SettingsGroup「私密内容」
- *   SwitchSettingItem × 5                            → SwitchSettingItem
- *   DropdownListSettingItem（验证保持时长）            → DropdownSettingItem
+ *   SwitchRow × 5                            → SwitchRow
+ *   DropdownListSettingItem（验证保持时长）            → DropdownRow
  *   SearchableSetting 包装                            → 直接用 SettingItems（设置搜索页按标题检索）
  *
  * 功能点清单：
@@ -31,16 +31,8 @@
 import { AppModule } from '../../../di/AppModule';
 import { PrivateAccessSettings } from '../../../help/config/settings/PrivateAccessSettings';
 import { PrivateUnlockScope } from '../../../help/config/settings/SettingsEnums';
-import {
-  ClickableSettingItem,
-  DropdownSettingItem,
-  InputSettingItem,
-  SettingsGroup,
-  SettingsHintText,
-  SettingsPage,
-  SwitchSettingItem
-} from '../components/SettingItems';
 import { Logger } from '../../../utils/AppLog';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
 
 const SCOPES: string[] = [PrivateUnlockScope.EveryTime, PrivateUnlockScope.AppSession, PrivateUnlockScope.UntilBackground];
 const SCOPE_LABELS: string[] = ['每次都需要', '本次会话', '直到退到后台'];
@@ -95,7 +87,7 @@ export struct PrivateConfigScreen {
       }
 
       SettingsGroup({ title: '私密内容' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '启用隐私保护',
           description: '关掉即整体休眠：不验证、不脱敏、不放守卫；密码与标记全部保留',
           checked: this.settings.enabled,
@@ -107,7 +99,7 @@ export struct PrivateConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '切到私密分组时验证',
           description: '进入私密分组前需要验证',
           checked: this.settings.verifyOnEnterGroup,
@@ -119,7 +111,7 @@ export struct PrivateConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '打开私密书籍时验证',
           description: '打开被标记为私密的书前需要验证',
           checked: this.settings.verifyOnOpenBook,
@@ -131,7 +123,7 @@ export struct PrivateConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '启动应用后主动验证',
           description: '否则等到首次访问私密内容时才验证',
           checked: this.settings.verifyOnAppStart,
@@ -146,7 +138,7 @@ export struct PrivateConfigScreen {
       }
 
       SettingsGroup({ title: '验证时机' }) {
-        DropdownSettingItem({
+        DropdownRow({
           title: '验证通过后保持多久',
           description: '每次都需要 / 本次会话 / 直到退到后台',
           selectedValue: this.settings.unlockScope,
@@ -161,7 +153,7 @@ export struct PrivateConfigScreen {
           }
         })
         if (this.settings.unlockScope === PrivateUnlockScope.UntilBackground) {
-          InputSettingItem({
+          InputRow({
             title: '后台宽限秒数',
             description: '离开前台后多久才要求重新验证；0 = 立即',
             value: this.settings.backgroundGraceSeconds.toString(),
@@ -194,7 +186,7 @@ export struct PrivateConfigScreen {
       }
 
       SettingsGroup() {
-        ClickableSettingItem({
+        NavRow({
           title: '立即锁定',
           description: '清掉本次已解锁的书与分组授权，下次进入私密内容重新验证',
           onClickAction: () => {

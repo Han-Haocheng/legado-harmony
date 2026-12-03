@@ -1,7 +1,7 @@
 import { HosColors, HosFontScale, HosType } from '../../theme/HosTokens';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { LegadoTypography } from '../../theme/Typography';
-import { hasText as hasSettingText } from '../../widget/WidgetText';
+import { hasText as hasSettingText } from '../theme/HasText';
 import { SettingsTheme } from '../theme/SettingsTheme';
 
 const TYPO: LegadoTypography = LegadoTypography.material3();

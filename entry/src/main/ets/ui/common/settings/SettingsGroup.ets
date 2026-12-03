@@ -1,6 +1,6 @@
 import { HosColors, HosFontScale, HosRadius } from '../../theme/HosTokens';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { hasText as hasSettingText } from '../../widget/WidgetText';
+import { hasText as hasSettingText } from '../theme/HasText';
 import { SettingsTheme } from '../theme/SettingsTheme';
 
 @Component

@@ -1,9 +1,9 @@
 import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { SettingsSearchJump } from '../../widget/components/SearchableSetting';
-import { ClickableSettingItem, SettingsGroup, SettingsPage, SettingsTheme } from '../components/SettingItems';
 import { HosFontScale } from '../../theme/HosTokens';
 import { SettingSearchEntry, SettingsSearchMatcher } from './SettingSpec';
 import { SettingsSearchCatalog } from './SettingsSearchCatalog';
+import { SettingsGroup, NavRow, SettingsTheme } from '../../common';
 
 /**
  * 搜索设置项。
@@ -134,7 +134,7 @@ export struct SettingsSearchScreen {
         Column() {
           SettingsGroup() {
             ForEach(this.results, (entry: SettingSearchEntry) => {
-              ClickableSettingItem({
+              NavRow({
                 title: entry.title,
                 description: entry.description,
                 option: entry.path,

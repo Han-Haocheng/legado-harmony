@@ -1,12 +1,12 @@
 import { ConfigCatalog, ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
-import { ClickableSettingItem, SettingsGroup, SettingsPage, SettingsTheme } from './components/SettingItems';
 import { HosFontScale } from '../theme/HosTokens';
+import { SettingsPage, SettingsGroup, NavRow, SettingsTheme } from '../common';
 
 /**
  * 设置主页。
  * Kotlin 源: ui/config/ConfigNavScreen.kt
  *
- * 上游是一屏 LazyColumn，里面只有一个 SplicedColumnGroup，13 个 ClickableSettingItem；
+ * 上游是一屏 LazyColumn，里面只有一个 SplicedColumnGroup，13 个 NavRow；
  * 顶栏右侧有一个搜索动作（跳 SettingsSearchScreen）。本文件逐项对齐，顺序不动：
  *   主题外观 / 其他设置 / 阅读界面 / 漫画设置 / 朗读设置 / 封面设置 / 段评气泡 /
  *   下载缓存 / 备份恢复 / AI 设置 / 翻译设置 / 隐私 / 实验室
@@ -63,7 +63,7 @@ export struct ConfigNavScreen {
         Column() {
           SettingsGroup() {
             ForEach(ConfigCatalog.entries(), (item: ConfigRouteInfo) => {
-              ClickableSettingItem({
+              NavRow({
                 title: item.title,
                 description: item.description,
                 // 真的读 ConfigRouteInfo.implemented：未移植项在行尾标出来（上游把未移植页藏掉，本端不藏，

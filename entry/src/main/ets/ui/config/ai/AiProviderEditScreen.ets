@@ -1,4 +1,3 @@
-import { ClickableSettingItem, DropdownSettingItem, InputSettingItem, SettingsGroup, SettingsHintText, SettingsPage } from '../components/SettingItems';
 import { ConfigNav } from '../ConfigNav';
 import { AiConfigData } from './AiConfigData';
 import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
@@ -8,6 +7,7 @@ import { AiModelProfile } from '../../../data/entities/AiModelProfile';
 import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
 
 /** 自定义请求头一行（上游 HeaderRowsEditor 的 rows 元素） */
 class HeaderRow {
@@ -24,7 +24,7 @@ class HeaderRow {
  * 供应商编辑。上游：ui/config/ai/AiProviderEditScreen.kt（552 行）+ AiProviderEditViewModel.kt。
  *
  * 组件映射（docs/ui-baseline.md）：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
- * InputSettingItem/DropdownListSettingItem/SwitchSettingItem → InputSettingItem/DropdownSettingItem；
+ * InputRow/DropdownListSettingItem/SwitchRow → InputRow/DropdownRow；
  * AppModalBottomSheet(API Key / 自定义请求头) → 同一 bindSheet 按 sheetMode 切换；AlertDialog → promptAction.showDialog；
  * FAB 保存 → 页尾整行 Button（ArkUI 没有浮在内容上的系统 FAB，且 FAB 会盖住末项）。
  *
@@ -267,7 +267,7 @@ export struct AiProviderEditScreen {
     Column() {
       Text('API Key').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-      InputSettingItem({
+      InputRow({
         title: 'API Key',
         description: '只保存在本机偏好设置里',
         value: this.apiKey,
@@ -309,14 +309,14 @@ export struct AiProviderEditScreen {
         }, (row: HeaderRow) => row.name + '=' + row.value)
         ListItem() {
           Column() {
-            InputSettingItem({
+            InputRow({
               title: '请求头名称',
               value: this.headerDraftName,
               onConfirm: (value: string) => {
                 this.headerDraftName = value;
               }
             })
-            InputSettingItem({
+            InputRow({
               title: '请求头值',
               value: this.headerDraftValue,
               onConfirm: (value: string) => {
@@ -362,7 +362,7 @@ export struct AiProviderEditScreen {
     Column() {
       SettingsPage({ title: this.savedProviderId.length > 0 ? '编辑供应商' : '新增供应商', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '供应商' }) {
-          DropdownSettingItem({
+          DropdownRow({
             title: '服务类型',
             selectedValue: this.serviceType,
             displayEntries: ['文本', '图像'],
@@ -372,14 +372,14 @@ export struct AiProviderEditScreen {
               this.protocol = value === 'image' ? AiProtocol.OPENAI_IMAGES : AiProtocol.OPENAI_CHAT_COMPLETIONS;
             }
           })
-          InputSettingItem({
+          InputRow({
             title: '供应商名称',
             value: this.providerName,
             onConfirm: (value: string) => {
               this.providerName = value;
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '协议',
             selectedValue: this.protocol,
             displayEntries: this.protocolLabels(),
@@ -388,7 +388,7 @@ export struct AiProviderEditScreen {
               this.protocol = value;
             }
           })
-          DropdownSettingItem({
+          DropdownRow({
             title: '供应商预设',
             selectedValue: this.presetId,
             displayEntries: this.presetLabels(),
@@ -397,7 +397,7 @@ export struct AiProviderEditScreen {
               this.applyPreset(value);
             }
           })
-          InputSettingItem({
+          InputRow({
             title: 'Base URL',
             value: this.baseUrl,
             onConfirm: (value: string) => {
@@ -407,7 +407,7 @@ export struct AiProviderEditScreen {
           if (this.serviceType === 'image') {
             SettingsHintText({ text: '图像供应商的模型只用于图像任务，不会出现在对话/翻译的模型列表里。' })
           }
-          ClickableSettingItem({
+          NavRow({
             title: 'API Key',
             description: '点击填入或修改',
             option: this.apiKey.length > 0 ? '已设置' : '未设置',
@@ -415,7 +415,7 @@ export struct AiProviderEditScreen {
               this.sheetMode = 1;
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '测试连接',
             description: '不可用：上游用真实 HTTP 探活，本端 AI 传输面未提供探活入口',
             onClickAction: () => {
@@ -429,7 +429,7 @@ export struct AiProviderEditScreen {
             SettingsHintText({ text: '先保存供应商，再添加模型。' })
           }
           ForEach(this.models, (model: AiModelProfile) => {
-            ClickableSettingItem({
+            NavRow({
               title: model.displayName,
               description: model.modelId,
               option: model.enabled ? '' : '已停用',
@@ -438,7 +438,7 @@ export struct AiProviderEditScreen {
               }
             })
           }, (model: AiModelProfile) => model.id)
-          ClickableSettingItem({
+          NavRow({
             title: '手动添加模型',
             onClickAction: () => {
               if (this.savedProviderId.length === 0) {
@@ -448,7 +448,7 @@ export struct AiProviderEditScreen {
               ConfigNav.openAiModel(this.savedProviderId, '');
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '拉取并保存模型',
             description: '不可用：需要按 /models 拉模型列表的传输接线（上游 SyncModels → importProviderModels）',
             onClickAction: () => {
@@ -458,7 +458,7 @@ export struct AiProviderEditScreen {
         }
 
         SettingsGroup({ title: '高级' }) {
-          InputSettingItem({
+          InputRow({
             title: '模型列表 URL',
             description: '留空则用 Base URL 推导',
             value: this.modelsUrl,
@@ -466,7 +466,7 @@ export struct AiProviderEditScreen {
               this.modelsUrl = value;
             }
           })
-          ClickableSettingItem({
+          NavRow({
             title: '自定义请求头',
             option: this.headers.length.toString() + ' 条',
             onClickAction: () => {

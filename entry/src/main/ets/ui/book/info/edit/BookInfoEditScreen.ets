@@ -4,9 +4,9 @@
  * 组件映射（docs/ui-baseline.md §4）：
  *   AppScaffold + GlassMediumFlexibleTopAppBar（保存动作）→ SettingsPage + 顶栏右侧「保存」
  *   CoilBookCover + 三按钮（换封面/选图/重置）     → Image(file://) + 三个 Text 按钮
- *   ExposedDropdownMenuBox（书籍类型）            → DropdownSettingItem（4 类型）
- *   SwitchSettingItem（固定类型）                 → SwitchSettingItem
- *   AppTextField × 6（书名/作者/封面URL/源分类/简介/备注）→ InputSettingItem / 自绘 TextInput 行
+ *   ExposedDropdownMenuBox（书籍类型）            → DropdownRow（4 类型）
+ *   SwitchRow（固定类型）                 → SwitchRow
+ *   AppTextField × 6（书名/作者/封面URL/源分类/简介/备注）→ InputRow / 自绘 TextInput 行
  *   分类编辑 KindEditor（增删标签 + 重置）         → TextInput（逗号分隔）+ 「按源分类重置」按钮
  *   BookKnowledgeEditCard（4 个入口）             → 1 个入口（本端知识页内再分角色/事件/知识）
  *   KindEditor 的标签 chip 添加/删除              → 逗号分隔文本编辑（见「语义偏差」）
@@ -48,16 +48,9 @@ import { Book, ReadConfig } from '../../../../data/entities/Book';
 import { BookType } from '../../../../constant/BookType';
 import { BookHelp } from '../../../../help/book/BookHelp';
 import { HosColors } from '../../../../ui/theme/HosTokens';
-import {
-  DropdownSettingItem,
-  InputSettingItem,
-  SettingsHintText,
-  SettingsPage,
-  SettingsTheme,
-  SwitchSettingItem
-} from '../../../config/components/SettingItems';
 import { Logger } from '../../../../utils/AppLog';
 import { HosFontPx, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme } from '../../../common';
 
 const TYPE_TEXT: number = 0;
 const TYPE_AUDIO: number = 1;
@@ -354,21 +347,21 @@ export struct BookInfoEditScreen {
             .width('100%')
             .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
-            InputSettingItem({
+            InputRow({
               title: '书名',
               value: this.name,
               onConfirm: (value: string) => {
                 this.name = value;
               }
             })
-            InputSettingItem({
+            InputRow({
               title: '作者',
               value: this.author,
               onConfirm: (value: string) => {
                 this.author = value;
               }
             })
-            InputSettingItem({
+            InputRow({
               title: '封面地址',
               description: '可填网络地址，或由「更换封面」写入本地文件',
               value: this.coverUrl,
@@ -376,14 +369,14 @@ export struct BookInfoEditScreen {
                 this.coverUrl = value;
               }
             })
-            InputSettingItem({
+            InputRow({
               title: '源分类',
               description: '来自书源，只读',
               value: this.sourceKindText,
               onConfirm: () => {
               }
             })
-            DropdownSettingItem({
+            DropdownRow({
               title: '书籍类型',
               selectedValue: this.typeValue(this.selectedType),
               displayEntries: ['文本', '音频', '视频', '图片'],
@@ -393,7 +386,7 @@ export struct BookInfoEditScreen {
                   : (value === '1' ? TYPE_AUDIO : (value === '2' ? TYPE_VIDEO : TYPE_TEXT));
               }
             })
-            SwitchSettingItem({
+            SwitchRow({
               title: '固定类型',
               description: '不按简介/目录内容自动纠正书籍类型',
               checked: this.fixedType,
@@ -401,7 +394,7 @@ export struct BookInfoEditScreen {
                 this.fixedType = value;
               }
             })
-            InputSettingItem({
+            InputRow({
               title: '自定义分类',
               description: '英文逗号分隔；留空表示不设置',
               value: this.kindDraft,
@@ -421,7 +414,7 @@ export struct BookInfoEditScreen {
             .width('100%')
             .padding({ left: 16, right: 16 })
 
-            InputSettingItem({
+            InputRow({
               title: '简介',
               description: '留空 = 清除自定义简介（回落到书源简介）',
               value: this.intro,
@@ -429,7 +422,7 @@ export struct BookInfoEditScreen {
                 this.intro = value;
               }
             })
-            InputSettingItem({
+            InputRow({
               title: '备注',
               description: '私人备注，不参与搜索',
               value: this.remark,

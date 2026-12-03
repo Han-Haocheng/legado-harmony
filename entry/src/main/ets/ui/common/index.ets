@@ -21,5 +21,6 @@ export { SettingsPage } from './settings/SettingsPage';
 export { SettingsTheme } from './theme/SettingsTheme';
 export { AppToast } from './feedback/AppToast';
 export { ColorUtils } from './theme/ColorUtils';
+export { hasText } from './theme/HasText';
 export { AppIcons } from './theme/icons/AppIcons';
 export { HosIcon } from './theme/icons/HosIcon';

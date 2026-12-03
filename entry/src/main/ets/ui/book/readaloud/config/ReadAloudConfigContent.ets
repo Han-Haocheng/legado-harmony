@@ -3,9 +3,9 @@
  *
  * 组件映射：
  *   SplicedColumnGroup（朗读引擎 / 语速 / 段落间隔）→ SettingsGroup
- *   SliderSettingItem                               → SliderSettingItem
- *   SwitchSettingItem                               → SwitchSettingItem
- *   DropdownListSettingItem                         → DropdownSettingItem
+ *   SliderRow                               → SliderRow
+ *   SwitchRow                               → SwitchRow
+ *   DropdownListSettingItem                         → DropdownRow
  *
  * 功能点清单（字段全部来自 ReadAloudSettings，真实读写 AppConfigStore）：
  *   [x] 1. 语速（ttsSpeechRate，1-10）
@@ -25,13 +25,9 @@
  */
 import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSettings';
 import { SettingsGateways } from '../../../../help/config/settings/SettingsGateways';
-import {
-  SettingsGroup,
-  SliderSettingItem,
-  SwitchSettingItem
-} from '../../../config/components/SettingItems';
 import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
+import { SettingsGroup, DropdownRow, SwitchRow, SliderRow } from '../../../common';
 
 @Component
 export struct ReadAloudConfigContent {
@@ -70,7 +66,7 @@ export struct ReadAloudConfigContent {
       }
 
       SettingsGroup({ title: '朗读行为' }) {
-        SliderSettingItem({
+        SliderRow({
           title: '语速',
           description: '1 最慢 / 10 最快（ttsSpeechRate）',
           value: this.settings.ttsSpeechRate,
@@ -85,7 +81,7 @@ export struct ReadAloudConfigContent {
             });
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '段落间隔（秒）',
           description: '0 = 连续朗读',
           value: this.settings.ttsParagraphInterval,
@@ -100,7 +96,7 @@ export struct ReadAloudConfigContent {
             });
           }
         })
-        SliderSettingItem({
+        SliderRow({
           title: '定时停止（分钟）',
           description: '0 = 不自动停止',
           value: this.settings.ttsTimer,
@@ -118,7 +114,7 @@ export struct ReadAloudConfigContent {
       }
 
       SettingsGroup({ title: '胶囊与退出' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '显示朗读悬浮胶囊',
           description: '阅读时显示播放控制胶囊',
           checked: this.settings.showReadAloudCapsule,
@@ -130,7 +126,7 @@ export struct ReadAloudConfigContent {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '胶囊自动收起',
           description: '无操作时自动折叠为小圆点',
           checked: this.settings.capsuleAutoCollapse,
@@ -142,7 +138,7 @@ export struct ReadAloudConfigContent {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '退出阅读页继续朗读',
           description: 'keepReadAloudOnExit',
           checked: this.settings.keepReadAloudOnExit,
@@ -154,7 +150,7 @@ export struct ReadAloudConfigContent {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '媒体键控制朗读',
           description: '蓝牙耳机/系统媒体键切章',
           checked: this.settings.readAloudByMediaButton,

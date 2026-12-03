@@ -1,4 +1,3 @@
-import { ClickableSettingItem, DropdownSettingItem, InputSettingItem, SettingsGroup, SettingsPage, SwitchSettingItem } from '../components/SettingItems';
 import { SettingSpec } from '../search/SettingSpec';
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { compatDsString } from '../../../help/config/ConfigPrefs';
@@ -10,6 +9,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../../main/MainNavigator';
 import { RuleSubParam, ROUTE_RULE_SUB } from '../../main/MainNavKey';
+import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
 
 /**
  * 高级（其他）设置页。
@@ -74,7 +74,7 @@ export struct OtherConfigScreen {
   build() {
     SettingsPage({ title: '高级', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
-        DropdownSettingItem({
+        DropdownRow({
           title: '语言',
           selectedValue: this.language,
           displayEntries: ['跟随系统', '简体中文', '繁体中文', '英文'],
@@ -89,7 +89,7 @@ export struct OtherConfigScreen {
             this.toast('语言已记录，界面多语言尚未移植');
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: '检查更新查找版本',
           description: '检查更新时查找其他签名版本',
           selectedValue: this.settings.updateToVariant,
@@ -103,7 +103,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        DropdownSettingItem({
+        DropdownRow({
           title: '更新源',
           description: '自动先直连 GitHub，失败后换镜像；也可固定只走其中一条',
           selectedValue: this.settings.updateEndpoint,
@@ -117,7 +117,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '启动时自动检测更新',
           description: '仅在应用进程完全重新启动时检测，从后台返回不会触发',
           checked: this.settings.autoCheckUpdateOnStart,
@@ -129,7 +129,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '启动应用时打开Web服务',
           checked: this.settings.webServiceAutoStart,
           onCheckedChange: (value: boolean) => {
@@ -143,7 +143,7 @@ export struct OtherConfigScreen {
       }
 
       SettingsGroup({ title: '规则订阅' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '规则订阅',
           description: '订阅书源 / 订阅源 / 替换规则（上游 RULE_SUB）',
           onClickAction: () => {
@@ -153,7 +153,7 @@ export struct OtherConfigScreen {
       }
 
       SettingsGroup({ title: '主界面' }) {
-        SwitchSettingItem({
+        SwitchRow({
           title: '自动刷新',
           description: '打开软件时自动更新书籍',
           checked: this.settings.autoRefresh,
@@ -165,7 +165,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '默认打开书架',
           description: '自动跳转最近阅读',
           checked: this.settings.defaultToRead,
@@ -180,7 +180,7 @@ export struct OtherConfigScreen {
       }
 
       SettingsGroup({ title: '阅读' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '书籍保存位置',
           // 上游 defaultBookTreeUri 是可空 String?（未设置过为 null），这里按空串展示
           description: this.settings.defaultBookTreeUri ?? '',
@@ -189,7 +189,7 @@ export struct OtherConfigScreen {
             this.toast('书籍保存位置选择尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '抗锯齿',
           description: '绘制图片时抗锯齿',
           checked: this.settings.antiAlias,
@@ -201,7 +201,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '默认启用替换净化',
           description: '新加入书架的书是否启用替换净化',
           checked: this.settings.replaceEnableDefault,
@@ -213,7 +213,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '全程响应耳机按键',
           description: '即使退出软件也响应耳机按键',
           checked: this.aloud.mediaButtonOnExit,
@@ -225,7 +225,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '耳机按键启动朗读',
           description: '通过耳机按键来启动朗读',
           checked: this.aloud.readAloudByMediaButton,
@@ -237,7 +237,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '忽略音频焦点',
           description: '允许与其他应用同时播放音频',
           checked: this.aloud.ignoreAudioFocus,
@@ -249,7 +249,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '自动清除过期搜索数据',
           description: '超过一天的搜索数据',
           checked: this.settings.autoClearExpired,
@@ -261,7 +261,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '返回时提示放入书架',
           description: '阅读未放入书架的书籍在返回时提示放入书架',
           checked: this.settings.showAddToShelfAlert,
@@ -276,7 +276,7 @@ export struct OtherConfigScreen {
       }
 
       SettingsGroup({ title: '其他设置' }) {
-        ClickableSettingItem({
+        NavRow({
           title: '后台保活与电池优化',
           description: this.isBatteryIgnored
             ? '已开启无限制（点击可检查厂商后台策略）'
@@ -286,7 +286,7 @@ export struct OtherConfigScreen {
             this.toast('电池优化引导尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: 'WebService 唤醒锁',
           description: '开启 Web 服务的时候启用唤醒锁，有些手机开启唤醒锁会被杀后台',
           checked: this.settings.webServiceWakeLock,
@@ -298,7 +298,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        InputSettingItem({
+        InputRow({
           title: '源编辑框最大行数',
           value: this.settings.sourceEditMaxLine.toString(),
           numeric: true,
@@ -313,7 +313,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '直链上传规则',
           description: '用于导出书源书单时生成直链 URL',
           onClickAction: () => {
@@ -321,7 +321,7 @@ export struct OtherConfigScreen {
             this.toast('直链上传规则尚未移植');
           }
         })
-        InputSettingItem({
+        InputRow({
           title: 'Web 端口',
           value: this.settings.webPort.toString(),
           numeric: true,
@@ -338,7 +338,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        ClickableSettingItem({
+        NavRow({
           title: '清除 WebView 数据',
           description: '清除内置浏览器所有数据',
           onClickAction: () => {
@@ -346,7 +346,7 @@ export struct OtherConfigScreen {
             this.toast('清除 WebView 数据尚未移植');
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '阻止书源打开内置浏览器',
           description: '开启后，书源无法通过 java.startBrowser 等接口弹出内置浏览器，等待网页结果的调用会直接报错',
           checked: this.settings.blockSourceBrowser,
@@ -358,7 +358,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '文字操作显示搜索',
           description: '长按文字在操作菜单中显示阅读 · 搜索',
           checked: this.settings.processText,
@@ -370,7 +370,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '记录日志',
           description: '记录调试日志',
           checked: this.settings.recordLog,
@@ -382,7 +382,7 @@ export struct OtherConfigScreen {
             });
           }
         })
-        SwitchSettingItem({
+        SwitchRow({
           title: '记录堆转储',
           description: '当应用发生OOM崩溃时保存堆转储',
           checked: this.settings.recordHeapDump,
