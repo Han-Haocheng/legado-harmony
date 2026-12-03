@@ -6,8 +6,8 @@
     {
       "id": "toast",
       "capability": "弹一条短提示（Toast）",
-      "canonical": "entry/src/main/ets/ui/common/AppToast.ets#toast",
-      "mergeTarget": "ui/common/AppToast.ets",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
       "status": "migrating",
       "callers": 81,
       "upstream": null,
@@ -18,13 +18,14 @@
         "提示",
         "Toast"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast",
+      "note": "canonical 于 2026-12-03 由 ui/common/AppToast.ets#toast 校正为现址（旧值指向已删除文件）"
     },
     {
       "id": "toastDirect",
       "capability": "直接调用提示 API（未走唯一出口）",
-      "canonical": "entry/src/main/ets/ui/common/AppToast.ets#toast",
-      "mergeTarget": "ui/common/AppToast.ets",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
       "status": "migrating",
       "callers": 87,
       "upstream": null,
