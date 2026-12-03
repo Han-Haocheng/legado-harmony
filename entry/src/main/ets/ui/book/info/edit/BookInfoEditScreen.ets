@@ -281,6 +281,20 @@ export struct BookInfoEditScreen {
 
   // ------------------------------------------------------------ 视图
 
+  @Builder
+  coverPlaceholder() {
+    Column() {
+      Text('无封面')
+        .fontSize(HosFontPx.body3)
+        .fontColor(SettingsTheme.subText())
+    }
+    .width(92)
+    .height(128)
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor(SettingsTheme.surfaceLow())
+    .borderRadius(HosRadius.icon)
+  }
+
   build() {
     Column() {
       SettingsPage({ title: '编辑书籍信息', onBack: () => { this.onBack(); } }) {
@@ -296,16 +310,7 @@ export struct BookInfoEditScreen {
                   .objectFit(ImageFit.Cover)
                   .borderRadius(HosRadius.icon)
               } else {
-                Column() {
-                  Text('无封面')
-                    .fontSize(HosFontPx.body3)
-                    .fontColor(SettingsTheme.subText())
-                }
-                .width(92)
-                .height(128)
-                .justifyContent(FlexAlign.Center)
-                .backgroundColor(SettingsTheme.surfaceLow())
-                .borderRadius(HosRadius.icon)
+                this.coverPlaceholder()
               }
               Column() {
                 Text('更换封面')

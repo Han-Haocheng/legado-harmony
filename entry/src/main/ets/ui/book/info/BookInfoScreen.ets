@@ -730,6 +730,50 @@ export struct BookInfoScreen {
 
   @State remarkDraft: string = '';
 
+  @Builder
+  remarkCell() {
+    Column({ space: HosSpacing.xs }) {
+      Text('备注').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+      Text(this.remarkText().length > 0 ? this.remarkText() : '—')
+        .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  sourceCell() {
+    Column({ space: HosSpacing.xs }) {
+      Text('来源').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+      Text(this.sourceText().length > 0 ? this.sourceText() : '—')
+        .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  groupCell() {
+    Column({ space: HosSpacing.xs }) {
+      Text('分组').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+      Text(this.groupText().length > 0 ? this.groupText() : '—')
+        .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  chapterCell() {
+    Column({ space: HosSpacing.xs }) {
+      Text('章节').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
+      Text(this.chapterCountText().length > 0 ? this.chapterCountText() : '—')
+        .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+  }
+
   build() {
     Stack() {
       Column() {
@@ -742,41 +786,17 @@ export struct BookInfoScreen {
             if (this.state().localFileMissing) {
               this.localFileMissingNote()
             }
-            // 汇总四格内联在 build 里：@Builder 按值传参不会随状态刷新（实测停在首帧的「—」），
-            // 内联后每次重渲染都读到 UiState 当前值。
+            // 汇总四格拆成无参 @Builder（chapterCell/groupCell/sourceCell/remarkCell）：
+            // 它们直接读 this.xxx()，不吃「按值传参」（实测那种写法停在首帧的「—」）。
             Column({ space: HosSpacing.sm }) {
               Row() {
-                Column({ space: HosSpacing.xs }) {
-                  Text('章节').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
-                  Text(this.chapterCountText().length > 0 ? this.chapterCountText() : '—')
-                    .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                Column({ space: HosSpacing.xs }) {
-                  Text('分组').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
-                  Text(this.groupText().length > 0 ? this.groupText() : '—')
-                    .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
+                this.chapterCell()
+                this.groupCell()
               }
               .width('100%')
               Row() {
-                Column({ space: HosSpacing.xs }) {
-                  Text('来源').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
-                  Text(this.sourceText().length > 0 ? this.sourceText() : '—')
-                    .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                Column({ space: HosSpacing.xs }) {
-                  Text('备注').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
-                  Text(this.remarkText().length > 0 ? this.remarkText() : '—')
-                    .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
+                this.sourceCell()
+                this.remarkCell()
               }
               .width('100%')
             }
