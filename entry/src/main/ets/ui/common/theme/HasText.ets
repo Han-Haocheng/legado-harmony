@@ -13,3 +13,25 @@ export function hasText(value: ResourceStr): boolean {
   }
   return true;
 }
+
+/**
+ * ResourceStr -> string（语言切换时跟随当前语言）。只给收 string 的 ArkUI 属性用。
+ *
+ * 与 ui/widget/WidgetText.ets 的原实现逐字一致（2026-12-03 迁入 ui/common）：
+ * 解析失败（Context 拿不到 / 资源 id 非法）返回空串并打日志，不抛异常。
+ */
+export function resolve(ui: UIContext, value: ResourceStr): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  try {
+    const host: Context | undefined = ui.getHostContext();
+    if (host === undefined) {
+      return '';
+    }
+    return host.resourceManager.getStringSync(value);
+  } catch (err) {
+    console.error('HasText.resolve failed: ' + (err as Error).message);
+    return '';
+  }
+}
