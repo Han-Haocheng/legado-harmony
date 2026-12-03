@@ -350,7 +350,7 @@
 |---|---|---|
 | `SwitchRow` 上下内距 10→14、行最小高 56vp（原 `SwitchSettingItem` 为 10 且无最小高） | 故意不照抄（组件统一档） | 收敛到 `HosSpacing.rowVertical=14` + `HosSizes.settingRowMinHeight=56`（HDS 列表行基线）。旧值：`ui/config/components/SettingItems.ets:330`（padding top/bottom 10）。判据：行高由内容撑高，大字体不裁字。 |
 | `SliderRow` 尾值宽度 64vp → `minWidth` 40vp（`HosSizes.smallButton`） | 故意不照抄（组件统一档） | 旧实现 `SettingItems.ets:471` 是固定 `.width(64)`；改最小宽，避免「1.0」这类短值右侧留大片空白。 |
-| `AppToast` 默认时长统一 2000ms（本屏原 2500ms） | 派单口径差异 | 收敛前实测 6 档 duration（1500/1800/2000/2200/2500/2600）。本屏旧值 `:341` 为 2500；2000 是出现最多一档。复算：`grep -rc "private toast(" entry/src/main/ets/ui` 由 71 → 70（B1b 后），T1–T4 分批降到 0。 |
+| `AppToast` 默认时长统一 2000ms（本屏原 2500ms） | 派单口径差异 | 收敛前实测 6 档 duration（1500/1800/2000/2200/2500/2600）。本屏旧值 `:341` 为 2500；2000 是出现最多一档。**状态：已统一（2026-12-03）**，全仓只剩 `ui/common/feedback/AppToast.ets` 一处实现（`AppToast.DEFAULT_DURATION = 2000`），私有包装 72 → 1 → 0。复算（**必须用宽口径**，窄口径数不到 `dismissToast` 这类改名副本）：`rg -c 'private \w*[Tt]oast\w*\s*\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'` → `0`；`node scripts/check-no-dup.mjs --family toast --details` → `count 0 / redundant 0`。 |
 
 | `HosRadius.lg = 16`（新增令牌） | 令牌补齐，非上游物 | 系统色板/圆角档位（card/button/dialog/textField/smallButton/grid/icon）没有 16vp 卡片的对应档，而旧 `SettingItems.ets:161` 的 `SettingsGroup` 卡片圆角就是 16vp。保数值不变优先于换档：新增 `lg` 并在声明处注明「系统无对应档」。**不得**读成上游 16vp 语义；上游是 Material 的容器圆角档。 |
 
