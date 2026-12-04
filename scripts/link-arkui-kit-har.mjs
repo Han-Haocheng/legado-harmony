@@ -316,10 +316,37 @@ if (process.argv.indexOf('--no-install') > 0) {
 }
 
 const entryDir = path.join(REPO_ROOT, 'entry');
+
+/**
+ * ohpm 要把状态写进 $HOME/.ohpm（.mtime / .ohpmrc）。某些沙箱里 $HOME 不可写
+ * （实测：ENOENT: mkdir '/home/hanhaocheng/.ohpm/.mtime'，且 OHPM_HOME 覆盖无效）——
+ * 此时只给**子进程**换 HOME 到 <仓根>/.tmp-work/home，不改父进程环境，也不无条件改 HOME。
+ */
+function ohpmHomeOverride() {
+  const home = process.env.HOME;
+  if (!home) {
+    return { home: path.join(REPO_ROOT, '.tmp-work/home'), reason: 'HOME 未设置' };
+  }
+  try {
+    fs.accessSync(path.join(home, '.ohpm'), fs.constants.W_OK);
+    return null;
+  } catch (err) {
+    return { home: path.join(REPO_ROOT, '.tmp-work/home'), reason: '$HOME/.ohpm 不可写' };
+  }
+}
+
+const homeFix = ohpmHomeOverride();
+const childEnv = Object.assign({}, process.env);
+if (homeFix !== null) {
+  fs.mkdirSync(homeFix.home, { recursive: true });
+  childEnv.HOME = homeFix.home;
+  process.stdout.write('  HOME    : ' + homeFix.reason + ' → 子进程 HOME=' + path.relative(REPO_ROOT, homeFix.home)
+    + '（仅本次 ohpm 子进程，父进程环境不改）\n');
+}
 process.stdout.write('  ohpm install @ entry ...\n');
 let rc = 0;
 try {
-  execFileSync('ohpm', ['install'], { cwd: entryDir, stdio: 'inherit' });
+  execFileSync('ohpm', ['install'], { cwd: entryDir, stdio: 'inherit', env: childEnv });
 } catch (err) {
   rc = typeof err.status === 'number' ? err.status : 1;
   process.stderr.write('link-arkui-kit-har: ohpm install 失败，rc=' + rc + '\n');
