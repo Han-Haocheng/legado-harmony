@@ -20,7 +20,11 @@ import {
  * arkui-kit 接入（第一批，HAR 真依赖路线）：
  *   - 组件来自 ohpm 包 @arkui-kit/md3（libs/md3.har，scripts/link-arkui-kit-har.mjs 接线）；
  *   - 顶栏/文本/卡片**真实例化**：KitTopBar(showBack/onBack)、KitText(textScale/tone)、
- *     KitCard(variant) { … }，d.ets 的构造参数或枚举成员一旦对不上就编译期失败；
+ *     KitCard(variant + content)，d.ets 的构造参数或枚举成员一旦对不上就编译期失败；
+ *   - 卡片**不用**尾随 builder 写法：本仓 ArkTS 编译器在「KitCard({...}) { … }.width()…」这种
+ *     「尾随 builder + 链式属性」上报 10505001 Declaration or statement expected（2026-12-04 实测，
+ *     UnimplementedRouteScreen.ets:84）。改为显式 content: () => { this.cardBody(); }，
+ *     并把 .width/.margin 提到外层容器 Column 上——不在组件调用后挂属性链。
  *   - 主题只在本屏做最小桥接：readTheme 仍是本仓唯一真源，进入时与切换时单向 push 给
  *     AppTheme.setMode；**不建全局主题层**（readTheme 与 md3.revision 双轨统一属下一批）。
  *   - 底色取 AppTheme.scheme(kitRevision).background，与 kit 组件同一套「读 'md3.revision'
@@ -48,6 +52,32 @@ export struct UnimplementedRouteScreen {
     return AppTheme.scheme(this.kitRevision).background;
   }
 
+  /** 卡片正文：显式传给 KitCard 的 content（不用尾随 builder，见文件头说明）。 */
+  @Builder
+  cardBody() {
+    Column({ space: AppTheme.spacing.sm }) {
+      KitText({
+        content: '这个页面还没有移植',
+        textScale: KitTextScale.TitleMedium,
+        tone: KitTextTone.OnSurface
+      })
+      KitText({
+        content: '路由：' + this.routeName,
+        textScale: KitTextScale.BodyMedium,
+        tone: KitTextTone.OnSurfaceVariant
+      })
+      if (this.upstreamOwner.length > 0) {
+        KitText({
+          content: '上游：' + this.upstreamOwner,
+          textScale: KitTextScale.BodyMedium,
+          tone: KitTextTone.OnSurfaceVariant
+        })
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   build() {
     Column() {
       KitTopBar({
@@ -58,28 +88,13 @@ export struct UnimplementedRouteScreen {
         }
       })
 
-      KitCard({ variant: KitCardVariant.Filled }) {
-        Column({ space: AppTheme.spacing.sm }) {
-          KitText({
-            content: '这个页面还没有移植',
-            textScale: KitTextScale.TitleMedium,
-            tone: KitTextTone.OnSurface
-          })
-          KitText({
-            content: '路由：' + this.routeName,
-            textScale: KitTextScale.BodyMedium,
-            tone: KitTextTone.OnSurfaceVariant
-          })
-          if (this.upstreamOwner.length > 0) {
-            KitText({
-              content: '上游：' + this.upstreamOwner,
-              textScale: KitTextScale.BodyMedium,
-              tone: KitTextTone.OnSurfaceVariant
-            })
+      Column() {
+        KitCard({
+          variant: KitCardVariant.Filled,
+          content: () => {
+            this.cardBody();
           }
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        })
       }
       .width('100%')
       .margin({ left: AppTheme.spacing.md, right: AppTheme.spacing.md, top: AppTheme.spacing.md })
