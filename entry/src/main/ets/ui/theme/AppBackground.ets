@@ -21,7 +21,7 @@ import { ThemeSettings } from '../../help/config/settings/ThemeSettings';
  */
 @Component
 export struct AppBackground {
-  /** 当前是否深色（由宿主按 ThemeResolver.resolveDarkTheme 算好后传入） */
+  /** 当前是否深色（由宿主按 SettingsTheme.isDark() 算好后传入） */
   @Prop darkTheme: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
 
