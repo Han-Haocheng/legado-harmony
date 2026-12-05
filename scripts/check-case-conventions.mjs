@@ -49,6 +49,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs as parseArgsBase } from './_args.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 // 独立仓（2026-11-29 起）：脚本在 <repo>/scripts 下，仓根 = SCRIPT_DIR/..
@@ -82,25 +83,33 @@ function die(msg) {
   process.exit(EXIT_USAGE);
 }
 
-function parseArgs(argv) {
-  const opts = { caseId: null, refs: null, json: false, selfTest: false };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--json') { opts.json = true; continue; }
-    if (a === '--self-test') { opts.selfTest = true; continue; }
-    if (a === '--help' || a === '-h') {
-      process.stdout.write('用法: node scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json] [--self-test]\n');
-      process.exit(EXIT_OK);
-    }
-    if (a === '--case' || a === '--refs') {
-      const v = argv[++i];
-      if (!v || v.startsWith('--')) die(a + ' 需要一个值');
-      if (a === '--case') opts.caseId = v; else opts.refs = v;
-      continue;
-    }
-    die('未知参数: ' + a);
+// 参数解析统一走 scripts/_args.mjs#parseArgs（reuse-index gateArgParse 唯一出口，2026-12-04 迁入）。
+// 本文件原来那份 parseArgs 已删——族计数只许降（AGENTS.md §5.1）。
+const ARG_SPEC = {
+  flags: {
+    '--json': 'boolean',
+    '--self-test': 'boolean',
+    '--help': 'boolean',
+    '-h': 'boolean',
+    '--case': 'string',
+    '--refs': 'string'
   }
-  return opts;
+};
+
+function readArgs(argv) {
+  const parsed = parseArgsBase(argv, ARG_SPEC);
+  if (parsed.values['--help'] || parsed.values['-h']) {
+    process.stdout.write('用法: node scripts/check-case-conventions.mjs [--case <id>] [--refs <dir>] [--json] [--self-test]\n');
+    process.exit(EXIT_OK);
+  }
+  if (!parsed.ok) die(parsed.errors.join('；'));
+  if (parsed.positional.length > 0) die('多余参数: ' + parsed.positional.join(' '));
+  return {
+    caseId: parsed.values['--case'] === undefined ? null : parsed.values['--case'],
+    refs: parsed.values['--refs'] === undefined ? null : parsed.values['--refs'],
+    json: parsed.values['--json'] === true,
+    selfTest: parsed.values['--self-test'] === true
+  };
 }
 
 function relFromRepo(abs) {
@@ -381,7 +390,7 @@ function checkReadme(caseDir, caseId, refsRoot, add) {
 
 // ---------------------------------------------------------------- 主流程
 
-const opts = parseArgs(process.argv.slice(2));
+const opts = readArgs(process.argv.slice(2));
 if (opts.selfTest) process.exit(runSelfTest());
 if (!isDir(CASES_ROOT)) die('cases 根不存在或不是目录: ' + CASES_ROOT);
 
