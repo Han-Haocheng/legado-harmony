@@ -68,7 +68,7 @@ export struct ShelfSearchView {
   }
 
   private colors(): ThemeColors {
-    return AppTheme.colorsOf(this.theme);
+    return KitTheme.colorsOf(this.theme);
   }
 
   /** 归一化关键词：去首尾空白并转小写，匹配与高亮共用 */
@@ -258,7 +258,7 @@ export struct ShelfSearchView {
         .fontSize(14)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
-        .padding(24)
+        .padding(KitTheme.spacing.xl)
     }
     .width('100%')
     .layoutWeight(1)

@@ -180,15 +180,19 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
       register.push({ line: lineNo, slot: 'HosRadius.' + slot, reason: RADIUS_KEEP[slot] || 'kit 无同值档' });
       return m;
     });
-    // 字面量：仅 4（spacing.xs / radius.xs），其余留档
-    out = out.replace(/\.margin\(\s*4\s*\)/g, () => {
-      counts.literals++;
-      return '.margin(KitTheme.spacing.xs)';
-    });
-    out = out.replace(/\.borderRadius\(\s*4\s*\)/g, () => {
-      counts.literals++;
-      return '.borderRadius(KitTheme.radius.xs)';
-    });
+    // 字面量：只换「kit 有同值档」的写法（值不变才换；没有同值档一律留档）
+    for (const [px, slot] of [['4', 'xs'], ['8', 'sm'], ['12', 'md'], ['16', 'lg'], ['24', 'xl'], ['32', 'xxl']]) {
+      out = out.replace(new RegExp('\\.(padding|margin)\\(\\s*' + px + '\\s*\\)', 'g'), (m, prop) => {
+        counts.literals++;
+        return '.' + prop + '(KitTheme.spacing.' + slot + ')';
+      });
+    }
+    for (const [px, slot] of [['0', 'none'], ['4', 'xs'], ['8', 'sm'], ['12', 'md'], ['16', 'lg'], ['28', 'xl']]) {
+      out = out.replace(new RegExp('\\.borderRadius\\(\\s*' + px + '\\s*\\)', 'g'), () => {
+        counts.literals++;
+        return '.borderRadius(KitTheme.radius.' + slot + ')';
+      });
+    }
     lines[i] = out;
   }
 

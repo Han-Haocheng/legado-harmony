@@ -17,13 +17,14 @@ const WARN_COLOR: string = '#D33A3A';
  */
 @Component
 export struct ReplaceRuleView {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop rules: ReplaceRule[];
   onBack: () => void = () => {};
   onToggle: (rule: ReplaceRule) => void = () => {};
   onDelete: (rule: ReplaceRule) => void = () => {};
   onSave: (rule: ReplaceRule) => void = () => {};
 
-  private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
+  private colors: ThemeColors = KitTheme.colorsOf(ReadTheme.LIGHT);
   /** 编辑中的原始规则快照，新增时为 null；非状态变量，只用于回填和保留表单外字段 */
   private editingRule: ReplaceRule | null = null;
 
@@ -292,7 +293,7 @@ export struct ReplaceRuleView {
             .fontColor(this.colors.text)
             .placeholderColor(this.colors.subText)
             .backgroundColor(this.colors.background)
-            .borderRadius(8)
+            .borderRadius(KitTheme.radius.sm)
             .padding({ left: 12, right: 12 })
             .accessibilityText('规则名称')
             .onChange((value: string) => {
@@ -307,7 +308,7 @@ export struct ReplaceRuleView {
             .fontColor(this.colors.text)
             .placeholderColor(this.colors.subText)
             .backgroundColor(this.colors.background)
-            .borderRadius(8)
+            .borderRadius(KitTheme.radius.sm)
             .padding({ left: 12, right: 12 })
             .accessibilityText('匹配内容')
             .onChange((value: string) => {
@@ -328,7 +329,7 @@ export struct ReplaceRuleView {
             .fontColor(this.colors.text)
             .placeholderColor(this.colors.subText)
             .backgroundColor(this.colors.background)
-            .borderRadius(8)
+            .borderRadius(KitTheme.radius.sm)
             .padding({ left: 12, right: 12 })
             .accessibilityText('替换为')
             .onChange((value: string) => {
@@ -371,7 +372,7 @@ export struct ReplaceRuleView {
           .width('100%')
           .height(44)
           .fontSize(15)
-          .fontColor('#FFFFFF')
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .backgroundColor(this.canSave() ? this.colors.accent : DISABLED_COLOR)
           .enabled(this.canSave())
           .accessibilityText(this.editingRule === null ? '保存新规则' : '保存修改')
@@ -398,7 +399,7 @@ export struct ReplaceRuleView {
             .fontSize(14)
             .fontColor(this.colors.subText)
             .textAlign(TextAlign.Center)
-            .padding(24)
+            .padding(KitTheme.spacing.xl)
         }
         .width('100%')
         .layoutWeight(1)

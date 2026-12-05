@@ -195,6 +195,51 @@ ui + pages 里剩下的 hex 全是**运行时色**，kit 没有对应语义：�
 
 ### HosRadius.dialog（1 处）
 
+---
+
+## 4. 2B-2（`view/**` + `pages/**`）增补
+
+### 4.1 迁了什么
+
+| 位置 | 原写法 | 新写法 | 依据 |
+|---|---|---|---|
+| `view/Theme.ets` 明/暗两档（10 处 hex） | `#F5F5F3 / #1B1B1B / #8A8A8A / #FFFFFF / #C0633F`（及暗色 5 色） | `KitTheme.scheme(rev).background / onSurface / onSurfaceVariant / surface / primary` | kit `KitColorScheme` 角色同义（见 §0：kit import 走 `KitTheme` 别名） |
+| `view/ReplaceRuleView.ets:374`、`view/SettingsSheet.ets:732` | `'#FFFFFF'`（强调色/选中 chip 上的文字） | `KitTheme.scheme(this.kitRevision).onPrimary` | 底色即 `primary/accent`，文字角色是 onPrimary |
+| `view/**` 的 `.padding(N)` / `.margin(N)` / `.borderRadius(N)` | 12/16/24/8/4 与 0/4/8/12/16 字面量 | `KitTheme.spacing.*` / `KitTheme.radius.*` | 值相等才换（kit `SPACING={4,8,12,16,24,32}`、`RADIUS={0,4,8,12,16,28,9999}`） |
+
+**没删 `view/Theme.ets`**：它是撞名旧类，2C 才删；本批只改它自己的取色来源。
+静态类拿不到 `@StorageProp`，所以 `colorsOf()` 里读的是 `AppStorage.get('md3.revision')` 快照（非响应式），已在文件头注明，随 2C 删除消失。
+
+### 4.2 读数（2B-2 单独 / 与 2B-1 累计）
+
+| 指标 | 2B-2 前 | 2B-2 后 |
+|---|---|---|
+| `check-ui-kit` hex | 108 | **96** |
+| `check-ui-kit` dimen | 287 | **282** |
+| `check-ui-kit` colorEnum | 2 | 2（无变化） |
+| `check-ui-kit` radius | 52 | **49** |
+| `KitTheme.scheme(` | 659 | **663** |
+| `KitTheme.spacing.` | 639 | **644** |
+| `KitTheme.radius.` | 52 | **55** |
+
+`pages/Index.ets` 的 4 处 `HosColors` 已在 2B-1 顺带迁完（PR 正文记「2B-1 提前落一半」），本批只留下 `:123 HosColors.warning`（warning 无 kit 角色，见 §3）。
+
+### 4.3 2B-2 留档（为什么 hex 没有清零）
+
+| 位置 | 现值 | 为什么没有对应档 |
+|---|---|---|
+| `view/SettingsSheet.ets:89-118`（21 处） | `#F5F5F3 #EEEEEE #EEE8D5 #CCE8CF #DCE3EA #E8E3DA` / `#000000 #121212 #1E1E1E #1A1B26 #10221C` / `#3E3D3B #000000 #2B3A2B #5C4B37 #13386B` / `#ADADAD #E4E4E4 #8C8C8C #BFCBAD #C9A86A` | 阅读器的**底色主题包**（纸张/护眼/暗色正文色预设，用户可选的阅读配色），是产品配置数据不是主题取色；kit 47 角色只有一组语义色，没有「阅读主题包」概念 |
+| `view/Theme.ets:37-41`（5 处） | `#CCE8CF #2B3A2B #5F6E5F #DBEFDE #4C7A4C` | 护眼档（`ReadTheme.EYE`），kit 无色觉友好/护眼语义 |
+| `view/{BookmarkSheet:7, MarkingSheet:8, ReplaceRuleView:11, TxtTocRuleView:8}`（4 处） | `#D33A3A` | kit 无 warning 角色（与 `HosColors.warning` 同一判据，见 §3） |
+| `view/ReplaceRuleView.ets:9` | `#D8D5D0` | 禁用态底色；MD3 用 `onSurface` 38% 透明表达，值不等 |
+| `view/ReaderView.ets:2061-2062` | `#FFFFFF` / `#CC000000` | toast 浮层：半透明黑底 + 白字，kit 角色均为不透明；视觉上属「反色浮层」，但换 `inverseSurface` 会由半透明变实心 |
+| `view/ReplaceRuleView.ets:215` | `#1AC0633F` / `#14000000` | 强调色 10% 与黑色 8% 的染色底，kit 无 alpha 档 |
+| `view/ShelfSearchView.ets:192` | `#26FFFFFF` / `#1A000000` | 搜索结果封面遮罩，随明暗切换的 alpha 值，kit 无 alpha 档 |
+| `view/ShelfSearchView.ets:13, :275` | 6 色轮转 `#C0633F #4A7C8C #7A6BAE #5C8C5C #B2833F #A3556E` + `#FFFFFF` | 无封面时的占位色轮转，属数据（与 `ExploreShowScreen` 同源） |
+| `view/**.ets` 的 `.fontSize(N)`（78 处：14×22、15×17、12×16、11×8、16×5、13×5、17×2、10×2、18×1） | 数字 | 与 `HosType`（941 处）同一判据：kit 字号是**固定 vp、不随系统字体缩放**，迁了等于关掉无障碍缩放；等字号策略定案后与 `HosType` 一并处理（2C 删除 `HosTokens` 的前置条件） |
+| `view/**` 的 `.borderRadius(10/14/15/18)`（7 处） | 数字 | kit 圆角只有 0/4/8/12/16/28/9999 七档，10/14/15/18 无同值档 |
+
+
 为什么没有对应档：定义/门面文件（非组件，读不到 this.kitRevision）：ui/widget/WidgetTheme.ets 是旧令牌层/小组件/设置门面，随 2C 删除或并入 kit 时统一处理
 
 位置：`ui/widget/WidgetTheme.ets:129`
