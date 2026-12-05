@@ -223,10 +223,11 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
       const fixed = /AppTheme\s+as\s+KitTheme/.test(names) ? names : names.replace(/\bAppTheme\b/g, 'AppTheme as KitTheme');
       return 'import { ' + fixed.trim() + " } from '@arkui-kit/md3';";
     });
-    const importsOldAppTheme = /import\s*\{[^}]*\bAppTheme\b[^}]*\}\s*from\s*'[^']*view\/Theme'/.test(kitText);
+    // 旧类可能从 './Theme'（同目录）或 '<...>/view/Theme' 引入，两种都要认，否则 colorsOf 会被误改到 KitTheme 上
+    const importsOldAppTheme = /import\s*\{[^}]*\bAppTheme\b[^}]*\}\s*from\s*'[^']*\/?Theme'/.test(kitText);
     kitText = importsOldAppTheme
       ? kitText.replace(/\bAppTheme\.(scheme|spacing|radius)\b/g, 'KitTheme.$1')
-      : kitText.replace(/\bAppTheme\.(?!kt\b|md\b)/g, 'KitTheme.');
+      : kitText.replace(/\bAppTheme\.(?!colorsOf\b|kt\b|md\b)/g, 'KitTheme.');
   }
   if (/\bKitTheme\./.test(kitText) && !/from '@arkui-kit\/md3'/.test(kitText)) {
     const arr = kitText.split('\n');

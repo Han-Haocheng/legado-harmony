@@ -24,7 +24,7 @@ export struct ReplaceRuleView {
   onDelete: (rule: ReplaceRule) => void = () => {};
   onSave: (rule: ReplaceRule) => void = () => {};
 
-  private colors: ThemeColors = KitTheme.colorsOf(ReadTheme.LIGHT);
+  private colors: ThemeColors = AppTheme.colorsOf(ReadTheme.LIGHT);
   /** 编辑中的原始规则快照，新增时为 null；非状态变量，只用于回填和保留表单外字段 */
   private editingRule: ReplaceRule | null = null;
 

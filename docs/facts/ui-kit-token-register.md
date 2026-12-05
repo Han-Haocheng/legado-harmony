@@ -15,6 +15,7 @@
 
 | 旧引用 | 新写法 | 依据（kit 源 `kit/src/main/ets/theme/AppTheme.ets`） |
 |---|---|---|
+旧类 import 有两种相对写法：`'/…/view/Theme'`（跨目录）与 `'./Theme'`（`view/**` 同目录）。迁移器**两种都必须认**，否则会把旧类独有的 `AppTheme.colorsOf` 误改成 `KitTheme.colorsOf`（2B-2 首轮实测 2 条 `Property 'colorsOf' does not exist`，即此因；`./Theme` 形态当时未被识别）。
 | `HosColors.<槽>` | `AppTheme.scheme(this.kitRevision).<kit 角色>`（并给所在 struct 补 `@StorageProp('md3.revision') kitRevision`） | `KitColorScheme` 47 角色 |
 | `HosSpacing.xs/sm/md/lg` | `AppTheme.spacing.xs/sm/md/lg` | `SPACING={xs4,sm8,md12,lg16,xl24,xxl32}`，四档值相等 |
 | `HosRadius.lg/grid/icon` | `AppTheme.radius.lg/md/sm` | `RADIUS={none0,xs4,sm8,md12,lg16,xl28,full9999}` |
