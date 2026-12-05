@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "help-bubble-package-manager",
+  "title": "气泡包管理（help/config/BubblePackageManager，降级人写移植：无 golden，状态/文件树/回滚可断言）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": ["${refs}/b2/help-bubble-package-manager/closure-min/src/main/java/io/legado/app/help/config/BubblePackageManager.kt"],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本件不产 golden（kotlinx.coroutines/Uri/appCtx 使 JVM 对拍不可得），判据见 README「判据」段"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    { "name": "import-chain", "title": "收口判据：import 链 9 跳 + 占位消失", "argv": ["node", "cases/help-bubble-package-manager/check-chain.mjs"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "scenarios", "title": "8 个可断言场景（安装/状态/列表/新建/回滚/导出/删除/整树替换）", "argv": ["node", "cases/help-bubble-package-manager/assert.mjs"], "optional": false, "expect": { "exit": 0 } }
+  ]
+}

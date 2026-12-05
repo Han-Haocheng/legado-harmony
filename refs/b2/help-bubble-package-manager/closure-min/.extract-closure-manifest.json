@@ -1,0 +1,15 @@
+{
+  "tool": "extract-closure",
+  "version": 1,
+  "files": [
+    "src/main/java/io/legado/app/help/config/AtomicTextFileStore.kt",
+    "src/main/java/io/legado/app/help/config/BubbleDirectoryTransaction.kt",
+    "src/main/java/io/legado/app/help/config/BubblePackageArchive.kt",
+    "src/main/java/io/legado/app/help/config/BubblePackageManager.kt",
+    "src/main/java/io/legado/app/help/config/BubbleSettings.kt",
+    "src/main/java/io/legado/app/help/config/BubbleSvgPolicy.kt",
+    "src/main/java/io/legado/app/help/config/PackageResource.kt",
+    "src/main/java/io/legado/app/utils/GsonExtensions.kt",
+    "src/main/java/io/legado/app/utils/MapExtensions.kt"
+  ]
+}

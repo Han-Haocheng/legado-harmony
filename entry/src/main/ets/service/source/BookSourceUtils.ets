@@ -10,7 +10,7 @@
  *     getEffectiveTldPlusOne / splitDomain / findMatchingRule / IDN.toUnicode 的 eTLD+1 语义
  *
  * 二、规则自动补全 —— 对应上游：
- *   app/src/main/java/io/legado/app/help/RuleComplete.kt（全文 88 行）autoComplete
+ *   app/src/main/java/io/legado/app/help/RuleComplete.kt（已 1:1 落到 help/RuleComplete.ets，本文件不再内联）
  *
  * 平台边界（不是语义改写）：
  *  1. ArkTS 没有 java.net.URL，parseUrlHost() 按 Java URL 的 authority 解析规则用字符串实现；
@@ -473,72 +473,4 @@ export function getSubDomainOrNull(url: string): string | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// RuleComplete.autoComplete（上游 help/RuleComplete.kt 逐行转写）
-// ---------------------------------------------------------------------------
-
-/** 需要补全（上游 needComplete）：取值后缀前后的分隔位置 */
-const NEED_COMPLETE: RegExp = new RegExp(
-  '(?<!(@|/|^|[|%&]{2})(attr|text|ownText|textNodes|href|content|html|alt|all|value|src)(\\(\\))?)(&&|%%|\\|{2}|$)',
-  'g');
-
-/** 不能补全（上游 notComplete）：JS / JSON / 模板 / 复杂规则 */
-const NOT_COMPLETE: RegExp = new RegExp('^:|^##|\\{\\{|@js:|<js>|@Json:|\\$\\.');
-
-/** 修正从图片获取信息（上游 fixImgInfo） */
-const FIX_IMG_INFO: RegExp = new RegExp(
-  '(?<=(^|tag\\.|[+/@>~| &]))img(\\[@?.+\\]|\\.[-\\w]+)?[@/]+text(\\(\\))?(&&|%%|\\|{2}|$)',
-  'g');
-
-const IS_XPATH: RegExp = new RegExp('^//|^@Xpath:');
-
-/** 上游：rules.split(Regex("##|,\\{"), 2)；返回首个分隔符下标（-1 = 没有尾部规则） */
-function splitTailIndex(rules: string): number {
-  for (let i: number = 0; i + 1 < rules.length; i++) {
-    if (rules.charAt(i) === '#' && rules.charAt(i + 1) === '#') {
-      return i;
-    }
-    if (rules.charAt(i) === ',' && rules.charAt(i + 1) === '{') {
-      return i;
-    }
-  }
-  return -1;
-}
-
-/**
- * 上游 autoComplete(rules: String?, preRule: String? = null, type: Int = 1): String?
- * 返回 null 表示入参 rules 为 null；空串 / 不能补全 / preRule 命中 notComplete 时原样返回。
- *
- * 替换串沿用上游的「分组引用」写法：base + '$4' 对应 Kotlin 的 seq 分组引用（末尾空匹配时 $4 为空串，
- * 与 Java 的 Regex.replace 对未参与匹配的分组按空串处理一致）。
- */
-export function autoComplete(rules: string | null, preRule: string | null, type: number): string | null {
-  if (rules === null || rules.length === 0 || NOT_COMPLETE.test(rules)
-    || (preRule !== null && NOT_COMPLETE.test(preRule))) {
-    return rules;
-  }
-  const tailIndex: number = splitTailIndex(rules);
-  const cleanedRule: string = tailIndex < 0 ? rules : rules.substring(0, tailIndex);
-  const tailStr: string = tailIndex < 0 ? '' : rules.substring(tailIndex);
-  const xpath: boolean = IS_XPATH.test(cleanedRule);
-  const textRule: string = xpath ? '//text()' : '@text';
-  const linkRule: string = xpath ? '//@href' : '@href';
-  const imgRule: string = xpath ? '//@src' : '@src';
-  if (type === 1) {
-    const completed: string = replaceNeedComplete(cleanedRule, textRule);
-    const imgText: string = xpath ? 'img$2/@alt$4' : 'img$2@alt$4';
-    return completed.replace(FIX_IMG_INFO, imgText) + tailStr;
-  }
-  if (type === 2) {
-    return replaceNeedComplete(cleanedRule, linkRule) + tailStr;
-  }
-  if (type === 3) {
-    return replaceNeedComplete(cleanedRule, imgRule) + tailStr;
-  }
-  return rules;
-}
-
-/** needComplete.replace(rule, base + seq)：seq 是命中的分隔符（末尾空匹配时为空串） */
-function replaceNeedComplete(rule: string, base: string): string {
-  return rule.replace(NEED_COMPLETE, base + '$4');
-}
+// RuleComplete.autoComplete 已按 1:1 落到 entry/src/main/ets/help/RuleComplete.ets（本文件不再内联副本）。

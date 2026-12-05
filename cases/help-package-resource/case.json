@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "help-package-resource",
+  "title": "气泡包资源清单校验（help/config/PackageResource，JVM golden）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": ["${refs}/b2/help-package-resource/closure-min/src/main/java/io/legado/app/help/config/PackageResource.kt"],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；同文件含 PackageResource 与 PackageResourcePolicy；唯一桩是 androidx.annotation.Keep 注解（编译用，无行为）"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    { "name": "prepare", "title": "harness 就位（闭包保持干净）", "argv": ["node", "cases/help-package-resource/prepare.mjs", "--refs", "${refs}"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden", "title": "golden 稳定（24 项）", "argv": ["apk2hap", "gen-golden", "--lang", "jvm", "--src", "${refs}/b2/help-package-resource/closure-min", "--main", "${refs}/b2/help-package-resource/closure-min/Main.kt", "--manual-extractions", "cases/help-package-resource/manual-extractions.json", "--out", "out/case/help-package-resource/golden", "--json"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden-replay", "title": "actual：产品 PackageResource.ets 跑同一批场景", "argv": ["node", "cases/help-package-resource/run.mjs", "--golden"], "stdoutFile": "out/case/help-package-resource/actual.json", "optional": false, "expect": { "exit": 0 } },
+    { "name": "fidelity", "title": "保真 100%（24 项）", "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/help-package-resource/golden.json", "--actual", "out/case/help-package-resource/actual.json", "--json"], "optional": false, "expect": { "exit": 0 } }
+  ]
+}

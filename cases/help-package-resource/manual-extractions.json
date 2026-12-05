@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation"
+  ],
+  "stubs": [
+    {
+      "symbol": "annotation/Keep",
+      "path": "stubs/annotation/Keep.kt",
+      "content": "package androidx.annotation\n\n// 编译桩：只声明注解，无任何行为；silent-keep 对 golden 结果无影响。\n@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.FIELD, AnnotationTarget.PROPERTY)\n@Retention(AnnotationRetention.BINARY)\nannotation class Keep\n"
+    }
+  ]
+}

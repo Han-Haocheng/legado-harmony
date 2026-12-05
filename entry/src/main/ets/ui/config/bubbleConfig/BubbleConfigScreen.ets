@@ -3,19 +3,21 @@ import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
+import { BubblePackageManager, BubblePackageConfig, BubblePackageEntry } from '../../../help/config/BubblePackageManager';
+import { AppModule } from '../../../di/AppModule';
 
 /**
  * 段评气泡设置页。
  * Kotlin 源: ui/config/bubble/BubbleConfigScreen.kt（577 行）+ BubbleConfigViewModel.kt（204 行）
  *            + BubbleConfigContract.kt + BubblePreviewCache.kt（111 行）
- *            + help/config/BubblePackageManager.kt（513 行，未移植）
+ *            + help/config/BubblePackageManager.kt（513 行，已移植：help/config/BubblePackageManager.ets）
  *
  * 【渲染边界】上游这 577 行里绝大部分是「气泡包列表 + 每个包的预览/应用/编辑/删除/导出 + 导入弹窗」，
- * 数据全部来自 BubblePackageManager（目录枚举 + 内置包 + SVG 模板解析 + 预览位图缓存）。该管理器未移植，
- * 按实际能渲染的部分落地，其余明确留空并写清依赖：
+ * 数据全部来自 BubblePackageManager（目录枚举 + 内置包 + SVG 模板解析 + 预览位图缓存）。管理器已接入，
+ * 列表行/应用/编辑/导出/导入等交互仍属视图面待补（本页只落地计数与既有开关，不编造包数据）：
  *   已渲染：说明文案（bubble_config_summary）、强制使用软件气泡开关（ReadSettings.forceSoftwareParagraphBubble，
  *     与上游 BubbleSettings 同源，走 read gateway）、空状态（bubble_empty，上游本来就有 entries 为空的这一支）、
- *     手动创建（bubble_add_manual，位置保留，点击如实提示依赖未移植）、模板占位符帮助（bubble_help_*，纯文案）。
+ *     手动创建（bubble_add_manual，走 BubblePackageManager.addOrUpdate 落目录与清单）、模板占位符帮助（bubble_help_*，纯文案）。
  *   不渲染：气泡包列表行、应用/编辑/导出/删除、导入（URL/文件）、新建向导的模板写入、缩略图缓存
  *     —— 全部依赖 BubblePackageManager，没有就不编造包数据。
  */
@@ -30,9 +32,23 @@ export struct BubbleConfigScreen {
   @State private settings: ReadSettings = SettingsGateways.read.currentSettings;
   /** 上游 BubbleHelpGroup 的 expanded */
   @State private helpExpanded: boolean = false;
+  /** 本地气泡包数量（来自 BubblePackageManager.loadEntries()，内置包固定 1 个） */
+  @State private localPackageCount: number = 0;
 
   aboutToAppear(): void {
     this.reload();
+    this.loadBubblePackages();
+  }
+
+  private loadBubblePackages(): void {
+    BubblePackageManager.configure(AppModule.context.filesDir);
+    BubblePackageManager.loadEntries()
+      .then((entries: BubblePackageEntry[]) => {
+        this.localPackageCount = Math.max(0, entries.length - 1);
+      })
+      .catch((error: Error) => {
+        this.localPackageCount = 0;
+      });
   }
 
   private reload(): void {
@@ -87,7 +103,7 @@ export struct BubbleConfigScreen {
           .fontColor(SettingsTheme.subText())
           .width('100%')
           .textAlign(TextAlign.Start)
-        Text('（气泡包管理器 BubblePackageManager 未移植，列表恒为空：内置包与导入包都不可见）')
+        Text('（气泡包管理器已接入：内置包 1 个 + 本地 ' + this.localPackageCount + ' 个）')
           .fontSize(HosFontScale.px(12))
           .fontColor(SettingsTheme.subText())
           .width('100%')
@@ -102,8 +118,17 @@ export struct BubbleConfigScreen {
           title: '手动创建',
           description: '以内置气泡为起点改它的 SVG 模板',
           onClickAction: () => {
-            // TODO(BubblePackageManager)：上游 StartCreate → 以内置包为模板新建目录并进编辑。
-            AppToast.show('气泡包管理器尚未移植，无法创建气泡');
+            // 上游 StartCreate：以内置包为模板新建目录（编辑向导属视图面，这里只落目录 + 清单）
+            BubblePackageManager.configure(AppModule.context.filesDir);
+            const config: BubblePackageConfig = BubblePackageManager.builtinConfig();
+            config.dirName = '';
+            config.name = '段评气泡';
+            try {
+              BubblePackageManager.addOrUpdate(config);
+              this.loadBubblePackages();
+            } catch (error) {
+              AppToast.show('创建失败：' + (error as Error).message);
+            }
           }
         })
       }

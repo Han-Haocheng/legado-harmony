@@ -7,7 +7,7 @@
  *  - importText(text)：粘贴导入（JSON 对象/数组首个；旧版 ruleSearchUrl 格式显式报错）。
  *
  * 平台边界（按规格 §5 的占位清单，未接入的子系统不伪造）：
- *  - 自动补全用本端已移植的 service/source/BookSourceUtils.autoComplete（上游 help/RuleComplete.kt）；
+ *  - 自动补全用本端 help/RuleComplete.ets（上游 help/RuleComplete.kt 1:1）；
  *  - 源变量编辑器、Cookie 清理、日志、帮助 Markdown 依赖 SourceConfig/CookieStore/AppLog/rawfile，
  *    本端未接 → 页面按占位渲染（见 BookSourceEditView 文件头）；
  *  - 调试/登录/搜索/分享是上游副作用，本端未接在线能力 → 占位。
@@ -15,7 +15,7 @@
 import { BookSource } from '../../../../data/entities/BookSource';
 import type { BookSourceJson } from '../../../../data/entities/BookSource';
 import { BookSourceRepository } from '../../../../data/repository/BookSourceRepository';
-import { autoComplete } from '../../../../service/source/BookSourceUtils';
+import { RuleComplete } from '../../../../help/RuleComplete';
 import {
   draftBool,
   draftNumber,
@@ -115,12 +115,12 @@ export class BookSourceEditModel {
     if (auto) {
       const search = source.ruleSearch;
       if (search !== null) {
-        search.name = autoComplete(search.name, search.bookList, 1);
-        search.author = autoComplete(search.author, search.bookList, 1);
-        search.kind = autoComplete(search.kind, search.bookList, 1);
-        search.wordCount = autoComplete(search.wordCount, search.bookList, 1);
-        search.lastChapter = autoComplete(search.lastChapter, search.bookList, 1);
-        search.intro = autoComplete(search.intro, search.bookList, 1);
+        search.name = RuleComplete.autoComplete(search.name, search.bookList, 1);
+        search.author = RuleComplete.autoComplete(search.author, search.bookList, 1);
+        search.kind = RuleComplete.autoComplete(search.kind, search.bookList, 1);
+        search.wordCount = RuleComplete.autoComplete(search.wordCount, search.bookList, 1);
+        search.lastChapter = RuleComplete.autoComplete(search.lastChapter, search.bookList, 1);
+        search.intro = RuleComplete.autoComplete(search.intro, search.bookList, 1);
         search.coverUrl = autoComplete(search.coverUrl, search.bookList, 3);
         search.bookUrl = autoComplete(search.bookUrl, search.bookList, 2);
       }
