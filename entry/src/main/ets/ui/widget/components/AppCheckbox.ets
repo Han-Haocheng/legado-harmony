@@ -3,7 +3,7 @@ import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText } from '../WidgetText';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 复选框族。上游：ui/widget/components/checkBox/
@@ -38,7 +38,7 @@ export struct AppCheckbox {
       Row()
         .width(20)
         .height(20)
-        .borderRadius(AppTheme.radius.md)
+        .borderRadius(KitTheme.radius.md)
         .backgroundColor(this.checked || this.indeterminate ? this.colors().accent : HosColors.transparent)
         .border({
           width: this.checked || this.indeterminate ? 0 : 1.5,
@@ -47,11 +47,11 @@ export struct AppCheckbox {
       if (this.indeterminate && !this.checked) {
         Text(AppIcons.REMOVE)
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       } else if (this.checked) {
         Text(AppIcons.CHECK)
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       }
     }
     .width(36)
@@ -80,7 +80,7 @@ export struct AppCheckboxItem {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       AppCheckbox({
         checked: this.checked,
         isEnabled: this.isEnabled,
@@ -88,7 +88,7 @@ export struct AppCheckboxItem {
           this.onCheckedChange(value);
         }
       })
-      Column({ space: AppTheme.spacing.xs }) {
+      Column({ space: KitTheme.spacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)

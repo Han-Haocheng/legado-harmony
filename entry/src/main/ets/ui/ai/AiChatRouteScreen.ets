@@ -21,7 +21,7 @@ import { AppModule } from '../../di/AppModule';
 import { AiChatModel } from './chat/AiChatModel';
 import { AiChatScreen } from './chat/AiChatScreen';
 import { HosType } from '../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct AiChatRouteScreen {
@@ -89,7 +89,7 @@ export struct AiChatRouteScreen {
 
   @Builder
   notReady() {
-    Column({ space: AppTheme.spacing.md }) {
+    Column({ space: KitTheme.spacing.md }) {
       Text('AI 数据层未就绪')
         .fontSize(HosType.subtitle1)
         .fontColor(this.colors().text)
@@ -98,7 +98,7 @@ export struct AiChatRouteScreen {
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
         .padding({ left: 32, right: 32 })
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Button('AI 设置')
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
@@ -112,7 +112,7 @@ export struct AiChatRouteScreen {
           .constraintSize({ minHeight: 38 })
           .fontSize(HosType.body2)
           .backgroundColor(this.colors().accent)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .borderRadius(19)
           .onClick(() => {
             this.onBack();

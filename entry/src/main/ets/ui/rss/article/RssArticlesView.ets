@@ -14,7 +14,7 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssArticlesLoadState, RssArticlesModel } from './RssArticlesModel';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const PAGE_SIZE_HINT: number = 50;

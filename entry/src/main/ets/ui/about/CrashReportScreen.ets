@@ -31,7 +31,7 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { HosFontPx, HosRadius } from '../theme/HosTokens';
 import { SettingsPage, SettingsTheme, AppToast } from '../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct CrashReportScreen {
@@ -88,13 +88,13 @@ export struct CrashReportScreen {
               .fontColor(SettingsTheme.text())
               .fontFamily('monospace')
               .width('100%')
-              .padding(AppTheme.spacing.sm)
+              .padding(KitTheme.spacing.sm)
           }
           .scrollBar(BarState.Auto)
           .width('100%')
           .height(420)
           .backgroundColor(SettingsTheme.surfaceLow())
-          .borderRadius(AppTheme.radius.md)
+          .borderRadius(KitTheme.radius.md)
 
           Row() {
             Text('重启应用')

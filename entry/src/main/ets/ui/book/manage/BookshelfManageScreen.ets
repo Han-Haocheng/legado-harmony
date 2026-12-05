@@ -7,7 +7,7 @@ import { BookshelfManageController } from './BookshelfManageController';
 import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 书架管理页。上游：ui/book/manage/BookshelfManageScreen.kt（1,803 行）
@@ -202,7 +202,7 @@ export struct BookshelfManageScreen {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 36 })
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.onBack();
         })
@@ -210,10 +210,10 @@ export struct BookshelfManageScreen {
         Text($r('app.string.bookshelf_management'))
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         Text('已选 ' + this.selectedCount().toString() + ' 项 · ' + this.controller.sortLabel())
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
@@ -222,7 +222,7 @@ export struct BookshelfManageScreen {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 36 })
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.sheet = 1;
         })
@@ -233,13 +233,13 @@ export struct BookshelfManageScreen {
 
   @Builder
   selectionBar() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       Button($r('app.string.select_all'))
         .fontSize(HosType.body3)
         .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.controller.selectVisibleBooks();
           this.syncState();
@@ -249,7 +249,7 @@ export struct BookshelfManageScreen {
         .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.controller.invertVisibleBooks();
           this.syncState();
@@ -259,7 +259,7 @@ export struct BookshelfManageScreen {
         .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.controller.clearBookSelection();
           this.syncState();
@@ -275,26 +275,26 @@ export struct BookshelfManageScreen {
       // 勾选指示用文本字形：ArkUI Checkbox 的 group/name 语义在批量列表里没有收益，且可选态由行点击统一处理
       Text(this.isSelected(book) ? '☑' : '☐')
         .fontSize(HosType.title4)
-        .fontColor(this.isSelected(book) ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).outline)
+        .fontColor(this.isSelected(book) ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).outline)
         .width(24)
         .textAlign(TextAlign.Center)
 
       Column() {
         Text(book.name)
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text((book.author.length > 0 ? book.author : '未知作者')
           + '  ·  ' + (book.group !== undefined ? '分组 ' + book.group.toString() : '未分组'))
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
           .margin({ top: 2 })
         Text(book.latestChapterTitle !== null && book.latestChapterTitle.length > 0
           ? book.latestChapterTitle
           : '暂无最新章节')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).outline)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .margin({ top: 2 })
@@ -305,11 +305,11 @@ export struct BookshelfManageScreen {
 
       Text(this.progressText(book))
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).primary)
+        .fontColor(KitTheme.scheme(this.kitRevision).primary)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.isSelected(book) ? AppTheme.scheme(this.kitRevision).secondaryContainer : AppTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(this.isSelected(book) ? KitTheme.scheme(this.kitRevision).secondaryContainer : KitTheme.scheme(this.kitRevision).surface)
     .onClick(() => {
       this.controller.toggleBookSelection(book.bookUrl);
       this.syncState();
@@ -331,7 +331,7 @@ export struct BookshelfManageScreen {
 
   @Builder
   bottomBar() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       Button($r('app.string.move_to_group'))
         .fontSize(HosType.body3)
         .constraintSize({ minHeight: 40 })
@@ -352,7 +352,7 @@ export struct BookshelfManageScreen {
         .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.exportSettings = this.controller.exportSettings();
           this.sheet = 2;
@@ -362,14 +362,14 @@ export struct BookshelfManageScreen {
         .constraintSize({ minHeight: 40 })
         .layoutWeight(1)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.openChangeSourceSheet();
         })
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 8, bottom: 12 })
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
   }
 
   @Builder
@@ -378,19 +378,19 @@ export struct BookshelfManageScreen {
       Text($r('app.string.move_to_group'))
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .width('100%')
         .margin({ bottom: 8 })
       ForEach(this.controller.groupOptions(), (option: GroupOption) => {
         Row() {
           Text(option.label)
             .fontSize(HosType.subtitle1)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .layoutWeight(1)
           if (this.uiState.groupId === option.groupId) {
             Text('✓')
               .fontSize(HosType.body2)
-              .fontColor(AppTheme.scheme(this.kitRevision).primary)
+              .fontColor(KitTheme.scheme(this.kitRevision).primary)
           }
         }
         .width('100%')
@@ -407,7 +407,7 @@ export struct BookshelfManageScreen {
       }, (option: GroupOption) => option.groupId.toString())
       Text('选中书籍时点分组 = 移入该分组；未选中时点分组 = 切换筛选')
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).outline)
+        .fontColor(KitTheme.scheme(this.kitRevision).outline)
         .width('100%')
         .margin({ top: 8 })
     }
@@ -421,14 +421,14 @@ export struct BookshelfManageScreen {
       Text('导出设置')
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .width('100%')
         .margin({ bottom: 8 })
 
       Row() {
         Text($r('app.string.replace_purify'))
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.exportUseReplace })
           .onChange((isOn: boolean) => {
@@ -446,11 +446,11 @@ export struct BookshelfManageScreen {
       Row() {
         Text($r('app.string.export_charset'))
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
         Text(this.exportSettings.exportCharset)
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
       }
       .width('100%')
       .padding({ top: 8, bottom: 8 })
@@ -458,13 +458,13 @@ export struct BookshelfManageScreen {
       Row() {
         Text('导出文件名模板')
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
         Text(this.exportSettings.bookExportFileName !== null
           ? this.exportSettings.bookExportFileName
           : '{name} - {author}')
           .fontSize(HosType.body3)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('50%')
@@ -475,7 +475,7 @@ export struct BookshelfManageScreen {
       Row() {
         Text('并行导出')
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.parallelExportBook })
           .onChange((isOn: boolean) => {
@@ -490,12 +490,12 @@ export struct BookshelfManageScreen {
       .width('100%')
       .padding({ top: 8, bottom: 8 })
 
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
           .backgroundColor(HosColors.componentNormal)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.sheet = 0;
           })
@@ -525,7 +525,7 @@ export struct BookshelfManageScreen {
               Column() {
                 Text('该分组下没有书籍')
                   .fontSize(HosType.body2)
-                  .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+                  .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
               }
               .width('100%')
               .padding({ top: 80 })
@@ -539,7 +539,7 @@ export struct BookshelfManageScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).background)
         .margin({ bottom: 64 })
       }
       .width('100%')
@@ -552,7 +552,7 @@ export struct BookshelfManageScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -574,31 +574,31 @@ export struct BookshelfManageScreen {
 
   @Builder
   changeSourceSheet() {
-    Column({ space: AppTheme.spacing.sm }) {
+    Column({ space: KitTheme.spacing.sm }) {
       Text('批量换源')
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .width('100%')
       Text('把选中的 ' + this.selectedCount().toString() + ' 本书换到目标书源；本地书与已在该源的书会跳过。')
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .width('100%')
-      List({ space: AppTheme.spacing.xs }) {
+      List({ space: KitTheme.spacing.xs }) {
         ForEach(this.changeSourceList, (item: BookSource) => {
           ListItem() {
             Row() {
               Text(item.bookSourceName)
                 .fontSize(HosType.body2)
-                .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+                .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
                 .layoutWeight(1)
               Text(this.pendingSourceUrl === item.bookSourceUrl ? '已选' : '')
                 .fontSize(HosType.caption)
-                .fontColor(AppTheme.scheme(this.kitRevision).primary)
+                .fontColor(KitTheme.scheme(this.kitRevision).primary)
             }
             .width('100%')
             .constraintSize({ minHeight: 44 })
-            .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
+            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
           }
           .onClick(() => {
             this.pendingSourceUrl = item.bookSourceUrl;
@@ -617,7 +617,7 @@ export struct BookshelfManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.md)
+    .padding(KitTheme.spacing.md)
   }
 
   @Builder

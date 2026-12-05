@@ -3,7 +3,7 @@ import { HosOpacity, HosSizes, HosType } from '../../theme/HosTokens';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { hasText } from '../theme/HasText';
 import { HosIcon } from '../theme/icons/HosIcon';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 顶栏动作（替代各屏手拼的 Text 图标 + onClick）。
@@ -67,7 +67,7 @@ export struct AppBar {
   @Builder
   backSlot() {
     Row() {
-      HosIcon({ name: AppIcons.BACK, label: this.backLabel, iconSize: HosType.title2, tint: AppTheme.scheme(this.kitRevision).onSurface })
+      HosIcon({ name: AppIcons.BACK, label: this.backLabel, iconSize: HosType.title2, tint: KitTheme.scheme(this.kitRevision).onSurface })
     }
     .width(HosSizes.appBarButton)
     .height(HosSizes.appBarButton)
@@ -89,7 +89,7 @@ export struct AppBar {
             name: item.icon,
             label: item.label,
             iconSize: HosType.title3,
-            tint: item.enabled ? AppTheme.scheme(this.kitRevision).onSurface : AppTheme.scheme(this.kitRevision).outline
+            tint: item.enabled ? KitTheme.scheme(this.kitRevision).onSurface : KitTheme.scheme(this.kitRevision).outline
           })
         }
         .width(HosSizes.appBarButton)
@@ -126,7 +126,7 @@ export struct AppBar {
           Text(this.title)
             .fontSize(HosType.title3)
             .fontWeight(FontWeight.Medium)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .width('100%')
             .textAlign(TextAlign.Center)
             .maxLines(1)
@@ -134,7 +134,7 @@ export struct AppBar {
             .id(this.idOf('title'))
           Text(this.subtitle)
             .fontSize(HosType.caption)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
             .textAlign(TextAlign.Center)
             .maxLines(1)
@@ -146,7 +146,7 @@ export struct AppBar {
         Text(this.title)
           .fontSize(HosType.title3)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
@@ -159,8 +159,8 @@ export struct AppBar {
     .width('100%')
     .constraintSize({ minHeight: HosSizes.topBarHeight })
     .alignItems(VerticalAlign.Center)
-    .padding({ left: AppTheme.spacing.xs, right: AppTheme.spacing.xs })
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .padding({ left: KitTheme.spacing.xs, right: KitTheme.spacing.xs })
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
     .id(this.idOf('bar'))
   }
 }

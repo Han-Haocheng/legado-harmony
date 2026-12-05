@@ -1,7 +1,7 @@
 import { hasText as hasSettingText } from '../theme/HasText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * SwitchRow —— 开关设置行（替代旧 config 设置组件的 SwitchSettingItem，该文件已在 B2c 整文件删除）。
@@ -32,16 +32,16 @@ export struct SwitchRow {
       Column() {
         Text(this.title)
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(HosType.body3)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
             .textAlign(TextAlign.Start)
-            .margin({ top: AppTheme.spacing.xs })
+            .margin({ top: KitTheme.spacing.xs })
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -54,10 +54,10 @@ export struct SwitchRow {
       .id(this.idOf('') + '.label')
 
       Toggle({ type: ToggleType.Switch, isOn: this.checked })
-        .selectedColor(AppTheme.scheme(this.kitRevision).primary)
+        .selectedColor(KitTheme.scheme(this.kitRevision).primary)
         .enabled(this.switchEnabled)
         .opacity(this.switchEnabled ? 1 : HosOpacity.disabled)
-        .margin({ left: AppTheme.spacing.sm })
+        .margin({ left: KitTheme.spacing.sm })
         .onChange((isOn: boolean) => {
           if (this.switchEnabled) {
             this.onCheckedChange(isOn);

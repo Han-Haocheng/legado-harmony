@@ -11,7 +11,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { MangaChapterItem } from './MangaReaderContract';
 import { HosType } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct MangaCatalogView {
@@ -97,7 +97,7 @@ export struct MangaCatalogView {
       .scrollBar(BarState.Auto)
       .divider({
         strokeWidth: 0.5,
-        color: AppTheme.scheme(this.kitRevision).outlineVariant
+        color: KitTheme.scheme(this.kitRevision).outlineVariant
       })
     }
     .width('100%')

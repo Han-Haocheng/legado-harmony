@@ -1,5 +1,5 @@
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 /**
  * 知识模块的共享组件，转写上游 ui/book/knowledge/KnowledgeSharedComponents.kt（240 行）。
  *
@@ -23,11 +23,11 @@ export struct TagChip {
     Row() {
       Text(this.text)
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
       if (this.showClose) {
         Text(' ✕')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
       }
     }
     .padding({ left: 10, right: 10, top: 6, bottom: 6 })
@@ -57,15 +57,15 @@ export struct KnowledgeEditField {
     Column() {
       Text(this.label)
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .width('100%')
       if (this.multiline) {
         TextArea({ placeholder: this.placeholder, text: this.value })
           .width('100%')
           .height(120)
           .fontSize(HosType.body2)
-          .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
-          .borderRadius(AppTheme.radius.md)
+          .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+          .borderRadius(KitTheme.radius.md)
           .margin({ top: 6 })
           .onChange((value: string) => {
             this.onChange(value);
@@ -75,8 +75,8 @@ export struct KnowledgeEditField {
           .width('100%')
           .constraintSize({ minHeight: 40 })
           .fontSize(HosType.body2)
-          .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
-          .borderRadius(AppTheme.radius.md)
+          .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+          .borderRadius(KitTheme.radius.md)
           .margin({ top: 6 })
           .onChange((value: string) => {
             this.onChange(value);
@@ -105,7 +105,7 @@ export struct KnowledgeTagEditor {
       Text(this.title)
         .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .width('100%')
 
       Flex({ wrap: FlexWrap.Wrap }) {
@@ -162,10 +162,10 @@ export struct KnowledgeEmpty {
     Column() {
       Text('—')
         .fontSize(HosType.title2)
-        .fontColor(AppTheme.scheme(this.kitRevision).outline)
+        .fontColor(KitTheme.scheme(this.kitRevision).outline)
       Text(this.text)
         .fontSize(HosType.body2)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .margin({ top: 8 })
     }
     .width('100%')
@@ -189,22 +189,22 @@ export struct KnowledgeHeader {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 36 })
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.onBack();
         })
       Text(this.title)
         .fontSize(HosType.title4)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
       if (this.actionLabel.length > 0) {
         Button(this.actionLabel)
           .fontSize(HosType.body2)
           .constraintSize({ minHeight: 36 })
-          .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .onClick(() => {
             this.onAction();
           })

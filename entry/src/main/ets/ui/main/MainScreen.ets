@@ -51,7 +51,7 @@ import { AppBottomBarItem } from '../widget/components/AppBottomBar';
 /* 旧令牌 import 已随迁移清空：../theme/HosTokens */
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 主界面壳。上游：ui/main/MainScreen.kt
@@ -363,7 +363,7 @@ export struct MainScreen {
       .barMode(BarMode.Fixed)
       // 'auto'：条高跟随页签内容（constraintSize 最小 56vp），大字体下不裁字；showBottomView=false 时整条高度 0
       .barHeight(this.showBottomView ? 'auto' : 0)
-      .barBackgroundColor(AppTheme.scheme(this.kitRevision).surface)
+      .barBackgroundColor(KitTheme.scheme(this.kitRevision).surface)
       .scrollable(true)
       .animationDuration(200)
       .onChange((index: number) => {
@@ -374,6 +374,6 @@ export struct MainScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

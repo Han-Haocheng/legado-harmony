@@ -1,6 +1,7 @@
 import { ReadTheme } from '../common/Constants';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppTheme, ThemeColors } from './Theme';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 输入框统一高度 */
 const INPUT_HEIGHT: number = 40;
@@ -209,7 +210,7 @@ export struct ReplaceRuleView {
             .fontSize(10)
             .fontColor(rule.isRegex ? this.colors.accent : this.colors.subText)
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .borderRadius(4)
+            .borderRadius(KitTheme.radius.xs)
             .backgroundColor(rule.isRegex ? '#1AC0633F' : '#14000000')
             .margin({ left: 8 })
         }

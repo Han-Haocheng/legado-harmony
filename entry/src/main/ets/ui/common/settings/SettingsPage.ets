@@ -1,6 +1,6 @@
 /* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
 import { PageScaffold } from '../scaffold/PageScaffold';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * SettingsPage —— 设置子页外壳（替代旧 config 设置组件里手拼的返回行 + Scroll，该文件已在 B2c 整文件删除）。
@@ -54,6 +54,6 @@ export struct SettingsPage {
     .align(Alignment.Top)
     .scrollBar(BarState.Off)
     .edgeEffect(EdgeEffect.Spring)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

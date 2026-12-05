@@ -52,7 +52,7 @@ import { Logger } from '../../../../utils/AppLog';
 import { FileUtils } from '../../../../utils/FileUtils';
 import { HosFontPx, HosRadius } from '../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TYPE_TEXT: number = 0;
 const TYPE_AUDIO: number = 1;
@@ -295,7 +295,7 @@ export struct BookInfoEditScreen {
     .height(128)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(SettingsTheme.surfaceLow())
-    .borderRadius(AppTheme.radius.sm)
+    .borderRadius(KitTheme.radius.sm)
   }
 
   build() {
@@ -311,7 +311,7 @@ export struct BookInfoEditScreen {
                   .width(92)
                   .height(128)
                   .objectFit(ImageFit.Cover)
-                  .borderRadius(AppTheme.radius.sm)
+                  .borderRadius(KitTheme.radius.sm)
               } else {
                 this.coverPlaceholder()
               }
@@ -411,7 +411,7 @@ export struct BookInfoEditScreen {
               Text('按源分类重置')
                 .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(AppTheme.spacing.sm)
+                .padding(KitTheme.spacing.sm)
                 .onClick(() => {
                   this.kindDraft = this.originalKindList.join(',');
                 })
@@ -440,7 +440,7 @@ export struct BookInfoEditScreen {
               Text('书籍知识（角色 / 事件 / 知识库）')
                 .fontSize(HosFontPx.subtitle2)
                 .fontColor(SettingsTheme.accent())
-                .padding(AppTheme.spacing.md)
+                .padding(KitTheme.spacing.md)
                 .onClick(() => {
                   this.onOpenKnowledge(this.bookUrl);
                 })
@@ -451,7 +451,7 @@ export struct BookInfoEditScreen {
             Row() {
               Text(this.saving ? '保存中…' : '保存')
                 .fontSize(HosFontPx.subtitle2)
-                .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+                .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
                 .constraintSize({ minHeight: 42 })
                 .padding({ left: 28, right: 28 })
                 .textAlign(TextAlign.Center)

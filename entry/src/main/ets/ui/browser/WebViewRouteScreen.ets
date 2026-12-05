@@ -33,7 +33,7 @@ import { webview } from '@kit.ArkWeb';
 import { HosColors, HosSizes, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
 import { AppToast } from '../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct WebViewRouteScreen {
@@ -91,9 +91,9 @@ export struct WebViewRouteScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.sm })
+          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
           .onClick(() => {
             try {
               if (this.controller.accessBackward()) {
@@ -107,16 +107,16 @@ export struct WebViewRouteScreen {
           })
         Text(this.title.length > 0 ? this.title : '内置浏览器')
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('刷新')
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: AppTheme.spacing.sm, right: AppTheme.spacing.sm })
+          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.sm })
           .onClick(() => {
             try {
               this.controller.refresh();
@@ -126,31 +126,31 @@ export struct WebViewRouteScreen {
           })
         Text('更多')
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: AppTheme.spacing.sm, right: AppTheme.spacing.lg })
+          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
           .onClick(() => {
             this.showActions = !this.showActions;
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
 
       if (this.showActions) {
         Row() {
           Text('复制链接')
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
-            .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.md, top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
+            .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.md, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
             .onClick(() => {
               this.copyUrl();
               this.showActions = false;
             })
           Text('在系统浏览器打开')
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
-            .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.lg, top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
+            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
             .onClick(() => {
               this.openInBrowser();
               this.showActions = false;
@@ -163,8 +163,8 @@ export struct WebViewRouteScreen {
       if (this.progress < 100) {
         Progress({ value: this.progress, total: 100, type: ProgressType.Linear })
           .width('100%')
-          .height(AppTheme.spacing.xs)
-          .color(AppTheme.scheme(this.kitRevision).primary)
+          .height(KitTheme.spacing.xs)
+          .color(KitTheme.scheme(this.kitRevision).primary)
       }
 
       Web({ src: this.url, controller: this.controller })
@@ -199,6 +199,6 @@ export struct WebViewRouteScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

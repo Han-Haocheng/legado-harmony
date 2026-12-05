@@ -13,7 +13,7 @@ import { GetReadRecordOverviewUseCase } from './ReadRecordOverviewUseCase';
 import { ReadingTimeBarChartCard, ReadRecordStatsCard } from './ReadRecordCharts';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 阅读记录总览页。上游：ui/book/readRecord/ReadRecordOverviewScreen.kt（547 行）
@@ -109,7 +109,7 @@ export struct ReadRecordOverviewScreen {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 36 })
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .onClick(() => {
           this.onBack();
         })
@@ -117,10 +117,10 @@ export struct ReadRecordOverviewScreen {
         Text('阅读记录总览')
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         Text('按书 / 按时间统计')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Center)
@@ -132,7 +132,7 @@ export struct ReadRecordOverviewScreen {
 
   @Builder
   periodBar() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       this.periodButton('日', ReadPeriod.DAY)
       this.periodButton('周', ReadPeriod.WEEK)
       this.periodButton('月', ReadPeriod.MONTH)
@@ -149,8 +149,8 @@ export struct ReadRecordOverviewScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 32 })
       .layoutWeight(1)
-      .backgroundColor(this.period === period ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.period === period ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.period === period ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.period === period ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.setPeriod(period);
       })
@@ -164,14 +164,14 @@ export struct ReadRecordOverviewScreen {
         .constraintSize({ minHeight: 32 })
         .width(44)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .enabled(this.period !== ReadPeriod.ALL)
         .onClick(() => {
           this.shiftDate(-1);
         })
       Text(this.periodLabel())
         .fontSize(HosType.body2)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
       Button('›')
@@ -179,7 +179,7 @@ export struct ReadRecordOverviewScreen {
         .constraintSize({ minHeight: 32 })
         .width(44)
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .enabled(this.period !== ReadPeriod.ALL)
         .onClick(() => {
           this.shiftDate(1);
@@ -195,11 +195,11 @@ export struct ReadRecordOverviewScreen {
       Row() {
         Text('▤')
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
         Text('阅读排行')
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .margin({ left: 8 })
       }
       .width('100%')
@@ -207,7 +207,7 @@ export struct ReadRecordOverviewScreen {
       if (this.overview.topBooks.length === 0) {
         Text('该周期没有阅读记录')
           .fontSize(HosType.body3)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
           .width('100%')
           .margin({ top: 12 })
       } else {
@@ -215,24 +215,24 @@ export struct ReadRecordOverviewScreen {
           Row() {
             Text((index + 1).toString())
               .fontSize(HosType.body3)
-              .fontColor(AppTheme.scheme(this.kitRevision).primary)
+              .fontColor(KitTheme.scheme(this.kitRevision).primary)
               .width(20)
             Column() {
               Text(ranking.bookName)
                 .fontSize(HosType.body2)
-                .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+                .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(ranking.bookAuthor.length > 0 ? ranking.bookAuthor : '未知作者')
                 .fontSize(HosType.caption)
-                .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+                .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
                 .margin({ top: 2 })
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Start)
             Text(ReadRecordFormatter.formatDuration(ranking.readTime))
               .fontSize(HosType.body3)
-              .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
@@ -241,7 +241,7 @@ export struct ReadRecordOverviewScreen {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 8 })
   }
@@ -261,7 +261,7 @@ export struct ReadRecordOverviewScreen {
             this.rankingCard()
             Text('统计口径：汇总视图按书籍累计阅读时长（Book.readTime）；逐日明细/时段需阅读记录数据层接入后自动细化')
               .fontSize(HosType.caption)
-              .fontColor(AppTheme.scheme(this.kitRevision).outline)
+              .fontColor(KitTheme.scheme(this.kitRevision).outline)
               .width('100%')
               .padding({ left: 16, right: 16, top: 8, bottom: 24 })
           }
@@ -271,14 +271,14 @@ export struct ReadRecordOverviewScreen {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
 
       if (this.busy) {
         Column() {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')

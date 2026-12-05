@@ -3,7 +3,7 @@ import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { HosIcon } from '../theme/icons/HosIcon';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * SliderRow —— 滑杆设置行（替代旧 config 设置组件的 SliderSettingItem（该文件已在 B2c 整文件删除））。
@@ -48,33 +48,33 @@ export struct SliderRow {
           Column() {
             Text(this.title)
               .fontSize(HosType.subtitle1)
-              .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
               .width('100%')
               .textAlign(TextAlign.Start)
             if (hasSettingText(this.description)) {
               Text(this.description)
                 .fontSize(HosType.body3)
-                .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+                .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
                 .width('100%')
                 .textAlign(TextAlign.Start)
-                .margin({ top: AppTheme.spacing.xs })
+                .margin({ top: KitTheme.spacing.xs })
             }
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
           Text(this.formatValue(this.value))
             .fontSize(HosType.body2)
-            .fontColor(this.rowEnabled ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).outline)
+            .fontColor(this.rowEnabled ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).outline)
             .maxLines(1)
           Row() {
             HosIcon({
               name: this.expanded ? AppIcons.CHEVRON_UP : AppIcons.CHEVRON_DOWN,
               label: '',
               iconSize: HosType.body3,
-              tint: AppTheme.scheme(this.kitRevision).onSurfaceVariant
+              tint: KitTheme.scheme(this.kitRevision).onSurfaceVariant
             })
           }
-          .margin({ left: AppTheme.spacing.md })
+          .margin({ left: KitTheme.spacing.md })
           .alignItems(VerticalAlign.Center)
         }
         .layoutWeight(1)
@@ -108,7 +108,7 @@ export struct SliderRow {
             style: SliderStyle.OutSet
           })
             .layoutWeight(1)
-            .selectedColor(AppTheme.scheme(this.kitRevision).primary)
+            .selectedColor(KitTheme.scheme(this.kitRevision).primary)
             .enabled(this.rowEnabled)
             .onChange((value: number, mode: SliderChangeMode) => {
               if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
@@ -118,14 +118,14 @@ export struct SliderRow {
             .id(this.idOf('') + '.slider')
           Text(this.formatValue(this.value))
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
             .constraintSize({ minWidth: HosSizes.smallButton })
             .textAlign(TextAlign.End)
-            .margin({ left: AppTheme.spacing.md })
+            .margin({ left: KitTheme.spacing.md })
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-        .padding({ left: AdaptivePadding.horizontalPadding(), right: AdaptivePadding.horizontalPadding(), bottom: AppTheme.spacing.md })
+        .padding({ left: AdaptivePadding.horizontalPadding(), right: AdaptivePadding.horizontalPadding(), bottom: KitTheme.spacing.md })
       }
     }
     .width('100%')

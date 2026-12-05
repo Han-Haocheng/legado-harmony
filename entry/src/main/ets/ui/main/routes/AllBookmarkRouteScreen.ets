@@ -9,7 +9,7 @@ import { ListDataSource } from './ListDataSource';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 书签与划线笔记（body）。上游：MainNavGraph.kt:1895 entry<MainRouteAllBookmark> →
@@ -285,7 +285,7 @@ export struct AllBookmarkRouteScreen {
         .alignItems(HorizontalAlign.Start)
         Text('›')
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).outline)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
@@ -322,7 +322,7 @@ export struct AllBookmarkRouteScreen {
             }
             Text(this.timeText((item as Bookmark).time))
               .fontSize(HosType.caption)
-              .fontColor(AppTheme.scheme(this.kitRevision).outline)
+              .fontColor(KitTheme.scheme(this.kitRevision).outline)
               .width('100%')
               .margin({ top: 4 })
           } else {
@@ -335,7 +335,7 @@ export struct AllBookmarkRouteScreen {
               .margin({ top: 4 })
             Text(this.timeText((item as BookMarking).createdAt))
               .fontSize(HosType.caption)
-              .fontColor(AppTheme.scheme(this.kitRevision).outline)
+              .fontColor(KitTheme.scheme(this.kitRevision).outline)
               .width('100%')
               .margin({ top: 4 })
           }
@@ -346,7 +346,7 @@ export struct AllBookmarkRouteScreen {
           Button('删除')
             .fontSize(HosType.body3)
             .constraintSize({ minHeight: 30 })
-            .backgroundColor(AppTheme.scheme(this.kitRevision).errorContainer)
+            .backgroundColor(KitTheme.scheme(this.kitRevision).errorContainer)
             .fontColor(HosColors.warning)
             .accessibilityText('删除书签')
             .onClick(() => {
@@ -407,7 +407,7 @@ export struct AllBookmarkRouteScreen {
     .layoutWeight(1)
     .backgroundColor(this.surface())
     .scrollBar(BarState.Off)
-    .divider({ strokeWidth: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+    .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
   }
 
   @Builder
@@ -432,7 +432,7 @@ export struct AllBookmarkRouteScreen {
     .layoutWeight(1)
     .backgroundColor(this.surface())
     .scrollBar(BarState.Off)
-    .divider({ strokeWidth: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+    .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
   }
 
   build() {
@@ -484,7 +484,7 @@ export struct AllBookmarkRouteScreen {
             .fontColor(this.textColor())
           Text(this.loadError)
             .fontSize(HosType.body3)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
             .margin({ top: 8 })
             .textAlign(TextAlign.Center)
         }

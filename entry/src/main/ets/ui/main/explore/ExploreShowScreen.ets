@@ -31,7 +31,7 @@ import { ListDataSource } from '../routes/ListDataSource';
 import { HosRadius, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppBar } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 无封面时的色块候选（与书架 / 搜书页同一套取色习惯） */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -191,11 +191,11 @@ export struct ExploreShowScreen {
   kindChip(index: number, kind: ExploreKind) {
     Text(kind.title.length > 0 ? kind.title : ('分类 ' + (index + 1).toString()))
       .fontSize(HosType.caption)
-      .fontColor(index === this.kindIndex ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
-      .backgroundColor(index === this.kindIndex ? AppTheme.scheme(this.kitRevision).primary : this.colors().surface)
+      .fontColor(index === this.kindIndex ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+      .backgroundColor(index === this.kindIndex ? KitTheme.scheme(this.kitRevision).primary : this.colors().surface)
       .borderRadius(HosRadius.button)
       .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-      .margin({ right: AppTheme.spacing.sm })
+      .margin({ right: KitTheme.spacing.sm })
       .accessibilityText('发现分类：' + kind.title)
       .onClick(() => {
         this.selectKind(index);
@@ -205,16 +205,16 @@ export struct ExploreShowScreen {
   @Builder
   bookRow(item: Object) {
     ListItem() {
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Text(this.initialOf((item as SearchBook).name))
           .width(44)
           .height(60)
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .textAlign(TextAlign.Center)
           .backgroundColor(this.coverColor((item as SearchBook).name))
           .borderRadius(HosRadius.button)
-        Column({ space: AppTheme.spacing.xs }) {
+        Column({ space: KitTheme.spacing.xs }) {
           Text((item as SearchBook).name)
             .fontSize(HosType.body2)
             .fontColor(this.colors().text)
@@ -255,7 +255,7 @@ export struct ExploreShowScreen {
   @Builder
   stateRow(title: string, detail: string, actionText: string, action: () => void) {
     ListItem() {
-      Column({ space: AppTheme.spacing.sm }) {
+      Column({ space: KitTheme.spacing.sm }) {
         Text(title)
           .fontSize(HosType.subtitle1)
           .fontColor(this.colors().text)
@@ -274,8 +274,8 @@ export struct ExploreShowScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 32 })
             .margin({ top: 4 })
-            .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
             .accessibilityText(actionText)
             .onClick(() => {
               action();
@@ -340,7 +340,7 @@ export struct ExploreShowScreen {
         List() {
           if (this.loading) {
             ListItem() {
-              Column({ space: AppTheme.spacing.sm }) {
+              Column({ space: KitTheme.spacing.sm }) {
                 LoadingProgress().width(36).height(36)
                 Text('正在取书单…')
                   .fontSize(HosType.body2)
@@ -380,7 +380,7 @@ export struct ExploreShowScreen {
         .layoutWeight(1)
         .width('100%')
         .backgroundColor(this.colors().surface)
-        .divider({ strokeWidth: 0.5, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+        .divider({ strokeWidth: 0.5, color: KitTheme.scheme(this.kitRevision).outlineVariant })
         .scrollBar(BarState.Off)
       }
       .layoutWeight(1)

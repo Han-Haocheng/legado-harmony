@@ -3,7 +3,7 @@ import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { MediumPlainButton, MediumTonalButton } from './Buttons';
 import { hasText, a11yText } from '../WidgetText';
 import { HosColors, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 对话框。上游：ui/widget/components/alert/AppAlertDialog.kt（77 个页面引用）
@@ -60,7 +60,7 @@ export struct AppAlertDialog {
             this.onDismiss();
           })
 
-        Column({ space: AppTheme.spacing.md }) {
+        Column({ space: KitTheme.spacing.md }) {
           if (hasText(this.title)) {
             Text(this.title)
               .fontSize(WidgetTypography.titleMedium)
@@ -78,7 +78,7 @@ export struct AppAlertDialog {
           }
           this.content()
 
-          Row({ space: AppTheme.spacing.md }) {
+          Row({ space: KitTheme.spacing.md }) {
             Blank()
             MediumPlainButton({
               text: this.dismissText,
@@ -90,7 +90,7 @@ export struct AppAlertDialog {
               Row() {
                 Text(this.confirmText)
                   .fontSize(WidgetTypography.labelLarge)
-                  .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+                  .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
               }
               .constraintSize({ minHeight: 40 })
               .padding({ left: 18, right: 18 })

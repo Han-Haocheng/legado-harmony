@@ -6,7 +6,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
 import { MainNavigator } from '../MainNavigator';
 import { CrashReportParam, ROUTE_CRASH_REPORT } from '../MainNavKey';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 关于页（body）。上游：MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt + AboutViewModel。
@@ -120,7 +120,7 @@ export struct AboutRouteScreen {
             .layoutWeight(1)
           Text('›')
             .fontSize(HosType.subtitle1)
-            .fontColor(AppTheme.scheme(this.kitRevision).outline)
+            .fontColor(KitTheme.scheme(this.kitRevision).outline)
         }
         .width('100%')
         Text(detail)
@@ -166,7 +166,7 @@ export struct AboutRouteScreen {
         ListItem() {
           Text(this.info.loadError)
             .fontSize(HosType.body3)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
             .width('100%')
             .padding({ left: 16, right: 16, bottom: 10 })
         }
@@ -191,6 +191,6 @@ export struct AboutRouteScreen {
     .height('100%')
     .scrollBar(BarState.Off)
     .backgroundColor(this.bg())
-    .divider({ strokeWidth: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+    .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
   }
 }

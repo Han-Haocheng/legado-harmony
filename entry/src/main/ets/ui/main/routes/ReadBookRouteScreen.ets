@@ -5,7 +5,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ReaderView } from '../../../view/ReaderView';
 import { MainNavigator } from '../MainNavigator';
 /* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 阅读页宿主。上游：MainRouteReadBook → ui/book/read/ReadBookActivity
@@ -74,12 +74,12 @@ export struct ReadBookRouteScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).background)
       }
     }
     .width('100%')

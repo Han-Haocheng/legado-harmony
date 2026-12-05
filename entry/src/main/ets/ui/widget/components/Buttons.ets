@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
 import { HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 按钮族。上游：ui/widget/components/button/series/ 下的 Material3 Expressive 尺寸/语气矩阵
@@ -39,7 +39,7 @@ export struct SmallPlainButton {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.xs }) {
+    Row({ space: KitTheme.spacing.xs }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.subtitle1)
@@ -79,7 +79,7 @@ export struct SmallTonalButton {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.xs }) {
+    Row({ space: KitTheme.spacing.xs }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.subtitle1)
@@ -120,16 +120,16 @@ export struct MediumTonalButton {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.title4)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       }
       if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       }
     }
     .height(WidgetMetrics.mediumButtonHeight)
@@ -160,7 +160,7 @@ export struct MediumPlainButton {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.title4)
@@ -199,7 +199,7 @@ export struct MediumOutlinedButton {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.title4)
@@ -271,7 +271,7 @@ export struct ActionChip {
   build() {
     Text(this.label)
       .fontSize(WidgetTypography.labelMedium)
-      .fontColor(this.selected ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+      .fontColor(this.selected ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
       .backgroundColor(this.selected ? this.colors().accent : this.colors().surfaceLow)
       .borderRadius(HosRadius.card)
       .padding({ left: 12, right: 12, top: 5, bottom: 5 })

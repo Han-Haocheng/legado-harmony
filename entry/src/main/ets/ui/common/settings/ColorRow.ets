@@ -4,7 +4,7 @@ import { HosColors, HosSizes, HosSpacing, HosStroke, HosType } from '../../theme
 import { ColorUtils } from '../theme/ColorUtils';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { HosIcon } from '../theme/icons/HosIcon';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * ColorRow —— 色块设置行（替代 ui/book/readaloud/cast/CastCapsuleStyleScreen.ets:800-853 手拼的 StyleColorRow，54 行）。
@@ -48,16 +48,16 @@ export struct ColorRow {
       Column() {
         Text(this.title)
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(HosType.body3)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
             .textAlign(TextAlign.Start)
-            .margin({ top: AppTheme.spacing.xs })
+            .margin({ top: KitTheme.spacing.xs })
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -67,9 +67,9 @@ export struct ColorRow {
         Row()
           .width(HosSizes.icon)
           .height(HosSizes.icon)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(KitTheme.radius.sm)
           .backgroundColor(this.swatchColor())
-          .border({ width: HosStroke.hairline, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+          .border({ width: HosStroke.hairline, color: KitTheme.scheme(this.kitRevision).outlineVariant })
       }
       .width(HosSizes.icon)
       .height(HosSizes.touchTarget)
@@ -78,7 +78,7 @@ export struct ColorRow {
 
       if (this.argb !== 0) {
         Row() {
-          HosIcon({ name: AppIcons.CLOSE, label: this.clearLabel, iconSize: HosType.body2, tint: AppTheme.scheme(this.kitRevision).onSurfaceVariant })
+          HosIcon({ name: AppIcons.CLOSE, label: this.clearLabel, iconSize: HosType.body2, tint: KitTheme.scheme(this.kitRevision).onSurfaceVariant })
         }
         .width(HosSizes.touchTarget)
         .height(HosSizes.touchTarget)

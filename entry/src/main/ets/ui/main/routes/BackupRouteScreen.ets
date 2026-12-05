@@ -10,7 +10,7 @@ import { MainNavigator } from '../MainNavigator';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 备份与恢复。上游：MainRouteSettingsBackup → ui/config/... 备份页
@@ -194,15 +194,15 @@ export struct BackupRouteScreen {
 
   @Builder
   backupRow(title: string, hint: string, action: () => void) {
-    Column({ space: AppTheme.spacing.xs }) {
+    Column({ space: KitTheme.spacing.xs }) {
       Text(title)
         .fontSize(HosType.subtitle1)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .width('100%')
         .textAlign(TextAlign.Start)
       Text(hint)
         .fontSize(HosType.body3)
-        .fontColor(AppTheme.scheme(this.kitRevision).outline)
+        .fontColor(KitTheme.scheme(this.kitRevision).outline)
         .width('100%')
         .textAlign(TextAlign.Start)
     }
@@ -222,7 +222,7 @@ export struct BackupRouteScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .onClick(() => {
               this.onBack();
             })
@@ -250,7 +250,7 @@ export struct BackupRouteScreen {
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 8, bottom: 24 })
-        .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
         .borderRadius(HosRadius.card)
         .margin({ left: 12, right: 12 })
 
@@ -265,10 +265,10 @@ export struct BackupRouteScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
           Text('处理中…')
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .margin({ top: 8 })
         }
         .width('100%')

@@ -4,7 +4,7 @@ import { TranslationConstants } from '../../../domain/model/TranslationConstants
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx } from '../../theme/HosTokens';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow, AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 章节梗概配置。上游：ui/config/ai/summary/AiSummaryConfigScreen.kt（197 行）+ AiSummaryConfigViewModel.kt。
@@ -113,7 +113,7 @@ export struct AiSummaryConfigScreen {
         .onChange((value: string) => {
           this.draft = value;
         })
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .onClick(() => {

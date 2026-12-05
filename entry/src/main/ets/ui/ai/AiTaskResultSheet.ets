@@ -5,7 +5,7 @@
 import { ReadTheme } from '../../common/Constants';
 import { AppTheme, ThemeColors } from '../../view/Theme';
 import { HosType, HosRadius } from '../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct AiTaskResultSheet {
@@ -25,7 +25,7 @@ export struct AiTaskResultSheet {
 
   build() {
     Column({ space: 0 }) {
-      Row({ space: AppTheme.spacing.sm }) {
+      Row({ space: KitTheme.spacing.sm }) {
         Text(this.title)
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
@@ -44,7 +44,7 @@ export struct AiTaskResultSheet {
       .padding({ left: 16, right: 16 })
 
       Scroll() {
-        Column({ space: AppTheme.spacing.sm }) {
+        Column({ space: KitTheme.spacing.sm }) {
         }
         .width('100%')
       }
@@ -57,7 +57,7 @@ export struct AiTaskResultSheet {
             .constraintSize({ minHeight: 40 })
             .fontSize(HosType.body2)
             .backgroundColor(this.colors().accent)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
             .borderRadius(HosRadius.button)
             .enabled(this.confirmEnabled)
             .onClick(() => {

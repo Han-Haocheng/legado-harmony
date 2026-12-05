@@ -13,7 +13,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { SearchHit } from '../../../service/BookSearchService';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 高亮切分后的一段文本 */
 class ResultSegment {
@@ -86,8 +86,8 @@ export struct InBookSearchSheet {
   }
 
   build() {
-    Column({ space: AppTheme.spacing.md }) {
-      Row({ space: AppTheme.spacing.sm }) {
+    Column({ space: KitTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.sm }) {
         TextInput({ text: this.keyword, placeholder: '搜索本书内容' })
           .layoutWeight(1)
           .constraintSize({ minHeight: 40 })
@@ -105,7 +105,7 @@ export struct InBookSearchSheet {
           .constraintSize({ minHeight: 40 })
           .fontSize(HosType.body2)
           .backgroundColor(this.colors().accent)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .borderRadius(HosRadius.button)
           .enabled(!this.searching && this.keyword.length > 0)
           .onClick(() => {
@@ -116,7 +116,7 @@ export struct InBookSearchSheet {
       .alignItems(VerticalAlign.Center)
 
       if (this.searching) {
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           LoadingProgress()
             .width(18)
             .height(18)
@@ -143,7 +143,7 @@ export struct InBookSearchSheet {
       List({ space: 0 }) {
         ForEach(this.hits, (hit: SearchHit, index: number) => {
           ListItem() {
-            Column({ space: AppTheme.spacing.xs }) {
+            Column({ space: KitTheme.spacing.xs }) {
               Text(hit.chapterTitle)
                 .fontSize(HosType.body2)
                 .fontColor(this.colors().accent)
@@ -166,7 +166,7 @@ export struct InBookSearchSheet {
         if (this.hits.length === 0 && !this.searching && this.committedKeyword.length > 0
           && this.errorMessage.length === 0) {
           ListItem() {
-            Column({ space: AppTheme.spacing.sm }) {
+            Column({ space: KitTheme.spacing.sm }) {
               Text('没有找到「' + this.committedKeyword + '」')
                 .fontSize(HosType.body2)
                 .fontColor(this.colors().text)

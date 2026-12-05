@@ -93,7 +93,8 @@ const WRITE = parsed.values['--write'] === true;
 const DRY = !WRITE;
 
 const KIT_REV_PROP = "  @StorageProp('md3.revision') kitRevision: number = 0;";
-const KIT_IMPORT = "import { AppTheme } from '@arkui-kit/md3';";
+// 本仓旧 view/Theme.ets 也导出 AppTheme，与 kit 的 AppTheme 同名 → 迁移期一律别名 KitTheme（Lead 2026-12-05 裁定）。
+const KIT_IMPORT = "import { AppTheme as KitTheme } from '@arkui-kit/md3';";
 
 function walkEts(abs) {
   const out = [];
@@ -157,7 +158,7 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
         const owner = ranges.find(([s, e]) => lineNo >= s && lineNo <= e);
         kitNeedsStruct.add(owner[2]);
         counts.colors++;
-        return 'AppTheme.scheme(this.kitRevision).' + COLOR_MAP[slot];
+        return 'KitTheme.scheme(this.kitRevision).' + COLOR_MAP[slot];
       }
       const why = COLOR_KEEP[slot] === undefined ? 'kit 无对应档（未登记）' : COLOR_KEEP[slot];
       register.push({ line: lineNo, slot: 'HosColors.' + slot, reason: why });
@@ -166,7 +167,7 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
     out = out.replace(/\bHosSpacing\.([A-Za-z0-9_]+)/g, (m, slot) => {
       if (SPACING_MAP[slot] !== undefined) {
         counts.spacing++;
-        return 'AppTheme.spacing.' + SPACING_MAP[slot];
+        return 'KitTheme.spacing.' + SPACING_MAP[slot];
       }
       register.push({ line: lineNo, slot: 'HosSpacing.' + slot, reason: SPACING_KEEP[slot] || 'kit 无同值档' });
       return m;
@@ -174,7 +175,7 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
     out = out.replace(/\bHosRadius\.([A-Za-z0-9_]+)/g, (m, slot) => {
       if (RADIUS_MAP[slot] !== undefined) {
         counts.radius++;
-        return 'AppTheme.radius.' + RADIUS_MAP[slot];
+        return 'KitTheme.radius.' + RADIUS_MAP[slot];
       }
       register.push({ line: lineNo, slot: 'HosRadius.' + slot, reason: RADIUS_KEEP[slot] || 'kit 无同值档' });
       return m;
@@ -182,11 +183,11 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
     // 字面量：仅 4（spacing.xs / radius.xs），其余留档
     out = out.replace(/\.margin\(\s*4\s*\)/g, () => {
       counts.literals++;
-      return '.margin(AppTheme.spacing.xs)';
+      return '.margin(KitTheme.spacing.xs)';
     });
     out = out.replace(/\.borderRadius\(\s*4\s*\)/g, () => {
       counts.literals++;
-      return '.borderRadius(AppTheme.radius.xs)';
+      return '.borderRadius(KitTheme.radius.xs)';
     });
     lines[i] = out;
   }
@@ -197,14 +198,6 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
     const body = lines.slice(startIdx, structRanges(lines).find((r) => r[2] === startIdx)[3] + 1).join('\n');
     if (body.includes("@StorageProp('md3.revision')")) continue;
     lines.splice(startIdx + 1, 0, KIT_REV_PROP);
-  }
-
-  // 3) 补 AppTheme import
-  const joined = lines.join('\n');
-  const needImport = /AppTheme\./.test(joined) && !/from '@arkui-kit\/md3'/.test(joined);
-  if (needImport) {
-    const lastImport = joined.split('\n').reduce((acc, l, idx) => (l.startsWith('import ') ? idx : acc), -1);
-    lines.splice(lastImport + 1, 0, KIT_IMPORT);
   }
 
   // 4) 清掉已无引用的旧令牌 import（保留仍在用的符号，如留档的 HosType）
@@ -219,6 +212,25 @@ for (const abs of walkEts(path.join(ROOT, DIR))) {
       return 'import { ' + kept.join(', ') + " } from '" + from + "';";
     });
   }
+  // 3) 归一成 KitTheme 别名（本仓旧 view/Theme.ets 也导出 AppTheme，与 kit 同名会撞车）
+  let kitText = text;
+  if (/from '@arkui-kit\/md3'/.test(kitText)) {
+    kitText = kitText.replace(/import\s*\{([^}]*)\}\s*from\s*'@arkui-kit\/md3';?/g, (m, names) => {
+      const fixed = /AppTheme\s+as\s+KitTheme/.test(names) ? names : names.replace(/\bAppTheme\b/g, 'AppTheme as KitTheme');
+      return 'import { ' + fixed.trim() + " } from '@arkui-kit/md3';";
+    });
+    const importsOldAppTheme = /import\s*\{[^}]*\bAppTheme\b[^}]*\}\s*from\s*'[^']*view\/Theme'/.test(kitText);
+    kitText = importsOldAppTheme
+      ? kitText.replace(/\bAppTheme\.(scheme|spacing|radius)\b/g, 'KitTheme.$1')
+      : kitText.replace(/\bAppTheme\.(?!kt\b|md\b)/g, 'KitTheme.');
+  }
+  if (/\bKitTheme\./.test(kitText) && !/from '@arkui-kit\/md3'/.test(kitText)) {
+    const arr = kitText.split('\n');
+    const lastImport = arr.reduce((acc, l, idx) => (l.startsWith('import ') ? idx : acc), -1);
+    arr.splice(lastImport + 1, 0, KIT_IMPORT);
+    kitText = arr.join('\n');
+  }
+  text = kitText;
   const next = text;
   report.files.push({ file: rel, changed: next !== src, counts: counts, register: register });
   report.totals.colors += counts.colors;

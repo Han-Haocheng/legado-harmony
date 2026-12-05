@@ -27,7 +27,7 @@ import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSet
 /* 旧令牌 import 已随迁移清空：../../../theme/HosTokens */
 import { Logger } from '../../../../utils/AppLog';
 import { SettingsPage, SettingsGroup, SettingsHintText, SliderRow, AppToast } from '../../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct TtsCacheScreen {
@@ -99,7 +99,7 @@ export struct TtsCacheScreen {
               })
             }
             Text('')
-              .height(AppTheme.spacing.lg)
+              .height(KitTheme.spacing.lg)
           }
           .width('100%')
         }

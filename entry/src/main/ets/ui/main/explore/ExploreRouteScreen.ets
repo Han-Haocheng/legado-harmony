@@ -7,7 +7,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 发现（Tab 目的地，body）。上游：ui/main/explore/ExploreScreen.kt + ExploreViewModel.kt
@@ -157,7 +157,7 @@ export struct ExploreRouteScreen {
       message: '这个来源进不了发现书单：要么没配发现规则（exploreUrl 为空），要么「发现」开关已关闭。'
         + '带规则且已开启的来源点一下就直接进书单（真实抓取）；这里只显示它当前的规则原文。',
       // showDialog 的 ButtonOptions.color 在 SDK 声明里是 string|Resource，不接受 ResourceColor，
-      // 故直接取 Resource（与 AppTheme.scheme(this.kitRevision).primary 同一个 app.color.accent，深色跟随不变）
+      // 故直接取 Resource（与 KitTheme.scheme(this.kitRevision).primary 同一个 app.color.accent，深色跟随不变）
       buttons: [{ text: '知道了', color: $r('app.color.accent') }]
     });
   }
@@ -176,7 +176,7 @@ export struct ExploreRouteScreen {
           Text((item as ExploreSource).hasExploreRule ? ((item as ExploreSource).exploreEnabled ? '有发现规则' : '发现已关闭')
             : '无发现规则')
             .fontSize(HosType.caption)
-            .fontColor((item as ExploreSource).hasExploreRule && (item as ExploreSource).exploreEnabled ? HosColors.success : AppTheme.scheme(this.kitRevision).outline)
+            .fontColor((item as ExploreSource).hasExploreRule && (item as ExploreSource).exploreEnabled ? HosColors.success : KitTheme.scheme(this.kitRevision).outline)
         }
         .width('100%')
         if ((item as ExploreSource).group.length > 0) {
@@ -216,7 +216,7 @@ export struct ExploreRouteScreen {
           .lineHeight(18)
         Text('这个来源暂时进不了书单：没有配置发现规则（exploreUrl 为空），或「发现」开关已关闭。')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .width('100%')
           .margin({ top: 8 })
           .lineHeight(16)
@@ -225,7 +225,7 @@ export struct ExploreRouteScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 34 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .accessibilityText('打开书源管理')
             .onClick(() => {
               this.sheetVisible = false;
@@ -235,8 +235,8 @@ export struct ExploreRouteScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 34 })
             .margin({ left: 10 })
-            .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
             .accessibilityText('查看不可用原因')
             .onClick(() => {
               this.explainUnavailable();
@@ -302,7 +302,7 @@ export struct ExploreRouteScreen {
               .lineHeight(18)
             Text('已启用书源 ' + this.total.toString() + ' 个，其中带发现规则 ' + this.withRule.toString() + ' 个')
               .fontSize(HosType.caption)
-              .fontColor(AppTheme.scheme(this.kitRevision).primary)
+              .fontColor(KitTheme.scheme(this.kitRevision).primary)
               .width('100%')
               .margin({ top: 6 })
           }
@@ -335,7 +335,7 @@ export struct ExploreRouteScreen {
                 .fontColor(this.textColor())
               Text(this.loadError)
                 .fontSize(HosType.body3)
-                .fontColor(AppTheme.scheme(this.kitRevision).primary)
+                .fontColor(KitTheme.scheme(this.kitRevision).primary)
                 .margin({ top: 8 })
                 .textAlign(TextAlign.Center)
             }
@@ -361,8 +361,8 @@ export struct ExploreRouteScreen {
                   .fontSize(HosType.body2)
                   .constraintSize({ minHeight: 32 })
                   .margin({ top: 12 })
-                  .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
-                  .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+                  .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+                  .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
                   .accessibilityText('打开书源管理')
                   .onClick(() => {
                     this.openSourceManage();
@@ -387,7 +387,7 @@ export struct ExploreRouteScreen {
       .width('100%')
       .backgroundColor(this.surface())
       .scrollBar(BarState.Off)
-      .divider({ strokeWidth: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+      .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
     }
     .width('100%')
     .height('100%')

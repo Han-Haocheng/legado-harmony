@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
 import { HosColors, HosType } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 /**
  * 设置项搜索定位。上游：feature/settings/search/
  *   SearchableSettingsList.kt —— SearchableSetting(id, content)（全上游 165 处调用，频次第一）
@@ -114,8 +114,8 @@ export struct SettingSearchTarget {
       this.content()
     }
     .width('100%')
-    .borderRadius(AppTheme.radius.md)
-    .backgroundColor(this.highlighted ? AppTheme.scheme(this.kitRevision).secondaryContainer : HosColors.transparent)
+    .borderRadius(KitTheme.radius.md)
+    .backgroundColor(this.highlighted ? KitTheme.scheme(this.kitRevision).secondaryContainer : HosColors.transparent)
     .border(this.highlighted ? { width: 1, color: this.colors().accent } : { width: 0 })
     .accessibilityText(a11yText(this.getUIContext(), this.highlighted ? this.locatedDescription : ''))
   }

@@ -28,7 +28,7 @@ import {
   MangaZoomStartPosition
 } from './config/MangaReaderConfig';
 import { HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const CATEGORY_TITLES: string[] = ['阅读', '页脚', '菜单', '滤镜', '自动阅读'];
 
@@ -398,11 +398,11 @@ export struct MangaSettingsView {
       .padding({ bottom: 6 })
 
       Scroll() {
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           ForEach(CATEGORY_TITLES, (title: string, index: number) => {
             Text(title)
               .fontSize(HosType.body3)
-              .fontColor(this.categoryIndex() === index ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+              .fontColor(this.categoryIndex() === index ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
               .backgroundColor(this.categoryIndex() === index ? this.colors().accent : this.colors().background)
               .borderRadius(HosRadius.card)
               .padding({ left: 10, right: 10, top: 5, bottom: 5 })

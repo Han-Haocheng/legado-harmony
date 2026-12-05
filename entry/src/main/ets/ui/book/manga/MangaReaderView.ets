@@ -41,7 +41,7 @@ import {
 import { MangaReaderModel } from './MangaReaderModel';
 import { MangaScrollMode } from './config/MangaReaderConfig';
 import { HosColors, HosType } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const BOTTOM_BAR_HEIGHT: number = 64;
@@ -433,7 +433,7 @@ export struct MangaReaderView {
         Column() {
           Text('图片加载失败')
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           Text(page.imageUrl)
             .fontSize(HosType.caption)
             .fontColor('#AAFFFFFF')
@@ -494,7 +494,7 @@ export struct MangaReaderView {
         Column() {
           Text('图片加载失败')
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           Button('重试')
             .fontSize(HosType.body3)
             .constraintSize({ minHeight: 30 })
@@ -535,18 +535,18 @@ export struct MangaReaderView {
         LoadingProgress()
           .width(40)
           .height(40)
-          .color(AppTheme.scheme(this.kitRevision).onPrimary)
+          .color(KitTheme.scheme(this.kitRevision).onPrimary)
       } else if (this.errorMessage.length > 0) {
         Column() {
           Text(this.errorMessage)
             .fontSize(HosType.body2)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
             .textAlign(TextAlign.Center)
             .padding({ left: 32, right: 32 })
           Row({ space: 20 }) {
             Text('返回')
               .fontSize(HosType.body2)
-              .fontColor(AppTheme.scheme(this.kitRevision).outline)
+              .fontColor(KitTheme.scheme(this.kitRevision).outline)
               .onClick(() => {
                 this.onExit();
               })
@@ -566,11 +566,11 @@ export struct MangaReaderView {
         LoadingProgress()
           .width(40)
           .height(40)
-          .color(AppTheme.scheme(this.kitRevision).onPrimary)
+          .color(KitTheme.scheme(this.kitRevision).onPrimary)
       } else if (this.pages.length === 0) {
         Text('本章没有图片')
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       } else if (this.isWebtoon()) {
         List() {
           ForEach(this.pages, (page: MangaPageItem) => {
@@ -623,7 +623,7 @@ export struct MangaReaderView {
         .width(52)
         .textAlign(TextAlign.Center)
         .fontSize(HosType.body2)
-        .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+        .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
         .padding({ top: 10, bottom: 10 })
         .accessibilityText('返回')
         .onClick(() => {
@@ -635,7 +635,7 @@ export struct MangaReaderView {
           .textAlign(TextAlign.Center)
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (!this.settings.hideMangaTitle) {
@@ -649,10 +649,10 @@ export struct MangaReaderView {
         }
       }
       .layoutWeight(1)
-      Row({ space: AppTheme.spacing.xs }) {
+      Row({ space: KitTheme.spacing.xs }) {
         Text(this.autoReadEnabled ? '自动中' : '自动')
           .fontSize(HosType.caption)
-          .fontColor(this.autoReadEnabled ? this.colors().accent : AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(this.autoReadEnabled ? this.colors().accent : KitTheme.scheme(this.kitRevision).onPrimary)
           .padding(6)
           .accessibilityText(this.autoReadEnabled ? '关闭自动阅读' : '开启自动阅读')
           .onClick(() => {
@@ -660,7 +660,7 @@ export struct MangaReaderView {
           })
         Text('目录')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .padding(6)
           .accessibilityText('打开目录')
           .onClick(() => {
@@ -668,7 +668,7 @@ export struct MangaReaderView {
           })
         Text('设置')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .padding(6)
           .accessibilityText('打开设置')
           .onClick(() => {
@@ -687,10 +687,10 @@ export struct MangaReaderView {
   @Builder
   bottomBar() {
     Column() {
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Text('上一章')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .onClick(() => {
             const model: MangaReaderModel | null = this.model;
             if (model !== null) {
@@ -718,7 +718,7 @@ export struct MangaReaderView {
           })
         Text('下一章')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .onClick(() => {
             const model: MangaReaderModel | null = this.model;
             if (model !== null) {

@@ -2,7 +2,7 @@ import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx } from '../../theme/HosTokens';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 提示词设置。上游：ui/config/ai/prompt/AiPromptConfigScreen.kt（181 行）+ AiPromptConfigViewModel.kt。
@@ -118,7 +118,7 @@ export struct AiPromptConfigScreen {
         .onChange((value: string) => {
           this.draft = value;
         })
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .onClick(() => {
@@ -154,7 +154,7 @@ export struct AiPromptConfigScreen {
               Button('重置')
                 .fontSize(HosFontPx.body3)
                 .backgroundColor(HosColors.transparent)
-                .fontColor(AppTheme.scheme(this.kitRevision).primary)
+                .fontColor(KitTheme.scheme(this.kitRevision).primary)
                 .onClick(() => {
                   this.resetPrompt(row.taskType);
                 })

@@ -8,7 +8,7 @@ import { ListDataSource } from './ListDataSource';
 import { HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 文件管理（body）。上游：ui/file/FileManageActivity.kt + FileManageViewModel.kt（独立 Activity）。
@@ -227,7 +227,7 @@ export struct FileManageRouteScreen {
         .alignItems(HorizontalAlign.Start)
         Text((item as FileEntry).isDir ? '›' : '')
           .fontSize(HosType.subtitle1)
-          .fontColor(AppTheme.scheme(this.kitRevision).outline)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
@@ -291,7 +291,7 @@ export struct FileManageRouteScreen {
             .fontColor(this.textColor())
           Text(this.loadError)
             .fontSize(HosType.body3)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
             .margin({ top: 8 })
             .textAlign(TextAlign.Center)
         }
@@ -334,7 +334,7 @@ export struct FileManageRouteScreen {
         .width('100%')
         .backgroundColor(this.surface())
         .scrollBar(BarState.Off)
-        .divider({ strokeWidth: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
+        .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
       }
 
       Text('共 ' + this.dirCount.toString() + ' 个目录、' + this.fileCount.toString() + ' 个文件'

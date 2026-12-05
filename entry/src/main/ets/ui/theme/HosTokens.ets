@@ -1,4 +1,4 @@
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 /**
  * HosTokens —— HarmonyOS 系统设计令牌层（本端唯一「页面/组件取色取尺寸」入口）
  *

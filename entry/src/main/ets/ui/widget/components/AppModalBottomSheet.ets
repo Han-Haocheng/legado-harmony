@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText } from '../WidgetText';
 import { HosColors } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 底部面板。上游：ui/widget/components/modalBottomSheet/AppModalBottomSheet.kt（88 个页面引用，
@@ -73,7 +73,7 @@ export struct AppModalBottomSheet {
               .margin({ top: 8, bottom: 4 })
           }
 
-          Row({ space: AppTheme.spacing.sm }) {
+          Row({ space: KitTheme.spacing.sm }) {
             if (hasText(this.title)) {
               Text(this.title)
                 .fontSize(WidgetTypography.titleMedium)

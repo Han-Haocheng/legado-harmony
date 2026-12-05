@@ -3,7 +3,7 @@ import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
 import { HosType } from '../../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 悬浮操作按钮。上游：ui/widget/components/AppFloatingActionButton.kt（26 个页面引用）
@@ -35,14 +35,14 @@ export struct AppFloatingActionButton {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       Text(this.icon)
         .fontSize(HosType.title3)
-        .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+        .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
-          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       }
     }
     .constraintSize({ minHeight: 56 })

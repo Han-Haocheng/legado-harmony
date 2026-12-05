@@ -1,6 +1,14 @@
 # 2B-1（ui/** + pages）令牌迁移：读数与留档清单
 
 日期：2026-12-05｜分支 `feat/arkui-kit-sync`（工作树 `.dsh-ops/worktrees/uikit-b2`）｜状态：**实测**
+## 0. 命名约定（2026-12-05 Lead 裁定，全仓统一）
+
+本仓旧 `entry/src/main/ets/view/Theme.ets` 也导出 `AppTheme`，与 kit 的 `AppTheme` **同名**，同文件同时引用会 `Duplicate identifier 'AppTheme'`，
+或让编译器解析到旧类而报 `Property 'spacing'/'scheme'/'radius' does not exist on type 'typeof AppTheme'`（实测 2B-1 首轮 260 条错误全此一根因）。
+
+**迁移期一律用别名**：`import { AppTheme as KitTheme } from '@arkui-kit/md3';`，调用写 `KitTheme.spacing.md` / `KitTheme.scheme(this.kitRevision).background` / `KitTheme.radius.md`。
+旧 `view/Theme.ets#AppTheme` **本批不动**（随 2C `view/**` 一起收）；2C 删掉旧类后可选择性回正名，回正时连同删除日期一起记在此处。
+
 判据：`node scripts/migrate-ui-tokens.mjs`（映射表在脚本里）、`node scripts/check-ui-kit.mjs`、`node scripts/check-no-dup.mjs`、`git diff --check` 全绿；**构建与安装由 Lead 执行**（本轮不做模拟器/真机验证）。
 
 ## 1. 迁了什么（只改取值表达式，不改布局）

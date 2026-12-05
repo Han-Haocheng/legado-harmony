@@ -7,7 +7,7 @@ import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
 import { HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 首页（Tab 目的地，body）。上游：ui/main/home/HomeScreen.kt（1,434 行）
@@ -201,7 +201,7 @@ export struct HomeRouteScreen {
       if (hint.length > 0) {
         Text(hint)
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .width('100%')
           .margin({ top: 6 })
           .lineHeight(16)
@@ -325,7 +325,7 @@ export struct HomeRouteScreen {
       .padding(10)
       .margin({ right: 8 })
       .backgroundColor(this.surface())
-      .borderRadius(AppTheme.radius.md)
+      .borderRadius(KitTheme.radius.md)
       .alignItems(HorizontalAlign.Start)
       .accessibilityText((item as HomeRecent).name + '，' + (item as HomeRecent).chapterTitle + '，点按继续阅读')
       .onClick(() => {
@@ -388,7 +388,7 @@ export struct HomeRouteScreen {
         .width('100%')
       Text('端上没有 WebDAV 客户端：明示不可用。')
         .fontSize(HosType.body3)
-        .fontColor(AppTheme.scheme(this.kitRevision).primary)
+        .fontColor(KitTheme.scheme(this.kitRevision).primary)
         .width('100%')
         .margin({ top: 6 })
       Text('本地备份与恢复已可用，点下面按钮进入')
@@ -400,8 +400,8 @@ export struct HomeRouteScreen {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 32 })
         .margin({ top: 10 })
-        .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
-        .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+        .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
         .accessibilityText('打开备份与恢复')
         .onClick(() => {
           this.openBackup();

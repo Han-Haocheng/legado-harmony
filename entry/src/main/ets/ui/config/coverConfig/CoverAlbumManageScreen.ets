@@ -47,7 +47,7 @@ import { Logger } from '../../../utils/AppLog';
 import { FileUtils } from '../../../utils/FileUtils';
 import { HosColors, HosFontPx, HosRadius } from '../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const NAME_DIALOG_NONE: number = 0;
 const NAME_DIALOG_CREATE: number = 1;
@@ -318,7 +318,7 @@ export struct CoverAlbumManageScreen {
           .width(60)
           .height(84)
           .objectFit(ImageFit.Cover)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(KitTheme.radius.sm)
       } else {
         Column() {
           Text('无图')
@@ -329,7 +329,7 @@ export struct CoverAlbumManageScreen {
         .height(84)
         .justifyContent(FlexAlign.Center)
         .backgroundColor(SettingsTheme.surfaceLow())
-        .borderRadius(AppTheme.radius.sm)
+        .borderRadius(KitTheme.radius.sm)
       }
 
       Column() {
@@ -375,7 +375,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .alignItems(VerticalAlign.Top)
-    .padding(AppTheme.spacing.md)
+    .padding(KitTheme.spacing.md)
     .borderRadius(HosRadius.smallButton)
     .backgroundColor(SettingsTheme.container())
     .margin({ bottom: 10 })
@@ -397,14 +397,14 @@ export struct CoverAlbumManageScreen {
         Text('添加图片')
           .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
-          .padding(AppTheme.spacing.sm)
+          .padding(KitTheme.spacing.sm)
           .onClick(() => {
             this.addImages(this.dayTabIndex === TABS_NIGHT);
           })
         Text('完成')
           .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
-          .padding(AppTheme.spacing.sm)
+          .padding(KitTheme.spacing.sm)
           .onClick(() => {
             this.editingAlbumId = '';
           })
@@ -430,7 +430,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.md)
+    .padding(KitTheme.spacing.md)
   }
 
   @Builder
@@ -447,16 +447,16 @@ export struct CoverAlbumManageScreen {
                   .width('100%')
                   .height('100%')
                   .objectFit(ImageFit.Cover)
-                  .borderRadius(AppTheme.radius.sm)
+                  .borderRadius(KitTheme.radius.sm)
                 Text('×')
                   .fontSize(HosFontPx.body1)
-                  .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+                  .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
                   .width(26)
                   .height(26)
                   .textAlign(TextAlign.Center)
-                  .borderRadius(AppTheme.radius.md)
+                  .borderRadius(KitTheme.radius.md)
                   .backgroundColor(HosColors.maskThick)
-                  .margin(AppTheme.spacing.xs)
+                  .margin(KitTheme.spacing.xs)
                   .onClick(() => {
                     this.removeImage(isDark, image.id);
                   })
@@ -475,7 +475,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.xs)
+    .padding(KitTheme.spacing.xs)
   }
 
   @Builder
@@ -497,14 +497,14 @@ export struct CoverAlbumManageScreen {
           Text('取消')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.subText())
-            .padding(AppTheme.spacing.sm)
+            .padding(KitTheme.spacing.sm)
             .onClick(() => {
               this.closeNameDialog();
             })
           Text('保存')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(AppTheme.spacing.sm)
+            .padding(KitTheme.spacing.sm)
             .onClick(() => {
               this.saveName();
             })
@@ -514,7 +514,7 @@ export struct CoverAlbumManageScreen {
         .margin({ top: 8 })
       }
       .width('86%')
-      .padding(AppTheme.spacing.lg)
+      .padding(KitTheme.spacing.lg)
       .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }

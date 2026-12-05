@@ -2,7 +2,7 @@ import { ColorHsv, ColorPalette } from './ColorPalette';
 import { HosColors } from './HosTokens';
 import { LegadoTypography } from './Typography';
 import { ColorUtils } from '../common/theme/ColorUtils';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 颜色选择器（底部弹层）。
@@ -53,7 +53,7 @@ export struct ColorPickerSheet {
    */
   @Prop surfaceColor: ResourceColor = $r('sys.color.ohos_id_color_dialog_bg');
   @Prop onSurfaceColor: ResourceColor = $r('sys.color.ohos_id_color_text_primary');
-  @Prop accentColor: ResourceColor = AppTheme.scheme(this.kitRevision).primary;
+  @Prop accentColor: ResourceColor = KitTheme.scheme(this.kitRevision).primary;
   @Prop containerColor: ResourceColor = $r('sys.color.ohos_id_color_card_bg');
   @Prop outlineVariantColor: ResourceColor = $r('sys.color.ohos_id_color_list_separator');
   @Prop errorColor: ResourceColor = $r('sys.color.ohos_id_color_warning');

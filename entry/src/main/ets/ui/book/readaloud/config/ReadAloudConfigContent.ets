@@ -28,7 +28,7 @@ import { SettingsGateways } from '../../../../help/config/settings/SettingsGatew
 import { HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { SettingsGroup, DropdownRow, SwitchRow, SliderRow, AppToast } from '../../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct ReadAloudConfigContent {
@@ -57,11 +57,11 @@ export struct ReadAloudConfigContent {
   }
 
   build() {
-    Column({ space: AppTheme.spacing.md }) {
+    Column({ space: KitTheme.spacing.md }) {
       if (!this.loaded) {
         Text('正在读取朗读设置…')
           .fontSize(HosType.body3)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
       }
 
       SettingsGroup({ title: '朗读行为' }) {
@@ -167,8 +167,8 @@ export struct ReadAloudConfigContent {
         Text('朗读引擎选择不可用：端上没有引擎注册表（help/readaloud 引擎清单未移植），下拉无数据源。'
           + '音色与试听在「音色池」页；AI 语音分析未接入朗读链路，本页不提供开关。')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).outline)
-          .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, bottom: AppTheme.spacing.md })
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
+          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.md })
       }
     }
     .width('100%')

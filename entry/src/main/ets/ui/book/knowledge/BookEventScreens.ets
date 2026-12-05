@@ -14,7 +14,7 @@ import {
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 剧情事件列表 + 详情。
@@ -98,17 +98,17 @@ export struct BookEventListScreen {
       Row() {
         Text(item.characterName.length > 0 ? item.characterName : '未关联人物')
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .layoutWeight(1)
         Text(this.importanceText(item.importance))
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).error)
+          .fontColor(KitTheme.scheme(this.kitRevision).error)
       }
       .width('100%')
 
       Text(item.content)
         .fontSize(HosType.body2)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .margin({ top: 4 })
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -117,13 +117,13 @@ export struct BookEventListScreen {
       Text((item.chapterTitle.length > 0 ? item.chapterTitle : '未关联章节')
         + (item.eventTimeText.length > 0 ? ' · ' + item.eventTimeText : ''))
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .margin({ top: 4 })
         .width('100%')
     }
     .width('100%')
     .padding(14)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 6 })
     .alignItems(HorizontalAlign.Start)
@@ -164,7 +164,7 @@ export struct BookEventListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -173,7 +173,7 @@ export struct BookEventListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }
 
@@ -304,8 +304,8 @@ export struct BookEventDetailScreen {
       .constraintSize({ minHeight: 30 })
       .width(36)
       .margin({ right: 6 })
-      .backgroundColor(this.uiState.importance === value ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.uiState.importance === value ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.uiState.importance === value ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.importance === value ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.uiState.importance = value;
       })
@@ -362,7 +362,7 @@ export struct BookEventDetailScreen {
 
           Text('重要度')
             .fontSize(HosType.caption)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
           Row() {
             this.importanceChip(0)
@@ -385,7 +385,7 @@ export struct BookEventDetailScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -394,6 +394,6 @@ export struct BookEventDetailScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

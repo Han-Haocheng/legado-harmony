@@ -53,7 +53,7 @@ import {
 } from './BookSourceManageModel';
 import { HosColors, HosType, HosRadius } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -750,7 +750,7 @@ export struct BookSourceManageView {
       .layoutWeight(1)
 
       if (!this.selectionMode()) {
-        Row({ space: AppTheme.spacing.xs }) {
+        Row({ space: KitTheme.spacing.xs }) {
           Text('⌕')
             .width(34)
             .constraintSize({ minHeight: 34 })
@@ -806,7 +806,7 @@ export struct BookSourceManageView {
 
   @Builder
   searchBar() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       TextInput({ placeholder: '搜索书源', text: this.searchKey })
         .layoutWeight(1)
         .constraintSize({ minHeight: 36 })
@@ -835,7 +835,7 @@ export struct BookSourceManageView {
 
   @Builder
   selectionBar() {
-    Row({ space: AppTheme.spacing.md }) {
+    Row({ space: KitTheme.spacing.md }) {
       Text('已选 ' + this.selected.length.toString() + ' 项')
         .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
@@ -897,7 +897,7 @@ export struct BookSourceManageView {
             .fontColor(row.source.enabled ? this.colors().text : this.colors().subText)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Row({ space: AppTheme.spacing.sm }) {
+          Row({ space: KitTheme.spacing.sm }) {
             Text(this.groupText(row.source))
               .fontSize(HosType.caption)
               .fontColor(this.colors().subText)
@@ -906,8 +906,8 @@ export struct BookSourceManageView {
             Text(this.typeText(row.source.bookSourceType))
               .fontSize(HosType.caption)
               .fontColor(this.colors().accent)
-              .backgroundColor(AppTheme.scheme(this.kitRevision).secondaryContainer)
-              .borderRadius(AppTheme.radius.md)
+              .backgroundColor(KitTheme.scheme(this.kitRevision).secondaryContainer)
+              .borderRadius(KitTheme.radius.md)
               .padding({ left: 4, right: 4, top: 1, bottom: 1 })
             if (row.source.exploreUrl !== null && row.source.exploreUrl.length > 0) {
               Text('●')
@@ -958,7 +958,7 @@ export struct BookSourceManageView {
       .width('100%')
       .padding({ left: 14, right: 6, top: 10, bottom: 10 })
       .backgroundColor(this.colors().surface)
-      .borderRadius(AppTheme.radius.md)
+      .borderRadius(KitTheme.radius.md)
       .margin({ bottom: 8 })
     }
   }
@@ -1023,7 +1023,7 @@ export struct BookSourceManageView {
               Text(group.groupName + ' (' + group.count.toString() + ')')
                 .fontSize(HosType.body3)
                 .fontColor(this.filter === PREFIX_GROUP + group.groupName
-                  ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+                  ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
                 .backgroundColor(this.filter === PREFIX_GROUP + group.groupName
                   ? this.colors().accent : this.colors().background)
                 .borderRadius(13)
@@ -1080,7 +1080,7 @@ export struct BookSourceManageView {
   filterChip(value: string, label: string) {
     Text(label)
       .fontSize(HosType.body3)
-      .fontColor(this.filter === value ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+      .fontColor(this.filter === value ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
       .backgroundColor(this.filter === value ? this.colors().accent : this.colors().background)
       .borderRadius(13)
       .padding({ left: 10, right: 10, top: 5, bottom: 5 })
@@ -1166,7 +1166,7 @@ export struct BookSourceManageView {
             Text(group.groupName)
               .fontSize(HosType.caption)
               .fontColor(this.colors().accent)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(KitTheme.radius.md)
               .backgroundColor(this.colors().background)
               .padding({ left: 8, right: 8, top: 3, bottom: 3 })
               .margin({ right: 6, top: 6 })
@@ -1350,7 +1350,7 @@ export struct BookSourceManageView {
             .width(52)
             .constraintSize({ minHeight: 52 })
             .fontSize(26)
-            .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
             .backgroundColor(this.colors().accent)
             .borderRadius(26)
             .accessibilityText('新建书源')

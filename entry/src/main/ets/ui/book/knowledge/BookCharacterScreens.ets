@@ -26,7 +26,7 @@ import {
 } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 人物：列表 + 详情 + 关系网。
@@ -118,8 +118,8 @@ export struct BookCharacterListScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.roleFilter === role ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.uiState.roleFilter === role ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.uiState.roleFilter === role ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.roleFilter === role ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.setRoleFilter(role);
       })
@@ -141,7 +141,7 @@ export struct BookCharacterListScreen {
         .borderRadius(HosRadius.button)
         .backgroundColor(HosColors.componentNormal)
         .fontSize(HosType.subtitle1)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .textAlign(TextAlign.Center)
     }
   }
@@ -154,23 +154,23 @@ export struct BookCharacterListScreen {
         Row() {
           Text(item.name)
             .fontSize(HosType.subtitle1)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text(CharacterRole.label(item.role))
             .fontSize(HosType.caption)
-            .fontColor(AppTheme.scheme(this.kitRevision).primary)
+            .fontColor(KitTheme.scheme(this.kitRevision).primary)
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .backgroundColor(AppTheme.scheme(this.kitRevision).secondaryContainer)
-            .borderRadius(AppTheme.radius.md)
+            .backgroundColor(KitTheme.scheme(this.kitRevision).secondaryContainer)
+            .borderRadius(KitTheme.radius.md)
         }
         .width('100%')
 
         if (item.tags.length > 0) {
           Text(item.tags)
             .fontSize(HosType.caption)
-            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .margin({ top: 2 })
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -178,7 +178,7 @@ export struct BookCharacterListScreen {
         }
         Text(item.summary.length > 0 ? item.summary : '暂无简介')
           .fontSize(HosType.caption)
-          .fontColor(item.summary.length > 0 ? AppTheme.scheme(this.kitRevision).onSurfaceVariant : AppTheme.scheme(this.kitRevision).outline)
+          .fontColor(item.summary.length > 0 ? KitTheme.scheme(this.kitRevision).onSurfaceVariant : KitTheme.scheme(this.kitRevision).outline)
           .margin({ top: 2 })
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -190,7 +190,7 @@ export struct BookCharacterListScreen {
     }
     .width('100%')
     .padding(14)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 6 })
     .onClick(() => {
@@ -240,7 +240,7 @@ export struct BookCharacterListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -249,7 +249,7 @@ export struct BookCharacterListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }
 
@@ -415,8 +415,8 @@ export struct BookCharacterDetailScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.role === role ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.uiState.role === role ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.uiState.role === role ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.role === role ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.uiState.role = role;
       })
@@ -428,8 +428,8 @@ export struct BookCharacterDetailScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.voiceGender === value ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.uiState.voiceGender === value ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.uiState.voiceGender === value ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.voiceGender === value ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.uiState.voiceGender = value;
       })
@@ -441,8 +441,8 @@ export struct BookCharacterDetailScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.voicePool === value ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.uiState.voicePool === value ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.uiState.voicePool === value ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.voicePool === value ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.uiState.voicePool = value;
       })
@@ -453,7 +453,7 @@ export struct BookCharacterDetailScreen {
     Text(text)
       .fontSize(HosType.body2)
       .fontWeight(FontWeight.Medium)
-      .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+      .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
       .width('100%')
       .margin({ top: 16, bottom: 6 })
   }
@@ -464,18 +464,18 @@ export struct BookCharacterDetailScreen {
       Text('删除此人物资料？')
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .width('100%')
       Text('除非在下方选择，否则会保留关联数据。')
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .width('100%')
         .margin({ top: 4, bottom: 12 })
 
       Row() {
         Text($r('app.string.character_delete_relations'))
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.deleteRelations })
           .onChange((isOn: boolean) => {
@@ -488,7 +488,7 @@ export struct BookCharacterDetailScreen {
       Row() {
         Text($r('app.string.character_delete_events'))
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.deleteEvents })
           .onChange((isOn: boolean) => {
@@ -498,12 +498,12 @@ export struct BookCharacterDetailScreen {
       .width('100%')
       .padding({ top: 6, bottom: 6 })
 
-      Row({ space: AppTheme.spacing.md }) {
+      Row({ space: KitTheme.spacing.md }) {
         Button($r('app.string.cancel'))
           .layoutWeight(1)
           .height(44)
           .backgroundColor(HosColors.componentNormal)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.deleteOptionsVisible = false;
           })
@@ -527,16 +527,16 @@ export struct BookCharacterDetailScreen {
     Row() {
       Text(relation.fromName + ' → ' + relation.toName)
         .fontSize(HosType.body2)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .layoutWeight(1)
       Text(relation.relationType)
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).primary)
+        .fontColor(KitTheme.scheme(this.kitRevision).primary)
     }
     .width('100%')
     .padding(12)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
-    .borderRadius(AppTheme.radius.md)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+    .borderRadius(KitTheme.radius.md)
     .margin({ bottom: 6 })
   }
 
@@ -545,11 +545,11 @@ export struct BookCharacterDetailScreen {
     Column() {
       Text(event.title)
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).primary)
+        .fontColor(KitTheme.scheme(this.kitRevision).primary)
         .width('100%')
       Text(event.content)
         .fontSize(HosType.body2)
-        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         .margin({ top: 2 })
         .maxLines(3)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -557,8 +557,8 @@ export struct BookCharacterDetailScreen {
     }
     .width('100%')
     .padding(12)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
-    .borderRadius(AppTheme.radius.md)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+    .borderRadius(KitTheme.radius.md)
     .margin({ bottom: 6 })
     .alignItems(HorizontalAlign.Start)
   }
@@ -671,7 +671,7 @@ export struct BookCharacterDetailScreen {
             if (this.uiState.events.length === 0) {
               Text($r('app.string.character_events_empty'))
                 .fontSize(HosType.caption)
-                .fontColor(AppTheme.scheme(this.kitRevision).outline)
+                .fontColor(KitTheme.scheme(this.kitRevision).outline)
                 .width('100%')
             } else {
               ForEach(this.uiState.events, (event: CharacterEventUi) => {
@@ -683,7 +683,7 @@ export struct BookCharacterDetailScreen {
             if (this.uiState.relations.length === 0) {
               Text($r('app.string.character_relations_empty'))
                 .fontSize(HosType.caption)
-                .fontColor(AppTheme.scheme(this.kitRevision).outline)
+                .fontColor(KitTheme.scheme(this.kitRevision).outline)
                 .width('100%')
             } else {
               ForEach(this.uiState.relations, (relation: CharacterRelationUi) => {
@@ -691,13 +691,13 @@ export struct BookCharacterDetailScreen {
               }, (relation: CharacterRelationUi) => relation.id)
             }
 
-            Row({ space: AppTheme.spacing.md }) {
+            Row({ space: KitTheme.spacing.md }) {
               Button($r('app.string.character_network'))
                 .layoutWeight(1)
                 .constraintSize({ minHeight: 40 })
                 .fontSize(HosType.body2)
                 .backgroundColor(HosColors.componentNormal)
-                .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+                .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
                 .onClick(() => {
                   this.onOpenNetwork();
                 })
@@ -705,7 +705,7 @@ export struct BookCharacterDetailScreen {
                 .layoutWeight(1)
                 .constraintSize({ minHeight: 40 })
                 .fontSize(HosType.body2)
-                .backgroundColor(AppTheme.scheme(this.kitRevision).errorContainer)
+                .backgroundColor(KitTheme.scheme(this.kitRevision).errorContainer)
                 .fontColor(HosColors.warning)
                 .enabled(this.uiState.characterId.length > 0)
                 .onClick(() => {
@@ -722,14 +722,14 @@ export struct BookCharacterDetailScreen {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
 
       if (this.busy) {
         Column() {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -803,26 +803,26 @@ export struct BookCharacterNetworkScreen {
       Row() {
         Text(edge.fromName)
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
         Text(' — ')
           .fontSize(HosType.body3)
-          .fontColor(AppTheme.scheme(this.kitRevision).outline)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
         Text(edge.relationType.length > 0 ? edge.relationType : '关系')
           .fontSize(HosType.body3)
-          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
         Text(' → ')
           .fontSize(HosType.body3)
-          .fontColor(AppTheme.scheme(this.kitRevision).outline)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
         Text(edge.toName)
           .fontSize(HosType.body2)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
       }
       .width('100%')
 
       if (edge.summary.length > 0) {
         Text(edge.summary)
           .fontSize(HosType.caption)
-          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
           .margin({ top: 4 })
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -831,7 +831,7 @@ export struct BookCharacterNetworkScreen {
     }
     .width('100%')
     .padding(14)
-    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 6 })
     .alignItems(HorizontalAlign.Start)
@@ -851,7 +851,7 @@ export struct BookCharacterNetworkScreen {
 
       Text('上游是力导向关系图（Canvas 拖拽）；本端先给关系列表，图布局随渲染波次再补。')
         .fontSize(HosType.caption)
-        .fontColor(AppTheme.scheme(this.kitRevision).outline)
+        .fontColor(KitTheme.scheme(this.kitRevision).outline)
         .width('100%')
         .padding({ left: 16, right: 16, top: 4, bottom: 8 })
 
@@ -874,7 +874,7 @@ export struct BookCharacterNetworkScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(AppTheme.scheme(this.kitRevision).primary)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -883,6 +883,6 @@ export struct BookCharacterNetworkScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

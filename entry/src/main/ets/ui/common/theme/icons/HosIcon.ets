@@ -1,6 +1,6 @@
 import { HosSizes } from '../../../theme/HosTokens';
 import { AppIcons } from './AppIcons';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * HosIcon —— 图标的最小绘制壳：一个字符 + 尺寸 + 着色 + 无障碍描述。
@@ -22,7 +22,7 @@ export struct HosIcon {
   /** 尺寸（vp） */
   @Prop iconSize: number = HosSizes.icon;
   /** 着色；留空 = 主文字色 */
-  @Prop tint: ResourceColor = AppTheme.scheme(this.kitRevision).onSurface;
+  @Prop tint: ResourceColor = KitTheme.scheme(this.kitRevision).onSurface;
 
   build() {
     Text(this.name)

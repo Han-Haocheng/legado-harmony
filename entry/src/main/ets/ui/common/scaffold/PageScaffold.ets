@@ -1,6 +1,6 @@
 import { HosSpacing } from '../../theme/HosTokens';
 import { AppBar, AppBarAction } from './AppBar';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * PageScaffold —— 页面内壳（**不碰导航栈**，裁决 ② 2026-12-03）。
@@ -70,12 +70,12 @@ export struct PageScaffold {
         }
         .width('100%')
         .padding({ top: HosSpacing.sectionGap })
-        .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).background)
         .id(this.barKey.length > 0 ? this.barKey + '.actionbar' : '')
       }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

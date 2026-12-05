@@ -14,7 +14,7 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssSortModel } from './RssSortModel';
 import { RssSortUrl } from '../../../model/rss/RssSourceExtensions';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 

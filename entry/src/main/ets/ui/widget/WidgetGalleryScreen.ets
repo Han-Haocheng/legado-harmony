@@ -62,7 +62,7 @@ import {
 import { PillDivider, SectionTitle } from './components/SectionBits';
 import { MenuItemIcon } from './components/RoundDropdownMenu';
 import { HosRadius } from '../theme/HosTokens';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 组件库自检页（不是业务页面，不进 main_pages）。
@@ -223,12 +223,12 @@ export struct WidgetGalleryScreen {
         .width('100%')
         .padding(12)
         .margin({ left: 16, right: 16, top: 8 })
-        .borderRadius(AppTheme.radius.md)
-        .border({ width: 1, color: AppTheme.scheme(this.kitRevision).primary })
+        .borderRadius(KitTheme.radius.md)
+        .border({ width: 1, color: KitTheme.scheme(this.kitRevision).primary })
 
         this.sectionTitle('文本 / 图标')
         this.specLine('AppText · text/AppText.kt · 三档 15/13/12sp ｜ AppIcon · text/AppIcon.kt · 字符替身(AppIcons) ｜ AppIconButton · 40 圆形 ｜ TopBarNavigationButton · topBar/TopBar.kt · 44 见方')
-        Row({ space: AppTheme.spacing.md }) {
+        Row({ space: KitTheme.spacing.md }) {
           AppIcon({ icon: AppIcons.SEARCH, contentDescription: '搜索', iconSize: 20 })
           AppIconButton({
             icon: AppIcons.MORE,
@@ -250,7 +250,7 @@ export struct WidgetGalleryScreen {
 
         this.sectionTitle('按钮')
         this.specLine('SmallPlain/SmallTonal · button/series/SmallButton.kt · 高 32 / 圆角 16 ｜ MediumTonal/MediumPlain/MediumOutlined · MediumButton.kt · 高 40 / 圆角 20 ｜ ActionChip · 高 32 / 圆角 16 ｜ TextCard · 内边距 8x4 / 圆角 8')
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           SmallPlainButton({ text: '小文字', isEnabled: true, onTap: () => {
           } })
           SmallTonalButton({ text: '小填充', isEnabled: true, onTap: () => {
@@ -258,7 +258,7 @@ export struct WidgetGalleryScreen {
         }
         .padding({ left: 16, right: 16, top: 4 })
 
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           MediumTonalButton({ text: '主操作', isEnabled: true, onTap: () => {
           } })
           MediumPlainButton({ text: '文字', isEnabled: true, onTap: () => {
@@ -268,7 +268,7 @@ export struct WidgetGalleryScreen {
         }
         .padding({ left: 16, right: 16, top: 8 })
 
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           ActionChip({
             label: '标签',
             selected: this.chipSelected,
@@ -345,7 +345,7 @@ export struct WidgetGalleryScreen {
           }
         })
 
-        Row({ space: AppTheme.spacing.md }) {
+        Row({ space: KitTheme.spacing.md }) {
           BookCoverView({ name: '示例书', coverSource: '', coverWidth: 72, coverHeight: 100 })
           BookCoverView({ name: '网络封面', coverSource: 'https://example.com/x.jpg', coverWidth: 72, coverHeight: 100 })
         }
@@ -353,7 +353,7 @@ export struct WidgetGalleryScreen {
 
         this.sectionTitle('浮层')
         this.specLine('AppAlertDialog · alert/AppAlertDialog.kt · 圆角 28 / 宽 min(312, 90%) ｜ AppModalBottomSheet · modalBottomSheet/AppModalBottomSheet.kt · 顶部圆角 28 ｜ RoundDropdownMenuItem · 高 48')
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           MediumPlainButton({
             text: '打开底部面板',
             onTap: () => {
@@ -387,7 +387,7 @@ export struct WidgetGalleryScreen {
 
         this.sectionTitle('复选框 / 悬浮按钮')
         this.specLine('AppCheckbox · checkBox/AppCheckbox.kt · 20x20 / 圆角 4（含 indeterminate 三态） ｜ AppCheckboxItem · 圆角 12 / 内边距 8x12 ｜ AppFloatingActionButton · fab/*.kt · 56 圆形')
-        Row({ space: AppTheme.spacing.md }) {
+        Row({ space: KitTheme.spacing.md }) {
           AppCheckbox({
             checked: this.checkboxOn,
             onCheckedChange: (value: boolean) => {
@@ -476,7 +476,7 @@ export struct WidgetGalleryScreen {
 
         this.sectionTitle('设置搜索定位（SearchableSetting / SettingSearchTarget）')
         this.specLine('feature/settings/search/ · 命中后闪 1.2s（对齐上游 keyframes 两段闪）/ 圆角 8 ｜ SearchableSettingsList · 状态行内边距 16')
-        Row({ space: AppTheme.spacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           MediumPlainButton({
             text: '触发定位 A',
             onTap: () => {
@@ -540,7 +540,7 @@ export struct WidgetGalleryScreen {
           })
         }
         .margin({ left: 16, right: 16 })
-        .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
         .borderRadius(HosRadius.card)
 
         this.sectionTitle('批 A/B 新增：紧凑设置行 + 小件')
@@ -552,7 +552,7 @@ export struct WidgetGalleryScreen {
 
         SectionTitle({ title: $r('app.string.setting') })
         PillDivider()
-        Row({ space: AppTheme.spacing.md }) {
+        Row({ space: KitTheme.spacing.md }) {
           MenuItemIcon({ icon: AppIcons.REFRESH, description: '刷新' })
           MenuItemIcon({ icon: AppIcons.SETTINGS, description: '设置' })
           AppText({ text: 'MenuItemIcon', style: AppTextStyle.BODY_SMALL })
@@ -652,7 +652,7 @@ export struct WidgetGalleryScreen {
 
   @Builder
   checkboxGridSlot() {
-    Row({ space: AppTheme.spacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       AppCheckboxItem({
         title: '选项 A',
         description: '说明',
