@@ -1,6 +1,6 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { AppModule } from '../../../di/AppModule';
+import { AppModule } from '../../di/AppModule';
 import { normalizeFileName } from '../webdav/WebDavUtils';
 import { crc32 } from '../http/Zlib';
 import {
@@ -61,6 +61,28 @@ export class BubblePackageEntry {
     this.dirName = dirName;
     this.localDir = localDir;
   }
+}
+
+/** bubble.json 里 resources[] 的序列化形态（与 PackageResource 三个字段一一对应） */
+interface BubblePackageResourceJson {
+  alias: string;
+  path: string;
+  type: string;
+}
+
+/** bubble.json 的序列化形态（字段顺序与上游 Config 声明顺序一致） */
+interface BubblePackageConfigJson {
+  name: string;
+  dirName: string;
+  svgTemplate: string;
+  sizeScale: number;
+  dayNormalColor: string | null;
+  dayEmphasisColor: string | null;
+  nightNormalColor: string | null;
+  nightEmphasisColor: string | null;
+  updatedAt: number;
+  formatVersion: number;
+  resources: BubblePackageResourceJson[];
 }
 
 export class BubblePackageManager {
@@ -633,22 +655,27 @@ export class BubblePackageManager {
   }
 
   private static toJson(config: BubblePackageConfig): string {
-    const resources: Object[] = [];
+    const resources: BubblePackageResourceJson[] = [];
     for (const resource of config.resources) {
-      resources.push({ 'alias': resource.alias, 'path': resource.path, 'type': resource.type } as Object);
+      const item: BubblePackageResourceJson = {
+        alias: resource.alias,
+        path: resource.path,
+        type: resource.type,
+      };
+      resources.push(item);
     }
-    const value: Record<string, Object | string | number | null | Object[]> = {
-      'name': config.name,
-      'dirName': config.dirName,
-      'svgTemplate': config.svgTemplate,
-      'sizeScale': config.sizeScale,
-      'dayNormalColor': config.dayNormalColor,
-      'dayEmphasisColor': config.dayEmphasisColor,
-      'nightNormalColor': config.nightNormalColor,
-      'nightEmphasisColor': config.nightEmphasisColor,
-      'updatedAt': config.updatedAt,
-      'formatVersion': config.formatVersion,
-      'resources': resources,
+    const value: BubblePackageConfigJson = {
+      name: config.name,
+      dirName: config.dirName,
+      svgTemplate: config.svgTemplate,
+      sizeScale: config.sizeScale,
+      dayNormalColor: config.dayNormalColor,
+      dayEmphasisColor: config.dayEmphasisColor,
+      nightNormalColor: config.nightNormalColor,
+      nightEmphasisColor: config.nightEmphasisColor,
+      updatedAt: config.updatedAt,
+      formatVersion: config.formatVersion,
+      resources: resources,
     };
     return JSON.stringify(value);
   }

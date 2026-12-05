@@ -36,10 +36,13 @@ export class NioFileExchange implements FileExchange {
 export class AtomicFileRestoreException extends Error {
   readonly backupFile: string;
 
+  /** C 类：上游 `(msg, cause)` 的 cause 在 ArkTS Error 上不存在，改为可读的 reason 文本（异常链丢失）。 */
+  readonly reason: string;
+
   constructor(backupFile: string, cause: Error) {
     super('failed to restore atomic file; backup kept at ' + backupFile);
     this.backupFile = backupFile;
-    this.cause = cause;
+    this.reason = cause.message;
   }
 }
 
@@ -75,7 +78,9 @@ export class AtomicTextFileStore {
     this.recoverInterruptedCommitUnlocked();
     const parent: string = parentDir(this.target);
     if (!exists(parent)) {
-      if (!fs.mkdirSync(parent, true)) {
+      try {
+        fs.mkdirSync(parent, true);
+      } catch (error) {
         throw new Error('failed to create ' + parent);
       }
     }

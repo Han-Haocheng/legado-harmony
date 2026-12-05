@@ -79,6 +79,15 @@ s8-replaced=1|tree=pkg-a/bubble.json
 6. **File/IOException → string/Error**
    - 可证：6 条消息文本（`bubble directory escapes package root`、`bubble package target already exists`、`failed to stage imported bubble package`、`staged/installed bubble package identity mismatch`、`invalid bubble directory`、`bubble package manifest is missing/empty or too large`）。
    - 失效：`catch (IOException)` 的类型层次、`canonicalFile` 的符号链接解析（本端用 `..` 规范化）。
+6b. **异常链（`cause`）→ `reason` 文本**
+   - 上游 `AtomicFileRestoreException(msg, cause)` / `BubbleDirectoryRestoreException(msg, cause)` → 本端只保留 `reason: string`（`cause.message`），
+     因为 ArkTS 的 `Error` 没有 `cause` 成员（构建实测 2 处报错）。
+   - 可证：异常实例的类型与消息文本（case 已断言消息）；失效：`error.cause` 的异常链遍历（上游若有用例取 cause 会取不到）。
+6c. **`ReadSettings.copy()` → `clone()`**
+   - 上游 `it.copy(paragraphBubblePackage = …)` 是 data class 的 copy；本端 `ReadSettings` 已有等价入口 `clone()`
+     （`help/config/settings/ReadSettings.ets:523`，逐字段浅拷贝，与上游 copy 一致）。
+   - 按 Lead 要求**不为这一处给 ReadSettings 加 copy**、不动模型面；可证：字段拷贝结果；失效：无（同一实现）。
+
 7. **`File.canonicalFile` → 规范化路径**：可证父目录包含检查（逃逸被测于 s5 的反向路径）；失效：符号链接指向 root 外的场景。
 8. **同步 → async 的 setter**：`BubbleSettings.setActiveDirName` 在上游是 `suspend`，本端网关写入是同步的，`async` 外壳只保持调用点形态；失效：跨次写入的顺序保证（本端串行锁已覆盖 import 路径）。
 
@@ -128,6 +137,6 @@ apk2hap case --case cases/help-bubble-package-manager --refs refs --json   # 两
 
 | 文件 | sha256 |
 |---|---|
-| `entry/src/main/ets/help/config/BubblePackageManager.ets` | `2025288b0057e31c47ceebe9f4028bc150e655a8aee019fc47efee98b7ca803b` |
-| `entry/src/main/ets/help/config/BubbleSettings.ets` | `01afc0c32ea58aefcc99f4fbd4a025612727bcb98bf16c016312a3f4c810f4e2` |
+| `entry/src/main/ets/help/config/BubblePackageManager.ets` | `f66cfbabed71d28bc699a93cdfe4cb5c2ebfaeb2ae7940d4a63cf1042557b2e7` |
+| `entry/src/main/ets/help/config/BubbleSettings.ets` | `5363cb3a26b63cff42aa15884cc36e7be1f942aab0fb95d70d856a2c9dc25456` |
 | `cases/help-bubble-package-manager/scenarios.ts` | `36a7789df08ce94696413756ec6de9f0dbbb4811e219d7b90aafffd5b32f0f84` |

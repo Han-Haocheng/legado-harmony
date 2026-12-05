@@ -15,7 +15,7 @@ const PRODUCTS = [
   ['config/BubblePackageManager.ets', 'BubblePackageManager.ts', [
     ["'@kit.CoreFileKit'", "'./fs-shim.ts'"],
     ["'@kit.ArkTS'", "'./ark-util-shim.ts'"],
-    ["'../../../di/AppModule'", "'./app-shim.ts'"],
+    ["'../../di/AppModule'", "'./app-shim.ts'"],
     ["'../webdav/WebDavUtils'", "'./WebDavUtils.ts'"],
     ["'../http/Zlib'", "'./Zlib.ts'"],
     ["'./AtomicTextFileStore'", "'./AtomicTextFileStore.ts'"],

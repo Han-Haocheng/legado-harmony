@@ -121,19 +121,19 @@ export class BookSourceEditModel {
         search.wordCount = RuleComplete.autoComplete(search.wordCount, search.bookList, 1);
         search.lastChapter = RuleComplete.autoComplete(search.lastChapter, search.bookList, 1);
         search.intro = RuleComplete.autoComplete(search.intro, search.bookList, 1);
-        search.coverUrl = autoComplete(search.coverUrl, search.bookList, 3);
-        search.bookUrl = autoComplete(search.bookUrl, search.bookList, 2);
+        search.coverUrl = RuleComplete.autoComplete(search.coverUrl, search.bookList, 3);
+        search.bookUrl = RuleComplete.autoComplete(search.bookUrl, search.bookList, 2);
       }
       const explore = source.ruleExplore;
       if (explore !== null) {
-        explore.name = autoComplete(explore.name, explore.bookList, 1);
-        explore.author = autoComplete(explore.author, explore.bookList, 1);
-        explore.kind = autoComplete(explore.kind, explore.bookList, 1);
-        explore.wordCount = autoComplete(explore.wordCount, explore.bookList, 1);
-        explore.lastChapter = autoComplete(explore.lastChapter, explore.bookList, 1);
-        explore.intro = autoComplete(explore.intro, explore.bookList, 1);
-        explore.coverUrl = autoComplete(explore.coverUrl, explore.bookList, 3);
-        explore.bookUrl = autoComplete(explore.bookUrl, explore.bookList, 2);
+        explore.name = RuleComplete.autoComplete(explore.name, explore.bookList, 1);
+        explore.author = RuleComplete.autoComplete(explore.author, explore.bookList, 1);
+        explore.kind = RuleComplete.autoComplete(explore.kind, explore.bookList, 1);
+        explore.wordCount = RuleComplete.autoComplete(explore.wordCount, explore.bookList, 1);
+        explore.lastChapter = RuleComplete.autoComplete(explore.lastChapter, explore.bookList, 1);
+        explore.intro = RuleComplete.autoComplete(explore.intro, explore.bookList, 1);
+        explore.coverUrl = RuleComplete.autoComplete(explore.coverUrl, explore.bookList, 3);
+        explore.bookUrl = RuleComplete.autoComplete(explore.bookUrl, explore.bookList, 2);
       }
     }
     return source;

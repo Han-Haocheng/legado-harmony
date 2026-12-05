@@ -1,5 +1,5 @@
 import { SettingsGateways } from './settings/SettingsGateways';
-import { ConfigGateway } from '../AppConfigStore';
+import { ConfigGateway } from './AppConfigStore';
 import { ReadSettings } from './settings/ReadSettings';
 import { BubblePackageManager } from './BubblePackageManager';
 
@@ -47,7 +47,7 @@ export class BubbleSettings {
       throw new Error('settings gateway is not ready');
     }
     gateway.update((current: ReadSettings): ReadSettings => {
-      const next: ReadSettings = current.copy();
+      const next: ReadSettings = current.clone();
       next.paragraphBubblePackage = dirName;
       return next;
     });
@@ -59,7 +59,7 @@ export class BubbleSettings {
       throw new Error('settings gateway is not ready');
     }
     gateway.update((current: ReadSettings): ReadSettings => {
-      const next: ReadSettings = current.copy();
+      const next: ReadSettings = current.clone();
       next.forceSoftwareParagraphBubble = enabled;
       return next;
     });

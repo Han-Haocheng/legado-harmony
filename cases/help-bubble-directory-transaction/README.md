@@ -60,6 +60,6 @@ apk2hap verify-fidelity --golden cases/help-bubble-directory-transaction/golden.
 
 | 文件 | sha256 |
 |---|---|
-| `entry/src/main/ets/help/config/BubbleDirectoryTransaction.ets` | `b293a7b7fce726acdc15f53a946552982c4e799a9329ad9365fe433842226e01` |
+| `entry/src/main/ets/help/config/BubbleDirectoryTransaction.ets` | `6e8499420bf100a298120d5fe365096708d39227f1c58fb81fa5aa5819b1828c` |
 | `cases/help-bubble-directory-transaction/golden.json` | `180da72e5ceb5c25a91d8a9157497d356d3b8f6cc5f145c5beb0174a21e48f15` |
 | `cases/help-bubble-directory-transaction/harness/Main.kt` | `48799e9268dbe9ffe41fa13dd7ec0861633d9099f86b9f9159cfe08a116d9c63` |

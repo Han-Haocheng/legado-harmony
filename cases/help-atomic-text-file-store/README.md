@@ -60,6 +60,6 @@ apk2hap verify-fidelity --golden cases/help-atomic-text-file-store/golden.json -
 
 | 文件 | sha256 |
 |---|---|
-| `entry/src/main/ets/help/config/AtomicTextFileStore.ets` | `29e0e029b7259999500ecbe9b4df817ee71c8f15ec198eb6c96cb6ea426cfc67` |
+| `entry/src/main/ets/help/config/AtomicTextFileStore.ets` | `27e39f71b7259999500ecbe9b4df817ee71c8f15ec198eb6c96cb6ea426cfc67` |
 | `cases/help-atomic-text-file-store/golden.json` | `9c89f64c9e114b68f93870f1846839963fa9cc720e696b3ae7a21ccf4cc9210a` |
 | `cases/help-atomic-text-file-store/harness/Main.kt` | `60d28b2d159254093340ba758370d2df03ef67e1666e535f1b354bfa8e1cd797` |

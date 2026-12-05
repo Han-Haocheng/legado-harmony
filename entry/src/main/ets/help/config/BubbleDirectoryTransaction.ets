@@ -13,10 +13,13 @@ import { FileExchange, NioFileExchange } from './AtomicTextFileStore';
 export class BubbleDirectoryRestoreException extends Error {
   readonly backupDir: string;
 
+  /** C 类：上游 `(msg, cause)` 的 cause 在 ArkTS Error 上不存在，改为可读的 reason 文本（异常链丢失）。 */
+  readonly reason: string;
+
   constructor(backupDir: string, cause: Error) {
     super('failed to restore bubble package; backup kept at ' + backupDir);
     this.backupDir = backupDir;
-    this.cause = cause;
+    this.reason = cause.message;
   }
 }
 
