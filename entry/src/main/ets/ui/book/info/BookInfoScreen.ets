@@ -18,7 +18,8 @@ import {
   BookInfoShelfDeleteSheet,
   BookInfoSourceSheet
 } from './BookInfoSheets';
-import { HosColors, HosType, HosRadius, HosSpacing, HosSizes, HosShadow } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius, HosSizes, HosShadow } from '../../theme/HosTokens';
+import { AppTheme } from '@arkui-kit/md3';
 
 /** 无封面时的色块候选，与书架/详情页既有实现一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -45,6 +46,7 @@ const TOP_BAR_HEIGHT: number = 52;
  */
 @Component
 export struct BookInfoScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   vm: BookInfoViewModel | null = null;
   /** 每次 ViewModel 状态变化由宿主 +1，驱动本组件重建 */
   @Prop version: number = 0;
@@ -95,19 +97,19 @@ export struct BookInfoScreen {
   // 浅色/深色两档改由系统令牌表达（sys.color.* 自带 dark 分区，系统切深色时自动跟随），
   // 这里只保留护眼主题（theme === 2）这一显式例外：系统色板没有护眼绿档。
   private textColor(): ResourceColor {
-    return this.theme === 2 ? '#2B3A2B' : HosColors.textPrimary;
+    return this.theme === 2 ? '#2B3A2B' : AppTheme.scheme(this.kitRevision).onSurface;
   }
 
   private subColor(): ResourceColor {
-    return this.theme === 2 ? '#5F6E5F' : HosColors.textSecondary;
+    return this.theme === 2 ? '#5F6E5F' : AppTheme.scheme(this.kitRevision).onSurfaceVariant;
   }
 
   private bgColor(): ResourceColor {
-    return this.theme === 2 ? '#CCE8CF' : HosColors.background;
+    return this.theme === 2 ? '#CCE8CF' : AppTheme.scheme(this.kitRevision).background;
   }
 
   private cardColor(): ResourceColor {
-    return this.theme === 2 ? '#DBEFDE' : HosColors.surface;
+    return this.theme === 2 ? '#DBEFDE' : AppTheme.scheme(this.kitRevision).surface;
   }
 
   /** 封面地址：本地缓存路径转 file URI，网络地址原样用 */
@@ -436,29 +438,29 @@ export struct BookInfoScreen {
         Image(this.coverSource())
           .width(104)
           .height(146)
-          .borderRadius(HosRadius.grid)
+          .borderRadius(AppTheme.radius.md)
           .objectFit(ImageFit.Cover)
           .alt('')
       } else {
         Text(this.initial())
           .fontSize(HosType.display)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .width(104)
           .height(146)
           .textAlign(TextAlign.Center)
           .backgroundColor(this.coverColor())
-          .borderRadius(HosRadius.grid)
+          .borderRadius(AppTheme.radius.md)
       }
       if (this.state().isTocLoading) {
         LoadingProgress()
           .width(24)
           .height(24)
-          .color(HosColors.onEmphasize)
+          .color(AppTheme.scheme(this.kitRevision).onPrimary)
       }
     }
     .width(104)
     .height(146)
-    .borderRadius(HosRadius.grid)
+    .borderRadius(AppTheme.radius.md)
     .shadow(HosShadow.card)
     .accessibilityText('封面')
     .onClick(() => {
@@ -471,7 +473,7 @@ export struct BookInfoScreen {
     Row({ space: 16 }) {
       this.coverBlock()
 
-      Column({ space: HosSpacing.sm }) {
+      Column({ space: AppTheme.spacing.sm }) {
         Text(this.book() === null ? '' : (this.book() as BookInfoBookUi).name)
           .fontSize(HosType.title3)
           .fontWeight(FontWeight.Bold)
@@ -498,7 +500,7 @@ export struct BookInfoScreen {
         if (this.progressText().length > 0) {
           Text(this.progressText())
             .fontSize(HosType.body3)
-            .fontColor(HosColors.emphasize)
+            .fontColor(AppTheme.scheme(this.kitRevision).primary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
@@ -527,14 +529,14 @@ export struct BookInfoScreen {
     Button({ type: ButtonType.Normal, stateEffect: false }) {
       Text(label)
         .fontSize(HosType.body2)
-        .fontColor(enabled ? HosColors.onEmphasize : HosColors.textTertiary)
+        .fontColor(enabled ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
         .maxLines(1)
     }
-    .backgroundColor(enabled ? HosColors.emphasize : HosColors.componentNormal)
+    .backgroundColor(enabled ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
     .borderRadius(HosRadius.card)
-    .padding({ left: HosSpacing.sm, right: HosSpacing.sm, top: HosSpacing.md, bottom: HosSpacing.md })
+    .padding({ left: AppTheme.spacing.sm, right: AppTheme.spacing.sm, top: AppTheme.spacing.md, bottom: AppTheme.spacing.md })
     .constraintSize({ minHeight: HosSizes.touchTarget })
-    .margin({ right: HosSpacing.sm, bottom: HosSpacing.xs })
+    .margin({ right: AppTheme.spacing.sm, bottom: AppTheme.spacing.xs })
     .accessibilityText(label)
     .onClick(() => {
       onTap();
@@ -574,7 +576,7 @@ export struct BookInfoScreen {
       })
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.md })
+    .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, top: AppTheme.spacing.md })
   }
 
   /**
@@ -583,7 +585,7 @@ export struct BookInfoScreen {
    */
   @Builder
   localFileMissingNote() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('本地文件缺失')
         .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
@@ -601,13 +603,13 @@ export struct BookInfoScreen {
     .padding(12)
     .margin({ left: 16, right: 16, top: 12 })
     .borderRadius(HosRadius.card)
-    .backgroundColor(HosColors.dangerContainer)
-    .border({ width: 1, color: HosColors.separator })
+    .backgroundColor(AppTheme.scheme(this.kitRevision).errorContainer)
+    .border({ width: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
   }
 
   @Builder
   summaryCell(label: string, value: string) {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text(label)
         .fontSize(HosType.caption)
         .fontColor(this.subColor())
@@ -627,7 +629,7 @@ export struct BookInfoScreen {
 
   @Builder
   detailIntro() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       Row() {
         Text('简介')
           .fontSize(HosType.subtitle1)
@@ -636,7 +638,7 @@ export struct BookInfoScreen {
         Blank()
         Text('编辑备注')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .accessibilityText('编辑备注')
           .onClick(() => {
             this.onIntent(BookInfoIntent.of(BookInfoIntentKind.REMARK_CLICK));
@@ -661,7 +663,7 @@ export struct BookInfoScreen {
   /** 明确写出这一页还没搬过来的上游区块，避免用户以为功能丢了 */
   @Builder
   notPortedNote() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('本页尚未移植的上游区块')
         .fontSize(HosType.body3)
         .fontColor(this.subColor())
@@ -678,18 +680,18 @@ export struct BookInfoScreen {
     .padding(12)
     .margin({ left: 16, right: 16, top: 12 })
     .borderRadius(HosRadius.card)
-    .border({ width: 1, color: HosColors.separator })
+    .border({ width: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
   }
 
   /** 备注编辑弹层（上游 BookInfoDialog.EditRemark 是 Material 对话框，这里用页内浮层） */
   @Builder
   remarkOverlay() {
     Column() {
-      Column({ space: HosSpacing.md }) {
+      Column({ space: AppTheme.spacing.md }) {
         Text('编辑备注')
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
         TextInput({
           placeholder: '备注（仅自己可见）',
@@ -699,12 +701,12 @@ export struct BookInfoScreen {
           .onChange((value: string) => {
             this.remarkDraft = value;
           })
-        Row({ space: HosSpacing.md }) {
+        Row({ space: AppTheme.spacing.md }) {
           Button('取消')
             .layoutWeight(1)
             .constraintSize({ minHeight: 42 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .onClick(() => {
               this.onIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_DIALOG));
             })
@@ -719,7 +721,7 @@ export struct BookInfoScreen {
       }
       .width('86%')
       .padding(20)
-      .backgroundColor(HosColors.surface)
+      .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
       .borderRadius(HosRadius.card)
     }
     .width('100%')
@@ -732,7 +734,7 @@ export struct BookInfoScreen {
 
   @Builder
   remarkCell() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('备注').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
       Text(this.remarkText().length > 0 ? this.remarkText() : '—')
         .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
@@ -743,7 +745,7 @@ export struct BookInfoScreen {
 
   @Builder
   sourceCell() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('来源').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
       Text(this.sourceText().length > 0 ? this.sourceText() : '—')
         .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
@@ -754,7 +756,7 @@ export struct BookInfoScreen {
 
   @Builder
   groupCell() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('分组').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
       Text(this.groupText().length > 0 ? this.groupText() : '—')
         .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
@@ -765,7 +767,7 @@ export struct BookInfoScreen {
 
   @Builder
   chapterCell() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('章节').fontSize(HosType.caption).fontColor(this.subColor()).width('100%').textAlign(TextAlign.Start)
       Text(this.chapterCountText().length > 0 ? this.chapterCountText() : '—')
         .fontSize(HosType.body2).fontColor(this.textColor()).width('100%').textAlign(TextAlign.Start)
@@ -788,7 +790,7 @@ export struct BookInfoScreen {
             }
             // 汇总四格拆成无参 @Builder（chapterCell/groupCell/sourceCell/remarkCell）：
             // 它们直接读 this.xxx()，不吃「按值传参」（实测那种写法停在首帧的「—」）。
-            Column({ space: HosSpacing.sm }) {
+            Column({ space: AppTheme.spacing.sm }) {
               Row() {
                 this.chapterCell()
                 this.groupCell()

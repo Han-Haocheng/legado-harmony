@@ -2,7 +2,8 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
+import { HosType } from '../../theme/HosTokens';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 悬浮操作按钮。上游：ui/widget/components/AppFloatingActionButton.kt（26 个页面引用）
@@ -20,6 +21,7 @@ import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
  */
 @Component
 export struct AppFloatingActionButton {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop icon: string = AppIcons.ADD;
   /** 空串 = 只显示图标（圆形）；非空 = 胶囊按钮 */
@@ -33,14 +35,14 @@ export struct AppFloatingActionButton {
   }
 
   build() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: AppTheme.spacing.sm }) {
       Text(this.icon)
         .fontSize(HosType.title3)
-        .fontColor(HosColors.onEmphasize)
+        .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
       if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
       }
     }
     .constraintSize({ minHeight: 56 })

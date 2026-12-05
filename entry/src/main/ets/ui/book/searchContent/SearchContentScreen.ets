@@ -43,8 +43,9 @@ import { BookChapter } from '../../../data/entities/BookChapter';
 import { SearchContentHistory } from '../../../data/entities/SearchContentHistory';
 import { BookSearchService, SearchHit } from '../../../service/BookSearchService';
 import { Logger } from '../../../utils/AppLog';
-import { HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosFontPx, HosRadius } from '../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 @Component
 export struct SearchContentScreen {
@@ -275,7 +276,7 @@ export struct SearchContentScreen {
           .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
           .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-          .borderRadius(HosRadius.grid)
+          .borderRadius(AppTheme.radius.md)
           .border({ width: 1, color: SettingsTheme.accent() })
           .onClick(() => {
             this.toggleHistoryScope();
@@ -315,7 +316,7 @@ export struct SearchContentScreen {
           Text('清除搜索历史')
             .fontSize(HosFontPx.body3)
             .fontColor(SettingsTheme.danger())
-            .padding(HosSpacing.sm)
+            .padding(AppTheme.spacing.sm)
             .onClick(() => {
               this.clearHistory();
             })

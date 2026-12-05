@@ -29,14 +29,16 @@
 import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 const SPEEDS: number[] = [0.5, 1, 1.5, 2];
 
 @Component
 export struct VideoPlayerScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop bookUrl: string = '';
   onBack: () => void = () => {};
 
@@ -112,18 +114,18 @@ export struct VideoPlayerScreen {
     Column() {
       Text('章节（共 ' + this.chapters.length.toString() + ' 章）')
         .fontSize(HosType.subtitle1)
-        .fontColor(HosColors.textPrimary)
-        .padding(HosSpacing.md)
-      List({ space: HosSpacing.xs }) {
+        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .padding(AppTheme.spacing.md)
+      List({ space: AppTheme.spacing.xs }) {
         ForEach(this.chapters, (chapter: BookChapter, index: number) => {
           ListItem() {
             Text(chapter.title)
               .fontSize(HosType.body3)
-              .fontColor(index === this.chapterIndex ? HosColors.emphasize : HosColors.textPrimary)
+              .fontColor(index === this.chapterIndex ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).onSurface)
               .width('100%')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+              .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
               .onClick(() => {
                 this.playChapter(index);
                 this.showChapters = false;
@@ -143,47 +145,47 @@ export struct VideoPlayerScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
+          .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text(this.bookName.length > 0 ? this.bookName : '视频')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('目录')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
+          .padding({ left: AppTheme.spacing.sm, right: AppTheme.spacing.lg })
           .onClick(() => {
             this.showChapters = true;
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(HosColors.background)
+      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
 
       if (!this.loaded) {
         Text('正在读取视频信息…')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textSecondary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
           .layoutWeight(1)
-          .padding(HosSpacing.lg)
+          .padding(AppTheme.spacing.lg)
       } else if (this.src.length === 0) {
         Column() {
           Text('没有可播放的章节地址')
             .fontSize(HosType.body2)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           Text('本书章节列表为空，或章节 url 不是本地/网络视频地址。')
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
-            .margin({ top: HosSpacing.sm })
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .margin({ top: AppTheme.spacing.sm })
         }
         .width('100%')
         .layoutWeight(1)
@@ -220,24 +222,24 @@ export struct VideoPlayerScreen {
       Row() {
         Text(this.playing ? '暂停' : '播放')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .height(HosSizes.mediumButton)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
-          .backgroundColor(HosColors.emphasize)
+          .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg })
+          .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
           .borderRadius(HosRadius.button)
           .onClick(() => {
             this.togglePlay();
           })
         Text(this.formatTime(this.positionSec) + ' / ' + this.formatTime(this.durationSec))
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
-          .padding({ left: HosSpacing.md })
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .padding({ left: AppTheme.spacing.md })
         Blank()
         Text(SPEEDS[this.speedIndex].toString() + 'x')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .height(HosSizes.mediumButton)
-          .padding({ left: HosSpacing.md, right: HosSpacing.md })
+          .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
           .backgroundColor(HosColors.componentNormal)
           .borderRadius(HosRadius.smallButton)
           .onClick(() => {
@@ -245,12 +247,12 @@ export struct VideoPlayerScreen {
           })
       }
       .width('100%')
-      .padding(HosSpacing.md)
-      .border({ width: { top: 1 }, color: HosColors.separator })
+      .padding(AppTheme.spacing.md)
+      .border({ width: { top: 1 }, color: AppTheme.scheme(this.kitRevision).outlineVariant })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
     .bindSheet(this.showChapters, this.chapterSheet(), {
       height: SheetSize.LARGE,
       onDisappear: () => {

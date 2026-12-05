@@ -10,10 +10,12 @@
 import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { MangaChapterItem } from './MangaReaderContract';
-import { HosColors, HosType } from '../../theme/HosTokens';
+import { HosType } from '../../theme/HosTokens';
+import { AppTheme } from '@arkui-kit/md3';
 
 @Component
 export struct MangaCatalogView {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop theme: number = ReadTheme.LIGHT;
   @Prop chapters: MangaChapterItem[] = [];
   @Prop currentIndex: number = 0;
@@ -95,7 +97,7 @@ export struct MangaCatalogView {
       .scrollBar(BarState.Auto)
       .divider({
         strokeWidth: 0.5,
-        color: HosColors.separator
+        color: AppTheme.scheme(this.kitRevision).outlineVariant
       })
     }
     .width('100%')

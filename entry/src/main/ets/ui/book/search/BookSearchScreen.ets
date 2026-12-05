@@ -18,8 +18,9 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
 import {
   SearchResultItemUi, SearchUiState, ShelfState, SourceFailure, SourceSectionUi
 } from './SearchContract';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppBar } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 /** 封面占位色板：没有封面时按书名散列取色，保证同一本书颜色稳定 */
 const COVER_COLORS: string[] = ['#C0633F', '#4C7A4C', '#3F6C8C', '#8C5A3F', '#6B4C8C', '#8C4C5A'];
@@ -27,6 +28,7 @@ const WARN_COLOR: ResourceColor = HosColors.warning;
 
 @Component
 export struct BookSearchScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop @Watch('onUiChanged') ui: SearchUiState = new SearchUiState();
   @Prop theme: number = ReadTheme.LIGHT;
   @State failExpanded: boolean = false;
@@ -120,7 +122,7 @@ export struct BookSearchScreen {
 
   @Builder
   searchBar() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: AppTheme.spacing.sm }) {
       TextInput({ text: this.ui.query, placeholder: '输入书名或作者，回车搜索' })
         .layoutWeight(1)
         .constraintSize({ minHeight: 44 })
@@ -139,7 +141,7 @@ export struct BookSearchScreen {
         .constraintSize({ minHeight: 44 })
         .fontSize(HosType.subtitle1)
         .backgroundColor(this.ui.isSearching ? this.colors().surface : this.colors().accent)
-        .fontColor(this.ui.isSearching ? this.colors().text : HosColors.onEmphasize)
+        .fontColor(this.ui.isSearching ? this.colors().text : AppTheme.scheme(this.kitRevision).onPrimary)
         .borderRadius(HosRadius.button)
         .padding({ left: 18, right: 18 })
         .onClick(() => {
@@ -156,7 +158,7 @@ export struct BookSearchScreen {
 
   @Builder
   scopeBar() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: AppTheme.spacing.sm }) {
       Text('范围')
         .fontSize(HosType.body3)
         .fontColor(this.colors().subText)
@@ -182,7 +184,7 @@ export struct BookSearchScreen {
     if (this.ui.scopeDisplayNames.length > 0) {
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(this.ui.scopeDisplayNames, (name: string) => {
-          Row({ space: HosSpacing.xs }) {
+          Row({ space: AppTheme.spacing.xs }) {
             Text(name)
               .fontSize(HosType.body3)
               .fontColor(this.colors().subText)
@@ -210,20 +212,20 @@ export struct BookSearchScreen {
 
   @Builder
   bookRow(item: SearchResultItemUi) {
-    Row({ space: HosSpacing.md }) {
+    Row({ space: AppTheme.spacing.md }) {
       Column() {
         Text(item.book.name.length > 0 ? item.book.name.charAt(0) : '书')
           .fontSize(HosType.title3)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
       }
       .width(56)
       .height(74)
       .justifyContent(FlexAlign.Center)
       .backgroundColor(this.coverColor(item.book.name))
-      .borderRadius(HosRadius.grid)
+      .borderRadius(AppTheme.radius.md)
 
-      Column({ space: HosSpacing.xs }) {
-        Row({ space: HosSpacing.sm }) {
+      Column({ space: AppTheme.spacing.xs }) {
+        Row({ space: AppTheme.spacing.sm }) {
           Text(item.book.name)
             .fontSize(HosType.subtitle1)
             .fontWeight(FontWeight.Medium)
@@ -271,7 +273,7 @@ export struct BookSearchScreen {
         .constraintSize({ minHeight: 32 })
         .padding({ left: 10, right: 10 })
         .backgroundColor(this.shelfEnabled(item) ? this.colors().accent : this.colors().surface)
-        .fontColor(this.shelfEnabled(item) ? HosColors.onEmphasize : this.colors().subText)
+        .fontColor(this.shelfEnabled(item) ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().subText)
         .borderRadius(HosRadius.smallButton)
         .enabled(this.shelfEnabled(item))
         .accessibilityText(this.shelfLabel(item) + ' ' + item.book.name)
@@ -310,8 +312,8 @@ export struct BookSearchScreen {
 
   @Builder
   progressRow() {
-    Column({ space: HosSpacing.sm }) {
-      Row({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
+      Row({ space: AppTheme.spacing.sm }) {
         LoadingProgress()
           .width(18)
           .height(18)
@@ -342,8 +344,8 @@ export struct BookSearchScreen {
 
   @Builder
   sourceSection(section: SourceSectionUi) {
-    Column({ space: HosSpacing.xs }) {
-      Row({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.xs }) {
+      Row({ space: AppTheme.spacing.sm }) {
         Text(section.sourceName)
           .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
@@ -368,8 +370,8 @@ export struct BookSearchScreen {
 
   @Builder
   failurePanel() {
-    Column({ space: HosSpacing.xs }) {
-      Row({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.xs }) {
+      Row({ space: AppTheme.spacing.sm }) {
         Text(this.ui.failures.length.toString() + ' 个源失败')
           .fontSize(HosType.body3)
           .fontColor(WARN_COLOR)
@@ -386,7 +388,7 @@ export struct BookSearchScreen {
 
       if (this.failExpanded) {
         ForEach(this.ui.failures, (failure: SourceFailure) => {
-          Column({ space: HosSpacing.xs }) {
+          Column({ space: AppTheme.spacing.xs }) {
             Text(failure.sourceName)
               .fontSize(HosType.body3)
               .fontColor(this.colors().text)
@@ -409,7 +411,7 @@ export struct BookSearchScreen {
 
   @Builder
   emptyState() {
-    Column({ space: HosSpacing.md }) {
+    Column({ space: AppTheme.spacing.md }) {
       Text('没有启用的书源')
         .fontSize(HosType.subtitle1)
         .fontColor(this.colors().text)
@@ -421,7 +423,7 @@ export struct BookSearchScreen {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 38 })
         .backgroundColor(this.colors().accent)
-        .fontColor(HosColors.onEmphasize)
+        .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
         .borderRadius(19)
         .onClick(() => {
           this.onOpenSourceManage();
@@ -434,8 +436,8 @@ export struct BookSearchScreen {
 
   @Builder
   historyState() {
-    Column({ space: HosSpacing.md }) {
-      Row({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.md }) {
+      Row({ space: AppTheme.spacing.sm }) {
         Text('搜索历史')
           .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
@@ -463,7 +465,7 @@ export struct BookSearchScreen {
       } else {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.ui.history, (item: SearchKeyword) => {
-            Row({ space: HosSpacing.xs }) {
+            Row({ space: AppTheme.spacing.xs }) {
               Text(item.word)
                 .fontSize(HosType.body3)
                 .fontColor(this.colors().text)
@@ -503,7 +505,7 @@ export struct BookSearchScreen {
 
   @Builder
   resultFooter() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       if (this.ui.isSearching) {
         Text('搜索中…')
           .fontSize(HosType.body3)
@@ -531,7 +533,7 @@ export struct BookSearchScreen {
 
   @Builder
   noResultState() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       Text(this.ui.isManualStop ? '已停止搜索' : '没有找到「' + this.ui.committedQuery + '」')
         .fontSize(HosType.subtitle1)
         .fontColor(this.colors().text)

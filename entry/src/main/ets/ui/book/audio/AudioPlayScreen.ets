@@ -50,17 +50,19 @@ import {
   AudioPlayUiState
 } from '../../../feature/audio/AudioPlayContract';
 import { PlayMode } from '../../../model/audio/AudioPlay';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { BookSourceEditParam, ROUTE_BOOK_SOURCE_EDIT } from '../../main/MainNavKey';
 import { MainNavigator } from '../../main/MainNavigator';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 const SPEEDS: number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const TIMERS: number[] = [0, 15, 30, 60, 90];
 
 @Component
 export struct AudioPlayScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop bookUrl: string = '';
   onBack: () => void = () => {};
 
@@ -174,18 +176,18 @@ export struct AudioPlayScreen {
     Column() {
       Text('目录（共 ' + this.ui.chapters.length.toString() + ' 章）')
         .fontSize(HosType.subtitle1)
-        .fontColor(HosColors.textPrimary)
-        .padding(HosSpacing.md)
-      List({ space: HosSpacing.xs }) {
+        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .padding(AppTheme.spacing.md)
+      List({ space: AppTheme.spacing.xs }) {
         ForEach(this.ui.chapters, (chapter: AudioPlayChapterUi) => {
           ListItem() {
             Text(chapter.title)
               .fontSize(HosType.body3)
-              .fontColor(chapter.index === this.ui.chapterIndex ? HosColors.emphasize : HosColors.textPrimary)
+              .fontColor(chapter.index === this.ui.chapterIndex ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).onSurface)
               .width('100%')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+              .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
               .onClick(() => {
                 this.vm.onIntent(AudioPlayIntent.selectChapter(chapter.index));
                 this.showChapters = false;
@@ -205,8 +207,8 @@ export struct AudioPlayScreen {
     Column() {
       Text('更多')
         .fontSize(HosType.subtitle1)
-        .fontColor(HosColors.textPrimary)
-        .padding(HosSpacing.md)
+        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .padding(AppTheme.spacing.md)
       this.moreItem('片头片尾', '跳过片头 ' + this.ui.openCredits.toString() + 's / 片尾 ' + this.ui.closeCredits.toString() + 's',
         (): void => { this.vm.onIntent(AudioPlayIntent.openSheet(AudioPlaySheetType.SKIP_CREDITS)); })
       this.moreItem('增益', this.ui.audioGain.toString() + ' dB',
@@ -235,18 +237,18 @@ export struct AudioPlayScreen {
       Column() {
         Text(title)
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
         Text(description)
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
-          .margin({ top: HosSpacing.xs })
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .margin({ top: AppTheme.spacing.xs })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       Blank()
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.md, bottom: HosSpacing.md })
+    .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, top: AppTheme.spacing.md, bottom: AppTheme.spacing.md })
     .onClick(() => {
       action();
     })
@@ -258,14 +260,14 @@ export struct AudioPlayScreen {
       if (this.ui.activeSheet === AudioPlaySheetType.SPEED) {
         Text('倍速')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .padding(AppTheme.spacing.md)
         ForEach(SPEEDS, (speed: number) => {
           Text(speed.toString() + 'x')
             .fontSize(HosType.body2)
-            .fontColor(speed === this.ui.speed ? HosColors.emphasize : HosColors.textPrimary)
+            .fontColor(speed === this.ui.speed ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).onSurface)
             .width('100%')
-            .padding(HosSpacing.md)
+            .padding(AppTheme.spacing.md)
             .onClick(() => {
               this.vm.onIntent(AudioPlayIntent.setSpeed(speed));
             })
@@ -273,14 +275,14 @@ export struct AudioPlayScreen {
       } else if (this.ui.activeSheet === AudioPlaySheetType.TIMER) {
         Text('定时停止（分钟，0 = 关闭）')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .padding(AppTheme.spacing.md)
         ForEach(TIMERS, (minutes: number) => {
           Text(minutes === 0 ? '关闭' : minutes.toString() + ' 分钟')
             .fontSize(HosType.body2)
-            .fontColor(minutes === this.ui.timerMinutes ? HosColors.emphasize : HosColors.textPrimary)
+            .fontColor(minutes === this.ui.timerMinutes ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).onSurface)
             .width('100%')
-            .padding(HosSpacing.md)
+            .padding(AppTheme.spacing.md)
             .onClick(() => {
               this.vm.onIntent(AudioPlayIntent.setTimer(minutes));
             })
@@ -288,8 +290,8 @@ export struct AudioPlayScreen {
       } else if (this.ui.activeSheet === AudioPlaySheetType.GAIN) {
         Text('增益：' + this.ui.audioGain.toString() + ' dB')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .padding(AppTheme.spacing.md)
         Slider({ value: this.ui.audioGain, min: -20, max: 20, step: 1, style: SliderStyle.OutSet })
           .width('90%')
           .onChange((value: number, mode: SliderChangeMode): void => {
@@ -300,8 +302,8 @@ export struct AudioPlayScreen {
       } else if (this.ui.activeSheet === AudioPlaySheetType.SKIP_CREDITS) {
         Text('片头跳转：' + this.ui.openCredits.toString() + 's')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textPrimary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .padding(AppTheme.spacing.md)
         Slider({ value: this.ui.openCredits, min: 0, max: 120, step: 5, style: SliderStyle.OutSet })
           .width('90%')
           .onChange((value: number, mode: SliderChangeMode): void => {
@@ -311,8 +313,8 @@ export struct AudioPlayScreen {
           })
         Text('片尾跳转：' + this.ui.closeCredits.toString() + 's')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textPrimary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .padding(AppTheme.spacing.md)
         Slider({ value: this.ui.closeCredits, min: 0, max: 120, step: 5, style: SliderStyle.OutSet })
           .width('90%')
           .onChange((value: number, mode: SliderChangeMode): void => {
@@ -323,8 +325,8 @@ export struct AudioPlayScreen {
       } else if (this.ui.activeSheet === AudioPlaySheetType.COVER_RATIO_OPTIONS) {
         Text('封面比例：' + this.ui.coverRatio.toString())
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+          .padding(AppTheme.spacing.md)
         Slider({ value: this.ui.coverRatio, min: 0, max: 3, step: 1, style: SliderStyle.OutSet })
           .width('90%')
           .onChange((value: number, mode: SliderChangeMode): void => {
@@ -335,8 +337,8 @@ export struct AudioPlayScreen {
       } else {
         Text('日志面板未移植（上游 AudioPlayScreen.kt:274-300 AppLogSheet）：本端无日志缓冲出口。')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textSecondary)
-          .padding(HosSpacing.lg)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .padding(AppTheme.spacing.lg)
       }
       Blank()
     }
@@ -349,31 +351,31 @@ export struct AudioPlayScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
+          .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text(this.ui.bookName.length > 0 ? this.ui.bookName : '听书')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('更多')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
+          .padding({ left: AppTheme.spacing.sm, right: AppTheme.spacing.lg })
           .onClick(() => {
             this.showMore = true;
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(HosColors.background)
+      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
 
       Row() {
         if (this.ui.coverPath !== null) {
@@ -387,32 +389,32 @@ export struct AudioPlayScreen {
         Column() {
           Text(this.ui.chapterTitle)
             .fontSize(HosType.title4)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text(this.ui.author)
             .fontSize(HosType.caption)
-            .fontColor(HosColors.textSecondary)
-            .margin({ top: HosSpacing.xs })
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .margin({ top: AppTheme.spacing.xs })
           Text(this.modeLabel(this.ui.playMode) + (this.ui.timerMinutes > 0 ? ' · 定时 ' + this.ui.timerMinutes.toString() + ' 分钟' : ''))
             .fontSize(HosType.caption)
-            .fontColor(HosColors.textSecondary)
-            .margin({ top: HosSpacing.xs })
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .margin({ top: AppTheme.spacing.xs })
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-        .padding({ left: HosSpacing.md })
+        .padding({ left: AppTheme.spacing.md })
       }
       .width('100%')
-      .padding(HosSpacing.lg)
+      .padding(AppTheme.spacing.lg)
 
       if (this.ui.lyricLines.length > 0) {
-        List({ space: HosSpacing.sm }) {
+        List({ space: AppTheme.spacing.sm }) {
           ForEach(this.ui.lyricLines, (line: AudioLyricLine, index: number) => {
             ListItem() {
               Text(line.text)
                 .fontSize(index === this.currentLyricIndex() ? HosType.body2 : HosType.body3)
-                .fontColor(index === this.currentLyricIndex() ? HosColors.emphasize : HosColors.textSecondary)
+                .fontColor(index === this.currentLyricIndex() ? AppTheme.scheme(this.kitRevision).primary : AppTheme.scheme(this.kitRevision).onSurfaceVariant)
                 .width('100%')
                 .textAlign(TextAlign.Center)
             }
@@ -420,12 +422,12 @@ export struct AudioPlayScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+        .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg })
       } else {
         Column() {
           Text('暂无歌词')
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
         }
         .width('100%')
         .layoutWeight(1)
@@ -435,7 +437,7 @@ export struct AudioPlayScreen {
       Row() {
         Text(this.formatTime(this.ui.position))
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
         Slider({ value: this.ui.position / 1000, min: 0, max: this.ui.duration > 0 ? this.ui.duration / 1000 : 1, style: SliderStyle.OutSet })
           .layoutWeight(1)
           .onChange((value: number, mode: SliderChangeMode): void => {
@@ -445,15 +447,15 @@ export struct AudioPlayScreen {
           })
         Text(this.formatTime(this.ui.duration))
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
       }
       .width('100%')
-      .padding({ left: HosSpacing.md, right: HosSpacing.md })
+      .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
 
-      Row({ space: HosSpacing.lg }) {
+      Row({ space: AppTheme.spacing.lg }) {
         Text('上一章')
           .fontSize(HosType.body3)
-          .fontColor(this.ui.canPrevious ? HosColors.textPrimary : HosColors.textSecondary)
+          .fontColor(this.ui.canPrevious ? AppTheme.scheme(this.kitRevision).onSurface : AppTheme.scheme(this.kitRevision).onSurfaceVariant)
           .onClick(() => {
             if (this.ui.canPrevious) {
               this.vm.onIntent(AudioPlayIntent.simple(AudioPlayIntentType.PREVIOUS_CHAPTER));
@@ -461,17 +463,17 @@ export struct AudioPlayScreen {
           })
         Text(this.ui.isPlaying() ? '暂停' : '播放')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .height(HosSizes.mediumButton)
           .padding({ left: HosSpacing.xxl, right: HosSpacing.xxl })
-          .backgroundColor(HosColors.emphasize)
+          .backgroundColor(AppTheme.scheme(this.kitRevision).primary)
           .borderRadius(HosRadius.button)
           .onClick(() => {
             this.vm.onIntent(AudioPlayIntent.simple(AudioPlayIntentType.TOGGLE_PLAY));
           })
         Text('下一章')
           .fontSize(HosType.body3)
-          .fontColor(this.ui.canNext ? HosColors.textPrimary : HosColors.textSecondary)
+          .fontColor(this.ui.canNext ? AppTheme.scheme(this.kitRevision).onSurface : AppTheme.scheme(this.kitRevision).onSurfaceVariant)
           .onClick(() => {
             if (this.ui.canNext) {
               this.vm.onIntent(AudioPlayIntent.simple(AudioPlayIntentType.NEXT_CHAPTER));
@@ -480,42 +482,42 @@ export struct AudioPlayScreen {
       }
       .width('100%')
       .justifyContent(FlexAlign.Center)
-      .padding(HosSpacing.md)
+      .padding(AppTheme.spacing.md)
 
-      Row({ space: HosSpacing.md }) {
+      Row({ space: AppTheme.spacing.md }) {
         Text('目录')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.showChapters = true;
           })
         Text(this.ui.speed.toString() + 'x')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.vm.onIntent(AudioPlayIntent.openSheet(AudioPlaySheetType.SPEED));
           })
         Text('定时')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.vm.onIntent(AudioPlayIntent.openSheet(AudioPlaySheetType.TIMER));
           })
         Text(this.modeLabel(this.ui.playMode))
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.vm.onIntent(AudioPlayIntent.simple(AudioPlayIntentType.CHANGE_PLAY_MODE));
           })
       }
       .width('100%')
       .justifyContent(FlexAlign.SpaceEvenly)
-      .padding({ top: HosSpacing.sm, bottom: HosSpacing.lg })
-      .border({ width: { top: 1 }, color: HosColors.separator })
+      .padding({ top: AppTheme.spacing.sm, bottom: AppTheme.spacing.lg })
+      .border({ width: { top: 1 }, color: AppTheme.scheme(this.kitRevision).outlineVariant })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
     .bindSheet(this.showChapters, this.chapterSheet(), {
       height: SheetSize.LARGE,
       onDisappear: () => {

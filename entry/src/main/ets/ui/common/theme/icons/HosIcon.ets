@@ -1,5 +1,6 @@
-import { HosColors, HosSizes } from '../../../theme/HosTokens';
+import { HosSizes } from '../../../theme/HosTokens';
 import { AppIcons } from './AppIcons';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * HosIcon —— 图标的最小绘制壳：一个字符 + 尺寸 + 着色 + 无障碍描述。
@@ -11,6 +12,7 @@ import { AppIcons } from './AppIcons';
  */
 @Component
 export struct HosIcon {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   /** 字符图标，取 AppIcons.XXX */
@@ -20,7 +22,7 @@ export struct HosIcon {
   /** 尺寸（vp） */
   @Prop iconSize: number = HosSizes.icon;
   /** 着色；留空 = 主文字色 */
-  @Prop tint: ResourceColor = HosColors.textPrimary;
+  @Prop tint: ResourceColor = AppTheme.scheme(this.kitRevision).onSurface;
 
   build() {
     Text(this.name)

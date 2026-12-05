@@ -1,6 +1,7 @@
 import { hasText as hasSettingText } from '../theme/HasText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * SwitchRow —— 开关设置行（替代旧 config 设置组件的 SwitchSettingItem，该文件已在 B2c 整文件删除）。
@@ -11,6 +12,7 @@ import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../them
  */
 @Component
 export struct SwitchRow {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
@@ -30,16 +32,16 @@ export struct SwitchRow {
       Column() {
         Text(this.title)
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
             .textAlign(TextAlign.Start)
-            .margin({ top: HosSpacing.xs })
+            .margin({ top: AppTheme.spacing.xs })
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -52,10 +54,10 @@ export struct SwitchRow {
       .id(this.idOf('') + '.label')
 
       Toggle({ type: ToggleType.Switch, isOn: this.checked })
-        .selectedColor(HosColors.emphasize)
+        .selectedColor(AppTheme.scheme(this.kitRevision).primary)
         .enabled(this.switchEnabled)
         .opacity(this.switchEnabled ? 1 : HosOpacity.disabled)
-        .margin({ left: HosSpacing.sm })
+        .margin({ left: AppTheme.spacing.sm })
         .onChange((isOn: boolean) => {
           if (this.switchEnabled) {
             this.onCheckedChange(isOn);

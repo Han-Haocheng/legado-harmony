@@ -1,11 +1,12 @@
 import { common, bundleManager } from '@kit.AbilityKit';
 import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
-import { HosColors, HosType } from '../../theme/HosTokens';
+import { HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { MainNavigator } from '../MainNavigator';
 import { CrashReportParam, ROUTE_CRASH_REPORT } from '../MainNavKey';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 关于页（body）。上游：MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt + AboutViewModel。
@@ -29,6 +30,7 @@ class AboutInfo {
 
 @Component
 export struct AboutRouteScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State info: AboutInfo = new AboutInfo();
 
@@ -118,7 +120,7 @@ export struct AboutRouteScreen {
             .layoutWeight(1)
           Text('›')
             .fontSize(HosType.subtitle1)
-            .fontColor(HosColors.textTertiary)
+            .fontColor(AppTheme.scheme(this.kitRevision).outline)
         }
         .width('100%')
         Text(detail)
@@ -164,7 +166,7 @@ export struct AboutRouteScreen {
         ListItem() {
           Text(this.info.loadError)
             .fontSize(HosType.body3)
-            .fontColor(HosColors.emphasize)
+            .fontColor(AppTheme.scheme(this.kitRevision).primary)
             .width('100%')
             .padding({ left: 16, right: 16, bottom: 10 })
         }
@@ -189,6 +191,6 @@ export struct AboutRouteScreen {
     .height('100%')
     .scrollBar(BarState.Off)
     .backgroundColor(this.bg())
-    .divider({ strokeWidth: 1, color: HosColors.separator })
+    .divider({ strokeWidth: 1, color: AppTheme.scheme(this.kitRevision).outlineVariant })
   }
 }

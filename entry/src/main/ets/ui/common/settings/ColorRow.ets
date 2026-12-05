@@ -1,9 +1,10 @@
 import { hasText as hasSettingText } from '../theme/HasText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '../../theme/HosTokens';
+import { HosColors, HosSizes, HosSpacing, HosStroke, HosType } from '../../theme/HosTokens';
 import { ColorUtils } from '../theme/ColorUtils';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { HosIcon } from '../theme/icons/HosIcon';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * ColorRow —— 色块设置行（替代 ui/book/readaloud/cast/CastCapsuleStyleScreen.ets:800-853 手拼的 StyleColorRow，54 行）。
@@ -18,6 +19,7 @@ import { HosIcon } from '../theme/icons/HosIcon';
  */
 @Component
 export struct ColorRow {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
@@ -46,16 +48,16 @@ export struct ColorRow {
       Column() {
         Text(this.title)
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
           .textAlign(TextAlign.Start)
         if (hasSettingText(this.description)) {
           Text(this.description)
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
             .textAlign(TextAlign.Start)
-            .margin({ top: HosSpacing.xs })
+            .margin({ top: AppTheme.spacing.xs })
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -65,9 +67,9 @@ export struct ColorRow {
         Row()
           .width(HosSizes.icon)
           .height(HosSizes.icon)
-          .borderRadius(HosRadius.icon)
+          .borderRadius(AppTheme.radius.sm)
           .backgroundColor(this.swatchColor())
-          .border({ width: HosStroke.hairline, color: HosColors.separator })
+          .border({ width: HosStroke.hairline, color: AppTheme.scheme(this.kitRevision).outlineVariant })
       }
       .width(HosSizes.icon)
       .height(HosSizes.touchTarget)
@@ -76,7 +78,7 @@ export struct ColorRow {
 
       if (this.argb !== 0) {
         Row() {
-          HosIcon({ name: AppIcons.CLOSE, label: this.clearLabel, iconSize: HosType.body2, tint: HosColors.textSecondary })
+          HosIcon({ name: AppIcons.CLOSE, label: this.clearLabel, iconSize: HosType.body2, tint: AppTheme.scheme(this.kitRevision).onSurfaceVariant })
         }
         .width(HosSizes.touchTarget)
         .height(HosSizes.touchTarget)

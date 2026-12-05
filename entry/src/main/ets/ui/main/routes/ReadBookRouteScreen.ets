@@ -4,7 +4,8 @@ import { ReadBookConfig } from '../../../help/config/ReadBookConfig';
 import { Logger } from '../../../utils/AppLog';
 import { ReaderView } from '../../../view/ReaderView';
 import { MainNavigator } from '../MainNavigator';
-import { HosColors } from '../../theme/HosTokens';
+/* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 阅读页宿主。上游：MainRouteReadBook → ui/book/read/ReadBookActivity
@@ -15,6 +16,7 @@ import { HosColors } from '../../theme/HosTokens';
  */
 @Component
 export struct ReadBookRouteScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop bookUrl: string = '';
   /** -1 = 按库里进度打开（MainNavKey.ReadBookParam.chapterIndex 的说明） */
   @Prop chapterIndex: number = -1;
@@ -72,12 +74,12 @@ export struct ReadBookRouteScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(HosColors.emphasize)
+            .color(AppTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor(HosColors.background)
+        .backgroundColor(AppTheme.scheme(this.kitRevision).background)
       }
     }
     .width('100%')

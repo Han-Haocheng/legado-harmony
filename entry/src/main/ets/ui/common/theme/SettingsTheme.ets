@@ -1,7 +1,7 @@
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ColorSchemeMode } from '../../theme/ThemeResolver';
-import { HosColors, HosFontScale } from '../../theme/HosTokens';
+import { HosColors } from '../../theme/HosTokens';
 
 /**
  * 设置界面取色口（2026-12-03 从旧 config 设置组件整块迁出，该文件已在 B2c 删除）。

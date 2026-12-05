@@ -45,8 +45,9 @@ import { CoverAlbumRepository } from '../../../data/repository/CoverAlbumReposit
 import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../domain/model/CoverAlbum';
 import { Logger } from '../../../utils/AppLog';
 import { FileUtils } from '../../../utils/FileUtils';
-import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosRadius } from '../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 const NAME_DIALOG_NONE: number = 0;
 const NAME_DIALOG_CREATE: number = 1;
@@ -58,6 +59,7 @@ const TABS_NIGHT: number = 1;
 
 @Component
 export struct CoverAlbumManageScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
   @State private albums: CoverAlbum[] = [];
   @State private selectedAlbumId: string = '';
@@ -316,7 +318,7 @@ export struct CoverAlbumManageScreen {
           .width(60)
           .height(84)
           .objectFit(ImageFit.Cover)
-          .borderRadius(HosRadius.icon)
+          .borderRadius(AppTheme.radius.sm)
       } else {
         Column() {
           Text('无图')
@@ -327,7 +329,7 @@ export struct CoverAlbumManageScreen {
         .height(84)
         .justifyContent(FlexAlign.Center)
         .backgroundColor(SettingsTheme.surfaceLow())
-        .borderRadius(HosRadius.icon)
+        .borderRadius(AppTheme.radius.sm)
       }
 
       Column() {
@@ -373,7 +375,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .alignItems(VerticalAlign.Top)
-    .padding(HosSpacing.md)
+    .padding(AppTheme.spacing.md)
     .borderRadius(HosRadius.smallButton)
     .backgroundColor(SettingsTheme.container())
     .margin({ bottom: 10 })
@@ -395,14 +397,14 @@ export struct CoverAlbumManageScreen {
         Text('添加图片')
           .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
-          .padding(HosSpacing.sm)
+          .padding(AppTheme.spacing.sm)
           .onClick(() => {
             this.addImages(this.dayTabIndex === TABS_NIGHT);
           })
         Text('完成')
           .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.accent())
-          .padding(HosSpacing.sm)
+          .padding(AppTheme.spacing.sm)
           .onClick(() => {
             this.editingAlbumId = '';
           })
@@ -428,7 +430,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(HosSpacing.md)
+    .padding(AppTheme.spacing.md)
   }
 
   @Builder
@@ -445,16 +447,16 @@ export struct CoverAlbumManageScreen {
                   .width('100%')
                   .height('100%')
                   .objectFit(ImageFit.Cover)
-                  .borderRadius(HosRadius.icon)
+                  .borderRadius(AppTheme.radius.sm)
                 Text('×')
                   .fontSize(HosFontPx.body1)
-                  .fontColor(HosColors.onEmphasize)
+                  .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
                   .width(26)
                   .height(26)
                   .textAlign(TextAlign.Center)
-                  .borderRadius(HosRadius.grid)
+                  .borderRadius(AppTheme.radius.md)
                   .backgroundColor(HosColors.maskThick)
-                  .margin(HosSpacing.xs)
+                  .margin(AppTheme.spacing.xs)
                   .onClick(() => {
                     this.removeImage(isDark, image.id);
                   })
@@ -473,7 +475,7 @@ export struct CoverAlbumManageScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(HosSpacing.xs)
+    .padding(AppTheme.spacing.xs)
   }
 
   @Builder
@@ -495,14 +497,14 @@ export struct CoverAlbumManageScreen {
           Text('取消')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.subText())
-            .padding(HosSpacing.sm)
+            .padding(AppTheme.spacing.sm)
             .onClick(() => {
               this.closeNameDialog();
             })
           Text('保存')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(HosSpacing.sm)
+            .padding(AppTheme.spacing.sm)
             .onClick(() => {
               this.saveName();
             })
@@ -512,7 +514,7 @@ export struct CoverAlbumManageScreen {
         .margin({ top: 8 })
       }
       .width('86%')
-      .padding(HosSpacing.lg)
+      .padding(AppTheme.spacing.lg)
       .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }

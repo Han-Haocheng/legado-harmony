@@ -1,8 +1,9 @@
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosOpacity, HosSizes, HosType } from '../../theme/HosTokens';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { hasText } from '../theme/HasText';
 import { HosIcon } from '../theme/icons/HosIcon';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 顶栏动作（替代各屏手拼的 Text 图标 + onClick）。
@@ -35,6 +36,7 @@ export class AppBarAction {
  */
 @Component
 export struct AppBar {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
@@ -65,7 +67,7 @@ export struct AppBar {
   @Builder
   backSlot() {
     Row() {
-      HosIcon({ name: AppIcons.BACK, label: this.backLabel, iconSize: HosType.title2, tint: HosColors.textPrimary })
+      HosIcon({ name: AppIcons.BACK, label: this.backLabel, iconSize: HosType.title2, tint: AppTheme.scheme(this.kitRevision).onSurface })
     }
     .width(HosSizes.appBarButton)
     .height(HosSizes.appBarButton)
@@ -87,7 +89,7 @@ export struct AppBar {
             name: item.icon,
             label: item.label,
             iconSize: HosType.title3,
-            tint: item.enabled ? HosColors.textPrimary : HosColors.textTertiary
+            tint: item.enabled ? AppTheme.scheme(this.kitRevision).onSurface : AppTheme.scheme(this.kitRevision).outline
           })
         }
         .width(HosSizes.appBarButton)
@@ -124,7 +126,7 @@ export struct AppBar {
           Text(this.title)
             .fontSize(HosType.title3)
             .fontWeight(FontWeight.Medium)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .width('100%')
             .textAlign(TextAlign.Center)
             .maxLines(1)
@@ -132,7 +134,7 @@ export struct AppBar {
             .id(this.idOf('title'))
           Text(this.subtitle)
             .fontSize(HosType.caption)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
             .textAlign(TextAlign.Center)
             .maxLines(1)
@@ -144,7 +146,7 @@ export struct AppBar {
         Text(this.title)
           .fontSize(HosType.title3)
           .fontWeight(FontWeight.Medium)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
@@ -157,8 +159,8 @@ export struct AppBar {
     .width('100%')
     .constraintSize({ minHeight: HosSizes.topBarHeight })
     .alignItems(VerticalAlign.Center)
-    .padding({ left: HosSpacing.xs, right: HosSpacing.xs })
-    .backgroundColor(HosColors.background)
+    .padding({ left: AppTheme.spacing.xs, right: AppTheme.spacing.xs })
+    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
     .id(this.idOf('bar'))
   }
 }

@@ -6,8 +6,9 @@ import { ClearBookCacheUseCase } from '../../../../domain/usecase/ClearBookCache
 import { AppModule } from '../../../../di/AppModule';
 import { isAudio, isLocal } from '../../../../help/book/BookExtensions';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 /** 列表行：对应上游 ui/book/cache/manage/BookCacheManageViewModel.kt 的 BookCacheBookItem（只保留本端能算的字段） */
 class CacheBookRow {
@@ -71,6 +72,7 @@ class CacheChapterRow {
  */
 @Component
 export struct BookCacheManageScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
   /** 上游 CacheMaintenanceScreen 入口（本端由宿主导航；不传则按钮不显示） */
   onOpenMaintenance: () => void = () => {};
@@ -280,7 +282,7 @@ export struct BookCacheManageScreen {
 
   @Builder
   noticeBar() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('下载 / 排队 / 暂停未移植')
         .fontSize(HosType.body3)
         .fontColor(HosColors.warning)
@@ -289,39 +291,39 @@ export struct BookCacheManageScreen {
       Text('端上没有下载引擎（CacheBook / BookCacheDownloadPort 无实现），本页只做「看缓存、删缓存」；'
         + '排队与下载进度不会出现。')
         .fontSize(HosType.body3)
-        .fontColor(HosColors.textTertiary)
+        .fontColor(AppTheme.scheme(this.kitRevision).outline)
         .width('100%')
         .textAlign(TextAlign.Start)
     }
     .width('100%')
-    .padding(HosSpacing.md)
-    .backgroundColor(HosColors.surfaceContainerLow)
+    .padding(AppTheme.spacing.md)
+    .backgroundColor(AppTheme.scheme(this.kitRevision).surfaceContainerLow)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, bottom: 8 })
   }
 
   @Builder
   bookCard(row: CacheBookRow) {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Row() {
-        Column({ space: HosSpacing.xs }) {
+        Column({ space: AppTheme.spacing.xs }) {
           Text(row.name)
             .fontSize(HosType.subtitle1)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
             .textAlign(TextAlign.Start)
           Text(row.author)
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textTertiary)
+            .fontColor(AppTheme.scheme(this.kitRevision).outline)
             .width('100%')
             .textAlign(TextAlign.Start)
         }
         .layoutWeight(1)
         Text(this.isExpanded(row.bookUrl) ? '收起' : '展开')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .onClick(() => {
             this.toggleExpand(row.bookUrl);
           })
@@ -331,12 +333,12 @@ export struct BookCacheManageScreen {
       Progress({ value: row.cachedCount, total: row.totalCount === 0 ? 1 : row.totalCount, type: ProgressType.Linear })
         .width('100%')
         .height(4)
-        .color(HosColors.emphasize)
+        .color(AppTheme.scheme(this.kitRevision).primary)
 
       Text('已缓存 ' + row.cachedCount.toString() + ' / ' + row.totalCount.toString() + ' 章 · '
         + row.cachedFileCount.toString() + ' 个文件 · ' + this.sizeText(row.bytes))
         .fontSize(HosType.body3)
-        .fontColor(HosColors.textSecondary)
+        .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
         .width('100%')
         .textAlign(TextAlign.Start)
 
@@ -345,7 +347,7 @@ export struct BookCacheManageScreen {
           .fontSize(HosType.body3)
           .constraintSize({ minHeight: 32 })
           .backgroundColor(HosColors.componentNormal)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .onClick(() => {
             this.deleteBookCache(row.bookUrl);
           })
@@ -356,23 +358,23 @@ export struct BookCacheManageScreen {
       if (this.isExpanded(row.bookUrl)) {
         Column() {
           ForEach(this.chaptersOf(row.bookUrl), (chapter: CacheChapterRow) => {
-            Row({ space: HosSpacing.xs }) {
+            Row({ space: AppTheme.spacing.xs }) {
               Text(chapter.title)
                 .fontSize(HosType.body3)
-                .fontColor(HosColors.textSecondary)
+                .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
                 .layoutWeight(1)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .textAlign(TextAlign.Start)
               Text(chapter.isCached ? '已缓存' : '未缓存')
                 .fontSize(HosType.body3)
-                .fontColor(chapter.isCached ? HosColors.textPrimary : HosColors.textTertiary)
+                .fontColor(chapter.isCached ? AppTheme.scheme(this.kitRevision).onSurface : AppTheme.scheme(this.kitRevision).outline)
               if (chapter.isCached) {
                 Button('删除')
                   .fontSize(HosType.body3)
                   .constraintSize({ minHeight: 28 })
                   .backgroundColor(HosColors.componentNormal)
-                  .fontColor(HosColors.textPrimary)
+                  .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
                   .onClick(() => {
                     this.deleteChapterCache(chapter);
                   })
@@ -384,39 +386,39 @@ export struct BookCacheManageScreen {
         }
         .width('100%')
         .padding({ left: 8, right: 8 })
-        .backgroundColor(HosColors.surfaceContainerLow)
+        .backgroundColor(AppTheme.scheme(this.kitRevision).surfaceContainerLow)
         .borderRadius(HosRadius.card)
       }
     }
     .width('100%')
-    .padding(HosSpacing.md)
-    .backgroundColor(HosColors.surface)
+    .padding(AppTheme.spacing.md)
+    .backgroundColor(AppTheme.scheme(this.kitRevision).surface)
     .borderRadius(HosRadius.card)
   }
 
   build() {
     Stack() {
       Column() {
-        Row({ space: HosSpacing.xs }) {
+        Row({ space: AppTheme.spacing.xs }) {
           Button('返回')
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .onClick(() => {
               this.onBack();
             })
           Text('缓存管理')
             .fontSize(HosType.title4)
             .fontWeight(FontWeight.Medium)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
           Button('维护')
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .onClick(() => {
               this.onOpenMaintenance();
             })
@@ -424,7 +426,7 @@ export struct BookCacheManageScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
             .onClick(() => {
               this.reload();
             })
@@ -438,13 +440,13 @@ export struct BookCacheManageScreen {
           Column() {
             Text('没有已缓存的书籍')
               .fontSize(HosType.body2)
-              .fontColor(HosColors.textTertiary)
+              .fontColor(AppTheme.scheme(this.kitRevision).outline)
           }
           .width('100%')
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          List({ space: HosSpacing.sm }) {
+          List({ space: AppTheme.spacing.sm }) {
             ForEach(this.books, (row: CacheBookRow) => {
               ListItem() {
                 this.bookCard(row)
@@ -458,17 +460,17 @@ export struct BookCacheManageScreen {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(HosColors.background)
+      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
 
       if (this.loading) {
         Column() {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(HosColors.emphasize)
+            .color(AppTheme.scheme(this.kitRevision).primary)
           Text('处理中…')
             .fontSize(HosType.body2)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
             .margin({ top: 8 })
         }
         .width('100%')

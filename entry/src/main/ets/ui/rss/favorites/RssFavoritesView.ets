@@ -15,8 +15,9 @@ import { RssStar } from '../../../data/entities/RssStar';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssFavoritesModel, RssFavoritesUiState } from './RssFavoritesModel';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -201,7 +202,7 @@ export struct RssFavoritesView {
         .fontColor(this.colors().text)
         .maxLines(1)
         .accessibilityText('RSS 收藏')
-      Row({ space: HosSpacing.xs }) {
+      Row({ space: AppTheme.spacing.xs }) {
         Text(this.isSearch ? '关闭' : '搜索')
           .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
@@ -264,7 +265,7 @@ export struct RssFavoritesView {
 
   @Builder
   searchBar() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: AppTheme.spacing.sm }) {
       TextInput({ placeholder: '搜索标题', text: this.searchKey })
         .layoutWeight(1)
         .constraintSize({ minHeight: 36 })
@@ -293,7 +294,7 @@ export struct RssFavoritesView {
 
   @Builder
   selectionBar() {
-    Row({ space: HosSpacing.md }) {
+    Row({ space: AppTheme.spacing.md }) {
       Text('已选 ' + this.selectedIds.length.toString() + ' 项')
         .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
@@ -365,7 +366,7 @@ export struct RssFavoritesView {
         Image(star.image)
           .width(54)
           .height(54)
-          .borderRadius(HosRadius.grid)
+          .borderRadius(AppTheme.radius.md)
           .objectFit(ImageFit.Cover)
           .margin({ right: 10 })
       }
@@ -399,7 +400,7 @@ export struct RssFavoritesView {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(HosRadius.grid)
+    .borderRadius(AppTheme.radius.md)
     .accessibilityText(star.title)
     .gesture(
       LongPressGesture().onAction(() => {

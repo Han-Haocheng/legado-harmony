@@ -1,5 +1,6 @@
-import { HosColors } from '../../theme/HosTokens';
+/* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
 import { PageScaffold } from '../scaffold/PageScaffold';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * SettingsPage —— 设置子页外壳（替代旧 config 设置组件里手拼的返回行 + Scroll，该文件已在 B2c 整文件删除）。
@@ -12,6 +13,7 @@ import { PageScaffold } from '../scaffold/PageScaffold';
  */
 @Component
 export struct SettingsPage {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
@@ -52,6 +54,6 @@ export struct SettingsPage {
     .align(Alignment.Top)
     .scrollBar(BarState.Off)
     .edgeEffect(EdgeEffect.Spring)
-    .backgroundColor(HosColors.background)
+    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
   }
 }

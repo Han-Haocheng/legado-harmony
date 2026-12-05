@@ -1,4 +1,4 @@
-import { HosColors, HosFontScale } from '../../theme/HosTokens';
+import { HosFontScale } from '../../theme/HosTokens';
 import { SettingsTheme } from '../theme/SettingsTheme';
 
 @Component

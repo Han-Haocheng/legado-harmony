@@ -31,8 +31,9 @@ import { RegexCastRuleDao } from '../../../data/dao/RegexCastRuleDao';
 import { VoiceEffectDao } from '../../../data/dao/VoiceEffectDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { CloudTtsEngineRepository } from '../../../data/repository/CloudTtsEngineRepository';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 /** 底部面板：0 无 / 1 音色 / 2 定时。 */
 const SHEET_NONE: number = 0;
@@ -41,6 +42,7 @@ const SHEET_TIMER: number = 2;
 
 @Component
 export struct ReadAloudRouteScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State s: ReadAloudUiState = new ReadAloudUiState();
   @State activeSheet: number = SHEET_NONE;
@@ -173,7 +175,7 @@ export struct ReadAloudRouteScreen {
     Column() {
       this.topBar()
       Scroll() {
-        Column({ space: HosSpacing.md }) {
+        Column({ space: AppTheme.spacing.md }) {
           this.capabilityBanner()
           if (!this.s.depsReady) {
             this.depsBanner()
@@ -245,33 +247,33 @@ export struct ReadAloudRouteScreen {
   @Builder
   capabilityBanner() {
     if (this.s.engineType === 'system' && !this.s.systemTtsAvailable) {
-      Column({ space: HosSpacing.xs }) {
+      Column({ space: AppTheme.spacing.xs }) {
         Text('系统语音合成在本设备不可用')
           .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
-          .fontColor(HosColors.alert)
+          .fontColor(AppTheme.scheme(this.kitRevision).error)
           .width('100%')
         Text(this.s.systemTtsReason.length > 0 ? this.s.systemTtsReason
           : '当前构建 SDK 不提供语音合成 API')
           .fontSize(HosType.caption)
-          .fontColor(HosColors.alert)
+          .fontColor(AppTheme.scheme(this.kitRevision).error)
           .width('100%')
         Text('可用路径：选择 HTTP TTS 源与音色后，朗读走源合成 + 本地播放。')
           .fontSize(HosType.caption)
-          .fontColor(HosColors.alert)
+          .fontColor(AppTheme.scheme(this.kitRevision).error)
           .width('100%')
       }
       .width('100%')
       .padding(12)
-      .backgroundColor(HosColors.surfaceContainerLow)
-      .borderRadius(HosRadius.grid)
+      .backgroundColor(AppTheme.scheme(this.kitRevision).surfaceContainerLow)
+      .borderRadius(AppTheme.radius.md)
       .alignItems(HorizontalAlign.Start)
     }
   }
 
   @Builder
   depsBanner() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('数据层未接线')
         .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
@@ -285,7 +287,7 @@ export struct ReadAloudRouteScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(HosRadius.grid)
+    .borderRadius(AppTheme.radius.md)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -308,7 +310,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   playerCard() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       this.cardHeader(this.s.chapterIndex >= 0
         ? ('第 ' + (this.s.chapterIndex + 1).toString() + ' 章') : '未开始', this.engineBadge());
       if (this.s.chapterTitle.length > 0) {
@@ -331,7 +333,7 @@ export struct ReadAloudRouteScreen {
         .width('100%')
         .height(4)
         .color(this.colors().accent)
-      Row({ space: HosSpacing.sm }) {
+      Row({ space: AppTheme.spacing.sm }) {
         this.controlButton('上一章', () => {
           this.send(ReadAloudIntentKind.PrevChapter);
         })
@@ -343,7 +345,7 @@ export struct ReadAloudRouteScreen {
           .constraintSize({ minHeight: 38 })
           .layoutWeight(1)
           .backgroundColor(this.colors().accent)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .enabled(this.s.foregroundAvailable)
           .onClick(() => {
             this.send(ReadAloudIntentKind.TogglePlay);
@@ -384,7 +386,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   rateCard() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       this.cardHeader('语速', this.s.followSystemRate ? '跟随系统' : this.renderRate());
       Row() {
         Slider({ value: this.s.speechRate, min: 0, max: 80, step: 1, style: SliderStyle.OutSet })
@@ -425,7 +427,7 @@ export struct ReadAloudRouteScreen {
   @Builder
   timerCard() {
     Row() {
-      Column({ space: HosSpacing.xs }) {
+      Column({ space: AppTheme.spacing.xs }) {
         Text('定时')
           .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
@@ -455,7 +457,7 @@ export struct ReadAloudRouteScreen {
   @Builder
   voiceCard() {
     Row() {
-      Column({ space: HosSpacing.xs }) {
+      Column({ space: AppTheme.spacing.xs }) {
         Text('音色')
           .fontSize(HosType.body2)
           .fontWeight(FontWeight.Medium)
@@ -485,7 +487,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   castCard() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       this.cardHeader('角色绑定', this.s.casts.length.toString() + ' 个角色');
       if (this.s.casts.length === 0) {
         Text('这本书还没有角色记录。上游由多角色识别或手动分配产生；本端多角色识别未移植。')
@@ -494,8 +496,8 @@ export struct ReadAloudRouteScreen {
           .width('100%')
       } else {
         ForEach(this.s.casts, (item: ReadAloudCastItem) => {
-          Row({ space: HosSpacing.sm }) {
-            Column({ space: HosSpacing.xs }) {
+          Row({ space: AppTheme.spacing.sm }) {
+            Column({ space: AppTheme.spacing.xs }) {
               Text(item.name.length > 0 ? item.name : item.id)
                 .fontSize(HosType.body3)
                 .fontColor(this.colors().text)
@@ -601,9 +603,9 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   entryRow(title: string, subtitle: string, enabled: boolean, reason: string, action: () => void) {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Row() {
-        Column({ space: HosSpacing.xs }) {
+        Column({ space: AppTheme.spacing.xs }) {
           Text(title)
             .fontSize(HosType.body2)
             .fontColor(enabled ? this.colors().text : this.colors().subText)
@@ -621,13 +623,13 @@ export struct ReadAloudRouteScreen {
       if (!enabled && reason.length > 0) {
         Text(reason)
           .fontSize(HosType.caption)
-          .fontColor(HosColors.alert)
+          .fontColor(AppTheme.scheme(this.kitRevision).error)
           .width('100%')
       }
     }
     .width('100%')
     .padding({ top: 10, bottom: 10 })
-    .border({ width: { bottom: 0.5 }, color: HosColors.separator })
+    .border({ width: { bottom: 0.5 }, color: AppTheme.scheme(this.kitRevision).outlineVariant })
     .alignItems(HorizontalAlign.Start)
     .onClick(() => {
       if (enabled) {
@@ -638,7 +640,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   entriesCard() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: AppTheme.spacing.xs }) {
       Text('更多设置')
         .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
@@ -682,7 +684,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   downloadCard() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       this.cardHeader('听书音频下载', this.s.download.running ? '进行中' : '空闲');
       if (this.s.download.chapterTotal > 0) {
         Text('章节 ' + this.s.download.chapterDone.toString() + '/' +
@@ -699,12 +701,12 @@ export struct ReadAloudRouteScreen {
           .height(4)
           .color(this.colors().accent)
       }
-      Row({ space: HosSpacing.sm }) {
+      Row({ space: AppTheme.spacing.sm }) {
         Button('下载本章')
           .fontSize(HosType.body3)
           .constraintSize({ minHeight: 34 })
           .backgroundColor(this.colors().accent)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .enabled(!this.s.download.running && this.s.engineType === 'http')
           .onClick(() => {
             this.send(ReadAloudIntentKind.StartDownload);
@@ -744,18 +746,18 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   voiceSheet() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       Text('选择音色')
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
         .padding({ left: 16, right: 16 })
-      List({ space: HosSpacing.xs }) {
+      List({ space: AppTheme.spacing.xs }) {
         ForEach(this.s.voices, (item: ReadAloudVoiceItem) => {
           ListItem() {
-            Row({ space: HosSpacing.sm }) {
-              Column({ space: HosSpacing.xs }) {
+            Row({ space: AppTheme.spacing.sm }) {
+              Column({ space: AppTheme.spacing.xs }) {
                 Text(item.displayName)
                   .fontSize(HosType.body2)
                   .fontColor(item.available && !item.excluded
@@ -799,7 +801,7 @@ export struct ReadAloudRouteScreen {
 
   @Builder
   timerSheet() {
-    Column({ space: HosSpacing.md }) {
+    Column({ space: AppTheme.spacing.md }) {
       Text('定时停止')
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
@@ -846,7 +848,7 @@ export struct ReadAloudRouteScreen {
             this.send(ReadAloudIntentKind.SetTimerChapters, value);
           }
         })
-      Row({ space: HosSpacing.sm }) {
+      Row({ space: AppTheme.spacing.sm }) {
         Button('关闭定时')
           .fontSize(HosType.body3)
           .constraintSize({ minHeight: 34 })
@@ -862,7 +864,7 @@ export struct ReadAloudRouteScreen {
           .fontSize(HosType.body3)
           .constraintSize({ minHeight: 34 })
           .backgroundColor(this.colors().accent)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .onClick(() => {
             this.activeSheet = SHEET_NONE;
           })

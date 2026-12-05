@@ -17,8 +17,9 @@ import { RssSourceDao } from '../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssImportResult, RssSourceModel, RssSourceUiState } from './RssSourceModel';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -26,6 +27,7 @@ const MAX_IMPORT_BYTES: number = 16 * 1024 * 1024;
 
 @Component
 export struct RssSourceView {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop theme: number = ReadTheme.LIGHT;
   onBack: () => void = () => {};
   /** 打开分类页（上游点击源 → RssSort） */
@@ -221,12 +223,12 @@ export struct RssSourceView {
         .fontColor(this.colors().text)
         .maxLines(1)
         .accessibilityText('订阅源管理')
-      Row({ space: HosSpacing.xs }) {
+      Row({ space: AppTheme.spacing.xs }) {
         Text('调试')
           .fontSize(HosType.body2)
           .fontColor(this.colors().accent)
-          // 就近取档：6 → HosSpacing.xs(4)（与相邻按钮的 6 只差 2vp，不新增字面量）
-          .padding(HosSpacing.xs)
+          // 就近取档：6 → AppTheme.spacing.xs(4)（与相邻按钮的 6 只差 2vp，不新增字面量）
+          .padding(AppTheme.spacing.xs)
           .accessibilityText('打开 RSS 源调试')
           .onClick(() => {
             const param: RssSourceDebugParam = new RssSourceDebugParam();
@@ -271,7 +273,7 @@ export struct RssSourceView {
   filterChip(value: string, label: string) {
     Text(label)
       .fontSize(HosType.body3)
-      .fontColor(this.filter === value ? HosColors.onEmphasize : this.colors().text)
+      .fontColor(this.filter === value ? AppTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
       .padding({ left: 10, right: 10, top: 5, bottom: 5 })
       .borderRadius(13)
       .backgroundColor(this.filter === value ? this.colors().accent : this.colors().background)
@@ -284,7 +286,7 @@ export struct RssSourceView {
   @Builder
   filterBar() {
     Scroll() {
-      Row({ space: HosSpacing.sm }) {
+      Row({ space: AppTheme.spacing.sm }) {
         this.filterChip('', '全部')
         this.filterChip('@enabled', '已启用')
         this.filterChip('@disabled', '未启用')
@@ -313,7 +315,7 @@ export struct RssSourceView {
           .fontColor(source.enabled ? this.colors().text : this.colors().subText)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Row({ space: HosSpacing.sm }) {
+        Row({ space: AppTheme.spacing.sm }) {
           Text(this.groupText(source))
             .fontSize(HosType.body3)
             .fontColor(this.colors().subText)
@@ -322,8 +324,8 @@ export struct RssSourceView {
           Text(this.typeText(source.type))
             .fontSize(HosType.caption)
             .fontColor(this.colors().accent)
-            .backgroundColor(HosColors.selectionContainer)
-            .borderRadius(HosRadius.grid)
+            .backgroundColor(AppTheme.scheme(this.kitRevision).secondaryContainer)
+            .borderRadius(AppTheme.radius.md)
             .padding({ left: 5, right: 5, top: 1, bottom: 1 })
         }
         .width('100%')
@@ -351,7 +353,7 @@ export struct RssSourceView {
     .width('100%')
     .padding({ left: 14, right: 10, top: 12, bottom: 12 })
     .backgroundColor(this.colors().surface)
-    .borderRadius(HosRadius.grid)
+    .borderRadius(AppTheme.radius.md)
     .accessibilityText(this.nameText(source) + '，' + this.groupText(source) + '，'
       + (source.enabled ? '已启用' : '未启用'))
     .onClick(() => {
@@ -370,10 +372,10 @@ export struct RssSourceView {
       .width(72)
       .height('100%')
       .fontSize(HosType.body2)
-      .fontColor(HosColors.onEmphasize)
+      .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
       .textAlign(TextAlign.Center)
       .backgroundColor(WARN_COLOR)
-      .borderRadius(HosRadius.grid)
+      .borderRadius(AppTheme.radius.md)
       .accessibilityText('删除订阅源 ' + this.nameText(source))
       .onClick(() => {
         this.confirmDelete(source);
@@ -399,7 +401,7 @@ export struct RssSourceView {
     Column() {
       this.topBar()
       if (this.isSearch) {
-        Row({ space: HosSpacing.sm }) {
+        Row({ space: AppTheme.spacing.sm }) {
           TextInput({ placeholder: '搜索名称/地址/分组/注释', text: this.searchKey })
             .layoutWeight(1)
             .constraintSize({ minHeight: 36 })
@@ -455,7 +457,7 @@ export struct RssSourceView {
         .scrollBar(BarState.Off)
       }
 
-      Row({ space: HosSpacing.md }) {
+      Row({ space: AppTheme.spacing.md }) {
         Text('共 ' + this.allCount.toString() + ' 个，启用 ' + this.enabledCount.toString() + ' 个')
           .fontSize(HosType.body3)
           .fontColor(this.colors().subText)

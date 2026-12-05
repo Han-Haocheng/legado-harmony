@@ -4,6 +4,7 @@ import { BookCoverView } from '../../widget/components/BookCoverView';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { BookUiItem } from './BookshelfModels';
 import { HosFontScale, HosType } from '../../theme/HosTokens';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 书架条目。上游：ui/main/bookshelf/BookItem.kt（1,104 行）
@@ -84,7 +85,7 @@ export struct BookshelfGridItem {
             .justifyContent(FlexAlign.Center)
             .backgroundColor(this.colors().surface)
             .opacity(0.92)
-            .borderRadius(4)
+            .borderRadius(AppTheme.radius.xs)
           }
           if (this.editMode) {
             Column() {
@@ -96,7 +97,7 @@ export struct BookshelfGridItem {
               })
             }
             .padding(2)
-            .margin(4)
+            .margin(AppTheme.spacing.xs)
             .backgroundColor(this.colors().surface)
             .borderRadius(20)
           }
@@ -104,7 +105,7 @@ export struct BookshelfGridItem {
         .width('100%')
         .aspectRatio(COVER_ASPECT)
         .padding(COVER_PAD)
-        .borderRadius(4)
+        .borderRadius(AppTheme.radius.xs)
         .clip(true)
 
         // 书名：封面下方、居中、默认 2 行（上游 BookItem.kt:139-150）
@@ -132,7 +133,7 @@ export struct BookshelfGridItem {
       .alignItems(HorizontalAlign.Center)
       .padding({ bottom: 4 })
       .backgroundColor(this.selected ? this.colors().surfaceLow : Color.Transparent)
-      .borderRadius(4)
+      .borderRadius(AppTheme.radius.xs)
     }
     .width('100%')
     .padding(0)

@@ -13,8 +13,9 @@ import { RssSource } from '../../../../data/entities/RssSource';
 import { RssSourceDao } from '../../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { RssModule } from '../../RssModule';
-import { HosColors, HosType, HosSpacing } from '../../../theme/HosTokens';
+import { HosColors, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const WARN_COLOR: ResourceColor = HosColors.warning;
@@ -274,7 +275,7 @@ export struct RssSourceEditView {
         .fontWeight(FontWeight.Bold)
         .fontColor(this.colors().text)
         .maxLines(1)
-      Row({ space: HosSpacing.sm }) {
+      Row({ space: AppTheme.spacing.sm }) {
         if (this.sourceUrl.length > 0) {
           Text('删除')
             .fontSize(HosType.body2)
@@ -388,7 +389,7 @@ export struct RssSourceEditView {
           .onChange((value: string) => {
             this.searchUrl = value;
           })
-        Row({ space: HosSpacing.md }) {
+        Row({ space: AppTheme.spacing.md }) {
           Column() {
             Text('启用').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.sourceEnabled })
@@ -561,7 +562,7 @@ export struct RssSourceEditView {
         this.ruleField('重定向策略 redirectPolicy', this.redirectPolicy, (value: string): void => {
           this.redirectPolicy = value;
         })
-        Row({ space: HosSpacing.md }) {
+        Row({ space: AppTheme.spacing.md }) {
           Column() {
             Text('启用 JS').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.enableJs })
@@ -583,7 +584,7 @@ export struct RssSourceEditView {
         }
         .width('100%')
         .margin({ top: 14 })
-        Row({ space: HosSpacing.md }) {
+        Row({ space: AppTheme.spacing.md }) {
           Column() {
             Text('预加载').fontSize(HosType.body2).fontColor(this.colors().text)
             Toggle({ type: ToggleType.Switch, isOn: this.preload })

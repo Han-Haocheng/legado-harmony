@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
-import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 「上游有这页、本端数据能力还没到位」的明示页（body）。
@@ -16,6 +17,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
  */
 @Component
 export struct FeatureUnavailableScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop upstreamOwner: string = '';
   /** 本端缺什么（一两句，具体到文件/类） */
@@ -83,7 +85,7 @@ export struct FeatureUnavailableScreen {
             .width('100%')
           Text(this.missing)
             .fontSize(HosType.body3)
-            .fontColor(HosColors.emphasize)
+            .fontColor(AppTheme.scheme(this.kitRevision).primary)
             .width('100%')
             .margin({ top: 6 })
             .lineHeight(18)
@@ -114,7 +116,7 @@ export struct FeatureUnavailableScreen {
       ListItem() {
         Text('本页不摆空列表、不填示例数据：数据能力没到位就如实说，不做静默空壳。')
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textTertiary)
+          .fontColor(AppTheme.scheme(this.kitRevision).outline)
           .width('100%')
           .padding({ left: 20, right: 20, top: 10, bottom: 24 })
       }

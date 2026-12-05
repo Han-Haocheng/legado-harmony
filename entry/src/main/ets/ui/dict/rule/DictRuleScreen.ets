@@ -25,9 +25,11 @@ import { DictRule } from '../../../data/entities/DictRule';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
+import { AppTheme } from '@arkui-kit/md3';
 
 @Component
 export struct DictRuleScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
 
   @State private items: DictRule[] = [];
@@ -161,17 +163,17 @@ export struct DictRuleScreen {
 
   @Builder
   editorSheet() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: AppTheme.spacing.sm }) {
       Text(this.editingName.length > 0 ? '编辑词典规则' : '新建词典规则')
         .fontSize(HosType.subtitle1)
-        .fontColor(HosColors.textPrimary)
-        .margin({ top: HosSpacing.md })
+        .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
+        .margin({ top: AppTheme.spacing.md })
       TextInput({ text: $$this.editName, placeholder: '名称' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
         .onChange((value: string) => {
           this.editName = value;
         })
@@ -180,7 +182,7 @@ export struct DictRuleScreen {
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
         .onChange((value: string) => {
           this.editUrlRule = value;
         })
@@ -189,23 +191,23 @@ export struct DictRuleScreen {
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
         .onChange((value: string) => {
           this.editShowRule = value;
         })
       Row() {
         Text('取消')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textSecondary)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .padding(AppTheme.spacing.md)
           .onClick(() => {
             this.showEditor = false;
           })
         Blank()
         Text('保存')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
-          .padding(HosSpacing.md)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
+          .padding(AppTheme.spacing.md)
           .onClick(() => {
             this.saveEditor();
           })
@@ -213,7 +215,7 @@ export struct DictRuleScreen {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xl })
+    .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, bottom: HosSpacing.xl })
   }
 
   @Builder
@@ -222,11 +224,11 @@ export struct DictRuleScreen {
       Column() {
         Text(item.name)
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
         Text(item.urlRule)
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
@@ -246,13 +248,13 @@ export struct DictRuleScreen {
       Text('删除')
         .fontSize(HosType.caption)
         .fontColor(HosColors.warning)
-        .padding({ left: HosSpacing.md })
+        .padding({ left: AppTheme.spacing.md })
         .onClick(() => {
           this.remove(item);
         })
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+    .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
   }
 
   build() {
@@ -260,22 +262,22 @@ export struct DictRuleScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
+          .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('词典规则')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text('新建')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
+          .padding({ left: AppTheme.spacing.sm, right: AppTheme.spacing.lg })
           .onClick(() => {
             this.editingName = '';
             this.editName = '';
@@ -286,11 +288,11 @@ export struct DictRuleScreen {
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(HosColors.background)
+      .backgroundColor(AppTheme.scheme(this.kitRevision).background)
 
       Search({ value: $$this.keyword, placeholder: '搜索名称或 URL 规则' })
         .height(HosSizes.mediumButton)
-        .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
+        .margin({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, bottom: AppTheme.spacing.sm })
         .onChange((value: string) => {
           this.keyword = value;
           this.reload();
@@ -300,19 +302,19 @@ export struct DictRuleScreen {
         Column() {
           Text('还没有词典规则')
             .fontSize(HosType.body2)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurface)
           Text('在线导入不可用（assets/dictRules.json 未随包）；可用右上「新建」手动加一条。')
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(AppTheme.scheme(this.kitRevision).onSurfaceVariant)
             .textAlign(TextAlign.Center)
-            .margin({ top: HosSpacing.sm })
+            .margin({ top: AppTheme.spacing.sm })
         }
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
-        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+        .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg })
       } else {
-        List({ space: HosSpacing.xs }) {
+        List({ space: AppTheme.spacing.xs }) {
           ForEach(this.items, (item: DictRule) => {
             ListItem() {
               this.ruleRow(item)
@@ -328,7 +330,7 @@ export struct DictRuleScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(AppTheme.scheme(this.kitRevision).background)
     .bindSheet(this.showEditor, this.editorSheet(), {
       height: SheetSize.MEDIUM,
       onDisappear: () => {

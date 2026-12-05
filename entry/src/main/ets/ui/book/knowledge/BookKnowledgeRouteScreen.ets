@@ -1,7 +1,8 @@
 import { BookCharacterDetailScreen, BookCharacterListScreen, BookCharacterNetworkScreen } from './BookCharacterScreens';
 import { BookEventDetailScreen, BookEventListScreen } from './BookEventScreens';
 import { BookKnowledgeDetailScreen, BookKnowledgeListScreen } from './BookKnowledgeScreens';
-import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType } from '../../theme/HosTokens';
+import { AppTheme } from '@arkui-kit/md3';
 
 /**
  * 知识模块路由宿主。上游这一批是 6 个独立目的地（Navigation 3 的 route key）：
@@ -18,6 +19,7 @@ import { HosColors, HosType, HosSpacing } from '../../theme/HosTokens';
  */
 @Component
 export struct BookKnowledgeRouteScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 所属书籍（上游各 RouteScreen 的 bookUrl 参数） */
   bookUrl: string = '';
   /** 0 人物 / 1 事件 / 2 知识 */
@@ -41,13 +43,13 @@ export struct BookKnowledgeRouteScreen {
 
   @Builder
   tabBar() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: AppTheme.spacing.sm }) {
       Button($r('app.string.book_characters'))
         .fontSize(HosType.body3)
         .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor(this.tab === 0 ? HosColors.emphasize : HosColors.componentNormal)
-        .fontColor(this.tab === 0 ? HosColors.onEmphasize : HosColors.textTertiary)
+        .backgroundColor(this.tab === 0 ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+        .fontColor(this.tab === 0 ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
         .onClick(() => {
           this.tab = 0;
           this.page = 0;
@@ -56,8 +58,8 @@ export struct BookKnowledgeRouteScreen {
         .fontSize(HosType.body3)
         .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor(this.tab === 1 ? HosColors.emphasize : HosColors.componentNormal)
-        .fontColor(this.tab === 1 ? HosColors.onEmphasize : HosColors.textTertiary)
+        .backgroundColor(this.tab === 1 ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+        .fontColor(this.tab === 1 ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
         .onClick(() => {
           this.tab = 1;
           this.page = 0;
@@ -66,8 +68,8 @@ export struct BookKnowledgeRouteScreen {
         .fontSize(HosType.body3)
         .constraintSize({ minHeight: 32 })
         .layoutWeight(1)
-        .backgroundColor(this.tab === 2 ? HosColors.emphasize : HosColors.componentNormal)
-        .fontColor(this.tab === 2 ? HosColors.onEmphasize : HosColors.textTertiary)
+        .backgroundColor(this.tab === 2 ? AppTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+        .fontColor(this.tab === 2 ? AppTheme.scheme(this.kitRevision).onPrimary : AppTheme.scheme(this.kitRevision).outline)
         .onClick(() => {
           this.tab = 2;
           this.page = 0;

@@ -1,5 +1,6 @@
 import { fileUri } from '@kit.CoreFileKit';
-import { HosColors } from '../../theme/HosTokens';
+/* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
+import { AppTheme } from '@arkui-kit/md3';
 
 /** 无封面时的色块候选，与书架/详情页既有配色一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -18,6 +19,7 @@ const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2
  */
 @Component
 export struct BookCoverView {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop name: string = '';
   /** 上游 CoilBookCover 的 path：可能是网络地址，也可能是本地文件路径 */
   @Prop coverSource: string = '';
@@ -76,7 +78,7 @@ export struct BookCoverView {
       } else {
         Text(this.initial())
           .fontSize(this.fillContainer ? 32 : this.coverWidth * 0.35)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(AppTheme.scheme(this.kitRevision).onPrimary)
           .width(this.fillContainer ? '100%' : this.coverWidth)
           .height(this.fillContainer ? '100%' : this.coverHeight)
           .textAlign(TextAlign.Center)
