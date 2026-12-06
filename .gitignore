@@ -51,3 +51,12 @@ kmp/shared/src/commonMain/kotlin/io/
 #
 # 注意：refs/ 是**入仓**的冷证据（427 个文件，见 README「refs 为何入仓」），
 #       故意**不**写进本文件；不要往里加 refs/ 或 refs/** 的行。
+
+# 本地工作树与临时物（2026-12-06 A 档清理）
+.dsh-ops/
+.tmp-work/
+*.log
+legado.db
+out.txt
+selfcheck.log
+docs/fixtures/test-resources/
