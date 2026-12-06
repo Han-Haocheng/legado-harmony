@@ -573,7 +573,11 @@ function main(argv) {
         return 2;
       }
     }
-    const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
+    // --family 只重写该族：其余族必须原样保留（否则「收紧一族」会把整份基线清空，方向是 fail-open）。
+    const single = !!(args.family && prev && prev.families);
+    const out = single
+      ? { schema: prev.schema == null ? 1 : prev.schema, contract: prev.contract, written_at: new Date().toISOString(), note: prev.note, families: Object.assign({}, prev.families) }
+      : { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
       const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });
@@ -581,7 +585,7 @@ function main(argv) {
       out.families[r.id] = e;
     }
     fs.writeFileSync(args.baseline, JSON.stringify(out, null, 2) + '\n');
-    process.stdout.write('已写基线：' + path.relative(process.cwd(), args.baseline) + '（' + results.length + ' 族）\n');
+    process.stdout.write('已写基线：' + path.relative(process.cwd(), args.baseline) + '（' + results.length + ' 族' + (single ? '，其余 ' + (Object.keys(out.families).length - results.length) + ' 族原样保留' : '') + '）\n');
     for (const r of results) process.stdout.write('  ' + pad(r.id, 20) + r.count + '（allowed ' + r.expectedTotal + '）\n');
     return 0;
   }
