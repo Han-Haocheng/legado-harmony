@@ -10,6 +10,7 @@ import { MainScreen } from '../ui/main/MainScreen';
 import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
 import { HosColors } from '../ui/theme/HosTokens';
 import { AppToast } from '../ui/common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 导航目的地的构造器（等价上游 MainActivity 里 NavDisplay 的 entryProvider 接线）。
@@ -54,6 +55,7 @@ function mainNavDestinationBuilder(name: string) {
 @Entry
 @Component
 struct Index {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   private pageStack: NavPathStack = new NavPathStack();
   @State booted: boolean = false;
   @State bootError: string = '';
@@ -111,10 +113,10 @@ struct Index {
             LoadingProgress()
               .width(40)
               .height(40)
-              .color(HosColors.emphasize)
+              .color(KitTheme.scheme(this.kitRevision).primary)
             Text('正在初始化…')
               .fontSize(13)
-              .fontColor(HosColors.textSecondary)
+              .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
           } else {
             Text(this.bootError)
               .fontSize(15)
@@ -126,13 +128,13 @@ struct Index {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor(HosColors.background)
+        .backgroundColor(KitTheme.scheme(this.kitRevision).background)
       }
     }
     .hideTitleBar(true)
     .mode(NavigationMode.Stack)
     .navDestination(mainNavDestinationBuilder)
-    .backgroundColor(HosColors.background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
     .width('100%')
     .height('100%')
   }

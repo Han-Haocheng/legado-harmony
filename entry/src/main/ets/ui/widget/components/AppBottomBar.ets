@@ -1,4 +1,5 @@
-import { HosColors, HosSizes, HosType } from '../../theme/HosTokens';
+import { HosSizes, HosType } from '../../theme/HosTokens';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 底部导航条单项（Tabs 的自定义 tabBar builder 内容）。
@@ -24,6 +25,7 @@ import { HosColors, HosSizes, HosType } from '../../theme/HosTokens';
  */
 @Component
 export struct AppBottomBarItem {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   /** 页签文字（上游 MainDestination.labelId 对应的中文） */
@@ -72,7 +74,7 @@ export struct AppBottomBarItem {
 
   /** 选中 = 主题强调色，未选中 = 次要文字色（都是 sys.color.*，深浅色自适应） */
   private tint(): ResourceColor {
-    return this.selected ? HosColors.emphasize : HosColors.textSecondary;
+    return this.selected ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).onSurfaceVariant;
   }
 
   build() {
@@ -102,7 +104,7 @@ export struct AppBottomBarItem {
     // 高度不写死：给最小高度，大字体下由内容撑高；条高由 Tabs.barHeight('auto') 跟随
     .constraintSize({ minHeight: HosSizes.rowMinHeight })
     // 底部条与内容的分隔线（系统列表分隔色，深浅色自适应）
-    .border({ width: { top: 0.5 }, color: { top: HosColors.separator } })
+    .border({ width: { top: 0.5 }, color: { top: KitTheme.scheme(this.kitRevision).outlineVariant } })
     .accessibilityText(this.label + (this.selected ? '，已选中' : '，未选中'))
     .onClick(() => {
       this.onTap();

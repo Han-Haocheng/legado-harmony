@@ -47,10 +47,12 @@ import { AppModule } from '../../../../di/AppModule';
 import { Book, ReadConfig } from '../../../../data/entities/Book';
 import { BookType } from '../../../../constant/BookType';
 import { BookHelp } from '../../../../help/book/BookHelp';
-import { HosColors } from '../../../../ui/theme/HosTokens';
+/* 旧令牌 import 已随迁移清空：../../../../ui/theme/HosTokens */
 import { Logger } from '../../../../utils/AppLog';
-import { HosFontPx, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { FileUtils } from '../../../../utils/FileUtils';
+import { HosFontPx, HosRadius } from '../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TYPE_TEXT: number = 0;
 const TYPE_AUDIO: number = 1;
@@ -60,6 +62,7 @@ const MAX_COVER_BYTES: number = 8 * 1024 * 1024;
 
 @Component
 export struct BookInfoEditScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop bookUrl: string = '';
   onBack: () => void = () => {};
   /** 保存成功（上游 onSave）后由宿主决定去向（回详情页） */
@@ -292,7 +295,7 @@ export struct BookInfoEditScreen {
     .height(128)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(SettingsTheme.surfaceLow())
-    .borderRadius(HosRadius.icon)
+    .borderRadius(KitTheme.radius.sm)
   }
 
   build() {
@@ -304,11 +307,11 @@ export struct BookInfoEditScreen {
           } else {
             Row() {
               if (this.coverUrl.length > 0) {
-                Image(this.coverUrl.indexOf('http') === 0 ? this.coverUrl : 'file://' + this.coverUrl)
+                Image(this.coverUrl.indexOf('http') === 0 ? this.coverUrl : FileUtils.fileUrl(this.coverUrl))
                   .width(92)
                   .height(128)
                   .objectFit(ImageFit.Cover)
-                  .borderRadius(HosRadius.icon)
+                  .borderRadius(KitTheme.radius.sm)
               } else {
                 this.coverPlaceholder()
               }
@@ -408,7 +411,7 @@ export struct BookInfoEditScreen {
               Text('按源分类重置')
                 .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(HosSpacing.sm)
+                .padding(KitTheme.spacing.sm)
                 .onClick(() => {
                   this.kindDraft = this.originalKindList.join(',');
                 })
@@ -437,7 +440,7 @@ export struct BookInfoEditScreen {
               Text('书籍知识（角色 / 事件 / 知识库）')
                 .fontSize(HosFontPx.subtitle2)
                 .fontColor(SettingsTheme.accent())
-                .padding(HosSpacing.md)
+                .padding(KitTheme.spacing.md)
                 .onClick(() => {
                   this.onOpenKnowledge(this.bookUrl);
                 })
@@ -448,7 +451,7 @@ export struct BookInfoEditScreen {
             Row() {
               Text(this.saving ? '保存中…' : '保存')
                 .fontSize(HosFontPx.subtitle2)
-                .fontColor(HosColors.onEmphasize)
+                .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
                 .constraintSize({ minHeight: 42 })
                 .padding({ left: 28, right: 28 })
                 .textAlign(TextAlign.Center)

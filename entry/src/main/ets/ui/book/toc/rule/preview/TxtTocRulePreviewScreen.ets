@@ -43,8 +43,9 @@ import { TxtTocRule } from '../../../../../data/entities/TxtTocRule';
 import { compileRuleRegex } from '../../../../../utils/JavaRegexCompat';
 import { HosColors } from '../../../../../ui/theme/HosTokens';
 import { Logger } from '../../../../../utils/AppLog';
-import { HosFontPx, HosRadius, HosSpacing } from '../../../../theme/HosTokens';
+import { HosFontPx, HosRadius } from '../../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../../../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const MAX_READ_BYTES: number = 32 * 1024 * 1024;
 const MAX_TITLES: number = 500;
@@ -272,7 +273,7 @@ export struct TxtTocRulePreviewScreen {
           .fontSize(HosFontPx.caption)
           .fontColor(SettingsTheme.accent())
           .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-          .borderRadius(HosRadius.icon)
+          .borderRadius(KitTheme.radius.sm)
           .backgroundColor(SettingsTheme.surfaceLow())
       }
       .width('100%')
@@ -295,8 +296,8 @@ export struct TxtTocRulePreviewScreen {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding(HosSpacing.sm)
-    .borderRadius(HosRadius.grid)
+    .padding(KitTheme.spacing.sm)
+    .borderRadius(KitTheme.radius.md)
     .backgroundColor(SettingsTheme.container())
     .border({
       width: item.rule.chapterRule === this.selectedRule ? 1.5 : 0.5,
@@ -320,7 +321,7 @@ export struct TxtTocRulePreviewScreen {
         Text('编辑')
           .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
-          .padding(HosSpacing.sm)
+          .padding(KitTheme.spacing.sm)
           .onClick(() => {
             const item: RulePreviewItem | null = this.sheetItem();
             if (item !== null) {
@@ -331,7 +332,7 @@ export struct TxtTocRulePreviewScreen {
         Text('应用')
           .fontSize(HosFontPx.body3)
           .fontColor(SettingsTheme.accent())
-          .padding(HosSpacing.sm)
+          .padding(KitTheme.spacing.sm)
           .onClick(() => {
             const item: RulePreviewItem | null = this.sheetItem();
             if (item !== null) {
@@ -376,7 +377,7 @@ export struct TxtTocRulePreviewScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(HosSpacing.md)
+    .padding(KitTheme.spacing.md)
   }
 
   @Builder
@@ -420,14 +421,14 @@ export struct TxtTocRulePreviewScreen {
           Text('取消')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.subText())
-            .padding(HosSpacing.sm)
+            .padding(KitTheme.spacing.sm)
             .onClick(() => {
               this.editVisible = false;
             })
           Text('保存')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(HosSpacing.sm)
+            .padding(KitTheme.spacing.sm)
             .onClick(() => {
               this.saveEdit();
             })
@@ -437,7 +438,7 @@ export struct TxtTocRulePreviewScreen {
         .margin({ top: 6 })
       }
       .width('90%')
-      .padding(HosSpacing.lg)
+      .padding(KitTheme.spacing.lg)
       .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }
@@ -456,7 +457,7 @@ export struct TxtTocRulePreviewScreen {
               Text(this.showSearch ? '收起搜索' : '搜索')
                 .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(HosSpacing.sm)
+                .padding(KitTheme.spacing.sm)
                 .onClick(() => {
                   this.showSearch = !this.showSearch;
                   if (!this.showSearch) {
@@ -466,14 +467,14 @@ export struct TxtTocRulePreviewScreen {
               Text(this.gridLayout ? '列表布局' : '网格布局')
                 .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(HosSpacing.sm)
+                .padding(KitTheme.spacing.sm)
                 .onClick(() => {
                   this.gridLayout = !this.gridLayout;
                 })
               Text('管理')
                 .fontSize(HosFontPx.body3)
                 .fontColor(SettingsTheme.accent())
-                .padding(HosSpacing.sm)
+                .padding(KitTheme.spacing.sm)
                 .onClick(() => {
                   this.onOpenManage();
                 })

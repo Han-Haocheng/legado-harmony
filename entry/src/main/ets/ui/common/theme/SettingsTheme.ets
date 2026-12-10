@@ -1,7 +1,7 @@
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
-import { ThemeResolver } from '../../theme/ThemeResolver';
-import { HosColors, HosFontScale } from '../../theme/HosTokens';
+import { ColorSchemeMode } from '../../theme/ThemeResolver';
+import { HosColors } from '../../theme/HosTokens';
 
 /**
  * 设置界面取色口（2026-12-03 从旧 config 设置组件整块迁出，该文件已在 B2c 删除）。
@@ -25,7 +25,19 @@ export class SettingsTheme {
       return SettingsTheme.systemDark;
     }
     const themeMode: string = SettingsGateways.appShell.currentSettings.themeMode;
-    return ThemeResolver.resolveDarkTheme(themeMode, SettingsTheme.systemDark);
+    // 平台替身（C 类）：上游在 AppConfig / ReadStyleResolver.isNightTheme() 里判夜色，本端没有那层，
+    // 按「'1' 浅色 / '2' 深色 / 其它跟随系统」就地判定（取值表见 ui/theme/ThemeResolver.ets#ColorSchemeMode）。
+    // 原 ThemeResolver.resolveDarkTheme 于 2026-12-04 随该文件缩成纯取值表而删除（用户裁决），逻辑等价搬到这里。
+    const mode: string = themeMode === '1'
+      ? ColorSchemeMode.LIGHT
+      : (themeMode === '2' ? ColorSchemeMode.DARK : ColorSchemeMode.SYSTEM);
+    if (mode === ColorSchemeMode.LIGHT) {
+      return false;
+    }
+    if (mode === ColorSchemeMode.DARK) {
+      return true;
+    }
+    return SettingsTheme.systemDark;
   }
 
   /**

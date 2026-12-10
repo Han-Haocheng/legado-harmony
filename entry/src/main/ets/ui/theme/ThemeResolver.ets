@@ -1,11 +1,16 @@
-import { AppThemeMode } from './AppThemeMode';
-
 /**
- * 主题设置的取值解析（纯映射，无副作用）。
- * Kotlin 源: ui/theme/ThemeResolver.kt（逐项对照）
+ * 主题设置的取值表（纯常量，无解析逻辑）。
  *
- * 只移植 Material 引擎这一侧的解析：Miuix / Mochi 两套引擎（MiuixPaletteStyle、MiuixThemeColorSpec、
- * ComposeEngine.Miuix/Mochi）在鸿蒙端没有对应实现，相关函数不搬，见 PORTING.md §3。
+ * Kotlin 源: ui/theme/ThemeResolver.kt（object + materialPaletteStyles 映射 + 一组 resolve* 函数）。
+ * 本端只保留**取值**：PaletteStyle / ComposeEngine / ThemeColorSpec / ColorSchemeMode 的常量。
+ * 六个 resolve*（resolveThemeMode / resolveColorSchemeMode / resolveComposeEngine / resolvePaletteStyle /
+ * resolveColorSpecFromMaterialVersion / resolveContrastLevel）与 materialPaletteStyles 映射于 2026-12-04
+ * 按用户裁决删除：全仓 0 个调用点（grep 'ThemeResolver.<方法>(' → 0，本文件外无引用），属死码；
+ * 且 ui/** 属控制层（逻辑一致面），不在 1:1 面，删除不触 1:1 判据。日后要接 paletteStyle /
+ * composeEngine 设置项时再按 Kotlin 源重搬，不留「以后可能用」的空壳。
+ * 「是否深色」的唯一消费点已就地落在 ui/common/theme/SettingsTheme.isDark()（见该处 C 类替身说明）。
+ * 同一批还删了 ui/theme/AppThemeMode.ets（45 行，14 种主题模式的存盘值表）：它唯一引它的是被删的
+ * resolveThemeMode，全仓 0 引用 → 属死码。主题预设（ThemeEngine）落地时再按上游 AppThemeMode.kt 重搬。
  */
 
 /** 配色模式（上游 ColorSchemeMode）：本端只需要区分「浅色 / 深色 / 跟随系统」 */
@@ -26,16 +31,6 @@ export class PaletteStyle {
   static readonly MONOCHROME: string = 'monochrome';
   static readonly FIDELITY: string = 'fidelity';
   static readonly CONTENT: string = 'content';
-
-  static values(): string[] {
-    return ['tonalSpot', 'neutral', 'vibrant', 'expressive', 'rainbow', 'fruitSalad',
-      'monochrome', 'fidelity', 'content'];
-  }
-
-  /** 上游 resolvePaletteStyle：未知值回落 TonalSpot */
-  static of(value: string): string {
-    return PaletteStyle.values().indexOf(value) >= 0 ? value : PaletteStyle.TONAL_SPOT;
-  }
 }
 
 /** 上游 ComposeEngine（三引擎） */
@@ -49,79 +44,4 @@ export class ComposeEngine {
 export class ThemeColorSpec {
   static readonly SPEC_2021: string = 'spec2021';
   static readonly SPEC_2025: string = 'spec2025';
-}
-
-export class ThemeResolver {
-  private static readonly MATERIAL_VERSION_EXPRESSIVE: string = 'material3Expressive';
-  static readonly COMPOSE_ENGINE_MIUIX: string = 'miuix';
-  static readonly COMPOSE_ENGINE_MOCHI: string = 'mochi';
-
-  /** 上游 resolveThemeMode：'0'..'13' → AppThemeMode，未知回落 Dynamic */
-  static resolveThemeMode(value: string): string {
-    return AppThemeMode.of(value);
-  }
-
-  /** 上游 resolveColorSchemeMode：'1' → 浅色，'2' → 深色，其它跟随系统 */
-  static resolveColorSchemeMode(value: string): string {
-    if (value === '1') {
-      return ColorSchemeMode.LIGHT;
-    }
-    if (value === '2') {
-      return ColorSchemeMode.DARK;
-    }
-    return ColorSchemeMode.SYSTEM;
-  }
-
-  /** 上游 resolveComposeEngine：大小写不敏感 */
-  static resolveComposeEngine(value: string): string {
-    const normalized: string = value.toLowerCase();
-    if (normalized === ThemeResolver.COMPOSE_ENGINE_MIUIX) {
-      return ComposeEngine.MIUIX;
-    }
-    if (normalized === ThemeResolver.COMPOSE_ENGINE_MOCHI) {
-      return ComposeEngine.MOCHI;
-    }
-    return ComposeEngine.MATERIAL;
-  }
-
-  /** 上游 resolvePaletteStyle */
-  static resolvePaletteStyle(value: string): string {
-    return PaletteStyle.of(value);
-  }
-
-  /** 上游 resolveColorSpecFromMaterialVersion：'material3Expressive' → SPEC_2025，其余 SPEC_2021 */
-  static resolveColorSpecFromMaterialVersion(value: string): string {
-    return value === ThemeResolver.MATERIAL_VERSION_EXPRESSIVE
-      ? ThemeColorSpec.SPEC_2025 : ThemeColorSpec.SPEC_2021;
-  }
-
-  /**
-   * 上游 resolveContrastLevel：把 "Default"/"Medium"/"High" 换成 MaterialKolor 的 Contrast 数值。
-   * TODO(自定义取色)：这条只在 Custom 模式（seed → 方案）里用到，而该能力本端不支持（见 ThemeEngine.capabilities），
-   * 所以这里只保留取值口径，不参与任何实际配色计算。
-   */
-  static resolveContrastLevel(value: string): number {
-    if (value === 'High') {
-      return 1.0;
-    }
-    if (value === 'Medium') {
-      return 0.5;
-    }
-    return 0.0;
-  }
-
-  /**
-   * 最终是否走深色：themeMode '1' 浅色 / '2' 深色 / 其它跟随系统。
-   * 上游 AppConfig.isNightTheme 与 ThemeEngine 调用点同口径（系统深色由调用方传入）。
-   */
-  static resolveDarkTheme(themeMode: string, systemDark: boolean): boolean {
-    const mode: string = ThemeResolver.resolveColorSchemeMode(themeMode);
-    if (mode === ColorSchemeMode.LIGHT) {
-      return false;
-    }
-    if (mode === ColorSchemeMode.DARK) {
-      return true;
-    }
-    return systemDark;
-  }
 }

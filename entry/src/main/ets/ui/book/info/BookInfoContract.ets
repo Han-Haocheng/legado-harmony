@@ -16,6 +16,8 @@
  * 「一个 kind 枚举 + 一个带载荷字段的类」，字段名沿用上游命名。
  */
 
+import { BookshelfConflict, ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
+
 /** 上游 BookInfoBookUi：详情页只读的书籍投影 */
 export class BookInfoBookUi {
   bookUrl: string = '';
@@ -54,7 +56,6 @@ export class BookInfoSourceUi {
  *   relatedBooks / characters / knowledgeEntries / recentEvents —— 知识/事件数据层已移植
  *   （ui/book/knowledge，agent-7 交付 2,659 行），本页只保留「进入知识页」的入口（集成接线 agent-4），
  *   列表/详情在知识页内；relatedBooks 仍未移植；
- *   shelfConflict / shelfDuplicates / isResolvingShelfConflict —— 书架冲突用例未移植；
  *   private* / showPrivatePasswordDialog —— 私密内容网关未移植；
  *   bookInfoFollowCoverColor / bookInfoNetworkCoverBackground / defaultCover 等封面设置
  *   —— 封面设置网关（ui/config/coverConfig）归设置波次。
@@ -88,6 +89,12 @@ export class BookInfoUiState {
   introText: string = '';
   /** 换源面板的候选源数量，用于按钮文案 */
   candidateSourceCount: number = 0;
+  /** 加入书架时发现的疑似重复；非空时由冲突 Sheet 决定共存还是迁移（上游 BookInfoUiState.shelfConflict :58） */
+  shelfConflict: BookshelfConflict | null = null;
+  /** 冲突处理进行中（上游 isResolvingShelfConflict :59） */
+  isResolvingShelfConflict: boolean = false;
+  /** 书架里同一部作品的其他副本（上游 shelfDuplicates :71） */
+  shelfDuplicates: ConflictBookSummary[] = [];
 }
 
 /** 上游 BookInfoSheet 的种类 */
@@ -152,7 +159,17 @@ export enum BookInfoIntentKind {
   PICK_SOURCE_CANDIDATE = 21,
   REFRESH_BOOK = 22,
   /** 集成接线（agent-4）：打开书籍知识页（上游 onOpenKnowledgeList 入口） */
-  OPEN_KNOWLEDGE = 23
+  OPEN_KNOWLEDGE = 23,
+  /** 书架冲突 Sheet：不处理直接收起（上游 DismissShelfConflict，Contract :229） */
+  DISMISS_SHELF_CONFLICT = 24,
+  /** 跳到冲突的在架书籍（上游 OpenShelfConflictBook，Contract :230） */
+  OPEN_SHELF_CONFLICT_BOOK = 25,
+  /** 删除 Sheet：切到同名同作者的其他副本（上游 OpenShelfDuplicate，Contract :234） */
+  OPEN_SHELF_DUPLICATE = 26,
+  /** 冲突解决：共存（上游 CoexistWithShelfConflict，Contract :237） */
+  COEXIST_WITH_SHELF_CONFLICT = 27,
+  /** 冲突解决：迁移（上游 MigrateShelfConflict，Contract :243） */
+  MIGRATE_SHELF_CONFLICT = 28
 }
 
 /** 上游 BookInfoIntent：一个 kind + 该 kind 需要的载荷字段 */
@@ -175,6 +192,10 @@ export class BookInfoIntent {
   searchBookWordCount: string = '';
   /** REPLACE_WITH_SOURCE 的迁移开关（换源面板里的勾选项） */
   options: ChangeSourceMigrationOptions | null = null;
+  /** OPEN_SHELF_CONFLICT_BOOK / OPEN_SHELF_DUPLICATE 载荷：冲突涉及的另一副本 */
+  summary: ConflictBookSummary | null = null;
+  /** COEXIST_WITH_SHELF_CONFLICT / MIGRATE_SHELF_CONFLICT 载荷：在架已有作品主键 */
+  existingBookUrl: string = '';
 
   static of(kind: BookInfoIntentKind): BookInfoIntent {
     const intent: BookInfoIntent = new BookInfoIntent();
@@ -231,7 +252,9 @@ export enum BookInfoEffectKind {
    * 书籍知识（角色/事件/知识条目）。集成接线（agent-4）：上游 BookInfoEffect.OpenKnowledgeList，
    * 由详情页跳到知识列表页（MainRouteBookKnowledgeList(bookUrl)）。
    */
-  OPEN_KNOWLEDGE = 9
+  OPEN_KNOWLEDGE = 9,
+  /** 跳到另一本书的详情页（上游 BookInfoEffect.NavigateToBookInfo，Contract :319-324） */
+  NAVIGATE_TO_BOOK_INFO = 10
 }
 
 /** 上游 BookInfoEffect：一次性副作用，由宿主（BookInfoRouteScreen）执行 */
@@ -244,6 +267,11 @@ export class BookInfoEffect {
   /** OPEN_READER 的载荷：是否在书架、目录是否变过 */
   inBookshelf: boolean = false;
   chapterChanged: boolean = false;
+  /** NAVIGATE_TO_BOOK_INFO 载荷：目标书籍入参（上游 NavigateToBookInfo name/author/origin/coverPath） */
+  navName: string = '';
+  navAuthor: string = '';
+  navOrigin: string = '';
+  navCoverPath: string = '';
 
   static message(message: string): BookInfoEffect {
     const effect: BookInfoEffect = new BookInfoEffect();

@@ -4,10 +4,12 @@
  */
 import { ReadTheme } from '../../common/Constants';
 import { AppTheme, ThemeColors } from '../../view/Theme';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../theme/HosTokens';
+import { HosType, HosRadius } from '../theme/HosTokens';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct AiTaskResultSheet {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop title: string = '';
   @Prop theme: number = ReadTheme.LIGHT;
   /** 底部主按钮文案（空串 = 不显示） */
@@ -23,7 +25,7 @@ export struct AiTaskResultSheet {
 
   build() {
     Column({ space: 0 }) {
-      Row({ space: HosSpacing.sm }) {
+      Row({ space: KitTheme.spacing.sm }) {
         Text(this.title)
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
@@ -42,7 +44,7 @@ export struct AiTaskResultSheet {
       .padding({ left: 16, right: 16 })
 
       Scroll() {
-        Column({ space: HosSpacing.sm }) {
+        Column({ space: KitTheme.spacing.sm }) {
         }
         .width('100%')
       }
@@ -55,7 +57,7 @@ export struct AiTaskResultSheet {
             .constraintSize({ minHeight: 40 })
             .fontSize(HosType.body2)
             .backgroundColor(this.colors().accent)
-            .fontColor(HosColors.onEmphasize)
+            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
             .borderRadius(HosRadius.button)
             .enabled(this.confirmEnabled)
             .onClick(() => {

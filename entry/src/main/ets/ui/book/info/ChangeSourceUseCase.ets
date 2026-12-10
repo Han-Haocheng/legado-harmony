@@ -299,16 +299,7 @@ class BookshelfConflictBooks implements BookshelfConflictBookPort {
 
   /** 上游 BookDao.getMinOrder：`select min(`order`) from books`；空书架按 Room Cursor.getInt(NULL)=0 处理。 */
   async getMinOrder(): Promise<number> {
-    const books: Book[] = await AppModule.books.getAll();
-    let min: number = 0;
-    let seen: boolean = false;
-    for (let index: number = 0; index < books.length; index++) {
-      if (!seen || books[index].order < min) {
-        min = books[index].order;
-        seen = true;
-      }
-    }
-    return min;
+    return bookshelfMinOrder();
   }
 
   async insert(book: Book): Promise<void> {
@@ -350,6 +341,20 @@ class BookshelfConflictWebBookUnavailable implements BookshelfConflictWebBookPor
     throw new Error('WebBook 未移植（' + book.name + '/' + source.bookSourceUrl
       + '）：ResolveBookshelfConflictUseCase 需要调用方传入 chapters');
   }
+}
+
+/** 上游 BookDao.getMinOrder 的产品实现（单处声明，BookshelfConflictBooks.getMinOrder 与详情页共用）：`select min(`order`) from books`；空书架按 Room Cursor.getInt(NULL)=0 处理。 */
+export async function bookshelfMinOrder(): Promise<number> {
+  const books: Book[] = await AppModule.books.getAll();
+  let min: number = 0;
+  let seen: boolean = false;
+  for (let index: number = 0; index < books.length; index++) {
+    if (!seen || books[index].order < min) {
+      min = books[index].order;
+      seen = true;
+    }
+  }
+  return min;
 }
 
 let bookshelfConflictUseCase: ResolveBookshelfConflictUseCase | null = null;

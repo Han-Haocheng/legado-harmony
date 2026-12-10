@@ -13,7 +13,7 @@ description: 把上游 Kotlin 逻辑切片移植成鸿蒙 ArkTS（.ets）并给�
 
 **不用**：纯 Android Compose 页面迁移 → `legado-compose-migration`；Compose/状态/导航审查 → `legado-compose-review`；
 Gradle 模块拆分、`commonMain` 抽取、`expect/actual`、CMP → `legado-kmp-migration`。
-**第二层（视图侧）不产 golden**：它按 `arkts-three-layer-spec.md` §3 的功能点清单勾选验收，不走本循环。
+**2.3 视图（`ui/**`、`feature/**` 的其余文件）不产 golden**：它按 `arkts-three-layer-spec.md` §3 的功能点清单勾选验收，不走本循环；**2.2 控制**只要逻辑一致，也不产 golden。
 
 ## 开工前必读（不读就动手 = 返工）
 

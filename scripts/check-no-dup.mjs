@@ -93,7 +93,7 @@ function cmdTable(id) {
   const table = {
     caseRunEntry: G('ls cases/*/run.mjs 2>/dev/null | wc -l'),
     caseReplayEntry: G('ls cases/*/replay.ts cases/*/golden-replay.ts 2>/dev/null | wc -l'),
-    gateArgParse: G("rg -l '^function parseArgs' scripts -g '*.mjs' | wc -l"),
+    gateArgParse: G("rg -n '^(export )?(function|const) parseArgs' scripts -g '*.mjs' | wc -l"),
     gateExitCodes: G("rg -l 'const EXIT_[A-Z_]+ =' scripts -g '*.mjs' | wc -l"),
     gateApk2hapResolve: G("rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l"),
     gateHelpText: G("rg -l -- '--help' scripts -g '*.mjs' | wc -l"),
@@ -703,7 +703,11 @@ function main(argv) {
         return 2;
       }
     }
-    const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
+    // 单族写入模式：以现有基线为底，只覆盖本次扫到的族（全量写入才重建整份基线）。
+    const single = !!(args.family && prev && prev.families);
+    const out = single
+      ? { schema: prev.schema == null ? 1 : prev.schema, contract: prev.contract, written_at: new Date().toISOString(), note: prev.note, families: Object.assign({}, prev.families) }
+      : { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
       const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, mergeTargetExists: r.mergeTargetExists, allowedList: r.allowedList || null, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });

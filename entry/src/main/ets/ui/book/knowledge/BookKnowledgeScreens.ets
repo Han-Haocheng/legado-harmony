@@ -15,6 +15,7 @@ import {
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader, KnowledgeTagEditor } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 知识条目列表 + 详情。
@@ -34,6 +35,7 @@ import { AppToast } from '../../common';
  */
 @Component
 export struct BookKnowledgeListScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @State uiState: KnowledgeListUiState = new KnowledgeListUiState();
   @State busy: boolean = false;
 
@@ -86,8 +88,8 @@ export struct BookKnowledgeListScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.typeFilter === type ? HosColors.emphasize : HosColors.componentNormal)
-      .fontColor(this.uiState.typeFilter === type ? HosColors.onEmphasize : HosColors.textTertiary)
+      .backgroundColor(this.uiState.typeFilter === type ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.typeFilter === type ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.setFilter(type);
       })
@@ -99,22 +101,22 @@ export struct BookKnowledgeListScreen {
       Row() {
         Text(item.title)
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(KnowledgeType.label(item.type))
           .fontSize(HosType.caption)
-          .fontColor(HosColors.emphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-          .backgroundColor(HosColors.selectionContainer)
-          .borderRadius(HosRadius.grid)
+          .backgroundColor(KitTheme.scheme(this.kitRevision).secondaryContainer)
+          .borderRadius(KitTheme.radius.md)
       }
       .width('100%')
 
       Text(item.summary)
         .fontSize(HosType.body3)
-        .fontColor(HosColors.textSecondary)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
         .margin({ top: 4 })
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -122,7 +124,7 @@ export struct BookKnowledgeListScreen {
     }
     .width('100%')
     .padding(14)
-    .backgroundColor(HosColors.surface)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 6 })
     .alignItems(HorizontalAlign.Start)
@@ -172,7 +174,7 @@ export struct BookKnowledgeListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(HosColors.emphasize)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -181,12 +183,13 @@ export struct BookKnowledgeListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }
 
 @Component
 export struct BookKnowledgeDetailScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @State uiState: KnowledgeDetailUiState = new KnowledgeDetailUiState();
   @State busy: boolean = false;
 
@@ -324,8 +327,8 @@ export struct BookKnowledgeDetailScreen {
       .fontSize(HosType.body3)
       .constraintSize({ minHeight: 30 })
       .margin({ right: 6, bottom: 6 })
-      .backgroundColor(this.uiState.type === type ? HosColors.emphasize : HosColors.componentNormal)
-      .fontColor(this.uiState.type === type ? HosColors.onEmphasize : HosColors.textTertiary)
+      .backgroundColor(this.uiState.type === type ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+      .fontColor(this.uiState.type === type ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
       .onClick(() => {
         this.uiState.type = type;
       })
@@ -348,7 +351,7 @@ export struct BookKnowledgeDetailScreen {
         Column() {
           Text($r('app.string.knowledge_type'))
             .fontSize(HosType.caption)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(KnowledgeType.options(), (type: string) => {
@@ -434,7 +437,7 @@ export struct BookKnowledgeDetailScreen {
               .width('100%')
               .constraintSize({ minHeight: 44 })
               .fontSize(HosType.body2)
-              .backgroundColor(HosColors.dangerContainer)
+              .backgroundColor(KitTheme.scheme(this.kitRevision).errorContainer)
               .fontColor(HosColors.warning)
               .margin({ top: 16, bottom: 24 })
               .onClick(() => {
@@ -452,7 +455,7 @@ export struct BookKnowledgeDetailScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(HosColors.emphasize)
+            .color(KitTheme.scheme(this.kitRevision).primary)
         }
         .width('100%')
         .height('100%')
@@ -461,6 +464,6 @@ export struct BookKnowledgeDetailScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }
