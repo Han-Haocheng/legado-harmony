@@ -158,19 +158,47 @@
 - **lib/aliyun**（1 个 / 10 行）：ALiYun(10)
 - **lib/(root)**（1 个 / 7 行）：README.md(7)
 
-### 2.3 真断链（名字被 import、但全局配对找不到本地文件）：7 条
+### 2.3 真断链（名字被 import、但全局配对找不到本地文件）：2 条（2026-12-11 复核修正）
 
-| 名字 | 上游位置 | 上游行数 | 可能的后果 |
+> **2026-12-11 复核修正**：初版 7 条经逐条复核（证据页 `.tmp-work/reports/2026-12-10-logic-broken-links.md`，基线 main@7db61ad / 上游 pin 2e2c63c3），5 条不成立——本端对应物在快照树 `d8f63f6` 上已存在（`git cat-file -e d8f63f6:<对应物>` 7 行全 PRESENT，报告 §1），移出断链改标如下；**维持真断链 2 条**：`BookContent`（help/book 数据类）、`Theme`（constant 枚举）。
+
+**移出断链（5 条，均「已接线」或「替身 + 已接线」）**：
+
+| 名字 | 上游位置 | 本端对应物（main@7db61ad） | 判定 | 证据（引用数 / import 可达点） |
+|---|---|---|---|---|
+| `CastCapsuleStyleStore` | help/readaloud/cast/CastCapsuleStyleStore.kt:25（180 行） | feature/reader/core/cast/CastCapsuleStyleStore.ets:44（275 行；落地 bffca48 2026-12-03） | 已接线 | 64 处 / 6 文件；import 2 点全可达（di/AppModule.ets、ui/book/readaloud/cast/CastCapsuleStyleScreen.ets） |
+| `ColorUtils` | utils/ColorUtils.kt:14（15 fun / 119 行） | ui/common/theme/ColorUtils.ets:24（94 行；落地 a9dc549 2026-12-03） | 替身 + 已接线 | 34 处 / 8 文件；import 6 点全可达；仅 5/15 函数（normalize/parseArgb/toHex/withAlpha/applyAlphaHex），失效范围=上游 15 个整数色运算本端 0 对应 |
+| `CastSyntaxStore` | help/readaloud/cast/CastSyntaxStore.kt:16（105 行） | feature/reader/core/cast/CastSyntaxStore.ets:46（244 行；落地 365dec4 2026-12-03） | 已接线 | 57 处 / 5 文件；import 2 点全可达（entryability/EntryAbility.ets、ui/book/readaloud/cast/MultiRoleRecognitionScreen.ets） |
+| `RssSourceExtensions` | help/source/RssSourceExtensions.kt:19（57 行） | model/rss/RssSourceExtensions.ets:42（90 行；落地 c984e0a 2026-11-21） | 替身 + 已接线 | 5 处 / 4 文件；import 3 点全可达（model/Debug.ets、ui/rss/article/RssSortModel.ets、ui/rss/article/RssSortView.ets）；替身：ACache→进程内 Map（重启失效）、JS 求值仅 L2 |
+| `CacheableBook` | domain/model/CacheableBook.kt:3（6 字段） | data/entities/CacheableBook.ets:11（19 行；落地 ed3f92c 2026-11-21） | 已接线 | 23 处 / 6 文件；import 4 点中 2 可达（data/BookDaoImpl.ets、data/dao/BookDao.ets），另 2 处文件自身属既有死码域（data/repository/BookDomainRepositoryImpl.ets、domain/repository/BookDomainRepository.ets），不算本条死码 |
+
+逐条复算命令（取自报告原文，cwd=/mnt/d/Project/legado-harmony；引用数=grep 行数，文件数=去重命中文件）：
+
+```bash
+grep -rnE '\bCastCapsuleStyleStore\b' entry/src/main/ets --include='*.ets' | wc -l   # = 64（6 文件）
+grep -rnE '\bColorUtils\b' entry/src/main/ets --include='*.ets' | wc -l              # = 34（8 文件）
+grep -rnE 'isColorLight|shiftColor|darkenColor|lightenColor|stripAlpha|intToString' entry/src/main/ets --include='*.ets' | wc -l  # = 0（ColorUtils 失效范围）
+grep -rnE '\bCastSyntaxStore\b' entry/src/main/ets --include='*.ets' | wc -l         # = 57（5 文件）
+grep -rnE '\bRssSourceExtensions\b' entry/src/main/ets --include='*.ets' | wc -l     # = 5（4 文件）
+grep -rnE '\bCacheableBook\b' entry/src/main/ets --include='*.ets' | wc -l           # = 23（6 文件）
+grep -rnE 'Theme\.(Dark|Light|Auto)|toolBarTheme' entry/src/main/ets --include='*.ets' | wc -l  # = 0（Theme 维持断链的同名异物验证）
+for f in entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyleStore.ets \
+         entry/src/main/ets/ui/common/theme/ColorUtils.ets \
+         entry/src/main/ets/feature/reader/core/cast/CastSyntaxStore.ets \
+         entry/src/main/ets/model/rss/RssSourceExtensions.ets \
+         entry/src/main/ets/data/entities/CacheableBook.ets; do git cat-file -e d8f63f6:$f && echo "PRESENT $f"; done
+```
+
+**维持真断链（2 条）**：
+
+| 名字 | 上游位置 | 本端现状（main@7db61ad） | 可能的后果 |
 |---|---|---|---|
-| `CastCapsuleStyleStore` | help/readaloud/cast | 180 | 投屏气泡样式读取 |
-| `ColorUtils` | utils | 119 | 颜色工具调用 |
-| `CastSyntaxStore` | help/readaloud/cast | 105 | 投影片段语法解析 |
-| `RssSourceExtensions` | help/source | 57 | RSS 书源扩展 |
-| `BookContent` | help/book | 19 | 正文模型 |
-| `CacheableBook` | domain/model | 10 | 可缓存书模型 |
-| `Theme` | constant | 5 | 主题常量 |
+| `BookContent`（help/book 数据类） | help/book/BookContent.kt:6（19 行，5 字段 + toString） | 无数据类；字段以裸接口散在 help/book/ContentProcessor.ets:44-46，缺 effectiveContentProcesses（:327 自述）；同名异物干扰=model/webBook/BookContent.ets:33（上游 model/webBook/BookContent.kt 的 1:1，非本符号，30 处引用全命中后者） | 上游分页链消费方（LegacyReaderChapterPaginator.kt:30、ReaderChapterInput.kt:7）尚未成为接线目标 |
+| `Theme`（constant 枚举） | constant/Theme.kt:3（Dark/Light/Auto，5 行） | 无枚举；view/Theme.ets:6 是同名异物（自造色板类，36 文件 import、35 可达），顶掉 constant/Theme 这个名字；Dark/Light 由 ReadTheme 枚举（common/Constants.ets:16）+ ColorSchemeMode 承载，**Auto 分支未见对应实现** | pin 上 44 文件消费（git grep 复算） |
 
-> 注：这 7 条只是「import 里的末段名字在本地找不到同名文件」。ArkTS 编译会先报 `Cannot find module`；若构建绿，说明命中在注释/字符串里，需人工复核，**不要直接当运行期崩溃**。
+**口径说明（漏判根因与 §1 数字待复核）**：本页 §1 配对率与 §3 死码数字由配对脚本按逻辑层 7 目录（`entry/src/main/ets/{domain,help,service,lib,utils,web,constant}`）扫描生成；上述 5 个被误判符号的本端对应物 6 个落在域外目录（feature/、model/、data/、ui/、view/），basename 全局配对只在域内找，于是给出「找不到本地文件」的假断链。**§1 配对率与 §3 死码数字同为该口径生成、未按全域重算，待复核**（逐条证据与复算命令见 `.tmp-work/reports/2026-12-10-logic-broken-links.md`）。
+
+> 注：断链判据是「import 里的末段名字在本地找不到同名文件」。ArkTS 编译会先报 `Cannot find module`；若构建绿，说明命中在注释/字符串里，需人工复核，**不要直接当运行期崩溃**。
 
 > 本次实测的中间产物（脚本与逐条清单）留在 `line/help-a` 工作树的 `out/gap*`（gitignored 草稿，不入库）；本 md 是唯一入库产出。
 ## 3 死码清单（已写但未接线：79 文件 / 12,742 行）
