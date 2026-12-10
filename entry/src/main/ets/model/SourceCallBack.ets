@@ -6,7 +6,7 @@
  *   SAVE_READ      :35 "saveRead"    （AudioPlay.kt:417 / ReadBook.kt:1917 / ReadAloudBookSession.kt:219 用）
  *   START_READ     :36 "startRead"   （AudioPlay.kt:123 / VideoPlay.kt:343 / ReadBookLoadDelegate.kt:181 用）
  * 未转写（本卡不需要，不在这里造空替身）：
- *   11 个 CLICK_* / LONG_CLICK_*（:21-31）、ADD_BOOK_SHELF :33、END_READ :37、
+ *   11 个 CLICK_* / LONG_CLICK_*（:21-31）、END_READ :37、
  *   START_SHELF_REFRESH :38、END_SHELF_REFRESH :39；
  *   callBackBtn(:40-84)、callBackSource(:116-139)（两者都需要宿主 Activity/CoroutineScope + evalJS）。
  *
@@ -42,6 +42,8 @@ export class SourceCallBack {
   /** 保存阅读进度（上游 model/SourceCallBack.kt:35 const val SAVE_READ = "saveRead"） */
   static readonly SAVE_READ: string = 'saveRead';
 
+  /** 加入书架（上游 model/SourceCallBack.kt:33 const val ADD_BOOK_SHELF = "addBookShelf"；详情页入架回调用） */
+  static readonly ADD_BOOK_SHELF: string = 'addBookShelf';
   /** 移出书架（上游 model/SourceCallBack.kt:34 const val DEL_BOOK_SHELF = "delBookShelf"） */
   static readonly DEL_BOOK_SHELF: string = 'delBookShelf';
 
