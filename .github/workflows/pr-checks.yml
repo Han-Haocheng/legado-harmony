@@ -129,6 +129,7 @@ jobs:
           for d in cases/*/; do
             name=$(basename "$d")
             [ "$name" = "_shared-stubs" ] && continue
+            [ "$name" = "_shared" ] && continue  # A 案配套（Refs #115）：cases/_shared 是引擎目录，非 case，与 _shared-stubs 同构跳过
             n=$((n+1))
             mode=$(jq -r '.mode // ""' "$d/case.json" 2>/dev/null)
             for req in case.json; do
