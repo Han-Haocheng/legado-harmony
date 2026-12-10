@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "stubs": [
+    {
+      "symbol": "android.os.Build",
+      "path": "android/os/Build.java",
+      "content": "package android.os;\n\n/** 边界替身：仅为本闭包提供 Build.VERSION.SDK_INT / VERSION_CODES.N 符号（唯一调用点被 replacements 改为常量 false，本类不参与行为）。 */\npublic final class Build {\n    public static class VERSION {\n        public static final int SDK_INT = 0;\n    }\n    public static class VERSION_CODES {\n        public static final int N = 24;\n    }\n}\n"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "android.os.Build(import)",
+      "file": "modules/book/src/main/java/me/ag2s/epublib/util/commons/io/BOMInputStream.java",
+      "find": "import android.os.Build;",
+      "replace": "",
+      "count": 1
+    },
+    {
+      "symbol": "android.os.Build(branch)",
+      "file": "modules/book/src/main/java/me/ag2s/epublib/util/commons/io/BOMInputStream.java",
+      "find": "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {",
+      "replace": "if (false) {",
+      "count": 1
+    }
+  ]
+}
