@@ -65,6 +65,7 @@ import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 import { htmlToReaderText } from "../feature/reader/core/source/ReaderHtmlText";
 import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSource';
 import { AppToast } from '../ui/common';
+import { TocDataSource } from '../ui/book/toc/TocHierarchy';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -106,42 +107,6 @@ class TocItem {
     this.position = position;
     this.level = level;
     this.collapsed = collapsed;
-  }
-}
-
-/**
- * 目录行懒加载数据源，避免上千章一次性创建组件。展开/折叠后整表重设，可见行数随之变化。
- */
-class TocDataSource implements IDataSource {
-  private data: TocItem[] = [];
-  private listeners: DataChangeListener[] = [];
-
-  setData(data: TocItem[]): void {
-    this.data = data;
-    for (let i = 0; i < this.listeners.length; i++) {
-      this.listeners[i].onDataReloaded();
-    }
-  }
-
-  totalCount(): number {
-    return this.data.length;
-  }
-
-  getData(index: number): TocItem {
-    return this.data[index];
-  }
-
-  registerDataChangeListener(listener: DataChangeListener): void {
-    if (this.listeners.indexOf(listener) < 0) {
-      this.listeners.push(listener);
-    }
-  }
-
-  unregisterDataChangeListener(listener: DataChangeListener): void {
-    const pos: number = this.listeners.indexOf(listener);
-    if (pos >= 0) {
-      this.listeners.splice(pos, 1);
-    }
   }
 }
 
@@ -232,7 +197,7 @@ export struct ReaderView {
   @State tocError: string = '';
 
   private scroller: Scroller = new Scroller();
-  private tocSource: TocDataSource = new TocDataSource();
+  private tocSource: TocDataSource<TocItem> = new TocDataSource<TocItem>();
   /** 已折叠的卷（键是章节 index，与上游 collapsedVolumes 同口径） */
   private collapsedVolumes: Set<number> = new Set<number>();
   /** 位置 → 可读序号（0 起；卷为 -1）。目录行号与底部进度共用，避免每次渲染扫整本目录 */

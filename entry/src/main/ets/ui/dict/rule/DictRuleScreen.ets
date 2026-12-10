@@ -2,7 +2,7 @@
  * 词典规则。上游：ui/dict/rule/DictRuleScreen.kt（约 260 行）+ DictRuleContract/ViewModel。
  *
  * 组件映射：
- *   Scaffold + 顶栏（返回 / 词典规则 / 新建）    → SettingsPage + 顶栏动作
+ *   Scaffold + 顶栏（返回 / 词典规则 / 新建）    → PageScaffold + AppBar（返回 / 标题 / 新建动作）
  *   SearchBar                                   → Search
  *   LazyColumn 规则行（名称 / URL 规则 / 显示规则 / 开关）→ List + ListItem + Toggle
  *   导入在线词典对话框                            → 不可用（见清单 6）
@@ -24,12 +24,10 @@ import { AppModule } from '../../../di/AppModule';
 import { DictRule } from '../../../data/entities/DictRule';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
-import { AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { AppToast, PageScaffold, AppBarAction, AppIcons } from '../../common';
 
 @Component
 export struct DictRuleScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
 
   @State private items: DictRule[] = [];
@@ -163,17 +161,17 @@ export struct DictRuleScreen {
 
   @Builder
   editorSheet() {
-    Column({ space: KitTheme.spacing.sm }) {
+    Column({ space: HosSpacing.sm }) {
       Text(this.editingName.length > 0 ? '编辑词典规则' : '新建词典规则')
         .fontSize(HosType.subtitle1)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
-        .margin({ top: KitTheme.spacing.md })
+        .fontColor(HosColors.textPrimary)
+        .margin({ top: HosSpacing.md })
       TextInput({ text: $$this.editName, placeholder: '名称' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.editName = value;
         })
@@ -182,7 +180,7 @@ export struct DictRuleScreen {
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.editUrlRule = value;
         })
@@ -191,23 +189,23 @@ export struct DictRuleScreen {
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.editShowRule = value;
         })
       Row() {
         Text('取消')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .padding(KitTheme.spacing.md)
+          .fontColor(HosColors.textSecondary)
+          .padding(HosSpacing.md)
           .onClick(() => {
             this.showEditor = false;
           })
         Blank()
         Text('保存')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .padding(KitTheme.spacing.md)
+          .fontColor(HosColors.emphasize)
+          .padding(HosSpacing.md)
           .onClick(() => {
             this.saveEditor();
           })
@@ -215,122 +213,107 @@ export struct DictRuleScreen {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: HosSpacing.xl })
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xl })
   }
 
   @Builder
-  ruleRow(item: DictRule) {
-    Row() {
-      Column() {
-        Text(item.name)
-          .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
-          .width('100%')
-        Text(item.urlRule)
-          .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      .onClick(() => {
-        // 行标题区点击 = 编辑（上游 DictRuleScreen.kt:368 的 onClickEdit）
-        this.openEditor(item).catch((error: Error): void => {
-          AppToast.show('打开失败：' + error.message);
-        });
+  contentArea() {
+    Search({ value: $$this.keyword, placeholder: '搜索名称或 URL 规则' })
+      .height(HosSizes.mediumButton)
+      .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
+      .onChange((value: string) => {
+        this.keyword = value;
+        this.reload();
       })
-      Toggle({ type: ToggleType.Switch, isOn: item.enabled })
-        .onChange((isOn: boolean) => {
-          this.toggle(item, isOn);
-        })
-      Text('删除')
-        .fontSize(HosType.caption)
-        .fontColor(HosColors.warning)
-        .padding({ left: KitTheme.spacing.md })
-        .onClick(() => {
-          this.remove(item);
-        })
+
+    if (this.items.length === 0) {
+      Column() {
+        Text('还没有词典规则')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textPrimary)
+        Text('在线导入不可用（assets/dictRules.json 未随包）；可用右上「新建」手动加一条。')
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textSecondary)
+          .textAlign(TextAlign.Center)
+          .margin({ top: HosSpacing.sm })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .justifyContent(FlexAlign.Center)
+      .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+    } else {
+      List({ space: HosSpacing.xs }) {
+        ForEach(this.items, (item: DictRule) => {
+          ListItem() {
+            Row() {
+              Column() {
+                Text(item.name)
+                  .fontSize(HosType.body2)
+                  .fontColor(HosColors.textPrimary)
+                  .width('100%')
+                Text(item.urlRule)
+                  .fontSize(HosType.caption)
+                  .fontColor(HosColors.textSecondary)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              .onClick(() => {
+                // 行标题区点击 = 编辑（上游 DictRuleScreen.kt:368 的 onClickEdit）
+                this.openEditor(item).catch((error: Error): void => {
+                  AppToast.show('打开失败：' + error.message);
+                });
+              })
+              Toggle({ type: ToggleType.Switch, isOn: item.enabled })
+                .onChange((isOn: boolean) => {
+                  this.toggle(item, isOn);
+                })
+              Text('删除')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.warning)
+                .padding({ left: HosSpacing.md })
+                .onClick(() => {
+                  this.remove(item);
+                })
+            }
+            .width('100%')
+            .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+          }
+          // 键必须覆盖面板可改的全部字段：只带 name 时 showRule 变化不会重建节点，
+          // 闭包会继续持有旧 item 对象（本轮「改名回写旧 showRule」的根因之一）
+        }, (item: DictRule) => item.name + '-' + item.sortNumber.toString() + '-' + item.enabled.toString()
+          + '-' + item.urlRule + '-' + item.showRule)
+      }
+      .width('100%')
+      .layoutWeight(1)
     }
-    .width('100%')
-    .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
   }
 
   build() {
     Column() {
-      Row() {
-        Text('返回')
-          .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
-          .onClick(() => {
-            this.onBack();
-          })
-        Text('词典规则')
-          .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Text('新建')
-          .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
-          .onClick(() => {
-            this.editingName = '';
-            this.editName = '';
-            this.editUrlRule = '';
-            this.editShowRule = '';
-            this.showEditor = true;
-          })
-      }
-      .width('100%')
-      .height(HosSizes.topBarHeight)
-      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
-
-      Search({ value: $$this.keyword, placeholder: '搜索名称或 URL 规则' })
-        .height(HosSizes.mediumButton)
-        .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
-        .onChange((value: string) => {
-          this.keyword = value;
-          this.reload();
-        })
-
-      if (this.items.length === 0) {
-        Column() {
-          Text('还没有词典规则')
-            .fontSize(HosType.body2)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
-          Text('在线导入不可用（assets/dictRules.json 未随包）；可用右上「新建」手动加一条。')
-            .fontSize(HosType.body3)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-            .textAlign(TextAlign.Center)
-            .margin({ top: KitTheme.spacing.sm })
+      PageScaffold({
+        title: '词典规则',
+        barKey: 'dictRule',
+        onBack: () => {
+          this.onBack();
+        },
+        actions: [new AppBarAction(AppIcons.ADD, '新建', () => {
+          this.editingName = '';
+          this.editName = '';
+          this.editUrlRule = '';
+          this.editShowRule = '';
+          this.showEditor = true;
+        })],
+        content: () => {
+          this.contentArea();
         }
-        .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
-        .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg })
-      } else {
-        List({ space: KitTheme.spacing.xs }) {
-          ForEach(this.items, (item: DictRule) => {
-            ListItem() {
-              this.ruleRow(item)
-            }
-            // 键必须覆盖面板可改的全部字段：只带 name 时 showRule 变化不会重建节点，
-            // 闭包会继续持有旧 item 对象（本轮「改名回写旧 showRule」的根因之一）
-          }, (item: DictRule) => item.name + '-' + item.sortNumber.toString() + '-' + item.enabled.toString()
-            + '-' + item.urlRule + '-' + item.showRule)
-        }
-        .width('100%')
-        .layoutWeight(1)
-      }
+      })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
     .bindSheet(this.showEditor, this.editorSheet(), {
       height: SheetSize.MEDIUM,
       onDisappear: () => {
