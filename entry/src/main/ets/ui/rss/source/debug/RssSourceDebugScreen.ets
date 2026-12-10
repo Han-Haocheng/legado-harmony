@@ -28,14 +28,16 @@ import { AppModule } from '../../../../di/AppModule';
 import { RssSource } from '../../../../data/entities/RssSource';
 import { CoroutineScope } from '../../../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../../../model/Debug';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { AppToast } from '../../../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const MAX_ROWS: number = 400;
 
 @Component
 export struct RssSourceDebugScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop sourceUrl: string = '';
   onBack: () => void = () => {};
 
@@ -228,26 +230,26 @@ export struct RssSourceDebugScreen {
     Row() {
       Text(this.kindText(event.kind))
         .fontSize(HosType.caption)
-        .fontColor(event.kind === DebugEventKind.Error ? HosColors.warning : HosColors.emphasize)
+        .fontColor(event.kind === DebugEventKind.Error ? HosColors.warning : KitTheme.scheme(this.kitRevision).primary)
         .width(48)
       Column() {
         Text(event.message)
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .maxLines(6)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         Text(this.elapsedText(event))
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textTertiary)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
           .width('100%')
-          .margin({ top: HosSpacing.xs })
+          .margin({ top: KitTheme.spacing.xs })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+    .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
   }
 
   build() {
@@ -255,78 +257,78 @@ export struct RssSourceDebugScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
+          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('RSS 源调试')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text('清空')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
+          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
           .onClick(() => {
             this.clear();
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(HosColors.background)
+      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
 
       Column() {
         Row() {
           Text(this.sourceName.length > 0 ? this.sourceName : this.sourceUrl)
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text(this.statusText())
             .fontSize(HosType.caption)
-            .fontColor(this.running ? HosColors.emphasize : HosColors.textTertiary)
+            .fontColor(this.running ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).outline)
         }
         .width('100%')
 
         TextInput({ text: this.sourceKey, placeholder: '分类 URL 或 @js 规则（按 key 解析用）' })  // 仅用户输入，无程序回写
           .height(HosSizes.mediumButton)
           .fontSize(HosType.body2)
-          .margin({ top: HosSpacing.sm })
+          .margin({ top: KitTheme.spacing.sm })
           .backgroundColor(HosColors.textFieldBackground)
           .borderRadius(HosRadius.textField)
-          .padding({ left: HosSpacing.md, right: HosSpacing.md })
+          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
           .onChange((value: string) => {
             this.sourceKey = value;
           })
       }
       .width('100%')
-      .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm })
+      .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm })
       .alignItems(HorizontalAlign.Start)
 
       if (this.events.length === 0) {
         Column() {
           Text(this.running ? '等待调试事件…' : '暂无日志')
             .fontSize(HosType.body2)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           Text(this.running
             ? '会话已建立，XPath/JSON 解析各步骤的日志会实时出现在这里。'
             : '「列表页解析」按源规则第一个分类整页取；「按 key 解析」用于验证某个分类 URL 或 @js 规则。')
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .textAlign(TextAlign.Center)
-            .margin({ top: HosSpacing.sm })
+            .margin({ top: KitTheme.spacing.sm })
         }
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
-        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+        .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg })
       } else {
-        List({ space: HosSpacing.xs }) {
+        List({ space: KitTheme.spacing.xs }) {
           ForEach(this.events, (event: DebugEvent) => {
             ListItem() {
               this.logRow(event)
@@ -335,26 +337,26 @@ export struct RssSourceDebugScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .divider({ strokeWidth: 1, color: HosColors.separator })
+        .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
       }
 
       Row() {
         Text('列表页解析')
           .fontSize(HosType.body3)
-          .fontColor(this.running ? HosColors.textTertiary : HosColors.onEmphasize)
+          .fontColor(this.running ? KitTheme.scheme(this.kitRevision).outline : KitTheme.scheme(this.kitRevision).onPrimary)
           .height(HosSizes.mediumButton)
-          .padding({ left: HosSpacing.md, right: HosSpacing.md })
-          .backgroundColor(this.running ? HosColors.componentNormal : HosColors.emphasize)
+          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+          .backgroundColor(this.running ? HosColors.componentNormal : KitTheme.scheme(this.kitRevision).primary)
           .borderRadius(HosRadius.button)
           .onClick(() => {
             this.startList();
           })
         Text('按 key 解析')
           .fontSize(HosType.body3)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .height(HosSizes.mediumButton)
-          .padding({ left: HosSpacing.md, right: HosSpacing.md })
-          .margin({ left: HosSpacing.sm })
+          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+          .margin({ left: KitTheme.spacing.sm })
           .backgroundColor(HosColors.componentNormal)
           .borderRadius(HosRadius.button)
           .onClick(() => {
@@ -362,10 +364,10 @@ export struct RssSourceDebugScreen {
           })
         Text('停止')
           .fontSize(HosType.body3)
-          .fontColor(this.running ? HosColors.textPrimary : HosColors.textTertiary)
+          .fontColor(this.running ? KitTheme.scheme(this.kitRevision).onSurface : KitTheme.scheme(this.kitRevision).outline)
           .height(HosSizes.mediumButton)
-          .padding({ left: HosSpacing.md, right: HosSpacing.md })
-          .margin({ left: HosSpacing.sm })
+          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+          .margin({ left: KitTheme.spacing.sm })
           .onClick(() => {
             this.stop();
             AppToast.show('已停止');
@@ -373,14 +375,14 @@ export struct RssSourceDebugScreen {
         Blank()
         Text('条目 ' + this.events.length.toString())
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textTertiary)
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
       }
       .width('100%')
-      .padding(HosSpacing.md)
-      .border({ width: { top: 1 }, color: HosColors.separator })
+      .padding(KitTheme.spacing.md)
+      .border({ width: { top: 1 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

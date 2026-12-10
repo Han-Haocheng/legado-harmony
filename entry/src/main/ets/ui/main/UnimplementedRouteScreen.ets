@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../common/Constants';
 import {
-  AppTheme,
+  AppTheme as KitTheme,
   KitCard,
   KitCardVariant,
   KitText,
@@ -8,7 +8,7 @@ import {
   KitTextTone,
   KitTopBar,
   Md3ThemeMode
-} from '@arkui-kit/md3';
+ } from '@arkui-kit/md3';
 
 /**
  * 未移植路由的占位页（arkui-kit 试点屏，2026-12-04）。
@@ -26,8 +26,8 @@ import {
  *     UnimplementedRouteScreen.ets:84）。改为显式 content: () => { this.cardBody(); }，
  *     并把 .width/.margin 提到外层容器 Column 上——不在组件调用后挂属性链。
  *   - 主题只在本屏做最小桥接：readTheme 仍是本仓唯一真源，进入时与切换时单向 push 给
- *     AppTheme.setMode；**不建全局主题层**（readTheme 与 md3.revision 双轨统一属下一批）。
- *   - 底色取 AppTheme.scheme(kitRevision).background，与 kit 组件同一套「读 'md3.revision'
+ *     KitTheme.setMode；**不建全局主题层**（readTheme 与 md3.revision 双轨统一属下一批）。
+ *   - 底色取 KitTheme.scheme(kitRevision).background，与 kit 组件同一套「读 'md3.revision'
  *     建立 UI 依赖」的写法，不自造第二套订阅机制。
  */
 @Component
@@ -45,17 +45,17 @@ export struct UnimplementedRouteScreen {
 
   /** 单向推送（不反向写 readTheme）：DARK → Dark；LIGHT 与 EYE 都落到 Light（kit 无护眼档）。 */
   syncKitTheme(): void {
-    AppTheme.setMode(this.theme === ReadTheme.DARK ? Md3ThemeMode.Dark : Md3ThemeMode.Light);
+    KitTheme.setMode(this.theme === ReadTheme.DARK ? Md3ThemeMode.Dark : Md3ThemeMode.Light);
   }
 
   private bg(): string {
-    return AppTheme.scheme(this.kitRevision).background;
+    return KitTheme.scheme(this.kitRevision).background;
   }
 
   /** 卡片正文：显式传给 KitCard 的 content（不用尾随 builder，见文件头说明）。 */
   @Builder
   cardBody() {
-    Column({ space: AppTheme.spacing.sm }) {
+    Column({ space: KitTheme.spacing.sm }) {
       KitText({
         content: '这个页面还没有移植',
         textScale: KitTextScale.TitleMedium,
@@ -97,7 +97,7 @@ export struct UnimplementedRouteScreen {
         })
       }
       .width('100%')
-      .margin({ left: AppTheme.spacing.md, right: AppTheme.spacing.md, top: AppTheme.spacing.md })
+      .margin({ left: KitTheme.spacing.md, right: KitTheme.spacing.md, top: KitTheme.spacing.md })
 
       Blank()
     }

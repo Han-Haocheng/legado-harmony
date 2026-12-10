@@ -31,9 +31,11 @@ import { HighlightTagRule } from '../../data/entities/HighlightTagRule';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
 import { AppToast } from '../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct HighlightTagRuleScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
 
   @State private items: HighlightTagRule[] = [];
@@ -143,17 +145,17 @@ export struct HighlightTagRuleScreen {
 
   @Builder
   editorSheet() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: KitTheme.spacing.sm }) {
       Text(this.editId > 0 ? '编辑标签规则' : '新建标签规则')
         .fontSize(HosType.subtitle1)
-        .fontColor(HosColors.textPrimary)
-        .margin({ top: HosSpacing.md })
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .margin({ top: KitTheme.spacing.md })
       TextInput({ text: $$this.editTitle, placeholder: '标题（阅读页标签名）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
         .onChange((value: string) => {
           this.editTitle = value;
         })
@@ -162,23 +164,23 @@ export struct HighlightTagRuleScreen {
         .fontSize(HosType.body2)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
         .onChange((value: string) => {
           this.editPattern = value;
         })
       Row() {
         Text('取消')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textSecondary)
-          .padding(HosSpacing.md)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .padding(KitTheme.spacing.md)
           .onClick(() => {
             this.showEditor = false;
           })
         Blank()
         Text('保存')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
-          .padding(HosSpacing.md)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .padding(KitTheme.spacing.md)
           .onClick(() => {
             this.saveEditor();
           })
@@ -186,7 +188,7 @@ export struct HighlightTagRuleScreen {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xl })
+    .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: HosSpacing.xl })
   }
 
   @Builder
@@ -202,39 +204,39 @@ export struct HighlightTagRuleScreen {
       Column() {
         Text(item.title)
           .fontSize(HosType.body2)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .width('100%')
         Text(item.pattern)
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
-      .padding({ left: HosSpacing.sm })
+      .padding({ left: KitTheme.spacing.sm })
       Toggle({ type: ToggleType.Switch, isOn: item.enabled })
         .onChange((isOn: boolean) => {
           this.toggle(item, isOn);
         })
       Text('编辑')
         .fontSize(HosType.caption)
-        .fontColor(HosColors.emphasize)
-        .padding({ left: HosSpacing.md })
+        .fontColor(KitTheme.scheme(this.kitRevision).primary)
+        .padding({ left: KitTheme.spacing.md })
         .onClick(() => {
           this.openEditor(item);
         })
       Text('删除')
         .fontSize(HosType.caption)
         .fontColor(HosColors.warning)
-        .padding({ left: HosSpacing.md })
+        .padding({ left: KitTheme.spacing.md })
         .onClick(() => {
           this.remove(item);
         })
     }
     .width('100%')
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+    .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
   }
 
   build() {
@@ -242,50 +244,50 @@ export struct HighlightTagRuleScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
+          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('标签规则')
           .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text('新建')
           .fontSize(HosType.body2)
-          .fontColor(HosColors.emphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
           .height(HosSizes.topBarHeight)
-          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
+          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
           .onClick(() => {
             this.openEditor(null);
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(HosColors.background)
+      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
 
       Row() {
         Text('启用所选')
           .fontSize(HosType.caption)
-          .fontColor(HosColors.emphasize)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
+          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.md, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
           .onClick(() => {
             this.batchEnable(true);
           })
         Text('禁用所选')
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textSecondary)
-          .padding({ left: HosSpacing.md, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
           .onClick(() => {
             this.batchEnable(false);
           })
         Blank()
         Text('共 ' + this.items.length.toString() + ' 条')
           .fontSize(HosType.caption)
-          .fontColor(HosColors.textTertiary)
-          .padding({ right: HosSpacing.lg })
+          .fontColor(KitTheme.scheme(this.kitRevision).outline)
+          .padding({ right: KitTheme.spacing.lg })
       }
       .width('100%')
 
@@ -293,19 +295,19 @@ export struct HighlightTagRuleScreen {
         Column() {
           Text('还没有标签规则')
             .fontSize(HosType.body2)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
           Text('右上「新建」加一条：标题 + 正则。导入/导出与拖拽排序本端不可用（见文件头 7、8）。')
             .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
             .textAlign(TextAlign.Center)
-            .margin({ top: HosSpacing.sm })
+            .margin({ top: KitTheme.spacing.sm })
         }
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
-        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+        .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg })
       } else {
-        List({ space: HosSpacing.xs }) {
+        List({ space: KitTheme.spacing.xs }) {
           ForEach(this.items, (item: HighlightTagRule) => {
             ListItem() {
               this.ruleRow(item)
@@ -318,7 +320,7 @@ export struct HighlightTagRuleScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
     .bindSheet(this.showEditor, this.editorSheet(), {
       height: SheetSize.MEDIUM,
       onDisappear: () => {

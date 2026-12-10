@@ -5,6 +5,7 @@ import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewM
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { NavRow, SwitchRow, AppToast } from '../../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 「我的」页。上游：ui/main/my/MyScreen.kt
@@ -19,6 +20,7 @@ import { NavRow, SwitchRow, AppToast } from '../../common';
  */
 @Component
 export struct MyScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @State uiState: MyUiState = new MyUiState();
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   private viewModel: MyViewModel = new MyViewModel();
@@ -122,7 +124,7 @@ export struct MyScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 32 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .accessibilityText('拷贝 Web 服务地址')
             .onClick(() => {
               this.onNavigate(PrefClickEvent.copyUrl(this.uiState.webServiceAddress));
@@ -131,7 +133,7 @@ export struct MyScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 32 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(HosColors.textPrimary)
+            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
             .margin({ left: 12 })
             .accessibilityText('用浏览器打开 Web 服务地址')
             .onClick(() => {

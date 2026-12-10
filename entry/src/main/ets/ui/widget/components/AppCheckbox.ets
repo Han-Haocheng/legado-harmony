@@ -2,7 +2,8 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText } from '../WidgetText';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 复选框族。上游：ui/widget/components/checkBox/
@@ -20,6 +21,7 @@ import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens
  */
 @Component
 export struct AppCheckbox {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop checked: boolean = false;
   /** true = 部分选中（上游 ToggleableState.Indeterminate） */
@@ -36,7 +38,7 @@ export struct AppCheckbox {
       Row()
         .width(20)
         .height(20)
-        .borderRadius(HosRadius.grid)
+        .borderRadius(KitTheme.radius.md)
         .backgroundColor(this.checked || this.indeterminate ? this.colors().accent : HosColors.transparent)
         .border({
           width: this.checked || this.indeterminate ? 0 : 1.5,
@@ -45,11 +47,11 @@ export struct AppCheckbox {
       if (this.indeterminate && !this.checked) {
         Text(AppIcons.REMOVE)
           .fontSize(HosType.body2)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       } else if (this.checked) {
         Text(AppIcons.CHECK)
           .fontSize(HosType.body2)
-          .fontColor(HosColors.onEmphasize)
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
       }
     }
     .width(36)
@@ -78,7 +80,7 @@ export struct AppCheckboxItem {
   }
 
   build() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       AppCheckbox({
         checked: this.checked,
         isEnabled: this.isEnabled,
@@ -86,7 +88,7 @@ export struct AppCheckboxItem {
           this.onCheckedChange(value);
         }
       })
-      Column({ space: HosSpacing.xs }) {
+      Column({ space: KitTheme.spacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)

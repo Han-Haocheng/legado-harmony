@@ -1,6 +1,7 @@
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 阅读设置面板：按上游阅读菜单的分组，只接阅读器真正会消费的字段。
@@ -143,6 +144,7 @@ const SWATCH_TEXT: number = 1;
 
 @Component
 export struct SettingsSheet {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop config: ReadBookConfig;
   onChange: (config: ReadBookConfig) => void = () => {};
   onClose: () => void = () => {};
@@ -729,7 +731,7 @@ export struct SettingsSheet {
       ForEach(this.chipLabels(kind), (label: string, index: number) => {
         Text(label)
           .fontSize(13)
-          .fontColor(this.chipSelectedIndex(kind) === index ? '#FFFFFF' : this.colors().text)
+          .fontColor(this.chipSelectedIndex(kind) === index ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
           .backgroundColor(this.chipSelectedIndex(kind) === index ? this.colors().accent : this.colors().background)
           .borderRadius(14)
           .padding({ left: 12, right: 12, top: 6, bottom: 6 })

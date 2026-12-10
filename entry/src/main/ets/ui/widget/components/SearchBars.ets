@@ -2,7 +2,8 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { a11yText } from '../WidgetText';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 搜索组件族。上游：
@@ -40,9 +41,9 @@ export struct AppSearchBar {
   }
 
   build() {
-    Column({ space: HosSpacing.sm }) {
+    Column({ space: KitTheme.spacing.sm }) {
       if (!this.expanded) {
-        Row({ space: HosSpacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           Text(AppIcons.SEARCH)
             .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
@@ -67,7 +68,7 @@ export struct AppSearchBar {
         }
         .width('100%')
       } else {
-        Row({ space: HosSpacing.sm }) {
+        Row({ space: KitTheme.spacing.sm }) {
           Text(AppIcons.SEARCH)
             .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
@@ -130,7 +131,7 @@ export struct SearchBar {
   }
 
   build() {
-    Row({ space: HosSpacing.sm }) {
+    Row({ space: KitTheme.spacing.sm }) {
       Text(AppIcons.SEARCH)
         .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
@@ -183,7 +184,7 @@ export struct CompactSearchField {
       .constraintSize({ minHeight: 32 })
       .width('100%')
       .fontSize(WidgetTypography.bodySmall)
-      .borderRadius(HosRadius.grid)
+      .borderRadius(KitTheme.radius.md)
       .backgroundColor(this.colors().surfaceLow)
       .onChange((value: string) => {
         this.onQueryChange(value);
