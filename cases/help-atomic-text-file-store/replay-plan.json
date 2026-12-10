@@ -1,0 +1,30 @@
+{
+  "out": "out/help-atomic-text-file-store",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/config/AtomicTextFileStore.ets",
+      "out": "AtomicTextFileStore.ts",
+      "replaces": [
+        [
+          "from '@kit.CoreFileKit'",
+          "from './fs-shim.ts'"
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/help-atomic-text-file-store/fs-shim.ts",
+      "out": "fs-shim.ts"
+    },
+    {
+      "src": "cases/help-atomic-text-file-store/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

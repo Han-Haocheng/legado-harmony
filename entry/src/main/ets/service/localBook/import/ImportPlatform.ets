@@ -96,7 +96,10 @@ export class ImportPlatform {
       // UMD 的 upBookInfo 是同步的（上游 UmdFile.upBookInfo 也只读文件 + 写封面/元数据），
       // 直接接在规划阶段，不需要像 EPUB 那样挪到事务之后
       umdUpBookInfo: (book: Book): void => UmdBookParser.upBookInfo(book),
-      // PDF 无渲染 API（SDK 没有 @ohos.pdfService / @kit.PDFKit）：upBookInfo 只做静态页数判定与错误路径
+      // PDF 渲染 API：SDK 26.0.0 **声明了** @kit.PDFKit（@since 5.0.0(12)，位于 hms 商用树
+      // HarmonySDK/26.0.0/hms/ets/kits/@kit.PDFKit.d.ts），但本工程 runtimeOS 是 OpenHarmony，
+      // 该 kit 属 HMS 商用树、运行期能否加载未验证——「SDK 声明存在」≠「设备上可用」，故仍不接渲染。
+      // 现状：upBookInfo 只做静态页数判定与错误路径
       // 语义（0 章 + intro=书籍导入异常）；正文 <img src=N> 切块与封面回填属前端面，本次不实现
       pdfUpBookInfo: (book: Book): void => PdfBookParser.upBookInfo(book),
       mobiUpBookInfo: (_book: Book): void => {

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "help-rule-complete",
+  "title": "书源规则补全（help/RuleComplete.autoComplete，JVM golden）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": ["${refs}/b2/help-rule-complete/closure-min/src/main/java/io/legado/app/help/RuleComplete.kt"],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；闭包 1 文件 88 行，无 stub、无 unresolved"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    { "name": "prepare", "title": "harness 就位（闭包保持干净）", "argv": ["node", "cases/help-rule-complete/prepare.mjs", "--refs", "${refs}"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden", "title": "golden 稳定（19 项，kotlinc 两跑一致）", "argv": ["apk2hap", "gen-golden", "--lang", "jvm", "--src", "${refs}/b2/help-rule-complete/closure-min", "--main", "${refs}/b2/help-rule-complete/closure-min/Main.kt", "--out", "out/case/help-rule-complete/golden", "--json"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden-replay", "title": "actual：产品 RuleComplete.ets 跑同一批输入", "argv": ["node", "cases/_shared/runner.mjs", "--case", "help-rule-complete", "--golden"], "stdoutFile": "out/case/help-rule-complete/actual.json", "optional": false, "expect": { "exit": 0 } },
+    { "name": "fidelity", "title": "保真 100%（19 项 / 1 场景）", "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/help-rule-complete/golden.json", "--actual", "out/case/help-rule-complete/actual.json", "--json"], "optional": false, "expect": { "exit": 0 } }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "help-bubble-package-archive",
+  "title": "气泡包 ZIP 解包与六条安全闸（help/config/BubblePackageArchive，JVM golden）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": ["${refs}/b2/help-bubble-package-archive/closure-min/src/main/java/io/legado/app/help/config/BubblePackageArchive.kt"],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；输入是入库 fixtures（两侧读同一批字节）；无桩"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    { "name": "prepare", "title": "harness 就位 + fixtures 存在", "argv": ["node", "cases/help-bubble-package-archive/prepare.mjs", "--refs", "${refs}"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden", "title": "golden 稳定（13 项）", "argv": ["apk2hap", "gen-golden", "--lang", "jvm", "--src", "${refs}/b2/help-bubble-package-archive/closure-min", "--main", "${refs}/b2/help-bubble-package-archive/closure-min/Main.kt", "--out", "out/case/help-bubble-package-archive/golden", "--json"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden-replay", "title": "actual：产品 BubblePackageArchive.ets 解同一批 zip", "argv": ["node", "cases/_shared/runner.mjs", "--case", "help-bubble-package-archive", "--golden"], "stdoutFile": "out/case/help-bubble-package-archive/actual.json", "optional": false, "expect": { "exit": 0 } },
+    { "name": "fidelity", "title": "保真 100%（13 项）", "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/help-bubble-package-archive/golden.json", "--actual", "out/case/help-bubble-package-archive/actual.json", "--json"], "optional": false, "expect": { "exit": 0 } }
+  ]
+}
