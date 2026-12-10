@@ -56,7 +56,10 @@ function toCaseTypeScript(styleSrc, storeSrc) {
   store = replaceOnce(store, "import { preferences } from '@kit.ArkData';", "import { preferences } from './stub-prefs.ts';", '@kit.ArkData');
   store = replaceOnce(store, "import { common } from '@kit.AbilityKit';", "import type { common } from './stub-kit.ts';", '@kit.AbilityKit');
   store = replaceOnce(store, "import { Logger } from '../../../../utils/AppLog';", "import { Logger } from './stub-log.ts';", 'AppLog');
+  store = replaceOnce(store, "import { FileUtils } from '../../../../utils/FileUtils';", "import { FileUtils } from './stub-fileurl.ts';", 'FileUtils');
+  store = replaceOnce(store, "import { fileIo as fs } from '@kit.CoreFileKit';", "import { fs } from './stub-fs.ts';", '@kit.CoreFileKit');
   store = replaceOnce(store, "import { CastCapsuleStyle } from './CastCapsuleStyle';", "import { CastCapsuleStyle } from './CastCapsuleStyle.ts';", 'CastCapsuleStyle import');
+  store = replaceOnce(store, "import { CastCapsuleImageCache } from './CastCapsuleImageCache';", "import { CastCapsuleImageCache } from './stub-cache.ts';", 'CastCapsuleImageCache import');
   store = replaceOnce(store, "import { ReadSessionState } from '../../../../model/ReadSessionState';", "import { ReadSessionState } from './stub-night.ts';", 'ReadSessionState import');
   return { style: styleSrc, store };
 }
@@ -78,7 +81,10 @@ function build(variantName, mutations) {
   cpSync(join(CASE_DIR, 'stubs/prefs.ts'), join(dir, 'stub-prefs.ts'));
   cpSync(join(CASE_DIR, 'stubs/log.ts'), join(dir, 'stub-log.ts'));
   cpSync(join(CASE_DIR, 'stubs/kit.ts'), join(dir, 'stub-kit.ts'));
+  cpSync(join(CASE_DIR, 'stubs/fileurl.ts'), join(dir, 'stub-fileurl.ts'));
+  cpSync(join(CASE_DIR, 'stubs/cache.ts'), join(dir, 'stub-cache.ts'));
   cpSync(join(CASE_DIR, 'stubs/night.ts'), join(dir, 'stub-night.ts'));
+  cpSync(join(CASE_DIR, 'stubs/fs.ts'), join(dir, 'stub-fs.ts'));
   cpSync(join(CASE_DIR, 'replay.ts'), join(dir, 'replay.ts'));
   return dir;
 }

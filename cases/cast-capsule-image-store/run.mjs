@@ -58,6 +58,7 @@ function toCaseTypeScript(styleSrc, cacheSrc, storeSrc) {
   store = replaceOnce(store, "import { common } from '@kit.AbilityKit';", "import type { common } from './stub-kit.ts';", '@kit.AbilityKit');
   store = replaceOnce(store, "import { fileIo as fs } from '@kit.CoreFileKit';", "import { fs } from './stub-fs.ts';", '@kit.CoreFileKit');
   store = replaceOnce(store, "import { Logger } from '../../../../utils/AppLog';", "import { Logger } from './stub-log.ts';", 'AppLog');
+  store = replaceOnce(store, "import { FileUtils } from '../../../../utils/FileUtils';", "import { FileUtils } from './stub-fileurl.ts';", 'FileUtils');
   store = replaceOnce(store, "import { CastCapsuleStyle } from './CastCapsuleStyle';", "import { CastCapsuleStyle } from './CastCapsuleStyle.ts';", 'CastCapsuleStyle import');
   store = replaceOnce(store, "import { CastCapsuleImageCache } from './CastCapsuleImageCache';", "import { CastCapsuleImageCache } from './CastCapsuleImageCache.ts';", 'CastCapsuleImageCache import');
   store = replaceOnce(store, "import { ReadSessionState } from '../../../../model/ReadSessionState';", "import { ReadSessionState } from './stub-night.ts';", 'ReadSessionState import');
@@ -83,7 +84,7 @@ function build(variantName, mutations) {
   writeFileSync(join(dir, 'CastCapsuleStyle.ts'), out.style);
   writeFileSync(join(dir, 'CastCapsuleImageCache.ts'), out.cache);
   writeFileSync(join(dir, 'CastCapsuleStyleStore.ts'), out.store);
-  for (const stub of ['fs', 'image', 'prefs', 'kit', 'log', 'night']) {
+  for (const stub of ['fs', 'image', 'prefs', 'kit', 'log', 'night', 'fileurl']) {
     cpSync(join(CASE_DIR, 'stubs/stub-' + stub + '.ts'), join(dir, 'stub-' + stub + '.ts'));
   }
   cpSync(join(CASE_DIR, 'scenario.ts'), join(dir, 'scenario.ts'));
