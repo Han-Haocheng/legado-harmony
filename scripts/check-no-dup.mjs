@@ -93,7 +93,7 @@ function cmdTable(id) {
   const table = {
     caseRunEntry: G('ls cases/*/run.mjs 2>/dev/null | wc -l'),
     caseReplayEntry: G('ls cases/*/replay.ts cases/*/golden-replay.ts 2>/dev/null | wc -l'),
-    gateArgParse: G("rg -l '^function parseArgs' scripts -g '*.mjs' | wc -l"),
+    gateArgParse: G("rg -n '^(export )?(function|const) parseArgs' scripts -g '*.mjs' | wc -l"),
     gateExitCodes: G("rg -l 'const EXIT_[A-Z_]+ =' scripts -g '*.mjs' | wc -l"),
     gateApk2hapResolve: G("rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l"),
     gateHelpText: G("rg -l -- '--help' scripts -g '*.mjs' | wc -l"),
