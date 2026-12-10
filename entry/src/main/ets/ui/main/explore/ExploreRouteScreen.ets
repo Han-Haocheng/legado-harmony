@@ -82,9 +82,6 @@ export struct ExploreRouteScreen {
     return this.colors().surface;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2200 });
-  }
 
   private async loadAll(): Promise<void> {
     try {

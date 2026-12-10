@@ -15,6 +15,7 @@ import {
 import { AiGeneratedMessageContent } from './AiGeneratedMessageContent';
 import { AiReasoningModeButton } from '../AiReasoningModeButton';
 import { HosColors, HosType, HosRadius, HosSpacing } from '../../theme/HosTokens';
+import { AppBar } from '../../common';
 
 @Component
 export struct AiChatScreen {
@@ -53,34 +54,23 @@ export struct AiChatScreen {
 
   @Builder
   topBar() {
-    Row({ space: HosSpacing.sm }) {
-      Text('‹')
-        .fontSize(HosType.title1)
-        .fontColor(this.colors().text)
-        .width(48)
-        .constraintSize({ minHeight: 52 })
-        .textAlign(TextAlign.Center)
-        .accessibilityText('返回')
-        .onClick(() => {
-          this.onBack();
-        })
-      Column({ space: 0 }) {
-        Text(this.currentTitle())
-          .fontSize(HosType.subtitle1)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.colors().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (this.modelLabel.length > 0) {
-          Text(this.modelLabel)
-            .fontSize(HosType.caption)
-            .fontColor(this.colors().subText)
-            .maxLines(1)
-        }
+    AppBar({
+      title: this.currentTitle(),
+      subtitle: this.modelLabel,
+      hasTrailing: true,
+      backLabel: '返回',
+      onBack: () => {
+        this.onBack();
+      },
+      trailing: () => {
+        this.trailingActions();
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
+    })
+  }
 
+  @Builder
+  trailingActions() {
+    Row({ space: HosSpacing.sm }) {
       Text('新建')
         .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
@@ -102,10 +92,8 @@ export struct AiChatScreen {
           this.onToggleConversations(true);
         })
     }
-    .width('100%')
-    .height(52)
-    .alignItems(VerticalAlign.Center)
   }
+
 
   @Builder
   messageBubble(message: AiChatMessageUi) {

@@ -61,7 +61,7 @@ import { HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { SettingSpec } from '../search/SettingSpec';
 import { LegacyMigrationOutcome, SavedThemeEntry, ThemePackageStore, ThemeSlotKeys } from './ThemePackageStore';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SettingsTheme, AppToast } from '../../common';
 
 /** 设置快照（纯 JSON）上限 4MB；zip 主题包上限 32MB（含封面图集与字体） */
 const MAX_JSON_BYTES: number = 4 * 1024 * 1024;
@@ -98,9 +98,6 @@ export struct ThemeManageScreen {
     return context === null ? null : new ThemePackageStore(context.filesDir);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 列表 / 旧版计数刷新。每次动作后都调，界面只信盘上状态，不信内存缓存 */
   private refresh(): void {
@@ -116,7 +113,7 @@ export struct ThemeManageScreen {
         + ' legacy=' + this.legacyCount.toString());
     } catch (error) {
       Logger.error('ThemeManageScreen.refresh failed: ' + (error as Error).message);
-      this.toast('读取已保存主题失败：' + (error as Error).message);
+      AppToast.show('读取已保存主题失败：' + (error as Error).message);
     }
   }
 
@@ -141,7 +138,7 @@ export struct ThemeManageScreen {
   private async exportSnapshot(): Promise<void> {
     const context = this.hostContext();
     if (context === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     this.busy = true;
@@ -159,10 +156,10 @@ export struct ThemeManageScreen {
         return;
       }
       this.writeTextToUri(uris[0], text);
-      this.toast('已导出设置快照（' + fileName + '，' + text.length.toString() + ' 字符）');
+      AppToast.show('已导出设置快照（' + fileName + '，' + text.length.toString() + ' 字符）');
     } catch (error) {
       Logger.error('ThemeManageScreen.exportSnapshot failed: ' + (error as Error).message);
-      this.toast('导出失败：' + (error as Error).message);
+      AppToast.show('导出失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -171,7 +168,7 @@ export struct ThemeManageScreen {
   private async importSnapshot(): Promise<void> {
     const context = this.hostContext();
     if (context === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     this.busy = true;
@@ -190,10 +187,10 @@ export struct ThemeManageScreen {
         throw new Error('不是有效的设置快照');
       }
       await this.repository.applyAndAwait(data);
-      this.toast('已应用设置快照（界面颜色仍取系统色板，外观不会变化）');
+      AppToast.show('已应用设置快照（界面颜色仍取系统色板，外观不会变化）');
     } catch (error) {
       Logger.error('ThemeManageScreen.importSnapshot failed: ' + (error as Error).message);
-      this.toast('导入失败：' + (error as Error).message);
+      AppToast.show('导入失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -204,13 +201,13 @@ export struct ThemeManageScreen {
   private async saveCurrentTheme(): Promise<void> {
     const store: ThemePackageStore | null = this.store();
     if (store === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     // A1：防重入。第二次点击直接返回，不排队、不并发（否则两路同时 tmp+rename 会互踩）
     if (this.saving) {
       ThemePackageStore.trace('reentrant.blocked', 'save 已在执行中');
-      this.toast('正在保存上一份主题，请稍候');
+      AppToast.show('正在保存上一份主题，请稍候');
       return;
     }
     const name: string = this.saveName.trim().length === 0 ? ('主题 ' + Date.now().toString()) : this.saveName.trim();
@@ -234,12 +231,12 @@ export struct ThemeManageScreen {
       this.saveOpen = false;
       this.saveName = '';
       this.refresh();
-      this.toast('已保存「' + entry.name + '」→ ' + entry.dirPath);
+      AppToast.show('已保存「' + entry.name + '」→ ' + entry.dirPath);
       ThemePackageStore.trace('done', 'totalMs=' + (Date.now() - started).toString());
     } catch (error) {
       Logger.error('ThemeManageScreen.saveCurrentTheme failed: ' + (error as Error).message);
       ThemePackageStore.trace('failed', 'step=' + step + ' e=' + (error as Error).message);
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     } finally {
       this.saving = false;
       this.busy = false;
@@ -251,7 +248,7 @@ export struct ThemeManageScreen {
   private async applyEntry(entry: SavedThemeEntry): Promise<void> {
     const store: ThemePackageStore | null = this.store();
     if (store === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     this.busy = true;
@@ -261,11 +258,11 @@ export struct ThemeManageScreen {
         throw new Error('清单损坏，无法应用');
       }
       await this.repository.applyAndAwait(saved.data);
-      this.toast('已应用「' + entry.name + '」：设置键已写入（appTheme=' + saved.data.appTheme
+      AppToast.show('已应用「' + entry.name + '」：设置键已写入（appTheme=' + saved.data.appTheme
         + ' / themeMode=' + saved.data.themeMode + '）；界面颜色仍取系统色板');
     } catch (error) {
       Logger.error('ThemeManageScreen.applyEntry failed: ' + (error as Error).message);
-      this.toast('应用失败：' + (error as Error).message);
+      AppToast.show('应用失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -303,10 +300,10 @@ export struct ThemeManageScreen {
     try {
       store.updateSlots(this.editDir, this.editSlots);
       this.refresh();
-      this.toast('已更新 12 色槽 → manifest.json');
+      AppToast.show('已更新 12 色槽 → manifest.json');
     } catch (error) {
       Logger.error('ThemeManageScreen.commitEdit failed: ' + (error as Error).message);
-      this.toast('保存色槽失败：' + (error as Error).message);
+      AppToast.show('保存色槽失败：' + (error as Error).message);
     }
   }
 
@@ -319,10 +316,10 @@ export struct ThemeManageScreen {
       const dirName: string = await store.rename(this.editDir, newName);
       this.editDir = dirName;
       this.refresh();
-      this.toast('已改名 → ' + dirName);
+      AppToast.show('已改名 → ' + dirName);
     } catch (error) {
       Logger.error('ThemeManageScreen.renameEntry failed: ' + (error as Error).message);
-      this.toast('改名失败：' + (error as Error).message);
+      AppToast.show('改名失败：' + (error as Error).message);
     }
   }
 
@@ -342,10 +339,10 @@ export struct ThemeManageScreen {
       }
       this.pendingDeleteDir = '';
       this.refresh();
-      this.toast('已删除「' + entry.name + '」（目录已移除）');
+      AppToast.show('已删除「' + entry.name + '」（目录已移除）');
     } catch (error) {
       Logger.error('ThemeManageScreen.deleteEntry failed: ' + (error as Error).message);
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     }
   }
 
@@ -355,7 +352,7 @@ export struct ThemeManageScreen {
     const context = this.hostContext();
     const store: ThemePackageStore | null = this.store();
     if (context === null || store === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     this.busy = true;
@@ -370,10 +367,10 @@ export struct ThemeManageScreen {
         return;
       }
       this.writeBytesToUri(uris[0], bytes);
-      this.toast('已导出「' + entry.name + '」（' + bytes.length.toString() + ' 字节，manifest.json 在根）');
+      AppToast.show('已导出「' + entry.name + '」（' + bytes.length.toString() + ' 字节，manifest.json 在根）');
     } catch (error) {
       Logger.error('ThemeManageScreen.exportEntry failed: ' + (error as Error).message);
-      this.toast('导出失败：' + (error as Error).message);
+      AppToast.show('导出失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -385,7 +382,7 @@ export struct ThemeManageScreen {
     const context = this.hostContext();
     const store: ThemePackageStore | null = this.store();
     if (context === null || store === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     this.busy = true;
@@ -400,10 +397,10 @@ export struct ThemeManageScreen {
       const bytes: Uint8Array = await this.readBytes(uris[0], MAX_ZIP_BYTES);
       const entry: SavedThemeEntry = await store.importZip(bytes);
       this.refresh();
-      this.toast('已导入「' + entry.name + '」→ ' + entry.dirPath);
+      AppToast.show('已导入「' + entry.name + '」→ ' + entry.dirPath);
     } catch (error) {
       Logger.error('ThemeManageScreen.importZipTheme failed: ' + (error as Error).message);
-      this.toast('导入失败：' + (error as Error).message);
+      AppToast.show('导入失败：' + (error as Error).message);
     } finally {
       this.busy = false;
     }
@@ -415,7 +412,7 @@ export struct ThemeManageScreen {
     const context = this.hostContext();
     const store: ThemePackageStore | null = this.store();
     if (context === null || store === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     this.busy = true;
@@ -435,10 +432,10 @@ export struct ThemeManageScreen {
       FileUtils.writeTextAtomic(temp, text);
       const entry: SavedThemeEntry = await store.importLegacy(temp);
       this.refresh();
-      this.toast('已导入旧版主题「' + entry.name + '」→ ' + entry.dirPath);
+      AppToast.show('已导入旧版主题「' + entry.name + '」→ ' + entry.dirPath);
     } catch (error) {
       Logger.error('ThemeManageScreen.importLegacyJson failed: ' + (error as Error).message);
-      this.toast('导入失败：' + (error as Error).message);
+      AppToast.show('导入失败：' + (error as Error).message);
     } finally {
       if (temp.length > 0) {
         FileUtils.delete(temp, false);
@@ -450,18 +447,18 @@ export struct ThemeManageScreen {
   private async migrateLegacyThemes(): Promise<void> {
     const store: ThemePackageStore | null = this.store();
     if (store === null) {
-      this.toast('未获取到应用上下文');
+      AppToast.show('未获取到应用上下文');
       return;
     }
     try {
       const outcome: LegacyMigrationOutcome = await store.migrateLegacy();
       this.refresh();
       const failed: string = outcome.failedNames.length === 0 ? '' : ('，失败：' + outcome.failedNames.join(' / '));
-      this.toast('迁移完成：成功 ' + outcome.migrated.toString() + ' 份，失败 '
+      AppToast.show('迁移完成：成功 ' + outcome.migrated.toString() + ' 份，失败 '
         + outcome.failed.toString() + ' 份' + failed);
     } catch (error) {
       Logger.error('ThemeManageScreen.migrateLegacyThemes failed: ' + (error as Error).message);
-      this.toast('迁移失败：' + (error as Error).message);
+      AppToast.show('迁移失败：' + (error as Error).message);
     }
   }
 
@@ -670,7 +667,7 @@ export struct ThemeManageScreen {
   private writeSlot(index: number, text: string): void {
     const parsed: number = parseInt(text.trim(), 10);
     if (Number.isNaN(parsed)) {
-      this.toast('色槽要填 ARGB 整数（如 -16777216 = 不透明黑）');
+      AppToast.show('色槽要填 ARGB 整数（如 -16777216 = 不透明黑）');
       return;
     }
     const next: number[] = [];

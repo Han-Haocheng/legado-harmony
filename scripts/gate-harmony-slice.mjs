@@ -146,9 +146,7 @@ const NON_SLICE_CASES = new Map([
   ['legado', 'case.json mode=stages，但带 acceptance 整仓验收 stage，不是切片（gate-matrix 首段列为非切片）'],
 ])
 
-const EXIT_OK = 0
-const EXIT_FAIL = 1
-const EXIT_USAGE = 2
+import { EXIT_OK, EXIT_FAIL, EXIT_USAGE } from './_cli.mjs';
 
 const USAGE = [
   '用法：',

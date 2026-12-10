@@ -95,7 +95,7 @@
 | 上游文件（行数） | 本端产物 | 状态 |
 | --- | --- | --- |
 | `ui/config/ConfigNavScreen.kt` (130) | `ConfigNavScreen.ets` + `ConfigNav.ets` | 已对齐：13 入口、顺序与标题不变；搜索入口在顶栏 |
-| `ui/config/ConfigTag.kt` (11) | `ConfigTag.ets` | 常量逐字一致 |
+| `ui/config/ConfigTag.kt` (11) | **已删除**（2026-12-03） | C 类替身：本端导航走 `NavDestination` 名（`ConfigRoutes`/`ConfigNav`），无字符串 tag 层。见 `docs/known-deviations.md` |
 | `ui/config/readConfig/ReadConfigScreen.kt` (602) | `readConfig/ReadConfigScreen.ets` | 42/43 项，三段分组与顺序一致；gateway: `read` + `lab` |
 | `ui/config/readConfig/ReadConfigViewModel.kt` (225) | `SettingsGateways.read.update` 调用点 | 逐字段 setter 对齐；transform 一律 `clone()` 后改 |
 | `ui/config/otherConfig/OtherConfigScreen.kt` (295) | `otherConfig/OtherConfigScreen.ets` | 27 项，四段一致；gateway: `other` + `readAloud` + `AppConfigStore.putString(language)` |

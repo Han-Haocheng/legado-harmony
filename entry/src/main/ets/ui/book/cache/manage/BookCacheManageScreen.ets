@@ -7,6 +7,7 @@ import { AppModule } from '../../../../di/AppModule';
 import { isAudio, isLocal } from '../../../../help/book/BookExtensions';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
+import { AppToast } from '../../../common';
 
 /** 列表行：对应上游 ui/book/cache/manage/BookCacheManageViewModel.kt 的 BookCacheBookItem（只保留本端能算的字段） */
 class CacheBookRow {
@@ -91,9 +92,6 @@ export struct BookCacheManageScreen {
     return AppModule.bookCacheMaintenanceRepository;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 AppAlertDialog(sure_del)：删除类操作先二次确认，确认才真删 */
   private confirm(title: string, action: () => void): void {
@@ -156,7 +154,7 @@ export struct BookCacheManageScreen {
       this.chapters = this.chapters.filter((row: CacheChapterRow): boolean => map.has(row.bookUrl));
     } catch (err) {
       Logger.error('BookCacheManageScreen.reload failed: ' + (err as Error).message);
-      this.toast('读取缓存失败：' + (err as Error).message);
+      AppToast.show('读取缓存失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }
@@ -196,7 +194,7 @@ export struct BookCacheManageScreen {
       this.chapters = this.chapters.filter((row: CacheChapterRow): boolean => row.bookUrl !== bookUrl).concat(rows);
     } catch (err) {
       Logger.error('BookCacheManageScreen.toggleExpand failed: ' + (err as Error).message);
-      this.toast('读取章节缓存失败：' + (err as Error).message);
+      AppToast.show('读取章节缓存失败：' + (err as Error).message);
     }
   }
 
@@ -217,10 +215,10 @@ export struct BookCacheManageScreen {
     this.loading = true;
     try {
       const cleared: string | null = await useCase.execute(bookUrl);
-      this.toast(cleared === null ? '没有可删除的缓存' : '缓存已删除');
+      AppToast.show(cleared === null ? '没有可删除的缓存' : '缓存已删除');
     } catch (err) {
       Logger.error('BookCacheManageScreen.deleteBookCache failed: ' + (err as Error).message);
-      this.toast('删除缓存失败：' + (err as Error).message);
+      AppToast.show('删除缓存失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }
@@ -247,10 +245,10 @@ export struct BookCacheManageScreen {
     this.loading = true;
     try {
       const deleted: boolean = this.maintenance().deleteChapterContent(book, chapter);
-      this.toast(deleted ? '章节缓存已删除' : '该章没有可删除的正文缓存');
+      AppToast.show(deleted ? '章节缓存已删除' : '该章没有可删除的正文缓存');
     } catch (err) {
       Logger.error('BookCacheManageScreen.deleteChapterCache failed: ' + (err as Error).message);
-      this.toast('删除章节缓存失败：' + (err as Error).message);
+      AppToast.show('删除章节缓存失败：' + (err as Error).message);
     } finally {
       this.loading = false;
     }

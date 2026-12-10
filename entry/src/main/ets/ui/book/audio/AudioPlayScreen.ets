@@ -54,6 +54,7 @@ import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme
 import { BookSourceEditParam, ROUTE_BOOK_SOURCE_EDIT } from '../../main/MainNavKey';
 import { MainNavigator } from '../../main/MainNavigator';
 import { pasteboard } from '@kit.BasicServicesKit';
+import { AppToast } from '../../common';
 
 const SPEEDS: number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const TIMERS: number[] = [0, 15, 30, 60, 90];
@@ -92,9 +93,6 @@ export struct AudioPlayScreen {
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private onEffect(effect: AudioPlayEffect): void {
     if (effect.type === AudioPlayEffectType.FINISH) {
@@ -102,15 +100,15 @@ export struct AudioPlayScreen {
       return;
     }
     if (effect.type === AudioPlayEffectType.SHOW_TOAST) {
-      this.toast(effect.message);
+      AppToast.show(effect.message);
       return;
     }
     if (effect.type === AudioPlayEffectType.COPY_PLAY_URL) {
       const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, effect.message);
       pasteboard.getSystemPasteboard().setData(data).then(() => {
-        this.toast('播放地址已复制');
+        AppToast.show('播放地址已复制');
       }).catch(() => {
-        this.toast('复制失败');
+        AppToast.show('复制失败');
       });
       return;
     }
@@ -122,16 +120,16 @@ export struct AudioPlayScreen {
     }
     if (effect.type === AudioPlayEffectType.OPEN_CHANGE_SOURCE) {
       // 上游 AudioPlayScreen.kt:189-199 change_origin → ChangeSourceScreen（本端无对应页）
-      this.toast('换源页未移植（上游 ui/book/changeSource/ChangeSourceScreen.kt）');
+      AppToast.show('换源页未移植（上游 ui/book/changeSource/ChangeSourceScreen.kt）');
       return;
     }
     if (effect.type === AudioPlayEffectType.OPEN_LOGIN) {
       // 上游 :200-210 login → SourceLoginActivity（本端 ROUTE_SOURCE_LOGIN 仍是占位页）
-      this.toast('书源登录页未移植（上游 ROUTE_SOURCE_LOGIN 仍为占位）');
+      AppToast.show('书源登录页未移植（上游 ROUTE_SOURCE_LOGIN 仍为占位）');
       return;
     }
     if (effect.type === AudioPlayEffectType.OPEN_BOOK_READER) {
-      this.toast('阅读页跳转待接（上游 :264-272 从播放器进正文）');
+      AppToast.show('阅读页跳转待接（上游 :264-272 从播放器进正文）');
     }
   }
 

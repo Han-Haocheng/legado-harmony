@@ -3,7 +3,7 @@ import { AiTaskPresetConfig, AiTaskType } from '../../../domain/model/AiModels';
 import { TranslationConstants } from '../../../domain/model/TranslationConstants';
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow, AppToast } from '../../common';
 
 /**
  * 章节梗概配置。上游：ui/config/ai/summary/AiSummaryConfigScreen.kt（197 行）+ AiSummaryConfigViewModel.kt。
@@ -46,13 +46,10 @@ export struct AiSummaryConfigScreen {
       }
     } catch (error) {
       Logger.error('AiSummaryConfigScreen.reload failed: ' + (error as Error).message);
-      this.toast('读取梗概配置失败：' + (error as Error).message);
+      AppToast.show('读取梗概配置失败：' + (error as Error).message);
     }
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private openEditor(): void {
     this.draft = this.prompt;
@@ -63,33 +60,33 @@ export struct AiSummaryConfigScreen {
     AiConfigData.repository().saveTaskPreset(AiTaskType.SUMMARIZE_CHAPTER, promptText,
       this.temperature, this.maxOutputTokens > 0 ? this.maxOutputTokens : null).then(() => {
       this.sheetOpen = false;
-      this.toast('提示词已保存');
+      AppToast.show('提示词已保存');
       this.reload();
     }).catch((error: Error) => {
       Logger.error('AiSummaryConfigScreen.savePromptOnly failed: ' + error.message);
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
   private saveAll(): void {
     AiConfigData.repository().saveTaskPreset(AiTaskType.SUMMARIZE_CHAPTER, this.prompt,
       this.temperature, this.maxOutputTokens > 0 ? this.maxOutputTokens : null).then(() => {
-      this.toast('配置已保存');
+      AppToast.show('配置已保存');
       this.onBack();
     }).catch((error: Error) => {
       Logger.error('AiSummaryConfigScreen.saveAll failed: ' + error.message);
-      this.toast('保存失败：' + error.message);
+      AppToast.show('保存失败：' + error.message);
     });
   }
 
   private resetPrompt(): void {
     AiConfigData.repository().saveTaskPreset(AiTaskType.SUMMARIZE_CHAPTER, '',
       this.temperature, this.maxOutputTokens > 0 ? this.maxOutputTokens : null).then(() => {
-      this.toast('提示词已重置为默认');
+      AppToast.show('提示词已重置为默认');
       this.reload();
     }).catch((error: Error) => {
       Logger.error('AiSummaryConfigScreen.resetPrompt failed: ' + error.message);
-      this.toast('重置失败：' + error.message);
+      AppToast.show('重置失败：' + error.message);
     });
   }
 

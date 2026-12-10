@@ -2,12 +2,13 @@
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除 + §9 派工前置：动手前 node scripts/find-reuse.mjs <能力>",
   "note": "每族有且只有一个 canonical。status=migrating 表示 canonical 是已定的归并目标（可以尚未落地），canonical=已建成唯一出口；deletePlan 指向 docs/facts/no-dup-migration.md 的批次。",
+  "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
       "id": "toast",
       "capability": "弹一条短提示（Toast）",
-      "canonical": "entry/src/main/ets/ui/common/AppToast.ets#toast",
-      "mergeTarget": "ui/common/AppToast.ets",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
       "status": "migrating",
       "callers": 81,
       "upstream": null,
@@ -18,13 +19,14 @@
         "提示",
         "Toast"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toast",
+      "note": "canonical 于 2026-12-03 由 ui/common/AppToast.ets#toast 校正为现址（旧值指向已删除文件）"
     },
     {
       "id": "toastDirect",
       "capability": "直接调用提示 API（未走唯一出口）",
-      "canonical": "entry/src/main/ets/ui/common/AppToast.ets#toast",
-      "mergeTarget": "ui/common/AppToast.ets",
+      "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
+      "mergeTarget": "ui/common/feedback/AppToast.ets",
       "status": "migrating",
       "callers": 87,
       "upstream": null,
@@ -105,11 +107,12 @@
     {
       "id": "fileUrl",
       "capability": "本地路径转 Image 可用的 file URI",
-      "canonical": "entry/src/main/ets/utils/FileUtils.ets#fileUrl",
+      "canonical": "entry/src/main/ets/utils/FileUtils.ets#FileUtils",
       "mergeTarget": "utils/FileUtils.ets#fileUrl",
-      "status": "migrating",
-      "callers": 3,
-      "upstream": null,
+      "status": "canonical",
+      "callers": 0,
+      "allowedTotal": 2,
+      "upstream": "允许并存 2：① canonical = utils/FileUtils.ets#FileUtils.fileUrl（2026-12-03 建立，ui/feature 侧唯一出口）；② data/repository/manga/LocalMangaLoader.ets:110 toFileUrl 属上游 1:1（上游 app/src/main/java/io/legado/app/data/repository/manga/LocalMangaLoader.kt:62、:90 的 File.toURI().toString() → file:///abs），按 1:1 规则不改不删。其余 4 处（feature/reader/core/cast/CastCapsuleStyleStore.ets:234、ui/book/info/edit/BookInfoEditScreen.ets:307、ui/config/coverConfig/CoverAlbumManageScreen.ets:314/:443）已改为调用 canonical。",
       "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
       "aliases": [
         "file://",
@@ -124,9 +127,10 @@
       "capability": "路径转父目录串",
       "canonical": "entry/src/main/ets/utils/FileUtils.ets#parentOf",
       "mergeTarget": "utils/FileUtils.ets#parentOf",
-      "status": "migrating",
-      "callers": 2,
-      "upstream": null,
+      "status": "canonical",
+      "callers": 0,
+      "allowedTotal": 3,
+      "upstream": "允许并存 3：① canonical = utils/FileUtils.ets#FileUtils.parentOf（2026-12-03 由 private 转 public，成为唯一出口）；② lib/jsoup/Dom.ets:84 parentOf(node) 是 jsoup「取父节点」而非路径运算（族名正则误命中，语义不同，不可合）；③ service/EpubImagePath.ets:59 dirName 保留 —— 该文件是纯字符串模块，按文件头约定要整份复制成 .ts 在 Node 里离线验证（.refs/epub-image-case/），引 FileUtils 会把 @kit.CoreFileKit 拖进来破坏可测性，行为与 canonical 逐字相同但不合并。其余 ui/config/themeManage/ThemePackageStore.ets:180、service/EpubBookParser.ets:856、service/epub/EpubBookAssembler.ets:833 三处已改为调用 canonical。",
       "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
       "aliases": [
         "parentOf",
@@ -175,8 +179,8 @@
     {
       "id": "uiBackKey",
       "capability": "页面返回入口（返回键 / 手势）",
-      "canonical": "entry/src/main/ets/ui/common/AppBar.ets#BackKey",
-      "mergeTarget": "ui/common 唯一出口",
+      "canonical": "entry/src/main/ets/ui/common/scaffold/AppBar.ets#AppBar",
+      "mergeTarget": "ui/common/scaffold/AppBar.ets#AppBar（唯一顶栏，返回键走系统返回/backSlot）",
       "status": "migrating",
       "callers": 8,
       "upstream": null,
@@ -191,7 +195,7 @@
     {
       "id": "uiHandcraftLayout",
       "capability": "页面版式容器（Row/Column 手拼）",
-      "canonical": "entry/src/main/ets/ui/common/index.ets#Layout",
+      "canonical": "entry/src/main/ets/ui/common/scaffold/PageScaffold.ets#PageScaffold",
       "mergeTarget": "ui/common 布局模板 + ui-baseline 组件映射表",
       "status": "migrating",
       "callers": 0,
@@ -204,7 +208,8 @@
         "手拼",
         "layout"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiHandcraftLayout"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family uiHandcraftLayout",
+      "detectorNote": "检测口径（启发式）：ui/** 下每个 .ets 取首个匹配 /^( {16,})(Row|Column)\\s*\\(/ 的行，每文件计 1 处（unit=files）。 抓到的是：在 build()/@Builder 里、缩进 ≥16 空格的 Row(...)/Column(...)，即层层嵌套的手写版式；缩进 <16 的浅层手拼、单行内联、顶层直接 Row/Column 都在阈值外。 漏掉：① 用 Flex/Stack/Grid 手拼版式（不叫 Row/Column）；② 抽到 @Builder 后嵌套变浅；③ 一行塞多个容器（只计首个）；④ 反向误报——模板装不下的合理手拼也算命中，启发式不区分对错。 所以 19 的含义是「19 个文件各有至少 1 处深缩进手拼容器」，不是 19 处版式缺陷、也不代表都该换模板；处置时逐个看能否用 ui-baseline 的模板容器替换。"
     },
     {
       "id": "uiDupStruct",
@@ -224,7 +229,7 @@
     },
     {
       "id": "orphanUiFiles",
-      "capability": "ui 下 0 import 的组件文件（死代码）",
+      "capability": "ui 下 0 import 的 .ets：死码 或 待接线的漏引用（不是重复实现，别按重复处理）",
       "canonical": "entry/src/main/ets/ui/common/index.ets",
       "mergeTarget": "收敛到 ui/common 唯一出口",
       "status": "migrating",
@@ -236,7 +241,15 @@
         "dead code",
         "未引用"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family orphanUiFiles",
+      "note": "判定分两类，必须逐个定性后再处置：① 死码（无上游调用者，或无平台对应物）→ 删；② 漏引用（上游有调用者、本端只是还没接线）→ 补 import，不许删。 孤儿 ≠ 重复实现：它只说明「有文件没人用」，与本族其它检测（同名 struct / 手拼版式）不是一回事。 2026-12-03 实测 5 个的定性：AiTaskResultSheet=漏引用（上游 BookCharacterListScreen.kt:179 调用，本端 BookCharacterScreens.ets:49 自述 AI 入口未接线）；MangaPageSpread=漏引用（MangaReaderView.ets:17-18 自述横屏双页渲染留到下一批）；ConfigTag=死码（ArkUI 走 NavDestination 路由名，无字符串 tag 需求）；ColorSchemeData=数据面证据产物（被 cases/color-scheme-presets + scripts/gen-color-scheme.mjs 消费，产品引擎另卡），不当死码删；FadingEdge=死码（上游 grep 亦 0 调用者）。删/接线由 Lead 在产品树执行。",
+      "allowedTotal": 3,
+      "allowedList": [
+        "entry/src/main/ets/ui/theme/ColorSchemeData.ets",
+        "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets",
+        "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets"
+      ],
+      "allowedRationale": "allowed=3 的构成：ColorSchemeData（golden 数据产物，产品侧引擎另卡）＋ AiTaskResultSheet（待 AI 识别人物入口 BookCharacterScreens.ets:49）＋ MangaPageSpread（待横屏双页 MangaReaderView.ets:17）。三者都是「合法保留的孤儿」，不是重复实现。机械判据：allowedList 内每个文件必须仍存在且仍无 import；任一被接线或删除，check-no-dup 立刻报 stale-allowed，必须同步下调 allowedTotal/allowedList（棘轮不得变成永久豁免）。"
     },
     {
       "id": "caseRunEntry",
@@ -368,9 +381,9 @@
     },
     {
       "id": "gateHelpText",
-      "capability": "从脚本头部注释抽 --help 文本",
-      "canonical": "scripts/_args.mjs#helpText",
-      "mergeTarget": "scripts/_args.mjs",
+      "capability": "帮助文本渲染实现（不是 flag 名）：只许一份，由 scripts/_cli.mjs#helpText 从调用方头部注释渲染",
+      "canonical": "scripts/_cli.mjs#helpText",
+      "mergeTarget": "scripts/_cli.mjs#helpText（唯一渲染实现）",
       "status": "migrating",
       "callers": 13,
       "upstream": null,
@@ -380,7 +393,8 @@
         "helpText",
         "用法"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText",
+      "note": "定义（2026-12-03 Lead 裁定）：本族只测「帮助文本渲染实现」——渲染函数（helpText/usageText/printHelp）或列出 >=2 条命令的多行帮助块。单个 --flag 字面量是参数名，不是第二套实现，不计入（旧定义按 /--help/ 计文件，把 17 个脚本的 flag 名全数进来了）。反向验证：把一段 help 块复制进任一脚本，本族 count 必增 1（已实测 6→7）。"
     },
     {
       "id": "gateBaselineRatchet",

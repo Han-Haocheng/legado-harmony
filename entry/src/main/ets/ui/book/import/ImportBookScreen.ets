@@ -39,6 +39,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
+import { AppToast } from '../../common';
 
 const SORT_NAME: number = 0;
 const SORT_SIZE: number = 1;
@@ -71,9 +72,6 @@ export struct ImportBookScreen {
   @State private sortMode: number = SORT_NAME;
   @State private importing: boolean = false;
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   aboutToAppear(): void {
     this.loadSortMode();
@@ -131,12 +129,12 @@ export struct ImportBookScreen {
       }
       this.items = this.items.concat(added);
       if (added.length === 0) {
-        this.toast('没有新增文件');
+        AppToast.show('没有新增文件');
       }
     } catch (error) {
       const message: string = (error as Error).message;
       Logger.warn('ImportBookScreen.pickFiles failed: ' + message);
-      this.toast('选择文件取消或失败：' + message);
+      AppToast.show('选择文件取消或失败：' + message);
     }
   }
 
@@ -221,13 +219,13 @@ export struct ImportBookScreen {
     const kept: PickedFile[] = this.items.filter((item: PickedFile) => !item.selected);
     const removed: number = this.items.length - kept.length;
     this.items = kept;
-    this.toast('已从列表移除 ' + removed.toString() + ' 项（未删文件）');
+    AppToast.show('已从列表移除 ' + removed.toString() + ' 项（未删文件）');
   }
 
   private async importSelected(): Promise<void> {
     const uris: string[] = this.selectedUris();
     if (uris.length === 0) {
-      this.toast('先勾选要导入的文件');
+      AppToast.show('先勾选要导入的文件');
       return;
     }
     if (this.importing) {
@@ -238,14 +236,14 @@ export struct ImportBookScreen {
       // 走 ImportService.importGivenFiles：与书架「导入本地书籍」同一套导入 + 后处理
       // （scheduleChapterParse 补目录、enrichEpubInfo 补 EPUB 元信息、部分失败容错）
       const books: Book[] = await AppModule.importer.importGivenFiles(uris);
-      this.toast('导入完成：' + books.length.toString() + ' 本');
+      AppToast.show('导入完成：' + books.length.toString() + ' 本');
       const importedUris: string[] = uris;
       this.items = this.items.filter((item: PickedFile) => importedUris.indexOf(item.uri) < 0);
       this.onImported(books.length);
     } catch (error) {
       const message: string = (error as Error).message;
       Logger.error('ImportBookScreen.importSelected failed: ' + message);
-      this.toast('导入失败：' + message);
+      AppToast.show('导入失败：' + message);
     } finally {
       this.importing = false;
     }
@@ -292,6 +290,27 @@ export struct ImportBookScreen {
           this.selectAll(false);
         })
     }
+  }
+
+  @Builder
+  fileMeta(item: PickedFile) {
+    Column() {
+      Text(item.name)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+      Text(this.suffixOf(item.name) + ' · ' + (item.size > 0
+        ? (Math.round(item.size / 1024)).toString() + ' KB' : '大小未知'))
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .width('100%')
+        .margin({ top: HosSpacing.xs })
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+    .margin({ left: HosSpacing.sm })
   }
 
   build() {
@@ -380,23 +399,7 @@ export struct ImportBookScreen {
                   .onChange(() => {
                     this.toggle(item);
                   })
-                Column() {
-                  Text(item.name)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                  Text(this.suffixOf(item.name) + ' · ' + (item.size > 0
-                    ? (Math.round(item.size / 1024)).toString() + ' KB' : '大小未知'))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .width('100%')
-                    .margin({ top: HosSpacing.xs })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-                .margin({ left: HosSpacing.sm })
+                this.fileMeta(item)
               }
               .width('100%')
               .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })

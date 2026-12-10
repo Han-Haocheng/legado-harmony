@@ -2,7 +2,7 @@ import { HosFontScale } from '../../theme/HosTokens';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 段评气泡设置页。
@@ -39,9 +39,6 @@ export struct BubbleConfigScreen {
     this.settings = SettingsGateways.read.currentSettings;
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   /** 上游 bubble_help_summary = "${num} 与 ${color} 怎么用"（这里用拼接写死美元符，避免转义歧义） */
   private helpSummary(): string {
@@ -106,7 +103,7 @@ export struct BubbleConfigScreen {
           description: '以内置气泡为起点改它的 SVG 模板',
           onClickAction: () => {
             // TODO(BubblePackageManager)：上游 StartCreate → 以内置包为模板新建目录并进编辑。
-            this.toast('气泡包管理器尚未移植，无法创建气泡');
+            AppToast.show('气泡包管理器尚未移植，无法创建气泡');
           }
         })
       }

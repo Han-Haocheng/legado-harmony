@@ -22,6 +22,7 @@ import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTok
 import { MainNavigator } from '../../../main/MainNavigator';
 import { ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
 import { ReadAloudConfigContent } from '../config/ReadAloudConfigContent';
+import { AppToast } from '../../../common';
 
 @Component
 export struct CastVoicePoolScreen {
@@ -39,9 +40,6 @@ export struct CastVoicePoolScreen {
     return AppTheme.colorsOf(this.theme);
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 1800 });
-  }
 
   private async reload(): Promise<void> {
     const dao: ReadAloudVoiceDao | null = this.voiceDao();
@@ -55,7 +53,7 @@ export struct CastVoicePoolScreen {
       this.voices = await dao.getVoices();
     } catch (e) {
       Logger.error('CastVoicePool reload: ' + (e as Error).message);
-      this.toast('音色加载失败');
+      AppToast.show('音色加载失败');
     }
     this.loading = false;
   }
@@ -98,7 +96,7 @@ export struct CastVoicePoolScreen {
   private async save(voice: ReadAloudVoiceEntity): Promise<void> {
     const dao: ReadAloudVoiceDao | null = this.voiceDao();
     if (dao === null) {
-      this.toast('数据层未接线');
+      AppToast.show('数据层未接线');
       return;
     }
     voice.updatedAt = Date.now();
@@ -107,7 +105,7 @@ export struct CastVoicePoolScreen {
       await this.reload();
     } catch (e) {
       Logger.error('CastVoicePool save: ' + (e as Error).message);
-      this.toast('保存失败');
+      AppToast.show('保存失败');
     }
   }
 
@@ -127,16 +125,16 @@ export struct CastVoicePoolScreen {
       return;
     }
     if (voice.engineType === 'system') {
-      this.toast('系统音色行不可删除（仅记录）');
+      AppToast.show('系统音色行不可删除（仅记录）');
       return;
     }
     try {
       await dao.deleteVoice(voice);
       await this.reload();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (e) {
       Logger.error('CastVoicePool remove: ' + (e as Error).message);
-      this.toast('删除失败');
+      AppToast.show('删除失败');
     }
   }
 

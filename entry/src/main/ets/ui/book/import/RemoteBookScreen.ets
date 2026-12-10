@@ -27,6 +27,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Server } from '../../../data/entities/Server';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
+import { AppToast } from '../../common';
 
 class ServerDraft {
   id: number = 0;
@@ -54,9 +55,6 @@ export struct RemoteBookScreen {
   @State private loading: boolean = true;
   @State private errorText: string = '';
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   aboutToAppear(): void {
     this.load();
@@ -108,7 +106,7 @@ export struct RemoteBookScreen {
 
   private async saveDraft(): Promise<void> {
     if (this.draftName.trim().length === 0) {
-      this.toast('服务器名称不能为空');
+      AppToast.show('服务器名称不能为空');
       return;
     }
     const server: Server = new Server();
@@ -119,10 +117,10 @@ export struct RemoteBookScreen {
     try {
       await AppModule.remoteBookRepository.saveServer(server);
       this.editing = false;
-      this.toast('已保存');
+      AppToast.show('已保存');
       await this.load();
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 
@@ -133,9 +131,9 @@ export struct RemoteBookScreen {
         this.selectedId = 0;
       }
       await this.load();
-      this.toast('已删除');
+      AppToast.show('已删除');
     } catch (error) {
-      this.toast('删除失败：' + (error as Error).message);
+      AppToast.show('删除失败：' + (error as Error).message);
     }
   }
 
@@ -177,17 +175,7 @@ export struct RemoteBookScreen {
           ForEach(this.servers, (server: Server) => {
             ListItem() {
               Row() {
-                Column() {
-                  Text(server.name)
-                    .fontSize(HosType.body2)
-                    .fontColor(HosColors.textPrimary)
-                  Text(server.type + (server.id === this.selectedId ? ' · 当前' : ''))
-                    .fontSize(HosType.caption)
-                    .fontColor(HosColors.textSecondary)
-                    .margin({ top: HosSpacing.xs })
-                }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
+                this.serverMeta(server)
                 Text('编辑')
                   .fontSize(HosType.body3)
                   .fontColor(HosColors.emphasize)
@@ -271,6 +259,21 @@ export struct RemoteBookScreen {
     }
     .width('100%')
     .padding(HosSpacing.lg)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  serverMeta(server: Server) {
+    Column() {
+      Text(server.name)
+        .fontSize(HosType.body2)
+        .fontColor(HosColors.textPrimary)
+      Text(server.type + (server.id === this.selectedId ? ' · 当前' : ''))
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .margin({ top: HosSpacing.xs })
+    }
+    .layoutWeight(1)
     .alignItems(HorizontalAlign.Start)
   }
 

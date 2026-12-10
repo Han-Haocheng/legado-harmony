@@ -350,11 +350,19 @@
 |---|---|---|
 | `SwitchRow` 上下内距 10→14、行最小高 56vp（原 `SwitchSettingItem` 为 10 且无最小高） | 故意不照抄（组件统一档） | 收敛到 `HosSpacing.rowVertical=14` + `HosSizes.settingRowMinHeight=56`（HDS 列表行基线）。旧值：`ui/config/components/SettingItems.ets:330`（padding top/bottom 10）。判据：行高由内容撑高，大字体不裁字。 |
 | `SliderRow` 尾值宽度 64vp → `minWidth` 40vp（`HosSizes.smallButton`） | 故意不照抄（组件统一档） | 旧实现 `SettingItems.ets:471` 是固定 `.width(64)`；改最小宽，避免「1.0」这类短值右侧留大片空白。 |
-| `AppToast` 默认时长统一 2000ms（本屏原 2500ms） | 派单口径差异 | 收敛前实测 6 档 duration（1500/1800/2000/2200/2500/2600）。本屏旧值 `:341` 为 2500；2000 是出现最多一档。复算：`grep -rc "private toast(" entry/src/main/ets/ui` 由 71 → 70（B1b 后），T1–T4 分批降到 0。 |
+| `AppToast` 默认时长统一 2000ms（本屏原 2500ms） | 派单口径差异 | 收敛前实测 6 档 duration（1500/1800/2000/2200/2500/2600）。本屏旧值 `:341` 为 2500；2000 是出现最多一档。**状态：已统一（2026-12-03）**，全仓只剩 `ui/common/feedback/AppToast.ets` 一处实现（`AppToast.DEFAULT_DURATION = 2000`），私有包装 72 → 1 → 0。复算（**必须用宽口径**，窄口径数不到 `dismissToast` 这类改名副本）：`rg -c 'private \w*[Tt]oast\w*\s*\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'` → `0`；`node scripts/check-no-dup.mjs --family toast --details` → `count 0 / redundant 0`。 |
 
 | `HosRadius.lg = 16`（新增令牌） | 令牌补齐，非上游物 | 系统色板/圆角档位（card/button/dialog/textField/smallButton/grid/icon）没有 16vp 卡片的对应档，而旧 `SettingItems.ets:161` 的 `SettingsGroup` 卡片圆角就是 16vp。保数值不变优先于换档：新增 `lg` 并在声明处注明「系统无对应档」。**不得**读成上游 16vp 语义；上游是 Material 的容器圆角档。 |
 
 | `SettingsSearchScreen` 顶栏改由 `SettingsPage` 提供 | 故意不照抄（组件统一档） | 该屏是最后一个自绘返回行的设置屏（旧实现 `Text('‹')` + `Row` 56vp）。收进页面壳后返回键由 `ui/common/scaffold/AppBar` 统一提供（48vp 热区、id `settingsSearch.back`）。**可证范围**：返回键位置/热区由页面壳统一，标题仍居中；**失效范围**：该屏原本自绘返回行的像素位置（left padding 4）与页面壳的 4 略有差异，不做像素对齐。 |
+
+## 路由常量与死码清理（C 类替身，2026-12-03，分支 `feat/ui-backkey`）
+
+上游 `ui/config/ConfigTag.kt` 是 6 个 Compose **字符串路由常量**；本端导航走 `NavDestination` 名（`ConfigRoutes` / `ConfigNav`），不存在字符串 tag 层，故整文件删除（12 行，除自身 0 引用）。
+- **替身可证范围**：路由目的地与参数等价——`ConfigNav.push(route)` 的目标页与 `ConfigNavScreen` 列表项一一对应，返回由 `ConfigHost.handleBack()` + `NavDestination` 承担。
+- **替身失效范围**：没有「字符串 tag → 目的地」映射层；若将来做深链或外部跳转且依赖 `ConfigTag` 的字符串常量，须重新引入等价路由名常量（**不得**复用已删文件名，避免与上游同名混淆）。
+
+同批删除 `ui/theme/FadingEdge.ets`（110 行）：上游 `grep -rn FadingEdge app --include=*.kt` 排除自身 0 命中，双方均无调用者，属死码而非替身，不计入偏差。
 
 ## 维护口径
 

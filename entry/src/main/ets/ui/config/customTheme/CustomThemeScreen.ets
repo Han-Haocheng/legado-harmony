@@ -45,7 +45,7 @@ import { SettingsGateways } from '../../../help/config/settings/SettingsGateways
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
 import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SettingsTheme } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 
 const PICKER_NONE: number = 0;
 /** 1..12 = 12 个槽位；13 = 白天种子；14 = 夜间种子（与上游 CustomThemeColorSlot 顺序一致） */
@@ -111,7 +111,7 @@ export struct CustomThemeScreen {
       this.reload();
     } catch (error) {
       Logger.error('CustomThemeScreen.save failed: ' + (error as Error).message);
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 
@@ -123,9 +123,6 @@ export struct CustomThemeScreen {
     });
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   // ------------------------------------------------------------ 取色
 

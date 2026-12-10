@@ -32,7 +32,7 @@ import { AppModule } from '../../../di/AppModule';
 import { PrivateAccessSettings } from '../../../help/config/settings/PrivateAccessSettings';
 import { PrivateUnlockScope } from '../../../help/config/settings/SettingsEnums';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow } from '../../common';
+import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 const SCOPES: string[] = [PrivateUnlockScope.EveryTime, PrivateUnlockScope.AppSession, PrivateUnlockScope.UntilBackground];
 const SCOPE_LABELS: string[] = ['每次都需要', '本次会话', '直到退到后台'];
@@ -50,9 +50,6 @@ export struct PrivateConfigScreen {
     this.reload();
   }
 
-  private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message, duration: 2500 });
-  }
 
   private reload(): void {
     try {
@@ -74,7 +71,7 @@ export struct PrivateConfigScreen {
       await AppModule.privateAccessRepository.updateSettings(transform);
       this.reload();
     } catch (error) {
-      this.toast('保存失败：' + (error as Error).message);
+      AppToast.show('保存失败：' + (error as Error).message);
     }
   }
 
@@ -161,7 +158,7 @@ export struct PrivateConfigScreen {
             onConfirm: (value: string) => {
               const seconds: number = parseInt(value, 10);
               if (isNaN(seconds) || seconds < 0) {
-                this.toast('请输入非负整数秒');
+                AppToast.show('请输入非负整数秒');
                 return;
               }
               this.save((current: PrivateAccessSettings): PrivateAccessSettings => {
@@ -192,10 +189,10 @@ export struct PrivateConfigScreen {
           onClickAction: () => {
             try {
               AppModule.privateAccessRepository.lock();
-              this.toast('已锁定');
+              AppToast.show('已锁定');
               this.reload();
             } catch (error) {
-              this.toast('锁定失败：' + (error as Error).message);
+              AppToast.show('锁定失败：' + (error as Error).message);
             }
           }
         })
