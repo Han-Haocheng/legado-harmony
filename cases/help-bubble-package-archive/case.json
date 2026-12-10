@@ -16,7 +16,7 @@
   "stages": [
     { "name": "prepare", "title": "harness 就位 + fixtures 存在", "argv": ["node", "cases/help-bubble-package-archive/prepare.mjs", "--refs", "${refs}"], "optional": false, "expect": { "exit": 0 } },
     { "name": "golden", "title": "golden 稳定（13 项）", "argv": ["apk2hap", "gen-golden", "--lang", "jvm", "--src", "${refs}/b2/help-bubble-package-archive/closure-min", "--main", "${refs}/b2/help-bubble-package-archive/closure-min/Main.kt", "--out", "out/case/help-bubble-package-archive/golden", "--json"], "optional": false, "expect": { "exit": 0 } },
-    { "name": "golden-replay", "title": "actual：产品 BubblePackageArchive.ets 解同一批 zip", "argv": ["node", "cases/help-bubble-package-archive/run.mjs", "--golden"], "stdoutFile": "out/case/help-bubble-package-archive/actual.json", "optional": false, "expect": { "exit": 0 } },
+    { "name": "golden-replay", "title": "actual：产品 BubblePackageArchive.ets 解同一批 zip", "argv": ["node", "cases/_shared/runner.mjs", "--case", "help-bubble-package-archive", "--golden"], "stdoutFile": "out/case/help-bubble-package-archive/actual.json", "optional": false, "expect": { "exit": 0 } },
     { "name": "fidelity", "title": "保真 100%（13 项）", "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/help-bubble-package-archive/golden.json", "--actual", "out/case/help-bubble-package-archive/actual.json", "--json"], "optional": false, "expect": { "exit": 0 } }
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "out": "out/help-package-resource",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/config/PackageResource.ets",
+      "out": "PackageResource.ts",
+      "replaces": [
+        [
+          "from '@kit.CoreFileKit'",
+          "from './fs-shim.ts'"
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/help-atomic-text-file-store/fs-shim.ts",
+      "out": "fs-shim.ts"
+    },
+    {
+      "src": "cases/help-package-resource/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

@@ -95,7 +95,7 @@ PY
 ```
 node cases/help-bubble-package-archive/prepare.mjs --refs refs
 apk2hap gen-golden --lang jvm --src refs/b2/help-bubble-package-archive/closure-min --main refs/b2/help-bubble-package-archive/closure-min/Main.kt --out out/case/help-bubble-package-archive/golden --json
-node cases/help-bubble-package-archive/run.mjs --golden > out/case/help-bubble-package-archive/actual.json
+node cases/_shared/runner.mjs --case help-bubble-package-archive --golden > out/case/help-bubble-package-archive/actual.json
 apk2hap verify-fidelity --golden cases/help-bubble-package-archive/golden.json --actual out/case/help-bubble-package-archive/actual.json --json
 ```
 

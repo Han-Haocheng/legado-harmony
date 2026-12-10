@@ -52,7 +52,7 @@
 ```
 node cases/help-atomic-text-file-store/prepare.mjs --refs refs
 apk2hap gen-golden --lang jvm --src refs/b2/help-atomic-text-file-store/closure-min --main refs/b2/help-atomic-text-file-store/closure-min/Main.kt --out out/case/help-atomic-text-file-store/golden --json
-node cases/help-atomic-text-file-store/run.mjs --golden > out/case/help-atomic-text-file-store/actual.json
+node cases/_shared/runner.mjs --case help-atomic-text-file-store --golden > out/case/help-atomic-text-file-store/actual.json
 apk2hap verify-fidelity --golden cases/help-atomic-text-file-store/golden.json --actual out/case/help-atomic-text-file-store/actual.json --json
 ```
 

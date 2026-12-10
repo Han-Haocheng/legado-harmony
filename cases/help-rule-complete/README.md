@@ -42,7 +42,7 @@ golden 生成命令：`apk2hap gen-golden --lang jvm --src refs/b2/help-rule-com
 ```
 node cases/help-rule-complete/prepare.mjs --refs refs
 apk2hap gen-golden --lang jvm --src refs/b2/help-rule-complete/closure-min --main refs/b2/help-rule-complete/closure-min/Main.kt --out out/case/help-rule-complete/golden --json
-node cases/help-rule-complete/run.mjs --golden > out/case/help-rule-complete/actual.json
+node cases/_shared/runner.mjs --case help-rule-complete --golden > out/case/help-rule-complete/actual.json
 apk2hap verify-fidelity --golden cases/help-rule-complete/golden.json --actual out/case/help-rule-complete/actual.json --json
 ```
 

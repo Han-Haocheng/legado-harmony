@@ -46,7 +46,7 @@
 ```
 node cases/help-package-resource/prepare.mjs --refs refs
 apk2hap gen-golden --lang jvm --src refs/b2/help-package-resource/closure-min --main refs/b2/help-package-resource/closure-min/Main.kt --manual-extractions cases/help-package-resource/manual-extractions.json --out out/case/help-package-resource/golden --json
-node cases/help-package-resource/run.mjs --golden > out/case/help-package-resource/actual.json
+node cases/_shared/runner.mjs --case help-package-resource --golden > out/case/help-package-resource/actual.json
 apk2hap verify-fidelity --golden cases/help-package-resource/golden.json --actual out/case/help-package-resource/actual.json --json
 ```
 

@@ -1,0 +1,21 @@
+{
+  "out": "out/help-rule-complete",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/RuleComplete.ets",
+      "out": "RuleComplete.ts",
+      "replaces": []
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/help-rule-complete/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

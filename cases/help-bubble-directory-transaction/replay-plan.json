@@ -1,0 +1,68 @@
+{
+  "out": "out/help-bubble-directory-transaction",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/config/BubbleDirectoryTransaction.ets",
+      "out": "BubbleDirectoryTransaction.ts",
+      "replaces": [
+        [
+          "import { FileExchange, NioFileExchange } from './AtomicTextFileStore';",
+          "import { NioFileExchange } from './AtomicTextFileStore.ts';"
+        ],
+        [
+          "from '@kit.CoreFileKit'",
+          "from './fs-shim.ts'"
+        ],
+        [
+          "from '@kit.ArkTS'",
+          "from './ark-util-shim.ts'"
+        ],
+        [
+          "from './AtomicTextFileStore'",
+          "from './AtomicTextFileStore.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/help/config/AtomicTextFileStore.ets",
+      "out": "AtomicTextFileStore.ts",
+      "replaces": [
+        [
+          "import { FileExchange, NioFileExchange } from './AtomicTextFileStore';",
+          "import { NioFileExchange } from './AtomicTextFileStore.ts';"
+        ],
+        [
+          "from '@kit.CoreFileKit'",
+          "from './fs-shim.ts'"
+        ],
+        [
+          "from '@kit.ArkTS'",
+          "from './ark-util-shim.ts'"
+        ],
+        [
+          "from './AtomicTextFileStore'",
+          "from './AtomicTextFileStore.ts'"
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/help-atomic-text-file-store/fs-shim.ts",
+      "out": "fs-shim.ts"
+    },
+    {
+      "src": "cases/help-bubble-directory-transaction/ark-util-shim.ts",
+      "out": "ark-util-shim.ts"
+    },
+    {
+      "src": "cases/help-bubble-directory-transaction/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

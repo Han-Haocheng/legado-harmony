@@ -1,0 +1,39 @@
+{
+  "out": "out/help-bubble-package-archive",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/config/BubblePackageArchive.ets",
+      "out": "BubblePackageArchive.ts",
+      "replaces": [
+        [
+          "from '@kit.CoreFileKit'",
+          "from './fs-shim.ts'"
+        ],
+        [
+          "from '../http/Zlib'",
+          "from './Zlib.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/help/http/Zlib.ets",
+      "out": "Zlib.ts",
+      "replaces": []
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/help-atomic-text-file-store/fs-shim.ts",
+      "out": "fs-shim.ts"
+    },
+    {
+      "src": "cases/help-bubble-package-archive/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

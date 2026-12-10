@@ -52,7 +52,7 @@
 ```
 node cases/help-bubble-directory-transaction/prepare.mjs --refs refs
 apk2hap gen-golden --lang jvm --src refs/b2/help-bubble-directory-transaction/closure-min --main refs/b2/help-bubble-directory-transaction/closure-min/Main.kt --out out/case/help-bubble-directory-transaction/golden --json
-node cases/help-bubble-directory-transaction/run.mjs --golden > out/case/help-bubble-directory-transaction/actual.json
+node cases/_shared/runner.mjs --case help-bubble-directory-transaction --golden > out/case/help-bubble-directory-transaction/actual.json
 apk2hap verify-fidelity --golden cases/help-bubble-directory-transaction/golden.json --actual out/case/help-bubble-directory-transaction/actual.json --json
 ```
 
