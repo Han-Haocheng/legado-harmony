@@ -53,4 +53,3 @@ apk2hap verify-fidelity --golden cases/help-rule-complete/golden.json --actual o
 | `entry/src/main/ets/help/RuleComplete.ets` | `01256bb14899fac0794300f354e5013a2a84af9ad5077de594f04f0dd09de222` |
 | `cases/help-rule-complete/golden.json` | `3f8c59fa58250db76f8aa9fca6d404f47991dc35421fbaa4925cda25b03de62f` |
 | `cases/help-rule-complete/harness/Main.kt` | `9cfd7752b845f63f656dc8120df44a6f3650d63b0b7726188370d3f477e417b8` |
-
