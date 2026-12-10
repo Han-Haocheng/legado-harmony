@@ -1,4 +1,5 @@
 import { AppModule } from '../../../di/AppModule';
+import { AppDatabase } from '../../../data/AppDatabase';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { BookGroup } from '../../../data/entities/BookGroup';
@@ -9,7 +10,15 @@ import { Logger } from '../../../utils/AppLog';
 import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
 import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
-import { ChangeSourceCandidate, ChangeSourceUseCase } from './ChangeSourceUseCase';
+import { BookshelfConflict, ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
+import { FindBookshelfConflictUseCase } from '../../../domain/usecase/FindBookshelfConflictUseCase';
+import type { ShelfSummaryPort } from '../../../domain/usecase/FindBookshelfConflictUseCase';
+import { ShelfBookSummary } from '../../../data/entities/ShelfBookSummary';
+import { ClearBookCacheUseCase } from '../../../domain/usecase/ClearBookCacheUseCase';
+import { LocalBook } from '../../../model/localBook/LocalBook';
+import { ImportPlatform } from '../../../service/localBook/import/ImportPlatform';
+import { bookshelfMinOrder, ChangeSourceCandidate, ChangeSourceUseCase, resolveBookshelfConflictUseCase } from './ChangeSourceUseCase';
+import { BookMatchKey } from '../../../domain/model/BookMatchKey';
 import { ChangeSourceWorkflow } from './ChangeSourcePorts';
 import { ChangeBookSourceResult } from '../../../domain/usecase/ChangeBookSourceUseCase';
 import {
@@ -28,6 +37,13 @@ import {
   ChangeSourceMigrationOptions
 } from './BookInfoContract';
 
+/** ShelfSummaryPort 的产品装配：BookDao.getShelfBookSummaries（BookDao.ets:150，实现在 BookDaoImpl.ets:821）。 */
+class BookDaoShelfSummaryPort implements ShelfSummaryPort {
+  async getShelfBookSummaries(): Promise<ShelfBookSummary[]> {
+    return AppModule.book.getShelfBookSummaries();
+  }
+}
+
 /**
  * 书籍详情页 ViewModel。上游：ui/book/info/BookInfoViewModel.kt（2163 行）
  *
@@ -39,7 +55,7 @@ import {
  * 上游依赖里，鸿蒙侧**没有**的注入项与它们的替代处理：
  *   RemoteBookRepository / WebDav（上传、远程同步）、ReadRecordRepository（阅读记录）、
  *   BookKnowledgeGateway（AI 角色/知识/事件）、PrivateAccessGateway（私密内容）、
- *   FindBookshelfConflictUseCase（入架冲突）、ChangeBookSourceUseCase 的事务语义，
+ *   ChangeBookSourceUseCase 的事务语义，
  *   对应的菜单项与入口一律走 SHOW_MESSAGE「未移植」提示，不做静默失败。
  *
  * 数据层直接调用 AppModule（等价上游的网关注入）：books / chapters / bookGroups / bookSources /
@@ -57,8 +73,23 @@ export class BookInfoViewModel {
   private inBookshelf: boolean = false;
   /** 本地书源文件读不到（备份恢复后只有书籍行）。真值只由 LocalBookSource 给出 */
   private localFileMissing: boolean = false;
+  /** 上游 findBookshelfConflictUseCase（构造注入；本端经 ShelfSummaryPort 接 BookDaoImpl.getShelfBookSummaries） */
+  private readonly findBookshelfConflictUseCase: FindBookshelfConflictUseCase;
+  /** 上游 clearBookCacheUseCase（构造注入；本端网关 BookCacheCleanupRepository，见 BookCacheManageScreen.ets:89 同源装配） */
+  private readonly clearBookCacheUseCase: ClearBookCacheUseCase;
+  /** 上游 pendingShelfBook :290：冲突待处理的那本内存书，resolveShelfConflict 的书与目录来源 */
+  private pendingShelfBook: Book | null = null;
+  /** 上游 shelfDuplicates :298 与身份记忆 :306（BookMatchKey.of(name/author) 二元组），身份没变不重查 */
+  private shelfDuplicates: ConflictBookSummary[] = [];
+  private shelfDuplicateIdentity: string | null = null;
+
   /** 「本地文件缺失」的统一文案：详情页提示与点击拦截共用一句，避免两处措辞漂移 */
   private static readonly LOCAL_FILE_MISSING_HINT: string = '本地文件缺失，请重新导入该书';
+
+  constructor() {
+    this.findBookshelfConflictUseCase = new FindBookshelfConflictUseCase(new BookDaoShelfSummaryPort());
+    this.clearBookCacheUseCase = new ClearBookCacheUseCase(AppModule.bookCacheCleanupRepository);
+  }
 
   /**
    * 状态变化通知（宿主把一个计数器 +1，驱动 ArkUI 重渲染）。
@@ -109,6 +140,28 @@ export class BookInfoViewModel {
     const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.OPEN_KNOWLEDGE);
     effect.bookUrl = book.bookUrl;
     this.emit(effect);
+  }
+
+  /** 上游 openShelfConflictBook / openShelfDuplicate 共用（:1430-1442）：先收 Sheet 再发导航。 */
+  private emitBookInfoNavigation(summary: ConflictBookSummary | null): void {
+    if (summary === null) {
+      return;
+    }
+    this.dismissSheet();
+    const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.NAVIGATE_TO_BOOK_INFO);
+    effect.navName = summary.name;
+    effect.navAuthor = summary.author;
+    effect.navOrigin = summary.origin;
+    effect.navCoverPath = summary.displayCover ?? "";
+    this.emit(effect);
+  }
+
+  /** 上游 addToBookshelf :941-944 的 BookshelfConflict 投影（详情页内存对象拼装，不另立类）。 */
+  private buildConflict(book: Book): BookshelfConflict {
+    return new BookshelfConflict(
+      new ConflictBookSummary(book.bookUrl, book.name, book.author, book.coverUrl, book.customCoverUrl, book.origin,
+        book.originName.trim().length > 0 ? book.originName : book.origin, book.totalChapterNum, book.latestChapterTitle),
+      this.shelfDuplicates);
   }
 
   private message(text: string): void {
@@ -166,6 +219,11 @@ export class BookInfoViewModel {
       Logger.error('BookInfo loadChapters failed: ' + (err as Error).message);
       this.state.tocLoadFailed = true;
       this.state.isTocLoading = false;
+    }
+    this.syncState();
+    // 上游 loadBook → refreshMeta 尾（BookInfoViewModel.kt:1250-1251）：装载后按（可能被爬取改写的）身份重算疑似副本
+    if (this.currentBook !== null) {
+      await this.refreshShelfDuplicates(this.currentBook);
     }
     this.syncState();
   }
@@ -267,6 +325,9 @@ export class BookInfoViewModel {
     next.sheet = this.state.sheet;
     next.dialog = this.state.dialog;
     next.candidateSourceCount = this.sources.length;
+    next.shelfConflict = this.state.shelfConflict;
+    next.isResolvingShelfConflict = this.state.isResolvingShelfConflict;
+    next.shelfDuplicates = this.shelfDuplicates;
     if (book !== null) {
       next.book = BookInfoViewModel.toBookUi(book);
       next.introText = BookInfoViewModel.introToText(book.intro);
@@ -411,6 +472,21 @@ export class BookInfoViewModel {
       this.deleteBook(intent.deleteOriginal);
       return;
     }
+    if (intent.kind === BookInfoIntentKind.DISMISS_SHELF_CONFLICT) {
+      this.pendingShelfBook = null;
+      this.state.shelfConflict = null;
+      this.syncState();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.OPEN_SHELF_CONFLICT_BOOK) {
+      // 上游 :500-506：先收冲突态再导航，详情页之间会复用同一份冲突状态
+      this.pendingShelfBook = null;
+      this.state.shelfConflict = null;
+      this.syncState();
+      this.emitBookInfoNavigation(intent.summary);
+      return;
+    }
+
     if (intent.kind === BookInfoIntentKind.REPLACE_WITH_SOURCE) {
       this.replaceWithSource(intent);
       return;
@@ -435,9 +511,43 @@ export class BookInfoViewModel {
       this.notPorted('书源点击（书源 callBackJs）', 'BookInfoViewModel.kt onOriginClick');
       return;
     }
+    if (intent.kind === BookInfoIntentKind.OPEN_SHELF_DUPLICATE) {
+      this.emitBookInfoNavigation(intent.summary);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.COEXIST_WITH_SHELF_CONFLICT) {
+      this.resolveShelfConflict(intent.existingBookUrl, intent.options, true).catch((err: Error) => {
+        Logger.error('BookInfo resolveShelfConflict failed: ' + err.message);
+      });
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.MIGRATE_SHELF_CONFLICT) {
+      this.resolveShelfConflict(intent.existingBookUrl, intent.options, false).catch((err: Error) => {
+        Logger.error('BookInfo resolveShelfConflict failed: ' + err.message);
+      });
+      return;
+    }
   }
 
+  /**
+   * 打开一个 Sheet。
+   *
+   * 注意 SHELF_DELETE 的冲突态前置（上游 onShelfClick :1412-1419 与 shelfDuplicates 语义 :975-982）：
+   * 本书未入架且 shelfDuplicates 非空 → 立即置 shelfConflict（等价上游 addToBookshelf 命中冲突的后果），
+   * 因此这时打开删除 Sheet 就等于点「加入书架」——先摊冲突 Sheet，让用户选共存或迁移。
+   * 本书已入架且 shelfDuplicates 非空 → 正常摊删除 Sheet，副本列表由 state.shelfDuplicates 供（视图接线归 #112 §4）。
+   */
   private setSheet(kind: BookInfoSheetKind): void {
+    if (kind === BookInfoSheetKind.SHELF_DELETE) {
+      const book: Book | null = this.currentBook;
+      if (book !== null && !this.inBookshelf && this.shelfDuplicates.length > 0) {
+        this.pendingShelfBook = book;
+        this.state.shelfConflict = this.buildConflict(book);
+        this.state.isResolvingShelfConflict = false;
+        this.syncState();
+        return;
+      }
+    }
     this.state.sheet = kind;
   }
 
@@ -486,6 +596,15 @@ export class BookInfoViewModel {
       }
       return;
     }
+    // 上游 :1425-1427 else addToBookshelf()；shelfDuplicates 判定与 FindBookshelfConflictUseCase 同一用例，
+    // 因此未入架且有疑似副本时，add 的第一步就会命中冲突 → 这里先落冲突态（addToBookshelf 内同样兜底）。
+    if (this.shelfDuplicates.length > 0) {
+      this.pendingShelfBook = book;
+      this.state.shelfConflict = this.buildConflict(book);
+      this.state.isResolvingShelfConflict = false;
+      this.syncState();
+      return;
+    }
     this.addToBookshelf();
   }
 
@@ -516,7 +635,10 @@ export class BookInfoViewModel {
     this.emit(effect);
   }
 
-  /** 上游 addToBookshelf：清 notShelf 标记、落库、落目录 */
+  /**
+   * 上游 addToBookshelf（BookInfoViewModel.kt:926-963）：入架前先查重（同名同作者在架允许共存），
+   * 命中冲突不落库，把 BookshelfConflict 交给 Sheet 让用户选共存还是迁移。
+   */
   private async addToBookshelf(after?: () => void): Promise<void> {
     const book: Book | null = this.currentBook;
     if (book === null) {
@@ -528,19 +650,25 @@ export class BookInfoViewModel {
     }
     this.state.isBusy = true;
     try {
-      const shelfBook: Book = Book.copyOf(book);
-      if ((shelfBook.type & BookType.notShelf) !== 0) {
-        shelfBook.type = shelfBook.type & ~BookType.notShelf;
+      const conflict: BookshelfConflict | null = await this.findBookshelfConflictUseCase.execute(book);
+      if (conflict !== null) {
+        // 上游 :944-954：命中冲突 → 记 pendingShelfBook + 置 shelfConflict，不 insert
+        this.pendingShelfBook = book;
+        this.state.shelfConflict = conflict;
+        this.state.isResolvingShelfConflict = false;
+        return;
       }
-      shelfBook.addTime = shelfBook.addTime > 0 ? shelfBook.addTime : Date.now();
-      shelfBook.lastCheckTime = Date.now();
+      const shelfBook: Book = await this.prepareBookForShelf(book);
       await AppModule.books.insert(shelfBook);
       if (this.chapterList.length > 0) {
         await AppModule.chapters.insert(shelfBook.bookUrl, this.chapterList);
       }
       this.currentBook = shelfBook;
       this.inBookshelf = true;
+      this.callBackAddBookShelf(shelfBook);
       this.message('已加入书架');
+      this.invalidateShelfDuplicates();
+      await this.refreshShelfDuplicates(shelfBook);
       if (after !== undefined) {
         after();
       }
@@ -553,7 +681,7 @@ export class BookInfoViewModel {
     }
   }
 
-  /** 上游 deleteBook/delBook：删书 + 删目录，然后关页面 */
+  /** 上游 delBook（BookInfoViewModel.kt:1104-1116）：本地书先删原件（deleteOriginal=true 连源文件），再删行+目录。 */
   private async deleteBook(deleteOriginal: boolean): Promise<void> {
     const book: Book | null = this.currentBook;
     if (book === null) {
@@ -562,9 +690,15 @@ export class BookInfoViewModel {
     this.state.deleteOriginal = deleteOriginal;
     this.state.isBusy = true;
     try {
+      this.inBookshelf = false;
+      this.invalidateShelfDuplicates();
+      if (Book.isLocal(book)) {
+        const platform: ImportPlatform = new ImportPlatform(AppModule.context, AppDatabase.getStore());
+        const localBook: LocalBook = platform.createLocalBook();
+        localBook.deleteBook(book, deleteOriginal);
+      }
       await AppModule.books.delete(book.bookUrl);
       await AppModule.chapters.delByBook(book.bookUrl);
-      this.inBookshelf = false;
       this.message('已从书架删除');
       this.emit(BookInfoEffect.of(BookInfoEffectKind.FINISH));
     } catch (err) {
@@ -575,6 +709,107 @@ export class BookInfoViewModel {
       this.dismissSheet();
       this.syncState();
     }
+  }
+
+  // ------------------------------------------------------------------ 书架冲突
+
+  /** 上游 prepareBookForShelf（:966-971）：去 notShelf 标记 + 排序值落到书架最前。 */
+  private async prepareBookForShelf(book: Book): Promise<Book> {
+    const shelfBook: Book = Book.copyOf(book);
+    if ((shelfBook.type & BookType.notShelf) !== 0) {
+      shelfBook.type = shelfBook.type & ~BookType.notShelf;
+    }
+    if (shelfBook.order === 0) {
+      shelfBook.order = (await bookshelfMinOrder()) - 1;
+    }
+    shelfBook.addTime = shelfBook.addTime > 0 ? shelfBook.addTime : Date.now();
+    shelfBook.lastCheckTime = Date.now();
+    return shelfBook;
+  }
+
+  /** 上游 SourceCallBack.callBackBook(ADD_BOOK_SHELF, bookSource, book)（:949）。 */
+  private callBackAddBookShelf(book: Book): void {
+    try {
+      SourceCallBack.callBackBook(SourceCallBack.ADD_BOOK_SHELF, this.bookSource, book, null);
+    } catch (err) {
+      Logger.error('BookInfo callBackBook failed: ' + (err as Error).message);
+    }
+  }
+
+  /**
+   * 上游 resolveShelfConflict（BookInfoViewModel.kt:1024-1070）：共存/迁移后清冲突态并按结果同步详情页。
+   * 目录优先用详情页已加载的，避免再发一次请求；失败文案与上游 :1063-1069 对应（目录失败单独一句）。
+   */
+  private async resolveShelfConflict(existingBookUrl: string,
+    options: ChangeSourceMigrationOptions | null, coexist: boolean): Promise<void> {
+    const book: Book | null = this.pendingShelfBook;
+    if (book === null || options === null) {
+      return;
+    }
+    const chapters: BookChapter[] | null = this.chapterList.length > 0 ? this.chapterList : null;
+    this.state.isResolvingShelfConflict = true;
+    this.syncState();
+    try {
+      const resolved: Book = coexist
+        ? await resolveBookshelfConflictUseCase().coexist(existingBookUrl, book, options, chapters)
+        : await resolveBookshelfConflictUseCase().migrate(existingBookUrl, book, options, chapters);
+      this.callBackAddBookShelf(resolved);
+      if (chapters !== null) {
+        this.chapterList = chapters;
+      }
+      this.pendingShelfBook = null;
+      this.state.shelfConflict = null;
+      this.state.isResolvingShelfConflict = false;
+      this.currentBook = resolved;
+      this.inBookshelf = true;
+      this.invalidateShelfDuplicates();
+      await this.refreshShelfDuplicates(resolved);
+      this.message(coexist ? '已作为另一本加入书架' : '已迁移到新的书源');
+    } catch (err) {
+      const error: Error = err as Error;
+      Logger.error('BookInfo resolveShelfConflict failed: ' + error.message);
+      this.pendingShelfBook = null;
+      this.state.shelfConflict = null;
+      this.state.isResolvingShelfConflict = false;
+      this.message(error.name === 'BookTocUnavailableException'
+        ? '获取目录失败，已取消迁移，请重试'
+        : '处理失败，请重试');
+    } finally {
+      this.syncState();
+    }
+  }
+
+  /**
+   * 上游 refreshShelfDuplicates（:994-1003）：按 BookMatchKey 重算疑似副本；身份没变不重查。
+   * 判定复用入架查重的同一个用例（FindBookshelfConflictUseCase，按 bookUrl 排除自身）。
+   */
+  private async refreshShelfDuplicates(book: Book): Promise<void> {
+    const identity: string = BookMatchKey.of(book.name) + '|' + BookMatchKey.of(book.author);
+    if (identity === this.shelfDuplicateIdentity) {
+      return;
+    }
+    this.shelfDuplicateIdentity = identity;
+    try {
+      const conflict: BookshelfConflict | null = await this.findBookshelfConflictUseCase.execute(book);
+      const copies: ConflictBookSummary[] = conflict === null ? [] : conflict.candidates;
+      if (identity === this.shelfDuplicateIdentity) {
+        this.shelfDuplicates = copies;
+        this.syncState();
+      }
+    } catch (err) {
+      Logger.error('BookInfo refreshShelfDuplicates failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 上游 invalidateShelfDuplicates（:1012-1014）：书架内容被本页动作改动后，之前的统计结论作废。 */
+  private invalidateShelfDuplicates(): void {
+    this.shelfDuplicateIdentity = null;
+    this.shelfDuplicates = [];
+  }
+
+  /** 上游 openShelfDuplicate（:1430-1441）：先收起 Sheet 再导航到另一副本的详情页。 */
+  private openShelfDuplicate(summary: ConflictBookSummary): void {
+    this.emitBookInfoNavigation(summary);
   }
 
   /** 上游 updateGroup：改分组；未入架且选了自定义分组则顺带入架 */
@@ -705,14 +940,11 @@ export class BookInfoViewModel {
     }
     if (action === BookInfoMenuAction.CLEAR_CACHE) {
       try {
-        await AppModule.chapters.delByBook(book.bookUrl);
-        this.chapterList = [];
-        this.state.hasChapters = false;
-        this.message('缓存已清除');
-        this.syncState();
+        await this.clearBookCacheUseCase.execute(book.bookUrl);
+        this.message('成功清理缓存');
       } catch (err) {
         Logger.error('BookInfo clearCache failed: ' + (err as Error).message);
-        this.message('清除缓存失败');
+        this.message('清理缓存出错\n' + (err as Error).message);
       }
       return;
     }
@@ -740,7 +972,19 @@ export class BookInfoViewModel {
       return;
     }
     if (action === BookInfoMenuAction.TOGGLE_SPLIT_LONG_CHAPTER) {
-      this.notPorted('长章节拆分开关', 'BookInfoViewModel.kt:691 toggleSplitLongChapter');
+      // 上游 toggleSplitLongChapter（BookInfoViewModel.kt:691-700）：仅本地+文本位；翻 config 后重载目录（canReName=false）
+      if (!Book.isLocal(book) || (book.type & BookType.text) === 0) {
+        return;
+      }
+      book.setSplitLongChapter(!book.getSplitLongChapter());
+      this.state.isTocLoading = true;
+      this.syncState();
+      await this.parseLocalChapters(book, false);
+      this.state.isTocLoading = false;
+      this.syncState();
+      if (!book.getSplitLongChapter()) {
+        this.message('正文长度过长时，加载正文可能会花费更多时间');
+      }
       return;
     }
     if (action === BookInfoMenuAction.TOP) {
@@ -1058,6 +1302,9 @@ export class BookInfoViewModel {
       }
       // 上游 changeTo 的 onSuccess 末尾 postEvent(EventBus.SOURCE_CHANGED, book.bookUrl)：
       // 已入架与仅内存迁移两条路径都投递，payload 是新书 URL（订阅端见 utils/AppEventBus.ets）
+      // 上游 changeTo onSuccess（BookInfoViewModel.kt:1227-1228）：换源会改写书名/作者，旧的副本统计已不对应这本书
+      this.invalidateShelfDuplicates();
+      await this.refreshShelfDuplicates(newBook);
       AppEventBus.post(new SourceChangedEvent(newBook.bookUrl));
     } catch (err) {
       Logger.error('BookInfo replaceWithSource failed: ' + (err as Error).message);
