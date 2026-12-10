@@ -93,7 +93,7 @@ function cmdTable(id) {
   const table = {
     caseRunEntry: G('ls cases/*/run.mjs 2>/dev/null | wc -l'),
     caseReplayEntry: G('ls cases/*/replay.ts cases/*/golden-replay.ts 2>/dev/null | wc -l'),
-    gateArgParse: G("rg -l '^function parseArgs' scripts -g '*.mjs' | wc -l"),
+    gateArgParse: G("rg -n '^(export )?(function|const) parseArgs' scripts -g '*.mjs' | wc -l"),
     gateExitCodes: G("rg -l 'const EXIT_[A-Z_]+ =' scripts -g '*.mjs' | wc -l"),
     gateApk2hapResolve: G("rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l"),
     gateHelpText: G("rg -l -- '--help' scripts -g '*.mjs' | wc -l"),
@@ -364,6 +364,33 @@ function detectScriptDefs(root, nameRe) {
   return { count: sites.length, sites: sites };
 }
 
+// gateHelpText 的正确定义（2026-12-03 修订，Lead 裁定）：只测「帮助文本渲染实现」——
+// ① 渲染函数（helpText/usageText/printHelp）；② 列出 >=2 条命令的多行帮助块。
+// 单个 --flag 字面量是参数名，不是第二套实现，不算（旧定义按 /--help/ 计文件，把 flag 名也数进去了）。
+function detectHelpTextBlocks(root) {
+  const sites = [];
+  for (const file of scriptFiles(root)) {
+    let src = '';
+    try { src = fs.readFileSync(path.join(root, file), 'utf8'); } catch (e) { continue; }
+    const lines = src.split('\n');
+    let hit = null;
+    for (let k = 0; k < lines.length; k++) {
+      if (/^\s*(export\s+)?function\s+(helpText|usageText|printHelp)\s*\(/.test(lines[k])) { hit = k + 1; break; }
+    }
+    if (hit === null) {
+      let run = 0;
+      let start = 0;
+      for (let k = 0; k < lines.length; k++) {
+        const isUsageLine = /^\s*['"]?\s*--[a-z][a-z0-9-]*/.test(lines[k]) && /['"]/.test(lines[k]);
+        if (isUsageLine) { run++; if (run === 1) start = k; } else { run = 0; }
+        if (run >= 2) { hit = start + 1; break; }
+      }
+    }
+    if (hit !== null) sites.push({ file: file, line: hit, name: 'help-block' });
+  }
+  return { count: sites.length, sites: sites };
+}
+
 function detectScriptMarkers(root, markerRe, needRe) {
   const sites = [];
   for (const file of scriptFiles(root)) {
@@ -505,7 +532,7 @@ function buildFamilies(root, indexPath) {
   fams.push({ id: 'gateExitCodes', kind: 'gate', label: 'EXIT 常量三件套', capability: '0/1/2 退出码语义', mergeTarget: 'scripts/_exit.mjs', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /const\s+EXIT_[A-Z_]+\s*=/, null); } });
   fams.push({ id: 'gateApk2hapResolve', kind: 'gate', label: 'apk2hap 可执行文件解析', capability: 'APK2HAP_BIN 到 ~/.local/bin 到 PATH', mergeTarget: 'scripts/_cli.mjs#resolveApk2hap', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /APK2HAP_BIN/, null); } });
   fams.push({ id: 'gateJsonEnvelope', kind: 'gate', label: 'JSON 信封与 pass/verdict', capability: '机读输出 {pass, verdict} 与 exit code', mergeTarget: 'scripts/_report.mjs', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /verdict/, /JSON\.stringify/); } });
-  fams.push({ id: 'gateHelpText', kind: 'gate', label: '--help 文本', capability: '从脚本头部注释抽用法', mergeTarget: 'scripts/_args.mjs#helpText', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /--help/, null); } });
+  fams.push({ id: 'gateHelpText', kind: 'gate', label: '帮助文本渲染实现', capability: '帮助文本只许一份（_cli.helpText 从调用方头部注释渲染）；flag 名是参数名，不是第二套实现', mergeTarget: 'scripts/_cli.mjs#helpText', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectHelpTextBlocks(root); } });
   fams.push({ id: 'gateBaselineRatchet', kind: 'gate', label: '基线棘轮读写', capability: '--write-baseline / --allow-increase / 只许降', mergeTarget: 'scripts/_baseline.mjs', upstream: null, unit: 'files', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /--write-baseline|allowIncrease/, /baseline/i); } });
   fams.push({ id: 'gateAnsiStrip', kind: 'gate', label: 'ANSI 剥色', capability: '去掉终端着色再解析', mergeTarget: 'scripts/_text.mjs#stripAnsi', upstream: null, unit: 'sites', expectedTotal: 1, measure: function () { return detectScriptMarkers(root, /\\u001[bB]|\\x1[bB]|\\033|0x1[bB]/, null); } });
   fams.push({ id: 'gateRegistryInline', kind: 'gate', label: 'gate json 内联判据', capability: '判据只许在脚本里，不许多写一份进 gate json', mergeTarget: 'gate json 只准调脚本', upstream: null, unit: 'sites', expectedTotal: 0, measure: function () { return detectGateRegistryInline(root); } });
@@ -565,12 +592,7 @@ function parseArgs(argv) {
   return out;
 }
 
-function helpText() {
-  const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
-  const start = src.indexOf('/**');
-  const end = src.indexOf('*/');
-  return start >= 0 && end > start ? src.slice(start, end + 2) : src;
-}
+import { helpText } from './_cli.mjs';
 
 function indexEntries(root, indexRel) {
   const data = loadJson(path.join(root, indexRel));
@@ -644,7 +666,7 @@ function runCmdDrift(results, idx, args) {
 
 function main(argv) {
   const args = parseArgs(argv);
-  if (args.help) { process.stdout.write(helpText() + '\n'); return 0; }
+  if (args.help) { process.stdout.write(helpText(import.meta.url) + '\n'); return 0; }
 
   if (args.checkCmdDrift) {
     const probe = [];
@@ -681,7 +703,11 @@ function main(argv) {
         return 2;
       }
     }
-    const out = { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
+    // 单族写入模式：以现有基线为底，只覆盖本次扫到的族（全量写入才重建整份基线）。
+    const single = !!(args.family && prev && prev.families);
+    const out = single
+      ? { schema: prev.schema == null ? 1 : prev.schema, contract: prev.contract, written_at: new Date().toISOString(), note: prev.note, families: Object.assign({}, prev.families) }
+      : { schema: 1, contract: 'AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部', written_at: new Date().toISOString(), note: 'count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)', families: {} };
     for (const r of results) {
       const e = { kind: r.kind, unit: r.unit, count: r.count, hits: r.hits, allowedTotal: r.expectedTotal, whitelistBasis: r.upstream, mergeTarget: r.mergeTarget, mergeTargetExists: r.mergeTargetExists, allowedList: r.allowedList || null, cmd: r.cmd, cmdKind: r.cmdKind, cmdMissing: r.cmdMissing };
       if (r.kind === 'prose') e.topGroups = r.groups.slice(0, 10).map(function (g) { return { text: g.text, n: g.sites.length, at: g.sites.slice(0, 3).map(function (s) { return s.file + ':' + s.line; }) }; });

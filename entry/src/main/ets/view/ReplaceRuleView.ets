@@ -1,6 +1,7 @@
 import { ReadTheme } from '../common/Constants';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppTheme, ThemeColors } from './Theme';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 输入框统一高度 */
 const INPUT_HEIGHT: number = 40;
@@ -16,6 +17,7 @@ const WARN_COLOR: string = '#D33A3A';
  */
 @Component
 export struct ReplaceRuleView {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop rules: ReplaceRule[];
   onBack: () => void = () => {};
   onToggle: (rule: ReplaceRule) => void = () => {};
@@ -209,7 +211,7 @@ export struct ReplaceRuleView {
             .fontSize(10)
             .fontColor(rule.isRegex ? this.colors.accent : this.colors.subText)
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .borderRadius(4)
+            .borderRadius(KitTheme.radius.xs)
             .backgroundColor(rule.isRegex ? '#1AC0633F' : '#14000000')
             .margin({ left: 8 })
         }
@@ -291,7 +293,7 @@ export struct ReplaceRuleView {
             .fontColor(this.colors.text)
             .placeholderColor(this.colors.subText)
             .backgroundColor(this.colors.background)
-            .borderRadius(8)
+            .borderRadius(KitTheme.radius.sm)
             .padding({ left: 12, right: 12 })
             .accessibilityText('规则名称')
             .onChange((value: string) => {
@@ -306,7 +308,7 @@ export struct ReplaceRuleView {
             .fontColor(this.colors.text)
             .placeholderColor(this.colors.subText)
             .backgroundColor(this.colors.background)
-            .borderRadius(8)
+            .borderRadius(KitTheme.radius.sm)
             .padding({ left: 12, right: 12 })
             .accessibilityText('匹配内容')
             .onChange((value: string) => {
@@ -327,7 +329,7 @@ export struct ReplaceRuleView {
             .fontColor(this.colors.text)
             .placeholderColor(this.colors.subText)
             .backgroundColor(this.colors.background)
-            .borderRadius(8)
+            .borderRadius(KitTheme.radius.sm)
             .padding({ left: 12, right: 12 })
             .accessibilityText('替换为')
             .onChange((value: string) => {
@@ -370,7 +372,7 @@ export struct ReplaceRuleView {
           .width('100%')
           .height(44)
           .fontSize(15)
-          .fontColor('#FFFFFF')
+          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
           .backgroundColor(this.canSave() ? this.colors.accent : DISABLED_COLOR)
           .enabled(this.canSave())
           .accessibilityText(this.editingRule === null ? '保存新规则' : '保存修改')
@@ -397,7 +399,7 @@ export struct ReplaceRuleView {
             .fontSize(14)
             .fontColor(this.colors.subText)
             .textAlign(TextAlign.Center)
-            .padding(24)
+            .padding(KitTheme.spacing.xl)
         }
         .width('100%')
         .layoutWeight(1)

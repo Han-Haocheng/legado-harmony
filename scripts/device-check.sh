@@ -98,13 +98,22 @@ if ! printf '%s' "$TARGETS" | grep -qF "$SERIAL"; then
 fi
 pass connect "targets 含 $SERIAL"
 
-# ---- 断言 1：全新安装 --------------------------------------------------------
-echo "-- [1/5] 全新安装"
-UN_OUT="$(timeout 120 "$HDC" -t "$SERIAL" uninstall "$BUNDLE" 2>&1)"
-UN_RC=$?
-UN_OUT="$(printf '%s' "$UN_OUT" | tr -d '\r')"
-printf '%s\n' "$UN_OUT" > "$WORK/uninstall.log"
-raw "uninstall rc=$UN_RC：$(printf '%s\n' "$UN_OUT" | grep -aE 'successfully|error|fail' | tail -1)"
+# ---- 断言 1：安装 ------------------------------------------------------------
+# KEEP_DATA=1 时走 install -r 覆盖安装，不清库（点检要保留既有书库/章表时必须用它，
+# 否则 uninstall 会把 books/chapters 一起清空，后续断言全部变成「缺书目、不可执行」）。
+if [ "${KEEP_DATA:-0}" = "1" ]; then
+  echo "-- [1/5] 覆盖安装（KEEP_DATA=1，跳过 uninstall）"
+  UN_RC=0
+  printf '%s\n' "skipped by KEEP_DATA=1" > "$WORK/uninstall.log"
+  raw "uninstall 已跳过（KEEP_DATA=1）"
+else
+  echo "-- [1/5] 全新安装（KEEP_DATA 未设，先 uninstall 清库）"
+  UN_OUT="$(timeout 120 "$HDC" -t "$SERIAL" uninstall "$BUNDLE" 2>&1)"
+  UN_RC=$?
+  UN_OUT="$(printf '%s' "$UN_OUT" | tr -d '\r')"
+  printf '%s\n' "$UN_OUT" > "$WORK/uninstall.log"
+  raw "uninstall rc=$UN_RC：$(printf '%s\n' "$UN_OUT" | grep -aE 'successfully|error|fail' | tail -1)"
+fi
 
 IN_OUT="$(timeout 300 "$HDC" -t "$SERIAL" install -r "$HAP" 2>&1)"
 IN_RC=$?

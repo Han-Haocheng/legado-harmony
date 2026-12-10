@@ -1,4 +1,4 @@
-import { HosColors, HosFontScale } from '../../theme/HosTokens';
+import { HosFontScale } from '../../theme/HosTokens';
 import { SettingRow } from './SettingRowBase';
 import { SettingsTheme } from '../theme/SettingsTheme';
 

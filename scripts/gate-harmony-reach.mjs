@@ -94,9 +94,7 @@ const DEFAULT_REPORT_PATH = join(HARMONY_DIR, '.tmp-work', 'gates', 'reach.json'
 // refs/ 是入仓的冷证据（与编译无关），不进派生副本，否则每次 --product-tree 白拷一遍。
 const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist', '.tmp-work', 'refs'])
 
-const EXIT_OK = 0
-const EXIT_FAIL = 1
-const EXIT_USAGE = 2
+import { EXIT_OK, EXIT_FAIL, EXIT_USAGE } from './_cli.mjs';
 
 const USAGE = [
   '用法：',

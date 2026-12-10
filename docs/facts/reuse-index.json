@@ -109,9 +109,10 @@
       "capability": "本地路径转 Image 可用的 file URI",
       "canonical": "entry/src/main/ets/utils/FileUtils.ets#FileUtils",
       "mergeTarget": "utils/FileUtils.ets#fileUrl",
-      "status": "migrating",
-      "callers": 3,
-      "upstream": null,
+      "status": "canonical",
+      "callers": 0,
+      "allowedTotal": 2,
+      "upstream": "允许并存 2：① canonical = utils/FileUtils.ets#FileUtils.fileUrl（2026-12-03 建立，ui/feature 侧唯一出口）；② data/repository/manga/LocalMangaLoader.ets:110 toFileUrl 属上游 1:1（上游 app/src/main/java/io/legado/app/data/repository/manga/LocalMangaLoader.kt:62、:90 的 File.toURI().toString() → file:///abs），按 1:1 规则不改不删。其余 4 处（feature/reader/core/cast/CastCapsuleStyleStore.ets:234、ui/book/info/edit/BookInfoEditScreen.ets:307、ui/config/coverConfig/CoverAlbumManageScreen.ets:314/:443）已改为调用 canonical。",
       "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
       "aliases": [
         "file://",
@@ -126,9 +127,10 @@
       "capability": "路径转父目录串",
       "canonical": "entry/src/main/ets/utils/FileUtils.ets#parentOf",
       "mergeTarget": "utils/FileUtils.ets#parentOf",
-      "status": "migrating",
-      "callers": 2,
-      "upstream": null,
+      "status": "canonical",
+      "callers": 0,
+      "allowedTotal": 3,
+      "upstream": "允许并存 3：① canonical = utils/FileUtils.ets#FileUtils.parentOf（2026-12-03 由 private 转 public，成为唯一出口）；② lib/jsoup/Dom.ets:84 parentOf(node) 是 jsoup「取父节点」而非路径运算（族名正则误命中，语义不同，不可合）；③ service/EpubImagePath.ets:59 dirName 保留 —— 该文件是纯字符串模块，按文件头约定要整份复制成 .ts 在 Node 里离线验证（.refs/epub-image-case/），引 FileUtils 会把 @kit.CoreFileKit 拖进来破坏可测性，行为与 canonical 逐字相同但不合并。其余 ui/config/themeManage/ThemePackageStore.ets:180、service/EpubBookParser.ets:856、service/epub/EpubBookAssembler.ets:833 三处已改为调用 canonical。",
       "deletePlan": "docs/facts/no-dup-migration.md 批次 3",
       "aliases": [
         "parentOf",
@@ -379,9 +381,9 @@
     },
     {
       "id": "gateHelpText",
-      "capability": "从脚本头部注释抽 --help 文本",
-      "canonical": "scripts/_args.mjs#helpText",
-      "mergeTarget": "scripts/_args.mjs",
+      "capability": "帮助文本渲染实现（不是 flag 名）：只许一份，由 scripts/_cli.mjs#helpText 从调用方头部注释渲染",
+      "canonical": "scripts/_cli.mjs#helpText",
+      "mergeTarget": "scripts/_cli.mjs#helpText（唯一渲染实现）",
       "status": "migrating",
       "callers": 13,
       "upstream": null,
@@ -391,7 +393,8 @@
         "helpText",
         "用法"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateHelpText",
+      "note": "定义（2026-12-03 Lead 裁定）：本族只测「帮助文本渲染实现」——渲染函数（helpText/usageText/printHelp）或列出 >=2 条命令的多行帮助块。单个 --flag 字面量是参数名，不是第二套实现，不计入（旧定义按 /--help/ 计文件，把 17 个脚本的 flag 名全数进来了）。反向验证：把一段 help 块复制进任一脚本，本族 count 必增 1（已实测 6→7）。"
     },
     {
       "id": "gateBaselineRatchet",

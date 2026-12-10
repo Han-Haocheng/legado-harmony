@@ -48,9 +48,10 @@ import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
 import { RssRouteScreen } from './rss/RssRouteScreen';
 import { RouteParams } from './routes/RouteParams';
 import { AppBottomBarItem } from '../widget/components/AppBottomBar';
-import { HosColors } from '../theme/HosTokens';
+/* 旧令牌 import 已随迁移清空：../theme/HosTokens */
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 主界面壳。上游：ui/main/MainScreen.kt
@@ -68,6 +69,7 @@ import { BookType } from '../../constant/BookType';
 
 @Component
 export struct MainScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @State destinations: MainDestination[] = [];
   @State currentIndex: number = 0;
   /** 上游 MainUiState.showBottomView：关掉时底栏高度为 0（内容仍可左右滑） */
@@ -361,7 +363,7 @@ export struct MainScreen {
       .barMode(BarMode.Fixed)
       // 'auto'：条高跟随页签内容（constraintSize 最小 56vp），大字体下不裁字；showBottomView=false 时整条高度 0
       .barHeight(this.showBottomView ? 'auto' : 0)
-      .barBackgroundColor(HosColors.surface)
+      .barBackgroundColor(KitTheme.scheme(this.kitRevision).surface)
       .scrollable(true)
       .animationDuration(200)
       .onChange((index: number) => {
@@ -372,6 +374,6 @@ export struct MainScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
   }
 }

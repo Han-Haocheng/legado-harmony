@@ -377,6 +377,16 @@ export class FileUtils {
     return dotPos >= 0 ? pathOrUrl.substring(dotPos + 1) : 'ext';
   }
 
+  /**
+   * 本地绝对路径 → Image 组件可用的 file URI（check-no-dup 的 fileUrl 族 canonical）。
+   *
+   * 上游各处直接写 `"file://" + path`；`data/repository/manga/LocalMangaLoader.ets:113` 是上游 1:1 转写、
+   * 保持原样，ui/ 与 feature/ 侧统一走本方法，不再各自拼串。
+   */
+  static fileUrl(path: string): string {
+    return 'file://' + path;
+  }
+
   /** 上游 fun getMimeType(pathOrUrl: String): String（见类注释 TODO：鸿蒙没有内置 MimeTypeMap 等价物） */
   static getMimeType(_pathOrUrl: string): string {
     throw new Error('FileUtils.getMimeType: android.webkit.MimeTypeMap 在鸿蒙无等价内置表；需要时由调用方按扩展名自备映射');
@@ -436,7 +446,13 @@ export class FileUtils {
     }
   }
 
-  private static parentOf(path: string): string {
+  /**
+   * 父目录串（check-no-dup 的 parentOf 族 canonical）。
+   *
+   * 上游 object FileUtils 的同名 helper；`data/**`、`service/**`、`lib/**` 里 1:1 转写的副本保留，
+   * ui/ 与 feature/ 侧统一走这里。
+   */
+  static parentOf(path: string): string {
     const pos: number = path.lastIndexOf('/');
     return pos > 0 ? path.substring(0, pos) : '';
   }

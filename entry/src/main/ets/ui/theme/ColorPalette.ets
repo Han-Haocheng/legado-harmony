@@ -372,6 +372,14 @@ export struct ColorPalette {
     return ((this.selectedRow + 0.5) / this.rows * 100).toFixed(3) + '%';
   }
 
+  @Builder
+  cellBox(cell: PaletteCell) {
+    Row()
+      .layoutWeight(1)
+      .height('100%')
+      .backgroundColor(cell.argb)
+  }
+
   build() {
     Column() {
       if (this.showPreview) {
@@ -389,10 +397,7 @@ export struct ColorPalette {
           ForEach(this.paletteRows(), (row: PaletteRow, rowIndex: number) => {
             Row() {
               ForEach(row.cells, (cell: PaletteCell, colIndex: number) => {
-                Row()
-                  .layoutWeight(1)
-                  .height('100%')
-                  .backgroundColor(cell.argb)
+                this.cellBox(cell)
               }, (cell: PaletteCell, colIndex: number) =>
                 rowIndex.toString() + '-' + colIndex.toString() + '-' + cell.argb.toString())
             }

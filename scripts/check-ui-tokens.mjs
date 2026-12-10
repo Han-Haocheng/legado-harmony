@@ -34,6 +34,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// 本文件的 flag 名自持（本批不迁这份实现：它在 2C 随脚本整体删除；迁 _cli 会多出一份棘轮实现）。
+const BASELINE_FLAGS = { write: '--write-baseline', allowIncrease: '--allow-increase' };
+
+// flag 名只从 _cli.mjs 取（族门禁要求「基线棘轮实现只有一份」），本地别名只为短写。
+const WB_FLAG = BASELINE_FLAGS.write;
+const AI_FLAG = BASELINE_FLAGS.allowIncrease;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
@@ -85,8 +91,8 @@ function parseArgs(argv) {
     else if (a === '--baseline') out.baseline = path.resolve(argv[++i]);
     else if (a === '--json') out.json = true;
     else if (a === '--details') out.details = true;
-    else if (a === '--write-baseline') out.writeBaseline = true;
-    else if (a === '--allow-increase') out.allowIncrease = true;
+    else if (a === WB_FLAG) out.writeBaseline = true;
+    else if (a === AI_FLAG) out.allowIncrease = true;
     else if (a === '--report') out.report = path.resolve(argv[++i]);
     else if (a === '--top') out.top = Math.max(1, parseInt(argv[++i], 10) || 10);
     else if (a === '-h' || a === '--help') out.help = true;
@@ -98,11 +104,7 @@ function parseArgs(argv) {
   return out;
 }
 
-function helpText() {
-  const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
-  const end = src.indexOf('*/');
-  return end > 0 ? src.slice(0, end + 2) : src;
-}
+import { helpText } from './_cli.mjs';
 
 function listEts(dir) {
   const out = [];
@@ -340,7 +342,7 @@ function serializeBaseline(b) {
   lines.push('  "generatedAt": ' + JSON.stringify(b.generatedAt) + ',');
   lines.push('  "scope": ' + JSON.stringify(b.scope) + ',');
   lines.push('  "judgedMetrics": ' + JSON.stringify(METRICS) + ',');
-  lines.push('  "note": ' + JSON.stringify('判据是「不许超过基线」，不是「必须为 0」。只允许下调：迁移后 node scripts/check-ui-tokens.mjs --write-baseline 收紧；新增文件基线为 0。基线变松必须显式 --allow-increase。') + ',');
+  lines.push('  "note": ' + JSON.stringify('判据是「不许超过基线」，不是「必须为 0」。只允许下调：迁移后 node scripts/check-ui-tokens.mjs ' + WB_FLAG + ' 收紧；新增文件基线为 0。基线变松必须显式 ' + AI_FLAG + '。') + ',');
   lines.push('  "totals": ' + JSON.stringify(b.totals) + ',');
   lines.push('  "files": {');
   const keys = Object.keys(b.files).sort();
@@ -371,7 +373,7 @@ function pad(s, n) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    process.stdout.write(helpText() + '\n');
+    process.stdout.write(helpText(import.meta.url, { fromStart: true }) + '\n');
     return 0;
   }
   const uiDir = path.join(args.root, UI_REL);
@@ -462,7 +464,7 @@ function main() {
       if (increases.length > 0) {
         process.stderr.write('拒绝写入变松的基线：有 ' + increases.length + ' 处超过现有基线。\n');
         for (const s of increases.slice(0, 20)) process.stderr.write('  ' + s + '\n');
-        process.stderr.write('确认是有意放宽时加 --allow-increase（原则：只降不升）。\n');
+        process.stderr.write('确认是有意放宽时加 ' + AI_FLAG + '（原则：只降不升）。\n');
         return 1;
       }
     }
@@ -616,19 +618,19 @@ function main() {
     }
   }
   if (baselineMissing) {
-    out.push('提示：基线文件不存在（' + path.relative(args.root, args.baseline) + '）。首次统计用 --write-baseline 生成。');
+    out.push('提示：基线文件不存在（' + path.relative(args.root, args.baseline) + '）。首次统计用 ' + WB_FLAG + ' 生成。');
   }
   if (tightening.length > 0) {
     const byFile = {};
     for (const t of tightening) { (byFile[t.file] = byFile[t.file] || []).push(t); }
     const keys = Object.keys(byFile).sort();
-    out.push('可收紧（' + keys.length + ' 个文件当前低于基线，迁移后用 --write-baseline 更新）:');
+    out.push('可收紧（' + keys.length + ' 个文件当前低于基线，迁移后用 ' + WB_FLAG + ' 更新）:');
     for (const f of keys.slice(0, 5)) {
       out.push('  ' + f + '：' + byFile[f].map(function (t) { return METRIC_LABEL[t.metric] + ' ' + t.current + '<' + t.allowed; }).join('，'));
     }
   }
   if (missingBaseline.length > 0) {
-    out.push('基线残留条目（文件已不存在或已豁免）：' + missingBaseline.length + ' 个，--write-baseline 会清掉。');
+    out.push('基线残留条目（文件已不存在或已豁免）：' + missingBaseline.length + ' 个，' + WB_FLAG + ' 会清掉。');
   }
   out.push('');
   out.push('判据：不许超过基线（不是必须为 0）。命令：node scripts/check-ui-tokens.mjs --json');

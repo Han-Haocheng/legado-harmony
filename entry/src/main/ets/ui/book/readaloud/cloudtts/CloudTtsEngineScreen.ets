@@ -20,11 +20,13 @@ import { AppModule } from '../../../../di/AppModule';
 import { CloudTtsEngineRepository } from '../../../../data/repository/CloudTtsEngineRepository';
 import { CloudTtsEngine } from '../../../../domain/model/readaloud/CloudTtsModels';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosType, HosRadius, HosSpacing } from '../../../theme/HosTokens';
+import { HosColors, HosType, HosRadius } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
+import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct CloudTtsEngineScreen {
+  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State engines: CloudTtsEngine[] = [];
   @State ready: boolean = false;
@@ -131,7 +133,7 @@ export struct CloudTtsEngineScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: HosSpacing.md }) {
+        Column({ space: KitTheme.spacing.md }) {
           this.banner()
           this.engineCard()
           Blank().height(24)
@@ -149,27 +151,27 @@ export struct CloudTtsEngineScreen {
 
   @Builder
   banner() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: KitTheme.spacing.xs }) {
       Text('云端 TTS：配置可管，朗读未移植')
         .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor(HosColors.alert)
+        .fontColor(KitTheme.scheme(this.kitRevision).error)
         .width('100%')
       Text('云端合成器与各厂商 provider（help/readaloud/playback）未移植，启用引擎也不会参与朗读。')
         .fontSize(HosType.caption)
-        .fontColor(HosColors.alert)
+        .fontColor(KitTheme.scheme(this.kitRevision).error)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor(HosColors.surfaceContainerLow)
-    .borderRadius(HosRadius.grid)
+    .backgroundColor(KitTheme.scheme(this.kitRevision).surfaceContainerLow)
+    .borderRadius(KitTheme.radius.md)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   engineCard() {
-    Column({ space: HosSpacing.xs }) {
+    Column({ space: KitTheme.spacing.xs }) {
       Row() {
         Text('引擎（' + this.engines.length.toString() + '）')
           .fontSize(HosType.body2)
@@ -190,9 +192,9 @@ export struct CloudTtsEngineScreen {
           .width('100%')
       } else {
         ForEach(this.engines, (item: CloudTtsEngine) => {
-          Column({ space: HosSpacing.xs }) {
+          Column({ space: KitTheme.spacing.xs }) {
             Row() {
-              Column({ space: HosSpacing.xs }) {
+              Column({ space: KitTheme.spacing.xs }) {
                 Text(item.name.length > 0 ? item.name : item.id)
                   .fontSize(HosType.body2)
                   .fontColor(item.enabled ? this.colors().text : this.colors().subText)
@@ -214,7 +216,7 @@ export struct CloudTtsEngineScreen {
                 })
             }
             .width('100%')
-            Row({ space: HosSpacing.xs }) {
+            Row({ space: KitTheme.spacing.xs }) {
               Text('启用')
                 .fontSize(HosType.caption)
                 .fontColor(this.colors().text)
@@ -228,7 +230,7 @@ export struct CloudTtsEngineScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
+          .border({ width: { bottom: 0.5 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
           .alignItems(HorizontalAlign.Start)
         }, (item: CloudTtsEngine) => item.id)
       }

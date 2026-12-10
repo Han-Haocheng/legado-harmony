@@ -13,7 +13,7 @@ import { isAbsolute, resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 export const DEFAULT_CASE_REFS = resolve(REPO_ROOT, "refs");
-const EXIT_USAGE = 2;
+import { EXIT_USAGE } from './_cli.mjs';
 
 export function caseRefs(explicit, options = {}) {
   const repoRoot = options.repoRoot ?? REPO_ROOT;

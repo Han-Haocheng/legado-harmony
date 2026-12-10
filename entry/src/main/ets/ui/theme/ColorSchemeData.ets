@@ -10,7 +10,7 @@
  *   light/dark 数组下标 = 上游 lightColorScheme(...) / darkColorScheme(...) 的**参数书写顺序**
  *   （即 COLOR_SCHEME_ROLE_ORDER，47 项），不是 Material3 ColorScheme 的声明顺序；
  *   值 = 上游 Color(0xAARRGGBB) 的 ARGB，写成 '#AARRGGBB' 字符串（ArkUI 直接吃）。
- * 本文件只落数据，不含引擎：AppThemeMode → 预设的选表、以及 47 角色 → 组件取色的分发另卡。
+ * 本文件只落数据，不含引擎：主题模式（上游 AppThemeMode.kt）→ 预设的选表、以及 47 角色 → 组件取色的分发另卡。
  */
 
 /** 上游 pin（重跑生成器时对齐它） */
