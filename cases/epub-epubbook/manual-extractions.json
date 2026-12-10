@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "stubs": [
+    {
+      "symbol": "android.util.Base64",
+      "path": "android/util/Base64.java",
+      "content": "package android.util;\n\n/**\n * 边界替身：只覆盖 Resources.getByHref 的 data-URI 分支用到的 decode(String, int) 与 DEFAULT。\n * 语义按 android.util.Base64.DEFAULT（标准字母表、带 '=' 填充）；JDK decode 不接受换行空白，\n * 本切片输入是无空白 base64 字面量，差异不进入 golden（README「边界替身」已登记）。\n */\npublic final class Base64 {\n    public static final int DEFAULT = 0;\n    public static final int NO_PADDING = 1;\n    public static final int NO_WRAP = 2;\n    public static final int CRLF = 4;\n    public static final int URL_SAFE = 8;\n\n    private Base64() {\n    }\n\n    public static byte[] decode(String str, int flags) {\n        return java.util.Base64.getDecoder().decode(str);\n    }\n}\n"
+    }
+  ],
+  "replacements": []
+}
