@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-assembly-family",
+  "title": "EPUB 装配族（Resources/Spine/Guide：13 文件闭包 / 2430 行 Java / 10 场景）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/Resources.java",
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/Spine.java",
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/Guide.java"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": true,
+    "note": "上游 Java 源码在库内 :modules:book（namespace me.ag2s）。闭包 = 14 文件 / 2186 行（prepare.mjs 实测；XmlStreamReader IO 链已裁剪出闭包），由 prepare.mjs 就位到 ${refs}/closure，无需预跑 extract-closure。EpubBook 26 文件/5727 行超单 case 上限，登记在 README 未覆盖清单。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（13 文件闭包 + Main.java，闭包内无 stub；getReader IO 面裁剪 + Base64 走 manual-extractions）",
+      "argv": [
+        "node",
+        "cases/epub-assembly-family/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（纯 Java 闭包走 javac；10 场景，两次逐字节一致）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/closure",
+        "--main",
+        "${refs}/closure/Main.java",
+        "--manual-extractions",
+        "cases/epub-assembly-family/manual-extractions.json",
+        "--out",
+        "out/case/epub-assembly-family/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 10 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/epub-assembly-family/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/epub-assembly-family/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（10/10 场景、0 MISSING、totalItems>0）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/epub-assembly-family/golden.json",
+        "--actual",
+        "out/case/epub-assembly-family/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0（只喂 src/store-only）",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/epub-assembly-family/src/store-only",
+        "--out",
+        "out/case/epub-assembly-family/ets",
+        "--ets",
+        "--report",
+        "out/case/epub-assembly-family/logs/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
