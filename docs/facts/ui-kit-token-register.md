@@ -244,4 +244,3 @@ ui + pages 里剩下的 hex 全是**运行时色**，kit 没有对应语义：�
 为什么没有对应档：定义/门面文件（非组件，读不到 this.kitRevision）：ui/widget/WidgetTheme.ets 是旧令牌层/小组件/设置门面，随 2C 删除或并入 kit 时统一处理
 
 位置：`ui/widget/WidgetTheme.ets:129`
-
