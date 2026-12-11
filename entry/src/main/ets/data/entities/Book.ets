@@ -509,6 +509,101 @@ export class Book {
     return this.localModified;
   }
 
+  // ---------------- 变量读写（上游 BaseBook 默认实现 + RuleDataInterface，A2 变量编辑的 1:1 补齐） ----------------
+  //
+  // 上游 data/entities/BaseBook.kt:19-40：putVariable 写 variableMap 后回写 GSON JSON、
+  // putCustomVariable/getCustomVariable 固定键 "custom"、putBigVariable/getBigVariable 走 RuleBigDataHelp。
+  // 本端没有 GSON 与 RuleBigDataHelp：
+  //   - variableMap 用 BookChapter.ets:218 readVariables 同款 JSON 读写（与 golden 口径一致）；
+  //   - 大变量（≥10000 字符）本端没有文件存储层，与 RuleData.ets 同样落回 variableMap（C 类替身，
+  //     可证范围：小变量读写/删除语义与上游一致；失效范围：>9999 字符的变量不走文件，仍在 variable 列）。
+  // 返回值语义照抄上游 BaseBook.putVariable：恒 true（上游接口如此）。
+
+  /**
+   * 上游 BaseBook.kt:19-24 putVariable：先经父接口改 variableMap，返回 true（写入成功）才回写
+   * variable = GSON.toJson(variableMap)。Gson 对空 map 序列化为 "{}"（不是 null）；
+   * null 删除且 key 原不存在时父接口返回 false → 不回写，variable 保持原值。
+   */
+  putVariable(key: string, value: string | null): boolean {
+    const variables: Map<string, string> = Book.readVariables(this.variable);
+    const keyExist: boolean = variables.has(key);
+    if (value === null) {
+      variables.delete(key);
+    } else {
+      variables.set(key, value);
+    }
+    const shouldWrite: boolean = value !== null || keyExist;
+    if (shouldWrite) {
+      this.variable = Book.writeVariables(variables);
+    }
+    return true;
+  }
+
+  /** 上游 RuleDataInterface.kt:28-30 getVariable：variableMap 缺失时回落 getBigVariable（本端同为内存表），最终空串 */
+  getVariable(key: string): string {
+    const variables: Map<string, string> = Book.readVariables(this.variable);
+    const value: string | undefined = variables.get(key);
+    return value === undefined ? '' : value;
+  }
+
+  /** 上游 BaseBook.kt:26-28 putCustomVariable：固定键 "custom" */
+  putCustomVariable(value: string | null): void {
+    this.putVariable('custom', value);
+  }
+
+  /** 上游 BaseBook.kt:30-32 getCustomVariable：固定键 "custom"，缺省空串 */
+  getCustomVariable(): string {
+    return this.getVariable('custom');
+  }
+
+  /** 上游 BaseBook.kt:34-36 putBigVariable：本端无 RuleBigDataHelp 文件层，退回 variableMap（C 类，同 putVariable 注） */
+  putBigVariable(key: string, value: string | null): void {
+    const variables: Map<string, string> = Book.readVariables(this.variable);
+    if (value === null) {
+      variables.delete(key);
+    } else {
+      variables.set(key, value);
+    }
+    this.variable = variables.size === 0 ? null : Book.writeVariables(variables);
+  }
+
+  /** 上游 BaseBook.kt:38-40 getBigVariable：本端无文件层，读内存表，缺失 null */
+  getBigVariable(key: string): string | null {
+    const variables: Map<string, string> = Book.readVariables(this.variable);
+    const value: string | undefined = variables.get(key);
+    return value === undefined ? null : value;
+  }
+
+  /** variable 列 JSON → Map（与 BookChapter.readVariables 同口径；非 {"k":"v"} 形态返回空表） */
+  static readVariables(json: string | null): Map<string, string> {
+    const result: Map<string, string> = new Map<string, string>();
+    if (json === null || json.length === 0) {
+      return result;
+    }
+    try {
+      const parsed: Record<string, string> = JSON.parse(json) as Record<string, string>;
+      const keys: string[] = Object.keys(parsed);
+      for (let i: number = 0; i < keys.length; i++) {
+        const value: string = parsed[keys[i]];
+        if (typeof value === 'string') {
+          result.set(keys[i], value);
+        }
+      }
+    } catch (err) {
+      return result;
+    }
+    return result;
+  }
+
+  /** Map → variable 列 JSON（与 BookChapter.writeVariables 同口径） */
+  static writeVariables(variables: Map<string, string>): string {
+    const plain: Record<string, string> = {};
+    variables.forEach((value: string, key: string): void => {
+      plain[key] = value;
+    });
+    return JSON.stringify(plain);
+  }
+
   // ---------------- 工具方法 ----------------
 
   /**

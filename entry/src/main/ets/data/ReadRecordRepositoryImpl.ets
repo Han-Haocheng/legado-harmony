@@ -327,6 +327,16 @@ export class ReadRecordRepositoryImpl implements ReadRecordRepository {
     return count;
   }
 
+  /** 上游 ReadRecordRepository.kt:234-239 getBookCopyReadTime：sessions 求和（endTime - startTime），与 getBookCopySessions 同口径 */
+  async getBookCopyReadTime(bookUrl: string, bookName: string, bookAuthor: string): Promise<number> {
+    const sessions: ReadRecordSession[] = await this.getBookCopySessions(bookUrl, bookName, bookAuthor);
+    let total: number = 0;
+    for (const session of sessions) {
+      total += session.endTime - session.startTime;
+    }
+    return total;
+  }
+
   async getBookCopyTimelineDays(bookUrl: string, bookName: string,
                                 bookAuthor: string): Promise<ReadRecordTimelineDay[]> {
     const sessions: ReadRecordSession[] = await this.getBookCopySessions(bookUrl, bookName, bookAuthor);

@@ -118,6 +118,7 @@ import { HighlightTagRuleDao } from '../data/dao/HighlightTagRuleDao';
 import { HighlightTagRuleDaoImpl } from '../data/HighlightTagRuleDaoImpl';
 import { CacheDaoImpl } from '../data/CacheDaoImpl';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
+import { BookSource } from '../data/entities/BookSource';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
 import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
 import { CheckBookContentQualityUseCase } from '../domain/usecase/CheckBookContentQualityUseCase';
@@ -579,6 +580,8 @@ export class AppModule {
       AppModule.rssArticleDao = new RssArticleDaoImpl(store);
       AppModule.readRecordDao = new ReadRecordDaoImpl(store);
       AppModule.cacheDao = new CacheDaoImpl(store);
+      // 源变量缓存注入（上游 BaseSource 走 CacheManager；本端实体不反向依赖 di，走静态注入槽）
+      BookSource.setCacheDao(AppModule.cacheDao);
       AppModule.aiProfileDao = new AiProfileDaoImpl(store);
       AppModule.bookDao = new BookDaoImpl(store);
       AppModule.aiArtifactDao = new AiArtifactDaoImpl(store);

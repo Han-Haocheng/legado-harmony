@@ -1,4 +1,13 @@
 import { AppModule } from '../../../di/AppModule';
+import { ReadRecordRepository } from '../../../data/repository/ReadRecordRepository';
+import { ReadRecordTimelineDay } from '../../../data/entities/readRecord/ReadRecordTimelineDay';
+import { SearchBook } from '../../../data/entities/SearchBook';
+import { RelatedBooks } from '../../../model/webBook/RelatedBooks';
+import { WebBook } from '../../../model/webBook/WebBook';
+import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
+import { ImportArchiveService } from '../../../service/localBook/import/ImportArchive';
+import { AppPattern, FileDoc } from '../../../service/localBook/import/Models';
+import { matchesRegex } from '../../../service/localBook/import/Utils';
 import { SourceCallBack } from '../../../model/SourceCallBack';
 import { AppDatabase } from '../../../data/AppDatabase';
 import { Book } from '../../../data/entities/Book';
@@ -34,8 +43,11 @@ import {
   BookInfoSheet,
   BookInfoSheetKind,
   BookInfoSourceUi,
+  ArchiveEntriesState,
   BookInfoUiState,
-  ChangeSourceMigrationOptions
+  ChangeSourceMigrationOptions,
+  RelatedBooksUi,
+  VariableEditorUiState
 } from './BookInfoContract';
 
 /** ShelfSummaryPort 的产品装配：BookDao.getShelfBookSummaries（BookDao.ets:150，实现在 BookDaoImpl.ets:821）。 */
@@ -78,6 +90,26 @@ export class BookInfoViewModel {
   private readonly findBookshelfConflictUseCase: FindBookshelfConflictUseCase;
   /** 上游 clearBookCacheUseCase（构造注入；本端网关 BookCacheCleanupRepository，见 BookCacheManageScreen.ets:89 同源装配） */
   private readonly clearBookCacheUseCase: ClearBookCacheUseCase;
+  /** 上游 readRecordRepository（构造注入 :111；本端 AppModule.readRecordRepository 进程内单实例） */
+  private readonly readRecordRepository: ReadRecordRepository;
+  /** 上游 currentReadRecordTotalTime :284 */
+  private currentReadRecordTotalTime: number = 0;
+  /** 上游 currentReadRecordTimelineDays :285 */
+  private currentReadRecordTimelineDays: ReadRecordTimelineDay[] = [];
+  /** 上游 observingReadRecordKey :286（name|||author|||bookUrl 身份键） */
+  private observingReadRecordKey: string | null = null;
+  /** 上游 readRecordObserveJob :314（协程 Job 的回调面替代） */
+  private readRecordObserveActive: boolean = false;
+  /** 上游 currentRelatedBooks :278 */
+  private currentRelatedBooks: RelatedBooksUi[] = [];
+  /** 上游 relatedBooksLoadJob :315（350ms 延迟装载的取消句柄） */
+  private relatedBooksTimer: number = -1;
+  /** 上游 AUTHOR_OTHER_WORKS_KEY :2134 */
+  private static readonly AUTHOR_OTHER_WORKS_KEY: string = 'author-other-works';
+  /** 上游 AppPattern.authorRegex（常量 AppPattern.kt:36） */
+  private static readonly AUTHOR_REGEX: RegExp = new RegExp('^\\s*作\\s*者[:：\\s]+|\\s+著');
+  /** 带载荷 Sheet（VARIABLE / ARCHIVE_ENTRIES）的暂存：state.sheet 只存 kind 数字 */
+  private pendingSheet: BookInfoSheet | null = null;
   /** 上游 pendingShelfBook :290：冲突待处理的那本内存书，resolveShelfConflict 的书与目录来源 */
   private pendingShelfBook: Book | null = null;
   /** 上游 shelfDuplicates :298 与身份记忆 :306（BookMatchKey.of(name/author) 二元组），身份没变不重查 */
@@ -90,6 +122,7 @@ export class BookInfoViewModel {
   constructor() {
     this.findBookshelfConflictUseCase = new FindBookshelfConflictUseCase(new BookDaoShelfSummaryPort());
     this.clearBookCacheUseCase = new ClearBookCacheUseCase(AppModule.bookCacheCleanupRepository);
+    this.readRecordRepository = AppModule.readRecordRepository;
   }
 
   /**
@@ -206,6 +239,10 @@ export class BookInfoViewModel {
       this.currentBook = transient;
       this.inBookshelf = false;
     }
+    // 上游 loadBook（:330-334）：换书时先清旧副本的阅读记录观察与关联书籍，再喂 UI，
+    // 否则旧 key 的时长/时间线会闪现在新书详情上。
+    this.clearReadRecordObserve();
+    this.cancelRelatedBooksLoad();
     // 先把书籍行喂给 UI，再去做目录/书源这些可能慢或失败的活：
     // 否则 loadChapters 一旦挂在解析或抛错，详情页头部（作者/来源/章节数/简介）永远停在
     // book 为 null 的空壳上——真机症状就是「佚名 · 文本」「章节 —」「来源 —」「暂无简介」。
@@ -213,6 +250,8 @@ export class BookInfoViewModel {
     await this.loadGroups();
     await this.loadBookSource();
     this.syncState();
+    this.observeReadRecordIfNeeded(this.currentBook);
+    this.scheduleRelatedBooksLoad(this.currentBook);
     try {
       await this.loadChapters();
     } catch (err) {
@@ -329,6 +368,9 @@ export class BookInfoViewModel {
     next.shelfConflict = this.state.shelfConflict;
     next.isResolvingShelfConflict = this.state.isResolvingShelfConflict;
     next.shelfDuplicates = this.shelfDuplicates;
+    next.readRecordTotalTime = this.currentReadRecordTotalTime;
+    next.readRecordTimelineDays = this.currentReadRecordTimelineDays;
+    next.relatedBooks = this.currentRelatedBooks;
     if (book !== null) {
       next.book = BookInfoViewModel.toBookUi(book);
       next.introText = BookInfoViewModel.introToText(book.intro);
@@ -450,7 +492,50 @@ export class BookInfoViewModel {
       return;
     }
     if (intent.kind === BookInfoIntentKind.READ_RECORD_CLICK) {
-      this.notPorted('阅读记录', 'ReadRecordRepository + BookInfoReadRecordSheet.kt');
+      // 上游 ReadRecordClick -> setSheet(BookInfoSheet.ReadRecord)（:445）；数据由 observeReadRecordIfNeeded 已在状态里
+      if (this.currentReadRecordTimelineDays.length === 0 && this.currentReadRecordTotalTime === 0) {
+        this.notPorted('阅读记录', 'ReadRecordRepository + BookInfoReadRecordSheet.kt');
+        return;
+      }
+      this.setSheet(BookInfoSheetKind.READ_RECORD);
+      this.syncState();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.UPDATE_VARIABLE) {
+      this.updateVariableDraft(intent.value);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.SAVE_VARIABLE) {
+      void this.saveVariableDraft();
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.SELECT_ARCHIVE_ENTRY) {
+      void this.importArchiveBook(intent.archiveUri, intent.entryName, intent.openAfterImport);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.RELATED_BOOK_CLICK) {
+      if (intent.relatedBook === null) {
+        return;
+      }
+      this.dismissSheet();
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.NAVIGATE_TO_BOOK_INFO);
+      effect.navName = intent.relatedBook.name;
+      effect.navAuthor = intent.relatedBook.author;
+      effect.navOrigin = intent.relatedBook.origin;
+      effect.navCoverPath = intent.relatedBook.coverUrl === null ? '' : intent.relatedBook.coverUrl as string;
+      this.emit(effect);
+      return;
+    }
+    if (intent.kind === BookInfoIntentKind.RELATED_BOOKS_MORE) {
+      // 上游 onRelatedBooksMore（:1843-1856）：resolvedUrl 空白直接 return
+      if (intent.resolvedUrl.trim().length === 0 || this.bookSource === null) {
+        return;
+      }
+      const effect: BookInfoEffect = BookInfoEffect.of(BookInfoEffectKind.NAVIGATE_TO_EXPLORE_SHOW);
+      effect.navTitle = '';
+      effect.sourceUrl = this.bookSource.bookSourceUrl;
+      effect.navExploreUrl = intent.resolvedUrl;
+      this.emit(effect);
       return;
     }
     if (intent.kind === BookInfoIntentKind.REMARK_CLICK) {
@@ -960,7 +1045,13 @@ export class BookInfoViewModel {
       return;
     }
     if (action === BookInfoMenuAction.READ_RECORD) {
-      this.notPorted('阅读记录', 'ReadRecordRepository + BookInfoReadRecordSheet.kt');
+      // 上游 MenuAction.ReadRecord -> setSheet(BookInfoSheet.ReadRecord)（:1590）
+      if (this.currentReadRecordTimelineDays.length === 0 && this.currentReadRecordTotalTime === 0) {
+        this.notPorted('阅读记录', 'ReadRecordRepository + BookInfoReadRecordSheet.kt');
+        return;
+      }
+      this.setSheet(BookInfoSheetKind.READ_RECORD);
+      this.syncState();
       return;
     }
     if (action === BookInfoMenuAction.TOGGLE_READ_RECORD_DISABLED) {
@@ -1018,9 +1109,14 @@ export class BookInfoViewModel {
       this.notPorted('从 WebDAV 同步', 'RemoteBookRepository');
       return;
     }
-    if (action === BookInfoMenuAction.SET_SOURCE_VARIABLE
-      || action === BookInfoMenuAction.SET_BOOK_VARIABLE) {
-      this.notPorted('书源/书籍变量', 'VariableEditorUiState');
+    if (action === BookInfoMenuAction.SET_SOURCE_VARIABLE) {
+      // 上游 handleMenuAction -> requestSourceVariableSheet（:707）
+      this.requestSourceVariableSheet();
+      return;
+    }
+    if (action === BookInfoMenuAction.SET_BOOK_VARIABLE) {
+      // 上游 handleMenuAction -> requestBookVariableSheet（:727）
+      this.requestBookVariableSheet();
       return;
     }
     if (action === BookInfoMenuAction.SHOW_LOG) {
@@ -1031,6 +1127,314 @@ export class BookInfoViewModel {
       this.notPorted('私密标记', 'PrivateAccessGateway');
       return;
     }
+  }
+
+  // ------------------------------------------------------------------ 阅读记录（A1，上游 :1750-1786）
+
+  /**
+   * 上游 observeReadRecordIfNeeded(book)（:1750-1777）：按副本维度观察总时长与按天时间线。
+   * 上游用 Flow combine + collectLatest；本端仓库是 Promise 面，取数后直接写状态。
+   * 身份键 name|||author|||bookUrl 与上游逐字一致：同一本书重复调用不重复取数。
+   */
+  private observeReadRecordIfNeeded(book: Book | null): void {
+    if (book === null) {
+      this.clearReadRecordObserve();
+      return;
+    }
+    // 阅读统计按书籍副本统计：书架允许同名作者作品共存，不能让一个副本继承另一个副本的时长。
+    const key: string = book.name + '|||' + book.author + '|||' + book.bookUrl;
+    if (this.observingReadRecordKey === key && this.readRecordObserveActive) {
+      return;
+    }
+    this.observingReadRecordKey = key;
+    this.readRecordObserveActive = true;
+    const repo: ReadRecordRepository = this.readRecordRepository;
+    Promise.all([
+      repo.getBookCopyReadTime(book.bookUrl, book.name, book.author),
+      repo.getBookCopyTimelineDays(book.bookUrl, book.name, book.author),
+    ]).then((result: [number, ReadRecordTimelineDay[]]) => {
+      if (this.observingReadRecordKey !== key) {
+        return; // 观察已被换书打断（上游 collectLatest 的取消语义）
+      }
+      this.currentReadRecordTotalTime = result[0];
+      this.currentReadRecordTimelineDays = result[1];
+      this.syncState();
+    }).catch((err: Error) => {
+      Logger.error('BookInfo observeReadRecord failed: ' + err.message);
+      this.readRecordObserveActive = false;
+    });
+  }
+
+  /** 上游 clearReadRecordObserve（:1779-1785）：取消观察并清零。 */
+  private clearReadRecordObserve(): void {
+    this.readRecordObserveActive = false;
+    this.observingReadRecordKey = null;
+    this.currentReadRecordTotalTime = 0;
+    this.currentReadRecordTimelineDays = [];
+  }
+
+  // ------------------------------------------------------------------ 作者其它作品（A10，上游 :1990-2080）
+
+  /** 上游 scheduleRelatedBooksLoad（:1990-1996）：350ms 防抖后装载，换书时取消旧任务。 */
+  private scheduleRelatedBooksLoad(book: Book | null): void {
+    if (book === null) {
+      return;
+    }
+    this.cancelRelatedBooksLoad();
+    const bookUrl: string = book.bookUrl;
+    this.relatedBooksTimer = setTimeout((): void => {
+      this.relatedBooksTimer = -1;
+      void this.loadAuthorOtherWorks(bookUrl);
+    }, 350);
+  }
+
+  /** 上游 relatedBooksLoadJob?.cancel() 的定时器面替代。 */
+  private cancelRelatedBooksLoad(): void {
+    if (this.relatedBooksTimer !== -1) {
+      clearTimeout(this.relatedBooksTimer);
+      this.relatedBooksTimer = -1;
+    }
+    this.currentRelatedBooks = [];
+  }
+
+  private isCurrentBook(bookUrl: string): boolean {
+    const book: Book | null = this.currentBook;
+    return book !== null && book.bookUrl === bookUrl;
+  }
+
+  /** 上游 normalizeAuthorName（:2053-2055）：AppPattern.authorRegex 去前缀后 trim。 */
+  private normalizeAuthorName(author: string): string {
+    return author.replace(BookInfoViewModel.AUTHOR_REGEX, '').trim();
+  }
+
+  /**
+   * 关联书籍的作者搜索兜底（上游 loadAuthorOtherWorks :2057-2079）：
+   * 用当前书源以作者名搜索第一页，保留归一化后作者一致、排除当前书的结果。
+   * 失败时静默为空，不影响页面其他内容。
+   */
+  private async loadAuthorOtherWorks(bookUrl: string): Promise<void> {
+    const book: Book | null = this.currentBook;
+    const source: BookSource | null = this.bookSource;
+    if (!this.isCurrentBook(bookUrl) || book === null || source === null) {
+      return;
+    }
+    try {
+      const theme: ThemeSettings = await AppModule.themeSettingsRepository.currentSettings();
+      const author: string = this.normalizeAuthorName(book.author);
+      if (author.length === 0) {
+        return;
+      }
+      let filtered: SearchBook[] = [];
+      if (theme.bookInfoAuthorSearchFallback
+        && (source.ruleBookInfo === null || source.ruleBookInfo.relatedBooks === null
+          || source.ruleBookInfo.relatedBooks.trim().length === 0)) {
+        const books: SearchBook[] = await WebBook.searchBookAwait(source, author, 1,
+          (_name: string, itemAuthor: string, _kind: string | null): boolean =>
+            this.normalizeAuthorName(itemAuthor) === author);
+        const currentName: string = book.name.trim();
+        const seen: Set<string> = new Set<string>();
+        for (const item of books) {
+          // 上游 .map { it.apply { releaseHtmlData() } }：本端 SearchBook 无该字段，语义保持（缓存字段本端未搬）
+          if (item.bookUrl === book.bookUrl || item.name.trim() === currentName) {
+            continue;
+          }
+          // 上游 distinctBy { bookUrl.ifBlank { name-author-origin } }
+          const dedupeKey: string = item.bookUrl.length > 0
+            ? item.bookUrl
+            : item.name + '-' + item.author + '-' + item.origin;
+          if (seen.has(dedupeKey)) {
+            continue;
+          }
+          seen.add(dedupeKey);
+          filtered.push(item);
+        }
+      }
+      if (!this.isCurrentBook(bookUrl)) {
+        return;
+      }
+      const result: RelatedBooksUi[] = [];
+      if (filtered.length > 0) {
+        const ui: RelatedBooksUi = new RelatedBooksUi();
+        ui.key = BookInfoViewModel.AUTHOR_OTHER_WORKS_KEY;
+        ui.title = '作者其它作品';
+        ui.url = '';
+        ui.resolvedUrl = '';
+        ui.books = filtered;
+        result.push(ui);
+      }
+      this.currentRelatedBooks = result;
+      this.syncState();
+    } catch (err) {
+      Logger.error('BookInfo loadAuthorOtherWorks failed: ' + (err as Error).message);
+      if (this.isCurrentBook(bookUrl)) {
+        this.currentRelatedBooks = [];
+        this.syncState();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ 压缩包条目导入（A6，上游 :1465-1530/:1668-1748）
+
+  /**
+   * 上游 handleWebFileSelection 的压缩包分支（:1499-1530）：
+   * entries==1 直接导入，>1 摊 ARCHIVE_ENTRIES Sheet（载荷含 uri/entries/openAfterImport）。
+   * 仅 WebFile.isSupportDecompress 路径——由 UI 传 archiveUri 进来（picker 归 UI）。
+   */
+  async importArchive(uri: string, openAfterImport: boolean): Promise<void> {
+    const platform: ImportPlatform = new ImportPlatform(AppModule.context, AppDatabase.getStore());
+    try {
+      const fileDoc: FileDoc = FileDoc.fromUri(uri, false);
+      const archiveService: ImportArchiveService = new ImportArchiveService(AppModule.context.cacheDir + '/import-archive');
+      await archiveService.prepare(fileDoc);
+      const names: string[] = archiveService.getArchiveFilesName(fileDoc,
+        (name: string): boolean => matchesRegex(AppPattern.bookFileRegex, name));
+      if (names.length === 1) {
+        await this.importArchiveBook(uri, names[0], openAfterImport);
+      } else {
+        const state: ArchiveEntriesState = new ArchiveEntriesState();
+        state.archiveUri = uri;
+        state.entries = names;
+        state.openAfterImport = openAfterImport;
+        const sheet: BookInfoSheet = new BookInfoSheet();
+        sheet.kind = BookInfoSheetKind.ARCHIVE_ENTRIES;
+        sheet.archive = state;
+        this.showSheetObject(sheet);
+        this.syncState();
+      }
+    } catch (err) {
+      this.message('getArchiveEntriesName Error:\n' + (err as Error).message);
+    }
+  }
+
+  /** 上游 importArchiveBook（:1681-1701）：解压条目 → importArchiveFile → changeToLocalBook 等价。 */
+  async importArchiveBook(archiveFileUri: string, archiveEntryName: string, openAfterImport: boolean): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    try {
+      const platform: ImportPlatform = new ImportPlatform(AppModule.context, AppDatabase.getStore());
+      const localBook: LocalBook = platform.createLocalBook();
+      const suffix: string = archiveEntryName.substring(archiveEntryName.lastIndexOf('.') + 1);
+      const imported: Book[] = localBook.importArchiveFile(archiveFileUri,
+        book.name + ' 作者：' + book.getRealAuthor() + '.' + suffix,
+        (name: string): boolean => name.includes(archiveEntryName));
+      const first: Book | null = imported.length > 0 ? imported[0] : null;
+      if (first === null) {
+        this.message('importArchiveBook Error:\nCannot find supported files in archive');
+        return;
+      }
+      this.changeToLocalBook(first);
+      if (openAfterImport) {
+        this.onReadClick();
+      }
+    } catch (err) {
+      this.message('importArchiveBook Error:\n' + (err as Error).message);
+    }
+  }
+
+  /** 上游 changeToLocalBook（:1738-1748）：mergeBook + inBookshelf/isTocLoading/loadChapter。 */
+  private changeToLocalBook(localBook: Book): Book {
+    const current: Book | null = this.currentBook;
+    if (current !== null) {
+      const platform: ImportPlatform = new ImportPlatform(AppModule.context, AppDatabase.getStore());
+      const merged: Book = platform.createLocalBook().mergeBook(localBook, current);
+      this.currentBook = merged;
+    } else {
+      this.currentBook = localBook;
+    }
+    this.inBookshelf = true;
+    this.state.isTocLoading = true;
+    this.syncState();
+    void this.loadChapters().then((): void => {
+      this.state.isTocLoading = false;
+      this.syncState();
+    });
+    return this.currentBook as Book;
+  }
+
+  /** Sheet 载荷形态的内部入口（setSheet 只收 kind；带载荷的走这里）。 */
+  private showSheetObject(sheet: BookInfoSheet): void {
+    this.state.sheet = sheet.kind;
+    this.pendingSheet = sheet;
+  }
+
+  // ------------------------------------------------------------------ 变量编辑（A2，上游 :707-773）
+
+  /** 上游 requestSourceVariableSheet（:707-726）：书源不存在 → showMessage。 */
+  private requestSourceVariableSheet(): void {
+    const source: BookSource | null = this.bookSource;
+    if (source === null) {
+      this.message('书源不存在');
+      return;
+    }
+    const editor: VariableEditorUiState = new VariableEditorUiState();
+    editor.title = '设置源变量';
+    editor.key = source.getKey();
+    editor.value = source.getVariable();
+    editor.comment = source.getDisplayVariableComment('源变量可在js中通过source.getVariable()获取');
+    const sheet: BookInfoSheet = new BookInfoSheet();
+    sheet.kind = BookInfoSheetKind.VARIABLE;
+    sheet.editor = editor;
+    this.showSheetObject(sheet);
+    this.syncState();
+  }
+
+  /** 上游 requestBookVariableSheet（:727-748）：draft 初值 = book.getCustomVariable()。 */
+  private requestBookVariableSheet(): void {
+    const source: BookSource | null = this.bookSource;
+    const book: Book | null = this.currentBook;
+    if (source === null || book === null) {
+      this.message('书源不存在');
+      return;
+    }
+    const editor: VariableEditorUiState = new VariableEditorUiState();
+    editor.title = '设置书籍变量';
+    editor.key = book.bookUrl;
+    editor.value = book.getCustomVariable();
+    editor.comment = source.getDisplayVariableComment('书籍变量可在js中通过book.getVariable("custom")获取');
+    const sheet: BookInfoSheet = new BookInfoSheet();
+    sheet.kind = BookInfoSheetKind.VARIABLE;
+    sheet.editor = editor;
+    this.showSheetObject(sheet);
+    this.syncState();
+  }
+
+  /** 上游 setVariable（:750-760）：按 key 分流——源 key 走 setVariable，书 key 走 putCustomVariable + 在架落库。 */
+  private async setVariable(key: string, variable: string | null): Promise<void> {
+    const source: BookSource | null = this.bookSource;
+    const book: Book | null = this.currentBook;
+    if (source !== null && source.getKey() === key) {
+      source.setVariable(variable);
+      return;
+    }
+    if (book !== null && book.bookUrl === key) {
+      book.putCustomVariable(variable);
+      if (this.inBookshelf) {
+        await this.persistBook(book);
+      }
+    }
+  }
+
+  /** 上游 updateVariableDraft（:762-769）：draft 更新写回 pendingSheet.editor.value。 */
+  private updateVariableDraft(value: string): void {
+    const pending: BookInfoSheet | null = this.pendingSheet;
+    if (pending === null || pending.kind !== BookInfoSheetKind.VARIABLE || pending.editor === null) {
+      return;
+    }
+    pending.editor.value = value;
+  }
+
+  /** 上游 saveVariableDraft（:771-774）：按 editor.key 保存后关 Sheet。 */
+  private async saveVariableDraft(): Promise<void> {
+    const pending: BookInfoSheet | null = this.pendingSheet;
+    if (pending === null || pending.kind !== BookInfoSheetKind.VARIABLE || pending.editor === null) {
+      return;
+    }
+    const editor: VariableEditorUiState = pending.editor;
+    await this.setVariable(editor.key, editor.value);
+    this.dismissSheet();
+    this.syncState();
   }
 
   private async persistBook(book: Book): Promise<void> {

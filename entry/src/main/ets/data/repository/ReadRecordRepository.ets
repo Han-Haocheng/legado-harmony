@@ -38,6 +38,9 @@ export interface ReadRecordRepository {
   /** 上游 countShelfCopies(bookName, bookAuthor)：书架里算同一部作品的数量（BookMatchKey 口径） */
   countShelfCopies(bookName: string, bookAuthor: string): Promise<number>;
 
+  /** 上游 getBookCopyReadTime(bookUrl, bookName, bookAuthor)（ReadRecordRepository.kt:234-239）：副本维度累计时长（毫秒），口径与 getBookCopySessions 一致 */
+  getBookCopyReadTime(bookUrl: string, bookName: string, bookAuthor: string): Promise<number>;
+
   /** 上游 getBookCopyTimelineDays(...)：副本维度按天聚合的时间线（date 倒序） */
   getBookCopyTimelineDays(bookUrl: string, bookName: string, bookAuthor: string): Promise<ReadRecordTimelineDay[]>;
 
@@ -136,7 +139,6 @@ export class InMemoryReadRecordPreferences implements ReadRecordPreferences {
  * 未落的上游方法（本轮不补，等 UI 接入；不许把这里当成已覆盖）：
  *   - readRecordEnabled / skipDeleteConfirm / setReadRecordEnabled / setSkipDeleteConfirm（设置层未接线）
  *   - getTotalReadTime / observeTotalReadBookCount / observeReadTimeByDate（首页统计 Flow）
- *   - getBookCopyReadTime（可由 getBookCopyTimelineDays 同源推导，暂无调用方）
  *   - getMergeCandidates / getUnknownAuthorRecords（合并候选弹层）
  */
 export {};
