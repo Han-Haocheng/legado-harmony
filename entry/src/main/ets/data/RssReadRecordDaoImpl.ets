@@ -31,6 +31,17 @@ export class RssReadRecordDaoImpl implements RssReadRecordDao {
     }
   }
 
+  /** 上游 @get:Query("select count(1) from rssReadRecords") val countRecords: Int */
+  async count(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql('SELECT count(1) AS c FROM rssReadRecords');
+    try {
+      if (!rs.goToNextRow()) return 0;
+      return rs.getLong(rs.getColumnIndex('c'));
+    } finally {
+      rs.close();
+    }
+  }
+
   async deleteAllRecord(): Promise<void> {
     await this.store.executeSql("delete from rssReadRecords", []);
   }

@@ -54,10 +54,10 @@ golden.json 由 stages[replay] 的 actual 冻结（改实现不许改 golden；�
 
 | 锚 | sha256（前 16 位，复算命令 sha256sum） |
 |---|---|
-| cases/repoimpl-wave1/case.json | 9c49a28c32698c39 |
-| cases/repoimpl-wave1/src/prepare.mjs | 87b833322c208f52 |
-| cases/repoimpl-wave1/src/scenarios.ts | bbf67c4932a669fb |
-| cases/repoimpl-wave1/golden.json | 4f5a9ba28e1e72c4 |
+| cases/repoimpl-wave1/case.json | 8ebbd0db02e9bf42 |
+| cases/repoimpl-wave1/src/prepare.mjs | ff92b5f488d35ae9 |
+| cases/repoimpl-wave1/src/scenarios.ts | 1fb95edf03955f14 |
+| cases/repoimpl-wave1/golden.json | 95214b5f94dab5b7 |
 
 
 ```

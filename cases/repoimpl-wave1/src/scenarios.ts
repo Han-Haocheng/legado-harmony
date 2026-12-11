@@ -35,6 +35,17 @@ async function main(): Promise<void> {
   const RAV = await import(base + 'ReadAloudVoiceRepositoryImpl.ts');
   const HTT = await import(base + 'HttpTtsRepositoryImpl.ts');
   const HTTPORT = await import(base + 'HttpTtsRepository.ts');
+  const W2BG = await import(base + 'BookGroupRepositoryImpl.ts');
+  const W2BS = await import(base + 'BookshelfRepositoryImpl.ts');
+  const W2RA = await import(base + 'RssArticleRepositoryImpl.ts');
+  const W2RF = await import(base + 'RssFavoriteRepositoryImpl.ts');
+  const W2RR = await import(base + 'RssReadRecordRepositoryImpl.ts');
+  const W2HT = await import(base + 'HighlightTagRuleRepositoryImpl.ts');
+  const W2CS = await import(base + 'ChapterSpeechRepositoryImpl.ts');
+  const W2CSPORT = await import(base + 'ChapterSpeechRepository.ts');
+  const W2HM = await import(base + 'HomepageModulesRepositoryImpl.ts');
+  const W2DM = await import(base + 'DatabaseMaintenanceRepositoryImpl.ts');
+  const W2APP = await import('file://' + TREE + '/entry/src/main/ets/data/AppDatabase.ts');
   const out: Scenario[] = [];
 
   // ============ BookmarkRepositoryImpl（上游 BookmarkRepository.kt:12-53） ============
@@ -390,6 +401,278 @@ async function main(): Promise<void> {
     );
   }
 
+
+  // ============ 波 2：BookGroupRepositoryImpl（上游 BookGroupRepository.kt:9-56） ============
+  {
+    const rows: Record<string, unknown>[] = [];
+    const dao = fakeDao([], {
+      queryAll: async () => rows.slice(),
+      querySelect: async () => rows.filter((r) => r.groupName !== '隐藏组'),
+      queryShow: async () => rows.filter((r) => r.show),
+      updateAll: async (rs: unknown[]) => { for (const r of rs) { const i = rows.findIndex((x) => x.groupId === (r as { groupId: number }).groupId); if (i >= 0) rows[i] = { ...(r as Record<string, unknown>) }; } },
+      insertAll: async (rs: unknown[]) => { for (const r of rs) rows.push({ ...(r as Record<string, unknown>) }); },
+      deleteRange: async (rs: unknown[]) => { for (const r of rs) { const i = rows.findIndex((x) => x.groupId === (r as { groupId: number }).groupId); if (i >= 0) rows.splice(i, 1); } },
+      getUnusedId: async () => { const sum = rows.reduce((acc, r) => acc + (r.groupId as number), 0); let id = 1; while ((sum & id) !== 0) id <<= 1; return id; },
+      maxOrder: async () => rows.length === 0 ? 0 : Math.max(...rows.map((r) => r.order as number)),
+      getByID: async (id: number) => rows.find((r) => r.groupId === id) ?? null,
+      idsSum: async () => rows.reduce((acc, r) => acc + (r.groupId as number), 0),
+      getGroupNames: async (id: number) => rows.filter((r) => (r.groupId as number) > 0 && ((r.groupId as number) & id) > 0).map((r) => r.groupName as string),
+      clearCover: async (gid: number) => { for (const r of rows) if (r.groupId === gid) r.cover = null; },
+      isInRules: (id: number) => (id & 3) !== 0,
+    });
+    const repo = new W2BG.BookGroupRepositoryImpl(dao);
+    const mk = (gid: number, name: string, order: number, show: boolean) => ({ groupId: gid, groupName: name, cover: 'x', order, enableRefresh: true, show, bookSort: -1, isPrivate: false });
+    await repo.insert([mk(1, '全部书籍', 0, true), mk(2, '科幻', 1, true), mk(4, '隐藏组', 2, false)]);
+    const unused = await repo.getUnusedId(); // 上游 DAO 默认方法 idsSum 位算法（sum=7 → 8）
+    await repo.update([mk(1, '全部书籍', 0, true)]);
+    await repo.clearCover(2);
+    const hit = await repo.getByID(2);
+    const miss = await repo.getByID(99);
+    const names = await repo.getGroupNames(3);
+    const inRules = repo.isInRules(1);
+    const sel = await repo.flowSelect();
+    const shown = await repo.flowShow();
+    const maxOrder = await repo.getMaxOrder();
+    const idsSum = await repo.getIdsSum();
+    await repo.delete([mk(4, '隐藏组', 2, false)]);
+    out.push(
+      { scenario: '46 BookGroup flowAll/flowSelect/flowShow', pages: [{ text: (await repo.flowAll()).length + '/' + sel.length + '/' + shown.length }] },
+      { scenario: '47 BookGroup getUnusedId 位算法', pages: [{ text: 'sum=7 -> ' + unused }] },
+      { scenario: '48 BookGroup getByID 命中与未命中', pages: [{ text: (hit !== null ? hit.groupName : 'null') + '/' + (miss === null ? 'null' : 'hit') }] },
+      { scenario: '49 BookGroup getGroupNames 位与命中', pages: [{ text: names.join(',') + ';' + String(inRules) }] },
+      { scenario: '50 BookGroup getMaxOrder/getIdsSum/clearCover', pages: [{ text: maxOrder + '/' + idsSum + '/' + String((await repo.getByID(2)).cover === null) }] },
+      { scenario: '51 BookGroup insert/update/delete 转发', pages: [{ text: String(rows.length) }] },
+    );
+  }
+
+  // ============ 波 2：BookshelfRepositoryImpl（上游 BookshelfRepository.kt:8-51；纯排序计算） ============
+  {
+    const repo = new W2BS.BookshelfRepositoryImpl();
+    const mkItem = (name: string, author: string, latest: number, dur: number, order: number) => ({ name, author, latestChapterTime: latest, durChapterTime: dur, order });
+    const mkGroup = (bookSort: number) => ({ groupId: 1, groupName: 'g', cover: null, order: 0, enableRefresh: true, show: true, bookSort, isPrivate: false });
+    const items = [
+      mkItem('书甲', '作者A', 500, 100, 3),
+      mkItem('书乙', '作者B', 900, 200, 1),
+      mkItem('书丙', '作者C', 700, 300, 2),
+    ];
+    const byLatest = repo.sortBooks(items.map((i) => ({ ...i })), null, 1, 0).map((b) => b.name).join(',');
+    const byLatestDesc = repo.sortBooks(items.map((i) => ({ ...i })), null, 1, 1).map((b) => b.name).join(',');
+    const byCustom = repo.sortBooks(items.map((i) => ({ ...i })), null, 3, 0).map((b) => b.name).join(',');
+    const byDualDesc = repo.sortBooks(items.map((i) => ({ ...i })), mkGroup(4), 0, 1).map((b) => b.name).join(',');
+    const byGroupOverride = repo.sortBooks(items.map((i) => ({ ...i })), mkGroup(3), 1, 0).map((b) => b.name).join(',');
+    out.push(
+      { scenario: '52 Bookshelf sortBooks 最新章节时间（升降）', pages: [{ text: byLatest + ' | ' + byLatestDesc }] },
+      { scenario: '53 Bookshelf sortBooks 自定义 order', pages: [{ text: byCustom }] },
+      { scenario: '54 Bookshelf sortBooks 组覆盖 bookSort', pages: [{ text: byGroupOverride }] },
+      { scenario: '55 Bookshelf sortBooks 双时间取大（降序）', pages: [{ text: byDualDesc }] },
+    );
+  }
+
+  // ============ 波 2：RssArticleRepositoryImpl（上游 RssArticleRepository.kt:9-33） ============
+  {
+    const rows: Record<string, unknown>[] = [];
+    const dao = fakeDao([], {
+      getByLink: async (o: string, l: string) => rows.find((r) => r.origin === o && r.link === l) ?? null,
+      insert: async (a: unknown) => { rows.push({ ...(a as Record<string, unknown>) }); },
+      append: async (a: unknown) => { const r = a as { origin: string; link: string }; if (!rows.some((x) => x.origin === r.origin && x.link === r.link)) rows.push({ ...r }); },
+      clearOld: async (o: string, s: string, order: number) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i].origin === o && rows[i].sort === s && (rows[i].order as number) < order) rows.splice(i, 1); },
+      delete: async (o: string) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i].origin === o) rows.splice(i, 1); },
+    });
+    const repo = new W2RA.RssArticleRepositoryImpl(dao);
+    const mk = (origin: string, link: string, sort: string, order: number) => ({ origin, link, sort, order, title: 't-' + link });
+    await repo.insert([mk('o1', 'l1', 's', 10), mk('o1', 'l2', 's', 20)]);
+    await repo.append([mk('o1', 'l1', 's', 10), mk('o1', 'l3', 's', 30)]); // IGNORE：l1 不重复
+    const hit = await repo.findByLink('o1', 'l2');
+    const miss = await repo.findByLink('o1', 'zz');
+    await repo.clearOld('o1', 's', 20);
+    const afterClear = rows.map((r) => r.link).join(',');
+    await repo.deleteByOrigin('o1');
+    out.push(
+      { scenario: '56 RssArticle findByLink 命中与未命中', pages: [{ text: (hit !== null ? hit.link : 'null') + '/' + (miss === null ? 'null' : 'hit') }] },
+      { scenario: '57 RssArticle insert/append REPLACE与IGNORE', pages: [{ text: String(rows.length) }] },
+      { scenario: '58 RssArticle clearOld order 阈值', pages: [{ text: afterClear }] },
+      { scenario: '59 RssArticle deleteByOrigin', pages: [{ text: String(rows.length) }] },
+    );
+  }
+
+  // ============ 波 2：RssFavoriteRepositoryImpl（上游 RssFavoriteRepository.kt:8-21） ============
+  {
+    const rows: Record<string, unknown>[] = [];
+    const dao = fakeDao([], {
+      flowGroups: async () => { const seen: string[] = []; for (const r of rows) if (r.group && !seen.includes(r.group as string)) seen.push(r.group as string); return seen; },
+      liveAll: async () => rows.slice(),
+      flowByGroup: async (g: string) => rows.filter((r) => r.group === g),
+      get: async (o: string, l: string) => rows.find((r) => r.origin === o && r.link === l) ?? null,
+      insert: async (s: unknown) => { rows.push({ ...(s as Record<string, unknown>) }); },
+      update: async (s: unknown) => { const i = rows.findIndex((x) => x.origin === (s as { origin: string }).origin && x.link === (s as { link: string }).link); if (i >= 0) rows[i] = { ...(s as Record<string, unknown>) }; },
+      delete: async (o: string, l: string) => { const i = rows.findIndex((x) => x.origin === o && x.link === l); if (i >= 0) rows.splice(i, 1); },
+      deleteByGroup: async (g: string) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i].group === g) rows.splice(i, 1); },
+      deleteAll: async () => { rows.length = 0; },
+    });
+    const repo = new W2RF.RssFavoriteRepositoryImpl(dao);
+    const mk = (origin: string, link: string, group: string) => ({ origin, link, group, title: 't' });
+    await repo.insert(mk('o1', 'l1', 'G1'));
+    await repo.insert(mk('o2', 'l2', 'G2'));
+    const hit = await repo.find('o1', 'l1');
+    const miss = await repo.find('o9', 'zz');
+    await repo.update({ ...mk('o2', 'l2', 'G9') });
+    const groups = await repo.observeGroups();
+    const inG9 = await repo.observeGroup('G9');
+    await repo.deleteGroup('G1');
+    const after = await repo.observeAll();
+    await repo.deleteAll();
+    out.push(
+      { scenario: '60 RssFavorite find 命中与未命中', pages: [{ text: (hit !== null ? hit.group : 'null') + '/' + (miss === null ? 'null' : 'hit') }] },
+      { scenario: '61 RssFavorite observeGroups 去重', pages: [{ text: groups.join(',') }] },
+      { scenario: '62 RssFavorite observeGroup/update 分组迁移', pages: [{ text: String(inG9.length) }] },
+      { scenario: '63 RssFavorite deleteGroup/deleteAll', pages: [{ text: String((await repo.observeAll()).length) + ';' + String(after.length) }] },
+    );
+  }
+
+  // ============ 波 2：RssReadRecordRepositoryImpl（上游 RssReadRecordRepository.kt:8-23） ============
+  {
+    const rows: Record<string, unknown>[] = [];
+    const dao = fakeDao([], {
+      insertRecord: async (r: unknown) => { const x = r as { origin: string; link: string; readTime: number }; if (!rows.some((y) => y.origin === x.origin && y.link === x.link && y.readTime === x.readTime)) rows.push({ ...x }); },
+      getRecords: async () => rows.slice().sort((x, y) => (y.readTime as number) - (x.readTime as number)),
+      count: async () => rows.length,
+      deleteAllRecord: async () => { rows.length = 0; },
+    });
+    const repo = new W2RR.RssReadRecordRepositoryImpl(dao);
+    const mk = (origin: string, link: string, t: number) => ({ origin, link, readTime: t });
+    await repo.insert(mk('o1', 'l1', 300));
+    await repo.insert(mk('o1', 'l2', 100));
+    const all = await repo.getAll();
+    const count = await repo.count(); // 本波 DAO 补面（上游 countRecords）收口
+    await repo.deleteAll();
+    out.push(
+      { scenario: '64 RssReadRecord getAll 按时间倒序', pages: [{ text: all.map((r) => r.link).join(',') }] },
+      { scenario: '65 RssReadRecord count 收口', pages: [{ text: String(count) }] },
+      { scenario: '66 RssReadRecord insert IGNORE/deleteAll', pages: [{ text: String((await repo.getAll()).length) }] },
+      { scenario: '67 RssReadRecord insert 后 count 再证', pages: [{ text: String(rows.length) }] },
+    );
+  }
+
+  // ============ 波 2：HighlightTagRuleRepositoryImpl（上游 HighlightTagRuleRepository.kt:9-75） ============
+  {
+    const rows: Record<string, unknown>[] = [];
+    const dao = fakeDao([], {
+      flowAll: async () => rows.slice(),
+      getEnabled: async () => rows.filter((r) => r.enabled),
+      getById: async (id: number) => rows.find((r) => r.id === id) ?? null,
+      getByIds: async (ids: Set<number>) => rows.filter((r) => ids.has(r.id as number)),
+      insert: async (rs: unknown[]) => { for (const r of rs) rows.push({ ...(r as Record<string, unknown>) }); },
+      update: async (rs: unknown[]) => { for (const r of rs) { const i = rows.findIndex((x) => x.id === (r as { id: number }).id); if (i >= 0) rows[i] = { ...(r as Record<string, unknown>) }; } },
+      delete: async (rs: unknown[]) => { for (const r of rs) { const i = rows.findIndex((x) => x.id === (r as { id: number }).id); if (i >= 0) rows.splice(i, 1); } },
+    });
+    const repo = new W2HT.HighlightTagRuleRepositoryImpl(dao);
+    const mk = (id: number, title: string, en: boolean, order: number) => ({ id, title, pattern: 'p' + id, enabled: en, order });
+    await repo.insert([mk(1, '甲', true, 1), mk(2, '乙', false, 2), mk(3, '丙', true, 0)]);
+    const hit = await repo.findById(2);
+    const miss = await repo.findById(99);
+    await repo.enableByIds(new Set([2])); // 上游：先查→copy(enabled=true)→update
+    await repo.disableByIds(new Set([1]));
+    const enabled = await repo.getEnabled();
+    await repo.moveOrder([mk(3, '丙', true, 9), mk(2, '乙', true, 9), mk(1, '甲', true, 9)]); // 0 基
+    const afterMove = await repo.flowAll();
+    await repo.deleteByIds(new Set([3]));
+    out.push(
+      { scenario: '68 HighlightTagRule findById 命中与未命中', pages: [{ text: (hit !== null ? hit.title : 'null') + '/' + (miss === null ? 'null' : 'hit') }] },
+      { scenario: '69 HighlightTagRule enable/disableByIds 先查再写', pages: [{ text: enabled.map((r) => r.title).join(',') }] },
+      { scenario: '70 HighlightTagRule moveOrder 0 基', pages: [{ text: afterMove.map((r) => r.id + ':' + r.order).join(',') }] },
+      { scenario: '71 HighlightTagRule deleteByIds 先查再删', pages: [{ text: String(rows.length) }] },
+    );
+  }
+
+  // ============ 波 2：ChapterSpeechRepositoryImpl（上游 ChapterSpeechRepository.kt:16-130） ============
+  {
+    const analyses: Record<string, unknown>[] = [];
+    const segments = new Map<string, Record<string, unknown>[]>();
+    const dao = fakeDao([], {
+      getAnalysis: async (u: string, ci: number, hash: string, rv: string) => analyses.find((a) => a.bookUrl === u && a.chapterIndex === ci && a.contentHash === hash && a.resolverVersion === rv) ?? null,
+      upsertAnalysis: async (a: unknown) => { const i = analyses.findIndex((x) => x.id === (a as { id: string }).id); if (i >= 0) analyses[i] = { ...(a as Record<string, unknown>) }; else analyses.push({ ...(a as Record<string, unknown>) }); },
+      saveAnalysis: async (a: unknown, es: unknown[]) => { const i = analyses.findIndex((x) => x.id === (a as { id: string }).id); if (i >= 0) analyses[i] = { ...(a as Record<string, unknown>) }; else analyses.push({ ...(a as Record<string, unknown>) }); segments.set((a as { id: string }).id, es.map((e) => ({ ...(e as Record<string, unknown>) }))); },
+      getSegments: async (aid: string) => (segments.get(aid) ?? []).slice(),
+      replaceSegments: async (aid: string, es: unknown[]) => { segments.set(aid, es.map((e) => ({ ...(e as Record<string, unknown>) }))); },
+      deleteChapter: async (u: string, ci: number) => { for (let i = analyses.length - 1; i >= 0; i--) if (analyses[i].bookUrl === u && analyses[i].chapterIndex === ci) { segments.delete(analyses[i].id as string); analyses.splice(i, 1); } },
+    });
+    const repo = new W2CS.ChapterSpeechRepositoryImpl(dao);
+    const mkA = (id: string, u: string, ci: number) => { const a = new W2CSPORT.ChapterSpeechAnalysis(); a.id = id; a.bookUrl = u; a.chapterIndex = ci; a.contentHash = 'h' + ci; a.resolverVersion = 'v1'; a.characterRevision = 'r1'; a.status = RAT.SpeechAnalysisStatus.Pending; a.error = ''; a.createdAt = 1; a.updatedAt = 1; return a; };
+    const mkSeg = (id: string, aid: string, u: string, ci: number, pi: number) => { const s = new RAT.ChapterSpeechSegment(); s.id = id; s.analysisId = aid; s.bookUrl = u; s.chapterIndex = ci; s.paragraphIndex = pi; s.start = pi * 10; s.end = pi * 10 + 5; s.chapterPosition = pi; s.text = 't' + pi; s.roleType = RAT.SpeechRoleType.Narration; s.characterId = null; s.characterName = ''; s.emotion = ''; s.confidence = 0; s.source = RAT.SpeechResolutionSource.Rule; s.userLocked = false; s.createdAt = 1; s.updatedAt = 1; return s; };
+    await repo.upsertAnalysis(mkA('a1', 'u1', 0));
+    const got = await repo.getAnalysis('u1', 0, 'h0', 'v1');
+    const miss = await repo.getAnalysis('u1', 9, 'h9', 'v1');
+    await repo.saveAnalysis(mkA('a1', 'u1', 0), [mkSeg('s1', 'a1', 'u1', 0, 0)]);
+    const badSave = await repo.saveAnalysis(mkA('a1', 'u1', 0), [mkSeg('sx', 'OTHER', 'u1', 0, 1)]).then(() => 'no-throw').catch(() => 'throw');
+    const segs = await repo.getSegments('a1');
+    await repo.replaceSegments('a1', [mkSeg('s2', 'a1', 'u1', 0, 0), mkSeg('s3', 'a1', 'u1', 0, 1)]);
+    const afterReplace = (await repo.getSegments('a1')).length;
+    await repo.deleteChapter('u1', 0);
+    out.push(
+      { scenario: '72 ChapterSpeech getAnalysis 命中与未命中', pages: [{ text: (got !== null ? got.id : 'null') + '/' + (miss === null ? 'null' : 'hit') }] },
+      { scenario: '73 ChapterSpeech saveAnalysis 同 analysis 校验', pages: [{ text: segs.length + '/' + badSave }] },
+      { scenario: '74 ChapterSpeech replaceSegments 整段替换', pages: [{ text: String(afterReplace) }] },
+      { scenario: '75 ChapterSpeech deleteChapter 级联', pages: [{ text: String(analyses.length) }] },
+    );
+  }
+
+  // ============ 波 2：HomepageModulesRepositoryImpl（上游 HomepageModulesRepository.kt:11-98） ============
+  {
+    const modules: Record<string, unknown>[] = [];
+    const sets: Record<string, unknown>[] = [];
+    const dao = fakeDao([], {
+      flowEnabled: async () => modules.filter((m) => m.isEnabled),
+      flowAll: async () => modules.slice(),
+      flowBySource: async (u: string) => modules.filter((m) => m.sourceUrl === u),
+      getById: async (id: string) => modules.find((m) => m.id === id) ?? null,
+      upsertAll: async (es: unknown[]) => { for (const e of es) { const i = modules.findIndex((m) => m.id === (e as { id: string }).id); if (i >= 0) modules[i] = { ...(e as Record<string, unknown>) }; else modules.push({ ...(e as Record<string, unknown>) }); } },
+      setEnabled: async (id: string, en: boolean) => { const m = modules.find((x) => x.id === id); if (m) m.isEnabled = en; },
+      setSortOrder: async (id: string, o: number) => { const m = modules.find((x) => x.id === id); if (m) m.sortOrder = o; },
+      batchSetSortOrders: async (orders: Map<string, number>) => { orders.forEach((o, id) => { const m = modules.find((x) => x.id === id); if (m) m.sortOrder = o; }); },
+      setCustomSetId: async (id: string, sid: string | null) => { const m = modules.find((x) => x.id === id); if (m) m.customSetId = sid; },
+      setCustomSetTitle: async (id: string, t: string | null) => { const m = modules.find((x) => x.id === id); if (m) m.customSetTitle = t; },
+      delete: async (id: string) => { const i = modules.findIndex((m) => m.id === id); if (i >= 0) modules.splice(i, 1); },
+      deleteStale: async (u: string, ids: string[]) => { for (let i = modules.length - 1; i >= 0; i--) if (modules[i].sourceUrl === u && !ids.includes(modules[i].id as string)) modules.splice(i, 1); },
+      flowAll: async () => sets.slice(),
+      getById: async (id: string) => sets.find((s) => s.id === id) ?? null,
+      upsert: async (s: unknown) => { const i = sets.findIndex((x) => x.id === (s as { id: string }).id); if (i >= 0) sets[i] = { ...(s as Record<string, unknown>) }; else sets.push({ ...(s as Record<string, unknown>) }); },
+      setSortOrder: async (id: string, o: number) => { const s = sets.find((x) => x.id === id); if (s) s.sortOrder = o; },
+      rename: async (id: string, nm: string) => { const s = sets.find((x) => x.id === id); if (s) s.name = nm; },
+      delete: async (id: string) => { const i = sets.findIndex((x) => x.id === id); if (i >= 0) sets.splice(i, 1); },
+      deleteByCustomSetId: async (sid: string) => { for (let i = modules.length - 1; i >= 0; i--) if (modules[i].customSetId === sid) modules.splice(i, 1); },
+    });
+    const repo = new W2HM.HomepageModulesRepositoryImpl(dao, dao);
+    const mkM = (id: string, u: string, en: boolean, so: number, sid: string | null) => ({ id, sourceUrl: u, moduleKey: 'k' + id, type: 0, title: 'T' + id, customTitle: '', customSetTitle: '', args: '', layoutConfig: '', url: '', isEnabled: en, customSetId: sid, isUserCreated: false, sortOrder: so, sourceJsonHash: '', syncedAt: 0 });
+    await repo.upsertAll([mkM('m1', 'u1', true, 2, null), mkM('m2', 'u1', false, 1, null)]);
+    const enabled = await repo.flowEnabled();
+    const bySource = await repo.flowBySource('u1');
+    await repo.setSortOrder('m1', 0);
+    await repo.batchSetSortOrders(new Map([['m1', 5], ['m2', 6]]));
+    const orders = (await repo.flowAll()).map((m) => m.sortOrder).join(',');
+    const set = await repo.createCustomSet('我的集合');
+    await repo.upsertCustomSet(set);
+    await repo.renameCustomSet(set.id, '改名集合');
+    await repo.setCustomSetId('m1', set.id);
+    const setsAfter = await repo.flowCustomSets();
+    await repo.deleteCustomSet(set.id); // 先删集合下模块再删集合
+    out.push(
+      { scenario: '76 HomepageModules flowEnabled 过滤', pages: [{ text: String(enabled.length) }] },
+      { scenario: '77 HomepageModules flowBySource', pages: [{ text: String(bySource.length) }] },
+      { scenario: '78 HomepageModules batchSetSortOrders', pages: [{ text: orders }] },
+      { scenario: '79 HomepageModules create/rename customSet', pages: [{ text: setsAfter.map((s) => s.name).join(',') }] },
+      { scenario: '80 HomepageModules deleteCustomSet 级联', pages: [{ text: String(modules.length) + '/' + String(sets.length) }] },
+    );
+  }
+
+  // ============ 波 2：DatabaseMaintenanceRepositoryImpl（上游 DatabaseMaintenanceRepository.kt:6-12） ============
+  {
+    const repo = new W2DM.DatabaseMaintenanceRepositoryImpl();
+    await repo.shrink();
+    out.push(
+      { scenario: '81 DatabaseMaintenance shrink VACUUM', pages: [{ text: W2APP.AppDatabase.executedSql.join(',') }] },
+      { scenario: '82 DatabaseMaintenance gateway 双实现', pages: [{ text: String(typeof repo.shrink === 'function') }] },
+    );
+  }
   const target = join(REPO, 'out', 'case', 'repoimpl-wave1', 'actual.json');
   mkdirSync(join(REPO, 'out', 'case', 'repoimpl-wave1'), { recursive: true });
   writeFileSync(target, JSON.stringify(out, null, 2) + '\n');

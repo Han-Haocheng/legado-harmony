@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "repoimpl-wave1",
-  "title": "RepositoryImpl 第一波（root 高频族 8 接口：书签/分章规则/替换净化/标签分组/字典/规则订阅/朗读音色/HTTP-TTS + 导出器，45 场景）",
+  "title": "RepositoryImpl 波 1+2（root 高频族 17 接口：书签/分章规则/替换净化/标签分组/字典/规则订阅/朗读音色/HTTP-TTS/书架分组/书架排序/RSS 三族/高亮标签/章节语音/首页模块/库维护 + 导出器，82 场景）",
   "lang": "js-ts",
   "mode": "stages",
   "upstream": {
@@ -31,19 +31,19 @@
     },
     {
       "name": "replay",
-      "title": "45 场景重放（上游语义硬断言载体）",
+      "title": "82 场景重放（上游语义硬断言载体）",
       "argv": ["node", "--experimental-strip-types", "cases/repoimpl-wave1/src/scenarios.ts"],
       "optional": false,
       "expect": { "exit": 0 }
     },
     {
       "name": "fidelity",
-      "title": "保真 100%（45 场景 / 45 项）",
+      "title": "保真 100%（82 场景 / 82 项）",
       "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/repoimpl-wave1/golden.json", "--actual", "out/case/repoimpl-wave1/actual.json", "--json"],
       "optional": false,
       "expect": {
         "exit": 0,
-        "report": { "fidelityPct": 100, "totalItems": 45, "missingScenarios": 0 }
+        "report": { "fidelityPct": 100, "totalItems": 82, "missingScenarios": 0 }
       }
     }
   ]

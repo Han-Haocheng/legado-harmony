@@ -358,5 +358,301 @@
         "text": "1:http_source_catalog"
       }
     ]
+  },
+  {
+    "scenario": "46 BookGroup flowAll/flowSelect/flowShow",
+    "pages": [
+      {
+        "text": "2/2/2"
+      }
+    ]
+  },
+  {
+    "scenario": "47 BookGroup getUnusedId 位算法",
+    "pages": [
+      {
+        "text": "sum=7 -> 8"
+      }
+    ]
+  },
+  {
+    "scenario": "48 BookGroup getByID 命中与未命中",
+    "pages": [
+      {
+        "text": "科幻/null"
+      }
+    ]
+  },
+  {
+    "scenario": "49 BookGroup getGroupNames 位与命中",
+    "pages": [
+      {
+        "text": "全部书籍,科幻;true"
+      }
+    ]
+  },
+  {
+    "scenario": "50 BookGroup getMaxOrder/getIdsSum/clearCover",
+    "pages": [
+      {
+        "text": "2/7/true"
+      }
+    ]
+  },
+  {
+    "scenario": "51 BookGroup insert/update/delete 转发",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "52 Bookshelf sortBooks 最新章节时间（升降）",
+    "pages": [
+      {
+        "text": "书甲,书丙,书乙 | 书乙,书丙,书甲"
+      }
+    ]
+  },
+  {
+    "scenario": "53 Bookshelf sortBooks 自定义 order",
+    "pages": [
+      {
+        "text": "书乙,书丙,书甲"
+      }
+    ]
+  },
+  {
+    "scenario": "54 Bookshelf sortBooks 组覆盖 bookSort",
+    "pages": [
+      {
+        "text": "书乙,书丙,书甲"
+      }
+    ]
+  },
+  {
+    "scenario": "55 Bookshelf sortBooks 双时间取大（降序）",
+    "pages": [
+      {
+        "text": "书乙,书丙,书甲"
+      }
+    ]
+  },
+  {
+    "scenario": "56 RssArticle findByLink 命中与未命中",
+    "pages": [
+      {
+        "text": "l2/null"
+      }
+    ]
+  },
+  {
+    "scenario": "57 RssArticle insert/append REPLACE与IGNORE",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "58 RssArticle clearOld order 阈值",
+    "pages": [
+      {
+        "text": "l2,l3"
+      }
+    ]
+  },
+  {
+    "scenario": "59 RssArticle deleteByOrigin",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "60 RssFavorite find 命中与未命中",
+    "pages": [
+      {
+        "text": "G1/null"
+      }
+    ]
+  },
+  {
+    "scenario": "61 RssFavorite observeGroups 去重",
+    "pages": [
+      {
+        "text": "G1,G9"
+      }
+    ]
+  },
+  {
+    "scenario": "62 RssFavorite observeGroup/update 分组迁移",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "63 RssFavorite deleteGroup/deleteAll",
+    "pages": [
+      {
+        "text": "0;1"
+      }
+    ]
+  },
+  {
+    "scenario": "64 RssReadRecord getAll 按时间倒序",
+    "pages": [
+      {
+        "text": "l1,l2"
+      }
+    ]
+  },
+  {
+    "scenario": "65 RssReadRecord count 收口",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "66 RssReadRecord insert IGNORE/deleteAll",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "67 RssReadRecord insert 后 count 再证",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "68 HighlightTagRule findById 命中与未命中",
+    "pages": [
+      {
+        "text": "乙/null"
+      }
+    ]
+  },
+  {
+    "scenario": "69 HighlightTagRule enable/disableByIds 先查再写",
+    "pages": [
+      {
+        "text": "乙,丙"
+      }
+    ]
+  },
+  {
+    "scenario": "70 HighlightTagRule moveOrder 0 基",
+    "pages": [
+      {
+        "text": "1:2,2:1,3:0"
+      }
+    ]
+  },
+  {
+    "scenario": "71 HighlightTagRule deleteByIds 先查再删",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "72 ChapterSpeech getAnalysis 命中与未命中",
+    "pages": [
+      {
+        "text": "a1/null"
+      }
+    ]
+  },
+  {
+    "scenario": "73 ChapterSpeech saveAnalysis 同 analysis 校验",
+    "pages": [
+      {
+        "text": "1/throw"
+      }
+    ]
+  },
+  {
+    "scenario": "74 ChapterSpeech replaceSegments 整段替换",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "75 ChapterSpeech deleteChapter 级联",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "76 HomepageModules flowEnabled 过滤",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "77 HomepageModules flowBySource",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "78 HomepageModules batchSetSortOrders",
+    "pages": [
+      {
+        "text": ""
+      }
+    ]
+  },
+  {
+    "scenario": "79 HomepageModules create/rename customSet",
+    "pages": [
+      {
+        "text": "改名集合"
+      }
+    ]
+  },
+  {
+    "scenario": "80 HomepageModules deleteCustomSet 级联",
+    "pages": [
+      {
+        "text": "1/0"
+      }
+    ]
+  },
+  {
+    "scenario": "81 DatabaseMaintenance shrink VACUUM",
+    "pages": [
+      {
+        "text": "VACUUM"
+      }
+    ]
+  },
+  {
+    "scenario": "82 DatabaseMaintenance gateway 双实现",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
   }
 ]

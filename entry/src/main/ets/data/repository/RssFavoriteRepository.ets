@@ -1,59 +1,35 @@
-import { RssStarDao } from '../dao/RssStarDao';
 import { RssStar } from '../entities/RssStar';
 
 /**
- * 上游 data/repository/RssFavoriteRepository.kt（21 行）—— RSS 收藏（星标）仓储，逐方法对应。
- * Flow → Promise；withContext(Dispatchers.IO) → 直接 await。
+ * RSS 收藏（星标）仓储契约 —— 上游 app/src/main/java/io/legado/app/data/repository/RssFavoriteRepository.kt（21 行）。
+ * 唯一实现：RssFavoriteRepositoryImpl.ets（docs/facts/reuse-index.json 族 repositoryImplSplit）。
+ * 形态差异（唯一允许）：Flow → Promise 一次性快照；withContext(IO) → async。
  */
-export class RssFavoriteRepository {
-  private readonly dao: RssStarDao;
-
-  constructor(dao: RssStarDao) {
-    this.dao = dao;
-  }
-
+export interface RssFavoriteRepository {
   /** 上游 fun observeGroups(): Flow<List<String>> */
-  async observeGroups(): Promise<string[]> {
-    return this.dao.flowGroups();
-  }
+  observeGroups(): Promise<string[]>;
 
   /** 上游 fun observeAll(): Flow<List<RssStar>>（dao.liveAll()） */
-  async observeAll(): Promise<RssStar[]> {
-    return this.dao.liveAll();
-  }
+  observeAll(): Promise<RssStar[]>;
 
   /** 上游 fun observeGroup(group): Flow<List<RssStar>>（dao.flowByGroup） */
-  async observeGroup(group: string): Promise<RssStar[]> {
-    return this.dao.flowByGroup(group);
-  }
+  observeGroup(group: string): Promise<RssStar[]>;
 
   /** 上游 suspend fun find(origin, link): RssStar? */
-  async find(origin: string, link: string): Promise<RssStar | null> {
-    return this.dao.get(origin, link);
-  }
+  find(origin: string, link: string): Promise<RssStar | null>;
 
   /** 上游 suspend fun insert(star) */
-  async insert(star: RssStar): Promise<void> {
-    await this.dao.insert(star);
-  }
+  insert(star: RssStar): Promise<void>;
 
   /** 上游 suspend fun update(star) */
-  async update(star: RssStar): Promise<void> {
-    await this.dao.update(star);
-  }
+  update(star: RssStar): Promise<void>;
 
   /** 上游 suspend fun delete(star)：按 (origin, link) 主键删 */
-  async delete(star: RssStar): Promise<void> {
-    await this.dao.delete(star.origin, star.link);
-  }
+  delete(star: RssStar): Promise<void>;
 
   /** 上游 suspend fun deleteGroup(group) */
-  async deleteGroup(group: string): Promise<void> {
-    await this.dao.deleteByGroup(group);
-  }
+  deleteGroup(group: string): Promise<void>;
 
   /** 上游 suspend fun deleteAll() */
-  async deleteAll(): Promise<void> {
-    await this.dao.deleteAll();
-  }
+  deleteAll(): Promise<void>;
 }
