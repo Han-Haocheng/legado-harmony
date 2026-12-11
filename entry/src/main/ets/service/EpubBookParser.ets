@@ -553,7 +553,7 @@ export class EpubBookParser implements BookParser {
    */
   async readCover(book: Book): Promise<string> {
     if (EpubBookParser.kitProvider !== null) {
-      const kitCover: string = await EpubBookParser.kitProvider.readCover(book);
+      const kitCover: string = await EpubBookParser.kitProvider.readCoverPath(book);
       if (kitCover.length > 0) {
         return kitCover;
       }

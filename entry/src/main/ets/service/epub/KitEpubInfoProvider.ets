@@ -40,7 +40,10 @@ export class KitEpubInfoProvider {
       return null;
     }
     try {
-      const kitMod: KitModuleFace = await import('@kit.ReaderKit') as KitModuleFace;
+      // 编译面规避（红 1 修法 a）：specifier 由运行期变量给出，非字面量 → ArkTS 不在编译期解析该 kit；
+      // 开源 SDK 下运行时解析失败仍走 catch 兜底（原语义不变）。
+      const kitSpecifier: string = '@kit.' + 'ReaderKit';
+      const kitMod: KitModuleFace = await import(kitSpecifier) as KitModuleFace;
       const handler: object = await kitMod.bookParser.getDefaultHandler(path) as object;
       return handler;
     } catch (err) {
