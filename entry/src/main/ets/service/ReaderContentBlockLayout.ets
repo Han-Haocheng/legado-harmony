@@ -32,7 +32,8 @@ export class ReaderContentBlockLayout {
     fontSizePx: number,
     lineHeightPx: number,
     colorArgb: number,
-    imageSizes: Map<string, ReaderImageSize>
+    imageSizes: Map<string, ReaderImageSize>,
+    fontWeight: number
   ): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
     // 语义坐标：与纯文本路径一致地按「字符数 + 段间换行」累加；图片占 1 个语义位置
@@ -42,7 +43,7 @@ export class ReaderContentBlockLayout {
         const size: ReaderImageSize | undefined = imageSizes.get(block.imagePath);
         if (size === undefined || size.widthPx <= 0 || size.heightPx <= 0) {
           ReaderContentBlockLayout.pushText(
-            measured, ui, IMAGE_PLACEHOLDER, fontSizePx, lineHeightPx, colorArgb);
+            measured, ui, IMAGE_PLACEHOLDER, fontSizePx, lineHeightPx, colorArgb, fontWeight);
           position += IMAGE_PLACEHOLDER.length + 1;
           continue;
         }
@@ -58,7 +59,7 @@ export class ReaderContentBlockLayout {
         continue;
       }
       const textBlocks: ReaderMeasuredBlock[] = TextLayoutService.buildBlocks(
-        ui, block.text, fontSizePx, lineHeightPx, colorArgb);
+        ui, block.text, fontSizePx, lineHeightPx, colorArgb, fontWeight);
       for (const item of textBlocks) {
         measured.push(item);
       }
@@ -73,10 +74,11 @@ export class ReaderContentBlockLayout {
     text: string,
     fontSizePx: number,
     lineHeightPx: number,
-    colorArgb: number
+    colorArgb: number,
+    fontWeight: number
   ): void {
     const textBlocks: ReaderMeasuredBlock[] = TextLayoutService.buildBlocks(
-      ui, text, fontSizePx, lineHeightPx, colorArgb);
+      ui, text, fontSizePx, lineHeightPx, colorArgb, fontWeight);
     for (const item of textBlocks) {
       measured.push(item);
     }
