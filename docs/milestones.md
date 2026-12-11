@@ -77,7 +77,7 @@
 | # | 里程碑 | 上游规模（文件/行） | 退出判据（可复算） | 状态 |
 |---|---|---|---|---|
 | **M0** | 工具链与门禁基线 | — | 无仓内工具副本（全局 CLI）；切片全量 PASS；reach `arktsErrors=0`；L0–L3 可跑 | **已完成**（2026-11-28） |
-| **M1** | 数据层地基（表→DAO→仓库→用例） | 281 / 35,455 | DAO 48/48；Repository ≥25/82；UseCase ≥20/52；新增 ≥20 条 case 全绿；reach 0 错误 | **验证面收口（2026-12-11）**：case 64/64 全绿（--no-cache @2d41e96）、reach 双零 + 阳性对照双证、全量构建 RC=0（@d7da6e7）；内容面 W1 主体（Repository 9/82 等）仍推进中，见 #123/#125 |
+| **M1** | 数据层地基（表→DAO→仓库→用例） | 281 / 35,455 | DAO 48/48；Repository ≥25/82；UseCase ≥20/52；新增 ≥20 条 case 全绿；reach 0 错误 | **已达标（2026-12-12，五项判据逐条 ✓，m1-verify 判定，读数见 [#125 收口评论](https://github.com/Han-Haocheng/legado-harmony/issues/125#issuecomment-7631084799)）**；未尽项见 M1 详情节 |
 | **M2** | 书架与主页可用闭环 | 284 / 61,677 | 书架 8 个功能点可点（分组/排序/批量/删除/搜索/刷新/导入/跳详情）；≥3 条新 case；模拟器点检 | 主页/发现已可点，管理动作未做 |
 | **M3** | 阅读器文字链路 | 326 / 96,274 | `ReadBook`+`ReadBookViewModel`+`ReadBookContract` 7,086 行 1:1（与上游可 diff）；**渲染核心 7,389 行按 ArkUI 重写，功能点 + 点检 + 有位置类算法时给可断言读数（2026-12-02 裁定后不再要求不变量 oracle）**；现有 7 条 case 保持绿 + 新增 ≥6 条；模拟器：在线书→目录→正文→翻页→返回保位 | 既有 3 条样本（`ReaderPaginator`/`ChineseLineBreaker`/`CastMarkers`）保留 golden，属不回退的既有证据，**不作为新算法退出判据**；目录今天修通；渲染与手势待重写（不再要求 1:1） |
 | **M4** | 书籍信息 / 目录 / 编辑 | 93 + 11 / 32,212 + 6,946 | 详情页 12 个功能点；目录 CRUD；换源；导出 3 种格式；≥4 条 case | 详情页可点；编辑/目录/导出未做 |
@@ -100,7 +100,9 @@
 - 退出：≥20 条新 case 全绿 + reach 0 错误 + 产品侧 5 个高频仓库可读写（用模拟器点按验证）。
 - 风险：Room 方言与 ArkTS 集合语义
 
-- **验证面收口读数（2026-12-11，树 sha 与命令见 issue #125 收口评论）**：case 门禁 64/64（ran 64/pass 64/fail 0，@2d41e96）；reach 探针 arktsErrors=0 / hvigorExitCode=0（@d7da6e7，阳性对照双证未 fail-open）；干净全量构建 BUILD_RC=0（32 s，hap 30,227,920 B）；ReaderKit 缺件链 C 类偏差（kit 可解析→bookParser、不可解析→手写 OPF/NCX 兜底）编译面已证、双路径语义待真机点检（#136/#138/#139 三轮闭环）。内容面（Repository/UseCase 提额）按 #123 §2 继续，不阻塞本里程碑验证面判定。（`Long`/`Int`/`List` 边界），必须逐仓库建 case 而非一把梭。
+- **验证面收口读数（2026-12-11，树 sha 与命令见 issue #125 收口评论）**：case 门禁 64/64（ran 64/pass 64/fail 0，@2d41e96）；reach 探针 arktsErrors=0 / hvigorExitCode=0（@d7da6e7，阳性对照双证未 fail-open）；干净全量构建 BUILD_RC=0（32 s，hap 30,227,920 B）；ReaderKit 缺件链 C 类偏差（kit 可解析→bookParser、不可解析→手写 OPF/NCX 兜底）编译面已证、双路径语义待真机点检（#136/#138/#139 三轮闭环）。内容面（Repository/UseCase 提额）按 #123 §2 继续，不阻塞本里程碑验证面判定。
+- **M1 收口判定（2026-12-12，m1-verify @80326bc，[#125 收口评论](https://github.com/Han-Haocheng/legado-harmony/issues/125#issuecomment-7631084799)）**：五项退出判据逐条 ✓——DAO ✅（49）；RepositoryImpl **26/80 ✅**（波 1 +8、波 2 +9，越过 ≥25 门槛；分母 80 为 ls-tree 实测，官方记 82 待 #121 对账）；UseCase ✅（34，W1b 后口径归 #121）；case 全绿 ✓（64/64 @2d41e96 + 2 条新 case 待攒批并入口径：bookshelf-manage-cache-counts #146、repoimpl-wave1 golden #150/#154）；reach 0 ✅（@80326bc 双零，波 2 装配链一轮归零 #154→#156）。
+- **M1 未尽项（不阻塞已达标判定，按 backlog 推进）**：① RepositoryImpl 按接口同名配对口径剩 **54/80**（22 已同名配对 + 4 本端自有端口不计入；58 未实现中 root 52/manga 3/manga/translation 2/ai 1）——backlog；② 导出执行面（#155 在途）；③ ReaderKit C 类偏差双路径语义真机点检（设备攒批待用户令）。（`Long`/`Int`/`List` 边界），必须逐仓库建 case 而非一把梭。
 
 ### M2 书架与主页闭环
 
