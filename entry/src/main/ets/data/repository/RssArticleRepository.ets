@@ -1,43 +1,23 @@
-import { RssArticleDao } from '../dao/RssArticleDao';
 import { RssArticle } from '../entities/RssArticle';
 
 /**
- * 上游 data/repository/RssArticleRepository.kt（33 行）—— RSS 文章仓储，逐方法对应。
- * withContext(Dispatchers.IO) → 直接 await；vararg → 数组。
+ * RSS 文章仓储契约 —— 上游 app/src/main/java/io/legado/app/data/repository/RssArticleRepository.kt（33 行）。
+ * 唯一实现：RssArticleRepositoryImpl.ets（docs/facts/reuse-index.json 族 repositoryImplSplit）。
+ * 形态差异（唯一允许）：withContext(IO) → async；vararg → 数组逐条。
  */
-export class RssArticleRepository {
-  private readonly dao: RssArticleDao;
-
-  constructor(dao: RssArticleDao) {
-    this.dao = dao;
-  }
-
+export interface RssArticleRepository {
   /** 上游 suspend fun findByLink(origin, link): RssArticle? */
-  async findByLink(origin: string, link: string): Promise<RssArticle | null> {
-    return this.dao.getByLink(origin, link);
-  }
+  findByLink(origin: string, link: string): Promise<RssArticle | null>;
 
   /** 上游 suspend fun insert(vararg articles)（Room @Insert REPLACE） */
-  async insert(articles: RssArticle[]): Promise<void> {
-    for (let i: number = 0; i < articles.length; i++) {
-      await this.dao.insert(articles[i]);
-    }
-  }
+  insert(articles: RssArticle[]): Promise<void>;
 
   /** 上游 suspend fun append(vararg articles)（Room @Insert IGNORE） */
-  async append(articles: RssArticle[]): Promise<void> {
-    for (let i: number = 0; i < articles.length; i++) {
-      await this.dao.append(articles[i]);
-    }
-  }
+  append(articles: RssArticle[]): Promise<void>;
 
   /** 上游 suspend fun clearOld(origin, sort, order: Long) */
-  async clearOld(origin: string, sort: string, order: number): Promise<void> {
-    await this.dao.clearOld(origin, sort, order);
-  }
+  clearOld(origin: string, sort: string, order: number): Promise<void>;
 
   /** 上游 suspend fun deleteByOrigin(origin)（dao.delete(origin)） */
-  async deleteByOrigin(origin: string): Promise<void> {
-    await this.dao.delete(origin);
-  }
+  deleteByOrigin(origin: string): Promise<void>;
 }

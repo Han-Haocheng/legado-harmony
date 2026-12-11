@@ -53,6 +53,46 @@ const COPY_SET = [
   ['entry/src/main/ets/domain/usecase/SyncReadAloudVoicesUseCase.ets', 'entry/src/main/ets/domain/usecase/SyncReadAloudVoicesUseCase.ts'],
   ['entry/src/main/ets/domain/usecase/SyncHttpTtsCatalogUseCase.ets', 'entry/src/main/ets/domain/usecase/SyncHttpTtsCatalogUseCase.ts'],
   ['entry/src/main/ets/help/readaloud/speech/HttpTtsCatalogExporter.ets', 'entry/src/main/ets/help/readaloud/speech/HttpTtsCatalogExporter.ts'],
+  // ---- 第二波（BookGroup/Bookshelf/RssArticle/RssFavorite/RssReadRecord/HighlightTagRule/ChapterSpeech/HomepageModules/DatabaseMaintenance） ----
+  ['entry/src/main/ets/data/BookGroupRepository.ets', 'entry/src/main/ets/data/BookGroupRepository.ts'],
+  ['entry/src/main/ets/data/dao/BookGroupDao.ets', 'entry/src/main/ets/data/dao/BookGroupDao.ts'],
+  ['entry/src/main/ets/data/entities/BookGroup.ets', 'entry/src/main/ets/data/entities/BookGroup.ts'],
+  ['entry/src/main/ets/data/repository/BookGroupRepositoryImpl.ets', 'entry/src/main/ets/data/repository/BookGroupRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/repository/BookshelfRepository.ets', 'entry/src/main/ets/data/repository/BookshelfRepository.ts'],
+  ['entry/src/main/ets/data/entities/BookShelfItem.ets', 'entry/src/main/ets/data/entities/BookShelfItem.ts'],
+  ['entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets', 'entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/dao/RssArticleDao.ets', 'entry/src/main/ets/data/dao/RssArticleDao.ts'],
+  ['entry/src/main/ets/data/entities/RssArticle.ets', 'entry/src/main/ets/data/entities/RssArticle.ts'],
+  ['entry/src/main/ets/data/repository/RssArticleRepository.ets', 'entry/src/main/ets/data/repository/RssArticleRepository.ts'],
+  ['entry/src/main/ets/data/repository/RssArticleRepositoryImpl.ets', 'entry/src/main/ets/data/repository/RssArticleRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/dao/RssStarDao.ets', 'entry/src/main/ets/data/dao/RssStarDao.ts'],
+  ['entry/src/main/ets/data/entities/RssStar.ets', 'entry/src/main/ets/data/entities/RssStar.ts'],
+  ['entry/src/main/ets/data/repository/RssFavoriteRepository.ets', 'entry/src/main/ets/data/repository/RssFavoriteRepository.ts'],
+  ['entry/src/main/ets/data/repository/RssFavoriteRepositoryImpl.ets', 'entry/src/main/ets/data/repository/RssFavoriteRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/dao/RssReadRecordDao.ets', 'entry/src/main/ets/data/dao/RssReadRecordDao.ts'],
+  ['entry/src/main/ets/data/entities/RssReadRecord.ets', 'entry/src/main/ets/data/entities/RssReadRecord.ts'],
+  ['entry/src/main/ets/data/repository/RssReadRecordRepository.ets', 'entry/src/main/ets/data/repository/RssReadRecordRepository.ts'],
+  ['entry/src/main/ets/data/repository/RssReadRecordRepositoryImpl.ets', 'entry/src/main/ets/data/repository/RssReadRecordRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/dao/HighlightTagRuleDao.ets', 'entry/src/main/ets/data/dao/HighlightTagRuleDao.ts'],
+  ['entry/src/main/ets/data/entities/HighlightTagRule.ets', 'entry/src/main/ets/data/entities/HighlightTagRule.ts'],
+  ['entry/src/main/ets/data/repository/HighlightTagRuleRepository.ets', 'entry/src/main/ets/data/repository/HighlightTagRuleRepository.ts'],
+  ['entry/src/main/ets/data/repository/HighlightTagRuleRepositoryImpl.ets', 'entry/src/main/ets/data/repository/HighlightTagRuleRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/dao/ChapterSpeechDao.ets', 'entry/src/main/ets/data/dao/ChapterSpeechDao.ts'],
+  ['entry/src/main/ets/data/entities/ChapterSpeechAnalysisEntity.ets', 'entry/src/main/ets/data/entities/ChapterSpeechAnalysisEntity.ts'],
+  ['entry/src/main/ets/data/entities/ChapterSpeechSegmentEntity.ets', 'entry/src/main/ets/data/entities/ChapterSpeechSegmentEntity.ts'],
+  ['entry/src/main/ets/data/repository/ChapterSpeechRepository.ets', 'entry/src/main/ets/data/repository/ChapterSpeechRepository.ts'],
+  ['entry/src/main/ets/data/repository/ChapterSpeechRepositoryImpl.ets', 'entry/src/main/ets/data/repository/ChapterSpeechRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/dao/HomepageModuleDao.ets', 'entry/src/main/ets/data/dao/HomepageModuleDao.ts'],
+  ['entry/src/main/ets/data/dao/HomepageCustomSetDao.ets', 'entry/src/main/ets/data/dao/HomepageCustomSetDao.ts'],
+  ['entry/src/main/ets/data/entities/HomepageModule.ets', 'entry/src/main/ets/data/entities/HomepageModule.ts'],
+  ['entry/src/main/ets/data/entities/HomepageCustomSet.ets', 'entry/src/main/ets/data/entities/HomepageCustomSet.ts'],
+  ['entry/src/main/ets/domain/model/HomepageModels.ets', 'entry/src/main/ets/domain/model/HomepageModels.ts'],
+  ['entry/src/main/ets/domain/gateway/HomepageModulesGateway.ets', 'entry/src/main/ets/domain/gateway/HomepageModulesGateway.ts'],
+  ['entry/src/main/ets/data/repository/HomepageModulesRepository.ets', 'entry/src/main/ets/data/repository/HomepageModulesRepository.ts'],
+  ['entry/src/main/ets/data/repository/HomepageModulesRepositoryImpl.ets', 'entry/src/main/ets/data/repository/HomepageModulesRepositoryImpl.ts'],
+  ['entry/src/main/ets/domain/gateway/DatabaseMaintenanceGateway.ets', 'entry/src/main/ets/domain/gateway/DatabaseMaintenanceGateway.ts'],
+  ['entry/src/main/ets/data/repository/DatabaseMaintenanceRepository.ets', 'entry/src/main/ets/data/repository/DatabaseMaintenanceRepository.ts'],
+  ['entry/src/main/ets/data/repository/DatabaseMaintenanceRepositoryImpl.ets', 'entry/src/main/ets/data/repository/DatabaseMaintenanceRepositoryImpl.ts'],
 ];
 
 /** node strip-types 不支持 enum：纯值 enum 机械展开为常量对象 */
@@ -79,7 +119,12 @@ function deEnum(text) {
 function toRunnable(text) {
   const swapped = text.replace(/(from\s+)(['"])([^'"]+)\.ets\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);
   const extended = swapped.replace(/(from\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);
-  return deEnum(extended);
+  // wave2：RSS 家族实体继承 BaseRssArticle（深链 AnalyzeRule/RssBigData 不进树）→ 指向 case 替身；
+  // @kit.ArkTS（Charsets）→ kit 空壳替身。两者均 README「证据边界」登记。
+  const stubbed = extended
+    .replace(/(from\s+)(['"])[^'"]*BaseRssArticle\.ts\2/g, (m, pre, q) => pre + q + '../../stubs/BaseRssArticleStub.ts' + q)
+    .replace(/(from\s+)(['"])@kit\.ArkTS\2/g, (m, pre, q) => pre + q + '../../stubs/KitArkTs.ts' + q);
+  return deEnum(stubbed);
 }
 
 function fail(message) {
@@ -117,6 +162,18 @@ for (const [, dst] of COPY_SET) {
 mkdirSync(join(TREE, 'entry/src/main/ets/data'), { recursive: true });
 writeFileSync(join(TREE, 'entry/src/main/ets/data/AppDatabase.ts'),
   'export class AppDatabase {\n' +
+  '  static executedSql: string[] = [];\n' +
   '  static async withTransaction<T>(fn: () => Promise<T>): Promise<T> { return await fn(); }\n' +
+  '  static getStore(): { executeSql: (sql: string) => Promise<void> } {\n' +
+  '    return { executeSql: async (sql: string) => { AppDatabase.executedSql.push(sql); } };\n' +
+  '  }\n' +
   '}\n');
+  mkdirSync(join(TREE, 'entry/src/main/ets/stubs'), { recursive: true });
+  writeFileSync(join(TREE, 'entry/src/main/ets/stubs/BaseRssArticleStub.ts'),
+    '// case 替身：BaseRssArticle 深链（AnalyzeRule/RssBigData）不进本 case 树；字段 origin/link/variable 与真身同名；\n' +
+    '// variableMap 懒解析语义不在本 case 证明内（README 证据边界）。\n' +
+    'export class BaseRssArticle { origin: string = \'\'; link: string = \'\'; variable: string | null = null; }\n');
+  writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitArkTs.ts'),
+    '// case 替身：@kit.ArkTS 空壳（Charsets 的 util.TextDecoder 不在本 case 断言路径）。\n' +
+    'export const util: Record<string, Object> = {};\n');
 process.stdout.write(JSON.stringify({ ok: true, copied: COPY_SET.length, tree: TREE }) + '\n');

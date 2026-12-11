@@ -56,6 +56,15 @@ import { ReplaceRuleRepositoryImpl } from '../data/repository/ReplaceRuleReposit
 import { HomepageModulesRepository } from '../data/repository/HomepageModulesRepository';
 import { ReadAloudVoiceRepository } from '../data/repository/ReadAloudVoiceRepository';
 import { ReadAloudVoiceRepositoryImpl, ReadAloudVoiceEntityGateway } from '../data/repository/ReadAloudVoiceRepositoryImpl';
+import { BookGroupRepositoryImpl } from '../data/repository/BookGroupRepositoryImpl';
+import { BookshelfRepositoryImpl } from '../data/repository/BookshelfRepositoryImpl';
+import { RssArticleRepositoryImpl } from '../data/repository/RssArticleRepositoryImpl';
+import { RssFavoriteRepositoryImpl } from '../data/repository/RssFavoriteRepositoryImpl';
+import { RssReadRecordRepositoryImpl } from '../data/repository/RssReadRecordRepositoryImpl';
+import { HighlightTagRuleRepositoryImpl } from '../data/repository/HighlightTagRuleRepositoryImpl';
+import { ChapterSpeechRepositoryImpl } from '../data/repository/ChapterSpeechRepositoryImpl';
+import { HomepageModulesRepositoryImpl } from '../data/repository/HomepageModulesRepositoryImpl';
+import { DatabaseMaintenanceRepositoryImpl } from '../data/repository/DatabaseMaintenanceRepositoryImpl';
 import { HttpTtsRepository } from '../data/repository/HttpTtsRepository';
 import { HttpTtsRepositoryImpl } from '../data/repository/HttpTtsRepositoryImpl';
 import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
@@ -354,6 +363,14 @@ export class AppModule {
   private static ruleSubscriptionRepositoryInstance: RuleSubscriptionRepository | null = null;
   /** 上游 data/repository/HttpTtsRepository.kt 的实现（data/repository/HttpTtsRepositoryImpl.ets；朗读源 CRUD + 目录同步） */
   private static httpTtsRepositoryInstance: HttpTtsRepository | null = null;
+  /** 上游 data/repository/RssArticleRepository.kt 的实现 */
+  private static rssArticleRepositoryInstance: RssArticleRepository | null = null;
+  /** 上游 data/repository/RssFavoriteRepository.kt 的实现 */
+  private static rssFavoriteRepositoryInstance: RssFavoriteRepository | null = null;
+  /** 上游 data/repository/RssReadRecordRepository.kt 的实现 */
+  private static rssReadRecordRepositoryInstance: RssReadRecordRepository | null = null;
+  /** 上游 data/repository/DatabaseMaintenanceRepository.kt 的实现 */
+  private static databaseMaintenanceRepositoryInstance: DatabaseMaintenanceRepository | null = null;
   /** 上游 data/repository/BookMarkingRepository.kt 的实现（data/repository/BookMarkingRepository.ets） */
   private static bookMarkingRepositoryInstance: BookMarkingRepository | null = null;
   /** 上游 data/repository/DirectLinkSettingsRepository.kt 的实现（data/repository/OtherConfigAuxiliaryRepositories.ets） */
@@ -551,9 +568,9 @@ export class AppModule {
       AppModule.highlightTagRuleDao = new HighlightTagRuleDaoImpl(store);
       // 收口接线 第 2 批：20 个 data/repository/* 实现（参数取自已装配槽位）
       AppModule.replaceRuleRepositoryInstance = new ReplaceRuleRepositoryImpl(AppModule.replaceRules);
-      AppModule.homepageModulesRepositoryInstance = new HomepageModulesRepository(AppModule.homepageModule, AppModule.homepageCustomSet);
+      AppModule.homepageModulesRepositoryInstance = new HomepageModulesRepositoryImpl(AppModule.homepageModule, AppModule.homepageCustomSet);
       AppModule.readAloudVoiceRepositoryInstance = new ReadAloudVoiceRepositoryImpl(AppModule.readAloudVoices, AppModule.httpTts);
-      AppModule.highlightTagRuleRepositoryInstance = new HighlightTagRuleRepository(AppModule.highlightTagRule);
+      AppModule.highlightTagRuleRepositoryInstance = new HighlightTagRuleRepositoryImpl(AppModule.highlightTagRule);
       AppModule.dictRuleRepositoryInstance = new DictRuleRepositoryImpl(AppModule.dictRule);
       AppModule.txtTocRuleRepositoryInstance = new TxtTocRuleRepositoryImpl(AppModule.txtTocRules);
       AppModule.tagGroupRuleRepositoryInstance = new TagGroupRuleRepositoryImpl(AppModule.tagGroupRule);
@@ -572,7 +589,11 @@ export class AppModule {
       AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
       AppModule.readAloudSettingsRepositoryInstance = new ReadAloudSettingsRepository();
       AppModule.checkSourceSettingsRepositoryInstance = new CheckSourceSettingsRepository();
-      AppModule.bookshelfRepositoryInstance = new BookshelfRepository();
+      AppModule.bookshelfRepositoryInstance = new BookshelfRepositoryImpl();
+      AppModule.rssArticleRepositoryInstance = new RssArticleRepositoryImpl(AppModule.rssArticle);
+      AppModule.rssFavoriteRepositoryInstance = new RssFavoriteRepositoryImpl(AppModule.rssStar);
+      AppModule.rssReadRecordRepositoryInstance = new RssReadRecordRepositoryImpl(AppModule.rssReadRecord);
+      AppModule.databaseMaintenanceRepositoryInstance = new DatabaseMaintenanceRepositoryImpl();
 
       // 收口接线 第 3 批：10 个零依赖仓储（零参构造，不读 store/端口）
       AppModule.appShellSettingsRepositoryInstance = new AppShellSettingsRepository();
@@ -689,7 +710,7 @@ export class AppModule {
       AppModule.cloudTtsCredentialCipherInstance = new CloudTtsCredentialCipher();
       AppModule.cloudTtsEngineRepositoryInstance =
         new CloudTtsEngineRepository(AppModule.cloudTtsEngines, AppModule.cloudTtsCredentialCipher);
-      AppModule.chapterSpeechRepositoryInstance = new ChapterSpeechRepository(AppModule.chapterSpeech);
+      AppModule.chapterSpeechRepositoryInstance = new ChapterSpeechRepositoryImpl(AppModule.chapterSpeech);
 
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
@@ -876,7 +897,7 @@ export class AppModule {
    */
   static get bookGroupRepository(): BookGroupRepository {
     if (AppModule.bookGroupRepositoryInstance === null) {
-      AppModule.bookGroupRepositoryInstance = new BookGroupRepository(AppModule.bookGroups);
+      AppModule.bookGroupRepositoryInstance = new BookGroupRepositoryImpl(AppModule.bookGroups);
     }
     return AppModule.bookGroupRepositoryInstance;
   }
@@ -1320,6 +1341,34 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.httpTtsRepositoryInstance;
+  }
+  /** 上游 data/repository/RssArticleRepository.kt 的实现；未初始化时明确报错 */
+  static get rssArticleRepository(): RssArticleRepository {
+    if (AppModule.rssArticleRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssArticleRepositoryInstance;
+  }
+  /** 上游 data/repository/RssFavoriteRepository.kt 的实现；未初始化时明确报错 */
+  static get rssFavoriteRepository(): RssFavoriteRepository {
+    if (AppModule.rssFavoriteRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssFavoriteRepositoryInstance;
+  }
+  /** 上游 data/repository/RssReadRecordRepository.kt 的实现；未初始化时明确报错 */
+  static get rssReadRecordRepository(): RssReadRecordRepository {
+    if (AppModule.rssReadRecordRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.rssReadRecordRepositoryInstance;
+  }
+  /** 上游 data/repository/DatabaseMaintenanceRepository.kt 的实现；未初始化时明确报错 */
+  static get databaseMaintenanceRepository(): DatabaseMaintenanceRepository {
+    if (AppModule.databaseMaintenanceRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.databaseMaintenanceRepositoryInstance;
   }
   /** 上游 BookMarkingRepository（data/repository/BookMarkingRepository.ets）；未初始化时明确报错，不返回空实现 */
   static get bookMarkingRepository(): BookMarkingRepository {

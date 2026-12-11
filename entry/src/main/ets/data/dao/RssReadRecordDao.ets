@@ -11,4 +11,6 @@ export interface RssReadRecordDao {
   getRecords(): Promise<RssReadRecord[]>;
   /** 上游 Query：delete from rssReadRecords；返回 Unit */
   deleteAllRecord(): Promise<void>;
+  /** 上游 @get:Query("select count(1) from rssReadRecords") val countRecords: Int（本波补面） */
+  count(): Promise<number>;
 }
