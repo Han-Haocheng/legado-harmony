@@ -1,6 +1,7 @@
 import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookSource } from '../../../data/entities/BookSource';
+import { ReplaceRule } from '../../../data/entities/ReplaceRule';
 import { SearchBook } from '../../../data/entities/SearchBook';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { removeType } from '../../../domain/usecase/ResolveBookshelfConflictUseCase';
@@ -21,6 +22,9 @@ import {
 } from '../../../domain/usecase/ChangeBookSourceUseCase';
 import { ChangeSourceWorkflow } from '../info/ChangeSourcePorts';
 import { ChangeSourceMigrationOptions } from '../info/BookInfoContract';
+import { common } from '@kit.AbilityKit';
+import { fileIo, picker } from '@kit.CoreFileKit';
+import { BookExportService, BookExportPlan } from '../../service/bookexport/BookExportService';
 import {
   BookshelfManageEffect,
   BookshelfManageIntent,
@@ -44,9 +48,11 @@ import {
  *   ✅ 变更回传（emitBookChanged / emitBooksChanged → 宿主 onBooksChanged → requestShelfRefresh）
  *   ✅ 导出设置（BookExportSettings 走 help/config 的 ConfigGateway，上游同一个 Gateway）
  *   ✅ 批量换源（domain/usecase/ChangeBookSourceUseCase.batchChangeTo，上游 :818 → :1033 逐本）
- *   ❌ 缓存/下载（CacheBook 服务未移植）、导出执行（ExportBookService 未移植）、
- *      删除源文件（LocalConfig / SAF 未移植）、预览的迁移/加书架执行面（波 2 数据面）
- * 不可用能力统一走 unavailable()，由页面提示"尚未移植"，不静默失败。
+ *   ✅ 导出执行（service/bookexport/BookExportService，issue #155；picker 选位 + 组装 + 落盘）
+ *   ❌ 缓存/下载（CacheBook 服务未移植）、删除源文件（LocalConfig / SAF 未移植）、
+ *      预览的迁移/加书架执行面（波 2 数据面）
+ * 不可用能力（导出执行已由 service/bookexport 承接，issue #155）在接线落地时直接给出真实实现；
+ * 剩余未接能力不在控制面保留占位方法。
  *
  * 一次性读改写（issue #140 波 1 #11/#12 登记项）：上游 initialize → observeGroups/observeBooks 用
  * Flow 订阅，数据变化自动重发；本端没有 Flow 通道，改为「一次性读 + 动作后显式 emitBooksChanged」，
@@ -1077,10 +1083,73 @@ export class BookshelfManageController {
     return added;
   }
 
-  // ---------------- 未移植能力的统一提示 ----------------
+  // ---------------- 导出执行（issue #155；上游 ExportBookService.exportBookUpdateFlow 的等价面） ----------------
 
-  /** 上游 CacheBook / ExportBookService / ChangeBookSourceUseCase 的占位 */
-  unavailable(capability: string): string {
-    return capability + '尚未移植（依赖 ' + capability + ' 服务）';
+  /** 导出执行服务（AppModule 装配；缓存在 AppModule.init 注入 tempRoot） */
+  private exportService(): BookExportService {
+    return AppModule.bookExportService;
   }
+
+  /**
+   * 导出计划（上游 startExport 的 exportTypeFor + getExportFileName 两步；失败抛给调用方 toast）。
+   * 返回 null = 该书在计划阶段判不可导（已 toast），不中断其余书。
+   */
+  private planExportOrNull(book: Book, settings: BookExportSettings): BookExportPlan | null {
+    try {
+      return this.exportService().planExport(book, settings);
+    } catch (err) {
+      const message: string = (err as Error).message;
+      Logger.warn('BookshelfManageController.exportBooks plan failed: ' + message);
+      this.emit(BookshelfManageEffect.showMessage(book.name + '：' + message));
+      return null;
+    }
+  }
+
+  /**
+   * 上游 startExport（BookshelfManageScreen.kt:1789）：格式判定 + 启动导出。本端等价承载：
+   * 逐本「DocumentViewPicker.save 选位 → 组装 → fileIo 写入」，返回成功本数供页面 toast。
+   * 用户在 picker 取消（uris 空）不计失败，与上游「选完目录才导」的用户取消语义一致。
+   */
+  async exportBooks(books: Book[], settings: BookExportSettings, onProgress: (done: number, total: number, name: string) => void): Promise<number> {
+    const context: common.UIAbilityContext = AppModule.context;
+    const service: BookExportService = this.exportService();
+    const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
+    let succeeded: number = 0;
+    let done: number = 0;
+    for (const book of books) {
+      done = done + 1;
+      onProgress(done, books.length, book.name);
+      const plan: BookExportPlan | null = this.planExportOrNull(book, settings);
+      if (plan === null) {
+        continue;
+      }
+      try {
+        const options = new picker.DocumentSaveOptions();
+        options.newFileNames = [plan.fileName];
+        options.fileSuffixChoices = [plan.suffix];
+        const uris: string[] = await new picker.DocumentViewPicker(context).save(options);
+        if (uris.length === 0) {
+          continue;
+        }
+        const bytes: Uint8Array = plan.format === 'epub'
+          ? await service.assembleEpub(book, settings, rules)
+          : await service.assembleTxt(book, settings, rules);
+        const file = fileIo.openSync(uris[0],
+          fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+        try {
+          fileIo.writeSync(file.fd, bytes);
+        } finally {
+          fileIo.closeSync(file);
+        }
+        succeeded = succeeded + 1;
+        this.emitBookChanged(book.bookUrl);
+      } catch (err) {
+        const message: string = (err as Error).message;
+        Logger.error('BookshelfManageController.exportBooks failed: ' + book.bookUrl + ' ' + message);
+        this.emit(BookshelfManageEffect.showMessage(book.name + ' 导出失败：' + message));
+      }
+    }
+    return succeeded;
+  }
+
 }

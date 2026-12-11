@@ -26,9 +26,10 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
  *   - 弹层：分组选择、导出设置（导出格式 / 编码 / 文件名模板 / 是否用替换 / 是否并行）、换源（选目标书源）。
  *
  * 能力边界（真实状态，见 BookshelfManageController 文件头）：
- *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写、
+ *   已实现：多选（跨分组）、分组筛选、移入分组、删除书籍（含章节缓存）、导出设置读写、导出执行
+ *          （issue #155：picker 选位 + service/bookexport 组装 + 落盘）、
  *          批量换源（BookshelfManageController.batchChangeSource → domain ChangeBookSourceUseCase.batchChangeTo）；
- *   未移植：缓存/下载、导出执行、删除源文件、批量换源的「候选预览」弹层 —— 入口保留，点击给出明确提示。
+ *   未移植：缓存/下载、删除源文件、批量换源的「候选预览」弹层。
  * 上游的分组内排序切换（MoveBookOrder）属于「手动排序」，需要 Book.order 写回接口，
  * 本端 BookRepository 只有整本 update；本轮不做，避免写坏 order，已在 README 记为遗留。
  */
@@ -40,6 +41,8 @@ export struct BookshelfManageScreen {
   @State sheet: number = 0;
   @State busy: boolean = false;
   @State exportSettings: BookExportSettings = new BookExportSettings();
+  /** 导出执行进度（issue #155：picker 前后逐本提示） */
+  @State exportProgress: string = '';
   /** 换源弹层的启用书源列表与当前选中的目标源 */
   @State changeSourceList: BookSource[] = [];
   @State pendingSourceUrl: string = '';
@@ -79,6 +82,38 @@ export struct BookshelfManageScreen {
         });
     }
     this.reload();
+  }
+
+  /**
+   * 导出执行（issue #155）：选中书逐本「picker 选位 → 组装 → 落盘」，进度走 exportProgress 展示。
+   * 与批量换源同一 busy 串行化；导出完成后统一 syncState（emitBookChanged 已在 Controller 内发出）。
+   */
+  private async startExport(): Promise<void> {
+    const books: Book[] = this.uiState.selectedBooks.slice();
+    if (books.length === 0) {
+      AppToast.show('请先选择要导出的书籍');
+      return;
+    }
+    this.sheet = 0;
+    this.busy = true;
+    this.exportProgress = '';
+    try {
+      const succeeded: number = await this.controller.exportBooks(books, this.exportSettings,
+        (done: number, total: number, name: string): void => {
+          this.exportProgress = done.toString() + ' / ' + total.toString() + '  ' + name;
+        });
+      this.syncState();
+      this.drainEffects();
+      const skipped: number = books.length - succeeded;
+      let message: string = '导出完成：成功 ' + succeeded.toString() + ' 本';
+      if (skipped > 0) {
+        message += '（取消或失败 ' + skipped.toString() + ' 本）';
+      }
+      AppToast.show(message);
+    } finally {
+      this.busy = false;
+      this.exportProgress = '';
+    }
   }
 
   private async reload(): Promise<void> {
@@ -590,8 +625,7 @@ export struct BookshelfManageScreen {
           .layoutWeight(1)
           .height(44)
           .onClick(() => {
-            this.sheet = 0;
-            AppToast.show(this.controller.unavailable('导出服务（ExportBookService）'));
+            this.startExport();
           })
       }
       .width('100%')
@@ -640,6 +674,12 @@ export struct BookshelfManageScreen {
             .width(40)
             .height(40)
             .color(KitTheme.scheme(this.kitRevision).primary)
+          if (this.exportProgress.length > 0) {
+            Text(this.exportProgress)
+              .fontSize(HosType.body2)
+              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .margin({ top: 12 })
+          }
         }
         .width('100%')
         .height('100%')
