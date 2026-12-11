@@ -1,6 +1,7 @@
 import { BookDao } from '../dao/BookDao';
 import { Book } from '../entities/Book';
 import { BookCacheDownloadGateway } from '../../domain/gateway/BookCacheDownloadGateway';
+import { CacheBook } from '../../model/CacheBook';
 import { CACHE_SOURCE_BATCH, CacheDownloadRequest } from '../../domain/usecase/BatchCacheDownloadUseCase';
 
 /**
@@ -21,17 +22,24 @@ export class CacheBookDownloadRepository implements BookCacheDownloadGateway {
     this.bookDao = bookDao;
   }
 
-  /** 上游 override suspend fun start(request: CacheDownloadRequest) */
+  /** 上游 override suspend fun start(request: CacheDownloadRequest)：波 3 接 CacheBook 等价物（本地书短路保留） */
   async start(request: CacheDownloadRequest): Promise<void> {
     const book: Book | null = await this.bookDao.getBook(request.bookUrl);
     if (book === null) return;
-    // TODO(依赖缺口)：CacheBook.start(appCtx, request, isLocal = book.isLocal())
+    if (book.isLocal) return;
+    CacheBook.start(book, request.selection.startIndex, request.selection.endIndex);
   }
 
-  /** 上游 override suspend fun start(requests: List<CacheDownloadRequest>) */
+  /** 上游 override suspend fun start(requests: List<CacheDownloadRequest>)：本地书过滤后批量入队 */
   async startAll(requests: CacheDownloadRequest[]): Promise<void> {
-    if (requests.length === 0) return;
-    // TODO(依赖缺口)：CacheBook.start(appCtx, requests)
+    const entries: { book: Book, startIndex: number, endIndex: number }[] = [];
+    for (const request of requests) {
+      const book: Book | null = await this.bookDao.getBook(request.bookUrl);
+      if (book === null || book.isLocal) continue;
+      entries.push({ book: book, startIndex: request.selection.startIndex,
+        endIndex: request.selection.endIndex });
+    }
+    CacheBook.startAll(entries);
   }
 
   /** 上游 override suspend fun start(bookUrl, chapterIndices: List<Int>) */

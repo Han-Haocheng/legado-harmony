@@ -61,6 +61,11 @@ export struct BookshelfManageScreen {
 
   private controller: BookshelfManageController = new BookshelfManageController();
 
+  aboutToDisappear(): void {
+    // 波 3：退出管理页停掉进度 flush 循环（上游 onCleared cancel 的等价物）
+    this.controller.stopObservers();
+  }
+
   aboutToAppear(): void {
     // 上游 Initialize 走 dispatch（Screen.kt → Initialize，issue #140 波 1 #1）：
     // 初始分组 != -1 时由 reload 的 changeGroup 分支承接（与 dispatch CHANGE_GROUP 同一实现）；
@@ -368,7 +373,7 @@ export struct BookshelfManageScreen {
     .bindContextMenu(this.bookMenu(book), ResponseType.LongPress)
   }
 
-  /** 书籍行菜单：目前只有上游的「书籍信息」一项（集成接线 agent-4） */
+  /** 书籍行菜单：上游「书籍信息」+ 波 3「缓存/停止缓存」（上游 :677 ToggleBookDownload） */
   @Builder
   bookMenu(book: Book) {
     Menu() {
@@ -377,6 +382,14 @@ export struct BookshelfManageScreen {
           // 上游 BookshelfManageScreen.kt:826 dispatch(OpenBookInfoPreview(book, inBookshelf=true))；
           // 未入架的候选书由控制器先落搜索表（openBookInfoPreview），选中集内的书都在架。
           this.controller.dispatch(BookshelfManageIntent.openBookInfoPreview(book, true))
+            .then((): void => {
+              this.drainEffects();
+            });
+        })
+      MenuItem({ content: this.controller.isBookDownloading(book.bookUrl)
+        || this.controller.isBookPreparingDownload(book.bookUrl) ? '停止缓存' : '缓存' })
+        .onClick(() => {
+          this.controller.dispatch(BookshelfManageIntent.of(BookshelfManageIntentKind.TOGGLE_BOOK_DOWNLOAD))
             .then((): void => {
               this.drainEffects();
             });
@@ -411,6 +424,24 @@ export struct BookshelfManageScreen {
         .onClick(() => {
           this.exportSettings = this.controller.exportSettings();
           this.sheet = 2;
+        })
+      // 波 3（issue #140 #24）：可见书批量缓存（上游 StartDownloadForVisibleBooks；下载弹层归视图面）
+      Button('缓存')
+        .fontSize(HosType.body3)
+        .constraintSize({ minHeight: 40 })
+        .layoutWeight(1)
+        .backgroundColor(HosColors.componentNormal)
+        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .onClick(() => {
+          if (this.selectedCount() === 0) {
+            AppToast.show('请先选择书籍');
+            return;
+          }
+          this.controller.dispatch(BookshelfManageIntent.of(BookshelfManageIntentKind.START_DOWNLOAD_FOR_VISIBLE_BOOKS))
+            .then((): void => {
+              this.syncState();
+              this.drainEffects();
+            });
         })
       Button($r('app.string.change_origin'))
         .fontSize(HosType.body3)

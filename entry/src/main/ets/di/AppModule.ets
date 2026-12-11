@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { relationalStore } from '@kit.ArkData';
 import { Logger } from '../utils/AppLog';
 import { Book } from '../data/entities/Book';
+import { WebBook } from '../model/webBook/WebBook';
 import { BookHelp } from '../help/book/BookHelp';
 import { AudioPlay, audioPlay } from '../model/audio/AudioPlay';
 import { AudioPlayService, audioPlayService } from '../service/audio/AudioPlayService';
@@ -119,6 +120,8 @@ import { HighlightTagRuleDaoImpl } from '../data/HighlightTagRuleDaoImpl';
 import { CacheDaoImpl } from '../data/CacheDaoImpl';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSource } from '../data/entities/BookSource';
+import { BookChapter } from '../data/entities/BookChapter';
+import { CacheBook } from '../model/CacheBook';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
 import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
 import { CheckBookContentQualityUseCase } from '../domain/usecase/CheckBookContentQualityUseCase';
@@ -630,6 +633,13 @@ export class AppModule {
       }, (oldBook: Book, newBook: Book): void => {
         AppModule.bookCacheMaintenanceRepository.moveBookCacheDir(oldBook, newBook);
       });
+      // 波 3（issue #140）：CacheBook 等价物装配（正文网络面走 WebBook.getContentAwait，落盘走维护仓储同布局）。
+      CacheBook.install({
+        getContentAwait: (bookSource: BookSource, book: Book, chapter: BookChapter): Promise<string> =>
+          WebBook.getContentAwait(bookSource, book, chapter),
+      }, AppModule.bookCacheMaintenanceRepository);
+      CacheBook.sourceDaoGetter = (): BookSourceDao => AppModule.bookSourceDao;
+      CacheBook.chapterDaoGetter = (): BookChapterDao => AppModule.chapters;
       AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
 
       // 收口接线 第 9 批：漫画动作仓储（上游 MangaReaderActionRepository.kt）
