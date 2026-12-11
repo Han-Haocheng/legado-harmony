@@ -1,16 +1,16 @@
 # 本分支转换进度（结构覆盖口径）
 
-代码快照：`cd9582e`（`origin/main`；读数时刻 2026-12-03 22:55 +08:00）；上游 Android 侧按 `UPSTREAM.lock` 的 pin commit `2e2c63c` 直接读 git 对象｜工具：`apk2hap @ 32bf187`｜日期：2026-12-03（Asia/Shanghai）｜状态：**实测（`bash docs/facts/conversion-progress.repro.sh` rc=0、耗时 0.27 s：2,064/400,266、1080 `.ets`、713/137,765 → 34.4%/34.5%）**｜口径：同名文件配对。较上一版 34.5%/34.6%（@ `7278136`，1075 `.ets`、715/137,898）**持平**：B2 删掉的 `SettingItems.ets` 两处（`ui/config/components/` −652 行、`ui/widget/components/` −181 行，合计 −833）在上游只有 `CompactSettingItems.kt`/`TinySettingItems.kt`，无同名对应物；toast 收口改的是各屏 `.ets` 内部私有包装，不动文件基名——**配对口径按「上游文件基名 + 上游行数」计**，所以这几个数不动；同期 `ui/common/settings` 与 `ui/common/theme` 新增 9 个同样无同名上游的文件，`.ets` 1,075 → 1,082、无同名对应 360 → 367。分母是上游树（pin `2e2c63c`），**删产品文件不会让分母变小**；百分比持平是上一版的实测结果，不是调口径。**本轮转为下降**：`d37d2aa`（返回键 5 屏收进页面壳 + 删 2 个死码孤儿）删掉 `ui/config/ConfigTag.ets` 与 `ui/theme/FadingEdge.ets`，两者在上游**有**同名对应物（`ConfigTag.kt`、`FadingEdge.kt`），删掉后同名配对少 2 文件 / 133 行 → 34.5%/34.6% 降到 34.4%/34.5%；`.ets` 1,082 → 1,080 同理。这是**删死码带来的结构覆盖率下降**，不是功能回归；若这两个能力确已由别处承担，需在 `reuse-index.json` 登记替代关系，否则按「上游能力暂无对应物」计入缺口
+代码快照：`d7da6e7`（`origin/main`；读数时刻 2026-12-11 09:00 +08:00，M1 验证面收口 + W1b 删 28 文件后重算；上一版 `cd9582e` @2026-12-03）；上游 Android 侧按 `UPSTREAM.lock` 的 pin commit `2e2c63c` 直接读 git 对象｜工具：`apk2hap @ 32bf187`｜日期：2026-12-03（Asia/Shanghai）｜状态：**实测（`bash docs/facts/conversion-progress.repro.sh` rc=0：2,064/400,266、1060 `.ets`、694/136,762 → 34.2%/33.6%）**｜口径：同名文件配对。较上一版 34.5%/34.6%（@ `7278136`，1075 `.ets`、715/137,898）**持平**：B2 删掉的 `SettingItems.ets` 两处（`ui/config/components/` −652 行、`ui/widget/components/` −181 行，合计 −833）在上游只有 `CompactSettingItems.kt`/`TinySettingItems.kt`，无同名对应物；toast 收口改的是各屏 `.ets` 内部私有包装，不动文件基名——**配对口径按「上游文件基名 + 上游行数」计**，所以这几个数不动；同期 `ui/common/settings` 与 `ui/common/theme` 新增 9 个同样无同名上游的文件，`.ets` 1,075 → 1,082、无同名对应 360 → 367。分母是上游树（pin `2e2c63c`），**删产品文件不会让分母变小**；百分比持平是上一版的实测结果，不是调口径。**本轮转为下降**：`d37d2aa`（返回键 5 屏收进页面壳 + 删 2 个死码孤儿）删掉 `ui/config/ConfigTag.ets` 与 `ui/theme/FadingEdge.ets`，两者在上游**有**同名对应物（`ConfigTag.kt`、`FadingEdge.kt`），删掉后同名配对少 2 文件 / 133 行 → 34.5%/34.6% 降到 34.4%/34.5%；`.ets` 1,082 → 1,080 同理。这是**删死码带来的结构覆盖率下降**，不是功能回归；若这两个能力确已由别处承担，需在 `reuse-index.json` 登记替代关系，否则按「上游能力暂无对应物」计入缺口
 
 ## 结论
 
 | 指标 | 值 |
 |---|---|
 | Android 侧（app + modules/book + baselineProfile，排除 test/generated） | **2,064 文件 / 400,266 行** |
-| ArkTS 侧 | 1080 个 `.ets`（脚本只扫工作树；HEAD 树同为 1080） |
-| 同名配对命中 | **713 文件 / 137,765 行** |
-| **结构覆盖率** | **34.4% 行 / 34.5% 文件** |
-| ArkTS 无同名 Kotlin 对应 | 367 个（34%，DI/页面/shim/改名；1080 − 713） |
+| ArkTS 侧 | 1060 个 `.ets`（脚本只扫工作树；HEAD 树同为 1060；W1b 删 28 文件 + #130 接线波动后净 −20） |
+| 同名配对命中 | **694 文件 / 136,762 行** |
+| **结构覆盖率** | **34.2% 行 / 33.6% 文件** |
+| ArkTS 无同名 Kotlin 对应 | 366 个（35%，DI/页面/shim/改名；1060 − 694） |
 
 > **准入规则更新（工具 `68cf797` 起）**：15% 工程级硬停已取消，改为切片级 ROI（`autoLines ≥ setupCost` 且 `closureFiles ≤ 20`）。本页的 34.4% 只作背景分布，不是停止条件；切片准入实测见 `s-tier-roi-scan.md`。
 >
