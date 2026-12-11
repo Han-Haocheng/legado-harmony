@@ -1,6 +1,7 @@
 import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookSource } from '../../../data/entities/BookSource';
+import { BookChapter } from '../../../data/entities/BookChapter';
 import { BatchChangeSourcePreviewItem } from '../../../domain/usecase/ChangeBookSourceUseCase';
 import { ChangeSourceMigrationOptions } from '../info/BookInfoContract';
 
@@ -73,8 +74,10 @@ export function selectionOfInvertVisible(selected: string[], visible: string[]):
 
 /**
  * 上游 BookshelfManageScreenIntent（sealed interface）的 ArkTS 形态：枚举 kind + 字段类。
- * 波 1 只建 dispatch 已承接的 14 个 kind；数据面未移植的 intent（下载/缓存/导出/MigratePreview 等）
- * 不建 kind，避免出现「分发得了却执行不了」的假入口。
+ * 波 1 承接 14 个 kind；波 2（issue #140）补数据面 8 个 kind（MOVE_BOOK_ORDER / CHANGE_BOOK_SOURCE /
+ * MIGRATE_PREVIEW_ITEM / ADD_PREVIEW_ITEM_TO_SHELF / MIGRATE_ALL_PREVIEW_ITEMS /
+ * ADD_ALL_PREVIEW_ITEMS_TO_SHELF / CLEAR_CACHES_FOR_BOOKS / CLEAR_BOOK_CACHE）。
+ * 下载/导出执行 intent（StopDownload / ToggleBookDownload / DownloadBooks / SetExport* 等）仍不建 kind。
  */
 export enum BookshelfManageIntentKind {
   INITIALIZE = 0,
@@ -90,7 +93,23 @@ export enum BookshelfManageIntentKind {
   SELECT_PREVIEW_CANDIDATE = 10,
   UPDATE_PREVIEW_ITEM = 11,
   REMOVE_PREVIEW_ITEM = 12,
-  OPEN_BOOK_INFO_PREVIEW = 13
+  OPEN_BOOK_INFO_PREVIEW = 13,
+  /** 波 2：拖拽排序落库（上游 MoveBookOrder :752） */
+  MOVE_BOOK_ORDER = 14,
+  /** 波 2：单本换源（上游 ChangeBookSource :797） */
+  CHANGE_BOOK_SOURCE = 15,
+  /** 波 2：预览迁移执行（上游 MigratePreviewItem :889） */
+  MIGRATE_PREVIEW_ITEM = 16,
+  /** 波 2：预览候选入架（上游 AddPreviewItemToShelf :982） */
+  ADD_PREVIEW_ITEM_TO_SHELF = 17,
+  /** 波 2：全部预览迁移（上游 MigrateAllPreviewItems :1028） */
+  MIGRATE_ALL_PREVIEW_ITEMS = 18,
+  /** 波 2：全部预览入架（上游 AddAllPreviewItemsToShelf :1069） */
+  ADD_ALL_PREVIEW_ITEMS_TO_SHELF = 19,
+  /** 波 2：批量清缓存（上游 ClearCachesForBooks :737） */
+  CLEAR_CACHES_FOR_BOOKS = 20,
+  /** 波 2：单本清缓存（上游 ClearBookCache :1108） */
+  CLEAR_BOOK_CACHE = 21
 }
 
 export class BookshelfManageIntent {
@@ -107,7 +126,12 @@ export class BookshelfManageIntent {
   source: BookSource | null = null;
   /** UPDATE_PREVIEW_ITEM / OPEN_BOOK_INFO_PREVIEW 的候选书籍 */
   book: Book | null = null;
-  /** UPDATE_PREVIEW_ITEM 的章数 */
+  /** CHANGE_BOOK_SOURCE 的整本目录 */
+  chapters: BookChapter[] = [];
+  /** MOVE_BOOK_ORDER 的拖拽起止下标 */
+  fromIndex: number = -1;
+  toIndex: number = -1;
+  /** UPDATE_PREVIEW_ITEM 的章数；OPEN_BOOK_INFO_PREVIEW 里复用为 inBookshelf 标志（1 = 已入架） */
   chapterCount: number = 0;
 
   static of(kind: BookshelfManageIntentKind): BookshelfManageIntent {
