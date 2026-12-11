@@ -3,6 +3,7 @@ import { BookChapter } from '../data/entities/BookChapter';
 import { BookSource } from '../data/entities/BookSource';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
+import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
 import { WebBook } from './webBook/WebBook';
 import { Logger } from '../utils/AppLog';
 
@@ -73,9 +74,9 @@ export class WebBookContentPort implements CacheContentPort {
 }
 
 export class MaintenanceSavePort implements CacheSavePort {
-  private readonly maintenance: MaintenanceLike;
+  private readonly maintenance: BookCacheMaintenanceRepository;
 
-  constructor(maintenance: MaintenanceLike) {
+  constructor(maintenance: BookCacheMaintenanceRepository) {
     this.maintenance = maintenance;
   }
 
@@ -86,13 +87,6 @@ export class MaintenanceSavePort implements CacheSavePort {
   hasChapterContent(book: Book, chapter: BookChapter): boolean {
     return this.maintenance.hasChapterContent(book, chapter);
   }
-}
-
-/** 维护仓储的最小投影（避免 CacheBook 反向依赖 data/repository） */
-export interface MaintenanceLike {
-  saveChapterText(book: Book, chapter: BookChapter, content: string): void;
-
-  hasChapterContent(book: Book, chapter: BookChapter): boolean;
 }
 
 /** 批量入队条目（上游 CacheBook.start(context, requests) 的载荷投影；显式类替代对象字面量类型） */
@@ -372,7 +366,7 @@ export class CacheBook {
   static chapterDaoGetter: (() => BookChapterDao) | null = null;
 
   private static ensureState(bookUrl: string): CacheBookState {
-    let state: CacheBookState | null = CacheBook.downloadStates.get(bookUrl);
+    let state: CacheBookState | null = CacheBook.downloadStates.get(bookUrl) ?? null;
     if (state === null) {
       state = new CacheBookState();
       state.bookUrl = bookUrl;
