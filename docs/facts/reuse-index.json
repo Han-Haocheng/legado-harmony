@@ -458,6 +458,20 @@
         "内联判据",
         "agents/gates"
       ]
+    },
+    {
+      "id": "repositoryImplSplit",
+      "capability": "上游 data/repository/*Repository 的 1:1 实现类（*RepositoryImpl.ets；port 文件只留接口/契约）",
+      "canonical": "entry/src/main/ets/data/repository/*RepositoryImpl.ets",
+      "status": "canonical",
+      "callers": 8,
+      "upstream": "app/src/main/java/io/legado/app/data/repository/*Repository.kt（UPSTREAM.lock pin 2e2c63c3）",
+      "aliases": [
+        "RepositoryImpl",
+        "repository impl",
+        "仓储实现"
+      ],
+      "note": "2026-12-12 Goal #144 波 1 登记：命名面=port 文件（XxxRepository.ets，只放方法契约）+ XxxRepositoryImpl.ets（实现）；禁止在 port 文件里再写第二份实现体。先例 AiTextRepositoryImpl/ReadRecordRepositoryImpl/DictionaryRepositoryImpl。"
     }
   ],
   "exempt": [

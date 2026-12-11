@@ -252,7 +252,7 @@ export class BackupExporter {
     snapshot.markings = await BackupExporter.collectMarkings(snapshot.books);
     snapshot.groups = await AppModule.bookGroups.queryAll();
     snapshot.sources = await AppModule.bookSources.getAll();
-    snapshot.txtTocRules = await AppModule.txtTocRules.queryAll();
+    snapshot.txtTocRules = await AppModule.txtTocRules.flowAll();
     return snapshot;
   }
 

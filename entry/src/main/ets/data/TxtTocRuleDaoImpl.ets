@@ -12,7 +12,8 @@ export class TxtTocRuleDaoImpl implements TxtTocRuleDao {
     this.store = store;
   }
 
-  async queryAll(): Promise<TxtTocRule[]> {
+  /** 上游 observeAll()/all：全部规则按 serialNumber 升序（id 升序做稳定次序） */
+  async flowAll(): Promise<TxtTocRule[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
       'SELECT ' + COLUMNS + ' FROM txt_toc_rules ORDER BY serial_number ASC, id ASC');
     const list: TxtTocRule[] = [];
@@ -26,6 +27,34 @@ export class TxtTocRuleDaoImpl implements TxtTocRuleDao {
     return list;
   }
 
+  /** 上游 flowSearch(key)：名称 like '%key%'（上游 SQL 是 name LIKE '%'||:key||'%'） */
+  async flowSearch(key: string): Promise<TxtTocRule[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(
+      'SELECT ' + COLUMNS + ' FROM txt_toc_rules WHERE name LIKE ? ORDER BY serial_number ASC, id ASC',
+      ['%' + key + '%']);
+    const list: TxtTocRule[] = [];
+    try {
+      while (rs.goToNextRow()) {
+        list.push(this.readRow(rs));
+      }
+    } finally {
+      rs.close();
+    }
+    return list;
+  }
+
+  /** 上游 get(id)：按主键取单行 */
+  async get(id: number): Promise<TxtTocRule | null> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(
+      'SELECT ' + COLUMNS + ' FROM txt_toc_rules WHERE id=? LIMIT 1', [id]);
+    try {
+      if (!rs.goToNextRow()) return null;
+      return this.readRow(rs);
+    } finally {
+      rs.close();
+    }
+  }
+
   async insert(rule: TxtTocRule): Promise<void> {
     await this.store.executeSql(
       'INSERT OR REPLACE INTO txt_toc_rules(' + COLUMNS + ') VALUES(?,?,?,?,?,?,?)',
@@ -34,6 +63,25 @@ export class TxtTocRuleDaoImpl implements TxtTocRuleDao {
       // 只有 id 还是实体默认值 0（调用方没给）时才补时间戳，与上游 @PrimaryKey 默认值语义一致。
       [rule.id !== 0 ? rule.id : Date.now(), rule.name, rule.chapterRule, rule.volumeRule,
         rule.example === null ? '' : rule.example, rule.serialNumber, rule.enable ? 1 : 0]);
+  }
+
+  /** 上游 update(vararg rule)：整行 update（saveOrder 写 serialNumber 走这里） */
+  async update(rule: TxtTocRule): Promise<void> {
+    await this.store.executeSql(
+      'UPDATE txt_toc_rules SET name=?, chapter_rule=?, volume_rule=?, example=?, serial_number=?, enable=? WHERE id=?',
+      [rule.name, rule.chapterRule, rule.volumeRule, rule.example === null ? '' : rule.example,
+        rule.serialNumber, rule.enable ? 1 : 0, rule.id]);
+  }
+
+  /** 上游 count：SQL COUNT(*) */
+  async count(): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql('SELECT COUNT(id) FROM txt_toc_rules');
+    try {
+      if (!rs.goToNextRow()) return 0;
+      return rs.getLong(rs.getColumnIndex('COUNT(id)'));
+    } finally {
+      rs.close();
+    }
   }
 
   async setEnabled(id: number, enable: boolean): Promise<void> {

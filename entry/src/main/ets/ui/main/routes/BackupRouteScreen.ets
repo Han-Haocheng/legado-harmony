@@ -47,7 +47,7 @@ export struct BackupRouteScreen {
         AppToast.show('未获取到应用上下文');
         return;
       }
-      const bookmarks: Bookmark[] = await AppModule.bookmarks.queryAll();
+      const bookmarks: Bookmark[] = await AppModule.bookmarks.flowAll();
       const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
       const config = await AppModule.settings.loadReadConfig();
       const saved: string | null =

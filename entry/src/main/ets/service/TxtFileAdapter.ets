@@ -112,7 +112,7 @@ export class TxtFileHandle {
  * 上游 TextFile.kt 依赖四个平台边界（见 .refs/textfile-case/README.md §5），这里逐个换成鸿蒙实现：
  *   openStream(book)      → @kit.CoreFileKit 的 fileIo（对齐 LocalBook.getBookInputStream）
  *   detectCharset(bytes)  → util.TextDecoder 启发式（对齐 EncodingDetect.getEncode）
- *   tocRules()            → AppModule.txtTocRules.queryAll()（对齐 txtTocRuleDao.all）
+ *   tocRules()            → AppModule.txtTocRules.flowAll()（对齐 txtTocRuleDao.all / observeAll）
  *   maxLengthWithNoToc()  → 阅读设置（对齐 readSettingsGateway.currentSettings.maxLengthWithNoToc）
  *
  * 规则正则仍走 utils/JavaRegexCompat.ets 的 compileRuleRegex：TextFile 内部用 JS 原生 RegExp，
@@ -231,7 +231,7 @@ export class TxtFileAdapter {
    * 单条写失败只记日志，不影响返回（上游 runCatching 语义）。
    */
   static async ensureDefaultTocRules(): Promise<TxtTocRule[]> {
-    const rows: TxtTocRule[] = await AppModule.txtTocRules.queryAll();
+    const rows: TxtTocRule[] = await AppModule.txtTocRules.flowAll();
     if (rows.length > 0) {
       return rows;
     }

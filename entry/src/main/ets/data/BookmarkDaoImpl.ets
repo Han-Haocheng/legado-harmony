@@ -1,7 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
 import { Bookmark } from './entities/Bookmark';
 import { BookmarkDao } from './dao/BookmarkDao';
-import { Logger } from '../utils/AppLog';
 
 const COLUMNS: string =
   'time, book_name, book_author, book_url, chapter_index, chapter_pos, chapter_name, book_text, content';
@@ -14,10 +13,10 @@ export class BookmarkDaoImpl implements BookmarkDao {
     this.store = store;
   }
 
-  async getByBook(bookUrl: string): Promise<Bookmark[]> {
+  /** 上游 flowAll()：全量，按 bookName → bookAuthor → chapterIndex → chapterPos 排序（collate localized 本端用默认序） */
+  async flowAll(): Promise<Bookmark[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
-      'SELECT ' + COLUMNS + ' FROM bookmarks WHERE book_url=? ORDER BY chapter_index ASC, chapter_pos ASC, time ASC',
-      [bookUrl]);
+      'SELECT ' + COLUMNS + ' FROM bookmarks ORDER BY book_name ASC, book_author ASC, chapter_index ASC, chapter_pos ASC');
     const list: Bookmark[] = [];
     try {
       while (rs.goToNextRow()) {
@@ -29,9 +28,11 @@ export class BookmarkDaoImpl implements BookmarkDao {
     return list;
   }
 
-  async queryAll(): Promise<Bookmark[]> {
+  /** 上游 getByBook(bookName, bookAuthor)：按「书名+作者」定位（换源后书签跟随，book_url 只是冗余列） */
+  async getByBook(bookName: string, bookAuthor: string): Promise<Bookmark[]> {
     const rs: relationalStore.ResultSet = await this.store.querySql(
-      'SELECT ' + COLUMNS + ' FROM bookmarks ORDER BY time ASC');
+      'SELECT ' + COLUMNS + ' FROM bookmarks WHERE book_name=? AND book_author=? ORDER BY chapter_index ASC',
+      [bookName, bookAuthor]);
     const list: Bookmark[] = [];
     try {
       while (rs.goToNextRow()) {
@@ -73,6 +74,24 @@ export class BookmarkDaoImpl implements BookmarkDao {
 
   async deleteByBook(bookUrl: string): Promise<void> {
     await this.store.executeSql('DELETE FROM bookmarks WHERE book_url=?', [bookUrl]);
+  }
+
+  /** 上游 getByChapterRange：区间 [startPos, endPos) 含头不含尾（上游 SQL 是 >= startPos and < endPos） */
+  async getByChapterRange(bookName: string, bookAuthor: string, chapterIndex: number,
+    startPos: number, endPos: number): Promise<Bookmark[]> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(
+      'SELECT ' + COLUMNS + ' FROM bookmarks WHERE book_name=? AND book_author=? AND chapter_index=?' +
+      ' AND chapter_pos>=? AND chapter_pos<?',
+      [bookName, bookAuthor, chapterIndex, startPos, endPos]);
+    const list: Bookmark[] = [];
+    try {
+      while (rs.goToNextRow()) {
+        list.push(this.readRow(rs));
+      }
+    } finally {
+      rs.close();
+    }
+    return list;
   }
 
   private readRow(rs: relationalStore.ResultSet): Bookmark {

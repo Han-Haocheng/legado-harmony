@@ -1,0 +1,362 @@
+[
+  {
+    "scenario": "01 Bookmark flowByBook 按书名+作者",
+    "pages": [
+      {
+        "text": "甲:0,甲:1"
+      }
+    ]
+  },
+  {
+    "scenario": "02 Bookmark getByChapterRange 含头不含尾",
+    "pages": [
+      {
+        "text": "1/0"
+      }
+    ]
+  },
+  {
+    "scenario": "03 Bookmark getAll 全量",
+    "pages": [
+      {
+        "text": "3"
+      }
+    ]
+  },
+  {
+    "scenario": "04 Bookmark deleteAll 逐条删",
+    "pages": [
+      {
+        "text": "2;calls=1"
+      }
+    ]
+  },
+  {
+    "scenario": "05 Bookmark saveAll 转发 insert",
+    "pages": [
+      {
+        "text": "3+"
+      }
+    ]
+  },
+  {
+    "scenario": "06 TxtTocRule flowSearch 名称 like",
+    "pages": [
+      {
+        "text": "卷乙"
+      }
+    ]
+  },
+  {
+    "scenario": "07 TxtTocRule findById 命中与未命中",
+    "pages": [
+      {
+        "text": "卷乙/null"
+      }
+    ]
+  },
+  {
+    "scenario": "08 TxtTocRule saveOrder serialNumber=下标+1",
+    "pages": [
+      {
+        "text": "3:1,1:2,2:3"
+      }
+    ]
+  },
+  {
+    "scenario": "09 TxtTocRule enableByIds 定点开关",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "10 TxtTocRule count SQL 计数",
+    "pages": [
+      {
+        "text": "3"
+      }
+    ]
+  },
+  {
+    "scenario": "11 TxtTocRule flowAll 按 serialNumber 排序",
+    "pages": [
+      {
+        "text": "3,1,2"
+      }
+    ]
+  },
+  {
+    "scenario": "12 ReplaceRule getNextOrder=max+1",
+    "pages": [
+      {
+        "text": "31"
+      }
+    ]
+  },
+  {
+    "scenario": "13 ReplaceRule toTop order=min-1",
+    "pages": [
+      {
+        "text": "9"
+      }
+    ]
+  },
+  {
+    "scenario": "14 ReplaceRule upOrder 非负从 1 重编号",
+    "pages": [
+      {
+        "text": "1:1,2:2,3:3"
+      }
+    ]
+  },
+  {
+    "scenario": "15 ReplaceRule addGroup 未分组挂组",
+    "pages": [
+      {
+        "text": "新组"
+      }
+    ]
+  },
+  {
+    "scenario": "16 ReplaceRule upGroup 组改名合并",
+    "pages": [
+      {
+        "text": "G2,G9"
+      }
+    ]
+  },
+  {
+    "scenario": "17 ReplaceRule moveReplaceRule 重排 1 基",
+    "pages": [
+      {
+        "text": "1:3,2:1,3:2"
+      }
+    ]
+  },
+  {
+    "scenario": "18 ReplaceRule deleteByIds 先查再删",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "19 ReplaceRule flowGroups 去重展开",
+    "pages": [
+      {
+        "text": "G9,G2"
+      }
+    ]
+  },
+  {
+    "scenario": "20 TagGroupRule getByIds 空集合提前返回",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "21 TagGroupRule getByIds 命中",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "22 TagGroupRule moveOrder 0 基重排",
+    "pages": [
+      {
+        "text": "1:1,2:0"
+      }
+    ]
+  },
+  {
+    "scenario": "23 TagGroupRule getMaxOrder",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "24 DictRule findById 走 getByName",
+    "pages": [
+      {
+        "text": "汉A/null"
+      }
+    ]
+  },
+  {
+    "scenario": "25 DictRule moveOrder sortNumber=index+1",
+    "pages": [
+      {
+        "text": "汉A:2,汉B:1"
+      }
+    ]
+  },
+  {
+    "scenario": "26 DictRule enableByIds 单语句开关",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "27 DictRule getByNames 空集合不查库",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "28 RuleSub findByUrl 命中与未命中",
+    "pages": [
+      {
+        "text": "甲/null"
+      }
+    ]
+  },
+  {
+    "scenario": "29 RuleSub update 单条整行",
+    "pages": [
+      {
+        "text": "https://a,https://b2"
+      }
+    ]
+  },
+  {
+    "scenario": "30 RuleSub delete 后余行",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "31 RuleSub observeAll 同源全量",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "32 RAV upsertVoice 孤儿守卫拦截",
+    "pages": [
+      {
+        "text": "v1,v3"
+      }
+    ]
+  },
+  {
+    "scenario": "33 RAV getEnabledVoices 过滤",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "34 RAV upsertBinding 同键覆盖",
+    "pages": [
+      {
+        "text": "v3"
+      }
+    ]
+  },
+  {
+    "scenario": "35 RAV countExcludedVoices",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "36 RAV deleteBinding 后空",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "37 HttpTts importWithCatalogs 事务导入",
+    "pages": [
+      {
+        "text": "7:引擎七"
+      }
+    ]
+  },
+  {
+    "scenario": "38 HttpTts getAllSync 写后快照（C 类）",
+    "pages": [
+      {
+        "text": "7/引擎七"
+      }
+    ]
+  },
+  {
+    "scenario": "39 HttpTts 目录同步按引擎落表",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "40 HttpTts exportJson 只传目录",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "41 HttpTts backupSnapshot ENGINE_HTTP 过滤",
+    "pages": [
+      {
+        "text": "1/2"
+      }
+    ]
+  },
+  {
+    "scenario": "42 HttpTts restore 幂等重建",
+    "pages": [
+      {
+        "text": "7,8"
+      }
+    ]
+  },
+  {
+    "scenario": "43 HttpTts deleteById 先删目录再删源",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "44 SyncHttpTtsCatalog 空目录不清空",
+    "pages": [
+      {
+        "text": "0/0/0"
+      }
+    ]
+  },
+  {
+    "scenario": "45 SyncHttpTtsCatalog tags JSON 化",
+    "pages": [
+      {
+        "text": "1:http_source_catalog"
+      }
+    ]
+  }
+]
