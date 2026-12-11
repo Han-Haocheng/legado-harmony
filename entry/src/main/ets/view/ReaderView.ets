@@ -1386,6 +1386,18 @@ export struct ReaderView {
   private measuredBlocks(fontSizePx: number, lineHeightPx: number): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
     const colorArgb: number = this.textColorArgb();
+    // A1（Refs #142）：测量字重与渲染同源——同一 textWeight()（config.textBold → 1→900/2→300/100..900 直取）
+    const fontWeight: number = this.textWeight();
+    // A2（Refs #142）：页 0 标题预留——渲染侧在页 0 绘制章节标题 Text（titleSizeVp + Bold +
+    // titleTop/BottomSpacing margin），分页面此前不知道其占高。这里用与渲染同源的参数把标题测成
+    // emphasized 段插到块序列头部，分页器按真实占高预留；titleMode=2（隐藏）时双测同源地都不画也不留。
+    if (this.showChapterTitle()) {
+      const titleSizePx: number = this.titleSizeVp() * TextLayoutService.densityPx();
+      const titleLineHeightPx: number = titleSizePx * (this.config.lineSpacingExtra / 10);
+      measured.push(TextLayoutService.buildTitleParagraph(
+        this.getUIContext(), this.currentTitle(), titleSizePx, titleLineHeightPx,
+        colorArgb, 900));
+    }
     for (let i: number = 0; i < this.contentSegments.length; i++) {
       if (i > 0) {
         measured.push(new ReaderMeasuredBlockPageBreak());
@@ -1393,7 +1405,7 @@ export struct ReaderView {
       // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
       for (const block of ReaderContentBlockLayout.buildBlocks(
         this.getUIContext(), this.contentSegments[i], fontSizePx, lineHeightPx,
-        colorArgb, this.imageSizes)) {
+        colorArgb, this.imageSizes, fontWeight)) {
         measured.push(block);
       }
     }
@@ -1427,7 +1439,11 @@ export struct ReaderView {
         lineHeightPx: lineHeightPx,
         baselineOffsetPx: lineHeightPx * 0.8,
         // 段距直接进分页：上游 paragraphSpacingPx = 正文行高 × paragraphSpacing / 10
-        paragraphSpacingPx: lineHeightPx * (this.config.paragraphSpacing / 10)
+        paragraphSpacingPx: lineHeightPx * (this.config.paragraphSpacing / 10),
+        // A2（Refs #142）：页 0 标题预留接线——同一来源（config.titleTopSpacing/titleBottomSpacing，vp→px），
+        // 与渲染侧标题 Text margin（view/ReaderView.ets:1899-1901）同字段
+        titleTopSpacingPx: this.config.titleTopSpacing * density,
+        titleBottomSpacingPx: this.config.titleBottomSpacing * density
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
       this.pages = result;

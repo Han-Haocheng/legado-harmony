@@ -35,16 +35,16 @@ export class TextLayoutService {
     return TextLayoutService.density;
   }
 
-  /** 逐字宽度（px） */
-  private static charWidth(ui: UIContext, ch: string, fontSizeVp: number): number {
-    const key: string = fontSizeVp.toString() + '|' + ch;
+  /** 逐字宽度（px）。fontWeight 参与测量与缓存键：渲染侧施加的字重必须参与度量（A1，Refs #142）。 */
+  private static charWidth(ui: UIContext, ch: string, fontSizeVp: number, fontWeight: number): number {
+    const key: string = fontSizeVp.toString() + '|' + fontWeight.toString() + '|' + ch;
     const hit: number | undefined = TextLayoutService.cache.get(key);
     if (hit !== undefined) {
       return hit;
     }
     let widthVp: number = fontSizeVp;
     try {
-      widthVp = ui.getMeasureUtils().measureText({ textContent: ch, fontSize: fontSizeVp });
+      widthVp = ui.getMeasureUtils().measureText({ textContent: ch, fontSize: fontSizeVp, fontWeight: fontWeight });
     } catch (err) {
       Logger.warn('measureText failed: ' + (err as Error).message);
     }
@@ -66,7 +66,8 @@ export class TextLayoutService {
     text: string,
     fontSizePx: number,
     lineHeightPx: number,
-    colorArgb: number
+    colorArgb: number,
+    fontWeight: number
   ): ReaderMeasuredBlock[] {
     const fontSizeVp: number = fontSizePx / TextLayoutService.densityPx();
     const style: ReaderTextStyle = new ReaderTextStyle({ colorArgb: colorArgb, fontSizePx: fontSizePx });
@@ -89,7 +90,7 @@ export class TextLayoutService {
         const ch: string = line.charAt(i);
         items.push(new ReaderMeasuredInlineItemText({
           value: ch,
-          widthPx: TextLayoutService.charWidth(ui, ch, fontSizeVp),
+          widthPx: TextLayoutService.charWidth(ui, ch, fontSizeVp, fontWeight),
           style: style,
           chapterPosition: position + offset
         }));
@@ -107,5 +108,48 @@ export class TextLayoutService {
       position += line.length + 1;
     }
     return blocks;
+  }
+
+  /**
+   * A2（Refs #142）：页 0 标题预留——按渲染侧同源参数（titleSize 字号、Bold 字重）测量章节标题，
+   * 产出 emphasized InlineParagraph（分页器 isTitleBlock 判定依据），分页器据其占高 +
+   * titleTop/BottomSpacingPx 在页 0 预留出与渲染侧标题 Text 等高的空区。
+   * 标题单行近似：整行按逐字宽度求和后由分页器按 viewport 折行（与正文同一逐字 items 通道）。
+   */
+  static buildTitleParagraph(
+    ui: UIContext,
+    title: string,
+    fontSizePx: number,
+    lineHeightPx: number,
+    colorArgb: number,
+    fontWeight: number
+  ): ReaderMeasuredBlock {
+    const fontSizeVp: number = fontSizePx / TextLayoutService.densityPx();
+    const style: ReaderTextStyle = new ReaderTextStyle({ colorArgb: colorArgb, fontSizePx: fontSizePx });
+    const lines: string[] = title.split('\n');
+    const items: ReaderMeasuredInlineItemText[] = [];
+    let position: number = 0;
+    for (const line of lines) {
+      for (let i = 0; i < line.length; i++) {
+        const ch: string = line.charAt(i);
+        items.push(new ReaderMeasuredInlineItemText({
+          value: ch,
+          widthPx: TextLayoutService.charWidth(ui, ch, fontSizeVp, fontWeight),
+          style: style,
+          chapterPosition: position
+        }));
+        position += 1;
+      }
+    }
+    return new ReaderMeasuredBlockInlineParagraph({
+      items: items,
+      indentCharacters: 0,
+      alignment: ReaderTextAlignment.START,
+      lineHeightPx: lineHeightPx,
+      baselineOffsetPx: lineHeightPx * 0.8,
+      baseTextSizePx: fontSizePx,
+      emphasized: true,
+      lineSpacingMultiplier: 1
+    });
   }
 }
