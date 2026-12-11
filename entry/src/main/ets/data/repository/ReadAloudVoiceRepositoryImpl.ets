@@ -4,6 +4,7 @@ import { HttpTTS } from '../entities/HttpTTS';
 import { ReadAloudVoiceEntity } from '../entities/ReadAloudVoiceEntity';
 import { BookVoiceBindingEntity } from '../entities/BookVoiceBindingEntity';
 import { AppDatabase } from '../AppDatabase';
+import { ReadAloudVoiceGateway } from '../../domain/usecase/SyncReadAloudVoicesUseCase';
 import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
 import { BookVoiceBinding } from '../../domain/model/readaloud/BookVoiceBinding';
 import { ReadAloudVoiceRepository } from './ReadAloudVoiceRepository';
@@ -165,6 +166,42 @@ export class ReadAloudVoiceRepositoryImpl implements ReadAloudVoiceRepository {
     binding.updatedAt = row.updatedAt;
     return binding;
   }
+
+/**
+ * 实体面网关（显式适配类）：domain/usecase/SyncReadAloudVoicesUseCase 的 ReadAloudVoiceGateway
+ * 以实体为行类型（产品实体字段与上游 domain ReadAloudVoice 逐项对齐），而本类主面按上游签名用
+ * domain 模型——两者同名方法返回类型不同，不能由一类同时 implements，故按「参数组合确需适配层
+ * 且接口已有声明」的例外立此显式类。4 个方法全部直通（upsertVoice 经 repository 主面复用孤儿守卫）。
+ */
+export class ReadAloudVoiceEntityGateway implements ReadAloudVoiceGateway {
+  private readonly dao: ReadAloudVoiceDao;
+  private readonly repository: ReadAloudVoiceRepositoryImpl;
+
+  constructor(dao: ReadAloudVoiceDao, repository: ReadAloudVoiceRepositoryImpl) {
+    this.dao = dao;
+    this.repository = repository;
+  }
+
+  /** 上游 withTransaction：本端入口 AppDatabase.withTransaction（可嵌套） */
+  async withTransaction<T>(action: () => Promise<T>): Promise<T> {
+    return AppDatabase.withTransaction(action);
+  }
+
+  /** 实体面 getVoices（上游 gateway 的行类型在本端按实体承载） */
+  async getVoices(): Promise<ReadAloudVoiceEntity[]> {
+    return this.dao.getVoices();
+  }
+
+  /** 实体面 upsertVoice：经 repository 主面走孤儿守卫（与上游同一份守卫语义） */
+  async upsertVoice(voice: ReadAloudVoiceEntity): Promise<void> {
+    await this.repository.upsertVoice(ReadAloudVoiceRepositoryImpl.toDomain(voice));
+  }
+
+  /** 实体面 deleteVoice */
+  async deleteVoice(voice: ReadAloudVoiceEntity): Promise<void> {
+    await this.dao.deleteVoice(voice);
+  }
+}
 
   private static bindingToEntity(binding: BookVoiceBinding): BookVoiceBindingEntity {
     const row: BookVoiceBindingEntity = new BookVoiceBindingEntity();

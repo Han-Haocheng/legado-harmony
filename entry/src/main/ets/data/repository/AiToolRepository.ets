@@ -270,7 +270,8 @@ export class AiToolRepository implements AiToolGateway {
     const limit: number = AiToolRepository.clamp(AiToolRepository.argInt(args, 'limit', 10), 1, 30);
     const bookName: string = (AiToolRepository.argString(args, 'bookName') ?? '').trim();
     const bookAuthor: string = (AiToolRepository.argString(args, 'bookAuthor') ?? '').trim();
-    const allBookmarks: Bookmark[] = await this.bookmarkDao.queryAll();
+    // 上游 :272 bookmarkDao.all（全量同步投影）；本端 BookmarkDao.flowAll() 即该全量查询的 Promise 形态
+    const allBookmarks: Bookmark[] = await this.bookmarkDao.flowAll();
     const lower: string = query.toLowerCase();
     const filtered: Bookmark[] = [];
     for (const bookmark of allBookmarks) {
