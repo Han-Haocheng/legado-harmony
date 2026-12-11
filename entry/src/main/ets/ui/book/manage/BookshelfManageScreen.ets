@@ -4,7 +4,12 @@ import { BookSource } from '../../../data/entities/BookSource';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
 import { Logger } from '../../../utils/AppLog';
 import { BookshelfManageController } from './BookshelfManageController';
-import { BookshelfManageUiState, GroupOption } from './BookshelfManageModels';
+import {
+  BookshelfManageEffectKind,
+  BookshelfManageIntent,
+  BookshelfManageUiState,
+  GroupOption,
+} from './BookshelfManageModels';
 import { HosColors, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
 import { AppTheme as KitTheme } from '@arkui-kit/md3';
@@ -40,6 +45,12 @@ export struct BookshelfManageScreen {
 
   onBack: () => void = () => {};
   /**
+   * 波 1（issue #140 #43/#44）：书籍/书籍集合变更回传。上游 viewModel.effects 由 Screen.kt:321 收口
+   * （NotifyBookChanged 在上游是 Unit——它靠 books Flow 自动刷新）；本端一次性读改写下，
+   * 由本回调统一通知：管理页 syncState + 书架页 requestShelfRefresh。
+   */
+  onBooksChanged: (bookUrls: string[]) => void = () => {};
+  /**
    * 集成接线（agent-4）：打开书籍信息。上游 BookshelfManageScreenEffect.OpenBookInfo
    * （BookshelfManageScreenViewModel.kt:1006-1013 → BookshelfManageScreen.kt:323），
    * 由书籍行的下拉「书籍信息」触发；本端用长按菜单等价。
@@ -51,6 +62,16 @@ export struct BookshelfManageScreen {
   private controller: BookshelfManageController = new BookshelfManageController();
 
   aboutToAppear(): void {
+    // 上游 Initialize 走 dispatch（Screen.kt → Initialize，issue #140 波 1 #1）：
+    // 初始分组 != -1 时由 reload 的 changeGroup 分支承接（与 dispatch CHANGE_GROUP 同一实现）；
+    // -1 时走 dispatch INITIALIZE 保留组名/选中重解的 initialize 语义。
+    if (this.initialGroupId === -1) {
+      this.controller.dispatch(BookshelfManageIntent.initialize(-1))
+        .then((): void => {
+          this.syncState();
+          this.drainEffects();
+        });
+    }
     this.reload();
   }
 
@@ -63,6 +84,7 @@ export struct BookshelfManageScreen {
         this.initialGroupId = -1;
       }
       this.syncState();
+      this.drainEffects();
     } finally {
       this.busy = false;
     }
@@ -77,6 +99,32 @@ export struct BookshelfManageScreen {
     this.exportSettings = this.controller.exportSettings();
   }
 
+
+  /**
+   * 上游 Screen 的 effects 收集（BookshelfManageScreen.kt:316-324）：逐条消费控制器的副作用。
+   * ShowMessage → AppToast（上游 :320 toastOnUi）；OpenBookInfo → onOpenBookInfo（上游 :322-324）；
+   * NOTIFY_BOOK(S)_CHANGED → onBooksChanged（上游 :321 NotifyBookChanged 是 Unit、刷新靠 books Flow；
+   * 本端一次性读改写为显式通知，见 Controller 文件头登记）。
+   */
+  private drainEffects(): void {
+    for (const effect of this.controller.takeEffects()) {
+      if (effect.kind === BookshelfManageEffectKind.SHOW_MESSAGE) {
+        AppToast.show(effect.message);
+      } else if (effect.kind === BookshelfManageEffectKind.OPEN_BOOK_INFO) {
+        this.onOpenBookInfo(effect.name, effect.author, effect.bookUrl);
+      } else if (effect.kind === BookshelfManageEffectKind.NOTIFY_BOOK_CHANGED) {
+        this.onBookChangedEffect([effect.bookUrl]);
+      } else if (effect.kind === BookshelfManageEffectKind.NOTIFY_BOOKS_CHANGED) {
+        this.onBookChangedEffect(effect.bookUrls);
+      }
+    }
+  }
+
+  /** 变更回传收口：先同步本页状态，再交宿主刷新书架（#43/#44 判据：回调 ≥1 次） */
+  private onBookChangedEffect(bookUrls: string[]): void {
+    this.syncState();
+    this.onBooksChanged(bookUrls);
+  }
 
   private selectedCount(): number {
     return this.uiState.selectedBookUrls.length;
@@ -170,6 +218,7 @@ export struct BookshelfManageScreen {
     try {
       const deleted: number = await this.controller.deleteSelectedBooks();
       this.syncState();
+      this.drainEffects();
       AppToast.show('已删除 ' + deleted.toString() + ' 本书');
     } catch (err) {
       Logger.error('deleteSelected failed: ' + (err as Error).message);
@@ -189,6 +238,7 @@ export struct BookshelfManageScreen {
     try {
       const moved: boolean = await this.controller.moveSelectedToGroup(groupId);
       this.syncState();
+      this.drainEffects();
       AppToast.show(moved ? '已移入分组' : '移入分组失败');
     } finally {
       this.busy = false;
@@ -324,7 +374,12 @@ export struct BookshelfManageScreen {
     Menu() {
       MenuItem({ content: $r('app.string.book_info') })
         .onClick(() => {
-          this.onOpenBookInfo(book.name, book.author, book.bookUrl);
+          // 上游 BookshelfManageScreen.kt:826 dispatch(OpenBookInfoPreview(book, inBookshelf=true))；
+          // 未入架的候选书由控制器先落搜索表（openBookInfoPreview），选中集内的书都在架。
+          this.controller.dispatch(BookshelfManageIntent.openBookInfoPreview(book, true))
+            .then((): void => {
+              this.drainEffects();
+            });
         })
     }
   }

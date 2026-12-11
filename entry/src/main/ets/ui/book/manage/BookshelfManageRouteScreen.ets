@@ -15,6 +15,8 @@ export struct BookshelfManageRouteScreen {
   onBack: () => void = () => {};
   /** 集成接线（agent-4）：向上透传书籍信息入口（上游 onOpenBookInfo） */
   onOpenBookInfo: (name: string, author: string, bookUrl: string) => void = () => {};
+  /** 波 1（issue #140 #43/#44）：书籍/书籍集合变更回传，由导航宿主通知书架页重读库 */
+  onBooksChanged: (bookUrls: string[]) => void = () => {};
 
   build() {
     Column() {
@@ -25,6 +27,9 @@ export struct BookshelfManageRouteScreen {
         },
         onOpenBookInfo: (name: string, author: string, bookUrl: string) => {
           this.onOpenBookInfo(name, author, bookUrl);
+        },
+        onBooksChanged: (bookUrls: string[]) => {
+          this.onBooksChanged(bookUrls);
         }
       })
     }

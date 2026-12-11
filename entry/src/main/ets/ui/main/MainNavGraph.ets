@@ -437,6 +437,13 @@ export struct MainNavGraphContent {
             param.author = author;
             param.bookUrl = bookUrl;
             MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+          },
+          // 波 1（issue #140 #43/#44）：管理页批量动作（移组/删除/换源）后书架页重读库
+          // —— 与 BookInfoRouteScreen.onShelfChanged 同一通道（shelfRefreshTick）
+          onBooksChanged: (bookUrls: string[]) => {
+            if (bookUrls.length > 0) {
+              MainNavigator.requestShelfRefresh();
+            }
           }
         })
       } else if (this.routeName === ROUTE_READ_MANGA) {

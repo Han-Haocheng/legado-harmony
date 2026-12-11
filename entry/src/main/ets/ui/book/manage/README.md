@@ -34,6 +34,12 @@
 | 删除源文件 | ❌ | LocalConfig / SAF 未移植；开关不写入，避免给出假能力 |
 | 缓存 / 一键缓存 / 下载状态 | ❌ | CacheBook 服务未移植 |
 | 批量换源（选目标书源 → 逐本换源） | ✅ | domain/usecase/ChangeBookSourceUseCase.batchChangeTo（装配见 ui/book/info/ChangeSourcePorts.ets） |
+| dispatch（Intent 唯一入口） | ✅ 波 1 | `BookshelfManageController.dispatch`（上游 :231 when 的已承接 14 分支） |
+| 组名刷新 refreshGroupName | ✅ 波 1 | `BookGroupRepository.getByID`（上游 :577） |
+| 分组/书籍订阅 observeGroups/observeBooks | ⚠️ 波 1 改写 | 一次性读替代 Flow 订阅（见文件头「一次性读改写」节） |
+| 预览纯控制 skip/select/update/remove | ✅ 波 1 | 上游 :917/:931/:951/:1017，`batchChangePreviewItems` 不可变更新 |
+| 预览跳详情 openBookInfoPreview | ✅ 波 1 | 未入架先落搜索表（上游 :1006 saveSearchBooks）→ OpenBookInfo |
+| 变更回传 emitBook(s)Changed | ✅ 波 1 | cacheVersion + NotifyBookChanged；批量回传补 NOTIFY_BOOKS_CHANGED（上游靠 Flow） |
 | 批量换源候选预览弹层（prepareBatchChange） | ❌ | 用例方法已可用，弹层（上游 ChangeSourceMigrationOptionsSheet + 预览列表）未接 |
 | 导出执行（普通/漫画、章节范围） | ❌ | ExportBookService 未移植 |
 | 分组内手动排序（MoveBookOrder） | ❌ | `BookRepository` 只有整本 update，缺 order 写回接口，避免写坏排序 |

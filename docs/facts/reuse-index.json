@@ -56,6 +56,22 @@
       "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family formatSize"
     },
     {
+      "id": "bookToSearchBook",
+      "capability": "Book 实体转 SearchBook（上游 Book.toSearchBook() 的字段映射）",
+      "canonical": "entry/src/main/ets/model/webBook/BookList.ets#makeSearchBook",
+      "mergeTarget": "entry/src/main/ets/model/webBook/BookList.ets",
+      "status": "migrating",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/data/entities/Book.kt:385",
+      "deletePlan": "实体方法 Book.toSearchBook 落地后两份一起删（BookList.makeSearchBook + ui/book/manage/BookshelfManageController.ets#toSearchBook，issue #140 波 1 #38 引入）",
+      "aliases": [
+        "toSearchBook",
+        "makeSearchBook",
+        "实体转搜索书"
+      ],
+      "note": "实体方法归属实体写域（BookList.ets:9 同因先例），两份映射都按上游 :385 逐字对齐，落地后同批删"
+    },
+    {
       "id": "hexToArgb",
       "capability": "#RGB/#AARRGGBB 转 ARGB 整数",
       "canonical": "entry/src/main/ets/utils/Color.ets#parseHexColor",
