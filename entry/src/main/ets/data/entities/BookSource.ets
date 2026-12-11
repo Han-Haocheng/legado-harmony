@@ -26,6 +26,8 @@
 
 import { ExploreKind } from './rule/ExploreKind';
 import { FlexChildStyle } from './rule/FlexChildStyle';
+import { Cache } from './Cache';
+import type { CacheDao } from '../dao/CacheDao';
 
 /** 书源列表规则（上游 interface BookListRule）：搜索 / 发现结果的 10 个公共字段。 */
 export interface BookListRule {
@@ -741,6 +743,86 @@ export class BookSource {
   hasGroup(group: string): boolean {
     const current: Set<string> | null = this.groupSet();
     return current !== null && current.has(group);
+  }
+
+  /** 上游 BookSource.kt:116-118 getKey()：源变量等缓存键的宿主键 = bookSourceUrl */
+  getKey(): string {
+    return this.bookSourceUrl;
+  }
+
+  /** 上游 BookSource.kt:246-252 getDisplayVariableComment(otherComment)：变量说明为空时退回 otherComment */
+  getDisplayVariableComment(otherComment: string): string {
+    if (this.variableComment === null || this.variableComment.trim().length === 0) {
+      return otherComment;
+    }
+    return this.variableComment + '\n' + otherComment;
+  }
+
+  // ---------------- 源变量读写（上游 BaseSource.kt:232-271 的 CacheManager 面） ----------------
+  //
+  // 上游 setVariable/getVariable 走 CacheManager（内存 LruCache + caches 表）。本端 CacheDao 是 Promise 面，
+  // 而 getVariable 被 VM（详情页变量 Sheet）同步调用——与 help/http/MemoryCache.ets 同款处境。
+  // 做法：进程内读缓存（Map）即写即读（上游内存层语义），落库走 CacheDao 后台写（上游磁盘层语义）。
+  // C 类替身：可证范围 = 同一进程内写后读、删后读一致；失效范围 = 进程重启后缓存丢失
+  // （上游靠 caches 表恢复；本端 caches 表仍有写入，读侧恢复面待 CacheManager 同步化后接回）。
+
+  /** 进程内源变量读缓存：key = sourceVariable_<getKey()> */
+  private static readonly sourceVariableMemory: Map<string, string> = new Map<string, string>();
+
+  /**
+   * CacheDao 注入槽（组合根装配；与 Models.FileDoc.fromUriProbe 的 setProbes 同款静态注入）。
+   * 实体不 import di/AppModule（保持实体→上层零依赖，防循环）；不注入时内存层照常工作，磁盘层静默跳过。
+   */
+  private static cacheDao: CacheDao | null = null;
+
+  /** 组合根（di/AppModule.init）调用：注入后磁盘层生效 */
+  static setCacheDao(dao: CacheDao | null): void {
+    BookSource.cacheDao = dao;
+  }
+
+  /** 上游 BaseSource.kt:240-246 setVariable(variable)：null 删键，非 null 写键 */
+  setVariable(variable: string | null): void {
+    const key: string = 'sourceVariable_' + this.getKey();
+    if (variable === null) {
+      BookSource.sourceVariableMemory.delete(key);
+    } else {
+      BookSource.sourceVariableMemory.set(key, variable);
+    }
+    const dao: CacheDao | null = BookSource.cacheDao;
+    if (dao !== null) {
+      void dao.delete(key).catch((): void => {});
+      if (variable !== null) {
+        const cache: Cache = new Cache();
+        cache.key = key;
+        cache.value = variable;
+        cache.deadline = 0;
+        void dao.insert(cache).catch((): void => {});
+      }
+    }
+  }
+
+  /** 上游 BaseSource.kt:265-271 getVariable()：临时变量优先，再回落缓存，都没有返回空串 */
+  getVariable(): string {
+    const temporary: string | null = this.getTemporaryVariable();
+    if (temporary !== null) {
+      return temporary;
+    }
+    const memory: string | undefined = BookSource.sourceVariableMemory.get('sourceVariable_' + this.getKey());
+    return memory === undefined ? '' : memory;
+  }
+
+  /** 上游 BaseSource.setVariable 同实现的历史重载（BaseSource.ets:79 TODO 的收敛点）：与 setVariable 一致 */
+  putVariable(variable: string | null): void {
+    this.setVariable(variable);
+  }
+
+  /** 上游 BaseSource.kt:273-275 setTemporaryVariable：基类默认空方法（BookSource 未覆写） */
+  setTemporaryVariable(variable: string | null): void {
+  }
+
+  /** 上游 BaseSource.kt:277-278 getTemporaryVariable：基类默认 null（BookSource 未覆写） */
+  getTemporaryVariable(): string | null {
+    return null;
   }
 
   /** 上游 fun removeInvalidGroups()：把「失效」与「校验超时」分组从书源上摘掉 */

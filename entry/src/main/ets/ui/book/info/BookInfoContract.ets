@@ -17,6 +17,8 @@
  */
 
 import { BookshelfConflict, ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
+import { SearchBook } from '../../../data/entities/SearchBook';
+import { ReadRecordTimelineDay } from '../../../data/entities/readRecord/ReadRecordTimelineDay';
 
 /** 上游 BookInfoBookUi：详情页只读的书籍投影 */
 export class BookInfoBookUi {
@@ -50,12 +52,12 @@ export class BookInfoSourceUi {
 /**
  * 详情页状态。上游 BookInfoUiState 的字段里，以下这些本波次**没有对应能力**，故不设字段
  * （不是忘了，是不想留永远为空的假字段）：
- *   webFiles / ArchiveEntries 相关 —— 鸿蒙侧还没有网页书文件与压缩包导入；
+ *   webFiles 相关 —— 鸿蒙侧还没有网页书文件导入；ArchiveEntries 已随 Wave2 落地（A6）。
  *   highlightedTags / kindLabels 由标签规则仓库算，标签规则页还没移植；
- *   readRecordTimelineDays / readRecordTotalTime —— 阅读记录仓库还没移植；
- *   relatedBooks / characters / knowledgeEntries / recentEvents —— 知识/事件数据层已移植
+ *   readRecordTimelineDays / readRecordTotalTime 已随 Wave2 落地（A1，ReadRecordRepository）；
+ *   characters / knowledgeEntries / recentEvents —— 知识/事件数据层已移植
  *   （ui/book/knowledge，agent-7 交付 2,659 行），本页只保留「进入知识页」的入口（集成接线 agent-4），
- *   列表/详情在知识页内；relatedBooks 仍未移植；
+ *   列表/详情在知识页内；relatedBooks 已随 Wave2 落地（A10 作者其它作品）；
  *   private* / showPrivatePasswordDialog —— 私密内容网关未移植；
  *   bookInfoFollowCoverColor / bookInfoNetworkCoverBackground / defaultCover 等封面设置
  *   —— 封面设置网关（ui/config/coverConfig）归设置波次。
@@ -95,6 +97,39 @@ export class BookInfoUiState {
   isResolvingShelfConflict: boolean = false;
   /** 书架里同一部作品的其他副本（上游 shelfDuplicates :71） */
   shelfDuplicates: ConflictBookSummary[] = [];
+  /** 当前副本累计阅读时长（毫秒）。上游 BookInfoUiState.readRecordTotalTime :33 */
+  readRecordTotalTime: number = 0;
+  /** 当前副本按天时间线。上游 BookInfoUiState.readRecordTimelineDays :34-35 */
+  readRecordTimelineDays: ReadRecordTimelineDay[] = [];
+  /** 作者其它作品 / 关联书籍模块。上游 BookInfoUiState.relatedBooks :39 */
+  relatedBooks: RelatedBooksUi[] = [];
+}
+
+/** 上游 ui/widget/components/variable/VariableEditor.kt:17-22 VariableEditorUiState（4 字段逐字对齐） */
+export class VariableEditorUiState {
+  title: string = '';
+  key: string = '';
+  value: string = '';
+  comment: string = '';
+}
+
+/**
+ * 上游 BookInfoContract.kt:187-193 RelatedBooksUi：key/title/url/resolvedUrl/books。
+ * books 用 SearchBook[]（ImmutableList 的 ArkTS 形态）。
+ */
+export class RelatedBooksUi {
+  key: string = '';
+  title: string = '';
+  url: string = '';
+  resolvedUrl: string = '';
+  books: SearchBook[] = [];
+}
+
+/** 上游 BookInfoContract.kt:165-169 ArchiveEntries Sheet 载荷（archiveUri/entries/openAfterImport 逐字对齐） */
+export class ArchiveEntriesState {
+  archiveUri: string = '';
+  entries: string[] = [];
+  openAfterImport: boolean = false;
 }
 
 /** 上游 BookInfoSheet 的种类 */
@@ -104,7 +139,11 @@ export enum BookInfoSheetKind {
   GROUP_PICKER = 2,
   SOURCE_PICKER = 3,
   READ_RECORD = 4,
-  SHELF_DELETE = 5
+  SHELF_DELETE = 5,
+  /** 上游 BookInfoSheet.Variable（Contract.kt:170） */
+  VARIABLE = 6,
+  /** 上游 BookInfoSheet.ArchiveEntries（Contract.kt:165-169） */
+  ARCHIVE_ENTRIES = 7
 }
 
 /**
@@ -114,6 +153,10 @@ export enum BookInfoSheetKind {
 export class BookInfoSheet {
   kind: BookInfoSheetKind = BookInfoSheetKind.NONE;
   deleteOriginal: boolean = false;
+  /** VARIABLE 载荷：上游 BookInfoSheet.Variable(editor) 的 editor */
+  editor: VariableEditorUiState | null = null;
+  /** ARCHIVE_ENTRIES 载荷：上游 BookInfoSheet.ArchiveEntries(archiveUri, entries, openAfterImport) */
+  archive: ArchiveEntriesState | null = null;
 
   static of(kind: BookInfoSheetKind): BookInfoSheet {
     const sheet: BookInfoSheet = new BookInfoSheet();
@@ -169,7 +212,17 @@ export enum BookInfoIntentKind {
   /** 冲突解决：共存（上游 CoexistWithShelfConflict，Contract :237） */
   COEXIST_WITH_SHELF_CONFLICT = 27,
   /** 冲突解决：迁移（上游 MigrateShelfConflict，Contract :243） */
-  MIGRATE_SHELF_CONFLICT = 28
+  MIGRATE_SHELF_CONFLICT = 28,
+  /** 变量编辑：草稿更新（上游 UpdateVariable，Contract.kt:199） */
+  UPDATE_VARIABLE = 29,
+  /** 变量编辑：保存并关闭（上游 SaveVariable，Contract.kt:200） */
+  SAVE_VARIABLE = 30,
+  /** 压缩包条目导入（上游 SelectArchiveEntry，Contract.kt:262-266） */
+  SELECT_ARCHIVE_ENTRY = 31,
+  /** 关联书籍点击（上游 RelatedBookClick，Contract.kt:268） */
+  RELATED_BOOK_CLICK = 32,
+  /** 关联书籍 More（上游 RelatedBooksMore，Contract.kt:269） */
+  RELATED_BOOKS_MORE = 33
 }
 
 /** 上游 BookInfoIntent：一个 kind + 该 kind 需要的载荷字段 */
@@ -196,6 +249,15 @@ export class BookInfoIntent {
   summary: ConflictBookSummary | null = null;
   /** COEXIST_WITH_SHELF_CONFLICT / MIGRATE_SHELF_CONFLICT 载荷：在架已有作品主键 */
   existingBookUrl: string = '';
+  /** UPDATE_VARIABLE 载荷：编辑中的变量文本（上游 UpdateVariable(value)） */
+  value: string = '';
+  /** SELECT_ARCHIVE_ENTRY / RELATED_BOOKS_MORE 载荷：压缩包 uri / 模块 resolvedUrl */
+  archiveUri: string = '';
+  entryName: string = '';
+  openAfterImport: boolean = false;
+  resolvedUrl: string = '';
+  /** RELATED_BOOK_CLICK 载荷：命中的搜索条目（上游 RelatedBookClick(book)） */
+  relatedBook: SearchBook | null = null;
 
   static of(kind: BookInfoIntentKind): BookInfoIntent {
     const intent: BookInfoIntent = new BookInfoIntent();
@@ -229,6 +291,45 @@ export class BookInfoIntent {
     return intent;
   }
 
+  /** 上游 UpdateVariable(value)（Contract.kt:199） */
+  static updateVariable(value: string): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.UPDATE_VARIABLE;
+    intent.value = value;
+    return intent;
+  }
+
+  /** 上游 SaveVariable（Contract.kt:200） */
+  static saveVariable(): BookInfoIntent {
+    return BookInfoIntent.of(BookInfoIntentKind.SAVE_VARIABLE);
+  }
+
+  /** 上游 SelectArchiveEntry(archiveUri, entryName, openAfterImport)（Contract.kt:262-266） */
+  static selectArchiveEntry(archiveUri: string, entryName: string, openAfterImport: boolean): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.SELECT_ARCHIVE_ENTRY;
+    intent.archiveUri = archiveUri;
+    intent.entryName = entryName;
+    intent.openAfterImport = openAfterImport;
+    return intent;
+  }
+
+  /** 上游 RelatedBookClick(book: SearchBook)（Contract.kt:268） */
+  static relatedBookClick(book: SearchBook): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.RELATED_BOOK_CLICK;
+    intent.relatedBook = book;
+    return intent;
+  }
+
+  /** 上游 RelatedBooksMore(title, url)（Contract.kt:269） */
+  static relatedBooksMore(resolvedUrl: string): BookInfoIntent {
+    const intent: BookInfoIntent = new BookInfoIntent();
+    intent.kind = BookInfoIntentKind.RELATED_BOOKS_MORE;
+    intent.resolvedUrl = resolvedUrl;
+    return intent;
+  }
+
   static selectCover(coverUrl: string): BookInfoIntent {
     const intent: BookInfoIntent = new BookInfoIntent();
     intent.kind = BookInfoIntentKind.SELECT_COVER;
@@ -254,7 +355,9 @@ export enum BookInfoEffectKind {
    */
   OPEN_KNOWLEDGE = 9,
   /** 跳到另一本书的详情页（上游 BookInfoEffect.NavigateToBookInfo，Contract :319-324） */
-  NAVIGATE_TO_BOOK_INFO = 10
+  NAVIGATE_TO_BOOK_INFO = 10,
+  /** 跳到发现页（上游 BookInfoEffect.NavigateToExploreShow，Contract :325-330） */
+  NAVIGATE_TO_EXPLORE_SHOW = 11
 }
 
 /** 上游 BookInfoEffect：一次性副作用，由宿主（BookInfoRouteScreen）执行 */
@@ -272,6 +375,9 @@ export class BookInfoEffect {
   navAuthor: string = '';
   navOrigin: string = '';
   navCoverPath: string = '';
+  /** NAVIGATE_TO_EXPLORE_SHOW 载荷：上游 NavigateToExploreShow(title, sourceUrl, exploreUrl) */
+  navTitle: string = '';
+  navExploreUrl: string = '';
 
   static message(message: string): BookInfoEffect {
     const effect: BookInfoEffect = new BookInfoEffect();

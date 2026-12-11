@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "book-detail-wave2-models",
+  "title": "书籍详情 Wave2 模型补齐（Book 变量四方法 / BaseBook 变量协议 / BookSource 源变量与说明 / 副本阅读时长）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/Book.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BaseBook.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/analyzeRule/RuleDataInterface.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReadRecordRepository.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "闭包 = BaseBook.kt 52 行整文件 + RuleDataInterface.kt 37 行整文件 + BaseSource.kt 变量方法族块 L232-278 + BookSource.kt L246-252 + ReadRecordRepository.kt 统计块 L232-239（getBookCopyReadTime）逐字节照抄，块 sha 由 prepare 断言；Book.kt 只断言全文 sha（515 行），variableMap 懒建块 L155-157 进闭包由 Book 类其余方法桩补齐"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "变量/说明/读时方法族闭包就位（2 整文件 + 3 方法块）",
+      "argv": ["node", "cases/book-detail-wave2-models/prepare.mjs", "--refs", "${refs}"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（9 场景）",
+      "argv": [
+        "apk2hap", "gen-golden", "--lang", "jvm",
+        "--src", "${refs}/m1/book-detail-wave2-models/closure-min",
+        "--main", "${refs}/m1/book-detail-wave2-models/closure-min/Main.kt",
+        "--manual-extractions", "cases/book-detail-wave2-models/manual-extractions.json",
+        "--out", "out/case/book-detail-wave2-models/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": ["node", "cases/book-detail-wave2-models/freeze.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "重放 9 场景",
+      "argv": ["node", "--experimental-strip-types", "cases/book-detail-wave2-models/src/replay.ts"],
+      "stdoutFile": "out/case/book-detail-wave2-models/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%",
+      "argv": [
+        "apk2hap", "verify-fidelity",
+        "--golden", "cases/book-detail-wave2-models/golden.json",
+        "--actual", "out/case/book-detail-wave2-models/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": { "exit": 0, "report": { "fidelityPct": 100, "sameItems": 18, "totalItems": 18, "missingScenarios": 0 } }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0",
+      "argv": [
+        "apk2hap", "adapt-arkts",
+        "--src", "cases/book-detail-wave2-models/src/store-only",
+        "--out", "out/case/book-detail-wave2-models/ets",
+        "--ets", "--report", "out/case/book-detail-wave2-models/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": { "exit": 0 }
+    }
+  ]
+}
