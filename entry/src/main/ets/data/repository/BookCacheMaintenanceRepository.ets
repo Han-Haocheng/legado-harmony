@@ -547,7 +547,12 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
     }
     const file: string = this.chapterContentFile(book, chapter);
     FileUtils.createFolderIfNotExist(file.substring(0, file.lastIndexOf('/')));
-    fs.writeText(file, content);
+    const file2 = fs.openSync(file, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+    try {
+      fs.writeSync(file2.fd, content);
+    } finally {
+      fs.closeSync(file2);
+    }
   }
 
   /** 上游 BookHelp.countCachedChapters(book)（BookHelp.kt:775-779）：卷标题恒算已缓存，其余看正文文件 */
