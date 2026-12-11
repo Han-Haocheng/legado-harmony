@@ -1,7 +1,7 @@
 import { AppModule } from '../../../di/AppModule';
 import { ReadRecordRepository } from '../../../data/repository/ReadRecordRepository';
 import { ReadRecordTimelineDay } from '../../../data/entities/readRecord/ReadRecordTimelineDay';
-import { SearchBook } from '../../../data/entities/SearchBook';
+import { SearchBook as SearchBookEntity } from '../../../data/entities/SearchBook';
 import { RelatedBooks } from '../../../model/webBook/RelatedBooks';
 import { WebBook } from '../../../model/webBook/WebBook';
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
@@ -1224,11 +1224,11 @@ export class BookInfoViewModel {
       if (author.length === 0) {
         return;
       }
-      let filtered: SearchBook[] = [];
+      let filtered: SearchBookEntity[] = [];
       if (theme.bookInfoAuthorSearchFallback
         && (source.ruleBookInfo === null || source.ruleBookInfo.relatedBooks === null
           || source.ruleBookInfo.relatedBooks.trim().length === 0)) {
-        const books: SearchBook[] = await WebBook.searchBookAwait(source, author, 1,
+        const books: SearchBookEntity[] = await WebBook.searchBookAwait(source, author, 1,
           (_name: string, itemAuthor: string, _kind: string | null): boolean =>
             this.normalizeAuthorName(itemAuthor) === author);
         const currentName: string = book.name.trim();
