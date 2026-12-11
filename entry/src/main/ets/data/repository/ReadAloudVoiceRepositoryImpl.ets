@@ -191,9 +191,9 @@ export class ReadAloudVoiceRepositoryImpl implements ReadAloudVoiceRepository {
  */
 export class ReadAloudVoiceEntityGateway implements ReadAloudVoiceGateway {
   private readonly dao: ReadAloudVoiceDao;
-  private readonly repository: ReadAloudVoiceRepositoryImpl;
+  private readonly repository: ReadAloudVoiceRepository;
 
-  constructor(dao: ReadAloudVoiceDao, repository: ReadAloudVoiceRepositoryImpl) {
+  constructor(dao: ReadAloudVoiceDao, repository: ReadAloudVoiceRepository) {
     this.dao = dao;
     this.repository = repository;
   }
