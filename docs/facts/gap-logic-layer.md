@@ -205,6 +205,7 @@ for f in entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyleStore.ets \
 ```
 
 **维持真断链（2 条）**：
+> **2026-12-11 现状复核（W1b 后 @ d7da6e7）**：2 条仍断链——`help/book/BookContent.ets`、`constant/Theme.ets` 在树内均不存在（`ls` 复算 ABSENT），`view/Theme.ets` 顶名仍在；本轮 W1b 删除与 #130 接线均未触碰这两条。
 
 | 名字 | 上游位置 | 本端现状（main@7db61ad） | 可能的后果 |
 |---|---|---|---|
@@ -216,29 +217,32 @@ for f in entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyleStore.ets \
 > 注：断链判据是「import 里的末段名字在本地找不到同名文件」。ArkTS 编译会先报 `Cannot find module`；若构建绿，说明命中在注释/字符串里，需人工复核，**不要直接当运行期崩溃**。
 
 > 本次实测的中间产物（脚本与逐条清单）留在 `line/help-a` 工作树的 `out/gap*`（gitignored 草稿，不入库）；本 md 是唯一入库产出。
-## 3 死码清单（已写但未接线：79 文件 / 12,742 行）
+## 3 死码清单（已写但未接线；W1b 后全域重算：137 文件 / 24,520 行 @ d7da6e7）
 
-口径：零个其它 .ets 通过 from 引用（index.ets 按目录名）。**全部 79 条都是零引用，不存在「只被另一个死文件引用」的链**（实测 chain=0）。
+> **2026-12-11 全域口径复核 + W1b 删除后重算**（基线 `origin/main @ d7da6e7`；方法与口径 = issue #121 §0 的 BFS 静态 import 图：种子 = module.json5 srcEntry `EntryAbility.ets` + main_pages.json `pages/Index` + worker 字符串边 `entry/ets/workers/JsEngineWorker.ets`；**实跑重算，非 159−28 估数**；口径与 #121 命令同源）。
+>
+> **变化来源（159 → 137）**：① W1b（PR #129，3 提交 `6a48e74`/`2699492`/`63955f1`）删除 28 文件 / 3,345 行，全部命中旧 79 条零引用名单（`git log 8ddf9f4..d7da6e7 --diff-filter=D --numstat -- entry/src/main/ets` 复算 = 28 文件 / 3,345 行）；② 删除 28 条中 25 条属 #121 的 159 名单、3 条（MangaSettingsRelevance、SpeechVoiceRouter、MangaReaderSessionFactory）为被删死文件的级联引用源——它们的引用方（SpeechVoiceRouter→ReadAloudPlaybackQueue、ChangeSourceSearchUseCase→SearchBooksUseCase、SyncHttpTtsCatalogUseCase→SyncReadAloudVoicesUseCase、GenerateBookshelfAutoGroupPlanUseCase→BookshelfAutoGroupPlanParser）也是死文件并被一并删除，故 6 条由「被引用」变回「零引用」（净 +6）；③ 删除后 `FindBookshelfConflictUseCase` / `model/SourceCallBack.ets` 被 `ui/book/info/BookInfoViewModel.ets:24` / `:11` 引用（#130 波次接线），移出死码（−2）；④ 3 条同名双胞胎按 #121 口径按全路径计（MangaCloudOcr.ets 仓储版、PlaybackCapsuleGateway.ets gateway 版、ChineseUtils.ets lib 版；各自存在同名存活替身），维持零引用判定。
+>
+> **重算读数**：全域 1,060 个 .ets（220,948 行）中零引用 **137 文件 / 24,520 行**；BFS 不可达 **239 文件 / 46,203 行**（821 可达）。复核基线：本方法在 be0df3c 上复算 = 162/26,588 + 270/49,853，与 issue #121 的 159/25,955 + 266/48,453 差 3 条为「同名双胞胎按全路径计」口径差（逐文件 diff 已核）。
+>
+> | 子域（零引用重算 @ d7da6e7） | 条数 |
+> |---|---|
+> | data/repository（含 manga/translation 13） | 40 |
+> | domain/usecase | 14 |
+> | feature/reader/core/*（model 10 + layout 5 + source 4 + semantic 2 + style 2） | 23 |
+> | domain/model（5）+ domain/model/readaloud（2） | 7 |
+> | lib/quick/transfer/*（dictionary 5 + transfer 4 + tc 4 + constants 1） | 14 |
+> | data/entities（3）+ data/entities/rule（1）+ data（1） | 5 |
+> | help/*（book 3 + storage 2 + audio 1 + audio/readaloud/playback 1） | 7 |
+> | domain/gateway | 3 |
+> | model/*（localBook 3 + audio 1 + tts 1） | 5 |
+> | utils（3）+ utils/kt（2） | 5 |
+> | service/*（epub 2 + backup 1） | 3 |
+> | 其余单条（constant、exception、entryability、ui/ai、ui/book/manga、ui/theme、model/tts、workers/JsEngineWorker 等） | 各 1 |
+>
+> 旧 §3 的 79 条域内名单：**76 条仍零引用**（3 条被 W1b 删除 + 3 条见上②④口径归并）、其余 24 条为 §1 全域新增（data/**、feature/reader/core/** 等 #121 已列）。**不在此复列全部 137 条逐文件名**；全量清单由复算脚本输出，真源口径与逐条名单维护沿用 issue #121。
 
-| 子域 | 条数 | 文件（行数） | 应接在哪（建议接点，需人工确认） |
-|---|---|---|---|
-| domain/usecase | 31 | CacheBookChaptersUseCase(101), HomeDashboardUseCase(82), IdentifyBookCharactersUseCase(450), ImportBookshelfUseCase(170), RefineSpeechWithAiUseCase(711), RefreshTocUseCase(162), RelocateMarkingTargetUseCase(94), RemoveBookGroupAssignmentUseCase(22), SaveBookContentProcessUseCase(112), SaveSearchBooksUseCase(30), ShrinkDatabaseUseCase(22), StartBookSourceCheckUseCase(22), SyncHttpTtsCatalogUseCase(65), TranslateChapterUseCase(650), UpdateBooksGroupUseCase(48), VerifyBookmarkTargetUseCase(54), AddBookUseCase(155), AiChatGenerationUseCase(217), AiTaskManager(299), AiToolAwareGenerationUseCase(215), ApplyBookshelfAutoGroupPlanUseCase(102), AppStartupMaintenanceUseCase(20), BackupRestoreUseCase(26), ChangeSourceSearchUseCase(378), CleanSelectedTextUseCase(322), CoverAlbumUseCase(70), DeleteBooksUseCase(65), ExploreKindUiUseCase(149), ExportBookshelfUseCase(86), FindBookshelfConflictUseCase(89), GenerateBookshelfAutoGroupPlanUseCase(602) | 对应 ui/** 页面的 ViewModel/事件处理（书架导入导出、换源、AI、目录刷新、字符识别）；接线前需先有该页 |
-| lib/quick | 13 | TransType(47), BasicDictionary(114), DictionaryContainer(132), DictionaryFactory(112), DictionaryResources(75), SecondParserDictionary(38), Io(135), S2TDict(115), T2HKDict(10), T2SDict(29), T2TWDict(11), Trie(79), TrieNode(80) | 汉字转换链：接在 utils/TextProjectionExtensions（也在死码里）→ 正文渲染/搜索的繁简入口 |
-| domain/model | 11 | MangaSettingsRelevance(201), CloudTtsVoiceConfig(57), ReadAloudContentSplit(247), SpeechVoiceRouter(84), SystemTtsVoiceConfig(17), VoicePool(86), TextProjection(357), AiModelRegistry(96), BookContentProcessModels(186), BookShelfState(10), ContentQuality(62) | 被 domain/usecase 与 help/** 消费；当前消费方本身也死，接点随 usecase 同步 |
-| domain/gateway | 4 | MangaReaderSessionFactory(12), OtherConfigAuxiliaryGateways(50), PrivateContentGateway(28), ReadAloudSettingsGateway(24) | di/AppModule 组合根注册 + 对应 Repository 实现 |
-| help/book | 3 | ContentHelp(891), MixedContentSegments(118), SemanticChapterBridge(20) | 正文处理入口（ContentProcessor / BookContent 调用点） |
-| utils/(root) | 3 | ReplaceRuleEngine(132), T2sExcludeWords(120), TextProjectionExtensions(601) | 正文繁简/替换规则链，接点同上 |
-| help/audio | 2 | SystemTtsVoiceCatalog(101), TTS(208) | 朗读播放（service/audio 或 help/readaloud 消费） |
-| help/storage | 2 | BookRestorePlanner(440), RestoreConfigNormalizer(111) | 备份恢复流程（service/BackupService / BackupRestoreUseCase） |
-| service/epub | 2 | EpubFragmentText(224), HtmlFormatterDependencies(195) | EPUB 解析（service/EpubBookParser） |
-| lib/jsoup | 2 | HtmlEntities(277), JsoupShim(436) | 接在 help/book/ContentHelp(891，也死) → 正文 HTML 解析链 |
-| utils/kt | 2 | KtErrors(22), KtRegex(91) | Kotlin 语义工具（require/正则行为），被上层工具引用 |
-| help/http | 1 | OkhttpUncaughtExceptionHandler(26) | 全局异常注册（App.ets 启动段） |
-| service/backup | 1 | ConfigXml(242) | 备份 XML 编解码（备份服务） |
-| service/localBook | 1 | ImportBookListPlanner(389) | 本地书批量导入（service/localBook/import） |
-| constant/(root) | 1 | AppPattern(14) | 正则常量，被 KtRegex/utils 引用 |
-
-**结论级提示**：死码集中在 domain/usecase(31) + domain/model(11) = 42 条，占 79 条的 53%。这批是按上游先写了、UI/装配还没接，**不是转错**；按 AGENTS §5.1 要么被消费、要么登记迁移中清单，不能长期两套并存。
+**结论级提示（更新）**：重算后死码重心移到 data/repository(40) + feature/reader/core(23) + domain/usecase(14) = 77 条，占 137 条的 56%。这批是按上游先写了、UI/装配还没接，**不是转错**；按 AGENTS §5.1 要么被消费、要么登记迁移中清单，不能长期两套并存。
 ## 4 多写清单（本仓有、上游无同名：132 条）
 
 按「上游全仓（pin）是否有同名文件」自动分：**上游别处有同名 1 条**（`help/http/Cookie.ets`，上游有 `Cookie.kt` 不在同名目录）；**上游完全没有 131 条**。131 条需人工裁定，抽样分类如下（行数为本仓）：
