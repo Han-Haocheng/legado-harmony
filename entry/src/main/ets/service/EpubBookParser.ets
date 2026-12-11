@@ -10,6 +10,7 @@ import { EpubImagePath } from './EpubImagePath';
 import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, EpubXmlNode, EpubXmlTree, OpfInfo } from './epub/EpubBookAssembler';
 import { EpubBook, Resource } from '../lib/epublib/Epublib';
 import { EpubFile } from '../model/localBook/EpubFile';
+import { KitEpubInfoProvider } from './epub/KitEpubInfoProvider';
 import { Strings } from '../lib/jsoup/Utils';
 import { Logger } from '../utils/AppLog';
 import { FileUtils } from '../utils/FileUtils';
@@ -226,10 +227,14 @@ function htmlToText(html: string): string {
  */
 export class EpubBookParser implements BookParser {
   private static cacheRoot: string = '';
+  private static kitProvider: KitEpubInfoProvider | null = null;
 
   /** 注入应用缓存目录（AppModule 无参 new，故用静态注入） */
   static setCacheRoot(dir: string): void {
     EpubBookParser.cacheRoot = dir;
+    const kit: KitEpubInfoProvider = new KitEpubInfoProvider();
+    kit.setCacheRoot(dir);
+    EpubBookParser.kitProvider = kit;
   }
 
   /**
@@ -520,8 +525,14 @@ export class EpubBookParser implements BookParser {
     return '';
   }
 
-  /** 读取 OPF 里的作者（dc:creator 首个的 Author.toString()，与 upBookInfo 同格式），无作者或失败返回空串 */
+  /** 读取作者：ReaderKit BookInfo.bookCreator 优先（#135 候选 C），kit 不可用/无值回退 OPF 管线（golden 基线口径）。 */
   async readAuthor(book: Book): Promise<string> {
+    if (EpubBookParser.kitProvider !== null) {
+      const info = await EpubBookParser.kitProvider.readBookInfo(book);
+      if (info.ok && info.author.length > 0) {
+        return info.author;
+      }
+    }
     try {
       const dir: string = await this.ensureExtracted(book);
       const metadata: EpubMetadata = EpubBookParser.readMetadata(dir);
@@ -537,9 +548,16 @@ export class EpubBookParser implements BookParser {
   /** 解压到缓存目录（已解压则直接复用） */
   /**
    * 提取封面到缓存目录，返回沙箱内封面路径；没有封面返回空串。
+   * ReaderKit getResourceContent(-1) 取书封优先（#135 候选 C），kit 不可用回退 EPUB2 meta/EPUB3 properties 管线。
    * 支持 EPUB2 的 <meta name="cover"> 与 EPUB3 的 properties="cover-image"。
    */
   async readCover(book: Book): Promise<string> {
+    if (EpubBookParser.kitProvider !== null) {
+      const kitCover: string = await EpubBookParser.kitProvider.readCover(book);
+      if (kitCover.length > 0) {
+        return kitCover;
+      }
+    }
     try {
       const dir: string = await this.ensureExtracted(book);
       const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
