@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "io.legato.kazusa",
     "vendor": "legado",
-    "versionCode": 32625,
-    "versionName": "3.26.25",
+    "versionCode": 32626,
+    "versionName": "3.26.26",
     "icon": "$media:app_icon",
     "label": "$string:app_name"
   }
