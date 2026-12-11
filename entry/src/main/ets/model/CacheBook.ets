@@ -3,6 +3,7 @@ import { BookChapter } from '../data/entities/BookChapter';
 import { BookSource } from '../data/entities/BookSource';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
+import { WebBook } from './webBook/WebBook';
 import { Logger } from '../utils/AppLog';
 
 /**
@@ -59,6 +60,52 @@ export interface CacheSavePort {
   saveChapterText(book: Book, chapter: BookChapter, content: string): void;
 
   hasChapterContent(book: Book, chapter: BookChapter): boolean;
+}
+
+/**
+ * 波 3（issue #140）：两个装配适配器（AppModule 里 object literal 禁用 + 结构类型禁用，
+ * 显式类落地；上游等价物是 Koin 的 singleOf 直接构造）。
+ */
+export class WebBookContentPort implements CacheContentPort {
+  async getContentAwait(bookSource: BookSource, book: Book, chapter: BookChapter): Promise<string> {
+    return await WebBook.getContentAwait(bookSource, book, chapter);
+  }
+}
+
+export class MaintenanceSavePort implements CacheSavePort {
+  private readonly maintenance: MaintenanceLike;
+
+  constructor(maintenance: MaintenanceLike) {
+    this.maintenance = maintenance;
+  }
+
+  saveChapterText(book: Book, chapter: BookChapter, content: string): void {
+    this.maintenance.saveChapterText(book, chapter, content);
+  }
+
+  hasChapterContent(book: Book, chapter: BookChapter): boolean {
+    return this.maintenance.hasChapterContent(book, chapter);
+  }
+}
+
+/** 维护仓储的最小投影（避免 CacheBook 反向依赖 data/repository） */
+export interface MaintenanceLike {
+  saveChapterText(book: Book, chapter: BookChapter, content: string): void;
+
+  hasChapterContent(book: Book, chapter: BookChapter): boolean;
+}
+
+/** 批量入队条目（上游 CacheBook.start(context, requests) 的载荷投影；显式类替代对象字面量类型） */
+export class CacheQueueEntry {
+  book: Book;
+  startIndex: number;
+  endIndex: number;
+
+  constructor(book: Book, startIndex: number, endIndex: number) {
+    this.book = book;
+    this.startIndex = startIndex;
+    this.endIndex = endIndex;
+  }
 }
 
 export class CacheBook {
@@ -137,7 +184,7 @@ export class CacheBook {
   }
 
   /** 上游 start(context, requests)：批量入队（本地书过滤由调用方 BatchCacheDownloadUseCase 承担） */
-  static startAll(entries: { book: Book, startIndex: number, endIndex: number }[]): void {
+  static startAll(entries: CacheQueueEntry[]): void {
     CacheBook.isPaused = false;
     for (const entry of entries) {
       if (entry.endIndex < entry.startIndex) {
@@ -215,7 +262,7 @@ export class CacheBook {
         await CacheBook.runBook(request);
       } catch (err) {
         Logger.error('CacheBook.runBook failed: ' + (err as Error).message);
-        const state: CacheBookState | null = CacheBook.getState(request.book.bookUrl);
+        const state: CacheBookState | null = CacheBook.getState(request.book.bookUrl) ?? null;
         if (state !== null) {
           state.failureMessage = (err as Error).message;
         }
@@ -245,7 +292,7 @@ export class CacheBook {
     const bookSource: BookSource | null = await CacheBook.resolveBookSource(book);
     if (bookSource === null) {
       CacheBook.failureMessages.set(book.bookUrl, '书源不存在');
-      const failed: CacheBookState | null = CacheBook.getState(book.bookUrl);
+      const failed: CacheBookState | null = CacheBook.getState(book.bookUrl) ?? null;
       if (failed !== null) {
         failed.failureMessage = '书源不存在';
       }
