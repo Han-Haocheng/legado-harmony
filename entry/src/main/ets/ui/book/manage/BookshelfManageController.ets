@@ -5,6 +5,7 @@ import { SearchBook } from '../../../data/entities/SearchBook';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { removeType } from '../../../domain/usecase/ResolveBookshelfConflictUseCase';
 import { BookType } from '../../../constant/BookType';
+import { CacheBook } from '../../../model/CacheBook';
 import { AppModule } from '../../../di/AppModule';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
@@ -59,8 +60,17 @@ export class BookshelfManageController {
   private effects: BookshelfManageEffect[] = [];
   /** 上游 cacheCounts（ConcurrentHashMap）：bookUrl → 已缓存章数（数据面 #5/#18，见 calculateCacheCount） */
   private cacheCounts: Map<string, number> = new Map<string, number>();
-  /** 上游 pendingDownloadBookUrls：已排入下载队列、尚未开始的书（#8 数据面未移植，先留集合） */
+  /** 上游 pendingDownloadBookUrls：已排入下载队列、尚未开始的书（#8） */
   private pendingDownloadBookUrls: Set<string> = new Set<string>();
+  /** 上游 downloadFailureMessages（#7） */
+  private downloadFailureMessages: Map<string, string> = new Map<string, string>();
+  /** 上游 pendingDownloadStatusBookUrls + pendingCacheCountRefreshBookUrls（#20/#19 的 flush 入参） */
+  private pendingDownloadStatusBookUrls: Set<string> = new Set<string>();
+  private pendingCacheCountRefreshBookUrls: Set<string> = new Set<string>();
+  private pendingDownloadRunningRefresh: boolean = false;
+  /** 上游 DOWNLOAD_STATUS_REFRESH_INTERVAL_MILLIS（:62）与 observeDownloadAndExportChanges 的 1s 循环 */
+  private flushTimerId: number = -1;
+  private observersStarted: boolean = false;
 
   takeEffects(): BookshelfManageEffect[] {
     const drained: BookshelfManageEffect[] = this.effects;
@@ -166,6 +176,23 @@ export class BookshelfManageController {
       this.emit(BookshelfManageEffect.showMessage(ok ? '缓存已清理' : '清理缓存失败'));
       return;
     }
+    // ---- 波 3（issue #140）：下载执行/进度分派（上游 when 顺序 :663-:791） ----
+    if (intent.kind === BookshelfManageIntentKind.START_DOWNLOAD_FOR_VISIBLE_BOOKS) {
+      const count: number = await this.startDownloadForVisibleBooks(intent.downloadAllChapters);
+      if (count === 0) {
+        this.emit(BookshelfManageEffect.showMessage('没有可缓存的书籍'));
+      }
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.TOGGLE_BOOK_DOWNLOAD) {
+      await this.toggleBookDownload(intent.book as Book);
+      return;
+    }
+
+    if (intent.kind === BookshelfManageIntentKind.DOWNLOAD_BOOKS) {
+      await this.downloadBooks(intent.bookUrls, intent.downloadAllChapters);
+      return;
+    }
   }
 
   /**
@@ -216,6 +243,8 @@ export class BookshelfManageController {
       this.applyFilter();
       // 上游 observeBooks collect 尾部 loadCacheCounts(books)（:477）；一次性读改写挂在重载尾部。
       await this.loadCacheCounts();
+      // 上游 initialize → observeDownloadAndExportChanges（:419）；本端在首次重载后挂接。
+      this.startObservers();
     } catch (err) {
       Logger.error('BookshelfManageController.load failed: ' + (err as Error).message);
     }
@@ -565,6 +594,182 @@ export class BookshelfManageController {
     }
     this.state.cacheVersion = this.state.cacheVersion + 1;
     this.emit(BookshelfManageEffect.notifyBooksChanged(bookUrls));
+  }
+
+  // ---------------- 波 3 下载/导出/进度（issue #140 #6/#7/#8/#13/#16/#20/#21/#24/#25/#30） ----------------
+
+  /** 上游 isBookDownloading（:400）：准入表在册 或 该书有等待/在跑章节 */
+  isBookDownloading(bookUrl: string): boolean {
+    if ((CacheBook.getPendingAdmission().get(bookUrl) ?? 0) > 0) {
+      return true;
+    }
+    const state = CacheBook.getState(bookUrl);
+    return state !== null && (state.waitingCount > 0 || state.runningIndices.length > 0);
+  }
+
+  /** 上游 getDownloadFailureMessage（:406）：Map 直读（或 null） */
+  getDownloadFailureMessage(bookUrl: string): string | null {
+    return this.downloadFailureMessages.get(bookUrl) ?? null;
+  }
+
+  /** 上游 isBookPreparingDownload（:410）：集合直读 */
+  isBookPreparingDownload(bookUrl: string): boolean {
+    return this.pendingDownloadBookUrls.has(bookUrl);
+  }
+
+  /**
+   * 上游 observeDownloadAndExportChanges（:482）改写：CacheBook 5 条 Flow → 回调挂接 +
+   * 1s flush 循环（上游 :535 delay 轮询同频）。导出更新流（ExportBookService）未移植，留波 3 导出面。
+   */
+  startObservers(): void {
+    if (this.observersStarted) {
+      return;
+    }
+    this.observersStarted = true;
+    CacheBook.onCacheSuccess = (chapter: BookChapter): void => {
+      this.pendingCacheCountRefreshBookUrls.add(chapter.bookUrl);
+      this.pendingDownloadRunningRefresh = true;
+    };
+    CacheBook.onQueueChanged = (bookUrl: string): void => {
+      this.pendingDownloadStatusBookUrls.add(bookUrl);
+      this.pendingDownloadRunningRefresh = true;
+    };
+    CacheBook.onStateChange = (): void => {
+      this.pendingDownloadRunningRefresh = true;
+    };
+    this.flushTimerId = setInterval((): void => {
+      void this.flushDownloadStatusRefresh();
+    }, 1000);
+  }
+
+  stopObservers(): void {
+    this.observersStarted = false;
+    if (this.flushTimerId !== -1) {
+      clearInterval(this.flushTimerId);
+      this.flushTimerId = -1;
+    }
+  }
+
+  /** 上游 syncDownloadRunning（:571）：isDownloadRunning = 状态面重算（本端 UiState 无此字段，读 CacheBook） */
+  isDownloadRunning(): boolean {
+    return CacheBook.isDownloadRunning();
+  }
+
+  /**
+   * 上游 flushDownloadStatusRefresh（:623，逻辑一致）：取 pending 集 → 章数重算/状态清点 →
+   * emitBooksChanged。本端 calculateCacheCount 与 emitBooksChanged 均已在波 2 落地。
+   */
+  private async flushDownloadStatusRefresh(): Promise<void> {
+    const cacheRefreshBookUrls: string[] = Array.from(this.pendingCacheCountRefreshBookUrls);
+    for (const url of cacheRefreshBookUrls) {
+      this.pendingCacheCountRefreshBookUrls.delete(url);
+    }
+    const statusBookUrls: string[] = Array.from(this.pendingDownloadStatusBookUrls);
+    for (const url of statusBookUrls) {
+      this.pendingDownloadStatusBookUrls.delete(url);
+    }
+    const shouldSyncDownloadRunning: boolean = this.pendingDownloadRunningRefresh
+      || cacheRefreshBookUrls.length > 0 || statusBookUrls.length > 0;
+    this.pendingDownloadRunningRefresh = false;
+    const changedBookUrls: string[] = [];
+    const visibleBookUrls: string[] = this.visibleBookUrls();
+    for (const bookUrl of cacheRefreshBookUrls) {
+      if (visibleBookUrls.indexOf(bookUrl) >= 0) {
+        const book: Book | null = await AppModule.books.getBook(bookUrl);
+        if (book !== null) {
+          this.cacheCounts.set(bookUrl, await this.calculateCacheCount(book));
+          changedBookUrls.push(bookUrl);
+        }
+      }
+    }
+    for (const bookUrl of statusBookUrls) {
+      if (visibleBookUrls.indexOf(bookUrl) >= 0) {
+        changedBookUrls.push(bookUrl);
+      }
+    }
+    if (shouldSyncDownloadRunning) {
+      // 上游 syncDownloadRunning：isDownloadRunning 写进 state；本端读面直连 CacheBook，无需写 state
+    }
+    this.emitBooksChanged(changedBookUrls);
+  }
+
+  /** 上游 startDownloadForVisibleBooks（:663）：批量下发（count 走 effects，finally sync） */
+  async startDownloadForVisibleBooks(downloadAllChapters: boolean): Promise<number> {
+    const bookUrls: string[] = this.visibleBookUrls();
+    for (const url of bookUrls) {
+      this.downloadFailureMessages.delete(url);
+    }
+    const books: Book[] = this.state.books.filter(
+      (book: Book) => bookUrls.indexOf(book.bookUrl) >= 0);
+    try {
+      const entries = books.map((book: Book) => ({
+        book: book,
+        startIndex: downloadAllChapters ? 0 : book.durChapterIndex,
+        endIndex: book.lastChapterIndex,
+      }));
+      CacheBook.startAll(entries);
+      return entries.length;
+    } finally {
+      // 上游 onFinally syncDownloadRunning（本端读面直连）
+    }
+  }
+
+  /** 上游 toggleBookDownload（:677）：下载中/待准入 → remove；否则 pending + executeRange */
+  async toggleBookDownload(book: Book): Promise<void> {
+    if (Book.isLocal(book)) {
+      return;
+    }
+    if (this.isBookDownloading(book.bookUrl) || this.pendingDownloadBookUrls.has(book.bookUrl)) {
+      CacheBook.remove(book.bookUrl);
+      this.pendingDownloadBookUrls.delete(book.bookUrl);
+      this.emitBookChanged(book.bookUrl);
+      return;
+    }
+    this.pendingDownloadBookUrls.add(book.bookUrl);
+    this.downloadFailureMessages.delete(book.bookUrl);
+    this.emitBookChanged(book.bookUrl);
+    if (book.lastChapterIndex < book.durChapterIndex) {
+      this.pendingDownloadBookUrls.delete(book.bookUrl);
+      return;
+    }
+    CacheBook.start(book, book.durChapterIndex, book.lastChapterIndex);
+    const state = CacheBook.getState(book.bookUrl);
+    if (state !== null && state.successCount === 0 && state.waitingCount === 0
+      && state.runningIndices.length === 0) {
+      this.pendingDownloadBookUrls.delete(book.bookUrl);
+      this.downloadFailureMessages.set(book.bookUrl, '没有可缓存的章节');
+      this.emitBookChanged(book.bookUrl);
+      this.emit(BookshelfManageEffect.showMessage('没有可缓存的章节'));
+    }
+  }
+
+  /** 上游 downloadBooks（:776）：批量下发 + 队列文案 */
+  async downloadBooks(bookUrls: string[], downloadAllChapters: boolean): Promise<number> {
+    if (bookUrls.length === 0) {
+      return 0;
+    }
+    for (const url of bookUrls) {
+      this.downloadFailureMessages.delete(url);
+    }
+    const books: Book[] = [];
+    for (const url of bookUrls) {
+      const book: Book | null = await AppModule.books.getBook(url);
+      if (book !== null) {
+        books.push(book);
+      }
+    }
+    const entries = books.map((book: Book) => ({
+      book: book,
+      startIndex: downloadAllChapters ? 0 : book.durChapterIndex,
+      endIndex: book.lastChapterIndex,
+    }));
+    CacheBook.startAll(entries);
+    if (entries.length > 0) {
+      this.emit(BookshelfManageEffect.showMessage('已加入缓存队列: ' + entries.length.toString() + ' 本'));
+    } else {
+      this.emit(BookshelfManageEffect.showMessage('没有可缓存的书籍'));
+    }
+    return entries.length;
   }
 
   // ---------------- 波 2 数据面（issue #140 #5/#18/#19/#22/#28/#42，1:1 出 golden） ----------------

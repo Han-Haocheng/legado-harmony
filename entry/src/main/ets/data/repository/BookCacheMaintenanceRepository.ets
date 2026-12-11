@@ -522,6 +522,28 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
     return names;
   }
 
+  /**
+   * 波 3（issue #140）：上游 BookHelp.getChapterContentFile 的公开化（管理屏写面与扫描面共用
+   * 同一份布局规则；chapterContentFile 原为 private，供 CacheBook 正文落盘端口复用）。
+   */
+  chapterContentFilePath(book: Book, chapter: BookChapter): string {
+    return this.chapterContentFile(book, chapter);
+  }
+
+  /**
+   * 波 3：上游 BookHelp.saveText(book, chapter, content) 的正文面（BookHelp.kt:843）——
+   * 建章节目录 → 写 .nb；空正文按上游语义视为删除（不写空文件）。图片面未转写（C 类，见 CacheBook）。
+   */
+  saveChapterText(book: Book, chapter: BookChapter, content: string): void {
+    if (content.length === 0) {
+      FileUtils.delete(this.chapterContentFile(book, chapter), true);
+      return;
+    }
+    const file: string = this.chapterContentFile(book, chapter);
+    FileUtils.createFolderIfNotExist(file.substring(0, file.lastIndexOf('/')));
+    fs.writeTextSync(file, content);
+  }
+
   /** 上游 BookHelp.countCachedChapters(book)（BookHelp.kt:775-779）：卷标题恒算已缓存，其余看正文文件 */
   async countCachedChapters(book: Book): Promise<number> {
     const chapters: BookChapter[] = await this.bookChapterDao.getChapterList(book.bookUrl);

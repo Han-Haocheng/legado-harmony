@@ -109,7 +109,13 @@ export enum BookshelfManageIntentKind {
   /** 波 2：批量清缓存（上游 ClearCachesForBooks :737） */
   CLEAR_CACHES_FOR_BOOKS = 20,
   /** 波 2：单本清缓存（上游 ClearBookCache :1108） */
-  CLEAR_BOOK_CACHE = 21
+  CLEAR_BOOK_CACHE = 21,
+  /** 波 3：可见书批量缓存（上游 StartDownloadForVisibleBooks :663） */
+  START_DOWNLOAD_FOR_VISIBLE_BOOKS = 22,
+  /** 波 3：单本下载开关（上游 ToggleBookDownload :677） */
+  TOGGLE_BOOK_DOWNLOAD = 23,
+  /** 波 3：批量下载（上游 DownloadBooks :776） */
+  DOWNLOAD_BOOKS = 24
 }
 
 export class BookshelfManageIntent {
@@ -131,6 +137,8 @@ export class BookshelfManageIntent {
   /** MOVE_BOOK_ORDER 的拖拽起止下标 */
   fromIndex: number = -1;
   toIndex: number = -1;
+  /** START_DOWNLOAD_FOR_VISIBLE_BOOKS / DOWNLOAD_BOOKS 的范围开关（true = 全部章节） */
+  downloadAllChapters: boolean = false;
   /** UPDATE_PREVIEW_ITEM 的章数；OPEN_BOOK_INFO_PREVIEW 里复用为 inBookshelf 标志（1 = 已入架） */
   chapterCount: number = 0;
 
