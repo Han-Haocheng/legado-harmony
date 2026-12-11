@@ -65,6 +65,10 @@ import { HighlightTagRuleRepositoryImpl } from '../data/repository/HighlightTagR
 import { ChapterSpeechRepositoryImpl } from '../data/repository/ChapterSpeechRepositoryImpl';
 import { HomepageModulesRepositoryImpl } from '../data/repository/HomepageModulesRepositoryImpl';
 import { DatabaseMaintenanceRepositoryImpl } from '../data/repository/DatabaseMaintenanceRepositoryImpl';
+import { RssArticleRepository } from '../data/repository/RssArticleRepository';
+import { RssFavoriteRepository } from '../data/repository/RssFavoriteRepository';
+import { RssReadRecordRepository } from '../data/repository/RssReadRecordRepository';
+import { DatabaseMaintenanceRepository } from '../data/repository/DatabaseMaintenanceRepository';
 import { HttpTtsRepository } from '../data/repository/HttpTtsRepository';
 import { HttpTtsRepositoryImpl } from '../data/repository/HttpTtsRepositoryImpl';
 import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
