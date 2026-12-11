@@ -55,7 +55,7 @@ import { ReplaceRuleRepository } from '../data/repository/ReplaceRuleRepository'
 import { ReplaceRuleRepositoryImpl } from '../data/repository/ReplaceRuleRepositoryImpl';
 import { HomepageModulesRepository } from '../data/repository/HomepageModulesRepository';
 import { ReadAloudVoiceRepository } from '../data/repository/ReadAloudVoiceRepository';
-import { ReadAloudVoiceRepositoryImpl } from '../data/repository/ReadAloudVoiceRepositoryImpl';
+import { ReadAloudVoiceRepositoryImpl, ReadAloudVoiceEntityGateway } from '../data/repository/ReadAloudVoiceRepositoryImpl';
 import { HttpTtsRepository } from '../data/repository/HttpTtsRepository';
 import { HttpTtsRepositoryImpl } from '../data/repository/HttpTtsRepositoryImpl';
 import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
@@ -565,7 +565,8 @@ export class AppModule {
       AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
       AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepositoryImpl(AppModule.ruleSub);
       AppModule.httpTtsRepositoryInstance = new HttpTtsRepositoryImpl(AppModule.httpTts, AppModule.readAloudVoices,
-        new SyncHttpTtsCatalogUseCase(new SyncReadAloudVoicesUseCase(AppModule.readAloudVoiceRepositoryInstance!)));
+        new SyncHttpTtsCatalogUseCase(new SyncReadAloudVoicesUseCase(
+          new ReadAloudVoiceEntityGateway(AppModule.readAloudVoices, AppModule.readAloudVoiceRepositoryInstance!))));
       AppModule.bookMarkingRepositoryInstance = new BookMarkingRepository(AppModule.markings);
       AppModule.directLinkSettingsRepositoryInstance = new DirectLinkSettingsRepository();
       AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
