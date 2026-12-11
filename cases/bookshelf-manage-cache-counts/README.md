@@ -27,7 +27,5 @@
 - g3（保真）：g2 读数 vs golden.json 逐项相等，totalItems 必须 = 26。
 
 ```bash
-node cases/bookshelf-manage-cache-counts/run.mjs          # 人读
-node cases/bookshelf-manage-cache-counts/run.mjs --json   # evidence JSON
-node cases/bookshelf-manage-cache-counts/run.mjs --update # 重写 golden
+node cases/bookshelf-manage-cache-counts/run.mjs          # 人读（evidence 同步落 out/<id>/evidence.json）
 ```

@@ -59,7 +59,7 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 | 3 | 路径与 file URI 收敛到 `utils/FileUtils.ets` | fileUrl / parentOf | 多余 4 / 5；`data/` 那份属上游 1:1（见 reuse-index 的 upstream），只删 `ui/`、`feature/` 侧 |
 | 4 | 阅读设置仓储同名双类收敛 | readSettingsRepo | `count 2`、`redundant 1`；**先查 golden 钉的是哪一份再删**（§6） |
 | 5 | 前端结构收敛到 `ui/common`（手拼版式 / 同名 struct） | uiHandcraftLayout / uiDupStruct | **uiHandcraftLayout 0（allowed 1，多余 0，本行已清零）**；uiDupStruct 0。手拼版式第 4 批（#92）把最后 4 处抽成 `@Builder` 后归零，基线由 14 收紧到 0（2026-12-03），见 §2 / §4 |
-| 6 | case 入口收敛到 `cases/_shared/` | caseRunEntry / caseReplayEntry / caseAssertHelper / caseGoldenBlock | 多余 10 / 5 / 12 / 8；只抽「读 golden + 比对 + 出 verdict」，**不抽期望值来源**（见豁免族） |
+| 6 | case 入口收敛到 `cases/_shared/` | caseRunEntry / caseReplayEntry / caseAssertHelper / caseGoldenBlock | 多余 10 / 5 / 12 / 8；只抽「读 golden + 比对 + 出 verdict」，**不抽期望值来源**（见豁免族）。2026-12-11 波 2（PR #146）新增 runner 入口 1 个（`cases/bookshelf-manage-cache-counts/run.mjs`，数据面 golden 判据 ④），基线经 `--write-baseline --allow-increase` 记为 12；canonical `cases/_shared/runner.mjs` 落地时与既有入口同批收敛 |
 | 7 | 门禁脚本收敛到 `scripts/_*.mjs` | gateArgParse / gateExitCodes / gateApk2hapResolve / gateJsonEnvelope / gateHelpText / gateBaselineRatchet / gateAnsiStrip | 多余 13 / 5 / 3 / 6 / 16 / 1 / 0；参数解析要带 `unknown` 策略开关（`ui-assert` 静默忽略、其余 exit 2） |
 | 设置组件族 | 旧 `SettingItems` 已删（§2），但**检测族尚未建**——`reuse-index` 的 `settingRow` 段自述「检测族（check-no-dup）尚未建」 | settingRow | 建族前用文件级判据（见 §2 判据块第 2 行）；建族后在 §2 换成分族检测读数 |
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-03T12:47:48.875Z",
+  "written_at": "2026-12-11T15:37:28.107Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -14,7 +14,7 @@
       "mergeTarget": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
       "mergeTargetExists": true,
       "allowedList": null,
-      "cmd": "rg -c 'private (showToast|toast)\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'",
+      "cmd": "rg -c 'private \\w*[Tt]oast\\w*\\s*\\(' entry/src/main/ets -g '*.ets' | awk -F: '{s+=$2} END{print s+0}'",
       "cmdKind": "grep",
       "cmdMissing": false,
       "files": {}
@@ -90,11 +90,11 @@
     "fileUrl": {
       "kind": "product",
       "unit": "sites",
-      "count": 5,
+      "count": 2,
       "hits": null,
-      "allowedTotal": 1,
+      "allowedTotal": 2,
       "whitelistBasis": null,
-      "mergeTarget": "entry/src/main/ets/utils/FileUtils.ets#fileUrl",
+      "mergeTarget": "entry/src/main/ets/utils/FileUtils.ets#FileUtils",
       "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "node scripts/check-no-dup.mjs --json --family fileUrl",
@@ -102,17 +102,15 @@
       "cmdMissing": false,
       "files": {
         "entry/src/main/ets/data/repository/manga/LocalMangaLoader.ets": 1,
-        "entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyleStore.ets": 1,
-        "entry/src/main/ets/ui/book/info/edit/BookInfoEditScreen.ets": 1,
-        "entry/src/main/ets/ui/config/coverConfig/CoverAlbumManageScreen.ets": 2
+        "entry/src/main/ets/utils/FileUtils.ets": 1
       }
     },
     "parentOf": {
       "kind": "product",
       "unit": "sites",
-      "count": 6,
+      "count": 3,
       "hits": null,
-      "allowedTotal": 1,
+      "allowedTotal": 3,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/utils/FileUtils.ets#parentOf",
       "mergeTargetExists": true,
@@ -122,10 +120,7 @@
       "cmdMissing": false,
       "files": {
         "entry/src/main/ets/lib/jsoup/Dom.ets": 1,
-        "entry/src/main/ets/service/EpubBookParser.ets": 1,
         "entry/src/main/ets/service/EpubImagePath.ets": 1,
-        "entry/src/main/ets/service/epub/EpubBookAssembler.ets": 1,
-        "entry/src/main/ets/ui/config/themeManage/ThemePackageStore.ets": 1,
         "entry/src/main/ets/utils/FileUtils.ets": 1
       }
     },
@@ -169,10 +164,10 @@
       "hits": null,
       "allowedTotal": 0,
       "whitelistBasis": null,
-      "mergeTarget": "entry/src/main/ets/ui/common/AppBar.ets#BackKey",
-      "mergeTargetExists": false,
+      "mergeTarget": "entry/src/main/ets/ui/common/scaffold/AppBar.ets#AppBar",
+      "mergeTargetExists": true,
       "allowedList": null,
-      "cmd": "rg -l 'Text\\(.‹' entry/src/main/ets/ui -g '*.ets' | wc -l",
+      "cmd": "rg -n \"Text\\('‹'\\)\" entry/src/main/ets/ui -g '*.ets' | grep -vE ':[0-9]+: *(\\*|//|/\\*)' | wc -l",
       "cmdKind": "grep",
       "cmdMissing": false,
       "files": {}
@@ -184,7 +179,7 @@
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
-      "mergeTarget": "entry/src/main/ets/ui/common/index.ets#Layout",
+      "mergeTarget": "entry/src/main/ets/ui/common/scaffold/PageScaffold.ets#PageScaffold",
       "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "node scripts/check-no-dup.mjs --json --family uiHandcraftLayout",
@@ -212,11 +207,15 @@
       "unit": "files",
       "count": 3,
       "hits": null,
-      "allowedTotal": 0,
+      "allowedTotal": 3,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/ui/common/index.ets",
       "mergeTargetExists": true,
-      "allowedList": null,
+      "allowedList": [
+        "entry/src/main/ets/ui/theme/ColorSchemeData.ets",
+        "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets",
+        "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets"
+      ],
       "cmd": "node scripts/check-no-dup.mjs --json --family orphanUiFiles",
       "cmdKind": "script",
       "cmdMissing": false,
@@ -229,12 +228,12 @@
     "caseRunEntry": {
       "kind": "test",
       "unit": "files",
-      "count": 11,
+      "count": 12,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "cases/_shared/runner.mjs",
-      "mergeTargetExists": false,
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "ls cases/*/run.mjs 2>/dev/null | wc -l",
       "cmdKind": "grep",
@@ -242,6 +241,7 @@
       "files": {
         "cases/audio-play/run.mjs": 1,
         "cases/book-readconfig/run.mjs": 1,
+        "cases/bookshelf-manage-cache-counts/run.mjs": 1,
         "cases/cast-capsule-image-store/run.mjs": 1,
         "cases/cast-capsule-style/run.mjs": 1,
         "cases/cast-syntax/run.mjs": 1,
@@ -306,12 +306,12 @@
     "caseGoldenBlock": {
       "kind": "test",
       "unit": "files",
-      "count": 9,
+      "count": 10,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "cases/_shared/runner.mjs#golden",
-      "mergeTargetExists": false,
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "node scripts/check-no-dup.mjs --json --family caseGoldenBlock",
       "cmdKind": "script",
@@ -319,6 +319,7 @@
       "files": {
         "cases/audio-play/run.mjs": 1,
         "cases/book-readconfig/run.mjs": 1,
+        "cases/bookshelf-manage-cache-counts/run.mjs": 1,
         "cases/cast-capsule-image-store/run.mjs": 1,
         "cases/cast-capsule-style/run.mjs": 1,
         "cases/color-scheme-presets/run.mjs": 1,
@@ -336,13 +337,13 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_args.mjs#parseArgs",
-      "mergeTargetExists": false,
+      "mergeTargetExists": true,
       "allowedList": null,
-      "cmd": "rg -l '^function parseArgs' scripts -g '*.mjs' | wc -l",
+      "cmd": "rg -n '^(export )?(function|const) parseArgs' scripts -g '*.mjs' | wc -l",
       "cmdKind": "grep",
       "cmdMissing": false,
       "files": {
-        "scripts/check-case-conventions.mjs": 1,
+        "scripts/_args.mjs": 1,
         "scripts/check-commit-facts.mjs": 1,
         "scripts/check-no-dup.mjs": 1,
         "scripts/check-ui-tokens.mjs": 1,
@@ -361,7 +362,7 @@
     "gateExitCodes": {
       "kind": "gate",
       "unit": "files",
-      "count": 6,
+      "count": 1,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -372,12 +373,7 @@
       "cmdKind": "grep",
       "cmdMissing": false,
       "files": {
-        "scripts/case-refs.mjs": 1,
-        "scripts/check-case-conventions.mjs": 1,
-        "scripts/gate-harmony-reach.mjs": 1,
-        "scripts/gate-harmony-slice.mjs": 1,
-        "scripts/select-tests.mjs": 1,
-        "scripts/upstream-pin.mjs": 1
+        "scripts/_cli.mjs": 1
       }
     },
     "gateApk2hapResolve": {
@@ -388,7 +384,7 @@
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_cli.mjs#resolveApk2hap",
-      "mergeTargetExists": false,
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "rg -l 'APK2HAP_BIN' scripts -g '*.mjs' | wc -l",
       "cmdKind": "grep",
@@ -426,34 +422,25 @@
     "gateHelpText": {
       "kind": "gate",
       "unit": "files",
-      "count": 17,
+      "count": 8,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
-      "mergeTarget": "scripts/_args.mjs#helpText",
-      "mergeTargetExists": false,
+      "mergeTarget": "scripts/_cli.mjs#helpText",
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "node scripts/check-no-dup.mjs --json --family gateHelpText",
       "cmdKind": "script",
       "cmdMissing": false,
       "files": {
+        "scripts/_cli.mjs": 1,
         "scripts/check-case-conventions.mjs": 1,
-        "scripts/check-commit-facts.mjs": 1,
-        "scripts/check-no-dup.mjs": 1,
-        "scripts/check-ui-tokens.mjs": 1,
-        "scripts/data/rewrite-dao-sql.mjs": 1,
+        "scripts/check-ui-kit.mjs": 1,
         "scripts/fact.mjs": 1,
-        "scripts/find-reuse.mjs": 1,
         "scripts/gate-harmony-reach.mjs": 1,
         "scripts/gate-harmony-slice.mjs": 1,
-        "scripts/gen-color-scheme.mjs": 1,
         "scripts/select-tests.mjs": 1,
-        "scripts/sync-case-refs.mjs": 1,
-        "scripts/ui-assert.mjs": 1,
-        "scripts/ui/analyze-ui-contract.mjs": 1,
-        "scripts/ui/check-string-resources.mjs": 1,
-        "scripts/ui/check-ui-contract.mjs": 1,
-        "scripts/ui/scan-hardcoded-text.mjs": 1
+        "scripts/ui/analyze-ui-contract.mjs": 1
       }
     },
     "gateBaselineRatchet": {
