@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "repoimpl-wave1",
+  "title": "RepositoryImpl 第一波（root 高频族 8 接口：书签/分章规则/替换净化/标签分组/字典/规则订阅/朗读音色/HTTP-TTS + 导出器，45 场景）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/BookmarkRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/TxtTocRuleRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReplaceRuleRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/TagGroupRuleRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/DictRuleRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/RuleSubscriptionRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/ReadAloudVoiceRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/HttpTtsRepository.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "stages[0] prepare 从 UPSTREAM.lock pin 2e2c63c3 对应的被测产品真身复制语料；g1 方法面活体对照内嵌在 gate 之外由 README 口径承载（上游缺失时 fidelity 仍可独立跑）。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（40 文件 + AppDatabase 替身）",
+      "argv": ["node", "cases/repoimpl-wave1/src/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "45 场景重放（上游语义硬断言载体）",
+      "argv": ["node", "--experimental-strip-types", "cases/repoimpl-wave1/src/scenarios.ts"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（45 场景 / 45 项）",
+      "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/repoimpl-wave1/golden.json", "--actual", "out/case/repoimpl-wave1/actual.json", "--json"],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": { "fidelityPct": 100, "totalItems": 45, "missingScenarios": 0 }
+      }
+    }
+  ]
+}

@@ -1224,7 +1224,7 @@ export struct ReaderView {
 
   private async loadBookmarks(): Promise<void> {
     try {
-      this.bookmarks = await AppModule.bookmarks.getByBook(this.book.bookUrl);
+      this.bookmarks = await AppModule.bookmarks.getByBook(this.book.name, this.book.author);
     } catch (err) {
       Logger.error('loadBookmarks failed: ' + (err as Error).message);
       AppToast.show('书签加载失败');

@@ -52,8 +52,12 @@ import { RssRepositoryImpl } from '../data/RssRepositoryImpl';
 import { RssSourceDaoImpl } from '../data/RssSourceDaoImpl';
 import { RssArticleDaoImpl } from '../data/RssArticleDaoImpl';
 import { ReplaceRuleRepository } from '../data/repository/ReplaceRuleRepository';
+import { ReplaceRuleRepositoryImpl } from '../data/repository/ReplaceRuleRepositoryImpl';
 import { HomepageModulesRepository } from '../data/repository/HomepageModulesRepository';
 import { ReadAloudVoiceRepository } from '../data/repository/ReadAloudVoiceRepository';
+import { ReadAloudVoiceRepositoryImpl } from '../data/repository/ReadAloudVoiceRepositoryImpl';
+import { HttpTtsRepository } from '../data/repository/HttpTtsRepository';
+import { HttpTtsRepositoryImpl } from '../data/repository/HttpTtsRepositoryImpl';
 import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
 import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
 import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
@@ -62,10 +66,17 @@ import { CastCapsuleStyleStore } from '../feature/reader/core/cast/CastCapsuleSt
 import { DictRuleRepository } from '../data/repository/DictRuleRepository';
 import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
 import { TagGroupRuleRepository } from '../data/repository/TagGroupRuleRepository';
+import { TagGroupRuleRepositoryImpl } from '../data/repository/TagGroupRuleRepositoryImpl';
+import { DictRuleRepositoryImpl } from '../data/repository/DictRuleRepositoryImpl';
+import { TxtTocRuleRepositoryImpl } from '../data/repository/TxtTocRuleRepositoryImpl';
+import { RuleSubscriptionRepositoryImpl } from '../data/repository/RuleSubscriptionRepositoryImpl';
+import { SyncHttpTtsCatalogUseCase } from '../domain/usecase/SyncHttpTtsCatalogUseCase';
+import { SyncReadAloudVoicesUseCase } from '../domain/usecase/SyncReadAloudVoicesUseCase';
 import { TagGroupRuleApplier } from '../data/repository/TagGroupRuleApplier';
 import { AiTextRepositoryImpl } from '../data/repository/AiTextRepositoryImpl';
 import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
 import { BookmarkRepository } from '../data/repository/BookmarkRepository';
+import { BookmarkRepositoryImpl } from '../data/repository/BookmarkRepositoryImpl';
 import { RemoteBookRepository } from '../data/repository/RemoteBookRepository';
 import { BookContentProcessRepository } from '../data/repository/BookContentProcessRepository';
 import { AiPromptPresetRepository } from '../data/repository/AiPromptPresetRepository';
@@ -341,6 +352,8 @@ export class AppModule {
   private static aiPromptPresetRepositoryInstance: AiPromptPresetRepository | null = null;
   /** 上游 data/repository/RuleSubscriptionRepository.kt 的实现（data/repository/RuleSubscriptionRepository.ets） */
   private static ruleSubscriptionRepositoryInstance: RuleSubscriptionRepository | null = null;
+  /** 上游 data/repository/HttpTtsRepository.kt 的实现（data/repository/HttpTtsRepositoryImpl.ets；朗读源 CRUD + 目录同步） */
+  private static httpTtsRepositoryInstance: HttpTtsRepository | null = null;
   /** 上游 data/repository/BookMarkingRepository.kt 的实现（data/repository/BookMarkingRepository.ets） */
   private static bookMarkingRepositoryInstance: BookMarkingRepository | null = null;
   /** 上游 data/repository/DirectLinkSettingsRepository.kt 的实现（data/repository/OtherConfigAuxiliaryRepositories.ets） */
@@ -537,20 +550,22 @@ export class AppModule {
       AppModule.tagGroupRuleDao = new TagGroupRuleDaoImpl(store);
       AppModule.highlightTagRuleDao = new HighlightTagRuleDaoImpl(store);
       // 收口接线 第 2 批：20 个 data/repository/* 实现（参数取自已装配槽位）
-      AppModule.replaceRuleRepositoryInstance = new ReplaceRuleRepository(AppModule.replaceRules);
+      AppModule.replaceRuleRepositoryInstance = new ReplaceRuleRepositoryImpl(AppModule.replaceRules);
       AppModule.homepageModulesRepositoryInstance = new HomepageModulesRepository(AppModule.homepageModule, AppModule.homepageCustomSet);
-      AppModule.readAloudVoiceRepositoryInstance = new ReadAloudVoiceRepository(AppModule.readAloudVoices);
+      AppModule.readAloudVoiceRepositoryInstance = new ReadAloudVoiceRepositoryImpl(AppModule.readAloudVoices, AppModule.httpTts);
       AppModule.highlightTagRuleRepositoryInstance = new HighlightTagRuleRepository(AppModule.highlightTagRule);
-      AppModule.dictRuleRepositoryInstance = new DictRuleRepository(AppModule.dictRule);
-      AppModule.txtTocRuleRepositoryInstance = new TxtTocRuleRepository(AppModule.txtTocRules);
-      AppModule.tagGroupRuleRepositoryInstance = new TagGroupRuleRepository(AppModule.tagGroupRule);
+      AppModule.dictRuleRepositoryInstance = new DictRuleRepositoryImpl(AppModule.dictRule);
+      AppModule.txtTocRuleRepositoryInstance = new TxtTocRuleRepositoryImpl(AppModule.txtTocRules);
+      AppModule.tagGroupRuleRepositoryInstance = new TagGroupRuleRepositoryImpl(AppModule.tagGroupRule);
       AppModule.aiTextRepositoryInstance = new AiTextRepositoryImpl();
       AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemory);
-      AppModule.bookmarkRepositoryInstance = new BookmarkRepository(AppModule.bookmarks);
+      AppModule.bookmarkRepositoryInstance = new BookmarkRepositoryImpl(AppModule.bookmarks);
       AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.server);
       AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepository(AppModule.bookContentProcess);
       AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
-      AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepository(AppModule.ruleSub);
+      AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepositoryImpl(AppModule.ruleSub);
+      AppModule.httpTtsRepositoryInstance = new HttpTtsRepositoryImpl(AppModule.httpTts, AppModule.readAloudVoices,
+        new SyncHttpTtsCatalogUseCase(new SyncReadAloudVoicesUseCase(AppModule.readAloudVoiceRepositoryInstance!)));
       AppModule.bookMarkingRepositoryInstance = new BookMarkingRepository(AppModule.markings);
       AppModule.directLinkSettingsRepositoryInstance = new DirectLinkSettingsRepository();
       AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
@@ -1297,6 +1312,13 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.ruleSubscriptionRepositoryInstance;
+  }
+  /** 上游 data/repository/HttpTtsRepository.kt 的实现（data/repository/HttpTtsRepositoryImpl.ets）；未初始化时明确报错 */
+  static get httpTtsRepository(): HttpTtsRepository {
+    if (AppModule.httpTtsRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.httpTtsRepositoryInstance;
   }
   /** 上游 BookMarkingRepository（data/repository/BookMarkingRepository.ets）；未初始化时明确报错，不返回空实现 */
   static get bookMarkingRepository(): BookMarkingRepository {
