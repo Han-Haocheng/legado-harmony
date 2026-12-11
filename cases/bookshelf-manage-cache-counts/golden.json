@@ -1,0 +1,27 @@
+{
+  "case": "bookshelf-manage-cache-counts",
+  "expected": {
+    "scenarios": 8,
+    "items": 16
+  },
+  "actual": {
+    "sqlChapterCount": "SELECT COUNT(url) FROM chapters WHERE book_url = ?",
+    "sqlVolumeCount": "SELECT COUNT(url) FROM chapters WHERE book_url = ? AND is_volume = 1",
+    "sqlMinOrder": "select min(`order_num`) from books",
+    "countB1": 5,
+    "volumeB1": 1,
+    "minOrderBefore": 0,
+    "cacheB1": 4,
+    "cacheEmpty": 0,
+    "cacheB2": 3,
+    "orderAsc": "b2:1,b1:2",
+    "orderDesc": "b2:2,b1:1",
+    "orderPersistAsc": "b2,b1",
+    "shelfAdd": {
+      "delta": 1,
+      "group": 9,
+      "order": -1,
+      "notShelfCleared": true
+    }
+  }
+}

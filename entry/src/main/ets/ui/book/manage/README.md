@@ -40,6 +40,11 @@
 | 预览纯控制 skip/select/update/remove | ✅ 波 1 | 上游 :917/:931/:951/:1017，`batchChangePreviewItems` 不可变更新 |
 | 预览跳详情 openBookInfoPreview | ✅ 波 1 | 未入架先落搜索表（上游 :1006 saveSearchBooks）→ OpenBookInfo |
 | 变更回传 emitBook(s)Changed | ✅ 波 1 | cacheVersion + NotifyBookChanged；批量回传补 NOTIFY_BOOKS_CHANGED（上游靠 Flow） |
+| 章数缓存族 getCacheCount/loadCacheCounts/calculateCacheCount | ✅ 波 2 | BookCacheMaintenance.getCachedFileNames + getChapterCount/getVolumeCount（min(.nb+卷,总章)，上游 :653） |
+| 批量/单本清缓存 clearCachesForBooks/clearCacheForBook | ✅ 波 2 | BookCacheCleanupRepository.clear（上游 ClearBookCacheUseCase 网关） |
+| 拖拽排序 moveBookOrder | ✅ 波 2 | order 重算（升序 1..n/降序 n..1）+ BookRepository.updateAll（上游 :752） |
+| 单本换源 changeBookSource | ✅ 波 2 | ChangeSourceWorkflow.changeTo（上游 :797，与详情页同一实现） |
+| 预览执行 migrate/addToShelf（单本+全量） | ✅ 波 2 | loadCandidateChapters + changeTo/insert + insertChapters（上游 :889/:982/:1028/:1069） |
 | 批量换源候选预览弹层（prepareBatchChange） | ❌ | 用例方法已可用，弹层（上游 ChangeSourceMigrationOptionsSheet + 预览列表）未接 |
 | 导出执行（普通/漫画、章节范围） | ❌ | ExportBookService 未移植 |
 | 分组内手动排序（MoveBookOrder） | ❌ | `BookRepository` 只有整本 update，缺 order 写回接口，避免写坏排序 |

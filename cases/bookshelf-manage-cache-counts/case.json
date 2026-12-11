@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "bookshelf-manage-cache-counts",
+  "title": "书架管理波 2 数据面 1:1（缓存章数族 SQL 口径 + moveBookOrder 排序落库 + 预览入架行断言，8 场景 / 16 items）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/dao/BookChapterDao.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/dao/BookDao.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageScreenViewModel.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 SQL 口径（pin 2e2c63c3）从 UPSTREAM.lock 指向的本机上游仓现场读取；缺失时 g1 SKIP（g2/g3 仍跑）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/bookshelf-manage-cache-counts/verify.mjs"
+    ],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update"
+  },
+  "expected": {
+    "scenarios": 8,
+    "items": 16,
+    "note": "断言以 run.mjs 退出码与 evidence.pass 为准；g3 的 totalItems 必须 = 16（NO_ITEMS 不算通过）"
+  }
+}

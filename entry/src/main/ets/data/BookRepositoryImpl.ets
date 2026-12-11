@@ -1,7 +1,9 @@
 import { relationalStore } from '@kit.ArkData';
 import { Book, ReadConfig } from './entities/Book';
+import { BookChapter } from './entities/BookChapter';
 import { BookType } from '../constant/BookType';
 import { BookOrigin } from '../common/Constants';
+import { AppModule } from '../di/AppModule';
 import { BookRepository } from './repository/BookRepository';
 import { Logger } from '../utils/AppLog';
 
@@ -20,6 +22,15 @@ const INSERT_COLUMNS: string[] = [
 
 /** update 时不写 book_url（它在 where 里） */
 const UPDATE_COLUMNS: string[] = INSERT_COLUMNS.slice(1);
+
+/** 上游 BookChapterDao.getChapterCount（BookChapterDao.kt:39）：count(url) from chapters */
+const SQL_COUNT_CHAPTERS: string = 'SELECT COUNT(url) FROM chapters WHERE book_url = ?';
+
+/** 上游 BookChapterDao.getVolumeCount（BookChapterDao.kt:42）：count(url) and isVolume=1 */
+const SQL_COUNT_VOLUMES: string = 'SELECT COUNT(url) FROM chapters WHERE book_url = ? AND is_volume = 1';
+
+/** 上游 BookDao.minOrder（BookDao.kt:837）：select min(`order`)，空表 NULL → 0 */
+const SQL_MIN_ORDER: string = 'select min(`order_num`) from books';
 
 /** books 表全部读取列（含自增主键 id） */
 const COLUMNS: string = 'id, ' + INSERT_COLUMNS.join(', ');
@@ -159,6 +170,57 @@ export class BookRepositoryImpl implements BookRepository {
       Logger.error('BookRepositoryImpl.upReadProgress failed: ' + (err as Error).message);
       throw err as Error;
     }
+  }
+
+  /** 上游 update(vararg)：逐行整字段 UPDATE（行数可断言：返回后 books 表该批 bookUrl 的行都在且字段已写） */
+  async updateAll(books: Book[]): Promise<void> {
+    for (const book of books) {
+      await this.update(book);
+    }
+  }
+
+  /** 上游 getChapterCount（BookRepository.kt:149）：COUNT(url)，章节数查询 */
+  async getChapterCount(bookUrl: string): Promise<number> {
+    const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_COUNT_CHAPTERS, [bookUrl]);
+    try {
+      if (resultSet.goToNextRow()) {
+        return resultSet.getLong(0);
+      }
+      return 0;
+    } finally {
+      resultSet.close();
+    }
+  }
+
+  /** 上游 getVolumeCount（BookRepository.kt:155）：COUNT(url) AND is_volume=1，卷标题数查询 */
+  async getVolumeCount(bookUrl: string): Promise<number> {
+    const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_COUNT_VOLUMES, [bookUrl]);
+    try {
+      if (resultSet.goToNextRow()) {
+        return resultSet.getLong(0);
+      }
+      return 0;
+    } finally {
+      resultSet.close();
+    }
+  }
+
+  /** 上游 getMinOrder（BookRepository.kt:200）：select min(order)，空表返回 0（与 Room NULL→0 口径一致） */
+  async getMinOrder(): Promise<number> {
+    const resultSet: relationalStore.ResultSet = await this.store.querySql(SQL_MIN_ORDER, []);
+    try {
+      if (resultSet.goToNextRow()) {
+        return resultSet.getLong(0);
+      }
+      return 0;
+    } finally {
+      resultSet.close();
+    }
+  }
+
+  /** 上游 insertChapters(vararg)：转发 BookChapterDao.insert 的整本覆盖写（bookUrl 维度 REPLACE） */
+  async insertChapters(bookUrl: string, chapters: BookChapter[]): Promise<void> {
+    await AppModule.chapters.insert(bookUrl, chapters);
   }
 
   private async queryIdByUrl(bookUrl: string): Promise<number> {

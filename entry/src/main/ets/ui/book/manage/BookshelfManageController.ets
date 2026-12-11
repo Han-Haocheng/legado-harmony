@@ -2,6 +2,9 @@ import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookSource } from '../../../data/entities/BookSource';
 import { SearchBook } from '../../../data/entities/SearchBook';
+import { BookChapter } from '../../../data/entities/BookChapter';
+import { removeType } from '../../../domain/usecase/ResolveBookshelfConflictUseCase';
+import { BookType } from '../../../constant/BookType';
 import { AppModule } from '../../../di/AppModule';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
@@ -54,6 +57,10 @@ export class BookshelfManageController {
   private allBooks: Book[] = [];
   /** 上游 _effects：一次性副作用队列，宿主 takeEffects() 取走执行 */
   private effects: BookshelfManageEffect[] = [];
+  /** 上游 cacheCounts（ConcurrentHashMap）：bookUrl → 已缓存章数（数据面 #5/#18，见 calculateCacheCount） */
+  private cacheCounts: Map<string, number> = new Map<string, number>();
+  /** 上游 pendingDownloadBookUrls：已排入下载队列、尚未开始的书（#8 数据面未移植，先留集合） */
+  private pendingDownloadBookUrls: Set<string> = new Set<string>();
 
   takeEffects(): BookshelfManageEffect[] {
     const drained: BookshelfManageEffect[] = this.effects;
@@ -123,6 +130,42 @@ export class BookshelfManageController {
       await this.openBookInfoPreview(intent.book as Book, intent.chapterCount === 1);
       return;
     }
+    // ---- 波 2（issue #140）：数据面动作分派（上游 when 顺序 :737-:1108） ----
+    if (intent.kind === BookshelfManageIntentKind.CLEAR_CACHES_FOR_BOOKS) {
+      const cleared: number = await this.clearCachesForBooks(intent.bookUrls);
+      this.emit(BookshelfManageEffect.showMessage('缓存已清理 ' + cleared.toString() + ' 本'));
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.MOVE_BOOK_ORDER) {
+      await this.moveBookOrder(intent.fromIndex, intent.toIndex);
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.CHANGE_BOOK_SOURCE) {
+      await this.changeBookSource(intent.bookUrl, intent.source as BookSource,
+        intent.book as Book, intent.chapters);
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.MIGRATE_PREVIEW_ITEM) {
+      await this.migratePreviewItem(intent.bookUrl);
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.ADD_PREVIEW_ITEM_TO_SHELF) {
+      await this.addPreviewItemToShelf(intent.bookUrl);
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.MIGRATE_ALL_PREVIEW_ITEMS) {
+      await this.migrateAllPreviewItems();
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.ADD_ALL_PREVIEW_ITEMS_TO_SHELF) {
+      await this.addAllPreviewItemsToShelf();
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.CLEAR_BOOK_CACHE) {
+      const ok: boolean = await this.clearCacheForBook(intent.book as Book);
+      this.emit(BookshelfManageEffect.showMessage(ok ? '缓存已清理' : '清理缓存失败'));
+      return;
+    }
   }
 
   /**
@@ -162,7 +205,7 @@ export class BookshelfManageController {
     }
   }
 
-  /** 重载（本端一次性读的公共入口）：排序设置 + 书籍 + 分组 → applyFilter（移动/删除/换源后调用） */
+  /** 重载（本端一次性读的公共入口）：排序设置 + 书籍 + 分组 → applyFilter → 章数装载（上游 observeBooks 的 loadCacheCounts 调用点） */
   async load(): Promise<void> {
     try {
       const bookshelf: BookshelfSettings = SettingsGateways.bookshelf.currentSettings;
@@ -171,6 +214,8 @@ export class BookshelfManageController {
       this.allBooks = await AppModule.books.getAll();
       this.state.groupList = await AppModule.bookGroupRepository.flowAll();
       this.applyFilter();
+      // 上游 observeBooks collect 尾部 loadCacheCounts(books)（:477）；一次性读改写挂在重载尾部。
+      await this.loadCacheCounts();
     } catch (err) {
       Logger.error('BookshelfManageController.load failed: ' + (err as Error).message);
     }
@@ -520,6 +565,312 @@ export class BookshelfManageController {
     }
     this.state.cacheVersion = this.state.cacheVersion + 1;
     this.emit(BookshelfManageEffect.notifyBooksChanged(bookUrls));
+  }
+
+  // ---------------- 波 2 数据面（issue #140 #5/#18/#19/#22/#28/#42，1:1 出 golden） ----------------
+
+  /** 上游 getCacheCount（:398）：Map 直读，未装载返回 undefined（Int? 语义） */
+  getCacheCount(bookUrl: string): number | undefined {
+    return this.cacheCounts.get(bookUrl);
+  }
+
+  /**
+   * 上游 calculateCacheCount（:653，1:1）：min(正文文件数 + 卷数, 总章数)。
+   * 正文文件数 = BookHelp.getChapterFiles 等价（BookCacheMaintenanceRepository.getCachedFileNames）
+   * 里 .nb 结尾的文件；卷数/总章数走 chapters 表（BookRepository.getVolumeCount / getChapterCount）。
+   */
+  private async calculateCacheCount(book: Book): Promise<number> {
+    const cacheNames: string[] = await AppModule.bookCacheMaintenanceRepository.getCachedFileNames(book);
+    if (cacheNames.length === 0) {
+      return 0;
+    }
+    const totalCount: number = await AppModule.books.getChapterCount(book.bookUrl);
+    let cachedFileCount: number = 0;
+    for (const name of cacheNames) {
+      if (name.endsWith('.nb')) {
+        cachedFileCount++;
+      }
+    }
+    const volumeCount: number = await AppModule.books.getVolumeCount(book.bookUrl);
+    return Math.min(cachedFileCount + volumeCount, totalCount);
+  }
+
+  /**
+   * 上游 loadCacheCounts（:586，1:1）：只装载可见书、非本地书；换组后清掉不可见条目；
+   * 有变化时 cacheVersion 自增。一次性读改写下由 observeBooks（applyFilter 后）调用。
+   */
+  async loadCacheCounts(): Promise<void> {
+    const visibleBookUrls: string[] = this.visibleBookUrls();
+    for (const bookUrl of Array.from(this.cacheCounts.keys())) {
+      if (visibleBookUrls.indexOf(bookUrl) < 0) {
+        this.cacheCounts.delete(bookUrl);
+      }
+    }
+    const changedBookUrls: string[] = [];
+    for (const book of this.state.books) {
+      if (!Book.isLocal(book) && !this.cacheCounts.has(book.bookUrl)) {
+        this.cacheCounts.set(book.bookUrl, await this.calculateCacheCount(book));
+        changedBookUrls.push(book.bookUrl);
+      }
+    }
+    if (changedBookUrls.length > 0) {
+      this.state.cacheVersion = this.state.cacheVersion + 1;
+    }
+  }
+
+  /** 上游 scheduleCacheCountRefresh（:609）数据面缺口替代：缓存页动作后直接重算该书 */
+  async refreshCacheCount(bookUrl: string): Promise<void> {
+    if (bookUrl.length === 0) {
+      return;
+    }
+    const book: Book | null = await AppModule.books.getBook(bookUrl);
+    if (book === null) {
+      return;
+    }
+    this.cacheCounts.set(bookUrl, await this.calculateCacheCount(book));
+    this.state.cacheVersion = this.state.cacheVersion + 1;
+  }
+
+  /** 上游 clearCachesForBooks（:737）数据面：逐本删缓存目录 + 章数清零 + 单本回传 */
+  async clearCachesForBooks(bookUrls: string[]): Promise<number> {
+    let cleared: number = 0;
+    for (const bookUrl of bookUrls) {
+      const ok: boolean = await AppModule.bookCacheCleanupRepository.clear(bookUrl);
+      if (ok) {
+        cleared++;
+      }
+      this.cacheCounts.set(bookUrl, 0);
+      this.emitBookChanged(bookUrl);
+    }
+    return cleared;
+  }
+
+  /** 上游 clearCacheForBook（:1108）数据面：单本清缓存；书不存在（clear 返回 false）不计入 */
+  async clearCacheForBook(book: Book): Promise<boolean> {
+    const ok: boolean = await AppModule.bookCacheCleanupRepository.clear(book.bookUrl);
+    if (ok) {
+      this.cacheCounts.set(book.bookUrl, 0);
+      this.emitBookChanged(book.bookUrl);
+    }
+    return ok;
+  }
+
+  // ---------------- 波 2 控制接线（#29 moveBookOrder / #31 单本换源） ----------------
+
+  /**
+   * 上游 moveBookOrder（:752，逻辑一致）：拖拽重排 → 按 sort 方向重算 order → 落库。
+   * order 写回走波 2 补的 BookRepository.updateAll（上游 update(vararg)，sortId=books.order_num）。
+   * 断言：落库后按 sortId 升序查 bookUrl 顺序 = 重排后顺序。
+   */
+  async moveBookOrder(fromIndex: number, toIndex: number): Promise<boolean> {
+    const books: Book[] = this.state.books;
+    if (fromIndex < 0 || fromIndex >= books.length || toIndex < 0 || toIndex >= books.length
+      || fromIndex === toIndex) {
+      return false;
+    }
+    const reordered: Book[] = books.slice();
+    const moved: Book = reordered[fromIndex];
+    reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+    const isDescending: boolean = this.state.bookSortOrder === 1;
+    const maxOrder: number = reordered.length;
+    for (let index: number = 0; index < reordered.length; index++) {
+      reordered[index].order = isDescending ? maxOrder - index : index + 1;
+    }
+    this.state.books = reordered;
+    this.state.cacheVersion = this.state.cacheVersion + 1;
+    try {
+      await AppModule.books.updateAll(reordered);
+    } catch (err) {
+      Logger.error('moveBookOrder save failed: ' + (err as Error).message);
+      this.emit(BookshelfManageEffect.showMessage('排序保存失败'));
+      return false;
+    }
+    this.emitBooksChanged(reordered.map((book: Book) => book.bookUrl));
+    return true;
+  }
+
+  /**
+   * 上游 changeBookSource（:797，逻辑一致）：单本换源。域语义由 ChangeSourceWorkflow.changeTo
+   * 承担（与详情页同一实现，含事务）；成功后章数缓存清零 + 单本回传。
+   */
+  async changeBookSource(oldBookUrl: string, source: BookSource, book: Book,
+    chapters: BookChapter[]): Promise<boolean> {
+    const oldBook: Book | null = await AppModule.books.getBook(oldBookUrl);
+    if (oldBook === null) {
+      return false;
+    }
+    try {
+      await ChangeSourceWorkflow.changeTo(oldBook, book, chapters, this.currentChangeSourceOptions());
+    } catch (err) {
+      Logger.error('changeBookSource failed: ' + (err as Error).message);
+      this.emit(BookshelfManageEffect.showMessage('换源失败'));
+      return false;
+    }
+    this.cacheCounts.delete(oldBookUrl);
+    this.cacheCounts.set(book.bookUrl, 0);
+    this.emitBookChanged(book.bookUrl);
+    this.emit(BookshelfManageEffect.showMessage('换源完成'));
+    return true;
+  }
+
+  // ---------------- 波 2 预览执行面（#33/#37/#40/#41，复用既有 BookRepository） ----------------
+
+  /**
+   * 上游 migratePreviewItem（:889，逻辑一致）：按选中候选执行 changeTo → 清缓存计数 →
+   * removePreviewItem → 单本回传。目录失败抛错（上游 error("获取目录失败")）走 onError 文案。
+   */
+  async migratePreviewItem(oldBookUrl: string): Promise<boolean> {
+    const item: BatchChangeSourcePreviewItem | undefined = this.state.batchChangePreviewItems.find(
+      (entry: BatchChangeSourcePreviewItem) => entry.oldBook.bookUrl === oldBookUrl);
+    if (item === undefined) {
+      return false;
+    }
+    const candidate: BatchChangeSourceCandidate | null = item.selectedCandidate;
+    if (candidate === null) {
+      return false;
+    }
+    try {
+      const chapters: BookChapter[] | null = await ChangeSourceWorkflow.useCase.loadCandidateChapters(
+        candidate.source, candidate.book);
+      if (chapters === null) {
+        throw new Error('获取目录失败');
+      }
+      const oldBook: Book | null = await AppModule.books.getBook(oldBookUrl);
+      await ChangeSourceWorkflow.changeTo(oldBook !== null ? oldBook : item.oldBook,
+        candidate.book, chapters, this.state.batchChangeOptions);
+    } catch (err) {
+      Logger.error('migratePreviewItem failed: ' + (err as Error).message);
+      this.emit(BookshelfManageEffect.showMessage('迁移失败\n' + (err as Error).message));
+      return false;
+    }
+    this.cacheCounts.delete(oldBookUrl);
+    this.cacheCounts.set(candidate.book.bookUrl, 0);
+    this.removePreviewItem(oldBookUrl);
+    this.emitBookChanged(candidate.book.bookUrl);
+    this.emit(BookshelfManageEffect.showMessage('迁移完成'));
+    return true;
+  }
+
+  /**
+   * 上游 addPreviewItemToShelf（:982，逻辑一致）：未入架的候选书入架 ——
+   * 去 notShelf 位、order=0 时取 min(order)-1、insert 书行 + 整本目录覆盖写。
+   * 断言：books 表 +1 行且 group/order 与写入参数一致（golden case 覆盖）。
+   */
+  async addPreviewItemToShelf(oldBookUrl: string): Promise<boolean> {
+    const item: BatchChangeSourcePreviewItem | undefined = this.state.batchChangePreviewItems.find(
+      (entry: BatchChangeSourcePreviewItem) => entry.oldBook.bookUrl === oldBookUrl);
+    if (item === undefined) {
+      return false;
+    }
+    const candidate: BatchChangeSourceCandidate | null = item.selectedCandidate;
+    if (candidate === null) {
+      return false;
+    }
+    try {
+      const chapters: BookChapter[] | null = await ChangeSourceWorkflow.useCase.loadCandidateChapters(
+        candidate.source, candidate.book);
+      if (chapters === null) {
+        throw new Error('获取目录失败');
+      }
+      removeType(candidate.book, BookType.notShelf);
+      if (candidate.book.order === 0) {
+        candidate.book.order = (await AppModule.books.getMinOrder()) - 1;
+      }
+      await AppModule.books.insert(candidate.book);
+      await AppModule.books.insertChapters(candidate.book.bookUrl, chapters);
+    } catch (err) {
+      Logger.error('addPreviewItemToShelf failed: ' + (err as Error).message);
+      this.emit(BookshelfManageEffect.showMessage('添加书籍失败\n' + (err as Error).message));
+      return false;
+    }
+    this.emit(BookshelfManageEffect.showMessage('已添加到书架'));
+    return true;
+  }
+
+  /**
+   * 上游 migrateAllPreviewItems（:1028，逻辑一致）：逐项迁移，进度写 changeSourceProgress；
+   * 单项无候选或缺目录按上游 return@forEachIndexed 跳过（不中断队列）。
+   */
+  async migrateAllPreviewItems(): Promise<number> {
+    const items: BatchChangeSourcePreviewItem[] = this.state.batchChangePreviewItems.filter(
+      (entry: BatchChangeSourcePreviewItem) => entry.canMigrate);
+    if (items.length === 0) {
+      return 0;
+    }
+    this.state.isChangingSource = true;
+    this.state.changeSourceProgress = '0 / ' + items.length.toString();
+    let migrated: number = 0;
+    try {
+      for (let index: number = 0; index < items.length; index++) {
+        const item: BatchChangeSourcePreviewItem = items[index];
+        this.state.changeSourceProgress = (index + 1).toString() + ' / ' + items.length.toString()
+          + '  ' + item.oldBook.name;
+        const candidate: BatchChangeSourceCandidate | null = item.selectedCandidate;
+        if (candidate === null) {
+          continue;
+        }
+        const chapters: BookChapter[] | null = await ChangeSourceWorkflow.useCase.loadCandidateChapters(
+          candidate.source, candidate.book);
+        if (chapters === null) {
+          continue;
+        }
+        const oldBook: Book | null = await AppModule.books.getBook(item.oldBook.bookUrl);
+        await ChangeSourceWorkflow.changeTo(oldBook !== null ? oldBook : item.oldBook,
+          candidate.book, chapters, this.state.batchChangeOptions);
+        migrated++;
+      }
+    } finally {
+      this.cacheCounts.clear();
+      this.state.batchChangePreviewItems = [];
+      this.state.isChangingSource = false;
+      this.state.changeSourceProgress = '';
+      this.state.cacheVersion = this.state.cacheVersion + 1;
+    }
+    this.emit(BookshelfManageEffect.showMessage('批量迁移完成'));
+    return migrated;
+  }
+
+  /** 上游 addAllPreviewItemsToShelf（:1069，逻辑一致）：逐项入架，进度写 changeSourceProgress */
+  async addAllPreviewItemsToShelf(): Promise<number> {
+    const items: BatchChangeSourcePreviewItem[] = this.state.batchChangePreviewItems.filter(
+      (entry: BatchChangeSourcePreviewItem) => entry.canMigrate);
+    if (items.length === 0) {
+      return 0;
+    }
+    this.state.isChangingSource = true;
+    this.state.changeSourceProgress = '0 / ' + items.length.toString();
+    let added: number = 0;
+    try {
+      for (let index: number = 0; index < items.length; index++) {
+        const item: BatchChangeSourcePreviewItem = items[index];
+        this.state.changeSourceProgress = (index + 1).toString() + ' / ' + items.length.toString()
+          + '  ' + item.oldBook.name;
+        const candidate: BatchChangeSourceCandidate | null = item.selectedCandidate;
+        if (candidate === null) {
+          continue;
+        }
+        const chapters: BookChapter[] | null = await ChangeSourceWorkflow.useCase.loadCandidateChapters(
+          candidate.source, candidate.book);
+        if (chapters === null) {
+          continue;
+        }
+        removeType(candidate.book, BookType.notShelf);
+        if (candidate.book.order === 0) {
+          candidate.book.order = (await AppModule.books.getMinOrder()) - 1;
+        }
+        await AppModule.books.insert(candidate.book);
+        await AppModule.books.insertChapters(candidate.book.bookUrl, chapters);
+        added++;
+      }
+    } finally {
+      this.state.batchChangePreviewItems = [];
+      this.state.isChangingSource = false;
+      this.state.changeSourceProgress = '';
+      this.state.cacheVersion = this.state.cacheVersion + 1;
+    }
+    this.emit(BookshelfManageEffect.showMessage('批量添加完成'));
+    return added;
   }
 
   // ---------------- 未移植能力的统一提示 ----------------
