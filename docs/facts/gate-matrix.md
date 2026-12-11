@@ -1,3 +1,16 @@
+## 2026-12-12 M1 收口读数（m1-verify 判定，引 [#125 收口评论](https://github.com/Han-Haocheng/legado-harmony/issues/125#issuecomment-7631084799)）
+
+代码快照：`origin/main @ 80326bc`（version 32630/3.26.30，totalEts 1081）｜日期：2026-12-12｜状态：**实测（m1-verify 判定：M1 退出判据五项全部达标）**
+
+| 项 | 读数 | 来源 |
+|---|---|---|
+| case 门禁（--no-cache） | **ran 64 / pass 64 / fail 0** @2d41e96 | #125 收口读数（2026-12-11） |
+| 干净全量构建 | **BUILD_RC=0**，33 s，hap 30,458,872 B @80326bc | m1-verify（波 2 装配链一轮归零 #154→#156） |
+| reach 探针 | **arktsErrors=0 / hvigorExitCode=0**，probeModules=1080，totalEts=1081，missing=0 @80326bc | m1-verify |
+| 新 case 待攒批 | bookshelf-manage-cache-counts（#146）、repoimpl-wave1 golden（#150/#154）；cases/ 74→76 | m1-verify |
+
+- 读数引用规则不变：引用本节须连树 sha（80326bc / 2d41e96）、日期与来源评论一起引；等价口径仍以 golden + verify-fidelity 为准，本节 build/reach 读数是**进产品验证**证据，不是等价覆盖。
+
 ## 2026-11-29 批次重跑（`epub-book-info` 收口后）
 
 代码快照：`harmony/feat-m1 @ b0f07de4e`；`harmony/ohos7` 已自 `f4b00a7f0` 基线对本分支做**单次** `--no-ff` 合并，两 ref 树相同；其后只余 `docs/facts/*.md` 文档改动（不参与同名配对），合并提交 sha 见 `git log --first-parent harmony/ohos7 -1`｜日期：2026-11-29｜状态：**实测**（L1 / L2 / L3 三档；L3 见下表 L3 行的三档结论，**不是无条件 PASS**）
