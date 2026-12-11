@@ -4,10 +4,10 @@ import { HttpTTS } from '../entities/HttpTTS';
 import { ReadAloudVoiceEntity } from '../entities/ReadAloudVoiceEntity';
 import { BookVoiceBindingEntity } from '../entities/BookVoiceBindingEntity';
 import { AppDatabase } from '../AppDatabase';
-import { ReadAloudVoiceGateway } from '../../domain/usecase/SyncReadAloudVoicesUseCase';
 import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
 import { BookVoiceBinding } from '../../domain/model/readaloud/BookVoiceBinding';
 import { ReadAloudVoiceRepository } from './ReadAloudVoiceRepository';
+import { ReadAloudVoiceGateway } from '../../domain/usecase/SyncReadAloudVoicesUseCase';
 
 /**
  * ReadAloudVoiceRepositoryImpl —— 上游 data/repository/ReadAloudVoiceRepository.kt（138 行）的产品落地。
@@ -167,11 +167,27 @@ export class ReadAloudVoiceRepositoryImpl implements ReadAloudVoiceRepository {
     return binding;
   }
 
+  private static bindingToEntity(binding: BookVoiceBinding): BookVoiceBindingEntity {
+    const row: BookVoiceBindingEntity = new BookVoiceBindingEntity();
+    row.bookUrl = binding.bookUrl;
+    row.subjectType = binding.subjectType;
+    row.subjectId = binding.subjectId;
+    row.voiceId = binding.voiceId;
+    row.locked = binding.locked;
+    row.source = binding.source;
+    row.confidence = binding.confidence;
+    row.createdAt = binding.createdAt;
+    row.updatedAt = binding.updatedAt;
+    return row;
+  }
+}
+
 /**
- * 实体面网关（显式适配类）：domain/usecase/SyncReadAloudVoicesUseCase 的 ReadAloudVoiceGateway
- * 以实体为行类型（产品实体字段与上游 domain ReadAloudVoice 逐项对齐），而本类主面按上游签名用
- * domain 模型——两者同名方法返回类型不同，不能由一类同时 implements，故按「参数组合确需适配层
- * 且接口已有声明」的例外立此显式类。4 个方法全部直通（upsertVoice 经 repository 主面复用孤儿守卫）。
+ * 实体面网关（显式适配类，round-3 从 RepositoryImpl 类体内移出为文件级类）：
+ * domain/usecase/SyncReadAloudVoicesUseCase 的 ReadAloudVoiceGateway 以实体为行类型，
+ * 而本文件主面按上游签名用 domain 模型——同名方法返回类型不同，不能由一类同时 implements，
+ * 故按「参数组合确需适配层且接口已有声明」的例外立此显式类。4 个方法全部直通
+ * （upsertVoice 经 repository 主面复用孤儿守卫，守卫语义仍在主面 19ae8ce 版内）。
  */
 export class ReadAloudVoiceEntityGateway implements ReadAloudVoiceGateway {
   private readonly dao: ReadAloudVoiceDao;
@@ -200,20 +216,5 @@ export class ReadAloudVoiceEntityGateway implements ReadAloudVoiceGateway {
   /** 实体面 deleteVoice */
   async deleteVoice(voice: ReadAloudVoiceEntity): Promise<void> {
     await this.dao.deleteVoice(voice);
-  }
-}
-
-  private static bindingToEntity(binding: BookVoiceBinding): BookVoiceBindingEntity {
-    const row: BookVoiceBindingEntity = new BookVoiceBindingEntity();
-    row.bookUrl = binding.bookUrl;
-    row.subjectType = binding.subjectType;
-    row.subjectId = binding.subjectId;
-    row.voiceId = binding.voiceId;
-    row.locked = binding.locked;
-    row.source = binding.source;
-    row.confidence = binding.confidence;
-    row.createdAt = binding.createdAt;
-    row.updatedAt = binding.updatedAt;
-    return row;
   }
 }
