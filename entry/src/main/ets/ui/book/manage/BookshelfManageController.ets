@@ -24,7 +24,7 @@ import { ChangeSourceWorkflow } from '../info/ChangeSourcePorts';
 import { ChangeSourceMigrationOptions } from '../info/BookInfoContract';
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
-import { BookExportService, BookExportPlan } from '../../service/bookexport/BookExportService';
+import { BookExportService, BookExportPlan } from '../../../service/bookexport/BookExportService';
 import {
   BookshelfManageEffect,
   BookshelfManageIntent,
