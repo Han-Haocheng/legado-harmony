@@ -146,6 +146,7 @@ import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSource } from '../data/entities/BookSource';
 import { BookChapter } from '../data/entities/BookChapter';
 import { CacheBook, MaintenanceSavePort, WebBookContentPort } from '../model/CacheBook';
+import { BookExportService } from '../service/bookexport/BookExportService';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
 import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
 import { CheckBookContentQualityUseCase } from '../domain/usecase/CheckBookContentQualityUseCase';
@@ -271,6 +272,8 @@ export class AppModule {
    * 用到端口的方法会抛可读错误，不会静默返回假值。
    */
   private static cacheDownloadRepo: CacheDownloadRepository | null = null;
+  /** 导出执行面（issue #155；parserOf/isLocalBook 以函数注入避免 di 循环 import） */
+  private static bookExportServiceInstance: BookExportService | null = null;
   /** 知识仓库（上游 data/repository/BookKnowledgeRepository.kt；懒构造，装配 BookKnowledgeDao） */
   private static bookKnowledgeRepositoryInstance: BookKnowledgeRepository | null = null;
   /** RSS 源仓储（上游 data/repository/RssRepository.kt；实现见 data/RssRepositoryImpl.ets） */
@@ -679,6 +682,12 @@ export class AppModule {
         new MaintenanceSavePort(AppModule.bookCacheMaintenanceRepository));
       CacheBook.sourceDaoGetter = (): BookSourceDao => AppModule.bookSourceDao;
       CacheBook.chapterDaoGetter = (): BookChapterDao => AppModule.chapters;
+      // 导出执行面（issue #155）：与 CacheBook 同一函数注入惯用法（parserOf 静态方法、isLocalBook 用
+      // 本组合根的判据），tempRoot 用 cacheDir（epub 打包中转，写完即删）。
+      AppModule.bookExportServiceInstance = new BookExportService(AppModule.chapters,
+        (book: Book): BookParser => AppModule.parserOf(book),
+        (book: Book): boolean => AppModule.isLocalBook(book));
+      AppModule.bookExportServiceInstance.setTempRoot(AppModule.context.cacheDir);
       AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);
 
       // 收口接线 第 9 批：漫画动作仓储（上游 MangaReaderActionRepository.kt）
@@ -776,6 +785,14 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.replaceRuleRepo;
+  }
+
+  /** 导出执行面（issue #155）：未初始化时明确报错（与其它槽位同一 fail-closed 口径） */
+  static get bookExportService(): BookExportService {
+    if (AppModule.bookExportServiceInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.bookExportServiceInstance;
   }
 
   static get bookmarks(): BookmarkDao {

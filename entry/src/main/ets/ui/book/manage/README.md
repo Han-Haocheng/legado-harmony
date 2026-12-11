@@ -48,7 +48,7 @@
 | 下载执行 startDownloadForVisibleBooks/toggleBookDownload/downloadBooks | ✅ 波 3 | model/CacheBook 等价物（书籍级 FIFO + 并发章节 + .nb 落盘）；上游 :663/:677/:776 |
 | 下载状态读面 isBookDownloading 等 4 条 | ✅ 波 3 | CacheBook 内存态 + 1s flush（上游 :400/:406/:410/:571/:616/:623/:482） |
 | 下载常驻通知 / 前台 Service / 长时任务 | ⚠️ 波 3 C 类 | 无 Service 形态；应用存活期内前台下载可用，后台/进程被杀恢复未实现（见 PR 未验证项） |
-| 导出执行（DocumentViewPicker 保存 + epublib） | ⚠️ 波 3 另卡 | SAF→DocumentViewPicker 完全等价可换（评估表 #140 评论），未在本批实施 |
+| 导出执行（DocumentViewPicker 保存 + epub 组装） | ✅ issue #155 | service/bookexport/BookExportService：picker 逐本选位 + txt/epub 组装 + fileIo 落盘；C 类偏差（picker 逐本弹窗、epub 手写 2.0 打包、在线书缓存读取缺口）见该文件头 |
 | 批量换源候选预览弹层（prepareBatchChange） | ❌ | 用例方法已可用，弹层（上游 ChangeSourceMigrationOptionsSheet + 预览列表）未接 |
 | 导出执行（普通/漫画、章节范围） | ❌ | ExportBookService 未移植 |
 | 分组内手动排序（MoveBookOrder） | ❌ | `BookRepository` 只有整本 update，缺 order 写回接口，避免写坏排序 |
