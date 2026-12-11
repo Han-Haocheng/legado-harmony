@@ -121,7 +121,7 @@ import { CacheDaoImpl } from '../data/CacheDaoImpl';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSource } from '../data/entities/BookSource';
 import { BookChapter } from '../data/entities/BookChapter';
-import { CacheBook } from '../model/CacheBook';
+import { CacheBook, MaintenanceSavePort, WebBookContentPort } from '../model/CacheBook';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
 import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
 import { CheckBookContentQualityUseCase } from '../domain/usecase/CheckBookContentQualityUseCase';
@@ -634,10 +634,8 @@ export class AppModule {
         AppModule.bookCacheMaintenanceRepository.moveBookCacheDir(oldBook, newBook);
       });
       // 波 3（issue #140）：CacheBook 等价物装配（正文网络面走 WebBook.getContentAwait，落盘走维护仓储同布局）。
-      CacheBook.install({
-        getContentAwait: (bookSource: BookSource, book: Book, chapter: BookChapter): Promise<string> =>
-          WebBook.getContentAwait(bookSource, book, chapter),
-      }, AppModule.bookCacheMaintenanceRepository);
+      CacheBook.install(new WebBookContentPort(),
+        new MaintenanceSavePort(AppModule.bookCacheMaintenanceRepository));
       CacheBook.sourceDaoGetter = (): BookSourceDao => AppModule.bookSourceDao;
       CacheBook.chapterDaoGetter = (): BookChapterDao => AppModule.chapters;
       AppModule.dictionaryRepositoryInstance = new DictionaryRepositoryImpl(bookCacheRoot);

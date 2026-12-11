@@ -5,7 +5,7 @@ import { SearchBook } from '../../../data/entities/SearchBook';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { removeType } from '../../../domain/usecase/ResolveBookshelfConflictUseCase';
 import { BookType } from '../../../constant/BookType';
-import { CacheBook } from '../../../model/CacheBook';
+import { CacheBook, CacheQueueEntry } from '../../../model/CacheBook';
 import { AppModule } from '../../../di/AppModule';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BookExportSettings } from '../../../help/config/settings/BookExportSettings';
@@ -702,11 +702,11 @@ export class BookshelfManageController {
     const books: Book[] = this.state.books.filter(
       (book: Book) => bookUrls.indexOf(book.bookUrl) >= 0);
     try {
-      const entries = books.map((book: Book) => ({
-        book: book,
-        startIndex: downloadAllChapters ? 0 : book.durChapterIndex,
-        endIndex: book.lastChapterIndex,
-      }));
+      // 上游 Book.lastChapterIndex（Book.kt:177）= totalChapterNum - 1（本端实体无该 getter，按上游定义内联）
+      const entries: CacheQueueEntry[] = books.map((book: Book) => new CacheQueueEntry(
+        book,
+        downloadAllChapters ? 0 : book.durChapterIndex,
+        book.totalChapterNum - 1));
       CacheBook.startAll(entries);
       return entries.length;
     } finally {
@@ -728,11 +728,11 @@ export class BookshelfManageController {
     this.pendingDownloadBookUrls.add(book.bookUrl);
     this.downloadFailureMessages.delete(book.bookUrl);
     this.emitBookChanged(book.bookUrl);
-    if (book.lastChapterIndex < book.durChapterIndex) {
+    if (book.totalChapterNum - 1 < book.durChapterIndex) {
       this.pendingDownloadBookUrls.delete(book.bookUrl);
       return;
     }
-    CacheBook.start(book, book.durChapterIndex, book.lastChapterIndex);
+    CacheBook.start(book, book.durChapterIndex, book.totalChapterNum - 1);
     const state = CacheBook.getState(book.bookUrl);
     if (state !== null && state.successCount === 0 && state.waitingCount === 0
       && state.runningIndices.length === 0) {
@@ -758,11 +758,10 @@ export class BookshelfManageController {
         books.push(book);
       }
     }
-    const entries = books.map((book: Book) => ({
-      book: book,
-      startIndex: downloadAllChapters ? 0 : book.durChapterIndex,
-      endIndex: book.lastChapterIndex,
-    }));
+    const entries: CacheQueueEntry[] = books.map((book: Book) => new CacheQueueEntry(
+      book,
+      downloadAllChapters ? 0 : book.durChapterIndex,
+      book.totalChapterNum - 1));
     CacheBook.startAll(entries);
     if (entries.length > 0) {
       this.emit(BookshelfManageEffect.showMessage('已加入缓存队列: ' + entries.length.toString() + ' 本'));

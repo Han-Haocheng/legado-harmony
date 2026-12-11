@@ -7,6 +7,7 @@ import { BookshelfManageController } from './BookshelfManageController';
 import {
   BookshelfManageEffectKind,
   BookshelfManageIntent,
+  BookshelfManageIntentKind,
   BookshelfManageUiState,
   GroupOption,
 } from './BookshelfManageModels';

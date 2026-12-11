@@ -430,7 +430,8 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
   }
 
   /** 上游 BookHelp.hasContent(book, bookChapter)（BookHelp.kt:789）：本地 TXT 与卷标题恒有内容 */
-  private hasChapterContent(book: Book, chapter: BookChapter): boolean {
+  /** 波 3（issue #140）：由 private 改公开——CacheSavePort.hasChapterContent 的实现（上游 BookHelp.hasContent :789） */
+  hasChapterContent(book: Book, chapter: BookChapter): boolean {
     if (isLocalTxt(book) || (chapter.isVolume && chapter.url.startsWith(chapter.title))) {
       return true;
     }
@@ -530,6 +531,11 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
     return this.chapterContentFile(book, chapter);
   }
 
+  /** 波 3：上游 BookHelp.hasContent 的公开入口（CacheSavePort 装配要求；转发私有判定） */
+  hasChapterContentFile(book: Book, chapter: BookChapter): boolean {
+    return this.hasChapterContent(book, chapter);
+  }
+
   /**
    * 波 3：上游 BookHelp.saveText(book, chapter, content) 的正文面（BookHelp.kt:843）——
    * 建章节目录 → 写 .nb；空正文按上游语义视为删除（不写空文件）。图片面未转写（C 类，见 CacheBook）。
@@ -541,7 +547,7 @@ export class BookCacheMaintenanceRepository implements BookCacheMaintenanceGatew
     }
     const file: string = this.chapterContentFile(book, chapter);
     FileUtils.createFolderIfNotExist(file.substring(0, file.lastIndexOf('/')));
-    fs.writeTextSync(file, content);
+    fs.writeText(file, content);
   }
 
   /** 上游 BookHelp.countCachedChapters(book)（BookHelp.kt:775-779）：卷标题恒算已缓存，其余看正文文件 */

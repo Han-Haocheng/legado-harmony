@@ -1,7 +1,7 @@
 import { BookDao } from '../dao/BookDao';
 import { Book } from '../entities/Book';
 import { BookCacheDownloadGateway } from '../../domain/gateway/BookCacheDownloadGateway';
-import { CacheBook } from '../../model/CacheBook';
+import { CacheBook, CacheQueueEntry } from '../../model/CacheBook';
 import { CACHE_SOURCE_BATCH, CacheDownloadRequest } from '../../domain/usecase/BatchCacheDownloadUseCase';
 
 /**
@@ -26,18 +26,18 @@ export class CacheBookDownloadRepository implements BookCacheDownloadGateway {
   async start(request: CacheDownloadRequest): Promise<void> {
     const book: Book | null = await this.bookDao.getBook(request.bookUrl);
     if (book === null) return;
-    if (book.isLocal) return;
+    if (Book.isLocal(book)) return;
     CacheBook.start(book, request.selection.startIndex, request.selection.endIndex);
   }
 
   /** 上游 override suspend fun start(requests: List<CacheDownloadRequest>)：本地书过滤后批量入队 */
   async startAll(requests: CacheDownloadRequest[]): Promise<void> {
-    const entries: { book: Book, startIndex: number, endIndex: number }[] = [];
+    const entries: CacheQueueEntry[] = [];
     for (const request of requests) {
       const book: Book | null = await this.bookDao.getBook(request.bookUrl);
-      if (book === null || book.isLocal) continue;
-      entries.push({ book: book, startIndex: request.selection.startIndex,
-        endIndex: request.selection.endIndex });
+      if (book === null || Book.isLocal(book)) continue;
+      entries.push(new CacheQueueEntry(book, request.selection.startIndex,
+        request.selection.endIndex));
     }
     CacheBook.startAll(entries);
   }
