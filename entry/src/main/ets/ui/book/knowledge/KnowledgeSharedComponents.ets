@@ -1,5 +1,4 @@
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 /**
  * 知识模块的共享组件，转写上游 ui/book/knowledge/KnowledgeSharedComponents.kt（240 行）。
  *
@@ -14,7 +13,6 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct TagChip {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   text: ResourceStr = '';
   showClose: boolean = false;
   onTap: () => void = () => {};
@@ -23,11 +21,11 @@ export struct TagChip {
     Row() {
       Text(this.text)
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(HosColors.textSecondary)
       if (this.showClose) {
         Text(' ✕')
           .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(HosColors.textSecondary)
       }
     }
     .padding({ left: 10, right: 10, top: 6, bottom: 6 })
@@ -46,7 +44,6 @@ export struct TagChip {
  */
 @Component
 export struct KnowledgeEditField {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   label: ResourceStr = '';
   value: string = '';
   placeholder: ResourceStr = '';
@@ -57,15 +54,15 @@ export struct KnowledgeEditField {
     Column() {
       Text(this.label)
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(HosColors.textSecondary)
         .width('100%')
       if (this.multiline) {
         TextArea({ placeholder: this.placeholder, text: this.value })
           .width('100%')
           .height(120)
           .fontSize(HosType.body2)
-          .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
-          .borderRadius(KitTheme.radius.md)
+          .backgroundColor(HosColors.surface)
+          .borderRadius(HosRadius.grid)
           .margin({ top: 6 })
           .onChange((value: string) => {
             this.onChange(value);
@@ -75,8 +72,8 @@ export struct KnowledgeEditField {
           .width('100%')
           .constraintSize({ minHeight: 40 })
           .fontSize(HosType.body2)
-          .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
-          .borderRadius(KitTheme.radius.md)
+          .backgroundColor(HosColors.surface)
+          .borderRadius(HosRadius.grid)
           .margin({ top: 6 })
           .onChange((value: string) => {
             this.onChange(value);
@@ -92,7 +89,6 @@ export struct KnowledgeEditField {
 /** 上游 KnowledgeFlowTagEditor：标签编辑（新增 / 删除） */
 @Component
 export struct KnowledgeTagEditor {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   title: string = '';
   tags: string[] = [];
   onAddTag: (tag: string) => void = () => {};
@@ -105,7 +101,7 @@ export struct KnowledgeTagEditor {
       Text(this.title)
         .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .width('100%')
 
       Flex({ wrap: FlexWrap.Wrap }) {
@@ -155,17 +151,16 @@ export struct KnowledgeTagEditor {
 /** 通用空态（上游各列表的 empty hint） */
 @Component
 export struct KnowledgeEmpty {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   text: ResourceStr = '';
 
   build() {
     Column() {
       Text('—')
         .fontSize(HosType.title2)
-        .fontColor(KitTheme.scheme(this.kitRevision).outline)
+        .fontColor(HosColors.separator)
       Text(this.text)
         .fontSize(HosType.body2)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(HosColors.textSecondary)
         .margin({ top: 8 })
     }
     .width('100%')
@@ -177,7 +172,6 @@ export struct KnowledgeEmpty {
 /** 通用二级页头：返回 + 标题 + 右侧动作 */
 @Component
 export struct KnowledgeHeader {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   title: ResourceStr = '';
   actionLabel: string = '';
   onBack: () => void = () => {};
@@ -189,22 +183,22 @@ export struct KnowledgeHeader {
         .fontSize(HosType.body2)
         .constraintSize({ minHeight: 36 })
         .backgroundColor(HosColors.componentNormal)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.onBack();
         })
       Text(this.title)
         .fontSize(HosType.title4)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .layoutWeight(1)
         .textAlign(TextAlign.Center)
       if (this.actionLabel.length > 0) {
         Button(this.actionLabel)
           .fontSize(HosType.body2)
           .constraintSize({ minHeight: 36 })
-          .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .backgroundColor(HosColors.emphasize)
+          .fontColor(HosColors.onEmphasize)
           .onClick(() => {
             this.onAction();
           })

@@ -22,9 +22,8 @@ import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
 import { CastCharacter } from '../../../../data/entities/CastCharacter';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosType, HosRadius } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
 import { AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 音色选择面板的可见行。 */
 class VoiceChoice {
@@ -36,7 +35,6 @@ class VoiceChoice {
 
 @Component
 export struct CastRoleListScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop bookUrl: string = '';
   @State casts: CastCharacter[] = [];
@@ -244,7 +242,7 @@ export struct CastRoleListScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: KitTheme.spacing.md }) {
+        Column({ space: HosSpacing.md }) {
           this.boundaryBanner()
           this.createCard()
           this.listCard()
@@ -271,31 +269,31 @@ export struct CastRoleListScreen {
 
   @Builder
   boundaryBanner() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('多角色朗读：数据可编辑，朗读侧路由未移植')
         .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
       Text('角色的音色绑定会写入数据库；当前朗读服务还没有多角色音色路由（上游 help/readaloud/cast 未移植），绑定暂不改变实际发音。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
       Text('多角色自动识别（规则/AI 分配）也未移植；本页支持手动创建与绑定。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor(KitTheme.scheme(this.kitRevision).surfaceContainerLow)
-    .borderRadius(KitTheme.radius.md)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   createCard() {
-    Column({ space: KitTheme.spacing.sm }) {
+    Column({ space: HosSpacing.sm }) {
       Row() {
         Text('新建角色')
           .fontSize(HosType.body2)
@@ -327,7 +325,7 @@ export struct CastRoleListScreen {
         .fontSize(HosType.body3)
         .constraintSize({ minHeight: 34 })
         .backgroundColor(this.colors().accent)
-        .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+        .fontColor(HosColors.onEmphasize)
         .enabled(this.ready && this.bookUrl.length > 0)
         .onClick(() => {
           this.createCast();
@@ -348,7 +346,7 @@ export struct CastRoleListScreen {
 
   @Builder
   listCard() {
-    Column({ space: KitTheme.spacing.sm }) {
+    Column({ space: HosSpacing.sm }) {
       Row() {
         Text('角色（' + this.casts.length.toString() + '）')
           .fontSize(HosType.body2)
@@ -369,9 +367,9 @@ export struct CastRoleListScreen {
           .width('100%')
       } else {
         ForEach(this.casts, (item: CastCharacter) => {
-          Column({ space: KitTheme.spacing.sm }) {
+          Column({ space: HosSpacing.sm }) {
             Row() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : item.id)
                   .fontSize(HosType.body2)
                   .fontColor(this.colors().text)
@@ -398,7 +396,7 @@ export struct CastRoleListScreen {
                 })
             }
             .width('100%')
-            Row({ space: KitTheme.spacing.sm }) {
+            Row({ space: HosSpacing.sm }) {
               Text('绑定音色')
                 .fontSize(HosType.caption)
                 .fontColor(this.colors().accent)
@@ -426,7 +424,7 @@ export struct CastRoleListScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: CastCharacter) => item.id)
       }
@@ -440,7 +438,7 @@ export struct CastRoleListScreen {
 
   @Builder
   voiceSheet() {
-    Column({ space: KitTheme.spacing.sm }) {
+    Column({ space: HosSpacing.sm }) {
       Text('为角色选择音色')
         .fontSize(HosType.subtitle1)
         .fontWeight(FontWeight.Medium)
@@ -452,11 +450,11 @@ export struct CastRoleListScreen {
         .fontColor(this.colors().subText)
         .width('100%')
         .padding({ left: 16, right: 16 })
-      List({ space: KitTheme.spacing.xs }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.voiceChoices(), (item: VoiceChoice) => {
           ListItem() {
             Row() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name)
                   .fontSize(HosType.body2)
                   .fontColor(item.selectable ? this.colors().text : this.colors().subText)

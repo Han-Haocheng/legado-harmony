@@ -14,7 +14,6 @@ import {
 import { KnowledgeEditField, KnowledgeEmpty, KnowledgeHeader } from './KnowledgeSharedComponents';
 import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 剧情事件列表 + 详情。
@@ -33,7 +32,6 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
  */
 @Component
 export struct BookEventListScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @State uiState: EventListUiState = new EventListUiState();
   @State busy: boolean = false;
 
@@ -98,17 +96,17 @@ export struct BookEventListScreen {
       Row() {
         Text(item.characterName.length > 0 ? item.characterName : '未关联人物')
           .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .layoutWeight(1)
         Text(this.importanceText(item.importance))
           .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).error)
+          .fontColor(HosColors.warning)
       }
       .width('100%')
 
       Text(item.content)
         .fontSize(HosType.body2)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .margin({ top: 4 })
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -117,13 +115,13 @@ export struct BookEventListScreen {
       Text((item.chapterTitle.length > 0 ? item.chapterTitle : '未关联章节')
         + (item.eventTimeText.length > 0 ? ' · ' + item.eventTimeText : ''))
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(HosColors.textSecondary)
         .margin({ top: 4 })
         .width('100%')
     }
     .width('100%')
     .padding(14)
-    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(HosColors.surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 6 })
     .alignItems(HorizontalAlign.Start)
@@ -164,7 +162,7 @@ export struct BookEventListScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(KitTheme.scheme(this.kitRevision).primary)
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -173,13 +171,12 @@ export struct BookEventListScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
   }
 }
 
 @Component
 export struct BookEventDetailScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @State uiState: EventDetailUiState = new EventDetailUiState();
   @State busy: boolean = false;
 
@@ -304,8 +301,8 @@ export struct BookEventDetailScreen {
       .constraintSize({ minHeight: 30 })
       .width(36)
       .margin({ right: 6 })
-      .backgroundColor(this.uiState.importance === value ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
-      .fontColor(this.uiState.importance === value ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).outline)
+      .backgroundColor(this.uiState.importance === value ? HosColors.emphasize : HosColors.componentNormal)
+      .fontColor(this.uiState.importance === value ? HosColors.onEmphasize : HosColors.separator)
       .onClick(() => {
         this.uiState.importance = value;
       })
@@ -362,7 +359,7 @@ export struct BookEventDetailScreen {
 
           Text('重要度')
             .fontSize(HosType.caption)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
             .width('100%')
           Row() {
             this.importanceChip(0)
@@ -385,7 +382,7 @@ export struct BookEventDetailScreen {
           LoadingProgress()
             .width(32)
             .height(32)
-            .color(KitTheme.scheme(this.kitRevision).primary)
+            .color(HosColors.emphasize)
         }
         .width('100%')
         .height('100%')
@@ -394,6 +391,6 @@ export struct BookEventDetailScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
   }
 }

@@ -18,13 +18,11 @@ import { RegexCastRuleDao } from '../../../../data/dao/RegexCastRuleDao';
 import { RegexCastRule } from '../../../../data/entities/RegexCastRule';
 import { RegexCastGroup } from '../../../../data/entities/RegexCastGroup';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosType, HosRadius } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
 import { AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct RegexCastRuleScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State rules: RegexCastRule[] = [];
   @State groups: RegexCastGroup[] = [];
@@ -130,7 +128,7 @@ export struct RegexCastRuleScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: KitTheme.spacing.md }) {
+        Column({ space: HosSpacing.md }) {
           this.banner()
           this.ruleCard()
           Blank().height(24)
@@ -148,31 +146,31 @@ export struct RegexCastRuleScreen {
 
   @Builder
   banner() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('正则角色：规则可管理，朗读侧切分未移植')
         .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
       Text('规则的启用状态会写入数据库；当前朗读还没有正则角色切分（上游 RegexCastSplitter 未移植），暂不影响朗读。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
       Text('新建/编辑规则需要 20 个字段与 scope 语义，本波次未做（避免写出跑不通的规则）。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor(KitTheme.scheme(this.kitRevision).surfaceContainerLow)
-    .borderRadius(KitTheme.radius.md)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   ruleCard() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text('规则（' + this.rules.length.toString() + '）· 分组（'
           + this.groups.length.toString() + '）')
@@ -194,9 +192,9 @@ export struct RegexCastRuleScreen {
           .width('100%')
       } else {
         ForEach(this.rules, (item: RegexCastRule) => {
-          Column({ space: KitTheme.spacing.xs }) {
+          Column({ space: HosSpacing.xs }) {
             Row() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : ('规则 #' + item.id.toString()))
                   .fontSize(HosType.body2)
                   .fontColor(item.enabled ? this.colors().text : this.colors().subText)
@@ -219,7 +217,7 @@ export struct RegexCastRuleScreen {
                 })
             }
             .width('100%')
-            Row({ space: KitTheme.spacing.xs }) {
+            Row({ space: HosSpacing.xs }) {
               Text('启用')
                 .fontSize(HosType.caption)
                 .fontColor(this.colors().text)
@@ -233,7 +231,7 @@ export struct RegexCastRuleScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: RegexCastRule) => item.id.toString())
       }

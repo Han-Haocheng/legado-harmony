@@ -9,7 +9,6 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { DownloadState, TocDataSource, TocHierarchy, TocItem } from './TocHierarchy';
 import { AppBar } from '../../common';
 import { HosType } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 取色：与设置体系同一口径（themeMode "2" = 深色），复用现有 view/Theme.ets 的色板 */
 class TocTheme {

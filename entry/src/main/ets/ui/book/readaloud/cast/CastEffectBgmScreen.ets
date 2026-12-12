@@ -20,13 +20,11 @@ import { BgmSceneDao } from '../../../../data/dao/BgmSceneDao';
 import { VoiceEffectPreset } from '../../../../data/entities/VoiceEffectPreset';
 import { BgmSceneMark } from '../../../../data/entities/BgmSceneMark';
 import { Logger } from '../../../../utils/AppLog';
-import { HosType, HosRadius } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
 import { AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct CastEffectBgmScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop bookUrl: string = '';
   @Prop chapterIndex: number = -1;
@@ -135,7 +133,7 @@ export struct CastEffectBgmScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: KitTheme.spacing.md }) {
+        Column({ space: HosSpacing.md }) {
           this.banner()
           this.effectCard()
           this.bgmCard()
@@ -154,31 +152,31 @@ export struct CastEffectBgmScreen {
 
   @Builder
   banner() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('能管理数据，但当前不改变听感')
         .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
       Text('变声器需要挂在播放器音频会话上的 AudioEffect（help/readaloud/effect 未移植）；本端只能存预设，不生效。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
       Text('背景音乐是并行第二音轨（ReadAloudBgmPlayer 未移植）；场景标记可管理，播放不发生。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).error)
+        .fontColor(HosColors.warning)
         .width('100%')
     }
     .width('100%')
     .padding(12)
-    .backgroundColor(KitTheme.scheme(this.kitRevision).surfaceContainerLow)
-    .borderRadius(KitTheme.radius.md)
+    .backgroundColor(HosColors.surfaceContainerLow)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   effectCard() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text('变声器预设（' + this.effects.length.toString() + '）')
           .fontSize(HosType.body2)
@@ -199,9 +197,9 @@ export struct CastEffectBgmScreen {
           .width('100%')
       } else {
         ForEach(this.effects, (item: VoiceEffectPreset) => {
-          Column({ space: KitTheme.spacing.xs }) {
+          Column({ space: HosSpacing.xs }) {
             Row() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.name.length > 0 ? item.name : '未命名预设')
                   .fontSize(HosType.body2)
                   .fontColor(item.enabled ? this.colors().text : this.colors().subText)
@@ -215,7 +213,7 @@ export struct CastEffectBgmScreen {
               .alignItems(HorizontalAlign.Start)
             }
             .width('100%')
-            Row({ space: KitTheme.spacing.xs }) {
+            Row({ space: HosSpacing.xs }) {
               Text('启用')
                 .fontSize(HosType.caption)
                 .fontColor(this.colors().text)
@@ -229,7 +227,7 @@ export struct CastEffectBgmScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: VoiceEffectPreset) => item.name)
       }
@@ -243,7 +241,7 @@ export struct CastEffectBgmScreen {
 
   @Builder
   bgmCard() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('背景音乐场景（本章 ' + this.marks.length.toString() + ' 条）')
         .fontSize(HosType.body2)
         .fontWeight(FontWeight.Medium)
@@ -262,7 +260,7 @@ export struct CastEffectBgmScreen {
       } else {
         ForEach(this.marks, (item: BgmSceneMark) => {
           Row() {
-            Column({ space: KitTheme.spacing.xs }) {
+            Column({ space: HosSpacing.xs }) {
               Text('第 ' + (item.paragraphOrdinal + 1).toString() + ' 段 · ' + item.trackName)
                 .fontSize(HosType.body3)
                 .fontColor(this.colors().text)
@@ -276,7 +274,7 @@ export struct CastEffectBgmScreen {
           }
           .width('100%')
           .padding({ top: 6, bottom: 6 })
-          .border({ width: { bottom: 0.5 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
         }, (item: BgmSceneMark) => item.paragraphOrdinal.toString() + ':' + item.trackName)
       }
     }

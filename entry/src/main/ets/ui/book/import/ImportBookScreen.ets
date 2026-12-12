@@ -37,10 +37,9 @@ import { fileIo } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
-import { HosColors, HosRadius, HosSizes, HosType } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const SORT_NAME: number = 0;
 const SORT_SIZE: number = 1;
@@ -64,7 +63,6 @@ class PickedFile {
 
 @Component
 export struct ImportBookScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
   onImported: (count: number) => void = () => {};
 
@@ -299,20 +297,20 @@ export struct ImportBookScreen {
     Column() {
       Text(item.name)
         .fontSize(HosType.body2)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       Text(this.suffixOf(item.name) + ' · ' + (item.size > 0
         ? (Math.round(item.size / 1024)).toString() + ' KB' : '大小未知'))
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(HosColors.textSecondary)
         .width('100%')
-        .margin({ top: KitTheme.spacing.xs })
+        .margin({ top: HosSpacing.xs })
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Start)
-    .margin({ left: KitTheme.spacing.sm })
+    .margin({ left: HosSpacing.sm })
   }
 
   build() {
@@ -320,22 +318,22 @@ export struct ImportBookScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('导入书籍')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text(this.showSearch ? '收起' : '搜索')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.sm, right: HosSpacing.sm })
           .onClick(() => {
             this.showSearch = !this.showSearch;
             if (!this.showSearch) {
@@ -344,23 +342,23 @@ export struct ImportBookScreen {
           })
         Text(this.sortLabel())
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
+          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
           .bindMenu(this.menu())
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+      .backgroundColor(HosColors.background)
 
       if (this.showSearch) {
         TextInput({ text: $$this.query, placeholder: '搜索文件名' })
           .height(HosSizes.mediumButton)
           .fontSize(HosType.body2)
-          .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+          .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
           .backgroundColor(HosColors.textFieldBackground)
           .borderRadius(HosRadius.textField)
-          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+          .padding({ left: HosSpacing.md, right: HosSpacing.md })
           .onChange((value: string) => {
             this.query = value;
           })
@@ -370,20 +368,20 @@ export struct ImportBookScreen {
         Column() {
           Text('还没有选择文件')
             .fontSize(HosType.body1)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(HosColors.textPrimary)
           Text('点下方「选择文件」从系统文件管理器挑选；支持 txt / epub / umd / pdf / mobi / zip / cbz。')
             .fontSize(HosType.body3)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
             .textAlign(TextAlign.Center)
-            .margin({ top: KitTheme.spacing.sm })
+            .margin({ top: HosSpacing.sm })
           Text('选择文件')
             .fontSize(HosType.body2)
-            .fontColor(KitTheme.scheme(this.kitRevision).primary)
+            .fontColor(HosColors.emphasize)
             .constraintSize({ minHeight: HosSizes.touchTarget })
-            .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg })
+            .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
             .backgroundColor(HosColors.componentNormal)
             .borderRadius(HosRadius.button)
-            .margin({ top: KitTheme.spacing.lg })
+            .margin({ top: HosSpacing.lg })
             .onClick(() => {
               this.pickFiles();
             })
@@ -392,7 +390,7 @@ export struct ImportBookScreen {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
-        List({ space: KitTheme.spacing.xs }) {
+        List({ space: HosSpacing.xs }) {
           ForEach(this.visible(), (item: PickedFile) => {
             ListItem() {
               Row() {
@@ -404,7 +402,7 @@ export struct ImportBookScreen {
                 this.fileMeta(item)
               }
               .width('100%')
-              .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
+              .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
               .onClick(() => {
                 this.toggle(item);
               })
@@ -413,50 +411,50 @@ export struct ImportBookScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+        .divider({ strokeWidth: 1, color: HosColors.separator })
       }
 
       Row() {
         Text('选择文件')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.mediumButton)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg })
+          .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
           .onClick(() => {
             this.pickFiles();
           })
         Text('删除选中')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(HosColors.textSecondary)
           .height(HosSizes.mediumButton)
-          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+          .padding({ left: HosSpacing.md, right: HosSpacing.md })
           .onClick(() => {
             this.removeSelected();
           })
         Blank()
         Text(this.importing ? '导入中…' : '加入书架（' + this.selectedUris().length.toString() + '）')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(HosColors.onEmphasize)
           .height(HosSizes.mediumButton)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg })
-          .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+          .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+          .backgroundColor(HosColors.emphasize)
           .borderRadius(HosRadius.button)
           .onClick(() => {
             this.importSelected();
           })
       }
       .width('100%')
-      .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
-      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
-      .border({ width: { top: 1 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+      .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
+      .backgroundColor(HosColors.background)
+      .border({ width: { top: 1 }, color: HosColors.separator })
 
       Text('目录层级浏览 / 扫描文件夹 / 按漫画导入 / 压缩包条目挑选 / 文件名 JS 规则：端上未移植对应能力，暂不可用。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).outline)
-        .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+        .fontColor(HosColors.separator)
+        .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
   }
 }
