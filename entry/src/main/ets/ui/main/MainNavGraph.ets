@@ -72,7 +72,6 @@ import {
   ROUTE_SETTINGS_OTHER,
   ROUTE_SETTINGS_READ,
   ROUTE_SETTINGS_THEME,
-  ROUTE_SHELF_SEARCH,
   ROUTE_SOURCE_LOGIN,
   ROUTE_TXT_TOC_RULE,
   ROUTE_TXT_TOC_RULE_PREVIEW,
@@ -121,7 +120,6 @@ import { BackupRouteScreen } from './routes/BackupRouteScreen';
 import { ReaderShell } from '../reader/ReaderShell';
 import { ReplaceRulesRouteScreen } from './routes/ReplaceRulesRouteScreen';
 import { SearchRouteScreen } from './routes/SearchRouteScreen';
-import { ShelfSearchRouteScreen } from './routes/ShelfSearchRouteScreen';
 import { TxtTocRuleRouteScreen } from './routes/TxtTocRuleRouteScreen';
 import { SettingsRouteScreen } from './routes/SettingsRouteScreen';
 import { AboutRouteScreen } from './routes/AboutRouteScreen';
@@ -292,15 +290,6 @@ export struct MainNavGraphContent {
             param.bookUrl = bookUrl;
             param.chapterIndex = chapterIndex;
             MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
-          }
-        })
-      } else if (this.routeName === ROUTE_SHELF_SEARCH) {
-        ShelfSearchRouteScreen({
-          onBack: () => {
-            this.back();
-          },
-          onOpenBook: (book: Book) => {
-            this.openBookInfo(book);
           }
         })
       } else if (this.routeName === ROUTE_REPLACE_RULES) {
@@ -827,9 +816,6 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_SEARCH) {
     return '搜书';
-  }
-  if (route === ROUTE_SHELF_SEARCH) {
-    return '搜索书架';
   }
   if (route === ROUTE_SEARCH_CONTENT) {
     return '搜索内容';

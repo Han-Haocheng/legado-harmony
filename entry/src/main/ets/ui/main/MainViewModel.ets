@@ -16,13 +16,12 @@ import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
  * 所以主界面先按上游默认值构造；等设置网关移植过来再把这几行换成读设置。
  */
 export class AppShellDefaults {
-  static readonly SHOW_HOME: boolean = true;
   static readonly SHOW_DISCOVERY: boolean = true;
   static readonly SHOW_RSS: boolean = true;
   static readonly SHOW_BOTTOM_VIEW: boolean = true;
   static readonly LABEL_VISIBILITY_MODE: string = 'auto';
   static readonly DEFAULT_HOME_PAGE: string = 'bookshelf';
-  static readonly MAIN_NAVIGATION_ORDER: string = 'home,bookshelf,explore,rss,my';
+  static readonly MAIN_NAVIGATION_ORDER: string = 'bookshelf,explore,rss,my';
   static readonly NAV_EXTENDED: boolean = false;
 }
 
@@ -43,9 +42,7 @@ export class MainViewModel {
     const visible: MainDestination[] = [];
     for (const dest of ordered) {
       let show: boolean = true;
-      if (dest.route === 'home') {
-        show = AppShellDefaults.SHOW_HOME;
-      } else if (dest.route === 'explore') {
+      if (dest.route === 'explore') {
         show = AppShellDefaults.SHOW_DISCOVERY;
       } else if (dest.route === 'rss') {
         show = AppShellDefaults.SHOW_RSS;

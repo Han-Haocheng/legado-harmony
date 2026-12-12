@@ -381,6 +381,7 @@
 | 偏差 | 类别 | 证据与理由 |
 |---|---|---|
 | `epublib`（`modules/book`）EPUB 解析改用 `@kit.ReaderKit` bookParser（API 5.0.4(16)+）为主路径 + 手写最小 OPF/NCX 解析为回退路径 | 平台替身（C 类，数据格式兼容豁免首例） | **kit 名 + 版本**：`@kit.ReaderKit` bookParser，API 5.0.4(16)+。**替代范围**：EPUB 容器解析与章节提取（对应上游 `me.ag2s.epublib` 的读取面）。**回退路径**：bookParser 不可用或解析失败时退回手写最小 OPF/NCX 解析。**未验证项**：文档语义无自动化门禁，待后续 UI/epub 实测回归。 |
+| W1-v2 悬浮胶囊底栏条件挂载（`ui/main/MainShell.ets` floatingBarSupported）：API≥23 桶挂 `HdsTabs.barFloatingStyle`+`barOverlap`（@hms.hds.hdsBaseComponent.d.ets:5688/:5604，@since 6.1.0(23)），API<23 桶回退普通底栏 | 平台替身（C 类：设备能力限制，#183 规格 v2 §1 P3 口径） | **替身可证范围**：4 页签结构与页签切换在所有 API 桶等价；悬浮胶囊视觉仅是底栏形态差异（MainShell.ets build 双分支同构）。**替身失效范围**：API<23 设备无胶囊视觉（普通贴底 bar）；模拟器 API 26 实测悬浮生效与否留用户点测（无人执手协议）；替身**不伪装**为上游语义——上游是 Compose NavigationBar，本端形态本就是 HDS 重设计面。**证据**：SDK 声明 `@since 6.1.0(23)`；本机模拟器 API 26（docs/facts/device-verified.md），真机 6.1.0(23) 桶待用户点测。 |
 
 ## 维护口径
 

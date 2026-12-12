@@ -4,9 +4,11 @@
  * 上游是 sealed class + @StringRes 标签；ArkTS 没有资源 id 的一等公民（$r 只能给
  * 资源组件用），所以标签直接存上游 values-zh-rCN/strings.xml 里的中文。
  * 顺序、默认首页、显示开关全部沿用上游语义：
- *   - mainDestinations 的顺序是 Home, Bookshelf, Explore, Rss, My
+ *   - mainDestinations 的顺序是 Bookshelf, Explore, Rss, My（首页已删：#183 总账 8，
+ *     用户裁定 2026-12-12 移除；上游顺序 Home, Bookshelf, Explore, Rss, My 中 Home
+ *     不再移植）
  *   - 实际顺序由设置项 mainNavigationOrder 决定（AppShellSettings 默认
- *     "home,bookshelf,explore,rss,my"）
+ *     "bookshelf,explore,rss,my"）
  *   - 默认首页 defaultHomePage = "bookshelf"
  */
 
@@ -22,8 +24,6 @@ export class MainDestination {
   }
 }
 
-export const DEST_HOME: MainDestination = new MainDestination('home', '首页');
-
 /** 全局壳主页目的地名（HdsNavigation homeDestination.name，W1 issue #172） */
 export const SHELL_HOME_ROUTE = 'main';
 export const DEST_BOOKSHELF: MainDestination = new MainDestination('bookshelf', '书架');
@@ -31,9 +31,9 @@ export const DEST_EXPLORE: MainDestination = new MainDestination('explore', '发
 export const DEST_RSS: MainDestination = new MainDestination('rss', '订阅');
 export const DEST_MY: MainDestination = new MainDestination('my', '我的');
 
-/** 上游 MainDestination.mainDestinations（persistentListOf） */
+/** 上游 MainDestination.mainDestinations（persistentListOf；DEST_HOME 已按 #183 裁定删除） */
 export const MAIN_DESTINATIONS: MainDestination[] = [
-  DEST_HOME, DEST_BOOKSHELF, DEST_EXPLORE, DEST_RSS, DEST_MY
+  DEST_BOOKSHELF, DEST_EXPLORE, DEST_RSS, DEST_MY
 ];
 
 export class MainDestinationTable {

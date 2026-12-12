@@ -140,9 +140,13 @@
   继续 `hideTitleBar(true)`，避免双标题栏与返回双入口。
 - 页内层级（文件管理回上级目录、书签回总览）通过 `MainNavBackGate` 接管一次系统返回；页面不持有 `NavPathStack`。
 
-### 首页（Tab 目的地 `home`，上游 `ui/main/home/HomeScreen.kt`）
+### 首页（Tab 目的地 `home`，上游 `ui/main/home/HomeScreen.kt`）——**裁定移除（2026-12-12，#183 总账 8）**
 
-端上文件：`ui/main/home/HomeRouteScreen.ets`（Tab 页 body，不挂 NavDestination）
+> 用户裁定 2026-12-12 移除（#183 总账 8）：上游 HomeScreen.kt 1,434 行不在移植范围。移除 ≠ 缺口，不进 known-deviations。
+> 可用内容三向归位：最近在读/统计两格 → 我的页阅读记录区（`ui/main/my/ContinueReadingCards.ets`）；WebDAV → 我的页已有服务卡（Web 服务）与备份入口；阅读时长/阅读目标、区块开关 Sheet 两块明示不可用内容**不迁移**。
+> 下表为移除前的实现记录（保留作口径档案；功能已随 `HomeRouteScreen.ets` 删除）。
+
+端上文件：~~`ui/main/home/HomeRouteScreen.ets`（Tab 页 body，不挂 NavDestination）~~（已删）
 组件映射：`List`+`ListItem`+`LazyForEach`（LazyColumn）、`List.listDirection(Axis.Horizontal)`（LazyRow）、
 `Refresh`（下拉刷新）、`bindSheet`（区块设置）、`Progress`、`LoadingProgress`。
 

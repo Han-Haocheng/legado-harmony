@@ -2,9 +2,11 @@ import { common } from '@kit.AbilityKit';
 import { HdsListItemCard, PrefixSwitch, SuffixArrow } from '@kit.UIDesignKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { ReadTheme } from '../../../common/Constants';
+import { ContinueReadingCards } from './ContinueReadingCards';
+import { ROUTE_SETTINGS_BACKUP, ROUTE_SETTINGS_READ, ROUTE_SETTINGS_THEME } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
-import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 
 /**
@@ -12,10 +14,12 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
  *
  * 与旧屏（同路径旧实现，本 PR 内整体重写替换）的结构差异——按「口径强化」从 HDS 规格 IA 重新生长：
  *   - 顶栏不再页内自绘：标题上收 HdsNavigation.titleBar（MainShell.publishShellState 广播）；
- *     本页签无菜单动作（Web 服务开关与全部入口都是页内行卡）。
+ *     本页签顶栏=动作型右上齿轮（设置唯一入口，#183 IA-2/IA-11，MainShell 挂菜单）。
+ *   - 阅读记录区（#183 总账 8 首页内容归位）：继续读横排大卡 1-3 本 + 统计两格，
+ *     数据链见 ContinueReadingCards.ets 文件头。
  *   - 行卡统一 HdsListItemCard：primary=行名、secondary=说明、suffix=箭头；
  *     Web 服务块 = PrefixSwitch 行卡 + 运行时「拷贝 URL / 浏览器打开」两个按钮行。
- *   - 分组层级照旧三组（Web 服务 / 规则 / 其它），分组标题为列表节头，不用 Sheet 叠放分组。
+ *   - 分组层级四组（#183 IA-7：阅读 / 主题 / 规则 / 其他），分组标题为列表节头，不用 Sheet 叠放分组。
  *   - 动作一律走 PrefClickEvent 回宿主（MainShell.handlePrefClick），本页不碰导航栈——
  *     接线层（MyViewModel / PrefClickEvent 面）零改动。
  *   - toast 走 ShellFeedback（W1 入口；本屏 toast 调用点已全部经该入口）。
@@ -24,9 +28,11 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
  * 设置首页/设置子页（ConfigHost/ConfigNav，ui/config/**）不在本车道写域内，本 PR 不动。
  */
 
-/** 分组节头索引（本屏固定三组） */
-const GROUP_RULES: number = 1;
-const GROUP_OTHER: number = 2;
+/** 分组节头索引（#183 IA-7 四分组：阅读 / 主题 / 规则 / 其他） */
+const GROUP_READ_THEME: number = 1;
+const GROUP_THEME: number = 2;
+const GROUP_RULES: number = 3;
+const GROUP_TOOLS: number = 4;
 
 @Component
 export struct MyScreen {
@@ -36,13 +42,26 @@ export struct MyScreen {
 
   onOpenSettings: () => void = () => {
   };
+  /** 四分组设置子页直达（#183 IA-7：阅读/主题/备份），宿主按路由名 navigateToRoute */
+  onOpenSettingsSection: (route: string) => void = () => {
+  };
   onNavigateToChat: () => void = () => {
   };
   onNavigate: (event: PrefClickEvent) => void = () => {
   };
+  /** 继续读卡点按 → 宿主 MainShell.openShelfBook 分派（video/manga/audio/text） */
+  onOpenBook: (bookUrl: string) => void = () => {
+  };
+  @State statsShelfCount: number = 0;
+  @State statsFinishedCount: number = 0;
+  @State refreshTick: number = 0;
 
   aboutToAppear(): void {
     this.refreshStatus();
+  }
+
+  refreshReading(): void {
+    this.refreshTick = this.refreshTick + 1;
   }
 
   private async refreshStatus(): Promise<void> {
@@ -95,6 +114,52 @@ export struct MyScreen {
       .fontColor(HosColors.textSecondary)
       .width('100%')
       .padding({ left: HosSpacing.lg + HosSpacing.xs, right: HosSpacing.lg, top: HosSpacing.lg, bottom: HosSpacing.xs })
+  }
+
+  @Builder
+  statCell(title: string, value: string, note: string) {
+    Column() {
+      Text(value)
+        .fontSize(HosType.title2)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(HosColors.textPrimary)
+      Text(title)
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
+        .margin({ top: 2 })
+      Text(note)
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textTertiary)
+        .margin({ top: 2 })
+    }
+    .layoutWeight(1)
+    .padding(HosSpacing.md)
+    .backgroundColor(HosColors.surface)
+    .borderRadius(HosRadius.card)
+    .alignItems(HorizontalAlign.Center)
+    .accessibilityText(title + value + '，' + note)
+  }
+
+  /** 阅读记录区（规格 §2.4）：继续读横排大卡 1-3 本 + 统计两格（书架口径） */
+  @Builder
+  readingSection() {
+    Column() {
+      ContinueReadingCards({
+        refreshTick: this.refreshTick,
+        onOpenBook: this.onOpenBook,
+        onStatsReady: (shelfCount: number, finishedCount: number) => {
+          this.statsShelfCount = shelfCount;
+          this.statsFinishedCount = finishedCount;
+        }
+      })
+      Row({ space: HosSpacing.sm }) {
+        this.statCell('全部书籍', this.statsShelfCount.toString(), '书架口径')
+        this.statCell('已读完', this.statsFinishedCount.toString(), '读到最后章')
+      }
+      .margin({ top: HosSpacing.sm })
+      .width('100%')
+    }
+    .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm })
   }
 
   @Builder
@@ -170,7 +235,23 @@ export struct MyScreen {
 
   @Builder
   rowsGroup(group: number) {
-    if (group === GROUP_RULES) {
+    if (group === GROUP_READ_THEME) {
+      // 阅读组（#183 IA-7 四分组）：阅读偏好 + 阅读记录
+      this.navRowCard('阅读偏好', '', (): void => {
+        this.onOpenSettingsSection(ROUTE_SETTINGS_READ);
+      })
+      this.navRowCard('阅读记录', '', (): void => {
+        this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_READ_RECORD));
+      })
+    } else if (group === GROUP_THEME) {
+      // 主题组（#183 IA-7）：主题外观 + 备份恢复（书架菜单备份入口保留，本组为第二入口）
+      this.navRowCard('主题外观', '', (): void => {
+        this.onOpenSettingsSection(ROUTE_SETTINGS_THEME);
+      })
+      this.navRowCard('备份恢复', '', (): void => {
+        this.onOpenSettingsSection(ROUTE_SETTINGS_BACKUP);
+      })
+    } else if (group === GROUP_RULES) {
       this.navRowCard('书源管理', '新建 • 导入 • 编辑或管理书源', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_BOOK_SOURCE_MANAGE));
       })
@@ -187,26 +268,18 @@ export struct MyScreen {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_HIGHLIGHT_TAG_RULE));
       })
     } else {
+      // 「其他」组（P6 拍板：工具页全收；dispatch 面零缩，入口语义不变；阅读记录行已迁「阅读」组）
       this.navRowCard('AI 对话', '', (): void => {
         this.onNavigateToChat();
       })
-      this.navRowCard('设置', '', (): void => {
-        this.onOpenSettings();
-      })
       this.navRowCard('书签', '', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ALL_BOOKMARK));
-      })
-      this.navRowCard('阅读记录', '', (): void => {
-        this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_READ_RECORD));
       })
       this.navRowCard('缓存管理', '', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_BOOK_CACHE_MANAGE));
       })
       this.navRowCard('文件管理', '上游走独立 Activity（ui/file/FileManageActivity）', (): void => {
         this.onNavigate(PrefClickEvent.startActivity('FileManageActivity'));
-      })
-      this.navRowCard('关于', '', (): void => {
-        this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ABOUT));
       })
       // TODO(正式版移除): 调试入口，冒烟结束后删除
       this.navRowCard('组件自检（调试）', '开发用组件库自检页', (): void => {
@@ -215,19 +288,31 @@ export struct MyScreen {
       this.navRowCard('退出', '', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.EXIT_APP));
       })
+      // 关于沉底（#183 IA-7）
+      this.navRowCard('关于', '', (): void => {
+        this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ABOUT));
+      })
     }
   }
 
   build() {
     Scroll() {
       Column() {
+        this.readingSection()
+
         this.webServiceBlock()
+
+        this.groupTitle('阅读')
+        this.rowsGroup(GROUP_READ_THEME)
+
+        this.groupTitle('主题')
+        this.rowsGroup(GROUP_THEME)
 
         this.groupTitle('规则')
         this.rowsGroup(GROUP_RULES)
 
-        this.groupTitle('其它')
-        this.rowsGroup(GROUP_OTHER)
+        this.groupTitle('其他')
+        this.rowsGroup(GROUP_TOOLS)
 
         Row().width('100%').height(HosSizes.pageContentBottom)
       }
@@ -259,8 +344,10 @@ class MyScreenPreview {
 @Component
 struct PreviewMyScreen {
   private state: MyUiState = MyScreenPreview.state();
+  private read: string[] = ['阅读偏好', '阅读记录'];
+  private theme: string[] = ['主题外观', '备份恢复'];
   private rules: string[] = ['书源管理', '替换净化', 'TXT 目录规则', '字典规则', '标签规则'];
-  private other: string[] = ['AI 对话', '设置', '书签', '阅读记录', '缓存管理', '文件管理', '关于', '退出'];
+  private other: string[] = ['AI 对话', '书签', '缓存管理', '文件管理', '退出', '关于'];
 
   @Builder
   previewRow(title: string) {
@@ -297,6 +384,24 @@ struct PreviewMyScreen {
         .width('100%')
         .padding(HosSpacing.lg)
 
+        Text('阅读')
+          .fontSize(HosType.subtitle2)
+          .fontColor(HosColors.textSecondary)
+          .width('100%')
+          .padding(HosSpacing.lg)
+        ForEach(this.read, (title: string) => {
+          this.previewRow(title)
+        }, (title: string) => 'rd_' + title)
+
+        Text('主题')
+          .fontSize(HosType.subtitle2)
+          .fontColor(HosColors.textSecondary)
+          .width('100%')
+          .padding(HosSpacing.lg)
+        ForEach(this.theme, (title: string) => {
+          this.previewRow(title)
+        }, (title: string) => 'th_' + title)
+
         Text('规则')
           .fontSize(HosType.subtitle2)
           .fontColor(HosColors.textSecondary)
@@ -306,7 +411,7 @@ struct PreviewMyScreen {
           this.previewRow(title)
         }, (title: string) => 'r_' + title)
 
-        Text('其它')
+        Text('其他')
           .fontSize(HosType.subtitle2)
           .fontColor(HosColors.textSecondary)
           .width('100%')

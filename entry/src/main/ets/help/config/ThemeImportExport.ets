@@ -145,7 +145,9 @@ export class ThemeImportExport {
     d.useFloatingBottomBarLiquidGlass = ThemeImportExport.boolOf(raw, 'S');
     d.tabletInterface = ThemeImportExport.str(raw, 'T', 'auto');
     d.labelVisibilityMode = ThemeImportExport.str(raw, 'U', 'auto');
-    d.defaultHomePage = ThemeImportExport.str(raw, 'V', 'bookshelf');
+    const homePage: string = ThemeImportExport.str(raw, 'V', 'bookshelf');
+    // 首页已删（#183 总账 8）：历史值 'home' 导入映射到书架（用户拍板 P1）
+    d.defaultHomePage = homePage === 'home' ? 'bookshelf' : homePage;
     d.navIconHome = ThemeImportExport.str(raw, 'W');
     d.navIconBookshelf = ThemeImportExport.str(raw, 'X');
     d.navIconExplore = ThemeImportExport.str(raw, 'Y');

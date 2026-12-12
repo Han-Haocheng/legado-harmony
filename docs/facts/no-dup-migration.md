@@ -104,3 +104,9 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - `docs/facts/ui-kit-token-register.md` 的 2B 迁移表（HosTokens→kit 方向）随包失效，仅作历史留档，不再维护。
 - `scripts/migrate-ui-tokens.mjs`（HosTokens→kit 迁移器）与 `scripts/check-ui-kit.mjs` 的 md3 计数注释属工具自身字样，非产品依赖；迁移器输入面已归零（@arkui-kit/md3 import 全仓 0），后续批随工具收口处理。
 - 门禁读数：`check-ui-kit` hex 族 FAIL 为迁移前已存在（BubblePackageManager/DetailHead，0→2/0→6），本批 0 新增；`check-ui-tokens` PASS（hex21/fontSize80/radius37/spacing155 与基线持平，只降不升）；`check-no-dup` PASS（29 族均未上涨）。
+
+## 2026-12-12 W1-v2 IA 重构批（issue #183）
+
+- 本批删除（替换即删除，同 PR 内零并行）：ui/main/home/HomeRouteScreen.ets（547 行，阅读记录内容迁 ui/main/my/ContinueReadingCards.ets——**同族合并，非并行**）、ui/main/routes/ShelfSearchRouteScreen.ets（47 行，搜索并入 ROUTE_SEARCH 全局搜索页）。ui/main/home/ 目录随之清空删除。
+- 本批无新增孤立文件：ContinueReadingCards.ets 落地即被 MyScreen.ets 引用（进可达图）。
+- 过渡并行项沿 W1/W2-D 行不变：HosTokens 过渡层仍待 sys.* 映射收口。
