@@ -1,4 +1,5 @@
 import { Book } from '../entities/Book';
+import { BookChapter } from '../entities/BookChapter';
 import { BookCacheMaintenanceGateway } from '../../domain/gateway/BookCacheMaintenanceGateway';
 
 /**
@@ -23,4 +24,19 @@ export interface BookCacheMaintenanceRepository extends BookCacheMaintenanceGate
 
   /** 上游 BookHelp.updateCacheFolder(oldBook, newBook) 等价（换源/改名迁移缓存目录） */
   moveBookCacheDir(oldBook: Book, newBook: Book): boolean;
+
+  /** 上游 BookHelp.saveText(book, bookChapter, content) 等价（CacheBook.MaintenanceSavePort 落盘） */
+  saveChapterText(book: Book, chapter: BookChapter, content: string): void;
+
+  /** 上游 BookHelp.hasContent(book, bookChapter) 等价（BookHelp.kt:789，CacheSavePort 面） */
+  hasChapterContent(book: Book, chapter: BookChapter): boolean;
+
+  /** 缓存管理屏：整书缓存字节（上游 CacheManageViewModel 字节统计承载） */
+  bookCacheBytes(book: Book): number;
+
+  /** 缓存管理屏：单章是否已缓存（上游 BookHelp.hasContent 公开入口） */
+  isChapterContentCached(book: Book, chapter: BookChapter): boolean;
+
+  /** 缓存管理屏：删除单章正文缓存 */
+  deleteChapterContent(book: Book, chapter: BookChapter): boolean;
 }
