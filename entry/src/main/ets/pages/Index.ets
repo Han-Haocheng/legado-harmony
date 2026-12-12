@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigation, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions } from '@kit.UIDesignKit';
+import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigation, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions, HdsNavigationMenuItemOptions, HdsNavigationMenuContentOptions, HdsNavigationIconOptions } from '@kit.UIDesignKit';
 import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { AppConfigBootstrap } from '../entryability/AppConfigBootstrap';
@@ -12,6 +12,7 @@ import { SHELL_HOME_ROUTE } from '../ui/main/MainDestination';
 import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
 import { HosColors } from '../ui/theme/HosTokens';
 import { AppToast } from '../ui/common';
+import { ShellMenuController } from '../ui/shell/ShellMenuController';
 
 /**
  * 应用壳（W1，issue #172 UI 重设计规格 v1 §3.1）。
@@ -48,11 +49,47 @@ function shellNavDestinationBuilder(name: string) {
 
 function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
   const options: HdsNavigationTitleBarOptions = {};
-  const title: HdsNavigationTitle = { mainTitle: routeTitleOf(name) };
+  const title: HdsNavigationTitle = { mainTitle: name === SHELL_HOME_ROUTE ? AppStorage.get<string>('shellTabTitle') ?? '' : routeTitleOf(name) };
   const content: TitleBarContentOptions = {};
   content.title = title;
-  options.content = content;
+  if (name === SHELL_HOME_ROUTE) {
+    const menuItems: HdsNavigationMenuItemOptions[] = [];
+    const keys: string[] = AppStorage.get<string[]>('shellMenuKeys') ?? [];
+    const titles: Record<string, string> = ShellMenuTitles();
+    for (const k of keys) {
+      const item: HdsNavigationMenuItemOptions = {};
+      const contentOpts: HdsNavigationIconOptions = {};
+      contentOpts.label = titles[k] ?? k;
+      contentOpts.action = () => {
+        ShellMenuController.invokeBookshelf(k);
+      };
+      item.content = contentOpts;
+      menuItems.push(item);
+    }
+    const menu: HdsNavigationMenuContentOptions = {};
+    menu.value = menuItems;
+    content.menu = menu;
+  }
   return options;
+}
+
+function ShellMenuTitles(): Record<string, string> {
+  const t: Record<string, string> = {};
+  t['toggle_edit_mode'] = '选择模式';
+  t['open_shelf_search'] = '搜索书架';
+  t['open_import_local'] = '导入本地书籍';
+  t['open_import_remote'] = '导入远程书籍';
+  t['open_group_sheet'] = '新建分组';
+  t['open_sort_sheet'] = '排序方式';
+  t['toggle_layout'] = '切换布局';
+  t['open_manage'] = '书架管理';
+  t['open_backup'] = '备份与恢复';
+  t['open_replace_rules'] = '替换净化';
+  t['open_txt_toc_rule'] = 'TXT 分章规则';
+  t['open_source_search'] = '搜书';
+  t['open_source_manage'] = '书源管理';
+  t['open_web_service'] = 'Web 服务';
+  return t;
 }
 
 /** 主页闸门：初始化完成后进 MainShell，未完成时给加载态（等价旧壳 booted 分支） */
@@ -84,6 +121,8 @@ struct ShellHomeGate {
 @Entry
 @Component
 struct Index {
+  @StorageProp('shellTabTitle') shellTabTitle: string = '书架';
+  @StorageProp('shellMenuKeys') shellMenuKeys: string[] = [];
   private pageStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
