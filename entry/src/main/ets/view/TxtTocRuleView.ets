@@ -1,6 +1,6 @@
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { AppTheme, ThemeColors } from './Theme';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosSpacing } from '../ui/theme/HosTokens';
 
 /** 顶栏高度，与替换净化页保持一致 */
 const TOP_BAR_HEIGHT: number = 52;
@@ -186,7 +186,7 @@ export struct TxtTocRuleView {
             .fontSize(14)
             .fontColor(this.colors().subText)
             .textAlign(TextAlign.Center)
-            .padding(KitTheme.spacing.xl)
+            .padding(HosSpacing.xxl)
         }
         .width('100%')
         .layoutWeight(1)

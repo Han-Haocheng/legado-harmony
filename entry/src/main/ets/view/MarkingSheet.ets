@@ -2,7 +2,7 @@ import { ReadTheme } from '../common/Constants';
 import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { AppTheme, ThemeColors } from './Theme';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosSpacing } from '../ui/theme/HosTokens';
 
 /** 删除按钮危险色，与书签、替换净化面板保持一致 */
 const WARN_COLOR: string = '#D33A3A';
@@ -213,7 +213,7 @@ export struct MarkingSheet {
             .fontSize(14)
             .fontColor(this.colors().subText)
             .textAlign(TextAlign.Center)
-            .padding(KitTheme.spacing.xl)
+            .padding(HosSpacing.xxl)
         }
         .width('100%')
         .height(EMPTY_HEIGHT)

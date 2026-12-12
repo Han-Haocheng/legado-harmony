@@ -22,14 +22,12 @@
  *   [x] 6. 生效时机提示：保存后下一章生效
  */
 import { CastSyntaxStore, Config, ValidationError } from '../../../../feature/reader/core/cast/CastSyntaxStore';
-import { HosColors, HosRadius, HosSizes, HosType } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct MultiRoleRecognitionScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
 
   @State private markStart: string = '';
@@ -159,15 +157,15 @@ export struct MultiRoleRecognitionScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('多角色识别')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
@@ -175,118 +173,118 @@ export struct MultiRoleRecognitionScreen {
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+      .backgroundColor(HosColors.background)
 
       Scroll() {
         Column() {
           Text('朗读时用下面四个符号标记「谁在说话」与「音色池」，例如 <<张三>>（男青年）。')
             .fontSize(HosType.caption)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
             .width('100%')
-            .margin({ bottom: KitTheme.spacing.lg })
+            .margin({ bottom: HosSpacing.lg })
 
           // 四个输入一律用 $$ 双向绑定：程序改写 @State（如恢复默认）时输入框显示会跟着变。
           // 早先用 @Builder(value: string) 传快照，恢复默认只改了状态、输入框仍显示旧值。
           Column() {
-            Text('开始标记').fontSize(HosType.caption).fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant).width('100%')
+            Text('开始标记').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
             TextInput({ text: $$this.markStart })
               .id('castMarkStart')
               .fontSize(HosType.body2)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(HosColors.textPrimary)
               .backgroundColor(HosColors.textFieldBackground)
               .borderRadius(HosRadius.textField)
               .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
               .width('100%')
               .height(HosSizes.mediumButton)
-              .margin({ top: KitTheme.spacing.xs })
+              .margin({ top: HosSpacing.xs })
               .onChange((next: string) => {
                 this.onSymbolChanged(0, next);
               })
           }
           .width('100%')
-          .margin({ bottom: KitTheme.spacing.md })
+          .margin({ bottom: HosSpacing.md })
 
           Column() {
-            Text('结束标记').fontSize(HosType.caption).fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant).width('100%')
+            Text('结束标记').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
             TextInput({ text: $$this.markEnd })
               .id('castMarkEnd')
               .fontSize(HosType.body2)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(HosColors.textPrimary)
               .backgroundColor(HosColors.textFieldBackground)
               .borderRadius(HosRadius.textField)
               .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
               .width('100%')
               .height(HosSizes.mediumButton)
-              .margin({ top: KitTheme.spacing.xs })
+              .margin({ top: HosSpacing.xs })
               .onChange((next: string) => {
                 this.onSymbolChanged(1, next);
               })
           }
           .width('100%')
-          .margin({ bottom: KitTheme.spacing.md })
+          .margin({ bottom: HosSpacing.md })
 
           Column() {
-            Text('池开始').fontSize(HosType.caption).fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant).width('100%')
+            Text('池开始').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
             TextInput({ text: $$this.poolStart })
               .id('castPoolStart')
               .fontSize(HosType.body2)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(HosColors.textPrimary)
               .backgroundColor(HosColors.textFieldBackground)
               .borderRadius(HosRadius.textField)
               .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
               .width('100%')
               .height(HosSizes.mediumButton)
-              .margin({ top: KitTheme.spacing.xs })
+              .margin({ top: HosSpacing.xs })
               .onChange((next: string) => {
                 this.onSymbolChanged(2, next);
               })
           }
           .width('100%')
-          .margin({ bottom: KitTheme.spacing.md })
+          .margin({ bottom: HosSpacing.md })
 
           Column() {
-            Text('池结束').fontSize(HosType.caption).fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant).width('100%')
+            Text('池结束').fontSize(HosType.caption).fontColor(HosColors.textSecondary).width('100%')
             TextInput({ text: $$this.poolEnd })
               .id('castPoolEnd')
               .fontSize(HosType.body2)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(HosColors.textPrimary)
               .backgroundColor(HosColors.textFieldBackground)
               .borderRadius(HosRadius.textField)
               .maxLength(CastSyntaxStore.MAX_SYMBOL_CHARS)
               .width('100%')
               .height(HosSizes.mediumButton)
-              .margin({ top: KitTheme.spacing.xs })
+              .margin({ top: HosSpacing.xs })
               .onChange((next: string) => {
                 this.onSymbolChanged(3, next);
               })
           }
           .width('100%')
-          .margin({ bottom: KitTheme.spacing.md })
+          .margin({ bottom: HosSpacing.md })
 
           Column() {
             Text('预览')
               .fontSize(HosType.caption)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+              .fontColor(HosColors.textSecondary)
               .width('100%')
             Text(this.previewText.length > 0 ? this.previewText : '（当前符号无法组成样例）')
               .fontSize(HosType.body2)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(HosColors.textPrimary)
               .width('100%')
-              .padding(KitTheme.spacing.md)
+              .padding(HosSpacing.md)
               .backgroundColor(HosColors.componentNormal)
               .borderRadius(HosRadius.card)
-              .margin({ top: KitTheme.spacing.xs })
+              .margin({ top: HosSpacing.xs })
           }
           .width('100%')
-          .margin({ bottom: KitTheme.spacing.lg })
+          .margin({ bottom: HosSpacing.lg })
 
           Text('保存后下一章生效（当前章已切好的分段不变）。')
             .fontSize(HosType.caption)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
             .width('100%')
         }
         .width('100%')
-        .padding(KitTheme.spacing.lg)
+        .padding(HosSpacing.lg)
       }
       .layoutWeight(1)
       .scrollBar(BarState.Auto)
@@ -296,18 +294,18 @@ export struct MultiRoleRecognitionScreen {
           .fontSize(HosType.caption)
           .fontColor(HosColors.warning)
           .width('100%')
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
       }
 
-      Row({ space: KitTheme.spacing.md }) {
+      Row({ space: HosSpacing.md }) {
         Text('保存')
           .id('castSave')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(HosColors.onEmphasize)
           .height(HosSizes.mediumButton)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
-          .backgroundColor(KitTheme.scheme(this.kitRevision).primary)
+          .backgroundColor(HosColors.emphasize)
           .borderRadius(HosRadius.button)
           .onClick(() => {
             this.save();
@@ -315,7 +313,7 @@ export struct MultiRoleRecognitionScreen {
         Text('恢复默认')
           .id('castReset')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .height(HosSizes.mediumButton)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
@@ -326,11 +324,11 @@ export struct MultiRoleRecognitionScreen {
           })
       }
       .width('100%')
-      .padding(KitTheme.spacing.lg)
-      .border({ width: { top: 1 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+      .padding(HosSpacing.lg)
+      .border({ width: { top: 1 }, color: HosColors.separator })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
   }
 }

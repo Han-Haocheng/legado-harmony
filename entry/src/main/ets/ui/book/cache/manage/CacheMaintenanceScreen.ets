@@ -41,9 +41,8 @@ import {
   WordCountRecountTarget
 } from '../../../../domain/model/CacheMaintenanceIssue';
 import { Logger } from '../../../../utils/AppLog';
-import { HosFontPx } from '../../../theme/HosTokens';
+import { HosFontPx, HosSpacing } from '../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TAB_ORPHAN: number = 0;
 const TAB_WORD_COUNT: number = 1;
@@ -283,7 +282,7 @@ export struct CacheMaintenanceScreen {
         Text('取消')
           .fontSize(HosFontPx.subtitle2)
           .fontColor(SettingsTheme.danger())
-          .padding(KitTheme.spacing.sm)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             this.cancel();
           })
@@ -304,7 +303,7 @@ export struct CacheMaintenanceScreen {
           Text(this.selectedOrphanUrls.length === this.orphanGroups.length ? '取消全选' : '全选')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(KitTheme.spacing.sm)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               if (this.selectedOrphanUrls.length === this.orphanGroups.length) {
                 this.selectedOrphanUrls = [];
@@ -321,7 +320,7 @@ export struct CacheMaintenanceScreen {
           Text(this.selectedRecountUrls.length === this.recountTargets.length ? '取消全选' : '全选')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(KitTheme.spacing.sm)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               if (this.selectedRecountUrls.length === this.recountTargets.length) {
                 this.selectedRecountUrls = [];
@@ -338,7 +337,7 @@ export struct CacheMaintenanceScreen {
           Text('删除')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.danger())
-            .padding(KitTheme.spacing.sm)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.getUIContext().showAlertDialog({
                 title: '删除孤儿章节缓存',
@@ -364,7 +363,7 @@ export struct CacheMaintenanceScreen {
           Text('重算')
             .fontSize(HosFontPx.subtitle2)
             .fontColor(SettingsTheme.accent())
-            .padding(KitTheme.spacing.sm)
+            .padding(HosSpacing.sm)
             .onClick(() => {
               this.recountSelected();
             })

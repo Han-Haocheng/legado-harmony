@@ -1,7 +1,6 @@
 import { DateValuePair, ReadPeriod, ReadRecordDate, StatItem } from './ReadRecordModels';
 import { ReadRecordFormatter } from './ReadRecordFormatter';
-import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 阅读记录的两个卡片，对应上游 component/ReadRecordStats.kt（109 行）与
@@ -20,7 +19,6 @@ const CHART_LABEL_HEIGHT: number = 20;
 /** 上游 StatsGridCard */
 @Component
 export struct ReadRecordStatsCard {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   title: string = '';
   items: StatItem[] = [];
 
@@ -29,17 +27,17 @@ export struct ReadRecordStatsCard {
       Row() {
         Text('◫')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
         Text(this.title)
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .margin({ left: 8 })
       }
       .width('100%')
 
       ForEach(this.rows(), (row: number) => {
-        Row({ space: KitTheme.spacing.md }) {
+        Row({ space: HosSpacing.md }) {
           this.statCell(this.items[row * 2])
           if (row * 2 + 1 < this.items.length) {
             this.statCell(this.items[row * 2 + 1])
@@ -54,7 +52,7 @@ export struct ReadRecordStatsCard {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(HosColors.surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 8 })
   }
@@ -64,11 +62,11 @@ export struct ReadRecordStatsCard {
     Column() {
       Text(item.label)
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+        .fontColor(HosColors.textSecondary)
       Text(item.value)
         .fontSize(HosType.title3)
         .fontWeight(FontWeight.Bold)
-        .fontColor(KitTheme.scheme(this.kitRevision).primary)
+        .fontColor(HosColors.emphasize)
         .margin({ top: 4 })
     }
     .layoutWeight(1)
@@ -88,7 +86,6 @@ export struct ReadRecordStatsCard {
 /** 上游 ReadingTimeBarChartCard */
 @Component
 export struct ReadingTimeBarChartCard {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   data: DateValuePair[] = [];
   period: string = ReadPeriod.DAY;
 
@@ -97,11 +94,11 @@ export struct ReadingTimeBarChartCard {
       Row() {
         Text('▥')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
         Text('阅读时长分布')
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .margin({ left: 8 })
       }
       .width('100%')
@@ -110,11 +107,11 @@ export struct ReadingTimeBarChartCard {
         Column() {
           Text(ReadRecordFormatter.formatDuration(this.roundedMaxTime()))
             .fontSize(8)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
           Blank()
           Text('0')
             .fontSize(8)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
         }
         .width(32)
         .height(CHART_HEIGHT)
@@ -130,7 +127,7 @@ export struct ReadingTimeBarChartCard {
               }
               .width(this.period === ReadPeriod.MONTH ? '80%' : '60%')
               .height(this.barHeight(item.value))
-              .backgroundColor(item.value > 0 ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+              .backgroundColor(item.value > 0 ? HosColors.emphasize : HosColors.componentNormal)
               .borderRadius({ topLeft: 4, topRight: 4 })
               .justifyContent(FlexAlign.End)
 
@@ -140,7 +137,7 @@ export struct ReadingTimeBarChartCard {
               if (this.showLabel(item.date, index)) {
                 Text(this.labelText(item.date))
                   .fontSize(8)
-                  .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+                  .fontColor(HosColors.textSecondary)
                   .height(CHART_LABEL_HEIGHT)
               }
             }
@@ -159,7 +156,7 @@ export struct ReadingTimeBarChartCard {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+    .backgroundColor(HosColors.surface)
     .borderRadius(HosRadius.card)
     .margin({ left: 12, right: 12, top: 8 })
   }

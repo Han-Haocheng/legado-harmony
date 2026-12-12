@@ -1,8 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
-import { HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 按钮族。上游：ui/widget/components/button/series/ 下的 Material3 Expressive 尺寸/语气矩阵
@@ -39,7 +38,7 @@ export struct SmallPlainButton {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.xs }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.subtitle1)
@@ -79,7 +78,7 @@ export struct SmallTonalButton {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.xs }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.subtitle1)
@@ -107,7 +106,6 @@ export struct SmallTonalButton {
 /** 上游 MediumTonalButton：中号主色填充按钮（页面主操作，如「阅读」「保存」） */
 @Component
 export struct MediumTonalButton {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop text: ResourceStr = '';
   @Prop icon: string = '';
@@ -120,16 +118,16 @@ export struct MediumTonalButton {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.sm }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.title4)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(HosColors.onEmphasize)
       }
       if (hasText(this.text)) {
         Text(this.text)
           .fontSize(WidgetTypography.labelLarge)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(HosColors.onEmphasize)
       }
     }
     .height(WidgetMetrics.mediumButtonHeight)
@@ -160,7 +158,7 @@ export struct MediumPlainButton {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.sm }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.title4)
@@ -199,7 +197,7 @@ export struct MediumOutlinedButton {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.sm }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.title4)
@@ -258,7 +256,6 @@ export struct AppIconButton {
 /** 上游 ActionChip：小圆角标签（可点），用于分类/标签 */
 @Component
 export struct ActionChip {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @Prop label: ResourceStr = '';
   @Prop selected: boolean = false;
@@ -271,7 +268,7 @@ export struct ActionChip {
   build() {
     Text(this.label)
       .fontSize(WidgetTypography.labelMedium)
-      .fontColor(this.selected ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+      .fontColor(this.selected ? HosColors.onEmphasize : this.colors().text)
       .backgroundColor(this.selected ? this.colors().accent : this.colors().surfaceLow)
       .borderRadius(HosRadius.card)
       .padding({ left: 12, right: 12, top: 5, bottom: 5 })

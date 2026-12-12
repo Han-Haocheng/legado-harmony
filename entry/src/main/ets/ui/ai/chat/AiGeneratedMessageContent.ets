@@ -16,7 +16,6 @@ import {
 import { AiMessagePartBlock, groupMessageParts } from './AiChatMessageParts';
 import { AiThinkingCard } from './AiThinkingCard';
 import { AiReasoningCard } from './AiReasoningCard';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct AiGeneratedMessageContent {

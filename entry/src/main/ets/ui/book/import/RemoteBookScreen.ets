@@ -28,7 +28,6 @@ import { Server } from '../../../data/entities/Server';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 class ServerDraft {
   id: number = 0;
@@ -44,7 +43,6 @@ class ServerDraft {
 
 @Component
 export struct RemoteBookScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
 
   @State private servers: Server[] = [];
@@ -154,12 +152,12 @@ export struct RemoteBookScreen {
       Row() {
         Text('WebDAV 服务器')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
         Text('新增')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .padding(KitTheme.spacing.sm)
+          .fontColor(HosColors.emphasize)
+          .padding(HosSpacing.sm)
           .onClick(() => {
             this.openEdit(null);
           })
@@ -169,33 +167,33 @@ export struct RemoteBookScreen {
       if (this.servers.length === 0) {
         Text('还没有服务器。点「新增」填名称与 WebDAV 配置（账号/密码/地址）。')
           .fontSize(HosType.body3)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .margin({ top: KitTheme.spacing.md })
+          .fontColor(HosColors.textSecondary)
+          .margin({ top: HosSpacing.md })
           .width('100%')
       } else {
-        List({ space: KitTheme.spacing.xs }) {
+        List({ space: HosSpacing.xs }) {
           ForEach(this.servers, (server: Server) => {
             ListItem() {
               Row() {
                 this.serverMeta(server)
                 Text('编辑')
                   .fontSize(HosType.body3)
-                  .fontColor(KitTheme.scheme(this.kitRevision).primary)
-                  .padding(KitTheme.spacing.sm)
+                  .fontColor(HosColors.emphasize)
+                  .padding(HosSpacing.sm)
                   .onClick(() => {
                     this.openEdit(server);
                   })
                 Text('删除')
                   .fontSize(HosType.body3)
                   .fontColor(HosColors.warning)
-                  .padding(KitTheme.spacing.sm)
+                  .padding(HosSpacing.sm)
                   .onClick(() => {
                     this.removeServer(server);
                   })
               }
               .width('100%')
-              .padding(KitTheme.spacing.md)
-              .backgroundColor(KitTheme.scheme(this.kitRevision).surfaceContainerLow)
+              .padding(HosSpacing.md)
+              .backgroundColor(HosColors.surfaceContainerLow)
               .borderRadius(HosRadius.card)
               .onClick(() => {
                 this.selectServer(server);
@@ -205,11 +203,11 @@ export struct RemoteBookScreen {
         }
         .width('100%')
         .height(240)
-        .margin({ top: KitTheme.spacing.sm })
+        .margin({ top: HosSpacing.sm })
       }
     }
     .width('100%')
-    .padding(KitTheme.spacing.lg)
+    .padding(HosSpacing.lg)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -218,40 +216,40 @@ export struct RemoteBookScreen {
     Column() {
       Text(this.draftId > 0 ? '编辑服务器' : '新增服务器')
         .fontSize(HosType.subtitle1)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .width('100%')
       TextInput({ text: $$this.draftName, placeholder: '名称' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
-        .margin({ top: KitTheme.spacing.md })
+        .margin({ top: HosSpacing.md })
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.draftName = value;
         })
       TextArea({ text: $$this.draftConfig, placeholder: 'WebDAV 配置（JSON：url / userName / password）' })
         .height(140)
         .fontSize(HosType.body3)
-        .margin({ top: KitTheme.spacing.sm })
+        .margin({ top: HosSpacing.sm })
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding(KitTheme.spacing.md)
+        .padding(HosSpacing.md)
         .onChange((value: string) => {
           this.draftConfig = value;
         })
       Row() {
         Text('取消')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .padding(KitTheme.spacing.md)
+          .fontColor(HosColors.textSecondary)
+          .padding(HosSpacing.md)
           .onClick(() => {
             this.editing = false;
           })
         Text('保存')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .padding(KitTheme.spacing.md)
+          .fontColor(HosColors.emphasize)
+          .padding(HosSpacing.md)
           .onClick(() => {
             this.saveDraft();
           })
@@ -260,7 +258,7 @@ export struct RemoteBookScreen {
       .justifyContent(FlexAlign.End)
     }
     .width('100%')
-    .padding(KitTheme.spacing.lg)
+    .padding(HosSpacing.lg)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -269,11 +267,11 @@ export struct RemoteBookScreen {
     Column() {
       Text(server.name)
         .fontSize(HosType.body2)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
       Text(server.type + (server.id === this.selectedId ? ' · 当前' : ''))
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-        .margin({ top: KitTheme.spacing.xs })
+        .fontColor(HosColors.textSecondary)
+        .margin({ top: HosSpacing.xs })
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Start)
@@ -284,68 +282,68 @@ export struct RemoteBookScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('导入远程书籍')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text('服务器')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
+          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
           .onClick(() => {
             this.sheetVisible = true;
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+      .backgroundColor(HosColors.background)
 
       Column() {
         Text('当前服务器：' + this.currentName())
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .width('100%')
         if (this.loading) {
           Text('正在读取服务器…')
             .fontSize(HosType.body3)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-            .margin({ top: KitTheme.spacing.md })
+            .fontColor(HosColors.textSecondary)
+            .margin({ top: HosSpacing.md })
             .width('100%')
         } else if (this.errorText.length > 0) {
           Text(this.errorText)
             .fontSize(HosType.body3)
             .fontColor(HosColors.warning)
-            .margin({ top: KitTheme.spacing.md })
+            .margin({ top: HosSpacing.md })
             .width('100%')
         }
         Text('远程书浏览 / 下载 / 导入')
           .fontSize(HosType.subtitle2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .margin({ top: HosSpacing.xxl })
           .width('100%')
         Text('不可用：上游 book/import/remote 的远程书模型（RemoteBookManager / RemoteBookWebDav）未移植，'
           + '端上只能读写 servers 表里的服务器配置，无法列 WebDAV 目录、下载或导入远程书。')
           .fontSize(HosType.body3)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .margin({ top: KitTheme.spacing.sm })
+          .fontColor(HosColors.textSecondary)
+          .margin({ top: HosSpacing.sm })
           .width('100%')
       }
       .width('100%')
-      .padding(KitTheme.spacing.lg)
+      .padding(HosSpacing.lg)
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
     .bindSheet(this.sheetVisible, this.serverSheet(), {
       height: 420,
       dragBar: true,

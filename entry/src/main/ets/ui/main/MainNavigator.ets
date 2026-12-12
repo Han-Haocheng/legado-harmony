@@ -4,7 +4,6 @@ import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { compatDsInt, compatDsString } from '../../help/config/ConfigPrefs';
 import { HosFontScale } from '../theme/HosTokens';
 import { PreferKey } from '../../constant/PreferKey';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 主界面导航器。上游：ui/main/MainNavigator.kt

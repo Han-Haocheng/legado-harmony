@@ -7,10 +7,9 @@ import { AndroidBackupData, BackupService } from '../../../service/BackupService
 import { BookSourceImport, BookSourceImportResult } from '../../../service/BookSourceImport';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../MainNavigator';
-import { HosColors, HosType, HosRadius } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 备份与恢复。上游：MainRouteSettingsBackup → ui/config/... 备份页
@@ -24,7 +23,6 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
  */
 @Component
 export struct BackupRouteScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State loading: boolean = false;
 
@@ -194,15 +192,15 @@ export struct BackupRouteScreen {
 
   @Builder
   backupRow(title: string, hint: string, action: () => void) {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text(title)
         .fontSize(HosType.subtitle1)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .width('100%')
         .textAlign(TextAlign.Start)
       Text(hint)
         .fontSize(HosType.body3)
-        .fontColor(KitTheme.scheme(this.kitRevision).outline)
+        .fontColor(HosColors.separator)
         .width('100%')
         .textAlign(TextAlign.Start)
     }
@@ -222,7 +220,7 @@ export struct BackupRouteScreen {
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: 36 })
             .backgroundColor(HosColors.componentNormal)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(HosColors.textPrimary)
             .onClick(() => {
               this.onBack();
             })
@@ -250,7 +248,7 @@ export struct BackupRouteScreen {
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 8, bottom: 24 })
-        .backgroundColor(KitTheme.scheme(this.kitRevision).surface)
+        .backgroundColor(HosColors.surface)
         .borderRadius(HosRadius.card)
         .margin({ left: 12, right: 12 })
 
@@ -265,10 +263,10 @@ export struct BackupRouteScreen {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color(KitTheme.scheme(this.kitRevision).primary)
+            .color(HosColors.emphasize)
           Text('处理中…')
             .fontSize(HosType.body2)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
             .margin({ top: 8 })
         }
         .width('100%')

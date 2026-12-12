@@ -95,3 +95,12 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 过渡并行项（裁决 4，沿 W1 行）：detail/theme/detailTheme.ets 是 HosTokens 的别名视图（HDS sys.* 映射实测定死后整层替换收口）——每批接入后本清单只许变短。
 - orphanUiFiles 收口：ui/shell/ShellActionBar.ets 本批由详情屏接入（HdsActionBar 槽位约定转发），W1 登记的孤立项变短 1；ShellFeedback.ets 已由宿主 SHOW_MESSAGE 接线，仍待 W3 收编 71 处 AppToast 后清尾。
 - 本批删除：ui/book/info/BookInfoSheets.ets（475 行，实现迁 detail/DetailSheets.ets）；BookInfoScreen.ets / BookInfoRouteScreen.ets 原地重写非并行件，不登记。
+
+## 2026-12-13 md3 主题包移除（issue #184）
+
+- 删除：`entry/oh-package.json5` 的 `"@arkui-kit/md3": "file:../libs/md3.har"` 依赖行（commit 6963b24）+ `libs/md3.har` 实体（libs/ 在 .gitignore，HAR 从未入库，物理删）；99 文件 / 100 处 `import { AppTheme as KitTheme } from '@arkui-kit/md3'` 三批收口（090afbb about+ai / 185f679 book / ef206c4 其余）。
+- 替代物：`HosSpacing` / `HosRadius` / `HosColors`（`entry/src/main/ets/ui/theme/HosTokens.ets`，系统资源令牌）——KitTheme.* 消费面全量收进，**不留 shim**；`view/Theme.ets` 桥（ThemeColors 改 ResourceColor）与 `ui/main/UnimplementedRouteScreen.ets` 试点屏（Kit* 组件改原生 ArkUI）同批收口。
+- 值不等近似档（spacing xl→xxl、radius xs/sm/md→icon/grid）登记 `docs/known-deviations.md`「产品树 · UI 令牌」节。
+- `docs/facts/ui-kit-token-register.md` 的 2B 迁移表（HosTokens→kit 方向）随包失效，仅作历史留档，不再维护。
+- `scripts/migrate-ui-tokens.mjs`（HosTokens→kit 迁移器）与 `scripts/check-ui-kit.mjs` 的 md3 计数注释属工具自身字样，非产品依赖；迁移器输入面已归零（@arkui-kit/md3 import 全仓 0），后续批随工具收口处理。
+- 门禁读数：`check-ui-kit` hex 族 FAIL 为迁移前已存在（BubblePackageManager/DetailHead，0→2/0→6），本批 0 新增；`check-ui-tokens` PASS（hex21/fontSize80/radius37/spacing155 与基线持平，只降不升）；`check-no-dup` PASS（29 族均未上涨）。

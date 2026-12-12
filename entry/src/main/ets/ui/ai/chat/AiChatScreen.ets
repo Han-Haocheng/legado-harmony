@@ -14,13 +14,11 @@ import {
 } from './AiChatContract';
 import { AiGeneratedMessageContent } from './AiGeneratedMessageContent';
 import { AiReasoningModeButton } from '../AiReasoningModeButton';
-import { HosType, HosRadius } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppBar } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct AiChatScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop ui: AiChatUiState = new AiChatUiState();
   @Prop theme: number = ReadTheme.LIGHT;
   /** 对话模型标签（provider / model），没有配置时为空串 */
@@ -72,7 +70,7 @@ export struct AiChatScreen {
 
   @Builder
   trailingActions() {
-    Row({ space: KitTheme.spacing.sm }) {
+    Row({ space: HosSpacing.sm }) {
       Text('新建')
         .fontSize(HosType.body2)
         .fontColor(this.colors().accent)
@@ -105,7 +103,7 @@ export struct AiChatScreen {
           Text(message.content)
             .fontSize(HosType.subtitle1)
             .lineHeight(22)
-            .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+            .fontColor(HosColors.onEmphasize)
             .width('100%')
             .copyOption(CopyOptions.LocalDevice)
         }
@@ -114,7 +112,7 @@ export struct AiChatScreen {
         .borderRadius(HosRadius.card)
         .backgroundColor(this.colors().accent)
       } else {
-        Column({ space: KitTheme.spacing.xs }) {
+        Column({ space: HosSpacing.xs }) {
           AiGeneratedMessageContent({
             parts: message.parts,
             thinkingDuration: message.thinkingDuration,
@@ -144,7 +142,7 @@ export struct AiChatScreen {
   @Builder
   streamingBubble(message: AiChatMessageUi) {
     Row() {
-      Column({ space: KitTheme.spacing.sm }) {
+      Column({ space: HosSpacing.sm }) {
         if (message.reasoning !== null && message.reasoning.length > 0) {
           Text(message.reasoning)
             .fontSize(HosType.body3)
@@ -160,7 +158,7 @@ export struct AiChatScreen {
             .fontColor(this.colors().text)
             .width('100%')
         } else {
-          Row({ space: KitTheme.spacing.sm }) {
+          Row({ space: HosSpacing.sm }) {
             LoadingProgress()
               .width(16)
               .height(16)
@@ -183,7 +181,7 @@ export struct AiChatScreen {
   @Builder
   readingContextBar() {
     if (this.ui.readingContext !== null) {
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         Text('上下文：' + (this.ui.readingContext as AiReadingContext).bookName
           + ((this.ui.readingContext as AiReadingContext).chapterTitle.length > 0
             ? ' / ' + (this.ui.readingContext as AiReadingContext).chapterTitle : ''))
@@ -200,8 +198,8 @@ export struct AiChatScreen {
 
   @Builder
   inputBar() {
-    Column({ space: KitTheme.spacing.sm }) {
-      Row({ space: KitTheme.spacing.sm }) {
+    Column({ space: HosSpacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ text: this.ui.draft, placeholder: '问点什么…' })
           .layoutWeight(1)
           .constraintSize({ minHeight: 42 })
@@ -222,7 +220,7 @@ export struct AiChatScreen {
           .constraintSize({ minHeight: 42 })
           .fontSize(HosType.body2)
           .backgroundColor(this.ui.isSending ? this.colors().surface : this.colors().accent)
-          .fontColor(this.ui.isSending ? this.colors().text : KitTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(this.ui.isSending ? this.colors().text : HosColors.onEmphasize)
           .borderRadius(21)
           .padding({ left: 16, right: 16 })
           .enabled(this.ui.isSending || this.canSend())
@@ -237,7 +235,7 @@ export struct AiChatScreen {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         AiReasoningModeButton({
           level: this.ui.reasoningLevel,
           theme: this.theme,
@@ -261,7 +259,7 @@ export struct AiChatScreen {
   @Builder
   conversationsPanel() {
     Column({ space: 0 }) {
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         Text('对话记录')
           .fontSize(HosType.subtitle1)
           .fontWeight(FontWeight.Medium)
@@ -282,8 +280,8 @@ export struct AiChatScreen {
       List() {
         ForEach(this.ui.conversations, (conversation: AiChatConversationUi) => {
           ListItem() {
-            Row({ space: KitTheme.spacing.sm }) {
-              Column({ space: KitTheme.spacing.xs }) {
+            Row({ space: HosSpacing.sm }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(conversation.title)
                   .fontSize(HosType.body2)
                   .fontColor(conversation.isSelected ? this.colors().accent : this.colors().text)
@@ -352,7 +350,7 @@ export struct AiChatScreen {
 
           if (this.ui.messages.length === 0 && this.ui.streamingMessage === null) {
             ListItem() {
-              Column({ space: KitTheme.spacing.sm }) {
+              Column({ space: HosSpacing.sm }) {
                 Text('AI 对话')
                   .fontSize(HosType.subtitle1)
                   .fontColor(this.colors().text)

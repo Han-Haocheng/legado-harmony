@@ -1,8 +1,7 @@
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
-import { HosColors, HosFontPx } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 提示词设置。上游：ui/config/ai/prompt/AiPromptConfigScreen.kt（181 行）+ AiPromptConfigViewModel.kt。
@@ -17,7 +16,6 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
  */
 @Component
 export struct AiPromptConfigScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
   @State private rows: AiPromptTaskRow[] = [];
   @State private sheetOpen: boolean = false;
@@ -118,7 +116,7 @@ export struct AiPromptConfigScreen {
         .onChange((value: string) => {
           this.draft = value;
         })
-      Row({ space: KitTheme.spacing.md }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .onClick(() => {
@@ -154,7 +152,7 @@ export struct AiPromptConfigScreen {
               Button('重置')
                 .fontSize(HosFontPx.body3)
                 .backgroundColor(HosColors.transparent)
-                .fontColor(KitTheme.scheme(this.kitRevision).primary)
+                .fontColor(HosColors.emphasize)
                 .onClick(() => {
                   this.resetPrompt(row.taskType);
                 })

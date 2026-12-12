@@ -319,7 +319,8 @@ export struct ReaderView {
   }
 
   /** 分隔线颜色：-1 = 未设置，退回副文字色。 */
-  private tipDividerHex(): string {
+  /** ResourceColor：-1 未设置时回退 HosColors 资源令牌；显式值走 argbToHex 字符串（同为 ResourceColor 形态）。 */
+  private tipDividerHex(): ResourceColor {
     if (this.config.tipDividerColor === -1) {
       return this.colors().subText;
     }

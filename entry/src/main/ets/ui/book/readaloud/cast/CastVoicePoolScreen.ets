@@ -18,16 +18,14 @@ import { AppModule } from '../../../../di/AppModule';
 import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosType, HosRadius } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { MainNavigator } from '../../../main/MainNavigator';
 import { ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
 import { ReadAloudConfigContent } from '../config/ReadAloudConfigContent';
 import { AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct CastVoicePoolScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @State voices: ReadAloudVoiceEntity[] = [];
   @State ready: boolean = false;
@@ -160,7 +158,7 @@ export struct CastVoicePoolScreen {
         Text('TTS 缓存')
           .fontSize(HosType.body2)
           .fontColor(this.colors().text)
-          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.sm, right: HosSpacing.sm })
           .onClick(() => {
             MainNavigator.navigateToRoute(ROUTE_TTS_CACHE, new TtsCacheParam());
           })
@@ -169,7 +167,7 @@ export struct CastVoicePoolScreen {
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       Scroll() {
-        Column({ space: KitTheme.spacing.md }) {
+        Column({ space: HosSpacing.md }) {
           ReadAloudConfigContent()
           this.banner()
           this.voiceCard()
@@ -188,7 +186,7 @@ export struct CastVoicePoolScreen {
 
   @Builder
   banner() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('音色池：按引擎分组的音色管理')
         .fontSize(HosType.body3)
         .fontWeight(FontWeight.Medium)
@@ -206,13 +204,13 @@ export struct CastVoicePoolScreen {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(KitTheme.radius.md)
+    .borderRadius(HosRadius.grid)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   voiceCard() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text('全部音色（' + this.voices.length.toString() + '）')
           .fontSize(HosType.body2)
@@ -234,9 +232,9 @@ export struct CastVoicePoolScreen {
           .width('100%')
       } else {
         ForEach(this.voices, (item: ReadAloudVoiceEntity) => {
-          Column({ space: KitTheme.spacing.xs }) {
+          Column({ space: HosSpacing.xs }) {
             Row() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(item.displayName.length > 0 ? item.displayName : item.id)
                   .fontSize(HosType.body2)
                   .fontColor(item.available && !item.excluded
@@ -258,8 +256,8 @@ export struct CastVoicePoolScreen {
               }
             }
             .width('100%')
-            Row({ space: KitTheme.spacing.md }) {
-              Row({ space: KitTheme.spacing.xs }) {
+            Row({ space: HosSpacing.md }) {
+              Row({ space: HosSpacing.xs }) {
                 Text('启用')
                   .fontSize(HosType.caption)
                   .fontColor(this.colors().text)
@@ -268,7 +266,7 @@ export struct CastVoicePoolScreen {
                     this.toggleEnabled(item, isOn);
                   })
               }
-              Row({ space: KitTheme.spacing.xs }) {
+              Row({ space: HosSpacing.xs }) {
                 Text('排除')
                   .fontSize(HosType.caption)
                   .fontColor(this.colors().text)
@@ -283,7 +281,7 @@ export struct CastVoicePoolScreen {
           }
           .width('100%')
           .padding({ top: 8, bottom: 8 })
-          .border({ width: { bottom: 0.5 }, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+          .border({ width: { bottom: 0.5 }, color: HosColors.separator })
           .alignItems(HorizontalAlign.Start)
         }, (item: ReadAloudVoiceEntity) => item.id)
       }

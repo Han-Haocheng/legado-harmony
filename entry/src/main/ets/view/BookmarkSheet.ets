@@ -1,7 +1,7 @@
 import { ReadTheme } from '../common/Constants';
 import { Bookmark } from '../data/entities/Bookmark';
 import { AppTheme, ThemeColors } from './Theme';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosSpacing } from '../ui/theme/HosTokens';
 
 /** 删除按钮危险色，与替换净化规则页保持一致 */
 const WARN_COLOR: string = '#D33A3A';
@@ -177,7 +177,7 @@ export struct BookmarkSheet {
             .fontSize(14)
             .fontColor(this.colors().subText)
             .textAlign(TextAlign.Center)
-            .padding(KitTheme.spacing.xl)
+            .padding(HosSpacing.xxl)
         }
         .width('100%')
         .height(EMPTY_HEIGHT)

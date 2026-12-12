@@ -31,10 +31,9 @@
  */
 import { AppModule } from '../../../di/AppModule';
 import { RuleSub } from '../../../data/entities/RuleSub';
-import { HosColors, HosRadius, HosSizes, HosType } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TYPE_LABELS: string[] = ['书源', '订阅源', '替换规则', '自动识别'];
 
@@ -54,7 +53,6 @@ class RuleSubDraft {
 
 @Component
 export struct RuleSubScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   onBack: () => void = () => {};
 
   @State private rules: RuleSub[] = [];
@@ -297,25 +295,25 @@ export struct RuleSubScreen {
     Column() {
       Text(this.draftId > 0 ? '编辑订阅' : '新增订阅')
         .fontSize(HosType.subtitle1)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(HosColors.textPrimary)
         .width('100%')
       TextInput({ text: $$this.draftName, placeholder: '名称（留空取 URL）' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
-        .margin({ top: KitTheme.spacing.md })
+        .margin({ top: HosSpacing.md })
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.draftName = value;
         })
       TextInput({ text: $$this.draftUrl, placeholder: '订阅 URL' })
         .height(HosSizes.mediumButton)
         .fontSize(HosType.body2)
-        .margin({ top: KitTheme.spacing.sm })
+        .margin({ top: HosSpacing.sm })
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.draftUrl = value;
         })
@@ -323,12 +321,12 @@ export struct RuleSubScreen {
         ForEach(TYPE_LABELS, (label: string, index: number) => {
           Text(label)
             .fontSize(HosType.body3)
-            .fontColor(index === this.draftType ? KitTheme.scheme(this.kitRevision).onPrimary : KitTheme.scheme(this.kitRevision).onSurface)
-            .backgroundColor(index === this.draftType ? KitTheme.scheme(this.kitRevision).primary : HosColors.componentNormal)
+            .fontColor(index === this.draftType ? HosColors.onEmphasize : HosColors.textPrimary)
+            .backgroundColor(index === this.draftType ? HosColors.emphasize : HosColors.componentNormal)
             .borderRadius(HosRadius.smallButton)
             .constraintSize({ minHeight: HosSizes.smallButton })
-            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
-            .margin({ right: KitTheme.spacing.sm })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+            .margin({ right: HosSpacing.sm })
             .textAlign(TextAlign.Center)
             .onClick(() => {
               this.draftType = index;
@@ -336,19 +334,19 @@ export struct RuleSubScreen {
         }, (label: string) => 'type-' + label)
       }
       .width('100%')
-      .margin({ top: KitTheme.spacing.md })
+      .margin({ top: HosSpacing.md })
       Row() {
         Text('取消')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .padding(KitTheme.spacing.md)
+          .fontColor(HosColors.textSecondary)
+          .padding(HosSpacing.md)
           .onClick(() => {
             this.editing = false;
           })
         Text('保存')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .padding(KitTheme.spacing.md)
+          .fontColor(HosColors.emphasize)
+          .padding(HosSpacing.md)
           .onClick(() => {
             this.saveDraft();
           })
@@ -357,7 +355,7 @@ export struct RuleSubScreen {
       .justifyContent(FlexAlign.End)
     }
     .width('100%')
-    .padding(KitTheme.spacing.lg)
+    .padding(HosSpacing.lg)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -372,44 +370,44 @@ export struct RuleSubScreen {
       Column() {
         Text(rule.name)
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         Text(rule.url)
           .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(HosColors.textSecondary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-          .margin({ top: KitTheme.spacing.xs })
+          .margin({ top: HosSpacing.xs })
         Text(this.typeLabel(rule.type) + ' · ' + this.timeLabel(rule.update)
           + (rule.autoUpdate ? ' · 自动更新' : ''))
           .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).outline)
+          .fontColor(HosColors.separator)
           .width('100%')
-          .margin({ top: KitTheme.spacing.xs })
+          .margin({ top: HosSpacing.xs })
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
-      .margin({ left: KitTheme.spacing.sm })
+      .margin({ left: HosSpacing.sm })
       Text('编辑')
         .fontSize(HosType.body3)
-        .fontColor(KitTheme.scheme(this.kitRevision).primary)
-        .padding(KitTheme.spacing.sm)
+        .fontColor(HosColors.emphasize)
+        .padding(HosSpacing.sm)
         .onClick(() => {
           this.openEdit(rule);
         })
       Text('删除')
         .fontSize(HosType.body3)
         .fontColor(HosColors.warning)
-        .padding(KitTheme.spacing.sm)
+        .padding(HosSpacing.sm)
         .onClick(() => {
           this.removeRule(rule);
         })
     }
     .width('100%')
-    .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
+    .padding({ left: HosSpacing.lg, right: HosSpacing.sm, top: HosSpacing.sm, bottom: HosSpacing.sm })
     .onClick(() => {
       this.toggle(rule);
     })
@@ -420,22 +418,22 @@ export struct RuleSubScreen {
       Row() {
         Text('返回')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.lg, right: HosSpacing.sm })
           .onClick(() => {
             this.onBack();
           })
         Text('规则订阅')
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(HosColors.textPrimary)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text(this.showSearch ? '收起' : '搜索')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.sm })
           .onClick(() => {
             this.showSearch = !this.showSearch;
             if (!this.showSearch) {
@@ -444,31 +442,31 @@ export struct RuleSubScreen {
           })
         Text('更多')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm })
+          .padding({ left: HosSpacing.sm })
           .bindMenu(this.menu())
         Text('新增')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
+          .fontColor(HosColors.emphasize)
           .height(HosSizes.topBarHeight)
-          .padding({ left: KitTheme.spacing.sm, right: KitTheme.spacing.lg })
+          .padding({ left: HosSpacing.sm, right: HosSpacing.lg })
           .onClick(() => {
             this.openEdit(null);
           })
       }
       .width('100%')
       .height(HosSizes.topBarHeight)
-      .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+      .backgroundColor(HosColors.background)
 
       if (this.showSearch) {
         TextInput({ text: $$this.query, placeholder: '搜索名称 / URL' })
           .height(HosSizes.mediumButton)
           .fontSize(HosType.body2)
-          .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+          .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
           .backgroundColor(HosColors.textFieldBackground)
           .borderRadius(HosRadius.textField)
-          .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+          .padding({ left: HosSpacing.md, right: HosSpacing.md })
           .onChange((value: string) => {
             this.query = value;
           })
@@ -477,29 +475,29 @@ export struct RuleSubScreen {
       if (this.loading) {
         Text('正在读取订阅…')
           .fontSize(HosType.body3)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .padding(KitTheme.spacing.lg)
+          .fontColor(HosColors.textSecondary)
+          .padding(HosSpacing.lg)
       } else if (this.errorText.length > 0) {
         Text(this.errorText)
           .fontSize(HosType.body3)
           .fontColor(HosColors.warning)
-          .padding(KitTheme.spacing.lg)
+          .padding(HosSpacing.lg)
       } else if (this.rules.length === 0) {
         Column() {
           Text('还没有规则订阅')
             .fontSize(HosType.body1)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+            .fontColor(HosColors.textPrimary)
           Text('点右上「新增」填名称与订阅 URL；类型决定这条订阅导入后落到哪类规则。')
             .fontSize(HosType.body3)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+            .fontColor(HosColors.textSecondary)
             .textAlign(TextAlign.Center)
-            .margin({ top: KitTheme.spacing.sm })
+            .margin({ top: HosSpacing.sm })
         }
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
-        List({ space: KitTheme.spacing.xs }) {
+        List({ space: HosSpacing.xs }) {
           ForEach(this.visible(), (rule: RuleSub) => {
             ListItem() {
               this.ruleRow(rule)
@@ -508,19 +506,19 @@ export struct RuleSubScreen {
         }
         .width('100%')
         .layoutWeight(1)
-        .divider({ strokeWidth: 1, color: KitTheme.scheme(this.kitRevision).outlineVariant })
+        .divider({ strokeWidth: 1, color: HosColors.separator })
       }
 
       Text('打开订阅内容与立即更新：不可用 —— 订阅下载/解析链路与三类导入对话框（书源在线导入 / '
         + 'RssSourceImportDialog / ImportReplaceRuleDialog）未移植；本页只做本地增删改与排序。')
         .fontSize(HosType.caption)
-        .fontColor(KitTheme.scheme(this.kitRevision).outline)
-        .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+        .fontColor(HosColors.separator)
+        .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
         .width('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
     .bindSheet(this.editing, this.editSheet(), {
       height: 360,
       dragBar: true,

@@ -25,14 +25,12 @@
  */
 import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSettings';
 import { SettingsGateways } from '../../../../help/config/settings/SettingsGateways';
-import { HosType } from '../../../theme/HosTokens';
+import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { SettingsGroup, DropdownRow, SwitchRow, SliderRow, AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct ReadAloudConfigContent {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @State private settings: ReadAloudSettings = new ReadAloudSettings();
   @State private loaded: boolean = false;
 
@@ -57,11 +55,11 @@ export struct ReadAloudConfigContent {
   }
 
   build() {
-    Column({ space: KitTheme.spacing.md }) {
+    Column({ space: HosSpacing.md }) {
       if (!this.loaded) {
         Text('正在读取朗读设置…')
           .fontSize(HosType.body3)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+          .fontColor(HosColors.textSecondary)
       }
 
       SettingsGroup({ title: '朗读行为' }) {
@@ -167,8 +165,8 @@ export struct ReadAloudConfigContent {
         Text('朗读引擎选择不可用：端上没有引擎注册表（help/readaloud 引擎清单未移植），下拉无数据源。'
           + '音色与试听在「音色池」页；AI 语音分析未接入朗读链路，本页不提供开关。')
           .fontSize(HosType.caption)
-          .fontColor(KitTheme.scheme(this.kitRevision).outline)
-          .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.md })
+          .fontColor(HosColors.separator)
+          .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.md })
       }
     }
     .width('100%')

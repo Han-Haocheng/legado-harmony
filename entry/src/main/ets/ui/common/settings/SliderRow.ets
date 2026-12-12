@@ -1,9 +1,8 @@
 import { hasText as hasSettingText } from '../theme/HasText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { HosIcon } from '../theme/icons/HosIcon';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * SliderRow —— 滑杆设置行（替代旧 config 设置组件的 SliderSettingItem（该文件已在 B2c 整文件删除））。
@@ -20,7 +19,6 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
  */
 @Component
 export struct SliderRow {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
@@ -48,33 +46,33 @@ export struct SliderRow {
           Column() {
             Text(this.title)
               .fontSize(HosType.subtitle1)
-              .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+              .fontColor(HosColors.textPrimary)
               .width('100%')
               .textAlign(TextAlign.Start)
             if (hasSettingText(this.description)) {
               Text(this.description)
                 .fontSize(HosType.body3)
-                .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
+                .fontColor(HosColors.textSecondary)
                 .width('100%')
                 .textAlign(TextAlign.Start)
-                .margin({ top: KitTheme.spacing.xs })
+                .margin({ top: HosSpacing.xs })
             }
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
           Text(this.formatValue(this.value))
             .fontSize(HosType.body2)
-            .fontColor(this.rowEnabled ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).outline)
+            .fontColor(this.rowEnabled ? HosColors.emphasize : HosColors.separator)
             .maxLines(1)
           Row() {
             HosIcon({
               name: this.expanded ? AppIcons.CHEVRON_UP : AppIcons.CHEVRON_DOWN,
               label: '',
               iconSize: HosType.body3,
-              tint: KitTheme.scheme(this.kitRevision).onSurfaceVariant
+              tint: HosColors.textSecondary
             })
           }
-          .margin({ left: KitTheme.spacing.md })
+          .margin({ left: HosSpacing.md })
           .alignItems(VerticalAlign.Center)
         }
         .layoutWeight(1)
@@ -108,7 +106,7 @@ export struct SliderRow {
             style: SliderStyle.OutSet
           })
             .layoutWeight(1)
-            .selectedColor(KitTheme.scheme(this.kitRevision).primary)
+            .selectedColor(HosColors.emphasize)
             .enabled(this.rowEnabled)
             .onChange((value: number, mode: SliderChangeMode) => {
               if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
@@ -118,14 +116,14 @@ export struct SliderRow {
             .id(this.idOf('') + '.slider')
           Text(this.formatValue(this.value))
             .fontSize(HosType.body2)
-            .fontColor(KitTheme.scheme(this.kitRevision).primary)
+            .fontColor(HosColors.emphasize)
             .constraintSize({ minWidth: HosSizes.smallButton })
             .textAlign(TextAlign.End)
-            .margin({ left: KitTheme.spacing.md })
+            .margin({ left: HosSpacing.md })
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-        .padding({ left: AdaptivePadding.horizontalPadding(), right: AdaptivePadding.horizontalPadding(), bottom: KitTheme.spacing.md })
+        .padding({ left: AdaptivePadding.horizontalPadding(), right: AdaptivePadding.horizontalPadding(), bottom: HosSpacing.md })
       }
     }
     .width('100%')

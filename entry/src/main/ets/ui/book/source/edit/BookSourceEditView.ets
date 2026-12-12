@@ -28,16 +28,14 @@ import {
   EDIT_TAB_TITLES
 } from './BookSourceEditFields';
 import { BookSourceEditModel, BookSourceEditState } from './BookSourceEditModel';
-import { HosColors, HosType, HosRadius } from '../../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 const TOP_BAR_HEIGHT: number = 52;
 const TAB_BAR_HEIGHT: number = 44;
 
 @Component
 export struct BookSourceEditView {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop theme: number = ReadTheme.LIGHT;
   /** 空串 = 新建（上游 MainRouteBookSourceEdit(sourceUrl = null)） */
   @Prop sourceUrl: string = '';
@@ -301,7 +299,7 @@ export struct BookSourceEditView {
         .fontColor(this.colors().text)
         .maxLines(1)
         .accessibilityText('编辑书源')
-      Row({ space: KitTheme.spacing.xs }) {
+      Row({ space: HosSpacing.xs }) {
         Text('调试')
           .fontSize(HosType.body3)
           .fontColor(this.colors().subText)
@@ -331,11 +329,11 @@ export struct BookSourceEditView {
   @Builder
   tabBar() {
     Scroll() {
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         ForEach(EDIT_TAB_TITLES, (title: string, index: number) => {
           Text(title)
             .fontSize(HosType.body2)
-            .fontColor(this.tab === index ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+            .fontColor(this.tab === index ? HosColors.onEmphasize : this.colors().text)
             .backgroundColor(this.tab === index ? this.colors().accent : this.colors().background)
             .borderRadius(HosRadius.card)
             .padding({ left: 12, right: 12, top: 6, bottom: 6 })
@@ -449,7 +447,7 @@ export struct BookSourceEditView {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(KitTheme.radius.md)
+    .borderRadius(HosRadius.grid)
     .margin({ bottom: 8 })
   }
 
@@ -471,7 +469,7 @@ export struct BookSourceEditView {
     .width('100%')
     .padding(12)
     .backgroundColor(this.colors().surface)
-    .borderRadius(KitTheme.radius.md)
+    .borderRadius(HosRadius.grid)
     .margin({ bottom: 8 })
     .accessibilityText(spec.label + '，' + (this.fieldValue(spec.path).length === 0
       ? '未设置' : '当前值 ' + this.fieldValue(spec.path)) + '，点击编辑')
@@ -602,7 +600,7 @@ export struct BookSourceEditView {
           .width(96)
           .constraintSize({ minHeight: 44 })
           .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .fontColor(HosColors.onEmphasize)
           .backgroundColor(this.saving ? this.colors().subText : this.colors().accent)
           .borderRadius(HosRadius.button)
           .enabled(!this.saving)

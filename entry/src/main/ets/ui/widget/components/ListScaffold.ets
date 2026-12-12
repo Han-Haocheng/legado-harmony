@@ -3,8 +3,7 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { TopBarNavigationButton } from './TopBar';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosType } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 列表页脚手架。上游：ui/widget/components/list/
@@ -90,7 +89,7 @@ export struct ListScaffold {
 
   @Builder
   searchModeBar() {
-    Row({ space: KitTheme.spacing.sm }) {
+    Row({ space: HosSpacing.sm }) {
       Text(AppIcons.SEARCH)
         .fontSize(HosType.subtitle1)
         .fontColor(this.colors().subText)
@@ -121,7 +120,7 @@ export struct ListScaffold {
 
   @Builder
   normalBar() {
-    Row({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.xs }) {
       if (this.showBack) {
         TopBarNavigationButton({
           onTap: () => {
@@ -129,7 +128,7 @@ export struct ListScaffold {
           }
         })
       }
-      Column({ space: KitTheme.spacing.xs }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.titleMedium)
           .fontWeight(FontWeight.Medium)

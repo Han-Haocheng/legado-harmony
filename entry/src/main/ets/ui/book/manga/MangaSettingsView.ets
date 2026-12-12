@@ -27,14 +27,12 @@ import {
   MangaWidePageMode,
   MangaZoomStartPosition
 } from './config/MangaReaderConfig';
-import { HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 const CATEGORY_TITLES: string[] = ['阅读', '页脚', '菜单', '滤镜', '自动阅读'];
 
 @Component
 export struct MangaSettingsView {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @Prop theme: number = ReadTheme.LIGHT;
   @Prop settings: MangaReaderSettings = new MangaReaderSettings();
   @Prop category: number = MangaReaderSettingsCategory.READING;
@@ -398,11 +396,11 @@ export struct MangaSettingsView {
       .padding({ bottom: 6 })
 
       Scroll() {
-        Row({ space: KitTheme.spacing.sm }) {
+        Row({ space: HosSpacing.sm }) {
           ForEach(CATEGORY_TITLES, (title: string, index: number) => {
             Text(title)
               .fontSize(HosType.body3)
-              .fontColor(this.categoryIndex() === index ? KitTheme.scheme(this.kitRevision).onPrimary : this.colors().text)
+              .fontColor(this.categoryIndex() === index ? HosColors.onEmphasize : this.colors().text)
               .backgroundColor(this.categoryIndex() === index ? this.colors().accent : this.colors().background)
               .borderRadius(HosRadius.card)
               .padding({ left: 10, right: 10, top: 5, bottom: 5 })

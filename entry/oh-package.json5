@@ -6,7 +6,6 @@
   "author": "legado",
   "license": "GPL-3.0",
   "dependencies": {
-    "@arkui-kit/md3": "file:../libs/md3.har",
     "@cpf-kmp-cmp/compose": "file:../cmp/ohpm/@cpf-kmp-cmp/compose",
     "@legado/jsengine": "file:../lib/quickjs",
     "@ohos/htmlparser2": "1.0.5",
