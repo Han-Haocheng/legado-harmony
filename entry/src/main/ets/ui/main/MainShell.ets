@@ -42,11 +42,11 @@ import { ImportBookParam, RemoteBookParam, ROUTE_IMPORT_LOCAL, ROUTE_IMPORT_REMO
 import { MainViewModel } from './MainViewModel';
 import { AppModule } from '../../di/AppModule';
 import { BookshelfScreen } from './bookshelf/BookshelfScreen';
-import { ExploreRouteScreen } from './explore/ExploreRouteScreen';
+import { FindScreen } from './explore/FindScreen';
 import { HomeRouteScreen } from './home/HomeRouteScreen';
 import { MyScreen } from './my/MyScreen';
 import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
-import { RssRouteScreen } from './rss/RssRouteScreen';
+import { SubscribeScreen } from './rss/SubscribeScreen';
 import { RouteParams } from './routes/RouteParams';
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
@@ -74,8 +74,17 @@ export struct MainShell {
   private publishShellState(): void {
     const current: MainDestination = this.destinations[this.currentIndex] ?? this.destinations[0];
     AppStorage.setOrCreate<string>('shellTabTitle', current === undefined ? '书架' : current.label);
-    AppStorage.setOrCreate<string[]>('shellMenuKeys',
-      current !== undefined && current.route === 'bookshelf' ? ShellMenuController.BOOKSHELF_MENU_KEYS : []);
+    let menuKeys: string[] = [];
+    if (current !== undefined) {
+      if (current.route === 'bookshelf') {
+        menuKeys = ShellMenuController.BOOKSHELF_MENU_KEYS;
+      } else if (current.route === 'explore') {
+        menuKeys = ShellMenuController.FIND_MENU_KEYS;
+      } else if (current.route === 'rss') {
+        menuKeys = ShellMenuController.SUBSCRIBE_MENU_KEYS;
+      }
+    }
+    AppStorage.setOrCreate<string[]>('shellMenuKeys', menuKeys);
   }
 
   private handleMainDestinationClick(index: number): void {
@@ -295,9 +304,9 @@ export struct MainShell {
         }
       })
     } else if (dest.route === 'explore') {
-      ExploreRouteScreen()
+      FindScreen()
     } else if (dest.route === 'rss') {
-      RssRouteScreen()
+      SubscribeScreen()
     } else if (dest.route === 'my') {
       MyScreen({
         onOpenSettings: () => {
