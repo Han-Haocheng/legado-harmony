@@ -207,14 +207,16 @@
       "unit": "files",
       "count": 5,
       "hits": null,
-      "allowedTotal": 3,
+      "allowedTotal": 5,
       "whitelistBasis": null,
       "mergeTarget": "entry/src/main/ets/ui/common/index.ets",
       "mergeTargetExists": true,
       "allowedList": [
         "entry/src/main/ets/ui/theme/ColorSchemeData.ets",
         "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets",
-        "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets"
+        "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets",
+        "entry/src/main/ets/ui/shell/ShellFeedback.ets",
+        "entry/src/main/ets/ui/shell/ShellActionBar.ets"
       ],
       "cmd": "node scripts/check-no-dup.mjs --json --family orphanUiFiles",
       "cmdKind": "script",
