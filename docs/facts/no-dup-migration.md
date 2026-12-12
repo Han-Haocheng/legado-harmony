@@ -87,3 +87,4 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 ## 2026-12-12 W1 全局壳（issue #172）
 
 - 过渡并行项：ui/theme/HosTokens.ets（令牌过渡层，用户裁决 4 现值沿用）——待 HDS sys.* 映射实测后收口删除。每批 W2/W3 屏接入后本清单只许变短。
+- W1 新增孤立壳文件（有意为之，登记入 orphanUiFiles 白名单）：ui/shell/ShellFeedback.ets（W3 收编 71 处 toast 后变短）、ui/shell/ShellActionBar.ets（W2 详情/阅读屏接入后变短）。

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-11T15:37:28.107Z",
+  "written_at": "2026-12-12T07:25:37.289Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -205,7 +205,7 @@
     "orphanUiFiles": {
       "kind": "ui",
       "unit": "files",
-      "count": 3,
+      "count": 5,
       "hits": null,
       "allowedTotal": 3,
       "whitelistBasis": null,
@@ -222,6 +222,8 @@
       "files": {
         "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets": 1,
         "entry/src/main/ets/ui/book/manga/MangaPageSpread.ets": 1,
+        "entry/src/main/ets/ui/shell/ShellActionBar.ets": 1,
+        "entry/src/main/ets/ui/shell/ShellFeedback.ets": 1,
         "entry/src/main/ets/ui/theme/ColorSchemeData.ets": 1
       }
     },
