@@ -1,12 +1,13 @@
 {
   "note": "check-ui-kit.mjs 的棘轮基线：每族总数 + 逐文件计数，只许降不许升。收紧方式：node scripts/check-ui-kit.mjs --emit-baseline > scripts/ui-kit-baseline.json（脚本自带「拒绝更松」校验）。",
   "scope": "entry/src/main/ets/**（白名单：entry/src/main/ets/kit/、oh_modules/）",
-  "generatedAt": "2026-12-04T13:57:42.401Z",
+  "generatedAt": "2026-12-12T18:37:26.008Z",
   "families": {
     "hex": {
-      "total": 108,
+      "total": 85,
       "files": {
-        "entry/src/main/ets/ui/book/info/BookInfoScreen.ets": 10,
+        "entry/src/main/ets/help/config/BubblePackageManager.ets": 2,
+        "entry/src/main/ets/ui/book/info/detail/DetailHead.ets": 6,
         "entry/src/main/ets/ui/book/manga/MangaReaderView.ets": 6,
         "entry/src/main/ets/ui/book/readRecord/ReadRecordScreen.ets": 1,
         "entry/src/main/ets/ui/book/search/BookSearchScreen.ets": 6,
@@ -21,17 +22,16 @@
         "entry/src/main/ets/view/BookmarkSheet.ets": 1,
         "entry/src/main/ets/view/MarkingSheet.ets": 1,
         "entry/src/main/ets/view/ReaderView.ets": 2,
-        "entry/src/main/ets/view/ReplaceRuleView.ets": 5,
-        "entry/src/main/ets/view/SettingsSheet.ets": 22,
-        "entry/src/main/ets/view/ShelfSearchView.ets": 9,
-        "entry/src/main/ets/view/Theme.ets": 15,
+        "entry/src/main/ets/view/ReplaceRuleView.ets": 4,
+        "entry/src/main/ets/view/SettingsSheet.ets": 21,
+        "entry/src/main/ets/view/Theme.ets": 5,
         "entry/src/main/ets/view/TxtTocRuleView.ets": 1
       }
     },
     "dimen": {
-      "total": 288,
+      "total": 250,
       "files": {
-        "entry/src/main/ets/pages/Index.ets": 2,
+        "entry/src/main/ets/pages/Index.ets": 1,
         "entry/src/main/ets/ui/ai/AiReasoningModeButton.ets": 1,
         "entry/src/main/ets/ui/ai/AiTaskResultSheet.ets": 1,
         "entry/src/main/ets/ui/ai/chat/AiChatScreen.ets": 1,
@@ -39,8 +39,6 @@
         "entry/src/main/ets/ui/ai/chat/AiReasoningCard.ets": 4,
         "entry/src/main/ets/ui/ai/chat/AiThinkingCard.ets": 3,
         "entry/src/main/ets/ui/ai/chat/AiThinkingStepsCard.ets": 2,
-        "entry/src/main/ets/ui/book/info/BookInfoScreen.ets": 5,
-        "entry/src/main/ets/ui/book/info/BookInfoSheets.ets": 2,
         "entry/src/main/ets/ui/book/knowledge/BookCharacterScreens.ets": 4,
         "entry/src/main/ets/ui/book/knowledge/BookEventScreens.ets": 1,
         "entry/src/main/ets/ui/book/knowledge/BookKnowledgeScreens.ets": 1,
@@ -62,20 +60,16 @@
         "entry/src/main/ets/ui/book/toc/BookTocScreen.ets": 12,
         "entry/src/main/ets/ui/config/search/SettingsSearchScreen.ets": 1,
         "entry/src/main/ets/ui/debug/CmpPilotScreen.ets": 3,
-        "entry/src/main/ets/ui/main/bookshelf/BookItem.ets": 3,
-        "entry/src/main/ets/ui/main/bookshelf/BookshelfScreen.ets": 12,
-        "entry/src/main/ets/ui/main/explore/ExploreRouteScreen.ets": 1,
-        "entry/src/main/ets/ui/main/home/HomeRouteScreen.ets": 5,
+        "entry/src/main/ets/ui/main/bookshelf/BookItem.ets": 2,
+        "entry/src/main/ets/ui/main/bookshelf/BookshelfScreen.ets": 8,
         "entry/src/main/ets/ui/main/routes/FeatureUnavailableScreen.ets": 2,
         "entry/src/main/ets/ui/rss/article/RssArticlesView.ets": 20,
         "entry/src/main/ets/ui/rss/article/RssSortView.ets": 10,
         "entry/src/main/ets/ui/rss/favorites/RssFavoritesView.ets": 6,
         "entry/src/main/ets/ui/rss/read/RssReadView.ets": 10,
-        "entry/src/main/ets/ui/rss/source/RssSourceView.ets": 5,
         "entry/src/main/ets/ui/rss/source/edit/RssSourceEditView.ets": 3,
         "entry/src/main/ets/ui/widget/WidgetGalleryScreen.ets": 5,
         "entry/src/main/ets/ui/widget/components/AppAlertDialog.ets": 1,
-        "entry/src/main/ets/ui/widget/components/AppBottomBar.ets": 1,
         "entry/src/main/ets/ui/widget/components/AppCheckbox.ets": 1,
         "entry/src/main/ets/ui/widget/components/AppTabRow.ets": 1,
         "entry/src/main/ets/ui/widget/components/Cards.ets": 4,
@@ -87,13 +81,12 @@
         "entry/src/main/ets/ui/widget/components/SearchableSetting.ets": 1,
         "entry/src/main/ets/ui/widget/components/SettingRows.ets": 2,
         "entry/src/main/ets/ui/widget/components/TopBar.ets": 2,
-        "entry/src/main/ets/view/BookmarkSheet.ets": 7,
-        "entry/src/main/ets/view/MarkingSheet.ets": 9,
+        "entry/src/main/ets/view/BookmarkSheet.ets": 6,
+        "entry/src/main/ets/view/MarkingSheet.ets": 8,
         "entry/src/main/ets/view/ReaderView.ets": 20,
-        "entry/src/main/ets/view/ReplaceRuleView.ets": 18,
+        "entry/src/main/ets/view/ReplaceRuleView.ets": 17,
         "entry/src/main/ets/view/SettingsSheet.ets": 10,
-        "entry/src/main/ets/view/ShelfSearchView.ets": 9,
-        "entry/src/main/ets/view/TxtTocRuleView.ets": 8
+        "entry/src/main/ets/view/TxtTocRuleView.ets": 7
       }
     },
     "colorEnum": {
@@ -103,7 +96,7 @@
       }
     },
     "radius": {
-      "total": 57,
+      "total": 47,
       "files": {
         "entry/src/main/ets/ui/ai/AiChatRouteScreen.ets": 2,
         "entry/src/main/ets/ui/ai/AiReasoningModeButton.ets": 1,
@@ -115,13 +108,11 @@
         "entry/src/main/ets/ui/book/source/manage/BookSourceManageView.ets": 3,
         "entry/src/main/ets/ui/book/toc/BookTocScreen.ets": 1,
         "entry/src/main/ets/ui/config/search/SettingsSearchScreen.ets": 1,
-        "entry/src/main/ets/ui/main/bookshelf/BookItem.ets": 4,
+        "entry/src/main/ets/ui/main/bookshelf/BookItem.ets": 1,
         "entry/src/main/ets/ui/rss/article/RssArticlesView.ets": 7,
         "entry/src/main/ets/ui/rss/article/RssSortView.ets": 1,
-        "entry/src/main/ets/ui/rss/source/RssSourceView.ets": 1,
         "entry/src/main/ets/ui/theme/ColorPalette.ets": 1,
         "entry/src/main/ets/ui/theme/ColorPickerSheet.ets": 2,
-        "entry/src/main/ets/ui/widget/components/AppBottomBar.ets": 1,
         "entry/src/main/ets/ui/widget/components/AppModalBottomSheet.ets": 1,
         "entry/src/main/ets/ui/widget/components/AppTabRow.ets": 1,
         "entry/src/main/ets/ui/widget/components/Cards.ets": 1,
@@ -132,9 +123,8 @@
         "entry/src/main/ets/view/BookmarkSheet.ets": 1,
         "entry/src/main/ets/view/MarkingSheet.ets": 1,
         "entry/src/main/ets/view/ReaderView.ets": 1,
-        "entry/src/main/ets/view/ReplaceRuleView.ets": 5,
+        "entry/src/main/ets/view/ReplaceRuleView.ets": 1,
         "entry/src/main/ets/view/SettingsSheet.ets": 2,
-        "entry/src/main/ets/view/ShelfSearchView.ets": 1,
         "entry/src/main/ets/view/TxtTocRuleView.ets": 1
       }
     }

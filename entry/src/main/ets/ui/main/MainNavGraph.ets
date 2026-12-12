@@ -137,7 +137,7 @@ import { Logger } from '../../utils/AppLog';
  * 主界面导航图。上游：ui/main/MainNavGraph.kt 的 entryProvider { entry<MainRouteXxx> { ... } }
  *
  * 上游按类型注册 90+ 个 entry；ArkTS 侧按路由名分派，落地情况：
- *   已实现（本波次）：书源管理 / 书源编辑 / 搜书 / 书架内搜索 / 替换净化 / TXT 目录规则 /
+ *   已实现（本波次）：书源管理 / 书源编辑 / 全局搜索（三域合并，#183） / 替换净化 / TXT 目录规则 /
  *                    书籍详情 / 阅读页 / 设置（占位）/ 备份恢复
  *   已登记未实现：其余路由统一进 UnimplementedRouteScreen，页面上写明上游归属，
  *                不静默空白，也不假装功能在。
@@ -197,6 +197,11 @@ export struct MainNavGraphContent {
 
   private searchContentParam(): SearchContentParam {
     return MainNavigator.routeParam(this.routeName) as SearchContentParam;
+  }
+
+  /** 全局搜索页入参（#183 三域合并页；上游 MainRouteSearch(key, scopeRaw) 字段） */
+  private searchParam(): SearchParam {
+    return MainNavigator.routeParam(this.routeName) as SearchParam;
   }
 
   private txtTocRulePreviewParam(): TxtTocRulePreviewParam {
@@ -266,7 +271,11 @@ export struct MainNavGraphContent {
           }
         })
       } else if (this.routeName === ROUTE_SEARCH) {
+        // 三域合并页（#183 规格 v2 §2.5）：入参透传（key / scopeRaw），
+        // 加书架 toast+回退留在宿主（原 onBookAdded 行为逐字保留）
         SearchRouteScreen({
+          initialKeyword: this.searchParam().key,
+          initialScopeRaw: this.searchParam().scopeRaw,
           onBack: () => {
             this.back();
           },
@@ -815,7 +824,7 @@ export function routeTitleOf(route: string): string {
     return '书源调试';
   }
   if (route === ROUTE_SEARCH) {
-    return '搜书';
+    return '搜索';
   }
   if (route === ROUTE_SEARCH_CONTENT) {
     return '搜索内容';

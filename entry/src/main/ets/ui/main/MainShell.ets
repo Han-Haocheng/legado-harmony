@@ -321,6 +321,8 @@ export struct MainShell {
         }
       })
     } else if (dest.route === 'explore') {
+      // 发现页签的搜索框是规格冻结的「即输即滤书源」（规格 v2 §2.2 P1：不跳路由不联网），
+      // 不是旧搜索入口；全局搜索统一走 ROUTE_SEARCH（MainShell.onOpenGlobalSearch 等既有入口）
       FindScreen()
     } else if (dest.route === 'rss') {
       SubscribeScreen()
