@@ -89,8 +89,10 @@ export class ThemePackageSettingsRepository implements ThemePackageSettingsGatew
     data.useFloatingBottomBarLiquidGlass = compatDsBoolean(AppConfigStore.preferences, PreferKey.useFloatingBottomBarLiquidGlass, false);
     data.tabletInterface = compatDsString(AppConfigStore.preferences, PreferKey.tabletInterface, "auto");
     data.labelVisibilityMode = compatDsString(AppConfigStore.preferences, PreferKey.labelVisibilityMode, "auto");
-    data.defaultHomePage = compatDsString(AppConfigStore.preferences, PreferKey.defaultHomePage, "bookshelf");
-    data.mainNavigationOrder = compatDsString(AppConfigStore.preferences, PreferKey.mainNavigationOrder, "home,bookshelf,explore,rss,my");
+    const homePage: string = compatDsString(AppConfigStore.preferences, PreferKey.defaultHomePage, "bookshelf");
+    // 首页已删（#183 总账 8）：历史值 'home' 导入映射到书架（用户拍板 P1）
+    data.defaultHomePage = homePage === "home" ? "bookshelf" : homePage;
+    data.mainNavigationOrder = compatDsString(AppConfigStore.preferences, PreferKey.mainNavigationOrder, "bookshelf,explore,rss,my");
     data.navIconHome = compatDsString(AppConfigStore.preferences, PreferKey.navIconHome, "");
     data.navIconBookshelf = compatDsString(AppConfigStore.preferences, PreferKey.navIconBookshelf, "");
     data.navIconExplore = compatDsString(AppConfigStore.preferences, PreferKey.navIconExplore, "");

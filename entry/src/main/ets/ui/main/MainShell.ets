@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { HdsTabs } from '@kit.UIDesignKit';
+import deviceInfo from '@ohos.deviceInfo';
+import { HdsTabs, HdsTabsFloatingStyle } from '@kit.UIDesignKit';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
@@ -35,7 +36,6 @@ import {
   ROUTE_SEARCH,
   ROUTE_SETTINGS,
   ROUTE_SETTINGS_BACKUP,
-  ROUTE_SHELF_SEARCH,
   ROUTE_TXT_TOC_RULE
 } from './MainNavKey';
 import { ImportBookParam, RemoteBookParam, ROUTE_IMPORT_LOCAL, ROUTE_IMPORT_REMOTE } from './MainNavKey';
@@ -43,7 +43,6 @@ import { MainViewModel } from './MainViewModel';
 import { AppModule } from '../../di/AppModule';
 import { BookshelfScreen } from './bookshelf/BookshelfScreen';
 import { FindScreen } from './explore/FindScreen';
-import { HomeRouteScreen } from './home/HomeRouteScreen';
 import { MyScreen } from './my/MyScreen';
 import { PrefClickEvent, PrefClickKind } from './my/MyViewModel';
 import { SubscribeScreen } from './rss/SubscribeScreen';
@@ -59,7 +58,22 @@ export struct MainShell {
   @State currentIndex: number = 0;
   @State showBottomView: boolean = true;
   @State labelVisibilityMode: string = 'auto';
+  /** 悬浮胶囊样式参数（P3：仅 API>=23 桶挂载，见 build 注释） */
+  private floatingStyle: HdsTabsFloatingStyle = { barSideMargin: 12, barBottomMargin: 12 };
   private viewModel: MainViewModel = new MainViewModel();
+
+  /**
+   * 悬浮胶囊底栏可用性（P3 口径，#183 规格 v2 §1）：barFloatingStyle/barOverlap 的
+   * HdsTabs 浮动形态 @since 6.1.0(23)；API<23 桶回退普通底栏（known-deviations C 类：
+   * 设备能力限制，替身=普通底栏，失效范围=无胶囊视觉）。
+   */
+  private floatingBarSupported(): boolean {
+    try {
+      return deviceInfo.sdkApiVersion >= 23;
+    } catch (err) {
+      return false;
+    }
+  }
 
   aboutToAppear(): void {
     const state = this.viewModel.snapshot();
@@ -82,6 +96,9 @@ export struct MainShell {
         menuKeys = ShellMenuController.FIND_MENU_KEYS;
       } else if (current.route === 'rss') {
         menuKeys = ShellMenuController.SUBSCRIBE_MENU_KEYS;
+      } else if (current.route === 'my') {
+        // 设置唯一入口=我的页右上齿轮（#183 IA-2 动作型顶栏）
+        menuKeys = ['shell_my_settings'];
       }
     }
     AppStorage.setOrCreate<string[]>('shellMenuKeys', menuKeys);
@@ -252,14 +269,13 @@ export struct MainShell {
     if (route === 'my') {
       return $r('sys.symbol.person');
     }
-    return $r('sys.symbol.house');
+    // 'home' 页签已删（#183）：兜底不再给 home 图标
+    return $r('sys.symbol.bookshelf');
   }
 
   @Builder
   destinationContent(dest: MainDestination) {
-    if (dest.route === 'home') {
-      HomeRouteScreen()
-    } else if (dest.route === 'bookshelf') {
+    if (dest.route === 'bookshelf') {
       BookshelfScreen({
         onOpenBook: (bookUrl: string, bookType: number) => {
           this.openShelfBook(bookUrl, bookType);
@@ -268,7 +284,8 @@ export struct MainShell {
           this.openBookInfoByUrl(bookUrl);
         },
         onOpenShelfSearch: () => {
-          MainNavigator.navigateToRoute(ROUTE_SHELF_SEARCH, new Object());
+          // ROUTE_SHELF_SEARCH 已删（#183）：书架搜索并入全局搜索（规格 v2 删除清单）
+          MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
         },
         onOpenGlobalSearch: () => {
           MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
@@ -312,6 +329,18 @@ export struct MainShell {
         onOpenSettings: () => {
           MainNavigator.navigateToRoute(ROUTE_SETTINGS, new Object());
         },
+        onOpenSettingsSection: (route: string) => {
+          // 四分组子页直达（#183 IA-7）：route 为 MainNavKey 的 settings 族常量
+          MainNavigator.navigateToRoute(route, new Object());
+        },
+        onOpenBook: (bookUrl: string) => {
+          // 继续读大卡 → 复用书架分派（video/manga/audio/text，规格 §2.4）
+          AppModule.books.getBook(bookUrl).then((book: Book | null) => {
+            if (book !== null) {
+              this.openShelfBook(bookUrl, book.type);
+            }
+          });
+        },
         onNavigateToChat: () => {
           MainNavigator.navigateToRoute(ROUTE_AI_CHAT, new Object());
         },
@@ -322,28 +351,56 @@ export struct MainShell {
     }
   }
 
+  @Builder
+  tabContents() {
+    ForEach(this.destinations, (dest: MainDestination, index: number) => {
+      TabContent() {
+        this.destinationContent(dest)
+      }
+      .tabBar({
+        icon: this.tabIcon(dest.route),
+        text: this.labelVisibilityMode === 'unlabeled' ? undefined : dest.label
+      })
+    }, (dest: MainDestination) => dest.route)
+  }
+
+  /**
+   * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
+   * 悬浮胶囊（P3）：API>=23 桶挂 barFloatingStyle+barOverlap；否则普通底栏。
+   */
   build() {
-    HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-      ForEach(this.destinations, (dest: MainDestination, index: number) => {
-        TabContent() {
-          this.destinationContent(dest)
-        }
-        .tabBar({
-          icon: this.tabIcon(dest.route),
-          text: this.labelVisibilityMode === 'unlabeled' ? undefined : dest.label
-        })
-      }, (dest: MainDestination) => dest.route)
+    if (this.floatingBarSupported() && this.showBottomView) {
+      HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
+        this.tabContents()
+      }
+      .barMode(BarMode.Fixed)
+      .barHeight('auto')
+      .barBackgroundColor(HosColors.surface)
+      .scrollable(true)
+      .animationDuration(200)
+      .onChange((index: number) => {
+        this.currentIndex = index;
+        this.publishShellState();
+      })
+      .barOverlap(true)
+      .barFloatingStyle(this.floatingStyle)
+      .width('100%')
+      .layoutWeight(1)
+    } else {
+      HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
+        this.tabContents()
+      }
+      .barMode(BarMode.Fixed)
+      .barHeight(this.showBottomView ? 'auto' : 0)
+      .barBackgroundColor(HosColors.surface)
+      .scrollable(true)
+      .animationDuration(200)
+      .onChange((index: number) => {
+        this.currentIndex = index;
+        this.publishShellState();
+      })
+      .width('100%')
+      .layoutWeight(1)
     }
-    .barMode(BarMode.Fixed)
-    .barHeight(this.showBottomView ? 'auto' : 0)
-    .barBackgroundColor(HosColors.surface)
-    .scrollable(true)
-    .animationDuration(200)
-    .onChange((index: number) => {
-      this.currentIndex = index;
-      this.publishShellState();
-    })
-    .width('100%')
-    .layoutWeight(1)
   }
 }

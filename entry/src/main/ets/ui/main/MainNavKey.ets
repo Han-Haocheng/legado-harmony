@@ -131,18 +131,6 @@ export const ROUTE_AI_CHAT: string = 'ai/chat';
 /** 上游 MainRouteFileManage（文件管理走独立 Activity），按同风格补 */
 export const ROUTE_FILE_MANAGE: string = 'file/manage';
 
-/**
- * 鸿蒙侧独有：书架内搜索。
- *
- * 上游没有这条路由 —— BookshelfScreen 顶栏里内嵌 SearchBar（见
- * BookshelfScreen.kt:1389），搜索是书架页自己的一层 UI，不进导航栈。
- * 本移植的书架是 view/BookshelfView.ets（003 波次遗留的 View 层，现在允许小改，
- * 见 2026-11-21 agent-4 的「书架管理」入口），它的
- * 「搜索书架」是一个回调，没有内嵌搜索层，只能先做成独立路由；
- * 等 BookshelfView 归位到 ui/main/bookshelf/ 后应合并回内嵌搜索。
- */
-export const ROUTE_SHELF_SEARCH: string = 'search/shelf';
-
 /** 上游 MainRouteBookInfo 的字段 */
 export class BookInfoParam {
   name: string = '';
@@ -315,11 +303,6 @@ export class CrashReportParam {
  * 一次性验证 CPF-KMP-CMP 的 Compose 组件能否在我们 HAP / API26 设备上渲染，正式版应移除。
  */
 export const ROUTE_DEBUG_CMP_PILOT: string = 'debug/cmp_pilot';
-
-/** 鸿蒙独有（见 ROUTE_SHELF_SEARCH）：书架内搜索的初始关键词 */
-export class ShelfSearchParam {
-  keyword: string = '';
-}
 
 /**
  * 漫画阅读页参数。上游 MainRouteReadManga（MainNavKey.kt:185-193）有 5 个字段

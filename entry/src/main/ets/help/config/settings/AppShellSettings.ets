@@ -52,7 +52,7 @@ export class AppShellSettings {
   labelVisibilityMode: string = 'auto';
   /** defaultHomePage */
   defaultHomePage: string = 'bookshelf';
-  /** mainNavigationOrder */
+  /** mainNavigationOrder（上游默认含已删首页 'home'，镜像不动；历史值由读取面映射、MainDestinationTable.ordered 丢弃，#183 P1） */
   mainNavigationOrder: string = 'home,bookshelf,explore,rss,my';
   /** navExtended */
   navExtended: boolean = false;
@@ -105,7 +105,9 @@ export class AppShellSettings {
     s.tabletInterface = compatDsString(prefs, PreferKey.tabletInterface, 'auto');
     s.multiPaneMode = compatDsString(prefs, PreferKey.multiPaneMode, 'auto');
     s.labelVisibilityMode = compatDsString(prefs, PreferKey.labelVisibilityMode, 'auto');
-    s.defaultHomePage = compatDsString(prefs, PreferKey.defaultHomePage, 'bookshelf');
+    const homePage: string = compatDsString(prefs, PreferKey.defaultHomePage, 'bookshelf');
+    // 首页已删（#183 总账 8）：历史值 'home' 导入映射到书架（用户拍板 P1）
+    s.defaultHomePage = homePage === 'home' ? 'bookshelf' : homePage;
     s.mainNavigationOrder = compatDsString(prefs, PreferKey.mainNavigationOrder, 'home,bookshelf,explore,rss,my');
     s.navExtended = compatDsBoolean(prefs, PreferKey.navExtended, false);
     s.navIconHome = compatDsString(prefs, PreferKey.navIconHome, '');

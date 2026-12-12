@@ -19,7 +19,8 @@ import { ShellMenuController } from '../ui/shell/ShellMenuController';
  * 上游：ui/main/MainActivity.kt（导航宿主与启动）
  *
  * 容器换成 HDS：HdsNavigation(单一 NavPathStack) + navDestination builder。
- *   - 主页目的地 = SHELL_HOME_ROUTE('main')：MainShell（HdsTabs 5 页签，见 MainShell.ets）
+ *   - 主页目的地 = SHELL_HOME_ROUTE('main')：MainShell（HdsTabs 4 页签，见 MainShell.ets；
+ *     #183 IA：首页页签已删，设置入口=我的页右上齿轮）
  *   - 其余目的地：MainNavGraphContent 照旧接线（路由表/目的地映射零改动），
  *     标题栏 HdsNavDestination MINI（56vp），系统标题栏页面出标题、自绘顶栏页 hideTitleBar
  *
@@ -60,8 +61,15 @@ function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
       const item: HdsNavigationMenuItemOptions = {};
       const contentOpts: HdsNavigationIconOptions = {};
       contentOpts.label = titles[k] ?? k;
+      if (k === 'shell_my_settings') {
+        // 动作型顶栏：右上齿轮（#183 IA-2；sys.symbol 实表若无 gearshape 编译红则回退文字菜单并登记）
+        contentOpts.icon = $r('sys.symbol.gearshape');
+      }
       contentOpts.action = () => {
-        if (k === 'open_explore_source_manage') {
+        if (k === 'shell_my_settings') {
+          // 设置唯一入口=我的页齿轮（#183 IA-11）
+          MainNavigator.navigateToRoute(ROUTE_SETTINGS, new Object());
+        } else if (k === 'open_explore_source_manage') {
           ShellMenuController.invokeFind(k);
         } else if (k.startsWith('open_rss_')) {
           ShellMenuController.invokeSubscribe(k);
@@ -100,8 +108,8 @@ function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
 
 function ShellMenuTitles(): Record<string, string> {
   const t: Record<string, string> = {};
+  t['shell_my_settings'] = '设置';
   t['toggle_edit_mode'] = '选择模式';
-  t['open_shelf_search'] = '搜索书架';
   t['open_import_local'] = '导入本地书籍';
   t['open_import_remote'] = '导入远程书籍';
   t['open_group_sheet'] = '新建分组';

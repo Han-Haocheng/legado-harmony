@@ -327,7 +327,9 @@ export class ThemeExportDataJson {
     data.useFloatingBottomBarLiquidGlass = ThemeExportDataJson.boolOf(raw['useFloatingBottomBarLiquidGlass'], false);
     data.tabletInterface = ThemeExportDataJson.textOf(raw['tabletInterface'], 'auto');
     data.labelVisibilityMode = ThemeExportDataJson.textOf(raw['labelVisibilityMode'], 'auto');
-    data.defaultHomePage = ThemeExportDataJson.textOf(raw['defaultHomePage'], 'bookshelf');
+    const homePage: string = ThemeExportDataJson.textOf(raw['defaultHomePage'], 'bookshelf');
+    // 首页已删（#183 总账 8）：历史值 'home' 导入映射到书架（用户拍板 P1）
+    data.defaultHomePage = homePage === 'home' ? 'bookshelf' : homePage;
     data.mainNavigationOrder = ThemeExportDataJson.textOf(raw['mainNavigationOrder'], 'home,bookshelf,explore,rss,my');
     data.navIconHome = ThemeExportDataJson.textOf(raw['navIconHome'], '');
     data.navIconBookshelf = ThemeExportDataJson.textOf(raw['navIconBookshelf'], '');
