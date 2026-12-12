@@ -21,7 +21,8 @@ fi
 HVIGOR_HOME="${HVIGOR_HOME:-$REPO_ROOT/.ohos-tools/node_modules}"
 BUILD_MODE="${1:-debug}"
 
-if [ ! -d "$SDK_HOME/26.0.0/ets" ]; then
+# issue #172 SDK 26.0.1 (HarmonySDK) layout: openharmony/ + hms/ under root, no 26.0.0 version dir
+if [ ! -d "$SDK_HOME/26.0.0/ets" ] && [ ! -d "$SDK_HOME/openharmony/ets" ]; then
   echo "缺少 OpenHarmony SDK：$SDK_HOME/26.0.0/ets" >&2
   echo "下载与目录要求见 docs/BUILDING.md" >&2
   exit 1
@@ -30,6 +31,9 @@ if [ ! -f "$HVIGOR_HOME/@ohos/hvigor/bin/hvigor.js" ]; then
   echo "缺少 hvigor：$HVIGOR_HOME/@ohos/hvigor/bin/hvigor.js" >&2
   exit 1
 fi
+
+# HarmonyOS runtime: DEVECO_SDK_HOME passthrough; hms kits via @kit.UIDesignKit (issue #172, HDS redesign)
+export DEVECO_SDK_HOME="${DEVECO_SDK_HOME:-}"
 
 cd "$HARMONY_DIR"
 OHOS_BASE_SDK_HOME="$SDK_HOME" \

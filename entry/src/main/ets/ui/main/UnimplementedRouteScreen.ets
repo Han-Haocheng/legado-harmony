@@ -7,7 +7,7 @@ import {
   KitTextScale,
   KitTextTone,
   KitTopBar,
-  Md3ThemeMode
+  KitThemeMode
  } from '@arkui-kit/md3';
 
 /**
@@ -45,7 +45,7 @@ export struct UnimplementedRouteScreen {
 
   /** 单向推送（不反向写 readTheme）：DARK → Dark；LIGHT 与 EYE 都落到 Light（kit 无护眼档）。 */
   syncKitTheme(): void {
-    KitTheme.setMode(this.theme === ReadTheme.DARK ? Md3ThemeMode.Dark : Md3ThemeMode.Light);
+    KitTheme.setMode(this.theme === ReadTheme.DARK ? KitThemeMode.Dark : KitThemeMode.Light);
   }
 
   private bg(): string {
