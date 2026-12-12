@@ -91,7 +91,7 @@ export struct MainShell {
     let menuKeys: string[] = [];
     if (current !== undefined) {
       if (current.route === 'bookshelf') {
-        menuKeys = ShellMenuController.BOOKSHELF_MENU_KEYS;
+        menuKeys = ShellMenuController.BOOKSHELF_BAR_KEYS;
       } else if (current.route === 'explore') {
         menuKeys = ShellMenuController.FIND_MENU_KEYS;
       } else if (current.route === 'rss') {

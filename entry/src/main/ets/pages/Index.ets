@@ -56,14 +56,21 @@ function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
   if (name === SHELL_HOME_ROUTE) {
     const menuItems: HdsNavigationMenuItemOptions[] = [];
     const keys: string[] = AppStorage.get<string[]>('shellMenuKeys') ?? [];
-    const titles: Record<string, string> = ShellMenuTitles();
     for (const k of keys) {
       const item: HdsNavigationMenuItemOptions = {};
       const contentOpts: HdsNavigationIconOptions = {};
-      contentOpts.label = titles[k] ?? k;
+      // 文案单源（#183 W2-v2）：ShellMenuController.menuTitle 一处维护
+      contentOpts.label = ShellMenuController.menuTitle(k);
       if (k === 'shell_my_settings') {
         // 动作型顶栏：右上齿轮（#183 IA-2；sys.symbol 实表若无 gearshape 编译红则回退文字菜单并登记）
         contentOpts.icon = $r('sys.symbol.gearshape');
+      } else if (k === 'open_shelf_search') {
+        // 搜索型顶栏（#183 规格书架节）：书架=搜索/布局/下载 三图标
+        contentOpts.icon = $r('sys.symbol.magnifyingglass');
+      } else if (k === 'toggle_layout') {
+        contentOpts.icon = $r('sys.symbol.square_grid_2x2');
+      } else if (k === 'open_check_updates') {
+        contentOpts.icon = $r('sys.symbol.arrow_clockwise');
       }
       contentOpts.action = () => {
         if (k === 'shell_my_settings') {
@@ -104,29 +111,6 @@ function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
     content.title = detailTitle;
   }
   return options;
-}
-
-function ShellMenuTitles(): Record<string, string> {
-  const t: Record<string, string> = {};
-  t['shell_my_settings'] = '设置';
-  t['toggle_edit_mode'] = '选择模式';
-  t['open_import_local'] = '导入本地书籍';
-  t['open_import_remote'] = '导入远程书籍';
-  t['open_group_sheet'] = '新建分组';
-  t['open_sort_sheet'] = '排序方式';
-  t['toggle_layout'] = '切换布局';
-  t['open_manage'] = '书架管理';
-  t['open_backup'] = '备份与恢复';
-  t['open_replace_rules'] = '替换净化';
-  t['open_txt_toc_rule'] = 'TXT 分章规则';
-  t['open_source_search'] = '搜书';
-  t['open_source_manage'] = '书源管理';
-  t['open_web_service'] = 'Web 服务';
-  t['open_explore_source_manage'] = '书源管理';
-  t['open_rss_edit'] = '新建订阅源';
-  t['open_rss_import'] = '导入订阅源';
-  t['open_rss_favorites'] = '我的收藏';
-  return t;
 }
 
 /** 主页闸门：初始化完成后进 MainShell，未完成时给加载态（等价旧壳 booted 分支） */

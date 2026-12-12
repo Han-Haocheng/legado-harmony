@@ -110,3 +110,10 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 本批删除（替换即删除，同 PR 内零并行）：ui/main/home/HomeRouteScreen.ets（547 行，阅读记录内容迁 ui/main/my/ContinueReadingCards.ets——**同族合并，非并行**）、ui/main/routes/ShelfSearchRouteScreen.ets（47 行，搜索并入 ROUTE_SEARCH 全局搜索页）。ui/main/home/ 目录随之清空删除。
 - 本批无新增孤立文件：ContinueReadingCards.ets 落地即被 MyScreen.ets 引用（进可达图）。
 - 过渡并行项沿 W1/W2-D 行不变：HosTokens 过渡层仍待 sys.* 映射收口。
+
+## 2026-12-13 W2-v2 书架改造（issue #183）
+
+- 本批替换即删除（同 PR）：BookshelfScreen 旧分组条 AppTabRow 引用与旧 groupStrip builder（→ TagStrip.ets chip 形态）、旧「长按=详情」语义（→ P4 长按=批量 + 角标信息钮）、ShellMenuController 旧 12 键顶栏菜单表（→ BAR 3 键 + MORE 11 键两表）、pages/Index.ets 旧 ShellMenuTitles 文案表（→ ShellMenuController.menuTitle 单源）。
+- AppTabRow.ets 组件本体保留：仍有 AllBookmarkRouteScreen / CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 4 个消费方，非书架旧实现（迁移中清单不新增）。
+- 新增分组管理 3 方法（renameGroup/swapGroupOrder/deleteGroup）走既有 BookGroupDao 面，无第二份仓储实现。
+
