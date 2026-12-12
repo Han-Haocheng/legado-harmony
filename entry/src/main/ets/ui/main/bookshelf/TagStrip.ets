@@ -1,4 +1,4 @@
-import { HosColors, HosType } from '../../theme/HosTokens';
+import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 
 /**
@@ -48,7 +48,7 @@ export struct TagStrip {
         .padding({ left: 12, right: 12, top: 5, bottom: 5 })
     }
     .height(32)
-    .padding(0)
+    .padding(HosSpacing.none)
     .backgroundColor(this.selectedIndex === index ? HosColors.emphasize : HosColors.componentNormal)
     .border({
       width: 1,
@@ -69,12 +69,12 @@ export struct TagStrip {
   addTagButton() {
     Button({ type: ButtonType.Capsule, stateEffect: false }) {
       SymbolGlyph($r('sys.symbol.plus'))
-        .fontSize(18)
+        .fontSize(HosType.subtitle1)
         .fontColor([HosColors.textSecondary])
     }
     .width(32)
     .height(32)
-    .padding(0)
+    .padding(HosSpacing.none)
     .backgroundColor(HosColors.componentNormal)
     .accessibilityText('新建标签')
     .onClick(() => {
@@ -90,12 +90,12 @@ export struct TagStrip {
   moreButton() {
     Button({ type: ButtonType.Circle, stateEffect: false }) {
       SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-        .fontSize(18)
+        .fontSize(HosType.subtitle1)
         .fontColor([HosColors.textSecondary])
     }
     .width(32)
     .height(32)
-    .padding(0)
+    .padding(HosSpacing.none)
     .backgroundColor(Color.Transparent)
     .accessibilityText('更多书架操作')
     .bindMenu(this.moreMenuItems())
@@ -117,9 +117,9 @@ export struct TagStrip {
   }
 
   build() {
-    Row({ space: 8 }) {
+    Row({ space: HosSpacing.sm }) {
       Scroll() {
-        Row({ space: 8 }) {
+        Row({ space: HosSpacing.sm }) {
           ForEach(this.tags, (title: string, index: number) => {
             this.chip(title, index)
           }, (title: string, index: number) => title + '#' + index.toString())

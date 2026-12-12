@@ -784,7 +784,7 @@ export struct BookshelfScreen {
       }
       .width(28)
       .height(28)
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .borderRadius(HosRadius.smallButton)
       .accessibilityText('关闭选择模式')
@@ -823,12 +823,12 @@ export struct BookshelfScreen {
       })
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         SymbolGlyph($r('sys.symbol.arrow_down'))
-          .fontSize(16)
+          .fontSize(HosType.body1)
           .fontColor([this.colors().accent])
       }
       .width(28)
       .height(28)
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('下载选中书籍')
       .onClick(() => {
@@ -836,12 +836,12 @@ export struct BookshelfScreen {
       })
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         SymbolGlyph($r('sys.symbol.folder'))
-          .fontSize(16)
+          .fontSize(HosType.body1)
           .fontColor([this.colors().accent])
       }
       .width(28)
       .height(28)
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('移动到标签')
       .onClick(() => {
@@ -849,12 +849,12 @@ export struct BookshelfScreen {
       })
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         SymbolGlyph($r('sys.symbol.lock'))
-          .fontSize(16)
+          .fontSize(HosType.body1)
           .fontColor([this.colors().accent])
       }
       .width(28)
       .height(28)
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('设为私密')
       .onClick(() => {
@@ -862,12 +862,12 @@ export struct BookshelfScreen {
       })
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         SymbolGlyph($r('sys.symbol.trash'))
-          .fontSize(16)
+          .fontSize(HosType.body1)
           .fontColor([this.colors().danger])
       }
       .width(28)
       .height(28)
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('删除选中书籍')
       .onClick(() => {
@@ -1051,7 +1051,7 @@ export struct BookshelfScreen {
           .padding({ top: 12, bottom: 12 })
         }
         .width('100%')
-        .padding(0)
+        .padding(HosSpacing.none)
         .backgroundColor(Color.Transparent)
         .accessibilityText('排序 ' + shelfSortLabel(code))
         .onClick(() => {
@@ -1074,7 +1074,7 @@ export struct BookshelfScreen {
         .padding({ top: 12, bottom: 4 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('升序')
       .onClick(() => {
@@ -1096,7 +1096,7 @@ export struct BookshelfScreen {
         .padding({ top: 4, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('降序')
       .onClick(() => {
@@ -1155,7 +1155,7 @@ export struct BookshelfScreen {
         .padding({ top: 12, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .enabled(this.rules.length > 0)
       .opacity(this.rules.length > 0 ? 1 : 0.4)
@@ -1180,7 +1180,7 @@ export struct BookshelfScreen {
         .padding({ top: 12, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('管理标签规则')
       .onClick(() => {
@@ -1208,7 +1208,7 @@ export struct BookshelfScreen {
           .padding({ top: 12, bottom: 12 })
         }
         .width('100%')
-        .padding(0)
+        .padding(HosSpacing.none)
         .backgroundColor(Color.Transparent)
         .accessibilityText('移动到标签 ' + group.groupName)
         .onClick(() => {

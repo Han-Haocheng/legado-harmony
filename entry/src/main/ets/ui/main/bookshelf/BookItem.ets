@@ -65,7 +65,7 @@ export struct BookshelfGridItem {
 
   build() {
     Button({ type: ButtonType.Normal, stateEffect: false }) {
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
           BookCoverView({
             name: this.item.name,
@@ -97,7 +97,7 @@ export struct BookshelfGridItem {
                 }
               })
             }
-            .padding(2)
+            .padding(HosSpacing.xs)
             .margin(HosSpacing.xs)
             .backgroundColor(this.colors().surface)
             .borderRadius(20)
@@ -105,13 +105,13 @@ export struct BookshelfGridItem {
             // 角标信息钮（P4 新落点，规格 §书架）：常态右下角小圆钮 → 详情页
             Button({ type: ButtonType.Circle, stateEffect: false }) {
               SymbolGlyph($r('sys.symbol.info_circle'))
-                .fontSize(14)
+                .fontSize(HosType.body2)
                 .fontColor([this.colors().text])
             }
             .width(24)
             .height(24)
-            .padding(0)
-            .margin(4)
+            .padding(HosSpacing.none)
+            .margin(HosSpacing.xs)
             .backgroundColor(HosColors.maskRegular)
             .accessibilityText('书籍详情 ' + this.item.name)
             .onClick(() => {
@@ -153,7 +153,7 @@ export struct BookshelfGridItem {
       .borderRadius(HosRadius.icon)
     }
     .width('100%')
-    .padding(0)
+    .padding(HosSpacing.none)
     .backgroundColor(Color.Transparent)
     .onClick(() => {
       this.onTap(this.item);
@@ -185,7 +185,7 @@ export struct BookshelfListItem {
   }
 
   build() {
-    Row({ space: 12 }) {
+    Row({ space: HosSpacing.md }) {
       if (this.editMode) {
         AppCheckbox({
           checked: this.selected,
@@ -202,7 +202,7 @@ export struct BookshelfListItem {
         cornerRadius: 4,
         showShadow: false
       })
-      Column({ space: 4 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.item.name)
           .fontSize(HosFontScale.px(15))
           .fontColor(this.colors().text)
@@ -235,12 +235,12 @@ export struct BookshelfListItem {
       if (!this.editMode) {
         Button({ type: ButtonType.Circle, stateEffect: false }) {
           SymbolGlyph($r('sys.symbol.info_circle'))
-            .fontSize(14)
+            .fontSize(HosType.body2)
             .fontColor([this.colors().text])
         }
         .width(24)
         .height(24)
-        .padding(0)
+        .padding(HosSpacing.none)
         .backgroundColor(HosColors.componentNormal)
         .accessibilityText('书籍详情 ' + this.item.name)
         .onClick(() => {

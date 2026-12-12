@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-12T09:27:47.895Z",
+  "generatedAt": "2026-12-12T18:38:27.266Z",
   "scope": "entry/src/main/ets/ui/**/*.ets",
   "judgedMetrics": ["hex","fontSize","radius","colorEnum","spacing"],
   "note": "判据是「不许超过基线」，不是「必须为 0」。只允许下调：迁移后 node scripts/check-ui-tokens.mjs --write-baseline 收紧；新增文件基线为 0。基线变松必须显式 --allow-increase。",
-  "totals": {"hex":21,"fontSize":80,"radius":37,"colorEnum":0,"spacing":155},
+  "totals": {"hex":21,"fontSize":80,"radius":37,"colorEnum":0,"spacing":136},
   "files": {
     "ai/AiChatRouteScreen.ets": {"hex":0,"fontSize":0,"radius":2,"colorEnum":0,"spacing":0},
     "ai/AiReasoningModeButton.ets": {"hex":0,"fontSize":1,"radius":1,"colorEnum":0,"spacing":0},
@@ -37,9 +37,7 @@
     "book/toc/BookTocScreen.ets": {"hex":0,"fontSize":12,"radius":1,"colorEnum":0,"spacing":0},
     "config/search/SettingsSearchScreen.ets": {"hex":0,"fontSize":1,"radius":1,"colorEnum":0,"spacing":0},
     "debug/CmpPilotScreen.ets": {"hex":0,"fontSize":2,"radius":0,"colorEnum":0,"spacing":1},
-    "main/bookshelf/BookItem.ets": {"hex":0,"fontSize":0,"radius":1,"colorEnum":0,"spacing":5},
-    "main/bookshelf/BookshelfScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":9},
-    "main/home/HomeRouteScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":5},
+    "main/bookshelf/BookItem.ets": {"hex":0,"fontSize":0,"radius":1,"colorEnum":0,"spacing":0},
     "main/routes/FeatureUnavailableScreen.ets": {"hex":0,"fontSize":0,"radius":0,"colorEnum":0,"spacing":2},
     "rss/article/RssArticlesView.ets": {"hex":0,"fontSize":15,"radius":7,"colorEnum":0,"spacing":6},
     "rss/article/RssSortView.ets": {"hex":0,"fontSize":8,"radius":1,"colorEnum":0,"spacing":3},

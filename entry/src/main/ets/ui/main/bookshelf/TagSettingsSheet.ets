@@ -101,7 +101,7 @@ export struct TagSettingsSheet {
         .padding({ top: 12, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .borderRadius(HosRadius.lg)
       .accessibilityText('管理标签分组规则')
