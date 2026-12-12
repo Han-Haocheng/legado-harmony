@@ -2,8 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
-import { HosType, HosRadius } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosRadius, HosSpacing, HosType } from '../../';
 
 /**
  * 紧凑设置项家族。上游：ui/widget/components/settingItem/TinySettingItems.kt（879 行，39 个页面引用）
@@ -53,13 +52,13 @@ export struct TinySettingItem {
 
   build() {
     Column() {
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         if (this.icon.length > 0) {
           Text(this.icon)
             .fontSize(HosType.subtitle1)
             .fontColor(this.colors().subText)
         }
-        Column({ space: KitTheme.spacing.xs }) {
+        Column({ space: HosSpacing.xs }) {
           Text(this.title)
             .fontSize(WidgetTypography.bodyMedium)
             .fontColor(this.colors().text)
@@ -142,13 +141,13 @@ export struct TinyClickableSettingItem {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.sm }) {
+    Row({ space: HosSpacing.sm }) {
       if (this.icon.length > 0) {
         Text(this.icon)
           .fontSize(HosType.subtitle1)
           .fontColor(this.colors().subText)
       }
-      Column({ space: KitTheme.spacing.xs }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -205,8 +204,8 @@ export struct TinySwitchSettingItem {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.sm }) {
-      Column({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.colors().text)
@@ -305,8 +304,8 @@ export struct TinyDropdownSettingItem {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.sm }) {
-      Column({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)
@@ -372,7 +371,7 @@ export struct TinySliderSettingItem {
   }
 
   build() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Row() {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
@@ -438,15 +437,15 @@ export struct TinyColorSettingItem {
   }
 
   build() {
-    Row({ space: KitTheme.spacing.md }) {
+    Row({ space: HosSpacing.md }) {
       Row()
         .width(24)
         .height(24)
-        .borderRadius(KitTheme.radius.md)
+        .borderRadius(HosRadius.grid)
         .backgroundColor(this.colorValue)
         .border({ width: 1, color: this.colors().outline })
 
-      Column({ space: KitTheme.spacing.xs }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.title)
           .fontSize(WidgetTypography.bodyMedium)
           .fontColor(this.isEnabled ? this.colors().text : this.colors().subText)

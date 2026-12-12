@@ -1,8 +1,7 @@
-import { HosFontScale } from '../../theme/HosTokens';
+import { HosFontScale, HosRadius } from '../../';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { hasText as hasSettingText } from '../theme/HasText';
 import { SettingsTheme } from '../theme/SettingsTheme';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct SettingsGroup {
@@ -40,7 +39,7 @@ export struct SettingsGroup {
       // 同一资源 id 才能保证「状态栏底色 == 页面底色」这条恒等），所以靠 0.5vp 描边分块。
       // 描边色 = list_separator（浅色 #33182431 / 深色 #33ffffff），不用阴影（HDS 未查到阴影单位口径）。
       .border({ width: 0.5, color: SettingsTheme.outline() })
-      .borderRadius(KitTheme.radius.lg)
+      .borderRadius(HosRadius.lg)
       .clip(true)
     }
     .width('100%')

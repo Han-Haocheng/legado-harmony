@@ -1,6 +1,5 @@
-import { HosSpacing } from '../../theme/HosTokens';
+import { HosColors, HosSpacing } from '../../';
 import { AppBar, AppBarAction } from './AppBar';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * PageScaffold —— 页面内壳（**不碰导航栈**，裁决 ② 2026-12-03）。
@@ -22,7 +21,6 @@ import { AppTheme as KitTheme } from '@arkui-kit/md3';
  */
 @Component
 export struct PageScaffold {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
@@ -70,12 +68,12 @@ export struct PageScaffold {
         }
         .width('100%')
         .padding({ top: HosSpacing.sectionGap })
-        .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+        .backgroundColor(HosColors.background)
         .id(this.barKey.length > 0 ? this.barKey + '.actionbar' : '')
       }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(KitTheme.scheme(this.kitRevision).background)
+    .backgroundColor(HosColors.background)
   }
 }

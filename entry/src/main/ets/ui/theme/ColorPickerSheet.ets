@@ -2,7 +2,7 @@ import { ColorHsv, ColorPalette } from './ColorPalette';
 import { HosColors } from './HosTokens';
 import { LegadoTypography } from './Typography';
 import { ColorUtils } from '../common/theme/ColorUtils';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosColors } from '../../theme/HosTokens';
 
 /**
  * 颜色选择器（底部弹层）。
@@ -38,7 +38,6 @@ const TYPO: LegadoTypography = LegadoTypography.material3();
 
 @Component
 export struct ColorPickerSheet {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 是否显示（父组件控制；隐藏不销毁，下次打开按 initialColor 重置） */
   @Prop show: boolean = false;
   /** 初始色：ARGB 整型（与上游 ColorPickerSheet.initialColor 同名同义） */
@@ -53,7 +52,7 @@ export struct ColorPickerSheet {
    */
   @Prop surfaceColor: ResourceColor = $r('sys.color.ohos_id_color_dialog_bg');
   @Prop onSurfaceColor: ResourceColor = $r('sys.color.ohos_id_color_text_primary');
-  @Prop accentColor: ResourceColor = KitTheme.scheme(this.kitRevision).primary;
+  @Prop accentColor: ResourceColor = HosColors.emphasize;
   @Prop containerColor: ResourceColor = $r('sys.color.ohos_id_color_card_bg');
   @Prop outlineVariantColor: ResourceColor = $r('sys.color.ohos_id_color_list_separator');
   @Prop errorColor: ResourceColor = $r('sys.color.ohos_id_color_warning');

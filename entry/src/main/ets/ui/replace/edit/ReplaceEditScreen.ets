@@ -24,14 +24,12 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { AppModule } from '../../../di/AppModule';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
-import { HosColors, HosRadius, HosSizes, HosType } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
 import { Logger } from '../../../utils/AppLog';
 import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct ReplaceEditScreen {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   /** 0 = 新增 */
   @Prop ruleId: number = 0;
   onBack: () => void = () => {};
@@ -167,8 +165,8 @@ export struct ReplaceEditScreen {
       if (!this.loaded) {
         Text('正在读取规则…')
           .fontSize(HosType.body2)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurfaceVariant)
-          .padding(KitTheme.spacing.lg)
+          .fontColor(HosColors.textSecondary)
+          .padding(HosSpacing.lg)
       } else {
         SettingsGroup({ title: '规则' }) {
           TextInput({ text: $$this.name, placeholder: '名称' })
@@ -176,8 +174,8 @@ export struct ReplaceEditScreen {
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
             .borderRadius(HosRadius.textField)
-            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
-            .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+            .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
             .onChange((value: string) => {
               this.name = value;
             })
@@ -186,8 +184,8 @@ export struct ReplaceEditScreen {
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
             .borderRadius(HosRadius.textField)
-            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
-            .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+            .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
             .onChange((value: string) => {
               this.pattern = value;
             })
@@ -196,8 +194,8 @@ export struct ReplaceEditScreen {
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
             .borderRadius(HosRadius.textField)
-            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
-            .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+            .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
             .onChange((value: string) => {
               this.replacement = value;
             })
@@ -206,8 +204,8 @@ export struct ReplaceEditScreen {
             .fontSize(HosType.body2)
             .backgroundColor(HosColors.textFieldBackground)
             .borderRadius(HosRadius.textField)
-            .padding({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
-            .margin({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, bottom: KitTheme.spacing.sm })
+            .padding({ left: HosSpacing.md, right: HosSpacing.md })
+            .margin({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
             .onChange((value: string) => {
               this.group = value;
             })

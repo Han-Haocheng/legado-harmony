@@ -1,8 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosType } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosColors, HosRadius, HosType } from '../../';
 /**
  * 设置项搜索定位。上游：feature/settings/search/
  *   SearchableSettingsList.kt —— SearchableSetting(id, content)（全上游 165 处调用，频次第一）
@@ -62,7 +61,6 @@ export class SettingsSearchJump {
  */
 @Component
 export struct SettingSearchTarget {
-  @StorageProp('md3.revision') kitRevision: number = 0;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
   @StorageLink('widgetSearchTargetSeq') @Watch('onJumpRequested') jumpSeq: number = 0;
   @Prop settingId: string = '';
@@ -114,8 +112,8 @@ export struct SettingSearchTarget {
       this.content()
     }
     .width('100%')
-    .borderRadius(KitTheme.radius.md)
-    .backgroundColor(this.highlighted ? KitTheme.scheme(this.kitRevision).secondaryContainer : HosColors.transparent)
+    .borderRadius(HosRadius.grid)
+    .backgroundColor(this.highlighted ? HosColors.selectionContainer : HosColors.transparent)
     .border(this.highlighted ? { width: 1, color: this.colors().accent } : { width: 0 })
     .accessibilityText(a11yText(this.getUIContext(), this.highlighted ? this.locatedDescription : ''))
   }

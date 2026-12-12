@@ -1,6 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { HosColors } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing } from '../../';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { AppTabRow } from '../../widget/components/AppTabRow';
@@ -19,7 +19,6 @@ import { ListDataSource } from '../routes/ListDataSource';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { HosFontPx, HosFontScale, HosRadius, HosType } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 书架页。上游：ui/main/bookshelf/BookshelfScreen.kt（1,889 行）
@@ -738,7 +737,7 @@ export struct BookshelfScreen {
   /** 编辑态浮动摘要卡（上游 BookshelfScreen.kt:1199-1306）：顶部居中，叠在内容区之上 */
   @Builder
   selectionSummary() {
-    Row({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.xs }) {
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         SymbolGlyph($r('sys.symbol.xmark'))
           .fontSize(HosFontPx.body1)
@@ -748,7 +747,7 @@ export struct BookshelfScreen {
       .height(28)
       .padding(0)
       .backgroundColor(Color.Transparent)
-      .borderRadius(HosRadius.smallButton)
+      .borderRadius(HosRadius.iconallButton)
       .accessibilityText('关闭选择模式')
       .onClick(() => {
         this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
@@ -769,7 +768,7 @@ export struct BookshelfScreen {
       // 分组胶囊里的 11fp 文字在 1.6× 下约 17.6fp，加内边距后 24 装不下 → 最小高度
       .constraintSize({ minHeight: 24 })
       .backgroundColor(this.colors().surfaceLow)
-      .borderRadius(KitTheme.radius.md)
+      .borderRadius(HosRadius.grid)
       .accessibilityText('切换分组')
       .bindMenu(this.groupMenuItems())
     }
@@ -890,7 +889,7 @@ export struct BookshelfScreen {
 
   @Builder
   sortSheet() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('排序方式')
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
@@ -969,7 +968,7 @@ export struct BookshelfScreen {
 
   @Builder
   groupSheet() {
-    Column({ space: KitTheme.spacing.md }) {
+    Column({ space: HosSpacing.md }) {
       Text('新建分组')
             .fontSize(HosType.title4)
             .fontWeight(FontWeight.Medium)
@@ -978,7 +977,7 @@ export struct BookshelfScreen {
         .onChange((value: string) => {
           this.groupDraft = value;
         })
-      Row({ space: KitTheme.spacing.md }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .height(44)
@@ -1053,7 +1052,7 @@ export struct BookshelfScreen {
 
   @Builder
   moveSheet() {
-    Column({ space: KitTheme.spacing.xs }) {
+    Column({ space: HosSpacing.xs }) {
       Text('移动到分组')
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
@@ -1091,7 +1090,7 @@ export struct BookshelfScreen {
    */
   @Builder
   rulesSheet() {
-    Column({ space: KitTheme.spacing.sm }) {
+    Column({ space: HosSpacing.sm }) {
       Text('标签分组规则')
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
@@ -1099,7 +1098,7 @@ export struct BookshelfScreen {
         text: '用正则匹配书的标签（书源标签 kind、或自定义标签），命中就加进同名分组；只加不减，手工分组保留。',
         style: AppTextStyle.BODY_SMALL
       })
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ placeholder: '标签正则，如 科幻|玄幻', text: this.ruleDraftPattern })
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
@@ -1111,7 +1110,7 @@ export struct BookshelfScreen {
 
       // 分组名：可直接输入新名，也可从已有分组里选（上游 pin 2e2c63c 的 TagGroupRuleEditSheet:123-131 只有输入框，
       // 本端加这个下拉是为了少造空组：手打错字会被 applyTagGroupRules 的 getByName→新建 变成一个空组）
-      Row({ space: KitTheme.spacing.sm }) {
+      Row({ space: HosSpacing.sm }) {
         TextInput({ placeholder: '分组名（可直接输入新名）', text: this.ruleDraftGroupName })
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
@@ -1140,7 +1139,7 @@ export struct BookshelfScreen {
         Text('还没有规则。没有规则时「应用标签分组规则」不会改动任何分组。')
             .fontSize(HosType.caption)
       } else {
-        List({ space: KitTheme.spacing.xs }) {
+        List({ space: HosSpacing.xs }) {
           ForEach(this.rules, (rule: TagGroupRule) => {
             ListItem() {
               this.ruleRow(rule)
@@ -1151,7 +1150,7 @@ export struct BookshelfScreen {
         .height(Math.min(56 * this.rules.length, 220))
       }
 
-      Row({ space: KitTheme.spacing.md }) {
+      Row({ space: HosSpacing.md }) {
         Button('应用标签分组规则')
           .layoutWeight(1)
           .height(44)
@@ -1192,8 +1191,8 @@ export struct BookshelfScreen {
 
   @Builder
   ruleRow(rule: TagGroupRule) {
-    Row({ space: KitTheme.spacing.sm }) {
-      Column({ space: KitTheme.spacing.xs }) {
+    Row({ space: HosSpacing.sm }) {
+      Column({ space: HosSpacing.xs }) {
         Text(rule.pattern)
             .fontSize(HosType.body2)
         Text('→ ' + rule.groupName)

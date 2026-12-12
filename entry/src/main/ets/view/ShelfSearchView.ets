@@ -7,7 +7,7 @@ import { readableCount, readableIndexOf } from '../service/ChapterOrder';
 import { ReadTheme } from '../common/Constants';
 import { Logger } from '../utils/AppLog';
 import { AppTheme, ThemeColors } from './Theme';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+import { HosRadius, HosSpacing } from '../theme/HosTokens';
 
 /** 无封面时的色块候选，与书架、详情页保持一致 */
 const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2833F', '#A3556E'];
@@ -258,7 +258,7 @@ export struct ShelfSearchView {
         .fontSize(14)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
-        .padding(KitTheme.spacing.xl)
+        .padding(HosSpacing.xxl)
     }
     .width('100%')
     .layoutWeight(1)
@@ -282,7 +282,7 @@ export struct ShelfSearchView {
       }
       .width(40)
       .height(54)
-      .borderRadius(KitTheme.radius.xs)
+      .borderRadius(HosRadius.icon)
       .backgroundColor(this.coverColor(book))
 
       Column({ space: 4 }) {

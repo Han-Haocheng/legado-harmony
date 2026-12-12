@@ -57,12 +57,11 @@ import { ThemeExportData } from '../../../domain/model/settings/ThemeExportData'
 import { SavedTheme } from '../../../help/config/ThemeImportExport';
 import { ThemeExportDataJson } from '../../../help/config/ThemeExportDataJson';
 import { FileUtils } from '../../../utils/FileUtils';
-import { HosRadius, HosType } from '../../theme/HosTokens';
+import { HosRadius, HosSpacing, HosType } from '../../';
 import { Logger } from '../../../utils/AppLog';
 import { SettingSpec } from '../search/SettingSpec';
 import { LegacyMigrationOutcome, SavedThemeEntry, ThemePackageStore, ThemeSlotKeys } from './ThemePackageStore';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SettingsTheme, AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 设置快照（纯 JSON）上限 4MB；zip 主题包上限 32MB（含封面图集与字体） */
 const MAX_JSON_BYTES: number = 4 * 1024 * 1024;
@@ -510,7 +509,7 @@ export struct ThemeManageScreen {
       TextInput({ text: $$this.saveName, placeholder: '主题名（留空则用时间戳）' })
         .constraintSize({ minHeight: 40 })
         .fontSize(HosType.body1)
-        .margin({ left: KitTheme.spacing.md, right: KitTheme.spacing.md })
+        .margin({ left: HosSpacing.md, right: HosSpacing.md })
         .onChange((value: string) => {
           this.saveName = value;
         })
@@ -534,10 +533,10 @@ export struct ThemeManageScreen {
       }
       .width('100%')
       .justifyContent(FlexAlign.End)
-      .padding({ right: KitTheme.spacing.sm })
+      .padding({ right: HosSpacing.sm })
     }
     .width('100%')
-    .padding({ top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
+    .padding({ top: HosSpacing.sm, bottom: HosSpacing.sm })
   }
 
   @Builder
@@ -565,7 +564,7 @@ export struct ThemeManageScreen {
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
-      .padding({ left: KitTheme.spacing.lg, right: KitTheme.spacing.lg, top: KitTheme.spacing.sm })
+      .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm })
 
       Row() {
         if (this.pendingDeleteDir === entry.dirName) {
@@ -620,11 +619,11 @@ export struct ThemeManageScreen {
       }
       .width('100%')
       .justifyContent(FlexAlign.End)
-      .padding({ right: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
+      .padding({ right: HosSpacing.sm, bottom: HosSpacing.sm })
     }
     .width('100%')
-    .borderRadius(HosRadius.smallButton)
-    .margin({ left: KitTheme.spacing.md, right: KitTheme.spacing.md, bottom: KitTheme.spacing.sm })
+    .borderRadius(HosRadius.iconallButton)
+    .margin({ left: HosSpacing.md, right: HosSpacing.md, bottom: HosSpacing.sm })
     .backgroundColor(SettingsTheme.surfaceLow())
   }
 
@@ -661,7 +660,7 @@ export struct ThemeManageScreen {
       }
       .width('100%')
       .justifyContent(FlexAlign.End)
-      .padding({ right: KitTheme.spacing.sm })
+      .padding({ right: HosSpacing.sm })
     }
   }
 
@@ -749,7 +748,7 @@ export struct ThemeManageScreen {
         SettingsGroup({ title: '已保存主题（' + this.entries.length.toString() + '）' }) {
           Search({ value: $$this.searchText, placeholder: '搜索已保存主题' })
             .constraintSize({ minHeight: 40 })
-            .margin({ left: KitTheme.spacing.md, right: KitTheme.spacing.md, top: KitTheme.spacing.sm, bottom: KitTheme.spacing.sm })
+            .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
             .onChange((value: string) => {
               this.searchText = value;
             })
