@@ -1,6 +1,6 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { BookType } from '../../../../constant/BookType';
-import { HosSpacing } from '../../../../theme/HosTokens';
+import { HosSpacing } from '../../../theme/HosTokens';
 import { BookInfoBookUi, BookInfoIntent, BookInfoIntentKind } from '../BookInfoContract';
 import { DetailTheme } from './theme/detailTheme';
 

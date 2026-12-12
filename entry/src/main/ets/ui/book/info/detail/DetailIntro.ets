@@ -1,4 +1,4 @@
-import { HosSpacing } from '../../../../theme/HosTokens';
+import { HosSpacing } from '../../../theme/HosTokens';
 import { BookInfoIntent, BookInfoIntentKind } from '../BookInfoContract';
 import { DetailTheme } from './theme/detailTheme';
 

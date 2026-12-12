@@ -1,4 +1,4 @@
-import { HosSpacing } from '../../../../theme/HosTokens';
+import { HosSpacing } from '../../../theme/HosTokens';
 import { DetailTheme } from './theme/detailTheme';
 
 /** 元信息单格（章节/分组/来源/备注四格的两两行） */

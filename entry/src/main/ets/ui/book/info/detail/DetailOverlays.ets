@@ -1,5 +1,5 @@
 import { BookInfoIntent, BookInfoIntentKind, BookInfoMenuAction, BookInfoUiState } from '../BookInfoContract';
-import { HosSpacing } from '../../../../theme/HosTokens';
+import { HosSpacing } from '../../../theme/HosTokens';
 import { DetailTheme } from './theme/detailTheme';
 
 /**
@@ -38,7 +38,8 @@ export function detailMenuActionOf(key: string): BookInfoMenuAction | null {
     case DetailMenuKeys.REFRESH:
       return BookInfoMenuAction.REFRESH;
     case DetailMenuKeys.CHANGE_SOURCE:
-      return BookInfoMenuAction.CHANGE_SOURCE;
+      // 上游 MenuAction 无 ChangeSource 值：换源入口走 CHANGE_SOURCE_CLICK 意图（ActionRow.onAction 语义），不经菜单动作位
+      return null;
     case DetailMenuKeys.SHARE:
       return BookInfoMenuAction.SHARE;
     case DetailMenuKeys.COPY_BOOK_URL:

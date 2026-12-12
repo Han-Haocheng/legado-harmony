@@ -6,7 +6,7 @@ import {
   BookInfoIntentKind,
   ChangeSourceMigrationOptions
 } from '../BookInfoContract';
-import { HosSpacing } from '../../../../theme/HosTokens';
+import { HosSpacing } from '../../../theme/HosTokens';
 import { DetailTheme } from './theme/detailTheme';
 
 /**
