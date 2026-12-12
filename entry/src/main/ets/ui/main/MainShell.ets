@@ -50,27 +50,14 @@ import { RssRouteScreen } from './rss/RssRouteScreen';
 import { RouteParams } from './routes/RouteParams';
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
-import { HosColors, HosSizes, HosType } from '../theme/HosTokens';
+import { HosColors } from '../theme/HosTokens';
+import { ShellMenuController } from '../shell/ShellMenuController';
 
-/**
- * 全局壳・主页（W1，issue #172 UI 重设计规格 v1 §3）。
- * 上游：ui/main/MainScreen.kt
- *
- * 与旧壳（MainScreen，本 PR 删除）的差异只有容器：
- *   - 旧：ArkUI Tabs(BarPosition.End) + AppBottomBarItem 自绘条
- *   - 新：HDS HdsTabs（规格 v1 §3.2；页签目的地/顺序零改动，mainNavigationOrder
- *     经 MainViewModel 照旧生效），页签内组件仍是各屏现有入口（目的地不迁）。
- *
- * 「我的」页的 PrefClickEvent 分派、MainEffect 宿主执行、书架点书分派（视频/漫画/
- * 听书/阅读）全部沿用旧壳的接线层实现，不在本 PR 重写。
- */
 @Component
 export struct MainShell {
   @State destinations: MainDestination[] = [];
   @State currentIndex: number = 0;
-  /** 上游 MainUiState.showBottomView：关掉时底栏高度为 0（内容仍可左右滑） */
   @State showBottomView: boolean = true;
-  /** 上游 MainUiState.labelVisibilityMode：unlabeled 只留图标 */
   @State labelVisibilityMode: string = 'auto';
   private viewModel: MainViewModel = new MainViewModel();
 
@@ -80,9 +67,17 @@ export struct MainShell {
     this.currentIndex = this.viewModel.initialPageIndex();
     this.showBottomView = state.showBottomView;
     this.labelVisibilityMode = state.labelVisibilityMode;
+    this.publishShellState();
   }
 
-  /** 上游 handleMainDestinationClick：切到同一页时不重建，只处理「再点一次」的动作 */
+  /** 把当前页签标题与菜单键广播给 HdsNavigation.titleBar（pages/Index.ets 构建） */
+  private publishShellState(): void {
+    const current: MainDestination = this.destinations[this.currentIndex] ?? this.destinations[0];
+    AppStorage.setOrCreate<string>('shellTabTitle', current === undefined ? '书架' : current.label);
+    AppStorage.setOrCreate<string[]>('shellMenuKeys',
+      current !== undefined && current.route === 'bookshelf' ? ShellMenuController.BOOKSHELF_MENU_KEYS : []);
+  }
+
   private handleMainDestinationClick(index: number): void {
     if (this.currentIndex === index) {
       return;
@@ -99,7 +94,6 @@ export struct MainShell {
     }
   }
 
-  /** 上游 MainScreen 的 onNavigate lambda（MainScreen.kt:699-711） */
   private handlePrefClick(event: PrefClickEvent): void {
     if (event.kind === PrefClickKind.OPEN_BOOK_CACHE_MANAGE) {
       MainNavigator.navigateToRoute(ROUTE_BOOK_CACHE_MANAGE, new Object());
@@ -137,7 +131,6 @@ export struct MainShell {
     this.executeEffect(effect);
   }
 
-  /** 上游 MainEffect 的宿主执行处 */
   private executeEffect(effect: MainEffect): void {
     if (effect.kind === MainEffectKind.OPEN_URL) {
       this.openUrl(effect.url);
@@ -201,7 +194,6 @@ export struct MainShell {
     });
   }
 
-  /** 进屏前注入当前书（AppModule.audioPlayBookLookup.setBook，对齐上游 AudioPlay.register 时机） */
   private async openAudioPlay(bookUrl: string, param: AudioPlayParam): Promise<void> {
     try {
       const book: Book | null = await AppModule.books.getBook(bookUrl);
@@ -238,7 +230,6 @@ export struct MainShell {
     MainNavigator.navigateToRoute(ROUTE_READ_BOOK, readParam);
   }
 
-  /** 页签图标（沿用旧壳的 sys.symbol 映射，HDS 条内由系统着色） */
   private tabIcon(route: string): Resource {
     if (route === 'bookshelf') {
       return $r('sys.symbol.bookshelf');
@@ -341,6 +332,7 @@ export struct MainShell {
     .animationDuration(200)
     .onChange((index: number) => {
       this.currentIndex = index;
+      this.publishShellState();
     })
     .width('100%')
     .layoutWeight(1)

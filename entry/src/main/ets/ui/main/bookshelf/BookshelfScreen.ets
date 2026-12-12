@@ -1,5 +1,6 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { HosColors } from '../../theme/HosTokens';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { AppTabRow } from '../../widget/components/AppTabRow';
@@ -15,6 +16,8 @@ import {
   shelfSortLabel
 } from './BookshelfViewModel';
 import { ListDataSource } from '../routes/ListDataSource';
+import { ShellMenuController } from '../../shell/ShellMenuController';
+import { ShellFeedback } from '../../shell/ShellFeedback';
 import { HosFontPx, HosFontScale, HosRadius, HosType } from '../../theme/HosTokens';
 import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
@@ -158,6 +161,7 @@ export struct BookshelfScreen {
       // 而 ViewModel 是原地改自己那份 state（两者是同一对象）。这里做一次快照，引用变化才会重渲染。
       this.state = this.snapshotState();
       this.syncGroupIndex();
+      this.publishShellState();
     };
     this.viewModel.onEffect = (effect: BookshelfEffect): void => {
       this.handleEffect(effect);
@@ -166,6 +170,85 @@ export struct BookshelfScreen {
     this.state.sortAscending = this.sortOrder === SHELF_ORDER_ASC;
     this.state.gridMode = this.shelfLayout === 0;
     this.viewModel.load();
+    ShellMenuController.setBookshelfHandler((menuKey: string): void => {
+      this.runMenuKey(menuKey);
+    });
+  }
+
+  aboutToDisappear(): void {
+    ShellMenuController.clearBookshelfHandler();
+  }
+
+  /** 标题栏菜单键 → 页内动作（菜单内容见 ShellMenuController.BOOKSHELF_MENU_KEYS） */
+  private runMenuKey(menuKey: string): void {
+    if (menuKey === 'toggle_edit_mode') {
+      this.dispatch(BookshelfIntent.of(BookshelfIntentKind.TOGGLE_EDIT_MODE));
+      return;
+    }
+    if (menuKey === 'open_shelf_search') {
+      this.onOpenShelfSearch();
+      return;
+    }
+    if (menuKey === 'open_import_local') {
+      this.onOpenImportBooks();
+      return;
+    }
+    if (menuKey === 'open_import_remote') {
+      this.onOpenImportRemoteBooks();
+      return;
+    }
+    if (menuKey === 'open_group_sheet') {
+      this.openGroupSheet();
+      return;
+    }
+    if (menuKey === 'open_sort_sheet') {
+      this.sheetMode = SHEET_SORT;
+      return;
+    }
+    if (menuKey === 'toggle_layout') {
+      this.toggleLayout();
+      return;
+    }
+    if (menuKey === 'open_manage') {
+      this.onOpenBookshelfManage(this.state.currentGroupId === 0 ? -1 : this.state.currentGroupId);
+      return;
+    }
+    if (menuKey === 'open_backup') {
+      this.onOpenBackup();
+      return;
+    }
+    if (menuKey === 'open_replace_rules') {
+      this.onOpenReplaceRules();
+      return;
+    }
+    if (menuKey === 'open_txt_toc_rule') {
+      this.onOpenTxtTocRule();
+      return;
+    }
+    if (menuKey === 'open_source_search') {
+      this.onOpenSourceSearch();
+      return;
+    }
+    if (menuKey === 'open_source_manage') {
+      this.onOpenSourceManage();
+      return;
+    }
+    if (menuKey === 'open_web_service') {
+      this.onOpenWebServiceTab();
+      return;
+    }
+  }
+
+  /** 把标题/菜单可见性广播给 HdsNavigation.titleBar（pages/Index.ets 构建） */
+  private publishShellState(): void {
+    if (this.state.editMode) {
+      AppStorage.setOrCreate<string>('shellTabTitle',
+        '已选' + this.state.selectedBookUrls.length.toString() + '本 · 共' + this.state.books.length.toString() + '本');
+      AppStorage.setOrCreate<string[]>('shellMenuKeys', []);
+      return;
+    }
+    AppStorage.setOrCreate<string>('shellTabTitle', this.currentGroupName());
+    AppStorage.setOrCreate<string[]>('shellMenuKeys', ShellMenuController.BOOKSHELF_MENU_KEYS);
   }
 
   /**
@@ -203,11 +286,11 @@ export struct BookshelfScreen {
   /** 外部请求重读库（上游 FlowEventBus 的 shelf 刷新事件） */
   onShelfRefreshTick(propName: string): void {
     this.viewModel.load();
+    this.viewModel.load();
   }
-
   private handleEffect(effect: BookshelfEffect): void {
     if (effect.kind === BookshelfEffectKind.SHOW_TOAST) {
-      this.getUIContext().getPromptAction().showToast({ message: effect.message, duration: 1800 });
+      ShellFeedback.show(this.getUIContext(), String(effect.message));
     } else if (effect.kind === BookshelfEffectKind.OPEN_BOOK) {
       this.onOpenBook(effect.bookUrl, this.bookTypeOf(effect.bookUrl));
     }
@@ -564,216 +647,9 @@ export struct BookshelfScreen {
    * 顶栏标题。常态：分组名（上游 uiState.title）；编辑态：左侧 ✕ + 「书架」+「已选X本 · 共Y本」
    * （上游 BookshelfScreen.kt:1355-1370、BookshelfViewModel.kt:942-947）。
    */
-  @Builder
-  titleBar() {
-    if (this.state.editMode) {
-      Row({ space: KitTheme.spacing.xs }) {
-        Button({ type: ButtonType.Normal, stateEffect: false }) {
-          SymbolGlyph($r('sys.symbol.xmark'))
-            .fontSize(ICON)
-            .fontColor([this.colors().text])
-        }
-        .width(TOUCH)
-        .height(TOUCH)
-        .padding(0)
-        .backgroundColor(Color.Transparent)
-        .borderRadius(TOUCH / 2)
-        .accessibilityText('退出选择模式')
-        .onClick(() => {
-          this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
-        })
-
-        Column({ space: KitTheme.spacing.xs }) {
-          Text('书架')
-            .fontSize(HosFontScale.px(17))
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.colors().text)
-            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text('已选' + this.state.selectedBookUrls.length.toString() + '本 · 共'
-            + this.state.books.length.toString() + '本')
-            .fontSize(HosFontScale.px(11))
-            .fontColor(this.colors().subText)
-        }
-        .alignItems(HorizontalAlign.Start)
-      }
-      .alignItems(VerticalAlign.Center)
-      .padding({ left: TITLE_PAD_LEFT, right: 8 })
-    } else {
-      Column({ space: KitTheme.spacing.xs }) {
-        Text(this.currentGroupName())
-          .fontSize(HosType.title4)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.colors().text)
-          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (this.state.searchKey.length > 0) {
-          Text('筛选：' + this.state.searchKey)
-            .fontSize(HosFontScale.px(11))
-            .fontColor(this.colors().subText)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-      }
-      .alignItems(HorizontalAlign.Start)
-      .padding({ left: TITLE_PAD_LEFT, right: 8 })
-    }
-  }
-
-  /** 顶栏右侧动作区：常态 2 个（搜索 + ⋮），编辑态整组批量操作（上游 BookshelfScreen.kt:611-682、1372-1381） */
-  @Builder
-  actionBar() {
-    Row() {
-      if (this.state.editMode) {
-        this.editAction($r('sys.symbol.checkmark_square'), '全选', EDIT_SELECT_ALL)
-        this.editAction($r('sys.symbol.arrow_left_arrow_right'), '反选', EDIT_INVERT)
-        this.editAction($r('sys.symbol.arrow_down_to_line'), '下载', EDIT_DOWNLOAD)
-        this.editAction($r('sys.symbol.folder_badge_plus'), '移入分组', EDIT_MOVE)
-        if (this.state.privateEnabled) {
-          this.editAction($r('sys.symbol.lock'), '标记为私密', EDIT_PRIVATE)
-        }
-        this.editAction($r('sys.symbol.trash'), '删除选中', EDIT_DELETE)
-      } else {
-        Button({ type: ButtonType.Normal, stateEffect: false }) {
-          SymbolGlyph($r('sys.symbol.magnifyingglass'))
-            .fontSize(ICON)
-            .fontColor([this.colors().text])
-        }
-        .width(TOUCH)
-        .height(TOUCH)
-        .padding(0)
-        .backgroundColor(Color.Transparent)
-        .borderRadius(TOUCH / 2)
-        .accessibilityText('搜索书架，长按展开筛选')
-        .onClick(() => {
-          // 上游默认：点击 = 进全局搜索页（BookshelfScreen.kt:1373-1379）
-          this.onOpenGlobalSearch();
-        })
-        .gesture(LongPressGesture().onAction(() => {
-          // 上游：长按 = 展开内联筛选条（BookshelfScreen.kt:570-583）
-          this.toggleInlineSearch();
-        }))
-
-        Button({ type: ButtonType.Normal, stateEffect: false }) {
-          SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-            .fontSize(ICON)
-            .fontColor([this.colors().text])
-        }
-        .width(TOUCH)
-        .height(TOUCH)
-        .padding(0)
-        .backgroundColor(Color.Transparent)
-        .borderRadius(TOUCH / 2)
-        .accessibilityText('更多菜单')
-        .bindMenu([
-          {
-            value: '选择模式',
-            action: () => {
-              this.dispatch(BookshelfIntent.of(BookshelfIntentKind.TOGGLE_EDIT_MODE));
-            }
-          },
-          {
-            value: '搜索书架',
-            action: () => {
-              this.onOpenShelfSearch();
-            }
-          },
-          {
-            value: '导入本地书籍',
-            action: () => {
-              this.onOpenImportBooks();
-            }
-          },
-          {
-            value: '导入远程书籍（WebDAV）',
-            action: () => {
-              this.onOpenImportRemoteBooks();
-            }
-          },
-          {
-            value: '新建分组',
-            action: () => {
-              this.openGroupSheet();
-            }
-          },
-          {
-            value: '排序方式',
-            action: () => {
-              this.sheetMode = SHEET_SORT;
-            }
-          },
-          {
-            value: '切换布局',
-            action: () => {
-              this.toggleLayout();
-            }
-          },
-          {
-            value: '书架管理',
-            action: () => {
-              this.onOpenBookshelfManage(this.state.currentGroupId === 0 ? -1 : this.state.currentGroupId);
-            }
-          },
-          {
-            value: '备份与恢复',
-            action: () => {
-              this.onOpenBackup();
-            }
-          },
-          {
-            value: '替换净化',
-            action: () => {
-              this.onOpenReplaceRules();
-            }
-          },
-          {
-            value: 'TXT 分章规则',
-            action: () => {
-              this.onOpenTxtTocRule();
-            }
-          },
-          {
-            value: '搜书',
-            action: () => {
-              this.onOpenSourceSearch();
-            }
-          },
-          {
-            value: '书源管理',
-            action: () => {
-              this.onOpenSourceManage();
-            }
-          },
-          {
-            value: 'Web 服务',
-            action: () => {
-              this.onOpenWebServiceTab();
-            }
-          }
-        ])
-      }
-    }
-    .padding({ right: 4 })
-  }
-
-  /** 编辑态单个批量操作图标（Button 承载 = 天然可聚焦，docs/ui-baseline §5.5） */
-  @Builder
-  editAction(icon: Resource, label: string, action: number) {
-    Button({ type: ButtonType.Normal, stateEffect: false }) {
-      SymbolGlyph(icon)
-        .fontSize(ICON)
-        .fontColor([action === EDIT_DELETE ? this.colors().danger : this.colors().text])
-    }
-    .width(TOUCH)
-    .height(TOUCH)
-    .padding(0)
-    .backgroundColor(Color.Transparent)
-    .borderRadius(TOUCH / 2)
-    .accessibilityText(label)
-    .onClick(() => {
-      this.runEditAction(action);
-    })
-  }
-
   // ---------------------------------------------------------------- 顶栏下沿
+
+  /** 编辑态批量操作槽位（HdsActionBar，规格 v1 §4.2 编辑态行） */
 
   /** 内联筛选条（上游 bottomContent 4a：搜索框在分组条之上） */
   @Builder
@@ -797,18 +673,26 @@ export struct BookshelfScreen {
   /** 分组条（上游 bottomContent 4b）：左对齐纯文字、可横滑、不带数量 */
   @Builder
   groupStrip() {
-    // 上游：分组条只受「分组样式」控制（BookshelfScreen.kt:785），本端没有该设置项（恒为「标签」），
-    // 所以只要页面在就显示，只有一个「全部」时也显示（与上游一致）。
-    Row() {
-      AppTabRow({
-        titles: this.groupTitles(),
-        selectedIndex: this.groupIndex,
-        scrollable: true,
-        onSelect: (index: number) => {
-          this.selectGroupIndex(index);
-        }
-      })
+    // 上游：分组条只受「分组样式」控制（BookshelfScreen.kt:785），本端没有该设置项（恒为「标签」）。
+    // HDS 缺口（可横滑分组 chip 无 HDS 组件）→ ArkUI Scroll + Row + 文本 chip（规格 v1 §4.2「HDS 缺口 → ArkUI」口径；
+    // SegmentButton 仅支持 2-5 个元素，分组数无上限，故不采用）。
+    Scroll() {
+      Row({ space: 8 }) {
+        ForEach(this.groupTitles(), (title: string, index: number) => {
+          Text(title)
+            .fontSize(HosType.body2)
+            .fontColor(index === this.groupIndex ? HosColors.emphasize : HosColors.textSecondary)
+            .fontWeight(index === this.groupIndex ? FontWeight.Medium : FontWeight.Normal)
+            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .borderRadius(HosRadius.lg)
+            .backgroundColor(index === this.groupIndex ? HosColors.componentNormal : Color.Transparent)
+            .onClick(() => {
+              this.selectGroupIndex(index);
+            })
+        }, (title: string) => title)
+      }
     }
+    .scrollable(ScrollDirection.Horizontal)
     .width('100%')
     .padding({ left: STRIP_PAD_LEFT, right: 8 })
   }
@@ -1007,11 +891,14 @@ export struct BookshelfScreen {
   @Builder
   sortSheet() {
     Column({ space: KitTheme.spacing.xs }) {
-      AppText({ text: '排序方式', style: AppTextStyle.TITLE_SMALL })
+      Text('排序方式')
+          .fontSize(HosType.title4)
+          .fontWeight(FontWeight.Medium)
       ForEach(SHELF_SORT_OPTIONS, (code: number) => {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
           Row() {
-            AppText({ text: shelfSortLabel(code), style: AppTextStyle.BODY_MEDIUM })
+            Text(shelfSortLabel(code))
+              .fontSize(HosType.body2)
             Blank()
             if (this.state.sort === code) {
               SymbolGlyph($r('sys.symbol.checkmark'))
@@ -1033,7 +920,8 @@ export struct BookshelfScreen {
 
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         Row() {
-          AppText({ text: '升序', style: AppTextStyle.BODY_MEDIUM })
+          Text('升序')
+            .fontSize(HosType.body2)
           Blank()
           if (this.state.sortAscending) {
             SymbolGlyph($r('sys.symbol.checkmark'))
@@ -1054,7 +942,8 @@ export struct BookshelfScreen {
 
       Button({ type: ButtonType.Normal, stateEffect: false }) {
         Row() {
-          AppText({ text: '降序', style: AppTextStyle.BODY_MEDIUM })
+          Text('降序')
+            .fontSize(HosType.body2)
           Blank()
           if (!this.state.sortAscending) {
             SymbolGlyph($r('sys.symbol.checkmark'))
@@ -1081,7 +970,9 @@ export struct BookshelfScreen {
   @Builder
   groupSheet() {
     Column({ space: KitTheme.spacing.md }) {
-      AppText({ text: '新建分组', style: AppTextStyle.TITLE_SMALL })
+      Text('新建分组')
+            .fontSize(HosType.title4)
+            .fontWeight(FontWeight.Medium)
       TextInput({ placeholder: '分组名称', text: this.groupDraft })
         .constraintSize({ minHeight: 44 })
         .onChange((value: string) => {
@@ -1113,9 +1004,11 @@ export struct BookshelfScreen {
       // 文案差异：上游 string tag_group_sync 是「同步标签分组」，这里按派工要求写「应用标签分组规则」。
       Button({ type: ButtonType.Normal, stateEffect: this.rules.length > 0 }) {
         Row() {
-          AppText({ text: '应用标签分组规则', style: AppTextStyle.BODY_MEDIUM })
+          Text('应用标签分组规则')
+            .fontSize(HosType.body2)
           Blank()
-          AppText({ text: this.rules.length.toString() + ' 条规则', style: AppTextStyle.LABEL_SMALL })
+          Text(this.rules.length.toString() + ' 条规则')
+            .fontSize(HosType.caption)
         }
         .width('100%')
         .padding({ top: 12, bottom: 12 })
@@ -1139,7 +1032,8 @@ export struct BookshelfScreen {
       // 最小规则编辑面入口（上游是独立的 ui/tagGroupRule/ 页；这里只做：列表 / 新增 / 删除）
       Button({ type: ButtonType.Normal, stateEffect: true }) {
         Row() {
-          AppText({ text: '管理标签规则', style: AppTextStyle.BODY_MEDIUM })
+          Text('管理标签规则')
+            .fontSize(HosType.body2)
         }
         .width('100%')
         .padding({ top: 12, bottom: 12 })
@@ -1160,11 +1054,14 @@ export struct BookshelfScreen {
   @Builder
   moveSheet() {
     Column({ space: KitTheme.spacing.xs }) {
-      AppText({ text: '移动到分组', style: AppTextStyle.TITLE_SMALL })
+      Text('移动到分组')
+          .fontSize(HosType.title4)
+          .fontWeight(FontWeight.Medium)
       ForEach(this.state.groups, (group: BookshelfGroupUi) => {
         Button({ type: ButtonType.Normal, stateEffect: false }) {
           Row() {
-            AppText({ text: group.groupName, style: AppTextStyle.BODY_MEDIUM })
+            Text(group.groupName)
+              .fontSize(HosType.body2)
           }
           .width('100%')
           .padding({ top: 12, bottom: 12 })
@@ -1195,7 +1092,9 @@ export struct BookshelfScreen {
   @Builder
   rulesSheet() {
     Column({ space: KitTheme.spacing.sm }) {
-      AppText({ text: '标签分组规则', style: AppTextStyle.TITLE_SMALL })
+      Text('标签分组规则')
+          .fontSize(HosType.title4)
+          .fontWeight(FontWeight.Medium)
       AppText({
         text: '用正则匹配书的标签（书源标签 kind、或自定义标签），命中就加进同名分组；只加不减，手工分组保留。',
         style: AppTextStyle.BODY_SMALL
@@ -1238,7 +1137,8 @@ export struct BookshelfScreen {
         })
 
       if (this.rules.length === 0) {
-        AppText({ text: '还没有规则。没有规则时「应用标签分组规则」不会改动任何分组。', style: AppTextStyle.BODY_SMALL })
+        Text('还没有规则。没有规则时「应用标签分组规则」不会改动任何分组。')
+            .fontSize(HosType.caption)
       } else {
         List({ space: KitTheme.spacing.xs }) {
           ForEach(this.rules, (rule: TagGroupRule) => {
@@ -1294,8 +1194,10 @@ export struct BookshelfScreen {
   ruleRow(rule: TagGroupRule) {
     Row({ space: KitTheme.spacing.sm }) {
       Column({ space: KitTheme.spacing.xs }) {
-        AppText({ text: rule.pattern, style: AppTextStyle.BODY_MEDIUM })
-        AppText({ text: '→ ' + rule.groupName, style: AppTextStyle.LABEL_MEDIUM })
+        Text(rule.pattern)
+            .fontSize(HosType.body2)
+        Text('→ ' + rule.groupName)
+              .fontSize(HosType.caption)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
@@ -1314,30 +1216,22 @@ export struct BookshelfScreen {
   }
 
   build() {
-    Navigation() {
-      Column() {
-        if (this.searchOpen) {
-          this.searchRow()
-        }
-        this.groupStrip()
-        Stack({ alignContent: Alignment.Top }) {
-          this.pager()
-          if (this.state.editMode) {
-            this.selectionSummary()
-          }
-        }
-        .width('100%')
-        .layoutWeight(1)
+    Column() {
+      if (this.searchOpen) {
+        this.searchRow()
+      }
+      this.groupStrip()
+      Stack({ alignContent: Alignment.Top }) {
+        this.pager()
       }
       .width('100%')
-      .height('100%')
+      .layoutWeight(1)
+      if (this.state.editMode) {
+        this.selectionSummary()
+      }
     }
-    .title(this.titleBar)
-    .titleMode(NavigationTitleMode.Mini)
-    .hideBackButton(true)
-    .hideToolBar(true)
-    .menus(this.actionBar)
-    .mode(NavigationMode.Stack)
+    .width('100%')
+    .height('100%')
     .backgroundColor(this.colors().background)
     .bindSheet(this.sheetMode !== SHEET_NONE, this.sheetContent(), {
       height: SheetSize.MEDIUM,
