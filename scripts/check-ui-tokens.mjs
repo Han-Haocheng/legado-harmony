@@ -70,6 +70,11 @@ const DEFAULT_WHITELIST = [
     pattern: 'book/info/BookInfoScreen.ets',
     reason: '书籍详情页从封面位图取主色生成调色板（封面亮/暗两套对比色 + 遮罩），颜色是运行时由图片决定的，无法写成静态令牌；只允许保留与封面取色直接相关的常量。',
     reviewBy: '2027-06-01'
+  },
+  {
+    pattern: 'book/info/detail/DetailHead.ets',
+    reason: 'W2-D 壳重写后封面色块候选表自 BookInfoScreen.ets 平移（无封面时按书名哈希取底色），判据同上一条：颜色是运行时由书名/封面决定的展示候选，不是页面取色点。',
+    reviewBy: '2027-06-01'
   }
 ];
 

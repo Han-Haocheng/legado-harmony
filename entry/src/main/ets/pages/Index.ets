@@ -9,7 +9,7 @@ import { MainNavBackGate } from '../ui/main/MainNavBackGate';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainShell } from '../ui/main/MainShell';
 import { SHELL_HOME_ROUTE } from '../ui/main/MainDestination';
-import { ROUTE_SETTINGS } from '../ui/main/MainNavKey';
+import { ROUTE_SETTINGS, ROUTE_BOOK_INFO } from '../ui/main/MainNavKey';
 import { HosColors } from '../ui/theme/HosTokens';
 import { AppToast } from '../ui/common';
 import { ShellMenuController } from '../ui/shell/ShellMenuController';
@@ -75,6 +75,25 @@ function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
     const menu: HdsNavigationMenuContentOptions = {};
     menu.value = menuItems;
     content.menu = menu;
+  } else if (name === ROUTE_BOOK_INFO) {
+    // 详情页顶栏菜单挂点（W2-D，issue #172）：标题栏只放一个「更多操作」入口，
+    // 点击置 AppStorage 旗标（shellDetailMenuOpen），屏内 bindMenu 用实时 UiState
+    // 弹出 14 项菜单（键序 = 上游 books 菜单逐字对齐）——文案随书态走，不在壳里复制。
+    const detailItems: HdsNavigationMenuItemOptions[] = [];
+    const item: HdsNavigationMenuItemOptions = {};
+    const contentOpts: HdsNavigationIconOptions = {};
+    contentOpts.label = '更多操作';
+    contentOpts.action = () => {
+      AppStorage.setOrCreate<boolean>('shellDetailMenuOpen', true);
+    };
+    item.content = contentOpts;
+    detailItems.push(item);
+    const detailMenu: HdsNavigationMenuContentOptions = {};
+    detailMenu.value = detailItems;
+    content.menu = detailMenu;
+    const detailTitle = title;
+    detailTitle.mainTitle = AppStorage.get<string>('shellDetailTitle') ?? routeTitleOf(name);
+    content.title = detailTitle;
   }
   return options;
 }
