@@ -78,10 +78,11 @@ git switch -c docs/issue-1-collab-workflow
 | 2 | 在分支上提交，提交信息带 `Fact:` trailer | 见第 11 节；契约 `docs/commit-facts.md`（schema v1） |
 | 3 | 推送（单命令凭据，第 4 节）并开 PR（第 5 节） | 正文有 `Fixes`/`Refs #N`、命令与原始数字、未验证项 |
 | 4 | 等 CI `pr-checks` 在**当前 head** 上跑绿 | workflow `pr-checks`（`cheap-checks` + `slice-subset` 两个 job）conclusion=success；**新 push 之后旧 head 的绿不算** |
-| 5 | 由 Lead 在远端 PR 上合并（squash） | 本地不 merge `main`、不 push `main` |
+| 5 | 合并：打 `automerge` 标签，由 `auto-merge.yml` 在 checks 全绿后 squash 合并并删远端分支 | 本地不 merge `main`、不 push `main`；不用 `gh pr merge` 直合 |
 
 - 本地 `main` 只当镜像：只做 `git fetch` / `git pull --ff-only`（合并由远端 PR 完成后同步），
   不在其上开发、不在其上提交、不在其上 merge 后再推。
+- **合并唯一入口 = `automerge` 标签**（用户流程 2026-12-12 定稿）：checks 全绿后由工作流合并（squash）并删除远端分支。执行代理**禁止** `gh pr merge` 直合；`gh pr merge --auto` 在本仓必然失败（`allow_auto_merge=false`），失败后**不得转直合**，报 Lead 处置。
 - 不 force push、不改写已推送历史（第 8 节）。
 
 ## 4. 推送：只用单命令的 gh 凭据助手
