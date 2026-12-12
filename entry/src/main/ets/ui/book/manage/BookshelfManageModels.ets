@@ -115,7 +115,27 @@ export enum BookshelfManageIntentKind {
   /** 波 3：单本下载开关（上游 ToggleBookDownload :677） */
   TOGGLE_BOOK_DOWNLOAD = 23,
   /** 波 3：批量下载（上游 DownloadBooks :776） */
-  DOWNLOAD_BOOKS = 24
+  DOWNLOAD_BOOKS = 24,
+  /** 本批（Goal #162）：停止下载（上游 StopDownload，dispatch :243 CacheBook.stop） */
+  STOP_DOWNLOAD = 25,
+  /** 本批：删除单书下载任务（上游 DeleteBookDownload，dispatch :245 CacheBook.remove） */
+  DELETE_BOOK_DOWNLOAD = 26,
+  /** 本批：清除换源状态三件套（上游 DismissChangeSourceStatus，dispatch :292） */
+  DISMISS_CHANGE_SOURCE_STATUS = 27,
+  /** 本批：清空预览队列（上游 DismissBatchChangePreview，dispatch :299） */
+  DISMISS_BATCH_CHANGE_PREVIEW = 28,
+  /** 本批：导出开关族（上游 SetExport* :305-:358 → updateExportSetting） */
+  SET_EXPORT_USE_REPLACE = 29,
+  SET_ENABLE_CUSTOM_EXPORT = 30,
+  SET_EXPORT_NO_CHAPTER_NAME = 31,
+  SET_EXPORT_TO_WEB_DAV = 32,
+  SET_EXPORT_PICTURE_FILE = 33,
+  SET_PARALLEL_EXPORT_BOOK = 34,
+  SET_EXPORT_TYPE = 35,
+  SET_MANGA_EXPORT_FORMAT = 36,
+  SET_EXPORT_CHARSET = 37,
+  SET_BOOK_EXPORT_FILE_NAME = 38,
+  SET_EPISODE_EXPORT_FILE_NAME = 39
 }
 
 export class BookshelfManageIntent {
@@ -141,6 +161,18 @@ export class BookshelfManageIntent {
   downloadAllChapters: boolean = false;
   /** UPDATE_PREVIEW_ITEM 的章数；OPEN_BOOK_INFO_PREVIEW 里复用为 inBookshelf 标志（1 = 已入架） */
   chapterCount: number = 0;
+  /** Set* 导出开关布尔值（上游 intent.enabled） */
+  enabled: boolean = false;
+  /** SET_EXPORT_TYPE 的导出类型值 */
+  exportType: number = 0;
+  /** SET_MANGA_EXPORT_FORMAT 的格式名（上游 MangaExportFormat） */
+  exportFormat: string = 'cbz';
+  /** SET_EXPORT_CHARSET 的编码名 */
+  exportCharset: string = 'UTF-8';
+  /** SET_BOOK_EXPORT_FILE_NAME 的文件名模板（null = 清除自定义） */
+  exportFileName: string | null = null;
+  /** SET_EPISODE_EXPORT_FILE_NAME 的章节文件名模板 */
+  episodeExportFileName: string = '';
 
   static of(kind: BookshelfManageIntentKind): BookshelfManageIntent {
     const intent: BookshelfManageIntent = new BookshelfManageIntent();

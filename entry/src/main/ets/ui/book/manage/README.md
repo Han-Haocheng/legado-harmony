@@ -46,6 +46,7 @@
 | 单本换源 changeBookSource | ✅ 波 2 | ChangeSourceWorkflow.changeTo（上游 :797，与详情页同一实现） |
 | 预览执行 migrate/addToShelf（单本+全量） | ✅ 波 2 | loadCandidateChapters + changeTo/insert + insertChapters（上游 :889/:982/:1028/:1069） |
 | 下载执行 startDownloadForVisibleBooks/toggleBookDownload/downloadBooks | ✅ 波 3 | model/CacheBook 等价物（书籍级 FIFO + 并发章节 + .nb 落盘）；上游 :663/:677/:776 |
+| dispatch 覆盖完整化（StopDownload/DeleteBookDownload/Dismiss×2/SetExport×11） | ✅ 本批（Goal #162） | 上游 when :243-:358 全 39 分支对齐；SetExport* 走既有 saveExportSettings（导出面板 Toggle 改单一入口） |
 | 下载状态读面 isBookDownloading 等 4 条 | ✅ 波 3 | CacheBook 内存态 + 1s flush（上游 :400/:406/:410/:571/:616/:623/:482） |
 | 下载常驻通知 / 前台 Service / 长时任务 | ⚠️ 波 3 C 类 | 无 Service 形态；应用存活期内前台下载可用，后台/进程被杀恢复未实现（见 PR 未验证项） |
 | 导出执行（DocumentViewPicker 保存 + epub 组装） | ✅ issue #155 | service/bookexport/BookExportService：picker 逐本选位 + txt/epub 组装 + fileIo 落盘；C 类偏差（picker 逐本弹窗、epub 手写 2.0 打包、在线书缓存读取缺口）见该文件头 |

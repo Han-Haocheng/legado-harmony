@@ -554,12 +554,14 @@ export struct BookshelfManageScreen {
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.exportUseReplace })
           .onChange((isOn: boolean) => {
-            this.controller.saveExportSettings((current: BookExportSettings): BookExportSettings => {
-              const next: BookExportSettings = current.clone();
-              next.exportUseReplace = isOn;
-              return next;
-            });
-            this.exportSettings = this.controller.exportSettings();
+            // 本批（Goal #162）：导出开关改走 dispatch 单一入口（上游 SetExportUseReplace :305-:310）
+            const intent: BookshelfManageIntent = BookshelfManageIntent.of(BookshelfManageIntentKind.SET_EXPORT_USE_REPLACE);
+            intent.enabled = isOn;
+            this.controller.dispatch(intent)
+              .then((): void => {
+                this.exportSettings = this.controller.exportSettings();
+                this.drainEffects();
+              });
           })
       }
       .width('100%')
@@ -601,12 +603,14 @@ export struct BookshelfManageScreen {
           .layoutWeight(1)
         Toggle({ type: ToggleType.Switch, isOn: this.exportSettings.parallelExportBook })
           .onChange((isOn: boolean) => {
-            this.controller.saveExportSettings((current: BookExportSettings): BookExportSettings => {
-              const next: BookExportSettings = current.clone();
-              next.parallelExportBook = isOn;
-              return next;
-            });
-            this.exportSettings = this.controller.exportSettings();
+            // 本批：同上走 dispatch（上游 SetParallelExportBook :342-:346）
+            const intent: BookshelfManageIntent = BookshelfManageIntent.of(BookshelfManageIntentKind.SET_PARALLEL_EXPORT_BOOK);
+            intent.enabled = isOn;
+            this.controller.dispatch(intent)
+              .then((): void => {
+                this.exportSettings = this.controller.exportSettings();
+                this.drainEffects();
+              });
           })
       }
       .width('100%')
