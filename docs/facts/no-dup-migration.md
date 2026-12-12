@@ -116,4 +116,3 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 本批替换即删除（同 PR）：BookshelfScreen 旧分组条 AppTabRow 引用与旧 groupStrip builder（→ TagStrip.ets chip 形态）、旧「长按=详情」语义（→ P4 长按=批量 + 角标信息钮）、ShellMenuController 旧 12 键顶栏菜单表（→ BAR 3 键 + MORE 11 键两表）、pages/Index.ets 旧 ShellMenuTitles 文案表（→ ShellMenuController.menuTitle 单源）。
 - AppTabRow.ets 组件本体保留：仍有 AllBookmarkRouteScreen / CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 4 个消费方，非书架旧实现（迁移中清单不新增）。
 - 新增分组管理 3 方法（renameGroup/swapGroupOrder/deleteGroup）走既有 BookGroupDao 面，无第二份仓储实现。
-
