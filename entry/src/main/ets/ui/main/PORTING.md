@@ -53,6 +53,24 @@
   方便 owner 复核；本次 4 处跨域改动都按这个约定做的。
 - `view/BookshelfView.ets` 早期注释写过「只可 import 不可改」，那是「003 波次不重写 View 层」的历史约束，
   不是硬规则：小的入口补充（回调 + 菜单项）允许，改结构/重写仍应等它归位到 ui/main/bookshelf/。
+
+## W2 批 B：发现/订阅/我的页签 HDS 壳（issue #172，2026-12-12）
+
+- 发现 = `ui/main/explore/FindScreen.ets`（新），替代已删除的 `ExploreRouteScreen.ets`：
+  顶栏/菜单上收 HdsNavigation.titleBar（`ShellMenuController.FIND_MENU_KEYS` + Index.ets 菜单分发），
+  页内不再自绘标题行；行卡 HdsListItemCard；搜索 ArkUI Search（过滤书源名/分组）。
+  数据面零改动（AppModule.bookSources.getAllEnabled → ROUTE_EXPLORE_SHOW）。
+- 订阅 = `ui/main/rss/SubscribeScreen.ets`（新），替代已删除的 `RssRouteScreen.ets` + `RssHomeView.ets`
+  + `ui/rss/source/RssSourceView.ets`：页栈状态机（源→分类→文章→阅读/收藏/编辑）搬进页签组件本体，
+  加订阅 = 顶栏菜单「新建订阅源/导入订阅源」（用户裁决 2：语境化入口，不加全局「+」），
+  toast 走 ShellFeedback；RssSourceModel/RssModule 数据面零改动。
+- 我的 = `ui/main/my/MyScreen.ets` 整体重写：行卡 HdsListItemCard（PrefixSwitch=Web 服务开关，
+  SuffixArrow=导航行），三组层级照旧（Web 服务/规则/其它），动作面 PrefClickEvent 零改动。
+- 接线点（本车道范围）：MainShell.ets import/publishShellState/destinationContent 三处；
+  ShellMenuController.ets 加 FIND/SUBSCRIBE 菜单键与 handler；pages/Index.ets 菜单标题与分发。
+- 预览：三屏各附 @Preview 静态预览入口（产品代码分节，mock 数据不依赖运行时）。
+- 未验证项（超本车道写域）：设置首页/设置子页（ui/config/**）未动；
+  RssSourceView 的分组过滤条（全部/已启用/未分组…）未迁入 SubscribeScreen（等 W3 统一过滤面）。
 | ROUTE_AI_CHAT | `MainRouteAiChat` | 我的 → AI 对话 | 已接（页已交付：ui/ai/AiChatRouteScreen.ets；数据层无 AiChatPort 实现者，页内自报缺端口） |
 | ROUTE_ABOUT | `MainRouteAbout` | 我的 → 关于 | 已接（新页，系统标题栏） |
 | ROUTE_ALL_BOOKMARK | `MainRouteAllBookmark` | 我的 → 书签与笔记 | 已接（新页，真实书签/笔记数据） |

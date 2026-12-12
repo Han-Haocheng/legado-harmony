@@ -61,7 +61,13 @@ function titleBarOptionsOf(name: string): HdsNavigationTitleBarOptions {
       const contentOpts: HdsNavigationIconOptions = {};
       contentOpts.label = titles[k] ?? k;
       contentOpts.action = () => {
-        ShellMenuController.invokeBookshelf(k);
+        if (k === 'open_explore_source_manage') {
+          ShellMenuController.invokeFind(k);
+        } else if (k.startsWith('open_rss_')) {
+          ShellMenuController.invokeSubscribe(k);
+        } else {
+          ShellMenuController.invokeBookshelf(k);
+        }
       };
       item.content = contentOpts;
       menuItems.push(item);
@@ -89,6 +95,10 @@ function ShellMenuTitles(): Record<string, string> {
   t['open_source_search'] = '搜书';
   t['open_source_manage'] = '书源管理';
   t['open_web_service'] = 'Web 服务';
+  t['open_explore_source_manage'] = '书源管理';
+  t['open_rss_edit'] = '新建订阅源';
+  t['open_rss_import'] = '导入订阅源';
+  t['open_rss_favorites'] = '我的收藏';
   return t;
 }
 
