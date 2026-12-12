@@ -83,3 +83,8 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 1. 删完一批 → `node scripts/check-no-dup.mjs` 该族应显示「降」；
 2. `node scripts/check-no-dup.mjs --write-baseline` 收紧（若某族比基线**变松**会拒绝写入，需 `--allow-increase` 显式放行）；
 3. 收紧后把 §5 对应批次行删掉——**批次表只许变短**；§2 的判据表只许增（每收口一项补一行带读数），**不许出现没有读数的「已完成」**。
+
+## 2026-12-12 W1 全局壳（issue #172）
+
+- 过渡并行项：ui/theme/HosTokens.ets（令牌过渡层，用户裁决 4 现值沿用）——待 HDS sys.* 映射实测后收口删除。每批 W2/W3 屏接入后本清单只许变短。
+- W1 新增孤立壳文件（有意为之，登记入 orphanUiFiles 白名单）：ui/shell/ShellFeedback.ets（W3 收编 71 处 toast 后变短）、ui/shell/ShellActionBar.ets（W2 详情/阅读屏接入后变短）。

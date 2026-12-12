@@ -1,5 +1,9 @@
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 /**
+ * 过渡层（issue #172 用户裁决 4）：现值沿用；HDS sys.* 映射实测后替换收口，不再新增调用。
+ * HosTokens = HarmonyOS 系统资源映射（颜色/字号/尺寸/圆角），重设计期间为唯一令牌真源。
+ */
+/**
+ * 过渡层（issue #172 用户裁决 4）：现值沿用；HDS sys.* 映射实测后替换收口，不再新增调用。
  * HosTokens —— HarmonyOS 系统设计令牌层（本端唯一「页面/组件取色取尺寸」入口）
  *
  * 为什么有这一层
