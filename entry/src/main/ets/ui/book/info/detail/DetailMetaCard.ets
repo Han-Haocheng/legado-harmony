@@ -75,4 +75,3 @@ struct DetailMetaCardPreview {
     .backgroundColor(DetailTheme.bg)
   }
 }
-

@@ -95,4 +95,3 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 过渡并行项（裁决 4，沿 W1 行）：detail/theme/detailTheme.ets 是 HosTokens 的别名视图（HDS sys.* 映射实测定死后整层替换收口）——每批接入后本清单只许变短。
 - orphanUiFiles 收口：ui/shell/ShellActionBar.ets 本批由详情屏接入（HdsActionBar 槽位约定转发），W1 登记的孤立项变短 1；ShellFeedback.ets 已由宿主 SHOW_MESSAGE 接线，仍待 W3 收编 71 处 AppToast 后清尾。
 - 本批删除：ui/book/info/BookInfoSheets.ets（475 行，实现迁 detail/DetailSheets.ets）；BookInfoScreen.ets / BookInfoRouteScreen.ets 原地重写非并行件，不登记。
-
