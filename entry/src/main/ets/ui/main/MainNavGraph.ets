@@ -12,6 +12,7 @@ import {
   TxtTocRuleParam,
   BookKnowledgeParam,
   BookManageParam,
+  BookSourceManageParam,
   CastPageParam,
   ExploreShowParam,
   ReadAloudParam,
@@ -440,6 +441,9 @@ export struct MainNavGraphContent {
           },
           // 波 1（issue #140 #43/#44）：管理页批量动作（移组/删除/换源）后书架页重读库
           // —— 与 BookInfoRouteScreen.onShelfChanged 同一通道（shelfRefreshTick）
+          onOpenSourceManage: () => {
+            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
+          },
           onBooksChanged: (bookUrls: string[]) => {
             if (bookUrls.length > 0) {
               MainNavigator.requestShelfRefresh();
