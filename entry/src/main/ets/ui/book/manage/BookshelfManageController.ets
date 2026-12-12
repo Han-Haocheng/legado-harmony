@@ -1250,7 +1250,8 @@ export class BookshelfManageController {
         const file = fileIo.openSync(uris[0],
           fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
         try {
-          fileIo.writeSync(file.fd, bytes);
+          // issue #168: 大文件同步写盘在主线程触发 THREAD_BLOCK_3S，改走异步 write（@ohos.file.fs d.ts:3557 Promise 重载）
+          await fileIo.write(file.fd, bytes.buffer as ArrayBuffer, { length: bytes.byteLength });
         } finally {
           fileIo.closeSync(file);
         }
