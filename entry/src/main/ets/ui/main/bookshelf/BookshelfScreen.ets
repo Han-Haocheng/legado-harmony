@@ -684,7 +684,7 @@ export struct BookshelfScreen {
             .fontColor(index === this.groupIndex ? HosColors.emphasize : HosColors.textSecondary)
             .fontWeight(index === this.groupIndex ? FontWeight.Medium : FontWeight.Normal)
             .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-            .borderRadius(16)
+            .borderRadius(HosRadius.lg)
             .backgroundColor(index === this.groupIndex ? HosColors.componentNormal : Color.Transparent)
             .onClick(() => {
               this.selectGroupIndex(index);
