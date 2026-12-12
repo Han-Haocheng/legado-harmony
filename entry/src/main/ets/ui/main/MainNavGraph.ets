@@ -118,7 +118,7 @@ import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineS
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
 import { BackupRouteScreen } from './routes/BackupRouteScreen';
-import { ReadBookRouteScreen } from './routes/ReadBookRouteScreen';
+import { ReaderShell } from '../reader/ReaderShell';
 import { ReplaceRulesRouteScreen } from './routes/ReplaceRulesRouteScreen';
 import { SearchRouteScreen } from './routes/SearchRouteScreen';
 import { ShelfSearchRouteScreen } from './routes/ShelfSearchRouteScreen';
@@ -537,7 +537,7 @@ export struct MainNavGraphContent {
           }
         })
       } else if (this.routeName === ROUTE_READ_BOOK) {
-        ReadBookRouteScreen({
+        ReaderShell({
           bookUrl: this.readBookParam().bookUrl,
           chapterIndex: this.readBookParam().chapterIndex,
           onExit: () => {
