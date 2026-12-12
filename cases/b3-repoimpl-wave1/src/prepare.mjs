@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+// cases/b3-repoimpl-wave1/src/prepare.mjs —— 被测产品文件按原目录树复制为 .ts（Node 直跑语料）。
+// 真身：4 个 cache 族 Impl + port 契约 + gateway + DAO + 实体 + 领域模型 + help/utils 依赖。
+// 替身：@kit.CoreFileKit = 内存文件系统（fileIo 同步面）；@kit.PerformanceAnalysisKit/@kit.ArkTS = 空壳。
+// fail-closed：任一被测文件缺失 exit 2。
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = join(realpathSync(HERE), '..', '..', '..');
+const TREE = join(HERE, '..', '.tmp', 'tree');
+
+const COPY_SET = [
+  ['entry/src/main/ets/data/repository/BookCacheCleanupRepository.ets', 'entry/src/main/ets/data/repository/BookCacheCleanupRepository.ts'],
+  ['entry/src/main/ets/data/repository/BookCacheCleanupRepositoryImpl.ets', 'entry/src/main/ets/data/repository/BookCacheCleanupRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/repository/BookCacheManageRepository.ets', 'entry/src/main/ets/data/repository/BookCacheManageRepository.ts'],
+  ['entry/src/main/ets/data/repository/BookCacheManageRepositoryImpl.ets', 'entry/src/main/ets/data/repository/BookCacheManageRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/repository/BookContentProcessRepository.ets', 'entry/src/main/ets/data/repository/BookContentProcessRepository.ts'],
+  ['entry/src/main/ets/data/repository/BookContentProcessRepositoryImpl.ets', 'entry/src/main/ets/data/repository/BookContentProcessRepositoryImpl.ts'],
+  ['entry/src/main/ets/data/repository/BookCacheMaintenanceRepository.ets', 'entry/src/main/ets/data/repository/BookCacheMaintenanceRepository.ts'],
+  ['entry/src/main/ets/data/repository/BookCacheMaintenanceRepositoryImpl.ets', 'entry/src/main/ets/data/repository/BookCacheMaintenanceRepositoryImpl.ts'],
+  ['entry/src/main/ets/domain/gateway/BookCacheCleanupGateway.ets', 'entry/src/main/ets/domain/gateway/BookCacheCleanupGateway.ts'],
+  ['entry/src/main/ets/domain/gateway/BookCacheMaintenanceGateway.ets', 'entry/src/main/ets/domain/gateway/BookCacheMaintenanceGateway.ts'],
+  ['entry/src/main/ets/domain/gateway/BookContentProcessGateway.ets', 'entry/src/main/ets/domain/gateway/BookContentProcessGateway.ts'],
+  ['entry/src/main/ets/data/dao/BookDao.ets', 'entry/src/main/ets/data/dao/BookDao.ts'],
+  ['entry/src/main/ets/data/dao/BookChapterDao.ets', 'entry/src/main/ets/data/dao/BookChapterDao.ts'],
+  ['entry/src/main/ets/data/dao/BookGroupDao.ets', 'entry/src/main/ets/data/dao/BookGroupDao.ts'],
+  ['entry/src/main/ets/data/dao/BookContentProcessDao.ets', 'entry/src/main/ets/data/dao/BookContentProcessDao.ts'],
+  ['entry/src/main/ets/common/Constants.ets', 'entry/src/main/ets/common/Constants.ts'],
+  ['entry/src/main/ets/constant/BookType.ets', 'entry/src/main/ets/constant/BookType.ts'],
+  ['entry/src/main/ets/utils/Charsets.ets', 'entry/src/main/ets/utils/Charsets.ts'],
+  ['entry/src/main/ets/utils/MD5Utils.ets', 'entry/src/main/ets/utils/MD5Utils.ts'],
+  ['entry/src/main/ets/data/dao/HighlightTagRuleDao.ets', 'entry/src/main/ets/data/dao/HighlightTagRuleDao.ts'],
+  ['entry/src/main/ets/data/dao/HighlightRuleDao.ets', 'entry/src/main/ets/data/dao/HighlightRuleDao.ts'],
+  ['entry/src/main/ets/data/dao/TagGroupRuleDao.ets', 'entry/src/main/ets/data/dao/TagGroupRuleDao.ts'],
+  ['entry/src/main/ets/utils/JavaRegexCompat.ets', 'entry/src/main/ets/utils/JavaRegexCompat.ts'],
+  ['entry/src/main/ets/utils/kt/KtRegex.ets', 'entry/src/main/ets/utils/kt/KtRegex.ts'],
+  ['entry/src/main/ets/data/model/BookChapterCacheInfo.ets', 'entry/src/main/ets/data/model/BookChapterCacheInfo.ts'],
+  ['entry/src/main/ets/domain/model/CacheMaintenanceRules.ets', 'entry/src/main/ets/domain/model/CacheMaintenanceRules.ts'],
+  ['entry/src/main/ets/domain/model/CacheMaintenanceIssue.ets', 'entry/src/main/ets/domain/model/CacheMaintenanceIssue.ts'],
+  ['entry/src/main/ets/help/book/BookExtensions.ets', 'entry/src/main/ets/help/book/BookExtensions.ts'],
+  ['entry/src/main/ets/utils/FileUtils.ets', 'entry/src/main/ets/utils/FileUtils.ts'],
+  ['entry/src/main/ets/utils/MD5Utils.ets', 'entry/src/main/ets/utils/MD5Utils.ts'],
+  ['entry/src/main/ets/utils/AppLog.ets', 'entry/src/main/ets/utils/AppLog.ts'],
+  ['entry/src/main/ets/service/localBook/Utils.ets', 'entry/src/main/ets/service/localBook/Utils.ts'],
+  ['entry/src/main/ets/service/localBook/import/Models.ets', 'entry/src/main/ets/service/localBook/import/Models.ts'],
+  ['entry/src/main/ets/service/localBook/import/Utils.ets', 'entry/src/main/ets/service/localBook/import/Utils.ts'],
+  ['entry/src/main/ets/service/source/engine/Utils.ets', 'entry/src/main/ets/service/source/engine/Utils.ts'],
+];
+
+/** node strip-types 不支持 enum：纯值 enum 机械展开为常量对象 */
+function deEnum(text) {
+  return text.replace(/export enum (\w+) \{([\s\S]*?)\n\}/g, (match, name, body) => {
+    const entries = body.split(',')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('//') && !line.startsWith('*'))
+      .map((line) => {
+        const eq = line.indexOf('=');
+        if (eq < 0) return null;
+        const key = line.slice(0, eq).trim();
+        let value = line.slice(eq + 1).trim().replace(/,$/, '');
+        if (/^'(.*)'$/.test(value)) value = JSON.stringify(value.slice(1, -1));
+        if (/^-?\d+$/.test(value)) value = String(Number(value));
+        return '  ' + key + ': ' + value + ' as const,';
+      })
+      .filter(Boolean);
+    return 'export const ' + name + ' = {\n' + entries.join('\n') + '\n} as const;\nexport type ' + name + ' = typeof ' + name + '[keyof typeof ' + name + '];';
+  });
+}
+
+/** import 后缀 .ets → .ts；无扩展名相对导入补 .ts；@kit → 替身；enum 展开 */
+function stubRel(dst, stubName) {
+  // dst 形如 entry/src/main/ets/<sub>/<File>.ts；stubs 固定在 entry/src/main/ets/stubs/<stubName>
+  const dir = dst.slice(0, dst.lastIndexOf('/'));
+  const fromDir = dir.replace(/^entry\/src\/main\/ets/, 'ets-root');
+  const depth = fromDir === 'ets-root' ? 0 : fromDir.replace('ets-root/', '').split('/').length;
+  const up = [];
+  for (let i = 0; i < depth; i++) up.push('..');
+  return up.join('/') + (up.length > 0 ? '/' : '') + 'stubs/' + stubName;
+}
+
+function toRunnable(text, dst) {
+  const swapped = text.replace(/(from\s+)(['"])([^'"]+)\.ets\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);
+  const extended = swapped.replace(/(from\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);
+  const kit = extended
+    .replace(/(from\s+)(['"])@kit\.CoreFileKit\2/g, '$1$2' + stubRel(dst, 'KitCoreFileKit.ts') + '$2')
+
+    .replace(/(from\s+)(['"])@kit\.PerformanceAnalysisKit\2/g, '$1$2' + stubRel(dst, 'KitHilog.ts') + '$2')
+    .replace(/(from\s+)(['"])@kit\.ArkTS\2/g, '$1$2' + stubRel(dst, 'KitArkTs.ts') + '$2');
+  return deEnum(kit);
+}
+
+function fail(message) {
+  process.stderr.write('prepare(b3-repoimpl-wave1): ' + message + '\n');
+  process.exit(2);
+}
+
+// 第一遍：读源 + 收集 export interface 名（strip-types 擦接口 → import 它们必须写 import type）
+const rendered = new Map();
+const ifaceNames = new Set();
+const TYPE_ONLY = new Set(['Book', 'BookGroup', 'BookChapter', 'BookContentProcess', 'BookChapterCacheInfo', 'TagGroupRule', 'HighlightTagRule', 'HighlightRule', 'ReplaceRule']);
+for (const [src, dst] of COPY_SET) {
+  const from = join(REPO, src);
+  if (!existsSync(from)) fail('被测文件缺失: ' + src);
+  rendered.set(dst, toRunnable(readFileSync(from, 'utf8'), dst));
+  for (const m of rendered.get(dst).matchAll(/export\s+interface\s+(\w+)/g)) ifaceNames.add(m[1]);
+}
+// 第二遍：拆 import——绑定名落在接口集里的移进 import type
+const splitImports = (text) => text.replace(/import\s*\{([^}]+)\}\s*from\s*(['"][^'"]+['"])/g, (m, bindings, fromPart) => {
+  const names = bindings.split(',').map((s) => s.trim()).filter(Boolean);
+  const types = names.filter((n) => ifaceNames.has(n) || TYPE_ONLY.has(n));
+  const values = names.filter((n) => !ifaceNames.has(n) && !TYPE_ONLY.has(n));
+  const parts = [];
+  if (types.length > 0) parts.push('import type { ' + types.join(', ') + ' } from ' + fromPart + ';');
+  if (values.length > 0) parts.push('import { ' + values.join(', ') + ' } from ' + fromPart + ';');
+  return parts.join('\n');
+});
+
+rmSync(join(HERE, '..', '.tmp'), { recursive: true, force: true });
+for (const [, dst] of COPY_SET) {
+  const to = join(TREE, dst);
+  mkdirSync(dirname(to), { recursive: true });
+  writeFileSync(to, splitImports(rendered.get(dst)));
+}
+// 替身：内存文件系统（fileIo 同步面）+ 空壳 kit——真身 fileIo 调用跑在内存 FS 上（README 证据边界）
+mkdirSync(join(TREE, 'entry/src/main/ets/stubs'), { recursive: true });
+writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitCoreFileKit.ts'), [
+  "// case 替身：@kit.CoreFileKit 内存文件系统（fileIo 同步面子集；README 证据边界）",
+  "// 可证范围：listFile/stat/readText/writeText/unlink/rmdir/mkdir/rename 的路径语义与真身一致；",
+  "// 失效范围：fd 语义简化（writeSync 直接落内存）、权限位与并发语义不在本 case 证明内。",
+  "const files = new Map<string, string>();",
+  "const fdMap = new Map<number, string>();",
+  "let fdSeq = 0;",
+  "const dirs = new Set<string>();",
+  "function norm(p: string): string { return p; }",
+  "export const OpenMode = { READ_ONLY: 1, WRITE_ONLY: 2, READ_WRITE: 3, CREATE: 4, TRUNC: 8 };",
+  "export const fileIo = {",
+  "  accessSync(p: string): void { if (!files.has(norm(p)) && !dirs.has(norm(p))) throw new Error('ENOENT ' + p); },",
+  "  listFileSync(p: string): string[] {",
+  "    const prefix = norm(p).endsWith('/') ? norm(p) : norm(p) + '/';",
+  "    const names: string[] = [];",
+  "    for (const k of files.keys()) if (k.startsWith(prefix)) names.push(k.slice(prefix.length).split('/')[0]);",
+  "    for (const d of dirs) if (d.startsWith(prefix)) names.push(d.slice(prefix.length).split('/')[0]);",
+  "    return [...new Set(names)];",
+  "  },",
+  "  statSync(p: string): { isDirectory: () => boolean; isFile: () => boolean; size: number } {",
+  "    if (files.has(norm(p))) return { isDirectory: () => false, isFile: () => true, size: (files.get(norm(p)) ?? '').length };",
+  "    if (dirs.has(norm(p))) return { isDirectory: () => true, isFile: () => false, size: 0 };",
+  "    throw new Error('ENOENT ' + p);",
+  "  },",
+  "  readTextSync(p: string, _opts?: Record<string, Object>): string {",
+  "    if (!files.has(norm(p))) throw new Error('ENOENT ' + p);",
+  "    return files.get(norm(p)) ?? '';",
+  "  },",
+  "  mkdirSync(p: string, recursive?: boolean): void {",
+  "    let cur = norm(p);",
+  "    for (const part of cur.split('/')) if (part !== '') dirs.add(cur.slice(0, cur.indexOf(part) + part.length));",
+  "    if (recursive !== true && dirs.has(cur)) throw new Error('EEXIST ' + p);",
+  "  },",
+  "  unlinkSync(p: string): void { if (!files.delete(norm(p))) throw new Error('ENOENT ' + p); },",
+  "  rmdirSync(p: string): void {",
+  "    const prefix = norm(p) + '/';",
+  "    for (const k of [...files.keys()]) if (k.startsWith(prefix)) files.delete(k);",
+  "    for (const d of [...dirs]) if (d === norm(p) || d.startsWith(prefix)) dirs.delete(d);",
+  "    if (dirs.has(norm(p)) && !dirs.delete(norm(p))) throw new Error('ENOENT ' + p);",
+  "  },",
+  "  renameSync(from: string, to: string): void {",
+  "    if (!files.has(norm(from))) throw new Error('ENOENT ' + from);",
+  "    files.set(norm(to), files.get(norm(from)) ?? '');",
+  "    files.delete(norm(from));",
+  "  },",
+  "  copyFileSync(from: string, to: string): void {",
+  "    if (!files.has(norm(from))) throw new Error('ENOENT ' + from);",
+  "    files.set(norm(to), files.get(norm(from)) ?? '');",
+  "  },",
+  "  openSync(p: string, _mode: number): { fd: number } {",
+  "    if (!files.has(norm(p))) files.set(norm(p), '');",
+  "    fdSeq += 1;",
+  "    fdMap.set(fdSeq, norm(p));",
+  "    return { fd: fdSeq };",
+  "  },",
+  "  writeSync(fd: number, content: string): void {",
+  "    const target = fdMap.get(fd);",
+  "    if (target === undefined) throw new Error('EBADF');",
+  "    files.set(target, String(content));",
+  "  },",
+  "  closeSync(fd: number): void { fdMap.delete(fd); },",
+  "};",
+  "",
+].join('\n'));
+writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitHilog.ts'), '// case 替身：hilog 空壳（Logger 只在异常路径打日志）\nexport const hilog = { debug: () => void 0, info: () => void 0, warn: () => void 0, error: () => void 0 };\n');
+writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitArkTs.ts'), '// case 替身：@kit.ArkTS 空壳\nexport const util: Record<string, Object> = {};\n');
+process.stdout.write(JSON.stringify({ ok: true, copied: COPY_SET.length, tree: TREE }) + '\n');

@@ -86,6 +86,12 @@ import { RuleSubscriptionRepositoryImpl } from '../data/repository/RuleSubscript
 import { SyncHttpTtsCatalogUseCase } from '../domain/usecase/SyncHttpTtsCatalogUseCase';
 import { SyncReadAloudVoicesUseCase } from '../domain/usecase/SyncReadAloudVoicesUseCase';
 import { TagGroupRuleApplier } from '../data/repository/TagGroupRuleApplier';
+import { BookGroupMutationRepository } from '../data/repository/BookGroupMutationRepository';
+import { BookGroupMutationRepositoryImpl } from '../data/repository/BookGroupMutationRepositoryImpl';
+import { BookImportRepository } from '../data/repository/BookImportRepository';
+import { BookImportRepositoryImpl } from '../data/repository/BookImportRepositoryImpl';
+import { BookExportSettingsRepository } from '../data/repository/BookExportSettingsRepository';
+import { BookExportSettingsRepositoryImpl } from '../data/repository/BookExportSettingsRepositoryImpl';
 import { AiTextRepositoryImpl } from '../data/repository/AiTextRepositoryImpl';
 import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
 import { BookmarkRepository } from '../data/repository/BookmarkRepository';
@@ -208,6 +214,10 @@ import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRep
 import { AiToolRepository } from '../data/repository/AiToolRepository';
 import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
 import { BookCacheCleanupRepository } from '../data/repository/BookCacheCleanupRepository';
+import { BookCacheCleanupRepositoryImpl } from '../data/repository/BookCacheCleanupRepositoryImpl';
+import { BookCacheMaintenanceRepositoryImpl } from '../data/repository/BookCacheMaintenanceRepositoryImpl';
+import { BookCacheManageRepositoryImpl } from '../data/repository/BookCacheManageRepositoryImpl';
+import { BookContentProcessRepositoryImpl } from '../data/repository/BookContentProcessRepositoryImpl';
 import { BookCacheManageRepository } from '../data/repository/BookCacheManageRepository';
 import { DictionaryRepositoryImpl } from '../data/repository/DictionaryRepositoryImpl';
 import { LocalMangaLoader } from '../data/repository/manga/LocalMangaLoader';
@@ -585,7 +595,7 @@ export class AppModule {
       AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemory);
       AppModule.bookmarkRepositoryInstance = new BookmarkRepositoryImpl(AppModule.bookmarks);
       AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.server);
-      AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepository(AppModule.bookContentProcess);
+      AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepositoryImpl(AppModule.bookContentProcess);
       AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
       AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepositoryImpl(AppModule.ruleSub);
       AppModule.httpTtsRepositoryInstance = new HttpTtsRepositoryImpl(AppModule.httpTts, AppModule.readAloudVoices,
@@ -662,12 +672,12 @@ export class AppModule {
       // 这里算一次、分别注入，避免两处各自硬编一份布局。
       const bookCacheRoot: string = AppModule.context.filesDir + '/book_cache';
       AppModule.localMangaLoaderInstance = new LocalMangaLoader(AppModule.context.cacheDir + '/local-manga');
-      AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepository(AppModule.book,
+      AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepositoryImpl(AppModule.book,
         AppModule.chapters, bookCacheRoot);
       // 缓存管理页（ROUTE_BOOK_CACHE_MANAGE）的两个仓储：清理仓储只要 bookDao + 同一个缓存根
       // （与维护仓储共用一份布局，别再硬编第二份路径）；管理仓储是上游那 3 个 DAO 依赖。
-      AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepository(AppModule.book, bookCacheRoot);
-      AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepository(AppModule.book,
+      AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepositoryImpl(AppModule.book, bookCacheRoot);
+      AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepositoryImpl(AppModule.book,
         AppModule.chapters, AppModule.bookGroups);
       // BookHelp 的两个按书缓存目录边界（上游 BookHelp.kt:123-157 clearCache / updateCacheFolder）。
       // help 层不能反向依赖 data/ 与 di/，sink 就是为这条依赖方向存在；装配点放组合根（本 init），
@@ -926,6 +936,12 @@ export class AppModule {
 
   /** 标签分组规则应用器实例（上游 data/repository/TagGroupRuleApplier.kt；懒构造，首次访问时用 DAO 装配） */
   private static tagGroupRuleApplierInstance: TagGroupRuleApplier | null = null;
+  /** 上游 data/repository/BookGroupMutationRepository.kt 的实现（分组变更） */
+  private static bookGroupMutationRepositoryInstance: BookGroupMutationRepository | null = null;
+  /** 上游 data/repository/BookImportRepository.kt 的实现（本地书导入/迁移重绑） */
+  private static bookImportRepositoryInstance: BookImportRepository | null = null;
+  /** 上游 data/repository/BookExportSettingsRepository.kt 的实现（导出设置读写） */
+  private static bookExportSettingsRepositoryInstance: BookExportSettingsRepository | null = null;
 
   /**
    * 标签分组规则应用器（1:1 上游 data/repository/TagGroupRuleApplier.kt）。
@@ -937,6 +953,28 @@ export class AppModule {
         new TagGroupRuleApplier(AppModule.book, AppModule.bookGroups, AppModule.tagGroupRule);
     }
     return AppModule.tagGroupRuleApplierInstance;
+  }
+
+  static get bookGroupMutationRepository(): BookGroupMutationRepository {
+    if (AppModule.bookGroupMutationRepositoryInstance === null) {
+      AppModule.bookGroupMutationRepositoryInstance = new BookGroupMutationRepositoryImpl(AppModule.book,
+        AppModule.bookGroups, AppModule.tagGroupRule, AppModule.tagGroupRuleApplier);
+    }
+    return AppModule.bookGroupMutationRepositoryInstance;
+  }
+
+  static get bookImportRepository(): BookImportRepository {
+    if (AppModule.bookImportRepositoryInstance === null) {
+      AppModule.bookImportRepositoryInstance = new BookImportRepositoryImpl(AppModule.book, AppModule.chapters);
+    }
+    return AppModule.bookImportRepositoryInstance;
+  }
+
+  static get bookExportSettingsRepository(): BookExportSettingsRepository {
+    if (AppModule.bookExportSettingsRepositoryInstance === null) {
+      AppModule.bookExportSettingsRepositoryInstance = new BookExportSettingsRepositoryImpl();
+    }
+    return AppModule.bookExportSettingsRepositoryInstance;
   }
 
   static get txtTocRules(): TxtTocRuleDao {
