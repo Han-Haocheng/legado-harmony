@@ -597,6 +597,10 @@ export class AppModule {
       AppModule.readAloudSettingsRepositoryInstance = new ReadAloudSettingsRepository();
       AppModule.checkSourceSettingsRepositoryInstance = new CheckSourceSettingsRepository();
       AppModule.bookshelfRepositoryInstance = new BookshelfRepositoryImpl();
+      // issue #163: RSS 三 DAO 必须先于其 getter 装配（getter fail-closed 会抛 AppModule not initialized）
+      AppModule.rssStarDao = new RssStarDaoImpl(store);
+      AppModule.rssReadRecordDao = new RssReadRecordDaoImpl(store);
+      AppModule.rssArticleDao = new RssArticleDaoImpl(store);
       AppModule.rssArticleRepositoryInstance = new RssArticleRepositoryImpl(AppModule.rssArticle);
       AppModule.rssFavoriteRepositoryInstance = new RssFavoriteRepositoryImpl(AppModule.rssStar);
       AppModule.rssReadRecordRepositoryInstance = new RssReadRecordRepositoryImpl(AppModule.rssReadRecord);
@@ -622,9 +626,6 @@ export class AppModule {
       AppModule.searchKeywordDao = new SearchKeywordDaoImpl(store);
       AppModule.searchContentHistoryDao = new SearchContentHistoryDaoImpl(store);
       AppModule.searchBookDao = new SearchBookDaoImpl(store);
-      AppModule.rssStarDao = new RssStarDaoImpl(store);
-      AppModule.rssReadRecordDao = new RssReadRecordDaoImpl(store);
-      AppModule.rssArticleDao = new RssArticleDaoImpl(store);
       AppModule.readRecordDao = new ReadRecordDaoImpl(store);
       AppModule.cacheDao = new CacheDaoImpl(store);
       // 源变量缓存注入（上游 BaseSource 走 CacheManager；本端实体不反向依赖 di，走静态注入槽）
@@ -740,7 +741,7 @@ export class AppModule {
       AppModule.initialized = true;
       Logger.info('AppModule initialized');
     } catch (err) {
-      Logger.error('AppModule init failed: ' + JSON.stringify(err));
+      Logger.error('AppModule init failed: ' + (err as Error).message + '\n' + (err as Error).stack);
       throw err as Error;
     }
   }

@@ -97,7 +97,7 @@ struct Index {
       MainNavigator.applyPersistedFontScale();
       this.booted = true;
     } catch (err) {
-      Logger.error('initServices failed: ' + JSON.stringify(err));
+      Logger.error('initServices failed: ' + (err as Error).message + '\n' + (err as Error).stack);
       this.bootError = '初始化失败，请重启应用';
       AppToast.show(this.bootError);
     }
