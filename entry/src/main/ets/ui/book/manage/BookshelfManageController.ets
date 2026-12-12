@@ -199,6 +199,119 @@ export class BookshelfManageController {
       await this.downloadBooks(intent.bookUrls, intent.downloadAllChapters);
       return;
     }
+    // ---- 本批（Goal #162）：dispatch 覆盖完整化（上游 when 顺序 :243-:358；数据面均已就位） ----
+    if (intent.kind === BookshelfManageIntentKind.STOP_DOWNLOAD) {
+      // 上游 :243 CacheBook.stop(context)：清队列，正在跑的章节完成当前章后停止
+      CacheBook.stop();
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.DELETE_BOOK_DOWNLOAD) {
+      // 上游 :245 CacheBook.remove(context, bookUrl)
+      CacheBook.remove(intent.bookUrl);
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.DISMISS_CHANGE_SOURCE_STATUS) {
+      // 上游 :292 清换源状态三件套（不动 isChangingSource）
+      this.state.changeSourceProgress = '';
+      this.state.changeSourceMessage = '';
+      this.state.changeSourceError = '';
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.DISMISS_BATCH_CHANGE_PREVIEW) {
+      // 上游 :299 batchChangePreviewItems = emptyList()
+      this.state.batchChangePreviewItems = [];
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EXPORT_USE_REPLACE) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.exportUseReplace = intent.enabled;
+        return next;
+      });
+      // 上游 :308-:310 SetExportUseReplace 附带 ShowMessage
+      this.emit(BookshelfManageEffect.showMessage(intent.enabled ? '替换净化功能已开启' : '替换净化功能已关闭'));
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_ENABLE_CUSTOM_EXPORT) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.enableCustomExport = intent.enabled;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EXPORT_NO_CHAPTER_NAME) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.exportNoChapterName = intent.enabled;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EXPORT_TO_WEB_DAV) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.exportToWebDav = intent.enabled;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EXPORT_PICTURE_FILE) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.exportPictureFile = intent.enabled;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_PARALLEL_EXPORT_BOOK) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.parallelExportBook = intent.enabled;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EXPORT_TYPE) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.exportType = intent.exportType;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_MANGA_EXPORT_FORMAT) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.mangaExportFormat = intent.exportFormat;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EXPORT_CHARSET) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.exportCharset = intent.exportCharset;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_BOOK_EXPORT_FILE_NAME) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.bookExportFileName = intent.exportFileName;
+        return next;
+      });
+      return;
+    }
+    if (intent.kind === BookshelfManageIntentKind.SET_EPISODE_EXPORT_FILE_NAME) {
+      this.saveExportSettings((current: BookExportSettings): BookExportSettings => {
+        const next: BookExportSettings = current.clone();
+        next.episodeExportFileName = intent.episodeExportFileName;
+        return next;
+      });
+      return;
+    }
   }
 
   /**
