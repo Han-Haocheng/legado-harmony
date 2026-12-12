@@ -29,9 +29,8 @@
  * 数据：无数据层依赖；errorText 由路由参数（MainNavKey.CrashReportParam.errorText）传入。
  */
 import { pasteboard } from '@kit.BasicServicesKit';
-import { HosFontPx, HosRadius } from '../theme/HosTokens';
+import { HosFontPx, HosRadius, HosSpacing } from '../';
 import { SettingsPage, SettingsTheme, AppToast } from '../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 @Component
 export struct CrashReportScreen {
@@ -88,13 +87,13 @@ export struct CrashReportScreen {
               .fontColor(SettingsTheme.text())
               .fontFamily('monospace')
               .width('100%')
-              .padding(KitTheme.spacing.sm)
+              .padding(HosSpacing.sm)
           }
           .scrollBar(BarState.Auto)
           .width('100%')
           .height(420)
           .backgroundColor(SettingsTheme.surfaceLow())
-          .borderRadius(KitTheme.radius.md)
+          .borderRadius(HosRadius.grid)
 
           Row() {
             Text('重启应用')

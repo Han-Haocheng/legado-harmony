@@ -2,9 +2,8 @@ import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { AiConfigData, AiConfigSnapshot, AiModelRow, AiProviderRow } from './AiConfigData';
 import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
-import { HosFontPx } from '../../theme/HosTokens';
+import { HosFontPx, HosSpacing } from '../../';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * AI 设置（一级页）。上游：ui/config/ai/AiConfigScreen.kt（214 行）+ AiConfigViewModel.kt。
@@ -84,7 +83,7 @@ export struct AiConfigScreen {
         .width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
 
-      List({ space: KitTheme.spacing.xs }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.snapshot.providers, (provider: AiProviderRow) => {
           ListItem() {
             Text(provider.providerName)

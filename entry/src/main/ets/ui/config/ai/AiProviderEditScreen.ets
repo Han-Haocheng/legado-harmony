@@ -1,6 +1,6 @@
 import { ConfigNav } from '../ConfigNav';
 import { AiConfigData } from './AiConfigData';
-import { HosColors, HosFontPx } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosSpacing } from '../../';
 import { AiProfileRepository, AiProviderDraft } from '../../../data/repository/AiProfileRepository';
 import { AiProtocol, AiProviderPresets } from '../../../domain/model/AiModels';
 import { AiModelProfile } from '../../../data/entities/AiModelProfile';
@@ -8,7 +8,6 @@ import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /** 自定义请求头一行（上游 HeaderRowsEditor 的 rows 元素） */
 class HeaderRow {
@@ -285,7 +284,7 @@ export struct AiProviderEditScreen {
     Column() {
       Text('自定义请求头').fontSize(HosFontPx.title4).fontWeight(FontWeight.Medium).width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 8 })
-      List({ space: KitTheme.spacing.xs }) {
+      List({ space: HosSpacing.xs }) {
         ForEach(this.headers, (row: HeaderRow) => {
           ListItem() {
             Row() {

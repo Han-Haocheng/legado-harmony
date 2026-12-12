@@ -2,9 +2,8 @@ import { AiConfigData } from './AiConfigData';
 import { AiTaskPresetConfig, AiTaskType } from '../../../domain/model/AiModels';
 import { TranslationConstants } from '../../../domain/model/TranslationConstants';
 import { Logger } from '../../../utils/AppLog';
-import { HosFontPx } from '../../theme/HosTokens';
+import { HosFontPx, HosSpacing } from '../../';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow, AppToast } from '../../common';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
 
 /**
  * 章节梗概配置。上游：ui/config/ai/summary/AiSummaryConfigScreen.kt（197 行）+ AiSummaryConfigViewModel.kt。
@@ -113,7 +112,7 @@ export struct AiSummaryConfigScreen {
         .onChange((value: string) => {
           this.draft = value;
         })
-      Row({ space: KitTheme.spacing.md }) {
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .onClick(() => {
