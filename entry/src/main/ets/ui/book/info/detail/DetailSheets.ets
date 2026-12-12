@@ -1,59 +1,77 @@
-import { BookGroup } from '../../../data/entities/BookGroup';
-import { BookSource } from '../../../data/entities/BookSource';
-import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
+import { BookGroup } from '../../../../data/entities/BookGroup';
+import { BookSource } from '../../../../data/entities/BookSource';
+import { SearchBook } from '../../../../service/source/schedule/SourceScheduler';
 import {
   BookInfoIntent,
   BookInfoIntentKind,
   ChangeSourceMigrationOptions
-} from './BookInfoContract';
-import { HosColors, HosType } from '../../theme/HosTokens';
-import { AppTheme as KitTheme } from '@arkui-kit/md3';
+} from '../BookInfoContract';
+import { HosSpacing } from '../../../theme/HosTokens';
+import { DetailTheme } from './theme/detailTheme';
 
 /**
- * 详情页底部面板。上游：ui/book/info/BookInfoSheets.kt（297 行）
- *   GroupSelectSheet  → BookInfoGroupSheet
- *   ChangeCoverSheet  → BookInfoCoverSheet
- *   ChangeSourceSheet → BookInfoSourceSheet（真正的换源面板在共享组件
- *                       ui/widget/components/changeSource/ChangeSourceSheet.kt（27KB），
- *                       本波次按「单源搜索 → 选条目 → 替换/新增」重做一版，见组件头注释）
- *   ShelfDeleteSheet  → BookInfoShelfDeleteSheet（上游 ui/book/info/ShelfDeleteSheet.kt）
- *
- * 面板本身不碰数据层：搜索通过 onSearch 回调回到 ViewModel，选中后回填 BookInfoIntent。
+ * 详情页底部面板集（单层 bindSheet 内容，规格 §4.4「操作面板」）。
+ * 上游：ui/book/info/BookInfoSheets.kt（297 行）+ ShelfDeleteSheet.kt（182 行）。
+ *   GroupSelectSheet  → DetailGroupSheet
+ *   ChangeCoverSheet  → DetailCoverSheet
+ *   ChangeSourceSheet → DetailSourceSheet（单源搜索 → 选条目 → 替换/新增，重做版）
+ *   ShelfDeleteSheet  → DetailShelfDeleteSheet
+ * 面板不碰数据层：搜索经 onSearch 回调回 ViewModel，选中后回填 BookInfoIntent。
  */
 
 /** 上游 GroupSelectSheet：单选分组 + 确认 */
 @Component
-export struct BookInfoGroupSheet {
-  @StorageProp('md3.revision') kitRevision: number = 0;
+export struct DetailGroupSheet {
   @Prop groups: BookGroup[] = [];
   @Prop currentGroup: number = 0;
   @State selected: number = 0;
   onConfirm: (groupId: number) => void = () => {};
-  onDismiss: () => void = () => {};
 
   aboutToAppear(): void {
     this.selected = this.currentGroup;
+  }
+
+  @Builder
+  groupRow(groupId: number, label: string) {
+    Row() {
+      Text(label)
+        .fontSize(DetailTheme.rowTitle)
+        .fontColor(this.selected === groupId ? DetailTheme.accent : DetailTheme.text)
+        .layoutWeight(1)
+      if (this.selected === groupId) {
+        Text('已选')
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.accent)
+      }
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 48 })
+    .accessibilityText('分组 ' + label)
+    .onClick(() => {
+      this.selected = groupId;
+    })
   }
 
   build() {
     Column() {
       Row() {
         Text('选择分组')
-          .fontSize(HosType.title4)
+          .fontSize(DetailTheme.sheetTitle)
           .fontWeight(FontWeight.Medium)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .fontColor(DetailTheme.text)
           .layoutWeight(1)
+          .textAlign(TextAlign.Start)
         Text('确定')
-          .fontSize(HosType.subtitle1)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-          .padding(8)
+          .fontSize(DetailTheme.headSub)
+          .fontColor(DetailTheme.accent)
+          .padding(HosSpacing.sm)
           .accessibilityText('确定选择分组')
           .onClick(() => {
             this.onConfirm(this.selected);
           })
       }
       .width('100%')
-      .padding({ bottom: 8 })
+      .padding({ bottom: HosSpacing.sm })
 
       List() {
         ListItem() {
@@ -69,46 +87,20 @@ export struct BookInfoGroupSheet {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 8, bottom: 24 })
-  }
-
-  @Builder
-  groupRow(groupId: number, label: string) {
-    Row() {
-      Text(label)
-        .fontSize(HosType.subtitle1)
-        .fontColor(this.selected === groupId ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).onSurface)
-        .layoutWeight(1)
-      if (this.selected === groupId) {
-        Text('已选')
-          .fontSize(HosType.body3)
-          .fontColor(KitTheme.scheme(this.kitRevision).primary)
-      }
-    }
-    .width('100%')
-    .constraintSize({ minHeight: 48 })
-    .accessibilityText('分组 ' + label)
-    .onClick(() => {
-      this.selected = groupId;
-    })
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.sm, bottom: HosSpacing.xxl })
   }
 }
 
 /**
- * 换封面面板。
- *
- * 与上游 ChangeCoverSheet 的差异（本端能力边界，不是遗漏）：上游是「用全部启用书源并发搜同名书，
- * 把命中书的封面拼成九宫格任选」，需要跨源并发的搜书面板（ui/book/changesource 那套还在排队）。
- * 本波次先给两条确定可用的路径：恢复书源封面（清空自定义封面）、手填/粘贴封面地址并预览。
+ * 换封面面板。与上游 ChangeCoverSheet 的差异（能力边界，非遗漏）：上游是「用全部启用书源
+ * 并发搜同名书，封面拼成九宫格任选」，跨源搜书面板未移植；先给两条确定路径：恢复书源封面、
+ * 手填/粘贴封面地址并预览。
  */
 @Component
-export struct BookInfoCoverSheet {
-  @StorageProp('md3.revision') kitRevision: number = 0;
+export struct DetailCoverSheet {
   @Prop currentCover: string = '';
-  @Prop bookName: string = '';
   @State draftCover: string = '';
   onSelect: (coverUrl: string) => void = () => {};
-  onDismiss: () => void = () => {};
 
   aboutToAppear(): void {
     this.draftCover = this.currentCover;
@@ -122,23 +114,24 @@ export struct BookInfoCoverSheet {
   }
 
   build() {
-    Column({ space: KitTheme.spacing.md }) {
+    Column({ space: HosSpacing.md }) {
       Text('更换封面')
-        .fontSize(HosType.title4)
+        .fontSize(DetailTheme.sheetTitle)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(DetailTheme.text)
         .width('100%')
-      Text('上游是用启用中的书源搜同名书、把封面拼成网格任选（ChangeCoverSheet）；'
-        + '跨源搜书面板还没移植，这里先支持填封面地址与恢复默认。')
-        .fontSize(HosType.body3)
-        .fontColor(KitTheme.scheme(this.kitRevision).outline)
+        .textAlign(TextAlign.Start)
+      Text('上游是用启用中的书源搜同名书、把封面拼成网格任选（ChangeCoverSheet）；跨源搜书面板还没移植，这里先支持填封面地址与恢复默认。')
+        .fontSize(DetailTheme.rowCaption)
+        .fontColor(DetailTheme.subText)
         .width('100%')
+        .textAlign(TextAlign.Start)
 
       if (this.previewSource().length > 0) {
         Image(this.previewSource())
           .width(112)
           .height(157)
-          .borderRadius(KitTheme.radius.md)
+          .borderRadius(DetailTheme.cardRadius)
           .objectFit(ImageFit.Cover)
           .alt('')
       }
@@ -149,12 +142,12 @@ export struct BookInfoCoverSheet {
           this.draftCover = value;
         })
 
-      Row({ space: KitTheme.spacing.md }) {
+      Row({ space: HosSpacing.md }) {
         Button('恢复书源封面')
           .layoutWeight(1)
           .height(42)
-          .backgroundColor(HosColors.componentNormal)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .backgroundColor(DetailTheme.card)
+          .fontColor(DetailTheme.text)
           .onClick(() => {
             this.onSelect('');
           })
@@ -169,20 +162,17 @@ export struct BookInfoCoverSheet {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.lg, bottom: HosSpacing.xxl })
   }
 }
 
 /**
- * 换源面板。
- *
- * 流程：输入关键字（默认书名）→ 逐个书源搜索（上游是并发流式，这里按需单源搜索，
+ * 换源面板。流程：输入关键字（默认书名）→ 逐个书源搜索（上游是并发流式，这里按需单源搜索，
  * 避免一次打满所有源）→ 选中一条结果 → 勾选迁移项 → 「替换本书」或「作为新书加入」。
  * 目标源的详情与目录解析在 ViewModel 里做（replaceWithSource / addSourceAsNewBook）。
  */
 @Component
-export struct BookInfoSourceSheet {
-  @StorageProp('md3.revision') kitRevision: number = 0;
+export struct DetailSourceSheet {
   @Prop sources: BookSource[] = [];
   @Prop initialKeyword: string = '';
   @State keyword: string = '';
@@ -204,7 +194,6 @@ export struct BookInfoSourceSheet {
     () => Promise.resolve(new Array<SearchBook>());
   onReplace: (intent: BookInfoIntent) => void = () => {};
   onAddAsNewBook: (intent: BookInfoIntent) => void = () => {};
-  onDismiss: () => void = () => {};
 
   aboutToAppear(): void {
     this.keyword = this.initialKeyword;
@@ -267,9 +256,10 @@ export struct BookInfoSourceSheet {
   optionRow(label: string, checked: boolean, onToggle: (value: boolean) => void) {
     Row() {
       Text(label)
-        .fontSize(HosType.body2)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontSize(DetailTheme.rowTitle)
+        .fontColor(DetailTheme.text)
         .layoutWeight(1)
+        .textAlign(TextAlign.Start)
       Toggle({ type: ToggleType.Switch, isOn: checked })
         .accessibilityText(label)
         .onChange((isOn: boolean) => {
@@ -283,12 +273,13 @@ export struct BookInfoSourceSheet {
   }
 
   build() {
-    Column({ space: KitTheme.spacing.md }) {
+    Column({ space: HosSpacing.md }) {
       Text('换源')
-        .fontSize(HosType.title4)
+        .fontSize(DetailTheme.sheetTitle)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(DetailTheme.text)
         .width('100%')
+        .textAlign(TextAlign.Start)
 
       TextInput({ placeholder: '书名或关键字', text: this.keyword })
         .constraintSize({ minHeight: 40 })
@@ -298,33 +289,34 @@ export struct BookInfoSourceSheet {
 
       if (this.error.length > 0) {
         Text(this.error)
-          .fontSize(HosType.body3)
-          .fontColor(HosColors.warning)
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.danger)
           .width('100%')
+          .textAlign(TextAlign.Start)
       }
 
       List() {
         ForEach(this.sources, (source: BookSource) => {
           ListItem() {
             Row() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(source.bookSourceName.length > 0 ? source.bookSourceName : source.bookSourceUrl)
-                  .fontSize(HosType.body2)
-                  .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+                  .fontSize(DetailTheme.rowTitle)
+                  .fontColor(DetailTheme.text)
                   .width('100%')
                   .textAlign(TextAlign.Start)
                 Text(source.bookSourceGroup === null ? '未分组' : source.bookSourceGroup)
-                  .fontSize(HosType.caption)
-                  .fontColor(KitTheme.scheme(this.kitRevision).outline)
+                  .fontSize(DetailTheme.rowCaption)
+                  .fontColor(DetailTheme.subText)
                   .width('100%')
                   .textAlign(TextAlign.Start)
               }
               .layoutWeight(1)
 
               Text(this.searchingUrl === source.bookSourceUrl ? '搜索中…' : '搜索')
-                .fontSize(HosType.body2)
-                .fontColor(KitTheme.scheme(this.kitRevision).primary)
-                .padding(8)
+                .fontSize(DetailTheme.rowTitle)
+                .fontColor(DetailTheme.accent)
+                .padding(HosSpacing.sm)
                 .accessibilityText('在 ' + source.bookSourceName + ' 搜索')
                 .onClick(() => {
                   this.runSearch(source);
@@ -340,26 +332,30 @@ export struct BookInfoSourceSheet {
 
       if (this.results.length > 0) {
         Text('搜索结果（' + this.results.length.toString() + ' 条）')
-          .fontSize(HosType.body3)
-          .fontColor(KitTheme.scheme(this.kitRevision).outline)
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.subText)
           .width('100%')
+          .textAlign(TextAlign.Start)
         List() {
           ForEach(this.results, (hit: SearchBook, index: number) => {
             ListItem() {
-              Column({ space: KitTheme.spacing.xs }) {
+              Column({ space: HosSpacing.xs }) {
                 Text(hit.name)
-                  .fontSize(HosType.body2)
-                  .fontColor(this.pickedIndex === index ? KitTheme.scheme(this.kitRevision).primary : KitTheme.scheme(this.kitRevision).onSurface)
+                  .fontSize(DetailTheme.rowTitle)
+                  .fontColor(this.pickedIndex === index ? DetailTheme.accent : DetailTheme.text)
                   .width('100%')
                   .textAlign(TextAlign.Start)
                 Text(hit.author + (hit.lastChapter.length > 0 ? ' · ' + hit.lastChapter : ''))
-                  .fontSize(HosType.caption)
-                  .fontColor(KitTheme.scheme(this.kitRevision).outline)
+                  .fontSize(DetailTheme.rowCaption)
+                  .fontColor(DetailTheme.subText)
                   .width('100%')
                   .textAlign(TextAlign.Start)
               }
               .width('100%')
-              .padding({ top: 6, bottom: 6 })
+              .padding({
+                top: HosSpacing.xs,
+                bottom: HosSpacing.xs
+              })
               .accessibilityText(hit.name + ' ' + hit.author)
               .onClick(() => {
                 this.pickedIndex = index;
@@ -395,12 +391,12 @@ export struct BookInfoSourceSheet {
           this.migrateReadConfig = value;
         })
 
-        Row({ space: KitTheme.spacing.md }) {
+        Row({ space: HosSpacing.md }) {
           Button('作为新书加入')
             .layoutWeight(1)
             .height(42)
-            .backgroundColor(HosColors.componentNormal)
-            .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+            .backgroundColor(DetailTheme.card)
+            .fontColor(DetailTheme.text)
             .enabled(this.pickedIndex >= 0)
             .onClick(() => {
               const intent: BookInfoIntent = this.buildIntent(BookInfoIntentKind.ADD_SOURCE_AS_NEW_BOOK);
@@ -419,50 +415,49 @@ export struct BookInfoSourceSheet {
       }
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 12, bottom: 24 })
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.md, bottom: HosSpacing.xxl })
   }
 }
 
 /**
- * 已入架书籍的删除面板。上游：ui/book/info/ShelfDeleteSheet.kt（182 行）
- *
- * 上游这一页还列出「同一部作品的其他副本」（书架冲突用例）供切换/防止误删；
- * 冲突用例未移植，这里只保留删除确认与「保留原件」说明，并在文案里说清这一点。
+ * 已入架书籍的删除面板。上游：ui/book/info/ShelfDeleteSheet.kt（182 行）。
+ * 上游这一页还列出「同一部作品的其他副本」供切换/防误删；冲突用例未移植，
+ * 这里保留删除确认与「保留原件」语义（deleteOriginal 载荷随 SHELF_DELETE_CONFIRM 上抛）。
  */
 @Component
-export struct BookInfoShelfDeleteSheet {
-  @StorageProp('md3.revision') kitRevision: number = 0;
+export struct DetailShelfDeleteSheet {
   @Prop bookName: string = '';
   @Prop deleteOriginal: boolean = false;
   onConfirm: (deleteOriginal: boolean) => void = () => {};
   onDismiss: () => void = () => {};
 
   build() {
-    Column({ space: KitTheme.spacing.md }) {
+    Column({ space: HosSpacing.md }) {
       Text('从书架删除')
-        .fontSize(HosType.title4)
+        .fontSize(DetailTheme.sheetTitle)
         .fontWeight(FontWeight.Medium)
-        .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+        .fontColor(DetailTheme.text)
         .width('100%')
-      Text('《' + this.bookName + '》会从书架移除，章节缓存一并清除。'
-        + '（上游还会列出同一作品的其他副本供切换，冲突用例未移植。）')
-        .fontSize(HosType.body3)
-        .fontColor(KitTheme.scheme(this.kitRevision).outline)
+        .textAlign(TextAlign.Start)
+      Text('《' + this.bookName + '》会从书架移除，章节缓存一并清除。（上游还会列出同一作品的其他副本供切换，冲突用例未移植。）')
+        .fontSize(DetailTheme.rowCaption)
+        .fontColor(DetailTheme.subText)
         .width('100%')
-      Row({ space: KitTheme.spacing.md }) {
+        .textAlign(TextAlign.Start)
+      Row({ space: HosSpacing.md }) {
         Button('取消')
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
-          .backgroundColor(HosColors.componentNormal)
-          .fontColor(KitTheme.scheme(this.kitRevision).onSurface)
+          .backgroundColor(DetailTheme.card)
+          .fontColor(DetailTheme.text)
           .onClick(() => {
             this.onDismiss();
           })
         Button('删除')
           .layoutWeight(1)
           .height(44)
-          .backgroundColor(HosColors.warning)
-          .fontColor(KitTheme.scheme(this.kitRevision).onPrimary)
+          .backgroundColor(DetailTheme.danger)
+          .fontColor(DetailTheme.text)
           .onClick(() => {
             this.onConfirm(this.deleteOriginal);
           })
@@ -470,6 +465,76 @@ export struct BookInfoShelfDeleteSheet {
       .width('100%')
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 16, bottom: 24 })
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.lg, bottom: HosSpacing.xxl })
+  }
+}
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+function previewGroups(): BookGroup[] {
+  const a: BookGroup = new BookGroup();
+  a.groupId = 1;
+  a.groupName = '默认分组';
+  const b: BookGroup = new BookGroup();
+  b.groupId = 2;
+  b.groupName = '追更中';
+  return [a, b];
+}
+
+function previewSources(): BookSource[] {
+  const s: BookSource = new BookSource();
+  s.bookSourceUrl = 'https://example-source.test';
+  s.bookSourceName = '示例书源';
+  s.bookSourceGroup = '默认';
+  return [s];
+}
+
+@Preview({ title: 'DetailGroupSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailGroupSheetPreview {
+  build() {
+    Column() {
+      DetailGroupSheet({ groups: previewGroups(), currentGroup: 1, onConfirm: () => {} })
+    }
+    .backgroundColor(DetailTheme.card)
+  }
+}
+
+@Preview({ title: 'DetailCoverSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailCoverSheetPreview {
+  build() {
+    Column() {
+      DetailCoverSheet({ currentCover: '', onSelect: () => {} })
+    }
+    .backgroundColor(DetailTheme.card)
+  }
+}
+
+@Preview({ title: 'DetailSourceSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailSourceSheetPreview {
+  build() {
+    Column() {
+      DetailSourceSheet({
+        sources: previewSources(),
+        initialKeyword: '诡秘之主',
+        onSearch: () => Promise.resolve(new Array<SearchBook>()),
+        onReplace: () => {},
+        onAddAsNewBook: () => {}
+      })
+    }
+    .backgroundColor(DetailTheme.card)
+  }
+}
+
+@Preview({ title: 'DetailShelfDeleteSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailShelfDeleteSheetPreview {
+  build() {
+    Column() {
+      DetailShelfDeleteSheet({ bookName: '诡秘之主', deleteOriginal: false, onConfirm: () => {}, onDismiss: () => {} })
+    }
+    .backgroundColor(DetailTheme.card)
   }
 }

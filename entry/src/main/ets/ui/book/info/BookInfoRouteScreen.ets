@@ -6,7 +6,8 @@ import {
   BookInfoEffect,
   BookInfoEffectKind,
   BookInfoIntent,
-  BookInfoIntentKind
+  BookInfoIntentKind,
+  BookInfoSheetKind
 } from './BookInfoContract';
 import { BookInfoScreen } from './BookInfoScreen';
 import { BookInfoViewModel } from './BookInfoViewModel';
@@ -16,16 +17,17 @@ import {
   AppEventPayload,
   SourceChangedEvent
 } from '../../../utils/AppEventBus';
-import { AppToast } from '../../common';
+import { MainNavBackGate } from '../../main/MainNavBackGate';
+import { ShellFeedback } from '../../shell/ShellFeedback';
 
 /**
- * 书籍详情页宿主。上游：ui/book/info/BookInfoRouteScreen.kt（348 行）
+ * 书籍详情页宿主（W2-D 壳车道重写版）。上游：ui/book/info/BookInfoRouteScreen.kt（348 行）。
  *
- * 上游这一层做的事：initData 时机、生命周期 ON_RESUME 刷新书架态、effects 收集与分派
- * （toast / finish / 打开阅读页 / 打开目录 / 打开编辑页 / 打开书源登录 / 打开搜索 /
- * 文件选择器 / 生物验证）。鸿蒙侧保留结构，能落地的落地：
+ * 与旧版（页内 Stack 叠层）的差异：宿主把 UiState.sheet 的 kind 直接传给屏（屏内单层 bindSheet）；
+ * 返回语义 = MainNavBackGate（系统返回键直接弹栈，页内 sheet 打开时先收 sheet）。
+ * effects 分派表保持 1:1：
  *
- *   ShowMessage        → toast
+ *   ShowMessage        → ShellFeedback（HDS 反馈；HdsSnackBar 需 UIContext，取不到时退 AppToast）
  *   Finish             → onBack()
  *   OpenReader         → onOpenReader(...)
  *   OpenToc            → onOpenToc(bookUrl)
@@ -33,14 +35,10 @@ import { AppToast } from '../../common';
  *   OpenSourceLogin    → onOpenSourceLogin(sourceUrl)
  *   CopyText           → 系统剪贴板
  *   OpenSearch         → onOpenSearch(keyword)
- *   （OpenFile / 生物验证 / 文件选择器 / WebView 简介 —— 对应能力未移植，见 BookInfoScreen 页尾说明）
+ *   （OpenFile / 生物验证 / 文件选择器 / WebView 简介 —— 对应能力未移植，见 BookInfoScreen 说明）
  *
- * 组件名为什么不是 BookInfoRouteScreen：ui/main/routes/BookInfoRouteScreen.ets 里已有一个同名
- * 结构体。ArkUI 的 @Component 按名字全局注册，同名会撞（实测报「Property 'xxx' is not assignable
- * to the same property in base type 'CustomComponent'」，很难查）。导航图注册时用本组件：
- *   BookInfoDetailHost
- * 上一版那个 ui/main/routes/BookInfoRouteScreen.ets 属于导航骨架波次的过渡件，
- * 由 Lead 在切换注册时删除。
+ * 组件名 BookInfoDetailHost：ui/main/routes/ 里曾有同名过渡件（@Component 按名字全局注册，
+ * 同名会撞编译错），导航图注册时用本组件名（与旧版一致，MainNavGraph 零改动面）。
  */
 @Component
 export struct BookInfoDetailHost {
@@ -55,12 +53,10 @@ export struct BookInfoDetailHost {
   /** ViewModel 状态变化的驱动计数 */
   @State version: number = 0;
   private vm: BookInfoViewModel = new BookInfoViewModel();
-  /**
-   * 换源事件的退订句柄（AppEventBus.subscribe 的返回值）。
-   * 初值给空函数，生命周期里可以无脑先退订再订阅；aboutToDisappear 不保证一定执行（进程被杀），
-   * 靠「先退订」保证不会残留登记导致一次换源重读两遍。
-   */
+  /** 换源事件的退订句柄（AppEventBus.subscribe 的返回值） */
   private offSourceChanged: () => void = () => {};
+  /** 返回闸门注册键（本路由名） */
+  private static readonly ROUTE: string = 'book_info';
 
   onBack: () => void = () => {};
   onOpenReader: (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean) => void =
@@ -69,21 +65,35 @@ export struct BookInfoDetailHost {
   onOpenBookInfoEdit: (bookUrl: string) => void = () => {};
   onOpenSourceLogin: (sourceUrl: string) => void = () => {};
   onOpenSearch: (keyword: string) => void = () => {};
-  /** 集成接线（agent-4）：书籍知识页（上游 onOpenKnowledgeList(bookUrl)，BookInfoRouteScreen.kt:75/211） */
+  /** 集成接线（agent-4）：书籍知识页（上游 onOpenKnowledgeList(bookUrl)） */
   onOpenKnowledgeList: (bookUrl: string) => void = () => {};
   /** 书架数据可能变了（入架/删书/改分组/改备注），由导航宿主决定怎么刷新 */
   onShelfChanged: () => void = () => {};
 
   aboutToAppear(): void {
-    // ViewModel 的状态收口（syncState）回调这里：await 之后才改状态的异步动作用它补一次重渲染
     this.vm.onChanged = () => {
       this.version = this.version + 1;
     };
+    // 标题栏书名发布（pages/Index.ets 的 ROUTE_BOOK_INFO 分支读 shellDetailTitle）
+    AppStorage.setOrCreate<string>('shellDetailTitle', this.name.length > 0 ? this.name : '书籍详情');
     this.bindSourceChanged();
+    MainNavBackGate.register(BookInfoDetailHost.ROUTE, (): boolean => {
+      const sheetKind: number = this.vm === null ? BookInfoSheetKind.NONE : this.vm.snapshot().sheet;
+      if (sheetKind !== BookInfoSheetKind.NONE) {
+        this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_SHEET));
+        return true;
+      }
+      if (this.vm !== null && this.vm.snapshot().dialog === 1) {
+        this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.DISMISS_DIALOG));
+        return true;
+      }
+      return false;
+    });
     this.initData();
   }
 
   aboutToDisappear(): void {
+    MainNavBackGate.clear(BookInfoDetailHost.ROUTE);
     // 换源订阅只活在本页：离开就退订（幂等，重复调用无副作用）
     this.offSourceChanged();
     this.offSourceChanged = () => {};
@@ -93,11 +103,7 @@ export struct BookInfoDetailHost {
 
   /**
    * 本书换了书源（AppEventBus 的 SOURCE_CHANGED）之后重读本页。
-   *
    * 只处理当前这本书：事件带 bookUrl，换的是别的书就不动。
-   * 本页自己发起的换源也会收到一次（上游 BookInfoViewModel.kt:1229 就是在本页投递这条事件）：
-   * 重新 initData 只重读库里的书 / 目录 / 书源，不打网络，重复执行是幂等的；
-   * 书架由书架页自己的订阅（'shelfRefreshTick' 通道）刷新，这里不重复通知。
    */
   private bindSourceChanged(): void {
     this.offSourceChanged();
@@ -121,20 +127,19 @@ export struct BookInfoDetailHost {
       await this.vm.initData(this.bookUrl, this.name, this.author, this.origin, this.coverPath);
     } catch (err) {
       Logger.error('BookInfoDetailHost initData failed: ' + (err as Error).message);
-      AppToast.show('加载书籍失败');
+      ShellFeedback.show(this.getUIContext(), '加载书籍失败');
     }
     this.version = this.version + 1;
     this.runEffects();
   }
 
-
   private async copyText(text: string): Promise<void> {
     try {
       const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
       await pasteboard.getSystemPasteboard().setData(data);
-      AppToast.show('已复制');
+      ShellFeedback.show(this.getUIContext(), '已复制');
     } catch (err) {
-      AppToast.show('复制失败');
+      ShellFeedback.show(this.getUIContext(), '复制失败');
     }
   }
 
@@ -143,7 +148,7 @@ export struct BookInfoDetailHost {
     const effects: BookInfoEffect[] = this.vm.drainEffects();
     for (const effect of effects) {
       if (effect.kind === BookInfoEffectKind.SHOW_MESSAGE) {
-        AppToast.show(effect.message);
+        ShellFeedback.show(this.getUIContext(), effect.message);
       } else if (effect.kind === BookInfoEffectKind.FINISH) {
         this.onShelfChanged();
         this.onBack();
