@@ -23,6 +23,9 @@ export class MainDestination {
 }
 
 export const DEST_HOME: MainDestination = new MainDestination('home', '首页');
+
+/** 全局壳主页目的地名（HdsNavigation homeDestination.name，W1 issue #172） */
+export const SHELL_HOME_ROUTE = 'main';
 export const DEST_BOOKSHELF: MainDestination = new MainDestination('bookshelf', '书架');
 export const DEST_EXPLORE: MainDestination = new MainDestination('explore', '发现');
 export const DEST_RSS: MainDestination = new MainDestination('rss', '订阅');
