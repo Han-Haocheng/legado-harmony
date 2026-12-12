@@ -18,7 +18,7 @@ import { RegexCastRuleDao } from '../../../../data/dao/RegexCastRuleDao';
 import { RegexCastRule } from '../../../../data/entities/RegexCastRule';
 import { RegexCastGroup } from '../../../../data/entities/RegexCastGroup';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 @Component

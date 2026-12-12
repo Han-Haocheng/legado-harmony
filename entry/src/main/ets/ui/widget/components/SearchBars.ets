@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { a11yText } from '../WidgetText';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 搜索组件族。上游：

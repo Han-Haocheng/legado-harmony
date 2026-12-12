@@ -1,4 +1,4 @@
-import { HosColors, HosSizes } from '../../../';
+import { HosColors, HosSizes } from '../../../theme/HosTokens';
 import { AppIcons } from './AppIcons';
 
 /**

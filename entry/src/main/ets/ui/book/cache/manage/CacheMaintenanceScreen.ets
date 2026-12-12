@@ -41,7 +41,7 @@ import {
   WordCountRecountTarget
 } from '../../../../domain/model/CacheMaintenanceIssue';
 import { Logger } from '../../../../utils/AppLog';
-import { HosFontPx, HosSpacing } from '../../../';
+import { HosFontPx, HosSpacing } from '../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../../common';
 
 const TAB_ORPHAN: number = 0;

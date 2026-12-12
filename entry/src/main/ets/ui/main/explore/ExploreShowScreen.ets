@@ -28,7 +28,7 @@ import { ExploreRepositoryImpl } from '../../../data/repository/ExploreRepositor
 import { ExploreBooksUseCase, ExploreResult } from '../../../domain/usecase/ExploreBooksUseCase';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppBar } from '../../common';
 

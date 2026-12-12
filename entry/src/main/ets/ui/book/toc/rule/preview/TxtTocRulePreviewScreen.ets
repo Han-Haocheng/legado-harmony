@@ -41,9 +41,8 @@ import { AppModule } from '../../../../../di/AppModule';
 import { Book } from '../../../../../data/entities/Book';
 import { TxtTocRule } from '../../../../../data/entities/TxtTocRule';
 import { compileRuleRegex } from '../../../../../utils/JavaRegexCompat';
-import { HosColors } from '../../../../../ui/theme/HosTokens';
+import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../../../theme/HosTokens';
 import { Logger } from '../../../../../utils/AppLog';
-import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../../../';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../../../common';
 
 const MAX_READ_BYTES: number = 32 * 1024 * 1024;
@@ -438,7 +437,7 @@ export struct TxtTocRulePreviewScreen {
       }
       .width('90%')
       .padding(HosSpacing.lg)
-      .borderRadius(HosRadius.iconallButton)
+      .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }
     .width('100%')

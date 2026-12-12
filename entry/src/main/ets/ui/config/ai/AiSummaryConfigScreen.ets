@@ -2,7 +2,7 @@ import { AiConfigData } from './AiConfigData';
 import { AiTaskPresetConfig, AiTaskType } from '../../../domain/model/AiModels';
 import { TranslationConstants } from '../../../domain/model/TranslationConstants';
 import { Logger } from '../../../utils/AppLog';
-import { HosFontPx, HosSpacing } from '../../';
+import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow, AppToast } from '../../common';
 
 /**

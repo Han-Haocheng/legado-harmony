@@ -12,7 +12,7 @@ import {
 import { GetReadRecordOverviewUseCase } from './ReadRecordOverviewUseCase';
 import { ReadingTimeBarChartCard, ReadRecordStatsCard } from './ReadRecordCharts';
 import { Logger } from '../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 阅读记录总览页。上游：ui/book/readRecord/ReadRecordOverviewScreen.kt（547 行）

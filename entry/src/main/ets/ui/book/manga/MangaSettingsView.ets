@@ -27,7 +27,7 @@ import {
   MangaWidePageMode,
   MangaZoomStartPosition
 } from './config/MangaReaderConfig';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 const CATEGORY_TITLES: string[] = ['阅读', '页脚', '菜单', '滤镜', '自动阅读'];
 

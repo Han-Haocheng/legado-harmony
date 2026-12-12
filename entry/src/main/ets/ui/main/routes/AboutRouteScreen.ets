@@ -1,7 +1,7 @@
 import { common, bundleManager } from '@kit.AbilityKit';
 import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
-import { HosColors, HosType } from '../../';
+import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { MainNavigator } from '../MainNavigator';
 import { CrashReportParam, ROUTE_CRASH_REPORT } from '../MainNavKey';

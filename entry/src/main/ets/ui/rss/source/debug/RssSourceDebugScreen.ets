@@ -28,7 +28,7 @@ import { AppModule } from '../../../../di/AppModule';
 import { RssSource } from '../../../../data/entities/RssSource';
 import { CoroutineScope } from '../../../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../../../model/Debug';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { AppToast } from '../../../common';
 

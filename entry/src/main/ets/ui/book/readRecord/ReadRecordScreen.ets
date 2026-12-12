@@ -15,7 +15,7 @@ import { ReadRecordViewModel } from './ReadRecordViewModel';
 import { ReadRecordKeysSource } from './ReadRecordKeysSource';
 import { ROUTE_READ_RECORD } from '../../main/MainNavKey';
 import { MainNavBackGate } from '../../main/MainNavBackGate';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
 
 /**

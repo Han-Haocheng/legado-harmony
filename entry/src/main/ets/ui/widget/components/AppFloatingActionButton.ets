@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosSpacing, HosType } from '../../';
+import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 悬浮操作按钮。上游：ui/widget/components/AppFloatingActionButton.kt（26 个页面引用）

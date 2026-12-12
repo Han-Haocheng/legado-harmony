@@ -3,7 +3,7 @@ import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { TopBarNavigationButton } from './TopBar';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosSpacing, HosType } from '../../';
+import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 列表页脚手架。上游：ui/widget/components/list/

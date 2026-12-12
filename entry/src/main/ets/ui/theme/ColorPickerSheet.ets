@@ -2,7 +2,6 @@ import { ColorHsv, ColorPalette } from './ColorPalette';
 import { HosColors } from './HosTokens';
 import { LegadoTypography } from './Typography';
 import { ColorUtils } from '../common/theme/ColorUtils';
-import { HosColors } from '../../theme/HosTokens';
 
 /**
  * 颜色选择器（底部弹层）。

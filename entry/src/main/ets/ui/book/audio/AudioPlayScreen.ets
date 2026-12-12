@@ -50,7 +50,7 @@ import {
   AudioPlayUiState
 } from '../../../feature/audio/AudioPlayContract';
 import { PlayMode } from '../../../model/audio/AudioPlay';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { BookSourceEditParam, ROUTE_BOOK_SOURCE_EDIT } from '../../main/MainNavKey';
 import { MainNavigator } from '../../main/MainNavigator';
 import { pasteboard } from '@kit.BasicServicesKit';

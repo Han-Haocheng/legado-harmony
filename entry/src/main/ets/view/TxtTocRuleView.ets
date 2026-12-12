@@ -1,6 +1,6 @@
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { AppTheme, ThemeColors } from './Theme';
-import { HosSpacing } from '../theme/HosTokens';
+import { HosSpacing } from '../ui/theme/HosTokens';
 
 /** 顶栏高度，与替换净化页保持一致 */
 const TOP_BAR_HEIGHT: number = 52;

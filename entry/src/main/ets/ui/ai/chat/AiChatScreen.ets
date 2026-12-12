@@ -14,7 +14,7 @@ import {
 } from './AiChatContract';
 import { AiGeneratedMessageContent } from './AiGeneratedMessageContent';
 import { AiReasoningModeButton } from '../AiReasoningModeButton';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppBar } from '../../common';
 
 @Component

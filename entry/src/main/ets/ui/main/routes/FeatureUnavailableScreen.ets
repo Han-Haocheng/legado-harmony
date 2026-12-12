@@ -1,5 +1,5 @@
 import { ReadTheme } from '../../../common/Constants';
-import { HosColors, HosRadius, HosType } from '../../';
+import { HosColors, HosRadius, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**

@@ -10,7 +10,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { MangaChapterItem } from './MangaReaderContract';
-import { HosColors, HosType } from '../../';
+import { HosColors, HosType } from '../../theme/HosTokens';
 
 @Component
 export struct MangaCatalogView {

@@ -31,7 +31,7 @@
  */
 import { AppModule } from '../../../di/AppModule';
 import { RuleSub } from '../../../data/entities/RuleSub';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
 
@@ -323,7 +323,7 @@ export struct RuleSubScreen {
             .fontSize(HosType.body3)
             .fontColor(index === this.draftType ? HosColors.onEmphasize : HosColors.textPrimary)
             .backgroundColor(index === this.draftType ? HosColors.emphasize : HosColors.componentNormal)
-            .borderRadius(HosRadius.iconallButton)
+            .borderRadius(HosRadius.smallButton)
             .constraintSize({ minHeight: HosSizes.smallButton })
             .padding({ left: HosSpacing.md, right: HosSpacing.md })
             .margin({ right: HosSpacing.sm })

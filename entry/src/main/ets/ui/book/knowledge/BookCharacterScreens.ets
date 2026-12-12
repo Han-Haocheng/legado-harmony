@@ -24,7 +24,7 @@ import {
   KnowledgeHeader,
   KnowledgeTagEditor,
 } from './KnowledgeSharedComponents';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
 
 /**

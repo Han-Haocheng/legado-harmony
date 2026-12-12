@@ -1,5 +1,5 @@
 import { ReadTheme } from '../common/Constants';
-import { HosColors } from '../theme/HosTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /**
  * 主题色板。字段全部给默认值（透明），规避 ArkTS 空值判断；取值形态为系统资源 ResourceColor。
@@ -9,7 +9,7 @@ export class ThemeColors {
   background: ResourceColor = HosColors.transparent;
   text: ResourceColor = HosColors.transparent;
   subText: ResourceColor = HosColors.transparent;
-  surface: ResourceColor = tracked via HosColors.transparent;
+  surface: ResourceColor = HosColors.transparent;
   accent: ResourceColor = HosColors.transparent;
 }
 

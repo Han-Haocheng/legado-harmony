@@ -1,7 +1,7 @@
 import { ReadTheme } from '../common/Constants';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppTheme, ThemeColors } from './Theme';
-import { HosColors, HosRadius, HosSpacing } from '../theme/HosTokens';
+import { HosColors, HosRadius, HosSpacing } from '../ui/theme/HosTokens';
 
 /** 输入框统一高度 */
 const INPUT_HEIGHT: number = 40;

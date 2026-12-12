@@ -28,7 +28,7 @@ import {
   EDIT_TAB_TITLES
 } from './BookSourceEditFields';
 import { BookSourceEditModel, BookSourceEditState } from './BookSourceEditModel';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;

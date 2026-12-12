@@ -11,7 +11,7 @@ import {
   BookshelfManageUiState,
   GroupOption,
 } from './BookshelfManageModels';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppToast, AppIcons, DropdownRow, SwitchRow } from '../../common';
 import { picker } from '@kit.CoreFileKit';
 import { AppModule } from '../../../di/AppModule';

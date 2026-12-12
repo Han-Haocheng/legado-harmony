@@ -1,6 +1,6 @@
 import { hasText as hasSettingText } from '../theme/HasText';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '../../theme/HosTokens';
 import { ColorUtils } from '../theme/ColorUtils';
 import { AppIcons } from '../theme/icons/AppIcons';
 import { HosIcon } from '../theme/icons/HosIcon';

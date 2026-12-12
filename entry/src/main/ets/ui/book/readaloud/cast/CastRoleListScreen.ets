@@ -22,7 +22,7 @@ import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
 import { CastCharacter } from '../../../../data/entities/CastCharacter';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 /** 音色选择面板的可见行。 */

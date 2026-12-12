@@ -40,7 +40,7 @@ import {
 } from './MangaReaderContract';
 import { MangaReaderModel } from './MangaReaderModel';
 import { MangaScrollMode } from './config/MangaReaderConfig';
-import { HosColors, HosSpacing, HosType } from '../../';
+import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 
 const TOP_BAR_HEIGHT: number = 52;
 const BOTTOM_BAR_HEIGHT: number = 64;

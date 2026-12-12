@@ -2,7 +2,7 @@ import { ConfigNav, ConfigRoutes } from '../ConfigNav';
 import { AiConfigData, AiConfigSnapshot, AiModelRow, AiProviderRow } from './AiConfigData';
 import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
-import { HosFontPx, HosSpacing } from '../../';
+import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
 
 /**

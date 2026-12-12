@@ -1,4 +1,4 @@
-import { HosFontScale, HosRadius } from '../../';
+import { HosFontScale, HosRadius } from '../../theme/HosTokens';
 import { AdaptivePadding } from '../../theme/AdaptivePadding';
 import { hasText as hasSettingText } from '../theme/HasText';
 import { SettingsTheme } from '../theme/SettingsTheme';

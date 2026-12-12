@@ -2,7 +2,7 @@ import { ReadTheme } from '../common/Constants';
 import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { AppTheme, ThemeColors } from './Theme';
-import { HosSpacing } from '../theme/HosTokens';
+import { HosSpacing } from '../ui/theme/HosTokens';
 
 /** 删除按钮危险色，与书签、替换净化面板保持一致 */
 const WARN_COLOR: string = '#D33A3A';

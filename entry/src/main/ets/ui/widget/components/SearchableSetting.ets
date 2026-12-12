@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosRadius, HosType } from '../../';
+import { HosColors, HosRadius, HosType } from '../../theme/HosTokens';
 /**
  * 设置项搜索定位。上游：feature/settings/search/
  *   SearchableSettingsList.kt —— SearchableSetting(id, content)（全上游 165 处调用，频次第一）

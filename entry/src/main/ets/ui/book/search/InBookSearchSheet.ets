@@ -12,7 +12,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { SearchHit } from '../../../service/BookSearchService';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /** 高亮切分后的一段文本 */
 class ResultSegment {

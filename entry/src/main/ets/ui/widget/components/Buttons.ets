@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 按钮族。上游：ui/widget/components/button/series/ 下的 Material3 Expressive 尺寸/语气矩阵

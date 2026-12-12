@@ -6,7 +6,7 @@ import { ClearBookCacheUseCase } from '../../../../domain/usecase/ClearBookCache
 import { AppModule } from '../../../../di/AppModule';
 import { isAudio, isLocal } from '../../../../help/book/BookExtensions';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 /** 列表行：对应上游 ui/book/cache/manage/BookCacheManageViewModel.kt 的 BookCacheBookItem（只保留本端能算的字段） */

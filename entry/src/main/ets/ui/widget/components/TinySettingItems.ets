@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { AppIcons } from './AppIcon';
 import { hasText, a11yText } from '../WidgetText';
-import { HosRadius, HosSpacing, HosType } from '../../';
+import { HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 紧凑设置项家族。上游：ui/widget/components/settingItem/TinySettingItems.kt（879 行，39 个页面引用）

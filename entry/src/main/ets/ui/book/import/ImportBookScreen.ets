@@ -37,7 +37,7 @@ import { fileIo } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
 

@@ -25,7 +25,7 @@
  */
 import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSettings';
 import { SettingsGateways } from '../../../../help/config/settings/SettingsGateways';
-import { HosColors, HosSpacing, HosType } from '../../../';
+import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { SettingsGroup, DropdownRow, SwitchRow, SliderRow, AppToast } from '../../../common';
 

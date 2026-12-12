@@ -22,7 +22,7 @@
  *   [x] 6. 生效时机提示：保存后下一章生效
  */
 import { CastSyntaxStore, Config, ValidationError } from '../../../../feature/reader/core/cast/CastSyntaxStore';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { AppToast } from '../../../common';
 

@@ -15,7 +15,7 @@ import { RssStar } from '../../../data/entities/RssStar';
 import { AppTheme, ThemeColors } from '../../../view/Theme';
 import { RssModule } from '../RssModule';
 import { RssFavoritesModel, RssFavoritesUiState } from './RssFavoritesModel';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
 
 const TOP_BAR_HEIGHT: number = 52;

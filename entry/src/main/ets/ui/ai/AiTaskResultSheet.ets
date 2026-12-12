@@ -4,7 +4,7 @@
  */
 import { ReadTheme } from '../../common/Constants';
 import { AppTheme, ThemeColors } from '../../view/Theme';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../theme/HosTokens';
 
 @Component
 export struct AiTaskResultSheet {

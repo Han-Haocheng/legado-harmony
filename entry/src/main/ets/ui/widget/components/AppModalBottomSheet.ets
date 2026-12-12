@@ -1,7 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetMetrics, WidgetTypography } from '../WidgetTheme';
 import { hasText } from '../WidgetText';
-import { HosColors, HosSpacing } from '../../';
+import { HosColors, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 底部面板。上游：ui/widget/components/modalBottomSheet/AppModalBottomSheet.kt（88 个页面引用，

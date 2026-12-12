@@ -24,7 +24,7 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { AppModule } from '../../../di/AppModule';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 

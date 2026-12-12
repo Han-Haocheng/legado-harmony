@@ -20,7 +20,7 @@ import { BgmSceneDao } from '../../../../data/dao/BgmSceneDao';
 import { VoiceEffectPreset } from '../../../../data/entities/VoiceEffectPreset';
 import { BgmSceneMark } from '../../../../data/entities/BgmSceneMark';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 @Component

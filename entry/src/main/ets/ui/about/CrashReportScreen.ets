@@ -29,7 +29,7 @@
  * 数据：无数据层依赖；errorText 由路由参数（MainNavKey.CrashReportParam.errorText）传入。
  */
 import { pasteboard } from '@kit.BasicServicesKit';
-import { HosFontPx, HosRadius, HosSpacing } from '../';
+import { HosFontPx, HosRadius, HosSpacing } from '../theme/HosTokens';
 import { SettingsPage, SettingsTheme, AppToast } from '../common';
 
 @Component

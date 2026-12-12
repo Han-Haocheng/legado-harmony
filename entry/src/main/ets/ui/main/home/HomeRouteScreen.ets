@@ -5,7 +5,7 @@ import { MainNavigator } from '../MainNavigator';
 import { ROUTE_READ_BOOK, ROUTE_SETTINGS_BACKUP, ReadBookParam } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosRadius, HosType } from '../../';
+import { HosColors, HosRadius, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 
 /**

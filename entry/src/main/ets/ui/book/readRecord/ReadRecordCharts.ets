@@ -1,6 +1,6 @@
 import { DateValuePair, ReadPeriod, ReadRecordDate, StatItem } from './ReadRecordModels';
 import { ReadRecordFormatter } from './ReadRecordFormatter';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 阅读记录的两个卡片，对应上游 component/ReadRecordStats.kt（109 行）与

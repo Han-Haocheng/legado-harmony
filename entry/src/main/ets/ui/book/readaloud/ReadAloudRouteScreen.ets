@@ -31,7 +31,7 @@ import { RegexCastRuleDao } from '../../../data/dao/RegexCastRuleDao';
 import { VoiceEffectDao } from '../../../data/dao/VoiceEffectDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { CloudTtsEngineRepository } from '../../../data/repository/CloudTtsEngineRepository';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppToast } from '../../common';
 
 /** 底部面板：0 无 / 1 音色 / 2 定时。 */

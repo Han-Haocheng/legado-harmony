@@ -61,7 +61,7 @@ import {
 } from './components/CompactSettingItems';
 import { PillDivider, SectionTitle } from './components/SectionBits';
 import { MenuItemIcon } from './components/RoundDropdownMenu';
-import { HosColors, HosRadius, HosSpacing } from '../';
+import { HosColors, HosRadius, HosSpacing } from '../theme/HosTokens';
 
 /**
  * 组件库自检页（不是业务页面，不进 main_pages）。

@@ -30,7 +30,7 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
-import { HosColors, HosSizes, HosSpacing, HosType } from '../';
+import { HosColors, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
 import { AppToast } from '../common';
 

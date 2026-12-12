@@ -50,7 +50,7 @@ import { BookHelp } from '../../../../help/book/BookHelp';
 /* 旧令牌 import 已随迁移清空：../../../../ui/theme/HosTokens */
 import { Logger } from '../../../../utils/AppLog';
 import { FileUtils } from '../../../../utils/FileUtils';
-import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../../';
+import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, InputRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../../common';
 
 const TYPE_TEXT: number = 0;

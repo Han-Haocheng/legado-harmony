@@ -1,7 +1,7 @@
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
-import { HosColors } from '../theme/HosTokens';
+import { HosColors } from '../ui/theme/HosTokens';
 
 /**
  * 阅读设置面板：按上游阅读菜单的分组，只接阅读器真正会消费的字段。

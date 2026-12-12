@@ -2,7 +2,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors, WidgetTypography } from '../WidgetTheme';
 import { MediumPlainButton, MediumTonalButton } from './Buttons';
 import { hasText, a11yText } from '../WidgetText';
-import { HosColors, HosRadius, HosSpacing } from '../../';
+import { HosColors, HosRadius, HosSpacing } from '../../theme/HosTokens';
 
 /**
  * 对话框。上游：ui/widget/components/alert/AppAlertDialog.kt（77 个页面引用）

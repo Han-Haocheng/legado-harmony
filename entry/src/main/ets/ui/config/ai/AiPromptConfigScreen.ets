@@ -1,6 +1,6 @@
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
-import { HosColors, HosFontPx, HosSpacing } from '../../';
+import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
 
 /**

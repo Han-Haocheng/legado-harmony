@@ -1,6 +1,6 @@
 import { ConfigNav } from '../ConfigNav';
 import { AiConfigData } from './AiConfigData';
-import { HosColors, HosFontPx, HosSpacing } from '../../';
+import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { AiProfileRepository, AiProviderDraft } from '../../../data/repository/AiProfileRepository';
 import { AiProtocol, AiProviderPresets } from '../../../domain/model/AiModels';
 import { AiModelProfile } from '../../../data/entities/AiModelProfile';

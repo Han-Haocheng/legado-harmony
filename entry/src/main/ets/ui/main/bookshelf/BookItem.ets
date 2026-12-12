@@ -3,7 +3,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
 import { BookCoverView } from '../../widget/components/BookCoverView';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { BookUiItem } from './BookshelfModels';
-import { HosFontScale, HosRadius, HosSpacing, HosType } from '../../';
+import { HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架条目。上游：ui/main/bookshelf/BookItem.kt（1,104 行）

@@ -45,7 +45,7 @@ import { CoverAlbumRepository } from '../../../data/repository/CoverAlbumReposit
 import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../domain/model/CoverAlbum';
 import { Logger } from '../../../utils/AppLog';
 import { FileUtils } from '../../../utils/FileUtils';
-import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../';
+import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
 
 const NAME_DIALOG_NONE: number = 0;
@@ -374,7 +374,7 @@ export struct CoverAlbumManageScreen {
     .width('100%')
     .alignItems(VerticalAlign.Top)
     .padding(HosSpacing.md)
-    .borderRadius(HosRadius.iconallButton)
+    .borderRadius(HosRadius.smallButton)
     .backgroundColor(SettingsTheme.container())
     .margin({ bottom: 10 })
     .onClick(() => {
@@ -513,7 +513,7 @@ export struct CoverAlbumManageScreen {
       }
       .width('86%')
       .padding(HosSpacing.lg)
-      .borderRadius(HosRadius.iconallButton)
+      .borderRadius(HosRadius.smallButton)
       .backgroundColor(SettingsTheme.container())
     }
     .width('100%')

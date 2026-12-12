@@ -29,7 +29,7 @@
 import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
 
@@ -239,7 +239,7 @@ export struct VideoPlayerScreen {
           .height(HosSizes.mediumButton)
           .padding({ left: HosSpacing.md, right: HosSpacing.md })
           .backgroundColor(HosColors.componentNormal)
-          .borderRadius(HosRadius.iconallButton)
+          .borderRadius(HosRadius.smallButton)
           .onClick(() => {
             this.speedIndex = (this.speedIndex + 1) % SPEEDS.length;
           })

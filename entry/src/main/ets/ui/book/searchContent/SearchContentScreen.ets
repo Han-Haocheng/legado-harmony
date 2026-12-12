@@ -43,7 +43,7 @@ import { BookChapter } from '../../../data/entities/BookChapter';
 import { SearchContentHistory } from '../../../data/entities/SearchContentHistory';
 import { BookSearchService, SearchHit } from '../../../service/BookSearchService';
 import { Logger } from '../../../utils/AppLog';
-import { HosFontPx, HosRadius, HosSpacing } from '../../';
+import { HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
 import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
 
 @Component

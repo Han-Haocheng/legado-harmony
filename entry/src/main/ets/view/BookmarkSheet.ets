@@ -1,7 +1,7 @@
 import { ReadTheme } from '../common/Constants';
 import { Bookmark } from '../data/entities/Bookmark';
 import { AppTheme, ThemeColors } from './Theme';
-import { HosSpacing } from '../theme/HosTokens';
+import { HosSpacing } from '../ui/theme/HosTokens';
 
 /** 删除按钮危险色，与替换净化规则页保持一致 */
 const WARN_COLOR: string = '#D33A3A';

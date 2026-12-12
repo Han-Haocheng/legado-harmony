@@ -18,7 +18,7 @@ import { AppTheme, ThemeColors } from '../../../view/Theme';
 import {
   SearchResultItemUi, SearchUiState, ShelfState, SourceFailure, SourceSectionUi
 } from './SearchContract';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { AppBar } from '../../common';
 
 /** 封面占位色板：没有封面时按书名散列取色，保证同一本书颜色稳定 */
@@ -272,7 +272,7 @@ export struct BookSearchScreen {
         .padding({ left: 10, right: 10 })
         .backgroundColor(this.shelfEnabled(item) ? this.colors().accent : this.colors().surface)
         .fontColor(this.shelfEnabled(item) ? HosColors.onEmphasize : this.colors().subText)
-        .borderRadius(HosRadius.iconallButton)
+        .borderRadius(HosRadius.smallButton)
         .enabled(this.shelfEnabled(item))
         .accessibilityText(this.shelfLabel(item) + ' ' + item.book.name)
         .onClick(() => {

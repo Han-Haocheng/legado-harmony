@@ -32,7 +32,7 @@ import { AppModule } from '../../../../di/AppModule';
 import { BookSource } from '../../../../data/entities/BookSource';
 import { CoroutineScope } from '../../../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../../../model/Debug';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { Logger } from '../../../../utils/AppLog';
 import { AppToast } from '../../../common';
 
@@ -238,7 +238,7 @@ export struct BookSourceDebugScreen {
       .fontSize(HosType.body3)
       .fontColor(activeChip ? HosColors.onEmphasize : HosColors.textPrimary)
       .backgroundColor(activeChip ? HosColors.emphasize : HosColors.componentNormal)
-      .borderRadius(HosRadius.iconallButton)
+      .borderRadius(HosRadius.smallButton)
       .constraintSize({ minHeight: HosSizes.smallButton })
       .padding({ left: HosSpacing.md, right: HosSpacing.md })
       .margin({ right: HosSpacing.sm, top: HosSpacing.xs })

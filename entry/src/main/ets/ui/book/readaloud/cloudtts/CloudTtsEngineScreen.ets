@@ -20,7 +20,7 @@ import { AppModule } from '../../../../di/AppModule';
 import { CloudTtsEngineRepository } from '../../../../data/repository/CloudTtsEngineRepository';
 import { CloudTtsEngine } from '../../../../domain/model/readaloud/CloudTtsModels';
 import { Logger } from '../../../../utils/AppLog';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 @Component

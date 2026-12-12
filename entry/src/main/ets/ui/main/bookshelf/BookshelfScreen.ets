@@ -1,6 +1,5 @@
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../../widget/WidgetTheme';
-import { HosColors, HosRadius, HosSpacing } from '../../';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { AppTabRow } from '../../widget/components/AppTabRow';
@@ -18,7 +17,7 @@ import {
 import { ListDataSource } from '../routes/ListDataSource';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
-import { HosFontPx, HosFontScale, HosRadius, HosType } from '../../theme/HosTokens';
+import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架页。上游：ui/main/bookshelf/BookshelfScreen.kt（1,889 行）
@@ -747,7 +746,7 @@ export struct BookshelfScreen {
       .height(28)
       .padding(0)
       .backgroundColor(Color.Transparent)
-      .borderRadius(HosRadius.iconallButton)
+      .borderRadius(HosRadius.smallButton)
       .accessibilityText('关闭选择模式')
       .onClick(() => {
         this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));

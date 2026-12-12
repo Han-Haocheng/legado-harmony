@@ -1,4 +1,4 @@
-import { HosColors, HosSpacing } from '../../';
+import { HosColors, HosSpacing } from '../../theme/HosTokens';
 import { AppBar, AppBarAction } from './AppBar';
 
 /**

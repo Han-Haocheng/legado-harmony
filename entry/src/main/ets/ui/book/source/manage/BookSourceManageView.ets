@@ -51,7 +51,7 @@ import {
   FILTER_NO_GROUP,
   PREFIX_GROUP
 } from './BookSourceManageModel';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;

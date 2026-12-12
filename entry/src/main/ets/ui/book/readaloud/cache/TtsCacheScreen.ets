@@ -27,7 +27,7 @@ import { ReadAloudSettings } from '../../../../help/config/settings/ReadAloudSet
 /* 旧令牌 import 已随迁移清空：../../../theme/HosTokens */
 import { Logger } from '../../../../utils/AppLog';
 import { SettingsPage, SettingsGroup, SettingsHintText, SliderRow, AppToast } from '../../../common';
-import { HosSpacing } from '../../../../theme/HosTokens';
+import { HosSpacing } from '../../../../ui/theme/HosTokens';
 
 @Component
 export struct TtsCacheScreen {

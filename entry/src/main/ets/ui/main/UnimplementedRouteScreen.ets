@@ -1,5 +1,5 @@
 import { ReadTheme } from '../../common/Constants';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../ui/theme/HosTokens';
 import { AppIcons } from '../common/theme/icons/AppIcons';
 import { HosIcon } from '../common/theme/icons/HosIcon';
 

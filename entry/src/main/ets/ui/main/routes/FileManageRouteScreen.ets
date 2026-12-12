@@ -5,7 +5,7 @@ import { ROUTE_FILE_MANAGE } from '../MainNavKey';
 import { MainNavBackGate } from '../MainNavBackGate';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from './ListDataSource';
-import { HosColors, HosType } from '../../';
+import { HosColors, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppToast } from '../../common';
 

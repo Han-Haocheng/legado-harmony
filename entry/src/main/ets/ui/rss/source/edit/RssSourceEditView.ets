@@ -13,7 +13,7 @@ import { RssSource } from '../../../../data/entities/RssSource';
 import { RssSourceDao } from '../../../../data/dao/RssSourceDao';
 import { AppTheme, ThemeColors } from '../../../../view/Theme';
 import { RssModule } from '../../RssModule';
-import { HosColors, HosSpacing, HosType } from '../../../';
+import { HosColors, HosSpacing, HosType } from '../../../theme/HosTokens';
 import { AppToast } from '../../../common';
 
 const TOP_BAR_HEIGHT: number = 52;

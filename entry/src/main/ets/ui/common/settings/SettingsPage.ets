@@ -1,6 +1,6 @@
 /* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
 import { PageScaffold } from '../scaffold/PageScaffold';
-import { HosColors } from '../../../theme/HosTokens';
+import { HosColors } from '../../../ui/theme/HosTokens';
 
 /**
  * SettingsPage —— 设置子页外壳（替代旧 config 设置组件里手拼的返回行 + Scroll，该文件已在 B2c 整文件删除）。

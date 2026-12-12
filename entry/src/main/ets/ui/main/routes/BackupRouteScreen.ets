@@ -7,7 +7,7 @@ import { AndroidBackupData, BackupService } from '../../../service/BackupService
 import { BookSourceImport, BookSourceImportResult } from '../../../service/BookSourceImport';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../MainNavigator';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../../';
+import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { AppToast } from '../../common';
 

@@ -1,7 +1,7 @@
 import { BookCharacterDetailScreen, BookCharacterListScreen, BookCharacterNetworkScreen } from './BookCharacterScreens';
 import { BookEventDetailScreen, BookEventListScreen } from './BookEventScreens';
 import { BookKnowledgeDetailScreen, BookKnowledgeListScreen } from './BookKnowledgeScreens';
-import { HosColors, HosSpacing, HosType } from '../../';
+import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 知识模块路由宿主。上游这一批是 6 个独立目的地（Navigation 3 的 route key）：

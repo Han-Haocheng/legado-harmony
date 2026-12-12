@@ -20,7 +20,7 @@ import { AiChatPort, AiGenerationPort, AiProfilePort } from './chat/AiChatPorts'
 import { AppModule } from '../../di/AppModule';
 import { AiChatModel } from './chat/AiChatModel';
 import { AiChatScreen } from './chat/AiChatScreen';
-import { HosColors, HosSpacing, HosType } from '../';
+import { HosColors, HosSpacing, HosType } from '../theme/HosTokens';
 
 @Component
 export struct AiChatRouteScreen {

@@ -57,7 +57,7 @@ import { ThemeExportData } from '../../../domain/model/settings/ThemeExportData'
 import { SavedTheme } from '../../../help/config/ThemeImportExport';
 import { ThemeExportDataJson } from '../../../help/config/ThemeExportDataJson';
 import { FileUtils } from '../../../utils/FileUtils';
-import { HosRadius, HosSpacing, HosType } from '../../';
+import { HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { SettingSpec } from '../search/SettingSpec';
 import { LegacyMigrationOutcome, SavedThemeEntry, ThemePackageStore, ThemeSlotKeys } from './ThemePackageStore';
@@ -622,7 +622,7 @@ export struct ThemeManageScreen {
       .padding({ right: HosSpacing.sm, bottom: HosSpacing.sm })
     }
     .width('100%')
-    .borderRadius(HosRadius.iconallButton)
+    .borderRadius(HosRadius.smallButton)
     .margin({ left: HosSpacing.md, right: HosSpacing.md, bottom: HosSpacing.sm })
     .backgroundColor(SettingsTheme.surfaceLow())
   }

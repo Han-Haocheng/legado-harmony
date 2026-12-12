@@ -1,5 +1,5 @@
 import { fileUri } from '@kit.CoreFileKit';
-import { HosColors } from '../../../theme/HosTokens';
+import { HosColors } from '../../../ui/theme/HosTokens';
 /* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
 
 /** 无封面时的色块候选，与书架/详情页既有配色一致 */
