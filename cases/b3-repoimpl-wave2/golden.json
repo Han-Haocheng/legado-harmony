@@ -1,0 +1,98 @@
+[
+  {
+    "scenario": "01 GroupMutation addGroup 建组+规则",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 GroupMutation 非法正则抛出",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 GroupMutation saveGroup 改组",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 GroupMutation saveTagGroupRule upsert",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 GroupMutation deleteGroup 先删规则再迁移再删组",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "06 Import flowLocalBooks 一次性读取",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "07 Import findByFileName 命中与未命中",
+    "pages": [
+      {
+        "text": "hit/null"
+      }
+    ]
+  },
+  {
+    "scenario": "08 Import findAndRebind 换主键重绑",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 Import findAndRebind 同路径直接返回",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "10 ExportSettings currentSettings/settings 现算",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "11 ExportSettings update 读改写落盘",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "12 ExportSettings subscribe/退订",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  }
+]

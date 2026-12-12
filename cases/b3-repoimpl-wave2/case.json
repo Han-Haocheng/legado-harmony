@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "b3-repoimpl-wave2",
+  "title": "RepositoryImpl B3 第二批（3 接口：分组变更/本地书导入/导出设置，12 场景）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/BookGroupMutationRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/BookImportRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/BookExportSettingsRepository.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "stages[0] prepare 从被测产品真身复制语料；上游 3 文件为 1:1 语义锚（pin 2e2c63c3）。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（含内存文件系统替身）",
+      "argv": ["node", "cases/b3-repoimpl-wave2/src/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "12 场景重放（上游语义硬断言载体）",
+      "argv": ["node", "--experimental-strip-types", "cases/b3-repoimpl-wave2/src/scenarios.ts"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（12 场景 / 12 项）",
+      "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/b3-repoimpl-wave2/golden.json", "--actual", "out/case/b3-repoimpl-wave2/actual.json", "--json"],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": { "fidelityPct": 100, "totalItems": 12, "missingScenarios": 0 }
+      }
+    }
+  ]
+}
