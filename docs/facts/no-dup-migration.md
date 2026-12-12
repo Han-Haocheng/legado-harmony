@@ -116,3 +116,9 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 本批替换即删除（同 PR）：BookshelfScreen 旧分组条 AppTabRow 引用与旧 groupStrip builder（→ TagStrip.ets chip 形态）、旧「长按=详情」语义（→ P4 长按=批量 + 角标信息钮）、ShellMenuController 旧 12 键顶栏菜单表（→ BAR 3 键 + MORE 11 键两表）、pages/Index.ets 旧 ShellMenuTitles 文案表（→ ShellMenuController.menuTitle 单源）。
 - AppTabRow.ets 组件本体保留：仍有 AllBookmarkRouteScreen / CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 4 个消费方，非书架旧实现（迁移中清单不新增）。
 - 新增分组管理 3 方法（renameGroup/swapGroupOrder/deleteGroup）走既有 BookGroupDao 面，无第二份仓储实现。
+
+## 2026-12-13 W3-v2 全局搜索三域合并批（issue #183）
+
+- 本批删除（替换即删除）：`entry/src/main/ets/view/ShelfSearchView.ets`（357 行，W1-v2 删壳后遗留的死组件，零 import 点——语义并入 ROUTE_SEARCH 合并页书籍域，BookshelfQuery.matchesSearchKey 为唯一本地检索实现）。
+- 本批新增 `ui/main/search/GlobalSearchScreen.ets`（三域合并页，规格 v2 §2.5）：发现域经本页复用 `BookSearchRouteScreen`（BookSearchModel 链零改动，非第二实现）；订阅域检索复用 `RssArticleDao.flowByOriginSort`（只读，C 类登记 known-deviations）。
+- reuse-index 登记 `globalSearch` 族（canonical=GlobalSearchScreen.ets）；门禁读数：check-ui-kit PASS（基线随删净收紧：hex 108→85、dimen 288→258、radius 57→47，ShelfSearchView 残留条目清零）、check-ui-tokens PASS（间距 150 低于基线 -5）、check-no-dup PASS（29 族未上涨）。

@@ -251,6 +251,10 @@
 
 ---
 
+## 订阅域本地检索（鸿蒙独有，#183，2026-12-13）
+
+全局搜索页（`ui/main/search/GlobalSearchScreen.ets`）的订阅分区在本地 `rssArticles` 表按标题/描述/内容做包含检索（`RssArticleDao.flowByOriginSort` 逐源取数后内存过滤）。上游 Legado 无「跨源订阅文章搜索」能力（上游 `RssArticlesViewModel.searchKey` 是源内刷新参数，语义不同）。**替身可证范围**：命中判定 = 本地已缓存文章的 title/content/description 字符串包含（大小写不敏感）；结果打开走 ROUTE_WEB_VIEW 网页形态（正文渲染仍在订阅页栈）。**替身失效范围**：未缓存/已清缓存的文章检索不到；检索不做分词、无排序权重；结果行不含正文高亮。数据面零改动（无新 SQL，不建新表）。
+
 ## UI 令牌化就近取档（C 类：像素级差异，2026-12-02）
 
 背景：`node scripts/check-ui-tokens.mjs` 清零批次把 8 个文件的字号/圆角/间距字面量换成 `HosFontPx` / `HosRadius` / `HosSpacing`。令牌档位是离散的，**部分字面量没有精确档**，按 2026-12-02 裁定（不要求像素级一致）就近取档，不新增令牌，逐条登记。复审 2027-06-01（届时若补档位，按新档位回填）。

@@ -472,6 +472,26 @@
         "仓储实现"
       ],
       "note": "2026-12-12 Goal #144 波 1 登记：命名面=port 文件（XxxRepository.ets，只放方法契约）+ XxxRepositoryImpl.ets（实现）；禁止在 port 文件里再写第二份实现体。先例 AiTextRepositoryImpl/ReadRecordRepositoryImpl/DictionaryRepositoryImpl。"
+    },
+    {
+      "id": "globalSearch",
+      "capability": "全局搜索（书籍/发现/订阅三域合并页；本地书检索+书源网络搜书+订阅文章本地检索）",
+      "canonical": "entry/src/main/ets/ui/main/search/GlobalSearchScreen.ets#GlobalSearchScreen",
+      "mergeTarget": "entry/src/main/ets/ui/main/search/GlobalSearchScreen.ets",
+      "status": "active",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": "",
+      "aliases": [
+        "三域搜索",
+        "全局搜索",
+        "搜索合并页",
+        "订阅搜索",
+        "书籍域搜索",
+        "发现域搜索"
+      ],
+      "enforceTargetCmd": "",
+      "note": "#183 规格 v2 §2.5 落地（2026-12-13）：BookSearchRouteScreen（发现域）经本页复用，不再是第二搜索入口；ShelfSearchView 已删（357 行）；订阅域为鸿蒙独有（C 类）。"
     }
   ],
   "exempt": [
