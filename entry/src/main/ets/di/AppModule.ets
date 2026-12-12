@@ -86,6 +86,12 @@ import { RuleSubscriptionRepositoryImpl } from '../data/repository/RuleSubscript
 import { SyncHttpTtsCatalogUseCase } from '../domain/usecase/SyncHttpTtsCatalogUseCase';
 import { SyncReadAloudVoicesUseCase } from '../domain/usecase/SyncReadAloudVoicesUseCase';
 import { TagGroupRuleApplier } from '../data/repository/TagGroupRuleApplier';
+import { BookGroupMutationRepository } from '../data/repository/BookGroupMutationRepository';
+import { BookGroupMutationRepositoryImpl } from '../data/repository/BookGroupMutationRepositoryImpl';
+import { BookImportRepository } from '../data/repository/BookImportRepository';
+import { BookImportRepositoryImpl } from '../data/repository/BookImportRepositoryImpl';
+import { BookExportSettingsRepository } from '../data/repository/BookExportSettingsRepository';
+import { BookExportSettingsRepositoryImpl } from '../data/repository/BookExportSettingsRepositoryImpl';
 import { AiTextRepositoryImpl } from '../data/repository/AiTextRepositoryImpl';
 import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
 import { BookmarkRepository } from '../data/repository/BookmarkRepository';
@@ -930,6 +936,12 @@ export class AppModule {
 
   /** 标签分组规则应用器实例（上游 data/repository/TagGroupRuleApplier.kt；懒构造，首次访问时用 DAO 装配） */
   private static tagGroupRuleApplierInstance: TagGroupRuleApplier | null = null;
+  /** 上游 data/repository/BookGroupMutationRepository.kt 的实现（分组变更） */
+  private static bookGroupMutationRepositoryInstance: BookGroupMutationRepository | null = null;
+  /** 上游 data/repository/BookImportRepository.kt 的实现（本地书导入/迁移重绑） */
+  private static bookImportRepositoryInstance: BookImportRepository | null = null;
+  /** 上游 data/repository/BookExportSettingsRepository.kt 的实现（导出设置读写） */
+  private static bookExportSettingsRepositoryInstance: BookExportSettingsRepository | null = null;
 
   /**
    * 标签分组规则应用器（1:1 上游 data/repository/TagGroupRuleApplier.kt）。
@@ -941,6 +953,28 @@ export class AppModule {
         new TagGroupRuleApplier(AppModule.book, AppModule.bookGroups, AppModule.tagGroupRule);
     }
     return AppModule.tagGroupRuleApplierInstance;
+  }
+
+  static get bookGroupMutationRepository(): BookGroupMutationRepository {
+    if (AppModule.bookGroupMutationRepositoryInstance === null) {
+      AppModule.bookGroupMutationRepositoryInstance = new BookGroupMutationRepositoryImpl(AppModule.book,
+        AppModule.bookGroups, AppModule.tagGroupRule, AppModule.tagGroupRuleApplier);
+    }
+    return AppModule.bookGroupMutationRepositoryInstance;
+  }
+
+  static get bookImportRepository(): BookImportRepository {
+    if (AppModule.bookImportRepositoryInstance === null) {
+      AppModule.bookImportRepositoryInstance = new BookImportRepositoryImpl(AppModule.book, AppModule.chapters);
+    }
+    return AppModule.bookImportRepositoryInstance;
+  }
+
+  static get bookExportSettingsRepository(): BookExportSettingsRepository {
+    if (AppModule.bookExportSettingsRepositoryInstance === null) {
+      AppModule.bookExportSettingsRepositoryInstance = new BookExportSettingsRepositoryImpl();
+    }
+    return AppModule.bookExportSettingsRepositoryInstance;
   }
 
   static get txtTocRules(): TxtTocRuleDao {
