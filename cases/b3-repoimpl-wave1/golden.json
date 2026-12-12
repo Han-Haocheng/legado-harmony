@@ -1,0 +1,138 @@
+[
+  {
+    "scenario": "01 Cleanup clear 书不存在返回 false",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 Cleanup clear 命中删书目录返回 true",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 Cleanup clearAll 删根重建",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 Manage flowBooks/flowSelectableGroups",
+    "pages": [
+      {
+        "text": "2/1"
+      }
+    ]
+  },
+  {
+    "scenario": "05 Manage getAllBooks/getBook 命中与未命中",
+    "pages": [
+      {
+        "text": "2/b1/null"
+      }
+    ]
+  },
+  {
+    "scenario": "06 Manage getChapterCount/getVolumeCount",
+    "pages": [
+      {
+        "text": "2/1"
+      }
+    ]
+  },
+  {
+    "scenario": "07 Manage getChapterCacheInfo 逐书投影",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "08 ContentProcess getForChapter null 映射 -1",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "09 ContentProcess nextOrder=max+1",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "10 ContentProcess setEnabled 后 flowForChapter",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "11 ContentProcess delete 软删后不可见",
+    "pages": [
+      {
+        "text": "0"
+      }
+    ]
+  },
+  {
+    "scenario": "12 Maintenance scanOrphanedChapters 分组",
+    "pages": [
+      {
+        "text": "orphan"
+      }
+    ]
+  },
+  {
+    "scenario": "13 Maintenance deleteOrphanedChapters 重判后删",
+    "pages": [
+      {
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "scenario": "14 Maintenance scanRecountTargets",
+    "pages": [
+      {
+        "text": "1/1/0"
+      }
+    ]
+  },
+  {
+    "scenario": "15 Maintenance recount 缺口显式抛错",
+    "pages": [
+      {
+        "text": "BMC-GAP-1"
+      }
+    ]
+  },
+  {
+    "scenario": "16 Maintenance getCachedFileNames",
+    "pages": [
+      {
+        "text": "00000-a1.nb,00001-a2.nb"
+      }
+    ]
+  },
+  {
+    "scenario": "17 Maintenance countCachedChapters",
+    "pages": [
+      {
+        "text": "2"
+      }
+    ]
+  }
+]

@@ -208,6 +208,10 @@ import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRep
 import { AiToolRepository } from '../data/repository/AiToolRepository';
 import { BookCacheMaintenanceRepository } from '../data/repository/BookCacheMaintenanceRepository';
 import { BookCacheCleanupRepository } from '../data/repository/BookCacheCleanupRepository';
+import { BookCacheCleanupRepositoryImpl } from '../data/repository/BookCacheCleanupRepositoryImpl';
+import { BookCacheMaintenanceRepositoryImpl } from '../data/repository/BookCacheMaintenanceRepositoryImpl';
+import { BookCacheManageRepositoryImpl } from '../data/repository/BookCacheManageRepositoryImpl';
+import { BookContentProcessRepositoryImpl } from '../data/repository/BookContentProcessRepositoryImpl';
 import { BookCacheManageRepository } from '../data/repository/BookCacheManageRepository';
 import { DictionaryRepositoryImpl } from '../data/repository/DictionaryRepositoryImpl';
 import { LocalMangaLoader } from '../data/repository/manga/LocalMangaLoader';
@@ -585,7 +589,7 @@ export class AppModule {
       AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemory);
       AppModule.bookmarkRepositoryInstance = new BookmarkRepositoryImpl(AppModule.bookmarks);
       AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.server);
-      AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepository(AppModule.bookContentProcess);
+      AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepositoryImpl(AppModule.bookContentProcess);
       AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
       AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepositoryImpl(AppModule.ruleSub);
       AppModule.httpTtsRepositoryInstance = new HttpTtsRepositoryImpl(AppModule.httpTts, AppModule.readAloudVoices,
@@ -662,12 +666,12 @@ export class AppModule {
       // 这里算一次、分别注入，避免两处各自硬编一份布局。
       const bookCacheRoot: string = AppModule.context.filesDir + '/book_cache';
       AppModule.localMangaLoaderInstance = new LocalMangaLoader(AppModule.context.cacheDir + '/local-manga');
-      AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepository(AppModule.book,
+      AppModule.bookCacheMaintenanceRepositoryInstance = new BookCacheMaintenanceRepositoryImpl(AppModule.book,
         AppModule.chapters, bookCacheRoot);
       // 缓存管理页（ROUTE_BOOK_CACHE_MANAGE）的两个仓储：清理仓储只要 bookDao + 同一个缓存根
       // （与维护仓储共用一份布局，别再硬编第二份路径）；管理仓储是上游那 3 个 DAO 依赖。
-      AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepository(AppModule.book, bookCacheRoot);
-      AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepository(AppModule.book,
+      AppModule.bookCacheCleanupRepositoryInstance = new BookCacheCleanupRepositoryImpl(AppModule.book, bookCacheRoot);
+      AppModule.bookCacheManageRepositoryInstance = new BookCacheManageRepositoryImpl(AppModule.book,
         AppModule.chapters, AppModule.bookGroups);
       // BookHelp 的两个按书缓存目录边界（上游 BookHelp.kt:123-157 clearCache / updateCacheFolder）。
       // help 层不能反向依赖 data/ 与 di/，sink 就是为这条依赖方向存在；装配点放组合根（本 init），
