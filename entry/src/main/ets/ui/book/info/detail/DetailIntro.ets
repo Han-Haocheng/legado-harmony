@@ -71,4 +71,3 @@ struct DetailIntroPreview {
     .backgroundColor(DetailTheme.bg)
   }
 }
-

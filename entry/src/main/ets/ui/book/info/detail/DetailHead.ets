@@ -252,4 +252,3 @@ struct DetailHeadPreview {
     .backgroundColor(DetailTheme.bg)
   }
 }
-
