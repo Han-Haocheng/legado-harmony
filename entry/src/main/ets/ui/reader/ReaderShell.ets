@@ -4,6 +4,7 @@ import { Book } from '../../data/entities/Book';
 import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { Logger } from '../../utils/AppLog';
 import { MainNavigator } from '../main/MainNavigator';
+import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
 
 /**
@@ -84,7 +85,7 @@ export struct ReaderShell {
         // 书已不在书架/加载失败：文案态（等价旧壳 showToast 分支），返回键回书架
         Column() {
           Text('这本书不在书架上了')
-            .fontSize(15)
+            .fontSize(HosType.body2)
         }
         .width('100%')
         .height('100%')
@@ -117,9 +118,9 @@ export struct ReaderShell {
 /** 静态 mock 骨架：不依赖 AppModule 运行时，预览壳加载态 */
 @Builder
 function ReaderShellLoadingSkeleton() {
-  Column({ space: 12 }) {
+  Column({ space: HosSpacing.md }) {
     Text('ReaderShell · 加载态（正文就绪后 hideTitleBar 全屏让位 ReaderView）')
-      .fontSize(14)
+      .fontSize(HosType.body2)
       .textAlign(TextAlign.Center)
     LoadingProgress()
       .width(40)
@@ -135,7 +136,7 @@ function ReaderShellLoadingSkeleton() {
 function ReaderShellFailedSkeleton() {
   Column() {
     Text('这本书不在书架上了')
-      .fontSize(15)
+      .fontSize(HosType.body2)
       .textAlign(TextAlign.Center)
   }
   .width('100%')
