@@ -2,10 +2,11 @@ import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
-import { AppTabRow } from '../../widget/components/AppTabRow';
 import { TagGroupRule } from '../../../data/entities/TagGroupRule';
 import { BookshelfGridItem, BookshelfListItem } from './BookItem';
 import { BookUiItem, BookshelfGroupUi } from './BookshelfModels';
+import { TagStrip } from './TagStrip';
+import { TagSettingsSheet } from './TagSettingsSheet';
 import {
   BookshelfEffect, BookshelfEffectKind, BookshelfIntent, BookshelfIntentKind, BookshelfUiState
 } from './BookshelfContract';
@@ -20,50 +21,38 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
 import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
- * 书架页。上游：ui/main/bookshelf/BookshelfScreen.kt（1,889 行）
+ * 书架页（W2-v2 重构，issue #183 规格书架节）。上游：ui/main/bookshelf/BookshelfScreen.kt（1,889 行）。
  *
- * 施工依据：docs/ui-spec-bookshelf.md **A 部分（骨架规格）** + docs/ui-hds-guidelines.md §9。
- * 视觉走**鸿蒙原生**（系统组件默认样式 + 本工程既有主题入口 WidgetColors），
- * **不复刻**上游 Material3 / Miuix / Mochi 三套皮肤（用户 2026-12-01 口径）。
+ * 施工依据：#183【UI-v2 设计规格 v2】§2.1 + 用户拍板落账（P4=长按批量、详情走角标信息钮）。
  *
- * 结构（对齐上游 AppScaffold 骨架，A1）：
- *   Navigation.title(CustomBuilder)  顶栏：常态=分组名标题 / 编辑态=左侧 ✕ + 标题 + 「已选X本 · 共Y本」
- *   Navigation.menus(CustomBuilder)  顶栏右侧：常态=搜索 + ⋮（2 个）；编辑态=批量操作整组（5~6 个）
- *   内容区第一行 = 顶栏 bottomContent：搜索框（仅搜索态）在上、分组条在下
- *   分组条 = AppTabRow（上游同源组件，左对齐纯文字、可横滑、**不带数量**）
- *   内容区 = Swiper（上游 HorizontalPager）+ Refresh + Grid/List + LazyForEach（稳定 key = bookUrl）
- *   编辑态浮层 = 内容区顶部居中的浮动摘要卡（已选N本 · 共M本 + 分组名胶囊）
+ * 结构（IA 总图 书架 tab）：
+ *   顶栏[搜索型] = 页名 + 搜索/布局/下载 三图标（BOOKSHELF_BAR_KEYS，publishShellState 发布）
+ *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾 + 「⋮」行尾更多菜单（BOOKSHELF_MORE_KEYS）
+ *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
+ *   详情入口 = 卡片角标信息钮（新落点，规格 §书架）→ onOpenInfo 接线不变
+ *   批量模式顶栏 = 「已选X本 · 共Y本」+ 退出；批量操作组 = 浮动摘要卡（HdsActionBar 槽位约定沿 v1）
+ *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库），重动作「检查更新」进 ⋮
  *
- * 交互（A8）：
- *   点击书卡 = 进阅读器（按书类型由宿主分派，onOpenBook）；长按书卡 = 书籍详情页（onOpenInfo）
- *   搜索图标：点击 = 全局搜索页；长按 = 展开/收起内联筛选条（A2）
- *   ⋮ 菜单 = 「选择模式」等入口（A7）
+ * 替换即删除（本 PR 同批）：旧分组条 AppTabRow 引用与旧长按菜单语义已删——
+ *   AppTabRow 本文件 0 引用（旧实现「长按=详情页」由角标信息钮取代）。
  *
- * 尺寸来源（逐条可查）：
- *   网格间距 8×8、左右留白 8  → 上游 BookshelfScreen.kt:1785 / :1789-1790（用户任务书第 7 条）
- *   封面 5:7、书名居中 2 行    → 上游 BookItem.kt:286 / :139-150
- *   触控热区 40vp、图标 24vp    → docs/ui-hds-guidelines.md §2.3 / §2.4（SDK sysResource.js 实测）
- *
- * 颜色：一律走 this.colors()（= WidgetColors.of(readTheme)）。WidgetTheme 自 2026-12-01 起是
- *   ui/theme/HosTokens 的适配层：8 个语义角色全部委托 sys.color.*（同一资源 id 在 dark 分区被覆盖，
- *   所以系统切深色时组件自动跟随），护眼档 EYE 作为显式例外保留常量。
- *   本文件**不写任何 hex 字面量**（自检：grep -cE '#[0-9A-Fa-f]{6,8}' → 0），也不直接写 $r('sys.color.*')，
- *   语义名集中在 HosTokens 一处，改名只动一处。
- *
- * 数据口径全部走数据面：
- *   分组过滤/搜索 → data/repository/BookshelfQuery.ets；排序 → data/repository/BookshelfRepository.ets
- * 页面只做渲染与事件分发。
+ * 数据口径：
+ *   标签 = 现有分组（UI 文案改「标签」，DB 字段 groupName/groupId/order 不动；书源/RSS 分组不动）。
+ *   分组过滤/搜索 → data/repository/BookshelfQuery.ets；排序 → data/repository/BookshelfRepository.ets。
+ *   页面只做渲染与事件分发。
  */
 
-/** 底部弹层：0 无 / 1 排序 / 2 新建分组 / 3 移到分组 */
+/** 底部弹层：0 无 / 1 排序 / 2 新建标签 / 3 移到标签 / 4 标签规则 / 5 标签设置 */
 const SHEET_NONE: number = 0;
 const SHEET_SORT: number = 1;
 const SHEET_GROUP: number = 2;
 const SHEET_MOVE: number = 3;
 /** 标签分组规则编辑面（本端最小实现；上游是独立的 ui/tagGroupRule/ 页） */
 const SHEET_RULES: number = 4;
+/** 标签设置（长按标签：重命名/删除/排序） */
+const SHEET_TAG_SETTINGS: number = 5;
 
-/** 编辑态批量操作（顶栏图标分派用；不把回调塞进 @Builder 参数） */
+/** 编辑态批量操作（浮动摘要卡分派用；不把回调塞进 @Builder 参数） */
 const EDIT_SELECT_ALL: number = 0;
 const EDIT_INVERT: number = 1;
 const EDIT_DOWNLOAD: number = 2;
@@ -71,21 +60,9 @@ const EDIT_MOVE: number = 3;
 const EDIT_PRIVATE: number = 4;
 const EDIT_DELETE: number = 5;
 
-/** 触控热区：docs/ui-hds-guidelines.md §2.3「必须 40vp × 40vp，推荐 48vp」 */
-const TOUCH: number = 40;
-/** 顶栏图标：§2.4 ohos_id_navigation_bar_menu_icon_size = 24vp */
-const ICON: number = 24;
 /** 书架网格密度：上游 BookshelfScreen.kt:1785（左右 8dp）、:1789-1790（行/列间距 8dp） */
 const GRID_GAP: number = 8;
 const GRID_PAD: number = 8;
-/**
- * 标题区左内边距。Navigation 的自定义 title builder **不带**任何左侧 inset，
- * 贴边时文字会被导航栏内容区裁掉左半（2026-12-01 设备截图实测）。
- * 取 HDS 页面边距 20vp（docs/ui-hds-guidelines.md §2.1）。
- */
-const TITLE_PAD_LEFT: number = 20;
-/** 分组条左内边距：让第一个标签的**文字**左边缘与标题对齐（标签自身还有 12vp 文字内边距） */
-const STRIP_PAD_LEFT: number = TITLE_PAD_LEFT - 12;
 
 const SHELF_SORT_OPTIONS: number[] = [
   SHELF_SORT_TIME, SHELF_SORT_LATEST, SHELF_SORT_NAME, SHELF_SORT_MANUAL, SHELF_SORT_DOUBLE,
@@ -102,9 +79,9 @@ export struct BookshelfScreen {
   /** 打开「导入远程书籍」（上游 RemoteBookScreen） */
   onOpenImportRemoteBooks: () => void = () => {};
   @State state: BookshelfUiState = new BookshelfUiState();
-  /** 内联筛选条（上游 isSearch；搜索图标长按展开） */
+  /** 内联筛选条（上游 isSearch；顶栏搜索图标点击展开，即输即滤当前页） */
   @State searchOpen: boolean = false;
-  /** 当前分组在分组条里的下标（0 = 全部） */
+  /** 当前标签（分组）在标签条里的下标（0 = 全部） */
   @State groupIndex: number = 0;
   @State refreshing: boolean = false;
   @State sheetMode: number = SHEET_NONE;
@@ -113,9 +90,11 @@ export struct BookshelfScreen {
   @State rules: TagGroupRule[] = [];
   @State ruleDraftPattern: string = '';
   @State ruleDraftGroupName: string = '';
-  /** 「选已有分组」下拉的候选（groupId > 0 的自定义分组名） */
+  /** 「选已有标签」下拉的候选（groupId > 0 的自定义标签名） */
   @State groupNames: string[] = [];
   @State moveTargetUrls: string[] = [];
+  /** 长按编辑中的标签（下标，-1 = 无）；SHEET_TAG_SETTINGS 的目标 */
+  @State editTagIndex: number = -1;
   /** 网格列数（按宽度断点：<400 → 3，<600 → 4，否则 5） */
   @State columnCount: number = 3;
   @StorageLink('shelfSortCode') sortCode: number = SHELF_SORT_TIME;
@@ -124,12 +103,12 @@ export struct BookshelfScreen {
   /** 其它页面（导入页、详情页、备份恢复）要求书架重读库的信号，MainNavigator.requestShelfRefresh 递增 */
   @StorageProp('shelfRefreshTick') @Watch('onShelfRefreshTick') refreshTick: number = 0;
 
-  /** 点击书卡 → 进阅读器（宿主按 bookType 分派到阅读页 / 漫画页 / 朗读页） */
+  /** 点击书卡 → 进阅读器（宿主按 bookType 分派到阅读页 / 漫画页 / 朗读页；P4：短按语义不变） */
   onOpenBook: (bookUrl: string, bookType: number) => void = () => {};
-  /** 长按书卡 → 书籍详情页（上游 BookshelfScreen.kt:1871-1883） */
+  /** 卡片角标信息钮 → 书籍详情页（P4 新落点；旧「长按=详情」已删） */
   onOpenInfo: (bookUrl: string) => void = () => {};
   onOpenShelfSearch: () => void = () => {};
-  /** 全局搜索页（上游搜索图标点击的默认去向） */
+  /** 全局搜索页（内联筛选条提交后的去向，上游搜索框提交语义） */
   onOpenGlobalSearch: () => void = () => {};
   onOpenBookshelfManage: (groupId: number) => void = () => {};
   onOpenBackup: () => void = () => {};
@@ -177,14 +156,18 @@ export struct BookshelfScreen {
     ShellMenuController.clearBookshelfHandler();
   }
 
-  /** 标题栏菜单键 → 页内动作（菜单内容见 ShellMenuController.BOOKSHELF_MENU_KEYS） */
+  /** 标题栏/行尾菜单键 → 页内动作（键序见 ShellMenuController.BOOKSHELF_BAR_KEYS / BOOKSHELF_MORE_KEYS） */
   private runMenuKey(menuKey: string): void {
     if (menuKey === 'toggle_edit_mode') {
       this.dispatch(BookshelfIntent.of(BookshelfIntentKind.TOGGLE_EDIT_MODE));
       return;
     }
     if (menuKey === 'open_shelf_search') {
-      this.onOpenShelfSearch();
+      this.toggleInlineSearch();
+      return;
+    }
+    if (menuKey === 'open_check_updates') {
+      this.checkUpdates();
       return;
     }
     if (menuKey === 'open_import_local') {
@@ -237,7 +220,10 @@ export struct BookshelfScreen {
     }
   }
 
-  /** 把标题/菜单可见性广播给 HdsNavigation.titleBar（pages/Index.ets 构建） */
+  /**
+   * 把标题/菜单可见性广播给 HdsNavigation.titleBar（pages/Index.ets 构建）。
+   * 常态 = 标签名 + 三图标（搜索/布局/下载）；批量态 = 「已选X本 · 共Y本」+ 无菜单（规格批量模式顶栏）。
+   */
   private publishShellState(): void {
     if (this.state.editMode) {
       AppStorage.setOrCreate<string>('shellTabTitle',
@@ -246,7 +232,7 @@ export struct BookshelfScreen {
       return;
     }
     AppStorage.setOrCreate<string>('shellTabTitle', this.currentGroupName());
-    AppStorage.setOrCreate<string[]>('shellMenuKeys', ShellMenuController.BOOKSHELF_MENU_KEYS);
+    AppStorage.setOrCreate<string[]>('shellMenuKeys', ShellMenuController.BOOKSHELF_BAR_KEYS);
   }
 
   /**
@@ -302,9 +288,9 @@ export struct BookshelfScreen {
     this.viewModel.onIntent(intent);
   }
 
-  // ---------------------------------------------------------------- 分组
+  // ---------------------------------------------------------------- 标签（=分组）
 
-  /** 可见分组 id（0 = 全部）：分组条与分页共用同一份顺序 */
+  /** 可见分组 id（0 = 全部）：标签条与分页共用同一份顺序 */
   private visibleGroupIds(): number[] {
     const ids: number[] = [0];
     for (const group of this.state.groups) {
@@ -315,8 +301,8 @@ export struct BookshelfScreen {
     return ids;
   }
 
-  /** 分组条标签：只有分组名，不带数量（上游 BookshelfScreen.kt:794-796） */
-  private groupTitles(): string[] {
+  /** 标签条标签名：只有标签名，不带数量（index 0 = 「全部」） */
+  private tagTitles(): string[] {
     const titles: string[] = ['全部'];
     for (const group of this.state.groups) {
       if (group.visible) {
@@ -373,23 +359,13 @@ export struct BookshelfScreen {
     }
   }
 
-  /** 分组名胶囊的下拉菜单（上游 BookshelfScreen.kt:823-914 的分组菜单） */
-  private groupMenuItems(): MenuElement[] {
-    const items: MenuElement[] = [];
-    for (const group of this.state.groups) {
-      if (!group.visible) {
-        continue;
-      }
-      const gid: number = group.groupId;
-      const item: MenuElement = {
-        value: group.groupName,
-        action: () => {
-          this.selectGroupById(gid);
-        }
-      };
-      items.push(item);
+  /** 编辑中标签的实体 id（SHEET_TAG_SETTINGS 的目标；「全部」/越界返回 0 表示不可编辑） */
+  private editTagGroupId(): number {
+    const ids: number[] = this.visibleGroupIds();
+    if (this.editTagIndex <= 0 || this.editTagIndex >= ids.length) {
+      return 0;
     }
-    return items;
+    return ids[this.editTagIndex];
   }
 
   // ---------------------------------------------------------------- 数据源
@@ -437,7 +413,7 @@ export struct BookshelfScreen {
 
   // ---------------------------------------------------------------- 交互
 
-  /** 点击书卡：编辑态切换选中；否则直接进阅读器（上游 BookshelfScreen.kt:1862-1868） */
+  /** 点击书卡：批量态切换选中；否则直接进阅读器（P4：短按=阅读器，语义不变） */
   private onTap(item: BookUiItem): void {
     if (this.state.editMode) {
       this.dispatch(BookshelfIntent.toggleBookSelection(item.bookUrl));
@@ -446,10 +422,22 @@ export struct BookshelfScreen {
     this.onOpenBook(item.bookUrl, item.type);
   }
 
-  /** 长按书卡：编辑态切换选中；否则进详情页（上游 BookshelfScreen.kt:1871-1883） */
+  /**
+   * 长按书卡（P4 拍板口径）：批量态切换选中；常态**进入批量选择模式**并选中该书。
+   * 旧语义「长按=详情页」删除，详情入口改卡片角标信息钮。
+   */
   private onLongPress(item: BookUiItem): void {
     if (this.state.editMode) {
       this.dispatch(BookshelfIntent.toggleBookSelection(item.bookUrl));
+      return;
+    }
+    this.dispatch(BookshelfIntent.of(BookshelfIntentKind.TOGGLE_EDIT_MODE));
+    this.dispatch(BookshelfIntent.toggleBookSelection(item.bookUrl));
+  }
+
+  /** 卡片角标信息钮 → 详情页（P4 新落点；批量态下不响应，先退出批量避免误触） */
+  private onInfoTap(item: BookUiItem): void {
+    if (this.state.editMode) {
       return;
     }
     this.onOpenInfo(item.bookUrl);
@@ -464,7 +452,7 @@ export struct BookshelfScreen {
     return 0;
   }
 
-  /** 搜索图标长按：展开/收起内联筛选条（上游 BookshelfScreen.kt:570-583） */
+  /** 顶栏搜索图标：展开/收起内联筛选条（即输即滤当前页，上游 isSearch） */
   private toggleInlineSearch(): void {
     this.searchOpen = !this.searchOpen;
     const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.SET_SEARCH_MODE);
@@ -472,7 +460,15 @@ export struct BookshelfScreen {
     this.dispatch(intent);
   }
 
-  /** 编辑态批量操作分派（图标 onClick 只传编号，避免把回调塞进 @Builder 参数） */
+  /**
+   * 检查更新（重动作，#183 规格书架节：下拉只做轻刷新，重动作进 ⋮）。
+   * 接线 = 全架书目逐本走上游检查更新链路（BookshelfViewModel.checkUpdateAll）。
+   */
+  private checkUpdates(): void {
+    this.viewModel.checkUpdateAll();
+  }
+
+  /** 编辑态批量操作分派（浮动摘要卡 onClick 只传编号，避免把回调塞进 @Builder 参数） */
   private runEditAction(action: number): void {
     const selected: string[] = this.state.selectedBookUrls;
     if (action === EDIT_SELECT_ALL) {
@@ -517,6 +513,7 @@ export struct BookshelfScreen {
   }
 
   private async refresh(): Promise<void> {
+    // 下拉 = 轻刷新（规格书架节）：重读库 + 更新在架书最新章节时间，不发网络
     await this.viewModel.onIntent(BookshelfIntent.of(BookshelfIntentKind.REFRESH_ALL));
     this.refreshing = false;
   }
@@ -546,8 +543,9 @@ export struct BookshelfScreen {
     this.dispatch(BookshelfIntent.of(BookshelfIntentKind.IMPORT_LOCAL_BOOKS));
   }
 
-  // ------------------------------------------------------------ 标签分组规则（最小编辑面）
-  /** 打开「新建分组」sheet 前先取规则数：「应用标签分组规则」按规则数置灰，不让空规则静默成功 */
+  // ------------------------------------------------------------ 标签管理（新建 Sheet + 设置 Sheet）
+
+  /** 打开「新建标签」sheet 前先取规则数：「应用标签分组规则」按规则数置灰，不让空规则静默成功 */
   private async openGroupSheet(): Promise<void> {
     await this.reloadRules();
     this.sheetMode = SHEET_GROUP;
@@ -559,11 +557,73 @@ export struct BookshelfScreen {
     this.sheetMode = SHEET_RULES;
   }
 
-  /** 「选已有分组」菜单项：点一条把分组名填进输入框（输入框仍可手打新组名） */
+  /** 长按标签 → 标签设置 Sheet（单层 bindSheet；「全部」(0) 无长按动作） */
+  private openTagSettings(index: number): void {
+    if (index <= 0) {
+      return;
+    }
+    this.editTagIndex = index;
+    this.sheetMode = SHEET_TAG_SETTINGS;
+  }
+
+  /** 标签设置 Sheet 的动作：重命名 */
+  private async renameTag(name: string): Promise<void> {
+    const gid: number = this.editTagGroupId();
+    if (gid === 0) {
+      this.sheetMode = SHEET_NONE;
+      return;
+    }
+    await this.viewModel.renameGroup(gid, name);
+    this.sheetMode = SHEET_NONE;
+    this.editTagIndex = -1;
+  }
+
+  /** 标签设置 Sheet 的动作：删除（组内书回「全部」，确认后执行） */
+  private deleteTag(): void {
+    const gid: number = this.editTagGroupId();
+    if (gid === 0) {
+      this.sheetMode = SHEET_NONE;
+      return;
+    }
+    const name: string = this.currentGroupName();
+    this.getUIContext().showAlertDialog({
+      title: '删除标签',
+      message: '确定删除标签「' + name + '」吗？组内书籍会回到「全部」。',
+      autoCancel: true,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: this.colors().danger,
+        action: () => {
+          this.viewModel.deleteGroup(gid);
+        }
+      }
+    });
+    this.sheetMode = SHEET_NONE;
+    this.editTagIndex = -1;
+  }
+
+  /** 标签设置 Sheet 的动作：上移/下移（order 相邻互换） */
+  private async moveTag(delta: number): Promise<void> {
+    const gid: number = this.editTagGroupId();
+    if (gid === 0) {
+      this.sheetMode = SHEET_NONE;
+      return;
+    }
+    await this.viewModel.swapGroupOrder(gid, delta);
+    this.sheetMode = SHEET_NONE;
+    this.editTagIndex = -1;
+  }
+
+  /** 「选已有标签」菜单项：点一条把标签名填进输入框（输入框仍可手打新名） */
   private groupNameMenuItems(): MenuElement[] {
     const items: MenuElement[] = [];
     if (this.groupNames.length === 0) {
-      items.push({ value: '（还没有自定义分组，可直接输入新组名）', action: () => {} });
+      items.push({ value: '（还没有自定义标签，可直接输入新名）', action: () => {} });
       return items;
     }
     for (const name of this.groupNames) {
@@ -601,7 +661,7 @@ export struct BookshelfScreen {
   private createGroup(): void {
     const name: string = this.groupDraft.trim();
     if (name.length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '分组名称不能为空', duration: 1500 });
+      this.getUIContext().getPromptAction().showToast({ message: '标签名不能为空', duration: 1500 });
       return;
     }
     this.groupDraft = '';
@@ -639,17 +699,10 @@ export struct BookshelfScreen {
     this.sheetMode = SHEET_MOVE;
   }
 
-  // ---------------------------------------------------------------- 顶栏
 
-  /**
-   * 顶栏标题。常态：分组名（上游 uiState.title）；编辑态：左侧 ✕ + 「书架」+「已选X本 · 共Y本」
-   * （上游 BookshelfScreen.kt:1355-1370、BookshelfViewModel.kt:942-947）。
-   */
-  // ---------------------------------------------------------------- 顶栏下沿
+  // ---------------------------------------------------------------- 渲染区
 
-  /** 编辑态批量操作槽位（HdsActionBar，规格 v1 §4.2 编辑态行） */
-
-  /** 内联筛选条（上游 bottomContent 4a：搜索框在分组条之上） */
+  /** 内联筛选条（上游 bottomContent 4a：搜索框在标签条之上，即输即滤当前页） */
   @Builder
   searchRow() {
     Search({ value: this.state.searchKey, placeholder: '搜索书名或作者' })
@@ -668,43 +721,30 @@ export struct BookshelfScreen {
       })
   }
 
-  /** 分组条（上游 bottomContent 4b）：左对齐纯文字、可横滑、不带数量 */
+  /** 第二栏标签条（规格：chip 行 + 「+」固定行尾 + 「⋮」更多菜单；编辑态收起） */
   @Builder
-  groupStrip() {
-    // 上游：分组条只受「分组样式」控制（BookshelfScreen.kt:785），本端没有该设置项（恒为「标签」）。
-    // HDS 缺口（可横滑分组 chip 无 HDS 组件）→ ArkUI Scroll + Row + 文本 chip（规格 v1 §4.2「HDS 缺口 → ArkUI」口径；
-    // SegmentButton 仅支持 2-5 个元素，分组数无上限，故不采用）。
-    Scroll() {
-      Row({ space: 8 }) {
-        ForEach(this.groupTitles(), (title: string, index: number) => {
-          Text(title)
-            .fontSize(HosType.body2)
-            .fontColor(index === this.groupIndex ? HosColors.emphasize : HosColors.textSecondary)
-            .fontWeight(index === this.groupIndex ? FontWeight.Medium : FontWeight.Normal)
-            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-            .borderRadius(HosRadius.lg)
-            .backgroundColor(index === this.groupIndex ? HosColors.componentNormal : Color.Transparent)
-            .onClick(() => {
-              this.selectGroupIndex(index);
-            })
-        }, (title: string) => title)
-      }
+  tagStripRow() {
+    if (this.state.editMode) {
+      // 批量模式：第二栏让位给浮动摘要卡（顶栏按规格只剩批量摘要）
+      Blank()
+        .height(4)
+    } else {
+      TagStrip({
+        tags: this.tagTitles(),
+        selectedIndex: this.groupIndex,
+        editTagIndex: this.editTagIndex,
+        onSelect: (index: number): void => {
+          this.selectGroupById(index === 0 ? 0 : this.visibleGroupIds()[index] ?? 0);
+        },
+        onLongPress: (index: number): void => {
+          this.openTagSettings(index);
+        },
+        onAddTag: (): void => {
+          this.openGroupSheet();
+        }
+      })
     }
-    .scrollable(ScrollDirection.Horizontal)
-    .width('100%')
-    .padding({ left: STRIP_PAD_LEFT, right: 8 })
   }
-
-  private selectGroupIndex(index: number): void {
-    if (index === this.groupIndex) {
-      return;
-    }
-    this.groupIndex = index;
-    this.swiperController.changeIndex(index, true);
-    this.applyGroupIndex(index);
-  }
-
-  // ---------------------------------------------------------------- 内容区
 
   /** 分页（上游 HorizontalPager：左右滑切分组） */
   @Builder
@@ -733,7 +773,7 @@ export struct BookshelfScreen {
     })
   }
 
-  /** 编辑态浮动摘要卡（上游 BookshelfScreen.kt:1199-1306）：顶部居中，叠在内容区之上 */
+  /** 批量操作行（P4 批量模式：全选/反选/下载/移动/私密/删除 + 退出；取代 v1 顶栏图标位） */
   @Builder
   selectionSummary() {
     Row({ space: HosSpacing.xs }) {
@@ -744,7 +784,7 @@ export struct BookshelfScreen {
       }
       .width(28)
       .height(28)
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .borderRadius(HosRadius.smallButton)
       .accessibilityText('关闭选择模式')
@@ -757,28 +797,92 @@ export struct BookshelfScreen {
         .fontSize(HosFontScale.px(13))
         .fontColor(this.colors().text)
 
+      Blank()
+
       Button({ type: ButtonType.Normal, stateEffect: false }) {
-        Text(this.currentGroupName())
-          .fontSize(HosFontScale.px(11))
-          .fontColor(this.colors().subText)
-          .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+        Text('全选')
+          .fontSize(HosFontScale.px(12))
+          .fontColor(this.colors().accent)
       }
-      .padding(0)
-      // 分组胶囊里的 11fp 文字在 1.6× 下约 17.6fp，加内边距后 24 装不下 → 最小高度
-      .constraintSize({ minHeight: 24 })
-      .backgroundColor(this.colors().surfaceLow)
-      .borderRadius(HosRadius.grid)
-      .accessibilityText('切换分组')
-      .bindMenu(this.groupMenuItems())
+      .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('全选')
+      .onClick(() => {
+        this.runEditAction(EDIT_SELECT_ALL);
+      })
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        Text('反选')
+          .fontSize(HosFontScale.px(12))
+          .fontColor(this.colors().accent)
+      }
+      .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('反选')
+      .onClick(() => {
+        this.runEditAction(EDIT_INVERT);
+      })
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        SymbolGlyph($r('sys.symbol.arrow_down'))
+          .fontSize(HosType.body1)
+          .fontColor([this.colors().accent])
+      }
+      .width(28)
+      .height(28)
+      .padding(HosSpacing.none)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('下载选中书籍')
+      .onClick(() => {
+        this.runEditAction(EDIT_DOWNLOAD);
+      })
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        SymbolGlyph($r('sys.symbol.folder'))
+          .fontSize(HosType.body1)
+          .fontColor([this.colors().accent])
+      }
+      .width(28)
+      .height(28)
+      .padding(HosSpacing.none)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('移动到标签')
+      .onClick(() => {
+        this.runEditAction(EDIT_MOVE);
+      })
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        SymbolGlyph($r('sys.symbol.lock'))
+          .fontSize(HosType.body1)
+          .fontColor([this.colors().accent])
+      }
+      .width(28)
+      .height(28)
+      .padding(HosSpacing.none)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('设为私密')
+      .onClick(() => {
+        this.runEditAction(EDIT_PRIVATE);
+      })
+      Button({ type: ButtonType.Normal, stateEffect: false }) {
+        SymbolGlyph($r('sys.symbol.trash'))
+          .fontSize(HosType.body1)
+          .fontColor([this.colors().danger])
+      }
+      .width(28)
+      .height(28)
+      .padding(HosSpacing.none)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('删除选中书籍')
+      .onClick(() => {
+        this.runEditAction(EDIT_DELETE);
+      })
     }
     .padding({ left: 6, right: 6, top: 4, bottom: 4 })
-    .margin({ top: 6 })
+    .margin({ top: 6, left: 8, right: 8 })
     .borderRadius(HosRadius.card)
     .backgroundColor(this.colors().surface)
     .border({ width: 1, color: this.colors().outline })
     .alignItems(VerticalAlign.Center)
   }
 
+  /** 网格单元（P4：onInfo 新增角标信息钮落点） */
   @Builder
   gridCell(item: BookUiItem) {
     GridItem() {
@@ -792,11 +896,15 @@ export struct BookshelfScreen {
         },
         onLongPress: (it: BookUiItem): void => {
           this.onLongPress(it);
+        },
+        onInfo: (it: BookUiItem): void => {
+          this.onInfoTap(it);
         }
       })
     }
   }
 
+  /** 列表单元（P4：onInfo 新增角标信息钮落点） */
   @Builder
   listCell(item: BookUiItem) {
     ListItem() {
@@ -810,6 +918,9 @@ export struct BookshelfScreen {
         },
         onLongPress: (it: BookUiItem): void => {
           this.onLongPress(it);
+        },
+        onInfo: (it: BookUiItem): void => {
+          this.onInfoTap(it);
         }
       })
     }
@@ -848,28 +959,59 @@ export struct BookshelfScreen {
     .scrollBar(BarState.Off)
   }
 
+  /**
+   * 空态（规格：空书架全屏空态 + 添加按钮；有书后无占位）。
+   * 两态文案：无筛选词=引导去发现/导入；有筛选词=引导全局搜索。
+   */
+  @Builder
+  emptyArea(gid: number) {
+    if (this.state.searchKey.length > 0) {
+      EmptyMessage({
+        text: '没有找到匹配的书籍，试试全局搜索',
+        detail: '',
+        actionText: '全局搜索',
+        onAction: () => {
+          this.onOpenGlobalSearch();
+        }
+      })
+    } else if (this.sourceFor(0).totalCount() === 0) {
+      // 整架无书：全屏空态 + 添加按钮（规格 §书架「占位首项取消改空态引导」）
+      Column({ space: HosSpacing.md }) {
+        EmptyMessage({
+          text: '书架还空着，先去发现或搜索添加书籍吧',
+          detail: '',
+          actionText: '',
+          onAction: () => {
+          }
+        })
+        Button('添加书籍')
+          .height(40)
+          .backgroundColor(HosColors.emphasize)
+          .fontColor(HosColors.onEmphasize)
+          .accessibilityText('添加书籍')
+          .onClick(() => {
+            this.runMenuKey('open_import_local');
+          })
+      }
+      .width('100%')
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+    } else {
+      EmptyMessage({
+        text: '这个标签下还没有书籍',
+        detail: '',
+        actionText: '',
+        onAction: () => {
+        }
+      })
+    }
+  }
+
   @Builder
   bookArea(gid: number) {
     Refresh({ refreshing: $$this.refreshing }) {
       if (this.sourceFor(gid).totalCount() === 0) {
-        if (this.state.searchKey.length > 0) {
-          EmptyMessage({
-            text: '没有书籍，尝试全局搜索',
-            detail: '',
-            actionText: '全局搜索',
-            onAction: () => {
-              this.onOpenGlobalSearch();
-            }
-          })
-        } else {
-          EmptyMessage({
-            text: '书架还空着，先去搜索书籍或从发现里添加吧！',
-            detail: '',
-            actionText: '',
-            onAction: () => {
-            }
-          })
-        }
+        this.emptyArea(gid)
       } else if (this.state.gridMode) {
         this.gridContent(gid)
       } else {
@@ -883,6 +1025,7 @@ export struct BookshelfScreen {
       this.refresh();
     })
   }
+
 
   // ---------------------------------------------------------------- 弹层
 
@@ -908,7 +1051,7 @@ export struct BookshelfScreen {
           .padding({ top: 12, bottom: 12 })
         }
         .width('100%')
-        .padding(0)
+        .padding(HosSpacing.none)
         .backgroundColor(Color.Transparent)
         .accessibilityText('排序 ' + shelfSortLabel(code))
         .onClick(() => {
@@ -931,7 +1074,7 @@ export struct BookshelfScreen {
         .padding({ top: 12, bottom: 4 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('升序')
       .onClick(() => {
@@ -953,7 +1096,7 @@ export struct BookshelfScreen {
         .padding({ top: 4, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('降序')
       .onClick(() => {
@@ -968,10 +1111,10 @@ export struct BookshelfScreen {
   @Builder
   groupSheet() {
     Column({ space: HosSpacing.md }) {
-      Text('新建分组')
+      Text('新建标签')
             .fontSize(HosType.title4)
             .fontWeight(FontWeight.Medium)
-      TextInput({ placeholder: '分组名称', text: this.groupDraft })
+      TextInput({ placeholder: '标签名称', text: this.groupDraft })
         .constraintSize({ minHeight: 44 })
         .onChange((value: string) => {
           this.groupDraft = value;
@@ -997,9 +1140,9 @@ export struct BookshelfScreen {
       .width('100%')
 
       // 标签分组规则（离线自动归组，无网络、无 AI）：
-      // 上游挂在分组管理 sheet 的「+」菜单里（GroupManageSheet.kt:172-183 的 tag_group_sync 项），
-      // 本端复用现有的新建分组 sheet，不新造 group-manage 覆盖层。
-      // 文案差异：上游 string tag_group_sync 是「同步标签分组」，这里按派工要求写「应用标签分组规则」。
+      // 上游挂在标签管理 sheet 的「+」菜单里（GroupManageSheet.kt:172-183 的 tag_group_sync 项），
+      // 本端复用现有的新建标签 sheet，不新造 group-manage 覆盖层。
+      // 文案差异：上游 string tag_group_sync 是「同步标签分组」，这里按既有口径写「应用标签分组规则」。
       Button({ type: ButtonType.Normal, stateEffect: this.rules.length > 0 }) {
         Row() {
           Text('应用标签分组规则')
@@ -1012,7 +1155,7 @@ export struct BookshelfScreen {
         .padding({ top: 12, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .enabled(this.rules.length > 0)
       .opacity(this.rules.length > 0 ? 1 : 0.4)
@@ -1023,7 +1166,7 @@ export struct BookshelfScreen {
       })
       if (this.rules.length === 0) {
         AppText({
-          text: '没有标签规则可应用——规则为空时点它不会改动任何分组。先「管理标签规则」加一条。',
+          text: '没有标签规则可应用——规则为空时点它不会改动任何标签。先「管理标签规则」加一条。',
           style: AppTextStyle.BODY_SMALL
         })
       }
@@ -1037,7 +1180,7 @@ export struct BookshelfScreen {
         .padding({ top: 12, bottom: 12 })
       }
       .width('100%')
-      .padding(0)
+      .padding(HosSpacing.none)
       .backgroundColor(Color.Transparent)
       .accessibilityText('管理标签规则')
       .onClick(() => {
@@ -1052,7 +1195,7 @@ export struct BookshelfScreen {
   @Builder
   moveSheet() {
     Column({ space: HosSpacing.xs }) {
-      Text('移动到分组')
+      Text('移动到标签')
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
       ForEach(this.state.groups, (group: BookshelfGroupUi) => {
@@ -1065,9 +1208,9 @@ export struct BookshelfScreen {
           .padding({ top: 12, bottom: 12 })
         }
         .width('100%')
-        .padding(0)
+        .padding(HosSpacing.none)
         .backgroundColor(Color.Transparent)
-        .accessibilityText('移动到分组 ' + group.groupName)
+        .accessibilityText('移动到标签 ' + group.groupName)
         .onClick(() => {
           const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.MOVE_BOOKS_TO_GROUP);
           intent.bookUrls = this.moveTargetUrls;
@@ -1094,7 +1237,7 @@ export struct BookshelfScreen {
           .fontSize(HosType.title4)
           .fontWeight(FontWeight.Medium)
       AppText({
-        text: '用正则匹配书的标签（书源标签 kind、或自定义标签），命中就加进同名分组；只加不减，手工分组保留。',
+        text: '用正则匹配书的标签（书源标签 kind、或自定义标签），命中就加进同名标签；只加不减，手工分组保留。',
         style: AppTextStyle.BODY_SMALL
       })
       Row({ space: HosSpacing.sm }) {
@@ -1107,20 +1250,20 @@ export struct BookshelfScreen {
       }
       .width('100%')
 
-      // 分组名：可直接输入新名，也可从已有分组里选（上游 pin 2e2c63c 的 TagGroupRuleEditSheet:123-131 只有输入框，
+      // 标签名：可直接输入新名，也可从已有标签里选（上游 pin 2e2c63c 的 TagGroupRuleEditSheet:123-131 只有输入框，
       // 本端加这个下拉是为了少造空组：手打错字会被 applyTagGroupRules 的 getByName→新建 变成一个空组）
       Row({ space: HosSpacing.sm }) {
-        TextInput({ placeholder: '分组名（可直接输入新名）', text: this.ruleDraftGroupName })
+        TextInput({ placeholder: '标签名（可直接输入新名）', text: this.ruleDraftGroupName })
           .layoutWeight(1)
           .constraintSize({ minHeight: 44 })
           .onChange((value: string) => {
             this.ruleDraftGroupName = value;
           })
-        Button('已有分组')
+        Button('已有标签')
           .height(44)
           .backgroundColor(this.colors().surfaceLow)
           .fontColor(this.colors().text)
-          .accessibilityText('从已有分组里选')
+          .accessibilityText('从已有标签里选')
           .bindMenu(this.groupNameMenuItems())
       }
       .width('100%')
@@ -1135,7 +1278,7 @@ export struct BookshelfScreen {
         })
 
       if (this.rules.length === 0) {
-        Text('还没有规则。没有规则时「应用标签分组规则」不会改动任何分组。')
+        Text('还没有规则。没有规则时「应用标签分组规则」不会改动任何标签。')
             .fontSize(HosType.caption)
       } else {
         List({ space: HosSpacing.xs }) {
@@ -1176,6 +1319,30 @@ export struct BookshelfScreen {
   }
 
   @Builder
+  tagSettingsSheet() {
+    TagSettingsSheet({
+      tagName: this.tagTitles()[this.editTagIndex] ?? '',
+      ruleCount: this.rules.length,
+      onRename: (name: string): void => {
+        this.renameTag(name);
+      },
+      onDelete: (): void => {
+        this.deleteTag();
+      },
+      onMove: (delta: number): void => {
+        this.moveTag(delta);
+      },
+      onManageRules: (): void => {
+        this.openRulesSheet();
+      },
+      onClose: (): void => {
+        this.sheetMode = SHEET_NONE;
+        this.editTagIndex = -1;
+      }
+    })
+  }
+
+  @Builder
   sheetContent() {
     if (this.sheetMode === SHEET_SORT) {
       this.sortSheet()
@@ -1185,6 +1352,8 @@ export struct BookshelfScreen {
       this.moveSheet()
     } else if (this.sheetMode === SHEET_RULES) {
       this.rulesSheet()
+    } else if (this.sheetMode === SHEET_TAG_SETTINGS) {
+      this.tagSettingsSheet()
     }
   }
 
@@ -1218,7 +1387,7 @@ export struct BookshelfScreen {
       if (this.searchOpen) {
         this.searchRow()
       }
-      this.groupStrip()
+      this.tagStripRow()
       Stack({ alignContent: Alignment.Top }) {
         this.pager()
       }
@@ -1238,5 +1407,43 @@ export struct BookshelfScreen {
         this.sheetMode = SHEET_NONE;
       }
     })
+  }
+}
+
+/** 预览：书架页（@Preview 要求，规格 §任务 6；空架两态文案由数据驱动，此处取常态） */
+@Preview
+@Component
+struct BookshelfScreenPreview {
+  build() {
+    Column() {
+      BookshelfScreen({
+        onOpenBook: (bookUrl: string, bookType: number): void => {
+        },
+        onOpenInfo: (bookUrl: string): void => {
+        },
+        onOpenShelfSearch: (): void => {
+        },
+        onOpenGlobalSearch: (): void => {
+        },
+        onOpenBookshelfManage: (groupId: number): void => {
+        },
+        onOpenBackup: (): void => {
+        },
+        onOpenReplaceRules: (): void => {
+        },
+        onOpenTxtTocRule: (): void => {
+        },
+        onOpenSourceSearch: (): void => {
+        },
+        onOpenSourceManage: (): void => {
+        },
+        onOpenWebServiceTab: (): void => {
+        },
+        onOpenImportBooks: (): void => {
+        },
+        onOpenImportRemoteBooks: (): void => {
+        }
+      })
+    }
   }
 }

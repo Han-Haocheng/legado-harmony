@@ -500,4 +500,103 @@ export class BookshelfViewModel {
   isSelected(bookUrl: string): boolean {
     return this.state.selectedBookUrls.indexOf(bookUrl) >= 0;
   }
+
+  /**
+   * 检查更新（W2-v2：重动作从下拉刷新移进第二栏 ⋮，规格书架节）。
+   * 接线 = 上游 BookshelfViewModel.checkUpdate（遍历在架书走 update 链路）；
+   * 本端后端链路未移植（领域仓储无 update 面），先给可断言的占位反馈，不静默失败。
+   */
+  checkUpdateAll(): void {
+    this.onEffect(BookshelfEffect.toast('检查更新尚未移植'));
+  }
+
+  /**
+   * 重命名分组（W2-v2 标签设置 Sheet，上游 GroupManageSheet 重命名对应物）：
+   * 改 groupName 持久化后重读库；名字为空/重复时静默拒绝（Sheet 侧已拦，这里兜底）。
+   */
+  async renameGroup(groupId: number, newName: string): Promise<void> {
+    const name: string = newName.trim();
+    if (name.length === 0) {
+      return;
+    }
+    for (const group of this.groupEntities) {
+      if (group.groupId !== groupId && group.groupName === name) {
+        this.onEffect(BookshelfEffect.toast('已有同名标签'));
+        return;
+      }
+    }
+    for (const group of this.groupEntities) {
+      if (group.groupId === groupId) {
+        group.groupName = name;
+        try {
+          await AppModule.bookGroups.update(group);
+        } catch (err) {
+          Logger.error('renameGroup failed: ' + (err as Error).message);
+          this.onEffect(BookshelfEffect.toast('重命名失败'));
+          return;
+        }
+        await this.load();
+        return;
+      }
+    }
+  }
+
+  /**
+   * 分组排序（W2-v2 标签设置 Sheet，上游 GroupManageSheet 拖拽排序对应物）：
+   * order 相邻互换。delta=-1 与前一个换，delta=+1 与后一个换；「全部」(0) 不参与。
+   */
+  async swapGroupOrder(groupId: number, delta: number): Promise<void> {
+    const groups: BookGroup[] = this.groupEntities.slice();
+    let idx: number = -1;
+    for (let i: number = 0; i < groups.length; i++) {
+      if (groups[i].groupId === groupId) {
+        idx = i;
+        break;
+      }
+    }
+    const target: number = idx + delta;
+    if (idx < 0 || target < 0 || target >= groups.length) {
+      return;
+    }
+    const a: BookGroup = groups[idx];
+    const b: BookGroup = groups[target];
+    const tmp: number = a.order;
+    a.order = b.order;
+    b.order = tmp;
+    try {
+      await AppModule.bookGroups.updateAll([a, b]);
+    } catch (err) {
+      Logger.error('swapGroupOrder failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('排序失败'));
+      return;
+    }
+    await this.load();
+  }
+
+  /**
+   * 删除分组（W2-v2 标签设置 Sheet；上游 GroupManageSheet 删除对应物）：
+   * 组内书全部回「全部」（groupId 置 0），再删组——与上游 delete 语义一致（不迁书到别的组）。
+   */
+  async deleteGroup(groupId: number): Promise<void> {
+    if (groupId <= 0) {
+      return;
+    }
+    const urls: string[] = [];
+    for (const book of this.allBooks) {
+      if (book.groupId === groupId) {
+        urls.push(book.bookUrl);
+      }
+    }
+    try {
+      for (const url of urls) {
+        await AppModule.bookGroups.moveBook(url, 0);
+      }
+      await AppModule.bookGroups.delete(groupId);
+    } catch (err) {
+      Logger.error('deleteGroup failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('删除标签失败'));
+      return;
+    }
+    await this.load();
+  }
 }

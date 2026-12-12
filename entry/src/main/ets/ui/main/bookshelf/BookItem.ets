@@ -3,7 +3,7 @@ import { WidgetColors } from '../../widget/WidgetTheme';
 import { BookCoverView } from '../../widget/components/BookCoverView';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { BookUiItem } from './BookshelfModels';
-import { HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HosColors, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
  * 书架条目。上游：ui/main/bookshelf/BookItem.kt（1,104 行）
@@ -44,6 +44,8 @@ export struct BookshelfGridItem {
   @Prop locked: boolean = false;
   onTap: (item: BookUiItem) => void = () => {};
   onLongPress: (item: BookUiItem) => void = () => {};
+  /** 角标信息钮 → 详情页（P4：长按改批量后，详情入口移到卡片角标） */
+  onInfo: (item: BookUiItem) => void = () => {};
 
   private colors(): WidgetColors {
     return WidgetColors.of(this.theme);
@@ -63,7 +65,7 @@ export struct BookshelfGridItem {
 
   build() {
     Button({ type: ButtonType.Normal, stateEffect: false }) {
-      Column({ space: 2 }) {
+      Column({ space: HosSpacing.xs }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
           BookCoverView({
             name: this.item.name,
@@ -95,10 +97,26 @@ export struct BookshelfGridItem {
                 }
               })
             }
-            .padding(2)
+            .padding(HosSpacing.xs)
             .margin(HosSpacing.xs)
             .backgroundColor(this.colors().surface)
             .borderRadius(20)
+          } else {
+            // 角标信息钮（P4 新落点，规格 §书架）：常态右下角小圆钮 → 详情页
+            Button({ type: ButtonType.Circle, stateEffect: false }) {
+              SymbolGlyph($r('sys.symbol.info_circle'))
+                .fontSize(HosType.body2)
+                .fontColor([this.colors().text])
+            }
+            .width(24)
+            .height(24)
+            .padding(HosSpacing.none)
+            .margin(HosSpacing.xs)
+            .backgroundColor(HosColors.maskRegular)
+            .accessibilityText('书籍详情 ' + this.item.name)
+            .onClick(() => {
+              this.onInfo(this.item);
+            })
           }
         }
         .width('100%')
@@ -135,7 +153,7 @@ export struct BookshelfGridItem {
       .borderRadius(HosRadius.icon)
     }
     .width('100%')
-    .padding(0)
+    .padding(HosSpacing.none)
     .backgroundColor(Color.Transparent)
     .onClick(() => {
       this.onTap(this.item);
@@ -159,13 +177,15 @@ export struct BookshelfListItem {
   @Prop locked: boolean = false;
   onTap: (item: BookUiItem) => void = () => {};
   onLongPress: (item: BookUiItem) => void = () => {};
+  /** 角标信息钮 → 详情页（P4：长按改批量后，详情入口移到卡片角标） */
+  onInfo: (item: BookUiItem) => void = () => {};
 
   private colors(): WidgetColors {
     return WidgetColors.of(this.theme);
   }
 
   build() {
-    Row({ space: 12 }) {
+    Row({ space: HosSpacing.md }) {
       if (this.editMode) {
         AppCheckbox({
           checked: this.selected,
@@ -182,7 +202,7 @@ export struct BookshelfListItem {
         cornerRadius: 4,
         showShadow: false
       })
-      Column({ space: 4 }) {
+      Column({ space: HosSpacing.xs }) {
         Text(this.item.name)
           .fontSize(HosFontScale.px(15))
           .fontColor(this.colors().text)
@@ -211,6 +231,22 @@ export struct BookshelfListItem {
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
+      // 角标信息钮（P4 新落点，规格 §书架）：常态行尾小圆钮 → 详情页
+      if (!this.editMode) {
+        Button({ type: ButtonType.Circle, stateEffect: false }) {
+          SymbolGlyph($r('sys.symbol.info_circle'))
+            .fontSize(HosType.body2)
+            .fontColor([this.colors().text])
+        }
+        .width(24)
+        .height(24)
+        .padding(HosSpacing.none)
+        .backgroundColor(HosColors.componentNormal)
+        .accessibilityText('书籍详情 ' + this.item.name)
+        .onClick(() => {
+          this.onInfo(this.item);
+        })
+      }
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })

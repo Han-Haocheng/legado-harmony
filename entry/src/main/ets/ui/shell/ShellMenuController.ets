@@ -9,11 +9,22 @@ export type BookshelfMenuHandler = (menuKey: string) => void;
 export type TabMenuHandler = (menuKey: string) => void;
 
 export class ShellMenuController {
-  /** 书架页签的菜单键序（HdsNavigation.titleBar menu 内容） */
-  static readonly BOOKSHELF_MENU_KEYS: string[] = [
-    'open_import_local', 'open_import_remote', 'open_group_sheet', 'open_sort_sheet',
-    'toggle_layout', 'open_manage', 'open_backup', 'open_replace_rules',
-    'open_txt_toc_rule', 'open_source_search', 'open_source_manage', 'open_web_service'
+  /**
+   * 书架顶栏图标键序（#183 规格书架节：顶栏只留 搜索/布局/下载 三图标）。
+   * 'open_shelf_search' 即输即滤（内联筛选条），'open_check_updates' 为重动作顶栏位。
+   */
+  static readonly BOOKSHELF_BAR_KEYS: string[] = [
+    'open_shelf_search', 'toggle_layout', 'open_check_updates'
+  ];
+  /**
+   * 书架第二栏行尾「⋮」菜单键序（#183 规格书架节：更多菜单下沉第二栏）。
+   * 键 = 旧 12 键顶栏菜单减去 搜索/布局/下载 三键，加检查更新（重动作），
+   * dispatch 面零缩：所有键仍经 invokeBookshelf 转回页内。
+   */
+  static readonly BOOKSHELF_MORE_KEYS: string[] = [
+    'open_import_local', 'open_import_remote', 'open_sort_sheet', 'open_manage',
+    'open_backup', 'open_replace_rules', 'open_txt_toc_rule', 'open_source_search',
+    'open_source_manage', 'open_web_service', 'open_check_updates'
   ];
   /** 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口） */
   static readonly FIND_MENU_KEYS: string[] = ['open_explore_source_manage'];
@@ -30,6 +41,74 @@ export class ShellMenuController {
 
   static clearBookshelfHandler(): void {
     ShellMenuController.bookshelfHandler = null;
+  }
+
+  /**
+   * 菜单键 → 文案（#183 W2-v2 单源：pages/Index.ets 顶栏与 TagStrip 行尾菜单都从这里取，
+   * 禁止两处各写一份）。键序表里出现而这里没有的键原样返回键名。
+   */
+  static menuTitle(menuKey: string): string {
+    if (menuKey === 'shell_my_settings') {
+      return '设置';
+    }
+    if (menuKey === 'toggle_edit_mode') {
+      return '选择模式';
+    }
+    if (menuKey === 'open_shelf_search') {
+      return '搜索';
+    }
+    if (menuKey === 'open_check_updates') {
+      return '检查更新';
+    }
+    if (menuKey === 'open_import_local') {
+      return '导入本地书籍';
+    }
+    if (menuKey === 'open_import_remote') {
+      return '导入远程书籍';
+    }
+    if (menuKey === 'open_group_sheet') {
+      return '新建分组';
+    }
+    if (menuKey === 'open_sort_sheet') {
+      return '排序方式';
+    }
+    if (menuKey === 'toggle_layout') {
+      return '切换布局';
+    }
+    if (menuKey === 'open_manage') {
+      return '标签管理';
+    }
+    if (menuKey === 'open_backup') {
+      return '备份与恢复';
+    }
+    if (menuKey === 'open_replace_rules') {
+      return '替换净化';
+    }
+    if (menuKey === 'open_txt_toc_rule') {
+      return 'TXT 分章规则';
+    }
+    if (menuKey === 'open_source_search') {
+      return '搜书';
+    }
+    if (menuKey === 'open_source_manage') {
+      return '书源管理';
+    }
+    if (menuKey === 'open_web_service') {
+      return 'Web 服务';
+    }
+    if (menuKey === 'open_explore_source_manage') {
+      return '书源管理';
+    }
+    if (menuKey === 'open_rss_edit') {
+      return '新建订阅源';
+    }
+    if (menuKey === 'open_rss_import') {
+      return '导入订阅源';
+    }
+    if (menuKey === 'open_rss_favorites') {
+      return '我的收藏';
+    }
+    return menuKey;
   }
 
   static invokeBookshelf(menuKey: string): void {

@@ -314,6 +314,8 @@ export class HosRadius {
  * 故此处给 4/8/12/16/20/24 六档：前四档与系统令牌同值（标注令牌名），20/24 为设计补位（无系统令牌）。
  */
 export class HosSpacing {
+  /** 0vp（显式「无内边距」：Button 视觉去底等场景；字面量 0 的唯一出口） */
+  static readonly none: number = 0;
   /** 4vp（= elements_margin_horizontal_s） */
   static readonly xs: number = 4;
   /** 8vp（= elements_margin_horizontal_m） */

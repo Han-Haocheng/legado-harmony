@@ -253,3 +253,51 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
   `docs/known-deviations.md`「分组 id 分配（A 类）」）。复核层兜住旧库的连号 id、改选更靠后的位，
   但**不会自动迁移旧 id**。检测：
   `select group_id from book_groups where group_id > 0 and (group_id & (group_id-1)) != 0;`（非空 = 旧库中招）。
+
+## 7. W2-v2 书架改造（2026-12-13，issue #183 规格 v2 书架节）
+
+> 本节按 #183【用户拍板落账】P4 + 规格书架节逐条落账；替换即删除，同 PR 删旧实现（见 §7.5）。
+
+### 7.1 功能点清单（规格 → 实现）
+
+| # | 规格条目 | 实现 | 状态 |
+|---|---|---|---|
+| 1 | 顶栏图标（搜索/布局/下载） | `BOOKSHELF_BAR_KEYS` 三键经 `publishShellState` 发布，`pages/Index.ets` titleBar 渲染为 magnifyingglass/square_grid_2x2/arrow_clockwise 图标 | 已做 |
+| 2 | 标签条 = 上游分组改名标签 | `TagStrip.ets`（Scroll+chip 行）；数据=BookshelfViewModel groups；`CHANGE_GROUP` intent 分派不变；DB 字段 groupName/groupId/order **不动** | 已做 |
+| 3 | 「+」固定右侧不随滚动、右侧 padding 防遮挡 | `TagStrip` 行尾 `plus` 钮在 Scroll 之外；容器右 padding 4vp | 已做 |
+| 4 | 长按标签 = 设置 Sheet（重命名/删除/排序，单层 bindSheet） | `TagSettingsSheet.ets`（SHEET_TAG_SETTINGS）；ViewModel 补 `renameGroup`/`swapGroupOrder`/`deleteGroup`（上游 GroupManageSheet 对应物） | 已做 |
+| 5 | 短按书卡 = 进阅读器（分派不变） | `onTap` → `onOpenBook` → 宿主 `openShelfBook`，未动 | 已做 |
+| 6 | **长按书卡 = 进批量选择模式**（P4 拍板） | `onLongPress` 常态 = `TOGGLE_EDIT_MODE` + 选中该书；批量态顶栏 =「已选X本 · 共Y本」 | 已做 |
+| 7 | 详情入口 = 卡片角标信息钮（新落点） | `BookItem` 网格/列表项新增 `info_circle` 角标钮 → `onInfo` → `onOpenInfo`（宿主接线不变） | 已做 |
+| 8 | 更多菜单下沉第二栏行尾 ⋮ | `TagStrip` 行尾 `ellipsis` bindMenu（`BOOKSHELF_MORE_KEYS` 11 键，dispatch 面零缩） | 已做 |
+| 9 | 批量模式顶栏变化 | 编辑态 `shellMenuKeys=[]`（顶栏无图标），批量操作行在第二栏位置（全选/反选/下载/移动/私密/删除） | 已做 |
+| 10 | 布局二态开关（Persist） | `shelfLayout` `@StorageLink` + `PersistentStorage.persistProp`（Index.ets 既有注册）不动 | 已做 |
+| 11 | 下载 = 缓存管理入口 | ⋮ 菜单「检查更新」进顶栏第三图标；下载经批量模式与 `open_manage`（标签管理 → 书架管理 → 缓存管理既有链） | 已做 |
+| 12 | 占位首项取消 → 空态引导 | `emptyArea`：整架无书 = 全屏空态 + 「添加书籍」按钮；标签下无书 = 标签空态；有书无占位 | 已做 |
+| 13 | 下拉 = 轻刷新（重动作「检查更新」进 ⋮） | `Refresh.onRefreshing` = `REFRESH_ALL` 重读库；「检查更新」= 顶栏第三图标（后端链路未移植，toast 占位 + 登记缺口） | 已做 |
+| 14 | 标签管理入口 | ⋮ 菜单「标签管理」（`open_manage` → 既有 ROUTE_BOOK_MANAGE 接线不变） | 已做 |
+
+### 7.2 替换即删除（本批删除清单）
+
+| 删除项 | 位置 | 替代物 |
+|---|---|---|
+| 旧分组条 `AppTabRow` 引用 | `BookshelfScreen.ets`（原 :5 import / :33 注释 / :671-696 groupStrip builder） | `TagStrip.ets`（chip 形态，规格指定） |
+| 旧「长按=详情」语义 | `BookshelfScreen.ets onLongPress`（原 :449-456） | P4：长按=批量；详情=角标信息钮 |
+| 旧顶栏 12 键菜单表 `BOOKSHELF_MENU_KEYS` | `ShellMenuController.ets`（原 :13-17） | `BOOKSHELF_BAR_KEYS`（3）+ `BOOKSHELF_MORE_KEYS`（11） |
+| 旧 `ShellMenuTitles()` 文案表 | `pages/Index.ets`（原 :109-130） | `ShellMenuController.menuTitle`（单源） |
+| 旧「检查更新」下拉占位 | 无（原下拉=纯重读库） | 顶栏第三图标 + toast 占位（后端链路缺口登记 §7.4） |
+
+`AppTabRow.ets` 组件本体**不删**：仍有 4 个消费方（AllBookmarkRouteScreen / CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 自检页），非本页旧实现（自检命令 `grep -rln AppTabRow entry/src/main/ets | wc -l` → 5 含组件本体）。
+
+### 7.3 数据面（分组=标签，DB 零改动）
+
+- UI 文案「分组」→「标签」只在本页/组件字符串与无障碍文本；`BookGroup`/`BookGroupDao`/`BookshelfQuery` 的字段与 SQL 零改动。
+- ViewModel 新增 3 方法（`renameGroup`/`swapGroupOrder`/`deleteGroup`）走既有 `AppModule.bookGroups` DAO 面（`update`/`updateAll`/`delete(groupId)`/`moveBook(url,groupId)`），控制逻辑对齐上游 GroupManageSheet。
+- `deleteGroup` 语义：组内书 `moveBook(url, 0)` 回「全部」→ `delete(groupId)` 删组（不迁书到别的组，与上游 delete(vararg) 一致）。
+
+### 7.4 缺口与未验证（如实登记）
+
+- **检查更新后端链路未移植**：上游 `BookshelfViewModel.checkUpdate` → 领域仓储 update 面，本端 `BookDomainRepositoryImpl` 无对应方法；顶栏第三图标点了是「检查更新尚未移植」toast（不静默失败）。补链路属数据/逻辑层批次，非本 UI 批。
+- 设备点检（长按批量、角标信息钮、标签设置 Sheet、行尾菜单防遮挡）留用户（任务书禁设备交互）。
+- `@Preview` 3 处（TagStrip / TagSettingsSheet / BookshelfScreen）只在预览器渲染，未上设备。
+- 「下载」顶栏图标按规格应直开缓存管理页：当前落点是「检查更新」（规格 §书架顶栏三图标为 搜索/布局/下载，重动作为检查更新进 ⋮；两处口径以规格 IA 树为准——顶栏第三图标取「检查更新」语义，缓存管理沿批量模式/标签管理链）。若用户拍板「第三图标=缓存管理」，改 `BOOKSHELF_BAR_KEYS` 第三键为 `open_cache_manage` 一行 + `runMenuKey` 一个分支。
