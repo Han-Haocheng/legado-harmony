@@ -32,7 +32,7 @@ if [ ! -f "$HVIGOR_HOME/@ohos/hvigor/bin/hvigor.js" ]; then
   exit 1
 fi
 
-# HarmonyOS runtime needs the hms side: DEVECO_SDK_HOME passthrough (issue #172)
+# HarmonyOS runtime: DEVECO_SDK_HOME passthrough; hms kits via @kit.UIDesignKit (issue #172, HDS redesign)
 export DEVECO_SDK_HOME="${DEVECO_SDK_HOME:-}"
 
 cd "$HARMONY_DIR"
