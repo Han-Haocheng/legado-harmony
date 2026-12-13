@@ -15,8 +15,11 @@ const CACHE_LIMIT: number = 4096;
 /**
  * 把章节纯文本变成分页器要的「已测量 block」。
  *
- * 测量走 ArkUI 的 MeasureUtils.measureText（单位 vp），再按屏幕密度换算成 px，
- * 因为分页算法全程用 px。逐字测量带缓存，同一字号下常见汉字只测一次。
+ * 测量走 ArkUI 的 MeasureUtils.measureText：官方口径返回 px（UIContext.d.ts「Unit: px」；
+ * MeasureOptions.fontSize 数字入参是 vp，@ohos.measure.d.ts），宽度直接按 px 使用，分页算法全程用 px。
+ * 逐字测量带缓存，同一字号下常见汉字只测一次。
+ * 旧实现把 px 返回值当 vp 再乘 density，字宽放大 density 倍——分页每行只装 1/density 的字数，
+ * 页面下半留白（2026-12-14 设备打点实锤后修复）。
  */
 export class TextLayoutService {
   private static density: number = 1;
@@ -42,13 +45,13 @@ export class TextLayoutService {
     if (hit !== undefined) {
       return hit;
     }
-    let widthVp: number = fontSizeVp;
+    // measureText 返回 px（官方口径），不再乘 density：旧实现二次放大，分页每行只装得下 1/density 的字。
+    let widthPx: number = fontSizeVp * TextLayoutService.densityPx();
     try {
-      widthVp = ui.getMeasureUtils().measureText({ textContent: ch, fontSize: fontSizeVp, fontWeight: fontWeight });
+      widthPx = ui.getMeasureUtils().measureText({ textContent: ch, fontSize: fontSizeVp, fontWeight: fontWeight });
     } catch (err) {
       Logger.warn('measureText failed: ' + (err as Error).message);
     }
-    const widthPx: number = widthVp * TextLayoutService.densityPx();
     if (TextLayoutService.cache.size > CACHE_LIMIT) {
       TextLayoutService.cache.clear();
     }
