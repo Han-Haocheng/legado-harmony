@@ -369,23 +369,37 @@ export struct MainShell {
   /**
    * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
    * 悬浮胶囊（P3）：API>=23 桶挂 barFloatingStyle+barOverlap；否则普通底栏。
+   * 悬浮胶囊下沿 12vp 带垫透明 Block 层拦触控透传（#189；不遮胶囊矩形）。
    */
   build() {
     if (this.floatingBarSupported() && this.showBottomView) {
-      HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-        this.tabContents()
+      // #189 触控拦截：悬浮胶囊只命中胶囊矩形；barOverlap(true)（官方悬浮形态约束）
+      // 把 TabContent 铺到胶囊后面，胶囊下沿 12vp 带（barBottomMargin 同值）点击会
+      // 透传到页面内容。Stack 顶层垫全宽 12vp 透明 Block 层吸收该带触控；层不与
+      // 胶囊矩形重叠，胶囊命中不受影响；普通底栏分支无透传区，不改。
+      Stack({ alignContent: Alignment.Bottom }) {
+        HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
+          this.tabContents()
+        }
+        .barMode(BarMode.Fixed)
+        .barHeight('auto')
+        .barBackgroundColor(HosColors.surface)
+        .scrollable(true)
+        .animationDuration(200)
+        .onChange((index: number) => {
+          this.currentIndex = index;
+          this.publishShellState();
+        })
+        .barOverlap(true)
+        .barFloatingStyle(this.floatingStyle)
+        .width('100%')
+        .height('100%')
+        Column()
+          .width('100%')
+          .height(12) // 与 floatingStyle.barBottomMargin 同值（悬浮形态官方示例边距）
+          .hitTestBehavior(HitTestMode.Block)
+          .onClick(() => {})
       }
-      .barMode(BarMode.Fixed)
-      .barHeight('auto')
-      .barBackgroundColor(HosColors.surface)
-      .scrollable(true)
-      .animationDuration(200)
-      .onChange((index: number) => {
-        this.currentIndex = index;
-        this.publishShellState();
-      })
-      .barOverlap(true)
-      .barFloatingStyle(this.floatingStyle)
       .width('100%')
       .layoutWeight(1)
     } else {
