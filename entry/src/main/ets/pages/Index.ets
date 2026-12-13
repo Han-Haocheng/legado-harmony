@@ -256,7 +256,6 @@ struct Index {
     // #212 MainShell @StorageProp 只读；外观页开关（设置重写车道）写入即全壳响应）。
     // 早注册：冷启动先恢复上次开关态，早于 MainShell 挂载。
     PersistentStorage.persistProp('shellImmersiveMaterial', false);
->>>>>>> 7587810 (feat(ui): 设置二级页 HDS 重生长——行原语重写+死项补齐+沉浸光感开关（Goal: #183）)
     MainNavigator.bind(this.pageStack);
     this.initServices();
   }
