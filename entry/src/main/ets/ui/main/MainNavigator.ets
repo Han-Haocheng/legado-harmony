@@ -15,6 +15,7 @@ import { PreferKey } from '../../constant/PreferKey';
  * AppStorage 键（装饰器只认字面量，故在用到的地方直接写字面量，此处集中说明）：
  *   'readTheme'         number  当前阅读主题（ReadTheme），供各页面取用
  *   'shelfRefreshTick'  number  书架需要重读库的信号（备份恢复、详情页改书、退出阅读）
+ *   'sourcesRefreshTick' number 书源/订阅源列表需要重读库的信号（备份恢复写 book_sources/rssSources 后广播）
  *   'shelfLayout'       number  书架布局（0 网格 / 1 列表），PersistentStorage 持久化
  *   'shelfSortCode'     number  书架排序码（上游 bookSort：0 进度时间 / 1 最新章节 / 2 书名 / 3 order / 4 双时间 / 5 作者 / 6 加入时间），同上
  *   'shelfSortOrder'    number  书架排序方向（上游 bookshelfSortOrder：0 升序 / 1 降序），同上
@@ -115,6 +116,12 @@ export class MainNavigator {
   static requestShelfRefresh(): void {
     const tick: number | undefined = AppStorage.get<number>('shelfRefreshTick');
     AppStorage.setOrCreate<number>('shelfRefreshTick', (tick === undefined ? 0 : tick) + 1);
+  }
+
+  /** 通知发现/订阅页签重读书源与订阅源（上游 Restore 后 ViewModel 刷新的等价事件；issue #190） */
+  static requestSourcesRefresh(): void {
+    const tick: number | undefined = AppStorage.get<number>('sourcesRefreshTick');
+    AppStorage.setOrCreate<number>('sourcesRefreshTick', (tick === undefined ? 0 : tick) + 1);
   }
 
   /** 主题变化后同步给各页面（页面用 @StorageProp('readTheme') 取） */
