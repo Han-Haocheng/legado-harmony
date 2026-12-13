@@ -294,4 +294,3 @@ fix(gate): gate-harmony-slice 的 --changed 漏掉未跟踪文件
 - 标签三族：type（goal/task/bug/analysis/audit，必一）+ domain（ui/data/logic/build/device/docs/deps，可选多）+ status（blocked/deferred/user-test）；`automerge` / `no-automerge` 归 PR 自动合并（§5 与 auto-merge.yml）。
 - 角色工作流五件在 [`agents/skills/`](agents/skills/)（analyst / implementer / reviewer / device / lead-workflow）：派工任务书首行写「先加载 skill: <role>」，子代理回报声明已加载。
 - PR 标题沿用 Conventional Commits（§11 与 pr-checks），不经 issue-lint。
-
