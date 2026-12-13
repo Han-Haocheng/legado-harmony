@@ -1,0 +1,26 @@
+{
+  "out": "out/js-jsonpath-p2",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/model/analyzeRule/AnalyzeByJSonPath.ets",
+      "out": "AnalyzeByJSonPath.ts",
+      "replaces": [
+        [
+          "import { RuleAnalyzer } from './RuleAnalyzer';",
+          ""
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/js-jsonpath-p2/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

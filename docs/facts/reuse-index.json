@@ -647,6 +647,23 @@
       "aliases": ["悬浮底栏遮罩", "拦截遮罩", "hit shield", "FloatingBarHitShield", "bar 带内拦截"],
       "enforceTargetCmd": "",
       "note": "2026-12-13 #183 round-5 登记用户授权遮罩（任务书③单一共享组件）：MainShell.tabContents 唯一挂载点，4 个 TabContent 复用同一实现；禁四份拷贝；普通底栏分支不挂（无穿透面）。"
+    },
+    {
+      "id": "jsAnalyzerJsonPath",
+      "capability": "JSONPath 最小子集求解（$.a.b[0] / $['k'] / 缺失→null；../*/?( 不支持显式报错）",
+      "canonical": "entry/src/main/ets/model/analyzeRule/AnalyzeByJSonPath.ets#resolve",
+      "mergeTarget": "entry/src/main/ets/model/analyzeRule/AnalyzeByJSonPath.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "上游 jsonpath 库（js-jsonpath）；本端为最小子集落地面（Goal #183 P2，2026-12-13）",
+      "deletePlan": "",
+      "aliases": [
+        "jsonpath",
+        "AnalyzeByJSonPath",
+        "JSON 求解"
+      ],
+      "enforceTargetCmd": "",
+      "note": "P2（2026-12-13 Goal #183）登记：JSONPath 求解唯一出口；最小子集外的形态保持 JsonPathUnsupportedError 显式报错。"
     }
   ],
   "exempt": [
