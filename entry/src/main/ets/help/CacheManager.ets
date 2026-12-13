@@ -171,23 +171,38 @@ function wrapWithDeadline(saveTime: number, content: string): string {
     + content;
 }
 
+/** ADATE 解析结果（ArkTS 禁对象字面量类型，显式类；字段与上游语义一一对应）。 */
+export class ADateEntry {
+  content: string = '';
+  deadline: number = 0;
+}
+
 /** 解析 ADATE 头；无头内容按「永不过期」处理。 */
-function parseWithDeadline(stored: string): { content: string; deadline: number } {
+function parseWithDeadline(stored: string): ADateEntry {
+  const out = new ADateEntry();
   if (!stored.startsWith(ADATE_MAGIC)) {
-    return { content: stored, deadline: 0 };
+    out.content = stored;
+    out.deadline = 0;
+    return out;
   }
   const bodyStart: number = ADATE_MAGIC.length;
   const hexHeadLen: string = stored.substring(bodyStart, bodyStart + 8);
   const headLen: number = parseInt(hexHeadLen, 16);
   if (isNaN(headLen) || stored.length < bodyStart + headLen) {
-    return { content: stored, deadline: 0 };
+    out.content = stored;
+    out.deadline = 0;
+    return out;
   }
   const deadlineHex: string = stored.substring(bodyStart + 8, bodyStart + headLen);
   const deadline: number = parseInt(deadlineHex, 16);
   if (isNaN(deadline)) {
-    return { content: stored, deadline: 0 };
+    out.content = stored;
+    out.deadline = 0;
+    return out;
   }
-  return { content: stored.substring(bodyStart + headLen), deadline: deadline };
+  out.content = stored.substring(bodyStart + headLen);
+  out.deadline = deadline;
+  return out;
 }
 
 export class CacheManager {
