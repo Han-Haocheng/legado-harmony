@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "sdk-sig",
+      "capability": "SDK API 签名查询与索引（d.ets 声明行 / @since / 文件:行）",
+      "canonical": "scripts/sdk-sig.mjs",
+      "mergeTarget": "scripts/sdk-sig.mjs",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": ["sdk-sig", "sdk sig", "签名", "API 签名", "signature", "d.ets"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 #193 治理批登记：签名查询唯一入口 = scripts/sdk-sig.mjs，结论唯一归档 = docs/facts/sdk-signature-index.md（含勘误与「已查无」）；链路口径见 CONTRIBUTING §15"
+    },
+    {
       "id": "toast",
       "capability": "弹一条短提示（Toast）",
       "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",
