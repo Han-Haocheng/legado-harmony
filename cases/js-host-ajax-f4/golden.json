@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "s1-ajax-body",
+    "pages": [
+      {
+        "text": "java.ajax=body-of:https://example.com/book"
+      }
+    ]
+  },
+  {
+    "scenario": "s2-ajax-list-first",
+    "pages": [
+      {
+        "text": "java.ajax(list first)=body-of:https://a.example.com/x"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-connect-fields",
+    "pages": [
+      {
+        "text": "java.connect body=resp-of:https://example.com/a|status=200|url=https://example.com/a"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-post-arg-order",
+    "pages": [
+      {
+        "text": "post args body-first=q=1|headers-ua=y"
+      }
+    ]
+  },
+  {
+    "scenario": "s5-unwired-explicit",
+    "pages": [
+      {
+        "text": "ajaxAll threw name=JsL3UnsupportedError"
+      }
+    ]
+  },
+  {
+    "scenario": "s6-registry-fail-semantics",
+    "pages": [
+      {
+        "text": "registry null-before=true|null-after=true|ajax-fail-text=stack-text|connect-fail-body=stack-text"
+      }
+    ]
+  }
+]

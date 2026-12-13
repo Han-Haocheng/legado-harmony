@@ -558,6 +558,24 @@
       ],
       "enforceTargetCmd": "",
       "note": "A2-F3（2026-12-13 Goal #183）登记：上游 log 面实为 log/logType/toast/longToast 四方法（无 debug/info/warn/error）；JS 路由唯一出口 = JsPurePrelude java.log，宿主落点唯一 = JsHostBridge dispatch 'log'。"
+    },
+    {
+      "id": "jsHostHttp",
+      "capability": "JS 宿主网络面（java.ajax/connect/get/post/head → JsSyncHttpClient 可注入同步后端）",
+      "canonical": "entry/src/main/ets/service/jsengine/JsSyncHttpClient.ets#installSyncHttpClient",
+      "mergeTarget": "entry/src/main/ets/service/jsengine/JsSyncHttpClient.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/JsExtensions.kt L107-135/L180-218/L504-586（UPSTREAM.lock pin 2e2c63c3）",
+      "deletePlan": "",
+      "aliases": [
+        "ajax",
+        "connect",
+        "同步网络",
+        "SyncHttpClient"
+      ],
+      "enforceTargetCmd": "",
+      "note": "A2-F4（2026-12-13 Goal #183）登记：JS 可见网络面唯一出口 = 可注入同步后端接口（未接线时显式 notWired，不做假成功）；上游失败语义 = 返回错误文本（ajax）/StrResponse(url, stackTrace)（connect），非抛错。设备侧后端接线（子 worker 或原生同步栈）归 F4b。"
     }
   ],
   "exempt": [
