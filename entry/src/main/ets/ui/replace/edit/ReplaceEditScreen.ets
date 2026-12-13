@@ -288,3 +288,21 @@ export struct ReplaceEditScreen {
     }
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+// 预览取 ruleId=0 新增态：load() 直通返回，不触 AppModule.replaceRuleRepository。
+
+@Preview({ title: 'ReplaceEditScreen', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct ReplaceEditScreenPreview {
+  build() {
+    Column() {
+      ReplaceEditScreen({
+        ruleId: 0,
+        onBack: (): void => {
+        }
+      })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}

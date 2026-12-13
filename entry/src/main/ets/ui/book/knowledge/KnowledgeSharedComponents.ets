@@ -210,3 +210,82 @@ export struct KnowledgeHeader {
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+@Preview({ title: 'TagChip', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewTagChip {
+  build() {
+    Column() {
+      TagChip({ text: '科幻', showClose: true, onTap: (): void => {
+      } })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}
+
+@Preview({ title: 'KnowledgeEditField', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewKnowledgeEditField {
+  build() {
+    Column() {
+      KnowledgeEditField({
+        label: '别名',
+        value: 'Lord of Mysteries',
+        placeholder: '输入别名',
+        multiline: false,
+        onChange: (value: string): void => {
+        }
+      })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}
+
+@Preview({ title: 'KnowledgeTagEditor', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewKnowledgeTagEditor {
+  build() {
+    Column() {
+      KnowledgeTagEditor({
+        title: '标签',
+        tags: ['克苏鲁', '蒸汽朋克', '序列'],
+        onAddTag: (tag: string): void => {
+        },
+        onRemoveTag: (index: number): void => {
+        }
+      })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}
+
+@Preview({ title: 'KnowledgeEmpty', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewKnowledgeEmpty {
+  build() {
+    Column() {
+      KnowledgeEmpty({ text: '还没有收录的人物' })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}
+
+@Preview({ title: 'KnowledgeHeader', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewKnowledgeHeader {
+  build() {
+    Column() {
+      KnowledgeHeader({
+        title: '人物',
+        actionLabel: '新增',
+        onBack: (): void => {
+        },
+        onAction: (): void => {
+        }
+      })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}

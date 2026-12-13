@@ -361,7 +361,7 @@ class MyScreenPreview {
   }
 }
 
-@Preview({ title: 'MyScreenGroups', width: 720, height: 1280, deviceType: 'Phone' })
+@Preview({ title: 'MyScreenGroups', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct PreviewMyScreen {
   private state: MyUiState = MyScreenPreview.state();

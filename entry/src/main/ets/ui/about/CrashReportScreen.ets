@@ -134,3 +134,22 @@ export struct CrashReportScreen {
     .height('100%')
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+@Preview({ title: 'CrashReportScreen', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct CrashReportScreenPreview {
+  build() {
+    Column() {
+      CrashReportScreen({
+        errorText: 'Fatal Exception: java.lang.NullPointerException\n  at io.legado.app.ui.about.CrashReportScreen.onCrash(CrashReportScreen.kt:42)\n  at io.legado.app.help.CrashHandler.uncaughtException(CrashHandler.kt:118)',
+        onClose: (): void => {
+        },
+        onRestart: (): void => {
+        }
+      })
+    }
+    .backgroundColor(SettingsTheme.surfaceLow())
+  }
+}

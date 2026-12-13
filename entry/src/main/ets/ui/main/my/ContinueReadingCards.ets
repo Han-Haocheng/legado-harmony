@@ -231,7 +231,7 @@ function previewItem(name: string, chapterTitle: string, chapterIndex: number, t
   return item;
 }
 
-@Preview({ title: 'ContinueReadingCards', width: 720, height: 500, deviceType: 'Phone' })
+@Preview({ title: 'ContinueReadingCards', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct PreviewContinueReadingCards {
   private mock: ContinueReadingItem[] = [

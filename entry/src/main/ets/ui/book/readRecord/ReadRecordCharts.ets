@@ -223,3 +223,44 @@ export struct ReadingTimeBarChartCard {
     return ReadRecordDate.dayOfMonth(date).toString();
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+@Preview({ title: 'ReadRecordStatsCard', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewReadRecordStatsCard {
+  private items: StatItem[] = [
+    new StatItem('今日时长', '1 小时 23 分'),
+    new StatItem('本周时长', '12 小时 45 分'),
+    new StatItem('连续阅读', '5 天'),
+    new StatItem('读完全本', '3 本')
+  ];
+
+  build() {
+    Column() {
+      ReadRecordStatsCard({ title: '阅读统计', items: this.items })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}
+
+@Preview({ title: 'ReadingTimeBarChartCard', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewReadTimeBarChartCard {
+  private data: DateValuePair[] = [
+    new DateValuePair('2026-12-07', 45),
+    new DateValuePair('2026-12-08', 82),
+    new DateValuePair('2026-12-09', 0),
+    new DateValuePair('2026-12-10', 133),
+    new DateValuePair('2026-12-11', 64),
+    new DateValuePair('2026-12-12', 20),
+    new DateValuePair('2026-12-13', 97)
+  ];
+
+  build() {
+    Column() {
+      ReadingTimeBarChartCard({ data: this.data, period: ReadPeriod.WEEK })
+    }
+    .backgroundColor(HosColors.background)
+  }
+}

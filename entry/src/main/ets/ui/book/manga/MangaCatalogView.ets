@@ -105,3 +105,39 @@ export struct MangaCatalogView {
     .borderRadius({ topLeft: 16, topRight: 16 })
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+function previewChapter(index: number, title: string, isVolume: boolean): MangaChapterItem {
+  const item: MangaChapterItem = new MangaChapterItem();
+  item.index = index;
+  item.title = title;
+  item.isVolume = isVolume;
+  return item;
+}
+
+@Preview({ title: 'MangaCatalogView', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewMangaCatalogView {
+  private chapters: MangaChapterItem[] = [
+    previewChapter(0, '第一卷', true),
+    previewChapter(1, '第 1 话 相遇', false),
+    previewChapter(2, '第 2 话 放学后', false),
+    previewChapter(3, '第 3 话 雨夜', false)
+  ];
+
+  build() {
+    Column() {
+      MangaCatalogView({
+        theme: ReadTheme.LIGHT,
+        chapters: this.chapters,
+        currentIndex: 2,
+        currentTitle: '第 2 话',
+        onSelect: (chapterIndex: number): void => {
+        },
+        onClose: (): void => {
+        }
+      })
+    }
+  }
+}
