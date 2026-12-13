@@ -128,7 +128,7 @@ import { AboutRouteScreen } from './routes/AboutRouteScreen';
 import { AllBookmarkRouteScreen } from './routes/AllBookmarkRouteScreen';
 import { FileManageRouteScreen } from './routes/FileManageRouteScreen';
 import { FeatureUnavailableScreen } from './routes/FeatureUnavailableScreen';
-import { ExploreShowScreen } from './explore/ExploreShowScreen';
+import { ExploreSourcePage } from './explore/ExploreSourcePage';
 import { AiChatRouteScreen } from '../ai/AiChatRouteScreen';
 import { Book } from '../../data/entities/Book';
 import { SearchBook } from '../../data/entities/SearchBook';
@@ -733,8 +733,10 @@ export struct MainNavGraphContent {
         })
       } else if (this.routeName === ROUTE_EXPLORE_SHOW) {
         // 上游 MainNavGraph.kt 的 entry<MainRouteExploreShow> → feature/explore/ExploreShowScreen.kt
-        // 点一本书走「详情页」：与上游一致，复用 MainRouteBookInfo（BookInfoParam 带 origin=书源主键）
-        ExploreShowScreen({
+        // 2026-12-13 用户令（issue #183）：L2 重生长为 ExploreSourcePage（页签=exploreKinds 标题 + Grid 书籍网格，
+        // 旧 List 版书单页 ExploreShowScreen 本 PR 删除）；点一本书走「详情页」：与上游一致，
+        // 复用 MainRouteBookInfo（BookInfoParam 带 origin=书源主键）
+        ExploreSourcePage({
           bookSourceUrl: this.exploreShowParam().bookSourceUrl,
           onBack: () => {
             this.back();
