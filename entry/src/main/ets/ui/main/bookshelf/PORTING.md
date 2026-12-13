@@ -100,14 +100,14 @@
 
 | 区块 | 上游 | 本端实现 |
 |---|---|---|
-| 顶栏标题 | `TopAppBar` 标题（分组名 / 书架）+ 编辑态副标题 | `Navigation.title(CustomBuilder)`：常态 = 当前分组名（0 → 「书架」）；编辑态 = 左侧 ✕ + 「书架」+「已选X本 · 共Y本」 |
-| 顶栏动作 | 搜索 + ⋮（2 个）；编辑态 6 个批量图标 | `Navigation.menus(CustomBuilder)`：常态 2 个 `Button`+ `SymbolGlyph`（`magnifyingglass` / `more`）；编辑态整组图标（`checkmark_square` / `arrow_left_arrow_right` / `arrow_down_to_line` / `folder_badge_plus` / `lock`（仅 privateEnabled）/ `trash`） |
+| 顶栏标题 | `TopAppBar` 标题（分组名 / 书架）+ 编辑态副标题 | 壳层 HdsNavigation titleBar（pages/Index.ets 渲染）：常态 = 当前分组名（0 → 「书架」）；编辑态 = 「已选X本 · 共Y本」（官方计数 title 形态，§7.7） |
+| 顶栏动作 | 搜索 + ⋮（2 个）；编辑态 6 个批量图标 | 常态 = 壳层 2 图标（magnifyingglass / ellipsis_circle）；编辑态 = 页内官方符号动作行（全选/反选/标签处理/删除/✕，§7.7；旧「移动到分组」等入口已随 2026-12-13 用户令③删） |
 | 顶栏下沿 | 搜索框（上）+ 分组条（下） | 内容区首两行：`Search`（仅内联筛选态）+ `AppTabRow` |
 | 分组条 | `AppTabRow.kt`（左对齐纯文字、可横滑、无数量） | `AppTabRow`（同源组件）——**不带数量**；标签整块用 `Button` 承载以进 tab 序 |
 | 分页 | `HorizontalPager` | `Swiper`（`loop(false)` / `indicator(false)`），左右滑切分组 |
 | 书籍区 | `LazyVerticalGrid` | `Refresh` + `Grid/GridItem` + `LazyForEach`（key = bookUrl，按宽度断点切列数） |
 | 列表态 | `LazyColumn` | `List/ListItem + LazyForEach` |
-| 选择模式功能栏 | 顶部居中摘要卡 + 批量操作 | 批量态顶栏 = 「已选X本 · 共Y本」+ ✕（HdsNavigation.titleBar 广播）；底部功能栏 = `SelectionActionBar` 两键（标签处理 / 删除） |
+| 选择模式功能栏 | 顶部居中摘要卡 + 批量操作 | 2026-12-13 用户令①动作上顶栏：`SelectionActionBar` 整体退役删除（§7.7），动作 = 页内 editActionRow；标签处理仍 SelectionTagSheet bindSheet |
 | 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 标签规则 / 标签设置 / 选择模式标签处理；旧「移到分组」面已删） |
 | 空态 | 两种文案（书架空 / 搜索无结果） | `EmptyMessage`：书架空 =「书架还空着，先去搜索书籍或从发现里添加吧！」；搜索无结果 =「没有书籍，尝试全局搜索」+ 按钮 |
 
@@ -348,3 +348,58 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
    `onOpenSourceSearch`/`onOpenImportBooks` 四回调页内零触发；对应 MainShell.ets :288-294/:306-308/:315-317
    旧 push 接线待 bar-float-v3 车道删除后，四处声明随删。
 4. 顺带发现未改（超范围）：`BookshelfScreen.onShelfRefreshTick`（:316-319）连调两次 `viewModel.load()`，疑为重复行。
+
+### 7.7 批量选择模式重设计（2026-12-13 用户令，Goal #183）
+
+> 视图纪律：直接重写不跑分析；一切尺寸/图标/间距取官方推荐值（HDS 令牌 + 组件默认值 + ux-design 规范，
+> 真源 viking://resources/huawei/ux-design/）。
+
+**① 动作上顶栏（用户令①）**
+
+| 项 | 实现 | 官方依据 |
+|---|---|---|
+| 顶栏动作组 | `editActionRow`：全选 / 反选 / 标签处理 / 删除 / ✕ 退出；符号 = `sys.symbol.checkmark_circle` / `swap` / `folder` / `trash` / `xmark` | Symbol 官方符号集（SDK sysResource.js 实证 trash/checkmark_circle/xmark 在库；swap 仓内既有用法） |
+| 热区 | 40×40vp | 官方推荐最小可点面积 |
+| 计数 | 壳层标题「已选X本 · 共Y本」（publishShellState 既有链） | titlebar（titlebar-0000001929628982）官方 title 形态 |
+| 选中态 | 书卡角标勾选（BookItem editMode 分支，既有） | hmi-scenes-selection-0000001957005521 选中形态 |
+| 底部动作条 | `SelectionActionBar.ets` 整体删除（替换即删除，本 PR 同批） | AGENTS §5.1 |
+| 标签处理 | `SelectionTagSheet` 保留复用（bindSheet 拉起） | 用户令① |
+
+**② 交互设计（用户令②，按 hmi-scenes-selection 官方规范设计）**
+
+| 交互点 | 实现 | 出处 |
+|---|---|---|
+| 进入 | ⋮ 菜单「批量管理」→ TOGGLE_EDIT_MODE；长按书卡进入并选中该书 | P4 既有拍板口径 |
+| 退出 | 顶栏 ✕（EDIT_EXIT）；返回键/返回手势 → MainNavBackGate（sheet 开先收 sheet，编辑态先退出选择模式） | titlebar 编辑态「左叉」定式（EditableTitleBar onCancel 语义） |
+| 计数呈现 | 标题区「已选X本 · 共Y本」，动作后即时变 | titlebar 官方计数 title 形态 |
+| 选中态视觉 | 书卡角标勾选框 | hmi-scenes-selection 选中形态 |
+| 操作反馈 | ShellFeedback toast + VM notify 同帧刷新计数；动作后不自动退出编辑态，仅全清（CLEAR_SELECTION）随退出 | 用户令② |
+| 空选保护 | 标签/删除钮 0 选置灰（subText 色）+ runEditAction 兜底 toast「先选择书籍再操作」 | 用户令② |
+
+**③ 选择态生命周期（Lead 补充令：切换页面后刷新不残留）**
+
+| 触发面 | 机制 | 断言 |
+|---|---|---|
+| 底栏页签切换（HdsTabs） | 根 Column `onVisibleAreaChange([0,1])`：isVisible=false 且 ratio<=0 → `resetSelection()` | 离开时 editMode=false 且 selectedBookUrls.length===0 |
+| 进详情/阅读器/二级页（NavDestination 覆盖推送） | `UIObserver.on('navDestinationUpdate')`：ON_HIDDEN → `resetSelection()`（同层覆盖下 onVisibleAreaChange 不保证触发，官方事件兜底） | 同上 |
+| 应用退后台 | `ApplicationContext.on('applicationStateChange')` onApplicationBackground → `resetSelection()` | 同上 |
+| 返回键 | MainNavBackGate（编辑态先退出选择模式；闸门单槽，重新可见时 reArmBackGate 重挂） | 退出后 selectedBookUrls.length===0 |
+
+三机制全部走 `BookshelfViewModel.resetSelection()` 单一出口（与 EXIT_EDIT_MODE 同语义），无第二套广播。
+
+**④ 标签过滤持久化（Lead 补充令：选中标签跨启动保留）**
+
+- 机制：AppStorage+PersistentStorage 同一条链（与 shelfLayout/shelfSortCode 同机制），键 `shelfGroupFilter`；
+  `BookshelfViewModel.ensureGroupFilterPersistence()`（官方 persistProp 时序 = UI 实例初始化后，aboutToAppear 调用满足）注册。
+- 写：点选标签（CHANGE_GROUP）→ `persistGroupFilter` 即存；读：aboutToAppear → `restoreGroupFilter` 恢复选中 +
+  TagStrip.initialScrollIndex 经 Scroller.scrollToIndex 定位（Scroll 官方控制器接口）。
+- 失效：持久化 groupId 不在可见分组（标签被删）→ `clearSavedGroupFilter` 回落「全部」。
+- 偏离登记：persistProp 注册点在 BookshelfViewModel（组件期）而非 pages/Index.ets 既有 persistProp 块——
+  Index.ets 在本车道禁碰清单，机制同一（AppStorage+PersistentStorage），仅注册位置不同。
+
+**⑤ 自验读数（2026-12-13，本车道工作树）**
+
+- `node scripts/check-ui.mjs --json` → violations=[]（hex 21/21、colorEnum 0/0）
+- `node scripts/check-no-dup.mjs` → PASS（29 族均未上涨）
+- `git diff --check` → rc 0
+- SelectionActionBar 代码引用：全仓 .ets 0 处（仅本节退役登记与 §6.1 历史行）
