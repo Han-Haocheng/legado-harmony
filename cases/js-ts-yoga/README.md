@@ -241,17 +241,8 @@ node cases/js-ts-yoga/arkts-fix.mjs --json          # 单独跑修复，命中�
 # 1) 单独校验 stage
 node cases/js-ts-yoga/stage.mjs --check --json
 
-# 2) 手工分步（等价）
-"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/dsh-TUI \
-  --entry src/native-ts/yoga-layout/index.ts --lang js-ts \
-  --out out/js-ts-yoga/closure --report out/js-ts-yoga/closure.json --json --closure-mode minimal
-"$APK2HAP_BIN" pack-context --closure out/js-ts-yoga/closure --lang js-ts \
-  --out out/js-ts-yoga/context.md --report out/js-ts-yoga/context.json --json
-"$APK2HAP_BIN" gen-golden --lang js-ts --main cases/js-ts-yoga/harness/yoga.mjs \
-  --out out/js-ts-yoga/golden --json --report out/js-ts-yoga/gen-golden.json
-node cases/js-ts-yoga/replay.mjs > out/js-ts-yoga/actual.json
-"$APK2HAP_BIN" verify-fidelity --golden out/js-ts-yoga/golden/golden.json \
-  --actual out/js-ts-yoga/actual.json --items results --field value --json
+# 2) 手工分步（等价）——分步五件套与 §4「# 分步（与 run.mjs 等价；均已实测）」代码块逐行重复，
+#    按单源原则只在 §4 保留一处；本节不重复，只列其后的 adapt / diff-gate 两步：
 "$APK2HAP_BIN" adapt-arkts --src out/js-ts-yoga/src \
   --out out/js-ts-yoga/adapt --ets --json --report out/js-ts-yoga/adapt.json
 "$APK2HAP_BIN" diff-gate --before out/js-ts-yoga/src --after out/js-ts-yoga/adapt --json
