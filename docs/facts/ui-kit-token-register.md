@@ -9,7 +9,7 @@
 **迁移期一律用别名**：`import { AppTheme as KitTheme } from '@arkui-kit/md3';`，调用写 `KitTheme.spacing.md` / `KitTheme.scheme(this.kitRevision).background` / `KitTheme.radius.md`。
 旧 `view/Theme.ets#AppTheme` **本批不动**（随 2C `view/**` 一起收）；2C 删掉旧类后可选择性回正名，回正时连同删除日期一起记在此处。
 
-判据：`node scripts/migrate-ui-tokens.mjs`（映射表在脚本里）、`node scripts/check-ui-kit.mjs`、`node scripts/check-no-dup.mjs`、`git diff --check` 全绿；**构建与安装由 Lead 执行**（本轮不做模拟器/真机验证）。
+判据：`node scripts/check-ui-kit.mjs`、`node scripts/check-no-dup.mjs`、`git diff --check` 全绿；**构建与安装由 Lead 执行**（本轮不做模拟器/真机验证）。原判据首项 `node scripts/migrate-ui-tokens.mjs`（映射表在脚本里）已随 md3 包移除（issue #184）+ W4-v2 收口批（issue #183，2026-12-13）删除：迁移器输入面归零后不保留死脚本。
 
 ## 1. 迁了什么（只改取值表达式，不改布局）
 
