@@ -191,13 +191,19 @@
   `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
   `reachability-probe` **0.2.1 起有 `--files <a,b>`**（只把列出的 `.ets` 及其 import 闭包拉进可达图，找不到 exit 2），
   不必再靠临时工程副本倒腾；但它仍无 fail-open 自证与内置阳性对照（见 §4.2）。
-- **新 worktree 构建会缺三样未入库前置物**（2026-12-03 实测，`git worktree add` 后直接 `scripts/build.sh` 必红）：
+- **新 worktree 构建会缺四样未入库前置物**（2026-12-03 实测，`git worktree add` 后直接 `scripts/build.sh` 必红；2026-12-13 实测 89aef85 两树对照补第④项）：
   ① `.ohos-tools/` + `oh_modules/` + `entry/oh_modules/`（依赖）；② `entry/libs/arm64-v8a/libkn.so`（`.gitignore:28` 忽略，
-  缺它 ninja 报 `no known rule to make it`）；③ `entry/src/main/cpp/include/`（cmake 报 `'libkn_api.h' file not found`）。
-  做法：前三者从已有工作树软链，`entry/src/main/cpp/include`、`types` 复制；**`lib/` 必须实体复制不能软链**
+  缺它 ninja 报 `no known rule to make it`）；③ `entry/src/main/cpp/include/`（cmake 报 `'libkn_api.h' file not found`）；
+  ④ `cmp/ohpm/@cpf-kmp-cmp/compose`（约 4 MB）——缺它则 `entry/oh_modules/@cpf-kmp-cmp/compose` 链接悬空、
+  hvigor 生成的 `summary.cmake` 空壳，CMake 报 `Target "entry" links to compose::skikobridge but the target was not found`。
+  做法：①–④ 从已有工作树软链，`entry/src/main/cpp/include`、`types` 复制；**`lib/` 必须实体复制不能软链**
   （软链会让 OhmUrl 解析到源树绝对路径，报 `Failed to get a resolved OhmUrl for .../lib/quickjs/Index.ets`）。
   另：`reachability-probe --files` 在这类残缺工作树里会在 cmake 阶段失败（`hvigorExitCode:255` 且 `arktsErrors:0`），
   看起来像 fail-open 假绿，实际是环境缺件——先补齐再用它。
+- **根 `oh_modules/` 借道软链会让 ArkTS 编译漏收集依赖、modules.abc 偏小**（2026-12-13 实测，
+  89aef85 两树对照）：根 `oh_modules/` 若软链锚到捐献树绝对路径，`.ohpm/*` 内部相对链接全锚到别树，
+  ArkTS 编译漏收集依赖 → `modules.abc` 偏小（16,522,808 vs 16,871,604 B，差 348,796 B）→ 冷启 `JS_ERROR` 即崩；
+  修复＝实体化重锚（`REFS_ABOVE=0`）后清 `entry/.cxx`、`entry/build`、`.hvigor` 重建。
 - **不要把本机前置物软链入库**（2026-12-03 实测，主树曾被它弄坏）：给新 worktree 补 `.ohos-tools` / `entry/libs` 时若用
   `ln -s <绝对路径>`，随后在该树 `git add -A` 会把**软链本体**提交进去（`.gitignore` 里写的是 `.ohos-tools/`、`entry/libs/`，
   带斜杠只匹配目录，**匹配不到软链**）。合到 `main` 后任何 checkout 都会把别人机器上的真实目录替换成自指软链：
