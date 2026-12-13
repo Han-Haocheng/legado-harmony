@@ -19,7 +19,8 @@ import { HosColors, HosFontScale, HosRadius, HosSpacing, HosType } from '../../t
  * 1. 上游按 Material / Miuix / Mochi 三引擎各写一套，本端只有一套形态（鸿蒙原生组件）；
  * 2. 上游封面上的「未读角标 / 左下类型标签」本轮未做（报告「未做」项）；
  * 3. 私密遮罩（PrivateLockedBookItem）本轮不接 PrivateAccessGateway（未移植），只保留视觉占位；
- * 4. 网格项在书名下方多一行「最近章节」——上游网格只有书名；保留是为了不丢本端已有信息。
+ * 4. 网格项在书名下方多一行「阅读进度」——上游网格只有书名；行文案按上游 desc 槽语义（BookItem.kt:884）
+ *    无条件显 dur_chapter_title，空不渲染，无 latest 回退（差异登记 PORTING.md §7.9）。
  *
  * 可交互性：整张卡片用 Button 承载（docs/ui-baseline §5.5：Row + focusable 不产生 tab 停靠点）。
  */
@@ -32,7 +33,7 @@ const COVER_PAD: number = 4;
 const LIST_COVER_W: number = 84;
 const LIST_COVER_H: number = 118;
 
-/** 网格项：5:7 封面 + 居中书名（2 行）+ 最近章节 */
+/** 网格项：5:7 封面 + 居中书名（2 行）+ 阅读进度行（上游 :884 desc 语义） */
 @Component
 export struct BookshelfGridItem {
   /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
@@ -51,15 +52,8 @@ export struct BookshelfGridItem {
     return WidgetColors.of(this.theme);
   }
 
-  /** 上游「有更新」判定：最新章节时间晚于已读章节时间 */
-  private hasNewChapter(): boolean {
-    return this.item.latestChapterTime > this.item.readTime;
-  }
-
+  /** 进度行文案：按上游 desc 槽语义无条件显 dur_chapter_title（BookItem.kt:884）；空 = 该行不渲染（上游 :251-257 desc?.let），无「有更新显 latest」回退（上游无此物，2026-12-14 删） */
   private chapterText(): string {
-    if (this.hasNewChapter()) {
-      return this.item.latestChapterTitle;
-    }
     return this.item.durChapterTitle;
   }
 
