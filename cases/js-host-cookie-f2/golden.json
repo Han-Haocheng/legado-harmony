@@ -1,0 +1,69 @@
+[
+  {
+    "scenario": "s1-cold-empty",
+    "pages": [
+      {
+        "text": "cold getCookieSync=\"\""
+      }
+    ]
+  },
+  {
+    "scenario": "s2-replace-cold",
+    "pages": [
+      {
+        "text": "replaceCookieSync cold: getCookieSync=k=v1"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-replace-merge",
+    "pages": [
+      {
+        "text": "replaceCookieSync merge: getCookieSync=k=v1; k2=v2"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-trim-4096",
+    "pages": [
+      {
+        "text": "trimmed-single=\"\""
+      }
+    ]
+  },
+  {
+    "scenario": "s5-session-precedence",
+    "pages": [
+      {
+        "text": "session precedence: sk=sk=session"
+      }
+    ]
+  },
+  {
+    "scenario": "s6-get-key",
+    "pages": [
+      {
+        "text": "getKeySync(gk)=\"gv\""
+      },
+      {
+        "text": "getKeySync(missing)=\"\""
+      }
+    ]
+  },
+  {
+    "scenario": "s7-empty-noop",
+    "pages": [
+      {
+        "text": "replaceCookieSync empty no-op: getKeySync(gk)=\"gv\""
+      }
+    ]
+  },
+  {
+    "scenario": "s8-persistence",
+    "pages": [
+      {
+        "text": "persistence via getCookieNoSession: contains pf=pv=true"
+      }
+    ]
+  }
+]

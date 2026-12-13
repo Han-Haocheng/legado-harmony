@@ -21,6 +21,7 @@ import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { stringToInt } from '../../help/book/BookHelp';
 import { CacheManager, WebCacheManager } from '../../help/CacheManager';
+import { CookieStore } from '../../help/http/CookieStore';
 import { formatKeepImg } from '../../utils/HtmlFormatter';
 import { ChineseUtils } from '../../utils/ChineseUtils';
 import { JsHostCallbacks } from '@legado/jsengine';
@@ -358,6 +359,13 @@ export class JsHostBridge implements JsHostCallbacks {
     if (method === 'cache.delete') {
       CacheManager.delete(JsHostBridge.argStr(args, 0) as string);
       return null;
+    }
+    // ---- Cookie 宿主面（A2-F2：上游 java.getCookie(tag[,key]) → CookieStore 同步面）----
+    if (method === 'getCookie') {
+      const store: CookieStore = CookieStore.instance();
+      const tag: string = JsHostBridge.argStr(args, 0) as string;
+      const key: string | null = args.length > 1 ? JsHostBridge.argStr(args, 1) : null;
+      return key === null ? store.getCookieSync(tag) : store.getKeySync(tag, key);
     }
     // ---- W：提示（Worker 无 UI，落日志）----
     if (method === 'toast' || method === 'longToast') {

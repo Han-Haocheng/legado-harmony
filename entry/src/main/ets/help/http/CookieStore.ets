@@ -87,6 +87,89 @@ export class CookieStore implements CookieManagerInterface {
     return new CookieStore();
   }
 
+  // ---- JS 宿主同步面（A2-F2，Goal #183）----
+  // 上游 CookieStore.getCookie 的内存路径本就是同步的（CacheManager.getFromMemory → DB 兜底）；
+  // 本端 DB 是 Promise、Worker 宿主回调只能同步返回 → 同步面 = 内存图（cookieMemoryCache，
+  // 键 `<domain>_cookie` / `<domain>_session_cookie`，与 CookieManager 共用同一存储，不另设第二缓存）。
+  // 缺口（cases/js-host-cookie-f2/README §3）：DB 兜底腿不可同步；进程内 http 栈写过的 cookie 都在
+  // 内存图上，冷启动直读 DB 需设备侧预热。
+
+  /** 上游 getCookieNoSession 的内存腿（同步）：`<domain>_cookie`。 */
+  private static memoryCookie(url: string): string {
+    const domain: string = getSubDomain(url);
+    const cached: string | null = cookieMemoryCache.getFromMemory(domain + '_cookie');
+    return cached === null ? '' : cached;
+  }
+
+  /**
+   * 上游 fun getCookie(url) 同步版：持久内存 + 会话 cookie 合并；超 4096 随机裁剪键。
+   * 偏差（README 登记）：上游裁剪后经 removeCookie 持久化回写，本端同步面只裁剪本次返回
+   * （持久化清理走异步路径），避免在同步回调里做 DB 写。
+   */
+  getCookieSync(url: string): string {
+    const domain: string = getSubDomain(url);
+    const session: string | null = cookieMemoryCache.getFromMemory(domain + '_session_cookie');
+    const cookieMap: Map<string, string> = this.cookieToMap(CookieStore.memoryCookie(url));
+    if (session !== null) {
+      const sessionMap: Map<string, string> = this.cookieToMap(session);
+      const sessionKeys: string[] = Array.from(sessionMap.keys());
+      for (const k of sessionKeys) {
+        const v: string | undefined = sessionMap.get(k);
+        if (v !== undefined) {
+          cookieMap.set(k, v);
+        }
+      }
+    }
+    let ck: string = this.mapToCookie(cookieMap) === null ? '' : (this.mapToCookie(cookieMap) as string);
+    while (ck.length > 4096) {
+      const mapKeys: string[] = Array.from(cookieMap.keys());
+      if (mapKeys.length === 0) {
+        break;
+      }
+      const removeKey: string = mapKeys[Math.floor(Math.random() * mapKeys.length)];
+      cookieMap.delete(removeKey);
+      const rebuilt: string | null = this.mapToCookie(cookieMap);
+      ck = rebuilt === null ? '' : rebuilt;
+    }
+    return ck;
+  }
+
+  /** 上游 fun getKey(url, key) 同步版：合并后取单键，缺省空串。 */
+  getKeySync(url: string, key: string): string {
+    const merged: string = this.getCookieSync(url);
+    const map: Map<string, string> = this.cookieToMap(merged);
+    const v: string | undefined = map.get(key);
+    return v === undefined ? '' : v;
+  }
+
+  /**
+   * 上游 fun replaceCookie(url, cookie) 同步版：内存合并 → 回写内存图 → 异步落库
+   * （fire-and-forget，与 CacheManager 同款线程边界）。空 url/空 cookie 直接返回（上游 TextUtils.isEmpty）。
+   */
+  replaceCookieSync(url: string, cookie: string): void {
+    if (url.length === 0 || cookie.length === 0) {
+      return;
+    }
+    const domain: string = getSubDomain(url);
+    const oldCookie: string = CookieStore.memoryCookie(url);
+    const cookieMap: Map<string, string> = this.cookieToMap(oldCookie);
+    const incoming: Map<string, string> = this.cookieToMap(cookie);
+    const incomingKeys: string[] = Array.from(incoming.keys());
+    for (const k of incomingKeys) {
+      const v: string | undefined = incoming.get(k);
+      if (v !== undefined) {
+        cookieMap.set(k, v);
+      }
+    }
+    const newCookie: string | null = this.mapToCookie(cookieMap);
+    if (newCookie !== null) {
+      cookieMemoryCache.putMemory(domain + '_cookie', newCookie);
+    }
+    this.setCookie(url, newCookie).catch((err: Object) => {
+      Logger.error('replaceCookieSync persist failed: ' + String(err));
+    });
+  }
+
   /**
    * 上游 fun setCookie(url: String, cookie: String?)：
    * 保存 cookie 到数据库，自动识别 url 的二级域名。

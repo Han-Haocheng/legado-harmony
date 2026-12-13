@@ -523,6 +523,23 @@
       ],
       "enforceTargetCmd": "",
       "note": "A2-F1（2026-12-13 Goal #183）登记：cache.* 宿主面唯一出口；cases/js-host-cache-f1 golden。RssSourceExtensions 的内存 sortUrl 缓存不走此族（B2 项另行裁定）。"
+    },
+    {
+      "id": "jsHostCookie",
+      "capability": "JS 宿主 cookie 面（java.getCookie(tag[,key]) → CookieStore 同步面，内存图 = cookieMemoryCache）",
+      "canonical": "entry/src/main/ets/help/http/CookieStore.ets#getCookieSync",
+      "mergeTarget": "entry/src/main/ets/help/http/CookieStore.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/JsExtensions.kt L428-435 + help/http/CookieStore.kt（UPSTREAM.lock pin 2e2c63c3）",
+      "deletePlan": "",
+      "aliases": [
+        "cookie 宿主",
+        "getCookie",
+        "CookieStore 同步面"
+      ],
+      "enforceTargetCmd": "",
+      "note": "A2-F2（2026-12-13 Goal #183）登记：JS 可见 cookie 读唯一出口 = getCookieSync/getKeySync（复用 cookieToMap/mapToCookie + cookieMemoryCache）；异步面（http 栈）沿用既有 async 方法，不做第二实现。"
     }
   ],
   "exempt": [

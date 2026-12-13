@@ -1,0 +1,92 @@
+{
+  "out": "out/js-host-cookie-f2",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/http/CookieStore.ets",
+      "out": "CookieStore.ts",
+      "replaces": [
+        [
+          "import { CookieDao } from '../../data/dao/CookieDao';",
+          "import type { CookieDao } from './CookieDao.ts';"
+        ],
+        [
+          "import { Cookie as CookieEntity } from '../../data/entities/Cookie';",
+          "import { Cookie as CookieEntity } from './Cookie.ts';"
+        ],
+        [
+          "import { CookieManagerInterface } from './api/CookieManagerInterface';",
+          "import type { CookieManagerInterface } from './CookieManagerInterface.ts';"
+        ],
+        [
+          "import { CookieManager } from './CookieManager';",
+          "import type { CookieManager } from './CookieManager.ts';"
+        ],
+        [
+          "from './MemoryCache'",
+          "from './MemoryCache.ts'"
+        ],
+        [
+          "from '../../service/source/BookSourceUtils'",
+          "from './BookSourceUtils.ts'"
+        ],
+        [
+          "from '../../utils/AppLog'",
+          "from './AppLog.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/data/entities/Cookie.ets",
+      "out": "Cookie.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/help/http/api/CookieManagerInterface.ets",
+      "out": "CookieManagerInterface.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/help/http/MemoryCache.ets",
+      "out": "MemoryCache.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/service/source/BookSourceUtils.ets",
+      "out": "BookSourceUtils.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/utils/AppLog.ets",
+      "out": "AppLog.ts",
+      "replaces": [
+        [
+          "from '@kit.PerformanceAnalysisKit'",
+          "from './shims/perf.ts'"
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/js-host-cookie-f2/shims/fs.ts",
+      "out": "shims/fs.ts"
+    },
+    {
+      "src": "cases/js-host-cookie-f2/shims/arkts.ts",
+      "out": "shims/arkts.ts"
+    },
+    {
+      "src": "cases/js-host-cookie-f2/shims/perf.ts",
+      "out": "shims/perf.ts"
+    },
+    {
+      "src": "cases/js-host-cookie-f2/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}
