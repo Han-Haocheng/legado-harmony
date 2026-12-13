@@ -8,34 +8,32 @@ import { ShellScroller } from '../FloatingTabBar';
 import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
+import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { GlobalSearchScreen, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
-import { HosIcon } from '../../common/theme/icons/HosIcon';
-import { AppIcons } from '../../common/theme/icons/AppIcons';
 
 /**
  * 发现页签屏（issue #172 UI 重设计 W2 批 B 规格 v1 §4.6；2026-12-13 用户复测反馈重写，issue #183）。
  *
- * 布局（2026-12-13 用户令：侧栏分组 + 主体源列表）：
- *   - SideBarContainer（Embed，API 8+ 标准容器，docs/ui-baseline.md §4 组件映射表「侧边栏」位）：
- *     侧栏 = 源分组列表（全部 / 各分组 / 未分组），主体 = 当前分组下的书源列表。
- *     显式 showSideBar(true)：官方 Embed 规则「设置了 showSideBar 时以其为准」，
- *     防手机窄窗（容器宽 < minContentWidth + minSideBarWidth 默认值）时侧栏被自动隐藏。
- *   - 正文区搜索框已删（2026-12-13 用户令：顶栏已有搜索入口，正文不再放搜索框）；
- *     全局搜索入口 = 主体顶部搜索入口行，点击 bindContentCover 浮层打开（聚焦发现域；
- *     2026-12-13 布局指令：三页签搜索入口统一浮层，不再 ROUTE_SEARCH push）。
+ * 布局（2026-12-13 二次重写：搜索入口上收顶栏，主体回归纯列表）：
+ *   - SideBarContainer（Embed，API 8+ 标准容器）：侧栏 = 源分组列表（全部 / 各分组 / 未分组），
+ *     主体 = 当前分组下的书源列表。显式 showSideBar(true)：官方 Embed 规则「设置了 showSideBar
+ *     时以其为准」，防手机窄窗（容器宽 < minContentWidth + minSideBarWidth 默认值）时侧栏被自动隐藏。
+ *   - 搜索入口 = 顶栏（2026-12-13 用户复测反馈①：搜索框不得在主体顶部）。本屏只注册菜单键
+ *     'open_explore_search'（ShellMenuController.FIND_MENU_KEYS 单源），图标/文案/点击接由
+ *     pages/Index.ets 顶栏渲染：sys.symbol.magnifyingglass（与书架搜索图标同一官方符号），
+ *     点击 ShellMenuController.invokeFind → 本屏 openSearchCover → bindContentCover 全屏浮层
+ *     （GlobalSearchScreen 聚焦发现域）。HDS 口径（ux-design search-0000001956852741 §如何使用_7）：
+ *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——本页取
+ *     折叠图标形态（与书架页签一致的既有壳模式）；搜索框样式数值全部走组件默认，不自造。
  *   - 源卡片：HdsListItemCard（prefixItem 图标 + primary=书源名 + secondary=分组 + suffix=发现可用状态）。
  *
- * 数据面零改动（不新增表、不新增查询）：
- *   - 来源列表 = AppModule.bookSources.getAllEnabled()；
- *   - 分组名清单 = AppModule.bookSources.allGroups()（book_sources.book_source_group 列按
- *     [,;，；] 拆分去重的派生投影，拆串语义唯一实现在 BookSourceRepositoryImpl）；
- *   - 分组成员判定 = BookSource.hasGroup(group)（1:1 面，上游 BookSource.getGroupSet 语义）；
- *     「全部 / 未分组」为侧栏伪分组，未分组 = 分组串为 null/空白，计数由本屏用同一条列表现算，
- *     与主体列表（启用源）口径一致。
- *   - 可用来源进 ROUTE_EXPLORE_SHOW，不可用来源弹规则说明（不摆假内容）。
+ * 数据面零改动（不新增表、不新增查询）：来源列表 = AppModule.bookSources.getAllEnabled()；
+ * 分组名清单 = AppModule.bookSources.allGroups()；分组成员判定 = BookSource.hasGroup(group)
+ * （1:1 面，上游 BookSource.getGroupSet 语义）；「全部 / 未分组」为侧栏伪分组，未分组 =
+ * 分组串为 null/空白，计数由本屏用同一条列表现算，与主体列表（启用源）口径一致。
+ * 可用来源进 ROUTE_EXPLORE_SHOW，不可用来源弹规则说明（不摆假内容）。
  *
  * 令牌：HosTokens 过渡层（用户裁决 4，W1 口径）；侧栏宽度用百分比（'30%'）+
  * HosSizes 值位（最小 120 / 最大 240），HDS 组件样式用内置默认。
@@ -249,6 +247,10 @@ export struct FindScreen {
 
   /** 标题栏菜单键 → 页内动作（菜单内容见 ShellMenuController.FIND_MENU_KEYS） */
   runMenuKey(menuKey: string): void {
+    if (menuKey === 'open_explore_search') {
+      this.openSearchCover();
+      return;
+    }
     if (menuKey === 'open_explore_source_manage') {
       this.openSourceManage();
     }
@@ -335,7 +337,7 @@ export struct FindScreen {
   /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
   @State searchCoverOpen: boolean = false;
 
-  /** 打开全局搜索浮层（发现页签入口聚焦发现域） */
+  /** 打开全局搜索浮层（发现页签入口聚焦发现域）；顶栏搜索图标经 runMenuKey 调到这里 */
   private openSearchCover(): void {
     this.searchCoverOpen = true;
   }
@@ -371,27 +373,8 @@ export struct FindScreen {
       .width('100%')
       .height('100%')
 
-      // 主体：当前分组下的源列表
+      // 主体：当前分组下的源列表（搜索入口已上收顶栏，主体不再放搜索框）
       Column() {
-        // 搜索入口行（2026-12-13 布局指令：三页签搜索入口统一改浮层；点击聚焦发现域打开全局搜索）
-        Row() {
-          HosIcon({ name: AppIcons.SEARCH, label: '搜索' })
-          Text('全局搜索 · 书籍 / 书源')
-            .fontSize(HosType.body2)
-            .fontColor(this.subColor())
-            .margin({ left: HosSpacing.sm })
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .constraintSize({ minHeight: HosSizes.mediumButton })
-        .padding({ left: HosSpacing.md, right: HosSpacing.md })
-        .borderRadius(HosRadius.lg)
-        .backgroundColor(HosColors.componentNormal)
-        .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.xs })
-        .onClick(() => {
-          this.openSearchCover();
-        })
-
         if (this.loading) {
           Column() {
             LoadingProgress()
@@ -517,7 +500,8 @@ export struct FindScreen {
  * 产品代码分节线：以下预览不依赖 AppModule 运行时（mock 数据直填），
  * 构建不受影响（@Preview 仅 DevEco 预览器消费）。
  * 口径：@Preview 装饰自定义组件（OpenViking 权威库 ts-universal-component-previewer：
- * title 仅英文数字；width/height px）。预览展示 2026-12-13 新版侧栏+主体布局（无正文搜索框）。
+ * title 仅英文数字；width/height px）。预览展示 2026-12-13 二次重写布局（搜索入口在顶栏、
+ * 主体无搜索框）。
  */
 class PreviewFindRowHolder {
   rows: Object[] = FindScreenPreview.rows();
@@ -609,7 +593,7 @@ struct PreviewFindScreen {
       .width('30%')
       .height('100%')
 
-      // 主体（mock 源列表）
+      // 主体（mock 源列表；搜索入口在顶栏，主体不放搜索框）
       Column() {
         Text('已启用书源 3 个 · 当前显示 3 个')
           .fontSize(HosType.caption)

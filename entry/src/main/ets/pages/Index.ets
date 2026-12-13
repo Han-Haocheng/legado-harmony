@@ -122,6 +122,10 @@ struct ShellNavPage {
       } else if (k === 'open_shelf_search') {
         // 书架搜索图标：点击经 invokeBookshelf → BookshelfScreen 跳 ROUTE_SEARCH
         opts.icon = $r('sys.symbol.magnifyingglass');
+      } else if (k === 'open_explore_search' || k === 'open_rss_search') {
+        // 发现/订阅搜索图标（2026-12-13 用户令①：搜索入口上收顶栏，三页签同一官方符号；
+        // 点击经 invokeFind/invokeSubscribe 回页签屏开全局搜索浮层）
+        opts.icon = $r('sys.symbol.magnifyingglass');
       } else if (k === 'open_shelf_menu') {
         // 书架 ⋮ 功能菜单图标（HDS 官方模式：componentId + promptAction.openMenu 挂自定义菜单）
         opts.icon = $r('sys.symbol.ellipsis_circle');
@@ -202,9 +206,9 @@ struct ShellNavPage {
     if (k === 'shell_my_settings') {
       // 设置唯一入口=我的页齿轮（#183 IA-11）
       MainNavigator.navigateToRoute(ROUTE_SETTINGS, new Object());
-    } else if (k === 'open_explore_source_manage') {
+    } else if (k === 'open_explore_search' || k === 'open_explore_source_manage') {
       ShellMenuController.invokeFind(k);
-    } else if (k.startsWith('open_rss_')) {
+    } else if (k === 'open_rss_search' || k.startsWith('open_rss_')) {
       ShellMenuController.invokeSubscribe(k);
     } else {
       ShellMenuController.invokeBookshelf(k);

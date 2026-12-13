@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { HdsListItemCard, SuffixArrow } from '@kit.UIDesignKit';
+import { HdsListItemCard } from '@kit.UIDesignKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { ReadTheme } from '../../../common/Constants';
@@ -12,30 +12,36 @@ import { RssSortView } from '../../rss/article/RssSortView';
 import { RssFavoritesView } from '../../rss/favorites/RssFavoritesView';
 import { RssReadView } from '../../rss/read/RssReadView';
 import { RssSourceEditView } from '../../rss/source/edit/RssSourceEditView';
+import { RssWebBack, RssWebView } from '../../rss/webview/RssWebView';
 import { RssImportResult, RssSourceModel, RssSourceUiState } from '../../rss/source/RssSourceModel';
 import { ShellScroller } from '../FloatingTabBar';
-import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
+import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { GlobalSearchScreen, DOMAIN_RSS } from '../search/GlobalSearchScreen';
-import { HosIcon } from '../../common/theme/icons/HosIcon';
-import { AppIcons } from '../../common/theme/icons/AppIcons';
 
 /**
- * 订阅页签屏（issue #172 UI 重设计 W2 批 B，规格 v1 §4.6）。
+ * 订阅页签屏（issue #172 UI 重设计 W2 批 B，规格 v1 §4.6；2026-12-13 用户复测反馈二次重写）。
  *
- * 与旧链（RssRouteScreen 壳 + RssHomeView Stack 手工页栈，本 PR 删 RssRouteScreen；
- * RssHomeView 由本屏承担页栈职责后删除）的结构差异——按「口径强化」从 HDS 规格 IA 重新生长：
- *   - 顶栏不再页内自绘：标题与语境化动作上收 HdsNavigation.titleBar
+ * 2026-12-13 用户令（issue #183 复测反馈）：
+ *   ① 搜索入口上收顶栏——主体不再放搜索框。本屏注册菜单键 'open_rss_search'
+ *     （图标/文案/点击接线由 pages/Index.ets 顶栏渲染：sys.symbol.magnifyingglass，
+ *     与书架/发现页签同一官方符号；HDS 口径 ux-design search-0000001956852741 §如何使用_7
+ *     「搜索栏通常放置在窗口顶部，与标题栏合一，可折叠为搜索图标」），点击经
+ *     ShellMenuController.invokeSubscribe → 本屏 openSearchCover → bindContentCover 浮层
+ *     （GlobalSearchScreen 聚焦订阅域）。搜索框样式数值全部走组件默认，不自造。
+ *   ② 订阅页主体改 ArkUI 标准 Web 组件（网页形态打开，与发现页的原生列表相区别）：
+ *     首屏 = RssWebView（新目录 ui/rss/webview/，Web + webviewController 官方默认配置），
+ *     起始页 = 第一个已启用订阅源的 sourceUrl（无源时空屏等待，顶部菜单可新建/导入）；
+ *     点顶部菜单「订阅源管理」进源列表（PAGE_SOURCES，沿用 HdsListItemCard 原生列表），
+ *     源 → 分类 → 文章 → 阅读页栈语义不变。
+ *
+ * 与旧链（RssRouteScreen 壳 + RssHomeView Stack 手工页栈，均已删）的结构差异：
+ *   - 顶栏不页内自绘：标题与语境化动作上收 HdsNavigation.titleBar
  *     （MainShell.publishShellState 广播，见 ShellMenuController.SUBSCRIBE_MENU_KEYS）。
- *     加订阅 = 页签内语境化入口（用户裁决 2：不加全局「+」，各页签自建入口）——
- *     顶栏菜单「新建订阅源 / 导入订阅源 / 我的收藏」。
- *   - 源列表 = HdsListItemCard（primary=源名，secondary=分组，suffix=行内开关经 PrefixSwitch 语义由
- *     菜单/行点击承担；开关保留在行卡 suffix 开关态）——HDS 原生行卡。
- *   - 页栈语义照旧（源 → 分类 → 文章 → 阅读/收藏/编辑），但宿主换成 HdsTabs 内容区的
- *     本组件自身状态机（等价旧 RssHomeView 的 Stack 切换，控制面零改动）。
- *   - toast 走 ShellFeedback（W1 入口；旧 AppToast 调用点在本车道范围内收编）。
- * 数据面零改动：RssSourceModel / RssModule 原样复用。
+ *   - 页栈 = 本组件自身状态机（等价旧 RssHomeView 的 Stack 切换，控制面零改动）。
+ *   - toast 走 ShellFeedback（W1 入口）。
+ * 数据面零改动：RssSourceModel / RssModule 原样复用；本重写不新增查询。
  */
 
 /** 页栈状态（等价旧 RssHomeView 的 PAGE_* 常量） */
@@ -45,6 +51,8 @@ const PAGE_ARTICLES: number = 2;
 const PAGE_READ: number = 3;
 const PAGE_FAVORITES: number = 4;
 const PAGE_EDIT: number = 5;
+/** 订阅源管理（2026-12-13 新增：主体改网页形态后，源列表从首屏让位为菜单入口页） */
+const PAGE_MANAGE: number = 6;
 
 /** 导入体积上限（与旧实现一致） */
 const MAX_IMPORT_BYTES: number = 16 * 1024 * 1024;
@@ -71,6 +79,8 @@ export struct SubscribeScreen {
   @State importing: boolean = false;
 
   private model: RssSourceModel | null = null;
+  /** 首屏 Web 宿主的返回钩子（RssWebView 挂载时注册 consume，返回键先问它） */
+  private webBack: RssWebBack = new RssWebBack();
 
   aboutToAppear(): void {
     try {
@@ -116,6 +126,10 @@ export struct SubscribeScreen {
 
   /** 标题栏菜单键 → 页内动作（菜单内容见 ShellMenuController.SUBSCRIBE_MENU_KEYS） */
   runMenuKey(menuKey: string): void {
+    if (menuKey === 'open_rss_search') {
+      this.openSearchCover();
+      return;
+    }
     if (menuKey === 'open_rss_edit') {
       this.editUrl = '';
       this.page = PAGE_EDIT;
@@ -127,6 +141,10 @@ export struct SubscribeScreen {
     }
     if (menuKey === 'open_rss_favorites') {
       this.page = PAGE_FAVORITES;
+      return;
+    }
+    if (menuKey === 'open_rss_sources') {
+      this.page = PAGE_MANAGE;
     }
   }
 
@@ -263,7 +281,6 @@ export struct SubscribeScreen {
           primaryText: { text: this.nameText(source) },
           secondaryText: { text: this.groupText(source) }
         },
-        suffixItem: new SuffixArrow({}),
         onClick: () => {
           this.openSort(source.sourceUrl, this.nameText(source));
         },
@@ -275,28 +292,10 @@ export struct SubscribeScreen {
     .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
   }
 
+  /** 源列表页（2026-12-13 起改为顶栏菜单「订阅源管理」的入口页；主体回归纯列表） */
   @Builder
   sourcesPage() {
     Column() {
-      // 搜索入口行（2026-12-13 布局指令：三页签搜索入口统一改浮层；点击聚焦订阅域打开全局搜索）
-      Row() {
-        HosIcon({ name: AppIcons.SEARCH, label: '搜索' })
-        Text('全局搜索 · 书籍 / 订阅文章')
-          .fontSize(HosType.body2)
-          .fontColor(HosColors.textSecondary)
-          .margin({ left: HosSpacing.sm })
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .constraintSize({ minHeight: HosSizes.mediumButton })
-      .padding({ left: HosSpacing.md, right: HosSpacing.md })
-      .borderRadius(HosRadius.lg)
-      .backgroundColor(HosColors.componentNormal)
-      .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.xs })
-      .onClick(() => {
-        this.openSearchCover();
-      })
-
       if (this.loading && this.items.length === 0) {
         Column() {
           LoadingProgress()
@@ -341,10 +340,36 @@ export struct SubscribeScreen {
     .height('100%')
   }
 
+  /**
+   * 订阅首屏 = 网页形态（2026-12-13 用户令②）：有源时 Web 宿主开第一个已启用源；
+   * 无源时空屏等待（顶部菜单可新建/导入）。源列表 = 顶栏菜单「订阅源管理」入口页。
+   */
+  @Builder
+  webPage() {
+    if (this.homeUrl().length > 0) {
+      RssWebView({
+        url: this.homeUrl(),
+        backHook: this.webBack
+      })
+    } else {
+      this.sourcesPage()
+    }
+  }
+
+  /** 网页形态起始页：第一个已启用订阅源的 sourceUrl（无源时返回空串） */
+  private homeUrl(): string {
+    for (const item of this.items) {
+      if (item.sourceUrl.trim().length > 0) {
+        return item.sourceUrl;
+      }
+    }
+    return '';
+  }
+
   /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
   @State searchCoverOpen: boolean = false;
 
-  /** 打开全局搜索浮层（订阅页签入口聚焦订阅域） */
+  /** 打开全局搜索浮层（订阅页签入口聚焦订阅域）；顶栏搜索图标经 runMenuKey 调到这里 */
   private openSearchCover(): void {
     this.searchCoverOpen = true;
   }
@@ -363,6 +388,8 @@ export struct SubscribeScreen {
   build() {
     Stack() {
       if (this.page === PAGE_SOURCES) {
+        this.webPage()
+      } else if (this.page === PAGE_MANAGE) {
         this.sourcesPage()
       } else if (this.page === PAGE_SORT) {
         RssSortView({
@@ -432,6 +459,19 @@ export struct SubscribeScreen {
     }
     .width('100%')
     .height('100%')
+    .onBackPressed((): boolean => {
+      // 源管理页：返回回网页首屏（2026-12-13 新增态）。
+      if (this.page === PAGE_MANAGE) {
+        this.page = PAGE_SOURCES;
+        return true;
+      }
+      // 首屏（网页形态）：Web 历史可后退先退（backHook.consume 吞掉本次返回）；
+      // 历史到底/未挂载 → false 交给壳（与既有子页返回语义一致，不新增退出行为）。
+      if (this.page === PAGE_SOURCES && this.webBack.consume !== null) {
+        return this.webBack.consume();
+      }
+      return false;
+    })
     .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 }
@@ -439,6 +479,7 @@ export struct SubscribeScreen {
 /**
  * ===== 预览段（issue #172 用户令：每屏附 @Preview 静态预览入口）=====
  * 以下预览不依赖 AppModule / RssModule 运行时（mock RssSource 直填）。
+ * 预览展示 2026-12-13 起作为「订阅源管理」入口页的源列表（主体无搜索框）。
  */
 class SubscribeScreenPreview {
   static rows(): RssSource[] {
