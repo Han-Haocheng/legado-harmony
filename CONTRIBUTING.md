@@ -13,7 +13,7 @@ issue 模板见 `.github/ISSUE_TEMPLATE/`（GitHub Issue Forms，YAML）。
 | 2 | 从 `main` 切分支 `<type>/issue-<N>-<slug>` | 分支名带 issue 编号 |
 | 3 | 只改本 issue 范围内的文件 | `git status --porcelain` 只含本任务条目 |
 | 4 | 本地自验，跑对应门禁并留原始输出 | 有命令 + 原始数字 |
-| 5 | 推分支、开 PR（正文含 `Fixes`/`Refs` + 未验证项） | PR 正文按模板填满 |
+| 5 | 推分支、开 PR（正文含 `Goal:`/`Fixes`/`Refs` 关联行） | PR 正文按模板填满 |
 | 6 | 远程 CI `pr-checks` 自动跑便宜检查 | Checks 绿 |
 | 7 | 本机跑门禁，用 `report-pr-evidence.sh` 贴成**证据评论** | PR 下有该评论且数字绿 |
 | 8 | Lead 看结论 + 证据评论后 **squash 合并** `main`（提交者不自己合并） | 合并前数字已在 PR 里 |
@@ -76,7 +76,7 @@ git switch -c docs/issue-1-collab-workflow
 |---|---|---|
 | 1 | 从 `origin/main` 切分支：`git fetch origin && git switch -c feat/<scope> origin/main` | 命名沿用第 2 节（`<type>/issue-<N>-<slug>`，`feat`/`fix`/`docs`/… 都是合法前缀）；**不**从别的功能分支续切 |
 | 2 | 在分支上提交，提交信息带 `Fact:` trailer | 见第 11 节；契约 `docs/commit-facts.md`（schema v1） |
-| 3 | 推送（单命令凭据，第 4 节）并开 PR（第 5 节） | 正文有 `Fixes`/`Refs #N`、命令与原始数字、未验证项 |
+| 3 | 推送（单命令凭据，第 4 节）并开 PR（第 5 节） | 正文有关联行 `Goal:`/`Fixes`/`Refs #N`、命令与原始数字 |
 | 4 | 等 CI `pr-checks` 在**当前 head** 上跑绿 | workflow `pr-checks`（`cheap-checks` + `slice-subset` 两个 job）conclusion=success；**新 push 之后旧 head 的绿不算** |
 | 5 | 合并：打 `automerge` 标签，由 `auto-merge.yml` 在 checks 全绿后 squash 合并并删远端分支 | 本地不 merge `main`、不 push `main`；不用 `gh pr merge` 直合 |
 
@@ -104,11 +104,11 @@ gh pr create -R Han-Haocheng/legado-harmony --base main --head <branch> \
   --title '<type>: <一句话说明>' --body-file <正文文件>
 ```
 
-PR 正文的硬要求：
+PR 正文的硬要求（2026-12-13 简化口径，门禁只查第 1 条）：
 
-1. **关联行二选一：`Fixes #<N>` 或 `Refs #<N>`**，N 是真实 issue 编号。规则见 5.1。
+1. **关联行必带**：`Goal: #<N>`（挂 Goal）或 `Fixes #<N>` / `Refs #<N>`（二选一），N 是真实 issue 编号；`Fixes`/`Refs` 的选择规则见 5.1。
 2. **必须贴命令与原始数字**，不是「已通过」「全绿」这种结论词（见第 6 节）。
-3. **「未验证项」必填**——没跑的门禁、没覆盖的场景、已知风险，没有就写「无」。
+3. **「未验证项」为建议节**——CI 不再强制，但仍建议如实写：没跑的门禁、没覆盖的场景、已知风险，没有就写「无」。
 
 正文骨架用 `.github/pull_request_template.md`，不要自己另起结构。**不要自己合并**：合并由 Lead 做。
 
@@ -133,6 +133,9 @@ issue 会在合并瞬间被关掉而实际没做完。二选一，不要两行�
 - **`slice-subset`**：3 条代表切片的 apk2hap 门禁子集。`ubuntu-latest` 装 JDK 17 + kotlinc 2.4.21 + Node 22；
   `refs/` 随仓入库，上游按 `UPSTREAM.lock` 的 commit 现 clone，CLI 按 workflow 里的 `APK2HAP_SHA` 现构建；
   跑 `bash scripts/ci-slice-subset.sh`，判据 fail-closed（gate rc=0 且 `pass=true`、`counts.fail=0`、`counts.skip=0`、`counts.ran>=1`）。
+  自 2026-12-13 起按**路径过滤**触发（`changes` job）：`cases/**`、`entry/src/main/ets/{data,logic}/**`、
+  `scripts/gate-*` 命中才跑（另含 fail-closed 例外 `scripts/ci-slice-*`、`UPSTREAM.lock`、`refs/**`）；
+  纯 UI/文档 PR 跳过（Skipped 不算失败）。
 
 | 检查 | 命令实质 | 失败含义 |
 |---|---|---|
@@ -142,8 +145,11 @@ issue 会在合并瞬间被关掉而实际没做完。二选一，不要两行�
 | Shell 语法 | `bash -n` 遍历 `*.sh` | 脚本语法错 |
 | Node 语法 | `node --check` 遍历 `*.mjs`/`*.cjs` | 脚本语法错 |
 | case 目录完整性 | `case.json`+`golden.json` 存在、`id`==目录名、非 runner case 的 `stages` 非空、有 `src/` 就必须有 `prepare.mjs` | 语料目录残缺 |
-| PR 正文 | 含 `Fixes/Refs #N` 且保留「未验证项」一节 | 正文不合格 |
+| UI 门禁（颜色棘轮） | `node scripts/check-ui.mjs`：`ui/**`（除 `theme/**`）内联 hex / `Color.White|Black` 直用计数 ≤ 基线（只降不升） | 新增颜色字面量债 |
+| PR 正文 | 含 `Goal:`/`Fixes`/`Refs #N` 关联行（「未验证项」自 2026-12-13 起不再强制） | 正文缺关联行 |
 | 切片门禁子集 | `scripts/ci-slice-subset.sh`（3 条 case 的 prepare→golden→replay→fidelity→adapt） | 这 3 条切片的 golden/fidelity 不再等价 |
+
+2026-12-13 简化口径（#183）：UI 双门禁（`check-ui-tokens.mjs` + `check-ui-kit.mjs`）合并为 `scripts/check-ui.mjs`——颜色强制（基线棘轮只降不升），字号/圆角/间距**几何字面量解禁**（组件内部自有几何，逐处棘轮的维护成本高于收益）；toast 收编/手拼返回键/深嵌套/同名 struct 四项结构判据**未搬**（实测它们在 `check-no-dup.mjs`：toastDirect/uiBackKey/uiHandcraftLayout/uiDupStruct，判据唯一不复制）。
 
 已知边界：`cheap-checks` 与 `slice-subset` 都**不能**代替 `arktsErrors=0`、全量 `verify-fidelity`（55 条池）或真机点检；
 `slice-subset` 只覆盖 3 条代表 case，**通过 ≠ 全量等价**。l0/l2/l3 仍在本机跑（§6.2）。

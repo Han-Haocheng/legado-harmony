@@ -4,6 +4,8 @@ name: pr-checks
 #   1) cheap-checks —— 不需要编译器的便宜检查（JSON/YAML/Shell/Node 语法、case 完整性、PR 正文）。
 #   2) slice-subset —— 3 条代表切片的 apk2hap 门禁子集（JDK + kotlinc + Node 可装在 ubuntu-latest）：
 #      refs 随仓入库、上游按 UPSTREAM.lock 的 commit 现 clone、CLI 按 APK2HAP_SHA 现构建；判据 fail-closed。
+#      2026-12-13 起按路径过滤触发（changes job）：cases/**、entry/src/main/ets/{data,logic}/**、
+#      scripts/gate-* 等切片输入面变更才跑；纯 UI/文档 PR 跳过（Skipped 不算失败）。
 # 仍然上不了云：DevEco SDK / hvigor 缺席 → l0、l2（reach）、l3（设备点检）必须本机跑，
 # 再用 scripts/report-pr-evidence.sh 贴成 PR 证据评论（见 CONTRIBUTING §6）。
 on:
@@ -163,13 +165,15 @@ jobs:
           echo "case 目录：$n 个，问题 $fail 处"
           [ "$fail" -eq 0 ]
 
-      # UI 令牌门禁：债务棘轮（只降不升）。基线 `scripts/ui-tokens-baseline.json` 记录每个文件允许的残留数，
-      # 超过即红。它不是「必须为 0」，是「不许比昨天多」。
-      # 2026-12-02 用户令：清到绿后立刻进 CI——门禁不进 CI 就等于没有，新屏会持续制造字面量债。
-      - name: UI 令牌门禁（基线棘轮 · 只降不升）
+      # UI 门禁（2026-12-13 简化口径：原 check-ui-tokens + check-ui-kit 双门禁合并为 scripts/check-ui.mjs，替换即删除）。
+      # 颜色强制：ui/** 除 theme/** 禁内联 hex / Color.White|Black 直用（走 HosColors/HDS）；
+      # 基线 scripts/ui-baseline.json 记录每族总数与逐文件计数，只降不升——不是「必须为 0」，是「不许比昨天多」。
+      # 几何放宽：字号/圆角/间距字面量解禁（组件内部自有几何，不再棘轮）。
+      # 结构四指标（toast 收编/手拼返回键/深嵌套/同名 struct）仍在 check-no-dup.mjs，本步不重复；基线缺失按 fail-closed 判红。
+      - name: UI 门禁（颜色棘轮 · 只降不升）
         run: |
           set -uo pipefail
-          node scripts/check-ui-tokens.mjs
+          node scripts/check-ui.mjs
 
       # 主题预设数据面：1128 个色值（12 套 × 47 构造参数 × 亮/暗）与 golden 逐值比对。
       # 为什么进 CI：这 1128 个 hex 全在 `ui/theme/**` 豁免区，令牌门禁永久看不见它们，
@@ -264,29 +268,67 @@ jobs:
             *) echo "::error::--check-cmd-drift 以 rc=$rc 退出（2=用法/前置错误）：这不是通过"; exit 1 ;;
           esac
 
-      - name: PR 正文硬要求（关联 issue + 未验证项）
+      # 2026-12-13 简化口径（#183）：门禁只查关联行；「未验证项」一节从强制降为建议（正文仍建议如实写）。
+      - name: PR 正文硬要求（关联 issue 必带）
         if: github.event_name == 'pull_request'
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -uo pipefail
-          if ! printf '%s' "$PR_BODY" | grep -Eq '(Fixes|Refs|Closes|Resolves) #[0-9]+'; then
-            echo "::error::PR 正文必须含 Fixes #<N> 或 Refs #<N>"
+          if ! printf '%s' "$PR_BODY" | grep -Eq '(Goal|Fixes|Refs|Closes|Resolves):? #[0-9]+'; then
+            echo "::error::PR 正文必须含 Goal: #<N> / Fixes #<N> / Refs #<N> 关联行"
             exit 1
           fi
-          if ! printf '%s' "$PR_BODY" | grep -q '未验证项'; then
-            echo "::error::PR 正文必须保留「未验证项」一节（没有就写「没有」）"
-            exit 1
+          echo "PR 正文检查通过（关联行必带；未验证项为建议节，不再强制）"
+
+  # slice-subset 触发判定（2026-12-13 简化口径，路径过滤）：只有切片输入面变更才跑 Kotlin/apk2hap 构建，
+  # 纯 UI/文档 PR 不再等它。触发集 = cases/**、entry/src/main/ets/{data,logic}/**、scripts/gate-*
+  # （用户令原文）+ fail-closed 例外：scripts/ci-slice-*（切片门禁脚本本体）、UPSTREAM.lock（上游 pin）、
+  # refs/**（等价性证据真身）。push(main)/workflow_dispatch 无 PR base，一律跑（合并后全量口径不变）。
+  # base 不可达时 fail-closed 照跑。Skipped 不算失败（auto-merge 的 fail 口径不含 Skipped）。
+  changes:
+    name: slice-subset 触发判定（路径过滤）
+    runs-on: ubuntu-latest
+    outputs:
+      slice: ${{ steps.filter.outputs.slice }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        run: |
+          set -uo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "事件=${{ github.event_name }}：无 PR base，一律跑"
+            echo "slice=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          echo "PR 正文检查通过"
+          base="origin/${{ github.base_ref || 'main' }}"
+          if ! git rev-parse --verify "$base" >/dev/null 2>&1; then
+            echo "::error::base $base 不可达：算不出 diff，fail-closed 照跑（兜底，不是通过路径）"
+            echo "slice=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$base...HEAD")
+          echo "changed_files=$(echo "$files" | grep -c . || true)"
+          if echo "$files" | grep -qE '^(cases/|entry/src/main/ets/(data|logic)/|scripts/gate-|scripts/ci-slice-|UPSTREAM[.]lock$|refs/)'; then
+            echo "命中切片输入面：跑 slice-subset"
+            echo "slice=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "未命中切片输入面：跳过 slice-subset"
+            echo "slice=false" >> "$GITHUB_OUTPUT"
+          fi
 
   # 切片门禁子集：3 条代表 case 走完整 jvm 链路（prepare → golden → replay → fidelity → adapt）。
   # 为什么能跑：这条链路只要 JDK + kotlinc + Node，不需要 DevEco SDK / hvigor。
   # 为什么可信：refs/ 随仓入库（闭包与 golden 的输入），上游按 UPSTREAM.lock 的 commit 现 clone，
   #             apk2hap CLI 按 APK2HAP_SHA 现构建 —— 全部可对提交，不依赖作者机器。
   # 判据：scripts/ci-slice-subset.sh 内写死 fail-closed（SKIP 与 FAIL 同罪，ran=0 不算过）。
+  # 触发：上方 changes job 的路径过滤；未命中时本 job Skipped（不算失败，automerge 照常判）。
   slice-subset:
     name: slice-subset（3 条代表切片 · fail-closed）
+    needs: [changes]
+    if: needs.changes.outputs.slice == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
