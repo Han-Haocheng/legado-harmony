@@ -1076,6 +1076,46 @@ export const JS_PURE_PRELUDE: string = `
     java.log(typeof any);
     return undefined;
   };
+  /* A2-F4（Goal #183）：上游网络面（JsExtensions.kt L107-135/L180-218/L504-586）。
+   * ajax 失败返回错误文本（上游 stackTraceStr 位）；connect/get/post/head 返回 {url, body, status}。
+   * 依赖 List 重载的上游形态：ajax(url 为数组时取首个) 在 JS 侧以 Array.isArray 收敛。 */
+  java.ajax = function (url, callTimeout) {
+    var urlStr = Array.isArray(url) ? String(url[0]) : String(url);
+    return __call('ajax', [urlStr, callTimeout === undefined ? null : callTimeout]);
+  };
+  java.connect = function (urlStr, header, callTimeout) {
+    return __call('connect', [String(urlStr),
+      header === undefined ? null : (typeof header === 'string' ? header : JSON.stringify(header)),
+      callTimeout === undefined ? null : callTimeout]);
+  };
+  java.get = function (urlStr, headers, timeout) {
+    return __call('get', [String(urlStr), headers === undefined ? null : headers, timeout === undefined ? null : timeout]);
+  };
+  java.post = function (urlStr, body, headers, timeout) {
+    return __call('post', [String(urlStr), body === undefined ? null : body,
+      headers === undefined ? null : headers, timeout === undefined ? null : timeout]);
+  };
+  java.head = function (urlStr, headers, timeout) {
+    return __call('head', [String(urlStr), headers === undefined ? null : headers, timeout === undefined ? null : timeout]);
+  };
+  /* 上游存在但本批未接线的网络族：显式路由到宿主 notWired（规则报错可读），不静默。 */
+  java.ajaxAll = function (urlList, skipRateLimit) {
+    return __call('ajaxAll', [urlList, skipRateLimit === undefined ? null : skipRateLimit]);
+  };
+  java.webView = function (html, url, js, cacheFirst) {
+    return __call('webView', [html === undefined ? null : html, url === undefined ? null : url,
+      js === undefined ? null : js, cacheFirst === undefined ? null : cacheFirst]);
+  };
+  java.getVerificationCode = function (imageUrl) {
+    return __call('getVerificationCode', [String(imageUrl)]);
+  };
+  java.downloadFile = function (a, b) {
+    return __call('downloadFile', [a === undefined ? null : a, b === undefined ? null : b]);
+  };
+  java.cacheFile = function (urlStr, saveTime) {
+    return __call('cacheFile', [String(urlStr), saveTime === undefined ? 0 : saveTime]);
+  };
+
   java.getCookie = function (tag, key) {
     if (key === undefined || key === null) {
       return __call('getCookie', [tag]);

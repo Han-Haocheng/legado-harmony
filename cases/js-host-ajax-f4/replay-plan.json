@@ -1,0 +1,26 @@
+{
+  "out": "out/js-host-ajax-f4",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/service/jsengine/JsPurePrelude.ets",
+      "out": "JsPurePrelude.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/service/jsengine/JsSyncHttpClient.ets",
+      "out": "JsSyncHttpClient.ts",
+      "replaces": []
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/js-host-ajax-f4/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

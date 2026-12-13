@@ -25,6 +25,7 @@ import { CookieStore } from '../../help/http/CookieStore';
 import { formatKeepImg } from '../../utils/HtmlFormatter';
 import { ChineseUtils } from '../../utils/ChineseUtils';
 import { Debug } from '../../model/Debug';
+import { ajaxBodyOf, connectResponseOf, currentSyncHttpClient } from './JsSyncHttpClient';
 import { Logger } from '../../utils/AppLog';
 import { JsHostCallbacks } from '@legado/jsengine';
 
@@ -378,6 +379,32 @@ export class JsHostBridge implements JsHostCallbacks {
       Debug.logMessage(text);
       Logger.info('源调试输出: ' + text);
       return raw;
+    }
+    // ---- 网络宿主面（A2-F4：上游 ajax/connect/get/post/head，JsExtensions.kt L107-135/L180-218/L504-586）----
+    // 同步后端未注入 → 显式 notWired（上游失败语义是返回错误文本，但那是 transport 层；
+    // 结构性缺失必须区分出来，不做假成功）。ajax 失败返回错误文本（上游 stackTraceStr 位）；
+    // connect/get/post/head 返回 {url, body, status}（上游 StrResponse / Connection.Response 的字段访问形态）。
+    if (method === 'ajax' || method === 'connect' || method === 'get' || method === 'post' || method === 'head') {
+      const client = currentSyncHttpClient();
+      if (client === null) {
+        throw JsHostBridge.notWired('同步网络后端未接线（installSyncHttpClient；设备侧 F4b）');
+      }
+      const urlStr: string = JsHostBridge.argStr(args, 0) ?? '';
+      const isPost: boolean = method === 'post';
+      // 上游签名：post(urlStr, body, headers[, timeout])——body 在 headers 前；get/head 无 body。
+      const bodyStr: string | null = isPost && args.length > 1 && typeof args[1] === 'string' ? args[1] as string : null;
+      const headerArg: Object | null = isPost ? (args.length > 2 ? args[2] : null) : (args.length > 1 ? args[1] : null);
+      const timeoutArg: Object | null = isPost ? (args.length > 3 ? args[3] : null) : (args.length > 2 ? args[2] : null);
+      const headerJson: string | null = headerArg === null || headerArg === undefined ? null
+        : (typeof headerArg === 'string' ? headerArg as string : JSON.stringify(headerArg));
+      const callTimeoutMs: number | null = typeof timeoutArg === 'number' ? timeoutArg as number : null;
+      const httpMethod: string = method === 'ajax' || method === 'connect' ? 'GET' : method.toUpperCase();
+      const resp = client.request(httpMethod, urlStr, headerObjJson, bodyStr, callTimeoutMs);
+      if (method === 'ajax') {
+        return ajaxBodyOf(resp);
+      }
+      const packed = connectResponseOf(resp);
+      return { url: packed.url, body: packed.body, status: packed.status } as Object;
     }
     // ---- W：提示（Worker 无 UI，落日志）----
     if (method === 'toast' || method === 'longToast') {
