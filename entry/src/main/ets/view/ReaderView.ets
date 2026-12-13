@@ -1772,6 +1772,15 @@ export struct ReaderView {
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
       Logger.info('[ReaderPerf] paginate vp=' + Math.round(this.areaWidthPx).toString() + 'x' + Math.round(this.areaHeightPx).toString() + ' density=' + density.toFixed(2) + ' fs=' + fontSizePx.toFixed(1) + ' lh=' + lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
+      const pageStats: string[] = [];
+      for (let pi = 0; pi < Math.min(result.length, 4); pi++) {
+        let maxB: number = 0;
+        for (const el of result[pi].elements) {
+          if (el.bounds.bottom > maxB) maxB = el.bounds.bottom;
+        }
+        pageStats.push(pi.toString() + ':' + result[pi].elements.length.toString() + '@' + maxB.toFixed(0));
+      }
+      Logger.info('[ReaderPerf] paginate2 cfg=ts' + this.config.textSize.toString() + ' pad' + this.config.paddingLeft.toString() + '/' + this.config.paddingTop.toString() + '/' + this.config.paddingRight.toString() + '/' + this.config.paddingBottom.toString() + ' ps=' + this.config.paragraphSpacing.toString() + ' lse=' + this.config.lineSpacingExtra.toString() + ' pages3=' + pageStats.join(','));
       this.pages = result;
       if (this.pageIndex >= result.length) {
         this.pageIndex = Math.max(result.length - 1, 0);
