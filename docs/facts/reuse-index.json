@@ -697,6 +697,26 @@
       ],
       "enforceTargetCmd": "",
       "note": "2026-12-13 用户令「目录入口统一」登记：目录相关操作全部收进本底栏，宿主用官方 bindSheet + detents [SheetSize.MEDIUM, SheetSize.LARGE]（ux-design 半模态直板机 Size-Medium/Size-Regular 档，禁自算高度）；数据面 props 传入零生产依赖；禁页内第二份目录 UI（含 reader/bookinfo 页内目录浮层）。入口接线（阅读页/书详情页拉起）属后续集成波，不在本族登记范围。"
+    },
+    {
+      "id": "txtTocRuleView",
+      "capability": "TXT 分章规则管理页（规则列表/开关/编辑/删除/拖拽排序/内置模板/导入/规则测试；上游 TxtRuleScreen 472 + VM 215）",
+      "canonical": "entry/src/main/ets/ui/main/view/TxtTocRuleView.ets#TxtTocRuleView",
+      "mergeTarget": "entry/src/main/ets/ui/main/view/TxtTocRuleView.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/toc/rule/TxtRuleScreen.kt + TxtTocRuleViewModel.kt + TxtTocRuleContract.kt（UPSTREAM.lock pin 2e2c63c3）；预览页 rule/preview/*（唯一实例 ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets）",
+      "deletePlan": "",
+      "aliases": [
+        "txtTocRule",
+        "TXT 目录规则",
+        "TXT 分章规则",
+        "TocRegexDialog",
+        "TxtTocRuleActivity",
+        "目录规则预览"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 #183 视图纪律重写登记：管理页唯一实例 = ui/main/view/TxtTocRuleView.ets（旧 213 行手拼版同 PR 整页替换删除）；预览页唯一实例 = ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets（旧 555 行版同 PR 重写）；常用模板 = DefaultData.txtTocRules() 单源（27 条内置），页面零复制。"
     }
   ],
   "exempt": [
