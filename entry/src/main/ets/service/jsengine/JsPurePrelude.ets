@@ -1052,17 +1052,29 @@ export const JS_PURE_PRELUDE: string = `
       __base64DecodeToBytes(String(key)), __utf8Encode(String(iv))).encryptBase64(data);
   };
 
+  /* A2-F3（Goal #183）：上游 log(msg)=Debug.log+AppLog.putDebug+返回 msg（JsExtensions.kt L1128-1138）。
+   * 宿主桥未绑定时兜底 console——上游 log 不抛、必返回 msg。 */
   java.log = function (msg) {
     try {
-      console.log(String(msg));
-    } catch (e) {}
-    return msg;
+      var r = __call('log', [msg]);
+      if (r === undefined) {
+        return msg;
+      }
+      return r;
+    } catch (e) {
+      try { console.log(String(msg)); } catch (e2) {}
+      return msg;
+    }
   };
+  /* 上游 logType(any)：void（无返回）；null→log("null")，否则 log(javaClass.name)。
+   * QuickJS 无 Java 类系统 → typeof 替身（C 类缺口，README §3 登记）。 */
   java.logType = function (any) {
     if (any === null || any === undefined) {
-      return java.log('null');
+      java.log('null');
+      return undefined;
     }
-    return java.log(typeof any);
+    java.log(typeof any);
+    return undefined;
   };
   java.getCookie = function (tag, key) {
     if (key === undefined || key === null) {

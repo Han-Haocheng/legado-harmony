@@ -3,7 +3,16 @@
   "id": "js-host-cache-f1",
   "title": "L3 cache 宿主面 golden（A2-F1：CacheManager/WebCacheManager 内存+文件段 1:1 行为）",
   "lang": "arkts-replay",
-  "mode": "stages",
+  "mode": "runner",
+  "runner": {
+    "cmd": ["node", "cases/_shared/runner.mjs", "--case", "js-host-cache-f1"],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update",
+    "stages": ["actual", "fidelity", "positive-control"],
+    "passthrough": [],
+    "evidence": "out/js-host-cache-f1/fidelity.json"
+  },
   "layer": "logic",
   "goal": "#183",
   "upstream": {

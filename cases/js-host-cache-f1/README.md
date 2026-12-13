@@ -52,12 +52,19 @@ Android 运行时独立执行，kotlinc 通道在本环境不可用（资源约�
 + 实现重放对拍」通道，向量逐条带上游 file:line（§2）；这是等价性证据的**弱化形态**（声明见 §3），
 设备侧回归由 Lead 的构建树门禁兜底。
 
-## 5. 复跑（shared runner 形态，no-dup 批次 6 口径）
 
-    node cases/_shared/runner.mjs --case js-host-cache-f1                                   # actual（31 向量）
-    apk2hap verify-fidelity --golden cases/js-host-cache-f1/golden.json \
-      --actual out/js-host-cache-f1/actual.json --key scenario --items pages --field text --json   # 100% / 31 items
-    node cases/js-host-cache-f1/poison.mjs     # 阳性对照：exit 1 = FAIL（篡改向量被识别）
+## 证据边界
 
-case.json stages 化（actual → fidelity → positive-control，第三阶段 expect exit 1）；
-无私有 run.mjs（caseRunEntry/caseGoldenBlock 两族棘轮不上涨）。
+js-host-cache-f1 证据边界：golden = 上游 CacheManager.kt 语义人工推导 oracle + 产品 CacheManager.ets→.ts 重放对拍（31 向量）——**不等于**与原 Android 实现等价；
+js-host-cache-f1 失效范围见 §3（DB 段 Promise 化 / ACache 自定字节头 / saveTime 过期路径 / QueryTTF 不搬）；设备回归项由 Lead 构建树门禁兜底。
+
+## 复现
+
+```bash
+node cases/_shared/runner.mjs --case js-host-cache-f1
+apk2hap verify-fidelity --golden cases/js-host-cache-f1/golden.json --actual out/js-host-cache-f1/actual.json --key scenario --items pages --field text --json
+node cases/js-host-cache-f1/poison.mjs
+```
+
+golden.json sha256: 89e5fed0f4b2bd0c86098031c5c40e7fe2eb8aa7314b8d5fdcc4fa936efd13f3
+

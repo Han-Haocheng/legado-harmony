@@ -1,0 +1,57 @@
+[
+  {
+    "scenario": "s1-log-string",
+    "pages": [
+      {
+        "text": "java.log(\"x\")=\"x\""
+      },
+      {
+        "text": "log argsJson=[\"x\"]"
+      }
+    ]
+  },
+  {
+    "scenario": "s2-log-number",
+    "pages": [
+      {
+        "text": "java.log(123)=123"
+      },
+      {
+        "text": "log argsJson=[123]"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-logtype-string",
+    "pages": [
+      {
+        "text": "java.logType(\"s\")=undefined"
+      },
+      {
+        "text": "log argsJson=[\"string\"]"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-logtype-null",
+    "pages": [
+      {
+        "text": "java.logType(null)=undefined"
+      },
+      {
+        "text": "log argsJson=[\"null\"]"
+      }
+    ]
+  },
+  {
+    "scenario": "s5-toast-longtoast",
+    "pages": [
+      {
+        "text": "toast argsJson=[\"hi\"]"
+      },
+      {
+        "text": "longToast argsJson=[\"hey\"]"
+      }
+    ]
+  }
+]

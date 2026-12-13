@@ -16,6 +16,38 @@ const REPO_ROOT = resolve(CASES_ROOT, '..');
 const planPath = join(CASES_ROOT, caseId, 'replay-plan.json');
 if (!existsSync(planPath)) { process.stderr.write('plan 缺失: ' + planPath + '\n'); process.exit(1); }
 const plan = JSON.parse(readFileSync(planPath, 'utf8'));
+
+// ---- stage 协议（A2-F3：js-host 系 runner case 的 apk2hap case 对接）----
+// legacy：无 --stage 参数时走下方「copy+replace+spawn entry」原路径，行为逐字节不变。
+// stage：plan.caseStages = [{ name, cmd, expectExit? }]，cmd 里的 'apk2hap' token 解析为
+// APK2HAP_BIN → ~/.local/bin/apk2hap → PATH；stage 通过 = exit === expectExit（默认 0）。
+const wantJson = args.includes('--json');
+const stageIdx = args.indexOf('--stage');
+if (stageIdx >= 0) {
+  const stageName = args[stageIdx + 1] ?? 'all';
+  const caseStages = plan.caseStages ?? [];
+  if (caseStages.length === 0) { process.stderr.write('plan 缺 caseStages（--stage 协议需要）\n'); process.exit(2); }
+  const selected = stageName === 'all' ? caseStages : caseStages.filter((s) => s.name === stageName);
+  if (selected.length === 0) { process.stderr.write('未知 stage: ' + stageName + '\n'); process.exit(2); }
+  const home = process.env.HOME ?? '';
+  const apk2hapBin = process.env.APK2HAP_BIN ?? (home ? home + '/.local/bin/apk2hap' : 'apk2hap');
+  const results = [];
+  let pass = true;
+  for (const s of selected) {
+    const expectExit = typeof s.expectExit === 'number' ? s.expectExit : 0;
+    const argv = s.cmd.map((t) => (t === 'apk2hap' ? apk2hapBin : t));
+    const res = spawnSync(argv[0], argv.slice(1), { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const ok = res.status === expectExit;
+    results.push({ name: s.name, ok, exit: res.status, expectExit });
+    if (!ok) pass = false;
+    if (!wantJson) {
+      process.stdout.write('stage ' + s.name + ': ' + (ok ? 'PASS' : 'FAIL') + ' (exit=' + res.status + ' expect=' + expectExit + ')\n');
+      if (!ok) process.stdout.write(String(res.stdout || '').slice(0, 600) + '\n' + String(res.stderr || '').slice(0, 400) + '\n');
+    }
+  }
+  if (wantJson) process.stdout.write(JSON.stringify({ pass, stages: results, counts: { pass: results.filter((r) => r.ok).length, fail: results.filter((r) => !r.ok).length, skip: 0 } }) + '\n');
+  process.exit(pass ? 0 : 1);
+}
 const OUT = join(REPO_ROOT, plan.out);
 for (const f of plan.files) {
   const src = isAbsolute(f.src) ? f.src : join(REPO_ROOT, f.src);

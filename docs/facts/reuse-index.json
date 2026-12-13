@@ -540,6 +540,24 @@
       ],
       "enforceTargetCmd": "",
       "note": "A2-F2（2026-12-13 Goal #183）登记：JS 可见 cookie 读唯一出口 = getCookieSync/getKeySync（复用 cookieToMap/mapToCookie + cookieMemoryCache）；异步面（http 栈）沿用既有 async 方法，不做第二实现。"
+    },
+    {
+      "id": "jsHostLog",
+      "capability": "JS 宿主 log 面（java.log/java.logType/toast/longToast → prelude 路由 + JsHostBridge dispatch）",
+      "canonical": "entry/src/main/ets/service/jsengine/JsPurePrelude.ets#java.log",
+      "mergeTarget": "entry/src/main/ets/service/jsengine/JsPurePrelude.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/JsExtensions.kt L1112-1146（UPSTREAM.lock pin 2e2c63c3）",
+      "deletePlan": "",
+      "aliases": [
+        "log 宿主",
+        "java.log",
+        "logType",
+        "调试输出"
+      ],
+      "enforceTargetCmd": "",
+      "note": "A2-F3（2026-12-13 Goal #183）登记：上游 log 面实为 log/logType/toast/longToast 四方法（无 debug/info/warn/error）；JS 路由唯一出口 = JsPurePrelude java.log，宿主落点唯一 = JsHostBridge dispatch 'log'。"
     }
   ],
   "exempt": [

@@ -24,6 +24,8 @@ import { CacheManager, WebCacheManager } from '../../help/CacheManager';
 import { CookieStore } from '../../help/http/CookieStore';
 import { formatKeepImg } from '../../utils/HtmlFormatter';
 import { ChineseUtils } from '../../utils/ChineseUtils';
+import { Debug } from '../../model/Debug';
+import { Logger } from '../../utils/AppLog';
 import { JsHostCallbacks } from '@legado/jsengine';
 
 const DOMAIN: number = 0x4a34;
@@ -366,6 +368,16 @@ export class JsHostBridge implements JsHostCallbacks {
       const tag: string = JsHostBridge.argStr(args, 0) as string;
       const key: string | null = args.length > 1 ? JsHostBridge.argStr(args, 1) : null;
       return key === null ? store.getCookieSync(tag) : store.getKeySync(tag, key);
+    }
+    // ---- Log 宿主面（A2-F3：上游 log/logType，JsExtensions.kt L1128-1146）----
+    // log(msg)：Debug.log（无源路径；E 类 getSource 接线后改走 getKey 前缀）+ AppLog.putDebug 等价物（环形缓冲）+ 返回原值。
+    // 上游 AppLog.putDebug("${getTag() ?: "源"}调试输出: $msg") 的缺省前缀形态照抄。
+    if (method === 'log') {
+      const raw: Object | null = args.length > 0 ? args[0] : null;
+      const text: string = JsHostBridge.argStr(args, 0) ?? '';
+      Debug.logMessage(text);
+      Logger.info('源调试输出: ' + text);
+      return raw;
     }
     // ---- W：提示（Worker 无 UI，落日志）----
     if (method === 'toast' || method === 'longToast') {
