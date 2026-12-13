@@ -1,0 +1,37 @@
+import { HosSizes } from '../theme/HosTokens';
+
+/**
+ * FloatingBarHitShield（#183 round-5，2026-12-13）：悬浮底栏带内透明拦截遮罩（单一共享组件）。
+ *
+ * 根因链：#223 dumpLayout 实测 TabBar 层 hitTestBehavior=Transparent（自身与子节点响应、
+ * 不阻塞兄弟，SDK 26.0.1 component/enums.d.ts HitTestMode.Transparent 注释原文）；
+ * #228 删 FloatingBarInset 垫层后内容直达胶囊带下；#234 的 HitTestMode.Default 只覆盖
+ * 胶囊自身几何，胶囊两侧与带内仍放行到下层 TabContent（用户复测 round-5）。用户明确指令
+ * 「还是在其下方叠一层透明的拦截遮罩吧」——本组件即该授权的落地，覆盖此前「禁垫层」
+ * 纪律（#234 Default 保留，两者叠加：胶囊自身 Default + 带内遮罩 Block）。
+ *
+ * 设计约束（Lead 任务书 round-5 ①–④）：
+ * ① 只吃带内点按不挡 bar 自身——bar 在 HdsTabs 内部悬浮栈上层，遮罩放在 TabContent
+ *    内容流末尾（同栈低层），命中顺序天然 bar 优先；
+ * ② 高度取官方悬浮底页签默认高 56vp（ux-design/bottomtab「如何使用_1」：悬浮式底部页签
+ *    默认高度 56vp；HosSizes.topBarHeight 同为 56vp 档位，取值同源），不自算；
+ * ③ 单一共享组件：4 个 TabContent 复用同一实现（reuse-index 登记族 floatingBarHitShield，
+ *    canonical=本文件），禁四份拷贝；
+ * ④ 内容视觉零变化：透明背板（Color.Transparent）、不吃滚动、不加 inset、不改滚动接线
+ *    （ShellScroller 四屏消费不变）；hitTestBehavior(HitTestMode.Block)（enums.d.ts：自身
+ *    响应并阻塞兄弟与祖先——只吞点按，不产生滚动拦截语义）。
+ *
+ * 使用方式：MainShell.tabContents 内容流末尾挂一次 FloatingBarHitShield()；普通底栏回落
+ * 分支（API<23）不挂——平铺 bar 不与内容重叠，无穿透面。
+ */
+@Component
+export struct FloatingBarHitShield {
+  build() {
+    Row()
+      .width('100%')
+      // 官方悬浮式底部页签默认高度 56vp（出处见文件头②）；HosSizes.topBarHeight 同源
+      .height(HosSizes.topBarHeight)
+      .backgroundColor(Color.Transparent)
+      .hitTestBehavior(HitTestMode.Block)
+  }
+}

@@ -289,3 +289,42 @@ Transparent 的「放行兄弟」语义显形为穿透。
 官方 hitTestBehavior 语义，无垫层/禁带/自算（#192/#207 教训），#228 官方胶囊视觉不动。
 
 **未验证项**：设备行为点检（bar 点击不再落内容、页签切换不回归、滚动联动正常）归用户/验证车道。
+
+## 带内拦截遮罩 + bar 材质默认启用（#183 复测 round-5，2026-12-13，feat/floating-bar-official）
+
+用户复测两缺陷（均明确反馈）：
+
+### 缺陷1：命中穿透仍未修复（#234 Default 只挡胶囊自身）
+
+#234 的 `HitTestMode.Default` 只覆盖胶囊自身几何；胶囊两侧与下方带内点按仍落到 TabContent
+（悬浮布局内容铺到 bar 带下）。用户明确指令「还是在其下方叠一层透明的拦截遮罩吧」——
+**用户授权落地，覆盖此前禁垫层纪律**（round-4 Default 保留，两者叠加：胶囊自身 Default +
+带内遮罩 Block）。
+
+- 新组件 `FloatingBarHitShield.ets`（单一共享组件，4 个 TabContent 复用同一实现，
+  reuse-index 登记族 `floatingBarHitShield`）：透明背板 + `HitTestMode.Block`（enums.d.ts：
+  自身响应并阻塞兄弟与祖先，只吞点按）+ 高度取官方悬浮底页签默认高 56vp（bottomtab
+  「如何使用_1」；`HosSizes.topBarHeight` 同源档位），不自算。
+- 挂载：MainShell `tabContents` 内容流末尾（同栈低层）——命中顺序天然 bar 优先，不挡
+  bar 自身；内容视觉零变化（透明、不加 inset、不改滚动、ShellScroller 四屏消费不变）。
+- 普通底栏回落分支（API<23）不挂遮罩：平铺 bar 不与内容重叠，无穿透面。
+- 替换即删除：无旧实现（#199 的 FloatingBarInset 已在 round-3 删除，本遮罩是用户授权的
+  新拦截层，非其复刻——区别=不抬高内容、不占布局空间、只拦命中）。
+
+### 缺陷2：胶囊透明（#228 材质挂开关，关态无背板）
+
+用户口径「悬浮bar为啥是透明的？应该是白色半透明的沉浸光效」。悬浮形态的胶囊背板 =
+`systemMaterialEffect` 沉浸光感材质（bottomtab「如何使用_1」：悬浮式底部页签适配沉浸
+光感材质）；#228 把材质挂在设置键 `shellImmersiveMaterial`（PersistentStorage 默认 false，
+pages/Index.ets:258 注册）上，关态胶囊无背板呈透明。
+
+- 修复：bar 材质默认启用——`barMaterialEffect()` 设备支持（getSystemMaterialTypes 含
+  IMMERSIVE，@since 6.1.0(23)）即挂官方示例同参 `IMMERSIVE/ADAPTIVE`，与外观开关解耦。
+- **取舍（PR 正文同步）**：外观开关保留但语义收窄为「标题栏沉浸光效」——pages/Index.ets
+  仍消费 `shellMaterialEffect(enabled)`（禁碰不改其默认），底栏材质不再随开关关闭。
+- C 类登记（emulator floatingBarSupported()/材质不支持桶）：替身 = 无材质胶囊（官方默认
+  背板），可证范围 = 胶囊形态/蒙层/分割线仍官方默认；失效范围 = 无白色半透明沉浸光感；
+  真机（IMMERSIVE 支持桶）预期白色半透明。known-deviations.md 归 Lead/审查车道补登记
+  （本车道写域外）。
+- 不留半透明中间态：材质关闭桶不叠自造背板色（barBackgroundColor 26.0.1 与材质的叠加
+  行为官方未定义，不摆假材质）。
