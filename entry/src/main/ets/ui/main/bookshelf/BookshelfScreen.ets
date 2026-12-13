@@ -4,9 +4,11 @@ import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { TagGroupRule } from '../../../data/entities/TagGroupRule';
 import { BookshelfGridItem, BookshelfListItem } from './BookItem';
-import { BookUiItem, BookshelfGroupUi } from './BookshelfModels';
+import { BookUiItem } from './BookshelfModels';
 import { TagStrip } from './TagStrip';
 import { TagSettingsSheet } from './TagSettingsSheet';
+import { SelectionActionBar } from './SelectionActionBar';
+import { SelectionTagSheet } from './SelectionTagSheet';
 import {
   BookshelfEffect, BookshelfEffectKind, BookshelfIntent, BookshelfIntentKind, BookshelfUiState
 } from './BookshelfContract';
@@ -33,7 +35,7 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾（行尾 ⋮ 已上收顶栏）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
  *   详情入口 = 卡片角标信息钮（新落点，规格 §书架）→ onOpenInfo 接线不变
- *   批量模式顶栏 = 「已选X本 · 共Y本」+ 退出；批量操作组 = 浮动摘要卡（HdsActionBar 槽位约定沿 v1）
+ *   批量模式顶栏 = 「已选X本 · 共Y本」+ 退出；选择模式功能栏两键 = 标签处理 / 删除（SelectionActionBar；2026-12-13 用户令③旧「移动到分组」等入口同 PR 删）
  *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库）；检查更新/下载入口 =
  *   批量操作组（布局/缓存管理等键已随 2026-12-13 键面瘦身移出 ⋮，dispatch 分支保留供其它屏复用）
  *
@@ -46,23 +48,20 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  *   页面只做渲染与事件分发。
  */
 
-/** 底部弹层：0 无 / 1 排序 / 2 新建标签 / 3 移到标签 / 4 标签规则 / 5 标签设置 */
+/** 底部弹层：0 无 / 1 排序 / 2 新建标签 / 4 标签规则 / 5 标签设置 / 6 选择模式标签处理（3 旧「移到标签」已删） */
 const SHEET_NONE: number = 0;
 const SHEET_SORT: number = 1;
 const SHEET_GROUP: number = 2;
-const SHEET_MOVE: number = 3;
 /** 标签分组规则编辑面（本端最小实现；上游是独立的 ui/tagGroupRule/ 页） */
 const SHEET_RULES: number = 4;
 /** 标签设置（长按标签：重命名/删除/排序） */
 const SHEET_TAG_SETTINGS: number = 5;
+/** 选择模式「标签处理」：全部自定义标签复选列表（勾 = 批量加、取消 = 批量移除；复用单层 bindSheet） */
+const SHEET_TAG_BATCH: number = 6;
 
-/** 编辑态批量操作（浮动摘要卡分派用；不把回调塞进 @Builder 参数） */
-const EDIT_SELECT_ALL: number = 0;
-const EDIT_INVERT: number = 1;
-const EDIT_DOWNLOAD: number = 2;
-const EDIT_MOVE: number = 3;
-const EDIT_PRIVATE: number = 4;
-const EDIT_DELETE: number = 5;
+/** 选择模式功能栏动作（2026-12-13 用户令：只有「标签处理」「删除」两键） */
+const EDIT_TAGS: number = 0;
+const EDIT_DELETE: number = 1;
 
 /** 书架网格密度：上游 BookshelfScreen.kt:1785（左右 8dp）、:1789-1790（行/列间距 8dp） */
 const GRID_GAP: number = 8;
@@ -96,7 +95,8 @@ export struct BookshelfScreen {
   @State ruleDraftGroupName: string = '';
   /** 「选已有标签」下拉的候选（groupId > 0 的自定义标签名） */
   @State groupNames: string[] = [];
-  @State moveTargetUrls: string[] = [];
+  /** 「标签处理」Sheet 初始勾选掩码（= 选中书籍标签并集，books.group 位或，openTagSheet 时计算） */
+  @State tagSheetMask: number = 0;
   /** 长按编辑中的标签（下标，-1 = 无）；SHEET_TAG_SETTINGS 的目标 */
   @State editTagIndex: number = -1;
   /** 网格列数（按宽度断点：<400 → 3，<600 → 4，否则 5） */
@@ -479,40 +479,14 @@ export struct BookshelfScreen {
     this.viewModel.checkUpdateAll();
   }
 
-  /** 编辑态批量操作分派（浮动摘要卡 onClick 只传编号，避免把回调塞进 @Builder 参数） */
+  /** 选择模式功能栏分派（onClick 只传编号，避免把回调塞进 @Builder 参数） */
   private runEditAction(action: number): void {
     const selected: string[] = this.state.selectedBookUrls;
-    if (action === EDIT_SELECT_ALL) {
-      this.dispatch(BookshelfIntent.of(BookshelfIntentKind.SELECT_ALL_VISIBLE));
-      return;
-    }
-    if (action === EDIT_INVERT) {
-      this.dispatch(BookshelfIntent.of(BookshelfIntentKind.INVERT_VISIBLE_SELECTION));
-      return;
-    }
-    if (action === EDIT_DOWNLOAD) {
+    if (action === EDIT_TAGS) {
       if (selected.length === 0) {
         return;
       }
-      const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.DOWNLOAD_BOOKS);
-      intent.bookUrls = selected;
-      intent.allChapters = true;
-      this.dispatch(intent);
-      return;
-    }
-    if (action === EDIT_MOVE) {
-      if (selected.length === 0) {
-        return;
-      }
-      this.openMoveSheet(selected);
-      return;
-    }
-    if (action === EDIT_PRIVATE) {
-      if (selected.length === 0) {
-        return;
-      }
-      const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.SHOW_OVERLAY);
-      this.dispatch(intent);
+      this.openTagSheet();
       return;
     }
     if (action === EDIT_DELETE) {
@@ -705,9 +679,40 @@ export struct BookshelfScreen {
     });
   }
 
-  private openMoveSheet(urls: string[]): void {
-    this.moveTargetUrls = urls;
-    this.sheetMode = SHEET_MOVE;
+  /** 「标签处理」：打开标签复选 Sheet，初始勾选 = 选中书籍标签并集（books.group 位或） */
+  private openTagSheet(): void {
+    this.tagSheetMask = this.viewModel.tagMaskOfSelected(this.state.selectedBookUrls);
+    this.sheetMode = SHEET_TAG_BATCH;
+  }
+
+  /** 标签复选行的勾/取消：勾 = 批量加标签、取消 = 批量移除（books.group 位运算，见 ViewModel） */
+  private handleTagToggle(groupId: number, checked: boolean): void {
+    if (checked) {
+      this.viewModel.addBooksTag(this.state.selectedBookUrls, groupId);
+    } else {
+      this.viewModel.removeBooksTag(this.state.selectedBookUrls, groupId);
+    }
+  }
+
+  /** 标签处理候选：全部自定义标签（groupId > 0；0 = 「全部」，负 id = 内置虚拟组，不作标签写入） */
+  private customTagIds(): number[] {
+    const ids: number[] = [];
+    for (const group of this.state.groups) {
+      if (group.groupId > 0) {
+        ids.push(group.groupId);
+      }
+    }
+    return ids;
+  }
+
+  private customTagNames(): string[] {
+    const names: string[] = [];
+    for (const group of this.state.groups) {
+      if (group.groupId > 0) {
+        names.push(group.groupName);
+      }
+    }
+    return names;
   }
 
 
@@ -784,113 +789,23 @@ export struct BookshelfScreen {
     })
   }
 
-  /** 批量操作行（P4 批量模式：全选/反选/下载/移动/私密/删除 + 退出；取代 v1 顶栏图标位） */
+  /** 选择模式功能栏（2026-12-13 用户令：只有「标签处理」「删除」两键；旧「移动到分组」等入口同 PR 删） */
   @Builder
   selectionSummary() {
-    Row({ space: HosSpacing.xs }) {
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        SymbolGlyph($r('sys.symbol.xmark'))
-          .fontSize(HosFontPx.body1)
-          .fontColor([this.colors().subText])
-      }
-      .width(28)
-      .height(28)
-      .padding(HosSpacing.none)
-      .backgroundColor(Color.Transparent)
-      .borderRadius(HosRadius.smallButton)
-      .accessibilityText('关闭选择模式')
-      .onClick(() => {
+    SelectionActionBar({
+      selectedCount: this.state.selectedBookUrls.length,
+      totalCount: this.state.books.length,
+      theme: this.theme,
+      onExit: (): void => {
         this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
-      })
-
-      Text('已选' + this.state.selectedBookUrls.length.toString() + '本 · 共'
-        + this.state.books.length.toString() + '本')
-        .fontSize(HosFontScale.px(13))
-        .fontColor(this.colors().text)
-
-      Blank()
-
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        Text('全选')
-          .fontSize(HosFontScale.px(12))
-          .fontColor(this.colors().accent)
-      }
-      .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('全选')
-      .onClick(() => {
-        this.runEditAction(EDIT_SELECT_ALL);
-      })
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        Text('反选')
-          .fontSize(HosFontScale.px(12))
-          .fontColor(this.colors().accent)
-      }
-      .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('反选')
-      .onClick(() => {
-        this.runEditAction(EDIT_INVERT);
-      })
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        SymbolGlyph($r('sys.symbol.arrow_down'))
-          .fontSize(HosType.body1)
-          .fontColor([this.colors().accent])
-      }
-      .width(28)
-      .height(28)
-      .padding(HosSpacing.none)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('下载选中书籍')
-      .onClick(() => {
-        this.runEditAction(EDIT_DOWNLOAD);
-      })
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        SymbolGlyph($r('sys.symbol.folder'))
-          .fontSize(HosType.body1)
-          .fontColor([this.colors().accent])
-      }
-      .width(28)
-      .height(28)
-      .padding(HosSpacing.none)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('移动到标签')
-      .onClick(() => {
-        this.runEditAction(EDIT_MOVE);
-      })
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        SymbolGlyph($r('sys.symbol.lock'))
-          .fontSize(HosType.body1)
-          .fontColor([this.colors().accent])
-      }
-      .width(28)
-      .height(28)
-      .padding(HosSpacing.none)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('设为私密')
-      .onClick(() => {
-        this.runEditAction(EDIT_PRIVATE);
-      })
-      Button({ type: ButtonType.Normal, stateEffect: false }) {
-        SymbolGlyph($r('sys.symbol.trash'))
-          .fontSize(HosType.body1)
-          .fontColor([this.colors().danger])
-      }
-      .width(28)
-      .height(28)
-      .padding(HosSpacing.none)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('删除选中书籍')
-      .onClick(() => {
+      },
+      onTags: (): void => {
+        this.runEditAction(EDIT_TAGS);
+      },
+      onDelete: (): void => {
         this.runEditAction(EDIT_DELETE);
-      })
-    }
-    .padding({ left: 6, right: 6, top: 4, bottom: 4 })
-    .margin({ top: 6, left: 8, right: 8 })
-    .borderRadius(HosRadius.card)
-    .backgroundColor(this.colors().surface)
-    .border({ width: 1, color: this.colors().outline })
-    .alignItems(VerticalAlign.Center)
+      }
+    })
   }
 
   /** 网格单元（P4：onInfo 新增角标信息钮落点） */
@@ -1203,38 +1118,6 @@ export struct BookshelfScreen {
     .alignItems(HorizontalAlign.Start)
   }
 
-  @Builder
-  moveSheet() {
-    Column({ space: HosSpacing.xs }) {
-      Text('移动到标签')
-          .fontSize(HosType.title4)
-          .fontWeight(FontWeight.Medium)
-      ForEach(this.state.groups, (group: BookshelfGroupUi) => {
-        Button({ type: ButtonType.Normal, stateEffect: false }) {
-          Row() {
-            Text(group.groupName)
-              .fontSize(HosType.body2)
-          }
-          .width('100%')
-          .padding({ top: 12, bottom: 12 })
-        }
-        .width('100%')
-        .padding(HosSpacing.none)
-        .backgroundColor(Color.Transparent)
-        .accessibilityText('移动到标签 ' + group.groupName)
-        .onClick(() => {
-          const intent: BookshelfIntent = BookshelfIntent.of(BookshelfIntentKind.MOVE_BOOKS_TO_GROUP);
-          intent.bookUrls = this.moveTargetUrls;
-          intent.groupId = group.groupId;
-          this.dispatch(intent);
-          this.sheetMode = SHEET_NONE;
-        })
-      }, (group: BookshelfGroupUi) => 'move_' + group.groupId.toString())
-    }
-    .width('100%')
-    .padding({ left: 20, right: 20, top: 12, bottom: 24 })
-    .alignItems(HorizontalAlign.Start)
-  }
 
   /**
    * 标签分组规则编辑面（最小实现；上游是 ui/tagGroupRule/ 的整页 + 编辑 sheet）。
@@ -1359,8 +1242,16 @@ export struct BookshelfScreen {
       this.sortSheet()
     } else if (this.sheetMode === SHEET_GROUP) {
       this.groupSheet()
-    } else if (this.sheetMode === SHEET_MOVE) {
-      this.moveSheet()
+    } else if (this.sheetMode === SHEET_TAG_BATCH) {
+      SelectionTagSheet({
+        tagIds: this.customTagIds(),
+        tagNames: this.customTagNames(),
+        initialCheckedMask: this.tagSheetMask,
+        selectedCount: this.state.selectedBookUrls.length,
+        onToggle: (groupId: number, checked: boolean): void => {
+          this.handleTagToggle(groupId, checked);
+        }
+      })
     } else if (this.sheetMode === SHEET_RULES) {
       this.rulesSheet()
     } else if (this.sheetMode === SHEET_TAG_SETTINGS) {
