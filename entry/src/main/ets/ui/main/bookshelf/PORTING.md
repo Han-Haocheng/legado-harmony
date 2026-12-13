@@ -262,19 +262,19 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 
 | # | 规格条目 | 实现 | 状态 |
 |---|---|---|---|
-| 1 | 顶栏图标（搜索/布局/下载） | `BOOKSHELF_BAR_KEYS` 三键经 `publishShellState` 发布，`pages/Index.ets` titleBar 渲染为 magnifyingglass/square_grid_2x2/arrow_clockwise 图标 | 已做 |
+| 1 | 顶栏键序（搜索/布局/下载→缓存管理） | `BOOKSHELF_BAR_KEYS` 三键经 `publishShellState` 发布；issue #200 裁定第三键 `open_cache_manage` 直达缓存管理页（「下载」入口），`open_check_updates` 单入口在 ⋮ 去双入口 | 已做 |
 | 2 | 标签条 = 上游分组改名标签 | `TagStrip.ets`（Scroll+chip 行）；数据=BookshelfViewModel groups；`CHANGE_GROUP` intent 分派不变；DB 字段 groupName/groupId/order **不动** | 已做 |
 | 3 | 「+」固定右侧不随滚动、右侧 padding 防遮挡 | `TagStrip` 行尾 `plus` 钮在 Scroll 之外；容器右 padding 4vp | 已做 |
 | 4 | 长按标签 = 设置 Sheet（重命名/删除/排序，单层 bindSheet） | `TagSettingsSheet.ets`（SHEET_TAG_SETTINGS）；ViewModel 补 `renameGroup`/`swapGroupOrder`/`deleteGroup`（上游 GroupManageSheet 对应物） | 已做 |
 | 5 | 短按书卡 = 进阅读器（分派不变） | `onTap` → `onOpenBook` → 宿主 `openShelfBook`，未动 | 已做 |
 | 6 | **长按书卡 = 进批量选择模式**（P4 拍板） | `onLongPress` 常态 = `TOGGLE_EDIT_MODE` + 选中该书；批量态顶栏 =「已选X本 · 共Y本」 | 已做 |
 | 7 | 详情入口 = 卡片角标信息钮（新落点） | `BookItem` 网格/列表项新增 `info_circle` 角标钮 → `onInfo` → `onOpenInfo`（宿主接线不变） | 已做 |
-| 8 | 更多菜单下沉第二栏行尾 ⋮ | `TagStrip` 行尾 `ellipsis` bindMenu（`BOOKSHELF_MORE_KEYS` 11 键，dispatch 面零缩） | 已做 |
+| 8 | 更多菜单下沉第二栏行尾 ⋮ | `TagStrip` 行尾 `ellipsis` bindMenu（`BOOKSHELF_MORE_KEYS` 12 键，dispatch 面零缩） | 已做 |
 | 9 | 批量模式顶栏变化 | 编辑态 `shellMenuKeys=[]`（顶栏无图标），批量操作行在第二栏位置（全选/反选/下载/移动/私密/删除） | 已做 |
 | 10 | 布局二态开关（Persist） | `shelfLayout` `@StorageLink` + `PersistentStorage.persistProp`（Index.ets 既有注册）不动 | 已做 |
-| 11 | 下载 = 缓存管理入口 | ⋮ 菜单「检查更新」进顶栏第三图标；下载经批量模式与 `open_manage`（标签管理 → 书架管理 → 缓存管理既有链） | 已做 |
+| 11 | 下载 = 缓存管理入口（issue #200） | 顶栏第三键 `open_cache_manage` → `MainNavigator.navigateToRoute(ROUTE_BOOK_CACHE_MANAGE)` 直达（屏内直连，FindScreen 同款）；批量模式下载动作本体保留（EDIT_DOWNLOAD）；上游同语义项 = ⋮ bookshelf_management → onNavigateToCache（BookshelfScreen.kt:745-755） | 已做 |
 | 12 | 占位首项取消 → 空态引导 | `emptyArea`：整架无书 = 全屏空态 + 「添加书籍」按钮；标签下无书 = 标签空态；有书无占位 | 已做 |
-| 13 | 下拉 = 轻刷新（重动作「检查更新」进 ⋮） | `Refresh.onRefreshing` = `REFRESH_ALL` 重读库；「检查更新」= 顶栏第三图标（后端链路未移植，toast 占位 + 登记缺口） | 已做 |
+| 13 | 下拉 = 轻刷新（重动作「检查更新」进 ⋮） | `Refresh.onRefreshing` = `REFRESH_ALL` 重读库；「检查更新」= ⋮ 单入口（issue #200 去双入口：BAR/MORE 不再同键；后端链路未移植，toast 占位 + 登记缺口） | 已做 |
 | 14 | 标签管理入口 | ⋮ 菜单「标签管理」（`open_manage` → 既有 ROUTE_BOOK_MANAGE 接线不变） | 已做 |
 
 ### 7.2 替换即删除（本批删除清单）
@@ -283,7 +283,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 |---|---|---|
 | 旧分组条 `AppTabRow` 引用 | `BookshelfScreen.ets`（原 :5 import / :33 注释 / :671-696 groupStrip builder） | `TagStrip.ets`（chip 形态，规格指定） |
 | 旧「长按=详情」语义 | `BookshelfScreen.ets onLongPress`（原 :449-456） | P4：长按=批量；详情=角标信息钮 |
-| 旧顶栏 12 键菜单表 `BOOKSHELF_MENU_KEYS` | `ShellMenuController.ets`（原 :13-17） | `BOOKSHELF_BAR_KEYS`（3）+ `BOOKSHELF_MORE_KEYS`（11） |
+| 旧顶栏 12 键菜单表 `BOOKSHELF_MENU_KEYS` | `ShellMenuController.ets`（原 :13-17） | `BOOKSHELF_BAR_KEYS`（3：搜索/布局/缓存管理）+ `BOOKSHELF_MORE_KEYS`（12：旧 12 键 − toggle_layout + 检查更新） |
 | 旧 `ShellMenuTitles()` 文案表 | `pages/Index.ets`（原 :109-130） | `ShellMenuController.menuTitle`（单源） |
 | 旧「检查更新」下拉占位 | 无（原下拉=纯重读库） | 顶栏第三图标 + toast 占位（后端链路缺口登记 §7.4） |
 
@@ -300,4 +300,4 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - **检查更新后端链路未移植**：上游锚点（W4-v2 更正，pin `2e2c63c` 直验）= `BookshelfScreen.kt:704-710` 菜单项 `BookshelfIntent.RefreshToc(uiState.items)` → `domain/usecase/RefreshTocUseCase.kt`（63 行）；`BookshelfViewModel.kt` 内无 `checkUpdate` 方法，W2 批登记的旧锚名有误、就地更正。本端 `BookDomainRepositoryImpl` 无对应 update 面，`BookshelfViewModel.checkUpdateAll`（:509）点了是「检查更新尚未移植」toast（不静默失败）。补链路属数据/逻辑层批次，非本 UI 批。
 - 设备点检（长按批量、角标信息钮、标签设置 Sheet、行尾菜单防遮挡）留用户（任务书禁设备交互）。
 - `@Preview` 3 处（TagStrip / TagSettingsSheet / BookshelfScreen）只在预览器渲染，未上设备。
-- 「下载」顶栏图标按规格应直开缓存管理页：当前落点是「检查更新」（规格 §书架顶栏三图标为 搜索/布局/下载，重动作为检查更新进 ⋮；两处口径以规格 IA 树为准——顶栏第三图标取「检查更新」语义，缓存管理沿批量模式/标签管理链）。若用户拍板「第三图标=缓存管理」，改 `BOOKSHELF_BAR_KEYS` 第三键为 `open_cache_manage` 一行 + `runMenuKey` 一个分支。
+- 【issue #200 裁定已落地（2026-12-13）】第三键改 `open_cache_manage`：顶栏键序 = 搜索/布局/缓存管理（下载直达），`open_check_updates` 单入口在 ⋮（BAR/MORE 不再双列）；#187 正文「⋮ 11 键 = 12 键删三键 +检查更新」与「第三图标=下载」两处对账失真，以本清单行 1/8/11/13 与 docs/known-deviations.md「书架键面对账勘误」节为准勘误。

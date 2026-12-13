@@ -18,6 +18,8 @@ import {
 import { ListDataSource } from '../routes/ListDataSource';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
+import { MainNavigator } from '../MainNavigator';
+import { ROUTE_BOOK_CACHE_MANAGE } from '../MainNavKey';
 import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
@@ -26,12 +28,12 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  * 施工依据：#183【UI-v2 设计规格 v2】§2.1 + 用户拍板落账（P4=长按批量、详情走角标信息钮）。
  *
  * 结构（IA 总图 书架 tab）：
- *   顶栏[搜索型] = 页名 + 搜索/布局/下载 三图标（BOOKSHELF_BAR_KEYS，publishShellState 发布）
+ *   顶栏[搜索型] = 页名 + 搜索/布局/下载 三键（BOOKSHELF_BAR_KEYS，publishShellState 发布；第三键=缓存管理直达，issue #200）
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾 + 「⋮」行尾更多菜单（BOOKSHELF_MORE_KEYS）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
  *   详情入口 = 卡片角标信息钮（新落点，规格 §书架）→ onOpenInfo 接线不变
  *   批量模式顶栏 = 「已选X本 · 共Y本」+ 退出；批量操作组 = 浮动摘要卡（HdsActionBar 槽位约定沿 v1）
- *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库），重动作「检查更新」进 ⋮
+ *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库）；检查更新 = ⋮ 单入口，下载入口 = 批量操作组与顶栏「缓存管理」（issue #200）
  *
  * 替换即删除（本 PR 同批）：旧分组条 AppTabRow 引用与旧长按菜单语义已删——
  *   AppTabRow 本文件 0 引用（旧实现「长按=详情页」由角标信息钮取代）。
@@ -218,11 +220,17 @@ export struct BookshelfScreen {
       this.onOpenWebServiceTab();
       return;
     }
+    if (menuKey === 'open_cache_manage') {
+      // issue #200：下载入口 = 缓存管理页直达（上游 ⋮ bookshelf_management → onNavigateToCache
+      // 同语义，BookshelfScreen.kt:745-755）；屏内直连 MainNavigator（FindScreen 同款形态）。
+      MainNavigator.navigateToRoute(ROUTE_BOOK_CACHE_MANAGE, new Object());
+      return;
+    }
   }
 
   /**
    * 把标题/菜单可见性广播给 HdsNavigation.titleBar（pages/Index.ets 构建）。
-   * 常态 = 标签名 + 三图标（搜索/布局/下载）；批量态 = 「已选X本 · 共Y本」+ 无菜单（规格批量模式顶栏）。
+   * 常态 = 标签名 + 三键（搜索/布局/缓存管理，issue #200 第三键直达）；批量态 = 「已选X本 · 共Y本」+ 无菜单（规格批量模式顶栏）。
    */
   private publishShellState(): void {
     if (this.state.editMode) {

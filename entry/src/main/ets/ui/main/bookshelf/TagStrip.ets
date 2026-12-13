@@ -14,8 +14,8 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
  * 数据口径：标签 = 现有分组（UI 文案改「标签」，DB 字段 groupName/groupId/order 不动）。
  * 标签名序列由 BookshelfScreen 按可见分组同序给出（index 0 恒为「全部」）。
  *
- * 菜单口径：⋮ 的键序 = ShellMenuController.BOOKSHELF_MORE_KEYS（替换即删除：
- * 顶栏只留 搜索/布局/下载 三图标，其余动作全部收进本行尾菜单，dispatch 面不缩）。
+ * 菜单口径：⋮ 的键序 = ShellMenuController.BOOKSHELF_MORE_KEYS（issue #200 对齐：
+ * 顶栏键 = 搜索/布局/缓存管理（下载直达），其余动作含检查更新收进本行尾菜单 12 键，dispatch 面不缩）。
  */
 @Component
 export struct TagStrip {
