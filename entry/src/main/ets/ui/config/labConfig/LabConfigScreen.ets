@@ -1,7 +1,7 @@
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { LabSettings } from '../../../help/config/settings/LabSettings';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 实验室设置页。
@@ -33,7 +33,7 @@ export struct LabConfigScreen {
 
 
   build() {
-    SettingsPage({ title: '实验室', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '实验室', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         SwitchRow({
           title: '启用实验室',

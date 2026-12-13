@@ -3,7 +3,7 @@
  *   + PrivateConfigContract.kt + PrivateConfigViewModel.kt + domain/model/settings/PrivateAccessSettings.kt。
  *
  * 组件映射：
- *   Scaffold + 顶栏（返回 / 隐私）                    → SettingsPage（ui/common）
+ *   Scaffold + 顶栏（返回 / 隐私）                    → SecondaryPage（ui/common）
  *   SplicedColumnGroup（私密凭据）                    → SettingsGroup「私密内容」
  *   SwitchRow × 5                            → SwitchRow
  *   DropdownListSettingItem（验证保持时长）            → DropdownRow
@@ -32,7 +32,7 @@ import { AppModule } from '../../../di/AppModule';
 import { PrivateAccessSettings } from '../../../help/config/settings/PrivateAccessSettings';
 import { PrivateUnlockScope } from '../../../help/config/settings/SettingsEnums';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 const SCOPES: string[] = [PrivateUnlockScope.EveryTime, PrivateUnlockScope.AppSession, PrivateUnlockScope.UntilBackground];
 const SCOPE_LABELS: string[] = ['每次都需要', '本次会话', '直到退到后台'];
@@ -76,7 +76,7 @@ export struct PrivateConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '隐私', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '隐私', onBack: () => { this.onBack(); } }) {
       if (this.loading) {
         SettingsHintText({ text: '正在读取隐私设置…' })
       } else if (this.errorText.length > 0) {

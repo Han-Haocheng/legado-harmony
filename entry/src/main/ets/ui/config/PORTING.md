@@ -51,6 +51,13 @@
   页面级预览不落——设置页读 SettingsGateways 运行时，预览器无 AppConfigStore 装配，塞假状态
   违反「不摆假数据」口径，按 MyScreen 页级预览同判据不建。
 
+## 0.04 二级页骨架统一（#183 车道 2，feat/secondary-page-unify，2026-12-13）
+
+- 全仓唯一二级页模板落地：`ui/common/SecondaryPage.ets`——官方构成 = 返回钮（24vp 图标 + 48vp 热区）+ 左对齐页名（20fp Medium）+ 内容滚动插槽（8/24vp）；数值全部取官方推荐值 / HosTokens 系统令牌映射，逐项出处见该文件头。ux-design 真源：`viking://resources/huawei/ux-design/titlebar-0000001929628982.md/标题栏/组件构成/二级页标题`（二级页标题用 NavDestination 组合，返回钮 + 左对齐页名 = NavDestination 通用标题系统默认形态）+「标题栏_2more」56vp 单行高。
+- 本目录 21 个文件直切（20 个子页屏 + ConfigNavScreen 内 ConfigPendingScreen 占位子页）：`SettingsPage(...)` → `SecondaryPage(...)`（import + 调用各 1 处），页内不再有外壳实现引用。替换即删除账：SettingsPage 原 PageScaffold+Scroll 壳实现（58 行版）整体删除，SettingsPage 降级为签名兼容壳（build 委托 SecondaryPage，自身零布局实现），族登记 reuse-index `secondaryPage`。
+- 未迁移（登记 docs/facts/no-dup-migration.md，第二波收口后清单只许变短）：① ConfigNavScreen 设置主页 AppBar 直用（带搜索动作，属「标题栏 + 右侧动作区」形态，不在纯二级页构成内，待动作形态统一后收口）；② SettingsPage 的 9 个 ui/config 外消费屏（book/about/replace 域）；③ rss/explore/bookshelf 二级页（用户令指定第二波）。
+- 可见差异（本目录 21 屏 + 域外 9 屏统一）：页名居中 → 左对齐（官方 NavDestination 通用标题默认形态）；UiTest id：未传 pageKey 的屏 `settingsPage.*` → `secondaryPage.*`（settingsSearch 等显式传参屏不变；grep 全仓 `settingsPage.` 0 引用，无断言依赖）。
+
 ## 0.05.1 移植检查清单（每张设置页开工前过一遍，踩过的坑都在这）
 
 1. **文案位置**：先 `ls app/src/main/res/values-zh-rCN/`，别只 grep `strings.xml`——有些页的文案在**同名 xml** 里

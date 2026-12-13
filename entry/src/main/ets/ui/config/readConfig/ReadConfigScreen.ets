@@ -2,7 +2,7 @@ import { AppBackground } from '../../theme/AppBackground';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
-import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 阅读界面设置页。
@@ -55,7 +55,7 @@ export struct ReadConfigScreen {
 
   build() {
     AppBackground({ darkTheme: SettingsTheme.isDark() }) {
-    SettingsPage({ title: $r('app.string.read_config'), onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: $r('app.string.read_config'), onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: $r('app.string.screen_settings') }) {
         DropdownRow({
           title: $r('app.string.screen_direction'),

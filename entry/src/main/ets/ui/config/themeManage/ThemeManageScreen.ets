@@ -4,7 +4,7 @@
  *   + help/config/ThemePackageManager.kt（zip 主题包存取，纯逻辑）+ ThemeImportExport.kt（清单/资源编解码）。
  *
  * 组件映射（docs/ui-baseline.md §4）：
- *   AppScaffold + GlassMediumFlexibleTopAppBar → SettingsPage
+ *   AppScaffold + GlassMediumFlexibleTopAppBar → SecondaryPage
  *   SplicedColumnGroup（包操作）              → SettingsGroup + NavRow
  *   SearchBar（已保存主题搜索）               → Search
  *   GlassCard + SavedThemeItem                → savedRow()（名称 + 摘要 + 应用/导出/编辑/删除）
@@ -61,7 +61,7 @@ import { HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { SettingSpec } from '../search/SettingSpec';
 import { LegacyMigrationOutcome, SavedThemeEntry, ThemePackageStore, ThemeSlotKeys } from './ThemePackageStore';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SettingsTheme, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SettingsTheme, AppToast } from '../../common';
 
 /** 设置快照（纯 JSON）上限 4MB；zip 主题包上限 32MB（含封面图集与字体） */
 const MAX_JSON_BYTES: number = 4 * 1024 * 1024;
@@ -680,7 +680,7 @@ export struct ThemeManageScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: '主题管理', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: '主题管理', onBack: () => { this.onBack(); } }) {
         SettingsHintText({
           text: '已保存主题落在 files/saved_themes/theme_<名称>/（manifest.json + assets/**）。'
             + '应用主题写的是设置键（PreferKey 共 114 条设置项）；界面颜色仍取系统色板，外观不会变——这是已知 C 类偏差，'

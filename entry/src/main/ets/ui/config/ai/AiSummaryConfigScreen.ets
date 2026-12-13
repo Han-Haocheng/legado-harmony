@@ -3,12 +3,12 @@ import { AiTaskPresetConfig, AiTaskType } from '../../../domain/model/AiModels';
 import { TranslationConstants } from '../../../domain/model/TranslationConstants';
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, InputRow, SliderRow, AppToast } from '../../common';
 
 /**
  * 章节梗概配置。上游：ui/config/ai/summary/AiSummaryConfigScreen.kt（197 行）+ AiSummaryConfigViewModel.kt。
  *
- * 组件映射：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
+ * 组件映射：AppScaffold+TopAppBar → SecondaryPage；SplicedColumnGroup → SettingsGroup；
  *   NavRow（自定义提示词 / 重置提示词）→ NavRow；
  *   SliderRow（温度，19 步）→ SliderRow；InputRow（最大输出）→ InputRow（numeric）；
  *   AppAlertDialog（编辑提示词）→ bindSheet + TextArea；FAB 保存 → 页尾整行 Button。
@@ -133,7 +133,7 @@ export struct AiSummaryConfigScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: '章节梗概配置', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: '章节梗概配置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '提示词设置' }) {
           NavRow({
             title: '自定义提示词',

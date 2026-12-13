@@ -18,6 +18,19 @@
       "note": "2026-12-13 #193 治理批登记：签名查询唯一入口 = scripts/sdk-sig.mjs，结论唯一归档 = docs/facts/sdk-signature-index.md（含勘误与「已查无」）；链路口径见 CONTRIBUTING §15"
     },
     {
+      "id": "secondaryPage",
+      "capability": "二级页外壳（返回钮 + 左对齐页名 + 内容插槽，ux-design 二级页标题构成）",
+      "canonical": "entry/src/main/ets/ui/common/SecondaryPage.ets#SecondaryPage",
+      "mergeTarget": "entry/src/main/ets/ui/common/SecondaryPage.ets",
+      "status": "canonical",
+      "callers": 30,
+      "upstream": "viking://resources/huawei/ux-design/titlebar-0000001929628982.md/标题栏/组件构成/二级页标题",
+      "deletePlan": "docs/facts/no-dup-migration.md「2026-12-13 二级页骨架统一」节（SettingsPage 兼容壳随 9 个域外消费屏收口删除）",
+      "aliases": ["二级页", "二级页模板", "二级页骨架", "SecondaryPage", "设置子页外壳", "SettingsPage", "secondary page"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 #183 二级页骨架统一批登记：官方二级页标题构成唯一实现；SettingsPage 降级为签名兼容壳（build 委托本 canonical），其 9 个 ui/config 外消费屏第二波收口后整文件删除"
+    },
+    {
       "id": "toast",
       "capability": "弹一条短提示（Toast）",
       "canonical": "entry/src/main/ets/ui/common/feedback/AppToast.ets#AppToast.show",

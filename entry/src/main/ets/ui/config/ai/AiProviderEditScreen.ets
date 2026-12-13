@@ -7,7 +7,7 @@ import { AiModelProfile } from '../../../data/entities/AiModelProfile';
 import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 /** 自定义请求头一行（上游 HeaderRowsEditor 的 rows 元素） */
 class HeaderRow {
@@ -23,7 +23,7 @@ class HeaderRow {
 /**
  * 供应商编辑。上游：ui/config/ai/AiProviderEditScreen.kt（552 行）+ AiProviderEditViewModel.kt。
  *
- * 组件映射（docs/ui-baseline.md）：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
+ * 组件映射（docs/ui-baseline.md）：AppScaffold+TopAppBar → SecondaryPage；SplicedColumnGroup → SettingsGroup；
  * InputRow/DropdownListSettingItem/SwitchRow → InputRow/DropdownRow；
  * AppModalBottomSheet(API Key / 自定义请求头) → 同一 bindSheet 按 sheetMode 切换；AlertDialog → promptAction.showDialog；
  * FAB 保存 → 页尾整行 Button（ArkUI 没有浮在内容上的系统 FAB，且 FAB 会盖住末项）。
@@ -357,7 +357,7 @@ export struct AiProviderEditScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: this.savedProviderId.length > 0 ? '编辑供应商' : '新增供应商', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: this.savedProviderId.length > 0 ? '编辑供应商' : '新增供应商', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '供应商' }) {
           DropdownRow({
             title: '服务类型',

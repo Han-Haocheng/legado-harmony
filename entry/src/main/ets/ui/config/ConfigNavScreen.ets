@@ -1,6 +1,6 @@
 import { ConfigCatalog, ConfigNav, ConfigRouteInfo, ConfigRoutes } from './ConfigNav';
 import { HosFontScale } from '../theme/HosTokens';
-import { SettingsPage, SettingsGroup, NavRow, SettingsTheme, AppBar, AppBarAction, AppIcons } from '../common';
+import { SecondaryPage, SettingsGroup, NavRow, SettingsTheme, AppBar, AppBarAction, AppIcons } from '../common';
 
 /**
  * 设置主页。
@@ -84,7 +84,7 @@ export struct ConfigPendingScreen {
   onBack: () => void = () => {};
 
   build() {
-    SettingsPage({ title: this.title, onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: this.title, onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         Column() {
           Text('该页尚未移植')

@@ -9,6 +9,7 @@
  */
 export { AppBar, AppBarAction } from './scaffold/AppBar';
 export { PageScaffold } from './scaffold/PageScaffold';
+export { SecondaryPage } from './SecondaryPage';
 export { SliderRow } from './settings/SliderRow';
 export { SwitchRow } from './settings/SwitchRow';
 export { ColorRow } from './settings/ColorRow';

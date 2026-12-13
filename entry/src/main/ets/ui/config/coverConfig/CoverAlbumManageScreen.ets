@@ -3,8 +3,8 @@
  *   + CoverAlbumManageViewModel.kt（169 行） + CoverAlbumContract.kt。
  *
  * 组件映射（docs/ui-baseline.md §4）：
- *   AppScaffold + GlassMediumFlexibleTopAppBar → SettingsPage（含返回键与标题）
- *   LazyColumn（相册卡片）                     → SettingsPage 自带 Scroll + Column/ForEach
+ *   AppScaffold + GlassMediumFlexibleTopAppBar → SecondaryPage（含返回键与标题）
+ *   LazyColumn（相册卡片）                     → SecondaryPage 自带 Scroll + Column/ForEach
  *                                                （不嵌 List：避免 List 套 Scroll 双滚动；相册量小）
  *   GlassCard                                  → Column + borderRadius/backgroundColor 卡片
  *   AsyncImage                                 → Image(FileUtils.fileUrl(path))
@@ -46,7 +46,7 @@ import { CoverAlbum, CoverAlbumImage, CoverAlbumImageInput } from '../../../doma
 import { Logger } from '../../../utils/AppLog';
 import { FileUtils } from '../../../utils/FileUtils';
 import { HosColors, HosFontPx, HosRadius, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
+import { SecondaryPage, SettingsHintText, SettingsTheme, AppToast } from '../../common';
 
 const NAME_DIALOG_NONE: number = 0;
 const NAME_DIALOG_CREATE: number = 1;
@@ -525,7 +525,7 @@ export struct CoverAlbumManageScreen {
   build() {
     Stack() {
       Column() {
-        SettingsPage({ title: '封面相册', onBack: () => { this.onBack(); } }) {
+        SecondaryPage({ title: '封面相册', onBack: () => { this.onBack(); } }) {
           Column() {
             Row() {
               Text('新建相册')

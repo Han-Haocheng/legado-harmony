@@ -5,7 +5,7 @@
  *     本端没有 ThemeStore 可写，见文件末「不可用」）。
  *
  * 组件映射（docs/ui-baseline.md §4）：
- *   AppScaffold + GlassMediumFlexibleTopAppBar → SettingsPage
+ *   AppScaffold + GlassMediumFlexibleTopAppBar → SecondaryPage
  *   SplicedColumnGroup（白天/夜间各 1 组）       → SettingsGroup
  *   SearchableSetting（搜索索引）               → 不登记（避免与并行车道的 SettingsSearchCatalog 冲突，见文件末）
  *   SwitchRow（使用调色板颜色）         → SwitchRow（取反语义与上游一致）
@@ -45,7 +45,7 @@ import { SettingsGateways } from '../../../help/config/settings/SettingsGateways
 import { ThemeSettings } from '../../../help/config/settings/ThemeSettings';
 import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 
 const PICKER_NONE: number = 0;
 /** 1..12 = 12 个槽位；13 = 白天种子；14 = 夜间种子（与上游 CustomThemeColorSlot 顺序一致） */
@@ -225,7 +225,7 @@ export struct CustomThemeScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: '自定义主题颜色', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: '自定义主题颜色', onBack: () => { this.onBack(); } }) {
         SettingsHintText({
           text: '这里保存 12 个颜色槽位 + 种子色/风格/对比度/Material 版本（写 ThemeSettings，'
             + '可随主题包导出）。注意：当前界面颜色全部取系统色板，槽位色不参与渲染——'

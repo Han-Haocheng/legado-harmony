@@ -1,7 +1,7 @@
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { DownloadCacheSettings } from '../../../help/config/settings/DownloadCacheSettings';
-import { SettingsPage, SettingsGroup, NavRow, InputRow, SwitchRow, SliderRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, NavRow, InputRow, SwitchRow, SliderRow, AppToast } from '../../common';
 
 /**
  * 下载与缓存设置页。
@@ -69,7 +69,7 @@ export struct DownloadCacheConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '下载与缓存', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '下载与缓存', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: 'HTTP缓存' }) {
         NavRow({
           title: '封面缓存',
