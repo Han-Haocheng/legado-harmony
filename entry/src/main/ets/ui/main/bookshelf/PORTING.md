@@ -448,3 +448,41 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - `git diff --check` → rc 0
 - 触达文件仅 2：BookshelfScreen.ets（import + 2 分支 + 头注）、ShellMenuController.ets（键表 + 文案）；
   build.sh 硬门由 Lead 在 push 前收口跑（任务书流程）。
+
+### 7.9 书卡进度行章名修复（2026-12-14，card-progress-title 车道遗留待定项，Lead 裁定=修）
+
+> 视图纪律：直接重写不跑分析。缺陷 = 网格书卡进度行显错误章名（永远显「最新章节」而非「正在读」）。
+
+**① 根因（card-progress-title 车道实锤证据，直接采用）**
+
+- `BookItem.ets` 网格项 `chapterText()`：`latestChapterTime > readTime` 时显 latest 章名。
+  **毫秒对比恒真**：`latestChapterTime` 是纪元毫秒（如 1,797,186,090,000 ≈ 2026-12-09），`readTime` 是阅读
+  时长毫秒（如 1,413,607 ≈ 23 分钟）——两者不是同一量纲，恒 `latestChapterTime > readTime` → 永远显 latest。
+- 上游 `BookItem.kt:884`：`desc = if (locked) "" else book.durChapterTitle ?: ""` —— desc 槽**无条件**显
+  dur_chapter_title，无 latest 回退；`:967` 的 latest 是 `settings.bookshelfShowLatestChapter` 门控的独立
+  extra 槽（`:956-974`）。「有更新显 latest」是本端自造回退，上游无此物。
+
+**② 修法（按上游 desc 语义重写，替换即删除）**
+
+- 删除 `hasNewChapter()`（毫秒对比 + latest 分支整体移除，全仓唯一调用点即 `chapterText()`）；
+  `chapterText()` 改为无条件返回 `item.durChapterTitle`。
+- 空态兜底照搬上游：上游 `:251-257` `desc?.let { AppText(...) }` —— 空串该行**不渲染**，无「latest/未读」
+  文案兜底；本端既有 `if (this.chapterText().length > 0)`（`BookItem.ets`）已同语义，不新增假兜底文案。
+- 上游 `:967` 的 latest 独立槽（含 `showLastUpdateTime` 的 toTimeAgo）：本端无 `bookshelfShowLatestChapter`
+  对应设置项，**不补**（不摆假开关），差异登记见下表。
+- 列表项 `BookshelfListItem` 一直直接显 `item.durChapterTitle`（无 latest 回退），无病不动。
+
+**③ 与上游残余差异（登记）**
+
+| 项 | 上游 | 本端 |
+|---|---|---|
+| 网格项进度行 | 网格无 desc 行（只有书名，`:139-150`） | 保留本端网格进度行（文件头差异注 4 既有扩展），行文案改为上游 desc 语义 |
+| latest 独立槽 | `settings.bookshelfShowLatestChapter` 门控（`:956-974`，含更新时间 toTimeAgo） | 未移植：本端无该设置项，不摆假开关 |
+
+**④ 自验读数（2026-12-14，本车道工作树）**
+
+- `node scripts/check-ui.mjs --json` → violations=[]
+- `node scripts/check-no-dup.mjs` → PASS（净删除，无新增重复族）
+- `git diff --check` → rc 0
+- 断言（设备点检留用户，本车道无设备）：点第 4 章后书架书卡进度行 =「第4章…」（dumpLayout 读数）；
+  未读书卡进度行 = 空（该行不渲染，上游 `desc?.let` 语义）；网格/列表两形态都核对。
