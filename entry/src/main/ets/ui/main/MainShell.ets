@@ -59,6 +59,8 @@ export struct MainShell {
   @State currentIndex: number = 0;
   @State showBottomView: boolean = true;
   @State labelVisibilityMode: string = 'auto';
+  /** 沉浸光感开关（UI 设计指令 3，2026-12-13）：设置键 shellImmersiveMaterial，壳只读取 */
+  @StorageProp('shellImmersiveMaterial') materialEnabled: boolean = false;
   private viewModel: MainViewModel = new MainViewModel();
 
   /**
@@ -374,6 +376,8 @@ export struct MainShell {
           this.destinationContent(dest)
         }
       }
+      // 官方 BottomTabBar 形态（UI 设计指令 1，2026-12-13）：页签元素=上图+文字组合，
+      // 图标上、文字下，跟随 HdsTabs 默认样式；text 常传（unlabeled 档为上游字段保留）
       .tabBar({
         icon: this.tabIcon(dest.route),
         text: this.labelVisibilityMode === 'unlabeled' ? undefined : dest.label
@@ -394,6 +398,8 @@ export struct MainShell {
           this.tabContents(true)
         },
         index: this.currentIndex,
+        materialEnabled: this.materialEnabled,
+        tabCount: this.destinations.length,
         onIndexChange: (index: number): void => {
           this.currentIndex = index;
           this.publishShellState();

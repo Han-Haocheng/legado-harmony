@@ -1,8 +1,11 @@
-import { HdsTabs, HdsTabsFloatingStyle } from '@kit.UIDesignKit';
+import { HdsTabs, HdsTabsController, HdsTabsFloatingStyle, SystemMaterialParams, hdsMaterial } from '@kit.UIDesignKit';
+import deviceInfo from '@ohos.deviceInfo';
 import { HosColors, HosSizes } from '../theme/HosTokens';
 
 /**
  * FloatingTabBar（#199 重写，2026-12-13）：悬浮胶囊底栏独立模块。
+ * 壳 v2 增量（2026-12-13 UI 设计指令 2/3）：官方滚动联动（HdsTabsController.bindScroller）
+ * 与沉浸光感材质（HdsTabsFloatingStyle.systemMaterialEffect，三条件 AND）。
  * 官方悬浮形态三约束（OpenViking 资源库 ui-design-hds-tabs-bar-floating/约束条件）：
  * barPosition=BarPosition.End + vertical=false + barOverlap=true。
  * 样式全部走 HdsTabs 组件官方默认：barFloatingStyle 传空对象（不设自定义边距/宽度）——
@@ -11,6 +14,49 @@ import { HosColors, HosSizes } from '../theme/HosTokens';
  * 避让，无需自算避让（ux-design/bottomtab「如何使用」_1）。
  * 本模块不写任何自造样式数字（#199 教训：自造 12vp margin/12vp 垫层均已删除）。
  */
+/**
+ * ShellScroller（壳 v2，2026-12-13）：页签内容滚动容器的共享 Scroller。
+ * 官方滚动联动通道 = HdsTabsController.bindScroller(index, scroller)（hdsBaseComponent.d.ets:5819，
+ * @since 6.0.0(20)）；滚动场景的底栏收起/恢复动画由 HDS 内部按滚动触发（d.ets:5853/5862
+ * applyHideAnimation/applyShowAnimation，@since 6.1.0(23)，SCROLL_ANIMATION=滚动场景触发）。
+ * 页面侧接线约定（一行）：List({ scroller: ShellScroller.scroller })——各页签内容 List 使用
+ * 本单例即全链路生效；未接线时联动不生效（官方通道需要滚动容器引用，本模块不算偏移、
+ * 不判坐标，遵守禁坐标计算纪律）。
+ */
+export class ShellScroller {
+  static readonly scroller: Scroller = new Scroller();
+}
+
+/**
+ * 沉浸光感材质三条件（任务书口径：supported()+isEnabled()+material!==None 三者 AND）：
+ * supported = 设备支持（hdsMaterial.getSystemMaterialTypes 含 IMMERSIVE，hdsMaterial.d.ets:108，
+ * @since 6.1.0(23)；API<23 桶不支持，回 false）；isEnabled = 设置键 shellImmersiveMaterial
+ * （PersistentStorage，pages/Index.ets 注册）；material!==None = 仅开启时传 IMMERSIVE，
+ * 关闭时不传字段（默认 NONE）。材质只在官方合法位置生效：NavDestination 标题栏
+ * （systemMaterialEffect）与 barOverlap 底部 TabBar（HdsTabsFloatingStyle.systemMaterialEffect）。
+ */
+export function shellMaterialSupported(): boolean {
+  try {
+    if (deviceInfo.sdkApiVersion < 23) {
+      return false;
+    }
+    return hdsMaterial.getSystemMaterialTypes().includes(hdsMaterial.MaterialType.IMMERSIVE);
+  } catch (err) {
+    return false;
+  }
+}
+
+/** 开启且设备支持时返回 IMMERSIVE 材质参数，否则 undefined（=不传，NONE 默认，实色回落） */
+export function shellMaterialEffect(enabled: boolean): SystemMaterialParams | undefined {
+  if (!enabled || !shellMaterialSupported()) {
+    return undefined;
+  }
+  const params: SystemMaterialParams = {};
+  params.materialType = hdsMaterial.MaterialType.IMMERSIVE;
+  params.materialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+  return params;
+}
+
 @Component
 export struct FloatingTabBar {
   /** 页签内容（TabContent 列表，调用方经 Builder 传入） */
@@ -19,24 +65,65 @@ export struct FloatingTabBar {
   @Prop index: number = 0;
   /** 页签切换回调 */
   onIndexChange: (index: number) => void = (_index: number): void => {};
-  /** 官方默认悬浮样式（空对象=全部字段取组件默认） */
-  private floatingDefaults: HdsTabsFloatingStyle = {};
+  /** 沉浸光感开关（设置键 shellImmersiveMaterial，pages/Index.ets 注册 PersistentStorage） */
+  @Prop materialEnabled: boolean = false;
+  /** 页签数（>0 时逐页签绑定滚动联动：bindScroller 的 index 参数按 TabBar 位置逐一绑定） */
+  @Prop tabCount: number = 0;
+  /** 官方 HdsTabs 控制器：滚动联动（bindScroller）的载体 */
+  private controller: HdsTabsController = new HdsTabsController();
+  private bound: boolean = false;
+
+  aboutToAppear(): void {
+    this.tryBindScroller();
+  }
+
+  /** 官方滚动联动绑定：控制器未挂载时调用可能失败，失败不标记成功，首次交互重试；
+   * tabCount>0 时对每个页签位置逐一绑定（同一共享 Scroller，四个 TabContent 同源） */
+  private tryBindScroller(): void {
+    if (this.bound) {
+      return;
+    }
+    try {
+      if (this.tabCount > 0) {
+        for (let i: number = 0; i < this.tabCount; i++) {
+          this.controller.bindScroller(i, ShellScroller.scroller);
+        }
+      } else {
+        this.controller.bindScroller(0, ShellScroller.scroller);
+      }
+      this.bound = true;
+    } catch (err) {
+      this.bound = false;
+    }
+  }
+
+  /** 悬浮样式：开启且设备支持时挂官方 IMMERSIVE 材质，否则空对象（实色背板由属性层提供） */
+  private floatingStyle(): HdsTabsFloatingStyle {
+    const style: HdsTabsFloatingStyle = {};
+    const material: SystemMaterialParams | undefined = shellMaterialEffect(this.materialEnabled);
+    if (material !== undefined) {
+      style.systemMaterialEffect = material;
+    }
+    return style;
+  }
 
   build() {
-    HdsTabs({ barPosition: BarPosition.End, index: this.index }) {
+    HdsTabs({ barPosition: BarPosition.End, index: this.index, controller: this.controller }) {
       this.tabs()
     }
     .vertical(false)
     .barMode(BarMode.Fixed)
     .barHeight('auto')
-    .barBackgroundColor(HosColors.surface)
+    // 材质开启时属性层让位（透明），背板交给官方材质；关闭时实色回落（不留半透明中间态）
+    .barBackgroundColor(this.materialEnabled ? Color.Transparent : HosColors.surface)
     .scrollable(true)
     .animationDuration(200)
     .onChange((index: number): void => {
+      this.tryBindScroller();
       this.onIndexChange(index);
     })
     .barOverlap(true)
-    .barFloatingStyle(this.floatingDefaults)
+    .barFloatingStyle(this.floatingStyle())
     .width('100%')
     .height('100%')
   }
