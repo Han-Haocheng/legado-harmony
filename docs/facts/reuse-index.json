@@ -697,7 +697,7 @@
       "canonical": "entry/src/main/ets/ui/common/TocSheet.ets#TocSheet",
       "mergeTarget": "entry/src/main/ets/ui/common/TocSheet.ets",
       "status": "canonical",
-      "callers": 0,
+      "callers": 2,
       "upstream": "app/src/main/java/io/legado/app/ui/book/read/sheet/ReaderBookSheet.kt#ReaderBookTocPage L653-798 + ui/book/info/BookInfoScreen 目录预览操作面（UPSTREAM.lock pin 2e2c63c3）",
       "deletePlan": "",
       "aliases": [
@@ -709,7 +709,7 @@
         "目录半模态"
       ],
       "enforceTargetCmd": "",
-      "note": "2026-12-13 用户令「目录入口统一」登记：目录相关操作全部收进本底栏，宿主用官方 bindSheet + detents [SheetSize.MEDIUM, SheetSize.LARGE]（ux-design 半模态直板机 Size-Medium/Size-Regular 档，禁自算高度）；数据面 props 传入零生产依赖；禁页内第二份目录 UI（含 reader/bookinfo 页内目录浮层）。入口接线（阅读页/书详情页拉起）属后续集成波，不在本族登记范围。"
+      "note": "2026-12-13 用户令「目录入口统一」登记：目录相关操作全部收进本底栏，宿主用官方 bindSheet + detents [SheetSize.MEDIUM, SheetSize.LARGE]（ux-design 半模态直板机 Size-Medium/Size-Regular 档，禁自算高度）；数据面 props 传入零生产依赖；禁页内第二份目录 UI（含 reader/bookinfo 页内目录浮层）。入口接线已由集成波落地（feat/toc-sheet-integrate，2026-12-13）：阅读页菜单 TOC 与详情页 TOC_CLICK 两个拉起点（callers=2）；ROUTE_TOC 全屏目录页路由链同 PR 删除。"
     },
     {
       "id": "txtTocRuleView",

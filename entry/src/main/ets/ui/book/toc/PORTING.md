@@ -58,47 +58,46 @@
 
 | 上游 | 本端 | 状态 |
 | --- | --- | --- |
-| `TocHierarchy.kt` `filterCollapsedToc` | `TocHierarchy.ets` `visiblePositions` | ✅ 两种口径逐行对照（扁平 TXT 分卷按 isVolume 定边界；多层级用折叠祖先层级栈） |
-| `TocHierarchy.kt` `reverseTocHierarchy` | `TocHierarchy.ets` `reverse` | ✅ 按 tocLevel 重建树、每层内反转兄弟、父在子前 |
-| `DownloadState.kt` | `TocHierarchy.ets` `DownloadState` | ✅ 常量一致（NONE/DOWNLOADING/SUCCESS/ERROR/LOCAL） |
-| `TocViewModel.TocDomainItem` / `TocItemUi` | `TocHierarchy.ets` `TocItem` | 展示子集（displayTitle/downloadState/isDur/collapsed/level/position） |
-| `TocScreen` 目录页 + 顶栏 + 搜索 | `BookTocScreen.ets` | ✅ 章节列表 / 卷折叠 / 当前章定位 / 正序倒序 / 搜索 / 跳转 |
-| `TocScreen` 的 `TocRouteScreen` | `BookTocRouteScreen.ets` | ✅ 只收参回传（bookUrl / onBack / onOpenChapter），导航由宿主接 |
+| `TocHierarchy.kt` `filterCollapsedToc` | — | 删除登记（2026-12-13 集成波）：折叠属全屏目录页职责，目录页已删、共享底栏不承载 |
+| `TocHierarchy.kt` `reverseTocHierarchy` | `TocHierarchy.ets` `reverse` | ✅ 按 tocLevel 重建树、每层内反转兄弟、父在子前（底栏两宿主共用） |
+| `DownloadState.kt` | — | 删除登记（2026-12-13 集成波）：缓存下载服务未移植，目录页删除后无消费方 |
+| `TocViewModel.TocDomainItem` / `TocItemUi` | — | 删除登记（2026-12-13 集成波）：展示行模型归 `ui/common/TocSheet.ets` 的 `TocSheetRow` |
+| `TocScreen` 目录页 + 顶栏 + 搜索 | `ui/common/TocSheet.ets`（2026-12-13 集成波替换，两入口拉起：阅读菜单 TOC / 详情页 TOC_CLICK） | ✅ 章节列表 / 当前章定位 / 正序倒序 / 搜索 / 跳转收进共享目录底栏；全屏目录页 BookTocScreen + BookTocRouteScreen + ROUTE_TOC 路由链已整链删除 |
 | 书签页 `TocBookmarkItemUi` + 导出 md | — | 未做（依赖 BookmarkDao 的目录侧联动 + 导出） |
 | 笔记页 `TocMarkingItemUi` | — | 未做（依赖 BookMarkingDao） |
 | 批量选择 / 缓存下载 / 加书签 / 删配音 | — | 未做（依赖缓存下载服务与配音数据） |
-| 更新目录（`updateToc`：LocalBook / WebBook 解析） | — | 未做（依赖本地/在线解析器的目录拉取入口） |
+| 更新目录（`updateToc`：LocalBook / WebBook 解析） | ReaderView.refreshTocAction / BookInfoViewModel.refreshBook | ✅ 重分章链：parseChapters / scheduler.toc → chapters 落库 → 重开当前章（底栏 onRefresh 出参接线，feat/toc-sheet-integrate） |
 | 标题替换（`getTitleReplaceRules`） | — | TODO：本端 `ContentProcessor` 没有该入口，`displayTitle` 现只做去换行 + 简繁（`chineseConverterType`） |
 
 ## 3. 行为口径（照上游，别改）
 
-- **折叠**：无层级（全 tocLevel 0）时靠 `isVolume` 定卷边界；有层级时用「被折叠祖先层级栈」，栈非空跳过更深层子项。
-- **搜索**：搜索态**忽略折叠**；`volume` 行恒显示；匹配是「展示标题包含关键字」（忽略大小写），不是拼音/模糊。
-- **倒序**：不是把数组倒过来，而是按 tocLevel 重建树后**每层内**反转，保证父节点仍在子节点前。
-- **当前章**：`chapter.index === book.durChapterIndex`；落点若是卷，用 `normalizeReadableIndex` 收敛到卷内第一章（与阅读页同一口径）。
-- **跳转**：传 `chapter.index`（不是可见行下标）；折叠/搜索后行下标与章节下标不再一致。
-- **卷不可跳正文**：点卷只折叠/展开。
+- **折叠**：已随全屏目录页删除（2026-12-13 集成波）——共享底栏不承载折叠，卷行只展示、点击不跳。
+- **搜索**：底栏内本地过滤，「章节标题包含关键字」（忽略大小写），不是拼音/模糊。
+- **倒序**：不是把数组倒过来，而是按 tocLevel 重建树后**每层内**反转，保证父节点仍在子节点前（`TocHierarchy.reverse`）。
+- **当前章**：`chapter.index === book.durChapterIndex`（宿主传 durIndex，底栏高亮 + 顶栏进度行）。
+- **跳转**：底栏回调是展示序下标，宿主经数组映射到 `chapter.index` 后跳章；倒序/过滤后行下标与章节下标不再一致。
+- **卷不可跳正文**：点卷无操作。
 
-## 4. 与既有 `view/ReaderView.ets` 目录面板的关系
+## 4. 与阅读页目录弹层的关系（2026-12-13 集成波收口）
 
-阅读页里的目录面板已有一套等价逻辑（`TocItem`/`TocDataSource`/`buildTocItems`/`tocLevelOf`），本卡**没有改它**，
-而是把这套口径抽到 `ui/book/toc/TocHierarchy.ets`。后续可以把 ReaderView 的面板改为复用本文件（一张清理卡），
-本卡按分工不碰 `view/`。
+阅读页原自建目录面板（`TocItem`/`TocDataSource`/`buildTocItems`/`tocLevelOf`）已随「目录入口统一」用户令删除，
+目录弹层统一为 `ui/common/TocSheet` 共享底栏；倒序口径沿用本目录 `TocHierarchy.reverse`（上游 reverseTocHierarchy）。
+本文件保留 `TocHierarchy`（纯计算，供两处底栏宿主复用）；全屏目录页不复活。
 
 ## 5. 验证
 
 ```bash
-node tools/arkts-port/cli/reachability-probe.ts --project harmony --sdk .ohos-sdk/linux --hvigor .ohos-tools/node_modules
+bash scripts/build.sh          # RC=0 硬门（push 前）
+node scripts/check-ui.mjs      # RC=0
+node scripts/check-no-dup.mjs  # RC=0
 ```
 
-最近一次：`ui/book/toc/**` **0 条 ArkTS 错误**（全项目余 8 条均在别的域）。
+2026-12-13 集成波自验：三道 RC=0（读数见 PR 描述）；旧目录面板符号（TocDataSource/TocItem/DownloadState/visiblePositions/expandAll/collapseAll/normalizeReadableIndex）全仓 0 残留。
 
 ## 6. 需要真机验证的交互
 
 0. TXT 规则管理页（#183）：拖拽排序落位动画与 serialNumber 落库；开关/删除/导入后行数与 toast 读数一致；预览页试算章数与实际分章一致。
-1. 上千章目录滚动（`LazyForEach` + `TocDataSource`）是否流畅、折叠后重设数据是否跳动。
-2. 进页自动定位当前章（`setTimeout` 后 `scrollToIndex`）在首帧是否准；「定位当前章」在章节被折叠/被搜索过滤时是否先清条件再定位。
-3. 卷行点开/收起；「折叠全部 / 展开全部」后列表与当前章位置是否合理。
-4. 「倒序目录」后层级是否仍正确（父在子前、缩进不乱）。
-5. 搜索：关键字、大小写、空结果、卷行是否恒显示；清空后是否回到折叠态。
-6. 点章节回调是否带对 `chapter.index`（宿主进阅读页是否落在该章）。
+1. 上千章目录在 `ui/common/TocSheet` 底栏（`LazyForEach`）滚动是否流畅。
+2. 「倒序目录」后层级是否仍正确（父在子前、缩进不乱，TocHierarchy.reverse 口径）。
+3. 底栏搜索：关键字、大小写、空结果；清空后恢复全量。
+4. 点章节回调带展示序下标，宿主映射 `chapter.index` 后跳章落点正确（阅读菜单 TOC / 详情页 TOC_CLICK 两入口同断言）。

@@ -18,6 +18,9 @@ import {
   SourceChangedEvent
 } from '../../../utils/AppEventBus';
 import { MainNavBackGate } from '../../main/MainNavBackGate';
+import { BookChapter } from '../../../data/entities/BookChapter';
+import { TocHierarchy } from '../toc/TocHierarchy';
+import { TocSheet } from '../../common';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 
 /**
@@ -30,7 +33,7 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
  *   ShowMessage        → ShellFeedback（HDS 反馈；HdsSnackBar 需 UIContext，取不到时退 AppToast）
  *   Finish             → onBack()
  *   OpenReader         → onOpenReader(...)
- *   OpenToc            → onOpenToc(bookUrl)
+ *   OpenToc            → openTocSheet()（ui/common/TocSheet 目录底栏，2026-12-13 目录入口统一）
  *   OpenBookInfoEdit   → onOpenBookInfoEdit(bookUrl)
  *   OpenSourceLogin    → onOpenSourceLogin(sourceUrl)
  *   CopyText           → 系统剪贴板
@@ -63,7 +66,8 @@ export struct BookInfoDetailHost {
   onBack: () => void = () => {};
   onOpenReader: (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean) => void =
     () => {};
-  onOpenToc: (bookUrl: string) => void = () => {};
+  /** 目录底栏点章节：带章 index 进阅读页（2026-12-13 集成波新增出参） */
+  onOpenChapter: (bookUrl: string, chapterIndex: number) => void = () => {};
   onOpenBookInfoEdit: (bookUrl: string) => void = () => {};
   onOpenSourceLogin: (sourceUrl: string) => void = () => {};
   onOpenSearch: (keyword: string) => void = () => {};
@@ -77,8 +81,12 @@ export struct BookInfoDetailHost {
   onShelfChanged: () => void = () => {};
 
   aboutToAppear(): void {
-    this.vm.onChanged = () => {
+    this.vm.onChanged = (): void => {
       this.version = this.version + 1;
+      if (this.tocSheetVisible) {
+        // 目录底栏开着时数据面变化（刷新/重分章完成）实时回读
+        this.tocSheetChapters = this.tocDisplayChapters();
+      }
     };
     // 标题栏书名发布（pages/Index.ets 的 ROUTE_BOOK_INFO 分支读 shellDetailTitle）
     AppStorage.setOrCreate<string>('shellDetailTitle', this.name.length > 0 ? this.name : '书籍详情');
@@ -161,7 +169,8 @@ export struct BookInfoDetailHost {
       } else if (effect.kind === BookInfoEffectKind.OPEN_READER) {
         this.onOpenReader(effect.bookUrl, effect.inBookshelf, effect.chapterChanged);
       } else if (effect.kind === BookInfoEffectKind.OPEN_TOC) {
-        this.onOpenToc(effect.bookUrl);
+        // 2026-12-13 目录入口统一：详情页目录动作就地拉起共享目录底栏（不再路由目录页）
+        this.openTocSheet();
       } else if (effect.kind === BookInfoEffectKind.OPEN_BOOK_INFO_EDIT) {
         this.onOpenBookInfoEdit(effect.bookUrl);
       } else if (effect.kind === BookInfoEffectKind.OPEN_BOOK_SOURCE_EDIT) {
@@ -197,19 +206,119 @@ export struct BookInfoDetailHost {
     return await this.vm.searchInSource(sourceUrl, keyword);
   }
 
+  // ---------------- 目录底栏（ui/common/TocSheet；2026-12-13 目录入口统一） ----------------
+
+  /** 目录底栏显示态（OPEN_TOC effect 拉起） */
+  @State tocSheetVisible: boolean = false;
+  /** 目录底栏数据（正/倒序 + 刷新后重取） */
+  @State tocSheetChapters: BookChapter[] = [];
+  /** 目录底栏倒序镜像 */
+  @State tocSheetReversed: boolean = false;
+
+  private openTocSheet(): void {
+    if (this.vm === null || this.vm.chapterListSnapshot().length === 0) {
+      return; // 目录为空不给进（VM onTocClick 已拦，这里兜底）
+    }
+    this.tocSheetChapters = this.tocDisplayChapters();
+    this.tocSheetVisible = true;
+  }
+
+  /** 展示序：正序 = chapters 表序；倒序 = TocHierarchy.reverse（上游 reverseTocHierarchy 口径） */
+  private tocDisplayChapters(): BookChapter[] {
+    const list: BookChapter[] = this.vm === null ? [] : this.vm.chapterListSnapshot();
+    if (!this.tocSheetReversed) {
+      return list;
+    }
+    return TocHierarchy.reverse(list);
+  }
+
+  private durIndexForSheet(): number {
+    const book = this.vm === null ? null : this.vm.snapshot().book;
+    return book === null ? -1 : book.durChapterIndex;
+  }
+
+  private durTitleForSheet(): string {
+    const book = this.vm === null ? null : this.vm.snapshot().book;
+    return book === null || book.durChapterTitle === null ? '' : book.durChapterTitle;
+  }
+
+  private tocSheetJump(position: number): void {
+    if (position < 0 || position >= this.tocSheetChapters.length) {
+      return;
+    }
+    this.tocSheetVisible = false;
+    // 展示序下标 → 章节 index（倒序时下标 ≠ index，必须经数组映射）；带章进阅读页
+    this.onOpenChapter(this.bookUrl, this.tocSheetChapters[position].index);
+  }
+
+  private tocReverse(): void {
+    this.tocSheetReversed = !this.tocSheetReversed;
+    this.tocSheetChapters = this.tocDisplayChapters();
+  }
+
+  private async tocRefresh(): Promise<void> {
+    if (this.vm === null) {
+      return;
+    }
+    if (!this.vm.snapshot().inBookshelf) {
+      // 未入架书（搜索/探索进入）：走既有重分章链（在线 scheduler.toc / 本地重解析），完成经 onChanged 回读
+      this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.REFRESH_BOOK));
+      return;
+    }
+    await this.vm.reloadChapterList();
+    this.tocSheetChapters = this.tocDisplayChapters();
+  }
+
+  @Builder
+  tocSheetPanel() {
+    TocSheet({
+      chapters: this.tocSheetChapters,
+      durIndex: this.durIndexForSheet(),
+      durTitle: this.durTitleForSheet(),
+      onChapterClick: (position: number): void => {
+        this.tocSheetJump(position);
+      },
+      onReverse: (): void => {
+        this.tocReverse();
+      },
+      onRefresh: (): void => {
+        this.tocRefresh();
+      },
+      onLocate: (): void => {
+        // 回当前章：带库内进度进阅读页（阅读页打开即落当前章）
+        this.tocSheetVisible = false;
+        this.onOpenReader(this.bookUrl, true, false);
+      }
+    })
+  }
+
   build() {
-    BookInfoScreen({
-      vm: this.vm,
-      version: this.version,
-      theme: this.theme,
-      onIntent: (intent: BookInfoIntent) => {
-        this.handleIntent(intent);
-      },
-      onBack: () => {
-        this.onBack();
-      },
-      onSearchInSource: (sourceUrl: string, keyword: string) => {
-        return this.searchInSource(sourceUrl, keyword);
+    // bindSheet 是内建组件的通用事件：包一层 Stack 挂底栏，不直接链在自定义组件上
+    Stack() {
+      BookInfoScreen({
+        vm: this.vm,
+        version: this.version,
+        theme: this.theme,
+        onIntent: (intent: BookInfoIntent) => {
+          this.handleIntent(intent);
+        },
+        onBack: () => {
+          this.onBack();
+        },
+        onSearchInSource: (sourceUrl: string, keyword: string) => {
+          return this.searchInSource(sourceUrl, keyword);
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet(this.tocSheetVisible, this.tocSheetPanel(), {
+      // 官方半模态两档（ux-design 半模态直板机 Size-Medium / Size-Regular），禁自算高度
+      detents: [SheetSize.MEDIUM, SheetSize.LARGE],
+      dragBar: true,
+      showClose: true,
+      onDisappear: () => {
+        this.tocSheetVisible = false;
       }
     })
   }

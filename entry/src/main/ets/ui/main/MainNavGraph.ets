@@ -17,7 +17,6 @@ import {
   ExploreShowParam,
   ReadAloudParam,
   SearchParam,
-  TocParam,
   BookSourceEditParam,
   ROUTE_ABOUT,
   ROUTE_CRASH_REPORT,
@@ -57,7 +56,6 @@ import {
   ROUTE_READ_BOOK,
   ROUTE_READ_MANGA,
   MangaReaderParam,
-  ROUTE_TOC,
   ROUTE_READ_RECORD,
   ROUTE_REPLACE_EDIT,
   ROUTE_REPLACE_RULES,
@@ -83,7 +81,6 @@ import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
 import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
 import { CmpPilotScreen } from '../debug/CmpPilotScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
-import { BookTocRouteScreen } from '../book/toc/BookTocRouteScreen';
 import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
 import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen';
@@ -155,10 +152,6 @@ export struct MainNavGraphContent {
 
   private bookInfoParam(): BookInfoParam {
     return MainNavigator.routeParam(this.routeName) as BookInfoParam;
-  }
-
-  private tocParam(): TocParam {
-    return MainNavigator.routeParam(this.routeName) as TocParam;
   }
 
   private bookManageParam(): BookManageParam {
@@ -332,10 +325,12 @@ export struct MainNavGraphContent {
             param.chapterChanged = chapterChanged;
             MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
           },
-          onOpenToc: (bookUrl: string) => {
-            const param: TocParam = new TocParam();
+          onOpenChapter: (bookUrl: string, chapterIndex: number) => {
+            // 目录底栏（BookInfoDetailHost 内 TocSheet）点章节 → 带章进阅读页（上游同落点）
+            const param: ReadBookParam = new ReadBookParam();
             param.bookUrl = bookUrl;
-            MainNavigator.navigateToRoute(ROUTE_TOC, param);
+            param.chapterIndex = chapterIndex;
+            MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
           },
           onOpenSearch: (keyword: string) => {
             const param: SearchParam = new SearchParam();
@@ -368,24 +363,6 @@ export struct MainNavGraphContent {
             const param: ExploreShowParam = new ExploreShowParam();
             param.bookSourceUrl = sourceUrl;
             MainNavigator.navigateToRoute(ROUTE_EXPLORE_SHOW, param);
-          }
-        })
-      } else if (this.routeName === ROUTE_TOC) {
-        BookTocRouteScreen({
-          bookUrl: this.tocParam().bookUrl,
-          onBack: () => {
-            this.back();
-          },
-          onOpenChapter: (chapterIndex: number) => {
-            const param: ReadBookParam = new ReadBookParam();
-            param.bookUrl = this.tocParam().bookUrl;
-            param.chapterIndex = chapterIndex;
-            MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
-          },
-          onOpenTocRulePreview: () => {
-            const param: TxtTocRulePreviewParam = new TxtTocRulePreviewParam();
-            param.bookUrl = this.tocParam().bookUrl;
-            MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE_PREVIEW, param);
           }
         })
       } else if (this.routeName === ROUTE_AUDIO_PLAY) {
@@ -874,9 +851,6 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_BOOK_INFO_EDIT) {
     return '编辑书籍信息';
-  }
-  if (route === ROUTE_TOC) {
-    return '目录';
   }
   if (route === ROUTE_READ_BOOK) {
     return '阅读';
