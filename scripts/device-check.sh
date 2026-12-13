@@ -10,6 +10,10 @@
 #   ABILITY  入口 ability（默认 EntryAbility）
 #   HAP      被测 HAP（默认 entry/build/default/outputs/default/entry-default-unsigned.hap）
 #
+# 双包命名（issue #194）：scripts/build.sh --source=main 保留旧名 entry-default-unsigned.hap
+#   （本脚本与 l3-install.sh 的默认值不变），另在 out/ 复制一份
+#   legado-<versionName>-main-<短sha>.hap 副本；要测带来源名的副本时用 HAP=out/legado-*.hap 覆盖。
+#
 # 五条断言（每条打印原始输出行；归并成 issue #2 要的三档结论）：
 #   1 全新安装：uninstall（忽略失败）→ install -r；判据 rc=0 **且** 输出含
 #     "install bundle successfully"。只看 rc 会漏掉现场实测过的坑：

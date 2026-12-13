@@ -86,8 +86,10 @@ README、多份构建产物），提交进仓库只会带来噪声 diff，而公
 首次构建、或删过 `entry/oh_modules` 之后，先执行 §4 的依赖安装。
 
 ```bash
-scripts/build.sh          # debug
-scripts/build.sh release  # release
+scripts/build.sh                    # main 包，debug
+scripts/build.sh release            # main 包，release
+scripts/build.sh --source=main      # 同上（--source 默认 main）
+scripts/build.sh debug --source=subtree   # subtree 包：@legado/jsengine HAR
 ```
 
 脚本等价于：
@@ -101,7 +103,30 @@ node <repo>/.ohos-tools/node_modules/@ohos/hvigor/bin/hvigor.js \
   --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
 ```
 
-产物：`entry/build/default/outputs/default/entry-default-unsigned.hap`
+### 双包（issue #194）
+
+`build.sh` 一条命令打两种包，用 `--source=<main|subtree>` 选择（默认 main）；版本号一律从
+`AppScope/app.json5` 现读，不写死，短 sha 取当前 HEAD。
+
+**main 包**（应用包，流程与旧版完全一致）：
+
+- hvigor `assembleHap`（product=default，debug/release 由第一个位置参数选择）；
+- 产物一（旧名保留，装机链 `device-check.sh` / `l3-install.sh` 默认值不变）：
+  `entry/build/default/outputs/default/entry-default-unsigned.hap`
+- 产物二（带来源名副本，仅额外复制，不替代旧名）：
+  `out/legado-<versionName>-main-<短sha>.hap`（如 `out/legado-3.26.47-main-2989291.hap`）。
+
+**subtree 包**（库包，`@legado/jsengine` HAR，unsigned——HAR 是库不是应用，不签名不安装不上设备）：
+
+- `git subtree split --prefix=lib/quickjs` 拆出模块子树（完整历史含
+  `libs/arm64-v8a/libquickjsbridge.so`）→ 临时 worktree → 生成项目级 build-profile →
+  hvigor `assembleHar` → 清理临时分支与 worktree；
+- 产物：`out/legado-jsengine-<versionName>-subtree-<短sha>.har`
+  （如 `out/legado-jsengine-3.26.47-subtree-2989291.har`）；
+- 包名 `@legado/jsengine`，导出面与 `lib/quickjs/Index.ets` 一致；消费方
+  `entry/oh-package.json5`（`file:../lib/quickjs`）不受影响。
+
+签名与安装口径不变：两种包都出 unsigned 产物，签名安装走 §6 与「本地签名（自动化）」；HAR 不进装机链。
 
 ## 6. 签名
 
