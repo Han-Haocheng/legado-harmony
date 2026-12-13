@@ -22,7 +22,7 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
-import { ROUTE_BOOK_CACHE_MANAGE } from '../MainNavKey';
+import { ROUTE_BOOK_CACHE_MANAGE, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
 import { DOMAIN_BOOKS, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
 import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
@@ -32,7 +32,7 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  * 施工依据：#183【UI-v2 设计规格 v2】§2.1 + 用户拍板落账（P4=长按批量、详情走角标信息钮）。
  *
  * 结构（IA 总图 书架 tab）：
- *   顶栏[图标型] = 页名 + 搜索图标（点击开壳级全局搜索浮层，浮层宿主=pages/Index.ets）+ ⋮ 功能菜单（2026-12-13 复测反馈改回
+ *   顶栏[图标型] = 页名 + 搜索图标（点击路由 push 全局搜索二级页 ROUTE_SEARCH）+ ⋮ 功能菜单（2026-12-13 复测反馈改回
  *   图标形态；键面 BOOKSHELF_BAR_KEYS 2 键 / BOOKSHELF_MORE_KEYS 4 键，pages/Index.ets 渲染）
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾（行尾 ⋮ 已上收顶栏）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
@@ -109,8 +109,6 @@ export struct BookshelfScreen {
   /** 其它页面（导入页、详情页、备份恢复）要求书架重读库的信号，MainNavigator.requestShelfRefresh 递增 */
   @StorageProp('shelfRefreshTick') @Watch('onShelfRefreshTick') refreshTick: number = 0;
 
-  /** 全局搜索浮层宿主 = 壳 pages/Index.ets（2026-12-13 缺陷②修复：本页 openSearchCover 只写键，浮层状态/构造/bindContentCover 三件移壳） */
-
   /** 点击书卡 → 进阅读器（宿主按 bookType 分派到阅读页 / 漫画页 / 朗读页；P4：短按语义不变） */
   onOpenBook: (bookUrl: string, bookType: number) => void = () => {};
   /** 卡片角标信息钮 → 书籍详情页（P4 新落点；旧「长按=详情」已删） */
@@ -166,12 +164,16 @@ export struct BookshelfScreen {
     ShellMenuController.clearBookshelfHandler();
   }
 
-  /** 打开全局搜索浮层（宿主=壳 pages/Index.ets：写出生参数两键 + tick 单调递增请求；2026-12-13 缺陷②修复） */
-  private openSearchCover(keyword: string, domain: number): void {
-    AppStorage.setOrCreate<string>('shellSearchCoverKeyword', keyword);
-    AppStorage.setOrCreate<number>('shellSearchCoverDomain', domain);
-    const tick: number = (AppStorage.get<number>('shellSearchCoverRequestTick') ?? 0) + 1;
-    AppStorage.setOrCreate<number>('shellSearchCoverRequestTick', tick);
+  /**
+   * 打开全局搜索二级页（ROUTE_SEARCH L2；2026-12-13 用户令：全屏浮层退役，入口统一路由 push）。
+   * 带词经 SearchParam.key（上游 MainRouteSearch 语义）；聚焦域经一次性键 'searchEntryDomain'
+   * （GlobalSearchScreen 读后即复位），不再走 shellSearchCover* 三键广播。
+   */
+  private openSearchPage(keyword: string, domain: number): void {
+    const param: SearchParam = new SearchParam();
+    param.key = keyword;
+    AppStorage.setOrCreate<number>('searchEntryDomain', domain);
+    MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
   }
 
   /** 标题栏/行尾菜单键 → 页内动作（键序见 ShellMenuController.BOOKSHELF_BAR_KEYS / BOOKSHELF_MORE_KEYS） */
@@ -181,8 +183,8 @@ export struct BookshelfScreen {
       return;
     }
     if (menuKey === 'open_shelf_search') {
-      // 2026-12-13 布局指令：顶栏搜索图标 → 全局搜索浮层（自下而上覆盖，不再左→右 push）
-      this.openSearchCover('', DOMAIN_BOOKS);
+      // 2026-12-13 用户令：顶栏搜索图标 → 全局搜索二级页（ROUTE_SEARCH push，NavDestination 官方默认转场）
+      this.openSearchPage('', DOMAIN_BOOKS);
       return;
     }
     if (menuKey === 'open_check_updates') {
@@ -228,8 +230,8 @@ export struct BookshelfScreen {
       return;
     }
     if (menuKey === 'open_source_search') {
-      // 搜书入口并入全局搜索浮层（聚焦发现域）；MainShell:314-316 的旧 push 接线不再被触达
-      this.openSearchCover('', DOMAIN_DISCOVER);
+      // 搜书入口并入全局搜索二级页（聚焦发现域）；MainShell:314-316 的旧 push 接线不再被触达
+      this.openSearchPage('', DOMAIN_DISCOVER);
       return;
     }
     if (menuKey === 'open_source_manage') {
@@ -749,8 +751,8 @@ export struct BookshelfScreen {
         this.dispatch(intent);
       })
       .onSubmit((value: string) => {
-        // 上游：搜索框提交后才跳全局搜索（BookshelfScreen.kt:603-607）；#183 布局指令改为浮层带词打开
-        this.openSearchCover(value, DOMAIN_BOOKS);
+        // 上游：搜索框提交后才跳全局搜索（BookshelfScreen.kt:603-607）；改为二级页带词打开
+        this.openSearchPage(value, DOMAIN_BOOKS);
       })
   }
 
@@ -914,7 +916,7 @@ export struct BookshelfScreen {
         detail: '',
         actionText: '全局搜索',
         onAction: () => {
-          this.openSearchCover(this.state.searchKey, DOMAIN_BOOKS);
+          this.openSearchPage(this.state.searchKey, DOMAIN_BOOKS);
         }
       })
     } else if (this.sourceFor(0).totalCount() === 0) {

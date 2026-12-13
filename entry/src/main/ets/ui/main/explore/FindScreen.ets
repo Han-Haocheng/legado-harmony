@@ -5,13 +5,12 @@ import { BookSource } from '../../../data/entities/BookSource';
 import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
-import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW } from '../MainNavKey';
+import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
 import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
-import { GlobalSearchScreen, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
 
 /**
  * 发现页签屏（issue #172 UI 重设计 W2 批 B 规格 v1 §4.6；2026-12-13 用户复测反馈重写，issue #183）。
@@ -23,10 +22,10 @@ import { GlobalSearchScreen, DOMAIN_DISCOVER } from '../search/GlobalSearchScree
  *   - 搜索入口 = 顶栏（2026-12-13 用户复测反馈①：搜索框不得在主体顶部）。本屏只注册菜单键
  *     'open_explore_search'（ShellMenuController.FIND_MENU_KEYS 单源），图标/文案/点击接由
  *     pages/Index.ets 顶栏渲染：sys.symbol.magnifyingglass（与书架搜索图标同一官方符号），
- *     点击 ShellMenuController.invokeFind → 本屏 openSearchCover → bindContentCover 全屏浮层
+ *     点击 ShellMenuController.invokeFind → 路由 push 全局搜索二级页 ROUTE_SEARCH
  *     （GlobalSearchScreen 聚焦发现域）。HDS 口径（ux-design search-0000001956852741 §如何使用_7）：
- *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——本页取
- *     折叠图标形态（与书架页签一致的既有壳模式）；搜索框样式数值全部走组件默认，不自造。
+ *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——入口取
+ *     折叠图标形态（与书架页签一致），目标页为标准二级页（NavDestination 默认转场）。
  *   - 源卡片：HdsListItemCard（prefixItem 图标 + primary=书源名 + secondary=分组 + suffix=发现可用状态）。
  *
  * 数据面零改动（不新增表、不新增查询）：来源列表 = AppModule.bookSources.getAllEnabled()；
@@ -248,7 +247,7 @@ export struct FindScreen {
   /** 标题栏菜单键 → 页内动作（菜单内容见 ShellMenuController.FIND_MENU_KEYS） */
   runMenuKey(menuKey: string): void {
     if (menuKey === 'open_explore_search') {
-      this.openSearchCover();
+      this.openSearchPage();
       return;
     }
     if (menuKey === 'open_explore_source_manage') {
@@ -334,28 +333,13 @@ export struct FindScreen {
     }
   }
 
-  /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
-  @State searchCoverOpen: boolean = false;
-
-  /** 打开全局搜索浮层（发现页签入口聚焦发现域）；顶栏搜索图标经 runMenuKey 调到这里 */
-  private openSearchCover(): void {
-    this.searchCoverOpen = true;
-  }
-
-  /** 全局搜索浮层内容（共享 GlobalSearchScreen 组件；加书架 toast+刷新+收浮层） */
-  @Builder
-  searchCoverContent() {
-    GlobalSearchScreen({
-      initialDomain: DOMAIN_DISCOVER,
-      onBack: (): void => {
-        this.searchCoverOpen = false;
-      },
-      onBookAdded: (bookName: string): void => {
-        ShellFeedback.show(this.getUIContext(), '《' + bookName + '》已加入书架');
-        MainNavigator.requestShelfRefresh();
-        this.searchCoverOpen = false;
-      }
-    })
+  /**
+   * 打开全局搜索二级页（ROUTE_SEARCH L2）：入口聚焦发现域（一次性键，目标页读后即复位）；
+   * 加书架 toast+刷新由 ROUTE_SEARCH 宿主 MainNavGraph 的 onBookAdded 回调承担（与旧浮层等价）。
+   */
+  private openSearchPage(): void {
+    AppStorage.setOrCreate<number>('searchEntryDomain', 1);
+    MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
   }
 
   build() {
@@ -447,7 +431,6 @@ export struct FindScreen {
         this.sheetMode = SHEET_NONE;
       }
     })
-    .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 
   @Builder
