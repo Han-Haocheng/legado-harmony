@@ -48,6 +48,8 @@ const MAX_IMPORT_BYTES: number = 16 * 1024 * 1024;
 @Component
 export struct SubscribeScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  /** 备份恢复写入订阅源后要求本屏重读库的信号（MainNavigator.requestSourcesRefresh 递增，issue #190） */
+  @StorageProp('sourcesRefreshTick') @Watch('onSourcesRefreshTick') refreshTick: number = 0;
   @State page: number = PAGE_SOURCES;
   @State currentSource: RssSource = new RssSource();
   @State sortName: string = '';
@@ -85,6 +87,11 @@ export struct SubscribeScreen {
 
   aboutToDisappear(): void {
     ShellMenuController.clearSubscribeHandler();
+  }
+
+  /** 备份恢复/订阅源导入后重读库（等价上游 FlowEventBus 订阅源刷新事件，issue #190） */
+  onSourcesRefreshTick(propName: string): void {
+    this.refreshSources();
   }
 
   private async refreshSources(): Promise<void> {
