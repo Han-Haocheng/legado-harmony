@@ -14,9 +14,12 @@ import { RssReadView } from '../../rss/read/RssReadView';
 import { RssSourceEditView } from '../../rss/source/edit/RssSourceEditView';
 import { RssImportResult, RssSourceModel, RssSourceUiState } from '../../rss/source/RssSourceModel';
 import { ShellScroller } from '../FloatingTabBar';
-import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
+import { GlobalSearchScreen, DOMAIN_RSS } from '../search/GlobalSearchScreen';
+import { HosIcon } from '../../common/theme/icons/HosIcon';
+import { AppIcons } from '../../common/theme/icons/AppIcons';
 
 /**
  * 订阅页签屏（issue #172 UI 重设计 W2 批 B，规格 v1 §4.6）。
@@ -275,6 +278,25 @@ export struct SubscribeScreen {
   @Builder
   sourcesPage() {
     Column() {
+      // 搜索入口行（2026-12-13 布局指令：三页签搜索入口统一改浮层；点击聚焦订阅域打开全局搜索）
+      Row() {
+        HosIcon({ name: AppIcons.SEARCH, label: '搜索' })
+        Text('全局搜索 · 书籍 / 订阅文章')
+          .fontSize(HosType.body2)
+          .fontColor(HosColors.textSecondary)
+          .margin({ left: HosSpacing.sm })
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .constraintSize({ minHeight: HosSizes.mediumButton })
+      .padding({ left: HosSpacing.md, right: HosSpacing.md })
+      .borderRadius(HosRadius.lg)
+      .backgroundColor(HosColors.componentNormal)
+      .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.xs })
+      .onClick(() => {
+        this.openSearchCover();
+      })
+
       if (this.loading && this.items.length === 0) {
         Column() {
           LoadingProgress()
@@ -317,6 +339,25 @@ export struct SubscribeScreen {
     }
     .width('100%')
     .height('100%')
+  }
+
+  /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
+  @State searchCoverOpen: boolean = false;
+
+  /** 打开全局搜索浮层（订阅页签入口聚焦订阅域） */
+  private openSearchCover(): void {
+    this.searchCoverOpen = true;
+  }
+
+  /** 全局搜索浮层内容（共享 GlobalSearchScreen 组件） */
+  @Builder
+  searchCoverContent() {
+    GlobalSearchScreen({
+      initialDomain: DOMAIN_RSS,
+      onBack: (): void => {
+        this.searchCoverOpen = false;
+      }
+    })
   }
 
   build() {
@@ -391,6 +432,7 @@ export struct SubscribeScreen {
     }
     .width('100%')
     .height('100%')
+    .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 }
 
