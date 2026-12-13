@@ -8,6 +8,8 @@ import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
 import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
+import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
+import { AppConfigStore } from '../../../help/config/AppConfigStore';
 
 /**
  * 「我的」页签屏（issue #172 UI 重设计 W2 批 B，规格 v1 §4.7「我的 / 设置」）。
@@ -213,6 +215,22 @@ export struct MyScreen {
     .margin({ left: HosSpacing.md, right: HosSpacing.md })
   }
 
+  /** 「主题外观」行摘要：当前深浅色模式（数据链 SettingsGateways.appShell.currentSettings.themeMode，
+   *  同 SettingsTheme.isDark 的取值口径；门禁未初始化时返回空串不给假值） */
+  private themeModeLabel(): string {
+    if (!AppConfigStore.initialized) {
+      return '';
+    }
+    const mode: string = SettingsGateways.appShell.currentSettings.themeMode;
+    if (mode === '1') {
+      return '浅色';
+    }
+    if (mode === '2') {
+      return '深色';
+    }
+    return '跟随系统';
+  }
+
   @Builder
   navRowCard(title: string, description: string, action: () => void) {
     ListItem() {
@@ -245,7 +263,9 @@ export struct MyScreen {
       })
     } else if (group === GROUP_THEME) {
       // 主题组（#183 IA-7）：主题外观 + 备份恢复（书架菜单备份入口保留，本组为第二入口）
-      this.navRowCard('主题外观', '', (): void => {
+      // 行摘要 = 当前深浅色模式（W4-v2 规格核对批补：themeMode '1' 浅色 / '2' 深色 / 其它跟随系统）。
+      // 设置子页改值后经页签重挂载（aboutToAppear→refreshStatus）刷新。
+      this.navRowCard('主题外观', this.themeModeLabel(), (): void => {
         this.onOpenSettingsSection(ROUTE_SETTINGS_THEME);
       })
       this.navRowCard('备份恢复', '', (): void => {
