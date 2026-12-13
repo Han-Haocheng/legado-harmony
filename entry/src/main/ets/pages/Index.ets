@@ -174,7 +174,7 @@ struct ShellNavPage {
 
   /**
    * 滚动收敛（UI 设计指令 2，2026-12-13）：内容下滑（前滚）→ bottomBuilder（搜索行）收起，
-   * 顶栏收为一行；上滑回滚恢复（HideMode.SCROLL_UP 双向语义，hdsBaseComponent.d.ets:2109）。 
+   * 顶栏收为一行；上滑回滚恢复（HideMode.SCROLL_UP 双向语义，hdsBaseComponent.d.ets:2109）。
    * hideTitleArea=false：标题行常驻；hideStatusBar=false：状态栏不动。非主页目的地无
    * bottomBuilder，本参数为 no-op。底栏完全收下走 FloatingTabBar 的 bindScroller 滚动联动。
    */
