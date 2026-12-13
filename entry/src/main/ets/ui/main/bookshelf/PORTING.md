@@ -301,3 +301,24 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - 设备点检（长按批量、角标信息钮、标签设置 Sheet、行尾菜单防遮挡）留用户（任务书禁设备交互）。
 - `@Preview` 3 处（TagStrip / TagSettingsSheet / BookshelfScreen）只在预览器渲染，未上设备。
 - 【issue #200 裁定已落地（2026-12-13）】第三键改 `open_cache_manage`：顶栏键序 = 搜索/布局/缓存管理（下载直达），`open_check_updates` 单入口在 ⋮（BAR/MORE 不再双列）；#187 正文「⋮ 11 键 = 12 键删三键 +检查更新」与「第三图标=下载」两处对账失真，以本清单行 1/8/11/13 与 docs/known-deviations.md「书架键面对账勘误」节为准勘误。
+
+### 7.5 复测反馈键面重写（2026-12-13，3.26.50，Goal #183）
+
+> 用户复测 3.26.49 三条反馈直接重写（视图纪律：不分析、禁坐标计算）；本节与 §7.1 键面行冲突处以本节为准。
+
+| 用户反馈 | 实现 | 状态 |
+|---|---|---|
+| 1. 书架顶栏改回图标形态（搜索 + ⋮ 2 图标） | `pages/Index.ets` homeTitleBarOptions：按页签键面渲染菜单图标（`shell_my_settings`=gearshape / `open_shelf_search`=magnifyingglass / `open_shelf_menu`=ellipsis_circle）；W1-v2 顶栏下沿 Search 行（bottomBuilder+shelfSearchRow）整体删除，主页避让 112→56vp（HDS MINI 标题栏规格高，具名常量 TITLE_BAR_HEIGHT_VP） | 已做 |
+| 2. ⋮ 菜单瘦身为 3 项（导入含本地/远程、标签管理、批量管理） | `ShellMenuController.BOOKSHELF_MORE_KEYS` 12 键 → 4 键：`open_import_local`/`open_import_remote`/`open_manage`/`toggle_edit_mode`（导入按上游语义拆本地/远程两项）；菜单渲染迁 `pages/Index.ets` shelfMoreMenuContent（HDS 官方模式：菜单图标 componentId + promptAction.openMenu，ui-design-hdsnavigation §图标上绑定自定义menu） | 已做 |
+| 3. 顶栏搜索按钮 = 跳 ROUTE_SEARCH | `runMenuKey('open_shelf_search')` → `MainNavigator.navigateToRoute(ROUTE_SEARCH)`（原内联筛选条开关改为内容区长按展开，卡片长按=批量模式语义不变） | 已做 |
+
+删除清单（本批）：
+
+| 删除项 | 位置 | 去向 |
+|---|---|---|
+| 顶栏下沿搜索行 builder | `pages/Index.ets` shelfSearchRow + bottomBuilder（W1-v2 加） | 删除（顶栏回图标形态） |
+| 旧 3 键顶栏键面 `toggle_layout`/`open_cache_manage` | `ShellMenuController.BOOKSHELF_BAR_KEYS` | 移出键面（dispatch/menuTitle 保留供其它屏复用） |
+| 行尾 ⋮ 更多菜单 12 键 | `TagStrip.ets` moreButton/moreMenuItems | 上收顶栏 ⋮（键面 4 键；TagStrip 只留「+」） |
+| 旧键 `open_group_sheet`/`open_sort_sheet`/`open_backup`/`open_replace_rules`/`open_txt_toc_rule`/`open_source_search`/`open_source_manage`/`open_web_service`/`open_check_updates` | `ShellMenuController.BOOKSHELF_MORE_KEYS` | 移出书架键面（dispatch 分支保留，供其它屏/后续登记复用） |
+
+> 键面常量口径：BAR=2（搜索/⋮）、MORE=4（导入本地/导入远程/标签管理/批量管理）；`open_shelf_menu` 为新键名，`menuTitle` 单源补文案「更多功能」。

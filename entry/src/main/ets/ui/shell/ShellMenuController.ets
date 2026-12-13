@@ -10,23 +10,21 @@ export type TabMenuHandler = (menuKey: string) => void;
 
 export class ShellMenuController {
   /**
-   * 书架顶栏键序（规格 v2 §2.1 三键 搜索/布局/下载；issue #200 裁定：第三键=缓存管理
-   * 直达，「下载」入口落在缓存管理页；检查更新单入口在 ⋮，不进顶栏）。
-   * 'open_shelf_search' 即输即滤（内联筛选条）。
+   * 书架顶栏键序（2026-12-13 用户复测反馈 3.26.49：顶栏改回图标形态 = 2 图标）。
+   * 'open_shelf_search' = 搜索图标（点击 → 全局搜索页 ROUTE_SEARCH）；
+   * 'open_shelf_menu' = 功能菜单图标（⋮，pages/Index.ets 挂 openMenu 自定义菜单）。
    */
   static readonly BOOKSHELF_BAR_KEYS: string[] = [
-    'open_shelf_search', 'toggle_layout', 'open_cache_manage'
+    'open_shelf_search', 'open_shelf_menu'
   ];
   /**
-   * 书架第二栏行尾「⋮」菜单键序（#183 规格书架节：更多菜单下沉第二栏）。
-   * 键 = 旧 12 键顶栏菜单 − toggle_layout（挪顶栏）+ open_check_updates，共 12 键；
-   * open_group_sheet 恢复键面（issue #200：原 #187 移出后 dispatch 分支成死码，
-   * 现与 TagStrip「+」构成双入口）。dispatch 面零缩：所有键仍经 invokeBookshelf 转回页内。
+   * 书架功能菜单键序（2026-12-13 用户复测反馈：瘦身为 3 项 = 导入/标签管理/批量管理；
+   * 导入按上游语义拆本地/远程两项）。分组/排序/备份/替换净化/TXT 分章/搜书/书源管理/
+   * Web 服务/检查更新/布局/缓存管理等旧键全部移出书架键面（TagStrip 行尾 ⋮ 同步删除）；
+   * dispatch 分支与 menuTitle 保留供其它屏复用（键面零渲染）。
    */
   static readonly BOOKSHELF_MORE_KEYS: string[] = [
-    'open_import_local', 'open_import_remote', 'open_group_sheet', 'open_sort_sheet',
-    'open_manage', 'open_backup', 'open_replace_rules', 'open_txt_toc_rule',
-    'open_source_search', 'open_source_manage', 'open_web_service', 'open_check_updates'
+    'open_import_local', 'open_import_remote', 'open_manage', 'toggle_edit_mode'
   ];
   /** 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口） */
   static readonly FIND_MENU_KEYS: string[] = ['open_explore_source_manage'];
@@ -58,6 +56,9 @@ export class ShellMenuController {
     }
     if (menuKey === 'open_shelf_search') {
       return '搜索';
+    }
+    if (menuKey === 'open_shelf_menu') {
+      return '更多功能';
     }
     if (menuKey === 'open_check_updates') {
       return '检查更新';
