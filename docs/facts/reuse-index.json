@@ -634,6 +634,19 @@
       ],
       "enforceTargetCmd": "",
       "note": "A2-A3（2026-12-13 Goal #183）登记：bindings 组装唯一出口 = SourceScopeBindings（java/cookie/cache 由 prelude 全局承载）；求值唯一出口 = SourceScopeEvaluator（常驻 runtime 全局承载共享 scope）；键函数 FNV-1a 等价上游 md5（内部索引不外泄，README §3）。"
+    },
+    {
+      "id": "floatingBarHitShield",
+      "capability": "悬浮底栏带内透明拦截遮罩（透明背板 + HitTestMode.Block + 官方 56vp 默认高，只吞带内点按不挡 bar）",
+      "canonical": "entry/src/main/ets/ui/main/FloatingBarHitShield.ets#FloatingBarHitShield",
+      "mergeTarget": "entry/src/main/ets/ui/main/FloatingBarHitShield.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "viking://resources/huawei/ux-design/bottomtab-0000001956787789.md/底部页签/如何使用/如何使用_1（悬浮式底部页签默认高度 56vp）+ SDK 26.0.1 component/enums.d.ts HitTestMode.Block",
+      "deletePlan": "",
+      "aliases": ["悬浮底栏遮罩", "拦截遮罩", "hit shield", "FloatingBarHitShield", "bar 带内拦截"],
+      "enforceTargetCmd": "",
+      "note": "2026-12-13 #183 round-5 登记用户授权遮罩（任务书③单一共享组件）：MainShell.tabContents 唯一挂载点，4 个 TabContent 复用同一实现；禁四份拷贝；普通底栏分支不挂（无穿透面）。"
     }
   ],
   "exempt": [
