@@ -1,5 +1,7 @@
 import { common } from '@kit.AbilityKit';
-import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigation, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions, HdsNavigationMenuItemOptions, HdsNavigationMenuContentOptions, HdsNavigationIconOptions, BottomBuilderParams } from '@kit.UIDesignKit';
+import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigation, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions, HdsNavigationMenuItemOptions, HdsNavigationMenuContentOptions, HdsNavigationIconOptions } from '@kit.UIDesignKit';
+import { ComponentContent, LengthMetrics, UIContext } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { AppConfigBootstrap } from '../entryability/AppConfigBootstrap';
@@ -9,8 +11,7 @@ import { MainNavBackGate } from '../ui/main/MainNavBackGate';
 import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainShell } from '../ui/main/MainShell';
 import { SHELL_HOME_ROUTE } from '../ui/main/MainDestination';
-import { ROUTE_SETTINGS, ROUTE_BOOK_INFO, ROUTE_SEARCH } from '../ui/main/MainNavKey';
-import { SearchParam } from '../ui/main/MainNavKey';
+import { ROUTE_SETTINGS, ROUTE_BOOK_INFO } from '../ui/main/MainNavKey';
 import { HosColors } from '../ui/theme/HosTokens';
 import { AppToast } from '../ui/common';
 import { ShellMenuController } from '../ui/shell/ShellMenuController';
@@ -33,6 +34,30 @@ import { ShellMenuController } from '../ui/shell/ShellMenuController';
  * onBackPressed：设置页内部栈由 ConfigHost.handleBack 吃掉，其余页面由
  * MainNavBackGate 接管一次。
  */
+/** HDS MINI 标题栏规格高（华为官方 ux-design 参考页；MINI 形态 56vp，悬浮层页面自补避让） */
+const TITLE_BAR_HEIGHT_VP: number = 56;
+
+/** ⋮ 功能菜单锚点 id：HDS 菜单图标 componentId 与 openMenu TargetInfo 共用（官方模式） */
+const SHELF_MORE_MENU_ID: string = 'shellShelfMoreMenu';
+
+/**
+ * 书架 ⋮ 功能菜单内容（键序 ShellMenuController.BOOKSHELF_MORE_KEYS 单源 = 导入/标签管理/
+ * 批量管理；官方 ui-design-hdsnavigation §图标上绑定自定义menu 示例口径：Menu + MenuItem）。
+ */
+@Builder
+function shelfMoreMenuContent() {
+  Menu() {
+    ForEach(ShellMenuController.BOOKSHELF_MORE_KEYS, (key: string) => {
+      MenuItem({ content: ShellMenuController.menuTitle(key) })
+        .onClick(() => {
+          ShellMenuController.invokeBookshelf(key);
+        })
+    }, (key: string) => key)
+  }
+  .width(224)
+  .menuItemDivider({ strokeWidth: LengthMetrics.px(1), color: $r('sys.color.comp_divider') })
+}
+
 @Builder
 function shellNavDestinationBuilder(name: string) {
   ShellNavPage({ routeName: name })
@@ -49,7 +74,8 @@ struct ShellNavPage {
   build() {
     HdsNavDestination() {
       // MINI 顶栏是悬浮层：内容区不从标题栏下沿起排（首页 dump 实测 NavDestinationContent 与
-      // TitleBar 同起 137px），标题可见的页面需自补顶部避让；搜索行页=标题56vp+搜索行56vp。
+      // TitleBar 同起 137px），标题可见的页面需自补顶部避让（HDS MINI 标题栏规格 56vp；
+      // 2026-12-13 复测反馈搜索行已删，主页避让=标题栏本体）。
       Column() {
         if (this.routeName === SHELL_HOME_ROUTE) {
           ShellHomeGate()
@@ -59,7 +85,7 @@ struct ShellNavPage {
       }
       .width('100%')
       .height('100%')
-      .padding({ top: this.routeName === SHELL_HOME_ROUTE ? 112 : (routeUsesSystemTitleBar(this.routeName) ? 56 : 0) })
+      .padding({ top: this.routeName === SHELL_HOME_ROUTE ? TITLE_BAR_HEIGHT_VP : (routeUsesSystemTitleBar(this.routeName) ? TITLE_BAR_HEIGHT_VP : 0) })
     }
     .titleBar(this.homeTitleBarOptions())
     .titleMode(HdsNavDestinationTitleMode.MINI)
@@ -73,47 +99,57 @@ struct ShellNavPage {
     })
   }
 
-  /** 顶栏下沿搜索行（搜索形态定稿）：点击直达三合一全局搜索页（ROUTE_SEARCH） */
-  @Builder
-  shelfSearchRow() {
-    Row() {
-      Search({ placeholder: '搜索' })
-        .layoutWeight(1)
-        .constraintSize({ minHeight: 40 })
-        .margin({ left: 12, right: 12, top: 2, bottom: 2 })
-        .onClick(() => {
-          MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
-        })
-    }
-    .width('100%')
-  }
-
-  /** 主页顶栏 options：标题=页名 + 菜单=我的齿轮（仅） + 下沿=整行搜索框（搜索形态定稿 #183） */
+  /**
+   * 主页顶栏 options：标题=页名 + 菜单按页签键面渲染（2026-12-13 复测反馈：统一顶栏撤销，
+   * 顶栏恢复每页区分）。键 → 图标映射只登记有 sys.symbol 对应物的键；其余键以文字菜单项渲染。
+   */
   private homeTitleBarOptions(): HdsNavigationTitleBarOptions {
     const options: HdsNavigationTitleBarOptions = {};
     const content: TitleBarContentOptions = {};
     const title: HdsNavigationTitle = { mainTitle: this.tabTitle.length > 0 ? this.tabTitle : '书架' };
     content.title = title;
-    const gearKeys: string[] = this.menuKeys.filter((k: string): boolean => k === 'shell_my_settings');
-    const menuItems: HdsNavigationMenuItemOptions[] = gearKeys.map((k: string): HdsNavigationMenuItemOptions => {
+    const menuItems: HdsNavigationMenuItemOptions[] = this.menuKeys.map((k: string): HdsNavigationMenuItemOptions => {
       const item: HdsNavigationMenuItemOptions = {};
       const opts: HdsNavigationIconOptions = {};
-      // 动作型顶栏：右上齿轮（#183 IA-2）
+      // 文案单源：ShellMenuController.menuTitle 一处维护
       opts.label = ShellMenuController.menuTitle(k);
-      opts.icon = $r('sys.symbol.gearshape');
-      opts.action = (): void => this.handleMenuKey(k);
+      if (k === 'shell_my_settings') {
+        opts.icon = $r('sys.symbol.gearshape');
+      } else if (k === 'open_shelf_search') {
+        // 书架搜索图标：点击经 invokeBookshelf → BookshelfScreen 跳 ROUTE_SEARCH
+        opts.icon = $r('sys.symbol.magnifyingglass');
+      } else if (k === 'open_shelf_menu') {
+        // 书架 ⋮ 功能菜单图标（HDS 官方模式：componentId + promptAction.openMenu 挂自定义菜单）
+        opts.icon = $r('sys.symbol.ellipsis_circle');
+        opts.componentId = SHELF_MORE_MENU_ID;
+      }
+      opts.action = (): void => {
+        if (k === 'open_shelf_menu') {
+          this.openShelfMoreMenu();
+        } else {
+          this.handleMenuKey(k);
+        }
+      };
       item.content = opts;
       return item;
     });
     const menu: HdsNavigationMenuContentOptions = {};
     menu.value = menuItems;
     content.menu = menu;
-    // 搜索形态（#183 规格 v2 定稿）：搜索=顶栏下沿整行搜索框（bottomBuilder），点击直达三合一搜索页；
-    // W1-v2 曾执行为 magnifyingglass 图标，2026-12-13 用户点检纠偏。
-    const bottom: BottomBuilderParams = { builder: (): void => { this.shelfSearchRow(); } };
-    content.bottomBuilder = bottom;
     options.content = content;
     return options;
+  }
+
+  /** 书架 ⋮ 功能菜单（键面 BOOKSHELF_MORE_KEYS；openMenu 官方示例口径，锚到图标 componentId） */
+  private openShelfMoreMenu(): void {
+    const uiContext: UIContext = this.getUIContext();
+    const contentNode: ComponentContent<Object> =
+      new ComponentContent<Object>(uiContext, wrapBuilder(shelfMoreMenuContent));
+    uiContext.getPromptAction()
+      .openMenu(contentNode, { id: SHELF_MORE_MENU_ID })
+      .catch((err: BusinessError): void => {
+        Logger.error('openShelfMoreMenu failed: ' + err.code + ' ' + err.message);
+      });
   }
 
   /** 顶栏菜单动作分发（键语义与 W2-v2 一致） */
