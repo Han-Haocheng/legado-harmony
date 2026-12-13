@@ -1,7 +1,8 @@
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import deviceInfo from '@ohos.deviceInfo';
-import { HdsTabs, HdsTabsFloatingStyle } from '@kit.UIDesignKit';
+import { HdsTabs } from '@kit.UIDesignKit';
+import { FloatingBarInset, FloatingTabBar } from './FloatingTabBar';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
@@ -58,8 +59,6 @@ export struct MainShell {
   @State currentIndex: number = 0;
   @State showBottomView: boolean = true;
   @State labelVisibilityMode: string = 'auto';
-  /** 悬浮胶囊样式参数（P3：仅 API>=23 桶挂载，见 build 注释） */
-  private floatingStyle: HdsTabsFloatingStyle = { barSideMargin: 12, barBottomMargin: 12 };
   private viewModel: MainViewModel = new MainViewModel();
 
   /**
@@ -354,10 +353,26 @@ export struct MainShell {
   }
 
   @Builder
-  tabContents() {
+  tabContents(withInset: boolean) {
     ForEach(this.destinations, (dest: MainDestination, index: number) => {
       TabContent() {
-        this.destinationContent(dest)
+        if (withInset) {
+          // #199：悬浮形态内容侧声明式让位——内容收进 Stack，末尾留官方胶囊默认高
+          //（56vp，FloatingBarInset 通用组件）空白带，胶囊带下无可交互元素，
+          // 页签/内容双命中无第二目标；普通底栏分支内容不铺到 bar 后，不让位。
+          Column() {
+            Stack() {
+              this.destinationContent(dest)
+            }
+            .width('100%')
+            .layoutWeight(1)
+            FloatingBarInset()
+          }
+          .width('100%')
+          .height('100%')
+        } else {
+          this.destinationContent(dest)
+        }
       }
       .tabBar({
         icon: this.tabIcon(dest.route),
@@ -368,47 +383,27 @@ export struct MainShell {
 
   /**
    * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
-   * 悬浮胶囊（P3）：API>=23 桶挂 barFloatingStyle+barOverlap；否则普通底栏。
-   * #199 定因（2026-12-13 模拟器 uitest 实测）：胶囊 TabBar 命中区为
-   * Transparent（自身+子节点响应、不阻塞兄弟），胶囊矩形内点击=页签与页面元素
-   * 双命中；#192 的 12vp 垫层只盖下沿带，非真实穿透面。
+   * 悬浮胶囊（P3，#199 重写 2026-12-13）：API>=23 桶挂独立模块 FloatingTabBar
+   * （官方悬浮形态三约束+官方默认样式，样式参数不再由本仓自造；双命中由
+   * tabContents(true) 的内容侧声明式让位解决）；API<23 桶回退普通底栏。
    */
   build() {
     if (this.floatingBarSupported() && this.showBottomView) {
-      // #199 定因（2026-12-13 模拟器 127.0.0.1:5555 uitest dumpLayout 实测）：悬浮
-      // 胶囊 TabBar[66,2496][1214,2692] hitTestBehavior=Transparent（不阻塞兄弟），
-      // 点『订阅』页签(783,2597)双命中：页签切页成功 + TabContent 内『替换净化』项
-      // [98,2391][1182,2615] 同时触发打开替换净化页。#192 的 12vp Block 垫层
-      // [0,2692][1280,2734] 只盖胶囊下沿带，不覆盖胶囊矩形，修的不是真实穿透面；
-      // SDK @hms.hds.hdsBaseComponent.d.ets(:5008-5425) 无 hitTest 相关 API 可关。
-      Stack({ alignContent: Alignment.Bottom }) {
-        HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-          this.tabContents()
-        }
-        .barMode(BarMode.Fixed)
-        .barHeight('auto')
-        .barBackgroundColor(HosColors.surface)
-        .scrollable(true)
-        .animationDuration(200)
-        .onChange((index: number) => {
+      FloatingTabBar({
+        tabs: (): void => {
+          this.tabContents(true)
+        },
+        index: this.currentIndex,
+        onIndexChange: (index: number): void => {
           this.currentIndex = index;
           this.publishShellState();
-        })
-        .barOverlap(true)
-        .barFloatingStyle(this.floatingStyle)
+        },
+      })
         .width('100%')
-        .height('100%')
-        Column()
-          .width('100%')
-          .height(12) // 与 floatingStyle.barBottomMargin 同值（悬浮形态官方示例边距）
-          .hitTestBehavior(HitTestMode.Block)
-          .onClick(() => {})
-      }
-      .width('100%')
-      .layoutWeight(1)
+        .layoutWeight(1)
     } else {
       HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-        this.tabContents()
+        this.tabContents(false)
       }
       .barMode(BarMode.Fixed)
       .barHeight(this.showBottomView ? 'auto' : 0)
