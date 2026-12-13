@@ -267,3 +267,25 @@
 数值纪律：胶囊宽度（4 页签 ≤328vp、断点分档）、sideMargin（16/24/32vp）、蒙层色（#CCF1F3F5 /
 #99000000）、分割线（1px）、默认高 56vp 全部为官方默认规格（HdsTabsFloatingStyle_2 字段表、
 模糊材质.md、如何使用_1），本批零自造数字；本批未新增任何数字字面量。
+
+## 悬浮底栏点按穿透修复（#183 复测 round-4，2026-12-13，feat/floating-bar-official 重建）
+
+用户复测反馈：悬浮 bar 点按穿透——点 bar 的动作落到下层内容上。取证链：#223 dumpLayout 实测
+TabBar 层 hitTestBehavior=Transparent；#228 删 FloatingBarInset 垫层后内容直达胶囊下方，
+Transparent 的「放行兄弟」语义显形为穿透。
+
+**官方枚举语义（SDK 26.0.1 真源 component/enums.d.ts HitTestMode，2026-12-13 实读）：**
+- `Transparent`：自身与子节点响应命中测试，**不阻塞兄弟与祖先**（注释原文 "do not block the
+  hit test of sibling nodes and ancestor nodes"）——bar 与 TabContent 是 HdsTabs 内部 Stack 的
+  重叠兄弟，Transparent 即放行下层内容命中。
+- `Default`：自身与子节点响应命中测试，**阻塞兄弟节点**、不影响祖先（注释原文 "the node itself
+  and its child nodes respond ... but block the hit test of sibling nodes"）。
+- Stack 重叠命中官方规则（ts-universal-attributes-hit-test-behavior「触摸测试控制」）：上层节点
+  未设 Transparent 时，默认只对最上层节点做触摸测试；上层设 Transparent 才轮到下层。
+- 官方「新增节点设置根节点 HitTestMode 即可」规则（同页说明）：多层级新增节点仅需根节点设置。
+
+**改动（仅 FloatingTabBar.ets 根层一行 + 本节）**：HdsTabs 根层显式 `.hitTestBehavior(HitTestMode.Default)`。
+子项页签命中在前（子节点响应不回退），兄弟内容层被根层 Default 阻断，穿透消失；命中仲裁全部走
+官方 hitTestBehavior 语义，无垫层/禁带/自算（#192/#207 教训），#228 官方胶囊视觉不动。
+
+**未验证项**：设备行为点检（bar 点击不再落内容、页签切换不回归、滚动联动正常）归用户/验证车道。
