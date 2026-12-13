@@ -102,7 +102,7 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 替代物：`HosSpacing` / `HosRadius` / `HosColors`（`entry/src/main/ets/ui/theme/HosTokens.ets`，系统资源令牌）——KitTheme.* 消费面全量收进，**不留 shim**；`view/Theme.ets` 桥（ThemeColors 改 ResourceColor）与 `ui/main/UnimplementedRouteScreen.ets` 试点屏（Kit* 组件改原生 ArkUI）同批收口。
 - 值不等近似档（spacing xl→xxl、radius xs/sm/md→icon/grid）登记 `docs/known-deviations.md`「产品树 · UI 令牌」节。
 - `docs/facts/ui-kit-token-register.md` 的 2B 迁移表（HosTokens→kit 方向）随包失效，仅作历史留档，不再维护。
-- `scripts/migrate-ui-tokens.mjs`（HosTokens→kit 迁移器）与 `scripts/check-ui-kit.mjs` 的 md3 计数注释属工具自身字样，非产品依赖；迁移器输入面已归零（@arkui-kit/md3 import 全仓 0），后续批随工具收口处理。
+- `scripts/migrate-ui-tokens.mjs`（HosTokens→kit 迁移器）已在 W4-v2 收口批删除（issue #183，2026-12-13）：@arkui-kit/md3 import 全仓 0 后输入面归零，`check-no-dup --check-cmd-drift` 对死脚本报 unknown command 挂 CI（cheap-checks fail-closed），按替换即删除收口；`scripts/check-ui-kit.mjs` 保留（现役门禁），其 md3 计数注释属工具自身字样，非产品依赖。
 - 门禁读数：`check-ui-kit` hex 族 FAIL 为迁移前已存在（BubblePackageManager/DetailHead，0→2/0→6），本批 0 新增；`check-ui-tokens` PASS（hex21/fontSize80/radius37/spacing155 与基线持平，只降不升）；`check-no-dup` PASS（29 族均未上涨）。
 
 ## 2026-12-12 W1-v2 IA 重构批（issue #183）

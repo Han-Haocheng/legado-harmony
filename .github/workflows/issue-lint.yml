@@ -1,0 +1,62 @@
+name: issue-lint
+
+# issue 标题格式门禁（治理批，Goal: #183）：
+#   白名单 = [Goal] / [任务] / [修复] / [分析] / [审计]，issue 标题必须以其中之一开头。
+#   违规：bot 评论提示正确格式；无论合规与否都按前缀映射自动补打 type 标签（映射兼容存量旧前缀，省手动）。
+#   PR 的 issue 事件跳过 —— PR 标题 conventional 检查由 pr-checks.yml 负责，这里不重复。
+# type 标签真源：gh label list（type:goal / type:task / bug / type:analysis / type:audit）。
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: issue-lint-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint-title:
+    name: issue 标题前缀门禁 + 自动补 type 标签
+    runs-on: ubuntu-latest
+    steps:
+      - name: 校验标题并补打标签
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUM: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          IS_PR: ${{ github.event.issue.pull_request != null }}
+        run: |
+          set -uo pipefail
+          if [ "$IS_PR" = "true" ]; then
+            echo "PR 的 issue 事件，跳过（PR 标题由 pr-checks.yml 管）"
+            exit 0
+          fi
+          # 前缀 → type 标签映射（含存量旧前缀；新增 issue 建议只用白名单五前缀）
+          want=''
+          case "$TITLE" in
+            '[Goal]'*) want='type:goal' ;;
+            '[任务]'*|'[计划]'*|'[评估]'*|'[功能]'*|'[治理]'*) want='type:task' ;;
+            '[修复]'*|'[BUG]'*|'[门禁红]'*) want='bug' ;;
+            '[分析]'*) want='type:analysis' ;;
+            '[审计]'*|'[验证]'*) want='type:audit' ;;
+            *) ;;
+          esac
+          if printf '%s' "$TITLE" | grep -Eq '^\[(Goal|任务|修复|分析|审计)\]'; then
+            echo "标题合规：$TITLE"
+          else
+            if ! gh issue comment "$NUM" --body '标题不符合格式：本仓 issue 标题必须以 `[Goal]` / `[任务]` / `[修复]` / `[分析]` / `[审计]` 之一开头，请编辑标题补上前缀。本评论由 issue-lint 自动发出。'; then
+              echo "::warning::bot 评论发送失败（权限或限流），继续打标签"
+            fi
+          fi
+          if [ -n "$want" ]; then
+            if gh issue edit "$NUM" --add-label "$want" >/dev/null 2>&1; then
+              echo "已补打 type 标签：$want"
+            else
+              echo "::warning::打标签失败：$want（标签不存在或权限不足）"
+            fi
+          else
+            echo "标题未命中映射前缀，不补 type 标签"
+          fi

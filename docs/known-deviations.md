@@ -386,6 +386,13 @@
 |---|---|---|
 | `epublib`（`modules/book`）EPUB 解析改用 `@kit.ReaderKit` bookParser（API 5.0.4(16)+）为主路径 + 手写最小 OPF/NCX 解析为回退路径 | 平台替身（C 类，数据格式兼容豁免首例） | **kit 名 + 版本**：`@kit.ReaderKit` bookParser，API 5.0.4(16)+。**替代范围**：EPUB 容器解析与章节提取（对应上游 `me.ag2s.epublib` 的读取面）。**回退路径**：bookParser 不可用或解析失败时退回手写最小 OPF/NCX 解析。**未验证项**：文档语义无自动化门禁，待后续 UI/epub 实测回归。 |
 | W1-v2 悬浮胶囊底栏条件挂载（`ui/main/MainShell.ets` floatingBarSupported）：API≥23 桶挂 `HdsTabs.barFloatingStyle`+`barOverlap`（@hms.hds.hdsBaseComponent.d.ets:5688/:5604，@since 6.1.0(23)），API<23 桶回退普通底栏 | 平台替身（C 类：设备能力限制，#183 规格 v2 §1 P3 口径） | **替身可证范围**：4 页签结构与页签切换在所有 API 桶等价；悬浮胶囊视觉仅是底栏形态差异（MainShell.ets build 双分支同构）。**替身失效范围**：API<23 设备无胶囊视觉（普通贴底 bar）；模拟器 API 26 实测悬浮生效与否留用户点测（无人执手协议）；替身**不伪装**为上游语义——上游是 Compose NavigationBar，本端形态本就是 HDS 重设计面。**证据**：SDK 声明 `@since 6.1.0(23)`；本机模拟器 API 26（docs/facts/device-verified.md），真机 6.1.0(23) 桶待用户点测。 |
+| 悬浮胶囊下沿 12vp 带垫透明 Block 拦截层（`ui/main/MainShell.ets` build 悬浮分支 Stack+Column.hitTestBehavior(Block)，#189，2026-12-13） | 平台替身（C 类：系统组件行为限制，#189） | **定因**：`barOverlap(true)` 是官方悬浮形态约束（viking 资源库 ui-design-hds-tabs-bar-floating.md/约束条件「使 TabBar 悬浮于 TabContent」），胶囊矩形以外底栏带点击透传 TabContent 是该形态固有行为；SDK 声明（@hms.hds.hdsBaseComponent.d.ets 全文）无 hitTest 相关 API 可关。**可证范围**：胶囊下沿 12vp 全宽带（=floatingStyle.barBottomMargin 同值）触控被拦截（Block=自身响应并阻塞兄弟/祖先，viking 资源库 ts-appendix-enums HitTestMode9）；拦截层不与胶囊矩形重叠，胶囊命中不受影响。**失效范围**：胶囊左右侧窄条（barSideMargin 12vp 等宽，胶囊高度带）未垫层——胶囊宽度官方按断点自适应计算（ux-design bottomtab「不推荐设置固定宽度」），无法静态求宽；如有侧条误触反馈需按实测胶囊几何补左右条。API<23 普通底栏分支无透传区，不垫层。**证据**：MainShell.ets build 注释 #189；阳性对照注入 1 行→MainShell.ets:375:11 类型错→RC=255 BUILD FAILED，还原→RC=0（.tmp-work/posctl-red.log、green-final.log）。 |
+
+## UI-v2 收口批（W4-v2，2026-12-13，issue #183）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 「我的」页设置直达路由 `settings/read` / `settings/theme` / `settings/other`（W1-v2 四分组「阅读偏好 / 主题外观」行发起）在 `MainNavGraph.ets` **无 NavDestination 分支**：全图 48 个 routeName 分支不含这三个常量，点击落入 `UnimplementedRouteScreen` 占位页（push 本身不报错、不崩溃） | 缺口登记（W1-v2 接线遗漏，非本批引入） | grep 实测（worktree uiv2-w4 @b90504b）：`grep -o 'this.routeName === [A-Z_]*' ui/main/MainNavGraph.ets | sort -u` = 48 分支，无 ROUTE_SETTINGS_READ/THEME/OTHER；三常量仅在 `MainNavGraph.ets:770/:910` 的 upstreamOwnerOf/routeTitleOf helper 与 `ui/main/my/MyScreen.ets:241/:249` 发起点出现。设置体系真实入口 = `ROUTE_SETTINGS` → `SettingsRouteScreen` → `ConfigHost`（`ConfigRoutes.READ/THEME/OTHER` 是 AppStorage 键，不经主路由表）。**失效范围**：直达行落占位页；**本批处置**：登记不硬造（补 3 个 NavDestination 分支属设置体系批次）；用户现有可达路径 = 齿轮 → 设置首页 → 阅读/主题。 |
 
 ## 维护口径
 

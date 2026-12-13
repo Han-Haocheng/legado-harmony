@@ -297,7 +297,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 
 ### 7.4 缺口与未验证（如实登记）
 
-- **检查更新后端链路未移植**：上游 `BookshelfViewModel.checkUpdate` → 领域仓储 update 面，本端 `BookDomainRepositoryImpl` 无对应方法；顶栏第三图标点了是「检查更新尚未移植」toast（不静默失败）。补链路属数据/逻辑层批次，非本 UI 批。
+- **检查更新后端链路未移植**：上游锚点（W4-v2 更正，pin `2e2c63c` 直验）= `BookshelfScreen.kt:704-710` 菜单项 `BookshelfIntent.RefreshToc(uiState.items)` → `domain/usecase/RefreshTocUseCase.kt`（63 行）；`BookshelfViewModel.kt` 内无 `checkUpdate` 方法，W2 批登记的旧锚名有误、就地更正。本端 `BookDomainRepositoryImpl` 无对应 update 面，`BookshelfViewModel.checkUpdateAll`（:509）点了是「检查更新尚未移植」toast（不静默失败）。补链路属数据/逻辑层批次，非本 UI 批。
 - 设备点检（长按批量、角标信息钮、标签设置 Sheet、行尾菜单防遮挡）留用户（任务书禁设备交互）。
 - `@Preview` 3 处（TagStrip / TagSettingsSheet / BookshelfScreen）只在预览器渲染，未上设备。
 - 「下载」顶栏图标按规格应直开缓存管理页：当前落点是「检查更新」（规格 §书架顶栏三图标为 搜索/布局/下载，重动作为检查更新进 ⋮；两处口径以规格 IA 树为准——顶栏第三图标取「检查更新」语义，缓存管理沿批量模式/标签管理链）。若用户拍板「第三图标=缓存管理」，改 `BOOKSHELF_BAR_KEYS` 第三键为 `open_cache_manage` 一行 + `runMenuKey` 一个分支。
