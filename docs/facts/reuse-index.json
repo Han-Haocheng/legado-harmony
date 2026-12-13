@@ -52,6 +52,19 @@
       "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family toastDirect"
     },
     {
+      "id": "rssWebView",
+      "capability": "订阅页内网页宿主（ArkWeb Web 组件 + webviewController，返回先吃 Web 历史再交宿主）",
+      "canonical": "entry/src/main/ets/ui/rss/webview/RssWebView.ets#RssWebView",
+      "mergeTarget": "ui/rss/webview/RssWebView.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": ["rssWebView", "webview", "Web 宿主", "网页形态", "订阅网页"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 #183 登记.issue 183 用户令②订阅主体改 Web；ui/browser/WebViewRouteScreen 是通用浏览器路由（ROUTE_WEB_VIEW），不并：入口语义不同（页签内嵌 vs 导航页）。"
+    },
+    {
       "id": "formatSize",
       "capability": "字节数转人类可读体积（B/KB/MB/GB）",
       "canonical": "entry/src/main/ets/utils/Format.ets#formatSize",

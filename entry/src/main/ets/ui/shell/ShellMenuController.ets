@@ -26,10 +26,19 @@ export class ShellMenuController {
   static readonly BOOKSHELF_MORE_KEYS: string[] = [
     'open_import_local', 'open_import_remote', 'open_manage', 'toggle_edit_mode'
   ];
-  /** 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口） */
-  static readonly FIND_MENU_KEYS: string[] = ['open_explore_source_manage'];
-  /** 订阅页签的菜单键序（加订阅 = 新建/导入，不加全局「+」） */
-  static readonly SUBSCRIBE_MENU_KEYS: string[] = ['open_rss_edit', 'open_rss_import', 'open_rss_favorites'];
+  /**
+   * 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口）。
+   * 'open_explore_search' = 搜索图标（2026-12-13 用户令①：搜索入口上收顶栏，
+   * 图标接线在 pages/Index.ets；点击经 invokeFind → FindScreen.openSearchCover）。
+   */
+  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_source_manage'];
+  /**
+   * 订阅页签的菜单键序（加订阅 = 新建/导入，不加全局「+」）。
+   * 'open_rss_search' = 搜索图标（2026-12-13 用户令①，同上收顶栏）；'open_rss_sources'
+   * = 订阅源管理（主体改 Web 网页形态后的源列表入口，等价旧首屏列表）。
+   */
+  static readonly SUBSCRIBE_MENU_KEYS: string[] =
+    ['open_rss_search', 'open_rss_edit', 'open_rss_import', 'open_rss_favorites', 'open_rss_sources'];
 
   private static bookshelfHandler: BookshelfMenuHandler | null = null;
   private static findHandler: TabMenuHandler | null = null;
@@ -102,8 +111,17 @@ export class ShellMenuController {
     if (menuKey === 'open_web_service') {
       return 'Web 服务';
     }
+    if (menuKey === 'open_explore_search') {
+      return '搜索';
+    }
     if (menuKey === 'open_explore_source_manage') {
       return '书源管理';
+    }
+    if (menuKey === 'open_rss_search') {
+      return '搜索';
+    }
+    if (menuKey === 'open_rss_sources') {
+      return '订阅源管理';
     }
     if (menuKey === 'open_rss_edit') {
       return '新建订阅源';
