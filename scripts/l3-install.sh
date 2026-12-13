@@ -29,6 +29,9 @@ OUT_DIR="$HARMONY_ROOT/out/l3"
 SIGN_DIR="$OUT_DIR/sign"
 WORK_DIR="$HARMONY_ROOT/.tmp-work/l3"
 
+# 双包命名（issue #194）：build.sh --source=main 保留旧名 entry-default-unsigned.hap（默认值
+# 不变，兼容零改动），另在 out/ 复制 legado-<versionName>-main-<短sha>.hap 副本；
+# 要测副本时 --hap out/legado-*.hap 覆盖。--source=subtree 产的是 HAR（库包），不进装机链。
 HAP="$HARMONY_ROOT/entry/build/default/outputs/default/entry-default-unsigned.hap"
 BUNDLE="io.legato.kazusa"
 ABILITY="EntryAbility"
