@@ -40,6 +40,8 @@ export class BookInfoBookUi {
   durChapterPos: number = 0;
   remark: string | null = null;
   intro: string | null = null;
+  /** 本地文本书的超长章节拆分开关（上游 book.getSplitLongChapter()，经 config.splitLongChapter 派生） */
+  splitLongChapter: boolean = true;
 }
 
 /** 上游 BookInfoSourceUi：当前书源能不能登录 / 有没有自定义按钮 */
@@ -103,6 +105,10 @@ export class BookInfoUiState {
   readRecordTimelineDays: ReadRecordTimelineDay[] = [];
   /** 作者其它作品 / 关联书籍模块。上游 BookInfoUiState.relatedBooks :39 */
   relatedBooks: RelatedBooksUi[] = [];
+  /** 详情页日志面板开关（上游 UiState.showAppLogSheet :68；面板本体随 notPorted 提示） */
+  showAppLogSheet: boolean = false;
+  /** 私密标记（上游 UiState.bookPrivate :64；网关未移植，常 false，菜单文案随它翻转） */
+  bookPrivate: boolean = false;
 }
 
 /** 上游 ui/widget/components/variable/VariableEditor.kt:17-22 VariableEditorUiState（4 字段逐字对齐） */

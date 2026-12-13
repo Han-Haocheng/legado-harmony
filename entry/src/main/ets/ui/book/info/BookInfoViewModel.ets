@@ -146,6 +146,11 @@ export class BookInfoViewModel {
     return this.state;
   }
 
+  /** 屏层读带载荷 Sheet（VARIABLE）的编辑器内容；kind 仍以 snapshot().sheet 为准 */
+  pendingSheetSnapshot(): BookInfoSheet | null {
+    return this.pendingSheet;
+  }
+
   groupsSnapshot(): BookGroup[] {
     return this.groups;
   }
@@ -402,6 +407,7 @@ export class BookInfoViewModel {
     ui.durChapterPos = book.durChapterPos;
     ui.remark = book.remark;
     ui.intro = book.intro;
+    ui.splitLongChapter = book.getSplitLongChapter();
     return ui;
   }
 

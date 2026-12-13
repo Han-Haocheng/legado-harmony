@@ -35,6 +35,8 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
  *   OpenSourceLogin    → onOpenSourceLogin(sourceUrl)
  *   CopyText           → 系统剪贴板
  *   OpenSearch         → onOpenSearch(keyword)
+ *   NavigateToBookInfo → onOpenBookInfo(name, author, origin, coverPath)（相关书籍/冲突副本跳转）
+ *   NavigateToExploreShow → onOpenExploreShow(sourceUrl)（相关书籍 More）
  *   （OpenFile / 生物验证 / 文件选择器 / WebView 简介 —— 对应能力未移植，见 BookInfoScreen 说明）
  *
  * 组件名 BookInfoDetailHost：ui/main/routes/ 里曾有同名过渡件（@Component 按名字全局注册，
@@ -67,6 +69,10 @@ export struct BookInfoDetailHost {
   onOpenSearch: (keyword: string) => void = () => {};
   /** 集成接线（agent-4）：书籍知识页（上游 onOpenKnowledgeList(bookUrl)） */
   onOpenKnowledgeList: (bookUrl: string) => void = () => {};
+  /** 相关书籍/冲突副本 → 另一本书详情（上游 onNavigateToBookInfo） */
+  onOpenBookInfo: (name: string, author: string, origin: string, coverPath: string) => void = () => {};
+  /** 相关书籍 More → 发现页书单（上游 onNavigateToExploreShow） */
+  onOpenExploreShow: (sourceUrl: string) => void = () => {};
   /** 书架数据可能变了（入架/删书/改分组/改备注），由导航宿主决定怎么刷新 */
   onShelfChanged: () => void = () => {};
 
@@ -168,6 +174,10 @@ export struct BookInfoDetailHost {
         this.onOpenSearch(effect.text);
       } else if (effect.kind === BookInfoEffectKind.OPEN_KNOWLEDGE) {
         this.onOpenKnowledgeList(effect.bookUrl);
+      } else if (effect.kind === BookInfoEffectKind.NAVIGATE_TO_BOOK_INFO) {
+        this.onOpenBookInfo(effect.navName, effect.navAuthor, effect.navOrigin, effect.navCoverPath);
+      } else if (effect.kind === BookInfoEffectKind.NAVIGATE_TO_EXPLORE_SHOW) {
+        this.onOpenExploreShow(effect.sourceUrl);
       }
     }
   }
