@@ -18,6 +18,19 @@
       "note": "2026-12-13 #183 预览第一波登记：定式 = 文件尾预览专段注释行 + @Preview({ title:'<StructName>', deviceType:'phone', width:1080, height:2340, colorMode:'light' }) + @Component struct <StructName>Preview 包裹被预览组件；样例数据只走参数默认值或预览注入字段（ContinueReadingCards.itemsOverride / TtsCacheScreen.cleanDaysOverride 同款），预览路径禁 DB/网络/AppStorage 生产依赖（预览器能力受限）；不改运行时行为。"
     },
     {
+      "id": "findGroupPersist",
+      "capability": "页签内选中分组持久化（settings 单存储：AppConfigStore 写读同键，冷启校验回落）",
+      "canonical": "entry/src/main/ets/ui/main/explore/FindScreen.ets#restoreSelectedGroup",
+      "mergeTarget": "entry/src/main/ets/ui/main/explore/FindScreen.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": ["分组持久化", "选中分组", "explore_selected_group", "分组选择持久化"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 #183 find-group-persist 登记即声明唯一：发现页选中分组持久化复用 settings 单存储（AppConfigStore，与 BookshelfSettings 的 shelfLayout/shelfSort/bookshelfSelectedGroupId 同一存储文件与写链），键 explore_selected_group（app-only 键，放使用点常量，PreferKey.ets 是生成物手补键会被 gen-settings.mjs 再生成清掉，与 HomepageSettingsRepository KEY_HOMEPAGE_SOURCE_HIDDEN 同先例）；写=点选即存、读=loadAll 校验回落清键；禁第二套存储（DataPreferences/新偏好文件）。"
+    },
+    {
       "id": "sdk-sig",
       "capability": "SDK API 签名查询与索引（d.ets 声明行 / @since / 文件:行）",
       "canonical": "scripts/sdk-sig.mjs",
