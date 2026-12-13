@@ -21,6 +21,8 @@ import { createRuntime, resetRuntime, evalInRuntime, setHostObject, hostObjectNa
 import { JsWorkerRequest, JsWorkerReply, JsRuntimeOptions, JsWorkerRequestKind,
   JS_SAB_STATE_INDEX, JS_SAB_LENGTH_INDEX, JS_SAB_PAYLOAD_OFFSET } from './JsEngineProtocol';
 import { JsHostBridge } from './JsHostBridge';
+import { JsNetBridge } from './JsNetBridge';
+import { installSyncHttpClient } from './JsSyncHttpClient';
 import { JS_PURE_PRELUDE } from './JsPurePrelude';
 
 const DOMAIN: number = 0x4a33;
@@ -102,6 +104,8 @@ export function startJsEngineWorker(): void {
     if (!setHostObject(handle, 'java', hostBridge)) {
       hilog.warn(DOMAIN, TAG, '%{public}s', 'setHostObject failed; java.* will throw');
     }
+    // P1（Goal #183）：同步网络后端接线（本线程内创建 net 子 Worker + Atomics 桥；官方多级 Worker）。
+    installSyncHttpClient(new JsNetBridge());
     return '';
   };
 
@@ -115,7 +119,16 @@ export function startJsEngineWorker(): void {
       options = req.options;
     }
     if (req.kind === JsWorkerRequestKind.INIT) {
-      const err: string = ensureRuntime();
+      // P0-b（Goal #183）：init 异常必须被 worker 捕获回宿主（jscrash-2054/2055：createRuntime of
+      // undefined 自 :95 ensureRuntime 炸穿 INIT 分支 → 进程死）。回 JsEngineUnavailableError 后
+      // 主线程走既有 dropWorker/重建路径。
+      let err: string = '';
+      try {
+        err = ensureRuntime();
+      } catch (ex) {
+        err = 'createRuntime threw: ' + String(ex);
+        hilog.error(DOMAIN, TAG, '%{public}s', err);
+      }
       const out = new JsWorkerReply();
       out.seq = req.seq;
       out.handle = handle;
@@ -130,7 +143,14 @@ export function startJsEngineWorker(): void {
     }
     if (req.kind === JsWorkerRequestKind.EVAL) {
       let out: JsWorkerReply;
-      const err: string = ensureRuntime();
+      // P0-b：ensureRuntime 同样在 try 内（lazy init 的 lazy init 异常与 INIT 分支同因同果）。
+      let err: string = '';
+      try {
+        err = ensureRuntime();
+      } catch (ex) {
+        err = 'createRuntime threw: ' + String(ex);
+        hilog.error(DOMAIN, TAG, '%{public}s', err);
+      }
       if (err.length > 0) {
         out = buildReply(req.seq, null, err);
       } else {
