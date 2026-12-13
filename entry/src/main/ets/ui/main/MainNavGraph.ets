@@ -355,6 +355,19 @@ export struct MainNavGraphContent {
             const param: BookInfoEditParam = new BookInfoEditParam();
             param.bookUrl = bookUrl;
             MainNavigator.navigateToRoute(ROUTE_BOOK_INFO_EDIT, param);
+          },
+          onOpenBookInfo: (name: string, author: string, origin: string, coverPath: string) => {
+            const param: BookInfoParam = new BookInfoParam();
+            param.name = name;
+            param.author = author;
+            param.origin = origin;
+            param.coverPath = coverPath;
+            MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+          },
+          onOpenExploreShow: (sourceUrl: string) => {
+            const param: ExploreShowParam = new ExploreShowParam();
+            param.bookSourceUrl = sourceUrl;
+            MainNavigator.navigateToRoute(ROUTE_EXPLORE_SHOW, param);
           }
         })
       } else if (this.routeName === ROUTE_TOC) {

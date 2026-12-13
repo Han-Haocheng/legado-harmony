@@ -2,20 +2,25 @@ import { BookGroup } from '../../../../data/entities/BookGroup';
 import { BookSource } from '../../../../data/entities/BookSource';
 import { SearchBook } from '../../../../service/source/schedule/SourceScheduler';
 import {
+  BookshelfConflict,
+  ConflictBookSummary
+} from '../../../../domain/usecase/AddToBookshelfUseCase';
+import { ReadRecordTimelineDay } from '../../../../data/entities/readRecord/ReadRecordTimelineDay';
+import { ReadRecordSession } from '../../../../data/entities/ReadRecordSession';
+import {
   BookInfoIntent,
   BookInfoIntentKind,
-  ChangeSourceMigrationOptions
+  ChangeSourceMigrationOptions,
+  VariableEditorUiState
 } from '../BookInfoContract';
 import { HosSpacing } from '../../../theme/HosTokens';
 import { DetailTheme } from './theme/detailTheme';
+import { ReadRecordFormatter } from '../../readRecord/ReadRecordFormatter';
 
 /**
  * 详情页底部面板集（单层 bindSheet 内容，规格 §4.4「操作面板」）。
- * 上游：ui/book/info/BookInfoSheets.kt（297 行）+ ShelfDeleteSheet.kt（182 行）。
- *   GroupSelectSheet  → DetailGroupSheet
- *   ChangeCoverSheet  → DetailCoverSheet
- *   ChangeSourceSheet → DetailSourceSheet（单源搜索 → 选条目 → 替换/新增，重做版）
- *   ShelfDeleteSheet  → DetailShelfDeleteSheet
+ * 上游：ui/book/info/BookInfoSheets.kt + ShelfDeleteSheet.kt + BookInfoReadRecordSheet.kt +
+ * ui/widget/components/variable/VariableEditorSheet.kt + ui/widget/components/conflict/BookshelfConflictSheet.kt。
  * 面板不碰数据层：搜索经 onSearch 回调回 ViewModel，选中后回填 BookInfoIntent。
  */
 
@@ -235,6 +240,7 @@ export struct DetailSourceSheet {
     intent.searchBookCover = hit.coverUrl;
     intent.searchBookLastChapter = hit.lastChapter;
     intent.searchBookWordCount = hit.wordCount;
+    // scheduler SearchBook 的字段是非空串；intent 载荷字段同为 string，直接回填
     intent.options = this.options();
     return intent;
   }
@@ -420,8 +426,8 @@ export struct DetailSourceSheet {
 }
 
 /**
- * 已入架书籍的删除面板。上游：ui/book/info/ShelfDeleteSheet.kt（182 行）。
- * 上游这一页还列出「同一部作品的其他副本」供切换/防误删；冲突用例未移植，
+ * 已入架书籍的删除面板。上游：ui/book/info/ShelfDeleteSheet.kt。
+ * 上游这一页还列出「同一部作品的其他副本」供切换/防误删；副本切换走冲突面板的候选列表语义，
  * 这里保留删除确认与「保留原件」语义（deleteOriginal 载荷随 SHELF_DELETE_CONFIRM 上抛）。
  */
 @Component
@@ -439,7 +445,7 @@ export struct DetailShelfDeleteSheet {
         .fontColor(DetailTheme.text)
         .width('100%')
         .textAlign(TextAlign.Start)
-      Text('《' + this.bookName + '》会从书架移除，章节缓存一并清除。（上游还会列出同一作品的其他副本供切换，冲突用例未移植。）')
+      Text('《' + this.bookName + '》会从书架移除，章节缓存一并清除。')
         .fontSize(DetailTheme.rowCaption)
         .fontColor(DetailTheme.subText)
         .width('100%')
@@ -469,6 +475,346 @@ export struct DetailShelfDeleteSheet {
   }
 }
 
+/**
+ * 阅读记录面板（Sheet 形态）。上游：BookInfoReadRecordSheet.kt（总时长卡 + 按天时间线）。
+ * 数据源 = UiState.readRecordTotalTime / readRecordTimelineDays（VM observeReadRecordIfNeeded 已在状态里）。
+ */
+@Component
+export struct DetailReadRecordSheet {
+  @Prop totalReadTime: number = 0;
+  @Prop timelineDays: ReadRecordTimelineDay[] = [];
+  onDismiss: () => void = () => {};
+
+  /** 上游 TimelineSessionRow：HH:mm 结束时刻 + 时长 + 第N章（words>0 才显示） */
+  @Builder
+  sessionRow(session: ReadRecordSession) {
+    Row() {
+      Column({ space: HosSpacing.xs }) {
+        Text(ReadRecordFormatter.formatClock(session.endTime))
+          .fontSize(DetailTheme.rowTitle)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(DetailTheme.text)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+        Text(ReadRecordFormatter.formatDuration(session.endTime - session.startTime))
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.subText)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      if (session.words > 0) {
+        Text('第' + session.words.toString() + '章')
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.accent)
+      }
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 44 })
+  }
+
+  build() {
+    Column({ space: HosSpacing.md }) {
+      Row() {
+        Text('阅读记录')
+          .fontSize(DetailTheme.sheetTitle)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(DetailTheme.text)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Start)
+        Text('关闭')
+          .fontSize(DetailTheme.headSub)
+          .fontColor(DetailTheme.accent)
+          .padding(HosSpacing.sm)
+          .accessibilityText('关闭阅读记录面板')
+          .onClick(() => {
+            this.onDismiss();
+          })
+      }
+      .width('100%')
+
+      Column({ space: HosSpacing.xs }) {
+        Text('累计阅读时长')
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.accent)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+        Text(ReadRecordFormatter.formatDuration(this.totalReadTime))
+          .fontSize(DetailTheme.sheetTitle)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(DetailTheme.text)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+      }
+      .width('100%')
+      .padding(HosSpacing.md)
+      .backgroundColor(DetailTheme.card)
+      .borderRadius(DetailTheme.cardRadius)
+
+      if (this.timelineDays.length === 0) {
+        Text('暂无阅读记录')
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.subText)
+          .width('100%')
+          .padding({ top: HosSpacing.lg, bottom: HosSpacing.lg })
+          .textAlign(TextAlign.Center)
+      } else {
+        Scroll() {
+          Column({ space: HosSpacing.xs }) {
+            ForEach(this.timelineDays, (day: ReadRecordTimelineDay) => {
+              Text(day.date)
+                .fontSize(DetailTheme.rowTitle)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(DetailTheme.accent)
+                .width('100%')
+                .padding({ top: HosSpacing.sm })
+                .textAlign(TextAlign.Start)
+              ForEach(day.sessions, (session: ReadRecordSession) => {
+                this.sessionRow(session)
+              }, (session: ReadRecordSession) => session.id.toString())
+            }, (day: ReadRecordTimelineDay) => day.date)
+          }
+          .width('100%')
+        }
+        .constraintSize({ maxHeight: 320 })
+        .width('100%')
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+      }
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.md, bottom: HosSpacing.xxl })
+  }
+}
+
+/**
+ * 变量编辑面板。上游：ui/widget/components/variable/VariableEditorSheet.kt（title/key/value/comment 四件套，
+ * comment 多行只读展示，value 可编辑，保存走 SaveVariable）。
+ */
+@Component
+export struct DetailVariableSheet {
+  @Prop title: string = '';
+  @Prop comment: string = '';
+  @Prop initialValue: string = '';
+  @State draft: string = '';
+  onSave: (value: string) => void = () => {};
+  onDismiss: () => void = () => {};
+
+  aboutToAppear(): void {
+    this.draft = this.initialValue;
+  }
+
+  build() {
+    Column({ space: HosSpacing.md }) {
+      Row() {
+        Text(this.title)
+          .fontSize(DetailTheme.sheetTitle)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(DetailTheme.text)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Start)
+        Text('取消')
+          .fontSize(DetailTheme.headSub)
+          .fontColor(DetailTheme.accent)
+          .padding(HosSpacing.sm)
+          .accessibilityText('取消编辑变量')
+          .onClick(() => {
+            this.onDismiss();
+          })
+      }
+      .width('100%')
+
+      if (this.comment.length > 0) {
+        Text(this.comment)
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.subText)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+      }
+
+      TextArea({ placeholder: '变量值（JSON）', text: this.initialValue })
+        .constraintSize({ minHeight: 96 })
+        .onChange((value: string) => {
+          this.draft = value;
+        })
+
+      Button('保存')
+        .width('100%')
+        .height(42)
+        .onClick(() => {
+          this.onSave(this.draft);
+        })
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.md, bottom: HosSpacing.xxl })
+  }
+}
+
+/**
+ * 书架冲突面板。上游：ui/widget/components/conflict/BookshelfConflictSheet.kt ——
+ * 加入书架时发现同名同作者副本：卡片点击 = 打开在架书详情；单选候选（多候选时）；
+ * 「共存」直接关面板；「迁移」复用换源携带数据开关。
+ */
+@Component
+export struct DetailConflictSheet {
+  @Prop conflict: BookshelfConflict | null = null;
+  @Prop isResolving: boolean = false;
+  @State showOptions: boolean = false;
+  @State selectedUrl: string = '';
+  onOpenExistingBook: (summary: ConflictBookSummary) => void = () => {};
+  onCoexist: (existingBookUrl: string, options: ChangeSourceMigrationOptions) => void = () => {};
+  onMigrate: (existingBookUrl: string, options: ChangeSourceMigrationOptions) => void = () => {};
+  onDismiss: () => void = () => {};
+
+  private candidates(): ConflictBookSummary[] {
+    return this.conflict === null ? [] : this.conflict.candidates;
+  }
+
+  private target(): ConflictBookSummary | null {
+    const list: ConflictBookSummary[] = this.candidates();
+    if (list.length === 0) {
+      return null;
+    }
+    for (const item of list) {
+      if (item.bookUrl === this.selectedUrl) {
+        return item;
+      }
+    }
+    return list[0];
+  }
+
+  build() {
+    Column({ space: HosSpacing.md }) {
+      Row() {
+        Text('书架已有同作品')
+          .fontSize(DetailTheme.sheetTitle)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(DetailTheme.text)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Start)
+        Text('关闭')
+          .fontSize(DetailTheme.headSub)
+          .fontColor(DetailTheme.accent)
+          .padding(HosSpacing.sm)
+          .accessibilityText('关闭冲突面板')
+          .onClick(() => {
+            this.onDismiss();
+          })
+      }
+      .width('100%')
+
+      Text('书架里已经有这本书的其他副本，可以打开查看、共存，或把当前内容迁移过去。')
+        .fontSize(DetailTheme.rowCaption)
+        .fontColor(DetailTheme.subText)
+        .width('100%')
+        .textAlign(TextAlign.Start)
+
+      List() {
+        ForEach(this.candidates(), (candidate: ConflictBookSummary) => {
+          ListItem() {
+            Row({ space: HosSpacing.sm }) {
+              if (this.candidates().length > 1) {
+                Radio({ value: candidate.bookUrl, group: 'conflictCandidates' })
+                  .checked(this.selectedUrl === candidate.bookUrl)
+                  .onChange((checked: boolean) => {
+                    if (checked) {
+                      this.selectedUrl = candidate.bookUrl;
+                    }
+                  })
+              }
+              Column({ space: HosSpacing.xs }) {
+                Text(candidate.name + ' · ' + candidate.author)
+                  .fontSize(DetailTheme.rowTitle)
+                  .fontColor(DetailTheme.text)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+                  .textAlign(TextAlign.Start)
+                Text('书源：' + candidate.sourceName)
+                  .fontSize(DetailTheme.rowCaption)
+                  .fontColor(DetailTheme.subText)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+                  .textAlign(TextAlign.Start)
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              Text('打开')
+                .fontSize(DetailTheme.rowTitle)
+                .fontColor(DetailTheme.accent)
+                .padding(HosSpacing.sm)
+                .accessibilityText('打开在架书籍 ' + candidate.name)
+                .onClick(() => {
+                  this.onOpenExistingBook(candidate);
+                })
+            }
+            .width('100%')
+            .constraintSize({ minHeight: 56 })
+          }
+        }, (candidate: ConflictBookSummary) => candidate.bookUrl)
+      }
+      .constraintSize({ maxHeight: 260 })
+      .width('100%')
+
+      if (this.showOptions) {
+        Text('迁移时携带的数据（上游 ChangeSourceMigrationOptionsSheet 同面）')
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.subText)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+        Text('迁移按默认全量开关执行（章节/进度/分组/封面/分类/备注/作者/阅读设置）。逐项开关面板属换源面板本体的能力，本面板给默认迁移。')
+          .fontSize(DetailTheme.rowCaption)
+          .fontColor(DetailTheme.subText)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+      }
+
+      if (this.isResolving) {
+        LoadingProgress()
+          .width(24)
+          .height(24)
+          .color(DetailTheme.accent)
+      }
+
+      Row({ space: HosSpacing.md }) {
+        Button('共存')
+          .layoutWeight(1)
+          .height(42)
+          .backgroundColor(DetailTheme.card)
+          .fontColor(DetailTheme.text)
+          .enabled(!this.isResolving && this.target() !== null)
+          .onClick(() => {
+            const t: ConflictBookSummary | null = this.target();
+            if (t !== null) {
+              this.onCoexist(t.bookUrl, new ChangeSourceMigrationOptions());
+            }
+          })
+        Button(this.showOptions ? '确认迁移' : '迁移…')
+          .layoutWeight(1)
+          .height(42)
+          .enabled(!this.isResolving && this.target() !== null)
+          .onClick(() => {
+            const t: ConflictBookSummary | null = this.target();
+            if (t === null) {
+              return;
+            }
+            if (!this.showOptions) {
+              this.showOptions = true;
+              return;
+            }
+            this.onMigrate(t.bookUrl, new ChangeSourceMigrationOptions());
+          })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.xl, right: HosSpacing.xl, top: HosSpacing.md, bottom: HosSpacing.xxl })
+  }
+}
+
 // ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
 
 function previewGroups(): BookGroup[] {
@@ -487,6 +833,26 @@ function previewSources(): BookSource[] {
   s.bookSourceName = '示例书源';
   s.bookSourceGroup = '默认';
   return [s];
+}
+
+function previewTimeline(): ReadRecordTimelineDay[] {
+  const s1: ReadRecordSession = new ReadRecordSession();
+  s1.id = 1;
+  s1.startTime = 1765570000000;
+  s1.endTime = 1765573600000;
+  s1.words = 12;
+  const s2: ReadRecordSession = new ReadRecordSession();
+  s2.id = 2;
+  s2.startTime = 1765483000000;
+  s2.endTime = 1765484800000;
+  const day: ReadRecordTimelineDay = new ReadRecordTimelineDay('2026-12-13', [s1, s2]);
+  return [day];
+}
+
+function previewConflict(): BookshelfConflict {
+  const incoming: ConflictBookSummary = new ConflictBookSummary('https://a/1', '诡秘之主', '爱潜水的乌贼', null, null, 'https://a', '示例书源A', 1392, null);
+  const existing: ConflictBookSummary = new ConflictBookSummary('https://b/2', '诡秘之主', '爱潜水的乌贼', null, null, 'https://b', '示例书源B', 1380, null);
+  return new BookshelfConflict(incoming, [existing]);
 }
 
 @Preview({ title: 'DetailGroupSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
@@ -536,5 +902,51 @@ struct DetailShelfDeleteSheetPreview {
       DetailShelfDeleteSheet({ bookName: '诡秘之主', deleteOriginal: false, onConfirm: () => {}, onDismiss: () => {} })
     }
     .backgroundColor(DetailTheme.card)
+  }
+}
+
+@Preview({ title: 'DetailReadRecordSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailReadRecordSheetPreview {
+  build() {
+    Column() {
+      DetailReadRecordSheet({ totalReadTime: 3723000, timelineDays: previewTimeline(), onDismiss: () => {} })
+    }
+    .backgroundColor(DetailTheme.bg)
+  }
+}
+
+@Preview({ title: 'DetailVariableSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailVariableSheetPreview {
+  build() {
+    Column() {
+      DetailVariableSheet({
+        title: '设置源变量',
+        comment: '源变量可在js中通过source.getVariable()获取',
+        initialValue: '{"token":"示例"}',
+        onSave: () => {},
+        onDismiss: () => {}
+      })
+    }
+    .backgroundColor(DetailTheme.bg)
+  }
+}
+
+@Preview({ title: 'DetailConflictSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct DetailConflictSheetPreview {
+  build() {
+    Column() {
+      DetailConflictSheet({
+        conflict: previewConflict(),
+        isResolving: false,
+        onOpenExistingBook: () => {},
+        onCoexist: () => {},
+        onMigrate: () => {},
+        onDismiss: () => {}
+      })
+    }
+    .backgroundColor(DetailTheme.bg)
   }
 }

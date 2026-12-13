@@ -1,52 +1,80 @@
 # 书籍详情页移植清单（ui/book/info）
 
 上游目录：`app/src/main/java/io/legado/app/ui/book/info/`，共 **11 个文件 6,935 行**。
-本目录（W2-D 壳重写后，树 @ feat/w2-detail-b）：合同/VM/用例 3 件保留 + 屏壳 7 件（detail/ 6 件 + 屏本体）。
+本目录（2026-12-13 补全批，树 @ feat/ui-bookinfo-complete 自 origin/main 18c5104）：合同/VM/用例 3 件保留 +
+屏壳 7 件（detail/ 6 件 + 屏本体），面板集扩为 6 sheet + 冲突面板（DetailSheets.ets）。
 基线提交 cac41d19d（上游对齐基准不变）。
 
 ## 1. 上游文件 · 角色 · 落点
 
 | 上游文件 | 行数 | 角色 | 本端落点 | 状态 |
 | --- | --- | --- | --- | --- |
-| BookInfoContract.kt | 397 | UiState / Intent / Effect / Sheet / Dialog / MenuAction | BookInfoContract.ets | 移植（状态字段按能力裁剪，逐条注明） |
+| BookInfoContract.kt | 397 | UiState / Intent / Effect / Sheet / Dialog / MenuAction | BookInfoContract.ets | 移植（字段按能力裁剪，逐条注明） |
 | BookInfoScreen.kt | 2,551 | 页面：顶栏 / 封面 / 头部 / 操作栏 / 摘要 / 简介 / 面板 / 弹窗 / AI 区块 | BookInfoScreen.ets（HDS 壳重写版）+ detail/ 六件 | 壳重写（见 §2）；AI 区块与简介 WebView 未移植 |
 | BookInfoViewModel.kt | 2,163 | 页面状态与全部动作 | BookInfoViewModel.ets | 核心移植；依赖未落地能力的动作返回「未移植」提示 |
-| BookInfoRouteScreen.kt | 348 | 宿主：initData / effects 分派 / 生命周期 | BookInfoRouteScreen.ets（BookInfoDetailHost） | 移植 + BackGate/SnackBar 接线 |
-| BookInfoSheets.kt | 297 | 分组 / 换封面 / 换源 / 网页文件面板 | detail/DetailSheets.ets（四面板） | 分组=移植；换封面=简化；换源=重做（见 §4） |
-| ShelfDeleteSheet.kt | 182 | 已入架删除面板（含其他副本） | detail/DetailSheets.ets（DetailShelfDeleteSheet） | 简化（副本列表依赖冲突用例，未移植） |
-| BookInfoReadRecordSheet.kt | 167 | 阅读记录时间线 | — | 未移植（无阅读记录仓库） |
+| BookInfoRouteScreen.kt | 348 | 宿主：initData / effects 分派 / 生命周期 | BookInfoRouteScreen.ets（BookInfoDetailHost） | 移植 + BackGate/SnackBar/相关书籍跳转接线 |
+| BookInfoSheets.kt | 297 | 分组 / 换封面 / 换源 / 网页文件面板 | detail/DetailSheets.ets（面板集） | 分组=移植；换封面=简化；换源=重做（见 §4） |
+| ShelfDeleteSheet.kt | 182 | 已入架删除面板 | detail/DetailSheets.ets（DetailShelfDeleteSheet） | 移植（副本切换并入冲突面板候选列表） |
+| BookInfoReadRecordSheet.kt | 167 | 阅读记录时间线 | detail/DetailSheets.ets（DetailReadRecordSheet） | **移植（本批）** |
 | BookInfoBackdropStyle.kt | 30 | 封面取色背景 | 并入 DetailHead 封面色块（未做取色渐变） | 合并实现 |
 | BookInfoCoverSizing.kt | 20 | 封面尺寸常量 | 并入 DetailHead（108×158） | 合并实现 |
-| edit/BookInfoEditScreen.kt | 579 | 编辑书籍信息页 | — | 未移植（宿主已留 onOpenBookInfoEdit 回调） |
-| edit/BookInfoEditViewModel.kt | 201 | 编辑页 VM | — | 未移植 |
+| edit/BookInfoEditScreen.kt | 579 | 编辑书籍信息页 | edit/BookInfoEditScreen.ets | 已移植（路由 ROUTE_BOOK_INFO_EDIT） |
+| edit/BookInfoEditViewModel.kt | 201 | 编辑页 VM | edit/ 侧 | 已移植 |
 
-换源用例另取自（不属于 ui/book/info，但这条链必须一起看）：
-`domain/usecase/ChangeBookSourceUseCase.kt`(249) + `domain/usecase/BookMigration.kt`(117)
-→ 本目录 `ChangeSourceUseCase.ets`。上游这两份属 domain 用例层，鸿蒙侧 domain/ 暂无 usecase 目录，
-先放在页面域里，文件头写明搬回 domain 时要对照的位置。
+另承接（上游在 ui/widget/components/，功能点归本屏菜单）：
+`conflict/BookshelfConflictSheet.kt` → DetailConflictSheet（**本批移植**）；
+`variable/VariableEditorSheet.kt` → DetailVariableSheet（**本批移植**）。
 
-## 2. HDS 壳结构（issue #172 规格v1 §4.4，W2-D）
+## 2. 功能点清单（视图四原则之「功能一样」，逐条勾选）
 
-| 区块 | 组件 | 令牌 | 接线动作 |
-| --- | --- | --- | --- |
-| 顶栏 | HdsNavDestination.titleBar MINI（pages/Index.ets 壳承载）+ menu「更多操作」 | HDS 内置 | 菜单旗标 → 屏内 bindMenu 14 项（键序=上游 books 菜单逐字对齐） |
-| 头部信息 | detail/DetailHead.ets（封面 108×158 / 书名 / 作者·载体 / 书源 / 进度 / 章节数） | DetailTheme（HosTokens 过渡，裁决 4） | COVER_CLICK；目录加载中 LoadingProgress |
-| 动作区 | 阅读按钮（屏内 Button）+ HdsActionBar primary 槽 | HDS 内置 + DetailTheme | READ_CLICK（ROUTE_READ_BOOK 由 MainNavGraph 既有分支接） |
-| 菜单栏 | 屏内 menuAction 行（目录/加入书架/换源/分组，sys.symbol 图标） | DetailTheme | TOC/SHELF/CHANGE_SOURCE/GROUP_CLICK |
-| 元信息 | detail/DetailMetaCard.ets（章节/分组/来源/备注四格） | DetailTheme | 无 |
-| 简介/备注 | detail/DetailIntro.ets（简介 + 编辑备注入口） | DetailTheme | REMARK_CLICK |
-| 操作面板 | detail/DetailSheets.ets（单层 bindSheet：分组/封面/换源/删除） | DetailTheme | BookInfoSheetKind 既有分派（控制面不动） |
-| 弹窗 | detail/DetailOverlays.ets（备注编辑浮层） | DetailTheme | UPDATE_REMARK / DISMISS_DIALOG |
-| 反馈 | ShellFeedback.show（HdsSnackBar；取不到 UIContext 退 AppToast） | HDS 内置 | SHOW_MESSAGE effect |
+### 2.1 顶栏动作（上游 TopBarActions + OverflowMenu :892-1156）
 
-**ActionBar 机制结论（PR 登记缺口）**：HdsActionBarButton 在本机 SDK 26.0.1
-`@hms.hds.HdsActionBar.d.ets` 类本体（:316）无 onClick 字段；构造选项接口
-ActionBarButtonOptions.onClick?: Callback<void>（:175）传入后编译报 not assignable（实测）。
-据此「开始阅读」primary 动作以屏内 ArkUI Button 承载（HDS 兜底口径），HdsActionBar
-primary 槽仍挂同图标按钮占位；guide 页面为 JS 渲染无法取到用法示例，此结论以 d.ets 实读为准。
+- [x] 更多菜单键面 = 上游条件位逐条对齐（DetailMenuKeys.visible）：
+  自定义按钮(源有)/编辑(入架)/刷新/阅读记录/独立关闭阅读记录(入架)/重新同步远程(本地)/
+  上传 WebDav(本地)/登录(源有)/设置源变量/设置书籍变量/拷贝书籍URL/拷贝目录URL(有源)/
+  置顶/允许更新(非本地)/拆分超长章节(本地文本)/删除提醒/清理缓存/日志/标记(取消)私密
+- [x] 编辑 → OPEN_BOOK_INFO_EDIT → ROUTE_BOOK_INFO_EDIT（可断言：路由名）
+- [x] 刷新 → refreshBook（目录重载，isTocLoading 翻转）
+- [x] 分享 → 系统分享面板 systemShare.ShareController（本批；不可达退剪贴板复制）
+- [x] 拷贝书籍/目录 URL → 剪贴板 + SHOW_MESSAGE（可断言：剪贴板内容）
+- [x] 清除缓存 → ClearBookCacheUseCase（可断言：缓存任务行清零）
+- [x] 登录 → OPEN_SOURCE_LOGIN（书源登录页路由）
+- [x] 允许/禁止更新目录 → book.canUpdate 翻转 + 落库（可断言：books 表字段）
+- [x] 独立关闭/开启阅读记录 → book.disableReadRecord 翻转 + 落库（可断言：books 表字段）
+- [x] 删除前提醒开关 → state.deleteAlertEnabled 翻转（控制删除是否直删）
+- [x] 置顶 → book.order 顶到最小 order − 1 + 落库（可断言：books.order）
+- [x] 拆分超长章节 → book.setSplitLongChapter + 目录重载（本批接线进菜单；条件位=本地文本）
+- [x] 变量编辑 → VARIABLE sheet（DetailVariableSheet；源变量/书籍变量保存走 setVariable 分流，可断言：重新打开面板回显）
+- [x] 自定义按钮 / WebDAV 上传同步 / 日志 / 私密标记 → 「未移植（上游：…）」提示，不做静默失败
 
-**层级两层制（规格 §3.3）**：页内不再有 Stack 叠层顶栏；bindSheet 仅一层（面板内不再弹层）；
-备注是弹窗语义用页内浮层；旧 BookInfoSheets.ets 已删（见 §5）。
+### 2.2 动作区（上游 BookInfoActions :1432-1533 四卡）
+
+- [x] 阅读按钮（primary）：READ_CLICK → OPEN_READER（本地缺文件时拦截 + 提示）
+- [x] 目录卡：TOC_CLICK → OPEN_TOC（目录为空不给进；未入架先入架）
+- [x] 书架卡：已入架 → 删除面板（提醒开）或直删（提醒关）；未入架 → 加入书架
+- [x] 换源卡：CHANGE_SOURCE_CLICK → SOURCE_PICKER sheet
+- [x] 分组卡：GROUP_CLICK → GROUP_PICKER sheet（上游=长按书架卡，交互位本 Goal 授权面）
+- [x] 分享卡（本批）：systemShare 分享面板
+
+### 2.3 面板与弹窗（单层 bindSheet，规格 §3.3）
+
+- [x] 分组：DetailGroupSheet（单选 + 确定 → SELECT_GROUP；未入架选自定义分组顺带入架）
+- [x] 封面：DetailCoverSheet（恢复书源封面 / 手填地址；跨源搜书网格未移植，面板内注明）
+- [x] 换源：DetailSourceSheet（单源按需搜索 → 选条目 → 8 项迁移开关 → 替换/新增）
+- [x] 删除：DetailShelfDeleteSheet（deleteOriginal 载荷 → SHELF_DELETE_CONFIRM）
+- [x] 阅读记录：DetailReadRecordSheet（总时长卡 + 按天时间线；**本批**）
+- [x] 变量：DetailVariableSheet（title/value/comment 四件套；**本批**）
+- [x] 冲突：DetailConflictSheet（候选列表/单选/打开/共存/迁移；**本批**；作为 bindSheet 内容体呈现）
+- [x] 备注编辑：DetailRemarkOverlay（页内浮层，UPDATE_REMARK 落库可断言）
+
+### 2.4 正文区块
+
+- [x] 头部：DetailHead（封面 108×158 / 书名 / 作者·载体 / 书源 / 进度 / 章节数 / 目录加载中）
+- [x] 元信息：DetailMetaCard（章节/分组/来源/备注四格）
+- [x] 简介：DetailIntro（纯文本去标签；上游 WebView 简介未移植）
+- [x] 阅读记录摘要行（**本批**：累计时长 + 查看入口；有数据才显示）
+- [x] 关联书籍横排（**本批**：RelatedBooksBanner 等价物；点书跳详情、More 跳发现页）
+- [x] 本地文件缺失提示卡
 
 ## 3. 页面骨架对应表
 
@@ -55,46 +83,66 @@ primary 槽仍挂同图标按钮占位；guide 页面为 JS 渲染无法取到�
 | BookInfoTransparentTopAppBar / TopBarActions / OverflowMenu | pages/Index.ets titleBar「更多操作」+ 屏内 bindMenu menuItems() |
 | BookInfoBackdrop | DetailHead 封面色块（未做取色渐变） |
 | BookInfoHeader | detail/DetailHead.ets |
-| BookInfoActions | 阅读按钮（primary）+ detailMenuRow()（目录/加入书架/换源/分组） |
-| BookInfoSummary | detail/DetailMetaCard.ets（章节 / 分组 / 来源 / 备注） |
+| BookInfoActions | detailMenuRow()（目录/书架/换源/分组/分享）+ 阅读按钮 |
+| BookInfoSummary | DetailMetaCard + readRecordRow（阅读记录摘要） |
 | BookInfoIntro | detail/DetailIntro.ets（纯文本；上游含 JS 的简介走 WebView） |
-| BookInfoSheets / Dialogs | 单层 bindSheet（DetailSheets）+ 备注浮层（DetailOverlays） |
+| RelatedBooksBanner | relatedBooksRow()（横排封面卡） |
+| BookInfoSheets / ShelfDeleteSheet / ReadRecordSheet / VariableEditorSheet | 单层 bindSheet 内容体（DetailSheets 六面板） |
+| BookshelfConflictSheet | bindSheet 内容体 DetailConflictSheet（UiState.shelfConflict 非空时） |
+| BookInfoDialogs | 备注浮层（DetailOverlays） |
 
 ## 4. 与上游的差异（能力边界，不是遗忘）
 
-1. **换源**：上游是共享组件 `ui/widget/components/changeSource/ChangeSourceSheet.kt`(27KB)：全部启用书源
-   并发流式搜索、结果按源分组、迁移选项持久化。本端按「单源按需搜索 → 选条目 → 8 项迁移开关 →
-   替换本书 / 作为新书加入」重做；迁移开关已接进 ChangeSourceMigrationOptions。
+1. **换源**：上游是共享组件 ChangeSourceSheet.kt(27KB)：全部启用书源并发流式搜索、结果按源分组、
+   迁移选项持久化。本端按「单源按需搜索 → 选条目 → 8 项迁移开关 → 替换本书 / 作为新书加入」重做。
 2. **changeTo 无事务**：上游在 Room 事务里「删旧书 / 插新书 / 换目录 / 改挂阅读会话」；鸿蒙 RDB 无跨表
    事务封装，逐条执行，失败留下中间态；阅读会话改挂（reassignBookReadSessions）无对应仓库。
 3. **迁移动画的目录标题**：上游走 ContentProcessor 的标题净化 + 简繁转换，本端直接取章节标题。
 4. **换封面**：上游用启用书源搜同名书拼封面网格；本端先给「恢复书源封面 / 手填地址」两条路径。
 5. **简介**：上游对含 `<button>`/`<img>`/`<js>` 的简介用 WebView + 书源 JS；本端按纯文本渲染并去标签。
-6. **AI / 私密 / 网页书文件 / 压缩包 / 变量编辑 / 应用日志 / WebDAV 上传同步**：对应网关与仓库未移植，
+6. **AI / 私密 / 网页书文件 / 压缩包 / 变量注释编辑 / 应用日志 / WebDAV 上传同步**：对应网关与仓库未移植，
    菜单项点击给出「未移植（上游：…）」提示，不做静默失败。
-7. **目录入口**：本端 `onOpenToc` 回调已接，目录页路由（ROUTE_TOC）在 MainNavGraph 既有分支接。
-8. **动作行形态**：上游 `BookInfoActions`（BookInfoScreen.kt:1477-1533）是单行 4 个等分卡
-   （书架 / 目录 / 换源 / 阅读记录），**分组靠长按书架卡**（:1503 `onLongClick = onGroupClick`）。
-   本端 HDS 重生长把「开始阅读」提为 primary、目录/加入书架/换源/分组收进图标菜单栏（规格 §4.4
-   动作区行）；分组不再是长按，入口在菜单栏第四位——交互重设计属本 Goal 授权面（规格 v1 §4.4）。
+7. **冲突面板**：上游为独立 modalBottomSheet + 迁移开关子面板；本端作为 bindSheet 内容体呈现
+   （两层制规格），迁移开关用默认全量（逐项开关在换源面板本体）。
+8. **动作行形态**：上游 4 等分卡（书架/目录/换源/阅读记录，分组=长按书架卡）；本端图标行
+   （目录/书架/换源/分组/分享）+ 阅读记录摘要行进正文（有数据才显示）。交互重设计属本 Goal 授权面。
 
 ## 5. 替换即删除（本 PR）
 
-- 旧 `BookInfoScreen.ets`（907 行，页内 topBar + Stack 叠层）→ 重写为 HDS 壳（427 行）；
-- 旧 `BookInfoSheets.ets`（475 行）→ 删除，实现迁 detail/DetailSheets.ets（537 行，含面板与预览）；
-- 旧 `BookInfoRouteScreen.ets`（200 行）→ 重写（BackGate/ShellFeedback 接线）；
-- detail/ 新增 6 件：theme/detailTheme（HosTokens 过渡别名层）/ DetailHead / DetailMetaCard /
-  DetailIntro / DetailSheets / DetailOverlays；
-- 迁移期登记：docs/facts/no-dup-migration.md 收窄（BookInfoSheets 行删除）。
+- 旧 `BookInfoScreen.ets`（907 行，页内 topBar + Stack 叠层）→ 重写为 HDS 壳；
+- 旧 `BookInfoSheets.ets`（475 行）→ 删除，实现迁 detail/DetailSheets.ets（已删，见 W2-D 批）；
+- 旧 `DetailOverlays.ets` 14 项固定菜单（含不可见键）→ 22 键面 + 条件位单源（本批收口）；
+- 本批 DetailSheets.ets 面板从 4 → 7 个（补阅读记录/变量/冲突），detail/ 内不再有第二套面板实现；
+- 旧 `ui/shell/ShellActionBar.ets`（29 行）→ 删除：屏底 ActionBar 槽随顶栏菜单收口退役，
+  其唯一 import 点（本屏）本批移除后成 0-import 孤儿（check-no-dup orphanUiFiles 判红项，
+  替换即删除：功能已由「开始阅读」按钮 + 顶栏动作面承接）。
 
 ## 6. 预览（@Preview 专段）
 
-屏与面板各文件尾带 @Preview 静态预览（参数 phone/1080×2340/light，mock 数据不依赖 AppModule）：
+屏与面板各文件尾带 @Preview 静态预览（phone/1080×2340/light，mock 数据不依赖 AppModule，
+ui-preview 族口径见 docs/facts/reuse-index.json）：
 BookInfoScreen / DetailHead / DetailMetaCard / DetailIntro / DetailRemarkOverlay /
-DetailGroupSheet / DetailCoverSheet / DetailSourceSheet / DetailShelfDeleteSheet 共 9 个。
+DetailGroupSheet / DetailCoverSheet / DetailSourceSheet / DetailShelfDeleteSheet /
+DetailReadRecordSheet / DetailVariableSheet / DetailConflictSheet 共 12 个。
 
 ## 7. 导航接线（给 Lead）
 
-`ui/main/MainNavGraph.ets` 的 ROUTE_BOOK_INFO 分支零改动（结构体名 BookInfoDetailHost 保持）；
-pages/Index.ets 壳仅新增 ROUTE_BOOK_INFO 的 titleBar 菜单挂点分支（预授权面，约 20 行）；
+`ui/main/MainNavGraph.ets` ROUTE_BOOK_INFO 分支新增两回调（本批）：
+onOpenBookInfo（相关书籍/冲突副本 → ROUTE_BOOK_INFO）与 onOpenExploreShow（More → ROUTE_EXPLORE_SHOW）；
+pages/Index.ets 壳仅保留 ROUTE_BOOK_INFO 的 titleBar 菜单挂点分支（预授权面）；
 返回语义 = MainNavBackGate（sheet/dialog 先收、再弹栈）。
+
+## 8. 断言锚点（数据化验收口径）
+
+| 动作 | 断言 |
+| --- | --- |
+| 加入书架/移出 | AppModule.books 表行数 / inBookshelf 翻转 |
+| 允许更新/阅读记录开关/拆分超长章节 | books 行 canUpdate / disableReadRecord / splitLongChapter 字段 |
+| 置顶 | books.order = min(order) − 1 |
+| 改分组 | books.group 位翻转 + groupNames 快照 |
+| 改备注 | books.remark 字段 |
+| 清缓存 | 章节缓存行清零 |
+| 换源 | books.sourceUrl（origin）字段变化 + SOURCE_CHANGED 事件触发重读本页 |
+| 阅读记录 | UiState.readRecordTotalTime / readRecordTimelineDays（VM observeReadRecordIfNeeded） |
+| 变量 | 源变量 setVariable / 书籍变量 putCustomVariable（面板重开回显） |
+| 冲突 | UiState.shelfConflict 建立/清除；共存/迁移后书架行数与 order 变化 |
