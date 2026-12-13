@@ -115,8 +115,8 @@
 
 - [x] 点击书卡 → **进阅读器**（`onOpenBook(bookUrl, bookType)`；宿主按类型分派 阅读页 / 漫画页 / 朗读页）
 - [x] 长按书卡 → **进入选择模式并选中该书**（P4 拍板；详情入口 = 卡片角标信息钮 `onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
-- [x] 搜索图标：点击 = 全局搜索页；长按 = 展开/收起内联筛选条
-- [x] 内联搜索框回车 = 全局搜索
+- [x] 搜索图标：点击 = 全局搜索浮层（壳级宿主 pages/Index.ets，2026-12-13 缺陷②修复）；长按 = 展开/收起内联筛选条
+- [x] 内联搜索框回车 = 全局搜索浮层（带词）
 - [x] 长按书卡 = 进选择模式（2026-12-13 用户令）；⋮ 菜单 = 导入 / 标签管理 / 批量管理（键面瘦身 3 键口径）
 - [x] 选择模式：顶栏「已选X本 · 共Y本」+ ✕ 退出；功能栏两键 = **标签处理** / **删除**（2026-12-13 用户令③：旧「移动到分组」独立入口与全选/反选/下载/私密键同 PR 删，手动归类统一走标签处理）
 - [x] 标签处理 → 单层 bindSheet 全部自定义标签（groupId > 0）复选列表：初始勾选 = 选中书籍标签并集（books.group 位或）；勾 = 批量加、取消 = 批量移除（位掩码口径同 TagGroupRuleApplier / BookshelfQuery）
@@ -312,7 +312,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 |---|---|---|
 | 1. 书架顶栏改回图标形态（搜索 + ⋮ 2 图标） | `pages/Index.ets` homeTitleBarOptions：按页签键面渲染菜单图标（`shell_my_settings`=gearshape / `open_shelf_search`=magnifyingglass / `open_shelf_menu`=ellipsis_circle）；W1-v2 顶栏下沿 Search 行（bottomBuilder+shelfSearchRow）整体删除，主页避让 112→56vp（HDS MINI 标题栏规格高，具名常量 TITLE_BAR_HEIGHT_VP） | 已做 |
 | 2. ⋮ 菜单瘦身为 3 项（导入含本地/远程、标签管理、批量管理） | `ShellMenuController.BOOKSHELF_MORE_KEYS` 12 键 → 4 键：`open_import_local`/`open_import_remote`/`open_manage`/`toggle_edit_mode`（导入按上游语义拆本地/远程两项）；菜单渲染迁 `pages/Index.ets` shelfMoreMenuContent（HDS 官方模式：菜单图标 componentId + promptAction.openMenu，ui-design-hdsnavigation §图标上绑定自定义menu） | 已做 |
-| 3. 顶栏搜索按钮 = 开全局搜索浮层 | `runMenuKey('open_shelf_search')` → `openSearchCover('', DOMAIN_BOOKS)` → `bindContentCover($$searchCoverOpen)`（ModalTransition.DEFAULT 自下而上；2026-12-13 布局指令，原 ROUTE_SEARCH push 由浮层取代；内联筛选条提交/空态「全局搜索」/搜书入口同步改浮层，MainShell 侧 onOpenShelfSearch/onOpenGlobalSearch/onOpenSourceSearch 成为不再触达的合同回调） | 已做 |
+| 3. 顶栏搜索按钮 = 开全局搜索浮层 | `runMenuKey('open_shelf_search')` → `openSearchCover('', DOMAIN_BOOKS)`（ModalTransition.DEFAULT 自下而上；2026-12-13 布局指令，原 ROUTE_SEARCH push 由浮层取代；内联筛选条提交/空态「全局搜索」/搜书入口同步改浮层）。2026-12-13 缺陷②复测点击无呈现 → 浮层宿主上收壳级 `pages/Index.ets`（见 §7.6） | 已做（宿主已迁壳） |
 
 删除清单（本批）：
 
@@ -324,3 +324,27 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 | 旧键 `open_group_sheet`/`open_sort_sheet`/`open_backup`/`open_replace_rules`/`open_txt_toc_rule`/`open_source_search`/`open_source_manage`/`open_web_service`/`open_check_updates` | `ShellMenuController.BOOKSHELF_MORE_KEYS` | 移出书架键面（dispatch 分支保留，供其它屏/后续登记复用） |
 
 > 键面常量口径：BAR=2（搜索/⋮）、MORE=4（导入本地/导入远程/标签管理/批量管理）；`open_shelf_menu` 为新键名，`menuTitle` 单源补文案「更多功能」。
+
+### 7.6 设备缺陷两处修复（2026-12-13 复测反馈，Goal #183）
+
+> 视图纪律①：直接重写，不跑分析流水线。链路取证：⋮→导入中间页能打开 ⇒ Index 标题栏 action /
+> ShellMenuController / runMenuKey 全活，两症状死点分别收敛如下。
+
+1. **症状① 导入打开中间页 → 内联化**：`runMenuKey('open_import_local')` 由 `onOpenImportBooks()`
+   （MainShell push `ROUTE_IMPORT_LOCAL` → ImportBookScreen）改派既有意图
+   `BookshelfIntentKind.IMPORT_LOCAL_BOOKS`（`BookshelfViewModel.importLocalBooks` =
+   `@kit.CoreFileKit` DocumentViewPicker 直拉 + importGivenFiles + 重读 + toast；空态「添加书籍」按钮同链路）。
+   **替换即删除尾款（不在本车道写域，Lead 协调删除）**：`ui/book/import/ImportBookScreen.ets`（整文件）、
+   `MainNavGraph.ets` :38/:99/:644-656/:788/:955-963、`MainNavKey.ets` :38-41/:286（ROUTE_IMPORT_LOCAL/
+   ImportBookParam）、`MainShell.ets:306-308`（onOpenImportBooks 接线；删后 BookshelfScreen :83 死合同声明随删）。
+2. **症状② 搜索图标点击无效 → 浮层宿主上收壳级**：旧绑定在 BookshelfScreen 根（HdsTabs/TabContent
+   内嵌层）的 `bindContentCover($$searchCoverOpen)` 设备复测无呈现。现浮层唯一宿主 = `pages/Index.ets`
+   ShellNavPage（HdsNavigation 根链）；页签屏 `openSearchCover(keyword, domain)` 只写
+   `shellSearchCoverKeyword`/`shellSearchCoverDomain` 两键 + `shellSearchCoverRequestTick` 单调递增，
+   壳侧 `@StorageProp @Watch` 消费 tick 开 `@State searchCoverOpen`（$$ 官方支持面 = @State，不依赖
+   @StorageLink 两向）。本页浮层状态/builder/bindContentCover 三件已删（唯一宿主=壳，无并行两套）。
+   发现/订阅屏内浮层归 disc-sub-topbar 车道，本车道未碰。
+3. **死合同（MainShell 车道禁碰，回报 Lead）**：BookshelfScreen `onOpenShelfSearch`/`onOpenGlobalSearch`/
+   `onOpenSourceSearch`/`onOpenImportBooks` 四回调页内零触发；对应 MainShell.ets :288-294/:306-308/:315-317
+   旧 push 接线待 bar-float-v3 车道删除后，四处声明随删。
+4. 顺带发现未改（超范围）：`BookshelfScreen.onShelfRefreshTick`（:316-319）连调两次 `viewModel.load()`，疑为重复行。

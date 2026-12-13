@@ -22,8 +22,8 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
-import { ROUTE_BOOK_CACHE_MANAGE, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
-import { GlobalSearchScreen, DOMAIN_BOOKS, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
+import { ROUTE_BOOK_CACHE_MANAGE } from '../MainNavKey';
+import { DOMAIN_BOOKS, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
 import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
 /**
@@ -32,7 +32,7 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  * 施工依据：#183【UI-v2 设计规格 v2】§2.1 + 用户拍板落账（P4=长按批量、详情走角标信息钮）。
  *
  * 结构（IA 总图 书架 tab）：
- *   顶栏[图标型] = 页名 + 搜索图标（点击开全局搜索浮层）+ ⋮ 功能菜单（2026-12-13 复测反馈改回
+ *   顶栏[图标型] = 页名 + 搜索图标（点击开壳级全局搜索浮层，浮层宿主=pages/Index.ets）+ ⋮ 功能菜单（2026-12-13 复测反馈改回
  *   图标形态；键面 BOOKSHELF_BAR_KEYS 2 键 / BOOKSHELF_MORE_KEYS 4 键，pages/Index.ets 渲染）
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾（行尾 ⋮ 已上收顶栏）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
@@ -79,7 +79,7 @@ export struct BookshelfScreen {
   /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  /** 打开「导入书籍」（上游 ImportBookScreen：文件列表 + 多选导入） */
+  /** 死合同（MainShell:306-308 旧 push 接线；2026-12-13 缺陷①导入改内联后页内零触发，待 MainShell 清理后随删） */
   onOpenImportBooks: () => void = () => {};
   /** 打开「导入远程书籍」（上游 RemoteBookScreen） */
   onOpenImportRemoteBooks: () => void = () => {};
@@ -109,17 +109,13 @@ export struct BookshelfScreen {
   /** 其它页面（导入页、详情页、备份恢复）要求书架重读库的信号，MainNavigator.requestShelfRefresh 递增 */
   @StorageProp('shelfRefreshTick') @Watch('onShelfRefreshTick') refreshTick: number = 0;
 
-  /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
-  @State searchCoverOpen: boolean = false;
-  /** 浮层出生关键字（内联筛选条提交带词打开；顶栏图标入口空词） */
-  @State searchCoverKeyword: string = '';
-  /** 浮层出生聚焦域（书架入口=书籍域；搜书入口=发现域） */
-  @State searchCoverDomain: number = DOMAIN_BOOKS;
+  /** 全局搜索浮层宿主 = 壳 pages/Index.ets（2026-12-13 缺陷②修复：本页 openSearchCover 只写键，浮层状态/构造/bindContentCover 三件移壳） */
 
   /** 点击书卡 → 进阅读器（宿主按 bookType 分派到阅读页 / 漫画页 / 朗读页；P4：短按语义不变） */
   onOpenBook: (bookUrl: string, bookType: number) => void = () => {};
   /** 卡片角标信息钮 → 书籍详情页（P4 新落点；旧「长按=详情」已删） */
   onOpenInfo: (bookUrl: string) => void = () => {};
+  /** 死合同（MainShell:288-291 旧 push 接线；页内零触发，待 MainShell 清理后随删） */
   onOpenShelfSearch: () => void = () => {};
   /** MainShell 合同回调（2026-12-13 布局指令后页内改开浮层，本回调不再被页内触发） */
   onOpenGlobalSearch: () => void = () => {};
@@ -127,6 +123,7 @@ export struct BookshelfScreen {
   onOpenBackup: () => void = () => {};
   onOpenReplaceRules: () => void = () => {};
   onOpenTxtTocRule: () => void = () => {};
+  /** 死合同（MainShell:315-317 旧 push 接线；搜书入口已并入浮层，待 MainShell 清理后随删） */
   onOpenSourceSearch: () => void = () => {};
   onOpenSourceManage: () => void = () => {};
   onOpenWebServiceTab: () => void = () => {};
@@ -169,28 +166,12 @@ export struct BookshelfScreen {
     ShellMenuController.clearBookshelfHandler();
   }
 
-  /** 打开全局搜索浮层（关键字 + 聚焦域由入口决定；2026-12-13 布局指令：入口改浮层） */
+  /** 打开全局搜索浮层（宿主=壳 pages/Index.ets：写出生参数两键 + tick 单调递增请求；2026-12-13 缺陷②修复） */
   private openSearchCover(keyword: string, domain: number): void {
-    this.searchCoverKeyword = keyword;
-    this.searchCoverDomain = domain;
-    this.searchCoverOpen = true;
-  }
-
-  /** 全局搜索浮层内容（共享 GlobalSearchScreen 组件；加书架 toast+刷新+收浮层，对齐原 onBookAdded 宿主行为） */
-  @Builder
-  searchCoverContent() {
-    GlobalSearchScreen({
-      initialKeyword: this.searchCoverKeyword,
-      initialDomain: this.searchCoverDomain,
-      onBack: (): void => {
-        this.searchCoverOpen = false;
-      },
-      onBookAdded: (bookName: string): void => {
-        ShellFeedback.show(this.getUIContext(), '《' + bookName + '》已加入书架');
-        MainNavigator.requestShelfRefresh();
-        this.searchCoverOpen = false;
-      }
-    })
+    AppStorage.setOrCreate<string>('shellSearchCoverKeyword', keyword);
+    AppStorage.setOrCreate<number>('shellSearchCoverDomain', domain);
+    const tick: number = (AppStorage.get<number>('shellSearchCoverRequestTick') ?? 0) + 1;
+    AppStorage.setOrCreate<number>('shellSearchCoverRequestTick', tick);
   }
 
   /** 标题栏/行尾菜单键 → 页内动作（键序见 ShellMenuController.BOOKSHELF_BAR_KEYS / BOOKSHELF_MORE_KEYS） */
@@ -209,7 +190,9 @@ export struct BookshelfScreen {
       return;
     }
     if (menuKey === 'open_import_local') {
-      this.onOpenImportBooks();
+      // 2026-12-13 缺陷①修复：本地导入内联化——直接拉起 @kit.CoreFileKit 系统文件选择器
+      // （VM.importLocalBooks = picker + importGivenFiles + 重读 + toast），不再 push 导入中间页
+      this.importLocal();
       return;
     }
     if (menuKey === 'open_import_remote') {
@@ -1348,7 +1331,6 @@ export struct BookshelfScreen {
         this.sheetMode = SHEET_NONE;
       }
     })
-    .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 }
 
