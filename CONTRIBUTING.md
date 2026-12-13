@@ -295,3 +295,24 @@ fix(gate): gate-harmony-slice 的 --changed 漏掉未跟踪文件
 - 角色工作流五件在 [`agents/skills/`](agents/skills/)（analyst / implementer / reviewer / device / lead-workflow）：派工任务书首行写「先加载 skill: <role>」，子代理回报声明已加载。
 - PR 标题沿用 Conventional Commits（§11 与 pr-checks），不经 issue-lint。
 - 新任务 issue 创建后必须立即挂为对应 Goal 的原生 sub-issue：先查父 issue 已有 subIssues 防重复，再用 GraphQL `addSubIssue` 挂载（建卡脚本/命令见 [`docs/facts/subissue-migration.md`](docs/facts/subissue-migration.md) 的扫描归组表与 GraphQL 模板）。
+## 17. 调度脚本化（dispatch.mjs，#193 治理续批）
+
+调度过程（谁在飞 / 哪批收口 / 下一步）的唯一真源是 **GitHub 事实**（open PR / open issue /
+[Project #3](https://github.com/users/Han-Haocheng/projects/3) 板），板只是投影；**调度真值以
+[`scripts/dispatch.mjs`](scripts/dispatch.mjs) 的输出为准，不以 Lead 会话记忆为准**（会话断即丢）。
+
+四条纪律：
+
+1. **Lead 派工后必跑** `node scripts/dispatch.mjs state`：确认新开 issue 已在板上、已开的 PR
+   让对应 issue 抬进 In Progress。漂移明细会列真值≠板的 issue。
+2. **批间收口必跑** `node scripts/dispatch.mjs sync`：默认 dry-run 列出待执行动作（含精确
+   `gh project item-edit/item-add` 命令），核对后加 `--apply` 写板。
+3. **漂移>0 即修正**：`state` 漂移>0 时退出码 1（可挂 CI），先跑 `sync --apply` 归零再继续派工。
+4. **调度动作留痕**：`node scripts/dispatch.mjs log "<动作>"` 追加写
+   `.tmp-work/dispatch-log.md`（时间戳+动作，本地不入库）；**不自动发 issue/PR 评论**（避免噪音）。
+
+真值规则：有 open PR 引用（标题/正文 `Refs|Fixes|Closes|Resolves|Goal #N`）的 open issue =
+In Progress；open 无 PR = Todo；issue 关闭 = Done；`status:user-test` = 待用户点测、
+`status:blocked` = 阻塞（这两档板上无对应列，只披露不计漂移）。`plan` 按 Goal 归组
+（issue 正文首行 `Goal: #N`）给派工建议，优先级 type:bug > 阻塞解锁项 > type:task，
+In Progress 与待用户点测不重复建议。工具只依赖 gh CLI + node 内置模块。
