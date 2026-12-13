@@ -9,6 +9,7 @@
 import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions } from '@kit.UIDesignKit';
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
+import { BookChapter } from '../../data/entities/BookChapter';
 import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { Logger } from '../../utils/AppLog';
 import { MainNavigator } from '../main/MainNavigator';
@@ -54,8 +55,12 @@ export struct ReaderShell {
         // 否则 books 表 dur_chapter_index 停 0、退出后按库里进度回不到点开的章。走既有
         // BookRepository.upReadProgress 链（SQL 写 dur_chapter_index/pos/time），不新造存储路径；
         // 失败只记日志不阻塞进阅读页。chapterIndex < 0（书架续读）不动库，续读语义不变。
+        // #253：章名同步写 dur_chapter_title（既有 getChapter 单行查询，书卡进度行才不显 latest 章）；
+        // 目录未解析（getChapter 空命中）时落空串，dur_chapter_title 不残留旧值。
         try {
-          await AppModule.books.upReadProgress(book.bookUrl, book.durChapterIndex, 0);
+          const chapter: BookChapter | null =
+            await AppModule.chapters.getChapter(book.bookUrl, this.chapterIndex);
+          await AppModule.books.upReadProgress(book.bookUrl, book.durChapterIndex, 0, chapter?.title ?? '');
         } catch (err) {
           Logger.error('saveProgress on toc-entry failed: ' + JSON.stringify(err));
         }

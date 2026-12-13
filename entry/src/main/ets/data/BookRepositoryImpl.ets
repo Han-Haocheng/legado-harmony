@@ -64,6 +64,10 @@ const SQL_UPDATE: string = 'UPDATE books SET ' + assignments(UPDATE_COLUMNS) + '
 const SQL_UPDATE_PROGRESS: string = 'UPDATE books SET dur_chapter_index = ?, dur_chapter_pos = ?, ' +
   'dur_chapter_time = ? WHERE book_url = ?';
 
+/** #253：进度列与上面同款，title 非空时追加写 dur_chapter_title（列序对齐建表语句） */
+const SQL_UPDATE_PROGRESS_TITLE: string = 'UPDATE books SET dur_chapter_index = ?, dur_chapter_pos = ?, ' +
+  'dur_chapter_title = ?, dur_chapter_time = ? WHERE book_url = ?';
+
 const SQL_DELETE_BOOK: string = 'DELETE FROM books WHERE book_url = ?';
 
 const SQL_DELETE_CHAPTERS: string = 'DELETE FROM chapters WHERE book_url = ?';
@@ -163,9 +167,16 @@ export class BookRepositoryImpl implements BookRepository {
     }
   }
 
-  async upReadProgress(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<void> {
+  async upReadProgress(bookUrl: string, chapterIndex: number, chapterPos: number, chapterTitle?: string): Promise<void> {
     try {
-      await this.store.executeSql(SQL_UPDATE_PROGRESS, [chapterIndex, chapterPos, Date.now(), bookUrl]);
+      if (chapterTitle !== undefined && chapterTitle !== null && chapterTitle.length > 0) {
+        // #253：目录点章入口把章名同步进进度行（上游 BookDao.upReadProgress 不写 title，
+        // 本端扩展在 repository 包装层，DAO 1:1 面不动；既有 3 参调用走原 SQL，title 列零触碰）
+        await this.store.executeSql(SQL_UPDATE_PROGRESS_TITLE,
+          [chapterIndex, chapterPos, chapterTitle, Date.now(), bookUrl]);
+      } else {
+        await this.store.executeSql(SQL_UPDATE_PROGRESS, [chapterIndex, chapterPos, Date.now(), bookUrl]);
+      }
     } catch (err) {
       Logger.error('BookRepositoryImpl.upReadProgress failed: ' + (err as Error).message);
       throw err as Error;
