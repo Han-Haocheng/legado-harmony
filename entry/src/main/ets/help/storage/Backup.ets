@@ -10,6 +10,7 @@ import { BookMarking } from '../../data/entities/BookMarking';
 import { BookMarkingCodec } from '../../data/BookMarkingCodec';
 import { ReadBookConfig } from '../config/ReadBookConfig';
 import { ReplaceRule } from '../../data/entities/ReplaceRule';
+import { RssSource } from '../../data/entities/RssSource';
 import { TxtTocRule } from '../../data/entities/TxtTocRule';
 import { Logger } from '../../utils/AppLog';
 import { dbIsNotIgnored } from './BackupConfig';
@@ -165,6 +166,7 @@ const FILE_BOOKMARK: string = 'bookmark.json';
 const FILE_BOOK_MARKING: string = 'bookMarking.json';
 const FILE_BOOK_GROUP: string = 'bookGroup.json';
 const FILE_BOOK_SOURCE: string = 'bookSource.json';
+const FILE_RSS_SOURCES: string = 'rssSources.json';
 const FILE_REPLACE_RULE: string = 'replaceRule.json';
 const FILE_TXT_TOC_RULE: string = 'txtTocRule.json';
 const FILE_READ_CONFIG: string = 'readConfig.json';
@@ -195,6 +197,7 @@ export class BackupSnapshot {
   markings: BookMarking[] = [];
   groups: BookGroup[] = [];
   sources: BookSource[] = [];
+  rssSources: RssSource[] = [];
   replaceRules: ReplaceRule[] = [];
   txtTocRules: TxtTocRule[] = [];
   readConfig: ReadBookConfig = new ReadBookConfig();
@@ -252,6 +255,7 @@ export class BackupExporter {
     snapshot.markings = await BackupExporter.collectMarkings(snapshot.books);
     snapshot.groups = await AppModule.bookGroups.queryAll();
     snapshot.sources = await AppModule.bookSources.getAll();
+    snapshot.rssSources = await AppModule.rssSources.flowAll();
     snapshot.txtTocRules = await AppModule.txtTocRules.flowAll();
     return snapshot;
   }
@@ -390,6 +394,11 @@ export class BackupExporter {
       // BookSource.toJsonArray 按同一口径输出（键名 / 字段顺序与 BookSource.kt 主构造一致），
       // 规则实体在鸿蒙端库里存的是 JSON 字符串，这里由模型层还原成嵌套对象。
       return BookSource.toJsonArray(snapshot.sources);
+    }
+    if (fileName === FILE_RSS_SOURCES) {
+      // 上游 rssSources.json 是 Gson 序列化的源数组；RssSource 字段全平铺（无嵌套规则实体），
+      // 直接序列化即可与 Android 端互导（Android Restore 按 Gson 字段名读回）。
+      return JSON.stringify(snapshot.rssSources);
     }
     if (fileName === FILE_REPLACE_RULE) {
       // 这类别的 id 要换成时间戳基数再写，理由见 exportReplaceRules

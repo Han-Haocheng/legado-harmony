@@ -5,6 +5,7 @@ import { BookMarking } from '../../data/entities/BookMarking';
 import { BookMarkingCodec, LegacyMarkingJson, UpstreamMarkingJson } from '../../data/BookMarkingCodec';
 import { ReplaceRule } from '../../data/entities/ReplaceRule';
 import { BookSource } from '../../data/entities/BookSource';
+import { RssSource } from '../../data/entities/RssSource';
 import { ReadBookConfig } from '../config/ReadBookConfig';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { TxtTocRule } from '../../data/entities/TxtTocRule';
@@ -384,6 +385,77 @@ export class RestoreDataParser {
       rule.enable = item.enable === undefined ? true : item.enable;
       rule.serialNumber = item.serialNumber === undefined ? -1 : item.serialNumber;
       list.push(rule);
+    }
+    return list;
+  }
+
+  /**
+   * rssSources.json → RssSource[]。
+   *
+   * 备份里的 RSS 源是 Gson 序列化的对象数组，键名与 data/entities/RssSource.ets 字段同名
+   * （上游 RssSource.kt 主构造 45 字段逐个同名），缺字段按上游实体默认值补齐
+   * （Gson 不写 null 字段，真实备份里大量字段是缺失而不是 null）。
+   * 丢弃 sourceUrl 为空的行 —— 与 bookshelf / bookSource 同一口径：主键为空进不了库，
+   * 进不了库的行在解析期丢掉。去重不做：RestorePlan 对 rssSources.json 的 mode 是
+   * insert（RssSourceDaoImpl.insert 为 INSERT OR REPLACE），重复 URL 后写覆盖先写。
+   */
+  static rssSources(text: string): RssSource[] {
+    const raw: RssSource[] = JSON.parse(text) as RssSource[];
+    const list: RssSource[] = [];
+    for (const item of raw) {
+      if (item === undefined || item === null || item.sourceUrl === undefined
+        || item.sourceUrl === null || item.sourceUrl.length === 0) {
+        continue;
+      }
+      const source = new RssSource();
+      source.sourceUrl = item.sourceUrl;
+      source.sourceName = item.sourceName === undefined ? '' : item.sourceName;
+      source.sourceIcon = item.sourceIcon === undefined ? '' : item.sourceIcon;
+      source.sourceGroup = item.sourceGroup === undefined ? null : item.sourceGroup;
+      source.sourceComment = item.sourceComment === undefined ? null : item.sourceComment;
+      source.enabled = item.enabled === undefined ? true : item.enabled;
+      source.variableComment = item.variableComment === undefined ? null : item.variableComment;
+      source.jsLib = item.jsLib === undefined ? null : item.jsLib;
+      source.enabledCookieJar = item.enabledCookieJar === undefined ? true : item.enabledCookieJar;
+      source.concurrentRate = item.concurrentRate === undefined ? null : item.concurrentRate;
+      source.header = item.header === undefined ? null : item.header;
+      source.loginUrl = item.loginUrl === undefined ? null : item.loginUrl;
+      source.loginUi = item.loginUi === undefined ? null : item.loginUi;
+      source.loginCheckJs = item.loginCheckJs === undefined ? null : item.loginCheckJs;
+      source.coverDecodeJs = item.coverDecodeJs === undefined ? null : item.coverDecodeJs;
+      source.sortUrl = item.sortUrl === undefined ? null : item.sortUrl;
+      source.singleUrl = item.singleUrl === undefined ? false : item.singleUrl;
+      source.articleStyle = item.articleStyle === undefined ? 0 : item.articleStyle;
+      source.ruleArticles = item.ruleArticles === undefined ? null : item.ruleArticles;
+      source.ruleNextPage = item.ruleNextPage === undefined ? null : item.ruleNextPage;
+      source.ruleTitle = item.ruleTitle === undefined ? null : item.ruleTitle;
+      source.rulePubDate = item.rulePubDate === undefined ? null : item.rulePubDate;
+      source.ruleDescription = item.ruleDescription === undefined ? null : item.ruleDescription;
+      source.ruleImage = item.ruleImage === undefined ? null : item.ruleImage;
+      source.ruleLink = item.ruleLink === undefined ? null : item.ruleLink;
+      source.ruleContent = item.ruleContent === undefined ? null : item.ruleContent;
+      source.contentWhitelist = item.contentWhitelist === undefined ? null : item.contentWhitelist;
+      source.contentBlacklist = item.contentBlacklist === undefined ? null : item.contentBlacklist;
+      source.shouldOverrideUrlLoading =
+        item.shouldOverrideUrlLoading === undefined ? null : item.shouldOverrideUrlLoading;
+      source.style = item.style === undefined ? null : item.style;
+      source.enableJs = item.enableJs === undefined ? true : item.enableJs;
+      source.loadWithBaseUrl = item.loadWithBaseUrl === undefined ? true : item.loadWithBaseUrl;
+      source.injectJs = item.injectJs === undefined ? null : item.injectJs;
+      source.preloadJs = item.preloadJs === undefined ? null : item.preloadJs;
+      source.startHtml = item.startHtml === undefined ? null : item.startHtml;
+      source.startStyle = item.startStyle === undefined ? null : item.startStyle;
+      source.startJs = item.startJs === undefined ? null : item.startJs;
+      source.showWebLog = item.showWebLog === undefined ? false : item.showWebLog;
+      source.lastUpdateTime = item.lastUpdateTime === undefined ? 0 : item.lastUpdateTime;
+      source.customOrder = item.customOrder === undefined ? 0 : item.customOrder;
+      source.type = item.type === undefined ? 0 : item.type;
+      source.preload = item.preload === undefined ? false : item.preload;
+      source.cacheFirst = item.cacheFirst === undefined ? false : item.cacheFirst;
+      source.searchUrl = item.searchUrl === undefined ? null : item.searchUrl;
+      source.redirectPolicy =
+        item.redirectPolicy === undefined ? 'ASK_CROSS_ORIGIN' : item.redirectPolicy;
+      list.push(source);
     }
     return list;
   }

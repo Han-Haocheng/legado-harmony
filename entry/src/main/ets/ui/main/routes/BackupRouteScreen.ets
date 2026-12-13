@@ -75,7 +75,8 @@ export struct BackupRouteScreen {
       }
       if (data.books.length === 0 && data.bookmarks.length === 0 && data.markings.length === 0
         && data.groups.length === 0 && data.bookSources.length === 0 && data.replaceRules.length === 0
-        && data.txtTocRules.length === 0 && data.readConfig === null) {
+        && data.txtTocRules.length === 0 && data.rssSources.length === 0
+        && data.readConfig === null) {
         AppToast.show('备份里没有可用数据');
         return;
       }
@@ -113,6 +114,11 @@ export struct BackupRouteScreen {
       // 备份里没有的源（用户后来新增的）必须保留。
       const sourceResult: BookSourceImportResult =
         await BookSourceImport.importList(data.bookSources, AppModule.bookSources);
+      // RSS 源逐条 insert(REPLACE)：与书源同一「备份内容为准」语义（上游 rssSourceDao.insert），
+      // 不 deleteAll —— 备份里没有的源（用户新增的）必须保留。
+      if (data.rssSources.length > 0) {
+        await AppModule.rssSources.insertSources(data.rssSources);
+      }
       await AppModule.txtTocRules.deleteAll();
       for (const tocRule of data.txtTocRules) {
         await AppModule.txtTocRules.insert(tocRule);
@@ -131,6 +137,7 @@ export struct BackupRouteScreen {
         + data.groups.length.toString() + ' 个分组、'
         + data.txtTocRules.length.toString() + ' 条分章规则'
         + (data.bookSources.length === 0 ? '' : '、书源 ' + sourceResult.summary())
+        + (data.rssSources.length === 0 ? '' : '、RSS 源 ' + data.rssSources.length.toString() + ' 个')
         + (data.readConfig === null ? '' : '、阅读排版'));
     } catch (err) {
       Logger.error('doImportAndroid failed: ' + (err as Error).message);
