@@ -403,3 +403,48 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 - `node scripts/check-no-dup.mjs` → PASS（29 族均未上涨）
 - `git diff --check` → rc 0
 - SelectionActionBar 代码引用：全仓 .ets 0 处（仅本节退役登记与 §6.1 历史行）
+
+### 7.8 ⋮ 菜单键面修复：双分区页可达（2026-12-14 路由缺口，Goal #183）
+
+> verify-wave2 快扫缺陷：HighlightTagRuleScreen.ets（#242 重写，tags+rules 双分区页）全仓扫描
+> 只见 Preview 自引用。实测修正：路由注册链完好，间接入口经「我的」页签存在（见②）；
+> 本节修的是书架 ⋮ 键面缺口。
+
+**① 缺口与修法**
+
+- 断点：`open_manage` 键被 `BookshelfScreen.runMenuKey` 分发到 `onOpenBookshelfManage`
+  → ROUTE_BOOK_MANAGE（BookshelfManageRouteScreen = 批量管理屏），书架 ⋮ 键面无键接
+  ROUTE_HIGHLIGHT_TAG_RULE，双分区页从书架不可达。
+- 修法（键面最小改动）：`ShellMenuController.BOOKSHELF_MORE_KEYS` 4 键 → 5 键
+  （`open_import_local` / `open_import_remote` / `open_tag_rules`(新) / `open_manage` /
+  `toggle_edit_mode`）；`open_tag_rules`「标签管理」→ `MainNavigator.navigateToRoute(
+  ROUTE_HIGHLIGHT_TAG_RULE)`（HighlightTagRuleScreen 双分区页，Tabs 两分区，MainNavGraph.ets:703）；
+  `open_manage` 键语义迁移 = 批量管理（#183 用户设计账，上游 MenuAction.manage 语义按本仓
+  设计账既有行采用：本文件 :120/:314/:326，上游真身文件未另读），仍接 BookshelfManageScreen，
+  groupId 传递不变；`menuTitle` 同步（open_tag_rules=标签管理 / open_manage=批量管理）。
+- 未动（写域外）：HighlightTagRuleScreen.ets 本体（#242 产物）、MainNavKey.ets / MainNavGraph.ets /
+  MainShell.ets（注册链与历史入口本就完好，无需恢复）、pages/Index.ets（键序单源渲染自动跟随）。
+
+**② 入口事实修正（对任务书「全仓无路由入口」的实测更正）**
+
+- 双分区页修复前并非绝对不可达：「我的」页签 → 规则组「标签规则」行（MyScreen.ets:289）→
+  PrefClickKind.OPEN_HIGHLIGHT_TAG_RULE（MyViewModel.ets:32）→ MainViewModel.ets:131 →
+  MainShell.ets:171 push ROUTE_HIGHLIGHT_TAG_RULE。该链 4 跳间接（不在本车道写域，保留不动）；
+  「书架 ⋮ → 标签管理」直入口仍缺，本节补上。注册链核验：MainNavKey.ets:121 /
+  MainNavGraph.ets:703-711（渲染）/:799/:933 / MainShell.ets:171，均未被历次删改误删。
+
+**③ 键面断言**
+
+| 断言 | 实现点 | 证据 |
+| --- | --- | --- |
+| ⋮ → 标签管理 → 双分区页可达 | open_tag_rules → ROUTE_HIGHLIGHT_TAG_RULE push；MainNavGraph.ets:703 渲染 HighlightTagRuleScreen，:727-735 Tabs 两 TabContent 可切换 | 源码接线 + ④自验 |
+| ⋮ → 批量管理 → BookshelfManageScreen 可达 | open_manage 保留原分发 → ROUTE_BOOK_MANAGE（MainNavGraph.ets:414 渲染 BookshelfManageRouteScreen） | dispatch 行为不变，仅 menuTitle 文案变更 |
+| #242 即时反映链不回归 | HighlightTagRuleScreen 本体零改动；标签落库广播 shelfRefreshTick（HighlightTagRuleScreen.ets:212）→ 书架 @StorageProp+@Watch（BookshelfScreen.ets:118）重载 | 机制两端本次均未触碰该链 |
+
+**④ 自验读数（2026-12-14，本车道工作树）**
+
+- `node scripts/check-ui.mjs --json` → violations=[]
+- `node scripts/check-no-dup.mjs` → PASS（29 族均未上涨）
+- `git diff --check` → rc 0
+- 触达文件仅 2：BookshelfScreen.ets（import + 2 分支 + 头注）、ShellMenuController.ets（键表 + 文案）；
+  build.sh 硬门由 Lead 在 push 前收口跑（任务书流程）。

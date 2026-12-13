@@ -19,12 +19,17 @@ export class ShellMenuController {
   ];
   /**
    * 书架功能菜单键序（2026-12-13 用户复测反馈：瘦身为 3 项 = 导入/标签管理/批量管理；
-   * 导入按上游语义拆本地/远程两项）。分组/排序/备份/替换净化/TXT 分章/搜书/书源管理/
-   * Web 服务/检查更新/布局/缓存管理等旧键全部移出书架键面（TagStrip 行尾 ⋮ 同步删除）；
-   * dispatch 分支与 menuTitle 保留供其它屏复用（键面零渲染）。
+   * 导入按上游语义拆本地/远程两项）。2026-12-14 路由缺口修复（#183/#242）：
+   * 'open_tag_rules' = 标签管理（push ROUTE_HIGHLIGHT_TAG_RULE → HighlightTagRuleScreen
+   * tags+rules 双分区页，MainNavKey.ets:121 / MainNavGraph.ets:703 注册链已有）；
+   * 'open_manage' 键语义迁移 = 批量管理（push ROUTE_BOOK_MANAGE → BookshelfManageScreen，
+   * 上游 MenuAction.manage 语义）。5 键 = 导入本地/导入远程/标签管理/批量管理/选择模式。
+   * 分组/排序/备份/替换净化/TXT 分章/搜书/书源管理/Web 服务/检查更新/布局/缓存管理等旧键
+   * 全部移出书架键面（TagStrip 行尾 ⋮ 同步删除）；其余 dispatch 分支与 menuTitle
+   * 保留供其它屏复用（键面零渲染）。
    */
   static readonly BOOKSHELF_MORE_KEYS: string[] = [
-    'open_import_local', 'open_import_remote', 'open_manage', 'toggle_edit_mode'
+    'open_import_local', 'open_import_remote', 'open_tag_rules', 'open_manage', 'toggle_edit_mode'
   ];
   /**
    * 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口）。
@@ -90,8 +95,11 @@ export class ShellMenuController {
     if (menuKey === 'toggle_layout') {
       return '切换布局';
     }
-    if (menuKey === 'open_manage') {
+    if (menuKey === 'open_tag_rules') {
       return '标签管理';
+    }
+    if (menuKey === 'open_manage') {
+      return '批量管理';
     }
     if (menuKey === 'open_backup') {
       return '备份与恢复';

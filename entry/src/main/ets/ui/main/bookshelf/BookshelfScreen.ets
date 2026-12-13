@@ -25,7 +25,7 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
-import { ROUTE_BOOK_CACHE_MANAGE, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
+import { ROUTE_BOOK_CACHE_MANAGE, ROUTE_HIGHLIGHT_TAG_RULE, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
 import { DOMAIN_BOOKS, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
 import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
@@ -36,7 +36,9 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  *
  * 结构（IA 总图 书架 tab）：
  *   顶栏[图标型] = 页名 + 搜索图标（点击路由 push 全局搜索二级页 ROUTE_SEARCH）+ ⋮ 功能菜单（2026-12-13 复测反馈改回
- *   图标形态；键面 BOOKSHELF_BAR_KEYS 2 键 / BOOKSHELF_MORE_KEYS 4 键，pages/Index.ets 渲染）
+ *   图标形态；键面 BOOKSHELF_BAR_KEYS 2 键 / BOOKSHELF_MORE_KEYS 5 键（2026-12-14 路由缺口修复：
+ *   新增 open_tag_rules「标签管理」接 HighlightTagRuleScreen 双分区页，open_manage 键语义迁移=批量管理），
+ *   pages/Index.ets 渲染）
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾（行尾 ⋮ 已上收顶栏）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
  *   详情入口 = 卡片角标信息钮（新落点，规格 §书架）→ onOpenInfo 接线不变
@@ -308,7 +310,16 @@ export struct BookshelfScreen {
       return;
     }
     if (menuKey === 'open_manage') {
+      // 'open_manage' 键语义迁移 = 批量管理（#183 用户设计账；上游 MenuAction.manage 语义）：
+      // 仍接 BookshelfManageScreen（全选/移分组/删除/导出/缓存/换源），groupId 传递不变。
       this.onOpenBookshelfManage(this.state.currentGroupId === 0 ? -1 : this.state.currentGroupId);
+      return;
+    }
+    if (menuKey === 'open_tag_rules') {
+      // ⋮「标签管理」接 HighlightTagRuleScreen（#242 重写的 tags+rules 双分区页，Tabs 两分区）。
+      // ROUTE_HIGHLIGHT_TAG_RULE 注册链 = MainNavKey.ets:121 / MainNavGraph.ets:703；修复前书架 ⋮
+      // 键面无键接该路由（「我的」页签「标签规则」行 MyScreen.ets:289 经 MainShell.ets:171 push，历史入口不回退）。
+      MainNavigator.navigateToRoute(ROUTE_HIGHLIGHT_TAG_RULE, new Object());
       return;
     }
     if (menuKey === 'open_backup') {
