@@ -67,4 +67,3 @@ node cases/js-host-cache-f1/poison.mjs
 ```
 
 golden.json sha256: 89e5fed0f4b2bd0c86098031c5c40e7fe2eb8aa7314b8d5fdcc4fa936efd13f3
-

@@ -60,4 +60,3 @@ node cases/js-host-cookie-f2/poison.mjs
 ```
 
 golden.json sha256: 33abca2bbc3b88354c88339d05b4f100062d6ac202f7fd3bc85258e53a69f648
-

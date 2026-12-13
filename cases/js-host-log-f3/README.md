@@ -62,4 +62,3 @@ node cases/js-host-log-f3/poison.mjs
 ```
 
 golden.json sha256: b48a463957743b77a1cdb58b1a028f6d3e86bfa144c30a1301608b18998f38b5
-
