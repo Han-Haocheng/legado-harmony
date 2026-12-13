@@ -6,6 +6,8 @@ import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
  * 形态：Scroll + chip 行（HDS 无可横滑 chip 组件 → ArkUI 口径，规格 §2.1）+ 一个固定行尾钮：
  *   「+」= 新建标签（打开新建标签 Sheet）。
  * 行尾钮**不随标签滚动**；行右缘留 4vp padding，防止悬浮胶囊底栏贴右缘时遮挡行尾钮。
+ * 持久化恢复定位：宿主传 initialScrollIndex，aboutToAppear 经绑定的 Scroller scrollToIndex 直跳
+ * （2026-12-13 用户令，官方 Scroll+Scroller 控制器口径）。
  * 行尾「⋮」已上收顶栏（2026-12-13 用户复测反馈：功能菜单 = 顶栏 ⋮，pages/Index.ets 渲染）。
  *
  * P4 语义：短按 chip = 切换标签（CHANGE_GROUP intent 分派不变）；长按 chip = 标签设置 Sheet
@@ -25,10 +27,22 @@ export struct TagStrip {
   @Prop selectedIndex: number = 0;
   /** 长按编辑中的标签下标（-1 = 无）；编辑中的 chip 加描边提示 */
   @Prop editTagIndex: number = -1;
+  /** 初次布局滚到的标签下标（标签持久化恢复定位；-1 = 不滚动，官方 initialIndex 形态走 scrollToIndex） */
+  @Prop initialScrollIndex: number = -1;
   onSelect: (index: number) => void = () => {};
   onLongPress: (index: number) => void = () => {};
   /** 「+」：打开新建标签 Sheet */
   onAddTag: () => void = () => {};
+
+  private scroller: Scroller = new Scroller();
+
+  aboutToAppear(): void {
+    // 标签持久化恢复定位（2026-12-13 用户令）：Scroll 绑 Scroller 后支持 scrollToIndex
+    // （官方 ts-container-scroll「控制器接口」口径）；无动画直跳到持久化选中的 chip。
+    if (this.initialScrollIndex > 0 && this.initialScrollIndex < this.tags.length) {
+      this.scroller.scrollToIndex(this.initialScrollIndex, false);
+    }
+  }
 
   /**
    * 单个标签 chip。整块用 Button 承载（docs/ui-baseline §5.5：Row + focusable 不产生 tab 停靠点）。
@@ -82,7 +96,7 @@ export struct TagStrip {
 
   build() {
     Row({ space: HosSpacing.sm }) {
-      Scroll() {
+      Scroll(this.scroller) {
         Row({ space: HosSpacing.sm }) {
           ForEach(this.tags, (title: string, index: number) => {
             this.chip(title, index)

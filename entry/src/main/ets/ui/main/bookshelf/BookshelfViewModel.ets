@@ -201,6 +201,7 @@ export class BookshelfViewModel {
   async onIntent(intent: BookshelfIntent): Promise<void> {
     if (intent.kind === BookshelfIntentKind.CHANGE_GROUP) {
       this.state.currentGroupId = intent.groupId;
+      this.persistGroupFilter(intent.groupId);
       this.applyFilter();
       this.notify();
       return;
@@ -252,7 +253,31 @@ export class BookshelfViewModel {
       return;
     }
     if (intent.kind === BookshelfIntentKind.CLEAR_SELECTION) {
+      // 2026-12-13 用户令：全清后已无选择对象，编辑态随之退出，不残留空编辑态
       this.state.selectedBookUrls = [];
+      this.state.editMode = false;
+      this.notify();
+      return;
+    }
+    if (intent.kind === BookshelfIntentKind.SELECT_ALL_VISIBLE) {
+      // 上游 BookshelfViewModel selectAllVisible：当前分组可见书（state.books）全量入选
+      const urls: string[] = [];
+      for (const book of this.state.books) {
+        urls.push(book.bookUrl);
+      }
+      this.state.selectedBookUrls = urls;
+      this.notify();
+      return;
+    }
+    if (intent.kind === BookshelfIntentKind.INVERT_VISIBLE_SELECTION) {
+      // 上游 invertVisibleSelection：可见范围内反选（未选入选、已选移除）
+      const next: string[] = [];
+      for (const book of this.state.books) {
+        if (this.state.selectedBookUrls.indexOf(book.bookUrl) < 0) {
+          next.push(book.bookUrl);
+        }
+      }
+      this.state.selectedBookUrls = next;
       this.notify();
       return;
     }
@@ -285,6 +310,44 @@ export class BookshelfViewModel {
       return;
     }
     this.onEffect(BookshelfEffect.toast('该功能尚未移植'));
+  }
+
+  /**
+   * 标签过滤持久化（2026-12-13 用户令）：与 shelfLayout/shelfSortCode 同一条
+   * AppStorage+PersistentStorage 机制（pages/Index.ets persistProp 块注册键），不建第二套存储。
+   * 写 = 点选标签即时存 groupId（CHANGE_GROUP 入口）；读 = 页面 aboutToAppear 恢复；
+   * 持久化值失效（标签被删）由页面清键回落「全部」。
+   */
+  private persistGroupFilter(groupId: number): void {
+    AppStorage.setOrCreate<number>('shelfGroupFilter', groupId);
+  }
+
+  /** 上次保存的标签过滤 groupId（未保存过 = 0「全部」） */
+  static savedGroupFilter(): number {
+    const saved: number | undefined = AppStorage.get<number>('shelfGroupFilter');
+    return saved === undefined ? 0 : saved;
+  }
+
+  /** 清除标签过滤键（持久化值失效时回落「全部」） */
+  static clearSavedGroupFilter(): void {
+    AppStorage.setOrCreate<number>('shelfGroupFilter', 0);
+  }
+
+  /**
+   * 注册持久化键（页面 aboutToAppear 调用一次）。官方约束：persistProp 必须晚于
+   * loadContent 回调（UI 实例初始化成功）才生效——组件期调用天然满足该时序。
+   * pages/Index.ets 在本车道禁碰清单内，键注册落书架车道（机制与 shelfLayout 等
+   * 同一条 AppStorage+PersistentStorage 链，仅注册点不同，偏离已在 PR 正文说明）。
+   */
+  static ensureGroupFilterPersistence(): void {
+    PersistentStorage.persistProp('shelfGroupFilter', 0);
+  }
+
+  /** 选择态全量归零（2026-12-13 用户令：离开书架回家不残留；与 EXIT_EDIT_MODE 同语义） */
+  resetSelection(): void {
+    this.state.editMode = false;
+    this.state.selectedBookUrls = [];
+    this.notify();
   }
 
   /**

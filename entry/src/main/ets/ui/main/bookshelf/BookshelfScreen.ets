@@ -1,3 +1,5 @@
+import { ApplicationStateChangeCallback, common } from '@kit.AbilityKit';
+import { uiObserver } from '@kit.ArkUI';
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../../widget/WidgetTheme';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
@@ -7,8 +9,9 @@ import { BookshelfGridItem, BookshelfListItem } from './BookItem';
 import { BookUiItem } from './BookshelfModels';
 import { TagStrip } from './TagStrip';
 import { TagSettingsSheet } from './TagSettingsSheet';
-import { SelectionActionBar } from './SelectionActionBar';
 import { SelectionTagSheet } from './SelectionTagSheet';
+import { MainNavBackGate } from '../MainNavBackGate';
+import { SHELL_HOME_ROUTE } from '../MainDestination';
 import {
   BookshelfEffect, BookshelfEffectKind, BookshelfIntent, BookshelfIntentKind, BookshelfUiState
 } from './BookshelfContract';
@@ -37,7 +40,9 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾（行尾 ⋮ 已上收顶栏）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
  *   详情入口 = 卡片角标信息钮（新落点，规格 §书架）→ onOpenInfo 接线不变
- *   批量模式顶栏 = 「已选X本 · 共Y本」+ 退出；选择模式功能栏两键 = 标签处理 / 删除（SelectionActionBar；2026-12-13 用户令③旧「移动到分组」等入口同 PR 删）
+ *   批量模式顶栏 = 壳层标题（「已选X本 · 共Y本」计数）+ 页内官方符号动作行（全选/反选/标签处理/删除/
+ *   ✕ 退出；官方符号 $r('sys.symbol.*)，热区 40vp=官方推荐最小可点面积；SelectionActionBar 整体退役删除，
+ *   2026-12-13 用户令①动作上顶栏 + 用户令③旧「移动到分组」等入口同 PR 删）
  *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库）；检查更新/下载入口 =
  *   批量操作组（布局/缓存管理等键已随 2026-12-13 键面瘦身移出 ⋮，dispatch 分支保留供其它屏复用）
  *
@@ -61,9 +66,12 @@ const SHEET_TAG_SETTINGS: number = 5;
 /** 选择模式「标签处理」：全部自定义标签复选列表（勾 = 批量加、取消 = 批量移除；复用单层 bindSheet） */
 const SHEET_TAG_BATCH: number = 6;
 
-/** 选择模式功能栏动作（2026-12-13 用户令：只有「标签处理」「删除」两键） */
-const EDIT_TAGS: number = 0;
-const EDIT_DELETE: number = 1;
+/** 编辑态顶栏动作编号（onClick 只传编号，避免把回调塞进 @Builder 参数） */
+const EDIT_SELECT_ALL: number = 0;
+const EDIT_INVERT: number = 1;
+const EDIT_TAGS: number = 2;
+const EDIT_DELETE: number = 3;
+const EDIT_EXIT: number = 4;
 
 /** 书架网格密度：上游 BookshelfScreen.kt:1785（左右 8dp）、:1789-1790（行/列间距 8dp） */
 const GRID_GAP: number = 8;
@@ -108,6 +116,13 @@ export struct BookshelfScreen {
   @StorageLink('shelfLayout') shelfLayout: number = 0;
   /** 其它页面（导入页、详情页、备份恢复）要求书架重读库的信号，MainNavigator.requestShelfRefresh 递增 */
   @StorageProp('shelfRefreshTick') @Watch('onShelfRefreshTick') refreshTick: number = 0;
+  /** 应用前后台监听（ApplicationContext.on('applicationStateChange')，退后台=离开书架，选择态归零） */
+  private appStateCallback: ApplicationStateChangeCallback | undefined = undefined;
+  /**
+   * NavDestination 状态监听（UIObserver.on('navDestinationUpdate')）：进详情/阅读器/二级页时
+   * 主页目的地 ON_HIDDEN——onVisibleAreaChange 在同层覆盖推送下不保证触发，这里兜住触发面②③。
+   */
+  private navDestCallback: ((info: uiObserver.NavDestinationInfo) => void) | undefined = undefined;
 
   /** 点击书卡 → 进阅读器（宿主按 bookType 分派到阅读页 / 漫画页 / 朗读页；P4：短按语义不变） */
   onOpenBook: (bookUrl: string, bookType: number) => void = () => {};
@@ -154,6 +169,30 @@ export struct BookshelfScreen {
     this.state.sort = this.sortCode;
     this.state.sortAscending = this.sortOrder === SHELF_ORDER_ASC;
     this.state.gridMode = this.shelfLayout === 0;
+    BookshelfViewModel.ensureGroupFilterPersistence();
+    this.restoreGroupFilter();
+    this.reArmBackGate();
+    const host: common.Context | undefined = this.getUIContext().getHostContext();
+    if (host !== undefined) {
+      // 箭头函数属性绑定页面 this：退后台 = 离开书架（用户令触发面④），选择态归零。
+      // ArkTS 禁止对象方法重赋值（arkts-no-method-reassignment），回调必须以箭头属性一次性成形。
+      const callback: ApplicationStateChangeCallback = {
+        onApplicationForeground: (): void => {
+        },
+        onApplicationBackground: (): void => {
+          this.viewModel.resetSelection();
+        }
+      };
+      this.appStateCallback = callback;
+      (host as common.UIAbilityContext).getApplicationContext()
+        .on('applicationStateChange', callback);
+    }
+    this.navDestCallback = (info: uiObserver.NavDestinationInfo): void => {
+      if (info.state === uiObserver.NavDestinationState.ON_HIDDEN && this.state.editMode) {
+        this.viewModel.resetSelection();
+      }
+    };
+    this.getUIContext().getUIObserver().on('navDestinationUpdate', this.navDestCallback);
     this.viewModel.load();
     ShellMenuController.setBookshelfHandler((menuKey: string): void => {
       this.runMenuKey(menuKey);
@@ -161,7 +200,62 @@ export struct BookshelfScreen {
   }
 
   aboutToDisappear(): void {
+    MainNavBackGate.clear(SHELL_HOME_ROUTE);
+    const host: common.Context | undefined = this.getUIContext().getHostContext();
+    if (host !== undefined && this.appStateCallback !== undefined) {
+      (host as common.UIAbilityContext).getApplicationContext()
+        .off('applicationStateChange', this.appStateCallback);
+      this.appStateCallback = undefined;
+    }
+    if (this.navDestCallback !== undefined) {
+      this.getUIContext().getUIObserver().off('navDestinationUpdate', this.navDestCallback);
+      this.navDestCallback = undefined;
+    }
     ShellMenuController.clearBookshelfHandler();
+  }
+
+  /**
+   * 重挂编辑态返回闸门。MainNavBackGate 是全局单槽：进详情等 L2 页会覆盖注册，
+   * 返回书架后本页组件仍存活（aboutToAppear 不再触发），所以在「重新可见」时重挂，
+   * 保证编辑态下返回键/返回手势始终先退出选择模式（✕ 同语义）。
+   */
+  private reArmBackGate(): void {
+    MainNavBackGate.register(SHELL_HOME_ROUTE, (): boolean => {
+      if (this.sheetMode !== SHEET_NONE) {
+        this.sheetMode = SHEET_NONE;
+        return true;
+      }
+      if (this.state.editMode) {
+        this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
+        return true;
+      }
+      return false;
+    });
+  }
+
+  /**
+   * 恢复持久化的标签过滤（读时机 = aboutToAppear）：groupId 仍在可见分组里 → 选中并滚到该 chip；
+   * 失效（标签被删）→ 清键回落「全部」。写时机 = 点选标签（selectGroupById → VM.persistGroupFilter）。
+   */
+  private restoreGroupFilter(): void {
+    const saved: number = BookshelfViewModel.savedGroupFilter();
+    if (saved === 0) {
+      return;
+    }
+    const ids: number[] = this.visibleGroupIds();
+    let index: number = -1;
+    for (let i: number = 0; i < ids.length; i++) {
+      if (ids[i] === saved) {
+        index = i;
+        break;
+      }
+    }
+    if (index < 0) {
+      BookshelfViewModel.clearSavedGroupFilter();
+      return;
+    }
+    this.groupIndex = index;
+    this.dispatch(BookshelfIntent.changeGroup(saved));
   }
 
   /**
@@ -389,6 +483,27 @@ export struct BookshelfScreen {
     }
   }
 
+  /**
+   * 选择态生命周期（2026-12-13 用户令）：书架内容不可见 = 离开书架——切页签（HdsTabs 隐藏页）、
+   * 进详情/阅读器/二级页（NavDestination 覆盖）、应用退后台——编辑态与已选集合立即归零，回来不残留。
+   * 官方 onVisibleAreaChange 语义：组件可见面积占比跨过阈值时触发，isVisible=false 且占比 0 = 完全不可见。
+   */
+  private handleVisibleAreaChange(isVisible: boolean, currentRatio: number): void {
+    if (!isVisible && currentRatio <= 0 && this.state.editMode) {
+      this.viewModel.resetSelection();
+      return;
+    }
+    if (isVisible) {
+      this.reArmBackGate();
+    }
+  }
+
+  /** 标签条点击（含「全部」）：写入持久化键后再走既有切组链 */
+  private selectTagByIndex(index: number): void {
+    const gid: number = index === 0 ? 0 : (this.visibleGroupIds()[index] ?? 0);
+    this.selectGroupById(gid);
+  }
+
   /** 编辑中标签的实体 id（SHEET_TAG_SETTINGS 的目标；「全部」/越界返回 0 表示不可编辑） */
   private editTagGroupId(): number {
     const ids: number[] = this.visibleGroupIds();
@@ -498,20 +613,31 @@ export struct BookshelfScreen {
     this.viewModel.checkUpdateAll();
   }
 
-  /** 选择模式功能栏分派（onClick 只传编号，避免把回调塞进 @Builder 参数） */
+  /** 编辑态顶栏动作分派（onClick 只传编号，避免把回调塞进 @Builder 参数）；0 选动作 = 提示态 */
   private runEditAction(action: number): void {
     const selected: string[] = this.state.selectedBookUrls;
+    if (action === EDIT_SELECT_ALL) {
+      this.dispatch(BookshelfIntent.of(BookshelfIntentKind.SELECT_ALL_VISIBLE));
+      return;
+    }
+    if (action === EDIT_INVERT) {
+      this.dispatch(BookshelfIntent.of(BookshelfIntentKind.INVERT_VISIBLE_SELECTION));
+      return;
+    }
+    if (action === EDIT_EXIT) {
+      this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
+      return;
+    }
+    if (selected.length === 0) {
+      // 空选保护：动作不可用（图标置灰）之外的兜底提示态
+      this.getUIContext().getPromptAction().showToast({ message: '先选择书籍再操作', duration: 1500 });
+      return;
+    }
     if (action === EDIT_TAGS) {
-      if (selected.length === 0) {
-        return;
-      }
       this.openTagSheet();
       return;
     }
     if (action === EDIT_DELETE) {
-      if (selected.length === 0) {
-        return;
-      }
       this.confirmDelete(selected);
     }
   }
@@ -760,7 +886,7 @@ export struct BookshelfScreen {
   @Builder
   tagStripRow() {
     if (this.state.editMode) {
-      // 批量模式：第二栏让位给浮动摘要卡（顶栏按规格只剩批量摘要）
+      // 编辑态：标签条收起（动作全在顶栏，2026-12-13 用户令①）
       Blank()
         .height(4)
     } else {
@@ -768,8 +894,9 @@ export struct BookshelfScreen {
         tags: this.tagTitles(),
         selectedIndex: this.groupIndex,
         editTagIndex: this.editTagIndex,
+        initialScrollIndex: this.groupIndex,
         onSelect: (index: number): void => {
-          this.selectGroupById(index === 0 ? 0 : this.visibleGroupIds()[index] ?? 0);
+          this.selectTagByIndex(index);
         },
         onLongPress: (index: number): void => {
           this.openTagSettings(index);
@@ -808,22 +935,49 @@ export struct BookshelfScreen {
     })
   }
 
-  /** 选择模式功能栏（2026-12-13 用户令：只有「标签处理」「删除」两键；旧「移动到分组」等入口同 PR 删） */
+  /**
+   * 编辑态顶栏动作行（2026-12-13 用户令①动作上顶栏；SelectionActionBar 整体退役删除）。
+   * 官方交互规范落点（hmi-scenes-selection-0000001957005521 / titlebar-0000001929628982，
+   * OpenViking ux-design 真源）：
+   *   - 选中态视觉 = 书卡角标勾选（BookItem editMode 分支勾选框，官方勾选形态）；
+   *   - 计数呈现 = 壳层标题「已选X本 · 共Y本」（publishShellState，官方 title 形态）；
+   *   - 图标 = 官方符号 $r('sys.symbol.*')，热区 40vp = 官方推荐最小可点面积；
+   *   - 动作反馈 = toast + 计数即时变（VM notify → publishShellState 同帧刷新），
+   *     动作后不自动退出编辑态（仅全清时随 CLEAR_SELECTION 一并退出，见 ViewModel）。
+   */
   @Builder
-  selectionSummary() {
-    SelectionActionBar({
-      selectedCount: this.state.selectedBookUrls.length,
-      totalCount: this.state.books.length,
-      theme: this.theme,
-      onExit: (): void => {
-        this.dispatch(BookshelfIntent.of(BookshelfIntentKind.EXIT_EDIT_MODE));
-      },
-      onTags: (): void => {
-        this.runEditAction(EDIT_TAGS);
-      },
-      onDelete: (): void => {
-        this.runEditAction(EDIT_DELETE);
-      }
+  editActionRow() {
+    Row({ space: HosSpacing.xs }) {
+      Blank()
+      this.editActionButton(EDIT_SELECT_ALL, $r('sys.symbol.checkmark_circle'), '全选', this.colors().text)
+      this.editActionButton(EDIT_INVERT, $r('sys.symbol.swap'), '反选', this.colors().text)
+      this.editActionButton(EDIT_TAGS, $r('sys.symbol.folder'), '标签处理',
+        this.state.selectedBookUrls.length > 0 ? this.colors().accent : this.colors().subText)
+      this.editActionButton(EDIT_DELETE, $r('sys.symbol.trash'), '删除',
+        this.state.selectedBookUrls.length > 0 ? this.colors().danger : this.colors().subText)
+      this.editActionButton(EDIT_EXIT, $r('sys.symbol.xmark'), '退出选择模式', this.colors().subText)
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  /** 编辑态单个动作钮：官方符号 + 40vp 热区 + 无障碍文本（官方定式；几何取值见组件内部自有几何口径） */
+  @Builder
+  editActionButton(action: number, symbol: Resource, label: string, color: ResourceColor) {
+    Button({ type: ButtonType.Normal, stateEffect: true }) {
+      SymbolGlyph(symbol)
+        .fontSize(HosFontPx.title3)
+        .fontColor([color])
+    }
+    .width(40)
+    .height(40)
+    .padding(HosSpacing.none)
+    .backgroundColor(Color.Transparent)
+    .borderRadius(HosRadius.smallButton)
+    .accessibilityText(label)
+    .onClick(() => {
+      this.runEditAction(action);
     })
   }
 
@@ -1320,12 +1474,15 @@ export struct BookshelfScreen {
         this.toggleInlineSearch();
       }))
       if (this.state.editMode) {
-        this.selectionSummary()
+        this.editActionRow()
       }
     }
     .width('100%')
     .height('100%')
     .backgroundColor(this.colors().background)
+    .onVisibleAreaChange([0, 1], (isVisible: boolean, currentRatio: number) => {
+      this.handleVisibleAreaChange(isVisible, currentRatio);
+    })
     .bindSheet(this.sheetMode !== SHEET_NONE, this.sheetContent(), {
       height: SheetSize.MEDIUM,
       dragBar: true,
