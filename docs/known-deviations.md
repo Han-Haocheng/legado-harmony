@@ -403,6 +403,13 @@ PR #187 正文两处对账失真（#187 已合并，按治理口径不回滚，�
 
 issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜索/布局/缓存管理（'open_cache_manage' 直达 ROUTE_BOOK_CACHE_MANAGE，即「下载→缓存管理页」；上游同语义 = ⋮ bookshelf_management → onNavigateToCache，pin 2e2c63c3 BookshelfScreen.kt:745-755；上游常态顶栏本身只有 ⋮ 下拉（BookshelfScreen.kt:610-688），顶栏三键是 #183 规格自设形态，不是上游逐字面）；BOOKSHELF_MORE_KEYS = 旧 12 键 − toggle_layout（挪顶栏）+ open_check_updates = 12 键（检查更新去双入口：BAR/MORE 不再同键；open_group_sheet 恢复键面接线，原 #187 移出后 BookshelfScreen.ets:181-183 的 dispatch 分支成死码，现消灭——新建分组与 TagStrip「+」构成双入口）。'open_check_updates' 后端链路未移植（toast 占位），缺口仍在 bookshelf PORTING §7.4。
 
+## 底栏悬浮 round-2（floating-fix2，2026-12-13，issue #183 复测）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| HdsTabs 官方悬浮形态在 API 26 模拟器**运行时生效**（dumpLayout：TabBar bounds [66,2566][1214,2734] 内缩 1148px≈328vp 档、hitTestBehavior=Transparent，与官方悬浮布局一致），但**胶囊底板观感依赖 barFloatingStyle/材质层绘制**：不传 barFloatingStyle 时官方默认背板在模拟器截图呈通栏白条，与普通底栏视觉差异不显著 | C 类（观感受限，非功能失效） | 证据：`.tmp-work/floating-fix2/after-layout.json`（uitest dumpLayout 实测）+ `after-float.jpg`（snapshot_display）；before 对照 `before-layout.json`（同悬浮布局但 barBackgroundColor(HosColors.surface) 实色背板全盖）+ `before-float.jpg`。**可证范围**：悬浮布局三约束（End+vertical false+barOverlap true）+页签图上文下（SymbolGlyph+Text）+hitTest Transparent 在模拟器可复算；**失效范围**：胶囊圆角/浮起阴影/渐变遮罩观感在模拟器截图不可辨识——不排除模拟器 GPU 材质链路差异，真机未验（不硬造真机结论）。 |
+| 页签 icon 用 `TabBarOptions{icon: ResourceStr}` 对象式写法时 `sys.symbol.*` 图标**不渲染**（页签只剩 Text） | 平台替身（已修：改官方 BottomTabBarStyle+TabBarSymbol） | 证据：before dumpLayout 每个页签 Column 子节点仅 Text 无 SymbolGlyph；修后 after dumpLayout 每页签 = SymbolGlyph(bounds 85x84px)+Text，图上文下。依据：官方 `BottomTabBarStyle(icon: ResourceStr | TabBarSymbol, text)`（ts-container-tabcontent）+ `TabBarSymbol{normal: SymbolGlyphModifier}`（SDK tab_content.d.ts:528）+ HDS 悬浮约束「仅支持 BottomTabBarStyle/CustomBuilder」（ui-design-hds-tabs-bar-floating/约束条件）。 |
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。

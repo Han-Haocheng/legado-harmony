@@ -1,6 +1,6 @@
 import { HdsTabs, HdsTabsController, HdsTabsFloatingStyle, SystemMaterialParams, hdsMaterial } from '@kit.UIDesignKit';
 import deviceInfo from '@ohos.deviceInfo';
-import { HosColors, HosSizes } from '../theme/HosTokens';
+import { HosSizes } from '../theme/HosTokens';
 
 /**
  * FloatingTabBar（#199 重写，2026-12-13）：悬浮胶囊底栏独立模块。
@@ -13,6 +13,9 @@ import { HosColors, HosSizes } from '../theme/HosTokens';
  * 窗口断点自动选择（ux-design/bottomtab「悬浮式页签」_2/_4）；控件默认自带系统导航条
  * 避让，无需自算避让（ux-design/bottomtab「如何使用」_1）。
  * 本模块不写任何自造样式数字（#199 教训：自造 12vp margin/12vp 垫层均已删除）。
+ * #183 复测 round-2（2026-12-13）：悬浮布局实测在位（dumpLayout TabBar 内缩 328vp
+ * 档 + hitTestBehavior=Transparent），但视觉呈通栏实色——本模块曾设 barBackgroundColor
+ * 实色背板盖住官方悬浮胶囊背板，改回不设 barBackgroundColor（HDS 悬浮样式自带背板）。
  */
 /**
  * ShellScroller（壳 v2，2026-12-13）：页签内容滚动容器的共享 Scroller。
@@ -114,8 +117,6 @@ export struct FloatingTabBar {
     .vertical(false)
     .barMode(BarMode.Fixed)
     .barHeight('auto')
-    // 材质开启时属性层让位（透明），背板交给官方材质；关闭时实色回落（不留半透明中间态）
-    .barBackgroundColor(this.materialEnabled ? Color.Transparent : HosColors.surface)
     .scrollable(true)
     .animationDuration(200)
     .onChange((index: number): void => {
