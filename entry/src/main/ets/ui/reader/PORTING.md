@@ -33,11 +33,18 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 
 ## P0-1 半屏（阅读页正文内容只显示一半）
 
-- 归层判据（数据化）：渲染字符数/页数 vs 章节内容长度（chapters/content 读数）。设备复测受当前书架数据所限（JS 源目录拉取失败、本地书文件缺失 → 无 pages → 无法触发分页路径），本批静态面已做三件：
-  1. 视口口径固化：onAreaChange 官方 vp 口径 × densityPx() 转 px（分页器/逐字测量全 px），注释写死单位推导——**回退过一次错误改法**（曾误去掉乘法，那会把视口缩小 density 倍、正是「下半空白」形态）；单位口径 = 官方文档 + feature/reader/core 的 px 测量链。
-  2. 提示行字号钳制：tipFontSize 钳到视口 1/4（防异常 config 撑爆页眉页脚把正文挤没）。
-  3. [ReaderPerf] 打点：跨章毫秒数落 hilog，复测时先按 ①渲染字符数=章节字符数 ②分页视口=内容 Stack 实测高 两条归层，再定修法。
-- 未定死项如实登记：半屏形态需在书架有可读书的数据上复现取数，本批不宣称已修复根因。
+- 状态：**已修复（2026-12-14 设备打点定根因）**。根因在测量适配层 service/TextLayoutService.ets，不在视口、不在 model/** 分页算法。
+- 归层判定表（1280×2832 屏、density=3.38、本地 TXT 40 章）：
+  | 指标 | 打点读数 | 判定 |
+  |---|---|---|
+  | onAreaChange px | 1224×2103（raw vp 362.7×623.1 × density 3.38） | 视口口径正确（≈4206 假设被证伪） |
+  | 分页 p0 | elements=95 / maxY≈2029 / rows=24 | elements 满视口，但 page.text 只剩 96 字符 |
+  | 渲染 | renderParas paras=2；正文 Text 底边 y≈1052（容器 2103） | 渲染按 page.text，半屏=page.text 丢段 |
+  | 行宽 | 84 字段渲染 6 行（14 字/行），分页排 23 行（3.65 字/行），比值≈density | 逐字测量宽度放大 density 倍 |
+- 根因：charWidth 把 UIContext.measureText 的**返回值当 vp 再乘 densityPx**，而官方口径返回已是 px（UIContext.d.ts「Unit: px」；MeasureOptions.fontSize 数字入参才是 vp，@ohos.measure.d.ts）——字宽双重放大 density 倍，分页每行只装 1/density 的字数，每页只塞得下 1/density 的内容，下半留白。
+- 修复：service/TextLayoutService.ets charWidth 不再把返回值乘 density（fallback 才用 fontSizeVp×density）。分页器/渲染两端零改动。
+- 复测读数（同书同章第 1 章，打点提交见上）：pages 13→4；p0 elements 95→356（=标题 11+3×88+81 字符，与渲染逐字一致）；maxY 2045 ≤ contentBottom 2083；正文四段 Text bounds [566,1052]/[1068,1554]/[1570,2056]/[2072,2477]，2103px 容器全高填满、首末行完整、y≈1200 截断消失。
+- 附带成果：[ReaderPerf] 视口/分页/每页 maxY/config/行数/渲染段数打点在前两棒铺完，本轮依此归层；tipFontSize 钳制与 onAreaChange 官方口径固化保留。
 
 ## P0-2 跨章翻页卡顿
 

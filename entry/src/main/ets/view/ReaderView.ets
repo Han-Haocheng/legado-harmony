@@ -17,7 +17,7 @@ import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { util } from '@kit.ArkTS';
-import { ReaderPage } from '../feature/reader/core/model/ReaderPage';
+import { ReaderPage, ReaderElement, ReaderElementText } from '../feature/reader/core/model/ReaderPage';
 import { readerBackgroundAlpha } from '../feature/reader/core/model/ReaderBackgroundAlpha';
 import { resolveReaderTipColor } from '../feature/reader/core/model/ReaderTipColor';
 import {
@@ -856,7 +856,9 @@ export struct ReaderView {
     if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
       return [];
     }
-    return this.splitParagraphs(this.pages[this.pageIndex].text);
+    const paras: string[] = this.splitParagraphs(this.pages[this.pageIndex].text);
+    Logger.info('[ReaderPerf] renderParas page=' + this.pageIndex.toString() + ' paras=' + paras.length.toString() + ' textLines=' + this.pages[this.pageIndex].text.split('\n').length.toString());
+    return paras;
   }
 
   /** 整章段落（分页失败回退到滚动模式时用） */
@@ -1650,6 +1652,7 @@ export struct ReaderView {
    */
   private paginateChapter(): void {
     if (this.contentSegments.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
+      Logger.info('[ReaderPerf] paginate skip segs=' + this.contentSegments.length.toString() + ' w=' + this.areaWidthPx.toFixed(0) + ' h=' + this.areaHeightPx.toFixed(0));
       this.pages = [];
       return;
     }
@@ -1679,6 +1682,30 @@ export struct ReaderView {
         titleBottomSpacingPx: this.config.titleBottomSpacing * density
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
+      Logger.info('[ReaderPerf] paginate vp=' + Math.round(this.areaWidthPx).toString() + 'x' + Math.round(this.areaHeightPx).toString() + ' density=' + density.toFixed(2) + ' fs=' + fontSizePx.toFixed(1) + ' lh=' + lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
+      const pageStats: string[] = [];
+      for (let pi = 0; pi < Math.min(result.length, 4); pi++) {
+        let maxB: number = 0;
+        for (const el of result[pi].elements) {
+          if (el.bounds.bottom > maxB) maxB = el.bounds.bottom;
+        }
+        pageStats.push(pi.toString() + ':' + result[pi].elements.length.toString() + '@' + maxB.toFixed(0));
+      }
+      Logger.info('[ReaderPerf] paginate2 cfg=ts' + this.config.textSize.toString() + ' pad' + this.config.paddingLeft.toString() + '/' + this.config.paddingTop.toString() + '/' + this.config.paddingRight.toString() + '/' + this.config.paddingBottom.toString() + ' ps=' + this.config.paragraphSpacing.toString() + ' lse=' + this.config.lineSpacingExtra.toString() + ' pages3=' + pageStats.join(','));
+      const firstText: ReaderElement | null = result.length > 0 && result[0].elements.length > 0 ? result[0].elements[0] : null;
+      if (firstText !== null && firstText.kind === 'Text') {
+        const rows: number[] = [];
+        for (const el of result[0].elements) {
+          const top: number = Math.round(el.bounds.top);
+          if (!rows.includes(top)) rows.push(top);
+        }
+        Logger.info('[ReaderPerf] paginate3 styleFs=' + (firstText as ReaderElementText).style.fontSizePx.toFixed(1) + ' rows=' + rows.length.toString() + ' row0top=' + rows[0].toString() + ' row1top=' + (rows.length > 1 ? rows[1].toString() : '-'));
+      if (result.length > 0) {
+        Logger.info('[ReaderPerf] paginate4 p0textLines=' + result[0].text.split('\n').length.toString() + ' p0textLen=' + result[0].text.length.toString() + ' p0els=' + result[0].elements.length.toString());
+      }
+      } else {
+        Logger.info('[ReaderPerf] paginate3 firstEl=' + (firstText === null ? 'none' : (firstText as ReaderElement).kind));
+      }
       this.pages = result;
       if (this.pageIndex >= result.length) {
         this.pageIndex = Math.max(result.length - 1, 0);
@@ -2253,6 +2280,7 @@ export struct ReaderView {
           const w: number = Number(newValue.width) * TextLayoutService.densityPx();
           const h: number = Number(newValue.height) * TextLayoutService.densityPx();
           if (w > 0 && h > 0 && (Math.abs(w - this.areaWidthPx) > 2 || Math.abs(h - this.areaHeightPx) > 2)) {
+            Logger.info('[ReaderPerf] onAreaChange raw=' + Number(newValue.width).toFixed(1) + 'x' + Number(newValue.height).toFixed(1) + ' density=' + TextLayoutService.densityPx().toFixed(2) + ' px=' + w.toFixed(0) + 'x' + h.toFixed(0));
             this.areaWidthPx = w;
             this.areaHeightPx = h;
             this.paginateChapter();
