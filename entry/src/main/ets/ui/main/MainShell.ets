@@ -3,6 +3,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import deviceInfo from '@ohos.deviceInfo';
 import { HdsTabs } from '@kit.UIDesignKit';
 import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { FloatingBarHitShield } from './FloatingBarHitShield';
 import { FloatingTabBar } from './FloatingTabBar';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
@@ -60,8 +61,6 @@ export struct MainShell {
   @State currentIndex: number = 0;
   @State showBottomView: boolean = true;
   @State labelVisibilityMode: string = 'auto';
-  /** 沉浸光感开关（UI 设计指令 3，2026-12-13）：设置键 shellImmersiveMaterial，壳只读取 */
-  @StorageProp('shellImmersiveMaterial') materialEnabled: boolean = false;
   private viewModel: MainViewModel = new MainViewModel();
 
   /**
@@ -359,12 +358,21 @@ export struct MainShell {
   tabContents() {
     ForEach(this.destinations, (dest: MainDestination, index: number) => {
       TabContent() {
-        // #183 官方悬浮形态重写（2026-12-13）：删除自管 Stack 层与 FloatingBarInset 56vp
-        // 垫层——官方示例零自管层（HdsTabs 直挂 + barOverlap(true)，胶囊与内容重叠由
-        // 组件自己处理）；垫层是 #199 自管 Stack 路线的遗留，去掉后内容铺满 TabContent，
-        // 交互语义不变（去垫层=移除人为抬高内容的容器层）。
-        this.destinationContent(dest)
-      }
+        // #183 round-5（2026-12-13）：带内透明拦截遮罩（用户授权「在下方叠一层透明的拦截
+        // 遮罩」）。#234 的 HitTestMode.Default 只挡胶囊自身，胶囊两侧与带内点按仍落到
+        // TabContent；遮罩挂在各 TabContent 内容流末尾（同栈低层），命中顺序天然 bar 优先，
+        // 只吞带内点按、透明不挡视觉、不吃滚动（组件头注释 ①–④ 约束）。round-2/3 的
+        // Stack+FloatingBarInset 垫层路线不回归（那套会抬高内容，本遮罩内容流原位不变）。
+        Column() {
+          Stack() {
+            this.destinationContent(dest)
+          }
+          .width('100%')
+          .layoutWeight(1)
+          FloatingBarHitShield()
+        }
+        .width('100%')
+        .height('100%')
       // 官方 BottomTabBar 形态（UI 设计指令 1，2026-12-13）：页签元素=上图+文字组合
       // （BottomTabBarStyle 默认布局）。#183 复测 round-2 实测（dumpLayout）：原
       // TabBarOptions 对象式写法页签只剩 Text——sys.symbol 资源不是 Image 可渲染图源
@@ -378,9 +386,10 @@ export struct MainShell {
 
   /**
    * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
-   * 悬浮胶囊（P3，#183 官方形态重写 2026-12-13）：API>=23 桶挂独立模块 FloatingTabBar
-   * （官方悬浮形态三约束 + barFloatingStyle 常态默认对象：胶囊圆角/描边/材质/断点宽度
-   * 全部是官方组件内部规格，本壳不自管 Stack 垫层、不配样式数字；API<23 桶回退普通底栏）。
+   * 悬浮胶囊（P3，#183 round-5）：API>=23 桶挂独立模块 FloatingTabBar（官方悬浮形态
+   * 三约束 + barFloatingStyle 常态默认对象 + bar 材质默认启用与外观开关解耦）；带内穿透
+   * 由 FloatingBarHitShield 内容侧拦截；API<23 桶回退普通底栏（平铺 bar 不与内容重叠，
+   * 不挂遮罩）。
    */
   build() {
     if (this.floatingBarSupported() && this.showBottomView) {
@@ -389,7 +398,6 @@ export struct MainShell {
           this.tabContents()
         },
         index: this.currentIndex,
-        materialEnabled: this.materialEnabled,
         tabCount: this.destinations.length,
         onIndexChange: (index: number): void => {
           this.currentIndex = index;

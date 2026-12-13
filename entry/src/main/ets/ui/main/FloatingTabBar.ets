@@ -15,8 +15,18 @@ import deviceInfo from '@ohos.deviceInfo';
  * miniBar/lightColor/barOpacity/systemMaterialEffect 等字段，没有圆角与描边字段
  * （HdsTabsFloatingStyle_2 全字段核对）——胶囊圆角、描边、材质、断点宽度（4 页签
  * 上限 328vp、sideMargin 16/24/32vp 分档）都是官方组件内部固定规格，唯一正确形态
- * = 常态传 barFloatingStyle 默认对象（本模块现行为），材质开关只增删
- * systemMaterialEffect 字段（IMMERSIVE 光感），永不取消悬浮形态。
+ * = 常态传 barFloatingStyle 默认对象（本模块现行为）。
+ *
+ * #183 round-5 复测（2026-12-13）「悬浮bar是透明的？应该是白色半透明的沉浸光效」：
+ * 悬浮形态的胶囊背板 = systemMaterialEffect 沉浸光感材质（ux-design/bottomtab
+ * 「如何使用_1」：悬浮式底部页签适配沉浸光感材质的样式）；#228 把材质挂在设置开关
+ * shellImmersiveMaterial（PersistentStorage 默认 false）上，关态胶囊无背板呈透明。
+ * 修复：bar 材质默认启用（官方示例同参 IMMERSIVE/ADAPTIVE，ui-design-hdstabs
+ * 「页签栏悬浮样式」示例/capabilities「开发步骤」），与外观开关解耦——开关收窄为
+ * 标题栏沉浸光效（pages/Index.ets 消费 shellMaterialEffect(enabled) 不变，本文件
+ * 禁碰不改其默认）；设备不支持（getSystemMaterialTypes 无 IMMERSIVE）时不传字段，
+ * C 类登记见 PORTING round-5。带内点按拦截遮罩 = FloatingBarHitShield（MainShell
+ * tabContents 内容流末尾挂载，用户授权「在下方叠一层透明的拦截遮罩」）。
  *
  * 官方悬浮形态三约束（OpenViking 资源库 ui-design-hds-tabs-bar-floating/约束条件）：
  * barPosition=BarPosition.End + vertical=false + barOverlap=true，本组件固定满足。
@@ -36,12 +46,10 @@ export class ShellScroller {
 }
 
 /**
- * 沉浸光感材质三条件（任务书口径：supported()+isEnabled()+material!==None 三者 AND）：
- * supported = 设备支持（hdsMaterial.getSystemMaterialTypes 含 IMMERSIVE，hdsMaterial.d.ets:108，
- * @since 6.1.0(23)；API<23 桶不支持，回 false）；isEnabled = 设置键 shellImmersiveMaterial
- * （PersistentStorage，pages/Index.ets 注册）；material!==None = 仅开启时传 IMMERSIVE，
- * 关闭时不传字段（默认 NONE）。材质只在官方合法位置生效：NavDestination 标题栏
- * （systemMaterialEffect）与 barOverlap 底部 TabBar（HdsTabsFloatingStyle.systemMaterialEffect）。
+ * 沉浸光感材质支持判定（supported 条件）：hdsMaterial.getSystemMaterialTypes 含 IMMERSIVE
+ * （hdsMaterial.d.ets:108，@since 6.1.0(23)；API<23 桶不支持，回 false）。材质只在官方
+ * 合法位置生效：NavDestination 标题栏（systemMaterialEffect）与 barOverlap 底部 TabBar
+ * （HdsTabsFloatingStyle.systemMaterialEffect）。
  */
 export function shellMaterialSupported(): boolean {
   try {
@@ -54,9 +62,23 @@ export function shellMaterialSupported(): boolean {
   }
 }
 
-/** 开启且设备支持时返回 IMMERSIVE 材质参数，否则 undefined（=不传，NONE 默认，官方默认背板回落） */
+/** 开启且设备支持时返回 IMMERSIVE 材质参数，否则 undefined（=不传，NONE 默认）。
+ * 消费方：pages/Index.ets（标题栏沉浸光效，随设置键 shellImmersiveMaterial 开关） */
 export function shellMaterialEffect(enabled: boolean): SystemMaterialParams | undefined {
   if (!enabled || !shellMaterialSupported()) {
+    return undefined;
+  }
+  return barMaterialEffect();
+}
+
+/**
+ * bar 材质（round-5，2026-12-13）：设备支持即启用官方默认沉浸光感（IMMERSIVE/ADAPTIVE，
+ * 官方示例同参），与外观开关 shellImmersiveMaterial 解耦——官方悬浮形态的白半透明胶囊
+ * 是其默认观感（用户复测口径），开关收窄为标题栏沉浸光效。设备不支持时 undefined
+ * （=不传字段，回官方默认背板；C 类登记见 PORTING round-5）。
+ */
+export function barMaterialEffect(): SystemMaterialParams | undefined {
+  if (!shellMaterialSupported()) {
     return undefined;
   }
   const params: SystemMaterialParams = {};
@@ -73,8 +95,6 @@ export struct FloatingTabBar {
   @Prop index: number = 0;
   /** 页签切换回调 */
   onIndexChange: (index: number) => void = (_index: number): void => {};
-  /** 沉浸光感开关（设置键 shellImmersiveMaterial，pages/Index.ets 注册 PersistentStorage） */
-  @Prop materialEnabled: boolean = false;
   /** 页签数（>0 时逐页签绑定滚动联动：bindScroller 的 index 参数按 TabBar 位置逐一绑定） */
   @Prop tabCount: number = 0;
   /** 官方 HdsTabs 控制器：滚动联动（bindScroller）的载体 */
@@ -106,15 +126,13 @@ export struct FloatingTabBar {
   }
 
   /**
-   * 悬浮样式（#183 官方形态重写）：常态返回默认悬浮对象——悬浮形态永不取消
-   * （官方「设置 undefined 时取消悬浮样式」语义的反向运用，round-2 根因）；
-   * 材质开关关闭时字段留空 = 官方默认背板（含 1px 分割线与渐变蒙层的系统规格），
-   * 开启且设备支持时增挂 systemMaterialEffect IMMERSIVE。宽度/边距/蒙层等
-   * 全部走官方默认，不自造数值。
+   * 悬浮样式（round-5）：常态返回默认悬浮对象——悬浮形态永不取消（round-2 根因反向
+   * 运用）；bar 材质默认启用（barMaterialEffect，设备支持即挂 IMMERSIVE/ADAPTIVE 官方
+   * 示例同参），不再随外观开关关掉。宽度/边距/蒙层等全部走官方默认，不自造数值。
    */
   private floatingStyle(): HdsTabsFloatingStyle {
     const style: HdsTabsFloatingStyle = {};
-    const material: SystemMaterialParams | undefined = shellMaterialEffect(this.materialEnabled);
+    const material: SystemMaterialParams | undefined = barMaterialEffect();
     if (material !== undefined) {
       style.systemMaterialEffect = material;
     }
@@ -132,8 +150,8 @@ export struct FloatingTabBar {
     // HitTestMode.Default（「自身与子节点响应、阻塞兄弟」，同枚举 Default 注释原文）：
     // 按 Stack 重叠命中官方语义（触摸测试控制.md：上层未设 Transparent 时默认只测
     // 最上层节点），bar 子项页签命中在前不受影响（子节点响应不回退），兄弟内容层
-    // 被根层 Default 阻断，穿透消失。命中仲裁全部走官方 hitTestBehavior 语义，
-    // 无垫层/禁带/自算（#192/#207 教训）。官方胶囊视觉（#228）不动。
+    // 被根层 Default 阻断，穿透消失。round-5：Default 只覆盖胶囊自身几何，带内（胶囊
+    // 两侧与下方）由 FloatingBarHitShield 拦截（用户授权，见该文件头）。
     .hitTestBehavior(HitTestMode.Default)
     .vertical(false)
     .barMode(BarMode.Fixed)
