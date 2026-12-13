@@ -1,7 +1,8 @@
-import { HdsListItemCard, SuffixText } from '@kit.UIDesignKit';
+import { HdsListItemCard, PrefixIcon, SuffixText } from '@kit.UIDesignKit';
 import { ReadTheme } from '../../../common/Constants';
 import { AppModule } from '../../../di/AppModule';
 import { BookSource } from '../../../data/entities/BookSource';
+import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
 import { MainNavigator } from '../MainNavigator';
 import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
@@ -11,25 +12,37 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 
 /**
- * 发现页签屏（issue #172 UI 重设计 W2 批 B，规格 v1 §4.6「发现 / 订阅 / 搜索」）。
+ * 发现页签屏（issue #172 UI 重设计 W2 批 B 规格 v1 §4.6；2026-12-13 用户复测反馈重写，issue #183）。
  *
- * 与旧屏（ExploreRouteScreen，本 PR 删除）的结构差异——按「口径强化」从 HDS 规格 IA 重新生长：
- *   - 顶栏不再页内自绘：标题与「书源管理」动作上收 HdsNavigation.titleBar
- *     （MainShell.publishShellState 广播，见 ShellMenuController.FIND_MENU_KEYS），
- *     页内不再出现任何标题行/动作行（去「页面叠页面」）。
- *   - 全局搜索入口：规格 §4.6 指定 ArkUI Search 组件作为语境化搜索入口
- *     （页签内搜索书源；全局搜书走书架既有 ROUTE_SEARCH 入口，不在本屏重复）。
- *   - 列表行卡：HdsListItemCard（primary=书源名，secondary=分组，suffix 文本=发现可用性），
- *     HDS 原生组件；无对应物的过滤搜索框仍按规格用 ArkUI Search。
- *   - 数据面零改动：来源列表 = AppModule.bookSources.getAllEnabled()，
- *     可用来源进 ROUTE_EXPLORE_SHOW，不可用来源弹规则说明（不摆假内容）。
+ * 布局（2026-12-13 用户令：侧栏分组 + 主体源列表）：
+ *   - SideBarContainer（Embed，API 8+ 标准容器，docs/ui-baseline.md §4 组件映射表「侧边栏」位）：
+ *     侧栏 = 源分组列表（全部 / 各分组 / 未分组），主体 = 当前分组下的书源列表。
+ *     显式 showSideBar(true)：官方 Embed 规则「设置了 showSideBar 时以其为准」，
+ *     防手机窄窗（容器宽 < minContentWidth + minSideBarWidth 默认值）时侧栏被自动隐藏。
+ *   - 正文区搜索框已删（2026-12-13 用户令：顶栏已有搜索入口，正文不再放搜索框）；
+ *     全局搜书仍走书架/顶栏既有 ROUTE_SEARCH 入口，本屏不再有过滤搜索框。
+ *   - 源卡片：HdsListItemCard（prefixItem 图标 + primary=书源名 + secondary=分组 + suffix=发现可用状态）。
  *
- * 令牌：HosTokens 过渡层（用户裁决 4，W1 口径）；HDS 组件样式用内置默认。
+ * 数据面零改动（不新增表、不新增查询）：
+ *   - 来源列表 = AppModule.bookSources.getAllEnabled()；
+ *   - 分组名清单 = AppModule.bookSources.allGroups()（book_sources.book_source_group 列按
+ *     [,;，；] 拆分去重的派生投影，拆串语义唯一实现在 BookSourceRepositoryImpl）；
+ *   - 分组成员判定 = BookSource.hasGroup(group)（1:1 面，上游 BookSource.getGroupSet 语义）；
+ *     「全部 / 未分组」为侧栏伪分组，未分组 = 分组串为 null/空白，计数由本屏用同一条列表现算，
+ *     与主体列表（启用源）口径一致。
+ *   - 可用来源进 ROUTE_EXPLORE_SHOW，不可用来源弹规则说明（不摆假内容）。
+ *
+ * 令牌：HosTokens 过渡层（用户裁决 4，W1 口径）；侧栏宽度用百分比（'30%'）+
+ * HosSizes 值位（最小 120 / 最大 240），HDS 组件样式用内置默认。
  */
 
 /** 说明弹层（不可进书单的来源）。上游 ExploreScreen 的 ModalBottomSheet 等价物，本屏唯一 sheet。 */
 const SHEET_NONE: number = 0;
 const SHEET_RULE: number = 1;
+
+/** 侧栏伪分组键：'' = 全部；'__ungrouped__' = 未分组；其余 = allGroups() 返回的分组名 */
+const GROUP_KEY_ALL: string = '';
+const GROUP_KEY_UNGROUPED: string = '__ungrouped__';
 
 class ExploreSource {
   url: string = '';
@@ -53,6 +66,13 @@ class ExploreSource {
   }
 }
 
+/** 侧栏分组行：伪分组（全部/未分组）与 allGroups() 的分组名统一成一种行模型 */
+class GroupRow {
+  key: string = '';
+  label: string = '';
+  count: number = 0;
+}
+
 @Component
 export struct FindScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
@@ -60,7 +80,8 @@ export struct FindScreen {
   @StorageProp('sourcesRefreshTick') @Watch('onSourcesRefreshTick') refreshTick: number = 0;
   @State loading: boolean = true;
   @State loadError: string = '';
-  @State keyword: string = '';
+  @State selectedKey: string = GROUP_KEY_ALL;
+  @State groupRows: GroupRow[] = [];
   @State total: number = 0;
   @State withRule: number = 0;
   @State shown: number = 0;
@@ -68,6 +89,7 @@ export struct FindScreen {
   @State sheetSource: ExploreSource | null = null;
 
   private all: ExploreSource[] = [];
+  private rawByUrl: Map<string, BookSource> = new Map<string, BookSource>();
   private source: ListDataSource = new ListDataSource([]);
 
   aboutToAppear(): void {
@@ -98,6 +120,7 @@ export struct FindScreen {
     try {
       const sources: BookSource[] = await AppModule.bookSources.getAllEnabled();
       const items: ExploreSource[] = [];
+      this.rawByUrl = new Map<string, BookSource>();
       let withRule: number = 0;
       for (const raw of sources) {
         const item: ExploreSource = ExploreSource.of(raw);
@@ -105,13 +128,15 @@ export struct FindScreen {
           withRule = withRule + 1;
         }
         items.push(item);
+        this.rawByUrl.set(item.url, raw);
       }
       items.sort((a: ExploreSource, b: ExploreSource): number => a.name.localeCompare(b.name));
       this.all = items;
       this.total = items.length;
       this.withRule = withRule;
+      this.groupRows = await this.buildGroupRows();
       this.loadError = '';
-      this.applyFilter();
+      this.applyGroup(this.selectedKey);
     } catch (err) {
       const message: string = (err as Error).message;
       Logger.error('FindScreen.load failed: ' + message);
@@ -121,13 +146,71 @@ export struct FindScreen {
     }
   }
 
-  private applyFilter(): void {
-    const keyword: string = this.keyword.trim().toLowerCase();
+  /**
+   * 侧栏分组行：全部 + allGroups() 的分组名（启用源计数现算）+ 未分组（有才显示）。
+   * 分组名清单来自 book_sources.book_source_group 列的派生投影（allGroups），计数用本屏
+   * 已加载的启用源列表现算，保证与主体列表口径一致（allGroups.count 是全量口径，含停用源）。
+   */
+  private async buildGroupRows(): Promise<GroupRow[]> {
+    const rows: GroupRow[] = [];
+    const allRow: GroupRow = new GroupRow();
+    allRow.key = GROUP_KEY_ALL;
+    allRow.label = '全部';
+    allRow.count = this.total;
+    rows.push(allRow);
+    const groups: BookSourceGroup[] = await AppModule.bookSources.allGroups();
+    let ungrouped: number = 0;
+    const groupCounts: Map<string, number> = new Map<string, number>();
+    for (const item of this.all) {
+      if (item.group.trim().length === 0) {
+        ungrouped = ungrouped + 1;
+        continue;
+      }
+      const raw: BookSource | undefined = this.rawByUrl.get(item.url);
+      if (raw === undefined) {
+        continue;
+      }
+      for (const group of groups) {
+        if (raw.hasGroup(group.groupName)) {
+          const current: number | undefined = groupCounts.get(group.groupName);
+          groupCounts.set(group.groupName, current === undefined ? 1 : current + 1);
+        }
+      }
+    }
+    for (const group of groups) {
+      const row: GroupRow = new GroupRow();
+      row.key = group.groupName;
+      row.label = group.groupName;
+      const count: number | undefined = groupCounts.get(group.groupName);
+      row.count = count === undefined ? 0 : count;
+      rows.push(row);
+    }
+    if (ungrouped > 0) {
+      const row: GroupRow = new GroupRow();
+      row.key = GROUP_KEY_UNGROUPED;
+      row.label = '未分组';
+      row.count = ungrouped;
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  /** 点侧栏分组 → 主体过滤。分组成员判定走 BookSource.hasGroup（与 allGroups 同源语义）。 */
+  private applyGroup(key: string): void {
+    this.selectedKey = key;
     const rows: ExploreSource[] = [];
     for (const item of this.all) {
-      if (keyword.length === 0 || item.name.toLowerCase().indexOf(keyword) >= 0
-        || item.group.toLowerCase().indexOf(keyword) >= 0) {
+      if (key === GROUP_KEY_ALL) {
         rows.push(item);
+      } else if (key === GROUP_KEY_UNGROUPED) {
+        if (item.group.trim().length === 0) {
+          rows.push(item);
+        }
+      } else {
+        const raw: BookSource | undefined = this.rawByUrl.get(item.url);
+        if (raw !== undefined && raw.hasGroup(key)) {
+          rows.push(item);
+        }
       }
     }
     this.shown = rows.length;
@@ -164,19 +247,51 @@ export struct FindScreen {
     }
   }
 
+  /** 源卡片的发现可用状态（suffix 文本） */
+  private stateSuffix(item: ExploreSource): string {
+    if (item.hasExploreRule) {
+      return item.exploreEnabled ? '有发现规则' : '发现已关闭';
+    }
+    return '无发现规则';
+  }
+
+  @Builder
+  groupRow(item: GroupRow) {
+    ListItem() {
+      Row() {
+        Text(item.label)
+          .fontSize(item.key === this.selectedKey ? HosType.subtitle2 : HosType.body2)
+          .fontWeight(item.key === this.selectedKey ? FontWeight.Bold : FontWeight.Normal)
+          .fontColor(item.key === this.selectedKey ? HosColors.emphasize : this.textColor())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+        Text(item.count.toString())
+          .fontSize(HosType.caption)
+          .fontColor(this.subColor())
+      }
+      .width('100%')
+      .constraintSize({ minHeight: HosSizes.touchTarget })
+      .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
+      .onClick(() => {
+        this.applyGroup(item.key);
+      })
+    }
+  }
+
   @Builder
   sourceCard(item: Object) {
     ListItem() {
       HdsListItemCard({
+        prefixItem: new PrefixIcon({ iconValue: { symbol: $r('sys.symbol.book_pages') } }),
         textItem: {
           primaryText: { text: (item as ExploreSource).name },
-          secondaryText: (item as ExploreSource).group.length > 0
+          secondaryText: (item as ExploreSource).group.trim().length > 0
             ? { text: (item as ExploreSource).group }
-            : { text: ' ' }
+            : { text: '未分组' }
         },
         suffixItem: new SuffixText({
-          text: (item as ExploreSource).hasExploreRule
-            ? ((item as ExploreSource).exploreEnabled ? '有发现规则' : '发现已关闭') : '无发现规则'
+          text: this.stateSuffix(item as ExploreSource)
         }),
         onClick: () => {
           this.openShow(item as ExploreSource);
@@ -193,11 +308,12 @@ export struct FindScreen {
   emptyState() {
     ListItem() {
       Column() {
-        Text(this.total === 0 ? '还没有启用任何书源' : '没有匹配的书源')
+        Text(this.total === 0 ? '还没有启用任何书源' : '这个分组下没有书源')
           .fontSize(HosType.subtitle1)
           .fontColor(this.textColor())
-        Text(this.total === 0 ? '从顶栏菜单打开书源管理，导入书源后这里会列出每个书源的发现规则'
-          : '换个关键词试试')
+        Text(this.total === 0
+          ? '从顶栏菜单打开书源管理，导入书源后这里会列出每个书源的发现规则'
+          : '换个分组试试')
           .fontSize(HosType.body3)
           .fontColor(this.subColor())
           .margin({ top: HosSpacing.sm })
@@ -210,71 +326,87 @@ export struct FindScreen {
   }
 
   build() {
-    Column() {
-      Search({ value: $$this.keyword, placeholder: '按书源名称或分组过滤' })
-        .height(HosSizes.mediumButton)
-        .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
-        .onChange((value: string) => {
-          this.keyword = value;
-          this.applyFilter();
-        })
-
-      if (this.loading) {
-        Column() {
-          LoadingProgress()
-            .width(HosSizes.icon + HosSpacing.lg)
-            .height(HosSizes.icon + HosSpacing.lg)
-          Text('正在读取书源…')
-            .fontSize(HosType.body2)
-            .fontColor(this.subColor())
-            .margin({ top: HosSpacing.sm })
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
-      } else if (this.loadError.length > 0) {
-        Column() {
-          Text('书源读不出来')
-            .fontSize(HosType.subtitle1)
-            .fontColor(this.textColor())
-          Text(this.loadError)
-            .fontSize(HosType.body3)
-            .fontColor(HosColors.warning)
-            .margin({ top: HosSpacing.sm })
-            .textAlign(TextAlign.Center)
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
-        .padding({ left: HosSpacing.xl, right: HosSpacing.xl })
-      } else {
-        Text('已启用书源 ' + this.total.toString() + ' 个，其中带发现规则 ' + this.withRule.toString()
-          + ' 个 · 当前显示 ' + this.shown.toString() + ' 个')
-          .fontSize(HosType.caption)
-          .fontColor(this.subColor())
-          .width('100%')
-          .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.xs })
-
+    SideBarContainer(SideBarContainerType.Embed) {
+      // 侧栏：源分组列表（全部 / 分组 / 未分组）
+      Column() {
         List() {
-          if (this.shown === 0) {
-            this.emptyState()
-          } else {
-            LazyForEach(this.source, (item: Object) => {
-              this.sourceCard(item)
-            }, (item: Object) => 's_' + (item as ExploreSource).url)
-          }
-          ListItem() {
-            Column().height(HosSizes.pageContentBottom / 2)
-          }
+          ForEach(this.groupRows, (item: GroupRow) => {
+            this.groupRow(item)
+          }, (item: GroupRow) => item.key)
         }
-        .layoutWeight(1)
         .width('100%')
         .scrollBar(BarState.Off)
       }
+      .width('100%')
+      .height('100%')
+
+      // 主体：当前分组下的源列表
+      Column() {
+        if (this.loading) {
+          Column() {
+            LoadingProgress()
+              .width(HosSizes.icon + HosSpacing.lg)
+              .height(HosSizes.icon + HosSpacing.lg)
+            Text('正在读取书源…')
+              .fontSize(HosType.body2)
+              .fontColor(this.subColor())
+              .margin({ top: HosSpacing.sm })
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+        } else if (this.loadError.length > 0) {
+          Column() {
+            Text('书源读不出来')
+              .fontSize(HosType.subtitle1)
+              .fontColor(this.textColor())
+            Text(this.loadError)
+              .fontSize(HosType.body3)
+              .fontColor(HosColors.warning)
+              .margin({ top: HosSpacing.sm })
+              .textAlign(TextAlign.Center)
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+          .padding({ left: HosSpacing.xl, right: HosSpacing.xl })
+        } else {
+          Text('已启用书源 ' + this.total.toString() + ' 个，其中带发现规则 ' + this.withRule.toString()
+            + ' 个 · 当前显示 ' + this.shown.toString() + ' 个')
+            .fontSize(HosType.caption)
+            .fontColor(this.subColor())
+            .width('100%')
+            .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.xs })
+
+          List() {
+            if (this.shown === 0) {
+              this.emptyState()
+            } else {
+              LazyForEach(this.source, (item: Object) => {
+                this.sourceCard(item)
+              }, (item: Object) => 's_' + (item as ExploreSource).url)
+            }
+            ListItem() {
+              Column().height(HosSizes.pageContentBottom / 2)
+            }
+          }
+          .layoutWeight(1)
+          .width('100%')
+          .scrollBar(BarState.Off)
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(HosColors.background)
     }
+    .sideBarWidth('30%')
+    .minSideBarWidth(HosSizes.pageContentBottom)
+    .maxSideBarWidth(HosSizes.pageContentBottom * 2)
+    .showSideBar(true)
+    .showControlButton(false)
+    .sideBarPosition(SideBarPosition.Start)
     .width('100%')
     .height('100%')
-    .backgroundColor(HosColors.background)
     .bindSheet(this.sheetMode === SHEET_RULE, this.ruleSheet(), {
       height: SheetSize.MEDIUM,
       dragBar: true,
@@ -334,10 +466,11 @@ export struct FindScreen {
  * 产品代码分节线：以下预览不依赖 AppModule 运行时（mock 数据直填），
  * 构建不受影响（@Preview 仅 DevEco 预览器消费）。
  * 口径：@Preview 装饰自定义组件（OpenViking 权威库 ts-universal-component-previewer：
- * title 仅英文数字；width/height px）。
+ * title 仅英文数字；width/height px）。预览展示 2026-12-13 新版侧栏+主体布局（无正文搜索框）。
  */
 class PreviewFindRowHolder {
   rows: Object[] = FindScreenPreview.rows();
+  groups: string[] = ['全部 3', '网络小说 2', '需要登录 1'];
 }
 
 class FindScreenPreview {
@@ -366,73 +499,129 @@ struct FindScreenPreviewRow {
   private holder: PreviewFindRowHolder = new PreviewFindRowHolder();
 
   build() {
-    Column() {
-      ForEach(this.holder.rows, (item: Object) => {
-        Row() {
-          Column() {
-            Text((item as ExploreSource).name)
-              .fontSize(HosType.subtitle1)
-              .fontColor(HosColors.textPrimary)
-            Text((item as ExploreSource).group)
-              .fontSize(HosType.body3)
-              .fontColor(HosColors.textSecondary)
-              .margin({ top: HosSpacing.xs })
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-          Text((item as ExploreSource).hasExploreRule ? '有发现规则' : '无发现规则')
-            .fontSize(HosType.caption)
-            .fontColor(HosColors.textSecondary)
-        }
-        .width('100%')
-        .padding(HosSpacing.lg)
-      }, (item: Object) => (item as ExploreSource).url)
+    Row() {
+      SymbolGlyph($r('sys.symbol.book_pages'))
+        .fontSize(HosSizes.icon)
+        .fontColor([HosColors.textSecondary])
+      Column() {
+        Text((this.holder.rows[0] as ExploreSource).name)
+          .fontSize(HosType.subtitle1)
+          .fontColor(HosColors.textPrimary)
+        Text((this.holder.rows[0] as ExploreSource).group)
+          .fontSize(HosType.body3)
+          .fontColor(HosColors.textSecondary)
+          .margin({ top: HosSpacing.xs })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .margin({ left: HosSpacing.md })
+      Text('有发现规则')
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.textSecondary)
     }
-    .backgroundColor(HosColors.background)
+    .width('100%')
+    .padding(HosSpacing.lg)
   }
 }
 
-@Preview({ title: 'FindScreenRows', width: 720, height: 1280, deviceType: 'Phone' })
+@Preview({ title: 'FindScreenSidebar', width: 720, height: 1280, deviceType: 'Phone' })
 @Component
 struct PreviewFindScreen {
   private holder: PreviewFindRowHolder = new PreviewFindRowHolder();
 
-  build() {
-    Column() {
-      Text('发现')
-        .fontSize(HosType.title2)
+  @Builder
+  previewGroupRow(label: string) {
+    Row() {
+      Text(label)
+        .fontSize(HosType.body2)
         .fontColor(HosColors.textPrimary)
-        .width('100%')
-        .padding(HosSpacing.lg)
-      Search({ placeholder: '按书源名称或分组过滤' })
-        .height(HosSizes.mediumButton)
-        .margin({ left: HosSpacing.md, right: HosSpacing.md })
-      List() {
-        ForEach(this.holder.rows, (item: Object) => {
+        .layoutWeight(1)
+    }
+    .width('100%')
+    .constraintSize({ minHeight: HosSizes.touchTarget })
+    .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
+  }
+
+  build() {
+    Row() {
+      // 侧栏（mock 分组）
+      Column() {
+        Text('分组')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .width('100%')
+          .padding(HosSpacing.lg)
+        ForEach(this.holder.groups, (label: string) => {
+          this.previewGroupRow(label)
+        }, (label: string) => label)
+      }
+      .width('30%')
+      .height('100%')
+
+      // 主体（mock 源列表）
+      Column() {
+        Text('已启用书源 3 个 · 当前显示 3 个')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .width('100%')
+          .padding(HosSpacing.lg)
+        List() {
           ListItem() {
             Row() {
+              SymbolGlyph($r('sys.symbol.book_pages'))
+                .fontSize(HosSizes.icon)
+                .fontColor([HosColors.textSecondary])
               Column() {
-                Text((item as ExploreSource).name)
+                Text('笔趣阁')
                   .fontSize(HosType.subtitle1)
                   .fontColor(HosColors.textPrimary)
-                Text((item as ExploreSource).group)
+                Text('网络小说')
                   .fontSize(HosType.body3)
                   .fontColor(HosColors.textSecondary)
                   .margin({ top: HosSpacing.xs })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
-              Text((item as ExploreSource).hasExploreRule ? '有发现规则' : '无发现规则')
+              .margin({ left: HosSpacing.md })
+              Text('有发现规则')
                 .fontSize(HosType.caption)
                 .fontColor(HosColors.textSecondary)
             }
             .width('100%')
             .padding(HosSpacing.lg)
           }
-        }, (item: Object) => (item as ExploreSource).url)
+          ListItem() {
+            Row() {
+              SymbolGlyph($r('sys.symbol.book_pages'))
+                .fontSize(HosSizes.icon)
+                .fontColor([HosColors.textSecondary])
+              Column() {
+                Text('纵横中文')
+                  .fontSize(HosType.subtitle1)
+                  .fontColor(HosColors.textPrimary)
+                Text('网络小说')
+                  .fontSize(HosType.body3)
+                  .fontColor(HosColors.textSecondary)
+                  .margin({ top: HosSpacing.xs })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              .margin({ left: HosSpacing.md })
+              Text('有发现规则')
+                .fontSize(HosType.caption)
+                .fontColor(HosColors.textSecondary)
+            }
+            .width('100%')
+            .padding(HosSpacing.lg)
+          }
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
       }
-      .width('100%')
       .layoutWeight(1)
+      .height('100%')
+      .backgroundColor(HosColors.background)
     }
     .width('100%')
     .height('100%')

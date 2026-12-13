@@ -58,8 +58,14 @@
 
 - 发现 = `ui/main/explore/FindScreen.ets`（新），替代已删除的 `ExploreRouteScreen.ets`：
   顶栏/菜单上收 HdsNavigation.titleBar（`ShellMenuController.FIND_MENU_KEYS` + Index.ets 菜单分发），
-  页内不再自绘标题行；行卡 HdsListItemCard；搜索 ArkUI Search（过滤书源名/分组）。
+  页内不再自绘标题行；行卡 HdsListItemCard。
   数据面零改动（AppModule.bookSources.getAllEnabled → ROUTE_EXPLORE_SHOW）。
+  2026-12-13 用户复测反馈重写（issue #183）：正文区搜索框删除（顶栏已有搜索入口，正文不再放搜索框）；
+  布局改「侧栏（源分组）+ 主体（当前分组中的源列表）」——SideBarContainer Embed（API 8+，显式
+  showSideBar(true) 防手机窄窗自动隐藏，sideBarWidth '30%' / min 120 / max 240），侧栏 = 全部/分组/未分组，
+  分组名来自 book_sources 表 book_source_group 列的派生投影 allGroups()（拆串语义唯一实现在
+  BookSourceRepositoryImpl，不新增表），分组成员判定 BookSource.hasGroup（1:1 面）；
+  源卡片 = PrefixIcon 图标 + 名称 + 分组 + 发现可用状态 suffix；@Preview 更新为侧栏+主体形态。
 - 订阅 = `ui/main/rss/SubscribeScreen.ets`（新），替代已删除的 `RssRouteScreen.ets` + `RssHomeView.ets`
   + `ui/rss/source/RssSourceView.ets`：页栈状态机（源→分类→文章→阅读/收藏/编辑）搬进页签组件本体，
   加订阅 = 顶栏菜单「新建订阅源/导入订阅源」（用户裁决 2：语境化入口，不加全局「+」），
