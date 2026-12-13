@@ -416,6 +416,13 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 |---|---|---|
 | 悬浮胶囊沉浸材质（`ui/main/FloatingTabBar.ets:80` `barMaterialEffect()`：设备支持即挂官方示例同参 IMMERSIVE/ADAPTIVE）：**材质不支持设备（如模拟器）不显示白色半透明沉浸光感**，显示官方默认胶囊背板/蒙层/分割线 | 平台替身（C 类：设备能力限制，#235 材质默认启用，澄清 #228 挂开关联动的遗留口径） | **替身可证范围**：胶囊形态与官方默认背板/蒙层/分割线在材质不支持设备仍是官方默认样式（`getSystemMaterialTypes` 不含 IMMERSIVE 时 `barMaterialEffect()` 返回 undefined，`@since 6.1.0(23)`；`FloatingTabBar.ets:135` bar 挂材质点）。**替身失效范围**：无白色半透明沉浸光感；真机（IMMERSIVE 支持桶）预期白色半透明——官方悬浮示例同参（ui-design-hdstabs「页签栏悬浮样式」/ux-design/bottomtab「如何使用_1」），尚未点测。**证据**：`entry/src/main/ets/ui/main/FloatingTabBar.ets:80/:135`；PR #235 正文（2026-12-13 合并，语义如有变化以 main 为准）。 |
 | 同 PR 语义变化：外观设置原「沉浸光效」开关（`shellImmersiveMaterial`：`ui/config/themeConfig/ThemeConfigScreen.ets:257` 写入、`pages/Index.ets:272` PersistentStorage 注册默认 false）**语义收窄为「标题栏沉浸光效」**——底栏材质默认启用（`barMaterialEffect()`）与该开关解耦，`pages/Index.ets` 仍消费 `shellMaterialEffect(enabled)`（`FloatingTabBar.ets:67`） | 语义收窄登记（非替身：官方悬浮形态的白半透明胶囊是其默认观感，用户复测口径） | **可证范围**：开关只影响标题栏沉浸光效；底栏材质不再随开关关闭（`FloatingTabBar.ets:76-77` 注释、`ui/main/PORTING.md:316-324` 同语义叙述，本节为偏差登记真源）。**边界**：关态下标题栏无材质（默认 false 保持不变），底栏不受开关影响。**证据**：PR #235 正文「取舍（外观开关去留）」节。 |
+## 标签管理二级页（ui/highlightTagRule，#183，2026-12-13 重写）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 规则类型化：设计账要求规则按「已读/未读/类型/网络」四类筛选/类型字段，但 `HighlightTagRule` 实体只有 id/title/pattern/enabled/order 5 列，**无类型列**（上游 `data/entities/HighlightTagRule.kt:8-15` 同 5 列；本端 `data/entities/HighlightTagRule.ets:6-12`、`data/AppDatabaseSchema.ets:435` DDL 同）。UI 不造列：规则区按「搜索书名正则 → 命中着色」单一语义呈现 + Search 即时过滤（标题/正则），差异如实登记，pattern 正则域保留 | 故意不照抄（数据层无列不造，非裁剪功能） | 实测：`cat entry/src/main/ets/data/entities/HighlightTagRule.ets`（5 字段）；`grep -n 'highlight_tag_rules' -A6 entry/src/main/ets/data/AppDatabaseSchema.ets`（DDL 5 列）。设计账四类的语义真源不在该实体——「已读/未读/类型/网络」属书/书源属性，与「着色规则」是两件事；要类型化须先改数据层（1:1 面），另立需求卡，本页不得假分组 |
+| 拖拽排序用官方 `List` `onItemMove` + `ForEach` `onMove`（SDK list.d.ts:1713 / common.d.ts:25854，@since 12/7），上游是自研 `ReorderableSelectionItem` 拖拽 | 平台承载差异（官方组件，非替身；可证范围 = 拖拽改序 + moveOrder 落库 order 0..n-1；失效范围 = 过滤态禁用拖拽（`onMove(undefined)`），与上游「过滤中可拖」的体验不同，且本端拖拽以列表索引为准，与上游跨组拖拽无对应物） | 实测 SDK d.ts 声明（/opt/deveco-sdk/openharmony-sdk/26.0.0/ets/component/list.d.ts:1713、common.d.ts:25854）；实现 `ui/highlightTagRule/HighlightTagRuleScreen.ets` `onRuleMove`/`persistRuleOrder` |
+| 规则写库不广播 `shelfRefreshTick`，只有标签区写库广播 | 语义登记（一个键一个语义，非替身） | `shelfRefreshTick` 消费方是书架 `@Watch`（BookshelfScreen.ets:110 → :299-302）；规则只影响阅读页着色，不影响书架数据——广播只会造成书架空读。标签增/删/改成功即 `MainNavigator.requestShelfRefresh()`（HighlightTagRuleScreen.ets:216/:249） |
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。
