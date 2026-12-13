@@ -17,7 +17,7 @@ import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
 import { util } from '@kit.ArkTS';
-import { ReaderPage, ReaderElementText } from '../feature/reader/core/model/ReaderPage';
+import { ReaderPage, ReaderElement, ReaderElementText } from '../feature/reader/core/model/ReaderPage';
 import { readerBackgroundAlpha } from '../feature/reader/core/model/ReaderBackgroundAlpha';
 import { resolveReaderTipColor } from '../feature/reader/core/model/ReaderTipColor';
 import {
