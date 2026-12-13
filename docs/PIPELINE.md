@@ -34,6 +34,7 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
 - **视图（2.3：`ui/**`、`feature/**` 的其余文件，含渲染核心）**：**不是翻译对象**，走另一条通道「新 UI 自有功能点清单 + 真机可点」（【2026-12-13 用户令】删除「位置一致」，UI 全部重新设计、组件源=HDS），
   判据见 `arkts-three-layer-spec.md` §2.3，验收见同文件 §3。
 - 视图任务**不得**按九阶段派单：不产 golden、不跑 `verify-fidelity`、不按上游行数/文件数排期。
+- **UI 设计规范真源（2026-12-13 用户登记）**：设计裁决一律引华为官方 ux-design 三件（设计理念 / 设计原则 / 底部页签，URL 与登记见 `arkts-three-layer-spec.md` 文首 + issue #183 评论【UI 设计规范真源登记】；OpenViking `viking://resources/huawei/ux-design/` 已入库同名文档），不自造规格。
 - 视图仍要过 `arktsErrors === 0` 与真机可点（`AGENTS.md` §4.2）；「不走本流水线」不等于放宽证据。
 - **渲染核心**（画像素/算位置/手势/动画时序）**整体归 2.3 视图**（2026-12-02 裁定；2026-12-03 重切后不再单列层）：全部用 ArkUI/ArkGraphics 重写，
   不要求逐行 1:1、不要求整文件 golden、**也不再要求纯计算部分的不变量 oracle 与上游对齐**。
