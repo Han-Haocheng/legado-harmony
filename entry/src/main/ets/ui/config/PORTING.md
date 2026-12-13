@@ -32,6 +32,25 @@
   生物识别（未接 userIAM）、上游 SearchableSetting 包装（本端按标题检索等价）。
 - 跳转：已移植页 → 直接查该路由；未移植页 → `ConfigNav.openPending(title, upstreamFile)` → 占位页显示上游路径。
 
+## 0.03 HDS 行原语重生长（#183 设置二级页重写车道，2026-12-13）
+
+- 重写面 = ui/common/settings 四个共享行原语（API 逐参不变，33 个消费屏零改动继承）：
+  `NavRow` / `DropdownRow` / `SwitchRow` 内部替换为 HdsListItemCard（@kit.UIDesignKit）+
+  SuffixArrow / SuffixTextAndArrow / SuffixSwitch；旧 SettingRow 骨架路径删除
+  （SettingRowBase 仅剩 InputRow 展开型行与 ColorRow 自绘尾件在用，HDS 无对应 suffix 形态，保留并登记）。
+  `SliderRow` 保留 ArkUI Slider（HDS 无滑杆行卡原语，属标准组件非手拼版式）。
+- 死项补齐（#183 W4-v2 任务 1 登记）：ROUTE_SETTINGS_READ / ROUTE_SETTINGS_THEME 此前无
+  NavDestination 分支（点击落 UnimplementedRouteScreen）——新增 `ConfigSectionScreen`
+  （ui/config/ConfigSectionScreen.ets）作主路由→设置体系桥：复位设置内部栈后直达 READ/THEME
+  子页；MainNavGraph 挂两分支（接线段，设置逻辑仍在 ui/config 域）。
+- 新增开关「沉浸光感导航栏顶栏」（#183 UI 设计指令 3，按 #212 壳车道约定落法）：双写
+  AppShellSettings.useFloatingBottomBar（1:1 面既有字段，随设置导出/导入）+ AppStorage
+  'shellImmersiveMaterial'（Index.ets persistProp 注册持久化；MainShell @StorageProp 只读，
+  写入即全壳响应）。壳层消费 #212 已接，本 PR 补写侧控件 + THEME_SETTING_SPECS 增索引。
+- @Preview：重生长的行原语各附一个静态预览（NavRowHDS/DropdownRowHDS/SwitchRowHDS）；
+  页面级预览不落——设置页读 SettingsGateways 运行时，预览器无 AppConfigStore 装配，塞假状态
+  违反「不摆假数据」口径，按 MyScreen 页级预览同判据不建。
+
 ## 0.05.1 移植检查清单（每张设置页开工前过一遍，踩过的坑都在这）
 
 1. **文案位置**：先 `ls app/src/main/res/values-zh-rCN/`，别只 grep `strings.xml`——有些页的文案在**同名 xml** 里

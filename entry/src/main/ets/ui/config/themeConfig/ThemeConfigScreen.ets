@@ -238,6 +238,25 @@ export struct ThemeConfigScreen {
             });
           }
         })
+        SwitchRow({
+          // #183 UI-v2 新增开关（UI 设计指令 3，2026-12-13）：沉浸光感导航栏顶栏。
+          // 双写口径（对齐 #212 壳车道约定，见 MainShell.ets materialEnabled 注释）：
+          //   ① AppShellSettings.useFloatingBottomBar 落库（1:1 面既有字段，随设置导出/导入）；
+          //   ② AppStorage 'shellImmersiveMaterial' 即时发布（Index.ets persistProp 注册持久化，
+          //      MainShell @StorageProp 只读）——写完即全壳响应，不用重启。
+          // 本端无上游对应物（上游 Android 无此渲染能力），属鸿蒙壳层增强项。
+          title: '沉浸光感导航栏顶栏',
+          description: '底栏与顶栏采用沉浸光感材质（与系统背景融合）',
+          checked: this.appShell.useFloatingBottomBar,
+          onCheckedChange: (value: boolean) => {
+            this.save((current: AppShellSettings): AppShellSettings => {
+              const next: AppShellSettings = current.clone();
+              next.useFloatingBottomBar = value;
+              return next;
+            });
+            AppStorage.setOrCreate<boolean>('shellImmersiveMaterial', value);
+          }
+        })
       }
     }
   }
@@ -254,6 +273,7 @@ export const THEME_SETTING_SPECS: SettingSpec[] = [
   new SettingSpec('theme.show_swipe_animation', '启用滑动时动画', '主界面', ''),
   new SettingSpec('theme.tabletInterface', '导航布局', '主界面', ''),
   new SettingSpec('theme.multi_pane_layout', '多栏布局', '主界面', ''),
+  new SettingSpec('theme.immersive_material', '沉浸光感导航栏顶栏', '主界面', '底栏与顶栏采用沉浸光感材质（与系统背景融合）'),
   new SettingSpec('theme.custom_theme_colors', '自定义主题颜色', '主题包', '12 个颜色槽位（保存后当前界面不变色）'),
   new SettingSpec('theme.theme_manage', '主题管理', '主题包', '导出/导入主题设置快照'),
 ];

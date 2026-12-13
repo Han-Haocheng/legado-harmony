@@ -117,6 +117,8 @@ import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineS
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
 import { BackupRouteScreen } from './routes/BackupRouteScreen';
+import { ConfigSectionScreen } from '../config/ConfigSectionScreen';
+import { ConfigRoutes } from '../config/ConfigNav';
 import { ReaderShell } from '../reader/ReaderShell';
 import { ReplaceRulesRouteScreen } from './routes/ReplaceRulesRouteScreen';
 import { SearchRouteScreen } from './routes/SearchRouteScreen';
@@ -554,6 +556,17 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_SETTINGS_READ || this.routeName === ROUTE_SETTINGS_THEME) {
+        // 我的页四分组子页直达（#183 W4-v2 补死项）：上一批只接了主入口 ROUTE_SETTINGS，
+        // READ/THEME 两条路由点击落 UnimplementedRouteScreen 占位（known-deviations 登记）。
+        // 设置二级页真身在 ConfigHost 体系（ui/config/**）：复位设置内部栈后直达目标子页
+        //（ConfigSectionScreen，ui/config 域组件），不在本文件重复设置体系逻辑。
+        ConfigSectionScreen({
+          section: this.routeName === ROUTE_SETTINGS_READ ? ConfigRoutes.READ : ConfigRoutes.THEME,
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_DEBUG_CMP_PILOT) {
         // 鸿蒙独有：CMP 试点页（调试，正式版应移除）
         CmpPilotScreen({
@@ -768,7 +781,7 @@ export struct MainNavGraphContent {
       return 'ui/book/source/debug/BookSourceDebugActivity';
     }
     if (route === ROUTE_SETTINGS_OTHER || route === ROUTE_SETTINGS_READ || route === ROUTE_SETTINGS_THEME) {
-      return 'ui/config/（设置二级页）';
+      return 'ui/config/（设置二级页，ConfigHost）';
     }
     if (route === ROUTE_IMPORT_LOCAL || route === ROUTE_IMPORT_REMOTE) {
       return 'ui/main/import（导入本地/远程书）';
