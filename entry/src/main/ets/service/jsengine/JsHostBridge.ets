@@ -20,6 +20,7 @@
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { stringToInt } from '../../help/book/BookHelp';
+import { CacheManager, WebCacheManager } from '../../help/CacheManager';
 import { formatKeepImg } from '../../utils/HtmlFormatter';
 import { ChineseUtils } from '../../utils/ChineseUtils';
 import { JsHostCallbacks } from '@legado/jsengine';
@@ -285,6 +286,78 @@ export class JsHostBridge implements JsHostCallbacks {
     }
     if (method === 'getTag') {
       return this.requireEngine().getTag();
+    }
+
+    // ---- Cache 宿主面（上游 cache.* = WebCacheManager 同款 @JavascriptInterface 门面）----
+    if (method === 'cache.put') {
+      const v1: string | null = JsHostBridge.argStr(args, 1);
+      WebCacheManager.put(JsHostBridge.argStr(args, 0) as string, v1 === null ? '' : v1,
+        args.length > 2 && typeof args[2] === 'number' ? args[2] as number : 0);
+      return null;
+    }
+    if (method === 'cache.putMemory') {
+      const v1: string | null = JsHostBridge.argStr(args, 1);
+      WebCacheManager.putMemory(JsHostBridge.argStr(args, 0) as string, v1 === null ? '' : v1);
+      return null;
+    }
+    if (method === 'cache.getFromMemory') {
+      return WebCacheManager.getFromMemory(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'cache.deleteMemory') {
+      WebCacheManager.deleteMemory(JsHostBridge.argStr(args, 0) as string);
+      return null;
+    }
+    if (method === 'cache.get') {
+      const onlyDisk: boolean = args.length > 1 && typeof args[1] === 'boolean' ? args[1] as boolean : false;
+      return WebCacheManager.get(JsHostBridge.argStr(args, 0) as string, onlyDisk);
+    }
+    if (method === 'cache.getInt') {
+      const raw: string | null = CacheManager.get(JsHostBridge.argStr(args, 0) as string, true);
+      if (raw === null) {
+        return null;
+      }
+      const n: number = parseInt(raw, 10);
+      return isNaN(n) ? null : n;
+    }
+    if (method === 'cache.getLong') {
+      const raw: string | null = CacheManager.get(JsHostBridge.argStr(args, 0) as string, true);
+      if (raw === null) {
+        return null;
+      }
+      const n: number = parseInt(raw, 10);
+      return isNaN(n) ? null : n;
+    }
+    if (method === 'cache.getDouble') {
+      const raw: string | null = CacheManager.get(JsHostBridge.argStr(args, 0) as string, true);
+      if (raw === null) {
+        return null;
+      }
+      const n: number = parseFloat(raw);
+      return isNaN(n) ? null : n;
+    }
+    if (method === 'cache.getFloat') {
+      const raw: string | null = CacheManager.get(JsHostBridge.argStr(args, 0) as string, true);
+      if (raw === null) {
+        return null;
+      }
+      const n: number = parseFloat(raw);
+      return isNaN(n) ? null : n;
+    }
+    if (method === 'cache.getByteArray') {
+      return CacheManager.getByteArray(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'cache.putFile') {
+      const v1: string | null = JsHostBridge.argStr(args, 1);
+      WebCacheManager.putFile(JsHostBridge.argStr(args, 0) as string, v1 === null ? '' : v1,
+        args.length > 2 && typeof args[2] === 'number' ? args[2] as number : 0);
+      return null;
+    }
+    if (method === 'cache.getFile') {
+      return WebCacheManager.getFile(JsHostBridge.argStr(args, 0) as string);
+    }
+    if (method === 'cache.delete') {
+      CacheManager.delete(JsHostBridge.argStr(args, 0) as string);
+      return null;
     }
     // ---- W：提示（Worker 无 UI，落日志）----
     if (method === 'toast' || method === 'longToast') {

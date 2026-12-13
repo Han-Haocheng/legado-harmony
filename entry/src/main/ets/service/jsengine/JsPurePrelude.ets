@@ -1071,6 +1071,49 @@ export const JS_PURE_PRELUDE: string = `
     return __call('longToast', [String(msg)]);
   };
 
+  /* cache.*：上游 bindings["cache"] = CacheManager（JS 侧方法名与上游对象逐字一致）。 */
+  var cache = {};
+  cache.put = function (key, value, saveTime) {
+    return __call('cache.put', [key, value, saveTime === undefined ? 0 : saveTime]);
+  };
+  cache.putMemory = function (key, value) {
+    return __call('cache.putMemory', [key, value]);
+  };
+  cache.getFromMemory = function (key) {
+    return __call('cache.getFromMemory', [key]);
+  };
+  cache.deleteMemory = function (key) {
+    return __call('cache.deleteMemory', [key]);
+  };
+  cache.get = function (key, onlyDisk) {
+    return __call('cache.get', [key, onlyDisk === undefined ? false : onlyDisk]);
+  };
+  cache.getInt = function (key) {
+    return __call('cache.getInt', [key]);
+  };
+  cache.getLong = function (key) {
+    return __call('cache.getLong', [key]);
+  };
+  cache.getDouble = function (key) {
+    return __call('cache.getDouble', [key]);
+  };
+  cache.getFloat = function (key) {
+    return __call('cache.getFloat', [key]);
+  };
+  cache.getByteArray = function (key) {
+    return __call('cache.getByteArray', [key]);
+  };
+  cache.putFile = function (key, value, saveTime) {
+    return __call('cache.putFile', [key, value, saveTime === undefined ? 0 : saveTime]);
+  };
+  cache.getFile = function (key) {
+    return __call('cache.getFile', [key]);
+  };
+  cache.delete = function (key) {
+    return __call('cache.delete', [key]);
+  };
+
+  globalThis.cache = cache;
   globalThis.java = java;
   globalThis.__javaBridgeStats = function () {
     return (typeof __hostStats === 'function') ? __hostStats() : null;
