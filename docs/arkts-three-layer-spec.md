@@ -4,6 +4,8 @@
 > 现行验收（【2026-12-13 用户令】修订）：**数据层、逻辑层、模型 逐字 1:1**（要 golden/fidelity）；**控制 = 模型对齐 + 按新 UI 自由组织**（不产 golden；不要求上游决策树镜像、不要求 dispatch 面对账）；**视图按新 UI 重新设计**（功能点 + 点检、不按行数计，「位置一致」删除）。
 > 2026-11-28 的旧两分（「只有数据面 1:1」「前端面一律模板/组件」）与 2026-12-02 的「渲染核心整体归前端面」作为历史保留在 §1 第三层；**旧口径的数字不可与新口径相减或混用**（混算出过错，见 `facts/conversion-progress.md`「历史沿革」）。
 > 背景：上游 UI 212,923 行中，功能侧（Contract+ViewModel）只占 21.7%，视图侧 78.3%——所以视图面按功能点验收，不按行数翻译（【2026-12-13 用户令】删除「位置一致」）。
+>
+> **UI 设计规范真源（2026-12-13 用户登记）**：华为官方 ux-design 文档三件——① [设计理念](https://developer.huawei.com/consumer/cn/doc/doccenter-ux-design/design-concepts-0000001795698445)（设计总纲：以人为本、一致性+差异性平衡、多设备自适应）；② [设计原则](https://developer.huawei.com/consumer/cn/doc/doccenter-ux-design/ux-guidelines-overview-0000001900378245)（通用友好/轻量高效/简洁高级/安全可靠）；③ [底部页签](https://developer.huawei.com/consumer/cn/doc/doccenter-ux-design/bottomtab-0000001956787789)（平铺/悬浮双形态、56vp/48vp 默认高、官方避让与宽度计算规则）。OpenViking `viking://resources/huawei/ux-design/` 已入库同名文档；**UI 设计裁决一律引这三源（+ux-design 组其余专题页），不自造规格**（登记原文见 issue #183 评论【UI 设计规范真源登记】）。
 
 ## 0. 一句话
 
@@ -75,6 +77,8 @@
 #### 2.3 视图 —— 按 ArkUI 重新设计，功能点 + 点检（【2026-12-13 用户令】删除「位置一致」）
 
 **范围**：`*Screen.kt`、`*Content.kt`、`components/`、`widget/`、`sheet/`、`dialog/`，以及 `app/feature/**` 的其余文件；原「第三层渲染核心」整体归本段（见 §1 第三层）。
+
+**设计依据**：新 UI 的设计裁决一律引「UI 设计规范真源」（华为官方 ux-design 三件，见文首登记），不自造规格。
 
 **判据**：这个文件「摆组件」或「画东西/算几何」。
 
