@@ -10,21 +10,23 @@ export type TabMenuHandler = (menuKey: string) => void;
 
 export class ShellMenuController {
   /**
-   * 书架顶栏图标键序（#183 规格书架节：顶栏只留 搜索/布局/下载 三图标）。
-   * 'open_shelf_search' 即输即滤（内联筛选条），'open_check_updates' 为重动作顶栏位。
+   * 书架顶栏键序（规格 v2 §2.1 三键 搜索/布局/下载；issue #200 裁定：第三键=缓存管理
+   * 直达，「下载」入口落在缓存管理页；检查更新单入口在 ⋮，不进顶栏）。
+   * 'open_shelf_search' 即输即滤（内联筛选条）。
    */
   static readonly BOOKSHELF_BAR_KEYS: string[] = [
-    'open_shelf_search', 'toggle_layout', 'open_check_updates'
+    'open_shelf_search', 'toggle_layout', 'open_cache_manage'
   ];
   /**
    * 书架第二栏行尾「⋮」菜单键序（#183 规格书架节：更多菜单下沉第二栏）。
-   * 键 = 旧 12 键顶栏菜单减去 搜索/布局/下载 三键，加检查更新（重动作），
-   * dispatch 面零缩：所有键仍经 invokeBookshelf 转回页内。
+   * 键 = 旧 12 键顶栏菜单 − toggle_layout（挪顶栏）+ open_check_updates，共 12 键；
+   * open_group_sheet 恢复键面（issue #200：原 #187 移出后 dispatch 分支成死码，
+   * 现与 TagStrip「+」构成双入口）。dispatch 面零缩：所有键仍经 invokeBookshelf 转回页内。
    */
   static readonly BOOKSHELF_MORE_KEYS: string[] = [
-    'open_import_local', 'open_import_remote', 'open_sort_sheet', 'open_manage',
-    'open_backup', 'open_replace_rules', 'open_txt_toc_rule', 'open_source_search',
-    'open_source_manage', 'open_web_service', 'open_check_updates'
+    'open_import_local', 'open_import_remote', 'open_group_sheet', 'open_sort_sheet',
+    'open_manage', 'open_backup', 'open_replace_rules', 'open_txt_toc_rule',
+    'open_source_search', 'open_source_manage', 'open_web_service', 'open_check_updates'
   ];
   /** 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口） */
   static readonly FIND_MENU_KEYS: string[] = ['open_explore_source_manage'];
@@ -59,6 +61,9 @@ export class ShellMenuController {
     }
     if (menuKey === 'open_check_updates') {
       return '检查更新';
+    }
+    if (menuKey === 'open_cache_manage') {
+      return '缓存管理';
     }
     if (menuKey === 'open_import_local') {
       return '导入本地书籍';
