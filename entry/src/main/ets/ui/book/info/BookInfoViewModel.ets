@@ -146,6 +146,20 @@ export class BookInfoViewModel {
     return this.state;
   }
 
+  /** 目录底栏数据出参（feat/toc-sheet-integrate）：chapterList 不进 UiState，宿主经本方法取展示序 */
+  chapterListSnapshot(): BookChapter[] {
+    return this.chapterList;
+  }
+
+  /** 目录底栏 onRefresh（在架书）：重读 chapters 表（重分章后的数据面回读；未入架书走 REFRESH_BOOK 链） */
+  async reloadChapterList(): Promise<void> {
+    const book: Book | null = this.currentBook;
+    if (book === null) {
+      return;
+    }
+    this.chapterList = await AppModule.chapters.getChapterList(book.bookUrl);
+  }
+
   /** 屏层读带载荷 Sheet（VARIABLE）的编辑器内容；kind 仍以 snapshot().sheet 为准 */
   pendingSheetSnapshot(): BookInfoSheet | null {
     return this.pendingSheet;
@@ -700,7 +714,11 @@ export class BookInfoViewModel {
     this.addToBookshelf();
   }
 
-  /** 上游 onTocClick：目录为空不给进；未入架时先入架再开目录 */
+  /**
+   * 上游 onTocClick：目录为空不给进；未入架时先入架再开目录。
+   * 2026-12-13 集成波：目录入口统一为 ui/common/TocSheet 底栏，OPEN_TOC effect 不再路由目录页，
+   * 改由宿主（BookInfoDetailHost）就地拉起底栏（数据 = chapterList）。
+   */
   private onTocClick(): void {
     const book: Book | null = this.currentBook;
     if (book === null) {
@@ -1534,6 +1552,8 @@ export class BookInfoViewModel {
     } finally {
       this.state.isBusy = false;
       this.state.isTocLoading = false;
+      // 拉目录失败时目录卡必须显式呈现失败（不能恒空壳）：无章节 = tocLoadFailed
+      this.state.tocLoadFailed = this.chapterList.length === 0;
       this.syncState();
     }
   }

@@ -27,7 +27,8 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 | 14 | 章节上下文同步（菜单标题/进度） | menuBar 章节名 | ReaderView.notifyChapterContext（initReader/jump*/goChapter 五出口） | menuChapterTitle/ProgressText @State 与当前章一致 |
 | 15 | 跨章性能打点 | —（视图面观测） | ReaderView.perfMark（goChapter.loadChapter 毫秒） | hilog [ReaderPerf] 可检索 |
 
-不重不漏声明：目录/书签/笔记/书内搜索/阅读设置五个半模态面板沿用 W2 既有实现（本批零改动，芯内只有一套）；
+不重不漏声明：书签/笔记/书内搜索/阅读设置四个半模态面板沿用 W2 既有实现（芯内只有一套）；
+目录面板 2026-12-13 集成波替换为 ui/common/TocSheet 共享底栏（SHEET_TOC 分支挂 TocSheet，常量名沿用），
 菜单动作经 openMenuPanel(actionId) 直达同一 sheetType，没有第二套面板。
 
 ## P0-1 半屏（阅读页正文内容只显示一半）
@@ -57,7 +58,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 
 ## 同 PR 变更
 
-- 新增 entry/src/main/ets/ui/reader/ReaderMenu.ets（菜单面板 + Preview）。
+- 新增 entry/src/main/ets/ui/reader/ReaderMenu.ets（菜单面板 + Preview）；2026-12-13 集成波：菜单 TOC 动作改拉 ui/common/TocSheet 目录底栏（ReaderView 自建目录面板整段删除）。
 - 新增 entry/src/main/ets/ui/reader/ReaderMenuDefs.ets（动作 ID/文案/几何常量，reuse-index 登记 reader-menu-defs canonical）。
 - 改 entry/src/main/ets/view/ReaderView.ets（菜单接线/打点/refreshToc/音量键/亮度常亮/朗读订阅）。
 - 改 entry/src/main/ets/ui/reader/ReaderShell.ets（壳回调面最小化 + Preview 参数补齐）。

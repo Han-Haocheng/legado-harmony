@@ -47,11 +47,6 @@ export const ROUTE_BOOK_CACHE_MANAGE: string = 'book/cache/manage';
 export const ROUTE_READ_BOOK: string = 'book/read';
 /** 上游 MainRouteConst.ROUTE_READ_MANGA（值逐字照抄 MainNavKey.kt:403） */
 export const ROUTE_READ_MANGA: string = 'book/read/manga';
-/**
- * 目录页。上游是 typed route MainRouteToc(bookUrl, initialPage)（Navigation 3 用数据类，
- * 没有字符串常量）；本端导航栈用字符串键，按既有命名惯例补一个。
- */
-export const ROUTE_TOC: string = 'book/toc';
 /** 朗读播放器。上游 MainRouteReadAloudPlayer（data object） */
 export const ROUTE_READ_ALOUD: string = 'book/readaloud';
 
@@ -183,12 +178,6 @@ export class CastPageParam {
   chapterIndex: number = -1;
   /** 同一页承载多个上游入口时区分焦点：'bgm' = 背景音乐池，'effect' = 变声器（默认空 = 两段都展示） */
   focus: string = '';
-}
-
-/** 上游 MainRouteToc 的字段 */
-export class TocParam {
-  bookUrl: string = '';
-  initialPage: number = 0;
 }
 
 /** 上游 MainRouteReadAloudPlayer 的字段（上游只有 bookUrl，另两个是本端宿主补充） */

@@ -64,8 +64,8 @@ import { ReaderContentBlockLayout } from '../service/ReaderContentBlockLayout';
 import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 import { htmlToReaderText } from "../feature/reader/core/source/ReaderHtmlText";
 import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSource';
-import { AppToast } from '../ui/common';
-import { TocDataSource } from '../ui/book/toc/TocHierarchy';
+import { AppToast, TocSheet } from '../ui/common';
+import { TocHierarchy } from '../ui/book/toc/TocHierarchy';
 import { ReaderMenuPanel } from '../ui/reader/ReaderMenu';
 import {
   ReaderMenuActionId, MENU_BRIGHTNESS_MIN, MENU_BRIGHTNESS_MAX,
@@ -81,6 +81,7 @@ import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/Re
 import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, BookSourceEditParam } from '../ui/main/MainNavKey';
 import { MainNavigator } from '../ui/main/MainNavigator';
 
+/** sheetType 分支键；SHEET_TOC 分支现挂 ui/common/TocSheet 共享底栏（目录入口统一） */
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
 const SHEET_BOOKMARK: number = 3;
@@ -100,29 +101,6 @@ const SHEET_MARKING: number = 5;
 // 关键约束：HTML 标签本身绝不能出现在正文里 —— 这正是批 3.2 打开 adaptSpecialStyle 后的回归点。
 
 /** 注释与不可见标签块：剥标签会把 CSS/JS 源码漏给用户，整块删掉。 */
-
-/**
- * 目录面板的一行。
- *
- * 卷章节（BookChapter.isVolume）只是目录里的分组标题、没有正文：点它只展开/折叠，不跳正文；
- * 可读章节按 tocLevel 缩进。position 是它在 chapters 里的下标（= 章节 index）——
- * LazyForEach 给回调的 index 是「当前可见行」的下标，折叠后与章节下标不再一致，不能拿来跳转。
- */
-class TocItem {
-  readonly chapter: BookChapter;
-  readonly position: number;
-  /** 缩进层级：取章节的 tocLevel（负值归 0，上限 6），卷与章节同一口径 */
-  readonly level: number;
-  /** 卷行当前是否折叠；非卷恒 false */
-  readonly collapsed: boolean;
-
-  constructor(chapter: BookChapter, position: number, level: number, collapsed: boolean) {
-    this.chapter = chapter;
-    this.position = position;
-    this.level = level;
-    this.collapsed = collapsed;
-  }
-}
 
 /** ReaderPageRenderItem 的构造参数。 */
 interface ReaderPageRenderItemOptions {
@@ -161,7 +139,8 @@ class ReaderPageRenderItem {
 }
 
 /**
- * 阅读页：正文 + 目录 + 设置。章节切换时写回阅读进度。
+ * 阅读页：正文 + 菜单。章节切换时写回阅读进度。
+ * 目录弹层 = ui/common/TocSheet 共享底栏（2026-12-13 用户令：目录入口统一，本页不再自建目录面板）。
  */
 @Component
 export struct ReaderView {
@@ -174,7 +153,7 @@ export struct ReaderView {
   @State content: string = '';
   @State loading: boolean = false;
   /** 半模态内容类型；关闭时不变，避免收起动画期间切换内容 */
-  @State sheetType: number = SHEET_TOC;
+  @State sheetType: number = SHEET_SETTINGS;
 
   @Builder
   menuCover() {
@@ -298,11 +277,12 @@ export struct ReaderView {
   private brightnessAdjusted: boolean = false;
 
   private scroller: Scroller = new Scroller();
-  private tocSource: TocDataSource<TocItem> = new TocDataSource<TocItem>();
-  /** 已折叠的卷（键是章节 index，与上游 collapsedVolumes 同口径） */
-  private collapsedVolumes: Set<number> = new Set<number>();
+  /** 目录底栏正/倒序镜像（传给 TocSheet 的 chapters 已按该序排好） */
+  @State tocReversed: boolean = false;
   /** 位置 → 可读序号（0 起；卷为 -1）。目录行号与底部进度共用，避免每次渲染扫整本目录 */
   private readableOrdinals: number[] = [];
+  /** 目录底栏（ui/common/TocSheet）展示用章节序列：正/倒序与刷新后由 refreshToc 重建 */
+  @State tocSheetChapters: BookChapter[] = [];
   /** 可读章节数（不含卷）：「共 N 章」与进度条的分母 */
   private readableCount: number = 0;
   /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
@@ -1065,92 +1045,21 @@ export struct ReaderView {
     return forward >= 0 ? forward : this.findReadable(position, -1);
   }
 
-  /** 目录行重算（载入目录 / 打开面板 / 展开折叠后） */
+  /** 目录底栏行序重建（载入目录 / 打开面板 / 倒序切换 / 刷新后）：@State 变化由 TocSheet @Watch 重建行 */
   private refreshToc(): void {
-    this.tocSource.setData(this.buildTocItems());
-  }
-
-  /** 目录行的缩进层级：tocLevel 归一到 0..6，避免脏数据把标题挤出屏幕 */
-  private tocLevelOf(chapter: BookChapter): number {
-    if (chapter.tocLevel <= 0) {
-      return 0;
-    }
-    return Math.min(chapter.tocLevel, 6);
+    this.tocSheetChapters = this.tocDisplayChapters();
   }
 
   /**
-   * 目录行：卷渲染成可折叠的分组标题，可读章节按 tocLevel 缩进。
-   *
-   * 折叠口径对齐上游 filterCollapsedToc 的两种场景：
-   *   1. 目录没有层级（全是 tocLevel 0，典型是 TXT 分卷）：靠 isVolume 界定卷边界，
-   *      折叠某卷后隐藏它到下一卷之间的所有非卷章节；
-   *   2. 目录有层级（EPUB 嵌套目录）：用栈记被折叠卷的层级，栈非空时跳过更深层的子项。
+   * 目录底栏展示序：正序 = 库序；倒序 = 上游 reverseTocHierarchy（TocHierarchy.reverse：
+   * 按 tocLevel 重建树、每层内反转兄弟、父在子前）。共享底栏不承载卷折叠（折叠属全屏目录页职责），
+   * 过滤/搜索在 TocSheet 内做本地 title 匹配。
    */
-  private buildTocItems(): TocItem[] {
-    const items: TocItem[] = [];
-    let hasLevels: boolean = false;
-    for (let i: number = 0; i < this.chapters.length; i++) {
-      if (this.chapters[i].tocLevel > 0) {
-        hasLevels = true;
-        break;
-      }
+  private tocDisplayChapters(): BookChapter[] {
+    if (!this.tocReversed) {
+      return this.chapters;
     }
-    if (!hasLevels) {
-      let collapsed: boolean = false;
-      for (let i: number = 0; i < this.chapters.length; i++) {
-        const chapter: BookChapter = this.chapters[i];
-        if (chapter.isVolume) {
-          const folded: boolean = this.collapsedVolumes.has(chapter.index);
-          items.push(new TocItem(chapter, i, this.tocLevelOf(chapter), folded));
-          collapsed = folded;
-          continue;
-        }
-        if (!collapsed) {
-          items.push(new TocItem(chapter, i, this.tocLevelOf(chapter), false));
-        }
-      }
-      return items;
-    }
-    const collapsedLevels: number[] = [];
-    for (let i: number = 0; i < this.chapters.length; i++) {
-      const chapter: BookChapter = this.chapters[i];
-      const level: number = this.tocLevelOf(chapter);
-      while (collapsedLevels.length > 0 && collapsedLevels[collapsedLevels.length - 1] >= level) {
-        collapsedLevels.pop();
-      }
-      const visible: boolean = collapsedLevels.length === 0;
-      const folded: boolean = chapter.isVolume && this.collapsedVolumes.has(chapter.index);
-      if (visible) {
-        items.push(new TocItem(chapter, i, level, folded));
-      }
-      if (folded) {
-        collapsedLevels.push(level);
-      }
-    }
-    return items;
-  }
-
-  /** 卷行点击：只展开/折叠子章节，不跳正文 */
-  private toggleVolume(position: number): void {
-    if (position < 0 || position >= this.chapters.length) {
-      return;
-    }
-    const chapter: BookChapter = this.chapters[position];
-    if (!chapter.isVolume) {
-      return;
-    }
-    if (this.collapsedVolumes.has(chapter.index)) {
-      this.collapsedVolumes.delete(chapter.index);
-    } else {
-      this.collapsedVolumes.add(chapter.index);
-    }
-    this.refreshToc();
-  }
-
-  /** 目录行号：按可读序号编号（卷不占号），与底部进度「N/M」同一口径 */
-  private chapterNumberText(item: TocItem): string {
-    const ordinal: number = this.readableOrdinalOf(item.position);
-    return (ordinal >= 0 ? ordinal + 1 : 0).toString();
+    return TocHierarchy.reverse(this.chapters);
   }
 
 
@@ -1855,7 +1764,7 @@ export struct ReaderView {
   }
 
   private openToc(): void {
-    this.refreshToc();
+    this.tocSheetChapters = this.tocDisplayChapters();
     this.sheetType = SHEET_TOC;
     this.sheetVisible = true;
   }
@@ -1885,13 +1794,12 @@ export struct ReaderView {
     }
   }
 
-  /** 刷新目录后重载：清折叠态 → 按库里进度重开（章节落点收敛可读章节，与 initReader 同口径）。 */
+  /** 刷新目录后重载：重建底栏展示序 → 按库里进度重开（章节落点收敛可读章节，与 initReader 同口径）。 */
   private async reloadAfterTocRefresh(): Promise<void> {
     try {
       const list: BookChapter[] = await AppModule.chapters.getChapterList(this.book.bookUrl);
       this.chapters = list;
       this.prepareReadableIndexes(list);
-      this.collapsedVolumes.clear();
       this.refreshToc();
       let index: number = this.book.durChapterIndex;
       if (index < 0 || index >= list.length) {
@@ -2056,98 +1964,31 @@ export struct ReaderView {
     .backgroundColor(this.colors().surface)
   }
 
+  /** 目录底栏：ui/common/TocSheet 共享组件（全仓唯一目录弹层，reuse-index 族 tocSheet） */
   @Builder
-  tocContent() {
-    Column() {
-      Row() {
-        Text('目录')
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.colors().text)
-        Blank()
-        Text('搜索')
-          .fontSize(14)
-          .fontColor(this.colors().accent)
-          .margin({ right: 12 })
-          .accessibilityText('搜索本书内容')
-          .onClick(() => {
-            this.openSearch();
-          })
-        Text('共 ' + this.readableCount.toString() + ' 章')
-          .fontSize(12)
-          .fontColor(this.colors().subText)
+  tocSheetPanel() {
+    TocSheet({
+      chapters: this.tocSheetChapters,
+      durIndex: this.chapterIndex,
+      durTitle: this.currentTitle(),
+      onChapterClick: (position: number): void => {
+        // 展示序下标 → 章节 index（倒序时下标 ≠ index，必须经数组映射，不能把下标当 index 跳）
+        if (position >= 0 && position < this.tocSheetChapters.length) {
+          this.jumpTo(this.tocSheetChapters[position].index);
+        }
+      },
+      onReverse: (): void => {
+        this.tocReversed = !this.tocReversed;
+        this.refreshToc();
+      },
+      onRefresh: (): void => {
+        this.refreshTocAction();
+      },
+      onLocate: (): void => {
+        // 回当前章：复用既有跳章链（jumpTo 先收底栏，落点即当前章）
+        this.jumpTo(this.chapterIndex);
       }
-      .width('100%')
-      .height(48)
-      .padding({ left: 16, right: 16 })
-
-      List() {
-        LazyForEach(this.tocSource, (item: TocItem) => {
-          ListItem() {
-            if (item.chapter.isVolume) {
-              // 卷：分组标题，只展开/折叠，点它不跳正文（卷本身没有正文）
-              Row() {
-                Text(item.collapsed ? '▸' : '▾')
-                  .fontSize(12)
-                  .fontColor(this.colors().subText)
-                  .width(20)
-                Text(item.chapter.title)
-                  .fontSize(14)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(this.colors().text)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .layoutWeight(1)
-              }
-              .width('100%')
-              .height(46)
-              .padding({ left: 16 + item.level * 16, right: 16 })
-              .backgroundColor(this.colors().background)
-              .accessibilityText('卷 ' + item.chapter.title
-                + (item.collapsed ? ' 已折叠，点击展开' : ' 已展开，点击折叠'))
-              .onClick(() => {
-                this.toggleVolume(item.position);
-              })
-            } else {
-              Row() {
-                Text(this.chapterNumberText(item))
-                  .fontSize(12)
-                  .fontColor(item.position === this.chapterIndex ? this.colors().accent : this.colors().subText)
-                  .width(44)
-                Text(item.chapter.title)
-                  .fontSize(14)
-                  .fontColor(item.position === this.chapterIndex ? this.colors().accent : this.colors().text)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .layoutWeight(1)
-                if (item.position === this.chapterIndex) {
-                  Text('阅读中')
-                    .fontSize(11)
-                    .fontColor(this.colors().accent)
-                }
-              }
-              .width('100%')
-              .height(46)
-              .padding({ left: 16 + item.level * 16, right: 16 })
-              .accessibilityText('第' + this.chapterNumberText(item) + '章 ' + item.chapter.title)
-              .onClick(() => {
-                this.jumpTo(item.position);
-              })
-            }
-          }
-        }, (item: TocItem) => {
-          // 折叠状态进 key：展开/折叠后卷行必须重建，不然箭头与可见行会沿用旧节点
-          return item.chapter.bookUrl + '_' + item.chapter.index.toString()
-            + (item.chapter.isVolume ? (item.collapsed ? '_c' : '_e') : '');
-        })
-      }
-      .width('100%')
-      .layoutWeight(1)
-      .cachedCount(8)
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(this.colors().surface)
+    })
   }
 
   @Builder
@@ -2189,7 +2030,7 @@ export struct ReaderView {
     })
   }
 
-  /** 目录/搜索之外的半模态高度：书签 420、划线 460、设置 380 */
+  /** 半模态高度（目录/搜索走 SheetSize.LARGE 官方档位）：书签 420、划线 460、设置 380 */
   private sheetHeight(): number {
     if (this.sheetType === SHEET_BOOKMARK) {
       return 420;
@@ -2203,7 +2044,7 @@ export struct ReaderView {
   @Builder
   sheetContent() {
     if (this.sheetType === SHEET_TOC) {
-      this.tocContent()
+      this.tocSheetPanel()
     } else if (this.sheetType === SHEET_SEARCH) {
       this.searchContent()
     } else if (this.sheetType === SHEET_BOOKMARK) {
