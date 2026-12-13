@@ -268,3 +268,30 @@ fix(gate): gate-harmony-slice 的 --changed 漏掉未跟踪文件
 - 切片循环与铁律：[`docs/s-tier-slice-loop.md`](docs/s-tier-slice-loop.md)
 - 远程检查：[`.github/workflows/pr-checks.yml`](.github/workflows/pr-checks.yml)
 - 证据评论脚本：[`scripts/report-pr-evidence.sh`](scripts/report-pr-evidence.sh)
+
+## 14. run_code 长文本纪律（#193 治理批）
+
+任何代理在 DSH 会话里用 `gh --body` 等方式提交长文本（issue/PR 正文、评论）或写长文件时：
+
+- **内联 heredoc ≤15 行**：超长正文先落 `.tmp-work/`（或 `/tmp`）草稿，再 `--body-file` / `--notes-file` 引用，不在命令行内联全文。
+- **反引号与双引号分离**：含反引号的内容走文件引用或单引号包裹，不在双引号字符串里混排，防 shell 命令替换吞内容。
+- **同签名失败两次即改写路径**：同一写法连续失败两次不原样重试第三次，改走「落盘 + 文件引用」，并保留两次原始报错。
+- **长输出回收**：命令输出 >8KB 落文件回路径，不整块贴回对话。
+- **跨程序不传 /tmp**：run_code 各程序沙箱不共享 /tmp，跨程序传文要么内联重写、要么落工作区（`.tmp-work/`）。
+
+## 15. API 签名索引纪律（#193 治理批）
+
+涉及 HarmonyOS SDK API 的实现/排障，按固定链路取签名，禁止凭记忆或旧结论直接写代码：
+
+1. 先查 [`docs/facts/sdk-signature-index.md`](docs/facts/sdk-signature-index.md)（含「已查无」与勘误登记）。
+2. 未命中跑 `node scripts/sdk-sig.mjs <符号名>`：在 `{hms,openharmony}/ets/{api,kits}` 的 d.ets 里 grep 声明行 + 向上最近 `@since` + `文件:行`。
+3. 字段级/行为级细节才直接翻 d.ets；结论（含勘误与「已查无」）用 `node scripts/sdk-sig.mjs <符号名> --update-index` 回写索引。
+4. 旧结论引用必须带 SDK 版本：d.ets 行号随版本漂移（实例：#183 W4「HdsActionBarButton 无 onClick」被 26.0.1 `ActionBarButtonOptions.onClick`（@hms.hds.HdsActionBar.d.ets:175）推翻）。
+
+## 16. issue 标题与标签（#193 治理批）
+
+- issue 标题必须以 `[Goal]` / `[任务]` / `[修复]` / `[分析]` / `[审计]` 之一开头，由 `.github/workflows/issue-lint.yml` 强制：违规自动评论正确格式，并按前缀映射自动补打 type 标签。
+- 标签三族：type（goal/task/bug/analysis/audit，必一）+ domain（ui/data/logic/build/device/docs/deps，可选多）+ status（blocked/deferred/user-test）；`automerge` / `no-automerge` 归 PR 自动合并（§5 与 auto-merge.yml）。
+- 角色工作流五件在 [`agents/skills/`](agents/skills/)（analyst / implementer / reviewer / device / lead-workflow）：派工任务书首行写「先加载 skill: <role>」，子代理回报声明已加载。
+- PR 标题沿用 Conventional Commits（§11 与 pr-checks），不经 issue-lint。
+
