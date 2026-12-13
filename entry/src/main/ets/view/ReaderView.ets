@@ -1741,6 +1741,7 @@ export struct ReaderView {
    */
   private paginateChapter(): void {
     if (this.contentSegments.length === 0 || this.areaWidthPx <= 0 || this.areaHeightPx <= 0) {
+      Logger.info('[ReaderPerf] paginate skip segs=' + this.contentSegments.length.toString() + ' w=' + this.areaWidthPx.toFixed(0) + ' h=' + this.areaHeightPx.toFixed(0));
       this.pages = [];
       return;
     }
@@ -1770,6 +1771,7 @@ export struct ReaderView {
         titleBottomSpacingPx: this.config.titleBottomSpacing * density
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
+      Logger.info('[ReaderPerf] paginate vp=' + Math.round(this.areaWidthPx).toString() + 'x' + Math.round(this.areaHeightPx).toString() + ' density=' + density.toFixed(2) + ' fs=' + fontSizePx.toFixed(1) + ' lh=' + lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
       this.pages = result;
       if (this.pageIndex >= result.length) {
         this.pageIndex = Math.max(result.length - 1, 0);
@@ -2412,6 +2414,7 @@ export struct ReaderView {
           const w: number = Number(newValue.width) * TextLayoutService.densityPx();
           const h: number = Number(newValue.height) * TextLayoutService.densityPx();
           if (w > 0 && h > 0 && (Math.abs(w - this.areaWidthPx) > 2 || Math.abs(h - this.areaHeightPx) > 2)) {
+            Logger.info('[ReaderPerf] onAreaChange raw=' + Number(newValue.width).toFixed(1) + 'x' + Number(newValue.height).toFixed(1) + ' density=' + TextLayoutService.densityPx().toFixed(2) + ' px=' + w.toFixed(0) + 'x' + h.toFixed(0));
             this.areaWidthPx = w;
             this.areaHeightPx = h;
             this.paginateChapter();
