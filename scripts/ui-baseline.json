@@ -1,0 +1,22 @@
+{
+  "note": "check-ui.mjs 的棘轮基线（2026-12-13 合并口径：只统计颜色 hex/colorEnum 两族，字号/圆角/间距几何已解禁不再统计）：每族总数 + 逐文件计数，只许降不许升。收紧方式：node scripts/check-ui.mjs --emit-baseline > scripts/ui-baseline.json（脚本自带「拒绝更松」校验）。基线缺失/写坏按 fail-closed 判红。",
+  "scope": "entry/src/main/ets/ui/**（排除 entry/src/main/ets/ui/theme/；白名单 4 个文件）",
+  "generatedAt": "2026-12-13T05:35:55.352Z",
+  "families": {
+    "hex": {
+      "total": 21,
+      "files": {
+        "entry/src/main/ets/ui/book/info/detail/DetailHead.ets": 6,
+        "entry/src/main/ets/ui/book/readRecord/ReadRecordScreen.ets": 1,
+        "entry/src/main/ets/ui/book/search/BookSearchScreen.ets": 6,
+        "entry/src/main/ets/ui/widget/WidgetGalleryScreen.ets": 1,
+        "entry/src/main/ets/ui/widget/components/BookCoverView.ets": 6,
+        "entry/src/main/ets/ui/widget/components/TinySettingItems.ets": 1
+      }
+    },
+    "colorEnum": {
+      "total": 0,
+      "files": {}
+    }
+  }
+}
