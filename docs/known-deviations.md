@@ -410,6 +410,12 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 | HdsTabs 官方悬浮形态在 API 26 模拟器**运行时生效**（dumpLayout：TabBar bounds [66,2566][1214,2734] 内缩 1148px≈328vp 档、hitTestBehavior=Transparent，与官方悬浮布局一致），但**胶囊底板观感依赖 barFloatingStyle/材质层绘制**：不传 barFloatingStyle 时官方默认背板在模拟器截图呈通栏白条，与普通底栏视觉差异不显著 | C 类（观感受限，非功能失效） | 证据：`.tmp-work/floating-fix2/after-layout.json`（uitest dumpLayout 实测）+ `after-float.jpg`（snapshot_display）；before 对照 `before-layout.json`（同悬浮布局但 barBackgroundColor(HosColors.surface) 实色背板全盖）+ `before-float.jpg`。**可证范围**：悬浮布局三约束（End+vertical false+barOverlap true）+页签图上文下（SymbolGlyph+Text）+hitTest Transparent 在模拟器可复算；**失效范围**：胶囊圆角/浮起阴影/渐变遮罩观感在模拟器截图不可辨识——不排除模拟器 GPU 材质链路差异，真机未验（不硬造真机结论）。 |
 | 页签 icon 用 `TabBarOptions{icon: ResourceStr}` 对象式写法时 `sys.symbol.*` 图标**不渲染**（页签只剩 Text） | 平台替身（已修：改官方 BottomTabBarStyle+TabBarSymbol） | 证据：before dumpLayout 每个页签 Column 子节点仅 Text 无 SymbolGlyph；修后 after dumpLayout 每页签 = SymbolGlyph(bounds 85x84px)+Text，图上文下。依据：官方 `BottomTabBarStyle(icon: ResourceStr | TabBarSymbol, text)`（ts-container-tabcontent）+ `TabBarSymbol{normal: SymbolGlyphModifier}`（SDK tab_content.d.ts:528）+ HDS 悬浮约束「仅支持 BottomTabBarStyle/CustomBuilder」（ui-design-hds-tabs-bar-floating/约束条件）。 |
 
+## 底栏悬浮 round-5（feat/floating-bar-official，2026-12-13，issue #183，PR #235 已合并）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 悬浮胶囊沉浸材质（`ui/main/FloatingTabBar.ets:80` `barMaterialEffect()`：设备支持即挂官方示例同参 IMMERSIVE/ADAPTIVE）：**材质不支持设备（如模拟器）不显示白色半透明沉浸光感**，显示官方默认胶囊背板/蒙层/分割线 | 平台替身（C 类：设备能力限制，#235 材质默认启用，澄清 #228 挂开关联动的遗留口径） | **替身可证范围**：胶囊形态与官方默认背板/蒙层/分割线在材质不支持设备仍是官方默认样式（`getSystemMaterialTypes` 不含 IMMERSIVE 时 `barMaterialEffect()` 返回 undefined，`@since 6.1.0(23)`；`FloatingTabBar.ets:135` bar 挂材质点）。**替身失效范围**：无白色半透明沉浸光感；真机（IMMERSIVE 支持桶）预期白色半透明——官方悬浮示例同参（ui-design-hdstabs「页签栏悬浮样式」/ux-design/bottomtab「如何使用_1」），尚未点测。**证据**：`entry/src/main/ets/ui/main/FloatingTabBar.ets:80/:135`；PR #235 正文（2026-12-13 合并，语义如有变化以 main 为准）。 |
+| 同 PR 语义变化：外观设置原「沉浸光效」开关（`shellImmersiveMaterial`：`ui/config/themeConfig/ThemeConfigScreen.ets:257` 写入、`pages/Index.ets:272` PersistentStorage 注册默认 false）**语义收窄为「标题栏沉浸光效」**——底栏材质默认启用（`barMaterialEffect()`）与该开关解耦，`pages/Index.ets` 仍消费 `shellMaterialEffect(enabled)`（`FloatingTabBar.ets:67`） | 语义收窄登记（非替身：官方悬浮形态的白半透明胶囊是其默认观感，用户复测口径） | **可证范围**：开关只影响标题栏沉浸光效；底栏材质不再随开关关闭（`FloatingTabBar.ets:76-77` 注释、`ui/main/PORTING.md:316-324` 同语义叙述，本节为偏差登记真源）。**边界**：关态下标题栏无材质（默认 false 保持不变），底栏不受开关影响。**证据**：PR #235 正文「取舍（外观开关去留）」节。 |
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。
