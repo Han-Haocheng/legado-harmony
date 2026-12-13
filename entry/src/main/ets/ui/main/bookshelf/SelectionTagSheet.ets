@@ -88,8 +88,8 @@ export struct SelectionTagSheet {
   }
 }
 
-/** 预览：标签处理 Sheet（@Preview 要求，#183 选择模式规格） */
-@Preview
+/** 预览：标签处理 Sheet（@Preview 要求，#183 选择模式规格；参数定式随 reuse-index ui-preview） */
+@Preview({ title: 'SelectionTagSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct SelectionTagSheetPreview {
   build() {

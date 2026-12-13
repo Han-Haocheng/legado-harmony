@@ -84,8 +84,8 @@ export struct SelectionActionBar {
   }
 }
 
-/** 预览：选择模式功能栏（@Preview 要求，#183 选择模式规格） */
-@Preview
+/** 预览：选择模式功能栏（@Preview 要求，#183 选择模式规格；参数定式随 reuse-index ui-preview） */
+@Preview({ title: 'SelectionActionBar', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct SelectionActionBarPreview {
   build() {

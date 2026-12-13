@@ -146,3 +146,42 @@ export struct ScopeSelectSheet {
     .backgroundColor(this.colors().background)
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+function previewScopeSource(name: string, url: string): BookSource {
+  const source: BookSource = new BookSource();
+  source.bookSourceName = name;
+  source.bookSourceUrl = url;
+  return source;
+}
+
+@Preview({ title: 'ScopeSelectSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewScopeSelectSheet {
+  private sources: BookSource[] = [
+    previewScopeSource('示例书源甲', 'https://example-a.com'),
+    previewScopeSource('示例书源乙', 'https://example-b.com')
+  ];
+
+  build() {
+    Column() {
+      ScopeSelectSheet({
+        groups: ['出版', '网文'],
+        sources: this.sources,
+        isAllScope: false,
+        selectedGroupNames: ['网文'],
+        selectedSourceUrls: ['https://example-a.com'],
+        theme: ReadTheme.LIGHT,
+        onToggleGroup: (groupName: string): void => {
+        },
+        onToggleSource: (source: BookSource): void => {
+        },
+        onSelectAll: (): void => {
+        },
+        onClose: (): void => {
+        }
+      })
+    }
+  }
+}

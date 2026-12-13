@@ -743,7 +743,7 @@ export struct GlobalSearchScreen {
  * 预览器恰好展示「书架读不出来/空态」分支，不崩不假绿）。
  * 预览含顶行三件一行（返回 + 搜索框 + 类型下拉）。
  */
-@Preview({ title: 'GlobalSearchScreen', width: 720, height: 1280, deviceType: 'Phone' })
+@Preview({ title: 'GlobalSearchScreen', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct PreviewGlobalSearchScreen {
   build() {

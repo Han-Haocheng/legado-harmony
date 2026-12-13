@@ -33,11 +33,19 @@ import { HosSpacing } from '../../../../ui/theme/HosTokens';
 export struct TtsCacheScreen {
   onBack: () => void = () => {};
 
+  /** 预览注入：非 null 时跳过设置存储读取（@Preview 环境无 AppConfigStore；同 ContinueReadingCards.itemsOverride 口径） */
+  cleanDaysOverride: number | null = null;
+
   @State private activeTab: number = 0;
   @State private cleanDays: number = 10;
   @State private loading: boolean = true;
 
   aboutToAppear(): void {
+    if (this.cleanDaysOverride !== null) {
+      this.cleanDays = this.cleanDaysOverride;
+      this.loading = false;
+      return;
+    }
     try {
       this.cleanDays = SettingsGateways.readAloud.currentSettings.audioCacheCleanTime;
       this.loading = false;
@@ -108,6 +116,19 @@ export struct TtsCacheScreen {
       .barMode(BarMode.Fixed)
       .width('100%')
       .layoutWeight(1)
+    }
+  }
+}
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+// cleanDaysOverride 注入 mock，不走真实设置链（预览环境无 AppConfigStore）。
+
+@Preview({ title: 'TtsCacheScreen', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewTtsCacheScreen {
+  build() {
+    Column() {
+      TtsCacheScreen({ cleanDaysOverride: 10 })
     }
   }
 }

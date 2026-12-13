@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "ui-preview",
+      "capability": "UI 预览样板（@Preview 预览专段：Preview struct 直填参数默认值/静态 mock，不触 AppModule）",
+      "canonical": "entry/src/main/ets/ui/book/info/BookInfoScreen.ets#BookInfoScreenPreview",
+      "mergeTarget": "entry/src/main/ets/ui/book/info/BookInfoScreen.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "viking://resources/huawei/capabilities/ui-ide-previewer.md/UI预览/组件预览.md；viking://resources/huawei/references/ts-universal-component-previewer.md/组件预览/组件预览_3more_35e1155d.md（@Preview 装饰器 / PreviewParams^9+：title 仅英文数字、width 默认 1080、height 默认 2340、deviceType 默认 Phone 取 deviceTypes 标签枚举、colorMode light|dark）",
+      "deletePlan": null,
+      "aliases": ["preview", "预览", "@Preview", "PreviewParams", "预览样板", "预览专段", "组件预览", "页面预览"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 #183 预览第一波登记：定式 = 文件尾预览专段注释行 + @Preview({ title:'<StructName>', deviceType:'phone', width:1080, height:2340, colorMode:'light' }) + @Component struct <StructName>Preview 包裹被预览组件；样例数据只走参数默认值或预览注入字段（ContinueReadingCards.itemsOverride / TtsCacheScreen.cleanDaysOverride 同款），预览路径禁 DB/网络/AppStorage 生产依赖（预览器能力受限）；不改运行时行为。"
+    },
+    {
       "id": "sdk-sig",
       "capability": "SDK API 签名查询与索引（d.ets 声明行 / @since / 文件:行）",
       "canonical": "scripts/sdk-sig.mjs",

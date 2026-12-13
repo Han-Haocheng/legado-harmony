@@ -188,3 +188,43 @@ export struct InBookSearchSheet {
     .backgroundColor(this.colors().background)
   }
 }
+
+// ------------------------------ 预览（@Preview 专段；mock 数据，不依赖 AppModule） ------------------------------
+
+function previewHit(chapterIndex: number, chapterTitle: string, resultText: string): SearchHit {
+  const hit: SearchHit = new SearchHit();
+  hit.chapterIndex = chapterIndex;
+  hit.chapterTitle = chapterTitle;
+  hit.resultText = resultText;
+  hit.queryIndexInChapter = 0;
+  return hit;
+}
+
+@Preview({ title: 'InBookSearchSheet', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
+@Component
+struct PreviewInBookSearchSheet {
+  private hits: SearchHit[] = [
+    previewHit(0, '第一章 惊悚中的黎明', '……克苏鲁神秘复苏，诡秘在雾中若隐若现……'),
+    previewHit(2, '第三章 愚者', '他翻开了那本诡秘之书……')
+  ];
+
+  build() {
+    Column() {
+      InBookSearchSheet({
+        keyword: '诡秘',
+        committedKeyword: '诡秘',
+        hits: this.hits,
+        searching: false,
+        hitLimitReached: false,
+        errorMessage: '',
+        theme: ReadTheme.LIGHT,
+        onKeywordChange: (value: string): void => {
+        },
+        onSearch: (): void => {
+        },
+        onJump: (hit: SearchHit): void => {
+        }
+      })
+    }
+  }
+}
