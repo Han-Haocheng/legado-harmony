@@ -1,22 +1,27 @@
 import { HdsTabs, HdsTabsController, HdsTabsFloatingStyle, SystemMaterialParams, hdsMaterial } from '@kit.UIDesignKit';
 import deviceInfo from '@ohos.deviceInfo';
-import { HosSizes } from '../theme/HosTokens';
 
 /**
- * FloatingTabBar（#199 重写，2026-12-13）：悬浮胶囊底栏独立模块。
- * 壳 v2 增量（2026-12-13 UI 设计指令 2/3）：官方滚动联动（HdsTabsController.bindScroller）
- * 与沉浸光感材质（HdsTabsFloatingStyle.systemMaterialEffect，三条件 AND）。
+ * FloatingTabBar（#183 官方悬浮形态重写 2026-12-13，worktree bar-float-v3）：
+ * 悬浮胶囊观感全部由 HdsTabs 官方 barFloatingStyle 默认规格承载，本模块不自管
+ * Stack 垫层、不算避让、不自造样式数字。
+ *
+ * #183 round-2 复测（3.26.57）症状「底栏无边框、背板不透明、通栏白条」的根因：
+ * 本模块曾把 barFloatingStyle 写成条件构造——材质开关关闭时传空对象，官方语义
+ * 「设置 undefined 时取消悬浮样式恢复默认样式」（ts-container-tabs barFloatingStyle），
+ * 于是悬浮胶囊形态整体消失，只剩平铺 bar 背板（HdsTabs barBackgroundStyle 默认
+ * STANDARD+MATERIAL 毛玻璃，默认带上边 1px 分割线与渐变蒙层，视觉即「通栏白条」）。
+ * HdsTabsFloatingStyle 只有 barWidth/barSideMargin/barBottomMargin/gradientMask/
+ * miniBar/lightColor/barOpacity/systemMaterialEffect 等字段，没有圆角与描边字段
+ * （HdsTabsFloatingStyle_2 全字段核对）——胶囊圆角、描边、材质、断点宽度（4 页签
+ * 上限 328vp、sideMargin 16/24/32vp 分档）都是官方组件内部固定规格，唯一正确形态
+ * = 常态传 barFloatingStyle 默认对象（本模块现行为），材质开关只增删
+ * systemMaterialEffect 字段（IMMERSIVE 光感），永不取消悬浮形态。
+ *
  * 官方悬浮形态三约束（OpenViking 资源库 ui-design-hds-tabs-bar-floating/约束条件）：
- * barPosition=BarPosition.End + vertical=false + barOverlap=true。
- * 样式全部走 HdsTabs 组件官方默认：barFloatingStyle 传空对象（不设自定义边距/宽度）——
- * 宽度按窗口断点自适应计算（4 页签上限 328vp；平板建议 1.15 倍）、布局形式 A/B/C 按
- * 窗口断点自动选择（ux-design/bottomtab「悬浮式页签」_2/_4）；控件默认自带系统导航条
- * 避让，无需自算避让（ux-design/bottomtab「如何使用」_1）。
- * 本模块不写任何自造样式数字（#199 教训：自造 12vp margin/12vp 垫层均已删除）。
- * #183 复测 round-2（2026-12-13）：悬浮布局实测在位（dumpLayout TabBar 内缩 328vp
- * 档 + hitTestBehavior=Transparent），但视觉呈通栏实色——本模块曾设 barBackgroundColor
- * 实色背板盖住官方悬浮胶囊背板，改回不设 barBackgroundColor（HDS 悬浮样式自带背板）。
+ * barPosition=BarPosition.End + vertical=false + barOverlap=true，本组件固定满足。
  */
+
 /**
  * ShellScroller（壳 v2，2026-12-13）：页签内容滚动容器的共享 Scroller。
  * 官方滚动联动通道 = HdsTabsController.bindScroller(index, scroller)（hdsBaseComponent.d.ets:5819，
@@ -49,7 +54,7 @@ export function shellMaterialSupported(): boolean {
   }
 }
 
-/** 开启且设备支持时返回 IMMERSIVE 材质参数，否则 undefined（=不传，NONE 默认，实色回落） */
+/** 开启且设备支持时返回 IMMERSIVE 材质参数，否则 undefined（=不传，NONE 默认，官方默认背板回落） */
 export function shellMaterialEffect(enabled: boolean): SystemMaterialParams | undefined {
   if (!enabled || !shellMaterialSupported()) {
     return undefined;
@@ -100,7 +105,13 @@ export struct FloatingTabBar {
     }
   }
 
-  /** 悬浮样式：开启且设备支持时挂官方 IMMERSIVE 材质，否则空对象（实色背板由属性层提供） */
+  /**
+   * 悬浮样式（#183 官方形态重写）：常态返回默认悬浮对象——悬浮形态永不取消
+   * （官方「设置 undefined 时取消悬浮样式」语义的反向运用，round-2 根因）；
+   * 材质开关关闭时字段留空 = 官方默认背板（含 1px 分割线与渐变蒙层的系统规格），
+   * 开启且设备支持时增挂 systemMaterialEffect IMMERSIVE。宽度/边距/蒙层等
+   * 全部走官方默认，不自造数值。
+   */
   private floatingStyle(): HdsTabsFloatingStyle {
     const style: HdsTabsFloatingStyle = {};
     const material: SystemMaterialParams | undefined = shellMaterialEffect(this.materialEnabled);
@@ -127,25 +138,6 @@ export struct FloatingTabBar {
     .barFloatingStyle(this.floatingStyle())
     .width('100%')
     .height('100%')
-  }
-}
-
-/**
- * FloatingBarInset：悬浮胶囊带内容让位占位（各 TabContent 通用一个组件，非逐页硬编码）。
- * barOverlap(true) 是官方悬浮形态约束（约束条件文档原文「使 TabBar 悬浮于 TabContent」），
- * TabContent 铺到胶囊后是该形态的结构事实；若胶囊带下留有可交互元素，页签点击会与内容
- * 双命中（#199）。官方悬浮式底部页签默认高度 56vp（ux-design/bottomtab「如何使用」_1
- * 「悬浮式底部页签默认高度为56vp」；「悬浮式页签」_1「高度统一为 56 vp」），各 TabContent
- * 内容流末尾让出同高全宽空白带：胶囊带下无可交互元素，双命中在结构上消失。
- * 占位不挂点击、不拦截事件（非垫层补丁，无 hitTest 数字层）。
- */
-@Component
-export struct FloatingBarInset {
-  build() {
-    Row()
-      .width('100%')
-      // 官方悬浮式默认高度 56vp（出处见上）；HosSizes.topBarHeight 同为 56vp 档位，取值同源
-      .height(HosSizes.topBarHeight)
   }
 }
 

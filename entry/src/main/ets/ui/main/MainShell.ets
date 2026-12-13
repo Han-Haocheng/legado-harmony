@@ -3,7 +3,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import deviceInfo from '@ohos.deviceInfo';
 import { HdsTabs } from '@kit.UIDesignKit';
 import { SymbolGlyphModifier } from '@kit.ArkUI';
-import { FloatingBarInset, FloatingTabBar } from './FloatingTabBar';
+import { FloatingTabBar } from './FloatingTabBar';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
@@ -356,26 +356,14 @@ export struct MainShell {
   }
 
   @Builder
-  tabContents(withInset: boolean) {
+  tabContents() {
     ForEach(this.destinations, (dest: MainDestination, index: number) => {
       TabContent() {
-        if (withInset) {
-          // #199：悬浮形态内容侧声明式让位——内容收进 Stack，末尾留官方胶囊默认高
-          //（56vp，FloatingBarInset 通用组件）空白带，胶囊带下无可交互元素，
-          // 页签/内容双命中无第二目标；普通底栏分支内容不铺到 bar 后，不让位。
-          Column() {
-            Stack() {
-              this.destinationContent(dest)
-            }
-            .width('100%')
-            .layoutWeight(1)
-            FloatingBarInset()
-          }
-          .width('100%')
-          .height('100%')
-        } else {
-          this.destinationContent(dest)
-        }
+        // #183 官方悬浮形态重写（2026-12-13）：删除自管 Stack 层与 FloatingBarInset 56vp
+        // 垫层——官方示例零自管层（HdsTabs 直挂 + barOverlap(true)，胶囊与内容重叠由
+        // 组件自己处理）；垫层是 #199 自管 Stack 路线的遗留，去掉后内容铺满 TabContent，
+        // 交互语义不变（去垫层=移除人为抬高内容的容器层）。
+        this.destinationContent(dest)
       }
       // 官方 BottomTabBar 形态（UI 设计指令 1，2026-12-13）：页签元素=上图+文字组合
       // （BottomTabBarStyle 默认布局）。#183 复测 round-2 实测（dumpLayout）：原
@@ -390,15 +378,15 @@ export struct MainShell {
 
   /**
    * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
-   * 悬浮胶囊（P3，#199 重写 2026-12-13）：API>=23 桶挂独立模块 FloatingTabBar
-   * （官方悬浮形态三约束+官方默认样式，样式参数不再由本仓自造；双命中由
-   * tabContents(true) 的内容侧声明式让位解决）；API<23 桶回退普通底栏。
+   * 悬浮胶囊（P3，#183 官方形态重写 2026-12-13）：API>=23 桶挂独立模块 FloatingTabBar
+   * （官方悬浮形态三约束 + barFloatingStyle 常态默认对象：胶囊圆角/描边/材质/断点宽度
+   * 全部是官方组件内部规格，本壳不自管 Stack 垫层、不配样式数字；API<23 桶回退普通底栏）。
    */
   build() {
     if (this.floatingBarSupported() && this.showBottomView) {
       FloatingTabBar({
         tabs: (): void => {
-          this.tabContents(true)
+          this.tabContents()
         },
         index: this.currentIndex,
         materialEnabled: this.materialEnabled,
@@ -412,7 +400,7 @@ export struct MainShell {
         .layoutWeight(1)
     } else {
       HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-        this.tabContents(false)
+        this.tabContents()
       }
       .barMode(BarMode.Fixed)
       .barHeight(this.showBottomView ? 'auto' : 0)

@@ -233,3 +233,37 @@
 - **@Preview**：GlobalSearchScreen 预览头注释标注顶行三件一行；预览组件不依赖 AppModule（降级态展示）。
 - **删除清单（本批）**：GlobalSearchScreen.domainSegment 三段按钮条（17 行 @Builder 整体删除，替换即删除；
   旧「域间切换按钮」由顶行 Select 取代）。
+
+## 悬浮底栏官方形态重写（#183 复测 round-3，2026-12-13，worktree bar-float-v3）
+
+用户复测（3.26.57）症状「底栏无边框、背板不透明（通栏白条感）」，#223 已删 barBackgroundColor
+仍不达标。根因四条（对照 OpenViking 资源库官方文档逐字段核对，非推测）：
+
+1. **悬浮形态被条件取消**：旧 `floatingStyle()` 在材质关闭时传空对象——官方 `barFloatingStyle`
+   「设置 undefined 时取消悬浮样式，恢复默认样式」（ts-container-tabs 属性/barFloatingStyle），
+   空对象使胶囊形态整体消失，只剩平铺 bar 背板。
+2. **「通栏白条」真身**：平铺背板是 HdsTabs `barBackgroundStyle` 默认 STANDARD+MATERIAL 毛玻璃
+   + 上边 1px 分割线 + 渐变蒙层（蒙层浅色 #CCF1F3F5、高度=bar 高+16vp；模糊材质.md「默认情况下，
+   模糊背板上边缘带有一条 1 px 的分割线」）——官方默认规格，不是缺陷；缺陷是悬浮胶囊形态没起来。
+3. **圆角/描边无字段**：HdsTabsFloatingStyle 全字段=barWidth/barSideMargin/barBottomMargin/
+   gradientMask/miniBar/adaptToHandedness/lightColor/barOpacity/thermoCtrl/systemMaterialEffect/
+   barBackgroundColor（起始版本 26.0.1），无任何圆角、描边字段——胶囊几何是官方组件内部固定规格，
+   本仓没有也不该有可调面。
+4. **自管 Stack 层与垫层**：旧 tabContents(true) 用 Stack+FloatingBarInset（56vp 让位带）抬高内容
+   避让胶囊；官方示例零自管层（capabilities ui-design-hds-tabs-bar-floating 开发步骤：HdsTabs 直挂
+   + barOverlap(true)）。
+
+改动（写域=FloatingTabBar.ets / MainShell.ets + 本文两段）：
+
+- `FloatingTabBar.ets`：`floatingStyle()` 常态返回默认悬浮对象（悬浮形态永不取消）；材质开启且
+  设备支持时增挂 `systemMaterialEffect(IMMERSIVE, ADAPTIVE)`，关闭时字段留空=官方默认背板（含官方
+  1px 分割线与渐变蒙层），不留半透明中间态。删除 `FloatingBarInset` 组件（唯一消费方在本车道，
+  替换即删除）。
+- `MainShell.ets`：`tabContents(withInset)` 收敛为 `tabContents()`，删 Stack+FloatingBarInset 垫层
+  分支；调用点 `tabContents(true)` → `tabContents()`。普通底栏回落分支原样（HosColors.surface）。
+- 冻结不动：图上文下四页签（BottomTabBarStyle，round-2 已修）；shellTabTitle/shellMenuKeys 广播
+  键名（Index.ets 消费方）；API<23 桶普通底栏回落分支。
+
+数值纪律：胶囊宽度（4 页签 ≤328vp、断点分档）、sideMargin（16/24/32vp）、蒙层色（#CCF1F3F5 /
+#99000000）、分割线（1px）、默认高 56vp 全部为官方默认规格（HdsTabsFloatingStyle_2 字段表、
+模糊材质.md、如何使用_1），本批零自造数字；本批未新增任何数字字面量。
