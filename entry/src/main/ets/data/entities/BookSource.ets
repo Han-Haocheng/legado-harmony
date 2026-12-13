@@ -27,6 +27,9 @@
 import { ExploreKind } from './rule/ExploreKind';
 import { FlexChildStyle } from './rule/FlexChildStyle';
 import { Cache } from './Cache';
+import { CacheManager } from '../../help/CacheManager';
+import { SourceScopeBindings } from '../../service/jsengine/SourceScopeBindings';
+import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
 import type { CacheDao } from '../dao/CacheDao';
 
 /** 书源列表规则（上游 interface BookListRule）：搜索 / 发现结果的 10 个公共字段。 */
@@ -911,16 +914,65 @@ export class BookSource {
    *    不影响返回内容（缓存键是 md5(bookSourceUrl + exploreUrl)，没有内容差异）。
    *  - <js> / @js: 形态的发现规则：要 JsBridge 的 evalJS + infoMap 绑定，缺则显式抛错。
    */
+  /** 上游 exploreKindsMap（ConcurrentHashMap）的等价内存缓存；键 = SourceScopeBindings.exploreKindsKey。 */
+  private static exploreKindsMemory: Map<string, ExploreKind[]> = new Map<string, ExploreKind[]>();
+
+  /** 上游文本分支的逐段构造（A::B && C::D / 换行分隔）；JS 分支与文本分支共用，避免两份解析体。 */
+  private static parseTextRuleKinds(ruleStr: string): ExploreKind[] {
+    const kinds: ExploreKind[] = [];
+    const rawSegments: string[] = ruleStr.split(/(?:&&|\n)+/);
+    // Java/Kotlin 的 split(limit = 0) 丢尾部空串，JS 的 split 保留；按 Kotlin 口径截掉尾部空段。
+    let end: number = rawSegments.length;
+    while (end > 0 && rawSegments[end - 1].length === 0) {
+      end--;
+    }
+    for (let i = 0; i < end; i++) {
+      const kindCfg: string[] = rawSegments[i].split('::');
+      const kind: ExploreKind = new ExploreKind();
+      kind.title = kindCfg.length > 0 ? kindCfg[0] : '';
+      kind.url = kindCfg.length > 1 ? kindCfg[1] : null;
+      kinds.push(kind);
+    }
+    return kinds;
+  }
+
   async exploreKinds(): Promise<ExploreKind[]> {
     const exploreUrl: string | null = this.exploreUrl;
     if (exploreUrl === null || exploreUrl.trim().length === 0) {
       return [];
     }
     if (isJsRuleText(exploreUrl)) {
-      // TODO(依赖缺失): help/source 的 evalJS 入口（service/jsengine 有宿主对象与 JsRuleEval，但没有
-      //   「在书源 scope 里跑脚本取回字符串 + put("infoMap", …)」的等价入口）、utils/ACache 缓存、
-      //   getExploreInfoMap(bookSourceUrl) 的 infoMap 绑定。上游此分支：跑 JS 拿 ruleStr 并写 aCache。
-      throw new Error('BookSource.exploreKinds: <js>/@js: 发现规则依赖 JsBridge evalJS 与 ACache，尚未移植');
+      // A2-A3 接线（Goal #183）：上游 BookSourceExtensions L70-96 —— exploreKindsMap 内存缓存 →
+      // aCache 等价（CacheManager 文件段）读取 → miss 时 evalJS(jsStr){put("infoMap", …)} 取 ruleStr
+      // 并回写缓存；失败 → ExploreKind("ERROR:…", 堆栈) 兜底（上游不抛）。
+      const cacheKey: string = SourceScopeBindings.exploreKindsKey(this.bookSourceUrl, exploreUrl);
+      const memoryHit: ExploreKind[] | undefined = BookSource.exploreKindsMemory.get(cacheKey);
+      if (memoryHit !== undefined) {
+        return memoryHit;
+      }
+      const cached: string | null = CacheManager.getFile(cacheKey);
+      let ruleStr: string = cached === null ? '' : cached;
+      if (ruleStr.length === 0) {
+        // 上游 infoMap = getExploreInfoMap(bookSourceUrl)（InfoMap(sourceUrl): MutableMap）；
+        // 本端 JSON 对象形态——put/get 方法面缺口见 cases/js-host-source-scope-a3/README §3。
+        const infoMapJson: string = '{"sourceUrl":' + JSON.stringify(this.bookSourceUrl) + '}';
+        const jsStr: string = SourceScopeBindings.extractExploreJsStr(exploreUrl);
+        try {
+          const evaluated: Object | null = SourceScopeEvaluator.evalSourceJs(this.jsLib, this.bookSourceUrl, infoMapJson, jsStr);
+          ruleStr = evaluated === null ? '' : String(evaluated).trim();
+        } catch (err) {
+          const errorKind = new ExploreKind();
+          errorKind.title = 'ERROR:' + (err instanceof Error ? err.message : String(err));
+          errorKind.url = err instanceof Error && err.stack !== undefined ? err.stack : String(err);
+          return [errorKind];
+        }
+        CacheManager.putFile(cacheKey, ruleStr, 0);
+      }
+      const jsKinds: ExploreKind[] = isJsonArrayText(ruleStr)
+        ? parseExploreKindsJson(ruleStr)
+        : BookSource.parseTextRuleKinds(ruleStr);
+      BookSource.exploreKindsMemory.set(cacheKey, jsKinds);
+      return jsKinds;
     }
     if (isJsonArrayText(exploreUrl)) {
       return parseExploreKindsJson(exploreUrl);
@@ -940,6 +992,12 @@ export class BookSource {
       kinds.push(kind);
     }
     return kinds;
+  }
+
+  /** 上游 BookSourceExtensions clearExploreKindsCache：aCache 等价（CacheManager 文件段）+ 内存缓存清除。 */
+  clearExploreKindsCache(): void {
+    CacheManager.delete(SourceScopeBindings.exploreKindsKey(this.bookSourceUrl, this.exploreUrl ?? ''));
+    BookSource.exploreKindsMemory.clear();
   }
 
   /** 上游 SearchRule 等实体的默认值语义：URL 与名称是书源可用的最小条件 */

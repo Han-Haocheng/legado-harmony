@@ -102,8 +102,9 @@ export interface BaseSource {
   /** TODO(依赖 updateConcurrentRate): 上游把并发率写回书源（help 层未移植）。 */
   putConcurrent(value: string): void;
 
-  /** TODO(依赖 RhinoScriptEngine + ScriptBindings + buildScriptBindings + getShareScope + CookieStore + CacheManager):
-   *  上游 evalJS 组装 java/source/baseUrl/cookie/cache 绑定后求值，共享作用域走 prototype。 */
+  /** 上游 evalJS 的本端实现路径（A2-A3，Goal #183）：bindings 组装 = SourceScopeBindings、求值 =
+   *  SourceScopeEvaluator（service/jsengine，常驻 runtime 全局承载共享 scope）；实现方
+   *  （BookSource / RssSource）委托该入口，不再显式抛错。 */
   evalJS(jsStr: string, bindingsConfig?: () => void): Object | null;
 }
 

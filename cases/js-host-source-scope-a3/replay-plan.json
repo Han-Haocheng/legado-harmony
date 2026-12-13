@@ -1,0 +1,21 @@
+{
+  "out": "out/js-host-source-scope-a3",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/service/jsengine/SourceScopeBindings.ets",
+      "out": "SourceScopeBindings.ts",
+      "replaces": []
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/js-host-source-scope-a3/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}
