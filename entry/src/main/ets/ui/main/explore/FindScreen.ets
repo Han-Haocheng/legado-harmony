@@ -56,6 +56,8 @@ class ExploreSource {
 @Component
 export struct FindScreen {
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
+  /** 备份恢复写入书源后要求本屏重读库的信号（MainNavigator.requestSourcesRefresh 递增，issue #190） */
+  @StorageProp('sourcesRefreshTick') @Watch('onSourcesRefreshTick') refreshTick: number = 0;
   @State loading: boolean = true;
   @State loadError: string = '';
   @State keyword: string = '';
@@ -77,6 +79,11 @@ export struct FindScreen {
 
   aboutToDisappear(): void {
     ShellMenuController.clearFindHandler();
+  }
+
+  /** 备份恢复/书源导入后重读库（等价上游 FlowEventBus 书源刷新事件，issue #190） */
+  onSourcesRefreshTick(propName: string): void {
+    this.loadAll();
   }
 
   private textColor(): ResourceColor {

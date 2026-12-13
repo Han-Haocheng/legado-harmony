@@ -123,6 +123,7 @@ export struct BackupRouteScreen {
         MainNavigator.publishReadTheme(data.readConfig.theme);
       }
       MainNavigator.requestShelfRefresh();
+      MainNavigator.requestSourcesRefresh();
       AppToast.show('已恢复 ' + data.books.length.toString() + ' 本书、'
         + data.bookmarks.length.toString() + ' 条书签、'
         + data.markings.length.toString() + ' 条划线笔记、'
