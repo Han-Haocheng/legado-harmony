@@ -170,14 +170,14 @@
 
 ### 发现（Tab 目的地 `explore`，上游 `ui/main/explore/ExploreScreen.kt`）
 
-端上文件：`ui/main/explore/ExploreRouteScreen.ets`（Tab 页 body）+ `ui/main/explore/ExploreShowScreen.ets`（书单页，路由 `ROUTE_EXPLORE_SHOW`）
+端上文件：`ui/main/explore/ExploreSourcePage.ets`（书源发现二级页，路由 `ROUTE_EXPLORE_SHOW`；2026-12-13 按 #183 用户令重生长——ExploreRouteScreen 已于 #176 删，旧 List 版书单页 ExploreShowScreen 由本 PR 替换删除）
 组件映射：`Search`、`List`+`ListItem`+`LazyForEach`、`bindSheet`（来源详情）、`LoadingProgress`。
 
 | # | 上游区块 | 端上实现 | 数据来源 / 状态 |
 | --- | --- | --- | --- |
 | 1 | `ExploreSourceHeader` 来源列表 | 已启用书源列表（名称/分组/有无发现规则/是否启用发现） | `AppModule.bookSources.getAllEnabled()` —— **实时真数据** |
 | 2 | 来源展开（explore kinds） | `bindSheet` 只用于「无规则 / 发现已关闭」的来源，显示 `exploreUrl` 规则原文；有规则且开启的来源点按直接进书单 | 配置**真数据**；分类由 `BookSource.exploreKinds()` 本地解析，只渲染 `type=url` 分类（text/button/toggle/select 需要 JS，不渲染） |
-| 3 | 点来源进入 `ExploreShow` | **实现**：`ROUTE_EXPLORE_SHOW` → `ExploreShowScreen`（`List`+`ListItem`+`LazyForEach`+`Refresh`，分类横向 `Scroll`，点书进 `ROUTE_BOOK_INFO`） | `ExploreBooksUseCase` → `ExploreRepositoryImpl.exploreBooks` → `WebBook` → `AnalyzeUrl`（`{{page}}/``{{key}}`）→ `BookList` 真实抓取，命中落 `searchBooks` |
+| 3 | 点来源进入 `ExploreShow` | **实现**：`ROUTE_EXPLORE_SHOW` → `ExploreSourcePage`（页签=`exploreKinds` 标题，`Grid`+`LazyForEach` 书籍网格+`Refresh`，点书进 `ROUTE_BOOK_INFO`） | `ExploreBooksUseCase` → `ExploreRepositoryImpl.exploreBooks` → `WebBook` → `AnalyzeUrl`（`{{page}}/``{{key}}`）→ `BookList` 真实抓取，命中落 `searchBooks` |
 | 4 | 来源快捷操作（置顶/编辑/搜索/登录） | 只给「书源管理」真实入口（`ROUTE_BOOK_SOURCE_MANAGE`） | 置顶/登录未做（需书源仓储与登录页） |
 | 5 | 来源搜索 | `Search` 按名称/分组过滤 | **实现** |
 | 6 | 空态 `explore_empty` | 「还没有启用任何书源」+「去书源管理」按钮 | **实现**（真数据为空时给入口） |
@@ -185,6 +185,12 @@
 计数：6 条 —— 实现 4（#1/#3/#5/#6）、部分 2（#2 分类只支持 `type=url`、#4 置顶/登录未做）；空态 2 处（无启用书源 / 无匹配）+ 书单页空态 3 处（取书单失败 / 分类无书 / 无可用规则）。
 
 > 口径提醒：首页 #2 与上游统计卡**不是同一指标**，卡片与本文都标注「书架口径」；后续接入阅读记录统计时应换成上游口径并同步改这里，不要两套口径并存。
+
+### 发现源二级页重生长（issue #183，2026-12-13，worktree ui-explore-l2）
+
+`ROUTE_EXPLORE_SHOW`（上游 `MainRouteExploreShow`，键与参数不变：只带 `bookSourceUrl`）的目的地由旧书单页 `ExploreShowScreen.ets`（List 版，本 PR 删除）换成 `ExploreSourcePage.ets`：页签=`exploreKinds` 标题（`Tabs`+`TabContent`，全部分类都给页签），内容=`Grid`+`LazyForEach` 书籍网格（封面+书名/作者，书架同构 3 列，复用 `ui/main/routes/ListDataSource`），点书复用 `ROUTE_BOOK_INFO` 链路；顶栏=页内 `AppBar`（返回键+源名左对齐——本路由不在 `routeUsesSystemTitleBar` 白名单：该表标题取静态 `routeTitleOf`，带不了动态源名）。
+
+已知限制：① 规则 `@js:`/`<js>` 与 `exploreUrl` 的 `<js>` 生成显式报错进错误态（文案+重试按钮），js-subsystem 车道落地前持续如此（issue #183 已知登记）；② `type≠url` 分类（text/button/toggle/select）页签在、内容明示不可用，不摆假内容；③ 分类切换共用一份 books 状态、切页签即重取第 1 页（旧书单页同行为），无每分类缓存；④ 封面加载失败露出首字母色块占位，无独立错误图。
 
 ## W4-v2 收口核对（issue #183，2026-12-13，worktree uiv2-w4 @b90504b）
 
