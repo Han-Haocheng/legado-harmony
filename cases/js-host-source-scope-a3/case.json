@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "js-host-source-scope-a3",
+  "title": "L3 source-scope golden（A2-A3：bindings 组装 + 共享 scope 语义 + exploreKinds 键）",
+  "lang": "arkts-replay",
+  "mode": "stages",
+  "layer": "logic",
+  "goal": "#183",
+  "upstream": {
+    "repo": "https://github.com/HapeLee/legado-with-MD3",
+    "commit": "2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
+    "paths": [
+      "app/src/main/java/io/legado/app/data/entities/BaseSource.kt",
+      "app/src/main/java/io/legado/app/model/SharedJsScope.kt",
+      "app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "SKIP-exit-3 局限按 Lead 口径登记；golden 按行号人工推导（README §2）"
+  },
+  "stages": [
+    {
+      "name": "actual",
+      "title": "actual：bindings 组装 + vm 共享 scope 7 场景",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "js-host-source-scope-a3"
+      ],
+      "stdoutFile": "out/js-host-source-scope-a3/actual-stdout.txt",
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/js-host-source-scope-a3/golden.json",
+        "--actual",
+        "out/js-host-source-scope-a3/actual.json",
+        "--key",
+        "scenario",
+        "--items",
+        "pages",
+        "--field",
+        "text",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "positive-control",
+      "title": "阳性对照：篡改必须 FAIL",
+      "argv": [
+        "node",
+        "cases/js-host-source-scope-a3/poison.mjs"
+      ],
+      "expect": {
+        "exit": 1
+      }
+    }
+  ]
+}

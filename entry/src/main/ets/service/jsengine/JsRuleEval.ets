@@ -154,7 +154,8 @@ export class JsRuleEval {
   }
 
   /** JS 结果 → ArkTS 侧值。 */
-  private static fromJsValue(reply: JsWorkerReply): Object | null {
+  /** L2/L3 共用解包（A2-A3：SourceScopeEvaluator 也走此出口，单源不复制）。 */
+  static fromJsValue(reply: JsWorkerReply): Object | null {
     const kind: string = reply.valueKind;
     if (kind === 'undefined' || kind === 'null') {
       return null;

@@ -42,6 +42,7 @@ import { MediaType } from '../../help/http/MediaType';
 import { RequestMethod } from '../../help/http/RequestMethod';
 import { StrResponse } from '../../help/http/StrResponse';
 import { addHeaders, newCallStrResponse, postForm, postJson } from '../../help/http/OkHttpUtils';
+import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
 
 /** searchUrl 里 ',{...}' 选项段（上游 UrlOption 的声明式子集）。 */
 export class UrlJsonOptions {
@@ -516,7 +517,17 @@ export class AnalyzeUrl {
    * 上游调用点：URL 里的 @js / <js>、{{js}}、UrlOption.js、WebBook 的 loginCheckJs / preUpdateJs。
    */
   evalJS(jsStr: string, result: Object | null = null): Object | null {
-    throw new Error('AnalyzeUrl.evalJS: source-scope JS（java/source/cookie/cache 绑定）与 Rhino 求值尚未移植');
+    // A2-A3 接线（Goal #183）：上游 AnalyzeUrl.evalJS（L379-395）bindings = java/baseUrl/cookie/cache/
+    // page/key/speakText/speakSpeed/currentToneID/.../book/source/result。本端 java/cookie/cache 由
+    // prelude 全局承载；baseUrl/key/page/result 走 SourceScopeBindings extra；speakText 等 TTS 字段与
+    // source/book 实体引用本端实例未携带 → 缺省 null（README §3，E 类接线批次补）。
+    const resultJson: string | null = result === null ? null
+      : (typeof result === 'string' ? JSON.stringify(result as string) : null);
+    const extraJson: string = '{"key":' + JSON.stringify(this.keyValue) +
+      ',"page":' + JSON.stringify(this.pageValue) +
+      ',"result":' + (resultJson === null ? 'null' : resultJson) + '}';
+    void extraJson;
+    return SourceScopeEvaluator.evalSourceJs(null, this.baseUrlValue, null, jsStr, extraJson);
   }
 
   /** 上游 String.isJson() / String.isXml()：trim 后 JSON 以 { 或 [ 开头，XML 以 < 开头且 > 结尾 */

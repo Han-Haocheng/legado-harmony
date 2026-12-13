@@ -1,0 +1,67 @@
+[
+  {
+    "scenario": "s1-bindings-shape",
+    "pages": [
+      {
+        "text": "bindingsJson={\"baseUrl\":\"https://src\",\"infoMap\":{\"sourceUrl\":\"https://src\",\"cat\":\"x\"}}"
+      }
+    ]
+  },
+  {
+    "scenario": "s2-bindings-extra",
+    "pages": [
+      {
+        "text": "bindingsJson extra={\"baseUrl\":\"u\",\"infoMap\":null,\"key\":\"kw\",\"page\":3,\"result\":\"rv\"}"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-explore-key",
+    "pages": [
+      {
+        "text": "exploreKindsKey stable=true"
+      },
+      {
+        "text": "exploreKindsKey distinct=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-scope-key",
+    "pages": [
+      {
+        "text": "sourceScopeKey(null)=null"
+      },
+      {
+        "text": "sourceScopeKey(js)=8-hex"
+      }
+    ]
+  },
+  {
+    "scenario": "s5-extract-js",
+    "pages": [
+      {
+        "text": "extract @js:abc=\"abc\""
+      },
+      {
+        "text": "extract <js>abc</js>=\"abc\""
+      }
+    ]
+  },
+  {
+    "scenario": "s6-isjson",
+    "pages": [
+      {
+        "text": "isJsonObject=true|arr=false|text=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s7-shared-scope",
+    "pages": [
+      {
+        "text": "shared persisted=42|injected=https://src|x"
+      }
+    ]
+  }
+]

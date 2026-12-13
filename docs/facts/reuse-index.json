@@ -576,6 +576,25 @@
       ],
       "enforceTargetCmd": "",
       "note": "A2-F4（2026-12-13 Goal #183）登记：JS 可见网络面唯一出口 = 可注入同步后端接口（未接线时显式 notWired，不做假成功）；上游失败语义 = 返回错误文本（ajax）/StrResponse(url, stackTrace)（connect），非抛错。设备侧后端接线（子 worker 或原生同步栈）归 F4b。"
+    },
+    {
+      "id": "jsHostSourceScope",
+      "capability": "source-scope evalJS（BaseSource.evalJS 绑定组装 + SharedJsScope 共享 scope + exploreKinds 缓存键）",
+      "canonical": "entry/src/main/ets/service/jsengine/SourceScopeBindings.ets#bindingsJson",
+      "mergeTarget": "entry/src/main/ets/service/jsengine/SourceScopeBindings.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/data/entities/BaseSource.kt L333-343 + model/SharedJsScope.kt + help/source/BookSourceExtensions.kt（UPSTREAM.lock pin 2e2c63c3）",
+      "deletePlan": "",
+      "aliases": [
+        "source-scope",
+        "evalJS",
+        "SharedJsScope",
+        "exploreKindsKey",
+        "infoMap"
+      ],
+      "enforceTargetCmd": "",
+      "note": "A2-A3（2026-12-13 Goal #183）登记：bindings 组装唯一出口 = SourceScopeBindings（java/cookie/cache 由 prelude 全局承载）；求值唯一出口 = SourceScopeEvaluator（常驻 runtime 全局承载共享 scope）；键函数 FNV-1a 等价上游 md5（内部索引不外泄，README §3）。"
     }
   ],
   "exempt": [
