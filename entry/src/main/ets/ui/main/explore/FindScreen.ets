@@ -8,9 +8,12 @@ import { ShellScroller } from '../FloatingTabBar';
 import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
+import { GlobalSearchScreen, DOMAIN_DISCOVER } from '../search/GlobalSearchScreen';
+import { HosIcon } from '../../common/theme/icons/HosIcon';
+import { AppIcons } from '../../common/theme/icons/AppIcons';
 
 /**
  * 发现页签屏（issue #172 UI 重设计 W2 批 B 规格 v1 §4.6；2026-12-13 用户复测反馈重写，issue #183）。
@@ -21,7 +24,8 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
  *     显式 showSideBar(true)：官方 Embed 规则「设置了 showSideBar 时以其为准」，
  *     防手机窄窗（容器宽 < minContentWidth + minSideBarWidth 默认值）时侧栏被自动隐藏。
  *   - 正文区搜索框已删（2026-12-13 用户令：顶栏已有搜索入口，正文不再放搜索框）；
- *     全局搜书仍走书架/顶栏既有 ROUTE_SEARCH 入口，本屏不再有过滤搜索框。
+ *     全局搜索入口 = 主体顶部搜索入口行，点击 bindContentCover 浮层打开（聚焦发现域；
+ *     2026-12-13 布局指令：三页签搜索入口统一浮层，不再 ROUTE_SEARCH push）。
  *   - 源卡片：HdsListItemCard（prefixItem 图标 + primary=书源名 + secondary=分组 + suffix=发现可用状态）。
  *
  * 数据面零改动（不新增表、不新增查询）：
@@ -328,6 +332,30 @@ export struct FindScreen {
     }
   }
 
+  /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
+  @State searchCoverOpen: boolean = false;
+
+  /** 打开全局搜索浮层（发现页签入口聚焦发现域） */
+  private openSearchCover(): void {
+    this.searchCoverOpen = true;
+  }
+
+  /** 全局搜索浮层内容（共享 GlobalSearchScreen 组件；加书架 toast+刷新+收浮层） */
+  @Builder
+  searchCoverContent() {
+    GlobalSearchScreen({
+      initialDomain: DOMAIN_DISCOVER,
+      onBack: (): void => {
+        this.searchCoverOpen = false;
+      },
+      onBookAdded: (bookName: string): void => {
+        ShellFeedback.show(this.getUIContext(), '《' + bookName + '》已加入书架');
+        MainNavigator.requestShelfRefresh();
+        this.searchCoverOpen = false;
+      }
+    })
+  }
+
   build() {
     SideBarContainer(SideBarContainerType.Embed) {
       // 侧栏：源分组列表（全部 / 分组 / 未分组）
@@ -345,6 +373,25 @@ export struct FindScreen {
 
       // 主体：当前分组下的源列表
       Column() {
+        // 搜索入口行（2026-12-13 布局指令：三页签搜索入口统一改浮层；点击聚焦发现域打开全局搜索）
+        Row() {
+          HosIcon({ name: AppIcons.SEARCH, label: '搜索' })
+          Text('全局搜索 · 书籍 / 书源')
+            .fontSize(HosType.body2)
+            .fontColor(this.subColor())
+            .margin({ left: HosSpacing.sm })
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .constraintSize({ minHeight: HosSizes.mediumButton })
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .borderRadius(HosRadius.lg)
+        .backgroundColor(HosColors.componentNormal)
+        .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.xs })
+        .onClick(() => {
+          this.openSearchCover();
+        })
+
         if (this.loading) {
           Column() {
             LoadingProgress()
@@ -417,6 +464,7 @@ export struct FindScreen {
         this.sheetMode = SHEET_NONE;
       }
     })
+    .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 
   @Builder

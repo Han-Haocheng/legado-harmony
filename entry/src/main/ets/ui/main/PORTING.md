@@ -206,3 +206,30 @@
 - **③ 沉浸光感开关**：设置键 `shellImmersiveMaterial`（boolean，默认 false，`pages/Index.ets:172` PersistentStorage 注册）；壳读取：MainShell `@StorageProp` → FloatingTabBar `materialEnabled` → `shellMaterialEffect()` 三条件 AND（`getSystemMaterialTypes()` 含 IMMERSIVE @since 6.1.0(23) + 设置开 + 传 IMMERSIVE）→ 开：`HdsTabsFloatingStyle.systemMaterialEffect`（底部 TabBar）与 `TitleBarStyleOptions.systemMaterialEffect`（NavDestination 标题栏）双挂；关：不传字段（=NONE 默认），属性层实色背板回落（不留半透明中间态）。**外观页 UI 控件归设置重写车道**：写入 `AppStorage.setOrCreate('shellImmersiveMaterial', …)` 即全壳响应，无需其它接线。
 - **④ 二级页顶栏**：`ShellNavPage` 非 SHELL_HOME_ROUTE 分支改用 `destinationTitleBarOptions()`（页名=`routeTitleOf(route)`，无齿轮无搜索行）；标题左对齐=MINI 官方默认（hdsBaseComponent.d.ets:864，@since 6.0.0(20)；d.ets 无标题对齐配置字段，2026-12-13 核对），返回按钮=MINI 自带（首页 `hideBackButton(true)` 不变）。
 - **验证**：build RC=0（41 tasks，3.26.50 HAP）；check-ui RC=0（violations=[]）；check-no-dup PASS（29 族未上涨）。
+
+## 搜索页布局指令落账（2026-12-13 布局指令，feat/ui-search-layout2，Goal #183）
+
+- **转场机制选择（官方能力二选一，选 a）**：三页签全局搜索入口改 `bindContentCover` 全屏浮层，
+  `ModalTransition.DEFAULT`（common.d.ts:7551 官方注释「Upward animation when entering and downward
+  animation when exiting」= 自下而上覆盖，@since 10，SDK 26.0.1 实查）。b（NavDestination 自定义转场）
+  不可行于本车道：`NavDestination` 无自下而上系统转场档（nav_destination.d.ts 仅 NavigationSystemTransitionType
+  默认左右/淡入档），自下而上必须 `Navigation.customNavContentTransition`（navigation.d.ts:2793，页面级宿主），
+  宿主 `HdsNavigation` 在 pages/Index.ets（车道外禁碰）。理由：官方全屏模态能力 + 改动面最小
+  （四个组件文件 + 两份 PORTING，不触导航宿主）。**等价性声明：浮层非上游语义，上游 ROUTE_SEARCH 是
+  Activity push（左→右）；本端信息架构本就是鸿蒙侧合并（规格 v2 冻结口径），转场形态属视图面重设计
+  （非数据面偏差，C 类不适用）。**
+- **顶行三件一行**（GlobalSearchScreen build 顶行重写，三分区 pane 不动）：返回（左，AppIcons.BACK + HosIcon）+
+  Search 框（中，layoutWeight(1)）+ 搜索类型 Select（右，书籍/发现/订阅；`selected(this.domain)` 控制
+  默认聚焦域）。三段 SegmentedButton 域切换条删除（被下拉取代）；历史条仅在书籍/订阅域显示（原样）。
+  入口默认聚焦域 = `initialDomain`（书架=书籍 / 发现=发现 / 订阅=订阅；带 scopeRaw 的发现入口仍强制挂发现域）。
+- **入口接线（ROUTE_SEARCH push → 浮层）**：
+  - BookshelfScreen：顶栏搜索图标（runMenuKey 'open_shelf_search'）、内联筛选条 onSubmit（带词）、
+    空态 EmptyMessage「全局搜索」按钮（带词）、runMenuKey 'open_source_search'（聚焦发现域）→ `openSearchCover(...)`。
+  - FindScreen：主体顶部新增搜索入口行（点击 → 浮层，聚焦发现域）。
+  - SubscribeScreen：sourcesPage 顶部新增搜索入口行（点击 → 浮层，聚焦订阅域）。
+  - MainShell.ets:287-293/314-316（onOpenShelfSearch/onOpenGlobalSearch/onOpenSourceSearch 的 ROUTE_SEARCH push）
+    仍在但不再被页内触达（车道禁碰 MainShell/FloatingTabBar，合同回调保留）；MainNavGraph.ets ROUTE_SEARCH
+    分支保留（书籍详情 onOpenSearch / 阅读记录按名找书回退仍走路由，上游 MainRouteSearch 语义）。
+- **@Preview**：GlobalSearchScreen 预览头注释标注顶行三件一行；预览组件不依赖 AppModule（降级态展示）。
+- **删除清单（本批）**：GlobalSearchScreen.domainSegment 三段按钮条（17 行 @Builder 整体删除，替换即删除；
+  旧「域间切换按钮」由顶行 Select 取代）。

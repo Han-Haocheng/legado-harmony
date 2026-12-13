@@ -12,8 +12,12 @@
  *   ③ 订阅域：RssArticleDao 本地标题/内容检索（数据面零改动，C 类登记：
  *      docs/known-deviations.md「订阅域搜索为鸿蒙独有」）。
  *
- * 三域共用顶部 Search 框；提交时按当前域触发，域间跳转用「继续在本域搜索」按钮
+ * 顶行三件一行：返回（左）+ 搜索框（中）+ 搜索类型下拉（右）（2026-12-13 布局指令）；
+ * 提交时按当前域触发，域间跳转用「继续在本域搜索」按钮
  * （发现域由 epoch 重挂载驱动自动搜，见 SearchChildHost 注释）。
+ * 宿主两种形态：① 书架/发现/订阅三页签 bindContentCover 全屏浮层（ModalTransition.DEFAULT
+ * 自下而上转场，见各宿主屏 searchCoverContent）；② 深层流 ROUTE_SEARCH 路由保留（书籍详情
+ * 带词搜索、阅读记录按名找书回退——上游 MainRouteSearch 语义）。
  * 搜索历史：复用 ui/book/search/SearchHistoryStore（RDB search_keywords，本地持久化、
  * 单条可删）——不另起 PersistentStorage 第二份历史（替换即删除，#183 规格 §2.5 发现域行）。
  *
@@ -44,11 +48,13 @@ import { Logger } from '../../../utils/AppLog';
 import { SearchHistoryStore } from '../../book/search/SearchHistoryStore';
 import { BookSearchRouteScreen } from '../../book/search/BookSearchRouteScreen';
 import { ReadTheme } from '../../../common/Constants';
+import { HosIcon } from '../../common/theme/icons/HosIcon';
+import { AppIcons } from '../../common/theme/icons/AppIcons';
 
-/** 三域序号（SegmentedButton 三段；纯前端分区，路由不变） */
-const DOMAIN_BOOKS: number = 0;
-const DOMAIN_DISCOVER: number = 1;
-const DOMAIN_RSS: number = 2;
+/** 三域序号（纯前端分区，路由不变；顶行下拉与入口默认聚焦域共用，export 供浮层宿主取值） */
+export const DOMAIN_BOOKS: number = 0;
+export const DOMAIN_DISCOVER: number = 1;
+export const DOMAIN_RSS: number = 2;
 
 /** 本地命中排序档位：书名全等 > 书名前缀 > 其余（任务口径「精确优先」；上游无此排序） */
 function localRank(book: Book, key: string): number {
@@ -88,6 +94,8 @@ export struct GlobalSearchScreen {
   initialKeyword: string = '';
   /** 进入时带的范围串（上游 MainRouteSearch(scopeRaw)；带范围 = 明确要搜源，直接挂发现域） */
   initialScopeRaw: string = '';
+  /** 进入时默认聚焦域（三页签入口各带本页域；顶行下拉可切，三分区逻辑不动） */
+  initialDomain: number = DOMAIN_BOOKS;
   /** 宿主契约（SearchRouteScreen 同名透传）：回退由 MainNavGraph 决定 */
   onBack: () => void = () => {};
   /** 加书架成功：宿主负责提示 + 刷新书架 + 回退（MainNavGraph onBookAdded 原行为） */
@@ -128,7 +136,16 @@ export struct GlobalSearchScreen {
     }
   }
 
+  /** 顶行类型下拉选项（三分区序号 = 下标，Select.selected 直接用 domain） */
+  private domainOptions: SelectOption[] = [
+    { value: '书籍' },
+    { value: '发现' },
+    { value: '订阅' }
+  ];
+
   aboutToAppear(): void {
+    // 入口默认聚焦域（顶行下拉初始选中项；带 scopeRaw 的入口随后挂发现域覆盖此值）
+    this.domain = this.initialDomain;
     this.loadBooks();
     this.refreshHistory();
     // 入口带词：书籍域先本地搜（精确优先口径）；带范围串 = 明确搜源，直接挂发现域
@@ -362,42 +379,6 @@ export struct GlobalSearchScreen {
 
   private subColor(): ResourceColor {
     return HosColors.textSecondary;
-  }
-
-  @Builder
-  domainSegment() {
-    Row() {
-      Button('书籍')
-        .fontSize(HosType.body3)
-        .constraintSize({ minHeight: HosSizes.smallButton })
-        .backgroundColor(this.domain === DOMAIN_BOOKS ? HosColors.emphasize : HosColors.componentNormal)
-        .fontColor(this.domain === DOMAIN_BOOKS ? HosColors.onEmphasize : HosColors.textPrimary)
-        .onClick(() => {
-          this.domain = DOMAIN_BOOKS;
-          this.refreshHistory();
-        })
-      Button('发现')
-        .fontSize(HosType.body3)
-        .constraintSize({ minHeight: HosSizes.smallButton })
-        .margin({ left: HosSpacing.sm })
-        .backgroundColor(this.domain === DOMAIN_DISCOVER ? HosColors.emphasize : HosColors.componentNormal)
-        .fontColor(this.domain === DOMAIN_DISCOVER ? HosColors.onEmphasize : HosColors.textPrimary)
-        .onClick(() => {
-          this.domain = DOMAIN_DISCOVER;
-        })
-      Button('订阅')
-        .fontSize(HosType.body3)
-        .constraintSize({ minHeight: HosSizes.smallButton })
-        .margin({ left: HosSpacing.sm })
-        .backgroundColor(this.domain === DOMAIN_RSS ? HosColors.emphasize : HosColors.componentNormal)
-        .fontColor(this.domain === DOMAIN_RSS ? HosColors.onEmphasize : HosColors.textPrimary)
-        .onClick(() => {
-          this.domain = DOMAIN_RSS;
-          this.refreshHistory();
-        })
-    }
-    .width('100%')
-    .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
   }
 
   /** 历史区：三域共用（发现域子页有自己的历史区，此条只在书籍/订阅域显示） */
@@ -678,22 +659,58 @@ export struct GlobalSearchScreen {
     }
   }
 
+  /** 顶行类型下拉的显示文案（域序号 → 名称） */
+  private domainLabel(): string {
+    if (this.domain === DOMAIN_DISCOVER) {
+      return '发现';
+    }
+    if (this.domain === DOMAIN_RSS) {
+      return '订阅';
+    }
+    return '书籍';
+  }
+
   build() {
     Column() {
-      // 顶部 Search：三域共用提交入口；发现域挂载后由子页自己的搜索框接管输入
-      if (this.domain !== DOMAIN_DISCOVER) {
+      // 顶行三件一行：返回（左）+ 搜索框（中）+ 搜索类型下拉（右）（2026-12-13 布局指令）。
+      // $$this.query 只在本组件 build() 作用域内成立（CastCapsuleStyleScreen 教训），顶行不抽 @Builder。
+      // 三域分区逻辑不动：下拉只切 this.domain，三分区 pane 与提交分派照旧。
+      Row() {
+        Row() {
+          HosIcon({ name: AppIcons.BACK, label: '返回' })
+        }
+        .justifyContent(FlexAlign.Center)
+        .constraintSize({ minHeight: HosSizes.mediumButton })
+        .padding({ left: HosSpacing.sm, right: HosSpacing.sm })
+        .onClick(() => {
+          this.onBack();
+        })
+
         Search({ value: $$this.query, placeholder: '搜索书籍 / 源内容 / 订阅文章' })
+          .layoutWeight(1)
           .height(HosSizes.mediumButton)
-          .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
           .onSubmit(() => {
             this.commitShared();
           })
           .onChange((value: string) => {
             this.query = value;
           })
+
+        Select(this.domainOptions)
+          .selected(this.domain)
+          .value(this.domainLabel())
+          .onSelect((index: number) => {
+            this.domain = index;
+            if (index === DOMAIN_BOOKS || index === DOMAIN_RSS) {
+              this.refreshHistory();
+            }
+          })
+      }
+      .width('100%')
+      .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
+      if (this.domain !== DOMAIN_DISCOVER) {
         this.historyBar()
       }
-      this.domainSegment()
       if (this.domain === DOMAIN_BOOKS) {
         Column() {
           this.booksPane()
@@ -724,6 +741,7 @@ export struct GlobalSearchScreen {
  * ===== 预览段（#183 用户令：每个新组件附 @Preview 静态预览入口）=====
  * 产品代码分节线：以下预览不依赖 AppModule 运行时（AppModule 取不到时页面自带降级态，
  * 预览器恰好展示「书架读不出来/空态」分支，不崩不假绿）。
+ * 预览含顶行三件一行（返回 + 搜索框 + 类型下拉）。
  */
 @Preview({ title: 'GlobalSearchScreen', width: 720, height: 1280, deviceType: 'Phone' })
 @Component

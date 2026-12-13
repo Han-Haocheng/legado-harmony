@@ -312,7 +312,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 |---|---|---|
 | 1. 书架顶栏改回图标形态（搜索 + ⋮ 2 图标） | `pages/Index.ets` homeTitleBarOptions：按页签键面渲染菜单图标（`shell_my_settings`=gearshape / `open_shelf_search`=magnifyingglass / `open_shelf_menu`=ellipsis_circle）；W1-v2 顶栏下沿 Search 行（bottomBuilder+shelfSearchRow）整体删除，主页避让 112→56vp（HDS MINI 标题栏规格高，具名常量 TITLE_BAR_HEIGHT_VP） | 已做 |
 | 2. ⋮ 菜单瘦身为 3 项（导入含本地/远程、标签管理、批量管理） | `ShellMenuController.BOOKSHELF_MORE_KEYS` 12 键 → 4 键：`open_import_local`/`open_import_remote`/`open_manage`/`toggle_edit_mode`（导入按上游语义拆本地/远程两项）；菜单渲染迁 `pages/Index.ets` shelfMoreMenuContent（HDS 官方模式：菜单图标 componentId + promptAction.openMenu，ui-design-hdsnavigation §图标上绑定自定义menu） | 已做 |
-| 3. 顶栏搜索按钮 = 跳 ROUTE_SEARCH | `runMenuKey('open_shelf_search')` → `MainNavigator.navigateToRoute(ROUTE_SEARCH)`（原内联筛选条开关改为内容区长按展开，卡片长按=批量模式语义不变） | 已做 |
+| 3. 顶栏搜索按钮 = 开全局搜索浮层 | `runMenuKey('open_shelf_search')` → `openSearchCover('', DOMAIN_BOOKS)` → `bindContentCover($$searchCoverOpen)`（ModalTransition.DEFAULT 自下而上；2026-12-13 布局指令，原 ROUTE_SEARCH push 由浮层取代；内联筛选条提交/空态「全局搜索」/搜书入口同步改浮层，MainShell 侧 onOpenShelfSearch/onOpenGlobalSearch/onOpenSourceSearch 成为不再触达的合同回调） | 已做 |
 
 删除清单（本批）：
 
