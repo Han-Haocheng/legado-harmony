@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "js-host-cookie-f2",
+  "title": "L3 cookie 宿主面 golden（A2-F2：CookieStore 同步面 + java.getCookie 内存路径 1:1 行为）",
+  "lang": "arkts-replay",
+  "mode": "stages",
+  "layer": "logic",
+  "goal": "#183",
+  "upstream": {
+    "repo": "https://github.com/HapeLee/legado-with-MD3",
+    "commit": "2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
+    "paths": [
+      "app/src/main/java/io/legado/app/help/http/CookieStore.kt",
+      "app/src/main/java/io/legado/app/help/http/CookieManager.kt",
+      "app/src/main/java/io/legado/app/help/JsExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；golden 向量按上游源码行号人工推导（README §2），非 kotlinc 执行产物（README §4）"
+  },
+  "stages": [
+    {
+      "name": "actual",
+      "title": "actual：产品 CookieStore.ets 同步面跑 8 场景（10 向量）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "js-host-cookie-f2"
+      ],
+      "stdoutFile": "out/js-host-cookie-f2/actual-stdout.txt",
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（8 场景 / 10 向量）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/js-host-cookie-f2/golden.json",
+        "--actual",
+        "out/js-host-cookie-f2/actual.json",
+        "--key",
+        "scenario",
+        "--items",
+        "pages",
+        "--field",
+        "text",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "positive-control",
+      "title": "阳性对照：篡改 1 向量必须 FAIL",
+      "argv": [
+        "node",
+        "cases/js-host-cookie-f2/poison.mjs"
+      ],
+      "expect": {
+        "exit": 1
+      }
+    }
+  ]
+}

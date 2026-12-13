@@ -1064,6 +1064,13 @@ export const JS_PURE_PRELUDE: string = `
     }
     return java.log(typeof any);
   };
+  java.getCookie = function (tag, key) {
+    if (key === undefined || key === null) {
+      return __call('getCookie', [tag]);
+    }
+    return __call('getCookie', [tag, key]);
+  };
+
   java.toast = function (msg) {
     return __call('toast', [String(msg)]);
   };
