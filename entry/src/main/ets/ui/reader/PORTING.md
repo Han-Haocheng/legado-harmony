@@ -90,3 +90,11 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 - 根因（已裁定，直接修）：ReaderShell.openBook 对目录带章入口（ReadBookParam.chapterIndex>=0，鸿蒙侧补充字段）只做内存覆盖 book.durChapterIndex，不落库；ReaderView.initReader 读内存值不写库，仅翻页/跳章/菜单退出（exitReader）时经 BookRepository.upReadProgress 落库，返回键路径不触发。
 - 修法：openBook 内存覆盖后调既有 BookRepository.upReadProgress(bookUrl, chapterIndex, 0)（SQL 同写 dur_chapter_index/pos/time=now，BookRepositoryImpl:64），对齐书架点书路径「动作即落库」语义；不新造存储路径。chapterIndex<0（书架续读入口）不进该分支，续读语义零改动。失败仅日志，不阻塞进阅读页。
 - 断言（hdc DB 读数）：①点第 N 章→返回→dur_chapter_index=N 且 dur_chapter_time 变；②书架点书续读读数不回归；③连续点两章取第二次值。
+
+## #253 目录点章后书卡进度行仍显 latest 章名（2026-12-14 修复）
+
+- 现象：#249 落库后 dur_chapter_title 未同步，books 表 title 停上次值 → 书架书卡进度行显示的不是所点章名（书卡进度行读 dur_chapter_title，SQL_FLOW_BOOK_SHELF* 全列含该列）。
+- 根因：ReaderShell.openBook（#252 修复引入的 upReadProgress 调用点）走 repository 包装 SQL，只写 index/pos/time；上游 BookDao.upReadProgress（BookDao.kt:893-895）本就不写 title，带 title 的是 upReadAloudProgress（朗读动作语义，不可挪用）。
+- 修法：repository 包装层 upReadProgress 追加可选 chapterTitle 参数，非空时走 SQL_UPDATE_PROGRESS_TITLE（进度列同款 + dur_chapter_title，列序对齐建表语句）；调用点 ReaderShell.openBook 落库前经既有 AppModule.chapters.getChapter(bookUrl, index)（BookChapterDaoImpl SQL_QUERY_BY_INDEX 单行查询）取目标章 title。上游 BookRepository.kt 无 upReadProgress 对应物，本扩展不触 DAO 1:1 面；ReaderView.saveProgress / MangaReaderModel 既有 3 参调用走原 SQL，title 列零触碰（续读语义不变）。
+- 断言：①详情页点第 2 章 → books.dur_chapter_title=所点章名（db+wal+shm 三件套读数）；②书架书卡进度行显示所点章名；③书架续读路径（chapterIndex<0）不进该分支，dur_title 按上次保存语义不回归。
+- VM 实测（2026-12-14，ADJTEST-VF3 @ 127.0.0.1:5555，包 3.26.58/c7f89af+本修，hdc file recv 三件套 + python sqlite3）：①详情页 TocSheet 点第 4 章 → `dur_chapter_index=3, dur_chapter_title='第4章 半屏修复验证4', dur_chapter_time=1797200446785`；③书架点卡续读→返回 → title 不变、`dur_chapter_time=1797201009357` 刷新、read_time 增加，续读语义零回归。②未过：书卡进度行仍显「第40章…」——ui/main/bookshelf/BookItem.ets chapterText()（:55-64）「latestChapterTime > readTime 时显 latest 章名」是本端自造回退且拿时长毫秒对比纪元毫秒恒真；上游 BookItem.kt:884 desc 槽无条件显 durChapterTitle、:967 latest 是独立设置槽，本文件写域不含 BookItem，登记待裁定。

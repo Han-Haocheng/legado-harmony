@@ -25,7 +25,11 @@ export interface BookRepository {
   /** 累加阅读时长（毫秒） */
   addReadTime(bookUrl: string, millis: number): Promise<void>;
 
-  upReadProgress(bookUrl: string, chapterIndex: number, chapterPos: number): Promise<void>;
+  /**
+   * 本端包装方法（上游 BookRepository.kt 无对应物）：SQL 沿用 BookDao.upReadProgress 只写
+   * index/pos/time；title 非空时追加 dur_chapter_title（#253 目录点章入口需要同步章名）。
+   */
+  upReadProgress(bookUrl: string, chapterIndex: number, chapterPos: number, chapterTitle?: string): Promise<void>;
 
   /** 上游 getChapterCount(bookUrl)（BookRepository.kt:149 → BookChapterDao.getChapterCount） */
   getChapterCount(bookUrl: string): Promise<number>;
