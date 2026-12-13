@@ -305,4 +305,3 @@ export function main() {
 if (import.meta.url === 'file://' + process.argv[1] || process.argv[1] === fileURLToPath(import.meta.url)) {
   process.exit(main());
 }
-
