@@ -11,7 +11,7 @@ export type TabMenuHandler = (menuKey: string) => void;
 export class ShellMenuController {
   /**
    * 书架顶栏键序（2026-12-13 用户复测反馈 3.26.49：顶栏改回图标形态 = 2 图标）。
-   * 'open_shelf_search' = 搜索图标（点击 → 全局搜索页 ROUTE_SEARCH）；
+   * 'open_shelf_search' = 搜索图标（点击 → 全局搜索二级页 ROUTE_SEARCH，L2 push）；
    * 'open_shelf_menu' = 功能菜单图标（⋮，pages/Index.ets 挂 openMenu 自定义菜单）。
    */
   static readonly BOOKSHELF_BAR_KEYS: string[] = [
@@ -29,12 +29,12 @@ export class ShellMenuController {
   /**
    * 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口）。
    * 'open_explore_search' = 搜索图标（2026-12-13 用户令①：搜索入口上收顶栏，
-   * 图标接线在 pages/Index.ets；点击经 invokeFind → FindScreen.openSearchCover）。
+   * 图标接线在 pages/Index.ets；点击经 invokeFind → FindScreen 路由 push ROUTE_SEARCH）。
    */
   static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_source_manage'];
   /**
    * 订阅页签的菜单键序（加订阅 = 新建/导入，不加全局「+」）。
-   * 'open_rss_search' = 搜索图标（2026-12-13 用户令①，同上收顶栏）；'open_rss_sources'
+   * 'open_rss_search' = 搜索图标（2026-12-13 用户令①，同上收顶栏，L2 push）；'open_rss_sources'
    * = 订阅源管理（主体改 Web 网页形态后的源列表入口，等价旧首屏列表）。
    */
   static readonly SUBSCRIBE_MENU_KEYS: string[] =

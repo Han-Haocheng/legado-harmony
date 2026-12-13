@@ -12,11 +12,9 @@ import { MainNavigator } from '../ui/main/MainNavigator';
 import { MainShell } from '../ui/main/MainShell';
 import { SHELL_HOME_ROUTE } from '../ui/main/MainDestination';
 import { ROUTE_SETTINGS, ROUTE_BOOK_INFO } from '../ui/main/MainNavKey';
-import { GlobalSearchScreen, DOMAIN_BOOKS } from '../ui/main/search/GlobalSearchScreen';
 import { HosColors } from '../ui/theme/HosTokens';
 import { AppToast } from '../ui/common';
 import { ShellMenuController } from '../ui/shell/ShellMenuController';
-import { ShellFeedback } from '../ui/shell/ShellFeedback';
 import { shellMaterialEffect } from '../ui/main/FloatingTabBar';
 
 /**
@@ -34,6 +32,8 @@ import { shellMaterialEffect } from '../ui/main/FloatingTabBar';
  * 广播更新不再触发刷新（且首帧时 MainShell 尚未广播，标题恒空）。
  *
  * 路由参数仍走 MainNavigator 旁路表（见 MainNavigator.routeParam 注释）。
+ * 全局搜索 = ROUTE_SEARCH 二级页（feat/search-l2-page）：所有入口统一路由 push，
+ * 全屏浮层宿主与 shellSearchCover* 三键广播机制已删（替换即删除）。
  * onBackPressed：设置页内部栈由 ConfigHost.handleBack 吃掉，其余页面由
  * MainNavBackGate 接管一次。
  */
@@ -122,11 +122,11 @@ struct ShellNavPage {
       if (k === 'shell_my_settings') {
         opts.icon = $r('sys.symbol.gearshape');
       } else if (k === 'open_shelf_search') {
-        // 书架搜索图标：点击经 invokeBookshelf → 页签屏 openSearchCover → 本壳级浮层
+        // 书架搜索图标：点击经 invokeBookshelf → 页签屏路由 push 全局搜索二级页 ROUTE_SEARCH
         opts.icon = $r('sys.symbol.magnifyingglass');
       } else if (k === 'open_explore_search' || k === 'open_rss_search') {
         // 发现/订阅搜索图标（2026-12-13 用户令①：搜索入口上收顶栏，三页签同一官方符号；
-        // 点击经 invokeFind/invokeSubscribe 回页签屏开全局搜索浮层）
+        // 点击经 invokeFind/invokeSubscribe → 页签屏路由 push 全局搜索二级页 ROUTE_SEARCH）
         opts.icon = $r('sys.symbol.magnifyingglass');
       } else if (k === 'open_shelf_menu') {
         // 书架 ⋮ 功能菜单图标（HDS 官方模式：componentId + promptAction.openMenu 挂自定义菜单）
@@ -248,15 +248,6 @@ struct ShellHomeGate {
 @Component
 struct Index {
   private pageStack: NavPathStack = new NavPathStack();
-  /**
-   * 全局搜索浮层（2026-12-13 缺陷②修复）：唯一宿主 = 壳级 HdsNavigation（脱离 HdsTabs/TabContent
-   * 内嵌层级）。旧实现 = BookshelfScreen 等 TabContent 内 bindContentCover($$this.searchCoverOpen)，
-   * 设备复测顶栏搜索图标点击无呈现；页签屏 openSearchCover 只写 AppStorage 三键，本组件 @Watch 消费。
-   */
-  @StorageProp('shellSearchCoverRequestTick') @Watch('onSearchCoverRequest') searchCoverTick: number = 0;
-  /** 浮层出生参数（builder 经 AppStorage.get 读取；@StorageProp 值不可直传子组件 regular 属性） */
-  @State searchCoverOpen: boolean = false;
-
   aboutToAppear(): void {
     // 顶栏缺省兜底：先于任何异步广播与首帧写入非空标题与书架菜单键，
     // NavDestination 首帧即有顶栏内容；MainShell/BookshelfScreen 挂载后广播覆盖。
@@ -270,10 +261,6 @@ struct Index {
     // #212 MainShell @StorageProp 只读；外观页开关（设置重写车道）写入即全壳响应）。
     // 早注册：冷启动先恢复上次开关态，早于 MainShell 挂载。
     PersistentStorage.persistProp('shellImmersiveMaterial', false);
-    // 全局搜索浮层三键早注册（缺陷②修复）：页签屏写键时键已就位
-    AppStorage.setOrCreate<string>('shellSearchCoverKeyword', '');
-    AppStorage.setOrCreate<number>('shellSearchCoverDomain', DOMAIN_BOOKS);
-    AppStorage.setOrCreate<number>('shellSearchCoverRequestTick', 0);
     MainNavigator.bind(this.pageStack);
     this.initServices();
   }
@@ -302,34 +289,6 @@ struct Index {
     }
   }
 
-  /** 全局搜索浮层请求（页签屏写 tick 键，壳在此开浮层；防御初值 0 不触发） */
-  private onSearchCoverRequest(): void {
-    if (this.searchCoverTick > 0) {
-      this.searchCoverOpen = true;
-    }
-  }
-
-  /**
-   * 全局搜索浮层内容（原 BookshelfScreen.searchCoverContent 迁移：共享 GlobalSearchScreen 组件，
-   * 加书架 toast+刷新+收浮层，对齐 ROUTE_SEARCH 宿主 onBookAdded 行为；ModalTransition.DEFAULT
-   * 官方自下而上转场，common.d.ts bindContentCover options 重载）。
-   */
-  @Builder
-  searchCoverContent() {
-    GlobalSearchScreen({
-      initialKeyword: AppStorage.get<string>('shellSearchCoverKeyword') ?? '',
-      initialDomain: AppStorage.get<number>('shellSearchCoverDomain') ?? DOMAIN_BOOKS,
-      onBack: (): void => {
-        this.searchCoverOpen = false;
-      },
-      onBookAdded: (bookName: string): void => {
-        ShellFeedback.show(this.getUIContext(), '《' + bookName + '》已加入书架');
-        MainNavigator.requestShelfRefresh();
-        this.searchCoverOpen = false;
-      }
-    })
-  }
-
   build() {
     HdsNavigation(this.pageStack, { name: SHELL_HOME_ROUTE })
       .navDestination(shellNavDestinationBuilder)
@@ -337,7 +296,5 @@ struct Index {
       .width('100%')
       .height('100%')
       .backgroundColor(HosColors.background)
-      // 2026-12-13 缺陷②修复：全局搜索浮层唯一宿主（脱离 HdsTabs/TabContent 内嵌层级）
-      .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 }

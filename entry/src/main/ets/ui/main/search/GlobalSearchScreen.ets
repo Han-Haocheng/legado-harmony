@@ -12,12 +12,17 @@
  *   ③ 订阅域：RssArticleDao 本地标题/内容检索（数据面零改动，C 类登记：
  *      docs/known-deviations.md「订阅域搜索为鸿蒙独有」）。
  *
- * 顶行三件一行：返回（左）+ 搜索框（中）+ 搜索类型下拉（右）（2026-12-13 布局指令）；
+ * 标题栏（官方二级页形态，feat/search-l2-page）：返回（左）+ 搜索框（中）+ 搜索类型
+ * 下拉（右）一行承载（ux-design search-0000001956852741「搜索栏与标题栏合一」+
+ * titlebar-0000001929628982 二级页标题：返回 48vp 热区 / 24vp 图标、栏最小高 56vp 全官方令牌，
+ * Search / Select 组件默认样式）。骨架复用受阻记录：SecondaryPage 已有一个 @BuilderParam，
+ * trailing-lambda 硬规则要求「有且仅有一个 @BuilderParam」（22 个 ui/config 存量调用点禁碰），
+ * 标题内容槽加不进骨架，本行即页内唯一标题栏形态（ui/main/PORTING.md 2026-12-13 节）。
  * 提交时按当前域触发，域间跳转用「继续在本域搜索」按钮
  * （发现域由 epoch 重挂载驱动自动搜，见 SearchChildHost 注释）。
- * 宿主两种形态：① 书架/发现/订阅三页签 bindContentCover 全屏浮层（ModalTransition.DEFAULT
- * 自下而上转场，见各宿主屏 searchCoverContent）；② 深层流 ROUTE_SEARCH 路由保留（书籍详情
- * 带词搜索、阅读记录按名找书回退——上游 MainRouteSearch 语义）。
+ * 宿主唯一形态 = ROUTE_SEARCH 二级页（NavDestination 官方默认转场；页签全屏浮层宿主与
+ * shellSearchCover* 广播机制已随 L2 化同 PR 删除）。带词入口经 SearchParam.key 透传，
+ * 页签入口域经一次性 AppStorage 键 'searchEntryDomain'（写后即消费，见 aboutToAppear）。
  * 搜索历史：复用 ui/book/search/SearchHistoryStore（RDB search_keywords，本地持久化、
  * 单条可删）——不另起 PersistentStorage 第二份历史（替换即删除，#183 规格 §2.5 发现域行）。
  *
@@ -51,7 +56,7 @@ import { ReadTheme } from '../../../common/Constants';
 import { HosIcon } from '../../common/theme/icons/HosIcon';
 import { AppIcons } from '../../common/theme/icons/AppIcons';
 
-/** 三域序号（纯前端分区，路由不变；顶行下拉与入口默认聚焦域共用，export 供浮层宿主取值） */
+/** 三域序号（纯前端分区，路由不变；顶栏下拉取值，export 供 BookshelfScreen 入口取值） */
 export const DOMAIN_BOOKS: number = 0;
 export const DOMAIN_DISCOVER: number = 1;
 export const DOMAIN_RSS: number = 2;
@@ -94,8 +99,6 @@ export struct GlobalSearchScreen {
   initialKeyword: string = '';
   /** 进入时带的范围串（上游 MainRouteSearch(scopeRaw)；带范围 = 明确要搜源，直接挂发现域） */
   initialScopeRaw: string = '';
-  /** 进入时默认聚焦域（三页签入口各带本页域；顶行下拉可切，三分区逻辑不动） */
-  initialDomain: number = DOMAIN_BOOKS;
   /** 宿主契约（SearchRouteScreen 同名透传）：回退由 MainNavGraph 决定 */
   onBack: () => void = () => {};
   /** 加书架成功：宿主负责提示 + 刷新书架 + 回退（MainNavGraph onBookAdded 原行为） */
@@ -144,8 +147,11 @@ export struct GlobalSearchScreen {
   ];
 
   aboutToAppear(): void {
-    // 入口默认聚焦域（顶行下拉初始选中项；带 scopeRaw 的入口随后挂发现域覆盖此值）
-    this.domain = this.initialDomain;
+    // 入口默认聚焦域：页签屏 push 前写 'searchEntryDomain'（一次性键，读后即复位，
+    // 防止残留域污染后续不带域的深层流入口）；带 scopeRaw 的入口随后挂发现域覆盖此值
+    const entryDomain: number = AppStorage.get<number>('searchEntryDomain') ?? DOMAIN_BOOKS;
+    this.domain = entryDomain;
+    AppStorage.setOrCreate<number>('searchEntryDomain', DOMAIN_BOOKS);
     this.loadBooks();
     this.refreshHistory();
     // 入口带词：书籍域先本地搜（精确优先口径）；带范围串 = 明确搜源，直接挂发现域
@@ -672,16 +678,19 @@ export struct GlobalSearchScreen {
 
   build() {
     Column() {
-      // 顶行三件一行：返回（左）+ 搜索框（中）+ 搜索类型下拉（右）（2026-12-13 布局指令）。
+      // 标题栏一行（ux-design search「搜索栏与标题栏合一」+ titlebar 二级页标题规范）：返回（左，
+      // 48vp 热区 / 24vp 图标 = SecondaryPage.backSlot 同款官方数值）+ 搜索框（中）+ 类型下拉（右）；
+      // 栏最小高 56vp（官方标题栏单行高）。骨架扩展受阻证据见 ui/main/PORTING.md 2026-12-13 节。
       // $$this.query 只在本组件 build() 作用域内成立（CastCapsuleStyleScreen 教训），顶行不抽 @Builder。
       // 三域分区逻辑不动：下拉只切 this.domain，三分区 pane 与提交分派照旧。
       Row() {
         Row() {
-          HosIcon({ name: AppIcons.BACK, label: '返回' })
+          HosIcon({ name: AppIcons.BACK, label: '返回', iconSize: HosSizes.icon, tint: HosColors.textPrimary })
         }
+        .width(HosSizes.appBarButton)
+        .height(HosSizes.appBarButton)
+        .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.Center)
-        .constraintSize({ minHeight: HosSizes.mediumButton })
-        .padding({ left: HosSpacing.sm, right: HosSpacing.sm })
         .onClick(() => {
           this.onBack();
         })
@@ -689,6 +698,7 @@ export struct GlobalSearchScreen {
         Search({ value: $$this.query, placeholder: '搜索书籍 / 源内容 / 订阅文章' })
           .layoutWeight(1)
           .height(HosSizes.mediumButton)
+          .margin({ left: HosSpacing.sm })
           .onSubmit(() => {
             this.commitShared();
           })
@@ -699,6 +709,7 @@ export struct GlobalSearchScreen {
         Select(this.domainOptions)
           .selected(this.domain)
           .value(this.domainLabel())
+          .margin({ left: HosSpacing.sm })
           .onSelect((index: number) => {
             this.domain = index;
             if (index === DOMAIN_BOOKS || index === DOMAIN_RSS) {
@@ -707,7 +718,9 @@ export struct GlobalSearchScreen {
           })
       }
       .width('100%')
-      .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
+      .constraintSize({ minHeight: HosSizes.topBarHeight })
+      .alignItems(VerticalAlign.Center)
+      .padding({ left: HosSpacing.xs, right: HosSpacing.xs })
       if (this.domain !== DOMAIN_DISCOVER) {
         this.historyBar()
       }

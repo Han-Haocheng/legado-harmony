@@ -328,3 +328,39 @@ pages/Index.ets:258 注册）上，关态胶囊无背板呈透明。
   （本车道写域外）。
 - 不留半透明中间态：材质关闭桶不叠自造背板色（barBackgroundColor 26.0.1 与材质的叠加
   行为官方未定义，不摆假材质）。
+-------
+
+## 2026-12-13 搜索页二级页化（feat/search-l2-page，Goal: #183）
+
+用户令（2026-12-13）：搜索页应该使用二级页面——全局搜索从 bindContentCover 全屏浮层改为
+NavDestination L2（ROUTE_SEARCH），转场用 NavDestination 官方默认，不自管自下而上动画。
+
+形态与真源：
+
+- 路由注册链零改动：ROUTE_SEARCH → SearchRouteScreen → GlobalSearchScreen（MainNavGraph /
+  MainNavKey / SearchParam 合同不动，入口可达性由既有 graph 分支保证）。
+- 标题栏 = 页内一行「返回 + 搜索框 + 类型选择」（ux-design search-0000001956852741
+  「搜索栏与标题栏合一」§如何使用_5 + titlebar-0000001929628982 二级页标题；返回钮 48vp 热区 /
+  24vp 图标、栏最小高 56vp、内边距全官方令牌，Search / Select 组件默认样式，零自造数值）。
+  骨架扩展受阻证据（2026-12-13 build.sh 实测）：SecondaryPage 已有一个 @BuilderParam（content），
+  再加第二个槽触发 ArkTS 硬规则「In the trailing lambda case, 'SecondaryPage' must have one and
+  only one property decorated with '@BuilderParam'」，命中 ui/config 22 个 trailing-lambda 存量
+  调用点（禁碰写域，无法改造为具名传参）——标题内容槽加不进共享骨架，本行形态留在页内并在此登记。
+- 聚焦域透传：页签入口写一次性 AppStorage 键 `searchEntryDomain`（GlobalSearchScreen 读后即
+  复位 0）；带词入口沿用 SearchParam.key（上游 MainRouteSearch 语义）；带 scopeRaw 仍自动挂
+  发现域（原逻辑不动）。
+
+替换即删除（删除清单）：
+
+- `pages/Index.ets`：壳级 cover 宿主删除（@StorageProp shellSearchCoverRequestTick + @Watch、
+  @State searchCoverOpen、onSearchCoverRequest、searchCoverContent @Builder、aboutToAppear 三键
+  注册、HdsNavigation.bindContentCover）；GlobalSearchScreen / ShellFeedback import 随删。
+- `ui/main/bookshelf/BookshelfScreen.ets`：openSearchCover（写 shellSearchCover 三键）→
+  openSearchPage（push ROUTE_SEARCH + SearchParam + searchEntryDomain）；4 个调用点
+  （顶栏键 / 搜书键 / 内联回车 / 空态按钮）迁移。
+- `ui/main/explore/FindScreen.ets`、`ui/main/rss/SubscribeScreen.ets`：searchCoverOpen /
+  openSearchCover / searchCoverContent / bindContentCover 全删 → openSearchPage 路由 push。
+- `ui/shell/ShellMenuController.ets`：浮层触发路径注释收口为路由 push（invoke* 分发链保留，
+  非搜索键不受影响）。
+
+预览：GlobalSearchScreen @Preview 组件签名零变化，样板段未动。

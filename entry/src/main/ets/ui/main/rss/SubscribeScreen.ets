@@ -18,7 +18,8 @@ import { ShellScroller } from '../FloatingTabBar';
 import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
-import { GlobalSearchScreen, DOMAIN_RSS } from '../search/GlobalSearchScreen';
+import { MainNavigator } from '../MainNavigator';
+import { ROUTE_SEARCH, SearchParam } from '../MainNavKey';
 
 /**
  * 订阅页签屏（issue #172 UI 重设计 W2 批 B，规格 v1 §4.6；2026-12-13 用户复测反馈二次重写）。
@@ -28,8 +29,8 @@ import { GlobalSearchScreen, DOMAIN_RSS } from '../search/GlobalSearchScreen';
  *     （图标/文案/点击接线由 pages/Index.ets 顶栏渲染：sys.symbol.magnifyingglass，
  *     与书架/发现页签同一官方符号；HDS 口径 ux-design search-0000001956852741 §如何使用_7
  *     「搜索栏通常放置在窗口顶部，与标题栏合一，可折叠为搜索图标」），点击经
- *     ShellMenuController.invokeSubscribe → 本屏 openSearchCover → bindContentCover 浮层
- *     （GlobalSearchScreen 聚焦订阅域）。搜索框样式数值全部走组件默认，不自造。
+ *     ShellMenuController.invokeSubscribe → 路由 push 全局搜索二级页 ROUTE_SEARCH
+ *     （GlobalSearchScreen 聚焦订阅域；目标页 NavDestination 官方默认转场）。
  *   ② 订阅页主体改 ArkUI 标准 Web 组件（网页形态打开，与发现页的原生列表相区别）：
  *     首屏 = RssWebView（新目录 ui/rss/webview/，Web + webviewController 官方默认配置），
  *     起始页 = 第一个已启用订阅源的 sourceUrl（无源时空屏等待，顶部菜单可新建/导入）；
@@ -125,7 +126,7 @@ export struct SubscribeScreen {
   /** 标题栏菜单键 → 页内动作（菜单内容见 ShellMenuController.SUBSCRIBE_MENU_KEYS） */
   runMenuKey(menuKey: string): void {
     if (menuKey === 'open_rss_search') {
-      this.openSearchCover();
+      this.openSearchPage();
       return;
     }
     if (menuKey === 'open_rss_edit') {
@@ -363,23 +364,12 @@ export struct SubscribeScreen {
     return '';
   }
 
-  /** 全局搜索浮层开关（bindContentCover 全屏浮层，ModalTransition.DEFAULT 自下而上转场） */
-  @State searchCoverOpen: boolean = false;
-
-  /** 打开全局搜索浮层（订阅页签入口聚焦订阅域）；顶栏搜索图标经 runMenuKey 调到这里 */
-  private openSearchCover(): void {
-    this.searchCoverOpen = true;
-  }
-
-  /** 全局搜索浮层内容（共享 GlobalSearchScreen 组件） */
-  @Builder
-  searchCoverContent() {
-    GlobalSearchScreen({
-      initialDomain: DOMAIN_RSS,
-      onBack: (): void => {
-        this.searchCoverOpen = false;
-      }
-    })
+  /**
+   * 打开全局搜索二级页（ROUTE_SEARCH L2）：入口聚焦订阅域（一次性键，目标页读后即复位）。
+   */
+  private openSearchPage(): void {
+    AppStorage.setOrCreate<number>('searchEntryDomain', 2);
+    MainNavigator.navigateToRoute(ROUTE_SEARCH, new SearchParam());
   }
 
   build() {
@@ -456,7 +446,6 @@ export struct SubscribeScreen {
     }
     .width('100%')
     .height('100%')
-    .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 }
 
