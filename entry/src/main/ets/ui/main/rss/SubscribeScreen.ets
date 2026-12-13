@@ -12,7 +12,7 @@ import { RssSortView } from '../../rss/article/RssSortView';
 import { RssFavoritesView } from '../../rss/favorites/RssFavoritesView';
 import { RssReadView } from '../../rss/read/RssReadView';
 import { RssSourceEditView } from '../../rss/source/edit/RssSourceEditView';
-import { RssWebBack, RssWebView } from '../../rss/webview/RssWebView';
+import { RssWebView } from '../../rss/webview/RssWebView';
 import { RssImportResult, RssSourceModel, RssSourceUiState } from '../../rss/source/RssSourceModel';
 import { ShellScroller } from '../FloatingTabBar';
 import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
@@ -79,8 +79,6 @@ export struct SubscribeScreen {
   @State importing: boolean = false;
 
   private model: RssSourceModel | null = null;
-  /** 首屏 Web 宿主的返回钩子（RssWebView 挂载时注册 consume，返回键先问它） */
-  private webBack: RssWebBack = new RssWebBack();
 
   aboutToAppear(): void {
     try {
@@ -348,8 +346,7 @@ export struct SubscribeScreen {
   webPage() {
     if (this.homeUrl().length > 0) {
       RssWebView({
-        url: this.homeUrl(),
-        backHook: this.webBack
+        url: this.homeUrl()
       })
     } else {
       this.sourcesPage()
@@ -459,19 +456,6 @@ export struct SubscribeScreen {
     }
     .width('100%')
     .height('100%')
-    .onBackPressed((): boolean => {
-      // 源管理页：返回回网页首屏（2026-12-13 新增态）。
-      if (this.page === PAGE_MANAGE) {
-        this.page = PAGE_SOURCES;
-        return true;
-      }
-      // 首屏（网页形态）：Web 历史可后退先退（backHook.consume 吞掉本次返回）；
-      // 历史到底/未挂载 → false 交给壳（与既有子页返回语义一致，不新增退出行为）。
-      if (this.page === PAGE_SOURCES && this.webBack.consume !== null) {
-        return this.webBack.consume();
-      }
-      return false;
-    })
     .bindContentCover($$this.searchCoverOpen, this.searchCoverContent(), ModalTransition.DEFAULT)
   }
 }
