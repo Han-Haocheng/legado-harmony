@@ -1,3 +1,11 @@
+/**
+ * 阅读器壳（reader-complete 车道，Goal #183）。
+ *
+ * 上游对应：MainRouteReadBook → ui/book/read/ReadBookActivity 的导航宿主职责——
+ * 接路由参数、开书、加载/错误态、退出回流。阅读菜单/亮度/常亮/音量键/朗读/自动翻页
+ * 全部内聚在 view/ReaderView.ets（菜单本就是阅读页芯的功能点，面板与动作直达本类方法，
+ * 不做壳↔芯跨组件路由），壳不重复第二套（AGENTS.md §5.1 替换即删除）。
+ */
 import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions } from '@kit.UIDesignKit';
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
@@ -7,16 +15,6 @@ import { MainNavigator } from '../main/MainNavigator';
 import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
 
-/**
- * 阅读器壳（W2 车道，issue #172 UI 重设计规格 v1 §4.5，用户裁决 3「先壳后芯」）。
- * 上游：MainRouteReadBook → ui/book/read/ReadBookActivity
- *
- * 壳（本文件）= HDS 化：加载态/错误态走 HdsNavDestination MINI 标题栏（56vp，系统返回键语义），
- * 正文就绪后 hideTitleBar 让出全屏给渲染核心。
- * 芯（零触碰）= view/ReaderView.ets 的 topBar/bottomBar/bindSheet/翻页/分页/测量——
- * 渲染核心文件不 import 修改、不换组件，正文阅读区保持 ReaderView 既有挂载点（接线层保留）。
- * 芯的 HDS 化（阅读菜单/朗读控制/SnackBar 反馈）单独立项，见本目录 PORTING.md 未做清单。
- */
 @Component
 export struct ReaderShell {
   @Prop bookUrl: string = '';
@@ -73,16 +71,16 @@ export struct ReaderShell {
   build() {
     HdsNavDestination() {
       if (this.ready) {
-        // 正文阅读区容器：保持现有组件挂载点（ReaderView 既有接线，零触碰）
+        // 正文阅读区容器：菜单/亮度/朗读等阅读页功能点内聚在 ReaderView（见文件头）
         ReaderView({
           book: this.book,
           config: this.config,
-          onExit: () => {
+          onExit: (): void => {
             this.onExit();
           }
         })
       } else if (this.failed) {
-        // 书已不在书架/加载失败：文案态（等价旧壳 showToast 分支），返回键回书架
+        // 书已不在书架/加载失败：文案态，返回键回书架
         Column() {
           Text('这本书不在书架上了')
             .fontSize(HosType.body2)
@@ -106,7 +104,6 @@ export struct ReaderShell {
     .titleMode(HdsNavDestinationTitleMode.MINI)
     .hideTitleBar(this.ready)
     .onBackPressed(() => {
-      // MINI 标题栏返回键/系统返回键 → 出栈回书架（等价旧壳 onExit 语义）
       this.onExit();
       return true;
     })
@@ -144,7 +141,7 @@ function ReaderShellFailedSkeleton() {
   .justifyContent(FlexAlign.Center)
 }
 
-@Preview({ title: 'ReaderShellLoading' })
+@Preview({ title: 'ReaderShellLoading', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct ReaderShellLoadingPreview {
   build() {
@@ -154,7 +151,7 @@ struct ReaderShellLoadingPreview {
   }
 }
 
-@Preview({ title: 'ReaderShellFailed' })
+@Preview({ title: 'ReaderShellFailed', deviceType: 'phone', width: 1080, height: 2340, colorMode: 'light' })
 @Component
 struct ReaderShellFailedPreview {
   build() {

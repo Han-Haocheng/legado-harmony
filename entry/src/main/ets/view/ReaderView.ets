@@ -66,6 +66,20 @@ import { htmlToReaderText } from "../feature/reader/core/source/ReaderHtmlText";
 import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSource';
 import { AppToast } from '../ui/common';
 import { TocDataSource } from '../ui/book/toc/TocHierarchy';
+import { ReaderMenuPanel } from '../ui/reader/ReaderMenu';
+import {
+  ReaderMenuActionId, MENU_BRIGHTNESS_MIN, MENU_BRIGHTNESS_MAX,
+  MENU_AUTO_READ_MIN, MENU_AUTO_READ_MAX, MENU_ALOUD_UNAVAILABLE_PREFIX,
+} from '../ui/reader/ReaderMenuDefs';
+import { window } from '@kit.ArkUI';
+import { KeyCode } from '@kit.InputKit';
+import { SettingsGateways } from '../help/config/settings/SettingsGateways';
+import { ReadSettings } from '../help/config/settings/ReadSettings';
+import { ReadAloud, ReadAloudPlayRequest } from '../model/audio/ReadAloud';
+import { readAloudSessionStore } from '../model/audio/ReadAloudSessionStore';
+import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/ReadAloudTypes';
+import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, BookSourceEditParam } from '../ui/main/MainNavKey';
+import { MainNavigator } from '../ui/main/MainNavigator';
 
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
@@ -161,6 +175,74 @@ export struct ReaderView {
   @State loading: boolean = false;
   /** 半模态内容类型；关闭时不变，避免收起动画期间切换内容 */
   @State sheetType: number = SHEET_TOC;
+
+  @Builder
+  menuCover() {
+    Column() {
+      Blank()
+      ReaderMenuPanel({
+        bookName: this.book.name,
+        chapterTitle: this.menuChapterTitle,
+        progressText: this.menuProgressText,
+        nightMode: this.config.theme === ReadTheme.DARK,
+        brightnessValue: Math.max(MENU_BRIGHTNESS_MIN, Math.min(MENU_BRIGHTNESS_MAX, this.brightnessValue)),
+        brightnessAuto: this.brightnessAuto,
+        autoReadSpeed: Math.max(MENU_AUTO_READ_MIN, Math.min(MENU_AUTO_READ_MAX, this.readingSettings.autoReadSpeed)),
+        autoReadActive: this.autoReadActive,
+        aloudRunning: this.aloudRunning,
+        aloudPaused: this.aloudPaused,
+        aloudAvailable: this.aloudAvailable,
+        aloudUnavailableReason: this.aloudAvailable ? '' : MENU_ALOUD_UNAVAILABLE_PREFIX + this.aloudUnavailableReason,
+        refreshTocRunning: this.refreshTocRunning,
+        onAction: (actionId: string): void => {
+          this.onMenuAction(actionId);
+        },
+        onClose: (): void => {
+          this.menuVisible = false;
+        },
+        onBrightnessChange: (value: number): void => {
+          this.brightnessValue = value;
+          this.brightnessAuto = false;
+          this.windowOf().then((win: window.Window | null) => {
+            if (win !== null) {
+              this.syncBrightness(win);
+            }
+          });
+          this.persistReadingSettings((next: ReadSettings): void => {
+            next.readBrightness = value;
+            next.brightnessAuto = false;
+          });
+        },
+        onBrightnessAutoToggle: (auto: boolean): void => {
+          this.brightnessAuto = auto;
+          this.windowOf().then((win: window.Window | null) => {
+            if (win !== null) {
+              this.syncBrightness(win);
+            }
+          });
+          this.persistReadingSettings((next: ReadSettings): void => {
+            next.brightnessAuto = auto;
+          });
+        },
+        onAutoReadSpeedChange: (speed: number): void => {
+          this.persistReadingSettings((next: ReadSettings): void => {
+            next.autoReadSpeed = Math.max(MENU_AUTO_READ_MIN, Math.min(MENU_AUTO_READ_MAX, speed));
+          });
+          if (this.autoReadActive) {
+            this.startAutoReadTimer();
+          }
+        },
+        onAutoReadToggle: (active: boolean): void => {
+          if (active !== this.autoReadActive) {
+            this.onMenuAction(ReaderMenuActionId.AUTO_READ);
+          }
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.End)
+  }
   @State sheetVisible: boolean = false;
   @State bookmarks: Bookmark[] = [];
   @State markings: BookMarking[] = [];
@@ -195,6 +277,25 @@ export struct ReaderView {
   @State localFileMissing: boolean = false;
   /** 在线书拉目录失败的原因（已翻成用户能看懂的一句话）；空串表示没有失败 */
   @State tocError: string = '';
+  /** 阅读菜单（bindContentCover 全屏覆盖层；正文中央点击翻转，见分页点击区） */
+  @State menuVisible: boolean = false;
+  /** 阅读设置快照（音量键翻页/亮度/自动翻页速度；写库经 SettingsGateways.read） */
+  @State readingSettings: ReadSettings = new ReadSettings();
+  @State brightnessValue: number = 100;
+  @State brightnessAuto: boolean = true;
+  @State autoReadActive: boolean = false;
+  /** 朗读会话镜像（readAloudSessionStore 订阅） */
+  @State aloudRunning: boolean = false;
+  @State aloudPaused: boolean = false;
+  @State aloudAvailable: boolean = false;
+  @State aloudUnavailableReason: string = '';
+  @State refreshTocRunning: boolean = false;
+  @State menuChapterTitle: string = '';
+  @State menuProgressText: string = '';
+  @State menuChapterIndex: number = 0;
+  private aloudUnsubscribe: (() => void) | null = null;
+  private autoReadTimerId: number = -1;
+  private brightnessAdjusted: boolean = false;
 
   private scroller: Scroller = new Scroller();
   private tocSource: TocDataSource<TocItem> = new TocDataSource<TocItem>();
@@ -214,6 +315,221 @@ export struct ReaderView {
   aboutToAppear(): void {
     this.enterTimeMs = Date.now();
     this.initReader();
+    this.wireReadingMenu();
+  }
+
+  aboutToDisappear(): void {
+    if (this.aloudUnsubscribe !== null) {
+      this.aloudUnsubscribe();
+      this.aloudUnsubscribe = null;
+    }
+    this.stopAutoReadTimer();
+    ReadAloud.shared().stop();
+    this.restoreWindowBrightness();
+  }
+
+  // ------------------------------------------------------------ 阅读菜单（上游 menuBar / 亮度 / 朗读 / 自动翻页 / 音量键 / 常亮）
+
+  private async windowOf(): Promise<window.Window | null> {
+    try {
+      return await window.getLastWindow(AppModule.context);
+    } catch (err) {
+      Logger.error('getLastWindow failed: ' + (err as Error).message);
+      return null;
+    }
+  }
+
+  /** 进阅读页：读设置快照 + 亮度接管 + 常亮（上游 keepScreenOn 开关粒度）+ 朗读能力与订阅。 */
+  private async wireReadingMenu(): Promise<void> {
+    try {
+      this.readingSettings = SettingsGateways.read.currentSettings;
+      this.brightnessValue = Math.max(MENU_BRIGHTNESS_MIN,
+        Math.min(MENU_BRIGHTNESS_MAX, this.readingSettings.readBrightness));
+      this.brightnessAuto = this.readingSettings.brightnessAuto;
+    } catch (err) {
+      Logger.error('load ReadSettings failed: ' + (err as Error).message);
+    }
+    const win: window.Window | null = await this.windowOf();
+    if (win !== null) {
+      await this.syncBrightness(win);
+      try {
+        await win.setWindowKeepScreenOn(this.readingSettings.keepLight !== '0');
+      } catch (err) {
+        Logger.error('setWindowKeepScreenOn failed: ' + (err as Error).message);
+      }
+    }
+    const capability = ReadAloud.shared().capability();
+    this.aloudAvailable = capability.available;
+    this.aloudUnavailableReason = capability.reason;
+    this.aloudUnsubscribe = readAloudSessionStore.subscribe((state: ReadAloudSessionState) => {
+      this.aloudRunning = state.status === ReadAloudSessionStatus.Playing
+        || state.status === ReadAloudSessionStatus.Paused;
+      this.aloudPaused = state.status === ReadAloudSessionStatus.Paused;
+    });
+  }
+
+  /** 上游 SetBrightness effect：screenBrightness = value/100；auto = 还给系统亮度（-1）。 */
+  private async syncBrightness(win: window.Window): Promise<void> {
+    try {
+      if (this.brightnessAuto) {
+        await win.setWindowBrightness(-1);
+        this.brightnessAdjusted = false;
+      } else {
+        const clamped: number = Math.max(MENU_BRIGHTNESS_MIN, Math.min(MENU_BRIGHTNESS_MAX, this.brightnessValue));
+        await win.setWindowBrightness(clamped / MENU_BRIGHTNESS_MAX);
+        this.brightnessAdjusted = true;
+      }
+    } catch (err) {
+      Logger.error('setWindowBrightness failed: ' + (err as Error).message);
+    }
+  }
+
+  private async restoreWindowBrightness(): Promise<void> {
+    if (!this.brightnessAdjusted) {
+      return;
+    }
+    const win: window.Window | null = await this.windowOf();
+    if (win === null) {
+      return;
+    }
+    try {
+      await win.setWindowBrightness(-1);
+    } catch (err) {
+      Logger.error('restore brightness failed: ' + (err as Error).message);
+    }
+  }
+
+  private startAutoReadTimer(): void {
+    this.stopAutoReadTimer();
+    const speed: number = Math.max(MENU_AUTO_READ_MIN,
+      Math.min(MENU_AUTO_READ_MAX, this.readingSettings.autoReadSpeed));
+    // 档位 1..10 → 周期 (11-档位)×3s：10 档 3s 一翻，1 档 30s 一翻
+    const periodMs: number = (11 - speed) * 3000;
+    this.autoReadTimerId = setInterval(() => {
+      this.nextPage();
+    }, periodMs);
+  }
+
+  private stopAutoReadTimer(): void {
+    if (this.autoReadTimerId >= 0) {
+      clearInterval(this.autoReadTimerId);
+      this.autoReadTimerId = -1;
+    }
+  }
+
+  private persistReadingSettings(transform: (current: ReadSettings) => void): void {
+    SettingsGateways.read.update((current: ReadSettings): ReadSettings => {
+      const next: ReadSettings = current.clone();
+      transform(next);
+      return next;
+    });
+    this.readingSettings = SettingsGateways.read.currentSettings;
+  }
+
+  private async startAloud(): Promise<void> {
+    const request: ReadAloudPlayRequest = new ReadAloudPlayRequest();
+    request.bookUrl = this.book.bookUrl;
+    request.chapterIndex = Math.max(this.menuChapterIndex, 0);
+    await ReadAloud.shared().play(request);
+  }
+
+  /** 菜单动作分派（上游 ReadBookIntent 的菜单子集；语义逐条对齐）。 */
+  private async onMenuAction(actionId: string): Promise<void> {
+    if (actionId === ReaderMenuActionId.TOC || actionId === ReaderMenuActionId.SEARCH
+      || actionId === ReaderMenuActionId.BOOKMARK || actionId === ReaderMenuActionId.MARKING
+      || actionId === ReaderMenuActionId.INTERFACE || actionId === ReaderMenuActionId.SETTINGS) {
+      this.menuVisible = false;
+      this.openMenuPanel(actionId);
+      return;
+    }
+    if (actionId === ReaderMenuActionId.READ_ALOUD) {
+      if (!this.aloudAvailable) {
+        return;
+      }
+      if (this.aloudRunning && !this.aloudPaused) {
+        ReadAloud.shared().pause();
+        return;
+      }
+      if (this.aloudRunning && this.aloudPaused) {
+        ReadAloud.shared().resume();
+        return;
+      }
+      await this.startAloud();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.AUTO_READ) {
+      this.autoReadActive = !this.autoReadActive;
+      if (this.autoReadActive) {
+        this.startAutoReadTimer();
+      } else {
+        this.stopAutoReadTimer();
+      }
+      return;
+    }
+    if (actionId === ReaderMenuActionId.REFRESH_TOC) {
+      await this.refreshTocAction();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.REPLACE) {
+      this.menuVisible = false;
+      MainNavigator.navigateToRoute(ROUTE_REPLACE_RULES, new Object());
+      return;
+    }
+    if (actionId === ReaderMenuActionId.SOURCE_EDIT) {
+      this.menuVisible = false;
+      const editParam: BookSourceEditParam = new BookSourceEditParam();
+      editParam.sourceUrl = this.book.origin;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_EDIT, editParam);
+      return;
+    }
+    if (actionId === ReaderMenuActionId.NIGHT) {
+      const next: ReadBookConfig = ReadBookConfig.copyOf(this.config);
+      next.theme = next.theme === ReadTheme.DARK ? ReadTheme.LIGHT : ReadTheme.DARK;
+      this.config = next;
+      try {
+        await AppModule.settings.saveReadConfig(next);
+      } catch (err) {
+        Logger.error('saveReadConfig(night) failed: ' + JSON.stringify(err));
+      }
+      return;
+    }
+    if (actionId === ReaderMenuActionId.PREV_CHAPTER) {
+      this.menuVisible = false;
+      this.goChapter(-1);
+      return;
+    }
+    if (actionId === ReaderMenuActionId.NEXT_CHAPTER) {
+      this.menuVisible = false;
+      this.goChapter(1);
+      return;
+    }
+    Logger.warn('reader menu: unhandled action ' + actionId);
+  }
+
+  /**
+   * 上游 BookController.refreshToc（api/controller/BookController.kt:137）：本地书解源文件、
+   * 在线书走书源，都是「重解析 → delByBook → insert → update(book)」同序、无条件删插。
+   * 本端差异：在线解析器 parseChapters 已在事务里覆盖写（OnlineBookParser.parseChapters 尾部），
+   * 本地解析器不落库（repairToc 显式 insert）——这里统一按上游口径无条件 del+insert，
+   * 在线书多一次覆盖写无害；完成后重开当前章。判据：TXT 改规则后章节列表条数变化可断言。
+   */
+  private async refreshTocAction(): Promise<void> {
+    this.refreshTocRunning = true;
+    try {
+      const chapters: BookChapter[] = await AppModule.parserOf(this.book).parseChapters(this.book);
+      if (chapters.length > 0) {
+        await AppModule.chapters.delByBook(this.book.bookUrl);
+        await AppModule.chapters.insert(this.book.bookUrl, chapters);
+      }
+      this.refreshTocRunning = false;
+      this.menuVisible = false;
+      await this.reloadAfterTocRefresh();
+    } catch (err) {
+      this.refreshTocRunning = false;
+      const reason: string = err instanceof Error ? (err as Error).message : String(err);
+      AppToast.show('目录刷新失败：' + reason);
+      Logger.error('refreshTocAction failed: ' + reason);
+    }
   }
 
   private colors(): ThemeColors {
@@ -470,7 +786,10 @@ export struct ReaderView {
   }
 
   private tipFontSize(isHeader: boolean): number {
-    return isHeader ? this.config.headerFontSize : this.config.footerFontSize;
+    // 提示行渲染在正文区外（不占分页视口），字号超过视口高时钳到视口 1/4，防异常数据把行撑出屏幕
+    const size: number = isHeader ? this.config.headerFontSize : this.config.footerFontSize;
+    const viewportVp: number = this.viewportHeightPx() / TextLayoutService.densityPx();
+    return Math.min(size, Math.max(viewportVp / 4, 1));
   }
 
   /** 三槽全空（都是 tipNone 或未覆盖类型）时整行不占位。 */
@@ -854,6 +1173,7 @@ export struct ReaderView {
       this.chapterIndex = list.length === 0 ? 0 : this.normalizeReadableIndex(index);
       this.refreshToc();
       await this.loadChapter();
+      this.notifyChapterContext();
     } catch (err) {
       Logger.error('initReader failed: ' + JSON.stringify(err));
       this.chapters = [];
@@ -1155,7 +1475,7 @@ export struct ReaderView {
     }
   }
 
-  /** 正文内容区宽/高（px）：分页与图片解码上限共用同一口径 */
+  /** 正文内容区宽/高（px）：分页与图片解码上限共用同一口径（density = px/vp，vp 尺寸乘它得 px） */
   private contentWidthPx(): number {
     const density: number = TextLayoutService.densityPx();
     const width: number = this.viewportWidthPx() - (this.config.paddingLeft + this.config.paddingRight) * density;
@@ -1214,6 +1534,7 @@ export struct ReaderView {
     this.sheetVisible = false;
     this.chapterIndex = target;
     this.loadChapter();
+    this.notifyChapterContext();
     this.saveProgress();
   }
 
@@ -1268,6 +1589,7 @@ export struct ReaderView {
     }
     this.chapterIndex = target;
     this.loadChapter();
+    this.notifyChapterContext();
     this.saveProgress();
   }
 
@@ -1360,6 +1682,7 @@ export struct ReaderView {
     }
     this.chapterIndex = target;
     this.loadChapter();
+    this.notifyChapterContext();
     this.saveProgress();
   }
 
@@ -1498,6 +1821,7 @@ export struct ReaderView {
    * 到书首/书尾的提示沿用旧口径；目录只有卷时同样落到「没有可读章节」的提示。
    */
   private async goChapter(delta: number): Promise<void> {
+    const goStartMs: number = Date.now();
     let target: number = -1;
     if (this.chapterIndex >= 0 && this.chapterIndex < this.chapters.length) {
       target = this.findReadable(this.chapterIndex, delta);
@@ -1511,6 +1835,8 @@ export struct ReaderView {
     }
     this.chapterIndex = target;
     await this.loadChapter();
+    this.perfMark('goChapter.loadChapter', goStartMs);
+    this.notifyChapterContext();
     await this.saveProgress();
     this.scrollToTop();
   }
@@ -1523,6 +1849,7 @@ export struct ReaderView {
     }
     this.chapterIndex = target;
     await this.loadChapter();
+    this.notifyChapterContext();
     await this.saveProgress();
     this.scrollToTop();
   }
@@ -1531,6 +1858,63 @@ export struct ReaderView {
     this.refreshToc();
     this.sheetType = SHEET_TOC;
     this.sheetVisible = true;
+  }
+
+  /** 菜单动作 → 既有半模态面板（芯内只有这一套面板，不重建第二套）。 */
+  private openMenuPanel(actionId: string): void {
+    if (actionId === ReaderMenuActionId.TOC) {
+      this.openToc();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.SEARCH) {
+      this.openSearch();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.BOOKMARK) {
+      this.openBookmarks();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.MARKING) {
+      this.openMarkings();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.SETTINGS || actionId === ReaderMenuActionId.INTERFACE) {
+      this.sheetType = SHEET_SETTINGS;
+      this.sheetVisible = true;
+      return;
+    }
+  }
+
+  /** 刷新目录后重载：清折叠态 → 按库里进度重开（章节落点收敛可读章节，与 initReader 同口径）。 */
+  private async reloadAfterTocRefresh(): Promise<void> {
+    try {
+      const list: BookChapter[] = await AppModule.chapters.getChapterList(this.book.bookUrl);
+      this.chapters = list;
+      this.prepareReadableIndexes(list);
+      this.collapsedVolumes.clear();
+      this.refreshToc();
+      let index: number = this.book.durChapterIndex;
+      if (index < 0 || index >= list.length) {
+        index = 0;
+      }
+      this.chapterIndex = list.length === 0 ? 0 : this.normalizeReadableIndex(index);
+      await this.loadChapter();
+      this.notifyChapterContext();
+    } catch (err) {
+      Logger.error('reloadAfterTocRefresh failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 跨章翻页性能打点（hilog；分段毫秒落 PR，卡顿段按层归属）。 */
+  private perfMark(stage: string, startMs: number): void {
+    Logger.info('[ReaderPerf] ' + stage + '=' + (Date.now() - startMs).toString() + 'ms chapter=' + this.chapterIndex.toString());
+  }
+
+  /** 菜单的章节上下文镜像（@State 才驱动菜单重绘）。 */
+  private notifyChapterContext(): void {
+    this.menuChapterTitle = this.currentTitle();
+    this.menuProgressText = this.progressText();
+    this.menuChapterIndex = this.chapterIndex;
   }
 
   private async exitReader(): Promise<void> {
@@ -1956,6 +2340,10 @@ export struct ReaderView {
               Column()
                 .layoutWeight(1)
                 .height('100%')
+                .onClick(() => {
+                  // 上游点击区域语义：正文中央 = 唤起/收起阅读菜单（ReadBookControllerTapAction.toggleMenu）。
+                  this.menuVisible = !this.menuVisible;
+                })
               Column()
                 .width('34%')
                 .height('100%')
@@ -2018,6 +2406,9 @@ export struct ReaderView {
         // 正文区域底色取阅读配置（bgStr / bgStrNight），工具栏与面板仍用主题色板
         .backgroundColor(this.pageBackground())
         .onAreaChange((oldValue: Area, newValue: Area) => {
+          // Area.width/height 单位是 vp（官方 onAreaChange 口径）；densityPx() 是 px/vp，
+          // 分页器与逐字测量全 px 口径，这里必须乘回 px：不乘会把视口缩小 density 倍，
+          // 每页只装 1/density 的内容，正是「下半空白」形态。半屏根因以设备打点数据归层为准。
           const w: number = Number(newValue.width) * TextLayoutService.densityPx();
           const h: number = Number(newValue.height) * TextLayoutService.densityPx();
           if (w > 0 && h > 0 && (Math.abs(w - this.areaWidthPx) > 2 || Math.abs(h - this.areaHeightPx) > 2)) {
@@ -2050,6 +2441,34 @@ export struct ReaderView {
     .width('100%')
     .height('100%')
     .backgroundColor(this.colors().background)
+    .bindContentCover(this.menuVisible, this.menuCover(), {
+      modalTransition: ModalTransition.DEFAULT,
+      onDisappear: (): void => {
+        this.menuVisible = false;
+      }
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      // 上游 volumeKeyPage：音量键翻页（UP=上一页/DOWN=下一页），朗读中默认不翻（volumeKeyPageOnPlay）。
+      // ArkUI 组件键事件是 UI KeyEvent：type/keyCode（非 multimodalInput 的 action/key.code）。
+      if (event.type !== KeyType.Down) {
+        return false;
+      }
+      if (event.keyCode !== KeyCode.KEYCODE_VOLUME_UP && event.keyCode !== KeyCode.KEYCODE_VOLUME_DOWN) {
+        return false;
+      }
+      if (!this.readingSettings.volumeKeyPage) {
+        return false;
+      }
+      if (!this.readingSettings.volumeKeyPageOnPlay && this.aloudRunning) {
+        return false;
+      }
+      if (event.keyCode === KeyCode.KEYCODE_VOLUME_UP) {
+        this.prevPage();
+      } else {
+        this.nextPage();
+      }
+      return true;
+    })
     .bindSheet(this.sheetVisible, this.sheetContent(), {
       height: (this.sheetType === SHEET_TOC || this.sheetType === SHEET_SEARCH) ? SheetSize.LARGE : this.sheetHeight(),
       dragBar: true,

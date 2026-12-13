@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "reader-menu-defs",
+      "capability": "阅读菜单动作 ID/文案/几何常量（ReaderView 菜单分派单一事实源）",
+      "canonical": "entry/src/main/ets/ui/reader/ReaderMenuDefs.ets",
+      "mergeTarget": "entry/src/main/ets/ui/reader/ReaderMenuDefs.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/read/ReadMenuActionDefs.kt（动作三元组）+ ReadBookMenuBarBottom.kt（滑杆区间）",
+      "deletePlan": null,
+      "aliases": ["reader menu", "阅读菜单", "ReaderMenuActionId", "菜单动作表"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-13 reader-complete 登记新增：阅读菜单动作分派只认这一张表，新增动作先加 ID 再补 ReaderView.onMenuAction 分支"
+    },
+    {
       "id": "ui-preview",
       "capability": "UI 预览样板（@Preview 预览专段：Preview struct 直填参数默认值/静态 mock，不触 AppModule）",
       "canonical": "entry/src/main/ets/ui/book/info/BookInfoScreen.ets#BookInfoScreenPreview",
