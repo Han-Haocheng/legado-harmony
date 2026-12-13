@@ -1,77 +1,95 @@
-import { hasText as hasSettingText } from '../theme/HasText';
-import { AdaptivePadding } from '../../theme/AdaptivePadding';
-import { HosColors, HosOpacity, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
+import { HdsListItemCard, SuffixSwitch } from '@kit.UIDesignKit';
+import { resolve as resolveText } from '../theme/HasText';
 
 /**
- * SwitchRow —— 开关设置行（替代旧 config 设置组件的 SwitchSettingItem，该文件已在 B2c 整文件删除）。
+ * SwitchRow —— 开关设置行（HDS 重生长，#183 设置二级页重写车道）。
  *
- * 两条触发路径照抄上游（点标题区切换 + 点 Toggle 本身），且**不重复触发**：
- * 点击挂在左侧文本列上，Toggle 的点击冒泡不会回到文本列（旧设置组件里的结论：Toggle 点击会冒泡）。
- * enabled 用 HosOpacity 表达（系统无 disabled 语义色，见 HosTokens 的 HosOpacity 注释）。
+ * 旧实现 = 手拼 Row + Toggle（两条触发路径：点文本列翻转 + Toggle 自身 onChange）；
+ * 本行替换为 HdsListItemCard + SuffixSwitch（CheckOptions）：
+ *   - 整行点击（HdsListItemCard.onClick）与开关自身点击（CheckOptions.onClick）都翻转，
+ *     onChange 里按「值真的变了」短路，避免整行 + onChange 双触发（MyScreen.setWebService 同判据）。
+ *   - isCheck 绑定 @Prop checked：受控值由调用方 save/reload 回流（旧 Toggle isOn 同口径）。
+ *   - 不可用语义（旧 switchEnabled） = 两个触发点内短路 + accessibilityText 标注。
+ * 文案解析走 ui/common 唯一实现 HasText.resolve。
  */
 @Component
 export struct SwitchRow {
-  /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键，本字段只负责「值变了重绘」 */
+  /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop description: ResourceStr = '';
   @Prop checked: boolean = false;
-  /** 不叫 enabled：ArkUI CustomComponent 基类已有 enabled，覆写基类属未定义行为（旧组件同名注释 :289-290） */
+  /** 不叫 enabled：ArkUI CustomComponent 基类已有 enabled，覆写基类属未定义行为（旧组件同名注释） */
   @Prop switchEnabled: boolean = true;
   @Prop rowKey: string = '';
   onCheckedChange: (value: boolean) => void = () => {};
 
-  private idOf(suffix: string): string {
-    return this.rowKey.length > 0 ? 'setting.row.' + this.rowKey + suffix : '';
+  private toggle(): void {
+    if (this.switchEnabled) {
+      this.onCheckedChange(!this.checked);
+    }
+  }
+
+  private secondaryText(): string {
+    const desc: string = resolveText(this.getUIContext(), this.description);
+    return desc.length > 0 ? desc : ' ';
+  }
+
+  /** 无障碍 = 标题 + 说明 + 当前态（+ 不可用） */
+  private accessibility(): string {
+    const ui: UIContext = this.getUIContext();
+    const title: string = resolveText(ui, this.title);
+    const desc: string = resolveText(ui, this.description);
+    const state: string = this.checked ? '已开启' : '已关闭';
+    const disabled: string = this.switchEnabled ? '' : '，不可用';
+    return desc.length > 0 ? title + '，' + desc + '，' + state + disabled : title + '，' + state + disabled;
   }
 
   build() {
-    Row() {
-      Column() {
-        Text(this.title)
-          .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-          .width('100%')
-          .textAlign(TextAlign.Start)
-        if (hasSettingText(this.description)) {
-          Text(this.description)
-            .fontSize(HosType.body3)
-            .fontColor(HosColors.textSecondary)
-            .width('100%')
-            .textAlign(TextAlign.Start)
-            .margin({ top: HosSpacing.xs })
+    HdsListItemCard({
+      textItem: {
+        primaryText: { text: this.title },
+        secondaryText: { text: this.secondaryText() }
+      },
+      suffixItem: new SuffixSwitch({
+        isCheck: this.checked,
+        onChange: (isCheck: boolean) => {
+          // 程序化改 isCheck 也会触发 onChange：只在值真的变化时上报，防双触发
+          if (this.switchEnabled && isCheck !== this.checked) {
+            this.onCheckedChange(isCheck);
+          }
+        },
+        onClick: () => {
+          this.toggle();
         }
+      }),
+      onClick: () => {
+        this.toggle();
+      },
+      accessibilityOptions: {
+        accessibilityText: this.accessibility()
       }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-      .onClick(() => {
-        if (this.switchEnabled) {
-          this.onCheckedChange(!this.checked);
+    })
+  }
+}
+
+/**
+ * ===== 预览（issue #172 用户令：重生长的行原语附 @Preview 静态入口）=====
+ */
+@Preview({ title: 'SwitchRowHDS', width: 360, height: 140, deviceType: 'Phone' })
+@Component
+struct PreviewSwitchRow {
+  build() {
+    Column() {
+      SwitchRow({
+        title: '沉浸光感导航栏顶栏',
+        description: '底栏与顶栏采用沉浸光感材质（与系统背景融合）',
+        checked: true,
+        onCheckedChange: (value: boolean) => {
         }
       })
-      .id(this.idOf('') + '.label')
-
-      Toggle({ type: ToggleType.Switch, isOn: this.checked })
-        .selectedColor(HosColors.emphasize)
-        .enabled(this.switchEnabled)
-        .opacity(this.switchEnabled ? 1 : HosOpacity.disabled)
-        .margin({ left: HosSpacing.sm })
-        .onChange((isOn: boolean) => {
-          if (this.switchEnabled) {
-            this.onCheckedChange(isOn);
-          }
-        })
-        .id(this.idOf(''))
     }
     .width('100%')
-    .alignItems(VerticalAlign.Center)
-    .padding({
-      left: AdaptivePadding.horizontalPadding(),
-      right: AdaptivePadding.horizontalPadding(),
-      top: HosSpacing.rowVertical,
-      bottom: HosSpacing.rowVertical
-    })
-    .constraintSize({ minHeight: HosSizes.settingRowMinHeight })
-    .accessibilityGroup(true)
+    .padding(12)
   }
 }

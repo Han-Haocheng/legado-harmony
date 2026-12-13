@@ -252,9 +252,10 @@ struct Index {
     PersistentStorage.persistProp('shelfLayout', 0);
     PersistentStorage.persistProp('shelfSortCode', 0);
     PersistentStorage.persistProp('shelfSortOrder', 1);
-    // 沉浸光感导航栏顶栏开关（UI 设计指令 3，2026-12-13）：键名约定 shellImmersiveMaterial（boolean，
-    // 默认 false）。壳（MainShell/FloatingTabBar/pages/Index）只读取；外观页 UI 控件归设置重写
-    // 车道，写入 AppStorage.setOrCreate('shellImmersiveMaterial', …) 即全壳响应。
+    // 沉浸光感导航栏顶栏（#183 UI 设计指令 3；壳侧消费键 = shellImmersiveMaterial，
+    // #212 MainShell @StorageProp 只读；外观页开关（设置重写车道）写入即全壳响应）。
+    // 早注册：冷启动先恢复上次开关态，早于 MainShell 挂载。
+    PersistentStorage.persistProp('shellImmersiveMaterial', false);
     MainNavigator.bind(this.pageStack);
     this.initServices();
   }
