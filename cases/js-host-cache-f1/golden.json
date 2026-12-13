@@ -1,0 +1,125 @@
+[
+  {
+    "scenario": "s1-memory-roundtrip",
+    "pages": [
+      {
+        "text": "getFromMemory(k1)=v1"
+      },
+      {
+        "text": "getFromMemory(missing)=null"
+      },
+      {
+        "text": "after deleteMemory(k1)=null"
+      },
+      {
+        "text": "facade.putMemory/getFromMemory=v2"
+      }
+    ]
+  },
+  {
+    "scenario": "s2-put-get-delete",
+    "pages": [
+      {
+        "text": "get(k2)=hello"
+      },
+      {
+        "text": "memory hit after put=hello"
+      },
+      {
+        "text": "get(missing2)=null"
+      },
+      {
+        "text": "delete(k2) then get=null"
+      },
+      {
+        "text": "facade.put/get=world"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-typed-getters",
+    "pages": [
+      {
+        "text": "getInt('42')=42"
+      },
+      {
+        "text": "getInt('abc')=null"
+      },
+      {
+        "text": "getInt(missing)=null"
+      },
+      {
+        "text": "getLong('9007199254740993')=9007199254740992"
+      },
+      {
+        "text": "getLong('x')=null"
+      },
+      {
+        "text": "getDouble('3.14')=3.14"
+      },
+      {
+        "text": "getDouble('nan')=null"
+      },
+      {
+        "text": "getFloat('2.5')=2.5"
+      },
+      {
+        "text": "overwrite put 42->43 getInt=43"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-file-cache",
+    "pages": [
+      {
+        "text": "putFile/getFile=content-1"
+      },
+      {
+        "text": "putFile overwrite=content-2"
+      },
+      {
+        "text": "getByteArray(filekey)=content-2"
+      },
+      {
+        "text": "getFile(missing)=null"
+      },
+      {
+        "text": "delete clears file: getFile(null)"
+      }
+    ]
+  },
+  {
+    "scenario": "s5-clear-source-variables",
+    "pages": [
+      {
+        "text": "kept(other)=yes"
+      },
+      {
+        "text": "v_x cleared=true"
+      },
+      {
+        "text": "userInfo_y cleared=true"
+      },
+      {
+        "text": "loginHeader_z cleared=true"
+      },
+      {
+        "text": "sourceVariable_w cleared=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s6-lru-eviction",
+    "pages": [
+      {
+        "text": "big1 evicted after big2 pushes over 50MB=true"
+      },
+      {
+        "text": "big2 retained=true"
+      },
+      {
+        "text": "putMemory refreshes recency: a retained=true"
+      }
+    ]
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "js-host-cache-f1",
+  "title": "L3 cache 宿主面 golden（A2-F1：CacheManager/WebCacheManager 内存+文件段 1:1 行为）",
+  "lang": "arkts-replay",
+  "mode": "stages",
+  "layer": "logic",
+  "goal": "#183",
+  "upstream": {
+    "repo": "https://github.com/HapeLee/legado-with-MD3",
+    "commit": "2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
+    "paths": [
+      "app/src/main/java/io/legado/app/help/CacheManager.kt",
+      "app/src/main/java/io/legado/app/data/dao/CacheDao.kt",
+      "app/src/main/java/io/legado/app/data/entities/Cache.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；golden 向量按上游源码行号人工推导（README §2），非 kotlinc 执行产物（README §4）"
+  },
+  "stages": [
+    {
+      "name": "actual",
+      "title": "actual：产品 CacheManager.ets 跑 6 场景（31 向量）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "js-host-cache-f1"
+      ],
+      "stdoutFile": "out/js-host-cache-f1/actual-stdout.txt",
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（6 场景 / 31 items）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/js-host-cache-f1/golden.json",
+        "--actual",
+        "out/js-host-cache-f1/actual.json",
+        "--key",
+        "scenario",
+        "--items",
+        "pages",
+        "--field",
+        "text",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "positive-control",
+      "title": "阳性对照：篡改 1 向量必须 FAIL（防 fail-open）",
+      "argv": [
+        "node",
+        "cases/js-host-cache-f1/poison.mjs"
+      ],
+      "expect": {
+        "exit": 1
+      }
+    }
+  ]
+}

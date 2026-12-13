@@ -505,6 +505,24 @@
       ],
       "enforceTargetCmd": "",
       "note": "#183 规格 v2 §2.5 落地（2026-12-13）：BookSearchRouteScreen（发现域）经本页复用，不再是第二搜索入口；ShelfSearchView 已删（357 行）；订阅域为鸿蒙独有（C 类）。"
+    },
+    {
+      "id": "jsHostCache",
+      "capability": "JS 宿主 cache 面（CacheManager 内存/文件缓存 + WebCacheManager 同步门面，JS bindings cache.*）",
+      "canonical": "entry/src/main/ets/help/CacheManager.ets#CacheManager",
+      "mergeTarget": "entry/src/main/ets/help/CacheManager.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/CacheManager.kt（UPSTREAM.lock pin 2e2c63c3）",
+      "deletePlan": "",
+      "aliases": [
+        "CacheManager",
+        "cache 宿主",
+        "WebCacheManager",
+        "js cache"
+      ],
+      "enforceTargetCmd": "",
+      "note": "A2-F1（2026-12-13 Goal #183）登记：cache.* 宿主面唯一出口；cases/js-host-cache-f1 golden。RssSourceExtensions 的内存 sortUrl 缓存不走此族（B2 项另行裁定）。"
     }
   ],
   "exempt": [
