@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import deviceInfo from '@ohos.deviceInfo';
 import { HdsTabs } from '@kit.UIDesignKit';
+import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { FloatingBarInset, FloatingTabBar } from './FloatingTabBar';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
@@ -376,12 +377,14 @@ export struct MainShell {
           this.destinationContent(dest)
         }
       }
-      // 官方 BottomTabBar 形态（UI 设计指令 1，2026-12-13）：页签元素=上图+文字组合，
-      // 图标上、文字下，跟随 HdsTabs 默认样式；text 常传（unlabeled 档为上游字段保留）
-      .tabBar({
-        icon: this.tabIcon(dest.route),
-        text: this.labelVisibilityMode === 'unlabeled' ? undefined : dest.label
-      })
+      // 官方 BottomTabBar 形态（UI 设计指令 1，2026-12-13）：页签元素=上图+文字组合
+      // （BottomTabBarStyle 默认布局）。#183 复测 round-2 实测（dumpLayout）：原
+      // TabBarOptions 对象式写法页签只剩 Text——sys.symbol 资源不是 Image 可渲染图源
+      // （symbol 须 SymbolGlyphModifier），且 HDS 悬浮样式约束仅支持 BottomTabBarStyle/
+      // CustomBuilder；改官方 BottomTabBarStyle + TabBarSymbol（normal=Modifier）。
+      .tabBar(new BottomTabBarStyle({
+        normal: new SymbolGlyphModifier(this.tabIcon(dest.route))
+      }, dest.label))
     }, (dest: MainDestination) => dest.route)
   }
 
