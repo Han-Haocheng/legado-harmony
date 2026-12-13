@@ -369,14 +369,18 @@ export struct MainShell {
   /**
    * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
    * 悬浮胶囊（P3）：API>=23 桶挂 barFloatingStyle+barOverlap；否则普通底栏。
-   * 悬浮胶囊下沿 12vp 带垫透明 Block 层拦触控透传（#189；不遮胶囊矩形）。
+   * #199 定因（2026-12-13 模拟器 uitest 实测）：胶囊 TabBar 命中区为
+   * Transparent（自身+子节点响应、不阻塞兄弟），胶囊矩形内点击=页签与页面元素
+   * 双命中；#192 的 12vp 垫层只盖下沿带，非真实穿透面。
    */
   build() {
     if (this.floatingBarSupported() && this.showBottomView) {
-      // #189 触控拦截：悬浮胶囊只命中胶囊矩形；barOverlap(true)（官方悬浮形态约束）
-      // 把 TabContent 铺到胶囊后面，胶囊下沿 12vp 带（barBottomMargin 同值）点击会
-      // 透传到页面内容。Stack 顶层垫全宽 12vp 透明 Block 层吸收该带触控；层不与
-      // 胶囊矩形重叠，胶囊命中不受影响；普通底栏分支无透传区，不改。
+      // #199 定因（2026-12-13 模拟器 127.0.0.1:5555 uitest dumpLayout 实测）：悬浮
+      // 胶囊 TabBar[66,2496][1214,2692] hitTestBehavior=Transparent（不阻塞兄弟），
+      // 点『订阅』页签(783,2597)双命中：页签切页成功 + TabContent 内『替换净化』项
+      // [98,2391][1182,2615] 同时触发打开替换净化页。#192 的 12vp Block 垫层
+      // [0,2692][1280,2734] 只盖胶囊下沿带，不覆盖胶囊矩形，修的不是真实穿透面；
+      // SDK @hms.hds.hdsBaseComponent.d.ets(:5008-5425) 无 hitTest 相关 API 可关。
       Stack({ alignContent: Alignment.Bottom }) {
         HdsTabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
           this.tabContents()
