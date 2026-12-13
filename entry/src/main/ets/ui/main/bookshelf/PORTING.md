@@ -107,18 +107,20 @@
 | 分页 | `HorizontalPager` | `Swiper`（`loop(false)` / `indicator(false)`），左右滑切分组 |
 | 书籍区 | `LazyVerticalGrid` | `Refresh` + `Grid/GridItem` + `LazyForEach`（key = bookUrl，按宽度断点切列数） |
 | 列表态 | `LazyColumn` | `List/ListItem + LazyForEach` |
-| 编辑态浮层 | 顶部居中摘要卡（已选N本 · 共M本 + 分组名胶囊） | `Stack(alignContent: Top)` 叠在分页之上：✕ + 计数 + 分组名胶囊（点开分组菜单） |
-| 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 移到分组） |
+| 选择模式功能栏 | 顶部居中摘要卡 + 批量操作 | 批量态顶栏 = 「已选X本 · 共Y本」+ ✕（HdsNavigation.titleBar 广播）；底部功能栏 = `SelectionActionBar` 两键（标签处理 / 删除） |
+| 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 标签规则 / 标签设置 / 选择模式标签处理；旧「移到分组」面已删） |
 | 空态 | 两种文案（书架空 / 搜索无结果） | `EmptyMessage`：书架空 =「书架还空着，先去搜索书籍或从发现里添加吧！」；搜索无结果 =「没有书籍，尝试全局搜索」+ 按钮 |
 
 ### 6.2 操作习惯核对（ui-baseline §5 + 规格 A8）
 
 - [x] 点击书卡 → **进阅读器**（`onOpenBook(bookUrl, bookType)`；宿主按类型分派 阅读页 / 漫画页 / 朗读页）
-- [x] 长按书卡 → **书籍详情**（`onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
+- [x] 长按书卡 → **进入选择模式并选中该书**（P4 拍板；详情入口 = 卡片角标信息钮 `onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
 - [x] 搜索图标：点击 = 全局搜索页；长按 = 展开/收起内联筛选条
 - [x] 内联搜索框回车 = 全局搜索
-- [x] ⋮ 菜单 → 「选择模式」进编辑模式（13 项，含导入本地书籍）
-- [x] 编辑态：左 ✕ 退出；顶栏批量操作（全选/反选/下载/移入分组/删除；私密按上游门控）
+- [x] 长按书卡 = 进选择模式（2026-12-13 用户令）；⋮ 菜单 = 导入 / 标签管理 / 批量管理（键面瘦身 3 键口径）
+- [x] 选择模式：顶栏「已选X本 · 共Y本」+ ✕ 退出；功能栏两键 = **标签处理** / **删除**（2026-12-13 用户令③：旧「移动到分组」独立入口与全选/反选/下载/私密键同 PR 删，手动归类统一走标签处理）
+- [x] 标签处理 → 单层 bindSheet 全部自定义标签（groupId > 0）复选列表：初始勾选 = 选中书籍标签并集（books.group 位或）；勾 = 批量加、取消 = 批量移除（位掩码口径同 TagGroupRuleApplier / BookshelfQuery）
+- [x] 删除 → 确认弹窗（文案含选中数量）→ 整本下架：先删章节行、再删书行（上游 DeleteBooksUseCase 顺序；deleteOriginal 删源文件与书源 onDeleteFromShelf 回调端口未接线，见 BookshelfViewModel 注释登记）
 - [x] 返回 → 交给 `Navigation` 栈（本页是一级目的地，`hideBackButton(true)`）
 - [x] 空态 → 文案 + 下一步动作（全局搜索）
 - [x] 加载/失败态 → 读取失败 / 导入失败 toast

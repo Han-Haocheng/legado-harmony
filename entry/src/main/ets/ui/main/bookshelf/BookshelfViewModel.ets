@@ -256,27 +256,6 @@ export class BookshelfViewModel {
       this.notify();
       return;
     }
-    if (intent.kind === BookshelfIntentKind.SELECT_ALL_VISIBLE) {
-      const urls: string[] = [];
-      for (const book of this.state.books) {
-        urls.push(book.bookUrl);
-      }
-      this.state.selectedBookUrls = urls;
-      this.notify();
-      return;
-    }
-    if (intent.kind === BookshelfIntentKind.INVERT_VISIBLE_SELECTION) {
-      const selected: string[] = this.state.selectedBookUrls;
-      const inverted: string[] = [];
-      for (const book of this.state.books) {
-        if (selected.indexOf(book.bookUrl) < 0) {
-          inverted.push(book.bookUrl);
-        }
-      }
-      this.state.selectedBookUrls = inverted;
-      this.notify();
-      return;
-    }
     if (intent.kind === BookshelfIntentKind.TOGGLE_BOOK_SELECTION) {
       const selected: string[] = this.state.selectedBookUrls.slice();
       const index: number = selected.indexOf(intent.bookUrl);
@@ -287,10 +266,6 @@ export class BookshelfViewModel {
       }
       this.state.selectedBookUrls = selected;
       this.notify();
-      return;
-    }
-    if (intent.kind === BookshelfIntentKind.MOVE_BOOKS_TO_GROUP) {
-      await this.moveToGroup(intent.bookUrls, intent.groupId);
       return;
     }
     if (intent.kind === BookshelfIntentKind.DELETE_BOOKS) {
@@ -312,19 +287,62 @@ export class BookshelfViewModel {
     this.onEffect(BookshelfEffect.toast('该功能尚未移植'));
   }
 
-  /** 批量移动分组：上游 BookGroupDao.moveBook（整值替换，不进位或） */
-  private async moveToGroup(bookUrls: string[], groupId: number): Promise<void> {
-    try {
-      for (const url of bookUrls) {
-        await AppModule.bookGroups.moveBook(url, groupId);
+  /**
+   * 选中书籍的标签并集（books.group 位或）——选择模式「标签处理」Sheet 的初始勾选态
+   * （2026-12-13 用户令 #183 选择模式规格勾选 1：初始勾选 = 选中书籍标签并集视图）。
+   */
+  tagMaskOfSelected(bookUrls: string[]): number {
+    let mask: number = 0;
+    for (const url of bookUrls) {
+      for (const book of this.allBooks) {
+        if (book.bookUrl === url) {
+          mask = mask | book.group;
+          break;
+        }
       }
-      this.state.selectedBookUrls = [];
-      this.state.editMode = false;
+    }
+    return mask;
+  }
+
+  /**
+   * 批量加标签（勾选）：books.group 位或上组位，只加不减——与 BookExtensions.applyTagGroupRules /
+   * TagGroupRuleApplier 同一条位掩码口径（number 32 位有符号位或的 C 类退化见彼处 TODO）。
+   * 写入走 AppModule.books.updateAll（上游 update(vararg) 对应物），只写变化的行。
+   */
+  async addBooksTag(bookUrls: string[], groupId: number): Promise<void> {
+    await this.writeBooksTag(bookUrls, groupId, true);
+  }
+
+  /** 批量移除标签（取消勾选）：books.group 按位清零该组位；只写变化的行。 */
+  async removeBooksTag(bookUrls: string[], groupId: number): Promise<void> {
+    await this.writeBooksTag(bookUrls, groupId, false);
+  }
+
+  private async writeBooksTag(bookUrls: string[], groupId: number, add: boolean): Promise<void> {
+    try {
+      const updates: Book[] = [];
+      for (const url of bookUrls) {
+        for (const book of this.allBooks) {
+          if (book.bookUrl !== url) {
+            continue;
+          }
+          const next: number = add ? (book.group | groupId) : (book.group & ~groupId);
+          if (next !== book.group) {
+            const copy: Book = Book.copyOf(book);
+            copy.group = next;
+            updates.push(copy);
+          }
+          break;
+        }
+      }
+      if (updates.length > 0) {
+        await AppModule.books.updateAll(updates);
+      }
       await this.load();
-      this.onEffect(BookshelfEffect.toast('已移动到分组'));
+      this.onEffect(BookshelfEffect.toast(add ? '已加标签' : '已移除标签'));
     } catch (err) {
-      Logger.error('moveToGroup failed: ' + (err as Error).message);
-      this.onEffect(BookshelfEffect.toast('移动失败'));
+      Logger.error('writeBooksTag failed: ' + (err as Error).message);
+      this.onEffect(BookshelfEffect.toast('标签更新失败'));
     }
   }
 
