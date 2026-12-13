@@ -137,6 +137,8 @@ export struct FindScreen {
       this.groupRows = await this.buildGroupRows();
       this.loadError = '';
       this.applyGroup(this.selectedKey);
+      // B1 复测支撑（issue #183）：hilog 过滤 FindScreen.load——ok 行 = 读库成功（total=0 即导入未成功/无启用源），failed 行 = 读库异常
+      Logger.info('FindScreen.load ok: total=' + this.total.toString() + ' withRule=' + withRule.toString() + ' shown=' + this.shown.toString());
     } catch (err) {
       const message: string = (err as Error).message;
       Logger.error('FindScreen.load failed: ' + message);

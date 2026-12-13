@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "backup-rss-domain",
+  "title": "备份 RSS 域（rssSources.json 解析兜底 45 字段 × 上游默认值，逻辑面 1:1）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/RssSource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/Restore.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库（pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；golden 阶段现场从 RssSource.kt 抽构造默认值，缺上游时 SKIP。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "golden",
+      "title": "golden 生成（45 字段默认值 × 3 场景，真源=上游 .kt）",
+      "argv": ["node", "cases/backup-rss-domain/gen-golden.mjs"],
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "重放 3 场景（真实函数体 Node 执行）",
+      "argv": ["node", "cases/backup-rss-domain/replay.mjs"],
+      "stdoutFile": "out/backup-rss-domain/actual.json",
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（3/3 场景，totalItems=137>0）",
+      "argv": ["node", "cases/backup-rss-domain/verify.mjs"],
+      "expect": { "exit": 0 }
+    }
+  ]
+}
