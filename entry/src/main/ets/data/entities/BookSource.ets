@@ -28,7 +28,7 @@ import { ExploreKind } from './rule/ExploreKind';
 import { FlexChildStyle } from './rule/FlexChildStyle';
 import { Cache } from './Cache';
 import { CacheManager } from '../../help/CacheManager';
-import { SourceScopeBindings } from '../../service/jsengine/SourceScopeBindings';
+import { exploreKindsKey, extractExploreJsStr } from '../../service/jsengine/SourceScopeBindings';
 import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
 import type { CacheDao } from '../dao/CacheDao';
 
@@ -945,7 +945,7 @@ export class BookSource {
       // A2-A3 接线（Goal #183）：上游 BookSourceExtensions L70-96 —— exploreKindsMap 内存缓存 →
       // aCache 等价（CacheManager 文件段）读取 → miss 时 evalJS(jsStr){put("infoMap", …)} 取 ruleStr
       // 并回写缓存；失败 → ExploreKind("ERROR:…", 堆栈) 兜底（上游不抛）。
-      const cacheKey: string = SourceScopeBindings.exploreKindsKey(this.bookSourceUrl, exploreUrl);
+      const cacheKey: string = exploreKindsKey(this.bookSourceUrl, exploreUrl);
       const memoryHit: ExploreKind[] | undefined = BookSource.exploreKindsMemory.get(cacheKey);
       if (memoryHit !== undefined) {
         return memoryHit;
@@ -956,7 +956,7 @@ export class BookSource {
         // 上游 infoMap = getExploreInfoMap(bookSourceUrl)（InfoMap(sourceUrl): MutableMap）；
         // 本端 JSON 对象形态——put/get 方法面缺口见 cases/js-host-source-scope-a3/README §3。
         const infoMapJson: string = '{"sourceUrl":' + JSON.stringify(this.bookSourceUrl) + '}';
-        const jsStr: string = SourceScopeBindings.extractExploreJsStr(exploreUrl);
+        const jsStr: string = extractExploreJsStr(exploreUrl);
         try {
           const evaluated: Object | null = SourceScopeEvaluator.evalSourceJs(this.jsLib, this.bookSourceUrl, infoMapJson, jsStr);
           ruleStr = evaluated === null ? '' : String(evaluated).trim();
@@ -996,7 +996,7 @@ export class BookSource {
 
   /** 上游 BookSourceExtensions clearExploreKindsCache：aCache 等价（CacheManager 文件段）+ 内存缓存清除。 */
   clearExploreKindsCache(): void {
-    CacheManager.delete(SourceScopeBindings.exploreKindsKey(this.bookSourceUrl, this.exploreUrl ?? ''));
+    CacheManager.delete(exploreKindsKey(this.bookSourceUrl, this.exploreUrl ?? ''));
     BookSource.exploreKindsMemory.clear();
   }
 
