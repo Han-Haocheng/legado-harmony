@@ -121,4 +121,10 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 
 - 本批删除（替换即删除）：`entry/src/main/ets/view/ShelfSearchView.ets`（357 行，W1-v2 删壳后遗留的死组件，零 import 点——语义并入 ROUTE_SEARCH 合并页书籍域，BookshelfQuery.matchesSearchKey 为唯一本地检索实现）。
 - 本批新增 `ui/main/search/GlobalSearchScreen.ets`（三域合并页，规格 v2 §2.5）：发现域经本页复用 `BookSearchRouteScreen`（BookSearchModel 链零改动，非第二实现）；订阅域检索复用 `RssArticleDao.flowByOriginSort`（只读，C 类登记 known-deviations）。
+
+## 2026-12-13 二级页骨架统一（#183 车道 2，feat/secondary-page-unify）
+
+- 新增唯一 canonical：`ui/common/SecondaryPage.ets`（族 `secondaryPage`，reuse-index 已登记，upstream = ux-design「标题栏/组件构成/二级页标题」节）。
+- 本批收口（替换即删除）：ui/config/** 21 文件直切 SecondaryPage（20 子页屏 + ConfigNavScreen 内占位子页）；`SettingsPage` 58 行壳实现删除、降级为签名兼容壳（build 委托 SecondaryPage，零布局实现）——**过渡并行项**：其 9 个 ui/config 外消费屏（about/CrashReportScreen、book/cache/manage/CacheMaintenanceScreen、book/info/edit/BookInfoEditScreen、book/readaloud/cache/TtsCacheScreen、book/readaloud/cast/CastCapsuleStyleScreen、book/readaloud/cast/MultiRoleRuleScreen、book/searchContent/SearchContentScreen、book/toc/rule/preview/TxtTocRulePreviewScreen、replace/edit/ReplaceEditScreen）不在本车道写域，第二波逐屏换用 SecondaryPage 后整文件删除。
+- 待第二波（用户令 2026-12-13）：rss/**、explore/**、bookshelf 相关二级页（MainShell/FloatingTabBar/FindScreen/SubscribeScreen/BookshelfScreen 在飞车道，禁碰）；ConfigNavScreen 设置主页 AppBar 直用（带搜索动作，属「标题栏 + 右侧动作区」形态，待动作形态统一后收口）。本清单只许变短。
 - reuse-index 登记 `globalSearch` 族（canonical=GlobalSearchScreen.ets）；门禁读数：check-ui-kit PASS（基线随删净收紧：hex 108→85、dimen 288→258、radius 57→47，ShelfSearchView 残留条目清零）、check-ui-tokens PASS（间距 150 低于基线 -5）、check-no-dup PASS（29 族未上涨）。

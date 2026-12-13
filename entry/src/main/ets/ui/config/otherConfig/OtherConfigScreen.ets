@@ -9,7 +9,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../../main/MainNavigator';
 import { RuleSubParam, ROUTE_RULE_SUB } from '../../main/MainNavKey';
-import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 高级（其他）设置页。
@@ -69,7 +69,7 @@ export struct OtherConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '高级', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '高级', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         DropdownRow({
           title: '语言',

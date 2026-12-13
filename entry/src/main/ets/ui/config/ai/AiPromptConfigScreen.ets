@@ -1,12 +1,12 @@
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
 
 /**
  * 提示词设置。上游：ui/config/ai/prompt/AiPromptConfigScreen.kt（181 行）+ AiPromptConfigViewModel.kt。
  *
- * 组件映射：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
+ * 组件映射：AppScaffold+TopAppBar → SecondaryPage；SplicedColumnGroup → SettingsGroup；
  *   NavRow（行尾 IconButton「重置」）→ NavRow + 行内 Button；
  *   AppAlertDialog（编辑提示词 / 全部恢复默认）→ bindSheet（多行 TextArea）+ promptAction.showDialog。
  *
@@ -137,7 +137,7 @@ export struct AiPromptConfigScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: '提示词设置', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: '提示词设置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '提示词设置' }) {
           ForEach(this.rows, (row: AiPromptTaskRow) => {
             NavRow({

@@ -3,13 +3,13 @@ import { AiConfigData, AiConfigSnapshot, AiModelRow, AiProviderRow } from './AiC
 import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
 import { HosFontPx, HosSpacing } from '../../theme/HosTokens';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
 
 /**
  * AI 设置（一级页）。上游：ui/config/ai/AiConfigScreen.kt（214 行）+ AiConfigViewModel.kt。
  *
  * 组件映射（按 docs/ui-baseline.md）：
- *   AppScaffold + GlassMediumFlexibleTopAppBar  → SettingsPage（含返回键与标题）
+ *   AppScaffold + GlassMediumFlexibleTopAppBar  → SecondaryPage（含返回键与标题）
  *   SplicedColumnGroup × 4（供应商 / 模型 / 任务 / AI 技能）→ SettingsGroup + NavRow
  *   AppModalBottomSheet（选择模型）              → bindSheet + List/ListItem
  *   SnackbarHost                                → AppToast.show
@@ -139,7 +139,7 @@ export struct AiConfigScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: 'AI 设置', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: 'AI 设置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '供应商' }) {
           ForEach(this.snapshot.providers, (provider: AiProviderRow) => {
             NavRow({

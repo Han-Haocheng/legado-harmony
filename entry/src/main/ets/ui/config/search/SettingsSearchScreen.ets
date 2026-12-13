@@ -3,7 +3,7 @@ import { SettingsSearchJump } from '../../widget/components/SearchableSetting';
 import { HosFontScale } from '../../theme/HosTokens';
 import { SettingSearchEntry, SettingsSearchMatcher } from './SettingSpec';
 import { SettingsSearchCatalog } from './SettingsSearchCatalog';
-import { NavRow, SettingsGroup, SettingsPage, SettingsTheme } from '../../common';
+import { NavRow, SettingsGroup, SecondaryPage, SettingsTheme } from '../../common';
 
 /**
  * 搜索设置项。
@@ -68,7 +68,7 @@ export struct SettingsSearchScreen {
   }
 
   build() {
-    SettingsPage({
+    SecondaryPage({
       title: '搜索设置项',
       pageKey: 'settingsSearch',
       onBack: () => {

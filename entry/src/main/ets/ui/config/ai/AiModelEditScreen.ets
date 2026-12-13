@@ -5,7 +5,7 @@ import { TranslationConstants } from '../../../domain/model/TranslationConstants
 import { AiModelProfile } from '../../../data/entities/AiModelProfile';
 import { AiProviderProfile } from '../../../data/entities/AiProviderProfile';
 import { Logger } from '../../../utils/AppLog';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SliderRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, InputRow, DropdownRow, SliderRow, AppToast } from '../../common';
 
 /** 模型 defaultParamsJson 的解析目标（上游 AiGenerationParams 的存储字段） */
 class StoredModelParams {
@@ -24,7 +24,7 @@ class TokenLimitOptions {
 /**
  * 模型编辑。上游：ui/config/ai/AiModelEditScreen.kt（259 行）+ AiModelEditViewModel.kt。
  *
- * 组件映射：AppScaffold+TopAppBar → SettingsPage；SplicedColumnGroup → SettingsGroup；
+ * 组件映射：AppScaffold+TopAppBar → SecondaryPage；SplicedColumnGroup → SettingsGroup；
  *   DropdownListSettingItem → DropdownRow；InputRow → InputRow；
  *   SliderRow（温度，steps=19、decimal）→ SliderRow；FAB 保存 → 页尾整行 Button。
  *
@@ -188,7 +188,7 @@ export struct AiModelEditScreen {
 
   build() {
     Column() {
-      SettingsPage({ title: '模型配置', onBack: () => { this.onBack(); } }) {
+      SecondaryPage({ title: '模型配置', onBack: () => { this.onBack(); } }) {
         SettingsGroup({ title: '模型配置' }) {
           if (this.providers.length === 0) {
             NavRow({

@@ -4,7 +4,7 @@ import { AppShellSettings } from '../../../help/config/settings/AppShellSettings
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
 import { MainNavigator } from '../../main/MainNavigator';
 import { ConfigNav } from '../ConfigNav';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow } from '../../common';
 
 /**
  * 外观（主题设置）页 —— 卡①：先落「界面组」。
@@ -77,7 +77,7 @@ export struct ThemeConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '外观', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '外观', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: '主题模式' }) {
         DropdownRow({
           title: '深色模式',

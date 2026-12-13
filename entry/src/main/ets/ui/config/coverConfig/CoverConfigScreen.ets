@@ -4,7 +4,7 @@ import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { ColorUtils } from '../../common/theme/ColorUtils';
 import { CoverSettings } from '../../../help/config/settings/CoverSettings';
 import { ConfigNav } from '../ConfigNav';
-import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, NavRow, DropdownRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 
 /**
  * 封面设置页。
@@ -77,7 +77,7 @@ export struct CoverConfigScreen {
     });
   }
 
-  /** 取色器浮层（挂在 SettingsPage 上，不改变页面布局） */
+  /** 取色器浮层（挂在 SecondaryPage 上，不改变页面布局） */
   @Builder
   colorPickerOverlay() {
     ColorPickerSheet({
@@ -100,7 +100,7 @@ export struct CoverConfigScreen {
 
   build() {
     Column() {
-    SettingsPage({ title: '封面设置', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '封面设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         SwitchRow({
           title: '仅 WiFi',

@@ -1,20 +1,20 @@
-/* 旧令牌 import 已随迁移清空：../../theme/HosTokens */
-import { PageScaffold } from '../scaffold/PageScaffold';
-import { HosColors } from '../../../ui/theme/HosTokens';
+import { SecondaryPage } from '../SecondaryPage';
 
 /**
- * SettingsPage —— 设置子页外壳（替代旧 config 设置组件里手拼的返回行 + Scroll，该文件已在 B2c 整文件删除）。
+ * SettingsPage —— 设置子页外壳（过渡别名壳，2026-12-13 二级页骨架统一批）。
  *
- * 结构照旧：顶栏（返回 + 居中标题）+ 内容滚动区。顶栏改由 ui/common/scaffold 提供，
- * 与胶囊样式屏、后续所有设置屏共用一份 48vp 热区实现（原来是本文件手写 Text('‹')）。
+ * 标题栏/滚动壳实现已整体收进 ui/common/SecondaryPage.ets（官方二级页标题构成：
+ * 返回钮 + 左对齐页名 + 内容插槽，数值全部取官方推荐值，见该文件头）；本文件自身
+ * 不再持有任何布局实现，只剩签名兼容层——ui/config/** 之外的 9 个消费屏
+ * （book/about/replace 域，不在二级页车道写域）仍 import 本名；这些屏逐屏换用
+ * SecondaryPage 后整文件删除（docs/facts/no-dup-migration.md「2026-12-13 二级页骨架统一」节）。
  *
- * 与旧实现的可见差异只有一处，已登记：返回键 id 由无改成 <pageKey>.back（旧实现无 id），
- * 便于 UiTest 定位；pageKey 缺省 'settingsPage'，不传也不影响任何既有调用点。
+ * 可见差异（全消费端统一）：页名从居中改为左对齐（官方 NavDestination 通用标题默认形态）；
+ * 其余取值不变（页名 20fp Medium、栏高 56vp、返回键 48vp 热区、内容滚动壳 8/24vp）。
+ * pageKey 契约不变：默认 'settingsPage'，传了的屏（如 settingsSearch）id 原样保留。
  */
 @Component
 export struct SettingsPage {
-  /** 订阅应用内字号倍数：HosTokens 的 getter 读同一个 AppStorage 键 */
-  @StorageProp('appFontScale') appFontScale: number = 1;
   @Prop title: ResourceStr = '';
   @Prop pageKey: string = 'settingsPage';
   onBack: () => void = () => {};
@@ -25,11 +25,9 @@ export struct SettingsPage {
   }
 
   build() {
-    PageScaffold({
+    SecondaryPage({
       title: this.title,
-      barKey: this.pageKey,
-      showBack: true,
-      backLabel: '返回',
+      pageKey: this.pageKey,
       onBack: () => {
         this.onBack();
       },
@@ -41,18 +39,6 @@ export struct SettingsPage {
 
   @Builder
   body() {
-    Scroll() {
-      Column() {
-        this.content()
-      }
-      .width('100%')
-      .padding({ top: 8, bottom: 24 })
-    }
-    .width('100%')
-    .height('100%')
-    .align(Alignment.Top)
-    .scrollBar(BarState.Off)
-    .edgeEffect(EdgeEffect.Spring)
-    .backgroundColor(HosColors.background)
+    this.content()
   }
 }

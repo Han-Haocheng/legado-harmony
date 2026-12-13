@@ -2,7 +2,7 @@ import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { TranslationConstants } from '../../../help/config/settings/TranslationConstants';
 import { TranslationSettings } from '../../../help/config/settings/TranslationSettings';
-import { SettingsPage, SettingsGroup, NavRow, DropdownRow, SliderRow } from '../../common';
+import { SecondaryPage, SettingsGroup, NavRow, DropdownRow, SliderRow } from '../../common';
 
 /**
  * 翻译设置页。
@@ -33,7 +33,7 @@ export struct TranslationConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '翻译设置', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '翻译设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: '翻译提供商' }) {
         DropdownRow({
           title: '提供商',

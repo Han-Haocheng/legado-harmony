@@ -4,7 +4,7 @@ import { MangaSettings } from '../../../help/config/settings/MangaSettings';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
 import { ColorPickerSheet } from '../../theme/ColorPickerSheet';
 import { ColorUtils } from '../../common/theme/ColorUtils';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow, SettingsTheme } from '../../common';
 
 /**
  * 漫画设置页。
@@ -105,7 +105,7 @@ export struct MangaConfigScreen {
     return ColorUtils.toHex(this.settings.background);
   }
 
-  /** 取色器浮层：挂在 SettingsPage 上，不改页面布局 */
+  /** 取色器浮层：挂在 SecondaryPage 上，不改页面布局 */
   @Builder
   colorPickerOverlay() {
     ColorPickerSheet({
@@ -132,7 +132,7 @@ export struct MangaConfigScreen {
 
   build() {
     Column() {
-    SettingsPage({ title: '漫画设置', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '漫画设置', onBack: () => { this.onBack(); } }) {
       SettingsGroup() {
         SwitchRow({
           title: '漫画浏览',

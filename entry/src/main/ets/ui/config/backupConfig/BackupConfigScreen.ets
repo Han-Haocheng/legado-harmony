@@ -1,7 +1,7 @@
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { BackupSettings } from '../../../help/config/settings/BackupSettings';
-import { SettingsPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 
 /**
  * 备份与恢复页 —— 卡②：先落「WebDav 设置」表单段。
@@ -45,7 +45,7 @@ export struct BackupConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '备份与恢复', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '备份与恢复', onBack: () => { this.onBack(); } }) {
       SettingsGroup({ title: 'WebDav 设置' }) {
         InputRow({
           title: 'WebDav 服务器地址',

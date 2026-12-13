@@ -2,7 +2,7 @@ import { HosFontScale } from '../../theme/HosTokens';
 import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../../../help/config/settings/ReadSettings';
-import { SettingsPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
+import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, SwitchRow, SettingsTheme, AppToast } from '../../common';
 import { BubblePackageManager, BubblePackageConfig, BubblePackageEntry } from '../../../help/config/BubblePackageManager';
 import { AppModule } from '../../../di/AppModule';
 
@@ -70,7 +70,7 @@ export struct BubbleConfigScreen {
   }
 
   build() {
-    SettingsPage({ title: '段评气泡', onBack: () => { this.onBack(); } }) {
+    SecondaryPage({ title: '段评气泡', onBack: () => { this.onBack(); } }) {
       Column() {
         Text('段评气泡把书源里的段评数字转成原生 SVG 气泡。点一下某个样式即可应用。')
           .fontSize(HosFontScale.px(12))
