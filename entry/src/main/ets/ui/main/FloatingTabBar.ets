@@ -125,6 +125,16 @@ export struct FloatingTabBar {
     HdsTabs({ barPosition: BarPosition.End, index: this.index, controller: this.controller }) {
       this.tabs()
     }
+    // #183 点按穿透修复（2026-12-13 round-4）：悬浮 bar 层 hitTestBehavior=Transparent
+    // （#223 dumpLayout 取证）=「自身与子节点响应、不阻塞兄弟」（enums.d.ts HitTestMode
+    // Transparent 注释原文），bar 与 TabContent 是 HdsTabs 内部 Stack 的重叠兄弟节点，
+    // Transparent 即放行下层内容命中——点 bar 动作落到下层内容。根层显式设官方
+    // HitTestMode.Default（「自身与子节点响应、阻塞兄弟」，同枚举 Default 注释原文）：
+    // 按 Stack 重叠命中官方语义（触摸测试控制.md：上层未设 Transparent 时默认只测
+    // 最上层节点），bar 子项页签命中在前不受影响（子节点响应不回退），兄弟内容层
+    // 被根层 Default 阻断，穿透消失。命中仲裁全部走官方 hitTestBehavior 语义，
+    // 无垫层/禁带/自算（#192/#207 教训）。官方胶囊视觉（#228）不动。
+    .hitTestBehavior(HitTestMode.Default)
     .vertical(false)
     .barMode(BarMode.Fixed)
     .barHeight('auto')
