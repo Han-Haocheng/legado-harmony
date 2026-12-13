@@ -373,6 +373,7 @@ export struct MainShell {
         }
         .width('100%')
         .height('100%')
+      }
       // 官方 BottomTabBar 形态（UI 设计指令 1，2026-12-13）：页签元素=上图+文字组合
       // （BottomTabBarStyle 默认布局）。#183 复测 round-2 实测（dumpLayout）：原
       // TabBarOptions 对象式写法页签只剩 Text——sys.symbol 资源不是 Image 可渲染图源
