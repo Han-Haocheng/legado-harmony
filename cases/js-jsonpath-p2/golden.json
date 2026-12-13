@@ -1,0 +1,82 @@
+[
+  {
+    "scenario": "s1-index",
+    "pages": [
+      {
+        "text": "$.a.b[0]=v0"
+      }
+    ]
+  },
+  {
+    "scenario": "s2-missing-null",
+    "pages": [
+      {
+        "text": "$.x.y.missing=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-root-doc",
+    "pages": [
+      {
+        "text": "whole doc=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-quoted-key",
+    "pages": [
+      {
+        "text": "$['quoted key']=\"qk\""
+      }
+    ]
+  },
+  {
+    "scenario": "s5-scalar-stringify",
+    "pages": [
+      {
+        "text": "$.num=42|$.flag=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s6-list-as-json",
+    "pages": [
+      {
+        "text": "$.list=1,2"
+      }
+    ]
+  },
+  {
+    "scenario": "s7-string-list",
+    "pages": [
+      {
+        "text": "getStringList strs=[\"a\",\"b\"]|mixed=[\"1\",\"{\\\"x\\\":2}\"]"
+      }
+    ]
+  },
+  {
+    "scenario": "s8-get-list",
+    "pages": [
+      {
+        "text": "getList arr len=2"
+      }
+    ]
+  },
+  {
+    "scenario": "s9-get-object",
+    "pages": [
+      {
+        "text": "getObject obj={\"k\":\"v\"}"
+      }
+    ]
+  },
+  {
+    "scenario": "s10-unsupported",
+    "pages": [
+      {
+        "text": "unsupported threw name=JsonPathUnsupportedError"
+      }
+    ]
+  }
+]

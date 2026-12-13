@@ -5,6 +5,13 @@
       "path": "./src/main/cpp/CMakeLists.txt",
       "cppFlags": "",
       "abiFilters": ["arm64-v8a"]
+    },
+    // P0-a（Goal #183）：libquickjsbridge.so 注册进 entry 域（runtimeOnly 声明面，官方
+    // js-apis-load-native-module 依赖方配置要求）。
+    "arkOptions": {
+      "runtimeOnly": {
+        "packages": ["libquickjsbridge.so"]
+      }
     }
   },
   "targets": [

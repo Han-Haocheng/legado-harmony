@@ -23,6 +23,12 @@ export default class EntryAbility extends UIAbility {
     //    实测等到它就绪时系统早已按「系统亮色」画完启动背景 → 暗色冷启动整屏 #FFFFFF ≈1.4s
     //    （2026-12-01 设备复验：系统亮色 + 应用内强制暗色）。
     this.applyThemeModeEarly();
+    // P0-a（Goal #183）：主线程预加载 @legado/jsengine（进程级 dlopen 注册 libquickjsbridge.so），
+    // 使 worker 线程后续 import 命中进程缓存——jscrash-2054/2055 worker 首次 import dlopen failed
+    // （NativeModuleErrorInfo load module default/entry failed）的防御层；不阻塞启动。
+    import('@legado/jsengine').catch((err: Object) => {
+      hilog.error(DOMAIN, TAG, 'jsengine preload failed: %{public}s', String(err));
+    });
     // ② 设置系统仍照旧异步装配（页面侧 await AppConfigBootstrap.ready）
     AppConfigBootstrap.start(this.context);
     // 多角色识别符号的 prefs 句柄（上游由 Koin 注入全局 Context；本端在组合根注入，可随时 getSync）

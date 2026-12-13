@@ -28,6 +28,7 @@ import { ExploreKind } from './rule/ExploreKind';
 import { FlexChildStyle } from './rule/FlexChildStyle';
 import { Cache } from './Cache';
 import { CacheManager } from '../../help/CacheManager';
+import { Logger } from '../../utils/AppLog';
 import { exploreKindsKey, extractExploreJsStr } from '../../service/jsengine/SourceScopeBindings';
 import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
 import type { CacheDao } from '../dao/CacheDao';
@@ -975,7 +976,17 @@ export class BookSource {
       return jsKinds;
     }
     if (isJsonArrayText(exploreUrl)) {
-      return parseExploreKindsJson(exploreUrl);
+      try {
+        return parseExploreKindsJson(exploreUrl);
+      } catch (err) {
+        // P2（Goal #183）：坏 JSON 发现规则——按源名归因记日志（不打印整段原文，jscrash 证据：
+        // hcap2 21:06:53 Invalid URL format 时整段 JSON 进日志），回落上游 ERROR 项语义。
+        const msg: string = err instanceof Error ? err.message : String(err);
+        Logger.error('exploreKinds JSON 解析失败 [' + this.bookSourceName + ']: ' + msg.substring(0, 120));
+        const errorKind = new ExploreKind();
+        errorKind.title = 'ERROR:' + msg.substring(0, 120);
+        return [errorKind];
+      }
     }
     const kinds: ExploreKind[] = [];
     const rawSegments: string[] = exploreUrl.split(/(?:&&|\n)+/);
