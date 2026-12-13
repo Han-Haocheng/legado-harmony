@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigation, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions, HdsNavigationMenuItemOptions, HdsNavigationMenuContentOptions, HdsNavigationIconOptions, BottomBuilderParams } from '@kit.UIDesignKit';
+import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigation, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions, HdsNavigationMenuItemOptions, HdsNavigationMenuContentOptions, HdsNavigationIconOptions, BottomBuilderParams, HideMode, DynamicHideParams, TitleBarStyleOptions, SystemMaterialParams } from '@kit.UIDesignKit';
 import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { AppConfigBootstrap } from '../entryability/AppConfigBootstrap';
@@ -14,6 +14,7 @@ import { SearchParam } from '../ui/main/MainNavKey';
 import { HosColors } from '../ui/theme/HosTokens';
 import { AppToast } from '../ui/common';
 import { ShellMenuController } from '../ui/shell/ShellMenuController';
+import { shellMaterialEffect } from '../ui/main/FloatingTabBar';
 
 /**
  * 应用壳（W1，issue #172 UI 重设计规格 v1 §3.1）。
@@ -45,6 +46,8 @@ struct ShellNavPage {
   @StorageProp('shellTabTitle') tabTitle: string = '书架';
   @StorageProp('shellMenuKeys') menuKeys: string[] = [];
   @StorageProp('shellDetailTitle') detailTitle: string = '';
+  /** 沉浸光感开关（设置键 shellImmersiveMaterial，与 MainShell 同键） */
+  @StorageProp('shellImmersiveMaterial') materialEnabled: boolean = false;
 
   build() {
     HdsNavDestination() {
@@ -61,10 +64,11 @@ struct ShellNavPage {
       .height('100%')
       .padding({ top: this.routeName === SHELL_HOME_ROUTE ? 112 : (routeUsesSystemTitleBar(this.routeName) ? 56 : 0) })
     }
-    .titleBar(this.homeTitleBarOptions())
+    .titleBar(this.routeName === SHELL_HOME_ROUTE ? this.homeTitleBarOptions() : this.destinationTitleBarOptions())
     .titleMode(HdsNavDestinationTitleMode.MINI)
     .hideTitleBar(this.routeName !== SHELL_HOME_ROUTE && !routeUsesSystemTitleBar(this.routeName))
     .hideBackButton(this.routeName === SHELL_HOME_ROUTE)
+    .dynamicHideTitleBar(this.shellDynamicHide())
     .onBackPressed(() => {
       if (this.routeName === ROUTE_SETTINGS) {
         return ConfigHost.handleBack();
@@ -113,7 +117,48 @@ struct ShellNavPage {
     const bottom: BottomBuilderParams = { builder: (): void => { this.shelfSearchRow(); } };
     content.bottomBuilder = bottom;
     options.content = content;
+    // 沉浸光感顶栏材质（UI 设计指令 3）：三条件 AND 在 shellMaterialEffect 内判定，关时不传=NONE 默认
+    const material: SystemMaterialParams | undefined = shellMaterialEffect(this.materialEnabled);
+    if (material !== undefined) {
+      const style: TitleBarStyleOptions = {};
+      style.systemMaterialEffect = material;
+      options.style = style;
+    }
     return options;
+  }
+
+  /**
+   * 二级页顶栏（UI 设计指令 4，2026-12-13）：返回按钮 + 页面名（routeTitleOf）。标题左对齐为
+   * HdsNavDestinationTitleMode.MINI 官方默认（hdsBaseComponent.d.ets:864，@since 6.0.0(20)；
+   * d.ets 无标题对齐配置字段，2026-12-13 核对）。此前二级页复用主页 options（页签名+齿轮+搜索行），
+   * 本方法收窄为纯标题；无 bottomBuilder，dynamicHide 对本形态为 no-op。
+   */
+  private destinationTitleBarOptions(): HdsNavigationTitleBarOptions {
+    const options: HdsNavigationTitleBarOptions = {};
+    const content: TitleBarContentOptions = {};
+    const title: HdsNavigationTitle = { mainTitle: routeTitleOf(this.routeName) };
+    content.title = title;
+    options.content = content;
+    const material: SystemMaterialParams | undefined = shellMaterialEffect(this.materialEnabled);
+    if (material !== undefined) {
+      const style: TitleBarStyleOptions = {};
+      style.systemMaterialEffect = material;
+      options.style = style;
+    }
+    return options;
+  }
+
+  /**
+   * 滚动收敛（UI 设计指令 2，2026-12-13）：内容下滑（前滚）→ bottomBuilder（搜索行）收起，
+   * 顶栏收为一行；上滑回滚恢复（HideMode.SCROLL_UP 双向语义，hdsBaseComponent.d.ets:2109）。 
+   * hideTitleArea=false：标题行常驻；hideStatusBar=false：状态栏不动。非主页目的地无
+   * bottomBuilder，本参数为 no-op。底栏完全收下走 FloatingTabBar 的 bindScroller 滚动联动。
+   */
+  private shellDynamicHide(): DynamicHideParams {
+    const params: DynamicHideParams = {};
+    params.mode = HideMode.SCROLL_UP;
+    params.hideBottomBuilder = true;
+    return params;
   }
 
   /** 顶栏菜单动作分发（键语义与 W2-v2 一致） */
@@ -171,6 +216,9 @@ struct Index {
     PersistentStorage.persistProp('shelfLayout', 0);
     PersistentStorage.persistProp('shelfSortCode', 0);
     PersistentStorage.persistProp('shelfSortOrder', 1);
+    // 沉浸光感导航栏顶栏开关（UI 设计指令 3，2026-12-13）：键名约定 shellImmersiveMaterial（boolean，
+    // 默认 false）。壳（MainShell/FloatingTabBar/pages/Index）只读取；外观页 UI 控件归设置重写
+    // 车道，写入 AppStorage.setOrCreate('shellImmersiveMaterial', …) 即全壳响应。
     MainNavigator.bind(this.pageStack);
     this.initServices();
   }
