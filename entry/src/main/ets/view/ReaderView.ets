@@ -1781,6 +1781,17 @@ export struct ReaderView {
         pageStats.push(pi.toString() + ':' + result[pi].elements.length.toString() + '@' + maxB.toFixed(0));
       }
       Logger.info('[ReaderPerf] paginate2 cfg=ts' + this.config.textSize.toString() + ' pad' + this.config.paddingLeft.toString() + '/' + this.config.paddingTop.toString() + '/' + this.config.paddingRight.toString() + '/' + this.config.paddingBottom.toString() + ' ps=' + this.config.paragraphSpacing.toString() + ' lse=' + this.config.lineSpacingExtra.toString() + ' pages3=' + pageStats.join(','));
+      const firstText: ReaderElement | null = result.length > 0 && result[0].elements.length > 0 ? result[0].elements[0] : null;
+      if (firstText !== null && firstText.kind === 'Text') {
+        const rows: number[] = [];
+        for (const el of result[0].elements) {
+          const top: number = Math.round(el.bounds.top);
+          if (!rows.includes(top)) rows.push(top);
+        }
+        Logger.info('[ReaderPerf] paginate3 styleFs=' + (firstText as ReaderElementText).style.fontSizePx.toFixed(1) + ' rows=' + rows.length.toString() + ' row0top=' + rows[0].toString() + ' row1top=' + (rows.length > 1 ? rows[1].toString() : '-'));
+      } else {
+        Logger.info('[ReaderPerf] paginate3 firstEl=' + (firstText === null ? 'none' : (firstText as ReaderElement).kind));
+      }
       this.pages = result;
       if (this.pageIndex >= result.length) {
         this.pageIndex = Math.max(result.length - 1, 0);
