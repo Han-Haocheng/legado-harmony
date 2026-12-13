@@ -876,7 +876,9 @@ export struct ReaderView {
     if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
       return [];
     }
-    return this.splitParagraphs(this.pages[this.pageIndex].text);
+    const paras: string[] = this.splitParagraphs(this.pages[this.pageIndex].text);
+    Logger.info('[ReaderPerf] renderParas page=' + this.pageIndex.toString() + ' paras=' + paras.length.toString() + ' textLines=' + this.pages[this.pageIndex].text.split('\n').length.toString());
+    return paras;
   }
 
   /** 整章段落（分页失败回退到滚动模式时用） */
@@ -1789,6 +1791,9 @@ export struct ReaderView {
           if (!rows.includes(top)) rows.push(top);
         }
         Logger.info('[ReaderPerf] paginate3 styleFs=' + (firstText as ReaderElementText).style.fontSizePx.toFixed(1) + ' rows=' + rows.length.toString() + ' row0top=' + rows[0].toString() + ' row1top=' + (rows.length > 1 ? rows[1].toString() : '-'));
+      if (result.length > 0) {
+        Logger.info('[ReaderPerf] paginate4 p0textLines=' + result[0].text.split('\n').length.toString() + ' p0textLen=' + result[0].text.length.toString() + ' p0els=' + result[0].elements.length.toString());
+      }
       } else {
         Logger.info('[ReaderPerf] paginate3 firstEl=' + (firstText === null ? 'none' : (firstText as ReaderElement).kind));
       }
