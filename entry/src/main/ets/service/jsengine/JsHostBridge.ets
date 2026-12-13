@@ -399,12 +399,13 @@ export class JsHostBridge implements JsHostCallbacks {
         : (typeof headerArg === 'string' ? headerArg as string : JSON.stringify(headerArg));
       const callTimeoutMs: number | null = typeof timeoutArg === 'number' ? timeoutArg as number : null;
       const httpMethod: string = method === 'ajax' || method === 'connect' ? 'GET' : method.toUpperCase();
-      const resp = client.request(httpMethod, urlStr, headerObjJson, bodyStr, callTimeoutMs);
+      const resp = client.request(httpMethod, urlStr, headerJson, bodyStr, callTimeoutMs);
       if (method === 'ajax') {
         return ajaxBodyOf(resp);
       }
       const packed = connectResponseOf(resp);
-      return { url: packed.url, body: packed.body, status: packed.status } as Object;
+      // 显式类型实例返回（ArkTS 禁对象字面量）：packed 即 JsSyncHttpResponse，字段访问语义 resp.url/body/status 照旧。
+      return packed;
     }
     // ---- W：提示（Worker 无 UI，落日志）----
     if (method === 'toast' || method === 'longToast') {
