@@ -83,3 +83,10 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 - sys.symbol 菜单图标：ReaderMenuDefs 未收 26.0.1 未验证符号（ellipsis 不在 SDK symbol 表，实测报 Unknown resource name），菜单按钮当前全文字标签——与上游 menuIconShowText=true 的文字形态一致。
 - 跨章预加载：loadChapterContent 数据链已定位，是否预接等待 P0-2 打点数据。
 - 自动翻页周期档位换算 (11-档位)×3s 是本端口径（上游 autoReadSpeed 语义未逐行对上），登记 C 类替身可证范围=菜单滑杆与落库一致；失效范围=翻页节奏与上游不逐秒等价。
+
+## #249 详情页目录点章进阅读，进度不落库（2026-12-14 修复）
+
+- 现象：详情页 TocSheet 点第 N 章进阅读页，返回后 books 表 dur_chapter_index 停 0（裁决留证 .tmp-work/adjudication/，DB 快照 5 份 + 读数 index=0/time=0）。
+- 根因（已裁定，直接修）：ReaderShell.openBook 对目录带章入口（ReadBookParam.chapterIndex>=0，鸿蒙侧补充字段）只做内存覆盖 book.durChapterIndex，不落库；ReaderView.initReader 读内存值不写库，仅翻页/跳章/菜单退出（exitReader）时经 BookRepository.upReadProgress 落库，返回键路径不触发。
+- 修法：openBook 内存覆盖后调既有 BookRepository.upReadProgress(bookUrl, chapterIndex, 0)（SQL 同写 dur_chapter_index/pos/time=now，BookRepositoryImpl:64），对齐书架点书路径「动作即落库」语义；不新造存储路径。chapterIndex<0（书架续读入口）不进该分支，续读语义零改动。失败仅日志，不阻塞进阅读页。
+- 断言（hdc DB 读数）：①点第 N 章→返回→dur_chapter_index=N 且 dur_chapter_time 变；②书架点书续读读数不回归；③连续点两章取第二次值。

@@ -50,6 +50,15 @@ export struct ReaderShell {
       const book: Book = Book.copyOf(loaded);
       if (this.chapterIndex >= 0) {
         book.durChapterIndex = this.chapterIndex;
+        // #249：目录带章入口（详情页 TocSheet / 书内搜索）点章进阅读页，进度必须落库，
+        // 否则 books 表 dur_chapter_index 停 0、退出后按库里进度回不到点开的章。走既有
+        // BookRepository.upReadProgress 链（SQL 写 dur_chapter_index/pos/time），不新造存储路径；
+        // 失败只记日志不阻塞进阅读页。chapterIndex < 0（书架续读）不动库，续读语义不变。
+        try {
+          await AppModule.books.upReadProgress(book.bookUrl, book.durChapterIndex, 0);
+        } catch (err) {
+          Logger.error('saveProgress on toc-entry failed: ' + JSON.stringify(err));
+        }
       }
       this.book = book;
       this.ready = true;
