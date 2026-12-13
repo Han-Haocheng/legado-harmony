@@ -71,6 +71,44 @@
       ]
     }
   ],
+  "caseStages": [
+  {
+   "name": "actual",
+   "cmd": [
+    "node",
+    "cases/_shared/runner.mjs",
+    "--case",
+    "js-host-cookie-f2"
+   ]
+  },
+  {
+   "name": "fidelity",
+   "cmd": [
+    "apk2hap",
+    "verify-fidelity",
+    "--golden",
+    "cases/js-host-cookie-f2/golden.json",
+    "--actual",
+    "out/js-host-cookie-f2/actual.json",
+    "--key",
+    "scenario",
+    "--items",
+    "pages",
+    "--field",
+    "text",
+    "--json"
+   ]
+  },
+  {
+   "name": "positive-control",
+   "cmd": [
+    "node",
+    "cases/js-host-cookie-f2/poison.mjs"
+   ],
+   "expectExit": 1
+  }
+ ]
+,
   "extraCopies": [
     {
       "src": "cases/js-host-cookie-f2/shims/fs.ts",

@@ -45,8 +45,18 @@ golden 修正记录（修推导笔误，不改判据）：s5 会话键形——g
 「上游语义人工推导 + 产品 .ets→.ts 重放对拍」通道，向量逐条带上游 file:line（§2）。等价性证据为
 **弱化形态**（声明见 §3），设备侧回归由 Lead 构建树门禁兜底。
 
-## 5. 复跑（shared runner 形态）
 
-    node cases/_shared/runner.mjs --case js-host-cookie-f2
-    apk2hap verify-fidelity --golden cases/js-host-cookie-f2/golden.json --actual out/js-host-cookie-f2/actual.json --key scenario --items pages --field text --json
-    node cases/js-host-cookie-f2/poison.mjs   # exit 1 = 阳性对照生效
+## 证据边界
+
+js-host-cookie-f2 证据边界：golden = 上游 CookieStore.kt 同步面语义人工推导 oracle + 产品 CookieStore.ets→.ts 重放对拍（9 向量）——**不等于**与原 Android 实现等价；
+js-host-cookie-f2 失效范围见 §3（DB 兜底腿不可同步 / trim 不回写 / Worker 线程本地内存图 / WebView 注入面不搬）；设备回归项由 Lead 构建树门禁兜底。
+
+## 复现
+
+```bash
+node cases/_shared/runner.mjs --case js-host-cookie-f2
+apk2hap verify-fidelity --golden cases/js-host-cookie-f2/golden.json --actual out/js-host-cookie-f2/actual.json --key scenario --items pages --field text --json
+node cases/js-host-cookie-f2/poison.mjs
+```
+
+golden.json sha256: 33abca2bbc3b88354c88339d05b4f100062d6ac202f7fd3bc85258e53a69f648

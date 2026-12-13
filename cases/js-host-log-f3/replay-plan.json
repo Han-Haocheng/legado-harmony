@@ -1,0 +1,59 @@
+{
+  "out": "out/js-host-log-f3",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/service/jsengine/JsPurePrelude.ets",
+      "out": "JsPurePrelude.ts",
+      "replaces": []
+    }
+  ],
+  "caseStages": [
+  {
+   "name": "actual",
+   "cmd": [
+    "node",
+    "cases/_shared/runner.mjs",
+    "--case",
+    "js-host-log-f3"
+   ]
+  },
+  {
+   "name": "fidelity",
+   "cmd": [
+    "apk2hap",
+    "verify-fidelity",
+    "--golden",
+    "cases/js-host-log-f3/golden.json",
+    "--actual",
+    "out/js-host-log-f3/actual.json",
+    "--key",
+    "scenario",
+    "--items",
+    "pages",
+    "--field",
+    "text",
+    "--json"
+   ]
+  },
+  {
+   "name": "positive-control",
+   "cmd": [
+    "node",
+    "cases/js-host-log-f3/poison.mjs"
+   ],
+   "expectExit": 1
+  }
+ ]
+,
+  "extraCopies": [
+    {
+      "src": "cases/js-host-log-f3/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}
