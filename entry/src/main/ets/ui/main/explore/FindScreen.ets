@@ -4,6 +4,7 @@ import { AppModule } from '../../../di/AppModule';
 import { BookSource } from '../../../data/entities/BookSource';
 import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
 import { MainNavigator } from '../MainNavigator';
+import { ShellScroller } from '../FloatingTabBar';
 import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
@@ -378,7 +379,7 @@ export struct FindScreen {
             .width('100%')
             .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.xs })
 
-          List() {
+          List({ scroller: ShellScroller.scroller }) {
             if (this.shown === 0) {
               this.emptyState()
             } else {

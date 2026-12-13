@@ -4,6 +4,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { ReadTheme } from '../../../common/Constants';
 import { ContinueReadingCards } from './ContinueReadingCards';
 import { ROUTE_SETTINGS_BACKUP, ROUTE_SETTINGS_READ, ROUTE_SETTINGS_THEME } from '../MainNavKey';
+import { ShellScroller } from '../FloatingTabBar';
 import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
 import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
@@ -316,7 +317,7 @@ export struct MyScreen {
   }
 
   build() {
-    Scroll() {
+    Scroll(ShellScroller.scroller) {
       Column() {
         this.readingSection()
 

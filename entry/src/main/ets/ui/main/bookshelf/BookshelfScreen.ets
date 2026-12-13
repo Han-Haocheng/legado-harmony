@@ -19,6 +19,7 @@ import { ListDataSource } from '../routes/ListDataSource';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { MainNavigator } from '../MainNavigator';
+import { ShellScroller } from '../FloatingTabBar';
 import { ROUTE_BOOK_CACHE_MANAGE, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
 import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
 
@@ -939,7 +940,7 @@ export struct BookshelfScreen {
 
   @Builder
   gridContent(gid: number) {
-    Grid() {
+    Grid(ShellScroller.scroller) {
       LazyForEach(this.sourceFor(gid), (obj: Object) => {
         this.gridCell(obj as BookUiItem)
       }, (obj: Object) => (obj as BookUiItem).bookUrl)
@@ -959,7 +960,7 @@ export struct BookshelfScreen {
 
   @Builder
   listContent(gid: number) {
-    List() {
+    List({ scroller: ShellScroller.scroller }) {
       LazyForEach(this.sourceFor(gid), (obj: Object) => {
         this.listCell(obj as BookUiItem)
       }, (obj: Object) => (obj as BookUiItem).bookUrl)

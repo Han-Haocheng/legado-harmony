@@ -13,6 +13,7 @@ import { RssFavoritesView } from '../../rss/favorites/RssFavoritesView';
 import { RssReadView } from '../../rss/read/RssReadView';
 import { RssSourceEditView } from '../../rss/source/edit/RssSourceEditView';
 import { RssImportResult, RssSourceModel, RssSourceUiState } from '../../rss/source/RssSourceModel';
+import { ShellScroller } from '../FloatingTabBar';
 import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
@@ -301,7 +302,7 @@ export struct SubscribeScreen {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
-        List() {
+        List({ scroller: ShellScroller.scroller }) {
           ForEach(this.items, (source: RssSource) => {
             this.sourceCard(source)
           }, (source: RssSource) => source.sourceUrl)
