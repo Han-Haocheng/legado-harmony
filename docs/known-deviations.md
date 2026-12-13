@@ -394,6 +394,15 @@
 |---|---|---|
 | 「我的」页设置直达路由 `settings/read` / `settings/theme` / `settings/other`（W1-v2 四分组「阅读偏好 / 主题外观」行发起）在 `MainNavGraph.ets` **无 NavDestination 分支**：全图 48 个 routeName 分支不含这三个常量，点击落入 `UnimplementedRouteScreen` 占位页（push 本身不报错、不崩溃） | 缺口登记（W1-v2 接线遗漏，非本批引入） | grep 实测（worktree uiv2-w4 @b90504b）：`grep -o 'this.routeName === [A-Z_]*' ui/main/MainNavGraph.ets | sort -u` = 48 分支，无 ROUTE_SETTINGS_READ/THEME/OTHER；三常量仅在 `MainNavGraph.ets:770/:910` 的 upstreamOwnerOf/routeTitleOf helper 与 `ui/main/my/MyScreen.ets:241/:249` 发起点出现。设置体系真实入口 = `ROUTE_SETTINGS` → `SettingsRouteScreen` → `ConfigHost`（`ConfigRoutes.READ/THEME/OTHER` 是 AppStorage 键，不经主路由表）。**失效范围**：直达行落占位页；**本批处置**：登记不硬造（补 3 个 NavDestination 分支属设置体系批次）；用户现有可达路径 = 齿轮 → 设置首页 → 阅读/主题。 |
 
+## 书架键面对账勘误（issue #200，2026-12-13）
+
+PR #187 正文两处对账失真（#187 已合并，按治理口径不回滚，以代码实况勘误；本节为键面对账真源，bookshelf PORTING §7.1 行 1/8/11/13 同步）：
+
+- 「⋮ 11 键 = 旧 12 键删三键（搜索/布局/下载）+检查更新」失真：旧 12 键表（BOOKSHELF_MENU_KEYS，#187 合并前 ShellMenuController.ets:13-17，经 `git show a6d8773^1:entry/src/main/ets/ui/shell/ShellMenuController.ets` 取证）里没有「搜索」「下载」键；实际变换 = open_group_sheet 与 toggle_layout 移出 ⋮ + open_check_updates 加入 = 11 键。
+- 「顶栏三图标 搜索/布局/下载」失真：#187 实况第三键 = open_check_updates（检查更新），与 ⋮ 双入口；下载实落在批量操作组（EDIT_DOWNLOAD，BookshelfScreen.ets accessibilityText「下载选中书籍」）。
+
+issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜索/布局/缓存管理（'open_cache_manage' 直达 ROUTE_BOOK_CACHE_MANAGE，即「下载→缓存管理页」；上游同语义 = ⋮ bookshelf_management → onNavigateToCache，pin 2e2c63c3 BookshelfScreen.kt:745-755；上游常态顶栏本身只有 ⋮ 下拉（BookshelfScreen.kt:610-688），顶栏三键是 #183 规格自设形态，不是上游逐字面）；BOOKSHELF_MORE_KEYS = 旧 12 键 − toggle_layout（挪顶栏）+ open_check_updates = 12 键（检查更新去双入口：BAR/MORE 不再同键；open_group_sheet 恢复键面接线，原 #187 移出后 BookshelfScreen.ets:181-183 的 dispatch 分支成死码，现消灭——新建分组与 TagStrip「+」构成双入口）。'open_check_updates' 后端链路未移植（toast 占位），缺口仍在 bookshelf PORTING §7.4。
+
 ## 维护口径
 
 - 新偏差**先登记再改判据**；同一条偏差在两处描述必须一致，冲突时以本文件 + 原始证据为准。
