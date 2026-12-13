@@ -174,15 +174,14 @@ export struct BookshelfScreen {
     this.reArmBackGate();
     const host: common.Context | undefined = this.getUIContext().getHostContext();
     if (host !== undefined) {
+      // 箭头函数属性绑定页面 this：退后台 = 离开书架（用户令触发面④），选择态归零。
+      // ArkTS 禁止对象方法重赋值（arkts-no-method-reassignment），回调必须以箭头属性一次性成形。
       const callback: ApplicationStateChangeCallback = {
-        onApplicationForeground(): void {
+        onApplicationForeground: (): void => {
         },
-        onApplicationBackground(): void {
+        onApplicationBackground: (): void => {
+          this.viewModel.resetSelection();
         }
-      };
-      // 箭头函数绑定页面 this：退后台 = 离开书架（用户令触发面④），选择态归零
-      callback.onApplicationBackground = (): void => {
-        this.viewModel.resetSelection();
       };
       this.appStateCallback = callback;
       (host as common.UIAbilityContext).getApplicationContext()
