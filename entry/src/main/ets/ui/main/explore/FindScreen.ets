@@ -2,6 +2,8 @@ import { HdsListItemCard, PrefixIcon, SuffixText } from '@kit.UIDesignKit';
 import { ReadTheme } from '../../../common/Constants';
 import { AppModule } from '../../../di/AppModule';
 import { BookSource } from '../../../data/entities/BookSource';
+import { AppConfigStore } from '../../../help/config/AppConfigStore';
+import type { ConfigValue } from '../../../help/config/ConfigPrefs';
 import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
@@ -27,6 +29,9 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
  *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——入口取
  *     折叠图标形态（与书架页签一致），目标页为标准二级页（NavDestination 默认转场）。
  *   - 源卡片：HdsListItemCard（prefixItem 图标 + primary=书源名 + secondary=分组 + suffix=发现可用状态）。
+ *   - 选中分组持久化（2026-12-13 用户令，issue #183）：点选即存 AppConfigStore settings 单存储
+ *     （键 explore_selected_group，与书架 shelfLayout/shelfSort 同一存储），冷启在 loadAll 恢复；
+ *     持久化值失效（分组被删 / 无分组）回落默认「全部」并清键，不摆假选中。
  *
  * 数据面零改动（不新增表、不新增查询）：来源列表 = AppModule.bookSources.getAllEnabled()；
  * 分组名清单 = AppModule.bookSources.allGroups()；分组成员判定 = BookSource.hasGroup(group)
@@ -45,6 +50,9 @@ const SHEET_RULE: number = 1;
 /** 侧栏伪分组键：'' = 全部；'__ungrouped__' = 未分组；其余 = allGroups() 返回的分组名 */
 const GROUP_KEY_ALL: string = '';
 const GROUP_KEY_UNGROUPED: string = '__ungrouped__';
+
+/** 选中分组的持久化键（AppConfigStore settings 单存储；值 = 侧栏 GroupRow.key，'' = 全部） */
+const KEY_SELECTED_GROUP: string = 'explore_selected_group';
 
 class ExploreSource {
   url: string = '';
@@ -93,6 +101,10 @@ export struct FindScreen {
   private all: ExploreSource[] = [];
   private rawByUrl: Map<string, BookSource> = new Map<string, BookSource>();
   private source: ListDataSource = new ListDataSource([]);
+  /** 侧栏滚动控制器：恢复持久化分组时 scrollToIndex 定位（官方 List 滚动形态，BookTocScreen 同款） */
+  private groupScroller: Scroller = new Scroller();
+  /** 恢复定位的目标行下标：分组行渲染完成后由 setTimeout 消费（数据刚换，直接滚按旧下标） */
+  private pendingGroupScrollIndex: number = -1;
 
   aboutToAppear(): void {
     this.loadAll();
@@ -138,15 +150,74 @@ export struct FindScreen {
       this.withRule = withRule;
       this.groupRows = await this.buildGroupRows();
       this.loadError = '';
+      this.restoreSelectedGroup();
       this.applyGroup(this.selectedKey);
-      // B1 复测支撑（issue #183）：hilog 过滤 FindScreen.load——ok 行 = 读库成功（total=0 即导入未成功/无启用源），failed 行 = 读库异常
-      Logger.info('FindScreen.load ok: total=' + this.total.toString() + ' withRule=' + withRule.toString() + ' shown=' + this.shown.toString());
+      this.scheduleGroupScroll();
+      // B1 复测支撑（issue #183）：hilog 过滤 FindScreen.load——ok 行 = 读库成功（total=0 即导入未成功/无启用源），failed 行 = 读库异常；selectedKey = 持久化恢复后的选中分组（写→读回环读数）
+      Logger.info('FindScreen.load ok: total=' + this.total.toString() + ' withRule=' + withRule.toString()
+        + ' shown=' + this.shown.toString() + ' selectedKey=' + this.selectedKey);
     } catch (err) {
       const message: string = (err as Error).message;
       Logger.error('FindScreen.load failed: ' + message);
       this.loadError = '读取书源失败：' + message;
     } finally {
       this.loading = false;
+    }
+  }
+
+  /**
+   * 冷启恢复选中分组：读 settings 单存储（与写入同文件），对 groupRows 校验存在性；
+   * 失效（分组被删 / 键损坏）回落默认「全部」并清键，不摆假选中。
+   */
+  private restoreSelectedGroup(): void {
+    let saved: string = '';
+    if (AppConfigStore.initialized) {
+      const raw: ConfigValue | undefined = AppConfigStore.preferences.get(KEY_SELECTED_GROUP);
+      saved = typeof raw === 'string' ? raw : '';
+    }
+    let exists: boolean = false;
+    for (const row of this.groupRows) {
+      if (row.key === saved) {
+        exists = true;
+        break;
+      }
+    }
+    if (exists) {
+      this.selectedKey = saved;
+    } else {
+      if (saved.length > 0 && AppConfigStore.initialized) {
+        Logger.warn('FindScreen.restoreSelectedGroup stale, fallback to ALL: ' + saved);
+        AppConfigStore.remove(KEY_SELECTED_GROUP);
+      }
+      this.selectedKey = GROUP_KEY_ALL;
+    }
+    // 写→读回环读数（issue #183）：stored=存值 restored=读值（=恢复选中项） rows=校验用的分组行数
+    Logger.info('FindScreen.groupRestore: stored=' + saved + ' restored=' + this.selectedKey
+      + ' rows=' + this.groupRows.length.toString());
+  }
+
+  /** 恢复选中后把侧栏滚动定位到该行（官方 scrollToIndex；行渲染完再滚，等价 BookTocScreen 延迟一帧） */
+  private scheduleGroupScroll(): void {
+    let index: number = -1;
+    for (let i: number = 0; i < this.groupRows.length; i++) {
+      if (this.groupRows[i].key === this.selectedKey) {
+        index = i;
+        break;
+      }
+    }
+    this.pendingGroupScrollIndex = index;
+    if (index >= 0) {
+      setTimeout(() => {
+        this.applyPendingGroupScroll();
+      }, 0);
+    }
+  }
+
+  private applyPendingGroupScroll(): void {
+    const target: number = this.pendingGroupScrollIndex;
+    this.pendingGroupScrollIndex = -1;
+    if (target >= 0 && target < this.groupRows.length) {
+      this.groupScroller.scrollToIndex(target);
     }
   }
 
@@ -199,9 +270,15 @@ export struct FindScreen {
     return rows;
   }
 
-  /** 点侧栏分组 → 主体过滤。分组成员判定走 BookSource.hasGroup（与 allGroups 同源语义）。 */
+  /**
+   * 点侧栏分组 → 主体过滤 + 点选即存（用户令 2026-12-13：写入不做延迟批量）。
+   * 分组成员判定走 BookSource.hasGroup（与 allGroups 同源语义）。
+   */
   private applyGroup(key: string): void {
     this.selectedKey = key;
+    if (AppConfigStore.initialized) {
+      AppConfigStore.putString(KEY_SELECTED_GROUP, key);
+    }
     const rows: ExploreSource[] = [];
     for (const item of this.all) {
       if (key === GROUP_KEY_ALL) {
@@ -346,7 +423,7 @@ export struct FindScreen {
     SideBarContainer(SideBarContainerType.Embed) {
       // 侧栏：源分组列表（全部 / 分组 / 未分组）
       Column() {
-        List() {
+        List({ scroller: this.groupScroller }) {
           ForEach(this.groupRows, (item: GroupRow) => {
             this.groupRow(item)
           }, (item: GroupRow) => item.key)
