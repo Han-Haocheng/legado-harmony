@@ -189,7 +189,9 @@ export class OnlineBookParser implements BookParser {
     }
     if (error instanceof UnsupportedRuleModeException || error.name === 'UnsupportedRuleModeException') {
       const mode: string = (error as UnsupportedRuleModeException).mode;
-      return mode === 'XPath' ? '该书源使用 XPath 规则，当前版本不支持' : '该书源使用 JS 规则，当前版本不支持';
+      // #276 后 Mode.Js 已真实求值；走到这里的是 WebView 面（WebJs）与 XPath（'/' 前缀）。
+      return mode === 'XPath' ? '该书源使用 XPath 规则，当前版本不支持'
+        : '该书源使用 WebView 规则（@webjs:/webJs），当前版本不支持';
     }
     if (error instanceof SourceHttpException || error.name === 'SourceHttpException') {
       return '网络请求失败（HTTP ' + (error as SourceHttpException).code.toString() + '），该源可能已无法访问';

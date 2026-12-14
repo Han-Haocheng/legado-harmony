@@ -5,11 +5,11 @@
  * 每个阶段的形状完全一致：取规则 -> AnalyzeUrl 建请求 -> HttpFetcher 取页面 ->
  * AnalyzeRule 解析 -> 返回领域对象。
  *
- * L1a 的显式不支持（**抛错，不返回空**）：
- *  - 规则里出现 @js: / <js> / @webjs: / @XPath: / 以 '/' 开头的 XPath 规则 -> UnsupportedRuleModeException；
- *  - TocRule.preUpdateJs / formatJs、ContentRule.webJs 这类「本身就是 JS」的字段非空 -> UnsupportedRuleModeException。
- *  抛错点尽量贴住「这条规则要参与取值」的时机（比如 preUpdateJs 只在目录阶段），
- *  这样书源其它阶段不会被无关字段拖死；但只要它真的挡在取值路径上就一定抛，不会静默返回空串。
+ * 显式不支持（**抛错，不返回空**，#276 后余量）：
+ *  - @webjs: / @XPath: / 以 '/' 开头的 XPath 规则 -> UnsupportedRuleModeException（WebView 面未移植）；
+ *  - ContentRule.webJs 非空 -> UnsupportedRuleModeException（同上）。
+ *  其余 JS 形态（@js: / <js> / {{js}} / preUpdateJs / formatJs / bodyJs / UrlOption.js）已真实求值；
+ *  抛错仍贴住「这条规则要参与取值」的时机，不会静默返回空串。
  *
  * 与上游的已知差异（L1a 裁剪，都在文件里就地注明原因）：
  *  - 不做显示层格式化：BookHelp.formatBookName / formatBookAuthor / HtmlFormatter.format
@@ -143,11 +143,11 @@ export class SourceScheduler {
    */
   async search(source: BookSource, key: string, page: number = 1): Promise<SearchBook[]> {
     // 先建 URL 再取规则：与上游一致（AnalyzeUrl 在调用方先构造），
-    // 这样 searchUrl / header 里的 JS 规则会先报「规则类型不支持」，而不是「没配搜索规则」。
+    // searchUrl / header 里的 JS 规则已在 buildRequest 真实求值（#276），失败带规则原文抛出。
     const request: UrlRequest = AnalyzeUrl.forSearch(source, key, page);
     const rule: SearchRule = SourceScheduler.searchRuleOf(source);
     const fetched: FetchedPage = await this.requestPage(request, source);
-    const analyzer = new AnalyzeRule(new RuleData());
+    const analyzer = AnalyzeRule.withSource(new RuleData(), source, null);
     analyzer.setContent(fetched.body, fetched.url);
     analyzer.setRedirectUrl(fetched.url);
     let listRule: string = rule.bookList === null ? '' : rule.bookList.trim();
@@ -222,7 +222,7 @@ export class SourceScheduler {
     }
     const request: UrlRequest = AnalyzeUrl.forUrl(source, bookUrl, bookUrl);
     const fetched: FetchedPage = await this.requestPage(request, source);
-    const analyzer = new AnalyzeRule(new RuleData());
+    const analyzer = AnalyzeRule.withSource(new RuleData(), source, null);
     analyzer.setContent(fetched.body, fetched.url);
     analyzer.setRedirectUrl(fetched.url);
     return SourceScheduler.analyzeBookInfo(source, analyzer, fetched.url, bookUrl);
@@ -231,11 +231,11 @@ export class SourceScheduler {
   /**
    * 阶段三：目录。含 nextTocUrl 翻页（顺序请求 + 已访问集合防环）。
    * 章节序号在去重 / 反序之后按最终顺序赋值，与上游一致。
+   * #276：preUpdateJs（上游 getChapterListAwait 里跑）与 formatJs（上游列表去重后跑）
+   * 均已真实求值，不再在此拦；webJs（WebView 面仍缺）在 content 阶段保留拦截。
    */
   async toc(source: BookSource, book: BookInfo): Promise<BookChapter[]> {
     const rule: TocRule = SourceScheduler.tocRuleOf(source);
-    SourceScheduler.assertNoJsField(rule.preUpdateJs, 'Js');
-    SourceScheduler.assertNoJsField(rule.formatJs, 'Js');
     let listRule: string = rule.chapterList === null ? '' : rule.chapterList.trim();
     if (listRule.length === 0) {
       throw new SourceConfigException('书源未配置 ruleToc.chapterList: ' + source.bookSourceUrl);
@@ -314,6 +314,8 @@ export class SourceScheduler {
    */
   async content(source: BookSource, chapter: BookChapter): Promise<string> {
     const rule: ContentRule = SourceScheduler.contentRuleOf(source);
+    // #276：webJs 属 WebView 面（BackstageWebView 未移植），继续显式抛错；
+    // 正文规则里的 @js:/<js>/{{js}} 由 AnalyzeRule → JsRuleEval 真实求值。
     SourceScheduler.assertNoJsField(rule.webJs, 'WebJs');
     const contentRuleText: string = rule.content === null ? '' : rule.content.trim();
     if (contentRuleText.length === 0) {
@@ -348,7 +350,7 @@ export class SourceScheduler {
         // 引擎在空正文上会返回 ['']，isUrl 一转换就成了「当前目录」，会伪造一条翻页地址。
         continue;
       }
-      const analyzer = new AnalyzeRule(new RuleData());
+      const analyzer = AnalyzeRule.withSource(new RuleData(), source, null);
       analyzer.setContent(page.body, page.url);
       analyzer.setRedirectUrl(page.url);
       const text: string = analyzer.getStringUnescaped(contentRuleText, false);
@@ -443,7 +445,7 @@ export class SourceScheduler {
   private static parseTocPage(source: BookSource, rule: TocRule, body: string,
     pageUrl: string, bookUrl: string, listRule: string): TocPageResult {
     const result = new TocPageResult();
-    const analyzer = new AnalyzeRule(new RuleData());
+    const analyzer = AnalyzeRule.withSource(new RuleData(), source, null);
     analyzer.setContent(body, pageUrl);
     analyzer.setRedirectUrl(pageUrl);
     const nextTocRule: string = rule.nextTocUrl === null ? '' : rule.nextTocUrl.trim();
@@ -584,16 +586,16 @@ export class SourceScheduler {
   }
 
   /**
-   * 规则类型闸门：JS / WebJs / XPath 一律显式抛错。
-   * 判定与 engine/AnalyzeRule 的 SourceRule 模式识别一致（@XPath: 前缀、以 '/' 开头的 XPath），
-   * 这样错误在进入解析前就带着「规则类型」出现，而不是解析完得到空串。
+   * 规则类型闸门（#276 收窄）：WebView 面（@webjs:）与 XPath 一律显式抛错；
+   * @js: / <js> / {{js}} 已真实求值，不再拦。判定与 AnalyzeUrl.assertNoWebViewRule 一致
+   * （@XPath: 前缀、以 '/' 开头的 XPath），错误在进入解析前带着「规则类型」出现。
    */
   static assertRuleSupported(rule: string): void {
     const text: string = rule.trim();
     if (text.length === 0) {
       return;
     }
-    AnalyzeUrl.assertNoScriptRule(text);
+    AnalyzeUrl.assertNoWebViewRule(text);
     if (text.startsWith('/')) {
       throw new UnsupportedRuleModeException('XPath', rule);
     }

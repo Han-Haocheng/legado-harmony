@@ -59,7 +59,7 @@ export function extractExploreJsStr(exploreUrl: string): string {
  * bindings JSON 组装：{baseUrl, infoMap, ...extra}。
  * 上游 BaseSource.evalJS bindings 的 java/source/cookie/cache 由 prelude 全局承载；
  * infoMap 上游是 InfoMap(sourceUrl): MutableMap（本端 JSON 对象形态——put/get 方法面缺口，README §3）。
- * extra 为 {result, page, key, ...} 等调用点扩展绑定（上游 bindingsConfig 的等价位）。
+ * extra 为 {result, page, key, sourceCtx, ...} 等调用点扩展绑定（上游 bindingsConfig 的等价位）。
  */
 export function bindingsJson(baseUrl: string, infoMapJson: string | null, extraJson: string | null): string {
   const parts: string[] = [];
@@ -78,4 +78,36 @@ export function bindingsJson(baseUrl: string, infoMapJson: string | null, extraJ
     }
   }
   return '{' + parts.join(',') + '}';
+}
+
+/**
+ * URL/规则级 evalJS 的扩展绑定 JSON（#276，bindingsJson 的 extra 段唯一出口）：
+ * {sourceCtx:{name,sourceUrl,variable}, key, page, result}。
+ * 上游 AnalyzeUrl.evalJS（L379-395）bindings = java(this)/baseUrl/cookie/cache/page/key/
+ * speakText…/book/source/result —— 本端承载位：java/cookie/cache 走 prelude 宿主对象，baseUrl
+ * 由 evalSourceJs 注入，source 以 {name, sourceUrl, variable} 标量投影进 sourceCtx（prelude
+ * source 对象读），book/speakText 等实体位不绑（known-deviations 登记）。
+ */
+export function evalBindingsJson(sourceName: string, sourceUrl: string, variable: string,
+  key: string | null, page: number | null, result: Object | null): string {
+  const ctx: Record<string, Object> = {};
+  ctx['name'] = sourceName;
+  ctx['sourceUrl'] = sourceUrl;
+  ctx['variable'] = variable;
+  let json: string = '{"sourceCtx":' + JSON.stringify(ctx);
+  if (key !== null && key !== undefined) {
+    json += ',"key":' + JSON.stringify(key);
+  }
+  if (page !== null && page !== undefined) {
+    json += ',"page":' + String(page);
+  }
+  if (typeof result === 'string') {
+    json += ',"result":' + JSON.stringify(result as string);
+  } else if (typeof result === 'number' || typeof result === 'boolean') {
+    json += ',"result":' + String(result);
+  } else if (result !== null && result !== undefined) {
+    json += ',"result":' + JSON.stringify(result);
+  }
+  json += '}';
+  return json;
 }

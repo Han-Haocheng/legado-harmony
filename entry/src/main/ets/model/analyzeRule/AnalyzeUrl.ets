@@ -20,7 +20,9 @@
  * 这里不再自写第二套，避免 {{page+1}}、URLEncoder 语义漂移。
  *
  * 与上游的差异（都是 L1a 范围裁剪，不是猜的）：
- *  - @js: / <js> / @webjs: / @XPath: 显式抛 UnsupportedRuleModeException，不静默返回空串；
+ *  - @js: / <js> / {{js}} / UrlOption.js / bodyJs 已支持真实求值（#276：evalUrlJs 走
+ *    service/jsengine QuickJS + prelude 宿主对象 java/cookie/cache/source）；@webjs: / @XPath: /
+ *    UrlOption.type|dnsIp|proxy 仍显式抛 UnsupportedRuleModeException，不静默返回空串；
  *  - 上游 POST 的 analyzeFields 会把表单值按 charset 重新编码，L1a 按规则原样发送（golden 的
  *    chained-01 记录就是 'searchkey=剑' 原文）；
  *  - 上游 method 只认 POST / HEAD，其它一律 GET；这里保持一致（"PUT" 这类写法的书源会被当 GET）；
@@ -43,6 +45,8 @@ import { RequestMethod } from '../../help/http/RequestMethod';
 import { StrResponse } from '../../help/http/StrResponse';
 import { addHeaders, newCallStrResponse, postForm, postJson } from '../../help/http/OkHttpUtils';
 import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
+import { evalBindingsJson } from '../../service/jsengine/SourceScopeBindings';
+import { Logger } from '../../utils/AppLog';
 
 /** searchUrl 里 ',{...}' 选项段（上游 UrlOption 的声明式子集）。 */
 export class UrlJsonOptions {
@@ -50,12 +54,22 @@ export class UrlJsonOptions {
   charset: string = '';
   body: string | null = null;
   headers: Record<string, string> | null = null;
+  /** UrlOption.js：url 组装完后再 evalJS(js, url) 覆写 url（上游 AnalyzeUrl.kt:278-280）。 */
+  js: string = '';
+  /** UrlOption.bodyJs：响应正文 evalJS(bodyJs, body) 改写（上游 AnalyzeUrl.kt:523-525）。 */
+  bodyJs: string = '';
 }
 
 /** 切分后的 URL 规则：地址部分 + 选项部分。 */
 export class UrlSpec {
   url: string = '';
   options: UrlJsonOptions | null = null;
+}
+
+/** buildRequest 的产出（ArkTS 禁多返回值，用具名小类承载）。 */
+class BuiltUrlRequest {
+  request: UrlRequest = new UrlRequest();
+  ruleUrl: string = '';
 }
 
 /** 一次待发送请求。charset 为空串 = 由 HttpFetcher 按响应头/meta 探测。 */
@@ -65,12 +79,16 @@ export class UrlRequest {
   body: string | null = null;
   charset: string = '';
   headers: Record<string, string> = {};
+  /** UrlOption.bodyJs：响应正文 JS 重算（getStrResponseAwait / SourceScheduler.requestPage 应用）。 */
+  bodyJs: string | null = null;
 }
 
-const JS_RULE: RegExp = /@js:/i;
-const JS_TAG: RegExp = /<js>/i;
 const WEBJS_RULE: RegExp = /@webjs:/i;
 const XPATH_PREFIX: RegExp = /^\s*@xpath:/i;
+/** 上游 AppPattern.JS_PATTERN（IGNORE_CASE）：<js>…</js> 或 @js:… 的 URL 级 JS 段。 */
+const URL_JS_PATTERN: RegExp = /<js>([\w\W]*?)<\/js>|@js:([\w\W]*)/gi;
+/** 上游 AnalyzeUrl.pagePattern（AnalyzeUrl.kt:800）：<(.*?)> 页号列表。 */
+const URL_PAGE_PATTERN: RegExp = /<(.*?)>/g;
 
 export class AnalyzeUrl {
   /**
@@ -83,66 +101,192 @@ export class AnalyzeUrl {
       'Chrome/122.0.0.0 Safari/537.36';
 
   /**
-   * 搜索请求：searchUrl（模板 + JSON 选项）-> UrlRequest。
+   * 搜索请求：searchUrl（JS 段 + 模板 + JSON 选项）-> UrlRequest。
    * page 从 1 开始，与上游一致（{{page}} 是当前页，{{page+1}} 是下一页）。
+   * #276：上游 initUrl 顺序（analyzeJs -> replaceKeyPageJs -> analyzeUrl）由 buildRequest 统一承载。
    */
   static forSearch(source: BookSource, keyword: string, page: number = 1): UrlRequest {
     const raw: string = source.searchUrl === null ? '' : source.searchUrl;
     if (raw.trim().length === 0) {
       throw new Error('书源未配置 searchUrl: ' + source.bookSourceUrl);
     }
-    AnalyzeUrl.assertNoScriptRule(raw);
-    const spec: UrlSpec = AnalyzeUrl.splitSpec(raw);
-    const base: string = AnalyzeUrl.baseUrlOf(source.bookSourceUrl);
-    const vars: Map<string, string> = new Map<string, string>();
-    vars.set('baseUrl', base);
-    vars.set('key', urlEncode(keyword));
-    vars.set('page', String(page));
-    let url: string = renderTemplate(spec.url, vars).trim();
-    if (!/^https?:\/\//i.test(url)) {
-      // {{baseUrl}} 用去尾斜杠的形式（书源模板里普遍写成 '{{baseUrl}}/s?q='），
-      // 但**相对地址解析**必须用带尾斜杠的 bookSourceUrl：
-      // getAbsoluteURL 在 base 没有 path 时会把 'search_top_{{key}}' 拼成 'https://hostsearch_top'，
-      // 上游 java.net.URL(base, rel) 是 'https://host/search_top'（书源 47 就是这种不带前导 / 的写法）。
-      url = getAbsoluteURL(AnalyzeUrl.rawBaseUrlOf(source.bookSourceUrl), url);
-    }
-    const request = new UrlRequest();
-    request.url = url;
-    request.headers = AnalyzeUrl.headersFor(source, spec.options);
-    AnalyzeUrl.applyOptions(request, spec.options, vars, keyword);
-    return request;
+    return AnalyzeUrl.buildRequest(raw, keyword, page, source.bookSourceUrl, source).request;
   }
 
   /**
    * 已知地址（详情页 / 目录 / 章节 / 翻页地址）-> UrlRequest。
    * baseUrl 用来补全相对地址；地址末尾若还带 ',{...}' 选项段，同样被解析。
+   * #276：与 forSearch/create 共用 buildRequest 管线（@js:/<js>/{{js}}/UrlOption.js/bodyJs 一致生效）。
    */
   static forUrl(source: BookSource, url: string, baseUrl: string): UrlRequest {
-    const spec: UrlSpec = AnalyzeUrl.splitSpec(url);
-    const request = new UrlRequest();
-    request.url = getAbsoluteURL(baseUrl, spec.url.trim());
-    request.headers = AnalyzeUrl.headersFor(source, spec.options);
-    const vars: Map<string, string> = new Map<string, string>();
-    vars.set('baseUrl', baseUrl);
-    AnalyzeUrl.applyOptions(request, spec.options, vars, '');
-    return request;
+    return AnalyzeUrl.buildRequest(url, null, null, baseUrl, source).request;
   }
 
   /**
-   * 规则里出现 JS / WebJs / XPath 就显式抛错。
+   * 上游 initUrl()（AnalyzeUrl.kt L160-296）的就地展开：analyzeJs()（@js:/<js> 求值）->
+   * replaceKeyPageJs()（{{js}} / <pages>）-> assertSupportedOptions -> 切选项段 ->
+   * 普通变量渲染 -> 绝对化 -> header -> applyOptions（UrlOption.js 重算 url）。
+   */
+  private static buildRequest(mUrl: string, key: string | null, page: number | null,
+    baseUrl: string, source: BookSource | null): BuiltUrlRequest {
+    AnalyzeUrl.assertNoWebViewRule(mUrl);
+    const base: string = AnalyzeUrl.baseUrlOf(baseUrl);
+    let text: string = AnalyzeUrl.analyzeJsInText(mUrl, source, base, key, page);
+    const vars: Map<string, string> = AnalyzeUrl.templateVars(base, key, page);
+    text = AnalyzeUrl.replaceKeyPageJsInText(text, source, base, key, page, vars);
+    AnalyzeUrl.assertSupportedOptions(text);
+    // 先切选项段再渲染普通变量：body 里的 {{key}} 由 applyOptions 用未编码 keyword 渲染
+    // （上游 analyzeFields 语义，golden chained-01 的 'searchkey=剑' 原文口径）。
+    const spec: UrlSpec = AnalyzeUrl.splitSpec(text);
+    const url: string = getAbsoluteURL(AnalyzeUrl.rawBaseUrlOf(baseUrl), renderTemplate(spec.url, vars).trim());
+    const request: UrlRequest = new UrlRequest();
+    request.url = url;
+    request.headers = AnalyzeUrl.headersFor(source, spec.options);
+    AnalyzeUrl.applyOptions(request, spec.options, vars, key === null ? '' : key, page, source, base);
+    const built: BuiltUrlRequest = new BuiltUrlRequest();
+    built.request = request;
+    built.ruleUrl = text;
+    return built;
+  }
+
+  /** baseUrl/key/page 渲染表（{{}} 普通变量；urlEncode 时机与既有 golden 一致）。 */
+  private static templateVars(baseUrl: string, key: string | null, page: number | null): Map<string, string> {
+    const vars: Map<string, string> = new Map<string, string>();
+    vars.set('baseUrl', baseUrl);
+    if (key !== null) {
+      vars.set('key', urlEncode(key));
+    }
+    if (page !== null) {
+      vars.set('page', String(page));
+    }
+    return vars;
+  }
+
+  /**
+   * URL 级 WebView 面（@webjs:）与 XPath 前缀显式抛错（WebView 未移植，known-deviations）。
+   * @js: / <js> 不再拦：forSearch/forUrl/create 走 analyzeJsInText 真实求值（#276）。
    * 与 engine/AnalyzeRule 的判定保持一致（@XPath: 前缀大小写不敏感），
    * 但不把「以 / 开头」当 XPath —— 那在 URL 里是根路径。
    */
-  static assertNoScriptRule(raw: string): void {
-    if (JS_TAG.test(raw) || JS_RULE.test(raw)) {
-      throw new UnsupportedRuleModeException('Js', raw);
-    }
+  static assertNoWebViewRule(raw: string): void {
     if (WEBJS_RULE.test(raw)) {
       throw new UnsupportedRuleModeException('WebJs', raw);
     }
     if (XPATH_PREFIX.test(raw)) {
       throw new UnsupportedRuleModeException('XPath', raw);
     }
+  }
+
+  /**
+   * URL 级 JS 求值门面（#276）：上游 AnalyzeUrl.evalJS（L379-395）的宿主面。
+   * bindings：baseUrl（evalSourceJs 注入）+ key/page/result（evalBindingsJson）+
+   * source 上下文（sourceCtxJson，prelude source 对象读）+ java/cookie/cache（prelude 宿主对象）。
+   * book/chapter 实体位与 speakText 等 TTS 字段本端不绑（缺省 null/''，known-deviations）。
+   */
+  static evalUrlJs(jsStr: string, result: Object | null, source: BookSource | null,
+    baseUrl: string, key: string | null, page: number | null): string | null {
+    const evaluated: Object | null = SourceScopeEvaluator.evalSourceJs(
+      source === null ? null : source.jsLib, baseUrl, null, jsStr,
+      evalBindingsJson(source === null ? '' : source.bookSourceName,
+        source === null ? '' : source.bookSourceUrl,
+        source === null ? '' : source.getVariable(), key, page, result));
+    return evaluated === null || evaluated === undefined ? null : String(evaluated);
+  }
+
+  /** 上游 Any?.toString() 的容错形态：null/undefined → ''。 */
+  private static toStr(value: Object | null): string {
+    return value === null || value === undefined ? '' : String(value);
+  }
+
+  /**
+   * 上游 private fun analyzeJs()（AnalyzeUrl.kt L176-198）的端口：扫描 <js>…</js> / @js:… 段，
+   * 段间非空文本把当前 result 以 @result 占位代入，再 evalJS(js, result).toString()；result 初始 = 原文。
+   * 上游 evalJS 结果为 null 时此处是 .toString() 的 NPE —— 本端显式报错（同一失败语义、错误可读）。
+   */
+  static analyzeJsInText(text: string, source: BookSource | null, baseUrl: string,
+    key: string | null, page: number | null): string {
+    const pattern: RegExp = new RegExp(URL_JS_PATTERN.source, 'gi');
+    let start: number = 0;
+    let result: string = text;
+    let match: RegExpExecArray | null = pattern.exec(text);
+    while (match !== null) {
+      if (match.index > start) {
+        const prefix: string = text.substring(start, match.index).trim();
+        if (prefix.length > 0) {
+          result = AnalyzeUrl.replaceResultToken(prefix, result);
+        }
+      }
+      const script: string = (match[2] !== undefined && match[2].length > 0)
+        ? match[2]
+        : (match[1] === undefined ? '' : match[1]);
+      const evaluated: string | null = AnalyzeUrl.evalUrlJs(script, result, source, baseUrl, key, page);
+      if (evaluated === null) {
+        throw new Error('analyzeJs: URL 级 JS 规则求值为 null（上游 AnalyzeUrl.kt:186 同位置抛 NPE）: '
+          + script.substring(0, 80));
+      }
+      result = evaluated;
+      start = match.index + match[0].length;
+      match = pattern.exec(text);
+    }
+    if (text.length > start) {
+      const tail: string = text.substring(start).trim();
+      if (tail.length > 0) {
+        result = AnalyzeUrl.replaceResultToken(tail, result);
+      }
+    }
+    return result;
+  }
+
+  /** 上游 String.replace("@result", result)：字面量全量替换（JS replace 只换首个，split/join 等价）。 */
+  private static replaceResultToken(segment: string, result: string): string {
+    return segment.split('@result').join(result);
+  }
+
+  /**
+   * 上游 private fun replaceKeyPageJs()（AnalyzeUrl.kt L200-232）：非 renderTemplate 可解析的 {{…}}
+   * 内嵌表达式走 evalJS（?: ''）；<(.*?)> 页号列表按 page 取第 page 项（越界取末项，同上游）。
+   * baseUrl/key/page 普通变量留给 renderTemplate（urlEncode 时机与 golden 一致）。
+   */
+  static replaceKeyPageJsInText(text: string, source: BookSource | null, baseUrl: string,
+    key: string | null, page: number | null, vars: Map<string, string>): string {
+    let out: string = text;
+    if (out.indexOf('{{') >= 0 && out.indexOf('}}') >= 0) {
+      const inline: RegExp = new RegExp('\\{\\{([\\w\\W]*?)\\}\\}', 'g');
+      const tokens: string[] = [];
+      let scan: RegExpExecArray | null = inline.exec(out);
+      while (scan !== null) {
+        if (resolveTemplateExpr(scan[1], vars) === null && tokens.indexOf(scan[0]) < 0) {
+          tokens.push(scan[0]);
+        }
+        scan = inline.exec(out);
+      }
+      for (const token of tokens) {
+        const expr: string = token.substring(2, token.length - 2);
+        const evaluated: Object | null = SourceScopeEvaluator.evalSourceJs(
+          source === null ? null : source.jsLib, baseUrl, null, expr,
+          evalBindingsJson(source === null ? '' : source.bookSourceName,
+            source === null ? '' : source.bookSourceUrl,
+            source === null ? '' : source.getVariable(), key, page, null));
+        out = out.split(token).join(AnalyzeUrl.toStr(evaluated));
+      }
+    }
+    if (page !== null) {
+      const pagePattern: RegExp = new RegExp(URL_PAGE_PATTERN.source, 'g');
+      let pageMatch: RegExpExecArray | null = pagePattern.exec(out);
+      let rebuilt: string = '';
+      let last: number = 0;
+      while (pageMatch !== null) {
+        const pages: string[] = pageMatch[1].split(',');
+        const index: number = page < pages.length ? page - 1 : pages.length - 1;
+        const chosen: string = index >= 0 && index < pages.length ? pages[index].trim() : '';
+        rebuilt += out.substring(last, pageMatch.index) + chosen;
+        last = pageMatch.index + pageMatch[0].length;
+        pageMatch = pagePattern.exec(out);
+      }
+      rebuilt += out.substring(last);
+      out = rebuilt;
+    }
+    return out;
   }
 
   /** 书源根地址：去掉 #片段 与末尾斜杠（{{baseUrl}} 的取值）。 */
@@ -200,6 +344,12 @@ export class AnalyzeUrl {
     if (parsed['headers'] !== undefined) {
       options.headers = AnalyzeUrl.toHeaderRecord(parsed['headers']);
     }
+    if (parsed['js'] !== undefined) {
+      options.js = String(parsed['js']);
+    }
+    if (parsed['bodyJs'] !== undefined) {
+      options.bodyJs = String(parsed['bodyJs']);
+    }
     return options;
   }
 
@@ -221,10 +371,11 @@ export class AnalyzeUrl {
     return record;
   }
 
-  /** 书源 header 列（JSON 对象字符串）+ 选项 headers，选项优先；没有 UA 时补默认 UA。 */
+  /** 书源 header 列（JSON 对象字符串 / @js: 规则）+ 选项 headers，选项优先；没有 UA 时补默认 UA。 */
   private static headersFor(source: BookSource | null, options: UrlJsonOptions | null): Record<string, string> {
     const headers: Record<string, string> = {};
-    AnalyzeUrl.mergeSourceHeader(headers, source === null ? null : source.header);
+    AnalyzeUrl.mergeSourceHeader(headers, source === null ? null : source.header, source,
+      AnalyzeUrl.baseUrlOf(source === null ? '' : source.bookSourceUrl));
     if (options !== null && options.headers !== null) {
       const keys: string[] = Object.keys(options.headers);
       for (const key of keys) {
@@ -244,24 +395,43 @@ export class AnalyzeUrl {
   }
 
   /**
-   * 书源 header：上游 BaseSource.getHeaderMap()。
-   * header 列可能是普通 JSON，也可能是 @js:/<js> 求值出来的 JSON —— 后者在 L1a 抛错。
+   * 书源 header：上游 BaseSource.getHeaderMap()（BaseSource.kt L102-124）。
+   * header 列可能是普通 JSON，也可能是 @js:/<js> 求值出来的 JSON —— 后者本端走 evalUrlJs 真实求值（#276）；
+   * 求值/解析失败 → 记日志并跳过 header 规则（上游 catch { AppLog.put("执行请求头规则出错") }，不抛）。
    * 上游对不规范的 JSON（键没有引号）有 GSON 宽松解析兜底，这里同样兜一次。
    */
-  private static mergeSourceHeader(target: Record<string, string>, header: string | null): void {
+  private static mergeSourceHeader(target: Record<string, string>, header: string | null,
+    source: BookSource | null, baseUrl: string): void {
     if (header === null || header.trim().length === 0) {
       return;
     }
-    AnalyzeUrl.assertNoScriptRule(header);
+    let headerText: string = header;
+    const trimmed: string = header.trim();
+    if (/^@js:/i.test(trimmed) || /^<js>/i.test(trimmed)) {
+      if (source === null) {
+        // 上游入口是 source.getHeaderMap()（source-scope evalJS）；无 source 时上游根本不取 header。
+        return;
+      }
+      const jsStr: string = /^@js:/i.test(trimmed)
+        ? trimmed.substring(4)
+        : trimmed.substring(4, trimmed.lastIndexOf('<'));
+      try {
+        const evaluated: string | null = AnalyzeUrl.evalUrlJs(jsStr, null, source, baseUrl, null, null);
+        headerText = evaluated === null ? '' : evaluated;
+      } catch (error) {
+        Logger.warn('执行请求头规则出错: ' + (error instanceof Error ? error.message : String(error)));
+        return;
+      }
+    }
     let parsed: Record<string, Object> | null = null;
     try {
-      parsed = JSON.parse(header) as Record<string, Object>;
+      parsed = JSON.parse(headerText) as Record<string, Object>;
     } catch (e) {
       parsed = null;
     }
     if (parsed === null) {
       try {
-        const lenient: string = header.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":');
+        const lenient: string = headerText.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":');
         parsed = JSON.parse(lenient) as Record<string, Object>;
       } catch (e) {
         parsed = null;
@@ -287,9 +457,10 @@ export class AnalyzeUrl {
     return false;
   }
 
-  /** method / body / charset 三个选项落到请求上（body 用未编码的 keyword，与上游一致）。 */
+  /** method / body / charset / js / bodyJs 落到请求上（body 用未编码的 keyword，与上游一致）。 */
   private static applyOptions(request: UrlRequest, options: UrlJsonOptions | null,
-    vars: Map<string, string>, keyword: string): void {
+    vars: Map<string, string>, keyword: string, page: number | null,
+    source: BookSource | null, baseUrl: string): void {
     if (options === null) {
       return;
     }
@@ -298,29 +469,38 @@ export class AnalyzeUrl {
     request.method = (method === 'POST' || method === 'HEAD') ? method : 'GET';
     request.charset = options.charset.trim();
     if (options.body !== null && options.body.length > 0) {
-      AnalyzeUrl.assertNoScriptRule(options.body);
       const bodyVars: Map<string, string> = new Map<string, string>(vars);
-      // 表单里的关键字不编码：上游由 analyzeFields 按 charset 编码，L1a 保持规则原文
+      // 表单里的关键字不编码：上游由 analyzeFields 按 charset 编码，本端保持规则原文
       if (keyword.length > 0) {
         bodyVars.set('key', keyword);
       }
       request.body = renderTemplate(options.body, bodyVars);
     }
+    if (options.bodyJs !== null && options.bodyJs.length > 0) {
+      // 上游 option.getBodyJs()：响应正文 evalJS(bodyJs, body) 改写（getStrResponseAwait 尾部应用）
+      request.bodyJs = options.bodyJs;
+    }
+    if (options.js !== null && options.js.length > 0) {
+      // 上游 analyzeUrl()：option.getJs()?.let { evalJS(it, url)?.toString()?.let { url = it } }
+      // （AnalyzeUrl.kt:278-280；evalJS 结果非 null 就覆写 url，含空串 —— 上游语义照抄）
+      const rewritten: string | null = AnalyzeUrl.evalUrlJs(options.js, request.url, source, baseUrl,
+        keyword.length > 0 ? keyword : null, page);
+      if (rewritten !== null) {
+        request.url = rewritten;
+      }
+    }
   }
 
   // ---------------- 上游实例面（AnalyzeUrl.kt 的构造参数 + 响应层） ----------------
   //
-  // 上游 AnalyzeUrl 是 1073 行的「URL 解析 + JS 求值 + 发请求 + Cookie」一体类。本批只落
-  // **实例面与响应层**：构造参数、ruleUrl/url/urlNoQuery 的计算、getStrResponseAwait。
-  // 现有静态方法（forSearch / forUrl / splitSpec / ...）保持不变 —— service/source 的
-  // SourceScheduler 继续用它们，两边共享同一套 URL 规则语义。
+  // 上游 AnalyzeUrl 是 1073 行的「URL 解析 + JS 求值 + 发请求 + Cookie」一体类。本端已落
+  // 实例面、响应层与 URL 级 JS 管线（analyzeJs / {{js}} / <pages> / UrlOption.js / bodyJs，#276）；
+  // 静态面（forSearch / forUrl）与实例面共用 buildRequest 同一条管线。
   //
-  // 未落（每处都显式抛错，不静默降级）：
-  //  - evalJS：source-scope JS 绑定（java/source/cookie/cache/page/key/result）属 Rhino 子系统；
-  //    产品 service/jsengine 的 JsRuleEval 只有 result/baseUrl/src 三个「规则级」绑定，不能冒充；
-  //  - BackstageWebView / webJs / sourceRegex / bodyJs（WebView 后置脚本、正文改写）；
+  // 仍未落（每处都显式抛错，不静默降级）：
+  //  - @webjs: / webJs / sourceRegex（BackstageWebView / WebView 后置脚本）；
   //  - proxy / dnsIp / type（字节响应）/ GlideUrl / MediaItem / upload；
-  //  - ConcurrentRateLimiter（并发率）、CacheManager 登录头、CookieStore 合并
+  //  - ConcurrentRateLimiter（并发率）、CacheManager 登录头
   //    （Cookie 由 help/http 的 CookieNetworkInterceptor 依 CookieJar 标记处理）。
 
   private readonly mUrlValue: string;
@@ -361,44 +541,30 @@ export class AnalyzeUrl {
    * 上游 AnalyzeUrl(mUrl, key, page, speakText, speakSpeed, ..., baseUrl, source, ruleData, chapter, ...)
    * 的构造投影（ArkTS 没有构造器重载，改成静态工厂）。
    * 参数只保留 WebBook 四条主路径实际用到的那些：mUrl / key / page / baseUrl / source / ruleData / chapter。
-   * 上游 initUrl() 的顺序在这里就地展开：
-   *   analyzeJs()（@js / <js> 求值 -> 本端 L1a 抛错）-> 替换 {{...}} -> 切选项段 -> 绝对化。
+   * 上游 initUrl() 顺序由 buildRequest 统一承载：
+   *   analyzeJs()（@js / <js> 求值，#276）-> {{js}}/<pages> -> 切选项段 -> 绝对化 -> UrlOption.js/bodyJs。
    */
   static create(mUrl: string, key: string | null = null, page: number | null = null,
     baseUrl: string = '', source: BookSource | null = null, ruleData: RuleData | null = null,
     chapter: BookChapter | null = null): AnalyzeUrl {
-    AnalyzeUrl.assertNoScriptRule(mUrl);
-    AnalyzeUrl.assertSupportedOptions(mUrl);
-    const vars: Map<string, string> = new Map<string, string>();
-    vars.set('baseUrl', AnalyzeUrl.baseUrlOf(baseUrl));
-    if (key !== null) {
-      vars.set('key', urlEncode(key));
-    }
-    if (page !== null) {
-      vars.set('page', String(page));
-    }
-    const rendered: string = renderTemplate(mUrl, vars);
-    const spec: UrlSpec = AnalyzeUrl.splitSpec(rendered);
-    const url: string = getAbsoluteURL(AnalyzeUrl.rawBaseUrlOf(baseUrl), spec.url.trim());
-    const request: UrlRequest = new UrlRequest();
-    request.url = url;
-    request.headers = AnalyzeUrl.headersFor(source, spec.options);
-    AnalyzeUrl.applyOptions(request, spec.options, vars, key === null ? '' : key);
-    let urlNoQuery: string = url;
+    const built: BuiltUrlRequest = AnalyzeUrl.buildRequest(mUrl, key, page, baseUrl, source);
+    const request: UrlRequest = built.request;
+    let urlNoQuery: string = request.url;
     if (request.method === RequestMethod.GET) {
-      const pos: number = url.indexOf('?');
+      const pos: number = request.url.indexOf('?');
       if (pos >= 0) {
-        urlNoQuery = url.substring(0, pos);
+        urlNoQuery = request.url.substring(0, pos);
       }
     }
     // retry 上游来自 UrlOption.retry；产品 UrlJsonOptions 没有该字段，暂固定 0（见 assertSupportedOptions 注释）
     return new AnalyzeUrl(mUrl, key, page, baseUrl, source, ruleData, chapter,
-      rendered, url, urlNoQuery, request, 0);
+      built.ruleUrl, request.url, urlNoQuery, request, 0);
   }
 
   /**
    * 上游 UrlOption 里会改变语义、而产品 UrlJsonOptions 没有实现的字段：出现即显式抛错。
-   * （json 里的 method/charset/body/headers 已经由 splitSpec + applyOptions 处理，这里不重复。）
+   * （method/charset/body/headers/js/bodyJs 已由 splitSpec + applyOptions + 响应层处理，这里不重复；
+   * #276：'js'（url 重算）与 'bodyJs'（正文重算）从抛错清单移除。）
    * 不抛的字段：retry / webViewDelayTime / serverID —— 没有 WebView/并发层时不影响本路径结果；
    * useWebView 同理（webview 分支本身未移植，见类内说明）。
    */
@@ -416,7 +582,7 @@ export class AnalyzeUrl {
     if (parsed === null || parsed === undefined) {
       return;
     }
-    const unsupported: string[] = ['js', 'webJs', 'bodyJs', 'type', 'dnsIp', 'proxy'];
+    const unsupported: string[] = ['webJs', 'type', 'dnsIp', 'proxy'];
     for (const name of unsupported) {
       const value: Object | undefined = parsed[name];
       if (value !== undefined && value !== null) {
@@ -442,7 +608,17 @@ export class AnalyzeUrl {
     if (sourceRegex !== null && sourceRegex.trim().length > 0) {
       throw new UnsupportedRuleModeException('SourceRegex', sourceRegex);
     }
-    return this.executeStrRequest(isTest);
+    const response: StrResponse = await this.executeStrRequest(isTest);
+    if (this.requestValue.bodyJs === null || this.requestValue.bodyJs.length === 0) {
+      return response;
+    }
+    // 上游 executeStrRequest 尾部（AnalyzeUrl.kt:520-526）：bodyJs 非空 -> body = evalJS(bodyJs, it.body)
+    const evaluated: string | null = AnalyzeUrl.evalUrlJs(this.requestValue.bodyJs, response.body,
+      this.sourceValue, this.baseUrlValue, this.keyValue, this.pageValue);
+    if (evaluated === null) {
+      return response;
+    }
+    return StrResponse.fromRaw(response.rawResponse(), evaluated);
   }
 
   /**
@@ -508,26 +684,20 @@ export class AnalyzeUrl {
   }
 
   /**
-   * 上游 fun evalJS(jsStr: String, result: Any? = null): Any? —— 在 source-scope 里跑脚本。
-   *
-   * TODO(依赖缺失): com.script.buildScriptBindings + RhinoScriptEngine（java / source / baseUrl / cookie /
-   *   cache / page / key / book / result / infoMap 绑定 + source 的共享 scope）。产品
-   *   service/jsengine 的 JsRuleEval 只有 result / baseUrl / src 三个「规则级」绑定，无法冒充；
-   *   BaseSource.evalJS 也仍是接口 TODO。
+   * 上游 fun evalJS(jsStr: String, result: Any? = null): Any? —— 在 source-scope 里跑脚本（#276 已接线）。
+   * bindings：java/cookie/cache（prelude 宿主对象）+ baseUrl（evalSourceJs 注入）+ key/page/result +
+   * source 上下文（sourceCtxJson：name/sourceUrl/variable，prelude source 对象读）。
+   * 未绑定（显式缺口，known-deviations）：book/chapter 实体引用、speakText 等 TTS 字段、infoMap。
    * 上游调用点：URL 里的 @js / <js>、{{js}}、UrlOption.js、WebBook 的 loginCheckJs / preUpdateJs。
    */
   evalJS(jsStr: string, result: Object | null = null): Object | null {
-    // A2-A3 接线（Goal #183）：上游 AnalyzeUrl.evalJS（L379-395）bindings = java/baseUrl/cookie/cache/
-    // page/key/speakText/speakSpeed/currentToneID/.../book/source/result。本端 java/cookie/cache 由
-    // prelude 全局承载；baseUrl/key/page/result 走 SourceScopeBindings extra；speakText 等 TTS 字段与
-    // source/book 实体引用本端实例未携带 → 缺省 null（README §3，E 类接线批次补）。
-    const resultJson: string | null = result === null ? null
-      : (typeof result === 'string' ? JSON.stringify(result as string) : null);
-    const extraJson: string = '{"key":' + JSON.stringify(this.keyValue) +
-      ',"page":' + JSON.stringify(this.pageValue) +
-      ',"result":' + (resultJson === null ? 'null' : resultJson) + '}';
-    void extraJson;
-    return SourceScopeEvaluator.evalSourceJs(null, this.baseUrlValue, null, jsStr, extraJson);
+    const source: BookSource | null = this.sourceValue;
+    return SourceScopeEvaluator.evalSourceJs(
+      source === null ? null : source.jsLib, this.baseUrlValue, null, jsStr,
+      evalBindingsJson(source === null ? '' : source.bookSourceName,
+        source === null ? '' : source.bookSourceUrl,
+        source === null ? '' : source.getVariable(),
+        this.keyValue, this.pageValue, result));
   }
 
   /** 上游 String.isJson() / String.isXml()：trim 后 JSON 以 { 或 [ 开头，XML 以 < 开头且 > 结尾 */

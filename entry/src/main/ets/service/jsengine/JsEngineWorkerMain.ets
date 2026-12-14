@@ -155,6 +155,9 @@ export function startJsEngineWorker(): void {
         out = buildReply(req.seq, null, err);
       } else {
         try {
+          // #276：bindings.sourceCtx → JsHostBridge（prelude source 宿主面的 Worker 侧上下文；
+          // 无该键时置 null，保证不残留上一条求值的上下文）。
+          JsHostBridge.setSourceContext(JsHostBridge.parseSourceCtx(req.bindingsJson));
           const r: JsEvalResult = evalInRuntime(handle, req.source, req.bindingsJson, req.timeoutMs, req.filename);
           out = buildReply(req.seq, r, '');
         } catch (ex) {

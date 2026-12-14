@@ -5,12 +5,15 @@
  * bindings 里有 java/cookie/cache/source/book/result/baseUrl/chapter/title/src/
  * nextChapterUrl/rssArticle/fromBookInfo。
  *
- * L2 的边界（明确不做的事）：
- *  1. 只接纯 JS。java.* / Packages.* / cookie / cache 是宿主对象 → 抛 JsL3UnsupportedError
- *     （消息以 "L3 未实现" 开头，规则作者能看懂，上层也能统计）。
- *  2. source / book / chapter 在 ArkTS 的 AnalyzeRule 里没有对应实体（L1a 把三个变量域
- *     合并成了 ruleData），所以它们以 null 注入：`book.bookUrl` 会抛 TypeError，
- *     和上游"实体为空"时的失败方式一致，而不是 ReferenceError。
+ * L2 的边界（#276 起宿主面部分接线）：
+ *  1. 宿主对象：java.ajax/connect/get/post/head、cache.*、cookie.getCookie/getKey/getCookieMap、
+ *     source.getVariable/getTag 已走宿主桥；java.getString 系（嵌套规则求值，主线程阻塞无法应答
+ *     宿主回调）、加密族、Packages 仍抛 JsL3UnsupportedError（消息以 "L3 未实现" 开头，
+ *     规则作者能看懂，上层也能统计）。
+ *  2. book / chapter 实体位以 null 注入：`book.bookUrl` 会抛 TypeError，
+ *     和上游"实体为空"时的失败方式一致。source 走 prelude 宿主对象（上下文经
+ *     bindings 的 sourceCtx 注入；未注入时 getVariable/getTag 返回空串）。`src` 已由
+ *     JsBindings.src 注入（content 的 outerHtml）。
  *  3. result 是 DOM Element/Elements 时取它的 outerHtml 字符串（上游把 Rhino 的
  *     NativeObject 交给 JS，L2 没有宿主对象，只能用字符串形态）。
  */
@@ -102,6 +105,7 @@ export class JsRuleEval {
   }
 
   /** 直接跑一段脚本（自检/调试用，绕过 AnalyzeRule）。 */
+  /** 直接跑一段脚本（formatJs 逐章批处理 / 自检 / 调试用，绕过 AnalyzeRule）。 */
   static evalRaw(source: string, bindingsJson: string, timeoutMs: number): JsWorkerReply {
     return JsEngineClient.shared().evalSync(source, bindingsJson, timeoutMs, '<raw>');
   }

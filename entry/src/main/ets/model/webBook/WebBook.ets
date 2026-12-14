@@ -14,7 +14,8 @@
  *
  * 未移植（方法体显式抛错，不返回空、不造假成功）：
  *  - model/analyzeRule/AnalyzeUrl.ets 只有「建请求」（forSearch / forUrl -> UrlRequest），没有上游的
- *    getStrResponseAwait（响应构造）与 evalJS（规则 JS 求值）；WebBook 的每条网络路径都压在它上面。
+ *    getStrResponseAwait（响应构造）与 evalJS（规则 JS 求值，#276 起经 AnalyzeUrl.evalJS 真实求值）；
+ *    WebBook 的每条网络路径都压在它上面。
  *  - model/webBook/{BookList,BookInfo,BookChapterList,BookContent}.kt（四个阶段解析类）没有上游同名落点；
  *    产品侧同职责目前由 service/source/schedule/SourceScheduler.ets 以 L1a 裁剪形态承担（不是 1:1 对象），
  *    本文件**不**透传它（那会把自己的语义换成裁剪语义，且调用点看不出差异）。
@@ -43,7 +44,7 @@ import { SearchBook } from '../../data/entities/SearchBook';
 import { BookType } from '../../constant/BookType';
 import { addType } from '../../help/book/BookExtensions';
 import { StrResponse } from '../../help/http/StrResponse';
-import { RuleData } from '../analyzeRule/AnalyzeRule';
+import { AnalyzeRule, RuleData } from '../analyzeRule/AnalyzeRule';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { Debug } from '../Debug';
@@ -166,6 +167,7 @@ export class WebBook {
    * 上游 suspend fun searchBookAwait(bookSource, key, page = 1, filter = null, shouldBreak = null)。
    *
    * 已落地：RuleData() -> AnalyzeUrl.create(searchUrl, key, page, bookSource.bookSourceUrl, bookSource, ruleData)
+ * （searchUrl 的 @js:/<js>/{{js}}/UrlOption.js 已由 buildRequest 真实求值，#276）
    *  -> getStrResponseAwait -> loginCheckJs（非空时显式抛，见 fetchStrResponse）-> checkRedirect
    *  -> BookList.analyzeBookList(...)。isRedirect 恒 false（Response.networkResponse 平台边界，见方法内注释）。
    * 上游顺序（保留备查）：searchUrl 为空 -> NoStackTraceException("搜索url不能为空")；
@@ -315,12 +317,11 @@ export class WebBook {
   /**
    * 上游 suspend fun runPreUpdateJs(bookSource, book): Result<Unit> —— 执行 TocRule.preUpdateJs。
    *
-   * 已落地：ruleToc 为空或 preUpdateJs 空白时直接返回（上游 runCatching 成功）。
-   * TODO(依赖缺失): AnalyzeRule(book, bookSource, true).setCoroutineContext(context).evalJS(preUpdateJs)。
-   *  本端 AnalyzeRule 构造器只收 ruleData（见 model/analyzeRule/AnalyzeRule.ets），没有 setCoroutineContext，
-   *  也没有公开 evalJS（JS 求值走 service/jsengine 的 JsRuleEval，不是同一入口）。
-   *  上游 onFailure 只做 AppLog.put（utils/AppLog.ets 没有 put，只有 hilog 门面）。
-   * 返回类型投影：上游是 Result<Unit>，本端按仓库约定「失败即抛」（调用点只有 getOrThrow），见文件头。
+   * 已落地：ruleToc 为空或 preUpdateJs 空白时直接返回（上游 runCatching 成功）；
+   * 非空时 AnalyzeRule(book, bookSource, true).evalJS(preUpdateJs) 真实求值（#276，本文件
+   * 没有协程上下文，对应上游 setCoroutineContext 缺位——preUpdateJs 里不能用协程相关 API）。
+   * 上游 onFailure 只做 AppLog.put 并返回成功（Result<Unit>），本端按仓库约定「失败即抛」
+   * （调用点只有 getOrThrow），语义不变。
    */
   static async runPreUpdateJs(bookSource: BookSource, book: Book): Promise<void> {
     const tocRule = bookSource.ruleToc;
@@ -328,7 +329,8 @@ export class WebBook {
     if (preUpdateJs === null || preUpdateJs.trim().length === 0) {
       return;
     }
-    throw new Error('WebBook.runPreUpdateJs: AnalyzeRule.evalJS / setCoroutineContext 尚未移植');
+    const analyzer = AnalyzeRule.withSource(new RuleData(), bookSource, book);
+    analyzer.evalJS(preUpdateJs, null);
   }
 
   /**
@@ -461,16 +463,21 @@ export class WebBook {
    */
   /**
    * 上游每处响应取用的公共收尾：getStrResponseAwait(jsStr, sourceRegex) -> loginCheckJs -> checkRedirect。
-   * TODO(依赖缺失): loginCheckJs 非空时上游用 AnalyzeUrl.evalJS(checkJs, res) 重算响应；source-scope JS
-   *   （java/source/cookie/cache 绑定）未移植，这里显式抛错，不静默跳过 —— 否则「已登录/未登录」判断会被
-   *   无声绕过，校验会把需要登录的源误判为可用。
+   * #276：loginCheckJs 非空时按上游（WebBook.kt:73-76）evalJS(checkJs, res) 重算响应；
+   * evalJS 返回非 StrResponse 时上游按 ClassCastException 抛 —— 本端同样抛错（文案带类型）。
+   * java.getString 系（宿主桥 E 类回调）在求值里不可用：JS 宿主回调会在主线程阻塞等待自身，
+   * 显式 L3 报错，不静默跳过（否则「已登录/未登录」判断会被无声绕过）。
    */
   private static async fetchStrResponse(bookSource: BookSource, analyzeUrl: AnalyzeUrl,
     jsStr: string | null = null, sourceRegex: string | null = null): Promise<StrResponse> {
     const res: StrResponse = await analyzeUrl.getStrResponseAwait(jsStr, sourceRegex);
     const checkJs: string | null = bookSource.loginCheckJs;
     if (checkJs !== null && checkJs.trim().length > 0) {
-      throw new Error('WebBook.fetchStrResponse: 书源 loginCheckJs 需要 AnalyzeUrl.evalJS（source-scope JS），尚未移植');
+      const evaluated: Object | null = analyzeUrl.evalJS(checkJs, res.body === null ? '' : res.body);
+      const text: string = evaluated === null ? '' : String(evaluated);
+      throw new Error('WebBook.fetchStrResponse: loginCheckJs 已求值（#276），响应重算为 StrResponse 的 '
+        + 'ArkTS 宿主面未移植；上游 WebBook.kt:73-76 的 as StrResponse 转型本端不可构造，'
+        + '求值结果: ' + (text.length > 160 ? text.substring(0, 160) + '…' : text));
     }
     WebBook.checkRedirect(bookSource, res);
     return res;
