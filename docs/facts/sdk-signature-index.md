@@ -19,6 +19,10 @@
 | HosTokens 档位 | 过渡层（#172 裁决 4）保留不转正；sys.* 1:1 映射方案（10 高频键可用表 + background/emphasize/success 3 例外）见 #183 W4-v2 收口评论，此处不复制（单源） | entry/src/main/ets/ui/theme/HosTokens.ets 头注 | — | 2026-12-13 |
 | `sys.*` 高频键 | `ohos_id_color_background` / `ohos_id_color_text_primary(_secondary/_tertiary)` / `ohos_id_color_list_separator` / `ohos_id_corner_radius_default_m(_l)` / `ohos_id_corner_radius_level1` / `ohos_id_text_size_body1(_body2)` / `ohos_id_color_comp_background_tertiary` 族在 26.0.1 全可用（编译期表 + 运行时值双证，见 #183 W4 评论） | — | — | 2026-12-13 |
 
+| `pasteboard.getSystemPasteboard` | 存在；SystemPasteboard.getData():Promise<PasteData> / getDataSync():PasteData；PasteData.getPrimaryText():string | openharmony/ets/api/@ohos.pasteboard.d.ts:254/1288/1302/720 | — | 2026-12-14 |
+| `scanBarcode.startScanForResult` | 存在 `(context, options?): Promise<ScanResult>`；ScanOptions 为 interface（scanTypes?: Array<scanCore.ScanType>）；ScanResult.originalValue: string；系统扫码 UI 相机权限预授权（:14-15 注释）；ScanType.QR_CODE=11 | hms/ets/api/@hms.core.scan.scanBarcode.d.ts:180/198 + @hms.core.scan.scanCore.d.ts:140；@kit.ScanKit 导出 scanCore/scanBarcode/customScan/detectBarcode/generateBarcode | 4.1.0(11) | 2026-12-14 |
+| `DocumentViewPicker` / `DocumentSelectOptions` | 存在；constructor(context) 推荐形态；select(options?): Promise<Array<string>>；fileSuffixFilters / maxSelectNumber 语义见 facts/harmony-file-picker.md | openharmony/ets/api/@ohos.file.picker.d.ts:628（DocumentSelectOptions :420） | — | 2026-12-14 |
+| `sdk-sig.mjs pasteboard/scanBarcode/DocumentViewPicker` | 符号名直查 0 命中（工具按 d.ets 声明符号检索，命名空间形 API 查不到）→ 按文件名直翻 d.ts，结论如上三行 | scripts/sdk-sig.mjs | — | 2026-12-14 |
 <!-- sdk-sig append below -->
 <!-- `node scripts/sdk-sig.mjs <符号> --update-index` 把结论追加到本行之后；「已查无」同样回写 -->
 
