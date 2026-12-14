@@ -301,13 +301,6 @@ export class OpenSearchBookIntent extends SearchIntent {
   }
 }
 
-/** 上游 OpenSourceManage */
-export class OpenSourceManageIntent extends SearchIntent {
-  constructor() {
-    super('openSourceManage');
-  }
-}
-
 /** 上游 SearchEffect */
 export abstract class SearchEffect {
   readonly kind: string;
@@ -337,12 +330,6 @@ export class OpenBookInfoEffect extends SearchEffect {
   }
 }
 
-/** 上游 SearchEffect.OpenSourceManage */
-export class OpenSourceManageEffect extends SearchEffect {
-  constructor() {
-    super('openSourceManage');
-  }
-}
 /**
  * 状态快照：ArkUI 的 @Prop/@State 只有换对象引用才刷新，且 @Prop 深拷贝会丢类原型，
  * 所以宿主每次拿到模型改动后用它生成一份「纯数据副本」（数组全部新建，Map 共享只读）。

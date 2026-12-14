@@ -12,7 +12,6 @@ import {
   TxtTocRuleParam,
   BookKnowledgeParam,
   BookManageParam,
-  BookSourceManageParam,
   CastPageParam,
   ExploreShowParam,
   ReadAloudParam,
@@ -27,7 +26,6 @@ import {
   ROUTE_BOOK_INFO_EDIT,
   ROUTE_BOOK_SOURCE_DEBUG,
   ROUTE_BOOK_SOURCE_EDIT,
-  ROUTE_BOOK_SOURCE_MANAGE,
   ROUTE_CACHE,
   ROUTE_DICT_RULE,
   ROUTE_EXPLORE_SHOW,
@@ -111,7 +109,6 @@ import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen'
 import { CastCapsuleStyleScreen } from '../book/readaloud/cast/CastCapsuleStyleScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
-import { BookSourceManageRouteScreen } from './routes/BookSourceManageRouteScreen';
 import { BackupRouteScreen } from './routes/BackupRouteScreen';
 import { ConfigSectionScreen } from '../config/ConfigSectionScreen';
 import { ConfigRoutes } from '../config/ConfigNav';
@@ -245,18 +242,7 @@ export struct MainNavGraphContent {
 
   build() {
     Column() {
-      if (this.routeName === ROUTE_BOOK_SOURCE_MANAGE) {
-        BookSourceManageRouteScreen({
-          onBack: () => {
-            this.back();
-          },
-          onOpenDebug: (sourceUrl: string) => {
-            const param: BookSourceDebugParam = new BookSourceDebugParam();
-            param.sourceUrl = sourceUrl;
-            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_DEBUG, param);
-          }
-        })
-      } else if (this.routeName === ROUTE_BOOK_SOURCE_EDIT) {
+      if (this.routeName === ROUTE_BOOK_SOURCE_EDIT) {
         BookSourceEditRouteScreen({
           sourceUrl: this.bookSourceEditParam().sourceUrl,
           onBack: () => {
@@ -426,11 +412,6 @@ export struct MainNavGraphContent {
             param.author = author;
             param.bookUrl = bookUrl;
             MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
-          },
-          // 波 1（issue #140 #43/#44）：管理页批量动作（移组/删除/换源）后书架页重读库
-          // —— 与 BookInfoRouteScreen.onShelfChanged 同一通道（shelfRefreshTick）
-          onOpenSourceManage: () => {
-            MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
           },
           onBooksChanged: (bookUrls: string[]) => {
             if (bookUrls.length > 0) {
@@ -811,9 +792,6 @@ export struct MainNavGraphContent {
  * 与上游各页面的 title 一致；未移植的路由给「目的地」，不假装有页面名。
  */
 export function routeTitleOf(route: string): string {
-  if (route === ROUTE_BOOK_SOURCE_MANAGE) {
-    return '书源管理';
-  }
   if (route === ROUTE_BOOK_SOURCE_EDIT) {
     return '编辑书源';
   }

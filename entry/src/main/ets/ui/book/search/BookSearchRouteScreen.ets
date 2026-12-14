@@ -4,10 +4,11 @@
  * 只做三件事：
  *  1. 造模型（历史走 AppModule.searchRepository；仓储没就绪时退回内存历史，不影响搜书）；
  *  2. 把模型状态快照成 @State（ArkUI 只有换引用才刷新，且 @Prop 深拷贝会丢类原型）；
- *  3. 挂弹层（范围选择 bindSheet、清空历史 alert）与副作用（toast / 打开详情 / 去书源管理）。
+ *  3. 挂弹层（范围选择 bindSheet、清空历史 alert）与副作用（toast / 打开详情）。
  *
  * 宿主契约与 1.0 时代的 SearchRouteScreen 保持一致（onBack / onBookAdded），
- * 另外补 onOpenBook / onOpenSourceManage 两个导航回调；导航本身由 MainNavGraph 决定（不在本文件域）。
+ * 另外补 onOpenBook 导航回调；导航本身由 MainNavGraph 决定（不在本文件域）。
+ * onOpenSourceManage 链路已随 issue #281 书源管理页移除一并删除。
  */
 import { ReadTheme } from '../../../common/Constants';
 import { AppModule } from '../../../di/AppModule';
@@ -19,8 +20,8 @@ import { ScopeSelectSheet } from './ScopeSelectSheet';
 import { SearchHistoryStore } from './SearchHistoryStore';
 import {
   AddToShelfIntent, ClearSearchResultsIntent, ConfirmClearHistoryIntent, DeleteHistoryIntent,
-  InitializeIntent, LoadMoreIntent, OpenBookInfoEffect, OpenSearchBookIntent, OpenSourceManageEffect,
-  OpenSourceManageIntent, RemoveScopeItemIntent, SearchEffect, SearchIntent, SearchResultItemUi,
+  InitializeIntent, LoadMoreIntent, OpenBookInfoEffect, OpenSearchBookIntent,
+  RemoveScopeItemIntent, SearchEffect, SearchIntent, SearchResultItemUi,
   SearchUiState, SelectAllScopeIntent, SetClearHistoryDialogVisibleIntent, SetScopeSheetVisibleIntent,
   ShowMessageEffect, snapshotState, StopSearchIntent, SubmitSearchIntent, ToggleScopeGroupIntent,
   ToggleScopeSourceIntent, UpdateQueryIntent, UseHistoryKeywordIntent
@@ -45,7 +46,6 @@ export struct BookSearchRouteScreen {
   /** 打开书籍详情：宿主决定导航（本文件域不含导航） */
   onOpenBook: (name: string, author: string, bookUrl: string, origin: string,
     coverUrl: string) => void = () => {};
-  onOpenSourceManage: () => void = () => {};
 
   private model: BookSearchModel | null = null;
   private dialogShowing: boolean = false;
@@ -102,10 +102,6 @@ export struct BookSearchRouteScreen {
     if (effect instanceof OpenBookInfoEffect) {
       const book: SearchBook = (effect as OpenBookInfoEffect).book;
       this.onOpenBook(book.name, book.author, book.bookUrl, book.origin, book.coverUrl);
-      return;
-    }
-    if (effect instanceof OpenSourceManageEffect) {
-      this.onOpenSourceManage();
       return;
     }
   }
@@ -221,9 +217,6 @@ export struct BookSearchRouteScreen {
       },
       onOpenBook: (item: SearchResultItemUi) => {
         this.dispatch(new OpenSearchBookIntent(item.book));
-      },
-      onOpenSourceManage: () => {
-        this.dispatch(new OpenSourceManageIntent());
       }
     })
       .bindSheet(this.ui.showScopeSheet, this.scopeSheetBuilder(), {

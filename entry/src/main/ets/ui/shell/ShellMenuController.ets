@@ -35,8 +35,10 @@ export class ShellMenuController {
    * 发现页签的菜单键序（HdsNavigation.titleBar menu 内容；裁决 2：语境化入口）。
    * 'open_explore_search' = 搜索图标（2026-12-13 用户令①：搜索入口上收顶栏，
    * 图标接线在 pages/Index.ets；点击经 invokeFind → FindScreen 路由 push ROUTE_SEARCH）。
+   * 'open_explore_batch' = 批量管理（#282；原 'open_explore_source_manage' 书源管理入口
+   * 已随 issue #281 页面移除删除，批量模式为发现页承接管理页职责的入口）。
    */
-  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_source_manage'];
+  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_batch'];
   /**
    * 订阅页签的菜单键序（加订阅 = 新建/导入，不加全局「+」）。
    * 'open_rss_search' = 搜索图标（2026-12-13 用户令①，同上收顶栏，L2 push）；'open_rss_sources'
@@ -122,8 +124,8 @@ export class ShellMenuController {
     if (menuKey === 'open_explore_search') {
       return '搜索';
     }
-    if (menuKey === 'open_explore_source_manage') {
-      return '书源管理';
+    if (menuKey === 'open_explore_batch') {
+      return '批量管理';
     }
     if (menuKey === 'open_rss_search') {
       return '搜索';

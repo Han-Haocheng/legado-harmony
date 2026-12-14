@@ -45,8 +45,8 @@ import { RssModule } from '../../rss/RssModule';
 import { BookType } from '../../../constant/BookType';
 import { MainNavigator } from '../MainNavigator';
 import {
-  AudioPlayParam, BookInfoParam, BookSourceManageParam, MangaReaderParam, ReadBookParam,
-  ROUTE_AUDIO_PLAY, ROUTE_BOOK_INFO, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_READ_BOOK,
+  AudioPlayParam, BookInfoParam, MangaReaderParam, ReadBookParam,
+  ROUTE_AUDIO_PLAY, ROUTE_BOOK_INFO, ROUTE_READ_BOOK,
   ROUTE_READ_MANGA, ROUTE_READ_VIDEO, ROUTE_WEB_VIEW, VideoPlayerParam, WebViewParam
 } from '../MainNavKey';
 import { HosColors, HosType, HosSpacing, HosSizes, HosRadius } from '../../theme/HosTokens';
@@ -389,11 +389,6 @@ export struct GlobalSearchScreen {
     MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
   }
 
-  private openSourceManage(): void {
-    const param: BookSourceManageParam = new BookSourceManageParam();
-    MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, param);
-  }
-
   /** 订阅文章 → 网页打开（正文阅读仍在订阅页栈；搜索结果面用 WebView，PORTING 登记） */
   private openRssHit(row: RssHitRow): void {
     const param: WebViewParam = new WebViewParam();
@@ -588,9 +583,6 @@ export struct GlobalSearchScreen {
           onOpenBook: (name: string, author: string, bookUrl: string, origin: string,
             coverUrl: string) => {
             this.openDiscoverBook(name, author, bookUrl, origin, coverUrl);
-          },
-          onOpenSourceManage: () => {
-            this.openSourceManage();
           }
         })
       }

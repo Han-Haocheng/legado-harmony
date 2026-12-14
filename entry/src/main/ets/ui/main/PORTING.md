@@ -178,9 +178,9 @@
 | 1 | `ExploreSourceHeader` 来源列表 | 已启用书源列表（名称/分组/有无发现规则/是否启用发现） | `AppModule.bookSources.getAllEnabled()` —— **实时真数据** |
 | 2 | 来源展开（explore kinds） | `bindSheet` 只用于「无规则 / 发现已关闭」的来源，显示 `exploreUrl` 规则原文；有规则且开启的来源点按直接进书单 | 配置**真数据**；分类由 `BookSource.exploreKinds()` 本地解析，只渲染 `type=url` 分类（text/button/toggle/select 需要 JS，不渲染） |
 | 3 | 点来源进入 `ExploreShow` | **实现**：`ROUTE_EXPLORE_SHOW` → `ExploreSourcePage`（页签=`exploreKinds` 标题，`Grid`+`LazyForEach` 书籍网格+`Refresh`，点书进 `ROUTE_BOOK_INFO`） | `ExploreBooksUseCase` → `ExploreRepositoryImpl.exploreBooks` → `WebBook` → `AnalyzeUrl`（`{{page}}/``{{key}}`）→ `BookList` 真实抓取，命中落 `searchBooks` |
-| 4 | 来源快捷操作（置顶/编辑/搜索/登录） | 只给「书源管理」真实入口（`ROUTE_BOOK_SOURCE_MANAGE`） | 置顶/登录未做（需书源仓储与登录页） |
+| 4 | 来源快捷操作（置顶/编辑/搜索/登录/启停/刷新/删除） | 卡片 ⋮ 七项页内实现（#267 三修订 + #281 启停；「书源管理」入口已随 #281 页面移除删除） | 全部真数据（repo.moveToTop/setEnabled/deleteMany 复用；登录为 ROUTE_SOURCE_LOGIN 占位路由） |
 | 5 | 来源搜索 | `Search` 按名称/分组过滤 | **实现** |
-| 6 | 空态 `explore_empty` | 「还没有启用任何书源」+「去书源管理」按钮 | **实现**（真数据为空时给入口） |
+| 6 | 空态 `explore_empty` | 「还没有任何书源」说明文案（书源管理页已移除，#281 不摆入口按钮；导入走备份恢复链路） | **实现**（文案口径 #281） |
 
 计数：6 条 —— 实现 4（#1/#3/#5/#6）、部分 2（#2 分类只支持 `type=url`、#4 置顶/登录未做）；空态 2 处（无启用书源 / 无匹配）+ 书单页空态 3 处（取书单失败 / 分类无书 / 无可用规则）。
 
@@ -357,6 +357,7 @@ NavDestination L2（ROUTE_SEARCH），转场用 NavDestination 官方默认，�
   注册、HdsNavigation.bindContentCover）；GlobalSearchScreen / ShellFeedback import 随删。
 - `ui/main/bookshelf/BookshelfScreen.ets`：openSearchCover（写 shellSearchCover 三键）→
   openSearchPage（push ROUTE_SEARCH + SearchParam + searchEntryDomain）；4 个调用点
+
   （顶栏键 / 搜书键 / 内联回车 / 空态按钮）迁移。
 - `ui/main/explore/FindScreen.ets`、`ui/main/rss/SubscribeScreen.ets`：searchCoverOpen /
   openSearchCover / searchCoverContent / bindContentCover 全删 → openSearchPage 路由 push。
@@ -364,3 +365,13 @@ NavDestination L2（ROUTE_SEARCH），转场用 NavDestination 官方默认，�
   非搜索键不受影响）。
 
 预览：GlobalSearchScreen @Preview 组件签名零变化，样板段未动。
+
+## 书源管理页移除核对（issue #281，2026-12-14，worktree dsm3 @91a204e）
+
+- 上文「四分组行项路由审计」中「规则组 5 行」自本批起为 **4 行**：书源管理行与
+  `ROUTE_BOOK_SOURCE_MANAGE` 目的地已删（`routeTitleOf` 的「书源管理」分支同步删），
+  其余 4 行路由不变。
+- `ROUTE_BOOK_SOURCE_EDIT` 保留：`BookSourceEditRouteScreen` 直接宿主 `BookSourceEditView`
+  （旧页面栈宿主 `BookSourceRouteScreen` 已删，管理↔编辑栈随管理页一并移除）。
+- MainShell 对书架 `BookshelfScreen` 的 `onOpenSourceManage` 接线删除；书架屏自身在禁碰域，
+  其同名回调保留默认 no-op（死合同，见 #183 登记口径）。

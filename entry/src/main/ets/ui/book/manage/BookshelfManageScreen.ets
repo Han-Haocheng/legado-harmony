@@ -77,8 +77,6 @@ export struct BookshelfManageScreen {
    * 由本回调统一通知：管理页 syncState + 书架页 requestShelfRefresh。
    */
   onBooksChanged: (bookUrls: string[]) => void = () => {};
-  /** 上游书架更多菜单「书源管理」（MainRouteSourceManage）：由宿主导航 */
-  onOpenSourceManage: () => void = () => {};
   /**
    * 集成接线（agent-4）：打开书籍信息。上游 BookshelfManageScreenEffect.OpenBookInfo
    * （BookshelfManageScreenViewModel.kt:1006-1013 → BookshelfManageScreen.kt:323），
@@ -773,18 +771,6 @@ export struct BookshelfManageScreen {
         .fontColor(HosColors.textPrimary)
         .onClick(() => {
           this.openChangeSourceSheet();
-        })
-      // 上游书架更多菜单「书源管理」（MainRouteSourceManage 语义，Goal #162 入口项）
-      Button('书源')
-        .fontSize(HosType.body3)
-        .constraintSize({ minHeight: 40 })
-        .layoutWeight(1)
-        .backgroundColor(HosColors.componentNormal)
-        .fontColor(HosColors.textPrimary)
-        .id('manage.sourceEntry')
-        .accessibilityText('书源管理')
-        .onClick(() => {
-          this.onOpenSourceManage();
         })
     }
     .width('100%')

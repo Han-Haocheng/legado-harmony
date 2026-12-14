@@ -44,7 +44,6 @@ export struct BookSearchScreen {
   onRemoveScopeItem: (name: string) => void = () => {};
   onAddToShelf: (item: SearchResultItemUi) => void = () => {};
   onOpenBook: (item: SearchResultItemUi) => void = () => {};
-  onOpenSourceManage: () => void = () => {};
 
   private colors(): ThemeColors {
     return AppTheme.colorsOf(this.theme);
@@ -92,29 +91,11 @@ export struct BookSearchScreen {
   topBar() {
     AppBar({
       title: '搜书',
-      hasTrailing: true,
       backLabel: '返回',
       onBack: () => {
         this.onBack();
-      },
-      trailing: () => {
-        this.trailingActions();
       }
     })
-  }
-
-  @Builder
-  trailingActions() {
-    Text('书源')
-      .fontSize(HosType.body2)
-      .fontColor(this.colors().accent)
-      .width(52)
-      .constraintSize({ minHeight: 52 })
-      .textAlign(TextAlign.Center)
-      .accessibilityText('书源管理')
-      .onClick(() => {
-        this.onOpenSourceManage();
-      })
   }
 
 
@@ -413,19 +394,10 @@ export struct BookSearchScreen {
       Text('没有启用的书源')
         .fontSize(HosType.subtitle1)
         .fontColor(this.colors().text)
-      Text('先在「书源管理」启用至少一个书源，再回来搜书')
+      Text('先启用至少一个书源（发现页 ⋮ 或备份恢复），再回来搜书')
         .fontSize(HosType.body2)
         .fontColor(this.colors().subText)
         .textAlign(TextAlign.Center)
-      Button('去书源管理')
-        .fontSize(HosType.body2)
-        .constraintSize({ minHeight: 38 })
-        .backgroundColor(this.colors().accent)
-        .fontColor(HosColors.onEmphasize)
-        .borderRadius(19)
-        .onClick(() => {
-          this.onOpenSourceManage();
-        })
     }
     .width('100%')
     .padding({ top: 80 })
