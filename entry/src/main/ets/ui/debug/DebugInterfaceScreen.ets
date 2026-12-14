@@ -5,9 +5,15 @@
 //   偏好节   AppStorage 键 = pages/Index.ets:255-264 / MainShell.ets:88 既有登记；配置键 = AppConfigStore / BookSheet.ets:46
 //   日志节   Logger.snapshot = utils/AppLog.ets:44（200 条环形缓冲）；导出 = @kit.ShareKit systemShare（BookInfoScreen.ets:225-246 同款）
 //   触发节   MainNavigator.requestShelfRefresh/requestSourcesRefresh = MainNavigator.ets:116-125；dumpLayout 只给指引文案
+//   触发节增强（issue #313）：从沙箱文件导入书源 = BookSourceImport.importText 唯一链（BookSourceImportSheet.ets:86-87 同款调用形态）
+// 时序闸（issue #313 缺陷 2）：AppModule.init 由 pages/Index.ets:266 initServices() 异步驱动（aboutToAppear 无 await，
+//   :282 完成于首帧之后），本页数据节以 @StorageProp('shellBooted')（Index.ets:286 就绪广播）为闸：
+//   未就绪挂起不查询，就绪/翻转时自动加载；查询失败逐项渲染错误文本并 Logger.error 入环形缓冲（缺陷 1）
 import { common, bundleManager } from '@kit.AbilityKit';
 import { systemShare } from '@kit.ShareKit';
 import deviceInfo from '@ohos.deviceInfo';
+import fs from '@ohos.file.fs';
+import { BookSourceImport, BookSourceImportResult } from '../../service/BookSourceImport';
 import { SecondaryPage } from '../common/SecondaryPage';
 import { HosColors, HosType, HosSpacing } from '../theme/HosTokens';
 import { ShellFeedback } from '../shell/ShellFeedback';
@@ -47,7 +53,14 @@ class DebugDataInfo {
   durChapterCount: number = -1;
   durChapterIndex: number = -1;
   durChapterPos: number = -1;
-  queryError: string = '';
+  /** issue #313 缺陷 1：每项错误单列（UI 逐项渲染 + Logger.error 入环形缓冲），不再攒成看不见的 queryError */
+  booksError: string = '';
+  bookSourcesError: string = '';
+  rssSourcesError: string = '';
+  bookmarksError: string = '';
+  markingsError: string = '';
+  durBookError: string = '';
+  chaptersError: string = '';
 }
 
 /** 偏好节键值行 */
@@ -67,12 +80,19 @@ export struct DebugInterfaceScreen {
   };
   /** 预览专用（ui-preview 族判据：预览路径禁 DB/AppStorage 生产依赖）；真机恒默认 false */
   @Prop previewMode: boolean = false;
+  /** issue #313 时序闸：AppModule.init 完成后 Index 广播 shellBooted=true（Index.ets:286） */
+  @StorageProp('shellBooted') @Watch('onBootedChanged') booted: boolean = false;
   @State env: DebugEnvInfo = new DebugEnvInfo();
   @State data: DebugDataInfo = new DebugDataInfo();
   @State prefRows: DebugKVRow[] = [];
   @State logText: string = '';
   @State logFilter: string = '';
   @State dataBusy: boolean = false;
+  /** 触发节增强（issue #313）：沙箱文件导入书源 */
+  @State importPath: string = '';
+  @State importBusy: boolean = false;
+  @State importResult: string = '';
+  private dataLoadPending: boolean = false;
 
   aboutToAppear(): void {
     if (this.previewMode) {
@@ -80,9 +100,26 @@ export struct DebugInterfaceScreen {
       return;
     }
     this.loadEnv();
-    this.refreshData();
     this.refreshPrefs();
     this.refreshLog();
+    this.prepareImportPath();
+    this.loadDataWhenReady();
+  }
+
+  /** issue #313 时序闸：就绪即查；未就绪挂起，等 Index 广播 shellBooted 再自动加载（事件驱动，不轮询） */
+  private loadDataWhenReady(): void {
+    if (this.booted) {
+      this.refreshData();
+      return;
+    }
+    this.dataLoadPending = true;
+  }
+
+  private onBootedChanged(): void {
+    if (this.dataLoadPending && this.booted) {
+      this.dataLoadPending = false;
+      this.refreshData();
+    }
   }
 
   // ---------------------------------------------------------------- 环境节
@@ -119,27 +156,32 @@ export struct DebugInterfaceScreen {
     try {
       info.books = await AppModule.book.flowAllBookShelfCount();
     } catch (err) {
-      info.queryError += 'books=' + (err as Error).message + '；';
+      info.booksError = (err as Error).message;
+      Logger.error('[DebugInterface] books 读数失败: ' + info.booksError);
     }
     try {
       info.bookSources = await AppModule.bookSourceDao.allCount();
     } catch (err) {
-      info.queryError += 'bookSources=' + (err as Error).message + '；';
+      info.bookSourcesError = (err as Error).message;
+      Logger.error('[DebugInterface] bookSources 读数失败: ' + info.bookSourcesError);
     }
     try {
       info.rssSources = (await AppModule.rssSources.flowAll()).length;
     } catch (err) {
-      info.queryError += 'rssSources=' + (err as Error).message + '；';
+      info.rssSourcesError = (err as Error).message;
+      Logger.error('[DebugInterface] rssSources 读数失败: ' + info.rssSourcesError);
     }
     try {
       info.bookmarks = (await AppModule.bookmarks.flowAll()).length;
     } catch (err) {
-      info.queryError += 'bookmarks=' + (err as Error).message + '；';
+      info.bookmarksError = (err as Error).message;
+      Logger.error('[DebugInterface] bookmarks 读数失败: ' + info.bookmarksError);
     }
     try {
       info.markings = (await AppModule.markings.getAll()).length;
     } catch (err) {
-      info.queryError += 'markings=' + (err as Error).message + '；';
+      info.markingsError = (err as Error).message;
+      Logger.error('[DebugInterface] markings 读数失败: ' + info.markingsError);
     }
     try {
       const all: Book[] = await AppModule.book.flowAll();
@@ -151,13 +193,15 @@ export struct DebugInterfaceScreen {
         info.durChapterPos = dur.durChapterPos;
       }
     } catch (err) {
-      info.queryError += 'durBook=' + (err as Error).message + '；';
+      info.durBookError = (err as Error).message;
+      Logger.error('[DebugInterface] 当前书读数失败: ' + info.durBookError);
     }
     if (durBookUrl.length > 0) {
       try {
         info.durChapterCount = await AppModule.chapters.getChapterCount(durBookUrl);
       } catch (err) {
-        info.queryError += 'chapters=' + (err as Error).message + '；';
+        info.chaptersError = (err as Error).message;
+        Logger.error('[DebugInterface] chapters 读数失败: ' + info.chaptersError);
       }
     }
     this.data = info;
@@ -166,6 +210,17 @@ export struct DebugInterfaceScreen {
 
   private countText(v: number): string {
     return v >= 0 ? v.toString() : '（读取失败）';
+  }
+
+  /** issue #313 缺陷 1：单项错误就地渲染（空串不渲染） */
+  @Builder
+  errNote(message: string) {
+    if (message.length > 0) {
+      Text('错误：' + message)
+        .fontSize(HosType.caption)
+        .fontColor(HosColors.emphasize)
+        .width('100%')
+    }
   }
 
   // ---------------------------------------------------------------- 偏好节
@@ -279,6 +334,67 @@ export struct DebugInterfaceScreen {
     ShellFeedback.show(this.getUIContext(), '已广播 sourcesRefreshTick');
   }
 
+  // ------------------------------------ 触发节增强（issue #313）：沙箱文件导入书源
+
+  /** 固定沙箱路径 filesDir/debug/booksource.json；预建目录便于 hdc file send 直推（CoverAlbumRepository.ets:646 mkdirSync 同款口径） */
+  private prepareImportPath(): void {
+    const host = this.getUIContext().getHostContext();
+    if (host === undefined) {
+      return;
+    }
+    const dir: string = (host as common.UIAbilityContext).filesDir + '/debug';
+    try {
+      if (!fs.accessSync(dir)) {
+        fs.mkdirSync(dir, true);
+      }
+    } catch (err) {
+      // 目录已存在等非致命错误忽略（与 CoverAlbumRepository 同语义），路径仍照常展示
+      Logger.error('[DebugInterface] 建沙箱调试目录失败: ' + (err as Error).message);
+    }
+    this.importPath = dir + '/booksource.json';
+  }
+
+  /** 读 files/debug/booksource.json → BookSourceImport.importText 唯一链（BookSourceImportSheet.ets:86-87 同款调用形态） */
+  private async importFromSandbox(): Promise<void> {
+    if (this.importBusy) {
+      return;
+    }
+    if (this.importPath.length === 0) {
+      ShellFeedback.show(this.getUIContext(), '拿不到应用上下文，无法定位沙箱路径');
+      return;
+    }
+    if (!this.booted) {
+      ShellFeedback.show(this.getUIContext(), '应用初始化未完成（shellBooted=false），稍候再试');
+      return;
+    }
+    this.importBusy = true;
+    this.importResult = '';
+    try {
+      if (!fs.accessSync(this.importPath)) {
+        ShellFeedback.show(this.getUIContext(), '文件不存在：' + this.importPath);
+        return;
+      }
+      let text: string = fs.readTextSync(this.importPath, { encoding: 'utf-8' });
+      const trimmed: string = text.trim();
+      if (trimmed.startsWith('{')) {
+        // 单对象包装成数组（BookSourceImportSheet 四路径同款最小口径：parse 只收数组）
+        text = '[' + trimmed + ']';
+      }
+      const result: BookSourceImportResult =
+        await BookSourceImport.importText(text, AppModule.bookSources);
+      this.importResult = result.summary();
+      Logger.info('[DebugInterface] 沙箱导入书源完成: ' + this.importResult);
+      ShellFeedback.show(this.getUIContext(), '导入完成：' + this.importResult);
+      this.refreshData();
+    } catch (err) {
+      this.importResult = '导入失败：' + (err as Error).message;
+      Logger.error('[DebugInterface] 沙箱导入书源失败: ' + (err as Error).message);
+      ShellFeedback.show(this.getUIContext(), '导入失败：' + (err as Error).message);
+    } finally {
+      this.importBusy = false;
+    }
+  }
+
   // ---------------------------------------------------------------- 预览样例
 
   private loadPreviewSample(): void {
@@ -356,6 +472,12 @@ export struct DebugInterfaceScreen {
             .width('100%')
         }
         this.sectionHeader('数据（既有 DAO 读数，只读）')
+        if (!this.booted) {
+          Text('应用初始化中（AppModule.init 未完成）：读数将在就绪后自动加载；手动刷新会显示每项具体错误')
+            .fontSize(HosType.caption)
+            .fontColor(HosColors.textTertiary)
+            .width('100%')
+        }
         Button(this.dataBusy ? '读取中…' : '刷新读数')
           .fontSize(HosType.body2)
           .backgroundColor(HosColors.componentNormal)
@@ -364,20 +486,21 @@ export struct DebugInterfaceScreen {
             this.refreshData();
           })
         this.kvRow('books（书架口径）', this.countText(this.data.books))
+        this.errNote(this.data.booksError)
         this.kvRow('chapters（当前书章节数）', this.countText(this.data.durChapterCount))
+        this.errNote(this.data.chaptersError)
         this.kvRow('bookmarks', this.countText(this.data.bookmarks))
+        this.errNote(this.data.bookmarksError)
         this.kvRow('markings', this.countText(this.data.markings))
+        this.errNote(this.data.markingsError)
         this.kvRow('rssSources', this.countText(this.data.rssSources))
+        this.errNote(this.data.rssSourcesError)
         this.kvRow('bookSources', this.countText(this.data.bookSources))
+        this.errNote(this.data.bookSourcesError)
         this.kvRow('当前书', this.data.durBookName.length > 0 ? this.data.durBookName : '（无阅读记录）')
+        this.errNote(this.data.durBookError)
         this.kvRow('durChapterIndex', this.data.durChapterIndex >= 0 ? this.data.durChapterIndex.toString() : '（无）')
         this.kvRow('durChapterPos', this.data.durChapterPos >= 0 ? this.data.durChapterPos.toString() : '（无）')
-        if (this.data.queryError.length > 0) {
-          Text('读数错误：' + this.data.queryError)
-            .fontSize(HosType.caption)
-            .fontColor(HosColors.emphasize)
-            .width('100%')
-        }
         this.sectionHeader('偏好（AppStorage / AppConfigStore 登记键）')
         ForEach(this.prefRows, (row: DebugKVRow) => {
           this.kvRow(row.key, row.value)
@@ -403,7 +526,7 @@ export struct DebugInterfaceScreen {
           .fontColor(HosColors.textSecondary)
           .width('100%')
           .margin({ top: HosSpacing.sm })
-        this.sectionHeader('触发（既有广播 + dumpLayout 指引）')
+        this.sectionHeader('触发（广播 / 沙箱导入书源 / dumpLayout 指引）')
         Row({ space: HosSpacing.sm }) {
           Button('广播 shelfRefreshTick')
             .fontSize(HosType.body2)
@@ -422,6 +545,31 @@ export struct DebugInterfaceScreen {
               this.fireSourcesRefresh();
             })
         }
+        this.sectionHeader('沙箱文件导入书源（issue #313）')
+        Text(this.importPath.length > 0 ? this.importPath : '（未获取沙箱路径）')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .width('100%')
+        Button(this.importBusy ? '导入中…' : '从沙箱文件导入书源')
+          .fontSize(HosType.body2)
+          .margin({ top: HosSpacing.xs })
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
+          .accessibilityText('从沙箱 debug 目录的 booksource.json 导入书源')
+          .onClick(() => {
+            this.importFromSandbox();
+          })
+        if (this.importResult.length > 0) {
+          Text(this.importResult)
+            .fontSize(HosType.caption)
+            .fontColor(this.importResult.startsWith('导入失败') ? HosColors.emphasize : HosColors.textPrimary)
+            .width('100%')
+        }
+        Text('用法（宿主机执行）：\nhdc file send <本地 booksource.json> ' + this.importPath + '\n然后回应用内点「从沙箱文件导入书源」（debug 包沙箱可写）')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textTertiary)
+          .width('100%')
+          .margin({ top: HosSpacing.xs })
         Text('dumpLayout 组件树取证（需 hdc，应用内不执行）：\nhdc shell uitest dumpLayout -p /data/local/tmp/debug_layout.json\nhdc file recv /data/local/tmp/debug_layout.json ./debug_layout.json')
           .fontSize(HosType.caption)
           .fontColor(HosColors.textTertiary)
