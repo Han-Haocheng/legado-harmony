@@ -1,9 +1,9 @@
-import { common } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
 import { HdsListItemCard, PrefixSwitch, SuffixArrow } from '@kit.UIDesignKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { ReadTheme } from '../../../common/Constants';
 import { ContinueReadingCards } from './ContinueReadingCards';
-import { ROUTE_SETTINGS_BACKUP, ROUTE_SETTINGS_READ, ROUTE_SETTINGS_THEME } from '../MainNavKey';
+import { ROUTE_DEBUG_INTERFACE, ROUTE_SETTINGS_BACKUP, ROUTE_SETTINGS_READ, ROUTE_SETTINGS_THEME } from '../MainNavKey';
 import { ShellScroller } from '../FloatingTabBar';
 import { Logger } from '../../../utils/AppLog';
 import { MyUiState, MyViewModel, PrefClickEvent, PrefClickKind } from './MyViewModel';
@@ -55,12 +55,27 @@ export struct MyScreen {
   /** 继续读卡点按 → 宿主 MainShell.openShelfBook 分派（video/manga/audio/text） */
   onOpenBook: (bookUrl: string) => void = () => {
   };
+  /** issue #309：调试入口可见性（aboutToAppear 读 appProvisionType，仅 debug 构建显示） */
+  @State debugEntryVisible: boolean = false;
   @State statsShelfCount: number = 0;
   @State statsFinishedCount: number = 0;
   @State refreshTick: number = 0;
 
   aboutToAppear(): void {
+    this.debugEntryVisible = this.isDebugProvision();
     this.refreshStatus();
+  }
+
+  /** issue #309：调试入口门控——appProvisionType 实时读（AboutRouteScreen 同款 bundleManager 口径），release 不暴露 */
+  private isDebugProvision(): boolean {
+    try {
+      const bundleInfo: bundleManager.BundleInfo =
+        bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
+      return bundleInfo.appInfo.appProvisionType === 'debug';
+    } catch (err) {
+      Logger.error('MyScreen.isDebugProvision failed: ' + (err as Error).message);
+      return false;
+    }
   }
 
   refreshReading(): void {
@@ -300,6 +315,12 @@ export struct MyScreen {
       this.navRowCard('组件自检（调试）', '开发用组件库自检页', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_DEBUG_WIDGET_GALLERY));
       })
+      // issue #309：应用内调试页（门控=仅 debug 构建可见，release 不暴露；选择依据见 PR 正文）
+      if (this.debugEntryVisible) {
+        this.navRowCard('调试', '应用内调试页（debug 构建）', (): void => {
+          this.onOpenSettingsSection(ROUTE_DEBUG_INTERFACE);
+        })
+      }
       this.navRowCard('退出', '', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.EXIT_APP));
       })
