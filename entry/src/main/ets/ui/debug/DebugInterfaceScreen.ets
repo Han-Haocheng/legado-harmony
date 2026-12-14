@@ -429,6 +429,10 @@ export struct DebugInterfaceScreen {
       Logger.info('[DebugInterface] 沙箱导入书源完成: ' + this.importResult);
       ShellFeedback.show(this.getUIContext(), '导入完成：' + this.importResult);
       this.refreshData();
+      // issue #319：导入成功后广播 sourcesRefreshTick，让已挂载的发现页立即重读库。
+      // dataStatus 的 allCount 只证明行数已入袋，发现页列表仍停在导入前的旧读数；
+      // 与 BackupRouteScreen.ets:132（备份恢复）/ FindScreen.ets:1003（页内导入）同口径。
+      MainNavigator.requestSourcesRefresh();
     } catch (err) {
       this.importResult = '导入失败：' + this.errMsg(err);
       Logger.error('[DebugInterface] 沙箱导入书源失败: ' + this.errMsg(err));
