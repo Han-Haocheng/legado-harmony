@@ -1,0 +1,52 @@
+name: 工程任务（门禁 / CI / 工具 / 流程）
+description: 不产用户功能点的工程任务；规范主源见 CONTRIBUTING.md「平台侧治理」
+title: '[任务] '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        一条 issue 只写一件事：**范围与验收写死**，后续分支与 PR 都引用这条编号。
+        标题前缀白名单与标签判据见 [CONTRIBUTING.md「平台侧治理」](CONTRIBUTING.md)。
+
+  - type: textarea
+    id: content
+    attributes:
+      label: 任务内容
+      description: 要做什么。涉及口径写清「改哪个文件的哪一节」，涉及流程写清「谁在什么时候执行」。
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 现状与证据
+      description: 复测步骤 + 原始输出摘录 / 读数；不凭印象下结论。没有实测就写「无（并说明为什么）」。
+      placeholder: |
+        $ <命令>
+        （原始输出：保留 counts= / arktsErrors= 这类数字行）
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收判据（必填，可复算）
+      description: 命令 + 期望结果/数字。只写「做完」「看起来对」不算判据。
+      placeholder: |
+        命令：
+        期望：
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 不在范围
+      description: 明确列出这次**不做**什么，避免 PR 越界。
+      value: |
+        - 不改 refs/**、cases/*/golden.json（除非本 issue 明确要求并写明理由）
+        - （其它不做的事）
+    validations:
+      required: true

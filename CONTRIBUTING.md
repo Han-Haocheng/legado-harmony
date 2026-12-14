@@ -9,14 +9,14 @@ issue 模板见 `.github/ISSUE_TEMPLATE/`（GitHub Issue Forms，YAML）。
 
 | 步 | 做什么 | 判据 |
 |---|---|---|
-| 1 | 用模板建 issue（`bug` / `feature` / `docs`） | Issue Form 的必填项填满，验收判据可复算 |
+| 1 | 用模板建 issue（`bug` / `feature` / `task` / `docs`） | Issue Form 的必填项填满，验收判据可复算 |
 | 2 | 从 `main` 切分支 `<type>/issue-<N>-<slug>` | 分支名带 issue 编号 |
 | 3 | 只改本 issue 范围内的文件 | `git status --porcelain` 只含本任务条目 |
 | 4 | 本地自验，跑对应门禁并留原始输出 | 有命令 + 原始数字 |
 | 5 | 推分支、开 PR（正文含 `Goal:`/`Fixes`/`Refs` 关联行） | PR 正文按模板填满 |
 | 6 | 远程 CI `pr-checks` 自动跑便宜检查 | Checks 绿 |
 | 7 | 本机跑门禁，用 `report-pr-evidence.sh` 贴成**证据评论** | PR 下有该评论且数字绿 |
-| 8 | Lead 看结论 + 证据评论后 **squash 合并** `main`（提交者不自己合并） | 合并前数字已在 PR 里 |
+| 8 | Lead 看结论 + 证据评论后 **合并** `main`（提交者不自己合并；automerge 走 auto-merge.yml 门控） | 合并前数字已在 PR 里 |
 | 9 | 合并后删分支（Lead 或作者） | 远端分支消失 |
 
 ### 1.1 issue 怎么建（Issue Forms）
@@ -28,6 +28,7 @@ issue 模板见 `.github/ISSUE_TEMPLATE/`（GitHub Issue Forms，YAML）。
 |---|---|---|
 | `bug.yml` | 现象与预期不符（构建、门禁、切片、产品树、文档口径） | 现象、复现步骤与命令、期望行为、影响面、环境 |
 | `feature.yml` | 新增行为 / 流程 / 口径调整 | 背景、要做、**验收判据（命令 + 期望数字）**、不在范围、依赖 |
+| `task.yml` | 工程任务（门禁 / CI / 工具 / 流程，不产用户功能点） | 任务内容、现状与证据、**验收判据（可复算）**、不在范围 |
 | `docs.yml` | 文档缺失 / 与现状冲突 / 口径对齐（不改代码） | 受影响文档路径、冲突点、依据、验收判据 |
 
 - 验收判据**必须可复算**（命令 + 期望数字）。写「已完成」「看起来对」不算判据。
@@ -62,7 +63,7 @@ git switch -c docs/issue-1-collab-workflow
 
 **禁止本地 `git merge` 到 `main` 再 push**——那等于直提，历史里同样留下没有 PR 的提交。
 
-实现方式是**文档约定 + 证据评论 + review**，不是服务端强制——原因见第 7 节。所以它靠每个人自觉，
+实现方式自 2026-12-14（#268）起为**服务端 Rulesets 强制**（main ruleset `main-pr-only`，见第 7 节与 §18）+ 文档约定 + 证据评论 + review。
 也靠 review 检查：如果 `git log --oneline main` 上出现了没有 PR 的提交，就是违规。
 
 本地另有一道**机械**拦截：`scripts/git-hooks/pre-commit`（装法 `bash scripts/install-git-hooks.sh`，
@@ -78,7 +79,7 @@ git switch -c docs/issue-1-collab-workflow
 | 2 | 在分支上提交，提交信息带 `Fact:` trailer | 见第 11 节；契约 `docs/commit-facts.md`（schema v1） |
 | 3 | 推送（单命令凭据，第 4 节）并开 PR（第 5 节） | 正文有关联行 `Goal:`/`Fixes`/`Refs #N`、命令与原始数字 |
 | 4 | 等 CI `pr-checks` 在**当前 head** 上跑绿 | workflow `pr-checks`（`cheap-checks` + `slice-subset` 两个 job）conclusion=success；**新 push 之后旧 head 的绿不算** |
-| 5 | 合并：打 `automerge` 标签，由 `auto-merge.yml` 在 checks 全绿后 squash 合并并删远端分支 | 本地不 merge `main`、不 push `main`；不用 `gh pr merge` 直合 |
+| 5 | 合并：打 `automerge` 标签，由 `auto-merge.yml` 在 checks 全绿后合并（`gh pr merge --merge`）并删远端分支 | 本地不 merge `main`、不 push `main`；不用 `gh pr merge` 直合 |
 
 - 本地 `main` 只当镜像：只做 `git fetch` / `git pull --ff-only`（合并由远端 PR 完成后同步），
   不在其上开发、不在其上提交、不在其上 merge 后再推。
@@ -195,9 +196,13 @@ bash scripts/report-pr-evidence.sh --pr <N> --dry-run     # 只看要贴的 Mark
 规则：**没有数字的「已完成」不验收**（`docs/PIPELINE.md` 硬性规则 9）。复述别人跑的数字要注明来源，
 不要把自己的推测写成实测。
 
-## 7. 分支保护没有开启（重要，别写错）
+## 7. main 服务端强制：Rulesets（2026-12-14 起，#268）
 
-本仓是 **private 仓 + 免费账号**，GitHub 的分支保护 / Rulesets 要求 Pro 或 public，实测：
+本仓曾是 **private 仓 + 免费账号**，GitHub 分支保护实测 403（历史存档见下）；GitHub 已把 Rulesets
+开放给私有仓（2025-04 起），**#268 起对 main 建有 ruleset：PR-only 是服务端强制，不再只靠自觉**。
+ruleset 内容、required checks、标签与模板口径的**唯一规范主源是 §18「平台侧治理」**。
+
+历史实测（存档，别再当现状引用）：
 
 ```
 $ gh api repos/Han-Haocheng/legado-harmony/branches/main/protection
@@ -205,11 +210,8 @@ gh: Upgrade to GitHub Pro or make this repository public to enable this feature.
 # body: {"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","status":"403"}
 ```
 
-所以：
-
-- **不要**在任何文档、PR 或 issue 里写「已开启分支保护」「main 已只读」——那是假话。
-- 当前真正的约束是三层**约定**：本文档的分支/PR 规则 + PR 证据评论 + reviewer accept；服务端不会拦直推。
-- 如果哪天仓库转 public 或升级 Pro，再回来把本节改成「已开启 + 规则内容（必须 PR / 必须 `pr-checks` / 禁止强推）」。
+- 现在可以写「main 已由 ruleset 强制 PR-only」，但必须引用 §18 的 ruleset 名与读回命令，不凭记忆断言。
+- ruleset 变更本身走 PR：改 `.github/rulesets/main-pr-only.json` → PR 合并 → 按 §18.1 命令应用到远端。
 
 ## 8. 已推送的历史不回改、不强推
 
@@ -298,7 +300,7 @@ fix(gate): gate-harmony-slice 的 --changed 漏掉未跟踪文件
 ## 16. issue 标题与标签（#193 治理批）
 
 - issue 标题必须以 `[Goal]` / `[任务]` / `[修复]` / `[分析]` / `[审计]` 之一开头，由 `.github/workflows/issue-lint.yml` 强制：违规自动评论正确格式，并按前缀映射自动补打 type 标签。
-- 标签三族：type（goal/task/bug/analysis/audit，必一）+ domain（ui/data/logic/build/device/docs/deps，可选多）+ status（blocked/deferred/user-test）；`automerge` / `no-automerge` 归 PR 自动合并（§5 与 auto-merge.yml）。
+- 标签三族判据已随 #268 扩充并以 §18「平台侧治理」为唯一主源：type 增 `type:bug/feat/docs/ci/chore`、domain 增 `domain:reader/rss/discover/bookshelf`、status 增 `status:needs-adjudication`；`automerge` / `no-automerge` 归 PR 自动合并（§5、§18.2 与 auto-merge.yml）。
 - 角色工作流五件在 [`agents/skills/`](agents/skills/)（analyst / implementer / reviewer / device / lead-workflow）：派工任务书首行写「先加载 skill: <role>」，子代理回报声明已加载。
 - PR 标题沿用 Conventional Commits（§11 与 pr-checks），不经 issue-lint。
 - 新任务 issue 创建后必须立即挂为对应 Goal 的原生 sub-issue：先查父 issue 已有 subIssues 防重复，再用 GraphQL `addSubIssue` 挂载（建卡脚本/命令见 [`docs/facts/subissue-migration.md`](docs/facts/subissue-migration.md) 的扫描归组表与 GraphQL 模板）。
@@ -323,3 +325,63 @@ In Progress；open 无 PR = Todo；issue 关闭 = Done；`status:user-test` = �
 `status:blocked` = 阻塞（这两档板上无对应列，只披露不计漂移）。`plan` 按 Goal 归组
 （issue 正文首行 `Goal: #N`）给派工建议，优先级 type:bug > 阻塞解锁项 > type:task，
 In Progress 与待用户点测不重复建议。工具只依赖 gh CLI + node 内置模块。
+
+## 18. 平台侧治理：Rulesets / 标签 / 模板（#268，2026-12-14 起）
+
+> 本节是平台侧治理的**唯一规范主源**：`.github/` 模板、`.github/rulesets/` 与远端 labels/rulesets
+> 只是机械配置与指针，语义以本节为准。workflow 本体（`.github/workflows/*`）不在本节改写范围。
+
+### 18.1 main 分支 ruleset（服务端强制）
+
+- ruleset 名 `main-pr-only`：target=branch、enforcement=active、作用域 `~DEFAULT_BRANCH`（main）、
+  **不配任何 bypass**（管理员同样受限）。
+- 落地实测（#268）：POST 体里 `pull_request` 规则**不带 `parameters`**——带任何参数组合都 422
+  `Invalid property /rules/2: data matches no possible input`；省略后服务端默认即
+  「免审 `required_approving_review_count=0` + 三种合并方式全允许」，以 GET 读回为准。
+- 规则四件：`deletion`（禁删 main）、`non_fast_forward`（禁强推/回改已推送历史，与 §8 同口径）、
+  `pull_request`（一切变更必须经 PR 合并；免审 `required_approving_review_count=0`，单人仓可自合）、
+  `required_status_checks`（见下）。直推 / 删分支 / 强推 main 被服务端拒绝。
+- required checks 用 workflow 的**真实 check 名**（不是 job id）：
+  `cheap-checks（无鸿蒙工具链）`、`slice-subset（3 条代表切片 · fail-closed）`。
+  `changes`（slice-subset 触发判定）是内部路由 job，不设 required；slice-subset 被路径过滤跳过时
+  平台按 skipped=通过 处理（与 pr-checks.yml 头注「Skipped 不算失败」同口径）。
+- 定义文件入库 `.github/rulesets/main-pr-only.json`（GitHub API POST 体原样，仓内即真源）。
+  **变更 ruleset 走 PR**：改该文件 → PR 合并 → 应用到远端：
+  `gh api -X POST repos/Han-Haocheng/legado-harmony/rulesets --input .github/rulesets/main-pr-only.json`；
+  更新既有 ruleset 先 `gh api repos/Han-Haocheng/legado-harmony/rulesets` 取 id，
+  再 `gh api -X PATCH repos/Han-Haocheng/legado-harmony/rulesets/<id> --input <同一文件>`。
+- 读回验证：`gh api repos/Han-Haocheng/legado-harmony/rulesets`（列表）/
+  `gh api repos/Han-Haocheng/legado-harmony/rulesets/<id>`（详情）。
+
+### 18.2 标签表（`gh label list` 判据主源）
+
+| 组 | 标签 | 判据 / 用途 |
+|---|---|---|
+| PR 门控 | `automerge` | auto-merge.yml 门控：非 draft + 打上该标签（且无 `no-automerge`）→ 等 `cheap-checks（无鸿蒙工具链）` 在**当前 head sha** 上 success 后自动合并（`gh pr merge --merge`）并删远端分支 |
+| PR 门控 | `no-automerge` | 显式豁免自动合并 |
+| type | `type:bug` / `type:feat` / `type:docs` / `type:ci` / `type:chore` | 变更类型；与既有 `type:goal`/`type:task`/`type:analysis`/`type:audit`/`bug` 并存，issue-lint 的映射标签是兼容层，新 issue 以 `type:*` 为准 |
+| domain | `domain:ui` / `domain:data` / `domain:logic` / `domain:reader` / `domain:rss` / `domain:discover` / `domain:bookshelf` | 三层归属域；既有 `domain:build`/`domain:device`/`domain:docs`/`domain:deps` 保留 |
+| status | `status:blocked` / `status:needs-adjudication` | 阻塞 / 候选待裁决；既有 `status:deferred` / `status:user-test` 保留 |
+
+- 现存 issue/PR 的历史标签**不改判**（不做批量重打；§17 dispatch.mjs 的真值规则不受影响）。
+
+### 18.3 issue 模板与标题前缀
+
+- 模板：`.github/ISSUE_TEMPLATE/{bug,feature,task,docs}.yml` + `config.yml`
+  （`blank_issues_enabled: false`，只能从模板建 issue）。
+- **标题前缀白名单以 issue-lint.yml 实际行为为准**：`[Goal]` / `[任务]` / `[修复]` / `[分析]` / `[审计]`。
+  表单 title 预置：bug→`[修复] `、feature→`[任务] `、task→`[任务] `、docs→`[任务] `。
+  #268 提议的 `[缺陷]`/`[功能缺口]`/`[治理]`/`[评估]` 是同义别名（`[缺陷]`≡`[修复]`，其余≡`[任务]` 类），
+  不进表单 title——workflow 本体不改，模板必须与其实际白名单一致。
+- issue-lint 按前缀自动补打映射标签（`[修复]`→`bug`、`[任务]`→`type:task` 等）；表单同时预置
+  `type:*`，两者并存时以表单预置为准，旧标签属兼容层（不追溯清理）。
+- 正文最小节：复测步骤 / 证据 / 要求 / 验收（四个表单都含可复算验收判据字段）。
+
+### 18.4 PR 模板与 automerge 互链
+
+- `.github/pull_request_template.md` 四节：**关联 issue / 改动面 / 证据 / 未验证项**。
+- 关联行规则见 §5.1（判据实测达成 `Fixes #N`，否则 `Refs #N`）；cheap-checks 校验正则
+  `(Goal|Fixes|Refs|Closes|Resolves):? #[0-9]+`（2026-12-13 简化口径，「未验证项」降为建议节）。
+- 自动合并互链：`automerge` / `no-automerge` 语义见 §18.2；合并方式是 **merge commit**
+  （auto-merge.yml `gh pr merge --merge`），§1/§3.1 历史文案里的「squash」措辞已按 workflow
+  实际行为校正（随本 PR 修正）。
