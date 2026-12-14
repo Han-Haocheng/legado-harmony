@@ -60,6 +60,7 @@ import {
   ROUTE_RSS_SOURCE_MANAGE,
   ROUTE_DEBUG_CMP_PILOT,
   ROUTE_DEBUG_WIDGET_GALLERY,
+  ROUTE_DEBUG_INTERFACE,
   ROUTE_SEARCH,
   ROUTE_SEARCH_CONTENT,
   ROUTE_SETTINGS,
@@ -77,6 +78,7 @@ import { MainNavigator } from './MainNavigator';
 import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
 import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
 import { CmpPilotScreen } from '../debug/CmpPilotScreen';
+import { DebugInterfaceScreen } from '../debug/DebugInterfaceScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
@@ -550,6 +552,13 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_DEBUG_INTERFACE) {
+        // 鸿蒙独有：应用内调试页（issue #309；入口=MyScreen debug 门控行）
+        DebugInterfaceScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_AI_CHAT) {
         // 上游 MainNavGraph.kt:782 entry<MainRouteAiChat> → AiChatRouteScreen。
         // 端上已有完整对话页（ui/ai/AiChatRouteScreen.ets）；宿主没装配 AiChatPort 时，
@@ -938,6 +947,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_DEBUG_WIDGET_GALLERY) {
     return '组件自检（调试）';
+  }
+  if (route === ROUTE_DEBUG_INTERFACE) {
+    return '调试';
   }
   return '目的地';
 }

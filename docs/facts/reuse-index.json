@@ -18,6 +18,19 @@
       "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets / WebApi 既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
     },
     {
+      "id": "debugInterface",
+      "capability": "应用内调试页（issue #309：我的页 debug 门控入口 + 环境/数据/偏好/日志/触发五节，全复用既有 DAO/AppStorage/Logger/ShareKit 出口）",
+      "canonical": "entry/src/main/ets/ui/debug/DebugInterfaceScreen.ets",
+      "mergeTarget": "entry/src/main/ets/ui/debug/DebugInterfaceScreen.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "鸿蒙独有调试面（issue #309 用户令），上游 legado 无应用内调试页，无 1:1 对拍面；复用出口登记：bundleManager 读法=entry/src/main/ets/ui/main/routes/AboutRouteScreen.ets:56-70、deviceInfo 读法=entry/src/main/ets/ui/main/MainShell.ets:70、tick 广播=MainNavigator.requestShelfRefresh/requestSourcesRefresh（entry/src/main/ets/ui/main/MainNavigator.ets:116-125）、日志缓冲=entry/src/main/ets/utils/AppLog.ets:44 Logger.snapshot、偏好读=help/config/AppConfigStore + entry/src/main/ets/ui/common/BookSheet.ets:46-55、分享=entry/src/main/ets/ui/book/info/BookInfoScreen.ets:225-246 systemShare",
+      "deletePlan": null,
+      "aliases": ["调试页", "debugInterface", "DebugInterfaceScreen", "调试接口", "应用内调试"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #309 登记：应用内调试页唯一出口即本文件；入口唯一=MyScreen debug 门控行；禁第二份调试页与第二份 count/hilog/分享实现"
+    },
+    {
       "id": "pdfServicePageCount",
       "capability": "PDF 页数真源与页图字节（@kit.PDFKit pdfService：loadDocument→PARSE_SUCCESS→getPageCount；getPagePixelMap→JPEG）",
       "canonical": "entry/src/main/ets/service/PdfPageCount.ets",
