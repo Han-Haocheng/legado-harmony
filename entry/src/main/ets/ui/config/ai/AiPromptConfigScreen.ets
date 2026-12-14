@@ -1,4 +1,5 @@
 import { AiConfigData, AiPromptTaskRow } from './AiConfigData';
+import { SettingSpec } from '../search/SettingSpec';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosFontPx, HosSpacing } from '../../theme/HosTokens';
 import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, AppToast } from '../../common';
@@ -189,3 +190,8 @@ export struct AiPromptConfigScreen {
     })
   }
 }
+
+/** 本页设置项清单（搜索索引的唯一来源：新增/删除设置项必须同步这里，否则搜不到） */
+export const AI_PROMPT_SETTING_SPECS: SettingSpec[] = [
+  new SettingSpec('prompt.ai_prompt_restore_all', '全部恢复默认', '', '将所有提示词重置为默认值'),
+]

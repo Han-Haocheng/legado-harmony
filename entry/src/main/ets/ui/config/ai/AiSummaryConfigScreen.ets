@@ -1,4 +1,5 @@
 import { AiConfigData } from './AiConfigData';
+import { SettingSpec } from '../search/SettingSpec';
 import { AiTaskPresetConfig, AiTaskType } from '../../../domain/model/AiModels';
 import { TranslationConstants } from '../../../domain/model/TranslationConstants';
 import { Logger } from '../../../utils/AppLog';
@@ -134,6 +135,7 @@ export struct AiSummaryConfigScreen {
   build() {
     Column() {
       SecondaryPage({ title: '章节梗概配置', onBack: () => { this.onBack(); } }) {
+        // 2026-12-14（issue #278）：本页清单入搜索索引（原 PENDING_BUCKETS 项随移植搬入屏文件）。
         SettingsGroup({ title: '提示词设置' }) {
           NavRow({
             title: '自定义提示词',
@@ -200,3 +202,11 @@ export struct AiSummaryConfigScreen {
     })
   }
 }
+
+/** 本页设置项清单（搜索索引的唯一来源：新增/删除设置项必须同步这里，否则搜不到） */
+export const AI_SUMMARY_SETTING_SPECS: SettingSpec[] = [
+  new SettingSpec('summary.ai_custom_prompt', '自定义提示词', '提示词设置', '点击修改或查看当前章节梗概提示词'),
+  new SettingSpec('summary.ai_reset_prompt', '重置提示词', '提示词设置', '提示词模板'),
+  new SettingSpec('summary.ai_temperature', '温度', '参数设置', ''),
+  new SettingSpec('summary.ai_max_output_tokens', '最大输出 Tokens', '参数设置', ''),
+]
