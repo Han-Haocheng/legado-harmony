@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "bookSourceImport",
+      "capability": "书源导入解析/写入链（bookSource.json 文本 → 书源表；发现页 ⋮ 四路径入口与备份恢复/Web 导入共用）",
+      "canonical": "entry/src/main/ets/service/BookSourceImport.ets",
+      "mergeTarget": "entry/src/main/ets/service/BookSourceImport.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/source/manage/BookSourceViewModel.kt:459-476 importSources（URL fetch/#requestWithoutUA/文本分发）+ :509-537 parseImportSources（数组/单对象）+ :570-604 saveImportedSources；UI 入口 BookSourceScreen.kt:533-553（UPSTREAM.lock pin 2e2c63c3a）",
+      "deletePlan": null,
+      "aliases": ["书源导入", "BookSourceImport", "importText", "importList", "导入书源", "book-source-import"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets / WebApi 既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
+    },
+    {
       "id": "pdfServicePageCount",
       "capability": "PDF 页数真源与页图字节（@kit.PDFKit pdfService：loadDocument→PARSE_SUCCESS→getPageCount；getPagePixelMap→JPEG）",
       "canonical": "entry/src/main/ets/service/PdfPageCount.ets",

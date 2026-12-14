@@ -443,3 +443,10 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 | 底栏默认标签=目录 + 记忆上次选中（AppConfigStore 键 `book_sheet_last_tab`，int 0-3） | 本端新增（上游 ReaderBookSheetTab 无记忆键；issue #284 用户令「持久化偏好」） | 可证：上游 `ReaderBookSheet.kt:115-120` 枚举无持久化；本端 `ui/common/BookSheet.ets` `bookSheetLastTab()/saveBookSheetLastTab()`，键不进 PreferKey/LocalPreferenceKeys（两文件为 gen-settings.mjs 生成器管的上游键空间，防生成器回写覆盖） |
 | 书籍底栏书签/笔记标签在详情页宿主隐藏「添加书签/划线本章」（无「当前章」语义）；阅读页宿主保留 | 形态裁剪（issue #284「读删走仓储」按宿主语境落位） | 可证：`ui/book/info/BookInfoRouteScreen.ets` `showAddActions:false`；`view/ReaderView.ets` `showAddActions` 默认 true。跳章/跳划线走 `onOpenChapter` 与 ReaderView 既有跳转链 |
 | VM 断言（四标签切换/跳章/书签跳转/笔记读删）未跑：本批模拟器全灭，静态+build 证据交付 | 待验证（设备回归补） | 判据：bindSheet 拉起四标签可切、目录跳章落章、书签长按删除落库、笔记读删落库；复算入口 `view/ReaderView.ets` `openBookSheet` / `ui/book/info/BookInfoRouteScreen.ets` `openTocSheet` |
+
+## 书源导入入口（#296，C 类形态差异，2026-12-14）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 上游导入 UI 是书源管理页 ⋮ 下拉三项（本地文件/二维码/网址）+ 导入预览（逐源勾选 + 保留名称/分组/启用三开关，BookSourceViewModel.kt:570-604 saveImportedSources）；本端入口收敛为发现页 ⋮ 一项「导入书源」→ bindSheet 四路径（网址/剪贴板/扫码/本地文件），无预览，导入即整行落库 | C 类平台替身（管理页已随 #281 移除，#295 裁决 b) 导入链重设计另立卡） | 可证：UPSTREAM.lock pin 2e2c63c3a `ui/book/source/manage/BookSourceScreen.kt:533-553`（⋮ 三导入项）、`BookSourceViewModel.kt:459-476`（URL fetch/#requestWithoutUA/文本分发）、`:509-537`（parseImportSources 数组/单对象）；BookImportActivity 在 pin 仓库全历史 0 命中（git log --all）；本端唯一解析/写入链 `service/BookSourceImport.ets`（reuse-index 族 bookSourceImport，Restore/Web 既有调用不变）。**失效范围**：①预览勾选与三开关不复现（整行覆盖，BookSourceImport.ets 头注既有差异）；②剪贴板为独立路径（主仓语义，pin 已并入网址文本框粘贴）；③扫码走 @kit.ScanKit 系统扫码 UI，模拟器无摄像头、真机未验证；④URL 默认 UA 头与上游 AppConst UA 可能不同 |
+| VM 导入真实源断言未跑：本批模拟器全灭，静态 + build 证据交付 | 待验证（设备回归补） | 判据：发现页 ⋮「导入书源」拉起弹层；粘贴真实书源 JSON → 提示「新增/更新」计数且列表经 requestSourcesRefresh 重读；本地 .json 文件选择导入同判据；复算入口 `entry/src/main/ets/ui/main/explore/BookSourceImportSheet.ets` `importInput` / `FindScreen.ets` `open_explore_import_source` 分支 |
