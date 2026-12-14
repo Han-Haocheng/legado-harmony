@@ -37,8 +37,10 @@ export class ShellMenuController {
    * 图标接线在 pages/Index.ets；点击经 invokeFind → FindScreen 路由 push ROUTE_SEARCH）。
    * 'open_explore_batch' = 批量管理（#282；原 'open_explore_source_manage' 书源管理入口
    * 已随 issue #281 页面移除删除，批量模式为发现页承接管理页职责的入口）。
+   * 'open_explore_import_source' = 导入书源（#296）：上游导入入口在书源列表页 ⋮ 下拉
+   * （BookSourceScreen.kt:533-553 本地/二维码/网址三项），管理页移除后入口回归发现页 ⋮。
    */
-  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_batch'];
+  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_batch', 'open_explore_import_source'];
   /**
    * 订阅页签的菜单键序（加订阅 = 新建/导入，不加全局「+」）。
    * 'open_rss_search' = 搜索图标（2026-12-13 用户令①，同上收顶栏，L2 push）；'open_rss_sources'
@@ -126,6 +128,9 @@ export class ShellMenuController {
     }
     if (menuKey === 'open_explore_batch') {
       return '批量管理';
+    }
+    if (menuKey === 'open_explore_import_source') {
+      return '导入书源';
     }
     if (menuKey === 'open_rss_search') {
       return '搜索';

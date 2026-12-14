@@ -14,6 +14,7 @@ import { ListDataSource } from '../routes/ListDataSource';
 import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
+import { BookSourceImportSheet } from './BookSourceImportSheet';
 import { AppToast } from '../../common';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { SearchScope } from '../../book/search/SearchScope';
@@ -50,6 +51,8 @@ import { SearchScope } from '../../book/search/SearchScope';
  *     deleteMany / setEnabledBatch；残留防护 = onVisibleAreaChange（切页签）+
  *     UIObserver navDestinationUpdate（进二级页 ON_HIDDEN）双通道重置（书架同款）；
  *     点分组切换清空已选（可见集已变）。
+ *   - 书源导入（issue #296）：顶栏 ⋮「导入书源」→ 四路径弹层（网址/剪贴板/扫码/本地文件），
+ *     复用 service/BookSourceImport 唯一解析/写入链，成功后 requestSourcesRefresh 重读本屏。
  *   - 选中分组持久化（2026-12-13 用户令，issue #183）：点选即存 AppConfigStore settings 单存储
  *     （键 explore_selected_group，与书架 shelfLayout/shelfSort 同一存储），冷启在 loadAll 恢复；
  *     持久化值失效（分组被删 / 无分组）回落默认「全部」并清键，不摆假选中。
@@ -66,9 +69,11 @@ import { SearchScope } from '../../book/search/SearchScope';
  * HosSizes 值位（最小 120 / 最大 240），HDS 组件样式用内置默认。
  */
 
-/** 说明弹层（不可进书单的来源）。上游 ExploreScreen 的 ModalBottomSheet 等价物，本屏唯一 sheet。 */
+/** 说明弹层（不可进书单的来源）。上游 ExploreScreen 的 ModalBottomSheet 等价物。 */
 const SHEET_NONE: number = 0;
 const SHEET_RULE: number = 1;
+/** 导入书源弹层（#296）：网址/剪贴板/扫码/本地文件四路径，上游 BookSourceScreen ⋮ 三导入项等价物 */
+const SHEET_IMPORT: number = 2;
 
 /** 侧栏伪分组键：'' = 全部；'__ungrouped__' = 未分组；其余 = allGroups() 返回的分组名 */
 const GROUP_KEY_ALL: string = '';
@@ -408,6 +413,11 @@ export struct FindScreen {
     if (menuKey === 'open_explore_batch') {
       // 批量模式入口（#282）：原「书源管理」入口位，页面本体已随 #281 移除
       this.enterBatchMode('');
+    }
+    if (menuKey === 'open_explore_import_source') {
+      // 书源导入入口（#296）：上游导入挂在书源列表页 ⋮ 下拉（BookSourceScreen.kt:533-553），
+      // 管理页移除后发现页承接书源域职责，四路径弹层见 BookSourceImportSheet
+      this.sheetMode = SHEET_IMPORT;
     }
   }
 
@@ -963,13 +973,34 @@ export struct FindScreen {
     .sideBarPosition(SideBarPosition.Start)
     .width('100%')
     .height('100%')
-    .bindSheet(this.sheetMode === SHEET_RULE, this.ruleSheet(), {
+    .bindSheet(this.sheetMode === SHEET_RULE || this.sheetMode === SHEET_IMPORT, this.activeSheet(), {
       height: SheetSize.MEDIUM,
       dragBar: true,
       onDisappear: () => {
         this.sheetMode = SHEET_NONE;
       }
     })
+  }
+
+  /** sheet 内容分发：导入书源弹层（#296）/ 说明弹层（单 bindSheet 单源，两种模式共用） */
+  @Builder
+  activeSheet() {
+    if (this.sheetMode === SHEET_IMPORT) {
+      BookSourceImportSheet({
+        onImportFinished: (summary: string): void => {
+          this.onBookSourceImportFinished(summary);
+        }
+      })
+    } else {
+      this.ruleSheet()
+    }
+  }
+
+  /** 导入成功：关弹层 + 轻反馈 + 广播发现/订阅页签重读库（#190 既有通道） */
+  private onBookSourceImportFinished(summary: string): void {
+    this.sheetMode = SHEET_NONE;
+    ShellFeedback.show(this.getUIContext(), '书源导入：' + summary);
+    MainNavigator.requestSourcesRefresh();
   }
 
   @Builder
