@@ -118,7 +118,7 @@
 - [x] 搜索图标：点击 = 全局搜索二级页（ROUTE_SEARCH 路由 push，NavDestination 官方默认转场；2026-12-13 L2 用户令：全屏浮层退役）；长按 = 展开/收起内联筛选条
 - [x] 内联搜索框回车 = 全局搜索二级页（带词，SearchParam.key）
 - [x] 长按书卡 = 进选择模式（2026-12-13 用户令）；⋮ 菜单 = 导入 / 标签管理 / 批量管理（键面瘦身 3 键口径）
-- [x] 选择模式：顶栏「已选X本 · 共Y本」+ ✕ 退出；功能栏两键 = **标签处理** / **删除**（2026-12-13 用户令③：旧「移动到分组」独立入口与全选/反选/下载/私密键同 PR 删，手动归类统一走标签处理）
+- [x] 选择模式：顶栏「已选X本 · 共Y本」+ 首行动作 = ✕ 退出 + 全选 / 反选 / 标签处理 / 删除（#262 定稿：功能项只在顶部动作行，不落底部浮动条；动作行在页面 Column 首位、紧贴壳层标题栏下方）
 - [x] 标签处理 → 单层 bindSheet 全部自定义标签（groupId > 0）复选列表：初始勾选 = 选中书籍标签并集（books.group 位或）；勾 = 批量加、取消 = 批量移除（位掩码口径同 TagGroupRuleApplier / BookshelfQuery）
 - [x] 删除 → 确认弹窗（文案含选中数量）→ 整本下架：先删章节行、再删书行（上游 DeleteBooksUseCase 顺序；deleteOriginal 删源文件与书源 onDeleteFromShelf 回调端口未接线，见 BookshelfViewModel 注释登记）
 - [x] 返回 → 交给 `Navigation` 栈（本页是一级目的地，`hideBackButton(true)`）

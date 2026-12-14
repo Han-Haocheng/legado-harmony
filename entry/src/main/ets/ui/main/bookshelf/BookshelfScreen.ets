@@ -947,7 +947,7 @@ export struct BookshelfScreen {
   }
 
   /**
-   * 编辑态顶栏动作行（2026-12-13 用户令①动作上顶栏；SelectionActionBar 整体退役删除）。
+   * 编辑态顶栏动作行（#262 定稿：功能项只在顶部动作行，build() 首行渲染；SelectionActionBar 已退役删除）。
    * 官方交互规范落点（hmi-scenes-selection-0000001957005521 / titlebar-0000001929628982，
    * OpenViking ux-design 真源）：
    *   - 选中态视觉 = 书卡角标勾选（BookItem editMode 分支勾选框，官方勾选形态）；
@@ -959,6 +959,7 @@ export struct BookshelfScreen {
   @Builder
   editActionRow() {
     Row({ space: HosSpacing.xs }) {
+      this.editActionButton(EDIT_EXIT, $r('sys.symbol.xmark'), '退出选择模式', this.colors().subText)
       Blank()
       this.editActionButton(EDIT_SELECT_ALL, $r('sys.symbol.checkmark_circle'), '全选', this.colors().text)
       this.editActionButton(EDIT_INVERT, $r('sys.symbol.swap'), '反选', this.colors().text)
@@ -966,7 +967,6 @@ export struct BookshelfScreen {
         this.state.selectedBookUrls.length > 0 ? this.colors().accent : this.colors().subText)
       this.editActionButton(EDIT_DELETE, $r('sys.symbol.trash'), '删除',
         this.state.selectedBookUrls.length > 0 ? this.colors().danger : this.colors().subText)
-      this.editActionButton(EDIT_EXIT, $r('sys.symbol.xmark'), '退出选择模式', this.colors().subText)
     }
     .width('100%')
     .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
@@ -1473,6 +1473,9 @@ export struct BookshelfScreen {
       if (this.searchOpen) {
         this.searchRow()
       }
+      if (this.state.editMode) {
+        this.editActionRow()
+      }
       this.tagStripRow()
       Stack({ alignContent: Alignment.Top }) {
         this.pager()
@@ -1484,9 +1487,6 @@ export struct BookshelfScreen {
       .gesture(LongPressGesture().onAction(() => {
         this.toggleInlineSearch();
       }))
-      if (this.state.editMode) {
-        this.editActionRow()
-      }
     }
     .width('100%')
     .height('100%')
