@@ -11,6 +11,9 @@
 //   未就绪挂起不查询，就绪/翻转时自动加载；查询失败逐项渲染错误文本并 Logger.error 入环形缓冲（缺陷 1）
 // issue #316 ①②：错误串 errMsg 保底非空（e.message 直拼可能 undefined/空，String(e) 兜底）+ 数据节恒渲染状态行
 //   「数据节状态：…」（id=debugInterface.dataStatus，dumpLayout 任意时刻可捕获，不受条件抑制）；
+// issue #320：数据节行渲染与 dataStatus 同源化——行数据由 refreshData 同一份 info 派生（dataRows，
+//   ForEach 键含值，值变即重建行，规避 @Builder 按值传参首帧钉死）；失败态行值保底显示真实 errMsg；
+//   DebugDataInfo(-1) 仅作未加载态；dataStatus 行口径不动
 // issue #316 ③：触发节新增「写入示例书源到沙箱」按钮——内置双源样本 JSON 常量 fs 写入 files/debug/booksource.json
 //   （应用自写沙箱合法，绕过 hdc file send 可能被 SELinux 拒绝），随后既有「从沙箱文件导入书源」消费
 import { common, bundleManager } from '@kit.AbilityKit';
@@ -52,7 +55,7 @@ class DebugEnvInfo {
   loadError: string = '';
 }
 
-/** 数据节读数（-1 = 读取失败；进度取 durChapterTime 最新一本，ContinueReadingCards 同口径） */
+/** 数据节读数（-1 = 未读取，仅作未加载态；加载后 -1 无错误只剩「无当前书」语义。进度取 durChapterTime 最新一本，ContinueReadingCards 同口径；渲染行由 deriveRows 同源派生，issue #320） */
 class DebugDataInfo {
   books: number = -1;
   bookSources: number = -1;
@@ -84,6 +87,41 @@ class DebugKVRow {
   }
 }
 
+/** issue #320：数据节行值派生——count≥0 显数值；失败态保底显示真实 errMsg；-1 无错误时按语义给占位 */
+function dataRowValue(count: number, err: string, noneLabel: string, unloaded: boolean): string {
+  if (count >= 0) {
+    return count.toString();
+  }
+  if (err.length > 0) {
+    return err;
+  }
+  if (unloaded) {
+    return '未加载';
+  }
+  return noneLabel;
+}
+
+/** issue #320：数据节行与 dataStatus（refreshData statusParts）同一份 info 同源派生，禁另起第二份数据流 */
+function deriveRows(info: DebugDataInfo, unloaded: boolean): DebugKVRow[] {
+  const rows: DebugKVRow[] = [];
+  rows.push(new DebugKVRow('books（书架口径）', dataRowValue(info.books, info.booksError, '', unloaded)));
+  rows.push(new DebugKVRow('chapters（当前书章节数）', dataRowValue(info.durChapterCount, info.chaptersError, '无当前书', unloaded)));
+  rows.push(new DebugKVRow('bookmarks', dataRowValue(info.bookmarks, info.bookmarksError, '', unloaded)));
+  rows.push(new DebugKVRow('markings', dataRowValue(info.markings, info.markingsError, '', unloaded)));
+  rows.push(new DebugKVRow('rssSources', dataRowValue(info.rssSources, info.rssSourcesError, '', unloaded)));
+  rows.push(new DebugKVRow('bookSources', dataRowValue(info.bookSources, info.bookSourcesError, '', unloaded)));
+  rows.push(new DebugKVRow('当前书', info.durBookName.length > 0 ? info.durBookName
+    : (info.durBookError.length > 0 ? info.durBookError : (unloaded ? '未加载' : '（无阅读记录）'))));
+  rows.push(new DebugKVRow('durChapterIndex', dataRowValue(info.durChapterIndex, '', '（无）', unloaded)));
+  rows.push(new DebugKVRow('durChapterPos', dataRowValue(info.durChapterPos, '', '（无）', unloaded)));
+  return rows;
+}
+
+/** 未加载初始行：DebugDataInfo(-1) 只在此映射为「未加载」 */
+function unloadedDataRows(): DebugKVRow[] {
+  return deriveRows(new DebugDataInfo(), true);
+}
+
 @Component
 export struct DebugInterfaceScreen {
   onBack: () => void = () => {
@@ -93,7 +131,8 @@ export struct DebugInterfaceScreen {
   /** issue #313 时序闸：AppModule.init 完成后 Index 广播 shellBooted=true（Index.ets:286） */
   @StorageProp('shellBooted') @Watch('onBootedChanged') booted: boolean = false;
   @State env: DebugEnvInfo = new DebugEnvInfo();
-  @State data: DebugDataInfo = new DebugDataInfo();
+  /** issue #320：数据节行渲染唯一来源，与 dataStatus 同一份 info 派生（ForEach 键含值，值变即重建行） */
+  @State dataRows: DebugKVRow[] = unloadedDataRows();
   @State prefRows: DebugKVRow[] = [];
   @State logText: string = '';
   @State logFilter: string = '';
@@ -247,23 +286,8 @@ export struct DebugInterfaceScreen {
     statusParts.push('bookSources=' + (info.bookSources >= 0 ? info.bookSources.toString() : 'err:' + info.bookSourcesError));
     statusParts.push('durBook=' + (info.durBookName.length > 0 ? 'ok' : (info.durBookError.length > 0 ? 'err:' + info.durBookError : '无')));
     this.dataStatusLine = statusParts.join(' · ');
-    this.data = info;
+    this.dataRows = deriveRows(info, false);
     this.dataBusy = false;
-  }
-
-  private countText(v: number): string {
-    return v >= 0 ? v.toString() : '（读取失败）';
-  }
-
-  /** issue #313 缺陷 1：单项错误就地渲染（errMsg 保底非空；空串=该项成功，不渲染；防御 undefined 直拼） */
-  @Builder
-  errNote(message: string) {
-    if (message !== undefined && message !== null && message.length > 0) {
-      Text('错误：' + message)
-        .fontSize(HosType.caption)
-        .fontColor(HosColors.emphasize)
-        .width('100%')
-    }
   }
 
   // ---------------------------------------------------------------- 偏好节
@@ -482,7 +506,7 @@ export struct DebugInterfaceScreen {
     data.durChapterCount = 120;
     data.durChapterIndex = 3;
     data.durChapterPos = 512;
-    this.data = data;
+    this.dataRows = deriveRows(data, false);
     this.prefRows = [new DebugKVRow('AppStorage.shellTabTitle', '书架'), new DebugKVRow('AppStorage.shelfRefreshTick', '2')];
     this.logText = '[12:00:00][I] [ReaderPerf] paginate 预览样例行';
   }
@@ -556,22 +580,9 @@ export struct DebugInterfaceScreen {
           .onClick(() => {
             this.refreshData();
           })
-        this.kvRow('books（书架口径）', this.countText(this.data.books))
-        this.errNote(this.data.booksError)
-        this.kvRow('chapters（当前书章节数）', this.countText(this.data.durChapterCount))
-        this.errNote(this.data.chaptersError)
-        this.kvRow('bookmarks', this.countText(this.data.bookmarks))
-        this.errNote(this.data.bookmarksError)
-        this.kvRow('markings', this.countText(this.data.markings))
-        this.errNote(this.data.markingsError)
-        this.kvRow('rssSources', this.countText(this.data.rssSources))
-        this.errNote(this.data.rssSourcesError)
-        this.kvRow('bookSources', this.countText(this.data.bookSources))
-        this.errNote(this.data.bookSourcesError)
-        this.kvRow('当前书', this.data.durBookName.length > 0 ? this.data.durBookName : '（无阅读记录）')
-        this.errNote(this.data.durBookError)
-        this.kvRow('durChapterIndex', this.data.durChapterIndex >= 0 ? this.data.durChapterIndex.toString() : '（无）')
-        this.kvRow('durChapterPos', this.data.durChapterPos >= 0 ? this.data.durChapterPos.toString() : '（无）')
+        ForEach(this.dataRows, (row: DebugKVRow) => {
+          this.kvRow(row.key, row.value)
+        }, (row: DebugKVRow) => row.key + '|' + row.value)
         this.sectionHeader('偏好（AppStorage / AppConfigStore 登记键）')
         ForEach(this.prefRows, (row: DebugKVRow) => {
           this.kvRow(row.key, row.value)
