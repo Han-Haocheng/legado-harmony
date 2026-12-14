@@ -3,7 +3,7 @@ name: auto-merge
 # 私有仓 + 免费计划下 GitHub 原生 auto-merge 不可用（allow_auto_merge=false），
 # 分支保护同样需要 Pro。这里用 Actions 补一条 label 门控的自动合并。
 #
-# 踩过的三个坑（都写在这里，免得下一个人重踩）：
+# 踩过的坑（都写在这里，免得下一个人重踩）：
 # 1. `gh pr view --json statusCheckRollup` 在 GITHUB_TOKEN 下报
 #    GraphQL: Resource not accessible by integration (…checkSuite.workflowRun) —— 它要读 workflowRun。
 #    改用 REST `commits/{sha}/check-runs`。
@@ -11,6 +11,9 @@ name: auto-merge
 #    故 `set +e` 并用 `if ! ...` 守卫每次调用，**读不到一律判失败**，绝不当作通过。
 # 3. REST `commits/{sha}/status` 在**没有任何 status 时返回 state=pending**。
 #    若要求“非 pending”才合并就会永远等下去。故只有 total_count>0 时才看 status。
+# 4. reopened/labeled 触发的 pr-checks 重跑可能尚未注册第一条记录，第一屏只有旧事件的
+#    completed 绿（同 sha）；旧绿直接判过 = #201 的「checks 未完成即合并」。合并前必须
+#    观察到本事件之后新建的 check 记录（reopened 严格等注册；labeled/ready_for_review 观察 5 轮）。
 
 on:
   pull_request:
@@ -41,6 +44,9 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
+          # 触发事件类型与事件时刻：#201 竞态① 用它区分「重跑还没注册」与「本来就绿后补的标签」
+          ACTION: ${{ github.event.action }}
+          EVENT_AT: ${{ github.event.pull_request.updated_at }}
         run: |
           set +e
           set -uo pipefail
@@ -95,6 +101,8 @@ jobs:
             gate=0; if [ "$cc_n" != "0" ] && [ "$cc_pending" = "0" ] && [ "$cc_last" = "success" ]; then gate=1; fi
             total=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge")] | length')
             pending=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge") | select(.status != "completed")] | length')
+            # 本事件（reopened/labeled 触发的重跑）之后新建的 check 记录数；#201 竞态① 的观察依据
+            fresh_n=$(printf "%s" "$runs" | jq --arg et "${EVENT_AT:-}" '[.check_runs[] | select(.name != "automerge") | select(.created_at >= $et)] | length')
             # fail 口径与上方 cc_last 同法：每个 check 名取「最新 completed」的 conclusion 计失败，
             # 不把旧 sha 的失败记录算进新 head 的判定（同 sha 补跑后转绿的 PR 不再被旧红卡死）。
             fail=$(printf "%s" "$runs" | jq -r '[.check_runs[] | select(.name != "automerge")] | group_by(.name) | map([.[] | select(.status == "completed")] | sort_by(.completed_at) | last) | map(select(. != null and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required" or .conclusion == "startup_failure"))) | length')
@@ -118,6 +126,27 @@ jobs:
             [ "$st_state" = "pending" ] && ready=0
             [ "$gate" = "1" ] || ready=0   # cheap-checks 未 success（含尚未出现）一律不合并
             if [ "$ready" = "1" ]; then
+              # ── #201 竞态①：reopened / labeled 后的 checks 重跑可能尚未注册，第一屏只有旧事件的
+              # completed 绿（同 sha），直接判绿就复现「checks 未完成即合并」。故要求先观察到本事件
+              # 之后新建的 check 记录：reopened 必须等到重跑注册（fresh=0 一律继续等）；labeled /
+              # ready_for_review 自身不触发重跑（绿后补标签是主流程），只做 5 轮观察期，给「reopen
+              # 后补标签」的注册竞态留窗口。
+              if [ "$fresh_n" = "0" ]; then
+                case "$ACTION" in
+                  reopened)
+                    echo "[$i] reopened：尚未见到重跑注册的新 check 记录，继续等"
+                    sleep 20
+                    continue
+                    ;;
+                  labeled|ready_for_review)
+                    if [ "$i" -lt 5 ]; then
+                      echo "[$i] $ACTION：观察期（防 reopen+补标签的重跑注册竞态），暂不合并"
+                      sleep 20
+                      continue
+                    fi
+                    ;;
+                esac
+              fi
               if [ "$mergeable" = "true" ] || [ "$mergeable" = "MERGEABLE" ]; then
                 echo "全部 check 通过，合并"
                 # GitHub 偶发 GraphQL 瞬时报错（实测见过 "Something went wrong while executing your query"），重试三次
@@ -152,5 +181,8 @@ jobs:
             fi
             sleep 20
           done
+          if [ "${gate:-0}" = "1" ] && [ "${ACTION:-}" = "reopened" ] && [ "${fresh_n:-0}" = "0" ]; then
+            withhold "等待超时：reopened 后 20 分钟内始终未见重跑注册的新 check 记录（不当作通过）" "n=${cc_n:-?} pending=${cc_pending:-?} last=${cc_last:-?}"
+          fi
           if [ "${gate:-0}" = "1" ]; then echo "::error::等待超时（cheap-checks 已 success，其它 check 20 分钟内未完成）"; exit 1; fi
           withhold "等待超时（cheap-checks 未达到 success）" "n=${cc_n:-?} pending=${cc_pending:-?} last=${cc_last:-?}"

@@ -83,6 +83,7 @@ git switch -c docs/issue-1-collab-workflow
 - 本地 `main` 只当镜像：只做 `git fetch` / `git pull --ff-only`（合并由远端 PR 完成后同步），
   不在其上开发、不在其上提交、不在其上 merge 后再推。
 - **合并唯一入口 = `automerge` 标签**（用户流程 2026-12-12 定稿）：checks 全绿后由工作流合并（squash）并删除远端分支。执行代理**禁止** `gh pr merge` 直合；`gh pr merge --auto` 在本仓必然失败（`allow_auto_merge=false`），失败后**不得转直合**，报 Lead 处置。
+- **rerun 不是重判入口**：改正文或标签后对旧 run `gh run rerun` 只会重放旧事件的负载，新判据不生效——要让 automerge 重新判，必须产生新事件（close/reopen、或推一个空提交 `git commit --allow-empty -m "chore: trigger automerge" && git push`），这同时会让 `pr-checks` 在新 head 上重跑（#201）。
 - 不 force push、不改写已推送历史（第 8 节）。
 
 ## 4. 推送：只用单命令的 gh 凭据助手
