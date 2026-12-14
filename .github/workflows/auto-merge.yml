@@ -14,6 +14,8 @@ name: auto-merge
 # 4. reopened/labeled 触发的 pr-checks 重跑可能尚未注册第一条记录，第一屏只有旧事件的
 #    completed 绿（同 sha）；旧绿直接判过 = #201 的「checks 未完成即合并」。合并前必须
 #    观察到本事件之后新建的 check 记录（reopened 严格等注册；labeled/ready_for_review 观察 5 轮）。
+#    时间字段口径：check-runs 响应实测无 created_at 键（#183 评论 7684265400），判据用
+#    (created_at // started_at) 回退 started_at——旧判据 .created_at>=str 在 jq 里 null 恒 false。
 
 on:
   pull_request:
@@ -102,7 +104,8 @@ jobs:
             total=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge")] | length')
             pending=$(printf "%s" "$runs" | jq '[.check_runs[] | select(.name != "automerge") | select(.status != "completed")] | length')
             # 本事件（reopened/labeled 触发的重跑）之后新建的 check 记录数；#201 竞态① 的观察依据
-            fresh_n=$(printf "%s" "$runs" | jq --arg et "${EVENT_AT:-}" '[.check_runs[] | select(.name != "automerge") | select(.created_at >= $et)] | length')
+            # 时间字段：本仓 check-runs 响应无 created_at 键（#183 7684265400 实测），(created_at // started_at) 回退
+            fresh_n=$(printf "%s" "$runs" | jq --arg et "${EVENT_AT:-}" '[.check_runs[] | select(.name != "automerge") | select((.created_at // .started_at) >= $et)] | length')
             # fail 口径与上方 cc_last 同法：每个 check 名取「最新 completed」的 conclusion 计失败，
             # 不把旧 sha 的失败记录算进新 head 的判定（同 sha 补跑后转绿的 PR 不再被旧红卡死）。
             fail=$(printf "%s" "$runs" | jq -r '[.check_runs[] | select(.name != "automerge")] | group_by(.name) | map([.[] | select(.status == "completed")] | sort_by(.completed_at) | last) | map(select(. != null and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required" or .conclusion == "startup_failure"))) | length')
