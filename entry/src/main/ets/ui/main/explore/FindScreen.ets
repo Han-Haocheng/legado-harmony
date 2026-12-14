@@ -30,8 +30,9 @@ import { SearchScope } from '../../book/search/SearchScope';
  *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——入口取
  *     折叠图标形态（与书架页签一致），目标页为标准二级页（NavDestination 默认转场）。
  *   - 源卡片（2026-12-14 issue #267 三修订）：主行只剩书源名——删书本图标前缀节点、删名字下分类行
- *     节点；右侧「有发现规则/无发现规则」状态文本换成 ⋮ 操作锚（无仓内 SymbolGlyph 三点先例，
- *     用 Text('⋮')）：受控 bindMenu(isShow, MenuElement[])，六项=置顶/编辑/搜索/登录/刷新/删除，
+ *     节点；右侧「有发现规则/无发现规则」状态文本换成 ⋮ 操作锚 SymbolGlyph(sys.symbol.ellipsis_circle)
+ *     （Index.ets:133 书架顶栏同语义三点菜单先例）：受控 bindMenu(isShow, MenuElement[])，
+ *     六项=置顶/编辑/搜索/登录/刷新/删除，
  *     登录项按源含登录URL条件显隐；置顶=DAO @Transaction moveToTop（customOrder=minOrder-1，
  *     任务公式 updateCustomOrder(source, minOrder-1) 的既有唯一实现，ExploreRepository 同款调用）；
  *     刷新=clearExploreKindsCache；删除走确认弹窗（BookSourceManageView.confirmDeleteSelection
@@ -502,12 +503,11 @@ export struct FindScreen {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
-        Text('⋮')
+        SymbolGlyph($r('sys.symbol.ellipsis_circle'))
           .width(HosSizes.touchTarget)
           .height(HosSizes.touchTarget)
-          .textAlign(TextAlign.Center)
-          .fontSize(HosType.title4)
-          .fontColor(this.textColor())
+          .fontSize(HosSizes.icon)
+          .fontColor([this.textColor()])
           .accessibilityText((item as ExploreSource).name + ' 操作菜单')
           .onClick(() => {
             this.menuTargetUrl = (item as ExploreSource).url;
@@ -745,9 +745,9 @@ struct FindScreenPreviewRow {
         .fontSize(HosType.subtitle1)
         .fontColor(HosColors.textPrimary)
         .layoutWeight(1)
-      Text('⋮')
-        .fontSize(HosType.title4)
-        .fontColor(HosColors.textSecondary)
+      SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+        .fontSize(HosSizes.icon)
+        .fontColor([HosColors.textSecondary])
     }
     .width('100%')
     .padding(HosSpacing.lg)
@@ -802,9 +802,9 @@ struct PreviewFindScreen {
                 .fontSize(HosType.subtitle1)
                 .fontColor(HosColors.textPrimary)
                 .layoutWeight(1)
-              Text('⋮')
-                .fontSize(HosType.title4)
-                .fontColor(HosColors.textSecondary)
+              SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+                .fontSize(HosSizes.icon)
+                .fontColor([HosColors.textSecondary])
             }
             .width('100%')
             .padding(HosSpacing.lg)
@@ -815,9 +815,9 @@ struct PreviewFindScreen {
                 .fontSize(HosType.subtitle1)
                 .fontColor(HosColors.textPrimary)
                 .layoutWeight(1)
-              Text('⋮')
-                .fontSize(HosType.title4)
-                .fontColor(HosColors.textSecondary)
+              SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+                .fontSize(HosSizes.icon)
+                .fontColor([HosColors.textSecondary])
             }
             .width('100%')
             .padding(HosSpacing.lg)
