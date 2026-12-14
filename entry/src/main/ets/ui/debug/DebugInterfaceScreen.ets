@@ -9,6 +9,10 @@
 // 时序闸（issue #313 缺陷 2）：AppModule.init 由 pages/Index.ets:266 initServices() 异步驱动（aboutToAppear 无 await，
 //   :282 完成于首帧之后），本页数据节以 @StorageProp('shellBooted')（Index.ets:286 就绪广播）为闸：
 //   未就绪挂起不查询，就绪/翻转时自动加载；查询失败逐项渲染错误文本并 Logger.error 入环形缓冲（缺陷 1）
+// issue #316 ①②：错误串 errMsg 保底非空（e.message 直拼可能 undefined/空，String(e) 兜底）+ 数据节恒渲染状态行
+//   「数据节状态：…」（id=debugInterface.dataStatus，dumpLayout 任意时刻可捕获，不受条件抑制）；
+// issue #316 ③：触发节新增「写入示例书源到沙箱」按钮——内置双源样本 JSON 常量 fs 写入 files/debug/booksource.json
+//   （应用自写沙箱合法，绕过 hdc file send 可能被 SELinux 拒绝），随后既有「从沙箱文件导入书源」消费
 import { common, bundleManager } from '@kit.AbilityKit';
 import { systemShare } from '@kit.ShareKit';
 import deviceInfo from '@ohos.deviceInfo';
@@ -30,6 +34,12 @@ const PAGE_KEY: string = 'debugInterface';
 const STORAGE_STR_KEYS: string[] = ['shellTabTitle'];
 const STORAGE_NUM_KEYS: string[] = ['shelfLayout', 'shelfSortCode', 'shelfSortOrder', 'shelfRefreshTick', 'sourcesRefreshTick', 'readTheme', 'appFontScale'];
 const STORAGE_BOOL_KEYS: string[] = ['shellImmersiveMaterial'];
+
+/** issue #316 ③：内置示例书源（双源；Gson 字段名与上游 booksource.json 同源，bookSourceUrl/bookSourceName 非空即 isValid） */
+const SAMPLE_BOOKSOURCE_JSON: string = '[\n' +
+  '  {"bookSourceUrl": "https://adjtest.example.com/source-a", "bookSourceName": "回归测试源A", "bookSourceGroup": "回归测试", "bookSourceType": 0, "enabled": true, "searchUrl": "https://adjtest.example.com/search?q={{key}}"},\n' +
+  '  {"bookSourceUrl": "https://adjtest.example.com/source-b", "bookSourceName": "回归测试源B", "bookSourceGroup": "回归测试", "bookSourceType": 0, "enabled": true, "searchUrl": "https://adjtest.example.com/b/search?q={{key}}"}\n' +
+  ']';
 
 /** 环境节读数（bundleManager/deviceInfo 实时读，官方值，不自算尺寸） */
 class DebugEnvInfo {
@@ -88,6 +98,8 @@ export struct DebugInterfaceScreen {
   @State logText: string = '';
   @State logFilter: string = '';
   @State dataBusy: boolean = false;
+  /** issue #316 ①：数据节恒渲染状态行（dumpLayout 任意时刻可捕获；不受条件抑制） */
+  @State dataStatusLine: string = '未开始';
   /** 触发节增强（issue #313）：沙箱文件导入书源 */
   @State importPath: string = '';
   @State importBusy: boolean = false;
@@ -113,6 +125,7 @@ export struct DebugInterfaceScreen {
       return;
     }
     this.dataLoadPending = true;
+    this.dataStatusLine = '等待 shellBooted（AppModule.init 未完成，就绪后自动加载）';
   }
 
   private onBootedChanged(): void {
@@ -136,7 +149,7 @@ export struct DebugInterfaceScreen {
       const provision: string | undefined = bundleInfo.appInfo.appProvisionType;
       info.provisionType = provision === undefined ? '（未读到）' : provision;
     } catch (err) {
-      info.loadError = '读取应用信息失败：' + (err as Error).message;
+      info.loadError = '读取应用信息失败：' + this.errMsg(err);
     }
     info.sdkApiVersion = deviceInfo.sdkApiVersion;
     info.productModel = deviceInfo.productModel;
@@ -145,42 +158,63 @@ export struct DebugInterfaceScreen {
 
   // ---------------------------------------------------------------- 数据节
 
+  /** issue #316 ①：错误串保底非空（e.message 直拼可能 undefined/空；非 Error 抛出物用 JSON 序列化 + String 兜底） */
+  private errMsg(err: Object | null | undefined): string {
+    const asErr = err as Error;
+    if (asErr !== null && asErr !== undefined) {
+      const m: string | undefined = asErr.message;
+      if (m !== undefined && m !== null && m.length > 0) {
+        return m;
+      }
+    }
+    try {
+      const dumped: string = JSON.stringify(err);
+      if (dumped !== undefined && dumped !== null && dumped.length > 0) {
+        return dumped;
+      }
+    } catch (dumpErr) {
+      // 序列化失败继续走 String 兜底
+    }
+    return String(err);
+  }
+
   /** 每表独立 try：单表失败不影响其余读数；全部走既有 DAO 方法（禁第二份 count SQL） */
   private async refreshData(): Promise<void> {
     if (this.dataBusy) {
       return;
     }
     this.dataBusy = true;
+    this.dataStatusLine = '查询中…（booted=' + (this.booted ? '1' : '0') + '）';
     const info: DebugDataInfo = new DebugDataInfo();
     let durBookUrl: string = '';
     try {
       info.books = await AppModule.book.flowAllBookShelfCount();
     } catch (err) {
-      info.booksError = (err as Error).message;
+      info.booksError = this.errMsg(err);
       Logger.error('[DebugInterface] books 读数失败: ' + info.booksError);
     }
     try {
       info.bookSources = await AppModule.bookSourceDao.allCount();
     } catch (err) {
-      info.bookSourcesError = (err as Error).message;
+      info.bookSourcesError = this.errMsg(err);
       Logger.error('[DebugInterface] bookSources 读数失败: ' + info.bookSourcesError);
     }
     try {
       info.rssSources = (await AppModule.rssSources.flowAll()).length;
     } catch (err) {
-      info.rssSourcesError = (err as Error).message;
+      info.rssSourcesError = this.errMsg(err);
       Logger.error('[DebugInterface] rssSources 读数失败: ' + info.rssSourcesError);
     }
     try {
       info.bookmarks = (await AppModule.bookmarks.flowAll()).length;
     } catch (err) {
-      info.bookmarksError = (err as Error).message;
+      info.bookmarksError = this.errMsg(err);
       Logger.error('[DebugInterface] bookmarks 读数失败: ' + info.bookmarksError);
     }
     try {
       info.markings = (await AppModule.markings.getAll()).length;
     } catch (err) {
-      info.markingsError = (err as Error).message;
+      info.markingsError = this.errMsg(err);
       Logger.error('[DebugInterface] markings 读数失败: ' + info.markingsError);
     }
     try {
@@ -193,17 +227,26 @@ export struct DebugInterfaceScreen {
         info.durChapterPos = dur.durChapterPos;
       }
     } catch (err) {
-      info.durBookError = (err as Error).message;
+      info.durBookError = this.errMsg(err);
       Logger.error('[DebugInterface] 当前书读数失败: ' + info.durBookError);
     }
     if (durBookUrl.length > 0) {
       try {
         info.durChapterCount = await AppModule.chapters.getChapterCount(durBookUrl);
       } catch (err) {
-        info.chaptersError = (err as Error).message;
+        info.chaptersError = this.errMsg(err);
         Logger.error('[DebugInterface] chapters 读数失败: ' + info.chaptersError);
       }
     }
+    const statusParts: string[] = ['booted=' + (this.booted ? '1' : '0')];
+    statusParts.push('books=' + (info.books >= 0 ? info.books.toString() : 'err:' + info.booksError));
+    statusParts.push('chapters=' + (info.durChapterCount >= 0 ? info.durChapterCount.toString() : (info.chaptersError.length > 0 ? 'err:' + info.chaptersError : '无当前书')));
+    statusParts.push('bookmarks=' + (info.bookmarks >= 0 ? info.bookmarks.toString() : 'err:' + info.bookmarksError));
+    statusParts.push('markings=' + (info.markings >= 0 ? info.markings.toString() : 'err:' + info.markingsError));
+    statusParts.push('rssSources=' + (info.rssSources >= 0 ? info.rssSources.toString() : 'err:' + info.rssSourcesError));
+    statusParts.push('bookSources=' + (info.bookSources >= 0 ? info.bookSources.toString() : 'err:' + info.bookSourcesError));
+    statusParts.push('durBook=' + (info.durBookName.length > 0 ? 'ok' : (info.durBookError.length > 0 ? 'err:' + info.durBookError : '无')));
+    this.dataStatusLine = statusParts.join(' · ');
     this.data = info;
     this.dataBusy = false;
   }
@@ -212,10 +255,10 @@ export struct DebugInterfaceScreen {
     return v >= 0 ? v.toString() : '（读取失败）';
   }
 
-  /** issue #313 缺陷 1：单项错误就地渲染（空串不渲染） */
+  /** issue #313 缺陷 1：单项错误就地渲染（errMsg 保底非空；空串=该项成功，不渲染；防御 undefined 直拼） */
   @Builder
   errNote(message: string) {
-    if (message.length > 0) {
+    if (message !== undefined && message !== null && message.length > 0) {
       Text('错误：' + message)
         .fontSize(HosType.caption)
         .fontColor(HosColors.emphasize)
@@ -318,7 +361,7 @@ export struct DebugInterfaceScreen {
           ShellFeedback.show(this.getUIContext(), '分享失败：' + err.message);
         });
     } catch (err) {
-      ShellFeedback.show(this.getUIContext(), '分享失败：' + (err as Error).message);
+      ShellFeedback.show(this.getUIContext(), '分享失败：' + this.errMsg(err));
     }
   }
 
@@ -349,7 +392,7 @@ export struct DebugInterfaceScreen {
       }
     } catch (err) {
       // 目录已存在等非致命错误忽略（与 CoverAlbumRepository 同语义），路径仍照常展示
-      Logger.error('[DebugInterface] 建沙箱调试目录失败: ' + (err as Error).message);
+      Logger.error('[DebugInterface] 建沙箱调试目录失败: ' + this.errMsg(err));
     }
     this.importPath = dir + '/booksource.json';
   }
@@ -387,11 +430,34 @@ export struct DebugInterfaceScreen {
       ShellFeedback.show(this.getUIContext(), '导入完成：' + this.importResult);
       this.refreshData();
     } catch (err) {
-      this.importResult = '导入失败：' + (err as Error).message;
-      Logger.error('[DebugInterface] 沙箱导入书源失败: ' + (err as Error).message);
-      ShellFeedback.show(this.getUIContext(), '导入失败：' + (err as Error).message);
+      this.importResult = '导入失败：' + this.errMsg(err);
+      Logger.error('[DebugInterface] 沙箱导入书源失败: ' + this.errMsg(err));
+      ShellFeedback.show(this.getUIContext(), '导入失败：' + this.errMsg(err));
     } finally {
       this.importBusy = false;
+    }
+  }
+
+  /** issue #316 ③：内置双源样本 JSON 写入 files/debug/booksource.json（应用自写沙箱合法，绕过 hdc file send 被 SELinux 拒绝）；随后既有 importFromSandbox 消费 */
+  private writeSampleToSandbox(): void {
+    if (this.importPath.length === 0) {
+      ShellFeedback.show(this.getUIContext(), '拿不到应用上下文，无法定位沙箱路径');
+      return;
+    }
+    try {
+      const file = fs.openSync(this.importPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      try {
+        fs.writeSync(file.fd, SAMPLE_BOOKSOURCE_JSON);
+      } finally {
+        fs.closeSync(file.fd);
+      }
+      this.importResult = '已写入示例书源（2 条）→ ' + this.importPath;
+      Logger.info('[DebugInterface] 示例书源已写入沙箱: ' + this.importPath);
+      ShellFeedback.show(this.getUIContext(), '示例书源已写入，可点「从沙箱文件导入书源」');
+    } catch (err) {
+      this.importResult = '写入失败：' + this.errMsg(err);
+      Logger.error('[DebugInterface] 写入示例书源失败: ' + this.errMsg(err));
+      ShellFeedback.show(this.getUIContext(), '写入失败：' + this.errMsg(err));
     }
   }
 
@@ -472,6 +538,11 @@ export struct DebugInterfaceScreen {
             .width('100%')
         }
         this.sectionHeader('数据（既有 DAO 读数，只读）')
+        Text('数据节状态：' + this.dataStatusLine)
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.textSecondary)
+          .width('100%')
+          .id(PAGE_KEY + '.dataStatus')
         if (!this.booted) {
           Text('应用初始化中（AppModule.init 未完成）：读数将在就绪后自动加载；手动刷新会显示每项具体错误')
             .fontSize(HosType.caption)
@@ -545,11 +616,20 @@ export struct DebugInterfaceScreen {
               this.fireSourcesRefresh();
             })
         }
-        this.sectionHeader('沙箱文件导入书源（issue #313）')
+        this.sectionHeader('沙箱文件导入书源（issue #313 / #316）')
         Text(this.importPath.length > 0 ? this.importPath : '（未获取沙箱路径）')
           .fontSize(HosType.caption)
           .fontColor(HosColors.textSecondary)
           .width('100%')
+        Button('写入示例书源到沙箱')
+          .fontSize(HosType.body2)
+          .margin({ top: HosSpacing.xs })
+          .backgroundColor(HosColors.componentNormal)
+          .fontColor(HosColors.textPrimary)
+          .accessibilityText('把内置双源示例书源 JSON 写入沙箱 booksource.json')
+          .onClick(() => {
+            this.writeSampleToSandbox();
+          })
         Button(this.importBusy ? '导入中…' : '从沙箱文件导入书源')
           .fontSize(HosType.body2)
           .margin({ top: HosSpacing.xs })
@@ -565,7 +645,7 @@ export struct DebugInterfaceScreen {
             .fontColor(this.importResult.startsWith('导入失败') ? HosColors.emphasize : HosColors.textPrimary)
             .width('100%')
         }
-        Text('用法（宿主机执行）：\nhdc file send <本地 booksource.json> ' + this.importPath + '\n然后回应用内点「从沙箱文件导入书源」（debug 包沙箱可写）')
+        Text('用法：①点「写入示例书源到沙箱」生成文件（issue #316，绕过 hdc 推送可能被 SELinux 拒绝）；②或宿主机 hdc file send <本地 booksource.json> ' + this.importPath + '（SELinux 拒绝时改用①）；③点「从沙箱文件导入书源」')
           .fontSize(HosType.caption)
           .fontColor(HosColors.textTertiary)
           .width('100%')
