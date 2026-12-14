@@ -7,7 +7,7 @@ import type { ConfigValue } from '../../../help/config/ConfigPrefs';
 import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
-import { BookSourceEditParam, BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_EDIT, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW, ROUTE_SEARCH, ROUTE_SOURCE_LOGIN, SearchParam, SourceLoginParam } from '../MainNavKey';
+import { BookSourceEditParam, ExploreShowParam, ROUTE_BOOK_SOURCE_EDIT, ROUTE_EXPLORE_SHOW, ROUTE_SEARCH, ROUTE_SOURCE_LOGIN, SearchParam, SourceLoginParam } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
 import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
@@ -349,11 +349,6 @@ export struct FindScreen {
     this.source.reset(rows as Object[]);
   }
 
-  private openSourceManage(): void {
-    const param: BookSourceManageParam = new BookSourceManageParam();
-    MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, param);
-  }
-
   /** 点来源：可用来源进书单（上游 ExploreScreen 行为）；不可用来源弹规则说明。 */
   private openShow(item: ExploreSource): void {
     if (!item.hasExploreRule || !item.exploreEnabled) {
@@ -376,10 +371,6 @@ export struct FindScreen {
   runMenuKey(menuKey: string): void {
     if (menuKey === 'open_explore_search') {
       this.openSearchPage();
-      return;
-    }
-    if (menuKey === 'open_explore_source_manage') {
-      this.openSourceManage();
     }
   }
 

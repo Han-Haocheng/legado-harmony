@@ -273,9 +273,6 @@ export struct MyScreen {
         this.onOpenSettingsSection(ROUTE_SETTINGS_BACKUP);
       })
     } else if (group === GROUP_RULES) {
-      this.navRowCard('书源管理', '新建 • 导入 • 编辑或管理书源', (): void => {
-        this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_BOOK_SOURCE_MANAGE));
-      })
       this.navRowCard('替换净化', '', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_REPLACE_RULES));
       })
@@ -367,7 +364,7 @@ struct PreviewMyScreen {
   private state: MyUiState = MyScreenPreview.state();
   private read: string[] = ['阅读偏好', '阅读记录'];
   private theme: string[] = ['主题外观', '备份恢复'];
-  private rules: string[] = ['书源管理', '替换净化', 'TXT 目录规则', '字典规则', '标签规则'];
+  private rules: string[] = ['替换净化', 'TXT 目录规则', '字典规则', '标签规则'];
   private other: string[] = ['AI 对话', '书签', '缓存管理', '文件管理', '退出', '关于'];
 
   @Builder

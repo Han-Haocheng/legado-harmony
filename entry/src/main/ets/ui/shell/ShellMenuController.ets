@@ -36,7 +36,7 @@ export class ShellMenuController {
    * 'open_explore_search' = 搜索图标（2026-12-13 用户令①：搜索入口上收顶栏，
    * 图标接线在 pages/Index.ets；点击经 invokeFind → FindScreen 路由 push ROUTE_SEARCH）。
    */
-  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search', 'open_explore_source_manage'];
+  static readonly FIND_MENU_KEYS: string[] = ['open_explore_search'];
   /**
    * 订阅页签的菜单键序（加订阅 = 新建/导入，不加全局「+」）。
    * 'open_rss_search' = 搜索图标（2026-12-13 用户令①，同上收顶栏，L2 push）；'open_rss_sources'
@@ -121,9 +121,6 @@ export class ShellMenuController {
     }
     if (menuKey === 'open_explore_search') {
       return '搜索';
-    }
-    if (menuKey === 'open_explore_source_manage') {
-      return '书源管理';
     }
     if (menuKey === 'open_rss_search') {
       return '搜索';

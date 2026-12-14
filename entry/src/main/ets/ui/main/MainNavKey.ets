@@ -16,7 +16,6 @@ export const ROUTE_SOURCE_LOGIN: string = 'source/login';
 /** 上游 MainRouteConst.ROUTE_WEB_VIEW */
 export const ROUTE_WEB_VIEW: string = 'web/view';
 /** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_MANAGE */
-export const ROUTE_BOOK_SOURCE_MANAGE: string = 'source/book/manage';
 /** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_EDIT */
 export const ROUTE_BOOK_SOURCE_EDIT: string = 'source/book/edit';
 /** 上游 MainRouteConst.ROUTE_RSS_SOURCE_MANAGE */
@@ -205,11 +204,6 @@ export class ReadBookParam {
  * UnimplementedRouteScreen 占位页，参数预留 sourceUrl 供登录页移植后使用） */
 export class SourceLoginParam {
   sourceUrl: string = '';
-}
-
-/** 上游 MainRouteBookSourceManage 的字段 */
-export class BookSourceManageParam {
-  importUrl: string = '';
 }
 
 /** 上游 MainRouteBookSourceEdit 的字段 */

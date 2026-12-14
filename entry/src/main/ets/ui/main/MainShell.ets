@@ -11,7 +11,6 @@ import { MainNavigator } from './MainNavigator';
 import { AppToast } from '../common';
 import {
   BookManageParam,
-  BookSourceManageParam,
   MangaReaderParam,
   ReadAloudParam,
   ReadBookParam,
@@ -24,7 +23,6 @@ import {
   ROUTE_BOOK_CACHE_MANAGE,
   ROUTE_BOOK_INFO,
   ROUTE_BOOK_MANAGE,
-  ROUTE_BOOK_SOURCE_MANAGE,
   ROUTE_DICT_RULE,
   ROUTE_HIGHLIGHT_TAG_RULE,
   ROUTE_READ_ALOUD,
@@ -124,10 +122,6 @@ export struct MainShell {
   private handlePrefClick(event: PrefClickEvent): void {
     if (event.kind === PrefClickKind.OPEN_BOOK_CACHE_MANAGE) {
       MainNavigator.navigateToRoute(ROUTE_BOOK_CACHE_MANAGE, new Object());
-      return;
-    }
-    if (event.kind === PrefClickKind.OPEN_BOOK_SOURCE_MANAGE) {
-      MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
       return;
     }
     if (event.kind === PrefClickKind.OPEN_REPLACE_RULES) {
@@ -316,9 +310,6 @@ export struct MainShell {
         },
         onOpenSourceSearch: () => {
           MainNavigator.navigateToRoute(ROUTE_SEARCH, new Object());
-        },
-        onOpenSourceManage: () => {
-          MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_MANAGE, new BookSourceManageParam());
         },
         onOpenWebServiceTab: () => {
           this.switchToRoute('my');
