@@ -269,7 +269,7 @@ swipeAnimation / tabletInterface / multiPane，另纳入同组的深色模式）
 3. 护眼模式弹层 / 点击区域 / 自定义翻页按键三个子表：入口保留 + 显式提示。
 4. 设置搜索「滚到该行并闪一下」高亮：页面级跳转已通，行级高亮留 TODO（上游同款交互）。
 
-### 首页目录 14 入口（ConfigNav.ets entries 顺序）
+### 首页目录 13 入口（ConfigNav.ets entries；#278 已重排为上游 ConfigNavScreen.kt 顺序，搜索入口只在顶栏动作）
 
 | 入口 | 状态 | 证据 |
 |---|---|---|
@@ -278,14 +278,14 @@ swipeAnimation / tabletInterface / multiPane，另纳入同组的深色模式）
 | 下载与缓存 DOWNLOAD_CACHE | 真接线 | DownloadCacheConfigScreen 12 项（6 项数据面真接线 + 6 个动作显式「未移植」提示）；读侧 http/HttpClientFactory.ets（cronetEnabled/userAgent）、repository/BookSourceCheckRepository.ets:125（threadCount） |
 | 翻译设置 TRANSLATION | 真接线 | TranslationConfigScreen 4 项走 translation.update；读侧 domain/usecase/TranslateChapterUseCase.ets 消费 TranslationSettings |
 | 实验室 LAB | 真接线 | LabConfigScreen 3 项走 lab.update；读侧见 §0.06.2（eInkDisplay=存读断言，上游同为「无 UI 消费点」） |
-| 搜索设置 SEARCH | 真接线 | SettingsSearchScreen 全仓聚合（13 屏 spec + PendingSpecs），跳转+高亮留 TODO（页面级跳转已通） |
+| 搜索设置 SEARCH | 真接线 | SettingsSearchScreen 全仓聚合（13 屏 spec + 朗读/隐私 pending bucket），页面级跳转已通；行级高亮留 TODO |
 | 外观 THEME | 真接线 | ThemeConfigScreen 12 项走 appShell.update（fontScale/themeMode 双写即时生效链）；读侧 MainNavigator.ets:142/200 + ui/theme/HosTokens.ets:145 + EntryAbility.ets:39/42 启动回放 |
 | 漫画设置 MANGA | 真接线 | MangaConfigScreen 29 项（manga 20 + read 5 + 跳缓存页）；读侧 ui/book/manga/MangaReaderModel.ets:294（from(SettingsGateways.manga.currentSettings)） |
 | 朗读设置 ALOUD | 真接线（hub） | MultiRoleRuleScreen hub 已通（子页：声音池/BGM/变声器/胶囊/正则规则/多角色识别）；**朗读引擎与音色 hub 内如实标注未建**（PendingSpecs 标注） |
 | 封面设置 COVER | 真接线（数据面） | CoverConfigScreen 19 项落库读回断言；读侧=themeManage 域渲染消费（§0.06.3），getCover 调用侧读 |
 | 段评气泡 BUBBLE | 真接线（开关） | BubbleConfigScreen 开关走 read.update→forceSoftwareParagraphBubble；包管理 BubblePackageManager 已接（计数真读）；包列表行属待补 |
 | 备份与恢复 BACKUP | 真接线（配置面） | BackupConfigScreen 9 项落库读回；读侧 help/AppWebDav.ets:292/309/350、manga/MangaReaderDataRepository.ets:347/372；备份执行调度属待补（测试 WebDav 显式提示未移植） |
-| AI 设置 AI | 真接线 | AiConfigScreen 族 5 屏真接 data/repository/AiProfileRepository（AppModule.aiProfileRepository:1651）；供模型/模型编辑/提示词/章节梗概读写 DB |
+| AI 设置 AI | 真接线 | AiConfigScreen 族 5 屏真接 data/repository/AiProfileRepository（AppModule.aiProfileRepository:1651）；#278 起章节梗概/提示词两页搜索直达（原 PENDING 占位） |
 | 隐私 PRIVATE | 真接线（8/11） | PrivateConfigScreen 8 项走 AppModule.privateAccessRepository；3 项显式不可用（本地密码无校验接口/生物识别未接 userIAM/SearchableSetting 包装按标题检索等价） |
 
 ### §0.06.1 高级页 25 项逐项
@@ -306,10 +306,15 @@ swipeAnimation / tabletInterface / multiPane，另纳入同组的深色模式）
 - 未实现 4（显式提示）：封面规则（CoverRuleConfigSheet 规则引擎未接）、封面相册选择入口（CoverAlbumSelectSheet 未接）、颜色四项里的「打开取色器」子交互（ColorPickerSheet 已在本仓 ui/theme 落地后改为真选色——2026-12-13 起 colorPickerOverlay 已接，见 MangaConfigScreen 同款）。
 - 读侧说明：封面显示字段（showName/showAuthor 等）消费点在 themeManage 域渲染与 getCover 调用链（repository/ThemePackageSettingsRepository.ets:126 快照链），属「存了→读回→渲染消费」闭环。
 
+### §0.06.4 接线收口（本 PR 已改，commit 4205595）
+
+1. 章节梗概配置 / 提示词设置两页：PendingSpecs 的 PENDING bucket 移除，spec 清单移入各自屏文件（AI_SUMMARY_SETTING_SPECS / AI_PROMPT_SETTING_SPECS），SettingsSearchCatalog 注册直达路由（原跳「尚未移植」占位页 → 现直达真页，真接 AiProfileRepository 读改 DB）。
+2. 首页目录重排：ConfigCatalog.entries() 由「阅读/高级/下载缓存/翻译/实验室/搜索/主题/漫画/朗读/封面/气泡/备份/AI/隐私」重排为上游 ConfigNavScreen.kt 顺序（外观/高级/阅读/漫画/朗读/封面/段评气泡/下载缓存/备份/AI/翻译/隐私/实验室），搜索入口保留顶栏动作、移出目录行；SettingsSearchCatalog.portedBuckets() 同步同序。
+3. build RC=0（scripts/build.sh，BUILD SUCCESSFUL，entry-default-unsigned.hap；HVIGOR_HOME=主树 .tmp-work/.ohos-studio，工作树软链经 scripts/link-worktree.sh 重建）。
+
 ### 已知残留（本 PR 不扩 scope，登记待后续卡）
 
 1. 朗读引擎与音色：hub 内如实标注（上游 AiTts Config 未移植）。
 2. 测试 WebDav 连通性：AppWebDav 客户端已有（help/AppWebDav.ets），按钮仍提示未移植——接探测动作属后续卡。
 3. 护眼模式弹层 / 点击区域 / 自定义翻页按键三个子表：入口保留 + 显式提示。
 4. 设置搜索「滚到该行并闪一下」高亮：页面级跳转已通，行级高亮留 TODO（上游同款交互）。
-
