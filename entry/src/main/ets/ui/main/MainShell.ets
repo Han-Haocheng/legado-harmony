@@ -415,7 +415,9 @@ export struct MainShell {
         this.tabContents()
       }
       .barMode(BarMode.Fixed)
-      .barHeight(this.showBottomView ? 'auto' : 0)
+      // issue #291：底部页签 barHeight 必须显式数值——'auto' 会解析为 0（按键穿透+材质不渲染）。
+      // 48vp = 官方 HdsTabs barHeight 默认值档位（vertical=false），出处 ui-design-hdstabs barHeight.md。
+      .barHeight(this.showBottomView ? 48 : 0)
       .barBackgroundColor(HosColors.surface)
       .scrollable(true)
       .animationDuration(200)

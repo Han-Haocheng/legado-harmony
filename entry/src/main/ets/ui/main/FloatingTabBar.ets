@@ -155,7 +155,9 @@ export struct FloatingTabBar {
     .hitTestBehavior(HitTestMode.Default)
     .vertical(false)
     .barMode(BarMode.Fixed)
-    .barHeight('auto')
+    // issue #291：悬浮样式下 barHeight 必须显式数值——'auto' 会解析为 0（按键穿透+材质不渲染）。
+    // 56vp = 官方 HdsTabs barHeight 默认值档位（悬浮样式），出处 ui-design-hdstabs barHeight.md。
+    .barHeight(56)
     .scrollable(true)
     .animationDuration(200)
     .onChange((index: number): void => {
