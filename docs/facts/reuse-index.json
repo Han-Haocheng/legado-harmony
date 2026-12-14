@@ -28,7 +28,7 @@
       "deletePlan": null,
       "aliases": ["调试页", "debugInterface", "DebugInterfaceScreen", "调试接口", "应用内调试"],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #309 登记：应用内调试页唯一出口即本文件；入口唯一=MyScreen debug 门控行；禁第二份调试页与第二份 count/hilog/分享实现"
+      "note": "2026-12-15 issue #309 登记：应用内调试页唯一出口即本文件；入口唯一=MyScreen debug 门控行；禁第二份调试页与第二份 count/hilog/分享实现；2026-12-15 issue #313：数据节读数闸=shellBooted 就绪广播（Index.ets:286）、触发节沙箱文件导入书源仍走 BookSourceImport.importText 唯一链"
     },
     {
       "id": "pdfServicePageCount",
