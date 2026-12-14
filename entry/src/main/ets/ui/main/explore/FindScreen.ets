@@ -1,4 +1,3 @@
-import { HdsListItemCard, PrefixIcon, SuffixText } from '@kit.UIDesignKit';
 import { ReadTheme } from '../../../common/Constants';
 import { AppModule } from '../../../di/AppModule';
 import { BookSource } from '../../../data/entities/BookSource';
@@ -7,12 +6,14 @@ import type { ConfigValue } from '../../../help/config/ConfigPrefs';
 import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
 import { MainNavigator } from '../MainNavigator';
 import { ShellScroller } from '../FloatingTabBar';
-import { BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW, ROUTE_SEARCH, SearchParam } from '../MainNavKey';
+import { BookSourceEditParam, BookSourceManageParam, ExploreShowParam, ROUTE_BOOK_SOURCE_EDIT, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_EXPLORE_SHOW, ROUTE_SEARCH, ROUTE_SOURCE_LOGIN, SearchParam, SourceLoginParam } from '../MainNavKey';
 import { Logger } from '../../../utils/AppLog';
 import { ListDataSource } from '../routes/ListDataSource';
-import { HosColors, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
+import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
+import { AppToast } from '../../common';
+import { SearchScope } from '../../book/search/SearchScope';
 
 /**
  * 发现页签屏（issue #172 UI 重设计 W2 批 B 规格 v1 §4.6；2026-12-13 用户复测反馈重写，issue #183）。
@@ -28,7 +29,14 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
  *     （GlobalSearchScreen 聚焦发现域）。HDS 口径（ux-design search-0000001956852741 §如何使用_7）：
  *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——入口取
  *     折叠图标形态（与书架页签一致），目标页为标准二级页（NavDestination 默认转场）。
- *   - 源卡片：HdsListItemCard（prefixItem 图标 + primary=书源名 + secondary=分组 + suffix=发现可用状态）。
+ *   - 源卡片（2026-12-14 issue #267 三修订）：主行只剩书源名——删书本图标前缀节点、删名字下分类行
+ *     节点；右侧「有发现规则/无发现规则」状态文本换成 ⋮ 操作锚（无仓内 SymbolGlyph 三点先例，
+ *     用 Text('⋮')）：受控 bindMenu(isShow, MenuElement[])，六项=置顶/编辑/搜索/登录/刷新/删除，
+ *     登录项按源含登录URL条件显隐；置顶=DAO @Transaction moveToTop（customOrder=minOrder-1，
+ *     任务公式 updateCustomOrder(source, minOrder-1) 的既有唯一实现，ExploreRepository 同款调用）；
+ *     刷新=clearExploreKindsCache；删除走确认弹窗（BookSourceManageView.confirmDeleteSelection
+ *     同款 arkui showAlertDialog）；搜索=searchEntryDomain+scopeRaw 进全局搜索发现域
+ *     （GlobalSearchScreen.ets:160-162 先例，无词带范围分支由本 PR 在其 aboutToAppear 补齐）。
  *   - 选中分组持久化（2026-12-13 用户令，issue #183）：点选即存 AppConfigStore settings 单存储
  *     （键 explore_selected_group，与书架 shelfLayout/shelfSort 同一存储），冷启在 loadAll 恢复；
  *     持久化值失效（分组被删 / 无分组）回落默认「全部」并清键，不摆假选中。
@@ -97,6 +105,8 @@ export struct FindScreen {
   @State shown: number = 0;
   @State sheetMode: number = SHEET_NONE;
   @State sheetSource: ExploreSource | null = null;
+  /** ⋮ 菜单当前锚定的源 url（'' = 无打开菜单；受控 bindMenu 条件位，同屏只开一个菜单） */
+  @State menuTargetUrl: string = '';
 
   private all: ExploreSource[] = [];
   private rawByUrl: Map<string, BookSource> = new Map<string, BookSource>();
@@ -332,12 +342,125 @@ export struct FindScreen {
     }
   }
 
-  /** 源卡片的发现可用状态（suffix 文本） */
-  private stateSuffix(item: ExploreSource): string {
-    if (item.hasExploreRule) {
-      return item.exploreEnabled ? '有发现规则' : '发现已关闭';
+  /** 卡片 ⋮ 菜单项：置顶/编辑/搜索/登录/刷新/删除；登录项按源含登录URL条件显隐（issue #267） */
+  private cardMenuItems(item: ExploreSource): MenuElement[] {
+    const items: MenuElement[] = [];
+    items.push({
+      value: '置顶',
+      action: (): void => {
+        this.pinSource(item);
+      }
+    });
+    items.push({
+      value: '编辑',
+      action: (): void => {
+        this.editSource(item);
+      }
+    });
+    items.push({
+      value: '搜索',
+      action: (): void => {
+        this.searchInSource(item);
+      }
+    });
+    const raw: BookSource | undefined = this.rawByUrl.get(item.url);
+    if (raw !== undefined && raw.loginUrl !== null && raw.loginUrl.length > 0) {
+      items.push({
+        value: '登录',
+        action: (): void => {
+          this.loginSource(item);
+        }
+      });
     }
-    return '无发现规则';
+    items.push({
+      value: '刷新',
+      action: (): void => {
+        this.refreshSource(item);
+      }
+    });
+    items.push({
+      value: '删除',
+      action: (): void => {
+        this.confirmDeleteSource(item);
+      }
+    });
+    return items;
+  }
+
+  /** 置顶：DAO @Transaction moveToTop（上游 upOrder(minOrder-1) 语义；任务公式 updateCustomOrder(source,
+   * minOrder-1) 的既有唯一实现，与 ExploreRepository.ets:157-159 同款调用） */
+  private async pinSource(item: ExploreSource): Promise<void> {
+    try {
+      await AppModule.bookSourceDao.moveToTop(item.url);
+      AppToast.show('已置顶');
+    } catch (err) {
+      Logger.error('FindScreen.pinSource failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 编辑：既有书源编辑路由（AudioPlayScreen.ets:116-118 / ReaderView.ets:460-462 同款入参） */
+  private editSource(item: ExploreSource): void {
+    const param: BookSourceEditParam = new BookSourceEditParam();
+    param.sourceUrl = item.url;
+    MainNavigator.navigateToRoute(ROUTE_BOOK_SOURCE_EDIT, param);
+  }
+
+  /** 搜索：进全局搜索页，域=发现，范围=该源（上游 MainRouteSearch(key, scopeRaw) 的无词带范围入口；
+   * scopeRaw 编码复用 SearchScope.fromSource，不手拼 name::url 格式） */
+  private searchInSource(item: ExploreSource): void {
+    AppStorage.setOrCreate<number>('searchEntryDomain', 1);
+    const param: SearchParam = new SearchParam();
+    param.key = '';
+    param.scopeRaw = SearchScope.fromSource(item.name, item.url).raw();
+    MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
+  }
+
+  /** 登录：既有源登录路由 ROUTE_SOURCE_LOGIN（上游 ui/login/SourceLoginActivity；本端目的地为
+   * UnimplementedRouteScreen 占位页，AudioPlayScreen.ets:127 先例同款口径，不摆假登录页） */
+  private loginSource(item: ExploreSource): void {
+    const param: SourceLoginParam = new SourceLoginParam();
+    param.sourceUrl = item.url;
+    MainNavigator.navigateToRoute(ROUTE_SOURCE_LOGIN, param);
+  }
+
+  /** 刷新：清该书源发现分类缓存（BookSource.clearExploreKindsCache），下次进书单按需重新解析 */
+  private refreshSource(item: ExploreSource): void {
+    const raw: BookSource | undefined = this.rawByUrl.get(item.url);
+    if (raw === undefined) {
+      return;
+    }
+    raw.clearExploreKindsCache();
+    AppToast.show('已清除发现缓存');
+  }
+
+  /** 删除确认：arkui showAlertDialog（BookSourceManageView.confirmDeleteSelection 同款形态） */
+  private confirmDeleteSource(item: ExploreSource): void {
+    const params: AlertDialogParamWithButtons = {
+      title: '删除书源',
+      message: '确定删除书源「' + item.name + '」吗？',
+      autoCancel: true,
+      primaryButton: { value: '取消', action: () => {} },
+      secondaryButton: {
+        value: '删除',
+        fontColor: HosColors.warning,
+        action: (): void => {
+          this.deleteSource(item);
+        }
+      }
+    };
+    this.getUIContext().showAlertDialog(params);
+  }
+
+  private async deleteSource(item: ExploreSource): Promise<void> {
+    try {
+      await AppModule.bookSources.deleteMany([item.url]);
+      AppToast.show('已删除');
+      await this.loadAll();
+    } catch (err) {
+      const message: string = (err as Error).message;
+      Logger.error('FindScreen.deleteSource failed: ' + message);
+      AppToast.show('删除失败：' + message);
+    }
   }
 
   @Builder
@@ -364,27 +487,49 @@ export struct FindScreen {
     }
   }
 
+  /**
+   * 源卡片（issue #267 三修订后）：纯名主行 + 右侧 ⋮ 操作锚。点主行 = 进发现书单（openShow 口径不变）；
+   * 点 ⋮ = 受控 bindMenu 六项操作。整行即卡片（HosRadius.card + HosColors.surface），点行与点 ⋮
+   * 各自独立消费点击（ArkUI 子组件 onClick 不冒泡，SwitchRow 行卡+开关双击点同款前提）。
+   */
   @Builder
   sourceCard(item: Object) {
     ListItem() {
-      HdsListItemCard({
-        prefixItem: new PrefixIcon({ iconValue: { symbol: $r('sys.symbol.book_pages') } }),
-        textItem: {
-          primaryText: { text: (item as ExploreSource).name },
-          secondaryText: (item as ExploreSource).group.trim().length > 0
-            ? { text: (item as ExploreSource).group }
-            : { text: '未分组' }
-        },
-        suffixItem: new SuffixText({
-          text: this.stateSuffix(item as ExploreSource)
-        }),
-        onClick: () => {
-          this.openShow(item as ExploreSource);
-        },
-        accessibilityOptions: {
-          accessibilityText: (item as ExploreSource).name + '，点按进入发现书单或查看发现规则'
-        }
+      Row() {
+        Text((item as ExploreSource).name)
+          .fontSize(HosType.subtitle1)
+          .fontColor(this.textColor())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+        Text('⋮')
+          .width(HosSizes.touchTarget)
+          .height(HosSizes.touchTarget)
+          .textAlign(TextAlign.Center)
+          .fontSize(HosType.title4)
+          .fontColor(this.textColor())
+          .accessibilityText((item as ExploreSource).name + ' 操作菜单')
+          .onClick(() => {
+            this.menuTargetUrl = (item as ExploreSource).url;
+          })
+          .bindMenu(this.menuTargetUrl === (item as ExploreSource).url, this.cardMenuItems(item as ExploreSource), {
+            onDisappear: (): void => {
+              if (this.menuTargetUrl === (item as ExploreSource).url) {
+                this.menuTargetUrl = '';
+              }
+            }
+          })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+      .constraintSize({ minHeight: HosSizes.touchTarget })
+      .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
+      .borderRadius(HosRadius.card)
+      .backgroundColor(HosColors.surface)
+      .onClick(() => {
+        this.openShow(item as ExploreSource);
       })
+      .accessibilityText((item as ExploreSource).name + '，点按进入发现书单或查看发现规则')
     }
     .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
   }
@@ -561,7 +706,8 @@ export struct FindScreen {
  * 构建不受影响（@Preview 仅 DevEco 预览器消费）。
  * 口径：@Preview 装饰自定义组件（OpenViking 权威库 ts-universal-component-previewer：
  * title 仅英文数字；width/height px）。预览展示 2026-12-13 二次重写布局（搜索入口在顶栏、
- * 主体无搜索框）。
+ * 主体无搜索框）；2026-12-14 issue #267：源卡片改「纯名主行 + ⋮ 菜单锚」（去图标/分类行/
+ * 状态文本）。
  */
 class PreviewFindRowHolder {
   rows: Object[] = FindScreenPreview.rows();
@@ -595,23 +741,12 @@ struct FindScreenPreviewRow {
 
   build() {
     Row() {
-      SymbolGlyph($r('sys.symbol.book_pages'))
-        .fontSize(HosSizes.icon)
-        .fontColor([HosColors.textSecondary])
-      Column() {
-        Text((this.holder.rows[0] as ExploreSource).name)
-          .fontSize(HosType.subtitle1)
-          .fontColor(HosColors.textPrimary)
-        Text((this.holder.rows[0] as ExploreSource).group)
-          .fontSize(HosType.body3)
-          .fontColor(HosColors.textSecondary)
-          .margin({ top: HosSpacing.xs })
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-      .margin({ left: HosSpacing.md })
-      Text('有发现规则')
-        .fontSize(HosType.caption)
+      Text((this.holder.rows[0] as ExploreSource).name)
+        .fontSize(HosType.subtitle1)
+        .fontColor(HosColors.textPrimary)
+        .layoutWeight(1)
+      Text('⋮')
+        .fontSize(HosType.title4)
         .fontColor(HosColors.textSecondary)
     }
     .width('100%')
@@ -663,23 +798,12 @@ struct PreviewFindScreen {
         List() {
           ListItem() {
             Row() {
-              SymbolGlyph($r('sys.symbol.book_pages'))
-                .fontSize(HosSizes.icon)
-                .fontColor([HosColors.textSecondary])
-              Column() {
-                Text('笔趣阁')
-                  .fontSize(HosType.subtitle1)
-                  .fontColor(HosColors.textPrimary)
-                Text('网络小说')
-                  .fontSize(HosType.body3)
-                  .fontColor(HosColors.textSecondary)
-                  .margin({ top: HosSpacing.xs })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              .margin({ left: HosSpacing.md })
-              Text('有发现规则')
-                .fontSize(HosType.caption)
+              Text('笔趣阁')
+                .fontSize(HosType.subtitle1)
+                .fontColor(HosColors.textPrimary)
+                .layoutWeight(1)
+              Text('⋮')
+                .fontSize(HosType.title4)
                 .fontColor(HosColors.textSecondary)
             }
             .width('100%')
@@ -687,23 +811,12 @@ struct PreviewFindScreen {
           }
           ListItem() {
             Row() {
-              SymbolGlyph($r('sys.symbol.book_pages'))
-                .fontSize(HosSizes.icon)
-                .fontColor([HosColors.textSecondary])
-              Column() {
-                Text('纵横中文')
-                  .fontSize(HosType.subtitle1)
-                  .fontColor(HosColors.textPrimary)
-                Text('网络小说')
-                  .fontSize(HosType.body3)
-                  .fontColor(HosColors.textSecondary)
-                  .margin({ top: HosSpacing.xs })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              .margin({ left: HosSpacing.md })
-              Text('有发现规则')
-                .fontSize(HosType.caption)
+              Text('纵横中文')
+                .fontSize(HosType.subtitle1)
+                .fontColor(HosColors.textPrimary)
+                .layoutWeight(1)
+              Text('⋮')
+                .fontSize(HosType.title4)
                 .fontColor(HosColors.textSecondary)
             }
             .width('100%')

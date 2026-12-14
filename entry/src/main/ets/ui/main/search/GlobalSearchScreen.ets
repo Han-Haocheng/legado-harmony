@@ -164,6 +164,9 @@ export struct GlobalSearchScreen {
       } else {
         this.commitShared();
       }
+    } else if (this.initialScopeRaw.trim().length > 0) {
+      // 无词带范围入口（发现卡片菜单「搜索」，issue #267）：直接挂发现域，范围串随子页 initialize 生效
+      this.mountDiscover('', this.initialScopeRaw);
     }
   }
 
