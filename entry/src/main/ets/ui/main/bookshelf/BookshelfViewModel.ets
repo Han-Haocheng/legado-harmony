@@ -1,4 +1,5 @@
 import { AppModule } from '../../../di/AppModule';
+import { MainNavigator } from '../MainNavigator';
 import { Book } from '../../../data/entities/Book';
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookShelfItem } from '../../../data/entities/BookShelfItem';
@@ -553,7 +554,8 @@ export class BookshelfViewModel {
   private async importLocalBooks(): Promise<void> {
     try {
       const imported: Book[] = await AppModule.importer.importLocalBooks();
-      await this.load();
+      // #279：加书成功点统一广播 shelfRefreshTick，书架经 onShelfRefreshTick 单一权威路径重载（不再页内直呼 load）
+      MainNavigator.requestShelfRefresh();
       if (imported.length === 1) {
         this.onEffect(BookshelfEffect.toast('已导入《' + imported[0].name + '》'));
       } else if (imported.length > 1) {
