@@ -27,7 +27,8 @@
  * 单条可删）——不另起 PersistentStorage 第二份历史（替换即删除，#183 规格 §2.5 发现域行）。
  *
  * 结果跳转（dispatch 面只增不减）：
- *   - 本地书短按 = 进阅读器（openShelfBook 同款分派，MainShell.ets:227 的视图侧复刻）；
+ *   - 本地书短按 = 进阅读器（openShelfBook 同款分派的视图侧复刻，路由与参数一律走
+ *     MainNavKey 真常量/真 Param 类，issue #260 修正错名字面量与 Map 兜底参数）；
  *     长按 = 书籍详情（ROUTE_BOOK_INFO）。
  *   - 发现域结果 onOpenBook → ROUTE_BOOK_INFO（SearchRouteScreen 时代该回调未接线，
  *     点结果无动作；本页补上，属只增不改）。
@@ -44,8 +45,9 @@ import { RssModule } from '../../rss/RssModule';
 import { BookType } from '../../../constant/BookType';
 import { MainNavigator } from '../MainNavigator';
 import {
-  BookInfoParam, BookSourceManageParam, ROUTE_BOOK_INFO, ROUTE_BOOK_SOURCE_MANAGE,
-  ROUTE_WEB_VIEW, WebViewParam
+  AudioPlayParam, BookInfoParam, BookSourceManageParam, MangaReaderParam, ReadBookParam,
+  ROUTE_AUDIO_PLAY, ROUTE_BOOK_INFO, ROUTE_BOOK_SOURCE_MANAGE, ROUTE_READ_BOOK,
+  ROUTE_READ_MANGA, ROUTE_READ_VIDEO, ROUTE_WEB_VIEW, VideoPlayerParam, WebViewParam
 } from '../MainNavKey';
 import { HosColors, HosType, HosSpacing, HosSizes, HosRadius } from '../../theme/HosTokens';
 import { ShellFeedback } from '../../shell/ShellFeedback';
@@ -299,42 +301,64 @@ export struct GlobalSearchScreen {
   private openLocalBook(book: Book): void {
     const bookType: number = book.type;
     if ((bookType & BookType.video) !== 0) {
-      MainNavigator.navigateToRoute('read/video', GlobalSearchScreen.videoParam(book));
+      MainNavigator.navigateToRoute(ROUTE_READ_VIDEO, GlobalSearchScreen.videoParam(book));
       return;
     }
     if ((bookType & BookType.image) !== 0 && (bookType & BookType.local) === 0) {
-      MainNavigator.navigateToRoute('read/manga', GlobalSearchScreen.mangaParam(book));
+      MainNavigator.navigateToRoute(ROUTE_READ_MANGA, GlobalSearchScreen.mangaParam(book));
       return;
     }
     if ((bookType & BookType.audio) !== 0) {
-      MainNavigator.navigateToRoute('audio/play', GlobalSearchScreen.audioParam(book));
+      this.openAudioPlay(book);
       return;
     }
-    MainNavigator.navigateToRoute('read/book', GlobalSearchScreen.readParam(book));
+    MainNavigator.navigateToRoute(ROUTE_READ_BOOK, GlobalSearchScreen.readParam(book));
   }
 
-  private static readParam(book: Book): Object {
-    return GlobalSearchScreen.paramWithUrl('ReadBookParam', book.bookUrl);
+  /**
+   * 听书播放入口（MainShell.openAudioPlay 同款：先查书回填 audioPlayBookLookup 再进屏，
+   * 取书失败不阻塞进屏——屏内 INIT 会再次尝试）。
+   */
+  private async openAudioPlay(book: Book): Promise<void> {
+    const param: AudioPlayParam = new AudioPlayParam();
+    param.bookUrl = book.bookUrl;
+    try {
+      const found: Book | null = await AppModule.books.getBook(book.bookUrl);
+      if (found !== null) {
+        AppModule.audioPlayBookLookup.setBook(found);
+      }
+    } catch (error) {
+      // 取书失败不阻塞进屏：屏内 INIT 会再次尝试
+    }
+    MainNavigator.navigateToRoute(ROUTE_AUDIO_PLAY, param);
   }
 
-  /** 统一的参数兜底（read/manga/audio/video 四类 Param 都是 { bookUrl } 单字段面） */
-  private static paramWithUrl(kind: string, bookUrl: string): Object {
-    const param: Map<string, string> = new Map<string, string>();
-    param.set('kind', kind);
-    param.set('bookUrl', bookUrl);
-    return param as Object;
+  /**
+   * 四类参数一律用 MainNavKey 真 Param 类实例：MainNavGraph 目的地按
+   * `as XxxParam` 直取字段，Map 兜底对象读不到 bookUrl（issue #260 第二层根因）。
+   */
+  private static readParam(book: Book): ReadBookParam {
+    const param: ReadBookParam = new ReadBookParam();
+    param.bookUrl = book.bookUrl;
+    return param;
   }
 
-  private static videoParam(book: Book): Object {
-    return GlobalSearchScreen.paramWithUrl('VideoPlayerParam', book.bookUrl);
+  private static videoParam(book: Book): VideoPlayerParam {
+    const param: VideoPlayerParam = new VideoPlayerParam();
+    param.bookUrl = book.bookUrl;
+    return param;
   }
 
-  private static mangaParam(book: Book): Object {
-    return GlobalSearchScreen.paramWithUrl('MangaReaderParam', book.bookUrl);
+  private static mangaParam(book: Book): MangaReaderParam {
+    const param: MangaReaderParam = new MangaReaderParam();
+    param.bookUrl = book.bookUrl;
+    return param;
   }
 
-  private static audioParam(book: Book): Object {
-    return GlobalSearchScreen.paramWithUrl('AudioPlayParam', book.bookUrl);
+  private static audioParam(book: Book): AudioPlayParam {
+    const param: AudioPlayParam = new AudioPlayParam();
+    param.bookUrl = book.bookUrl;
+    return param;
   }
 
   /** 本地书长按 / 发现域结果 → 书籍详情（参数面与 MainNavGraph.openBookInfo 同） */
