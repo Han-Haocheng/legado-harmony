@@ -30,7 +30,9 @@ import {
   ReaderMeasuredBlock,
   ReaderMeasuredBlockPageBreak,
   ReaderPaginationConfig,
-  ReaderPaginator
+  ReaderPaginator,
+  ReaderTextAlignment,
+  ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from '../service/TextLayoutService';
 import { SearchHit } from '../service/BookSearchService';
@@ -142,6 +144,8 @@ class ReaderPageRenderItem {
 /**
  * 阅读页：正文 + 菜单。章节切换时写回阅读进度。
  * 目录弹层 = ui/common/TocSheet 共享底栏（2026-12-13 用户令：目录入口统一，本页不再自建目录面板）。
+ * #277 页面结构：常驻顶/底栏并入阅读菜单（bindContentCover，正文常驻）；菜单打开时
+ * 页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制），正文不分页重排。
  */
 @Component
 export struct ReaderView {
@@ -159,6 +163,9 @@ export struct ReaderView {
   @Builder
   menuCover() {
     Column() {
+      // #277：常驻顶栏并入菜单层——返回/书签/划线/目录/设置在菜单打开时可达，
+      // 动作语义零改动（openMenuPanel 收菜单后开半模态，不存在弹层叠压）
+      this.topBar()
       Blank()
       ReaderMenuPanel({
         bookName: this.book.name,
@@ -560,6 +567,37 @@ export struct ReaderView {
       return weight;
     }
     return 400;
+  }
+
+  /** #277 章节标题字重：titleBold 同一 resolveWeight 口径（上游 titlePaint 同源） */
+  private titleWeight(): number {
+    const weight: number = this.config.titleBold;
+    if (weight === 1) {
+      return 900;
+    }
+    if (weight === 2) {
+      return 300;
+    }
+    if (weight >= 100 && weight <= 900) {
+      return weight;
+    }
+    return 400;
+  }
+
+  /** #277 正文对齐：textFullJustify（默认 true）→ 两端对齐（上游 bodyAlignment 同式） */
+  private bodyTextAlign(): TextAlign {
+    return this.readingSettings.textFullJustify ? TextAlign.JUSTIFY : TextAlign.Start;
+  }
+
+  /** #277 标题对齐：titleMode 1 = 居中（上游 titleAlignment，LegacyReaderChapterPaginator.kt:319） */
+  private titleTextAlign(): TextAlign {
+    return this.config.titleMode === 1 ? TextAlign.Center : TextAlign.Start;
+  }
+
+  /** #277 标题颜色：白天/夜间各一档；0 = 跟随正文色（上游 resolvedTitleColor 同语义） */
+  private titleColorHex(): string {
+    const configured: number = this.isNightTheme() ? this.config.titleColorNight : this.config.titleColor;
+    return configured !== 0 ? this.argbToHex(configured) : this.textColor();
   }
 
   /**
@@ -1628,6 +1666,10 @@ export struct ReaderView {
     const colorArgb: number = this.textColorArgb();
     // A1（Refs #142）：测量字重与渲染同源——同一 textWeight()（config.textBold → 1→900/2→300/100..900 直取）
     const fontWeight: number = this.textWeight();
+    // #277：对齐进测量链——textFullJustify（上游 ReadSettings.kt:16 默认 true）→ JUSTIFY，
+    // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
+    const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
+      ? ReaderTextAlignment.JUSTIFY : ReaderTextAlignment.START;
     // A2（Refs #142）：页 0 标题预留——渲染侧在页 0 绘制章节标题 Text（titleSizeVp + Bold +
     // titleTop/BottomSpacing margin），分页面此前不知道其占高。这里用与渲染同源的参数把标题测成
     // emphasized 段插到块序列头部，分页器按真实占高预留；titleMode=2（隐藏）时双测同源地都不画也不留。
@@ -1636,7 +1678,8 @@ export struct ReaderView {
       const titleLineHeightPx: number = titleSizePx * (this.config.lineSpacingExtra / 10);
       measured.push(TextLayoutService.buildTitleParagraph(
         this.getUIContext(), this.currentTitle(), titleSizePx, titleLineHeightPx,
-        colorArgb, 900));
+        colorArgb, this.titleWeight(),
+        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START));
     }
     for (let i: number = 0; i < this.contentSegments.length; i++) {
       if (i > 0) {
@@ -1645,7 +1688,7 @@ export struct ReaderView {
       // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
       for (const block of ReaderContentBlockLayout.buildBlocks(
         this.getUIContext(), this.contentSegments[i], fontSizePx, lineHeightPx,
-        colorArgb, this.imageSizes, fontWeight)) {
+        colorArgb, this.imageSizes, fontWeight, bodyAlignment)) {
         measured.push(block);
       }
     }
@@ -1684,7 +1727,11 @@ export struct ReaderView {
         // A2（Refs #142）：页 0 标题预留接线——同一来源（config.titleTopSpacing/titleBottomSpacing，vp→px），
         // 与渲染侧标题 Text margin（view/ReaderView.ets:1899-1901）同字段
         titleTopSpacingPx: this.config.titleTopSpacing * density,
-        titleBottomSpacingPx: this.config.titleBottomSpacing * density
+        titleBottomSpacingPx: this.config.titleBottomSpacing * density,
+        // #277：字距进分页——上游 letterSpacingPx = bodyPaint.letterSpacing × textSize
+        //（LegacyReaderChapterPaginator.kt:292），em × fontSizePx 同式；逐字测量宽度不含字距，
+        // 分页器在断行/推进时按字符间距始加（ReaderPaginator.ets :1109/:1437）
+        letterSpacingPx: this.config.letterSpacing * fontSizePx
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
       Logger.info('[ReaderPerf] paginate vp=' + Math.round(this.areaWidthPx).toString() + 'x' + Math.round(this.areaHeightPx).toString() + ' density=' + density.toFixed(2) + ' fs=' + fontSizePx.toFixed(1) + ' lh=' + lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
@@ -1888,6 +1935,7 @@ export struct ReaderView {
     }
   }
 
+  /** #277：顶栏仅在阅读菜单打开时渲染（上游 menuBar 显隐语义） */
   @Builder
   topBar() {
     Row() {
@@ -2140,6 +2188,8 @@ export struct ReaderView {
           .width('100%')
           .fontSize(this.config.textSize)
           .lineHeight(this.lineHeightVp())
+          .letterSpacing(this.config.letterSpacing)
+          .textAlign(this.bodyTextAlign())
           .fontColor(this.textColor())
           .fontWeight(this.textWeight())
           .margin({ bottom: this.paragraphSpacingVp() })
@@ -2153,10 +2203,11 @@ export struct ReaderView {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        this.topBar()
+        // #277：顶栏只在阅读菜单打开时出现（上游 menuBar 显隐语义），正文常驻全屏；
+        // 菜单本体在 bindContentCover 层，这里只保留正文区
 
-        // 页眉提示行：放在正文区之外，不参与 onAreaChange 的测量面积，分页结果不变
-        if (this.tipRowVisible(true)) {
+        // 页眉提示行：正文区之外不占分页面积；菜单打开时让位给菜单面板（#261/#277）
+        if (!this.menuVisible && this.tipRowVisible(true)) {
           this.tipRow(true)
         }
 
@@ -2167,8 +2218,9 @@ export struct ReaderView {
                 Text(this.currentTitle())
                   .width('100%')
                   .fontSize(this.titleSizeVp())
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(this.textColor())
+                  .fontWeight(this.titleWeight())
+                  .textAlign(this.titleTextAlign())
+                  .fontColor(this.titleColorHex())
                   .margin({
                     top: this.config.titleTopSpacing,
                     bottom: this.config.titleBottomSpacing
@@ -2184,6 +2236,8 @@ export struct ReaderView {
                     .width('100%')
                     .fontSize(this.config.textSize)
                     .lineHeight(this.lineHeightVp())
+                    .letterSpacing(this.config.letterSpacing)
+                    .textAlign(this.bodyTextAlign())
                     .fontColor(this.textColor())
                     .fontWeight(this.textWeight())
                     .margin({ bottom: this.paragraphSpacingFor(index) })
@@ -2233,8 +2287,9 @@ export struct ReaderView {
               Text(this.currentTitle())
                 .width('100%')
                 .fontSize(this.titleSizeVp())
-                .fontWeight(FontWeight.Bold)
-                .fontColor(this.textColor())
+                .fontWeight(this.titleWeight())
+                .textAlign(this.titleTextAlign())
+                .fontColor(this.titleColorHex())
                 .margin({
                   top: this.config.titleTopSpacing,
                   bottom: this.config.titleBottomSpacing
@@ -2246,6 +2301,8 @@ export struct ReaderView {
                 .width('100%')
                 .fontSize(this.config.textSize)
                 .lineHeight(this.lineHeightVp())
+                .letterSpacing(this.config.letterSpacing)
+                .textAlign(this.bodyTextAlign())
                 .fontColor(this.textColor())
                 .fontWeight(this.textWeight())
                 .margin({ bottom: this.paragraphSpacingVp() })
@@ -2292,12 +2349,15 @@ export struct ReaderView {
           }
         })
 
-        // 页脚提示行：同样在正文区之外；菜单打开时整行让位（issue #261：页脚被菜单面板切半）
+        // 页脚提示行：正文区之外；菜单打开时整行让位（issue #261 教训 + #277）
         if (!this.menuVisible && this.tipRowVisible(false)) {
           this.tipRow(false)
         }
 
-        this.bottomBar()
+        // #277：底栏（上一章/进度/下一章）随菜单开合，阅读态不再常驻
+        if (!this.menuVisible) {
+          this.bottomBar()
+        }
       }
       .width('100%')
       .height('100%')

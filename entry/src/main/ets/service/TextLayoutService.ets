@@ -6,7 +6,8 @@ import {
   ReaderMeasuredBlockBlankLine,
   ReaderMeasuredBlockInlineParagraph,
   ReaderMeasuredInlineItemText,
-  ReaderTextAlignment
+  ReaderTextAlignment,
+  ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
 
 /** 测量结果缓存上限，防止长书把内存吃满 */
@@ -70,7 +71,10 @@ export class TextLayoutService {
     fontSizePx: number,
     lineHeightPx: number,
     colorArgb: number,
-    fontWeight: number
+    fontWeight: number,
+    // #277：对齐进测量链（上游 measurer bodyAlignment，LegacyReaderChapterPaginator.kt:316）；
+    // 缺省 START 保持既有调用点语义
+    alignment?: ReaderTextAlignmentValue
   ): ReaderMeasuredBlock[] {
     const fontSizeVp: number = fontSizePx / TextLayoutService.densityPx();
     const style: ReaderTextStyle = new ReaderTextStyle({ colorArgb: colorArgb, fontSizePx: fontSizePx });
@@ -102,7 +106,7 @@ export class TextLayoutService {
       blocks.push(new ReaderMeasuredBlockInlineParagraph({
         items: items,
         indentCharacters: 0,
-        alignment: ReaderTextAlignment.START,
+        alignment: alignment !== undefined ? alignment : ReaderTextAlignment.START,
         lineHeightPx: lineHeightPx,
         baselineOffsetPx: lineHeightPx * 0.8,
         baseTextSizePx: fontSizePx,
@@ -125,7 +129,9 @@ export class TextLayoutService {
     fontSizePx: number,
     lineHeightPx: number,
     colorArgb: number,
-    fontWeight: number
+    fontWeight: number,
+    // #277：标题对齐同源（上游 titleAlignment，LegacyReaderChapterPaginator.kt:319：titleMode==1 → CENTER）
+    alignment?: ReaderTextAlignmentValue
   ): ReaderMeasuredBlock {
     const fontSizeVp: number = fontSizePx / TextLayoutService.densityPx();
     const style: ReaderTextStyle = new ReaderTextStyle({ colorArgb: colorArgb, fontSizePx: fontSizePx });
@@ -147,7 +153,7 @@ export class TextLayoutService {
     return new ReaderMeasuredBlockInlineParagraph({
       items: items,
       indentCharacters: 0,
-      alignment: ReaderTextAlignment.START,
+      alignment: alignment !== undefined ? alignment : ReaderTextAlignment.START,
       lineHeightPx: lineHeightPx,
       baselineOffsetPx: lineHeightPx * 0.8,
       baseTextSizePx: fontSizePx,

@@ -7,7 +7,9 @@ import {
 import {
   ReaderImageScaleMode,
   ReaderMeasuredBlock,
-  ReaderMeasuredBlockImage
+  ReaderMeasuredBlockImage,
+  ReaderTextAlignment,
+  ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
 import { TextLayoutService } from './TextLayoutService';
 
@@ -33,7 +35,9 @@ export class ReaderContentBlockLayout {
     lineHeightPx: number,
     colorArgb: number,
     imageSizes: Map<string, ReaderImageSize>,
-    fontWeight: number
+    fontWeight: number,
+    // #277：正文对齐随测量链下传（缺省 START 保持既有语义）
+    alignment: ReaderTextAlignmentValue = ReaderTextAlignment.START
   ): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
     // 语义坐标：与纯文本路径一致地按「字符数 + 段间换行」累加；图片占 1 个语义位置
@@ -43,7 +47,7 @@ export class ReaderContentBlockLayout {
         const size: ReaderImageSize | undefined = imageSizes.get(block.imagePath);
         if (size === undefined || size.widthPx <= 0 || size.heightPx <= 0) {
           ReaderContentBlockLayout.pushText(
-            measured, ui, IMAGE_PLACEHOLDER, fontSizePx, lineHeightPx, colorArgb, fontWeight);
+            measured, ui, IMAGE_PLACEHOLDER, fontSizePx, lineHeightPx, colorArgb, fontWeight, alignment);
           position += IMAGE_PLACEHOLDER.length + 1;
           continue;
         }
@@ -59,7 +63,7 @@ export class ReaderContentBlockLayout {
         continue;
       }
       const textBlocks: ReaderMeasuredBlock[] = TextLayoutService.buildBlocks(
-        ui, block.text, fontSizePx, lineHeightPx, colorArgb, fontWeight);
+        ui, block.text, fontSizePx, lineHeightPx, colorArgb, fontWeight, alignment);
       for (const item of textBlocks) {
         measured.push(item);
       }
@@ -75,10 +79,11 @@ export class ReaderContentBlockLayout {
     fontSizePx: number,
     lineHeightPx: number,
     colorArgb: number,
-    fontWeight: number
+    fontWeight: number,
+    alignment: ReaderTextAlignmentValue
   ): void {
     const textBlocks: ReaderMeasuredBlock[] = TextLayoutService.buildBlocks(
-      ui, text, fontSizePx, lineHeightPx, colorArgb, fontWeight);
+      ui, text, fontSizePx, lineHeightPx, colorArgb, fontWeight, alignment);
     for (const item of textBlocks) {
       measured.push(item);
     }

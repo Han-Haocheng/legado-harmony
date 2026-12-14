@@ -98,3 +98,45 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 - 修法：repository 包装层 upReadProgress 追加可选 chapterTitle 参数，非空时走 SQL_UPDATE_PROGRESS_TITLE（进度列同款 + dur_chapter_title，列序对齐建表语句）；调用点 ReaderShell.openBook 落库前经既有 AppModule.chapters.getChapter(bookUrl, index)（BookChapterDaoImpl SQL_QUERY_BY_INDEX 单行查询）取目标章 title。上游 BookRepository.kt 无 upReadProgress 对应物，本扩展不触 DAO 1:1 面；ReaderView.saveProgress / MangaReaderModel 既有 3 参调用走原 SQL，title 列零触碰（续读语义不变）。
 - 断言：①详情页点第 2 章 → books.dur_chapter_title=所点章名（db+wal+shm 三件套读数）；②书架书卡进度行显示所点章名；③书架续读路径（chapterIndex<0）不进该分支，dur_title 按上次保存语义不回归。
 - VM 实测（2026-12-14，ADJTEST-VF3 @ 127.0.0.1:5555，包 3.26.58/c7f89af+本修，hdc file recv 三件套 + python sqlite3）：①详情页 TocSheet 点第 4 章 → `dur_chapter_index=3, dur_chapter_title='第4章 半屏修复验证4', dur_chapter_time=1797200446785`；③书架点卡续读→返回 → title 不变、`dur_chapter_time=1797201009357` 刷新、read_time 增加，续读语义零回归。②未过：书卡进度行仍显「第40章…」——ui/main/bookshelf/BookItem.ets chapterText()（:55-64）「latestChapterTime > readTime 时显 latest 章名」是本端自造回退且拿时长毫秒对比纪元毫秒恒真；上游 BookItem.kt:884 desc 槽无条件显 durChapterTitle、:967 latest 是独立设置槽，本文件写域不含 BookItem，登记待裁定。
+
+## #277 阅读页整体重设计：排版专项 + 页面结构（2026-12-14）
+
+上游对照基线 pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`；分页/断行/测量核心（ReaderPaginator / ChineseLineBreaker / TextLayoutService 逐字测量）一行未动。
+
+### 排版语义对照表
+
+| 排版项 | 上游语义（pin 树 · 文件:行） | 本端实现（#277 前 → 后） | 官方依据 |
+|---|---|---|---|
+| 段落缩进 | ContentProcessor 文本前置（ContentProcessor.kt:189 indent = paragraphIndent ?: 默认）；分页 indentCharacters 只在段内未带缩进字符时补（ReaderChapterBlockMeasurer.kt:310-315） | 已 1:1（ContentProcessor.ets:224 文本前置），无改动 | — |
+| 段间距 | paragraphSpacingPx = 正文行高 × paragraphSpacing / 10（LegacyReaderChapterPaginator.kt:289） | 已 1:1（ReaderView.paginateChapter:1683 同式） | — |
+| 行间距 | lineSpacingExtra 以 1/10 倍数存储，lineHeightPx = fontSizePx × lineSpacingExtra/10（ReadBookConfig.kt:595 + LegacyReaderChapterPaginator.kt:289） | 已 1:1（lineHeightVp/paginateChapter 同式） | — |
+| 字距 | letterSpacingPx = bodyPaint.letterSpacing × textSize（LegacyReaderChapterPaginator.kt:292）；渲染 paint.letterSpacing = em × textSize（PaintExtensions.kt:28） | **断链修复**：分页 letterSpacingPx = config.letterSpacing × fontSizePx 接进 ReaderPaginationConfig；渲染 Text.letterSpacing(config.letterSpacing) 接 3 处（正文段/图片页文本/滚动兜底） | SDK text.d.ts:747 letterSpacing 单位 fp，数字入参即 em 值直接传 config 值 |
+| 对齐 | textFullJustify（ReadSettings.kt:16 默认 true）→ bodyAlignment = JUSTIFY（LegacyReaderChapterPaginator.kt:316）；分页器按 residualWidth 整行两端对齐（ReaderPaginator.kt:757） | **断链修复**：测量链 buildBlocks/buildTitleParagraph 增加 alignment 参数（TextLayoutService/ReaderContentBlockLayout 透传），bodyAlignment = textFullJustify ? JUSTIFY : START；渲染 .textAlign(bodyTextAlign()) 同一布尔源 | SDK enums.d.ts:2815 TextAlign.JUSTIFY（@since 10，两端对齐） |
+| 首行处理 | 缩进前置只进每段首行（ContentProcessor 前置）；分页 firstLineWidthPx = contentWidth − indentWidth（ReaderPaginator.kt:612） | 已 1:1（分页器移植完整），无改动 | — |
+| 标点悬挂/断行 | ChineseLineBreaker 对称引号角色 + PULL_PREVIOUS/REWIND/HANG 四模式 | 已 1:1 逐行转写（ChineseLineBreaker.ets），无改动 | — |
+| 章节标题样式 | titleBold（resolveWeight 1→BOLD/2→细/100..900 直取，LegacyReaderPaginationStyleFactory.kt:113）；titleColor/DayNight（0=跟随正文色，ReadBookConfig.kt:602）；titleMode==1 居中（LegacyReaderChapterPaginator.kt:319） | **断链修复**：渲染侧硬编码 FontWeight.Bold + 正文色 + 左对齐 → titleWeight()（resolveWeight 同式）+ titleColorHex()（白天/夜间 0=跟随正文）+ titleTextAlign()（titleMode==1 → Center）；测量侧 buildTitleParagraph 字重/对齐同源 | — |
+| 页眉页脚信息行 | 三槽（左/中/右）+ 分隔线 + 内边距 + tip 颜色（ReaderTipRowLayout 语义）；showHeaderLine/showFooterLine 开关（ReadBookConfig.kt:385-389） | 三槽结构已 1:1（ReaderView.tipRow）；#277 加菜单开合让位（下节） | — |
+
+### 页面结构（#261 教训吸收）
+
+- 常驻 topBar（返回/书名/书签/划线/目录/设置）与 bottomBar（上一章/进度/下一章）**并入阅读菜单 bindContentCover 层**（上游 menuBar 显隐语义：ReadBookScreen.kt menuBar）；正文区常驻全屏，阅读态屏幕只有正文 + 页眉/页脚提示行。
+- 菜单打开时：页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制），正文测量面积不变、分页零重排。
+- 菜单四动作 目录/界面/亮度/朗读 保持（ReaderMenuPanel bottomActions 顺序 = 上游 MenuBottomBar）；界面/目录经 openMenuPanel 直达同一 sheetType，菜单本体无第二套面板。
+
+### 功能点保持清单（零回退）
+
+| 功能点 | 断言 |
+|---|---|
+| 目录底栏（ui/common/TocSheet 共享组件，SHEET_TOC） | sheetContent SHEET_TOC 分支挂 TocSheet 未动；点章 jumpTo、倒序 tocReversed、刷新 refreshTocAction、定位 jumpTo(chapterIndex) 全保持 |
+| 刷新目录（重分章） | onMenuAction REFRESH_TOC → refreshTocAction 未动 |
+| 音量键翻页 | onKeyEvent KEYCODE_VOLUME_UP/DOWN + volumeKeyPage/volumeKeyPageOnPlay 门未动 |
+| 进度落库 | saveProgress / exitReader / ReaderShell.openBook #249/#253 落库链未动 |
+| 正文中央点击开/关菜单 | 分页点击区中央 onClick → menuVisible 未动（菜单层叠关系随 #277 重排） |
+| 亮度/常亮/朗读/自动翻页 | wireReadingMenu + ReaderMenuPanel 回调链未动 |
+| 分页/断行/测量核心 | ReaderPaginator.ets / ChineseLineBreaker.ets / TextLayoutService.charWidth(#250 修复) 一行未动；分页断言 = 页数/边界读数（[ReaderPerf] paginate* 日志）待 VM 回归补 |
+
+### 验证读数（2026-12-14，feat/reader-redesign @ 8815d3d+1）
+
+- reachability-probe（--files view/ReaderView.ets + service/TextLayoutService.ets + service/ReaderContentBlockLayout.ets 闭包，--include-oh-modules）：arktsErrors=0，hvigorExitCode=0，pass=true（SDK 路径经 .tmp-work/sdk-shim/26.0.0 → HarmonySDK/26.0.1/openharmony 软链，apk2hap 0.2.1 硬编码 <sdk>/26.0.0/ets 布局）。
+- scripts/build.sh：BUILD SUCCESSFUL 46s379ms，43 tasks，产物 entry-default-unsigned.hap + out/legado-3.26.60-main-8815d3d.hap，RC=0。
+- 模拟器全灭批次：静态+build 证据如上；VM 断言列 PR 正文「未验证项待设备回归」（页数/边界读数、缩进/字距/对齐渲染点检），按既有设备回归补测队列机制回归后补。
