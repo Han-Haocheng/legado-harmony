@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// cases/pdf-book-parser/pagecount-oracle.mjs —— pageCount 替身 + parseChapters / upBookInfo 的不变量 oracle。
+// cases/pdf-book-parser/pagecount-oracle.mjs —— parseChapters / upBookInfo / loadChapterContent 的
+// 不变量 oracle（pageCount 由注入值承载）。
 //
-// 做法同 cases/pdf-book-parser/src/replay.ts：把产品 .ets 复制成 .ts（只改 import 与类型名），用 Node 的
+// 做法同 cases/pdf-book-parser/src/replay.ts：把产品 .ets 复制成 .ts（只换 import 与类型名），用 Node 的
 // typescript 剥类型能力原样重放。**只证明 TS 语义等价，不是 ArkTS 运行时等价**（PIPELINE 硬性规则 8）。
 //
-// 三组断言：
-//   A  PdfPageCount.pageCountFromBytes：a=3（明文）、b=3（对象流内页树）、c=-1（截断流抛错→折 -1）；
-//      并验证「明文命中就完全不解压」（a 的 inflate 调用数 = 0）。
-//   B  parseChapters：pageCount 0/1/9/10/11/20/1334 → 0/1/1/1/2/2/134 章，index/title/url 逐个核对。
-//   C  upBookInfo：pageCount=-1 → intro='书籍导入异常' 且书名不回填；可得 → 书名空才回填。
+// 2026-12-14（issue #270）：原「A 组：PdfPageCount 静态字节扫描替身」随替身删除撤销——页数真源改为
+// pdfService（@kit.PDFKit loadDocument → PARSE_SUCCESS → getPageCount，平台 API 面无 golden），
+// 真页数的行为证据改由设备侧 VM 断言给出（ADJTEST 样本：章节数 = ceil(真页数/10) + 首页非空白）。
+// fixtures/（mk.mjs 自造三份极小 PDF）只服务 A 组，随 A 组一并删除。
 //
-// 替换面（脚本逐个断言发生次数，其余字节不动）：A 组给 inflateZlib 套一层计数壳；B/C 组把 7 行 import
-// 换成边界桩、把 fileIo.File 类型名换成本地类型、把最后一跳 return PdfPageCount.pageCountFromBytes(bytes)
-// 换成注入值。fileIo / Book / BookChapter / Logger 都是【边界替身】，与 D1 case 的转写面划分一致。
+// 注入 seam：把 PdfBookParser.pageCount 的最后一跳 `return PdfPageCount.pageCountFromPath(pathOf(uri));`
+// 换成 `return injectedPageCount;`。Book / BookChapter / Logger / BookParser / PdfPageCount 都是
+// 【边界替身】，与 D1 case 的转写面划分一致；pathOf 桩与产品同款（剥 file:// 前缀）。
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -29,14 +29,10 @@ function fail(msg) {
   process.exit(2);
 }
 
-const PAGE_COUNT_SRC = resolve(productDir, "PdfPageCount.ets");
 const BOOK_PARSER_SRC = resolve(productDir, "PdfBookParser.ets");
-for (const p of [PAGE_COUNT_SRC, BOOK_PARSER_SRC]) {
-  if (!existsSync(p)) fail("产品文件不存在：" + p);
-}
+if (!existsSync(BOOK_PARSER_SRC)) fail("产品文件不存在：" + BOOK_PARSER_SRC);
 
 const sha = (t) => createHash("sha256").update(t, "utf8").digest("hex");
-const pageCountText = readFileSync(PAGE_COUNT_SRC, "utf8");
 const bookParserText = readFileSync(BOOK_PARSER_SRC, "utf8");
 
 function replaceOnce(src, from, to, label) {
@@ -45,26 +41,11 @@ function replaceOnce(src, from, to, label) {
   return parts[0] + to + parts[1];
 }
 
-// ── A 组：重放 PdfPageCount.ets，只加 inflate 计数壳 ───────────────────────────────
-const INFLATE_SIG = "function inflateZlib(data: Uint8Array, start: number, end: number): Uint8Array {";
-let pageCountTs = replaceOnce(pageCountText, INFLATE_SIG,
-  "function inflateZlibOrig(data: Uint8Array, start: number, end: number): Uint8Array {", "A: inflateZlib 定义");
-pageCountTs += [
-  "",
-  "export let inflateCalls: number = 0;",
-  "export function resetInflateCalls(): void { inflateCalls = 0; }",
-  INFLATE_SIG,
-  "  inflateCalls++;",
-  "  return inflateZlibOrig(data, start, end);",
-  "}",
-  "",
-].join("\n");
-
-// ── B/C 组：重放 PdfBookParser.ets，只换 import / 类型名 / 最后一跳 ─────────────────
+// ── 重放 PdfBookParser.ets：换 import / 注入 pageCount 最后一跳 ───────────────────────
 const importBlock = bookParserText.split("\n").filter((l) => l.startsWith("import ")).join("\n");
 let bookParserTs = bookParserText.split(importBlock).length === 2
   ? bookParserText.replace(importBlock, "")
-  : fail("BC: import 块不是连续一段");
+  : fail("import 块不是连续一段");
 
 const PRELUDE = [
   "// [oracle-prelude] 边界替身（与 D1 case 的转写面划分一致），不入转写面。",
@@ -86,40 +67,23 @@ const PRELUDE = [
   "export interface BookParser {",
   "}",
   "export const Logger = { warn: (m: string): void => { logs.push(m); } };",
-  "export function pathOf(uri: string): string { return uri; }",
-  "const PDF_BYTES: number[] = [37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 0, 0, 0, 0, 0, 0];",
-  "export const fileIo = {",
-  "  OpenMode: { READ_ONLY: 0 },",
-  "  accessSync: (_p: string): boolean => true,",
-  "  statSync: (_p: string): Record<string, number> => ({ size: PDF_BYTES.length }),",
-  "  openSync: (_p: string, _m: number): Record<string, number> => ({ fd: 7 }),",
-  "  readSync: (_fd: number, buf: ArrayBuffer): number => {",
-  "    const view: Uint8Array = new Uint8Array(buf);",
-  "    for (let i = 0; i < PDF_BYTES.length && i < view.length; i++) view[i] = PDF_BYTES[i];",
-  "    return PDF_BYTES.length;",
-  "  },",
-  "  closeSync: (_f: Record<string, number>): void => { },",
-  "};",
+  "export const FILE_PREFIX: string = 'file://';",
+  "export function pathOf(uri: string): string { return uri.indexOf(FILE_PREFIX) === 0 ? uri.substring(FILE_PREFIX.length) : uri; }",
   "export class PdfPageCount {",
-  "  static pageCountFromBytes(_bytes: Uint8Array): number { return injectedPageCount; }",
+  "  static pageCountFromPath(_path: string): number { return injectedPageCount; }",
   "}",
   "",
 ].join("\n");
 
-bookParserTs = replaceOnce(bookParserTs, "let file: fileIo.File | null = null;",
-  "let file: Record<string, number> | null = null;", "BC: fileIo.File 类型名");
-bookParserTs = replaceOnce(bookParserTs, "      return PdfPageCount.pageCountFromBytes(bytes);",
-  "      return injectedPageCount;", "BC: 最后一跳注入");
+bookParserTs = replaceOnce(bookParserTs, "      return PdfPageCount.pageCountFromPath(pathOf(uri));",
+  "      return injectedPageCount;", "pageCount 最后一跳注入");
 bookParserTs = PRELUDE + bookParserTs;
 
 if (!existsSync(work)) mkdirSync(work, { recursive: true });
 writeFileSync(resolve(work, "package.json"), '{\n  "type": "module"\n}\n', "utf8");
-writeFileSync(resolve(work, "PdfPageCount.ts"), pageCountTs, "utf8");
 writeFileSync(resolve(work, "PdfBookParser.ts"), bookParserTs, "utf8");
 
-const pageCountMod = await import(pathToFileURL(resolve(work, "PdfPageCount.ts")).href);
 const parserMod = await import(pathToFileURL(resolve(work, "PdfBookParser.ts")).href);
-const PdfPageCount = pageCountMod.PdfPageCount;
 const PdfBookParser = parserMod.PdfBookParser;
 
 let seq = 0;
@@ -131,43 +95,10 @@ function ok(label, actual, expected) {
   console.log((pass ? "ok  " : "FAIL") + " " + String(seq).padStart(2, "0") + "  " + label
     + "  got=" + JSON.stringify(actual) + " want=" + JSON.stringify(expected));
 }
-function throwsAsUnavailable(label, fn) {
-  seq++;
-  let value = null;
-  let threw = false;
-  try {
-    value = fn();
-  } catch (e) {
-    threw = true;
-  }
-  const pass = threw;
-  if (!pass) failed++;
-  console.log((pass ? "ok  " : "FAIL") + " " + String(seq).padStart(2, "0") + "  " + label
-    + "  got=" + (threw ? "throw" : JSON.stringify(value)) + ' want="throw"');
-}
 
-// ── A 组 ───────────────────────────────────────────────────────────────────────
-const fixture = (n) => new Uint8Array(readFileSync(resolve(caseDir, "fixtures/" + n)));
-const A_TEXT = fixture("a-plaintext.pdf");
-const B_OBJSTM = fixture("b-objstm.pdf");
-const C_CORRUPT = fixture("c-corrupt.pdf");
-
-pageCountMod.resetInflateCalls();
-ok("A1 明文 a-plaintext -> 3 页", PdfPageCount.pageCountFromBytes(A_TEXT), 3);
-ok("A2 明文命中即不解压（inflate 调用数）", pageCountMod.inflateCalls, 0);
-pageCountMod.resetInflateCalls();
-ok("A3 对象流 b-objstm -> 3 页", PdfPageCount.pageCountFromBytes(B_OBJSTM), 3);
-ok("A4 对象流路径确实解压过（inflate 调用数 > 0）", pageCountMod.inflateCalls > 0, true);
-pageCountMod.resetInflateCalls();
-throwsAsUnavailable("A5 截断流 c-corrupt 抛错（上层折 -1）", () => PdfPageCount.pageCountFromBytes(C_CORRUPT));
-ok("A6 截断流确实尝试过解压（inflate 调用数 > 0）", pageCountMod.inflateCalls > 0, true);
-ok("A7 空字节 -> -1", PdfPageCount.pageCountFromBytes(new Uint8Array(0)), -1);
-ok("A8 非 PDF 垃圾字节 -> -1", PdfPageCount.pageCountFromBytes(new TextEncoder().encode("hello world /Type")), -1);
-
-// ── B 组：parseChapters 分章算式（上游 getChapterList:174-191） ────────────────────
+// ── B 组：parseChapters 分章算式（上游 getChapterList:174-191） ───────────────────────
 const parser = new PdfBookParser();
-function bookFor(pageCount) {
-  parserMod.setInjectedPageCount(pageCount);
+function bookFor() {
   const b = new parserMod.Book();
   b.bookUrl = "file:///books/x.pdf";
   b.name = "x";
@@ -176,7 +107,8 @@ function bookFor(pageCount) {
 }
 const CASES = [[0, 0], [1, 1], [9, 1], [10, 1], [11, 2], [20, 2], [1334, 134]];
 for (const pair of CASES) {
-  const chapters = await parser.parseChapters(bookFor(pair[0]));
+  parserMod.setInjectedPageCount(pair[0]);
+  const chapters = await parser.parseChapters(bookFor());
   ok("B pageCount=" + pair[0] + " -> 章数", chapters.length, pair[1]);
   if (chapters.length > 0) {
     ok("B pageCount=" + pair[0] + " 首章 title/url/index/bookUrl",
@@ -189,7 +121,7 @@ for (const pair of CASES) {
   }
 }
 
-// ── C 组：upBookInfo 错误路径（上游 upBookInfo:213-224） ───────────────────────────
+// ── C 组：upBookInfo 错误与回填路径（上游 upBookInfo:213-224） ───────────────────────
 parserMod.setInjectedPageCount(-1);
 const bad = new parserMod.Book();
 bad.bookUrl = "file:///books/y.pdf";
@@ -219,13 +151,36 @@ named.originName = "三体.pdf";
 PdfBookParser.upBookInfo(named);
 ok("C6 pageCount=3 且 name 非空 -> 不回填", named.name, "已有名");
 
-// ── E 组：跨模块贯通（真 PdfPageCount 出页数 → 真 parseChapters 出目录） ──────────
-parserMod.setInjectedPageCount(PdfPageCount.pageCountFromBytes(A_TEXT));
-const endToEnd = await parser.parseChapters(bookFor(PdfPageCount.pageCountFromBytes(A_TEXT)));
-ok("E1 夹具 a -> 3 页 -> 1 章 分段_0", endToEnd.length + "|" + endToEnd[0].title, "1|分段_0");
+// ── E 组：loadChapterContent（上游 getContent:136-153 1:1 byte 形态）+ resolveImagePath 归一 ──
+function imgs(from, to) {
+  let out = "";
+  for (let page = from; page <= to; page++) {
+    out += "<img src=" + '"' + page + '"' + " >" + "\n";
+  }
+  return out;
+}
+parserMod.setInjectedPageCount(11);
+const segBook = bookFor();
+const ch0 = new parserMod.BookChapter();
+ch0.index = 0;
+const ch1 = new parserMod.BookChapter();
+ch1.index = 1;
+const ctx0 = await parser.loadChapterContent(segBook, ch0);
+ok("E1 pageCount=11 章0 = 10 行页号标签（byte 形态同上游）", ctx0, imgs(0, 9));
+const ctx1 = await parser.loadChapterContent(segBook, ch1);
+ok("E2 pageCount=11 章1 = 1 行页号标签（末章截断）", ctx1, imgs(10, 10));
+
+parserMod.setInjectedPageCount(-1);
+const ctxMissing = await parser.loadChapterContent(bookFor(), ch0);
+ok("E3 pageCount=-1 -> 空串（等价上游 pdfRenderer == null）", ctxMissing, "");
+
+// E4/E5：resolveImagePath 平台归一（页号 → pdf-page://…；非页号返回空串）
+ok("E4 resolveImagePath('7') -> pdf-page URI",
+  parser.resolveImagePath(segBook, ch0, "7"), "pdf-page://%2Fbooks%2Fx.pdf/7");
+ok("E5 resolveImagePath('epub-img.png') -> 空串（非页号不归一）",
+  parser.resolveImagePath(segBook, ch0, "epub-img.png"), "");
 
 console.log("---");
-console.log("product PdfPageCount.ets sha256=" + sha(pageCountText));
 console.log("product PdfBookParser.ets sha256=" + sha(bookParserText));
-console.log((failed === 0 ? "rc=0" : "rc=1") + "  assertions=" + seq + " failed=" + failed);
+console.log((failed === 0 ? "rc=0" : "rc=1") + "  assertions=" + seq + "  failed=" + failed);
 process.exitCode = failed === 0 ? 0 : 1;

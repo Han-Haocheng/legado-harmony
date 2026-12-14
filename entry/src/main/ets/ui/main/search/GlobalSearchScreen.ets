@@ -304,7 +304,9 @@ export struct GlobalSearchScreen {
       MainNavigator.navigateToRoute(ROUTE_READ_VIDEO, GlobalSearchScreen.videoParam(book));
       return;
     }
-    if ((bookType & BookType.image) !== 0 && (bookType & BookType.local) === 0) {
+    // C 类偏差（issue #270）：与 MainShell.openShelfBook 同款门——本地漫画（CBZ）同进漫画阅读器。
+    // 上游判据是 !isLocal && isImage && showMangaUi（MainNavGraph.kt:572），登记 known-deviations。
+    if ((bookType & BookType.image) !== 0) {
       MainNavigator.navigateToRoute(ROUTE_READ_MANGA, GlobalSearchScreen.mangaParam(book));
       return;
     }

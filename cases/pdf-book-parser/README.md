@@ -50,7 +50,7 @@ entry 产物 sha256 `b77fc2ab9653a4e850ad87bd56c14df7aacf749bf7f23367e94539ae6c7
 
 - 闭包里 `PdfRenderer` 被换成桩 `PageSource?`（只暴露 `pageCount`），并带 3 个桩（`Book.kt`、`BookChapter.kt`、`stub/pdf/PageSource.kt`）。
 - 因此 golden 只能证明「与本案 stub/替身语义一致」，**不能**证明 `PdfRenderer` 的真实行为（页数如何取得、渲染、封面）。
-- 产品侧 `PdfPageCount.pageCountFromBytes` 是**平台替身**（鸿蒙无 PDF 文档 API），只有 `pagecount-oracle.mjs` 的 34 条不变量断言，**没有** golden；别把它当成转写等价证据。
+- 产品侧页数走 `@kit.PDFKit` 的 `pdfService` 真页数（2026-12-14 issue #270 起，旧静态替身已删），只有 `pagecount-oracle.mjs` 的不变量断言（以脚本尾行 `assertions=` 为准），**没有** golden；别把它当成转写等价证据。
 - `parseChapters` / `upBookInfo` 是真实转写，golden 覆盖到；未转写行区间见 §5。
 
 ## 3. 场景与 oracle 抽样（12 场景 / 178 项）
@@ -88,7 +88,7 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/pdf-book-parser/golden.j
   --actual out/case/pdf-book-parser/actual.json --json
 # adapt / diff 两阶段见 case.json
 
-# pageCount 替身 + parseChapters/upBookInfo 不变量（34 条断言，rc=0 才算过）
+# parseChapters/upBookInfo/loadChapterContent 不变量（pageCount 由注入值承载；rc=0 才算过）
 node cases/pdf-book-parser/pagecount-oracle.mjs
 ```
 
@@ -139,41 +139,32 @@ node cases/pdf-book-parser/pagecount-oracle.mjs
   （`PIPELINE.md` 硬性规则 8）。
 - `<img src="N" >` 只是文本块，鸿蒙侧图片渲染需要另做（渲染属前端面/显示侧，不归本切片）。
 
-## 8. 平台替身：静态页数（`pageCount`）
+## 8. 页数真源沿革：静态替身 → pdfService 真页数（2026-12-14，issue #270）
 
-**这一节的结论不能算成转写覆盖率收益。** 上游 `getPFile():33-41` 用 `ParcelFileDescriptor` +
-`PdfRenderer` 打开真实 PDF，页数取自 `pdfRenderer.pageCount`（渲染器自己解析）。鸿蒙侧没有 PDF
-渲染 API，且 `@ohos.zlib`（SDK 26.0.0，唯一一版 `@ohos.zlib.d.ts`）**没有同步的内存内 inflate**
-——所有 `inflateSync` 返回 `Promise`，因此在同步的 `upBookInfo` 里拿不到解压结果。
+**旧状态（2026-11-29，已删除）**：上游 `getPFile():33-41` 用 `ParcelFileDescriptor` + `PdfRenderer`
+打开真实 PDF，页数取自 `pdfRenderer.pageCount`。当时鸿蒙侧没有可用的 PDF 文档 API 认知 + `@ohos.zlib`
+无同步 inflate，产品侧改成「纯静态自数页数」：`PdfPageCount.ets` 401 行（明文 `/Type /Pages` /Count →
+数 `/Type /Page` → 自研 RFC1951 inflate 解 `/ObjStm`），配本 oracle 的 A 组 34 条不变量断言与
+`fixtures/mk.mjs` 三份自造夹具。
 
-于是产品侧改成**自己数页**：
+**现状态（2026-12-14 issue #270，按 §5.1 替换即删除）**：静态替身整文件删除，页数改 `@kit.PDFKit`
+的 `pdfService.PdfDocument`（权威出处 `viking://resources/huawei/references/pdf-arkts-pdfservice.md/
+PdfDocument`，phone 5.0.0(12)+，Stage model only）：
 
-| 文件 | 行数 | 职责 | 性质 |
-|---|---|---|---|
-| `entry/src/main/ets/service/PdfBookParser.ets` | 162 | 读文件（fileIo/体积上限/失败 `-1`）、`parseChapters`、`upBookInfo` | 读文件+两个方法是转写；`pageCount` 是替身入口 |
-| `entry/src/main/ets/service/PdfPageCount.ets` | 401 | `static pageCountFromBytes(bytes): number`，纯函数 | **平台替身** |
+| 文件 | 职责 | 性质 |
+|---|---|---|
+| `entry/src/main/ets/service/PdfPageCount.ets` | `pageCountFromPath`（`loadDocument` → `PARSE_SUCCESS` → `getPageCount`）+ `pageBytesFromPath`（`getPage(index).getPagePixelMap()` → `ImagePacker` packToData image/jpeg） | **平台 API 面**（真页数/页位图，无 golden——上游侧同为 Android 平台 API，无 oracle 可对拍） |
+| `entry/src/main/ets/service/PdfBookParser.ets` | `parseChapters`（转写）/`loadChapterContent`（`getContent` 1:1 byte 形态）/`upBookInfo`（转写）/`resolveImagePath`+`readImageBytes`（平台接缝：页号 → `pdf-page://` 地址 → 页图字节） | 转写 + 平台接缝 |
 
-一句话口径：**`pageCount` 是替身，`parseChapters`/`upBookInfo` 是转写。**
+一句话口径：**`pageCount` 走 pdfService 真页数（平台 API 面），`parseChapters`/`loadChapterContent`/
+`upBookInfo` 是转写。**
 
-替身的推导顺序（`PdfPageCount.ets` 头部同样写明）：
-
-1. 明文里已在 `/Type /Pages` 附近 1KB 内找到 `/Count` → 取最大值，**完全不解压**；
-2. 否则数 `/Type /Page` 对象个数；
-3. 仍为 0 → 扫 `/Type /ObjStm` 对象流，自写 inflate（DEFLATE，RFC1951 stored/fixed/dynamic 三种块）
-   后在新字节里再走一遍第 1、2 步；
-4. 都失败或抛错 → `-1`（`-1` 与上游「渲染器不可用」等价，走 `书籍导入异常`）。
-
-硬性边界：必须先在明文命中就不解压；解压前校验 zlib 头（首字节 `0x78`、CM=8）；解压输出上限 8MB；
-霍夫曼表构建与块循环都有硬上限；非法输入一律抛错由上层折成 `-1`，不吞错。
-
-`pagecount-oracle.mjs` 证明的是**替身行为**（给定字节 → 给定页数，且明文命中不解压），**不是上游等价**：
-它用不上 `PdfRenderer`，也就没法证明与 Android 侧页数一致。三份夹具全由 `fixtures/mk.mjs` 自造
-（只用 Node 内置模块），不是真实 PDF。
-- 设备端仍是模拟器不可用（`KVM device not found`），无新增真机证据。
-- **加密 PDF 未验证**：产品侧只要在明文里看到 `/Encrypt` 就直接返回 `-1`（当作解析器不可用），
-  不解密、不提示区分「加密」与「损坏」。真实加密样本没跑过。
-- **页树跨多个对象流分片未验证**：`PdfPageCount` 最多遍历 16 个 `/Type /ObjStm` 流并取其中
-  最大 `/Count`；若某份 PDF 把 `/Pages` 的 Kids 拆到多个流、或页数需要跨流相加，结果会偏小，
-  没有样本证明这条路径。
-- **线性化（Linearized）顺序假设未验证**：实现假定 `/Count` 出现在 `/Type /Pages` 附近 1KB 内，
-  不按 xref/偏移随机访问。线性化重排过的 PDF 是否仍满足该假设，无样本。
+- `loadDocument` 不支持重复调用（SDK `@hms.officeservice.pdfservice.d.ts:657-678` 明文约束）：
+  `PdfPageCount` 按「装载 → 用 → `releaseDocument`」单轮收敛，同一实例不存在第二次 `loadDocument`。
+- 本 oracle 的 A 组（替身行为 34 条断言）与 `fixtures/`（mk.mjs 自造 PDF）**随替身一并撤销删除**；
+  现有断言 = B（分章）/ C（`upBookInfo`）/ E（`loadChapterContent` byte 形态 + `resolveImagePath` 归一），
+  pageCount 全部由注入值承载。
+- 真页数的行为证据在设备侧：VM 导入 ADJTEST 前缀 PDF 样本，断言章节数 = ceil(真页数/10) 且
+  阅读器首页非空白（读数见 issue #270 PR 正文）。
+- **加密 PDF 未验证**：`loadDocument` 非 `PARSE_SUCCESS` → `-1`（走「书籍导入异常」），
+  不提示区分「加密」与「损坏」；真实加密样本没跑过。

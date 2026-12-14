@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "pdfServicePageCount",
+      "capability": "PDF 页数真源与页图字节（@kit.PDFKit pdfService：loadDocument→PARSE_SUCCESS→getPageCount；getPagePixelMap→JPEG）",
+      "canonical": "entry/src/main/ets/service/PdfPageCount.ets",
+      "mergeTarget": "entry/src/main/ets/service/PdfPageCount.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/model/localBook/PdfFile.kt:33-41 getPFile（PdfRenderer.pageCount/render 是 Android 平台 API；鸿蒙对应面 @kit.PDFKit pdfService，无逐字对拍面，golden 由 oracle 注入 pageCount）",
+      "deletePlan": null,
+      "aliases": ["pdfService", "PdfPageCount", "pageCount", "PDF 页数", "pdf 页数替身", "getPagePixelMap"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-14 issue #270 登记：PdfPageCount.ets 重写为 pdfService 真页数/页图字节唯一出口（PdfBookParser.pageCount/readImageBytes 均委托本文件）；2026-11-29 静态字节扫描替身（401 行自研 inflate）随替换删除，未登记新族前先查本条。loadDocument 不支持重复调用，二次加载前必须 releaseDocument（d.ts:657-678 硬约束）。"
+    },
+    {
       "id": "reader-menu-defs",
       "capability": "阅读菜单动作 ID/文案/几何常量（ReaderView 菜单分派单一事实源）",
       "canonical": "entry/src/main/ets/ui/reader/ReaderMenuDefs.ets",
