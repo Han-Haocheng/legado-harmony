@@ -34,7 +34,8 @@ import { SearchScope } from '../../book/search/SearchScope';
  *     （Index.ets:133 书架顶栏同语义三点菜单先例）：受控 bindMenu(isShow, MenuElement[])，
  *     六项=置顶/编辑/搜索/登录/刷新/删除，
  *     登录项按源含登录URL条件显隐；置顶=DAO @Transaction moveToTop（customOrder=minOrder-1，
- *     任务公式 updateCustomOrder(source, minOrder-1) 的既有唯一实现，ExploreRepository 同款调用）；
+ *     任务公式 updateCustomOrder(source, minOrder-1) 的既有唯一实现，ExploreRepository 同款调用），
+ *     成功后 loadAll() 重读库刷新列表（issue #280；上游 Room Flow 数据变更自动重发的可见效果等价）；
  *     刷新=clearExploreKindsCache；删除走确认弹窗（BookSourceManageView.confirmDeleteSelection
  *     同款 arkui showAlertDialog）；搜索=searchEntryDomain+scopeRaw 进全局搜索发现域
  *     （GlobalSearchScreen.ets:160-162 先例，无词带范围分支由本 PR 在其 aboutToAppear 补齐）。
@@ -155,7 +156,10 @@ export struct FindScreen {
         items.push(item);
         this.rawByUrl.set(item.url, raw);
       }
-      items.sort((a: ExploreSource, b: ExploreSource): number => a.name.localeCompare(b.name));
+      // 显示序 = 读库序（issue #280，替换原名称 localeCompare 重排）：getAllEnabled 的
+      // SQL_QUERY_ENABLED 已按 custom_order ASC 返回（BookSourceRepositoryImpl.ets:78-79），
+      // 与上游 BookSourceDao.kt:23/79 及发现屏取数链 flowExplore/flowGroupExplore 的
+      // order by customOrder asc 同款；置顶（customOrder=minOrder-1）后读库首位即列表首位。
       this.all = items;
       this.total = items.length;
       this.withRule = withRule;
@@ -389,10 +393,12 @@ export struct FindScreen {
   }
 
   /** 置顶：DAO @Transaction moveToTop（上游 upOrder(minOrder-1) 语义；任务公式 updateCustomOrder(source,
-   * minOrder-1) 的既有唯一实现，与 ExploreRepository.ets:157-159 同款调用） */
+   * minOrder-1) 的既有唯一实现，与 ExploreRepository.ets:157-159 同款调用）；成功后 loadAll() 重读
+   * 刷新列表（deleteSource 同款重读模式；上游 Room Flow 自动重发的等价可见效果，issue #280） */
   private async pinSource(item: ExploreSource): Promise<void> {
     try {
       await AppModule.bookSourceDao.moveToTop(item.url);
+      await this.loadAll();
       AppToast.show('已置顶');
     } catch (err) {
       Logger.error('FindScreen.pinSource failed: ' + (err as Error).message);
