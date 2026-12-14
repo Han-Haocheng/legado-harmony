@@ -15,7 +15,6 @@ export const ROUTE_MAIN: string = 'main';
 export const ROUTE_SOURCE_LOGIN: string = 'source/login';
 /** 上游 MainRouteConst.ROUTE_WEB_VIEW */
 export const ROUTE_WEB_VIEW: string = 'web/view';
-/** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_MANAGE */
 /** 上游 MainRouteConst.ROUTE_BOOK_SOURCE_EDIT */
 export const ROUTE_BOOK_SOURCE_EDIT: string = 'source/book/edit';
 /** 上游 MainRouteConst.ROUTE_RSS_SOURCE_MANAGE */

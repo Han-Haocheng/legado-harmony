@@ -94,13 +94,9 @@ export struct BookSearchScreen {
       backLabel: '返回',
       onBack: () => {
         this.onBack();
-      },
-      trailing: () => {
-        this.trailingActions();
       }
     })
   }
-
 
 
   @Builder

@@ -27,8 +27,7 @@ import { UnsupportedRuleModeException } from '../../../model/analyzeRule/Analyze
 import {
   AddToShelfIntent, ClearSearchResultsIntent, ConfirmClearHistoryIntent, DeleteHistoryIntent,
   InitializeIntent, LoadMoreIntent, MatchMode, OpenBookInfoEffect, OpenSearchBookIntent,
-  OpenSourceManageEffect,
-  OpenSourceManageIntent, RemoveScopeItemIntent, SearchEffect, SearchEmptyScopeAction,
+  RemoveScopeItemIntent, SearchEffect, SearchEmptyScopeAction,
   SearchIntent, SearchResultItemUi, SearchUiState, SelectAllScopeIntent, SetClearHistoryDialogVisibleIntent,
   SetScopeSheetVisibleIntent, ShowMessageEffect, SourceFailure, StopSearchIntent, SubmitSearchIntent,
   ToggleScopeGroupIntent, ToggleScopeSourceIntent, UpdateQueryIntent, UseHistoryKeywordIntent
@@ -206,10 +205,6 @@ export class BookSearchModel {
     }
     if (intent instanceof OpenSearchBookIntent) {
       this.onEffect(new OpenBookInfoEffect((intent as OpenSearchBookIntent).book));
-      return;
-    }
-    if (intent instanceof OpenSourceManageIntent) {
-      this.onEffect(new OpenSourceManageEffect());
       return;
     }
   }
