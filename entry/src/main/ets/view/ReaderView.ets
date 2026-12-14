@@ -2287,8 +2287,8 @@ export struct ReaderView {
           }
         })
 
-        // 页脚提示行：同样在正文区之外
-        if (this.tipRowVisible(false)) {
+        // 页脚提示行：同样在正文区之外；菜单打开时整行让位（issue #261：页脚被菜单面板切半）
+        if (!this.menuVisible && this.tipRowVisible(false)) {
           this.tipRow(false)
         }
 
