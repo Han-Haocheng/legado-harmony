@@ -20,7 +20,10 @@ import {
 import { MainNavBackGate } from '../../main/MainNavBackGate';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { TocHierarchy } from '../toc/TocHierarchy';
-import { TocSheet } from '../../common';
+import { BookSheet, BookSheetTab, BookSheetBookInfo, bookSheetLastTab, saveBookSheetLastTab } from '../../common';
+import { AppModule } from '../../../di/AppModule';
+import { Bookmark } from '../../../data/entities/Bookmark';
+import { BookMarking } from '../../../data/entities/BookMarking';
 import { ShellFeedback } from '../../shell/ShellFeedback';
 
 /**
@@ -208,19 +211,103 @@ export struct BookInfoDetailHost {
 
   // ---------------- 目录底栏（ui/common/TocSheet；2026-12-13 目录入口统一） ----------------
 
-  /** 目录底栏显示态（OPEN_TOC effect 拉起） */
+  /** 目录底栏显示态（OPEN_TOC effect 拉起；#284 起承载统一书籍底栏） */
   @State tocSheetVisible: boolean = false;
   /** 目录底栏数据（正/倒序 + 刷新后重取） */
   @State tocSheetChapters: BookChapter[] = [];
   /** 目录底栏倒序镜像 */
   @State tocSheetReversed: boolean = false;
+  /** 书籍底栏当前标签（默认=目录；记忆上次选中） */
+  @State bookSheetTab: number = BookSheetTab.TOC;
+  /** 书籍底栏书目投影（BookInfoBookUi → BookSheetBookInfo） */
+  @State bookSheetInfo: BookSheetBookInfo = new BookSheetBookInfo();
+  /** 书签列表（书签标签读删走 AppModule.bookmarks） */
+  @State sheetBookmarks: Bookmark[] = [];
+  /** 划线笔记列表（笔记标签读删走 AppModule.markings） */
+  @State sheetMarkings: BookMarking[] = [];
 
   private openTocSheet(): void {
     if (this.vm === null || this.vm.chapterListSnapshot().length === 0) {
       return; // 目录为空不给进（VM onTocClick 已拦，这里兜底）
     }
     this.tocSheetChapters = this.tocDisplayChapters();
+    this.bookSheetTab = bookSheetLastTab();
+    this.bookSheetInfo = this.buildSheetInfo();
+    this.loadSheetLists();
     this.tocSheetVisible = true;
+  }
+
+  /** 书籍底栏「书籍信息」标签的展示投影（BookInfoBookUi → BookSheetBookInfo） */
+  private buildSheetInfo(): BookSheetBookInfo {
+    const info: BookSheetBookInfo = new BookSheetBookInfo();
+    const book = this.vm === null ? null : this.vm.snapshot().book;
+    const state = this.vm === null ? null : this.vm.snapshot();
+    info.name = book === null ? this.name : book.name;
+    info.author = book === null ? this.author : book.author;
+    info.sourceText = book === null ? '' : (book.isLocal ? '本地书籍' : book.originName);
+    info.coverPath = book === null || book.coverPath === null ? '' : book.coverPath;
+    info.intro = state === null ? '' : state.introText;
+    info.remark = book === null || book.remark === null ? '' : book.remark;
+    info.progressText = book === null || book.durChapterTitle === null || book.durChapterTitle.length === 0
+      ? '' : ('读到：' + book.durChapterTitle);
+    info.chapterCountText = state !== null && state.chapterCount > 0 ? ('共 ' + state.chapterCount.toString() + ' 章') : '';
+    return info;
+  }
+
+  /** 书签/笔记标签数据：AppModule 既有仓储读（与 ReaderView 同口径） */
+  private async loadSheetLists(): Promise<void> {
+    try {
+      this.sheetBookmarks = await AppModule.bookmarks.getByBook(this.name, this.author);
+      this.sheetMarkings = await AppModule.markings.getByBook(this.name, this.author, null);
+    } catch (err) {
+      Logger.error('BookInfoDetailHost loadSheetLists failed: ' + (err as Error).message);
+    }
+  }
+
+  /** 书签跳转：带章进阅读页（与目录跳章同一通道） */
+  private jumpSheetBookmark(bm: Bookmark): void {
+    this.tocSheetVisible = false;
+    this.onOpenChapter(this.bookUrl, bm.chapterIndex);
+  }
+
+  private async deleteSheetBookmark(bm: Bookmark): Promise<void> {
+    try {
+      await AppModule.bookmarks.delete(bm.time);
+      await this.loadSheetLists();
+      ShellFeedback.show(this.getUIContext(), '已删除书签');
+    } catch (err) {
+      Logger.error('deleteSheetBookmark failed: ' + (err as Error).message);
+      ShellFeedback.show(this.getUIContext(), '删除书签失败');
+    }
+  }
+
+  /** 划线笔记跳转：chapterIndex 可空（上游 BookMarking.chapterIndex: Int?），空则不跳 */
+  private jumpSheetNote(marking: BookMarking): void {
+    if (marking.chapterIndex === null) {
+      return;
+    }
+    this.tocSheetVisible = false;
+    this.onOpenChapter(this.bookUrl, marking.chapterIndex);
+  }
+
+  private async deleteSheetNote(marking: BookMarking): Promise<void> {
+    try {
+      await AppModule.markings.delete(marking.id);
+      await this.loadSheetLists();
+      ShellFeedback.show(this.getUIContext(), '已删除划线');
+    } catch (err) {
+      Logger.error('deleteSheetNote failed: ' + (err as Error).message);
+      ShellFeedback.show(this.getUIContext(), '删除划线失败');
+    }
+  }
+
+  /** 标签切换落位 + 记忆上次选中（详情页宿主同阅读页宿主一套口径） */
+  private onSheetTabChange(tab: number): void {
+    this.bookSheetTab = tab;
+    saveBookSheetLastTab(tab);
+    if (tab === BookSheetTab.INFO) {
+      this.bookSheetInfo = this.buildSheetInfo();
+    }
   }
 
   /** 展示序：正序 = chapters 表序；倒序 = TocHierarchy.reverse（上游 reverseTocHierarchy 口径） */
@@ -271,7 +358,11 @@ export struct BookInfoDetailHost {
 
   @Builder
   tocSheetPanel() {
-    TocSheet({
+    BookSheet({
+      tab: this.bookSheetTab,
+      onTabChange: (tab: number): void => {
+        this.onSheetTabChange(tab);
+      },
       chapters: this.tocSheetChapters,
       durIndex: this.durIndexForSheet(),
       durTitle: this.durTitleForSheet(),
@@ -288,6 +379,40 @@ export struct BookInfoDetailHost {
         // 回当前章：带库内进度进阅读页（阅读页打开即落当前章）
         this.tocSheetVisible = false;
         this.onOpenReader(this.bookUrl, true, false);
+      },
+      bookInfo: this.bookSheetInfo,
+      infoInteractive: true,
+      onInfoRead: (): void => {
+        this.tocSheetVisible = false;
+        this.onOpenReader(this.bookUrl, true, false);
+      },
+      onInfoChangeSource: (): void => {
+        // 先收底栏再进换源面板：规格 §3.3 层级两层制，不做 sheet 叠 sheet
+        this.tocSheetVisible = false;
+        this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
+      },
+      onInfoEditRemark: (): void => {
+        this.tocSheetVisible = false;
+        this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.REMARK_CLICK));
+      },
+      bookmarks: this.sheetBookmarks,
+      markings: this.sheetMarkings,
+      showAddActions: false,
+      onBookmarkJump: (bm: Bookmark): void => {
+        this.jumpSheetBookmark(bm);
+      },
+      onBookmarkDelete: (bm: Bookmark): void => {
+        this.deleteSheetBookmark(bm);
+      },
+      onBookmarkAdd: (): void => {
+      },
+      onNoteJump: (marking: BookMarking): void => {
+        this.jumpSheetNote(marking);
+      },
+      onNoteDelete: (marking: BookMarking): void => {
+        this.deleteSheetNote(marking);
+      },
+      onNoteAdd: (): void => {
       }
     })
   }

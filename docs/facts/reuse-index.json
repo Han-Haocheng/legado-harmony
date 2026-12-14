@@ -722,7 +722,27 @@
         "目录半模态"
       ],
       "enforceTargetCmd": "",
-      "note": "2026-12-13 用户令「目录入口统一」登记：目录相关操作全部收进本底栏，宿主用官方 bindSheet + detents [SheetSize.MEDIUM, SheetSize.LARGE]（ux-design 半模态直板机 Size-Medium/Size-Regular 档，禁自算高度）；数据面 props 传入零生产依赖；禁页内第二份目录 UI（含 reader/bookinfo 页内目录浮层）。入口接线已由集成波落地（feat/toc-sheet-integrate，2026-12-13）：阅读页菜单 TOC 与详情页 TOC_CLICK 两个拉起点（callers=2）；ROUTE_TOC 全屏目录页路由链同 PR 删除。"
+      "note": "2026-12-13 用户令「目录入口统一」登记：目录相关操作全部收进本底栏，宿主用官方 bindSheet + detents [SheetSize.MEDIUM, SheetSize.LARGE]（ux-design 半模态直板机 Size-Medium/Size-Regular 档，禁自算高度）；数据面 props 传入零生产依赖；禁页内第二份目录 UI（含 reader/bookinfo 页内目录浮层）。入口接线已由集成波落地（feat/toc-sheet-integrate，2026-12-13）：阅读页菜单 TOC 与详情页 TOC_CLICK 两个拉起点（callers=2）；ROUTE_TOC 全屏目录页路由链同 PR 删除。2026-12-14 issue #284 追记：TocSheet 转为统一书籍底栏 BookSheet（ui/common/BookSheet.ets）的目录标签内容组件（组件唯一消费者），拉起点不变（callers=2=两个宿主）；书签/笔记标签行模型自 view/BookmarkSheet.ets、view/MarkingSheet.ets 迁入，两文件同 PR 删除。"
+    },
+    {
+      "id": "bookSheet",
+      "capability": "统一书籍底栏四标签（目录/书籍信息/书签/笔记；官方 bindSheet 半模态 + Tabs，默认标签=目录、记忆上次选中持久化）",
+      "canonical": "entry/src/main/ets/ui/common/BookSheet.ets#BookSheet",
+      "mergeTarget": "entry/src/main/ets/ui/common/BookSheet.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/read/sheet/ReaderBookSheet.kt#ReaderBookSheetTab L115-120（Information/Toc/Bookmarks/Marks 四页枚举）+ ReaderBookInformation L320-322 + ReaderBookTocPage L653-798 + ReaderBookBookmarksPage L1116 + ReaderBookMarkingsPage L1302 + ui/book/info/BookInfoScreen.kt BookInfoHeader L1160/BookInfoSummary L1575（信息内容真源）（UPSTREAM.lock pin 2e2c63c3）",
+      "deletePlan": "",
+      "aliases": [
+        "书籍底栏",
+        "统一底栏",
+        "BookSheet",
+        "book bottom sheet",
+        "四标签底栏",
+        "书籍信息标签"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2026-12-14 issue #284 登记：四标签唯一出口。目录标签=TocSheet（族 tocSheet）；书签/笔记标签行模型自 view/BookmarkSheet.ets、view/MarkingSheet.ets 迁入且两文件同 PR 删除（禁双实现）；阅读页宿主 view/ReaderView.ets、详情页宿主 ui/book/info/BookInfoRouteScreen.ets。上游 AllBookmarkScreen.kt 独立书签/笔记页（书→明细两层+双Tab）在本端同 PR 删除（issue #284 用户令），偏差登记见 known-deviations。"
     },
     {
       "id": "txtTocRuleView",

@@ -10,9 +10,8 @@ import { SettingsSheet } from './SettingsSheet';
 import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
-import { BookmarkSheet } from './BookmarkSheet';
+import { AppToast, BookSheet, BookSheetTab, BookSheetBookInfo, bookSheetLastTab, saveBookSheetLastTab } from '../ui/common';
 import { Bookmark } from '../data/entities/Bookmark';
-import { MarkingSheet } from './MarkingSheet';
 import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
 import { SaveMarkingUseCase } from '../domain/usecase/SaveMarkingUseCase';
@@ -67,7 +66,6 @@ import { ReaderContentBlockLayout } from '../service/ReaderContentBlockLayout';
 import { ReaderImageLoader, ReaderLoadedImage } from './ReaderImageLoader';
 import { htmlToReaderText } from "../feature/reader/core/source/ReaderHtmlText";
 import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSource';
-import { AppToast, TocSheet } from '../ui/common';
 import { TocHierarchy } from '../ui/book/toc/TocHierarchy';
 import { ReaderMenuPanel } from '../ui/reader/ReaderMenu';
 import {
@@ -84,12 +82,10 @@ import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/Re
 import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, BookSourceEditParam } from '../ui/main/MainNavKey';
 import { MainNavigator } from '../ui/main/MainNavigator';
 
-/** sheetType 分支键；SHEET_TOC 分支现挂 ui/common/TocSheet 共享底栏（目录入口统一） */
+/** sheetType 分支键；SHEET_TOC 分支现挂统一书籍底栏 BookSheet（issue #284 四标签：目录/书籍信息/书签/笔记） */
 const SHEET_TOC: number = 1;
 const SHEET_SETTINGS: number = 2;
-const SHEET_BOOKMARK: number = 3;
 const SHEET_SEARCH: number = 4;
-const SHEET_MARKING: number = 5;
 
 // 颜色换算（'#RRGGBB' + alpha -> '#AARRGGBB'）已下沉 ui/common/theme/ColorUtils（B1b 删除本地副本）。
 
@@ -143,7 +139,7 @@ class ReaderPageRenderItem {
 
 /**
  * 阅读页：正文 + 菜单。章节切换时写回阅读进度。
- * 目录弹层 = ui/common/TocSheet 共享底栏（2026-12-13 用户令：目录入口统一，本页不再自建目录面板）。
+ * 目录弹层 = ui/common/BookSheet 统一书籍底栏（2026-12-13 目录入口统一令 + issue #284 四标签扩展）。
  * #277 页面结构：常驻顶/底栏并入阅读菜单（bindContentCover，正文常驻）；菜单打开时
  * 页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制），正文不分页重排。
  */
@@ -285,12 +281,16 @@ export struct ReaderView {
   private brightnessAdjusted: boolean = false;
 
   private scroller: Scroller = new Scroller();
-  /** 目录底栏正/倒序镜像（传给 TocSheet 的 chapters 已按该序排好） */
+  /** 书籍底栏目录标签正/倒序镜像（传给 TocSheet 的 chapters 已按该序排好） */
   @State tocReversed: boolean = false;
   /** 位置 → 可读序号（0 起；卷为 -1）。目录行号与底部进度共用，避免每次渲染扫整本目录 */
   private readableOrdinals: number[] = [];
-  /** 目录底栏（ui/common/TocSheet）展示用章节序列：正/倒序与刷新后由 refreshToc 重建 */
+  /** 书籍底栏（目录标签）展示用章节序列：正/倒序与刷新后由 refreshToc 重建 */
   @State tocSheetChapters: BookChapter[] = [];
+  /** 书籍底栏（issue #284）当前标签；打开时按入口语义落位并记忆上次选中 */
+  @State bookSheetTab: number = BookSheetTab.TOC;
+  /** 书籍底栏书目投影（BookSheetBookInfo 模型面，组件不感知宿主实体） */
+  @State bookSheetInfo: BookSheetBookInfo = new BookSheetBookInfo();
   /** 可读章节数（不含卷）：「共 N 章」与进度条的分母 */
   private readableCount: number = 0;
   /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
@@ -1087,7 +1087,7 @@ export struct ReaderView {
     return forward >= 0 ? forward : this.findReadable(position, -1);
   }
 
-  /** 目录底栏行序重建（载入目录 / 打开面板 / 倒序切换 / 刷新后）：@State 变化由 TocSheet @Watch 重建行 */
+  /** 目录标签行序重建（载入目录 / 打开面板 / 倒序切换 / 刷新后）：@State 变化由 TocSheet @Watch 重建行 */
   private refreshToc(): void {
     this.tocSheetChapters = this.tocDisplayChapters();
   }
@@ -1492,9 +1492,29 @@ export struct ReaderView {
     this.saveProgress();
   }
 
-  private async openBookmarks(): Promise<void> {
-    await this.loadBookmarks();
-    this.sheetType = SHEET_BOOKMARK;
+  private openBookmarks(): void {
+    this.openBookSheet(BookSheetTab.BOOKMARK);
+  }
+
+  /**
+   * 统一书籍底栏入口（issue #284）：一个 bindSheet 承载 目录/书籍信息/书签/笔记 四标签，
+   * 拉起时按目标标签落位 + 预载该标签数据；默认标签=目录，记忆上次选中（AppConfigStore）。
+   */
+  private openBookSheet(tab: number): void {
+    if (tab === BookSheetTab.TOC) {
+      this.openToc();
+      return;
+    }
+    this.bookSheetTab = tab;
+    saveBookSheetLastTab(tab);
+    if (tab === BookSheetTab.BOOKMARK) {
+      this.loadBookmarks();
+    } else if (tab === BookSheetTab.NOTE) {
+      this.loadMarkings();
+    } else if (tab === BookSheetTab.INFO) {
+      this.bookSheetInfo = this.buildSheetInfo();
+    }
+    this.sheetType = SHEET_TOC;
     this.sheetVisible = true;
   }
 
@@ -1559,10 +1579,8 @@ export struct ReaderView {
   }
 
   /** 打开划线笔记面板并刷新列表 */
-  private async openMarkings(): Promise<void> {
-    await this.loadMarkings();
-    this.sheetType = SHEET_MARKING;
-    this.sheetVisible = true;
+  private openMarkings(): void {
+    this.openBookSheet(BookSheetTab.NOTE);
   }
 
   private async loadMarkings(): Promise<void> {
@@ -1845,7 +1863,24 @@ export struct ReaderView {
   private openToc(): void {
     this.tocSheetChapters = this.tocDisplayChapters();
     this.sheetType = SHEET_TOC;
+    // issue #284：统一书籍底栏默认标签=目录、记忆上次选中
+    this.bookSheetTab = bookSheetLastTab();
+    this.bookSheetInfo = this.buildSheetInfo();
     this.sheetVisible = true;
+  }
+
+  /** 书籍底栏「书籍信息」标签的展示投影（Book 实体 → BookSheetBookInfo，组件不感知实体形状） */
+  private buildSheetInfo(): BookSheetBookInfo {
+    const info: BookSheetBookInfo = new BookSheetBookInfo();
+    info.name = this.book.name;
+    info.author = this.book.author;
+    info.sourceText = this.book.origin === 'loc_book' ? '本地书籍' : this.book.originName;
+    info.coverPath = this.book.coverPath;
+    info.intro = this.book.intro === null ? '' : this.book.intro;
+    info.remark = this.book.remark === null ? '' : this.book.remark;
+    info.progressText = this.book.durChapterTitle === null ? '' : ('读到：' + this.book.durChapterTitle);
+    info.chapterCountText = this.readableCount > 0 ? ('共 ' + this.readableCount.toString() + ' 章') : '';
+    return info;
   }
 
   /** 菜单动作 → 既有半模态面板（芯内只有这一套面板，不重建第二套）。 */
@@ -2044,15 +2079,26 @@ export struct ReaderView {
     .backgroundColor(this.colors().surface)
   }
 
-  /** 目录底栏：ui/common/TocSheet 共享组件（全仓唯一目录弹层，reuse-index 族 tocSheet） */
+  /** 统一书籍底栏（issue #284）：目录/书籍信息/书签/笔记四标签，读写走既有仓储与跳章链 */
   @Builder
-  tocSheetPanel() {
-    TocSheet({
+  bookSheetPanel() {
+    BookSheet({
+      tab: this.bookSheetTab,
+      onTabChange: (tab: number): void => {
+        this.bookSheetTab = tab;
+        saveBookSheetLastTab(tab);
+        if (tab === BookSheetTab.BOOKMARK) {
+          this.loadBookmarks();
+        } else if (tab === BookSheetTab.NOTE) {
+          this.loadMarkings();
+        } else if (tab === BookSheetTab.INFO) {
+          this.bookSheetInfo = this.buildSheetInfo();
+        }
+      },
       chapters: this.tocSheetChapters,
       durIndex: this.chapterIndex,
       durTitle: this.currentTitle(),
       onChapterClick: (position: number): void => {
-        // 展示序下标 → 章节 index（倒序时下标 ≠ index，必须经数组映射，不能把下标当 index 跳）
         if (position >= 0 && position < this.tocSheetChapters.length) {
           this.jumpTo(this.tocSheetChapters[position].index);
         }
@@ -2065,8 +2111,28 @@ export struct ReaderView {
         this.refreshTocAction();
       },
       onLocate: (): void => {
-        // 回当前章：复用既有跳章链（jumpTo 先收底栏，落点即当前章）
         this.jumpTo(this.chapterIndex);
+      },
+      bookInfo: this.bookSheetInfo,
+      bookmarks: this.bookmarks,
+      markings: this.markings,
+      onBookmarkJump: (bm: Bookmark): void => {
+        this.jumpToBookmark(bm);
+      },
+      onBookmarkDelete: (bm: Bookmark): void => {
+        this.deleteBookmark(bm);
+      },
+      onBookmarkAdd: (): void => {
+        this.addBookmark();
+      },
+      onNoteJump: (marking: BookMarking): void => {
+        this.jumpToMarking(marking);
+      },
+      onNoteDelete: (marking: BookMarking): void => {
+        this.deleteMarking(marking);
+      },
+      onNoteAdd: (): void => {
+        this.addChapterMarking();
       }
     })
   }
@@ -2110,51 +2176,18 @@ export struct ReaderView {
     })
   }
 
-  /** 半模态高度（目录/搜索走 SheetSize.LARGE 官方档位）：书签 420、划线 460、设置 380 */
+  /** 半模态高度（目录/搜索走 SheetSize.LARGE 官方档位）：设置 380 */
   private sheetHeight(): number {
-    if (this.sheetType === SHEET_BOOKMARK) {
-      return 420;
-    }
-    if (this.sheetType === SHEET_MARKING) {
-      return 460;
-    }
     return 380;
   }
 
   @Builder
   sheetContent() {
     if (this.sheetType === SHEET_TOC) {
-      this.tocSheetPanel()
+      // issue #284：SHEET_TOC 分支即统一书籍底栏（默认标签=目录，四标签内切换不再换 sheetType）
+      this.bookSheetPanel()
     } else if (this.sheetType === SHEET_SEARCH) {
       this.searchContent()
-    } else if (this.sheetType === SHEET_BOOKMARK) {
-      BookmarkSheet({
-        bookmarks: this.bookmarks,
-        theme: this.config.theme,
-        onJump: (bm: Bookmark) => {
-          this.jumpToBookmark(bm);
-        },
-        onDelete: (bm: Bookmark) => {
-          this.deleteBookmark(bm);
-        },
-        onAdd: () => {
-          this.addBookmark();
-        }
-      })
-    } else if (this.sheetType === SHEET_MARKING) {
-      MarkingSheet({
-        markings: this.markings,
-        theme: this.config.theme,
-        onJump: (marking: BookMarking) => {
-          this.jumpToMarking(marking);
-        },
-        onDelete: (marking: BookMarking) => {
-          this.deleteMarking(marking);
-        },
-        onAdd: () => {
-          this.addChapterMarking();
-        }
-      })
     } else {
       this.settingsContent()
     }

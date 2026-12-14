@@ -79,7 +79,7 @@
   RssSourceView 的分组过滤条（全部/已启用/未分组…）未迁入 SubscribeScreen（等 W3 统一过滤面）。
 | ROUTE_AI_CHAT | `MainRouteAiChat` | 我的 → AI 对话 | 已接（页已交付：ui/ai/AiChatRouteScreen.ets；数据层无 AiChatPort 实现者，页内自报缺端口） |
 | ROUTE_ABOUT | `MainRouteAbout` | 我的 → 关于 | 已接（新页，系统标题栏） |
-| ROUTE_ALL_BOOKMARK | `MainRouteAllBookmark` | 我的 → 书签与笔记 | 已接（新页，真实书签/笔记数据） |
+| ROUTE_ALL_BOOKMARK | `MainRouteAllBookmark` | 我的 → 书签与笔记 | **已删（issue #284，2026-12-14）**：独立页整页删除，书签/笔记读删收进统一书籍底栏 `ui/common/BookSheet.ets`（书签/笔记标签，读删走 bookmarks/markings 仓储）；偏差登记 known-deviations「统一书籍底栏四标签」节 |
 | ROUTE_FILE_MANAGE | 独立 `ui/file/FileManageActivity` | 我的 → 文件管理 | 已接（新页，沙箱目录浏览） |
 
 ## 视图侧第二层：功能点清单 + 目的地映射（2026-11-28，nav-wire）
@@ -97,7 +97,7 @@
 | --- | --- | --- | --- | --- |
 | `ROUTE_AI_CHAT` | `ui/ai/chat/AiChatRouteScreen` + `AiChatScreen.kt` | `ui/ai/AiChatRouteScreen.ets`（既有） | 部分 | 无 `AiChatPort`/`AiProfilePort` 实现者（`AiChatDaoImpl` 未适配成端口、`AppModule` 未注册），页内自报 |
 | `ROUTE_ABOUT` | `ui/about/AboutScreen.kt` + `AboutViewModel.kt` | `ui/main/routes/AboutRouteScreen.ets`（新） | 部分 | 许可/隐私/免责 md 未打包进 HAP（上游读 assets）；更新检查、第三方许可页未做 |
-| `ROUTE_ALL_BOOKMARK` | `ui/book/bookmark/AllBookmarkScreen.kt` + VM | `ui/main/routes/AllBookmarkRouteScreen.ets`（新） | 部分 | 导出（txt/markdown，需系统目录选择器）未做；无 UI 侧新增 DAO |
+| `ROUTE_ALL_BOOKMARK` | `ui/book/bookmark/AllBookmarkScreen.kt` + VM | **已删（issue #284，2026-12-14）** | — | 独立页整页删除（书→明细两层+双Tab 那套迁移进底栏后删净旧页）；其功能点清单（下方）随页归档；书签/笔记在底栏按书读删 |
 | `ROUTE_FILE_MANAGE` | `ui/file/FileManageActivity.kt` + VM | `ui/main/routes/FileManageRouteScreen.ets`（新） | 部分 | 删除文件未做（上游有确认框 + delFile）；根目录取 filesDir（鸿蒙无外部私有目录层） |
 | `ROUTE_BOOK_CACHE_MANAGE` | `ui/book/cache/manage/BookCacheManageScreen.kt` + VM | `ui/book/cache/manage/BookCacheManageScreen.ets`（新） | 部分 | 下载/排队/暂停/全部下载未做（无 `BookCacheDownloadPort` 实现）；章节「已缓存」按正文文件判（`isChapterCacheComplete` 的图片缓存面未移植）；缓存维护页入口未做 |
 | `ROUTE_DICT_RULE` | `ui/dict/rule/DictRuleScreen.kt` + VM | `ui/main/routes/FeatureUnavailableScreen.ets` | 明示不可用 | 表 `dictRules` 与实体在，缺 `DictRuleDao` 与 `AppModule` 注册 |
@@ -114,7 +114,7 @@
 - [ ] 第三方许可页（`MainRouteThirdPartyLicenses`）
 - 组件映射：`List`+`ListItem`（上游 `LazyColumn`+`SettingItem`）；标题/返回由宿主 `NavDestination` 承担
 
-**`ROUTE_ALL_BOOKMARK`（上游 AllBookmarkScreen）**
+**`ROUTE_ALL_BOOKMARK`（上游 AllBookmarkScreen）—— 已随 issue #284 整页删除（2026-12-14），以下清单归档**
 
 - [x] 总览：按书名 + 作者聚合并显示条数（`AppModule.bookmarks.queryAll` / `AppModule.markings.getAll`）
 - [x] 书签 / 笔记两个 Tab（`Tabs`+`TabContent`，上游 `AppTabRow`）

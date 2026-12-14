@@ -119,8 +119,6 @@ export const ROUTE_TXT_TOC_RULE_PREVIEW: string = 'txt/toc/rule/preview';
 export const ROUTE_DICT_RULE: string = 'dict/rule';
 /** 上游 MainRouteHighlightTagRule，MainRouteConst 里没有对应字符串，按同风格补 */
 export const ROUTE_HIGHLIGHT_TAG_RULE: string = 'highlight/tag/rule';
-/** 上游 MainRouteAllBookmark，MainRouteConst 里没有对应字符串，按同风格补 */
-export const ROUTE_ALL_BOOKMARK: string = 'bookmark';
 /** 上游 MainRouteAiChat，MainRouteConst 里没有对应字符串，按同风格补 */
 export const ROUTE_AI_CHAT: string = 'ai/chat';
 /** 上游 MainRouteFileManage（文件管理走独立 Activity），按同风格补 */

@@ -21,7 +21,6 @@ import {
   ROUTE_ABOUT,
   ROUTE_CRASH_REPORT,
   ROUTE_AI_CHAT,
-  ROUTE_ALL_BOOKMARK,
   ROUTE_BOOK_CACHE_MANAGE,
   ROUTE_CACHE_MAINTENANCE,
   ROUTE_BOOK_INFO,
@@ -122,7 +121,6 @@ import { SearchRouteScreen } from './routes/SearchRouteScreen';
 import { TxtTocRuleRouteScreen } from './routes/TxtTocRuleRouteScreen';
 import { SettingsRouteScreen } from './routes/SettingsRouteScreen';
 import { AboutRouteScreen } from './routes/AboutRouteScreen';
-import { AllBookmarkRouteScreen } from './routes/AllBookmarkRouteScreen';
 import { FileManageRouteScreen } from './routes/FileManageRouteScreen';
 import { FeatureUnavailableScreen } from './routes/FeatureUnavailableScreen';
 import { ExploreSourcePage } from './explore/ExploreSourcePage';
@@ -677,9 +675,6 @@ export struct MainNavGraphContent {
       } else if (this.routeName === ROUTE_ABOUT) {
         // 上游 MainNavGraph.kt:1939 entry<MainRouteAbout> → ui/about/AboutScreen.kt
         AboutRouteScreen()
-      } else if (this.routeName === ROUTE_ALL_BOOKMARK) {
-        // 上游 MainNavGraph.kt:1895 entry<MainRouteAllBookmark> → ui/book/bookmark/AllBookmarkScreen.kt
-        AllBookmarkRouteScreen()
       } else if (this.routeName === ROUTE_FILE_MANAGE) {
         // 上游 ui/file/FileManageActivity.kt（独立 Activity；根目录 = getExternalFilesDir().parent）
         FileManageRouteScreen()
@@ -798,9 +793,6 @@ export struct MainNavGraphContent {
     }
     if (route === ROUTE_HIGHLIGHT_TAG_RULE) {
       return 'ui/config/（标签规则）';
-    }
-    if (route === ROUTE_ALL_BOOKMARK) {
-      return 'ui/bookmark/AllBookmarkActivity';
     }
     if (route === ROUTE_AI_CHAT) {
       return 'feature/ai（AI 对话）';
@@ -921,9 +913,6 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_CRASH_REPORT) {
     return '崩溃日志';
   }
-  if (route === ROUTE_ALL_BOOKMARK) {
-    return '书签与笔记';
-  }
   if (route === ROUTE_FILE_MANAGE) {
     return '文件管理';
   }
@@ -986,7 +975,6 @@ export function routeTitleOf(route: string): string {
 export function routeUsesSystemTitleBar(route: string): boolean {
   return route === ROUTE_ABOUT
     || route === ROUTE_READ_RECORD
-    || route === ROUTE_ALL_BOOKMARK
     || route === ROUTE_FILE_MANAGE
     || route === ROUTE_BOOK_CACHE_MANAGE;
 }
