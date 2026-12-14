@@ -9,6 +9,7 @@ import { ImportArchiveService } from '../../../service/localBook/import/ImportAr
 import { AppPattern, FileDoc } from '../../../service/localBook/import/Models';
 import { matchesRegex } from '../../../service/localBook/import/Utils';
 import { SourceCallBack } from '../../../model/SourceCallBack';
+import { MainNavigator } from '../../main/MainNavigator';
 import { AppDatabase } from '../../../data/AppDatabase';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
@@ -776,6 +777,7 @@ export class BookInfoViewModel {
       this.currentBook = shelfBook;
       this.inBookshelf = true;
       this.callBackAddBookShelf(shelfBook);
+      MainNavigator.requestShelfRefresh(); // #279：详情页加书成功点即时广播书架重载
       this.message('已加入书架');
       this.invalidateShelfDuplicates();
       await this.refreshShelfDuplicates(shelfBook);
@@ -864,6 +866,7 @@ export class BookInfoViewModel {
         ? await resolveBookshelfConflictUseCase().coexist(existingBookUrl, book, options, chapters)
         : await resolveBookshelfConflictUseCase().migrate(existingBookUrl, book, options, chapters);
       this.callBackAddBookShelf(resolved);
+      MainNavigator.requestShelfRefresh(); // #279：冲突解决入架（共存/迁移）成功点即时广播书架重载
       if (chapters !== null) {
         this.chapterList = chapters;
       }
@@ -1775,6 +1778,7 @@ export class BookInfoViewModel {
       if (chapters.length > 0) {
         await AppModule.chapters.insert(newBook.bookUrl, chapters);
       }
+      MainNavigator.requestShelfRefresh(); // #279：换源加新书成功点即时广播书架重载
       this.message('已作为新书加入书架');
     } catch (err) {
       Logger.error('BookInfo addSourceAsNewBook failed: ' + (err as Error).message);

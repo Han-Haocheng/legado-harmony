@@ -402,9 +402,8 @@ export struct BookshelfScreen {
     return next;
   }
 
-  /** 外部请求重读库（上游 FlowEventBus 的 shelf 刷新事件） */
+  /** 外部请求重读库（上游 FlowEventBus 的 shelf 刷新事件）。#279：订阅侧唯一权威重载入口，每个 tick 只 load 一次（修旧实现两连 load 的双载）。 */
   onShelfRefreshTick(propName: string): void {
-    this.viewModel.load();
     this.viewModel.load();
   }
   private handleEffect(effect: BookshelfEffect): void {
