@@ -2,6 +2,7 @@ import { ApplicationStateChangeCallback, common } from '@kit.AbilityKit';
 import { uiObserver } from '@kit.ArkUI';
 import { ReadTheme } from '../../../common/Constants';
 import { WidgetColors } from '../../widget/WidgetTheme';
+import { SelectionTopBar, SelectionTopBarAction, SelectionTopBarActionTone, SelectionTopBarPalette } from '../../widget/components/SelectionTopBar';
 import { EmptyMessage } from '../../widget/components/EmptyMessage';
 import { AppText, AppTextStyle } from '../../widget/components/AppText';
 import { TagGroupRule } from '../../../data/entities/TagGroupRule';
@@ -42,8 +43,9 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  *   第二栏 = TagStrip：标签 chip 行（Scroll）+ 「+」固定行尾（行尾 ⋮ 已上收顶栏）
  *   内容 = Swiper + Refresh + Grid/List；短按=阅读器（openShelfBook 分派不变）/ 长按=批量选择[P4]
  *   详情入口 = 卡片角标信息钮（新落点，规格 §书架）→ onOpenInfo 接线不变
- *   批量模式顶栏 = 壳层标题（「已选X本 · 共Y本」计数）+ 页内官方符号动作行（全选/反选/标签处理/删除/
- *   ✕ 退出；官方符号 $r('sys.symbol.*)，热区 40vp=官方推荐最小可点面积；SelectionActionBar 整体退役删除，
+ *   批量模式顶栏 = 页内统一动作行 SelectionTopBar（issue #303：✕ 关闭 + 「已选择N项」计数（自壳层
+ *   标题迁入）+ 弹性空白 + 官方符号功能组，书架/发现共用唯一实现；全选/反选/标签处理/删除/✕ 退出；
+ *   官方符号 $r('sys.symbol.*)，热区 40vp=官方推荐最小可点面积；SelectionActionBar 整体退役删除，
  *   2026-12-13 用户令①动作上顶栏 + 用户令③旧「移动到分组」等入口同 PR 删）
  *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库）；检查更新/下载入口 =
  *   批量操作组（布局/缓存管理等键已随 2026-12-13 键面瘦身移出 ⋮，dispatch 分支保留供其它屏复用）
@@ -356,13 +358,13 @@ export struct BookshelfScreen {
   }
 
   /**
-   * 把标题/菜单可见性广播给 HdsNavigation.titleBar（pages/Index.ets 构建）。
-   * 常态 = 标签名 + 搜索图标 + ⋮ 功能菜单（2026-12-13 复测反馈 2 图标形态）；批量态 = 「已选X本 · 共Y本」+ 无菜单（规格批量模式顶栏）。
+   * 把菜单可见性广播给 HdsNavigation.titleBar（pages/Index.ets 构建）。
+   * 常态 = 标签名 + 搜索图标 + ⋮ 功能菜单（2026-12-13 复测反馈 2 图标形态）；批量态 = 无菜单
+   * （issue #303：计数迁入页内 SelectionTopBar 动作行，批量态不再改写标题、保持上次常态值，
+   * 退出选择由常态分支恢复当前分组名）。
    */
   private publishShellState(): void {
     if (this.state.editMode) {
-      AppStorage.setOrCreate<string>('shellTabTitle',
-        '已选' + this.state.selectedBookUrls.length.toString() + '本 · 共' + this.state.books.length.toString() + '本');
       AppStorage.setOrCreate<string[]>('shellMenuKeys', []);
       return;
     }
@@ -946,49 +948,29 @@ export struct BookshelfScreen {
   }
 
   /**
-   * 编辑态顶栏动作行（#262 定稿：功能项只在顶部动作行，build() 首行渲染；SelectionActionBar 已退役删除）。
-   * 官方交互规范落点（hmi-scenes-selection-0000001957005521 / titlebar-0000001929628982，
-   * OpenViking ux-design 真源）：
+   * 编辑态顶栏动作行 = 共用 SelectionTopBar（issue #303：与发现页统一版式；
+   * #262 定稿的功能项只在顶部动作行、编号分派 runEditAction 不变；SelectionActionBar 已退役删除）。
+   * 官方交互规范落点（hmi-scenes-selection-0000001957005521 / titlebar-0000001929628982）：
+   *   - 版式 = | ✕ 关闭 | 已选择N项 | 弹性空白 | 功能组（全选/反选/标签处理/删除）|；
+   *   - 计数 = 行内「已选择N项」（issue #303 自壳层标题迁入）；
    *   - 选中态视觉 = 书卡角标勾选（BookItem editMode 分支勾选框，官方勾选形态）；
-   *   - 计数呈现 = 壳层标题「已选X本 · 共Y本」（publishShellState，官方 title 形态）；
    *   - 图标 = 官方符号 $r('sys.symbol.*')，热区 40vp = 官方推荐最小可点面积；
-   *   - 动作反馈 = toast + 计数即时变（VM notify → publishShellState 同帧刷新），
+   *   - 动作反馈 = toast + 计数即时变（VM notify → @Prop 同帧刷新），
    *     动作后不自动退出编辑态（仅全清时随 CLEAR_SELECTION 一并退出，见 ViewModel）。
    */
-  @Builder
-  editActionRow() {
-    Row({ space: HosSpacing.xs }) {
-      this.editActionButton(EDIT_EXIT, $r('sys.symbol.xmark'), '退出选择模式', this.colors().subText)
-      Blank()
-      this.editActionButton(EDIT_SELECT_ALL, $r('sys.symbol.checkmark_circle'), '全选', this.colors().text)
-      this.editActionButton(EDIT_INVERT, $r('sys.symbol.swap'), '反选', this.colors().text)
-      this.editActionButton(EDIT_TAGS, $r('sys.symbol.folder'), '标签处理',
-        this.state.selectedBookUrls.length > 0 ? this.colors().accent : this.colors().subText)
-      this.editActionButton(EDIT_DELETE, $r('sys.symbol.trash'), '删除',
-        this.state.selectedBookUrls.length > 0 ? this.colors().danger : this.colors().subText)
-    }
-    .width('100%')
-    .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
-    .alignItems(VerticalAlign.Center)
+  private editPalette(): SelectionTopBarPalette {
+    const colors: WidgetColors = this.colors();
+    return new SelectionTopBarPalette(colors.text, colors.subText, colors.accent, colors.danger);
   }
 
-  /** 编辑态单个动作钮：官方符号 + 40vp 热区 + 无障碍文本（官方定式；几何取值见组件内部自有几何口径） */
-  @Builder
-  editActionButton(action: number, symbol: Resource, label: string, color: ResourceColor) {
-    Button({ type: ButtonType.Normal, stateEffect: true }) {
-      SymbolGlyph(symbol)
-        .fontSize(HosFontPx.title3)
-        .fontColor([color])
-    }
-    .width(40)
-    .height(40)
-    .padding(HosSpacing.none)
-    .backgroundColor(Color.Transparent)
-    .borderRadius(HosRadius.smallButton)
-    .accessibilityText(label)
-    .onClick(() => {
-      this.runEditAction(action);
-    })
+  private editActions(): SelectionTopBarAction[] {
+    return [
+      new SelectionTopBarAction(EDIT_SELECT_ALL, $r('sys.symbol.checkmark_circle'), '全选', false,
+        SelectionTopBarActionTone.NONE),
+      new SelectionTopBarAction(EDIT_INVERT, $r('sys.symbol.swap'), '反选', false, SelectionTopBarActionTone.NONE),
+      new SelectionTopBarAction(EDIT_TAGS, $r('sys.symbol.folder'), '标签处理', true, SelectionTopBarActionTone.ACCENT),
+      new SelectionTopBarAction(EDIT_DELETE, $r('sys.symbol.trash'), '删除', true, SelectionTopBarActionTone.DANGER)
+    ];
   }
 
   /** 网格单元（P4：onInfo 新增角标信息钮落点） */
@@ -1473,7 +1455,17 @@ export struct BookshelfScreen {
         this.searchRow()
       }
       if (this.state.editMode) {
-        this.editActionRow()
+        SelectionTopBar({
+          selectedCount: this.state.selectedBookUrls.length,
+          onClose: (): void => {
+            this.runEditAction(EDIT_EXIT);
+          },
+          onAction: (action: number): void => {
+            this.runEditAction(action);
+          },
+          palette: this.editPalette(),
+          actions: this.editActions()
+        })
       }
       this.tagStripRow()
       Stack({ alignContent: Alignment.Top }) {

@@ -100,14 +100,14 @@
 
 | 区块 | 上游 | 本端实现 |
 |---|---|---|
-| 顶栏标题 | `TopAppBar` 标题（分组名 / 书架）+ 编辑态副标题 | 壳层 HdsNavigation titleBar（pages/Index.ets 渲染）：常态 = 当前分组名（0 → 「书架」）；编辑态 = 「已选X本 · 共Y本」（官方计数 title 形态，§7.7） |
-| 顶栏动作 | 搜索 + ⋮（2 个）；编辑态 6 个批量图标 | 常态 = 壳层 2 图标（magnifyingglass / ellipsis_circle）；编辑态 = 页内官方符号动作行（全选/反选/标签处理/删除/✕，§7.7；旧「移动到分组」等入口已随 2026-12-13 用户令③删） |
+| 顶栏标题 | `TopAppBar` 标题（分组名 / 书架）+ 编辑态副标题 | 壳层 HdsNavigation titleBar（pages/Index.ets 渲染）：常态 = 当前分组名（0 → 「书架」）；编辑态 = 不改写（issue #303：计数迁入页内 SelectionTopBar 动作行，标题保持上次常态值） |
+| 顶栏动作 | 搜索 + ⋮（2 个）；编辑态 6 个批量图标 | 常态 = 壳层 2 图标（magnifyingglass / ellipsis_circle）；编辑态 = 页内共用 SelectionTopBar（issue #303 统一版式：✕/已选择N项/弹性空白/全选/反选/标签处理/删除，§7.7；旧「移动到分组」等入口已随 2026-12-13 用户令③删） |
 | 顶栏下沿 | 搜索框（上）+ 分组条（下） | 内容区首两行：`Search`（仅内联筛选态）+ `AppTabRow` |
 | 分组条 | `AppTabRow.kt`（左对齐纯文字、可横滑、无数量） | `AppTabRow`（同源组件）——**不带数量**；标签整块用 `Button` 承载以进 tab 序 |
 | 分页 | `HorizontalPager` | `Swiper`（`loop(false)` / `indicator(false)`），左右滑切分组 |
 | 书籍区 | `LazyVerticalGrid` | `Refresh` + `Grid/GridItem` + `LazyForEach`（key = bookUrl，按宽度断点切列数） |
 | 列表态 | `LazyColumn` | `List/ListItem + LazyForEach` |
-| 选择模式功能栏 | 顶部居中摘要卡 + 批量操作 | 2026-12-13 用户令①动作上顶栏：`SelectionActionBar` 整体退役删除（§7.7），动作 = 页内 editActionRow；标签处理仍 SelectionTagSheet bindSheet |
+| 选择模式功能栏 | 顶部居中摘要卡 + 批量操作 | 2026-12-13 用户令①动作上顶栏：`SelectionActionBar` 整体退役删除（§7.7）；issue #303 起 = 页内共用 `SelectionTopBar`（与发现页同一组件）；标签处理仍 SelectionTagSheet bindSheet |
 | 弹层 | `ModalBottomSheet` | 单个 `bindSheet` + `sheetMode`（排序 / 新建分组 / 标签规则 / 标签设置 / 选择模式标签处理；旧「移到分组」面已删） |
 | 空态 | 两种文案（书架空 / 搜索无结果） | `EmptyMessage`：书架空 =「书架还空着，先去搜索书籍或从发现里添加吧！」；搜索无结果 =「没有书籍，尝试全局搜索」+ 按钮 |
 
@@ -118,7 +118,7 @@
 - [x] 搜索图标：点击 = 全局搜索二级页（ROUTE_SEARCH 路由 push，NavDestination 官方默认转场；2026-12-13 L2 用户令：全屏浮层退役）；长按 = 展开/收起内联筛选条
 - [x] 内联搜索框回车 = 全局搜索二级页（带词，SearchParam.key）
 - [x] 长按书卡 = 进选择模式（2026-12-13 用户令）；⋮ 菜单 = 导入 / 标签管理 / 批量管理（键面瘦身 3 键口径）
-- [x] 选择模式：顶栏「已选X本 · 共Y本」+ 首行动作 = ✕ 退出 + 全选 / 反选 / 标签处理 / 删除（#262 定稿：功能项只在顶部动作行，不落底部浮动条；动作行在页面 Column 首位、紧贴壳层标题栏下方）
+- [x] 选择模式：首行动作行 = 共用 SelectionTopBar（issue #303 统一版式：✕ 退出 + 「已选择N项」计数（自壳层标题迁入）+ 弹性空白 + 全选 / 反选 / 标签处理 / 删除；#262 定稿：功能项只在顶部动作行，不落底部浮动条；动作行在页面 Column 首位、紧贴壳层标题栏下方）
 - [x] 标签处理 → 单层 bindSheet 全部自定义标签（groupId > 0）复选列表：初始勾选 = 选中书籍标签并集（books.group 位或）；勾 = 批量加、取消 = 批量移除（位掩码口径同 TagGroupRuleApplier / BookshelfQuery）
 - [x] 删除 → 确认弹窗（文案含选中数量）→ 整本下架：先删章节行、再删书行（上游 DeleteBooksUseCase 顺序；deleteOriginal 删源文件与书源 onDeleteFromShelf 回调端口未接线，见 BookshelfViewModel 注释登记）
 - [x] 返回 → 交给 `Navigation` 栈（本页是一级目的地，`hideBackButton(true)`）

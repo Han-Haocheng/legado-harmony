@@ -18,6 +18,14 @@ import { BookSourceImportSheet } from './BookSourceImportSheet';
 import { AppToast } from '../../common';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { SearchScope } from '../../book/search/SearchScope';
+import { SelectionTopBar, SelectionTopBarAction, SelectionTopBarActionTone } from '../../widget/components/SelectionTopBar';
+
+/** 批量功能行动作编号（SelectionTopBar onAction 分派；issue #303 与书架共用组件） */
+const FIND_BATCH_SELECT_ALL: number = 0;
+const FIND_BATCH_INVERT: number = 1;
+const FIND_BATCH_ENABLE: number = 2;
+const FIND_BATCH_DISABLE: number = 3;
+const FIND_BATCH_DELETE: number = 4;
 
 /**
  * 发现页签屏（issue #172 UI 重设计 W2 批 B 规格 v1 §4.6；2026-12-13 用户复测反馈重写，issue #183）。
@@ -45,8 +53,8 @@ import { SearchScope } from '../../book/search/SearchScope';
  *     形态——该页本体已随 #281-3 移除）；搜索=searchEntryDomain+scopeRaw 进全局搜索发现域
  *     （GlobalSearchScreen.ets:160-162 先例，无词带范围分支由本 PR 在其 aboutToAppear 补齐）。
  *   - 批量模式（issue #282）：入口 = 顶栏 ⋮「批量管理」或长按源卡片（长按并选中触发行）。
- *     功能行 = ✕ 退出 / 计数（已选X · 共Y）/ 全选 / 反选 / 启用 / 停用 / 删除，对齐书架 #262
- *     定稿（官方符号 + 40vp 热区 + 无障碍文本；计数上收壳层标题 shellTabTitle）；
+ *     功能行 = ✕ 退出 / 已选择N项 / 全选 / 反选 / 启用 / 停用 / 删除（issue #303 起与书架共用
+ *     SelectionTopBar 统一版式：官方符号 + 40vp 热区 + 无障碍文本；计数自壳层标题迁入动作行）；
  *     勾选态 = AppCheckbox（书架 BookItem editMode 同款形态）；批量动作复用既有
  *     deleteMany / setEnabledBatch；残留防护 = onVisibleAreaChange（切页签）+
  *     UIObserver navDestinationUpdate（进二级页 ON_HIDDEN）双通道重置（书架同款）；
@@ -594,10 +602,8 @@ export struct FindScreen {
     this.publishBatchShellState();
   }
 
-  /** 批量态壳层：标题 = 计数、菜单键清空（书架 publishShellState 批量分支同款形态） */
+  /** 批量态壳层：计数已迁入页内 SelectionTopBar（issue #303），不再改写标题（保持常态「发现」），仅清菜单键 */
   private publishBatchShellState(): void {
-    AppStorage.setOrCreate<string>('shellTabTitle',
-      '已选' + this.selectedUrls.length.toString() + '个 · 共' + this.visibleRows.length.toString() + '个');
     AppStorage.setOrCreate<string[]>('shellMenuKeys', []);
   }
 
@@ -714,58 +720,43 @@ export struct FindScreen {
   }
 
   /**
-   * 批量功能行（#282，书架 editActionRow 同位：build 主体首行）。
-   * ✕ 退出 / 计数 / 全选 / 反选 / 启用 / 停用 / 删除；官方符号 + 40vp 热区 + 无障碍文本。
+   * 批量功能行 = 共用 SelectionTopBar（issue #303：与书架统一版式，
+   * ✕ 关闭 / 已选择N项 / 弹性空白 / 功能组；#282 的动作集合不变，经 onAction 编号分派）。
    */
-  @Builder
-  batchActionRow() {
-    Row({ space: HosSpacing.xs }) {
-      this.batchActionButton($r('sys.symbol.xmark'), '退出选择模式', this.subColor(), (): void => {
-        this.exitBatchMode();
-      })
-      Text('已选' + this.selectedUrls.length.toString() + ' · 共' + this.visibleRows.length.toString())
-        .fontSize(HosType.body3)
-        .fontColor(this.textColor())
-      Blank()
-      this.batchActionButton($r('sys.symbol.checkmark_circle'), '全选', this.textColor(), (): void => {
-        this.selectAllVisible();
-      })
-      this.batchActionButton($r('sys.symbol.swap'), '反选', this.textColor(), (): void => {
-        this.invertSelection();
-      })
-      this.batchActionButton($r('sys.symbol.checkmark'), '启用选中源', this.textColor(), (): void => {
-        this.batchSetEnabled(true);
-      })
-      this.batchActionButton($r('sys.symbol.xmark'), '停用选中源', this.textColor(), (): void => {
-        this.batchSetEnabled(false);
-      })
-      this.batchActionButton($r('sys.symbol.trash'), '删除选中源',
-        this.selectedUrls.length > 0 ? HosColors.warning : this.subColor(), (): void => {
-          this.confirmBatchDelete();
-        })
-    }
-    .width('100%')
-    .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
-    .alignItems(VerticalAlign.Center)
+  private batchActions(): SelectionTopBarAction[] {
+    return [
+      new SelectionTopBarAction(FIND_BATCH_SELECT_ALL, $r('sys.symbol.checkmark_circle'), '全选', false,
+        SelectionTopBarActionTone.NONE),
+      new SelectionTopBarAction(FIND_BATCH_INVERT, $r('sys.symbol.swap'), '反选', false, SelectionTopBarActionTone.NONE),
+      new SelectionTopBarAction(FIND_BATCH_ENABLE, $r('sys.symbol.checkmark'), '启用选中源', false,
+        SelectionTopBarActionTone.NONE),
+      new SelectionTopBarAction(FIND_BATCH_DISABLE, $r('sys.symbol.xmark'), '停用选中源', false,
+        SelectionTopBarActionTone.NONE),
+      new SelectionTopBarAction(FIND_BATCH_DELETE, $r('sys.symbol.trash'), '删除选中源', true,
+        SelectionTopBarActionTone.DANGER)
+    ];
   }
 
-  /** 批量功能行单个动作钮（书架 editActionButton 同款：官方符号 + 40vp 热区 + 无障碍文本） */
-  @Builder
-  batchActionButton(symbol: Resource, label: string, color: ResourceColor, action: () => void) {
-    Button({ type: ButtonType.Normal, stateEffect: true }) {
-      SymbolGlyph(symbol)
-        .fontSize(HosSizes.icon)
-        .fontColor([color])
+  private runBatchAction(action: number): void {
+    if (action === FIND_BATCH_SELECT_ALL) {
+      this.selectAllVisible();
+      return;
     }
-    .width(40)
-    .height(40)
-    .padding(HosSpacing.none)
-    .backgroundColor(Color.Transparent)
-    .borderRadius(HosRadius.smallButton)
-    .accessibilityText(label)
-    .onClick(() => {
-      action();
-    })
+    if (action === FIND_BATCH_INVERT) {
+      this.invertSelection();
+      return;
+    }
+    if (action === FIND_BATCH_ENABLE) {
+      this.batchSetEnabled(true);
+      return;
+    }
+    if (action === FIND_BATCH_DISABLE) {
+      this.batchSetEnabled(false);
+      return;
+    }
+    if (action === FIND_BATCH_DELETE) {
+      this.confirmBatchDelete();
+    }
   }
 
   /**
@@ -899,8 +890,17 @@ export struct FindScreen {
       // 主体：当前分组下的源列表（搜索入口已上收顶栏，主体不再放搜索框）
       Column() {
         if (this.batchMode) {
-          // 批量功能行（#282，书架 editActionRow 同位）
-          this.batchActionRow()
+          // 批量功能行（#303 统一版式，与书架共用 SelectionTopBar）
+          SelectionTopBar({
+            selectedCount: this.selectedUrls.length,
+            onClose: (): void => {
+              this.exitBatchMode();
+            },
+            onAction: (action: number): void => {
+              this.runBatchAction(action);
+            },
+            actions: this.batchActions()
+          })
         }
         if (this.loading) {
           Column() {

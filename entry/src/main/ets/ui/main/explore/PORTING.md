@@ -26,9 +26,10 @@
   （既有实现复用），动作后 `loadAll()` 重读；规则说明 sheet 的「去书源管理」按钮改「停用/启用此源」。
 - **批量模式（#282）**：入口 = 顶栏 ⋮「批量管理」（`ShellMenuController` `'open_explore_batch'`）或
   长按源卡片（进入并选中该行，书架 P4 同口径）；功能行 = ✕/计数/全选/反选/启用/停用/删除
-  （书架 #262 定稿同构：官方符号 + 40vp 热区 + 无障碍文本）；勾选态 = AppCheckbox
-  （BookItem editMode 同款）；批量动作复用 `deleteMany` / `setEnabledBatch`；计数上收壳层标题
-  （`shellTabTitle` + `shellMenuKeys=[]`，退出恢复 `'发现'` + `FIND_MENU_KEYS`）；残留防护 =
+  （issue #303 起与书架共用 `SelectionTopBar` 统一版式：✕ 关闭 + 「已选择N项」+ 弹性空白 + 功能组，
+  官方符号 + 40vp 热区 + 无障碍文本）；勾选态 = AppCheckbox
+  （BookItem editMode 同款）；批量动作复用 `deleteMany` / `setEnabledBatch`；计数迁入页内动作行
+  （issue #303，`shellMenuKeys=[]`，退出恢复 `'发现'` + `FIND_MENU_KEYS`）；残留防护 =
   `onVisibleAreaChange` + `UIObserver navDestinationUpdate`（ON_HIDDEN）双通道 +
   `sourcesRefreshTick`/切组清空。
 - **书源管理页移除（#281-3）**：删 `ui/book/source/manage/`（View+Model）、页面栈宿主
