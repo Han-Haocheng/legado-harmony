@@ -1,4 +1,5 @@
 import { ReadTheme } from '../../../common/Constants';
+import { uiObserver } from '@kit.ArkUI';
 import { AppModule } from '../../../di/AppModule';
 import { BookSource } from '../../../data/entities/BookSource';
 import { BookSourceType } from '../../../constant/BookSourceType';
@@ -14,6 +15,7 @@ import { HosColors, HosRadius, HosType, HosSpacing, HosSizes } from '../../theme
 import { ShellFeedback } from '../../shell/ShellFeedback';
 import { ShellMenuController } from '../../shell/ShellMenuController';
 import { AppToast } from '../../common';
+import { AppCheckbox } from '../../widget/components/AppCheckbox';
 import { SearchScope } from '../../book/search/SearchScope';
 
 /**
@@ -41,6 +43,13 @@ import { SearchScope } from '../../book/search/SearchScope';
  *     刷新=clearExploreKindsCache；删除走确认弹窗（arkui showAlertDialog，原书源管理页同款
  *     形态——该页本体已随 #281-3 移除）；搜索=searchEntryDomain+scopeRaw 进全局搜索发现域
  *     （GlobalSearchScreen.ets:160-162 先例，无词带范围分支由本 PR 在其 aboutToAppear 补齐）。
+ *   - 批量模式（issue #282）：入口 = 顶栏 ⋮「批量管理」或长按源卡片（长按并选中触发行）。
+ *     功能行 = ✕ 退出 / 计数（已选X · 共Y）/ 全选 / 反选 / 启用 / 停用 / 删除，对齐书架 #262
+ *     定稿（官方符号 + 40vp 热区 + 无障碍文本；计数上收壳层标题 shellTabTitle）；
+ *     勾选态 = AppCheckbox（书架 BookItem editMode 同款形态）；批量动作复用既有
+ *     deleteMany / setEnabledBatch；残留防护 = onVisibleAreaChange（切页签）+
+ *     UIObserver navDestinationUpdate（进二级页 ON_HIDDEN）双通道重置（书架同款）；
+ *     点分组切换清空已选（可见集已变）。
  *   - 选中分组持久化（2026-12-13 用户令，issue #183）：点选即存 AppConfigStore settings 单存储
  *     （键 explore_selected_group，与书架 shelfLayout/shelfSort 同一存储），冷启在 loadAll 恢复；
  *     持久化值失效（分组被删 / 无分组）回落默认「全部」并清键，不摆假选中。
@@ -140,6 +149,14 @@ export struct FindScreen {
   @State sheetSource: ExploreSource | null = null;
   /** ⋮ 菜单当前锚定的源 url（'' = 无打开菜单；受控 bindMenu 条件位，同屏只开一个菜单） */
   @State menuTargetUrl: string = '';
+  /** 批量模式（#282）：true = 功能行 + 勾选态生效；进入 = 顶栏 ⋮「批量管理」或长按源卡片 */
+  @State batchMode: boolean = false;
+  /** 批量已选 url 集（重赋新数组触发重渲染；本屏所有可见行都可选） */
+  @State selectedUrls: string[] = [];
+  /** NavDestination 状态监听（书架同款）：进二级页 ON_HIDDEN 时重置批量态（残留防护②） */
+  private navDestCallback: ((info: uiObserver.NavDestinationInfo) => void) | undefined = undefined;
+  /** 当前分组可见行（批量全选/反选/启停/删除的动作面；applyGroup 刷新，非响应式字段） */
+  private visibleRows: ExploreSource[] = [];
 
   private all: ExploreSource[] = [];
   private rawByUrl: Map<string, BookSource> = new Map<string, BookSource>();
@@ -154,14 +171,27 @@ export struct FindScreen {
     ShellMenuController.setFindHandler((menuKey: string): void => {
       this.runMenuKey(menuKey);
     });
+    // 残留防护②（书架 BookshelfScreen 同款）：进二级页主页目的地 ON_HIDDEN → 批量态归零
+    this.navDestCallback = (info: uiObserver.NavDestinationInfo): void => {
+      if (info.state === uiObserver.NavDestinationState.ON_HIDDEN && this.batchMode) {
+        this.exitBatchMode();
+      }
+    };
+    this.getUIContext().getUIObserver().on('navDestinationUpdate', this.navDestCallback);
   }
 
   aboutToDisappear(): void {
     ShellMenuController.clearFindHandler();
+    if (this.navDestCallback !== undefined) {
+      this.getUIContext().getUIObserver().off('navDestinationUpdate', this.navDestCallback);
+      this.navDestCallback = undefined;
+    }
   }
 
   /** 备份恢复/书源导入后重读库（等价上游 FlowEventBus 书源刷新事件，issue #190） */
   onSourcesRefreshTick(propName: string): void {
+    // 数据集可能整体变化：先清批量已选（防残留）再重读
+    this.clearSelection();
     this.loadAll();
   }
 
@@ -345,6 +375,8 @@ export struct FindScreen {
         }
       }
     }
+    this.visibleRows = rows;
+    this.clearSelection();
     this.shown = rows.length;
     this.source.reset(rows as Object[]);
   }
@@ -371,6 +403,11 @@ export struct FindScreen {
   runMenuKey(menuKey: string): void {
     if (menuKey === 'open_explore_search') {
       this.openSearchPage();
+      return;
+    }
+    if (menuKey === 'open_explore_batch') {
+      // 批量模式入口（#282）：原「书源管理」入口位，页面本体已随 #281 移除
+      this.enterBatchMode('');
     }
   }
 
@@ -486,7 +523,133 @@ export struct FindScreen {
     AppToast.show('已清除发现缓存');
   }
 
-  /** 删除确认：arkui showAlertDialog（BookSourceManageView.confirmDeleteSelection 同款形态） */
+  // ---------- 批量模式（#282，书架 #262 定稿同构） ----------
+
+  /** 进入批量模式：firstUrl 非空 = 长按进入并选中该行；'' = 顶栏 ⋮ 进入不预选 */
+  private enterBatchMode(firstUrl: string): void {
+    this.batchMode = true;
+    if (firstUrl.length > 0 && !this.isSelected(firstUrl)) {
+      this.selectedUrls = [firstUrl];
+    }
+    this.publishBatchShellState();
+  }
+
+  /** 退出批量模式并清空已选；壳层标题/菜单键恢复常态（发现 + FIND_MENU_KEYS） */
+  private exitBatchMode(): void {
+    this.batchMode = false;
+    this.clearSelection();
+    AppStorage.setOrCreate<string>('shellTabTitle', '发现');
+    AppStorage.setOrCreate<string[]>('shellMenuKeys', ShellMenuController.FIND_MENU_KEYS);
+  }
+
+  private clearSelection(): void {
+    this.selectedUrls = [];
+  }
+
+  private isSelected(url: string): boolean {
+    return this.selectedUrls.indexOf(url) >= 0;
+  }
+
+  /** 批量态点行 = 切换选中；常态点行 = 进书单（openShow 口径不变，见 sourceCard） */
+  private toggleSelect(url: string): void {
+    const next: string[] = this.selectedUrls.slice();
+    const index: number = next.indexOf(url);
+    if (index >= 0) {
+      next.splice(index, 1);
+    } else {
+      next.push(url);
+    }
+    this.selectedUrls = next;
+    this.publishBatchShellState();
+  }
+
+  private selectAllVisible(): void {
+    const next: string[] = [];
+    for (const row of this.visibleRows) {
+      next.push(row.url);
+    }
+    this.selectedUrls = next;
+    this.publishBatchShellState();
+  }
+
+  /** 反选：可见范围内反转（书架 invertVisibleSelection 同口径） */
+  private invertSelection(): void {
+    const next: string[] = [];
+    for (const row of this.visibleRows) {
+      if (this.selectedUrls.indexOf(row.url) < 0) {
+        next.push(row.url);
+      }
+    }
+    this.selectedUrls = next;
+    this.publishBatchShellState();
+  }
+
+  /** 批量态壳层：标题 = 计数、菜单键清空（书架 publishShellState 批量分支同款形态） */
+  private publishBatchShellState(): void {
+    AppStorage.setOrCreate<string>('shellTabTitle',
+      '已选' + this.selectedUrls.length.toString() + '个 · 共' + this.visibleRows.length.toString() + '个');
+    AppStorage.setOrCreate<string[]>('shellMenuKeys', []);
+  }
+
+  /** 批量删除：确认弹窗 → deleteMany（既有实现）→ 重读库；全清后随退出批量（书架定稿口径） */
+  private confirmBatchDelete(): void {
+    if (this.selectedUrls.length === 0) {
+      AppToast.show('先勾选要删除的书源');
+      return;
+    }
+    const params: AlertDialogParamWithButtons = {
+      title: '批量删除书源',
+      message: '确定删除选中的 ' + this.selectedUrls.length.toString() + ' 个书源吗？',
+      autoCancel: true,
+      primaryButton: { value: '取消', action: () => {} },
+      secondaryButton: {
+        value: '删除',
+        fontColor: HosColors.warning,
+        action: (): void => {
+          this.batchDelete();
+        }
+      }
+    };
+    this.getUIContext().showAlertDialog(params);
+  }
+
+  private async batchDelete(): Promise<void> {
+    try {
+      const urls: string[] = this.selectedUrls.slice();
+      await AppModule.bookSources.deleteMany(urls);
+      AppToast.show('已删除 ' + urls.length.toString() + ' 个书源');
+      this.clearSelection();
+      await this.loadAll();
+      if (this.batchMode && this.selectedUrls.length === 0) {
+        this.exitBatchMode();
+      }
+    } catch (err) {
+      const message: string = (err as Error).message;
+      Logger.error('FindScreen.batchDelete failed: ' + message);
+      AppToast.show('删除失败：' + message);
+    }
+  }
+
+  /** 批量启停：setEnabledBatch 既有实现复用；动作后重读库刷新「可用/停用」列 */
+  private async batchSetEnabled(enabled: boolean): Promise<void> {
+    if (this.selectedUrls.length === 0) {
+      AppToast.show(enabled ? '先勾选要启用的书源' : '先勾选要停用的书源');
+      return;
+    }
+    try {
+      const urls: string[] = this.selectedUrls.slice();
+      await AppModule.bookSources.setEnabledBatch(urls, enabled);
+      AppToast.show((enabled ? '已启用 ' : '已停用 ') + urls.length.toString() + ' 个书源');
+      this.clearSelection();
+      await this.loadAll();
+    } catch (err) {
+      const message: string = (err as Error).message;
+      Logger.error('FindScreen.batchSetEnabled failed: ' + message);
+      AppToast.show('批量启停失败：' + message);
+    }
+  }
+
+  /** 删除确认：arkui showAlertDialog（书架批量删除同款形态；原管理页同款已被 #281 移除） */
   private confirmDeleteSource(item: ExploreSource): void {
     const params: AlertDialogParamWithButtons = {
       title: '删除书源',
@@ -541,7 +704,63 @@ export struct FindScreen {
   }
 
   /**
-   * 源卡片（#267 三修订后 + #281 元信息行）：名主行 + 可用/停用与类型副行 + 右侧 ⋮ 操作锚。
+   * 批量功能行（#282，书架 editActionRow 同位：build 主体首行）。
+   * ✕ 退出 / 计数 / 全选 / 反选 / 启用 / 停用 / 删除；官方符号 + 40vp 热区 + 无障碍文本。
+   */
+  @Builder
+  batchActionRow() {
+    Row({ space: HosSpacing.xs }) {
+      this.batchActionButton($r('sys.symbol.xmark'), '退出选择模式', this.subColor(), (): void => {
+        this.exitBatchMode();
+      })
+      Text('已选' + this.selectedUrls.length.toString() + ' · 共' + this.visibleRows.length.toString())
+        .fontSize(HosType.body3)
+        .fontColor(this.textColor())
+      Blank()
+      this.batchActionButton($r('sys.symbol.checkmark_circle'), '全选', this.textColor(), (): void => {
+        this.selectAllVisible();
+      })
+      this.batchActionButton($r('sys.symbol.swap'), '反选', this.textColor(), (): void => {
+        this.invertSelection();
+      })
+      this.batchActionButton($r('sys.symbol.checkmark'), '启用选中源', this.textColor(), (): void => {
+        this.batchSetEnabled(true);
+      })
+      this.batchActionButton($r('sys.symbol.xmark'), '停用选中源', this.textColor(), (): void => {
+        this.batchSetEnabled(false);
+      })
+      this.batchActionButton($r('sys.symbol.trash'), '删除选中源',
+        this.selectedUrls.length > 0 ? HosColors.warning : this.subColor(), (): void => {
+          this.confirmBatchDelete();
+        })
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs, bottom: HosSpacing.xs })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  /** 批量功能行单个动作钮（书架 editActionButton 同款：官方符号 + 40vp 热区 + 无障碍文本） */
+  @Builder
+  batchActionButton(symbol: Resource, label: string, color: ResourceColor, action: () => void) {
+    Button({ type: ButtonType.Normal, stateEffect: true }) {
+      SymbolGlyph(symbol)
+        .fontSize(HosSizes.icon)
+        .fontColor([color])
+    }
+    .width(40)
+    .height(40)
+    .padding(HosSpacing.none)
+    .backgroundColor(Color.Transparent)
+    .borderRadius(HosRadius.smallButton)
+    .accessibilityText(label)
+    .onClick(() => {
+      action();
+    })
+  }
+
+  /**
+   * 源卡片（#267 三修订后 + #281 元信息行；#282 批量勾选态）：名主行 + 可用/停用与类型副行
+   * + 右侧 ⋮ 操作锚（批量态保留锚可开单源菜单）；批量态前置 AppCheckbox（BookItem 同款）。
    * 点主行 = 进发现书单（openShow 口径不变）；
    * 点 ⋮ = 受控 bindMenu 六项操作。整行即卡片（HosRadius.card + HosColors.surface），点行与点 ⋮
    * 各自独立消费点击（ArkUI 子组件 onClick 不冒泡，SwitchRow 行卡+开关双击点同款前提）。
@@ -550,6 +769,15 @@ export struct FindScreen {
   sourceCard(item: Object) {
     ListItem() {
       Row() {
+        if (this.batchMode) {
+          // 勾选态（书架 BookItem editMode 同款形态：AppCheckbox 前置列）
+          AppCheckbox({
+            checked: this.isSelected((item as ExploreSource).url),
+            onCheckedChange: (value: boolean) => {
+              this.toggleSelect((item as ExploreSource).url);
+            }
+          })
+        }
         Column() {
           Text((item as ExploreSource).name)
             .fontSize(HosType.subtitle1)
@@ -591,11 +819,24 @@ export struct FindScreen {
       .constraintSize({ minHeight: HosSizes.touchTarget })
       .padding({ left: HosSpacing.lg, right: HosSpacing.md, top: HosSpacing.sm, bottom: HosSpacing.sm })
       .borderRadius(HosRadius.card)
-      .backgroundColor(HosColors.surface)
+      .backgroundColor(this.batchMode && this.isSelected((item as ExploreSource).url)
+        ? HosColors.surfaceContainerLow : HosColors.surface)
       .onClick(() => {
-        this.openShow(item as ExploreSource);
+        if (this.batchMode) {
+          this.toggleSelect((item as ExploreSource).url);
+        } else {
+          this.openShow(item as ExploreSource);
+        }
       })
-      .accessibilityText((item as ExploreSource).name + '，点按进入发现书单或查看发现规则')
+      .gesture(LongPressGesture({ repeat: false }).onAction(() => {
+        if (!this.batchMode) {
+          // 长按 = 进入批量模式并选中该行（书架 P4 同口径，#282）
+          this.enterBatchMode((item as ExploreSource).url);
+        }
+      }))
+      .accessibilityText((item as ExploreSource).name +
+        (this.batchMode ? (this.isSelected((item as ExploreSource).url) ? '，已选中' : '')
+          : '，点按进入发现书单或查看发现规则'))
     }
     .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
   }
@@ -647,6 +888,10 @@ export struct FindScreen {
 
       // 主体：当前分组下的源列表（搜索入口已上收顶栏，主体不再放搜索框）
       Column() {
+        if (this.batchMode) {
+          // 批量功能行（#282，书架 editActionRow 同位）
+          this.batchActionRow()
+        }
         if (this.loading) {
           Column() {
             LoadingProgress()
@@ -700,6 +945,12 @@ export struct FindScreen {
           .scrollBar(BarState.Off)
         }
       }
+      .onVisibleAreaChange([0, 1], (isVisible: boolean, currentRatio: number): void => {
+        // 残留防护①（书架同款）：切页签/被覆盖完全不可见 → 批量态归零
+        if (!isVisible && currentRatio <= 0 && this.batchMode) {
+          this.exitBatchMode();
+        }
+      })
       .width('100%')
       .height('100%')
       .backgroundColor(HosColors.background)

@@ -208,7 +208,7 @@ struct ShellNavPage {
     if (k === 'shell_my_settings') {
       // 设置唯一入口=我的页齿轮（#183 IA-11）
       MainNavigator.navigateToRoute(ROUTE_SETTINGS, new Object());
-    } else if (k === 'open_explore_search') {
+    } else if (k === 'open_explore_search' || k === 'open_explore_batch') {
       ShellMenuController.invokeFind(k);
     } else if (k === 'open_rss_search' || k.startsWith('open_rss_')) {
       ShellMenuController.invokeSubscribe(k);
