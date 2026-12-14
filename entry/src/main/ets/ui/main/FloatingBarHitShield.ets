@@ -21,8 +21,10 @@ import { HosSizes } from '../theme/HosTokens';
  *    （ShellScroller 四屏消费不变）；hitTestBehavior(HitTestMode.Block)（enums.d.ts：自身
  *    响应并阻塞兄弟与祖先——只吞点按，不产生滚动拦截语义）。
  *
- * 使用方式：MainShell.tabContents 内容流末尾挂一次 FloatingBarHitShield()；普通底栏回落
- * 分支（API<23）不挂——平铺 bar 不与内容重叠，无穿透面。
+ * 使用方式（#293 注释修正 2026-12-14）：MainShell.tabContents 内容流末尾挂一次
+ * FloatingBarHitShield()；悬浮胶囊与普通底栏回退（API<23）两分支共用该 Builder，
+ * 均挂载本遮罩。拦截面=悬浮胶囊带内两侧与下方；回退分支平铺 bar 不与内容重叠，
+ * 遮罩在该分支无可拦穿透面，代码统一挂载不分支。
  */
 @Component
 export struct FloatingBarHitShield {
