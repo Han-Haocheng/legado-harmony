@@ -1,6 +1,7 @@
 import { ReadTheme } from '../../../common/Constants';
 import { AppModule } from '../../../di/AppModule';
 import { BookSource } from '../../../data/entities/BookSource';
+import { BookSourceType } from '../../../constant/BookSourceType';
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import type { ConfigValue } from '../../../help/config/ConfigPrefs';
 import { BookSourceGroup } from '../../../data/repository/BookSourceRepository';
@@ -29,24 +30,27 @@ import { SearchScope } from '../../book/search/SearchScope';
  *     （GlobalSearchScreen 聚焦发现域）。HDS 口径（ux-design search-0000001956852741 §如何使用_7）：
  *     「搜索栏通常放置在窗口顶部，与标题栏合一，可展开搜索框或折叠为搜索图标」——入口取
  *     折叠图标形态（与书架页签一致），目标页为标准二级页（NavDestination 默认转场）。
- *   - 源卡片（2026-12-14 issue #267 三修订）：主行只剩书源名——删书本图标前缀节点、删名字下分类行
- *     节点；右侧「有发现规则/无发现规则」状态文本换成 ⋮ 操作锚 SymbolGlyph(sys.symbol.ellipsis_circle)
+ *   - 源卡片（2026-12-14 issue #267 三修订；#281 增补元信息行）：主行=书源名，名字下补一行
+ *     「可用/停用」+「书源类型」（bookSourceType 既有字段读库；停用源以文字标出）；
+ *     右侧 ⋮ 操作锚 SymbolGlyph(sys.symbol.ellipsis_circle)
  *     （Index.ets:133 书架顶栏同语义三点菜单先例）：受控 bindMenu(isShow, MenuElement[])，
- *     六项=置顶/编辑/搜索/登录/刷新/删除，
+ *     七项=置顶/编辑/搜索/登录/启停/刷新/删除（#281-2 启停=setEnabled 既有实现复用），
  *     登录项按源含登录URL条件显隐；置顶=DAO @Transaction moveToTop（customOrder=minOrder-1，
  *     任务公式 updateCustomOrder(source, minOrder-1) 的既有唯一实现，ExploreRepository 同款调用），
  *     成功后 loadAll() 重读库刷新列表（issue #280；上游 Room Flow 数据变更自动重发的可见效果等价）；
- *     刷新=clearExploreKindsCache；删除走确认弹窗（BookSourceManageView.confirmDeleteSelection
- *     同款 arkui showAlertDialog）；搜索=searchEntryDomain+scopeRaw 进全局搜索发现域
+ *     刷新=clearExploreKindsCache；删除走确认弹窗（arkui showAlertDialog，原书源管理页同款
+ *     形态——该页本体已随 #281-3 移除）；搜索=searchEntryDomain+scopeRaw 进全局搜索发现域
  *     （GlobalSearchScreen.ets:160-162 先例，无词带范围分支由本 PR 在其 aboutToAppear 补齐）。
  *   - 选中分组持久化（2026-12-13 用户令，issue #183）：点选即存 AppConfigStore settings 单存储
  *     （键 explore_selected_group，与书架 shelfLayout/shelfSort 同一存储），冷启在 loadAll 恢复；
  *     持久化值失效（分组被删 / 无分组）回落默认「全部」并清键，不摆假选中。
  *
- * 数据面零改动（不新增表、不新增查询）：来源列表 = AppModule.bookSources.getAllEnabled()；
- * 分组名清单 = AppModule.bookSources.allGroups()；分组成员判定 = BookSource.hasGroup(group)
- * （1:1 面，上游 BookSource.getGroupSet 语义）；「全部 / 未分组」为侧栏伪分组，未分组 =
- * 分组串为 null/空白，计数由本屏用同一条列表现算，与主体列表（启用源）口径一致。
+ * 数据面零改动（不新增表、不新增查询）：来源列表 = AppModule.bookSources.getAll()（#281-1
+ * 改全量口径：含停用源，配合「可用/停用」列与启停操作；启用序仍为 custom_order asc，
+ * getAll/getAllEnabled 同序）；分组名清单 = AppModule.bookSources.allGroups()；
+ * 分组成员判定 = BookSource.hasGroup(group)（1:1 面，上游 BookSource.getGroupSet 语义）；
+ * 「全部 / 未分组」为侧栏伪分组，未分组 = 分组串为 null/空白，计数由本屏用同一条列表现算，
+ * 与主体列表（全量源）口径一致。
  * 可用来源进 ROUTE_EXPLORE_SHOW，不可用来源弹规则说明（不摆假内容）。
  *
  * 令牌：HosTokens 过渡层（用户裁决 4，W1 口径）；侧栏宽度用百分比（'30%'）+
@@ -71,6 +75,30 @@ class ExploreSource {
   hasExploreRule: boolean = false;
   exploreEnabled: boolean = false;
   exploreUrl: string = '';
+  /** 是否可用（#281-1）：source.enabled，停用源在列表里以「停用」标出 */
+  enabled: boolean = false;
+  /** 书源类型文案（#281-1）：bookSourceType 既有字段 → 文本/音频/图片/文件/视频 */
+  typeText: string = '';
+
+  /** 上游 BookSourceType 常量 → 中文文案；未知值落「未知」不摆假 */
+  static typeLabel(type: number | null | undefined): string {
+    if (type === null || type === undefined || type === BookSourceType.default) {
+      return '文本';
+    }
+    if (type === BookSourceType.audio) {
+      return '音频';
+    }
+    if (type === BookSourceType.image) {
+      return '图片';
+    }
+    if (type === BookSourceType.file) {
+      return '文件';
+    }
+    if (type === BookSourceType.video) {
+      return '视频';
+    }
+    return '未知';
+  }
 
   static of(source: BookSource): ExploreSource {
     const item: ExploreSource = new ExploreSource();
@@ -82,6 +110,8 @@ class ExploreSource {
     item.exploreUrl = exploreUrl === null || exploreUrl === undefined ? '' : exploreUrl;
     item.hasExploreRule = item.exploreUrl.trim().length > 0;
     item.exploreEnabled = source.enabledExplore === true;
+    item.enabled = source.enabled === true;
+    item.typeText = ExploreSource.typeLabel(source.bookSourceType);
     return item;
   }
 }
@@ -103,6 +133,7 @@ export struct FindScreen {
   @State selectedKey: string = GROUP_KEY_ALL;
   @State groupRows: GroupRow[] = [];
   @State total: number = 0;
+  @State disabledCount: number = 0;
   @State withRule: number = 0;
   @State shown: number = 0;
   @State sheetMode: number = SHEET_NONE;
@@ -144,24 +175,29 @@ export struct FindScreen {
 
   private async loadAll(): Promise<void> {
     try {
-      const sources: BookSource[] = await AppModule.bookSources.getAllEnabled();
+      const sources: BookSource[] = await AppModule.bookSources.getAll();
       const items: ExploreSource[] = [];
       this.rawByUrl = new Map<string, BookSource>();
       let withRule: number = 0;
+      let disabled: number = 0;
       for (const raw of sources) {
         const item: ExploreSource = ExploreSource.of(raw);
         if (item.hasExploreRule) {
           withRule = withRule + 1;
         }
+        if (!item.enabled) {
+          disabled = disabled + 1;
+        }
         items.push(item);
         this.rawByUrl.set(item.url, raw);
       }
-      // 显示序 = 读库序（issue #280，替换原名称 localeCompare 重排）：getAllEnabled 的
-      // SQL_QUERY_ENABLED 已按 custom_order ASC 返回（BookSourceRepositoryImpl.ets:78-79），
-      // 与上游 BookSourceDao.kt:23/79 及发现屏取数链 flowExplore/flowGroupExplore 的
-      // order by customOrder asc 同款；置顶（customOrder=minOrder-1）后读库首位即列表首位。
+      // 显示序 = 读库序（issue #280，替换原名称 localeCompare 重排）：getAll/getAllEnabled 同按
+      // custom_order ASC 返回（BookSourceRepositoryImpl.ets），与上游 BookSourceDao.kt:23/79 及
+      // 发现屏取数链 flowExplore/flowGroupExplore 的 order by customOrder asc 同款；
+      // #281-1 起本屏读全量（含停用源），置顶（customOrder=minOrder-1）后读库首位即列表首位。
       this.all = items;
       this.total = items.length;
+      this.disabledCount = disabled;
       this.withRule = withRule;
       this.groupRows = await this.buildGroupRows();
       this.loadError = '';
@@ -237,9 +273,9 @@ export struct FindScreen {
   }
 
   /**
-   * 侧栏分组行：全部 + allGroups() 的分组名（启用源计数现算）+ 未分组（有才显示）。
+   * 侧栏分组行：全部 + allGroups() 的分组名（全量源计数现算，#281-1）+ 未分组（有才显示）。
    * 分组名清单来自 book_sources.book_source_group 列的派生投影（allGroups），计数用本屏
-   * 已加载的启用源列表现算，保证与主体列表口径一致（allGroups.count 是全量口径，含停用源）。
+   * 已加载的全量源列表现算，保证与主体列表口径一致（allGroups.count 也是全量口径）。
    */
   private async buildGroupRows(): Promise<GroupRow[]> {
     const rows: GroupRow[] = [];
@@ -378,6 +414,12 @@ export struct FindScreen {
       });
     }
     items.push({
+      value: item.enabled ? '停用' : '启用',
+      action: (): void => {
+        this.toggleSource(item);
+      }
+    });
+    items.push({
       value: '刷新',
       action: (): void => {
         this.refreshSource(item);
@@ -428,6 +470,19 @@ export struct FindScreen {
     const param: SourceLoginParam = new SourceLoginParam();
     param.sourceUrl = item.url;
     MainNavigator.navigateToRoute(ROUTE_SOURCE_LOGIN, param);
+  }
+
+  /** 启停（#281-2）：BookSourceRepository.setEnabled 既有实现复用；停用后源留在列表标「停用」 */
+  private async toggleSource(item: ExploreSource): Promise<void> {
+    try {
+      await AppModule.bookSources.setEnabled(item.url, !item.enabled);
+      AppToast.show(item.enabled ? '已停用' : '已启用');
+      await this.loadAll();
+    } catch (err) {
+      const message: string = (err as Error).message;
+      Logger.error('FindScreen.toggleSource failed: ' + message);
+      AppToast.show('启停失败：' + message);
+    }
   }
 
   /** 刷新：清该书源发现分类缓存（BookSource.clearExploreKindsCache），下次进书单按需重新解析 */
@@ -495,7 +550,8 @@ export struct FindScreen {
   }
 
   /**
-   * 源卡片（issue #267 三修订后）：纯名主行 + 右侧 ⋮ 操作锚。点主行 = 进发现书单（openShow 口径不变）；
+   * 源卡片（#267 三修订后 + #281 元信息行）：名主行 + 可用/停用与类型副行 + 右侧 ⋮ 操作锚。
+   * 点主行 = 进发现书单（openShow 口径不变）；
    * 点 ⋮ = 受控 bindMenu 六项操作。整行即卡片（HosRadius.card + HosColors.surface），点行与点 ⋮
    * 各自独立消费点击（ArkUI 子组件 onClick 不冒泡，SwitchRow 行卡+开关双击点同款前提）。
    */
@@ -503,12 +559,25 @@ export struct FindScreen {
   sourceCard(item: Object) {
     ListItem() {
       Row() {
-        Text((item as ExploreSource).name)
-          .fontSize(HosType.subtitle1)
-          .fontColor(this.textColor())
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
+        Column() {
+          Text((item as ExploreSource).name)
+            .fontSize(HosType.subtitle1)
+            .fontColor(this.textColor())
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Row({ space: HosSpacing.md }) {
+            Text((item as ExploreSource).enabled ? '可用' : '停用')
+              .fontSize(HosType.caption)
+              .fontColor(this.subColor())
+            Text((item as ExploreSource).typeText)
+              .fontSize(HosType.caption)
+              .fontColor(this.subColor())
+          }
+          .margin({ top: HosSpacing.xs })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
         SymbolGlyph($r('sys.symbol.ellipsis_circle'))
           .width(HosSizes.touchTarget)
           .height(HosSizes.touchTarget)
@@ -544,11 +613,11 @@ export struct FindScreen {
   emptyState() {
     ListItem() {
       Column() {
-        Text(this.total === 0 ? '还没有启用任何书源' : '这个分组下没有书源')
+        Text(this.total === 0 ? '还没有任何书源' : '这个分组下没有书源')
           .fontSize(HosType.subtitle1)
           .fontColor(this.textColor())
         Text(this.total === 0
-          ? '从顶栏菜单打开书源管理，导入书源后这里会列出每个书源的发现规则'
+          ? '通过备份恢复或书源导入写入书源后，这里会列出每个书源的发现规则'
           : '换个分组试试')
           .fontSize(HosType.body3)
           .fontColor(this.subColor())
@@ -616,8 +685,8 @@ export struct FindScreen {
           .justifyContent(FlexAlign.Center)
           .padding({ left: HosSpacing.xl, right: HosSpacing.xl })
         } else {
-          Text('已启用书源 ' + this.total.toString() + ' 个，其中带发现规则 ' + this.withRule.toString()
-            + ' 个 · 当前显示 ' + this.shown.toString() + ' 个')
+          Text('书源共 ' + this.total.toString() + ' 个（停用 ' + this.disabledCount.toString() + ' 个），'
+            + '带发现规则 ' + this.withRule.toString() + ' 个 · 当前显示 ' + this.shown.toString() + ' 个')
             .fontSize(HosType.caption)
             .fontColor(this.subColor())
             .width('100%')
@@ -678,14 +747,16 @@ export struct FindScreen {
           .width('100%')
           .margin({ top: HosSpacing.sm })
         Row() {
-          Button('去书源管理')
+          Button(this.sheetSource !== null && this.sheetSource.enabled ? '停用此源' : '启用此源')
             .fontSize(HosType.body2)
             .constraintSize({ minHeight: HosSizes.smallButton })
             .backgroundColor(HosColors.componentNormal)
             .fontColor(HosColors.textPrimary)
             .onClick(() => {
               this.sheetMode = SHEET_NONE;
-              this.openSourceManage();
+              if (this.sheetSource !== null) {
+                this.toggleSource(this.sheetSource);
+              }
             })
           Button('为什么进不了')
             .fontSize(HosType.body2)
@@ -796,7 +867,7 @@ struct PreviewFindScreen {
 
       // 主体（mock 源列表；搜索入口在顶栏，主体不放搜索框）
       Column() {
-        Text('已启用书源 3 个 · 当前显示 3 个')
+        Text('书源共 3 个（停用 0 个），带发现规则 3 个 · 当前显示 3 个')
           .fontSize(HosType.caption)
           .fontColor(HosColors.textSecondary)
           .width('100%')
