@@ -33,7 +33,8 @@ import { ROUTE_SEARCH, SearchParam } from '../MainNavKey';
  *     （GlobalSearchScreen 聚焦订阅域；目标页 NavDestination 官方默认转场）。
  *   ② 订阅页主体改 ArkUI 标准 Web 组件（网页形态打开，与发现页的原生列表相区别）：
  *     首屏 = RssWebView（新目录 ui/rss/webview/，Web + webviewController 官方默认配置），
- *     起始页 = 第一个已启用订阅源的 sourceUrl（无源时空屏等待，顶部菜单可新建/导入）；
+ *     起始页 = 第一个 http/https 直链订阅源（@js: 等动态源跳过，见 homeUrl 注释；
+ *     无可用源时空屏等待，顶部菜单可新建/导入）；
  *     点顶部菜单「订阅源管理」进源列表（PAGE_SOURCES，沿用 HdsListItemCard 原生列表），
  *     源 → 分类 → 文章 → 阅读页栈语义不变。
  *
@@ -354,11 +355,17 @@ export struct SubscribeScreen {
     }
   }
 
-  /** 网页形态起始页：第一个已启用订阅源的 sourceUrl（无源时返回空串） */
+  /**
+   * 网页形态起始页：第一个「http/https 直链」订阅源的 sourceUrl（没有则返回空串）。
+   * @js: 等动态地址不是可直开的网页（2026-12-14 issue #263 实测：首个源为
+   * "http@js:eval(...)"，直接交给 Web({src}) 后整页空白、布局树只剩一个空 Web 节点），
+   * 这类源必须走源 → 分类 → 文章的原生链路，此处跳过并回退源列表页。
+   */
   private homeUrl(): string {
     for (const item of this.items) {
-      if (item.sourceUrl.trim().length > 0) {
-        return item.sourceUrl;
+      const url: string = item.sourceUrl.trim();
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        return url;
       }
     }
     return '';
