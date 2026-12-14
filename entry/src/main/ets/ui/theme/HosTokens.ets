@@ -344,6 +344,14 @@ export class HosSpacing {
 export class HosSizes {
   /** 顶栏/导航栏高度 56vp（navigation_bar_height） */
   static readonly topBarHeight: number = 56;
+  /**
+   * 底部页签栏高度 · 悬浮样式档 56vp（#306 P3 补档）。官方默认值档位：ui-design-hdstabs
+   * barHeight.md「vertical=false 时 48vp / 悬浮样式时 56vp」，出处
+   * viking://resources/huawei/references/ui-design-hdstabs.md/HdsTabs_底部页签/属性/barHeight.md。
+   */
+  static readonly bottomTabBar: number = 56;
+  /** 底部页签栏高度 · 平铺档 48vp（同上出处：vertical=false 非悬浮默认 48vp） */
+  static readonly bottomTabBarFlat: number = 48;
   /** 可交互行最小高度 56vp（titlebar/列表行基线；大字体下由内容撑高） */
   static readonly rowMinHeight: number = 56;
   /** 触控热区下限 40vp（HDS §2.3 强制标准） */

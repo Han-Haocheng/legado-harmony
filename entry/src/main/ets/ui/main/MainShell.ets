@@ -49,7 +49,7 @@ import { SubscribeScreen } from './rss/SubscribeScreen';
 import { RouteParams } from './routes/RouteParams';
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
-import { HosColors } from '../theme/HosTokens';
+import { HosColors, HosSizes } from '../theme/HosTokens';
 import { ShellMenuController } from '../shell/ShellMenuController';
 
 @Component
@@ -59,6 +59,11 @@ export struct MainShell {
   @State showBottomView: boolean = true;
   @State labelVisibilityMode: string = 'auto';
   private viewModel: MainViewModel = new MainViewModel();
+  /**
+   * route 分域标题快照（#304 竞态修法）：页内写点只发生在该页签激活期间，切出时快照
+   * AppStorage 现值到该 route 名下、重入时重播。key = MainDestination.route。
+   */
+  private lastTitleByRoute: Record<string, string> = {};
 
   /**
    * 悬浮胶囊底栏可用性（P3 口径，#183 规格 v2 §1）：barFloatingStyle/barOverlap 的
@@ -82,10 +87,17 @@ export struct MainShell {
     this.publishShellState();
   }
 
-  /** 把当前页签标题与菜单键广播给 HdsNavigation.titleBar（pages/Index.ets 构建） */
+  /**
+   * 把当前页签标题与菜单键广播给 HdsNavigation.titleBar（pages/Index.ets 构建）。
+   * 标题按 route 分域重播（#304）：shellTabTitle 单键双写者——页签屏在 aboutToAppear 写
+   * 页内标题（TabContent 首建一次、重现不重跑），壳层切换时写页签 label；若重入仍无条件
+   * 写 label，会覆盖页内分组名标题（失同步场景）。故重播 lastTitleByRoute 快照，
+   * 无快照才落 label。
+   */
   private publishShellState(): void {
     const current: MainDestination = this.destinations[this.currentIndex] ?? this.destinations[0];
-    AppStorage.setOrCreate<string>('shellTabTitle', current === undefined ? '书架' : current.label);
+    const replayed: string | undefined = current === undefined ? undefined : this.lastTitleByRoute[current.route];
+    AppStorage.setOrCreate<string>('shellTabTitle', replayed ?? (current === undefined ? '书架' : current.label));
     let menuKeys: string[] = [];
     if (current !== undefined) {
       if (current.route === 'bookshelf') {
@@ -106,7 +118,21 @@ export struct MainShell {
     if (this.currentIndex === index) {
       return;
     }
+    this.handleTabSwitch(index);
+  }
+
+  /**
+   * 页签切换统一入口（#304）：切出页签先快照其最后一次广播的标题（AppStorage 现值 =
+   * 该页签激活期间页内/壳层共同形成的语义），再更新 index 并广播。两个底栏分支
+   * （FloatingTabBar.onIndexChange / 回落 HdsTabs.onChange）都经这里，重播口径一致。
+   */
+  private handleTabSwitch(index: number): void {
+    const prev: MainDestination = this.destinations[this.currentIndex];
+    if (prev !== undefined) {
+      this.lastTitleByRoute[prev.route] = AppStorage.get<string>('shellTabTitle') ?? prev.label;
+    }
     this.currentIndex = index;
+    this.publishShellState();
   }
 
   private switchToRoute(route: string): void {
@@ -378,8 +404,9 @@ export struct MainShell {
    * 4 页签壳（#183 IA-1）：书架/发现/订阅/我的。
    * 悬浮胶囊（P3，#183 round-5）：API>=23 桶挂独立模块 FloatingTabBar（官方悬浮形态
    * 三约束 + barFloatingStyle 常态默认对象 + bar 材质默认启用与外观开关解耦）；带内穿透
-   * 由 FloatingBarHitShield 内容侧拦截；API<23 桶回退普通底栏（平铺 bar 不与内容重叠，
-   * 不挂遮罩）。
+   * 由 FloatingBarHitShield 内容侧拦截。API<23 桶回退普通底栏：平铺 bar 不与内容重叠、
+   * 无带内穿透面，但 tabContents 两分支共用同一 Builder，回落分支同样挂载遮罩（#299
+   * 已核事实）——遮罩在回落分支仅按内容流原位占 56vp 高（观感定稿项，未验证登记）。
    */
   build() {
     if (this.floatingBarSupported() && this.showBottomView) {
@@ -390,8 +417,7 @@ export struct MainShell {
         index: this.currentIndex,
         tabCount: this.destinations.length,
         onIndexChange: (index: number): void => {
-          this.currentIndex = index;
-          this.publishShellState();
+          this.handleTabSwitch(index);
         },
       })
         .width('100%')
@@ -402,14 +428,18 @@ export struct MainShell {
       }
       .barMode(BarMode.Fixed)
       // issue #291：底部页签 barHeight 必须显式数值——'auto' 会解析为 0（按键穿透+材质不渲染）。
-      // 48vp = 官方 HdsTabs barHeight 默认值档位（vertical=false），出处 ui-design-hdstabs barHeight.md。
-      .barHeight(this.showBottomView ? 48 : 0)
+      // 48vp = 官方 HdsTabs barHeight 默认值档位（vertical=false 平铺），出处 ui-design-hdstabs
+      // barHeight.md；0 = showBottomView 关时隐藏底栏（结构值，非设计令牌）。
+      .barHeight(this.showBottomView ? HosSizes.bottomTabBarFlat : 0)
+      // #306 P2：官方默认 barBackgroundColor = Color.Transparent（viking://resources/huawei/
+      // references/ui-design-hdstabs.md/HdsTabs_底部页签/属性/barBackgroundColor.md）；此处有意
+      // 覆盖为主题 surface 实色背板，偏差登记 docs/known-deviations.md「壳层清理批」节，
+      // 观感定稿待设备回归。
       .barBackgroundColor(HosColors.surface)
       .scrollable(true)
       .animationDuration(200)
       .onChange((index: number) => {
-        this.currentIndex = index;
-        this.publishShellState();
+        this.handleTabSwitch(index);
       })
       .width('100%')
       .layoutWeight(1)
