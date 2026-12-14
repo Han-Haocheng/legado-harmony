@@ -4,7 +4,8 @@
 //  1. setCoroutineContext / ensureActive：Promise 无协作取消点，去掉。
 //  2. mapAsync 并发解析多页目录：本端串行 for 循环（缓存线程数来自 DownloadCacheSettingsGateway，
 //     设置面未接入，见 TODO；串行结果与并发一致，只是慢）。
-//  3. formatJs 逐章标题格式化：依赖 Rhino（JsEngineClient 无 source 作用域），先按 TODO 跳过并记一条日志。
+//  3. formatJs 逐章标题格式化：#276 起经 JsRuleEval.evalRaw 真实求值（java 宿主面可用，
+//     chapter 实体位为标量投影：index/title；gInt 语义=计数器初值 0）。
 //  4. preserveChapterMetadata：依赖 appDb.bookChapterDao（产品 DB 单例未就绪），TODO 跳过（会丢已读元数据）。
 //  5. ContentProcessor.getTitleReplaceRules / 两个设置网关：设置面未接入，先传 null/false/0 并标 TODO；
 //     getDisplayTitle 的形参与上游一致，等设置接入后直接换实参。
@@ -17,6 +18,7 @@ import { TocEmptyException } from '../../exception/TocEmptyException';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { Debug } from '../Debug';
+import { JsRuleEval } from '../../service/jsengine/JsRuleEval';
 
 /** 上游 Pair<List<BookChapter>, List<String>>：目录页数据 + 后续页地址 */
 class ChapterData {
@@ -107,9 +109,23 @@ export class BookChapterList {
     }
     const formatJs: string | null = tocRule.formatJs;
     if (formatJs !== null && formatJs.trim().length > 0) {
-      // TODO(依赖缺失): 上游用 Rhino 逐章跑 formatJs（bindings: gInt/index/chapter/title）。
-      // 产品 JsEngineClient 无 source 作用域、也不能把 BookChapter 活对象传进 Worker，故跳过；标题保持原样。
-      Debug.log(book.origin, '◇formatJs 章节标题格式化尚未移植（Rhino source 作用域缺失），标题保持原样');
+      // 上游 BookChapterList.kt:141-159：Rhino 逐章跑 formatJs（bindings: gInt=0/index/chapter/title），
+      // 失败只记日志、标题保持原样（runCatching.onFailure）。本端逐章同步求值（js 段 ≤1s 超时由
+      // JsEngineClient 兜底），失败同样只记日志；chapter 实体位以标量投影 {index,title} 绑定。
+      for (let index: number = 0; index < list.length; index++) {
+        const chapter: BookChapter = list[index];
+        const bindings: string = '{"gInt":0,"index":' + String(index + 1)
+          + ',"chapter":{"index":' + String(chapter.index) + ',"title":' + JSON.stringify(chapter.title)
+          + ',"url":' + JSON.stringify(chapter.url) + '},"title":' + JSON.stringify(chapter.title) + '}';
+        try {
+          const reply = JsRuleEval.evalRaw(formatJs, bindings, JsRuleEval.getTimeoutMs());
+          if (reply.ok && reply.valueKind === 'string' && reply.value.length > 0) {
+            chapter.title = reply.value;
+          }
+        } catch (error) {
+          Debug.log(book.origin, '格式化标题出错, ' + (error instanceof Error ? error.message : String(error)));
+        }
+      }
     }
     // TODO(依赖偏好): 上游 ContentProcessor.get(book).getTitleReplaceRules() + 两个设置网关；
     // 设置面未接入，先用空替换规则与默认开关（不影响 title 文本本身，只影响净化/简繁）。
@@ -140,7 +156,7 @@ export class BookChapterList {
   private static async analyzeChapterListOf(book: Book, baseUrl: string, redirectUrl: string, body: string,
     tocRule: TocRule, listRule: string, bookSource: BookSource, getNextUrl: boolean = true,
     log: boolean = false): Promise<ChapterData> {
-    const analyzeRule: AnalyzeRule = new AnalyzeRule();
+    const analyzeRule: AnalyzeRule = AnalyzeRule.withSource(null, bookSource, book);
     analyzeRule.setContent(body).setBaseUrl(baseUrl);
     analyzeRule.setRedirectUrl(redirectUrl);
     const result: ChapterData = new ChapterData();

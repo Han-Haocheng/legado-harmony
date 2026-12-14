@@ -109,9 +109,18 @@ export interface JsCryptoCallbacks {
   hmac(algo: string, key: number[], data: number[]): number[];
 }
 
+/** 引擎 Worker 内的当前书源上下文（#276：prelude source 宿主面的承载位；Worker 串行求值，无线程竞争）。 */
+export class JsSourceCtx {
+  name: string = '';
+  sourceUrl: string = '';
+  variable: string = '';
+}
+
 export class JsHostBridge implements JsHostCallbacks {
   private static engine: JsHostEngineCallbacks | null = null;
   private static crypto: JsCryptoCallbacks | null = null;
+  /** 当前求值的书源上下文（Worker 主线程在每次 EVAL 前装载；无 sourceCtx 键时置 null，不残留）。 */
+  private static sourceCtx: JsSourceCtx | null = null;
   private static calls: number = 0;
   private static failures: number = 0;
 
@@ -122,6 +131,37 @@ export class JsHostBridge implements JsHostCallbacks {
 
   static setCryptoCallbacks(crypto: JsCryptoCallbacks | null): void {
     JsHostBridge.crypto = crypto;
+  }
+
+  /** Worker 主线程在每次 EVAL 前装载（bindings 的 sourceCtx 键；无则 null —— 避免 stale）。 */
+  static setSourceContext(ctx: JsSourceCtx | null): void {
+    JsHostBridge.sourceCtx = ctx;
+  }
+
+  /** 从 bindingsJson 抽取 sourceCtx（#276）：缺/坏 → null，保证每次求值不残留上一条的上下文。 */
+  static parseSourceCtx(bindingsJson: string): JsSourceCtx | null {
+    if (bindingsJson === null || bindingsJson === undefined || bindingsJson.length === 0) {
+      return null;
+    }
+    try {
+      const parsed: Object = JSON.parse(bindingsJson) as Object;
+      if (parsed === null || typeof parsed !== 'object') {
+        return null;
+      }
+      const record: Record<string, Object> = parsed as Record<string, Object>;
+      const raw: Object | null = record['sourceCtx'] === undefined ? null : record['sourceCtx'];
+      if (raw === null || typeof raw !== 'object') {
+        return null;
+      }
+      const fields: Record<string, Object> = raw as Record<string, Object>;
+      const out: JsSourceCtx = new JsSourceCtx();
+      out.name = typeof fields['name'] === 'string' ? fields['name'] as string : '';
+      out.sourceUrl = typeof fields['sourceUrl'] === 'string' ? fields['sourceUrl'] as string : '';
+      out.variable = typeof fields['variable'] === 'string' ? fields['variable'] as string : '';
+      return out;
+    } catch (e) {
+      return null;
+    }
   }
 
   static statsJson(): string {
@@ -370,6 +410,30 @@ export class JsHostBridge implements JsHostCallbacks {
       const key: string | null = args.length > 1 ? JsHostBridge.argStr(args, 1) : null;
       return key === null ? store.getCookieSync(tag) : store.getKeySync(tag, key);
     }
+    // ---- Source 宿主面（#276：上游 bindings["source"] = BaseSource；上下文由 Worker 主线程装载）----
+    if (method === 'source.getTag') {
+      const ctx: JsSourceCtx | null = JsHostBridge.sourceCtx;
+      return ctx === null ? '' : ctx.name;
+    }
+    if (method === 'source.getVariable') {
+      const ctx: JsSourceCtx | null = JsHostBridge.sourceCtx;
+      return ctx === null ? '' : ctx.variable;
+    }
+    if (method === 'source.setVariable') {
+      throw JsHostBridge.notWired('source.setVariable：Worker 侧无法同步写主线程 BookSource 内存变量（跨线程），本批显式不支持');
+    }
+    if (method === 'source.getLoginInfoMap' || method === 'source.getLoginHeaderMap' ||
+      method === 'source.getHeaderMap' || method === 'source.exploreKind' ||
+      method === 'source.exploreKindScreen') {
+      throw JsHostBridge.notWired(method + '：需要 BaseSource 实体方法面（Worker 不可穿透），本批显式不支持');
+    }
+    // ---- Cookie 对象宿主面（#276：上游 bindings["cookie"] = CookieStore 的 JS 面）----
+    if (method === 'cookie.getCookieMap') {
+      return JsHostBridge.cookieMapOf(CookieStore.instance().getCookieSync(JsHostBridge.argStr(args, 0) as string));
+    }
+    if (method === 'cookie.setCookie' || method === 'cookie.removeCookie') {
+      throw JsHostBridge.notWired(method + '：CookieStore 写面是异步 DB（Worker 同步回调不可达），本批显式不支持');
+    }
     // ---- Log 宿主面（A2-F3：上游 log/logType，JsExtensions.kt L1128-1146）----
     // log(msg)：Debug.log（无源路径；E 类 getSource 接线后改走 getKey 前缀）+ AppLog.putDebug 等价物（环形缓冲）+ 返回原值。
     // 上游 AppLog.putDebug("${getTag() ?: "源"}调试输出: $msg") 的缺省前缀形态照抄。
@@ -420,6 +484,24 @@ export class JsHostBridge implements JsHostCallbacks {
       throw JsHostBridge.notWired('对称/非对称加密（' + method + '）：ArkTS cryptoFramework 是 async-only');
     }
     throw JsHostBridge.notWired('java.' + method);
+  }
+
+  /** 上游 CookieStore.cookieToMap 的等价拆分（分号分段 + 首个 = 切键值；不做 URLDecoder —— 偏差登记）。 */
+  private static cookieMapOf(raw: string): Record<string, string> {
+    const record: Record<string, string> = {};
+    const parts: string[] = raw.split(';');
+    for (const part of parts) {
+      const eq: number = part.indexOf('=');
+      if (eq <= 0) {
+        continue;
+      }
+      const key: string = part.substring(0, eq).trim();
+      const value: string = part.substring(eq + 1).trim();
+      if (key.length > 0) {
+        record[key] = value;
+      }
+    }
+    return record;
   }
 
   // ---- 编解码小工具（宿主侧只用于 digest/hmac 的输入输出）----

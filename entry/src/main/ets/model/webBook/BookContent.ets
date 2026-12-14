@@ -64,7 +64,7 @@ export class BookContent {
     };
     const nextUrlList: string[] = [redirectUrl];
     const contentRule: ContentRule = bookSource.getContentRule();
-    const analyzeRule: AnalyzeRule = new AnalyzeRule();
+    const analyzeRule: AnalyzeRule = AnalyzeRule.withSource(null, bookSource, book);
     analyzeRule.setContent(body, baseUrl);
     analyzeRule.setRedirectUrl(redirectUrl);
     analyzeRule.setChapter(bookChapter);
@@ -174,7 +174,7 @@ export class BookContent {
   private static async analyzeContentOf(book: Book, baseUrl: string, redirectUrl: string, body: string,
     contentRule: ContentRule, chapter: BookChapter, bookSource: BookSource, nextChapterUrl: string | null,
     getNextPageUrl: boolean = true, printLog: boolean = true): Promise<ContentData> {
-    const analyzeRule: AnalyzeRule = new AnalyzeRule();
+    const analyzeRule: AnalyzeRule = AnalyzeRule.withSource(null, bookSource, book);
     analyzeRule.setContent(body, baseUrl);
     const rUrl: string | null = analyzeRule.setRedirectUrl(redirectUrl);
     analyzeRule.setNextChapterUrl(nextChapterUrl);

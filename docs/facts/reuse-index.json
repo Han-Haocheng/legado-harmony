@@ -672,7 +672,7 @@
         "infoMap"
       ],
       "enforceTargetCmd": "",
-      "note": "A2-A3（2026-12-13 Goal #183）登记：bindings 组装唯一出口 = SourceScopeBindings（java/cookie/cache 由 prelude 全局承载）；求值唯一出口 = SourceScopeEvaluator（常驻 runtime 全局承载共享 scope）；键函数 FNV-1a 等价上游 md5（内部索引不外泄，README §3）。"
+      "note": "A2-A3（2026-12-13 Goal #183）登记：bindings 组装唯一出口 = SourceScopeBindings（java/cookie/cache 由 prelude 全局承载）；求值唯一出口 = SourceScopeEvaluator（常驻 runtime 全局承载共享 scope）；键函数 FNV-1a 等价上游 md5（内部索引不外泄，README §3）。#276（2026-12-14）增补：evalBindingsJson（同文件）= URL/规则级 evalJS 扩展绑定（sourceCtx/key/page/result）唯一出口，AnalyzeUrl.evalJS 与 AnalyzeRule.evalJS 共用。"
     },
     {
       "id": "floatingBarHitShield",

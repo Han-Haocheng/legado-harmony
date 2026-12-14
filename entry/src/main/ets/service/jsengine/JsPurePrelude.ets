@@ -1172,8 +1172,63 @@ export const JS_PURE_PRELUDE: string = `
     return __call('cache.delete', [key]);
   };
 
+  /* source 上下文（#276）：bindings.sourceCtx = {name, sourceUrl, variable}。上游
+     bindings["source"] = BaseSource 实体（BaseSource.kt:333-343）；本端宿主面经 JsHostBridge
+     的 Worker 侧静态上下文承载（Worker 主线程每次 EVAL 前从 bindings 装载）。getVariable/getTag
+     走真读；setVariable/getLoginInfoMap/getHeaderMap 等宿主桥显式 notWired（known-deviations）。 */
+  var source = {};
+  source.getTag = function () {
+    return __call('source.getTag', []);
+  };
+  source.getVariable = function () {
+    return __call('source.getVariable', []);
+  };
+  source.setVariable = function (variable) {
+    return __call('source.setVariable', [variable === undefined || variable === null ? null : String(variable)]);
+  };
+  source.putVariable = function (variable) {
+    return __call('source.setVariable', [variable === undefined || variable === null ? null : String(variable)]);
+  };
+  source.getLoginInfoMap = function () {
+    return __call('source.getLoginInfoMap', []);
+  };
+  source.getLoginHeaderMap = function () {
+    return __call('source.getLoginHeaderMap', []);
+  };
+  source.getHeaderMap = function (form, encode) {
+    return __call('source.getHeaderMap', [form === undefined ? null : form, encode === undefined ? null : encode]);
+  };
+  source.exploreKind = function (sortUrl, title) {
+    return __call('source.exploreKind', [sortUrl === undefined ? null : String(sortUrl), title === undefined ? null : String(title)]);
+  };
+  source.exploreKindScreen = function (sortUrl, title) {
+    return __call('source.exploreKindScreen', [sortUrl === undefined ? null : String(sortUrl), title === undefined ? null : String(title)]);
+  };
+
+  /* cookie.*（#276）：上游 bindings["cookie"] = CookieStore（CookieStore.kt:25/54/72/79）。
+     getCookie/getKey/getCookieMap 走既有宿主同步面（内存图）；setCookie/removeCookie
+     需要异步 DB 写（Worker 同步回调不可达）→ 宿主显式 notWired，不静默丢弃。 */
+  var cookie = {};
+  cookie.getCookie = function (url) {
+    return __call('getCookie', [String(url)]);
+  };
+  cookie.getKey = function (url, key) {
+    return __call('getCookie', [String(url), String(key)]);
+  };
+  cookie.getCookieMap = function (url) {
+    return __call('cookie.getCookieMap', [String(url)]);
+  };
+  cookie.setCookie = function (url, value) {
+    return __call('cookie.setCookie', [String(url), value === undefined || value === null ? null : String(value)]);
+  };
+  cookie.removeCookie = function (url) {
+    return __call('cookie.removeCookie', [String(url)]);
+  };
+
   globalThis.cache = cache;
   globalThis.java = java;
+  globalThis.source = source;
+  globalThis.cookie = cookie;
   globalThis.__javaBridgeStats = function () {
     return (typeof __hostStats === 'function') ? __hostStats() : null;
   };

@@ -9,9 +9,13 @@ import { AnalyzeByJSonPath } from './AnalyzeByJSonPath';
 import { AnalyzeByRegex } from './AnalyzeByRegex';
 import { getAbsoluteURL, isJsonText, splitNotBlank, unescapeHtml4 } from '../../service/source/engine/Utils';
 import { JsRuleEval } from '../../service/jsengine/JsRuleEval';
+import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
+import { evalBindingsJson } from '../../service/jsengine/SourceScopeBindings';
 import { elementsOuterHtml, isElement, outerHtmlOf } from '../../lib/jsoup/Dom';
 import { DomNode } from '../../lib/jsoup/lib/DomBridge';
 import { BookChapter } from '../../data/entities/BookChapter';
+import { Book } from '../../data/entities/Book';
+import { BookSource } from '../../data/entities/BookSource';
 
 export class UnsupportedRuleModeException extends Error {
   readonly mode: string;
@@ -113,6 +117,10 @@ const WEBJS_PATTERN: RegExp = /@webjs:([\w\W]{5,})/gi;
 
 export class AnalyzeRule {
   private ruleData: RuleData | null = null;
+  /** 上游 AnalyzeRule 构造第二参 source: BaseSource?（evalJS 的 source 上下文，#276 起可携带） */
+  private source: BookSource | null = null;
+  /** 上游 private val book get() = ruleData as? BaseBook 的本端承载位（book 实体独立持有） */
+  private book: Book | null = null;
   private content: Object | null = null;
   private baseUrl: string | null = null;
   private redirectUrl: string | null = null;
@@ -131,6 +139,49 @@ export class AnalyzeRule {
 
   constructor(ruleData: RuleData | null = null) {
     this.ruleData = ruleData;
+  }
+
+  /** 上游 AnalyzeRule(ruleData, source, preUpdateJs, isFromBookInfo) 第二/三参的对应槽位（#276）。 */
+  static withSource(ruleData: RuleData | null, source: BookSource | null, book: Book | null): AnalyzeRule {
+    const analyzer = new AnalyzeRule(ruleData);
+    analyzer.source = source;
+    analyzer.book = book;
+    return analyzer;
+  }
+
+  getSource(): BookSource | null {
+    return this.source;
+  }
+
+  getBook(): Book | null {
+    return this.book;
+  }
+
+  /**
+   * 上游 fun evalJS(jsStr, result)（AnalyzeRule.kt:832-860）的宿主面（#276 已接线）：
+   * bindings：java/cookie/cache（prelude 宿主对象）+ baseUrl + result + source 上下文
+   * （sourceCtxJson：name/sourceUrl/variable，prelude source 对象读）。
+   * 未绑定（显式缺口，known-deviations）：chapter/book 实体引用、src/title/nextChapterUrl、
+   * rssArticle、fromBookInfo —— 规则里访问会得到 undefined/null，与上游实体为空的失败形态一致。
+   */
+  evalJS(jsStr: string, result: Object | null = null): Object | null {
+    return SourceScopeEvaluator.evalSourceJs(
+      this.source === null ? null : this.source.jsLib,
+      this.baseUrl === null ? '' : this.baseUrl,
+      null, jsStr,
+      evalBindingsJson(
+        this.source === null ? '' : this.source.bookSourceName,
+        this.source === null ? '' : this.source.bookSourceUrl,
+        this.source === null ? '' : this.source.getVariable(),
+        null, null, result));
+  }
+
+  /** 上游 makeUpRule 里 jsEval 的字符串化：整值 number 按 %.0f（Locale.ROOT），其余 String()。 */
+  static inlineJsStrOf(value: Object): string {
+    if (typeof value === 'number' && Number.isFinite(value) && value % 1 === 0) {
+      return String(Math.trunc(value));
+    }
+    return String(value);
   }
 
   setRuleData(ruleData: RuleData | null): AnalyzeRule {
@@ -660,9 +711,12 @@ export class SourceRule {
             const ruleList = this.parent.getOrCreateSingleSourceRule(this.ruleParam[index]);
             infoVal = this.parent.getStringOf(ruleList) + infoVal;
           } else {
-            // 平台边界：上游此处 evalJS(param, result)，作用域里没有 page/key 等模板变量，
-            // 裸变量求值为 null（不插入）。L1a 保持同样行为。
-            this.parent.notes.push('{{' + this.ruleParam[index] + '}} 非规则或变量，按上游语义不插入');
+            // 上游 AnalyzeRule.kt:745-759：evalJS(param, result)；null → 不插入；
+            // String 原样；整值 number 按 %.0f；其余 toString（#276 起真实求值）。
+            const evaluated: Object | null = this.parent.evalJS(this.ruleParam[index], result);
+            if (evaluated !== null && evaluated !== undefined) {
+              infoVal = AnalyzeRule.inlineJsStrOf(evaluated) + infoVal;
+            }
           }
         } else if (regType === SourceRule.GET_RULE_TYPE) {
           infoVal = this.parent.get(this.ruleParam[index]) + infoVal;
