@@ -40,6 +40,7 @@ import { display } from '@kit.ArkUI';
 import { batteryInfo } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { EpubBookParser } from '../service/EpubBookParser';
+import { PdfBookParser } from '../service/PdfBookParser';
 import { OnlineBookParser } from '../service/OnlineBookParser';
 import {
   IMAGE_PLACEHOLDER,
@@ -290,7 +291,8 @@ export struct ReaderView {
   /** 图片包内路径 → 原始像素尺寸；分页按它算图片块占位高度 */
   private imageSizes: Map<string, ReaderImageSize> = new Map<string, ReaderImageSize>();
   /** 图片字节读取器：只有本地 EPUB 有；TXT 书为 null（正文里不会有图片块） */
-  private imageParser: EpubBookParser | null = null;
+  /** 正文图片字节源：EPUB = 包内路径取字节；PDF（issue #270）= pdfService 页渲染。两者同 readImageBytes 契约 */
+  private imageParser: EpubBookParser | PdfBookParser | null = null;
 
   aboutToAppear(): void {
     this.enterTimeMs = Date.now();
@@ -1160,7 +1162,10 @@ export struct ReaderView {
       // 规则读取留在调用方（管线本身同步）；阅读页自己渲染章节标题，这里 includeTitle 传 false 避免标题重复。
       const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
       // 图片通道：只有本地 EPUB 解析器能按包内路径取字节；TXT 书传 null（标签按旧行为剥掉）
-      const imageParser: EpubBookParser | null = parser instanceof EpubBookParser ? parser : null;
+      // 图片通道（issue #270）：EPUB 之外，本地 PDF 的解析器同契约（readImageBytes/resolveImagePath），
+      // PDF 章节的页图走 pdfService 页渲染；其余解析器仍无图片字节源，保持 null（占位降级）。
+      const imageParser: EpubBookParser | PdfBookParser | null =
+        parser instanceof EpubBookParser ? parser : (parser instanceof PdfBookParser ? parser : null);
       this.imageParser = imageParser;
       this.imageLoader.clear();
       const resolver: ReaderImagePathResolver | null =
@@ -1203,7 +1208,7 @@ export struct ReaderView {
   }
 
   /** 图片路径解析闭包：把当前章节的 <img src> 解析成 EPUB 包内路径，取不到返回 null */
-  private imageResolverFor(chapter: BookChapter, parser: EpubBookParser): ReaderImagePathResolver {
+  private imageResolverFor(chapter: BookChapter, parser: EpubBookParser | PdfBookParser): ReaderImagePathResolver {
     return (src: string): string | null => {
       const path: string = parser.resolveImagePath(this.book, chapter, src);
       return path.length > 0 ? path : null;
@@ -1325,7 +1330,7 @@ export struct ReaderView {
    * 解码结果有上限缓存（ReaderImageLoader.CACHE_LIMIT），超出的按最旧淘汰。
    */
   private async prepareChapterImages(blocks: ReaderContentBlock[]): Promise<ReaderContentBlock[]> {
-    const parser: EpubBookParser | null = this.imageParser;
+    const parser: EpubBookParser | PdfBookParser | null = this.imageParser;
     if (parser === null) {
       return this.replaceImagesWithPlaceholder(blocks);
     }

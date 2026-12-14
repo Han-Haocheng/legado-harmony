@@ -240,7 +240,10 @@ export struct MainShell {
       MainNavigator.navigateToRoute(ROUTE_READ_VIDEO, videoParam);
       return;
     }
-    if ((bookType & BookType.image) !== 0 && (bookType & BookType.local) === 0) {
+    // C 类偏差（issue #270）：上游 MainNavGraph.kt:572 是 !book.isLocal && book.isImage && showMangaUi
+    // 才进漫画阅读器；本端 CBZ 导入即置 local|image|archive（LocalBook.ets:325），漫画数据链已就绪，
+    // 去掉 !local 门让本地漫画同进 ROUTE_READ_MANGA。登记 docs/known-deviations.md 产品树。
+    if ((bookType & BookType.image) !== 0) {
       const mangaParam: MangaReaderParam = new MangaReaderParam();
       mangaParam.bookUrl = bookUrl;
       MainNavigator.navigateToRoute(ROUTE_READ_MANGA, mangaParam);

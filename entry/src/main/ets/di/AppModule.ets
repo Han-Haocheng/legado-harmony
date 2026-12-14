@@ -21,6 +21,7 @@ import { BookGroupDao } from '../data/dao/BookGroupDao';
 import { TxtTocRuleDao } from '../data/dao/TxtTocRuleDao';
 import { BookSourceRepository } from '../data/repository/BookSourceRepository';
 import { BookParser } from '../service/BookParser';
+import { PdfBookParser } from '../service/PdfBookParser';
 import { AppDatabase } from '../data/AppDatabase';
 import { BookRepositoryImpl } from '../data/BookRepositoryImpl';
 import { BookChapterDaoImpl } from '../data/BookChapterDaoImpl';
@@ -298,6 +299,7 @@ export class AppModule {
   private static txtParser: BookParser | null = null;
   private static epubParser: BookParser | null = null;
   private static umdParser: BookParser | null = null;
+  private static pdfParser: BookParser | null = null;
 
   // ── 收口接线 第 1 批（2026-11-30）：20 个 data/*DaoImpl ──────────────────────
   // 这些实现此前没有任何静态 import，reach 根本不编译它们（入边 0）；在此 new 出来
@@ -739,6 +741,7 @@ export class AppModule {
       AppModule.txtParser = new TxtBookParser();
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
+      AppModule.pdfParser = new PdfBookParser();
       AppModule.importSvc = new ImportService(AppModule.bookRepo, AppModule.chapterRepo, context);
       try {
         // 预热内存快照：首帧就可能进阅读页，不能等到第一次保存设置
@@ -1110,6 +1113,15 @@ export class AppModule {
         throw new Error('AppModule not initialized');
       }
       return AppModule.epubParser;
+    }
+    // PDF 与 UMD 同级：本地书按 originName 后缀分流，落到 TxtBookParser 会被按纯文本行切分
+    // （issue #270 堵点②：parserOf 缺 pdf 分支，阅读页补目录/正文都会掉进 TXT 语义）。
+    // isPdf 最优先：.pdf 后缀判据与 EPUB/UMD 互斥，先判无损（ImportService.ets:249 的导入路径同判据）。
+    if (Book.isPdf(book)) {
+      if (AppModule.pdfParser === null) {
+        throw new Error('AppModule not initialized');
+      }
+      return AppModule.pdfParser;
     }
     // UMD 与 EPUB 同级：本地书按 originName 后缀分流，落到 TxtBookParser 会被按纯文本解析
     if (Book.isUmd(book)) {
