@@ -4,8 +4,8 @@ import { DetailTheme } from './theme/detailTheme';
 /** 元信息单格（章节/分组/来源/备注四格的两两行） */
 @Component
 struct DetailMetaCell {
-  label: string = '';
-  value: string = '';
+  @Prop label: string = '';
+  @Prop value: string = '';
 
   build() {
     Column({ space: HosSpacing.xs }) {
@@ -33,10 +33,10 @@ struct DetailMetaCell {
  */
 @Component
 export struct DetailMetaCard {
-  chapterText: string = '';
-  groupText: string = '';
-  sourceText: string = '';
-  remarkText: string = '';
+  @Prop chapterText: string = '';
+  @Prop groupText: string = '';
+  @Prop sourceText: string = '';
+  @Prop remarkText: string = '';
 
   build() {
     Column({ space: HosSpacing.md }) {

@@ -16,9 +16,10 @@ const COVER_COLORS: string[] = ['#C0633F', '#4A7C8C', '#7A6BAE', '#5C8C5C', '#B2
  */
 @Component
 export struct DetailHead {
-  book: BookInfoBookUi | null = null;
-  chapterCount: number = 0;
-  isTocLoading: boolean = false;
+  /** 屏快照变化要同步进本组件：数据成员一律 @Prop（普通成员只在创建时赋值，父组件重渲染不同步——2026-12-14 空壳缺陷根因） */
+  @Prop book: BookInfoBookUi | null = null;
+  @Prop chapterCount: number = 0;
+  @Prop isTocLoading: boolean = false;
   onIntent: (intent: BookInfoIntent) => void = () => {};
 
   /** 封面地址：本地缓存路径转 file URI，网络地址原样用（自旧屏平移） */

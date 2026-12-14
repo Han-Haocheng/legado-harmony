@@ -9,8 +9,8 @@ import { DetailTheme } from './theme/detailTheme';
  */
 @Component
 export struct DetailIntro {
-  introText: string = '';
-  remark: string = '';
+  @Prop introText: string = '';
+  @Prop remark: string = '';
   onIntent: (intent: BookInfoIntent) => void = () => {};
 
   build() {

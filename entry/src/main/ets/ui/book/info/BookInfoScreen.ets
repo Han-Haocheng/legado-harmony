@@ -250,15 +250,16 @@ export struct BookInfoScreen {
 
   // ---------------------------------------------------------------- 组件
 
+  /** label 收 getter：@Builder 按值传参不参与跟踪（708c5f6 同坑），闭包在帧内重读 state 才能跟着数据翻转 */
   @Builder
-  menuAction(label: string, icon: Resource, onTap: () => void) {
+  menuAction(label: () => string, icon: Resource, onTap: () => void) {
     Column({ space: HosSpacing.xs }) {
       Image(icon)
         .width(22)
         .height(22)
         .fillColor(DetailTheme.text)
         .draggable(false)
-      Text(label)
+      Text(label())
         .fontSize(DetailTheme.rowCaption)
         .fontColor(DetailTheme.text)
         .maxLines(1)
@@ -267,7 +268,7 @@ export struct BookInfoScreen {
     .layoutWeight(1)
     .constraintSize({ minHeight: 52 })
     .justifyContent(FlexAlign.Center)
-    .accessibilityText(label)
+    .accessibilityText(label())
     .onClick(() => {
       onTap();
     })
@@ -280,19 +281,19 @@ export struct BookInfoScreen {
   @Builder
   detailMenuRow() {
     Row({ space: HosSpacing.sm }) {
-      this.menuAction('目录', $r('sys.symbol.book_pages'), () => {
+      this.menuAction((): string => '目录', $r('sys.symbol.book_pages'), () => {
         this.onIntent(BookInfoIntent.of(BookInfoIntentKind.TOC_CLICK));
       })
-      this.menuAction(this.state().inBookshelf ? '已在书架' : '加入书架', $r('sys.symbol.folder'), () => {
+      this.menuAction((): string => this.state().inBookshelf ? '已在书架' : '加入书架', $r('sys.symbol.folder'), () => {
         this.onIntent(BookInfoIntent.of(BookInfoIntentKind.SHELF_CLICK));
       })
-      this.menuAction('换源', $r('sys.symbol.swap'), () => {
+      this.menuAction((): string => '换源', $r('sys.symbol.swap'), () => {
         this.onIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
       })
-      this.menuAction('分组', $r('sys.symbol.person_2'), () => {
+      this.menuAction((): string => '分组', $r('sys.symbol.person_2'), () => {
         this.onIntent(BookInfoIntent.of(BookInfoIntentKind.GROUP_CLICK));
       })
-      this.menuAction('分享', $r('sys.symbol.paperplane'), () => {
+      this.menuAction((): string => '分享', $r('sys.symbol.paperplane'), () => {
         this.shareBook();
       })
     }
