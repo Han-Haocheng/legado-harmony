@@ -50,7 +50,7 @@
 ### 2.2 动作区（上游 BookInfoActions :1432-1533 四卡）
 
 - [x] 阅读按钮（primary）：READ_CLICK → OPEN_READER（本地缺文件时拦截 + 提示）
-- [x] 目录卡：TOC_CLICK → OPEN_TOC → 就地拉起 ui/common/TocSheet 目录底栏（2026-12-13 集成波；不再跳 ROUTE_TOC 目录页，该路由链已删；底栏 onRefresh 在架书重读 chapters 表、未入架走 REFRESH_BOOK 重分章链；点章节经 onOpenChapter 带章进阅读页）
+- [x] 目录卡：TOC_CLICK → OPEN_TOC → 就地拉起统一书籍底栏 ui/common/BookSheet（2026-12-13 集成波挂 TocSheet；2026-12-14 issue #284 扩为四标签：目录/书籍信息/书签/笔记；不再跳 ROUTE_TOC 目录页，该路由链已删；底栏 onRefresh 在架书重读 chapters 表、未入架走 REFRESH_BOOK 重分章链；点章节经 onOpenChapter 带章进阅读页；信息标签交互态=阅读/换源/编辑备注三动作（迁移面裁剪，编辑书籍信息/分组/分享留在本页本体），书签/笔记标签 showAddActions=false 无「当前章」语义，读删走 AppModule.bookmarks/markings）
 - [x] 书架卡：已入架 → 删除面板（提醒开）或直删（提醒关）；未入架 → 加入书架
 - [x] 换源卡：CHANGE_SOURCE_CLICK → SOURCE_PICKER sheet
 - [x] 分组卡：GROUP_CLICK → GROUP_PICKER sheet（上游=长按书架卡，交互位本 Goal 授权面）

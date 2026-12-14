@@ -293,9 +293,6 @@ export struct MyScreen {
       this.navRowCard('AI 对话', '', (): void => {
         this.onNavigateToChat();
       })
-      this.navRowCard('书签', '', (): void => {
-        this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_ALL_BOOKMARK));
-      })
       this.navRowCard('缓存管理', '', (): void => {
         this.onNavigate(PrefClickEvent.simple(PrefClickKind.OPEN_BOOK_CACHE_MANAGE));
       })

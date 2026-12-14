@@ -289,7 +289,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 | 旧 `ShellMenuTitles()` 文案表 | `pages/Index.ets`（原 :109-130） | `ShellMenuController.menuTitle`（单源） |
 | 旧「检查更新」下拉占位 | 无（原下拉=纯重读库） | 顶栏第三图标 + toast 占位（后端链路缺口登记 §7.4） |
 
-`AppTabRow.ets` 组件本体**不删**：仍有 4 个消费方（AllBookmarkRouteScreen / CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 自检页），非本页旧实现（自检命令 `grep -rln AppTabRow entry/src/main/ets | wc -l` → 5 含组件本体）。
+`AppTabRow.ets` 组件本体**不删**：仍有 3 个消费方（CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 自检页；AllBookmarkRouteScreen 已随 issue #284 于 2026-12-14 整页删除），非本页旧实现。
 
 ### 7.3 数据面（分组=标签，DB 零改动）
 

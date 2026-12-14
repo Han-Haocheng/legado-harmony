@@ -432,3 +432,12 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 - 状态变化（例如 `.jpeg` 修正已进产品、探针修复已同步上游）就地更新本条，不另起新条。
 
 | ui/main/rss | 订阅源点击直开 RssWebView（上游 MainScreen.kt:678-679 点源进分类页 RssSortRouteScreen）| A 故意不照抄（用户令 #283）| 可证：直链源（http/https 前缀，与 #269 同口径）直开网页、@js: 动态源降级源→分类→文章原生链；失效范围：上游「点源进分类」默认交互不复现 |
+
+## 统一书籍底栏四标签（ui/common/BookSheet，issue #284，2026-12-14）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 上游独立「书签与笔记」页（AllBookmarkScreen.kt 513 行 + AllBookmarkViewModel.kt，「总览→某本书明细」两层 + 书签/笔记双 Tab）在本端整页删除：入口 My 页「书签」行、`ROUTE_ALL_BOOKMARK` 路由常量、MainNavGraph 分支/标题映射/systemTitleBar 表、`PrefClickKind.OPEN_ALL_BOOKMARK` 枚举值同 PR 删净；书签/笔记读删收进统一书籍底栏（BookSheet 书签/笔记标签，读删走既有 bookmarks/markings 仓储） | 故意不照抄（issue #284 用户令：书→明细两层+双Tab 那套迁移进底栏后删净旧页） | 可证：上游 `ui/book/bookmark/AllBookmarkScreen.kt`（UPSTREAM.lock pin 2e2c63c3，AppTabRow 双 Tab L254 区）；本端删除面 `git show --stat feat/book-bottom-merge2`（`ui/main/routes/AllBookmarkRouteScreen.ets` D、`ui/main/MainNavKey.ets`、`ui/main/MainShell.ets`、`ui/main/MainNavGraph.ets`、`ui/main/my/MyViewModel.ets`、`ui/main/my/MyScreen.ets`）。**失效范围**：跨书全局书签总览入口随独立页消失，书签/笔记只能按书进底栏查看；导出（txt/markdown）上游能力本就不在本端（旧页也标注「导出不在本批」，随删不回退） |
+| 底栏默认标签=目录 + 记忆上次选中（AppConfigStore 键 `book_sheet_last_tab`，int 0-3） | 本端新增（上游 ReaderBookSheetTab 无记忆键；issue #284 用户令「持久化偏好」） | 可证：上游 `ReaderBookSheet.kt:115-120` 枚举无持久化；本端 `ui/common/BookSheet.ets` `bookSheetLastTab()/saveBookSheetLastTab()`，键不进 PreferKey/LocalPreferenceKeys（两文件为 gen-settings.mjs 生成器管的上游键空间，防生成器回写覆盖） |
+| 书籍底栏书签/笔记标签在详情页宿主隐藏「添加书签/划线本章」（无「当前章」语义）；阅读页宿主保留 | 形态裁剪（issue #284「读删走仓储」按宿主语境落位） | 可证：`ui/book/info/BookInfoRouteScreen.ets` `showAddActions:false`；`view/ReaderView.ets` `showAddActions` 默认 true。跳章/跳划线走 `onOpenChapter` 与 ReaderView 既有跳转链 |
+| VM 断言（四标签切换/跳章/书签跳转/笔记读删）未跑：本批模拟器全灭，静态+build 证据交付 | 待验证（设备回归补） | 判据：bindSheet 拉起四标签可切、目录跳章落章、书签长按删除落库、笔记读删落库；复算入口 `view/ReaderView.ets` `openBookSheet` / `ui/book/info/BookInfoRouteScreen.ets` `openTocSheet` |

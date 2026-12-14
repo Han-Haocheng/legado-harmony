@@ -28,7 +28,10 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 | 15 | 跨章性能打点 | —（视图面观测） | ReaderView.perfMark（goChapter.loadChapter 毫秒） | hilog [ReaderPerf] 可检索 |
 
 不重不漏声明：书签/笔记/书内搜索/阅读设置四个半模态面板沿用 W2 既有实现（芯内只有一套）；
-目录面板 2026-12-13 集成波替换为 ui/common/TocSheet 共享底栏（SHEET_TOC 分支挂 TocSheet，常量名沿用），
+目录面板 2026-12-13 集成波替换为共享底栏（SHEET_TOC 分支挂载，常量名沿用），
+2026-12-14 issue #284 起该分支挂统一书籍底栏 ui/common/BookSheet 四标签（目录/书籍信息/书签/笔记）：
+书签/笔记标签吸收原 view/BookmarkSheet.ets、view/MarkingSheet.ets（两文件同 PR 删除），
+快捷行 书签/划线 与菜单 书签/划线 动作都改走 openBookSheet(tab) 直落对应标签；
 菜单动作经 openMenuPanel(actionId) 直达同一 sheetType，没有第二套面板。
 
 ## P0-1 半屏（阅读页正文内容只显示一半）
@@ -127,7 +130,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 
 | 功能点 | 断言 |
 |---|---|
-| 目录底栏（ui/common/TocSheet 共享组件，SHEET_TOC） | sheetContent SHEET_TOC 分支挂 TocSheet 未动；点章 jumpTo、倒序 tocReversed、刷新 refreshTocAction、定位 jumpTo(chapterIndex) 全保持 |
+| 书籍底栏（ui/common/BookSheet 四标签，SHEET_TOC；#284） | sheetContent SHEET_TOC 分支挂 BookSheet；目录标签点章 jumpTo、倒序 tocReversed、刷新 refreshTocAction、定位 jumpTo(chapterIndex) 全保持；书签标签=jumpToBookmark/deleteBookmark/addBookmark（原 BookmarkSheet 语义），笔记标签=jumpToMarking/deleteMarking/addChapterMarking（原 MarkingSheet 语义）；标签记忆 AppConfigStore `book_sheet_last_tab`，默认=目录 |
 | 刷新目录（重分章） | onMenuAction REFRESH_TOC → refreshTocAction 未动 |
 | 音量键翻页 | onKeyEvent KEYCODE_VOLUME_UP/DOWN + volumeKeyPage/volumeKeyPageOnPlay 门未动 |
 | 进度落库 | saveProgress / exitReader / ReaderShell.openBook #249/#253 落库链未动 |

@@ -19,7 +19,6 @@ import {
   ROUTE_ABOUT,
   ROUTE_AI_CHAT,
   ROUTE_FILE_MANAGE,
-  ROUTE_ALL_BOOKMARK,
   ROUTE_DEBUG_WIDGET_GALLERY,
   ROUTE_BOOK_CACHE_MANAGE,
   ROUTE_BOOK_INFO,
@@ -144,10 +143,6 @@ export struct MainShell {
     }
     if (event.kind === PrefClickKind.OPEN_TXT_TOC_RULE) {
       MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new Object());
-      return;
-    }
-    if (event.kind === PrefClickKind.OPEN_ALL_BOOKMARK) {
-      MainNavigator.navigateToRoute(ROUTE_ALL_BOOKMARK, new Object());
       return;
     }
     if (event.kind === PrefClickKind.OPEN_DEBUG_WIDGET_GALLERY) {

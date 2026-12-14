@@ -122,6 +122,12 @@ git ls-files | grep -cE 'ui/config/ConfigTag\.ets|ui/theme/FadingEdge\.ets'     
 - 本批删除（替换即删除）：`entry/src/main/ets/view/ShelfSearchView.ets`（357 行，W1-v2 删壳后遗留的死组件，零 import 点——语义并入 ROUTE_SEARCH 合并页书籍域，BookshelfQuery.matchesSearchKey 为唯一本地检索实现）。
 - 本批新增 `ui/main/search/GlobalSearchScreen.ets`（三域合并页，规格 v2 §2.5）：发现域经本页复用 `BookSearchRouteScreen`（BookSearchModel 链零改动，非第二实现）；订阅域检索复用 `RssArticleDao.flowByOriginSort`（只读，C 类登记 known-deviations）。
 
+## 2026-12-14 书籍底栏四标签（issue #284，feat/book-bottom-merge2）
+
+- 新增族：`bookSheet`（canonical `entry/src/main/ets/ui/common/BookSheet.ets#BookSheet`）；族 `tocSheet` 的 TocSheet 转为其目录标签内容组件（canonical 不变，callers 语义见族 note）。
+- 同 PR 删除：`view/BookmarkSheet.ets`（205 行）、`view/MarkingSheet.ets`（241 行）——行模型迁入 BookSheet 书签/笔记标签；`ui/main/routes/AllBookmarkRouteScreen.ets`（531 行，上游 AllBookmarkScreen.kt 的独立书签/笔记页）——issue #284 用户令迁移删除。
+- 判据：`node scripts/check-no-dup.mjs --json --family bookSheet` 与 `--family tocSheet`；基线随本批 `--write-baseline` 收紧。
+
 ## 2026-12-13 二级页骨架统一（#183 车道 2，feat/secondary-page-unify）
 
 - 新增唯一 canonical：`ui/common/SecondaryPage.ets`（族 `secondaryPage`，reuse-index 已登记，upstream = ux-design「标题栏/组件构成/二级页标题」节）。
