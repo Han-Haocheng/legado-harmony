@@ -28,7 +28,7 @@ export class ConfigRoutes {
   static readonly CUSTOM_THEME: string = 'settingsCustomTheme';
   /** 主题管理（上游 themeManage/ThemeManageScreen.kt） */
   static readonly THEME_MANAGE: string = 'settingsThemeManage';
-  /** AI 设置族（ui/config/ai/**：一级页 + 供应商编辑 + 模型编辑 + 提示词 + 章节梗概） */
+  /** AI 设置族（ui/config/ai/**：一级页 + 供应商编辑 + 模型编辑 + 提示词 + 章节梗概；#278 起提示词/章节梗概已真接） */
   static readonly AI_PROVIDER: string = 'settingsAiProvider';
   static readonly AI_MODEL: string = 'settingsAiModel';
   static readonly AI_PROMPT: string = 'settingsAiPrompt';
@@ -64,26 +64,20 @@ export class ConfigRouteInfo {
 }
 
 /**
- * 设置目录：顺序与 ConfigNavScreen.kt 的 SplicedColumnGroup 内 ClickableSettingItem 逐个一致。
- * 顺序是界面契约，不要按「先做哪个」重排。
+ * 设置目录：顺序与上游 ConfigNavScreen.kt 的 SplicedColumnGroup 内 ClickableSettingItem 逐个一致
+ * （issue #278，2026-12-14 对齐：外观/高级/阅读/漫画/朗读/封面/段评气泡/下载缓存/备份/AI/翻译/隐私/实验室）。
+ * 顺序是界面契约，不要按「先做哪个」重排。搜索入口只在顶栏动作（与上游一致），不占目录行——
+ * SEARCH 路由仍保留（ConfigNavScreen 顶栏 + ConfigHost 分支），只是不再出现在 entries() 里。
  */
 export class ConfigCatalog {
   static entries(): ConfigRouteInfo[] {
     return [
-      new ConfigRouteInfo(ConfigRoutes.READ, '阅读界面', '', true,
-        'ui/config/readConfig/ReadConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.OTHER, '高级', '', true,
-        'ui/config/otherConfig/OtherConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.DOWNLOAD_CACHE, '下载与缓存', '', true,
-        'ui/config/downloadCacheConfig/DownloadCacheConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.TRANSLATION, '翻译设置', '', true,
-        'ui/config/translation/TranslationConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.LAB, '实验室', '', true,
-        'ui/config/labConfig/LabConfigScreen.kt'),
-      new ConfigRouteInfo(ConfigRoutes.SEARCH, '搜索设置', '', true,
-        'feature/settings/search/SettingsSearchScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.THEME, '外观', '', true,
         'ui/config/themeConfig/ThemeConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.OTHER, '高级', '', true,
+        'ui/config/otherConfig/OtherConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.READ, '阅读界面', '', true,
+        'ui/config/readConfig/ReadConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.MANGA, '漫画设置', '', true,
         'feature/settings/manga/MangaConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.ALOUD, '朗读设置',
@@ -93,12 +87,18 @@ export class ConfigCatalog {
         'ui/config/coverConfig/CoverConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.BUBBLE, '段评气泡', '段评入口使用的气泡样式', true,
         'ui/config/bubble/BubbleConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.DOWNLOAD_CACHE, '下载与缓存', '', true,
+        'ui/config/downloadCacheConfig/DownloadCacheConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.BACKUP, '备份与恢复', '', true,
         'ui/config/backupConfig/BackupConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.AI, 'AI 设置', '', true,
         'ui/config/ai/AiConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.TRANSLATION, '翻译设置', '', true,
+        'ui/config/translation/TranslationConfigScreen.kt'),
       new ConfigRouteInfo(ConfigRoutes.PRIVATE, '隐私', '私密内容验证、验证时机', true,
-        'ui/config/privateConfig/PrivateConfigScreen.kt')
+        'ui/config/privateConfig/PrivateConfigScreen.kt'),
+      new ConfigRouteInfo(ConfigRoutes.LAB, '实验室', '', true,
+        'ui/config/labConfig/LabConfigScreen.kt')
     ];
   }
 }

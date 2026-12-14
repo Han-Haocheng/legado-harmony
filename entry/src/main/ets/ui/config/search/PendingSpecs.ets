@@ -9,6 +9,8 @@ import { ConfigRoutes } from '../ConfigNav';
  * 某页移植时：把该页的结构搬进对应屏文件，并从本文件的 PENDING_BUCKETS 里删掉它。
  * 跳转：未移植页的 route 是 ConfigRoutes.PENDING，点进去由 ConfigHost 渲染「尚未移植 + 上游路径」；
  *   已移植但条目分散在子页的（朗读设置的 7 项）指向宿主路由 ConfigRoutes.ALOUD，进 hub 后二次跳转。
+ * 2026-12-14（issue #278）：章节梗概 / 提示词两页已移植（ai/AiSummaryConfigScreen.ets、
+ *   ai/AiPromptConfigScreen.ets 真接 AiProfileRepository），bucket 移入 AI_SETTING_SPECS，本文件不再保留。
  */
 export const PENDING_BUCKETS: SettingPageBucket[] = [
   new SettingPageBucket(
@@ -38,18 +40,5 @@ export const PENDING_BUCKETS: SettingPageBucket[] = [
         new SettingSpec('private.notification_permission', '通知权限', '权限与数据', '阅读需要发送通知来显示朗读控制和下载进度。'),
         new SettingSpec('private.background_permission', '后台权限', '权限与数据', ''),
         new SettingSpec('private.firebase_enable_title', '匿名统计', '权限与数据', '允许应用使用Google Firebase进行崩溃和性能统计'),
-    ]),
-  new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '章节梗概配置', 'ui/config/ai/summary/AiSummaryConfigScreen.kt', false),
-    [
-        new SettingSpec('summary.ai_custom_prompt', '自定义提示词', '提示词设置', '点击修改或查看当前章节梗概提示词'),
-        new SettingSpec('summary.ai_reset_prompt', '重置提示词', '提示词设置', '提示词模板'),
-        new SettingSpec('summary.ai_temperature', '温度', '参数设置', ''),
-        new SettingSpec('summary.ai_max_output_tokens', '最大输出 Tokens', '参数设置', ''),
-    ]),
-  new SettingPageBucket(
-    new SettingPageInfo(ConfigRoutes.PENDING, '提示词设置', 'ui/config/ai/prompt/AiPromptConfigScreen.kt', false),
-    [
-        new SettingSpec('prompt.ai_prompt_restore_all', '全部恢复默认', '', '将所有提示词重置为默认值'),
     ]),
 ];

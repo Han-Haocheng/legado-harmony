@@ -12,6 +12,8 @@ import { MANGA_SETTING_SPECS } from '../mangaConfig/MangaConfigScreen';
 import { COVER_SETTING_SPECS } from '../coverConfig/CoverConfigScreen';
 import { BUBBLE_SETTING_SPECS } from '../bubbleConfig/BubbleConfigScreen';
 import { AI_SETTING_SPECS } from '../ai/AiConfigScreen';
+import { AI_SUMMARY_SETTING_SPECS } from '../ai/AiSummaryConfigScreen';
+import { AI_PROMPT_SETTING_SPECS } from '../ai/AiPromptConfigScreen';
 import { THEME_MANAGE_SETTING_SPECS } from '../themeManage/ThemeManageScreen';
 
 /**
@@ -39,9 +41,7 @@ export class SettingsSearchCatalog {
   /** 已移植页的 bucket（顺序 = 首页入口顺序，未移植页接在后面） */
   static portedBuckets(): SettingPageBucket[] {
     return [
-      new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.READ, '阅读界面', 'ui/config/readConfig/ReadConfigScreen.kt', true),
-        READ_SETTING_SPECS),
+      // 顺序 = 首页目录顺序（issue #278：对齐上游 ConfigNavScreen.kt 13 入口），未移植页接在后面
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.THEME, '外观', 'ui/config/themeConfig/ThemeConfigScreen.kt', true),
         THEME_SETTING_SPECS),
@@ -49,16 +49,8 @@ export class SettingsSearchCatalog {
         new SettingPageInfo(ConfigRoutes.OTHER, '高级', 'ui/config/otherConfig/OtherConfigScreen.kt', true),
         OTHER_SETTING_SPECS),
       new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.DOWNLOAD_CACHE, '下载与缓存',
-          'ui/config/downloadCacheConfig/DownloadCacheConfigScreen.kt', true),
-        DOWNLOAD_CACHE_SETTING_SPECS),
-      new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.BACKUP, '备份与恢复', 'ui/config/backupConfig/BackupConfigScreen.kt', true),
-        BACKUP_SETTING_SPECS),
-      new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.TRANSLATION, '翻译设置',
-          'ui/config/translation/TranslationConfigScreen.kt', true),
-        TRANSLATION_SETTING_SPECS),
+        new SettingPageInfo(ConfigRoutes.READ, '阅读界面', 'ui/config/readConfig/ReadConfigScreen.kt', true),
+        READ_SETTING_SPECS),
       new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.MANGA, '漫画设置', 'feature/settings/manga/MangaConfigScreen.kt', true),
         MANGA_SETTING_SPECS),
@@ -69,11 +61,30 @@ export class SettingsSearchCatalog {
         new SettingPageInfo(ConfigRoutes.BUBBLE, '段评气泡', 'ui/config/bubble/BubbleConfigScreen.kt', true),
         BUBBLE_SETTING_SPECS),
       new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.DOWNLOAD_CACHE, '下载与缓存',
+          'ui/config/downloadCacheConfig/DownloadCacheConfigScreen.kt', true),
+        DOWNLOAD_CACHE_SETTING_SPECS),
+      new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.BACKUP, '备份与恢复', 'ui/config/backupConfig/BackupConfigScreen.kt', true),
+        BACKUP_SETTING_SPECS),
+      new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.AI, 'AI 设置', 'ui/config/ai/AiConfigScreen.kt', true),
+        AI_SETTING_SPECS),
+      new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.TRANSLATION, '翻译设置',
+          'ui/config/translation/TranslationConfigScreen.kt', true),
+        TRANSLATION_SETTING_SPECS),
+      new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.LAB, '实验室', 'ui/config/labConfig/LabConfigScreen.kt', true),
         LAB_SETTING_SPECS),
     new SettingPageBucket(
-        new SettingPageInfo(ConfigRoutes.AI, 'AI 设置', 'ui/config/ai/AiConfigScreen.kt', true),
-        AI_SETTING_SPECS),
+        // 2026-12-14（issue #278）：章节梗概 / 提示词两页已移植（真接 AiProfileRepository），
+        // bucket 从 PendingSpecs 移入本表，route 直达对应屏（ConfigHost 的 AI_SUMMARY / AI_PROMPT 分支）。
+        new SettingPageInfo(ConfigRoutes.AI_SUMMARY, '章节梗概配置', 'ui/config/ai/summary/AiSummaryConfigScreen.kt', true),
+        AI_SUMMARY_SETTING_SPECS),
+    new SettingPageBucket(
+        new SettingPageInfo(ConfigRoutes.AI_PROMPT, '提示词设置', 'ui/config/ai/prompt/AiPromptConfigScreen.kt', true),
+        AI_PROMPT_SETTING_SPECS),
     new SettingPageBucket(
         new SettingPageInfo(ConfigRoutes.THEME_MANAGE, '主题管理',
           'ui/config/themeManage/ThemeManageScreen.kt', true),
