@@ -201,6 +201,12 @@ export class ReadBookParam {
   chapterIndex: number = -1;
 }
 
+/** 源登录（上游 ui/login/SourceLoginActivity 经 Activity 入口，无 Navigation 参数类；本端目的地为
+ * UnimplementedRouteScreen 占位页，参数预留 sourceUrl 供登录页移植后使用） */
+export class SourceLoginParam {
+  sourceUrl: string = '';
+}
+
 /** 上游 MainRouteBookSourceManage 的字段 */
 export class BookSourceManageParam {
   importUrl: string = '';
