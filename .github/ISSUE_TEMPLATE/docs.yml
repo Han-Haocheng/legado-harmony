@@ -1,7 +1,7 @@
 name: 文档 / 口径问题
 description: 文档缺失、与现状冲突、口径需要对齐（不改代码）
-title: '[docs] '
-labels: ['documentation']
+title: '[任务] '
+labels: ['type:docs']
 body:
   - type: markdown
     attributes:

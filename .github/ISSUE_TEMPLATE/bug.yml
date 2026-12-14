@@ -1,7 +1,7 @@
 name: Bug 报告
 description: 现象与预期不符（构建、门禁、切片、产品树、文档口径）
-title: '[bug] '
-labels: ['bug']
+title: '[修复] '
+labels: ['type:bug']
 body:
   - type: markdown
     attributes:

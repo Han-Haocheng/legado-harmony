@@ -1,7 +1,7 @@
 name: 功能 / 改进需求
 description: 要新增的行为、文档或流程（含口径与门禁调整）
-title: '[feat] '
-labels: ['enhancement']
+title: '[任务] '
+labels: ['type:feat']
 body:
   - type: markdown
     attributes:
