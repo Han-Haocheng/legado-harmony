@@ -14,7 +14,9 @@ import { HosSizes } from '../theme/HosTokens';
  * ① 只吃带内点按不挡 bar 自身——bar 在 HdsTabs 内部悬浮栈上层，遮罩放在 TabContent
  *    内容流末尾（同栈低层），命中顺序天然 bar 优先；
  * ② 高度取官方悬浮底页签默认高 56vp（ux-design/bottomtab「如何使用_1」：悬浮式底部页签
- *    默认高度 56vp；HosSizes.topBarHeight 同为 56vp 档位，取值同源），不自算；
+ *    默认高度 56vp；API 默认值档位出处 = viking://resources/huawei/references/ui-design-hdstabs.md/
+ *    HdsTabs_底部页签/属性/barHeight.md「悬浮样式 56vp」；令牌 = HosSizes.bottomTabBar，
+ *    ui-token-contract §2，#306 P3），不自算；
  * ③ 单一共享组件：4 个 TabContent 复用同一实现（reuse-index 登记族 floatingBarHitShield，
  *    canonical=本文件），禁四份拷贝；
  * ④ 内容视觉零变化：透明背板（Color.Transparent）、不吃滚动、不加 inset、不改滚动接线
@@ -31,8 +33,8 @@ export struct FloatingBarHitShield {
   build() {
     Row()
       .width('100%')
-      // 官方悬浮式底部页签默认高度 56vp（出处见文件头②）；HosSizes.topBarHeight 同源
-      .height(HosSizes.topBarHeight)
+      // 官方悬浮式底部页签默认高度 56vp（出处见文件头②）；令牌 HosSizes.bottomTabBar（#306 P3）
+      .height(HosSizes.bottomTabBar)
       .backgroundColor(Color.Transparent)
       .hitTestBehavior(HitTestMode.Block)
   }

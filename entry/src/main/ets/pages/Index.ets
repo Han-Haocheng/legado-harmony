@@ -79,8 +79,11 @@ struct ShellNavPage {
   build() {
     HdsNavDestination() {
       // MINI 顶栏是悬浮层：内容区不从标题栏下沿起排（首页 dump 实测 NavDestinationContent 与
-      // TitleBar 同起 137px），标题可见的页面需自补顶部避让（HDS MINI 标题栏规格 56vp；
-      // 2026-12-13 复测反馈搜索行已删，主页避让=标题栏本体）。
+      // TitleBar 同起 137px），标题可见的页面需自补顶部避让（HDS MINI 标题栏规格 56vp，
+      // ui-design-hdsnavigation HdsNavigationTitleMode「MINI 固定小标题模式，高度 56vp」）。
+      // #306 P3 检索：ui-design-hdsnavigation.md 无「MINI 标题栏内容避让」条目（最近似
+      // avoidLayoutSafeArea=安全区避让、默认 false，非标题栏-内容避让）——官方佐证登记
+      // 「未查到」，避让行为以 dump 实测为准。2026-12-13 复测反馈搜索行已删，主页避让=标题栏本体。
       Column() {
         if (this.routeName === SHELL_HOME_ROUTE) {
           ShellHomeGate()

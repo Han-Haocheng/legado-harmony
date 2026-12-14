@@ -47,8 +47,10 @@ import { HosColors, HosFontPx, HosFontScale, HosRadius, HosSpacing, HosType } fr
  *   标题迁入）+ 弹性空白 + 官方符号功能组，书架/发现共用唯一实现；全选/反选/标签处理/删除/✕ 退出；
  *   官方符号 $r('sys.symbol.*)，热区 40vp=官方推荐最小可点面积；SelectionActionBar 整体退役删除，
  *   2026-12-13 用户令①动作上顶栏 + 用户令③旧「移动到分组」等入口同 PR 删）
- *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库）；检查更新/下载入口 =
- *   批量操作组（布局/缓存管理等键已随 2026-12-13 键面瘦身移出 ⋮，dispatch 分支保留供其它屏复用）
+ *   空态 = EmptyMessage 2 态文案；下拉 = 轻刷新（REFRESH_ALL 重读库）。检查更新/缓存管理
+ *   （下载）等旧 ⋮ 键已随 2026-12-13 键面瘦身全部移出键面（批量动作组 = 全选/反选/标签处理/
+ *   删除，不含这两项；dispatch 分支保留供其它屏复用，键面零渲染——ShellMenuController.ets:27-29）。
+ *   2026-12-14 #304 修正：原稿「检查更新/下载入口 = 批量操作组」为过时说法。
  *
  * 替换即删除（本 PR 同批）：旧分组条 AppTabRow 引用与旧长按菜单语义已删——
  *   AppTabRow 本文件 0 引用（旧实现「长按=详情页」由角标信息钮取代）。
@@ -65,7 +67,7 @@ const SHEET_SORT: number = 1;
 const SHEET_GROUP: number = 2;
 /** 标签分组规则编辑面（本端最小实现；上游是独立的 ui/tagGroupRule/ 页） */
 const SHEET_RULES: number = 4;
-/** 标签设置（长按标签：重命名/删除/排序） */
+/** 标签设置（长按标签：重命名 / 上移 / 下移（order 相邻互换）/ 删除标签 / 管理标签规则入口） */
 const SHEET_TAG_SETTINGS: number = 5;
 /** 选择模式「标签处理」：全部自定义标签复选列表（勾 = 批量加、取消 = 批量移除；复用单层 bindSheet） */
 const SHEET_TAG_BATCH: number = 6;
@@ -91,7 +93,7 @@ export struct BookshelfScreen {
   /** 订阅应用内字号倍数：HosType/WidgetTypography 的 getter 读同一个 AppStorage 键，本字段只负责「值变了让本组件重绘」 */
   @StorageProp('appFontScale') appFontScale: number = 1;
   @StorageProp('readTheme') theme: number = ReadTheme.LIGHT;
-  /** 死合同（MainShell:306-308 旧 push 接线；2026-12-13 缺陷①导入改内联后页内零触发，待 MainShell 清理后随删） */
+  /** 死合同（MainShell:297-299 仅传不触；2026-12-13 缺陷①导入改内联后 ⋮ open_import_local 走 importLocal()，本回调零触发，待 MainShell 清理后随删） */
   onOpenImportBooks: () => void = () => {};
   /** 打开「导入远程书籍」（上游 RemoteBookScreen） */
   onOpenImportRemoteBooks: () => void = () => {};
@@ -132,7 +134,7 @@ export struct BookshelfScreen {
   onOpenBook: (bookUrl: string, bookType: number) => void = () => {};
   /** 卡片角标信息钮 → 书籍详情页（P4 新落点；旧「长按=详情」已删） */
   onOpenInfo: (bookUrl: string) => void = () => {};
-  /** 死合同（MainShell:288-291 旧 push 接线；页内零触发，待 MainShell 清理后随删） */
+  /** 死合同（MainShell:279-282 仅传不触；runMenuKey('open_shelf_search') 直连 openSearchPage，本回调零触发，待 MainShell 清理后随删） */
   onOpenShelfSearch: () => void = () => {};
   /** MainShell 合同回调（2026-12-13 布局指令后页内改开浮层，本回调不再被页内触发） */
   onOpenGlobalSearch: () => void = () => {};
@@ -140,7 +142,7 @@ export struct BookshelfScreen {
   onOpenBackup: () => void = () => {};
   onOpenReplaceRules: () => void = () => {};
   onOpenTxtTocRule: () => void = () => {};
-  /** 死合同（MainShell:315-317 旧 push 接线；搜书入口已并入浮层，待 MainShell 清理后随删） */
+  /** 死合同（MainShell:306-308 仅传不触；runMenuKey('open_source_search') 直连 openSearchPage，本回调零触发，待 MainShell 清理后随删） */
   onOpenSourceSearch: () => void = () => {};
   onOpenSourceManage: () => void = () => {};
   onOpenWebServiceTab: () => void = () => {};
@@ -337,7 +339,7 @@ export struct BookshelfScreen {
       return;
     }
     if (menuKey === 'open_source_search') {
-      // 搜书入口并入全局搜索二级页（聚焦发现域）；MainShell:314-316 的旧 push 接线不再被触达
+      // 搜书入口并入全局搜索二级页（聚焦发现域）；MainShell:306-308 的 onOpenSourceSearch 旧 push 接线不再被触达
       this.openSearchPage('', DOMAIN_DISCOVER);
       return;
     }

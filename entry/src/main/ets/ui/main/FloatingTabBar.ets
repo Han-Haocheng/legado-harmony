@@ -1,5 +1,6 @@
 import { HdsTabs, HdsTabsController, HdsTabsFloatingStyle, SystemMaterialParams, hdsMaterial } from '@kit.UIDesignKit';
 import deviceInfo from '@ohos.deviceInfo';
+import { HosSizes } from '../theme/HosTokens';
 
 /**
  * FloatingTabBar（#183 官方悬浮形态重写 2026-12-13，worktree bar-float-v3）：
@@ -156,8 +157,9 @@ export struct FloatingTabBar {
     .vertical(false)
     .barMode(BarMode.Fixed)
     // issue #291：悬浮样式下 barHeight 必须显式数值——'auto' 会解析为 0（按键穿透+材质不渲染）。
-    // 56vp = 官方 HdsTabs barHeight 默认值档位（悬浮样式），出处 ui-design-hdstabs barHeight.md。
-    .barHeight(56)
+    // 56vp = 官方 HdsTabs barHeight 默认值档位（悬浮样式），出处 ui-design-hdstabs barHeight.md；
+    // 令牌 = HosSizes.bottomTabBar（ui-token-contract §2；#306 P3 与平铺档 bottomTabBarFlat 同源分档）。
+    .barHeight(HosSizes.bottomTabBar)
     .scrollable(true)
     .animationDuration(200)
     .onChange((index: number): void => {
