@@ -31,12 +31,12 @@ import { ROUTE_SEARCH, SearchParam } from '../MainNavKey';
  *     「搜索栏通常放置在窗口顶部，与标题栏合一，可折叠为搜索图标」），点击经
  *     ShellMenuController.invokeSubscribe → 路由 push 全局搜索二级页 ROUTE_SEARCH
  *     （GlobalSearchScreen 聚焦订阅域；目标页 NavDestination 官方默认转场）。
- *   ② 订阅页主体改 ArkUI 标准 Web 组件（网页形态打开，与发现页的原生列表相区别）：
- *     首屏 = RssWebView（新目录 ui/rss/webview/，Web + webviewController 官方默认配置），
- *     起始页 = 第一个 http/https 直链订阅源（@js: 等动态源跳过，见 homeUrl 注释；
- *     无可用源时空屏等待，顶部菜单可新建/导入）；
- *     点顶部菜单「订阅源管理」进源列表（PAGE_SOURCES，沿用 HdsListItemCard 原生列表），
- *     源 → 分类 → 文章 → 阅读页栈语义不变。
+ *   ② 订阅页默认首屏 = 订阅源列表（2026-12-14 issue #283 用户令①：不预展开任何订阅内容，
+ *     取代 2026-12-13 #183 的「首屏 = 第一个直链源网页」口径）。点击订阅源直接用
+ *     RssWebView（ui/rss/webview/，Web + webviewController 官方默认配置）打开该源的
+ *     web 页（用户令②：复用既有组件，不设第二套 Web 宿主，不做原生中间文章列表页）；
+ *     @js: 等动态源没有可直开的网页，回退 源 → 分类 → 文章 原生链路并提示
+ *     （降级判据见 onSourceTap 注释）。源 → 分类 → 文章 → 阅读页栈语义不变。
  *
  * 与旧链（RssRouteScreen 壳 + RssHomeView Stack 手工页栈，均已删）的结构差异：
  *   - 顶栏不页内自绘：标题与语境化动作上收 HdsNavigation.titleBar
@@ -55,6 +55,8 @@ const PAGE_FAVORITES: number = 4;
 const PAGE_EDIT: number = 5;
 /** 订阅源管理（2026-12-13 新增：主体改网页形态后，源列表从首屏让位为菜单入口页） */
 const PAGE_MANAGE: number = 6;
+/** 订阅源 web 页（2026-12-14 issue #283：点直链源直接开该源网页） */
+const PAGE_WEB: number = 7;
 
 /** 导入体积上限（与旧实现一致） */
 const MAX_IMPORT_BYTES: number = 16 * 1024 * 1024;
@@ -75,6 +77,9 @@ export struct SubscribeScreen {
   @State readOrigin: string = '';
   @State readLink: string = '';
   @State readOpenUrl: string = '';
+  /** #283：web 页地址/标题（onSourceTap 判定为直链源后置入；webUrl 为空 = 不在 web 页） */
+  @State webUrl: string = '';
+  @State webTitle: string = '';
   @State items: RssSource[] = [];
   @State allCount: number = 0;
   @State loading: boolean = false;
@@ -198,6 +203,7 @@ export struct SubscribeScreen {
     }
   }
 
+  /** @js: 等动态源的降级链路（issue #283）：无可直开网页，走 源 → 分类 → 文章 原生页栈。 */
   private async openSort(sourceUrl: string, sourceName: string): Promise<void> {
     try {
       const source: RssSource | null = await RssModule.sources.getByKey(sourceUrl);
@@ -282,17 +288,17 @@ export struct SubscribeScreen {
           secondaryText: { text: this.groupText(source) }
         },
         onClick: () => {
-          this.openSort(source.sourceUrl, this.nameText(source));
+          this.onSourceTap(source);
         },
         accessibilityOptions: {
-          accessibilityText: this.nameText(source) + '，点按打开订阅分类'
+          accessibilityText: this.nameText(source) + '，点按打开订阅源'
         }
       })
     }
     .margin({ left: HosSpacing.md, right: HosSpacing.md, top: HosSpacing.xs })
   }
 
-  /** 源列表页（2026-12-13 起改为顶栏菜单「订阅源管理」的入口页；主体回归纯列表） */
+  /** 源列表页（issue #283 起为订阅页默认首屏；顶栏菜单「订阅源管理」同入本页） */
   @Builder
   sourcesPage() {
     Column() {
@@ -341,34 +347,63 @@ export struct SubscribeScreen {
   }
 
   /**
-   * 订阅首屏 = 网页形态（2026-12-13 用户令②）：有源时 Web 宿主开第一个已启用源；
-   * 无源时空屏等待（顶部菜单可新建/导入）。源列表 = 顶栏菜单「订阅源管理」入口页。
+   * 点击订阅源（2026-12-14 issue #283 用户令②）：http/https 直链源直接用 RssWebView
+   * 打开该源的 web 页；@js: 等动态源回退 源 → 分类 → 文章 原生链路并提示。
+   *
+   * 降级判据（与 #269 homeUrl() 直链语义同口径）：sourceUrl 去首尾空白后以 http:// 或
+   * https:// 开头 = 可直开网页；其余（@js: 动态脚本等非 http(s) 地址）一律降级——
+   * 动态地址不是可直开的网页（2026-12-14 issue #263 实测：首个源为 "http@js:eval(...)"，
+   * 直接交给 Web({src}) 后整页空白、布局树只剩一个空 Web 节点）。
    */
-  @Builder
-  webPage() {
-    if (this.homeUrl().length > 0) {
-      RssWebView({
-        url: this.homeUrl()
-      })
-    } else {
-      this.sourcesPage()
+  private onSourceTap(source: RssSource): void {
+    const url: string = source.sourceUrl.trim();
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      this.webUrl = url;
+      this.webTitle = this.nameText(source);
+      this.page = PAGE_WEB;
+      return;
     }
+    ShellFeedback.show(this.getUIContext(), '「' + this.nameText(source) + '」是动态订阅源，已回退源内分类');
+    this.openSort(source.sourceUrl, this.nameText(source));
   }
 
-  /**
-   * 网页形态起始页：第一个「http/https 直链」订阅源的 sourceUrl（没有则返回空串）。
-   * @js: 等动态地址不是可直开的网页（2026-12-14 issue #263 实测：首个源为
-   * "http@js:eval(...)"，直接交给 Web({src}) 后整页空白、布局树只剩一个空 Web 节点），
-   * 这类源必须走源 → 分类 → 文章的原生链路，此处跳过并回退源列表页。
-   */
-  private homeUrl(): string {
-    for (const item of this.items) {
-      const url: string = item.sourceUrl.trim();
-      if (url.startsWith('http://') || url.startsWith('https://')) {
-        return url;
+  /** 订阅源 web 页（issue #283）：细返回条 + RssWebView（返回条沿用 RssSortView 顶栏的页内返回约定） */
+  @Builder
+  webPage() {
+    Column() {
+      Row() {
+        Text('返回')
+          .width(52)
+          .textAlign(TextAlign.Center)
+          .fontSize(15)
+          .fontColor(HosColors.emphasize)
+          .padding({ top: 10, bottom: 10 })
+          .accessibilityText('返回订阅源列表')
+          .onClick(() => {
+            this.page = PAGE_SOURCES;
+          })
+        Text(this.webTitle)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .fontSize(17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(HosColors.textPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .accessibilityText('订阅源网页 ' + this.webTitle)
       }
+      .width('100%')
+      .height(52)
+      .padding({ left: 10, right: 8 })
+      .backgroundColor(HosColors.surface)
+
+      RssWebView({
+        url: this.webUrl
+      })
     }
-    return '';
+    .width('100%')
+    .height('100%')
+    .backgroundColor(HosColors.background)
   }
 
   /**
@@ -382,9 +417,11 @@ export struct SubscribeScreen {
   build() {
     Stack() {
       if (this.page === PAGE_SOURCES) {
-        this.webPage()
+        this.sourcesPage()
       } else if (this.page === PAGE_MANAGE) {
         this.sourcesPage()
+      } else if (this.page === PAGE_WEB) {
+        this.webPage()
       } else if (this.page === PAGE_SORT) {
         RssSortView({
           theme: this.theme,
@@ -459,7 +496,7 @@ export struct SubscribeScreen {
 /**
  * ===== 预览段（issue #172 用户令：每屏附 @Preview 静态预览入口）=====
  * 以下预览不依赖 AppModule / RssModule 运行时（mock RssSource 直填）。
- * 预览展示 2026-12-13 起作为「订阅源管理」入口页的源列表（主体无搜索框）。
+ * 预览展示订阅页默认首屏的源列表（issue #283；主体无搜索框）。
  */
 class SubscribeScreenPreview {
   static rows(): RssSource[] {
