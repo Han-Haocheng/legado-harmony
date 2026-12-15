@@ -86,7 +86,8 @@ export struct MangaReaderView {
     try {
       const books: BookRepository = AppModule.books;
       const chapters: BookChapterDao = AppModule.chapters;
-      this.model = new MangaReaderModel(books, chapters, (state: MangaReaderUiState): void => {
+      this.model = new MangaReaderModel(books, chapters, AppModule.mangaReaderDataRepository,
+        (state: MangaReaderUiState): void => {
         this.bookName = state.bookName;
         this.chapterName = state.chapterName;
         this.chapterCount = state.chapterCount;
