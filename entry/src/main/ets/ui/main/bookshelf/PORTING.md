@@ -125,7 +125,7 @@
 - [x] 空态 → 文案 + 下一步动作（全局搜索）
 - [x] 加载/失败态 → 读取失败 / 导入失败 toast
 - [x] 触控热区 → 顶栏图标 40×40vp（HDS §2.3 下限），整卡 `Button` 承载
-- [x] 下拉刷新 → `Refresh`（重读本地书架；**未接上游「更新目录」网络刷新**）
+- [x] 下拉刷新 → `Refresh`（重读本地书架）；「检查更新」= ⋮ 单入口，2026-12-15 issue #352 已接上游「更新目录」链路（`domain/usecase/RefreshTocUseCase.ets`）
 - [x] 外部刷新信号 → `@StorageProp('shelfRefreshTick') @Watch`（`MainNavigator.requestShelfRefresh`）
 
 ### 6.3 尺寸口径
@@ -175,13 +175,13 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 
 ### 6.7 未完成（本批不做）
 
-- 下拉刷新只重读本地库，未接上游 `RefreshBooks`（更新目录/更新书籍）。
+- 下拉刷新只重读本地库；「更新目录」网络刷新走 ⋮「检查更新」（issue #352 已接，见 §7.4）。
 - 封面预取、**AI 自动分组**、私密解锁仍未移植（私密图标按上游门控，`privateEnabled` 恒 false → 不显示）。
   AI 自动分组本轮裁定**不接**：端上连 AI 配置面都没有（`ConfigHost.ets:110` 落占位、`ConfigNav.ets:86` implemented=false、
   `AiChatPorts.ets:44 AiProfilePort` 只有接口、`AiProfileRepository` 无构造点），`resolvePreset()` 必然空 → 接上去是「点了必失败」的入口。
   **离线替代（标签分组规则）已落地**，见 §6.9。
 - 编辑态「下载」入口在，但 `DOWNLOAD_BOOKS` 意图未在 ViewModel 承接（点了是「该功能尚未移植」toast）。
-- 网格书卡的「未读角标 / 更新圆点 / 左下类型标签」（上游 `BookItem.kt:806-808`）未做。
+- 网格书卡的「未读角标 / 更新圆点 / 左下类型标签」的**渲染**未做；数据面 2026-12-15 issue #352 已就位（`BookshelfModels.ets` 的 `BookUiItem.totalChapterNum/lastCheckCount` + `isNew()/getUnreadChapterNum()`）。
 - 分组样式 3 档（标签 / 隐藏标签 / 文件夹）未做，恒为「标签」。
 - 视频书没有独立播放页路由，按阅读页打开（偏差）。
 - 管理页（`ui/book/manage`）仍用自己的 `BookshelfSortMode`（0/1/2）与设置存储，与本页 7 档排序未合并。
@@ -276,7 +276,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 | 10 | 布局二态开关（Persist） | `shelfLayout` `@StorageLink` + `PersistentStorage.persistProp`（Index.ets 既有注册）不动 | 已做 |
 | 11 | 下载 = 缓存管理入口（issue #200） | 顶栏第三键 `open_cache_manage` → `MainNavigator.navigateToRoute(ROUTE_BOOK_CACHE_MANAGE)` 直达（屏内直连，FindScreen 同款）；批量模式下载动作本体保留（EDIT_DOWNLOAD）；上游同语义项 = ⋮ bookshelf_management → onNavigateToCache（BookshelfScreen.kt:745-755） | 已做 |
 | 12 | 占位首项取消 → 空态引导 | `emptyArea`：整架无书 = 全屏空态 + 「添加书籍」按钮；标签下无书 = 标签空态；有书无占位 | 已做 |
-| 13 | 下拉 = 轻刷新（重动作「检查更新」进 ⋮） | `Refresh.onRefreshing` = `REFRESH_ALL` 重读库；「检查更新」= ⋮ 单入口（issue #200 去双入口：BAR/MORE 不再同键；后端链路未移植，toast 占位 + 登记缺口） | 已做 |
+| 13 | 下拉 = 轻刷新（重动作「检查更新」进 ⋮） | `Refresh.onRefreshing` = `REFRESH_ALL` 重读库；「检查更新」= ⋮ 单入口（issue #200 去双入口：BAR/MORE 不再同键）→ `BookshelfViewModel.checkUpdateAll`（并发取目录/落库/汇报，issue #352） | 已做 |
 | 14 | 标签管理入口 | ⋮ 菜单「标签管理」（`open_manage` → 既有 ROUTE_BOOK_MANAGE 接线不变） | 已做 |
 
 ### 7.2 替换即删除（本批删除清单）
@@ -287,7 +287,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 | 旧「长按=详情」语义 | `BookshelfScreen.ets onLongPress`（原 :449-456） | P4：长按=批量；详情=角标信息钮 |
 | 旧顶栏 12 键菜单表 `BOOKSHELF_MENU_KEYS` | `ShellMenuController.ets`（原 :13-17） | `BOOKSHELF_BAR_KEYS`（3：搜索/布局/缓存管理）+ `BOOKSHELF_MORE_KEYS`（12：旧 12 键 − toggle_layout + 检查更新） |
 | 旧 `ShellMenuTitles()` 文案表 | `pages/Index.ets`（原 :109-130） | `ShellMenuController.menuTitle`（单源） |
-| 旧「检查更新」下拉占位 | 无（原下拉=纯重读库） | 顶栏第三图标 + toast 占位（后端链路缺口登记 §7.4） |
+| 旧「检查更新」下拉占位 | 无（原下拉=纯重读库） | 顶栏第三图标 + ⋮ 单入口；后端链路 2026-12-15 issue #352 已接（旧 toast 占位同 PR 删除） |
 
 `AppTabRow.ets` 组件本体**不删**：仍有 3 个消费方（CastCapsuleStyleScreen / CacheMaintenanceScreen / WidgetGalleryScreen 自检页；AllBookmarkRouteScreen 已随 issue #284 于 2026-12-14 整页删除），非本页旧实现。
 
@@ -299,7 +299,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 
 ### 7.4 缺口与未验证（如实登记）
 
-- **检查更新后端链路未移植**：上游锚点（W4-v2 更正，pin `2e2c63c` 直验）= `BookshelfScreen.kt:704-710` 菜单项 `BookshelfIntent.RefreshToc(uiState.items)` → `domain/usecase/RefreshTocUseCase.kt`（63 行）；`BookshelfViewModel.kt` 内无 `checkUpdate` 方法，W2 批登记的旧锚名有误、就地更正。本端 `BookDomainRepositoryImpl` 无对应 update 面，`BookshelfViewModel.checkUpdateAll`（:509）点了是「检查更新尚未移植」toast（不静默失败）。补链路属数据/逻辑层批次，非本 UI 批。
+- **检查更新后端链路已接（issue #352，2026-12-15）**：上游锚点（W4-v2 更正，pin `2e2c63c` 直验）= `BookshelfScreen.kt:704-710` 菜单项 `BookshelfIntent.RefreshToc(uiState.items)` → `domain/usecase/RefreshTocUseCase.kt`（63 行）；`BookshelfViewModel.kt` 内无 `checkUpdate` 方法，W2 批登记的旧锚名有误、就地更正。本端落地 = `domain/usecase/RefreshTocUseCase.ets`（端口化 1:1）+ `ui/main/bookshelf/RefreshTocPorts.ets`（装配）+ `BookshelfViewModel.checkUpdateAll`（worker 池，并发 = `downloadCacheSettings.threadCount` 收敛 1..9，结束后按「成功本数/新增章数/失败本数」汇报）。旧 toast 占位同 PR 删除。证据 = `cases/refresh-toc-usecase/README.md`（步骤序 diff + 行为重放；无 golden：闭包命中 3c/3d）。
 - 设备点检（长按批量、角标信息钮、标签设置 Sheet、行尾菜单防遮挡）留用户（任务书禁设备交互）。
 - `@Preview` 3 处（TagStrip / TagSettingsSheet / BookshelfScreen）只在预览器渲染，未上设备。
 - 【issue #200 裁定已落地（2026-12-13）】第三键改 `open_cache_manage`：顶栏键序 = 搜索/布局/缓存管理（下载直达），`open_check_updates` 单入口在 ⋮（BAR/MORE 不再双列）；#187 正文「⋮ 11 键 = 12 键删三键 +检查更新」与「第三图标=下载」两处对账失真，以本清单行 1/8/11/13 与 docs/known-deviations.md「书架键面对账勘误」节为准勘误。

@@ -31,6 +31,19 @@
       "note": "2026-12-15 issue #366 W1 登记：字号 / 行高 / 字距 / 段距与视口 px 换算的唯一产地；禁止再出现第二处 px 公式（旧式 textSize × densityPixels 已随 TextLayoutService 删除）"
     },
     {
+      "id": "readerParagraphLineMeasure",
+      "capability": "段落行数测量（issue #361 W0：MeasureUtils.getParagraphs 能否替代分页侧逐字测量）",
+      "canonical": "entry/src/main/ets/probe/LayoutMeasureProbe.ets",
+      "mergeTarget": "entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets",
+      "status": "migrating",
+      "callers": 1,
+      "upstream": "鸿蒙独有：上游 legado（Android）分页走 StaticLayout/TextPaint，无同名出口；本仓现役测量出口是 entry/src/main/ets/service/TextLayoutService.ets 的 measureText 逐字测量（无 getParagraphs 调用点）",
+      "deletePlan": null,
+      "aliases": ["getParagraphs", "段落测量", "段落行数", "reader-layout-measure"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #361 W0 登记：登记时全仓唯一 getParagraphs 调用点即该探针（临时验证件，结论落地后随探针删除）；本族目标出口是 TextLayoutService / 分页器，探针不作产品出口。2026-12-15 #366 W1：TextLayoutService.ets 已整文件删除，归并目标改为 ParagraphMeasurer；探针（临时验证件）随 W0 收口删除后并入 readerParagraphMeasure 族。"
+    },
+    {
       "id": "bookSourceImport",
       "capability": "书源导入解析/写入链（bookSource.json 文本 → 书源表；发现页 ⋮ 四路径入口与备份恢复/Web 导入共用）",
       "canonical": "entry/src/main/ets/service/BookSourceImport.ets",
@@ -882,6 +895,19 @@
       "aliases": ["webdav", "WebDAV", "PROPFIND", "MKCOL", "customMethod", "multistatus", "WebDavFile", "WebDavXml"],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #349 登记新增：WebDAV 唯一实现 = help/webdav/{WebDav,WebDavFile,WebDavXml}.ets；扩展方法统一走 @ohos.net.http 的 customMethod（判定在 help/http/OhosHttpMethod.ets），禁第二套 socket HTTP 引擎、禁第二份 207 解析、禁第二套自然序比较（utils/AlphanumComparator.ets 是唯一实现）。"
+    },
+    {
+      "id": "refreshTocUseCase",
+      "capability": "书架「检查更新」（更新目录）：并发取目录 → 比较章数/新增章落库 → 按本汇报",
+      "canonical": "entry/src/main/ets/domain/usecase/RefreshTocUseCase.ets",
+      "mergeTarget": "entry/src/main/ets/domain/usecase/RefreshTocUseCase.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/domain/usecase/RefreshTocUseCase.kt:22-62（pin 2e2c63c3；63 行）+ ui/main/bookshelf/BookshelfViewModel.kt:1164-1287（upToc / enqueueTocUpdate / startUpTocJobLocked 的并发队列）+ BookshelfScreen.kt:704-710（⋮ 菜单项）",
+      "deletePlan": null,
+      "aliases": ["检查更新", "更新目录", "RefreshToc", "refreshTocUseCase", "upToc", "检查更新尚未移植"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #352 登记：检查更新唯一出口 = RefreshTocUseCase.ets（端口声明）+ ui/main/bookshelf/RefreshTocPorts.ets（装配）+ BookshelfViewModel.checkUpdateAll（并发/汇报）；旧 toast 占位「检查更新尚未移植」同 PR 删除（源级判据见 cases/refresh-toc-usecase/verify.mjs 的 s2）。并发上限常量 REFRESH_TOC_MAX_THREAD=9 对齐上游 AppConst.MAX_THREAD（constant/AppConst.kt:27；本端 constant/ 暂无该常量，落地后应改引，见该常量注释）。"
     }
   ],
   "exempt": [

@@ -1,3 +1,19 @@
+## 2026-12-15 §6 收口读数（case 条数现算 + 新 case 实跑）
+
+代码快照：`origin/main @ 3abd982`（tree `82a4027`）｜日期：2026-12-15（Asia/Shanghai）｜状态：**实测**（case 条数与两条新 case 的 `--case --no-cache` 门禁为本轮实跑；全量 L1/L2/L3 与 reach 探针**未重跑**，见「未验证项」行）
+
+| 项 | 读数 | 来源 / 命令 |
+|---|---|---|
+| case 条数（现算） | **91** | `ls cases/*/case.json` 后 `wc -l` @3abd982；同值复核：`git ls-tree -r --name-only HEAD cases` 过滤 `case.json` |
+| 同命令复算 `80326bc` | 80 | 同一命令两读；**不与上一节自记的「cases/ 74→76」跨节相减**（上一节是该轮自己的清点口径） |
+| 相对 `80326bc` 新增 case | **11** | `b3-repoimpl-wave1`、`b3-repoimpl-wave2`、`backup-rss-domain`、`js-host-ajax-f4`、`js-host-cache-f1`、`js-host-cookie-f2`、`js-host-log-f3`、`js-host-source-scope-a3`、`js-jsonpath-p2`、**`txt-toc-rule-selector`**、**`webdav-multistatus`** |
+| 新 case 门禁（`--no-cache`） | **`webdav-multistatus` PASS**，`counts={pass:1,warn:0,fail:0,skip:0}`，208 ms；**`txt-toc-rule-selector` PASS**，`counts={pass:3,warn:0,fail:0,skip:0}`，302 ms | `node scripts/gate-harmony-slice.mjs --case <id> --no-cache --json` @3abd982；两条均 `mode=stages`（txt-toc 3 步 = prepare / replay / fidelity，webdav 1 步 = check；`adapt` 两步均 NA） |
+| 期间合入 main | 138 个 merge PR（#157–#370 区间）、201 个非 merge 提交 | `git log --oneline --merges 80326bc..3abd982` 计数 |
+| 未验证项（本轮未重跑） | 全量 L1、L2（`test-tier.sh l2`）、L3（设备点检）、reach 探针 | 上一节 2026-12-12 的 build/reach/L1 读数是树 `80326bc` 的证据，**不得当作 3abd982 的证据** |
+
+- 引用本节须连树 sha `3abd982` 与日期一起引；等价口径仍以 golden + `verify-fidelity` 为准，两条新 case 的 PASS 属**行为 / 等价门禁**读数，不是结构覆盖率、也不是进产品证据（进产品判据见 `AGENTS.md` §4.2）。
+- case 条数只回答「`cases/` 下有多少条 case」，与结构覆盖率（`facts/conversion-progress.md`）、等价覆盖率（本页 golden 读数）都不是一个口径，三者不得合成。
+
 ## 2026-12-12 M1 收口读数（m1-verify 判定，引 [#125 收口评论](https://github.com/Han-Haocheng/legado-harmony/issues/125#issuecomment-7631084799)）
 
 代码快照：`origin/main @ 80326bc`（version 32630/3.26.30，totalEts 1081）｜日期：2026-12-12｜状态：**实测（m1-verify 判定：M1 退出判据五项全部达标）**
@@ -137,7 +153,7 @@ counts 记为 `pass/warn/fail/skip`；用时为 gate 报告自带的 `durationMs
 4. **不覆盖 reachability**：进产品判据是 `arktsErrors === 0`（见 `facts/product-integration-2026-11-28.md`）。本页未跑 reach（需 SDK + hvigor），**不能用 37/37 推断「能进产品」**。
 5. **golden 阶段 `optional` 已全量统一为 `false`（30 条翻转）**：翻转提交 `252ba8b33`（`git show --name-only --format='' 252ba8b33 | wc -l` = **30**）；当前扫描 37 条切片的 `stages[golden].optional` 全为 `false`，仅非切片 `legado` 仍为 `true`。**翻转前后 30/30 均 PASS**（本轮逐个对账）：翻转涉及的 30 条在翻转前 `harmony/.tmp-work/optional-flip/res/` 全 PASS（refs=`optional-flip/refs`，11:49–11:50，早于 11:54 的翻转提交；该目录 39 份 `--case` 报告全 PASS），翻转后在本轮 `results/` 同样 30/30 PASS（并集为本轮 37/37）。附注：同目录 `res-clean/` 是「空 refs 自举」那次的失败记录（refs=`refs-clean2`，28 条 `prepare:FAIL(exit 2)`），**不是 optional 翻转的反例**，也不构成 PASS 证据。
 6. **两个耗时不是一回事**：逐条串行 wall **205s**（37 次进程冷启动）与 `durationMs` 求和 **203 299 ms**（脚本内计时）不可互换或相加；`whole-book-page-coordinator 8.9s` 是单 case 的上界。
-7. **结构覆盖率不在本页**：结构口径见 `facts/conversion-progress.md`（20.5% 行 / 17.0% 文件），两口径不得合成一个数（`AGENTS.md` §4.3）。
+7. **结构覆盖率不在本页**：结构口径见 `facts/conversion-progress.md`（数字以该页为准，引用时连该页的树 sha 与日期一起引），两口径不得合成一个数（`AGENTS.md` §4.3）。
 
 ## 历史快照
 

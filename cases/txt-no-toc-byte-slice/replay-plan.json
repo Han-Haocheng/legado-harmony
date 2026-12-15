@@ -1,0 +1,69 @@
+{
+  "out": "out/case/txt-no-toc-byte-slice/replay",
+  "entry": "replay.ts",
+  "nodeArgs": [
+    "--experimental-strip-types"
+  ],
+  "files": [
+    {
+      "src": "entry/src/main/ets/model/localBook/TextFile.ets",
+      "out": "TextFile.ts",
+      "replaces": [
+        [
+          "../../data/entities/Book",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../data/entities/BookChapter",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../data/entities/TxtTocRule",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../utils/Charsets",
+          "./stub-charsets.ts"
+        ],
+        [
+          "../../service/localBook/Utils",
+          "./stub-utils.ts"
+        ],
+        [
+          "./TxtTocRuleSelector",
+          "./stub-tocselector.ts"
+        ]
+      ]
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/stub-entities.ts",
+      "out": "stub-entities.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/stub-charsets.ts",
+      "out": "stub-charsets.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/stub-utils.ts",
+      "out": "stub-utils.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/stub-tocselector.ts",
+      "out": "stub-tocselector.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/scenarios.ts",
+      "out": "scenarios.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/replay.ts",
+      "out": "replay.ts",
+      "replaces": []
+    }
+  ]
+}
