@@ -30,13 +30,26 @@
       （toc-rule-complete / reader-complete 车道的准备数据动作位）
 - [x] 进度定位：按钮出参 onLocate()（上游 LaunchedEffect 自动滚到当前章的手动版）
 - [x] 空态：chapters 空时显示「目录为空」占位（官方列表规范空态，不做第二套加载态）
+- [x] 版式 L1–L4（#424 §四 final / issue #446）：搜索框独占一行（官方 Search）；「显示字数」
+      「正序/倒序」自菜单下移为同排切换钮；功能菜单钮保留行尾；「回到当前章」定位钮下移进菜单
+      （M1，不新增按钮，沿用自动滚动到当前章语义）
+- [x] 功能菜单 M1–M8：回到当前章（M1）/ 一键缓存（M2 新增，禁用态待宿主接）/ 展开所有卷（M3，
+      新增，纯 UI 态）/ 折叠所有卷（M4，新增，纯 UI 态）/ 更新目录（M5，保留）/ TXT 目录规则
+      （M6，并族原「本地目录规则」占位，禁用态待宿主接）/ 拆分超长章节（M7，经
+      DetailMenuKeys.TOGGLE_SPLIT_LONG_CHAPTER 单源分派，三宿主 infoHost 已接线）/ 替换规则 3 项
+      （M8，保留禁用态，接线归替换规则域单独裁定）
 
 数据面边界（零生产依赖，@Preview 可 mock）：
 - chapters / durIndex / durTitle 全部 props 传入；组件内不触 DB / AppModule / 网络生产依赖；
   AppStorage 仅 @StorageProp('appFontScale') 字号订阅（HosTokens 同键，全局既有机制）。
 - 交互语义与上游差异（显式登记，非「不逐像素等价」项）：
-  ① 卷行不折叠（只展示，点击无操作）——上游抽屉版卷行可折叠，底栏共享版把折叠留给全屏目录页；
-  ② 批量选择 / 缓存下载 / 书签 / 笔记不在底栏（上游 FAB 菜单整组属全屏目录页功能面）。
+  ① 卷行折叠：底栏版支持逐卷点击折叠（toggleVolume）与「展开/折叠所有卷」菜单（#446 M3/M4，
+     纯 UI 态）；早版「底栏共享版不承载卷折叠」的口径已随实现作废；
+  ② 批量选择 / 书签 / 笔记不在底栏（上游 FAB 菜单整组属全屏目录页功能面）；一键缓存（M2）与
+     TXT 目录规则（M6）菜单项已在场，动作出口 onCacheAll / onTxtTocRule 待宿主接线
+     （ReaderView / BookInfoRouteScreen 的 BookSheet 调用点各 +2 行：收底栏后调
+     BatchCacheDownloadUseCase 链 / MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new
+     TxtTocRuleParam())），接线前两项保持禁用态（不做点了无响应的假入口）。
 
 预览：文件尾 @Preview 专段（ui-preview 族样板），mock 20 条章节（1 卷 + 19 章），
 不依赖 AppModule（viking://resources/huawei/references/ts-universal-component-previewer.md
@@ -57,3 +70,23 @@
 
 承载形态：宿主 bindSheet 拉起（组件自身不调 bindSheet；阅读页 detents [MEDIUM, LARGE]，
 书架宿主 SheetSize.LARGE）。
+
+#446（2026-12-15 版式令）信息页 L1–L11 / 目录页 M1–M8 / 书签页 L1–L4 落地（#424 §四 final）：
+- [x] L1–L2 封面/书名：DetailHead 共享件原样（与详情整页同件，禁第二套头实现）
+- [x] L3 进度徽标（新增）：自研 Text + radius(ohos_id_corner_radius_icon=8vp) +
+      border(ohos_id_color_list_separator) + 内边距 h8/v4（HosSpacing.sm/xs）+ 底
+      ohos_id_color_sub_background；文案 = durIndex+1 / total（chapterCount 优先，0 退
+      bookInfo.totalChapterNum；total<=0 显示 '--'；上游 ReaderBookSheet.kt:378-379/:439 口径）。
+      durIndex 为宿主实时传入的当前章（ReaderView:2503 durIndex=this.chapterIndex），换章即刷新。
+      DetailHead 为三宿主共享件（本卡写域 ui/common 外），徽标按头部块第三元素落位在 DetailHead 之下
+- [x] L5–L9 信息行重排：作者 / 书源+行内「更换」（SuffixButton 官方槽位，动作复用
+      onInfoChangeSource 单源，禁第二套换源实现）/ 简介 / 标签（L8 新增，@Prop customTag ←
+      Book.customTag）/ 备注（下移不删）
+- [x] L10 动作行 7 钮（下移不删）+ L11「整页」升格入口（下移不删，保留 NavRow）
+- [x] 书签页 L1–L4：搜索框改官方 Search（与目录页同源，消除同文件两种搜索做法）；功能按钮
+      占位·禁用态（裁决 8a，enabled(false)+opacity 0.4）；列表+空态保留；添加书签下移并入占位旁
+- [x] 笔记页：noteTab 整页保留不动（裁决 5，本卡不新增/不删除笔记实现）
+- 待宿主接线（写域外，PR 说明列明）：① 标签行数据——BookInfoContract.BookInfoBookUi 增
+      customTag 字段 + ReaderView.buildSheetInfo / BookInfoViewModel(:425 附近) /
+      MainShell.shelfInfoUi 各 +1 行映射；② M2/M6——ReaderView / BookInfoRouteScreen 的
+      BookSheet 调用点各 +2 行接 onCacheAll / onTxtTocRule
