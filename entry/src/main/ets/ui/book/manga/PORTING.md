@@ -65,8 +65,8 @@
 | --- | ---: | --- |
 | config/MangaReaderConfig.ets | 182 | config/ 三个文件 |
 | MangaReaderContract.ets | 196 | MangaReaderContract.kt（状态子集） |
-| MangaReaderModel.ets | 509 | MangaReaderViewModel.kt（可做部分） |
-| MangaChapterPageLoader.ets | 128 | data/repository/manga/MangaChapterPageLoader.kt + BookHelp.flowImages |
+| MangaReaderModel.ets | 535 | MangaReaderViewModel.kt（可做部分，含 #353 PR1 数据链接线） |
+| MangaChapterPageLoader.ets | 141 | data/repository/manga/MangaChapterPageLoader.kt + BookHelp.flowImages（**只被 data/repository/manga/MangaReaderDataRepository 调用**；#353 PR1 后 UI 侧不再直接使用） |
 | MangaPageSpread.ets | 182 | MangaPageSpread.kt（逐函数） |
 | MangaColorMatrix.ets | 60 | MangaReaderScreen.kt:2448 mangaColorMatrix |
 | MangaCatalogView.ets | 106 | MangaReaderSheets.kt Catalog |
@@ -101,11 +101,34 @@
 | 横屏双页 spread 渲染 | `buildMangaSpreads` 纯函数已移植，但 Swiper 的按 spread 索引/宽页拆分渲染未接；当前双页设置只影响设置值，不改变渲染。**处置方式：入口保留但明确标注不可用**——设置面板「双页显示」行描述写明「本批仅落配置，渲染未接，见 PORTING.md D1」，用户能看到功能、看到限制条件，见差异 D1 |
 | Coil 渐进加载/边色采样/自动背景真实取色 | ArkUI Image 无下载进度与边色读取；自动背景简化为黑 |
 | 跨章预合成（ChapterTransition/ChapterEdge 状态机） | 上游按可见范围拼相邻章页；本端按章加载，边界用翻章动作 |
-| 缓存下载/离线/换源/书源操作/保存图片/分享 | 依赖下载服务、Activity Result、系统分享，未接 |
+| 缓存下载/离线 sheet、换源 sheet、书源操作 sheet | **数据面已就绪**（MangaReaderDataRepository.prefetchChapter / MangaReaderActionRepository.changeSource），缺 UI 入口；排 #353 PR2（SourceActions/CacheActions） |
+| 保存图片/分享（PageActions sheet） | 依赖系统分享/文件选择器，须平台替身；单独拆卡 |
 | 音量键翻页 | ArkUI 组件无按键事件，需 EntryAbility 转发，未接 |
 | 九宫格点击动作编辑 | 位置命中未实现；当前固定左右翻页/中间菜单 |
 | 条漫行槽位高度上限（BitsNeedForSize 防护） | ArkUI 无 Compose 约束位限制，不需要 |
-| MangaBookSnapshot / 换源快照 | 无换源入口 |
+| MangaBookSnapshot / 换源快照 | 上游 `changeSource` 的迁移面已落地（`MangaReaderActionRepository.changeSource` :369 + `migrateTo` :288），缺 UI 入口；排 #353 PR2 |
+
+### 4.2a 数据链接线（#353 PR1，2026-12-15）
+
+**上游锚点**：`ui/book/manga/MangaReaderViewModel.kt` 的章节页加载走 `MangaReaderDataGateway.loadChapter`，
+实现是 `data/repository/manga/MangaReaderDataRepository.kt`（内部 `MangaChapterPageLoader`，本地书另走 `LocalMangaLoader`）。
+
+**改动前**：`MangaReaderModel.ets` 自带 `MangaChapterPageLoader`，直接 `AppModule.parserOf(book).loadChapterContent`；
+`AppModule.mangaReaderDataRepository` 已装配但**产品树零调用点**，`LocalMangaLoader` 也随之不可达（CBZ/zip 走不到）。
+
+**改动后**：模型只持有 `MangaReaderDataGateway`，`openChapter` 调 `dataGateway.loadChapter(book.bookUrl, chapterIndex)`，
+`dispose()` 调 `dataGateway.releaseAllChapterResources()`。
+
+| 读数 | 改动前 | 改动后 |
+| --- | ---: | ---: |
+| `MangaReaderModel.ets` 直连 `this.loader` 处 | 2 | 0 |
+| UI 侧 `MangaReaderDataGateway` 注入点 | 0 | 1（`MangaReaderView.aboutToAppear` → `AppModule.mangaReaderDataRepository`） |
+| `MangaReaderDataRepository` 产品树调用点 | 0 | 1 |
+| `LocalMangaLoader.supports/chapters/load` 可达路径 | 无（`:175/:253` 永不执行） | 经 `loadChapter` 直达 |
+
+**未新写第二份图源解析**：canonical 仍是 `MangaChapterPageLoader.extractImageUrls`（`cases/manga-page-source-extract` 钉住 sha256，本 PR 未动该文件）。
+
+**未验证项（设备）**：监听是本地 CBZ 打开后 `loadChapter` 落到 `LocalMangaLoader.load`、章节页序按 `compareAlphanum`；本 PR 只做静态与构建验证。
 
 ### 4.3 页脚配置持久化（2026-12-01 接线）
 

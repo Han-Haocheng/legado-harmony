@@ -6,9 +6,13 @@
  *  - 翻译叠加层（气泡遮罩 + 修复 + OCR + 排版）：上游依赖 ONNX Runtime + ML Kit + Paddle 模型，
  *    鸿蒙 SDK 没有这些运行时，assets/manga-inpaint 只有许可证没有模型；
  *  - Coil 图片管线（渐进加载/边色采样/降采样请求）：本端用 ArkUI Image + PixelMap 解码，语义不同；
- *  - 跨章预合成列表（ChapterTransition/ChapterEdge 的状态机）与缓存下载：本端按章加载，翻到章边界
- *    用「上一章/下一章」按钮或手势，不做预拼接；
+ *  - 跨章预合成列表（ChapterTransition/ChapterEdge 的状态机）：本端按章加载，翻到章边界用「上一章/下一章」
+ *    按钮或手势，不做预拼接（缓存下载见 #353 PR2 的 CacheActions sheet）；
  *  - 换源/书源操作/缓存操作弹层、自动阅读的完整计时器（只保留速度设置与开关状态）。
+ *
+ * 数据链（#353 PR1 接线）：章节页**不再由本类自带 loader 取**，改走上游同一条链路
+ * `MangaReaderDataGateway.loadChapter` → `data/repository/manga/MangaReaderDataRepository`：
+ * 本地 CBZ/zip 走 `LocalMangaLoader`，其余走仓储内部的 `MangaChapterPageLoader`（extractImageUrls 仍是唯一 canonical）。
  *
  * 进度口径与上游一致：Book.durChapterIndex + Book.durChapterPos（页下标），经 BookRepository.upReadProgress 落库。
  */
@@ -31,23 +35,30 @@ import {
   MangaReaderUiState,
   mangaPageKey
 } from './MangaReaderContract';
-import { MangaChapterPageLoader, MangaChapterContent } from './MangaChapterPageLoader';
+import { MangaReaderDataGateway } from '../../../domain/gateway/MangaReaderDataGateway';
+import { MangaChapterContent } from '../../../domain/model/manga/MangaReaderSessionModels';
 import { MangaColorFilterConfig } from './config/MangaReaderConfig';
 
 export class MangaReaderModel {
   private readonly books: BookRepository;
   private readonly chapterDao: BookChapterDao;
   private readonly onState: (state: MangaReaderUiState) => void;
-  private readonly loader: MangaChapterPageLoader = new MangaChapterPageLoader();
+  /**
+   * 章节页来源：上游 MangaReaderViewModel 走 MangaReaderDataGateway.loadChapter，由
+   * data/repository/manga/MangaReaderDataRepository 分发（本地 CBZ/zip → LocalMangaLoader，其余 → 该仓储内部
+   * 的 MangaChapterPageLoader）。本端 UI 侧不再自带第二份 loader（见 PORTING.md「数据链接线」）。
+   */
+  private readonly dataGateway: MangaReaderDataGateway;
   private book: Book | null = null;
   private rawChapters: BookChapter[] = [];
   private chapterItems: MangaChapterItem[] = [];
   state: MangaReaderUiState = new MangaReaderUiState();
 
-  constructor(books: BookRepository, chapterDao: BookChapterDao,
+  constructor(books: BookRepository, chapterDao: BookChapterDao, dataGateway: MangaReaderDataGateway,
     onState: (state: MangaReaderUiState) => void) {
     this.books = books;
     this.chapterDao = chapterDao;
+    this.dataGateway = dataGateway;
     this.onState = onState;
   }
 
@@ -158,16 +169,16 @@ export class MangaReaderModel {
     this.state.errorMessage = '';
     this.emit();
     try {
-      const content: MangaChapterContent = await this.loader.load(book, chapter, true);
+      const content: MangaChapterContent = await this.dataGateway.loadChapter(book.bookUrl, chapterIndex);
       const pages: MangaPageItem[] = [];
       for (let i = 0; i < content.pages.length; i++) {
         const item: MangaPageItem = new MangaPageItem();
         item.key = mangaPageKey(book.bookUrl, chapterIndex, i);
-        item.imageUrl = content.pages[i].url;
+        item.imageUrl = content.pages[i].imageUrl;
         item.chapterIndex = chapterIndex;
         item.chapterName = chapter.getDisplayTitle();
         item.pageIndex = i;
-        item.pageCount = content.pages.length;
+        item.pageCount = content.pages[i].pageCount;
         item.loadState = MangaPageLoadState.QUEUED;
         pages.push(item);
       }
@@ -403,7 +414,8 @@ export class MangaReaderModel {
   }
 
   dispose(): void {
-    this.loader.clear();
+    // 上游 releaseAllChapterResources()：仓储内部丢掉章缓存并关本地阅读器句柄
+    this.dataGateway.releaseAllChapterResources();
   }
 }
 
