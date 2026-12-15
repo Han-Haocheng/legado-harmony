@@ -10,7 +10,11 @@ import { SettingsSheet } from './SettingsSheet';
 import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
-import { AppToast, BookSheet, BookSheetTab, BookSheetBookInfo, bookSheetLastTab, saveBookSheetLastTab } from '../ui/common';
+import { AppToast, BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from '../ui/common';
+import { BookInfoBookUi } from '../ui/book/info/BookInfoContract';
+import { DetailMenuKeys } from '../ui/book/info/detail/DetailOverlays';
+import { BookType } from '../constant/BookType';
+import { RouteParams } from '../ui/main/routes/RouteParams';
 import { Bookmark } from '../data/entities/Bookmark';
 import { BookMarking } from '../data/entities/BookMarking';
 import { BookMarkingCodec } from '../data/BookMarkingCodec';
@@ -79,7 +83,7 @@ import { ReadSettings } from '../help/config/settings/ReadSettings';
 import { ReadAloud, ReadAloudPlayRequest } from '../model/audio/ReadAloud';
 import { readAloudSessionStore } from '../model/audio/ReadAloudSessionStore';
 import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/ReadAloudTypes';
-import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, BookSourceEditParam } from '../ui/main/MainNavKey';
+import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, ROUTE_BOOK_INFO, BookSourceEditParam } from '../ui/main/MainNavKey';
 import { MainNavigator } from '../ui/main/MainNavigator';
 
 /** sheetType 分支键；SHEET_TOC 分支现挂统一书籍底栏 BookSheet（issue #284 四标签：目录/书籍信息/书签/笔记） */
@@ -289,8 +293,8 @@ export struct ReaderView {
   @State tocSheetChapters: BookChapter[] = [];
   /** 书籍底栏（issue #284）当前标签；打开时按入口语义落位并记忆上次选中 */
   @State bookSheetTab: number = BookSheetTab.TOC;
-  /** 书籍底栏书目投影（BookSheetBookInfo 模型面，组件不感知宿主实体） */
-  @State bookSheetInfo: BookSheetBookInfo = new BookSheetBookInfo();
+  /** 书籍底栏书目投影（BookInfoBookUi 契约模型面，与详情整页同模型；组件不感知宿主实体） */
+  @State bookSheetInfo: BookInfoBookUi = new BookInfoBookUi();
   /** 可读章节数（不含卷）：「共 N 章」与进度条的分母 */
   private readableCount: number = 0;
   /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
@@ -1869,18 +1873,41 @@ export struct ReaderView {
     this.sheetVisible = true;
   }
 
-  /** 书籍底栏「书籍信息」标签的展示投影（Book 实体 → BookSheetBookInfo，组件不感知实体形状） */
-  private buildSheetInfo(): BookSheetBookInfo {
-    const info: BookSheetBookInfo = new BookSheetBookInfo();
+  /** 书籍底栏「书籍信息」标签的书目投影（Book 实体 → BookInfoBookUi 契约模型，与详情整页同模型） */
+  private buildSheetInfo(): BookInfoBookUi {
+    const info: BookInfoBookUi = new BookInfoBookUi();
+    info.bookUrl = this.book.bookUrl;
     info.name = this.book.name;
     info.author = this.book.author;
-    info.sourceText = this.book.origin === 'loc_book' ? '本地书籍' : this.book.originName;
-    info.coverPath = this.book.coverPath;
-    info.intro = this.book.intro === null ? '' : this.book.intro;
-    info.remark = this.book.remark === null ? '' : this.book.remark;
-    info.progressText = this.book.durChapterTitle === null ? '' : ('读到：' + this.book.durChapterTitle);
-    info.chapterCountText = this.readableCount > 0 ? ('共 ' + this.readableCount.toString() + ' 章') : '';
+    info.origin = this.book.origin;
+    info.originName = this.book.originName;
+    info.coverPath = this.book.coverPath.length > 0 ? this.book.coverPath : null;
+    info.group = this.book.group;
+    info.isLocal = this.book.origin === BookType.localTag;
+    info.type = this.book.type;
+    info.totalChapterNum = this.readableCount > 0 ? this.readableCount : this.book.totalChapterNum;
+    info.durChapterTitle = this.book.durChapterTitle;
+    info.remark = this.book.remark;
+    info.intro = this.book.intro;
     return info;
+  }
+
+  /**
+   * 「更多」/换源/分组/编辑信息/分享/「整页」的统一目的地：详情控制机能（BookInfoViewModel 与
+   * 分组/换源面板）只在整页宿主装配，阅读页宿主侧落到整页升格入口（整页仍存在，只换入口）。
+   */
+  private openBookInfoForSheetAction(): void {
+    this.sheetVisible = false;
+    MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, RouteParams.bookInfo(this.book));
+  }
+
+  /** 「更多」菜单分派：目录刷新本屏可服务，其余落到整页升格入口（键面来自 detail/DetailOverlays 单源） */
+  private handleSheetMenuAction(key: string): void {
+    if (key === DetailMenuKeys.REFRESH) {
+      this.refreshTocAction();
+      return;
+    }
+    this.openBookInfoForSheetAction();
   }
 
   /** 菜单动作 → 既有半模态面板（芯内只有这一套面板，不重建第二套）。 */
@@ -2114,6 +2141,34 @@ export struct ReaderView {
         this.jumpTo(this.chapterIndex);
       },
       bookInfo: this.bookSheetInfo,
+      chapterCount: this.readableCount,
+      inBookshelf: true,
+      onInfoRead: (): void => {
+        this.sheetVisible = false;
+      },
+      onInfoToc: (): void => {
+        this.tocSheetChapters = this.tocDisplayChapters();
+        this.bookSheetTab = BookSheetTab.TOC;
+        saveBookSheetLastTab(BookSheetTab.TOC);
+      },
+      onInfoChangeSource: (): void => {
+        this.openBookInfoForSheetAction();
+      },
+      onInfoGroup: (): void => {
+        this.openBookInfoForSheetAction();
+      },
+      onInfoEditInfo: (): void => {
+        this.openBookInfoForSheetAction();
+      },
+      onInfoShare: (): void => {
+        this.openBookInfoForSheetAction();
+      },
+      onInfoMenuAction: (key: string): void => {
+        this.handleSheetMenuAction(key);
+      },
+      onOpenFullDetail: (): void => {
+        this.openBookInfoForSheetAction();
+      },
       bookmarks: this.bookmarks,
       markings: this.markings,
       onBookmarkJump: (bm: Bookmark): void => {

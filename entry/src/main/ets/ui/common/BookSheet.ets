@@ -4,8 +4,13 @@ import { BookMarking } from '../../data/entities/BookMarking';
 import { BookMarkingCodec } from '../../data/BookMarkingCodec';
 import { ConfigValue } from '../../help/config/ConfigPrefs';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { BookInfoBookUi, BookInfoSourceUi, BookInfoUiState } from '../book/info/BookInfoContract';
+import { detailAuthorText, detailIntroText, detailRemarkText, detailSourceText } from '../book/info/detail/DetailBookText';
+import { DetailHead } from '../book/info/detail/DetailHead';
+import { DetailInfoRow } from '../book/info/detail/DetailInfoRow';
+import { DetailMenuKeys, detailMenuLabel } from '../book/info/detail/DetailOverlays';
 import { HosColors, HosRadius, HosSpacing, HosType } from '../theme/HosTokens';
-import { BookCoverView } from '../widget/components/BookCoverView';
+import { NavRow } from './settings/NavRow';
 import { TocSheet } from './TocSheet';
 
 /**
@@ -24,8 +29,8 @@ import { TocSheet } from './TocSheet';
  *
  * 数据面：props 传入，组件内不触 DB / AppModule（@Preview 可 mock）：
  *   - 目录标签 = ui/common/TocSheet 原样承载（章节列表唯一实现，reuse-index 族 tocSheet）；
- *   - 书籍信息标签 = 迁移面裁剪版（封面/书名/作者/简介/进度/章节数；交互态动作行只有
- *     阅读/换源/编辑备注——编辑书籍信息/分组/分享仍留在详情页本体，裁剪口径见 PORTING）；
+ *   - 书籍信息标签 = detail/** 共享件组装（DetailHead 作块首 + 4 条 DetailInfoRow + 7 钮动作行
+ *     + detail/DetailOverlays 键面派生的「更多」菜单 + 底部「整页」升格入口；口径见 PORTING）；
  *   - 书签/笔记标签 = 行模型自 view/BookmarkSheet.ets / view/MarkingSheet.ets 迁入
  *     （读删走既有 bookmarks/markings 仓储，由宿主接线；原独立面板/独立页同 PR 删除，禁双实现）。
  * 持久化：上次选中标签存 AppConfigStore（键 book_sheet_last_tab，int 0-3；上游无对应键，
@@ -63,24 +68,10 @@ export function saveBookSheetLastTab(tab: number): void {
 }
 
 /**
- * 书籍信息标签的展示模型：宿主从各自的实体（阅读页 Book / 详情页 BookInfoBookUi）映射出
- * 同一字段面，组件不感知宿主实体形状（两个宿主的实体类不同源，字段面收敛在这里）。
+ * 书目投影真源 = ui/book/info/BookInfoContract.ets 的 BookInfoBookUi（详情页契约同模型）。
+ * 旧 BookSheetBookInfo 已随本批删除（替换即删除，AGENTS.md §5.1）：同一字段面只许一处，
+ * 宿主把实体（阅读页 Book / 详情整页 BookInfoBookUi）映射到该模型后传入。
  */
-export class BookSheetBookInfo {
-  name: string = '';
-  author: string = '';
-  /** 书源展示名：本地书=「本地书籍」，在线书=originName（宿主映射，上游 getOriginName 语义） */
-  sourceText: string = '';
-  /** 封面（http 地址或本地缓存路径，BookCoverView 自适应两种） */
-  coverPath: string = '';
-  /** 简介纯文本（详情页宿主传 vm 的 introText 去标签版；阅读页宿主传 book.intro 原文） */
-  intro: string = '';
-  remark: string = '';
-  /** 进度行（「读到：章节名」；空串=不显示） */
-  progressText: string = '';
-  /** 章节数行（「共 N 章」；空串=不显示） */
-  chapterCountText: string = '';
-}
 
 @Component
 export struct BookSheet {
@@ -104,13 +95,33 @@ export struct BookSheet {
   onRefresh: () => void = () => {};
   onLocate: () => void = () => {};
 
-  // ---------------- 书籍信息标签（迁移面裁剪版） ----------------
-  @Prop bookInfo: BookSheetBookInfo = new BookSheetBookInfo();
-  /** 交互态：true=显示 阅读/换源/编辑备注 动作行（详情页宿主）；false=只读（阅读页宿主，=上游 ReaderBookInformation） */
-  @Prop infoInteractive: boolean = false;
+  // ---------------- 书籍信息标签（真源 = ui/book/info/**） ----------------
+  /** 书目投影（BookInfoBookUi，详情页契约同模型） */
+  @Prop bookInfo: BookInfoBookUi | null = null;
+  /** 章节数（详情头「共 N 章」同源入参） */
+  @Prop chapterCount: number = 0;
+  /** 是否已在书架（更多菜单条件位 DetailMenuKeys.visible 的输入） */
+  @Prop inBookshelf: boolean = true;
+  /** 当前书源能力（null = 无源；更多菜单条件位输入） */
+  @Prop bookSourceUi: BookInfoSourceUi | null = null;
+  /** 删除前提醒开关（更多菜单文案翻转输入） */
+  @Prop deleteAlertEnabled: boolean = true;
+  /** 私密标记（更多菜单文案翻转输入） */
+  @Prop bookPrivate: boolean = false;
+
+  /** 动作行 7 钮回调（阅读/目录/换源/分组/编辑信息/分享 + 「更多」菜单动作） */
   onInfoRead: () => void = () => {};
+  onInfoToc: () => void = () => {};
   onInfoChangeSource: () => void = () => {};
-  onInfoEditRemark: () => void = () => {};
+  onInfoGroup: () => void = () => {};
+  onInfoEditInfo: () => void = () => {};
+  onInfoShare: () => void = () => {};
+  /** 「更多」菜单项动作：键 = detail/DetailOverlays.ets 的 DetailMenuKeys（全量键 + 条件位同源） */
+  onInfoMenuAction: (key: string) => void = (_key: string) => {};
+  /** 「整页」升格入口是否展示（详情整页自身作宿主时无升格可言，传 false） */
+  @Prop showFullDetailEntry: boolean = true;
+  /** 底部「整页」升格入口 → ROUTE_BOOK_INFO（整页只作为升格目的地，导航栈不变） */
+  onOpenFullDetail: () => void = () => {};
 
   // ---------------- 书签/笔记标签（读删走既有仓储，宿主接线） ----------------
   @Prop bookmarks: Bookmark[] = [];
@@ -205,134 +216,161 @@ export struct BookSheet {
 
   @Builder
   private infoTab() {
-    Scroll() {
-      Column({ space: HosSpacing.md }) {
-        Row({ space: HosSpacing.md }) {
-          BookCoverView({
-            name: this.bookInfo.name,
-            coverSource: this.bookInfo.coverPath,
-            coverWidth: 84,
-            coverHeight: 120
+    Column() {
+      Scroll() {
+        Column({ space: HosSpacing.sm }) {
+          // 块首 = detail/** 共享 DetailHead（封面/书名/作者·载体/书源/进度/章节数），与详情整页同一个件
+          DetailHead({
+            book: this.bookInfo,
+            chapterCount: this.chapterCount,
+            isTocLoading: false,
+            onIntent: (): void => {
+            }
           })
-          Column({ space: HosSpacing.xs }) {
-            Text(this.bookInfo.name)
-              .fontSize(HosType.subtitle1)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(HosColors.textPrimary)
-              .maxLines(2)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-              .textAlign(TextAlign.Start)
-            Text(this.bookInfo.author.length > 0 ? this.bookInfo.author : '佚名')
-              .fontSize(HosType.body3)
-              .fontColor(HosColors.textSecondary)
-              .width('100%')
-              .textAlign(TextAlign.Start)
-            if (this.bookInfo.sourceText.length > 0) {
-              Text(this.bookInfo.sourceText)
-                .fontSize(HosType.caption)
-                .fontColor(HosColors.textTertiary)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width('100%')
-                .textAlign(TextAlign.Start)
-            }
-            if (this.bookInfo.progressText.length > 0) {
-              Text(this.bookInfo.progressText)
-                .fontSize(HosType.caption)
-                .fontColor(HosColors.emphasize)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width('100%')
-                .textAlign(TextAlign.Start)
-            }
-            if (this.bookInfo.chapterCountText.length > 0) {
-              Text(this.bookInfo.chapterCountText)
-                .fontSize(HosType.caption)
-                .fontColor(HosColors.textTertiary)
-                .width('100%')
-                .textAlign(TextAlign.Start)
-            }
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
+          // 只读信息行 4 条：作者/书源/备注/简介（真源 detail/DetailInfoRow.ets；上游 ReaderBookSheet.kt:523-537）
+          DetailInfoRow({ label: '作者', value: detailAuthorText(this.bookInfo) })
+          DetailInfoRow({ label: '书源', value: detailSourceText(this.bookInfo) })
+          DetailInfoRow({ label: '备注', value: detailRemarkText(this.bookInfo) })
+          DetailInfoRow({ label: '简介', value: detailIntroText(this.bookInfo) })
+          // 动作行 7 钮：阅读/目录/换源/分组/编辑信息/分享/更多
+          this.infoActionRow()
         }
         .width('100%')
-        .alignItems(VerticalAlign.Top)
+        .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.md, bottom: HosSpacing.md })
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .scrollBar(BarState.Auto)
+      .align(Alignment.Top)
 
-        Column({ space: HosSpacing.xs }) {
-          Text('简介')
-            .fontSize(HosType.body3)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(HosColors.textPrimary)
-            .width('100%')
-            .textAlign(TextAlign.Start)
-          Text(this.bookInfo.intro.length > 0 ? this.bookInfo.intro : '暂无简介')
-            .fontSize(HosType.body3)
-            .lineHeight(20)
-            .fontColor(this.bookInfo.intro.length > 0 ? HosColors.textPrimary : HosColors.textTertiary)
-            .width('100%')
-            .textAlign(TextAlign.Start)
+      // 底部「整页」升格入口（独立详情页只作为升格目的地；导航栈不变）
+      if (this.showFullDetailEntry) {
+        Column() {
+          this.openFullDetailEntry()
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.md })
+      }
+    }
+    .width('100%')
+    .height('100%')
+  }
 
-        if (this.bookInfo.remark.length > 0) {
-          Text('备注：' + this.bookInfo.remark)
-            .fontSize(HosType.caption)
-            .fontColor(HosColors.textTertiary)
-            .width('100%')
-            .textAlign(TextAlign.Start)
-        }
-
-        if (this.infoInteractive) {
-          // 动作行=迁移面裁剪：阅读/换源/编辑备注（编辑书籍信息/分组/分享仍在详情页本体）
-          Row({ space: HosSpacing.sm }) {
-            Button() {
-              Text('阅读').fontSize(HosType.body3).fontColor(HosColors.onEmphasize)
-            }
-            .type(ButtonType.Capsule)
-            .backgroundColor(HosColors.emphasize)
-            .constraintSize({ minWidth: 88 })
-            .height(36)
-            .accessibilityText('继续阅读')
-            .onClick(() => {
-              this.onInfoRead();
-            })
-            Button() {
-              Text('换源').fontSize(HosType.body3).fontColor(HosColors.textPrimary)
-            }
-            .type(ButtonType.Capsule)
-            .backgroundColor(HosColors.componentNormal)
-            .constraintSize({ minWidth: 88 })
-            .height(36)
-            .accessibilityText('换源')
-            .onClick(() => {
-              this.onInfoChangeSource();
-            })
-            Button() {
-              Text('编辑备注').fontSize(HosType.body3).fontColor(HosColors.textPrimary)
-            }
-            .type(ButtonType.Capsule)
-            .backgroundColor(HosColors.componentNormal)
-            .constraintSize({ minWidth: 88 })
-            .height(36)
-            .accessibilityText('编辑备注')
-            .onClick(() => {
-              this.onInfoEditRemark();
-            })
-          }
-          .width('100%')
-          .justifyContent(FlexAlign.Start)
-        }
+  /**
+   * 动作行 7 钮（上游详情页 ActionRow 的并入面）。横向可滚：7 钮在手机宽度内放不下。
+   * 承载形态自建说明见 ui/book/info/PORTING.md notPorted：HDS 侧只有图标型 HdsActionBar
+   * （ActionBarButtonOptions 仅 baseIcon/altIcon，无文案钮），本 SDK 无 HdsButton。
+   */
+  @Builder
+  private infoActionRow() {
+    Scroll() {
+      Row({ space: HosSpacing.sm }) {
+        this.infoActionButton('阅读', true, (): void => {
+          this.onInfoRead();
+        })
+        this.infoActionButton('目录', false, (): void => {
+          this.onInfoToc();
+        })
+        this.infoActionButton('换源', false, (): void => {
+          this.onInfoChangeSource();
+        })
+        this.infoActionButton('分组', false, (): void => {
+          this.onInfoGroup();
+        })
+        this.infoActionButton('编辑信息', false, (): void => {
+          this.onInfoEditInfo();
+        })
+        this.infoActionButton('分享', false, (): void => {
+          this.onInfoShare();
+        })
+        this.infoMoreButton()
       }
       .width('100%')
-      .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.md, bottom: HosSpacing.lg })
+      .justifyContent(FlexAlign.Start)
+      .padding({ top: HosSpacing.md })
     }
-    .layoutWeight(1)
+    .scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
     .width('100%')
-    .scrollBar(BarState.Auto)
-    .align(Alignment.Top)
+  }
+
+  @Builder
+  private infoActionButton(label: string, emphasize: boolean, onAction: () => void) {
+    Button() {
+      Text(label)
+        .fontSize(HosType.body3)
+        .fontColor(emphasize ? HosColors.onEmphasize : HosColors.textPrimary)
+    }
+    .type(ButtonType.Capsule)
+    .backgroundColor(emphasize ? HosColors.emphasize : HosColors.componentNormal)
+    .constraintSize({ minWidth: 88 })
+    .height(36)
+    .accessibilityText(label)
+    .onClick(() => {
+      onAction();
+    })
+  }
+
+  /** 「更多」钮：菜单项由 detail/DetailOverlays.ets 键面单源派生（禁止第二套菜单实现） */
+  @Builder
+  private infoMoreButton() {
+    Button() {
+      Text('更多')
+        .fontSize(HosType.body3)
+        .fontColor(HosColors.textPrimary)
+    }
+    .type(ButtonType.Capsule)
+    .backgroundColor(HosColors.componentNormal)
+    .constraintSize({ minWidth: 88 })
+    .height(36)
+    .accessibilityText('更多')
+    .bindMenu(this.infoMenuElements())
+  }
+
+  /**
+   * 「更多」菜单项数组 = DetailMenuKeys.ALL 全量键过 DetailMenuKeys.visible 条件位。
+   * 键面/条件位/文案全部取自 detail/DetailOverlays.ets 单源（本地书多出 SYNC_REMOTE/UPLOAD 两条）。
+   */
+  private infoMenuElements(): MenuElement[] {
+    const state: BookInfoUiState = this.infoMenuState();
+    const keys: string[] = DetailMenuKeys.ALL;
+    const out: MenuElement[] = [];
+    for (let i: number = 0; i < keys.length; i++) {
+      const key: string = keys[i];
+      if (!DetailMenuKeys.visible(key, state)) {
+        continue;
+      }
+      out.push({
+        value: detailMenuLabel(key, state),
+        action: (): void => {
+          this.onInfoMenuAction(key);
+        }
+      });
+    }
+    return out;
+  }
+
+  /** 菜单条件位/文案的输入快照（BookInfoUiState 同模型，只填本面板有真值的字段） */
+  private infoMenuState(): BookInfoUiState {
+    const state: BookInfoUiState = new BookInfoUiState();
+    state.book = this.bookInfo;
+    state.inBookshelf = this.inBookshelf;
+    state.bookSourceUi = this.bookSourceUi;
+    state.deleteAlertEnabled = this.deleteAlertEnabled;
+    state.bookPrivate = this.bookPrivate;
+    return state;
+  }
+
+  /** 底部「整页」升格入口：复用 ui/common 既有 HDS 导航行 NavRow（不另造行件） */
+  @Builder
+  private openFullDetailEntry() {
+    NavRow({
+      title: '整页',
+      description: '打开完整书籍详情页',
+      onClickAction: (): void => {
+        this.onOpenFullDetail();
+      }
+    })
   }
 
   @Builder
@@ -639,14 +677,15 @@ function previewMarking(): BookMarking {
   return marking;
 }
 
-function previewBookInfo(): BookSheetBookInfo {
-  const info: BookSheetBookInfo = new BookSheetBookInfo();
+function previewBookInfo(): BookInfoBookUi {
+  const info: BookInfoBookUi = new BookInfoBookUi();
   info.name = '诡秘之主';
   info.author = '爱潜水的乌贼';
-  info.sourceText = '示例书源';
+  info.originName = '示例书源';
   info.intro = '这是一本示例书籍的简介文本，用于 @Preview 展示。';
-  info.progressText = '读到：第5章 示例章节标题';
-  info.chapterCountText = '共 20 章';
+  info.remark = '示例备注';
+  info.durChapterTitle = '第5章 示例章节标题';
+  info.totalChapterNum = 20;
   return info;
 }
 
@@ -660,6 +699,7 @@ struct BookSheetPreview {
         chapters: previewSheetChapters(),
         durIndex: 4,
         durTitle: '第5章 示例章节标题',
+        chapterCount: 20,
         bookInfo: previewBookInfo(),
         bookmarks: [previewBookmark()],
         markings: [previewMarking()]

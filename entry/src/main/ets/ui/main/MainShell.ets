@@ -8,7 +8,8 @@ import { FloatingTabBar } from './FloatingTabBar';
 import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
-import { AppToast } from '../common';
+import { AppToast, BookSheet, BookSheetTab } from '../common';
+import { BookInfoBookUi } from '../book/info/BookInfoContract';
 import {
   BookManageParam,
   MangaReaderParam,
@@ -224,16 +225,114 @@ export struct MainShell {
     (host as common.UIAbilityContext).terminateSelf();
   }
 
-  private openBookInfo(book: Book): void {
+  /** 书架信息面板的宿主状态（BookSheet 第二宿主；一份实现两宿主，禁第二份面板实现） */
+  @State shelfInfoBook: Book | null = null;
+  @State shelfInfoVisible: boolean = false;
+  @State shelfInfoTab: number = BookSheetTab.INFO;
+
+  /**
+   * 书架卡片信息钮 → 就地 bindSheet 拉起共享 BookSheet（默认落「书籍信息」标签），不入导航栈。
+   * 替换即删除：旧整页 push（openBookInfo / openBookInfoByUrl）随本批删除；独立详情整页仍存在，
+   * 只作为面板底部「整页」升格入口的目的地。
+   */
+  private openShelfBookInfo(bookUrl: string): void {
+    AppModule.books.getBook(bookUrl).then((book: Book | null) => {
+      if (book === null) {
+        return;
+      }
+      this.shelfInfoBook = book;
+      this.shelfInfoTab = BookSheetTab.INFO;
+      this.shelfInfoVisible = true;
+    });
+  }
+
+  /** 书架 <- 书目投影（Book → BookInfoBookUi 契约模型，与详情整页同一模型） */
+  private shelfInfoUi(): BookInfoBookUi {
+    const info: BookInfoBookUi = new BookInfoBookUi();
+    const book: Book | null = this.shelfInfoBook;
+    if (book === null) {
+      return info;
+    }
+    info.bookUrl = book.bookUrl;
+    info.name = book.name;
+    info.author = book.author;
+    info.origin = book.origin;
+    info.originName = book.originName;
+    info.coverPath = book.coverPath.length > 0 ? book.coverPath : null;
+    info.group = book.group;
+    info.isLocal = book.origin === BookType.localTag;
+    info.type = book.type;
+    info.totalChapterNum = book.totalChapterNum;
+    info.durChapterTitle = book.durChapterTitle;
+    info.remark = book.remark;
+    info.intro = book.intro;
+    return info;
+  }
+
+  private shelfInfoChapterCount(): number {
+    const book: Book | null = this.shelfInfoBook;
+    return book === null ? 0 : book.totalChapterNum;
+  }
+
+  /** 面板内需要详情控制机能的动作统一落到整页升格入口（整页只换入口，不删路由） */
+  private openShelfInfoFullPage(): void {
+    const book: Book | null = this.shelfInfoBook;
+    if (book === null) {
+      return;
+    }
+    this.shelfInfoVisible = false;
     MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, RouteParams.bookInfo(book));
   }
 
-  private openBookInfoByUrl(bookUrl: string): void {
-    AppModule.books.getBook(bookUrl).then((book: Book | null) => {
-      if (book !== null) {
-        this.openBookInfo(book);
-      }
-    });
+  private readShelfInfoBook(): void {
+    const book: Book | null = this.shelfInfoBook;
+    if (book === null) {
+      return;
+    }
+    this.shelfInfoVisible = false;
+    this.openShelfBook(book.bookUrl, book.type);
+  }
+
+  /** 书架宿主的共享 BookSheet 内容体（与阅读页宿主同一组件；本宿主不供目录/书签/笔记数据） */
+  @Builder
+  shelfInfoSheet() {
+    Column() {
+      BookSheet({
+        tab: this.shelfInfoTab,
+        onTabChange: (tab: number): void => {
+          this.shelfInfoTab = tab;
+        },
+        bookInfo: this.shelfInfoUi(),
+        chapterCount: this.shelfInfoChapterCount(),
+        inBookshelf: true,
+        onInfoRead: (): void => {
+          this.readShelfInfoBook();
+        },
+        onInfoToc: (): void => {
+          this.shelfInfoTab = BookSheetTab.TOC;
+        },
+        onInfoChangeSource: (): void => {
+          this.openShelfInfoFullPage();
+        },
+        onInfoGroup: (): void => {
+          this.openShelfInfoFullPage();
+        },
+        onInfoEditInfo: (): void => {
+          this.openShelfInfoFullPage();
+        },
+        onInfoShare: (): void => {
+          this.openShelfInfoFullPage();
+        },
+        onInfoMenuAction: (_key: string): void => {
+          this.openShelfInfoFullPage();
+        },
+        onOpenFullDetail: (): void => {
+          this.openShelfInfoFullPage();
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
   }
 
   private async openAudioPlay(bookUrl: string, param: AudioPlayParam): Promise<void> {
@@ -295,12 +394,13 @@ export struct MainShell {
   @Builder
   destinationContent(dest: MainDestination) {
     if (dest.route === 'bookshelf') {
-      BookshelfScreen({
+      Column() {
+        BookshelfScreen({
         onOpenBook: (bookUrl: string, bookType: number) => {
           this.openShelfBook(bookUrl, bookType);
         },
         onOpenInfo: (bookUrl: string) => {
-          this.openBookInfoByUrl(bookUrl);
+          this.openShelfBookInfo(bookUrl);
         },
         onOpenShelfSearch: () => {
           // ROUTE_SHELF_SEARCH 已删（#183）：书架搜索并入全局搜索（规格 v2 删除清单）
@@ -334,6 +434,18 @@ export struct MainShell {
         },
         onOpenWebServiceTab: () => {
           this.switchToRoute('my');
+        }
+        })
+      }
+      .width('100%')
+      .height('100%')
+      .bindSheet(this.shelfInfoVisible, this.shelfInfoSheet(), {
+        height: SheetSize.LARGE,
+        dragBar: true,
+        showClose: false,
+        backgroundColor: HosColors.surface,
+        onDisappear: (): void => {
+          this.shelfInfoVisible = false;
         }
       })
     } else if (dest.route === 'explore') {

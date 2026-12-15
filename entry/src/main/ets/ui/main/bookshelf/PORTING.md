@@ -114,7 +114,7 @@
 ### 6.2 操作习惯核对（ui-baseline §5 + 规格 A8）
 
 - [x] 点击书卡 → **进阅读器**（`onOpenBook(bookUrl, bookType)`；宿主按类型分派 阅读页 / 漫画页 / 朗读页）
-- [x] 长按书卡 → **进入选择模式并选中该书**（P4 拍板；详情入口 = 卡片角标信息钮 `onOpenInfo(bookUrl)` → `ROUTE_BOOK_INFO`）
+- [x] 长按书卡 → **进入选择模式并选中该书**（P4 拍板；详情入口 = 卡片角标信息钮 `onOpenInfo(bookUrl)` → 宿主 MainShell 就地 bindSheet 拉起共享 `BookSheet`（默认落「书籍信息」标签），不入导航栈；#324）
 - [x] 搜索图标：点击 = 全局搜索二级页（ROUTE_SEARCH 路由 push，NavDestination 官方默认转场；2026-12-13 L2 用户令：全屏浮层退役）；长按 = 展开/收起内联筛选条
 - [x] 内联搜索框回车 = 全局搜索二级页（带词，SearchParam.key）
 - [x] 长按书卡 = 进选择模式（2026-12-13 用户令）；⋮ 菜单 = 导入 / 标签管理 / 批量管理（键面瘦身 3 键口径）
@@ -270,7 +270,7 @@ grep -cE '#[0-9A-Fa-f]{6,8}'                                 ui/main/bookshelf/B
 | 4 | 长按标签 = 设置 Sheet（重命名/删除/排序，单层 bindSheet） | `TagSettingsSheet.ets`（SHEET_TAG_SETTINGS）；ViewModel 补 `renameGroup`/`swapGroupOrder`/`deleteGroup`（上游 GroupManageSheet 对应物） | 已做 |
 | 5 | 短按书卡 = 进阅读器（分派不变） | `onTap` → `onOpenBook` → 宿主 `openShelfBook`，未动 | 已做 |
 | 6 | **长按书卡 = 进批量选择模式**（P4 拍板） | `onLongPress` 常态 = `TOGGLE_EDIT_MODE` + 选中该书；批量态顶栏 =「已选X本 · 共Y本」 | 已做 |
-| 7 | 详情入口 = 卡片角标信息钮（新落点） | `BookItem` 网格/列表项新增 `info_circle` 角标钮 → `onInfo` → `onOpenInfo`（宿主接线不变） | 已做 |
+| 7 | 详情入口 = 卡片角标信息钮（新落点） | `BookItem` 网格/列表项新增 `info_circle` 角标钮 → `onInfo` → `onOpenInfo` → 宿主 `MainShell.openShelfBookInfo` 就地 bindSheet 拉起 `ui/common/BookSheet`（默认「书籍信息」标签）；整页详情只从面板底部「整页」升格入口进（#324 替换即删除旧 push） | 已做 |
 | 8 | 更多菜单下沉第二栏行尾 ⋮ | `TagStrip` 行尾 `ellipsis` bindMenu（`BOOKSHELF_MORE_KEYS` 12 键，dispatch 面零缩） | 已做 |
 | 9 | 批量模式顶栏变化 | 编辑态 `shellMenuKeys=[]`（顶栏无图标），批量操作行在第二栏位置（全选/反选/下载/移动/私密/删除） | 已做 |
 | 10 | 布局二态开关（Persist） | `shelfLayout` `@StorageLink` + `PersistentStorage.persistProp`（Index.ets 既有注册）不动 | 已做 |

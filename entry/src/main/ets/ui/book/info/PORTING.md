@@ -116,6 +116,8 @@
 - 旧 `ui/shell/ShellActionBar.ets`（29 行）→ 删除：屏底 ActionBar 槽随顶栏菜单收口退役，
   其唯一 import 点（本屏）本批移除后成 0-import 孤儿（check-no-dup orphanUiFiles 判红项，
   替换即删除：功能已由「开始阅读」按钮 + 顶栏动作面承接）。
+- （#324，本批）`ui/common/BookSheet.ets` 自绘书籍信息区（旧 `infoTab()` 130 行）→ 删除，
+  改由 detail/ 共享件组装（见 §9）；同批删除 `BookSheetBookInfo`（第二份模型），三宿主改用 `BookInfoBookUi`。
 
 ## 6. 预览（@Preview 专段）
 
@@ -142,6 +144,36 @@ pages/Index.ets 壳仅保留 ROUTE_BOOK_INFO 的 titleBar 菜单挂点分支（�
 | 改分组 | books.group 位翻转 + groupNames 快照 |
 | 改备注 | books.remark 字段 |
 | 清缓存 | 章节缓存行清零 |
+
+## 9. 底栏「书籍信息」标签（#324，真源下沉 detail/**）
+
+`ui/common/BookSheet.ets` 的书籍信息标签不再自绘，改由本目录 detail/** 组装；三宿主
+（阅读页 `view/ReaderView.ets`、书架 `ui/main/MainShell.ets`、详情整页 `BookInfoRouteScreen.ets`）
+共用同一批件与同一模型 `BookInfoBookUi`（`BookInfoContract.ets:24`，旧 `BookSheetBookInfo` 已删）：
+
+| 区块 | 承载件（真源） | 上游参照 |
+| --- | --- | --- |
+| 块首（封面/书名/作者·载体/书源/进度/章节数） | `detail/DetailHead.ets` | BookInfoScreen.kt BookInfoHeader |
+| 只读信息行 4 条（作者/书源/备注/简介） | `detail/DetailInfoRow.ets`（HdsListItemCard） | ReaderBookSheet.kt:523-537 InformationRow |
+| 文案派生（作者/书源/进度/简介/备注） | `detail/DetailBookText.ets`（DetailHead 同源） | ReaderBookSheet.kt:540-560 |
+| 「更多」菜单（键面/条件位/文案/动作） | `detail/DetailOverlays.ets`（DetailMenuKeys 22 键 + visible + detailMenuIntentOf） | BookInfoScreen.kt BookInfoOverflowMenu :1048-1156 |
+| 底部「整页」升格入口 | `ui/common/settings/NavRow.ets`（HDS 导航行，复用） | 本端面的升格入口（无上游对应物） |
+
+### 9.1 notPorted（查到无 Hds 对应物，逐条登记）
+
+| 区块 | 查到什么 | 结论 |
+| --- | --- | --- |
+| 7 钮动作行（阅读/目录/换源/分组/编辑信息/分享/更多） | `@kit.UIDesignKit` 的 `HdsActionBar` 存在，但 `ActionBarButtonOptions` 只有 `baseIcon`/`altIcon`/`iconSize`（图标型，无文案钮）；本 SDK 无 `HdsButton` | 自建：`Scroll(Horizontal) + Row + Button(Capsule)`，横向可滚（7 钮超手机宽度） |
+| 底栏「更多」菜单 | HDS 无独立溢出菜单件（`HdsNavigationMenuContentOptions` 属 HdsNavigation 挂点） | 复用系统 `bindMenu` + DetailOverlays 键面（键/条件位/文案/动作全单源，不写第二套） |
+
+### 9.2 已知缺口（随本批登记，未设备验证）
+
+- 阅读页宿主（ReaderView）与书架宿主（MainShell）**没有详情控制机能**（BookInfoViewModel 与分组/换源
+  面板只在详情整页宿主装配）：面板内换源/分组/编辑信息/分享/「更多」在这两个宿主侧统一落到
+  「整页」升格入口（`ROUTE_BOOK_INFO` 仍存在，只换入口）；详情整页宿主（BookInfoRouteScreen）
+  按 `BookInfoIntent` / `detailMenuIntentOf` 真接（键面仍走 DetailOverlays 单源）。
+- 底栏「简介」行取 `book.intro` 原文（详情整页列表用 `state.introText` 去标签版）；统一清洗口径待后续批次。
+- 书架宿主的面板不供目录/书签/笔记数据（这三标签在该宿主为空态，组件与阅读页宿主同一个）。
 | 换源 | books.sourceUrl（origin）字段变化 + SOURCE_CHANGED 事件触发重读本页 |
 | 阅读记录 | UiState.readRecordTotalTime / readRecordTimelineDays（VM observeReadRecordIfNeeded） |
 | 变量 | 源变量 setVariable / 书籍变量 putCustomVariable（面板重开回显） |

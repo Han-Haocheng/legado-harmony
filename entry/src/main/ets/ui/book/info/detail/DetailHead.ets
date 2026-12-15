@@ -2,6 +2,7 @@ import { fileUri } from '@kit.CoreFileKit';
 import { BookType } from '../../../../constant/BookType';
 import { HosSpacing } from '../../../theme/HosTokens';
 import { BookInfoBookUi, BookInfoIntent, BookInfoIntentKind } from '../BookInfoContract';
+import { detailAuthorText, detailProgressText, detailSourceText } from './DetailBookText';
 import { DetailTheme } from './theme/detailTheme';
 
 /** 无封面时的色块候选（自旧 BookInfoScreen.ets:25 平移，保持书架/详情取色一致） */
@@ -58,32 +59,7 @@ export struct DetailHead {
     return COVER_COLORS[Math.abs(hash) % COVER_COLORS.length];
   }
 
-  private authorText(): string {
-    const book = this.book;
-    if (book === null || book.author.length === 0) {
-      return '佚名';
-    }
-    return book.author;
-  }
-
-  private sourceText(): string {
-    const book = this.book;
-    if (book === null) {
-      return '';
-    }
-    if (book.isLocal) {
-      return '本地书籍';
-    }
-    return book.originName;
-  }
-
-  private progressText(): string {
-    const book = this.book;
-    if (book === null || book.durChapterTitle === null || book.durChapterTitle.length === 0) {
-      return '';
-    }
-    return '读到：' + book.durChapterTitle;
-  }
+// 展示文案派生（作者/书源/进度）下沉 detail/DetailBookText.ets —— 底栏「书籍信息」标签与本页共用同一份
 
   /** 载体类型标签（自旧屏 typeText/formatText 平移：本地书从 bookUrl 后缀读格式，前端面不碰解析） */
   private typeText(): string {
@@ -185,13 +161,13 @@ export struct DetailHead {
           .width('100%')
           .textAlign(TextAlign.Start)
 
-        Text(this.authorText() + ' · ' + this.typeText())
+        Text(detailAuthorText(this.book) + ' · ' + this.typeText())
           .fontSize(DetailTheme.headSub)
           .fontColor(DetailTheme.subText)
           .width('100%')
           .textAlign(TextAlign.Start)
 
-        Text(this.sourceText())
+        Text(detailSourceText(this.book))
           .fontSize(DetailTheme.rowCaption)
           .fontColor(DetailTheme.subText)
           .maxLines(1)
@@ -199,8 +175,8 @@ export struct DetailHead {
           .width('100%')
           .textAlign(TextAlign.Start)
 
-        if (this.progressText().length > 0) {
-          Text(this.progressText())
+        if (detailProgressText(this.book).length > 0) {
+          Text(detailProgressText(this.book))
             .fontSize(DetailTheme.rowCaption)
             .fontColor(DetailTheme.accent)
             .maxLines(1)
