@@ -2,7 +2,8 @@
  * 章节图片加载 —— 上游 data/repository/manga/MangaChapterPageLoader.kt（90 行）的实现口径搬运。
  *
  * 上游取页顺序：BookHelp.getContent(book, chapter)（本地缓存）→ 缺失时 WebBook.getContent 拉取，
- * 再用 AppPattern.imgPattern 抽 <img src>，最后 NetworkUtils.getAbsoluteURL(chapter.url, src)。
+ * 再用 AppPattern.imgPattern 抽 <img src>，最后 NetworkUtils.getAbsoluteURL(chapter.url, src)；
+ * 取页列表在 load 调用点还过一次 `.distinctUntilChanged()`（MangaChapterPageLoader.kt:33-35），本端合并进 extractImageUrls。
  * 本端：统一走 AppModule.parserOf(book).loadChapterContent(book, chapter)（在线/本地/EPUB 同一入口，
  * 缓存由解析器负责），抽图正则逐字照抄上游 AppPattern.imgPattern，绝对化用 service/source/engine/Utils.getAbsoluteURL。
  *
@@ -54,7 +55,15 @@ export class MangaChapterPageLoader {
   private cache: Map<string, MangaChapterContent> = new Map<string, MangaChapterContent>();
   private order: string[] = [];
 
-  /** 上游 flowImages：逐 <img> 取 src（空串跳过）并绝对化；保持出现顺序，不去重 */
+  /**
+   * 上游 load 的取页列表 = `BookHelp.flowImages(chapter, content).distinctUntilChanged().toList()`
+   * （MangaChapterPageLoader.kt:33-35）：
+   *  - 逐 <img> 取 src（空串跳过）→ NetworkUtils.getAbsoluteURL(chapter.url, src) → 保持出现顺序；
+   *  - 再按 kotlinx.coroutines.flow.distinctUntilChanged 的语义去掉**连续重复**
+   *    （只与上一项比较，不是全量去重）：`1.png,1.png,2.png` → `1.png,2.png`，
+   *    而 `1.png,2.png,1.png` 三项都保留。
+   * 比较对象是绝对化之后的 URL（上游 distinctUntilChanged 作用在 flowImages 已绝对化的发射值上）。
+   */
   static extractImageUrls(chapter: BookChapter, content: string): string[] {
     const urls: string[] = [];
     IMG_PATTERN.lastIndex = 0;
@@ -62,7 +71,10 @@ export class MangaChapterPageLoader {
     while (match !== null) {
       const src: string = match[1];
       if (src.length > 0) {
-        urls.push(getAbsoluteURL(chapter.url, src));
+        const absolute: string = getAbsoluteURL(chapter.url, src);
+        if (urls.length === 0 || urls[urls.length - 1] !== absolute) {
+          urls.push(absolute);
+        }
       }
       match = IMG_PATTERN.exec(content);
     }
