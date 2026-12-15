@@ -26,6 +26,7 @@ import {
   MENU_LABEL_BOOK_SHEET,
 } from './ReaderMenuDefs';
 import { MangaReaderView } from '../book/manga/MangaReaderView';
+import { VideoPlayerScreen } from '../book/video/VideoPlayerScreen';
 
 /** #430：上栏尾入口（书籍信息底栏）组件读数句柄（UiTest 组件树，卡面判据「面板 tab 读数」的入口句柄） */
 export const READER_TOPBAR_TAIL_ENTRY_ID = 'reader_topbar_tail_entry';
@@ -40,7 +41,8 @@ export struct ReaderShell {
   /** #433 C5：本屏阅读主题（漫画芯的取色输入；文本芯仍由芯自己 onBottomStateChange 上行覆盖下栏主题） */
   @StorageProp('readTheme') readTheme: number = ReadTheme.LIGHT;
   @State book: Book = new Book();
-  /** #433 C5：内容形态（openBook 里取 contentFormOf(book.type)）：text → ReaderView 芯；manga → MangaReaderView 芯 */
+  /** #433 C5 / #434 C6：内容形态（openBook 里取 contentFormOf(book.type)）：
+   *  text → ReaderView 芯；manga → MangaReaderView 芯；video → VideoPlayerScreen 芯 */
   @State contentForm: string = ReaderContentForm.TEXT;
   @State config: ReadBookConfig = new ReadBookConfig();
   @State ready: boolean = false;
@@ -58,6 +60,8 @@ export struct ReaderShell {
   /** #431 C3：下栏数据上行镜像（进度读数 / 自动翻页状态位 / 阅读主题）——芯 notifyBottomState 为唯一出口 */
   @State bottomProgressText: string = '';
   @State bottomAutoReadActive: boolean = false;
+  /** #434 C6：视频形态下栏行1 左键状态位（播放中 = true）——上行出口 = VideoPlayerScreen.onBottomStateChange */
+  @State bottomPlaying: boolean = false;
   @State bottomTheme: number = ReadTheme.LIGHT;
   /** #431 C3：下栏命令下行序号（seq 自增触发芯 @Watch；载荷走 ReaderBottomActionJump 单槽，只消费一次） */
   @State bottomActionSeq: number = 0;
@@ -102,6 +106,25 @@ export struct ReaderShell {
             this.bottomTheme = theme;
           }
         })
+      } else if (this.contentForm === ReaderContentForm.VIDEO) {
+        // #434 C6：视频主体并入统一壳——播放主体与章节/设置弹层仍内聚在芯内（不跨组件路由），
+        // 壳只承载上下栏与命令投递；上下栏显隐由主体点按上行 onChromeToggle（形态同漫画芯）。
+        VideoPlayerScreen({
+          bookUrl: this.bookUrl,
+          bottomActionSeq: this.bottomActionSeq,
+          // 本屏无错误态返回按钮（退出走壳的 HdsNavDestination 返回/系统返回），故不传 onExit
+          onChromeToggle: (): void => {
+            this.toggleChrome();
+          },
+          onChapterChange: (chapterTitle: string): void => {
+            this.chapterTitle = chapterTitle;
+          },
+          // #434 C6：视频档下栏读数上行（进度文本 / 播放中状态位）；与文本、漫画芯的三参出口不同域，不混用
+          onBottomStateChange: (progressText: string, playing: boolean): void => {
+            this.bottomProgressText = progressText;
+            this.bottomPlaying = playing;
+          }
+        })
       } else {
         ReaderView({
           book: this.book,
@@ -133,7 +156,7 @@ export struct ReaderShell {
   /** 上栏已由 HdsNavDestination 标题栏承载（#430：mainTitle=书名 / subTitle=章名 / 尾入口=标题栏尾菜单），
    * C1 的自绘上栏槽按「替换即删除」随本卡移除（AGENTS.md §5.1）；主体让位走 ReaderChrome 让位段。 */
 
-  /** 下栏槽（#431 C3）：两行命令栏，按内容类型分叉；text 形态由 C3 实现，manga 行2 由 C5(#433) 填充，video 归 C6(#434) */
+  /** 下栏槽（#431 C3）：两行命令栏，按内容类型分叉；text 形态由 C3 实现，manga 行2 由 C5(#433)、video 行1/行2 由 C6(#434) 填充 */
   @Builder
   chromeBottom() {
     ReaderBottomBar({
@@ -141,6 +164,8 @@ export struct ReaderShell {
       contentForm: this.contentForm,
       progressText: this.bottomProgressText,
       autoReadActive: this.bottomAutoReadActive,
+      // #434 C6：视频形态行1 左键状态位（text/manga 形态不用）
+      videoPlaying: this.bottomPlaying,
       theme: this.bottomTheme,
       onAction: (actionId: string): void => {
         // 壳→芯：载荷进单槽 + seq 自增触发芯 @Watch（形态同 SettingSearchTarget 的 seq + 单槽）
@@ -178,6 +203,14 @@ export struct ReaderShell {
       // 漫画档不进文本档的两件前置：① 不加载 ReadBookConfig（漫画设置真源在 MangaReaderView →
       // MangaReaderModel，设置面按 #473 契约）；② 不在此写进度（MangaReaderModel.init → saveProgress
       // （MangaReaderModel.ets:257-263）已用既有 BookRepository.upReadProgress 落库，壳再写一次即双写）。
+      this.book = book;
+      this.chapterTitle = book.durChapterTitle ?? '';
+      this.ready = true;
+      return;
+    }
+    if (this.contentForm === ReaderContentForm.VIDEO) {
+      // #434 C6 视频档：同样不进文本档的两件前置——① 不加载 ReadBookConfig（视频设置面是 VideoSettingsPanel，
+      // 真源在 ui/book/video/**）；② 不在此写进度（本路由参数只有 bookUrl、无指定章，进度读数由视频芯自己持有）。
       this.book = book;
       this.chapterTitle = book.durChapterTitle ?? '';
       this.ready = true;
@@ -236,7 +269,7 @@ export struct ReaderShell {
         this.tailCommandItem($r('sys.symbol.folder'), ReaderMenuActionId.MANGA_CACHE,
           menuLabelOf(ReaderMenuActionId.MANGA_CACHE))
       ];
-    } else {
+    } else if (this.contentForm !== ReaderContentForm.VIDEO) {
       const item: HdsNavigationMenuItemOptions = {};
       const entry: HdsNavigationIconOptions = {};
       entry.icon = $r('sys.symbol.info_circle');
@@ -248,7 +281,11 @@ export struct ReaderShell {
       item.content = entry;
       menu.value = [item];
     }
-    content.menu = menu;
+    // #434 C6 视频档：本屏暂无尾入口承载面（书籍信息底栏 BookSheet 的宿主是各阅读芯，视频芯未接 info 契约），
+    // 故不挂尾菜单（menu.value 保持空）；上栏仍共用 C2 的书名(mainTitle)/章名(subTitle) 两行。
+    if (this.contentForm !== ReaderContentForm.VIDEO) {
+      content.menu = menu;
+    }
     options.content = content;
     return options;
   }

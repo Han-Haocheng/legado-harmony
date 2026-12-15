@@ -104,7 +104,6 @@ import { WebViewRouteScreen } from '../browser/WebViewRouteScreen';
 import { ReplaceEditScreen } from '../replace/edit/ReplaceEditScreen';
 import { DictRuleScreen } from '../dict/rule/DictRuleScreen';
 import { HighlightTagRuleScreen } from '../highlightTagRule/HighlightTagRuleScreen';
-import { VideoPlayerScreen } from '../book/video/VideoPlayerScreen';
 import { RegexCastRuleScreen } from '../book/readaloud/cast/RegexCastRuleScreen';
 import { MultiRoleRecognitionScreen } from '../book/readaloud/cast/MultiRoleRecognitionScreen';
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
@@ -458,10 +457,12 @@ export struct MainNavGraphContent {
           }
         })
       } else if (this.routeName === ROUTE_READ_VIDEO) {
-        // 上游 MainNavGraph.kt:1247 VideoPlayerScreen（入口：书籍打开分派处，见 MainScreen.openShelfBook）
-        VideoPlayerScreen({
+        // #434 C6：视频主体并入统一阅读壳——与 ROUTE_READ_BOOK / ROUTE_READ_MANGA 同一个 ReaderShell
+        // （壳内按 contentFormOf(book.type) 判定形态：bodySlot 挂 VideoPlayerScreen、尾槽挂 ReaderBottomBar 的 video 形态），
+        // 主题由壳自己的 @StorageProp('readTheme') 取。VideoPlayerScreen 已不再是独立路由屏（AGENTS.md §5.1 替换即删除）。
+        ReaderShell({
           bookUrl: (MainNavigator.routeParam(this.routeName) as VideoPlayerParam).bookUrl,
-          onBack: () => {
+          onExit: () => {
             this.back();
           }
         })

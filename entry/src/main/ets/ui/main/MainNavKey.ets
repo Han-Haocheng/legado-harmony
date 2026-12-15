@@ -157,7 +157,9 @@ export class BookKnowledgeParam {
 /** 视频播放（上游 MainNavGraph.kt:1247 的 VideoPlayerScreen；本 pin 无 ROUTE_READ_VIDEO 常量，值按本仓命名） */
 export const ROUTE_READ_VIDEO: string = 'book/read/video';
 
-/** 视频播放入参 */
+/** 视频播放入参。#434 C6 起视频主体并入统一阅读壳，路由目的地 = ReaderShell（同 #433 C5 漫画档的契约）：
+ *  ReaderShell({ bookUrl, onExit }) —— 壳内按 contentFormOf(book.type) 进 video 形态；
+ *  视频档无「指定章」参数（上游 VideoPlayerParam 亦只有 bookUrl）。 */
 export class VideoPlayerParam {
   bookUrl: string = '';
 }
