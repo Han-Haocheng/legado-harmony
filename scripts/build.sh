@@ -29,8 +29,8 @@ HVIGOR_HOME="${HVIGOR_HOME:-$REPO_ROOT/.ohos-tools/node_modules}"
 # hvigor 解析（2026-12-13 实测，issue #172 SDK 26.0.1 之后）：整机 HAP 的 @kit.UIDesignKit 等 hms kits
 # 只有 HarmonyOS SDK（/opt/deveco-sdk/HarmonySDK/26.0.1）里有，路由键是 DEVECO_SDK_HOME；
 # 旧 .ohos-tools(6.26.9)+空 DEVECO 的直连链路已打不出整机 HAP（00303217/00303313 实测）。
-# 优先 DevEco cmdline-tools 自带 hvigor（6.26.22，官方 hvigorw 同款、免网络安装，同
-# arkui-kit packages/harmony/build.sh 的验证组合）；缺了回退 .ohos-tools 旧链路。
+# 优先 DevEco cmdline-tools 自带 hvigor（6.26.22，官方 hvigorw 同款、免网络安装）；
+# 缺了回退 .ohos-tools 旧链路。
 CMDLINE_HVIGOR="/opt/deveco-sdk/cmdline-tools/hvigor"
 if [ -f "$CMDLINE_HVIGOR/hvigor/bin/hvigor.js" ]; then
   HVIGOR_JS="$CMDLINE_HVIGOR/hvigor/bin/hvigor.js"
@@ -98,8 +98,7 @@ else
   # split 出模块完整历史（含 libs/arm64-v8a/libquickjsbridge.so 随树带走）。split 根同时充当
   # 「模块目录」与「工程根」，两个角色在 hvigor 里要不同的 build-profile.json5（工程级挂
   # modules[]、模块级是 apiType/targets），所以把 split 内容整体挪进 quickjs/ 子目录当模块，
-  # 工程根另写项目级 profile + 根 oh-package + hvigor-config + AppScope（布局同
-  # arkui-kit packages/harmony 的独立 HAR 工程实测）。
+  # 工程根另写项目级 profile + 根 oh-package + hvigor-config + AppScope（独立 HAR 工程布局，实测可行）。
   SPLIT_BRANCH="tmp/dual-pack-split"
   SPLIT_WT="$REPO_ROOT/.tmp-work/dual-pack-split-wt"
   rm -rf "$SPLIT_WT"

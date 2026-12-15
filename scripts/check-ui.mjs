@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * check-ui.mjs —— UI 门禁唯一实现（2026-12-13 简化口径：check-ui-tokens.mjs + check-ui-kit.mjs 合并，替换即删除）
+ * check-ui.mjs —— UI 门禁唯一实现（2026-12-13 简化口径：原双 UI 门禁合并为单一脚本，替换即删除）
  *
  * 判据（颜色强制；基线棘轮只降不升）：
  *   hex        字符串字面量里的整串十六进制色值：#RGB / #RGBA / #RRGGBB / #AARRGGBB（按出现次数）
@@ -11,7 +11,7 @@
  * 而不是页面取色点，由令牌层评审管——理由随迁自 ui-tokens-baseline.json 的 whitelist[theme/**]）。
  *
  * 几何放宽（2026-12-13 用户令 #183）：字号 / 圆角 / 间距字面量**解禁**——组件内部自有几何，
- * 逐处棘轮的维护成本高于收益；旧 tokens 的 fontSize/radius/spacing 与旧 kit 的 dimen/radius
+ * 逐处棘轮的维护成本高于收益；旧门禁的 fontSize/radius/spacing 与 dimen/radius
  * 计数与基线全部删除，不再统计、不再棘轮。
  *
  * 结构四指标（toast 收编 / 手拼返回键 / 深嵌套 / 同名 struct）**不在本脚本**：实测它们一直在
