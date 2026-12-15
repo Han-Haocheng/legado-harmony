@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-wave1",
+  "title": "朗读波1（issue #396）：起播接线 + 进度回写 + 引擎清单（源级判据 + 映射重放；无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/read/ReadAloudDelegate.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/readaloud/player/ReadAloudPlayerCoordinator.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/service/readaloud/ReadAloudBookSession.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 /mnt/d/Project/legado-with-MD3。本 case 不作 1:1 golden：本卡是接线卡，正文 / 进度 / 引擎三面都没有可与上游对拍的产物（见 README 证据边界）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "stages": [
+    {
+      "name": "verify",
+      "title": "源级判据（10 条）+ 引擎清单与「选择 → ttsEngine」映射重放（9 条）",
+      "argv": [
+        "node",
+        "cases/readaloud-wave1/verify.mjs",
+        "--stage",
+        "all",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 2,
+    "items": 19,
+    "note": "s1 = 10 条源级判据（装配点唯一 / 起播注入点 / 进度挂点 / 引擎清单消费方 / 上游锚点）；s2 = 9 条断言（2 个清单装配场景 + 7 个映射场景）。无 golden / 无 fidelity：本卡不产等价性证据，只给接线与纯函数的可断言读数（见 README 证据边界）。"
+  }
+}

@@ -92,6 +92,20 @@ export type ReadAloudProgressListener = (progress: number) => void;
 export type ReadAloudStatusListener = (status: ReadAloudSessionStatus) => void;
 
 /**
+ * 进度落盘端口。
+ *
+ * 上游 service/readaloud/ReadAloudBookSession.kt:213-223 在 globalExecutor 里直接调
+ * appDb.bookDao.upReadAloudProgress(bookUrl, durChapterIndex, durChapterPos, durChapterTitle, durChapterTime)；
+ * 本端 service 层不依赖 data 层，改由组合根把端口实现注入进来（实现见
+ * service/audio/ReadAloudWiring.ets 的 WriteFunctionProgressSink，装配点 di/AppModule.init）。
+ * 方法签名与上游 BookDao.upReadAloudProgress 逐项同形。
+ */
+export interface ReadAloudProgressSink {
+  upReadAloudProgress(bookUrl: string, chapterIndex: number, chapterPosition: number,
+    chapterTitle: string, updatedAt: number): Promise<void>;
+}
+
+/**
  * 朗读服务基类（Android Service 的 ArkTS 等价物：进程内单例对象 + 显式生命周期）。
  *
  * 上游对照：service/BaseReadAloudService.kt（2149 行）。本批只搬「读书 -> 切分 -> 逐段念 ->
@@ -120,6 +134,13 @@ export abstract class BaseReadAloudService {
   /** 上游 companion：当前朗读进度（章节内绝对位置）。 */
   static currentProgress: number = 0;
   private static stopRequested: boolean = false;
+  /** 进度落盘端口（组合根注入；未注入时进度只在内存里，明确记日志，不静默假落盘）。 */
+  private static progressSink: ReadAloudProgressSink | null = null;
+
+  /** 组合根（di/AppModule.init）注入一次；传 null 可撤销（测试用）。 */
+  static setProgressSink(sink: ReadAloudProgressSink | null): void {
+    BaseReadAloudService.progressSink = sink;
+  }
 
   static isPlay(): boolean {
     return BaseReadAloudService.isRun && !BaseReadAloudService.pause;
@@ -134,6 +155,9 @@ export abstract class BaseReadAloudService {
   }
 
   /** 章节正文内容列表（上游 contentList：每个元素是一个朗读单位）。 */
+  /** 上次成功落库的墙钟时刻（上游 ReadAloudBookSession.lastSavedAt，用于 1 秒节流）。 */
+  private lastSavedAt: number = 0;
+
   protected contentList: string[] = [];
   /** 正在念的下标。 */
   protected nowSpeak: number = 0;
@@ -248,11 +272,50 @@ export abstract class BaseReadAloudService {
     for (const listener of this.progressListeners) {
       listener(chapterPosition);
     }
+    // 上游 service/BaseReadAloudService.kt:874-886 updateReadAloudProgressSnapshot：
+    // 更新内存进度后无条件调 bookSession.updateProgress(newProgress, expectedChapterIndex = currentChapterIndex)
+    // （非 forceSave，走 1 秒节流）；本端内存进度已由上面三行承担，这里补上同一处落库调用。
+    this.updateProgress(chapterPosition);
   }
 
-  /** 进度落盘：上游 bookSession.updateProgress(...)，本批只保留内存态，落库接口留给阅读器侧。 */
+  /**
+   * 进度落盘：上游 service/readaloud/ReadAloudBookSession.kt:192-224
+   * updateProgress(position, forceSave = false, expectedChapterIndex = chapterIndex)，逐分支对齐：
+   *   - 章节号对不上/没有书 -> 直接返回（上游 :195-196；本端没有第二个章号参数，只判 chapterIndex >= 0 与 bookUrl 非空）；
+   *   - 位置 clamp 到 >= 0（上游 :199 position.coerceAtLeast(0)）；
+   *   - 非 forceSave 时 1 秒节流（上游 :208 now - lastSavedAt < 1000L）；
+   *   - 写库失败只记日志，不打断朗读（上游 :213-223 runCatching{} + AppLog.put）。
+   * 上游还把新进度写回内存中的 book 实体（:198-203），本端内存态由 currentProgress +
+   * readAloudSessionStore.updatePlayback 承担（见 upTtsProgress），故本方法只落库。
+   * 未注入端口时记一条警告：不静默，也不假装已经落库。
+   */
+  protected updateProgress(position: number, forceSave: boolean = false): void {
+    if (this.chapterIndex < 0 || this.bookUrl.length === 0) {
+      return;
+    }
+    const now: number = Date.now();
+    if (!forceSave && now - this.lastSavedAt < 1000) {
+      return;
+    }
+    this.lastSavedAt = now;
+    const sink: ReadAloudProgressSink | null = BaseReadAloudService.progressSink;
+    if (sink === null) {
+      Logger.warn('ReadAloud: 未注入进度落盘端口，本次进度不落库 bookUrl=' + this.bookUrl);
+      return;
+    }
+    sink.upReadAloudProgress(this.bookUrl, this.chapterIndex, Math.max(position, 0),
+      this.chapterTitle, now).catch((err: Error) => {
+      Logger.error('ReadAloud: 保存朗读进度失败 ' + err.message);
+    });
+  }
+
+  /**
+   * 强制落盘（上游 forceSave = true 的四处：pauseReadAloud :753、stopReadAloudService :918、
+   * 章末 :1851、换章前 :371）。本端调用点：pauseReadAloud、switchChapter、stop、completeCurrentChapter。
+   */
   protected saveProgress(): void {
-    BaseReadAloudService.currentProgress = Math.max(BaseReadAloudService.currentProgress, 0);
+    const progress: number = Math.max(BaseReadAloudService.currentProgress, 0);
+    this.updateProgress(progress, true);
   }
 
   /** 上游 contentSplitPolicy(mode)：把设置里的划分方式解析成切分策略。 */
@@ -372,7 +435,10 @@ export abstract class BaseReadAloudService {
     }
     if (decision.action === ChapterCompletionAction.STOP) {
       BaseReadAloudService.requestStop();
+      // 上游 :1851 bookSession.updateProgress(end, forceSave = true)：章末把末页位置强制落库。
+      // upTtsProgress 里那次是节流的普通保存，这里再补一次强制保存，避免「1 秒内读完末章」漏写章末位置。
       this.upTtsProgress(Math.max(this.chapterLength - 1, 0));
+      this.saveProgress();
       this.stop();
       return;
     }
@@ -466,8 +532,9 @@ export abstract class BaseReadAloudService {
     await this.previousChapter();
   }
 
-  /** 上游 stopReadAloudService()：停服并清理。 */
+  /** 上游 stopReadAloudService()：停服并清理（上游 :918 先强制落盘再停）。 */
   stop(): void {
+    this.saveProgress();
     if (this.dsTimer >= 0) {
       clearInterval(this.dsTimer);
       this.dsTimer = -1;

@@ -91,6 +91,7 @@ import { KeyCode } from '@kit.InputKit';
 import { SettingsGateways } from '../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../help/config/settings/ReadSettings';
 import { ReadAloud, ReadAloudPlayRequest } from '../model/audio/ReadAloud';
+import { ReadAloudDeps } from '../ui/book/readaloud/ReadAloudDeps';
 import { readAloudSessionStore } from '../model/audio/ReadAloudSessionStore';
 import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/ReadAloudTypes';
 import {
@@ -525,6 +526,10 @@ export struct ReaderView {
   }
 
   private async startAloud(): Promise<void> {
+    // 阅读器起播注入点：把组合根已装配的朗读依赖（正文来源 + HTTP 源 + 后台 context）注给朗读单例。
+    // 幂等（缺项不覆盖已有值）；上游同一注入面见 ReadAloudPlayerCoordinator.kt:55-63（Koin 侧构造注入，
+    // 起播前必已就绪）。未接线时 play() 会以「未注入章节正文来源」显式报错返回，不静默空播。
+    ReadAloudDeps.shared().applyTo(ReadAloud.shared());
     const request: ReadAloudPlayRequest = new ReadAloudPlayRequest();
     request.bookUrl = this.book.bookUrl;
     request.chapterIndex = Math.max(this.menuChapterIndex, 0);
