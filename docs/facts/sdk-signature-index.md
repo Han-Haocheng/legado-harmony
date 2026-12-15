@@ -25,6 +25,7 @@
 | `sdk-sig.mjs pasteboard/scanBarcode/DocumentViewPicker` | 符号名直查 0 命中（工具按 d.ets 声明符号检索，命名空间形 API 查不到）→ 按文件名直翻 d.ts，结论如上三行 | scripts/sdk-sig.mjs | — | 2026-12-14 |
 <!-- sdk-sig append below -->
 | `customMethod` | **存在** `customMethod?: string`（@since 23；注释「Custom request method. For example, when the WebDAV extension protocol is implemented, customMethod has a higher priority than method.」，并写明服务端不支持/方法不合协议时的 405/501 与 400/405 语义）。首查误判「已查无」是 `sdk-sig.mjs` 检索 regex 漏判：模式 `symbol\s*[=:]` 匹配不到可选成员的 `?:`（同文件 `method?: RequestMethod` 同理），**不是** API 不存在 | openharmony/ets/api/@ohos.net.http.d.ts:416（注释 :401-410）；`/opt/deveco-sdk/openharmony-sdk/26.0.0/ets/api/@ohos.net.http.d.ts` 同行同内容 | 23 | 2026-12-15 |
+| `onMeasureSize` | **普通组件面查无**：26.0.1 全 `openharmony/ets` + `hms/ets` 只有组件声明文件 `common.d.ts`（及其 ets-loader 声明副本）与 api-version 元数据 `ArkUI.json` 含该符号，声明唯一在 **`BaseCustomComponent`**（`declare class BaseCustomComponent extends CommonAttribute`）——即只能写在 `@Component`/`@ComponentV2` 自定义组件上，不能像卡面设想的那样挂在普通 `Text` 等内置组件上（`CommonAttribute`/`CommonMethod` 无此属性） | `openharmony/ets/component/common.d.ts:26511`（注释 `@since 10` 见 :26484/:26509；class :26370）；ets-loader 声明副本 `openharmony/ets/build-tools/ets-loader/declarations/common.d.ts` 行号同形；openharmony 26.0.0 同形声明 :24639（class :24535） | 10 | 2026-12-15 实测更正（**卡面曾按「普通组件上存在」的口径提出**；W2 #394 因此改用 `onAreaChange` + `TextController.getLayoutManager().getLineCount()` 做设备对拍） |
 <!-- `node scripts/sdk-sig.mjs <符号> --update-index` 把结论追加到本行之后；「已查无」同样回写 -->
 
 ## 相关

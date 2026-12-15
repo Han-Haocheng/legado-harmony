@@ -50,7 +50,7 @@
       "mergeTarget": "entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets",
       "status": "migrating",
       "callers": 1,
-      "upstream": "鸿蒙独有：上游 legado（Android）分页走 StaticLayout/TextPaint，无同名出口；本仓现役测量出口是 entry/src/main/ets/service/TextLayoutService.ets 的 measureText 逐字测量（无 getParagraphs 调用点）",
+      "upstream": "鸿蒙独有：上游 legado（Android）分页走 StaticLayout/TextPaint，无同名出口；本仓现役测量出口是 entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets（2026-12-15 #366 W1 承接已删除的 service/TextLayoutService.ets 逐字测量；无 getParagraphs 调用点）",
       "deletePlan": null,
       "aliases": ["getParagraphs", "段落测量", "段落行数", "reader-layout-measure"],
       "enforceTargetCmd": null,

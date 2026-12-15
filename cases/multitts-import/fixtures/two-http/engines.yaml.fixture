@@ -1,0 +1,13 @@
+!!org.nobody.multitts.tts.engine.EngineConfig
+engines:
+- code: xorhttp
+  name: 甲在线引擎
+  type: http
+  url: https://a.example.invalid/v1?voice={{voiceCode}}&text={{java.encodeURI(speakText)}}&volume={{speakVolume}}&speed={{2-speakSpeed*0.015}}
+- code: betahttp
+  name: 乙在线引擎
+  type: http
+  url: https://b.example.invalid/v1?voice={{voiceCode}}&text={{speakText}}
+- code: sovitsx
+  name: 丙本地引擎
+  type: sovits

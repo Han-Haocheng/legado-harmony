@@ -75,6 +75,8 @@ import { RssReadRecordRepository } from '../data/repository/RssReadRecordReposit
 import { DatabaseMaintenanceRepository } from '../data/repository/DatabaseMaintenanceRepository';
 import { HttpTtsRepository } from '../data/repository/HttpTtsRepository';
 import { HttpTtsRepositoryImpl } from '../data/repository/HttpTtsRepositoryImpl';
+import { MultiTtsVoicePackImporter } from '../help/tts/MultiTtsVoicePackImporter';
+import { MultiTtsZlibSourceReader } from '../help/tts/MultiTtsZlibSourceReader';
 import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
 import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
 import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
@@ -395,6 +397,8 @@ export class AppModule {
   private static httpTtsRepositoryInstance: HttpTtsRepository | null = null;
   /** 上游 data/repository/HttpTtsEngineRepository.kt 的实现（data/repository/HttpTtsEngineRepository.ets；朗读引擎清单的 http 源） */
   private static httpTtsEngineRepositoryInstance: HttpTtsEngineRepository | null = null;
+  /** MultiTTS 语音包导入（help/tts/MultiTtsVoicePackImporter.ets + 真实 @ohos.zlib 读取端口；issue #392 接线） */
+  private static multiTtsVoicePackImporterInstance: MultiTtsVoicePackImporter | null = null;
   /** 上游 data/repository/RssArticleRepository.kt 的实现 */
   private static rssArticleRepositoryInstance: RssArticleRepository | null = null;
   /** 上游 data/repository/RssFavoriteRepository.kt 的实现 */
@@ -624,6 +628,8 @@ export class AppModule {
       AppModule.httpTtsRepositoryInstance = new HttpTtsRepositoryImpl(AppModule.httpTts, AppModule.readAloudVoices,
         new SyncHttpTtsCatalogUseCase(new SyncReadAloudVoicesUseCase(
           new ReadAloudVoiceEntityGateway(AppModule.readAloudVoices, AppModule.readAloudVoiceRepositoryInstance!))));
+      AppModule.multiTtsVoicePackImporterInstance = new MultiTtsVoicePackImporter(
+        new MultiTtsZlibSourceReader(context.cacheDir), AppModule.httpTtsRepositoryInstance!);
       AppModule.bookMarkingRepositoryInstance = new BookMarkingRepository(AppModule.markings);
       AppModule.directLinkSettingsRepositoryInstance = new DirectLinkSettingsRepository();
       AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
@@ -1470,13 +1476,20 @@ export class AppModule {
     }
     return AppModule.httpTtsRepositoryInstance;
   }
-
   /** 上游 data/repository/HttpTtsEngineRepository.kt 的实现（data/repository/HttpTtsEngineRepository.ets）；未初始化时明确报错，不返回空实现 */
   static get httpTtsEngines(): HttpTtsEngineRepository {
     if (AppModule.httpTtsEngineRepositoryInstance === null) {
       throw new Error('AppModule not initialized');
     }
     return AppModule.httpTtsEngineRepositoryInstance;
+  }
+
+  /** MultiTTS 语音包导入（help/tts/MultiTtsVoicePackImporter.ets；未初始化时明确报错） */
+  static get multiTtsVoicePackImporter(): MultiTtsVoicePackImporter {
+    if (AppModule.multiTtsVoicePackImporterInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.multiTtsVoicePackImporterInstance;
   }
   /** 上游 data/repository/RssArticleRepository.kt 的实现；未初始化时明确报错 */
   static get rssArticleRepository(): RssArticleRepository {

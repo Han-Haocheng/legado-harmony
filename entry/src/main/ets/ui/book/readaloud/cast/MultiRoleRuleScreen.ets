@@ -18,12 +18,13 @@
  *   [x] 7. 胶囊外观（CapsuleStyle）→ ROUTE_CAST_CAPSULE_STYLE（CastCapsuleStyleScreen；
  *          数据面 = CastCapsuleStyleStore，cast_prefs 的 capsuleStyle_role / _placeholder / _bgm 三键）
  *   [ ] 8. 朗读引擎与音色：不可用 —— 引擎注册表未移植，引擎列表无数据源；音色本身在「角色声音池」里
+ *   [x] 10. 导入 MultiTTS 语音包（本端新增，上游无此项，issue #392）：落 HttpTTS 源 + 音色目录
  *   [x] 9. 多角色识别（multi_role_recognition）→ ROUTE_CAST_RECOGNITION（CastSyntaxStore：cast_prefs 4 键）
  *
  * 宿主：ConfigRoutes.ALOUD（设置 → 朗读设置）；与上游入口一致。
  */
 import { MainNavigator } from '../../../main/MainNavigator';
-import { CastPageParam, ROUTE_CAST_CAPSULE_STYLE, ROUTE_CAST_EFFECTS, ROUTE_CAST_RECOGNITION, ROUTE_CAST_REGEX, ROUTE_CAST_VOICES, ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
+import { CastPageParam, MultiTtsImportParam, ROUTE_CAST_CAPSULE_STYLE, ROUTE_CAST_EFFECTS, ROUTE_CAST_RECOGNITION, ROUTE_CAST_REGEX, ROUTE_CAST_VOICES, ROUTE_MULTITTS_IMPORT, ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../../common';
 
 @Component
@@ -86,7 +87,7 @@ export struct MultiRoleRuleScreen {
 
       SettingsGroup({ title: '数据面未建（上游 1 项）' }) {
         SettingsHintText({
-          text: '朗读引擎与音色（aloud.read_aloud_engines_and_voices）：数据面未建 —— 引擎注册表未移植，引擎列表无数据源。'
+          text: '朗读引擎与音色（aloud.read_aloud_engines_and_voices）：数据面未建 —— 引擎注册表未移植，引擎列表无数据源；MultiTTS 语音包导入（下方「本端额外入口」）是目前唯一能产生 HTTP TTS 源的入口。'
         })
       }
 
@@ -96,6 +97,13 @@ export struct MultiRoleRuleScreen {
           description: '本端额外入口：上游缓存在朗读设置/缓存域，不在这 7 项里；此处便于点检缓存保留时长',
           onClickAction: () => {
             MainNavigator.navigateToRoute(ROUTE_TTS_CACHE, new TtsCacheParam());
+          }
+        })
+        NavRow({
+          title: '导入 MultiTTS 语音包',
+          description: '本端新增入口（issue #392）：选目录/.zip → 预检未支持引擎 → 确认导入，落库为 HTTP TTS 源 + 音色目录',
+          onClickAction: () => {
+            MainNavigator.navigateToRoute(ROUTE_MULTITTS_IMPORT, new MultiTtsImportParam());
           }
         })
       }

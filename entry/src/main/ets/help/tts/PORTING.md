@@ -55,3 +55,19 @@ MultiTTS 侧不是本仓的上游 pin 对象，属**数据格式兼容豁免**�
 - `sampleRate/speed/volume/pitch/locale/param/extendUI` 在 httptts 请求侧的真实用途（只存不假设）。
 - `config.yaml` 的上游读取点：1.8.3 反编译树全库检索未命中，本端口径是「SnakeYAML 绑定 `Speaker` 字段」。
 - 设备侧出声：导入 ≠ 出声，本卡不覆盖（见 issue 验收「设备/真机出声列未验证」）。
+
+## 产品接线（issue #392，2026-12-15）
+
+| 文件 | 角色 | 判据 |
+|---|---|---|
+| `help/tts/MultiTtsZlibSourceReader.ets` | `MultiTtsSourceReader` 端口的真实平台实现 | 目录形态直接递归读；zip 形态（picker uri 或沙箱路径）先复制成沙箱 `.zip` 再走 **唯一解包入口** `utils/ZipUtils.ets` 的 `unZipToPath`，之后按目录形态读；`release(root)` 清临时目录（用户目录不动）。**不在本文件新写第二处解包逻辑**（`help/config/BubblePackageArchive.ets` 的手写中央目录解析是气泡包专用私有核，issue #393 的 canonical 判定未定，本卡不抽公共层、不改 `help/config/**`；卡内已留评论说明）。 |
+| `help/tts/MultiTtsVoicePackImporter.ets` | 编排：读包 → 解析 → 转换 → 去重计划 → 落库 | 端口从 2 方法扩到 3（+`release`）——**释放是端口语义的一部分**（预检/导入结束后由调用方显式调用；目录形态无操作）。新增 `readPack` / `inspectFrom`（预检，不落库）与 `MultiTtsImportInspection`；`importFrom` 行为不变，只有主键分配改为逐个避让（见 `docs/known-deviations.md` 的本卡节）。 |
+| `di/AppModule.ets` | 装配（DI） | `AppModule.multiTtsVoicePackImporter` = `new MultiTtsVoicePackImporter(new MultiTtsZlibSourceReader(context.cacheDir), httpTtsRepositoryInstance)`；未初始化时 fail-closed 抛错（与其他仓储 getter 同形态）。 |
+| `ui/book/readaloud/multitts/MultiTtsImportScreen.ets` + `ui/main/MainNavKey.ets` / `MainNavGraph.ets` / `ui/book/readaloud/cast/MultiRoleRuleScreen.ets` | 视图面（HDS） | 入口 = 朗读设置 hub 的「导入 MultiTTS 语音包」→ `ROUTE_MULTITTS_IMPORT`；四段：选包（zip / 目录）→ 预检（列未支持引擎与阻断项）→ 确认导入 → 结果反馈（新增/跳过/音色/未支持/未映射）。判据是新 UI 功能点 + 点检，不产 golden。 |
+
+本卡证据：`cases/multitts-import`（35 项手写期望）+ `bash scripts/build.sh` rc=0 / ERROR 0 + `gate-harmony-reach --product-tree`（含阳性对照）。
+
+## 本卡未验证项（追加）
+
+- 真机/模拟器上的 picker 两形态（zip / `DocumentSelectMode.FOLDER`）经 `fileIo` 打开与解包的实际行为。
+- 导入后的出声链路：本卡只把源与音色目录落库，合成/播放不在本卡（#380 在飞）。

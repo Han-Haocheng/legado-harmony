@@ -1,0 +1,119 @@
+{
+  "out": "out/multitts-import",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "replay-import.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/model/tts/MultiTtsModels.ets",
+      "out": "MultiTtsModels.ts"
+    },
+    {
+      "src": "entry/src/main/ets/help/tts/MultiTtsYaml.ets",
+      "out": "MultiTtsYaml.ts",
+      "replaces": [
+        [
+          "from '../../model/tts/MultiTtsModels'",
+          "from './MultiTtsModels.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/help/tts/MultiTtsVoicePack.ets",
+      "out": "MultiTtsVoicePack.ts",
+      "replaces": [
+        [
+          "from '../../model/tts/MultiTtsModels'",
+          "from './MultiTtsModels.ts'"
+        ],
+        [
+          "from './MultiTtsYaml'",
+          "from './MultiTtsYaml.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/data/entities/HttpTTS.ets",
+      "out": "HttpTTS.ts"
+    },
+    {
+      "src": "entry/src/main/ets/help/tts/MultiTtsHttpSourceMapper.ets",
+      "out": "MultiTtsHttpSourceMapper.ts",
+      "replaces": [
+        [
+          "from '../../model/tts/MultiTtsModels'",
+          "from './MultiTtsModels.ts'"
+        ],
+        [
+          "from '../../data/entities/HttpTTS'",
+          "from './HttpTTS.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/data/entities/ReadAloudVoiceEntity.ets",
+      "out": "ReadAloudVoiceEntity.ts"
+    },
+    {
+      "src": "entry/src/main/ets/data/repository/HttpTtsRepository.ets",
+      "out": "HttpTtsRepository.ts",
+      "replaces": [
+        [
+          "from '../entities/HttpTTS'",
+          "from './HttpTTS.ts'"
+        ],
+        [
+          "from '../../model/audio/ReadAloudTypes'",
+          "from './ReadAloudTypesStub.ts'"
+        ],
+        [
+          "from '../entities/ReadAloudVoiceEntity'",
+          "from './ReadAloudVoiceEntity.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/help/tts/MultiTtsVoicePackImporter.ets",
+      "out": "MultiTtsVoicePackImporter.ts",
+      "replaces": [
+        [
+          "from '../../model/tts/MultiTtsModels'",
+          "from './MultiTtsModels.ts'"
+        ],
+        [
+          "from './MultiTtsVoicePack'",
+          "from './MultiTtsVoicePack.ts'"
+        ],
+        [
+          "from './MultiTtsHttpSourceMapper'",
+          "from './MultiTtsHttpSourceMapper.ts'"
+        ],
+        [
+          "from '../../data/entities/HttpTTS'",
+          "from './HttpTTS.ts'"
+        ],
+        [
+          "from '../../model/audio/ReadAloudTypes'",
+          "from './ReadAloudTypesStub.ts'"
+        ],
+        [
+          "import { HttpTtsRepository, HttpTtsSourceCatalogEntry } from '../../data/repository/HttpTtsRepository';",
+          "import type { HttpTtsRepository } from './HttpTtsRepository.ts';\nimport { HttpTtsSourceCatalogEntry } from './HttpTtsRepository.ts';"
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/multitts-import/replay-import.ts",
+      "out": "replay-import.ts"
+    },
+    {
+      "src": "cases/multitts-import/ReadAloudTypesStub.ts",
+      "out": "ReadAloudTypesStub.ts"
+    }
+  ],
+  "note": "三处重放改写：① 相对路径 → 同目录 .ts；② 接口名（HttpTtsRepository）拆成 import type（strip-types 会擦掉 interface，ESM 里按值 import 会报 does not provide an export named）；③ model/audio/ReadAloudTypes.ets 含 enum → 用最小替身 ReadAloudTypesStub.ts。runner 的 replaces 是 String.replace（只替换第一处），故 import 拆分与路径改写必须在同一条 replace 里一次做完。"
+}

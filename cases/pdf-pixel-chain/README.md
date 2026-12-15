@@ -3,7 +3,7 @@
 - 层归属：**逻辑层**（上游 `PdfFile.getContent` 的正文页块算式 + 本端平台接缝的页号归一/页字节 guard）。
 - 上游：
   - `model/localBook/PdfFile.kt:28-31` `PAGE_SIZE = 10`；`:174-191` `getChapterList`；`:136-153` `getContent`。
-  - `:193-211` `upBookCover`（首页封面渲染）**未转写**（前端面），不在本 case 判据。
+  - `:193-211` `upBookCover`（首页封面渲染）已由 #388 转写为异步落盘（形态差异见 `docs/known-deviations.md`「PDF 封面回填」节），**不在本 case 判据**：重放不注入 `cacheRoot`，该链在 `coverPathOf` 处早退。
 - 实现：`entry/src/main/ets/service/PdfBookParser.ets` 的 `parseChapters` / `loadChapterContent`（上游 1:1）与 `resolveImagePath`（`:88-93`）/ `readImageBytes`（`:135-157`）两道平台接缝。
 - 既有互补 case：`cases/pdf-book-parser`（12 场景 / 178 项，Kotlin harness golden）覆盖同一分章算式；本 case 是**离线重放岗位产品代码**，补齐页图地址归一与页字节 guard 两类接缝记录。
 
@@ -52,7 +52,7 @@
 | `PdfBookParser.ets#resolveImagePath` | 平台接缝（上游无此法） | **有 golden**（本端口径固定） |
 | `PdfBookParser.ets#readImageBytes` guard | 平台接缝（上游无此法） | **有 golden**（guard 与参数解码；真实字节除外） |
 | `service/PdfPageCount.ets` | 平台 API 面（`@kit.PDFKit`） | **无 golden**：设备/模拟器点检 |
-| `upBookCover` 封面 | 前端面 | **未转写** |
+| `upBookCover` / `coverPathOf` / `setCacheRoot` 封面链（#388） | 平台接缝（本端自有） | **本案未断言**：重放不注入 `cacheRoot` → `coverPathOf` 返回空串、`upBookCover` 早退；真封面取字节/写盘为设备定论 |
 
 ## 复现（cwd = 仓根）
 
@@ -68,4 +68,5 @@ node scripts/gate-harmony-slice.mjs --case pdf-pixel-chain --json
 | `golden.json` | oracle 产物冻结（10 场景 / 89 项），`prepare` 校验后落库 |
 | `replay-plan.json` | `cases/_shared/runner.mjs` 的复制/替换清单 |
 | `src/stub-pdfpagecount.ts` 等 `src/stub-*.ts` | 边界替身（实体 / BookParser / 导入路径 / 日志 / 页数） |
-| 产品真身 | `PdfBookParser.ets` sha256 `e225158d…1465e5c`（`prepare` 断言） |
+| `src/stub-fileio.ts` / `stub-fileutils.ts` / `stub-md5utils.ts` | #388 新增 import 的可解析替身（`@kit.CoreFileKit` / `FileUtils` / `md5Encode16`）；重放不注入 `cacheRoot` → 沿早退分支，三替身均**不被调用**（只保证 Node 重放能解析 import） |
+| 产品真身 | `PdfBookParser.ets` sha256 `42f696b5…cfb436b`（`prepare` 断言；#388 后基线，重放 fidelity 仍 89/89） |
