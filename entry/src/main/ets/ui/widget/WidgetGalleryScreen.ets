@@ -70,11 +70,14 @@ import { HosColors, HosRadius, HosSpacing } from '../theme/HosTokens';
  * 「调用方按文档传参能编译」。本页把每个组件实例化一次，把这件事变成编译期可验证的，
  * 同时给后续接线的人一份可直接抄的参数样例。
  *
- * ⚠ 关键用法约束（本轮实测踩出来的）：
- *   @BuilderParam 只能传 **@Builder 方法引用**（`content: this.myBuilder`）或**尾随闭包**
- *   （`MyCard() { ... }`），**不能**传里面写 UI 语句的箭头函数 ——
- *   写成 `content: () => { Scroll() { ... } }` 会报一堆 "';' expected" /
- *   "Using this inside stand-alone functions is not supported"，很难从错误信息看出根因。
+ * ⚠ 关键用法约束（实测口径，2026-12-15 按 #451 修正）：
+ *   1) 禁止裸传 `@Builder` 方法引用（`content: this.myBuilder`）——@Builder 跨组件传递时
+ *      this 会漂到**调用点组件**，方法体内读 `this.xxx` 拿到 undefined 而崩溃（#451）。
+ *   2) 正确形态两种：尾随闭包（`MyCard() { ... }`），或**只含一句方法调用的箭头**
+ *      （`content: () => { this.myBuilder() }`，this 钉回声明组件）。
+ *   3) 箭头里**不要写 UI 语句**——`content: () => { Scroll() { ... } }` 会报一堆
+ *      "';' expected" / "Using this inside stand-alone functions is not supported"。
+ *   官方对照表见 ArkTS 18-arkts-rules/arkts-ui-extension.md §2.2。
  */
 @Component
 export struct WidgetGalleryScreen {
@@ -154,7 +157,7 @@ export struct WidgetGalleryScreen {
       onNavigationTap: () => {
         this.onBack();
       },
-      actions: this.topBarActions
+      actions: () => { this.topBarActions() }
     })
   }
 
@@ -282,10 +285,10 @@ export struct WidgetGalleryScreen {
         this.sectionTitle('卡片')
         this.specLine('NormalCard / GlassCard · card/GlassCard.kt · 圆角 16 / 内边距 12 ｜ InfoCard · 内边距 14 / 圆角 16')
         NormalCard({ clickable: true, onTap: () => {
-        }, content: this.normalCardContent })
+        }, content: () => { this.normalCardContent() } })
           .margin({ left: 16, right: 16 })
 
-        GlassCard({ content: this.glassCardContent })
+        GlassCard({ content: () => { this.glassCardContent() } })
           .margin({ left: 16, right: 16, top: 8 })
 
         InfoCard({
@@ -299,7 +302,7 @@ export struct WidgetGalleryScreen {
 
         this.sectionTitle('分组 / 设置项')
         this.specLine('SplicedColumnGroup · SplicedColumnGroup.kt · 圆角 12 + 1px 分隔 ｜ Clickable/Switch/SettingItem · settingItem/*.kt · 高 56 / 左右 16 ｜ InputSettingItem · 输入框高 40')
-        SplicedColumnGroup({ title: '规则', items: this.settingItemsSlot })
+        SplicedColumnGroup({ title: '规则', items: () => { this.settingItemsSlot() } })
           .margin({ left: 16, right: 16 })
 
         this.sectionTitle('输入 / 标签页')
@@ -405,7 +408,7 @@ export struct WidgetGalleryScreen {
 
         CheckboxGroupContainer({
           columns: 2,
-          items: this.checkboxGridSlot
+          items: () => { this.checkboxGridSlot() }
         })
           .margin({ left: 16, right: 16, top: 8 })
 
@@ -425,7 +428,7 @@ export struct WidgetGalleryScreen {
           onExpandedChange: (expanded: boolean) => {
             this.searchExpanded = expanded;
           },
-          content: this.searchContentSlot
+          content: () => { this.searchContentSlot() }
         })
           .margin({ left: 16, right: 16 })
 
@@ -464,9 +467,9 @@ export struct WidgetGalleryScreen {
             onQueryChange: (value: string) => {
               this.scaffoldQuery = value;
             },
-            actions: this.listActionsSlot,
-            content: this.listContentSlot,
-            footer: this.listFooterSlot
+            actions: () => { this.listActionsSlot() },
+            content: () => { this.listContentSlot() },
+            footer: () => { this.listFooterSlot() }
           })
         }
         .height(240)
@@ -496,7 +499,7 @@ export struct WidgetGalleryScreen {
             scroller: this.settingsScroller,
             statusText: '没有找到该设置项（可能被条件隐藏）',
             showStatus: false,
-            content: this.settingsListSlot
+            content: () => { this.settingsListSlot() }
           })
         }
         .height(140)
@@ -585,12 +588,12 @@ export struct WidgetGalleryScreen {
       onLocated: () => {
         this.jumpStatus = 'onLocated: demo_setting_a';
       },
-      content: this.searchableRowContent
+      content: () => { this.searchableRowContent() }
     })
     SettingSearchTarget({
       settingId: 'demo_setting_b',
       locatedDescription: '已定位到该设置',
-      content: this.searchableRowContent
+      content: () => { this.searchableRowContent() }
     })
   }
 
@@ -688,7 +691,7 @@ export struct WidgetGalleryScreen {
       expanded: false,
       onExpandChange: (expanded: boolean) => {
       },
-      expandContent: this.tinyExpandSlot
+      expandContent: () => { this.tinyExpandSlot() }
     })
     TinyClickableSettingItem({
       title: '可点行',
@@ -785,8 +788,8 @@ export struct WidgetGalleryScreen {
     Stack({ alignContent: Alignment.Bottom }) {
       AppScaffold({
         withTopBar: true,
-        topBar: this.topBarSlot,
-        content: this.scaffoldContent
+        topBar: () => { this.topBarSlot() },
+        content: () => { this.scaffoldContent() }
       })
 
       AppModalBottomSheet({
@@ -795,8 +798,8 @@ export struct WidgetGalleryScreen {
         onDismiss: () => {
           this.sheetVisible = false;
         },
-        endAction: this.sheetEndAction,
-        content: this.sheetContent
+        endAction: () => { this.sheetEndAction() },
+        content: () => { this.sheetContent() }
       })
 
       AppAlertDialog({
