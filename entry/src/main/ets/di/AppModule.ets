@@ -36,6 +36,8 @@ import { ReadSettingsRepository } from '../data/ReadSettingsRepository';
 // 同名不同类：data/ 下是「写路径 97 setter」，data/repository/ 下才是 implements ReadSettingsGateway 的读路径。
 import { ReadSettingsRepository as ReadSettingsGatewayRepository } from '../data/repository/ReadSettingsRepository';
 import { WebDavReadingProgressRepository } from '../data/repository/WebDavReadingProgressRepository';
+import { WebDavBackupRepository } from '../data/repository/WebDavBackupRepository';
+import { WebDavBackupUseCase } from '../domain/usecase/WebDavBackupUseCase';
 import { GetReadingProgressUseCase } from '../domain/usecase/GetReadingProgressUseCase';
 import { UploadReadingProgressUseCase } from '../domain/usecase/UploadReadingProgressUseCase';
 import { MangaReaderDataRepository } from '../data/repository/manga/MangaReaderDataRepository';
@@ -420,6 +422,12 @@ export class AppModule {
   private static translationSettingsRepositoryInstance: TranslationSettingsRepository | null = null;
   /** 上游 data/repository/FeatureSettingsRepositories.ets 的实现；构造器零参，不依赖端口/平台上下文 */
   private static backupSettingsRepositoryInstance: BackupSettingsRepository | null = null;
+
+  /** WebDAV 备份网关（data/repository/WebDavBackupRepository，implements WebDavBackupGateway）。 */
+  private static webDavBackupRepositoryInstance: WebDavBackupRepository | null = null;
+
+  /** WebDAV 备份用例（薄编排，只转发网关；上游由 Koin 在 UI 侧取，本端落槽位）。 */
+  private static webDavBackupUseCaseInstance: WebDavBackupUseCase | null = null;
   /** 上游 data/repository/HomepageSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
   private static homepageSettingsRepositoryInstance: HomepageSettingsRepository | null = null;
   /** 上游 data/repository/ImportBookSettingsRepository.ets 的实现；构造器零参，不依赖端口/平台上下文 */
@@ -720,6 +728,11 @@ export class AppModule {
       // 进度同步：网关 → 两个用例 → 漫画数据仓储（顺序不能反，用例构造要网关）
       AppModule.readingProgressGatewayInstance =
         new WebDavReadingProgressRepository(AppModule.backupSettingsRepository);
+      // WebDAV 备份/恢复：网关 -> 用例（顺序不能反，用例构造要网关）
+      AppModule.webDavBackupRepositoryInstance =
+        new WebDavBackupRepository(AppModule.backupSettingsRepository);
+      AppModule.webDavBackupUseCaseInstance =
+        new WebDavBackupUseCase(AppModule.webDavBackupRepository);
       AppModule.getReadingProgressUseCaseInstance = new GetReadingProgressUseCase(AppModule.readingProgressGateway);
       AppModule.uploadReadingProgressUseCaseInstance = new UploadReadingProgressUseCase(AppModule.readingProgressGateway);
       AppModule.mangaReaderActionRepositoryInstance = new MangaReaderActionRepository(AppModule.context,
@@ -1541,6 +1554,20 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.backupSettingsRepositoryInstance;
+  }
+  /** WebDAV 备份网关（备份/恢复页的数据面；未初始化时明确报错，不返回空实现） */
+  static get webDavBackupRepository(): WebDavBackupRepository {
+    if (AppModule.webDavBackupRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.webDavBackupRepositoryInstance;
+  }
+  /** WebDAV 备份用例（薄编排） */
+  static get webDavBackupUseCase(): WebDavBackupUseCase {
+    if (AppModule.webDavBackupUseCaseInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.webDavBackupUseCaseInstance;
   }
   /** 上游 data/repository/HomepageSettingsRepository.ets；未初始化时明确报错，不返回空实现 */
   static get homepageSettingsRepository(): HomepageSettingsRepository {

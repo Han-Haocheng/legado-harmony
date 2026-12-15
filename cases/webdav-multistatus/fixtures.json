@@ -1,0 +1,195 @@
+{
+  "note": "产品 .ets 的 Node 重放语料；期望值在 golden.json（由 cases README 的独立推导表产出，不是实现输出）",
+  "list": [
+    {
+      "id": "x1",
+      "server": "apache mod_dav（D: 前缀）",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:multistatus xmlns:D=\"DAV:\">\n  <D:response>\n    <D:href>/dav/</D:href>\n    <D:propstat>\n      <D:prop>\n        <D:resourcetype><D:collection/></D:resourcetype>\n        <D:getcontentlength>0</D:getcontentlength>\n        <D:getlastmodified>Mon, 15 Dec 2025 07:31:02 GMT</D:getlastmodified>\n      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n  </D:response>\n  <D:response>\n    <D:href>/dav/backup2025-12-01.zip</D:href>\n    <D:propstat>\n      <D:prop>\n        <D:resourcetype/>\n        <D:getcontentlength>2048</D:getcontentlength>\n        <D:getlastmodified>Mon, 01 Dec 2025 01:02:03 GMT</D:getlastmodified>\n      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n  </D:response>\n</D:multistatus>"
+    },
+    {
+      "id": "x2",
+      "server": "Nextcloud（d: 前缀 + displayname/getcontenttype）",
+      "xml": "<?xml version=\"1.0\"?>\n<d:multistatus xmlns:d=\"DAV:\" xmlns:s=\"http://sabredav.org/ns\">\n  <d:response>\n    <d:href>/remote.php/dav/files/hhc/backup/</d:href>\n    <d:propstat>\n      <d:prop>\n        <d:displayname>backup</d:displayname>\n        <d:resourcetype><d:collection/></d:resourcetype>\n        <d:getcontenttype>httpd/unix-directory</d:getcontenttype>\n      </d:prop>\n      <d:status>HTTP/1.1 200 OK</d:status>\n    </d:propstat>\n  </d:response>\n  <d:response>\n    <d:href>/remote.php/dav/files/hhc/backup/backup2025-12-02.zip</d:href>\n    <d:propstat>\n      <d:prop>\n        <d:displayname>%E5%A4%87%E4%BB%BD.zip</d:displayname>\n        <d:resourcetype/>\n        <d:getcontentlength>4096</d:getcontentlength>\n        <d:getlastmodified>Tue, 02 Dec 2025 10:20:30 GMT</d:getlastmodified>\n      </d:prop>\n      <d:status>HTTP/1.1 200 OK</d:status>\n    </d:propstat>\n  </d:response>\n</d:multistatus>"
+    },
+    {
+      "id": "x3",
+      "server": "默认命名空间（坚果云/nginx 形态）",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<multistatus xmlns=\"DAV:\">\n  <response>\n    <href>/dav/bookProgress/</href>\n    <propstat>\n      <prop>\n        <resourcetype><collection/></resourcetype>\n      </prop>\n      <status>HTTP/1.1 200 OK</status>\n    </propstat>\n  </response>\n  <response>\n    <href>/dav/bookProgress/%E4%B8%89%E4%BD%93_%E5%88%98%E6%85%88%E6%AC%A3.json</href>\n    <propstat>\n      <prop>\n        <resourcetype/>\n        <getcontentlength>137</getcontentlength>\n        <getlastmodified>Wed, 03 Dec 2025 23:59:59 GMT</getlastmodified>\n      </prop>\n      <status>HTTP/1.1 200 OK</status>\n    </propstat>\n  </response>\n</multistatus>"
+    },
+    {
+      "id": "x4",
+      "server": "实体 / 非法数值 / 空白 displayname",
+      "xml": "<?xml version=\"1.0\"?>\n<D:multistatus xmlns:D=\"DAV:\">\n  <D:response>\n    <D:href>/dav/backup%20with%20space.zip</D:href>\n    <D:propstat>\n      <D:prop>\n        <D:displayname> </D:displayname>\n        <D:resourcetype/>\n        <D:getcontentlength>not-a-number</D:getcontentlength>\n        <D:getlastmodified>not a date</D:getlastmodified>\n      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n  </D:response>\n  <D:response>\n    <D:href>/dav/backup&amp;co.zip</D:href>\n    <D:propstat>\n      <D:prop>\n        <D:displayname>a &amp; b</D:displayname>\n        <D:resourcetype/>\n        <D:getcontentlength>12</D:getcontentlength>\n        <D:getlastmodified>Thu, 04 Dec 2025 00:00:00 GMT</D:getlastmodified>\n      </D:prop>\n      <D:status>HTTP/1.1 200 OK</D:status>\n    </D:propstat>\n  </D:response>\n</D:multistatus>"
+    },
+    {
+      "id": "x5",
+      "server": "空响应体（207 但无 body）",
+      "xml": ""
+    },
+    {
+      "id": "x6",
+      "server": "非 DAV 文档（错误页 HTML）",
+      "xml": "<html><body>nope</body></html>"
+    },
+    {
+      "id": "x7",
+      "server": "multistatus 但零 response",
+      "xml": "<D:multistatus xmlns:D=\"DAV:\"></D:multistatus>"
+    }
+  ],
+  "decodeProbes": [
+    {
+      "id": "pct-zh",
+      "input": "/dav/%E4%B8%89%E4%BD%93.json"
+    },
+    {
+      "id": "plus",
+      "input": "/dav/a+b.json"
+    },
+    {
+      "id": "plain",
+      "input": "/dav/plain.json"
+    },
+    {
+      "id": "empty",
+      "input": ""
+    },
+    {
+      "id": "lone-percent",
+      "input": "/dav/50%25off"
+    },
+    {
+      "id": "bad-hex",
+      "input": "/dav/%zz"
+    }
+  ],
+  "dateProbes": [
+    {
+      "id": "gmt",
+      "input": "Mon, 15 Dec 2025 07:31:02 GMT"
+    },
+    {
+      "id": "offset",
+      "input": "Mon, 15 Dec 2025 15:31:02 +0800"
+    },
+    {
+      "id": "bad",
+      "input": "not a date"
+    },
+    {
+      "id": "zonename",
+      "input": "Mon, 15 Dec 2025 07:31:02 EST"
+    }
+  ],
+  "isDirProbes": [
+    {
+      "id": "content-type",
+      "contentType": "httpd/unix-directory",
+      "resourceType": ""
+    },
+    {
+      "id": "collection",
+      "contentType": "",
+      "resourceType": "<D:collection/>"
+    },
+    {
+      "id": "collection-upper",
+      "contentType": "",
+      "resourceType": "<D:COLLECTION/>"
+    },
+    {
+      "id": "file",
+      "contentType": "application/zip",
+      "resourceType": ""
+    }
+  ],
+  "methodProbes": [
+    {
+      "id": "get",
+      "input": "GET"
+    },
+    {
+      "id": "lower-post",
+      "input": "post"
+    },
+    {
+      "id": "patch",
+      "input": "PATCH"
+    },
+    {
+      "id": "propfind",
+      "input": "PROPFIND"
+    },
+    {
+      "id": "mkcol",
+      "input": "MKCOL"
+    },
+    {
+      "id": "copy",
+      "input": "COPY"
+    },
+    {
+      "id": "move",
+      "input": "MOVE"
+    },
+    {
+      "id": "lock",
+      "input": "LOCK"
+    },
+    {
+      "id": "empty",
+      "input": ""
+    },
+    {
+      "id": "null",
+      "input": null
+    },
+    {
+      "id": "padded",
+      "input": " propfind "
+    }
+  ],
+  "compareProbes": [
+    {
+      "id": "num2-lt-num10",
+      "left": "backup2.zip",
+      "right": "backup10.zip",
+      "sign": "lt"
+    },
+    {
+      "id": "num10-gt-num2",
+      "left": "backup10.zip",
+      "right": "backup2.zip",
+      "sign": "gt"
+    },
+    {
+      "id": "date9-lt-date10",
+      "left": "backup2025-12-9.zip",
+      "right": "backup2025-12-10.zip",
+      "sign": "lt"
+    },
+    {
+      "id": "same",
+      "left": "backup1.zip",
+      "right": "backup1.zip",
+      "sign": "eq"
+    },
+    {
+      "id": "letter",
+      "left": "backupA",
+      "right": "backupB",
+      "sign": "lt"
+    },
+    {
+      "id": "upper-first",
+      "left": "Zebra",
+      "right": "apple",
+      "sign": "lt"
+    }
+  ],
+  "sortProbe": [
+    "backup10.zip",
+    "backup2.zip",
+    "backup1.zip"
+  ]
+}

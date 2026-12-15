@@ -1,0 +1,35 @@
+{
+  "out": "out/webdav-multistatus",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/http/OhosHttpMethod.ets",
+      "out": "OhosHttpMethod.ts"
+    },
+    {
+      "src": "entry/src/main/ets/help/webdav/WebDavXml.ets",
+      "out": "WebDavXml.ts"
+    },
+    {
+      "src": "entry/src/main/ets/utils/AlphanumComparator.ets",
+      "out": "AlphanumComparator.ts"
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/webdav-multistatus/check.ts",
+      "out": "check.ts"
+    },
+    {
+      "src": "cases/webdav-multistatus/fixtures.json",
+      "out": "fixtures.json"
+    },
+    {
+      "src": "cases/webdav-multistatus/golden.json",
+      "out": "golden.json"
+    }
+  ],
+  "nodeArgs": [
+    "--experimental-strip-types"
+  ],
+  "entry": "check.ts"
+}
