@@ -19,5 +19,11 @@ assertProductPins({
      '79dadaa6cb4edc91a81497b1f6cfc36345085bc18a174316bdcdae882b7bf377'],
     ['entry/src/main/ets/help/http/api/CookieManagerInterface.ets',
      '16789d5cabd129b904e9000163e1f222974330e8885d8b9729eed4f3f9dc388a'],
+    ['entry/src/main/ets/help/http/MemoryCache.ets',
+     'a30cb14497aa1f99145c89e9f61cdb8cfd89c1245cc1ab14b345031dc53178c6'],
+    ['entry/src/main/ets/service/source/BookSourceUtils.ets',
+     '645a53365ca38c9ece47fc80444f3025a632ef8df8090c5db5f40a91948ff334'],
+    ['entry/src/main/ets/utils/AppLog.ets',
+     '0b6d9853306690e82390bf74da99458f3519d6bf93b9a5a8dfa090e0a174a382'],
   ],
 });

@@ -17,5 +17,11 @@ assertProductPins({
      'e34c9029f46fd9f752a52db7e02542dfc44d0cb13b14daa11b8134ce21522dd8'],
     ['entry/src/main/ets/service/audio/ReadAloudBackgroundTask.ets',
      'a59b88a5115c6c17d37b0b28f74f1bcd1211cf25d19520827deb5290ada11e3c'],
+    ['entry/src/main/ets/help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets',
+     'eda18ff36aa0a6bcd0a59ad8010745eee089e5f8426f4383fb665641b057ada2'],
+    ['entry/src/main/ets/model/audio/ReadAloud.ets',
+     'a0c2a21743959503b4e9776faea3ed7259c28c7ee7eab78b9437ce2ec5378e4c'],
+    ['entry/src/main/ets/service/audio/BaseReadAloudService.ets',
+     '2303c8e911129759bbf4bf41b3910b1e4482bcaada88c5af128c213700cd320e'],
   ],
 });

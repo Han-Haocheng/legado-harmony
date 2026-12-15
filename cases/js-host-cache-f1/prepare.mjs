@@ -19,5 +19,7 @@ assertProductPins({
      '96ab8670d81d1ee08cff9ba3e126b5dd521310f2e5816466ab57a03f5503750c'],
     ['entry/src/main/ets/data/dao/CacheDao.ets',
      'cce04aaa719b0215ed24eefe98065d650f02c3424f511c63630af247923c2472'],
+    ['entry/src/main/ets/utils/AppLog.ets',
+     '0b6d9853306690e82390bf74da99458f3519d6bf93b9a5a8dfa090e0a174a382'],
   ],
 });
