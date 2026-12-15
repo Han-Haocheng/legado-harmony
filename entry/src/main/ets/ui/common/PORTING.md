@@ -33,9 +33,9 @@
 - [x] 版式 L1–L4（#424 §四 final / issue #446）：搜索框独占一行（官方 Search）；「显示字数」
       「正序/倒序」自菜单下移为同排切换钮；功能菜单钮保留行尾；「回到当前章」定位钮下移进菜单
       （M1，不新增按钮，沿用自动滚动到当前章语义）
-- [x] 功能菜单 M1–M8：回到当前章（M1）/ 一键缓存（M2 新增，禁用态待宿主接）/ 展开所有卷（M3，
-      新增，纯 UI 态）/ 折叠所有卷（M4，新增，纯 UI 态）/ 更新目录（M5，保留）/ TXT 目录规则
-      （M6，并族原「本地目录规则」占位，禁用态待宿主接）/ 拆分超长章节（M7，经
+- [x] 功能菜单 M1–M8：回到当前章（M1）/ 一键缓存（M2 新增，三宿主已接 CacheBook 整本入队）/
+      展开所有卷（M3，新增，纯 UI 态）/ 折叠所有卷（M4，新增，纯 UI 态）/ 更新目录（M5，保留）/
+      TXT 目录规则（M6，并族原「本地目录规则」占位，三宿主已接）/ 拆分超长章节（M7，经
       DetailMenuKeys.TOGGLE_SPLIT_LONG_CHAPTER 单源分派，三宿主 infoHost 已接线）/ 替换规则 3 项
       （M8，保留禁用态，接线归替换规则域单独裁定）
 
@@ -46,10 +46,9 @@
   ① 卷行折叠：底栏版支持逐卷点击折叠（toggleVolume）与「展开/折叠所有卷」菜单（#446 M3/M4，
      纯 UI 态）；早版「底栏共享版不承载卷折叠」的口径已随实现作废；
   ② 批量选择 / 书签 / 笔记不在底栏（上游 FAB 菜单整组属全屏目录页功能面）；一键缓存（M2）与
-     TXT 目录规则（M6）菜单项已在场，动作出口 onCacheAll / onTxtTocRule 待宿主接线
-     （ReaderView / BookInfoRouteScreen 的 BookSheet 调用点各 +2 行：收底栏后调
-     BatchCacheDownloadUseCase 链 / MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new
-     TxtTocRuleParam())），接线前两项保持禁用态（不做点了无响应的假入口）。
+     TXT 目录规则（M6）已接线（fix/issue-446-wiring，2026-12-15）：三宿主（ReaderView /
+     BookInfoRouteScreen / MainShell）收底栏后分别 CacheBook.start 整本入队（0 → total-1，
+     本地书不缓存同 toggleBookDownload 判据）/ MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE)。
 
 预览：文件尾 @Preview 专段（ui-preview 族样板），mock 20 条章节（1 卷 + 19 章），
 不依赖 AppModule（viking://resources/huawei/references/ts-universal-component-previewer.md
@@ -86,7 +85,7 @@
 - [x] 书签页 L1–L4：搜索框改官方 Search（与目录页同源，消除同文件两种搜索做法）；功能按钮
       占位·禁用态（裁决 8a，enabled(false)+opacity 0.4）；列表+空态保留；添加书签下移并入占位旁
 - [x] 笔记页：noteTab 整页保留不动（裁决 5，本卡不新增/不删除笔记实现）
-- 待宿主接线（写域外，PR 说明列明）：① 标签行数据——BookInfoContract.BookInfoBookUi 增
-      customTag 字段 + ReaderView.buildSheetInfo / BookInfoViewModel(:425 附近) /
-      MainShell.shelfInfoUi 各 +1 行映射；② M2/M6——ReaderView / BookInfoRouteScreen 的
-      BookSheet 调用点各 +2 行接 onCacheAll / onTxtTocRule
+- 已接线（fix/issue-446-wiring，2026-12-15）：① 标签行数据——BookInfoBookUi.customTag 字段 +
+      ReaderView.buildSheetInfo / BookInfoViewModel.toBookUi / MainShell.shelfInfoUi 各 +1 行映射；
+      ② M2/M6——ReaderView / BookInfoRouteScreen / MainShell 的 BookSheet 调用点接
+      onCacheAll（CacheBook.start 整本入队）/ onTxtTocRule（ROUTE_TXT_TOC_RULE）

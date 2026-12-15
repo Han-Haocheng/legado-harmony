@@ -422,6 +422,7 @@ export class BookInfoViewModel {
     ui.durChapterPos = book.durChapterPos;
     ui.remark = book.remark;
     ui.intro = book.intro;
+    ui.customTag = book.customTag ?? '';
     ui.splitLongChapter = book.getSplitLongChapter();
     return ui;
   }
