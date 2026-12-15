@@ -42,6 +42,19 @@
       "note": "2026-12-15 issue #429 登记：canonical = ui/reader/ReaderChrome.ets#ReaderChrome（三区骨架 + zIndex 层叠让位）。C1 只搭骨架；上栏内容由 C2(#430) 填、下栏内容由 C3(#431) 填、ReaderView 既有自绘上下栏由 C4(#432) 删。"
     },
     {
+      "id": "readerBottomBar",
+      "capability": "阅读下栏两行命令栏（行1 上一页/进度/下一页 + 行2 五入口；按内容类型 text/manga/video 分叉）：全仓唯一下栏命令栏出口",
+      "canonical": "entry/src/main/ets/ui/reader/ReaderBottomBar.ets#ReaderBottomBar",
+      "mergeTarget": "entry/src/main/ets/ui/reader/ReaderBottomBar.ets#ReaderBottomBar",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "鸿蒙独有版式：issue #431（用户令 2026-12-15「下栏是书籍当前控制｜上一页按钮 章节进度 下一页按钮｜书籍信息底栏入口 自动翻页 朗读界面 全文搜索 界面设置」，见 issue #420 §〇 用户原令）；上游 Android 无两行命令栏整件（阅读页在 Compose screen 内自绘 bottomBar=上一章/进度/下一章 + 菜单面板四动作行），无 1:1 对拍面；HDS 侧亦无整件（HdsActionBar 只能承载单行图标按钮组 @hms.hds.HdsActionBar.d.ets:32/62/72/93、HdsTabs 为页签语义 hdsBaseComponent.d.ets:5380/5688，仓内取证 ui/common/BookSheet.ets:339-340）",
+      "deletePlan": null,
+      "aliases": [],
+      "enforceTargetCmd": null,
+      "note": "2026-12-16 issue #431 C3 登记（原「未登记」由 find-reuse 报出）。旧实现已在同一 PR #462 全部删除，仓库无第二套并行：view/ReaderView.ets bottomBar 34 行（:2396-2429）+ 显隐条件与调用点 4 行（:2813-2816）+ ui/reader/ReaderMenu.ets bottomActions 7 行（:63-69）+ 其渲染行 8 行（:215-222）。HDS 无命令栏整件，故自研容器 + AppTheme.colorsOf(theme) token（view/Theme.ets:27-44，内部即 HosColors sys.color 字色令牌），几何复用 ReaderMenuDefs 常量（行高 48 / 触控 40 / 栏圆角 16，ReaderMenuDefs.ets:87-91），栏高取 ReaderChrome 的 READER_CHROME_BOTTOM_BAR_HEIGHT。manga / video 形态只留槽位与空动作表，动作由 C5(#433) / C6(#434) 填。callers=1（仅 ui/reader/ReaderShell.ets 导入并挂进 chromeBottom）。"
+    },
+    {
       "id": "zipDecompress",
       "capability": "整包解压（读 zip → 沙箱目录）：本仓唯一调用 @ohos.zlib decompressFile 的出口",
       "canonical": "entry/src/main/ets/utils/ZipUtils.ets#unzipToDir",
