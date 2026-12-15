@@ -21,7 +21,10 @@ function run(cmd, args, capture = true) {
 }
 
 console.log('[1/3] 漂移检查（ts/ vs 生产 feature/reader/core）');
-console.log((spawnSync(process.execPath, ['check-drift.mjs'], { cwd: dir, encoding: 'utf8' }).stdout ?? '').trim());
+// 必须走 run()：裸 spawnSync 只取 .stdout、不判 .status，会把 check-drift 的
+// rc=1 与走 stderr 的 DRIFT FAIL 吞掉，门禁假绿（#421）。run() 非零即退出（1=红 / 2=夹具），
+// 并把 check-drift 的 stderr 打到 stderr。
+console.log(run(process.execPath, ['check-drift.mjs']).trim());
 
 console.log('[2/3] 重放 16 个场景');
 const actual = run(process.execPath, ['replay.ts']);
