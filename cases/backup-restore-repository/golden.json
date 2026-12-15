@@ -1,0 +1,46 @@
+{
+  "note": "期望值独立推导见 cases/backup-restore-repository/README.md「期望值推导」表；A 类由上游调用签名 + ArkTS 形态差异推出，B 类由上游文件:行推出。不得由被测实现输出反向填写。",
+  "items": {
+    "repo.backup.callCount": 1,
+    "repo.backup.delegate": "Backup.backupLocked",
+    "repo.backup.args": [
+      "app-ctx:sentinel",
+      null,
+      "webdav"
+    ],
+    "repo.backup.noDaoWrites": true,
+    "repo.backup.awaitBeforeSettle": false,
+    "repo.backup.awaitAfterSettle": true,
+    "repo.backup.errorPropagates": "backup-failed",
+    "repo.restore.callCount": 1,
+    "repo.restore.delegate": "Restore.restore",
+    "repo.restore.args": [
+      "app-ctx:sentinel",
+      "file://docs/storage/Users/currentUser/Download/backup.zip"
+    ],
+    "repo.restore.noDaoWrites": true,
+    "repo.restore.errorPropagates": "restore-failed",
+    "chain.restore.locked": true,
+    "chain.restore.orderFound": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "chain.restore.orderIncreasing": true,
+    "chain.restore.lastBackupAfterRestore": true,
+    "chain.restore.cleanupInFinally": true,
+    "repo.backupCallExact": true,
+    "repo.restoreCallExact": true,
+    "repo.noSecondWriteSurface": true,
+    "gateway.methods": [
+      "backup",
+      "restoreLocal"
+    ],
+    "appmodule.registered": true,
+    "appmodule.getter": true,
+    "upstream.diff.backup": true,
+    "upstream.diff.restore": true,
+    "repo.context.diSentinel": true
+  }
+}

@@ -10,8 +10,11 @@ import { ReadBookConfig } from '../config/ReadBookConfig';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { TxtTocRule } from '../../data/entities/TxtTocRule';
 import { ReadRecordIdentity } from '../../data/entities/readRecord/ReadRecordIdentity';
+import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { AppModule } from '../../di/AppModule';
+import { Backup, BackupExporter } from './Backup';
+import { BackupRestoreLock } from './BackupRestoreLock';
 import { BookSourceImport, BookSourceImportResult } from '../../service/BookSourceImport';
 import { BackupSupport, UnsupportedCategory } from '../../service/backup/BackupSupport';
 import { dbIsNotIgnored } from './BackupConfig';
@@ -870,6 +873,66 @@ const SUPPORTED_RESTORE_FILES: string[] = [
  *  3. 失败直接抛出（不吞），由调用方决定提示。
  */
 export class Restore {
+  /**
+   * 上游 suspend fun restore(context: Context, uri: Uri)（Restore.kt:94-119）：
+   *   BackupRestoreLock.withLock {
+   *     FileUtils.delete(Backup.backupPath)
+   *     uri.isContentScheme() ? DocumentFile.fromSingleUri(context, uri).openInputStream() 直接灌 unZipToPath
+   *                           : ZipUtils.unZipToPath(File(uri.path!!), Backup.backupPath)
+   *     restoreUnzipped(Backup.backupPath); LocalConfig.lastBackup = System.currentTimeMillis()
+   *   }
+   *
+   * 本端唯一调用方：data/repository/BackupRestoreRepository.restoreLocal(uri)（上游从 Koin 取仓储）。
+   *
+   * 与上游的差异（登记 docs/known-deviations.md）：
+   *  1. context 显式传参：ArkTS 无全局 appCtx（与 Backup.backupLocked / AppWebDav.restoreWebDav 同一平台边界）；
+   *  2. uri 的两支（content scheme / 普通 file）合并成「先整包落成 Backup.zipFilePath(context) 再解压」，见 stageZipFromUri；
+   *  3. 失败不再 runCatching 吞掉：解压或落库任一步抛错都直接透出（与 #383 AppWebDav.restoreWebDav 同口径）——
+   *     上游只在 onFailure 里记日志 / 弹 toast，调用方拿不到「恢复没成立」。
+   */
+  static async restore(context: common.UIAbilityContext, uri: string): Promise<void> {
+    await BackupRestoreLock.withLock(async (): Promise<void> => {
+      Logger.info('restore: 开始恢复备份 uri:' + uri);
+      const backupPath: string = Backup.backupPath(context);
+      const zipFilePath: string = Backup.zipFilePath(context);
+      BackupExporter.removeDir(backupPath);
+      await Restore.stageZipFromUri(uri, zipFilePath);
+      try {
+        await Restore.restoreUnzipped(backupPath);
+        await Backup.writeLastBackup(Date.now());
+      } finally {
+        BackupExporter.removeFile(zipFilePath);
+      }
+    });
+  }
+
+  /**
+   * 平台替身（C 类）：把「用户选的 zip」落成本地文件路径。
+   *
+   * 上游按 uri 形态分两支：content scheme 用 DocumentFile.fromSingleUri(context, uri).openInputStream()
+   * 直接灌进 ZipUtils.unZipToPath(InputStream, path)；普通 file uri 用 File(uri.path!!)。
+   * 鸿蒙 zlib.decompressFile 只吃本地文件路径（utils/ZipUtils.ets:51），且 picker 返回的 uri 与普通路径
+   * 统一由 fileIo.open(uri) 打开（与 BackupExporter.saveToPicker 的写方向同一口径），故两支合并成
+   * 「整包拷到 destPath 再解压」。读不到 / 拷不动都抛错（不返回假成功）。
+   */
+  private static async stageZipFromUri(uri: string, destPath: string): Promise<void> {
+    BackupExporter.removeFile(destPath);
+    const src = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
+    let out: fileIo.File | null = null;
+    try {
+      out = await fileIo.open(destPath,
+        fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      await fileIo.copyFile(src.fd, out.fd);
+    } catch (err) {
+      throw new Error('Restore.restore: 读取备份包失败 ' + uri + ': ' + (err as Error).message);
+    } finally {
+      if (out !== null) {
+        await fileIo.close(out);
+      }
+      await fileIo.close(src);
+    }
+  }
+
   /** 上游 suspend fun restoreUnzipped(path)（Restore.kt:127-129）→ restore(path)（:131-416） */
   static async restoreUnzipped(path: string): Promise<RestoreResult> {
     return Restore.apply(Restore.readFromDir(path));

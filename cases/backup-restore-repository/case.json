@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "backup-restore-repository",
+  "title": "BackupRestoreRepository 接线到执行面（转发语义行为重放 + Restore.restore 锁/顺序结构断言 + 与上游 .kt 可 diff）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/BackupRestoreRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/Restore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/di/appModule.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；stage 用 canonical cases/_shared/runner.mjs（按 replay-plan.json 把产品仓储 .ets 原样复制成 .ts，只改 4 条 import 说明符指向本 case 的替身模块）。A 类期望值由 README 的独立推导表产出，B 类是源码结构断言，证据边界见 README。"
+  },
+  "stages": [
+    {
+      "name": "check",
+      "title": "仓储转发重放 + 结构断言（canonical cases/_shared/runner.mjs）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "backup-restore-repository"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "items": 26,
+    "note": "判据 verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems>0；stdout 一行 JSON，见 README「复现」"
+  }
+}

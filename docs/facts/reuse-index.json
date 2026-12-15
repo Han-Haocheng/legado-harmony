@@ -902,7 +902,7 @@
       "canonical": "entry/src/main/ets/help/storage/Restore.ets",
       "mergeTarget": "entry/src/main/ets/help/storage/Restore.ets",
       "status": "canonical",
-      "callers": 3,
+      "callers": 4,
       "upstream": "app/src/main/java/io/legado/app/help/storage/Restore.kt:127-416 + Backup.kt:144-367 + BackupRestoreLock.kt:10-14（pin 2e2c63c3）",
       "deletePlan": null,
       "aliases": [
@@ -913,10 +913,13 @@
         "RestorePayload",
         "RestoreResult",
         "落库执行面",
-        "备份执行面"
+        "备份执行面",
+        "restoreLocal",
+        "BackupRestoreRepository",
+        "restore(context, uri)"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #368 登记：备份/恢复执行面唯一落点 = help/storage/{Restore.ets（落库，Restore/RestorePayload/RestoreResult）、Backup.ets（Backup.backupLocked + backupPath/zipFilePath + lastBackup 存取 + BackupExporter）、BackupRestoreLock.ets（互斥）、BackupNaming.ets（文件名与 mode 判定，纯函数边界）}；ui/main/routes/BackupRouteScreen.ets 的旧手写九类 DAO 落库块已同 PR 删除并改调 Restore.apply（§5.1 替换即删除，UI 不再有第二份落库实现）；禁再出现第二份「解压 + 写 DAO」或第二份「写包 + zip」的入口。"
+      "note": "2026-12-15 issue #368 登记：备份/恢复执行面唯一落点 = help/storage/{Restore.ets（落库，Restore/RestorePayload/RestoreResult）、Backup.ets（Backup.backupLocked + backupPath/zipFilePath + lastBackup 存取 + BackupExporter）、BackupRestoreLock.ets（互斥）、BackupNaming.ets（文件名与 mode 判定，纯函数边界）}；ui/main/routes/BackupRouteScreen.ets 的旧手写九类 DAO 落库块已同 PR 删除并改调 Restore.apply（§5.1 替换即删除，UI 不再有第二份落库实现）；禁再出现第二份「解压 + 写 DAO」或第二份「写包 + zip」的入口；2026-12-15 issue #385 接线：data/repository/BackupRestoreRepository.ets 两方法不再留 TODO——backup() 委托 Backup.backupLocked(AppModule.context, path, mode)、restoreLocal(uri) 委托 Restore.restore(AppModule.context, uri)，仓储内零落库/零解压（证据 cases/backup-restore-repository）。"
     },
     {
       "id": "refreshTocUseCase",
