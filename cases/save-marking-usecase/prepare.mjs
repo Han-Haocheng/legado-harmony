@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
@@ -7,6 +8,20 @@ const args = process.argv.slice(2);
 const refsIdx = args.indexOf("--refs");
 const refs = caseRefs(refsIdx >= 0 ? args[refsIdx + 1] : undefined);
 const caseDir = resolve(import.meta.dirname, ".");
+const repoRoot = resolve(caseDir, "../..");
+// #459 产品依赖显式钉（钉形① pair，跨行写法；check-case-pin-drift 同源识别）。
+// 本 case 的金标准与下列产品文件同源：产品漂移即本 case 需复跑，prepare 直接 fail-closed 退 2。
+const PRODUCTS = [
+  ["entry/src/main/ets/domain/usecase/SaveMarkingUseCase.ets",
+   "4326443d589bd91ae0687beb4cadf93cf803db95a66ea0a0fbb76efc5471c01d"],
+];
+const sha256Hex = (buf) => createHash("sha256").update(buf).digest("hex");
+for (const [rel, want] of PRODUCTS) {
+  const abs = resolve(repoRoot, rel);
+  if (!existsSync(abs)) { console.error("prepare(save-marking-usecase): 产品文件缺失: " + rel); process.exit(2); }
+  const got = sha256Hex(readFileSync(abs));
+  if (got !== want) { console.error("prepare(save-marking-usecase): 产品文件已变: " + rel + " 实际 " + got + " 期望 " + want); process.exit(2); }
+}
 const closure = resolve(refs, "b1/save-marking-usecase/closure-min");
 
 // 0) 上游 pin gate：必须早于**本文件第一个写操作**（issue #8 / gh#21）。
