@@ -4,6 +4,27 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { materializeFixtures, SRC_ROOT } from './fixtures.mjs';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，判据与
+// scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 的 golden 与下列产品文件同源：
+// 产品漂移即本 case 需复跑，prepare 直接 fail-closed 退 2（不因「看起来等价」放行）。
+function fail(msg) { process.stderr.write('prepare(multitts-voicepack): ' + msg + '\n'); process.exit(2); }
+assertProductPins({
+  selfRoot: join(import.meta.dirname, '../..'),
+  caseDir: import.meta.dirname,
+  fail,
+  pins: [
+    ['entry/src/main/ets/help/tts/MultiTtsVoicePack.ets',
+     'e729b3bd67883776d65a572663cd0b7849b7a5755c53a4be00b3a19b8aaa3173'],
+    ['entry/src/main/ets/help/tts/MultiTtsYaml.ets',
+     '47198e6f502f45475bae7b7ad067b25c28f980f446a88ead3ddef08e3119e4fd'],
+    ['entry/src/main/ets/model/tts/MultiTtsModels.ets',
+     'e96097314e6e2d289607664ef4bb8a1fe46c16633d5af4c192389a8bbe15aafe'],
+    ['entry/src/main/ets/data/entities/HttpTTS.ets',
+     '6a7ac9628dcace059e7f42546e47113faf598eefc710b7db165f55a0ebc8636e'],
+  ],
+});
 
 const need = [
   'real-structure/engines.yaml.fixture', 'real-structure/config.yaml.fixture', 'real-structure/voice_pool.yaml.fixture', 'real-structure/roles.yaml.fixture',
