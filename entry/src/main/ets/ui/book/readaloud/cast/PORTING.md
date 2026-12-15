@@ -215,7 +215,7 @@ grep -rn '端上不存在' entry/src/main/ets/ui/book/readaloud/cast/ | wc -l   
 # 几何是否已被正文侧共用（硬条件 ① 的复算）
 grep -rn 'padRatio|avatarRatio|avatarLeft' entry/src/main/ets/feature/reader --include=*.ets | wc -l
 # 令牌门禁与空白检查
-node scripts/check-ui-tokens.mjs && git diff --check
+node scripts/check-ui.mjs && git diff --check
 ~~~
 
 实测：entry/src/main/ets/feature/reader 下 0 命中 → 正文侧尚未与本文件同源，与硬条件 ① 一致。

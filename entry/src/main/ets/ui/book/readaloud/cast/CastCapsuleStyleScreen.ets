@@ -38,7 +38,7 @@ const PREVIEW_SHADOW_BLUR: number = 10;
 const PREVIEW_SHADOW_OFFSET_Y: number = 3;
 /**
  * 上游 L526-527 预览用的浅/深页面底色（0xFFFAFAFA / 0xFF17181A）。
- * 写成 rgba 而不是整串 hex：scripts/check-ui-tokens.mjs 把「整串形如 #RRGGBB 的字符串字面量」计为
+ * 写成 rgba 而不是整串 hex：scripts/check-ui.mjs 把「整串形如 #RRGGBB 的字符串字面量」计为
  * 硬编码颜色，新文件基线为 0；这两个值是「模拟正文页面底色」的内容色，不是主题令牌，用 rgba 等价表达。
  */
 const PREVIEW_PAGE_DAY: string = 'rgba(250,250,250,1)';
