@@ -9,7 +9,8 @@
  *   字幕 / 弹幕 / 画中画 / 小窗                  → 不可用（见清单 8-11）
  *
  * 功能点清单：
- *   [x] 1. 加载书与章节（AppModule.books.getBook / AppModule.chapters 取章节列表）
+ *   [x] 1. 加载书与章节（AppModule.books.getBook / AppModule.chapters 取章节列表；tocUrl 为空先拉详情、
+ *          库中无目录再按上游 model/VideoPlay.kt:208-219 用 AppModule.videoContentRepository 拉目录并落库）
  *   [x] 2. 播放 / 暂停（VideoController.start / pause）
  *   [x] 3. 进度（onUpdate 回调 → 当前秒 / 总秒）
  *   [x] 4. 倍速（0.5 / 1 / 1.5 / 2）：Video 构造参数 currentProgressRate
@@ -17,18 +18,26 @@
  *   [x] 5. 章节切换（bindSheet 列表，选中后换 src 重播）
  *   [x] 6. 自动播下一章（onFinish → 下一章）
  *   [ ] 7. 字幕（外挂 srt/ass）：不可用 —— 端上没有字幕解析与叠加层（help/subtitle 未移植）
- *   [ ] 8. 弹幕：不可用 —— 上游接的是书源弹幕接口，本端无对应数据面
+ *   [ ] 8. 弹幕：不可用 —— 上游取 VideoContentRepository.loadMedia 返回的 VideoMedia.danmaku；
+ *          本端 loadMedia / resolvePlayUrl 未实现（缺播放器层 MediaItem），数据面仍缺
  *   [ ] 9. 画中画 / 后台小窗（VideoFloatingWindow）：不可用 —— 鸿蒙侧需 PiP 能力与
  *          长时任务声明，本批不申请权限，不摆假开关
  *   [ ] 10. 手势调节亮度/音量/进度：不可用 —— 上游用窗口亮度接口，本端未接
  *   [ ] 11. 投屏（Cast）：不可用 —— 端上无投屏通道
  *
- * 数据：AppModule.books（data/dao/BookDao.ets:146 video 查询）、AppModule.chapters；
- *       书类型位 constant/BookType.ets:8 video = 0b100。
+ * 残留（本次接线只落了「取目录」这一半）：
+ *   1. 上游 playCurrent 走 VideoContentRepository.loadMedia（规则解析真实 playUrl + headers），本端未实现，
+ *      故 src 仍是章节行的 url；取链（loadMedia / resolvePlayUrl）需另开卡。
+ *   2. 上游 BookRepository.replaceChaptersAndUpdateBook 是一次事务 + 换 bookUrl 时迁移旧行；本端没有该口，
+ *      按 canonical 入口分两步落库且不迁移旧行；无书源时上游 error(source_not_found)，本屏退化为只用库中目录。
+ *
+ * 数据：AppModule.books（data/dao/BookDao.ets:146 video 查询）、AppModule.chapters、
+ *       AppModule.videoContentRepository（装配见 di/AppModule.ets）；书类型位 constant/BookType.ets:8 video = 0b100。
  */
 import { AppModule } from '../../../di/AppModule';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
+import { BookSource } from '../../../data/entities/BookSource';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
@@ -57,15 +66,45 @@ export struct VideoPlayerScreen {
     this.load();
   }
 
+  aboutToDisappear(): void {
+    // 上游 model/VideoPlay.kt:569 在模型释放时 launch(Dispatchers.IO) { contentRepository.clearTempFiles() }；
+    // 本端没有常驻 VideoPlay 模型，释放点取本屏销毁（生命周期替身：清空 video_temp 内容、保留目录本身）；
+    // 与上游一致地不阻塞，失败只记日志。
+    AppModule.videoContentRepository.clearTempFiles().catch((error: Error) => {
+      Logger.error('VideoPlayerScreen.clearTempFiles failed: ' + error.message);
+    });
+  }
+
 
   private async load(): Promise<void> {
     try {
       const book: Book | null = await AppModule.books.getBook(this.bookUrl);
+      let list: BookChapter[] = [];
       if (book !== null) {
         this.bookName = book.name;
         this.chapterIndex = book.durChapterIndex;
+        // 上游 model/VideoPlay.kt:204 书源缺失即 error(source_not_found)；本屏是本地/在线视频共用入口
+        // （ui/main/MainShell.ets:479-484 按 BookType.video 位分派，origin 可以是本地标签），
+        // 无书源时退化为只用库中目录，不按上游报错（差异见类头「残留」段）。
+        const source: BookSource | null = await AppModule.bookSources.getBookSource(book.origin);
+        // 上游 :209-211「书架直开视频书时可能还没有详情和目录（AddToBookshelfUseCase 只插书）」：tocUrl 为空先拉详情
+        if (source !== null && book.tocUrl.length === 0) {
+          await AppModule.videoContentRepository.loadBookInfo(source, book);
+        }
+        list = await AppModule.chapters.getChapterList(book.bookUrl);
+        if (source !== null && list.length === 0) {
+          list = await AppModule.videoContentRepository.loadChapters(source, book);
+          // 上游 :215-216「目录主键带 index，规则返回的顺序即最终顺序」
+          for (let i: number = 0; i < list.length; i++) {
+            list[i].index = i;
+          }
+          // 上游 :217 bookRepository.replaceChaptersAndUpdateBook(book, chapters, oldBookUrl)：本端没有该事务口，
+          // 按 canonical 入口分两步落库（先目录覆盖写、再书籍行）；loadBookInfo 改写 bookUrl 时（上游 :206-207
+          // 先取 oldBookUrl）本端不做旧行迁移。
+          await AppModule.books.insertChapters(book.bookUrl, list);
+          await AppModule.books.update(book);
+        }
       }
-      const list: BookChapter[] = await AppModule.chapters.getChapterList(this.bookUrl);
       this.chapters = list;
       if (list.length > 0) {
         const index: number = this.chapterIndex >= 0 && this.chapterIndex < list.length ? this.chapterIndex : 0;

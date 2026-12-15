@@ -222,6 +222,7 @@ import { CookieDaoImpl } from '../data/CookieDaoImpl';
 import { HomeDashboardRepository } from '../data/repository/HomeDashboardRepository';
 import { MangaExportRepository } from '../data/repository/manga/MangaExportRepository';
 import { TranslationCacheRepositoryImpl } from '../data/repository/TranslationCacheRepositoryImpl';
+import { VideoContentRepository } from '../data/repository/VideoContentRepository';
 import { PrivateAccessGateway } from '../domain/gateway/PrivateAccessGateway';
 import { PrivateAccessRepository } from '../data/repository/PrivateAccessRepository';
 import { PrivateAccessRepositoryImpl } from '../data/repository/PrivateAccessRepositoryImpl';
@@ -500,6 +501,8 @@ export class AppModule {
   private static mangaExportRepositoryInstance: MangaExportRepository | null = null;
   /** 上游 data/repository/TranslationCacheRepositoryImpl.kt 的实现（data/repository/TranslationCacheRepositoryImpl.ets） */
   private static translationCacheRepositoryInstance: TranslationCacheRepositoryImpl | null = null;
+  /** 上游 data/repository/VideoContentRepository.kt 的实现（data/repository/VideoContentRepository.ets） */
+  private static videoContentRepositoryInstance: VideoContentRepository | null = null;
 
   // ── 收口接线 第 7 批（2026-11-30）：私密访问网关 + AI 工具仓储 ─────────────────
   // 依赖顺序：私密访问宿主（设置仓储已就绪）→ 网关实现（只读宿主内存态）→ AI 工具仓储（8 参全齐）。
@@ -687,6 +690,11 @@ export class AppModule {
       // 按 MangaExportRepository.ets:57 的既有惯例取沙箱内 cacheDir 的子目录——C 类偏差（平台替身），登记由 Lead 做。
       AppModule.translationCacheRepositoryInstance =
         new TranslationCacheRepositoryImpl(AppModule.context.cacheDir + '/translation');
+
+      // 上游 appModule.kt:377 singleOf(::VideoContentRepository)：视频书源规则仓储的装配口。
+      // 构造参数 cachePath 对应上游 FileUtils.getCachePath()（= appCtx.externalCache，本端无对应物），
+      // 取与 translation 缓存根同一处替代（沙箱内 context.cacheDir）；video_temp 子目录由仓储自己拼。
+      AppModule.videoContentRepositoryInstance = new VideoContentRepository(AppModule.context.cacheDir);
 
       // 收口接线 第 7 批：私密访问网关 + AI 工具仓储
       // AiToolRepository 的 8 个构造参数取自已装配槽位：book / chapters / bookmarks / readRecord /
@@ -1809,6 +1817,13 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.translationCacheRepositoryInstance;
+  }
+  /** 上游 data/repository/VideoContentRepository.kt 的实现（video_temp 缓存根 = context.cacheDir）；未初始化时明确报错 */
+  static get videoContentRepository(): VideoContentRepository {
+    if (AppModule.videoContentRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.videoContentRepositoryInstance;
   }
 
   // ── 收口接线 第 7 批的读取口：私密访问宿主 / 私密访问网关 / AI 工具仓储 ──────────

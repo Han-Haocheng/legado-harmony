@@ -15,6 +15,7 @@ import { Logger } from '../../utils/AppLog';
 import { MainNavigator } from '../main/MainNavigator';
 import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
+import { ReaderChrome } from './ReaderChrome';
 
 @Component
 export struct ReaderShell {
@@ -25,8 +26,46 @@ export struct ReaderShell {
   @State config: ReadBookConfig = new ReadBookConfig();
   @State ready: boolean = false;
   @State failed: boolean = false;
+  /**
+   * #429 C1：上下栏显隐状态机——进入即常驻（true）。
+   * 「点按主体切换」的语义沿用 ReaderView toggleMenu（view/ReaderView.ets:2803 注释）；
+   * 该手势在 ReaderView 内（view/** 写域），本卡只提供状态与唯一入口 toggleChrome()，接线由 C4(#432) 完成。
+   */
+  @State chromeVisible: boolean = true;
 
   onExit: () => void = () => {};
+
+  /** #429：切换上下栏显隐（唯一入口，C4 #432 接到主体点按） */
+  toggleChrome(): void {
+    this.chromeVisible = !this.chromeVisible;
+  }
+
+  // ========== #429 C1：三区槽位。槽内容分别归 C2(#430) / C3(#431)；C1 不放内容，
+  // 以免与 ReaderView 既有自绘上下栏形成第二套实现（AGENTS.md §5.1 替换即删除） ==========
+
+  /** 主体槽：阅读页芯（菜单 / 亮度 / 朗读等阅读页功能点内聚在 ReaderView，见文件头） */
+  @Builder
+  chromeBody() {
+    ReaderView({
+      book: this.book,
+      config: this.config,
+      onExit: (): void => {
+        this.onExit();
+      }
+    })
+  }
+
+  /** 上栏槽：C2(#430) 填返回 / 书名 / 章节名 / 书籍信息底栏入口 */
+  @Builder
+  chromeTop() {
+    Column()
+  }
+
+  /** 下栏槽：C3(#431) 填两行命令栏（文本 / 图片 / 视频三形态） */
+  @Builder
+  chromeBottom() {
+    Column()
+  }
 
   aboutToAppear(): void {
     this.openBook();
@@ -85,13 +124,13 @@ export struct ReaderShell {
   build() {
     HdsNavDestination() {
       if (this.ready) {
-        // 正文阅读区容器：菜单/亮度/朗读等阅读页功能点内聚在 ReaderView（见文件头）
-        ReaderView({
-          book: this.book,
-          config: this.config,
-          onExit: (): void => {
-            this.onExit();
-          }
+        // #429 C1：统一阅读壳三区骨架——上下栏进入即常驻、浮在主体之前（z 序 90），
+        // 主体高度 = 视口 − 上栏 − 下栏；栏内容分别由 C2(#430) / C3(#431) 填充。
+        ReaderChrome({
+          chromeVisible: this.chromeVisible,
+          topSlot: this.chromeTop,
+          bodySlot: this.chromeBody,
+          bottomSlot: this.chromeBottom
         })
       } else if (this.failed) {
         // 书已不在书架/加载失败：文案态，返回键回书架

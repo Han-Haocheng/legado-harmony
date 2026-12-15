@@ -20,9 +20,11 @@ import { FileUtils } from '../../utils/FileUtils';
  *     utils/FileUtils.getCachePath（:155 显式抛错，上游 appCtx.externalCache 在本端没有全局对应物）。
  *
  * 接入状态（如实记，别当成「视频功能已修复」）：
- *   本类在 di/AppModule 里**没有**实例化，全仓 0 调用方（`grep -rn VideoContentRepository entry/src/main/ets`
- *   只命中本文件）。所以本轮接线不产生任何用户可见变化——只是把「依赖已经到了的」接上，避免这些方法继续抛
- *   「尚未移植」误导按页派工的人。
+ *   2026-12-15 已接线（issue #351）：di/AppModule.ets 注册 videoContentRepository（上游 appModule.kt:377
+ *   singleOf(::VideoContentRepository) 的对应物），调用点在 ui/book/video/VideoPlayerScreen.ets——库中目录为空时
+ *   按上游 model/VideoPlay.kt:208-219 走 loadBookInfo / loadChapters 并落库，屏销毁时走 clearTempFiles
+ *   （上游 VideoPlay.kt:569）。仍然只覆盖「取目录」一半：loadMedia / resolvePlayUrl 未实现（缺 VideoMedia /
+ *   播放器层 MediaItem），取链与弹幕仍不可用，别按「视频功能已修复」读。
  *
  * 三个已接方法（上游逐行对照）：
  *   loadBookInfo   -> WebBook.getBookInfoAwait(source, book)（book 原地改写；上游 withContext(Dispatchers.IO) 只是
@@ -34,7 +36,8 @@ import { FileUtils } from '../../utils/FileUtils';
  *   private val videoTempDir get() = FileUtils.createFolderIfNotExist(File(FileUtils.getCachePath(), VIDEO_TEMP_PATH))
  *   本端 FileUtils.getCachePath() 是显式抛错的 C 类缺口（见 utils/FileUtils.ets 类注释 TODO），因此目录改为
  *   **构造时注入**，与 data/repository/TranslationCacheRepositoryImpl 的构造参数 cacheDirPath 同一做法
- *   （di/AppModule.ets:548 就是 `new TranslationCacheRepositoryImpl(AppModule.context.cacheDir + '/translation')`）。
+ *   （di/AppModule.ets 里 `new TranslationCacheRepositoryImpl(AppModule.context.cacheDir + '/translation')` 同一口径，
+ *   本类在同一装配处 `new VideoContentRepository(AppModule.context.cacheDir)`，video_temp 仍由本类拼）。
  *   未注入时 clearTempFiles 显式抛错：不返回空串冒充成功，也不自己编一个上游没有的默认目录。
  *
  * TODO(缺 VideoMedia 类型)：上游

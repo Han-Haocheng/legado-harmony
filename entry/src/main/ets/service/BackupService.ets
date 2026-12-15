@@ -1,6 +1,5 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
-import { zlib } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { Book } from '../data/entities/Book';
 import { Bookmark } from '../data/entities/Bookmark';
@@ -16,6 +15,7 @@ import { BackupExporter, BackupExportResult, BackupSnapshot } from '../help/stor
 import { RestoreStep, RestoreDataParser, buildRestorePlan } from '../help/storage/Restore';
 import { dbIsNotIgnored } from '../help/storage/BackupConfig';
 import { BackupSupport, UnsupportedCategory } from './backup/BackupSupport';
+import { ZipUtils } from '../utils/ZipUtils';
 
 /** 旧版单文件 JSON 备份的格式版本，只用于读回历史 .json 备份 */
 const BACKUP_VERSION: number = 1;
@@ -214,7 +214,8 @@ export class BackupService {
     const dir: string = context.cacheDir + '/android_backup';
     const zipPath: string = context.cacheDir + '/android_backup.zip';
     BackupService.removeDir(dir);
-    // zlib.decompressFile 要求目标目录已存在，否则报 900002（destination path is not an existing directory）
+    // 解压出口（ZipUtils.unzipToDir）要求目标目录已存在，否则平台报 900002（destination path is not an existing directory）；
+    // 这里先建好，保持与归并前同一行为（unzipToDir 内部的 createFolderIfNotExist 此时是空操作）。
     fileIo.mkdirSync(dir, true);
     const src = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY);
     try {
@@ -223,7 +224,7 @@ export class BackupService {
       await fileIo.close(src);
     }
     try {
-      await zlib.decompressFile(zipPath, dir);
+      await ZipUtils.unzipToDir(zipPath, dir);
     } finally {
       if (fileIo.accessSync(zipPath)) {
         try {
@@ -261,7 +262,7 @@ export class BackupService {
    * 解压目录里实际存在的条目，用来喂 RestorePlan 的 present。
    *
    * 用「先按清单取文件名、再逐个 accessSync」而不是列举目录：解压目录的布局
-   * （条目是否落在根）由 zlib.decompressFile 决定，而旧实现本来就直接按
+   * （条目是否落在根）由解压出口（utils/ZipUtils.ets#unzipToDir）决定，而旧实现本来就直接按
    * dir + '/' + fileName 读，这里保持同一组路径假设，避免多引入一条平台未知行为。
    */
   private static presentFiles(dir: string): Set<string> {

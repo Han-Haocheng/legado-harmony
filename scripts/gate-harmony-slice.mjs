@@ -44,6 +44,8 @@
  *
  * 空集判红（fail-closed）：选中 0 个 case 时门禁一条都没验，默认 exit 1 并写「选中 0 个 case，这不是通过」；
  * 只有显式 --allow-empty 才 rc=0，且报告 notes 写「空选择（已显式放行）」。
+ * 缓存命中判红（fail-closed，#422）：ran=0（选中项全部命中结果缓存）时本次同样一条都没验，默认 exit 1；
+ * 不设任何放行口，要真跑一遍请加 --no-cache。
  * --changed 的选中数等于切片池总数时按「全池重跑」记账（scope.mode=changed-all），不许写成「只跑变更」。
  */
 
@@ -170,7 +172,7 @@ const USAGE = [
   '  --help, -h     显示本帮助',
   '',
   '判据：conventions 退出码 0；case.ts 退出码 0 且 pass=true 且 counts.fail=0 且 counts.skip=0；',
-  '      adapt（有 store-only 时）退出码 0。',
+  '      adapt（有 store-only 时）退出码 0；ran>=1（选中项全部命中缓存即 ran=0 时判红，#422）。',
 ].join('\n')
 
 function printUsage() {
@@ -566,7 +568,8 @@ function renderHuman(report) {
   lines.push('  范围: ' + report.scope.mode + '（' + report.scope.reason + '）共 ' + report.scope.total + ' 个 case')
   for (const note of report.notes) lines.push('  注意: ' + note)
   for (const item of report.cases) {
-    lines.push('  ' + (item.pass ? 'PASS ' : 'FAIL ') + item.id)
+    const label = item.status === 'SKIPPED_CACHED' ? 'SKIPPED_CACHED' : (item.pass ? 'PASS' : 'FAIL')
+    lines.push('  ' + label + ' ' + item.id)
     if (!item.pass) {
       for (const step of item.steps) {
         if (step.status === 'FAIL') lines.push('       - ' + step.step + ' ' + step.status + ': ' + step.detail)
@@ -575,6 +578,7 @@ function renderHuman(report) {
   }
   const verdict = report.pass ? 'PASS' : 'FAIL'
   lines.push('结果: ' + verdict + '（PASS ' + report.counts.pass + ' / FAIL ' + report.counts.fail + '）  耗时 ' + report.durationMs + 'ms')
+  for (const reason of report.verifyReasons ?? []) lines.push('  原因: ' + reason)
   return lines.join('\n')
 }
 
@@ -1002,6 +1006,15 @@ function main() {
 
   const failed = cases.filter((item) => item.status === 'FAIL')
   const passed = cases.filter((item) => item.status === 'PASS')
+  // 缓存命中不是本次通过（#422）：ran=0（选中项全部命中结果缓存）时门禁本次一条都没验，
+  // 默认判红（fail-closed）。不设 --allow-* 放行口；要真跑一遍就加 --no-cache。
+  const verdictReasons = []
+  if (failed.length > 0) verdictReasons.push('有 ' + failed.length + ' 条 case FAIL')
+  if (ran === 0 && skippedCached > 0) {
+    verdictReasons.push('ran=0：' + skippedCached + ' 条全部命中结果缓存，本次未验证任何 case，缓存命中不构成本次通过（#422）')
+    notes.push('ran=0（全部 ' + skippedCached + ' 条命中缓存）：本次未验证任何 case，这不是通过；要真跑一遍请加 --no-cache')
+  }
+  const pass = verdictReasons.length === 0
   const selectedIds = new Set(selected.map((item) => item.id))
   const skippedNotSelected = sliceItems.filter((item) => !selectedIds.has(item.id)).length
   const report = {
@@ -1015,7 +1028,8 @@ function main() {
       total: cases.length,
       selected: cases.map((item) => item.id),
     },
-    pass: failed.length === 0,
+    pass,
+    verifyReasons: verdictReasons,
     counts: {
       ran,
       pass: passed.length,

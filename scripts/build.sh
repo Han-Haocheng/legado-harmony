@@ -15,35 +15,15 @@ HARMONY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # 在 git worktree 里"上一级"是 .dsh-ops/worktrees，取它会找不到 SDK —— 所以根就是脚本上一级。
 REPO_ROOT="$HARMONY_DIR"
 
-# SDK 解析顺序：显式环境变量 → 仓内 .ohos-sdk → 系统 /opt/deveco-sdk/openharmony-sdk
-if [ -n "${OHOS_BASE_SDK_HOME:-}" ]; then
-  SDK_HOME="$OHOS_BASE_SDK_HOME"
-elif [ -d "$REPO_ROOT/.ohos-sdk/linux/26.0.0/ets" ]; then
-  SDK_HOME="$REPO_ROOT/.ohos-sdk/linux"
-elif [ -d "/opt/deveco-sdk/openharmony-sdk/26.0.0/ets" ]; then
-  SDK_HOME="/opt/deveco-sdk/openharmony-sdk"
-else
-  SDK_HOME="$REPO_ROOT/.ohos-sdk/linux"
-fi
-HVIGOR_HOME="${HVIGOR_HOME:-$REPO_ROOT/.ohos-tools/node_modules}"
-# hvigor 解析（2026-12-13 实测，issue #172 SDK 26.0.1 之后）：整机 HAP 的 @kit.UIDesignKit 等 hms kits
+# SDK / hvigor 解析与 scripts/gate-harmony-reach.mjs **同源**：唯一实现 scripts/_deveco-toolchain.sh（#333）。
+# 口径背景（2026-12-13 实测，issue #172 SDK 26.0.1 之后）：整机 HAP 的 @kit.UIDesignKit 等 hms kits
 # 只有 HarmonyOS SDK（/opt/deveco-sdk/HarmonySDK/26.0.1）里有，路由键是 DEVECO_SDK_HOME；
 # 旧 .ohos-tools(6.26.9)+空 DEVECO 的直连链路已打不出整机 HAP（00303217/00303313 实测）。
-# 优先 DevEco cmdline-tools 自带 hvigor（6.26.22，官方 hvigorw 同款、免网络安装）；
-# 缺了回退 .ohos-tools 旧链路。
-CMDLINE_HVIGOR="/opt/deveco-sdk/cmdline-tools/hvigor"
-if [ -f "$CMDLINE_HVIGOR/hvigor/bin/hvigor.js" ]; then
-  HVIGOR_JS="$CMDLINE_HVIGOR/hvigor/bin/hvigor.js"
-  HVIGOR_SHIM_SRC="$CMDLINE_HVIGOR"
-  DEVECO_SDK_HOME="${DEVECO_SDK_HOME:-/opt/deveco-sdk}"
-  export DEVECO_SDK_HOME
-elif [ -f "$HVIGOR_HOME/@ohos/hvigor/bin/hvigor.js" ]; then
-  HVIGOR_JS="$HVIGOR_HOME/@ohos/hvigor/bin/hvigor.js"
-  HVIGOR_SHIM_SRC="$HVIGOR_HOME/@ohos"
-else
-  echo "缺少 hvigor：$CMDLINE_HVIGOR/hvigor/bin/hvigor.js 与 $HVIGOR_HOME/@ohos/hvigor/bin/hvigor.js 都不存在" >&2
-  exit 1
-fi
+# 故优先 DevEco cmdline-tools 自带 hvigor（6.26.22，官方 hvigorw 同款、免网络安装），缺了回退旧链路；
+# cmdline-tools 平铺布局所需的 @ohos/ 软链壳也由该解析脚本建在 <repo>/.tmp-work/hvigor-shim。
+source "$REPO_ROOT/scripts/_deveco-toolchain.sh"
+deveco_resolve_toolchain || exit 1
+if [ -n "$DEVECO_SDK_HOME" ]; then export DEVECO_SDK_HOME; fi
 BUILD_MODE="debug"
 SOURCE="main"
 for arg in "$@"; do
@@ -71,20 +51,16 @@ if [ ! -d "$SDK_HOME/26.0.0/ets" ] && [ ! -d "$SDK_HOME/openharmony/ets" ]; then
   exit 1
 fi
 # HarmonyOS runtime: hms kits via @kit.UIDesignKit（issue #172）。DEVECO_SDK_HOME 的默认值
-# 在上方 hvigor 解析块设置（空值 export 会撞 hvigor 00303217，2026-12-13 实测）。
+# 由上方 scripts/_deveco-toolchain.sh 给（空值 export 会撞 hvigor 00303217，2026-12-13 实测）。
 # NODE_PATH shim：hvigorfile.ts import '@ohos/hvigor-ohos-plugin' 经 NODE_PATH 解析；
 # cmdline-tools 目录布局是 hvigor/、hvigor-ohos-plugin/ 平铺，需要一层 @ohos/ 软链壳。
 
 if [ "$SOURCE" = "main" ]; then
   # ── main 包：现有流程不动（拍板 P3：旧名保留 + 额外带来源名副本，装机链零改动）────
   cd "$HARMONY_DIR"
-  SHIM_DIR="$REPO_ROOT/.tmp-work/hvigor-shim"
-  mkdir -p "$SHIM_DIR/@ohos"
-  ln -sfn "$HVIGOR_SHIM_SRC/hvigor" "$SHIM_DIR/@ohos/hvigor"
-  ln -sfn "$HVIGOR_SHIM_SRC/hvigor-ohos-plugin" "$SHIM_DIR/@ohos/hvigor-ohos-plugin"
   OHOS_BASE_SDK_HOME="$SDK_HOME" \
   NODE_HOME="${NODE_HOME:-/usr/bin}" \
-  NODE_PATH="$SHIM_DIR" \
+  NODE_PATH="$HVIGOR_HOME" \
   node "$HVIGOR_JS" \
     --mode module -p product=default -p buildMode="$BUILD_MODE" assembleHap --no-daemon
 
@@ -171,15 +147,10 @@ JSON5
   mkdir -p "$SPLIT_WT/hvigor"
   cp -f "$REPO_ROOT/hvigor/hvigor-config.json5" "$SPLIT_WT/hvigor/hvigor-config.json5"
   [ -d "$SPLIT_WT/AppScope" ] || cp -a "$REPO_ROOT/AppScope" "$SPLIT_WT/AppScope"
-  SHIM_DIR="$REPO_ROOT/.tmp-work/hvigor-shim"
-  mkdir -p "$SHIM_DIR/@ohos"
-  ln -sfn "$HVIGOR_SHIM_SRC/hvigor" "$SHIM_DIR/@ohos/hvigor"
-  ln -sfn "$HVIGOR_SHIM_SRC/hvigor-ohos-plugin" "$SHIM_DIR/@ohos/hvigor-ohos-plugin"
-
   cd "$SPLIT_WT"
   OHOS_BASE_SDK_HOME="$SDK_HOME" \
   NODE_HOME="${NODE_HOME:-/usr/bin}" \
-  NODE_PATH="$SHIM_DIR" \
+  NODE_PATH="$HVIGOR_HOME" \
   node "$HVIGOR_JS" \
     --mode module -p product=default -p module=quickjs@default -p buildMode="$BUILD_MODE" assembleHar --no-daemon
 

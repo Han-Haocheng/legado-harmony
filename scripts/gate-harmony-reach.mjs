@@ -42,10 +42,9 @@
  *      产品树交给探针跑一次全量可达编译（冷跑 33–60s）。判据：arktsErrors === 0 且
  *      hvigorExitCode === 0 才 exit 0，否则 exit 1；报告落
  *      .tmp-work/gates/reach.json（.tmp-work 已 gitignore，不入库），
- *      失败时把 errors[] 前 10 条打到 stderr。前置缺省直取本机布局（可用 --sdk/--hvigor 或
- *      环境变量覆盖）：
- *        sdk     /opt/deveco-sdk/openharmony-sdk   需含 26.0.0/ets
- *        hvigor  <repo>/.ohos-tools/node_modules   需含 @ohos/hvigor/bin/hvigor.js
+ *      失败时把 errors[] 前 10 条打到 stderr。前置缺省与 scripts/build.sh **同源**
+ *      （唯一实现 scripts/_deveco-toolchain.sh，#333）：cmdline-tools/hvigor 优先 + DEVECO_SDK_HOME，
+ *      其次 HVIGOR_HOME / <repo>/.ohos-tools/node_modules；可用 --sdk/--hvigor 或环境变量覆盖。
  *      缺任一项即 fail-closed（exit 2 + 可读错误），绝不判绿。
  *
  *   ② 逐 case 注入模式（缺省，release 前按切片查）—— 每个 case 一次 hvigor 构建，
@@ -83,10 +82,10 @@ const ENV_SDK = 'OHOS_BASE_SDK_HOME'
 const ENV_HVIGOR = 'HVIGOR_HOME'
 const SDK_VERSION = '26.0.0'
 const PROBE_TIMEOUT_MS = 1800000
-// --product-tree 的缺省前置（本机布局；可用 --sdk/--hvigor 或环境变量覆盖）
-const DEFAULT_SDK_DIR = '/opt/deveco-sdk/openharmony-sdk'
-// 本仓内的 hvigor shim（gitignored）：.ohos-tools/node_modules/@ohos/{hvigor,hvigor-ohos-plugin}
-const DEFAULT_HVIGOR_DIR = join(REPO_ROOT, '.ohos-tools', 'node_modules')
+// --product-tree 的缺省前置：与 scripts/build.sh **同源**（唯一实现 scripts/_deveco-toolchain.sh，#333）。
+// 不再写死本机路径：resolver 与 build.sh 读同一份顺序（cmdline-tools/hvigor 优先 + DEVECO_SDK_HOME、
+// 其次 HVIGOR_HOME / .ohos-tools），并由 resolver 统一把 hvigor shim 建在 <repo>/.tmp-work/hvigor-shim。
+const TOOLCHAIN_RESOLVER = join(HARMONY_DIR, 'scripts', '_deveco-toolchain.sh')
 // 探针 JSON 报告落盘位置：.tmp-work/ 已 gitignore，不入库
 const DEFAULT_REPORT_PATH = join(HARMONY_DIR, '.tmp-work', 'gates', 'reach.json')
 // 复制工程时跳过的构建产物/依赖目录；默认保留 oh_modules/node_modules（见文件头实测记录），
@@ -118,8 +117,9 @@ const USAGE = [
   '',
   '判据：reach JSON 的 arktsErrors === 0（且 hvigorExitCode === 0、spawnError 为空）。',
   '      不看 rules 分桶，也不用 lint-arkts。',
-  '前置（--product-tree）：sdk 默认 /opt/deveco-sdk/openharmony-sdk、hvigor 默认',
-  '      <repo>/.ohos-tools/node_modules；缺任一 exit 2（fail-closed，不判绿）。',
+  '前置（--product-tree）：与 scripts/build.sh 同源，由 scripts/_deveco-toolchain.sh 解析',
+  '      （cmdline-tools/hvigor 优先 + DEVECO_SDK_HOME=/opt/deveco-sdk，其次 HVIGOR_HOME/.ohos-tools）；',
+  '      可用 --sdk/--hvigor 覆盖；缺任一 exit 2（fail-closed，不判绿）。',
 ].join('\n')
 
 function printUsage() {
@@ -241,16 +241,51 @@ function discoverCases() {
   return items
 }
 
+// 与 scripts/build.sh 同源的工具链解析（#333）：调唯一实现 scripts/_deveco-toolchain.sh --print。
+// resolver 会顺带建好 cmdline-tools 所需的 @ohos/ 软链壳（<repo>/.tmp-work/hvigor-shim）并把
+// HVIGOR_HOME 指到它；因此本门禁不再自己造 shim，也不再写死默认路径。
+function resolveSharedToolchain() {
+  const result = exec('bash', [TOOLCHAIN_RESOLVER, '--print'], { cwd: HARMONY_DIR, timeoutMs: 60000 })
+  if (result.error !== '' || result.exitCode !== 0) {
+    return {
+      ok: false,
+      error:
+        '工具链解析脚本未成功：bash ' + TOOLCHAIN_RESOLVER + ' --print，rc=' + String(result.exitCode) +
+        (result.error === '' ? '' : '，' + result.error) +
+        '；stderr=' + (firstLines(result.stderr, 3) || '<空>'),
+    }
+  }
+  const values = {}
+  for (const raw of result.stdout.split('\n')) {
+    const match = /^([A-Z_]+)=(.*)$/.exec(raw.trim())
+    if (match !== null) values[match[1]] = match[2]
+  }
+  // DEVECO_SDK_HOME 是 hms kits（@kit.UIDesignKit 等）的路由键；resolver 走 cmdline-tools 时默认 /opt/deveco-sdk。
+  if ((values.DEVECO_SDK_HOME ?? '') !== '' && (process.env.DEVECO_SDK_HOME ?? '') === '') {
+    process.env.DEVECO_SDK_HOME = values.DEVECO_SDK_HOME
+  }
+  return { ok: true, sdkHome: values.SDK_HOME ?? '', hvigorHome: values.HVIGOR_HOME ?? '' }
+}
+
 function resolvePrerequisites(options, useDefaults) {
-  // --product-tree 是提交门禁：缺省直取本机布局，缺任一仍然 fail-closed（exit 2）
-  const sdkFallback = useDefaults === true ? DEFAULT_SDK_DIR : ''
-  const hvigorFallback = useDefaults === true ? DEFAULT_HVIGOR_DIR : ''
-  const sdkDir = options.sdk === null ? process.env[ENV_SDK] || sdkFallback : resolve(options.sdk)
-  const hvigorDir = options.hvigor === null ? process.env[ENV_HVIGOR] || hvigorFallback : resolve(options.hvigor)
+  // --product-tree 是提交门禁：缺省走与 build.sh 同源的 resolver；缺任一仍然 fail-closed（exit 2）
   const problems = []
-  if (sdkDir === '') problems.push(ENV_SDK + ' 未设置')
+  let sdkFallback = ''
+  let hvigorFallback = ''
+  if (useDefaults === true) {
+    const shared = resolveSharedToolchain()
+    if (shared.ok !== true) problems.push(shared.error)
+    sdkFallback = shared.sdkHome ?? ''
+    hvigorFallback = shared.hvigorHome ?? ''
+  }
+  const sdkDir = options.sdk === null ? process.env[ENV_SDK] || sdkFallback : resolve(options.sdk)
+  // hvigor 的覆盖口径与 build.sh 同序：cmdline-tools（resolver 归一后的 HVIGOR_HOME）优先于 HVIGOR_HOME env。
+  const hvigorDir = options.hvigor === null
+    ? (hvigorFallback !== '' ? hvigorFallback : process.env[ENV_HVIGOR] || '')
+    : resolve(options.hvigor)
+  if (sdkDir === '') problems.push(ENV_SDK + ' 未设置，且 scripts/_deveco-toolchain.sh 未解析到 SDK')
   else if (!existsSync(join(sdkDir, SDK_VERSION, 'ets'))) problems.push('SDK=' + sdkDir + ' 下缺少 ' + SDK_VERSION + '/ets')
-  if (hvigorDir === '') problems.push(ENV_HVIGOR + ' 未设置')
+  if (hvigorDir === '') problems.push(ENV_HVIGOR + ' 未设置，且 scripts/_deveco-toolchain.sh 未解析到 hvigor')
   else if (!existsSync(join(hvigorDir, '@ohos', 'hvigor', 'bin', 'hvigor.js'))) {
     problems.push('hvigor=' + hvigorDir + ' 下缺少 @ohos/hvigor/bin/hvigor.js')
   }
@@ -261,16 +296,11 @@ function printPrerequisiteHelp(prerequisites) {
   console.error('gate-harmony-reach: 前置环境不具备（fail-closed，不做任何判定）')
   for (const problem of prerequisites.problems) console.error('  - ' + problem)
   console.error('')
-  console.error('示例（本机实测布局，2026-11-28）：')
-  console.error('  export ' + ENV_SDK + '=/opt/deveco-sdk/openharmony-sdk      # 需含 ' + SDK_VERSION + '/ets')
-  console.error('  export ' + ENV_HVIGOR + '=' + join(REPO_ROOT, '.ohos-tools', 'node_modules') + '   # 需含 @ohos/hvigor/bin/hvigor.js')
-  console.error('  # hvigor shim 造法（hvigor 包不在 node_modules 布局下时）：')
-  console.error('  #   mkdir -p <shim>/@ohos')
-  console.error('  #   ln -s /opt/deveco-studio/tools/hvigor/hvigor <shim>/@ohos/hvigor')
-  console.error('  #   ln -s /opt/deveco-studio/tools/hvigor/hvigor-ohos-plugin <shim>/@ohos/hvigor-ohos-plugin')
-  console.error('  # 也可用 --sdk / --hvigor 直接传目录')
-  console.error('  # --product-tree 的缺省值：sdk=' + DEFAULT_SDK_DIR + '，hvigor=' + DEFAULT_HVIGOR_DIR)
-  console.error('  # 缺任一项即 exit 2，绝不判绿（提交门禁 fail-closed）')
+  console.error('--product-tree 的缺省前置与 scripts/build.sh 同源（#333），唯一实现 = scripts/_deveco-toolchain.sh：')
+  console.error('  bash ' + TOOLCHAIN_RESOLVER + ' --print    # 打印 SDK_HOME / HVIGOR_HOME / DEVECO_SDK_HOME')
+  console.error('  （cmdline-tools/hvigor 优先 + DEVECO_SDK_HOME=/opt/deveco-sdk，其次 HVIGOR_HOME/.ohos-tools/node_modules）')
+  console.error('  SDK 需含 ' + SDK_VERSION + '/ets；hvigor 需含 @ohos/hvigor/bin/hvigor.js（resolver 会建好 @ohos/ 软链壳）')
+  console.error('  也可用 --sdk / --hvigor 直接传目录；缺任一项即 exit 2，绝不判绿（提交门禁 fail-closed）')
 }
 
 function judgeReachReport(payload) {
