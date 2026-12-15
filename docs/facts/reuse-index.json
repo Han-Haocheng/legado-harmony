@@ -1174,6 +1174,43 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #333 登记：SDK/hvigor/DEVECO_SDK_HOME 与 hvigor shim 的唯一解析出口。同一 PR 删除 scripts/build.sh:18-46 的内联解析块（改为 source 本出口）与 scripts/gate-harmony-reach.mjs 的 DEFAULT_SDK_DIR/DEFAULT_HVIGOR_DIR 写死默认值。口径背景（cmdline-tools hvigor 6.26.22 + DEVECO_SDK_HOME=/opt/deveco-sdk，空值 export 撞 00303217）见 docs/facts/pdf-pipeline.md「工具链」与 issue #172。"
+    },
+    {
+      "id": "mangaSettingsPanel",
+      "capability": "漫画阅读页内的本书阅读设置面（滚动/缩放/双页/页脚/滤镜/自动阅读；键族 MangaReaderSettingKey + 本书覆盖）",
+      "canonical": "entry/src/main/ets/ui/book/manga/MangaSettingsView.ets",
+      "mergeTarget": "entry/src/main/ets/ui/book/manga/MangaSettingsView.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/manga/MangaSettingsPanel.kt（909 行；UPSTREAM.lock pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd，git show <pin>:… | wc -l = 909，2026-12-16 实读）",
+      "deletePlan": null,
+      "aliases": [
+        "漫画阅读页设置",
+        "漫画阅读设置面板",
+        "MangaSettingsPanel",
+        "漫画本书设置",
+        "漫画阅读中设置"
+      ],
+      "crossRef": "mangaConfigScreen",
+      "note": "2026-12-16 issue #433/#435 登记（GLM 裁决 2026-12-16 选 A：走 exempt）：canonical = 阅读页内设置面板（@Prop theme/settings/category + onCategory/onBool/onNumber/onClose；宿主 MangaReaderView.ets:889-905 → :381-393 → MangaReaderModel.updateBoolSetting/updateNumberSetting）。与族 mangaConfigScreen（全局默认配置页）是同一上游能力的两处入口，按 exempt 段判据保留两族、不合并（crossRef=mangaConfigScreen）。收紧① exempt 只豁免入口/作用域，不豁免行形态：两侧同形态行仍按 #435④ 收敛到 ui/common/settings/**，禁各写第二份行实现。收紧② 3 组同字段差异逐条：hideTitle（本页「隐藏书名」MangaSettingsView.ets:321 vs 配置页「隐藏章节首尾提示」MangaConfigScreen.ets:272-282）、disableMangaCrossFade（本页「禁用交叉淡入」:282 vs 配置页「图片淡入」:372-382）、longClick/disableClickScroll（标签与极性均不同，对照 MangaReaderModel.ets:647-659）。收紧③ 不新增数据键：只用既有 PreferKey/模型字段；引入「作用域模式」类概念须用户批。收紧④ 搜索一致性：MANGA_SETTING_SPECS 29 条与两族行一一对应，删/改行前先改 spec。"
+    },
+    {
+      "id": "mangaConfigScreen",
+      "capability": "全局漫画默认配置页（showMangaUi/音量键/背景色+取色器/预加载/离线缓存/缓存跳转；行经 SettingsGateways.manga.update 写全局 MangaSettings，并导出 MANGA_SETTING_SPECS 供设置搜索）",
+      "canonical": "entry/src/main/ets/ui/config/mangaConfig/MangaConfigScreen.ets",
+      "mergeTarget": "entry/src/main/ets/ui/config/mangaConfig/MangaConfigScreen.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/feature/settings/manga/MangaConfigScreen.kt（305 行；UPSTREAM.lock pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd，git show <pin>:… | wc -l = 305，2026-12-16 实读）+ MangaConfigViewModel.kt（56 行）",
+      "deletePlan": null,
+      "aliases": [
+        "漫画设置",
+        "全局漫画默认配置",
+        "MangaConfigScreen",
+        "设置→漫画设置"
+      ],
+      "crossRef": "mangaSettingsPanel",
+      "note": "2026-12-16 issue #433/#435 登记（GLM 裁决 2026-12-16 选 A：走 exempt）：canonical = 全局漫画默认配置页（SecondaryPage 外壳 + ui/common/settings 行族；29 条行经 save()→SettingsGateways.manga.update 写全局 MangaSettings；导出 MANGA_SETTING_SPECS 供设置搜索）。与族 mangaSettingsPanel（阅读页内设置面板）是同一上游能力的两处入口，按 exempt 段判据保留两族、不合并（crossRef=mangaSettingsPanel）。收紧① exempt 只豁免入口/作用域，不豁免行形态：两侧同形态行仍按 #435④ 收敛到 ui/common/settings/**，禁各写第二份行实现。收紧② 3 组同字段差异逐条：hideTitle（配置页「隐藏章节首尾提示」:272-282 vs 阅读页「隐藏书名」MangaSettingsView.ets:321）、disableMangaCrossFade（配置页「图片淡入」:372-382 vs 阅读页「禁用交叉淡入」:282）、longClick/disableClickScroll（标签与极性均不同，对照 MangaReaderModel.ets:647-659）。收紧③ 不新增数据键：只用既有 PreferKey/模型字段；引入「作用域模式」类概念须用户批。收紧④ 搜索一致性：MANGA_SETTING_SPECS 29 条与两族行一一对应，删/改行前先改 spec。"
     }
   ],
   "exempt": [
@@ -1211,6 +1248,22 @@
       "id": "fidelityPct",
       "what": "fidelityPct / missingScenarios",
       "criteria": "只有 js-ts / js-ts-yoga 两个 apk2hap 型 runner 有这口径，不是 66 条 case 的通用字段，别当通用族"
+    },
+    {
+      "id": "mangaSettingsPanel",
+      "what": "漫画设置能力存在两处入口：阅读页内设置面板（entry/src/main/ets/ui/book/manga/MangaSettingsView.ets）与全局默认配置页（entry/src/main/ets/ui/config/mangaConfig/MangaConfigScreen.ets）",
+      "criteria": "exempt 只豁免入口/作用域，不豁免行形态：两侧同形态行仍按 #435④ 收敛到 ui/common/settings/**；两族 crossRef 互相指向，禁再写第三处入口或第三份行实现",
+      "counterpart": "mangaConfigScreen",
+      "reason": "① 作用域不同：阅读页=本书覆盖（scrollMode/背景/滤镜进 Book.readConfig），配置页=全局默认（SettingsGateways.manga.update）；② 行清单互不包含、各 9 行独占：配置页独有 漫画浏览/音量键翻页/反转音量键/背景色+取色器/预加载当前章图片/自动离线缓存/向后预下载/向前预下载/下载与缓存跳转，阅读页独有 页脚 4 行（隐藏页脚/章节名/页码/进度条）+ 滤镜 5 行（红/绿/蓝/透明度/亮度）；③ 3 组同字段不同语义/极性：hideTitle、disableMangaCrossFade、longClick/disableClickScroll；④ 搜索背书只能由配置页提供：MANGA_SETTING_SPECS 29 条 + SettingsSearchCatalog.ets:56 指上游 MangaConfigScreen.kt；⑤ 上游同构：两个 Kotlin 文件（MangaSettingsPanel.kt 909 行 / MangaConfigScreen.kt 305 行）",
+      "evidence": "配置页写全局：MangaConfigScreen.ets:74-77 save()→SettingsGateways.manga.update（行调用点 :141/:158/:174/:188/:201/:215/:228/:240/:251/:262/:276/:290/:301/:312/:323/:335/:351/:365/:376/:387/:409/:422/:439/:455/:466）；阅读页写本书（留白补证链）：MangaSettingsView.ets:40-41（onBool/onNumber @Prop 声明）→ :272-291 与 :320-333（行调用 this.onBool/this.onNumber）→ 宿主 MangaReaderView.ets:889-905（onBool:896-898 / onNumber:899-901 转发）→ :381-386 onBool→model.updateBoolSetting(:384)、:388-393 onNumber→model.updateNumberSetting(:391) → MangaReaderModel.ets:324-333（scrollMode→config.mangaScrollMode，:328-329 this.books.update(book)）、:334-343（background→config.mangaBackground，:338-339）、:344-353（滤镜→config.mangaColorFilter，:348-349）、:354-358（页脚→persistFooterBool）、:360-363 与 :368-382、:384-387（其余经 SettingsGateways.manga.update 进全局）、:630-644（persistFooterBool：footerConfig 全局 JSON）；搜索背书：MangaConfigScreen.ets:525-555（MANGA_SETTING_SPECS 29 条）+ ui/config/search/SettingsSearchCatalog.ets:11/:55-56；上游：git show 2e2c63c3a7d2786719919fd0b11a197af9cf29bd:app/src/main/java/io/legado/app/ui/book/manga/MangaSettingsPanel.kt 实读 909 行、…/feature/settings/manga/MangaConfigScreen.kt 实读 305 行（2026-12-16）"
+    },
+    {
+      "id": "mangaConfigScreen",
+      "what": "同上（另一侧）：全局漫画默认配置页与阅读页内设置面板并存",
+      "criteria": "同 mangaSettingsPanel：仅豁免入口/作用域，不豁免行形态；MANGA_SETTING_SPECS 29 条与两族行一一对应，删/改行前先改 spec",
+      "counterpart": "mangaSettingsPanel",
+      "reason": "同 mangaSettingsPanel 节的五条（作用域不同 / 各行 9 行独占 / 3 组同字段差异 / 搜索背书唯一 / 上游两个 Kotlin 文件同构）",
+      "evidence": "同上（该豁免另一侧复算链）：MangaConfigScreen.ets:74-77（save→SettingsGateways.manga.update，行调用点 :141/:158/:174/:188/:201/:215/:228/:240/:251/:262/:276/:290/:301/:312/:323/:335/:351/:365/:376/:387/:409/:422/:439/:455/:466）、:109-131（ColorPickerSheet 取色回写全局 background）、:525-555（MANGA_SETTING_SPECS）；对照阅读页写入链 MangaSettingsView.ets:40-41/:272-291/:320-333 → MangaReaderView.ets:889-905/:381-393 → MangaReaderModel.ets:324-353（书级）/ :360-363、:630-644（全局）；搜索背书 ui/config/search/SettingsSearchCatalog.ets:11/:55-56；上游 git show 2e2c63c3a7d2786719919fd0b11a197af9cf29bd 实读 909/305 行（2026-12-16）"
     }
   ]
 }
