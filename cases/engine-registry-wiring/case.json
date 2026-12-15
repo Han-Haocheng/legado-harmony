@@ -13,6 +13,13 @@
   "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
   "stages": [
     {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": ["node", "cases/engine-registry-wiring/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
       "name": "verify",
       "title": "源级接线契约断言（注册点/装配点/直连归零/显式报原因/端口形态边界有记录）",
       "argv": ["node", "cases/engine-registry-wiring/verify.mjs", "--json"],
