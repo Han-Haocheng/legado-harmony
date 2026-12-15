@@ -1,6 +1,6 @@
 ---
 name: analyst
-description: legado-harmony analyst 角色工作流（#183 治理固化）。派工任务书首行写「先加载 skill: analyst」，子代理按本流程执行并回报已加载。
+description: "legado-harmony analyst 角色工作流（#183 治理固化）。派工任务书首行写「先加载 skill: analyst」，子代理按本流程执行并回报已加载。"
 ---
 
 # analyst（分析角色工作流）
