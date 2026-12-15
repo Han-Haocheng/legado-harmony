@@ -19,6 +19,8 @@ import { ReaderChrome } from './ReaderChrome';
 
 /** #430：上栏尾入口（书籍信息底栏）组件读数句柄（UiTest 组件树，卡面判据「面板 tab 读数」的入口句柄） */
 export const READER_TOPBAR_TAIL_ENTRY_ID = 'reader_topbar_tail_entry';
+/** #451：阅读页芯挂载句柄（ReaderShell.chromeBody → ReaderView）——组件树读数断言 config 传递走通的查找 id */
+export const READER_VIEW_ID = 'reader_view';
 
 @Component
 export struct ReaderShell {
@@ -53,14 +55,22 @@ export struct ReaderShell {
   /** 主体槽：阅读页芯（菜单 / 亮度 / 朗读等阅读页功能点内聚在 ReaderView，见文件头） */
   @Builder
   chromeBody() {
-    ReaderView({
-      book: this.book,
-      config: this.config,
-      tailEntryTick: this.tailEntryTick,
-      onChapterChange: (chapterTitle: string): void => {
-        this.chapterTitle = chapterTitle;
-      }
-    })
+    // #451 判据②：外面包一层带 id 的 Column，作为「芯挂载」的组件树读数句柄——该节点在场即证明
+    // bodySlot 执行到了 ReaderView 挂载（即 config 传递路径走通）；@Prop config 保持无初始值，
+    // 缺传仍是编译错误，不新增兜底分支。
+    Column() {
+      ReaderView({
+        book: this.book,
+        config: this.config,
+        tailEntryTick: this.tailEntryTick,
+        onChapterChange: (chapterTitle: string): void => {
+          this.chapterTitle = chapterTitle;
+        }
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .id(READER_VIEW_ID)
   }
 
   /** 上栏已由 HdsNavDestination 标题栏承载（#430：mainTitle=书名 / subTitle=章名 / 尾入口=标题栏尾菜单），
@@ -155,8 +165,11 @@ export struct ReaderShell {
         // 主体高度 = 视口 − 上栏 − 下栏；栏内容分别由 C2(#430) / C3(#431) 填充。
         ReaderChrome({
           chromeVisible: this.chromeVisible,
-          bodySlot: this.chromeBody,
-          bottomSlot: this.chromeBottom
+          // #451 定式：@Builder 方法经 @BuilderParam 跨组件传递时必须用「只含方法调用的箭头」包一层，
+          // 否则 this 漂到调用点 ReaderChrome，chromeBody 内 this.config 为 undefined（官方对照表见
+          // ArkTS 18-arkts-rules/arkts-ui-extension.md §2.2：this.m → 调用点；() => { this.m() } → 声明组件）。
+          bodySlot: () => { this.chromeBody() },
+          bottomSlot: () => { this.chromeBottom() }
         })
       } else if (this.failed) {
         // 书已不在书架/加载失败：文案态，返回键回书架

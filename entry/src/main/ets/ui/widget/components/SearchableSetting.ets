@@ -159,7 +159,7 @@ export struct SearchableSetting {
       onLocated: () => {
         this.onLocated();
       },
-      content: this.contentWrapper
+      content: () => { this.contentWrapper() }
     })
   }
 }
