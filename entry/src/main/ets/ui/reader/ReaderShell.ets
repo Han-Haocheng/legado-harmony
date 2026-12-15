@@ -16,6 +16,9 @@ import { MainNavigator } from '../main/MainNavigator';
 import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
 import { ReaderChrome } from './ReaderChrome';
+import { ReadTheme } from '../../common/Constants';
+import { ReaderBottomBar, contentFormOf } from './ReaderBottomBar';
+import { ReaderBottomActionJump, MENU_LABEL_BOOK_SHEET } from './ReaderMenuDefs';
 
 /** #430：上栏尾入口（书籍信息底栏）组件读数句柄（UiTest 组件树，卡面判据「面板 tab 读数」的入口句柄） */
 export const READER_TOPBAR_TAIL_ENTRY_ID = 'reader_topbar_tail_entry';
@@ -41,6 +44,12 @@ export struct ReaderShell {
   @State chapterTitle: string = '';
   /** #430：上栏尾入口（书籍信息底栏）→ 芯内既有 BookSheet 的壳→芯信号（tick 自增一次开一次） */
   @State tailEntryTick: number = 0;
+  /** #431 C3：下栏数据上行镜像（进度读数 / 自动翻页状态位 / 阅读主题）——芯 notifyBottomState 为唯一出口 */
+  @State bottomProgressText: string = '';
+  @State bottomAutoReadActive: boolean = false;
+  @State bottomTheme: number = ReadTheme.LIGHT;
+  /** #431 C3：下栏命令下行序号（seq 自增触发芯 @Watch；载荷走 ReaderBottomActionJump 单槽，只消费一次） */
+  @State bottomActionSeq: number = 0;
 
   onExit: () => void = () => {};
 
@@ -63,8 +72,15 @@ export struct ReaderShell {
         book: this.book,
         config: this.config,
         tailEntryTick: this.tailEntryTick,
+        bottomActionSeq: this.bottomActionSeq,
         onChapterChange: (chapterTitle: string): void => {
           this.chapterTitle = chapterTitle;
+        },
+        // #431 C3：下栏读数/状态位上行的唯一接收点（进度文本、自动翻页状态位、阅读主题）
+        onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number): void => {
+          this.bottomProgressText = progressText;
+          this.bottomAutoReadActive = autoReadActive;
+          this.bottomTheme = theme;
         }
       })
     }
@@ -76,10 +92,20 @@ export struct ReaderShell {
   /** 上栏已由 HdsNavDestination 标题栏承载（#430：mainTitle=书名 / subTitle=章名 / 尾入口=标题栏尾菜单），
    * C1 的自绘上栏槽按「替换即删除」随本卡移除（AGENTS.md §5.1）；主体让位走 ReaderChrome 让位段。 */
 
-  /** 下栏槽：C3(#431) 填两行命令栏（文本 / 图片 / 视频三形态） */
+  /** 下栏槽（#431 C3）：两行命令栏，按内容类型分叉；本卡实现 text 形态，manga / video 槽位由 C5/C6 填充 */
   @Builder
   chromeBottom() {
-    Column()
+    ReaderBottomBar({
+      contentForm: contentFormOf(this.book.type),
+      progressText: this.bottomProgressText,
+      autoReadActive: this.bottomAutoReadActive,
+      theme: this.bottomTheme,
+      onAction: (actionId: string): void => {
+        // 壳→芯：载荷进单槽 + seq 自增触发芯 @Watch（形态同 SettingSearchTarget 的 seq + 单槽）
+        ReaderBottomActionJump.push(actionId);
+        this.bottomActionSeq++;
+      }
+    })
   }
 
   aboutToAppear(): void {
@@ -145,7 +171,7 @@ export struct ReaderShell {
     const item: HdsNavigationMenuItemOptions = {};
     const entry: HdsNavigationIconOptions = {};
     entry.icon = $r('sys.symbol.info_circle');
-    entry.label = '书籍信息';
+    entry.label = MENU_LABEL_BOOK_SHEET;
     entry.componentId = READER_TOPBAR_TAIL_ENTRY_ID;
     entry.action = (): void => {
       this.tailEntryTick++;
