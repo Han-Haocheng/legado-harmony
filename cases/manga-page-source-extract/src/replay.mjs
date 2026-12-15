@@ -5,6 +5,7 @@
 //   out/case/manga-page-source-extract/replay/stub-entities.ts（边界替身）
 //
 // 与 src/oracle.mjs 同场景、同 shape（canonical results），stdout 即 actual。
+// #375：产品 extractImageUrls 已按上游 load 调用点去连续重复；`distinct` 列由产品 urls 就地过滤，与 `urls` 收敛。
 
 import { MangaChapterPageLoader } from './MangaChapterPageLoader.ts';
 import { Book, BookChapter } from './stub-entities.ts';
@@ -54,5 +55,7 @@ scenario('s11_multiline_tags', 'https://a.example.com/m/',
   '<img\nsrc="m1.png"\nclass="a">\n<img src="m2.png">');
 scenario('s12_fragment_and_empty_rel', 'https://a.example.com/m/x.html#frag',
   '<img src=""><img src="n.png">');
+scenario('s13_nonconsecutive_dups', 'https://a.example.com/m/',
+  '<img src="1.png"><img src="2.png"><img src="1.png">');
 
 process.stdout.write(JSON.stringify(scenarios));

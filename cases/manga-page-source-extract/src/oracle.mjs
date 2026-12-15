@@ -1,9 +1,11 @@
 // cases/manga-page-source-extract/src/oracle.mjs
-// 独立 oracle（不复用产品实现）：按上游语义手写「<img> src 抽取 + getAbsoluteURL 绝对化」的期望值。
+// 独立 oracle（不复用产品实现）：按上游语义手写「<img> src 抽取 + getAbsoluteURL 绝对化 + distinctUntilChanged 去连续重复」的期望值。
 //
 // 上游出处（pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）：
 //   AppPattern.kt        imgPattern = Regex("<img[^>]*src=\"([^\"]*(?:\"[^>]+\})?)\"[^>]*>")
 //   BookHelp.kt:352-359  flowImages：逐 match 取 groupValues[1]，空串 continue，NetworkUtils.getAbsoluteURL(chapter.url, src)
+//   MangaChapterPageLoader.kt:33-35  load 的取页列表 = flowImages(...).distinctUntilChanged().toList()
+//                        → kotlinx distinctUntilChanged 只去掉**连续重复**（与上一项比较，非全量去重）
 //   NetworkUtils.kt:166-176  baseURL 为空 -> relativePath.trim()；否则 substringBefore(",") 后交 URL(base, rel)
 //   NetworkUtils.kt:180-200  isAbsUrl/dataUrl/javascript 短路；URL(base, rel) 的 RFC 3986 解析；解析失败回落到 rel
 //
@@ -73,12 +75,19 @@ function flowImages(chapterUrl, content) {
   return out;
 }
 
+// kotlinx.coroutines.flow.distinctUntilChanged：只过滤**相邻**重复，非全量去重（[A,B,A] 三项全留）。
+function distinctUntilChanged(values) {
+  return values.filter((u, i) => i === 0 || u !== values[i - 1]);
+}
+
 function esc(v) { return JSON.stringify(v === undefined ? null : v); }
 
 const scenarios = [];
 function scenario(name, chapterUrl, content, flag) {
-  const urls = flowImages(chapterUrl, content);
-  const distinct = urls.filter((u, i) => i === 0 || u !== urls[i - 1]);
+  // 产品口径 = 上游 load 的取页列表：flowImages(...).distinctUntilChanged().toList()（kt:33-35）
+  const urls = distinctUntilChanged(flowImages(chapterUrl, content));
+  // 上游订阅侧对照列：同一条链（#375 修复后两列收敛，s02/s13 断言相等）
+  const distinct = distinctUntilChanged(flowImages(chapterUrl, content));
   const results = [
     { case: 'urls', value: urls.map(esc).join('|') },
     { case: 'distinct', value: distinct.map(esc).join('|') },
@@ -113,5 +122,7 @@ scenario('s11_multiline_tags', 'https://a.example.com/m/',
   '<img\nsrc="m1.png"\nclass="a">\n<img src="m2.png">');
 scenario('s12_fragment_and_empty_rel', 'https://a.example.com/m/x.html#frag',
   '<img src=""><img src="n.png">');
+scenario('s13_nonconsecutive_dups', 'https://a.example.com/m/',
+  '<img src="1.png"><img src="2.png"><img src="1.png">');
 
 process.stdout.write(JSON.stringify(scenarios));

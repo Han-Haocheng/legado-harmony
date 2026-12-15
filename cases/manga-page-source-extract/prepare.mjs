@@ -15,10 +15,10 @@ import { fileURLToPath } from 'node:url';
 const caseDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(caseDir, '../..');
 
-/** 岗位产品代码真身（转写面）与期望 sha256（2026-12-15 基线，见 README §固定产物）。 */
+/** 岗位产品代码真身（转写面）与期望 sha256（2026-12-15 #375 后基线，见 README §固定产物）。 */
 const PRODUCTS = [
   ['entry/src/main/ets/ui/book/manga/MangaChapterPageLoader.ets',
-   '25e5076fafb62a25fd58eeb12b1946fb79e7333ae8e7087931cd024e93c77503'],
+   'f1d0480268a33acd5b55fcf2cf1f5cf337f65316bde8bbf48813258be73b875c'],
   ['entry/src/main/ets/service/source/engine/Utils.ets',
    'c4ecd9e22f6365c5389d3d9c1d3d9ffc572aa89043638d3331a2f44c2ed40137'],
 ];
