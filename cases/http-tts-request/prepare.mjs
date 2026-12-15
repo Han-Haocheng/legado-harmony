@@ -17,5 +17,7 @@ assertProductPins({
      'e75db484062590b581765a9f83d9123de905472a0cf524dc6ece3d1536375f53'],
     ['entry/src/main/ets/data/entities/HttpTTS.ets',
      '6a7ac9628dcace059e7f42546e47113faf598eefc710b7db165f55a0ebc8636e'],
+    ['entry/src/main/ets/service/jsengine/JsEngineProtocol.ets',
+     'fbbcaf9e695efb8debc0e8c6c2f97cc5ab4fb3cea14264eb16d77efefa8b8b6a'],
   ],
 });

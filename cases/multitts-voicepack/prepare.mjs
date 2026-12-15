@@ -23,6 +23,8 @@ assertProductPins({
      'e96097314e6e2d289607664ef4bb8a1fe46c16633d5af4c192389a8bbe15aafe'],
     ['entry/src/main/ets/data/entities/HttpTTS.ets',
      '6a7ac9628dcace059e7f42546e47113faf598eefc710b7db165f55a0ebc8636e'],
+    ['entry/src/main/ets/help/tts/MultiTtsHttpSourceMapper.ets',
+     '76b2fa4a1bfbb5d070fe1684625c6772125526b4a136cc813d60a90568303f56'],
   ],
 });
 

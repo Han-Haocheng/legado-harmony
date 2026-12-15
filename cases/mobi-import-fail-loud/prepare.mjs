@@ -17,5 +17,9 @@ assertProductPins({
      '29a9ff2a1b8fb439270480952ea66d326935072fb700b1acabb0233515cdfc1e'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
      '2102ce3c762a73a5601d249cb43c847f44ce8feae41e609886140e7b6d70b02b'],
+    ['entry/src/main/ets/service/localBook/import/Models.ets',
+     '41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a'],
+    ['entry/src/main/ets/service/localBook/import/Utils.ets',
+     'f6bd5870e8377c994ac794822ed02af651faddcc6ccff77424168ee7585bd3c6'],
   ],
 });

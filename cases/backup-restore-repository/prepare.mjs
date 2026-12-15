@@ -17,5 +17,9 @@ assertProductPins({
      '50a8596fa6267c52469066e66807c095cebc401693fd3ad689677aea060e29a9'],
     ['entry/src/main/ets/domain/gateway/BackupRestoreGateway.ets',
      '984417a95dbe061af683376ffa871582a569609cb81930d52eff6dc114a687c0'],
+    ['entry/src/main/ets/di/AppModule.ets',
+     'd0bb783e9d01263bf685226d7156e05748a6ade52246f436cd8065f6921dfec1'],
+    ['entry/src/main/ets/help/storage/Restore.ets',
+     'ccd8c840558d8a63112ab71f27774f1468adb14717a1bf250043e8c388ae6630'],
   ],
 });
