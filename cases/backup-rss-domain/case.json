@@ -23,6 +23,13 @@
   },
   "stages": [
     {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": ["node", "cases/backup-rss-domain/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
       "name": "golden",
       "title": "golden 生成（45 字段默认值 × 3 场景，真源=上游 .kt）",
       "argv": ["node", "cases/backup-rss-domain/gen-golden.mjs"],
