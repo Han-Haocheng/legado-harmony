@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "multitts-import",
+  "title": "MultiTTS 语音包导入编排（产品 importer 在 Node 重放：导入 N 源/未支持引擎/去重/显式失败，35 项手写期望）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/tts-engine/01-src-java/org/nobody/multitts/tts/engine/Engine.java",
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/tts-engine/01-src-java/org/nobody/multitts/tts/engine/EngineConfig.java",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/VoicePoolTransfer.kt"
+    ],
+    "license": "legado 侧 GPL-3.0（pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；MultiTTS 侧为反编译产物、许可未声明，只作字段级转写与导入口径依据",
+    "inRepo": false,
+    "note": "本 case 覆盖**装配面**（MultiTtsVoicePackImporter 的读包→转换→去重计划→落库编排）与两个端口的替身语义；解析/转换的逐字段 golden 已由 cases/multitts-voicepack 覆盖，此处不重复。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "replay",
+      "title": "产品导入编排跑 4 个 fixture 包（Node 重放，假读端口 + 内存仓储）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "multitts-import"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "import-checks",
+      "title": "导入/去重/错误码断言（35 项手写期望）",
+      "argv": [
+        "node",
+        "cases/multitts-import/import-checks.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 6,
+    "items": 35,
+    "note": "判据 = import-checks 的 35 项手写期望全等（rc=0）；无 golden 参照实现，故本 case 不产 fidelity 读数（装配面，非 1:1 逐字段面）。"
+  }
+}

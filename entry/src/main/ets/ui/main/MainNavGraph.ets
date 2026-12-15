@@ -47,6 +47,7 @@ import {
   ROUTE_CAST_ROLES,
   ROUTE_CAST_VOICES,
   ROUTE_CLOUD_TTS,
+  ROUTE_MULTITTS_IMPORT,
   ROUTE_READ_ALOUD,
   ROUTE_AUDIO_PLAY,
   AudioPlayParam,
@@ -110,6 +111,7 @@ import { MultiRoleRecognitionScreen } from '../book/readaloud/cast/MultiRoleReco
 import { CastEffectBgmScreen } from '../book/readaloud/cast/CastEffectBgmScreen';
 import { CastCapsuleStyleScreen } from '../book/readaloud/cast/CastCapsuleStyleScreen';
 import { CloudTtsEngineScreen } from '../book/readaloud/cloudtts/CloudTtsEngineScreen';
+import { MultiTtsImportScreen } from '../book/readaloud/multitts/MultiTtsImportScreen';
 import { BookSourceEditRouteScreen } from './routes/BookSourceEditRouteScreen';
 import { BackupRouteScreen } from './routes/BackupRouteScreen';
 import { ConfigSectionScreen } from '../config/ConfigSectionScreen';
@@ -507,6 +509,12 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
+      } else if (this.routeName === ROUTE_MULTITTS_IMPORT) {
+        MultiTtsImportScreen({
+          onBack: () => {
+            this.back();
+          }
+        })
       } else if (this.routeName === ROUTE_READ_BOOK) {
         ReaderShell({
           bookUrl: this.readBookParam().bookUrl,
@@ -881,6 +889,9 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_CLOUD_TTS) {
     return '云端 TTS 引擎';
+  }
+  if (route === ROUTE_MULTITTS_IMPORT) {
+    return '语音包导入';
   }
   if (route === ROUTE_SETTINGS) {
     return '设置';

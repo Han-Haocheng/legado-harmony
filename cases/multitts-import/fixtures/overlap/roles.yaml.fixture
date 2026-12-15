@@ -1,0 +1,8 @@
+!!org.nobody.multitts.tts.role.RoleConfig
+roles:
+- activate: true
+  mode: 2
+  name: 甲规则
+  regex: (甲)
+  speakerId: xorhttp_v001
+  speakerName: 甲音色一

@@ -1,0 +1,5 @@
+sigilhttp:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: s01
+  name: 印符音色一
+  gender: 0

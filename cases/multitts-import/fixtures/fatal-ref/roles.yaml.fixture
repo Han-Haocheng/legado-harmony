@@ -1,0 +1,8 @@
+!!org.nobody.multitts.tts.role.RoleConfig
+roles:
+- activate: true
+  mode: 2
+  name: 方块规则
+  regex: (方块)
+  speakerId: cubetech_c01
+  speakerName: 方块音色一
