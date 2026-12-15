@@ -3,12 +3,28 @@ import { Logger } from '../../utils/AppLog';
 import { BaseReadAloudService, ReadAloudChapterLoader } from '../../service/audio/BaseReadAloudService';
 import { TTSReadAloudService } from '../../service/audio/TTSReadAloudService';
 import { HttpReadAloudService, HttpTtsSourceStore } from '../../service/audio/HttpReadAloudService';
-import { ReadAloudBackgroundTask } from '../../service/audio/ReadAloudBackgroundTask';
+import {
+  mediaKeyFromKeyCode,
+  ReadAloudBackgroundTask,
+  ReadAloudMediaControlTarget,
+} from '../../service/audio/ReadAloudBackgroundTask';
+import {
+  decideMediaButtonAction,
+  mediaKeyToAction,
+  notificationTitle,
+  ReadAloudMediaAction,
+  ReadAloudMediaButtonInput,
+  ReadAloudMediaKey,
+} from '../../service/audio/ReadAloudMediaControl';
 import { ReadAloudSettingsAccess } from '../../help/audio/ReadAloudSettingsAccess';
 import { SystemTtsEngine } from '../../help/audio/SystemTtsEngine';
 import { TtsCapability } from '../../help/audio/TtsEnginePort';
 import { ReadAloudSessionStore, readAloudSessionStore } from './ReadAloudSessionStore';
-import { ReadAloudEngineSelection, ReadAloudVoice } from './ReadAloudTypes';
+import {
+  ReadAloudEngineSelection,
+  ReadAloudSessionStatus,
+  ReadAloudVoice,
+} from './ReadAloudTypes';
 import { PlaybackTimer } from '../../help/config/settings/PlaybackTimer';
 
 /** 一次起播请求（上游 play() 的参数 + 书籍/章节身份）。 */
@@ -54,16 +70,36 @@ export class ReadAloud {
   private httpCacheDir: string = '';
   /** 当前 HTTP TTS 音色（null = 源默认音色）。 */
   private httpVoice: ReadAloudVoice | null = null;
-  /** 后台播放支撑（AVSession + 长时任务）。 */
+  /** 后台播放支撑（AVSession + 长时任务 + 播控中心媒体键回调）。 */
   private readonly backgroundTask: ReadAloudBackgroundTask = new ReadAloudBackgroundTask();
+  /**
+   * 播控中心媒体键消费者（上游 MediaSessionCompat.Callback :1464-1506 的等价物）。
+   * 决策函数在 service/audio/ReadAloudMediaControl.ets，消费 mediaButtonPerNext /
+   * readAloudByMediaButton / mediaButtonOnExit 三条偏好（逐条给上游行号见该文件头）。
+   */
+  private readonly mediaControl: ReadAloudMediaControlTarget = ReadAloud.buildMediaControl();
   /** 上游 ReadAloud.ttsEngine：当前生效的引擎设置串（书级优先，回落全局）。 */
   private engineSetting: string | null = null;
   /** 上游 getReadAloudClass() 的副产物：解析出的引擎身份。 */
   private selection: ReadAloudEngineSelection = new ReadAloudEngineSelection();
+  /** 播控中心同步只挂一次。 */
+  private backgroundSyncBound: boolean = false;
   /** 上游 coordinatorDefaultEngineType / Id / SpeakerId。 */
   private coordinatorEngineType: string = ReadAloudVoice.ENGINE_SYSTEM;
   private coordinatorEngineId: string = '';
   private coordinatorSpeakerId: string = '';
+
+  /** 组装播控中心回调（ArkTS 不接受对象字面量赋接口类型，故用类 + setter）。 */
+  private static buildMediaControl(): ReadAloudMediaControlTarget {
+    const target = new ReadAloudMediaControlTarget();
+    target.setPlay((): void => { ReadAloud.shared().onBgPlay(); });
+    target.setPause((): void => { ReadAloud.shared().onBgPause(); });
+    target.setStop((): void => { ReadAloud.shared().onBgStop(); });
+    target.setNext((): void => { ReadAloud.shared().onBgNextMedia(); });
+    target.setPrevious((): void => { ReadAloud.shared().onBgPreviousMedia(); });
+    target.setMediaKey((keyCode: number): void => { ReadAloud.shared().onBgMediaKey(keyCode); });
+    return target;
+  }
 
   static shared(): ReadAloud {
     if (ReadAloud.instance === null) {
@@ -104,11 +140,126 @@ export class ReadAloud {
   /** 后台播放 context（EntryAbility 启动时注入）。 */
   setBackgroundContext(context: common.UIAbilityContext): void {
     this.backgroundTask.setContext(context);
+    // 顶部无状态表达式只能引用类，故媒体键消费者在这里用单例挂上（幂等）。
+    this.backgroundTask.setMediaControlListener(this.mediaControl);
+    this.bindBackgroundSync();
+  }
+
+  /**
+   * 把会话进度/播放态推到播控中心（上游 upMediaMetadata :800-806 与
+   * refreshMediaSessionPlaybackState 的等价物；挂载点对应上游 onCreate/initMediaSession）。
+   */
+  private bindBackgroundSync(): void {
+    if (this.backgroundSyncBound) {
+      return;
+    }
+    this.backgroundSyncBound = true;
+    readAloudSessionStore.subscribe(() => {
+      this.syncBackgroundNotification();
+    });
+  }
+
+  /** 用会话真源刷新播控中心元数据与播放态（失败只记日志，不影响朗读）。 */
+  private syncBackgroundNotification(): void {
+    if (!this.backgroundTask.isActive()) {
+      return;
+    }
+    const state = readAloudSessionStore.state;
+    const playback = state.playback;
+    // 书名：会话存储里只有 bookUrl（上游 bookSession.book.name 本端未带上），先按 bookUrl 展示。
+    const paused: boolean = state.status === ReadAloudSessionStatus.Paused;
+    const title: string = notificationTitle(paused, state.timerMinutes, this.bookUrl);
+    this.backgroundTask.updateMetadata(title, playback.chapterTitle, playback.text);
+    this.backgroundTask.updatePlaybackState(state.status === ReadAloudSessionStatus.Playing,
+      playback.chapterPosition);
   }
 
   /** 后台能力状态（UI/自检用）。 */
   isBackgroundRunning(): boolean {
     return this.backgroundTask.isBackgroundRunning();
+  }
+
+  /**
+   * 上游 MediaSessionCompat.Callback.onPlay -> resumeReadAloud（:1465-1467）。
+   */
+  onBgPlay(): void {
+    this.resume();
+  }
+
+  /** 上游 onPause -> pauseReadAloud（:1469-1471）。 */
+  onBgPause(): void {
+    this.pause();
+  }
+
+  /** 上游 onStop -> stopReadAloudService（:1489-1491）。 */
+  onBgStop(): void {
+    this.stop();
+  }
+
+  /**
+   * 上游 onSkipToNext（:1473-1479）：mediaButtonPerNext 决定章级还是段级。
+   */
+  onBgNextMedia(): void {
+    const perNext: boolean = ReadAloudSettingsAccess.shared().currentSettings.mediaButtonPerNext;
+    const action: string = mediaKeyToAction(ReadAloudMediaKey.NEXT, perNext);
+    this.dispatchMediaAction(action);
+  }
+
+  /** 上游 onSkipToPrevious（:1481-1487）。 */
+  onBgPreviousMedia(): void {
+    const perNext: boolean = ReadAloudSettingsAccess.shared().currentSettings.mediaButtonPerNext;
+    const action: string = mediaKeyToAction(ReadAloudMediaKey.PREVIOUS, perNext);
+    this.dispatchMediaAction(action);
+  }
+
+  /**
+   * 锁屏 / 蓝牙耳机 / 有线耳机键（上游 onMediaButtonEvent -> MediaButtonReceiver.handleIntent，
+   * :1501-1505）。按键值在本文件内归一，再走与播控中心同一条决策链。
+   */
+  onBgMediaKey(keyCode: number): void {
+    const key: string = mediaKeyFromKeyCode(keyCode);
+    const input: ReadAloudMediaButtonInput = new ReadAloudMediaButtonInput();
+    input.key = key;
+    input.readAloudRunning = BaseReadAloudService.isRun;
+    input.readAloudPlaying = BaseReadAloudService.isPlay();
+    input.audioPlayRunning = false;
+    input.hasActiveReadRoute = false;
+    input.settings = ReadAloudSettingsAccess.shared().currentSettings;
+    this.dispatchMediaAction(decideMediaButtonAction(input));
+  }
+
+  /** 把决策结果落到朗读服务；未在跑且需要「启动朗读」时交给上层选书（本端未接，见 known-deviations）。 */
+  private dispatchMediaAction(action: string): void {
+    if (action === ReadAloudMediaAction.PAUSE) {
+      this.pause();
+      return;
+    }
+    if (action === ReadAloudMediaAction.RESUME || action === ReadAloudMediaAction.PLAY) {
+      this.resume();
+      return;
+    }
+    if (action === ReadAloudMediaAction.STOP) {
+      this.stop();
+      return;
+    }
+    if (action === ReadAloudMediaAction.NEXT_PARAGRAPH) {
+      this.nextParagraph();
+      return;
+    }
+    if (action === ReadAloudMediaAction.PREVIOUS_PARAGRAPH) {
+      this.prevParagraph();
+      return;
+    }
+    if (action === ReadAloudMediaAction.NEXT_CHAPTER) {
+      this.nextChapter();
+      return;
+    }
+    if (action === ReadAloudMediaAction.PREVIOUS_CHAPTER) {
+      this.previousChapter();
+      return;
+    }
+    // START_READ_ALOUD / DELEGATE_AUDIO_PLAY / NONE：本端未接（需先选中书籍或交给听书服务），只记日志。
+    Logger.info('ReadAloud: 媒体键动作 ' + action + ' 在本端无消费者（见 docs/known-deviations.md）');
   }
 
   /** 注入取正文能力（阅读器/内容管线接入点；不注入时朗读无法准备章节）。 */

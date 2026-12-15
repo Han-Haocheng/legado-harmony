@@ -10,6 +10,11 @@ import { ReadAloudSettingsAccess } from '../../help/audio/ReadAloudSettingsAcces
 import { PlaybackTimer } from '../../help/config/settings/PlaybackTimer';
 import { ReadAloudContentSplitMode } from '../../help/config/settings/SettingsEnums';
 import { ContentSplitPolicies, ReadAloudContentSplitter } from '../../help/audio/readaloud/speech/ContentSplitter';
+import {
+  buildChapterTitleCue,
+  isChapterTitleAt,
+  ReadAloudTitleCuePlan,
+} from '../../help/audio/readaloud/speech/ReadAloudChapterTitleCue';
 
 /** 章节正文来源：朗读只吃「语义正文 + 标题 + 章节号」，取正文那条链路由调用方注入。 */
 export class ReadAloudChapterContent {
@@ -145,6 +150,14 @@ export abstract class BaseReadAloudService {
   protected paragraphPositions: number[] = [];
   /** 章节标题（上游 readerReadAloudChapter.title）。 */
   protected chapterTitle: string = '';
+  /**
+   * 章首标题条的条数（0 或 1）。
+   *
+   * 上游对照：BaseReadAloudService.kt:557/:561 把 preparedContentChapterPositions 首项置 null
+   * 标记「这一条是标题、没有章节坐标」；ArkTS 不支持元素级可空数字数组，改用同形计数表达
+   * （见 help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets 的平台替身说明）。
+   */
+  protected titleCueCount: number = 0;
   /** 章节号（上游 readerReadAloudChapter.chapterIndex）。 */
   protected chapterIndex: number = -1;
   /** 章节正文长度（上游 readerReadAloudChapter.chapterLength）。 */
@@ -305,8 +318,6 @@ export abstract class BaseReadAloudService {
       list.push(unit.text);
       starts.push(unit.chapterPosition);
     }
-    this.contentList = list;
-    this.paragraphPositions = starts;
     let position: number = 0;
     if (chapterPosition !== null) {
       position = Math.max(chapterPosition, 0);
@@ -315,6 +326,14 @@ export abstract class BaseReadAloudService {
       position = Math.max(pageIndex + startPos, 0);
     }
     this.pageIndex = pageIndex;
+    // 上游 :548-565 shouldReadChapterTitle：章首起播且标题非空时，标题作为第一条朗读单元。
+    // 上游用 toLast（点「跳到章末」）屏蔽该分支；本端 newReadAloud 没有 toLast 入参，
+    // 传入常量 false（上游 moveToLast = toLast，本端调用点从不置 true）。
+    const cuePlan: ReadAloudTitleCuePlan =
+      buildChapterTitleCue(list, starts, this.chapterTitle, position, false);
+    this.contentList = cuePlan.contentList;
+    this.paragraphPositions = cuePlan.paragraphPositions;
+    this.titleCueCount = cuePlan.titleCueCount;
     let speakIndex: number = 0;
     for (let i = 0; i < starts.length; i++) {
       if (starts[i] <= position) {
@@ -326,6 +345,12 @@ export abstract class BaseReadAloudService {
     this.nowSpeak = speakIndex;
     this.paragraphStartPos = Math.max(position - starts[speakIndex], 0);
     this.readAloudNumber = starts[speakIndex];
+    if (cuePlan.titleCueCount > 0 && position === 0) {
+      // 上游 :563-565：念标题时游标归零，正文条目的坐标数组整体后移一位。
+      this.nowSpeak = 0;
+      this.paragraphStartPos = 0;
+      this.readAloudNumber = 0;
+    }
     Logger.info('ReadAloud: 章节准备完成 title=' + this.chapterTitle + ' units=' +
       this.contentList.length + ' start=' + position);
     this.upTtsProgress(this.readAloudNumber + this.paragraphStartPos);
@@ -509,10 +534,40 @@ export abstract class BaseReadAloudService {
     this.nowSpeak = index;
   }
 
+  /** 章首标题条条数（0 或 1）；上游 contentChapterPositions 里首个 null 的等价物。 */
+  getTitleCueCount(): number {
+    return this.titleCueCount;
+  }
+
+  /** 上游 isChapterTitleAt(nowSpeak)（BaseReadAloudService.kt:278-279）。 */
+  isCurrentCueChapterTitle(): boolean {
+    return isChapterTitleAt(this.nowSpeak, this.titleCueCount);
+  }
+
+  /**
+   * 上游 paragraphChapterPositionAt(index)（BaseReadAloudService.kt:275-276）：条目在章节语义
+   * 文本里的绝对起始位置；标题条返回 null（上游 contentChapterPositions[index] == null）。
+   */
+  paragraphChapterPositionAt(index: number): number | null {
+    if (isChapterTitleAt(index, this.titleCueCount)) {
+      return null;
+    }
+    const bodyIndex: number = index - this.titleCueCount;
+    if (bodyIndex < 0 || bodyIndex >= this.paragraphPositions.length) {
+      return null;
+    }
+    return this.paragraphPositions[bodyIndex];
+  }
+
   /** 章节内绝对进度：段落起点 + 段内偏移（上游 currentProgress 的口径）。 */
   protected progressAtNowSpeak(): number {
-    const start: number = this.nowSpeak >= 0 && this.nowSpeak < this.paragraphPositions.length
-      ? this.paragraphPositions[this.nowSpeak] : 0;
+    if (this.isCurrentCueChapterTitle()) {
+      // 标题条没有正文坐标：上游 :1137-1138 对标题条走 updateReadAloudProgressSnapshot(0)。
+      return 0;
+    }
+    const bodyIndex: number = this.nowSpeak - this.titleCueCount;
+    const start: number = bodyIndex >= 0 && bodyIndex < this.paragraphPositions.length
+      ? this.paragraphPositions[bodyIndex] : 0;
     return start + this.paragraphStartPos;
   }
 }

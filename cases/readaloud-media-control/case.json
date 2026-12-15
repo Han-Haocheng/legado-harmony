@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-media-control",
+  "title": "朗读波2-a：章节标题朗读 + 后台通知/锁屏媒体键（服务层）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/service/BaseReadAloudService.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/receiver/MediaButtonReceiver.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/res/xml/pref_config_aloud.xml"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；g3 用 APK2HAP_UPSTREAM_ROOT（缺省 /mnt/d/Project/legado-with-MD3）现场读 BaseReadAloudService.kt 的 :483/:548-565/:1464-1508/:1628-1636 与 MediaButtonReceiver.kt 的 :42-118 做锚点核对，上游缺失时该 stage SKIP 放行。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/readaloud-media-control/run.mjs"
+    ],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": null,
+    "stages": [
+      "g1",
+      "g2",
+      "g3",
+      "g4"
+    ],
+    "passthrough": [],
+    "evidence": "out/readaloud-media-control/evidence.json"
+  },
+  "expected": {
+    "scenarios": 4,
+    "note": "g1=7 场景（标题条判定）；g2=16 场景（媒体键 5 + 状态机 8 + 通知标题 3）；g3=8 条上游锚点；g4=14 条接线。pass 以 run.mjs 退出码与 evidence.pass 为准。"
+  }
+}

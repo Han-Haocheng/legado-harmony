@@ -13,7 +13,14 @@
       "callers": 1,
       "upstream": "MultiTTS 1.8.3 反编译产物：P/tts/engine/Engine.java:10-17、P/tts/engine/EngineConfig.java:6-13（J/K6/d.java:118-136 是 engines.yaml 读取点）、P/tts/speaker/Speaker.java:12-29、tts/role/{VoiceItem,RoleRule,RoleConfig}.java、F6/l.java:56-69；legado 侧 help/readaloud/cast/VoicePoolTransfer.kt（parseMultiTts）",
       "deletePlan": null,
-      "aliases": ["multitts", "MultiTTS", "语音包导入", "voicepack", "voice_pool.yaml", "engines.yaml"],
+      "aliases": [
+        "multitts",
+        "MultiTTS",
+        "语音包导入",
+        "voicepack",
+        "voice_pool.yaml",
+        "engines.yaml"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 #379 A1 登记：四个 yaml 的手写逐行解析器全仓只有这一份（MultiTtsYaml.ets 是通用子集解析、MultiTtsVoicePack.ets 是结构装配）；不引 YAML 库的理由见 cases/multitts-voicepack/README.md。"
     },
@@ -26,7 +33,13 @@
       "callers": 2,
       "upstream": "鸿蒙独有测量出口（上游 Android 分页走 StaticLayout / TextPaint）：app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt:205（分页器只消费「已测量 block」）；回填面 = ReaderPaginator.kt 的 ReaderMeasuredInlineItem / ReaderMeasuredBlock 构造器（UPSTREAM.lock pin 2e2c63c3a）",
       "deletePlan": null,
-      "aliases": ["段落测量", "ParagraphMeasurer", "getParagraphs", "TextLayoutService", "reader-paragraph-measure"],
+      "aliases": [
+        "段落测量",
+        "ParagraphMeasurer",
+        "getParagraphs",
+        "TextLayoutService",
+        "reader-paragraph-measure"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #366 W1 登记：本文件是测量唯一出口，同一 PR 删除 service/TextLayoutService.ets（164 行）。#361 W0 探针（PR #372）登记的同能力族 readerParagraphLineMeasure 是临时验证件、不是产品出口，随 W0 收口删除后并入本族。"
     },
@@ -39,7 +52,12 @@
       "callers": 3,
       "upstream": "app/src/main/java/io/legado/app/feature/reader/core/style/ 同族样式工厂（LegacyReaderPaginationStyleFactory 口径）；上游 letterSpacing 是 em × fontSizePx，本端按渲染侧 fp 语义统一（#365 契约 + #361 W0 硬约束）",
       "deletePlan": null,
-      "aliases": ["段落样式", "ReaderParagraphStyleFactory", "ReaderParagraphStyle", "reader-paragraph-style"],
+      "aliases": [
+        "段落样式",
+        "ReaderParagraphStyleFactory",
+        "ReaderParagraphStyle",
+        "reader-paragraph-style"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #366 W1 登记：字号 / 行高 / 字距 / 段距与视口 px 换算的唯一产地；禁止再出现第二处 px 公式（旧式 textSize × densityPixels 已随 TextLayoutService 删除）"
     },
@@ -52,7 +70,12 @@
       "callers": 1,
       "upstream": "鸿蒙独有：上游 legado（Android）分页走 StaticLayout/TextPaint，无同名出口；本仓现役测量出口是 entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets（2026-12-15 #366 W1 承接已删除的 service/TextLayoutService.ets 逐字测量；无 getParagraphs 调用点）",
       "deletePlan": null,
-      "aliases": ["getParagraphs", "段落测量", "段落行数", "reader-layout-measure"],
+      "aliases": [
+        "getParagraphs",
+        "段落测量",
+        "段落行数",
+        "reader-layout-measure"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #361 W0 登记：登记时全仓唯一 getParagraphs 调用点即该探针（临时验证件，结论落地后随探针删除）；本族目标出口是 TextLayoutService / 分页器，探针不作产品出口。2026-12-15 #366 W1：TextLayoutService.ets 已整文件删除，归并目标改为 ParagraphMeasurer；探针（临时验证件）随 W0 收口删除后并入 readerParagraphMeasure 族。"
     },
@@ -65,7 +88,14 @@
       "callers": 3,
       "upstream": "app/src/main/java/io/legado/app/ui/book/source/manage/BookSourceViewModel.kt:459-476 importSources（URL fetch/#requestWithoutUA/文本分发）+ :509-537 parseImportSources（数组/单对象）+ :570-604 saveImportedSources；UI 入口 BookSourceScreen.kt:533-553（UPSTREAM.lock pin 2e2c63c3a）",
       "deletePlan": null,
-      "aliases": ["书源导入", "BookSourceImport", "importText", "importList", "导入书源", "book-source-import"],
+      "aliases": [
+        "书源导入",
+        "BookSourceImport",
+        "importText",
+        "importList",
+        "导入书源",
+        "book-source-import"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets / WebApi 既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
     },
@@ -78,7 +108,13 @@
       "callers": 1,
       "upstream": "鸿蒙独有调试面（issue #309 用户令），上游 legado 无应用内调试页，无 1:1 对拍面；复用出口登记：bundleManager 读法=entry/src/main/ets/ui/main/routes/AboutRouteScreen.ets:56-70、deviceInfo 读法=entry/src/main/ets/ui/main/MainShell.ets:70、tick 广播=MainNavigator.requestShelfRefresh/requestSourcesRefresh（entry/src/main/ets/ui/main/MainNavigator.ets:116-125）、日志缓冲=entry/src/main/ets/utils/AppLog.ets:44 Logger.snapshot、偏好读=help/config/AppConfigStore + entry/src/main/ets/ui/common/BookSheet.ets:46-55、分享=entry/src/main/ets/ui/book/info/BookInfoScreen.ets:225-246 systemShare",
       "deletePlan": null,
-      "aliases": ["调试页", "debugInterface", "DebugInterfaceScreen", "调试接口", "应用内调试"],
+      "aliases": [
+        "调试页",
+        "debugInterface",
+        "DebugInterfaceScreen",
+        "调试接口",
+        "应用内调试"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #309 登记：应用内调试页唯一出口即本文件；入口唯一=MyScreen debug 门控行；禁第二份调试页与第二份 count/hilog/分享实现；2026-12-15 issue #313：数据节读数闸=shellBooted 就绪广播（Index.ets:286）、触发节沙箱文件导入书源仍走 BookSourceImport.importText 唯一链；2026-12-15 issue #316：数据节恒渲染状态行（debugInterface.dataStatus）+ errMsg 保底 + 触发节内置双源示例写入（写入/导入仍唯一链）"
     },
@@ -91,7 +127,14 @@
       "callers": 1,
       "upstream": "app/src/main/java/io/legado/app/model/localBook/PdfFile.kt:33-41 getPFile（PdfRenderer.pageCount/render 是 Android 平台 API；鸿蒙对应面 @kit.PDFKit pdfService，无逐字对拍面，golden 由 oracle 注入 pageCount）",
       "deletePlan": null,
-      "aliases": ["pdfService", "PdfPageCount", "pageCount", "PDF 页数", "pdf 页数替身", "getPagePixelMap"],
+      "aliases": [
+        "pdfService",
+        "PdfPageCount",
+        "pageCount",
+        "PDF 页数",
+        "pdf 页数替身",
+        "getPagePixelMap"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-14 issue #270 登记：PdfPageCount.ets 重写为 pdfService 真页数/页图字节唯一出口（PdfBookParser.pageCount/readImageBytes 均委托本文件）；2026-11-29 静态字节扫描替身（401 行自研 inflate）随替换删除，未登记新族前先查本条。loadDocument 不支持重复调用，二次加载前必须 releaseDocument（d.ts:657-678 硬约束）。"
     },
@@ -104,7 +147,12 @@
       "callers": 2,
       "upstream": "app/src/main/java/io/legado/app/ui/book/read/ReadMenuActionDefs.kt（动作三元组）+ ReadBookMenuBarBottom.kt（滑杆区间）",
       "deletePlan": null,
-      "aliases": ["reader menu", "阅读菜单", "ReaderMenuActionId", "菜单动作表"],
+      "aliases": [
+        "reader menu",
+        "阅读菜单",
+        "ReaderMenuActionId",
+        "菜单动作表"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 reader-complete 登记新增：阅读菜单动作分派只认这一张表，新增动作先加 ID 再补 ReaderView.onMenuAction 分支"
     },
@@ -117,7 +165,16 @@
       "callers": 0,
       "upstream": "viking://resources/huawei/capabilities/ui-ide-previewer.md/UI预览/组件预览.md；viking://resources/huawei/references/ts-universal-component-previewer.md/组件预览/组件预览_3more_35e1155d.md（@Preview 装饰器 / PreviewParams^9+：title 仅英文数字、width 默认 1080、height 默认 2340、deviceType 默认 Phone 取 deviceTypes 标签枚举、colorMode light|dark）",
       "deletePlan": null,
-      "aliases": ["preview", "预览", "@Preview", "PreviewParams", "预览样板", "预览专段", "组件预览", "页面预览"],
+      "aliases": [
+        "preview",
+        "预览",
+        "@Preview",
+        "PreviewParams",
+        "预览样板",
+        "预览专段",
+        "组件预览",
+        "页面预览"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 #183 预览第一波登记：定式 = 文件尾预览专段注释行 + @Preview({ title:'<StructName>', deviceType:'phone', width:1080, height:2340, colorMode:'light' }) + @Component struct <StructName>Preview 包裹被预览组件；样例数据只走参数默认值或预览注入字段（ContinueReadingCards.itemsOverride / TtsCacheScreen.cleanDaysOverride 同款），预览路径禁 DB/网络/AppStorage 生产依赖（预览器能力受限）；不改运行时行为。"
     },
@@ -130,7 +187,12 @@
       "callers": 1,
       "upstream": null,
       "deletePlan": null,
-      "aliases": ["分组持久化", "选中分组", "explore_selected_group", "分组选择持久化"],
+      "aliases": [
+        "分组持久化",
+        "选中分组",
+        "explore_selected_group",
+        "分组选择持久化"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 #183 find-group-persist 登记即声明唯一：发现页选中分组持久化复用 settings 单存储（AppConfigStore，与 BookshelfSettings 的 shelfLayout/shelfSort/bookshelfSelectedGroupId 同一存储文件与写链），键 explore_selected_group（app-only 键，放使用点常量，PreferKey.ets 是生成物手补键会被 gen-settings.mjs 再生成清掉，与 HomepageSettingsRepository KEY_HOMEPAGE_SOURCE_HIDDEN 同先例）；写=点选即存、读=loadAll 校验回落清键；禁第二套存储（DataPreferences/新偏好文件）。"
     },
@@ -143,7 +205,14 @@
       "callers": 0,
       "upstream": null,
       "deletePlan": null,
-      "aliases": ["sdk-sig", "sdk sig", "签名", "API 签名", "signature", "d.ets"],
+      "aliases": [
+        "sdk-sig",
+        "sdk sig",
+        "签名",
+        "API 签名",
+        "signature",
+        "d.ets"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 #193 治理批登记：签名查询唯一入口 = scripts/sdk-sig.mjs，结论唯一归档 = docs/facts/sdk-signature-index.md（含勘误与「已查无」）；链路口径见 CONTRIBUTING §15"
     },
@@ -156,7 +225,15 @@
       "callers": 30,
       "upstream": "viking://resources/huawei/ux-design/titlebar-0000001929628982.md/标题栏/组件构成/二级页标题",
       "deletePlan": "docs/facts/no-dup-migration.md「2026-12-13 二级页骨架统一」节（SettingsPage 兼容壳随 9 个域外消费屏收口删除）",
-      "aliases": ["二级页", "二级页模板", "二级页骨架", "SecondaryPage", "设置子页外壳", "SettingsPage", "secondary page"],
+      "aliases": [
+        "二级页",
+        "二级页模板",
+        "二级页骨架",
+        "SecondaryPage",
+        "设置子页外壳",
+        "SettingsPage",
+        "secondary page"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 #183 二级页骨架统一批登记：官方二级页标题构成唯一实现；SettingsPage 降级为签名兼容壳（build 委托本 canonical），其 9 个 ui/config 外消费屏第二波收口后整文件删除"
     },
@@ -203,7 +280,13 @@
       "callers": 1,
       "upstream": null,
       "deletePlan": null,
-      "aliases": ["rssWebView", "webview", "Web 宿主", "网页形态", "订阅网页"],
+      "aliases": [
+        "rssWebView",
+        "webview",
+        "Web 宿主",
+        "网页形态",
+        "订阅网页"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 #183 登记.issue 183 用户令②订阅主体改 Web；ui/browser/WebViewRouteScreen 是通用浏览器路由（ROUTE_WEB_VIEW），不并：入口语义不同（页签内嵌 vs 导航页）。"
     },
@@ -780,7 +863,13 @@
       "callers": 1,
       "upstream": "viking://resources/huawei/ux-design/bottomtab-0000001956787789.md/底部页签/如何使用/如何使用_1（悬浮式底部页签默认高度 56vp）+ SDK 26.0.1 component/enums.d.ts HitTestMode.Block",
       "deletePlan": "",
-      "aliases": ["悬浮底栏遮罩", "拦截遮罩", "hit shield", "FloatingBarHitShield", "bar 带内拦截"],
+      "aliases": [
+        "悬浮底栏遮罩",
+        "拦截遮罩",
+        "hit shield",
+        "FloatingBarHitShield",
+        "bar 带内拦截"
+      ],
       "enforceTargetCmd": "",
       "note": "2026-12-13 #183 round-5 登记用户授权遮罩（任务书③单一共享组件）：MainShell.tabContents 唯一挂载点，4 个 TabContent 复用同一实现；禁四份拷贝；普通底栏分支不挂（无穿透面）。"
     },
@@ -892,7 +981,15 @@
       "callers": 1,
       "upstream": "上游 lib/mobi/** 整层未移植（docs/facts/gap-logic-layer.md §2.1 #2，34 文件 / 1650 行；MobiBook/KF8Book/MobiReader…）；上游对应面 LocalBook.getBook 的 isMobi→MobiFile 一支 + MobiFile.kt:23,113,203（真解析另开卡），本端无逐字对拍面",
       "deletePlan": null,
-      "aliases": ["mobi", "azw3", "MOBI", "AZW3", "mobiImportReject", "暂不支持 MOBI/AZW3", "不支持的导入格式"],
+      "aliases": [
+        "mobi",
+        "azw3",
+        "MOBI",
+        "AZW3",
+        "mobiImportReject",
+        "暂不支持 MOBI/AZW3",
+        "不支持的导入格式"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #345 登记：mobi/azw3/azw 导入拒绝的唯一出口 = ImportService.collectUnsupportedMobiNames + UNSUPPORTED_MOBI_MESSAGE + parseChaptersFor 的 isMobi 早返回；文件名判据复用 help/book/BookExtensions.ets#isMobiFileName（禁再抄后缀表）。"
     },
@@ -905,7 +1002,16 @@
       "callers": 3,
       "upstream": "app/src/main/java/io/legado/app/lib/webdav/WebDav.kt + WebDavFile.kt（pin 2e2c63c3）；上层 help/AppWebDav.ets 与 data/repository/WebDavBackupRepository.ets 都只经它读写云端",
       "deletePlan": null,
-      "aliases": ["webdav", "WebDAV", "PROPFIND", "MKCOL", "customMethod", "multistatus", "WebDavFile", "WebDavXml"],
+      "aliases": [
+        "webdav",
+        "WebDAV",
+        "PROPFIND",
+        "MKCOL",
+        "customMethod",
+        "multistatus",
+        "WebDavFile",
+        "WebDavXml"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #349 登记新增：WebDAV 唯一实现 = help/webdav/{WebDav,WebDavFile,WebDavXml}.ets；扩展方法统一走 @ohos.net.http 的 customMethod（判定在 help/http/OhosHttpMethod.ets），禁第二套 socket HTTP 引擎、禁第二份 207 解析、禁第二套自然序比较（utils/AlphanumComparator.ets 是唯一实现）。"
     },
@@ -943,9 +1049,37 @@
       "callers": 1,
       "upstream": "app/src/main/java/io/legado/app/domain/usecase/RefreshTocUseCase.kt:22-62（pin 2e2c63c3；63 行）+ ui/main/bookshelf/BookshelfViewModel.kt:1164-1287（upToc / enqueueTocUpdate / startUpTocJobLocked 的并发队列）+ BookshelfScreen.kt:704-710（⋮ 菜单项）",
       "deletePlan": null,
-      "aliases": ["检查更新", "更新目录", "RefreshToc", "refreshTocUseCase", "upToc", "检查更新尚未移植"],
+      "aliases": [
+        "检查更新",
+        "更新目录",
+        "RefreshToc",
+        "refreshTocUseCase",
+        "upToc",
+        "检查更新尚未移植"
+      ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #352 登记：检查更新唯一出口 = RefreshTocUseCase.ets（端口声明）+ ui/main/bookshelf/RefreshTocPorts.ets（装配）+ BookshelfViewModel.checkUpdateAll（并发/汇报）；旧 toast 占位「检查更新尚未移植」同 PR 删除（源级判据见 cases/refresh-toc-usecase/verify.mjs 的 s2）。并发上限常量 REFRESH_TOC_MAX_THREAD=9 对齐上游 AppConst.MAX_THREAD（constant/AppConst.kt:27；本端 constant/ 暂无该常量，落地后应改引，见该常量注释）。"
+    },
+    {
+      "id": "readaloudMediaButton",
+      "capability": "朗读后台通知/锁屏媒体键（章节标题条 + AVSession 媒体卡片 + 媒体键决策）",
+      "canonical": "entry/src/main/ets/service/audio/ReadAloudMediaControl.ets",
+      "mergeTarget": "entry/src/main/ets/service/audio/ReadAloudMediaControl.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "上游 service/BaseReadAloudService.kt:483,548-565（shouldReadChapterTitle）、:1464-1508（MediaSessionCompat.Callback）、:1607-1805（通知与前台服务）、receiver/MediaButtonReceiver.kt:42-118（媒体键状态机）；上游无「念章节标题」偏好键（pref_config_aloud.xml 无此项）",
+      "deletePlan": null,
+      "aliases": [
+        "readaloud media button",
+        "mediaButtonPerNext",
+        "readAloudByMediaButton",
+        "mediaButtonOnExit",
+        "章节标题朗读",
+        "shouldReadChapterTitle",
+        "AVSession 通知"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 #403 登记：媒体键决策只有这一份（ReadAloudMediaControl.ets），平台回调转发在 ReadAloudBackgroundTask.ets，标题条在 help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets；证据 cases/readaloud-media-control（g1/g2/g3/g4）。"
     }
   ],
   "exempt": [
