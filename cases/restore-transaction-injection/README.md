@@ -63,6 +63,26 @@ node cases/_shared/runner.mjs --case restore-transaction-injection
 
 摘要：`{"pass":true,"counts":{"pass":7,"fail":0,"skip":0},"readings":{"booksBefore":2,"booksAfter":2,"groupsBefore":2,"groupsAfter":2}}`。
 
+## 固定产物 sha256（本次读数，2026-12-16）
+
+```text
+ccd8c840558d8a63112ab71f27774f1468adb14717a1bf250043e8c388ae6630  entry/src/main/ets/help/storage/Restore.ets
+da76f17680131cc3954274f938614cb8746a77102f3de92225661dd2c89fca33  entry/src/main/ets/service/backup/BackupSupport.ets
+350900c792abb72e2aa234e4e14fd56af66d954b701d4fe763c9ee547e5489c6  cases/restore-transaction-injection/case.json
+e68cf7bdd2f6f51cce5c7390439edb7c5633c5585de789ad2d5fa2f8ce3d1346  cases/restore-transaction-injection/prepare.mjs
+5cc69bd8aacf3ca4581018fc6356ce0bd31dd45769e33e184ef4da5ee82963df  cases/restore-transaction-injection/check.ts
+3c24365c0629d165fd31889e18598c7da0f5fac0cf2ef786c7ea17bee55b9771  cases/restore-transaction-injection/replay-plan.json
+03887ad942b3774718722a2d36624065c3049b3fcfbd687ae9b891e459b1efd7  cases/restore-transaction-injection/stub-appdatabase.ts
+173dcc57ab946d9ba1f6dc7a0adbf6ceb9e7a8b725951dd9b2f08b8eba759006  cases/restore-transaction-injection/stub-appmodule.ts
+0c432072f1447639cd1755eff7381ce94e633e060cc58977debc3b875d52ac1a  cases/restore-transaction-injection/stub-entities.ts
+aff737840cdcff585b4c6e21ebf1cabd96627c120197de209d78bbf3288d84f4  cases/restore-transaction-injection/stub-kit.ts
+cb59574401797f864a2401936b272a781a8d11ae9f9c23ca07e636f65d24f494  cases/restore-transaction-injection/stub-storage.ts
+```
+
+前两条即 `prepare.mjs` 的 `assertProductPins` 钉值（产品 sha 漂移时 `prepare` 阶段 fail-closed 退 2）；
+`stub-appdatabase.ts` 语义对齐 `entry/src/main/ets/data/AppDatabase.ets` 的 `withTransaction`（该产品文件不在钉表内，只作对齐基线）。
+复算：`sha256sum <上列路径>`；任一条不一致说明被测物或语料已被改动，须重跑本 case 并核对期望值。
+
 ## 证据边界
 
 - **可证范围**：`Restore.apply` 的落库顺序、每张表的读写先后（daoCalls 序列）、注入失败后两表的行数与内容（前后快照逐行比对）；
