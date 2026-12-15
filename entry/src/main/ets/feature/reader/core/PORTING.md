@@ -54,8 +54,9 @@ ArkUI 的 `Image().resizable({slice: SliceOptions})` 只接受 `left/right/top/b
 
 先给结论：**现在把这三个函数接进 `ReaderView` 也看不到任何变化**，因为 `ReaderPage.elements[].style` 在生产侧永远是同一个值：
 
-- `service/TextLayoutService.ets:72` —— `buildBlocks()` 对**整章**只造一个
-  `new ReaderTextStyle({ colorArgb, fontSizePx })`，然后 (`:93`) 给**每个字符**塞同一个 `style` 实例；
+- `feature/reader/core/layout/ParagraphMeasurer.ets`（#366 W1 取代 `service/TextLayoutService.ets`）——
+  `buildTextBlocks()` / `buildInlineParagraph()` 对**一段**只造一个
+  `new ReaderTextStyle({ colorArgb, fontSizePx })`，然后给**每个字符**塞同一个 `style` 实例；
   没有 `backgroundArgb` / `underline` / `backgroundImage` 的任何赋值。
 - `feature/reader/core/style/ReaderCharacterStyle.ets` 里的 `ReaderCharacterStyleResolver.compile()`（高亮规则 → 逐字符样式）
   全仓 **0 引用**；`backgroundImage:` 的赋值只出现在该文件自己（`:75/:114`）。
@@ -64,7 +65,7 @@ ArkUI 的 `Image().resizable({slice: SliceOptions})` 只接受 `left/right/top/b
   `colorArgb === null && border === null` 恒 `continue`（`ReaderBackgroundBounds.ets:97`）；`underlineRuns` 在
   `underline === null` 恒重置（`ReaderUnderlineRun.ets:44`）。三个函数都是**恒空**。
 
-**要接的顺序**：① `TextLayoutService.buildBlocks` 收 `HighlightRule[]`，按 `ReaderCharacterStyleResolver`
+**要接的顺序**：① `ParagraphMeasurer.buildTextBlocks` 收 `HighlightRule[]`，按 `ReaderCharacterStyleResolver`
 逐字符 resolve 出样式 → ② `ReaderView` 才能按 run 分段渲染。第 ② 步还需要 ArkUI 的
 `StyledString` + `ContainerSpan`（`Text` 单组件无法对同一段落内的字分别加底色 / 下划线 / 背景图）。
 这两步都不属于「接线」，是**新功能 + 绘制核心改造**，本轮不做。
@@ -164,3 +165,28 @@ ArkUI `Text` 不暴露基线度量（`measure.measureTextSize` 只给宽高，�
 | `feature/reader/core/PORTING.md` | 本文件（新建） |
 
 **未改**：`feature/reader/core/**` 下任何 `.ets` 的算法（8 个模块逐字未动），`cases/`、`.refs/`、任何 git 写。
+
+---
+
+## 6. #366 W1：测量适配层替换（2026-12-15）
+
+- **范围**：新增 `layout/ParagraphMeasurer.ets`（测量唯一入口）与 `style/ReaderParagraphStyleFactory.ets`（样式唯一产地）；
+  **删除 `service/TextLayoutService.ets`（整文件 164 行）**；调用点 `service/ReaderContentBlockLayout.ets` 与
+  `service/TxtBookParser.ets`（注释）改指新入口。`layout/ReaderPaginator.ets` 与 `core/model/**` **一行未动**。
+- **单一真值**：`UIContext.getMeasureUtils().getParagraphs(styledString, { constraintWidth: LengthMetrics.px(w) })[0]`
+  → `getLineCount()` / `getLineMetrics()` / `getHeight()` / `getLongestLine()`；逐字宽度仍是
+  `MeasureUtils.measureText`（数字入参自 API 12 起是 **fp**，直接传 `style.textSizeFp`），与替换前逐项同值
+  —— **逐字宽度契约不变**，回填后 block / item 结构与旧一致。
+- **px 模型（硬约束，依据 #365 契约 + #361 W0 探针）**：字号 / 行高 / 字距一律走 `fp2px`（旧式
+  `textSize × densityPixels` 只在 fontScale = 1 成立；`scaledDensity` 五档恒 3.5 不能当 fp 比例）；
+  字距统一为渲染侧 fp 语义（旧式 `letterSpacing × fontSizePx` ≈ 7px 与渲染 0.1fp ≈ 0.35px 差 20 倍）；
+  视口整数化只在 `ReaderView.onAreaChange`（area→px 换算点）做一次，进入 `ReaderPaginationConfig` 后不再取整。
+- **线程**：测量必须在 UI 线程（taskpool 把 `UIContext` 传进子线程会退化成普通对象 → `TypeError`，W0 实测）；
+  同一 `StyledString` 实例在字号档位变化后无需主动失效（W0 实测 cachedGp == freshGp）。
+- **诚实口径（本层无 golden）**：既有整页 oracle（`cases/reader-paginator`，11 场景 / 291 项）只覆盖**分页装箱算法**，
+  golden 的宽度 / 行高 / 基线全部由 harness 常量钉死，**不覆盖本层**，新测量层证明不了等价。可用证据只有两类：
+  ① 逐字宽度与块结构按替换前逐项同值（代码可复算）；② 设备 `onMeasureSize` / 段落高度对拍读数（W2 接线后取值，
+  本卡未验证）。**不得用「golden 全绿」宣称测量同源。**
+- **lines / runs / images 的消费**：W1 只产出（`ReaderParagraphMeasurement`）不消费 —— 消费在 W2（段落高度对拍）与
+  W4（run rect 位置类功能）；`images` 是段落内**行内**图片占位（正文链目前把图片当独立块，产品路径恒空，
+  块级图片仍由 `service/ReaderContentBlockLayout.ets` 走 `ReaderMeasuredBlockImage`）。

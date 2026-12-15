@@ -5,17 +5,43 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "readerParagraphMeasure",
+      "capability": "阅读器段落测量（StyledString → 离屏 Paragraph → 行盒 / run / 行内图片读数，并回填既有 item / block；#366 W1 测量替换）",
+      "canonical": "entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets",
+      "mergeTarget": "entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "鸿蒙独有测量出口（上游 Android 分页走 StaticLayout / TextPaint）：app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt:205（分页器只消费「已测量 block」）；回填面 = ReaderPaginator.kt 的 ReaderMeasuredInlineItem / ReaderMeasuredBlock 构造器（UPSTREAM.lock pin 2e2c63c3a）",
+      "deletePlan": null,
+      "aliases": ["段落测量", "ParagraphMeasurer", "getParagraphs", "TextLayoutService", "reader-paragraph-measure"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #366 W1 登记：本文件是测量唯一出口，同一 PR 删除 service/TextLayoutService.ets（164 行）。#361 W0 探针（PR #372）登记的同能力族 readerParagraphLineMeasure 是临时验证件、不是产品出口，随 W0 收口删除后并入本族。"
+    },
+    {
+      "id": "readerParagraphStyle",
+      "capability": "阅读器段落样式产地（ReadBookConfig → 字号 / 行高 / 字距 / 段距 / 字重 / 颜色 / 对齐的 px 模型，含 vp→px 与 fp→px 唯一换算点）",
+      "canonical": "entry/src/main/ets/feature/reader/core/style/ReaderParagraphStyleFactory.ets",
+      "mergeTarget": "entry/src/main/ets/feature/reader/core/style/ReaderParagraphStyleFactory.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/feature/reader/core/style/ 同族样式工厂（LegacyReaderPaginationStyleFactory 口径）；上游 letterSpacing 是 em × fontSizePx，本端按渲染侧 fp 语义统一（#365 契约 + #361 W0 硬约束）",
+      "deletePlan": null,
+      "aliases": ["段落样式", "ReaderParagraphStyleFactory", "ReaderParagraphStyle", "reader-paragraph-style"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #366 W1 登记：字号 / 行高 / 字距 / 段距与视口 px 换算的唯一产地；禁止再出现第二处 px 公式（旧式 textSize × densityPixels 已随 TextLayoutService 删除）"
+    },
+    {
       "id": "readerParagraphLineMeasure",
       "capability": "段落行数测量（issue #361 W0：MeasureUtils.getParagraphs 能否替代分页侧逐字测量）",
       "canonical": "entry/src/main/ets/probe/LayoutMeasureProbe.ets",
-      "mergeTarget": "entry/src/main/ets/service/TextLayoutService.ets",
+      "mergeTarget": "entry/src/main/ets/feature/reader/core/layout/ParagraphMeasurer.ets",
       "status": "migrating",
       "callers": 1,
       "upstream": "鸿蒙独有：上游 legado（Android）分页走 StaticLayout/TextPaint，无同名出口；本仓现役测量出口是 entry/src/main/ets/service/TextLayoutService.ets 的 measureText 逐字测量（无 getParagraphs 调用点）",
       "deletePlan": null,
       "aliases": ["getParagraphs", "段落测量", "段落行数", "reader-layout-measure"],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #361 W0 登记：登记时全仓唯一 getParagraphs 调用点即该探针（临时验证件，结论落地后随探针删除）；本族目标出口是 TextLayoutService / 分页器，探针不作产品出口。"
+      "note": "2026-12-15 issue #361 W0 登记：登记时全仓唯一 getParagraphs 调用点即该探针（临时验证件，结论落地后随探针删除）；本族目标出口是 TextLayoutService / 分页器，探针不作产品出口。2026-12-15 #366 W1：TextLayoutService.ets 已整文件删除，归并目标改为 ParagraphMeasurer；探针（临时验证件）随 W0 收口删除后并入 readerParagraphMeasure 族。"
     },
     {
       "id": "bookSourceImport",

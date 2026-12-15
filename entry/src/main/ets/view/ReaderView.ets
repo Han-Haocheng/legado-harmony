@@ -37,7 +37,8 @@ import {
   ReaderTextAlignment,
   ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
-import { TextLayoutService } from '../service/TextLayoutService';
+import { ParagraphMeasurer } from '../feature/reader/core/layout/ParagraphMeasurer';
+import { ReaderParagraphStyle, ReaderParagraphStyleFactory } from '../feature/reader/core/style/ReaderParagraphStyleFactory';
 import { SearchHit } from '../service/BookSearchService';
 import { InBookSearchModel } from '../ui/book/search/InBookSearchModel';
 import { InBookSearchSheet } from '../ui/book/search/InBookSearchSheet';
@@ -812,7 +813,7 @@ export struct ReaderView {
   private tipFontSize(isHeader: boolean): number {
     // 提示行渲染在正文区外（不占分页视口），字号超过视口高时钳到视口 1/4，防异常数据把行撑出屏幕
     const size: number = isHeader ? this.config.headerFontSize : this.config.footerFontSize;
-    const viewportVp: number = this.viewportHeightPx() / TextLayoutService.densityPx();
+    const viewportVp: number = this.viewportHeightPx() / ReaderParagraphStyleFactory.densityPx();
     return Math.min(size, Math.max(viewportVp / 4, 1));
   }
 
@@ -943,7 +944,7 @@ export struct ReaderView {
       return items;
     }
     const page: ReaderPage = this.pages[this.pageIndex];
-    const density: number = TextLayoutService.densityPx();
+    const density: number = ReaderParagraphStyleFactory.densityPx();
     let text: string = '';
     let paragraphIndex: number = -1;
     for (const element of page.elements) {
@@ -1435,14 +1436,14 @@ export struct ReaderView {
 
   /** 正文内容区宽/高（px）：分页与图片解码上限共用同一口径（density = px/vp，vp 尺寸乘它得 px） */
   private contentWidthPx(): number {
-    const density: number = TextLayoutService.densityPx();
-    const width: number = this.viewportWidthPx() - (this.config.paddingLeft + this.config.paddingRight) * density;
+    const width: number = this.viewportWidthPx() -
+      ReaderParagraphStyleFactory.vpToPx(this.config.paddingLeft + this.config.paddingRight);
     return width > 0 ? width : this.viewportWidthPx();
   }
 
   private contentHeightPx(): number {
-    const density: number = TextLayoutService.densityPx();
-    const height: number = this.viewportHeightPx() - (this.config.paddingTop + this.config.paddingBottom) * density;
+    const height: number = this.viewportHeightPx() -
+      ReaderParagraphStyleFactory.vpToPx(this.config.paddingTop + this.config.paddingBottom);
     return height > 0 ? height : this.viewportHeightPx();
   }
 
@@ -1683,34 +1684,29 @@ export struct ReaderView {
    * 分段各自调用 buildBlocks，语义坐标（chapterPosition）会在每段重新从 0 起算；它只随元素透传、
    * 不参与排版计算，渲染侧按「元素顺序 + paragraphIndex」成段，因此不影响分页结果。
    */
-  private measuredBlocks(fontSizePx: number, lineHeightPx: number): ReaderMeasuredBlock[] {
+  private measuredBlocks(style: ReaderParagraphStyle, bodyAlignment: ReaderTextAlignmentValue): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
-    const colorArgb: number = this.textColorArgb();
-    // A1（Refs #142）：测量字重与渲染同源——同一 textWeight()（config.textBold → 1→900/2→300/100..900 直取）
-    const fontWeight: number = this.textWeight();
-    // #277：对齐进测量链——textFullJustify（上游 ReadSettings.kt:16 默认 true）→ JUSTIFY，
-    // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
-    const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
-      ? ReaderTextAlignment.JUSTIFY : ReaderTextAlignment.START;
+    // #366 W1：内容区宽（px）作为测量约束宽，与分页器 contentWidthPx 同一口径
+    const constraintWidthPx: number = this.contentWidthPx();
+    // A1（Refs #142）：测量字重与渲染同源——同一 textWeight()（config.textBold → 1→900/2→300/100..900 直取），
+    // 由 ReaderParagraphStyleFactory.fromConfig 注入 style.fontWeight，此处不再就地重算。
     // A2（Refs #142）：页 0 标题预留——渲染侧在页 0 绘制章节标题 Text（titleSizeVp + Bold +
     // titleTop/BottomSpacing margin），分页面此前不知道其占高。这里用与渲染同源的参数把标题测成
     // emphasized 段插到块序列头部，分页器按真实占高预留；titleMode=2（隐藏）时双测同源地都不画也不留。
     if (this.showChapterTitle()) {
-      const titleSizePx: number = this.titleSizeVp() * TextLayoutService.densityPx();
-      const titleLineHeightPx: number = titleSizePx * (this.config.lineSpacingExtra / 10);
-      measured.push(TextLayoutService.buildTitleParagraph(
-        this.getUIContext(), this.currentTitle(), titleSizePx, titleLineHeightPx,
-        colorArgb, this.titleWeight(),
-        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START));
+      const titleStyle: ReaderParagraphStyle = ReaderParagraphStyleFactory.forTitle(
+        this.getUIContext(), this.config, this.titleSizeVp(), style.colorArgb, this.titleWeight(), this.titleTextAlign());
+      measured.push(ParagraphMeasurer.buildTitleBlock(
+        this.getUIContext(), this.currentTitle(), titleStyle,
+        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START, constraintWidthPx));
     }
     for (let i: number = 0; i < this.contentSegments.length; i++) {
       if (i > 0) {
         measured.push(new ReaderMeasuredBlockPageBreak());
       }
-      // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
+      // 文本块测量走唯一入口 ParagraphMeasurer（#366 W1）；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
       for (const block of ReaderContentBlockLayout.buildBlocks(
-        this.getUIContext(), this.contentSegments[i], fontSizePx, lineHeightPx,
-        colorArgb, this.imageSizes, fontWeight, bodyAlignment)) {
+        this.getUIContext(), this.contentSegments[i], style, bodyAlignment, this.imageSizes, constraintWidthPx)) {
         measured.push(block);
       }
     }
@@ -1727,36 +1723,40 @@ export struct ReaderView {
       return;
     }
     try {
-      const density: number = TextLayoutService.densityPx();
-      const fontSizePx: number = this.config.textSize * density;
-      // 上游把行距存成 1/10 倍数（lineSpacingExtra = 12 即 1.2 倍），这里换算回倍数再乘字号
-      const lineHeightPx: number = fontSizePx * (this.config.lineSpacingExtra / 10);
-      const blocks: ReaderMeasuredBlock[] = this.measuredBlocks(fontSizePx, lineHeightPx);
+      const density: number = ReaderParagraphStyleFactory.densityPx();
+      // #366 W1：字号 / 行高 / 字距 / 段距的唯一产地（fp2px 语义；旧式 textSize × density 只在 fontScale=1 成立）
+      const style: ReaderParagraphStyle = ReaderParagraphStyleFactory.fromConfig(
+        this.getUIContext(), this.config, this.textColorArgb(), this.textWeight(), this.bodyTextAlign());
+      // #277：对齐进测量链——textFullJustify（上游 ReadSettings.kt:16 默认 true）→ JUSTIFY，
+      // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
+      const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
+        ? ReaderTextAlignment.JUSTIFY : ReaderTextAlignment.START;
+      const blocks: ReaderMeasuredBlock[] = this.measuredBlocks(style, bodyAlignment);
       const config = new ReaderPaginationConfig({
         chapterIndex: this.chapterIndex,
         chapterTitle: this.currentTitle(),
-        viewportWidthPx: Math.round(this.areaWidthPx),
-        viewportHeightPx: Math.round(this.areaHeightPx),
+        // 契约（#365 ⑨）：视口只在 onAreaChange 的 area→px 换算点整数化一次，此处与分页器内一律不再取整
+        viewportWidthPx: this.areaWidthPx,
+        viewportHeightPx: this.areaHeightPx,
         // 四边内边距各自取值（上游 paddingLeft/Top/Right/Bottom 分档存，面板里也是四个滑杆）
-        paddingLeftPx: this.config.paddingLeft * density,
-        paddingTopPx: this.config.paddingTop * density,
-        paddingRightPx: this.config.paddingRight * density,
-        paddingBottomPx: this.config.paddingBottom * density,
-        lineHeightPx: lineHeightPx,
-        baselineOffsetPx: lineHeightPx * 0.8,
+        paddingLeftPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingLeft),
+        paddingTopPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingTop),
+        paddingRightPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingRight),
+        paddingBottomPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingBottom),
+        lineHeightPx: style.lineHeightPx,
+        baselineOffsetPx: style.lineHeightPx * 0.8,
         // 段距直接进分页：上游 paragraphSpacingPx = 正文行高 × paragraphSpacing / 10
-        paragraphSpacingPx: lineHeightPx * (this.config.paragraphSpacing / 10),
+        paragraphSpacingPx: style.paragraphSpacingPx,
         // A2（Refs #142）：页 0 标题预留接线——同一来源（config.titleTopSpacing/titleBottomSpacing，vp→px），
         // 与渲染侧标题 Text margin（view/ReaderView.ets:1899-1901）同字段
-        titleTopSpacingPx: this.config.titleTopSpacing * density,
-        titleBottomSpacingPx: this.config.titleBottomSpacing * density,
-        // #277：字距进分页——上游 letterSpacingPx = bodyPaint.letterSpacing × textSize
-        //（LegacyReaderChapterPaginator.kt:292），em × fontSizePx 同式；逐字测量宽度不含字距，
-        // 分页器在断行/推进时按字符间距始加（ReaderPaginator.ets :1109/:1437）
-        letterSpacingPx: this.config.letterSpacing * fontSizePx
+        titleTopSpacingPx: ReaderParagraphStyleFactory.vpToPx(this.config.titleTopSpacing),
+        titleBottomSpacingPx: ReaderParagraphStyleFactory.vpToPx(this.config.titleBottomSpacing),
+        // #277：字距进分页——分页器在断行/推进时按字符间距累加（ReaderPaginator.ets :1109/:1437）
+        // #366 W1：统一为渲染侧 fp 字距（fp2px），旧式 letterSpacing × fontSizePx 与渲染差 20 倍
+        letterSpacingPx: style.letterSpacingPx
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
-      Logger.info('[ReaderPerf] paginate vp=' + Math.round(this.areaWidthPx).toString() + 'x' + Math.round(this.areaHeightPx).toString() + ' density=' + density.toFixed(2) + ' fs=' + fontSizePx.toFixed(1) + ' lh=' + lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
+      Logger.info('[ReaderPerf] paginate vp=' + this.areaWidthPx.toString() + 'x' + this.areaHeightPx.toString() + ' density=' + density.toFixed(2) + ' fs=' + style.fontSizePx.toFixed(1) + ' lh=' + style.lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
       const pageStats: string[] = [];
       for (let pi = 0; pi < Math.min(result.length, 4); pi++) {
         let maxB: number = 0;
@@ -2424,15 +2424,17 @@ export struct ReaderView {
         // 正文区域底色取阅读配置（bgStr / bgStrNight），工具栏与面板仍用主题色板
         .backgroundColor(this.pageBackground())
         .onAreaChange((oldValue: Area, newValue: Area) => {
-          // Area.width/height 单位是 vp（官方 onAreaChange 口径）；densityPx() 是 px/vp，
-          // 分页器与逐字测量全 px 口径，这里必须乘回 px：不乘会把视口缩小 density 倍，
-          // 每页只装 1/density 的内容，正是「下半空白」形态。半屏根因以设备打点数据归层为准。
-          const w: number = Number(newValue.width) * TextLayoutService.densityPx();
-          const h: number = Number(newValue.height) * TextLayoutService.densityPx();
-          if (w > 0 && h > 0 && (Math.abs(w - this.areaWidthPx) > 2 || Math.abs(h - this.areaHeightPx) > 2)) {
-            Logger.info('[ReaderPerf] onAreaChange raw=' + Number(newValue.width).toFixed(1) + 'x' + Number(newValue.height).toFixed(1) + ' density=' + TextLayoutService.densityPx().toFixed(2) + ' px=' + w.toFixed(0) + 'x' + h.toFixed(0));
-            this.areaWidthPx = w;
-            this.areaHeightPx = h;
+          // Area.width/height 单位是 vp（官方 onAreaChange 口径）；分页器与逐字测量全 px 口径，
+          // 这里必须乘回 px：不乘会把视口缩小 density 倍，每页只装 1/density 的内容，正是「下半空白」形态。
+          // 契约（#365 ⑨）：整数化只允许发生在这里（area→px 换算点），进入 ReaderPaginationConfig 后禁止再取整。
+          const w: number = ReaderParagraphStyleFactory.vpToPx(Number(newValue.width));
+          const h: number = ReaderParagraphStyleFactory.vpToPx(Number(newValue.height));
+          const wPx: number = Math.round(w);
+          const hPx: number = Math.round(h);
+          if (wPx > 0 && hPx > 0 && (Math.abs(wPx - this.areaWidthPx) > 2 || Math.abs(hPx - this.areaHeightPx) > 2)) {
+            Logger.info('[ReaderPerf] onAreaChange raw=' + Number(newValue.width).toFixed(1) + 'x' + Number(newValue.height).toFixed(1) + ' density=' + ReaderParagraphStyleFactory.densityPx().toFixed(2) + ' px=' + w.toFixed(0) + 'x' + h.toFixed(0));
+            this.areaWidthPx = wPx;
+            this.areaHeightPx = hPx;
             this.paginateChapter();
           }
         })
