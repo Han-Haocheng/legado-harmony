@@ -4,7 +4,7 @@ import { AppModule } from '../../../di/AppModule';
 import { Bookmark } from '../../../data/entities/Bookmark';
 import { ReplaceRule } from '../../../data/entities/ReplaceRule';
 import { AndroidBackupData, BackupService } from '../../../service/BackupService';
-import { BookSourceImport, BookSourceImportResult } from '../../../service/BookSourceImport';
+import { Restore, RestorePayload, RestoreResult } from '../../../help/storage/Restore';
 import { Logger } from '../../../utils/AppLog';
 import { MainNavigator } from '../MainNavigator';
 import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
@@ -80,52 +80,24 @@ export struct BackupRouteScreen {
         AppToast.show('备份里没有可用数据');
         return;
       }
-      await AppModule.replaceRules.deleteAll();
-      for (const rule of data.replaceRules) {
-        await AppModule.replaceRules.insert(rule);
-      }
-      // 书与书签都是 INSERT OR REPLACE：bookUrl 唯一、书签主键是 time，
-      // 重复导入同一份备份只会覆盖，不会产生重复行。
-      //
-      // book.group 是分组位掩码（上游 BookGroupDao.kt 的 (groupId & :id) > 0 判定：属于组 1+2 的书
-      // group = 3），上游 Restore.kt:133-154 按备份行原样写书、不做任何 id 映射；本端
-      // BookGroupDao.insert 现在也原样保留备份 groupId（@Insert(REPLACE) 写主键，BookGroupDao.kt:48-49），
-      // 所以这里同样**不映射**：group=3 必须还是 3，按「整值查表」会把它落成 0，多组归属就丢了。
-      for (const book of data.books) {
-        await AppModule.books.insert(book);
-      }
-      for (const bookmark of data.bookmarks) {
-        await AppModule.bookmarks.insert(bookmark);
-      }
-      // 划线笔记同样是 INSERT OR REPLACE（主键 time），重复导入同一份备份只会覆盖；
-      // bookUrl 已在解析阶段按书名 + 作者补齐（上游经典备份没有这一列）。
-      for (const marking of data.markings) {
-        await AppModule.markings.insert(marking);
-      }
-      // 分组整表替换，位置照上游：书表在 Restore.kt:133-154，分组在 Restore.kt:173-175。
-      // 上游 replaceAll = BookGroupDao.kt:52-60 的 deleteAll() + insert(*groups)，
-      // 不先清表就会留下「本地独有分组」（恢复后成了 本地 ∪ 备份）。
-      await AppModule.bookGroups.deleteEverything();
-      for (const group of data.groups) {
-        await AppModule.bookGroups.insert(group);
-      }
-      // 书源按 bookSourceUrl 去重：库里已有则整行覆盖（备份里带着源的最新配置），没有才插入。
-      // 不做 deleteAll：上游 Restore 对 bookSource.json 的语义就是逐条 insert(REPLACE)，
-      // 备份里没有的源（用户后来新增的）必须保留。
-      const sourceResult: BookSourceImportResult =
-        await BookSourceImport.importList(data.bookSources, AppModule.bookSources);
-      // RSS 源逐条 insert(REPLACE)：与书源同一「备份内容为准」语义（上游 rssSourceDao.insert），
-      // 不 deleteAll —— 备份里没有的源（用户新增的）必须保留。
-      if (data.rssSources.length > 0) {
-        await AppModule.rssSources.insertSources(data.rssSources);
-      }
-      await AppModule.txtTocRules.deleteAll();
-      for (const tocRule of data.txtTocRules) {
-        await AppModule.txtTocRules.insert(tocRule);
-      }
-      // readConfig 为 null 表示备份里没有这份配置，此时不能拿默认值覆盖用户当前排版
-      if (data.readConfig !== null) {
-        await AppModule.settings.saveReadConfig(data.readConfig);
+      // 落库统一走 help/storage/Restore.ets 的 canonical 执行面（上游 Restore.kt:131-416）：
+      // 本页只负责「取回 Android ZIP + 把结果提示出来」，不再自己写 DAO。
+      const payload = new RestorePayload();
+      payload.books = data.books;
+      payload.bookmarks = data.bookmarks;
+      payload.markings = data.markings;
+      payload.groups = data.groups;
+      payload.bookSources = data.bookSources;
+      payload.rssSources = data.rssSources;
+      payload.replaceRules = data.replaceRules;
+      payload.txtTocRules = data.txtTocRules;
+      payload.readConfig = data.readConfig;
+      // presentFiles 用解析成功的条目：备份里没有的类别不做整表替换
+      // （与上游 fileToListT 的「文件不存在即 no-op」一致）。
+      payload.presentFiles = new Set<string>(data.files);
+      const restoreResult: RestoreResult = await Restore.apply(payload);
+      // 排版落库后仍要把主题推给阅读界面（上游 restore 末尾 ReadConfigUpdateBus 的等价动作）
+      if (restoreResult.readConfigApplied && data.readConfig !== null) {
         MainNavigator.publishReadTheme(data.readConfig.theme);
       }
       MainNavigator.requestShelfRefresh();
@@ -136,7 +108,7 @@ export struct BackupRouteScreen {
         + data.replaceRules.length.toString() + ' 条净化规则、'
         + data.groups.length.toString() + ' 个分组、'
         + data.txtTocRules.length.toString() + ' 条分章规则'
-        + (data.bookSources.length === 0 ? '' : '、书源 ' + sourceResult.summary())
+        + (restoreResult.bookSourceResult === null ? '' : '、书源 ' + restoreResult.bookSourceResult.summary())
         + (data.rssSources.length === 0 ? '' : '、RSS 源 ' + data.rssSources.length.toString() + ' 个')
         + (data.readConfig === null ? '' : '、阅读排版'));
     } catch (err) {

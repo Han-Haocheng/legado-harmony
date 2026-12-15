@@ -1,0 +1,56 @@
+{
+  "case": "webdav-backup-chain",
+  "derivedFrom": "上游 help/storage/Backup.kt:109-118 / :144-150 / :152-367 / :410-433；help/storage/BackupRestoreLock.kt:10-14；help/AppWebDav.kt:216-223",
+  "items": {
+    "lock.serial.events": "enter1,exit1,enter2,exit2,enter3,exit3",
+    "lock.serial.results": "1,2,3",
+    "lock.serial.maxConcurrent": 1,
+    "lock.releaseOnError.events": "a,a-err,b",
+    "lock.releaseOnError.secondResult": "ok",
+    "lock.releaseOnError.notTimeout": true,
+    "zipName.plain": "backup2026-12-15.zip",
+    "zipName.device": "backup2026-12-15-HanPC.zip",
+    "zipName.reserved": "backup2026-12-15-a_b_c.zip",
+    "mode.both": {
+      "local": true,
+      "webdav": true
+    },
+    "mode.local": {
+      "local": true,
+      "webdav": false
+    },
+    "mode.webdav": {
+      "local": false,
+      "webdav": true
+    },
+    "mode.empty": {
+      "local": false,
+      "webdav": false
+    },
+    "mode.WebDAV": {
+      "local": false,
+      "webdav": false
+    },
+    "chain.restoreWebDav.locked": true,
+    "chain.restoreWebDav.orderIncreasing": true,
+    "chain.restoreWebDav.orderFound": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "chain.restoreWebDav.unconfiguredThrows": true,
+    "chain.backupLocked.locked": true,
+    "chain.backupLocked.orderIncreasing": true,
+    "chain.backupLocked.lastBackupBeforeZip": true,
+    "chain.backupLocked.webdavUpload": true,
+    "chain.backupLocked.localGated": true,
+    "chain.repo.backupCall": true,
+    "chain.repo.restoreCall": true,
+    "uiRestoreBlock.canonical": true,
+    "uiRestoreBlock.noDaoWrites": true,
+    "paths.backupPath": true,
+    "paths.zipFilePath": true
+  }
+}
