@@ -56,6 +56,46 @@ const PRODUCT_PINS = [
    'bb0f2b7238c0f473aecb1f59084c7eb23735aaa16ed4ff657aa1a5934410ef65'],
   ['entry/src/main/ets/data/entities/BookVoiceBindingEntity.ets',
    'ab6ba22cd0b15fb6bdc7ab6dc464f32d1f54199e0e3d0558829f170757fbf994'],
+  ['entry/src/main/ets/data/entities/Bookmark.ets',
+   '2104725c75ecb9b2b71b1e73bf743ea8cd625801d195e82b3c6d294b45f1290c'],
+  ['entry/src/main/ets/data/entities/ChapterSpeechAnalysisEntity.ets',
+   '7fc1314678f91cac448e582865b7c9b4abadbb4017f58b373b159a8a9819fe45'],
+  ['entry/src/main/ets/data/entities/ChapterSpeechSegmentEntity.ets',
+   '250d78c592372d0a3c95117c94ee31f7bcb1b839eba2d9b7c26c5c3f33d70ddf'],
+  ['entry/src/main/ets/data/entities/DictRule.ets',
+   'bdd6960d3273ab428ea3f12d6740a781c28918c07ad95e9006c3cd0293c93624'],
+  ['entry/src/main/ets/data/entities/HighlightTagRule.ets',
+   '3c747e001176570340a15f22dcbae43ccac6b7af411666205532e6acd46b8079'],
+  ['entry/src/main/ets/data/entities/HomepageCustomSet.ets',
+   '904f72bd8f4aa13b8d7a1ab7fb0ff4d4c36b4a9e19f39e17dac8fa46c072ede5'],
+  ['entry/src/main/ets/data/entities/HomepageModule.ets',
+   '7be864ab410a6bf20b5666f03aa24177fdca949b7e07aba4fde9530a573dd20d'],
+  ['entry/src/main/ets/data/entities/HttpTTS.ets',
+   '6a7ac9628dcace059e7f42546e47113faf598eefc710b7db165f55a0ebc8636e'],
+  ['entry/src/main/ets/data/entities/ReadAloudVoiceEntity.ets',
+   '9060371d151b20cc33c7da25743fcfdafb3986639413ce0b656c315eb225e235'],
+  ['entry/src/main/ets/data/entities/ReplaceRule.ets',
+   '15bbb3ab2f2853b58b353760f1de57804f8f88751c9693a7dcfe3a7f86249fe4'],
+  ['entry/src/main/ets/data/entities/RssArticle.ets',
+   'c3289dcc623097221743a3b7e9bb14846953a2a37c058f046814377e86790f4d'],
+  ['entry/src/main/ets/data/entities/RssReadRecord.ets',
+   '4b004308155c9f6462125e35d3dbc34f3214ade40447fbf5725471b9b7a949f8'],
+  ['entry/src/main/ets/data/entities/RssStar.ets',
+   'b4aba56f310f3b2667997e7dd55bff8bc46961d5e50cac50edd8818729d18ae7'],
+  ['entry/src/main/ets/data/entities/RuleSub.ets',
+   '7ef31884a22b7b43491e307cd14f47788bccc9d644c593cf8b4694584de4937c'],
+  ['entry/src/main/ets/data/entities/TagGroupRule.ets',
+   '1f17256040a29a7aee650432edf6b6d54bcc9b387fac3ebd570dea14e11f6015'],
+  ['entry/src/main/ets/data/entities/TxtTocRule.ets',
+   'b0958b5af9ddd00165534d9b023158f202d740b217b538747af77c920a1d00fc'],
+  ['entry/src/main/ets/data/repository/BookGroupRepositoryImpl.ets',
+   '3deb87edf109c4dfa112767f312981c35d1b80c912774d3d6e2c7b50b853f6aa'],
+  ['entry/src/main/ets/data/repository/BookmarkRepository.ets',
+   '698339326a187e14170b3588a292405ebd6f210bf8a6b6cfb27fd0e1a6392550'],
+  ['entry/src/main/ets/data/repository/BookmarkRepositoryImpl.ets',
+   '57927e65cd27d3390f464ed1d907c38a67457e9ec49bbb12d8655450e0e57e62'],
+  ['entry/src/main/ets/data/repository/BookshelfRepository.ets',
+   'bb62b649f185fbbaae2686212f799012283188bcea298eca328d86879fe2d990'],
 ];
 
 const COPY_SET = [
@@ -180,7 +220,7 @@ function fail(message) {
 }
 
 // 产品依赖钉断言：调用方只给数据（产品路径 / 钉值），判据在共享模块里只有一份。
-assertProductPins({ selfRoot: REPO, caseDir: join(HERE, '..',), pins: PRODUCT_PINS, fail });
+assertProductPins({ selfRoot: REPO, caseDir: join(HERE, '..'), pins: PRODUCT_PINS, fail });
 
 // 第一遍：读源 + 收集全部 export interface 名（strip-types 擦接口 → import 它们必须写 import type）
 const rendered = new Map();
