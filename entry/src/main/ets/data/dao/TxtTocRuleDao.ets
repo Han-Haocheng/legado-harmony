@@ -31,4 +31,16 @@ export interface TxtTocRuleDao {
 
   /** 清空（备份恢复用） */
   deleteAll(): Promise<void>;
+
+  /**
+   * 上游 TxtTocRuleDao.kt:54-55 @Query("delete from txtTocRules where id < 0") deleteDefault()
+   * —— 内置规则 id 为负数（-1…-100），只清内置不动用户规则。
+   */
+  deleteDefault(): Promise<void>;
+
+  /** 上游 TxtTocRuleDao.kt:39-40 val minOrder: Int = ifNull(min(serialNumber), 0) */
+  minOrder(): Promise<number>;
+
+  /** 上游 TxtTocRuleDao.kt:42-43 val maxOrder: Int = ifNull(max(serialNumber), 0) */
+  maxOrder(): Promise<number>;
 }
