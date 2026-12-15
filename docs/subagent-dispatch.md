@@ -44,6 +44,7 @@
 上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd，取文件必须用：
   git -C /mnt/d/Project/legado-with-MD3 show <pin>:<path>
 不要读工作副本（HEAD 与 pin 不同，会拿到错的代码）。
+取活先跑 `node scripts/dispatch.mjs plan`（口径见 CONTRIBUTING.md §17 与技能 lead-workflow）。
 ```
 
 ### 3. 第 0 步：只读复核（先证伪我）
