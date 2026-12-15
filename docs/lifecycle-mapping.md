@@ -62,6 +62,9 @@ comm -23 实测：58 个文件有 aboutToAppear 但无 aboutToDisappear
 ```
 
 **58 不等于 58 个缺陷**：不用订阅、不开定时器、不隐藏系统栏的页面天然不需要收尾。
+
+> 逐文件判定与登记面（#54；最新读数 **76**，含复算命令、判据与自检脚本）：见 [`docs/facts/lifecycle-no-side-effect.md`](facts/lifecycle-no-side-effect.md)。
+> `view/ReaderView.ets` 已补 `aboutToDisappear`（:420），本卡开卡时点名的缺口已不复现。
 判法是逐个看 §3 表——「这个文件的 `aboutToAppear` 里开了什么副作用？」开了才需要收，没开就在 `PORTING.md` 记一行「无副作用，无需收尾」。
 
 已知具体缺口：
