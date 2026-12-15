@@ -627,16 +627,6 @@ export struct ReaderView {
       }
       return;
     }
-    if (actionId === ReaderMenuActionId.PREV_CHAPTER) {
-      this.menuVisible = false;
-      this.goChapter(-1);
-      return;
-    }
-    if (actionId === ReaderMenuActionId.NEXT_CHAPTER) {
-      this.menuVisible = false;
-      this.goChapter(1);
-      return;
-    }
     Logger.warn('reader menu: unhandled action ' + actionId);
   }
 

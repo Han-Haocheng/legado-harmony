@@ -25,8 +25,6 @@ export class ReaderMenuActionId {
   static readonly SOURCE_EDIT = 'menu_action_source_edit';
   static readonly NIGHT = 'menu_action_night';
   static readonly SETTINGS = 'menu_action_settings';
-  static readonly PREV_CHAPTER = 'menu_action_prev_chapter';
-  static readonly NEXT_CHAPTER = 'menu_action_next_chapter';
 }
 
 /** ReaderShell.onReaderPanel 的既有面板桥 ID（ReaderView 五面板 + 设置）。 */
@@ -43,8 +41,6 @@ export class ReaderPanelId {
 export class ReaderActionId {
   static readonly PREV_PAGE = 'reader_action_prev_page';
   static readonly NEXT_PAGE = 'reader_action_next_page';
-  static readonly PREV_CHAPTER = 'reader_action_prev_chapter';
-  static readonly NEXT_CHAPTER = 'reader_action_next_chapter';
   static readonly AUTO_READ_TICK = 'reader_action_auto_read_tick';
   static readonly REFRESH_TOC_DONE = 'reader_action_refresh_toc_done';
 }
@@ -89,8 +85,6 @@ export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.SOURCE_EDIT, '编辑书源'],
   [ReaderMenuActionId.NIGHT, '夜间'],
   [ReaderMenuActionId.SETTINGS, '更多设置'],
-  [ReaderMenuActionId.PREV_CHAPTER, '上一章'],
-  [ReaderMenuActionId.NEXT_CHAPTER, '下一章'],
   // #431 C3 下栏行1 的翻页文案（键是 ReaderActionId，与上列菜单动作 ID 不同域，共用本表以免起第二份文案）
   [ReaderActionId.PREV_PAGE, '上一页'],
   [ReaderActionId.NEXT_PAGE, '下一页']
