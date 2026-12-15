@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-media-control",
+  "title": "朗读波2-a（issue #403）：章节标题朗读 + 后台通知/锁屏媒体键（源级接线 + 纯函数语义表；无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/service/BaseReadAloudService.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/receiver/MediaButtonReceiver.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/res/xml/pref_config_aloud.xml"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 /mnt/d/Project/legado-with-MD3（可用 APK2HAP_UPSTREAM_ROOT 重定位）。本 case 不作 1:1 golden：本卡是服务层接线 + 纯函数语义卡，上游 shouldReadChapterTitle 依赖 ReadBook/Room/Service 上下文，本端没有可逐项对拍的产物（见 README 证据边界）。g3 现场读上游 .kt 做锚点核对，上游缺失时该 stage SKIP 放行。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "verify",
+      "title": "章节标题条语义（7）+ 媒体键决策（16）+ 上游锚点（8）+ 接线（14）",
+      "argv": [
+        "node",
+        "cases/readaloud-media-control/verify.mjs",
+        "--stage",
+        "all",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 4,
+    "items": 45,
+    "note": "g1 = 7 场景（标题条判定 + 游标归零 + trim）；g2 = 16 场景（媒体键 5 + 状态机 8 + 通知标题 3）；g3 = 8 条上游锚点；g4 = 14 条接线（每条偏好 ≥1 个非设置类消费者）。无 golden / 无 fidelity：本卡不产等价性证据，只给纯函数语义与源级接线的可断言读数（见 README 证据边界）；items 必须为 45。"
+  }
+}

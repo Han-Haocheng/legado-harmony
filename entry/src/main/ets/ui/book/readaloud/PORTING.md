@@ -76,3 +76,15 @@
 
 - [x] 缓存保留时长（audioCacheCleanTime，真实读写）
 - [ ] 缓存文件列表 / 清空 / 日志：不可用 —— 朗读走 HTTP 流，无落盘缓存索引与 TTS 日志通道
+
+## 服务侧波 2-a：章节标题朗读 + 后台通知/锁屏媒体键（#403，2026-12-15）
+
+本节是服务侧（`service/audio/**`、`help/audio/**`、`model/audio/**`）的对应物，视图功能点不在此变更。
+
+- [x] 章首念章节标题：`help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets`（108 行）+ `service/audio/BaseReadAloudService.ets`（标题条插入与游标归零）；证据 `cases/readaloud-media-control` g1（7 场景）+ g3（上游 4 条锚点）
+- [x] 后台通知栏条目：`service/audio/ReadAloudBackgroundTask.ets` 的 `updateMetadata` / `updatePlaybackState` / `setLaunchAbility`，由 `model/audio/ReadAloud.ets` 的 `syncBackgroundNotification`（订阅会话状态）推送；证据 g4（元数据/播放态/点按回跳 3 条接线）
+- [x] 锁屏 / 播控中心 / 耳机键：`ReadAloudBackgroundTask.registerMediaControl` 注册 `play`/`pause`/`stop`/`playNext`/`playPrevious`/`handleKeyEvent`；决策在 `service/audio/ReadAloudMediaControl.ets`（158 行）
+- [x] `mediaButtonPerNext` / `readAloudByMediaButton` / `mediaButtonOnExit` 三条偏好各有非设置类消费者；证据 g2（16 场景）+ g4（每条偏好 ≥1 个消费者）
+- [ ] 真机通知栏 / 锁屏键 / 蓝牙键 / 耳机键的实际键码与抢占：**未验证**（设备项，见 `docs/known-deviations.md`「朗读波 2-a」节）
+- [ ] 通知点按直开阅读页（带 bookUrl）：**未做**（鸿蒙侧只能回本 UIAbility，平台替身已登记）
+- [ ] 通知书名显示：当前回落 `bookUrl`（会话存储不带书名，已登记为数据缺口）

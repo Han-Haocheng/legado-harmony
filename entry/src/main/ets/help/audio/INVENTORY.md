@@ -110,6 +110,8 @@
 | `HttpReadAloudService.kt` 主干 (~400) | `service/audio/HttpReadAloudService.ets` (296) | 逐句合成+播放+预取 1 句+章末决策 |
 | `BaseReadAloudService` 的 MediaSession/前台服务 | `service/audio/ReadAloudBackgroundTask.ets` (186) | AVSession 元数据/播放态 + AUDIO_PLAYBACK 长时任务 |
 | `help/readaloud/playback/ReadAloudAudioStore.kt` (157) | `.../playback/ReadAloudAudioStore.ets` (284) | 下载区目录/文件名、无声占位判定、进度、按章增删、DAO 端口 |
+| `BaseReadAloudService` 的 `shouldReadChapterTitle` (:483,548-565) | `help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets` (108) + `service/audio/BaseReadAloudService.ets` (:329-353) | 章首标题条（判定 + titleCueCount + 游标归零） |
+| `BaseReadAloudService` 的媒体会话 Callback + `MediaButtonReceiver.kt` (42-118) | `service/audio/ReadAloudMediaControl.ets` (158) + `service/audio/ReadAloudBackgroundTask.ets` (328) + `model/audio/ReadAloud.ets` (onBg*) | 播控中心/锁屏键 play/pause/stop/上下（段或章按 `mediaButtonPerNext`）+ 通知栏元数据与点按回跳 |
 | `HttpReadAloudService` 的 startAudioDownload + synthesizeChapterToFiles (~160) | `.../playback/ReadAloudAudioDownloader.ets` (180) | 章节区间批量合成、跳过已下载、失败计数、可取消 |
 | `HttpReadAloudService.useStreamPlayback()` (~30) | `ReadAloudAudioPlayer.playUrl` + 服务侧分支 | 直读：GET 源 URL 直接交给 AVPlayer；POST 源退回文件合成 |
 
@@ -130,12 +132,13 @@
 **服务层**
 - `HttpReadAloudService.kt`(2149) 已搬主干（合成/播放/预取/直读/下载）；仍未搬：ExoPlayer 媒体时钟与
   `scheduleCueSounds` 音效轨、BGM 同步、流式读取的「边下边播+断点」细节、多角色音色路由。
-- `BaseReadAloudService.kt` 未搬部分：章首「念章节标题」（`shouldReadChapterTitle` + title cue）、
-  媒体会话/通知/前台服务类型/音频焦点/唤醒锁/WiFi 锁/电话状态监听/胶囊悬浮窗/锁屏控制。
+- `BaseReadAloudService.kt` **波 2-a（2026-12-15，#403）已搬**：章首「念章节标题」（`shouldReadChapterTitle` + title cue，
+  `help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets` 108 行）、媒体会话/通知栏条目/媒体键与锁屏键（`service/audio/ReadAloudBackgroundTask.ets` 328 行
+  的 AVSession 回调 + `service/audio/ReadAloudMediaControl.ets` 158 行的决策，消费者 `model/audio/ReadAloud.ets` 654 行）。
   （`bookSession` 进度落库 2026-12-15 已搬，见 issue #396：`BaseReadAloudService.updateProgress` →
   `BookDao.upReadAloudProgress`，装配点在 `di/AppModule.init` 的 `setProgressSink`。）
-  原因：前者需要「标题是否算朗读单元」的设置语义（P3 随多角色/胶囊一起），后者是 Android 平台能力，
-  鸿蒙对应实现（AVSession、后台任务、窗口）属 P1/P3，且都要真机验证。
+  仍未搬：前台服务类型/音频焦点/唤醒锁/WiFi 锁/电话状态监听/胶囊悬浮窗。原因：都是 Android 平台能力，
+  鸿蒙对应实现（音频焦点、窗口、权限）属 P3，且都要真机验证；平台替身与失效范围见 docs/known-deviations.md「朗读波 2-a」节。
 - `TTSReadAloudService.kt` 未搬部分：预取窗口（`SystemTtsSpeechWindow`）、`completedAhead`/`respeak` 补念、
   `onRangeStart` 偏移还原、逐句音色/音高切换、`awaitEngineIdle`、多角色音色路由。原因：上游这些逻辑建立在
   「引擎报逐字进度 + 可 setVoice」之上，鸿蒙系统引擎只有段落粒度回调且音色是 person 数字，机械照抄会得到
