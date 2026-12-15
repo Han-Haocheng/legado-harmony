@@ -277,7 +277,7 @@ export struct ReadAloudRouteScreen {
         .fontWeight(FontWeight.Medium)
         .fontColor(this.colors().text)
         .width('100%')
-      Text('音色/角色需要 ReadAloudDeps.configure(voiceDao, castDao, httpSourceStore, chapterLoader, context)。')
+      Text('音色/角色需要 ReadAloudDeps.configure(voiceDao, castDao, httpSourceStore, httpEngines, chapterLoader, context)，装配点是 di/AppModule.init。')
         .fontSize(HosType.caption)
         .fontColor(this.colors().subText)
         .width('100%')

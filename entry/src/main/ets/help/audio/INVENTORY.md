@@ -120,7 +120,7 @@
 | 优先级 | 内容 | 理由 | 依赖 |
 | --- | --- | --- | --- |
 | **P0（已完成）** | 本地系统 TTS 朗读 + 播放控制 + 章节切换 + 定时 + 切分 | 唯一不依赖其它未移植模块就能出声的路径 | CoreSpeechKit |
-| **P1** | 阅读器接线：注入 `ReadAloud.setChapterLoader`（正文/标题/位置），把进度事件接回阅读页 | 没有它朗读只知道「章节号」，不知道正文 | 阅读器侧（他人域） |
+| **P1（已完成 2026-12-15，issue #396 波1）** | 接线：组合根一次 `ReadAloudDeps.configure(...)`（正文来源 + 音色/角色 DAO + HTTP 源 + 平台 context），阅读器 `startAloud()` 注入 | 此前调用点 0：朗读只知道「章节号」，不知道正文 | 已落在 `di/AppModule.init` + `view/ReaderView.ets` |
 | **P1** | 后台续播：AVSession + `backgroundTaskManager` 长时任务 AUDIO_PLAYBACK + `soundChannel=12` | 息屏/切后台当前会被截断（MCP 已核实） | 系统音频接口 |
 | **P2** | HttpReadAloudService：HttpTts 合成器（AnalyzeUrl + JS 规则）、文件缓存、AVPlayer 连播、听书下载 | 上游最大的未做块，且要接我们的 JS 引擎 | AnalyzeUrl/JsRuleEval、AVPlayer |
 | **P2** | 设置页 UI（引擎/音色/语速/定时/划分方式） | 有 `ReadAloudSettings` 就能做，纯 UI | 设置页 owner |
@@ -133,9 +133,11 @@
 - `HttpReadAloudService.kt`(2149) 已搬主干（合成/播放/预取/直读/下载）；仍未搬：ExoPlayer 媒体时钟与
   `scheduleCueSounds` 音效轨、BGM 同步、流式读取的「边下边播+断点」细节、多角色音色路由。
 - `BaseReadAloudService.kt` **波 2-a（2026-12-15，#403）已搬**：章首「念章节标题」（`shouldReadChapterTitle` + title cue，
-  `help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets` 108 行）、媒体会话/通知栏条目/媒体键（`service/audio/ReadAloudBackgroundTask.ets` 328 行
+  `help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets` 108 行）、媒体会话/通知栏条目/媒体键与锁屏键（`service/audio/ReadAloudBackgroundTask.ets` 328 行
   的 AVSession 回调 + `service/audio/ReadAloudMediaControl.ets` 158 行的决策，消费者 `model/audio/ReadAloud.ets` 654 行）。
-  仍未搬：前台服务类型/音频焦点/唤醒锁/WiFi 锁/电话状态监听/胶囊悬浮窗/`bookSession` 进度落库。原因：后者是 Android 平台能力，
+  （`bookSession` 进度落库 2026-12-15 已搬，见 issue #396：`BaseReadAloudService.updateProgress` →
+  `BookDao.upReadAloudProgress`，装配点在 `di/AppModule.init` 的 `setProgressSink`。）
+  仍未搬：前台服务类型/音频焦点/唤醒锁/WiFi 锁/电话状态监听/胶囊悬浮窗。原因：都是 Android 平台能力，
   鸿蒙对应实现（音频焦点、窗口、权限）属 P3，且都要真机验证；平台替身与失效范围见 docs/known-deviations.md「朗读波 2-a」节。
 - `TTSReadAloudService.kt` 未搬部分：预取窗口（`SystemTtsSpeechWindow`）、`completedAhead`/`respeak` 补念、
   `onRangeStart` 偏移还原、逐句音色/音高切换、`awaitEngineIdle`、多角色音色路由。原因：上游这些逻辑建立在
@@ -207,7 +209,7 @@
      字段名一致，消费方不用改。
    - 在那之前，朗读设置只从本文件自己的 preference JSON 读（`read_aloud_settings_json`），UI 设置页写的
      PreferKey 键**不会**自动出现在朗读里 —— 这是本批已知缺口，需 §7.3 的接线来闭合。
-4. **HTTP TTS 接线（P2，代码已就绪，差三处外部接线）**：
+4. **HTTP TTS 接线（2026-12-15 #396 已接线：`di/AppModule.init` 的 `ReadAloudDeps.configure` 注入 `HttpTtsSourceStoreImpl` 与 `cacheDir`；`ReadAloudDeps.applyTo` 生效）**：
    - `ReadAloud.shared().configureHttpTts(store, cacheDir)`：`store` 是 `HttpTtsSourceStore`（只差
      `findById(id): Promise<HttpTTS | null>`，等数据层 `HttpTTSDao` 落地后一行实现；本批不越界建表）；
      `cacheDir` 传 `context.cacheDir`；
@@ -289,7 +291,9 @@
 | 文件 | 行数 | 职责 | 上游对照 |
 | --- | ---: | --- | --- |
 | `ReadAloudContract.ets` | 173 | UiState / Intent / Effect | `ReadAloudPlayerContract.kt`(108) + `ReadAloudSettingsUiState.kt`(61) |
-| `ReadAloudDeps.ets` | 52 | UI 侧依赖注入点（voiceDao / castDao / httpSourceStore / chapterLoader / context） | Koin 注入点的鸿蒙对应物 |
+| `ReadAloudDeps.ets` | 87 | UI 侧依赖注入点（voiceDao / castDao / httpSourceStore / httpEngines / chapterLoader / context）+ `isWired()` + `applyTo(ReadAloud)` | Koin 注入点的鸿蒙对应物（装配点 = `di/AppModule.init`） |
+| `help/audio/ReadAloudEngineCatalog.ets` | 120 | 朗读引擎清单（系统源 + HTTP 源）与「选择 → ttsEngine」序列化 | `ReadAloudDelegate.kt:142-178` + `ReadAloudPlayerCoordinator.kt:382-398` |
+| `service/audio/ReadAloudWiring.ets` | 102 | 端口实现：HTTP 源查询 / 章节正文来源 / 进度落盘 | `ReadAloudBookSession.kt` + `BookContentAdapter.ets`（复用同一管线） |
 | `ReadAloudViewModel.ets` | 534 | 装载音色/角色/设置、意图分发、订阅会话与下载进度、能力探测 | `ReadAloudPlayerViewModel.kt`(335) |
 | `ReadAloudRouteScreen.ets` | 873 | 页面：能力横幅 / 播放控制 / 语速 / 定时 / 音色 / 角色 / **子页入口（3 组 5 项）** / 下载 | `ReadAloudPlayerScreen.kt`(773) + `ReadAloudVoiceSheet.kt`(254) + `ReadAloudTimerSheet.kt`(172) |
 
@@ -300,16 +304,14 @@
 - 音色列表里系统音色行显示「系统音色（本 SDK 不可用）」，选中它会被 VM 拒绝并 toast；
 - 数据层未接线时显示「数据层未接线」横幅并给出 `ReadAloudDeps.configure(...)` 的调用签名。
 
-### 10.3 接线（需要 Lead 在 `ui/main/` 与 `EntryAbility` 做，属别域）
+### 10.3 接线（已完成 2026-12-15，issue #396 波1）
 
-1. `MainNavKey.ets` 加 `export const ROUTE_READ_ALOUD: string = 'book/readaloud';` 与参数类
-   `ReadAloudRouteParam { bookUrl: string; bookTitle: string; autoPlay: boolean }`（或复用现有参数类）；
-2. `MainNavGraph.ets` 的 `routeName` 分派里加一支：
-   `ReadAloudRouteScreen({ bookUrl: param.bookUrl, bookTitle: param.bookTitle, autoPlay: param.autoPlay, onBack: onNavigateBack })`；
-3. `EntryAbility` 里调用
-   `ReadAloudDeps.shared().configure(new ReadAloudVoiceDaoImpl(store), new CastCharacterDaoImpl(store), httpStore, loader, context)`，
-   其中 `store = AppDatabase.getStore()`；`httpStore` 是 `HttpTtsSourceStore` 实现（`findById`），
-   `loader` 是章节正文来源。
+路由面（`MainNavKey` / `MainNavGraph` 的 `ROUTE_READ_ALOUD`）此前已落地。剩余的依赖装配一次做完：
+
+- 装配点：`di/AppModule.init` 末尾（组合根唯一一处）调用
+  `ReadAloudDeps.shared().configure(AppModule.readAloudVoices, AppModule.castCharacters, new HttpTtsSourceStoreImpl(...), AppModule.httpTtsEngines, createReadAloudChapterLoader(...), context)`；
+- 进度端口：`BaseReadAloudService.setProgressSink(new WriteFunctionProgressSink(... AppModule.bookDao!.upReadAloudProgress ...))`；
+- 注入朗读单例：`ReadAloudDeps.applyTo` 由朗读设置页（`ReadAloudViewModel.load`）与阅读器起播（`ReaderView.startAloud`）各调一次（幂等）。
 
 ### 10.4 未搬（UI 侧）
 
