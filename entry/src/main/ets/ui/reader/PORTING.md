@@ -118,11 +118,11 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 | 首行处理 | 缩进前置只进每段首行（ContentProcessor 前置）；分页 firstLineWidthPx = contentWidth − indentWidth（ReaderPaginator.kt:612） | 已 1:1（分页器移植完整），无改动 | — |
 | 标点悬挂/断行 | ChineseLineBreaker 对称引号角色 + PULL_PREVIOUS/REWIND/HANG 四模式 | 已 1:1 逐行转写（ChineseLineBreaker.ets），无改动 | — |
 | 章节标题样式 | titleBold（resolveWeight 1→BOLD/2→细/100..900 直取，LegacyReaderPaginationStyleFactory.kt:113）；titleColor/DayNight（0=跟随正文色，ReadBookConfig.kt:602）；titleMode==1 居中（LegacyReaderChapterPaginator.kt:319） | **断链修复**：渲染侧硬编码 FontWeight.Bold + 正文色 + 左对齐 → titleWeight()（resolveWeight 同式）+ titleColorHex()（白天/夜间 0=跟随正文）+ titleTextAlign()（titleMode==1 → Center）；测量侧 buildTitleParagraph 字重/对齐同源 | — |
-| 页眉页脚信息行 | 三槽（左/中/右）+ 分隔线 + 内边距 + tip 颜色（ReaderTipRowLayout 语义）；showHeaderLine/showFooterLine 开关（ReadBookConfig.kt:385-389） | 三槽结构已 1:1（ReaderView.tipRow）；#277 加菜单开合让位（下节） | — |
+| 页眉页脚信息行 | 三槽（左/中/右）+ 分隔线 + 内边距 + tip 颜色（ReaderTipRowLayout 语义）；showHeaderLine/showFooterLine 开关（ReadBookConfig.kt:385-389） | 三槽结构已 1:1（ReaderView.tipRow）；#277 让位机制保留，**#432 C4 起让位判据 = chrome 显隐（chromeVisible）**，不再是「菜单开合」 | — |
 
 ### 页面结构（#261 教训吸收）
 
-- 常驻 topBar（返回/书名/书签/划线/目录/设置）与 bottomBar（上一章/进度/下一章）**并入阅读菜单 bindContentCover 层**（上游 menuBar 显隐语义：ReadBookScreen.kt menuBar）；正文区常驻全屏，阅读态屏幕只有正文 + 页眉/页脚提示行。
+- 上下栏已迁统一壳槽位：**上栏 = HdsNavDestination 标题栏**（`ReaderShell.titleBarOf`，#430 起承载返回/书名/章节名/尾入口）、**下栏 = 壳尾槽 `ReaderBottomBar`**（`ReaderChrome` bottomSlot，#431 起两行命令栏）；#430/#432 已删除芯内自绘 topBar/bottomBar，正文区常驻全屏，阅读态屏幕只有正文 + 页眉/页脚提示行。
 - 上下栏在场时（chromeVisible=true，与 C4 前的「菜单打开」同态）：页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制；#432 C4 起判据由菜单开合改为 chrome 显隐），正文测量面积不变、分页零重排。
 - 菜单四动作 目录/界面/亮度/朗读 保持（ReaderMenuPanel bottomActions 顺序 = 上游 MenuBottomBar）；界面/目录经 openMenuPanel 直达同一 sheetType，菜单本体无第二套面板。
 

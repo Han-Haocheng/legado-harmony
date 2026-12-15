@@ -42,7 +42,7 @@
         "阅读壳容器"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #429 登记：canonical = ui/reader/ReaderChrome.ets#ReaderChrome（三区骨架 + zIndex 层叠让位）。C1 只搭骨架；上栏内容由 C2(#430) 填、下栏内容由 C3(#431) 填、ReaderView 既有自绘上下栏由 C4(#432) 删。"
+      "note": "2026-12-15 issue #429 登记：canonical = ui/reader/ReaderChrome.ets#ReaderChrome（三区骨架 + zIndex 层叠让位）。C1 只搭骨架；上栏内容由 C2(#430) 填、下栏内容由 C3(#431) 填、ReaderView 既有自绘上下栏由 C4(#432) 删；漫画主体并入同一壳由 #433 C5 完成（ReaderShell.bodySlot 按 contentFormOf(book.type) 分流 ReaderView / MangaReaderView，尾槽形态随之分叉）。"
     },
     {
       "id": "readerBottomBar",
@@ -55,7 +55,7 @@
       "deletePlan": null,
       "aliases": [],
       "enforceTargetCmd": null,
-      "note": "2026-12-16 issue #431 C3 登记（原「未登记」由 find-reuse 报出）。旧实现已在同一 PR #462 全部删除，仓库无第二套并行：view/ReaderView.ets bottomBar 34 行（:2396-2429）+ 显隐条件与调用点 4 行（:2813-2816）+ ui/reader/ReaderMenu.ets bottomActions 7 行（:63-69）+ 其渲染行 8 行（:215-222）。HDS 无命令栏整件，故自研容器 + AppTheme.colorsOf(theme) token（view/Theme.ets:27-44，内部即 HosColors sys.color 字色令牌），几何复用 ReaderMenuDefs 常量（行高 48 / 触控 40 / 栏圆角 16，ReaderMenuDefs.ets:87-91），栏高取 ReaderChrome 的 READER_CHROME_BOTTOM_BAR_HEIGHT。manga / video 形态只留槽位与空动作表，动作由 C5(#433) / C6(#434) 填。callers=1（仅 ui/reader/ReaderShell.ets 导入并挂进 chromeBottom）。"
+      "note": "2026-12-16 issue #431 C3 登记（原「未登记」由 find-reuse 报出）。旧实现已在同一 PR #462 全部删除，仓库无第二套并行：view/ReaderView.ets bottomBar 34 行（:2396-2429）+ 显隐条件与调用点 4 行（:2813-2816）+ ui/reader/ReaderMenu.ets bottomActions 7 行（:63-69）+ 其渲染行 8 行（:215-222）。HDS 无命令栏整件，故自研容器 + AppTheme.colorsOf(theme) token（view/Theme.ets:27-44，内部即 HosColors sys.color 字色令牌），几何复用 ReaderMenuDefs 常量（行高 48 / 触控 40 / 栏圆角 16，ReaderMenuDefs.ets:87-91），栏高取 ReaderChrome 的 READER_CHROME_BOTTOM_BAR_HEIGHT。manga 形态已由 #433 C5（2026-12-16）填充：行2 = 目录 / 缩放 / 设置（目录与设置复用 TOC / INTERFACE，缩放新增 MANGA_ZOOM），动作落 MangaReaderView（openSheet(CATALOG) / toggleZoom / openCategory(READING)），命令经 ReaderBottomActionJump 单槽 + bottomActionSeq；video 形态仍只留槽位与空动作表，归 C6(#434)。callers=1（仅 ui/reader/ReaderShell.ets 导入并挂进 chromeBottom）。"
     },
     {
       "id": "zipDecompress",
@@ -228,7 +228,7 @@
         "菜单动作表"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-13 reader-complete 登记新增：阅读菜单动作分派只认这一张表，新增动作先加 ID 再补 ReaderView.onMenuAction 分支。callers 2026-12-16 复算：此前 2 为陈旧值，实际 5（ReaderBottomBar / ReaderChrome / ReaderMenu / ReaderShell / ReaderView）。"
+      "note": "2026-12-13 reader-complete 登记新增：阅读菜单动作分派只认这一张表，新增动作先加 ID 再补消费点分支（文本芯 ReaderView.onMenuAction；漫画芯 MangaReaderView.onBottomActionSeqChange，#433 C5 起）。callers 2026-12-16 复算：基线 5（ReaderBottomBar / ReaderChrome / ReaderMenu / ReaderShell / ReaderView），#433 C5 起 MangaReaderView 为第 6 个消费方。"
     },
     {
       "id": "ui-preview",
@@ -1192,7 +1192,7 @@
         "漫画阅读中设置"
       ],
       "crossRef": "mangaConfigScreen",
-      "note": "2026-12-16 issue #433/#435 登记（GLM 裁决 2026-12-16 选 A：走 exempt）：canonical = 阅读页内设置面板（@Prop theme/settings/category + onCategory/onBool/onNumber/onClose；宿主 MangaReaderView.ets:889-905 → :381-393 → MangaReaderModel.updateBoolSetting/updateNumberSetting）。与族 mangaConfigScreen（全局默认配置页）是同一上游能力的两处入口，按 exempt 段判据保留两族、不合并（crossRef=mangaConfigScreen）。收紧① exempt 只豁免入口/作用域，不豁免行形态：两侧同形态行仍按 #435④ 收敛到 ui/common/settings/**，禁各写第二份行实现。收紧② 3 组同字段差异逐条：hideTitle（本页「隐藏书名」MangaSettingsView.ets:321 vs 配置页「隐藏章节首尾提示」MangaConfigScreen.ets:272-282）、disableMangaCrossFade（本页「禁用交叉淡入」:282 vs 配置页「图片淡入」:372-382）、longClick/disableClickScroll（标签与极性均不同，对照 MangaReaderModel.ets:647-659）。收紧③ 不新增数据键：只用既有 PreferKey/模型字段；引入「作用域模式」类概念须用户批。收紧④ 搜索一致性：MANGA_SETTING_SPECS 29 条与两族行一一对应，删/改行前先改 spec。"
+      "note": "2026-12-16 issue #433/#435 登记（GLM 裁决 2026-12-16 选 A：走 exempt）：canonical = 阅读页内设置面板（@Prop theme/settings/category + onCategory/onBool/onNumber/onClose；宿主 MangaReaderView.ets:792（MangaSettingsView 挂载块）→ :455/:462（onBool/onNumber）→ MangaReaderModel.updateBoolSetting/updateNumberSetting；上述行号取自 #433 C5 之后）。与族 mangaConfigScreen（全局默认配置页）是同一上游能力的两处入口，按 exempt 段判据保留两族、不合并（crossRef=mangaConfigScreen）。收紧① exempt 只豁免入口/作用域，不豁免行形态：两侧同形态行仍按 #435④ 收敛到 ui/common/settings/**，禁各写第二份行实现。收紧② 3 组同字段差异逐条：hideTitle（本页「隐藏书名」MangaSettingsView.ets:321 vs 配置页「隐藏章节首尾提示」MangaConfigScreen.ets:272-282）、disableMangaCrossFade（本页「禁用交叉淡入」:282 vs 配置页「图片淡入」:372-382）、longClick/disableClickScroll（标签与极性均不同，对照 MangaReaderModel.ets:647-659）。收紧③ 不新增数据键：只用既有 PreferKey/模型字段；引入「作用域模式」类概念须用户批。收紧④ 搜索一致性：MANGA_SETTING_SPECS 29 条与两族行一一对应，删/改行前先改 spec。"
     },
     {
       "id": "mangaConfigScreen",
