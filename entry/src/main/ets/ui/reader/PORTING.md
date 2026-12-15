@@ -122,7 +122,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 
 ### 页面结构（#261 教训吸收）
 
-- 上下栏已迁统一壳槽位：**上栏 = HdsNavDestination 标题栏**（`ReaderShell.titleBarOf`，#430 起承载返回/书名/章节名/尾入口）、**下栏 = 壳尾槽 `ReaderBottomBar`**（`ReaderChrome` bottomSlot，#431 起两行命令栏）；#430/#432 已删除芯内自绘 topBar/bottomBar，正文区常驻全屏，阅读态屏幕只有正文 + 页眉/页脚提示行。
+- 上下栏已迁统一壳槽位：**上栏 = HdsNavDestination 标题栏**（`ReaderShell.titleBarOf`，#430 起承载返回/书名/章节名/尾入口）、**下栏 = 壳尾槽 `ReaderBottomBar`**（`ReaderChrome` bottomSlot，#431 起两行命令栏）；#430/#432 已删除芯内自绘 topBar/bottomBar，正文区常驻全屏，阅读态屏幕只有正文 + 页眉/页脚提示行。#433 C5 起漫画芯、#434 C6 起视频芯同用该壳（视频档暂无上栏尾菜单，原因见 `ReaderShell.titleBarOf` 注释）。
 - 上下栏在场时（chromeVisible=true，与 C4 前的「菜单打开」同态）：页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制；#432 C4 起判据由菜单开合改为 chrome 显隐），正文测量面积不变、分页零重排。
 - 菜单四动作 目录/界面/亮度/朗读 保持（ReaderMenuPanel bottomActions 顺序 = 上游 MenuBottomBar）；界面/目录经 openMenuPanel 直达同一 sheetType，菜单本体无第二套面板。
 

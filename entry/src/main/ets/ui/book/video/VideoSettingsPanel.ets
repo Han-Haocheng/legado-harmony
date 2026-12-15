@@ -21,8 +21,9 @@
  *
  * 消费者归属（本面板只做「行 + 对齐读写」，不造行为消费者）：
  *   videoPlaySpeed → 本屏 Video 构造参数 currentProgressRate（VideoPlayerScreen.ets，唯一消费点）
- *   videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled
- *     → 消费点未接线：起播 / 全屏归 #434 主体区（C6b）；弹幕数据面未移植、悬浮窗需 PiP 能力（后续卡）。
+ *   videoAutoPlay / videoStartFull → #434 C6b 起真实消费：视频 onPrepared 后起播 / 首次准备完成后 requestFullscreen(true)；
+ *     两处与消费点共用本文件的 readVideoAutoPlay / readVideoStartFull 读出口（不新起第二份读法）
+ *   videoDanmakuShow / videoFloatingEnabled → 消费点未接线：弹幕数据面未移植、悬浮窗需 PiP 能力（后续卡）。
  *
  * 未接线项：videoLongPressSpeed（上游 VideoPlay.kt:176-178，VideoSettingsSheet 的 press_speed 滑杆）
  *   本面板不接 —— 本屏没有长按手势，进面板只会是一条不生效的滑杆；只在该键位置用 SettingsHintText
@@ -90,6 +91,27 @@ export function readVideoSpeedIndex(): number {
   }
 }
 
+/** #434 C6：videoAutoPlay / videoStartFull 的读出口（#434 C6b 起 VideoPlayerScreen 起播与起始全屏消费它）。
+ *  读法与行内一致（compatDsBoolean：Boolean / "1" / 1 三种存储形态都能读回）；读失败与未初始化都回退 false
+ *  （对上游 `getInt(key) != 0`）。 */
+export function readVideoAutoPlay(): boolean {
+  return readVideoSwitch(PreferKey.videoAutoPlay);
+}
+
+export function readVideoStartFull(): boolean {
+  return readVideoSwitch(PreferKey.videoStartFull);
+}
+
+function readVideoSwitch(key: string): boolean {
+  try {
+    const prefs: ConfigPrefs = AppConfigStore.preferences;
+    return compatDsBoolean(prefs, key, false);
+  } catch (error) {
+    Logger.error('VideoSettingsPanel: 读视频开关失败（回退 false）：' + (error as Error).message);
+    return false;
+  }
+}
+
 /** 写 PreferKey.videoPlaySpeed（上游 VideoPlay.playSpeed setter 同口径）；失败提示但不阻断 UI */
 export function writeVideoSpeedIndex(index: number): void {
   try {
@@ -113,10 +135,11 @@ export struct VideoSettingsPanel {
 
   aboutToAppear(): void {
     this.playSpeedIndex = readVideoSpeedIndex();
+    // #434 C6：起播 / 起始全屏两个键走与消费点同一读出口（readVideoAutoPlay / readVideoStartFull）
+    this.autoPlay = readVideoAutoPlay();
+    this.startFull = readVideoStartFull();
     try {
       const prefs: ConfigPrefs = AppConfigStore.preferences;
-      this.autoPlay = compatDsBoolean(prefs, PreferKey.videoAutoPlay, false);
-      this.startFull = compatDsBoolean(prefs, PreferKey.videoStartFull, false);
       this.danmakuShow = compatDsBoolean(prefs, PreferKey.videoDanmakuShow, false);
       this.floatingEnabled = compatDsBoolean(prefs, PreferKey.videoFloatingEnabled, false);
     } catch (error) {
@@ -161,7 +184,7 @@ export struct VideoSettingsPanel {
         })
         SwitchRow({
           title: '自动播放',
-          description: '进入播放页自动起播（videoAutoPlay）；本屏起播逻辑未接线，本键先只落偏好',
+          description: '进入播放页自动起播（videoAutoPlay）；#434 C6b 起真实消费：视频准备完成后起播',
           checked: this.autoPlay,
           rowKey: 'videoAutoPlay',
           onCheckedChange: (value: boolean): void => {
@@ -171,7 +194,7 @@ export struct VideoSettingsPanel {
         })
         SwitchRow({
           title: '起始全屏',
-          description: '进入播放页直接全屏（videoStartFull）；本屏无全屏 / 转屏切换，本键先只落偏好',
+          description: '进入播放页直接全屏（videoStartFull）；#434 C6b 起真实消费：首次准备完成后请求全屏，退出走组件自带控制器',
           checked: this.startFull,
           rowKey: 'videoStartFull',
           onCheckedChange: (value: boolean): void => {

@@ -5,7 +5,8 @@
  * 的按钮行与滑杆区间；上游 ReadBookConfig.menuIconShowText 默认 true，本端以文字标签为主形态。
  * 图标只用仓内已验证可用的 sys.symbol（AppIcons.ets 同款）。
  * 新增动作 = 先加 ID，再在消费点补分支：文本芯 = ReaderView.onMenuAction（经 ReaderView.onBottomActionSeqChange 转投），
- * 漫画芯 = MangaReaderView.onBottomActionSeqChange（#433 C5 起）；两处缺一即门禁红。
+ * 漫画芯 = MangaReaderView.onBottomActionSeqChange（#433 C5 起），视频芯 = VideoPlayerScreen.onBottomActionSeqChange
+ * （#434 C6 起）；三处缺一即门禁红。
  */
 
 /** 底部四动作（顺序 = 上游 MenuBottomBar：目录 / 界面 / 亮度 / 朗读）。 */
@@ -33,6 +34,11 @@ export class ReaderMenuActionId {
   static readonly SOURCE_EDIT = 'menu_action_source_edit';
   static readonly NIGHT = 'menu_action_night';
   static readonly SETTINGS = 'menu_action_settings';
+  /** #434 C6：视频下栏行2「全屏」——落既有播放控制 VideoController.requestFullscreen / exitFullscreen
+   *  （SDK component/video.d.ts:540 / :550，@since 7；SDK 说明：组件自带全屏只把视频内容设为全屏并显示默认控制器）。
+   *  新增 ID 的理由：仓内此前零全屏动作（全树 grep 全屏|fullscreen 只命中设置项文案与无关注释），
+   *  与 TOC / INTERFACE 等既有动作不同域，无既有 ID 可复用。 */
+  static readonly VIDEO_FULLSCREEN = 'menu_action_video_fullscreen';
 }
 
 /** ReaderShell.onReaderPanel 的既有面板桥 ID（ReaderView 五面板 + 设置）。 */
@@ -51,6 +57,9 @@ export class ReaderActionId {
   static readonly NEXT_PAGE = 'reader_action_next_page';
   static readonly AUTO_READ_TICK = 'reader_action_auto_read_tick';
   static readonly REFRESH_TOC_DONE = 'reader_action_refresh_toc_done';
+  /** #434 C6：视频下栏行1 左键「播放/暂停」——落既有 VideoPlayerScreen.togglePlay
+   *  （VideoController.start / pause）。与翻页同属行1 动作域，故登记在 ReaderActionId（文案共用 MENU_LABELS）。 */
+  static readonly VIDEO_PLAY_PAUSE = 'reader_action_video_play_pause';
 }
 
 /** #431 C3：下栏命令的壳→芯单槽投递（seq 触发 + 载荷单槽，芯只消费一次）。
@@ -76,6 +85,12 @@ export class ReaderBottomActionJump {
 /** 「书籍信息底栏入口」文案的唯一真源（C2 上栏尾入口与 C3 下栏入口同一条底栏、同文案）。 */
 export const MENU_LABEL_BOOK_SHEET: string = '书籍信息';
 
+/** #434 C6 视频档按 #424 §四最终版式的分叉文案（同一动作按形态换文案，文案仍只在本表定义）：
+ *  「速度」= 视频档的界面设置入口（复用 INTERFACE ID，落既有 VideoSettingsPanel）；
+ *  「暂停」= 行1 播放键的播放中态。 */
+export const MENU_LABEL_VIDEO_SPEED: string = '速度';
+export const MENU_LABEL_VIDEO_PAUSE: string = '暂停';
+
 /** 菜单/下栏命令文案（上游 stringResource 的本端字符串）。 */
 export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.TOC, '目录'],
@@ -94,6 +109,9 @@ export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.SOURCE_EDIT, '编辑书源'],
   [ReaderMenuActionId.NIGHT, '夜间'],
   [ReaderMenuActionId.SETTINGS, '更多设置'],
+  // #434 C6 视频形态行2：
+  //   「目录」复用 TOC 文案、「速度」见 MENU_LABEL_VIDEO_SPEED（复用 INTERFACE）、「全屏」为新增 ID
+  [ReaderMenuActionId.VIDEO_FULLSCREEN, '全屏'],
   // #433 C5 漫画形态三入口文案（下栏行2 的「缩放」+ 上栏尾入口的「换源」「缓存」；
   // 目录/设置复用 TOC / INTERFACE 的既有文案，自动复用 AUTO_READ）
   [ReaderMenuActionId.MANGA_ZOOM, '缩放'],
@@ -101,7 +119,9 @@ export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.MANGA_CACHE, '缓存'],
   // #431 C3 下栏行1 的翻页文案（键是 ReaderActionId，与上列菜单动作 ID 不同域，共用本表以免起第二份文案）
   [ReaderActionId.PREV_PAGE, '上一页'],
-  [ReaderActionId.NEXT_PAGE, '下一页']
+  [ReaderActionId.NEXT_PAGE, '下一页'],
+  // #434 C6 视频档行1 左键基文案（播放中态见 MENU_LABEL_VIDEO_PAUSE）
+  [ReaderActionId.VIDEO_PLAY_PAUSE, '播放']
 ]);
 
 /** 动作 ID → 文案（MENU_LABELS 的唯一取用出口；各处不再各写一遍 undefined 兜底）。 */
