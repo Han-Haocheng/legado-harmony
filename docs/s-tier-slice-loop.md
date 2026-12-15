@@ -36,7 +36,7 @@
 | 10b | 产品接入（可选） | 四类 ArkTS 错误按 `docs/facts/arkts-rewrite-playbook.md` 改（27 条 = 3 种变换，通常 1 轮探针到 0）；用 `reachability-probe --include-oh-modules` 验收，判据是 **`arktsErrors === 0`**（不要只看 `rules` 分桶是否为空——未具名编译错误 `rule="?"` 不计入分桶，会假绿），**不要用 `lint-arkts`**：孤儿 `.ets` 不被 lint 编译（实测同一文件 lint 0 ERROR / reach 27 ERROR），fail-open 会把错误全遮住 | reach 内 `arktsErrors=0` 且 `fileCount` 只含新文件（对既有 647 文件零回归） | 拿 lint 绿当证据 → 上线即红 |
 | 11b | 转写面裁定 | 允许**闭包子集转写**：只转被测主体真正消费的声明，闭包里其余（分页/几何/渲染模型）不转，但必须在 README 写「转写面（重要）」小节，逐条列出未转文件与理由，且不得宣称它们有 golden 覆盖 | 转写面已声明；未转部分不计入完成度 | 全闭包硬转 → 产生大量无 golden 覆盖的未验证代码，反而降低可信度 |
 | 12 | 落盘 | `cases/<id>/`：case.json、prepare.mjs、README（含 sha256 与证据边界）、harness/、stubs/、src/、golden、actual | README 必须写明「golden 基于 stub，不等于与原 Android 实现等价」 | — |
-| 13 | 自验 | `apk2hap case --case <id> --refs <legado>/.refs --json` | `pass=true`；`counts` 里 fail/skip 必须为 0（stage 数可为 5，也可自行加 diff 变 6，如 default-manga-reader-session） | 任一 stage FAIL → 回对应步 |
+| 13 | 自验 | `apk2hap case --case <id> --refs <repo>/refs --json`（缺省 refs = 本仓 `refs/`，解析见 `scripts/case-refs.mjs`） | `pass=true`；`counts` 里 fail/skip 必须为 0（stage 数可为 5，也可自行加 diff 变 6，如 default-manga-reader-session） | 任一 stage FAIL → 回对应步 |
 | 14 | 回报 | 按 R/D/E/F/K 骨架 ≤12 行 | 带 case.ts 判据、fidelity、adapt 残留、golden sha256 前 12 位 | — |
 
 ## 共享桩使用规则（`cases/_shared-stubs/`，2026-11-23 建）
@@ -54,7 +54,7 @@
 ## 铁律（违反即返工）
 
 1. **不按技能走 = 返工**：本表即技能 L1b/L2a/L2d/L6 的执行化，技能与本表冲突时以技能为准并立即回报。
-2. **禁止 git 写**（add/commit/push/checkout 全禁），只写自己的 `.refs/b1/<id>/` 与 `cases/<id>/`。
+2. **写域 = issue 声明的路径 + `cases/<id>/`**（旧目录 `.refs` 已不存在：冷 refs 证据入仓在 `refs/<lane>/<id>/`，热副本 `.tmp-work/refs` 本地不入库，见 `AGENTS.md` §8）；**git 写只在从 `origin/main` 切的 `feat/*` / `fix/*` 分支内自做**（自己的 worktree、自提交、推分支、开 PR），**禁直推 `main`**、不 rebase/强推已推送历史（`CONTRIBUTING.md` §2/§3/§8、`AGENTS.md` §9）。
 3. 不碰产品树（`entry/`、`cmp/`、`kmp/`）、不碰别人的 case、不改工具源码（`cli/`、`src/`、`rules/` 只读）。
 4. 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc。
 5. 卡 30 分钟无进展 → `blocked` 回报，不硬试、不改判据。
