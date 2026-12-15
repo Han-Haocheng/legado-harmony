@@ -9,11 +9,27 @@
  * 退出码：0 = pass，1 = 有 FAIL，2 = 用法/加载失败。
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 
 const CASE = dirname(fileURLToPath(import.meta.url));
 const json = process.argv.includes('--json');
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，
+// 判据与 scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 是 runner 模式（无 prepare stage），
+// 故 pin 断言放在 runner 入口最先执行；产品漂移即本 case 需复跑，直接 fail-closed 退 2。
+function failPins(msg) { process.stderr.write("pin(debug-session-event-kind): " + msg + "\n"); process.exit(2); }
+assertProductPins({
+  selfRoot: resolve(CASE, "../.."),
+  caseDir: CASE,
+  fail: failPins,
+  pins: [
+    ['entry/src/main/ets/model/Debug.ets',
+     'f0164d1447d17ba73caac8a4945faf9db6bd046ebbf739ac8db41594c7fb2cfb'],
+  ],
+});
+
 
 async function loadCase() {
   const pureFile = join(CASE, 'debug-pure.ts');

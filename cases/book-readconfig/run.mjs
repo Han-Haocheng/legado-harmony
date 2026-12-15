@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
@@ -32,6 +33,28 @@ const STAGE = [
   ['entry/src/main/ets/utils/Charsets.ets', 'Charsets.ts', [["'@kit.ArkTS'", "'./kitArkTs.ts'"]]],
   ['entry/src/main/ets/utils/MD5Utils.ets', 'MD5Utils.ts', []]
 ];
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，
+// 判据与 scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 是 runner 模式（无 prepare stage），
+// 故 pin 断言放在 runner 入口最先执行；产品漂移即本 case 需复跑，直接 fail-closed 退 2。
+function failPins(msg) { process.stderr.write("pin(book-readconfig): " + msg + "\n"); process.exit(2); }
+assertProductPins({
+  selfRoot: repoRoot,
+  caseDir: here,
+  fail: failPins,
+  pins: [
+    ['entry/src/main/ets/data/entities/Book.ets',
+     '250952200690af3d81d024b84acaae07788f3659376a28d72a0d125655469c0d'],
+    ['entry/src/main/ets/common/Constants.ets',
+     'a5f1168a08cf8670f574c6c31d7af0626d517bad8a789c9ce35acbd5a2a15933'],
+    ['entry/src/main/ets/constant/BookType.ets',
+     'f853a801d14dcd60d014e4dbb4def6523b98b2e1370ca226a38e50d57526332b'],
+    ['entry/src/main/ets/utils/Charsets.ets',
+     'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
+    ['entry/src/main/ets/utils/MD5Utils.ets',
+     'a667366a33d6e0f7f8eb6d8e5b49e2b6fa15dd138f68944bcfead98bf5e6ca54'],
+  ],
+});
 
 /** strip-only 模式不支持 enum（node v26 ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX），这里把纯数值 enum 展开成常量对象 */
 function deEnum(text) {
