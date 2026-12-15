@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "manga-data-gateway-wiring",
+  "title": "漫画数据链接线（阅读器 → MangaReaderDataGateway → DataRepository/LocalMangaLoader，控制层）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/manga/MangaReaderViewModel.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/manga/MangaReaderDataRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/manga/LocalMangaLoader.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/manga/MangaChapterPageLoader.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/MangaReaderDataGateway.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。上游 MangaReaderViewModel 的章节页加载走 MangaReaderDataGateway.loadChapter，实现是 MangaReaderDataRepository（内部 MangaChapterPageLoader；本地 CBZ/zip 另走 LocalMangaLoader）。本 case 是 **控制层**（接线）判据：不产 golden，按「模型对齐 + 操作结果可断言」以三条静态断言 + 主断言独立复算做双向棘轮；不是 1:1 面，不参与 --changed 切片选择（runner 模式由 gate 自动排除）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/manga-data-gateway-wiring/run.mjs"
+    ],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "stages": [
+      "w1",
+      "w2",
+      "w3",
+      "w4"
+    ],
+    "evidence": "out/manga-data-gateway-wiring/evidence.json"
+  },
+  "expected": {
+    "scenarios": 4,
+    "items": 6,
+    "note": "判据以 run.mjs 退出码与 evidence.pass 为准；w4 的 totalItems 必须为 6（NO_ITEMS 不算通过）"
+  }
+}
