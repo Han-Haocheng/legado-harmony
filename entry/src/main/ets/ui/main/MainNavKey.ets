@@ -82,6 +82,14 @@ export const ROUTE_CAST_CAPSULE_STYLE: string = 'book/readaloud/cast/capsule_sty
 export const ROUTE_TTS_CACHE: string = 'book/readaloud/cache';
 /** 云端 TTS 引擎 */
 export const ROUTE_CLOUD_TTS: string = 'book/readaloud/cloudtts';
+/**
+ * MultiTTS 语音包导入。本端新增路由：上游没有 MultiTTS 导入页（属「数据格式兼容豁免」案例，
+ * 见 docs/known-deviations.md）；入口是朗读设置 hub 的「导入 MultiTTS 语音包」一项。
+ */
+export const ROUTE_MULTITTS_IMPORT: string = 'book/readaloud/multitts/import';
+/** 上游无对应 data class；本端路由要求 param 非空，给一个空壳 */
+export class MultiTtsImportParam {
+}
 /** 上游 MainRouteConst.ROUTE_SEARCH */
 export const ROUTE_SEARCH: string = 'search';
 /** 上游 MainRouteConst.ROUTE_SEARCH_CONTENT */
