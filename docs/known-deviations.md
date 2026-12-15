@@ -473,3 +473,13 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 | 「更多」菜单项数对账：本地文本书可见 15 条 / `DetailMenuKeys.ALL` 22 键；相对在线书本地专属 3 条（同步远程、上传 WebDav、拆分超长章节），在线专属 1 条（允许更新）。卡面「本地书 +2」与单源条件位表出入 1 条（拆分超长章节亦为本地专属） | 事实对账（以单源 `DetailMenuKeys.visible` 实现为准） | 可证：`ui/book/info/detail/DetailOverlays.ets` `DetailMenuKeys.ALL` 22 键 + `visible()` 条件位；`ui/common/BookSheet.ets` `infoMenuElements()` 直接迭代 ALL 过 visible（不写第二套键面） |
 | 面板内 7 钮动作行自建（`Scroll(Horizontal)+Row+Button`），非 HDS 组件 | HDS 无对应物（已登记 notPorted） | 查到：`/opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/api/@hms.hds.HdsActionBar.d.ets` 的 `ActionBarButtonOptions` 只有 `baseIcon`/`altIcon`/`iconSize`（图标型，无文案钮）；本 SDK 无 `HdsButton`。登记处 `ui/book/info/PORTING.md` §9.1 |
 | 本批设备点检未跑（观感/动效/图标/菜单展开） | 待验证（设备回归补） | 判据：书架信息钮就地拉起面板且默认落「书籍信息」标签、4 行信息/7 钮动作行/「整页」入口可点、更多菜单可展开且项数同上表；复算入口 `ui/main/MainShell.ets` `openShelfBookInfo` / `ui/common/BookSheet.ets` `infoTab`。本批依据 = `bash scripts/build.sh` rc=0（BUILD SUCCESSFUL）+ `node scripts/check-ui.mjs` PASS + `node scripts/check-no-dup.mjs` PASS |
+
+## MOBI/AZW3 导入显式拒绝（issue #345，2026-12-15）
+
+> 缺口来源：`docs/facts/gap-logic-layer.md` §2.1 #2「`lib/mobi/**` 34 文件 / 1,650 行 —— 本仓**完全没有** MOBI/AZW 解析」。
+> 旧行为是**缺陷**不是偏差：`ImportService.parseChaptersFor` 的派发链只有 pdf/epub/umd/txt，`.mobi/.azw3` 落到
+> `TxtBookParser` 把二进制按行切章——与 `docs/facts/ui-import-real-books.md` §5 #1 的 PDF「1334 章」同型（该页 §4.1 已定根因）。
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| `.mobi/.azw3/.azw` 导入改为**显式拒绝**（异常文案 `暂不支持 MOBI/AZW3：<文件名>`），不再落 `books` 行；选中项含其一即整批拒绝 | 平台替身（C 类：能力缺口，fail-closed，非等价替身） | **上游依据**：上游有 `lib/mobi`（MobiFile / KF8Book…）且 `LocalBook.getBook` 有 `isMobi → MobiFile` 一支，本端该层未移植，**无法**提供等价语义，故拒绝而不伪造。**本端取证**：`service/ImportService.ets` 的 `collectUnsupportedMobiNames`（闸口，在 `importFilesBatch` 之前，故一行不落）+ `parseChaptersFor` 的 `Book.isMobi` 早返回（兜底：旧版本脏行 / 压缩包内嵌条目）；文件名判据唯一出口 `help/book/BookExtensions.ets#isMobiFileName`（`isMobi` 委托它）。**替身可证范围**：mobi/azw3/azw 不再产生 `books` 行、不再进入 `TxtBookParser`；失败原因以异常文本透出（书架与「本地导入」屏 toast 同口径）。**替身失效范围**：MOBI/AZW3 阅读能力为 0（真解析另开卡，对齐上游 `MobiFile.kt:23,113,203`）；拒绝是**整批**的——同批其它格式也不入库，用户需去掉不支持项后重选；识别面（详情页格式标签、选择器后缀过滤）按卡面要求保留，仍会展示且允许选中 MOBI。**残留（本卡未收口）**：压缩包内嵌 `.mobi` 条目仍会在 `LocalBook` 压缩包路径落一行 `books`（上游 `AppPattern.bookFileRegex` 按卡面要求不动），但章节解析被 `parseChaptersFor` 兜底拒绝、不会产出脏章节；要连这行也不落需给压缩包路径单独开闸，另开卡。**未验证**：无设备读数（行为验收需装机；本卡只给源级读数与 `bash scripts/build.sh` 构建读数）。 |

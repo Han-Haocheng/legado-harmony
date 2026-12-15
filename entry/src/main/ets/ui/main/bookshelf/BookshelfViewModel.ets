@@ -563,7 +563,9 @@ export class BookshelfViewModel {
       }
     } catch (err) {
       Logger.error('importLocalBooks failed: ' + (err as Error).message);
-      this.onEffect(BookshelfEffect.toast('导入失败，请确认文件格式'));
+      // #345：失败原因透出（与 ImportBookScreen.importSelected 同口径）——「暂不支持 MOBI/AZW3」
+      // 这类明确原因必须让用户看到，不再一律吞成「请确认文件格式」。
+      this.onEffect(BookshelfEffect.toast('导入失败：' + (err as Error).message));
     }
   }
 
