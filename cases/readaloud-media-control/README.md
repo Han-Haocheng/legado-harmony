@@ -28,6 +28,20 @@ node scripts/gate-harmony-slice.mjs --case readaloud-media-control --json
 
 判据：退出码 0 且 `pass=true`、`items=45`（g1 7 + g2 16 + g3 8 + g4 14）。
 
+## 固定产物（sha256）
+
+| 文件 | sha256 |
+|---|---|
+| `cases/readaloud-media-control/verify.mjs` | `fd8d32b79a60c5b6a65102a76562bc1dff06b388cb7c3405561d1ad38d46ccf7` |
+| `cases/readaloud-media-control/case.json` | `04a7e50528cf2dc0761d6fbe6f7e96cb6f3b167c3e6fabd8f5c8ebd5e674c571` |
+| `entry/src/main/ets/help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets` | `eda18ff36aa0a6bcd0a59ad8010745eee089e5f8426f4383fb665641b057ada2` |
+| `entry/src/main/ets/service/audio/ReadAloudMediaControl.ets` | `e34c9029f46fd9f752a52db7e02542dfc44d0cb13b14daa11b8134ce21522dd8` |
+| `entry/src/main/ets/service/audio/ReadAloudBackgroundTask.ets` | `a59b88a5115c6c17d37b0b28f74f1bcd1211cf25d19520827deb5290ada11e3c` |
+| `entry/src/main/ets/service/audio/BaseReadAloudService.ets` | `2303c8e911129759bbf4bf41b3910b1e4482bcaada88c5af128c213700cd320e` |
+| `entry/src/main/ets/model/audio/ReadAloud.ets` | `a0c2a21743959503b4e9776faea3ed7259c28c7ee7eab78b9437ce2ec5378e4c` |
+
+本 case 无 golden：上表锁的是**被测物与 harness 本体**（产物改动即哈希变化，便于复核）。复验方式：重跑上方「复现」两条命令，并对上表重算 `sha256sum`。
+
 ## 上下游指针
 
 - 平台替身与失效范围：`docs/known-deviations.md`「朗读波 2-a：章节标题朗读 + 后台通知/锁屏媒体键（#403，2026-12-15）」节。
