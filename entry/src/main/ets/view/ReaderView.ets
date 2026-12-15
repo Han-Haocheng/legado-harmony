@@ -248,8 +248,8 @@ class ReaderPageRenderItem {
 /**
  * 阅读页：正文 + 菜单。章节切换时写回阅读进度。
  * 目录弹层 = ui/common/BookSheet 统一书籍底栏（2026-12-13 目录入口统一令 + issue #284 四标签扩展）。
- * #277 页面结构：常驻顶/底栏并入阅读菜单（bindContentCover，正文常驻）；菜单打开时
- * 页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制），正文不分页重排。
+ * #432 C4：自绘上下栏（#430 顶栏 / #431 底栏）已删除，上下栏常驻于壳 ReaderChrome 并浮于主体之前；
+ * 主体中央点按上行 ReaderShell.toggleChrome()；页眉/页脚提示行只在上下栏隐藏时占位（#261/#277 机制的判据由菜单开合改为 chrome 显隐）。
  */
 @Component
 export struct ReaderView {
@@ -259,6 +259,10 @@ export struct ReaderView {
   @Prop @Watch('onTailEntryTickChange') tailEntryTick: number = 0;
   /** #431 C3：下栏命令的壳→芯信号（seq 自增触发；载荷从 ReaderBottomActionJump 单槽取，只消费一次） */
   @Prop @Watch('onBottomActionSeqChange') bottomActionSeq: number = 0;
+  /** #432 C4：上下栏显隐镜像（壳 chromeVisible 下行）——页眉/页脚提示行让位判据（原 menuVisible 互斥判据） */
+  @Prop chromeVisible: boolean = true;
+  /** #432 C4：主体点按上行 → 壳 ReaderShell.toggleChrome()（唯一入口；单向定式同 onBottomStateChange） */
+  onChromeToggle: () => void = () => {};
   /** #431 C3：下栏数据上行（进度读数 / 自动翻页状态位 / 阅读主题）——notifyBottomState 为唯一出口 */
   onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number) => void =
     (_progressText: string, _autoReadActive: boolean, _theme: number) => {};
@@ -277,7 +281,7 @@ export struct ReaderView {
     Column() {
       // #430：菜单层自绘顶栏已删除——书名/章节名/返回由 HdsNavDestination 标题栏承载，
       // 书签/划线/目录/设置仍经 ReaderMenuPanel（openMenuPanel 同链路）可达，
-      // 书籍信息底栏入口上收至标题栏尾菜单（tailEntryTick 信号）。
+      // 书籍信息底栏入口上收至标题栏尾菜单（tailEntryTick 信号）；#432 C4：本覆盖层只承载 ReaderMenuPanel（功能面板），显隐不再与上下栏互斥。
       Blank()
       ReaderMenuPanel({
         bookName: this.book.name,
@@ -378,7 +382,7 @@ export struct ReaderView {
   @State localFileMissing: boolean = false;
   /** 在线书拉目录失败的原因（已翻成用户能看懂的一句话）；空串表示没有失败 */
   @State tocError: string = '';
-  /** 阅读菜单（bindContentCover 全屏覆盖层；正文中央点击翻转，见分页点击区） */
+  /** #432 C4：阅读菜单面板可见（bindContentCover 全屏覆盖层）；入口改为显式动作——下栏「朗读界面」开面板，面板内同 ID 走播放控制（见 onMenuAction） */
   @State menuVisible: boolean = false;
   /** 阅读设置快照（音量键翻页/亮度/自动翻页速度；写库经 SettingsGateways.read） */
   @State readingSettings: ReadSettings = new ReadSettings();
@@ -565,6 +569,12 @@ export struct ReaderView {
       return;
     }
     if (actionId === ReaderMenuActionId.READ_ALOUD) {
+      // #432 C4：下栏「朗读界面」= 阅读菜单面板的显式动作入口——面板未开时先开面板；
+      // 面板已开时同一动作 ID 落既有播放/暂停/继续分支（一次动作两态，不新增 ID、不造第二套面板）。
+      if (!this.menuVisible) {
+        this.menuVisible = true;
+        return;
+      }
       if (!this.aloudAvailable) {
         return;
       }
@@ -2735,11 +2745,11 @@ export struct ReaderView {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        // #277：顶栏只在阅读菜单打开时出现（上游 menuBar 显隐语义），正文常驻全屏；
-        // 菜单本体在 bindContentCover 层，这里只保留正文区
+        // #432 C4：自绘顶栏已随 #430 删除；上下栏本体在壳 ReaderChrome（层叠于主体上层），本页芯不再持有栏显隐状态。
+        // 正文区只保留正文 + 页眉/页脚提示行。
 
-        // 页眉提示行：正文区之外不占分页面积；菜单打开时让位给菜单面板（#261/#277）
-        if (!this.menuVisible && this.tipRowVisible(true)) {
+        // 页眉提示行：正文区之外不占分页面积；上下栏在场时让位（#261/#277 机制；#432 C4 判据由菜单开合改为 chrome 显隐）
+        if (!this.chromeVisible && this.tipRowVisible(true)) {
           this.tipRow(true)
         }
 
@@ -2771,8 +2781,8 @@ export struct ReaderView {
                 .layoutWeight(1)
                 .height('100%')
                 .onClick(() => {
-                  // 上游点击区域语义：正文中央 = 唤起/收起阅读菜单（ReadBookControllerTapAction.toggleMenu）。
-                  this.menuVisible = !this.menuVisible;
+                  // #432 C4：正文中央 = 切换上下栏显隐（上游 ReadBookControllerTapAction.toggleMenu 的迁移形态）；唯一入口 = 壳 ReaderShell.toggleChrome()。
+                  this.onChromeToggle();
                 })
               Column()
                 .width('34%')
@@ -2831,8 +2841,8 @@ export struct ReaderView {
           }
         })
 
-        // 页脚提示行：正文区之外；菜单打开时整行让位（issue #261 教训 + #277）
-        if (!this.menuVisible && this.tipRowVisible(false)) {
+        // 页脚提示行：正文区之外；上下栏在场时整行让位（issue #261 教训 + #277；#432 C4 判据改 chrome 显隐）
+        if (!this.chromeVisible && this.tipRowVisible(false)) {
           this.tipRow(false)
         }
 
