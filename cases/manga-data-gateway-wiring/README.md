@@ -41,7 +41,7 @@ node scripts/gate-harmony-slice.mjs --case manga-data-gateway-wiring --json
 | --- | --- | --- |
 | w1 | 模型不再直连 loader | `from './MangaChapterPageLoader'` / `private readonly loader: MangaChapterPageLoader` / `new MangaChapterPageLoader(` 三处计数为 0，gateway import 为 1 |
 | w2 | 仓储按上游分派 | `isLocal(book) && localMangaLoader.supports(book)`、`localMangaLoader.load`、`localMangaLoader.chapters`、domain 投影各 1 |
-| w3 | canonical 唯一 | 全 `entry/src/main/ets` 只有 `MangaChapterPageLoader.ets` 定义 `static extractImageUrls(`（该文件由 #375 钉住 sha256，本 PR 未动） |
+| w3 | canonical 唯一 + loader sha 钉 | 全 `entry/src/main/ets` 只有 `MangaChapterPageLoader.ets` 定义 `static extractImageUrls(`，且该文件 sha256 === `LOADER_SHA`（钉形②，`check-case-pin-drift` 同源识别；#375 亦钉该文件） |
 | w4 | 主断言 + 锚点复算 | 10 项主断言全等 + 独立逐行复算 5 个行号、旧引用 0、视图注入 1 一致 |
 
 ## 未验证项（设备）

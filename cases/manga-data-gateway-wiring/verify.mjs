@@ -18,6 +18,7 @@
  * 退出码：0 = PASS；1 = FAIL；2 = 用法/前置错误。
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,6 +59,7 @@ function read(rel) {
   return { ok: true, text: readFileSync(abs, 'utf8') };
 }
 const count = (text, re) => (text.match(re) || []).length;
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
 /**
  * 主断言：模型 → 网关 loadChapter 的完整接线证据（各元素独立判定，逐条给读数）。
@@ -167,10 +169,12 @@ if (wanted.includes('w3')) {
       useSites.push(abs.slice(REPO.length + 1));
     }
   }
-  const loaderShaOk = count(readFileSync(join(REPO, FILES.loader), 'utf8'), /getAbsoluteURL\(chapter\.url, src\)/) === 1;
-  const ok = defSites.length === 1 && defSites[0] === FILES.loader && loaderShaOk;
-  results.w3 = { pass: ok, defSites, useSites, loaderShaOk,
-    detail: ok ? 'extractImageUrls 定义唯一且在被 #375 钉住的文件内（useSites 只统计调用方，不计重复实现）' : '存在第二份定义或文件已漂移' };
+  const loaderText = readFileSync(join(REPO, FILES.loader), 'utf8');
+  const loaderSha = sha256(loaderText);
+  const items = [{ case: 'loader_sha256_matches', value: loaderSha === LOADER_SHA ? '1' : '0', want: '1' }];
+  const ok = defSites.length === 1 && defSites[0] === FILES.loader && items.every((it) => it.value === it.want);
+  results.w3 = { pass: ok, defSites, useSites, loaderSha, items,
+    detail: ok ? 'extractImageUrls 定义唯一且在钉住的文件内，' + FILES.loader + ' 的 sha256 与 LOADER_SHA 一致（useSites 只统计调用方，不计重复实现）' : '存在第二份定义，或 ' + FILES.loader + ' 的 sha256 与 LOADER_SHA 不符（钉子过期/文件已漂移）' };
 }
 
 // w4：主断言 + 锚点复算棘轮（totalItems 必须为 6）
