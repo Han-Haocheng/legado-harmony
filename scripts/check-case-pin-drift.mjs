@@ -35,8 +35,8 @@
  *     testdata/reader-pagination/check-drift.mjs（#360 修过 fail-open）是同一道理的单 case 版，
  *     只覆盖 reader-pagination 的 ts 镜像面；本脚本覆盖 cases/ 全量的产品依赖面，两者不互相替代。
  *
- * 机读输出 = {pass, result, scope, summary, casesAffected, findings}：本脚本不新增一份「pass + 结论字段」的 JSON 信封实现
- *   （该信封族的 canonical 是 scripts/_report.mjs，尚未落地；族定义与探测见 scripts/check-no-dup.mjs 的 gateJsonEnvelope）。
+ * 机读输出走 scripts/_report.mjs 的信封（canonical，2026-12-15 #402 落地）：固定 pass 与结论字段两字段，
+ *   payload（scope / summary / casesAffected / findings / boundary）原样透传；结论词 PASS / DRIFT 由本脚本给，退出码由 exitFor 统一。
  *
  * 用法：
  *   node scripts/check-case-pin-drift.mjs [--changed] [--files <a,b>] [--json] [--help]
@@ -47,7 +47,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXIT_FAIL, EXIT_OK, EXIT_USAGE, helpText } from './_cli.mjs';
+import { EXIT_OK, EXIT_USAGE, helpText } from './_cli.mjs';
+import { envelope, exitFor, emitJson } from './_report.mjs';
 import { parseArgs } from './_args.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
@@ -300,9 +301,7 @@ const summary = {
   explicitPins: analyzed.reduce((n, c) => n + c.pins.length, 0),
   findingClasses: findings.reduce((m, f) => { m[f.class] = (m[f.class] || 0) + 1; return m; }, {}),
 };
-const report = {
-  pass: pass,
-  result: pass ? 'PASS' : 'DRIFT',
+const report = envelope(pass, pass ? 'PASS' : 'DRIFT', {
   scope: changedProduct
     ? { mode: 'changed', source: changed.source, productFiles: changedProduct.length, casesAffected: affected.length }
     : { mode: 'all', cases: analyzed.length },
@@ -310,11 +309,11 @@ const report = {
   casesAffected: affected,
   findings: findings,
   boundary: '判据边界单源在 scripts/check-case-pin-drift.mjs 头部注释：check-no-dup=重复族债务棘轮；gate-harmony-slice=case 行为等价；本脚本=两者的前置依赖漂移',
-};
+});
 
 if (args.json) {
-  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
-  process.exit(pass ? EXIT_OK : EXIT_FAIL);
+  emitJson(report);
+  process.exit(exitFor(pass));
 }
 process.stdout.write('case 产品依赖漂移检测（' + (changedProduct ? '--changed' : '全量') + '）\n');
 process.stdout.write('  范围：case ' + summary.cases + ' 个，有产品依赖 ' + summary.casesWithProductDeps + ' 个；依赖 ' + summary.deps +
@@ -336,4 +335,4 @@ if (pass) {
   process.stdout.write('  处置：静态可证执行面已断 ' + exec + ' 处（先修重放清单 / 路径）；其余 ' + (findings.length - exec) +
     ' 处只有 sha 漂移 → 复跑该 case：绿＝刷新 sha 钉，红＝按「行为已变」重产 golden\n');
 }
-process.exit(pass ? EXIT_OK : EXIT_FAIL);
+process.exit(exitFor(pass));
