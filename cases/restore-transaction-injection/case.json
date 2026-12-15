@@ -16,6 +16,13 @@
   },
   "stages": [
     {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": ["node", "cases/restore-transaction-injection/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
       "name": "check",
       "title": "恢复落库中途失败注入 + 两表前后读数断言（canonical cases/_shared/runner.mjs）",
       "argv": ["node", "cases/_shared/runner.mjs", "--case", "restore-transaction-injection"],
