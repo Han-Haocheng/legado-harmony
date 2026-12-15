@@ -20,6 +20,7 @@
         ["from '@kit.AbilityKit'", "from './stub-kit.ts'"],
         ["from '@kit.CoreFileKit'", "from './stub-kit.ts'"],
         ["from '../../di/AppModule'", "from './stub-appmodule.ts'"],
+        ["from '../../data/AppDatabase'", "from './stub-appdatabase.ts'"],
         ["from './Backup'", "from './stub-storage.ts'"],
         ["from './BackupRestoreLock'", "from './stub-storage.ts'"],
         ["from '../../service/BookSourceImport'", "from './stub-storage.ts'"],

@@ -7,6 +7,11 @@
 按 `buildRestorePlan` 顺序逐条 `applyStep`，**没有 `AppDatabase.withTransaction` 包裹**（全文件 grep
 `ransaction|rollBack|beginTransaction` 零命中）；调用方 `ui/main/routes/BackupRouteScreen.ets:98` 也是裸 `await Restore.apply(payload)`。
 
+上游锚点（pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`，`app/src/main/java/io/legado/app/help/storage/Restore.kt`，681 行）：
+`:9 import androidx.room.withTransaction`；`:146 appDb.runInTransaction {` 包住主写库段（books 删/改/插 :148-154、书签 :162、
+划线 :168、分组 replaceAll :175、书源 :181、RSS :195…:283）；`:287 appDb.withTransaction {` 包住加密段（servers :313）。
+**上游有事务，本端原来没有 = 1:1 缺口（非故意不照抄上游缺陷），本分支补齐，不登记 known-deviations。**
+
 ## 注入点
 
 `Restore.applyStep` 的 `bookGroup.json` 分支（:1047-1054）：`:1050 await AppModule.bookGroups.deleteEverything();`
@@ -21,7 +26,7 @@ node cases/_shared/runner.mjs --case restore-transaction-injection
 ~/.local/bin/apk2hap case --case cases/restore-transaction-injection --json
 ```
 
-## 2026-12-15 实测读数（基点 origin/main `3e9eb50`，#29 未修 → 红，即缺陷可复算证据）
+## 修复前实测读数（origin/main `3e9eb50`，红——#29 缺陷可复算证据，PR 对照用；2026-12-15 实测）
 
 | 断言 | 读数 |
 |---|---|
@@ -35,14 +40,28 @@ node cases/_shared/runner.mjs --case restore-transaction-injection
 
 摘要：`{"pass":false,"counts":{"pass":3,"fail":4,"skip":0},"readings":{"booksBefore":2,"booksAfter":5,"groupsBefore":2,"groupsAfter":1}}`
 ——与 #29 卡面「中途失败留下『分组已清空、书已写』的半成品」逐字吻合。
-**修产品（`AppDatabase.withTransaction` 包整段恢复）属 #29 修复卡写域；本 case 只读不改产品。**
 
-## 转绿条件（修复卡接线说明）
+## 修复（本分支已落地）
 
-修复把 `Restore.apply` 包进 `AppDatabase.withTransaction` 后：
-1. `replay-plan.json` 的 Restore.ets replaces 增补一条 `["from '../../data/AppDatabase'", "from './stub-appdatabase.ts'"]`；
-2. `stub-appdatabase.ts` 已备好（语义对齐产品 AppDatabase.ets:357-363：嵌套复用外层、抛错回滚 begin 时刻全表快照）；
-3. 判据不用改：回滚后 a3-a6 转绿、exit 0。
+- `Restore.ets`：`apply` 的 step 循环包进 `AppDatabase.withTransaction`（import 增 `AppDatabase`）；`buildSteps`（纯计算）在事务外，
+  zip/文件 IO 在 `restore()` 上半段原位未挪；调用方 `BackupRouteScreen.ets:98` 未改。
+- `replay-plan.json`：Restore.ets replaces 增补 `["from '../../data/AppDatabase'", "from './stub-appdatabase.ts'"]`；
+  `stub-appdatabase.ts` 语义对齐产品 AppDatabase.ets:344-381（嵌套复用外层、抛错回滚 begin 时刻全表快照）。
+- 判据一字未改，case 即转绿。
+
+## 修复后实测读数（本分支，全绿 rc=0；2026-12-15 实测）
+
+| 断言 | 读数 |
+|---|---|
+| a0 预置状态 | PASS books=2，book_groups=2 |
+| a1 中途失败抛出 | PASS（事务回滚后错误照常透出，调用方仍拿得到失败原因） |
+| a2 失败点 | PASS daoCalls 序列同修复前（事务不增减 DAO 调用） |
+| a3 books 行数 | PASS before=2，after=2（回滚生效） |
+| a4 books 内容 | PASS 内容逐行一致 |
+| a5 book_groups 行数 | PASS before=2，after=2 |
+| a6 book_groups 内容 | PASS 内容逐行一致 |
+
+摘要：`{"pass":true,"counts":{"pass":7,"fail":0,"skip":0},"readings":{"booksBefore":2,"booksAfter":2,"groupsBefore":2,"groupsAfter":2}}`。
 
 ## 证据边界
 
@@ -59,4 +78,4 @@ node cases/_shared/runner.mjs --case restore-transaction-injection
 
 ## 写域
 
-只新增 `cases/restore-transaction-injection/**`；零产品代码改动。
+`cases/restore-transaction-injection/**` + 产品修复 `entry/src/main/ets/help/storage/Restore.ets`（apply 包事务 + import），其余零改动。

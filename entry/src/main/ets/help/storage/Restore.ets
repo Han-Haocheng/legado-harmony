@@ -13,6 +13,7 @@ import { ReadRecordIdentity } from '../../data/entities/readRecord/ReadRecordIde
 import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { AppModule } from '../../di/AppModule';
+import { AppDatabase } from '../../data/AppDatabase';
 import { Backup, BackupExporter } from './Backup';
 import { BackupRestoreLock } from './BackupRestoreLock';
 import { BookSourceImport, BookSourceImportResult } from '../../service/BookSourceImport';
@@ -982,13 +983,20 @@ export class Restore {
     return payload;
   }
 
-  /** 落库（上游 restore(path) 里 appDb.*Dao 的那一段），按计划顺序逐条分派 */
+  /**
+   * 落库（上游 restore(path) 里 appDb.*Dao 的那一段），按计划顺序逐条分派。
+   * 上游把写库段包在事务里（pin 2e2c63c3 Restore.kt:146 appDb.runInTransaction，:287 appDb.withTransaction），
+   * 本端对齐为 AppDatabase.withTransaction（语义见 AppDatabase.ets:344-381：任一步抛错整体回滚并原样透出，
+   * 嵌套时复用外层事务），不再留下「分组已清空、书已写」的半成品（#29）。
+   */
   static async apply(payload: RestorePayload): Promise<RestoreResult> {
     const result = new RestoreResult();
     const steps: RestoreStep[] = Restore.buildSteps(payload.presentFiles);
-    for (const step of steps) {
-      await Restore.applyStep(step, payload, result);
-    }
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      for (const step of steps) {
+        await Restore.applyStep(step, payload, result);
+      }
+    });
     Logger.info('restore: 落库 ' + result.files.length.toString() + ' 类，缺失/失败 '
       + result.skipped.length.toString() + ' 项，未支持 '
       + result.unsupported.length.toString() + ' 项');
