@@ -2,7 +2,7 @@
 //
 // 为什么分成「同步清单 + 预解压」两步：
 //   1. 翻译版 ArchiveService 是同步接口（上游 LibArchiveUtils 是同步调用），鸿蒙 @ohos.zlib 只有
-//      Promise 版 decompressFile，且要求入参是**沙箱路径**并以 .zip 命名，选择器 uri 直接喂不进去；
+//      Promise 版解压接口，且要求入参是**沙箱路径**并以 .zip 命名，选择器 uri 直接喂不进去；
 //   2. 于是 ImportService 在开始规划前先调用 prepare()：把压缩包复制成 <cache>/<hash>.zip 再解压到
 //      <cache>/<hash>.d/；规划阶段 getArchiveFilesName / deCompress 只做同步的清单与路径解析。
 //   3. 清单本身不依赖 zlib：直接读 ZIP 末尾的 EOCD + 中央目录（同步 fileIo），这样漫画压缩包
@@ -18,6 +18,7 @@ import type { ExtractedFile } from './Models';
 import type { ArchiveService } from '../../../model/localBook/LocalBook';
 import { baseNameOfPath, pathOf } from './ImportFiles';
 import { matchesRegex, substringAfterLast } from './Utils';
+import { ZipUtils } from '../../../utils/ZipUtils';
 
 const COMIC_EXTENSIONS: string[] = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp'];
 
@@ -263,7 +264,7 @@ export class ImportArchiveService implements ArchiveService {
       ImportArchiveService.copyFile(key, zipPath);
       ImportArchiveService.ensureDir(directory);
       const options: zlib.Options = { level: zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION };
-      await zlib.decompressFile(zipPath, directory, options);
+      await ZipUtils.unzipToDir(zipPath, directory, options);
       this.extractedDirs.set(key, directory);
     } catch (error) {
       this.failures.set(key, new NoStackTraceException(

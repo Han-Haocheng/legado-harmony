@@ -1,6 +1,5 @@
 import { fileIo } from '@kit.CoreFileKit';
 import { xml } from '@kit.ArkTS';
-import { zlib } from '@kit.BasicServicesKit';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { BookParser } from './BookParser';
@@ -14,6 +13,7 @@ import { KitEpubInfoProvider } from './epub/KitEpubInfoProvider';
 import { Strings } from '../lib/jsoup/Utils';
 import { Logger } from '../utils/AppLog';
 import { FileUtils } from '../utils/FileUtils';
+import { ZipUtils } from '../utils/ZipUtils';
 
 const FILE_PREFIX: string = 'file://';
 const CONTAINER_XML: string = 'META-INF/container.xml';
@@ -683,11 +683,11 @@ export class EpubBookParser implements BookParser {
     if (!fileIo.accessSync(dir)) {
       fileIo.mkdirSync(dir, true);
     }
-    // zlib.decompressFile 要求入参后缀为 .zip，先把 epub 复制成临时 zip
+    // 解压出口要求入参后缀为 .zip（ZipUtils.unzipToDir，文件头已取证），先把 epub 复制成临时 zip
     const zipPath: string = dir + '.zip';
     try {
       fileIo.copyFileSync(epubPath, zipPath);
-      await zlib.decompressFile(zipPath, dir);
+      await ZipUtils.unzipToDir(zipPath, dir);
     } finally {
       if (fileIo.accessSync(zipPath)) {
         try {

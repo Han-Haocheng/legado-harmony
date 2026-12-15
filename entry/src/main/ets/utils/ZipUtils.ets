@@ -10,10 +10,10 @@ import { FileUtils } from './FileUtils';
  *   - 模块：`@ohos.zlib (Zip模块)`，导入方式 `import { zlib } from '@kit.BasicServicesKit'`；
  *     文档：OpenHarmony docs `zh-cn/application-dev/reference/apis-basic-services-kit/js-apis-zlib.md`
  *     （华为文档中心同页：https://developer.huawei.com/consumer/cn/doc/harmonyos-references/js-apis-zlib）
- *   - 接口版本：`zipFile` / `unzipFile` 自 API 7 起、**自 API 9 起废弃**；`compressFile` / `decompressFile`
- *     自 API 9 起。故本端只用 `compressFile` / `decompressFile`。
+ *   - 接口版本：`zipFile` / `unzipFile` 自 API 7 起、**自 API 9 起废弃**；`compressFile` 与解压接口自 API 9 起。
+ *     故本端只用 `compressFile` / 解压接口；解压接口在本仓的**唯一调用点** = 下方 `unzipToDir`。
  *   - 参数约束（文档原文要点）：inFile/outFile 必须是**沙箱路径**；自 API 13 起不允许含 "../"（否则 900001/900002）；
- *     `decompressFile` 的 inFile 必须以 .zip 结尾、outFile 必须是**已存在**的目录（不存在则解压失败）；
+ *     解压接口的 inFile 必须以 .zip 结尾、outFile 必须是**已存在**的目录（不存在则解压失败）；
  *     `compressFile` 的 inFile 可以是文件或文件夹（待压文件夹不可为空）。
  *
  * 关键能力差异（决定了下面的实现策略）：
@@ -42,16 +42,34 @@ function defaultOptions(): zlib.Options {
 
 export class ZipUtils {
   /**
+   * **canonical（issue #393 归并）**：本仓唯一调用 `@ohos.zlib` 解压接口的出口。
+   *
+   * 参数语义（必须与历史调用点逐一对齐）：
+   *   - options 传 null → 走 defaultOptions()：level/memLevel/strategy 写死为各自**文档默认值**
+   *     （取证：官方 `Options` 表 level 默认 COMPRESS_LEVEL_DEFAULT_COMPRESSION、memLevel 默认 MEM_LEVEL_DEFAULT、
+   *      strategy 默认 COMPRESS_STRATEGY_DEFAULT_STRATEGY；其余档位不写 → 仍取平台默认），
+   *      故此形态等价于历史的两参调用；
+   *   - options 传对象 → **原样透传**给平台（不补齐、不覆写任何字段），等价于历史的显式 options 调用。
+   * 平台约束（文件头已取证）：outFile 必须是已存在目录（这里先补建）；inFile 必须以 .zip 结尾。
+   * 异常：平台抛出的错误原样向上传播，本方法不捕获、不改写。
+   */
+  static async unzipToDir(zipFilePath: string, destDirPath: string, options: zlib.Options | null = null): Promise<void> {
+    // 文档约束：outFile 必须是已存在目录
+    FileUtils.createFolderIfNotExist(destDirPath);
+    const effective: zlib.Options = options === null ? defaultOptions() : options;
+    await zlib.decompressFile(zipFilePath, destDirPath, effective);
+  }
+
+  /**
    * 上游 fun unZipToPath(file: File, path: String, filter: ((String) -> Boolean)? = null): List<File>
    * 本端：返回解压出的文件路径列表（按解压后目录递归列出），filter 未移植见下方 TODO。
+   * 解压本体走 canonical `unzipToDir`；本方法只多一层「递归列出产物」。
    *
-   * TODO(缺 filter)：上游可按条目名过滤。鸿蒙 decompressFile 没有过滤入口，
+   * TODO(缺 filter)：上游可按条目名过滤。鸿蒙解压接口没有过滤入口，
    *   只能整包解压后再筛；当前调用点（主题包/备份恢复）都用整包，故先不提供该参数。
    */
   static async unZipToPath(zipFilePath: string, destDirPath: string): Promise<string[]> {
-    // 文档约束：outFile 必须是已存在目录
-    FileUtils.createFolderIfNotExist(destDirPath);
-    await zlib.decompressFile(zipFilePath, destDirPath, defaultOptions());
+    await ZipUtils.unzipToDir(zipFilePath, destDirPath);
     return ZipUtils.collectFiles(destDirPath);
   }
 
