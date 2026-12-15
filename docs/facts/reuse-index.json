@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "multittsVoicePack",
+      "capability": "MultiTTS 语音包（engines.yaml / config.yaml / voice_pool.yaml / roles.yaml）解析、引擎→HttpTTS 转换与导入去重",
+      "canonical": "entry/src/main/ets/help/tts/MultiTtsVoicePack.ets",
+      "mergeTarget": "entry/src/main/ets/help/tts/MultiTtsVoicePack.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "MultiTTS 1.8.3 反编译产物：P/tts/engine/Engine.java:10-17、P/tts/engine/EngineConfig.java:6-13（J/K6/d.java:118-136 是 engines.yaml 读取点）、P/tts/speaker/Speaker.java:12-29、tts/role/{VoiceItem,RoleRule,RoleConfig}.java、F6/l.java:56-69；legado 侧 help/readaloud/cast/VoicePoolTransfer.kt（parseMultiTts）",
+      "deletePlan": null,
+      "aliases": ["multitts", "MultiTTS", "语音包导入", "voicepack", "voice_pool.yaml", "engines.yaml"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 #379 A1 登记：四个 yaml 的手写逐行解析器全仓只有这一份（MultiTtsYaml.ets 是通用子集解析、MultiTtsVoicePack.ets 是结构装配）；不引 YAML 库的理由见 cases/multitts-voicepack/README.md。"
+    },
+    {
       "id": "readerParagraphLineMeasure",
       "capability": "段落行数测量（issue #361 W0：MeasureUtils.getParagraphs 能否替代分页侧逐字测量）",
       "canonical": "entry/src/main/ets/probe/LayoutMeasureProbe.ets",
