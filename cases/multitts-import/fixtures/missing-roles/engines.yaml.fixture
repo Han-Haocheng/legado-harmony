@@ -1,0 +1,6 @@
+!!org.nobody.multitts.tts.engine.EngineConfig
+engines:
+- code: sigilhttp
+  name: 印符在线引擎
+  type: http
+  url: https://d.example.invalid/v1?text={{speakText}}

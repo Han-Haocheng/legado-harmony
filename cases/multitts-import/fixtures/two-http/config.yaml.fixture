@@ -1,0 +1,15 @@
+xorhttp:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: v001
+  name: 甲音色一
+  gender: 1
+  param: p1
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: v002
+  name: 甲音色二
+  gender: 0
+betahttp:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: b01
+  name: 乙音色一
+  gender: 1

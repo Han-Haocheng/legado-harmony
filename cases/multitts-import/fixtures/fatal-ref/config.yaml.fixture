@@ -1,0 +1,10 @@
+cubetech:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: c01
+  name: 方块音色一
+  gender: 1
+sigilhttp:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: s01
+  name: 印符音色一
+  gender: 0

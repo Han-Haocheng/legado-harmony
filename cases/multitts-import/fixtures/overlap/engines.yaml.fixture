@@ -1,0 +1,10 @@
+!!org.nobody.multitts.tts.engine.EngineConfig
+engines:
+- code: xorhttp
+  name: 甲在线引擎
+  type: http
+  url: https://a.example.invalid/v1?voice={{voiceCode}}&text={{java.encodeURI(speakText)}}&volume={{speakVolume}}&speed={{2-speakSpeed*0.015}}
+- code: gammahttp
+  name: 丙在线引擎
+  type: http
+  url: https://c.example.invalid/v1?text={{speakText}}
