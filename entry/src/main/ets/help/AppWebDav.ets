@@ -1,7 +1,8 @@
 /**
  * 上游 help/AppWebDav.kt（481 行）中「阅读进度同步」用到的子集落地：
  * WebDavConfigState + AppWebDav.isConfigured / isOk / configState / rootWebDavUrl /
- * upConfig / ensureConfigured / getBookProgress / uploadBookProgress。
+ * upConfig / ensureConfigured / getBookProgress / uploadBookProgress /
+ * getBackupNames / lastBackUp / hasBackUp / backUpWebDav / restoreWebDav。
  *
  * 形态差异（ArkTS 无 Flow / 无 Koin / 无 splitties appCtx）：
  *  - object AppWebDav（进程单例）-> 静态 of(backupSettingsGateway) 首次建实例后复用；
@@ -11,12 +12,15 @@
  *  - toastOnUi / AppLog / NetworkUtils.isAvailable 前置检查 -> 未移植；失败只落
  *    configState.message，无网时 PUT 失败，uploadBookProgress 同样返回 false（结果一致）。
  *
- * 平台缺口（与 help/webdav/WebDav.ets 文件头一致，二者必须一起读）：
- *  - upConfig() 只做「账号非空 + 授权校验（check）」，不再像上游那样 makeAsDir() 建 4 个目录
- *    —— @ohos.net.http 没有 MKCOL（RequestMethod 枚举见 d.ts:1927-2036），
- *    WebDav.makeAsDir() 显式抛错。目录不存在时上传拿到非 2xx -> uploadBookProgress 返回 false，
- *    需先在 legado Android 端或其它 WebDAV 客户端建好 <root>/bookProgress/。
+ * 平台能力现状（与 help/webdav/WebDav.ets 文件头一致，二者必须一起读）：
+ *  - PROPFIND / MKCOL 已可用（@ohos.net.http 的 customMethod，@since 23；判定见
+ *    help/http/OhosHttpMethod.ets），WebDav.makeAsDir() 不再是「显式抛错的缺口」；
+ *  - upConfig() 仍只做「账号非空 + 授权校验（check）」，没有像上游那样 makeAsDir() 建
+ *    bookProgress/books/background 三个目录：上游紧随其后还要建 defaultBookWebDav
+ *    （model/remote/RemoteBookWebDav，本端未移植），四件事属同一条装配链，等那个类落地时一起接。
+ *    目录不存在的后果不变：上传拿到非 2xx -> uploadBookProgress 返回 false。
  *  - 上游 isConfigured 只看「本地配了账号密码」（AppWebDav.kt:123-127），本端一致：不触发网络。
+ *  - restoreWebDav 仍 fail-closed（恢复链缺环，见方法注释与 docs/known-deviations.md）。
  */
 import { BookProgress } from '../data/entities/BookProgress';
 import { BackupSettings } from './config/settings/BackupSettings';
@@ -25,7 +29,9 @@ import { forName, utf8Encode } from '../utils/Charsets';
 import { Authorization } from './webdav/Authorization';
 import { WebDav } from './webdav/WebDav';
 import { WebDavException } from './webdav/WebDavException';
+import { WebDavFile } from './webdav/WebDavFile';
 import { normalizeFileName, replaceReservedChar } from './webdav/WebDavUtils';
+import { AlphanumComparator } from '../utils/AlphanumComparator';
 
 /**
  * 上游 sealed interface WebDavConfigState（AppWebDav.kt:41-60）：Idle / Unconfigured /
@@ -255,6 +261,125 @@ export class AppWebDav {
     } catch (err) {
       return false;
     }
+  }
+
+  /**
+   * 上游 suspend fun getBackupNames(): ArrayList<String>（AppWebDav.kt:196-213）。
+   *
+   * 顺序照上游：rootWebDavUrl 下 PROPFIND Depth:1 -> listFiles -> AlphanumComparator 自然序排序
+   * -> reversed -> 只留 displayName 以 "backup" 开头的名字（大小写敏感，同上游 startsWith）。
+   * 未初始化（authorization == null）时上游抛 NoStackTraceException("webDav没有配置")；
+   * 本端没有 NoStackTraceException，用普通 Error 表达（同属「不该被吞」的程序错误）。
+   */
+  async getBackupNames(): Promise<string[]> {
+    const authorization: Authorization | null = this.authorizationValue;
+    if (authorization === null) {
+      throw new Error('webDav没有配置');
+    }
+    const files: WebDavFile[] = await new WebDav(this.rootWebDavUrl(), authorization).listFiles();
+    files.sort((o1: WebDavFile, o2: WebDavFile): number =>
+      AlphanumComparator.compare(o1.displayName, o2.displayName));
+    files.reverse();
+    const names: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const name: string = files[i].displayName;
+      if (name.startsWith('backup')) {
+        names.push(name);
+      }
+    }
+    return names;
+  }
+
+  /**
+   * 上游 suspend fun lastBackUp(): Result<WebDavFile?>（AppWebDav.kt:239-254），
+   * 仓储侧调 `.getOrThrow()`（data/repository/WebDavBackupRepository.kt:37-46）。
+   * ArkTS 没有 Result，本端按「getOrThrow 的最终行为」表达：异常直接抛出，正常返回
+   * displayName 以 "backup" 开头且 lastModify 最大的那个；没有匹配项返回 null。
+   */
+  async lastBackUp(): Promise<WebDavFile | null> {
+    const authorization: Authorization | null = this.authorizationValue;
+    if (authorization === null) {
+      return null;
+    }
+    const files: WebDavFile[] = await new WebDav(this.rootWebDavUrl(), authorization).listFiles();
+    files.reverse();
+    let lastBackupFile: WebDavFile | null = null;
+    for (let i = 0; i < files.length; i++) {
+      const file: WebDavFile = files[i];
+      if (!file.displayName.startsWith('backup')) {
+        continue;
+      }
+      if (lastBackupFile === null || file.lastModify > lastBackupFile.lastModify) {
+        lastBackupFile = file;
+      }
+    }
+    return lastBackupFile;
+  }
+
+  /** 上游 suspend fun hasBackUp(backUpName): Boolean（AppWebDav.kt:225-231） */
+  async hasBackUp(backUpName: string): Promise<boolean> {
+    const authorization: Authorization | null = this.authorizationValue;
+    if (authorization === null) {
+      return false;
+    }
+    return new WebDav(this.rootWebDavUrl() + backUpName, authorization).exists();
+  }
+
+  /**
+   * 上游 suspend fun backUpWebDav(fileName: String)（AppWebDav.kt:291-297）：
+   *   if (!NetworkUtils.isAvailable()) return
+   *   authorization?.let { WebDav("$rootWebDavUrl$fileName", it).upload(Backup.zipFilePath) }
+   *
+   * 平台边界（C 类偏差，登记 docs/known-deviations.md）：上游从全局 appCtx 推出
+   * Backup.zipFilePath（固定 tmp_backup.zip）；本端 ArkTS 没有全局 appCtx，且
+   * BackupExporter.exportZip 的产物是「用户用系统保存框选定的 URI」、并在 finally 内被删除，
+   * 没有可跨层读取的固定路径常量（help/storage/Backup.ets:174-177 是模块私有常量）。
+   * 因此把「要上传的本地 zip 路径」显式列为第二参数——这是本仓既有的平台边界惯例
+   * （如 HttpHelper.init(cacheDir, ...) 替代 Kotlin 的全局 appCtx）。
+   * 其余语义照上游：authorization 为空静默返回；zip 不存在时 WebDav.uploadFile 抛
+   * WebDavException('文件不存在')，不假装上传成功。NetworkUtils.isAvailable 未移植（同文件头）。
+   */
+  async backUpWebDav(fileName: string, zipFilePath: string): Promise<void> {
+    const authorization: Authorization | null = this.authorizationValue;
+    if (authorization === null) {
+      return;
+    }
+    const putUrl: string = this.rootWebDavUrl() + fileName;
+    await new WebDav(putUrl, authorization).uploadFile(zipFilePath);
+  }
+
+  /**
+   * 上游 suspend fun restoreWebDav(name: String)（AppWebDav.kt:216-223）：
+   *   authorization?.let {
+   *     val webDav = WebDav(rootWebDavUrl + name, it)
+   *     BackupRestoreLock.withLock {
+   *       webDav.downloadTo(Backup.zipFilePath, true)
+   *       FileUtils.delete(Backup.backupPath)
+   *       ZipUtils.unZipToPath(File(Backup.zipFilePath), Backup.backupPath)
+   *       Restore.restoreUnzipped(Backup.backupPath)
+   *       LocalConfig.lastBackup = System.currentTimeMillis()
+   *     }
+   *   }
+   *
+   * 破坏性链在本端**仍缺环**，所以 fail-closed：在任何本地写（下载/删目录/解压）之前就抛错，
+   * 不下载半套、不删本地备份目录、不假装恢复成功。缺环清单（每条都已登记）：
+   *   1) Backup.backupPath / Backup.zipFilePath —— help/storage/Backup.ets:174-177 只有模块私有常量
+   *      STAGE_DIR_NAME / TEMP_ZIP_NAME，zip 落在 context.cacheDir 下且导出后被删，
+   *      没有上游那种「跨层可见的固定路径」入口；
+   *   2) Restore.restoreUnzipped(dir) —— help/storage/Restore.ets 只有 buildRestorePlan /
+   *      RestoreDataParser / 阅读记录归一，没有把解压结果写回数据库的执行面；
+   *   3) BackupRestoreLock（恢复期间互斥）—— 本端不存在；
+   *   4) LocalConfig.lastBackup —— constant/PreferKey.ets 只有 backupPath 键，lastBackup 未移植。
+   * 已具备的环：WebDav.downloadTo（本批补齐）、utils/ZipUtils.unZipToPath、utils/FileUtils.delete。
+   * 上游在未配置时是静默 no-op（authorization?.let）；本端**不**沿用静默——它正是「配置能填、
+   * 恢复实际不成立却看起来成功」的来源，改为显式抛错（差异登记在同一条 known-deviations 条目里）。
+   */
+  async restoreWebDav(name: string): Promise<void> {
+    throw new WebDavException('WebDav.restoreWebDav(' + name + '): 恢复执行链仍缺环，'
+      + 'fail-closed 不执行任何本地写。缺：Backup.backupPath/zipFilePath 的可见入口、'
+      + 'Restore.restoreUnzipped 执行面（help/storage/Restore.ets 只有计划/解析）、'
+      + 'BackupRestoreLock、LocalConfig.lastBackup；已具备：WebDav.downloadTo、'
+      + 'ZipUtils.unZipToPath、FileUtils.delete');
   }
 
   /**

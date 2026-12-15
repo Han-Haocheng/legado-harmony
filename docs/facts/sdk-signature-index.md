@@ -24,6 +24,7 @@
 | `DocumentViewPicker` / `DocumentSelectOptions` | 存在；constructor(context) 推荐形态；select(options?): Promise<Array<string>>；fileSuffixFilters / maxSelectNumber 语义见 facts/harmony-file-picker.md | openharmony/ets/api/@ohos.file.picker.d.ts:628（DocumentSelectOptions :420） | — | 2026-12-14 |
 | `sdk-sig.mjs pasteboard/scanBarcode/DocumentViewPicker` | 符号名直查 0 命中（工具按 d.ets 声明符号检索，命名空间形 API 查不到）→ 按文件名直翻 d.ts，结论如上三行 | scripts/sdk-sig.mjs | — | 2026-12-14 |
 <!-- sdk-sig append below -->
+| `customMethod` | **存在** `customMethod?: string`（@since 23；注释「Custom request method. For example, when the WebDAV extension protocol is implemented, customMethod has a higher priority than method.」，并写明服务端不支持/方法不合协议时的 405/501 与 400/405 语义）。首查误判「已查无」是 `sdk-sig.mjs` 检索 regex 漏判：模式 `symbol\s*[=:]` 匹配不到可选成员的 `?:`（同文件 `method?: RequestMethod` 同理），**不是** API 不存在 | openharmony/ets/api/@ohos.net.http.d.ts:416（注释 :401-410）；`/opt/deveco-sdk/openharmony-sdk/26.0.0/ets/api/@ohos.net.http.d.ts` 同行同内容 | 23 | 2026-12-15 |
 <!-- `node scripts/sdk-sig.mjs <符号> --update-index` 把结论追加到本行之后；「已查无」同样回写 -->
 
 ## 相关

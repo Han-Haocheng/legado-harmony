@@ -334,12 +334,27 @@ export class TocRule {
     return rule;
   }
 
+  /**
+   * 上游 TocRule.kt:24-30 jsonDeserializer（由 GSON.fromJsonObject<TocRule> 消费，BookSource.kt:316-317）：
+   *   json.isJsonObject    -> GSON.fromJson(json, TocRule)
+   *   json.isJsonPrimitive -> INITIAL_GSON.fromJson(json.asString, TocRule)（primitive 的内容本身是 JSON 文本）
+   *   else                 -> null（JsonNull / JsonArray）
+   * 本端入参是 JSON 文本而非 JsonElement，等价改写为：先解析成 JSON 值；是字符串就把内容再解析一次，
+   * 是对象就按对象读；数字 / 布尔 / null / 数组按上游 else 分支返回 null。
+   */
   static parse(text: string | null): TocRule | null {
     if (text === null || text.length === 0) {
       return null;
     }
     try {
-      return TocRule.fromJson(JSON.parse(text) as TocRuleJson);
+      const parsed: Object = JSON.parse(text) as Object;
+      if (typeof parsed === 'string') {
+        return TocRule.fromJson(JSON.parse(parsed as string) as TocRuleJson);
+      }
+      if (parsed !== null && !Array.isArray(parsed) && typeof parsed === 'object') {
+        return TocRule.fromJson(parsed as TocRuleJson);
+      }
+      return null;
     } catch (err) {
       return null;
     }

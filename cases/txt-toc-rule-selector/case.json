@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "txt-toc-rule-selector",
+  "title": "TXT 目录规则选择 / 内置 27 条全量对拍 / TocRule.parse 三景（issue #329，1:1 面 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/TxtTocRuleSelector.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/TxtTocRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/TocRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/assets/defaultData/txtTocRule.json"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；前三条的手工抽取副本在 src/（去掉 Room/Parcelable 平台注解，字段/分支逐行保留，pin blob sha 对拍见 README），27 条资产副本在 upstream/txtTocRule.json"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（6 文件 + 3 替身）",
+      "argv": ["node", "cases/txt-toc-rule-selector/src/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "8 场景重放 → out/case/txt-toc-rule-selector/actual.json",
+      "argv": ["node", "--experimental-strip-types", "cases/txt-toc-rule-selector/src/scenarios.ts"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（41 项 / 8 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/txt-toc-rule-selector/golden.json",
+        "--actual",
+        "out/case/txt-toc-rule-selector/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": { "fidelityPct": 100, "totalItems": 41, "missingScenarios": 0 }
+      }
+    }
+  ]
+}

@@ -17,6 +17,8 @@ import { AppConfigStore } from './config/AppConfigStore';
 import { compatDsInt } from './config/ConfigPrefs';
 import { AppDatabase } from '../data/AppDatabase';
 import { DictRuleDaoImpl } from '../data/DictRuleDaoImpl';
+import { TxtTocRuleDao } from '../data/dao/TxtTocRuleDao';
+import { TxtTocRuleDaoImpl } from '../data/TxtTocRuleDaoImpl';
 import { Logger } from '../utils/AppLog';
 import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
@@ -532,26 +534,78 @@ export class DefaultData {
     }
   }
 
+  // =========================================================================
+  // 7. 内置 TXT 目录规则（上游 DefaultData.kt:79-85 txtTocRules / :132-135 importDefaultTocRules）
+  // =========================================================================
+  // 上游 assets/defaultData/txtTocRule.json 的 27 条规则由 txtTocRules() 就地重建（本类 :163）；
+  // 版本门控照上游 help/config/LocalConfig.kt:27 / :110-111 / :121：
+  //   needUpTxtTocRule = getInt("txtTocRuleVersion", 0) < TXT_TOC_RULE_VERSION(=4)
+  //   markTxtTocRuleUpToDate() = markDefaultDataVersion("txtTocRuleVersion", 4)（只在小于时写回）
+
+  /** 上游 help/config/LocalConfig.kt:27 private const val TXT_TOC_RULE_VERSION = 4 */
+  static readonly TXT_TOC_RULE_VERSION: number = 4;
+
+  /** 上游 LocalConfig.kt:111 getInt("txtTocRuleVersion", 0) 的字面键名 */
+  private static readonly KEY_TXT_TOC_RULE_VERSION: string = 'txtTocRuleVersion';
+
+  /**
+   * 上游 DefaultData.kt:132-135 importDefaultTocRules()：
+   *   appDb.txtTocRuleDao.deleteDefault()
+   *   appDb.txtTocRuleDao.insert(*txtTocRules.toTypedArray())
+   * 本端 dao.insert 是单条签名（TxtTocRuleDao），故等价为逐条 insert（REPLACE 语义由 dao 保证）。
+   */
+  static async importDefaultTocRules(txtTocRuleDao: TxtTocRuleDao): Promise<void> {
+    await txtTocRuleDao.deleteDefault();
+    const rules: TxtTocRule[] = DefaultData.txtTocRules();
+    for (let i = 0; i < rules.length; i++) {
+      await txtTocRuleDao.insert(rules[i]);
+    }
+  }
+
+  /** 上游 LocalConfig.needUpTxtTocRule（getInt("txtTocRuleVersion", 0) < TXT_TOC_RULE_VERSION） */
+  static needUpTxtTocRule(): boolean {
+    return compatDsInt(AppConfigStore.preferences, DefaultData.KEY_TXT_TOC_RULE_VERSION, 0)
+      < DefaultData.TXT_TOC_RULE_VERSION;
+  }
+
+  /** 上游 LocalConfig.markTxtTocRuleUpToDate() = markDefaultDataVersion("txtTocRuleVersion", 4)：只在小于时写回 */
+  static markTxtTocRuleUpToDate(): void {
+    const current: number =
+      compatDsInt(AppConfigStore.preferences, DefaultData.KEY_TXT_TOC_RULE_VERSION, 0);
+    if (current < DefaultData.TXT_TOC_RULE_VERSION) {
+      AppConfigStore.putInt(DefaultData.KEY_TXT_TOC_RULE_VERSION, DefaultData.TXT_TOC_RULE_VERSION);
+    }
+  }
+
   /**
    * 上游 DefaultData.kt:38-58 upVersion()，由 App.kt:191 在**每次冷启动**调用。
-   * 门控只是一次 int 比较（needUpDictRule），很轻；这里不做「进程内只跑一次」的判断，与上游一致
-   * （标记只由 markDictRuleUpToDate 写，且只在版本落后时写）。
+   * 门控只是两次 int 比较（needUpTxtTocRule / needUpDictRule），很轻；这里不做「进程内只跑一次」的判断，与上游一致
+   * （标记只由 markTxtTocRuleUpToDate / markDictRuleUpToDate 写，且只在版本落后时写）。
    *
    * 时机约束（两条，缺一不可）：
-   *   1) 必须在 AppConfigBootstrap.ready() 之后——needUpDictRule 读 legado_settings；
+   *   1) 必须在 AppConfigBootstrap.ready() 之后——两个门控键（txtTocRuleVersion / needUpDictRule）都读 legado_settings；
    *   2) 数据库不在组合根之前可用（产品 AppModule.init 由首页 pages/Index.ets 调用），所以这里自己保证：
-   *      AppDatabase.init 自身幂等（重复启动只做比对），随后直接用 AppDatabase.getStore() 构造 DictRuleDao，
+   *      AppDatabase.init 自身幂等（重复启动只做比对），随后直接用 AppDatabase.getStore() 构造 TxtTocRuleDao / DictRuleDao，
    *      不依赖 AppModule.init 的先后，也不与它抢初始化（它内部同样是 AppDatabase.init）。
    */
   static async upVersion(context: common.UIAbilityContext): Promise<void> {
-    if (!DefaultData.needUpDictRule()) {
+    if (!DefaultData.hasPendingMigration()) {
       return;
     }
+    await AppDatabase.init(context);
     await DefaultData.migrate(
+      DefaultData.needUpTxtTocRule(),
       async (): Promise<void> => {
-        await AppDatabase.init(context);
-        const dictRuleDao: DictRuleDao = new DictRuleDaoImpl(AppDatabase.getStore());
-        await DefaultData.importDefaultDictRules(dictRuleDao, context);
+        await DefaultData.importDefaultTocRules(new TxtTocRuleDaoImpl(AppDatabase.getStore()));
+      },
+      (): void => {
+        DefaultData.markTxtTocRuleUpToDate();
+      });
+    await DefaultData.migrate(
+      DefaultData.needUpDictRule(),
+      async (): Promise<void> => {
+        await DefaultData.importDefaultDictRules(
+          new DictRuleDaoImpl(AppDatabase.getStore()), context);
       },
       (): void => {
         DefaultData.markDictRuleUpToDate();
@@ -559,11 +613,23 @@ export class DefaultData {
   }
 
   /**
+   * 上游 DefaultData.kt:48-50 hasPendingMigration：四项任一待迁移。
+   * 本端目前只实现 txtTocRule 与 dictRule 两项（httpTTS / rssSources 各自切片未落地），
+   * 铺到哪项就把哪项并进来。
+   */
+  private static hasPendingMigration(): boolean {
+    return DefaultData.needUpTxtTocRule() || DefaultData.needUpDictRule();
+  }
+
+  /**
    * 上游 DefaultData.kt:53-58 private fun migrate(needed, import, mark)：
    * runCatching(import).onSuccess { mark() }.onFailure { it.printOnDebug() }
    * —— **只有导入成功才提交标记**；失败不写、下次冷启动重试（不吞成「已完成」）。
    */
-  private static async migrate(importDefault: () => Promise<void>, mark: () => void): Promise<void> {
+  private static async migrate(needed: boolean, importDefault: () => Promise<void>, mark: () => void): Promise<void> {
+    if (!needed) {
+      return;
+    }
     try {
       await importDefault();
       mark();

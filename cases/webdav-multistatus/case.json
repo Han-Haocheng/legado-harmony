@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "webdav-multistatus",
+  "title": "WebDAV 执行面纯函数（标准方法/customMethod 判定 + 207 multistatus 解析 + 备份名自然序）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/webdav/WebDav.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/webdav/WebDavFile.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/AppWebDav.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/AlphanumComparator.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本地上游树 /mnt/d/Project/legado-with-MD3（UPSTREAM.lock localPath）。stage 用 canonical cases/_shared/runner.mjs（按 replay-plan.json 原样复制产品 .ets 再跑 check.ts），期望值由 README 的独立推导表产出，证据边界见 README"
+  },
+  "stages": [
+    {
+      "name": "check",
+      "title": "产品纯函数对拍（123 项；canonical cases/_shared/runner.mjs）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "webdav-multistatus"
+      ],
+      "expect": {
+        "exit": 0
+      },
+      "optional": false
+    }
+  ],
+  "expected": {
+    "items": 123,
+    "note": "判据 verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems>0；stdout 一行 JSON，见 README「复现」"
+  }
+}
