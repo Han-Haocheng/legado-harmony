@@ -232,3 +232,9 @@ ArkUI `Text` 不暴露基线度量（`measure.measureTextSize` 只给宽高，�
   --product-tree --json`（须走 cmdline-tools hvigor shim）`pass=true arktsErrors=0`，阳性对照
   塞未声明符号 → `arktsErrors=1 hvigorExitCode=255`，撤掉回 0；`cases/reader-paginator` 291/291
   fidelity 100%、`cases/chinese-line-breaker` 205/205 fidelity 100%（`--no-cache` 真跑，`totalItems>0`）。
+
+- **渲染单元生命周期（诚实口径）**：`pageRenderItems()` 每次 build 只跑一遍 O(P)，**不做单元缓存** ——
+  图片解码结果会随后到达，缓存会把「[图片]」占位项冻结；每个 Text 单元的 `TextController` 随单元一起
+  新建，ForEach 键 = 页 + `layoutRevision` + 文本，换页 / 换样式即换键换节点（旧控制器随旧节点失效，
+  不做池化）。同一键的重复 build 不重绑（`setStyledString` 在 `.onAppear` 里只跑一次），样式变更必然
+  伴随 `pages` 重算 → 新键 → 新节点 → 重新绑定。
