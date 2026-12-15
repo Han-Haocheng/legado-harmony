@@ -72,6 +72,12 @@ deveco_resolve_toolchain() {
     fi
     return 1
   fi
+  # #333 shim 路线缺口（c6a 实测复现）：解析结果只落在 shell 变量，子进程（hvigor）看不到 →
+  # reach/build 的 shim 路线必须手动 export DEVECO_SDK_HOME 才不假红 hvigorExitCode=255。
+  # 只在非空时 export（空值 export 会撞 hvigor 00303217，2026-12-13 实测）。
+  if [ -n "$DEVECO_SDK_HOME" ]; then
+    export DEVECO_SDK_HOME
+  fi
   return 0
 }
 
