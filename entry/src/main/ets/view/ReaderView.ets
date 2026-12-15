@@ -83,7 +83,8 @@ import { LocalBookSource, LocalSourceKind } from '../model/localBook/LocalBookSo
 import { TocHierarchy } from '../ui/book/toc/TocHierarchy';
 import { ReaderMenuPanel } from '../ui/reader/ReaderMenu';
 import {
-  ReaderMenuActionId, MENU_BRIGHTNESS_MIN, MENU_BRIGHTNESS_MAX,
+  ReaderMenuActionId, ReaderActionId, ReaderBottomActionJump,
+  MENU_BRIGHTNESS_MIN, MENU_BRIGHTNESS_MAX,
   MENU_AUTO_READ_MIN, MENU_AUTO_READ_MAX, MENU_ALOUD_UNAVAILABLE_PREFIX,
 } from '../ui/reader/ReaderMenuDefs';
 import { window } from '@kit.ArkUI';
@@ -254,6 +255,11 @@ export struct ReaderView {
   @Prop config: ReadBookConfig;
   /** #430：上栏尾入口（书籍信息底栏）的壳→芯信号——tick 自增即走既有 openToc() 打开统一底栏（默认标签=目录） */
   @Prop @Watch('onTailEntryTickChange') tailEntryTick: number = 0;
+  /** #431 C3：下栏命令的壳→芯信号（seq 自增触发；载荷从 ReaderBottomActionJump 单槽取，只消费一次） */
+  @Prop @Watch('onBottomActionSeqChange') bottomActionSeq: number = 0;
+  /** #431 C3：下栏数据上行（进度读数 / 自动翻页状态位 / 阅读主题）——notifyBottomState 为唯一出口 */
+  onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number) => void =
+    (_progressText: string, _autoReadActive: boolean, _theme: number) => {};
   /** #430：换章后章名上行（壳标题栏 subTitle 数据源），notifyChapterContext 为唯一出口 */
   onChapterChange: (chapterTitle: string) => void = (_chapterTitle: string) => {};
 
@@ -543,6 +549,12 @@ export struct ReaderView {
 
   /** 菜单动作分派（上游 ReadBookIntent 的菜单子集；语义逐条对齐）。 */
   private async onMenuAction(actionId: string): Promise<void> {
+    if (actionId === ReaderMenuActionId.BOOK_SHEET) {
+      // #431 C3：下栏「书籍信息」入口 → 既有统一底栏 openToc()（默认标签=上次选中），
+      // 与 C2 上栏尾入口同一条链路（issue #420 §六：两条入口行为一致、同一条底栏）
+      this.openToc();
+      return;
+    }
     if (actionId === ReaderMenuActionId.TOC || actionId === ReaderMenuActionId.SEARCH
       || actionId === ReaderMenuActionId.BOOKMARK || actionId === ReaderMenuActionId.MARKING
       || actionId === ReaderMenuActionId.INTERFACE || actionId === ReaderMenuActionId.SETTINGS) {
@@ -572,6 +584,8 @@ export struct ReaderView {
       } else {
         this.stopAutoReadTimer();
       }
+      // #431 C3：状态位上行给壳下栏（面板开关与下栏入口共用本分支，两处都要刷新）
+      this.notifyBottomState();
       return;
     }
     if (actionId === ReaderMenuActionId.REFRESH_TOC) {
@@ -2086,6 +2100,8 @@ export struct ReaderView {
     if (this.pageIndex > 0) {
       this.pageIndex -= 1;
       this.saveProgress();
+      // #431 C3：页内翻页也要上行进度读数（壳下栏行1 的进度/页号与这里同源）
+      this.notifyBottomState();
       return;
     }
     this.goChapter(-1);
@@ -2095,6 +2111,8 @@ export struct ReaderView {
     if (this.pageIndex + 1 < this.pages.length) {
       this.pageIndex += 1;
       this.saveProgress();
+      // #431 C3：页内翻页也要上行进度读数
+      this.notifyBottomState();
       return;
     }
     this.goChapter(1);
@@ -2348,6 +2366,30 @@ export struct ReaderView {
     }
   }
 
+  /** #431 C3：下栏命令投递（壳→芯）。seq 触发 + 单槽载荷（形态同 SettingSearchTarget，见 ReaderMenuDefs 注释）。
+   *  行1 走既有翻页动作 prevPage / nextPage；行2 走既有 onMenuAction 分支（BOOK_SHEET 为本卡新增分支）。 */
+  private onBottomActionSeqChange(): void {
+    const actionId: string = ReaderBottomActionJump.take();
+    if (actionId.length === 0) {
+      return;
+    }
+    if (actionId === ReaderActionId.PREV_PAGE) {
+      this.prevPage();
+      return;
+    }
+    if (actionId === ReaderActionId.NEXT_PAGE) {
+      this.nextPage();
+      return;
+    }
+    this.onMenuAction(actionId);
+    this.notifyBottomState();
+  }
+
+  /** #431 C3：下栏数据上行唯一出口（进度读数走既有 progressText()，状态位走既有 autoReadActive / config.theme）。 */
+  private notifyBottomState(): void {
+    this.onBottomStateChange(this.progressText(), this.autoReadActive, this.config.theme);
+  }
+
   /** 菜单的章节上下文镜像（@State 才驱动菜单重绘）。 */
   private notifyChapterContext(): void {
     this.menuChapterTitle = this.currentTitle();
@@ -2355,6 +2397,8 @@ export struct ReaderView {
     this.menuChapterIndex = this.chapterIndex;
     // #430：章名上行给壳（标题栏 subTitle），换章后随数据更新
     this.onChapterChange(this.currentTitle());
+    // #431 C3：下栏读数与阅读主题随章上下文一起上行（进度文本与菜单镜像同源）
+    this.notifyBottomState();
   }
 
   /** #430：卸载时落进度与阅读时长（原 exitReader 持久化面随 topBar「返回」钮删除，收敛到此唯一出口；
@@ -2383,6 +2427,8 @@ export struct ReaderView {
     }
     // 字号/行距/段距/四边内边距/分段参数变了，已有分页作废重排
     this.paginateChapter();
+    // #431 C3：排版/主题变更后下栏读数与外观同步上行（主题跟 config.theme，进度跟新分页）
+    this.notifyBottomState();
   }
 
   private async persistConfig(next: ReadBookConfig): Promise<void> {
@@ -2391,41 +2437,6 @@ export struct ReaderView {
     } catch (err) {
       Logger.error('saveReadConfig failed: ' + JSON.stringify(err));
     }
-  }
-
-  @Builder
-  bottomBar() {
-    Row() {
-      Text('上一章')
-        .fontSize(14)
-        .fontColor(this.colors().accent)
-        .layoutWeight(1)
-        .textAlign(TextAlign.Center)
-        .padding({ top: 12, bottom: 12 })
-        .accessibilityText('上一章')
-        .onClick(() => {
-          this.goChapter(-1);
-        })
-
-      Text(this.progressText())
-        .fontSize(12)
-        .fontColor(this.colors().subText)
-        .width(150)
-        .textAlign(TextAlign.Center)
-
-      Text('下一章')
-        .fontSize(14)
-        .fontColor(this.colors().accent)
-        .layoutWeight(1)
-        .textAlign(TextAlign.Center)
-        .padding({ top: 12, bottom: 12 })
-        .accessibilityText('下一章')
-        .onClick(() => {
-          this.goChapter(1);
-        })
-    }
-    .width('100%')
-    .backgroundColor(this.colors().surface)
   }
 
   /** 统一书籍底栏（issue #284）：目录/书籍信息/书签/笔记四标签，读写走既有仓储与跳章链 */
@@ -2810,10 +2821,8 @@ export struct ReaderView {
           this.tipRow(false)
         }
 
-        // #277：底栏（上一章/进度/下一章）随菜单开合，阅读态不再常驻
-        if (!this.menuVisible) {
-          this.bottomBar()
-        }
+        // #431 C3：底栏已迁到统一阅读壳下栏槽（ui/reader/ReaderBottomBar，壳常驻两行命令栏），
+        // 本页芯不再自绘底栏（替换即删除，AGENTS.md §5.1）
       }
       .width('100%')
       .height('100%')

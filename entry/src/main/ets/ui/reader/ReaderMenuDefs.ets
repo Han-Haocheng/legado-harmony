@@ -17,6 +17,9 @@ export class ReaderMenuActionId {
   static readonly BRIGHTNESS = 'menu_action_brightness';
   static readonly READ_ALOUD = 'menu_action_read_aloud';
   static readonly AUTO_READ = 'menu_action_auto_read';
+  /** #431 C3 下栏「书籍信息」底栏入口：打开统一 BookSheet（默认标签=上次选中）——
+   * 与 C2 上栏尾入口同一条底栏、同一行为（issue #420 §六） */
+  static readonly BOOK_SHEET = 'menu_action_book_sheet';
   static readonly REFRESH_TOC = 'menu_action_refresh_toc';
   static readonly REPLACE = 'menu_action_replace';
   static readonly SOURCE_EDIT = 'menu_action_source_edit';
@@ -46,16 +49,41 @@ export class ReaderActionId {
   static readonly REFRESH_TOC_DONE = 'reader_action_refresh_toc_done';
 }
 
-/** 菜单动作显示文案（上游 stringResource 的本端字符串）。 */
+/** #431 C3：下栏命令的壳→芯单槽投递（seq 触发 + 载荷单槽，芯只消费一次）。
+ *  定式抄 ui/widget/components/SearchableSetting.ets:65 / :85-104（@StorageLink seq + 静态单槽：
+ *  seq 自增触发 @Watch，芯在回调里取载荷），避免「载荷 @Prop + tick @Prop」两路更新的次序风险。
+ *  UI 单线程，不存在并发取用。 */
+export class ReaderBottomActionJump {
+  private static pending: string = '';
+
+  static push(actionId: string): void {
+    ReaderBottomActionJump.pending = actionId;
+  }
+
+  /** 取走并清空：返回空串 = 本次没有待执行命令（重复触发不再执行）。 */
+  static take(): string {
+    const actionId: string = ReaderBottomActionJump.pending;
+    ReaderBottomActionJump.pending = '';
+    return actionId;
+  }
+}
+
+/** 「书籍信息底栏入口」文案的唯一真源（C2 上栏尾入口与 C3 下栏入口同一条底栏、同文案）。 */
+export const MENU_LABEL_BOOK_SHEET: string = '书籍信息';
+
+/** 菜单/下栏命令文案（上游 stringResource 的本端字符串）。 */
 export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.TOC, '目录'],
   [ReaderMenuActionId.BOOKMARK, '书签'],
   [ReaderMenuActionId.MARKING, '笔记'],
-  [ReaderMenuActionId.SEARCH, '搜索'],
-  [ReaderMenuActionId.INTERFACE, '界面'],
+  // #431 C3：搜索/界面/朗读三项文案按用户原令（#420 §〇 下栏行2）统一为「全文搜索 / 界面设置 / 朗读界面」，
+  // 唯一真源仍是本表（下栏与菜单面板都读这里，不另起一份文案）
+  [ReaderMenuActionId.SEARCH, '全文搜索'],
+  [ReaderMenuActionId.INTERFACE, '界面设置'],
   [ReaderMenuActionId.BRIGHTNESS, '亮度'],
-  [ReaderMenuActionId.READ_ALOUD, '朗读'],
+  [ReaderMenuActionId.READ_ALOUD, '朗读界面'],
   [ReaderMenuActionId.AUTO_READ, '自动翻页'],
+  [ReaderMenuActionId.BOOK_SHEET, MENU_LABEL_BOOK_SHEET],
   [ReaderMenuActionId.REFRESH_TOC, '刷新目录'],
   [ReaderMenuActionId.REPLACE, '替换净化'],
   [ReaderMenuActionId.SOURCE_EDIT, '编辑书源'],
@@ -63,6 +91,9 @@ export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.SETTINGS, '更多设置'],
   [ReaderMenuActionId.PREV_CHAPTER, '上一章'],
   [ReaderMenuActionId.NEXT_CHAPTER, '下一章'],
+  // #431 C3 下栏行1 的翻页文案（键是 ReaderActionId，与上列菜单动作 ID 不同域，共用本表以免起第二份文案）
+  [ReaderActionId.PREV_PAGE, '上一页'],
+  [ReaderActionId.NEXT_PAGE, '下一页']
 ]);
 
 /** 朗读态文案（上游 ReadBookScreen.kt 1553 段）。 */

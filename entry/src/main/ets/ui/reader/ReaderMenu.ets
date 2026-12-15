@@ -1,5 +1,8 @@
 /**
- * 阅读菜单面板（bindContentCover 全屏覆盖层）：顶栏 + 底部菜单条 + 亮度/自动翻页滑杆 + 朗读行 + 更多行。
+ * 阅读菜单面板（bindContentCover 全屏覆盖层）：顶栏 + 亮度/自动翻页滑杆 + 朗读行 + 更多行。
+ * #431 C3：原「底部四动作行（目录/界面/亮度/朗读）」已由统一阅读壳下栏（ui/reader/ReaderBottomBar
+ * 两行命令栏）替换并删除（替换即删除，AGENTS.md §5.1）；本面板保留连续量行（亮度/自动翻页/朗读状态）
+ * 与「更多行」（刷新目录/替换净化/编辑书源/夜间/更多设置——这四项不在下栏行2 的入口表内，删了即功能丢失）。
  *
  * 上游对照：ui/book/read/ReadBookScreen.kt（menuBar 顶栏）+ ReadBookMenuBarBottom.kt（滑杆与按钮行）。
  * 纯展示组件：数据全部由 @Prop 传入，动作只回调 onAction(actionId)，不 import AppModule（预览可挂 mock）。
@@ -58,12 +61,6 @@ export struct ReaderMenuPanel {
       return MENU_ALOUD_STATUS_PAUSED;
     }
     return this.aloudRunning ? MENU_ALOUD_STATUS_PLAYING : MENU_ALOUD_STATUS_IDLE;
-  }
-
-  /** 底部四动作（顺序 = 上游 MenuBottomBar：目录 / 界面 / 亮度 / 朗读）。 */
-  private bottomActions(): string[] {
-    return [ReaderMenuActionId.TOC, ReaderMenuActionId.INTERFACE,
-      ReaderMenuActionId.BRIGHTNESS, ReaderMenuActionId.READ_ALOUD];
   }
 
   /** 更多行（刷新目录 / 替换净化 / 编辑书源 / 夜间 / 更多设置）。 */
@@ -212,14 +209,6 @@ export struct ReaderMenuPanel {
       Divider()
         .strokeWidth(0.5)
         .color(this.colors().subText)
-      Row({ space: HosSpacing.lg }) {
-        ForEach(this.bottomActions(), (actionId: string) => {
-          this.menuButton(actionId)
-        }, (actionId: string) => actionId)
-      }
-      .width('100%')
-      .height(MENU_BAR_ROW_HEIGHT)
-      .padding({ left: MENU_BAR_SIDE, right: MENU_BAR_SIDE })
       this.aloudRow()
       this.brightnessRow()
       this.autoReadRow()
