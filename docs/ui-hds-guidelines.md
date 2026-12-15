@@ -2,7 +2,7 @@
 
 > 用途：把「书架页」从手拼布局改造成鸿蒙原生风格时的施工依据。
 > 口径：**只写查得到出处的**；查不到写「未查到」，不用通用设计常识填充。
-> 取证日期：2026-12-01。本文件只读盘点，不改任何代码。
+> 取证日期：2026-12-01（§1.4 / §8-4 / §9 的 Hds 面口径已于 2026-12-15 按 26.0.1 hms 面校正，#338）。本文件只读盘点，不改任何代码。
 
 ## 0. 资料源与取证方式
 
@@ -13,7 +13,8 @@
 | S3 | 本机 SDK 资源取值表 | `$SDK/previewer/common/resources/entry/resources.txt` | 资源 id → **实际值**（按设备/语言/深浅色分区） |
 | S4 | OpenViking 华为官方文档 | 各条 `viking://resources/huawei/...` | 设计规范、间距、字号阶梯、深色模式、图标用法 |
 
-`$SDK` = `/opt/deveco-sdk/openharmony-sdk/26.0.0`。
+`$SDK` = `/opt/deveco-sdk/openharmony-sdk/26.0.0`（**OpenHarmony 面**，路由键 `OHOS_BASE_SDK_HOME`）。
+`$HMS` = `/opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets`（**HarmonyOS hms 面**，整机主链路，路由键 `DEVECO_SDK_HOME=/opt/deveco-sdk`；编译面见 `build-profile.json5:6-9` — `compileSdkVersion 26.0.1` / `runtimeOS=HarmonyOS`，构建口径见 `scripts/build.sh:29-46`）。两面不要互相代表。
 
 ### 0.1 sys 资源表结构（S2）
 
@@ -68,15 +69,38 @@
 官方列表规范明确：列表控件包含一系列**相同宽度**的列表项，适合连续、多行呈现同类数据；布局与组合能力见 `ListItem`、`ListItemGroup`。
 出处：`viking://resources/huawei/ux-design/list-0000001929853910.md/列表/列表.md`。
 
-### 1.4 本 SDK 没有 Hds* 组件（2026-12-15 校正）
+### 1.4 Hds* 组件在哪一面（2026-12-15 二次校正，#338）
 
-> **2026-12-15 校正（#325）**：本节写于 2026-12-01，扫描面只有 OpenHarmony SDK（`$SDK/openharmony-sdk/26.0.0/ets`）——HDS 组件不在那里，而在 **HarmonyOS SDK 的 hms kits**：
-> 入口 `/opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/kits/@kit.UIDesignKit.d.ts`，类型 `hms/ets/api/@hms.hds.*.d.ets`。
-> 自 issue #172（SDK 26.0.1）起，本仓整机 HAP 已用 `HdsNavigation`/`HdsNavDestination`/`HdsTabs`/`HdsListItemCard`/`HdsSnackBar` 等；构建口径与路由键见 `scripts/build.sh:29-46`（`DEVECO_SDK_HOME` → HarmonySDK）。
-> 下方原取证文字作为历史记录保留；「施工只能用系统组件」这一结论以本校正为准作废。
+**两面分开写，不许互相代表**：
 
-以 `*hds*` / `*Hds*` 在 `$SDK/ets` 下 glob，命中 **0 条**。因此 `HdsTabs` / `HdsNavigation` 这两类「设计系统版」组件**不在本机 SDK 26.0.0 的 ETS 声明里**，施工只能用系统组件 `Tabs` / `Navigation`。
-未查到：HdsTabs / HdsNavigation 在本 SDK 的等价实现。
+| 面 | 根目录 | 路由键 | Hds* 声明 |
+| --- | --- | --- | --- |
+| OpenHarmony 面（纯开源） | `/opt/deveco-sdk/openharmony-sdk/26.0.0` | `OHOS_BASE_SDK_HOME` | **无**：`ets/kits` 共 47 个 kit，无 `@kit.UIDesignKit`；`ets/` 内 `*hds*` glob = **0**（全树 18 条命中全在 `native/…/sound/hdsp*.h`，是音频硬件头，与 ArkTS 组件无关） |
+| HarmonyOS hms 面（整机主链路） | `/opt/deveco-sdk/HarmonySDK/26.0.1` | `DEVECO_SDK_HOME=/opt/deveco-sdk` | **有**：入口 `hms/ets/kits/@kit.UIDesignKit.d.ts`（7511 B），类型 `hms/ets/api/@hms.hds.*.d.ets`（11 个）；`HdsTabs` / `HdsNavigation` / `HdsListItemCard` / `HdsSnackBar` 等声明在 `hms/ets/api/@hms.hds.hdsBaseComponent.d.ets` |
+
+**施工结论**：整机（HarmonyOS）面用 `Hds*`——本仓已有 16 个文件引用 `@kit.UIDesignKit`（13 个 `.ets` + 3 个 `PORTING.md`），符号用量 `HdsListItemCard` 32 / `HdsTabs` 25 / `HdsNavigation` 16 / `HdsNavDestination` 10 / `HdsTabsFloatingStyle` 9 / `HdsSnackBar` 5 / `HdsActionBar` 2。只有明确**只挂 OpenHarmony 面**（有 `OHOS_BASE_SDK_HOME`、无 `DEVECO_SDK_HOME`）时才必须回落系统组件 `Tabs` / `Navigation`；回落件与 Hds 件不要在同一屏里混写。
+
+复算命令与读数（2026-12-15 实测）：
+
+```bash
+# ① OpenHarmony 面：无 UIDesignKit
+ls /opt/deveco-sdk/openharmony-sdk/26.0.0/ets/kits | grep -ci design         # 0
+find /opt/deveco-sdk/openharmony-sdk/26.0.0/ets -iname '*hds*' | wc -l       # 0
+find /opt/deveco-sdk/openharmony-sdk -iname '*hds*' | wc -l                  # 18（全部 native/…/sound/hdsp*.h）
+grep -rl 'UIDesignKit' /opt/deveco-sdk/openharmony-sdk | wc -l               # 5（全是 ets-loader 内 typescript 自带串表，非 kit 声明）
+
+# ② HarmonyOS hms 面：有
+ls -l /opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/kits/@kit.UIDesignKit.d.ts   # 7511 B
+find /opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets -iname '*hds*' | wc -l        # 15
+ls /opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/api | grep -c hds                # 11
+grep -rl 'HdsTabs' /opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/api             # @hms.hds.hdsBaseComponent.d.ets
+
+# ③ 本仓使用面
+grep -rl 'UIDesignKit' entry/src/main/ets | wc -l                            # 16（13 .ets + 3 PORTING.md）
+grep -rhoE 'Hds[A-Za-z]+' entry/src/main/ets | sort | uniq -c | sort -rn | head
+```
+
+**历史（已作废，勿引用）**：2026-12-01 本节初版写「本 SDK 没有 Hds* 组件」，取证是 OpenHarmony 面的 `$SDK/ets` 下 `*hds*` glob = 0；该读数只证明**这一面**没有，初版据此外推「施工只能用系统组件 `Tabs` / `Navigation`」不成立。#325 加批注时保留了原文，本版（#338）按上表改写，作废的外推不再以施工结论形式留存。
 
 ### 1.5 书架页骨架（示意，非最终代码）
 
@@ -90,6 +114,7 @@ Navigation(this.pathStack) {                 // 或 Navigation() + NavPathStack 
 .mode(NavigationMode.Stack)
 ```
 
+- **注（2026-12-15 #338）**：本骨架是**只挂 OpenHarmony 面**（纯系统组件）的写法；本仓整机（HarmonyOS）面实际走 `HdsNavigation` + `HdsTabs` + `HdsNavDestination`（§1.4），同一屏不要两套并写。
 - 页面根用 `Navigation`，二级页（书籍详情等）用 `NavDestination` 包裹后由栈管理（§1.2）。
 - 页签在底部：`Tabs.barPosition` 取 `BarPosition.End`（API 见 `$SDK/ets/component/tabs.d.ts`，`declare const Tabs` 在 :1820）。
 - 内容区滚动容器用 `List`/`Grid`（§1.3 / §2 表格）。
@@ -387,7 +412,7 @@ person_square_fill  cloud_snow  signal_check
 | 1 | 行高 / 行间距数值 | 未查到 | typography 全部「文本排版规范」页（正文为图片） |
 | 2 | 手机端空态（无数据）设计规范 | 未查到 | ux-design 全目录检索 + 401 个 md 名 |
 | 3 | 骨架屏（skeleton）官方写法 | 未查到 | 同上 |
-| 4 | `HdsTabs` / `HdsNavigation` 组件 | 本 SDK 无 | `$SDK/ets` glob `*hds*` = 0 |
+| 4 | `HdsTabs` / `HdsNavigation` 组件 | **HarmonyOS hms 面有**（OpenHarmony 面确无） | 2026-12-15 #338 校正：`$HMS` 的 `kits/@kit.UIDesignKit.d.ts` + `api/@hms.hds.hdsBaseComponent.d.ets`；复算见 §1.4 |
 | 5 | `ohos_id_shadow_*` 数值的单位 | 未查到 | SDK 无单位注释，官方文档无对应页 |
 | 6 | `padding_level*` 层级→vp 的完整映射表 | 未查到（仅零散取值，且同名不同值） | spacing-parameters 目录各页 |
 | 7 | 通用列表项高度令牌 | 未查到（只有 `ohos_id_item_size`=76vp 与账号模块 48/56/64vp） | float 表 list 相关项 |
@@ -397,6 +422,8 @@ person_square_fill  cloud_snow  signal_check
 ## 9. 书架页施工清单
 
 > 一行一处；「令牌」列写 `sys.color.*`/`sys.float.*` 时按 §4/§5 的实际值取。
+>
+> **组件列口径（2026-12-15 #338）**：列的是**只挂 OpenHarmony 面**时的回落件（纯系统组件）；整机（HarmonyOS）面的等价件见 §1.4 —— 页面根 `HdsNavigation`、底部页签 `HdsTabs`、顶部标题栏 `HdsNavigation.titleBar` / `HdsNavDestination.titleBar`、列表行 `HdsListItemCard`、消息条 `HdsSnackBar`。同一屏只写一套。
 
 | 区块 | 用什么组件 | 尺寸 / 间距 | 字号 | 颜色令牌 | 出处 |
 | --- | --- | --- | --- | --- | --- |
