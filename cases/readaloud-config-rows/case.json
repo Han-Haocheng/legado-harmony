@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-config-rows",
+  "title": "朗读设置行（issue #405 波2-b）：三 tab + 行清单 + 字段↔PreferKey 双向判据（无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/read/sheet/ReadAloudConfigContent.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/settings/ReadAloudSettings.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 /mnt/d/Project/legado-with-MD3。本 case 不作 1:1 golden：本卡是视图侧行补全（AGENTS.md §2 视图面判据 = HDS 功能点 + 点检），产线与上游没有可逐字对拍的产物。"
+  },
+  "stages": [
+    {
+      "name": "verify",
+      "title": "s1 行级判据（三 tab + 每行读写形态）+ s2 字段↔PreferKey 双向判据",
+      "argv": [
+        "node",
+        "cases/readaloud-config-rows/verify.mjs",
+        "--stage",
+        "all",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 2,
+    "items": 73,
+    "note": "s1 = 三 tab 结构 10 条（含 no-hex / tokens / 登记提示）+ 27 行形式判据 + 5 导航行 = 42；s2 = 3 条表结构 + 28 个字段（27 行字段 ∪ 2 个胶囊偏移字段，去重后 28）= 31。无 golden / 无 fidelity：视图面不产等价性证据，只给「行在场 + 字段与键双向在场」的可断言读数（见 README 证据边界）。"
+  }
+}
