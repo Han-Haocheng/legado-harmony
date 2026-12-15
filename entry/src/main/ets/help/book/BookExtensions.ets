@@ -59,10 +59,19 @@ export function isPdf(book: Book): boolean {
   return isLocal(book) && endsWithIgnoreCase(book.originName, ".pdf");
 }
 
+/**
+ * mobi/azw3/azw 的**文件名**判据（#345 抽出，条件与旧 isMobi 括号内逐字相同）。
+ * 导入闸口只有选择器给的文件名、还没有 Book 实体，也要能判，故单独成函数——
+ * 不再为它抄第二份后缀表（docs/facts/reuse-index.json 族 mobiImportReject）。
+ */
+export function isMobiFileName(fileName: string): boolean {
+  return endsWithIgnoreCase(fileName, ".mobi") ||
+    endsWithIgnoreCase(fileName, ".azw3") ||
+    endsWithIgnoreCase(fileName, ".azw");
+}
+
 export function isMobi(book: Book): boolean {
-  return isLocal(book) && (endsWithIgnoreCase(book.originName, ".mobi") ||
-    endsWithIgnoreCase(book.originName, ".azw3") ||
-    endsWithIgnoreCase(book.originName, ".azw"));
+  return isLocal(book) && isMobiFileName(book.originName);
 }
 
 export function isOnLineTxt(book: Book): boolean {

@@ -14,6 +14,18 @@ import { UmdBookParser } from '../lib/umd/UmdBookParser';
 import { PdfBookParser } from './PdfBookParser';
 import { LocalBook } from '../model/localBook/LocalBook';
 import { ImportPlatform } from './localBook/import/ImportPlatform';
+import { isMobiFileName } from '../help/book/BookExtensions';
+import { FileDoc, NoStackTraceException } from './localBook/import/Models';
+
+/**
+ * #345：上游 `lib/mobi/**`（34 文件 / 1650 行：MobiBook / KF8Book / MobiReader…）整层未移植
+ * （docs/facts/gap-logic-layer.md §2.1 #2），本端**没有** MOBI/AZW3 正文解析。识别面照旧不动
+ * （`help/book/BookExtensions.ets#isMobi`、详情页格式标签、选择器后缀过滤都保留），
+ * 闸口在本文件显式拒绝：选中 `.mobi/.azw3/.azw` 就报这条并拒绝入库，绝不回落 TxtBookParser
+ * 把二进制当文本切章（与旧 PDF 缺陷同型，见 docs/facts/ui-import-real-books.md §5 #1）。
+ * 真解析（对齐上游 MobiFile.kt）另开卡，不在本文件范围内。
+ */
+const UNSUPPORTED_MOBI_MESSAGE: string = '暂不支持 MOBI/AZW3';
 
 /**
  * 本地导入：文件选择器 → 落盘 → 导入规划（翻译版 LocalBook）→ 书籍记录。
@@ -81,6 +93,12 @@ export class ImportService {
     await this.waitCurrentParse();
     try {
       platform = new ImportPlatform(this.context, AppDatabase.getStore());
+      // #345 导入闸口（入库前）：识别面保留 mobi/azw3，但本端解析不了 → 整批拒绝。
+      // 不静默丢掉单个文件：选中的不支持文件在这里一并报出，且一行 books 也不落。
+      const rejected: string[] = this.collectUnsupportedMobiNames(uris);
+      if (rejected.length > 0) {
+        throw new NoStackTraceException(UNSUPPORTED_MOBI_MESSAGE + '：' + rejected.join('、'));
+      }
       // 压缩包先解压到缓存：zlib 只能读沙箱路径，且规划阶段是同步流程
       await platform.prepare(uris);
       const localBook: LocalBook = platform.createLocalBook();
@@ -108,6 +126,26 @@ export class ImportService {
     this.scheduleChapterParse(books);
     Logger.info('本地导入完成: 选中 ' + uris.length.toString() + ' 项，落库 ' + books.length.toString() + ' 本');
     return books;
+  }
+
+  /**
+   * #345：挑出选中项里 `.mobi/.azw3/.azw` 的显示名，判据复用 BookExtensions.isMobiFileName。
+   * 单个 uri 探测失败不在这里抛——那是原有 per-file 容错路径的事（ImportService 只吞不报），
+   * 这里只回答「这次选择里有没有本端解析不了的文件」。
+   */
+  private collectUnsupportedMobiNames(uris: string[]): string[] {
+    const names: string[] = [];
+    for (let i = 0; i < uris.length; i++) {
+      try {
+        const name: string = FileDoc.fromUri(uris[i], false).name;
+        if (isMobiFileName(name)) {
+          names.push(name);
+        }
+      } catch (err) {
+        continue;
+      }
+    }
+    return names;
   }
 
   private async pickFiles(): Promise<string[]> {
@@ -242,6 +280,13 @@ export class ImportService {
       }
       const existing: BookChapter[] = await this.chapterRepo.getChapterList(bookUrl);
       if (existing.length > 0) {
+        return;
+      }
+      // #345：上游 LocalBook.getBook 还有 isMobi → MobiFile 一支，本端 lib/mobi 整层未移植。
+      // 导入闸口已拒绝新选中的 mobi/azw3，这里再兜一层：旧版本已落库的脏行、压缩包内嵌条目
+      // 走到这里也不许回落 TxtBookParser（否则又是「二进制按行切章」）。
+      if (Book.isMobi(book)) {
+        Logger.error('补解析目录拒绝: ' + UNSUPPORTED_MOBI_MESSAGE + ' ' + book.name + ' ' + book.originName);
         return;
       }
       // 上游 LocalBook.getBook 按 BookType 选 PdfFile/EpubFile/…：漏掉 isPdf 分支 PDF 会掉进 TXT 行切分
