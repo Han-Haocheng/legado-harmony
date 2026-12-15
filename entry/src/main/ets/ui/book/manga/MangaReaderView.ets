@@ -2,13 +2,18 @@
  * 漫画阅读页 —— 上游 ui/book/manga/MangaReaderScreen.kt（2,493 行）的 ArkUI 子集实现，
  * 规格与边界见同目录 PORTING.md。
  *
+ * #433 C5：本芯并入统一阅读壳 —— 挂载链 = MainNavGraph（ROUTE_READ_MANGA）→ ReaderShell bodySlot
+ * （按 contentFormOf(book.type) 判定形态）→ 本组件；下栏 = 壳尾槽 ReaderBottomBar 的 manga 形态。
+ * 自绘 topBar/bottomBar 与 menuVisible 互斥已整体删除（AGENTS.md §5.1 替换即删除）：上下栏显隐改由壳
+ * chromeVisible 承载（主体中央点按上行 onChromeToggle），命令（翻页 / 目录 / 缩放 / 设置 / 自动 / 换源 / 缓存）
+ * 走壳→芯单槽 ReaderBottomActionJump + bottomActionSeq（定式同 ReaderView）。
  * 已实现（可做且本端基础就绪）：
  *  - 单页模式：左到右 / 右到左（数组倒序 + 索引映射）/ 上到下（Swiper 纵向）；
  *  - 条漫模式：纵向 List（Webtoon / Webtoon 有空隙）；
  *  - 缩放：双指捏合（1x-4x）+ 放大后单指平移 + 双击切换 1x/2.5x；缩放时禁掉 Swiper 滑动；
  *  - 点击区域：左 1/3 上一页、右 1/3 下一页、中间呼出/收起菜单；章首页/章末页自动翻章；
- *  - 顶栏：返回、书名/章节名、目录、设置、自动阅读；
- *  - 底栏：上一章/下一章、可拖动进度条、页码、章节名（按设置项隐藏）；
+ *  - 上栏（#433 C5 起）：并入统一阅读壳的 HdsNavigation 标题栏（书名/章节名 + 尾入口 自动/换源/缓存），本芯不再自绘；
+ *  - 下栏（#433 C5 起）：统一壳尾槽 ReaderBottomBar 的 manga 形态（行1 翻页 / 行2 目录·缩放·设置），本芯不再自绘；
  *  - 加载/错误态：整章加载失败可重试；单页失败可重试（重建 Image）；
  *  - 过滤器：灰度/墨水屏/颜色矩阵通过 drawing.ColorFilter 真实作用于图片。
  *
@@ -44,9 +49,11 @@ import { MangaCacheActionsView } from './MangaCacheActionsView';
 import { MangaSourceActionsView } from './MangaSourceActionsView';
 import { MangaScrollMode } from './config/MangaReaderConfig';
 import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
+import { ReaderActionId, ReaderMenuActionId, ReaderBottomActionJump } from '../../reader/ReaderMenuDefs';
 
-const TOP_BAR_HEIGHT: number = 52;
-const BOTTOM_BAR_HEIGHT: number = 64;
+/** #433 C5：漫画芯在统一壳 bodySlot 的组件树读数句柄（壳的 READER_VIEW_ID 只证明「芯已挂载」，
+ *  本 id 用于把「挂的是漫画芯」与文本芯区分开——卡面「组件树读数」判据） */
+export const MANGA_READER_VIEW_ID: string = 'manga_reader_view';
 const MAX_ZOOM: number = 4;
 const DOUBLE_TAP_ZOOM: number = 2.5;
 
@@ -56,14 +63,23 @@ export struct MangaReaderView {
   @Prop bookUrl: string = '';
   /** -1 = 从书里的 durChapterIndex 继续 */
   @Prop chapterIndex: number = -1;
+  /** 错误态的「返回」按钮仍走它（顶栏返回已由统一壳 HdsNavigation 标题栏承载） */
   onExit: () => void = () => {};
+  /** #433 C5：壳→芯命令投递（seq 自增触发 @Watch，载荷从 ReaderBottomActionJump 单槽取一次） */
+  @Prop @Watch('onBottomActionSeqChange') bottomActionSeq: number = 0;
+  /** #433 C5：主体中央点按上行 → 壳 toggleChrome（上下栏显隐唯一入口，形态同 ReaderView） */
+  onChromeToggle: () => void = () => {};
+  /** #433 C5：上栏 subTitle 数据源（壳 HdsNavigation 标题栏的章名） */
+  onChapterChange: (chapterTitle: string) => void = (_chapterTitle: string) => {};
+  /** #433 C5：下栏读数上行唯一出口（进度文本 / 自动阅读状态位 / 本芯取色的主题） */
+  onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number) => void =
+    (_progressText: string, _autoReadActive: boolean, _theme: number) => {};
 
   @State bookName: string = '';
   @State chapterName: string = '';
   @State chapterCount: number = 0;
   @State pages: MangaPageItem[] = [];
   @State currentPage: number = 0;
-  @State menuVisible: boolean = false;
   @State activeSheet: number = MangaReaderSheet.NONE;
   @State settingsCategory: number = MangaReaderSettingsCategory.READING;
   @State settings: MangaReaderSettings = new MangaReaderSettings();
@@ -102,7 +118,6 @@ export struct MangaReaderView {
         this.chapterCount = state.chapterCount;
         this.pages = state.pages;
         this.currentPage = state.currentPage;
-        this.menuVisible = state.menuVisible;
         this.activeSheet = state.activeSheet;
         this.settingsCategory = state.settingsCategory;
         this.settings = state.settings;
@@ -116,6 +131,10 @@ export struct MangaReaderView {
         this.changeSourceLoading = state.changeSourceLoading;
         this.changeSourceMessage = state.changeSourceMessage;
         this.chapters = (this.model as MangaReaderModel).chapters();
+
+        // #433 C5：上栏章名 + 下栏读数上行（壳内唯一消费点；形态同 ReaderView 的上行出口）
+        this.onChapterChange(this.chapterName);
+        this.notifyBottomState();
       });
       this.model.init(this.bookUrl, this.chapterIndex);
     } catch (err) {
@@ -267,12 +286,13 @@ export struct MangaReaderView {
   }
 
   private handleTap(event: GestureEvent): void {
-    if (this.menuVisible) {
+    // #433 C5：显隐归壳（chromeVisible 承载旧 menuVisible 的互斥语义）；弹层在场时点按先收弹层，不动壳显隐
+    if (this.activeSheet !== MangaReaderSheet.NONE) {
       this.closeOverlays();
       return;
     }
     if (this.settings.disableClickScroll) {
-      this.toggleMenu();
+      this.onChromeToggle();
       return;
     }
     let x: number = 0;
@@ -285,14 +305,7 @@ export struct MangaReaderView {
     } else if (x > third * 2) {
       this.stepPage(1);
     } else {
-      this.toggleMenu();
-    }
-  }
-
-  private toggleMenu(): void {
-    const model: MangaReaderModel | null = this.model;
-    if (model !== null) {
-      model.toggleMenu();
+      this.onChromeToggle();
     }
   }
 
@@ -300,10 +313,71 @@ export struct MangaReaderView {
     const model: MangaReaderModel | null = this.model;
     if (model !== null) {
       model.closeSheet();
-      if (this.menuVisible) {
-        model.toggleMenu();
-      }
     }
+  }
+
+  // ------------------------------------------------------------ 壳→芯命令（#433 C5）
+
+  /** #433 C5：统一壳命令投递（下栏行1/行2 与上栏尾入口共用一条单槽）。
+   *  形态同 ReaderView.onBottomActionSeqChange：seq 触发 + 载荷只取一次，空载荷（重复触发）直接返回。
+   *  各动作落到的既有实现：翻页 → stepPage；目录 → openSheet(CATALOG)；缩放 → toggleZoom；
+   *  设置 → openCategory(READING)（MangaSettingsView 本书设置，走既有 onBool/onNumber 回调链）；
+   *  自动 → toggleAutoRead；换源/缓存 → openSourceActions / openCacheActions（#353 PR2 既有入口）。 */
+  private onBottomActionSeqChange(): void {
+    const actionId: string = ReaderBottomActionJump.take();
+    if (actionId.length === 0) {
+      return;
+    }
+    if (actionId === ReaderActionId.PREV_PAGE) {
+      this.stepPage(-1);
+      this.notifyBottomState();
+      return;
+    }
+    if (actionId === ReaderActionId.NEXT_PAGE) {
+      this.stepPage(1);
+      this.notifyBottomState();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.TOC) {
+      this.openSheet(MangaReaderSheet.CATALOG);
+      return;
+    }
+    if (actionId === ReaderMenuActionId.MANGA_ZOOM) {
+      this.toggleZoom();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.INTERFACE) {
+      this.openCategory(MangaReaderSettingsCategory.READING);
+      return;
+    }
+    if (actionId === ReaderMenuActionId.AUTO_READ) {
+      this.toggleAutoRead();
+      this.notifyBottomState();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.MANGA_SOURCE) {
+      this.openSourceActions();
+      return;
+    }
+    if (actionId === ReaderMenuActionId.MANGA_CACHE) {
+      this.openCacheActions();
+    }
+  }
+
+  /** #433 C5：下栏数据上行唯一出口（形态同 ReaderView.notifyBottomState）——进度读数 / 自动阅读状态位 / 主题。 */
+  private notifyBottomState(): void {
+    this.onBottomStateChange(this.progressText(), this.autoReadEnabled, this.theme);
+  }
+
+  /** #433 C5：下栏行1 中列读数（页序号 + 章序号；目录未解析时只给页序号）。 */
+  private progressText(): string {
+    const page: string = this.pages.length > 0
+      ? ('页 ' + (this.currentPage + 1).toString() + '/' + this.pages.length.toString())
+      : '页 --';
+    if (this.chapterCount <= 0 || this.chapters.length === 0) {
+      return page;
+    }
+    return page + ' · 章 ' + (this.chapterIndexInList() + 1).toString() + '/' + this.chapterCount.toString();
   }
 
   /** 单页翻页；到边界自动翻章 */
@@ -644,167 +718,6 @@ export struct MangaReaderView {
     .backgroundColor(this.backgroundColorString())
   }
 
-  @Builder
-  topBar() {
-    Row() {
-      Text('返回')
-        .width(52)
-        .textAlign(TextAlign.Center)
-        .fontSize(HosType.body2)
-        .fontColor(HosColors.onEmphasize)
-        .padding({ top: 10, bottom: 10 })
-        .accessibilityText('返回')
-        .onClick(() => {
-          this.onExit();
-        })
-      Column() {
-        Text(this.settings.hideMangaTitle || this.bookName.length === 0 ? this.chapterName : this.bookName)
-          .width('100%')
-          .textAlign(TextAlign.Center)
-          .fontSize(HosType.subtitle1)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(HosColors.onEmphasize)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (!this.settings.hideMangaTitle) {
-          Text(this.chapterName)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .fontSize(HosType.caption)
-            .fontColor('#CCFFFFFF')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-      }
-      .layoutWeight(1)
-      Row({ space: HosSpacing.xs }) {
-        Text(this.autoReadEnabled ? '自动中' : '自动')
-          .fontSize(HosType.caption)
-          .fontColor(this.autoReadEnabled ? this.colors().accent : HosColors.onEmphasize)
-          .padding(6)
-          .accessibilityText(this.autoReadEnabled ? '关闭自动阅读' : '开启自动阅读')
-          .onClick(() => {
-            this.toggleAutoRead();
-          })
-        Text('换源')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.onEmphasize)
-          .padding(6)
-          .accessibilityText('打开源操作')
-          .onClick(() => {
-            this.openSourceActions();
-          })
-        Text('缓存')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.onEmphasize)
-          .padding(6)
-          .accessibilityText('打开缓存操作')
-          .onClick(() => {
-            this.openCacheActions();
-          })
-        Text('目录')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.onEmphasize)
-          .padding(6)
-          .accessibilityText('打开目录')
-          .onClick(() => {
-            this.openSheet(MangaReaderSheet.CATALOG);
-          })
-        Text('设置')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.onEmphasize)
-          .padding(6)
-          .accessibilityText('打开设置')
-          .onClick(() => {
-            this.openCategory(MangaReaderSettingsCategory.READING);
-          })
-      }
-      .width(210)
-      .justifyContent(FlexAlign.End)
-    }
-    .width('100%')
-    .height(TOP_BAR_HEIGHT)
-    .padding({ left: 6, right: 8 })
-    .backgroundColor(HosColors.maskThick)
-  }
-
-  @Builder
-  bottomBar() {
-    Column() {
-      Row({ space: HosSpacing.md }) {
-        Text('上一章')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.onEmphasize)
-          .onClick(() => {
-            const model: MangaReaderModel | null = this.model;
-            if (model !== null) {
-              this.resetZoom();
-              model.previousChapter();
-            }
-          })
-        Slider({
-          value: this.currentPage,
-          min: 0,
-          max: Math.max(0, this.pages.length - 1),
-          step: 1,
-          style: SliderStyle.OutSet
-        })
-          .layoutWeight(1)
-          .selectedColor(this.colors().accent)
-          .trackColor('#55FFFFFF')
-          .accessibilityText('阅读进度')
-          .onChange((value: number) => {
-            const model: MangaReaderModel | null = this.model;
-            if (model !== null) {
-              this.resetZoom();
-              model.setCurrentPage(Math.round(value));
-            }
-          })
-        Text('下一章')
-          .fontSize(HosType.caption)
-          .fontColor(HosColors.onEmphasize)
-          .onClick(() => {
-            const model: MangaReaderModel | null = this.model;
-            if (model !== null) {
-              this.resetZoom();
-              model.nextChapter();
-            }
-          })
-      }
-      .width('100%')
-
-      Row() {
-        if (!this.settings.hideChapterName) {
-          Text(this.chapterName)
-            .fontSize(HosType.caption)
-            .fontColor('#BBFFFFFF')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-        } else {
-          Blank()
-        }
-        if (!this.settings.hidePageNumber) {
-          Text((this.currentPage + 1).toString() + '/' + this.pages.length.toString())
-            .fontSize(HosType.caption)
-            .fontColor('#BBFFFFFF')
-            .margin({ left: 12 })
-        }
-        if (this.chapterCount > 0) {
-          Text('章 ' + (this.chapterIndexInList() + 1).toString() + '/' + this.chapterCount.toString())
-            .fontSize(HosType.caption)
-            .fontColor('#99FFFFFF')
-            .margin({ left: 12 })
-        }
-      }
-      .width('100%')
-      .margin({ top: 2 })
-    }
-    .width('100%')
-    .height(BOTTOM_BAR_HEIGHT)
-    .padding({ left: 14, right: 14, top: 6 })
-    .backgroundColor(HosColors.maskThick)
-  }
 
   /** 底栏展示用：当前章在目录里的位置（模型里没有直接暴露 chapterIndex，这里按标题反查） */
   private chapterIndexInList(): number {
@@ -852,16 +765,6 @@ export struct MangaReaderView {
         )
       )
 
-      if (this.menuVisible) {
-        Column() {
-          this.topBar()
-          Blank()
-          this.bottomBar()
-        }
-        .width('100%')
-        .height('100%')
-        .hitTestBehavior(HitTestMode.Transparent)
-      }
 
       if (this.activeSheet === MangaReaderSheet.CATALOG) {
         Column() {
@@ -983,5 +886,7 @@ export struct MangaReaderView {
         this.viewHeight = height;
       }
     })
+    // #433 C5：卡面「组件树读数」判据的查找句柄（壳 bodySlot 内定位漫画芯）
+    .id(MANGA_READER_VIEW_ID)
   }
 }

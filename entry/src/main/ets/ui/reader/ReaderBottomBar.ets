@@ -6,8 +6,8 @@
  *   行2 = 书籍信息底栏入口 | 自动翻页 | 朗读界面 | 全文搜索 | 界面设置
  *
  * 分叉协议（issue #431 卡面）：按内容类型分叉，判据 = constant/BookType.ets 的 text / image / video 位
- * （BookType.ets:8 / :16 / :14）。本卡只实现 text 形态；manga / video 的行2 槽位与动作表在本文件
- * row2Actions() 预留（返回空表 + 空槽节点），主体区并入与动作填充归 C5(#433) / C6(#434)。
+ * （BookType.ets:8 / :16 / :14）。text 形态由 C3 实现；manga 的行2 动作表由 C5(#433) 填充
+ * （#424 §四 图片档：目录 / 缩放 / 设置）；video 仍留空动作表 + 空槽节点，归 C6(#434)。
  * 「界面设置」按类型的差异（#420 §五）属本分叉的一部分，不另开分叉位。
  *
  * 为什么下栏是自研容器、HDS 材质「不可挂」（#420 §三/§四 取证）：
@@ -34,7 +34,7 @@ import { READER_CHROME_BOTTOM_BAR_HEIGHT } from './ReaderChrome';
 import {
   ReaderMenuActionId,
   ReaderActionId,
-  MENU_LABELS,
+  menuLabelOf,
   MENU_BAR_ROW_HEIGHT,
   MENU_BAR_SIDE,
   MENU_BAR_RADIUS,
@@ -73,6 +73,9 @@ export const READER_BOTTOM_AUTO_READ_ID = 'reader_bottom_auto_read';
 export const READER_BOTTOM_ALOUD_ID = 'reader_bottom_aloud';
 export const READER_BOTTOM_SEARCH_ID = 'reader_bottom_search';
 export const READER_BOTTOM_SETTINGS_ID = 'reader_bottom_settings';
+/** #433 C5：漫画行2 两个新入口的句柄（目录 / 缩放；设置复用上面的 SETTINGS 句柄） */
+export const READER_BOTTOM_CATALOG_ID = 'reader_bottom_catalog';
+export const READER_BOTTOM_ZOOM_ID = 'reader_bottom_zoom';
 
 @Component
 export struct ReaderBottomBar {
@@ -111,6 +114,18 @@ export struct ReaderBottomBar {
         ReaderMenuActionId.INTERFACE
       ];
     }
+    if (this.contentForm === ReaderContentForm.MANGA) {
+      // #433 C5（表来源 = #424 §四「图片（漫画）」行2：目录 / 缩放 / 设置）
+      //   目录 → 既有目录入口：MangaReaderView.openSheet(MangaReaderSheet.CATALOG) → MangaCatalogView
+      //   缩放 → 既有缩放动作：MangaReaderView.toggleZoom（1x ↔ 2.5x，与双击同一条）
+      //   设置 → MangaReaderView.openCategory(READING) → MangaSettingsView（本书设置，走既有 onBool/onNumber 回调链）
+      //   目录/设置复用 TOC / INTERFACE 两个既有 ID（「按类型不同」的同一按钮换内容），只有「缩放」是漫画新增 ID
+      return [
+        ReaderMenuActionId.TOC,
+        ReaderMenuActionId.MANGA_ZOOM,
+        ReaderMenuActionId.INTERFACE
+      ];
+    }
     return [];
   }
 
@@ -119,14 +134,20 @@ export struct ReaderBottomBar {
     if (actionId === ReaderMenuActionId.AUTO_READ && this.autoReadActive) {
       return MENU_AUTO_READ_ACTIVE;
     }
-    const label: string | undefined = MENU_LABELS.get(actionId);
-    return label !== undefined ? label : actionId;
+    return menuLabelOf(actionId);
   }
 
   /** 五入口的组件树句柄（按动作 ID 取）。 */
   private idOf(actionId: string): string {
     if (actionId === ReaderMenuActionId.BOOK_SHEET) {
       return READER_BOTTOM_ENTRY_ID;
+    }
+    // #433 C5：漫画行2 两个新入口的句柄（设置复用 READER_BOTTOM_SETTINGS_ID）
+    if (actionId === ReaderMenuActionId.TOC) {
+      return READER_BOTTOM_CATALOG_ID;
+    }
+    if (actionId === ReaderMenuActionId.MANGA_ZOOM) {
+      return READER_BOTTOM_ZOOM_ID;
     }
     if (actionId === ReaderMenuActionId.AUTO_READ) {
       return READER_BOTTOM_AUTO_READ_ID;
@@ -212,7 +233,7 @@ export struct ReaderBottomBar {
     .id(READER_BOTTOM_ROW2_ID)
   }
 
-  /** manga / video 形态行2 空槽：本卡只定义槽位，动作与内容由 C5(#433) / C6(#434) 填充。 */
+  /** video 形态行2 空槽（manga 行2 已由 #433 C5 填充）：动作表为空时仍渲染等高空槽，两行栏高度不变。 */
   @Builder
   row2Slot() {
     Column()

@@ -84,7 +84,6 @@ import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
 import { ReadAloudRouteScreen } from '../book/readaloud/ReadAloudRouteScreen';
 import { ReadRecordRouteScreen } from '../book/readRecord/ReadRecordRouteScreen';
-import { MangaReaderRouteScreen } from '../book/manga/MangaReaderRouteScreen';
 import { BookshelfManageRouteScreen } from '../book/manage/BookshelfManageRouteScreen';
 import { BookKnowledgeRouteScreen } from '../book/knowledge/BookKnowledgeRouteScreen';
 import { BookCacheManageScreen } from '../book/cache/manage/BookCacheManageScreen';
@@ -146,8 +145,6 @@ import { Logger } from '../../utils/AppLog';
 @Component
 export struct MainNavGraphContent {
   @Prop routeName: string = '';
-  /** 与各 RouteScreen 一致：阅读主题从 AppStorage 取（MangaReaderRouteScreen.theme） */
-  @StorageProp('readTheme') readTheme: number = 0;
 
   private bookInfoParam(): BookInfoParam {
     return MainNavigator.routeParam(this.routeName) as BookInfoParam;
@@ -424,9 +421,10 @@ export struct MainNavGraphContent {
           }
         })
       } else if (this.routeName === ROUTE_READ_MANGA) {
-        // 上游 MainRouteReadManga；本端按已交付页面契约传 (theme, bookUrl, chapterIndex)
-        MangaReaderRouteScreen({
-          theme: this.readTheme,
+        // #433 C5：漫画主体并入统一阅读壳——与 ROUTE_READ_BOOK 同一个 ReaderShell（壳内按
+        // contentFormOf(book.type) 判定形态：bodySlot 挂 MangaReaderView、尾槽挂 ReaderBottomBar 的 manga 形态），
+        // 主题由壳自己的 @StorageProp('readTheme') 取。原 MangaReaderRouteScreen 独立屏已删除（AGENTS.md §5.1 替换即删除）。
+        ReaderShell({
           bookUrl: this.mangaParam().bookUrl,
           chapterIndex: this.mangaParam().chapterIndex,
           onExit: () => {

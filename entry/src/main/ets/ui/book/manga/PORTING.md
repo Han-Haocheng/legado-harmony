@@ -17,11 +17,11 @@
 | MangaReaderScreen.kt | 2,493 | 阅读器主体：单页/条漫/双页/缩放/点击区域/边色背景/颜色矩阵/预取 | 部分移植（见 §4） |
 | MangaReaderViewModel.kt | 1,515 | 会话状态机：初始化、章节页加载、翻页、进度、设置写回、弹层 | 部分移植（§4） |
 | MangaSettingsPanel.kt | 909 | 5 类设置面板 | 移植（§4，咖啡占位项见 §5） |
-| MangaReaderOverlays.kt | 793 | 顶栏/底栏/父布局/弹层容器 | 合并进 MangaReaderView |
+| MangaReaderOverlays.kt | 793 | 顶栏/底栏/父布局/弹层容器 | 弹层容器与面板合并进 MangaReaderView；**顶栏/底栏自绘已随 #433 C5 删除**（并入统一阅读壳） |
 | MangaReaderSheets.kt | 484 | 目录/换源/书源操作/缓存 4 个 sheet | 目录 / 源操作（换源 + 刷新章）/ 缓存三档已移植；PageActions 与源操作其余四项出界另卡 |
 | MangaReaderContract.kt | 420 | UiState / Intent / Effect / Settings / Sheet | 状态形状移植（Intent 折叠为模型方法） |
 | MangaReaderInteraction.kt | 376 | 点击动作、九宫格、手势命中 | 部分（左右翻页+中间菜单） |
-| MangaReaderRouteScreen.kt | 350 | Activity Result、生命周期、Intent 参数 | 薄壳（回调 onExit） |
+| MangaReaderRouteScreen.kt | 350 | Activity Result、生命周期、Intent 参数 | **入口并入统一阅读壳**（#433 C5：路由 → ReaderShell；`MangaReaderRouteScreen.ets` 已删除）；Activity Result / Intent 面仍未实现（§5） |
 | MangaBookSnapshot.kt | 181 | 换源快照 | 换源入口已接（#353 PR2），快照面走 MangaReaderActionRepository.migrateTo |
 | MangaWebtoonRow.kt | 143 | 条漫行槽位/高度上限（BitsNeedForSize 防护） | 未做（ArkUI 无 Compose 约束位限制） |
 | MangaPageSpread.kt | 98 | 双页拼版/宽页拆分/定位 | **已移植**（MangaPageSpread.ets） |
@@ -74,10 +74,9 @@
 | MangaCacheActionsView.ets | 96 | MangaReaderSheets.kt:315 CacheActions（当前/后续/全部） |
 | MangaCacheRangePolicy.ets | 56 | MangaReaderViewModel.kt:1078-1107 cacheChapters 区间算法 |
 | MangaSettingsView.ets | 445 | MangaSettingsPanel.kt（可做项） |
-| MangaReaderView.ets | 987 | MangaReaderScreen.kt + Overlays + Interaction（含 PR2 两个面板与顶栏入口） |
-| MangaReaderRouteScreen.ets | 33 | MangaReaderRouteScreen.kt（薄壳） |
+| MangaReaderView.ets | 893 | MangaReaderScreen.kt + Overlays + Interaction（含 PR2 两个面板；#433 C5 起上下栏并入统一阅读壳） |
 
-合计 **3,374 行**（表内 13 行之和；上游 7,859 行；未移植部分见 §4.2，主要是翻译/OCR 推理链、Coil 管线、跨章预合成）。
+合计 **3247 行**（表内 12 行之和；上游 7,859 行；未移植部分见 §4.2，主要是翻译/OCR 推理链、Coil 管线、跨章预合成）。
 
 ---
 
@@ -141,7 +140,7 @@
 
 | 环节 | 上游 | 本端 |
 | --- | --- | --- |
-| 入口 | 顶栏菜单项 → `MangaReaderIntent.OpenSourceActions` / `OpenCacheActions` | 顶栏「换源」「缓存」两个入口 → `MangaReaderModel.openSourceActions` / `openCacheActions`（`MangaReaderView.ets`） |
+| 入口 | 顶栏菜单项 → `MangaReaderIntent.OpenSourceActions` / `OpenCacheActions` | **#433 C5 起迁统一壳上栏尾入口**（「换源」「缓存」两项，`ReaderShell.titleBarOf` 尾菜单）→ `MangaReaderModel.openSourceActions` / `openCacheActions`（`MangaReaderView.ets`） |
 | 换源 | 独立 `ChangeSourceSheet` 选源 → `MangaReaderActionRepository.changeSource(currentBookUrl, book, toc)` | 同一 sheet 内展开书源列表（官方列表行组件）→ `ChangeSourceUseCase.findCandidate` → 同一动作仓储；形态差异见 D9 |
 | 刷新章 | `RefreshChapter`：先 invalidate 当前章再重取 | `MangaReaderModel.refreshChapter`：`invalidateChapter` + `retainChapterResources(空集)` + `reloadContent` |
 | 缓存 | `cacheChapters(selection)` → `execute(listOf(index))` / `executeRange(...)` | `MangaCacheRangePolicy.mangaCacheRangeOf` → `AppModule.cacheBookDownload.startByRange` |
@@ -192,21 +191,26 @@ C 类偏差：坏 JSON 上游抛异常，本端回退默认值（避免一条坏
 
 ---
 
-## 6. 集成（不改 ui/main）
+## 6. 集成（#433 C5 起并入统一阅读壳，本目录不再有独立入口屏）
 
 ```ts
-import { MangaReaderRouteScreen } from '../../book/manga/MangaReaderRouteScreen';
-
-MangaReaderRouteScreen({
-  theme: this.theme,
-  bookUrl: book.bookUrl,
-  chapterIndex: -1,     // -1 = 续读进度；>=0 = 指定章
+// ui/main/MainNavGraph：漫画与文本同一个壳，形态在壳内按书类型位判定
+ReaderShell({
+  bookUrl: this.mangaParam().bookUrl,
+  chapterIndex: this.mangaParam().chapterIndex,
   onExit: () => { /* 宿主导航返回 */ }
 })
 ```
 
-- `ui/main/routes/MangaReaderRouteScreen.ets`（若已存在）由宿主 owner 替换渲染目标；
-- 本组件不写导航、不碰 `ui/main/**`。
+- 挂载链：`MainShell.openShelfBook`（`BookType.image` 位）→ `MainNavigator.navigateToRoute(ROUTE_READ_MANGA, MangaReaderParam)`
+  → `ui/main/MainNavGraph.ets`（ROUTE_READ_MANGA 分支）→ `ui/reader/ReaderShell.ets`（`openBook` 取 `contentFormOf(book.type)` 定形态）
+  → 壳 bodySlot `MangaReaderView`（本目录）+ 壳尾槽 `ui/reader/ReaderBottomBar.ets`（manga 形态）。
+- `MangaReaderRouteScreen.ets`（33 行薄壳）已随 #433 C5 删除（AGENTS.md §5.1 替换即删除）；上栏 = 壳的 HdsNavDestination 标题栏
+  （书名/章节名 + 尾入口 自动/换源/缓存），下栏 = 壳尾槽 manga 形态（行1 翻页 / 行2 目录·缩放·设置）。
+- 上下栏显隐 = 壳 `chromeVisible`（主体中央点按上行 `onChromeToggle`）；壳→芯命令走 `ReaderBottomActionJump` 单槽 +
+  `bottomActionSeq`（本组件 `onBottomActionSeqChange` 消费，定式同 `ReaderView`）。
+- 上游 RouteScreen 的 Activity Result / 生命周期 / Intent 参数三面仍未实现，此后无独立文件承载（见 §5 与 §4.2）。
+- 本组件不写导航、不碰 `ui/main/**`（路由改动只落在 `MainNavGraph` 一处）。
 
 ---
 

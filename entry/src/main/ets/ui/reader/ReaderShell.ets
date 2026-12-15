@@ -17,8 +17,15 @@ import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
 import { ReaderChrome } from './ReaderChrome';
 import { ReadTheme } from '../../common/Constants';
-import { ReaderBottomBar, contentFormOf } from './ReaderBottomBar';
-import { ReaderBottomActionJump, MENU_LABEL_BOOK_SHEET } from './ReaderMenuDefs';
+import { ReaderBottomBar, ReaderContentForm, contentFormOf } from './ReaderBottomBar';
+import {
+  ReaderBottomActionJump,
+  ReaderMenuActionId,
+  menuLabelOf,
+  MENU_AUTO_READ_ACTIVE,
+  MENU_LABEL_BOOK_SHEET,
+} from './ReaderMenuDefs';
+import { MangaReaderView } from '../book/manga/MangaReaderView';
 
 /** #430：上栏尾入口（书籍信息底栏）组件读数句柄（UiTest 组件树，卡面判据「面板 tab 读数」的入口句柄） */
 export const READER_TOPBAR_TAIL_ENTRY_ID = 'reader_topbar_tail_entry';
@@ -30,7 +37,11 @@ export struct ReaderShell {
   @Prop bookUrl: string = '';
   /** -1 = 按库里进度打开（MainNavKey.ReadBookParam.chapterIndex 的说明） */
   @Prop chapterIndex: number = -1;
+  /** #433 C5：本屏阅读主题（漫画芯的取色输入；文本芯仍由芯自己 onBottomStateChange 上行覆盖下栏主题） */
+  @StorageProp('readTheme') readTheme: number = ReadTheme.LIGHT;
   @State book: Book = new Book();
+  /** #433 C5：内容形态（openBook 里取 contentFormOf(book.type)）：text → ReaderView 芯；manga → MangaReaderView 芯 */
+  @State contentForm: string = ReaderContentForm.TEXT;
   @State config: ReadBookConfig = new ReadBookConfig();
   @State ready: boolean = false;
   @State failed: boolean = false;
@@ -68,26 +79,51 @@ export struct ReaderShell {
     // bodySlot 执行到了 ReaderView 挂载（即 config 传递路径走通）；@Prop config 保持无初始值，
     // 缺传仍是编译错误，不新增兜底分支。
     Column() {
-      ReaderView({
-        book: this.book,
-        // #432 C4：上下栏显隐下行（提示行让位判据）+ 主体点按上行（toggleChrome 唯一入口）
-        chromeVisible: this.chromeVisible,
-        onChromeToggle: (): void => {
-          this.toggleChrome();
-        },
-        config: this.config,
-        tailEntryTick: this.tailEntryTick,
-        bottomActionSeq: this.bottomActionSeq,
-        onChapterChange: (chapterTitle: string): void => {
-          this.chapterTitle = chapterTitle;
-        },
-        // #431 C3：下栏读数/状态位上行的唯一接收点（进度文本、自动翻页状态位、阅读主题）
-        onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number): void => {
-          this.bottomProgressText = progressText;
-          this.bottomAutoReadActive = autoReadActive;
-          this.bottomTheme = theme;
-        }
-      })
+      if (this.contentForm === ReaderContentForm.MANGA) {
+        // #433 C5：漫画主体并入统一壳——翻页/缩放/目录/弹层与本书设置面板仍内聚在芯内（不跨组件路由），
+        // 壳只承载上下栏与命令投递；芯内错误态的「返回」仍走 onExit，顶栏返回由 HdsNavDestination 承载。
+        MangaReaderView({
+          theme: this.readTheme,
+          bookUrl: this.bookUrl,
+          chapterIndex: this.chapterIndex,
+          bottomActionSeq: this.bottomActionSeq,
+          onExit: (): void => {
+            this.onExit();
+          },
+          onChromeToggle: (): void => {
+            this.toggleChrome();
+          },
+          onChapterChange: (chapterTitle: string): void => {
+            this.chapterTitle = chapterTitle;
+          },
+          onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number): void => {
+            this.bottomProgressText = progressText;
+            this.bottomAutoReadActive = autoReadActive;
+            this.bottomTheme = theme;
+          }
+        })
+      } else {
+        ReaderView({
+          book: this.book,
+          // #432 C4：上下栏显隐下行（提示行让位判据）+ 主体点按上行（toggleChrome 唯一入口）
+          chromeVisible: this.chromeVisible,
+          onChromeToggle: (): void => {
+            this.toggleChrome();
+          },
+          config: this.config,
+          tailEntryTick: this.tailEntryTick,
+          bottomActionSeq: this.bottomActionSeq,
+          onChapterChange: (chapterTitle: string): void => {
+            this.chapterTitle = chapterTitle;
+          },
+          // #431 C3：下栏读数/状态位上行的唯一接收点（进度文本、自动翻页状态位、阅读主题）
+          onBottomStateChange: (progressText: string, autoReadActive: boolean, theme: number): void => {
+            this.bottomProgressText = progressText;
+            this.bottomAutoReadActive = autoReadActive;
+            this.bottomTheme = theme;
+          }
+        })
+      }
     }
     .width('100%')
     .height('100%')
@@ -97,11 +133,12 @@ export struct ReaderShell {
   /** 上栏已由 HdsNavDestination 标题栏承载（#430：mainTitle=书名 / subTitle=章名 / 尾入口=标题栏尾菜单），
    * C1 的自绘上栏槽按「替换即删除」随本卡移除（AGENTS.md §5.1）；主体让位走 ReaderChrome 让位段。 */
 
-  /** 下栏槽（#431 C3）：两行命令栏，按内容类型分叉；本卡实现 text 形态，manga / video 槽位由 C5/C6 填充 */
+  /** 下栏槽（#431 C3）：两行命令栏，按内容类型分叉；text 形态由 C3 实现，manga 行2 由 C5(#433) 填充，video 归 C6(#434) */
   @Builder
   chromeBottom() {
     ReaderBottomBar({
-      contentForm: contentFormOf(this.book.type),
+      // #433 C5：形态取 openBook 里定下的 contentForm（与 chromeBody 同一输入，不两处各判一次）
+      contentForm: this.contentForm,
       progressText: this.bottomProgressText,
       autoReadActive: this.bottomAutoReadActive,
       theme: this.bottomTheme,
@@ -122,19 +159,36 @@ export struct ReaderShell {
   }
 
   private async openBook(): Promise<void> {
+    let loaded: Book | null = null;
+    try {
+      loaded = await AppModule.books.getBook(this.bookUrl);
+    } catch (err) {
+      Logger.error('load book failed: ' + JSON.stringify(err));
+      this.failed = true;
+      return;
+    }
+    if (loaded === null) {
+      this.failed = true;
+      return;
+    }
+    const book: Book = Book.copyOf(loaded);
+    // #433 C5：形态由书类型位定（constant/BookType.ets 的 image 位 → manga），与下栏 contentFormOf 同一判据
+    this.contentForm = contentFormOf(book.type);
+    if (this.contentForm === ReaderContentForm.MANGA) {
+      // 漫画档不进文本档的两件前置：① 不加载 ReadBookConfig（漫画设置真源在 MangaReaderView →
+      // MangaReaderModel，设置面按 #473 契约）；② 不在此写进度（MangaReaderModel.init → saveProgress
+      // （MangaReaderModel.ets:257-263）已用既有 BookRepository.upReadProgress 落库，壳再写一次即双写）。
+      this.book = book;
+      this.chapterTitle = book.durChapterTitle ?? '';
+      this.ready = true;
+      return;
+    }
     try {
       this.config = await AppModule.settings.loadReadConfig();
     } catch (err) {
       Logger.error('loadReadConfig failed: ' + JSON.stringify(err));
     }
-    try {
-      const loaded: Book | null = await AppModule.books.getBook(this.bookUrl);
-      if (loaded === null) {
-        this.failed = true;
-        return;
-      }
-      const book: Book = Book.copyOf(loaded);
-      if (this.chapterIndex >= 0) {
+    if (this.chapterIndex >= 0) {
         book.durChapterIndex = this.chapterIndex;
         // #249：目录带章入口（详情页 TocSheet / 书内搜索）点章进阅读页，进度必须落库，
         // 否则 books 表 dur_chapter_index 停 0、退出后按库里进度回不到点开的章。走既有
@@ -150,14 +204,10 @@ export struct ReaderShell {
           Logger.error('saveProgress on toc-entry failed: ' + JSON.stringify(err));
         }
       }
-      this.book = book;
-      // #430：上栏 subTitle 初始值 = 库里章名（#253 落的 dur_chapter_title）；换章后由芯 onChapterChange 上行
-      this.chapterTitle = book.durChapterTitle ?? '';
-      this.ready = true;
-    } catch (err) {
-      Logger.error('load book failed: ' + JSON.stringify(err));
-      this.failed = true;
-    }
+    this.book = book;
+    // #430：上栏 subTitle 初始值 = 库里章名（#253 落的 dur_chapter_title）；换章后由芯 onChapterChange 上行
+    this.chapterTitle = book.durChapterTitle ?? '';
+    this.ready = true;
   }
 
   /** #430：上栏 options = 书名(mainTitle) + 章名(subTitle) + 尾入口菜单（书籍信息底栏）。SDK 形状：
@@ -173,20 +223,49 @@ export struct ReaderShell {
     }
     const content: TitleBarContentOptions = {};
     content.title = title;
-    const item: HdsNavigationMenuItemOptions = {};
-    const entry: HdsNavigationIconOptions = {};
-    entry.icon = $r('sys.symbol.info_circle');
-    entry.label = MENU_LABEL_BOOK_SHEET;
-    entry.componentId = READER_TOPBAR_TAIL_ENTRY_ID;
-    entry.action = (): void => {
-      this.tailEntryTick++;
-    };
-    item.content = entry;
     const menu: HdsNavigationMenuContentOptions = {};
-    menu.value = [item];
+    if (this.contentForm === ReaderContentForm.MANGA) {
+      // #433 C5：漫画上栏尾入口 = 原 MangaReaderView.topBar 右侧三入口的迁入（自动 / 换源 / 缓存）；
+      // 「目录」「设置」按 #424 §四 归下栏行2（本栏不重复挂）；「书籍信息底栏」是文本档入口
+      // （漫画无 BookSheet），漫画档不挂。命令与下栏走同一条壳→芯单槽（见 tailCommandItem）。
+      menu.value = [
+        this.tailCommandItem($r('sys.symbol.scope'), ReaderMenuActionId.AUTO_READ,
+          this.bottomAutoReadActive ? MENU_AUTO_READ_ACTIVE : menuLabelOf(ReaderMenuActionId.AUTO_READ)),
+        this.tailCommandItem($r('sys.symbol.swap'), ReaderMenuActionId.MANGA_SOURCE,
+          menuLabelOf(ReaderMenuActionId.MANGA_SOURCE)),
+        this.tailCommandItem($r('sys.symbol.folder'), ReaderMenuActionId.MANGA_CACHE,
+          menuLabelOf(ReaderMenuActionId.MANGA_CACHE))
+      ];
+    } else {
+      const item: HdsNavigationMenuItemOptions = {};
+      const entry: HdsNavigationIconOptions = {};
+      entry.icon = $r('sys.symbol.info_circle');
+      entry.label = MENU_LABEL_BOOK_SHEET;
+      entry.componentId = READER_TOPBAR_TAIL_ENTRY_ID;
+      entry.action = (): void => {
+        this.tailEntryTick++;
+      };
+      item.content = entry;
+      menu.value = [item];
+    }
     content.menu = menu;
     options.content = content;
     return options;
+  }
+
+  /** #433 C5：漫画上栏尾入口项。命令与下栏走同一条壳→芯单槽（ReaderBottomActionJump + bottomActionSeq 自增），
+   *  芯侧消费点 = MangaReaderView.onBottomActionSeqChange（形态同 ReaderView.onBottomActionSeqChange）。 */
+  private tailCommandItem(icon: Resource, actionId: string, label: string): HdsNavigationMenuItemOptions {
+    const item: HdsNavigationMenuItemOptions = {};
+    const entry: HdsNavigationIconOptions = {};
+    entry.icon = icon;
+    entry.label = label;
+    entry.action = (): void => {
+      ReaderBottomActionJump.push(actionId);
+      this.bottomActionSeq++;
+    };
+    item.content = entry;
+    return item;
   }
 
   build() {
