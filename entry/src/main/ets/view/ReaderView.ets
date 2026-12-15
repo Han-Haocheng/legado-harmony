@@ -11,8 +11,17 @@ import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppToast, BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from '../ui/common';
-import { BookInfoBookUi } from '../ui/book/info/BookInfoContract';
-import { DetailMenuKeys } from '../ui/book/info/detail/DetailOverlays';
+import {
+  BookInfoBookUi,
+  BookInfoIntent,
+  BookInfoIntentKind,
+  BookInfoMenuAction
+} from '../ui/book/info/BookInfoContract';
+import { BookInfoActionHost, BookInfoActionSinks } from '../ui/book/info/BookInfoActionHost';
+import { BookInfoPanels } from '../ui/book/info/BookInfoPanels';
+import { shareBookInfo } from '../ui/book/info/BookInfoShare';
+import { DetailMenuKeys, detailMenuIntentOf } from '../ui/book/info/detail/DetailOverlays';
+import { SearchBook } from '../service/source/schedule/SourceScheduler';
 import { BookType } from '../constant/BookType';
 import { RouteParams } from '../ui/main/routes/RouteParams';
 import { Bookmark } from '../data/entities/Bookmark';
@@ -84,7 +93,25 @@ import { ReadSettings } from '../help/config/settings/ReadSettings';
 import { ReadAloud, ReadAloudPlayRequest } from '../model/audio/ReadAloud';
 import { readAloudSessionStore } from '../model/audio/ReadAloudSessionStore';
 import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/ReadAloudTypes';
-import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, ROUTE_BOOK_INFO, BookSourceEditParam } from '../ui/main/MainNavKey';
+import {
+  ROUTE_REPLACE_RULES,
+  ROUTE_BOOK_SOURCE_EDIT,
+  ROUTE_BOOK_INFO,
+  ROUTE_READ_BOOK,
+  ROUTE_BOOK_INFO_EDIT,
+  ROUTE_SOURCE_LOGIN,
+  ROUTE_BOOK_KNOWLEDGE,
+  ROUTE_SEARCH,
+  ROUTE_EXPLORE_SHOW,
+  BookSourceEditParam,
+  ReadBookParam,
+  BookInfoEditParam,
+  SourceLoginParam,
+  SearchParam,
+  BookKnowledgeParam,
+  BookInfoParam,
+  ExploreShowParam
+} from '../ui/main/MainNavKey';
 import { MainNavigator } from '../ui/main/MainNavigator';
 
 /** sheetType 分支键；SHEET_TOC 分支现挂统一书籍底栏 BookSheet（issue #284 四标签：目录/书籍信息/书签/笔记） */
@@ -296,6 +323,9 @@ export struct ReaderView {
   @State bookSheetTab: number = BookSheetTab.TOC;
   /** 书籍底栏书目投影（BookInfoBookUi 契约模型面，与详情整页同模型；组件不感知宿主实体） */
   @State bookSheetInfo: BookInfoBookUi = new BookInfoBookUi();
+  /** 详情动作宿主（issue #337）：面板内换源/分组/编辑信息/分享/更多真接线；实现单源见 ui/book/info */
+  private infoHost: BookInfoActionHost = new BookInfoActionHost();
+  @State infoVersion: number = 0;
   /** 可读章节数（不含卷）：「共 N 章」与进度条的分母 */
   private readableCount: number = 0;
   /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
@@ -1518,6 +1548,9 @@ export struct ReaderView {
       this.loadMarkings();
     } else if (tab === BookSheetTab.INFO) {
       this.bookSheetInfo = this.buildSheetInfo();
+      // 信息面板的「更多」菜单条件位与动作需要 VM 快照：进信息标签即装载（幂等）
+      this.ensureInfoHostThen((): void => {
+      });
     }
     this.sheetType = SHEET_TOC;
     this.sheetVisible = true;
@@ -1893,21 +1926,111 @@ export struct ReaderView {
   }
 
   /**
-   * 「更多」/换源/分组/编辑信息/分享/「整页」的统一目的地：详情控制机能（BookInfoViewModel 与
-   * 分组/换源面板）只在整页宿主装配，阅读页宿主侧落到整页升格入口（整页仍存在，只换入口）。
+   * 「整页」升格入口的目的地（issue #337 后本屏只剩这一个用途）：独立详情整页是完整详情目的地，
+   * 面板内的换源/分组/编辑信息/分享/更多不再落这里。
    */
   private openBookInfoForSheetAction(): void {
     this.sheetVisible = false;
     MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, RouteParams.bookInfo(this.book));
   }
 
-  /** 「更多」菜单分派：目录刷新本屏可服务，其余落到整页升格入口（键面来自 detail/DetailOverlays 单源） */
-  private handleSheetMenuAction(key: string): void {
+  /**
+   * 详情副作用落地（阅读页宿主）：能就地服务的就地服务，需要别的屏的走既有路由。
+   * 「有哪些副作用」的单源在 ui/book/info/BookInfoActionHost.runEffects。
+   */
+  private infoSinks(): BookInfoActionSinks {
+    const sinks: BookInfoActionSinks = new BookInfoActionSinks();
+    sinks.showMessage = (message: string): void => {
+      AppToast.show(message);
+    };
+    sinks.openReader = (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean): void => {
+      if (bookUrl === this.book.bookUrl) {
+        return; // 已在本书阅读页
+      }
+      const param: ReadBookParam = new ReadBookParam();
+      param.bookUrl = bookUrl;
+      param.inBookshelf = inBookshelf;
+      param.chapterChanged = chapterChanged;
+      MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+    };
+    sinks.openToc = (): void => {
+      // 阅读页自身就是目录底栏宿主：切到目录标签并把本屏展示序列填好
+      this.tocSheetChapters = this.tocDisplayChapters();
+      this.bookSheetTab = BookSheetTab.TOC;
+      saveBookSheetLastTab(BookSheetTab.TOC);
+      this.sheetType = SHEET_TOC;
+      this.sheetVisible = true;
+    };
+    sinks.openBookInfoEdit = (bookUrl: string): void => {
+      const param: BookInfoEditParam = new BookInfoEditParam();
+      param.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_INFO_EDIT, param);
+    };
+    sinks.openSourceLogin = (sourceUrl: string): void => {
+      const param: SourceLoginParam = new SourceLoginParam();
+      param.sourceUrl = sourceUrl;
+      MainNavigator.navigateToRoute(ROUTE_SOURCE_LOGIN, param);
+    };
+    sinks.openSearch = (keyword: string): void => {
+      const param: SearchParam = new SearchParam();
+      param.key = keyword;
+      MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
+    };
+    sinks.openKnowledge = (bookUrl: string): void => {
+      const param: BookKnowledgeParam = new BookKnowledgeParam();
+      param.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_KNOWLEDGE, param);
+    };
+    sinks.openBookInfo = (name: string, author: string, origin: string, coverPath: string): void => {
+      const param: BookInfoParam = new BookInfoParam();
+      param.name = name;
+      param.author = author;
+      param.origin = origin;
+      param.coverPath = coverPath;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+    };
+    sinks.openExploreShow = (sourceUrl: string): void => {
+      const param: ExploreShowParam = new ExploreShowParam();
+      param.bookSourceUrl = sourceUrl;
+      MainNavigator.navigateToRoute(ROUTE_EXPLORE_SHOW, param);
+    };
+    sinks.shelfChanged = (): void => {
+      MainNavigator.requestShelfRefresh();
+    };
+    sinks.finish = (): void => {
+      this.sheetVisible = false;
+    };
+    return sinks;
+  }
+
+  /** 装载详情 VM（幂等）后执行动作：把「面板动作」与「VM 是否已装载」解耦 */
+  private ensureInfoHostThen(action: () => void): void {
+    this.infoHost.load(this.book.bookUrl, this.book.name, this.book.author, this.book.origin, this.book.coverPath)
+      .then((): void => {
+        this.infoVersion = this.infoHost.version;
+        action();
+      })
+      .catch((err: Error): void => {
+        Logger.error('ReaderView info host load failed: ' + err.message);
+      });
+  }
+
+  /** 面板动作统一入口：先收书籍底栏再分派意图（层级两层制，不做 sheet 叠 sheet） */
+  private runInfoIntent(intent: BookInfoIntent): void {
+    this.sheetVisible = false;
+    this.ensureInfoHostThen((): void => {
+      this.infoHost.dispatch(intent, this.infoSinks());
+      this.infoVersion = this.infoHost.version;
+    });
+  }
+
+  /** 「更多」菜单分派：目录刷新本屏可服务，其余按 detail/DetailOverlays 单源意图走 VM */
+  private runInfoMenuKey(key: string): void {
     if (key === DetailMenuKeys.REFRESH) {
       this.refreshTocAction();
       return;
     }
-    this.openBookInfoForSheetAction();
+    this.runInfoIntent(detailMenuIntentOf(key));
   }
 
   /** 菜单动作 → 既有半模态面板（芯内只有这一套面板，不重建第二套）。 */
@@ -2143,6 +2266,10 @@ export struct ReaderView {
       bookInfo: this.bookSheetInfo,
       chapterCount: this.readableCount,
       inBookshelf: true,
+      // 「更多」菜单条件位从 VM 快照取（与详情页同源；本地书无书源 -> 书源门控项隐藏）
+      bookSourceUi: this.infoHost.snapshot().bookSourceUi,
+      deleteAlertEnabled: this.infoHost.snapshot().deleteAlertEnabled,
+      bookPrivate: this.infoHost.snapshot().bookPrivate,
       onInfoRead: (): void => {
         this.sheetVisible = false;
       },
@@ -2152,19 +2279,25 @@ export struct ReaderView {
         saveBookSheetLastTab(BookSheetTab.TOC);
       },
       onInfoChangeSource: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：收底栏后进换源面板（ui/book/info/detail/DetailSourceSheet，单源）
+        this.runInfoIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
       },
       onInfoGroup: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：分组面板（DetailGroupSheet）确认落库由 VM SELECT_GROUP 负责
+        this.runInfoIntent(BookInfoIntent.of(BookInfoIntentKind.SELECT_GROUP));
       },
       onInfoEditInfo: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：编辑信息菜单动作 -> 详情 VM 的 EDIT 副作用 -> ROUTE_BOOK_INFO_EDIT
+        this.runInfoIntent(BookInfoIntent.menu(BookInfoMenuAction.EDIT));
       },
       onInfoShare: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：系统分享（与详情页动作行同一实现）
+        this.sheetVisible = false;
+        shareBookInfo(this.getUIContext(), this.bookSheetInfo);
       },
       onInfoMenuAction: (key: string): void => {
-        this.handleSheetMenuAction(key);
+        // 「更多」键 -> 动作 = detail/DetailOverlays 单源映射
+        this.runInfoMenuKey(key);
       },
       onOpenFullDetail: (): void => {
         this.openBookInfoForSheetAction();
@@ -2461,6 +2594,19 @@ export struct ReaderView {
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .margin({ bottom: 72 })
       }
+
+      // issue #337：面板内详情动作的真落地层（分组/换源/编辑信息/分享/更多；一份实现两宿主共用）
+      BookInfoPanels({
+        vm: this.infoHost.vm,
+        version: this.infoVersion,
+        onIntent: (intent: BookInfoIntent): void => {
+          this.infoHost.dispatch(intent, this.infoSinks());
+          this.infoVersion = this.infoHost.version;
+        },
+        onSearchInSource: (sourceUrl: string, keyword: string): Promise<SearchBook[]> => {
+          return this.infoHost.searchInSource(sourceUrl, keyword);
+        }
+      })
     }
     .width('100%')
     .height('100%')

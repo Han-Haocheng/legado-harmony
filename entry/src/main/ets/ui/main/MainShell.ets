@@ -9,7 +9,12 @@ import { MainDestination } from './MainDestination';
 import { MainEffect, MainEffectKind, HandlePreferenceClickIntent } from './MainContract';
 import { MainNavigator } from './MainNavigator';
 import { AppToast, BookSheet, BookSheetTab } from '../common';
-import { BookInfoBookUi } from '../book/info/BookInfoContract';
+import { BookInfoBookUi, BookInfoIntent, BookInfoIntentKind, BookInfoMenuAction } from '../book/info/BookInfoContract';
+import { BookInfoActionHost, BookInfoActionSinks } from '../book/info/BookInfoActionHost';
+import { BookInfoPanels } from '../book/info/BookInfoPanels';
+import { shareBookInfo } from '../book/info/BookInfoShare';
+import { detailMenuIntentOf } from '../book/info/detail/DetailOverlays';
+import { SearchBook } from '../../service/source/schedule/SourceScheduler';
 import {
   BookManageParam,
   MangaReaderParam,
@@ -37,7 +42,16 @@ import {
   ROUTE_SEARCH,
   ROUTE_SETTINGS,
   ROUTE_SETTINGS_BACKUP,
-  ROUTE_TXT_TOC_RULE
+  ROUTE_TXT_TOC_RULE,
+  ROUTE_BOOK_INFO_EDIT,
+  ROUTE_SOURCE_LOGIN,
+  ROUTE_BOOK_KNOWLEDGE,
+  ROUTE_EXPLORE_SHOW,
+  BookInfoParam,
+  BookInfoEditParam,
+  SourceLoginParam,
+  BookKnowledgeParam,
+  ExploreShowParam
 } from './MainNavKey';
 import { ImportBookParam, RemoteBookParam, ROUTE_IMPORT_LOCAL, ROUTE_IMPORT_REMOTE } from './MainNavKey';
 import { MainViewModel } from './MainViewModel';
@@ -229,6 +243,9 @@ export struct MainShell {
   @State shelfInfoBook: Book | null = null;
   @State shelfInfoVisible: boolean = false;
   @State shelfInfoTab: number = BookSheetTab.INFO;
+  /** 详情动作宿主（issue #337）：面板内换源/分组/编辑信息/分享/更多真接线；实现单源见 ui/book/info */
+  private infoHost: BookInfoActionHost = new BookInfoActionHost();
+  @State infoVersion: number = 0;
 
   /**
    * 书架卡片信息钮 → 就地 bindSheet 拉起共享 BookSheet（默认落「书籍信息」标签），不入导航栈。
@@ -243,6 +260,9 @@ export struct MainShell {
       this.shelfInfoBook = book;
       this.shelfInfoTab = BookSheetTab.INFO;
       this.shelfInfoVisible = true;
+      // 信息面板的「更多」菜单条件位与动作需要 VM 快照：进面板即装载（幂等）
+      this.ensureInfoHostThen((): void => {
+      });
     });
   }
 
@@ -274,7 +294,7 @@ export struct MainShell {
     return book === null ? 0 : book.totalChapterNum;
   }
 
-  /** 面板内需要详情控制机能的动作统一落到整页升格入口（整页只换入口，不删路由） */
+  /** 书架宿主「整页」升格入口的目的地（issue #337 后本宿主只剩这一个用途） */
   private openShelfInfoFullPage(): void {
     const book: Book | null = this.shelfInfoBook;
     if (book === null) {
@@ -282,6 +302,105 @@ export struct MainShell {
     }
     this.shelfInfoVisible = false;
     MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, RouteParams.bookInfo(book));
+  }
+
+  /**
+   * 详情副作用落地（书架宿主）：能就地服务的就地服务，需要别的屏的走既有路由。
+   * 「有哪些副作用」的单源在 ui/book/info/BookInfoActionHost.runEffects。
+   */
+  private infoSinks(): BookInfoActionSinks {
+    const sinks: BookInfoActionSinks = new BookInfoActionSinks();
+    sinks.showMessage = (message: string): void => {
+      AppToast.show(message);
+    };
+    sinks.openReader = (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean): void => {
+      this.shelfInfoVisible = false;
+      const book: Book | null = this.shelfInfoBook;
+      if (book !== null && book.bookUrl === bookUrl) {
+        this.openShelfBook(bookUrl, book.type);
+        return;
+      }
+      AppModule.books.getBook(bookUrl).then((loaded: Book | null): void => {
+        this.openShelfBook(bookUrl, loaded === null ? 0 : loaded.type);
+      }).catch((): void => {
+        this.openShelfBook(bookUrl, 0);
+      });
+    };
+    sinks.openToc = (): void => {
+      // 书架宿主无阅读上下文：目录标签允许空态（登记 ui/book/info/PORTING.md）
+      this.shelfInfoTab = BookSheetTab.TOC;
+      this.shelfInfoVisible = true;
+    };
+    sinks.openBookInfoEdit = (bookUrl: string): void => {
+      const param: BookInfoEditParam = new BookInfoEditParam();
+      param.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_INFO_EDIT, param);
+    };
+    sinks.openSourceLogin = (sourceUrl: string): void => {
+      const param: SourceLoginParam = new SourceLoginParam();
+      param.sourceUrl = sourceUrl;
+      MainNavigator.navigateToRoute(ROUTE_SOURCE_LOGIN, param);
+    };
+    sinks.openSearch = (keyword: string): void => {
+      const param: SearchParam = new SearchParam();
+      param.key = keyword;
+      MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
+    };
+    sinks.openKnowledge = (bookUrl: string): void => {
+      const param: BookKnowledgeParam = new BookKnowledgeParam();
+      param.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_KNOWLEDGE, param);
+    };
+    sinks.openBookInfo = (name: string, author: string, origin: string, coverPath: string): void => {
+      const param: BookInfoParam = new BookInfoParam();
+      param.name = name;
+      param.author = author;
+      param.origin = origin;
+      param.coverPath = coverPath;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+    };
+    sinks.openExploreShow = (sourceUrl: string): void => {
+      const param: ExploreShowParam = new ExploreShowParam();
+      param.bookSourceUrl = sourceUrl;
+      MainNavigator.navigateToRoute(ROUTE_EXPLORE_SHOW, param);
+    };
+    sinks.shelfChanged = (): void => {
+      MainNavigator.requestShelfRefresh();
+    };
+    sinks.finish = (): void => {
+      this.shelfInfoVisible = false;
+    };
+    return sinks;
+  }
+
+  /** 装载详情 VM（幂等）后执行动作（书目为 null 时直接跳过） */
+  private ensureInfoHostThen(action: () => void): void {
+    const book: Book | null = this.shelfInfoBook;
+    if (book === null) {
+      return;
+    }
+    this.infoHost.load(book.bookUrl, book.name, book.author, book.origin, book.coverPath)
+      .then((): void => {
+        this.infoVersion = this.infoHost.version;
+        action();
+      })
+      .catch((err: Error): void => {
+        AppToast.show('装载书籍详情失败：' + err.message);
+      });
+  }
+
+  /** 面板动作统一入口：先收书籍底栏再分派意图（层级两层制，不做 sheet 叠 sheet） */
+  private runInfoIntent(intent: BookInfoIntent): void {
+    this.shelfInfoVisible = false;
+    this.ensureInfoHostThen((): void => {
+      this.infoHost.dispatch(intent, this.infoSinks());
+      this.infoVersion = this.infoHost.version;
+    });
+  }
+
+  /** 「更多」菜单分派：键 -> 动作 = detail/DetailOverlays 单源映射 */
+  private runInfoMenuKey(key: string): void {
+    this.runInfoIntent(detailMenuIntentOf(key));
   }
 
   private readShelfInfoBook(): void {
@@ -305,6 +424,10 @@ export struct MainShell {
         bookInfo: this.shelfInfoUi(),
         chapterCount: this.shelfInfoChapterCount(),
         inBookshelf: true,
+        // 「更多」菜单条件位从 VM 快照取（与详情页同源）
+        bookSourceUi: this.infoHost.snapshot().bookSourceUi,
+        deleteAlertEnabled: this.infoHost.snapshot().deleteAlertEnabled,
+        bookPrivate: this.infoHost.snapshot().bookPrivate,
         onInfoRead: (): void => {
           this.readShelfInfoBook();
         },
@@ -312,19 +435,25 @@ export struct MainShell {
           this.shelfInfoTab = BookSheetTab.TOC;
         },
         onInfoChangeSource: (): void => {
-          this.openShelfInfoFullPage();
+          // 真接线：换源面板（DetailSourceSheet，单源）
+          this.runInfoIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
         },
         onInfoGroup: (): void => {
-          this.openShelfInfoFullPage();
+          // 真接线：分组面板（DetailGroupSheet）确认落库由 VM SELECT_GROUP 负责
+          this.runInfoIntent(BookInfoIntent.of(BookInfoIntentKind.SELECT_GROUP));
         },
         onInfoEditInfo: (): void => {
-          this.openShelfInfoFullPage();
+          // 真接线：编辑信息 -> VM EDIT 副作用 -> ROUTE_BOOK_INFO_EDIT
+          this.runInfoIntent(BookInfoIntent.menu(BookInfoMenuAction.EDIT));
         },
         onInfoShare: (): void => {
-          this.openShelfInfoFullPage();
+          // 真接线：系统分享（与详情页动作行同一实现）
+          this.shelfInfoVisible = false;
+          shareBookInfo(this.getUIContext(), this.shelfInfoUi());
         },
-        onInfoMenuAction: (_key: string): void => {
-          this.openShelfInfoFullPage();
+        onInfoMenuAction: (key: string): void => {
+          // 「更多」键 -> 动作 = detail/DetailOverlays 单源映射
+          this.runInfoMenuKey(key);
         },
         onOpenFullDetail: (): void => {
           this.openShelfInfoFullPage();
@@ -435,6 +564,19 @@ export struct MainShell {
         onOpenWebServiceTab: () => {
           this.switchToRoute('my');
         }
+        })
+
+        // issue #337：面板内详情动作的真落地层（一份实现两宿主共用；书架宿主不供目录/书签/笔记数据）
+        BookInfoPanels({
+          vm: this.infoHost.vm,
+          version: this.infoVersion,
+          onIntent: (intent: BookInfoIntent): void => {
+            this.infoHost.dispatch(intent, this.infoSinks());
+            this.infoVersion = this.infoHost.version;
+          },
+          onSearchInSource: (sourceUrl: string, keyword: string): Promise<SearchBook[]> => {
+            return this.infoHost.searchInSource(sourceUrl, keyword);
+          }
         })
       }
       .width('100%')
