@@ -329,6 +329,26 @@
 - **共同失效范围**（真实解码 / 字节计量与淘汰 / content URI 授权 / 采样因子 / 预览渲染）：见同一 README 的「C 类替身」末段，本节不复述。
 - **闭包剔除**（GSON 被 extract-closure 拖入、剔除后 4 文件、序列化面不算本 golden）：见同一 README 的「闭包剔除」节。
 
+## 朗读引擎通道（TtsEngineRegistry 双槽位，#407，2026-12-15）
+
+**类别：C 类平台替身 + 接线说明；不是移植偏差。**
+
+`help/audio/TtsEnginePort.ets` 的 `TtsEngineRegistry` 拆成两个槽位：**系统外壳槽位**（启动装配在 `EntryAbility.onCreate` 注册
+`() => new SystemTtsEngine()`，调用方统一走 `createShell()`）与**平台实现槽位**（`registerPlatform()` / `createPlatform()`，
+当前构建 SDK 无任何实现可注册）。拆两个槽位是必要的：若只保留一个槽位、外壳与平台共用 `create()`，
+`SystemTtsEngine.create()` 取平台时会把自己再取回来，递归。
+
+**替身可证范围**：装配契约（注册点存在、两处装配点经注册表、两处直连 `new` 归零、无平台时显式报原因）由
+`cases/engine-registry-wiring`（5 场景 17 项源级断言）复跑证明；全量构建 rc=0。
+
+**替身失效范围**：本仓不证明运行时有声——`capability().available` 在 OpenHarmony 26.0.0 上恒为 `false`（SDK 无
+`@kit.CoreSpeechKit` / `@ohos.ai.textToSpeech`），朗读路径会按 `reason` 明确失败（不假报成功）；设备项未验证。
+
+**形态边界（只读结论，未改接口语义）**：`TtsEnginePort` 只覆盖「文本 → 平台自己发声」一种形态；
+「引擎自带播放」（prepare/start/pause/resume 与进度回调）与「合成落盘」（拿到合成音频字节并写文件）**不被覆盖**，
+百度路线 A/B 依赖此结论，需另立接口时再开口子。
+
+
 ## 证据类边界（runner 断言链，非切片）
 
 **这一节管的是「证据能不能顶门禁」，不是移植偏差本身**：当某张卡交出的是 runner 断言链（`cases/<id>/run.mjs` + `replay.ts`，把产品 `.ets` 复制成 `.ts` 在 Node 里重放）时，它属于哪一类、能证明什么、够不够进门禁，按本节判。引进本节的原因：2026-12-03 审查发现「runner 断言链」被当成 §4.1 golden 使用（例如 `cast-capsule-style` 卡），需要把边界写死。
