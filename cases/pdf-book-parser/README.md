@@ -88,8 +88,8 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/pdf-book-parser/golden.j
   --actual out/case/pdf-book-parser/actual.json --json
 # adapt / diff 两阶段见 case.json
 
-# parseChapters/upBookInfo/loadChapterContent 不变量（pageCount 由注入值承载；rc=0 才算过）
-node cases/pdf-book-parser/pagecount-oracle.mjs
+# parseChapters/upBookInfo/loadChapterContent 不变量 + 封面回填结构断言（pageCount / 首页字节由注入值承载；rc=0 才算过）
+ARKTS_PORT_CASE_REFS=<refs> node cases/pdf-book-parser/pagecount-oracle.mjs
 ```
 
 ## 5. 转写面（重要）
@@ -103,7 +103,7 @@ node cases/pdf-book-parser/pagecount-oracle.mjs
 | 43–45 | `upBookInfo(book)` public 重载 | 只做 `pFile = getPFile(book.bookUrl)`，是上面平台 IO 的入口 |
 | 121–134 | `openPdfPage(pageIndex)` | 打开具体页，绘制前置，属渲染 |
 | 156–172 | `getImage(pageIndex, cache)` | 抓 `Bitmap` + 缓存，属渲染 |
-| 193–211 | `upBookCover(fastCheck)` | `Bitmap` 缩放 + `BitmapUtils` 落封面文件，属渲染/封面 |
+| 193–211 | `upBookCover(fastCheck)` | JVM 闭包内未转写（`Bitmap` 缩放 + `BitmapUtils` 落封面文件，属渲染/封面）；**产品侧已转写**（issue #388，见 §5.1），但**不在本 golden 的 178 项内** |
 | 226–228 | `finalize()` | 仅 `pdfRenderer?.close()` 的资源释放，靠 GC/生命周期，无语义可对拍 |
 | 32 | `companion object {` 头 | 壳行；闭包改写成 `companion object` + `PageSource?` 注入，见下 |
 
@@ -112,6 +112,25 @@ node cases/pdf-book-parser/pagecount-oracle.mjs
 `PdfFile.kt:25:24: warning: unnecessary safe call on a non-null receiver of type 'PageSource'`
 ——桩声明为非空，`?.let` 是上游原文，没有为消警告去改原文。`prepare.mjs` 里有一条守卫：entry 中一旦出现
 `override ` 就 `fail`，防止有人把父类继承又加回来而偷偷扩大闭包。
+
+### 5.1 封面回填（issue #388）：结构断言，不是 golden
+
+产品侧 `PdfBookParser.upBookCover`（上游 `PdfFile.kt:193-211`）已转写，但**本 case 的 golden 覆盖不到它**：
+闭包里的 `PdfRenderer` 被换成只暴露 `pageCount` 的桩，没有页渲染；首页字节是平台 API（两侧都无 oracle）。
+因此封面只给**结构断言**（`pagecount-oracle.mjs` F 组，19 项），**不是**等价性证据：
+
+| 断言 | 判据 |
+|---|---|
+| F1–F6 | `parseChapters` 的 await 点回填 `coverUrl`；落点 = `<cacheRoot>/covers/<md5Encode16(bookUrl)>.jpg`（复用 EPUB 既有封面目录，不新造）；写盘复用 canonical `utils/FileUtils.ets#writeBytes`（不另写第三份封面写盘）；写入字节 = `pageBytesFromPath(path,0)` 的首页字节；只取第 0 页 |
+| F7–F8 | `fastCheck=true` 命中既有封面 → 不再取字节、不重写 |
+| F9–F11 | 首页无字节 → `coverUrl` 回退（不留悬空路径）+ warn + 不落文件 |
+| F12–F14 | `pageCount=-1`（加密 / 不可解析）→ 0 章、不做封面、`intro=书籍导入异常` |
+| F15–F17 | `cacheRoot` 未注入 → 显式 warn、`coverUrl` 保持空、不落文件 |
+| F18–F19 | 写盘失败（canonical `FileUtils.writeBytes` 返回 false）→ `coverUrl` 回退 + warn |
+
+复算：`ARKTS_PORT_CASE_REFS=<refs> node cases/pdf-book-parser/pagecount-oracle.mjs` → `rc=0 assertions=49 failed=0`。
+落点 / 挂载点 / 失败分支三处形态差异的失效范围登记在 `docs/known-deviations.md`「PDF 封面回填」节。
+**未验证**：设备侧真实 PDF 的首页字节落盘与书架封面显示（归 device 角色）。
 
 **与诊断的关系**（`.tmp-work/t2/book-parse-diagnosis.md`）：设备缺陷 #1「PDF 显示 1334 章、无简介」的
 三重根因之一是 `entry/src/main/ets/service/ImportService.ets:234-235` 的 `parseChaptersFor` 里**没有
@@ -135,6 +154,7 @@ node cases/pdf-book-parser/pagecount-oracle.mjs
 ## 7. 未验证的风险
 
 - `pageCount` 由桩注入，**真实的 `PdfRenderer.pageCount` 取值路径未验证**（需要设备 + 真实 PDF）。
+- 封面回填的设备侧读数未录：真实 PDF 的首页字节写盘、书架封面显示都只在设备/模拟器上可证（§5.1）。
 - 未验证 ArkTS 运行时：`replay.ts` 是 Node 下 `.ts` 语义等价，不是 ArkTS 运行时等价
   （`PIPELINE.md` 硬性规则 8）。
 - `<img src="N" >` 只是文本块，鸿蒙侧图片渲染需要另做（渲染属前端面/显示侧，不归本切片）。
