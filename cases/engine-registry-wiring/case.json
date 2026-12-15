@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "engine-registry-wiring",
+  "title": "朗读引擎通道接线（#407；源级接线契约断言，无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "本 case 不判 1:1 等价：上游 legado-with-MD3 无「引擎注册表」对应物（Android 用平台自带 TextToSpeech，无需端口）。只断言本仓 #407 的接线契约。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "stages": [
+    {
+      "name": "verify",
+      "title": "源级接线契约断言（注册点/装配点/直连归零/显式报原因/端口形态边界有记录）",
+      "argv": ["node", "cases/engine-registry-wiring/verify.mjs", "--json"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    }
+  ],
+  "expected": {
+    "scenarios": 5,
+    "items": 17,
+    "note": "5 场景 17 项源级断言；无 golden / 无 fidelity（接线契约不是等价性证据）。"
+  }
+}
