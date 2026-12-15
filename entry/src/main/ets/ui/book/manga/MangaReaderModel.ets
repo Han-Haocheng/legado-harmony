@@ -23,6 +23,9 @@ import { BookRepository } from '../../../data/repository/BookRepository';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { MangaSettings } from '../../../help/config/settings/MangaSettings';
 import { MangaFooterConfig } from '../../../data/model/MangaFooterConfig';
+import { BookSource } from '../../../data/entities/BookSource';
+import { AppModule } from '../../../di/AppModule';
+import { ChangeSourceCandidate, ChangeSourceUseCase } from '../info/ChangeSourceUseCase';
 import { Logger } from '../../../utils/AppLog';
 import {
   MangaChapterItem,
@@ -33,11 +36,13 @@ import {
   MangaReaderSettingsCategory,
   MangaReaderSettingKey,
   MangaReaderUiState,
+  MangaSourceChoice,
   mangaPageKey
 } from './MangaReaderContract';
 import { MangaReaderDataGateway } from '../../../domain/gateway/MangaReaderDataGateway';
 import { MangaChapterContent } from '../../../domain/model/manga/MangaReaderSessionModels';
 import { MangaColorFilterConfig } from './config/MangaReaderConfig';
+import { MangaCacheRange, mangaCacheRangeOf } from './MangaCacheRangePolicy';
 
 export class MangaReaderModel {
   private readonly books: BookRepository;
@@ -406,6 +411,151 @@ export class MangaReaderModel {
       return this.state.settings.backgroundColor;
     }
     return 0xFF000000;
+  }
+
+  // ------------------------------------------------------------ 源操作 / 缓存（#353 PR2）
+
+  /** 上游 MangaReaderIntent.OpenSourceActions → showSheet(MangaReaderSheet.SourceActions) */
+  openSourceActions(): void {
+    this.openSheet(MangaReaderSheet.SOURCE_ACTIONS);
+  }
+
+  /** 上游 MangaReaderIntent.OpenCacheActions → showSheet(MangaReaderSheet.CacheActions) */
+  openCacheActions(): void {
+    this.openSheet(MangaReaderSheet.CACHE_ACTIONS);
+  }
+
+  /**
+   * 上游 MangaReaderIntent.RefreshChapter（MangaReaderViewModel.kt:264-272）：
+   * setMenuVisible(false) → invalidateCurrentChapter → RetryChapter。
+   * 本端：先丢落盘内容（动作仓储 invalidateChapter），再丢内存章缓存（网关 retainChapterResources），
+   * 最后重取当前章。
+   */
+  async refreshChapter(): Promise<void> {
+    const book: Book | null = this.book;
+    if (book === null || this.state.chapterIndex < 0) {
+      return;
+    }
+    const chapterIndex: number = this.state.chapterIndex;
+    this.state.menuVisible = false;
+    try {
+      await AppModule.mangaReaderActionRepository.invalidateChapter(book.bookUrl, chapterIndex);
+      // 传空集 = 丢掉全部保留章缓存（上游 retainChapterResources 的语义：释放窗口外的章资源）
+      await this.dataGateway.retainChapterResources(book.bookUrl, new Set<number>());
+    } catch (err) {
+      Logger.warn('manga refreshChapter invalidate failed: ' + (err as Error).message);
+    }
+    await this.reloadContent();
+  }
+
+  /**
+   * 换源面板：拉启用中的书源（排除当前源）。上游 MangaReaderIntent.ChangeSource 打开 ChangeSourceSheet；
+   * 本端把「选源」并在同一 sheet 内（视图组织，见 PORTING.md §4.2b）。
+   * 书源列表复用 AppModule.bookSources（与 BookInfoViewModel.openSourcePicker 同一入口）。
+   */
+  async loadSourceChoices(): Promise<void> {
+    const book: Book | null = this.book;
+    if (book === null) {
+      return;
+    }
+    this.state.changeSourceLoading = true;
+    this.state.changeSourceMessage = '';
+    this.emit();
+    const choices: MangaSourceChoice[] = [];
+    try {
+      const sources: BookSource[] = await AppModule.bookSources.getAllEnabled();
+      for (let i = 0; i < sources.length; i++) {
+        const source: BookSource = sources[i];
+        if (source.bookSourceUrl === book.origin) {
+          continue;
+        }
+        const choice: MangaSourceChoice = new MangaSourceChoice();
+        choice.sourceUrl = source.bookSourceUrl;
+        choice.sourceName = source.bookSourceName;
+        choices.push(choice);
+      }
+    } catch (err) {
+      Logger.error('manga loadSourceChoices failed: ' + (err as Error).message);
+    }
+    this.state.sourceChoices = choices;
+    this.state.changeSourceLoading = false;
+    this.emit();
+  }
+
+  /**
+   * 上游 MangaReaderIntent.ChangeSourceBook(book, toc) → MangaReaderActionRepository.changeSource(
+   * currentBookUrl, book, toc)。本端先按「书名 + 作者」在该源精确找书（canonical
+   * ui/book/info/ChangeSourceUseCase.findCandidate，不新写第二套换源实现），再走动作仓储落库
+   * （旧书删 / 新书插 / 目录替换 / 广播 SOURCE_CHANGED），最后按新书续读进度重开。
+   */
+  async changeSourceTo(sourceUrl: string): Promise<void> {
+    const book: Book | null = this.book;
+    if (book === null) {
+      return;
+    }
+    const source: BookSource | null = await AppModule.bookSourceDao.getBookSource(sourceUrl);
+    if (source === null) {
+      this.state.changeSourceMessage = '书源不存在';
+      this.emit();
+      return;
+    }
+    this.state.changeSourceLoading = true;
+    this.state.changeSourceMessage = '正在搜索…';
+    this.emit();
+    let candidate: ChangeSourceCandidate | null = null;
+    try {
+      candidate = await ChangeSourceUseCase.findCandidate(source, book.name, book.author);
+    } catch (err) {
+      Logger.error('manga changeSourceTo findCandidate failed: ' + (err as Error).message);
+    }
+    if (candidate === null) {
+      this.state.changeSourceLoading = false;
+      this.state.changeSourceMessage = '该源未找到同名书或目录';
+      this.emit();
+      return;
+    }
+    try {
+      await AppModule.mangaReaderActionRepository.changeSource(book.bookUrl, candidate.book, candidate.chapters);
+    } catch (err) {
+      this.state.changeSourceLoading = false;
+      this.state.changeSourceMessage = '换源失败：' + (err as Error).message;
+      this.emit();
+      return;
+    }
+    this.state.changeSourceLoading = false;
+    this.state.changeSourceMessage = '';
+    this.closeSheet();
+    // 换源后按新书重开（进度由 migrateTo 搬进新书，故用 -1 = 续读）
+    await this.init(candidate.book.bookUrl, -1);
+  }
+
+  /**
+   * 上游 private fun cacheChapters(selection)（MangaReaderViewModel.kt:1078-1107）：
+   * chapterCount 守卫 → FOLLOWING 在末章提示「没有下一章」并关 sheet → 关 sheet → 按 selection 入队。
+   * 区间算法只用 canonical MangaCacheRangePolicy.mangaCacheRangeOf（不写第二份）。
+   * 入队走 canonical 缓存入口 AppModule.cacheBookDownload.startByRange（上游 executeRange 的等价入口）。
+   */
+  async cacheChapters(selection: number): Promise<void> {
+    const book: Book | null = this.book;
+    if (book === null || this.state.chapterCount <= 0) {
+      return;
+    }
+    const range: MangaCacheRange | null = mangaCacheRangeOf(selection, this.state.chapterIndex,
+      this.state.chapterCount);
+    if (range === null) {
+      this.state.errorMessage = '没有下一章';
+      this.closeSheet();
+      this.emit();
+      return;
+    }
+    this.closeSheet();
+    try {
+      await AppModule.cacheBookDownload.startByRange(book.bookUrl, range.start, range.end);
+      this.state.errorMessage = '';
+    } catch (err) {
+      this.state.errorMessage = '缓存入队失败：' + (err as Error).message;
+    }
+    this.emit();
   }
 
   clearError(): void {
