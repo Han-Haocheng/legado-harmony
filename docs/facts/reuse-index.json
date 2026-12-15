@@ -20,8 +20,11 @@
         "check-case-pin-drift",
         "重放清单漂移"
       ],
+      "tools": [
+        "scripts/case-product-pin.mjs"
+      ],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #402 登记。近邻但不同面：testdata/reader-pagination/check-drift.mjs（#360）只判 reader-pagination 的 ts 镜像逐字节一致；本族判 cases/ 全量的产品依赖（钉值 / 重放清单 import 覆盖 / 未钉），覆盖 #398 那起「定稿后被产品改动」的静默漂移。callers=0：尚未接 CI（改 .github/workflows 须用户批准），接线步骤见 PR。本脚本机读输出走 gateJsonEnvelope 族的 canonical scripts/_report.mjs（2026-12-15 同一 PR 落地并 adopt；裁决：既有口径优先，pass/verdict 固定字段）。"
+      "note": "2026-12-15 issue #402 登记。近邻但不同面：testdata/reader-pagination/check-drift.mjs（#360）只判 reader-pagination 的 ts 镜像逐字节一致；本族判 cases/ 全量的产品依赖（钉值 / 重放清单 import 覆盖 / 未钉），覆盖 #398 那起「定稿后被产品改动」的静默漂移。callers=0：尚未接 CI（改 .github/workflows 须用户批准），接线步骤见 PR。本脚本机读输出走 gateJsonEnvelope 族的 canonical scripts/_report.mjs（2026-12-15 同一 PR 落地并 adopt；裁决：既有口径优先，pass/verdict 固定字段）。2026-12-16 #459 分片 A 登记同族 tools：scripts/case-product-pin.mjs 是「钉值 == 产品真身」断言的唯一实现（4 个 case 的 prepare.mjs 只提供数据，调它），本族 canonical 仍是 scripts/check-case-pin-drift.mjs。"
     },
     {
       "id": "readerChrome",

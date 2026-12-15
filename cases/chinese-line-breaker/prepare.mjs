@@ -1,3 +1,4 @@
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 import { cpSync, mkdirSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -29,6 +30,20 @@ function fail(message) {
   console.error("prepare(chinese-line-breaker): " + message);
   process.exit(2);
 }
+
+// 0a) 产品依赖显式钉（#459 分片 A）：钉形①跨行写法（路径一行、sha 下一行），判据脚本
+//      scripts/check-case-pin-drift.mjs；断言实现单源 scripts/case-product-pin.mjs。
+//      case 转写主体与产品真身逐字节相同，故同一条 sha256 同时断言产品文件与 case 镜像；只读，不写文件。
+assertProductPins({
+  selfRoot: resolve(caseDir, "../.."),
+  caseDir,
+  fail,
+  pins: [
+    ['entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets',
+     '6435d03d8b328f1b57e07c038a557096e13864827592fe103a523ee13599955b'],
+  ],
+  mirrors: { 'entry/src/main/ets/feature/reader/core/layout/ChineseLineBreaker.ets': 'src/chineseLineBreaker.ts' },
+});
 
 // 0) 上游 pin gate（issue #8 / gh#21）：必须在**本文件第一个写操作之前**。
 //    旧位置在 mkdirSync/cpSync 之后：脏 upstream 时会先覆写 refs 产物再 rc=3（save-marking 实测脏标记被抹掉）。
