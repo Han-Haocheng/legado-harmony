@@ -25,7 +25,8 @@
  *     → 消费点未接线：起播 / 全屏归 #434 主体区（C6b）；弹幕数据面未移植、悬浮窗需 PiP 能力（后续卡）。
  *
  * 未接线项：videoLongPressSpeed（上游 VideoPlay.kt:176-178，VideoSettingsSheet 的 press_speed 滑杆）
- *   本面板不接 —— 本屏没有长按手势，进面板只会是一条不生效的滑杆；留给需要它的卡。
+ *   本面板不接 —— 本屏没有长按手势，进面板只会是一条不生效的滑杆；只在该键位置用 SettingsHintText
+ *   标注「待长按手势引入后启用」，留给需要它的卡（C6b 若引入长按手势再扩为六键）。
  *
  * 数据层不动：help/config/settings/** 不新增视频设置实体，六个键也不进 upstream-defaults.json
  * （该文件本来就没有这六个键；写入走 AppConfigStore 的既有单键路径，见 SettingsGateways.ets:11-12）。
@@ -33,7 +34,7 @@
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { ConfigPrefs, compatDsBoolean, compatDsInt } from '../../../help/config/ConfigPrefs';
 import { PreferKey } from '../../../constant/PreferKey';
-import { AppToast, SettingsGroup, SliderRow, SwitchRow } from '../../common';
+import { AppToast, SettingsHintText, SettingsGroup, SliderRow, SwitchRow } from '../../common';
 import { HosSpacing } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 
@@ -154,6 +155,9 @@ export struct VideoSettingsPanel {
           onValueChange: (value: number): void => {
             this.applySpeedIndex(Math.round(value));
           }
+        })
+        SettingsHintText({
+          text: '长按加速（videoLongPressSpeed）：待长按手势引入后启用'
         })
         SwitchRow({
           title: '自动播放',
