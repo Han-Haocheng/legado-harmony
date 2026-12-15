@@ -1,0 +1,69 @@
+{
+  "out": "out/case/pdf-pixel-chain/replay",
+  "entry": "replay.mjs",
+  "nodeArgs": [
+    "--experimental-strip-types"
+  ],
+  "files": [
+    {
+      "src": "entry/src/main/ets/service/PdfBookParser.ets",
+      "out": "PdfBookParser.ts",
+      "replaces": [
+        [
+          "../data/entities/Book",
+          "./stub-entities.ts"
+        ],
+        [
+          "../data/entities/BookChapter",
+          "./stub-entities.ts"
+        ],
+        [
+          "./BookParser",
+          "./stub-bookparser.ts"
+        ],
+        [
+          "./PdfPageCount",
+          "./stub-pdfpagecount.ts"
+        ],
+        [
+          "./localBook/import/ImportFiles",
+          "./stub-importfiles.ts"
+        ],
+        [
+          "../utils/AppLog",
+          "./stub-applog.ts"
+        ]
+      ]
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-entities.ts",
+      "out": "stub-entities.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-bookparser.ts",
+      "out": "stub-bookparser.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-pdfpagecount.ts",
+      "out": "stub-pdfpagecount.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-importfiles.ts",
+      "out": "stub-importfiles.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/replay.mjs",
+      "out": "replay.mjs",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-applog.ts",
+      "out": "stub-applog.ts",
+      "replaces": []
+    }
+  ]
+}

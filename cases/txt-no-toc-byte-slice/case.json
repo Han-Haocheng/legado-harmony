@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "txt-no-toc-byte-slice",
+  "title": "TXT 无 TOC 长章节按字节切（TextFile.kt analyzeRange / maxLengthWithNoTocBytes，89 项）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/TextFile.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。覆盖 TextFile.kt:374-497（analyzeRange 无目录切块 + maxLengthWithNoTocBytes 换算表）；规则分章 analyze(Regex) 不在本 case（由 #329 的 txt-toc-rule-selector 与既有 testdata/textfile 覆盖）。golden 由 case 内独立 oracle（按上游语义独立手写参考实现）经 gen-golden --lang js-ts 两次稳定性校验产出；actual 由岗位产品代码经 cases/_shared/runner.mjs 离线重放产出。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 断言",
+      "argv": [
+        "node",
+        "cases/txt-no-toc-byte-slice/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "oracle golden 稳定（15 场景 / 89 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "js-ts",
+        "--main",
+        "cases/txt-no-toc-byte-slice/src/oracle.mjs",
+        "--out",
+        "out/case/txt-no-toc-byte-slice/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/txt-no-toc-byte-slice/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "产品代码离线重放（89 项）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "txt-no-toc-byte-slice"
+      ],
+      "stdoutFile": "out/case/txt-no-toc-byte-slice/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（89/89 项 · 15/15 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/txt-no-toc-byte-slice/golden.json",
+        "--actual",
+        "out/case/txt-no-toc-byte-slice/actual.json",
+        "--items",
+        "results",
+        "--field",
+        "value",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 89,
+          "totalItems": 89,
+          "missingScenarios": 0
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 15,
+    "items": 89,
+    "note": "只展示；断言以 stage 退出码与 fidelity stage 的 report 字段为准。"
+  }
+}
