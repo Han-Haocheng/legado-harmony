@@ -1,5 +1,6 @@
 import { Logger } from '../../utils/AppLog';
 import { SystemTtsEngine, SystemTtsListener } from './SystemTtsEngine';
+import { TtsEngineRegistry } from './TtsEnginePort';
 
 /**
  * 系统 TTS 的通用入口（试听、设置页试音、非朗读服务的临时朗读都走这里）。
@@ -69,7 +70,14 @@ export class TTS {
 
   /** 上游：TextToSpeech(appCtx, initListener) + onInit(status)。 */
   private initEngine(): void {
-    const engine = new SystemTtsEngine();
+    const engine: SystemTtsEngine | null = TtsEngineRegistry.createShell();
+    if (engine === null) {
+      // 系统外壳未注册（启动装配缺失）：显式报原因，不静默回落
+      Logger.error(TTS.TAG + ': 系统语音外壳未注册 —— ' + TtsEngineRegistry.unavailableReasonText());
+      this.engine = null;
+      TTS.reportError('语音引擎未注册：' + TtsEngineRegistry.unavailableReasonText());
+      return;
+    }
     this.engine = engine;
     engine.setListener(this.buildEngineListener());
     engine.create().then((ok: boolean) => {

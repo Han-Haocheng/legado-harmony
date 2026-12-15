@@ -99,7 +99,8 @@ export class SystemTtsEngine {
       Logger.error('SystemTtsEngine: 系统语音合成不可用 —— ' + capability.reason);
       return false;
     }
-    const platform: TtsEnginePort | null = TtsEngineRegistry.create();
+    // 只读平台槽位：外壳自己已注册给 createShell()，走 create() 会取回外壳自身（无限递归）。
+    const platform: TtsEnginePort | null = TtsEngineRegistry.createPlatform();
     if (platform === null) {
       Logger.error('SystemTtsEngine: 平台工厂返回空实例');
       return false;

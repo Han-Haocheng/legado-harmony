@@ -1,0 +1,146 @@
+{
+  "schema": "multitts-import/import-golden.json",
+  "note": "手写期望（不从 actual 抄）：由 fixtures 内容与 help/tts 判据逐条推出；改 fixture 必须同步改这里。",
+  "results": [
+    {
+      "case": "two-http.readPack.engines",
+      "value": "3"
+    },
+    {
+      "case": "two-http.inspect.sources",
+      "value": "2"
+    },
+    {
+      "case": "two-http.inspect.unsupported",
+      "value": "1"
+    },
+    {
+      "case": "two-http.inspect.unsupported[0].code",
+      "value": "sovitsx"
+    },
+    {
+      "case": "two-http.inspect.unsupported[0].reason",
+      "value": "ENGINE_TYPE_NOT_HTTP"
+    },
+    {
+      "case": "two-http.inspect.fatalCodes",
+      "value": "<empty>"
+    },
+    {
+      "case": "two-http.inspect.speakerCount",
+      "value": "3"
+    },
+    {
+      "case": "two-http.inspect.skippedExisting",
+      "value": "0"
+    },
+    {
+      "case": "two-http.inspect.unmappedVars",
+      "value": "java.encodeURI(speakText)|speakVolume"
+    },
+    {
+      "case": "two-http.mapper.xorhttp.url",
+      "value": "https://a.example.invalid/v1?voice={{currentToneID}}&text={{java.encodeURI(speakText)}}&volume={{speakVolume}}&speed={{2-speakSpeed*0.015}}"
+    },
+    {
+      "case": "two-http.import.inserted",
+      "value": "2"
+    },
+    {
+      "case": "two-http.import.skippedExisting",
+      "value": "0"
+    },
+    {
+      "case": "two-http.import.speakerCount",
+      "value": "3"
+    },
+    {
+      "case": "two-http.import.unsupported",
+      "value": "1"
+    },
+    {
+      "case": "two-http.import.unmappedVars",
+      "value": "java.encodeURI(speakText)|speakVolume"
+    },
+    {
+      "case": "two-http.rows.count",
+      "value": "2"
+    },
+    {
+      "case": "two-http.rows.idDistinct",
+      "value": "true"
+    },
+    {
+      "case": "two-http.rows.idSequential",
+      "value": "true"
+    },
+    {
+      "case": "two-http.rows[0].name",
+      "value": "甲在线引擎"
+    },
+    {
+      "case": "two-http.rows[0].url",
+      "value": "https://a.example.invalid/v1?voice={{currentToneID}}&text={{java.encodeURI(speakText)}}&volume={{speakVolume}}&speed={{2-speakSpeed*0.015}}"
+    },
+    {
+      "case": "two-http.rows[0].toneRewritten",
+      "value": "true"
+    },
+    {
+      "case": "two-http.voices.count",
+      "value": "3"
+    },
+    {
+      "case": "two-http.voices.toneIDs",
+      "value": "b01|v001|v002"
+    },
+    {
+      "case": "two-http.reimport.inserted",
+      "value": "0"
+    },
+    {
+      "case": "two-http.reimport.skippedExisting",
+      "value": "2"
+    },
+    {
+      "case": "two-http.reimport.rows.count",
+      "value": "2"
+    },
+    {
+      "case": "two-http.reimport.voices.count",
+      "value": "3"
+    },
+    {
+      "case": "overlap.import.inserted",
+      "value": "1"
+    },
+    {
+      "case": "overlap.import.skippedExisting",
+      "value": "1"
+    },
+    {
+      "case": "overlap.rows.count",
+      "value": "3"
+    },
+    {
+      "case": "overlap.voices.count",
+      "value": "4"
+    },
+    {
+      "case": "fatal-ref.inspect.sources",
+      "value": "1"
+    },
+    {
+      "case": "fatal-ref.inspect.fatalCodes",
+      "value": "cubetech"
+    },
+    {
+      "case": "fatal-ref.import.error",
+      "value": "E_UNSUPPORTED_ENGINE: package depends on engine(s) not implemented here: cubetech"
+    },
+    {
+      "case": "missing-roles.readPack.error",
+      "value": "E_MISSING_FILE: missing file(s): roles.yaml"
+    }
+  ]
+}

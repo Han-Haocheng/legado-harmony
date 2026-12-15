@@ -190,3 +190,51 @@ ArkUI `Text` 不暴露基线度量（`measure.measureTextSize` 只给宽高，�
 - **lines / runs / images 的消费**：W1 只产出（`ReaderParagraphMeasurement`）不消费 —— 消费在 W2（段落高度对拍）与
   W4（run rect 位置类功能）；`images` 是段落内**行内**图片占位（正文链目前把图片当独立块，产品路径恒空，
   块级图片仍由 `service/ReaderContentBlockLayout.ets` 走 `ReaderMeasuredBlockImage`）。
+
+---
+
+## 7. #362 W2：渲染与测量同源（A′ 方案，2026-12-15）
+
+- **范围**：`view/ReaderView.ets` 渲染侧重写（分页元素驱动 + `Text` + `TextController.setStyledString`）。
+  `feature/reader/core/layout/ReaderPaginator.ets`、`core/model/**`、`core/style/**` **一行未动**。
+- **删除（替换即删除，同一改动内）**：旧的 `pageRenderItems()`（只认 Text/Image）、`pageParagraphs()`（含每页
+  `[ReaderPerf] renderParas` 日志，被 `paragraphSpacingFor` 每段调用 → O(P²) + P+1 行日志）、
+  `paragraphSpacingFor()`、`pageHasImage()`、`imagePageItems()`、`lineHeightVp()`、`paragraphSpacingVp()`（⑦）。
+- **① 同源**：文本单元的字号 / 行高 / 字距 / 对齐全部由 `ReaderParagraphStyleFactory` 出（测量与渲染同一份
+  产出，不得各造一份）；`.fontSize/.lineHeight/.letterSpacing/.textAlign` 不再出现在正文属性链上，只留
+  `.fontColor`（颜色不进排版）。分页那一份 `ReaderParagraphStyle` 由 `paginateChapter()` 存进
+  `ReaderView.paragraphStyle`，渲染经 `renderStyle()` 读同一份 —— 渲染侧不再保留第二套 px / vp 公式。
+- **② 全 element kind 消费**：`pageRenderItems()` 对 `ReaderElementKind` 每个取值都有分支 ——
+  Text（按 `paragraphIndex` 并回段落；`emphasized` 段走 `forTitle()` 同源样式）/ Image /
+  Spacer（空行）/ Rule（分隔线 + `overlayStyledUnderline` 页下划线，0 高叠加物，不让线宽累积成行距）/
+  ParagraphMarker（段首装饰，0 高叠加）/ RoleCast / BgmScene / Review（文本标签占位，视觉规格另卡）/
+  Action（上游语义是纯命中区不绘制，命中消费在 `ReaderPage.elementAt()`，本处只在 `[ReaderPerf]` 日志登记）。
+  生产者现状：产品链路当前只有 Text / Image / Spacer 有生产者（`ParagraphMeasurer.buildTextBlocks` 不产
+  decorations / inline RoleCast / BgmScene / Review；Rule 需要 `config.pageUnderline` 非空），
+  其余分支是**显式消费点**（有分支、有登记），不是静默丢弃。
+- **③ 空行通道**：分页给 `ReaderMeasuredBlockBlankLine` 留的高由 `Spacer` 元素按原高还给渲染；
+  `splitParagraphs` 丢空段只影响滚动兜底路径，不再影响分页路径。
+- **⑦ 单遍**：整页只做一次元素归组，只打一行
+  `[ReaderPerf] page=<n> rows=<distinct 行顶数> y=<页内容底> contentBottom=<..> items=<..> undrawn=<..>`。
+- **标题不再画两遍**：章首标题块本身就在 `page.elements` 里（`emphasized` 段），旧路径的
+  `Text(this.currentTitle()) ` + `pageParagraphs()` 会把它画两次；现在只由元素渲染一次，且与
+  `buildTitleBlock` 的测量同源（含 `titleMode===1` 的居中对齐）。
+- **未验证（列账，交 device）**：设备对拍判据（`|Σ(段实测高) − 行盒高| ≤ 1px`、逐段行数相等、
+  页面实测内容底 ≤ `contentBottomPx` 且 ≥ `contentBottomPx − lineHeight`）本卡只埋点、**未取值**。
+  埋点：每个正文 `Text` 的 `.onAreaChange` → `[ReaderPerf] textMeasure page=/para=/h=/rowBox=/delta=/
+  lines=/expLines=/gap=`；`lines` 取 `TextController.getLayoutManager().getLineCount()`（实测行数），
+  `rowBox/expLines` 取分页元素 bounds（分页行盒口径）。
+- **平台替身（回读口径，非上游语义）**：卡面写的 `onMeasureSize` 在 SDK 26.0.1 的普通组件上**不存在**
+  （`openharmony/ets/component/common.d.ts:26511` 只有 `BaseCustomComponent.onMeasureSize`），
+  故同语义回读改用 `onAreaChange`（实测高，vp→px）+ `LayoutManager`（实测行数）。
+  「已查无」按签名索引纪律应回写 `docs/facts/sdk-signature-index.md`，该页不在本卡写域，留待证据页收口批。
+- **可复算证据**：`bash scripts/build.sh` rc=0 / ERROR 0；`node scripts/gate-harmony-reach.mjs
+  --product-tree --json`（须走 cmdline-tools hvigor shim）`pass=true arktsErrors=0`，阳性对照
+  塞未声明符号 → `arktsErrors=1 hvigorExitCode=255`，撤掉回 0；`cases/reader-paginator` 291/291
+  fidelity 100%、`cases/chinese-line-breaker` 205/205 fidelity 100%（`--no-cache` 真跑，`totalItems>0`）。
+
+- **渲染单元生命周期（诚实口径）**：`pageRenderItems()` 每次 build 只跑一遍 O(P)，**不做单元缓存** ——
+  图片解码结果会随后到达，缓存会把「[图片]」占位项冻结；每个 Text 单元的 `TextController` 随单元一起
+  新建，ForEach 键 = 页 + `layoutRevision` + 文本，换页 / 换样式即换键换节点（旧控制器随旧节点失效，
+  不做池化）。同一键的重复 build 不重绑（`setStyledString` 在 `.onAppear` 里只跑一次），样式变更必然
+  伴随 `pages` 重算 → 新键 → 新节点 → 重新绑定。

@@ -16,6 +16,7 @@
 
 | 缺口 | 状态 | 指针 |
 |---|---|---|
+| PDF 封面回填（#388）：落点 / 挂载点 / 失败分支三处形态差异 | 已实现（#388，**不是缺口**） | 登记：`docs/known-deviations.md`「PDF 封面回填」；证据：`cases/pdf-book-parser/README.md` §5.1（结构断言 17 项，非 golden）；**未验证**：设备侧首页字节落盘读数 |
 | MOBI/AZW3（`.mobi/.azw3/.azw`）：上游 `lib/mobi/**`（34 文件 / 1,650 行）整层未移植 | 已按 issue #345 **fail-closed**：入库前整批拒绝 + 解析链兜底；**真解析另开卡**（对齐上游 `MobiFile.kt`） | 登记：`docs/known-deviations.md`「MOBI/AZW3 导入显式拒绝（issue #345）」；缺口读数：`docs/facts/gap-logic-layer.md` §2.1 #2；代码：`service/ImportService.ets`（`collectUnsupportedMobiNames` / `parseChaptersFor`）与 `help/book/BookExtensions.ets#isMobiFileName`；**残留**：压缩包内嵌 `.mobi` 条目仍落 `books` 行（解析已兜底拒绝，需另开闸） |
 
 ## 3. 证据

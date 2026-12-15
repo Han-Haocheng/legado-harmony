@@ -75,6 +75,8 @@ import { RssReadRecordRepository } from '../data/repository/RssReadRecordReposit
 import { DatabaseMaintenanceRepository } from '../data/repository/DatabaseMaintenanceRepository';
 import { HttpTtsRepository } from '../data/repository/HttpTtsRepository';
 import { HttpTtsRepositoryImpl } from '../data/repository/HttpTtsRepositoryImpl';
+import { MultiTtsVoicePackImporter } from '../help/tts/MultiTtsVoicePackImporter';
+import { MultiTtsZlibSourceReader } from '../help/tts/MultiTtsZlibSourceReader';
 import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechRepository';
 import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
 import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
@@ -173,6 +175,14 @@ import { CastCharacterDao } from '../data/dao/CastCharacterDao';
 import { CastCharacterDaoImpl } from '../data/CastCharacterDaoImpl';
 import { ReadAloudVoiceDao } from '../data/dao/ReadAloudVoiceDao';
 import { ReadAloudVoiceDaoImpl } from '../data/ReadAloudVoiceDaoImpl';
+import { HttpTtsEngineRepository } from '../data/repository/HttpTtsEngineRepository';
+import { ReadAloudDeps } from '../ui/book/readaloud/ReadAloudDeps';
+import { BaseReadAloudService } from '../service/audio/BaseReadAloudService';
+import {
+  HttpTtsSourceStoreImpl,
+  WriteFunctionProgressSink,
+  createReadAloudChapterLoader,
+} from '../service/audio/ReadAloudWiring';
 import { RegexCastRuleDao } from '../data/dao/RegexCastRuleDao';
 import { RegexCastRuleDaoImpl } from '../data/RegexCastRuleDaoImpl';
 import { VoiceEffectDao } from '../data/dao/VoiceEffectDao';
@@ -385,6 +395,10 @@ export class AppModule {
   private static ruleSubscriptionRepositoryInstance: RuleSubscriptionRepository | null = null;
   /** 上游 data/repository/HttpTtsRepository.kt 的实现（data/repository/HttpTtsRepositoryImpl.ets；朗读源 CRUD + 目录同步） */
   private static httpTtsRepositoryInstance: HttpTtsRepository | null = null;
+  /** 上游 data/repository/HttpTtsEngineRepository.kt 的实现（data/repository/HttpTtsEngineRepository.ets；朗读引擎清单的 http 源） */
+  private static httpTtsEngineRepositoryInstance: HttpTtsEngineRepository | null = null;
+  /** MultiTTS 语音包导入（help/tts/MultiTtsVoicePackImporter.ets + 真实 @ohos.zlib 读取端口；issue #392 接线） */
+  private static multiTtsVoicePackImporterInstance: MultiTtsVoicePackImporter | null = null;
   /** 上游 data/repository/RssArticleRepository.kt 的实现 */
   private static rssArticleRepositoryInstance: RssArticleRepository | null = null;
   /** 上游 data/repository/RssFavoriteRepository.kt 的实现 */
@@ -614,10 +628,14 @@ export class AppModule {
       AppModule.httpTtsRepositoryInstance = new HttpTtsRepositoryImpl(AppModule.httpTts, AppModule.readAloudVoices,
         new SyncHttpTtsCatalogUseCase(new SyncReadAloudVoicesUseCase(
           new ReadAloudVoiceEntityGateway(AppModule.readAloudVoices, AppModule.readAloudVoiceRepositoryInstance!))));
+      AppModule.multiTtsVoicePackImporterInstance = new MultiTtsVoicePackImporter(
+        new MultiTtsZlibSourceReader(context.cacheDir), AppModule.httpTtsRepositoryInstance!);
       AppModule.bookMarkingRepositoryInstance = new BookMarkingRepository(AppModule.markings);
       AppModule.directLinkSettingsRepositoryInstance = new DirectLinkSettingsRepository();
       AppModule.changeSourceSettingsRepositoryInstance = new ChangeSourceSettingsRepository();
       AppModule.readAloudSettingsRepositoryInstance = new ReadAloudSettingsRepository();
+      // 朗读引擎清单的 http 源（上游 HttpTtsEngineRepository.kt；设置页「朗读引擎」下拉的数据来源之一）
+      AppModule.httpTtsEngineRepositoryInstance = new HttpTtsEngineRepository(AppModule.httpTts);
       AppModule.checkSourceSettingsRepositoryInstance = new CheckSourceSettingsRepository();
       AppModule.bookshelfRepositoryInstance = new BookshelfRepositoryImpl();
       // issue #163: RSS 三 DAO 必须先于其 getter 装配（getter fail-closed 会抛 AppModule not initialized）
@@ -769,6 +787,32 @@ export class AppModule {
         // 读不到阅读设置不能挡住启动：快照保持默认值（简繁转换关闭），阅读/搜索照常可用
         Logger.warn('AppModule init: 读取阅读设置失败，使用默认值：' + (configErr as Error).message);
       }
+      // ── 朗读域接线（issue #396 波1：“起播—推进—选引擎”竖切）──────────────────────
+      // 上游这些依赖由 Koin 在 ReadAloudPlayerCoordinator.kt:55-63 的构造注入面装配；
+      // 本端没有 Koin，装配点只此一处（di 组合根），UI 侧只读 ui/book/readaloud/ReadAloudDeps.ets。
+      //   ① 起播：正文来源（ReadAloudChapterLoader）+ 音色/角色 DAO + HTTP 源查询 + 平台 context；
+      //   ② 进度回写：BookDao.upReadAloudProgress（上游 ReadAloudBookSession.kt:213-223）经端口注入朗读服务；
+      //   ③ 引擎清单：HttpTtsEngineRepository 作 http 源（system 源 = TtsEngineRegistry 能力项，
+      //      见 help/audio/ReadAloudEngineCatalog.ets）。
+      ReadAloudDeps.shared().configure(
+        AppModule.readAloudVoices,
+        AppModule.castCharacters,
+        new HttpTtsSourceStoreImpl((id: number) => AppModule.httpTts.get(id)),
+        AppModule.httpTtsEngines,
+        createReadAloudChapterLoader(
+          (bookUrl: string) => AppModule.books.getBook(bookUrl),
+          (bookUrl: string, chapterIndex: number) => AppModule.chapters.getChapter(bookUrl, chapterIndex),
+          (book: Book, chapter: BookChapter) => AppModule.parserOf(book).loadChapterContent(book, chapter),
+          () => AppModule.currentReadConfig,
+          () => AppModule.replaceRules.getAll()),
+        context);
+      BaseReadAloudService.setProgressSink(new WriteFunctionProgressSink(
+        (bookUrl: string, chapterIndex: number, chapterPosition: number,
+          chapterTitle: string, updatedAt: number): Promise<void> => {
+          return AppModule.bookDao!.upReadAloudProgress(bookUrl, chapterIndex, chapterPosition,
+            chapterTitle, updatedAt);
+        }));
+
       AppModule.initialized = true;
       Logger.info('AppModule initialized');
     } catch (err) {
@@ -1431,6 +1475,21 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.httpTtsRepositoryInstance;
+  }
+  /** 上游 data/repository/HttpTtsEngineRepository.kt 的实现（data/repository/HttpTtsEngineRepository.ets）；未初始化时明确报错，不返回空实现 */
+  static get httpTtsEngines(): HttpTtsEngineRepository {
+    if (AppModule.httpTtsEngineRepositoryInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.httpTtsEngineRepositoryInstance;
+  }
+
+  /** MultiTTS 语音包导入（help/tts/MultiTtsVoicePackImporter.ets；未初始化时明确报错） */
+  static get multiTtsVoicePackImporter(): MultiTtsVoicePackImporter {
+    if (AppModule.multiTtsVoicePackImporterInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.multiTtsVoicePackImporterInstance;
   }
   /** 上游 data/repository/RssArticleRepository.kt 的实现；未初始化时明确报错 */
   static get rssArticleRepository(): RssArticleRepository {

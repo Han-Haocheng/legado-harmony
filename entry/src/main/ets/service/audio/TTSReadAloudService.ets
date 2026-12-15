@@ -1,5 +1,6 @@
 import { Logger } from '../../utils/AppLog';
 import { SystemTtsEngine, SystemTtsListener } from '../../help/audio/SystemTtsEngine';
+import { TtsEngineRegistry } from '../../help/audio/TtsEnginePort';
 import { ReadAloudSettingsAccess } from '../../help/audio/ReadAloudSettingsAccess';
 import { BaseReadAloudService, ReadAloudChapterLoader } from './BaseReadAloudService';
 
@@ -51,7 +52,14 @@ export class TTSReadAloudService extends BaseReadAloudService {
 
   private async initTts(): Promise<void> {
     this.ttsInitFinish = false;
-    const engine = new SystemTtsEngine();
+    const engine: SystemTtsEngine | null = TtsEngineRegistry.createShell();
+    if (engine === null) {
+      // 系统外壳未注册（启动装配缺失）：显式报原因，不静默回落
+      Logger.error(TTSReadAloudService.TAG + ': 系统语音外壳未注册 —— ' +
+        TtsEngineRegistry.unavailableReasonText());
+      this.engine = null;
+      return;
+    }
     this.engine = engine;
     engine.setListener(this.buildListener());
     const ok: boolean = await engine.create();

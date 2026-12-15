@@ -97,7 +97,7 @@
 | `style/ReaderBackgroundBounds.ets` | 141 | `style/ReaderBackgroundBounds.kt` | 87 |
 | **小计** | **5,597** | | **2,880** |
 
-- **接线状态：已接线**。`view/ReaderView.ets` 直接调用 `ReaderPaginator.paginateBlocks`，`service/TextLayoutService.ets` 提供「文本 → 已测量 block」的平台测量。
+- **接线状态：已接线**（测量出口 2026-12-15 #366 W1 改为 `feature/reader/core/layout/ParagraphMeasurer.ets`，旧 `service/TextLayoutService.ets` 已整文件删除）。`view/ReaderView.ets` 直接调用 `ReaderPaginator.paginateBlocks`，`ParagraphMeasurer` 提供「文本 → 已测量 block」的平台测量。
 - **门禁**：`.refs/pag-exp` 16 场景 / 62 页 / `pageFidelityPct=100`；22 个文件与 `.refs/pag-exp/ts/**` 文本逐字相同（仅 import 后缀差异，归一化后 `diff` 为空）。
 - **缺口**：该组没有 reachability 报告（其它组都有），也无 `verify-fidelity` 的 items 级门禁（比对脚本 `cmp.mjs` 是按页文本比对，不是字节比对）。
 
@@ -288,14 +288,14 @@
 | `view/BookmarkSheet.ets` | 204 | 书签面板 | `ui/book/read/BookmarkSheet` |
 | `view/SettingsSheet.ets` | 178 | 阅读设置面板（字号/行距/主题） | `ReadMenuActionDefs.kt`(536) |
 | `view/Theme.ets` | 35 | 主题色板 | `ui/theme/` |
-| `service/TextLayoutService.ets` | 111 | ArkUI `MeasureUtils.measureText` 逐字测量 + vp→px + 缓存 | 无（上游用 Android `Paint`/`StaticLayout`） |
+| `service/TextLayoutService.ets`（**2026-12-15 已删除**，本行是当时读数） | 111 | 当时为 ArkUI `MeasureUtils.measureText` 逐字测量 + vp→px + 缓存；现由 `feature/reader/core/layout/ParagraphMeasurer.ets` 承接 | 无（上游用 Android `Paint`/`StaticLayout`） |
 | `common/Constants.ets` | 20 | 常量（库名、默认字号等） | 无 |
 | `common/Logger.ets` | 18 | `hilog` 封装 | `AppLog`（语义不同） |
 | `entryability/EntryAbility.ets` | 39 | Ability 生命周期 | 无 |
 
 **判定：不做逐行翻译。** ArkUI 声明式组件与 Compose 的组件模型不同构，逐行翻译会得到「能编译但不符合 ArkUI 约束」的代码。上游这些文件的价值是**状态语义与交互契约**（UDF/MVI），可按页重写、按契约对齐，不属于本报告的翻译范畴。
 
-有两点例外值得单独立项：`TextLayoutService` 的测量策略直接影响分页保真（上游 `ReaderChapterBlockMeasurer.kt` 816 行有更细的字形/行高处理）；`pages/Index` 的编排逻辑应在 §5 落地后下沉。
+有两点例外值得单独立项：测量出口（当时的 `TextLayoutService`，2026-12-15 已删并迁至 `feature/reader/core/layout/ParagraphMeasurer.ets`）的策略直接影响分页保真（上游 `ReaderChapterBlockMeasurer.kt` 816 行有更细的字形/行高处理）；`pages/Index` 的编排逻辑应在 §5 落地后下沉。
 
 ---
 
@@ -496,7 +496,7 @@ textfile-case §5 把 `EncodingDetect.getEncode`（97 行，ICU4J 统计检测�
 | `common/Logger.ets` | 18 | **P** | hilog 封装 |
 | `entryability/EntryAbility.ets` | 39 | **P** | Ability 生命周期 |
 | `pages/Index.ets` | 990 | **P** | ArkUI 首页 + 编排（上游 Compose 屏幕/VM） |
-| `service/TextLayoutService.ets` | 111 | **P** | ArkUI MeasureUtils 逐字测量 |
+| `service/TextLayoutService.ets`（**2026-12-15 已删除**） | 111 | **P** | 当时为 ArkUI MeasureUtils 逐字测量；现由 `feature/reader/core/layout/ParagraphMeasurer.ets` 承接 |
 | `view/BookInfoView.ets` | 401 | **P** | ArkUI 书籍详情页 |
 | `view/BookmarkSheet.ets` | 204 | **P** | ArkUI 书签面板 |
 | `view/BookshelfView.ets` | 366 | **P** | ArkUI 书架列表 |

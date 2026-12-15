@@ -36,9 +36,12 @@ import {
   MangaReaderSettings,
   MangaReaderSettingsCategory,
   MangaReaderSheet,
-  MangaReaderUiState
+  MangaReaderUiState,
+  MangaSourceChoice
 } from './MangaReaderContract';
 import { MangaReaderModel } from './MangaReaderModel';
+import { MangaCacheActionsView } from './MangaCacheActionsView';
+import { MangaSourceActionsView } from './MangaSourceActionsView';
 import { MangaScrollMode } from './config/MangaReaderConfig';
 import { HosColors, HosSpacing, HosType } from '../../theme/HosTokens';
 
@@ -68,6 +71,12 @@ export struct MangaReaderView {
   @State chapterLoading: boolean = false;
   @State errorMessage: string = '';
   @State autoReadEnabled: boolean = false;
+  /** #353 PR2：换源面板 / 缓存面板需要的会话字段（模型 state 的同名快照） */
+  @State sourceName: string = '';
+  @State currentChapterIndex: number = 0;
+  @State sourceChoices: MangaSourceChoice[] = [];
+  @State changeSourceLoading: boolean = false;
+  @State changeSourceMessage: string = '';
   @State pageRevision: number = 0;
   @State zoom: number = 1;
   @State panX: number = 0;
@@ -86,7 +95,8 @@ export struct MangaReaderView {
     try {
       const books: BookRepository = AppModule.books;
       const chapters: BookChapterDao = AppModule.chapters;
-      this.model = new MangaReaderModel(books, chapters, (state: MangaReaderUiState): void => {
+      this.model = new MangaReaderModel(books, chapters, AppModule.mangaReaderDataRepository,
+        (state: MangaReaderUiState): void => {
         this.bookName = state.bookName;
         this.chapterName = state.chapterName;
         this.chapterCount = state.chapterCount;
@@ -100,6 +110,11 @@ export struct MangaReaderView {
         this.chapterLoading = state.chapterLoading;
         this.errorMessage = state.errorMessage;
         this.autoReadEnabled = state.autoReadEnabled;
+        this.sourceName = state.sourceName;
+        this.currentChapterIndex = state.chapterIndex;
+        this.sourceChoices = state.sourceChoices;
+        this.changeSourceLoading = state.changeSourceLoading;
+        this.changeSourceMessage = state.changeSourceMessage;
         this.chapters = (this.model as MangaReaderModel).chapters();
       });
       this.model.init(this.bookUrl, this.chapterIndex);
@@ -384,6 +399,21 @@ export struct MangaReaderView {
     }
   }
 
+  /** #353 PR2：源操作 / 缓存两个 sheet 走模型的上游 Intent 入口（MangaReaderIntent.OpenSourceActions / OpenCacheActions） */
+  private openSourceActions(): void {
+    const model: MangaReaderModel | null = this.model;
+    if (model !== null) {
+      model.openSourceActions();
+    }
+  }
+
+  private openCacheActions(): void {
+    const model: MangaReaderModel | null = this.model;
+    if (model !== null) {
+      model.openCacheActions();
+    }
+  }
+
   private openCategory(category: number): void {
     const model: MangaReaderModel | null = this.model;
     if (model !== null) {
@@ -656,6 +686,22 @@ export struct MangaReaderView {
           .onClick(() => {
             this.toggleAutoRead();
           })
+        Text('换源')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.onEmphasize)
+          .padding(6)
+          .accessibilityText('打开源操作')
+          .onClick(() => {
+            this.openSourceActions();
+          })
+        Text('缓存')
+          .fontSize(HosType.caption)
+          .fontColor(HosColors.onEmphasize)
+          .padding(6)
+          .accessibilityText('打开缓存操作')
+          .onClick(() => {
+            this.openCacheActions();
+          })
         Text('目录')
           .fontSize(HosType.caption)
           .fontColor(HosColors.onEmphasize)
@@ -673,7 +719,7 @@ export struct MangaReaderView {
             this.openCategory(MangaReaderSettingsCategory.READING);
           })
       }
-      .width(132)
+      .width(210)
       .justifyContent(FlexAlign.End)
     }
     .width('100%')
@@ -852,6 +898,67 @@ export struct MangaReaderView {
             },
             onNumber: (key: string, value: number): void => {
               this.onNumber(key, value);
+            },
+            onClose: (): void => {
+              this.closeSheet();
+            }
+          })
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.End)
+        .backgroundColor(HosColors.maskRegular)
+      }
+
+      if (this.activeSheet === MangaReaderSheet.SOURCE_ACTIONS) {
+        Column() {
+          MangaSourceActionsView({
+            theme: this.theme,
+            sourceName: this.sourceName,
+            choices: this.sourceChoices,
+            loading: this.changeSourceLoading,
+            message: this.changeSourceMessage,
+            onRefreshChapter: (): void => {
+              const model: MangaReaderModel | null = this.model;
+              if (model !== null) {
+                model.refreshChapter();
+              }
+            },
+            onOpenPicker: (): void => {
+              const model: MangaReaderModel | null = this.model;
+              if (model !== null) {
+                model.loadSourceChoices();
+              }
+            },
+            onPickSource: (sourceUrl: string): void => {
+              const model: MangaReaderModel | null = this.model;
+              if (model !== null) {
+                model.changeSourceTo(sourceUrl);
+              }
+            },
+            onClose: (): void => {
+              this.closeSheet();
+            }
+          })
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.End)
+        .backgroundColor(HosColors.maskRegular)
+      }
+
+      if (this.activeSheet === MangaReaderSheet.CACHE_ACTIONS) {
+        Column() {
+          MangaCacheActionsView({
+            theme: this.theme,
+            chapterIndex: this.currentChapterIndex,
+            chapterCount: this.chapterCount,
+            message: this.errorMessage,
+            onCache: (selection: number): void => {
+              const model: MangaReaderModel | null = this.model;
+              if (model !== null) {
+                model.cacheChapters(selection);
+              }
             },
             onClose: (): void => {
               this.closeSheet();

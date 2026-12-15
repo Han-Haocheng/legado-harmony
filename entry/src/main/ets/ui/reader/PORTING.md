@@ -36,7 +36,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 
 ## P0-1 半屏（阅读页正文内容只显示一半）
 
-- 状态：**已修复（2026-12-14 设备打点定根因）**。根因在测量适配层 service/TextLayoutService.ets，不在视口、不在 model/** 分页算法。
+- 状态：**已修复（2026-12-14 设备打点定根因）**。根因在测量适配层 `service/TextLayoutService.ets`（该文件 2026-12-15 #366 W1 已整文件删除，其 charWidth 逐字测量迁至 `feature/reader/core/layout/ParagraphMeasurer.ets`），不在视口、不在 model/** 分页算法。
 - 归层判定表（1280×2832 屏、density=3.38、本地 TXT 40 章）：
   | 指标 | 打点读数 | 判定 |
   |---|---|---|
@@ -45,7 +45,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
   | 渲染 | renderParas paras=2；正文 Text 底边 y≈1052（容器 2103） | 渲染按 page.text，半屏=page.text 丢段 |
   | 行宽 | 84 字段渲染 6 行（14 字/行），分页排 23 行（3.65 字/行），比值≈density | 逐字测量宽度放大 density 倍 |
 - 根因：charWidth 把 UIContext.measureText 的**返回值当 vp 再乘 densityPx**，而官方口径返回已是 px（UIContext.d.ts「Unit: px」；MeasureOptions.fontSize 数字入参才是 vp，@ohos.measure.d.ts）——字宽双重放大 density 倍，分页每行只装 1/density 的字数，每页只塞得下 1/density 的内容，下半留白。
-- 修复：service/TextLayoutService.ets charWidth 不再把返回值乘 density（fallback 才用 fontSizeVp×density）。分页器/渲染两端零改动。
+- 修复：`service/TextLayoutService.ets`（现 `feature/reader/core/layout/ParagraphMeasurer.ets`）charWidth 不再把返回值乘 density（fallback 才用 fontSizeVp×density）。分页器/渲染两端零改动。
 - 复测读数（同书同章第 1 章，打点提交见上）：pages 13→4；p0 elements 95→356（=标题 11+3×88+81 字符，与渲染逐字一致）；maxY 2045 ≤ contentBottom 2083；正文四段 Text bounds [566,1052]/[1068,1554]/[1570,2056]/[2072,2477]，2103px 容器全高填满、首末行完整、y≈1200 截断消失。
 - 附带成果：[ReaderPerf] 视口/分页/每页 maxY/config/行数/渲染段数打点在前两棒铺完，本轮依此归层；tipFontSize 钳制与 onAreaChange 官方口径固化保留。
 

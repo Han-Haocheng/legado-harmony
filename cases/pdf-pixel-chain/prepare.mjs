@@ -6,10 +6,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const caseDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(caseDir, '../..');
-/** 岗位产品代码真身与期望 sha256（2026-12-15 基线）。 */
+/** 岗位产品代码真身与期望 sha256（2026-12-15 #388 后基线，见 README §固定产物）。 */
 const PRODUCTS = [
   ['entry/src/main/ets/service/PdfBookParser.ets',
-   'e225158df364ddf5c10400cb677dc1dd4f19f0053859638d55821c8991465e5c'],
+   '42f696b5a208199cb7af8af02cf2faaf5549ede9a4a38f055e9467a2bcfb436b'],
 ];
 function fail(msg) { process.stderr.write('prepare: ' + msg + '\n'); process.exit(2); }
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');

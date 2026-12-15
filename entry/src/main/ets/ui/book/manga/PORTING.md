@@ -18,11 +18,11 @@
 | MangaReaderViewModel.kt | 1,515 | 会话状态机：初始化、章节页加载、翻页、进度、设置写回、弹层 | 部分移植（§4） |
 | MangaSettingsPanel.kt | 909 | 5 类设置面板 | 移植（§4，咖啡占位项见 §5） |
 | MangaReaderOverlays.kt | 793 | 顶栏/底栏/父布局/弹层容器 | 合并进 MangaReaderView |
-| MangaReaderSheets.kt | 484 | 目录/换源/书源操作/缓存 4 个 sheet | 目录移植，其余未做 |
+| MangaReaderSheets.kt | 484 | 目录/换源/书源操作/缓存 4 个 sheet | 目录 / 源操作（换源 + 刷新章）/ 缓存三档已移植；PageActions 与源操作其余四项出界另卡 |
 | MangaReaderContract.kt | 420 | UiState / Intent / Effect / Settings / Sheet | 状态形状移植（Intent 折叠为模型方法） |
 | MangaReaderInteraction.kt | 376 | 点击动作、九宫格、手势命中 | 部分（左右翻页+中间菜单） |
 | MangaReaderRouteScreen.kt | 350 | Activity Result、生命周期、Intent 参数 | 薄壳（回调 onExit） |
-| MangaBookSnapshot.kt | 181 | 换源快照 | 未做（无换源入口） |
+| MangaBookSnapshot.kt | 181 | 换源快照 | 换源入口已接（#353 PR2），快照面走 MangaReaderActionRepository.migrateTo |
 | MangaWebtoonRow.kt | 143 | 条漫行槽位/高度上限（BitsNeedForSize 防护） | 未做（ArkUI 无 Compose 约束位限制） |
 | MangaPageSpread.kt | 98 | 双页拼版/宽页拆分/定位 | **已移植**（MangaPageSpread.ets） |
 | MangaCoilTransformations.kt | 33 | Coil 变换 | 未做（Coil 不存在） |
@@ -59,22 +59,25 @@
 
 ---
 
-## 3. 产物（本端 10 文件）
+## 3. 产物（本端 13 文件）
 
 | 文件 | 行数 | 对应上游 |
 | --- | ---: | --- |
 | config/MangaReaderConfig.ets | 182 | config/ 三个文件 |
-| MangaReaderContract.ets | 196 | MangaReaderContract.kt（状态子集） |
-| MangaReaderModel.ets | 509 | MangaReaderViewModel.kt（可做部分） |
-| MangaChapterPageLoader.ets | 128 | data/repository/manga/MangaChapterPageLoader.kt + BookHelp.flowImages |
+| MangaReaderContract.ets | 224 | MangaReaderContract.kt（状态子集） |
+| MangaReaderModel.ets | 697 | MangaReaderViewModel.kt（可做部分，含 #353 PR1 数据链接线 + PR2 换源/缓存动作） |
+| MangaChapterPageLoader.ets | 141 | data/repository/manga/MangaChapterPageLoader.kt + BookHelp.flowImages（**只被 data/repository/manga/MangaReaderDataRepository 调用**；#353 PR1 后 UI 侧不再直接使用） |
 | MangaPageSpread.ets | 182 | MangaPageSpread.kt（逐函数） |
 | MangaColorMatrix.ets | 60 | MangaReaderScreen.kt:2448 mangaColorMatrix |
 | MangaCatalogView.ets | 106 | MangaReaderSheets.kt Catalog |
+| MangaSourceActionsView.ets | 165 | MangaReaderSheets.kt:69 SourceActions（换源 + 刷新章） |
+| MangaCacheActionsView.ets | 96 | MangaReaderSheets.kt:315 CacheActions（当前/后续/全部） |
+| MangaCacheRangePolicy.ets | 56 | MangaReaderViewModel.kt:1078-1107 cacheChapters 区间算法 |
 | MangaSettingsView.ets | 445 | MangaSettingsPanel.kt（可做项） |
-| MangaReaderView.ets | 882 | MangaReaderScreen.kt + Overlays + Interaction |
+| MangaReaderView.ets | 987 | MangaReaderScreen.kt + Overlays + Interaction（含 PR2 两个面板与顶栏入口） |
 | MangaReaderRouteScreen.ets | 33 | MangaReaderRouteScreen.kt（薄壳） |
 
-合计 **2,723 行**（上游 7,859 行；未移植部分见 §4.2，主要是翻译/OCR 推理链、Coil 管线、跨章预合成）。
+合计 **3,374 行**（表内 13 行之和；上游 7,859 行；未移植部分见 §4.2，主要是翻译/OCR 推理链、Coil 管线、跨章预合成）。
 
 ---
 
@@ -101,11 +104,53 @@
 | 横屏双页 spread 渲染 | `buildMangaSpreads` 纯函数已移植，但 Swiper 的按 spread 索引/宽页拆分渲染未接；当前双页设置只影响设置值，不改变渲染。**处置方式：入口保留但明确标注不可用**——设置面板「双页显示」行描述写明「本批仅落配置，渲染未接，见 PORTING.md D1」，用户能看到功能、看到限制条件，见差异 D1 |
 | Coil 渐进加载/边色采样/自动背景真实取色 | ArkUI Image 无下载进度与边色读取；自动背景简化为黑 |
 | 跨章预合成（ChapterTransition/ChapterEdge 状态机） | 上游按可见范围拼相邻章页；本端按章加载，边界用翻章动作 |
-| 缓存下载/离线/换源/书源操作/保存图片/分享 | 依赖下载服务、Activity Result、系统分享，未接 |
+| 源操作 sheet 的其余四项（登录 / 付费 / 编辑源 / 禁用源）与独立 ChangeSourceSheet | #353 PR2 只落「换源 + 刷新章节」与缓存三档；登录依赖书源 WebView 登录态、付费走 payAction、编辑源与禁用源各有独立入口，均出界另卡 |
+| 保存图片/分享（PageActions sheet） | 依赖系统分享/文件选择器，须平台替身；单独拆卡 |
 | 音量键翻页 | ArkUI 组件无按键事件，需 EntryAbility 转发，未接 |
 | 九宫格点击动作编辑 | 位置命中未实现；当前固定左右翻页/中间菜单 |
 | 条漫行槽位高度上限（BitsNeedForSize 防护） | ArkUI 无 Compose 约束位限制，不需要 |
-| MangaBookSnapshot / 换源快照 | 无换源入口 |
+| MangaBookSnapshot / 换源快照 | 上游 `changeSource` 的迁移面已落地（`MangaReaderActionRepository.changeSource` :370 + `migrateTo` 字段搬运）；#353 PR2 已接 UI 入口，快照模型本体仍未单列 |
+
+### 4.2a 数据链接线（#353 PR1，2026-12-15）
+
+**上游锚点**：`ui/book/manga/MangaReaderViewModel.kt` 的章节页加载走 `MangaReaderDataGateway.loadChapter`，
+实现是 `data/repository/manga/MangaReaderDataRepository.kt`（内部 `MangaChapterPageLoader`，本地书另走 `LocalMangaLoader`）。
+
+**改动前**：`MangaReaderModel.ets` 自带 `MangaChapterPageLoader`，直接 `AppModule.parserOf(book).loadChapterContent`；
+`AppModule.mangaReaderDataRepository` 已装配但**产品树零调用点**，`LocalMangaLoader` 也随之不可达（CBZ/zip 走不到）。
+
+**改动后**：模型只持有 `MangaReaderDataGateway`，`openChapter` 调 `dataGateway.loadChapter(book.bookUrl, chapterIndex)`，
+`dispose()` 调 `dataGateway.releaseAllChapterResources()`。
+
+| 读数 | 改动前 | 改动后 |
+| --- | ---: | ---: |
+| `MangaReaderModel.ets` 直连 `this.loader` 处 | 2 | 0 |
+| UI 侧 `MangaReaderDataGateway` 注入点 | 0 | 1（`MangaReaderView.aboutToAppear` → `AppModule.mangaReaderDataRepository`） |
+| `MangaReaderDataRepository` 产品树调用点 | 0 | 1 |
+| `LocalMangaLoader.supports/chapters/load` 可达路径 | 无（`:175/:253` 永不执行） | 经 `loadChapter` 直达 |
+
+**未新写第二份图源解析**：canonical 仍是 `MangaChapterPageLoader.extractImageUrls`（`cases/manga-page-source-extract` 钉住 sha256，本 PR 未动该文件）。
+
+**未验证项（设备）**：监听是本地 CBZ 打开后 `loadChapter` 落到 `LocalMangaLoader.load`、章节页序按 `compareAlphanum`；本 PR 只做静态与构建验证。
+
+### 4.2b 换源 / 缓存两个 sheet（#353 PR2，2026-12-15）
+
+上游两个 sheet 的锚点：`MangaReaderSheets.kt:69` `MangaReaderSourceActionsSheet`（自定义按钮 / 换源 / 刷新章节 / 登录 / 付费 / 编辑源 / 禁用源）与 `:315` `MangaReaderCacheActionsSheet`（CURRENT / FOLLOWING / ALL 三个动作方块）。
+
+本批只落前者的「换源 + 刷新章节」与后者三档，其余动作出界（见 §4.2）：
+
+| 环节 | 上游 | 本端 |
+| --- | --- | --- |
+| 入口 | 顶栏菜单项 → `MangaReaderIntent.OpenSourceActions` / `OpenCacheActions` | 顶栏「换源」「缓存」两个入口 → `MangaReaderModel.openSourceActions` / `openCacheActions`（`MangaReaderView.ets`） |
+| 换源 | 独立 `ChangeSourceSheet` 选源 → `MangaReaderActionRepository.changeSource(currentBookUrl, book, toc)` | 同一 sheet 内展开书源列表（官方列表行组件）→ `ChangeSourceUseCase.findCandidate` → 同一动作仓储；形态差异见 D9 |
+| 刷新章 | `RefreshChapter`：先 invalidate 当前章再重取 | `MangaReaderModel.refreshChapter`：`invalidateChapter` + `retainChapterResources(空集)` + `reloadContent` |
+| 缓存 | `cacheChapters(selection)` → `execute(listOf(index))` / `executeRange(...)` | `MangaCacheRangePolicy.mangaCacheRangeOf` → `AppModule.cacheBookDownload.startByRange` |
+
+**区间算法单源**：`MangaCacheRangePolicy.ets` 是唯一实现（CURRENT 取 `[i,i]`；FOLLOWING 取 `[i+1,count-1]` 且当前已是末章返回 null；ALL 取 `[0,count-1]`），由 `cases/manga-reader-sheets` 以 12 行重放 + 文件 sha256 钉住。
+
+**未新写第二份**：换源复用 `ui/book/info/ChangeSourceUseCase`（与书详情选源同一入口）；图源解析仍归 `MangaChapterPageLoader.extractImageUrls`，本批未动该文件。
+
+**未验证项（设备）**：真实书源上的搜索往返是否命中同名书、换源后数据库最终状态与续读位置、下载队列是否真推进、失败提示的展示形态。本批只做静态、构建与编译面验证。
 
 ### 4.3 页脚配置持久化（2026-12-01 接线）
 
@@ -132,6 +177,8 @@ C 类偏差：坏 JSON 上游抛异常，本端回退默认值（避免一条坏
 - **D6 章数展示**：底栏「章 N/M」通过章节标题反查目录下标（模型未单独暴露 chapterIndex）；重名章节可能定位到第一个同名。
 - **D7 进度条拖动**：拖动时逐帧 `setCurrentPage` 并落库（上游有节流）；ArkTS `onChange` 频率低于 Compose，未额外加节流。
 - **D8 图片错误态**：Image onError 后仅重试当前图（重建节点），不自动降级占位图（上游有占位/重试策略）。
+- **D9 换源面板形态**：上游 SourceActions 的「换源」格子弹独立 `ChangeSourceSheet`；本端把书源列表展开在同一个 sheet 内（控制层按新 UI 自由组织，AGENTS.md §2）。可证范围「选源后走 changeSource 同一条落库链」；失效范围「上游两个 sheet 之间的转场与返回栈未复刻」。
+- **D10 两个面板的动作方块自建**：源操作/缓存面板的方块是 `Column + Text` 自建，非 HDS 组件。依据与证据同 `ui/book/info/PORTING.md` §9.1：UIDesignKit 26.0.1 的 `HdsActionBar` 的 `ActionBarButtonOptions` 只有图标档（`baseIcon`/`altIcon`/`iconSize`），无文案方块、无 `HdsButton`；书源列表行已改用官方 `HdsListItemCard`。
 
 ---
 
