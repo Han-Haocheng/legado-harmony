@@ -5,6 +5,19 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "readerParagraphLineMeasure",
+      "capability": "段落行数测量（issue #361 W0：MeasureUtils.getParagraphs 能否替代分页侧逐字测量）",
+      "canonical": "entry/src/main/ets/probe/LayoutMeasureProbe.ets",
+      "mergeTarget": "entry/src/main/ets/service/TextLayoutService.ets",
+      "status": "migrating",
+      "callers": 1,
+      "upstream": "鸿蒙独有：上游 legado（Android）分页走 StaticLayout/TextPaint，无同名出口；本仓现役测量出口是 entry/src/main/ets/service/TextLayoutService.ets 的 measureText 逐字测量（无 getParagraphs 调用点）",
+      "deletePlan": null,
+      "aliases": ["getParagraphs", "段落测量", "段落行数", "reader-layout-measure"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #361 W0 登记：登记时全仓唯一 getParagraphs 调用点即该探针（临时验证件，结论落地后随探针删除）；本族目标出口是 TextLayoutService / 分页器，探针不作产品出口。"
+    },
+    {
       "id": "bookSourceImport",
       "capability": "书源导入解析/写入链（bookSource.json 文本 → 书源表；发现页 ⋮ 四路径入口与备份恢复/Web 导入共用）",
       "canonical": "entry/src/main/ets/service/BookSourceImport.ets",
