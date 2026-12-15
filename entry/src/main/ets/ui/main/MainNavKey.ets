@@ -305,8 +305,8 @@ export const ROUTE_DEBUG_INTERFACE: string = 'debug/interface';
  * （bookUrl / inBookshelf / chapterChanged / openRequestId / sharedCoverKey），
  * 但其中 4 个是 Android Activity 的请求簿记（结果回传、重复打开判定），鸿蒙侧没有对应机制。
  *
- * 本端以已交付页面的契约为主（MangaReaderRouteScreen.ets 文件头）：
- *   MangaReaderRouteScreen({ theme, bookUrl, chapterIndex, onExit })
+ * 本端以已交付页面的契约为主（#433 C5 起漫画主体并入统一阅读壳，原 MangaReaderRouteScreen.ets 已删除）：
+ *   ReaderShell({ bookUrl, chapterIndex, onExit }) —— 壳内按 contentFormOf(book.type) 进漫画形态
  * 所以这里只保留页面真正消费的两个字段；-1 = 按库内进度继续，>=0 = 指定章。
  */
 export class MangaReaderParam {
