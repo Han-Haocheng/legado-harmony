@@ -133,39 +133,111 @@ const SHEET_SEARCH: number = 4;
 
 /** 注释与不可见标签块：剥标签会把 CSS/JS 源码漏给用户，整块删掉。 */
 
+/** 页内渲染单元的类别：分页器 ReaderElementKind 的每个取值都有显式消费分支（issue #362 ②）。 */
+type ReaderPageRenderItemKind =
+  | 'Text'
+  | 'Image'
+  | 'Rule'
+  | 'Spacer'
+  | 'ParagraphMarker'
+  | 'RoleCast'
+  | 'BgmScene'
+  | 'Review';
+
 /** ReaderPageRenderItem 的构造参数。 */
 interface ReaderPageRenderItemOptions {
-  kind: 'Text' | 'Image';
+  kind: ReaderPageRenderItemKind;
+  /** ForEach key：页 + 序号 + 类别 + 内容；换页 / 换样式会换键，旧节点不被复用 */
+  key: string;
   text?: string;
+  /** Text 单元的同源 StyledString（ReaderParagraphStyleFactory 唯一产地，与 W1 测量同一份产出） */
+  styled?: StyledString | null;
+  /** Text 单元的 TextController（setStyledString 的唯一落点） */
+  controller?: TextController | null;
   imagePath?: string;
-  pixelMap?: image.PixelMap;
+  pixelMap?: image.PixelMap | null;
   widthVp?: number;
   heightVp?: number;
+  /** 与上一单元之间的空隙（px）：取自分页元素的 bounds，渲染侧不再另猜段距 */
+  gapTopPx?: number;
+  /** 单元自身高（px）；Text 为 -1（高度由排版引擎决定） */
+  heightPx?: number;
+  /** 单元自身宽（px）；Rule / ParagraphMarker 用 */
+  widthPx?: number;
+  colorArgb?: number;
+  thicknessPx?: number;
+  dashed?: boolean;
+  label?: string;
+  circular?: boolean;
+  /** 设备对拍读数：该段在分页行盒里的行数（distinct bounds.top）与上下沿（px） */
+  rowCount?: number;
+  rowTopPx?: number;
+  rowBottomPx?: number;
+  paragraphIndex?: number;
 }
 
 /**
- * 图片页的渲染单元：一段文字或一张已解码图片。
+ * 页内一个渲染单元：文本段 / 图片 / 分隔线 / 空行 / 段首装饰 / 角色胶囊 / 配乐 / 想法。
  *
- * 图片页不能按页文本（page.text 里图片是 U+FFFC）渲染，只能回到分页器产出的元素：
- * 逐字元素按 paragraphIndex 并回段落文字，图片元素单独成项。文本页仍走原来的
- * pageParagraphs() 路径，保证既有排版不变。
+ * 与旧类的区别（issue #362 ②③⑦）：不再只认 Text + Image —— 分页器产出的每种 element kind
+ * 都有对应单元；单元的垂直位置来自分页行盒几何（gapTopPx），不再由渲染侧另行猜段距。
  */
 class ReaderPageRenderItem {
-  readonly kind: 'Text' | 'Image';
+  readonly kind: ReaderPageRenderItemKind;
+  readonly key: string;
   readonly text: string;
+  readonly styled: StyledString | null;
+  readonly controller: TextController | null;
   readonly imagePath: string;
   /** kind === 'Image' 时保证非 null（加载失败的图片在构造前已降级成「[图片]」文本项）。 */
   readonly pixelMap: image.PixelMap | null;
   readonly widthVp: number;
   readonly heightVp: number;
+  readonly gapTopPx: number;
+  readonly heightPx: number;
+  readonly widthPx: number;
+  readonly colorArgb: number;
+  readonly thicknessPx: number;
+  readonly dashed: boolean;
+  readonly label: string;
+  readonly circular: boolean;
+  readonly rowCount: number;
+  readonly rowTopPx: number;
+  readonly rowBottomPx: number;
+  readonly paragraphIndex: number;
 
   constructor(options: ReaderPageRenderItemOptions) {
     this.kind = options.kind;
+    this.key = options.key;
     this.text = options.text !== undefined ? options.text : '';
+    this.styled = options.styled !== undefined ? options.styled : null;
+    this.controller = options.controller !== undefined ? options.controller : null;
     this.imagePath = options.imagePath !== undefined ? options.imagePath : '';
     this.pixelMap = options.pixelMap !== undefined ? options.pixelMap : null;
     this.widthVp = options.widthVp !== undefined ? options.widthVp : 0;
     this.heightVp = options.heightVp !== undefined ? options.heightVp : 0;
+    this.gapTopPx = options.gapTopPx !== undefined ? options.gapTopPx : 0;
+    this.heightPx = options.heightPx !== undefined ? options.heightPx : -1;
+    this.widthPx = options.widthPx !== undefined ? options.widthPx : 0;
+    this.colorArgb = options.colorArgb !== undefined ? options.colorArgb : 0;
+    this.thicknessPx = options.thicknessPx !== undefined ? options.thicknessPx : 0;
+    this.dashed = options.dashed !== undefined ? options.dashed : false;
+    this.label = options.label !== undefined ? options.label : '';
+    this.circular = options.circular !== undefined ? options.circular : false;
+    this.rowCount = options.rowCount !== undefined ? options.rowCount : 0;
+    this.rowTopPx = options.rowTopPx !== undefined ? options.rowTopPx : 0;
+    this.rowBottomPx = options.rowBottomPx !== undefined ? options.rowBottomPx : 0;
+    this.paragraphIndex = options.paragraphIndex !== undefined ? options.paragraphIndex : -1;
+  }
+
+  /** Text 单元绑定的控制器（非 Text 单元没有；调用点必须已按 kind 分支）。 */
+  textController(): TextController {
+    return this.controller as TextController;
+  }
+
+  /** Text 单元的同源 StyledString（非 Text 单元没有）。 */
+  styledValue(): StyledString {
+    return this.styled as StyledString;
   }
 }
 
@@ -284,6 +356,8 @@ export struct ReaderView {
   /** 当前章节的图片路径解析闭包（只有 EPUB 有；富文本段里的 <img> 也走它） */
   private imagePathResolver: ReaderImagePathResolver | null = null;
   private areaWidthPx: number = 0;
+  /** 分页那一次的正文样式（渲染与测量同源：paginateChapter 写、renderStyle() 读，issue #362 ①） */
+  private paragraphStyle: ReaderParagraphStyle | null = null;
   /** 进入阅读页的时间，退出时结算阅读时长 */
   private enterTimeMs: number = 0;
   private areaHeightPx: number = 0;
@@ -565,15 +639,9 @@ export struct ReaderView {
   // pagePadding / showChapterTitle）与实例方法在这里一律不可用，所有派生值都按
   // 真实字段就地重算；单位口径与上游 LegacyReaderPaginationStyleFactory 逐项对应。
 
-  /** 正文行高（vp）= 字号 × lineSpacingExtra / 10（12 即 1.2 倍） */
-  private lineHeightVp(): number {
-    return this.config.textSize * (this.config.lineSpacingExtra / 10);
-  }
-
-  /** 段距（vp）= 行高 × paragraphSpacing / 10，与上游 paragraphSpacingPx 同口径 */
-  private paragraphSpacingVp(): number {
-    return this.lineHeightVp() * (this.config.paragraphSpacing / 10);
-  }
+  // #362 W2：正文行高 / 段距的 vp 旧式换算（lineHeightVp / paragraphSpacingVp）随渲染同源一并删除 ——
+  // 行高与段距现在只由 ReaderParagraphStyleFactory 出（ReaderParagraphStyle.lineHeightPx / paragraphSpacingPx），
+  // 渲染侧不再保留第二套 vp 公式。
 
   /** 上游 Config.isTitleSizeRelative()：null 时按旧值自动识别，< 8 视为相对偏移 */
   private isTitleSizeRelative(): boolean {
@@ -911,8 +979,27 @@ export struct ReaderView {
     .backgroundColor(this.pageBackground())
   }
 
+  // ------------------------------------------------------------ 正文渲染单元（issue #362 ①②③⑦）
+  // 一条路径：分页元素 → 渲染单元 → Text / Image / 分隔线 / 空行 / 段首装饰。
+  // 与 W1 测量同源：文本单元的样式一律出自 ReaderParagraphStyleFactory（测量与渲染同一份产出）；
+  // 垂直几何取自元素 bounds（gapTopPx = 本项上沿 − 上一项下沿），渲染侧不再另猜段距。
+
+  /** 正文样式（渲染与测量同源）：优先用分页那一次算出的 ReaderParagraphStyle，拿不到时按同一工厂现算。 */
+  private renderStyle(): ReaderParagraphStyle {
+    if (this.paragraphStyle !== null) {
+      return this.paragraphStyle;
+    }
+    return ReaderParagraphStyleFactory.fromConfig(
+      this.getUIContext(), this.config, this.textColorArgb(), this.textWeight(), this.bodyTextAlign());
+  }
+
+  /** px → vp：渲染侧的几何换算只走这里（density 的唯一来源是样式工厂）。 */
+  private pxToVp(px: number): number {
+    return px / ReaderParagraphStyleFactory.densityPx();
+  }
+
   /**
-   * 分页器在段末往页文本里写 '\n'（段间不加分隔符的续行不写），所以按 '\n' 切出的非空项就是本页的段落。
+   * 分页器在段末往页文本里写 '\n'（段间不加分隔符的续行不写），所以按 '\n' 切出的非空项就是段落。
    * 空项只可能出现在段末正好落在页尾时的终止符，丢掉它才不会在页脚多出一行。
    */
   private splitParagraphs(text: string): string[] {
@@ -926,47 +1013,37 @@ export struct ReaderView {
     return out;
   }
 
-  /** 当前页的段落（分页模式渲染单位） */
-  private pageParagraphs(): string[] {
-    if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
-      return [];
-    }
-    const paras: string[] = this.splitParagraphs(this.pages[this.pageIndex].text);
-    Logger.info('[ReaderPerf] renderParas page=' + this.pageIndex.toString() + ' paras=' + paras.length.toString() + ' textLines=' + this.pages[this.pageIndex].text.split('\n').length.toString());
-    return paras;
-  }
-
-  /** 整章段落（分页失败回退到滚动模式时用） */
+  /** 整章段落（分页失败回退到滚动模式时用）；一次切分，不再每段重算（⑦）。 */
   private contentParagraphs(): string[] {
     return this.splitParagraphs(this.content);
   }
 
-  /** 段后间距：最后一段不加，否则页尾会多出一段空白（分页时也没给它留位置） */
-  private paragraphSpacingFor(index: number): number {
-    return index + 1 < this.pageParagraphs().length ? this.paragraphSpacingVp() : 0;
-  }
-
-  /** 当前页是否含图片元素：含图片才走元素渲染分支，纯文本页保持既有按段渲染 */
-  private pageHasImage(): boolean {
-    if (this.pages.length === 0 || this.pageIndex < 0 || this.pageIndex >= this.pages.length) {
-      return false;
-    }
-    for (const element of this.pages[this.pageIndex].elements) {
-      if (element.kind === 'Image') {
-        return true;
-      }
-    }
-    return false;
+  /** Text 单元的构造：TextController 与同源 StyledString 一次定死。 */
+  private newTextItem(key: string, text: string, style: ReaderParagraphStyle, paragraphIndex: number,
+                      gapTopPx: number, rowTopPx: number, rowBottomPx: number, rowCount: number): ReaderPageRenderItem {
+    return new ReaderPageRenderItem({
+      kind: 'Text',
+      key: key,
+      text: text,
+      styled: ReaderParagraphStyleFactory.styledString(text, style),
+      controller: new TextController(),
+      paragraphIndex: paragraphIndex,
+      gapTopPx: gapTopPx,
+      rowTopPx: rowTopPx,
+      rowBottomPx: rowBottomPx,
+      rowCount: rowCount
+    });
   }
 
   /**
-   * 图片页的渲染单元：逐字元素按 paragraphIndex 并回段落，图片元素按分页算出的宽高单独成项。
+   * 当前页的渲染单元：按分页元素顺序展开，ReaderElementKind 的每个取值都有消费分支（②）。
    *
-   * 为什么不能直接用页文本：分页器把图片写成 U+FFFC 占位符（page.text），拿它渲染只会显示
-   * 一个豆腐块。图片页必须回到元素层，图片才能变成 Image() 组件。
-   *
-   * 文本仍按段落流式排版（与文本页同一套字号/行距），不逐行绝对定位：分页器的行坐标是按
-   * 逐字测量算的，和 ArkUI 实际排版有亚像素差，硬套绝对坐标反而会跳行。
+   * - 连续 Text 元素按 paragraphIndex 并回一段（与 W1 测量的段落边界同一来源）；
+   *   emphasized 段（章首标题块）走标题样式，与 buildTitleBlock 的测量同源；
+   * - Image / Spacer（③ 空行）/ Rule（分隔线 · 页下划线）/ ParagraphMarker（段首装饰）各自成项；
+   * - RoleCast / BgmScene / Review 当前产品链路没有生产者（ParagraphMeasurer 不产这三种 inline item），
+   *   先按文本标签占位；Action 是纯命中区（上游不绘制，命中消费在 ReaderPage.elementAt）。
+   * - ⑦：整页只切一次、只打一行 [ReaderPerf]（不再每段重算 pageParagraphs）。
    */
   private pageRenderItems(): ReaderPageRenderItem[] {
     const items: ReaderPageRenderItem[] = [];
@@ -974,43 +1051,213 @@ export struct ReaderView {
       return items;
     }
     const page: ReaderPage = this.pages[this.pageIndex];
+    const style: ReaderParagraphStyle = this.renderStyle();
+    const titleStyle: ReaderParagraphStyle | null = this.showChapterTitle()
+      ? ReaderParagraphStyleFactory.forTitle(this.getUIContext(), this.config, this.titleSizeVp(),
+        style.colorArgb, this.titleWeight(), this.titleTextAlign())
+      : null;
     const density: number = ReaderParagraphStyleFactory.densityPx();
+    const pageKey: string = this.pageIndex.toString() + '|' + page.layoutRevision.toString() + '|';
+    let itemIndex: number = 0;
     let text: string = '';
     let paragraphIndex: number = -1;
+    let emphasized: boolean = false;
+    let rowTopPx: number = -1;
+    let rowBottomPx: number = -1;
+    let rowTops: number[] = [];
+    let previousBottomPx: number = page.contentTopPx;
+    const pageRowTops: number[] = [];
+    let undrawn: string = '';
+
+    const flush = (): void => {
+      if (text.length > 0) {
+        const itemStyle: ReaderParagraphStyle = (emphasized && titleStyle !== null) ? titleStyle : style;
+        items.push(this.newTextItem(
+          pageKey + itemIndex.toString() + '|T|' + text, text, itemStyle, paragraphIndex,
+          Math.max(rowTopPx - previousBottomPx, 0), rowTopPx, rowBottomPx, rowTops.length));
+        itemIndex += 1;
+        if (rowBottomPx > previousBottomPx) {
+          previousBottomPx = rowBottomPx;
+        }
+      }
+      text = '';
+      paragraphIndex = -1;
+      emphasized = false;
+      rowTopPx = -1;
+      rowBottomPx = -1;
+      rowTops = [];
+    };
+
     for (const element of page.elements) {
       if (element.kind === 'Text') {
         if (text.length > 0 && element.paragraphIndex !== paragraphIndex) {
-          items.push(new ReaderPageRenderItem({ kind: 'Text', text: text }));
-          text = '';
+          flush();
         }
         if (text.length === 0) {
           paragraphIndex = element.paragraphIndex;
+          emphasized = element.emphasized;
+          rowTopPx = element.bounds.top;
+          rowBottomPx = element.bounds.bottom;
+        }
+        if (element.bounds.bottom > rowBottomPx) {
+          rowBottomPx = element.bounds.bottom;
+        }
+        const top: number = Math.round(element.bounds.top);
+        if (rowTops.indexOf(top) < 0) {
+          rowTops.push(top);
+        }
+        if (pageRowTops.indexOf(top) < 0) {
+          pageRowTops.push(top);
         }
         text += element.value;
         continue;
       }
+      flush();
+      const top: number = element.bounds.top;
+      const bottom: number = element.bounds.bottom;
+      const gap: number = Math.max(top - previousBottomPx, 0);
       if (element.kind === 'Image') {
-        if (text.length > 0) {
-          items.push(new ReaderPageRenderItem({ kind: 'Text', text: text }));
-          text = '';
-        }
         const loaded: ReaderLoadedImage | null = this.imageLoader.get(element.source);
         if (loaded === null) {
           // 解码缓存里没有（超限淘汰 / 换章后未重新解码）：占位一行，绝不空着
-          items.push(new ReaderPageRenderItem({ kind: 'Text', text: IMAGE_PLACEHOLDER }));
-          continue;
+          items.push(this.newTextItem(
+            pageKey + itemIndex.toString() + '|I|ph', IMAGE_PLACEHOLDER, style, -1,
+            gap, top, bottom, 1));
+          itemIndex += 1;
+        } else {
+          items.push(new ReaderPageRenderItem({
+            kind: 'Image',
+            key: pageKey + itemIndex.toString() + '|I|' + element.source,
+            imagePath: element.source,
+            pixelMap: loaded.pixelMap,
+            widthVp: element.bounds.width / density,
+            heightVp: element.bounds.height / density,
+            gapTopPx: gap
+          }));
+          itemIndex += 1;
         }
-        items.push(new ReaderPageRenderItem({
-          kind: 'Image',
-          imagePath: element.source,
-          pixelMap: loaded.pixelMap,
-          widthVp: element.bounds.width / density,
-          heightVp: element.bounds.height / density
-        }));
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
       }
+      if (element.kind === 'Spacer') {
+        // ③ 空行 / 分页留白：分页给 BlankLine 留了高，这里把同一段高还给渲染
+        items.push(new ReaderPageRenderItem({
+          kind: 'Spacer',
+          key: pageKey + itemIndex.toString() + '|S',
+          gapTopPx: gap,
+          heightPx: Math.max(bottom - top, 0)
+        }));
+        itemIndex += 1;
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
+      }
+      if (element.kind === 'Rule') {
+        // ② 分隔线 / 页下划线：overlayStyledUnderline 的页下划线上下沿同点，厚度取 widthPx；
+        // 它是叠在行上的装饰，渲染成 0 高叠加物，不让厚度累积到后续行
+        items.push(new ReaderPageRenderItem({
+          kind: 'Rule',
+          key: pageKey + itemIndex.toString() + '|R',
+          gapTopPx: gap,
+          widthPx: element.bounds.width,
+          colorArgb: element.colorArgb,
+          thicknessPx: element.widthPx,
+          dashed: element.dashed
+        }));
+        itemIndex += 1;
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
+      }
+      if (element.kind === 'ParagraphMarker') {
+        // ② 段首装饰（QUOTE 竖条 / BULLET 圆点或序号）
+        items.push(new ReaderPageRenderItem({
+          kind: 'ParagraphMarker',
+          key: pageKey + itemIndex.toString() + '|M',
+          gapTopPx: gap,
+          widthPx: element.bounds.width,
+          heightPx: element.bounds.height,
+          colorArgb: element.colorArgb,
+          thicknessPx: element.strokeWidthPx,
+          circular: element.circular,
+          label: element.label !== null ? element.label : ''
+        }));
+        itemIndex += 1;
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
+      }
+      if (element.kind === 'RoleCast') {
+        // 朗读 / 演播车道的视觉规格（角色胶囊）另立卡；先按文本标签占位，不走静默丢弃路径
+        items.push(this.newTextItem(
+          pageKey + itemIndex.toString() + '|C|rc', element.name.length > 0 ? element.name : ' ', style, -1,
+          gap, top, bottom, 1));
+        itemIndex += 1;
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
+      }
+      if (element.kind === 'BgmScene') {
+        // 配乐胶囊规格另立卡；先按曲目标签占位
+        items.push(this.newTextItem(
+          pageKey + itemIndex.toString() + '|C|bgm', element.trackName.length > 0 ? element.trackName : ' ', style, -1,
+          gap, top, bottom, 1));
+        itemIndex += 1;
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
+      }
+      if (element.kind === 'Review') {
+        // 想法计数规格另立卡；先按计数值占位
+        items.push(this.newTextItem(
+          pageKey + itemIndex.toString() + '|C|rv', element.count.toString(), style, -1,
+          gap, top, bottom, 1));
+        itemIndex += 1;
+        if (bottom > previousBottomPx) {
+          previousBottomPx = bottom;
+        }
+        continue;
+      }
+      // Action：上游语义是纯命中区（不绘制），命中消费在 ReaderPage.elementAt()；这里登记不产能（②）
+      undrawn += (undrawn.length > 0 ? ',' : '') + element.kind;
     }
-    if (text.length > 0) {
-      items.push(new ReaderPageRenderItem({ kind: 'Text', text: text }));
+    flush();
+
+    // 设备对拍锚点：page / rows / y（每页只打一行）
+    Logger.info('[ReaderPerf] page=' + this.pageIndex.toString() + ' rows=' + pageRowTops.length.toString() +
+      ' y=' + previousBottomPx.toFixed(0) + ' contentBottom=' + page.contentBottomPx.toFixed(0) +
+      ' items=' + items.length.toString() + ' undrawn=' + (undrawn.length > 0 ? undrawn : '-'));
+    return items;
+  }
+
+  /** 滚动兜底模式（分页失败）的渲染单元：标题 + 整章段落，同一条 Text 渲染路径。 */
+  private contentRenderItems(): ReaderPageRenderItem[] {
+    const items: ReaderPageRenderItem[] = [];
+    const style: ReaderParagraphStyle = this.renderStyle();
+    const baseKey: string = 'scroll|' + this.chapterIndex.toString() + '|' + this.content.length.toString() + '|';
+    let itemIndex: number = 0;
+    if (this.showChapterTitle() && this.currentTitle().length > 0) {
+      const titleStyle: ReaderParagraphStyle = ReaderParagraphStyleFactory.forTitle(
+        this.getUIContext(), this.config, this.titleSizeVp(), style.colorArgb, this.titleWeight(), this.titleTextAlign());
+      items.push(this.newTextItem(baseKey + itemIndex.toString() + '|title', this.currentTitle(), titleStyle, -1,
+        0, 0, 0, 0));
+      itemIndex += 1;
+    }
+    const titleGapPx: number = this.showChapterTitle()
+      ? ReaderParagraphStyleFactory.vpToPx(this.config.titleBottomSpacing)
+      : 0;
+    const paras: string[] = this.contentParagraphs();
+    for (let i = 0; i < paras.length; i++) {
+      items.push(this.newTextItem(baseKey + itemIndex.toString() + '|p', paras[i], style, i,
+        i === 0 ? titleGapPx : style.paragraphSpacingPx, 0, 0, 0));
+      itemIndex += 1;
     }
     return items;
   }
@@ -1760,6 +2007,8 @@ export struct ReaderView {
       // #366 W1：字号 / 行高 / 字距 / 段距的唯一产地（fp2px 语义；旧式 textSize × density 只在 fontScale=1 成立）
       const style: ReaderParagraphStyle = ReaderParagraphStyleFactory.fromConfig(
         this.getUIContext(), this.config, this.textColorArgb(), this.textWeight(), this.bodyTextAlign());
+      // #362 W2：这一份样式留给渲染（TextController.setStyledString 的同一份产出）
+      this.paragraphStyle = style;
       // #277：对齐进测量链——textFullJustify（上游 ReadSettings.kt:16 默认 true）→ JUSTIFY，
       // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
       const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
@@ -2382,43 +2631,129 @@ export struct ReaderView {
   }
 
   /**
-   * 图片页正文：段落文字 + Image() 图片。
+   * 正文段渲染：Text + TextController.setStyledString（issue #362 ①，A′ 方案）。
    *
-   * Image() 的入参是 PixelMap（ArkUI 的 Image 只接受 PixelMap / ResourceStr / DrawableDescriptor，
-   * 不接受 ArrayBuffer）：字节由 EpubBookParser.readImageBytes 从 zip 读出，再经 ReaderImageLoader
-   * 用 ImageKit 解码。加载失败的图片在 pageRenderItems() 里已经降级成「[图片]」文本项。
+   * 字号 / 行高 / 字距 / 对齐不再走组件属性链 —— 它们全部由 StyledString 给，且是 W1 测量用的
+   * 同一份 ReaderParagraphStyleFactory 产出（测量与渲染不得各造一份）；属性链只留颜色（颜色不进排版）。
+   * onAreaChange 回读实测高度与实测行数，与分页行盒（rowTopPx / rowBottomPx / rowCount）对拍，
+   * 读数打 [ReaderPerf] textMeasure（判据见卡 #362：本卡列未验证，交 device）。
    */
   @Builder
-  imagePageItems() {
-    ForEach(this.pageRenderItems(), (item: ReaderPageRenderItem, index: number) => {
-      if (item.kind === 'Image') {
-        Row() {
-          if (item.pixelMap !== null) {
-            Image(item.pixelMap)
-              .width(item.widthVp)
-              .height(item.heightVp)
-              .objectFit(ImageFit.Contain)
-              .accessibilityText('正文图片')
-          }
-        }
+  textUnit(item: ReaderPageRenderItem) {
+    Column() {
+      Text('', { controller: item.textController() })
         .width('100%')
-        .justifyContent(FlexAlign.Center)
-        .margin({ bottom: this.paragraphSpacingVp() })
-      } else {
-        Text(item.text)
-          .width('100%')
-          .fontSize(this.config.textSize)
-          .lineHeight(this.lineHeightVp())
-          .letterSpacing(this.config.letterSpacing)
-          .textAlign(this.bodyTextAlign())
-          .fontColor(this.textColor())
-          .fontWeight(this.textWeight())
-          .margin({ bottom: this.paragraphSpacingVp() })
+        .fontColor(this.textColor())
+        .onAppear(() => {
+          item.textController().setStyledString(item.styledValue());
+        })
+        .onAreaChange((oldValue: Area, newValue: Area) => {
+          this.logTextMeasure(item, Number(newValue.height));
+        })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .margin({ top: this.pxToVp(item.gapTopPx) })
+  }
+
+  /**
+   * 非文本单元渲染（issue #362 ②③）：图片 / 空行 / 分隔线与页下划线 / 段首装饰。
+   * 线与装饰是叠在行上的部件，一律用 0 高容器 + clip(false) 画，不让线宽累积成行距。
+   */
+  @Builder
+  nonTextUnit(item: ReaderPageRenderItem) {
+    if (item.kind === 'Image') {
+      Row() {
+        if (item.pixelMap !== null) {
+          Image(item.pixelMap)
+            .width(item.widthVp)
+            .height(item.heightVp)
+            .objectFit(ImageFit.Contain)
+            .accessibilityText('正文图片')
+        }
       }
-    }, (item: ReaderPageRenderItem, index: number) => {
-      return this.pageIndex.toString() + '|' + index.toString() + '|' + item.kind + '|' +
-        (item.kind === 'Image' ? item.imagePath : item.text);
-    })
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
+      .margin({ top: this.pxToVp(item.gapTopPx) })
+    } else if (item.kind === 'Spacer') {
+      // ③ 空行渲染通道：分页给空行留的高按原值还给渲染（splitParagraphs 丢掉的空段在这里补回）
+      Row()
+        .width('100%')
+        .height(this.pxToVp(item.heightPx))
+        .margin({ top: this.pxToVp(item.gapTopPx) })
+    } else if (item.kind === 'Rule') {
+      // ② 分隔线 / 页下划线（0 高叠加物）
+      Stack() {
+        Column()
+          .width(item.widthPx > 0 ? this.pxToVp(item.widthPx) : '100%')
+          .height(this.pxToVp(item.thicknessPx > 0 ? item.thicknessPx : 1))
+          .backgroundColor(this.argbToHex(item.colorArgb))
+      }
+      .width('100%')
+      .height(0)
+      .clip(false)
+      .margin({ top: this.pxToVp(item.gapTopPx) })
+    } else if (item.kind === 'ParagraphMarker') {
+      // ② 段首装饰（QUOTE 竖条 / BULLET 圆点或序号），同样 0 高叠加
+      Stack() {
+        if (item.label.length > 0) {
+          Text(item.label)
+            .fontSize(this.pxToVp(item.heightPx > 0 ? item.heightPx : 14))
+            .fontColor(this.argbToHex(item.colorArgb))
+        } else {
+          Column()
+            .width(this.pxToVp(item.thicknessPx > 0 ? item.thicknessPx : 2))
+            .height(this.pxToVp(item.heightPx > 0 ? item.heightPx : 1))
+            .borderRadius(item.circular ? this.pxToVp(item.thicknessPx > 0 ? item.thicknessPx : 2) : 0)
+            .backgroundColor(this.argbToHex(item.colorArgb))
+        }
+      }
+      .width('100%')
+      .height(0)
+      .clip(false)
+      .margin({ top: this.pxToVp(item.gapTopPx) })
+    }
+  }
+
+  /** 分页正文：元素驱动的渲染单元（Text / Image / 空行 / 分隔线 / 段首装饰）。 */
+  @Builder
+  pageItems() {
+    ForEach(this.pageRenderItems(), (item: ReaderPageRenderItem) => {
+      if (item.kind === 'Text') {
+        this.textUnit(item)
+      } else {
+        this.nonTextUnit(item)
+      }
+    }, (item: ReaderPageRenderItem) => item.key)
+  }
+
+  /** 滚动兜底正文（分页失败）：同一条 Text 渲染路径（含章首标题，样式同源）。 */
+  @Builder
+  fallbackItems() {
+    ForEach(this.contentRenderItems(), (item: ReaderPageRenderItem) => {
+      this.textUnit(item)
+    }, (item: ReaderPageRenderItem) => item.key)
+  }
+
+  /**
+   * 设备对拍读数（issue #362 未验证项，交 device）：Text 实测高 / 实测行数 vs 分页行盒。
+   * 判据：|Σ(段实测高) − 行盒高| ≤ 1px、逐段行数相等、页面实测内容底落在 contentBottomPx 下界内。
+   */
+  private logTextMeasure(item: ReaderPageRenderItem, heightVp: number): void {
+    const heightPx: number = ReaderParagraphStyleFactory.vpToPx(heightVp);
+    const rowBoxPx: number = item.rowBottomPx - item.rowTopPx;
+    let rendered: number = -1;
+    try {
+      rendered = item.textController().getLayoutManager().getLineCount();
+    } catch (err) {
+      rendered = -1;
+    }
+    Logger.info('[ReaderPerf] textMeasure page=' + this.pageIndex.toString() +
+      ' para=' + item.paragraphIndex.toString() +
+      ' h=' + heightPx.toFixed(1) + ' rowBox=' + rowBoxPx.toFixed(1) +
+      ' delta=' + (heightPx - rowBoxPx).toFixed(1) +
+      ' lines=' + rendered.toString() + ' expLines=' + item.rowCount.toString() +
+      ' gap=' + this.pxToVp(item.gapTopPx).toFixed(1));
   }
 
   build() {
@@ -2435,38 +2770,9 @@ export struct ReaderView {
         Stack() {
           if (this.pages.length > 0) {
             Column() {
-              if (this.showChapterTitle() && this.pageIndex === 0) {
-                Text(this.currentTitle())
-                  .width('100%')
-                  .fontSize(this.titleSizeVp())
-                  .fontWeight(this.titleWeight())
-                  .textAlign(this.titleTextAlign())
-                  .fontColor(this.titleColorHex())
-                  .margin({
-                    top: this.config.titleTopSpacing,
-                    bottom: this.config.titleBottomSpacing
-                  })
-              }
-              if (this.pageHasImage()) {
-                // 图片页：按分页器产出的元素渲染（文本并回段落 + 图片用 Image()）
-                this.imagePageItems()
-              } else {
-                // 一段一个 Text：ArkUI 的 Text 没有段间距属性，只能按段拆开各自留 bottom margin
-                ForEach(this.pageParagraphs(), (paragraph: string, index: number) => {
-                  Text(paragraph)
-                    .width('100%')
-                    .fontSize(this.config.textSize)
-                    .lineHeight(this.lineHeightVp())
-                    .letterSpacing(this.config.letterSpacing)
-                    .textAlign(this.bodyTextAlign())
-                    .fontColor(this.textColor())
-                    .fontWeight(this.textWeight())
-                    .margin({ bottom: this.paragraphSpacingFor(index) })
-                }, (paragraph: string, index: number) => {
-                  // key 带上正文：只靠 index 时换页/换章会复用旧节点而不刷新
-                  return this.pageIndex.toString() + '|' + index.toString() + '|' + paragraph;
-                })
-              }
+              // 正文：分页器元素驱动。章首标题块本身就在元素里（emphasized 段走标题样式），
+              // 不再另画一遍标题（旧路径页 0 会把标题画两次，且第二次与分页几何不同源）。
+              this.pageItems()
             }
             .width('100%')
             .height('100%')
@@ -2504,32 +2810,9 @@ export struct ReaderView {
           } else {
             Scroll(this.scroller) {
           Column() {
-            if (this.showChapterTitle()) {
-              Text(this.currentTitle())
-                .width('100%')
-                .fontSize(this.titleSizeVp())
-                .fontWeight(this.titleWeight())
-                .textAlign(this.titleTextAlign())
-                .fontColor(this.titleColorHex())
-                .margin({
-                  top: this.config.titleTopSpacing,
-                  bottom: this.config.titleBottomSpacing
-                })
-            }
-            // 滚动兜底模式同样按段渲染；段后间距统一留，末段尾距对可滚动内容不可见
-            ForEach(this.contentParagraphs(), (paragraph: string, index: number) => {
-              Text(paragraph)
-                .width('100%')
-                .fontSize(this.config.textSize)
-                .lineHeight(this.lineHeightVp())
-                .letterSpacing(this.config.letterSpacing)
-                .textAlign(this.bodyTextAlign())
-                .fontColor(this.textColor())
-                .fontWeight(this.textWeight())
-                .margin({ bottom: this.paragraphSpacingVp() })
-            }, (paragraph: string, index: number) => {
-              return index.toString() + '|' + paragraph;
-            })
+            // 滚动兜底模式同样走 Text + StyledString（与分页测量同一份样式产出），
+            // 标题也是单元之一（同一条渲染路径，不再走属性链那套字号/行高）
+            this.fallbackItems()
             if (this.content.length === 0) {
               Text(this.loading ? '正在加载…' : this.emptyHint())
                 .width('100%')
