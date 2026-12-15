@@ -11,7 +11,7 @@
 上游：`lib/webdav/WebDav.kt`（parseBody / check / exists / makeAsDir）、`lib/webdav/WebDavFile.kt`、
 `help/AppWebDav.kt`、`utils/AlphanumComparator.kt`，pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`。
 
-## 复跑
+## 复现
 
 ```bash
 node cases/_shared/runner.mjs --case webdav-multistatus
@@ -56,6 +56,20 @@ node cases/_shared/runner.mjs --case webdav-multistatus
 | `alpha.upper-first` | `true` | `AlphanumComparator.kt:39` 非数字块按 UTF-16 码元序，`Z` < `a` |
 
 `totalItems=123`：4 个双条目 fixture ×19 + 3 个空 fixture + 解码 6 + 日期 4 + isDir 4 + 方法 23 + 自然序 7。
+
+## 固定产物 sha256（本次读数，2026-12-15）
+
+```text
+entry/src/main/ets/help/http/OhosHttpMethod.ets   f457a2f686d27895510fc44c365b599b8331eda4aae904340b69c88e9b2fa022
+entry/src/main/ets/help/webdav/WebDavXml.ets      7649a564f9032b215c670bc5c98b50ff12e586c5342e6f57e954d5f60b7e0d67
+entry/src/main/ets/utils/AlphanumComparator.ets   d9ae96cd07dc725934cf1e4ab9703c6feb8ab12402441f3ea776966e0374c0fe
+cases/webdav-multistatus/check.ts                 91bab933b9acb869019443b3c54c0478d701f00fca7515317a40d997f3313c06
+cases/webdav-multistatus/replay-plan.json         08108d8b6ecc54467bd761509bbcd4fd2d5a1249715e7f000f1619a6c02ef3ab
+cases/webdav-multistatus/fixtures.json            327278eda75ac70598a02609e1393e9d9152d868bc1e41a9756da7e7cd031e5f
+cases/webdav-multistatus/golden.json              b5d0a8a467ae845ad65408e15f443329d7b35bb8157df7a5245e42a87965a526
+```
+
+复算：`sha256sum <上列路径>`；任一条不一致说明被测物或语料已被改动，须重跑本 case 并核对期望值。
 
 ## 两处已知偏差（都由 `WebDavXml.ets` 文件头登记）
 
