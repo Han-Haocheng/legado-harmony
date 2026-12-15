@@ -32,6 +32,18 @@
         [
           "../utils/AppLog",
           "./stub-applog.ts"
+        ],
+        [
+          "@kit.CoreFileKit",
+          "./stub-fileio.ts"
+        ],
+        [
+          "../utils/FileUtils",
+          "./stub-fileutils.ts"
+        ],
+        [
+          "../utils/MD5Utils",
+          "./stub-md5utils.ts"
         ]
       ]
     },
@@ -63,6 +75,21 @@
     {
       "src": "cases/pdf-pixel-chain/src/stub-applog.ts",
       "out": "stub-applog.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-fileio.ts",
+      "out": "stub-fileio.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-fileutils.ts",
+      "out": "stub-fileutils.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-md5utils.ts",
+      "out": "stub-md5utils.ts",
       "replaces": []
     }
   ]
