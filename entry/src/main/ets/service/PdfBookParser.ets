@@ -16,28 +16,40 @@
 //   `pdf-page://<encodeURIComponent(path)>/<页号>`，readImageBytes 按该地址取 getPage(index)
 //   .getPagePixelMap() → ImagePacker packToData(image/jpeg) 字节，走 ReaderView 既有图片通道
 //   （ReaderImageTags.parse → prepareChapterImages）。上游 getImage(:156-172)（PdfRenderer +
-//   Bitmap）与 upBookCover(:193-211)（首页封面）未转写，见文件末尾。
+//   Bitmap）未转写；upBookCover(:193-211)（首页封面）在 upBookCover 里转写为异步落盘，形态差异见文件末尾。
 //
 // 等价性证据：cases/pdf-book-parser（12 场景 golden，verify-fidelity 100%）覆盖分章算式与 upBookInfo
 // 的不可用/可用两条路径；pageCount 在 golden 里由不变量 oracle 注入。
 
+import { fileIo } from '@kit.CoreFileKit';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { BookParser } from './BookParser';
 import { PdfPageCount } from './PdfPageCount';
 import { pathOf } from './localBook/import/ImportFiles';
 import { Logger } from '../utils/AppLog';
+import { FileUtils } from '../utils/FileUtils';
+import { md5Encode16 } from '../utils/MD5Utils';
 
 /** 上游 PdfFile.PAGE_SIZE(:28-31)：一「章」= 10 页 */
 const PAGE_SIZE: number = 10;
 /** 页图 src 的 scheme（issue #270）：readImageBytes 唯一判定点，形如 `pdf-page://<encodeURIComponent(path)>/<页号>` */
 const PAGE_SCHEME: string = 'pdf-page://';
+/**
+ * 封面落盘目录名（issue #388）：复用 EPUB 解析器的既有本地书封面落点 `<cacheRoot>/covers`，
+ * 不新造第二处封面目录（登记见 docs/known-deviations.md「PDF 封面回填」节）。
+ */
+const COVER_DIR_NAME: string = 'covers';
 
 /**
- * 本地 PDF 解析器：只做数据面（目录 + 导入错误路径语义），正文/封面留给前端面。
+ * 本地 PDF 解析器：目录 + 导入错误路径语义 + 封面回填（issue #388，见 upBookCover）；正文页图由
+ * readImageBytes 交给渲染侧。
  * 与 TxtBookParser / EpubBookParser / UmdBookParser 同走 BookParser 契约。
  */
 export class PdfBookParser implements BookParser {
+  /** 封面落点根目录（context.cacheDir），由平台装配注入；与 EpubBookParser/UmdBookParser 同一注入约定 */
+  private static cacheRoot: string = '';
+
   /**
    * 上游 getChapterList(:174-191)，逐语句对应：
    * pageCount > 0 才产章；chapterCount = ceil(pageCount / PAGE_SIZE)；index 0 起，
@@ -45,6 +57,13 @@ export class PdfBookParser implements BookParser {
    */
   async parseChapters(book: Book): Promise<BookChapter[]> {
     const pageCount: number = PdfBookParser.pageCount(book.bookUrl);
+    // 封面回填（issue #388）：上游在 upBookInfo(:213-224) 里同步调 upBookCover(:193-211) 渲染首页；
+    // 本端首页字节来自异步 pdfService（PdfPageCount.pageBytesFromPath 是 Promise），只能在 await 点落盘，
+    // 因此挂在本端导入链唯一被 await 的解析入口上——ImportService.parseChaptersFor 拿到本书后会
+    // bookRepo.update(book)，coverUrl 随这条既有写库落地（形态差异见 docs/known-deviations.md）。
+    if (pageCount > 0) {
+      await PdfBookParser.upBookCover(book, true);
+    }
     const chapterList: BookChapter[] = [];
     if (pageCount > 0) {
       const chapterCount: number = Math.ceil(pageCount / PAGE_SIZE);
@@ -94,8 +113,9 @@ export class PdfBookParser implements BookParser {
 
   /**
    * 上游 upBookInfo(:213-224)。鸿蒙侧 pdfRenderer == null 的等价物 = pdfService 真页数不可得（-1）：
-   * 0 章 + book.intro = '书籍导入异常' + 不调封面。可得则先补封面再回填书名——
-   * 封面属前端面，本次只保留书名回填（name 为空才用 originName 去掉 ".pdf"）。
+   * 0 章 + book.intro = '书籍导入异常' + 不调封面。页数可得时上游先调 upBookCover() 再回填书名——
+   * 本端封面（issue #388）挂在 parseChapters 的 await 点，不在本同步方法里（原因见 parseChapters 注释）；
+   * 本方法保留书名回填（name 为空才用 originName 去掉 ".pdf"）。
    */
   static upBookInfo(book: Book): void {
     const pageCount: number = PdfBookParser.pageCount(book.bookUrl);
@@ -104,7 +124,7 @@ export class PdfBookParser implements BookParser {
       Logger.warn('PDF 解析器不可用（pdfService 真页数不可得）: ' + book.name);
       return;
     }
-    // 前端面（未实现）：上游此处先调 upBookCover()（Bitmap 渲染首页写封面），本切片不实现。
+    // 上游此处先调 upBookCover()（渲染首页写封面）：本端首页字节是异步的，改挂 parseChapters（issue #388）。
     if (book.name.length === 0) {
       book.name = book.originName.replace('.pdf', '');
     }
@@ -124,6 +144,70 @@ export class PdfBookParser implements BookParser {
     } catch (err) {
       Logger.warn('PDF 页数解析失败: ' + uri + ' ' + (err as Error).message);
       return -1;
+    }
+  }
+
+  /** 封面目录注入点，与 EpubBookParser.setCacheRoot / UmdBookParser.setCacheRoot 同一约定 */
+  static setCacheRoot(dir: string): void {
+    PdfBookParser.cacheRoot = dir;
+  }
+
+  /**
+   * 封面落点：上游 LocalBook.getCoverPath(LocalBook.kt:233-243)
+   * = `externalFiles/covers/<md5Encode16(bookUrl)>.jpg`。
+   * 本端没有 externalFiles，按「不新造第二处封面目录」复用既有本地书封面落点
+   * （EpubBookParser.setCacheRoot(cacheDir) + `cacheDir/covers`）；文件名保持上游 md5-16 口径，
+   * 复用本仓 canonical 工具 utils/MD5Utils#md5Encode16（不另写第三份哈希）。
+   * cacheRoot 未注入返回空串——调用方显式告警，不静默拼非法路径。
+   */
+  static coverPathOf(book: Book): string {
+    if (PdfBookParser.cacheRoot.length === 0) {
+      return '';
+    }
+    return PdfBookParser.cacheRoot + '/' + COVER_DIR_NAME + '/' + md5Encode16(book.bookUrl) + '.jpg';
+  }
+
+  /**
+   * 上游 upBookCover(fastCheck)(:193-211)：首页渲染成 JPEG(质量 90) 写进 book.coverUrl，失败只记日志。
+   * 逐句对应，唯一平台替身是「取字节」一跳（PdfPageCount.pageBytesFromPath → pdfService
+   * getPagePixelMap + ImagePacker image/jpeg 90）。
+   * 返回 true = 封面已就位（本次写入，或 fastCheck 命中既有文件）。
+   * 平台分支（上游 compress 写不出字节时留的是空文件，没有这条失败）：取不到字节 / 落点不可用 /
+   * 写盘失败时 coverUrl 回退到调用前的值并记 warn，**不留悬空路径**（失败显式，不静默）。
+   */
+  static async upBookCover(book: Book, fastCheck: boolean = false): Promise<boolean> {
+    const previous: string | null = book.coverUrl;
+    try {
+      if (book.coverUrl === null || book.coverUrl.length === 0) {
+        book.coverUrl = PdfBookParser.coverPathOf(book);
+      }
+      const target: string = book.coverUrl === null ? '' : book.coverUrl;
+      if (target.length === 0) {
+        book.coverUrl = previous;
+        Logger.warn('加载书籍封面失败\n封面落点不可用（cacheRoot 未注入）: ' + book.name);
+        return false;
+      }
+      if (fastCheck && fileIo.accessSync(target)) {
+        return true;
+      }
+      const bytes: ArrayBuffer | null = await PdfPageCount.pageBytesFromPath(pathOf(book.bookUrl), 0);
+      if (bytes === null) {
+        book.coverUrl = previous;
+        Logger.warn('加载书籍封面失败\n首页无字节: ' + pathOf(book.bookUrl));
+        return false;
+      }
+      // 写盘复用 canonical FileUtils.writeBytes（= 上游 FileUtils.createFileIfNotExist + FileOutputStream 的等价物，
+      // 含父目录创建；失败返回 false 不抛，见 utils/FileUtils.ets#writeBytes）
+      if (!FileUtils.writeBytes(target, new Uint8Array(bytes))) {
+        book.coverUrl = previous;
+        Logger.warn('加载书籍封面失败\n写盘失败: ' + target);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      book.coverUrl = previous;
+      Logger.warn('加载书籍封面失败\n' + (err as Error).message);
+      return false;
     }
   }
 
@@ -157,9 +241,11 @@ export class PdfBookParser implements BookParser {
   }
 }
 
-// ── 未转写（前端面 / 显示侧，见文件头） ─────────────────────────────────────────
-// 1) 封面：上游 upBookCover 用 PdfRenderer 渲染第 0 页 → JPEG 写 coverUrl，未转写（前端面）。
-// 数据面只保留「书名空才用 originName 去 .pdf」这一段。
+// ── 未转写 / 形态差异（见文件头） ─────────────────────────────────────────────
+// 1) 封面：上游 upBookCover(:193-211) 在 upBookInfo 里同步渲染第 0 页写 coverUrl；本端已转写
+//    （issue #388），但首页字节来自异步 pdfService，落盘挂在 parseChapters 的 await 点，落点复用
+//    既有本地书封面目录 cacheDir/covers/<md5Encode16(bookUrl)>.jpg。形态差异与失效范围登记在
+//    docs/known-deviations.md「PDF 封面回填」节。
 // 2) 页数与页渲染：2026-12-14（issue #270）起由 pdfService 真页数承载（PdfPageCount.pageCountFromPath）
 //    与 getPagePixelMap → JPEG 页图字节承载（PdfPageCount.pageBytesFromPath）；旧静态字节扫描替身
 //    （自研 inflate 数页树）随替换删除，oracle A 组撤销，设备侧证据见 PR 正文 VM 断言。

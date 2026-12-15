@@ -9,8 +9,8 @@
 //   epubUpBookInfo       → EpubBookParser.upBookInfo（同步子集：源文件不可读→intro=书籍导入异常、name 空回填
 //                          originName；作者/封面仍由 ImportService 导入后异步补，见该文件）
 //   umdUpBookInfo        → lib/umd/UmdBookParser.upBookInfo（同步：写封面 + name/author/kind，失败置 intro）
-//   pdfUpBookInfo        → PdfBookParser.upBookInfo（同步：静态 pageCount 不可得→0 章 + intro=书籍导入异常；
-//                          PDF 正文切块与封面回填属前端面，本次不实现）
+//   pdfUpBookInfo        → PdfBookParser.upBookInfo（同步：真页数不可得→0 章 + intro=书籍导入异常；
+//                          封面回填因首页字节是异步的，改挂解析入口 parseChapters，见该文件 issue #388 注释）
 //   mobiUpBookInfo       → 空实现
 //   deleteFile           → fileIo.unlinkSync（失败忽略）
 //   onRemoveLocalUriCache→ 空实现（鸿蒙端没有 uri 缓存）
@@ -52,6 +52,9 @@ export class ImportPlatform {
     this.bookStore = new RdbBookStore(store);
     FileDoc.setProbes((uri: string, isDir: boolean): FileDoc => this.probes.fromUri(uri, isDir),
       (path: string): FileDoc => this.probes.fromFile(path));
+    // 封面落点注入（issue #388）：与 ImportService 给 EpubBookParser/UmdBookParser 注入的是同一个
+    // context.cacheDir（既有本地书封面落点 cacheDir/covers），PDF 的装配点在本类（本类持有 context）。
+    PdfBookParser.setCacheRoot(context.cacheDir);
     // 不在这里注册 BookHelp 的缓存目录 sink：本类只在「导入本地书」时构造，普通用户永远走不到，
     // 原先这里注册的空 lambda 还会把组合根（di/AppModule.init）注入的真实现覆盖掉，
     // 形成「删书/换源报成功但磁盘不降」。sink 统一由 di/AppModule 在启动时注入。
@@ -104,7 +107,8 @@ export class ImportPlatform {
       // 编译期：SDK 26.0.1 的 hms 树声明该 kit，本工程 runtimeOS=HarmonyOS（build-profile.json5:6-9），
       // 已随 scripts/build.sh 编译打包通过（读数见 docs/facts/pdf-pipeline.md §2）；运行期设备可用性
       // 未验证（无设备读数，见同页 §4）。替身可证/失效范围登记在 docs/known-deviations.md「产品树」节 PDF 行。
-      // 未接入：kit 的内嵌 PdfView 组件、封面回填（上游 upBookCover 等价位）——见 PdfBookParser.ets:107/:161。
+      // 封面回填（上游 upBookCover 等价位）2026-12-15 起由 PdfBookParser.upBookCover 承载，落盘挂在
+      // PdfBookParser.parseChapters 的 await 点（本钩子是同步 void）；未接入：kit 的内嵌 PdfView 组件。
       // 语义现状：upBookInfo 只做真页数判定与错误路径（0 章 + intro=书籍导入异常）。
       pdfUpBookInfo: (book: Book): void => PdfBookParser.upBookInfo(book),
       mobiUpBookInfo: (_book: Book): void => {

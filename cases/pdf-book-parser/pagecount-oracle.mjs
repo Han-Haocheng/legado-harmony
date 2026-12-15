@@ -52,11 +52,14 @@ const PRELUDE = [
   "export let injectedPageCount: number = -1;",
   "export function setInjectedPageCount(n: number): void { injectedPageCount = n; }",
   "export const logs: string[] = [];",
+  "import { md5Encode16 } from './MD5Utils.ts';",
+  "export { md5Encode16 };",
   "export class Book {",
   "  bookUrl: string = '';",
   "  name: string = '';",
   "  originName: string = '';",
   "  intro: string = '';",
+  "  coverUrl: string | null = null;",
   "}",
   "export class BookChapter {",
   "  index: number = 0;",
@@ -69,8 +72,28 @@ const PRELUDE = [
   "export const Logger = { warn: (m: string): void => { logs.push(m); } };",
   "export const FILE_PREFIX: string = 'file://';",
   "export function pathOf(uri: string): string { return uri.indexOf(FILE_PREFIX) === 0 ? uri.substring(FILE_PREFIX.length) : uri; }",
+  "export let injectedPageBytes: ArrayBuffer | null = null;",
+  "export function setInjectedPageBytes(b: ArrayBuffer | null): void { injectedPageBytes = b; }",
+  "export const pageByteCalls: string[] = [];",
+  "export const writtenFiles: Map<string, Uint8Array> = new Map<string, Uint8Array>();",
+  "export const existingFiles: Set<string> = new Set<string>();",
+  "export const writeFails: Set<string> = new Set<string>();",
+  "// FileUtils 是 canonical 工具（utils/FileUtils.ets），本 oracle 只替身写盘与取父目录两跳\n",
+  "export const fileIo = { accessSync: (p: string): boolean => writtenFiles.has(p) || existingFiles.has(p) };",
+  "export class FileUtils {",
+  "  static parentOf(path: string): string { const pos: number = path.lastIndexOf('/'); return pos > 0 ? path.substring(0, pos) : ''; }",
+  "  static writeBytes(filepath: string, data: Uint8Array): boolean {",
+  "    if (writeFails.has(filepath)) { return false; }",
+  "    writtenFiles.set(filepath, data);",
+  "    return true;",
+  "  }",
+  "}",
   "export class PdfPageCount {",
   "  static pageCountFromPath(_path: string): number { return injectedPageCount; }",
+  "  static async pageBytesFromPath(path: string, index: number): Promise<ArrayBuffer | null> {",
+  "    pageByteCalls.push(path + '#' + index);",
+  "    return injectedPageBytes;",
+  "  }",
   "}",
   "",
 ].join("\n");
@@ -81,8 +104,18 @@ bookParserTs = PRELUDE + bookParserTs;
 
 if (!existsSync(work)) mkdirSync(work, { recursive: true });
 writeFileSync(resolve(work, "package.json"), '{\n  "type": "module"\n}\n', "utf8");
+// 封面文件名走产品 canonical 哈希 utils/MD5Utils.ets#md5Encode16（issue #388）：原样复制成 .ts 后
+// 重放真实实现，避免在 oracle 里另写一份哈希口径。
+const MD5_SRC = resolve(productDir, "../utils/MD5Utils.ets");
+if (!existsSync(MD5_SRC)) fail("产品文件不存在：" + MD5_SRC);
+const md5Text = readFileSync(MD5_SRC, "utf8");
+if (md5Text.split("\n").some((l) => l.startsWith("import "))) {
+  fail("MD5Utils.ets 出现 import，oracle 的 import 剥离逻辑需同步");
+}
+writeFileSync(resolve(work, "MD5Utils.ts"), md5Text, "utf8");
 writeFileSync(resolve(work, "PdfBookParser.ts"), bookParserTs, "utf8");
 
+const md5Mod = await import(pathToFileURL(resolve(work, "MD5Utils.ts")).href);
 const parserMod = await import(pathToFileURL(resolve(work, "PdfBookParser.ts")).href);
 const PdfBookParser = parserMod.PdfBookParser;
 
@@ -179,6 +212,96 @@ ok("E4 resolveImagePath('7') -> pdf-page URI",
   parser.resolveImagePath(segBook, ch0, "7"), "pdf-page://%2Fbooks%2Fx.pdf/7");
 ok("E5 resolveImagePath('epub-img.png') -> 空串（非页号不归一）",
   parser.resolveImagePath(segBook, ch0, "epub-img.png"), "");
+
+// ── F 组：封面回填（issue #388；上游 upBookCover:193-211，形态差异见 README §5 / §5.1） ──────
+const JPEG_HOME = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x11, 0x22]);
+const JPEG_JOINED = Array.from(JPEG_HOME).join(",");
+
+function freshCoverBook(name, origin, url) {
+  const b = new parserMod.Book();
+  b.bookUrl = url;
+  b.name = name;
+  b.originName = origin;
+  b.intro = "";
+  b.coverUrl = null;
+  return b;
+}
+
+function resetCoverStubs() {
+  parserMod.pageByteCalls.length = 0;
+  parserMod.writtenFiles.clear();
+  parserMod.existingFiles.clear();
+  parserMod.writeFails.clear();
+  parserMod.logs.length = 0;
+}
+
+// F1–F6 成功路径：parseChapters 的 await 点回填 coverUrl + 首页字节落盘
+PdfBookParser.setCacheRoot("/cache");
+parserMod.setInjectedPageCount(25);
+parserMod.setInjectedPageBytes(JPEG_HOME.buffer);
+resetCoverStubs();
+const fBook = freshCoverBook("三体", "三体.pdf", "file:///books/san.pdf");
+const fChapters = await parser.parseChapters(fBook);
+ok("F1 pageCount=25 -> 3 章（封面回填不改变分章）", fChapters.length, 3);
+ok("F2 coverUrl 非空", typeof fBook.coverUrl === "string" && fBook.coverUrl.length > 0, true);
+ok("F3 落点复用既有 covers 目录（不新造第二处）", fBook.coverUrl.startsWith("/cache/covers/"), true);
+ok("F4 文件名 = 上游 md5Encode16(bookUrl).jpg",
+  fBook.coverUrl, "/cache/covers/" + md5Mod.md5Encode16("file:///books/san.pdf") + ".jpg");
+const fWritten = parserMod.writtenFiles.get(fBook.coverUrl);
+ok("F5 目标文件已写盘且字节 = 首页字节",
+  fWritten === undefined ? "missing" : Array.from(fWritten).join(","), JPEG_JOINED);
+ok("F6 只取第 0 页字节（pathOf 已剥 file://）", parserMod.pageByteCalls.join(","), "/books/san.pdf#0");
+
+// F7–F8 fastCheck=true：既有封面命中即跳过（与上游 init{upBookCover(true)} 同口径）
+resetCoverStubs();
+parserMod.existingFiles.add(fBook.coverUrl);
+const fBook2 = freshCoverBook("三体", "三体.pdf", "file:///books/san.pdf");
+fBook2.coverUrl = fBook.coverUrl;
+await parser.parseChapters(fBook2);
+ok("F7 fastCheck 命中既有封面 -> 不再取首页字节", parserMod.pageByteCalls.length, 0);
+ok("F8 fastCheck 命中既有封面 -> 不重写文件", parserMod.writtenFiles.size, 0);
+
+// F9–F11 首页无字节：失败显式（coverUrl 回退 + warn），不留悬空路径
+resetCoverStubs();
+parserMod.setInjectedPageBytes(null);
+const fBad = freshCoverBook("坏页", "坏页.pdf", "file:///books/bad.pdf");
+await parser.parseChapters(fBad);
+ok("F9 首页无字节 -> coverUrl 保持空（不写悬空路径）", fBad.coverUrl, null);
+ok("F10 首页无字节 -> 有 warn（失败不静默）", parserMod.logs.length > 0, true);
+ok("F11 首页无字节 -> 不落文件", parserMod.writtenFiles.size, 0);
+
+// F12–F14 加密 / 不可解析 PDF（pageCount=-1 路径）：行为明确
+resetCoverStubs();
+parserMod.setInjectedPageCount(-1);
+const fEnc = freshCoverBook("", "enc.pdf", "file:///books/enc.pdf");
+const encChapters = await parser.parseChapters(fEnc);
+ok("F12 pageCount=-1（加密/不可解析）-> 0 章", encChapters.length, 0);
+ok("F13 pageCount=-1 -> 不取首页字节（不做封面）", parserMod.pageByteCalls.length, 0);
+PdfBookParser.upBookInfo(fEnc);
+ok("F14 pageCount=-1 -> intro=书籍导入异常", fEnc.intro, "书籍导入异常");
+
+// F15–F17 cacheRoot 未注入：显式告警、不静默落盘
+PdfBookParser.setCacheRoot("");
+parserMod.setInjectedPageCount(2);
+parserMod.setInjectedPageBytes(JPEG_HOME.buffer);
+resetCoverStubs();
+const fNoRoot = freshCoverBook("无根", "无根.pdf", "file:///books/noroot.pdf");
+await parser.parseChapters(fNoRoot);
+ok("F15 cacheRoot 未注入 -> coverUrl 仍空", fNoRoot.coverUrl, null);
+ok("F16 cacheRoot 未注入 -> 有 warn（不静默）", parserMod.logs.length > 0, true);
+ok("F17 cacheRoot 未注入 -> 不落文件", parserMod.writtenFiles.size, 0);
+PdfBookParser.setCacheRoot("/cache");
+
+// F18–F19 写盘失败（FileUtils.writeBytes 返回 false）：同样显式失败，不留悬空路径
+resetCoverStubs();
+parserMod.setInjectedPageCount(4);
+parserMod.setInjectedPageBytes(JPEG_HOME.buffer);
+const fDisk = freshCoverBook("盘满", "盘满.pdf", "file:///books/full.pdf");
+parserMod.writeFails.add(PdfBookParser.coverPathOf(fDisk));
+await parser.parseChapters(fDisk);
+ok("F18 写盘失败 -> coverUrl 回退为空", fDisk.coverUrl, null);
+ok("F19 写盘失败 -> 有 warn（失败不静默）", parserMod.logs.length > 0, true);
+parserMod.writeFails.clear();
 
 console.log("---");
 console.log("product PdfBookParser.ets sha256=" + sha(bookParserText));
