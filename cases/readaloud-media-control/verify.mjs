@@ -1,22 +1,31 @@
 #!/usr/bin/env node
 /**
- * cases/readaloud-media-control/run.mjs —— 朗读波2-a：
- *   g1 章节标题朗读（上游 BaseReadAloudService.shouldReadChapterTitle 语义）
- *   g2 媒体键 / 锁屏键决策（上游 receiver/MediaButtonReceiver.kt:42-118 + BaseReadAloudService.kt:1464-1508）
- *   g3 上游源码锚点核对（从上游 Kotlin 现场重抽语义，与 fixtures 对拍）
- *   g4 接线（每条偏好必须有非设置类消费者；缺一即 FAIL）
+ * cases/readaloud-media-control/verify.mjs —— 朗读波 2-a（issue #403）证据。
  *
- * 被测物（本仓源码，文本扫描；这三条是「真被消费」的证据）：
+ *   g1 章节标题朗读：上游 BaseReadAloudService.shouldReadChapterTitle 语义（:483 / :548-549 / :560-565）
+ *   g2 媒体键 / 锁屏键决策：上游 receiver/MediaButtonReceiver.kt:52-118 + BaseReadAloudService.kt:1464-1508
+ *   g3 上游源码锚点核对：现场读上游 .kt，正则核对语义（上游缺失时该 stage SKIP 放行）
+ *   g4 接线：每条偏好必须有非设置类消费者（缺一即 FAIL）
+ *
+ * 被测物（产品真身，非转写）：
  *   entry/src/main/ets/help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets
  *   entry/src/main/ets/service/audio/ReadAloudMediaControl.ets
  *   entry/src/main/ets/service/audio/ReadAloudBackgroundTask.ets
  *   entry/src/main/ets/service/audio/BaseReadAloudService.ets
  *   entry/src/main/ets/model/audio/ReadAloud.ets
  *
- * 用法（仓根）：node cases/readaloud-media-control/run.mjs [--stage all|g1|g2|g3|g4] [--json]
+ * 证据边界（不许夸大）：
+ *   - **无 golden / 无 fidelity**：本卡是服务层接线与纯函数语义卡，没有可与上游逐项对拍的产物
+ *     （上游 shouldReadChapterTitle 依赖 ReadBook/Room/Service 上下文，本端没有对应物）。
+ *   - g1/g2 是**语义表断言**：fixtures 由本文件维护，与被测 .ets 的纯函数语义同构；改语义必须同步改 fixtures。
+ *   - g3 只证明上游源码里存在这些锚点字符串，**不证明 Kotlin 语义逐位等价**。
+ *   - g4 只证明源码级接线（回调注册点、消费者调用点），**不证明 ArkTS 运行时行为**（PIPELINE 硬性规则 8）。
+ *   - 设备项未验证：真机通知栏卡片、锁屏 / 蓝牙 / 耳机键码映射与抢占、通知点按落点。
+ *
+ * 用法（仓根）：node cases/readaloud-media-control/verify.mjs [--stage all|g1|g2|g3|g4] [--json]
  * 退出码：0 = 全 PASS；1 = 有 FAIL；2 = 用法错误。
  *
- * fixtures（本文件的期望表）只依赖 .ets 里那份**规范实现的语义**，不绑定实现细节：
+ * fixtures（本文件的期望表）只依赖 .ets 里那份规范实现的语义，不绑定实现细节：
  * 语义改了就改这里；实现换了但语义不变，本 case 仍应 PASS。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,7 +33,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
-const CASE = join(REPO, 'cases', 'readaloud-media-control');
 const OUT = join(REPO, 'out', 'readaloud-media-control');
 const UPSTREAM = process.env.APK2HAP_UPSTREAM_ROOT || process.env.LEGADO_UPSTREAM || '/mnt/d/Project/legado-with-MD3';
 const ET = 'entry/src/main/ets';
@@ -38,23 +46,28 @@ const UP_RCV = join(UPSTREAM, 'app/src/main/java/io/legado/app/receiver/MediaBut
 
 const STAGES = ['g1', 'g2', 'g3', 'g4'];
 const USAGE = [
-  '用法：node cases/readaloud-media-control/run.mjs [--stage all|g1|g2|g3|g4] [--json]',
+  '用法：node cases/readaloud-media-control/verify.mjs [--stage all|g1|g2|g3|g4] [--json]',
   '退出码：0 = PASS；1 = FAIL；2 = 用法',
 ].join('\n');
 
-function usageFail(msg) {
-  process.stderr.write('run.mjs: ' + msg + '\n' + USAGE + '\n');
-  process.exit(2);
-}
-
+/** 只认 --stage/--json/-h；工具可能追加 --sdk/--hvigor/--out-root 等，一律忽略。 */
 const argv = process.argv.slice(2);
 const args = { stage: 'all', json: false };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === '--stage') { const v = argv[++i]; if (v !== 'all' && !STAGES.includes(v)) usageFail('未知阶段：' + v); args.stage = v; }
-  else if (a === '--json') args.json = true;
-  else if (a === '-h' || a === '--help') { process.stdout.write(USAGE + '\n'); process.exit(0); }
-  else usageFail('未知参数：' + a);
+  if (a === '--stage') {
+    const v = argv[++i];
+    if (v === undefined || (v !== 'all' && !STAGES.includes(v))) {
+      process.stderr.write('verify.mjs: 未知阶段：' + v + '\n' + USAGE + '\n');
+      process.exit(2);
+    }
+    args.stage = v;
+  } else if (a === '--json') {
+    args.json = true;
+  } else if (a === '-h' || a === '--help') {
+    process.stdout.write(USAGE + '\n');
+    process.exit(0);
+  }
 }
 const wanted = args.stage === 'all' ? STAGES : [args.stage];
 
@@ -103,7 +116,7 @@ const TITLE_TEXT_CASES = [
 ];
 
 // ---------------------------------------------------------------------------
-// 被测源码的语义复算（与 .ets 里的实现同构；.ets 改了语义，g1/g2 的期望表就要同步改）
+// 被测语义复算（与 .ets 里的实现同构；.ets 改了语义，期望表要同步改）
 // ---------------------------------------------------------------------------
 
 function shouldReadChapterTitle(startPosition, title, moveToLast) {
@@ -177,7 +190,7 @@ if (wanted.includes('g1')) {
     }
   }
   const items = TITLE_CASES.length;
-  results.g1 = { pass: bad.length === 0, totalItems: items, missing: bad.length, detail: bad.length === 0 ? (items + ' 场景全过（标题条判定 + 游标归零）') : ('FAIL ' + bad.slice(0, 4).join(' | ')) };
+  results.g1 = { pass: bad.length === 0, items: items, totalItems: items, missing: bad.length, detail: bad.length === 0 ? (items + ' 场景全过（标题条判定 + 游标归零）') : ('FAIL ' + bad.slice(0, 4).join(' | ')) };
 }
 
 // g2 媒体键 / 锁屏键决策
@@ -196,7 +209,7 @@ if (wanted.includes('g2')) {
     if (got !== c.expect) bad.push('title ' + JSON.stringify(got) + ' 期望 ' + JSON.stringify(c.expect));
   }
   const items = KEY_ACTION_CASES.length + DECISION_CASES.length + TITLE_TEXT_CASES.length;
-  results.g2 = { pass: bad.length === 0, totalItems: items, missing: bad.length, detail: bad.length === 0 ? (items + ' 场景全过（三条偏好 + 通知栏标题）') : ('FAIL ' + bad.slice(0, 4).join(' | ')) };
+  results.g2 = { pass: bad.length === 0, items: items, totalItems: items, missing: bad.length, detail: bad.length === 0 ? (items + ' 场景全过（三条偏好 + 通知栏标题）') : ('FAIL ' + bad.slice(0, 4).join(' | ')) };
 }
 
 // g3 上游源码锚点核对（上游缺失 -> SKIP 放行，不 FAIL）
@@ -204,7 +217,7 @@ if (wanted.includes('g3')) {
   const svc = readText(UP_SVC);
   const rcv = readText(UP_RCV);
   if (svc === null || rcv === null) {
-    results.g3 = { pass: true, skipped: true, totalItems: 0, detail: 'SKIP 上游源码缺失：' + UPSTREAM };
+    results.g3 = { pass: true, skipped: true, items: 0, totalItems: 0, detail: 'SKIP 上游源码缺失：' + UPSTREAM };
   } else {
     const bad = [];
     const checks = [
@@ -220,7 +233,7 @@ if (wanted.includes('g3')) {
     for (const [name, ok] of checks) {
       if (!ok) bad.push(name);
     }
-    results.g3 = { pass: bad.length === 0, totalItems: checks.length, missing: bad.length, detail: bad.length === 0 ? (checks.length + ' 条上游锚点全部命中') : ('FAIL 未命中：' + bad.join('、')) };
+    results.g3 = { pass: bad.length === 0, items: checks.length, totalItems: checks.length, missing: bad.length, detail: bad.length === 0 ? (checks.length + ' 条上游锚点全部命中') : ('FAIL 未命中：' + bad.join('、')) };
   }
 }
 
@@ -257,10 +270,9 @@ if (wanted.includes('g4')) {
     for (const [name, ok] of checks) {
       if (!ok) missing.push(name);
     }
-    const items = checks.length;
-    results.g4 = { pass: missing.length === 0, totalItems: items, missing: missing.length, detail: missing.length === 0 ? (items + ' 条接线全部命中（每条偏好 ≥1 个非设置类消费者）') : ('FAIL 未命中：' + missing.join('、')) };
+    results.g4 = { pass: missing.length === 0, items: checks.length, totalItems: checks.length, missing: missing.length, detail: missing.length === 0 ? (checks.length + ' 条接线全部命中（每条偏好 ≥1 个非设置类消费者）') : ('FAIL 未命中：' + missing.join('、')) };
   } else {
-    results.g4 = { pass: false, totalItems: 0, missing: missing.length, detail: 'FAIL ' + missing.join('；') };
+    results.g4 = { pass: false, items: 0, totalItems: 0, missing: missing.length, detail: 'FAIL ' + missing.join('；') };
   }
 }
 
@@ -269,8 +281,9 @@ if (wanted.includes('g4')) {
 // ---------------------------------------------------------------------------
 mkdirSync(OUT, { recursive: true });
 const stageNames = Object.keys(results);
-const pass = stageNames.every((k) => results[k].pass === true) && stageNames.length > 0;
-const evidence = { case: 'readaloud-media-control', stage: args.stage, pass, stages: results, upstream: UPSTREAM };
+const pass = stageNames.length > 0 && stageNames.every((k) => results[k].pass === true);
+const items = stageNames.reduce((n, k) => n + (results[k].items || 0), 0);
+const evidence = { case: 'readaloud-media-control', stage: args.stage, pass: pass, items: items, stages: results, upstream: UPSTREAM };
 writeFileSync(join(OUT, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
 
 if (args.json) {
@@ -280,6 +293,7 @@ if (args.json) {
     const r = results[name];
     process.stdout.write(name + ': ' + (r.pass ? 'PASS' : 'FAIL') + ' — ' + r.detail + '\n');
   }
+  process.stdout.write('result: ' + (pass ? 'PASS' : 'FAIL') + ' (items=' + items + ')\n');
   process.stdout.write('evidence: ' + join(OUT, 'evidence.json') + '\n');
 }
 process.exit(pass ? 0 : 1);
