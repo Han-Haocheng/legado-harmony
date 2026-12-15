@@ -66,12 +66,13 @@ Gradle 模块拆分、`commonMain` 抽取、`expect/actual`、CMP → `legado-km
 ```bash
 export ARKTS_PORT="$(git rev-parse --show-toplevel)/tools/arkts-port"; cd "$ARKTS_PORT"
 # 闭包 / golden / 适配 / 可达性 / 保真 / 自验
+# <refs> = 本仓 refs/（入仓冷证据，见 AGENTS.md §8）；临时可写副本用 --refs .tmp-work/refs（不入库）
 node cli/extract-closure.ts --root <repo>/app --entry <app 内相对路径> --out <refs>/<lane>/<id>/closure --json
 node cli/gen-golden.ts --lang jvm --src <closure> --main <closure>/Main.kt --manual-extractions <json> --out <refs>/<lane>/<id>/out
 node cli/adapt-arkts.ts --src cases/<id>/src/store-only --out <refs>/<lane>/<id>/ets --ets --fail-on-residual --json
 node cli/reachability-probe.ts --project <工程副本> --sdk "$OHOS_BASE_SDK_HOME" --hvigor "$HVIGOR_HOME" --include-oh-modules --json
 node cli/verify-fidelity.ts --golden cases/<id>/golden.json --actual cases/<id>/actual.json --json
-node cli/case.ts --case <id> --refs <repo>/.refs --timeout 180000 --json
+node cli/case.ts --case <id> --refs <repo>/refs --timeout 180000 --json
 ```
 
 判据到命令的对应：
@@ -89,9 +90,9 @@ node cli/case.ts --case <id> --refs <repo>/.refs --timeout 180000 --json
 
 ## 写域与禁令
 
-- 只写 `cases/<id>/`（case.json、prepare.mjs、README.md、harness/、stubs/、src/、golden.json、actual.json）
-  与 `.refs/<lane>/<id>/`；`_shared-stubs/` 只写自己负责的子目录，根 `README.md` 由 Lead 收口。
-- **禁 git 写**（add/commit/push/checkout 全禁），只改工作区。
+- 只写 issue 声明的路径 + `cases/<id>/`（case.json、prepare.mjs、README.md、harness/、stubs/、src/、golden.json、actual.json）；`_shared-stubs/` 只写自己负责的子目录，根 `README.md` 由 Lead 收口。
+- 证据真身按 `AGENTS.md` §8：冷 refs 入仓在 `refs/<lane>/<id>/`（`--refs` 缺省就是本仓 `refs/`），热副本 `.tmp-work/refs` 本地不入库；旧目录 `.refs` 已不存在。
+- **git 写只在从 `origin/main` 切的 `feat/*` / `fix/*` 分支内自做**（自己的 worktree、自提交、推分支、开 PR）；**禁直推 `main`**、不 rebase/强推已推送历史（`CONTRIBUTING.md` §2/§3/§8、`AGENTS.md` §9）。
 - **禁碰产品树**（`entry/**`、`cmp/**`、`kmp/**`）、不改别人的 case、不改工具源码（`cli/` `src/` `rules/` `cases/` 只读）。
 - 不跑 gradle/hvigor 全量；自己串行编译，**不并行多开 kotlinc**。
 - 卡 **30 分钟无进展 → 回报 blocked**，不硬试、不改判据。
@@ -103,7 +104,7 @@ node cli/case.ts --case <id> --refs <repo>/.refs --timeout 180000 --json
 R 结果：切片 <id> <状态>；case.ts pass=true counts={pass:5,warn:0,fail:0,skip:0}
 D 决定：<走门 B 手写移植 / 降级人写 / blocked> + 一句理由（引 3c 或 3d 命中项）
 E 证据：fidelity <x>/<y> 项·<s>/<t> 场景；adapt 残留 0；golden sha256 <前 12 位>；命令原文
-F 文件：cases/<id>/…、.refs/<lane>/<id>/…
+F 文件：cases/<id>/…、refs/<lane>/<id>/…
 K 缺口：<证据边界：golden 基于 stub；未验证项；待验证>
 ```
 

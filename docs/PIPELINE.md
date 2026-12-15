@@ -84,7 +84,7 @@ apk2hap --version   # 全局 CLI；以下命令里的 `analyze-coupling.ts` 等�
    控制（2.2）与视图（2.3）不是翻译对象，见上节；视图里的分页/断行/测量按 2026-12-02 裁定不要求与上游对齐，凭功能点 + 点检验收）。
 2. **不许手工剥离 boundary**。用 `--manual-extractions <json>`。
 3. **`--main` 必须在 `--src` 里**，否则表现为"编译成功但运行找不到主类"。
-4. **`--logs` / `--out` 指到可写目录**（`.refs/logs`、`.refs/<case>/out`），工具目录只读会崩。
+4. **`--logs` / `--out` 指到可写目录**（缺省 refs 根 = 本仓 `refs/`，日志落 `refs/logs`、产物落 `refs/<case>/out`；要写到不入库的本地副本就显式 `--refs .tmp-work/refs`），工具目录只读会崩。
 5. **`verify-fidelity` 默认只比一个字段**；多字段产物要按字段分别跑，且必须确认 `totalItems > 0`。
    **0 项可比 ≠ 全部一致**：`apk2hap` 0.2.1 起 `totalItems=0` 默认 fail-closed（`门禁: FAIL`、exit 1）；
    `--allow-empty` 只是显式放行（exit 0，输出仍写「等价性未证明」、`verdict` 仍是 `NO_ITEMS`），**不得当作通过证据**。
