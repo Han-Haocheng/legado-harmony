@@ -18,7 +18,7 @@
   因此只覆盖「用例编排 + 端口调用序 + 结果读数」，不覆盖目录抓取、规则解析与真实落库（PIPELINE 硬性规则 8）。
 - **mode=runner**：`gate-harmony-slice.mjs` 对 `mode!=="stages"` 的 case 判为「非切片」并排除，本 case 不进切片进度与等价覆盖率。
 
-## 复跑
+## 复现
 
 ```bash
 node cases/refresh-toc-usecase/verify.mjs --json     # s1 步骤序 diff / s2 源级判据 / s3 行为重放
@@ -26,6 +26,19 @@ node cases/refresh-toc-usecase/verify.mjs --stage s3 # 只跑行为重放
 ```
 
 判据：退出码 0 且 `pass=true`、`items=51`（s1 25 锚点 + s2 6 判据 + s3 20 断言）。上游工作副本缺失时 s1 记 SKIP（exit 0）。
+
+## 固定产物（sha256）
+
+| 文件 | sha256 |
+|---|---|
+| `cases/refresh-toc-usecase/verify.mjs` | `b99c3a671989f0664b9d83084b8a7abfce98396346240719bc0de142a6da65dc` |
+| `cases/refresh-toc-usecase/case.json` | `17378e6440e167ed21d0b8519e549484a55a70b90d92e1c007e60dded50e4119` |
+| `entry/src/main/ets/domain/usecase/RefreshTocUseCase.ets` | `d65aebcd6f69d9bf0ffacecb7b28edc74d01eb155768f720fb2936ba29517877` |
+| `entry/src/main/ets/ui/main/bookshelf/RefreshTocPorts.ets` | `1f2e80a1231af7402bd1c7da63a99ff746e3cd9f0fed9de27594399500177522` |
+
+本 case 无 golden：上表锁的是**被测物与 harness 本体**（产物改动即哈希变化，便于复核）。
+复验方式：重跑下方命令，并对上表重算 `sha256sum`。
+
 
 ## 未覆盖（登记，不阻塞）
 
