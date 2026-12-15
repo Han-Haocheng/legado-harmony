@@ -79,9 +79,9 @@
 - `a341a2e`：页面/组件侧硬编码颜色 **251 行 / 51 文件 → 36 行 / 17 文件**；`constraintSize` 4 → 137；9 个 main 页面各自抄的三档色表收敛到 `WidgetColors.of(theme)`（EYE 例外只留适配层一处）；「含硬编码色且不读 theme 的页面」**12 个 → 0 个**。
 - 本轮继续收敛到 §2 的 **15 值 / 5 行 / 13 种**（=基线）。
 
-### 3.4 机械门禁 `check-ui-tokens` + 基线棘轮 + 契约
+### 3.4 机械门禁 `check-ui.mjs` + 基线棘轮 + 契约
 
-- 脚本 `scripts/check-ui-tokens.mjs`（纯 `node:fs` 扫 204 文件，< 1 秒）、基线 `scripts/ui-tokens-baseline.json`、契约 `docs/ui-token-contract.md`。
+- 脚本 `scripts/check-ui.mjs`（纯 `node:fs` 扫 204 文件，< 1 秒）、基线 `scripts/ui-baseline.json`、契约 `docs/ui-token-contract.md`。
 - 判据：`current[file][metric] <= baseline.files[file][metric]`，基线里没有的文件按 0 算（新文件一进来就必须用令牌）；`--write-baseline` 检测到任一指标变大即 exit 1（`--allow-increase` 才放宽）。
 - **不进合并门禁**（`harmony-reach`/`harmony-slice` 不调用它），定位是「债务棘轮」而不是 fail-closed 契约（契约 §5 给了四条理由）。
 - 退出码：0 = 未超基线；1 = 有文件超基线（或首次无基线）；2 = 用法/前置错误。
@@ -299,4 +299,4 @@ git log -1 --format='%s%n%b' 10a8601; git log -1 --format='%s%n%b' 2fbfb28; git 
 - 要**精确控制**的色值（页面底色、强调色）→ **改绑 app 资源**（`resources/base` + `resources/dark`），不依赖 `sys.color.*` 的设备取值；语义色（文字/边框/图标）继续走 `sys.color.*`，只要求跟随主题、不要求逐字节可控。 2026-12-01T16:33 校正：该改绑**已完成**——`HosColors.background` 现绑 `$r('app.color.page_background')`（`ui/theme/HosTokens.ets:57`，文件头 `:39-44` 记「改绑 app 资源」+ 2026-12-01 设备实测；`:54-55` 同记原因），本条「改绑 app 资源」是当时待办，不再是债。
 - 因此 §8.1 #2 的页面底色目标值是 **`#18181A`**（app 资源值），而不是设备 sys id 的 `#000000`；两者不是同一个来源，不能互相校验。
 - 复核方式：改绑后再采页面底 / 状态栏 / 书架页底三类位置像素，应同值（本轮 6 点 = `#18181A`）。**原始像素日志未落盘**，本页只留读数，重跑为准。
-- **与 §2 数字的关系（防误读）**：改绑后的 `#18181A` / `#006CDE` 写在 `resources/base` 与 `resources/dark` 里，**不是 `.ets` 字面量**——`check-ui-tokens` 只扫 `.ets`，所以 §2 的 hex 计数不受影响（仍 15 值 / 5 行 / 13 种）。它们也不算「豁免」：app 资源是比 `sys.color.*` 更可控的一层，符合「颜色只能来自令牌层」的规则。
+- **与 §2 数字的关系（防误读）**：改绑后的 `#18181A` / `#006CDE` 写在 `resources/base` 与 `resources/dark` 里，**不是 `.ets` 字面量**——`check-ui.mjs` 只扫 `.ets`，所以 §2 的 hex 计数不受影响（仍 15 值 / 5 行 / 13 种）。它们也不算「豁免」：app 资源是比 `sys.color.*` 更可控的一层，符合「颜色只能来自令牌层」的规则。
