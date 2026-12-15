@@ -96,11 +96,16 @@ export class ImportPlatform {
       // UMD 的 upBookInfo 是同步的（上游 UmdFile.upBookInfo 也只读文件 + 写封面/元数据），
       // 直接接在规划阶段，不需要像 EPUB 那样挪到事务之后
       umdUpBookInfo: (book: Book): void => UmdBookParser.upBookInfo(book),
-      // PDF 渲染 API：SDK 26.0.0 **声明了** @kit.PDFKit（@since 5.0.0(12)，位于 hms 商用树
-      // HarmonySDK/26.0.0/hms/ets/kits/@kit.PDFKit.d.ts），但本工程 runtimeOS 是 OpenHarmony，
-      // 该 kit 属 HMS 商用树、运行期能否加载未验证——「SDK 声明存在」≠「设备上可用」，故仍不接渲染。
-      // 现状：upBookInfo 只做静态页数判定与错误路径
-      // 语义（0 章 + intro=书籍导入异常）；正文 <img src=N> 切块与封面回填属前端面，本次不实现
+      // PDF 平台替身（本端事实，非上游语义）：2026-12-14（issue #270）起 pdfUpBookInfo 已接
+      // @kit.PDFKit 的 pdfService 真页数——upBookInfo → PdfBookParser.pageCount(:118-128) →
+      // PdfPageCount.pageCountFromPath(:36-67)（loadDocument → PARSE_SUCCESS → getPageCount）；
+      // 页位图字节走 PdfBookParser.readImageBytes(:135-157) → PdfPageCount.pageBytesFromPath(:74-118)
+      // （getPage(index).getPagePixelMap() → ImagePacker image/jpeg），承载正文 <img src=N>。
+      // 编译期：SDK 26.0.1 的 hms 树声明该 kit，本工程 runtimeOS=HarmonyOS（build-profile.json5:6-9），
+      // 已随 scripts/build.sh 编译打包通过（读数见 docs/facts/pdf-pipeline.md §2）；运行期设备可用性
+      // 未验证（无设备读数，见同页 §4）。替身可证/失效范围登记在 docs/known-deviations.md「产品树」节 PDF 行。
+      // 未接入：kit 的内嵌 PdfView 组件、封面回填（上游 upBookCover 等价位）——见 PdfBookParser.ets:107/:161。
+      // 语义现状：upBookInfo 只做真页数判定与错误路径（0 章 + intro=书籍导入异常）。
       pdfUpBookInfo: (book: Book): void => PdfBookParser.upBookInfo(book),
       mobiUpBookInfo: (_book: Book): void => {
       },

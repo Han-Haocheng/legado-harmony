@@ -168,13 +168,29 @@ pages/Index.ets 壳仅保留 ROUTE_BOOK_INFO 的 titleBar 菜单挂点分支（�
 
 ### 9.2 已知缺口（随本批登记，未设备验证）
 
-- 阅读页宿主（ReaderView）与书架宿主（MainShell）**没有详情控制机能**（BookInfoViewModel 与分组/换源
-  面板只在详情整页宿主装配）：面板内换源/分组/编辑信息/分享/「更多」在这两个宿主侧统一落到
-  「整页」升格入口（`ROUTE_BOOK_INFO` 仍存在，只换入口）；详情整页宿主（BookInfoRouteScreen）
-  按 `BookInfoIntent` / `detailMenuIntentOf` 真接（键面仍走 DetailOverlays 单源）。
+- ~~阅读页宿主（ReaderView）与书架宿主（MainShell）没有详情控制机能~~ **issue #337 已消除**：
+  BookInfoViewModel 与分组/换源等面板装配进两宿主，且实现单源（见 §10）；两宿主的面板内
+  换源/分组/编辑信息/分享/「更多」不再落「整页」升格入口（该入口保留为完整详情目的地）。
 - 底栏「简介」行取 `book.intro` 原文（详情整页列表用 `state.introText` 去标签版）；统一清洗口径待后续批次。
-- 书架宿主的面板不供目录/书签/笔记数据（这三标签在该宿主为空态，组件与阅读页宿主同一个）。
+- 书架宿主的面板不供目录/书签/笔记数据，三标签在该宿主**显式登记为空态**（书架无阅读上下文）：
+  目录 = 不传 `chapters`（空章节列表）；书签 = `listEmpty('还没有书签')`（`ui/common/BookSheet.ets:547`）；
+  笔记 = `listEmpty('还没有划线笔记')`（`ui/common/BookSheet.ets:589`）。组件与阅读页宿主同一个（禁第二份面板）。
 | 换源 | books.sourceUrl（origin）字段变化 + SOURCE_CHANGED 事件触发重读本页 |
 | 阅读记录 | UiState.readRecordTotalTime / readRecordTimelineDays（VM observeReadRecordIfNeeded） |
 | 变量 | 源变量 setVariable / 书籍变量 putCustomVariable（面板重开回显） |
 | 冲突 | UiState.shelfConflict 建立/清除；共存/迁移后书架行数与 order 变化 |
+
+## 10. 两宿主详情动作真接线（issue #337，方案 B）
+
+一份实现、三宿主共用（禁第二套面板与第二套 effects 分派）：
+
+| 件 | 角色 | 消费方 |
+| --- | --- | --- |
+| `BookInfoActionHost.ets`（`BookInfoActionHost` + `BookInfoActionSinks`） | 意图 -> 副作用分派单源（`runEffects` 逐条 1:1 上游 BookInfoRouteScreen.kt）+ 幂等装书 `load` + 版本号 | BookInfoRouteScreen / ReaderView / MainShell |
+| `BookInfoPanels.ets`（`BookInfoPanels`） | 单层 bindSheet 内容体（分组/封面/换源/删除/阅读记录/变量/冲突）+ 备注浮层 | BookInfoScreen / ReaderView / MainShell |
+| `BookInfoShare.ets`（`shareBookInfo`） | 系统分享（ShareKit；不可达退剪贴板） | BookInfoScreen 动作行 / 两宿主 BookSheet「分享」钮 |
+
+两宿主的「更多」菜单键 -> 动作仍走 `detail/DetailOverlays.ets` 单源（`detailMenuIntentOf`）；
+菜单项数 = `DetailMenuKeys.ALL`（22 键）过 `visible(条件位)` 的可见键数，本地书额外可见
+SYNC_REMOTE / UPLOAD（+2）。两宿主的 BookSheet 条件位入参取 `BookInfoActionHost.snapshot()`
+（与详情页同源），不在宿主各写一份条件判断。

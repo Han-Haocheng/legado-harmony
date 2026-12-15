@@ -1,3 +1,12 @@
+// 服务层正文块入口：ReaderContentBlock[] → 分页器要的「已测量 block」。
+//
+// 权责（#366 W1 后不变）：图片块的尺寸解析与降级留在本层——图片块需要原始像素尺寸和独立 block 类型；
+// 文本块的测量一律走唯一入口 feature/reader/core/layout/ParagraphMeasurer（不复制测量逻辑、不留第二份）。
+//
+// 图片块的尺寸来自 ImageKit 的 getImageInfo（见 ReaderImageLoader）：分页必须按**原始像素**算，
+// 不能用显示尺寸反推。尺寸未知（解码失败）时不产出 0 尺寸图片块，而是降级成「[图片]」文本，
+// 否则分页器会把 1x1 的图缩成不可见的一行。
+
 import { UIContext } from '@kit.ArkUI';
 import {
   IMAGE_PLACEHOLDER,
@@ -8,36 +17,24 @@ import {
   ReaderImageScaleMode,
   ReaderMeasuredBlock,
   ReaderMeasuredBlockImage,
-  ReaderTextAlignment,
   ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
-import { TextLayoutService } from './TextLayoutService';
+import { ParagraphMeasurer } from '../feature/reader/core/layout/ParagraphMeasurer';
+import { ReaderParagraphStyle } from '../feature/reader/core/style/ReaderParagraphStyleFactory';
 
-/**
- * 正文块 → 分页器要的「已测量 block」。
- *
- * 为什么单独成文件而不是改 TextLayoutService：TextLayoutService 只认识纯文本（按 '\n' 切段、
- * 逐字测量），图片块需要原始像素尺寸和独立 block 类型；这里复用它的逐字测量入口，不复制测量逻辑，
- * 也不改动它的既有算法（纯文本路径仍走 buildBlocks）。
- *
- * 图片块的尺寸来自 ImageKit 的 getImageInfo（见 ReaderImageLoader）：分页必须按**原始像素**算，
- * 不能用显示尺寸反推。尺寸未知（解码失败）时不产出 0 尺寸图片块，而是降级成「[图片]」文本，
- * 否则分页器会把 1x1 的图缩成不可见的一行。
- */
 export class ReaderContentBlockLayout {
   /**
+   * @param style 正文样式（唯一产地 ReaderParagraphStyleFactory）
+   * @param constraintWidthPx 内容区约束宽（px）
    * @param imageSizes 图片包内路径 → 原始像素尺寸；缺失的图片按占位文本处理
    */
   static buildBlocks(
     ui: UIContext,
     blocks: ReaderContentBlock[],
-    fontSizePx: number,
-    lineHeightPx: number,
-    colorArgb: number,
+    style: ReaderParagraphStyle,
+    alignment: ReaderTextAlignmentValue,
     imageSizes: Map<string, ReaderImageSize>,
-    fontWeight: number,
-    // #277：正文对齐随测量链下传（缺省 START 保持既有语义）
-    alignment: ReaderTextAlignmentValue = ReaderTextAlignment.START
+    constraintWidthPx: number
   ): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
     // 语义坐标：与纯文本路径一致地按「字符数 + 段间换行」累加；图片占 1 个语义位置
@@ -47,7 +44,7 @@ export class ReaderContentBlockLayout {
         const size: ReaderImageSize | undefined = imageSizes.get(block.imagePath);
         if (size === undefined || size.widthPx <= 0 || size.heightPx <= 0) {
           ReaderContentBlockLayout.pushText(
-            measured, ui, IMAGE_PLACEHOLDER, fontSizePx, lineHeightPx, colorArgb, fontWeight, alignment);
+            measured, ui, IMAGE_PLACEHOLDER, style, alignment, constraintWidthPx);
           position += IMAGE_PLACEHOLDER.length + 1;
           continue;
         }
@@ -62,9 +59,8 @@ export class ReaderContentBlockLayout {
         position += 1;
         continue;
       }
-      const textBlocks: ReaderMeasuredBlock[] = TextLayoutService.buildBlocks(
-        ui, block.text, fontSizePx, lineHeightPx, colorArgb, fontWeight, alignment);
-      for (const item of textBlocks) {
+      for (const item of ParagraphMeasurer.buildTextBlocks(
+        ui, block.text, style, alignment, constraintWidthPx).blocks) {
         measured.push(item);
       }
       position += block.text.length + 1;
@@ -76,15 +72,11 @@ export class ReaderContentBlockLayout {
     measured: ReaderMeasuredBlock[],
     ui: UIContext,
     text: string,
-    fontSizePx: number,
-    lineHeightPx: number,
-    colorArgb: number,
-    fontWeight: number,
-    alignment: ReaderTextAlignmentValue
+    style: ReaderParagraphStyle,
+    alignment: ReaderTextAlignmentValue,
+    constraintWidthPx: number
   ): void {
-    const textBlocks: ReaderMeasuredBlock[] = TextLayoutService.buildBlocks(
-      ui, text, fontSizePx, lineHeightPx, colorArgb, fontWeight, alignment);
-    for (const item of textBlocks) {
+    for (const item of ParagraphMeasurer.buildTextBlocks(ui, text, style, alignment, constraintWidthPx).blocks) {
       measured.push(item);
     }
   }

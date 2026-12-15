@@ -1,10 +1,7 @@
-import { pasteboard } from '@kit.BasicServicesKit';
 import { ReadTheme } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
 import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
 import {
-  BookInfoEffect,
-  BookInfoEffectKind,
   BookInfoIntent,
   BookInfoIntentKind,
   BookInfoMenuAction,
@@ -12,6 +9,7 @@ import {
   BookInfoUiState,
   BookInfoBookUi
 } from './BookInfoContract';
+import { BookInfoActionHost, BookInfoActionSinks } from './BookInfoActionHost';
 import { BookInfoScreen } from './BookInfoScreen';
 import { BookInfoViewModel } from './BookInfoViewModel';
 import {
@@ -35,19 +33,8 @@ import { ShellFeedback } from '../../shell/ShellFeedback';
  *
  * 与旧版（页内 Stack 叠层）的差异：宿主把 UiState.sheet 的 kind 直接传给屏（屏内单层 bindSheet）；
  * 返回语义 = MainNavBackGate（系统返回键直接弹栈，页内 sheet 打开时先收 sheet）。
- * effects 分派表保持 1:1：
- *
- *   ShowMessage        → ShellFeedback（HDS 反馈；HdsSnackBar 需 UIContext，取不到时退 AppToast）
- *   Finish             → onBack()
- *   OpenReader         → onOpenReader(...)
- *   OpenToc            → openTocSheet()（ui/common/TocSheet 目录底栏，2026-12-13 目录入口统一）
- *   OpenBookInfoEdit   → onOpenBookInfoEdit(bookUrl)
- *   OpenSourceLogin    → onOpenSourceLogin(sourceUrl)
- *   CopyText           → 系统剪贴板
- *   OpenSearch         → onOpenSearch(keyword)
- *   NavigateToBookInfo → onOpenBookInfo(name, author, origin, coverPath)（相关书籍/冲突副本跳转）
- *   NavigateToExploreShow → onOpenExploreShow(sourceUrl)（相关书籍 More）
- *   （OpenFile / 生物验证 / 文件选择器 / WebView 简介 —— 对应能力未移植，见 BookInfoScreen 说明）
+ * effects 分派表单源在 BookInfoActionHost.runEffects（上游 BookInfoRouteScreen.kt 逐条 1:1）；
+ * 本页只把各副作用落到既有回调（infoSinks）。
  *
  * 组件名 BookInfoDetailHost：ui/main/routes/ 里曾有同名过渡件（@Component 按名字全局注册，
  * 同名会撞编译错），导航图注册时用本组件名（与旧版一致，MainNavGraph 零改动面）。
@@ -65,6 +52,8 @@ export struct BookInfoDetailHost {
   /** ViewModel 状态变化的驱动计数 */
   @State version: number = 0;
   private vm: BookInfoViewModel = new BookInfoViewModel();
+  /** effects 分派单源（与阅读页/书架宿主共用；本页落地走 infoSinks 回调） */
+  private host: BookInfoActionHost = new BookInfoActionHost(this.vm);
   /** 换源事件的退订句柄（AppEventBus.subscribe 的返回值） */
   private offSourceChanged: () => void = () => {};
   /** 返回闸门注册键（本路由名） */
@@ -154,48 +143,50 @@ export struct BookInfoDetailHost {
     this.runEffects();
   }
 
-  private async copyText(text: string): Promise<void> {
-    try {
-      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
-      await pasteboard.getSystemPasteboard().setData(data);
-      ShellFeedback.show(this.getUIContext(), '已复制');
-    } catch (err) {
-      ShellFeedback.show(this.getUIContext(), '复制失败');
-    }
+  /** 副作用落地表（本页能力）：导航/跳转全部走既有回调，不在这里另起实现 */
+  private infoSinks(): BookInfoActionSinks {
+    const sinks: BookInfoActionSinks = new BookInfoActionSinks();
+    sinks.showMessage = (message: string): void => {
+      ShellFeedback.show(this.getUIContext(), message);
+    };
+    sinks.openReader = (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean): void => {
+      this.onOpenReader(bookUrl, inBookshelf, chapterChanged);
+    };
+    sinks.openToc = (): void => {
+      // 2026-12-13 目录入口统一：详情页目录动作就地拉起共享目录底栏（不再路由目录页）
+      this.openTocSheet();
+    };
+    sinks.openBookInfoEdit = (bookUrl: string): void => {
+      this.onOpenBookInfoEdit(bookUrl);
+    };
+    sinks.openSourceLogin = (sourceUrl: string): void => {
+      this.onOpenSourceLogin(sourceUrl);
+    };
+    sinks.openSearch = (keyword: string): void => {
+      this.onOpenSearch(keyword);
+    };
+    sinks.openKnowledge = (bookUrl: string): void => {
+      this.onOpenKnowledgeList(bookUrl);
+    };
+    sinks.openBookInfo = (name: string, author: string, origin: string, coverPath: string): void => {
+      this.onOpenBookInfo(name, author, origin, coverPath);
+    };
+    sinks.openExploreShow = (sourceUrl: string): void => {
+      this.onOpenExploreShow(sourceUrl);
+    };
+    sinks.shelfChanged = (): void => {
+      this.onShelfChanged();
+    };
+    sinks.finish = (): void => {
+      this.onShelfChanged();
+      this.onBack();
+    };
+    return sinks;
   }
 
-  /** 上游 effects 收集处 */
+  /** 上游 effects 收集处：分派表单源在 BookInfoActionHost.runEffects */
   private runEffects(): void {
-    const effects: BookInfoEffect[] = this.vm.drainEffects();
-    for (const effect of effects) {
-      if (effect.kind === BookInfoEffectKind.SHOW_MESSAGE) {
-        ShellFeedback.show(this.getUIContext(), effect.message);
-      } else if (effect.kind === BookInfoEffectKind.FINISH) {
-        this.onShelfChanged();
-        this.onBack();
-      } else if (effect.kind === BookInfoEffectKind.OPEN_READER) {
-        this.onOpenReader(effect.bookUrl, effect.inBookshelf, effect.chapterChanged);
-      } else if (effect.kind === BookInfoEffectKind.OPEN_TOC) {
-        // 2026-12-13 目录入口统一：详情页目录动作就地拉起共享目录底栏（不再路由目录页）
-        this.openTocSheet();
-      } else if (effect.kind === BookInfoEffectKind.OPEN_BOOK_INFO_EDIT) {
-        this.onOpenBookInfoEdit(effect.bookUrl);
-      } else if (effect.kind === BookInfoEffectKind.OPEN_BOOK_SOURCE_EDIT) {
-        // 书源编辑入口（详情页菜单里的「编辑书源」在菜单里未开放，保留分派位置）
-      } else if (effect.kind === BookInfoEffectKind.OPEN_SOURCE_LOGIN) {
-        this.onOpenSourceLogin(effect.sourceUrl);
-      } else if (effect.kind === BookInfoEffectKind.COPY_TEXT) {
-        this.copyText(effect.text);
-      } else if (effect.kind === BookInfoEffectKind.OPEN_SEARCH) {
-        this.onOpenSearch(effect.text);
-      } else if (effect.kind === BookInfoEffectKind.OPEN_KNOWLEDGE) {
-        this.onOpenKnowledgeList(effect.bookUrl);
-      } else if (effect.kind === BookInfoEffectKind.NAVIGATE_TO_BOOK_INFO) {
-        this.onOpenBookInfo(effect.navName, effect.navAuthor, effect.navOrigin, effect.navCoverPath);
-      } else if (effect.kind === BookInfoEffectKind.NAVIGATE_TO_EXPLORE_SHOW) {
-        this.onOpenExploreShow(effect.sourceUrl);
-      }
-    }
+    this.host.runEffects(this.infoSinks());
   }
 
   private handleIntent(intent: BookInfoIntent): void {

@@ -86,7 +86,7 @@ export class TxtBookParser implements BookParser {
 
   /**
    * 展示层归一化：只影响返回给渲染的字符串，不参与字节偏移计算。
-   *   - CRLF / 孤立 CR → LF：分页器（service/TextLayoutService.ets）只按 '\n' 切行，
+   *   - CRLF / 孤立 CR → LF：测量与分块（feature/reader/core/layout/ParagraphMeasurer.ets）只按 '\n' 切行，
    *     留着 '\r' 会按控制字符去测量宽度，让每行末尾多出一个字宽；
    *   - 去掉尾部空白：上游不 trim 尾部，章节末尾那个换行会多渲染一条空行并影响分页。
    */

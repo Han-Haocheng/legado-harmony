@@ -15,6 +15,11 @@ import { TxtTocRule } from '../../data/entities/TxtTocRule';
 import { Logger } from '../../utils/AppLog';
 import { dbIsNotIgnored } from './BackupConfig';
 import { BackupSupport, UnsupportedCategory } from '../../service/backup/BackupSupport';
+import { BackupRestoreLock } from './BackupRestoreLock';
+import { BackupSettings } from '../config/settings/BackupSettings';
+import { AppWebDav } from '../AppWebDav';
+import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
+import { backupZipFileName, backupModeTargets, BackupModeTargets } from './BackupNaming';
 
 /**
  * 转写上游 `help/storage/Backup.kt` 的 `backup()`（152-367）里「写包清单」部分：
@@ -290,34 +295,14 @@ export class BackupExporter {
     context: common.UIAbilityContext,
     snapshot: BackupSnapshot
   ): Promise<BackupExportResult | null> {
-    const plan: BackupPlan = BackupExporter.buildPlan();
     const result = new BackupExportResult();
     const stageDir: string = context.filesDir + '/' + STAGE_DIR_NAME;
     const zipPath: string = context.cacheDir + '/' + TEMP_ZIP_NAME;
     BackupExporter.removeDir(stageDir);
     fileIo.mkdirSync(stageDir);
     try {
-      // 条目内容、顺序、空数据规则全部由计划决定（顺序即 ZIP 内条目顺序）
-      for (const step of plan.steps) {
-        BackupExporter.writeStep(stageDir, step, snapshot, result);
-      }
-      // 上游这三项受「本端有没有该配置」控制（hasDirectLinkConfig / hasCoverConfig /
-      // hasBubblePackages），鸿蒙端都没有，计划里已被 gate 掉。单独记账，保证未支持清单
-      // 不会因为「计划里没有这一步」而少报。
-      result.unsupportedFiles.push(BackupSupport.unsupported('directLinkUploadRule.json'));
-      result.unsupportedFiles.push(BackupSupport.unsupported('coverRule.json'));
-      result.unsupportedFiles.push(BackupSupport.unsupported('bubblePackages'));
-
-      // 条目落在 ZIP 根目录：keepTopLevelFolder=false 与上游 ZipUtils.zipFiles 的布局一致，
-      // Android 端 Restore 也是按根目录 File(path, "bookshelf.json") 取的。
-      BackupExporter.removeFile(zipPath);
-      const zipOptions: zlib.Options = {
-        level: zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION,
-        keepTopLevelFolder: false
-      };
-      await zlib.compressFile(stageDir, zipPath, zipOptions);
-
-      result.fileName = BackupExporter.nowZipFileName();
+      await BackupExporter.buildStagedZip(stageDir, zipPath, snapshot, result);
+      result.fileName = backupZipFileName('', Date.now());
       const uri: string | null = await BackupExporter.saveToPicker(context, zipPath, result.fileName);
       if (uri === null) {
         return null;
@@ -515,19 +500,40 @@ export class BackupExporter {
     return uris[0];
   }
 
-  /** 对应上游 getNowZipFileName()：backup + yyyy-MM-dd + .zip（鸿蒙端无 WebDAV 设备名后缀） */
-  private static nowZipFileName(): string {
-    const now = new Date();
-    const date: string = now.getFullYear().toString() + '-' +
-      BackupExporter.pad2(now.getMonth() + 1) + '-' + BackupExporter.pad2(now.getDate());
-    return 'backup' + date + '.zip';
+  /**
+   * 计划 → 写暂存目录 → 压成 zip（上游 backup() 152-331 的主体：逐个写包 + ZipUtils.zipFiles）。
+   * exportZip（SAF 保存框）与 Backup.backupLocked（webdav/local 模式）共用这一份，
+   * 保证两条入口写出的包内容、条目顺序、空数据规则完全一致。
+   */
+  static async buildStagedZip(
+    stageDir: string,
+    zipPath: string,
+    snapshot: BackupSnapshot,
+    result: BackupExportResult
+  ): Promise<void> {
+    const plan: BackupPlan = BackupExporter.buildPlan();
+    // 条目内容、顺序、空数据规则全部由计划决定（顺序即 ZIP 内条目顺序）
+    for (const step of plan.steps) {
+      BackupExporter.writeStep(stageDir, step, snapshot, result);
+    }
+    // 上游这三项受「本端有没有该配置」控制（hasDirectLinkConfig / hasCoverConfig /
+    // hasBubblePackages），鸿蒙端都没有，计划里已被 gate 掉。单独记账，保证未支持清单
+    // 不会因为「计划里没有这一步」而少报。
+    result.unsupportedFiles.push(BackupSupport.unsupported('directLinkUploadRule.json'));
+    result.unsupportedFiles.push(BackupSupport.unsupported('coverRule.json'));
+    result.unsupportedFiles.push(BackupSupport.unsupported('bubblePackages'));
+
+    // 条目落在 ZIP 根目录：keepTopLevelFolder=false 与上游 ZipUtils.zipFiles 的布局一致，
+    // Android 端 Restore 也是按根目录 File(path, "bookshelf.json") 取的。
+    BackupExporter.removeFile(zipPath);
+    const zipOptions: zlib.Options = {
+      level: zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION,
+      keepTopLevelFolder: false
+    };
+    await zlib.compressFile(stageDir, zipPath, zipOptions);
   }
 
-  private static pad2(value: number): string {
-    return value < 10 ? '0' + value.toString() : value.toString();
-  }
-
-  private static removeDir(path: string): void {
+  static removeDir(path: string): void {
     if (!fileIo.accessSync(path)) {
       return;
     }
@@ -538,7 +544,7 @@ export class BackupExporter {
     }
   }
 
-  private static removeFile(path: string): void {
+  static removeFile(path: string): void {
     if (!fileIo.accessSync(path)) {
       return;
     }
@@ -546,6 +552,146 @@ export class BackupExporter {
       fileIo.unlinkSync(path);
     } catch (err) {
       Logger.warn('backup: 清理临时文件失败 ' + path + ': ' + (err as Error).message);
+    }
+  }
+}
+
+// ===========================================================================
+// 上游 Backup.kt 的执行面（路径常量 / 文件名 / 模式分支 / backupLocked）
+// 导出类名沿用上游 object Backup（Backup.kt:53）。写包清单与 zip 组装复用上面的 BackupExporter，
+// 这里只补「不弹系统保存框」的那半条入口（webdav / local 模式）。
+// ===========================================================================
+
+
+/**
+ * 上游 object Backup（Backup.kt:53-439）的执行面入口。
+ *
+ * 本端只落「产出 zip」这条链（写包清单 + 压缩 + 按 mode 分发 + webdav 上传）；
+ * 上游 backup() 里逐类读 DAO、AES 加密、config.xml、气泡包、背景图上传等分支，
+ * 有的走 BackupExporter 的既有适配面，有的本端没有对应数据（见 BackupSupport 登记）。
+ */
+export class Backup {
+  /** 上游 val backupPath（Backup.kt:61-63）：filesDir 下的 "backup" 暂存目录 */
+  static backupPath(context: common.UIAbilityContext): string {
+    return context.filesDir + '/' + STAGE_DIR_NAME;
+  }
+
+  /**
+   * 上游 val zipFilePath（Backup.kt:64）= externalFiles/tmp_backup.zip。
+   * 本端用 cacheDir（平台边界，与 BackupExporter.exportZip 既有落点一致，见 known-deviations）。
+   */
+  static zipFilePath(context: common.UIAbilityContext): string {
+    return context.cacheDir + '/' + TEMP_ZIP_NAME;
+  }
+
+  /** 上游 LocalConfig.lastBackup getter（LocalConfig.kt:50-53，后端 localPreferencesRepository） */
+  static async readLastBackup(): Promise<number> {
+    return AppModule.settingsRepository.getLong(LocalPreferenceKeys.LAST_BACKUP, 0);
+  }
+
+  /** 上游 LocalConfig.lastBackup setter（LocalConfig.kt:54-58） */
+  static async writeLastBackup(value: number): Promise<void> {
+    await AppModule.settingsRepository.putLong(LocalPreferenceKeys.LAST_BACKUP, value);
+  }
+
+  /**
+   * 上游 suspend fun backupLocked(context, path, mode = "both")（Backup.kt:144-150）：
+   * BackupRestoreLock.withLock { withContext(IO) { backup(context, path, mode) } }。
+   * ArkTS 没有 withContext(IO)，await 语义下不需要切线程。
+   */
+  static async backupLocked(
+    context: common.UIAbilityContext,
+    path: string | null,
+    mode: string = 'both'
+  ): Promise<void> {
+    await BackupRestoreLock.withLock(async (): Promise<void> => {
+      await Backup.backup(context, path, mode);
+    });
+  }
+
+  /**
+   * 上游 private suspend fun backup(context, path, mode)（Backup.kt:152-367）。
+   *
+   * 与上游的差异（每条都登记 docs/known-deviations.md）：
+   *  1. 写包清单/内容由 BackupExporter 的既有适配面产出（本端没有的类别显式记 unsupported）；
+   *  2. path 为 null 时上游写 context.getExternalFilesDir(null)，本端写 filesDir
+   *     （鸿蒙没有与 getExternalFilesDir 同义的目录，且这条分支只服务「不弹保存框的本地备份」）；
+   *  3. 上传失败与上游同口径：只记日志、不抛出（Backup.kt:348-352 的 try/catch）。
+   */
+  private static async backup(
+    context: common.UIAbilityContext,
+    path: string | null,
+    mode: string
+  ): Promise<void> {
+    const settings: BackupSettings = AppModule.backupSettingsRepository.currentSettings;
+    // 上游把 lastBackup 写在写包之前（Backup.kt:154）
+    await Backup.writeLastBackup(Date.now());
+    const stageDir: string = Backup.backupPath(context);
+    const zipPath: string = Backup.zipFilePath(context);
+    const bookmarks: Bookmark[] = await AppModule.bookmarks.flowAll();
+    const replaceRules: ReplaceRule[] = await AppModule.replaceRules.getAll();
+    const readConfig: ReadBookConfig = await AppModule.settings.loadReadConfig();
+    const snapshot: BackupSnapshot =
+      await BackupExporter.collect(bookmarks, replaceRules, readConfig);
+    const result = new BackupExportResult();
+    const zipFileName: string = backupZipFileName(settings.webDavDeviceName, Date.now());
+    // 上游 onlyLatestBackup 时本地/云端文件名恒为 "backup.zip"（Backup.kt:326-330）
+    const localFileName: string = settings.onlyLatestBackup ? 'backup.zip' : zipFileName;
+    const targets: BackupModeTargets = backupModeTargets(mode);
+    BackupExporter.removeDir(stageDir);
+    fileIo.mkdirSync(stageDir);
+    try {
+      await BackupExporter.buildStagedZip(stageDir, zipPath, snapshot, result);
+      if (targets.local) {
+        await Backup.copyBackup(context, path, localFileName);
+      }
+      if (targets.webdav) {
+        try {
+          // 上游 AppWebDav.backUpWebDav(zipFileName)（Backup.kt:349）：上传用的是 zipFileName，
+          // 不是 onlyLatestBackup 后的 localFileName。
+          await AppWebDav.of(AppModule.backupSettingsRepository).backUpWebDav(zipFileName, zipPath);
+        } catch (err) {
+          Logger.error('备份上传至 webdav 失败: ' + (err as Error).message);
+        }
+      }
+    } finally {
+      BackupExporter.removeDir(stageDir);
+      BackupExporter.removeFile(zipPath);
+    }
+  }
+
+  /**
+   * 上游 copyBackup(context, uri, fileName) / copyBackup(rootFile, fileName) 两条分支的合并形态
+   * （Backup.kt:410-433）。path 为 null 走上游的 externalFilesDir 分支；否则按「目录 / 完整文件路径」
+   * 判定后整包拷贝。
+   */
+  private static async copyBackup(
+    context: common.UIAbilityContext,
+    path: string | null,
+    fileName: string
+  ): Promise<void> {
+    const zipPath: string = Backup.zipFilePath(context);
+    let dest: string;
+    if (path === null || path.length === 0) {
+      dest = context.filesDir + '/' + fileName;
+    } else if (fileIo.accessSync(path) && fileIo.statSync(path).isDirectory()) {
+      dest = path + '/' + fileName;
+    } else {
+      dest = path;
+    }
+    const src = await fileIo.open(zipPath, fileIo.OpenMode.READ_ONLY);
+    let out: fileIo.File | null = null;
+    try {
+      out = await fileIo.open(dest,
+        fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      await fileIo.copyFile(src.fd, out.fd);
+    } catch (err) {
+      throw new Error('备份拷贝失败 ' + dest + ': ' + (err as Error).message);
+    } finally {
+      if (out !== null) {
+        await fileIo.close(out);
+      }
+      await fileIo.close(src);
     }
   }
 }

@@ -20,7 +20,7 @@
  *    （model/remote/RemoteBookWebDav，本端未移植），四件事属同一条装配链，等那个类落地时一起接。
  *    目录不存在的后果不变：上传拿到非 2xx -> uploadBookProgress 返回 false。
  *  - 上游 isConfigured 只看「本地配了账号密码」（AppWebDav.kt:123-127），本端一致：不触发网络。
- *  - restoreWebDav 仍 fail-closed（恢复链缺环，见方法注释与 docs/known-deviations.md）。
+ *  - restoreWebDav 已按上游补齐全链（downloadTo → 删 backupPath → 解压 → Restore.restoreUnzipped\n *    → lastBackup），与 Backup.backupLocked 共用 BackupRestoreLock 互斥；差异见方法注释。
  */
 import { BookProgress } from '../data/entities/BookProgress';
 import { BackupSettings } from './config/settings/BackupSettings';
@@ -32,6 +32,12 @@ import { WebDavException } from './webdav/WebDavException';
 import { WebDavFile } from './webdav/WebDavFile';
 import { normalizeFileName, replaceReservedChar } from './webdav/WebDavUtils';
 import { AlphanumComparator } from '../utils/AlphanumComparator';
+import { common } from '@kit.AbilityKit';
+import { FileUtils } from '../utils/FileUtils';
+import { ZipUtils } from '../utils/ZipUtils';
+import { Backup } from './storage/Backup';
+import { BackupRestoreLock } from './storage/BackupRestoreLock';
+import { Restore } from './storage/Restore';
 
 /**
  * 上游 sealed interface WebDavConfigState（AppWebDav.kt:41-60）：Idle / Unconfigured /
@@ -361,25 +367,30 @@ export class AppWebDav {
    *     }
    *   }
    *
-   * 破坏性链在本端**仍缺环**，所以 fail-closed：在任何本地写（下载/删目录/解压）之前就抛错，
-   * 不下载半套、不删本地备份目录、不假装恢复成功。缺环清单（每条都已登记）：
-   *   1) Backup.backupPath / Backup.zipFilePath —— help/storage/Backup.ets:174-177 只有模块私有常量
-   *      STAGE_DIR_NAME / TEMP_ZIP_NAME，zip 落在 context.cacheDir 下且导出后被删，
-   *      没有上游那种「跨层可见的固定路径」入口；
-   *   2) Restore.restoreUnzipped(dir) —— help/storage/Restore.ets 只有 buildRestorePlan /
-   *      RestoreDataParser / 阅读记录归一，没有把解压结果写回数据库的执行面；
-   *   3) BackupRestoreLock（恢复期间互斥）—— 本端不存在；
-   *   4) LocalConfig.lastBackup —— constant/PreferKey.ets 只有 backupPath 键，lastBackup 未移植。
-   * 已具备的环：WebDav.downloadTo（本批补齐）、utils/ZipUtils.unZipToPath、utils/FileUtils.delete。
-   * 上游在未配置时是静默 no-op（authorization?.let）；本端**不**沿用静默——它正是「配置能填、
-   * 恢复实际不成立却看起来成功」的来源，改为显式抛错（差异登记在同一条 known-deviations 条目里）。
+   * 与上游的差异（登记 docs/known-deviations.md）：
+   *   1. 多一个 context 参数：上游由全局 appCtx 推出 Backup.zipFilePath / backupPath，
+   *      ArkTS 无全局 appCtx（与同文件 backUpWebDav 的第二参数同一平台边界口径）；
+   *   2. 未配置（authorization == null）时**不**沿用上游的静默 no-op，改为显式抛错——
+   *      静默正是「配置能填、恢复实际不成立却看起来成功」的来源；
+   *   3. LocalConfig.lastBackup 由 Backup.writeLastBackup 承担（LocalConfig.kt 整体未移植），
+   *      写在 lock 内、与上游同一位置。
+   * 失败语义：链上任一步抛错都直接透出（不解压半套、不吞），锁在 finally 内释放（BackupRestoreLock）。
    */
-  async restoreWebDav(name: string): Promise<void> {
-    throw new WebDavException('WebDav.restoreWebDav(' + name + '): 恢复执行链仍缺环，'
-      + 'fail-closed 不执行任何本地写。缺：Backup.backupPath/zipFilePath 的可见入口、'
-      + 'Restore.restoreUnzipped 执行面（help/storage/Restore.ets 只有计划/解析）、'
-      + 'BackupRestoreLock、LocalConfig.lastBackup；已具备：WebDav.downloadTo、'
-      + 'ZipUtils.unZipToPath、FileUtils.delete');
+  async restoreWebDav(name: string, context: common.UIAbilityContext): Promise<void> {
+    const authorization: Authorization | null = this.authorizationValue;
+    if (authorization === null) {
+      throw new WebDavException('WebDav.restoreWebDav(' + name + '): webDav没有配置');
+    }
+    const zipFilePath: string = Backup.zipFilePath(context);
+    const backupPath: string = Backup.backupPath(context);
+    await BackupRestoreLock.withLock(async (): Promise<void> => {
+      const webDav = new WebDav(this.rootWebDavUrl() + name, authorization);
+      await webDav.downloadTo(zipFilePath, true);
+      FileUtils.delete(backupPath);
+      await ZipUtils.unZipToPath(zipFilePath, backupPath);
+      await Restore.restoreUnzipped(backupPath);
+      await Backup.writeLastBackup(Date.now());
+    });
   }
 
   /**

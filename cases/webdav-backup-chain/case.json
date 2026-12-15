@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "webdav-backup-chain",
+  "title": "WebDAV 备份/恢复链（BackupRestoreLock 互斥 + 文件名/模式判定 + 两条链的调用顺序与 canonical 落库入口）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/Backup.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/BackupRestoreLock.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/AppWebDav.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；stage 用 canonical cases/_shared/runner.mjs（按 replay-plan.json 原样复制产品 .ets 再跑 check.ts）。A 类期望值由 README 的独立推导表产出，B 类是源码结构断言，证据边界见 README。"
+  },
+  "stages": [
+    {
+      "name": "check",
+      "title": "产品重放 + 结构断言（canonical cases/_shared/runner.mjs）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "webdav-backup-chain"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "items": 29,
+    "note": "判据 verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems>0；stdout 一行 JSON，见 README「复现」"
+  }
+}

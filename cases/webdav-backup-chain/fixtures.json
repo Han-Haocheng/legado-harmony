@@ -1,0 +1,42 @@
+{
+  "zipNameProbes": [
+    {
+      "id": "plain",
+      "deviceName": "",
+      "at": "2026-12-15T12:00:00Z"
+    },
+    {
+      "id": "device",
+      "deviceName": "HanPC",
+      "at": "2026-12-15T12:00:00Z"
+    },
+    {
+      "id": "reserved",
+      "deviceName": "a/b:c",
+      "at": "2026-12-15T12:00:00Z"
+    }
+  ],
+  "modeProbes": [
+    {
+      "id": "both",
+      "mode": "both"
+    },
+    {
+      "id": "local",
+      "mode": "local"
+    },
+    {
+      "id": "webdav",
+      "mode": "webdav"
+    },
+    {
+      "id": "empty",
+      "mode": ""
+    },
+    {
+      "id": "WebDAV",
+      "mode": "WebDAV"
+    }
+  ],
+  "note": "at 是 UTC 时刻；backupZipFileName 用本地日历取日期（上游 SimpleDateFormat 默认时区），本机 Asia/Shanghai(+08:00) 下三个探针都落在 2026-12-15。"
+}

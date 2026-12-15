@@ -11,8 +11,17 @@ import { BookContent, ContentProcessor } from '../help/book/ContentProcessor';
 import { createContentProcessor } from '../service/BookContentAdapter';
 import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppToast, BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from '../ui/common';
-import { BookInfoBookUi } from '../ui/book/info/BookInfoContract';
-import { DetailMenuKeys } from '../ui/book/info/detail/DetailOverlays';
+import {
+  BookInfoBookUi,
+  BookInfoIntent,
+  BookInfoIntentKind,
+  BookInfoMenuAction
+} from '../ui/book/info/BookInfoContract';
+import { BookInfoActionHost, BookInfoActionSinks } from '../ui/book/info/BookInfoActionHost';
+import { BookInfoPanels } from '../ui/book/info/BookInfoPanels';
+import { shareBookInfo } from '../ui/book/info/BookInfoShare';
+import { DetailMenuKeys, detailMenuIntentOf } from '../ui/book/info/detail/DetailOverlays';
+import { SearchBook } from '../service/source/schedule/SourceScheduler';
 import { BookType } from '../constant/BookType';
 import { RouteParams } from '../ui/main/routes/RouteParams';
 import { Bookmark } from '../data/entities/Bookmark';
@@ -37,7 +46,8 @@ import {
   ReaderTextAlignment,
   ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
-import { TextLayoutService } from '../service/TextLayoutService';
+import { ParagraphMeasurer } from '../feature/reader/core/layout/ParagraphMeasurer';
+import { ReaderParagraphStyle, ReaderParagraphStyleFactory } from '../feature/reader/core/style/ReaderParagraphStyleFactory';
 import { SearchHit } from '../service/BookSearchService';
 import { InBookSearchModel } from '../ui/book/search/InBookSearchModel';
 import { InBookSearchSheet } from '../ui/book/search/InBookSearchSheet';
@@ -83,7 +93,25 @@ import { ReadSettings } from '../help/config/settings/ReadSettings';
 import { ReadAloud, ReadAloudPlayRequest } from '../model/audio/ReadAloud';
 import { readAloudSessionStore } from '../model/audio/ReadAloudSessionStore';
 import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/ReadAloudTypes';
-import { ROUTE_REPLACE_RULES, ROUTE_BOOK_SOURCE_EDIT, ROUTE_BOOK_INFO, BookSourceEditParam } from '../ui/main/MainNavKey';
+import {
+  ROUTE_REPLACE_RULES,
+  ROUTE_BOOK_SOURCE_EDIT,
+  ROUTE_BOOK_INFO,
+  ROUTE_READ_BOOK,
+  ROUTE_BOOK_INFO_EDIT,
+  ROUTE_SOURCE_LOGIN,
+  ROUTE_BOOK_KNOWLEDGE,
+  ROUTE_SEARCH,
+  ROUTE_EXPLORE_SHOW,
+  BookSourceEditParam,
+  ReadBookParam,
+  BookInfoEditParam,
+  SourceLoginParam,
+  SearchParam,
+  BookKnowledgeParam,
+  BookInfoParam,
+  ExploreShowParam
+} from '../ui/main/MainNavKey';
 import { MainNavigator } from '../ui/main/MainNavigator';
 
 /** sheetType 分支键；SHEET_TOC 分支现挂统一书籍底栏 BookSheet（issue #284 四标签：目录/书籍信息/书签/笔记） */
@@ -295,6 +323,9 @@ export struct ReaderView {
   @State bookSheetTab: number = BookSheetTab.TOC;
   /** 书籍底栏书目投影（BookInfoBookUi 契约模型面，与详情整页同模型；组件不感知宿主实体） */
   @State bookSheetInfo: BookInfoBookUi = new BookInfoBookUi();
+  /** 详情动作宿主（issue #337）：面板内换源/分组/编辑信息/分享/更多真接线；实现单源见 ui/book/info */
+  private infoHost: BookInfoActionHost = new BookInfoActionHost();
+  @State infoVersion: number = 0;
   /** 可读章节数（不含卷）：「共 N 章」与进度条的分母 */
   private readableCount: number = 0;
   /** 正文图片解码缓存（换章清空，见 ReaderImageLoader） */
@@ -812,7 +843,7 @@ export struct ReaderView {
   private tipFontSize(isHeader: boolean): number {
     // 提示行渲染在正文区外（不占分页视口），字号超过视口高时钳到视口 1/4，防异常数据把行撑出屏幕
     const size: number = isHeader ? this.config.headerFontSize : this.config.footerFontSize;
-    const viewportVp: number = this.viewportHeightPx() / TextLayoutService.densityPx();
+    const viewportVp: number = this.viewportHeightPx() / ReaderParagraphStyleFactory.densityPx();
     return Math.min(size, Math.max(viewportVp / 4, 1));
   }
 
@@ -943,7 +974,7 @@ export struct ReaderView {
       return items;
     }
     const page: ReaderPage = this.pages[this.pageIndex];
-    const density: number = TextLayoutService.densityPx();
+    const density: number = ReaderParagraphStyleFactory.densityPx();
     let text: string = '';
     let paragraphIndex: number = -1;
     for (const element of page.elements) {
@@ -1435,14 +1466,14 @@ export struct ReaderView {
 
   /** 正文内容区宽/高（px）：分页与图片解码上限共用同一口径（density = px/vp，vp 尺寸乘它得 px） */
   private contentWidthPx(): number {
-    const density: number = TextLayoutService.densityPx();
-    const width: number = this.viewportWidthPx() - (this.config.paddingLeft + this.config.paddingRight) * density;
+    const width: number = this.viewportWidthPx() -
+      ReaderParagraphStyleFactory.vpToPx(this.config.paddingLeft + this.config.paddingRight);
     return width > 0 ? width : this.viewportWidthPx();
   }
 
   private contentHeightPx(): number {
-    const density: number = TextLayoutService.densityPx();
-    const height: number = this.viewportHeightPx() - (this.config.paddingTop + this.config.paddingBottom) * density;
+    const height: number = this.viewportHeightPx() -
+      ReaderParagraphStyleFactory.vpToPx(this.config.paddingTop + this.config.paddingBottom);
     return height > 0 ? height : this.viewportHeightPx();
   }
 
@@ -1517,6 +1548,9 @@ export struct ReaderView {
       this.loadMarkings();
     } else if (tab === BookSheetTab.INFO) {
       this.bookSheetInfo = this.buildSheetInfo();
+      // 信息面板的「更多」菜单条件位与动作需要 VM 快照：进信息标签即装载（幂等）
+      this.ensureInfoHostThen((): void => {
+      });
     }
     this.sheetType = SHEET_TOC;
     this.sheetVisible = true;
@@ -1683,34 +1717,29 @@ export struct ReaderView {
    * 分段各自调用 buildBlocks，语义坐标（chapterPosition）会在每段重新从 0 起算；它只随元素透传、
    * 不参与排版计算，渲染侧按「元素顺序 + paragraphIndex」成段，因此不影响分页结果。
    */
-  private measuredBlocks(fontSizePx: number, lineHeightPx: number): ReaderMeasuredBlock[] {
+  private measuredBlocks(style: ReaderParagraphStyle, bodyAlignment: ReaderTextAlignmentValue): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
-    const colorArgb: number = this.textColorArgb();
-    // A1（Refs #142）：测量字重与渲染同源——同一 textWeight()（config.textBold → 1→900/2→300/100..900 直取）
-    const fontWeight: number = this.textWeight();
-    // #277：对齐进测量链——textFullJustify（上游 ReadSettings.kt:16 默认 true）→ JUSTIFY，
-    // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
-    const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
-      ? ReaderTextAlignment.JUSTIFY : ReaderTextAlignment.START;
+    // #366 W1：内容区宽（px）作为测量约束宽，与分页器 contentWidthPx 同一口径
+    const constraintWidthPx: number = this.contentWidthPx();
+    // A1（Refs #142）：测量字重与渲染同源——同一 textWeight()（config.textBold → 1→900/2→300/100..900 直取），
+    // 由 ReaderParagraphStyleFactory.fromConfig 注入 style.fontWeight，此处不再就地重算。
     // A2（Refs #142）：页 0 标题预留——渲染侧在页 0 绘制章节标题 Text（titleSizeVp + Bold +
     // titleTop/BottomSpacing margin），分页面此前不知道其占高。这里用与渲染同源的参数把标题测成
     // emphasized 段插到块序列头部，分页器按真实占高预留；titleMode=2（隐藏）时双测同源地都不画也不留。
     if (this.showChapterTitle()) {
-      const titleSizePx: number = this.titleSizeVp() * TextLayoutService.densityPx();
-      const titleLineHeightPx: number = titleSizePx * (this.config.lineSpacingExtra / 10);
-      measured.push(TextLayoutService.buildTitleParagraph(
-        this.getUIContext(), this.currentTitle(), titleSizePx, titleLineHeightPx,
-        colorArgb, this.titleWeight(),
-        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START));
+      const titleStyle: ReaderParagraphStyle = ReaderParagraphStyleFactory.forTitle(
+        this.getUIContext(), this.config, this.titleSizeVp(), style.colorArgb, this.titleWeight(), this.titleTextAlign());
+      measured.push(ParagraphMeasurer.buildTitleBlock(
+        this.getUIContext(), this.currentTitle(), titleStyle,
+        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START, constraintWidthPx));
     }
     for (let i: number = 0; i < this.contentSegments.length; i++) {
       if (i > 0) {
         measured.push(new ReaderMeasuredBlockPageBreak());
       }
-      // 文本块逐字测量复用 TextLayoutService；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
+      // 文本块测量走唯一入口 ParagraphMeasurer（#366 W1）；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
       for (const block of ReaderContentBlockLayout.buildBlocks(
-        this.getUIContext(), this.contentSegments[i], fontSizePx, lineHeightPx,
-        colorArgb, this.imageSizes, fontWeight, bodyAlignment)) {
+        this.getUIContext(), this.contentSegments[i], style, bodyAlignment, this.imageSizes, constraintWidthPx)) {
         measured.push(block);
       }
     }
@@ -1727,36 +1756,40 @@ export struct ReaderView {
       return;
     }
     try {
-      const density: number = TextLayoutService.densityPx();
-      const fontSizePx: number = this.config.textSize * density;
-      // 上游把行距存成 1/10 倍数（lineSpacingExtra = 12 即 1.2 倍），这里换算回倍数再乘字号
-      const lineHeightPx: number = fontSizePx * (this.config.lineSpacingExtra / 10);
-      const blocks: ReaderMeasuredBlock[] = this.measuredBlocks(fontSizePx, lineHeightPx);
+      const density: number = ReaderParagraphStyleFactory.densityPx();
+      // #366 W1：字号 / 行高 / 字距 / 段距的唯一产地（fp2px 语义；旧式 textSize × density 只在 fontScale=1 成立）
+      const style: ReaderParagraphStyle = ReaderParagraphStyleFactory.fromConfig(
+        this.getUIContext(), this.config, this.textColorArgb(), this.textWeight(), this.bodyTextAlign());
+      // #277：对齐进测量链——textFullJustify（上游 ReadSettings.kt:16 默认 true）→ JUSTIFY，
+      // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
+      const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
+        ? ReaderTextAlignment.JUSTIFY : ReaderTextAlignment.START;
+      const blocks: ReaderMeasuredBlock[] = this.measuredBlocks(style, bodyAlignment);
       const config = new ReaderPaginationConfig({
         chapterIndex: this.chapterIndex,
         chapterTitle: this.currentTitle(),
-        viewportWidthPx: Math.round(this.areaWidthPx),
-        viewportHeightPx: Math.round(this.areaHeightPx),
+        // 契约（#365 ⑨）：视口只在 onAreaChange 的 area→px 换算点整数化一次，此处与分页器内一律不再取整
+        viewportWidthPx: this.areaWidthPx,
+        viewportHeightPx: this.areaHeightPx,
         // 四边内边距各自取值（上游 paddingLeft/Top/Right/Bottom 分档存，面板里也是四个滑杆）
-        paddingLeftPx: this.config.paddingLeft * density,
-        paddingTopPx: this.config.paddingTop * density,
-        paddingRightPx: this.config.paddingRight * density,
-        paddingBottomPx: this.config.paddingBottom * density,
-        lineHeightPx: lineHeightPx,
-        baselineOffsetPx: lineHeightPx * 0.8,
+        paddingLeftPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingLeft),
+        paddingTopPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingTop),
+        paddingRightPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingRight),
+        paddingBottomPx: ReaderParagraphStyleFactory.vpToPx(this.config.paddingBottom),
+        lineHeightPx: style.lineHeightPx,
+        baselineOffsetPx: style.lineHeightPx * 0.8,
         // 段距直接进分页：上游 paragraphSpacingPx = 正文行高 × paragraphSpacing / 10
-        paragraphSpacingPx: lineHeightPx * (this.config.paragraphSpacing / 10),
+        paragraphSpacingPx: style.paragraphSpacingPx,
         // A2（Refs #142）：页 0 标题预留接线——同一来源（config.titleTopSpacing/titleBottomSpacing，vp→px），
         // 与渲染侧标题 Text margin（view/ReaderView.ets:1899-1901）同字段
-        titleTopSpacingPx: this.config.titleTopSpacing * density,
-        titleBottomSpacingPx: this.config.titleBottomSpacing * density,
-        // #277：字距进分页——上游 letterSpacingPx = bodyPaint.letterSpacing × textSize
-        //（LegacyReaderChapterPaginator.kt:292），em × fontSizePx 同式；逐字测量宽度不含字距，
-        // 分页器在断行/推进时按字符间距始加（ReaderPaginator.ets :1109/:1437）
-        letterSpacingPx: this.config.letterSpacing * fontSizePx
+        titleTopSpacingPx: ReaderParagraphStyleFactory.vpToPx(this.config.titleTopSpacing),
+        titleBottomSpacingPx: ReaderParagraphStyleFactory.vpToPx(this.config.titleBottomSpacing),
+        // #277：字距进分页——分页器在断行/推进时按字符间距累加（ReaderPaginator.ets :1109/:1437）
+        // #366 W1：统一为渲染侧 fp 字距（fp2px），旧式 letterSpacing × fontSizePx 与渲染差 20 倍
+        letterSpacingPx: style.letterSpacingPx
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
-      Logger.info('[ReaderPerf] paginate vp=' + Math.round(this.areaWidthPx).toString() + 'x' + Math.round(this.areaHeightPx).toString() + ' density=' + density.toFixed(2) + ' fs=' + fontSizePx.toFixed(1) + ' lh=' + lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
+      Logger.info('[ReaderPerf] paginate vp=' + this.areaWidthPx.toString() + 'x' + this.areaHeightPx.toString() + ' density=' + density.toFixed(2) + ' fs=' + style.fontSizePx.toFixed(1) + ' lh=' + style.lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());
       const pageStats: string[] = [];
       for (let pi = 0; pi < Math.min(result.length, 4); pi++) {
         let maxB: number = 0;
@@ -1893,21 +1926,111 @@ export struct ReaderView {
   }
 
   /**
-   * 「更多」/换源/分组/编辑信息/分享/「整页」的统一目的地：详情控制机能（BookInfoViewModel 与
-   * 分组/换源面板）只在整页宿主装配，阅读页宿主侧落到整页升格入口（整页仍存在，只换入口）。
+   * 「整页」升格入口的目的地（issue #337 后本屏只剩这一个用途）：独立详情整页是完整详情目的地，
+   * 面板内的换源/分组/编辑信息/分享/更多不再落这里。
    */
   private openBookInfoForSheetAction(): void {
     this.sheetVisible = false;
     MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, RouteParams.bookInfo(this.book));
   }
 
-  /** 「更多」菜单分派：目录刷新本屏可服务，其余落到整页升格入口（键面来自 detail/DetailOverlays 单源） */
-  private handleSheetMenuAction(key: string): void {
+  /**
+   * 详情副作用落地（阅读页宿主）：能就地服务的就地服务，需要别的屏的走既有路由。
+   * 「有哪些副作用」的单源在 ui/book/info/BookInfoActionHost.runEffects。
+   */
+  private infoSinks(): BookInfoActionSinks {
+    const sinks: BookInfoActionSinks = new BookInfoActionSinks();
+    sinks.showMessage = (message: string): void => {
+      AppToast.show(message);
+    };
+    sinks.openReader = (bookUrl: string, inBookshelf: boolean, chapterChanged: boolean): void => {
+      if (bookUrl === this.book.bookUrl) {
+        return; // 已在本书阅读页
+      }
+      const param: ReadBookParam = new ReadBookParam();
+      param.bookUrl = bookUrl;
+      param.inBookshelf = inBookshelf;
+      param.chapterChanged = chapterChanged;
+      MainNavigator.navigateToRoute(ROUTE_READ_BOOK, param);
+    };
+    sinks.openToc = (): void => {
+      // 阅读页自身就是目录底栏宿主：切到目录标签并把本屏展示序列填好
+      this.tocSheetChapters = this.tocDisplayChapters();
+      this.bookSheetTab = BookSheetTab.TOC;
+      saveBookSheetLastTab(BookSheetTab.TOC);
+      this.sheetType = SHEET_TOC;
+      this.sheetVisible = true;
+    };
+    sinks.openBookInfoEdit = (bookUrl: string): void => {
+      const param: BookInfoEditParam = new BookInfoEditParam();
+      param.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_INFO_EDIT, param);
+    };
+    sinks.openSourceLogin = (sourceUrl: string): void => {
+      const param: SourceLoginParam = new SourceLoginParam();
+      param.sourceUrl = sourceUrl;
+      MainNavigator.navigateToRoute(ROUTE_SOURCE_LOGIN, param);
+    };
+    sinks.openSearch = (keyword: string): void => {
+      const param: SearchParam = new SearchParam();
+      param.key = keyword;
+      MainNavigator.navigateToRoute(ROUTE_SEARCH, param);
+    };
+    sinks.openKnowledge = (bookUrl: string): void => {
+      const param: BookKnowledgeParam = new BookKnowledgeParam();
+      param.bookUrl = bookUrl;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_KNOWLEDGE, param);
+    };
+    sinks.openBookInfo = (name: string, author: string, origin: string, coverPath: string): void => {
+      const param: BookInfoParam = new BookInfoParam();
+      param.name = name;
+      param.author = author;
+      param.origin = origin;
+      param.coverPath = coverPath;
+      MainNavigator.navigateToRoute(ROUTE_BOOK_INFO, param);
+    };
+    sinks.openExploreShow = (sourceUrl: string): void => {
+      const param: ExploreShowParam = new ExploreShowParam();
+      param.bookSourceUrl = sourceUrl;
+      MainNavigator.navigateToRoute(ROUTE_EXPLORE_SHOW, param);
+    };
+    sinks.shelfChanged = (): void => {
+      MainNavigator.requestShelfRefresh();
+    };
+    sinks.finish = (): void => {
+      this.sheetVisible = false;
+    };
+    return sinks;
+  }
+
+  /** 装载详情 VM（幂等）后执行动作：把「面板动作」与「VM 是否已装载」解耦 */
+  private ensureInfoHostThen(action: () => void): void {
+    this.infoHost.load(this.book.bookUrl, this.book.name, this.book.author, this.book.origin, this.book.coverPath)
+      .then((): void => {
+        this.infoVersion = this.infoHost.version;
+        action();
+      })
+      .catch((err: Error): void => {
+        Logger.error('ReaderView info host load failed: ' + err.message);
+      });
+  }
+
+  /** 面板动作统一入口：先收书籍底栏再分派意图（层级两层制，不做 sheet 叠 sheet） */
+  private runInfoIntent(intent: BookInfoIntent): void {
+    this.sheetVisible = false;
+    this.ensureInfoHostThen((): void => {
+      this.infoHost.dispatch(intent, this.infoSinks());
+      this.infoVersion = this.infoHost.version;
+    });
+  }
+
+  /** 「更多」菜单分派：目录刷新本屏可服务，其余按 detail/DetailOverlays 单源意图走 VM */
+  private runInfoMenuKey(key: string): void {
     if (key === DetailMenuKeys.REFRESH) {
       this.refreshTocAction();
       return;
     }
-    this.openBookInfoForSheetAction();
+    this.runInfoIntent(detailMenuIntentOf(key));
   }
 
   /** 菜单动作 → 既有半模态面板（芯内只有这一套面板，不重建第二套）。 */
@@ -2143,6 +2266,10 @@ export struct ReaderView {
       bookInfo: this.bookSheetInfo,
       chapterCount: this.readableCount,
       inBookshelf: true,
+      // 「更多」菜单条件位从 VM 快照取（与详情页同源；本地书无书源 -> 书源门控项隐藏）
+      bookSourceUi: this.infoHost.snapshot().bookSourceUi,
+      deleteAlertEnabled: this.infoHost.snapshot().deleteAlertEnabled,
+      bookPrivate: this.infoHost.snapshot().bookPrivate,
       onInfoRead: (): void => {
         this.sheetVisible = false;
       },
@@ -2152,19 +2279,25 @@ export struct ReaderView {
         saveBookSheetLastTab(BookSheetTab.TOC);
       },
       onInfoChangeSource: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：收底栏后进换源面板（ui/book/info/detail/DetailSourceSheet，单源）
+        this.runInfoIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
       },
       onInfoGroup: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：分组面板（DetailGroupSheet）确认落库由 VM SELECT_GROUP 负责
+        this.runInfoIntent(BookInfoIntent.of(BookInfoIntentKind.SELECT_GROUP));
       },
       onInfoEditInfo: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：编辑信息菜单动作 -> 详情 VM 的 EDIT 副作用 -> ROUTE_BOOK_INFO_EDIT
+        this.runInfoIntent(BookInfoIntent.menu(BookInfoMenuAction.EDIT));
       },
       onInfoShare: (): void => {
-        this.openBookInfoForSheetAction();
+        // 真接线：系统分享（与详情页动作行同一实现）
+        this.sheetVisible = false;
+        shareBookInfo(this.getUIContext(), this.bookSheetInfo);
       },
       onInfoMenuAction: (key: string): void => {
-        this.handleSheetMenuAction(key);
+        // 「更多」键 -> 动作 = detail/DetailOverlays 单源映射
+        this.runInfoMenuKey(key);
       },
       onOpenFullDetail: (): void => {
         this.openBookInfoForSheetAction();
@@ -2424,15 +2557,17 @@ export struct ReaderView {
         // 正文区域底色取阅读配置（bgStr / bgStrNight），工具栏与面板仍用主题色板
         .backgroundColor(this.pageBackground())
         .onAreaChange((oldValue: Area, newValue: Area) => {
-          // Area.width/height 单位是 vp（官方 onAreaChange 口径）；densityPx() 是 px/vp，
-          // 分页器与逐字测量全 px 口径，这里必须乘回 px：不乘会把视口缩小 density 倍，
-          // 每页只装 1/density 的内容，正是「下半空白」形态。半屏根因以设备打点数据归层为准。
-          const w: number = Number(newValue.width) * TextLayoutService.densityPx();
-          const h: number = Number(newValue.height) * TextLayoutService.densityPx();
-          if (w > 0 && h > 0 && (Math.abs(w - this.areaWidthPx) > 2 || Math.abs(h - this.areaHeightPx) > 2)) {
-            Logger.info('[ReaderPerf] onAreaChange raw=' + Number(newValue.width).toFixed(1) + 'x' + Number(newValue.height).toFixed(1) + ' density=' + TextLayoutService.densityPx().toFixed(2) + ' px=' + w.toFixed(0) + 'x' + h.toFixed(0));
-            this.areaWidthPx = w;
-            this.areaHeightPx = h;
+          // Area.width/height 单位是 vp（官方 onAreaChange 口径）；分页器与逐字测量全 px 口径，
+          // 这里必须乘回 px：不乘会把视口缩小 density 倍，每页只装 1/density 的内容，正是「下半空白」形态。
+          // 契约（#365 ⑨）：整数化只允许发生在这里（area→px 换算点），进入 ReaderPaginationConfig 后禁止再取整。
+          const w: number = ReaderParagraphStyleFactory.vpToPx(Number(newValue.width));
+          const h: number = ReaderParagraphStyleFactory.vpToPx(Number(newValue.height));
+          const wPx: number = Math.round(w);
+          const hPx: number = Math.round(h);
+          if (wPx > 0 && hPx > 0 && (Math.abs(wPx - this.areaWidthPx) > 2 || Math.abs(hPx - this.areaHeightPx) > 2)) {
+            Logger.info('[ReaderPerf] onAreaChange raw=' + Number(newValue.width).toFixed(1) + 'x' + Number(newValue.height).toFixed(1) + ' density=' + ReaderParagraphStyleFactory.densityPx().toFixed(2) + ' px=' + w.toFixed(0) + 'x' + h.toFixed(0));
+            this.areaWidthPx = wPx;
+            this.areaHeightPx = hPx;
             this.paginateChapter();
           }
         })
@@ -2459,6 +2594,19 @@ export struct ReaderView {
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .margin({ bottom: 72 })
       }
+
+      // issue #337：面板内详情动作的真落地层（分组/换源/编辑信息/分享/更多；一份实现两宿主共用）
+      BookInfoPanels({
+        vm: this.infoHost.vm,
+        version: this.infoVersion,
+        onIntent: (intent: BookInfoIntent): void => {
+          this.infoHost.dispatch(intent, this.infoSinks());
+          this.infoVersion = this.infoHost.version;
+        },
+        onSearchInSource: (sourceUrl: string, keyword: string): Promise<SearchBook[]> => {
+          return this.infoHost.searchInSource(sourceUrl, keyword);
+        }
+      })
     }
     .width('100%')
     .height('100%')
