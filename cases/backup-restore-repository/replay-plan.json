@@ -1,0 +1,61 @@
+{
+  "out": "out/case/backup-restore-repository",
+  "files": [
+    {
+      "src": "entry/src/main/ets/data/repository/BackupRestoreRepository.ets",
+      "out": "BackupRestoreRepository.ts",
+      "replaces": [
+        [
+          "from '../../domain/gateway/BackupRestoreGateway'",
+          "from './stub-gateway.ts'"
+        ],
+        [
+          "from '../../help/storage/Backup'",
+          "from './stub-backup.ts'"
+        ],
+        [
+          "from '../../help/storage/Restore'",
+          "from './stub-restore.ts'"
+        ],
+        [
+          "from '../../di/AppModule'",
+          "from './stub-appmodule.ts'"
+        ]
+      ]
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/backup-restore-repository/stub-recorder.ts",
+      "out": "stub-recorder.ts"
+    },
+    {
+      "src": "cases/backup-restore-repository/stub-backup.ts",
+      "out": "stub-backup.ts"
+    },
+    {
+      "src": "cases/backup-restore-repository/stub-restore.ts",
+      "out": "stub-restore.ts"
+    },
+    {
+      "src": "cases/backup-restore-repository/stub-gateway.ts",
+      "out": "stub-gateway.ts"
+    },
+    {
+      "src": "cases/backup-restore-repository/stub-appmodule.ts",
+      "out": "stub-appmodule.ts"
+    },
+    {
+      "src": "cases/backup-restore-repository/check.ts",
+      "out": "check.ts"
+    },
+    {
+      "src": "cases/backup-restore-repository/golden.json",
+      "out": "golden.json"
+    }
+  ],
+  "nodeArgs": [
+    "--experimental-strip-types"
+  ],
+  "entry": "check.ts"
+}
