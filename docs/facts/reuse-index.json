@@ -215,7 +215,7 @@
       "canonical": "entry/src/main/ets/ui/reader/ReaderMenuDefs.ets",
       "mergeTarget": "entry/src/main/ets/ui/reader/ReaderMenuDefs.ets",
       "status": "canonical",
-      "callers": 2,
+      "callers": 5,
       "upstream": "app/src/main/java/io/legado/app/ui/book/read/ReadMenuActionDefs.kt（动作三元组）+ ReadBookMenuBarBottom.kt（滑杆区间）",
       "deletePlan": null,
       "aliases": [
@@ -225,7 +225,7 @@
         "菜单动作表"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-13 reader-complete 登记新增：阅读菜单动作分派只认这一张表，新增动作先加 ID 再补 ReaderView.onMenuAction 分支"
+      "note": "2026-12-13 reader-complete 登记新增：阅读菜单动作分派只认这一张表，新增动作先加 ID 再补 ReaderView.onMenuAction 分支。callers 2026-12-16 复算：此前 2 为陈旧值，实际 5（ReaderBottomBar / ReaderChrome / ReaderMenu / ReaderShell / ReaderView）。"
     },
     {
       "id": "ui-preview",
