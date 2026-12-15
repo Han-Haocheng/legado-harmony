@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-15T12:52:18.047Z",
+  "written_at": "2026-12-15T15:48:48.115Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -398,24 +398,18 @@
     "gateJsonEnvelope": {
       "kind": "gate",
       "unit": "files",
-      "count": 7,
+      "count": 1,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
       "mergeTarget": "scripts/_report.mjs",
-      "mergeTargetExists": false,
+      "mergeTargetExists": true,
       "allowedList": null,
       "cmd": "node scripts/check-no-dup.mjs --json --family gateJsonEnvelope",
       "cmdKind": "script",
       "cmdMissing": false,
       "files": {
-        "scripts/check-commit-facts.mjs": 1,
-        "scripts/check-no-dup.mjs": 1,
-        "scripts/ci-slice-verdict.mjs": 1,
-        "scripts/fact.mjs": 1,
-        "scripts/gate-harmony-reach.mjs": 1,
-        "scripts/gate-harmony-slice.mjs": 1,
-        "scripts/ui-assert.mjs": 1
+        "scripts/_report.mjs": 1
       }
     },
     "gateHelpText": {

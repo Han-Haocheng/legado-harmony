@@ -21,7 +21,7 @@
         "重放清单漂移"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #402 登记。近邻但不同面：testdata/reader-pagination/check-drift.mjs（#360）只判 reader-pagination 的 ts 镜像逐字节一致；本族判 cases/ 全量的产品依赖（钉值 / 重放清单 import 覆盖 / 未钉），覆盖 #398 那起「定稿后被产品改动」的静默漂移。callers=0：尚未接 CI（改 .github/workflows 须用户批准），接线步骤见 PR。本脚本机读输出不含 gateJsonEnvelope 族的 field 集（该族 canonical scripts/_report.mjs 未落地），故未并入该族：若裁决要求并入，做法是先落 _report.mjs 再连带旧副本一起迁移。"
+      "note": "2026-12-15 issue #402 登记。近邻但不同面：testdata/reader-pagination/check-drift.mjs（#360）只判 reader-pagination 的 ts 镜像逐字节一致；本族判 cases/ 全量的产品依赖（钉值 / 重放清单 import 覆盖 / 未钉），覆盖 #398 那起「定稿后被产品改动」的静默漂移。callers=0：尚未接 CI（改 .github/workflows 须用户批准），接线步骤见 PR。本脚本机读输出走 gateJsonEnvelope 族的 canonical scripts/_report.mjs（2026-12-15 同一 PR 落地并 adopt；裁决：既有口径优先，pass/verdict 固定字段）。"
     },
     {
       "id": "readerChrome",
@@ -713,15 +713,16 @@
       "capability": "机读输出 {pass, verdict} 与 exit code",
       "canonical": "scripts/_report.mjs",
       "mergeTarget": "scripts/_report.mjs",
-      "status": "migrating",
-      "callers": 6,
+      "status": "canonical",
+      "callers": 7,
       "upstream": null,
-      "deletePlan": "docs/facts/no-dup-migration.md 批次 7",
+      "deletePlan": null,
       "aliases": [
         "verdict",
         "JSON 信封",
         "--json"
       ],
+      "detectNote": "2026-12-15 #402：探测口径收紧为「源文件同时出现 pass 字段与 verdict 字段」，只降不升。旧口径 /verdict/ + /JSON.stringify/ 把 6 个假阳算进来（gate-harmony-reach/gate-harmony-slice 的 verdict 是内部判定对象名、check-no-dup 是族定义文本、ci-slice-verdict 是文件名撞词、fact/check-commit-facts 是 Fact 记录字段）——它们都不实现 {pass, verdict} 信封。读数：7 → 0（canonical 落地前）→ 1（落地后，即本 canonical）；基线见 scripts/no-dup-baseline.json。",
       "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family gateJsonEnvelope"
     },
     {
