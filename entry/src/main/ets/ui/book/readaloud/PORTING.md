@@ -4,18 +4,42 @@
 
 ## 朗读设置内容（ReadAloudConfigContent.ets）
 
-上游：`ui/book/readaloud/config/ReadAloudConfigContent.kt`。
+上游：`ui/book/read/sheet/ReadAloudConfigContent.kt`（pin 2e2c63c，619 行；三 tab = 常规 `:94` / 引擎与音色 `:95` / 角色与配乐 `:96`）。
 
-- [x] 语速（ttsSpeechRate 1-10，ReadAloudSettings.ets:76）
-- [x] 段落间隔（ttsParagraphInterval）
-- [x] 定时停止（ttsTimer 分钟）
-- [x] 显示朗读悬浮胶囊（showReadAloudCapsule）
-- [x] 胶囊自动收起（capsuleAutoCollapse）
-- [x] 退出阅读页继续朗读（keepReadAloudOnExit）
-- [x] 媒体键控制朗读（readAloudByMediaButton）
-- [x] 朗读引擎选择（ttsEngine）：数据源 = `help/audio/ReadAloudEngineCatalog.ets`（系统源能力项 + `HttpTtsEngineRepository` 的 HTTP 源，上游 `ReadAloudDelegate.kt:142-178`）；选择落 `PreferKey.ttsEngine`（上游 `ReadAloudPlayerCoordinator.kt:424`）。系统项在本 SDK 恒不可用，行内标注「不可用」+ 原因（不隐藏、不冒充可用）
-- [ ] AI 语音分析（speechAnalysisMode）：不可用 —— AI 分析器未接入朗读链路
+三 tab 行面（2026-12-15 issue #405 波2-b；逐行上游锚点见 .ets 文件头，判据见 `cases/readaloud-config-rows/`）：
+
+- tab 0 常规（上游 :118-246）
+  - [x] 默认朗读界面（defaultInterface）
+  - [x] 忽略音频焦点（ignoreAudioFocus）
+  - [x] 来电时暂停朗读（pauseReadAloudWhilePhoneCalls；开关随 ignoreAudioFocus 可用）
+  - [x] 朗读时保持唤醒（readAloudWakeLock）
+  - [x] 显示朗读悬浮胶囊（showReadAloudCapsule）/ 胶囊自动收起（capsuleAutoCollapse）
+  - [x] 胶囊外观 → ROUTE_CAST_CAPSULE_STYLE（仅胶囊开启时）
+  - [x] 重置胶囊位置（capsuleOffsetX / capsuleOffsetY = 0）
+  - [x] 退出阅读页继续朗读（keepReadAloudOnExit）
+  - [x] 媒体键控制朗读（readAloudByMediaButton）/ 媒体键按一下到下一章（mediaButtonPerNext）
+  - [x] 系统媒体控制兼容开关（systemMediaControlCompatibilityChange）/ Android 媒体控制（androidMediaControlEnabled）
+  - [x] 流式直读音频（streamReadAloudAudio）
+  - [x] 语速（ttsSpeechRate 1-10）/ 定时停止（ttsTimer 分钟）——本端额外保留行（上游值项在播放器面板）
+  - [ ] 播放器背景模式 / 悬浮窗权限入口 / 电池优化入口：登记不建（见 docs/known-deviations.md「朗读设置行（#405）」节）
+- tab 1 引擎与音色（上游 :247-442）
+  - [x] 朗读引擎选择（ttsEngine）：数据源 = `help/audio/ReadAloudEngineCatalog.ets`（系统源能力项 + `HttpTtsEngineRepository` 的 HTTP 源，上游 `ReadAloudDelegate.kt:142-178`）；选择落 `PreferKey.ttsEngine`（上游 `ReadAloudPlayerCoordinator.kt:424`）。系统项在本 SDK 恒不可用，行内标注「不可用」+ 原因（不隐藏、不冒充可用）
+  - [x] TTS 缓存入口 → ROUTE_TTS_CACHE
+  - [x] 预下载段数（audioPreDownloadNum）/ 预合成并发（ttsPreSynthesisConcurrency）
+  - [x] 段落间隔（ttsParagraphInterval，0-10 秒；单位口径差异见 known-deviations）
+  - [x] 音频缓存保留时长（audioCacheCleanTime，天）
+  - [x] 语音分析方式（speechAnalysisMode）/ 推理等级（speechAnalysisReasoningLevel）
+  - [x] 内容划分方式（contentSplitMode）/ 按符号划分的标点（contentSplitSymbols，至少保留一个）
+  - [ ] 系统 TTS 配置 / 引擎与音色独立子页 / 清空缓存：登记不建（同上节）
+- tab 2 角色与配乐（上游 :444-514）
+  - [x] 使用多音色朗读（useMultiSpeaker）/ 多角色分配（multiRoleCast）
+  - [x] 本书角色配音 → ROUTE_CAST_ROLES；角色声音池 → ROUTE_CAST_VOICES
+  - [x] 背景音乐分配（bgmAssign）；背景音乐池 → ROUTE_CAST_EFFECTS（focus=bgm）
+  - [ ] 本章配乐总览 / AI 识别配乐场景：登记不建（阅读器浮层与 AI 链路未建）
+
+- 读写断言：每行 → ReadAloudSettings 字段 → PreferKey 两向在场（`node cases/readaloud-config-rows/verify.mjs --stage all`）
 - 宿主：`CastVoicePoolScreen`（设置 → 朗读 / 音色池）顶部；音色与试听仍在音色池页。
+- 未验证（设备项）：逐行读写落库、三 tab 切换、胶囊外观与三个跳转入口的实际效果（归 device 角色）。
 
 ## 朗读设置 hub（cast/MultiRoleRuleScreen.ets）
 
