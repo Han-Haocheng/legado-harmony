@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "mobi-import-fail-loud",
+  "title": "MOBI/AZW3 导入拒识（#345）：产品 ImportService 闸口 Node 重放，显式错误 + books 零写入 + 拆闸阳性对照",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/LocalBook.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/MobiFile.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游对 mobi/azw3 有真解析（lib/mobi/**，pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；本端按 #345 缺口登记整层未移植、导入闸口 fail-loud 显式拒绝。上游没有「拒识」对应实现，故本 case 不产上游 golden / fidelity 读数，只验证本端拒识行为（见 expected.note）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "replay",
+      "title": "产品 ImportService.importGivenFiles 在 Node 重放：4 个拒识场景 + txt 对照 + 拆闸阳性对照",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "mobi-import-fail-loud"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "reject-checks",
+      "title": "拒识判据对拍（46 项手写期望：显式错误 + books 零写入 + 阳性对照 + 静态闸口序）",
+      "argv": [
+        "node",
+        "cases/mobi-import-fail-loud/reject-checks.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "items": 46,
+    "note": "判据 = reject-checks 的 46 项手写期望全等（rc=0）：4 个拒识场景（.mobi/.azw3/.azw/.MOBI）显式抛 NoStackTraceException('暂不支持 MOBI/AZW3：…') 且写链零调用、books 行数 2→2；txt 对照闸口放行（prepare 被调）；拆闸阳性对照必须变为「无错 + 写链被调」（防 fail-open 自证）；静态读数核闸口序与后缀表。无上游等价参照（上游是 MobiFile 真解析），不产 fidelity 读数。"
+  }
+}
