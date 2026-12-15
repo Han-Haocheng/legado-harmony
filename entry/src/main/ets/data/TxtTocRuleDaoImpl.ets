@@ -96,6 +96,32 @@ export class TxtTocRuleDaoImpl implements TxtTocRuleDao {
     await this.store.executeSql('DELETE FROM txt_toc_rules');
   }
 
+  /** 上游 deleteDefault()：delete from txtTocRules where id < 0（内置规则 id 为负） */
+  async deleteDefault(): Promise<void> {
+    await this.store.executeSql('DELETE FROM txt_toc_rules WHERE id<0');
+  }
+
+  /** 上游 minOrder：select ifNull(min(serialNumber), 0) from txtTocRules */
+  async minOrder(): Promise<number> {
+    return await this.scalarOrder('SELECT ifNull(min(serial_number), 0) FROM txt_toc_rules');
+  }
+
+  /** 上游 maxOrder：select ifNull(max(serialNumber), 0) from txtTocRules */
+  async maxOrder(): Promise<number> {
+    return await this.scalarOrder('SELECT ifNull(max(serial_number), 0) FROM txt_toc_rules');
+  }
+
+  /** minOrder/maxOrder 共用的单值 SQL 读取（上游两条 @Query 同为 ifNull(...) 语义） */
+  private async scalarOrder(sql: string): Promise<number> {
+    const rs: relationalStore.ResultSet = await this.store.querySql(sql);
+    try {
+      if (!rs.goToNextRow()) return 0;
+      return rs.getLong(0);
+    } finally {
+      rs.close();
+    }
+  }
+
   private readRow(rs: relationalStore.ResultSet): TxtTocRule {
     const r = new TxtTocRule();
     r.id = rs.getLong(rs.getColumnIndex('id'));

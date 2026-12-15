@@ -46,4 +46,33 @@ export class TxtTocRule {
     r.enable = other.enable;
     return r;
   }
+
+  /**
+   * 上游 TxtTocRule.kt:21-23 hashCode() = id.hashCode()。
+   * Kotlin Long.hashCode() = (int)(v xor (v ushr 32))；JS 位运算只有 32 位，
+   * 故先拆出 64 位无符号高低半字（负数按补码），再由 `^` 的 ToInt32 截断成有符号 32 位。
+   */
+  hashCode(): number {
+    const value: number = Math.trunc(this.id);
+    const abs: number = Math.abs(value);
+    let hi: number = Math.floor(abs / 4294967296) % 4294967296;
+    let lo: number = Math.floor(abs % 4294967296);
+    if (value < 0) {
+      if (lo === 0) {
+        hi = (4294967296 - hi) % 4294967296;
+      } else {
+        lo = 4294967296 - lo;
+        hi = 4294967295 - hi;
+      }
+    }
+    return lo ^ hi;
+  }
+
+  /** 上游 TxtTocRule.kt:25-30 equals(other: Any?)：按主键 id 判定，非 TxtTocRule 一律 false */
+  equals(other: TxtTocRule | null): boolean {
+    if (other === null || other === undefined) {
+      return false;
+    }
+    return other.id === this.id;
+  }
 }
