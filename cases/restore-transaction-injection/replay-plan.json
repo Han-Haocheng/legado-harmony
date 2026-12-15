@@ -1,0 +1,56 @@
+{
+  "out": "out/case/restore-transaction-injection",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/storage/Restore.ets",
+      "out": "Restore.ts",
+      "replaces": [
+        ["from '../../data/entities/Book'", "from './stub-entities.ts'"],
+        ["from '../../constant/BookType'", "from './BookType.ts'"],
+        ["from '../../data/entities/Bookmark'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/BookMarking'", "from './stub-entities.ts'"],
+        ["from '../../data/BookMarkingCodec'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/ReplaceRule'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/BookSource'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/RssSource'", "from './stub-entities.ts'"],
+        ["from '../config/ReadBookConfig'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/BookGroup'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/TxtTocRule'", "from './stub-entities.ts'"],
+        ["from '../../data/entities/readRecord/ReadRecordIdentity'", "from './stub-entities.ts'"],
+        ["from '@kit.AbilityKit'", "from './stub-kit.ts'"],
+        ["from '@kit.CoreFileKit'", "from './stub-kit.ts'"],
+        ["from '../../di/AppModule'", "from './stub-appmodule.ts'"],
+        ["from '../../data/AppDatabase'", "from './stub-appdatabase.ts'"],
+        ["from './Backup'", "from './stub-storage.ts'"],
+        ["from './BackupRestoreLock'", "from './stub-storage.ts'"],
+        ["from '../../service/BookSourceImport'", "from './stub-storage.ts'"],
+        ["from '../../service/backup/BackupSupport'", "from './BackupSupport.ts'"],
+        ["from './BackupConfig'", "from './BackupConfig.ts'"],
+        ["from '../../utils/AppLog'", "from './AppLog.ts'"]
+      ]
+    },
+    { "src": "entry/src/main/ets/constant/BookType.ets", "out": "BookType.ts" },
+    { "src": "entry/src/main/ets/service/backup/BackupSupport.ets", "out": "BackupSupport.ts" },
+    {
+      "src": "entry/src/main/ets/help/storage/BackupConfig.ets",
+      "out": "BackupConfig.ts",
+      "replaces": [["from '../../constant/PreferKeys'", "from './PreferKeys.ts'"]]
+    },
+    { "src": "entry/src/main/ets/constant/PreferKeys.ets", "out": "PreferKeys.ts" },
+    {
+      "src": "entry/src/main/ets/utils/AppLog.ets",
+      "out": "AppLog.ts",
+      "replaces": [["from '@kit.PerformanceAnalysisKit'", "from './stub-kit.ts'"]]
+    }
+  ],
+  "extraCopies": [
+    { "src": "cases/restore-transaction-injection/stub-entities.ts", "out": "stub-entities.ts" },
+    { "src": "cases/restore-transaction-injection/stub-appmodule.ts", "out": "stub-appmodule.ts" },
+    { "src": "cases/restore-transaction-injection/stub-appdatabase.ts", "out": "stub-appdatabase.ts" },
+    { "src": "cases/restore-transaction-injection/stub-kit.ts", "out": "stub-kit.ts" },
+    { "src": "cases/restore-transaction-injection/stub-storage.ts", "out": "stub-storage.ts" },
+    { "src": "cases/restore-transaction-injection/check.ts", "out": "check.ts" }
+  ],
+  "nodeArgs": ["--experimental-strip-types"],
+  "entry": "check.ts"
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "restore-transaction-injection",
+  "title": "#29 恢复包事务化失败注入：Restore.apply 中途写错后 books 与 book_groups 保持恢复前状态（行为重放）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/Restore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/BackupConfig.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。上游 Restore.kt 的 dbIsNotIgnored 段自带 try；本端 Restore.apply（origin/main :986-993）裸循环无事务。stage 用 canonical cases/_shared/runner.mjs：Restore.ets 原样复制成 .ts 只改 21 条 import 说明符；BackupConfig/BackupSupport/BookType/PreferKeys/AppLog 真身复制；实体/kit/DI 走 C 类替身（见 README）。"
+  },
+  "stages": [
+    {
+      "name": "check",
+      "title": "恢复落库中途失败注入 + 两表前后读数断言（canonical cases/_shared/runner.mjs）",
+      "argv": ["node", "cases/_shared/runner.mjs", "--case", "restore-transaction-injection"],
+      "expect": { "exit": 0 }
+    }
+  ],
+  "expected": {
+    "items": 7,
+    "note": "无 golden（故障注入判据，上游无事务行为可对拍）：以 check.ts 的 7 条断言 a0-a6 全 PASS、exit 0 为准；核心判据 a3-a6 = books 与 book_groups 行数与内容在失败后与注入前逐行一致。#29 未修时 a3-a6 红（books 2→5、book_groups 2→1），即为缺陷可复算证据。"
+  }
+}
