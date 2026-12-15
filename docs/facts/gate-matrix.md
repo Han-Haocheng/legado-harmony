@@ -20,6 +20,7 @@
 - **本卡补的是 #337 那批的欠账**：提交门禁「合并后必须重跑一次全量构建」（`AGENTS.md` §4.2）；本节的 build/reach 三读数只作树 `dd9a60a` 的证据，不得移作其它树 sha 的证据。
 - **新 case 的干净树 bootstrap 缺陷（本次实测，`cases/**` 在写域外未改）**：三案把 `prepare` 排为第 1 个 stage，而该 `prepare.mjs:24` 断言 `out/case/<id>/golden/golden.json` 存在（`out/` 不入库、干净树必缺）→ 干净树必红；先跑自身 `golden` stage 即全绿。
 - case 条数只回答「`cases/` 下有多少条 case」，与结构覆盖率（`facts/conversion-progress.md`）、等价覆盖率（本页 golden 读数）都不是一个口径，三者不得合成。
+- **合并后复验（main 已前进）**：本节读数取得后 `origin/main` 由 `dd9a60a` 前进到 `1cb181e`（PR #395 / #388：改 `service/PdfBookParser.ets`、`service/localBook/import/ImportPlatform.ets`、`view/ReaderView.ets` 等，**无新增 `.ets`**）。本卡 `git merge origin/main` 后（合并提交 `d67606e`）复跑：`bash scripts/build.sh` **BUILD_RC=0、`ERROR` 0 行**（日志 `.tmp-work/logs/build-391-merge.log`）；`node scripts/gate-harmony-reach.mjs --product-tree --json --hvigor .tmp-work/hvigor-shim` → **`arktsErrors=0`、`hvigorExitCode=0`、`spawnError=null`、`probeModules=1125`、`totalEts=1126`、`injectedFiles=1126`、`missing=0`**，gate rc=0（报告 `.tmp-work/gates/reach-391-merge.json`）；`bash docs/facts/conversion-progress.repro.sh` 首行仍为 `android=2064f/400266l matched=698f/134730l => 33.7% lines, 33.8% files`、`ets=1126`。即上表 `dd9a60a` 读数在合并树上复现，`AGENTS.md` §4.2 的「合并后重跑」义务落在本 PR 最后一次合并后的树上。
 
 ## 2026-12-15 §6 收口读数（case 条数现算 + 新 case 实跑）
 
