@@ -1119,6 +1119,25 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 #403 登记：媒体键决策只有这一份（ReadAloudMediaControl.ets），平台回调转发在 ReadAloudBackgroundTask.ets，标题条在 help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets；证据 cases/readaloud-media-control（g1/g2/g3/g4）。"
+    },
+    {
+      "id": "devecoToolchainResolve",
+      "capability": "DevEco 工具链前置解析（OpenHarmony SDK / hvigor 入口 / DEVECO_SDK_HOME 路径解析，以及 cmdline-tools 平铺布局所需的 @ohos/ 软链壳）",
+      "canonical": "scripts/_deveco-toolchain.sh",
+      "mergeTarget": "scripts/_deveco-toolchain.sh",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "工具链解析",
+        "hvigor 前置",
+        "SDK_HOME 解析",
+        "DEVECO_SDK_HOME 解析",
+        "hvigor-shim"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #333 登记：SDK/hvigor/DEVECO_SDK_HOME 与 hvigor shim 的唯一解析出口。同一 PR 删除 scripts/build.sh:18-46 的内联解析块（改为 source 本出口）与 scripts/gate-harmony-reach.mjs 的 DEFAULT_SDK_DIR/DEFAULT_HVIGOR_DIR 写死默认值。口径背景（cmdline-tools hvigor 6.26.22 + DEVECO_SDK_HOME=/opt/deveco-sdk，空值 export 撞 00303217）见 docs/facts/pdf-pipeline.md「工具链」与 issue #172。"
     }
   ],
   "exempt": [
