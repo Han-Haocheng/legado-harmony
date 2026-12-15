@@ -1,0 +1,51 @@
+{
+  "out": "out/case/manga-page-source-extract/replay",
+  "entry": "replay.mjs",
+  "nodeArgs": [
+    "--experimental-strip-types"
+  ],
+  "files": [
+    {
+      "src": "entry/src/main/ets/ui/book/manga/MangaChapterPageLoader.ets",
+      "out": "MangaChapterPageLoader.ts",
+      "replaces": [
+        [
+          "../../../service/source/engine/Utils",
+          "./Utils.ts"
+        ],
+        [
+          "../../../data/entities/Book",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../../data/entities/BookChapter",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../../di/AppModule",
+          "./stub-appmodule.ts"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/service/source/engine/Utils.ets",
+      "out": "Utils.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/manga-page-source-extract/src/stub-entities.ts",
+      "out": "stub-entities.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/manga-page-source-extract/src/stub-appmodule.ts",
+      "out": "stub-appmodule.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/manga-page-source-extract/src/replay.mjs",
+      "out": "replay.mjs",
+      "replaces": []
+    }
+  ]
+}

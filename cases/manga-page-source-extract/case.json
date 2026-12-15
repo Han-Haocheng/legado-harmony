@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "manga-page-source-extract",
+  "title": "漫画页图源抽取与绝对化（extractImageUrls + getAbsoluteURL 归一，49 项）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/manga/MangaChapterPageLoader.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/book/BookHelp.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/NetworkUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/AppPattern.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。上游 BookHelp.kt:352-359 flowImages = AppPattern.imgPattern 抽 src + NetworkUtils.getAbsoluteURL(chapter.url, src)（NetworkUtils.kt:166-176 / :180-200）。golden 由 case 内独立 oracle（cases/manga-page-source-extract/src/oracle.mjs，按上游语义手写、不复用产品实现）经 gen-golden --lang js-ts 两次稳定性校验产出；actual 由岗位产品代码经 cases/_shared/runner.mjs 离线重放产出。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 断言 + 闭包/替身就位",
+      "argv": [
+        "node",
+        "cases/manga-page-source-extract/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "oracle golden 稳定（12 场景 / 49 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "js-ts",
+        "--main",
+        "cases/manga-page-source-extract/src/oracle.mjs",
+        "--out",
+        "out/case/manga-page-source-extract/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/manga-page-source-extract/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "产品代码离线重放（12 场景 / 49 项）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "manga-page-source-extract"
+      ],
+      "stdoutFile": "out/case/manga-page-source-extract/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（49/49 项 · 12/12 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/manga-page-source-extract/golden.json",
+        "--actual",
+        "out/case/manga-page-source-extract/actual.json",
+        "--items",
+        "results",
+        "--field",
+        "value",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 49,
+          "totalItems": 49,
+          "missingScenarios": 0
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 12,
+    "items": 49,
+    "note": "只展示；断言以 stage 退出码与 fidelity stage 的 report 字段为准。"
+  }
+}

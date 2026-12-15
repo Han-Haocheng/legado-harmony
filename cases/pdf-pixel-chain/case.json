@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "pdf-pixel-chain",
+  "title": "PDF 逐页像素图→正文抽图链（离线可判部分，89 项）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/PdfFile.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。覆盖 PdfFile.kt 的 getChapterList(:174-191) / getContent(:136-153) 与 PdfBookParser.ets 自有的 resolveImagePath(:88-93) / readImageBytes guard(:135-157)；pageCount 走注入旋钮，真页数与页位图（@kit.PDFKit loadDocument/getPagePixelMap/ImagePacker）不在覆盖内，见 README。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 断言",
+      "argv": [
+        "node",
+        "cases/pdf-pixel-chain/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "oracle golden 稳定（10 场景 / 89 项）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "js-ts",
+        "--main",
+        "cases/pdf-pixel-chain/src/oracle.mjs",
+        "--out",
+        "out/case/pdf-pixel-chain/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/pdf-pixel-chain/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "产品代码离线重放（89 项）",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "pdf-pixel-chain"
+      ],
+      "stdoutFile": "out/case/pdf-pixel-chain/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（89/89 项 · 10/10 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/pdf-pixel-chain/golden.json",
+        "--actual",
+        "out/case/pdf-pixel-chain/actual.json",
+        "--items",
+        "results",
+        "--field",
+        "value",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "sameItems": 89,
+          "totalItems": 89,
+          "missingScenarios": 0
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 10,
+    "items": 89,
+    "note": "只展示；断言以 stage 退出码与 fidelity stage 的 report 字段为准。"
+  }
+}
