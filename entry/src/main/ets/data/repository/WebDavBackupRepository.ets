@@ -3,6 +3,8 @@ import { BackupSettingsGateway } from '../../domain/gateway/BackupSettingsGatewa
 import { WebDavBackupGateway } from '../../domain/usecase/WebDavBackupUseCase';
 import { AppWebDav } from '../../help/AppWebDav';
 import { WebDavFile } from '../../help/webdav/WebDavFile';
+import { Backup } from '../../help/storage/Backup';
+import { AppModule } from '../../di/AppModule';
 
 /**
  * 上游 data/repository/WebDavBackupRepository.kt（56 行）—— WebDAV 备份仓储。
@@ -14,16 +16,10 @@ import { WebDavFile } from '../../help/webdav/WebDavFile';
  *   getBackupNames()  = AppWebDav.getBackupNames()                 已接（本批）
  *   getLatestBackup() = AppWebDav.lastBackUp().getOrThrow()        已接（本批；Result 语义见 AppWebDav 注释）
  *   restore(name)     = AppWebDav.restoreWebDav(name)              已接（AppWebDav 侧对残缺环 fail-closed）
- *   backup()          = Backup.backupLocked(appCtx, null, "webdav") **仍缺执行面**（见方法注释）
+ *   backup()          = Backup.backupLocked(appCtx, null, "webdav") 已接（2026-12-15）
  *
- * backup() 缺的是 help/storage/Backup.ets 的执行面，不是 AppWebDav 的方法：
- *   - 上游 backupLocked 依赖 Backup.backupPath（context.filesDir/backup）与 Backup.zipFilePath
- *     （context.cacheDir/tmp_backup.zip）两个**跨层可见的固定路径**；本端 help/storage/Backup.ets:174-177
- *     只有模块私有的 STAGE_DIR_NAME / TEMP_ZIP_NAME，zip 产物在 exportZip 的 finally 内被删除；
- *   - 另缺 BackupRestoreLock 与 LocalConfig.lastBackup；
- *   - 缺 mode == "webdav" 分支（写完 zip 不弹系统保存框、直接交给 AppWebDav.backUpWebDav 上传）。
- *   用 exportZip 冒充 webdav 备份会弹保存框、且 ZIP 随即被删，属于行为替身，不做。
- *   缺环登记见 docs/known-deviations.md。
+ * 本端形态差异（登记 docs/known-deviations.md）：上游从全局 appCtx 取上下文；ArkTS 没有全局
+ * 上下文，故由 AppModule.context 取「进程内已初始化的 UIAbilityContext」再显式传参。
  *
  * 形态差异：上游靠 Koin 注入 BackupSettingsGateway、AppWebDav 是 object 单例；本端构造函数注入
  * gateway，AppWebDav.of() 保证进程内单例（与 WebDavReadingProgressRepository 同一口径）。
@@ -56,13 +52,10 @@ export class WebDavBackupRepository implements WebDavBackupGateway {
 
   /**
    * 上游 override suspend fun backup() = Backup.backupLocked(appCtx, path = null, mode = "webdav")。
-   * 缺环与不做的理由见类注释；这里保持 fail-closed（抛错先于任何本地写），不回落到 exportZip。
+   * mode="webdav" 只产出 zip 并上传，不弹系统保存框；上传失败与上游同口径（Backup 内记日志、不抛出）。
    */
   async backup(): Promise<void> {
-    throw new Error('WebDavBackupRepository.backup: 缺 Backup.backupLocked(mode="webdav") 执行面 —— '
-      + 'help/storage/Backup.ets 只有 buildBackupPlan 与 BackupExporter.exportZip（走系统保存框、'
-      + 'ZIP 在 finally 内删除），且缺 Backup.backupPath/zipFilePath 的可见入口、'
-      + 'BackupRestoreLock、LocalConfig.lastBackup；不用 exportZip 冒充 webdav 备份');
+    await Backup.backupLocked(AppModule.context, null, 'webdav');
   }
 
   /** 上游 override suspend fun getBackupNames(): List<String> = AppWebDav.getBackupNames() */
@@ -92,10 +85,10 @@ export class WebDavBackupRepository implements WebDavBackupGateway {
    * 在页面确认后直接调 usecase.restore）。所以本方法签名就是上游的 (name: String)，不加
    * force/skipConfirm 之类放行参数，也不在仓储里弹确认。
    *
-   * 恢复链缺环清单与 fail-closed 位置见 help/AppWebDav.ets#restoreWebDav 注释：
-   * AppWebDav 在任何本地写之前抛错，仓储只做转发，因此「删了本地备份目录却没恢复成功」不会发生。
+   * 全链在 help/AppWebDav.ets#restoreWebDav（downloadTo → 删 backupPath → 解压 → Restore.restoreUnzipped
+   * → lastBackup，全程 BackupRestoreLock）；仓储只做转发，并补上游 appCtx 的替身（AppModule.context）。
    */
   async restore(name: string): Promise<void> {
-    await this.appWebDav.restoreWebDav(name);
+    await this.appWebDav.restoreWebDav(name, AppModule.context);
   }
 }

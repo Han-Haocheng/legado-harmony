@@ -1,0 +1,41 @@
+{
+  "out": "out/webdav-backup-chain",
+  "files": [
+    {
+      "src": "entry/src/main/ets/help/storage/BackupRestoreLock.ets",
+      "out": "BackupRestoreLock.ts"
+    },
+    {
+      "src": "entry/src/main/ets/help/storage/BackupNaming.ets",
+      "out": "BackupNaming.ts",
+      "replaces": [
+        [
+          "from '../webdav/WebDavUtils'",
+          "from './WebDavUtils.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/help/webdav/WebDavUtils.ets",
+      "out": "WebDavUtils.ts"
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/webdav-backup-chain/check.ts",
+      "out": "check.ts"
+    },
+    {
+      "src": "cases/webdav-backup-chain/fixtures.json",
+      "out": "fixtures.json"
+    },
+    {
+      "src": "cases/webdav-backup-chain/golden.json",
+      "out": "golden.json"
+    }
+  ],
+  "nodeArgs": [
+    "--experimental-strip-types"
+  ],
+  "entry": "check.ts"
+}

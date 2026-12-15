@@ -10,6 +10,12 @@ import { ReadBookConfig } from '../config/ReadBookConfig';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { TxtTocRule } from '../../data/entities/TxtTocRule';
 import { ReadRecordIdentity } from '../../data/entities/readRecord/ReadRecordIdentity';
+import { fileIo } from '@kit.CoreFileKit';
+import { AppModule } from '../../di/AppModule';
+import { BookSourceImport, BookSourceImportResult } from '../../service/BookSourceImport';
+import { BackupSupport, UnsupportedCategory } from '../../service/backup/BackupSupport';
+import { dbIsNotIgnored } from './BackupConfig';
+import { Logger } from '../../utils/AppLog';
 
 /**
  * 转写上游 `help/storage/Restore.kt` 的 `restore(path)`（131-416）里的「导入清单」：
@@ -795,4 +801,227 @@ function trimSpace(value: string): string {
     end--;
   }
   return value.substring(start, end);
+}
+
+// ===========================================================================
+// 上游 Restore.kt 的执行面（restoreUnzipped / restore(path) 的落库段）
+// ===========================================================================
+
+/** 上游 restore(path)（Restore.kt:131-416）的落库结果，供调用方决定提示与后续刷新。 */
+export class RestoreResult {
+  /** 实际落库的包内文件名，按计划顺序 */
+  files: string[] = [];
+  /** 计划里有、包内缺失或解析失败的条目（含原因） */
+  skipped: string[] = [];
+  /** 计划里有、鸿蒙端没有对应表的类别（含原因，见 service/backup/BackupSupport.ets） */
+  unsupported: UnsupportedCategory[] = [];
+  books: number = 0;
+  bookmarks: number = 0;
+  markings: number = 0;
+  groups: number = 0;
+  bookSources: number = 0;
+  rssSources: number = 0;
+  replaceRules: number = 0;
+  txtTocRules: number = 0;
+  /** readConfig.json 缺失或为空列表时为 false（不拿默认值覆盖用户当前排版） */
+  readConfigApplied: boolean = false;
+  /** bookSource.json 落库时的逐条结果（书源按 url 覆盖 / 失败计数，供调用方提示）；未落库时为 null */
+  bookSourceResult: BookSourceImportResult | null = null;
+}
+
+/**
+ * 一次恢复的输入：上游 restore(path) 从解压目录逐文件读到的九类，加上「包内有哪些条目」。
+ *
+ * 两条入口都归一到它：restoreUnzipped(path) 现场读盘；UI 走 BackupService 解析后再 apply。
+ * presentFiles 必须来自真实读盘（解压目录 / BackupService 的 present 判定），
+ * 决定 replaceAll 类目标是「整表替换」还是「保持原样」——缺了它会把备份里没有的类别清空。
+ */
+export class RestorePayload {
+  books: Book[] = [];
+  bookmarks: Bookmark[] = [];
+  markings: BookMarking[] = [];
+  groups: BookGroup[] = [];
+  bookSources: BookSource[] = [];
+  rssSources: RssSource[] = [];
+  replaceRules: ReplaceRule[] = [];
+  txtTocRules: TxtTocRule[] = [];
+  readConfig: ReadBookConfig | null = null;
+  presentFiles: Set<string> = new Set<string>();
+}
+
+/** 鸿蒙端有对应数据表、能落库的九类（与 Restore.applyStep 的分支一一对应） */
+const SUPPORTED_RESTORE_FILES: string[] = [
+  'bookshelf.json', 'bookmark.json', 'bookMarking.json', 'bookGroup.json',
+  'bookSource.json', 'rssSources.json', 'replaceRule.json', 'txtTocRule.json', 'readConfig.json'
+];
+
+/**
+ * 上游 object Restore（Restore.kt:87-681）的执行面。
+ *
+ * 已具备：解压目录读取（RestoreDataParser）、计划顺序（buildRestorePlan）、九类落库。
+ * 未具备（显式记 unsupported，不静默少写）：阅读记录三表、servers.json、主题/封面/直链配置、
+ * config.xml、气泡包、书源订阅等——原因见 service/backup/BackupSupport.ets。
+ *
+ * 与上游的差异（登记 docs/known-deviations.md）：
+ *  1. bookshelf.json 不走 planBookRestore，改为逐条 insert(REPLACE)（与既有 UI 恢复路径一致；
+ *     BookRestorePlanner 需要的 LocalPathAdapter / localBookLocationStatus 本端未落地），
+ *     同时不上游的 book.upType() 迁移；
+ *  2. 没有 AES 解密（servers.json 本端不支持）与 DataStore 批量写；
+ *  3. 失败直接抛出（不吞），由调用方决定提示。
+ */
+export class Restore {
+  /** 上游 suspend fun restoreUnzipped(path)（Restore.kt:127-129）→ restore(path)（:131-416） */
+  static async restoreUnzipped(path: string): Promise<RestoreResult> {
+    return Restore.apply(Restore.readFromDir(path));
+  }
+
+  /** 读解压目录（上游 restore(path) 里逐文件 fileToListT / File.exists 那一段） */
+  static readFromDir(path: string): RestorePayload {
+    const payload = new RestorePayload();
+    const present = new Set<string>();
+    const probes: RestoreStep[] = Restore.buildSteps(present);
+    for (const step of probes) {
+      if (fileIo.accessSync(path + '/' + step.fileName)) {
+        present.add(step.fileName);
+      }
+    }
+    payload.presentFiles = present;
+    // 顺序依赖：bookMarking.json 排在 bookshelf.json 之后（RestorePlan 的顺序），划线解析需要
+    // 本包的书架做书名 + 作者反查（经典备份的划线没有 bookUrl）。
+    if (present.has('bookshelf.json')) {
+      payload.books = RestoreDataParser.books(Restore.readText(path, 'bookshelf.json'));
+    }
+    if (present.has('bookmark.json')) {
+      payload.bookmarks = RestoreDataParser.bookmarks(Restore.readText(path, 'bookmark.json'));
+    }
+    if (present.has('bookMarking.json')) {
+      payload.markings = RestoreDataParser.bookMarkings(
+        Restore.readText(path, 'bookMarking.json'), payload.books);
+    }
+    if (present.has('bookGroup.json')) {
+      payload.groups = RestoreDataParser.groups(Restore.readText(path, 'bookGroup.json'));
+    }
+    if (present.has('bookSource.json')) {
+      payload.bookSources = RestoreDataParser.bookSources(Restore.readText(path, 'bookSource.json'));
+    }
+    if (present.has('rssSources.json')) {
+      payload.rssSources = RestoreDataParser.rssSources(Restore.readText(path, 'rssSources.json'));
+    }
+    if (present.has('replaceRule.json')) {
+      payload.replaceRules = RestoreDataParser.replaceRules(Restore.readText(path, 'replaceRule.json'));
+    }
+    if (present.has('txtTocRule.json')) {
+      payload.txtTocRules = RestoreDataParser.txtTocRules(Restore.readText(path, 'txtTocRule.json'));
+    }
+    if (present.has('readConfig.json')) {
+      payload.readConfig = RestoreDataParser.readConfig(Restore.readText(path, 'readConfig.json'));
+    }
+    return payload;
+  }
+
+  /** 落库（上游 restore(path) 里 appDb.*Dao 的那一段），按计划顺序逐条分派 */
+  static async apply(payload: RestorePayload): Promise<RestoreResult> {
+    const result = new RestoreResult();
+    const steps: RestoreStep[] = Restore.buildSteps(payload.presentFiles);
+    for (const step of steps) {
+      await Restore.applyStep(step, payload, result);
+    }
+    Logger.info('restore: 落库 ' + result.files.length.toString() + ' 类，缺失/失败 '
+      + result.skipped.length.toString() + ' 项，未支持 '
+      + result.unsupported.length.toString() + ' 项');
+    return result;
+  }
+
+  /** 组出上游 restore() 的导入清单（恢复侧 ignore 开关本端没有，三个 ignore 全 false） */
+  private static buildSteps(presentFiles: Set<string>): RestoreStep[] {
+    const noDbIgnore: Map<string, boolean> = new Map<string, boolean>();
+    const dbNotIgnored = (key: string): boolean => dbIsNotIgnored(key, false, noDbIgnore, noDbIgnore);
+    return buildRestorePlan(dbNotIgnored, false, false, false, presentFiles);
+  }
+
+  private static readText(path: string, fileName: string): string {
+    return fileIo.readTextSync(path + '/' + fileName);
+  }
+
+  private static isSupported(fileName: string): boolean {
+    return SUPPORTED_RESTORE_FILES.indexOf(fileName) >= 0;
+  }
+
+  /** 处理计划里的一步：不支持 → unsupported；包内没有 → skipped；其余按 fileName 落库 */
+  private static async applyStep(
+    step: RestoreStep,
+    payload: RestorePayload,
+    result: RestoreResult
+  ): Promise<void> {
+    const fileName: string = step.fileName;
+    if (!Restore.isSupported(fileName)) {
+      result.unsupported.push(BackupSupport.unsupported(fileName));
+      return;
+    }
+    if (!step.present) {
+      result.skipped.push(fileName + '（不存在）');
+      return;
+    }
+    if (fileName === 'bookshelf.json') {
+      for (const book of payload.books) {
+        await AppModule.books.insert(book);
+      }
+      result.books = payload.books.length;
+    } else if (fileName === 'bookmark.json') {
+      for (const bookmark of payload.bookmarks) {
+        await AppModule.bookmarks.insert(bookmark);
+      }
+      result.bookmarks = payload.bookmarks.length;
+    } else if (fileName === 'bookMarking.json') {
+      if (payload.markings.length === 0) {
+        result.skipped.push(fileName + '（无可落库的划线：缺 time 或关联不到书）');
+        return;
+      }
+      for (const marking of payload.markings) {
+        await AppModule.markings.insert(marking);
+      }
+      result.markings = payload.markings.length;
+    } else if (fileName === 'bookGroup.json') {
+      // 上游 replaceAll = BookGroupDao 的 deleteAll() + insert(*groups)：整表替换，
+      // 否则恢复后成了「本地 ∪ 备份」
+      await AppModule.bookGroups.deleteEverything();
+      for (const group of payload.groups) {
+        await AppModule.bookGroups.insert(group);
+      }
+      result.groups = payload.groups.length;
+    } else if (fileName === 'bookSource.json') {
+      // 书源按 bookSourceUrl 去重：已有则整行覆盖；不 deleteAll（备份里没有的源必须保留）
+      result.bookSourceResult =
+        await BookSourceImport.importList(payload.bookSources, AppModule.bookSources);
+      result.bookSources = payload.bookSources.length;
+    } else if (fileName === 'rssSources.json') {
+      if (payload.rssSources.length > 0) {
+        await AppModule.rssSources.insertSources(payload.rssSources);
+      }
+      result.rssSources = payload.rssSources.length;
+    } else if (fileName === 'replaceRule.json') {
+      await AppModule.replaceRules.deleteAll();
+      for (const rule of payload.replaceRules) {
+        await AppModule.replaceRules.insert(rule);
+      }
+      result.replaceRules = payload.replaceRules.length;
+    } else if (fileName === 'txtTocRule.json') {
+      await AppModule.txtTocRules.deleteAll();
+      for (const rule of payload.txtTocRules) {
+        await AppModule.txtTocRules.insert(rule);
+      }
+      result.txtTocRules = payload.txtTocRules.length;
+    } else {
+      // 只剩 readConfig.json：空列表 = 备份里没有排版，保持 null 并记 skipped，
+      // 调用方据此不写库（不要写默认 ReadBookConfig 覆盖用户当前排版）
+      const config: ReadBookConfig | null = payload.readConfig;
+      if (config === null) {
+        result.skipped.push(fileName + '（空列表）');
+        return;
+      }
+      await AppModule.settings.saveReadConfig(config);
+      result.readConfigApplied = true;
+    }
+    result.files.push(fileName);
+  }
 }
