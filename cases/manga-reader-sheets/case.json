@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "manga-reader-sheets",
+  "title": "漫画换源 / 缓存两个 sheet（SourceActions + CacheActions，控制层）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/manga/MangaReaderSheets.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/manga/MangaReaderViewModel.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/manga/MangaReaderActionRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/CacheBookDownloadRepository.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。上游 MangaReaderSheets.kt:69 MangaReaderSourceActionsSheet 与 :315 MangaReaderCacheActionsSheet 是本卡两个 sheet 的锚点；区间算法锚 MangaReaderViewModel.kt:1078-1107 cacheChapters(selection)。本 case 是**控制层接线卡**，不作 1:1 golden（AGENTS.md §2「控制不产 golden」）：只给源级接线判据 + 区间纯函数重放的可断言读数。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "verify",
+      "title": "换源/缓存 sheet 接线判据（s1..s5，37 项主断言，含 12 行区间纯函数重放）",
+      "argv": [
+        "node",
+        "cases/manga-reader-sheets/verify.mjs",
+        "--stage",
+        "all",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 5,
+    "items": 37,
+    "note": "s1 契约枚举 / s2 模型入口 / s3 视图接线（含 HDS 列表行）/ s4 换源落库链 / s5 缓存请求链 + 区间纯函数重放 + 政策文件 sha256。无 golden / 无 fidelity：本卡不产等价性证据，只给接线与纯函数语义的可断言读数。totalItems 必须为 37（NO_ITEMS 不算通过）。"
+  }
+}
