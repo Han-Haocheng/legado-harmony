@@ -1,3 +1,4 @@
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -35,6 +36,19 @@ const EXPECTED_CLOSURE_FILES = [
 //    这里用只校「UPSTREAM.lock files: 清单」的静态校验（无 HEAD 要求）：上游 HEAD 漂移但被读文件逐字节一致时仍放行；
 //    把 HEAD 严格的 ForExtraction 提前到无条件位置会让 9 个 case 在缓存闭包路径上误红（实测），故分工如上。
 assertUpstreamPin(repoRoot);
+
+// 0b) 产品依赖显式钉（#459 分片 A）：钉形①跨行写法（路径一行、sha 下一行），判据脚本
+//      scripts/check-case-pin-drift.mjs；断言实现单源 scripts/case-product-pin.mjs。
+//      src/castMarkers.ts 与产品真身逐字节相同，故同一条 sha256 同时断言产品文件与 case 镜像。
+assertProductPins({
+  selfRoot: resolve(caseDir, "../.."),
+  caseDir,
+  pins: [
+    ['entry/src/main/ets/feature/reader/core/cast/CastMarkers.ets',
+     '19446f00f722ddc253c2c2e48c1aed3722b755f474f36112db170bc24f144dc6'],
+  ],
+  mirrors: { 'entry/src/main/ets/feature/reader/core/cast/CastMarkers.ets': 'src/castMarkers.ts' },
+});
 
 // 1) 闭包：缺了就自举（参数写死在这里，与 case.json 的 note 同源）
 let closureSource = "reused";

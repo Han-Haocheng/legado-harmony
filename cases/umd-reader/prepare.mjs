@@ -7,6 +7,7 @@
  *
  * 用法：node cases/umd-reader/prepare.mjs --refs <refsRoot>
  */
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, relative, resolve, sep } from "node:path";
@@ -30,6 +31,22 @@ const entryAbs = resolve(closure, entryRel);
 //    旧位置在 mkdirSync 之后：脏 upstream 会先建 refs 目录/产物再 rc=3。
 //    这里用只校「UPSTREAM.lock files: 清单」的静态校验（无 HEAD 要求）：HEAD 漂移但被读文件逐字节一致时仍放行。
 assertUpstreamPin(repoRoot);
+
+// 0b) 产品依赖显式钉（#459 分片 A）：钉形①跨行写法（路径一行、sha 下一行），判据脚本
+//      scripts/check-case-pin-drift.mjs；断言实现单源 scripts/case-product-pin.mjs。
+//      UmdStore.ets 与 src/store.ts 逐字节相同（同一条 sha256 断言两侧）；UmdBookParser.ets 按
+//      agents/test-map.json 的 case↔产品映射一并钉住（无镜像，只断言产品侧）。
+assertProductPins({
+  selfRoot: resolve(caseDir, "../.."),
+  caseDir,
+  pins: [
+    ['entry/src/main/ets/lib/umd/UmdStore.ets',
+     '94f03b20b31f9608f764578178218e523978d3a58bee954969f7721bdf6e382e'],
+    ['entry/src/main/ets/lib/umd/UmdBookParser.ets',
+     '3aad5e71cb94a5d988de4a475c53052375bae43871d8a1f7e6f9deab2d865c6b'],
+  ],
+  mirrors: { 'entry/src/main/ets/lib/umd/UmdStore.ets': 'src/store.ts' },
+});
 
 mkdirSync(refs, { recursive: true });
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });

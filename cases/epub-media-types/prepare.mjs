@@ -1,3 +1,4 @@
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
@@ -26,6 +27,19 @@ const entries = [
 const caseDir = resolve(import.meta.dirname, ".");
 const refsRoot = resolve(refs);
 const closure = resolve(refsRoot, "epub-media-types/closure");
+
+// 0b) 产品依赖显式钉（#459 分片 A）：钉形①跨行写法（路径一行、sha 下一行），判据脚本
+//      scripts/check-case-pin-drift.mjs；断言实现单源 scripts/case-product-pin.mjs。
+//      src/mediaTypes.ts 与产品真身逐字节相同，故同一条 sha256 同时断言产品文件与 case 镜像。
+assertProductPins({
+  selfRoot: resolve(caseDir, "../.."),
+  caseDir,
+  pins: [
+    ['entry/src/main/ets/lib/epublib/MediaTypes.ets',
+     '47a16214e84ea3de6346f677e79367055a01ec01fc231c6ac47bde4cd858e711'],
+  ],
+  mirrors: { 'entry/src/main/ets/lib/epublib/MediaTypes.ets': 'src/mediaTypes.ts' },
+});
 
 // 删除前先确认目标就是本次要重建的闭包目录（防止 --refs 误传导致删错树）。
 if (!closure.startsWith(refsRoot + "/") || !closure.endsWith("/epub-media-types/closure")) {
