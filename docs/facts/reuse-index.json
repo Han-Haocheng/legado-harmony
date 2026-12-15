@@ -897,6 +897,28 @@
       "note": "2026-12-15 issue #349 登记新增：WebDAV 唯一实现 = help/webdav/{WebDav,WebDavFile,WebDavXml}.ets；扩展方法统一走 @ohos.net.http 的 customMethod（判定在 help/http/OhosHttpMethod.ets），禁第二套 socket HTTP 引擎、禁第二份 207 解析、禁第二套自然序比较（utils/AlphanumComparator.ets 是唯一实现）。"
     },
     {
+      "id": "backupRestoreExec",
+      "capability": "备份/恢复执行面（产出 zip 并按 mode 分发 + 解压后落库 + 备份恢复互斥锁）",
+      "canonical": "entry/src/main/ets/help/storage/Restore.ets",
+      "mergeTarget": "entry/src/main/ets/help/storage/Restore.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/storage/Restore.kt:127-416 + Backup.kt:144-367 + BackupRestoreLock.kt:10-14（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "backupLocked",
+        "restoreUnzipped",
+        "restoreWebDav",
+        "BackupRestoreLock",
+        "RestorePayload",
+        "RestoreResult",
+        "落库执行面",
+        "备份执行面"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #368 登记：备份/恢复执行面唯一落点 = help/storage/{Restore.ets（落库，Restore/RestorePayload/RestoreResult）、Backup.ets（Backup.backupLocked + backupPath/zipFilePath + lastBackup 存取 + BackupExporter）、BackupRestoreLock.ets（互斥）、BackupNaming.ets（文件名与 mode 判定，纯函数边界）}；ui/main/routes/BackupRouteScreen.ets 的旧手写九类 DAO 落库块已同 PR 删除并改调 Restore.apply（§5.1 替换即删除，UI 不再有第二份落库实现）；禁再出现第二份「解压 + 写 DAO」或第二份「写包 + zip」的入口。"
+    },
+    {
       "id": "refreshTocUseCase",
       "capability": "书架「检查更新」（更新目录）：并发取目录 → 比较章数/新增章落库 → 按本汇报",
       "canonical": "entry/src/main/ets/domain/usecase/RefreshTocUseCase.ets",
