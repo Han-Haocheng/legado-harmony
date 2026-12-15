@@ -5,6 +5,24 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "readerChrome",
+      "capability": "统一阅读壳三区骨架容器（上栏槽 / 主体槽 / 下栏槽 + 层叠让位 + 显隐状态机）：全仓唯一阅读壳容器出口",
+      "canonical": "entry/src/main/ets/ui/reader/ReaderChrome.ets#ReaderChrome",
+      "mergeTarget": "entry/src/main/ets/ui/reader/ReaderChrome.ets#ReaderChrome",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "鸿蒙独有版式：issue #429（用户令 2026-12-15「布局分为阅读主体、下栏、上栏三个区域，上下栏要在主体的前面」）；上游 Android 无同形容器（阅读页在 Compose screen 内自绘 topBar/bottomBar），无 1:1 对拍面",
+      "deletePlan": null,
+      "aliases": [
+        "阅读壳三区骨架",
+        "上下栏常驻",
+        "ReaderChrome",
+        "阅读壳容器"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #429 登记：canonical = ui/reader/ReaderChrome.ets#ReaderChrome（三区骨架 + zIndex 层叠让位）。C1 只搭骨架；上栏内容由 C2(#430) 填、下栏内容由 C3(#431) 填、ReaderView 既有自绘上下栏由 C4(#432) 删。"
+    },
+    {
       "id": "zipDecompress",
       "capability": "整包解压（读 zip → 沙箱目录）：本仓唯一调用 @ohos.zlib decompressFile 的出口",
       "canonical": "entry/src/main/ets/utils/ZipUtils.ets#unzipToDir",
