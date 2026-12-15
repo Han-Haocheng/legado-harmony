@@ -106,8 +106,8 @@ export class ReadAloudViewModel {
     this.state.bookUrl = bookUrl;
     this.state.bookTitle = bookTitle;
     const deps: ReadAloudDeps = ReadAloudDeps.shared();
-    this.state.depsReady = deps.isReady();
-    this.wireReadAloud(deps);
+    this.state.depsReady = deps.isWired();
+    deps.applyTo(ReadAloud.shared());
     await this.reloadSettings();
     this.refreshCapability();
     this.refreshEngine();
@@ -127,20 +127,6 @@ export class ReadAloudViewModel {
     if (this.downloadUnsubscribe !== null) {
       this.downloadUnsubscribe();
       this.downloadUnsubscribe = null;
-    }
-  }
-
-  /** 把 UI 侧依赖交给朗读能力（幂等；Lead 已在 EntryAbility 接线时这里不会覆盖）。 */
-  private wireReadAloud(deps: ReadAloudDeps): void {
-    const aloud = ReadAloud.shared();
-    if (deps.chapterLoader !== null) {
-      aloud.setChapterLoader(deps.chapterLoader);
-    }
-    if (deps.httpSourceStore !== null && deps.cacheDir.length > 0) {
-      aloud.configureHttpTts(deps.httpSourceStore, deps.cacheDir);
-    }
-    if (deps.context !== null) {
-      aloud.setBackgroundContext(deps.context);
     }
   }
 

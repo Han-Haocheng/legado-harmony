@@ -3,7 +3,7 @@
   "id": "manga-data-gateway-wiring",
   "title": "漫画数据链接线（阅读器 → MangaReaderDataGateway → DataRepository/LocalMangaLoader，控制层）",
   "lang": "js-ts",
-  "mode": "runner",
+  "mode": "stages",
   "upstream": {
     "paths": [
       "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/ui/book/manga/MangaReaderViewModel.kt",
@@ -14,7 +14,7 @@
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。上游 MangaReaderViewModel 的章节页加载走 MangaReaderDataGateway.loadChapter，实现是 MangaReaderDataRepository（内部 MangaChapterPageLoader；本地 CBZ/zip 另走 LocalMangaLoader）。本 case 是 **控制层**（接线）判据：不产 golden，按「模型对齐 + 操作结果可断言」以三条静态断言 + 主断言独立复算做双向棘轮；不是 1:1 面，不参与 --changed 切片选择（runner 模式由 gate 自动排除）。"
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。上游 MangaReaderViewModel 的章节页加载走 MangaReaderDataGateway.loadChapter，实现是 MangaReaderDataRepository（内部 MangaChapterPageLoader；本地 CBZ/zip 另走 LocalMangaLoader）。本 case 是 **控制层接线卡**，不作 1:1 golden（AGENTS.md §2「控制不产 golden」）：只给源级接线判据与锚点复算的可断言读数。"
   },
   "external": {
     "refsEnv": "ARKTS_PORT_CASE_REFS",
@@ -24,24 +24,26 @@
     "sdkEnv": "OHOS_BASE_SDK_HOME",
     "hvigorEnv": "HVIGOR_HOME"
   },
-  "runner": {
-    "cmd": [
-      "node",
-      "cases/manga-data-gateway-wiring/run.mjs"
-    ],
-    "jsonFlag": "--json",
-    "stageFlag": "--stage",
-    "stages": [
-      "w1",
-      "w2",
-      "w3",
-      "w4"
-    ],
-    "evidence": "out/manga-data-gateway-wiring/evidence.json"
-  },
+  "stages": [
+    {
+      "name": "verify",
+      "title": "源级接线判据（w1..w4，10 项主断言 + 5 行号锚点复算）",
+      "argv": [
+        "node",
+        "cases/manga-data-gateway-wiring/verify.mjs",
+        "--stage",
+        "all",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
   "expected": {
     "scenarios": 4,
-    "items": 6,
-    "note": "判据以 run.mjs 退出码与 evidence.pass 为准；w4 的 totalItems 必须为 6（NO_ITEMS 不算通过）"
+    "items": 10,
+    "note": "w1 模型不再直连 loader / w2 仓储按上游分派到 LocalMangaLoader / w3 extractImageUrls canonical 唯一 / w4 主断言 10 项 + 独立锚点复算。无 golden / 无 fidelity：本卡不产等价性证据，只给接线可断言读数（见 README 证据边界）；w4 的 totalItems 必须为 10（NO_ITEMS 不算通过）。"
   }
 }
