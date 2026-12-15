@@ -42,6 +42,8 @@ export class BookInfoBookUi {
   intro: string | null = null;
   /** 本地文本书的超长章节拆分开关（上游 book.getSplitLongChapter()，经 config.splitLongChapter 派生） */
   splitLongChapter: boolean = true;
+  /** 书籍自定义标签（#446 L8；上游 Book.customTag 原文，空串 = 未设置，UI 空值回退 '--'） */
+  customTag: string = '';
 }
 
 /** 上游 BookInfoSourceUi：当前书源能不能登录 / 有没有自定义按钮 */

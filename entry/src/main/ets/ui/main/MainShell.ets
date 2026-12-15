@@ -54,6 +54,8 @@ import {
   ExploreShowParam
 } from './MainNavKey';
 import { ImportBookParam, RemoteBookParam, ROUTE_IMPORT_LOCAL, ROUTE_IMPORT_REMOTE } from './MainNavKey';
+import { TxtTocRuleParam } from './MainNavKey';
+import { CacheBook } from '../../model/CacheBook';
 import { MainViewModel } from './MainViewModel';
 import { AppModule } from '../../di/AppModule';
 import { BookshelfScreen } from './bookshelf/BookshelfScreen';
@@ -286,6 +288,7 @@ export struct MainShell {
     info.durChapterTitle = book.durChapterTitle;
     info.remark = book.remark;
     info.intro = book.intro;
+    info.customTag = book.customTag ?? '';
     return info;
   }
 
@@ -457,6 +460,19 @@ export struct MainShell {
         },
         onOpenFullDetail: (): void => {
           this.openShelfInfoFullPage();
+        },
+        onCacheAll: (): void => {
+          // #446 M2 一键缓存：收底栏后整本入队（0 → total-1；本地书不缓存同 toggleBookDownload 判据，空区间 CacheBook.start 自守卫）
+          this.shelfInfoVisible = false;
+          const book: Book | null = this.shelfInfoBook;
+          if (book !== null && !Book.isLocal(book)) {
+            CacheBook.start(book, 0, book.totalChapterNum - 1);
+          }
+        },
+        onTxtTocRule: (): void => {
+          // #446 M6 TXT 目录规则：收底栏后进规则管理页（并族出口）
+          this.shelfInfoVisible = false;
+          MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new TxtTocRuleParam());
         }
       })
     }

@@ -31,7 +31,7 @@ import { TocSheet } from './TocSheet';
  * 数据面：props 传入，组件内不触 DB / AppModule（@Preview 可 mock）：
  *   - 目录标签 = ui/common/TocSheet 原样承载（章节列表唯一实现，reuse-index 族 tocSheet；
  *     #446 M1–M8：定位下移进菜单、字数/正倒序下移同排、展开/折叠所有卷纯 UI 态、
- *     一键缓存/TXT 目录规则经 onCacheAll/onTxtTocRule 出参待宿主接线）；
+ *     一键缓存/TXT 目录规则经 onCacheAll/onTxtTocRule 出参，三宿主已接）；
  *   - 书籍信息标签 = detail/** 共享件组装（DetailHead 作块首 + 进度徽标 + 5 条信息行
  *     [作者/书源+更换/简介/标签/备注] + 7 钮动作行 + detail/DetailOverlays 键面派生的
  *     「更多」菜单 + 底部「整页」升格入口；#424 §四 L1–L11 口径见 PORTING）；
@@ -112,12 +112,12 @@ export struct BookSheet {
   @Prop deleteAlertEnabled: boolean = true;
   /** 私密标记（更多菜单文案翻转输入） */
   @Prop bookPrivate: boolean = false;
-  /** 标签行（#446 L8 新增）：Book.customTag 原文；宿主映射待接（空值经 DetailInfoRow 回退 '--'） */
+  /** 标签行（#446 L8 新增）：Book.customTag 原文（三宿主已映射；空值经 DetailInfoRow 回退 '--'） */
   @Prop customTag: string = '';
 
-  /** 目录页 #446 M2 一键缓存：透传 TocSheet.onCacheAll，宿主接 BatchCacheDownloadUseCase 链（待接线） */
+  /** 目录页 #446 M2 一键缓存：透传 TocSheet.onCacheAll，宿主收底栏后 CacheBook 整本入队 */
   onCacheAll: () => void = () => {};
-  /** 目录页 #446 M6 TXT 目录规则：透传 TocSheet.onTxtTocRule，宿主收底栏后进 ROUTE_TXT_TOC_RULE（待接线） */
+  /** 目录页 #446 M6 TXT 目录规则：透传 TocSheet.onTxtTocRule，宿主收底栏后进 ROUTE_TXT_TOC_RULE */
   onTxtTocRule: () => void = () => {};
 
   /** 动作行 7 钮回调（阅读/目录/换源/分组/编辑信息/分享 + 「更多」菜单动作） */
@@ -246,7 +246,7 @@ export struct BookSheet {
           this.infoSourceRow()
           // L7 简介
           DetailInfoRow({ label: '简介', value: detailIntroText(this.bookInfo) })
-          // L8 标签（#446 新增；数据面 Book.customTag，宿主映射待接，空值回退 '--'）
+          // L8 标签（#446 新增；数据面 Book.customTag，三宿主已映射，空值回退 '--'）
           DetailInfoRow({ label: '标签', value: this.customTag })
           // L9 备注（#446 下移：简介/标签之后，不删）
           DetailInfoRow({ label: '备注', value: detailRemarkText(this.bookInfo) })

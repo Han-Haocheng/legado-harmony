@@ -24,6 +24,10 @@ import { TocHierarchy } from '../toc/TocHierarchy';
 import { BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from '../../common';
 import { detailMenuIntentOf } from './detail/DetailOverlays';
 import { AppModule } from '../../../di/AppModule';
+import { MainNavigator } from '../../main/MainNavigator';
+import { ROUTE_TXT_TOC_RULE, TxtTocRuleParam } from '../../main/MainNavKey';
+import { CacheBook } from '../../../model/CacheBook';
+import { Book } from '../../../data/entities/Book';
 import { Bookmark } from '../../../data/entities/Bookmark';
 import { BookMarking } from '../../../data/entities/BookMarking';
 import { ShellFeedback } from '../../shell/ShellFeedback';
@@ -416,6 +420,20 @@ export struct BookInfoDetailHost {
       },
       onOpenFullDetail: (): void => {
         // 本宿主即整页：升格入口已由 showFullDetailEntry=false 隐藏，此处仅满足契约
+      },
+      onCacheAll: (): void => {
+        // #446 M2 一键缓存：收底栏后整本入队（实体经 AppModule.books 取；本地书不缓存同 toggleBookDownload 判据）
+        this.tocSheetVisible = false;
+        AppModule.books.getBook(this.bookUrl).then((book: Book | null): void => {
+          if (book !== null && !Book.isLocal(book)) {
+            CacheBook.start(book, 0, book.totalChapterNum - 1);
+          }
+        });
+      },
+      onTxtTocRule: (): void => {
+        // #446 M6 TXT 目录规则：收底栏后进规则管理页（并族出口）
+        this.tocSheetVisible = false;
+        MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new TxtTocRuleParam());
       },
       bookmarks: this.sheetBookmarks,
       markings: this.sheetMarkings,

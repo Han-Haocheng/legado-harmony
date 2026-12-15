@@ -44,7 +44,7 @@ import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '
  *   onReverse()             正序/倒序切换（宿主翻数组或接 TocHierarchy.reverse）；
  *   onRefresh()             刷新目录 / 重分章（宿主接既有重分章链）；
  *   onLocate()              进度定位（回当前章；#446 M1 定位以菜单项承载，不新增按钮）；
- *   onCacheAll()            一键缓存（#446 M2 新增；宿主接 BatchCacheDownloadUseCase 链）；
+ *   onCacheAll()            一键缓存（#446 M2 新增；宿主收底栏后 CacheBook 整本入队）；
  *   onTxtTocRule()          TXT 目录规则（#446 M6 并族；宿主收底栏后进 ROUTE_TXT_TOC_RULE）；
  *   onMenuAction(key)       菜单键上抛（#446 M7 拆分超长章节走 DetailMenuKeys 键面单源）。
  * 空态：chapters 为空时显示官方列表规范空态占位（「目录为空」），不做第二套加载态。
@@ -100,9 +100,9 @@ export struct TocSheet {
   onRefresh: () => void = () => {};
   /** 进度定位：回当前章（宿主把列表滚到当前章或触发页内定位） */
   onLocate: () => void = () => {};
-  /** 一键缓存（#446 M2 新增）：宿主接 domain/usecase/BatchCacheDownloadUseCase 链；接线前菜单项保持禁用态 */
+  /** 一键缓存（#446 M2 新增）：宿主收底栏后 CacheBook 整本入队（0 → total-1，本地书不缓存） */
   onCacheAll: () => void = () => {};
-  /** TXT 目录规则（#446 M6 并族）：宿主收底栏后进 ROUTE_TXT_TOC_RULE；接线前菜单项保持禁用态 */
+  /** TXT 目录规则（#446 M6 并族）：宿主收底栏后进 ROUTE_TXT_TOC_RULE */
   onTxtTocRule: () => void = () => {};
   /** 菜单键上抛（#446 M7）：键 = detail/DetailOverlays.ets 的 DetailMenuKeys（单源），宿主经既有 infoHost 分派 */
   onMenuAction: (key: string) => void = () => {};
@@ -209,8 +209,8 @@ export struct TocSheet {
 
   /**
    * 「更多」菜单（#446 M1–M8 逐条对位 #424 §四 final 版式，顺序 = M 表序）：
-   * M1 回到当前章（原定位钮下移）/ M2 一键缓存（新增，宿主待接）/ M3 展开所有卷 /
-   * M4 折叠所有卷 / M5 更新目录（保留）/ M6 TXT 目录规则（并族，宿主待接）/
+   * M1 回到当前章（原定位钮下移）/ M2 一键缓存（新增，三宿主已接）/ M3 展开所有卷 /
+   * M4 折叠所有卷 / M5 更新目录（保留）/ M6 TXT 目录规则（并族，三宿主已接）/
    * M7 拆分超长章节（DetailMenuKeys 单源分派）/ M8 替换规则 3 项（保留禁用态）。
    * 「显示字数」「正序/倒序」已下移为 L2/L3 切换钮（tocControlsRow），不再进菜单。
    */
@@ -223,10 +223,9 @@ export struct TocSheet {
         this.onLocate();
       }
     });
-    // M2 一键缓存（新增）：domain 已有 BatchCacheDownloadUseCase；宿主接线前保持禁用态（不做点了无响应的假入口）
+    // M2 一键缓存（新增）：三宿主已接 CacheBook 整本入队（0 → total-1；本地书不缓存同 toggleBookDownload 判据）
     items.push({
       value: '一键缓存',
-      enabled: false,
       action: () => {
         this.onCacheAll();
       }
@@ -252,10 +251,9 @@ export struct TocSheet {
       }
     });
     if (this.isLocal) {
-      // M6 TXT 目录规则（并族：原「本地目录规则」占位并入本项；宿主收底栏后进 ROUTE_TXT_TOC_RULE，接线前禁用态）
+      // M6 TXT 目录规则（并族：原「本地目录规则」占位并入本项；宿主收底栏后进 ROUTE_TXT_TOC_RULE）
       items.push({
         value: 'TXT 目录规则',
-        enabled: false,
         action: () => {
           this.onTxtTocRule();
         }

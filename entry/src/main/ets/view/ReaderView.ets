@@ -114,6 +114,8 @@ import {
   ExploreShowParam
 } from '../ui/main/MainNavKey';
 import { MainNavigator } from '../ui/main/MainNavigator';
+import { ROUTE_TXT_TOC_RULE, TxtTocRuleParam } from '../ui/main/MainNavKey';
+import { CacheBook } from '../model/CacheBook';
 
 /** sheetType 分支键；SHEET_TOC 分支现挂统一书籍底栏 BookSheet（issue #284 四标签：目录/书籍信息/书签/笔记） */
 const SHEET_TOC: number = 1;
@@ -2181,6 +2183,7 @@ export struct ReaderView {
     info.durChapterTitle = this.book.durChapterTitle;
     info.remark = this.book.remark;
     info.intro = this.book.intro;
+    info.customTag = this.book.customTag ?? '';
     return info;
   }
 
@@ -2500,6 +2503,18 @@ export struct ReaderView {
       },
       onOpenFullDetail: (): void => {
         this.openBookInfoForSheetAction();
+      },
+      onCacheAll: (): void => {
+        // #446 M2 一键缓存：收底栏后整本入队（0 → total-1；本地书不缓存同 toggleBookDownload 判据，空区间 CacheBook.start 自守卫）
+        this.sheetVisible = false;
+        if (!Book.isLocal(this.book)) {
+          CacheBook.start(this.book, 0, this.book.totalChapterNum - 1);
+        }
+      },
+      onTxtTocRule: (): void => {
+        // #446 M6 TXT 目录规则：收底栏后进规则管理页（并族出口）
+        this.sheetVisible = false;
+        MainNavigator.navigateToRoute(ROUTE_TXT_TOC_RULE, new TxtTocRuleParam());
       },
       bookmarks: this.bookmarks,
       markings: this.markings,
