@@ -22,18 +22,6 @@
   },
   "stages": [
     {
-      "name": "prepare",
-      "title": "产品 sha 断言",
-      "argv": [
-        "node",
-        "cases/pdf-pixel-chain/prepare.mjs"
-      ],
-      "optional": false,
-      "expect": {
-        "exit": 0
-      }
-    },
-    {
       "name": "golden",
       "title": "oracle golden 稳定（10 场景 / 89 项）",
       "argv": [
@@ -46,6 +34,18 @@
         "--out",
         "out/case/pdf-pixel-chain/golden",
         "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "prepare",
+      "title": "产品 sha 断言（读 out/ 的 gen-golden 产物，故排在 golden 之后）",
+      "argv": [
+        "node",
+        "cases/pdf-pixel-chain/prepare.mjs"
       ],
       "optional": false,
       "expect": {

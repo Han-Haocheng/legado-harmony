@@ -25,18 +25,6 @@
   },
   "stages": [
     {
-      "name": "prepare",
-      "title": "产品 sha 断言 + 闭包/替身就位",
-      "argv": [
-        "node",
-        "cases/manga-page-source-extract/prepare.mjs"
-      ],
-      "optional": false,
-      "expect": {
-        "exit": 0
-      }
-    },
-    {
       "name": "golden",
       "title": "oracle golden 稳定（13 场景 / 53 项）",
       "argv": [
@@ -49,6 +37,18 @@
         "--out",
         "out/case/manga-page-source-extract/golden",
         "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "prepare",
+      "title": "产品 sha 断言（读 out/ 的 gen-golden 产物，故排在 golden 之后）",
+      "argv": [
+        "node",
+        "cases/manga-page-source-extract/prepare.mjs"
       ],
       "optional": false,
       "expect": {
