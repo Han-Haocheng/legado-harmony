@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "http-tts-request",
+  "title": "HttpTTS 请求构造（#380 A2：模板求值顺序 / 选项段切分 / URL 形态 / binding 面）",
+  "lang": "arkts-replay",
+  "mode": "stages",
+  "layer": "model",
+  "goal": "#380",
+  "upstream": {
+    "repo": "https://github.com/HapeLee/legado-with-MD3",
+    "commit": "2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
+    "paths": [],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "在线包求值面对照 MultiTTS 1.8.3 反编译产物（仓外 /mnt/d/Project/AndroidStudy/.re/multitts-1.8.3），不是 legado 上游；golden 按行号人工推导（README §2）"
+  },
+  "stages": [
+    {
+      "name": "actual",
+      "title": "actual：HttpTtsRequestBuilder 重放 11 场景 / 20 向量",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "http-tts-request"
+      ],
+      "stdoutFile": "out/http-tts-request/actual-stdout.txt",
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（11 场景 / 20 向量）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/http-tts-request/golden.json",
+        "--actual",
+        "out/http-tts-request/actual.json",
+        "--key",
+        "scenario",
+        "--items",
+        "pages",
+        "--field",
+        "text",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "positive-control",
+      "title": "阳性对照：篡改必须 FAIL",
+      "argv": [
+        "node",
+        "cases/http-tts-request/poison.mjs"
+      ],
+      "expect": {
+        "exit": 1
+      }
+    }
+  ]
+}

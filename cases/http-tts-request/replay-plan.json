@@ -1,0 +1,44 @@
+{
+  "out": "out/http-tts-request",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "scenarios.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/model/tts/HttpTtsRequest.ets",
+      "out": "HttpTtsRequest.ts",
+      "replaces": [
+        ["'../../data/entities/HttpTTS'", "'./HttpTTS.ts'"],
+        ["'../../service/jsengine/JsRuleEval'", "'./JsRuleEval.ts'"],
+        ["'../../service/jsengine/JsEngineProtocol'", "'./JsEngineProtocol.ts'"],
+        ["'../../utils/AppLog'", "'./AppLog.ts'"]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/data/entities/HttpTTS.ets",
+      "out": "HttpTTS.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/service/jsengine/JsEngineProtocol.ets",
+      "out": "JsEngineProtocol.ts",
+      "replaces": []
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/http-tts-request/stubs/JsRuleEval.ts",
+      "out": "JsRuleEval.ts"
+    },
+    {
+      "src": "cases/http-tts-request/stubs/AppLog.ts",
+      "out": "AppLog.ts"
+    },
+    {
+      "src": "cases/http-tts-request/scenarios.ts",
+      "out": "scenarios.ts"
+    }
+  ]
+}

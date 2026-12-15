@@ -1,0 +1,117 @@
+[
+  {
+    "scenario": "s1-options-split",
+    "pages": [
+      {
+        "text": "split tight=https://a/x|{\"method\":\"POST\"}"
+      },
+      {
+        "text": "split spaced=https://a/x|{\"method\":\"GET\"}"
+      },
+      {
+        "text": "split none=https://a/x|<empty>"
+      }
+    ]
+  },
+  {
+    "scenario": "s2-analyzejs-js-block",
+    "pages": [
+      {
+        "text": "analyzeJs js-block=ABC 你好"
+      }
+    ]
+  },
+  {
+    "scenario": "s3-analyzejs-at-js",
+    "pages": [
+      {
+        "text": "analyzeJs at-js=https://x/ABC 你好"
+      }
+    ]
+  },
+  {
+    "scenario": "s4-analyzejs-result-tail",
+    "pages": [
+      {
+        "text": "analyzeJs result-tail=ABC 你好&k=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s5-analyzejs-eval-fail",
+    "pages": [
+      {
+        "text": "analyzeJs eval-fail=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s6-braces-concat",
+    "pages": [
+      {
+        "text": "braces concat=https://a/ABC 你好/x?n=2"
+      }
+    ]
+  },
+  {
+    "scenario": "s7-braces-empty-keeps",
+    "pages": [
+      {
+        "text": "braces empty-keeps={{''}}"
+      }
+    ]
+  },
+  {
+    "scenario": "s8-bindings",
+    "pages": [
+      {
+        "text": "bindings=zh-CN-XiaoxiaoNeural|0.8|p0|p1"
+      }
+    ]
+  },
+  {
+    "scenario": "s9-braces-fail-empty",
+    "pages": [
+      {
+        "text": "braces fail-empty=https://a//x"
+      }
+    ]
+  },
+  {
+    "scenario": "s10-build-post",
+    "pages": [
+      {
+        "text": "build POST method=POST"
+      },
+      {
+        "text": "build POST url=https://api/x"
+      },
+      {
+        "text": "build POST urlNoQuery=https://api/x"
+      },
+      {
+        "text": "build POST body=t=ABC 你好"
+      },
+      {
+        "text": "build POST headers=Content-Type=audio/mpeg;UA=app"
+      },
+      {
+        "text": "build POST charset=<empty>"
+      }
+    ]
+  },
+  {
+    "scenario": "s11-build-get",
+    "pages": [
+      {
+        "text": "build GET method=GET"
+      },
+      {
+        "text": "build GET url=https://api/y?t=ABC 你好"
+      },
+      {
+        "text": "build GET urlNoQuery=https://api/y"
+      }
+    ]
+  }
+]

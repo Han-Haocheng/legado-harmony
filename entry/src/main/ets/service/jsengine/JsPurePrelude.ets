@@ -846,6 +846,11 @@ export const JS_PURE_PRELUDE: string = `
     return self;
   }
 
+  /* A2（#380）：java.sleep 的同步忙等上限（毫秒）。宿主侧主线程阻塞预算见 JsEngineProtocol
+   * 的 JS_WAIT_MARGIN_MS / JS_MAX_BLOCK_MS；这里取 1s 留足余量，截断行为登记在
+   * docs/known-deviations.md 的 #380 节。 */
+  var JS_HOST_SLEEP_MAX_MS = 1000;
+
   var java = {};
 
   java.md5Encode = function (str) {
@@ -1097,6 +1102,30 @@ export const JS_PURE_PRELUDE: string = `
   };
   java.head = function (urlStr, headers, timeout) {
     return __call('head', [String(urlStr), headers === undefined ? null : headers, timeout === undefined ? null : timeout]);
+  };
+  /* A2（#380）：上游 RequestObject.Java.fetch = ajax（RequestObject.java:88-90/:105-107），
+   * 两个重载逐字转发，不另写一套请求语义。 */
+  java.fetch = function (urlStr, options) {
+    if (options === undefined || options === null) {
+      return java.ajax(urlStr);
+    }
+    return java.ajax(urlStr, options);
+  };
+  /* A2（#380）：上游 RequestObject.Java.sleep(long) = SystemClock.sleep（RequestObject.java:101-103）。
+   * 本端在 Worker 线程内同步忙等（宿主侧同样只能忙等，走 __call 只会多一次跨线程往返、语义不变）；
+   * 上限 clamp 到 JS_HOST_SLEEP_MAX_MS：sleep(10000) 会顶穿 3s 级 AppFreeze 预算，
+   * 截断行为登记在 docs/known-deviations.md 的 #380 节。 */
+  java.sleep = function (ms) {
+    var n = Number(ms);
+    if (isFinite(n) && n > 0) {
+      if (n > JS_HOST_SLEEP_MAX_MS) {
+        n = JS_HOST_SLEEP_MAX_MS;
+      }
+      var end = Date.now() + n;
+      while (Date.now() < end) {
+      }
+    }
+    return undefined;
   };
   /* 上游存在但本批未接线的网络族：显式路由到宿主 notWired（规则报错可读），不静默。 */
   java.ajaxAll = function (urlList, skipRateLimit) {

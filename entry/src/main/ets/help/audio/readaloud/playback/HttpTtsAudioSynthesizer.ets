@@ -225,6 +225,12 @@ export class HttpTtsAudioSynthesizer {
     context.toneId = voice === null ? '' : voice.speakerId;
     context.speakerName = voice === null || voice.speakerId.length === 0
       ? '' : voice.displayName;
+    // #380 B 线 binding：上游 RequestObject 的第 2 参 voiceCode 取 Speaker.code
+    // （F6/l.smali:941），本端 Speaker 的等价物是 ReadAloudVoice.speakerId。
+    // 另两条 binding（speakVolume / params）的上游值来自 Speaker.volume 与 Engine 参数表，
+    // 本端朗读链还没有这两个来源，保持 HttpTtsSpeakContext 的类默认并登记在
+    // docs/known-deviations.md 的 #380 节。
+    context.voiceCode = voice === null ? '' : voice.speakerId;
     const catalog: HttpTtsEmotionDraft[] = HttpTtsEmotionMapper.parseCatalog(
       voice === null ? null : voice.emotionCatalogJson);
     const mapped: HttpTtsEmotionDraft = HttpTtsEmotionMapper.map(emotion, catalog);
