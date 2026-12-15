@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "AGENTS.md §5.1 替换即删除；判据见 scripts/check-no-dup.mjs 头部",
-  "written_at": "2026-12-12T18:29:01.100Z",
+  "written_at": "2026-12-15T12:52:18.047Z",
   "note": "count=当前实测定义点/副本数（棘轮上限，只许降）；allowedTotal=允许并存数（无上游依据的实现族=1 即仅 canonical，prose=0）；redundant=max(0,count-allowedTotal)",
   "families": {
     "toast": {
@@ -332,7 +332,7 @@
     "gateArgParse": {
       "kind": "gate",
       "unit": "sites",
-      "count": 14,
+      "count": 13,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -346,7 +346,6 @@
         "scripts/_args.mjs": 1,
         "scripts/check-commit-facts.mjs": 1,
         "scripts/check-no-dup.mjs": 1,
-        "scripts/check-ui-tokens.mjs": 1,
         "scripts/fact.mjs": 1,
         "scripts/gate-harmony-reach.mjs": 1,
         "scripts/gate-harmony-slice.mjs": 1,
@@ -435,7 +434,7 @@
       "files": {
         "scripts/_cli.mjs": 1,
         "scripts/check-case-conventions.mjs": 1,
-        "scripts/check-ui-kit.mjs": 1,
+        "scripts/check-ui.mjs": 1,
         "scripts/fact.mjs": 1,
         "scripts/gate-harmony-reach.mjs": 1,
         "scripts/gate-harmony-slice.mjs": 1,
@@ -446,7 +445,7 @@
     "gateBaselineRatchet": {
       "kind": "gate",
       "unit": "files",
-      "count": 2,
+      "count": 1,
       "hits": null,
       "allowedTotal": 1,
       "whitelistBasis": null,
@@ -457,8 +456,7 @@
       "cmdKind": "script",
       "cmdMissing": false,
       "files": {
-        "scripts/check-no-dup.mjs": 1,
-        "scripts/check-ui-tokens.mjs": 1
+        "scripts/check-no-dup.mjs": 1
       }
     },
     "gateAnsiStrip": {
