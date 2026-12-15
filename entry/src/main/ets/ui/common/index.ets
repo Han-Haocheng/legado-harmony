@@ -26,4 +26,4 @@ export { hasText, resolve } from './theme/HasText';
 export { AppIcons } from './theme/icons/AppIcons';
 export { HosIcon } from './theme/icons/HosIcon';
 export { TocSheet, TocSheetRow } from './TocSheet';
-export { BookSheet, BookSheetTab, BookSheetBookInfo, bookSheetLastTab, saveBookSheetLastTab } from './BookSheet';
+export { BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from './BookSheet';

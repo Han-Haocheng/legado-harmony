@@ -7,7 +7,10 @@ import {
   BookInfoEffectKind,
   BookInfoIntent,
   BookInfoIntentKind,
-  BookInfoSheetKind
+  BookInfoMenuAction,
+  BookInfoSheetKind,
+  BookInfoUiState,
+  BookInfoBookUi
 } from './BookInfoContract';
 import { BookInfoScreen } from './BookInfoScreen';
 import { BookInfoViewModel } from './BookInfoViewModel';
@@ -20,7 +23,8 @@ import {
 import { MainNavBackGate } from '../../main/MainNavBackGate';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { TocHierarchy } from '../toc/TocHierarchy';
-import { BookSheet, BookSheetTab, BookSheetBookInfo, bookSheetLastTab, saveBookSheetLastTab } from '../../common';
+import { BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from '../../common';
+import { detailMenuIntentOf } from './detail/DetailOverlays';
 import { AppModule } from '../../../di/AppModule';
 import { Bookmark } from '../../../data/entities/Bookmark';
 import { BookMarking } from '../../../data/entities/BookMarking';
@@ -219,8 +223,8 @@ export struct BookInfoDetailHost {
   @State tocSheetReversed: boolean = false;
   /** 书籍底栏当前标签（默认=目录；记忆上次选中） */
   @State bookSheetTab: number = BookSheetTab.TOC;
-  /** 书籍底栏书目投影（BookInfoBookUi → BookSheetBookInfo） */
-  @State bookSheetInfo: BookSheetBookInfo = new BookSheetBookInfo();
+  /** 书籍底栏书目投影（BookInfoBookUi 契约模型；与阅读页/书架宿主同一模型） */
+  @State bookSheetInfo: BookInfoBookUi = new BookInfoBookUi();
   /** 书签列表（书签标签读删走 AppModule.bookmarks） */
   @State sheetBookmarks: Bookmark[] = [];
   /** 划线笔记列表（笔记标签读删走 AppModule.markings） */
@@ -237,21 +241,23 @@ export struct BookInfoDetailHost {
     this.tocSheetVisible = true;
   }
 
-  /** 书籍底栏「书籍信息」标签的展示投影（BookInfoBookUi → BookSheetBookInfo） */
-  private buildSheetInfo(): BookSheetBookInfo {
-    const info: BookSheetBookInfo = new BookSheetBookInfo();
-    const book = this.vm === null ? null : this.vm.snapshot().book;
-    const state = this.vm === null ? null : this.vm.snapshot();
-    info.name = book === null ? this.name : book.name;
-    info.author = book === null ? this.author : book.author;
-    info.sourceText = book === null ? '' : (book.isLocal ? '本地书籍' : book.originName);
-    info.coverPath = book === null || book.coverPath === null ? '' : book.coverPath;
-    info.intro = state === null ? '' : state.introText;
-    info.remark = book === null || book.remark === null ? '' : book.remark;
-    info.progressText = book === null || book.durChapterTitle === null || book.durChapterTitle.length === 0
-      ? '' : ('读到：' + book.durChapterTitle);
-    info.chapterCountText = state !== null && state.chapterCount > 0 ? ('共 ' + state.chapterCount.toString() + ' 章') : '';
-    return info;
+  /** 屏快照（VM 未装配时给空态默认值；更多菜单条件位与头部入参同源） */
+  private sheetState(): BookInfoUiState {
+    return this.vm === null ? new BookInfoUiState() : this.vm.snapshot();
+  }
+
+  /** 书籍底栏「书籍信息」标签的书目投影（直接取契约模型 BookInfoBookUi，不再经中间模型） */
+  private buildSheetInfo(): BookInfoBookUi {
+    const ui: BookInfoUiState = this.sheetState();
+    const book: BookInfoBookUi | null = ui.book;
+    if (book === null) {
+      // 书籍行还没加载：至少给出书名/作者，其余字段留空由 DetailInfoRow 回退 '--'
+      const fallback: BookInfoBookUi = new BookInfoBookUi();
+      fallback.name = this.name;
+      fallback.author = this.author;
+      return fallback;
+    }
+    return book;
   }
 
   /** 书签/笔记标签数据：AppModule 既有仓储读（与 ReaderView 同口径） */
@@ -381,19 +387,44 @@ export struct BookInfoDetailHost {
         this.onOpenReader(this.bookUrl, true, false);
       },
       bookInfo: this.bookSheetInfo,
-      infoInteractive: true,
+      chapterCount: this.sheetState().chapterCount,
+      inBookshelf: this.sheetState().inBookshelf,
+      bookSourceUi: this.sheetState().bookSourceUi,
+      deleteAlertEnabled: this.sheetState().deleteAlertEnabled,
+      bookPrivate: this.sheetState().bookPrivate,
+      showFullDetailEntry: false,
       onInfoRead: (): void => {
         this.tocSheetVisible = false;
         this.onOpenReader(this.bookUrl, true, false);
+      },
+      onInfoToc: (): void => {
+        this.bookSheetTab = BookSheetTab.TOC;
+        saveBookSheetLastTab(BookSheetTab.TOC);
       },
       onInfoChangeSource: (): void => {
         // 先收底栏再进换源面板：规格 §3.3 层级两层制，不做 sheet 叠 sheet
         this.tocSheetVisible = false;
         this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.CHANGE_SOURCE_CLICK));
       },
-      onInfoEditRemark: (): void => {
+      onInfoGroup: (): void => {
         this.tocSheetVisible = false;
-        this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.REMARK_CLICK));
+        this.handleIntent(BookInfoIntent.of(BookInfoIntentKind.SELECT_GROUP));
+      },
+      onInfoEditInfo: (): void => {
+        this.tocSheetVisible = false;
+        this.handleIntent(BookInfoIntent.menu(BookInfoMenuAction.EDIT));
+      },
+      onInfoShare: (): void => {
+        this.tocSheetVisible = false;
+        this.handleIntent(BookInfoIntent.menu(BookInfoMenuAction.SHARE));
+      },
+      onInfoMenuAction: (key: string): void => {
+        // 键 → 动作 = detail/DetailOverlays 单源映射（禁第二套菜单动作表）
+        this.tocSheetVisible = false;
+        this.handleIntent(detailMenuIntentOf(key));
+      },
+      onOpenFullDetail: (): void => {
+        // 本宿主即整页：升格入口已由 showFullDetailEntry=false 隐藏，此处仅满足契约
       },
       bookmarks: this.sheetBookmarks,
       markings: this.sheetMarkings,

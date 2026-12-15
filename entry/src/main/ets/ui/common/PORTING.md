@@ -43,3 +43,17 @@
 组件预览口径：预览路径禁生产依赖）。
 
 点检记录：无（组件未接线宿主，运行时点检随入口集成波做；本卡只做编译与门禁自验）。
+
+## BookSheet.ets（统一书籍底栏共享组件，issue #284 / #324）
+
+上游参照（UPSTREAM.lock pin）：`ui/book/read/sheet/ReaderBookSheet.kt#ReaderBookSheetTab`（L115-120 四页签）
+与 `ReaderBookInformation`（L320-322 只读信息页）、`InformationRow`（L540-560）。
+
+#324 起「书籍信息」标签的真源下沉 `ui/book/info/detail/**`（`DetailHead` + `DetailInfoRow`×4 +
+`DetailBookText` 文案派生 + `DetailOverlays` 键面「更多」菜单 + `NavRow` 整页升格入口）；
+三个宿主（阅读页 ReaderView / 书架 MainShell / 详情整页 BookInfoRouteScreen）共用同一组件与
+同一模型 `BookInfoBookUi`，禁止第二份面板实现。功能点、notPorted 与已知缺口登记在
+`ui/book/info/PORTING.md` §9（单源，不在此复制）。
+
+承载形态：宿主 bindSheet 拉起（组件自身不调 bindSheet；阅读页 detents [MEDIUM, LARGE]，
+书架宿主 SheetSize.LARGE）。
