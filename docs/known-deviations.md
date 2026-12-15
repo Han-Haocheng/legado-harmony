@@ -541,4 +541,3 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 | 多角色音色路由与预取深度（#380 第 7 项）**判定不做** | 已知限制（另开卡） | 上游 `audioPreDownloadNum` 默认 10、支持 `loginCheckJs`/`CookieJar`；本端 `service/audio/HttpReadAloudService.ets:36-51` 单音色 + `PREFETCH_DEPTH = 1`，文件头 `:8-13` 已自述未搬。**只读确认**：`HttpTtsSpeakContext` 新增字段（voiceCode/volume/params）不改该类的方法面，W1/W2 的连播/预取链（`prepared` map + `prefetch` + 会话号）不受影响——本卡对该文件**零改动**。 |
 | `HttpTtsRequest.ets` 与 `model/analyzeRule/AnalyzeUrl.ets` 并存两套模板求值 | 派单口径差异（不同上游文件） | `HttpTtsRequest` 的 1:1 对照是 MultiTTS `RequestObject`（在线包），`AnalyzeUrl` 的对照是 legado `AnalyzeUrl.kt`（书源）。按 `AGENTS.md` §5.1 白名单，二者的重复属「上游 1:1 面要求的逐文件重复」；本卡**复用**了 `AnalyzeUrl.ets` 的 `urlEncode` 语义口径（未新写一份 URLEncoder），且未新增第二套 `escape`（见上）。 |
 
-
