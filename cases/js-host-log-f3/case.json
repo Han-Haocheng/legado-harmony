@@ -18,6 +18,13 @@
   },
   "stages": [
     {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": ["node", "cases/js-host-log-f3/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
       "name": "actual",
       "title": "actual：prelude 路由层 vm 沙箱跑 5 场景",
       "argv": [
