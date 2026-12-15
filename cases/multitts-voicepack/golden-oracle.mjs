@@ -9,7 +9,8 @@ import { join, resolve } from 'node:path';
 
 const CASE = resolve(import.meta.dirname);
 const REPO = resolve(CASE, '..', '..');
-const FIX = join(CASE, 'fixtures');
+const FIX = join(REPO, 'out', 'case', 'multitts-voicepack', 'fixtures');   // 物化后的 fixture（源头带 .fixture 后缀，见 fixtures.mjs）
+const ZIP_FIX = join(CASE, 'fixtures', 'zip');
 const HARNESS = join(CASE, 'harness');
 const OUT = join(REPO, 'out', 'multitts-voicepack', 'oracle');
 const JSON_OUT = process.argv.includes('--json');
@@ -45,6 +46,10 @@ function findSources() {
 }
 
 const jar = findJar();
+if (!existsSync(FIX)) {
+  console.error('未物化 fixture：' + FIX + '（先跑 node cases/multitts-voicepack/prepare.mjs）');
+  process.exit(2);
+}
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'classes'), { recursive: true });
 const sources = findSources();
@@ -53,8 +58,8 @@ execFileSync('javac', ['-encoding', 'UTF-8', '-cp', jar, '-d', join(OUT, 'classe
 const scenarios = [
   ['dir-real-structure', 'pack:' + join(FIX, 'real-structure')],
   ['dir-synthetic', 'pack:' + join(FIX, 'synthetic')],
-  ['archive-nested', 'archive:' + join(FIX, 'zip', 'nested.entries.txt')],
-  ['archive-missing-roles', 'archive:' + join(FIX, 'zip', 'missing-roles.entries.txt')],
+  ['archive-nested', 'archive:' + join(ZIP_FIX, 'nested.entries.txt')],
+  ['archive-missing-roles', 'archive:' + join(ZIP_FIX, 'missing-roles.entries.txt')],
   ['err-missing-engines', 'error:' + join(FIX, 'bad-missing-engines')],
   ['err-unknown-tag', 'error:' + join(FIX, 'bad-unknown-tag')],
   ['err-unknown-engine', 'error:' + join(FIX, 'bad-unknown-engine')],

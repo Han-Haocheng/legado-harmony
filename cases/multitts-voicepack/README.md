@@ -33,11 +33,13 @@ node cases/multitts-voicepack/convert-checks.mjs --json  # 转换器/去重断�
 |---|---|
 | `cases/multitts-voicepack/case.json` | `3b6fcd124a9671bbc96a648e57153ec41afbee7ba37b728ac35064dd9f2ae233` |
 | `cases/multitts-voicepack/golden.json` | `7eb5a2e15b4b0f9ee9a7de8d89ae3dc148679e7d71e9c485975843e5ad0dcc49` |
-| `cases/multitts-voicepack/scenarios.ts` | `74005cd260c6ba200d148a56fd1e106f5909abe8452391866a86e0bd18bdcf4f` |
-| `cases/multitts-voicepack/golden-oracle.mjs` | `667695d8ed7864f6b637f6d68e35c702a32506c3c61d959ba615194ed4476e02` |
+| `cases/multitts-voicepack/scenarios.ts` | `35b1a6e860dea412d7cbccca996d7c35727244397041da10de71329856db2f3d` |
+| `cases/multitts-voicepack/golden-oracle.mjs` | `d200bdc7c4c2a00ed594098c86792221c2afe86bc481b2f03ff0f88ed8f50cca` |
 | `cases/multitts-voicepack/convert-golden.json` | `bbf0e13fa237810d46078d599f661d672cdced51383951769b22d7500c52925b` |
 | `cases/multitts-voicepack/convert-checks.mjs` | `3e32401dc9583fbcf47d0e52aafde4b15c4d55272380218188ee99d77a74117c` |
 | `cases/multitts-voicepack/replay-plan.json` | `3fcfe23b71fb958870b8899ac5ff82f3cb54060015bedc6f9986f3be41dcd94b` |
+| `cases/multitts-voicepack/fixtures.mjs` | `736b97320557f0cdbc1bd66cdb22793021a8d71adbd81a5fc3ebbefcc5df3984` |
+| `cases/multitts-voicepack/prepare.mjs` | `629adcf7f856374dd7eb43fad176560d274ed89656779aa18332be56eb9c32a0` |
 | `cases/multitts-voicepack/harness/Oracle.java` | `b461f226300e8eedeb6a4ae413190eec0754fa242084ebcd1be944a96642ca3f` |
 | `entry/src/main/ets/model/tts/MultiTtsModels.ets` | `e96097314e6e2d289607664ef4bb8a1fe46c16633d5af4c192389a8bbe15aafe` |
 | `entry/src/main/ets/help/tts/MultiTtsYaml.ets` | `47198e6f502f45475bae7b7ad067b25c28f980f446a88ead3ddef08e3119e4fd` |
@@ -96,6 +98,8 @@ MultiTTS 1.8.3 读 `engines.yaml` / `roles.yaml` 走的是 `new P2.a(2).k(InputS
 - **脱敏**：`param` 与 `extendUI` 的值里，长度 ≥12 的 hex 串替换成同长度的 `f`、长度 ≥12 的纯数字串替换成同长度的 `9`；
   其余字段原样。生成后复核：`grep -nE '[0-9a-f]{16}' fixtures/real-structure/config.yaml` 只应命中 `f…` 占位符。
 - `tools/make-zips.mjs` 生成 `fixtures/zip/*.zip`（store 法、固定时间戳，可复算字节）与配套条目清单。
+- **四个 yaml 在仓内带 `.fixture` 后缀**（`engines.yaml.fixture` 等），由 `prepare.mjs`（`fixtures.mjs` 的 `materializeFixtures`）物化到 `out/case/multitts-voicepack/fixtures/<dir>/<name>.yaml` 供解析链读取。
+  原因：CI 的 `cheap-checks` 用 `git ls-files '*.yaml' | yaml.safe_load` 守 Issue Forms/workflow，而本格式的 `!!` 全局标签对 pyyaml 就是非法输入（这正是本端手写解析器的理由）——把 fixture 排除在那个 glob 之外，比放宽 CI 判据更合适。
 - `voice_pool.yaml` 的分组名与音色名含中文/emoji 与 `•`，原样保留（它们是解析面的一部分，不含凭据）。
 
 ## 证据边界

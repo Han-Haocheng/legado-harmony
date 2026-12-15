@@ -8,7 +8,8 @@ import { MultiTtsVoicePackParser } from './MultiTtsVoicePack.ts';
 import { MultiTtsHttpSourceMapper } from './MultiTtsHttpSourceMapper.ts';
 import { HttpTTS } from './HttpTTS.ts';
 
-const FIX = resolve('cases/multitts-voicepack/fixtures');
+const FIX = resolve('out/case/multitts-voicepack/fixtures');   // prepare 物化后的 fixture（源头带 .fixture 后缀）
+const ZIP_FIX = resolve('cases/multitts-voicepack/fixtures/zip');
 const FILES = ['engines.yaml', 'config.yaml', 'voice_pool.yaml', 'roles.yaml'];
 
 class Row {
@@ -150,8 +151,8 @@ function emitError(scenario: string, root: string): void {
 
 emitPack('dir-real-structure', MultiTtsVoicePackParser.parseFiles(load('real-structure')));
 emitPack('dir-synthetic', MultiTtsVoicePackParser.parseFiles(load('synthetic')));
-emitArchive('archive-nested', join(FIX, 'zip', 'nested.entries.txt'));
-emitArchive('archive-missing-roles', join(FIX, 'zip', 'missing-roles.entries.txt'));
+emitArchive('archive-nested', join(ZIP_FIX, 'nested.entries.txt'));
+emitArchive('archive-missing-roles', join(ZIP_FIX, 'missing-roles.entries.txt'));
 emitError('err-missing-engines', join(FIX, 'bad-missing-engines'));
 emitError('err-unknown-tag', join(FIX, 'bad-unknown-tag'));
 emitError('err-unknown-engine', join(FIX, 'bad-unknown-engine'));
