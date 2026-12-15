@@ -4,7 +4,8 @@
  * 上游对照：ui/book/read/ReadMenuActionDefs.kt（动作三元组）与 ReadBookMenuBarBottom.kt
  * 的按钮行与滑杆区间；上游 ReadBookConfig.menuIconShowText 默认 true，本端以文字标签为主形态。
  * 图标只用仓内已验证可用的 sys.symbol（AppIcons.ets 同款）。
- * 新增动作 = 先加 ID，再在 ReaderShell.onMenuAction 补分支，两处缺一即门禁红。
+ * 新增动作 = 先加 ID，再在消费点补分支：文本芯 = ReaderView.onMenuAction（经 ReaderView.onBottomActionSeqChange 转投），
+ * 漫画芯 = MangaReaderView.onBottomActionSeqChange（#433 C5 起）；两处缺一即门禁红。
  */
 
 /** 底部四动作（顺序 = 上游 MenuBottomBar：目录 / 界面 / 亮度 / 朗读）。 */
@@ -20,6 +21,13 @@ export class ReaderMenuActionId {
   /** #431 C3 下栏「书籍信息」底栏入口：打开统一 BookSheet（默认标签=上次选中）——
    * 与 C2 上栏尾入口同一条底栏、同一行为（issue #420 §六） */
   static readonly BOOK_SHEET = 'menu_action_book_sheet';
+  /** #433 C5：漫画下栏行2「缩放」（落既有缩放动作 MangaReaderView.toggleZoom：1x ↔ 2.5x）；
+   *  「目录」「设置」复用 TOC / INTERFACE —— 用户原令「界面设置（按类型不同：文本、图片、视频）」是同一按钮换内容，不新起第二份。 */
+  static readonly MANGA_ZOOM = 'menu_action_manga_zoom';
+  /** #433 C5：漫画上栏尾入口（原 MangaReaderView.topBar 右侧入口迁入共用 HdsNavigation 标题栏）；
+   *  「自动」复用 AUTO_READ。 */
+  static readonly MANGA_SOURCE = 'menu_action_manga_source';
+  static readonly MANGA_CACHE = 'menu_action_manga_cache';
   static readonly REFRESH_TOC = 'menu_action_refresh_toc';
   static readonly REPLACE = 'menu_action_replace';
   static readonly SOURCE_EDIT = 'menu_action_source_edit';
@@ -48,7 +56,8 @@ export class ReaderActionId {
 /** #431 C3：下栏命令的壳→芯单槽投递（seq 触发 + 载荷单槽，芯只消费一次）。
  *  定式抄 ui/widget/components/SearchableSetting.ets:65 / :85-104（@StorageLink seq + 静态单槽：
  *  seq 自增触发 @Watch，芯在回调里取载荷），避免「载荷 @Prop + tick @Prop」两路更新的次序风险。
- *  UI 单线程，不存在并发取用。 */
+ *  UI 单线程，不存在并发取用。
+ *  #433 C5 起通道同时承载漫画上栏尾入口（自动/换源/缓存）与下栏行1/行2 命令；芯侧消费点各一份（ReaderView / MangaReaderView）。 */
 export class ReaderBottomActionJump {
   private static pending: string = '';
 
@@ -85,10 +94,21 @@ export const MENU_LABELS: Map<string, string> = new Map<string, string>([
   [ReaderMenuActionId.SOURCE_EDIT, '编辑书源'],
   [ReaderMenuActionId.NIGHT, '夜间'],
   [ReaderMenuActionId.SETTINGS, '更多设置'],
+  // #433 C5 漫画形态三入口文案（下栏行2 的「缩放」+ 上栏尾入口的「换源」「缓存」；
+  // 目录/设置复用 TOC / INTERFACE 的既有文案，自动复用 AUTO_READ）
+  [ReaderMenuActionId.MANGA_ZOOM, '缩放'],
+  [ReaderMenuActionId.MANGA_SOURCE, '换源'],
+  [ReaderMenuActionId.MANGA_CACHE, '缓存'],
   // #431 C3 下栏行1 的翻页文案（键是 ReaderActionId，与上列菜单动作 ID 不同域，共用本表以免起第二份文案）
   [ReaderActionId.PREV_PAGE, '上一页'],
   [ReaderActionId.NEXT_PAGE, '下一页']
 ]);
+
+/** 动作 ID → 文案（MENU_LABELS 的唯一取用出口；各处不再各写一遍 undefined 兜底）。 */
+export function menuLabelOf(actionId: string): string {
+  const label: string | undefined = MENU_LABELS.get(actionId);
+  return label !== undefined ? label : actionId;
+}
 
 /** 朗读态文案（上游 ReadBookScreen.kt 1553 段）。 */
 export const MENU_ALOUD_STATUS_PLAYING = '正在朗读';
