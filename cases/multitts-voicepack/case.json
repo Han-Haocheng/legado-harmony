@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "id": "multitts-voicepack",
+  "title": "MultiTTS 语音包解析与转换（engines/config/voice_pool/roles 四 yaml，8 场景 / 721 items）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/tts-engine/01-src-java/org/nobody/multitts/tts/engine/Engine.java",
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/tts-engine/01-src-java/org/nobody/multitts/tts/engine/EngineConfig.java",
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/jadx-src/sources/org/nobody/multitts/tts/speaker/Speaker.java",
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/jadx-src/sources/org/nobody/multitts/tts/role/VoiceItem.java",
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/jadx-src/sources/org/nobody/multitts/tts/role/RoleRule.java",
+      "/mnt/d/Project/AndroidStudy/.re/multitts-1.8.3/jadx-src/sources/org/nobody/multitts/tts/role/RoleConfig.java",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/VoicePoolTransfer.kt"
+    ],
+    "license": "legado 侧 GPL-3.0（pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；MultiTTS 侧为反编译产物、许可未声明，只作字段级转写与解析口径依据",
+    "inRepo": false,
+    "note": "golden 的参照实现 = SnakeYAML（MultiTTS 自己用的解析器，P2/a.java 的 k(InputStream,Class) 即 Yaml.loadAs）+ harness 下按反编译产物逐字段声明的 POJO；fixture 全部入库（含 zip 字节），不读上游工作副本"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "fixture 齐备（17 件）",
+      "argv": [
+        "node",
+        "cases/multitts-voicepack/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（8 场景 / 721 items，SnakeYAML 参照）",
+      "argv": [
+        "node",
+        "cases/multitts-voicepack/golden-oracle.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden-replay",
+      "title": "actual：产品 MultiTts 解析链跑同一批 fixture",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "multitts-voicepack",
+        "--golden"
+      ],
+      "stdoutFile": "out/case/multitts-voicepack/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（721 items）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/multitts-voicepack/golden.json",
+        "--actual",
+        "out/case/multitts-voicepack/actual.json",
+        "--items",
+        "results",
+        "--field",
+        "value",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "convert",
+      "title": "转换器/去重断言（21 项，手写期望）",
+      "argv": [
+        "node",
+        "cases/multitts-voicepack/convert-checks.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 8,
+    "items": 721,
+    "note": "解析面判据以 fidelity 的 verdict/fidelityPct/totalItems 为准；转换器与去重以 convert stage 的 rc 为准。产品导入端的仓储/平台 IO 无 golden 覆盖（README）。"
+  }
+}

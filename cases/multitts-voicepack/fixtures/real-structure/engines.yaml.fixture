@@ -1,0 +1,29 @@
+!!org.nobody.multitts.tts.engine.EngineConfig
+engines:
+- code: microsoft
+  name: 微软离线
+  note: null
+  type: inner
+- code: bdetts
+  name: 其它离线
+  note: null
+- code: huoshan
+  name: 火山翻译
+  note: null
+  type: inner
+- code: mstrans
+  name: 微软翻译
+  note: null
+  param: |-
+    {
+      "audioFormat": "audio-24khz-48kbitrate-mono-mp3"
+    }
+  type: inner
+- code: edgetts
+  name: EdgeTTS
+  note: null
+  type: inner
+- code: peiyinya
+  name: 配音鸭
+  note: null
+  type: inner

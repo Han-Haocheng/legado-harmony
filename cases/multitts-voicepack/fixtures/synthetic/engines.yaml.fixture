@@ -1,0 +1,16 @@
+!!org.nobody.multitts.tts.engine.EngineConfig
+engines:
+- code: demohttp
+  name: 演示在线引擎
+  note: null
+  type: http
+  url: https://tts.example.invalid/v1?voice={{voiceCode}}&text={{java.encodeURI(speakText)}}&speed={{2-speakSpeed*0.015}}&volume={{speakVolume}}
+  header: |-
+    {
+      "X-Demo-Key": "abc"
+    }
+- code: inneronly
+  name: 仅内置引擎
+  type: inner
+- code: notype
+  name: 无类型引擎
