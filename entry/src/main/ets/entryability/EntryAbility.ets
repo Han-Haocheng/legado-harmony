@@ -9,6 +9,8 @@ import { MainNavigator } from '../ui/main/MainNavigator';
 import { SystemBarTheme } from './SystemBarTheme';
 import { Constants } from '../common/Constants';
 import { PreferKey } from '../constant/PreferKey';
+import { TtsEngineRegistry } from '../help/audio/TtsEnginePort';
+import { SystemTtsEngine } from '../help/audio/SystemTtsEngine';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'Legado';
@@ -50,6 +52,11 @@ export default class EntryAbility extends UIAbility {
       .catch((error: Error) => {
         hilog.error(DOMAIN, TAG, 'DefaultData.upVersion failed: %{public}s', error.message);
       });
+    // ⑤ 朗读引擎接线（#407）：注册系统 TTS 外壳工厂。纯静态赋值、与 settings/窗口无关，
+    //    同步注册（放在 onCreate 末尾与其它同步装配同形）；否则朗读路径在装配完成前
+    //    可能先跑，createShell() 会拿到 null。外壳本身不在这里做异步 create()，
+    //    平台不可用由 SystemTtsEngine.create()/capability() 按注册表状态显式报原因。
+    TtsEngineRegistry.registerShell(() => new SystemTtsEngine());
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
   }
 
