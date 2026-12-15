@@ -1,0 +1,6 @@
+默认:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: true
+  group: 默认
+  name: 幽灵条目
+  value: ghost_g001

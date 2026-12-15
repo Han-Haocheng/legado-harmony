@@ -1,0 +1,24 @@
+男性:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: true
+  group: 男性-01|姓开头+0到2个名（非贪婪匹配）+1到2个名（非贪婪匹配）+0到1个名（贪婪模式）
+  name: 微软翻译•男青年-云希🦄
+  value: mstrans_zh-CN-YunxiNeural
+失配男:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: true
+  group: 失配男
+  name: 火山翻译•男青年-王松🦄
+  value: huoshan_tts.other.BV008_streaming
+女性:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: true
+  group: 女性-01|姓开头+0到2个名（非贪婪匹配）+1到2个名（非贪婪匹配）+0到1个名（贪婪模式）
+  name: 微软翻译•女青年-晓晓🦄
+  value: mstrans_zh-CN-XiaoxiaoNeural
+失配女:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: true
+  group: 失配女
+  name: 火山翻译•女青年-梦欣🦄
+  value: huoshan_tts.other.BV406_streaming

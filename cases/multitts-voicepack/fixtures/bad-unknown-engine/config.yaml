@@ -1,0 +1,4 @@
+ghost:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: g001
+  name: 幽灵音色

@@ -1,0 +1,30 @@
+demohttp:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  avatar: null
+  code: v001
+  desc: 演示音色
+  extendUI: null
+  gender: 1
+  name: 演示音色一
+  note: null
+  param: 1111111111111111
+  sampleRate: 24000
+  speed: 1.0
+  type: 1
+  volume: 1.0
+- !!org.nobody.multitts.tts.speaker.Speaker
+  avatar: ''
+  code: v002
+  desc: ''
+  extendUI: |-
+    [{"name": "风格", "code": "style", "value": "9"}]
+  gender: 0
+  locale: zh-CN
+  name: 演示音色二
+  note: ''
+  param: ''
+  pitch: 1.2
+  sampleRate: 16000
+  speed: 2
+  type: 0
+  volume: 1.55

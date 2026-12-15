@@ -1,0 +1,12 @@
+默认:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: true
+  group: 默认
+  name: 演示•音色一
+  value: demohttp_v001
+停用:
+- !!org.nobody.multitts.tts.role.VoiceItem
+  activate: false
+  group: 停用
+  name: 停用条目
+  value: demohttp_v002

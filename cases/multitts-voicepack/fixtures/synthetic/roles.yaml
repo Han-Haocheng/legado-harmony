@@ -1,0 +1,18 @@
+!!org.nobody.multitts.tts.role.RoleConfig
+roles:
+- activate: true
+  isAbstract: false
+  matchAfter: true
+  matchBefore: true
+  message: null
+  name: 演示规则
+  regex: (演示|样例)
+  speakerId: demohttp_v001
+  speakerName: 演示音色一
+- activate: false
+  isAbstract: true
+  matchAfter: false
+  matchBefore: false
+  message: null
+  name: 抽象规则
+  regex: null

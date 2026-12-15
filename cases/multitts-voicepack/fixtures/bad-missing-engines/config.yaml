@@ -1,0 +1,4 @@
+demohttp:
+- !!org.nobody.multitts.tts.speaker.Speaker
+  code: v001
+  name: 演示音色一

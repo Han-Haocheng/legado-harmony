@@ -1,0 +1,7 @@
+!!org.nobody.multitts.tts.engine.EngineConfig
+engines:
+- !!org.evil.injected.Payload
+  code: demohttp
+  name: 演示在线引擎
+  type: http
+  url: https://tts.example.invalid/v1

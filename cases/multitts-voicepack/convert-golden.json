@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "note": "转换器/去重的手写期望值：逐项来自任务口径（type=http 且 url 非空才可转、voiceCode→currentToneID、白名单外的模板表达式逐条报出、同包重复导入不产生第二份源）。不取自实现输出。",
+  "results": [
+    {
+      "case": "real.fatalCodes",
+      "value": "microsoft,bdetts,huoshan,mstrans,peiyinya"
+    },
+    {
+      "case": "real.sources.count",
+      "value": "0"
+    },
+    {
+      "case": "real.unsupported",
+      "value": "microsoft:ENGINE_TYPE_NOT_HTTP,bdetts:ENGINE_TYPE_NOT_HTTP,huoshan:ENGINE_TYPE_NOT_HTTP,mstrans:ENGINE_TYPE_NOT_HTTP,edgetts:ENGINE_TYPE_NOT_HTTP,peiyinya:ENGINE_TYPE_NOT_HTTP"
+    },
+    {
+      "case": "synthetic.fatalCodes",
+      "value": "<empty>"
+    },
+    {
+      "case": "synthetic.sources.count",
+      "value": "1"
+    },
+    {
+      "case": "synthetic.unsupported",
+      "value": "inneronly:ENGINE_TYPE_NOT_HTTP,notype:ENGINE_TYPE_NOT_HTTP"
+    },
+    {
+      "case": "synthetic.source.engineCode",
+      "value": "demohttp"
+    },
+    {
+      "case": "synthetic.source.name",
+      "value": "演示在线引擎"
+    },
+    {
+      "case": "synthetic.source.url",
+      "value": "https://tts.example.invalid/v1?voice={{currentToneID}}&text={{java.encodeURI(speakText)}}&speed={{2-speakSpeed*0.015}}&volume={{speakVolume}}"
+    },
+    {
+      "case": "synthetic.source.header",
+      "value": "{\n  \"X-Demo-Key\": \"abc\"\n}"
+    },
+    {
+      "case": "synthetic.source.unmappedVars",
+      "value": "java.encodeURI(speakText), speakVolume"
+    },
+    {
+      "case": "synthetic.source.unmappedSpeakerFields",
+      "value": "param,extendUI,sampleRate,speed,volume,pitch,locale"
+    },
+    {
+      "case": "synthetic.source.speakers.count",
+      "value": "2"
+    },
+    {
+      "case": "synthetic.source.speakers[0].toneID",
+      "value": "v001"
+    },
+    {
+      "case": "synthetic.source.speakers[0].speakerName",
+      "value": "演示音色一"
+    },
+    {
+      "case": "synthetic.source.speakers[1].toneID",
+      "value": "v002"
+    },
+    {
+      "case": "synthetic.source.speakers[1].speakerName",
+      "value": "演示音色二"
+    },
+    {
+      "case": "dedupe.first.inserts",
+      "value": "1"
+    },
+    {
+      "case": "dedupe.first.skipped",
+      "value": "0"
+    },
+    {
+      "case": "dedupe.second.inserts",
+      "value": "0"
+    },
+    {
+      "case": "dedupe.second.skipped",
+      "value": "1"
+    }
+  ]
+}

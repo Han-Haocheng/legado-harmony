@@ -1,0 +1,18 @@
+{
+  "out": "out/multitts-voicepack",
+  "nodeArgs": ["--experimental-strip-types", "--no-warnings"],
+  "entry": "scenarios.ts",
+  "files": [
+    { "src": "entry/src/main/ets/model/tts/MultiTtsModels.ets", "out": "MultiTtsModels.ts" },
+    { "src": "entry/src/main/ets/help/tts/MultiTtsYaml.ets", "out": "MultiTtsYaml.ts",
+      "replaces": [["from '../../model/tts/MultiTtsModels'", "from './MultiTtsModels.ts'"]] },
+    { "src": "entry/src/main/ets/help/tts/MultiTtsVoicePack.ets", "out": "MultiTtsVoicePack.ts",
+      "replaces": [["from '../../model/tts/MultiTtsModels'", "from './MultiTtsModels.ts'"], ["from './MultiTtsYaml'", "from './MultiTtsYaml.ts'"]] },
+    { "src": "entry/src/main/ets/data/entities/HttpTTS.ets", "out": "HttpTTS.ts" },
+    { "src": "entry/src/main/ets/help/tts/MultiTtsHttpSourceMapper.ets", "out": "MultiTtsHttpSourceMapper.ts",
+      "replaces": [["from '../../model/tts/MultiTtsModels'", "from './MultiTtsModels.ts'"], ["from '../../data/entities/HttpTTS'", "from './HttpTTS.ts'"]] }
+  ],
+  "extraCopies": [
+    { "src": "cases/multitts-voicepack/scenarios.ts", "out": "scenarios.ts" }
+  ]
+}
