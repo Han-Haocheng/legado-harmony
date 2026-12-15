@@ -9,6 +9,9 @@ import { BookshelfQuery } from '../../../data/repository/BookshelfQuery';
 import { Logger } from '../../../utils/AppLog';
 import { BookUiItem, BookshelfGroupUi, isBookLocked, toBookUiItem, toBookshelfGroupUi } from './BookshelfModels';
 import { BookshelfEffect, BookshelfIntent, BookshelfIntentKind, BookshelfUiState } from './BookshelfContract';
+import { refreshTocUseCase } from './RefreshTocPorts';
+import { RefreshTocResult } from '../../../domain/usecase/RefreshTocUseCase';
+import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 
 /**
  * 排序码：与上游 bookSort 取值一致（上游 data/repository/BookshelfRepository.kt:22-48）。
@@ -26,6 +29,12 @@ export const SHELF_SORT_ADDED: number = 6;
 /** 排序方向：与上游 bookshelfSortOrder 一致（0 升序 / 1 降序） */
 export const SHELF_ORDER_ASC: number = 0;
 export const SHELF_ORDER_DESC: number = 1;
+
+/**
+ * 上游 AppConst.MAX_THREAD（constant/AppConst.kt:27 = 9）：更新目录的并发上限。
+ * 本端 constant/ 暂无该常量（不在本卡写域）；归位后删掉这里、改引 constant/AppConst。
+ */
+export const REFRESH_TOC_MAX_THREAD: number = 9;
 
 /** 排序项文案（页面菜单与设置弹层共用一个来源） */
 export function shelfSortLabel(code: number): string {
@@ -587,12 +596,83 @@ export class BookshelfViewModel {
   }
 
   /**
-   * 检查更新（W2-v2：重动作从下拉刷新移进第二栏 ⋮，规格书架节）。
-   * 接线 = 上游 BookshelfViewModel.checkUpdate（遍历在架书走 update 链路）；
-   * 本端后端链路未移植（领域仓储无 update 面），先给可断言的占位反馈，不静默失败。
+   * 检查更新（上游 BookshelfViewModel.upToc:1164-1168 + enqueueTocUpdate:1170-1187 + startUpTocJobLocked:1205-1228）。
+   *
+   * 上游口径：筛选 !isLocal && canUpdate → bookshelfRefreshingLimit 截断 → 队列去重 →
+   * onEachParallel(updateConcurrency) 并发逐本走 refreshTocUseCase.execute；updateConcurrency =
+   * downloadCacheSettings.threadCount 收敛到 1..AppConst.MAX_THREAD。
+   *
+   * 本端形态差异（内部实现）：上游是常驻队列 Job（waitUpTocBooks + upTocJob，为「边预取边更新」的服务态）；
+   * 本端书架页只有一个入口，改成一次调用跑完的 worker 池（并发上限同上游），不做跨调用常驻队列。
+   * 结果不静默：逐本给出 RefreshTocResult，结束后按「成功本数 / 新增章数 / 失败本数 + 首个失败原因」汇报，
+   * 失败本的书在库里有 BookType.updateError 标（见 RefreshTocUseCase.markUpdateError）。
    */
-  checkUpdateAll(): void {
-    this.onEffect(BookshelfEffect.toast('检查更新尚未移植'));
+  async checkUpdateAll(): Promise<void> {
+    const settings = SettingsGateways.bookshelf.currentSettings;
+    const limit: number = settings.bookshelfRefreshingLimit;
+    const candidates: Book[] = [];
+    for (const book of this.allBooks) {
+      if (!Book.isLocal(book) && book.canUpdate) {
+        candidates.push(book);
+      }
+    }
+    const targets: Book[] = limit > 0 ? candidates.slice(0, limit) : candidates;
+    if (targets.length === 0) {
+      this.onEffect(BookshelfEffect.toast('没有可更新的书籍'));
+      return;
+    }
+    const concurrency: number = Math.min(
+      Math.max(SettingsGateways.downloadCache.currentSettings.threadCount, 1),
+      REFRESH_TOC_MAX_THREAD);
+    this.state.refreshing = true;
+    this.notify();
+    const results: RefreshTocResult[] = [];
+    let cursor: number = 0;
+    const worker = async (): Promise<void> => {
+      while (true) {
+        const index: number = cursor;
+        cursor = cursor + 1;
+        if (index >= targets.length) {
+          return;
+        }
+        const book: Book = targets[index];
+        this.state.updatingCount = this.state.updatingCount + 1;
+        this.notify();
+        try {
+          results.push(await refreshTocUseCase().execute(book.bookUrl));
+        } catch (err) {
+          results.push(new RefreshTocResult(book.bookUrl, false, (err as Error).message, 0, 0, []));
+        }
+        this.state.updatingCount = this.state.updatingCount - 1;
+        this.notify();
+      }
+    };
+    const workers: Promise<void>[] = [];
+    for (let index: number = 0; index < Math.min(concurrency, targets.length); index++) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+    let successCount: number = 0;
+    let newChapterCount: number = 0;
+    const failures: string[] = [];
+    for (const result of results) {
+      if (result.success) {
+        successCount = successCount + 1;
+        newChapterCount = newChapterCount + result.newChapterCount;
+      } else {
+        failures.push(result.errorMessage);
+        Logger.error('refreshToc failed: ' + result.bookUrl + ' -> ' + result.errorMessage);
+      }
+    }
+    let message: string = '检查更新完成：' + successCount.toString() + ' 本成功，新增 '
+      + newChapterCount.toString() + ' 章';
+    if (failures.length > 0) {
+      message = message + '，' + failures.length.toString() + ' 本失败（' + failures[0] + '）';
+    }
+    this.onEffect(BookshelfEffect.toast(message));
+    await this.load();
+    this.state.refreshing = false;
+    this.notify();
   }
 
   /**

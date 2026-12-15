@@ -26,6 +26,10 @@ export class BookUiItem {
   durChapterPos: number = 0;
   latestChapterTitle: string = '';
   latestChapterTime: number = 0;
+  /** 总章数（上游 BookShelfItem.totalChapterNum）：未读角标判据 */
+  totalChapterNum: number = 0;
+  /** 上次检测出的新增章数（上游 BookShelfItem.lastCheckCount）：> 0 即「有新章」（isNew） */
+  lastCheckCount: number = 0;
   /** 阅读时间（毫秒），用于「最近阅读」排序 */
   readTime: number = 0;
   groupId: number = 0;
@@ -53,6 +57,16 @@ export class BookUiItem {
 
   hasUpdateError(): boolean {
     return (this.type & BookType.updateError) !== 0;
+  }
+
+  /** 上游 BookShelfItem.kt:50 val isNew get() = lastCheckCount > 0（更新圆点判据） */
+  isNew(): boolean {
+    return this.lastCheckCount > 0;
+  }
+
+  /** 上游 BookShelfItem.kt:52 getUnreadChapterNum() = max(totalChapterNum - durChapterIndex - 1, 0) */
+  getUnreadChapterNum(): number {
+    return Math.max(this.totalChapterNum - this.durChapterIndex - 1, 0);
   }
 }
 
@@ -102,6 +116,8 @@ export function toBookUiItem(book: Book, groupId: number): BookUiItem {
   const latest: string | null = book.latestChapterTitle;
   item.latestChapterTitle = latest === null ? '' : latest;
   item.latestChapterTime = book.latestChapterTime;
+  item.totalChapterNum = book.totalChapterNum;
+  item.lastCheckCount = book.lastCheckCount;
   item.readTime = book.readTime;
   item.type = book.type;
   item.groupId = groupId;
