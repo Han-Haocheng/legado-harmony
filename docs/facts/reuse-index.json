@@ -5,6 +5,25 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "casePinDrift",
+      "capability": "case 产品依赖漂移检测（钉 sha 过期 / 重放清单缺 import / 依赖未钉）：全仓唯一出口",
+      "canonical": "scripts/check-case-pin-drift.mjs",
+      "mergeTarget": "scripts/check-case-pin-drift.mjs",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "case pin",
+        "产品 sha 漂移",
+        "产品依赖漂移",
+        "check-case-pin-drift",
+        "重放清单漂移"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #402 登记。近邻但不同面：testdata/reader-pagination/check-drift.mjs（#360）只判 reader-pagination 的 ts 镜像逐字节一致；本族判 cases/ 全量的产品依赖（钉值 / 重放清单 import 覆盖 / 未钉），覆盖 #398 那起「定稿后被产品改动」的静默漂移。callers=0：尚未接 CI（改 .github/workflows 须用户批准），接线步骤见 PR。本脚本机读输出不含 gateJsonEnvelope 族的 field 集（该族 canonical scripts/_report.mjs 未落地），故未并入该族：若裁决要求并入，做法是先落 _report.mjs 再连带旧副本一起迁移。"
+    },
+    {
       "id": "readerChrome",
       "capability": "统一阅读壳三区骨架容器（上栏槽 / 主体槽 / 下栏槽 + 层叠让位 + 显隐状态机）：全仓唯一阅读壳容器出口",
       "canonical": "entry/src/main/ets/ui/reader/ReaderChrome.ets#ReaderChrome",
