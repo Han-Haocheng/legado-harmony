@@ -6,7 +6,7 @@
  * 全部内聚在 view/ReaderView.ets（菜单本就是阅读页芯的功能点，面板与动作直达本类方法，
  * 不做壳↔芯跨组件路由），壳不重复第二套（AGENTS.md §5.1 替换即删除）。
  */
-import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions } from '@kit.UIDesignKit';
+import { HdsNavDestination, HdsNavDestinationTitleMode, HdsNavigationTitleBarOptions, HdsNavigationTitle, TitleBarContentOptions, HdsNavigationMenuContentOptions, HdsNavigationMenuItemOptions, HdsNavigationIconOptions } from '@kit.UIDesignKit';
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
@@ -16,6 +16,9 @@ import { MainNavigator } from '../main/MainNavigator';
 import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
 import { ReaderChrome } from './ReaderChrome';
+
+/** #430：上栏尾入口（书籍信息底栏）组件读数句柄（UiTest 组件树，卡面判据「面板 tab 读数」的入口句柄） */
+export const READER_TOPBAR_TAIL_ENTRY_ID = 'reader_topbar_tail_entry';
 
 @Component
 export struct ReaderShell {
@@ -32,6 +35,10 @@ export struct ReaderShell {
    * 该手势在 ReaderView 内（view/** 写域），本卡只提供状态与唯一入口 toggleChrome()，接线由 C4(#432) 完成。
    */
   @State chromeVisible: boolean = true;
+  /** #430：当前章名（上栏 subTitle 数据源）——初始取库里 dur_chapter_title，换章后由芯 onChapterChange 上行 */
+  @State chapterTitle: string = '';
+  /** #430：上栏尾入口（书籍信息底栏）→ 芯内既有 BookSheet 的壳→芯信号（tick 自增一次开一次） */
+  @State tailEntryTick: number = 0;
 
   onExit: () => void = () => {};
 
@@ -49,17 +56,15 @@ export struct ReaderShell {
     ReaderView({
       book: this.book,
       config: this.config,
-      onExit: (): void => {
-        this.onExit();
+      tailEntryTick: this.tailEntryTick,
+      onChapterChange: (chapterTitle: string): void => {
+        this.chapterTitle = chapterTitle;
       }
     })
   }
 
-  /** 上栏槽：C2(#430) 填返回 / 书名 / 章节名 / 书籍信息底栏入口 */
-  @Builder
-  chromeTop() {
-    Column()
-  }
+  /** 上栏已由 HdsNavDestination 标题栏承载（#430：mainTitle=书名 / subTitle=章名 / 尾入口=标题栏尾菜单），
+   * C1 的自绘上栏槽按「替换即删除」随本卡移除（AGENTS.md §5.1）；主体让位走 ReaderChrome 让位段。 */
 
   /** 下栏槽：C3(#431) 填两行命令栏（文本 / 图片 / 视频三形态） */
   @Builder
@@ -105,6 +110,8 @@ export struct ReaderShell {
         }
       }
       this.book = book;
+      // #430：上栏 subTitle 初始值 = 库里章名（#253 落的 dur_chapter_title）；换章后由芯 onChapterChange 上行
+      this.chapterTitle = book.durChapterTitle ?? '';
       this.ready = true;
     } catch (err) {
       Logger.error('load book failed: ' + JSON.stringify(err));
@@ -112,11 +119,31 @@ export struct ReaderShell {
     }
   }
 
-  private titleBarOf(mainTitle: string): HdsNavigationTitleBarOptions {
+  /** #430：上栏 options = 书名(mainTitle) + 章名(subTitle) + 尾入口菜单（书籍信息底栏）。SDK 形状：
+   * HdsNavigationTitle.mainTitle/subTitle（hdsBaseComponent.d.ets:1693/:1702）；尾入口落
+   * TitleBarContentOptions.menu（:1878）→ HdsNavigationMenuContentOptions.value（:1633）→
+   * HdsNavigationMenuItemOptions = HdsNavigationBadgeIconOptions（:1061/:1569），icon/label/action/componentId
+   * 同 pages/Index.ets:117-151 仓内既有用法；标题栏常驻 MINI 模式高度 56vp（:866-872）。 */
+  private titleBarOf(mainTitle: string, subTitle: string): HdsNavigationTitleBarOptions {
     const options: HdsNavigationTitleBarOptions = {};
     const title: HdsNavigationTitle = { mainTitle: mainTitle };
+    if (subTitle.length > 0) {
+      title.subTitle = subTitle;
+    }
     const content: TitleBarContentOptions = {};
     content.title = title;
+    const item: HdsNavigationMenuItemOptions = {};
+    const entry: HdsNavigationIconOptions = {};
+    entry.icon = $r('sys.symbol.info_circle');
+    entry.label = '书籍信息';
+    entry.componentId = READER_TOPBAR_TAIL_ENTRY_ID;
+    entry.action = (): void => {
+      this.tailEntryTick++;
+    };
+    item.content = entry;
+    const menu: HdsNavigationMenuContentOptions = {};
+    menu.value = [item];
+    content.menu = menu;
     options.content = content;
     return options;
   }
@@ -128,7 +155,6 @@ export struct ReaderShell {
         // 主体高度 = 视口 − 上栏 − 下栏；栏内容分别由 C2(#430) / C3(#431) 填充。
         ReaderChrome({
           chromeVisible: this.chromeVisible,
-          topSlot: this.chromeTop,
           bodySlot: this.chromeBody,
           bottomSlot: this.chromeBottom
         })
@@ -153,9 +179,10 @@ export struct ReaderShell {
         .justifyContent(FlexAlign.Center)
       }
     }
-    .titleBar(this.titleBarOf(this.ready ? (this.book.name.length > 0 ? this.book.name : '阅读') : (this.failed ? '阅读' : '正在打开…')))
+    .titleBar(this.titleBarOf(this.ready ? (this.book.name.length > 0 ? this.book.name : '阅读') : (this.failed ? '阅读' : '正在打开…'), this.chapterTitle))
     .titleMode(HdsNavDestinationTitleMode.MINI)
-    .hideTitleBar(this.ready)
+    // #430：标题栏常驻口径——显隐只跟随 C1 的 chromeVisible（toggleChrome），不再对 ready 置 true
+    .hideTitleBar(!this.chromeVisible)
     .onBackPressed(() => {
       this.onExit();
       return true;
@@ -169,7 +196,7 @@ export struct ReaderShell {
 @Builder
 function ReaderShellLoadingSkeleton() {
   Column({ space: HosSpacing.md }) {
-    Text('ReaderShell · 加载态（正文就绪后 hideTitleBar 全屏让位 ReaderView）')
+    Text('ReaderShell · 加载态（标题栏常驻，显隐跟随 chromeVisible）')
       .fontSize(HosType.body2)
       .textAlign(TextAlign.Center)
     LoadingProgress()
