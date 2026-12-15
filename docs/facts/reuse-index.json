@@ -843,6 +843,19 @@
       "aliases": ["mobi", "azw3", "MOBI", "AZW3", "mobiImportReject", "暂不支持 MOBI/AZW3", "不支持的导入格式"],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #345 登记：mobi/azw3/azw 导入拒绝的唯一出口 = ImportService.collectUnsupportedMobiNames + UNSUPPORTED_MOBI_MESSAGE + parseChaptersFor 的 isMobi 早返回；文件名判据复用 help/book/BookExtensions.ets#isMobiFileName（禁再抄后缀表）。"
+    },
+    {
+      "id": "webdav",
+      "capability": "WebDAV 客户端（PROPFIND/MKCOL 扩展方法 + 207 multistatus 解析 + 云端进度/备份读写）",
+      "canonical": "entry/src/main/ets/help/webdav/WebDav.ets",
+      "mergeTarget": "entry/src/main/ets/help/webdav/WebDav.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/lib/webdav/WebDav.kt + WebDavFile.kt（pin 2e2c63c3）；上层 help/AppWebDav.ets 与 data/repository/WebDavBackupRepository.ets 都只经它读写云端",
+      "deletePlan": null,
+      "aliases": ["webdav", "WebDAV", "PROPFIND", "MKCOL", "customMethod", "multistatus", "WebDavFile", "WebDavXml"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #349 登记新增：WebDAV 唯一实现 = help/webdav/{WebDav,WebDavFile,WebDavXml}.ets；扩展方法统一走 @ohos.net.http 的 customMethod（判定在 help/http/OhosHttpMethod.ets），禁第二套 socket HTTP 引擎、禁第二份 207 解析、禁第二套自然序比较（utils/AlphanumComparator.ets 是唯一实现）。"
     }
   ],
   "exempt": [

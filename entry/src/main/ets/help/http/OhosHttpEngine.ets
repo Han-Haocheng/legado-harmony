@@ -16,6 +16,12 @@
  *  - 不回传 HTTP 协议的版本（response.protocol 只有 'http/1.1' 语义，无版本字段）；
  *  - 不返回 status line 的 reason phrase：HttpResponse 没有 message 字段，
  *    上游 Response.message 在这里统一给空串（StrResponse.message() 因此恒为 ''）。
+ *
+ * 方法下发（2026-12-15 更正）：标准方法走 RequestOptions.method；扩展方法（WebDAV 的
+ * PROPFIND / MKCOL / COPY / MOVE / PROPPATCH 等）走 RequestOptions.customMethod
+ * （@ohos.net.http.d.ts:401-416，@since 23，「customMethod has a higher priority than method」）。
+ * 判定与归一在 help/http/OhosHttpMethod.ets；旧 toOhosMethod 的 `default -> GET` 静默降级已删——
+ * 它会把 PROPFIND / MKCOL 当 GET 发出去（issue #349 根因）。
  */
 import { http } from '@kit.NetworkKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -24,11 +30,11 @@ import { HttpEngine, HttpEngineRequest, HttpEngineResponse, ProxySpec } from './
 import { IOException } from './IOException';
 import { utf8Bytes } from './HttpUrl';
 import { Logger } from '../../utils/AppLog';
+import { normalizeMethod } from './OhosHttpMethod';
 
 export class OhosHttpEngine implements HttpEngine {
   async execute(request: HttpEngineRequest): Promise<HttpEngineResponse> {
     const options: http.HttpRequestOptions = {
-      method: toOhosMethod(request.method),
       header: toHeaderObject(request.headers),
       expectDataType: http.HttpDataType.ARRAY_BUFFER,
       connectTimeout: normalizeTimeout(request.connectTimeoutMs, 15000),
@@ -37,6 +43,8 @@ export class OhosHttpEngine implements HttpEngine {
       usingCache: true,
       remoteValidation: request.skipTlsValidation ? 'skip' : 'system'
     };
+    // 标准方法 -> method；扩展方法 -> customMethod（见文件头与 OhosHttpMethod.ets）
+    applyRequestMethod(options, request.method);
     if (request.caPath.length > 0) {
       options.caPath = request.caPath;
     }
@@ -76,24 +84,44 @@ function normalizeTimeout(value: number, fallback: number): number {
   return value > 0 ? value : fallback;
 }
 
-function toOhosMethod(method: string): http.RequestMethod {
-  switch (method.toUpperCase()) {
+/**
+ * 把 okhttp 的 method 下发到平台（见文件头「方法下发」段）：
+ * 标准方法 -> HttpRequestOptions.method；非标准方法 -> HttpRequestOptions.customMethod。
+ * 两级都不做「未知方法回落 GET」，回落等于静默改语义。
+ */
+function applyRequestMethod(options: http.HttpRequestOptions, method: string): void {
+  const normalized: string = normalizeMethod(method);
+  const standard: http.RequestMethod | null = ohosMethodOf(normalized);
+  if (standard !== null) {
+    options.method = standard;
+    return;
+  }
+  options.customMethod = normalized;
+}
+
+/** 标准方法名（已归一为大写）-> 平台枚举；非标准方法返回 null（改走 customMethod） */
+function ohosMethodOf(normalized: string): http.RequestMethod | null {
+  switch (normalized) {
+    case 'OPTIONS':
+      return http.RequestMethod.OPTIONS;
+    case 'GET':
+      return http.RequestMethod.GET;
+    case 'HEAD':
+      return http.RequestMethod.HEAD;
     case 'POST':
       return http.RequestMethod.POST;
     case 'PUT':
       return http.RequestMethod.PUT;
     case 'DELETE':
       return http.RequestMethod.DELETE;
-    case 'HEAD':
-      return http.RequestMethod.HEAD;
-    case 'OPTIONS':
-      return http.RequestMethod.OPTIONS;
     case 'TRACE':
       return http.RequestMethod.TRACE;
     case 'CONNECT':
       return http.RequestMethod.CONNECT;
+    case 'PATCH':
+      return http.RequestMethod.PATCH;
     default:
-      return http.RequestMethod.GET;
+      return null;
   }
 }
 
