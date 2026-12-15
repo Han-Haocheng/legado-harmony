@@ -252,7 +252,10 @@ class ReaderPageRenderItem {
 export struct ReaderView {
   @Prop book: Book;
   @Prop config: ReadBookConfig;
-  onExit: () => void = () => {};
+  /** #430：上栏尾入口（书籍信息底栏）的壳→芯信号——tick 自增即走既有 openToc() 打开统一底栏（默认标签=目录） */
+  @Prop @Watch('onTailEntryTickChange') tailEntryTick: number = 0;
+  /** #430：换章后章名上行（壳标题栏 subTitle 数据源），notifyChapterContext 为唯一出口 */
+  onChapterChange: (chapterTitle: string) => void = (_chapterTitle: string) => {};
 
   @State chapters: BookChapter[] = [];
   @State chapterIndex: number = 0;
@@ -264,9 +267,9 @@ export struct ReaderView {
   @Builder
   menuCover() {
     Column() {
-      // #277：常驻顶栏并入菜单层——返回/书签/划线/目录/设置在菜单打开时可达，
-      // 动作语义零改动（openMenuPanel 收菜单后开半模态，不存在弹层叠压）
-      this.topBar()
+      // #430：菜单层自绘顶栏已删除——书名/章节名/返回由 HdsNavDestination 标题栏承载，
+      // 书签/划线/目录/设置仍经 ReaderMenuPanel（openMenuPanel 同链路）可达，
+      // 书籍信息底栏入口上收至标题栏尾菜单（tailEntryTick 信号）。
       Blank()
       ReaderMenuPanel({
         bookName: this.book.name,
@@ -425,6 +428,8 @@ export struct ReaderView {
     this.stopAutoReadTimer();
     ReadAloud.shared().stop();
     this.restoreWindowBrightness();
+    // #430：退出持久化唯一出口（进度 + 阅读时长），随组件卸载触发
+    this.persistOnExit();
   }
 
   // ------------------------------------------------------------ 阅读菜单（上游 menuBar / 亮度 / 朗读 / 自动翻页 / 音量键 / 常亮）
@@ -2336,20 +2341,34 @@ export struct ReaderView {
     Logger.info('[ReaderPerf] ' + stage + '=' + (Date.now() - startMs).toString() + 'ms chapter=' + this.chapterIndex.toString());
   }
 
+  /** #430：上栏尾入口信号 → 既有 openToc()（统一书籍底栏，默认标签=目录；复用唯一面板，不建第二套）。 */
+  private onTailEntryTickChange(): void {
+    if (this.tailEntryTick > 0) {
+      this.openToc();
+    }
+  }
+
   /** 菜单的章节上下文镜像（@State 才驱动菜单重绘）。 */
   private notifyChapterContext(): void {
     this.menuChapterTitle = this.currentTitle();
     this.menuProgressText = this.progressText();
     this.menuChapterIndex = this.chapterIndex;
+    // #430：章名上行给壳（标题栏 subTitle），换章后随数据更新
+    this.onChapterChange(this.currentTitle());
   }
 
-  private async exitReader(): Promise<void> {
-    await this.saveProgress();
-    if (this.enterTimeMs > 0) {
-      await AppModule.books.addReadTime(this.book.bookUrl, Date.now() - this.enterTimeMs);
-      this.enterTimeMs = 0;
+  /** #430：卸载时落进度与阅读时长（原 exitReader 持久化面随 topBar「返回」钮删除，收敛到此唯一出口；
+   * 退出链路 = 壳 onBackPressed → onExit → 路由 pop → 本钩子）。跳章/翻页途中仍按既有 saveProgress 落库。 */
+  private async persistOnExit(): Promise<void> {
+    try {
+      await this.saveProgress();
+      if (this.enterTimeMs > 0) {
+        await AppModule.books.addReadTime(this.book.bookUrl, Date.now() - this.enterTimeMs);
+        this.enterTimeMs = 0;
+      }
+    } catch (err) {
+      Logger.error('persistOnExit failed: ' + JSON.stringify(err));
     }
-    this.onExit();
   }
 
   private applyConfig(next: ReadBookConfig): void {
@@ -2372,80 +2391,6 @@ export struct ReaderView {
     } catch (err) {
       Logger.error('saveReadConfig failed: ' + JSON.stringify(err));
     }
-  }
-
-  /** #277：顶栏仅在阅读菜单打开时渲染（上游 menuBar 显隐语义） */
-  @Builder
-  topBar() {
-    Row() {
-      Text('返回')
-        .fontSize(15)
-        .fontColor(this.colors().accent)
-        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
-        .accessibilityText('返回书架')
-        .onClick(() => {
-          this.exitReader();
-        })
-
-      Column() {
-        Text(this.book.name)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.colors().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text(this.currentTitle())
-          .fontSize(11)
-          .fontColor(this.colors().subText)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .margin({ top: 2 })
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
-      .padding({ left: 8, right: 8 })
-
-      Text('书签')
-        .fontSize(15)
-        .fontColor(this.colors().accent)
-        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
-        .accessibilityText('打开书签')
-        .onClick(() => {
-          this.openBookmarks();
-        })
-
-      Text('划线')
-        .fontSize(15)
-        .fontColor(this.colors().accent)
-        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
-        .accessibilityText('打开划线笔记')
-        .onClick(() => {
-          this.openMarkings();
-        })
-
-      Text('目录')
-        .fontSize(15)
-        .fontColor(this.colors().accent)
-        .padding({ left: 8, right: 8, top: 10, bottom: 10 })
-        .accessibilityText('打开目录')
-        .onClick(() => {
-          this.openToc();
-        })
-
-      Text('设置')
-        .fontSize(15)
-        .fontColor(this.colors().accent)
-        .padding({ left: 8, right: 4, top: 10, bottom: 10 })
-        .accessibilityText('阅读设置')
-        .onClick(() => {
-          this.sheetType = SHEET_SETTINGS;
-          this.sheetVisible = true;
-        })
-    }
-    .width('100%')
-    .height(52)
-    .padding({ left: 12, right: 12 })
-    .backgroundColor(this.colors().surface)
   }
 
   @Builder
