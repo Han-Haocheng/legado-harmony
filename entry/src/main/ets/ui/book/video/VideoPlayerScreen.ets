@@ -14,14 +14,17 @@
  *   [x] 2. 播放 / 暂停（VideoController.start / pause）
  *   [x] 3. 进度（onUpdate 回调 → 当前秒 / 总秒）
  *   [x] 4. 倍速（0.5 / 1 / 1.5 / 2）：Video 构造参数 currentProgressRate
- *          （video.d.ts:377；VideoAttribute 无 speed 方法，运行期改倍速靠参数随状态重算）
+ *          （video.d.ts:377；VideoAttribute 无 speed 方法，运行期改倍速靠参数随状态重算）；
+ *          档位落 PreferKey.videoPlaySpeed（上游 model/VideoPlay.kt:181-183 的 int 百分数口径，100 = 1x），
+ *          会话初值同键读回（读不到 = 1x）
  *   [x] 5. 章节切换（bindSheet 列表，选中后换 src 重播）
  *   [x] 6. 自动播下一章（onFinish → 下一章）
  *   [ ] 7. 字幕（外挂 srt/ass）：不可用 —— 端上没有字幕解析与叠加层（help/subtitle 未移植）
  *   [ ] 8. 弹幕：不可用 —— 上游取 VideoContentRepository.loadMedia 返回的 VideoMedia.danmaku；
  *          本端 loadMedia / resolvePlayUrl 未实现（缺播放器层 MediaItem），数据面仍缺
  *   [ ] 9. 画中画 / 后台小窗（VideoFloatingWindow）：不可用 —— 鸿蒙侧需 PiP 能力与
- *          长时任务声明，本批不申请权限，不摆假开关
+ *          长时任务声明，本批不申请权限，本屏不摆入口；设置面板只落 PreferKey.videoFloatingEnabled
+ *          偏好（VideoSettingsPanel.ets），消费点待 PiP 能力卡
  *   [ ] 10. 手势调节亮度/音量/进度：不可用 —— 上游用窗口亮度接口，本端未接
  *   [ ] 11. 投屏（Cast）：不可用 —— 端上无投屏通道
  *
@@ -30,6 +33,11 @@
  *      故 src 仍是章节行的 url；取链（loadMedia / resolvePlayUrl）需另开卡。
  *   2. 上游 BookRepository.replaceChaptersAndUpdateBook 是一次事务 + 换 bookUrl 时迁移旧行；本端没有该口，
  *      按 canonical 入口分两步落库且不迁移旧行；无书源时上游 error(source_not_found)，本屏退化为只用库中目录。
+ *
+ * 设置面板（#434 设置半边，VideoSettingsPanel.ets）：五个既有键（videoPlaySpeed / videoAutoPlay /
+ *   videoStartFull / videoDanmakuShow / videoFloatingEnabled）；本屏只接 speedIndex -> videoPlaySpeed
+ *   一个消费点，其余四个键先只落偏好（消费点归 #434 主体区）。面板入口留桩：showVideoSettings +
+ *   videoSettingsSheet() 挂在控制行上，由 C6b 的视频形态下栏置 true（本卡不碰 ui/reader/**）。
  *
  * 数据：AppModule.books（data/dao/BookDao.ets:146 video 查询）、AppModule.chapters、
  *       AppModule.videoContentRepository（装配见 di/AppModule.ets）；书类型位 constant/BookType.ets:8 video = 0b100。
@@ -41,8 +49,13 @@ import { BookSource } from '../../../data/entities/BookSource';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
-
-const SPEEDS: number[] = [0.5, 1, 1.5, 2];
+import {
+  VIDEO_SPEED_OPTIONS,
+  VideoSettingsPanel,
+  readVideoSpeedIndex,
+  videoSpeedLabel,
+  writeVideoSpeedIndex
+} from './VideoSettingsPanel';
 
 @Component
 export struct VideoPlayerScreen {
@@ -58,11 +71,18 @@ export struct VideoPlayerScreen {
   @State private durationSec: number = 0;
   @State private speedIndex: number = 1;
   @State private showChapters: boolean = false;
+  /**
+   * 视频设置面板挂点（C6b #434 主体并入时由视频形态下栏置 true）。
+   * 本卡只留桩：置 true 即弹出 VideoSettingsPanel；下栏入口按钮归 C6b，本卡不碰 ui/reader/**。
+   */
+  @State private showVideoSettings: boolean = false;
   @State private loaded: boolean = false;
 
   private controller: VideoController = new VideoController();
 
   aboutToAppear(): void {
+    // 会话初值来自 PreferKey.videoPlaySpeed（上游 model/VideoPlay.kt:181-183 getInt ?: 100 的本端写法）
+    this.speedIndex = readVideoSpeedIndex();
     this.load();
   }
 
@@ -129,6 +149,13 @@ export struct VideoPlayerScreen {
     this.playing = true;
   }
 
+  /** 倍速点一下前进一档（行为不变：四档循环）；同时落 PreferKey.videoPlaySpeed（上游 playSpeed setter 口径） */
+  private cycleSpeed(): void {
+    const next: number = (this.speedIndex + 1) % VIDEO_SPEED_OPTIONS.length;
+    this.speedIndex = next;
+    writeVideoSpeedIndex(next);
+  }
+
   private playChapter(index: number): void {
     if (index < 0 || index >= this.chapters.length) {
       return;
@@ -175,6 +202,17 @@ export struct VideoPlayerScreen {
     }
     .width('100%')
     .height('100%')
+  }
+
+  /** 视频设置面板（入口挂点见 showVideoSettings；本卡只留桩，不自绘入口按钮） */
+  @Builder
+  videoSettingsSheet() {
+    VideoSettingsPanel({
+      onSpeedIndexChange: (index: number): void => {
+        // 面板改档 -> 本屏内存态跟着走（持久化已由面板写 PreferKey.videoPlaySpeed）
+        this.speedIndex = index;
+      }
+    })
   }
 
   build() {
@@ -233,7 +271,7 @@ export struct VideoPlayerScreen {
           controller: this.controller,
           // 倍速只能作为构造参数传：video.d.ts:377 currentProgressRate?: number | string | PlaybackSpeed
           // （VideoAttribute 上没有 speed 方法；运行期改倍速靠本参数随 @State 重算）
-          currentProgressRate: SPEEDS[this.speedIndex]
+          currentProgressRate: VIDEO_SPEED_OPTIONS[this.speedIndex]
         })
           .width('100%')
           .layoutWeight(1)
@@ -272,7 +310,7 @@ export struct VideoPlayerScreen {
           .fontColor(HosColors.textSecondary)
           .padding({ left: HosSpacing.md })
         Blank()
-        Text(SPEEDS[this.speedIndex].toString() + 'x')
+        Text(videoSpeedLabel(this.speedIndex))
           .fontSize(HosType.body3)
           .fontColor(HosColors.textPrimary)
           .height(HosSizes.mediumButton)
@@ -280,12 +318,20 @@ export struct VideoPlayerScreen {
           .backgroundColor(HosColors.componentNormal)
           .borderRadius(HosRadius.smallButton)
           .onClick(() => {
-            this.speedIndex = (this.speedIndex + 1) % SPEEDS.length;
+            this.cycleSpeed();
           })
       }
       .width('100%')
       .padding(HosSpacing.md)
       .border({ width: { top: 1 }, color: HosColors.separator })
+      // 视频设置面板挂点（C6b #434 从视频形态下栏置 showVideoSettings = true）；
+      // 与目录 sheet 分挂两个节点，避免同一节点两次 bindSheet 互相覆盖
+      .bindSheet(this.showVideoSettings, this.videoSettingsSheet(), {
+        height: SheetSize.MEDIUM,
+        onDisappear: () => {
+          this.showVideoSettings = false;
+        }
+      })
     }
     .width('100%')
     .height('100%')
