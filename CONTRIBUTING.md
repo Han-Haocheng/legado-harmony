@@ -173,7 +173,7 @@ export HVIGOR_HOME=$PWD/.ohos-tools/node_modules
 | 改了哪里 | 至少跑 | 要贴的原始数字 |
 |---|---|---|
 | 只改文档/脚本 | `git diff --check`、`node --check` / `bash -n` | 退出码 0、无输出 |
-| 改了 `cases/**` | `node scripts/gate-harmony-slice.mjs --changed --json` | `counts={ran,pass,fail,skippedCached}`、`pass=true` |
+| 改了 `cases/**` | `node scripts/gate-harmony-slice.mjs --changed --json` | `counts={ran,pass,fail,skippedCached}`、`pass=true`、`counts.ran>=1`（全部命中缓存即 `ran=0` 时判红，#422） |
 | 改了产品树（`entry/` 等） | 再加 `node scripts/gate-harmony-reach.mjs --product-tree --json` | `arktsErrors=0`、`hvigorExitCode=0` |
 | 动了签名/打包/依赖 | 再加 `bash scripts/test-tier.sh l0` | `arktsErrors=0`、`compile=ok`、`package=ok` |
 
