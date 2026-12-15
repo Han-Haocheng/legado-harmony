@@ -516,7 +516,7 @@
         "settingItem",
         "settings"
       ],
-      "note": "B2 车道已落地 ui/common/settings/（SettingRowBase/NavRow/SwitchRow/SliderRow/InputRow/DropdownRow/ColorRow/SettingsGroup/SettingsPage/SettingsHintText）；检测族（check-no-dup）尚未建，落地后再加 --family settingRow"
+      "note": "B2 车道已落地 ui/common/settings/（SettingRowBase/NavRow/SwitchRow/SliderRow/InputRow/DropdownRow/ColorRow/SettingsGroup/SettingsPage/SettingsHintText）；检测族（check-no-dup）尚未建，落地后再加 --family settingRow。**#435 裁决④（2026-12-16）：本族判「文本专用」——ui/view/SettingsSheet.ets 的 chip 行（:723-746）与 swatch 行（:749-783）形态已存在，但第二消费者未出现，不进本族、不落 ui/common/settings/**；后人不得据这两处再造同形态行实现**"
     },
     {
       "id": "selectionTopBar",
@@ -1228,6 +1228,25 @@
         "视频偏好键"
       ],
       "note": "2026-12-16 issue #434/#435 登记（Lead 授权 2026-12-16）：canonical = 视频设置面板（PR #474 引入并已合入 main，PR #475 补长按键注记）。五键全部读写既有 PreferKey（videoPlaySpeed / videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled），零新增键、不进 help/config/settings/** 实体；行族复用 ui/common/settings/**（SliderRow / SwitchRow），不手写第二套行。播放速度映射（VIDEO_SPEED_OPTIONS + 百分数互转 + 读 readVideoSpeedIndex / 写 writeVideoSpeedIndex）是本仓唯一实现，本屏局部 const SPEEDS 已在同一 PR 删除（替换即删除）；只有 videoPlaySpeed 有消费点（本屏 Video currentProgressRate），其余四键先只落偏好（消费者归 #434 主体区 C6b / 弹幕数据面 / PiP 能力卡）。未接：videoLongPressSpeed 待长按手势引入后启用（面板内 SettingsHintText 如实标注）；循环开关待用户批（无上游键）。"
+    },
+    {
+      "id": "readAloudSettingsPanel",
+      "capability": "朗读设置面板（三 tab：常规 / 引擎与音色 / 角色与配乐）",
+      "canonical": "entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets",
+      "mergeTarget": "entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/read/sheet/ReadAloudConfigContent.kt（619 行；UPSTREAM.lock pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；CardTabRow 三 tab 标题 :94/:95/:96）",
+      "deletePlan": null,
+      "aliases": [
+        "朗读设置",
+        "朗读设置面板",
+        "ReadAloudConfigContent",
+        "朗读配置内容",
+        "ReadAloudSettingsSheet",
+        "ReadAloudConfig"
+      ],
+      "note": "2026-12-16 issue #435 裁决⑥ 登记（docs-only）：canonical = 朗读设置内容（三 tab：常规 / 引擎与音色 / 角色与配乐）；宿主装配点实测仅 1 处（ui/book/readaloud/cast/CastVoicePoolScreen.ets:24 import + :171 调用）；唯一写口 = SettingsGateways.readAloud.update（ReadAloudConfigContent.ets:179-183，读回同一份 AppConfigStore）；**不进 INTERFACE 分叉**（#435 裁决⑥：朗读不进统一壳，设置内容只此一份）；crossRef 无。"
     }
   ],
   "exempt": [
