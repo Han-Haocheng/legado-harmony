@@ -1,3 +1,4 @@
+import { HdsListItemCard, SuffixButton } from '@kit.UIDesignKit';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { Bookmark } from '../../data/entities/Bookmark';
 import { BookMarking } from '../../data/entities/BookMarking';
@@ -9,7 +10,7 @@ import { detailAuthorText, detailIntroText, detailRemarkText, detailSourceText }
 import { DetailHead } from '../book/info/detail/DetailHead';
 import { DetailInfoRow } from '../book/info/detail/DetailInfoRow';
 import { DetailMenuKeys, detailMenuLabel } from '../book/info/detail/DetailOverlays';
-import { HosColors, HosRadius, HosSpacing, HosType } from '../theme/HosTokens';
+import { HosColors, HosOpacity, HosRadius, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { NavRow } from './settings/NavRow';
 import { TocSheet } from './TocSheet';
 
@@ -28,9 +29,12 @@ import { TocSheet } from './TocSheet';
  * （目录动作拉起）。两处拉起同一组件，打开默认标签=目录，记忆上次选中（AppConfigStore 持久化）。
  *
  * 数据面：props 传入，组件内不触 DB / AppModule（@Preview 可 mock）：
- *   - 目录标签 = ui/common/TocSheet 原样承载（章节列表唯一实现，reuse-index 族 tocSheet）；
- *   - 书籍信息标签 = detail/** 共享件组装（DetailHead 作块首 + 4 条 DetailInfoRow + 7 钮动作行
- *     + detail/DetailOverlays 键面派生的「更多」菜单 + 底部「整页」升格入口；口径见 PORTING）；
+ *   - 目录标签 = ui/common/TocSheet 原样承载（章节列表唯一实现，reuse-index 族 tocSheet；
+ *     #446 M1–M8：定位下移进菜单、字数/正倒序下移同排、展开/折叠所有卷纯 UI 态、
+ *     一键缓存/TXT 目录规则经 onCacheAll/onTxtTocRule 出参待宿主接线）；
+ *   - 书籍信息标签 = detail/** 共享件组装（DetailHead 作块首 + 进度徽标 + 5 条信息行
+ *     [作者/书源+更换/简介/标签/备注] + 7 钮动作行 + detail/DetailOverlays 键面派生的
+ *     「更多」菜单 + 底部「整页」升格入口；#424 §四 L1–L11 口径见 PORTING）；
  *   - 书签/笔记标签 = 行模型自 view/BookmarkSheet.ets / view/MarkingSheet.ets 迁入
  *     （读删走既有 bookmarks/markings 仓储，由宿主接线；原独立面板/独立页同 PR 删除，禁双实现）。
  * 持久化：上次选中标签存 AppConfigStore（键 book_sheet_last_tab，int 0-3；上游无对应键，
@@ -108,6 +112,13 @@ export struct BookSheet {
   @Prop deleteAlertEnabled: boolean = true;
   /** 私密标记（更多菜单文案翻转输入） */
   @Prop bookPrivate: boolean = false;
+  /** 标签行（#446 L8 新增）：Book.customTag 原文；宿主映射待接（空值经 DetailInfoRow 回退 '--'） */
+  @Prop customTag: string = '';
+
+  /** 目录页 #446 M2 一键缓存：透传 TocSheet.onCacheAll，宿主接 BatchCacheDownloadUseCase 链（待接线） */
+  onCacheAll: () => void = () => {};
+  /** 目录页 #446 M6 TXT 目录规则：透传 TocSheet.onTxtTocRule，宿主收底栏后进 ROUTE_TXT_TOC_RULE（待接线） */
+  onTxtTocRule: () => void = () => {};
 
   /** 动作行 7 钮回调（阅读/目录/换源/分组/编辑信息/分享 + 「更多」菜单动作） */
   onInfoRead: () => void = () => {};
@@ -219,7 +230,7 @@ export struct BookSheet {
     Column() {
       Scroll() {
         Column({ space: HosSpacing.sm }) {
-          // 块首 = detail/** 共享 DetailHead（封面/书名/作者·载体/书源/进度/章节数），与详情整页同一个件
+          // L1–L2 头部 = detail/** 共享 DetailHead（封面/书名），与详情整页同一个件（禁第二套头实现）
           DetailHead({
             book: this.bookInfo,
             chapterCount: this.chapterCount,
@@ -227,12 +238,19 @@ export struct BookSheet {
             onIntent: (): void => {
             }
           })
-          // 只读信息行 4 条：作者/书源/备注/简介（真源 detail/DetailInfoRow.ets；上游 ReaderBookSheet.kt:523-537）
+          // L3 进度徽标（#446 新增；DetailHead 为三宿主共享件、本卡写域外，徽标按头部块第三元素落位）
+          this.infoProgressBadge()
+          // L5 作者
           DetailInfoRow({ label: '作者', value: detailAuthorText(this.bookInfo) })
-          DetailInfoRow({ label: '书源', value: detailSourceText(this.bookInfo) })
-          DetailInfoRow({ label: '备注', value: detailRemarkText(this.bookInfo) })
+          // L6 书源 + 行内「更换」按钮（#446 新增；动作复用 onInfoChangeSource 单源）
+          this.infoSourceRow()
+          // L7 简介
           DetailInfoRow({ label: '简介', value: detailIntroText(this.bookInfo) })
-          // 动作行 7 钮：阅读/目录/换源/分组/编辑信息/分享/更多
+          // L8 标签（#446 新增；数据面 Book.customTag，宿主映射待接，空值回退 '--'）
+          DetailInfoRow({ label: '标签', value: this.customTag })
+          // L9 备注（#446 下移：简介/标签之后，不删）
+          DetailInfoRow({ label: '备注', value: detailRemarkText(this.bookInfo) })
+          // L10 动作行 7 钮（#446 下移，不删）：阅读/目录/换源/分组/编辑信息/分享/更多
           this.infoActionRow()
         }
         .width('100%')
@@ -254,6 +272,66 @@ export struct BookSheet {
     }
     .width('100%')
     .height('100%')
+  }
+
+  /**
+   * L3 进度徽标（#424 §4.2）：HDS 无徽标容器件（kit 导出清单仅 HdsListItemCard 的
+   * Prefix/SuffixBadge 列表项红点槽，语义不符），自研 Text + radius + border。
+   * 取值 = 上游徽标口径（章节序号/总章数：(durChapterIndex ?: -1)+1 / totalChapterNum，
+   * total<=0 显示 '--'，ReaderBookSheet.kt:378-379/:439）；durIndex 为宿主实时传入的当前章，
+   * 换章即随 @Prop 刷新（阅读页宿主 durIndex=chapterIndex 实时值）。
+   */
+  @Builder
+  private infoProgressBadge() {
+    Text(this.progressBadgeText())
+      .fontSize(HosType.caption)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(HosColors.textSecondary)
+      .padding({ left: HosSpacing.sm, right: HosSpacing.sm, top: HosSpacing.xs, bottom: HosSpacing.xs })
+      .borderRadius(HosRadius.icon)
+      .border({ width: 1, color: HosColors.separator })
+      .backgroundColor(HosColors.surfaceContainerLow)
+      .accessibilityText('阅读进度 ' + this.progressBadgeText())
+  }
+
+  /** 徽标文案：total = chapterCount（0 退 bookInfo.totalChapterNum）；total<=0 → '--'；未开卷 durIndex=-1 → 0 */
+  private progressBadgeText(): string {
+    const total: number = this.chapterCount > 0 ? this.chapterCount
+      : (this.bookInfo !== null ? this.bookInfo.totalChapterNum : 0);
+    if (total <= 0) {
+      return '--';
+    }
+    return (this.durIndex + 1).toString() + ' / ' + total.toString();
+  }
+
+  /** 书源行展示值（DetailInfoRow 同款空值回退；本行因需行内按钮直组 HdsListItemCard） */
+  private sourceValueText(): string {
+    const source: string = detailSourceText(this.bookInfo);
+    return source.length > 0 ? source : '--';
+  }
+
+  /** L6 书源行（保留）+ 行内「更换」按钮（#446 新增）：SuffixButton 官方槽位，动作复用 onInfoChangeSource 单源 */
+  @Builder
+  private infoSourceRow() {
+    HdsListItemCard({
+      textItem: {
+        primaryText: { text: '书源' },
+        secondaryText: { text: this.sourceValueText() }
+      },
+      suffixItem: new SuffixButton({
+        text: '更换',
+        onClick: (): void => {
+          this.onInfoChangeSource();
+        },
+        buttonId: 'info_source_change',
+        accessibilityOptions: {
+          accessibilityText: '更换书源'
+        }
+      }),
+      accessibilityOptions: {
+        accessibilityText: '书源，' + this.sourceValueText()
+      }
+    })
   }
 
   /**
@@ -379,6 +457,7 @@ export struct BookSheet {
       chapters: this.chapters,
       durIndex: this.durIndex,
       durTitle: this.durTitle,
+      isLocal: this.bookInfo !== null && this.bookInfo.isLocal,
       onChapterClick: (index: number): void => {
         this.onChapterClick(index);
       },
@@ -390,6 +469,16 @@ export struct BookSheet {
       },
       onLocate: (): void => {
         this.onLocate();
+      },
+      onCacheAll: (): void => {
+        this.onCacheAll();
+      },
+      onTxtTocRule: (): void => {
+        this.onTxtTocRule();
+      },
+      onMenuAction: (key: string): void => {
+        // #446 M7 拆分超长章节：键面 DetailMenuKeys 单源，宿主经既有 onInfoMenuAction 分派（三宿主已接线）
+        this.onInfoMenuAction(key);
       }
     })
   }
@@ -529,20 +618,40 @@ export struct BookSheet {
   @Builder
   private bookmarkTab() {
     Column() {
+      // L1 搜索框（独占一行）：官方 Search（与 TocSheet 同源；docs/ui-baseline.md §3.5 明禁 TextInput 搭搜索框）
       Row() {
-        TextInput({ text: $$this.bmQuery, placeholder: '搜索书签' })
+        Search({ value: $$this.bmQuery, placeholder: '搜索书签' })
           .layoutWeight(1)
-          .height(36)
+          .height(HosSizes.touchTarget)
           .backgroundColor(HosColors.textFieldBackground)
           .borderRadius(HosRadius.textField)
-          .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+          .accessibilityText('搜索书签')
+      }
+      .width('100%')
+      .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+      // L2 功能按钮占位（禁用态，裁决 8a：内容未定，不接导出）+ L4 添加书签（下移并入占位旁）
+      Row({ space: HosSpacing.sm }) {
+        Button() {
+          Text('功能')
+            .fontSize(HosType.body3)
+            .fontColor(HosColors.textPrimary)
+        }
+        .type(ButtonType.Capsule)
+        .height(HosSizes.touchTarget)
+        .constraintSize({ minWidth: HosSizes.touchTarget })
+        .backgroundColor(HosColors.componentNormal)
+        .padding({ left: HosSpacing.md, right: HosSpacing.md })
+        .enabled(false)
+        .opacity(HosOpacity.disabled)
+        .accessibilityText('功能（暂未开放）')
         this.addActionText('添加书签', (): void => {
           this.onBookmarkAdd();
         })
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
-      .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+      .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
+      // L3 书签列表 + 空态（保留）
       if (this.filteredBookmarks().length === 0) {
         this.listEmpty(this.bmQuery.length > 0 ? '没有匹配的书签' : '还没有书签')
       } else {

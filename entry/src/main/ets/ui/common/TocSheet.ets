@@ -1,6 +1,7 @@
 import { HdsListItemCard, HdsListItemCardOptions, SuffixIcon, SymbolGlyphOptions } from '@kit.UIDesignKit';
 import { TextModifier } from '@kit.ArkUI';
 import { BookChapter } from '../../data/entities/BookChapter';
+import { DetailMenuKeys } from '../book/info/detail/DetailOverlays';
 import { TocHierarchy } from '../book/toc/TocHierarchy';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '../theme/HosTokens';
 
@@ -42,7 +43,10 @@ import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '
  *   onChapterClick(index)   跳章（index = 行在 chapters 里的下标，见 TocSheetRow.position）；
  *   onReverse()             正序/倒序切换（宿主翻数组或接 TocHierarchy.reverse）；
  *   onRefresh()             刷新目录 / 重分章（宿主接既有重分章链）；
- *   onLocate()              进度定位（回当前章）。
+ *   onLocate()              进度定位（回当前章；#446 M1 定位以菜单项承载，不新增按钮）；
+ *   onCacheAll()            一键缓存（#446 M2 新增；宿主接 BatchCacheDownloadUseCase 链）；
+ *   onTxtTocRule()          TXT 目录规则（#446 M6 并族；宿主收底栏后进 ROUTE_TXT_TOC_RULE）；
+ *   onMenuAction(key)       菜单键上抛（#446 M7 拆分超长章节走 DetailMenuKeys 键面单源）。
  * 空态：chapters 为空时显示官方列表规范空态占位（「目录为空」），不做第二套加载态。
  */
 
@@ -96,6 +100,12 @@ export struct TocSheet {
   onRefresh: () => void = () => {};
   /** 进度定位：回当前章（宿主把列表滚到当前章或触发页内定位） */
   onLocate: () => void = () => {};
+  /** 一键缓存（#446 M2 新增）：宿主接 domain/usecase/BatchCacheDownloadUseCase 链；接线前菜单项保持禁用态 */
+  onCacheAll: () => void = () => {};
+  /** TXT 目录规则（#446 M6 并族）：宿主收底栏后进 ROUTE_TXT_TOC_RULE；接线前菜单项保持禁用态 */
+  onTxtTocRule: () => void = () => {};
+  /** 菜单键上抛（#446 M7）：键 = detail/DetailOverlays.ets 的 DetailMenuKeys（单源），宿主经既有 infoHost 分派 */
+  onMenuAction: (key: string) => void = () => {};
 
   /** 搜索词；空串 = 不过滤（上游 SetSearchQuery） */
   @State query: string = '';
@@ -168,6 +178,27 @@ export struct TocSheet {
     this.rebuildRows();
   }
 
+  /** 展开所有卷（#446 M3 新增；纯 UI 态：清空折叠集合后重建行） */
+  private expandAllVolumes(): void {
+    if (this.collapsedVolumes.length === 0) {
+      return;
+    }
+    this.collapsedVolumes = [];
+    this.rebuildRows();
+  }
+
+  /** 折叠所有卷（#446 M4 新增；纯 UI 态：收集全部卷行 index 后重建行） */
+  private collapseAllVolumes(): void {
+    const volumes: number[] = [];
+    for (let i: number = 0; i < this.chapters.length; i++) {
+      if (this.chapters[i].isVolume) {
+        volumes.push(this.chapters[i].index);
+      }
+    }
+    this.collapsedVolumes = volumes;
+    this.rebuildRows();
+  }
+
   private onRowClick(row: TocSheetRow): void {
     if (row.isVolume) {
       this.toggleVolume(row.index);
@@ -177,36 +208,71 @@ export struct TocSheet {
   }
 
   /**
-   * 「更多」菜单：上游 TocScreen.kt:430-502 的 page0 项逐条对位（顺序、分组条件一致）。
-   * 已接线项 = 显示字数 / 正序倒序 / 更新目录；未移植项 = enabled:false +
-   * ui/book/toc/PORTING.md「notPorted」逐条登记（禁止静默丢）。
+   * 「更多」菜单（#446 M1–M8 逐条对位 #424 §四 final 版式，顺序 = M 表序）：
+   * M1 回到当前章（原定位钮下移）/ M2 一键缓存（新增，宿主待接）/ M3 展开所有卷 /
+   * M4 折叠所有卷 / M5 更新目录（保留）/ M6 TXT 目录规则（并族，宿主待接）/
+   * M7 拆分超长章节（DetailMenuKeys 单源分派）/ M8 替换规则 3 项（保留禁用态）。
+   * 「显示字数」「正序/倒序」已下移为 L2/L3 切换钮（tocControlsRow），不再进菜单。
    */
   private moreMenuItems(): MenuElement[] {
     const items: MenuElement[] = [];
+    // M1 回到当前章：原「定位」图标钮下移进菜单（不新增按钮；沿用自动滚动到当前章语义）
     items.push({
-      value: '使用替换规则',
+      value: '回到当前章',
+      action: () => {
+        this.onLocate();
+      }
+    });
+    // M2 一键缓存（新增）：domain 已有 BatchCacheDownloadUseCase；宿主接线前保持禁用态（不做点了无响应的假入口）
+    items.push({
+      value: '一键缓存',
       enabled: false,
-      action: () => {}
-    });
-    items.push({
-      value: '显示字数',
       action: () => {
-        this.showWordCount = !this.showWordCount;
-        this.rebuildRows();
+        this.onCacheAll();
+      }
+    });
+    // M3/M4 展开所有卷 / 折叠所有卷（新增，纯 UI 态）
+    items.push({
+      value: '展开所有卷',
+      action: () => {
+        this.expandAllVolumes();
       }
     });
     items.push({
-      value: '正序/倒序',
+      value: '折叠所有卷',
       action: () => {
-        this.isReverse = !this.isReverse;
-        this.onReverse();
+        this.collapseAllVolumes();
       }
     });
+    // M5 更新目录（保留）
     items.push({
       value: '更新目录',
       action: () => {
         this.onRefresh();
       }
+    });
+    if (this.isLocal) {
+      // M6 TXT 目录规则（并族：原「本地目录规则」占位并入本项；宿主收底栏后进 ROUTE_TXT_TOC_RULE，接线前禁用态）
+      items.push({
+        value: 'TXT 目录规则',
+        enabled: false,
+        action: () => {
+          this.onTxtTocRule();
+        }
+      });
+      // M7 拆分超长章节（键面 = DetailMenuKeys 单源；宿主经既有 infoHost 分派 toggle + 目录重载）
+      items.push({
+        value: '拆分超长章节',
+        action: () => {
+          this.onMenuAction(DetailMenuKeys.TOGGLE_SPLIT_LONG_CHAPTER);
+        }
+      });
+    }
+    // M8 替换规则 3 项（保留禁用态；是否接线由替换规则域单独裁定）
+    items.push({
+      value: '使用替换规则',
+      enabled: false,
+      action: () => {}
     });
     items.push({
       value: '替换规则标题',
@@ -218,18 +284,6 @@ export struct TocSheet {
       enabled: false,
       action: () => {}
     });
-    if (this.isLocal) {
-      items.push({
-        value: '本地目录规则',
-        enabled: false,
-        action: () => {}
-      });
-      items.push({
-        value: '拆分超长章节',
-        enabled: false,
-        action: () => {}
-      });
-    }
     return items;
   }
 
@@ -310,9 +364,9 @@ export struct TocSheet {
   }
 
   @Builder
-  private actionRow() {
+  private searchRow() {
     Row() {
-      // 章节搜索：官方 Search 组件（docs/ui-baseline.md §3.5 明禁 TextInput 搭搜索框；
+      // L1 章节搜索框（独占一行）：官方 Search 组件（docs/ui-baseline.md §3.5 明禁 TextInput 搭搜索框；
       // UIDesignKit 26.0.1 无搜索类组件，见文件头组件选型）
       Search({ value: $$this.query, placeholder: '搜索章节标题' })
         .layoutWeight(1)
@@ -324,22 +378,52 @@ export struct TocSheet {
           this.query = value;
           this.rebuildRows();
         })
-      // 定位当前章（上游 FAB LocationOn 项，TocScreen.kt:302-311）
+    }
+    .width('100%')
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+  }
+
+  /**
+   * L2–L4 控制行（#424 §四 final）：「显示字数」「正序/倒序」自菜单下移为同排切换钮
+   * （开=强调底色，关=次级底色），功能菜单钮保留行尾；「定位当前章」不再占按钮位
+   * （M1：下移进菜单，沿用自动滚动到当前章；上游 FAB LocationOn 项 TocScreen.kt:302-311）。
+   */
+  @Builder
+  private tocControlsRow() {
+    Row({ space: HosSpacing.sm }) {
       Button() {
-        SymbolGlyph($r('sys.symbol.scope'))
-          .fontSize(HosSizes.icon)
-          .fontColor([HosColors.onEmphasize])
+        Text('显示字数')
+          .fontSize(HosType.body3)
+          .fontColor(this.showWordCount ? HosColors.onEmphasize : HosColors.textPrimary)
+          .maxLines(1)
       }
-      .type(ButtonType.Circle)
-      .width(HosSizes.mediumButton)
-      .height(HosSizes.mediumButton)
-      .backgroundColor(HosColors.emphasize)
-      .margin({ left: HosSpacing.sm })
-      .accessibilityText('回到当前章')
+      .type(ButtonType.Capsule)
+      .height(HosSizes.touchTarget)
+      .constraintSize({ minWidth: HosSizes.touchTarget })
+      .backgroundColor(this.showWordCount ? HosColors.emphasize : HosColors.componentNormal)
+      .padding({ left: HosSpacing.md, right: HosSpacing.md })
+      .accessibilityText('显示字数' + (this.showWordCount ? '，已开启' : '，未开启'))
       .onClick(() => {
-        this.onLocate();
+        this.showWordCount = !this.showWordCount;
+        this.rebuildRows();
       })
-      // 更多（正序倒序 / 更新目录 / 替换规则组；上游 DynamicTopAppBar 的 dropDownMenuContent）
+      Button() {
+        Text('正序/倒序')
+          .fontSize(HosType.body3)
+          .fontColor(this.isReverse ? HosColors.onEmphasize : HosColors.textPrimary)
+          .maxLines(1)
+      }
+      .type(ButtonType.Capsule)
+      .height(HosSizes.touchTarget)
+      .constraintSize({ minWidth: HosSizes.touchTarget })
+      .backgroundColor(this.isReverse ? HosColors.emphasize : HosColors.componentNormal)
+      .padding({ left: HosSpacing.md, right: HosSpacing.md })
+      .accessibilityText('正序/倒序' + (this.isReverse ? '，当前倒序' : '，当前正序'))
+      .onClick(() => {
+        this.isReverse = !this.isReverse;
+        this.onReverse();
+      })
+      Blank()
       Button() {
         SymbolGlyph($r('sys.symbol.ellipsis_circle'))
           .fontSize(HosSizes.icon)
@@ -349,13 +433,12 @@ export struct TocSheet {
       .width(HosSizes.mediumButton)
       .height(HosSizes.mediumButton)
       .backgroundColor(HosColors.componentNormal)
-      .margin({ left: HosSpacing.sm })
       .accessibilityText('更多目录操作')
       .bindMenu(this.moreMenuItems())
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, top: HosSpacing.sm, bottom: HosSpacing.sm })
+    .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.sm })
   }
 
   @Builder
@@ -392,7 +475,8 @@ export struct TocSheet {
   build() {
     Column() {
       this.progressRow()
-      this.actionRow()
+      this.searchRow()
+      this.tocControlsRow()
       if (this.rowSource.length === 0) {
         this.emptyList()
       } else {
