@@ -68,7 +68,12 @@
 官方列表规范明确：列表控件包含一系列**相同宽度**的列表项，适合连续、多行呈现同类数据；布局与组合能力见 `ListItem`、`ListItemGroup`。
 出处：`viking://resources/huawei/ux-design/list-0000001929853910.md/列表/列表.md`。
 
-### 1.4 本 SDK 没有 Hds* 组件
+### 1.4 本 SDK 没有 Hds* 组件（2026-12-15 校正）
+
+> **2026-12-15 校正（#325）**：本节写于 2026-12-01，扫描面只有 OpenHarmony SDK（`$SDK/openharmony-sdk/26.0.0/ets`）——HDS 组件不在那里，而在 **HarmonyOS SDK 的 hms kits**：
+> 入口 `/opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/kits/@kit.UIDesignKit.d.ts`，类型 `hms/ets/api/@hms.hds.*.d.ets`。
+> 自 issue #172（SDK 26.0.1）起，本仓整机 HAP 已用 `HdsNavigation`/`HdsNavDestination`/`HdsTabs`/`HdsListItemCard`/`HdsSnackBar` 等；构建口径与路由键见 `scripts/build.sh:29-46`（`DEVECO_SDK_HOME` → HarmonySDK）。
+> 下方原取证文字作为历史记录保留；「施工只能用系统组件」这一结论以本校正为准作废。
 
 以 `*hds*` / `*Hds*` 在 `$SDK/ets` 下 glob，命中 **0 条**。因此 `HdsTabs` / `HdsNavigation` 这两类「设计系统版」组件**不在本机 SDK 26.0.0 的 ETS 声明里**，施工只能用系统组件 `Tabs` / `Navigation`。
 未查到：HdsTabs / HdsNavigation 在本 SDK 的等价实现。

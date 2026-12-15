@@ -58,7 +58,7 @@
 
 | 上游 | 本端 | 状态 |
 | --- | --- | --- |
-| `TocHierarchy.kt` `filterCollapsedToc` | — | 删除登记（2026-12-13 集成波）：折叠属全屏目录页职责，目录页已删、共享底栏不承载 |
+| `TocHierarchy.kt` `filterCollapsedToc` | `TocHierarchy.ets` `filterCollapsed` | ✅ #325 补回（2026-12-15）：两种折户口径逐行对应（① 扁平 TXT 分卷按 `isVolume` 定界 ② 多层级目录用祖先层级栈），消费方 = `ui/common/TocSheet` 卷行折叠头 |
 | `TocHierarchy.kt` `reverseTocHierarchy` | `TocHierarchy.ets` `reverse` | ✅ 按 tocLevel 重建树、每层内反转兄弟、父在子前（底栏两宿主共用） |
 | `DownloadState.kt` | — | 删除登记（2026-12-13 集成波）：缓存下载服务未移植，目录页删除后无消费方 |
 | `TocViewModel.TocDomainItem` / `TocItemUi` | — | 删除登记（2026-12-13 集成波）：展示行模型归 `ui/common/TocSheet.ets` 的 `TocSheetRow` |
@@ -71,12 +71,35 @@
 
 ## 3. 行为口径（照上游，别改）
 
-- **折叠**：已随全屏目录页删除（2026-12-13 集成波）——共享底栏不承载折叠，卷行只展示、点击不跳。
+- **折叠**（2026-12-15 #325 补回）：卷行 = 上游 `CollapsibleHeader`（`TocScreen.kt:771-793`）的可点折叠头，点击切换折叠态；折叠集合是 `chapter.index` 集合（上游 `collapsedVolumes: Set<Int>`），过滤走 `TocHierarchy.filterCollapsed`。
 - **搜索**：底栏内本地过滤，「章节标题包含关键字」（忽略大小写），不是拼音/模糊。
 - **倒序**：不是把数组倒过来，而是按 tocLevel 重建树后**每层内**反转，保证父节点仍在子节点前（`TocHierarchy.reverse`）。
 - **当前章**：`chapter.index === book.durChapterIndex`（宿主传 durIndex，底栏高亮 + 顶栏进度行）。
 - **跳转**：底栏回调是展示序下标，宿主经数组映射到 `chapter.index` 后跳章；倒序/过滤后行下标与章节下标不再一致。
 - **卷不可跳正文**：点卷无操作。
+
+## 3.1 HDS 选型与 notPorted 登记（#325，2026-12-15）
+
+### 3.1.1 采纳的 HDS 组件（@kit.UIDesignKit，SDK = HarmonySDK/26.0.1）
+
+| 位置 | 组件 | 依据 |
+| --- | --- | --- |
+| 章节行 / 卷行 | `HdsListItemCard`（官方列表行卡片，本仓设置行同款） | 用户令「能用 Hds* 就必须用」；`HdsListItemCardOptions` 真源 `@hms.hds.hdsBaseComponent.d.ets:4819` |
+| 行主文本样式 | `TextModifier`（`@kit.ArkUI`）→ `TextOptions.modifier` | HDS `TextOptions` 只有 `text`/`modifier` 两字段（`hdsBaseComponent.d.ets:3571`），字号/字重/字色无独立字段 |
+| 卷行展开箭头 | `SuffixIcon` + `SymbolGlyphOptions` | `SuffixIconOptions.iconValue: PrefixIconType = ImageOptions \| SymbolGlyphOptions`（`:2894`/`:3689`/`:4565`） |
+
+### 3.1.2 无可复用 HDS 件（逐条登记，禁止静默丢）
+
+| 上游功能点 | 上游位置 | 本端处置 | 理由 |
+| --- | --- | --- | --- |
+| 搜索框 | `TocScreen.kt:425` | 用系统 `Search` 组件 | UIDesignKit 26.0.1 导出清单（`@kit.UIDesignKit.d.ts:20`）无搜索类组件；`docs/ui-baseline.md` §3.5 明确搜索用 `Search`、禁 `TextInput` 手搭 |
+| 卷行层级圆点 `leadingContent` | `TocScreen.kt:781-790` | notPorted：层级改用缩进表达（`tocIndent` 口径） | `HdsListItemCardOptions.prefixItem` 只收 `Prefix*` 官方项（Image/Icon/Badge/Switch/ToggleButton/Button），无自定义圆点渲染位 |
+| FAB「到顶 / 到底 / 缓存全部」 | `TocScreen.kt:313-322` | notPorted：只保「定位当前章」独立钮 | 缓存下载服务未移植（`DownloadState` 已删除登记）；到顶/到底需宿主滚动回调，本卡写域外 |
+| 菜单「使用替换规则」 | `TocScreen.kt:430-437` | 菜单项在场 + `enabled:false` | 本端 `ContentProcessor` 无 `getTitleReplaceRules` 入口（§2 已登记 TODO），无状态可切 |
+| 菜单「替换规则标题 / 添加替换规则」 | `TocScreen.kt:461-485` | 菜单项在场 + `enabled:false` | `ReplaceEditRoute` 编辑链未移植，目录底栏写域内无路由出口 |
+| 菜单〔本地书〕「本地目录规则 / 拆分超长章节」 | `TocScreen.kt:486-502` | 按 `isLocal` 条件在场 + `enabled:false` | TXT 目录规则编辑入口在 `ui/main/view/TxtTocRuleView`、宿主接线不在本卡写域；`isSplitLongChapter` 无对应实现。宿主未传 `isLocal`（默认 false）时该分组不出现 |
+| 章节状态图标 `ChapterStatusIcons` | `TocScreen.kt:962-998` | notPorted | 依赖 `downloadState`/`hasCastAssignment`/`hasAudioDownload`/`isVip`，本端目录行模型未接入 |
+| 顶栏进度行 | `topBarSubtitle` | 保留既有 `progressRow`（非 HDS 件） | HDS 标题栏属 `HdsNavDestination`，`bindSheet` 底栏内无对应件；进度行是本端底栏既有头部约定 |
 
 ## 4. 与阅读页目录弹层的关系（2026-12-13 集成波收口）
 
@@ -94,10 +117,12 @@ node scripts/check-no-dup.mjs  # RC=0
 
 2026-12-13 集成波自验：三道 RC=0（读数见 PR 描述）；旧目录面板符号（TocDataSource/TocItem/DownloadState/visiblePositions/expandAll/collapseAll/normalizeReadableIndex）全仓 0 残留。
 
+2026-12-15 #325 自验：`bash scripts/build.sh` RC=0（BUILD SUCCESSFUL，产物 HAP 已出）；阳性对照（把 `$r('sys.symbol.scope')` 改成不存在的 `sys.symbol.zzz_positive_control_not_a_symbol`）构建红：`10903329 Unknown resource name`，ERROR:2，RC=255——证明本文件其余 `sys.symbol.*` 名字都过了资源名校验。TocSheet 内 `AppIcons`/`HosIcon` 字符图标用法 0（`AppIcons` 仍被 27 个文件消费，未删）。
+
 ## 6. 需要真机验证的交互
 
 0. TXT 规则管理页（#183）：拖拽排序落位动画与 serialNumber 落库；开关/删除/导入后行数与 toast 读数一致；预览页试算章数与实际分章一致。
 1. 上千章目录在 `ui/common/TocSheet` 底栏（`LazyForEach`）滚动是否流畅。
-2. 「倒序目录」后层级是否仍正确（父在子前、缩进不乱，TocHierarchy.reverse 口径）。
-3. 底栏搜索：关键字、大小写、空结果；清空后恢复全量。
+2. 「倒序目录」后层级是否仍正确（父在子前、缩进不乱，TocHierarchy.reverse 口径）；卷行折叠/展开后可见行数变化与折叠箭头方向（`sys.symbol.chevron_down` / `chevron_right`）。
+3. 底栏搜索（官方 `Search` 组件）：关键字、大小写、空结果；点组件自带清除按钮后恢复全量（`$$this.query` 双向绑定）。
 4. 点章节回调带展示序下标，宿主映射 `chapter.index` 后跳章落点正确（阅读菜单 TOC / 详情页 TOC_CLICK 两入口同断言）。

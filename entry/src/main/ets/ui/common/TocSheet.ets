@@ -1,50 +1,78 @@
+import { HdsListItemCard, HdsListItemCardOptions, SuffixIcon, SymbolGlyphOptions } from '@kit.UIDesignKit';
+import { TextModifier } from '@kit.ArkUI';
 import { BookChapter } from '../../data/entities/BookChapter';
-import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
-import { AppIcons } from './theme/icons/AppIcons';
-import { HosIcon } from './theme/icons/HosIcon';
+import { TocHierarchy } from '../book/toc/TocHierarchy';
+import { HosColors, HosRadius, HosSizes, HosSpacing, HosStroke, HosType } from '../theme/HosTokens';
 
 /**
  * TocSheet —— 全仓唯一的「目录底栏」共享组件（2026-12-13 用户令：目录入口统一，
  * 都拉起一个目录底栏，目录相关操作都收在底栏里）。
  *
- * 上游参照（ReadBookActivity 目录弹层的 sheet 版 + BookInfoScreen 目录预览操作面）：
- *   - ui/book/read/sheet/ReaderBookSheet.kt#ReaderBookTocPage（L653-798）
- *     章节列表（卷行/章节行、当前章高亮与自动定位、正倒序、搜索过滤、跳章）+ 顶部动作条；
- *   - ui/book/info/BookInfoScreen 目录预览的「继续阅读/跳转」操作位。
+ * 上游参照：ui/book/toc/TocScreen.kt（全屏目录页，本端以 bindSheet 底栏承载同一功能面）
+ *   - 顶栏：Search（searchPlaceholder = search_chapters，:425）+ 定位当前章（FAB LocationOn，:302-311）
+ *     + 更多菜单（DynamicTopAppBar dropDownMenuContent，page0 项 :430-502）；
+ *   - 列表：卷行 CollapsibleHeader（:771-793，可点折叠 + 层级圆点）+ 章节行 ChapterItem（:830-1000）；
+ *   - 缩进 tocIndent = level.coerceIn(0,6) * 16（:824-826）；
+ *   - 当前章语义 = 容器色 surfaceContainerLow + 文字 emphasize（:838-852），无障碍文案含「当前阅读」
+ *     （:883 a11y_current_reading）；
+ *   - 次级文本 textSecondary（:854-860 onSurfaceVariant 档）。
  *
  * 承载形态：宿主用官方 bindSheet 半模态挂本组件（SheetOptions 值全部官方档位，禁自算）：
  *   .bindSheet(this.show, this.sheet(), {
- *     detents: [SheetSize.MEDIUM, SheetSize.LARGE],   // 官方两档：60% 窗高 / 近全高（ux-design
- *                                                     // 半模态直板机规格 Size-Medium / Size-Regular）
- *     dragBar: true,                                  // 多挡位时 dragBar 默认显示（API 参考 detents 注）
+ *     detents: [SheetSize.MEDIUM, SheetSize.LARGE],   // 官方两档：60% 窗高 / 近全高
+ *     dragBar: true,
  *     showClose: true,
  *     onDisappear: () => { this.show = false; },
  *   })
  *
+ * 组件选型（#328 用户令：能用 @kit.UIDesignKit 的 Hds* 就必须用）：
+ *   - 列表行 = HdsListItemCard（官方列表卡片；唯一 HDS 列表行原语，本仓设置行同款）；
+ *   - 搜索框 = 系统 Search 组件——UIDesignKit 26.0.1 的导出清单里**没有**搜索类组件
+ *     （@kit.UIDesignKit.d.ts:20 的 Hds* 清单：Navigation/NavDestination/Tabs/SideBar/SideMenu/
+ *     ListItemCard/Style/ActionBar/SnackBar/ColorPicker/VisualComponent；无 Search），
+ *     故按 docs/ui-baseline.md §3.5 用 Search（明禁 TextInput 手搭搜索框）；
+ *   - 图标 = SymbolGlyph + $r('sys.symbol.*')（docs/ui-baseline.md §3.6）。
+ *
  * 数据面：props 传入，组件内不触 DB / AppModule / AppStorage（零生产依赖，@Preview 可 mock）：
  *   chapters   —— 完整章节（含卷行），按传入顺序渲染；过滤只做本地 title 匹配；
  *   durIndex   —— 当前阅读章 chapter.index（未开卷传 -1）；
- *   durTitle   —— 当前阅读章标题（顶栏进度行）。
+ *   durTitle   —— 当前阅读章标题（顶栏进度行）；
+ *   isLocal    —— 本地书标志（上游 page0 菜单「本地书选项」分组条件，TocScreen.kt:486）。
  * 操作面（全部回调出参，宿主接线）：
- *   onChapterClick(index)   跳章（index = chapter.index）；
+ *   onChapterClick(index)   跳章（index = 行在 chapters 里的下标，见 TocSheetRow.position）；
  *   onReverse()             正序/倒序切换（宿主翻数组或接 TocHierarchy.reverse）；
  *   onRefresh()             刷新目录 / 重分章（宿主接既有重分章链）；
  *   onLocate()              进度定位（回当前章）。
  * 空态：chapters 为空时显示官方列表规范空态占位（「目录为空」），不做第二套加载态。
  */
 
-/** 底栏单行模型：position 是行在传入 chapters 里的下标，点击回传它（跳章必须用它，过滤后行号≠章节 index）。 */
+/**
+ * 底栏单行模型。
+ *   position  —— 行在**传入 chapters** 里的下标，点击回传它（跳章必须用它，过滤/折叠后行号≠章节序号）；
+ *   index     —— chapter.index（上游 TocItemUi.id，卷折叠集合 collapsedVolumes 的成员判据）；
+ *   level     —— chapter.tocLevel（缩进层，上游 tocIndent）；
+ *   wordCount —— chapter.wordCount（「显示字数」菜单项开启时作为次级文本）。
+ */
 export class TocSheetRow {
   position: number;
+  index: number;
   isVolume: boolean;
   title: string;
   isDur: boolean;
+  level: number;
+  wordCount: string | null;
+  collapsed: boolean;
 
-  constructor(position: number, isVolume: boolean, title: string, isDur: boolean) {
+  constructor(position: number, index: number, isVolume: boolean, title: string, isDur: boolean,
+    level: number, wordCount: string | null, collapsed: boolean) {
     this.position = position;
+    this.index = index;
     this.isVolume = isVolume;
     this.title = title;
     this.isDur = isDur;
+    this.level = level;
+    this.wordCount = wordCount;
+    this.collapsed = collapsed;
   }
 }
 
@@ -58,7 +86,9 @@ export struct TocSheet {
   @Prop durIndex: number = -1;
   /** 当前阅读章标题 */
   @Prop durTitle: string = '';
-  /** 跳章回调：参数是 chapter.index（rowsMap 保证与传入下标一致） */
+  /** 本地书标志（上游「本地书选项」分组条件；宿主未接线时该分组不出现，见 PORTING.md notPorted） */
+  @Prop isLocal: boolean = false;
+  /** 跳章回调：参数是行在 chapters 里的下标（rebuildRows 保证与传入顺序一致） */
   onChapterClick: (index: number) => void = () => {};
   /** 正序/倒序切换（宿主接线） */
   onReverse: () => void = () => {};
@@ -67,34 +97,49 @@ export struct TocSheet {
   /** 进度定位：回当前章（宿主把列表滚到当前章或触发页内定位） */
   onLocate: () => void = () => {};
 
-  /** 搜索词；空串 = 不过滤 */
+  /** 搜索词；空串 = 不过滤（上游 SetSearchQuery） */
   @State query: string = '';
-  /** 正在倒序（按钮选中态镜像，宿主反转后 chapters 引用变化重算行） */
+  /** 正在倒序（菜单「正序/倒序」的选中态镜像，宿主反转后 chapters 引用变化重算行） */
   @State isReverse: boolean = false;
+  /** 「显示字数」开关（上游 TocScreen.kt:439 show_word_count） */
+  @State showWordCount: boolean = false;
+  /** 已折叠卷行的 chapter.index（上游 collapsedVolumes: Set<Int>） */
+  @State collapsedVolumes: number[] = [];
 
   private scroller: Scroller = new Scroller();
+
+  /** 过滤 + 折叠 + 行模型重建（搜索是本地 title 匹配，大小写不敏感；卷行在搜索时也参与匹配） */
+  @State private rowSource: TocSheetRow[] = [];
+
+  /** 懒加载数据源实例（rebuildRows 末尾重建，LazyForEach 键变化触发刷新） */
+  @State private dataSource: ArrayDataSource = new ArrayDataSource([]);
 
   private onChaptersChange(): void {
     // 宿主传入新数组（正/倒序或刷新后）时重建懒加载数据源
     this.rebuildRows();
   }
 
-  /** 过滤 + 行模型重建：本地 title 匹配（大小写不敏感），卷行在搜索时也参与匹配 */
-  @State private rowSource: TocSheetRow[] = [];
-
-  /** 懒加载数据源实例（rebuildRows 末尾重建，LazyForEach 键变化触发刷新） */
-  @State private dataSource: ArrayDataSource = new ArrayDataSource([]);
-
   private rebuildRows(): void {
-    const q: string = this.query.trim().toLowerCase();
-    const rows: TocSheetRow[] = [];
     const chapters: BookChapter[] = this.chapters;
+    const q: string = this.query.trim().toLowerCase();
+    // 行下标表：过滤/折叠都只做「删行」，位置要回原始数组下标（跳章回调契约）
+    const posOf: Map<BookChapter, number> = new Map();
+    const searched: BookChapter[] = [];
     for (let i: number = 0; i < chapters.length; i++) {
       const c: BookChapter = chapters[i];
+      posOf.set(c, i);
       if (q.length > 0 && c.title.toLowerCase().indexOf(q) < 0) {
         continue;
       }
-      rows.push(new TocSheetRow(i, c.isVolume, c.title, c.index === this.durIndex));
+      searched.push(c);
+    }
+    const visible: BookChapter[] = TocHierarchy.filterCollapsed(searched, this.collapsedVolumes);
+    const rows: TocSheetRow[] = [];
+    for (let i: number = 0; i < visible.length; i++) {
+      const c: BookChapter = visible[i];
+      const position: number = posOf.get(c) ?? 0;
+      rows.push(new TocSheetRow(position, c.index, c.isVolume, c.title, c.index === this.durIndex,
+        c.tocLevel, c.wordCount, this.collapsedVolumes.indexOf(c.index) >= 0));
     }
     this.rowSource = rows;
     this.dataSource = new ArrayDataSource(rows);
@@ -102,6 +147,154 @@ export struct TocSheet {
 
   aboutToAppear(): void {
     this.rebuildRows();
+  }
+
+  /** 卷行折叠开关（上游 TocIntent.ToggleVolume） */
+  private toggleVolume(index: number): void {
+    const next: number[] = [];
+    let removed: boolean = false;
+    for (let i: number = 0; i < this.collapsedVolumes.length; i++) {
+      const v: number = this.collapsedVolumes[i];
+      if (v === index) {
+        removed = true;
+        continue;
+      }
+      next.push(v);
+    }
+    if (!removed) {
+      next.push(index);
+    }
+    this.collapsedVolumes = next;
+    this.rebuildRows();
+  }
+
+  private onRowClick(row: TocSheetRow): void {
+    if (row.isVolume) {
+      this.toggleVolume(row.index);
+      return;
+    }
+    this.onChapterClick(row.position);
+  }
+
+  /**
+   * 「更多」菜单：上游 TocScreen.kt:430-502 的 page0 项逐条对位（顺序、分组条件一致）。
+   * 已接线项 = 显示字数 / 正序倒序 / 更新目录；未移植项 = enabled:false +
+   * ui/book/toc/PORTING.md「notPorted」逐条登记（禁止静默丢）。
+   */
+  private moreMenuItems(): MenuElement[] {
+    const items: MenuElement[] = [];
+    items.push({
+      value: '使用替换规则',
+      enabled: false,
+      action: () => {}
+    });
+    items.push({
+      value: '显示字数',
+      action: () => {
+        this.showWordCount = !this.showWordCount;
+        this.rebuildRows();
+      }
+    });
+    items.push({
+      value: '正序/倒序',
+      action: () => {
+        this.isReverse = !this.isReverse;
+        this.onReverse();
+      }
+    });
+    items.push({
+      value: '更新目录',
+      action: () => {
+        this.onRefresh();
+      }
+    });
+    items.push({
+      value: '替换规则标题',
+      enabled: false,
+      action: () => {}
+    });
+    items.push({
+      value: '添加替换规则',
+      enabled: false,
+      action: () => {}
+    });
+    if (this.isLocal) {
+      items.push({
+        value: '本地目录规则',
+        enabled: false,
+        action: () => {}
+      });
+      items.push({
+        value: '拆分超长章节',
+        enabled: false,
+        action: () => {}
+      });
+    }
+    return items;
+  }
+
+  /** 缩进：上游 tocIndent = level.coerceIn(0,6) * 16dp，再叠底栏行自身的 16dp 起始边距（HosSpacing.lg = 16） */
+  private indentOf(row: TocSheetRow): number {
+    const clamped: number = row.level < 0 ? 0 : (row.level > TocHierarchy.MAX_LEVEL ? TocHierarchy.MAX_LEVEL : row.level);
+    return HosSpacing.lg + clamped * HosSpacing.lg;
+  }
+
+  /**
+   * 行主文本样式（上游 ChapterItem :935 bodyMediumEmphasized + Medium / :933 卷行 bodySmallEmphasized + Bold）。
+   * HDS TextOptions 只暴露 text + modifier，样式走 TextModifier（@kit.ArkUI）。
+   */
+  private titleModifier(row: TocSheetRow): TextModifier {
+    const modifier: TextModifier = new TextModifier();
+    modifier.fontSize(row.isVolume ? HosType.subtitle2 : HosType.body2);
+    modifier.fontWeight(row.isVolume || row.isDur ? FontWeight.Medium : FontWeight.Normal);
+    modifier.fontColor(row.isDur ? HosColors.emphasize : HosColors.textPrimary);
+    return modifier;
+  }
+
+  /** 无障碍文案（上游 :880-889 buildList + a11y_current_reading :883） */
+  private rowAccessibility(row: TocSheetRow): string {
+    const parts: string[] = [row.title];
+    if (row.isVolume) {
+      parts.push(row.collapsed ? '已折叠' : '已展开');
+    }
+    if (row.isDur) {
+      parts.push('当前阅读');
+    }
+    if (this.showWordCount && row.wordCount !== null && row.wordCount.length > 0) {
+      parts.push('字数 ' + row.wordCount);
+    }
+    return parts.join('，');
+  }
+
+  /** 行卡片选项（HdsListItemCard = 官方列表行原语；当前章底色 = surfaceContainerLow，同上游 :841） */
+  private cardOptions(row: TocSheetRow): HdsListItemCardOptions {
+    // 次级文本恒在场（关闭时留一个空格，同 ui/common/settings/SwitchRow 的 secondaryText 口径）：
+    // HdsListItemCardOptions.textItem 的官方类型 TextItemOptions 未从 @kit.UIDesignKit 导出（导入报 10505001），
+    // 故整段按目标类型上下文推导，不声明中间变量。
+    const count: string = this.showWordCount && row.wordCount !== null && row.wordCount.length > 0 ? row.wordCount : ' ';
+    const options: HdsListItemCardOptions = {
+      textItem: {
+        primaryText: { text: row.title, modifier: this.titleModifier(row) },
+        secondaryText: { text: count }
+      },
+      cardHeight: HosSizes.rowMinHeight,
+      cardBorderRadius: 0,
+      cardBackgroundColor: row.isDur ? HosColors.surfaceContainerLow : Color.Transparent,
+      onClick: () => {
+        this.onRowClick(row);
+      },
+      accessibilityOptions: {
+        accessibilityText: this.rowAccessibility(row)
+      }
+    };
+    if (row.isVolume) {
+      // 上游 CollapsibleHeader 的展开箭头（:87-103 ExpandMore + 旋转）：折叠态用 chevron_right 表达
+      const icon: SymbolGlyphOptions = {
+        symbol: row.collapsed ? $r('sys.symbol.chevron_right') : $r('sys.symbol.chevron_down')
+      };
+      options.suffixItem = new SuffixIcon({ iconValue: icon });
+    }
+    return options;
   }
 
   @Builder
@@ -119,21 +312,23 @@ export struct TocSheet {
   @Builder
   private actionRow() {
     Row() {
-      // 章节搜索（本地 title 过滤）
-      TextInput({ text: $$this.query, placeholder: '搜索章节标题' })
+      // 章节搜索：官方 Search 组件（docs/ui-baseline.md §3.5 明禁 TextInput 搭搜索框；
+      // UIDesignKit 26.0.1 无搜索类组件，见文件头组件选型）
+      Search({ value: $$this.query, placeholder: '搜索章节标题' })
         .layoutWeight(1)
-        .height(40)
+        .height(HosSizes.touchTarget)
         .backgroundColor(HosColors.textFieldBackground)
         .borderRadius(HosRadius.textField)
-        .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
+        .accessibilityText('搜索章节标题')
         .onChange((value: string) => {
           this.query = value;
           this.rebuildRows();
         })
-        .accessibilityText('搜索章节标题')
-      // 进度定位：回当前章
+      // 定位当前章（上游 FAB LocationOn 项，TocScreen.kt:302-311）
       Button() {
-        HosIcon({ name: AppIcons.INFO, label: '回到当前章', iconSize: HosSizes.icon, tint: HosColors.onEmphasize })
+        SymbolGlyph($r('sys.symbol.scope'))
+          .fontSize(HosSizes.icon)
+          .fontColor([HosColors.onEmphasize])
       }
       .type(ButtonType.Circle)
       .width(HosSizes.mediumButton)
@@ -144,33 +339,19 @@ export struct TocSheet {
       .onClick(() => {
         this.onLocate();
       })
-      // 正序/倒序
+      // 更多（正序倒序 / 更新目录 / 替换规则组；上游 DynamicTopAppBar 的 dropDownMenuContent）
       Button() {
-        HosIcon({ name: AppIcons.CHEVRON_DOWN, label: '正序/倒序切换', iconSize: HosSizes.icon, tint: HosColors.textPrimary })
+        SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+          .fontSize(HosSizes.icon)
+          .fontColor([HosColors.textPrimary])
       }
       .type(ButtonType.Circle)
       .width(HosSizes.mediumButton)
       .height(HosSizes.mediumButton)
       .backgroundColor(HosColors.componentNormal)
       .margin({ left: HosSpacing.sm })
-      .accessibilityText(this.isReverse ? '切回正序' : '倒序目录')
-      .onClick(() => {
-        this.isReverse = !this.isReverse;
-        this.onReverse();
-      })
-      // 刷新目录/重分章
-      Button() {
-        HosIcon({ name: AppIcons.REFRESH, label: '刷新目录', iconSize: HosSizes.icon, tint: HosColors.textPrimary })
-      }
-      .type(ButtonType.Circle)
-      .width(HosSizes.mediumButton)
-      .height(HosSizes.mediumButton)
-      .backgroundColor(HosColors.componentNormal)
-      .margin({ left: HosSpacing.sm })
-      .accessibilityText('刷新目录')
-      .onClick(() => {
-        this.onRefresh();
-      })
+      .accessibilityText('更多目录操作')
+      .bindMenu(this.moreMenuItems())
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
@@ -181,7 +362,7 @@ export struct TocSheet {
   private progressRow() {
     if (this.durTitle.length > 0) {
       Row() {
-        Text(`${this.durIndex >= 0 ? (this.durIndex + 1) : '-'} / ${this.chapters.length}`)
+        Text((this.durIndex >= 0 ? (this.durIndex + 1) : '-') + ' / ' + this.chapters.length)
           .fontSize(HosType.caption)
           .fontColor(HosColors.textSecondary)
         Text(this.durTitle)
@@ -195,50 +376,17 @@ export struct TocSheet {
       .width('100%')
       .alignItems(VerticalAlign.Center)
       .padding({ left: HosSpacing.lg, right: HosSpacing.lg, bottom: HosSpacing.xs })
-      .accessibilityText(`当前阅读：${this.durTitle}`)
+      .accessibilityText('当前阅读：' + this.durTitle)
     }
   }
 
   @Builder
   private tocRow(row: TocSheetRow) {
     Row() {
-      if (row.isVolume) {
-        Text(row.title)
-          .fontSize(HosType.subtitle2)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(HosColors.textPrimary)
-          .layoutWeight(1)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-      } else {
-        Text(row.title)
-          .fontSize(HosType.body2)
-          .fontWeight(row.isDur ? FontWeight.Medium : FontWeight.Normal)
-          .fontColor(row.isDur ? HosColors.emphasize : HosColors.textPrimary)
-          .layoutWeight(1)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (row.isDur) {
-          Text('当前')
-            .fontSize(HosType.caption)
-            .fontColor(HosColors.emphasize)
-            .margin({ left: HosSpacing.sm })
-        }
-      }
+      HdsListItemCard(this.cardOptions(row))
     }
     .width('100%')
-    .alignItems(VerticalAlign.Center)
-    .constraintSize({ minHeight: HosSizes.rowMinHeight })
-    .padding({ left: HosSpacing.lg, right: HosSpacing.lg })
-    .backgroundColor(row.isVolume ? HosColors.surfaceContainerLow : Color.Transparent)
-    .onClick(() => {
-      if (row.isVolume) {
-        // 卷行不跳章：保持上游「卷行只展示」的目录弹层口径（ReaderBookSheet 卷行可折叠，
-        // 底栏共享版不承载折叠态——折叠属于全屏目录页职责）
-        return;
-      }
-      this.onChapterClick(row.position);
-    })
+    .padding({ left: this.indentOf(row) })
   }
 
   build() {
@@ -253,13 +401,14 @@ export struct TocSheet {
             ListItem() {
               this.tocRow(row)
             }
-          }, (row: TocSheetRow) => `${row.position}|${row.title}|${row.isDur ? 1 : 0}`)
+          }, (row: TocSheetRow) => row.position + '|' + row.title + '|' + (row.isDur ? 1 : 0) + '|'
+            + (row.collapsed ? 1 : 0))
         }
         .layoutWeight(1)
         .width('100%')
         .scrollBar(BarState.Auto)
         .divider({
-          strokeWidth: 0.5,
+          strokeWidth: HosStroke.hairline,
           color: HosColors.separator,
           startMargin: HosSpacing.lg,
           endMargin: HosSpacing.lg
@@ -308,9 +457,9 @@ class ArrayDataSource implements IDataSource {
 
 function previewChapters(): BookChapter[] {
   const out: BookChapter[] = [];
-  out.push(new BookChapter('/book/vol1', '第一卷 起源', true, 0));
+  out.push(new BookChapter('/book/vol1', '第一卷 起源', true, 0, '/book', '/book', 0));
   for (let i: number = 1; i <= 19; i++) {
-    out.push(new BookChapter(`/book/c${i}`, `第${i}章 示例章节标题`, false, 0, '/book', '/book', i));
+    out.push(new BookChapter('/book/c' + i, '第' + i + '章 示例章节标题', false, 0, '/book', '/book', i));
   }
   return out;
 }
@@ -324,6 +473,7 @@ struct TocSheetPreview {
         chapters: previewChapters(),
         durIndex: 5,
         durTitle: '第5章 示例章节标题',
+        isLocal: true,
         onChapterClick: () => {},
         onReverse: () => {},
         onRefresh: () => {},
