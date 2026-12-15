@@ -5,68 +5,79 @@
 由 `UPSTREAM.lock` + `APK2HAP_UPSTREAM_ROOT` 定位（见 `README.md`「上游如何 pin 与同步」）。
 用户级全局约束（`~/.dsh/AGENTS.md`）优先于本文件；本文件只补充本仓特有的判据与写域，不复述教程。
 
+## 0. 项目目的
+
+本仓做一个**鸿蒙原生（ArkTS/ArkUI）的 legado-harmony 阅读器**（Goal #340）：兼容并对齐上游
+`legado-with-MD3` 的核心功能——书源、书籍（文本 txt/pdf/epub、视频、漫画）、订阅与各类规则；
+并合并上游的冗余功能（同一能力只留一处，判据见 §5.1 / §5.2）。上游 Android 源码是外部依赖
+（`UPSTREAM.lock` + `APK2HAP_UPSTREAM_ROOT` 定位），**本仓不 vendor 上游代码，也不放工具副本**。
+
+验收按面分：**1:1 面（数据 / 逻辑 / 模型）**要 golden / fidelity；**控制** = 模型对齐 + 操作结果可断言；
+**视图** = HDS 实现 + 功能点 + 点检；进产品一律 `arktsErrors=0`（§4.2）。数字一律引 `docs/facts/*.md`（连树 sha 与日期）。
+
 ## 1. 资料优先级
 
 从上往下建立上下文，冲突时上位覆盖下位：
 
 1. 用户本次目标、范围与验收条件。
 2. 本文件。
-3. `docs/PIPELINE.md`（九阶段强制流程 + 9 条硬性规则）与
-   `docs/s-tier-slice-loop.md`（步 0–14 切片循环 + 5 条铁律）。
+3. `docs/PIPELINE.md`（九阶段强制流程 + 10 条硬性规则）与 `docs/s-tier-slice-loop.md`（步 0–14 切片循环 + 5 条铁律）；
+   角色工作流见 `agents/skills/<role>/SKILL.md`（analyst / implementer / reviewer / device / lead-workflow / legado-harmony-port）。
 4. `docs/arkts-three-layer-spec.md`（三层划分与 Q1–Q3 判据）。
-5. `docs/facts/*.md`（证据页：口径、数字、已知坑）。
-6. 当前源码（`entry/src/main/ets/**`、`cases/**` 等）。
+5. `docs/ui-hds-guidelines.md`（视图组件源与 HDS 施工依据）与 `docs/known-deviations.md`（偏差四档登记）。
+6. `docs/facts/*.md`（证据页：口径、数字、已知坑）。
+7. 当前源码（`entry/src/main/ets/**`、`cases/**` 等）。
 
 - facts 页是**带树 sha 与日期的实测快照**，不是实时读数；引用时连 sha、日期、口径一起引用。
-- **文档与源码冲突时先指出差异，不静默改代码**（同根 `AGENTS.md`「资料优先级」）。
+- **文档与源码冲突时先指出差异，不静默改代码**（用户级 `~/.dsh/AGENTS.md` 优先级高于本文件）。
 - 两个覆盖率口径不许混用、不许合成一个数，见 §4.3。
 
 ## 2. 三层划分路由
 
-口径见 `arkts-three-layer-spec.md`（定于 2026-11-21；**2026-12-03 重切（用户裁定）：数据层、逻辑层、模型 1:1；控制逻辑一致；视图位置一致**）。**先按路径判层**，再定做法：
+口径见 `arkts-three-layer-spec.md`（定于 2026-11-21；**2026-12-13 用户令修订：数据/逻辑/模型 1:1；控制 = 模型对齐 + 按新 UI 自由组织；视图按新 UI 重新设计，「位置一致」删除**）。**先按路径判层**，再定做法：
 
 | 层 | 范围（上游路径） | 验收 |
 |---|---|---|
 | 数据层 | `data/**`、`api/**` | **1:1 逐字**（golden / fidelity 或与上游可 diff） |
 | 逻辑层 | `domain`、`help`、`utils`、`lib`、`service`、`web`、`base`、`core`、`constant`、`di`、`receiver`、`exception`、app 根文件，外加 `modules/book`、`modules/rhino` | **1:1 逐字** |
 | 控制层·模型 | `model/**`（实体 / POJO） | **1:1 逐字**（移出数据面，标准不降） |
-| 控制层·控制 | `ui/**`、`feature/**` 里的 `*ViewModel` / `*Controller` / `*Contract` | **逻辑一致**（不逐字、不产 golden） |
-| 控制层·视图 | `ui/**`、`feature/**` 其余（含画像素 / 算位置） | **位置一致**（ArkUI 重新设计；功能点 + 点检；不按行数计） |
+| 控制层·控制 | `ui/**`、`feature/**` 里的 `*ViewModel` / `*Controller` / `*Contract` | **模型对齐 + 按新 UI 自由组织**（不产 golden；不要求上游决策树镜像 / dispatch 对账） |
+| 控制层·视图 | `ui/**`、`feature/**` 其余（含画像素 / 算位置） | **新 UI 功能点 + 点检**（组件源 `@kit.UIDesignKit` 的 `Hds*`；不按行数计） |
 | （旁路）装配 | DI 组合根 / 注册表 / 调用点切换 | spec §1.5 三条判据 + 两个对照 |
 
 **三段口径**：
 
 - **1:1 面 = 数据层 + 逻辑层 + 模型**：唯一要求逐字对齐的面，必须有 golden / `verify-fidelity` 或与上游可 diff。
-- **控制**：只要求**逻辑一致**（2026-12-02 用户裁定；2026-12-03 重切后仍属控制层）。
-- **视图**：只要求**位置一致 + 功能点**；渲染核心（绘制/手势/动画/分页/断行/测量）整体在这里。
+- **控制**：只要求**模型对齐 + 按新 UI 自由组织**（2026-12-13 用户令；不产 golden、不要求上游决策树镜像 / dispatch 对账）。
+- **视图**：只要求**新 UI 功能点 + 点检**（组件源 `@kit.UIDesignKit` 的 `Hds*`）；渲染核心（绘制/手势/动画/分页/断行/测量）整体在这里。
 - **「待复刻」只等于 1:1 剩余**（数据 + 逻辑 + 模型的剩余）；控制余量、视图余量是另外两种工序，**三者不许相加**成任何「总完成度」。各段的分母/分子/剩余见 `docs/facts/conversion-progress.md` 的「分层缺口」段（连树 sha 与日期一起引，**本文件不复制数字**）。
 
 约束：
 
 - **1:1 指类名、字段名、方法名、枚举值、Intent/Effect 密封类层次与参数逐字对齐**；允许不同的只有内部实现（Flow→回调、协程→async）、日志、错误处理细节。
-- **控制只要求逻辑一致**（2026-12-02 用户裁定）：控制层与设备关系极大（生命周期、返回栈、权限、窗口、输入法、后台调度都与 Android 不同），
-  逐字照抄既做不到也无意义。一致的是**逻辑**：有哪些状态、有哪些动作、分支条件、动作到数据的调用顺序、操作后状态如何变化；
-  不要求类名逐字一致、不要求调用顺序逐行一致、不产 golden。判据是「功能点齐全 + 操作结果可断言（行数/字段/跳转目的地）」。
+- **控制只要求模型对齐 + 按新 UI 自由组织**（2026-12-13 用户令，取代 2026-12-02 的「逻辑一致」）：控制层与设备关系极大（生命周期、返回栈、权限、窗口、输入法、后台调度都与 Android 不同），
+  逐字照抄既做不到也无意义。保留的是**模型对齐**（`model/**` 实体 1:1）与**操作结果可断言**（行数/字段/跳转目的地）；
+  控制逻辑按新 UI 自由组织，不要求上游决策树镜像、不要求 dispatch 面对账、不产 golden。
 - **模型 1:1**（2026-12-03 用户裁定）：字段必须与上游一致，否则数据层对不上；内部实现可不同。
 - **判层兜底**（路径判不出来时按内容问 Q1–Q3）见 spec §2；装配旁路见 spec §1.5。
-- 视图**禁止**为「更好看」改变上游交互语义；功能点清单与目的级映射写进该模块 `PORTING.md`（spec §3/§4），
-  完成度按勾选算，不按行数算。视图**强制**使用 ArkUI 标准容器/组件（`Navigation` + `NavDestination`、
-  `Tabs` + `TabContent`、`List` + `ListItem` + `LazyForEach`、`Search`、`bindSheet`、`bindContentCover`、`Swiper`、
-  `Grid`、`Refresh`、`GridRow`/`GridCol`、`SideBarContainer`），禁止手拼系统已有版式、禁止自造脚手架壳（spec §1 2.3 视图）。
-  **起手先套模板**：骨架、组件映射表、手拼自查命令与操作习惯核对表见 `docs/ui-baseline.md`（2026-11-30 用户令：尽量别手写、尽量套模板、与上游操作习惯一致）。
-- 偏差分三类（A 故意不复制上游 bug / B 照抄上游 bug / C 平台替身），登记在
-  `docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷」
-  「环境与工具链」两个单列节——改前先读骨架，不要整文件重写）。C 类必须写清「替身可证范围」与
+- 视图**禁止**为「更好看」牺牲功能完整性；功能点清单与目的级映射写进该模块 `PORTING.md`（spec §3/§4），
+  完成度按勾选算，不按行数算。视图**强制**使用鸿蒙 **HDS 组件**（`@kit.UIDesignKit` 的 `Hds*`：`HdsNavigation` + `HdsNavDestination`、
+  `HdsTabs`（含 `barFloatingStyle` 悬浮形态）、`HdsListItemCard` 等；符号用量与施工依据见 `docs/ui-hds-guidelines.md`），
+  禁止手拼系统已有版式、禁止自造脚手架壳（spec §1 2.3 视图）。
+  **起手先套模板**：HDS 施工依据见 `docs/ui-hds-guidelines.md`，骨架与操作习惯核对见 `docs/ui-baseline.md`（2026-11-30 用户令：尽量别手写、尽量套模板）。
+- 偏差分四档（`照抄上游 bug` / `故意不照抄` / `派单口径差异` / `平台替身`；判据主源 `docs/known-deviations.md` 第 11 行），登记在
+  `docs/known-deviations.md`（spec §5；该文件 2026-11-28 已建立，按模块分节，另有「保真缺陷（已修正）」
+  「环境与工具链」两个单列节——改前先读骨架，不要整文件重写）。第四档（平台替身）必须写清「替身可证范围」与
   「替身失效范围」，且**不得把替身行为写成上游语义**。
 
 ## 3. 强制流水线
 
-- 任何「从上游 Kotlin 翻译」的任务**必须**走 `PIPELINE.md` 九阶段；任务书必须引用该文件，验收逐条核对，
-  缺一项不通过。
+- 任何「**1:1 面（数据层 / 逻辑层 / 模型）**从上游 Kotlin 翻译」的任务**必须**走 `PIPELINE.md` 九阶段；任务书必须引用该文件，验收逐条核对，
+  缺一项不通过。**控制（2.2）与视图（2.3）不走本流水线**（`PIPELINE.md`「控制与视图不走本流水线」）；被华为 Kit / 成熟第三方包等价承载时走「数据格式兼容豁免」（`PIPELINE.md`「数据格式兼容豁免」，逐案登记进 `docs/known-deviations.md`）。
 - 切片按 `s-tier-slice-loop.md` 的步 0–14 表执行（含 3b 去污染、3c 外部库可行性闸、3d 自研耦合闸、
   10b 产品接入、11b 转写面裁定）；每步失败回到指定上游步，**不许跳步**。
-- 步 0 先加载技能 `apk2hap`，读完再动手；技能与本表冲突时以技能为准并立即回报。
-- **缺 golden 一律不验收**（适用于 **1:1 面：数据层 / 逻辑层 / 模型**），不论「看起来多等价」（PIPELINE 硬性规则 1）。**控制**（2.2）只要求逻辑一致、不产 golden；**视图**（2.3，含分页/断行/测量）不要求整文件 golden、也不再要求不变量 oracle 与上游对齐，判据是功能点 + 点检。
+- 步 0 先加载**角色技能**（`agents/skills/<role>/SKILL.md`；派工任务书首行写「先加载 skill: <role>」）；**1:1 面**的切片再加载 `apk2hap`，读完再动手；技能与本表冲突时以技能为准并立即回报。
+- **缺 golden 一律不验收**（适用于 **1:1 面：数据层 / 逻辑层 / 模型**），不论「看起来多等价」（PIPELINE 硬性规则 1）。**控制**（2.2）不产 golden，判据是「模型对齐 + 操作结果可断言」；**视图**（2.3，含分页/断行/测量）不要求整文件 golden、也不再要求不变量 oracle 与上游对齐，判据是「新 UI 功能点 + 点检」。
 - 3c/3d 任一命中即「降级人写移植或换入口」，**不许写透传替身**：替身可信时 fidelity 也能 100%，但那是自证，
   会污染案例库。
 - 步 11b 允许闭包子集转写，但必须在 case README 写「转写面（重要）」逐条列出未转文件与理由，
@@ -77,8 +88,8 @@
 
 ### 4.1 等价性：只能由 golden + verify-fidelity 给出（适用于 1:1 面：数据层 / 逻辑层 / 模型）
 
-- **1:1 面（数据层 + 逻辑层 + 模型）**按本条验收；渲染里能脱离 UI 独立计算的分页/断行/测量**不在本条范围内**——2026-12-03 重切后它们属 2.3 视图，验收是「功能点 + 位置一致 + 点检」，不产 golden、不再要求不变量 oracle；
-  **控制（2.2）**不产 golden，判据是「功能点 + 操作结果可断言」；**视图（2.3）**判据是「鸿蒙组件实现 + arktsErrors=0 + 位置一致 + 点检」，无自动证据的须在模块 `PORTING.md` 标注。
+- **1:1 面（数据层 + 逻辑层 + 模型）**按本条验收；渲染里能脱离 UI 独立计算的分页/断行/测量**不在本条范围内**——重切后它们属 2.3 视图，验收是「新 UI 功能点 + 点检」，不产 golden、不再要求不变量 oracle；
+  **控制（2.2）**不产 golden，判据是「模型对齐 + 操作结果可断言」；**视图（2.3）**判据是「HDS 组件实现 + `arktsErrors=0` + 新 UI 功能点 + 点检」，无自动证据的须在模块 `PORTING.md` 标注。
   不要用「oracle 抽样通过」宣称整页渲染等价。
 
 - 判据：`verdict=PASS`、`fidelityPct=100`、`missingScenarios=0`，**且 `totalItems > 0`**。
@@ -92,7 +103,7 @@
 
 ### 4.2 进产品：只能用 reachability-probe
 
-- 判据：`arktsErrors === 0`，且 `fileCount` 只含新文件、对既有文件零回归。
+- 判据：`arktsErrors === 0`，且 `fileCount` 只含新文件、对既有文件零回归。本仓整树跑 `node scripts/gate-harmony-reach.mjs --product-tree --json`（同时看 `hvigorExitCode === 0`）。
 - 不要只看 `rules` 分桶为空：未具名编译错误 `rule="?"` 不计入分桶，会假绿（s-tier 步 10b）。
 - **禁止用 `lint-arkts` 作证据**：孤儿 `.ets` 不被 lint 编译，fail-open 会把错误全遮住。实测同一文件
   `lint 0 ERROR` / `reach 27 ERROR`（`facts/product-integration-pilot.md`：`grep -c legacy/cache lint-after.log → 0`，
@@ -113,30 +124,27 @@
 
 ### 4.3 两个覆盖率口径必须分开说
 
-**本文件不复制任何覆盖率 / 门禁 / case 条数数字**：一律引用 `docs/facts/conversion-progress.md`（结构覆盖率）与 `docs/facts/gate-matrix.md`（等价覆盖率），引用时必须连树 sha 与读数日期；下方历史数字只是沿革、不是当前读数，新增文字不得再抄（§5.1 文档单源）。
+**本文件不写死任何覆盖率 / 门禁 / case 条数数字**：读数一律引 `docs/facts/conversion-progress.md`（结构覆盖率）与 `docs/facts/gate-matrix.md`（等价覆盖率），引用时必须连树 sha 与读数日期；新增文字不得再抄任何数字（§5.1 文档单源）。
 
-- **结构覆盖率**（`facts/conversion-progress.md`，同名文件配对）：**本文件不写死数字**——该页才是权威，引用必须连树 sha 与读数日期一起引；**本句不复制百分比**（该页数字随树变化，抄到这里必然过期，2026-12-03 已因此过期一次）。复算 `bash docs/facts/conversion-progress.repro.sh`，脚本顶部「期望」行需同步改成当次读数。它只回答
-  「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分）。
-- **等价覆盖率**（golden + verify-fidelity）：只按 case 报，没有全仓汇总数。当前口径是批次门禁 `node scripts/gate-harmony-slice.mjs --changed`，
-  case 条数**现算**：`ls cases/*/case.json | wc -l`（读数与树 sha 见 `docs/facts/gate-matrix.md`，本节不写死；旧稿的 65 与实测 66 冲突，已删数字）。旧快照 2026-11-30 按当时 55 条记 `pass=true`，`counts={ran:55,pass:55,fail:0,skippedCached:0}`，墙钟 365 s，命令 `node scripts/gate-harmony-slice.mjs --json`，树 sha `feat/m1-integration @ 08cf602`，报告 `.tmp-work/reports/slice-full.json`；`--changed` 在本分支会给「空作用域」0 条，**不等于通过**）。历史口径：53 条（2026-11-29 实测 `pass=true`，`counts={ran:53,pass:53,fail:0,skippedCached:0}`，255 068 ms，命令
-  `node scripts/gate-harmony-slice.mjs --changed --no-cache --base origin/main`，树 sha `harmony/feat-m1 @ d06852de7`，
-  原始报告 `.tmp-work/reports/gate-b36.json`）。当日早先一次 `--changed` 得到
-  51 ran / 22 pass / 29 fail，红因是清理 20G 时删掉冷 `.refs`（`分类：环境原因`，不是回归），重建 28 个闭包后全绿，
-  过程见 `facts/refs-recovery.md`。`facts/gate-matrix.md` 顶部已是 53 条口径（其下 37 条表是 2026-11-28 历史快照），
-  不要把历史快照与当前数混说。
-- **不得用该页的结构覆盖率推断「转对了」**，也不得把两者合成一个数。该页正文曾称「只有 2 个切片达 100%」，已被 `gate-matrix.md` 的 27/27 取代
-  （2026-11-28 Lead 裁定：等价口径以 gate-matrix 为准，结构口径仍以 conversion-progress 为准）。
-- **分层缺口按五段分别统计**（数据 / 逻辑 / 模型 / 控制 / 视图，见 `facts/conversion-progress.md` 的「分层缺口」段）：**「待复刻」只等于 1:1 剩余**（数据 + 逻辑 + 模型的剩余，2026-12-03 用户裁定）；控制（逻辑一致）与视图（位置一致）是另外两种工序，**三者不许相加**成任何「总完成度」。上面那项结构覆盖率仍是全仓同名配对覆盖率，不是翻译完成度。
-  渲染核心的最低证据线是**功能点 + 点检**（2026-12-02 起不再要求不变量 oracle 抽样；分页/断行属格式控制，用鸿蒙实现，不追求与上游逐页一致）。（有位置类算法时须给可断言读数：跳页目的地/进度/切块边界）
+- **适用范围**：只有 **1:1 面（数据 + 逻辑 + 模型）**产 golden / fidelity；**控制（2.2）与视图（2.3）不产 golden**（判据见 §2 / §4.1）。
+
+- **结构覆盖率**（`docs/facts/conversion-progress.md`，同名文件配对）：该页才是权威。复算 `bash docs/facts/conversion-progress.repro.sh`（脚本顶部「期望」行需同步改成当次读数）；它只回答
+  「结构上有没有对应物」，同时存在低估（改名/合并）与高估（同名只转一部分），**不得用来推断「转对了」**。
+- **等价覆盖率**（golden + `verify-fidelity`）：只按 case 报，没有全仓汇总数；case 条数**现算** `ls cases/*/case.json | wc -l`。
+  批间复算与读数见 `docs/facts/gate-matrix.md` 与 `bash docs/facts/conversion-gaps.repro.sh`（引用时连树 sha 与日期一起引）。
+- **两口径不许混用、不许合成一个数**：等价口径以 `gate-matrix.md` 为准，结构口径以 `conversion-progress.md` 为准。
+- **分层缺口按五段分别统计**（数据 / 逻辑 / 模型 / 控制 / 视图，见 `docs/facts/conversion-progress.md` 的「分层缺口」段）：**「待复刻」只等于 1:1 剩余**（数据 + 逻辑 + 模型的剩余）；控制（模型对齐 + 按新 UI 自由组织）与视图（新 UI 功能点 + 点检）是另外两种工序，**三者不许相加**成任何「总完成度」。结构覆盖率仍是全仓同名配对覆盖率，不是翻译完成度。
+  渲染核心的最低证据线是**新 UI 功能点 + 点检**（不再要求不变量 oracle 抽样；分页/断行用鸿蒙实现，不追求与上游逐页一致）。（有位置类算法时须给可断言读数：跳页目的地/进度/切块边界）
 
 ## 5. 写域与 git
 
-- 切片只写两处：`cases/<id>/` 与 `.refs/<lane>/<id>/`（s-tier 铁律 2）。
-- 禁碰：产品树（`entry/`、`cmp/`、`kmp/`、`AppScope/`；接入由 Lead 统一做）、别人的 case、全局 CLI 的安装目录
-  （`~/.local/lib/node_modules/apk2hap-cli/`，工具的源码与规则都不归本仓管）、任何 `.ets` / `.kt` 工具源码。
-- 不改 `.agents/flow`、`.agents/decisions`、`.agents/gates` 等台账。
-- **禁止 git 写**（add/commit/push/checkout 全禁），只改工作区；提交由 Lead 统一做。
-- 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc（s-tier 铁律 4）。
+- 写域 = **issue 声明的路径**；切片另含 `cases/<id>/`（s-tier 铁律 2）。闭包冷证据在 `refs/<lane>/<id>/`（入库）；
+  `.tmp-work/refs` 是热 refs，不需要入库。
+- 禁碰：别人的 case、全局 CLI 的安装目录（`~/.local/lib/node_modules/apk2hap-cli/`，工具的源码与规则都不归本仓管）、
+  任何 `.ets` / `.kt` 工具源码。产品树（`entry/`、`cmp/`、`kmp/`、`AppScope/`）**按 issue 写域开放给 implementer**，越域改动一律打回。
+- 不改 `.agents/**`（本地兼容链接）与 `agents/gates/*.json` 的口径字段。
+- **git 写归实现者**：自行切分支 / 提交 / 开 PR（分支与 PR 规则见 §9）；**禁直推 `main`、禁 force、禁 rebase**。
+- 构建按 `CONTRIBUTING.md` §6.2 的改动面选档跑 `bash scripts/test-tier.sh <tier>`；本机内存紧张，构建**串行、唯一构建树**，不并行多开（s-tier 铁律 4）。
 - 共享桩 `cases/_shared-stubs/` 按子目录分写域，**永远不要**用 `--src cases/_shared-stubs` 整目录；
   根 `README.md` 由 Lead 收口，代理不改。
 - **证据真身入库在 `cases/`**（随本仓受版本控制），切片写域就是 `cases/<id>/`。
@@ -166,6 +174,14 @@
   （棘轮 + `--check-cmd-drift`，均 fail-closed），另挂 `agents/gates/release.json` 的 release 阶段 + 本机手跑。
 - **新增族 = 先登记**：检测到同能力第二份而 `docs/facts/reuse-index.json` 没有该族，门禁判红；登记即声明「这是唯一的」。
 
+## 5.2 合并上游冗余（2026-12-15 定）
+
+上游（或本仓）同一能力出现多个入口 / 多份实现时，本仓**只保留一个 canonical 实现 + 指针**：
+
+- 动手前先跑 `node scripts/find-reuse.mjs <能力>` 并查 `docs/facts/reuse-index.json`（族表：canonical / aliases / exempt / upstream）。
+- 合并必须**同一个 PR 内删除被合并项**，并在 `reuse-index.json` 登记 canonical 与上游依据（`文件:行`）。
+- **只增不减不合并**；机械门禁与白名单细节见 §5.1，本文件不复制。
+
 ## 6. 文档更新义务
 
 - 每批切片并入 `entry/src/main/ets` 之后重算 `facts/conversion-progress.md`
@@ -177,8 +193,8 @@
 
 ## 7. 环境与已知坑
 
-- **闭包里不能预置 stub**：gen-golden 撞到 `--src` 内已有 stub 路径直接 `failUsage` → `exit 2`
-  （`src/golden/gen-golden.ts` L407–408 报「拒绝覆盖真实源码…闭包必须干净」，L29 `EXIT_USAGE = 2`）。
+- **闭包里不能预置 stub**：`gen-golden`（工具在 **apk2hap-cli 仓**，本仓不 vendor；本机走全局 CLI `apk2hap`）撞到 `--src` 内已有 stub 路径直接 `failUsage` → `exit 2`
+  （工具源码 `src/golden/gen-golden.ts` L407–408 报「拒绝覆盖真实源码…闭包必须干净」，L29 `EXIT_USAGE = 2`）。
   stub 只走 `--manual-extractions` 的内联 `content`；改桩后**必须重建 `manual-extractions.json`**，
   否则出现「改了但错误不变」（s-tier 步 4）。
 - **harness 不要喂 adapt**：`adapt-arkts` 只吃 `src/store-only/` 产物（`--fail-on-residual`）；把 harness 或
@@ -236,13 +252,17 @@
 
 - **死命令（2026-11-28 用户令；2026-12-03 扩到 `main`）：集成基线 `main` 与历史口径 `harmony/ohos7` 禁止任何直接提交
   ——不区分功能、文档、脚本、case、证据页。** `main` **只接受远程 PR 合并**：本地一律从 `origin/main` 切
-  `feat/*` 分支提交、推送、开 PR，合并由远端 PR 完成；**禁止本地 `git merge` 到 `main` 后 push**（那等于直提），
+  `<type>/issue-<N>-<slug>` 分支提交、推送、开 PR，合并由远端 PR 完成；**禁止本地 `git merge` 到 `main` 后 push**（那等于直提），
   也不做 rebase、不手工挑提交。历史口径 `harmony/ohos7` 同规则保留（若复活也走合并）。
-  - **机械执行（三道，缺一道就退回纯约定）**：① 本地钩子 `scripts/git-hooks/pre-commit`
+  - **服务端强制**：ruleset `main-pr-only`（`enforcement=active`、**无 bypass**）要求一切变更经 PR；required checks =
+    `cheap-checks（无鸿蒙工具链）` + `slice-subset（3 条代表切片 · fail-closed）`。定义文件 `.github/rulesets/main-pr-only.json`，
+    判据主源 `CONTRIBUTING.md` §7 / §18.1（本文件不复述配置细节）。
+  - **机械执行（三道）**：① 本地钩子 `scripts/git-hooks/pre-commit`
     （`bash scripts/install-git-hooks.sh` 装到 `git-common-dir/hooks`，**所有工作树共用**）守护分支集合
     `main` + `harmony/ohos7`：直接 `git commit` **拒绝提交 exit 1**；识别到 `MERGE_HEAD`（合并提交）放行；
     其余分支放行。② PR 流程（`CONTRIBUTING.md` §2 / §3.1 / §5）。③ CI `pr-checks` 在 PR 当前 head 绿才合。
-    分支保护在私有仓不可用（`CONTRIBUTING.md` §7），**不要把安全寄托在服务端**。
+  - **合并方式**：PR 打 `automerge` 标签 → `.github/workflows/auto-merge.yml` 在当前 head sha 等到 `cheap-checks` success
+    后执行 `gh pr merge --merge`（**merge commit**）；**执行代理禁 `gh pr merge` 自合**（`no-automerge` 可显式豁免）。
   - **本地 `main` 只当镜像**：只做 `git fetch` / `git pull --ff-only`；不在其上开发、不在其上提交、不在其上 merge 后再推。
   - **唯一例外**：用户明确指示，或为修这条规则本身，可用 `GIT_ALLOW_MAIN_COMMIT=1 git commit …` 覆盖
     （历史口径 `harmony/ohos7` 仍用 `GIT_ALLOW_OHOS7_COMMIT=1`；`HARMONY_GUARDED_BRANCH` 可替换守护集合，
@@ -250,13 +270,13 @@
   - 新克隆/新工作树第一件事：`bash scripts/install-git-hooks.sh`（`scripts/link-worktree.sh` 已可一并调用）。
   - **历史遗留**：2026-11-28 当天数十笔提交曾直接落在本地 `ohos7`（该分支无 upstream、未推送）；
     如需还原为纯集成基线，可把这些提交移到 feat 分支后 reset，属可选整理，不阻塞推进。
-- 每个功能一条分支：`feat/<domain>`（如 `feat-ui-nav`、`feat-data-book`、`feat-readaloud`；历史口径带 `harmony/` 前缀），
+- 每个任务一条分支：`<type>/issue-<N>-<slug>`（如 `docs/issue-342-agentsmd`、`feat/issue-324-bookinfo-merge`；历史口径 `feat/<domain>` 与带 `harmony/` 前缀的不再新开），
   **从 `origin/main` 拉出**；分支内持续提交，**不跑门禁**，允许阶段性自验（切片 `case.ts`、局部 reach 自便）。
-- **合入 `main` 之前**（在 feat 分支 / PR 上）才跑合并门禁：`flow gate run harmony-reach`（整棵产品树 `arktsErrors===0 且 hvigorExitCode===0`）
-  与 `flow gate run harmony-slice`（切片 case.ts 全 PASS、adapt 残留 0）。两个门禁的 `phase` 已从 `commit` 改为 `release`，
-  **提交时不再触发**；提交被 hvigor 构建挡住的问题由此消失。
+- **合入 `main` 之前**（在 PR 上）才跑合并门禁：`node scripts/gate-harmony-reach.mjs --product-tree --json`（整棵产品树 `arktsErrors=0` 且 `hvigorExitCode=0`）
+  与 `node scripts/gate-harmony-slice.mjs --changed --json`（`pass=true`、`fail=0`、`skip=0`）。门禁属 `release` 阶段，**提交时不再触发**。
+  证据一条命令贴回 PR：`bash scripts/report-pr-evidence.sh --pr <N>`（档位选法与原始行判据见 `CONTRIBUTING.md` §6.2）。
 - 合并后按 §6 重算 `facts/conversion-progress.md`，并在台账记一笔 branch → main（经远程 PR）的合并与门禁数字。
-- **里程碑与退出判据见 `docs/milestones.md`**：M0–M5 的范围、规模、退出判据（含可复算命令）与收口四步。功能分支按里程碑切；**验收只看 case + 点检，不看配对率**。
+- **里程碑基线见 `docs/milestones.md`**：M0–M5 的范围、规模、退出判据（含可复算命令）与收口四步，**数字不在此复述**。功能分支按里程碑切；**验收只看 case + 点检，不看配对率**。
 - **验证预算（2026-11-28 定，用户反馈「时间浪费在分析与反复验证上」）**：
   - 一个功能分支**只在合并前验证一次**：一次 `assembleHap` + 一次 `arktsErrors` + 一次真机/模拟器点检。分支内不再逐提交验证、不再逐切片六道复核。
   - 切片复核**改抽样**（约 10%），其余只跑 `case.ts` 单条自验；禁止对已复核过的 case 重复复核。
@@ -267,19 +287,26 @@
   - 分析类任务**一次到位、不复查**：派一个代理做一次盘点/审计，产出即用；不再为同一问题派第二、第三个分析代理。
   - `facts/*.md` 每次合并刷一次，不在每个提交后刷新。
   - 默认目标设备是**本机模拟器**（`127.0.0.1:5555`），真机只在用户明确要求时使用。
-- **并发上限 3–4 个子代理**（2026-11-30 用户令：5 个以上服务端会堵塞）。当前在跑的 + 本次新派的合计不得超过 4；
+- **并发口径**：智能体团队 **≤8 名（含 Lead）**；**GLM（裁决）同时 ≤1**，DeepSeek（分析 / 实现）可多开。
   超限时先中断最低价值的那条（判据：是否阻塞其它车道 / 是否在用户当前推进的里程碑上），并把「待重派」写进本轮回报。
-- **视图面（2.3）实现四条原则**（2026-11-30 用户定，2026-12-03 重切后归 2.3；与 §2 口径同时生效）：
-  1 **功能一样**：上游该屏的功能点一个不少，逐条清单核对。
+- **视图面（2.3）实现四条原则**（2026-11-30 用户定；2026-12-13 用户令后归 2.3 新 UI 口径；与 §2 同时生效）：
+  1 **功能一样**：该屏的**新 UI 功能点**一个不少，逐条清单核对（清单按新 UI 自有功能定义；上游 Screen 只作找漏参考）。
   2 **操作结果一样**：操作之后数据库/状态里该变的东西必须变，且**能断言**（行数、字段、查询顺序、跳转目的地），不靠眼看。
-  3 **界面对应区域一样**：按「信息区块与操作/触控位置大致一致」理解，**不要求像素级对齐**；优先用鸿蒙标准/现代化布局组件整体套用，
-     减少手写版式。像素级复刻要单独立项说明理由，默认不做。
+  3 **界面对应区域一样**：按新 UI 的信息区块与操作/触控位置来，**不要求与上游对应、不要求像素级对齐**；优先用 **HDS 组件**（`@kit.UIDesignKit` 的 `Hds*`）整体套用，
+     减少手写版式；组件源与施工依据见 `docs/ui-hds-guidelines.md`。像素级复刻要单独立项说明理由，默认不做。
   4 **数据化处理优先于模拟触控**：断言首选 UiTest 组件查找 + 数据库/状态读取 + hilog；**触控不是禁止，是兜底**
      （2026-12-01 用户澄清：「不是不能触控，是最好别触控」）。组件级路径走不通时允许按坐标点击推进，但必须同时
      给出数据侧读数（表行数/字段/组件树）作为判据 —— 坐标点击只能证明"点到了"，不能证明"结果对了"。
 - 并行开发用独立 `git worktree`（`.worktrees/<lane>`）：一个 lane 一个工作树，避免三条线在同棵树里互相踩文件。
 - **派工优先复用领域代理**：同一领域（视图 ui `/` 数据层 `/` 朗读 `/` 排版核心 `/` epublib `/` AI `/` 门禁 `/` 真机 `/` 证据页）长期复用同一个子代理，用 `send_message` 续派，
   不要为每个新任务新建代理；新代理只在"该领域确实无空闲代理"时创建。
+
+- **GitHub 项目流程**（判据主源 `CONTRIBUTING.md` §16 / §17 / §18；操作步骤见 `agents/skills/lead-workflow/SKILL.md`，本文件不复述）：
+  - 建卡用 **Issue Forms**（`.github/ISSUE_TEMPLATE/*.yml`），标题白名单 `[Goal]` / `[任务]` / `[修复]` / `[分析]` / `[审计]`（`issue-lint.yml` 强制）。
+  - 新任务 issue **立即挂为对应 Goal 的原生 sub-issue**（先查父 issue 已有 subIssues 防重复；GraphQL 模板与归组表见 `docs/facts/subissue-migration.md`）。
+  - 看板 GitHub Project #3 只是**投影**；调度真值以 `node scripts/dispatch.mjs state|plan|sync [--apply]|log` 的输出为准，**漂移 > 0 即修正**。
+  - PR 首行写 `Goal: #N` 或 `Fixes` / `Refs #N`（判据见 `CONTRIBUTING.md` §5.1 / §18.4）。
+- **设备口径**：装机与设备点检归 device 角色；证据与判据只引 `docs/facts/device-*.md` 与 `agents/skills/device/SKILL.md`，细则不入册。
 
 ## 8. 工作根布局（2026-11-28 定）
 
@@ -291,10 +318,10 @@
 | 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
 | 切片语料 | `cases/`（条数**现算**：`ls cases/*/case.json | wc -l`；读数与树 sha 见 `docs/facts/gate-matrix.md`，本表不写死——旧稿写 65 与实测 66 冲突，已删数字） | —（真身即入库路径，无软链） |
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
-| 移植技能 | `agents/skills/legado-harmony-port/` | `.agents/skills/legado-harmony-port/<file>` |
+| 角色与移植技能 | `agents/skills/*`（analyst / implementer / reviewer / device / lead-workflow / legado-harmony-port） | `.agents/skills/<name>/<file>` |
 | 门禁脚本 | `scripts/` | — |
 | apk2hap 工具 | **全局 CLI** `~/.local/bin/apk2hap`（apk2hap-cli@0.2.1 / build `a6161aa012bb`，34 子命令） | —（无工具副本、无 shim） |
-| 冷 refs 证据 | `refs/`（**入库**，427 文件 / 3.7 MB） | `.tmp-work/refs`（热 refs，本地不入库） |
+| 冷 refs 证据 | `refs/`（**入库**，条数现算 `find refs -type f \| wc -l`；2026-12-15 实测 482 文件 / 4.0 MB @`1fdb416`） | `.tmp-work/refs`（热 refs，本地不入库） |
 
 - `.agents/`（本地兼容链接）、`.tmp-work/`、`out/`、`oh_modules/`、`build/`、`.cxx/`、`.ohos-tools/` 由本仓自己的
   `.gitignore` 忽略；`refs/` **故意不被忽略**（入仓证据，见 §4.1）。
