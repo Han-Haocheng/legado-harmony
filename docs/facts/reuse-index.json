@@ -869,6 +869,19 @@
       "aliases": ["webdav", "WebDAV", "PROPFIND", "MKCOL", "customMethod", "multistatus", "WebDavFile", "WebDavXml"],
       "enforceTargetCmd": null,
       "note": "2026-12-15 issue #349 登记新增：WebDAV 唯一实现 = help/webdav/{WebDav,WebDavFile,WebDavXml}.ets；扩展方法统一走 @ohos.net.http 的 customMethod（判定在 help/http/OhosHttpMethod.ets），禁第二套 socket HTTP 引擎、禁第二份 207 解析、禁第二套自然序比较（utils/AlphanumComparator.ets 是唯一实现）。"
+    },
+    {
+      "id": "refreshTocUseCase",
+      "capability": "书架「检查更新」（更新目录）：并发取目录 → 比较章数/新增章落库 → 按本汇报",
+      "canonical": "entry/src/main/ets/domain/usecase/RefreshTocUseCase.ets",
+      "mergeTarget": "entry/src/main/ets/domain/usecase/RefreshTocUseCase.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/domain/usecase/RefreshTocUseCase.kt:22-62（pin 2e2c63c3；63 行）+ ui/main/bookshelf/BookshelfViewModel.kt:1164-1287（upToc / enqueueTocUpdate / startUpTocJobLocked 的并发队列）+ BookshelfScreen.kt:704-710（⋮ 菜单项）",
+      "deletePlan": null,
+      "aliases": ["检查更新", "更新目录", "RefreshToc", "refreshTocUseCase", "upToc", "检查更新尚未移植"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #352 登记：检查更新唯一出口 = RefreshTocUseCase.ets（端口声明）+ ui/main/bookshelf/RefreshTocPorts.ets（装配）+ BookshelfViewModel.checkUpdateAll（并发/汇报）；旧 toast 占位「检查更新尚未移植」同 PR 删除（源级判据见 cases/refresh-toc-usecase/verify.mjs 的 s2）。并发上限常量 REFRESH_TOC_MAX_THREAD=9 对齐上游 AppConst.MAX_THREAD（constant/AppConst.kt:27；本端 constant/ 暂无该常量，落地后应改引，见该常量注释）。"
     }
   ],
   "exempt": [
