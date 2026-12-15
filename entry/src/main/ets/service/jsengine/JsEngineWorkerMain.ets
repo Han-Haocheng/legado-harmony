@@ -34,6 +34,14 @@ const TAG: string = 'JsEngineWorker';
  */
 const hostBridge: JsHostBridge = new JsHostBridge();
 
+/**
+ * currentTid 探针结果（P0-b 补充）：tid = 0 表示 native facade 不可用，error 为可透传原因。
+ */
+class JsTidProbe {
+  tid: number = 0;
+  error: string = '';
+}
+
 export function startJsEngineWorker(): void {
   const port: ThreadWorkerGlobalScope = worker.workerPort;
   const encoder: util.TextEncoder = new util.TextEncoder();
@@ -42,11 +50,48 @@ export function startJsEngineWorker(): void {
   let i32: Int32Array | null = null;
   let bytes: Uint8Array | null = null;
 
-  const buildReply = (seq: number, r: JsEvalResult | null, err: string): JsWorkerReply => {
-    const out = new JsWorkerReply();
+  /**
+   * currentTid 探针（P0-b 补充）。native facade 缺失时（dlopen 失败 → 默认导出 jsbridge 为
+   * undefined），对 @legado/jsengine 的任何裸调都会抛 TypeError；裸调 currentTid() 会穿透
+   * port.onmessage 直接打死 Worker 进程（@js 书源在模拟器打开即崩，jscrash 栈见 issue #452），
+   * 宿主拿不到 JsEngineUnavailableError 降级机会。此探针是 currentTid 的唯一入口：失败只回落
+   * tid 缺省值 0，并把原因交调用点透传，不静默吞。
+   */
+  const probeCurrentTid = (): JsTidProbe => {
+    const probe: JsTidProbe = new JsTidProbe();
+    try {
+      probe.tid = currentTid();
+    } catch (ex) {
+      probe.error = 'currentTid threw: ' + String(ex);
+    }
+    return probe;
+  };
+
+  /** 填回包公共字段（seq / handle / tid）并返回 currentTid 探针。 */
+  const fillHeader = (out: JsWorkerReply, seq: number): JsTidProbe => {
+    const probe: JsTidProbe = probeCurrentTid();
     out.seq = seq;
     out.handle = handle;
-    out.tid = currentTid();
+    out.tid = probe.tid;
+    return probe;
+  };
+
+  /** facade 不可用时把原因透传给宿主，并把这条回复判为不可用（宿主据此 dropWorker / 降级）。 */
+  const failOnTidError = (out: JsWorkerReply, probe: JsTidProbe): void => {
+    if (probe.error.length > 0) {
+      if (out.errorMessage.length === 0) {
+        out.errorMessage = probe.error;
+      } else {
+        out.errorMessage = out.errorMessage + ' | ' + probe.error;
+      }
+      out.ok = false;
+      out.errorName = 'JsEngineUnavailableError';
+    }
+  };
+
+  const buildReply = (seq: number, r: JsEvalResult | null, err: string): JsWorkerReply => {
+    const out = new JsWorkerReply();
+    const tidProbe: JsTidProbe = fillHeader(out, seq);
     if (r !== null) {
       out.ok = r.ok;
       out.value = r.value;
@@ -67,6 +112,7 @@ export function startJsEngineWorker(): void {
       out.errorMessage = err;
       out.errorStack = '';
     }
+    failOnTidError(out, tidProbe);
     return out;
   };
 
@@ -130,14 +176,13 @@ export function startJsEngineWorker(): void {
         hilog.error(DOMAIN, TAG, '%{public}s', err);
       }
       const out = new JsWorkerReply();
-      out.seq = req.seq;
-      out.handle = handle;
-      out.tid = currentTid();
+      const tidProbe: JsTidProbe = fillHeader(out, req.seq);
       out.ok = err.length === 0;
       if (!out.ok) {
         out.errorName = 'JsEngineUnavailableError';
         out.errorMessage = err;
       }
+      failOnTidError(out, tidProbe);
       send(out);
       return;
     }
@@ -175,11 +220,10 @@ export function startJsEngineWorker(): void {
         ok = false;
       }
       const out = new JsWorkerReply();
-      out.seq = req.seq;
+      const tidProbe: JsTidProbe = fillHeader(out, req.seq);
       out.ok = ok;
       out.flag = ok;
-      out.handle = handle;
-      out.tid = currentTid();
+      failOnTidError(out, tidProbe);
       send(out);
       return;
     }
@@ -194,19 +238,16 @@ export function startJsEngineWorker(): void {
         ok = false;
       }
       const out = new JsWorkerReply();
-      out.seq = req.seq;
+      const tidProbe: JsTidProbe = fillHeader(out, req.seq);
       out.ok = ok;
       out.flag = ok;
-      out.handle = handle;
-      out.tid = currentTid();
+      failOnTidError(out, tidProbe);
       send(out);
       return;
     }
     if (req.kind === JsWorkerRequestKind.STATS) {
       const out = new JsWorkerReply();
-      out.seq = req.seq;
-      out.handle = handle;
-      out.tid = currentTid();
+      const tidProbe: JsTidProbe = fillHeader(out, req.seq);
       try {
         const st: JsRuntimeStats = runtimeStats(handle);
         out.ok = true;
@@ -217,6 +258,7 @@ export function startJsEngineWorker(): void {
         out.errorName = 'JsEngineUnavailableError';
         out.errorMessage = JSON.stringify(ex);
       }
+      failOnTidError(out, tidProbe);
       send(out);
       return;
     }
