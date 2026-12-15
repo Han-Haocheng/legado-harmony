@@ -830,6 +830,19 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 卡 #331 登记：本仓「按 GitHub 事实调度（Goal 卡 → Project #3 板 → dispatch.mjs → 收口）」的流程说明只此一份；Status 判据主源是 CONTRIBUTING.md §17，本族只登记操作步骤面，不复制判据（§5.1 单源）。登记口径为「并入既有 lead-workflow 技能」（2026-12-15 裁决：Lead 生命周期同域，不新建独立技能目录，避免两套流程口径）；支撑件落在该技能 references/ 下：backfill-board-items.md（回填与校准命令清单）、subissue-graphql.md（只作指针，模板单源在 docs/facts/subissue-migration.md）。"
+    },
+    {
+      "id": "mobiImportReject",
+      "capability": "MOBI/AZW3 导入闸口（#345：识别面保留、导入面显式拒绝；本端无 lib/mobi，唯一出口）",
+      "canonical": "entry/src/main/ets/service/ImportService.ets",
+      "mergeTarget": "entry/src/main/ets/service/ImportService.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "上游 lib/mobi/** 整层未移植（docs/facts/gap-logic-layer.md §2.1 #2，34 文件 / 1650 行；MobiBook/KF8Book/MobiReader…）；上游对应面 LocalBook.getBook 的 isMobi→MobiFile 一支 + MobiFile.kt:23,113,203（真解析另开卡），本端无逐字对拍面",
+      "deletePlan": null,
+      "aliases": ["mobi", "azw3", "MOBI", "AZW3", "mobiImportReject", "暂不支持 MOBI/AZW3", "不支持的导入格式"],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #345 登记：mobi/azw3/azw 导入拒绝的唯一出口 = ImportService.collectUnsupportedMobiNames + UNSUPPORTED_MOBI_MESSAGE + parseChaptersFor 的 isMobi 早返回；文件名判据复用 help/book/BookExtensions.ets#isMobiFileName（禁再抄后缀表）。"
     }
   ],
   "exempt": [
