@@ -235,7 +235,13 @@ export class ReaderPaginationConfig {
   }
 
   get contentWidthPx(): number {
-    return Math.max(this.columnStridePx - this.paddingLeftPx - this.paddingRightPx, 0);
+    // F32: 上游 (columnStridePx - paddingLeftPx - paddingRightPx).coerceAtLeast(0f)。columnStridePx 是
+    // Int（viewportWidthPx / columnCount 整除），两个 padding 是 Float；Int - Float 逐项落在 Float，
+    // 所以每个操作数先量化再左结合相减，否则整像素级的差值会一路传到行宽与截断。
+    return Math.max(
+      Math.fround(Math.fround(this.columnStridePx) - Math.fround(this.paddingLeftPx)) - Math.fround(this.paddingRightPx),
+      0,
+    );
   }
 
   get contentBottomPx(): number {
@@ -1051,13 +1057,17 @@ export class ReaderPaginationSession {
   ): void {
     if (paragraph.items.length === 0) return;
     const setupStartNs = this.metrics !== null ? nowNs() : 0;
-    const letterSpacing = paragraph.letterSpacingPx !== null
+    // F32: 上游 letterSpacing 是 Float（paragraph.letterSpacingPx ?: config.letterSpacingPx 都是 Float）。
+    // 在源头量化一次，避免各使用点各自套 fround 造成口径不一致。
+    const letterSpacing = Math.fround(paragraph.letterSpacingPx !== null
       ? paragraph.letterSpacingPx
-      : this.config.letterSpacingPx;
-    // F32: (baseTextSizePx + letterSpacing) * indentCharacters
+      : this.config.letterSpacingPx);
+    // F32: 上游 indentWidth 是 Float——provided 走 .toFloat()，否则按 (baseTextSizePx + letterSpacing) *
+    // indentCharacters 的 Float 链算（两操作数各自是 Float，乘法也落在 Float）。indentWidth 还被
+    // 下面 lineIndent / available 复用，整体保持在 f32 才与上游同一口径。
     const indentWidth = paragraph.indentWidthPx !== null
-      ? paragraph.indentWidthPx
-      : (paragraph.baseTextSizePx + letterSpacing) * paragraph.indentCharacters;
+      ? Math.fround(paragraph.indentWidthPx)
+      : Math.fround(Math.fround(Math.fround(paragraph.baseTextSizePx) + Math.fround(letterSpacing)) * paragraph.indentCharacters);
     let ideographWidth = paragraph.lineHeightPx;
     for (const item of paragraph.items) {
       if (item.kind === "Text" && item.widthPx > 0) {
@@ -1074,8 +1084,8 @@ export class ReaderPaginationSession {
       const item = paragraph.items[index];
       if (item.kind === "Text") {
         if (item.style.backgroundImage !== null) hasBackgroundImages = true;
-        // F32: matchSpacingBeforePx + matchSpacingAfterPx
-        matchSpacingPx[index] = item.style.matchSpacingBeforePx + item.style.matchSpacingAfterPx;
+        // F32: 上游 matchSpacingPx 是 FloatArray，before + after 在 Float 里相加（两操作数各自是 Float）
+        matchSpacingPx[index] = Math.fround(Math.fround(item.style.matchSpacingBeforePx) + Math.fround(item.style.matchSpacingAfterPx));
         clusters.push(item.value);
       } else if (item.kind === "Image") {
         clusters.push("\uFFFC");
@@ -1094,19 +1104,22 @@ export class ReaderPaginationSession {
 
     const breakerWidthsPx: number[] = [];
     for (let index = 0; index < paragraph.items.length; index++) {
-      // F32: widthPx + letterSpacing + matchSpacingPx
-      breakerWidthsPx.push(paragraph.items[index].widthPx + letterSpacing + matchSpacingPx[index]);
+      // F32: 上游 breakerWidthsPx 是 FloatArray，逐项按 (widthPx + letterSpacing) + matchSpacingPx 的
+      // Float 左结合相加；三个输入本身也都是 Float，故先各自量化成 f32 再相加，否则条目自带 f64 尾巴。
+      breakerWidthsPx.push(Math.fround(Math.fround(Math.fround(paragraph.items[index].widthPx) + Math.fround(letterSpacing)) + Math.fround(matchSpacingPx[index])));
     }
-    const breaker = new ChineseLineBreaker({
-      clusters: clusters,
-      widthsPx: breakerWidthsPx,
-      indentCharacters: 0,
-      widthPx: Math.trunc(Math.max(this.config.contentWidthPx - paragraph.restLineIndentWidthPx, 0)),
-      // F32: ideographWidth + letterSpacing
-      ideographWidthPx: ideographWidth + letterSpacing,
-      letterSpacingPx: letterSpacing,
-      firstLineWidthPx: Math.trunc(Math.max(this.config.contentWidthPx - indentWidth, 0)),
-    });
+    const breaker = new ChineseLineBreaker(
+      clusters,
+      breakerWidthsPx,
+      0,
+      // F32: 上游 (contentWidthPx - restLineIndentWidthPx).coerceAtLeast(0f).toInt()，两个操作数都是 Float
+      Math.trunc(Math.max(Math.fround(Math.fround(this.config.contentWidthPx) - Math.fround(paragraph.restLineIndentWidthPx)), 0)),
+      // F32: ideographWidth + letterSpacing（上游两者都是 Float，先各自量化再相加）
+      Math.fround(Math.fround(ideographWidth) + Math.fround(letterSpacing)),
+      letterSpacing,
+      // F32: 上游 (contentWidthPx - indentWidth).coerceAtLeast(0f).toInt()，同上逐项量化
+      Math.trunc(Math.max(Math.fround(Math.fround(this.config.contentWidthPx) - indentWidth), 0)),
+    );
     const originalEnds = breaker.lineClusterStarts.slice(1);
     const refineStartNs = this.metrics !== null ? nowNs() : 0;
     const starts: number[] = [0];
@@ -1114,8 +1127,9 @@ export class ReaderPaginationSession {
     while (starts[starts.length - 1] < paragraph.items.length) {
       const from = starts[starts.length - 1];
       const lineIndent = starts.length === 1 ? indentWidth : paragraph.restLineIndentWidthPx;
-      // F32: contentWidthPx - lineIndent
-      const available = this.config.contentWidthPx - lineIndent;
+      // F32: 上游 available = config.contentWidthPx - lineIndent（两边都是 Float）。必须与 occupiedWidth
+      // 的 f32 返回值同处一个契约，否则比较的一侧量化、另一侧不量化会引入新的口径错配。
+      const available = Math.fround(Math.fround(this.config.contentWidthPx) - Math.fround(lineIndent));
       // Advance the original visual-line cursor even when a frame forces the preceding row shorter.
       const originalIndex = starts.length - 1;
       let until = originalIndex < originalEnds.length ? originalEnds[originalIndex] : paragraph.items.length;
@@ -1124,11 +1138,11 @@ export class ReaderPaginationSession {
       const occupiedWidth = (endExclusive: number): number => {
         let widthSum = 0;
         for (let index = from; index < endExclusive; index++) {
-          // F32: widthSum += (items[index].widthPx + matchSpacingPx[index]).toDouble()
-          widthSum += paragraph.items[index].widthPx + matchSpacingPx[index];
+          // F32: 上游 (widthPx + matchSpacingPx[index]) 在 Float 里相加，再 .toDouble() 进 Double 累加
+          widthSum += Math.fround(Math.fround(paragraph.items[index].widthPx) + matchSpacingPx[index]);
         }
-        // F32: widthSum.toFloat() + letterSpacing * (...)
-        return widthSum + letterSpacing * Math.max(endExclusive - from - 1, 0);
+        // F32: 上游 widthSum.toFloat() + letterSpacing * (...)，Float 乘与 Float 加各落一次 f32
+        return Math.fround(Math.fround(widthSum) + Math.fround(letterSpacing * Math.max(endExclusive - from - 1, 0)));
       };
       while (until - from > 1 && occupiedWidth(until) > available) {
         const candidate = until - 1;
@@ -1160,8 +1174,8 @@ export class ReaderPaginationSession {
       let linePadBottomPx = 0;
       for (let itemIndex = 0; itemIndex < itemCount; itemIndex++) {
         const item = lineItems[itemIndex];
-        // F32: widthSum / matchSum 是 Kotlin 里的 double 累加
-        widthSum += item.widthPx;
+        // F32: widthSum / matchSum 是 Kotlin 里的 Double 累加，但每个加数先取它的 Float 值
+        widthSum += Math.fround(item.widthPx);
         matchSum += matchSpacingPx[from + itemIndex];
         if (item.kind === "Text") {
           // Inline HTML may shrink every glyph in a row. It changes glyph drawing but not the
@@ -1212,8 +1226,8 @@ export class ReaderPaginationSession {
       this.y += linePadTopPx;
       const indent = lineIndex === 0 ? indentWidth : paragraph.restLineIndentWidthPx;
       const available = Math.max(this.config.contentWidthPx - indent, 0);
-      // F32: widthSum.toFloat() + letterSpacing * (...) + matchSum.toFloat()
-      const naturalWidth = widthSum + letterSpacing * Math.max(itemCount - 1, 0) + matchSum;
+      // F32: 上游 widthSum.toFloat() + letterSpacing * (...) + matchSum.toFloat()，左结合逐次落 f32
+      const naturalWidth = Math.fround(Math.fround(Math.fround(widthSum) + Math.fround(letterSpacing * Math.max(itemCount - 1, 0))) + Math.fround(matchSum));
       const indentItems = clampInt(paragraph.leadingIndentItems - from, 0, itemCount);
       // 紧贴角色/配乐胶囊的那道缝不参与两端对齐。
       const isCapsule = (item: ReaderMeasuredInlineItem): boolean =>
@@ -1261,20 +1275,23 @@ export class ReaderPaginationSession {
         : 0;
       const shouldJustify = paragraph.alignment === ReaderTextAlignment.JUSTIFY &&
         lineIndex < startsLastIndex - 1;
-      // F32: (available - naturalWidth).coerceAtLeast(0f)
-      const residualWidth = shouldJustify ? Math.max(available - naturalWidth, 0) : 0;
-      // F32: residualWidth / wordSpaceCount
+      // F32: (available - naturalWidth).coerceAtLeast(0f)——两侧已经是 f32 值，差值本身也要落 f32
+      // （上游是 Float 相减）；不落的话这份多出来的 f64 精度会一路漏进对齐间隙与落笔 x。
+      const residualWidth = shouldJustify ? Math.max(Math.fround(available - naturalWidth), 0) : 0;
+      // F32: residualWidth / wordSpaceCount（Float / Int → Float）
       const wordSpaceExtra = (paragraph.justifyAtWordBoundaries && wordSpaceCount > 1)
-        ? residualWidth / wordSpaceCount
+        ? Math.fround(residualWidth / wordSpaceCount)
         : 0;
-      // F32: residualWidth / stretchableGaps
+      // F32: residualWidth / stretchableGaps（Float / Int → Float）
       const justifyGap = (wordSpaceExtra === 0 && stretchableGaps > 0)
-        ? residualWidth / stretchableGaps
+        ? Math.fround(residualWidth / stretchableGaps)
         : 0;
+      // F32: 上游 CENTER 是 (available - naturalWidth).coerceAtLeast(0f) / 2f、END 是同一个残差，
+      // 残差同样要按 Float 落 f32，否则端对齐与居中会在半像素级漂移。
       let x = this.columnLeft() + indent + (paragraph.alignment === ReaderTextAlignment.CENTER
-        ? Math.max(available - naturalWidth, 0) / 2
+        ? Math.fround(Math.max(Math.fround(available - naturalWidth), 0) / 2)
         : (paragraph.alignment === ReaderTextAlignment.END
-          ? Math.max(available - naturalWidth, 0)
+          ? Math.max(Math.fround(available - naturalWidth), 0)
           : 0));
       const rowElementStart = this.elements.length;
       const markerColor = markerColorArgb !== null ? markerColorArgb : (0xff000000 | 0);
