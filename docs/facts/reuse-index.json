@@ -808,6 +808,28 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-13 #183 视图纪律重写登记：管理页唯一实例 = ui/main/view/TxtTocRuleView.ets（旧 213 行手拼版同 PR 整页替换删除）；预览页唯一实例 = ui/book/toc/rule/preview/TxtTocRulePreviewScreen.ets（旧 555 行版同 PR 重写）；常用模板 = DefaultData.txtTocRules() 单源（27 条内置），页面零复制。"
+    },
+    {
+      "id": "githubProjectFlow",
+      "capability": "GitHub 项目流程操作面（Goal 卡 / Project #3 看板 / 派工取活 / 批间收口）；落在 lead-workflow 技能内，不设独立技能目录",
+      "canonical": "agents/skills/lead-workflow/SKILL.md",
+      "mergeTarget": "agents/skills/lead-workflow/SKILL.md",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": "",
+      "aliases": [
+        "github-project-flow",
+        "ghflow",
+        "项目流程",
+        "看板",
+        "Project 3",
+        "Goal 卡",
+        "dispatch",
+        "收口"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 卡 #331 登记：本仓「按 GitHub 事实调度（Goal 卡 → Project #3 板 → dispatch.mjs → 收口）」的流程说明只此一份；Status 判据主源是 CONTRIBUTING.md §17，本族只登记操作步骤面，不复制判据（§5.1 单源）。登记口径为「并入既有 lead-workflow 技能」（2026-12-15 裁决：Lead 生命周期同域，不新建独立技能目录，避免两套流程口径）；支撑件落在该技能 references/ 下：backfill-board-items.md（回填与校准命令清单）、subissue-graphql.md（只作指针，模板单源在 docs/facts/subissue-migration.md）。"
     }
   ],
   "exempt": [
