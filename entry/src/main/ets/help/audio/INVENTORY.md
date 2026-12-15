@@ -179,14 +179,18 @@
 | 后台播放 | 后台媒体播放**必须**接 AVSession + 申请 AUDIO_PLAYBACK 长时任务，否则退后台会被打断 | [后台场景](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/avsession-background-scene)、[backgroundTaskManager](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/js-apis-backgroundtaskmanager) |
 | StreamUsage 取值 | STREAM_USAGE_AUDIOBOOK = 12，STREAM_USAGE_VOICE_ASSISTANT = 3 | [Audio 枚举](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/arkts-apis-audio-e) |
 
-### 6.1 在 HMS SDK 上启用系统 TTS（唯一需要新增的文件）
+### 6.1 在 HMS SDK 上启用系统 TTS（平台实现侧）
+
+系统外壳（`SystemTtsEngine`）与平台实现是两个槽位：外壳由启动装配注册（`EntryAbility.onCreate` →
+`TtsEngineRegistry.registerShell(() => new SystemTtsEngine())`，见 #407），平台实现按下面步骤注册。
 
 1. 新增 `help/audio/platform/CoreSpeechKitTtsEngine.ets`，`implements TtsEnginePort`；
 2. `import { textToSpeech } from '@kit.CoreSpeechKit'`；
 3. 字段映射：`createEngineParams { language:'zh-CN', person, online:1(离线), extraParams:{style:'interaction-broadcast', locate:'CN', name} }`；
    `speak(text, { requestId, extraParams:{ queueMode(0=排队/1=抢占), speed[0.5,2], volume[0,2], pitch[0.5,2], languageContext:'zh-CN', audioType:'pcm', playType:1, soundChannel:3 或 12 } })`；
    `setListener({ onStart, onComplete, onStop, onError })`；`stop()/shutdown()/listVoices()`；
-4. 启动时 `TtsEngineRegistry.register(() => new CoreSpeechKitTtsEngine(), 'Core Speech Kit')`；
+4. 启动装配调用 `TtsEngineRegistry.registerPlatform(() => new CoreSpeechKitTtsEngine(), 'Core Speech Kit')`
+   （平台槽位与外壳槽位分开；外壳侧已注册好，不再重复）；
 5. `SystemTtsEngine` 的 10000 字符切块与回调聚合已经写好，无需改动。
 
 ## 7. 与其他 agent / Lead 的接入点
