@@ -1211,6 +1211,23 @@
       ],
       "crossRef": "mangaSettingsPanel",
       "note": "2026-12-16 issue #433/#435 登记（GLM 裁决 2026-12-16 选 A：走 exempt）：canonical = 全局漫画默认配置页（SecondaryPage 外壳 + ui/common/settings 行族；29 条行经 save()→SettingsGateways.manga.update 写全局 MangaSettings；导出 MANGA_SETTING_SPECS 供设置搜索）。与族 mangaSettingsPanel（阅读页内设置面板）是同一上游能力的两处入口，按 exempt 段判据保留两族、不合并（crossRef=mangaSettingsPanel）。收紧① exempt 只豁免入口/作用域，不豁免行形态：两侧同形态行仍按 #435④ 收敛到 ui/common/settings/**，禁各写第二份行实现。收紧② 3 组同字段差异逐条：hideTitle（配置页「隐藏章节首尾提示」:272-282 vs 阅读页「隐藏书名」MangaSettingsView.ets:321）、disableMangaCrossFade（配置页「图片淡入」:372-382 vs 阅读页「禁用交叉淡入」:282）、longClick/disableClickScroll（标签与极性均不同，对照 MangaReaderModel.ets:647-659）。收紧③ 不新增数据键：只用既有 PreferKey/模型字段；引入「作用域模式」类概念须用户批。收紧④ 搜索一致性：MANGA_SETTING_SPECS 29 条与两族行一一对应，删/改行前先改 spec。"
+    },
+    {
+      "id": "videoSettingsPanel",
+      "capability": "视频设置面板（#434 设置半边：五个既有视频 PreferKey 一行一控 + 播放速度映射单源）",
+      "canonical": "entry/src/main/ets/ui/book/video/VideoSettingsPanel.ets",
+      "mergeTarget": "entry/src/main/ets/ui/book/video/VideoSettingsPanel.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/ui/book/video/VideoPlayerScreen.kt（VideoSettingsSheet :1401-1455）+ app/src/main/java/io/legado/app/model/VideoPlay.kt:166-192（六个视频键读写），UPSTREAM.lock pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
+      "deletePlan": null,
+      "aliases": [
+        "视频设置",
+        "视频设置面板",
+        "VideoSettingsPanel",
+        "视频偏好键"
+      ],
+      "note": "2026-12-16 issue #434/#435 登记（Lead 授权 2026-12-16）：canonical = 视频设置面板（PR #474 引入并已合入 main，PR #475 补长按键注记）。五键全部读写既有 PreferKey（videoPlaySpeed / videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled），零新增键、不进 help/config/settings/** 实体；行族复用 ui/common/settings/**（SliderRow / SwitchRow），不手写第二套行。播放速度映射（VIDEO_SPEED_OPTIONS + 百分数互转 + 读 readVideoSpeedIndex / 写 writeVideoSpeedIndex）是本仓唯一实现，本屏局部 const SPEEDS 已在同一 PR 删除（替换即删除）；只有 videoPlaySpeed 有消费点（本屏 Video currentProgressRate），其余四键先只落偏好（消费者归 #434 主体区 C6b / 弹幕数据面 / PiP 能力卡）。未接：videoLongPressSpeed 待长按手势引入后启用（面板内 SettingsHintText 如实标注）；循环开关待用户批（无上游键）。"
     }
   ],
   "exempt": [

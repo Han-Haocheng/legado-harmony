@@ -184,3 +184,21 @@ counts 记为 `pass/warn/fail/skip`；用时为 gate 报告自带的 `durationMs
 - **28/28 @2026-11-28 上午**（上一版本页，提交 `9e6404a78`；`git show 9e6404a78:harmony/docs/facts/gate-matrix.md` 可取全文，本轮不再整段留档）。
 - **27/27 @2026-11-23**（更早一版，27 条切片 + fidelity 用 case 内 actual 复核；同上见更早提交）。
 - 差量：28 → 37 为**新增 9 条今日切片**（epub-string-util / umd-reader / string-utils / epub-bom / epub-relator / epub-metadata / epub-media-types / chinese-line-breaker / cast-markers），旧 28 条数字未变；本页现行数字 37/37，与 28/28、27/27 不得混用。
+
+## 2026-12-16 工具链前置：`DEVECO_SDK_HOME` 的 export 缺口（#333 后续 / #452 关联）
+
+代码快照：`fix/toolchain-export @ 2072d9f`（base `origin/main @ 63bc11e`）｜日期：2026-12-16（Asia/Shanghai）｜状态：**实测**（裸跑前后对照 + `--product-tree` 复跑）｜唯一真源：`scripts/_deveco-toolchain.sh`
+
+| 项 | 读数 | 来源 / 命令 |
+|---|---|---|
+| ① `gate-harmony-reach --product-tree` **裸跑**（不预置 `DEVECO_SDK_HOME`） | `pass=true`、`reasons=[]`、`errorCount=0`；`detail` = `arktsErrors=0 warn=0 probeModules=1137 totalEts=1138 injectedFiles=1138 missing=0 hvigorExitCode=0`；`durationMs=45821` | `env -u DEVECO_SDK_HOME node scripts/gate-harmony-reach.mjs --product-tree --json`（本树；结果 `.tmp-work/gate-product-tree.json`，探针报告 `.tmp-work/gates/reach.json`） |
+| ①′ 同口径独立复现 | `arktsErrors=0`、`hvigorExitCode=0`、`pass=true` | `.agents/worktrees/c6a-video-settings/.tmp-work/gates/reach-c6a.json`（同目录 `reach-c6a-pc.json` 是**阳性对照**：`arktsErrors=1`/255/`pass=false`，报文为注入类型错误的 `Type 'string' is not assignable to type 'number'.`，与本节 ② 的 env 假红**不同因**，不得混引） |
+| ② **直调** `apk2hap reachability-probe --hvigor <shim>`，不 export | `arktsErrors=1`、`hvigorExitCode=255`、`pass=false`；`firstError` = `Invalid value of 'DEVECO_SDK_HOME' in the system environment path.`；子进程 env 计数 `DEVECO_SDK_HOME(child env count)=0`（此时 shell 变量已解析出 `/opt/deveco-sdk`） | `env -u DEVECO_SDK_HOME bash .tmp-work/bare-run.sh before`（脚本与原始输出：`.tmp-work/bare-run.sh`、`.tmp-work/probe-before.json`、`.tmp-work/probe-before.log`；脚本内 `source scripts/_deveco-toolchain.sh` 后调 probe，带 `--sdk "$SDK_HOME" --hvigor "$HVIGOR_HOME" --include-oh-modules --strip-signing`） |
+| ②′ 同命令 + 本 PR 修法（解析出口补 `export DEVECO_SDK_HOME`） | `arktsErrors=0`、`hvigorExitCode=0`、`pass=true`、`injectedCount=1138`；child env count `=1` | `env -u DEVECO_SDK_HOME bash .tmp-work/bare-run.sh after`（`.tmp-work/probe-after.json`、`.tmp-work/probe-after.log`） |
+| ③ 无效值（路径错） | hvigor 逐字报 `Invalid value of 'DEVECO_SDK_HOME' in the system environment path.` | 同 ② 的 `firstError` 原文；可复算、与 ② 的 255 同因 |
+
+**口径（引用本节数字时必须一起引用）**：
+
+1. `gate-harmony-reach.mjs` 的前置经 #333 唯一真源 `scripts/_deveco-toolchain.sh --print` 解析并进子进程 env，**裸跑即绿、不需要用户先 export**（①，①′）。
+2. **直调** probe 的路径不同：脚本只被 `source` 时解析结果只落在 shell 变量，子进程 hvigor 拿不到 → 假红 `hvigorExitCode=255`（②；c6a 2026-12-16 实测复现）。修法＝在解析出口 `deveco_resolve_toolchain()` 补 `export DEVECO_SDK_HOME`，**仅非空时 export**（空值 export 会撞 hvigor `00303217`，2026-12-13 实测，见 `scripts/_deveco-toolchain.sh:13-14` 注释）。
+3. 无效值不做静默降级：hvigor 直接以 `Invalid value of 'DEVECO_SDK_HOME' …` 报错（③）。
