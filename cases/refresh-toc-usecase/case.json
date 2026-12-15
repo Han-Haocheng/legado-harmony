@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "refresh-toc-usecase",
+  "title": "书架检查更新（RefreshToc）后端链路（步骤序 diff + 行为重放；无 golden）",
+  "lang": "js-ts",
+  "mode": "runner",
+  "upstream": {
+    "paths": [
+      "app/src/main/java/io/legado/app/domain/usecase/RefreshTocUseCase.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 63 行用例 + BookshelfViewModel.kt:1164-1287（upToc/enqueueTocUpdate/startUpTocJobLocked）。pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 LEGADO_UPSTREAM。本 case 不作 1:1 golden：闭包会拉入 WebBook/AnalyzeUrl（3c/3d 命中，见 README）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "runner": {
+    "cmd": [
+      "node",
+      "cases/refresh-toc-usecase/verify.mjs"
+    ],
+    "jsonFlag": "--json",
+    "stageFlag": "--stage",
+    "updateFlag": "--update",
+    "stages": [
+      "s1",
+      "s2",
+      "s3"
+    ],
+    "passthrough": [
+      "--update"
+    ],
+    "evidence": "out/refresh-toc-usecase/evidence.json"
+  },
+  "expected": {
+    "scenarios": 6,
+    "items": 51,
+    "note": "判据以 verify.mjs 退出码为准：s1 步骤序 25 锚点与上游一致、s2 6 项源级判据、s3 20 项行为断言（6 场景）。模式为 runner，gate-harmony-slice 按非切片排除，不计切片进度。"
+  }
+}
