@@ -75,6 +75,8 @@ grep -nE "BUILD SUCCESSFUL|tasks in total" .tmp-work/build-348c.log   # → BUIL
 - 本次 `.ets` 变更（`PdfPageCount.ets` / `ImportPlatform.ets` 注释）**之后**才跑的构建，故 ArkTS 编译任务确实重跑（不是缓存绿）。
 - 工具链：`/opt/deveco-sdk/cmdline-tools/hvigor/hvigor/package.json` = **6.26.22**（`scripts/build.sh` 优先用它并设 `DEVECO_SDK_HOME`）；旧链路 `.ohos-tools/node_modules/@ohos/hvigor` = 6.26.9（任务书给定其 `compileSdkVersion` 不兼容为**假红**，本轮未复测）。
 
+- 校订（2026-12-15，合并后复跑）：把 `origin/main`（`19f9ee1`，PR #383 已并入）合进本分支后，又在合并树上跑一次 —— **rc=0 / ERROR 0 / `BUILD SUCCESSFUL in 13 s 774 ms`**（日志 `.tmp-work/build-348d.log`）。§2 主读数仍是 `b1156398` 那一跑；合并只带进 main 的 WebDAV 面（#383），PDF 链文件未变。
+
 **静态证据只到「编译期可解析 + 打包成功」**：运行期能否加载 PDFService 不由它证明（§4）。
 
 ## 3. 离线面复跑（指针）
