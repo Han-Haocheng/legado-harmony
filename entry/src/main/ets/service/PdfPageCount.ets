@@ -15,7 +15,8 @@
 //
 // 证据边界：真页数/页位图没有 golden（平台 API 面，两侧都无 oracle 可对拍——上游侧也是 Android
 // 平台 API）；golden 的 pageCount 由不变量 oracle 注入（cases/pdf-book-parser/pagecount-oracle.mjs），
-// 设备侧证据 = ADJTEST 样本导入（章节数 = ceil(真页数/10)）+ 阅读器首页非空白，读数见 PR 正文。
+// 设备侧证据 = ADJTEST 样本导入（章节数 = ceil(真页数/10)）+ 阅读器首页非空白；**该读数至今未录**
+//（#270 PR 正文的「VM 断言读数」段自述补录未落、仓内无样本）；静态链与设备侧状态见 docs/facts/pdf-pipeline.md。
 // 权威出处：viking://resources/huawei/references/pdf-arkts-pdfservice.md/PdfDocument（loadDocument/
 // getPageCount/getPage/getPagePixelMap），phone 5.0.0(12)+，Stage model only，
 // SystemCapability.OfficeService.PDFService.Core。
