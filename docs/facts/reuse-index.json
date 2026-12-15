@@ -5,6 +5,27 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "zipDecompress",
+      "capability": "整包解压（读 zip → 沙箱目录）：本仓唯一调用 @ohos.zlib decompressFile 的出口",
+      "canonical": "entry/src/main/ets/utils/ZipUtils.ets#unzipToDir",
+      "mergeTarget": "entry/src/main/ets/utils/ZipUtils.ets#unzipToDir",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "app/src/main/java/io/legado/app/utils/compress/ZipUtils.kt（unZipToPath，pin 2e2c63c3）+ 平台替身依据：@ohos.zlib 只有文件级 compressFile/decompressFile（取证在 ZipUtils.ets 文件头；官方 Options 表 viking://resources/huawei/references/js-apis-zlib.md/ohos.zlib_Zip模块/Options.md）",
+      "deletePlan": null,
+      "aliases": [
+        "decompressFile",
+        "unZipToPath",
+        "unzipToDir",
+        "ZIP 解包",
+        "zip 解压",
+        "ZipUtils 解压",
+        "ArchiveService 预解压"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-15 issue #393 登记：整包解压唯一出口 = utils/ZipUtils.ets#unzipToDir（本仓唯一 zlib.decompressFile 调用点）。同 PR 把 service/BackupService.ets:226、service/EpubBookParser.ets:690、service/localBook/import/ImportArchive.ets:266 三处直调改为委托；unZipToPath 是薄封装（unzipToDir + 递归列产物），不存在第二份解压本体。参数语义：options=null → defaultOptions()（level/memLevel/strategy = 官方 Options 表默认值，等价历史两参调用）；options=对象 → 原样透传。本族只覆盖整包解压；help/config/BubblePackageArchive.ets 的 ZIP 中央目录解析与 help/http/Zlib.ets 的内存 inflate 属不同能力，是否并入另行裁决。"
+    },
+    {
       "id": "multittsVoicePack",
       "capability": "MultiTTS 语音包（engines.yaml / config.yaml / voice_pool.yaml / roles.yaml）解析、引擎→HttpTTS 转换与导入去重",
       "canonical": "entry/src/main/ets/help/tts/MultiTtsVoicePack.ets",
