@@ -22,7 +22,7 @@
 | Shell 语法 | bash -n 遍历 *.sh | 脚本语法错 |
 | Node 语法 | node --check 遍历 *.mjs / *.cjs | 脚本语法错 |
 | case 目录完整性 | case.json+golden.json 存在、id==目录名、非 runner case 的 stages 非空、有 src/ 就必须有 prepare.mjs | 语料目录残缺 |
-| UI 令牌门禁（基线棘轮 · 只降不升） | `node scripts/check-ui-tokens.mjs`：当前值 <= 基线即过（不是必须为 0，是「不许比昨天多」） | 任一文件超出基线（新增字面量债） |
+| UI 令牌门禁（基线棘轮 · 只降不升） | `node scripts/check-ui.mjs`：当前值 <= 基线即过（不是必须为 0，是「不许比昨天多」） | 任一文件超出基线（新增字面量债） |
 | 主题预设数据与 golden 一致（1128 值） | `node cases/color-scheme-presets/run.mjs --json` 后判 `pass===true`；无上游树时 g1 记 skip、g2/g3 照跑 | 1128 个色值与仓内 committed golden 不一致 |
 | PR 正文 | 含 Fixes/Refs #N 且保留「未验证项」一节 | 正文不合格 |
 

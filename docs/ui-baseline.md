@@ -145,8 +145,8 @@ SymbolGlyph($r('sys.symbol.ellipsis')).fontSize(24).fontColor([$r('sys.color.fon
   - `ColorScheme`（M3 47 角色 + 12 预设）是**数据面**，页面不得 import；`WidgetTheme` 是**适配层**，既有 36 个调用点可用、**不许新增**。
   - 取值必须系统资源（`sys.color.*` / `sys.float.*`）；系统确实没有的登记到契约 §4 例外表（现有 4 条：`theme/**`、漫画半透明白、EYE 眼保护 8 色、详情页封面调色板）。
 - **颜色不许写 hex**：`ui/` 下除 `ui/theme/**` 与契约 §4 登记文件外，`'#RRGGBB'`、`'#AARRGGBB'`、`Color.White` 一律违规；透明写 `HosColors.transparent`，遮罩写 `HosColors.mask*`。
-- **改 `ui/**` 的提交前跑一次**：`node scripts/check-ui-tokens.mjs`。判据 `current[file][metric] <= baseline`（只降不升，新文件按 0 算），机读加 `--json`，收紧基线用 `--write-baseline`（变大即 exit 1，需 `--allow-increase` 并在提交信息写明理由）。
-  - 基线 `scripts/ui-tokens-baseline.json`；**不进合并门禁**（`harmony-reach`/`harmony-slice` 不调用它），红了按新增债务处理。
+- **改 `ui/**` 的提交前跑一次**：`node scripts/check-ui.mjs`。判据 `current[file][metric] <= baseline`（只降不升，新文件按 0 算），机读加 `--json`，收紧基线用 `--emit-baseline > scripts/ui-baseline.json`（脚本自带「拒绝更松」校验；要放宽只能手改基线文件并在提交信息写明理由）。
+  - 基线 `scripts/ui-baseline.json`；**不进合并门禁**（`harmony-reach`/`harmony-slice` 不调用它），红了按新增债务处理。
   - 当前读数（2026-12-01T13:28，树 `2c4036e`）：hex **15 值 / 5 行 / 13 种**、字号 131 处、圆角 46 处、间距 178 处、判定 PASS。**「纳入门禁」不等于「已统一」**：字号/圆角尚未归零，仍是基线上限。
 
 ## 6. 与数据化断言的关系

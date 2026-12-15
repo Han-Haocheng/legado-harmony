@@ -151,7 +151,7 @@ issue 会在合并瞬间被关掉而实际没做完。二选一，不要两行�
 | PR 正文 | 含 `Goal:`/`Fixes`/`Refs #N` 关联行（「未验证项」自 2026-12-13 起不再强制） | 正文缺关联行 |
 | 切片门禁子集 | `scripts/ci-slice-subset.sh`（3 条 case 的 prepare→golden→replay→fidelity→adapt） | 这 3 条切片的 golden/fidelity 不再等价 |
 
-2026-12-13 简化口径（#183）：UI 双门禁（`check-ui-tokens.mjs` + `check-ui-kit.mjs`）合并为 `scripts/check-ui.mjs`——颜色强制（基线棘轮只降不升），字号/圆角/间距**几何字面量解禁**（组件内部自有几何，逐处棘轮的维护成本高于收益）；toast 收编/手拼返回键/深嵌套/同名 struct 四项结构判据**未搬**（实测它们在 `check-no-dup.mjs`：toastDirect/uiBackKey/uiHandcraftLayout/uiDupStruct，判据唯一不复制）。
+2026-12-13 简化口径（#183）：原 UI 双门禁（令牌门 + 组件门）合并为 `scripts/check-ui.mjs`——颜色强制（基线棘轮只降不升），字号/圆角/间距**几何字面量解禁**（组件内部自有几何，逐处棘轮的维护成本高于收益）；toast 收编/手拼返回键/深嵌套/同名 struct 四项结构判据**未搬**（实测它们在 `check-no-dup.mjs`：toastDirect/uiBackKey/uiHandcraftLayout/uiDupStruct，判据唯一不复制）。
 
 已知边界：`cheap-checks` 与 `slice-subset` 都**不能**代替 `arktsErrors=0`、全量 `verify-fidelity`（55 条池）或真机点检；
 `slice-subset` 只覆盖 3 条代表 case，**通过 ≠ 全量等价**。l0/l2/l3 仍在本机跑（§6.2）。

@@ -66,7 +66,7 @@ grep -rln 'golden\|fidelity' $W --include=*.md --include=*.js --include=*.py | w
 |---|---|
 | 令牌层 | `theme/` 8 文件 / 3,908 行：`ColorScheme.ets:1420`、`ImmersiveMaterialConfig.ets:536`、`ThemeTokens.ets:531`、`ReaderTheme.ets:466`、`CustomThemeRegistry.ets:424`、`HmosTokens.ets:286`、`BreakpointObserver.ets:155`、`MaterialPrefs.ets:90` |
 | 组件库 | `ui/` 19 文件 / 6,323 行：`DropDownMenu:570`、`AppSlider:550`、`SearchBar:517`、`NumberStepper:512`、`BottomSheet:483`、`AloudFloatBar:470`、`ListItem:371`、`SettingsListShell:358`、`SegmentedControl:342`、`ColorPicker:318`、`AppDialog:312` … |
-| 是否引外部 kit | **没有**：`grep -rn 'arkui-kit|@arkui-kit' → 0` |
+| 是否引外部 kit | **没有**：外部 UI kit 包名在它全树 0 命中（2026-12-05 实测） |
 | 系统能力 | 全部标准 `@kit.*`：`ArkData 89`、`ArkUI 85`、`AbilityKit 47`、`CoreFileKit 38`、`BasicServicesKit 36`、`ArkTS 16`、`NetworkKit 13`、`ArkWeb 8` … |
 | HMS | 仅 `@hms.ai.textToSpeech`（3 文件：`playback/TtsEngineStore.ets:225`、`readaloud/SystemTtsEngine.ets:2`、`readaloud/WavEncoder.ets:5`）—— 因为 `build-profile.json5:11` 是 `"runtimeOS": "HarmonyOS"`，**本仓是 `OpenHarmony`，这一项直接用不了** |
 

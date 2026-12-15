@@ -13,7 +13,7 @@ git log --oneline -3                     # 应为 89e2677 Merge pull request #65
 git status --porcelain                   # 应为空
 OHOS_BASE_SDK_HOME=/opt/deveco-sdk/openharmony-sdk \
   HVIGOR_HOME=$PWD/.ohos-tools/node_modules bash scripts/build.sh   # 必须打印 BUILD SUCCESSFUL
-node scripts/check-ui-tokens.mjs         # 必须 exit 0
+node scripts/check-ui.mjs                 # 必须 exit 0
 node cases/audio-play/run.mjs --json     # pass=true（48/48）
 node cases/cast-syntax/run.mjs --json    # pass=true（23 项）
 node cases/dict-rule-edit/run.mjs --json # pass=true（8 项）
@@ -59,7 +59,7 @@ hdc -t 127.0.0.1:5555 shell aa dump -a | head -3   # 设备在则继续做点检
 - **装机**：`hdc -t 127.0.0.1:5555 install -r entry/build/default/outputs/default/entry-default-unsigned.hap`（**永远 `-r`，不要 uninstall**），然后 `hdc ... shell aa start -a EntryAbility -b io.legato.kazusa`。
 - **设备读数**：`uitest dumpLayout -p /data/local/tmp/l.json` → `hdc file recv` → 按控件 `id`/`text` 找 `bounds` 再点；**禁止截图坐标**（已失败两次）。
 - **DB 读数**：`/data/app/el2/100/database/io.legato.kazusa/entry/rdb/legado.db`（`sqlite3 -readonly`）；prefs 在 `/data/app/el2/100/base/io.legato.kazusa/haps/entry/preferences/legado_settings`（int 前缀 `n:`，string 前缀 `s:`，bool 前缀 `b:`）。
-- **门禁**：`node scripts/check-ui-tokens.mjs`（exit 0）、`node scripts/check-case-conventions.mjs`、`node cases/<id>/run.mjs --json`、`git diff --check origin/main...HEAD`。
+- **门禁**：`node scripts/check-ui.mjs`（exit 0）、`node scripts/check-case-conventions.mjs`、`node cases/<id>/run.mjs --json`、`git diff --check origin/main...HEAD`。
 - **CI**：`pr-checks` 两步（`cheap-checks` 与 `slice-subset`）；平台故障时用 `workflow_dispatch` 手动重跑；**合并前必须看到当前 head 的 run 绿**（`CLEAN`/`mergeable` 不算证据）。
 
 ## 4 坑（本会话踩过，逐条有代价）
