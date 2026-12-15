@@ -92,7 +92,7 @@ ReadBookColorTheme 350 + ColorPickerIds 15、EyeProtection 149、ReaderViewport 
 | `core/readaloud/` | 271 | — | 0 | **缺**（朗读 UI 在 `ui/book/readaloud`，已有 8 个文件） |
 | `core/accessibility/` | 22 | — | 0 | 缺 |
 | 根 `ReaderCanvasSurface` 等 | 4,037 | — | 0 | **缺（这是绘制层）** |
-| `platform/**` | 1,625 | 部分（`service/TextLayoutService` 111 + `ReaderContentBlockLayout` 84 + `HtmlFormatter` 已有） | ~200 | 部分等价 |
+| `platform/**` | 1,625 | 部分（当时 `service/TextLayoutService` 111（2026-12-15 已删，迁至 `feature/reader/core/layout/ParagraphMeasurer.ets`）+ `ReaderContentBlockLayout` 84 + `HtmlFormatter` 已有） | ~200 | 部分等价 |
 | `legacy/**` | 1,358 | — | 0 | 缺（旧 View 兼容层） |
 
 **两个必须说清的事实：**
@@ -103,7 +103,7 @@ ReadBookColorTheme 350 + ColorPickerIds 15、EyeProtection 149、ReaderViewport 
    （`golden.json` 38.8 KB、`compare.mjs`、`probe.ts`、`replay.ts`）。**这是全仓阅读器最值钱的资产。**
 2. **绘制层是另一种实现。** 上游用 `ReaderCanvasSurface`(3,931) 在 Canvas 上自绘（TextPaint + Paragraph）；
    本端用 ArkUI 声明式 `Text` 逐段渲染 + `MeasureUtils.measureText` 预测量再分页
-   （`service/TextLayoutService.ets` 111）。**这两者不可能逐行等价**，等价性只能落在
+   （当时的 `service/TextLayoutService.ets` 111；2026-12-15 已删，现 `feature/reader/core/layout/ParagraphMeasurer.ets`）。**这两者不可能逐行等价**，等价性只能落在
    「同一章在同一配置下，每页包含哪些段落/图片、断在哪个字」这一层。
 
 ### 3.2 `view/ReaderView.ets`（1,794 行）+ 周边：一个能跑的 1.0 阅读器
@@ -113,7 +113,7 @@ ReadBookColorTheme 350 + ColorPickerIds 15、EyeProtection 149、ReaderViewport 
 | 能力 | 证据 |
 | --- | --- |
 | 目录（含卷折叠、可读章索引归一） | `TocDataSource`/`buildTocItems`/`toggleVolume`/`prepareReadableIndexes` |
-| 分页 | `pages: ReaderPage[]` + `ReaderPaginator` + `TextLayoutService` 测量 |
+| 分页 | `pages: ReaderPage[]` + `ReaderPaginator` + `ParagraphMeasurer` 测量 |
 | 翻页 | **仅**底部 34% / 32% / 34% 三列 `Column().onClick`（`prevPage`/`nextPage`），无手势无动画 |
 | 插图 | 行内图片块 + `ReaderImageLoader`(114) + `EpubBookParser`(672) 取包内图片 |
 | 设置 | `SettingsSheet.ets`(845) |
@@ -160,7 +160,7 @@ C（Controller/ViewModel/Contract/Delegate）
   └─ 依赖 B 的 ReaderPage / ReaderPaginator / ReaderChapterSource 接口
   └─ 依赖数据层：AppModule.books/chapters、ReadBookConfig、ContentProcessor、BookSearchService
 B（渲染核心）
-  ├─ layout（paginator，已有）← TextLayoutService 测量（ArkUI MeasureUtils）
+  ├─ layout（paginator，已有）← ParagraphMeasurer 测量（ArkUI MeasureUtils；2026-12-15 起，旧 TextLayoutService 已删）
   ├─ model / source / style / semantic / cast（已有）
   ├─ gesture → 只依赖 model + config（可先做）
   ├─ navigation → 依赖 model + chapters（可先做）

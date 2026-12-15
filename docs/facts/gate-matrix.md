@@ -1,3 +1,27 @@
+## 2026-12-15 §6 收口批 2 读数（case 条数现算 + 7 条新增 case + 合并后全量 build/reach 含阳性对照）
+
+代码快照：`origin/main @ dd9a60a`（tree `24ed170`）｜日期：2026-12-15（Asia/Shanghai）｜状态：**实测**（case 条数、7 条新增 case 的 `--no-cache` 门禁、全量 `scripts/build.sh`、`gate-harmony-reach --product-tree`（含阳性对照三读数）均为本轮实跑；L0/L2/L3 与其余 case 未重跑）
+
+| 项 | 读数 | 来源 / 命令 |
+|---|---|---|
+| case 条数（现算） | **98** | `ls cases/*/case.json \| wc -l` @dd9a60a |
+| 相对 `3abd982` 新增 case | **7** | `git diff --diff-filter=A --name-only 3abd982..HEAD -- cases`：`backup-restore-repository`、`manga-page-source-extract`、`multitts-voicepack`、`pdf-pixel-chain`、`refresh-toc-usecase`、`txt-no-toc-byte-slice`、`webdav-backup-chain` |
+| 新 case `--no-cache` 干净树首跑 | **4 PASS / 3 FAIL**：PASS = `webdav-backup-chain`（`ran1/pass1/fail0`，322 ms）、`backup-restore-repository`（264 ms）、`refresh-toc-usecase`（233 ms）、`multitts-voicepack`（1,975 ms）；FAIL = `pdf-pixel-chain`、`txt-no-toc-byte-slice`、`manga-page-source-extract`（均 `prepare:FAIL(exit 2)`「缺 gen-golden 产物 …（先跑 golden stage）」，151–166 ms） | `node scripts/gate-harmony-slice.mjs --case <id> --no-cache --json` @dd9a60a |
+| 同上三案补跑自身 golden stage 后 | **3/3 PASS**：`pdf-pixel-chain`（520 ms）、`txt-no-toc-byte-slice`（580 ms）、`manga-page-source-extract`（518 ms），均 `ran1/pass1/fail0` | 先 `apk2hap gen-golden --lang js-ts --main cases/<id>/src/oracle.mjs --out out/case/<id>/golden --json`（`GEN_RC=0`，三条）再同上；补跑后 `git status --porcelain cases/<id>` 为空（冻结 `golden.json` 与入库版逐字节一致） |
+| 旧 case 重跑 | `webdav-multistatus` **PASS**（332 ms，`ran1/pass1/fail0`） | 同上 |
+| 全量构建（合并后，本卡主义务） | **`BUILD_RC=0`**、日志 **`ERROR` 0 行**；产物 `entry/build/default/outputs/default/entry-default-unsigned.hap` + 副本 `out/legado-3.26.68-main-dd9a60a.hap` | `bash scripts/build.sh` @dd9a60a（`DEVECO_SDK_HOME=/opt/deveco-sdk`，hvigor `/opt/deveco-sdk/cmdline-tools/hvigor` 6.26.22）；日志 `.tmp-work/logs/build-391.log`（worktree 内、未入库） |
+| reach 探针（干净树，读数 ①） | `arktsErrors=0`、`hvigorExitCode=0`、`spawnError=null`、`warnArktsErrors=0`、`probeModules=1125`、`totalEts=1126`、`injectedFiles=1126`、`missing=0`；gate rc=0 | `node scripts/gate-harmony-reach.mjs --product-tree --json --hvigor .tmp-work/hvigor-shim` @dd9a60a；报告 `.tmp-work/gates/reach-391-base.json` |
+| 阳性对照（注入必错，读数 ②） | `arktsErrors=1`、`hvigorExitCode=255`、`spawnError=null`、`probeModules=1125`、`totalEts=1126`、`missing=0`；报文 `Type 'string' is not assignable to type 'number'.`（`data/ServerDaoImpl.ets:116`，`rule="?"`）；gate rc=1 | 追加 `const __probe_type_error: number = "x";` 后同命令；报告 `.tmp-work/gates/reach-391-ctl.json` |
+| 阳性对照（撤回后，读数 ③） | `arktsErrors=0`、`hvigorExitCode=0`、`spawnError=null`、`missing=0`；gate rc=0 | `git checkout -- entry/src/main/ets/data/ServerDaoImpl.ets` 后同命令；报告 `.tmp-work/gates/reach-391-rev.json` |
+| 未验证项（本轮未重跑） | L0（`test-tier.sh l0`）、L2、L3（设备点检）、其余 case 的 `--no-cache` | 上一节 @3abd982 与 2026-12-12 @80326bc 的读数各自只作其树 sha 的证据 |
+
+- **三读数含义**：① 普通绿 → ② 注入一条确定类型错误后 `arktsErrors` 由 0 变 1（证明探针不是 fail-open 假绿）→ ③ 撤回后回到 0/0。三次的 `totalEts / probeModules / injectedFiles / missing` 完全一致，读数可比。
+- reach 的阳性对照由调用方自己加（探针无内置 fail-open 自证，见 `AGENTS.md` §4.2 与 `docs/facts/apk2hap-021-upgrade.md`）；注入与撤回都在同一棵树，撤回后 `git status --porcelain entry/src/main/ets/data/ServerDaoImpl.ets` 为空。
+- **本卡补的是 #337 那批的欠账**：提交门禁「合并后必须重跑一次全量构建」（`AGENTS.md` §4.2）；本节的 build/reach 三读数只作树 `dd9a60a` 的证据，不得移作其它树 sha 的证据。
+- **新 case 的干净树 bootstrap 缺陷（本次实测，`cases/**` 在写域外未改）**：三案把 `prepare` 排为第 1 个 stage，而该 `prepare.mjs:24` 断言 `out/case/<id>/golden/golden.json` 存在（`out/` 不入库、干净树必缺）→ 干净树必红；先跑自身 `golden` stage 即全绿。
+- case 条数只回答「`cases/` 下有多少条 case」，与结构覆盖率（`facts/conversion-progress.md`）、等价覆盖率（本页 golden 读数）都不是一个口径，三者不得合成。
+- **合并后复验（main 已前进）**：本节读数取得后 `origin/main` 由 `dd9a60a` 前进到 `1cb181e`（PR #395 / #388：改 `service/PdfBookParser.ets`、`service/localBook/import/ImportPlatform.ets`、`view/ReaderView.ets` 等，**无新增 `.ets`**）。本卡 `git merge origin/main` 后（合并提交 `d67606e`）复跑：`bash scripts/build.sh` **BUILD_RC=0、`ERROR` 0 行**（日志 `.tmp-work/logs/build-391-merge.log`）；`node scripts/gate-harmony-reach.mjs --product-tree --json --hvigor .tmp-work/hvigor-shim` → **`arktsErrors=0`、`hvigorExitCode=0`、`spawnError=null`、`probeModules=1125`、`totalEts=1126`、`injectedFiles=1126`、`missing=0`**，gate rc=0（报告 `.tmp-work/gates/reach-391-merge.json`）；`bash docs/facts/conversion-progress.repro.sh` 首行仍为 `android=2064f/400266l matched=698f/134730l => 33.7% lines, 33.8% files`、`ets=1126`。即上表 `dd9a60a` 读数在合并树上复现，`AGENTS.md` §4.2 的「合并后重跑」义务落在本 PR 最后一次合并后的树上。
+
 ## 2026-12-15 §6 收口读数（case 条数现算 + 新 case 实跑）
 
 代码快照：`origin/main @ 3abd982`（tree `82a4027`）｜日期：2026-12-15（Asia/Shanghai）｜状态：**实测**（case 条数与两条新 case 的 `--case --no-cache` 门禁为本轮实跑；全量 L1/L2/L3 与 reach 探针**未重跑**，见「未验证项」行）
