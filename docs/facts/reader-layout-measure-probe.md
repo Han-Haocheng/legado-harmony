@@ -16,6 +16,19 @@
 结论只覆盖本次探针的取数面（单一 `Text` 组件、`TextAlign.JUSTIFY`、字重 400、同一 fp 字号/字距、`constraintWidth` 显式 px、无容器内边距）。
 未覆盖：多段合排（本仓渲染侧一段一个 `Text`）、图片块与分页块序列、字体族/自定义字体、`wordBreak`/`lineBreakStrategy` 非默认取值、真机（本结论只取模拟器）。
 
+## ⚠️ 两条 landmine（W0 落地前必读）
+
+1. **分页侧 `fontSizePx = textSize × densityPixels` 只在 fontScale=1 成立。** 实测 `fp2px(20)` 在字号档位 1.0/0.85/1.15/1.3 下是
+   **70 / 59.5 / 80.5 / 91.0**（density=3.5），而该公式恒给 70 —— 档位 1.3 时差 **30%**。
+   `display.getDefaultDisplaySync().scaledDensity` 在五个档位下**恒为 3.5**，**不能**当 fp 比例用；要拿 fp↔px 关系只能用 `UIContext.fp2px`。
+2. **字距 px 模型与渲染 fp 差 20 倍。** 分页器 `letterSpacingPx = letterSpacing × fontSizePx`（`view/ReaderView.ets:1756`，默认值 = 0.1 × 70 = **7 px**），
+   渲染侧 `Text.letterSpacing(0.1)` 的数字单位是 **fp**（默认值 ≈ **0.35 px**）。本次探针两侧同用 fp `0.1`（Δ=0），结论不受影响；
+   W0 若落地到分页器，这个 px 模型必须先与渲染侧对齐。
+
+读数取自 `d58e0b9` 构建的 HAP（HAP `sha256` 前 32 位 `24f25ad9dc53368403643d40eaa36f55`）。
+其上仅追加了 `LayoutProbeAbility` 的 release 门控（`appProvisionType !== 'debug'` 时不加载页面并 `terminateSelf`，见 PR #372 末笔提交），
+门控只决定「是否加载探针页」，不改任何测量路径，故上述读数仍代表当前探针实现。
+
 ## 0. 探针位置与用途（临时验证件，不接主路径）
 
 | 文件 | 用途 |
@@ -55,8 +68,7 @@
 - `vp -> px`：`px = UIContext.vp2px(vp) = vp × densityPixels`（实测 `vp2px(1)=3.5`）
 - `fp -> px`：`px = UIContext.fp2px(fp) = fp × densityPixels × fontScale`（实测 `fp2px(20)` 随档位 70/59.5/80.5/91.0）
 - `Text(…).fontSize(number)` / `.letterSpacing(number)` 的数字单位是 **fp**；描写的 `StyledString` 用 `LengthMetrics.fp()` 显式声明同一 fp，`constraintWidth` 用 `LengthMetrics.px()` 显式声明 px。
-- **本仓分页侧现役换算式 `fontSizePx = textSize × densityPixels`（`view/ReaderView.ets:1730`）只在 fontScale=1 时等于 `fp2px(textSize)`**；档位 1.3 时相差 30%（70 vs 91 px）。
-  : 这条不属本卡结论，但 W0 若落地到分页器必须一起换（否则行高/行宽在非 1.0 档位会错）。
+⚠️ 见顶部 landmine ①（分页侧 px 换算式与 fp 的关系）。
 
 `display.getDefaultDisplaySync().scaledDensity` 在本次五个档位下**恒为 3.5**，不随 `setFontSizeScale` 变；要取 fp 比例请用 `UIContext.fp2px`。
 
@@ -154,8 +166,6 @@ invalidate after  scale=1.3 cachedGp=10 freshGp=10 txt=10 cachedFreshDelta=0
 
 ## 6. 顺带发现（不属本卡结论，交 layout-arbiter 判定）
 
-- 分页器现役字距口径 `letterSpacingPx = letterSpacing × fontSizePx`（`view/ReaderView.ets:1756`，默认值下 = 0.1 × 70 = **7 px**），
-  而渲染侧 `Text.letterSpacing(config.letterSpacing)` 的数字单位是 **fp**（默认值下 ≈ `0.1fp` = 0.35 px）；两者相差 20 倍。
-  本次探针两侧都用 fp `0.1`（Δ=0），所以结论不受影响；但若 W0 落地到分页器，这个 px 模型必须先与渲染侧对齐。
+- ⚠️ 见顶部 landmine ②（字距 px 模型与渲染 fp 差 20 倍）。
 - 探针的 `gp`/`txt` 两侧都用**同一组** fp 参数（字号 fp、字距 fp、行高 fp、段距 px），未逐参数做单变量差值；
   因此本页证明的是「同参数下行数等价」，不是「各参数单位混用也等价」。
