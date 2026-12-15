@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: legado-harmony reviewer 角色工作流（#183 治理固化）。派工任务书首行写「先加载 skill: reviewer」，子代理按本流程执行并回报已加载。
+description: "legado-harmony reviewer 角色工作流（#183 治理固化）。派工任务书首行写「先加载 skill: reviewer」，子代理按本流程执行并回报已加载。"
 ---
 
 # reviewer（审查角色工作流）

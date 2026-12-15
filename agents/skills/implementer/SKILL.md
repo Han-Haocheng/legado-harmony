@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: legado-harmony implementer 角色工作流（#183 治理固化）。派工任务书首行写「先加载 skill: implementer」，子代理按本流程执行并回报已加载。
+description: "legado-harmony implementer 角色工作流（#183 治理固化）。派工任务书首行写「先加载 skill: implementer」，子代理按本流程执行并回报已加载。"
 ---
 
 # implementer（实现角色工作流）
