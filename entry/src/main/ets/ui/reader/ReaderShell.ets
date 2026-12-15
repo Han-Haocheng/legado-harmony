@@ -35,9 +35,9 @@ export struct ReaderShell {
   @State ready: boolean = false;
   @State failed: boolean = false;
   /**
-   * #429 C1：上下栏显隐状态机——进入即常驻（true）。
-   * 「点按主体切换」的语义沿用 ReaderView toggleMenu（view/ReaderView.ets:2803 注释）；
-   * 该手势在 ReaderView 内（view/** 写域），本卡只提供状态与唯一入口 toggleChrome()，接线由 C4(#432) 完成。
+   * #429 C1：上下栏显隐状态机——进入即常驻（true）；#432 C4 接线完成。
+   * #432 C4：主体中央点按在 ReaderView 内上行 onChromeToggle 回调 → 本类唯一入口 toggleChrome()；
+   * chromeVisible 再下行给 ReaderView（页眉/页脚提示行让位判据）与 ReaderChrome（栏让位 / 标题栏显隐）。
    */
   @State chromeVisible: boolean = true;
   /** #430：当前章名（上栏 subTitle 数据源）——初始取库里 dur_chapter_title，换章后由芯 onChapterChange 上行 */
@@ -70,6 +70,11 @@ export struct ReaderShell {
     Column() {
       ReaderView({
         book: this.book,
+        // #432 C4：上下栏显隐下行（提示行让位判据）+ 主体点按上行（toggleChrome 唯一入口）
+        chromeVisible: this.chromeVisible,
+        onChromeToggle: (): void => {
+          this.toggleChrome();
+        },
         config: this.config,
         tailEntryTick: this.tailEntryTick,
         bottomActionSeq: this.bottomActionSeq,
