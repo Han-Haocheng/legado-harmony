@@ -112,6 +112,9 @@ node scripts/gate-harmony-slice.mjs --case txt-toc-rule-selector --json
 | `TxtTocRuleDao.deleteDefault / minOrder / maxOrder` | 都是 RDB 读写，需真库；**本 case 无 DB** |
 | `DefaultData.importDefaultTocRules` 与 `needUpTxtTocRule`/`upVersion` 门控 | 需 preferences + RDB；**未在设备上验证**（无 DB 读数），列未验证项 |
 | `service/TxtFileAdapter.ensureDefaultTocRules` 表空兜底 | C 类替身，登记在 `docs/known-deviations.md`；其落库路径同样未在设备验证 |
+| `TxtTocRuleDao.getByIds / enabled / disabled` | 上游有（`TxtTocRuleDao.kt:21-31`）、本端**故意不补**：全树无第二消费者（dao 的消费方只有 `TxtTocRuleRepositoryImpl` 与 `TxtFileAdapter`，两者都不走这三条）。按 issue #329 裁决登记为「无消费者缺口」，不写空实现、不加 golden |
+| `TxtTocRule` 实体的 `fromJson / toJson` JSON 形态 | 上游靠 Room `@TypeConverters` + Gson（`BookSource.kt:300-325` 的 stringTo* 家族）；本端该实体只作 RDB 行映射（`TxtTocRuleDaoImpl.readRow`），**裁决不做** JSON 形态 —— 因此上游 `@SerializedName(alternate = ["rule"])` 的 `rule` 别名分支在本端**无消费面、无 golden** |
+| 批量管理页项（规则多选 / 排序 UI） | issue #329 明确不做（属视图面，由批量管理页卡承接） |
 
 ## 7. 未验证项（交设备卡）
 
