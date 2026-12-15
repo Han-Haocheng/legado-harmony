@@ -21,12 +21,29 @@ export class MangaPageLoadState {
   static readonly FAILED: number = 3;
 }
 
-/** 弹层（上游 MangaReaderSheet，取本端实现的三种；换源/源操作/缓存另见 PORTING.md） */
+/**
+ * 弹层（上游 MangaReaderSheet）：本端已实现五种 —— NONE / CATALOG / SETTINGS / CHAPTER_ACTIONS，
+ * 加 #353 PR2 的 SOURCE_ACTIONS / CACHE_ACTIONS（上游的 SourceActions 与 CacheActions）。
+ * 上游另有 ChangeSource / PageActions / ClickActions 三个，见 PORTING.md「未实现」。
+ */
 export class MangaReaderSheet {
   static readonly NONE: number = 0;
   static readonly CATALOG: number = 1;
   static readonly SETTINGS: number = 2;
   static readonly CHAPTER_ACTIONS: number = 3;
+  static readonly SOURCE_ACTIONS: number = 4;
+  static readonly CACHE_ACTIONS: number = 5;
+}
+
+/**
+ * 缓存范围（上游 enum class MangaCacheSelection { CURRENT, FOLLOWING, ALL }）—— 本体在
+ * MangaCacheRangePolicy.ets（与区间算法同处单一实现），本文件不再重复声明。
+ */
+
+/** 换源面板的书源行（视图项；候选本体在模型内，见 MangaReaderModel.changeSourceTo） */
+export class MangaSourceChoice {
+  sourceUrl: string = '';
+  sourceName: string = '';
 }
 
 /** 设置分类（上游 MangaReaderSettingsCategory） */
@@ -195,6 +212,10 @@ export class MangaReaderUiState {
   inBookshelf: boolean = true;
   autoReadEnabled: boolean = false;
   colorFilter: string = '';
+  /** #353 PR2：换源面板状态（书源行 / 载入中 / 提示） */
+  sourceChoices: MangaSourceChoice[] = [];
+  changeSourceLoading: boolean = false;
+  changeSourceMessage: string = '';
 }
 
 /** 页数组 → 每页 key（上游 item.key 口径） */
