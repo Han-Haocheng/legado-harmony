@@ -11,7 +11,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 
 | # | 功能点 | 上游 | 本端落点 | 操作结果断言 |
 |---|---|---|---|---|
-| 1 | 正文中央点击开/关菜单 | ReadBookControllerTapAction.toggleMenu | view/ReaderView.ets 分页点击区中央 Column.onClick → menuVisible | bindContentCover 弹出 ReaderMenuPanel（dumpLayout 可见菜单行） |
+| 1 | 正文中央点击开/关菜单 | ReadBookControllerTapAction.toggleMenu | view/ReaderView.ets 分页点击区中央 Column.onClick → onChromeToggle → 壳 ReaderShell.toggleChrome()（chromeVisible 翻转；#432 C4 上游 toggleMenu 的迁移形态） | ReaderChrome 上下栏显隐翻转（chromeVisible 下行：栏高度归零 / 标题栏隐藏，dumpLayout 可判） |
 | 2 | 阅读菜单：目录/界面/亮度/朗读（底栏四动作） | ReadBookMenuBarBottom.kt | ui/reader/ReaderMenu.ets bottomActions() | 目录/界面 → sheetType 翻转（sheetVisible） |
 | 3 | 菜单更多行：刷新目录/替换净化/编辑书源/夜间/更多设置 | ReadBookMenuBar* 更多面板 | ReaderMenu.ets moreActions() | 路由断言见下 |
 | 4 | 刷新目录（重分章） | BookController.refreshToc（api/controller:137） | ReaderView.refreshTocAction：parserOf(book).parseChapters → chapters.delByBook+insert → reloadAfterTocRefresh | TXT 改规则后 getChapterList 条数变化（chapters 表行数） |
@@ -123,7 +123,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 ### 页面结构（#261 教训吸收）
 
 - 常驻 topBar（返回/书名/书签/划线/目录/设置）与 bottomBar（上一章/进度/下一章）**并入阅读菜单 bindContentCover 层**（上游 menuBar 显隐语义：ReadBookScreen.kt menuBar）；正文区常驻全屏，阅读态屏幕只有正文 + 页眉/页脚提示行。
-- 菜单打开时：页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制），正文测量面积不变、分页零重排。
+- 上下栏在场时（chromeVisible=true，与 C4 前的「菜单打开」同态）：页眉提示行隐藏、页脚提示行整行让位（复用 #261 同款机制；#432 C4 起判据由菜单开合改为 chrome 显隐），正文测量面积不变、分页零重排。
 - 菜单四动作 目录/界面/亮度/朗读 保持（ReaderMenuPanel bottomActions 顺序 = 上游 MenuBottomBar）；界面/目录经 openMenuPanel 直达同一 sheetType，菜单本体无第二套面板。
 
 ### 功能点保持清单（零回退）
@@ -134,7 +134,7 @@ ReadBookActivity → ReadBookScreen.kt（1020 行，menuBar）+ ReadBookMenuBarB
 | 刷新目录（重分章） | onMenuAction REFRESH_TOC → refreshTocAction 未动 |
 | 音量键翻页 | onKeyEvent KEYCODE_VOLUME_UP/DOWN + volumeKeyPage/volumeKeyPageOnPlay 门未动 |
 | 进度落库 | saveProgress / exitReader / ReaderShell.openBook #249/#253 落库链未动 |
-| 正文中央点击开/关菜单 | 分页点击区中央 onClick → menuVisible 未动（菜单层叠关系随 #277 重排） |
+| 正文中央点击开/关菜单 | 分页点击区中央 onClick → onChromeToggle → 壳 ReaderShell.toggleChrome()（chromeVisible 翻转，上游 toggleMenu 迁移形态；#432 C4 判据由 menuVisible 改为 chromeVisible）；菜单层叠关系随 #277 重排 |
 | 亮度/常亮/朗读/自动翻页 | wireReadingMenu + ReaderMenuPanel 回调链未动 |
 | 分页/断行/测量核心 | ReaderPaginator.ets / ChineseLineBreaker.ets / TextLayoutService.charWidth(#250 修复) 一行未动；分页断言 = 页数/边界读数（[ReaderPerf] paginate* 日志）待 VM 回归补 |
 
