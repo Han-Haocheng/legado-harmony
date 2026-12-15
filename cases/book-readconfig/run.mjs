@@ -87,6 +87,15 @@ function item(id, actual, expected) {
   items.push({ id, ok: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
 }
 
+/**
+ * 形态断言：期望值本身随时间/宿主环境变化，无法写成 golden 固定值。
+ * 仍记为 item 并参与 ok/failed 判定（该路径不得静默丢弃），但因带 form 标记不进 expectedItems，
+ * 因此既不写入 golden.json、也不参与 drift 比对。
+ */
+function formItem(id, actual, pattern) {
+  items.push({ id, ok: pattern.test(String(actual)), actual, form: pattern.source });
+}
+
 function todayString() {
   const now = new Date();
   const pad = (v) => (v < 10 ? '0' + v : '' + v);
@@ -153,10 +162,14 @@ async function main() {
     book.setReadSimulating(true);
     book.setStartChapter(0);
     book.setDailyChapters(3);
+    // today 分支：宿主当天日期会变（旧 golden 曾冻结成 2026-12-03 随后逐日漂移），
+    // 日期值不进 golden，只做形态断言；该路径仍被断言到（不静默丢弃）。
     book.setStartDate(todayString());
     item('S5:simulated-today', book.simulatedTotalChapterNum(), 3);
-    item('S5:start-date', book.getStartDate(), todayString());
+    formItem('S5:today-form', book.getStartDate(), /^\d{4}-\d{2}-\d{2}$/);
+    // 确定性落点：起始日期固定后 getStartDate() 不随宿主日期漂移。
     book.setStartDate('2020-01-01');
+    item('S5:start-date', book.getStartDate(), '2020-01-01');
     book.totalChapterNum = 5;
     item('S5:clamp', book.simulatedTotalChapterNum(), 5);
     book.setTranslationMode(true);
@@ -188,9 +201,14 @@ async function main() {
   }
 
   const goldenPath = join(here, 'golden.json');
-  const expectedItems = items.map(({ id, expected }) => ({ id, expected }));
-  if (update || !existsSync(goldenPath)) {
+  const expectedItems = items.filter((i) => i.form === undefined).map(({ id, expected }) => ({ id, expected }));
+  if (update) {
     writeFileSync(goldenPath, JSON.stringify(expectedItems, null, 2) + '\n');
+  } else if (!existsSync(goldenPath)) {
+    // fail-closed：golden 缺失一律显式报错退 2，禁止静默重冻（否则噪声会被当成基线）。
+    process.stderr.write('golden missing: ' + goldenPath + '\n' +
+      'reason: 本 case 不静默重冻；确认要冻结基线请显式跑 --update\n');
+    process.exit(2);
   }
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
   const goldenMap = new Map(golden.map((e) => [e.id, e.expected]));
