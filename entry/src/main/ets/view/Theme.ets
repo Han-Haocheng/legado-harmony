@@ -22,7 +22,7 @@ export class ThemeColors {
  * - 字段形态从 string 色值改为 ResourceColor（系统资源）：消费点全部是颜色参数（fontColor/color 等），
  *   无字符串运算（#184 grep 实证）；系统资源随深浅色自动重绘；本文件属 2C 删除目标，此项不单独修；
  * - 护眼档（ReadTheme.EYE）系统色板无对应语义，保留本地 5 色（登记在
- *   docs/facts/ui-kit-token-register.md）。
+ *   docs/facts/archive/ui-kit-token-register.md）。
  */
 export class AppTheme {
   static colorsOf(theme: number): ThemeColors {

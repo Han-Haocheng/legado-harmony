@@ -127,6 +127,6 @@ find $U/feature -name '*.ets' | wc -l; cat $(find $U/feature -name '*.ets') | wc
 9. **替换规则列表屏（`ReplaceRuleScreen 19KB` + `VM 21KB`）**——我们现在只有编辑页，用户看不到/管不了规则列表。
 10. **RSS 阅读 Web 控制器（`RssReadWebController 21KB`）**——RSS 已是 16 文件 4,990 行的完成度，缺这一块会让「全文 RSS 阅读」断链，属**投入小、补齐收益大**。
 
-**不建议现在动的**：`ui/config/**` 的 18 个 VM（主题/其他配置）与 `ui/book/knowledge`——用户感知低于上面 10 项，且配置类改动容易被「套模板重做 UI」的决议推翻（见 `docs/facts/arkui-kit-adoption.md` §7）。
+**不建议现在动的**：`ui/config/**` 的 18 个 VM（主题/其他配置）与 `ui/book/knowledge`——用户感知低于上面 10 项，且配置类改动容易被「套模板重做 UI」的决议推翻（见 `docs/ui-baseline.md`「起手先套模板」）。
 
 **已知口径风险**：① §2 的名称差集会高估缺口（改名即判缺）；② 本仓 UI 是单页 + Navigation 路由，`ui/**` 目录计数会漏掉 `ui/main/routes/*RouteScreen.ets`（如 `ReplaceRulesRouteScreen`、`BackupRouteScreen`），族级行数因此**偏低**；③ 上游 `ReadBookController.kt` 162KB 是单文件巨类，我们对应到 `feature/reader/**` 34 文件，**文件数不可直接比**。

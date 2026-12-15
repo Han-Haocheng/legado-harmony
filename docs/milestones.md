@@ -116,7 +116,7 @@
 - **设备级结论见 `docs/facts/device-shelf-check.md`（书架 8 功能点，`uitest dumpLayout` + `sqlite3` + `persistent_storage` 取证，不用坐标点击）；UI 统一化见 `docs/facts/ui-unification.md`。**
 - 书架按上游骨架重做（提交 `10a8601` / `2fbfb28`）：点击=阅读器（按类型分派 READ_BOOK/READ_MANGA/READ_ALOUD）、长按=详情（原实现反了）、补编辑模式入口、顶栏常态只留搜索+⋮ 两图标、分组条改左对齐可横滑（去掉居中下划线 Tabs）、网格 8×8、封面 5:7、书名居中 2 行。
 - 修的真 bug：①**书架恒空态**真因是 `@State` 对象引用不换（页面持 ViewModel 同一 state 实例，原地改字段不触发重渲染），**不是分组过滤**，修法 `@State sources + snapshotState()` 换新实例；②底栏选中态——上游没有 16×3 下划线横条（`FloatingBottomBar.kt:177` 是自绘胶囊底块 `Color.Black/White alpha 0.1` + `ContinuousCapsule`），本端删自绘横条与 3 个 hex 方法；③23 条 `HosColors` 漏 import + 6 条 `ResourceColor` 类型不匹配（**reach 对这类错误 fail-open，只有 hvigor 能抓**）。
-- UI 令牌：硬编码色 **1,862 行 / 80 文件 → 15 值 / 5 行 / 13 种**（=基线，`node scripts/check-ui-tokens.mjs` PASS / exit 0），唯一真源 `ui/theme/HosTokens.ets`，契约见 `docs/ui-token-contract.md`；字号 131 处、圆角 46 处、间距 178 处仍在基线上，已纳入棘轮门禁（只降不升），**不把「纳入门禁」当「已统一」**。
+- UI 令牌：硬编码色 **1,862 行 / 80 文件 → 15 值 / 5 行 / 13 种**（=基线，`node scripts/check-ui.mjs` PASS / exit 0），唯一真源 `ui/theme/HosTokens.ets`，契约见 `docs/ui-token-contract.md`；字号 131 处、圆角 46 处、间距 178 处仍在基线上，已纳入棘轮门禁（只降不升），**不把「纳入门禁」当「已统一」**。
 - 未验（不许当结论）：深色模式（`param set` 成功但界面未变）、大字体、底栏 TAB 走查、其余 40+ 页面只做令牌迁移未逐屏点检；逐条见 `docs/facts/ui-unification.md` §8。
 
 ### M3 阅读器文字链路

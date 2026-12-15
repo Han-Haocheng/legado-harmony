@@ -7,6 +7,8 @@
 > 关联页：起点 = `docs/ui-theme-audit.md`（只读审计，2026-12-01）｜契约 = `docs/ui-token-contract.md`｜施工口径 = `docs/ui-baseline.md`｜书架设备点检 = `docs/facts/device-shelf-check.md`（本页不重复其设备读数）。
 > 口径提示：本页「值」= 门禁 `totals.hex`（去空白后的 hex 出现次数）；「行」= 命中行数；「种」= 去重写法。三者不可互换，也不与 `rg` 的原始匹配数直接比（二者统计对象不同，§6 给了两者的对照命令）。
 
+> **校订（2026-12-15，#327）**：本页与 §6 命令里的 `scripts/check-ui-tokens.mjs` 已在 2026-12-13（#183）与旧 kit 门禁合并为 `scripts/check-ui.mjs`（基线文件 `scripts/ui-baseline.json`，只统计 hex/colorEnum 两族，字号/圆角/间距几何已解禁不再统计）。按 `docs/facts/README.md`「原始命令与读数一字不改」的约定，本页正文命令与数字**原文保留、不逐处替换**；引用 §2 的几何读数时须知口径已变。
+
 ## 1 起点（审计读数，`docs/ui-theme-audit.md`）
 
 | 指标 | 读数 | 审计位置 |

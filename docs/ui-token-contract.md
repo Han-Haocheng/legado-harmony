@@ -2,7 +2,7 @@
 
 - 状态：生效（2026-12-01）
 - 适用范围：`entry/src/main/ets/ui/**/*.ets`（206 个文件，其中 `ui/theme/**` 26 个）
-- 机器判据：`node scripts/check-ui-tokens.mjs`，基线 `scripts/ui-tokens-baseline.json`
+- 机器判据：`node scripts/check-ui.mjs`，基线 `scripts/ui-baseline.json`（2026-12-13 起双门禁合并为单一脚本，只统计颜色 hex/colorEnum 两族）
 - 数字快照：`feat/m1-integration @ 38e8263`，2026-12-01T12:26+08:00
 - 本轮快照（令牌补 2 个 + 字面量替换）：工作树未提交，2026-12-01T13:11+08:00 —— hex **84 → 64**（实测替换 12 处 + `WidgetTheme` EYE 8 色登记豁免），明细见 §10
 - 依据：`docs/ui-theme-audit.md`（现状与系统资源映射表）、`docs/ui-hds-guidelines.md`（HDS 规范）、`entry/src/main/ets/ui/theme/HosTokens.ets`（令牌定义）
@@ -67,7 +67,7 @@
 1. 先在 `HosTokens` 找现成语义名，不要先写再补。
 2. 没有就在对应类加一行 `static readonly xxx: ResourceColor/Resource = $r('...')`，行尾注释写 base/dark 值（照现有风格）。
 3. 系统确实没有（护眼绿、封面调色板这类）→ 登记到 §4 例外表，不要塞进 HosTokens 当「令牌」。
-4. 页面改为引用；跑 `node scripts/check-ui-tokens.mjs`；基线数字不应变化（新增令牌本身不增加字面量）。
+4. 页面改为引用；跑 `node scripts/check-ui.mjs`；基线数字不应变化（新增令牌本身不增加字面量）。
 
 ### 2.1 两个「系统无对应值」的令牌（2026-12-01 新增）
 
@@ -116,13 +116,13 @@
 
 规则：
 
-- 例外只登记在 `scripts/ui-tokens-baseline.json` 的 `whitelist`（脚本读它），并同步本表；**未登记 = 违规**。
+- 例外只登记在 `scripts/check-ui.mjs` 的 `WHITELIST_FILES`（脚本读它），并同步本表；**未登记 = 违规**。
 - 理由必须是「为什么系统令牌不行」的具体理由，不接受「先这样」。复核日期到期未续期，按违规处理。
-- 迁移顺序：先把该文件降到 0 → 再删白名单条目 → 再 `--write-baseline`（直接删会因「现有基线 > 0」被脚本拒绝写松，这是故意的）。
+- 迁移顺序：先把该文件降到 0 → 再删白名单条目 → 再 `--emit-baseline > scripts/ui-baseline.json`（脚本自带「拒绝更松」校验，这是故意的；要放宽只能手改基线文件并在 PR 里解释）。
 
 ## 5 门禁接入：独立脚本，进 PR 检查（2026-12-02 修订）
 
-**判断：做成独立脚本 `scripts/check-ui-tokens.mjs`，注册进 `.github/workflows/pr-checks.yml` 的 `cheap-checks` job；
+**判断：做成独立脚本 `scripts/check-ui.mjs`，注册进 `.github/workflows/pr-checks.yml` 的 `cheap-checks` job；
 仍不注册进 `precommit` / `release` gate。**
 
 2026-12-02 变更：此前只做独立脚本、不进 CI，实测结果是**没人跑**——基线从 0 涨到 29 处超基线，
@@ -139,20 +139,20 @@
 直接可跑的命令：
 
 ```bash
-# 人读摘要（默认 Top 10）
-node scripts/check-ui-tokens.mjs
+# 人读摘要（默认 Top 15）
+node scripts/check-ui.mjs
 
 # 机读（CI / PR 贴数字）
-node scripts/check-ui-tokens.mjs --json --report .tmp-work/ui-tokens.json
+node scripts/check-ui.mjs --json
 
-# 迁移后收紧基线（检测到任何指标变大就 exit 1）
-node scripts/check-ui-tokens.mjs --write-baseline
+# 迁移后收紧基线（脚本自带「拒绝更松」校验，任一指标变大即 exit 1）
+node scripts/check-ui.mjs --emit-baseline > scripts/ui-baseline.json
 ```
 
 跑法约定：
 
 - **每次改 `ui/**` 的提交前跑一次**；PR 里贴 `totals` 与 `overages`（没有 overages 就写 PASS）。
-- **不进合并门禁**：`flow gate run harmony-reach` / `harmony-slice` 不调用它，它红了也不阻塞合并；但红了要当新增债务处理（谁写进去谁迁掉，或走 §6 的 `--allow-increase` 并写明理由）。
+- **不进合并门禁**：`flow gate run harmony-reach` / `harmony-slice` 不调用它，它红了也不阻塞合并；但红了要当新增债务处理（谁写进去谁迁掉，或按 §6 手改基线文件并在 PR 里写明理由）。
 - 将来若注册成 gate（需 Lead 决定；`agents/gates/` 不在本文件写域内），step 形如：
 
 ```json
@@ -162,7 +162,7 @@ node scripts/check-ui-tokens.mjs --write-baseline
   "phase": "manual",
   "enabled": false,
   "steps": [
-    { "id": "baseline", "run": "node scripts/check-ui-tokens.mjs", "expect": "exit 0", "timeoutSeconds": 120 }
+    { "id": "baseline", "run": "node scripts/check-ui.mjs", "expect": "exit 0", "timeoutSeconds": 120 }
   ]
 }
 ```
@@ -170,9 +170,9 @@ node scripts/check-ui-tokens.mjs --write-baseline
 ## 6 基线维护（棘轮，只降不升）
 
 - 判据：`current[file][metric] <= baseline.files[file][metric]`；基线里没有的文件按 0 算（**新文件一进来就必须用令牌**）。
-- 只降不升：`--write-baseline` 检测到任一指标变大 → 打印「哪个文件哪个指标 旧 → 新」并 exit 1；确认要有意放宽才 `--allow-increase`，并在提交信息写明理由。
-- 收紧流程：迁一个文件 → 跑脚本看「可收紧」→ `--write-baseline` → `git diff scripts/ui-tokens-baseline.json` 只应出现下调 → 与迁移同批提交。
-- **禁止手改基线数字**（必须由脚本从实跑结果生成）；白名单条目可以手改（删例外），改完重跑 `--write-baseline`。
+- 只降不升：`--emit-baseline` 自带「拒绝更松」校验——任一指标变大即 exit 1；确需放宽只能手改 `scripts/ui-baseline.json` 并在提交信息写明理由（脚本不提供放宽开关）。
+- 收紧流程：迁一个文件 → 跑脚本看「可收紧」→ `--emit-baseline > scripts/ui-baseline.json` → `git diff scripts/ui-baseline.json` 只应出现下调 → 与迁移同批提交。
+- **禁止手改基线数字**（必须由脚本从实跑结果生成）；白名单条目可以手改（删例外），改完重跑 `--emit-baseline`。
 - 并发：多个车道同时迁 `ui/` 时，基线取最后一次生成；两份冲突时取更严（数字更低）的那份。
 - 基线与代码同批提交，别攒到最后：否则下一个人的实跑会直接红。
 
@@ -182,7 +182,7 @@ node scripts/check-ui-tokens.mjs --write-baseline
 
 `--json`：`pass`、`exitCode`、`totals`、`baselineTotals`、`deltas`、`distributions`、`overages`、`tightening`、`files`、`exempt`、`whitelist`。
 
-`--report <file>`：把 JSON 写文件（stdout 只留一行提示）。`--details`：摘要附带前 40 条 hex 明细（`文件:行号 值`）。
+`--details`：摘要附带逐文件命中明细；`--top <N>` 调整明细条数（默认 15）。机读 JSON 走 `--json`（stdout 只有 JSON）。
 
 退出码：`0` = 未超基线；`1` = 有文件超基线（或首次无基线）；`2` = 用法 / 前置错误（扫描目录不存在、基线 JSON 解析失败）。
 
@@ -200,13 +200,13 @@ node scripts/check-ui-tokens.mjs --write-baseline
 
 ```bash
 # 主判据
-node scripts/check-ui-tokens.mjs --json --report .tmp-work/ui-tokens.json
+node scripts/check-ui.mjs --json
 
 # 与 rg 交叉核对（任意匹配，含注释）：1457（12:26 快照）
 rg --count-matches "#[0-9a-fA-F]{3,8}\b" entry/src/main/ets/ui -g '*.ets' | awk -F: '{s+=$2} END{print s}'
 
 # 只看基线判定
-node scripts/check-ui-tokens.mjs --top 5; echo $?
+node scripts/check-ui.mjs --top 5; echo $?
 ```
 
 ## 10 变更记录

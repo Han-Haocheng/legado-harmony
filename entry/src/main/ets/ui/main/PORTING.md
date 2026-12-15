@@ -197,7 +197,7 @@
 - **四分组行项路由审计**：规则组 5 行（书源管理/替换净化/TXT 目录规则/字典规则/标签规则）与其他组 7 行（AI 对话/书签/缓存管理/文件管理/组件自检/退出/关于）全部有 NavDestination 分支（`grep -o 'this.routeName === ROUTE_*' MainNavGraph.ets` 48 分支逐条比对）；阅读组「阅读记录」、主题组「备份恢复」已接。**缺口 2 条**：「阅读偏好」（ROUTE_SETTINGS_READ）与「主题外观」（ROUTE_SETTINGS_THEME）无目的地分支，点击落 `UnimplementedRouteScreen` 占位页（C 类登记见 `docs/known-deviations.md`「UI-v2 收口批」节）。
 - **行右侧当前值摘要**（规格 §2.4 行摘要的落地项）：「主题外观」行 secondaryText 显当前深浅色模式（浅色/深色/跟随系统），数据链 `SettingsGateways.appShell.currentSettings.themeMode`（同 `ui/common/theme/SettingsTheme.isDark` 取值口径：'1' 浅色 / '2' 深色 / 其它跟随系统），AppConfigStore 未初始化时给空串不摆假值；设置子页改值后经页签重挂载（aboutToAppear→refreshStatus）刷新。其余行项无对应可读当前值（阅读偏好/备份恢复的设置项属 ui/config/** 车道，不在本批写域）。
 - **HosTokens 过渡层评估**（任务书任务 2，结论：**不转正、不删头注释，映射方案进 issue #183 评论**）：消费面 119 文件（import 计数）；10 个高频语义键在 SDK 26.0.1 全部可用（编译期表 sysResource.js + 运行时值 resources.txt 双证：background、text_primary/secondary/tertiary、list_separator、corner_radius_default_m 4vp 与 _l 24vp、text_size_body1 16fp 与 body2 14fp、divider_color）；但 `HosColors.background/emphasize` 两条因设备实测偏差已绑 `app.color.*`（HosTokens.ets 文件头「已知例外」：sys 色表深色解析异常），映射面非纯换名。sys.* 映射属下一 Goal，本批不动 `ui/theme/HosTokens.ets`。
-- **死工具收口**：`scripts/migrate-ui-tokens.mjs` 删除（md3 输入面归零 + `check-no-dup --check-cmd-drift` fail-closed 挂 CI），判据行修正见 `docs/facts/ui-kit-token-register.md` 与 `docs/facts/no-dup-migration.md`。
+- **死工具收口**：`scripts/migrate-ui-tokens.mjs` 删除（md3 输入面归零 + `check-no-dup --check-cmd-drift` fail-closed 挂 CI），判据行修正见 `docs/facts/archive/ui-kit-token-register.md` 与 `docs/facts/no-dup-migration.md`。
 
 ## 壳 v2 四项核对（UI 设计指令 2026-12-13，worktree ui-shell-v2）
 
