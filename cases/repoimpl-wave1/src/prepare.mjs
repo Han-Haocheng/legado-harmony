@@ -6,10 +6,57 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// 产品依赖显式钉的共享断言（#459）：判据单源 = scripts/check-case-pin-drift.mjs 头部 + scripts/case-product-pin.mjs
+import { assertProductPins } from '../../../scripts/case-product-pin.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(realpathSync(HERE), '..', '..', '..');
 const TREE = join(HERE, '..', '.tmp', 'tree');
+
+// 产品真身 sha 钉（#459 补钉；钉形①：路径一行、sha 下一行）。sha 于 2026-12-16 在 origin/main `95383bf` 实算。
+// 只钉产品真身 .ets；COPY_SET 第二列是 case 镜像 .ts（不落产品树、非产品依赖，不进钉集）。
+const PRODUCT_PINS = [
+  ['entry/src/main/ets/data/BookGroupRepository.ets',
+   '9987e8a8863c3eee7919df57eae05530988accb3b317b4f20c8bbcac5133e9d4'],
+  ['entry/src/main/ets/data/dao/BookGroupDao.ets',
+   '6352909ad56533b53ac625bb8831d128ceb5237e17d4981ca300eeee7aa87621'],
+  ['entry/src/main/ets/data/dao/BookmarkDao.ets',
+   '0491fac2a36380d839ada15b6044b4532fda423afc30089d8c766c40b4beb268'],
+  ['entry/src/main/ets/data/dao/ChapterSpeechDao.ets',
+   '2d45dd7e29d6309d1711555f26664968aabd31f58d57fd2d8e48ba5f035aa986'],
+  ['entry/src/main/ets/data/dao/DictRuleDao.ets',
+   '748c619f36cf1acb3393a24d817b7051323c0d0559f247be2a0ab2a74c6dc24c'],
+  ['entry/src/main/ets/data/dao/HighlightTagRuleDao.ets',
+   '1c0442ac9e76e6689ca7d70fcac7b121750a0a03e49235c3e6a6a3b585234ed4'],
+  ['entry/src/main/ets/data/dao/HomepageCustomSetDao.ets',
+   'c3a80a36c061a938bf36b2403e5f6778e76a9b669c02b7f62b90d27f64e22e85'],
+  ['entry/src/main/ets/data/dao/HomepageModuleDao.ets',
+   '4aa7cbdff285d8ec59c3c99fc4e4aab8045c73a90fb16b19d542d9e11dd6b2f8'],
+  ['entry/src/main/ets/data/dao/HttpTTSDao.ets',
+   '17b811be21891eec65d061d1f823fca66e3ba2a1a8e15b1fcda3a0f3b932aa87'],
+  ['entry/src/main/ets/data/dao/ReadAloudVoiceDao.ets',
+   'bd8fc8641fd490a53b5de1f3ffe33d3ee016bb7dc7afc87781bf5af8c06002d0'],
+  ['entry/src/main/ets/data/dao/ReplaceRuleDao.ets',
+   '49571ab9fcd4d0ac0606947d5c14d325b7bb6636d0976b71a9fe1f20da66581c'],
+  ['entry/src/main/ets/data/dao/RssArticleDao.ets',
+   '8da65e869a34c9614a1a5c1ba52836612bdad66f585e242de9d28d1ea55bd717'],
+  ['entry/src/main/ets/data/dao/RssReadRecordDao.ets',
+   '1d28edce34c3b3a404901c920508e512cf63c1f2c4996bf6bfe9040f09c75646'],
+  ['entry/src/main/ets/data/dao/RssStarDao.ets',
+   '7e93cc8b3385ef480a06199edfc131dfff5f31301c359e6a86a2123f1db6dcf2'],
+  ['entry/src/main/ets/data/dao/RuleSubDao.ets',
+   '173ddc6994b663bef04f024d60da8c8c807c1f4a48341bd24653e972a54b5ba7'],
+  ['entry/src/main/ets/data/dao/TagGroupRuleDao.ets',
+   '66803217484c61e157090011465eda04447deb4b8fdaf161887bb317b2088218'],
+  ['entry/src/main/ets/data/dao/TxtTocRuleDao.ets',
+   'f4f91cb3b1f97cfbf907e157aa0bdaea8ae29276681cbe9e9a75255f735ac0ba'],
+  ['entry/src/main/ets/data/entities/BookGroup.ets',
+   '7ad8ce88ccf63cf696add212db265e05ec348c38439794308e2e1415e5634444'],
+  ['entry/src/main/ets/data/entities/BookShelfItem.ets',
+   'bb0f2b7238c0f473aecb1f59084c7eb23735aaa16ed4ff657aa1a5934410ef65'],
+  ['entry/src/main/ets/data/entities/BookVoiceBindingEntity.ets',
+   'ab6ba22cd0b15fb6bdc7ab6dc464f32d1f54199e0e3d0558829f170757fbf994'],
+];
 
 const COPY_SET = [
   ['entry/src/main/ets/data/dao/BookmarkDao.ets', 'entry/src/main/ets/data/dao/BookmarkDao.ts'],
@@ -131,6 +178,9 @@ function fail(message) {
   process.stderr.write('prepare(repoimpl-wave1): ' + message + '\n');
   process.exit(2);
 }
+
+// 产品依赖钉断言：调用方只给数据（产品路径 / 钉值），判据在共享模块里只有一份。
+assertProductPins({ selfRoot: REPO, caseDir: join(HERE, '..',), pins: PRODUCT_PINS, fail });
 
 // 第一遍：读源 + 收集全部 export interface 名（strip-types 擦接口 → import 它们必须写 import type）
 const rendered = new Map();
