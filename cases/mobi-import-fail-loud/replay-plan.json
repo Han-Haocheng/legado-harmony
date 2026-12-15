@@ -1,0 +1,255 @@
+{
+  "out": "out/mobi-import-fail-loud",
+  "nodeArgs": [
+    "--experimental-strip-types",
+    "--no-warnings"
+  ],
+  "entry": "replay-import.ts",
+  "files": [
+    {
+      "src": "entry/src/main/ets/service/ImportService.ets",
+      "out": "ImportService.ts",
+      "replaces": [
+        [
+          "from '@kit.AbilityKit'",
+          "from './KitStubs.ts'"
+        ],
+        [
+          "from '@kit.BasicServicesKit'",
+          "from './KitStubs.ts'"
+        ],
+        [
+          "from '@kit.CoreFileKit'",
+          "from './KitStubs.ts'"
+        ],
+        [
+          "from '../data/entities/Book'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../data/entities/BookChapter'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../utils/AppLog'",
+          "from './SupportStub.ts'"
+        ],
+        [
+          "from '../data/repository/BookRepository'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../data/dao/BookChapterDao'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../data/AppDatabase'",
+          "from './SupportStub.ts'"
+        ],
+        [
+          "from './BookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from './TxtBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from './EpubBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from '../lib/umd/UmdBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from './PdfBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from '../model/localBook/LocalBook'",
+          "from './SupportStub.ts'"
+        ],
+        [
+          "from './localBook/import/ImportPlatform'",
+          "from './ImportPlatformSpy.ts'"
+        ],
+        [
+          "from '../help/book/BookExtensions'",
+          "from './BookExtensions.ts'"
+        ],
+        [
+          "from './localBook/import/Models'",
+          "from './Models.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/service/ImportService.ets",
+      "out": "ImportServiceTampered.ts",
+      "replaces": [
+        [
+          "from '@kit.AbilityKit'",
+          "from './KitStubs.ts'"
+        ],
+        [
+          "from '@kit.BasicServicesKit'",
+          "from './KitStubs.ts'"
+        ],
+        [
+          "from '@kit.CoreFileKit'",
+          "from './KitStubs.ts'"
+        ],
+        [
+          "from '../data/entities/Book'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../data/entities/BookChapter'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../utils/AppLog'",
+          "from './SupportStub.ts'"
+        ],
+        [
+          "from '../data/repository/BookRepository'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../data/dao/BookChapterDao'",
+          "from './EntitiesStub.ts'"
+        ],
+        [
+          "from '../data/AppDatabase'",
+          "from './SupportStub.ts'"
+        ],
+        [
+          "from './BookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from './TxtBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from './EpubBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from '../lib/umd/UmdBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from './PdfBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
+          "from '../model/localBook/LocalBook'",
+          "from './SupportStub.ts'"
+        ],
+        [
+          "from './localBook/import/ImportPlatform'",
+          "from './ImportPlatformSpy.ts'"
+        ],
+        [
+          "from '../help/book/BookExtensions'",
+          "from './BookExtensions.ts'"
+        ],
+        [
+          "from './localBook/import/Models'",
+          "from './Models.ts'"
+        ],
+        [
+          "rejected.length > 0",
+          "false && rejected.length > 0"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/help/book/BookExtensions.ets",
+      "out": "BookExtensions.ts",
+      "replaces": [
+        [
+          "from \"../../data/entities/Book\"",
+          "from \"./EntitiesStub.ts\""
+        ],
+        [
+          "from \"../../data/entities/BookGroup\"",
+          "from \"./EntitiesStub.ts\""
+        ],
+        [
+          "from \"../../data/entities/TagGroupRule\"",
+          "from \"./EntitiesStub.ts\""
+        ],
+        [
+          "from \"../../data/dao/BookDao\"",
+          "from \"./EntitiesStub.ts\""
+        ],
+        [
+          "from \"../../data/dao/BookGroupDao\"",
+          "from \"./EntitiesStub.ts\""
+        ],
+        [
+          "from \"../../utils/MD5Utils\"",
+          "from \"./SupportStub.ts\""
+        ],
+        [
+          "from \"../../utils/JavaRegexCompat\"",
+          "from \"./SupportStub.ts\""
+        ],
+        [
+          "from \"../../utils/kt/KtRegex\"",
+          "from \"./SupportStub.ts\""
+        ],
+        [
+          "from \"../../service/localBook/import/Models\"",
+          "from \"./Models.ts\""
+        ],
+        [
+          "from \"../../constant/BookType\"",
+          "from \"./SupportStub.ts\""
+        ],
+        [
+          "from \"../../service/localBook/import/Utils\"",
+          "from \"./Utils.ts\""
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/service/localBook/import/Models.ets",
+      "out": "Models.ts"
+    },
+    {
+      "src": "entry/src/main/ets/service/localBook/import/Utils.ets",
+      "out": "Utils.ts"
+    }
+  ],
+  "extraCopies": [
+    {
+      "src": "cases/mobi-import-fail-loud/replay-import.ts",
+      "out": "replay-import.ts"
+    },
+    {
+      "src": "cases/mobi-import-fail-loud/stubs/ImportPlatformSpy.ts",
+      "out": "ImportPlatformSpy.ts"
+    },
+    {
+      "src": "cases/mobi-import-fail-loud/stubs/KitStubs.ts",
+      "out": "KitStubs.ts"
+    },
+    {
+      "src": "cases/mobi-import-fail-loud/stubs/EntitiesStub.ts",
+      "out": "EntitiesStub.ts"
+    },
+    {
+      "src": "cases/mobi-import-fail-loud/stubs/ParsersStub.ts",
+      "out": "ParsersStub.ts"
+    },
+    {
+      "src": "cases/mobi-import-fail-loud/stubs/SupportStub.ts",
+      "out": "SupportStub.ts"
+    }
+  ],
+  "note": "重放改写：① @kit.* / 实体 / DAO / 解析器 / LocalBook / AppDatabase / Logger → cases/mobi-import-fail-loud/stubs/ 下的同名最小替身（各自文件头写可证/失效范围）；② ImportPlatform → spy 替身（只记录写入链三入口）；③ isMobiFileName / FileDoc / NoStackTraceException / Utils（endsWithIgnoreCase）保持产品真码；④ ImportServiceTampered.ts 是同一产品的拆闸副本（rejected.length > 0 置 false），只作阳性对照，不入产品树。runner 的 replaces 是 String.replace（只替第一处），全部模式各只出现一次。"
+}

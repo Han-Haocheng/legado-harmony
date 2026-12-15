@@ -1,0 +1,189 @@
+{
+  "note": "#345 拒识判据（手写，禁改判据迁就实现）：4 个拒识场景显式抛 NoStackTraceException 且写链零调用、books 行数 2→2、writtenUrls 空；txt 对照放行；拆闸阳性对照必须无错且写链被调；静态读数核闸口序/识别面/后缀表。46 项。",
+  "results": [
+    {
+      "case": "fixture.mobiMagic",
+      "value": "BOOKMOBI"
+    },
+    {
+      "case": "mobi.errorName",
+      "value": "NoStackTraceException"
+    },
+    {
+      "case": "mobi.errorPrefix",
+      "value": "true"
+    },
+    {
+      "case": "mobi.errorContains",
+      "value": "true"
+    },
+    {
+      "case": "mobi.platformCalls",
+      "value": "construct"
+    },
+    {
+      "case": "mobi.rowsBefore",
+      "value": "2"
+    },
+    {
+      "case": "mobi.rowsAfter",
+      "value": "2"
+    },
+    {
+      "case": "mobi.writtenUrls",
+      "value": "0"
+    },
+    {
+      "case": "azw3.errorName",
+      "value": "NoStackTraceException"
+    },
+    {
+      "case": "azw3.errorPrefix",
+      "value": "true"
+    },
+    {
+      "case": "azw3.errorContains",
+      "value": "true"
+    },
+    {
+      "case": "azw3.platformCalls",
+      "value": "construct"
+    },
+    {
+      "case": "azw3.rowsBefore",
+      "value": "2"
+    },
+    {
+      "case": "azw3.rowsAfter",
+      "value": "2"
+    },
+    {
+      "case": "azw3.writtenUrls",
+      "value": "0"
+    },
+    {
+      "case": "azw.errorName",
+      "value": "NoStackTraceException"
+    },
+    {
+      "case": "azw.errorPrefix",
+      "value": "true"
+    },
+    {
+      "case": "azw.errorContains",
+      "value": "true"
+    },
+    {
+      "case": "azw.platformCalls",
+      "value": "construct"
+    },
+    {
+      "case": "azw.rowsBefore",
+      "value": "2"
+    },
+    {
+      "case": "azw.rowsAfter",
+      "value": "2"
+    },
+    {
+      "case": "azw.writtenUrls",
+      "value": "0"
+    },
+    {
+      "case": "upper.errorName",
+      "value": "NoStackTraceException"
+    },
+    {
+      "case": "upper.errorPrefix",
+      "value": "true"
+    },
+    {
+      "case": "upper.errorContains",
+      "value": "true"
+    },
+    {
+      "case": "upper.platformCalls",
+      "value": "construct"
+    },
+    {
+      "case": "upper.rowsBefore",
+      "value": "2"
+    },
+    {
+      "case": "upper.rowsAfter",
+      "value": "2"
+    },
+    {
+      "case": "upper.writtenUrls",
+      "value": "0"
+    },
+    {
+      "case": "mixed.errorName",
+      "value": "NoStackTraceException"
+    },
+    {
+      "case": "mixed.errorContains",
+      "value": "true"
+    },
+    {
+      "case": "mixed.platformCalls",
+      "value": "construct"
+    },
+    {
+      "case": "mixed.rowsAfter",
+      "value": "2"
+    },
+    {
+      "case": "txtControl.threw",
+      "value": "false"
+    },
+    {
+      "case": "txtControl.prepareCalled",
+      "value": "true"
+    },
+    {
+      "case": "tampered.threw",
+      "value": "false"
+    },
+    {
+      "case": "tampered.writeChainEntered",
+      "value": "true"
+    },
+    {
+      "case": "static.isMobiImportPresent",
+      "value": "true"
+    },
+    {
+      "case": "static.gateBeforePrepare",
+      "value": "true"
+    },
+    {
+      "case": "static.explicitThrowPresent",
+      "value": "true"
+    },
+    {
+      "case": "static.suffixFilterKept",
+      "value": "true"
+    },
+    {
+      "case": "static.secondGuardPresent",
+      "value": "true"
+    },
+    {
+      "case": "static.secondGuardOrder",
+      "value": "true"
+    },
+    {
+      "case": "static.extMobi",
+      "value": "true"
+    },
+    {
+      "case": "static.extAzw3",
+      "value": "true"
+    },
+    {
+      "case": "static.extAzw",
+      "value": "true"
+    }
+  ]
+}
