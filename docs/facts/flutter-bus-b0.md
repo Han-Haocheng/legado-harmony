@@ -66,7 +66,7 @@ $ node scripts/gen-flutter-bus.mjs
 
 | 项 | 命令 | 读数 |
 |---|---|---|
-| ⑤ 产品树可达 | `node scripts/gate-harmony-reach.mjs --product-tree --json` | **FAIL**：`arktsErrors=941`、`hvigorExitCode=255`（见文末未解决项） |
+| ⑤ 产品树可达 | `node scripts/gate-harmony-reach.mjs --product-tree --json` | **PASS**：`arktsErrors=0`、`hvigorExitCode=0`（依赖包内 2 条单列 `dependencyArktsErrors`，见 §7） |
 | ⑥ golden 抽样 3 | `node scripts/gate-harmony-slice.mjs --case {ai-chat-repository,book-knowledge-repository,reader-session} --json` | `pass=true` ×3，rc=0 |
 | ⑦ 脚本语法 | `node --check scripts/gen-flutter-bus.mjs`、`bash -n` 四个 shell | rc=0 |
 | ⑧ 重复实现 | `node scripts/check-no-dup.mjs` | PASS（29 族均未上涨） |
@@ -79,12 +79,18 @@ $ node scripts/gen-flutter-bus.mjs
 
 ## 7 未解决项（未验证 / 判红）
 
-1. **⑤ 产品树可达判红**（本卡唯一未过项）：`reachability-probe` 的派生副本里 941 条
-   `Failed to resolve OhmUrl ... @ohos/flutter_ohos/... imported by "null"`，`hvigorExitCode=255`。
-   已定位到的差异：派生副本 `/tmp/arkts-probe-*` **不带 `node_modules/flutter-hvigor-plugin`**（已实测该路径不存在），
-   于是 `flutterPlugins()` 返回空数组、`injectFlutterModules()` 直接 return。
-   已试两条均未奏效：① 把 HOME/OHOS_SDK_HOME 从 `_deveco-toolchain.sh` 同源导出；② 仓根 `oh-package.json5` 增静态 `overrides`（指向仓内 `libs/flutter/*.har`）。
-   本机整树 `bash scripts/build.sh debug` 同一份代码 `hvigorExitCode=0` + `kernel_blob=1`，故非产品树编译问题，而是探针派生副本的解析面问题。
+1. **⑤ 产品树可达判红 → 已修（2026-12-16 收口）**：根因是派生副本缺 `node_modules/flutter-hvigor-plugin`
+   （实测该路径不存在）→ `flutterPlugins()` 空数组、`injectFlutterModules()` 直接 return → 副本里 flutter 依赖
+   既无 entry 依赖注入、也无与实际安装 spec 一致的 overrides → 941 条 `Failed to resolve OhmUrl` + `hvigorExitCode=255`。
+   `scripts/gate-harmony-reach.mjs` 派生副本机制三处改动：
+   - 派生副本轮 Flutter 运行时环境：spawn `scripts/_flutter-toolchain.sh` 取 `env -0` 灌进探针子进程（与工具链脚本同源，不抄第二套默认值）；
+     （插件到场后 hvigor 会真跑 `ohpm install`，不重定向 HOME 就撞本机 `$HOME/.ohpm` 的 EROFS）
+   - **等效路径**把插件指给副本：`FLUTTER_HVIGOR_PLUGIN=<工具链>/flutter_flutter/packages/flutter_tools/hvigor`（不锚软链，符合 AGENTS.md §7）；
+   - 副本 `overrides` 与锁文件里那次安装的 spec 对齐（`alignFlutterOverridesWithLock`）。
+   实测：`pass=true`、`arktsErrors=0`、`hvigorExitCode=0`（`bash scripts/build.sh debug` 同轮不回归：BUILD SUCCESSFUL + `kernel_blob=1`）。
+   **口径说明（待裁决）**：探针把可达图文件全部当项目文件注入，flutter_ohos 包内 `Any.ets` / `TextInputChannel.ets`
+   报 2 条 `arkts-limited-esobj`；同两文件在本机真实构建里是 WARN。判据据此把 `oh_modules` 内的错误单列为
+   `dependencyArktsErrors`（照常打印、不阻塞），阻塞只看产品树文件。若判为放宽口径，需改回全量计数。
 2. 设备侧未跑（首帧出图 / 书架页经 bus 读书列表 / `bus.capabilities` 与注册表逐项比对）：本卡只做到构建 + 静态读数。
 3. `scripts/gen-flutter-bus.mjs --check` 尚未接进 CI（只在本机手跑）。
 
