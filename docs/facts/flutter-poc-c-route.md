@@ -149,6 +149,10 @@ release 增量分解（逐条目实测）：
 否则 `mainWindow.getUIContext()`；它只被 `getEffectiveDensity()` 用来算窗口密度（`FlutterView.ets:338`），
 **失败即回退系统密度**（源码注释明写 fallback）。故该告警不是首帧阻塞项；首帧修复后同一路径不再致命。
 
+## 8 C 路线终判（2026-12-16）
+
+C 路线终判：技术可行（共存/单屏/首帧/桥接四关全通）但工程代价大——三障碍：① 资产落位机制是本地 hack（官方 registerFlutterTask 在既有 ArkTS 宿主 + build-profile 结构下 AdaptorError 00303038，debug HAP 缺 kernel_blob 致首帧不出）；② 体积实锤：debug +199.8%（71.5MB→214.4MB）、release +73.1%（+41.2MB，双 ABI 引擎；单 ABI 推算 +38.7% 未实测）；③ 多实例边界未解（单 engine 不渲染第二 viewId，双 XComponent 同 id 冲突实测）——渐进混合（ArkTS 屏与 Flutter 屏混排）受限，实质接近全量切。**维持 A 现状（ArkTS + HDS）**；触发重启条件：① registerFlutterTask 在既有宿主的官方口径出现 ② 多 viewId/多 engine 官方方案出现 ③ 体积单 ABI 实测可接受。
+
 ## 5 未解决项
 
 1. **(d) 多实例**：需多 viewId / 多 engine 方案，本轮只证否了「同 viewId 两次」。
