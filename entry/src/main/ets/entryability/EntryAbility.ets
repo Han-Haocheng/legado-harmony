@@ -11,15 +11,20 @@ import { Constants } from '../common/Constants';
 import { PreferKey } from '../constant/PreferKey';
 import { TtsEngineRegistry } from '../help/audio/TtsEnginePort';
 import { SystemTtsEngine } from '../help/audio/SystemTtsEngine';
+import { FlutterAbility, FlutterEngine } from '@ohos/flutter_ohos';
+import { BusChannels } from '../bridge/BusChannels';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'Legado';
 
-export default class EntryAbility extends UIAbility {
+export default class EntryAbility extends FlutterAbility {  // Flutter 引擎宿主（issue #511 B0）
   /** 主窗口：状态栏与窗口底色都要随色板重设（见 entryability/SystemBarTheme.ets） */
-  private mainWindow: window.Window | null = null;
+  /** 命名避开 FlutterAbility 的 private mainWindow（同名私有属性会导致 "incorrectly extends" 编译错） */
+  private entryMainWindow: window.Window | null = null;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    // FlutterAbility.onCreate 是引擎唯一入口（建 delegate/engine、pushUIAbility），必须最先跑
+    super.onCreate(want, launchParam);
     // ① 先把外观定下来（同步、短路径）。窗口在这之后才创建，startWindowBackground 才可能按
     //    暗色解析。不能等 AppConfigBootstrap.ready()：那是异步读盘（getPreferences + loadAll），
     //    实测等到它就绪时系统早已按「系统亮色」画完启动背景 → 暗色冷启动整屏 #FFFFFF ≈1.4s
@@ -62,21 +67,17 @@ export default class EntryAbility extends UIAbility {
 
   onDestroy(): void {
     hilog.info(DOMAIN, TAG, 'EntryAbility onDestroy');
+    super.onDestroy();
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    windowStage.loadContent('pages/Index', (err) => {
-      if (err.code) {
-        hilog.error(DOMAIN, TAG, 'loadContent failed: %{public}s', JSON.stringify(err));
-        return;
-      }
-      hilog.info(DOMAIN, TAG, 'loadContent succeeded');
-      // 内容装载成功后才拿得到主窗口（@ohos.window.d.ts:9274 WindowStage.getMainWindowSync）
-      this.mainWindow = windowStage.getMainWindowSync();
-      // 兜底：启动窗口由系统绘制，若它仍是亮的，主窗口一出现就把自身底色设成页面色，
-      // 把「splash 亮 → 首帧暗」之间可能残留的白帧压到 ≤1 帧。
-      this.applyWindowChrome();
-    });
+    // FlutterAbility.onWindowStageCreate 自己 loadContent(pagePath(), storage) 并把 viewId 写进 LocalStorage；
+    // 这里不再二次 loadContent（重复装载会踩首屏），窗口工作改到 super 之后同步做。
+    super.onWindowStageCreate(windowStage);
+    this.entryMainWindow = windowStage.getMainWindowSync();
+    // 兜底：启动窗口由系统绘制，若它仍是亮的，主窗口一出现就把自身底色设成页面色，
+    // 把「splash 亮 → 首帧暗」之间可能残留的白帧压到 ≤1 帧。
+    this.applyWindowChrome();
   }
 
   /**
@@ -90,14 +91,38 @@ export default class EntryAbility extends UIAbility {
 
   onWindowStageDestroy(): void {
     hilog.info(DOMAIN, TAG, 'EntryAbility onWindowStageDestroy');
+    super.onWindowStageDestroy();
   }
 
   onForeground(): void {
     hilog.info(DOMAIN, TAG, 'EntryAbility onForeground');
+    super.onForeground();
   }
 
   onBackground(): void {
     hilog.info(DOMAIN, TAG, 'EntryAbility onBackground');
+    super.onBackground();
+  }
+
+  /**
+   * 启动路由：默认与改动前完全一致（pages/Index）。
+   * Flutter 容器是 opt-in（启动参数 flutterHost=1），B0 不改变既有 ArkTS 入口行为。
+   */
+  pagePath(): string {
+    const want: Want | undefined = this.launchWant;
+    if (want !== undefined && want.parameters !== undefined) {
+      const raw: Object | undefined = want.parameters['flutterHost'];
+      if (raw !== undefined && raw !== null && String(raw) !== '0') {
+        return 'pages/FlutterHostPage';
+      }
+    }
+    return 'pages/Index';
+  }
+
+  /** 引擎就绪后挂总线：EntryAbility 只留这一行（通道细节在 bridge/BusChannels.ets） */
+  configureFlutterEngine(flutterEngine: FlutterEngine): void {
+    super.configureFlutterEngine(flutterEngine);
+    BusChannels.attach(flutterEngine);
   }
 
   /**
@@ -128,7 +153,7 @@ export default class EntryAbility extends UIAbility {
 
   /** 按当前 colorMode 重设窗口底色 + 状态栏；窗口还没就绪时静默跳过 */
   private applyWindowChrome(): void {
-    const win: window.Window | null = this.mainWindow;
+    const win: window.Window | null = this.entryMainWindow;
     if (win === null) {
       return;
     }

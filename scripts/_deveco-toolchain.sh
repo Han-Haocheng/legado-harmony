@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scripts/_deveco-toolchain.sh —— DevEco 工具链（SDK / hvigor / DEVECO_SDK_HOME）解析唯一真源（#333）
 #
-# build.sh 与 scripts/gate-harmony-reach.mjs 都从这里取前置，不再各写一套默认值：
+# build.sh 与 scripts/gate-harmony-reach.mjs 都从这里取前置，不再各写一套默认值（2026-12-16 起
+# 也统一带上 Flutter 侧环境：flutter 工具链可用时 export HOME/OHOS_SDK_HOME/HOS_SDK_HOME，见文件末尾）：
 # 修前 gate-harmony-reach 的缺省是 OHOS_BASE_SDK_HOME + <repo>/.ohos-tools（hvigor 6.26.9），
 # 与 build.sh 的 cmdline-tools hvigor（6.26.22）+ DEVECO_SDK_HOME=/opt/deveco-sdk 不同源，裸跑必红。
 #
@@ -77,6 +78,18 @@ deveco_resolve_toolchain() {
   # 只在非空时 export（空值 export 会撞 hvigor 00303217，2026-12-13 实测）。
   if [ -n "$DEVECO_SDK_HOME" ]; then
     export DEVECO_SDK_HOME
+  fi
+
+  # Flutter 前端（issue #511 B0）：flutter 工具链可用时在同一处导出 HOME / OHOS_SDK_HOME / HOS_SDK_HOME。
+  # 为什么必须在这里：① hvigor 的 ohpm install 只认 HOME（OHPM_HOME 无效），而本机 $HOME/.ohpm 是 EROFS；
+  # ② hvigor 内嵌的 flutter FlutterTask 需要 OHOS_SDK_HOME 指向合法 SDK 根（否则 flutter_tools 扫 /lost+found 崩）。
+  # 工具链不在的机器上 flutter_resolve_toolchain 直接返回 1，本分支不做任何 export（行为与改动前一致）。
+  if [ -f "$root/scripts/_flutter-toolchain.sh" ]; then
+    # shellcheck source=scripts/_flutter-toolchain.sh
+    REPO_ROOT="$root"
+    # shellcheck disable=SC1091
+    source "$root/scripts/_flutter-toolchain.sh"
+    flutter_resolve_toolchain || true
   fi
   return 0
 }

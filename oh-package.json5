@@ -3,6 +3,16 @@
   "name": "legado-harmony",
   "version": "1.0.0",
   "description": "Legado for HarmonyOS 7 (API 26)",
+  // Flutter 前端（issue #511 B0）：**静态** overrides，指向仓内 libs/flutter/*.har。
+  // 为什么静态：让 ohpm 解析不依赖 node_modules/flutter-hvigor-plugin（reachability-probe 的派生副本
+  // 不带 node_modules，插件不在时 entry 的 "@ohos/flutter_module": "" 就没法解析）。
+  // har 本体由 scripts/prepare-flutter-har.sh 落位（.gitignore 忽略）；插件在场时（build.sh 路径）
+  // flutter-hvigor-plugin 会覆盖同一批键到引擎缓存路径，值等价。
+  "overrides": {
+    "@ohos/flutter_ohos": "file:./libs/flutter/flutter_embedding.har",
+    "flutter_native_arm64_v8a": "file:./libs/flutter/flutter_native_arm64_v8a.har",
+    "@ohos/flutter_module": "file:./libs/flutter/flutter_module.har"
+  },
   "dependencies": {},
   "devDependencies": {}
 }
