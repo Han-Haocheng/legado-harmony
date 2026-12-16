@@ -15,8 +15,8 @@
  * 未移植：上游的 retainedChapters 按 (bookUrl, chapterIndex) 常驻（供应跨章预合成）；
  * 本端只做单章缓存（LRU 上限 8 章），跨章预取/预合成见 PORTING.md「未实现」。
  */
-import { Book } from '../../../data/entities/Book';
-import { BookChapter } from '../../../data/entities/BookChapter';
+import { Book } from '../../entities/Book';
+import { BookChapter } from '../../entities/BookChapter';
 import { AppModule } from '../../../di/AppModule';
 import { getAbsoluteURL } from '../../../service/source/engine/Utils';
 

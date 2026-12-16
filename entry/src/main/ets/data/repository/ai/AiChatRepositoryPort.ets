@@ -1,12 +1,12 @@
 import { AiChatConversation } from '../../../data/entities/AiChatConversation';
 import { AiChatMessage } from '../../../data/entities/AiChatMessage';
 import { AiMessagePart, AiMessagePartJson } from '../../../domain/model/AiMessageParts';
-import { AiChatRepository } from '../../../data/repository/AiChatRepository';
-import { AiChatPort } from './AiChatPorts';
+import { AiChatRepository } from '../AiChatRepository';
+import { AiChatPort } from '../../../domain/gateway/ai/AiChatPorts';
 
 /**
  * 把数据层 AiChatRepository（上游 data/repository/AiChatRepository.kt 的产品落地）
- * 适配成 UI 侧端口 AiChatPort（ui/ai/chat/AiChatPorts.ets，上游 AiChatGateway 的 UI 子集）。
+ * 适配成 UI 侧端口 AiChatPort（domain/gateway/ai/AiChatPorts.ets，上游 AiChatGateway 的 UI 子集）。
  *
  * 为什么需要这一层：AiChatModel 只认 AiChatPort，而产品里一直没有任何 AiChatPort 实现，
  * 于是对话页永远走「AI 数据层未就绪」占位。本类是该端口的第一个真实实现，方法逐个对应到
