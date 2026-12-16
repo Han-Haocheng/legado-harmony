@@ -1229,7 +1229,7 @@
         "视频循环",
         "videoLoop"
       ],
-      "note": "2026-12-16 issue #434/#435 登记（Lead 授权 2026-12-16）：canonical = 视频设置面板（PR #474 引入并已合入 main，PR #475 补长按键注记）。五键全部读写既有 PreferKey（videoPlaySpeed / videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled），零新增键、不进 help/config/settings/** 实体；行族复用 ui/common/settings/**（SliderRow / SwitchRow），不手写第二套行。播放速度映射（VIDEO_SPEED_OPTIONS + 百分数互转 + 读 readVideoSpeedIndex / 写 writeVideoSpeedIndex）是本仓唯一实现，本屏局部 const SPEEDS 已在同一 PR 删除（替换即删除）；只有 videoPlaySpeed 有消费点（本屏 Video currentProgressRate），其余四键先只落偏好（消费者归 #434 主体区 C6b / 弹幕数据面 / PiP 能力卡）。未接：videoLongPressSpeed 待长按手势引入后启用（面板内 SettingsHintText 如实标注）；循环开关 2026-12-16 用户批准为 videoLoopEnabled（本端新增键，常量 KEY_VIDEO_LOOP 放 VideoSettingsPanel.ets 使用点，不进 PreferKey.ets——生成物手补会被再生成清掉，先例 LAST_TAB_KEY；行 + 读写已落地，onFinish 消费归 #434 主体并入后的跟进卡）。"
+      "note": "2026-12-16 issue #434/#435 登记（Lead 授权 2026-12-16）：canonical = 视频设置面板（PR #474 引入并已合入 main，PR #475 补长按键注记）。五键全部读写既有 PreferKey（videoPlaySpeed / videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled），零新增键、不进 help/config/settings/** 实体；行族复用 ui/common/settings/**（SliderRow / SwitchRow），不手写第二套行。播放速度映射（VIDEO_SPEED_OPTIONS + 百分数互转 + 读 readVideoSpeedIndex / 写 writeVideoSpeedIndex）是本仓唯一实现，本屏局部 const SPEEDS 已在同一 PR 删除（替换即删除）；只有 videoPlaySpeed 有消费点（本屏 Video currentProgressRate），其余四键先只落偏好（消费者归 #434 主体区 C6b / 弹幕数据面 / PiP 能力卡）。未接：videoLongPressSpeed 待长按手势引入后启用（面板内 SettingsHintText 如实标注）；循环开关 2026-12-16 用户批准为 videoLoopEnabled（本端新增键，常量 KEY_VIDEO_LOOP 放 VideoSettingsPanel.ets 使用点，不进 PreferKey.ets——生成物手补会被再生成清掉，先例 LAST_TAB_KEY；行 + 读写已落地，onFinish 消费归 #434 视频主体的跟进卡（#483 已合入 main））。"
     },
     {
       "id": "readAloudSettingsPanel",

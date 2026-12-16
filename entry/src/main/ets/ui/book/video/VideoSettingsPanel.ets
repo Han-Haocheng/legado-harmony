@@ -28,8 +28,8 @@
  *   videoPlaySpeed → 本屏 Video 构造参数 currentProgressRate（VideoPlayerScreen.ets，唯一消费点）
  *   videoAutoPlay / videoStartFull → #434 C6b 起真实消费：视频 onPrepared 后起播 / 首次准备完成后 requestFullscreen(true)；
  *     两处与消费点共用本文件的 readVideoAutoPlay / readVideoStartFull 读出口（不新起第二份读法）
- *   videoLoopEnabled → 消费点未接线：本卡只做「行 + 读写」，onFinish 播完回到开头的消费归 #434 视频主体并入后的
- *     跟进卡（本卡不碰 VideoPlayerScreen，避开同文件冲突）；读出口 readVideoLoop() 已备好，跟进卡直接用。
+ *   videoLoopEnabled → 消费点未接线：本卡只做「行 + 读写」，onFinish 播完回到开头的消费归 #434 视频主体的跟进卡
+ *     （#483 已合入 main；本卡不碰 VideoPlayerScreen，避开同文件冲突）；读出口 readVideoLoop() 已备好，跟进卡直接用。
  *   videoDanmakuShow / videoFloatingEnabled → 消费点未接线：弹幕数据面未移植、悬浮窗需 PiP 能力（后续卡）。
  *
  * 未接线项：videoLongPressSpeed（上游 VideoPlay.kt:176-178，VideoSettingsSheet 的 press_speed 滑杆）
@@ -201,7 +201,7 @@ export struct VideoSettingsPanel {
         })
         SwitchRow({
           title: '循环',
-          description: '播放结束回到开头（videoLoopEnabled）；消费点接线中：onFinish 回到开头归 #434 视频主体并入后的跟进卡',
+          description: '播放结束回到开头（videoLoopEnabled）；消费点接线中：onFinish 回到开头由 #434 视频主体的跟进卡接（本卡不碰 VideoPlayerScreen）',
           checked: this.loopEnabled,
           rowKey: KEY_VIDEO_LOOP,
           onCheckedChange: (value: boolean): void => {
