@@ -90,7 +90,11 @@ $ node scripts/gen-flutter-bus.mjs
    实测：`pass=true`、`arktsErrors=0`、`hvigorExitCode=0`（`bash scripts/build.sh debug` 同轮不回归：BUILD SUCCESSFUL + `kernel_blob=1`）。
    **口径说明（待裁决）**：探针把可达图文件全部当项目文件注入，flutter_ohos 包内 `Any.ets` / `TextInputChannel.ets`
    报 2 条 `arkts-limited-esobj`；同两文件在本机真实构建里是 WARN。判据据此把 `oh_modules` 内的错误单列为
-   `dependencyArktsErrors`（照常打印、不阻塞），阻塞只看产品树文件。若判为放宽口径，需改回全量计数。
+   `dependencyArktsErrors`（JSON 字段 + 摘要行照常打印，不阻塞），阻塞只看产品树文件；分类**严格按路径**：只有
+   `/oh_modules/.ohpm/` 解析面内的文件计入单列，任何产品树路径一律进阻塞 `arktsErrors`。
+   2026-12-16 Lead 裁定：定性为**门禁误报修正**（同两文件在真实构建里是 WARN，先例 #333/#445/#477），不判放宽。
+   登记：`docs/known-deviations.md`「环境与工具链」节同名条目（两份文档互相指针）。实测 `pass=true / arktsErrors=0 /
+   dependencyArktsErrors=2 / arktsErrorsRaw=2 / hvigorExitCode=0`。
 2. 设备侧未跑（首帧出图 / 书架页经 bus 读书列表 / `bus.capabilities` 与注册表逐项比对）：本卡只做到构建 + 静态读数。
 3. `scripts/gen-flutter-bus.mjs --check` 尚未接进 CI（只在本机手跑）。
 

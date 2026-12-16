@@ -309,8 +309,10 @@ function printPrerequisiteHelp(prerequisites) {
 // 同两个文件在本机真实 hvigor 构建里是 WARN（scripts/build.sh 的 3905 条 warn 里）。
 // 为让判据与构建口径一致，阻塞只算**产品树文件**的错误，依赖包错误单列 dependencyArktsErrors（照常打印）。
 function isDependencyFile(row) {
+  // 严格按路径：只认 **oh_modules/.ohpm 解析面**内的文件（第三方包源码的唯一落点）。
+  // 其余任何路径——含产品树 entry/src、cmp/、lib/——一律进阻塞计数 arktsErrors，不因名字像依赖而豁免。
   const file = String(row !== null && typeof row === 'object' && row.file ? row.file : '')
-  return file.includes('/oh_modules/') || file.includes('oh_modules/.ohpm')
+  return file.includes('/oh_modules/.ohpm/')
 }
 
 function judgeReachReport(payload) {
@@ -339,7 +341,15 @@ function judgeReachReport(payload) {
     ' injectedFiles=' + String(payload.injectedFiles === undefined ? '?' : payload.injectedFiles) +
     ' missing=' + String(missingCount) +
     ' hvigorExitCode=' + String(payload.hvigorExitCode === undefined ? '?' : payload.hvigorExitCode)
-  return { pass: reasons.length === 0, reasons, detail }
+  // 三个字段独立可审计：arktsErrors（阻塞，仅产品树）/ dependencyArktsErrors（单列，不阻塞）/ arktsErrorsRaw（探针原始计数）
+  return {
+    pass: reasons.length === 0,
+    reasons,
+    detail,
+    arktsErrors: blockingErrors,
+    dependencyArktsErrors: dependencyRows.length,
+    arktsErrorsRaw: payload.arktsErrors,
+  }
 }
 
 function errorSample(payload, count) {
@@ -686,7 +696,10 @@ function runProductTree(options) {
     sdk: prerequisites.sdkDir,
     hvigor: prerequisites.hvigorDir,
     reportPath,
-    judge: 'arktsErrors === 0 && hvigorExitCode === 0 && spawnError === null',
+    judge: '产品树 arktsErrors === 0 && hvigorExitCode === 0 && spawnError === null（oh_modules/.ohpm 解析面内的错误单列 dependencyArktsErrors，不阻塞）',
+    arktsErrors: verdict.arktsErrors,
+    dependencyArktsErrors: verdict.dependencyArktsErrors,
+    arktsErrorsRaw: verdict.arktsErrorsRaw,
     pass: verdict.pass,
     reasons: verdict.reasons,
     detail: verdict.detail,
@@ -704,6 +717,7 @@ function runProductTree(options) {
     console.log('  hvigor: ' + prerequisites.hvigorDir)
     console.log('  报告:   ' + reportPath)
     console.log('  判据:   ' + verdict.detail)
+    console.log('  错误:   arktsErrors(产品树)=' + String(verdict.arktsErrors) + '  dependencyArktsErrors(依赖包)=' + String(verdict.dependencyArktsErrors) + '  原始=' + String(verdict.arktsErrorsRaw))
     console.log('  结论:   ' + (verdict.pass ? 'PASS' : 'FAIL ' + verdict.reasons.join(' ')))
     console.log('  耗时:   ' + durationMs + 'ms')
   }
@@ -729,6 +743,9 @@ function runProbeJson(file, options) {
     pass: verdict.pass,
     reasons: verdict.reasons,
     detail: verdict.detail,
+    arktsErrors: verdict.arktsErrors,
+    dependencyArktsErrors: verdict.dependencyArktsErrors,
+    arktsErrorsRaw: verdict.arktsErrorsRaw,
     errorSample: errorSample(payload, 5),
   }
   if (options.json) console.log(JSON.stringify(report, null, 2))
