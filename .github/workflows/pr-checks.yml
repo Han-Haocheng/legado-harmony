@@ -234,16 +234,29 @@ jobs:
           '
 
       # cmd 漂移自查的前置：--check-cmd-drift 会真跑每个 grep 族的 cmd，需要 ripgrep。
-      # ubuntu-latest 镜像不自带 rg（2026-12-03 实测：command -v rg 为空，本步先红在「缺前置」上），所以显式装。
-      - name: 安装 ripgrep（cmd 漂移自查的前置）
+      # ubuntu-latest 镜像不自带 rg（2026-12-03 实测：command -v rg 为空，本步先红在「缺前置」上）。
+      # #479：原实现用 \`sudo apt-get update/install ripgrep\` 装，对外部 apt 源零容错——2026-12-15 PR #426
+      # 撞 packages.microsoft.com 403/仓库不再签名 → exit 100 假红（同 workflow 近 9 次仅此一次失败）。
+      # 改为固定版本静态二进制 + sha256 校验：不经过 apt、不依赖任何外部 apt 源（资产取自 ripgrep 官方
+      # release，与本 workflow 既有的 kotlin-compiler / 上游 clone 同源同级）。
+      # 判据（#479 ②③，防回退）：rg 必须真实可用；找不到 rg 一律 fail-loud，禁 \`|| echo skip\` 类放行。
+      - name: 安装 ripgrep（静态二进制 · sha256 校验 · 不依赖 apt 源）
+        env:
+          RG_VERSION: '14.1.1'
+          RG_SHA256: '4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e'
         run: |
           set -uo pipefail
           if command -v rg >/dev/null 2>&1; then
             echo "rg 已存在：$(rg --version | head -1)"
             exit 0
           fi
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ripgrep
+          asset="ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$asset.tar.gz" \
+            "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/${asset}.tar.gz"
+          cd "$RUNNER_TEMP"
+          echo "${RG_SHA256}  ${asset}.tar.gz" | sha256sum -c --strict -
+          tar -xzf "${asset}.tar.gz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/$asset/rg" /usr/local/bin/rg
           if ! command -v rg >/dev/null 2>&1; then
             echo "::error::ripgrep 安装后仍找不到 rg：cmd 漂移自查无法运行，这不是通过"
             exit 1
@@ -267,6 +280,39 @@ jobs:
             1) echo "::error::cmd 与检测器不一致（上方 DRIFT 行给出族名与两个读数）"; exit 1 ;;
             *) echo "::error::--check-cmd-drift 以 rc=$rc 退出（2=用法/前置错误）：这不是通过"; exit 1 ;;
           esac
+
+      # #402 第二步 A 方案（可入门禁，接线时基线 0）：case 产品依赖漂移检测。
+      # 为什么：case 定稿后产品文件被改会静默漂移——① case 里钉的产品 sha 过期、② 重放清单缺新 import
+      # （ERR_INVALID_MODULE_SPECIFIER），两者都只能靠别的卡偶然撞出来（#398 收口发现该现象）。
+      # 接线依据：PR #457 正文「待用户批的 CI 接线步骤」第 1 条；2026-12-16 用户批准改 .github/workflows/**。
+      # 路径过滤：entry/**、cmp/**、kmp/**、cases/**、本脚本本体；非 PR 事件或 base 不可达一律 fail-closed 照跑。
+      # 语义边界（判据主源 = 脚本头部注释）：本步只判「依赖是否漂移」；sha 漂移是否等于行为已变，由 --json 的
+      # requiresCaseRerun 交人工复跑 case 处置，本步不替人下这个结论。
+      - name: case 产品依赖漂移（--changed · 路径过滤 entry/cmp/kmp/cases）
+        run: |
+          set -uo pipefail
+          base="origin/${{ github.base_ref || 'main' }}"
+          if [ "${{ github.event_name }}" = "pull_request" ] && git rev-parse --verify "$base" >/dev/null 2>&1; then
+            files=$(git diff --name-only "$base...HEAD")
+            if ! printf '%s\n' "$files" | grep -qE '^(entry/|cmp/|kmp/|cases/|scripts/check-case-pin-drift[.]mjs$)'; then
+              echo "未命中产品依赖面（entry/** cmp/** kmp/** cases/** scripts/check-case-pin-drift.mjs）：本步跳过"
+              exit 0
+            fi
+          else
+            echo "非 PR 事件或 base $base 不可达：不做路径过滤，照跑（fail-closed）"
+          fi
+          node scripts/check-case-pin-drift.mjs --changed
+
+      # case 口径门禁（全量跑）：case.json / README 的复现命令、产物落点、非切片判定等口径统一
+      # （判据主源 = 脚本头部注释）。接线依据：2026-12-16 用户批准改 .github/workflows/**；
+      # 触发实例 #449（cases/restore-transaction-injection，2026-12-15 合入主干）——口径门禁不在 CI
+      # 就是覆盖缺口，靠人记得手跑等于没有。
+      # fail-closed：脚本 rc 非 0（EXIT_VIOLATION）即红；只 warn 的项（artifact-missing 等）由脚本自己
+      # 分档，不在 CI 里另写第二套判据。
+      - name: case 口径门禁（check-case-conventions · 全量）
+        run: |
+          set -uo pipefail
+          node scripts/check-case-conventions.mjs
 
       # 2026-12-13 简化口径（#183）：门禁只查关联行；「未验证项」一节从强制降为建议（正文仍建议如实写）。
       - name: PR 正文硬要求（关联 issue 必带）
