@@ -28,7 +28,7 @@ node cases/readaloud-config-rows/verify.mjs --stage all --json
 
 | 文件 | sha256 |
 |---|---|
-| `entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets` | `c34121641c9e9bc23ccea4be06dc2ede21ec510d8700358debdadf451b4a9633` |
+| `entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets` | `c34121641c9e9bc23ccea4be06dc2ede21ec510d8700358debdadf451b4a9633`（2026-12-16 迁 import 后重跑复算，见 PR #506） |
 | `entry/src/main/ets/help/config/settings/ReadAloudSettings.ets` | `a49310405896e8ffcbb349016dc476008fb3789c08b0da80341d7e71620b6a36` |
 | `cases/readaloud-config-rows/verify.mjs` | `eff12b73cd39a6b09df55edfdac709f2f6866c1653fa4bdc70403d1ca2a8b4e7` |
 
