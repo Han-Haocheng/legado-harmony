@@ -617,3 +617,9 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 ## 设置族标题栏分工（#435 裁决③，2026-12-16）
 
 > 设置子页（无动作槽）＝ `SecondaryPage` 左对齐；带动作槽的设置根/列表页＝ `AppBar` 居中（`ConfigNavScreen` 不判违例）；系统标题栏仅白名单 3 条（`MainNavGraph.routeUsesSystemTitleBar`；本卡移出 `ROUTE_BOOK_CACHE_MANAGE` 前为 4 条）。同批修复：该路由移出白名单，消掉 `CacheMaintenanceScreen.ets:490-492` 自绘 `SettingsPage` 与系统栏同屏的双标题栏（#435 评论 7754412042 矩阵①；判据＝该路由组件树标题栏条数 = 1）。**可证范围**：行在场 + 字段 ↔ 键（`cases/readaloud-config-rows` 的 `s1.row.ttsSpeechRate` / `s1.row.ttsTimer` / `s1.row.readAloudByMediaButton`）。**失效范围**：与上游逐行对表时会多出 3 行，不要据此判『上游有 4 个 tab』。 |
+
+## 视频设置面板（ui/book/video，#434/#435，2026-12-16）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 「循环」开关 `videoLoopEnabled` 为本端新增键：上游 `model/VideoPlay.kt:166-192` 只有六个键（自动播放 / 起始全屏 / 长按倍速 / 播放速度 / 弹幕 / 悬浮窗），**无循环键** | 本端新增（2026-12-16 用户批准） | 可证：`grep -nE 'videoLoop|loopEnabled' /mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/VideoPlay.kt` 零命中；上游六键清单见同文件 `:166-192`。键常量 `KEY_VIDEO_LOOP` 放使用点 `entry/src/main/ets/ui/book/video/VideoSettingsPanel.ets`，**不进** `constant/PreferKey.ets` / `LocalPreferenceKeys.ets` —— 两文件是 `entry/src/main/ets/help/config/verify/gen-settings.mjs` 的生成物，手补键会在下次再生成时被清掉（先例 `ui/common/BookSheet.ets:55 LAST_TAB_KEY`）。读写沿用同族 int 形态（`compatDsBoolean` 读、`putInt(if (value) 1 else 0)` 写）。**失效范围**：本卡只落「面板行 + 偏好读写」，onFinish 播完回到开头的消费点未接线（归 #434 视频主体的跟进卡；#483 已合入 main）；不得据此说「视频已循环播放」。 |
