@@ -303,6 +303,17 @@ jobs:
           fi
           node scripts/check-case-pin-drift.mjs --changed
 
+      # case 口径门禁（全量跑）：case.json / README 的复现命令、产物落点、非切片判定等口径统一
+      # （判据主源 = 脚本头部注释）。接线依据：2026-12-16 用户批准改 .github/workflows/**；
+      # 触发实例 #449（cases/restore-transaction-injection，2026-12-15 合入主干）——口径门禁不在 CI
+      # 就是覆盖缺口，靠人记得手跑等于没有。
+      # fail-closed：脚本 rc 非 0（EXIT_VIOLATION）即红；只 warn 的项（artifact-missing 等）由脚本自己
+      # 分档，不在 CI 里另写第二套判据。
+      - name: case 口径门禁（check-case-conventions · 全量）
+        run: |
+          set -uo pipefail
+          node scripts/check-case-conventions.mjs
+
       # 2026-12-13 简化口径（#183）：门禁只查关联行；「未验证项」一节从强制降为建议（正文仍建议如实写）。
       - name: PR 正文硬要求（关联 issue 必带）
         if: github.event_name == 'pull_request'
