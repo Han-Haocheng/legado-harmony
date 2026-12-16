@@ -19,6 +19,8 @@ comm -23 /tmp/lc_open.txt /tmp/lc_close.txt | wc -l    # → 76
 
 读数（@c72dc447）：`aboutToAppear`=**96** 文件、`aboutToDisappear`=**22** 文件、`comm -23`=**76** 文件。
 
+**2026-12-16 更新（B 桶三修后，分支 `fix/issue-54-bbucket`，基线 `origin/main d88a879`）**：基线读数 `aboutToAppear`=**97**、`aboutToDisappear`=**22**、`comm -23`=**77**（比本页 `c72dc447` 登记时多 1 个新文件 `ui/book/video/VideoSettingsPanel.ets`，本轮同步判定并补登记在 §1 末行）。修后：`aboutToDisappear`=**24**、`comm -23`=**75** = A 桶 **74** + `ui/debug/CmpPilotScreen.ets`（已收，非 `aboutToDisappear`）。① ② 补齐 `aboutToDisappear` 后离开 `comm -23`；③ 按 SDK `d.ts` 求证「公开面无显式释放成员」，收口仍为 `onPageHide`（登记 `entry/src/main/ets/ui/debug/PORTING.md`）。
+
 - 卡面正文的 **58** 是 2026-12-02 旧读数（68/11，本轮 `docs/lifecycle-mapping.md` §4 仍留着该快照）；#54 开卡后新增页面把 68→96，故本次复核数为 **76**，旧 58 不再引用。
 - 不限后缀时 `git grep -l aboutToAppear`=104、`aboutToDisappear`=24、`comm -23`=83：多出的 7 条是纯文本提及（2 个 `docs/*.md` + 5 个 `PORTING.md`），**不是组件**，不计入本案。
 
@@ -29,7 +31,7 @@ comm -23 /tmp/lc_open.txt /tmp/lc_close.txt | wc -l    # → 76
 
 ### 0.1 副作用关键词全量筛（避免只看 body）
 
-22 词表（`setInterval|setTimeout|requestAnimationFrame|animateTo|animator|EventHub|emitter|commonEventManager|WebSocket|webSocket|connection.on|addObserver|registerObserver|observe(|onPageHide|setWindowSystemBarEnable|keepScreenOn|acquireWakeLock|dispose|release(|unsubscribe|.off(|.on(|worker|taskpool`）全仓 `*.ets` 扫描：74 个文件命中，**落在本案 76 文件里的只有 4 个**——`probe/LayoutMeasureProbe.ets`、`ui/main/bookshelf/BookshelfViewModel.ets`、`ui/debug/CmpPilotScreen.ets`、`ui/widget/components/SearchableSetting.ets`，逐条复核结论见 §1/§2 对应行。
+22 词表（`setInterval|setTimeout|requestAnimationFrame|animateTo|animator|EventHub|emitter|commonEventManager|WebSocket|webSocket|connection.on|addObserver|registerObserver|observe(|onPageHide|setWindowSystemBarEnable|keepScreenOn|acquireWakeLock|dispose|release(|unsubscribe|.off(|.on(|worker|taskpool`）全仓 `*.ets` 扫描：74 个文件命中，**落在本案 76 文件里的只有 4 个**——`probe/LayoutMeasureProbe.ets`、`ui/main/bookshelf/BookshelfViewModel.ets`、`ui/debug/CmpPilotScreen.ets`、`ui/widget/components/SearchableSetting.ets`，逐条复核结论见 §1/§2 对应行（2026-12-16 新增的 `ui/book/video/VideoSettingsPanel.ets` 同筛 0 命中，见 §1 末行）。
 
 另补扫 `subscribe|listener|register|observer.`，本案 76 文件里只有 2 个命中：`ui/book/source/edit/BookSourceEditView.ets`（2 行命中是书源字段名 `'eventListener'`）、`ui/common/TocSheet.ets`（命中是 LazyForEach `IDataSource` 的 `register/unregisterDataChangeListener` 协议，框架自管且 `unregister` 已实现）。
 
@@ -112,21 +114,22 @@ comm -23 /tmp/lc_open.txt /tmp/lc_close.txt | wc -l    # → 76
 | `entry/src/main/ets/ui/widget/components/CompactSettingItems.ets` | `dragValue = value`：@State 赋值 |
 | `entry/src/main/ets/ui/widget/components/LoadMoreFooter.ets` | `maybeAutoLoad()` → `onLoadMore()` 回调：无定时器 |
 | `entry/src/main/ets/ui/widget/components/SettingRows.ets` | `dragValue = value`：@State 赋值 |
+| `entry/src/main/ets/ui/book/video/VideoSettingsPanel.ets` | `aboutToAppear`(:136-148) 只读偏好（speedIndex/autoPlay/startFull/danmakuShow/floatingEnabled）；全文件副作用关键词 0 命中。**2026-12-16 补登记**（main 新增文件，不在原 76 名单内） |
 
-## 2. B 桶｜有副作用待修清单（3 文件）
+## 2. B 桶｜有副作用清单（3 文件；① ② 已修、③ 已收）
 
 | 文件 | 副作用类型 | 现状 | 建议收口点 | 依据（实测） |
 |---|---|---|---|---|
-| `entry/src/main/ets/ui/main/FloatingTabBar.ets` | 控制器↔共享 Scroller 绑定 | **未收** | `aboutToDisappear` 调 `this.controller.unbindScroller(ShellScroller.scroller)` | `aboutToAppear`(:105) → `tryBindScroller()`(:111-127) 循环 `controller.bindScroller(i, ShellScroller.scroller)`；SDK `@hms.hds.hdsBaseComponent.d.ets:5825` 定义 `bindScroller`、`:5835` 定义 `unbindScroller(scroller)`，`:5823` 注释原文 `@see unbindScroller should be called afterwards to unbind scroller`；本文件无对偶调用、无 `aboutToDisappear` |
-| `entry/src/main/ets/ui/widget/components/SearchableSetting.ets` | 一次性定时器（高亮复位） | **未收** | 保存 timer id，在 `aboutToDisappear` 里 `clearTimeout` | `aboutToAppear`(:81) → `tryLocate()`(:93-108) → `setTimeout(..., highlightMs)`(:105)：id 未保存、无清除路径 |
-| `entry/src/main/ets/ui/debug/CmpPilotScreen.ets` | 原生控制器句柄（NAPI） | **已收**（非 `aboutToDisappear`） | 已有 `onPageHide`(:39-40 `this.controller?.onPageHide()`) 对偶；若要满足卡面字面判据（`comm -23` 只剩 A 桶）则需补 `aboutToDisappear`；**该控制器是否需要进一步释放未验证**（本轮未做设备点检） | `aboutToAppear`(:17) → `nativeApi.MainArkUIViewController()`（try/catch 建控制器） |
+| `entry/src/main/ets/ui/main/FloatingTabBar.ets` | 控制器↔共享 Scroller 绑定 | **已修**（2026-12-16） | 已补 `aboutToDisappear`：`this.controller.unbindScroller(ShellScroller.scroller)`（`FloatingTabBar.ets:109-120`，与 `bound` 标记同源判定） | 原依据：`aboutToAppear`(:105) → `tryBindScroller()`(:124) 循环 `controller.bindScroller(i, ShellScroller.scroller)`；SDK `@hms.hds.hdsBaseComponent.d.ets:5825` 定义 `bindScroller`、`:5835` 定义 `unbindScroller(scroller)`，`:5823` 注释原文 `@see unbindScroller should be called afterwards to unbind scroller` |
+| `entry/src/main/ets/ui/widget/components/SearchableSetting.ets` | 一次性定时器（高亮复位） | **已修**（2026-12-16） | 已存 timer id（`SearchableSetting.ets:72-73`）并在 `aboutToDisappear` `clearTimeout`（`:87-93`）；`tryLocate` 挂新表前先清旧 id（`:115-122`） | 原依据：`aboutToAppear`(:83) → `tryLocate()` → `setTimeout(..., highlightMs)`（改前 :105）：id 未保存、无清除路径 |
+| `entry/src/main/ets/ui/debug/CmpPilotScreen.ets` | 原生控制器句柄（NAPI） | **已收**（非 `aboutToDisappear`；2026-12-16 按 SDK d.ts 求证） | `onPageHide`（`CmpPilotScreen.ets:45-47`）；**SDK 无显式释放**：公开接口 `ArkUIViewController` 无 release/dispose/close，`aboutToDisappear`/`onSurfaceDestroyed` 属 `InternalArkUIViewController`（非工厂返回类型）→ 调用方无显式释放可调 | 建：`CmpPilotScreen.ets:19`；类型链：`entry/src/main/cpp/types/libentry/Index.d.ts:3` → `cmp/ohpm/@cpf-kmp-cmp/compose/src/main/cpp/types/libcompose_arkui_utils/Index.d.ts:18-42`（公开）/ `:44-134`（Internal）；登记：`entry/src/main/ets/ui/debug/PORTING.md` |
 
 B 桶按类型小计：绑定型 **1**（`FloatingTabBar`）、定时器型 **1**（`SearchableSetting`）、原生句柄型 **1**（`CmpPilotScreen`，已收）。
 
 ## 3. 复算收口判据
 
-- **本次登记后**：`comm -23`（76 文件）应 ⊆ A∪B（73+3），**未分类 = 0**（下方自检命令 exit 0）。
-- **后续卡收口后**：`comm -23` 应只剩 **A 桶 73 文件**（B 桶 3 项都补上 `aboutToDisappear`/解绑/清定时器）；若卡主认可 `CmpPilotScreen` 的 `onPageHide:39-40` 已构成对偶、不补 `aboutToDisappear`，则为 **A ∪ {`ui/debug/CmpPilotScreen.ets`} = 74**。**两种口径的取舍属卡主裁定，本页不代裁。**
+- **2026-12-16 收口后（当前）**：`comm -23`（**75** 文件）= A 桶 **74** + `ui/debug/CmpPilotScreen.ets`（已收，非 `aboutToDisappear`），**未分类 = 0**（下方自检 exit 0）。① ② 补 `aboutToDisappear` 后已离开 `comm -23`；新出现的 `VideoSettingsPanel` 已判定入 A 桶。
+- **若要卡面字面判据（`comm -23` 只剩 A 桶）**：需给 `CmpPilotScreen` 补 `aboutToDisappear`——但 SDK 公开面无释放成员、该钩子不在工厂返回类型上，**该补法无 SDK 依据**；本页不代裁。
 - 机械自检（仓根执行；`node ≥18`）：
 
 ```bash
@@ -137,14 +140,14 @@ const onlyOpen=g("aboutToAppear").filter(f=>!g("aboutToDisappear").includes(f));
 const reg=[...fs.readFileSync("docs/facts/lifecycle-no-side-effect.md","utf8").matchAll(/^\| `([^`]+)`/gm)].map(m=>m[1]).sort();
 const un=onlyOpen.filter(f=>!reg.includes(f));
 console.log("onlyOpen="+onlyOpen.length+" registered="+reg.length+" unclassified="+un.length);
-if(un.length||reg.length!==76){console.error(un.join("\n"));process.exit(1);}
+if(un.length||onlyOpen.length!==75){console.error(un.join("\n"));process.exit(1);}
 }'
 ```
 
 ## 4. 未解决项
 
-1. B 桶 3 项**未修**：本批写域是登记面，产品 `.ets` 未动（`SearchableSetting` 的定时器、`FloatingTabBar` 的解绑、`CmpPilotScreen` 是否补 `aboutToDisappear`）。
-2. `CmpPilotScreen` 的原生控制器是否需要进一步释放：**未验证**（无设备/运行时读数；建议后续卡按官方 `MainArkUIViewController` 文档确认）。
+1. B 桶 ① ② 已修（2026-12-16，`fix/issue-54-bbucket`）：`FloatingTabBar.ets:109-120` 解绑、`SearchableSetting.ets:87-93` 清定时器；③ `CmpPilotScreen` 按 SDK d.ts 求证为「SDK 无显式释放，`onPageHide` 收口已足」（登记 `entry/src/main/ets/ui/debug/PORTING.md`）。另：基线 `d88a879` 比登记时多 1 个新文件（`VideoSettingsPanel`），已补判定入 A 桶（§1 末行）；③ 的注释刻意不写钩子字面名，避免注释本身把文件「算成」有销毁钩子。
+2. `CmpPilotScreen` 的原生控制器是否需要在设备上进一步释放：**本轮只做静态 d.ts 求证，未做设备点检**。
 3. 卡面点名的 `view/ReaderView.ets` 缺口**已不复现**：该文件现有 `aboutToDisappear`（`view/ReaderView.ets:420`），故不在 `comm -23` 中；其收尾内容（存进度/停自动翻页）本轮未复核。
 4. 判定面是「`aboutToAppear` 的同步直接调用链」，**异步续跑**（`await` 之后的注册）不在本轮口径内；若后续要做运行时口径，需另开卡。
 5. `docs/lifecycle-mapping.md` §4 的 68/11/58 是 2026-12-02 快照，本页不改它（只加指针）；最新读数以本页为准。

@@ -106,6 +106,19 @@ export struct FloatingTabBar {
     this.tryBindScroller();
   }
 
+  /**
+   * #54 B 桶：`bindScroller` 的官方对偶是 `unbindScroller`（hdsBaseComponent.d.ets:5825 绑定 /
+   * :5835 解绑，:5823 原文「@see unbindScroller should be called afterwards to unbind scroller」）。
+   * 销毁时解绑，避免共享 ShellScroller 继续持有已销毁的控制器；判定与 `tryBindScroller` 的 `bound` 同源。
+   */
+  aboutToDisappear(): void {
+    if (!this.bound) {
+      return;
+    }
+    this.bound = false;
+    this.controller.unbindScroller(ShellScroller.scroller);
+  }
+
   /** 官方滚动联动绑定：控制器未挂载时调用可能失败，失败不标记成功，首次交互重试；
    * tabCount>0 时对每个页签位置逐一绑定（同一共享 Scroller，四个 TabContent 同源） */
   private tryBindScroller(): void {

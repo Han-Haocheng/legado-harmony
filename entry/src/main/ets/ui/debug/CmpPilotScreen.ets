@@ -36,6 +36,12 @@ export struct CmpPilotScreen {
     this.controller?.onPageShow();
   }
 
+  /**
+   * #54 B 桶收口：SDK 公开面 `ArkUIViewController`（libcompose_arkui_utils/Index.d.ts:18-42）无
+   * release/dispose/close 成员；销毁类钩子只在其 Internal 扩展接口（同文件 :44-134），
+   * 不在工厂返回类型（libentry/Index.d.ts:3）上 → 收口 = onPageHide。
+   * 登记见 ui/debug/PORTING.md。
+   */
   onPageHide(): void {
     this.controller?.onPageHide();
   }
