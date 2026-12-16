@@ -973,10 +973,11 @@ export function routeTitleOf(route: string): string {
  * 「系统 TitleBar 137–332 压着屏内顶栏 332–528」，两屏改 PageScaffold 后从本表移除。
  */
 export function routeUsesSystemTitleBar(route: string): boolean {
+  // 缓存维护（ROUTE_BOOK_CACHE_MANAGE）2026-12-16 移出：该屏 :490-492 自绘 SettingsPage，
+  // 留在白名单会与系统标题栏同屏双栏（#435 评论 7754412042 矩阵①）；设置族法定形态是 SecondaryPage。
   return route === ROUTE_ABOUT
     || route === ROUTE_READ_RECORD
-    || route === ROUTE_FILE_MANAGE
-    || route === ROUTE_BOOK_CACHE_MANAGE;
+    || route === ROUTE_FILE_MANAGE;
 }
 
 
