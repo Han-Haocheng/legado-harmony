@@ -86,19 +86,14 @@ bash scripts/test-tier.sh all   # 依次 L0→L1→L2→L3，任一档红即停
 
 L0 直接调用全局 `hvigorw assembleHap --no-daemon`（cwd = 仓根），日志落 `.tmp-work/reports/l0.log`。
 
-`entry/src/main/cpp/CMakeLists.txt` 会链接 `compose::skikobridge`，该 target 由 hvigor 依据
-CMP 产物注入（`PACKAGE_FIND_FILE = entry/.cxx/.../hvigor/<abi>/summary.cmake`）。因此 L0/L2 需要下面这些
-**gitignored 的本地产物**，缺任一会在 `BuildNativeWithCmake` 报 `00303300 Configuration Error`（`compose::skikobridge` not found）：
+L0/L2 需要下面这些**gitignored 的本地产物**（CMP 试点已删，issue #513；本地 native 链随之取消）：
 
 | 路径 | 来源 | 本机实测体量 |
 |---|---|---|
-| `entry/libs/compose.har`、`entry/libs/<abi>/libkn.so` | `cmp`（CMP 试点）构建产物 | 70 MB |
-| `cmp/ohpm/@cpf-kmp-cmp/compose/`（含 `libs/<abi>/libskikobridge.so`） | CMP 的 ohpm 安装产物 | 3.3 MB |
-| `entry/src/main/cpp/include/<abi>/libkn_api.h` | 同一批 K/N link 产物（`napi_init.cpp` 直接 include，缺它报 `fatal error: 'libkn_api.h' file not found`） | 15747 B |
 | `oh_modules/`、`entry/oh_modules/` | `ohpm install`（或 `bash scripts/setup-deps.sh`） | 6.6 MB |
 | `.ohos-tools/node_modules/@ohos/{hvigor,hvigor-ohos-plugin}` | 上面的 shim | — |
 
-这五类都不入库（`.gitignore` 明确忽略）。新 git worktree 执行 `bash scripts/link-worktree.sh` 会**从主工作树硬链接克隆**它们（`cp -al`，已存在则跳过，缺源只 WARN 不阻断）；没有主工作树可借时需自行构建 CMP 或手工复制。
+这五类都不入库（`.gitignore` 明确忽略）。新 git worktree 执行 `bash scripts/link-worktree.sh` 会**从主工作树硬链接克隆**它们（`cp -al`，已存在则跳过，缺源只 WARN 不阻断）。
 
 ## 门禁
 
@@ -181,7 +176,7 @@ node scripts/gate-harmony-slice.mjs --changed --files "$(cat /tmp/upstream-files
 
 - `docs/facts/**` **故意保留**旧路径与旧数字：它们是切分之前的实测快照，改了就等于篡改历史；
   该目录 `README.md` 顶部有统一前置说明。
-- `docs/known-deviations.md`、`docs/TRANSLATION-AUDIT.md`、`docs/kmp-cmp-pilot-prep.md` 属记录型页面，
+- `docs/known-deviations.md`、`docs/TRANSLATION-AUDIT.md` 属记录型页面，
   其中的 `harmony/...` 引用同属快照，未改。
 - 产品树（`entry/**`）里的注释仍按旧路径书写；其中 `entry/src/main/ets/data/LegacyColumnMap.ets` 是
   `scripts/data` 的生成物，改注释必须连生成器与生成物一起重写，留给后续单独一批。

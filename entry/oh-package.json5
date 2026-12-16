@@ -10,7 +10,6 @@
     // 写 overrides（file:<repo>/flutter_module/.ohos/flutter_module，官方「Consuming the Module」第 3/4 步）。
     // 版本留空 = 只认 overrides；插件不在时该链路不可用（CI 不跑 hvigor，本机由 scripts/build.sh 负责）。
     "@ohos/flutter_module": "",
-    "@cpf-kmp-cmp/compose": "file:../cmp/ohpm/@cpf-kmp-cmp/compose",
     "@legado/jsengine": "file:../lib/quickjs",
     // P0-a（Goal #183）：worker 线程 import HAR 内 native so 按 default/entry 归属解析失败（jscrash
     // NativeModuleErrorInfo dlopen failed）——官方规则：依赖方模块也需添加被加载模块的依赖。

@@ -59,7 +59,6 @@ import {
   ROUTE_REPLACE_RULES,
   ROUTE_RSS_SOURCE_EDIT,
   ROUTE_RSS_SOURCE_MANAGE,
-  ROUTE_DEBUG_CMP_PILOT,
   ROUTE_DEBUG_WIDGET_GALLERY,
   ROUTE_DEBUG_INTERFACE,
   ROUTE_SEARCH,
@@ -78,7 +77,6 @@ import {
 import { MainNavigator } from './MainNavigator';
 import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
 import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
-import { CmpPilotScreen } from '../debug/CmpPilotScreen';
 import { DebugInterfaceScreen } from '../debug/DebugInterfaceScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
@@ -545,13 +543,6 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
-      } else if (this.routeName === ROUTE_DEBUG_CMP_PILOT) {
-        // 鸿蒙独有：CMP 试点页（调试，正式版应移除）
-        CmpPilotScreen({
-          onBack: () => {
-            this.back();
-          }
-        })
       } else if (this.routeName === ROUTE_DEBUG_WIDGET_GALLERY) {
         // 鸿蒙独有：组件库自检页（开发调试，正式版应移除）
         WidgetGalleryScreen({
@@ -951,9 +942,6 @@ export function routeTitleOf(route: string): string {
   }
   if (route === ROUTE_EXPLORE_SHOW) {
     return '发现';
-  }
-  if (route === ROUTE_DEBUG_CMP_PILOT) {
-    return 'CMP 试点（调试）';
   }
   if (route === ROUTE_DEBUG_WIDGET_GALLERY) {
     return '组件自检（调试）';
