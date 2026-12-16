@@ -24,13 +24,9 @@ local.properties
 # 临时草稿目录（.tmp-adb 等；2026-12-01 起的 adb 重放草稿，缺 stub/mig 已不可独立运行）
 .tmp-*/
 
-# CMP 试点：原生产物与解包 HAR 不入库（由 cmp 构建生成）
+# 本机前置物不入库（CMP 试点已删，issue #513；entry/libs 为历史本地产物，防软链误入库）
 entry/libs
 entry/src/main/cpp/include/
-cmp/ohpm/
-cmp/**/build/
-cmp/.gradle/
-cmp/shared/build/
 *.o
 **/.gradle
 
