@@ -2,6 +2,9 @@
  * methods/ShelfMethods.ets —— 书架 8 点（shelf.listBooks…shelf.groups.assign）。
  *
  * 薄适配：只做「参数 -> repository 调用 -> 信封投影」；业务逻辑在 data/ 与 domain/ 里，不在本文件。
+ *
+ * 例外一处（issue #511 事件链收口）：`shelf.upReadProgress` 落库成功后再投一次既有的主界面通知通道
+ * （上游 EventBus.NOTIFY_MAIN，见该函数内注释）——书架数据已变，Flutter 书架页要靠它重拉。
  */
 
 import { AppModule } from '../../di/AppModule';
@@ -9,6 +12,7 @@ import { Book } from '../../data/entities/Book';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { AppEventBus, NotifyMainEvent } from '../../utils/AppEventBus';
 import { asBusMap, arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramInt, paramString, paramStringArray } from '../BusSpec';
 
@@ -213,6 +217,11 @@ async function upReadProgress(params: BusMap): Promise<Object> {
   } else {
     await AppModule.books.upReadProgress(bookUrl, index, pos, title);
   }
+  // 落库成功后投一次「主界面请刷新」（上游同语义通道 EventBus.NOTIFY_MAIN：
+  // constant/EventBus.kt:19 `notifyMain`；消费端 base/BaseComposeActivity.kt:201 observeEvent<Boolean>；
+  // 本仓已 ported 为 NotifyMainEvent，见 utils/AppEventBus.ets:238-247）。
+  // 本卡唯一新增的事件生产点：只挂在真实的落库成功之后，不加定时器、不造无生产语义的事件。
+  AppEventBus.post(new NotifyMainEvent(true));
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('bookUrl', bookUrl);
   payload.set('index', index);
