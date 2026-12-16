@@ -69,6 +69,8 @@ export struct SettingSearchTarget {
   /** 命中时的无障碍状态描述（上游 R.string.settings_search_located） */
   @Prop locatedDescription: ResourceStr = '';
   @State highlighted: boolean = false;
+  /** #54 B 桶：高亮复位的定时器 id（-1 = 无挂起定时器）；aboutToDisappear 里清除 */
+  private highlightTimer: number = -1;
   onLocated: () => void = () => {};
 
   @BuilderParam content: () => void = this.emptySlot;
@@ -80,6 +82,14 @@ export struct SettingSearchTarget {
 
   aboutToAppear(): void {
     this.tryLocate();
+  }
+
+  /** #54 B 桶：清掉挂起的高亮复位定时器（一次性 setTimeout，原本未存 id） */
+  aboutToDisappear(): void {
+    if (this.highlightTimer !== -1) {
+      clearTimeout(this.highlightTimer);
+      this.highlightTimer = -1;
+    }
   }
 
   onJumpRequested(): void {
@@ -102,8 +112,13 @@ export struct SettingSearchTarget {
     SettingsSearchJump.clear();
     this.highlighted = true;
     this.onLocated();
-    setTimeout(() => {
+    // #54 B 桶：先清旧定时器再挂新的一支；id 存档，aboutToDisappear 清除
+    if (this.highlightTimer !== -1) {
+      clearTimeout(this.highlightTimer);
+    }
+    this.highlightTimer = setTimeout(() => {
       this.highlighted = false;
+      this.highlightTimer = -1;
     }, this.highlightMs);
   }
 
