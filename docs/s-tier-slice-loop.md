@@ -55,7 +55,7 @@
 
 1. **不按技能走 = 返工**：本表即技能 L1b/L2a/L2d/L6 的执行化，技能与本表冲突时以技能为准并立即回报。
 2. **写域 = issue 声明的路径 + `cases/<id>/`**（旧目录 `.refs` 已不存在：冷 refs 证据入仓在 `refs/<lane>/<id>/`，热副本 `.tmp-work/refs` 本地不入库，见 `AGENTS.md` §8）；**git 写只在从 `origin/main` 切的 `feat/*` / `fix/*` 分支内自做**（自己的 worktree、自提交、推分支、开 PR），**禁直推 `main`**、不 rebase/强推已推送历史（`CONTRIBUTING.md` §2/§3/§8、`AGENTS.md` §9）。
-3. 不碰产品树（`entry/`、`cmp/`、`kmp/`）、不碰别人的 case、不改工具源码（`cli/`、`src/`、`rules/` 只读）。
+3. 不碰产品树（`entry/`、`cmp/`）、不碰别人的 case、不改工具源码（`cli/`、`src/`、`rules/` 只读）。
 4. 不跑 gradle/hvigor；本机内存紧张，自己串行编译，不并行多开 kotlinc。
 5. 卡 30 分钟无进展 → `blocked` 回报，不硬试、不改判据。
 

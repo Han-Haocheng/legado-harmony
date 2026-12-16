@@ -30,8 +30,6 @@ entry/src/main/cpp/include/
 *.o
 **/.gradle
 
-# KMP 测量工程的暂存副本（每轮测量会整体替换，不入库；探针 probe/、kspprobe/ 保留）
-kmp/shared/src/commonMain/kotlin/io/
 
 # ── 独立仓（2026-11-29 抽出为 legado-harmony）────────────────────────────────
 # case stage 产物（case.json 里 out/case/<id>/… 相对仓根解析）

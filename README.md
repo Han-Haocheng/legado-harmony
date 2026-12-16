@@ -3,7 +3,7 @@
 本仓是 Legado（阅读）Android 源码的**鸿蒙移植工程**，2026-11-29 从上游工作副本
 `HapeLee/legado-with-MD3` 的 `harmony/` 子树抽出，成为一个**自洽的独立仓**：
 
-- 产品树（`entry/`、`cmp/`、`kmp/`、`AppScope/`、`lib/`…）就在仓根，不再是某个子目录；
+- 产品树（`entry/`、`cmp/`、`AppScope/`、`lib/`…）就在仓根，不再是某个子目录；
 - 切片证据语料 `cases/`、冷 refs `refs/`、门禁脚本 `scripts/`、门禁注册与技能 `agents/` 都在仓根下；
 - 上游 Android 源码是**外部依赖**，用 `UPSTREAM.lock` pin 住一个对照提交（见下）。
 
@@ -17,7 +17,6 @@
 |---|---|
 | `entry/` | 鸿蒙主模块（ArkTS 产品代码、资源、ability） |
 | `cmp/` | Compose Multiplatform 试点模块（原生产物不入库） |
-| `kmp/` | KMP 测量工程 |
 | `lib/` | 第三方/内嵌库产物 |
 | `AppScope/`、`build-profile.json5`、`oh-package.json5`、`hvigor/`、`hvigorfile.ts` | 鸿蒙工程骨架（hvigor 构建入口） |
 | `cases/` | 切片语料：58 个 `case.json`（其中 55 条切片）+ `_shared-stubs/`。**证据真身入库**，是等价性验收的唯一依据 |
