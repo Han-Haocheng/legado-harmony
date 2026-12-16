@@ -52,7 +52,7 @@ import {
 import { PlayMode } from '../../../model/audio/AudioPlay';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { BookSourceEditParam, ROUTE_BOOK_SOURCE_EDIT } from '../../main/MainNavKey';
-import { MainNavigator } from '../../main/MainNavigator';
+import { MainNavigator } from '../../../ui/main/MainNavigator';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { AppToast } from '../../common';
 

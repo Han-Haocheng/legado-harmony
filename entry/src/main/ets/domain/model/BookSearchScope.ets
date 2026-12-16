@@ -10,6 +10,12 @@
  *
  * 本文件只做**字符串/纯逻辑**，不碰数据库：把范围解析成「分组名列表 / 源列表」之后，
  * 由 BookSearchModel 去 BookSourceRepository 取 BookSourcePart 对应的完整书源。
+ *
+ * 落点（2026-12-16 前后端解耦第一步）：原文件在 ui/book/search/SearchScope.ets，但数据层
+ * SearchRepository.ets 的 getBookSourceParts(scope) 直接消费本类型，形成 data→ui 反向依赖；
+ * 上游本就在 domain/model，故整文件迁到 domain/model，成为唯一真源。
+ * 注：`domain/usecase/SearchBooksUseCase.ets` 里另有一个同名的「scope kind 常量类」
+ * （ALL/GROUP/SOURCE 三个 string），与本解析器同名不同义，属既有重名，本卡不动。
  */
 
 /** 上游 BookSearchScope.ScopeSourceItem */

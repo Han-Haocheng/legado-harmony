@@ -2,6 +2,10 @@
 //
 // Kotlin data class → 只读字段 + 手写 withProgress（等价于 copy(progressPercent = ...)）。
 // Compose 的 getTitleAnnotatedString / getContentAnnotatedString 是 UI 渲染边界，未翻译。
+//
+// 落点（2026-12-16 前后端解耦第一步）：原定义在 ui/book/searchContent/SearchResult.ets，
+// 但数据层 SearchContentRepository 与服务层 BookSearchService 都引用它，形成反向依赖；
+// 本类型只是纯数据形状（无 ArkUI 依赖），按三层判据迁到 domain/model，成为唯一真源。
 
 export class SearchResult {
   readonly bookUrl: string;

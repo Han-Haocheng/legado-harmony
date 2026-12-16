@@ -36,6 +36,15 @@ const ETS = join(REPO, 'entry/src/main/ets');
 const F_CONFIG = join(ETS, 'ui/book/readaloud/config/ReadAloudConfigContent.ets');
 const F_SETTINGS = join(ETS, 'help/config/settings/ReadAloudSettings.ets');
 
+// #459 产品依赖显式钉（钉形① pair；判据主源 scripts/check-case-pin-drift.mjs:96-101）。
+// 与 README「固定产物（sha256）」同源读数，此处是机器面（--changed 判定用）。
+const PRODUCTS = [
+  ['entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets',
+   '46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84'],
+  ['entry/src/main/ets/help/config/settings/ReadAloudSettings.ets',
+   'a49310405896e8ffcbb349016dc476008fb3789c08b0da80341d7e71620b6a36'],
+];
+
 const STAGES = ['s1', 's2'];
 const USAGE = 'usage: node cases/readaloud-config-rows/verify.mjs [--stage all|s1|s2] [--json]';
 

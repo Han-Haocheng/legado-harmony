@@ -23,7 +23,7 @@ import { isLocal } from '../../../help/book/BookExtensions';
 import { NoStackTraceException } from '../../../service/localBook/import/Models';
 import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
 import { WebBook } from '../../../model/webBook/WebBook';
-import { MangaChapterPageLoader } from '../../../ui/book/manga/MangaChapterPageLoader';
+import { MangaChapterPageLoader } from './MangaChapterPageLoader';
 import { LocalMangaLoader } from './LocalMangaLoader';
 
 /** 上游 constant/SourceType.kt：`const val book = 0`（RssSource 才有 1；漫画阅读只可能是书源） */
@@ -52,7 +52,7 @@ const SOURCE_TYPE_BOOK: number = 0;
  * | 章节数 | `bookChapterDao.getChapterCount(bookUrl)` 单值查询 | `getChapterList(bookUrl).length` | 本端 DAO **没有 getChapterCount**（见 TODO 6）；取值等价、代价是一次多读 |
  * | 单章预取选择器 | `ChapterSelection.Single(i)` | `ChapterRange{startIndex:i, endIndex:i}` | 本端 CacheDownloadRequest.selection 只有 Range 投影（domain/usecase/BatchCacheDownloadUseCase.ets:14-27）；单章 ≡ 退化区间 |
  * | 预取来源 | `CacheDownloadSource.ReadPreload` | 字面量 `'ReadPreload'` | 本端只有 CACHE_SOURCE_BATCH 常量，来源字段是 string |
- * | MangaChapterContent | 上下游同一个 domain 模型 | `MangaChapterPageLoader` 返回 ui 层同名类后再投影成 domain 模型 | ui/book/manga/MangaChapterPageLoader.ets 自带一份同名类型（既有 C 类重复），此处做字段投影，不复制加载逻辑 |
+ * | MangaChapterContent | 上下游同一个 domain 模型 | `MangaChapterPageLoader` 返回数据层同名类后再投影成 domain 模型 | data/book/manga/MangaChapterPageLoader.ets 自带一份同名类型（既有 C 类重复），此处做字段投影，不复制加载逻辑 |
  *
  * ## 依赖缺口（TODO，逐条写清缺哪个方法；不造空实现）
  *
@@ -254,7 +254,7 @@ export class MangaReaderDataRepository implements MangaReaderDataGateway {
       return await this.localMangaLoader.load(book, chapter);
     }
     const loaded = await this.chapterPageLoader.load(book, chapter, true);
-    // ui/book/manga/MangaChapterPageLoader.ets 自带同名 MangaChapterContent（既有 C 类重复）：投影成 domain 模型。
+    // 同目录 MangaChapterPageLoader.ets 自带同名 MangaChapterContent（既有 C 类重复）：投影成 domain 模型。
     // 逐条 new MangaPageContent(url, index, urls.size)（上游 43-45 行），并补上游 MangaPageContent 的 pageCount。
     const pages: MangaPageContent[] = [];
     for (let index: number = 0; index < loaded.pages.length; index++) {

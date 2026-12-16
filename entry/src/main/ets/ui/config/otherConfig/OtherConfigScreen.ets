@@ -7,7 +7,7 @@ import { ReadAloudSettings } from '../../../help/config/settings/ReadAloudSettin
 import { PreferKey } from '../../../constant/PreferKey';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
-import { MainNavigator } from '../../main/MainNavigator';
+import { MainNavigator } from '../../../ui/main/MainNavigator';
 import { RuleSubParam, ROUTE_RULE_SUB } from '../../main/MainNavKey';
 import { SecondaryPage, SettingsGroup, NavRow, InputRow, DropdownRow, SwitchRow, AppToast } from '../../common';
 

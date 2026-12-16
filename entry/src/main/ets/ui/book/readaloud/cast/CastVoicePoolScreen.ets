@@ -19,7 +19,7 @@ import { ReadAloudVoiceDao } from '../../../../data/dao/ReadAloudVoiceDao';
 import { ReadAloudVoiceEntity } from '../../../../data/entities/ReadAloudVoiceEntity';
 import { Logger } from '../../../../utils/AppLog';
 import { HosColors, HosRadius, HosSpacing, HosType } from '../../../theme/HosTokens';
-import { MainNavigator } from '../../../main/MainNavigator';
+import { MainNavigator } from '../../../../ui/main/MainNavigator';
 import { ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
 import { ReadAloudConfigContent } from '../config/ReadAloudConfigContent';
 import { AppToast } from '../../../common';

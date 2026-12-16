@@ -8,7 +8,7 @@ import { BookSource } from '../entities/BookSource';
 import { BookSourcePart } from '../entities/BookSourcePart';
 import { SearchBook } from '../entities/SearchBook';
 import { SearchKeyword } from '../entities/SearchKeyword';
-import { BookSearchScope } from '../../ui/book/search/SearchScope';
+import { BookSearchScope } from '../../domain/model/BookSearchScope';
 import { BookShelfKey } from '../../domain/usecase/ResolveBookShelfStateUseCase';
 import { BookType } from '../../constant/BookType';
 
@@ -22,7 +22,7 @@ import { BookType } from '../../constant/BookType';
  *   - withContext(Dispatchers.IO) → 直接 await；vararg → 数组；List → 数组。
  *   - 构造参数 AppDatabase（上游 appDb 的 dao 聚合口）→ 本端按 4 个 DAO 注入：
  *     appDb.bookSourceDao / bookDao / searchKeywordDao / searchBookDao（本端 AppDatabase 不暴露 dao 聚合属性）。
- *   - BookSearchScope（上游 domain/model，本端在 ui/book/search/SearchScope.ets）的判定方法名不同：
+ *   - BookSearchScope（上游 domain/model，本端在 domain/model/BookSearchScope.ets）的判定方法名不同：
  *     上游 scope.isAll / isSource / sourceUrls / groupNames → 本端 parsed.isAll() / sources[] / groups[]。
  *
  * TODO(缺 domain/gateway/BookSearchGateway)：本端 gateway 层只有 BookKnowledgeGateway.ets，故不写 implements。

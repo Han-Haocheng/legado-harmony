@@ -6,7 +6,7 @@
   - `help/book/BookHelp.kt:352-359` `flowImages`（`AppPattern.imgPattern.findAll` → `groupValues[1]`，空串跳过 → `NetworkUtils.getAbsoluteURL(chapter.url, src)`）
   - `utils/NetworkUtils.kt:166-176`（null/空 base → `relativePath.trim()`；`substringBefore(",")`）与 `:180-200`（abs/data/javascript 短路 + `URL(base, rel)` RFC 3986 解析）
   - `constant/AppPattern.kt`（`imgPattern`，只匹配双引号 `src`）
-- 实现：`entry/src/main/ets/ui/book/manga/MangaChapterPageLoader.ets#extractImageUrls`（`58-82`）与 `entry/src/main/ets/service/source/engine/Utils.ets#getAbsoluteURL`（`23-31`）。
+- 实现：`entry/src/main/ets/data/repository/manga/MangaChapterPageLoader.ets#extractImageUrls`（`58-82`）与 `entry/src/main/ets/service/source/engine/Utils.ets#getAbsoluteURL`（`23-31`）。
 
 ## 证据边界（必读）
 
@@ -34,7 +34,7 @@
 
 | 文件 | 面 | 状态 |
 |---|---|---|
-| `ui/book/manga/MangaChapterPageLoader.ets#extractImageUrls` | 逻辑层 1:1（上游 `BookHelp.flowImages` + 调用点 `distinctUntilChanged` 去连续重复的同步等价） | **有 golden**（本 case） |
+| `data/repository/manga/MangaChapterPageLoader.ets#extractImageUrls` | 逻辑层 1:1（上游 `BookHelp.flowImages` + 调用点 `distinctUntilChanged` 去连续重复的同步等价） | **有 golden**（本 case） |
 | `service/source/engine/Utils.ets#getAbsoluteURL / resolveUrl` | 逻辑层 1:1（上游 `NetworkUtils.getAbsoluteURL`） | **有 golden**（本 case） |
 | `MangaChapterPageLoader.ets#load / retain / clear` | 控制层（缓存 LRU 与保留策略） | **无 golden**：判据是「模型对齐 + 操作结果可断言」，设备侧断言 |
 | 上游 `AppPattern.imgPattern` 正则本身 | 常量 | 逐字照抄（只匹配双引号；单引号是上游既有局限，`s03` 固定为反例） |
@@ -84,4 +84,4 @@ node cases/_shared/runner.mjs --case manga-page-source-extract > out/case/manga-
 | `golden.json` | oracle 产物冻结（13 场景 / 53 项）；`prepare` 逐字节校验后落库 |
 | `replay-plan.json` | `cases/_shared/runner.mjs` 的复制/替换清单（产品文件只换 import 后缀） |
 | `src/stub-entities.ts` / `src/stub-appmodule.ts` | 边界替身，转写面外 |
-| 产品真身 | `MangaChapterPageLoader.ets` sha256 `f1d04802…3b875c`、`service/source/engine/Utils.ets` sha256 `c4ecd9e2…40137`（`prepare` 逐条断言） |
+| 产品真身 | `MangaChapterPageLoader.ets` sha256 `f868bb79…3edf7f`、`service/source/engine/Utils.ets` sha256 `c4ecd9e2…40137`（`prepare` 逐条断言） |

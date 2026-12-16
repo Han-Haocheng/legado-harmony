@@ -16,7 +16,7 @@ import {
   SelectConversationIntent, SendMessageIntent, SetConversationsVisibleIntent, ShowMessageEffect,
   StopGeneratingIntent, UpdateDraftIntent, UpdateReasoningLevelIntent
 } from './chat/AiChatContract';
-import { AiChatPort, AiGenerationPort, AiProfilePort } from './chat/AiChatPorts';
+import { AiChatPort, AiGenerationPort, AiProfilePort } from '../../domain/gateway/ai/AiChatPorts';
 import { AppModule } from '../../di/AppModule';
 import { AiChatModel } from './chat/AiChatModel';
 import { AiChatScreen } from './chat/AiChatScreen';

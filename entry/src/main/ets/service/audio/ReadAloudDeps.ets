@@ -8,12 +8,12 @@
  * 未接线时 UI 必须显式显示「数据层未接线」，不能拿空列表冒充「没有音色」。
  */
 import { common } from '@kit.AbilityKit';
-import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
-import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
-import { HttpTtsEngineGateway } from '../../../domain/gateway/HttpTtsEngineGateway';
-import { ReadAloud } from '../../../model/audio/ReadAloud';
-import { HttpTtsSourceStore } from '../../../service/audio/HttpReadAloudService';
-import { ReadAloudChapterLoader } from '../../../service/audio/BaseReadAloudService';
+import { ReadAloudVoiceDao } from '../../data/dao/ReadAloudVoiceDao';
+import { CastCharacterDao } from '../../data/dao/CastCharacterDao';
+import { HttpTtsEngineGateway } from '../../domain/gateway/HttpTtsEngineGateway';
+import { ReadAloud } from '../../model/audio/ReadAloud';
+import { HttpTtsSourceStore } from './HttpReadAloudService';
+import { ReadAloudChapterLoader } from './BaseReadAloudService';
 
 export class ReadAloudDeps {
   private static instance: ReadAloudDeps | null = null;

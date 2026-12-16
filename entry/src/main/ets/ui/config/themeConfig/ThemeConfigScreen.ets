@@ -2,7 +2,7 @@ import { SettingSpec } from '../search/SettingSpec';
 import { SettingsGateways } from '../../../help/config/settings/SettingsGateways';
 import { AppShellSettings } from '../../../help/config/settings/AppShellSettings';
 import { NavigationAnimationStyle } from '../../../help/config/settings/SettingsEnums';
-import { MainNavigator } from '../../main/MainNavigator';
+import { MainNavigator } from '../../../ui/main/MainNavigator';
 import { ConfigNav } from '../ConfigNav';
 import { SecondaryPage, SettingsGroup, SettingsHintText, NavRow, DropdownRow, SwitchRow, SliderRow } from '../../common';
 
