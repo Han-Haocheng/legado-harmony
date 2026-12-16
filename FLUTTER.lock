@@ -1,0 +1,23 @@
+# FLUTTER.lock —— Flutter-OH 工具链 pin（issue #511 B0）
+#
+# 上游：CPF-Flutter/flutter_flutter（AtomGit）。格式与 UPSTREAM.lock 同规格：每行 `key: value`，
+# `#` 开头为注释，未知键忽略（向后兼容）。消费方：scripts/prepare-flutter-har.sh（构建前读本文件）。
+# 注意：`oh-3.44.9-release` 是**分支**不是 tag；tag 名是 3.44.9+ohos-1.0.0。
+
+repo: https://atomgit.com/CPF-Flutter/flutter_flutter
+tag: 3.44.9+ohos-1.0.0
+# bin/cache/flutter.version.json 实测（2026-12-16，Asia/Shanghai）
+frameworkVersion: 3.44.9+ohos-1.0.0
+frameworkRevision: fda3a43c32421c5cba9bcd5488b82903575e448d
+frameworkCommitDate: 2026-11-17 17:57:18 +0800
+engineRevision: 5a2a6a42cce67f965cf540fcecf616faca624aa1
+engineCommitDate: 2026-07-31 18:31:59.000Z
+# ArkTS 侧 embedding HAR 版本（@ohos/flutter_ohos，flutter 工具从 FLUTTER_OHOS_STORAGE_BASE_URL 拉取后落盘）
+embeddingHarVersion: 1.0.0-71a5438a6d9
+# 本机工具链工作副本缺省位置（.tmp-work/ 被 .gitignore 忽略，工具链与 har 不入库）
+localPath: .tmp-work/flutter-oh
+# 宿主集成面（本仓）
+moduleProject: flutter_module
+moduleNode: flutter_module/.ohos/flutter_module
+harOutDir: flutter_module/build/ohos/har
+pluginSource: <toolchain>/flutter_flutter/packages/flutter_tools/hvigor

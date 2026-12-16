@@ -44,6 +44,13 @@ kmp/shared/src/commonMain/kotlin/io/
 .agents/
 # 本机 hvigor shim（.ohos-toolsnode_modules/@ohos/{hvigor,hvigor-ohos-plugin}）
 .ohos-tools
+
+# Flutter 前端（issue #511 B0）：工具链在 .tmp-work/（已忽略），以下为 flutter module 的本机生成物
+# （.ohos/ 下另有它自带的 .gitignore 覆盖 node_modules/oh_modules/local.properties/rawfile 资产）
+flutter_module/*.iml
+flutter_module/.metadata
+# flutter har 三件套的仓内落位（由 scripts/prepare-flutter-har.sh 生成，仓根 oh-package.json5 的 overrides 指向它）
+libs/flutter/
 /libs/
 #
 # 注意：refs/ 是**入仓**的冷证据（427 个文件，见 README「refs 为何入仓」），
