@@ -281,6 +281,28 @@ jobs:
             *) echo "::error::--check-cmd-drift 以 rc=$rc 退出（2=用法/前置错误）：这不是通过"; exit 1 ;;
           esac
 
+      # #402 第二步 A 方案（可入门禁，接线时基线 0）：case 产品依赖漂移检测。
+      # 为什么：case 定稿后产品文件被改会静默漂移——① case 里钉的产品 sha 过期、② 重放清单缺新 import
+      # （ERR_INVALID_MODULE_SPECIFIER），两者都只能靠别的卡偶然撞出来（#398 收口发现该现象）。
+      # 接线依据：PR #457 正文「待用户批的 CI 接线步骤」第 1 条；2026-12-16 用户批准改 .github/workflows/**。
+      # 路径过滤：entry/**、cmp/**、kmp/**、cases/**、本脚本本体；非 PR 事件或 base 不可达一律 fail-closed 照跑。
+      # 语义边界（判据主源 = 脚本头部注释）：本步只判「依赖是否漂移」；sha 漂移是否等于行为已变，由 --json 的
+      # requiresCaseRerun 交人工复跑 case 处置，本步不替人下这个结论。
+      - name: case 产品依赖漂移（--changed · 路径过滤 entry/cmp/kmp/cases）
+        run: |
+          set -uo pipefail
+          base="origin/${{ github.base_ref || 'main' }}"
+          if [ "${{ github.event_name }}" = "pull_request" ] && git rev-parse --verify "$base" >/dev/null 2>&1; then
+            files=$(git diff --name-only "$base...HEAD")
+            if ! printf '%s\n' "$files" | grep -qE '^(entry/|cmp/|kmp/|cases/|scripts/check-case-pin-drift[.]mjs$)'; then
+              echo "未命中产品依赖面（entry/** cmp/** kmp/** cases/** scripts/check-case-pin-drift.mjs）：本步跳过"
+              exit 0
+            fi
+          else
+            echo "非 PR 事件或 base $base 不可达：不做路径过滤，照跑（fail-closed）"
+          fi
+          node scripts/check-case-pin-drift.mjs --changed
+
       # 2026-12-13 简化口径（#183）：门禁只查关联行；「未验证项」一节从强制降为建议（正文仍建议如实写）。
       - name: PR 正文硬要求（关联 issue 必带）
         if: github.event_name == 'pull_request'
