@@ -6,7 +6,6 @@
   "author": "legado",
   "license": "GPL-3.0",
   "dependencies": {
-    "@cpf-kmp-cmp/compose": "file:../cmp/ohpm/@cpf-kmp-cmp/compose",
     "@legado/jsengine": "file:../lib/quickjs",
     // P0-a（Goal #183）：worker 线程 import HAR 内 native so 按 default/entry 归属解析失败（jscrash
     // NativeModuleErrorInfo dlopen failed）——官方规则：依赖方模块也需添加被加载模块的依赖。
