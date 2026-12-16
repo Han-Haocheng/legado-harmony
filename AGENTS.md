@@ -141,7 +141,7 @@
 - 写域 = **issue 声明的路径**；切片另含 `cases/<id>/`（s-tier 铁律 2）。闭包冷证据在 `refs/<lane>/<id>/`（入库）；
   `.tmp-work/refs` 是热 refs，不需要入库。
 - 禁碰：别人的 case、全局 CLI 的安装目录（`~/.local/lib/node_modules/apk2hap-cli/`，工具的源码与规则都不归本仓管）、
-  任何 `.ets` / `.kt` 工具源码。产品树（`entry/`、`cmp/`、`kmp/`、`AppScope/`）**按 issue 写域开放给 implementer**，越域改动一律打回。
+  任何 `.ets` / `.kt` 工具源码。产品树（`entry/`、`cmp/`、`AppScope/`）**按 issue 写域开放给 implementer**，越域改动一律打回。
 - 不改 `.agents/**`（本地兼容链接）与 `agents/gates/*.json` 的口径字段。
 - **git 写归实现者**：自行切分支 / 提交 / 开 PR（分支与 PR 规则见 §9）；**禁直推 `main`、禁 force、禁 rebase**。
 - 构建按 `CONTRIBUTING.md` §6.2 的改动面选档跑 `bash scripts/test-tier.sh <tier>`；本机内存紧张，构建**串行、唯一构建树**，不并行多开（s-tier 铁律 4）。
@@ -311,7 +311,7 @@
 
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
-| 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
+| 产品代码 | `entry/`、`cmp/` | — |
 | 切片语料 | `cases/`（条数**现算**：`ls cases/*/case.json | wc -l`；读数与树 sha 见 `docs/facts/gate-matrix.md`，本表不写死——旧稿写 65 与实测 66 冲突，已删数字） | —（真身即入库路径，无软链） |
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 角色与移植技能 | `agents/skills/*`（analyst / implementer / reviewer / device / lead-workflow / legado-harmony-port） | `.agents/skills/<name>/<file>` |
