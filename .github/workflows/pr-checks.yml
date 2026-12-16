@@ -314,6 +314,18 @@ jobs:
           set -uo pipefail
           node scripts/check-case-conventions.mjs
 
+      # Flutter bus 生成器漂移门禁（#517）：单一真源 = entry/src/main/ets/bridge/methods/*.ets 的
+      # 注册表字面量，产物 = flutter_module/lib/bus/bus_{registry,typed}.g.dart（两份都入库）。
+      # --check 按真源重渲染并逐字节比对，手改 .ets 字面量或手改 .g.dart 任一边都漂移 → exit 1（fail-closed）。
+      # 依赖已核（#517 验收前置，2026-12-16）：脚本只 import node:fs/path/url，无 npm 依赖、无 flutter
+      # 工具链，读 SPEC_DIR 下 *.ets 文本；CI node 22 覆盖其 readdirSync/readFileSync 等稳定 API。
+      # 变异自测（2026-12-16 本机）：改 ShelfMethods.ets 一处 returns 字面量 → --check rc=1；
+      # git checkout 还原 → rc=0。
+      - name: Flutter bus 产物漂移（gen-flutter-bus --check · fail-closed）
+        run: |
+          set -uo pipefail
+          node scripts/gen-flutter-bus.mjs --check
+
       # 2026-12-13 简化口径（#183）：门禁只查关联行；「未验证项」一节从强制降为建议（正文仍建议如实写）。
       - name: PR 正文硬要求（关联 issue 必带）
         if: github.event_name == 'pull_request'
