@@ -234,16 +234,29 @@ jobs:
           '
 
       # cmd 漂移自查的前置：--check-cmd-drift 会真跑每个 grep 族的 cmd，需要 ripgrep。
-      # ubuntu-latest 镜像不自带 rg（2026-12-03 实测：command -v rg 为空，本步先红在「缺前置」上），所以显式装。
-      - name: 安装 ripgrep（cmd 漂移自查的前置）
+      # ubuntu-latest 镜像不自带 rg（2026-12-03 实测：command -v rg 为空，本步先红在「缺前置」上）。
+      # #479：原实现用 \`sudo apt-get update/install ripgrep\` 装，对外部 apt 源零容错——2026-12-15 PR #426
+      # 撞 packages.microsoft.com 403/仓库不再签名 → exit 100 假红（同 workflow 近 9 次仅此一次失败）。
+      # 改为固定版本静态二进制 + sha256 校验：不经过 apt、不依赖任何外部 apt 源（资产取自 ripgrep 官方
+      # release，与本 workflow 既有的 kotlin-compiler / 上游 clone 同源同级）。
+      # 判据（#479 ②③，防回退）：rg 必须真实可用；找不到 rg 一律 fail-loud，禁 \`|| echo skip\` 类放行。
+      - name: 安装 ripgrep（静态二进制 · sha256 校验 · 不依赖 apt 源）
+        env:
+          RG_VERSION: '14.1.1'
+          RG_SHA256: '4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e'
         run: |
           set -uo pipefail
           if command -v rg >/dev/null 2>&1; then
             echo "rg 已存在：$(rg --version | head -1)"
             exit 0
           fi
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ripgrep
+          asset="ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$asset.tar.gz" \
+            "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/${asset}.tar.gz"
+          cd "$RUNNER_TEMP"
+          echo "${RG_SHA256}  ${asset}.tar.gz" | sha256sum -c --strict -
+          tar -xzf "${asset}.tar.gz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/$asset/rg" /usr/local/bin/rg
           if ! command -v rg >/dev/null 2>&1; then
             echo "::error::ripgrep 安装后仍找不到 rg：cmd 漂移自查无法运行，这不是通过"
             exit 1
