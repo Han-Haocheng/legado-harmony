@@ -623,3 +623,11 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 | 偏差 | 类别 | 证据与理由 |
 |---|---|---|
 | 「循环」开关 `videoLoopEnabled` 为本端新增键：上游 `model/VideoPlay.kt:166-192` 只有六个键（自动播放 / 起始全屏 / 长按倍速 / 播放速度 / 弹幕 / 悬浮窗），**无循环键** | 本端新增（2026-12-16 用户批准） | 可证：`grep -nE 'videoLoop|loopEnabled' /mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/VideoPlay.kt` 零命中；上游六键清单见同文件 `:166-192`。键常量 `KEY_VIDEO_LOOP` 放使用点 `entry/src/main/ets/ui/book/video/VideoSettingsPanel.ets`，**不进** `constant/PreferKey.ets` / `LocalPreferenceKeys.ets` —— 两文件是 `entry/src/main/ets/help/config/verify/gen-settings.mjs` 的生成物，手补键会在下次再生成时被清掉（先例 `ui/common/BookSheet.ets:55 LAST_TAB_KEY`）。读写沿用同族 int 形态（`compatDsBoolean` 读、`putInt(if (value) 1 else 0)` 写）。**失效范围**：本卡只落「面板行 + 偏好读写」，onFinish 播完回到开头的消费点未接线（归 #434 视频主体的跟进卡；#483 已合入 main）；不得据此说「视频已循环播放」。 |
+
+## 非 UI 层反向 import UI：入口豁免（前后端解耦第一步，2026-12-16）
+
+| 项 | 类别 | 证据与理由 |
+|---|---|---|
+| `entryability/EntryAbility.ets:8` → `ui/main/MainNavigator`（唯一豁免；该文件其余 import 全非 UI） | 平台替身（判据：AGENTS.md §2 / spec §1.5 装配旁路） | 非 UI→ui 全量 grep 只余此 1 条。UIAbility 是 HarmonyOS 平台规定的应用入口，本端在这一层做三件 UIKit 动作：`windowStage.loadContent('pages/Index')`、`windowStage.getMainWindowSync()` 调窗口外观、以及 onCreate 里两次 `MainNavigator.applyPersistedThemeMode/applyPersistedFontScale`。**替身可证范围**：这两处调用只做「读设置库 → 写 AppStorage/系统 ColorMode」的初始化，不承载页面结构；调用点在首帧前，读侧是 `AppStorage` 键而非组件树。**替身失效范围**：本条**不能**证明「入口层不再触及 UI 实现」——MainNavigator 自身 import 了 `ui/theme/HosTokens`，迁移它须把整份导航实现搬出 ui/，超出本卡写域。故本卡对 entryability 计数 1，并在步骤 5 的归零读数里把这一条单列（不是静默保留）。 |
+
+> 本卡（`refactor/decouple-ui-imports`）处理的 11 文件中，其余 10 个文件的 ui/ import 已全部改走非 UI 落点（类型→`domain/model/**`；端口→`domain/gateway/**`；端口实现→`data/repository/ai/**`；朗读装配→`service/audio/**`；manga loader→`data/repository/manga/**`）。仓内其余非 UI→ui 引用（`pages/Index.ets` 11 条、`view/ReaderView.ets` 4 条）不在本卡 11 文件清单内，属于后续卡。

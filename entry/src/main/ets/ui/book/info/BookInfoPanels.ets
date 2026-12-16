@@ -8,8 +8,8 @@ import {
   BookInfoIntentKind,
   BookInfoSheetKind,
   BookInfoUiState,
-  ChangeSourceMigrationOptions
 } from './BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 import { BookInfoViewModel } from './BookInfoViewModel';
 import {
   DetailConflictSheet,

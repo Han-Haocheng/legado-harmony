@@ -6,7 +6,7 @@ import { BookType } from '../../../constant/BookType';
 import { BookHelp } from '../../../help/book/BookHelp';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
 import { Logger } from '../../../utils/AppLog';
-import { ChangeSourceMigrationOptions } from './BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 import {
   BookshelfConflictBookPort,
   BookshelfConflictChangeSourcePort,

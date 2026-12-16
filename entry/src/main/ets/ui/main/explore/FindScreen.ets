@@ -17,7 +17,7 @@ import { ShellMenuController } from '../../shell/ShellMenuController';
 import { BookSourceImportSheet } from './BookSourceImportSheet';
 import { AppToast } from '../../common';
 import { AppCheckbox } from '../../widget/components/AppCheckbox';
-import { SearchScope } from '../../book/search/SearchScope';
+import { SearchScope } from '../../../domain/model/BookSearchScope';
 import { SelectionTopBar, SelectionTopBarAction, SelectionTopBarActionTone } from '../../widget/components/SelectionTopBar';
 
 /** 批量功能行动作编号（SelectionTopBar onAction 分派；issue #303 与书架共用组件） */

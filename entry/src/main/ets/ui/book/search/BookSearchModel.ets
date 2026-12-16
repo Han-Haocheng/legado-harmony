@@ -32,7 +32,7 @@ import {
   SetScopeSheetVisibleIntent, ShowMessageEffect, SourceFailure, StopSearchIntent, SubmitSearchIntent,
   ToggleScopeGroupIntent, ToggleScopeSourceIntent, UpdateQueryIntent, UseHistoryKeywordIntent
 } from './SearchContract';
-import { BookSearchScope, SearchScope, ScopeSourceItem } from './SearchScope';
+import { BookSearchScope, SearchScope, ScopeSourceItem } from '../../../domain/model/BookSearchScope';
 import { SearchHistoryStore } from './SearchHistoryStore';
 import {
   groupBySource, mergeSearchResults, removeSearchResults, resolveShelfState, resultKeyOf,

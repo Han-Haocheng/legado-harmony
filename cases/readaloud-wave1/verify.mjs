@@ -7,7 +7,7 @@
  *   entry/src/main/ets/service/audio/ReadAloudWiring.ets       （端口实现：HTTP 源 / 章节正文 / 进度落盘）
  *   entry/src/main/ets/service/audio/BaseReadAloudService.ets  （进度回写 updateProgress）
  *   entry/src/main/ets/di/AppModule.ets                        （组合根装配行）
- *   entry/src/main/ets/ui/book/readaloud/{ReadAloudDeps,ReadAloudViewModel}.ets、config/ReadAloudConfigContent.ets
+ *   entry/src/main/ets/service/audio/ReadAloudDeps.ets + ui/book/readaloud/{ReadAloudViewModel}.ets、config/ReadAloudConfigContent.ets
  *   entry/src/main/ets/view/ReaderView.ets                      （起播注入点）
  * 上游对照（pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 /mnt/d/Project/legado-with-MD3）：
  *   ui/book/read/ReadAloudDelegate.kt:142-178、ui/book/readaloud/player/ReadAloudPlayerCoordinator.kt:87-110,382-398,424
@@ -39,7 +39,7 @@ const E = join(REPO, 'entry/src/main/ets');
 const ETS_CATALOG = join(E, 'help/audio/ReadAloudEngineCatalog.ets');
 const ETS_WIRING = join(E, 'service/audio/ReadAloudWiring.ets');
 const ETS_SERVICE = join(E, 'service/audio/BaseReadAloudService.ets');
-const ETS_DEPS = join(E, 'ui/book/readaloud/ReadAloudDeps.ets');
+const ETS_DEPS = join(E, 'service/audio/ReadAloudDeps.ets');
 const ETS_VM = join(E, 'ui/book/readaloud/ReadAloudViewModel.ets');
 const ETS_CONFIG = join(E, 'ui/book/readaloud/config/ReadAloudConfigContent.ets');
 const ETS_READER = join(E, 'view/ReaderView.ets');

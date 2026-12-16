@@ -12,7 +12,7 @@ import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { Logger } from '../../utils/AppLog';
-import { MainNavigator } from '../main/MainNavigator';
+import { MainNavigator } from '../../ui/main/MainNavigator';
 import { HosType, HosSpacing } from '../theme/HosTokens';
 import { ReaderView } from '../../view/ReaderView';
 import { ReaderChrome } from './ReaderChrome';

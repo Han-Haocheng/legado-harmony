@@ -36,8 +36,8 @@ node cases/readaloud-wave1/verify.mjs --stage s2 --json # 只跑映射重放
 | `entry/src/main/ets/help/audio/ReadAloudEngineCatalog.ets` | `40821ce9beddae5f11148e6635e36fedffc63e5c3fd58c5005860fa897dae4d7` |
 | `entry/src/main/ets/service/audio/ReadAloudWiring.ets` | `1ccbbc0b58e5693310fe8e204f980a8d6336dc8de21326c7acaf6a6d547bf5fa` |
 | `entry/src/main/ets/service/audio/BaseReadAloudService.ets` | `2ecb8db4bdb817db0b32f65177deab2f1f8767075f758c66225e58407347847c` |
-| `entry/src/main/ets/ui/book/readaloud/ReadAloudDeps.ets` | `1064d0546c1a190d593daa91510e34c8b0bbe43aeea69d7328dc07e09416b94b` |
-| `entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets` | `2f7ce9e4789cb19ba388341f62efbdf76f8b007a82258764c1529e21c32525ed` |
+| `entry/src/main/ets/service/audio/ReadAloudDeps.ets` | `3e43554781d3766adc872e92ea0332b8b4f0646136d5f085f04d638965026c52` |
+| `entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets` | `46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84` |
 | `entry/src/main/ets/di/AppModule.ets` | `412b89925badbba67d66154db65e7afc6c12a792209ba71f2fce5c0e2287f713` |
 | `entry/src/main/ets/view/ReaderView.ets` | `9cbba513c224977820ca08a3dcfa0bcb0ed9d0e396763440078872d47c19c4fe` |
 

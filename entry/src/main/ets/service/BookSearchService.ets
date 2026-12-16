@@ -5,7 +5,7 @@ import { ReplaceRule } from '../data/entities/ReplaceRule';
 import { AppModule } from '../di/AppModule';
 import { Logger } from '../utils/AppLog';
 import { SearchContentRepository } from '../data/repository/SearchContentRepository';
-import { SearchResult as ContentSearchResult } from '../ui/book/searchContent/SearchResult';
+import { SearchResult as ContentSearchResult } from '../domain/model/search/SearchResult';
 import { SearchContentHistory } from '../data/entities/SearchContentHistory';
 import { SearchContentHistoryDao } from '../data/dao/SearchContentHistoryDao';
 import { SearchContentPipeline } from './SearchContentPipeline';
@@ -18,7 +18,7 @@ import { OtherSettings, ReadSettings } from './search/domain/model/settings/Sett
  * 四个字段，签名与手写版保持一致（调用点不改）。
  *
  * 命名：上游 ui/book/searchContent/SearchResult.kt 的翻译产物是另一个类
- * （ui/book/searchContent/SearchResult.ets，字段 resultText/queryIndexInChapter/…，仓储内部用），
+ * （domain/model/search/SearchResult.ets，字段 resultText/queryIndexInChapter/…，仓储内部用），
  * 本类是本端 UI 的扁平命中契约，批 1 改名 SearchHit 以消除同名不同义。
  */
 export class SearchHit {

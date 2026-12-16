@@ -1,7 +1,7 @@
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { BookSource } from '../../data/entities/BookSource';
-import { ChangeSourceMigrationOptions } from '../../ui/book/info/BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../domain/model/ChangeSourceMigrationOptions';
 import { BookMigrationSupportPort, migrateInto } from './BookMigration';
 
 /**
@@ -13,7 +13,7 @@ import { BookMigrationSupportPort, migrateInto } from './BookMigration';
  *
  * TODO(接入)：
  *  1. 上游 `ChangeSourceMigrationOptions` 是 domain 里的 data class；产品只有
- *     ui/book/info/BookInfoContract.ets 的那一份（字段逐个对齐），本文件直接复用，domain 落地后换 import；
+ *     domain/model/ChangeSourceMigrationOptions.ets 的定义（字段逐个对齐），本文件直接复用；
  *  2. AppDatabase.withTransaction / BookDao / BookChapterDao / ReadRecordRepository.reassignBookReadSessions /
  *     BookHelp.clearCache|updateCacheFolder / ReadBook.onChapterListUpdated / WebBook 三个 await 入口
  *     全部收成端口；装配见 ui/book/info/ChangeSourcePorts.ets（事务、reassign 已落地；
