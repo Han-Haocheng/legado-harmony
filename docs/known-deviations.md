@@ -613,3 +613,9 @@ issue #200 裁定落地（fix/shelf-review-fixes）：BOOKSHELF_BAR_KEYS = 搜�
 | 段落间隔单位口径：本端行 `0–10`（秒），上游滑块 `0f..5000f` 且服务端按毫秒消费 | 视图形态差异（未对拍） | 上游范围与消费见 `service/HttpReadAloudService.kt:995,1331,1996`（`readAloudSettings.ttsParagraphInterval.toLong()` 直接当延时值）。本端沿用既有行的 `0–10`『秒』标签，本卡不改数值口径。**失效范围**：两端同一偏好键的**取值域**不同（本端最大 10、上游最大 5000），跨端恢复备份时该键会被解释成不同量级——**未对拍**，需独立卡判定单位真值。 |
 | 「Android 媒体控制」「系统媒体控制兼容开关」两行的字段名带 Android 语义，本端只对齐 `PreferKey` | 平台替身（C 类，语义命名） | `ReadAloudSettings.kt:70-71` 的 `androidMediaControlEnabled` / `systemMediaControlCompatibilityChange` 是 Android MediaSession 的兼容开关；本端没有 MediaSession（用 AVSession，`service/audio/ReadAloudBackgroundTask.ets`）。**失效范围**：这两行不承载『媒体控制兼容』语义，只是偏好读写；不得写成上游语义。 |
 | 本端额外保留 3 条上游配置内容块里没有的行：语速 / 定时停止 / 媒体键控制朗读（段落间隔按上游 `:292-302` 移进 tab 1） | 派单口径差异（本端额外行） | 上游这三项的值项在播放器面板，不在 `ReadAloudConfigContent.kt` 的 619 行里；本端把朗读设置 hub 也做成唯一设置页，故保留（AGENTS §2.3 原则 1）。**可证范围**：行在场 + 字段 ↔ 键（`cases/readaloud-config-rows` 的 `s1.row.ttsSpeechRate` / `s1.row.ttsTimer` / `s1.row.readAloudByMediaButton`）。**失效范围**：与上游逐行对表时会多出 3 行，不要据此判『上游有 4 个 tab』。 |
+
+## 视频设置面板（ui/book/video，#434/#435，2026-12-16）
+
+| 偏差 | 类别 | 证据与理由 |
+|---|---|---|
+| 「循环」开关 `videoLoopEnabled` 为本端新增键：上游 `model/VideoPlay.kt:166-192` 只有六个键（自动播放 / 起始全屏 / 长按倍速 / 播放速度 / 弹幕 / 悬浮窗），**无循环键** | 本端新增（2026-12-16 用户批准） | 可证：`grep -nE 'videoLoop|loopEnabled' /mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/VideoPlay.kt` 零命中；上游六键清单见同文件 `:166-192`。键常量 `KEY_VIDEO_LOOP` 放使用点 `entry/src/main/ets/ui/book/video/VideoSettingsPanel.ets`，**不进** `constant/PreferKey.ets` / `LocalPreferenceKeys.ets` —— 两文件是 `entry/src/main/ets/help/config/verify/gen-settings.mjs` 的生成物，手补键会在下次再生成时被清掉（先例 `ui/common/BookSheet.ets:55 LAST_TAB_KEY`）。读写沿用同族 int 形态（`compatDsBoolean` 读、`putInt(if (value) 1 else 0)` 写）。**失效范围**：本卡只落「面板行 + 偏好读写」，onFinish 播完回到开头的消费点未接线（归 #434 视频主体并入后的跟进卡）；不得据此说「视频已循环播放」。 |
