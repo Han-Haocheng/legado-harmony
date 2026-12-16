@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertProductPins } from '../../../scripts/case-product-pin.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(realpathSync(HERE), '..', '..', '..');
@@ -95,6 +96,19 @@ function fail(message) {
   process.stderr.write('prepare(b3-repoimpl-wave1): ' + message + '\n');
   process.exit(2);
 }
+
+// #459 钉形①（2026-12-16 #340 补）：本 case 把 BookExtensions.ets 复制成产品真身依赖，但此前没有 sha 钉
+// （check-case-pin-drift --changed 报 dep-unpinned）。补钉后产品文件变更即 fail-closed 退 2，强制复跑本 case；
+// 判据主源 = scripts/check-case-pin-drift.mjs 头部（本处只给钉值数据，不另立判据）。
+assertProductPins({
+  selfRoot: REPO,
+  caseDir: join(HERE, '..'),
+  fail,
+  pins: [
+    ['entry/src/main/ets/help/book/BookExtensions.ets',
+     '642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28'],
+  ],
+});
 
 // 第一遍：读源 + 收集 export interface 名（strip-types 擦接口 → import 它们必须写 import type）
 const rendered = new Map();

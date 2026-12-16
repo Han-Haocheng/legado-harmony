@@ -28,10 +28,16 @@ function staticRows() {
   const prepareIdx = svc.indexOf('platform.prepare(uris)');
   const guardIdx = svc.indexOf('Book.isMobi(book)');
   const parserSelIdx = svc.indexOf('Book.isPdf(book)');
-  out.push(['static.isMobiImportPresent', /import \{ isMobiFileName \} from '\.\.\/help\/book\/BookExtensions'/.test(svc) ? 'true' : 'false']);
+  // #340（2026-12-16）起该 import 行同时带 importSuffixFilters（后缀表单源）：判据改为「这一行里确实 import 了 isMobiFileName」
+  out.push(['static.isMobiImportPresent', /import \{[^}]*isMobiFileName[^}]*\} from '\.\.\/help\/book\/BookExtensions'/.test(svc) ? 'true' : 'false']);
   out.push(['static.gateBeforePrepare', gateIdx >= 0 && prepareIdx >= 0 && gateIdx < prepareIdx ? 'true' : 'false']);
   out.push(['static.explicitThrowPresent', svc.includes('throw new NoStackTraceException(UNSUPPORTED_MOBI_MESSAGE') ? 'true' : 'false']);
-  out.push(['static.suffixFilterKept', svc.includes('.mobi,.azw3,.azw') ? 'true' : 'false']);
+  // #340：后缀表收敛到 help/book/BookExtensions.ets 单源，ImportService 不再自持 '.mobi,.azw3,.azw' 字面量。
+  // 语义不变（mobi 仍可选、仍被拒识），判据改为「picker 取单源出口」+「单源里确实带这三个后缀」。
+  const suffixSourceOk = svc.includes('options.fileSuffixFilters = importSuffixFilters()')
+    && /import \{[^}]*importSuffixFilters[^}]*\} from '\.\.\/help\/book\/BookExtensions'/.test(svc);
+  const canonicalSuffixOk = ext.includes("'.mobi'") && ext.includes("'.azw3'") && ext.includes("'.azw'");
+  out.push(['static.suffixFilterKept', suffixSourceOk && canonicalSuffixOk ? 'true' : 'false']);
   out.push(['static.secondGuardPresent', guardIdx >= 0 ? 'true' : 'false']);
   out.push(['static.secondGuardOrder', guardIdx >= 0 && parserSelIdx >= 0 && guardIdx < parserSelIdx ? 'true' : 'false']);
   out.push(['static.extMobi', ext.includes('endsWithIgnoreCase(fileName, ".mobi")') ? 'true' : 'false']);

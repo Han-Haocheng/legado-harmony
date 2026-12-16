@@ -14,7 +14,7 @@ import { UmdBookParser } from '../lib/umd/UmdBookParser';
 import { PdfBookParser } from './PdfBookParser';
 import { LocalBook } from '../model/localBook/LocalBook';
 import { ImportPlatform } from './localBook/import/ImportPlatform';
-import { isMobiFileName } from '../help/book/BookExtensions';
+import { importSuffixFilters, isMobiFileName } from '../help/book/BookExtensions';
 import { FileDoc, NoStackTraceException } from './localBook/import/Models';
 
 /**
@@ -152,8 +152,9 @@ export class ImportService {
     try {
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 20;
-      options.fileSuffixFilters = ['本地书籍 (.txt, .epub, .umd, .pdf, .mobi, .azw3, .azw, .zip, .cbz)|' +
-        '.txt,.epub,.umd,.pdf,.mobi,.azw3,.azw,.zip,.cbz'];
+      // 后缀表唯一真源：help/book/BookExtensions.ets#importSuffixFilters
+      // （书籍 + 压缩包 + 本端新增的视频/音频，见 docs/known-deviations.md）
+      options.fileSuffixFilters = importSuffixFilters();
       return await new picker.DocumentViewPicker(this.context).select(options);
     } catch (err) {
       const error = err as BusinessError;
@@ -287,6 +288,13 @@ export class ImportService {
       // 走到这里也不许回落 TxtBookParser（否则又是「二进制按行切章」）。
       if (Book.isMobi(book)) {
         Logger.error('补解析目录拒绝: ' + UNSUPPORTED_MOBI_MESSAGE + ' ' + book.name + ' ' + book.originName);
+        return;
+      }
+      // #340 本端新增：本地视频/音频书没有可解析的正文——播放链直接吃章节 url（文件 uri，
+      // 落库时已写 1 条单章目录），这里绝不许回落 TxtBookParser 把 mp4/mp3 容器字节按行切章
+      // （与 #345 mobi 闸同型，见 docs/facts/ui-import-real-books.md §5 #1）。
+      if (Book.isVideo(book) || Book.isAudio(book)) {
+        Logger.info('补解析目录跳过媒体书: ' + book.name + ' ' + book.originName);
         return;
       }
       // 上游 LocalBook.getBook 按 BookType 选 PdfFile/EpubFile/…：漏掉 isPdf 分支 PDF 会掉进 TXT 行切分

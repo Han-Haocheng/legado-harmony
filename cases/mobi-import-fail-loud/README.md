@@ -33,7 +33,9 @@ apk2hap case --case cases/mobi-import-fail-loud --refs refs --json  # 等价的 
 
 - **覆盖面**：导入拒识闸口的决策与顺序——`importGivenFiles` 在任何平台写入之前，按
   `isMobiFileName`（产品真码）识别 `.mobi/.azw3/.azw` 并整批显式拒绝；以及「没有写链调用 ⇒
-  books 表不可能有新行」这一顺序事实。
+  books 表不可能有新行」这一顺序事实。（2026-12-16 #340 起「识别面后缀保留」这条静态读数改为判
+  「picker 取单源 `importSuffixFilters()`」+「单源里仍带 `.mobi/.azw3/.azw`」，见 `reject-checks.mjs`
+  的 `static.suffixFilterKept`；后缀表本身收敛到 `help/book/BookExtensions.ets`，本 case 的钉值随之刷新。）
 - **不覆盖**：真实 RDB 落库（`RdbBookStore`，repoimpl 域 case 覆盖）/`LocalBook` 规划语义/
   EPUB-UMD-PDF 解析器行为/导入 UI。**本 case 不是等价性证据**：上游对 mobi/azw3 有真解析
   （`lib/mobi/**`），本端是 #345 登记的拒识缺口（fail-loud），两者不是一回事，不产 golden、
@@ -73,7 +75,7 @@ apk2hap case --case cases/mobi-import-fail-loud --refs refs --json  # 等价的 
 | `cases/mobi-import-fail-loud/stubs/EntitiesStub.ts` | `99fc8ece4abec90dc82cd2d30307e23cf367d020456a40d3b71dd12394b16f97` |
 | `cases/mobi-import-fail-loud/stubs/ParsersStub.ts` | `91b967c12cdbea6a31a8233e8e0adff7d118eea723f68656beab115f8dcb2dcb` |
 | `cases/mobi-import-fail-loud/stubs/SupportStub.ts` | `87be9a1d0f9e45542b9045b304e6f67d7955c2a2e0e409d6c2e17ce13714570c` |
-| `entry/src/main/ets/service/ImportService.ets` | `29a9ff2a1b8fb439270480952ea66d326935072fb700b1acabb0233515cdfc1e` |
+| `entry/src/main/ets/service/ImportService.ets` | `380390a91b1b431e4fde10801261260d8d5f2c1284075f7ab906a05c8923426a` |
 | `entry/src/main/ets/service/localBook/import/Models.ets` | `41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a` |
 | `entry/src/main/ets/service/localBook/import/Utils.ets` | `f6bd5870e8377c994ac794822ed02af651faddcc6ccff77424168ee7585bd3c6` |
-| `entry/src/main/ets/help/book/BookExtensions.ets` | `2102ce3c762a73a5601d249cb43c847f44ce8feae41e609886140e7b6d70b02b` |
+| `entry/src/main/ets/help/book/BookExtensions.ets` | `642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28` |
