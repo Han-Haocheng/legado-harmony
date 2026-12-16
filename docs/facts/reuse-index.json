@@ -76,7 +76,27 @@
         "ArchiveService 预解压"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #393 登记：整包解压唯一出口 = utils/ZipUtils.ets#unzipToDir（本仓唯一 zlib.decompressFile 调用点）。同 PR 把 service/BackupService.ets:226、service/EpubBookParser.ets:690、service/localBook/import/ImportArchive.ets:266 三处直调改为委托；unZipToPath 是薄封装（unzipToDir + 递归列产物），不存在第二份解压本体。参数语义：options=null → defaultOptions()（level/memLevel/strategy = 官方 Options 表默认值，等价历史两参调用）；options=对象 → 原样透传。本族只覆盖整包解压；help/config/BubblePackageArchive.ets 的 ZIP 中央目录解析与 help/http/Zlib.ets 的内存 inflate 属不同能力，是否并入另行裁决。"
+      "note": "2026-12-15 issue #393 登记：整包解压唯一出口 = utils/ZipUtils.ets#unzipToDir（本仓唯一 zlib.decompressFile 调用点）。同 PR 把 service/BackupService.ets:226、service/EpubBookParser.ets:690、service/localBook/import/ImportArchive.ets:266 三处直调改为委托；unZipToPath 是薄封装（unzipToDir + 递归列产物），不存在第二份解压本体。参数语义：options=null → defaultOptions()（level/memLevel/strategy = 官方 Options 表默认值，等价历史两参调用）；options=对象 → 原样透传。本族只覆盖整包解压；help/config/BubblePackageArchive.ets 的 ZIP 中央目录解析与 help/http/Zlib.ets 的内存 inflate 属不同能力，是否并入另行裁决。crossRef: kitEpubInfoProvider（2026-12-16 #135 平台侧替代关系，非实现重复：整包解压仍全走本族；kitEpubInfoProvider 只是不依赖解压目录、直接吃沙箱 epub 的平台入口）。"
+    },
+    {
+      "id": "kitEpubInfoProvider",
+      "capability": "ReaderKit bookParser 的结构化信息消费与可用性探测（BookInfo/CatalogItem/SpineItem；kit 不可用回落 canonical 装配产物）",
+      "canonical": "entry/src/main/ets/service/epub/KitEpubInfoProvider.ets#KitEpubInfoProvider",
+      "mergeTarget": "entry/src/main/ets/service/epub/KitEpubInfoProvider.ets#KitEpubInfoProvider",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "鸿蒙独有平台面，上游 legado 无对应实现：@hms.core.readerservice.bookParser.d.ts（/opt/deveco-sdk/HarmonySDK/26.0.1/hms/ets/api/，419 行，@since 5.0.4(16)，SystemCapability.Reader.ReaderService.BookParser）；kit 侧导出 @kit.ReaderKit（hms/ets/kits/@kit.ReaderKit.d.ts）。组件级登记见 docs/facts/sdk-signature-index.md 的 @kit.ReaderKit 行",
+      "deletePlan": null,
+      "aliases": [
+        "ReaderKit bookParser 适配层",
+        "BookParserHandler",
+        "getDefaultHandler",
+        "CatalogItem",
+        "SpineItem",
+        "BookInfo"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-16 issue #135（推荐路线候选 C 获批）登记。本族范围 =「ReaderKit bookParser 消费面 + 可用性探测」，不是 EPUB 解析本体：解析语义唯一仍在 EpubBookAssembler（@kit.ArkTS xml 事件流），本文件只做两步——① kit 路径:变量动态 import('@kit.ReaderKit') 取 handler，读 BookInfo/CatalogItem/SpineItem；② 兜底路径:读调用方注入的 canonical 装配产物 EpubBook，把 TOC/spine/coverPage 扁映射到同一组 Kit* 结构。历史：本文件 2026-12-16 前内嵌过一遍手写 OPF/NCX 扫描（firstTagText/readRootfile/readAttr/stripTag/collectItemrefs/collectNavPoints/resolvePath/parseRegistrationFace/opfDirOf 共 9 个函数），与 canonical 同语义面重复，已在 #135 同 PR 整段删除（483 行 → 407 行）。buildCanonicalBook 注入：EpubBookParser.ets#buildCanonicalBook（同 PR 由 private buildBook 拆出的 public 入口），provider 不反向依赖解析器。"
     },
     {
       "id": "multittsVoicePack",
@@ -1229,7 +1249,7 @@
         "视频循环",
         "videoLoop"
       ],
-      "note": "2026-12-16 issue #434/#435 登记（Lead 授权 2026-12-16）：canonical = 视频设置面板（PR #474 引入并已合入 main，PR #475 补长按键注记）。五键全部读写既有 PreferKey（videoPlaySpeed / videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled），零新增键、不进 help/config/settings/** 实体；行族复用 ui/common/settings/**（SliderRow / SwitchRow），不手写第二套行。播放速度映射（VIDEO_SPEED_OPTIONS + 百分数互转 + 读 readVideoSpeedIndex / 写 writeVideoSpeedIndex）是本仓唯一实现，本屏局部 const SPEEDS 已在同一 PR 删除（替换即删除）；只有 videoPlaySpeed 有消费点（本屏 Video currentProgressRate），其余四键先只落偏好（消费者归 #434 主体区 C6b / 弹幕数据面 / PiP 能力卡）。未接：videoLongPressSpeed 待长按手势引入后启用（面板内 SettingsHintText 如实标注）；循环开关 2026-12-16 用户批准为 videoLoopEnabled（本端新增键，常量 KEY_VIDEO_LOOP 放 VideoSettingsPanel.ets 使用点，不进 PreferKey.ets——生成物手补会被再生成清掉，先例 LAST_TAB_KEY；行 + 读写已落地，onFinish 消费归 #434 视频主体的跟进卡（#483 已合入 main））。"
+      "note": "2026-12-16 issue #434/#435 登记（Lead 授权 2026-12-16）：canonical = 视频设置面板（PR #474 引入并已合入 main，PR #475 补长按键注记）。五键全部读写既有 PreferKey（videoPlaySpeed / videoAutoPlay / videoStartFull / videoDanmakuShow / videoFloatingEnabled），零新增键、不进 help/config/settings/** 实体；行族复用 ui/common/settings/**（SliderRow / SwitchRow），不手写第二套行。播放速度映射（VIDEO_SPEED_OPTIONS + 百分数互转 + 读 readVideoSpeedIndex / 写 writeVideoSpeedIndex）是本仓唯一实现，本屏局部 const SPEEDS 已在同一 PR 删除（替换即删除）；只有 videoPlaySpeed 有消费点（本屏 Video currentProgressRate），其余四键先只落偏好（消费者归 #434 主体区 C6b / 弹幕数据面 / PiP 能力卡）。未接：videoLongPressSpeed 待长按手势引入后启用（面板内 SettingsHintText 如实标注）；循环开关 2026-12-16 用户批准为 videoLoopEnabled（本端新增键，常量 KEY_VIDEO_LOOP 放 VideoSettingsPanel.ets 使用点，不进 PreferKey.ets——生成物手补会被再生成清掉，先例 LAST_TAB_KEY；行 + 读写 + onFinish 消费点已全部接线（VideoPlayerScreen.ets 的 onFinish 读 readVideoLoop()，true 回 0 重播，false 走既有「自动播下一章」）。"
     },
     {
       "id": "readAloudSettingsPanel",
