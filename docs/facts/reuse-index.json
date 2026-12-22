@@ -1269,6 +1269,42 @@
         "ReadAloudConfig"
       ],
       "note": "2026-12-16 issue #435 裁决⑥ 登记（docs-only）：canonical = 朗读设置内容（三 tab：常规 / 引擎与音色 / 角色与配乐）；宿主装配点实测仅 1 处（ui/book/readaloud/cast/CastVoicePoolScreen.ets:24 import + :171 调用）；唯一写口 = SettingsGateways.readAloud.update（ReadAloudConfigContent.ets:179-183，读回同一份 AppConfigStore）；**不进 INTERFACE 分叉**（#435 裁决⑥：朗读不进统一壳，设置内容只此一份）；crossRef 无。"
+    },
+    {
+      "id": "flutterBookDetailPage",
+      "capability": "Flutter 前端书籍详情页（/book 路由，shelf.getBook 渲染 + upReadProgress/groups.assign/updateBook 操作）",
+      "canonical": "flutter_module/lib/pages/book_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/book_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书籍详情页",
+        "book_page",
+        "/book",
+        "书籍详情"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-22 issue #527 批② 登记即声明唯一：Flutter 前端书籍详情唯一出口 = pages/book_page.dart（命名路由 /book，页面参数 bookUrl 字符串；main.dart routes 表仅此一条 '/book'，未动 '/' 与 '/settings'）；同 PR 删除 shelf_page.dart 内嵌 getBook 详情弹窗（§5.2 替换即删除）；数据面只消费 23 点冻结契约的 shelf.getBook / shelf.upReadProgress / shelf.groups.assign / shelf.updateBook（bus_typed.g.dart 生成物，禁手改）。"
+    },
+    {
+      "id": "flutterShelfGroupView",
+      "capability": "Flutter 前端书架分组视图（shelf.groups.list 分组抽屉 + listBooks filter.group 服务端过滤切换）",
+      "canonical": "flutter_module/lib/pages/shelf_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/shelf_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书架分组视图",
+        "分组抽屉",
+        "group drawer",
+        "分组切换"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-22 issue #527 批② 登记即声明唯一：Flutter 前端分组视图唯一出口 = pages/shelf_page.dart（Scaffold drawer 分组抽屉 + AppBar 分组入口 + filter.group 服务端过滤重拉；消费 notifyMain/sourceChanged 维持当前视图语义重拉）；分组指派交互（groups.assign 底单）只此一份，book_page.dart 内的同名底单是详情页操作入口、不复刻列表过滤逻辑。数据面只消费 shelf.groups.list / shelf.groups.assign / shelf.listBooks（23 点冻结契约，生成物只读）。"
     }
   ],
   "exempt": [

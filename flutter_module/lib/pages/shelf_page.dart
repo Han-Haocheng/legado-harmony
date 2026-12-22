@@ -1,11 +1,16 @@
-// shelf_page.dart —— 书架页闭环（issue #518 B1 第一批）。
+// shelf_page.dart —— 书架页闭环（issue #518 B1 第一批；#527 批② 加分组视图与 /book 详情路由）。
 //
 // 功能点（新 UI 自由组织，M3）：
 //   1. boot 门（BusHub.ensureConnected）+ shelf.listBooks 渲染（封面/书名/作者/最新章/进度）；
 //   2. shelf.upReadProgress 进度回写（卡片菜单「进度回写 +1 章」），写后重拉列表对账；
-//   3. shelf.getBook 详情弹窗；shelf.groups.list + shelf.groups.assign 移动分组；
-//   4. bus.subscribe 事件消费：sourceChanged / notifyMain 触发书架重拉，事件计数进读数行；
-//   5. bus 读数行：phase / caps / 书本数 / drift / subscribed / received（数据化句柄 busReadout）。
+//   3. 分组视图（#527 批②）：shelf.groups.list 渲染分组抽屉，选定分组用 shelf.listBooks
+//      (filter:{group:id}) 服务端过滤重拉，抽屉显示本组本书数；全部视图不带 filter；
+//   4. 卡片点击 / 菜单「书籍详情」→ 命名路由 /book（arguments = bookUrl 字符串），
+//      详情承载移入 pages/book_page.dart，本页内嵌详情弹窗删除（§5.2 替换即删除）；
+//   5. shelf.groups.assign 移动分组（长按卡片或卡片菜单），写后重拉对账；
+//   6. bus.subscribe 事件消费：sourceChanged / notifyMain 触发书架重拉（消费 ArkTS 落库成功
+//      后投递的通知，维持当前分组视图语义），事件计数进读数行；
+//   7. bus 读数行：phase / caps / 书本数 / 当前视图 / drift / subscribed / received（句柄 busReadout）。
 
 import 'dart:async';
 
@@ -31,6 +36,8 @@ class _ShelfPageState extends State<ShelfPage> {
   int _subscribedCount = 0;
   List<Map<String, Object?>> _books = const <Map<String, Object?>>[];
   List<Map<String, Object?>> _groups = const <Map<String, Object?>>[];
+  /// 当前分组视图：-1 = 全部书籍；其余 = 抽屉里选定的 groupId（listBooks filter.group）。
+  int _viewGroup = -1;
   StreamSubscription<BusEvent>? _sub;
 
   @override
@@ -90,7 +97,12 @@ class _ShelfPageState extends State<ShelfPage> {
   Future<void> _reload() async {
     final BusClient bus = BusHub.instance.client;
     try {
-      final List<Map<String, Object?>> books = await bus.shelfListBooks();
+      // 分组视图走服务端过滤：filter:{group:id}（ShelfMethods.ets matches() 的 group 判定）。
+      final Map<String, Object?>? filter = _viewGroup >= 0
+          ? <String, Object?>{'group': _viewGroup}
+          : null;
+      final List<Map<String, Object?>> books =
+          await bus.shelfListBooks(filter: filter);
       final List<Map<String, Object?>> groups = await bus.shelfGroupsList();
       if (!mounted) {
         return;
@@ -113,6 +125,51 @@ class _ShelfPageState extends State<ShelfPage> {
     }
   }
 
+  /// 抽屉里的分组角标计数：浅匹配 book.group == groupId（多值分组书只计入「全部」视图）。
+  int _countOfGroup(int groupId) {
+    int count = 0;
+    for (final Map<String, Object?> book in _books) {
+      if (((book['group'] as num?) ?? 0).toInt() == groupId) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  Future<void> _switchGroup(int groupId) async {
+    if (_viewGroup == groupId) {
+      return;
+    }
+    setState(() {
+      _viewGroup = groupId;
+    });
+    await _reload();
+  }
+
+  void _openGroupDrawer() {
+    Scaffold.of(context).openDrawer();
+  }
+
+  String _groupNameOf(int groupId) {
+    for (final Map<String, Object?> group in _groups) {
+      if (((group['groupId'] as num?) ?? 0).toInt() == groupId) {
+        return (group['groupName'] as String?) ?? '分组 $groupId';
+      }
+    }
+    return groupId == 0 ? '未分组' : '分组 $groupId（不在 groups.list）';
+  }
+
+  Future<void> _openBook(Map<String, Object?> book) async {
+    final String bookUrl = (book['bookUrl'] as String?) ?? '';
+    // 命名路由 /book，页面参数 = bookUrl 字符串（book_page.dart didChangeDependencies 读取）。
+    await Navigator.of(context).pushNamed('/book', arguments: bookUrl);
+    // updateBook 不投 notifyMain（真源 ShelfMethods.ets 只在 upReadProgress 后投），
+    // 返回本页时主动重拉一次，避免详情页改名后书架网格显示旧名。
+    if (mounted) {
+      unawaited(_reload());
+    }
+  }
+
   Future<void> _writeProgress(Map<String, Object?> book) async {
     final BusClient bus = BusHub.instance.client;
     final String bookUrl = (book['bookUrl'] as String?) ?? '';
@@ -131,45 +188,6 @@ class _ShelfPageState extends State<ShelfPage> {
     } on BusException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('回写失败：$error')));
-      }
-    }
-  }
-
-  Future<void> _showBookDetails(Map<String, Object?> book) async {
-    final BusClient bus = BusHub.instance.client;
-    final String bookUrl = (book['bookUrl'] as String?) ?? '';
-    try {
-      final Map<String, Object?> row = await bus.shelfGetBook(bookUrl: bookUrl);
-      if (!mounted) {
-        return;
-      }
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: Text((row['name'] as String?) ?? bookUrl),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ListView(
-                shrinkWrap: true,
-                children: row.entries
-                    .map((MapEntry<String, Object?> entry) => ListTile(
-                          dense: true,
-                          title: Text(entry.key),
-                          subtitle: Text(entry.value?.toString() ?? 'null'),
-                        ))
-                    .toList(),
-              ),
-            ),
-            actions: <Widget>[
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('关闭')),
-            ],
-          );
-        },
-      );
-    } on BusException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('getBook 失败：$error')));
       }
     }
   }
@@ -221,9 +239,16 @@ class _ShelfPageState extends State<ShelfPage> {
   Widget build(BuildContext context) {
     final bool ready = _phase == 'ready';
     return Scaffold(
+      drawer: _buildGroupDrawer(context),
       appBar: AppBar(
-        title: const Text('书架'),
+        title: Text(_viewGroup < 0 ? '书架' : '书架 · ${_groupNameOf(_viewGroup)}'),
         actions: <Widget>[
+          IconButton(
+            key: const Key('btnGroupDrawer'),
+            icon: const Icon(Icons.folder_copy_outlined),
+            tooltip: '分组视图',
+            onPressed: _openGroupDrawer,
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: '设置',
@@ -240,7 +265,7 @@ class _ShelfPageState extends State<ShelfPage> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'phase=$_phase caps=$_capabilities books=${_books.length} '
+                  'phase=$_phase caps=$_capabilities books=${_books.length} view=$_viewGroup '
                   'subscribed=$_subscribedCount events=$_received $_detail',
                   key: const Key('busReadout'),
                   style: Theme.of(context).textTheme.bodySmall,
@@ -248,11 +273,40 @@ class _ShelfPageState extends State<ShelfPage> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: <Widget>[
+                FilterChip(
+                  key: const Key('chipViewAll'),
+                  selected: _viewGroup < 0,
+                  label: const Text('全部书籍'),
+                  onSelected: (bool selected) =>
+                      selected ? unawaited(_switchGroup(-1)) : null,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _viewGroup < 0
+                        ? '视图：全部（${_books.length} 本）'
+                        : '视图：${_groupNameOf(_viewGroup)}（${_books.length} 本，filter.group=$_viewGroup）',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: !ready && _books.isEmpty
                 ? Center(child: Text(_detail.isEmpty ? 'boot gate: $_phase' : 'boot gate: $_phase · $_detail'))
                 : _books.isEmpty
-                    ? const Center(child: Text('书架为空（bus 已通）'))
+                    ? Center(
+                        child: Text(_viewGroup < 0
+                            ? '书架为空（bus 已通）'
+                            : '分组「${_groupNameOf(_viewGroup)}」暂无书籍'),
+                      )
                     : RefreshIndicator(
                         onRefresh: _reload,
                         child: GridView.builder(
@@ -268,8 +322,8 @@ class _ShelfPageState extends State<ShelfPage> {
                             final Map<String, Object?> book = _books[index];
                             return _BookCard(
                               book: book,
+                              onOpen: () => unawaited(_openBook(book)),
                               onWriteProgress: () => unawaited(_writeProgress(book)),
-                              onDetails: () => unawaited(_showBookDetails(book)),
                               onAssignGroup: () => unawaited(_assignGroup(book)),
                             );
                           },
@@ -280,19 +334,69 @@ class _ShelfPageState extends State<ShelfPage> {
       ),
     );
   }
+
+  Widget _buildGroupDrawer(BuildContext context) {
+    return Drawer(
+      key: const Key('groupDrawer'),
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('分组视图（shelf.groups.list）',
+                  style: Theme.of(context).textTheme.titleMedium),
+            ),
+            ListTile(
+              key: const Key('drawerAll'),
+              leading: const Icon(Icons.all_inbox_outlined),
+              title: const Text('全部书籍'),
+              trailing: _viewGroup < 0 ? const Icon(Icons.check) : null,
+              selected: _viewGroup < 0,
+              onTap: () {
+                Navigator.of(context).pop();
+                unawaited(_switchGroup(-1));
+              },
+            ),
+            const Divider(),
+            if (_groups.isEmpty)
+              const ListTile(
+                enabled: false,
+                title: Text('暂无分组（groups.list 为空）'),
+              )
+            else
+              ..._groups.map((Map<String, Object?> group) {
+                final int groupId = ((group['groupId'] as num?) ?? 0).toInt();
+                return ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: Text((group['groupName'] as String?) ?? ''),
+                  subtitle: Text('groupId=$groupId · 本书 ${_countOfGroup(groupId)}'),
+                  trailing: _viewGroup == groupId ? const Icon(Icons.check) : null,
+                  selected: _viewGroup == groupId,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    unawaited(_switchGroup(groupId));
+                  },
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _BookCard extends StatelessWidget {
   const _BookCard({
     required this.book,
+    required this.onOpen,
     required this.onWriteProgress,
-    required this.onDetails,
     required this.onAssignGroup,
   });
 
   final Map<String, Object?> book;
+  final VoidCallback onOpen;
   final VoidCallback onWriteProgress;
-  final VoidCallback onDetails;
   final VoidCallback onAssignGroup;
 
   @override
@@ -305,7 +409,8 @@ class _BookCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onDetails,
+        onTap: onOpen,
+        onLongPress: onAssignGroup,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -336,7 +441,7 @@ class _BookCard extends StatelessWidget {
                         if (action == 'progress') {
                           onWriteProgress();
                         } else if (action == 'details') {
-                          onDetails();
+                          onOpen();
                         } else if (action == 'group') {
                           onAssignGroup();
                         }
