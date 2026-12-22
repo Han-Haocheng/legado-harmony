@@ -19,6 +19,9 @@ import 'package:flutter/material.dart';
 import '../bus/bus_exception.dart';
 import '../bus/bus_hub.dart';
 import '../bus/bus_typed.g.dart';
+import '../main.dart' show kAppTheme;
+import '../theme/app_theme.dart' show kAppThemeIndex;
+import '../theme/color_presets.dart' show kPresetNames;
 
 /// SettingsMethods.ets `ENTITY_NAMES` 字面量（只读真源，勿增删）。
 const List<String> kSettingEntities = <String>[
@@ -90,13 +93,7 @@ class SettingsPage extends StatelessWidget {
         body: TabBarView(
           children: <Widget>[
             const _GeneralPanel(),
-            _BusValuesPanel(
-              readLabel: 'settings.theme.get',
-              writeLabel: 'settings.theme.set',
-              read: () async => _valuesOf(await BusHub.instance.client.settingsThemeGet()),
-              write: (Map<String, Object?> patch) async =>
-                  _valuesOf(await BusHub.instance.client.settingsThemeSet(patch: patch)),
-            ),
+            const _ThemePanel(),
             _BusValuesPanel(
               readLabel: 'settings.manga.get',
               writeLabel: 'settings.manga.update',
@@ -238,6 +235,99 @@ class _GeneralPanelState extends State<_GeneralPanel> {
     );
   }
 }
+
+// ── 面板 2：主题（#527 批③ P3）─────────────────────────────────────────
+// 预设选择与明暗模式切换单一入口 = AppThemeController（theme.set / appShell.update
+// 后 notifyListeners 即时切换）；下方泛化键值编辑器保留 P1 原始读写口径。
+
+class _ThemePanel extends StatelessWidget {
+  const _ThemePanel();
+
+  Future<void> _pickPreset(String name) async {
+    final int index = kAppThemeIndex.indexOf(name);
+    if (index < 0) {
+      return;
+    }
+    await kAppTheme.setAppTheme('$index');
+  }
+
+  Future<void> _pickMode(String raw) async {
+    await kAppTheme.setThemeMode(raw);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: kAppTheme,
+      builder: (BuildContext context, _) => Column(
+        children: <Widget>[
+          _SettingsReadout(text: kAppTheme.readout),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: <Widget>[
+                  for (final String name in kPresetNames)
+                    ChoiceChip(
+                      label: Text(name),
+                      selected: (kAppTheme.appThemeIndexName) == name,
+                      onSelected: (_) => unawaited(_pickPreset(name)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 6,
+                children: <Widget>[
+                  for (final (String raw, String label) in const <(String, String)>[
+                    ('0', '跟随系统'),
+                    ('1', '亮'),
+                    ('2', '暗'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: kAppTheme.themeModeRaw == raw,
+                      onSelected: (_) => unawaited(_pickMode(raw)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 12),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('theme 信封全键（P1 泛化读写）', style: TextStyle(fontSize: 12)),
+            ),
+          ),
+          const Expanded(
+            child: _BusValuesPanel(
+              readLabel: 'settings.theme.get',
+              writeLabel: 'settings.theme.set',
+              read: _readThemeValues,
+              write: _writeThemeValues,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<Map<String, Object?>> _readThemeValues() async =>
+    _valuesOf(await BusHub.instance.client.settingsThemeGet());
+
+Future<Map<String, Object?>> _writeThemeValues(Map<String, Object?> patch) async =>
+    _valuesOf(await BusHub.instance.client.settingsThemeSet(patch: patch));
 
 // ── 面板 5：单本阅读配置（settings.readBookConfig / settings.updateBookConfig）──
 // 信封为平铺字段（present/reverseToc/...）；可写面 = kBookConfigWritableKeys。
