@@ -42,6 +42,10 @@ class _ShelfPageState extends State<ShelfPage> {
   int _viewGroup = -1;
   StreamSubscription<BusEvent>? _sub;
 
+  /// 分组抽屉打开句柄（device 点检 UiTest 也可用 key 找到本键后免坐标驱动抽屉）。
+  static final GlobalKey<ScaffoldState> _scaffoldKey =
+      GlobalKey<ScaffoldState>(debugLabel: 'shelfGroupDrawerScaffold');
+
   @override
   void initState() {
     super.initState();
@@ -149,7 +153,10 @@ class _ShelfPageState extends State<ShelfPage> {
   }
 
   void _openGroupDrawer() {
-    Scaffold.of(context).openDrawer();
+    // 用 ScaffoldStateKey 开抽屉：State 的 context 在 Scaffold 之上，直接 Scaffold.of(context)
+    // 会抛 no Scaffold 异常（AppBar actions 点击无响应，点检缺陷 #530 复检）；leading 汉堡键是
+    // Scaffold 内部实现不走这条路径，故同一抽屉它一直正常。
+    _scaffoldKey.currentState?.openDrawer();
   }
 
   String _groupNameOf(int groupId) {
@@ -256,6 +263,7 @@ class _ShelfPageState extends State<ShelfPage> {
   Widget build(BuildContext context) {
     final bool ready = _phase == 'ready';
     return Scaffold(
+      key: _scaffoldKey,
       drawer: _buildGroupDrawer(context),
       appBar: AppBar(
         title: Text(_viewGroup < 0 ? '书架' : '书架 · ${_groupNameOf(_viewGroup)}'),
