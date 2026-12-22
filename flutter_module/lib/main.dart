@@ -21,7 +21,8 @@ import 'pages/pending_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
 import 'theme/theme_provider.dart';
-import 'widgets/boot_gate.dart';
+import 'widgets/bus_gate.dart';
+import 'widgets/bus_state.dart';
 
 /// 主题控制器唯一实例（LegadoFlutterApp 与设置页主题面板共享）。
 final AppThemeController kAppTheme = AppThemeController();
@@ -38,8 +39,7 @@ class LegadoFlutterApp extends StatefulWidget {
 }
 
 class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
-  String _phase = 'idle';
-  String _detail = '';
+  BusState _state = const BusState();
   bool _connecting = false;
 
   @override
@@ -61,17 +61,16 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
       await BusHub.instance.ensureConnected(onPhase: (String phase, String detail) {
         if (mounted) {
           setState(() {
-            _phase = phase;
-            _detail = detail;
+            _state = BusState(phase: phase, detail: detail);
           });
         }
       });
     } finally {
       _connecting = false;
       if (mounted) {
+        final BusHub hub = BusHub.instance;
         setState(() {
-          _phase = BusHub.instance.phase;
-          _detail = BusHub.instance.detail;
+          _state = BusState(phase: hub.phase, detail: hub.detail);
         });
       }
     }
@@ -94,14 +93,63 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
     final ThemeData light = kAppTheme.lightTheme;
     final ThemeData dark = kAppTheme.darkTheme;
     final ThemeMode mode = kAppTheme.mode;
-    if (_phase != 'ready') {
-      // 引导/断连态（#527 批⑤ P5）：booting/idle 显示进度；bus-error/boot-timeout 出重试。
+    if (_state.phase != 'ready') {
+      // 引导/断连态（#527 P5→P6 替换批）：整体切换到 P6 BusGate（boot_gate.dart 同提交删除，
+      // 替换即删除）。phase 分流由 BusGate/BusState 承载：booting/idle→LoadingView（loadingLabel），
+      // bus-error / boot-timeout→ErrorView（onRetry = ensureConnected 重拉 bootstrap.status）。
+      // P5 点检句柄 busGateTitle / busGateReadout 保留；BusGate 的 loadingLabel / guideIcon
+      // 参数值一并写进读数行（device 对读口径）。
+      const String loadingLabel = '正在引导…';
+      const String gateIconName = 'hourglass_top';
+      final String gateTitle = _state.hasError
+          ? (_state.phase == 'boot-timeout' ? '连接超时' : '连接失败')
+          : '正在引导…';
       return MaterialApp(
         title: 'legado',
         themeMode: mode,
         theme: light,
         darkTheme: dark,
-        home: BootGateScreen(phase: _phase, detail: _detail, onRetry: () => unawaited(_connect())),
+        home: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(gateTitle,
+                        key: const Key('busGateTitle'),
+                        style: Theme.of(context).textTheme.titleSmall),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                        'phase=${_state.phase}'
+                        ' · ${_state.detail.isEmpty ? "-" : _state.detail}'
+                        ' · loadingLabel=$loadingLabel'
+                        ' · guideIcon=$gateIconName'
+                        ' · retry=ensureConnected',
+                        key: const Key('busGateReadout'),
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                ),
+                Expanded(
+                  child: BusGate(
+                    state: _state,
+                    loadingLabel: loadingLabel,
+                    guideIcon: Icons.hourglass_top,
+                    onRetry: () => unawaited(_connect()),
+                    // ready 分支不会在本页出现（phase != 'ready' 才进此门），builder 仅占位。
+                    builder: (BuildContext context) => const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     return MaterialApp(

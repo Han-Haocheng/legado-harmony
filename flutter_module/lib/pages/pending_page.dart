@@ -6,6 +6,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../widgets/empty_state.dart';
+
 class _PendingItem {
   const _PendingItem(this.title, this.routes, this.hint);
 
@@ -38,6 +40,12 @@ class PendingPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: <Widget>[
+          // P5→P6 替换批：占位语义顺带换用 P6 EmptyState（句柄 keyEmptyState）。
+          const EmptyState(
+            icon: Icons.construction,
+            message: '以下功能仍由 ArkTS 侧承载，Flutter 接入排期中；接入顺序等 P6/P5 裁决后另批。',
+          ),
+          const SizedBox(height: 8),
           for (final _PendingItem item in _kPendingItems)
             Card(
               child: ListTile(
