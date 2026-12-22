@@ -1305,6 +1305,77 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-22 issue #527 批② 登记即声明唯一：Flutter 前端分组视图唯一出口 = pages/shelf_page.dart（Scaffold drawer 分组抽屉 + AppBar 分组入口 + filter.group 服务端过滤重拉；消费 notifyMain/sourceChanged 维持当前视图语义重拉）；分组指派交互（groups.assign 底单）只此一份，book_page.dart 内的同名底单是详情页操作入口、不复刻列表过滤逻辑。数据面只消费 shelf.groups.list / shelf.groups.assign / shelf.listBooks（23 点冻结契约，生成物只读）。"
+    },
+    {
+      "id": "flutterEmptyState",
+      "capability": "Flutter 前端通用空态组件（icon/message/actionLabel/onAction，M3 走 Theme 无硬编码色）：flutter_module 唯一空态出口",
+      "canonical": "flutter_module/lib/widgets/empty_state.dart",
+      "mergeTarget": "flutter_module/lib/widgets/empty_state.dart",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "EmptyState",
+        "空态",
+        "书架空态",
+        "keyEmptyState"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-22 issue #527 P6 前置组件批登记即声明唯一：Flutter 侧空态唯一出口 = widgets/empty_state.dart（keyEmptyState / keyEmptyStateAction 点检句柄；actionLabel 与 onAction 任一为空不渲染按钮）。ArkTS 侧空态组件另属 entry 面，不与 flutter_module 互认；pages 接入由 P5 后各页自取（本批写域不含 pages）。"
+    },
+    {
+      "id": "flutterLoadingView",
+      "capability": "Flutter 前端统一加载态（CircularProgressIndicator + 可选 label）：flutter_module 唯一加载态出口",
+      "canonical": "flutter_module/lib/widgets/loading_view.dart",
+      "mergeTarget": "flutter_module/lib/widgets/loading_view.dart",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "LoadingView",
+        "加载态",
+        "keyLoadingView"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-22 issue #527 P6 前置组件批登记即声明唯一：Flutter 侧加载态唯一出口 = widgets/loading_view.dart（keyLoadingView 点检句柄；label 空串/null 时只渲染指示器）。颜色/字体走 Theme，无硬编码色；bus 请求期间各页复用。"
+    },
+    {
+      "id": "flutterErrorView",
+      "capability": "Flutter 前端统一错误态（message/BusException/onRetry，arktsCode 单行展示）：flutter_module 唯一错误态出口",
+      "canonical": "flutter_module/lib/widgets/error_view.dart",
+      "mergeTarget": "flutter_module/lib/widgets/error_view.dart",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "ErrorView",
+        "错误态",
+        "keyErrorView",
+        "keyErrorViewRetry"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-22 issue #527 P6 前置组件批登记即声明唯一：Flutter 侧错误态唯一出口 = widgets/error_view.dart（keyErrorView / keyErrorViewCode / keyErrorViewRetry 点检句柄）。error.arktsCode（BUS_UNKNOWN_METHOD 等错误码）原样单行展示便于设备点检对读；重试按钮文案固定「重试」。"
+    },
+    {
+      "id": "flutterBusGate",
+      "capability": "Flutter 前端 bus 门组件（BusGate 按 BusState.phase 分流 Loading/Error/引导/ready 内容 + BusState 载荷模型）：flutter_module 唯一 boot 门出口",
+      "canonical": "flutter_module/lib/widgets/bus_gate.dart",
+      "mergeTarget": "flutter_module/lib/widgets/bus_gate.dart",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "BusGate",
+        "BusState",
+        "keyBusGate",
+        "keyBusGateReady"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-22 issue #527 P6 前置组件批登记即声明唯一：Flutter 侧 boot/错误门唯一出口 = widgets/bus_gate.dart + 同目录 bus_state.dart（BusState 是本族状态模型成员；keyBusGate / keyBusGateReady 点检句柄）。phase 语义沿用 bus/bus_hub.dart#BusHub.phase（ready 放行 builder，bus-error/boot-timeout 走 ErrorView，引导态可配 guideMessage/guideIcon）；页面持 BusState 更新后交门渲染，组件不反向 import pages/。"
     }
   ],
   "exempt": [
