@@ -6,6 +6,7 @@
 // 桥接调用全部经 bus/ 的 typed client（生成自 ArkTS 注册表）。
 import 'package:flutter/material.dart';
 
+import 'pages/book_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
 
@@ -24,6 +25,8 @@ class LegadoFlutterApp extends StatelessWidget {
       routes: <String, WidgetBuilder>{
         '/': (BuildContext context) => const ShelfPage(),
         '/settings': (BuildContext context) => const SettingsPage(),
+        // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有 '/' 与 '/settings' 两行。
+        '/book': (BuildContext context) => const BookPage(),
       },
     );
   }
