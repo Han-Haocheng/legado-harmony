@@ -10,7 +10,9 @@
 //   5. shelf.groups.assign 移动分组（长按卡片或卡片菜单），写后重拉对账；
 //   6. bus.subscribe 事件消费：sourceChanged / notifyMain 触发书架重拉（消费 ArkTS 落库成功
 //      后投递的通知，维持当前分组视图语义），事件计数进读数行；
-//   7. bus 读数行：phase / caps / 书本数 / 当前视图 / drift / subscribed / received（句柄 busReadout）。
+//   7. bus 读数行：phase / caps / 书本数 / 当前视图 / drift / subscribed / received（句柄 busReadout）；
+//   8. 加书入口（#527 批④）：AppBar 加号 → 命名路由 /book（哨兵参数 '__add__'）→
+//      book_page 的 addBook 表单；pop 携带新 bookUrl 时接着落到详情页，取消原样回书架。
 
 import 'dart:async';
 
@@ -161,13 +163,28 @@ class _ShelfPageState extends State<ShelfPage> {
 
   Future<void> _openBook(Map<String, Object?> book) async {
     final String bookUrl = (book['bookUrl'] as String?) ?? '';
-    // 命名路由 /book，页面参数 = bookUrl 字符串（book_page.dart didChangeDependencies 读取）。
+    await _openBookFlow(bookUrl);
+  }
+
+  /// /book 详情流（#527 批④ 扩展）：pushNamed 等返回；
+  /// updateBook 不投 notifyMain（真源 ShelfMethods.ets 只在 upReadProgress 后投），
+  /// 返回本页时主动重拉一次，避免详情页改名后书架网格显示旧名。
+  Future<void> _openBookFlow(String bookUrl) async {
     await Navigator.of(context).pushNamed('/book', arguments: bookUrl);
-    // updateBook 不投 notifyMain（真源 ShelfMethods.ets 只在 upReadProgress 后投），
-    // 返回本页时主动重拉一次，避免详情页改名后书架网格显示旧名。
     if (mounted) {
       unawaited(_reload());
     }
+  }
+
+  /// 加书流（#527 批④）：/book 哨兵参数 '__add__' 进添加模式；
+  /// book_page 的 addBook 表单成功时 pop 回新 bookUrl（非空再落详情页），取消返回 null。
+  Future<void> _openAddBookFlow() async {
+    final Object? created =
+        await Navigator.of(context).pushNamed('/book', arguments: '__add__');
+    if (!mounted || created is! String || created.isEmpty) {
+      return;
+    }
+    await _openBookFlow(created);
   }
 
   Future<void> _writeProgress(Map<String, Object?> book) async {
@@ -243,6 +260,12 @@ class _ShelfPageState extends State<ShelfPage> {
       appBar: AppBar(
         title: Text(_viewGroup < 0 ? '书架' : '书架 · ${_groupNameOf(_viewGroup)}'),
         actions: <Widget>[
+          IconButton(
+            key: const Key('btnAddBook'),
+            icon: const Icon(Icons.add),
+            tooltip: '添加书籍（shelf.addBook）',
+            onPressed: () => unawaited(_openAddBookFlow()),
+          ),
           IconButton(
             key: const Key('btnGroupDrawer'),
             icon: const Icon(Icons.folder_copy_outlined),
