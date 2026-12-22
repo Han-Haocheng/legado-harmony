@@ -1,12 +1,14 @@
-// book_page.dart —— 书籍详情页（issue #527 批②；命名路由 /book，页面参数 = bookUrl 字符串）。
+// book_page.dart —— 书籍详情操作页（issue #527 批② + 批④ P4 收口；命名路由 /book，页面参数 = bookUrl 字符串）。
 //
 // 功能点（新 UI 自由组织，M3；数据面只消费既有 23 点 bus 契约，不改桥不改生成物）：
 //   1. bus shelf.getBook 渲染：封面 / 书名 / 作者 / 进度（durChapterIndex/Pos）/ 分组（groupId→groupName）；
-//   2. 操作入口：shelf.upReadProgress（+1 章演示回写）、shelf.groups.assign（移动分组底单）、
-//      shelf.updateBook（编辑书名/作者，回包行对账）；
-//   3. 事件消费：notifyMain（ArkTS 侧落库成功后投递）触发本页重拉；
-//   4. 数据化句柄 bookReadout：phase / bookUrl / groupId / durIndex（设备点检断言面）；
-//   5. 原始字段折叠区：shelf.getBook 投影全字段明细（对账用）。
+//   2. 操作入口：shelf.upReadProgress（+1 章演示 + 手动输入章节/进度位表单）、shelf.groups.assign（移动分组底单）、
+//      shelf.updateBook（编辑书名/作者/分组，回包行对账）、shelf.removeBooks（删除确认后退出本页）；
+//   3. shelf.addBook 加书入口（AppBar 加号）：命名/作者/URL 表单，SearchBook 形状信封（ShelfMethods.ets
+//      addBook 参数：name/author/bookUrl，本地路径判 origin=local 由 ArkTS 侧做），成功后 pop 回调用方；
+//   4. 事件消费：notifyMain（ArkTS 侧落库成功后投递）触发本页重拉；
+//   5. 数据化句柄 bookReadout：phase / bookUrl / groupId / durIndex（设备点检断言面）；
+//   6. 原始字段折叠区：shelf.getBook 投影全字段明细（对账用）。
 //
 // boot 门沿用 B1 口径：app.bootstrap.status ready 之前不调任何其它能力。
 
@@ -31,6 +33,8 @@ class _BookPageState extends State<BookPage> {
   String _detail = '';
   String _bookUrl = '';
   bool _booted = false;
+  bool _addMode = false;
+  int _unassignedCount = -1;
   Map<String, Object?>? _book;
   List<Map<String, Object?>> _groups = const <Map<String, Object?>>[];
   StreamSubscription<BusEvent>? _sub;
@@ -44,6 +48,8 @@ class _BookPageState extends State<BookPage> {
     // 命名路由参数：Navigator.pushNamed('/book', arguments: <bookUrl 字符串>)。
     final Object? args = ModalRoute.of(context)?.settings.arguments;
     _bookUrl = args is String ? args : '';
+    // 哨兵参数 '__add__' = 添加模式（书架 AppBar 加号入口，#527 批④）：本页不渲染详情，只弹 addBook 表单。
+    _addMode = _bookUrl == '__add__';
     _booted = true;
     unawaited(_boot());
   }
@@ -55,6 +61,11 @@ class _BookPageState extends State<BookPage> {
   }
 
   Future<void> _boot() async {
+    // 添加模式：不进详情渲染链路，只弹表单（bus 经书架页已 ensureConnected，此处直接复用单例）。
+    if (_addMode) {
+      await _openAddBookSheet();
+      return;
+    }
     final BusHub hub = BusHub.instance;
     await hub.ensureConnected(onPhase: (String phase, String detail) {
       if (mounted) {
@@ -90,17 +101,119 @@ class _BookPageState extends State<BookPage> {
     await _reload();
   }
 
+  /// addBook 表单底单（#527 批④）：name/author/bookUrl 三字段，SearchBook 形状信封交 bus；
+  /// 提交成功 pop 回调用方（书架按返回的新 bookUrl 落到详情页），取消原样退出。
+  Future<void> _openAddBookSheet() async {
+    final BusClient bus = BusHub.instance.client;
+    final TextEditingController nameController = TextEditingController();
+    final TextEditingController authorController = TextEditingController();
+    final TextEditingController urlController = TextEditingController();
+    final Map<String, Object?>? created = await showModalBottomSheet<Map<String, Object?>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: 16 + MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: Column(
+            key: const Key('addBookSheet'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('添加书籍（shelf.addBook）',
+                  style: Theme.of(sheetContext).textTheme.titleMedium),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('addNameField'),
+                controller: nameController,
+                decoration: const InputDecoration(labelText: '书名'),
+              ),
+              TextField(
+                key: const Key('addAuthorField'),
+                controller: authorController,
+                decoration: const InputDecoration(labelText: '作者'),
+              ),
+              TextField(
+                key: const Key('addUrlField'),
+                controller: urlController,
+                decoration: const InputDecoration(labelText: 'bookUrl（本地路径或网络 URL）'),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: const Text('取消'),
+                  ),
+                  FilledButton(
+                    key: const Key('btnAddBookSubmit'),
+                    onPressed: () => Navigator.of(sheetContext).pop(<String, Object?>{
+                      'name': nameController.text,
+                      'author': authorController.text,
+                      'bookUrl': urlController.text,
+                    }),
+                    child: const Text('加入书架'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (created == null) {
+      // 取消：原样退出 /book（未动 bus）。
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+    try {
+      final Map<String, Object?> ack = await bus.shelfAddBook(
+        name: (created['name'] as String?) ?? '',
+        author: (created['author'] as String?) ?? '',
+        bookUrl: (created['bookUrl'] as String?) ?? '',
+      );
+      final bool inserted = (ack['inserted'] as bool?) ?? false;
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(inserted
+            ? '已加入书架：${ack['bookUrl']}'
+            : '已在书架（alreadyOnShelf）：${ack['bookUrl']}'),
+      ));
+      // 成功 pop 回书架并携带新 bookUrl（返回值非 null 才会继续落详情页）。
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop((ack['bookUrl'] as String?) ?? '');
+      }
+    } on BusException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('addBook 失败：$error')));
+      }
+    }
+  }
+
   Future<void> _reload() async {
     final BusClient bus = BusHub.instance.client;
     try {
       final Map<String, Object?> row = await bus.shelfGetBook(bookUrl: _bookUrl);
       final List<Map<String, Object?>> groups = await bus.shelfGroupsList();
+      // 删除确认对话框里报「未分组书 N 本」用（与上游 group=0 语义一致）。
+      final List<Map<String, Object?>> unassigned =
+          await bus.shelfListBooks(filter: const <String, Object?>{'group': 0});
       if (!mounted) {
         return;
       }
       setState(() {
         _book = row;
         _groups = groups;
+        _unassignedCount = unassigned.length;
         _phase = BusHub.instance.phase;
         _detail = BusHub.instance.drift.isEmpty ? 'registry ok' : BusHub.instance.detail;
       });
@@ -124,9 +237,14 @@ class _BookPageState extends State<BookPage> {
   }
 
   Future<void> _writeProgress() async {
-    final BusClient bus = BusHub.instance.client;
     final Map<String, Object?> book = _book ?? const <String, Object?>{};
     final int index = ((book['durChapterIndex'] as num?) ?? 0).toInt() + 1;
+    await _writeProgressAt(index, 0);
+  }
+
+  /// 进度回写公共出口：index/pos 提交后回包行对账（notifyMain 由 ArkTS 落库成功后投递）。
+  Future<void> _writeProgressAt(int index, int pos) async {
+    final BusClient bus = BusHub.instance.client;
     try {
       final Map<String, Object?> ack =
           await bus.shelfUpReadProgress(bookUrl: _bookUrl, index: index, pos: 0);
@@ -141,6 +259,116 @@ class _BookPageState extends State<BookPage> {
     } on BusException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('回写失败：$error')));
+      }
+    }
+  }
+
+  /// 手动输入章节/进度位回写（#527 批④）：index/pos 都走表单，非空整数校验后提交。
+  Future<void> _editProgress() async {
+    final Map<String, Object?> book = _book ?? const <String, Object?>{};
+    final int currentIndex = ((book['durChapterIndex'] as num?) ?? 0).toInt();
+    final int currentPos = ((book['durChapterPos'] as num?) ?? 0).toInt();
+    final TextEditingController indexController =
+        TextEditingController(text: '$currentIndex');
+    final TextEditingController posController =
+        TextEditingController(text: '$currentPos');
+    final Map<String, Object?>? picked = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          key: const Key('progressFormDialog'),
+          title: const Text('指定章节/进度位（shelf.upReadProgress）'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextField(
+                key: const Key('progressIndexField'),
+                controller: indexController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: '章节序号 index'),
+              ),
+              TextField(
+                key: const Key('progressPosField'),
+                controller: posController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: '进度位 pos'),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('取消')),
+            FilledButton(
+              key: const Key('btnProgressSubmit'),
+              onPressed: () => Navigator.of(context).pop(<String, Object?>{
+                'index': indexController.text,
+                'pos': posController.text,
+              }),
+              child: const Text('回写'),
+            ),
+          ],
+        );
+      },
+    );
+    if (picked == null) {
+      return;
+    }
+    final int? index = int.tryParse((picked['index'] as String?) ?? '');
+    final int? pos = int.tryParse((picked['pos'] as String?) ?? '');
+    if (index == null || pos == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('index/pos 须为整数，未提交')));
+      }
+      return;
+    }
+    await _writeProgressAt(index, pos);
+  }
+
+  /// 删除本页书籍（#527 批④）：确认对话框（显示书名/URL/未分组计数）→ shelf.removeBooks →
+  /// 成功 pop 回书架（书架收 notifyMain 自动重拉）。
+  Future<void> _removeBook() async {
+    final BusClient bus = BusHub.instance.client;
+    final Map<String, Object?> book = _book ?? const <String, Object?>{};
+    final String name = (book['name'] as String?) ?? _bookUrl;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          key: const Key('removeConfirmDialog'),
+          title: const Text('删除书籍（shelf.removeBooks）'),
+          content: Text('确定删除「$name」？\nbookUrl：$_bookUrl\n（未分组书 ${_unassignedCount < 0 ? '…' : _unassignedCount} 本）'),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('取消')),
+            FilledButton(
+              key: const Key('btnRemoveConfirm'),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('删除'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true) {
+      return;
+    }
+    try {
+      final Map<String, Object?> ack =
+          await bus.shelfRemoveBooks(bookUrls: <String>[_bookUrl]);
+      final List<dynamic> removed =
+          (ack['removed'] as List?) ?? const <dynamic>[];
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('已删除 ${removed.length} 本：$name（书架收 notifyMain 重拉）'),
+      ));
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } on BusException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('removeBooks 失败：$error')));
       }
     }
   }
@@ -196,6 +424,8 @@ class _BookPageState extends State<BookPage> {
         TextEditingController(text: (book['name'] as String?) ?? '');
     final TextEditingController authorController =
         TextEditingController(text: (book['author'] as String?) ?? '');
+    final int currentGroup = ((book['group'] as num?) ?? 0).toInt();
+    int selectedGroup = currentGroup;
     final bool? saved = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
@@ -212,6 +442,24 @@ class _BookPageState extends State<BookPage> {
               TextField(
                 controller: authorController,
                 decoration: const InputDecoration(labelText: '作者'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                key: const Key('editGroupDropdown'),
+                initialValue: currentGroup,
+                decoration: const InputDecoration(labelText: '分组（book.group）'),
+                items: _groups
+                    .map((Map<String, Object?> group) => DropdownMenuItem<int>(
+                          value: ((group['groupId'] as num?) ?? 0).toInt(),
+                          child: Text(
+                              '${(group['groupName'] as String?) ?? ''} (id=${group['groupId']})'),
+                        ))
+                    .toList(),
+                onChanged: (int? value) {
+                  if (value != null) {
+                    selectedGroup = value;
+                  }
+                },
               ),
             ],
           ),
@@ -230,12 +478,13 @@ class _BookPageState extends State<BookPage> {
         'bookUrl': _bookUrl,
         'name': nameController.text,
         'author': authorController.text,
+        'group': selectedGroup,
       });
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('updateBook ok：name=${row['name']} author=${row['author']}'),
+        content: Text('updateBook ok：name=${row['name']} author=${row['author']} group=${row['group']}'),
       ));
       await _reload();
     } on BusException catch (error) {
@@ -248,6 +497,10 @@ class _BookPageState extends State<BookPage> {
   @override
   Widget build(BuildContext context) {
     final bool ready = _phase == 'ready';
+    if (_addMode) {
+      // 添加模式：表单已在 initState 后弹出，这里只给一个占位壳（pop 由表单收口）。
+      return const Scaffold(body: Center(child: Text('添加书籍…')));
+    }
     final Map<String, Object?> book = _book ?? const <String, Object?>{};
     final String name = (book['name'] as String?) ?? '书籍详情';
     final String author = (book['author'] as String?) ?? '';
@@ -260,6 +513,11 @@ class _BookPageState extends State<BookPage> {
       appBar: AppBar(
         title: Text(name),
         actions: <Widget>[
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: '删除本书（shelf.removeBooks）',
+            onPressed: ready ? () => unawaited(_removeBook()) : null,
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: '重拉（shelf.getBook）',
@@ -339,6 +597,12 @@ class _BookPageState extends State<BookPage> {
                             label: const Text('进度回写 +1 章'),
                           ),
                           OutlinedButton.icon(
+                            key: const Key('btnEditProgress'),
+                            onPressed: () => unawaited(_editProgress()),
+                            icon: const Icon(Icons.tune_outlined),
+                            label: const Text('指定章节/进度位'),
+                          ),
+                          OutlinedButton.icon(
                             key: const Key('btnAssignGroup'),
                             onPressed: () => unawaited(_assignGroup()),
                             icon: const Icon(Icons.drive_file_move_outlined),
@@ -348,7 +612,7 @@ class _BookPageState extends State<BookPage> {
                             key: const Key('btnEditBook'),
                             onPressed: () => unawaited(_editBookInfo()),
                             icon: const Icon(Icons.edit_outlined),
-                            label: const Text('编辑书名/作者'),
+                            label: const Text('编辑书名/作者/分组'),
                           ),
                         ],
                       ),
