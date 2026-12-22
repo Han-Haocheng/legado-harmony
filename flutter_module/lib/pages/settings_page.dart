@@ -1,21 +1,70 @@
-// settings_page.dart —— 设置页族（issue #518 B1 第二批）。
+// settings_page.dart —— 设置页族（issue #518 B1 页族骨架；#527 B1.5-P1 设置字段面全铺开）。
 //
-// 功能点（新 UI 自由组织，M3；全部走 B0 注册表，不新增能力点）：
-//   1. settings.read / settings.update：通用设置（entity 自选）键值表读改写；
-//   2. settings.theme.get / settings.theme.set：主题设置读写；
-//   3. settings.manga.get / settings.manga.update、settings.readAloud.get / settings.readAloud.update；
-//   4. settings.readBookConfig / settings.updateBookConfig：单本书阅读配置读改写
-//      （信封为平铺字段：present/reverseToc/pageAnim/...，见 SettingsMethods.readConfigPayload）；
-//   5. 每个面板写后回读（update 返回值里的目标键 == 写入值），回读结果进面板读数行。
+// 功能点（新 UI 自由组织，M3；全部消费 B0 注册表现有 23 点，不新增能力点）：
+//   1. 五面板：通用 settings.read/update、主题 settings.theme.get/set、
+//      漫画 settings.manga.get/update、朗读 settings.readAloud.get/update、
+//      单本 settings.readBookConfig/updateBookConfig；
+//   2. 完整键位面：逐键渲染 get 返回 values 的全量键位，键名一律来自总线返回
+//      （SettingsMethods.ets 字面量口径，不发明键名）；通用面板实体清单 =
+//      SettingsMethods.ets ENTITY_NAMES 17 实体字面量；
+//   3. 每键写后回读：写后以返回 values 对账同键，读数行进 settingsReadout 句柄
+//      （Key('settingsReadout')），一致/不一致明示；
+//   4. 单本面板可写键 = SettingsMethods.applyReadConfigPatch 实际处理的键
+//      （kBookConfigWritableKeys）；信封元数据 present 与未被 patch 处理的键只读展示。
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../bus/bus_client.dart';
 import '../bus/bus_exception.dart';
 import '../bus/bus_hub.dart';
 import '../bus/bus_typed.g.dart';
+
+/// SettingsMethods.ets `ENTITY_NAMES` 字面量（只读真源，勿增删）。
+const List<String> kSettingEntities = <String>[
+  'appShell',
+  'theme',
+  'cover',
+  'bookshelf',
+  'read',
+  'readAloud',
+  'backup',
+  'downloadCache',
+  'other',
+  'manga',
+  'importBook',
+  'bookExport',
+  'changeSource',
+  'lab',
+  'translation',
+  'homepage',
+  'privateAccess',
+];
+
+/// SettingsMethods.ets `applyReadConfigPatch` 实际处理的单本键（= 可写面）。
+const Set<String> kBookConfigWritableKeys = <String>{
+  'reverseToc',
+  'pageAnim',
+  'reSegment',
+  'imageStyle',
+  'delTag',
+  'ttsEngine',
+  'splitLongChapter',
+  'readSimulating',
+  'mangaScrollMode',
+  'mangaBackground',
+  'fixedType',
+  'translationMode',
+  'playMode',
+  'audioGain',
+};
+
+/// 「取消编辑」哨兵：与合法写入 null 区分。
+class _NoChange {
+  const _NoChange();
+}
+
+const _NoChange _kNoChange = _NoChange();
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -23,23 +72,46 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('设置'),
           bottom: const TabBar(
+            isScrollable: true,
             tabs: <Widget>[
               Tab(text: '通用'),
-              Tab(text: '主题/漫画/朗读'),
-              Tab(text: '单本配置'),
+              Tab(text: '主题'),
+              Tab(text: '漫画'),
+              Tab(text: '朗读'),
+              Tab(text: '单本'),
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: <Widget>[
-            _GeneralPanel(),
-            _EntityPanels(),
-            _BookConfigPanel(),
+            const _GeneralPanel(),
+            _BusValuesPanel(
+              readLabel: 'settings.theme.get',
+              writeLabel: 'settings.theme.set',
+              read: () async => _valuesOf(await BusHub.instance.client.settingsThemeGet()),
+              write: (Map<String, Object?> patch) async =>
+                  _valuesOf(await BusHub.instance.client.settingsThemeSet(patch: patch)),
+            ),
+            _BusValuesPanel(
+              readLabel: 'settings.manga.get',
+              writeLabel: 'settings.manga.update',
+              read: () async => _valuesOf(await BusHub.instance.client.settingsMangaGet()),
+              write: (Map<String, Object?> patch) async =>
+                  _valuesOf(await BusHub.instance.client.settingsMangaUpdate(patch: patch)),
+            ),
+            _BusValuesPanel(
+              readLabel: 'settings.readAloud.get',
+              writeLabel: 'settings.readAloud.update',
+              read: () async => _valuesOf(await BusHub.instance.client.settingsReadAloudGet()),
+              write: (Map<String, Object?> patch) async =>
+                  _valuesOf(await BusHub.instance.client.settingsReadAloudUpdate(patch: patch)),
+            ),
+            const _BookConfigPanel(),
           ],
         ),
       ),
@@ -47,6 +119,7 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
+/// 面板读数行：设备点检句柄 Key('settingsReadout')（B1 版式原样保留）。
 class _SettingsReadout extends StatelessWidget {
   const _SettingsReadout({required this.text});
 
@@ -60,7 +133,8 @@ class _SettingsReadout extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Text(text, key: const Key('settingsReadout'),
+          child: Text(text,
+              key: const Key('settingsReadout'),
               style: Theme.of(context).textTheme.bodySmall),
         ),
       ),
@@ -73,6 +147,9 @@ String _fmt(Object? value) {
     return value.entries
         .map((MapEntry<Object?, Object?> e) => '${e.key}=${e.value}')
         .join(', ');
+  }
+  if (value is List) {
+    return '[${value.join(', ')}]';
   }
   return value?.toString() ?? 'null';
 }
@@ -98,7 +175,13 @@ Object? _parseScalar(String raw) {
   return raw;
 }
 
-// ── 面板 1：通用设置（settings.read / settings.update）───────────────────────
+/// settings.*.get/set 信封 → values 平铺表。
+Map<String, Object?> _valuesOf(Map<String, Object?> ack) {
+  final Object? values = ack['values'];
+  return values is Map ? Map<String, Object?>.from(values) : <String, Object?>{};
+}
+
+// ── 面板 1：通用设置（settings.read / settings.update，17 实体字面量）──────
 
 class _GeneralPanel extends StatefulWidget {
   const _GeneralPanel();
@@ -108,116 +191,47 @@ class _GeneralPanel extends StatefulWidget {
 }
 
 class _GeneralPanelState extends State<_GeneralPanel> {
-  final TextEditingController _entityCtl = TextEditingController(text: 'read');
-  final TextEditingController _keyCtl = TextEditingController();
-  final TextEditingController _valueCtl = TextEditingController();
-  String _readout = '尚未读取';
-  Map<String, Object?> _values = const <String, Object?>{};
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _entityCtl.dispose();
-    _keyCtl.dispose();
-    _valueCtl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _read() async {
-    setState(() => _busy = true);
-    try {
-      final String entity = _entityCtl.text.trim();
-      final Map<String, Object?> ack =
-          await BusHub.instance.client.settingsRead(entity: entity);
-      final Object? values = ack['values'];
-      setState(() {
-        _values = values is Map ? Map<String, Object?>.from(values) : <String, Object?>{};
-        _readout = 'settings.read ok: entity=$entity keys=${_values.length}';
-      });
-    } on BusException catch (error) {
-      setState(() => _readout = 'settings.read 失败：$error');
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  Future<void> _update() async {
-    final String entity = _entityCtl.text.trim();
-    final String key = _keyCtl.text.trim();
-    if (key.isEmpty) {
-      setState(() => _readout = 'settings.update 需要非空 key');
-      return;
-    }
-    setState(() => _busy = true);
-    final Object? parsed = _parseScalar(_valueCtl.text.trim());
-    try {
-      await BusHub.instance.client.settingsUpdate(
-        entity: entity,
-        patch: <String, Object?>{key: parsed},
-      );
-      final Map<String, Object?> readback =
-          await BusHub.instance.client.settingsRead(entity: entity);
-      final Object? after = (readback['values'] as Map?)?[key];
-      final bool same = parsed.toString() == after?.toString();
-      setState(() {
-        _readout = 'settings.update ok: $key -> ${_fmt(parsed)} | 回读=${_fmt(after)}'
-            '${same ? '（一致）' : '（不一致！）'}';
-      });
-      await _read();
-    } on BusException catch (error) {
-      setState(() => _readout = 'settings.update 失败：$error');
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
+  String _entity = 'read';
 
   @override
   Widget build(BuildContext context) {
-    final List<String> keys = _values.keys.toList()..sort();
     return Column(
       children: <Widget>[
-        _SettingsReadout(text: _readout),
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
             children: <Widget>[
-              SizedBox(width: 160, child: TextField(
-                controller: _entityCtl,
-                decoration: const InputDecoration(
-                    labelText: 'entity', border: OutlineInputBorder(), isDense: true),
-              )),
-              FilledButton(onPressed: _busy ? null : () => unawaited(_read()), child: const Text('读取')),
-              SizedBox(width: 160, child: TextField(
-                controller: _keyCtl,
-                decoration: const InputDecoration(
-                    labelText: 'key', border: OutlineInputBorder(), isDense: true),
-              )),
-              SizedBox(width: 200, child: TextField(
-                controller: _valueCtl,
-                decoration: const InputDecoration(
-                    labelText: 'value（true/false/int/float/串）',
-                    border: OutlineInputBorder(), isDense: true),
-              )),
-              FilledButton.tonal(onPressed: _busy ? null : () => unawaited(_update()), child: const Text('写入并回读')),
+              Text('实体', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButton<String>(
+                  value: _entity,
+                  isExpanded: true,
+                  items: kSettingEntities
+                      .map((String entity) => DropdownMenuItem<String>(
+                            value: entity,
+                            child: Text(entity),
+                          ))
+                      .toList(),
+                  onChanged: (String? entity) {
+                    if (entity != null && entity != _entity) {
+                      setState(() => _entity = entity);
+                    }
+                  },
+                ),
+              ),
             ],
           ),
         ),
         Expanded(
-          child: ListView(
-            children: keys
-                .map((String key) => ListTile(
-                      dense: true,
-                      title: Text(key),
-                      subtitle: Text(_fmt(_values[key])),
-                    ))
-                .toList(),
+          child: _BusValuesPanel(
+            key: ValueKey<String>('general-$_entity'),
+            readLabel: 'settings.read($_entity)',
+            writeLabel: 'settings.update($_entity)',
+            read: () async =>
+                _valuesOf(await BusHub.instance.client.settingsRead(entity: _entity)),
+            write: (Map<String, Object?> patch) async => _valuesOf(
+                await BusHub.instance.client.settingsUpdate(entity: _entity, patch: patch)),
           ),
         ),
       ],
@@ -225,166 +239,8 @@ class _GeneralPanelState extends State<_GeneralPanel> {
   }
 }
 
-// ── 面板 2：theme / manga / readAloud 三段 get + set/update ─────────────────
-
-class _EntityPanels extends StatefulWidget {
-  const _EntityPanels();
-
-  @override
-  State<_EntityPanels> createState() => _EntityPanelsState();
-}
-
-class _EntityPanelsState extends State<_EntityPanels> {
-  final Map<String, Map<String, Object?>> _states = <String, Map<String, Object?>>{};
-  final Map<String, String> _readouts = <String, String>{};
-  final TextEditingController _keyCtl = TextEditingController();
-  final TextEditingController _valueCtl = TextEditingController();
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_refresh('theme'));
-    unawaited(_refresh('manga'));
-    unawaited(_refresh('readAloud'));
-  }
-
-  @override
-  void dispose() {
-    _keyCtl.dispose();
-    _valueCtl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _refresh(String entity) async {
-    final BusClient bus = BusHub.instance.client;
-    try {
-      final Map<String, Object?> ack;
-      if (entity == 'theme') {
-        ack = await bus.settingsThemeGet();
-      } else if (entity == 'manga') {
-        ack = await bus.settingsMangaGet();
-      } else {
-        ack = await bus.settingsReadAloudGet();
-      }
-      final Object? values = ack['values'];
-      setState(() {
-        _states[entity] = values is Map ? Map<String, Object?>.from(values) : <String, Object?>{};
-        _readouts[entity] = '$entity get ok: keys=${_states[entity]!.length}';
-      });
-    } on BusException catch (error) {
-      setState(() => _readouts[entity] = '$entity get 失败：$error');
-    }
-  }
-
-  Future<void> _write(String entity) async {
-    final String key = _keyCtl.text.trim();
-    if (key.isEmpty) {
-      setState(() => _readouts[entity] = '$entity 写入需要非空 key');
-      return;
-    }
-    setState(() => _busy = true);
-    final Object? parsed = _parseScalar(_valueCtl.text.trim());
-    final BusClient bus = BusHub.instance.client;
-    try {
-      final Map<String, Object?> ack;
-      if (entity == 'theme') {
-        ack = await bus.settingsThemeSet(patch: <String, Object?>{key: parsed});
-      } else if (entity == 'manga') {
-        ack = await bus.settingsMangaUpdate(patch: <String, Object?>{key: parsed});
-      } else {
-        ack = await bus.settingsReadAloudUpdate(patch: <String, Object?>{key: parsed});
-      }
-      final Object? after = (ack['values'] as Map?)?[key];
-      final bool same = parsed.toString() == after?.toString();
-      setState(() {
-        _readouts[entity] = '$entity 写 ok: $key -> ${_fmt(parsed)} | 回读=${_fmt(after)}'
-            '${same ? '（一致）' : '（不一致！）'}';
-      });
-      await _refresh(entity);
-    } on BusException catch (error) {
-      setState(() => _readouts[entity] = '$entity 写失败：$error');
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  Widget _section(String entity) {
-    final Map<String, Object?> values = _states[entity] ?? const <String, Object?>{};
-    final List<String> keys = values.keys.toList()..sort();
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(_readouts[entity] ?? '$entity：读取中…',
-                key: Key('readout-$entity'), style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 4),
-            Row(children: <Widget>[
-              TextButton(onPressed: _busy ? null : () => unawaited(_refresh(entity)),
-                  child: Text('刷新 $entity')),
-            ]),
-            ...keys.map((String key) => ListTile(
-                  dense: true,
-                  title: Text(key),
-                  subtitle: Text(_fmt(values[key])),
-                )),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              SizedBox(width: 160, child: TextField(
-                controller: _keyCtl,
-                decoration: const InputDecoration(
-                    labelText: 'key', border: OutlineInputBorder(), isDense: true),
-              )),
-              SizedBox(width: 200, child: TextField(
-                controller: _valueCtl,
-                decoration: const InputDecoration(
-                    labelText: 'value', border: OutlineInputBorder(), isDense: true),
-              )),
-              FilledButton.tonal(onPressed: _busy ? null : () => unawaited(_write('theme')),
-                  child: const Text('写入 theme')),
-              FilledButton.tonal(onPressed: _busy ? null : () => unawaited(_write('manga')),
-                  child: const Text('写入 manga')),
-              FilledButton.tonal(onPressed: _busy ? null : () => unawaited(_write('readAloud')),
-                  child: const Text('写入 readAloud')),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            children: <Widget>[
-              _section('theme'),
-              _section('manga'),
-              _section('readAloud'),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── 面板 3：单本阅读配置（settings.readBookConfig / settings.updateBookConfig）──
-// 信封为平铺字段（present/reverseToc/pageAnim/...），写后按同键回读对账。
+// ── 面板 5：单本阅读配置（settings.readBookConfig / settings.updateBookConfig）──
+// 信封为平铺字段（present/reverseToc/...）；可写面 = kBookConfigWritableKeys。
 
 class _BookConfigPanel extends StatefulWidget {
   const _BookConfigPanel();
@@ -394,20 +250,7 @@ class _BookConfigPanel extends StatefulWidget {
 }
 
 class _BookConfigPanelState extends State<_BookConfigPanel> {
-  final TextEditingController _urlCtl = TextEditingController();
-  final TextEditingController _keyCtl = TextEditingController(text: 'reverseToc');
-  final TextEditingController _valueCtl = TextEditingController();
-  String _readout = '输入 bookUrl 读取';
-  Map<String, Object?> _config = const <String, Object?>{};
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _urlCtl.dispose();
-    _keyCtl.dispose();
-    _valueCtl.dispose();
-    super.dispose();
-  }
+  String _bookUrl = '';
 
   Future<void> _pickBook() async {
     try {
@@ -417,127 +260,307 @@ class _BookConfigPanelState extends State<_BookConfigPanel> {
       }
       final String? picked = await showModalBottomSheet<String>(
         context: context,
-        builder: (BuildContext context) => SafeArea(
+        builder: (BuildContext sheetContext) => SafeArea(
           child: ListView(
             shrinkWrap: true,
             children: books
-                .map((Map<String, Object?> b) => ListTile(
-                      title: Text((b['name'] as String?) ?? ''),
-                      subtitle: Text((b['bookUrl'] as String?) ?? ''),
-                      onTap: () => Navigator.of(context).pop((b['bookUrl'] as String?) ?? ''),
+                .map((Map<String, Object?> book) => ListTile(
+                      title: Text((book['name'] as String?) ?? '(无名)'),
+                      subtitle: Text((book['bookUrl'] as String?) ?? ''),
+                      onTap: () =>
+                          Navigator.of(sheetContext).pop((book['bookUrl'] as String?) ?? ''),
                     ))
                 .toList(),
           ),
         ),
       );
-      if (picked != null && picked.isNotEmpty) {
-        _urlCtl.text = picked;
-        await _read();
+      if (picked == null || picked.isEmpty || !mounted) {
+        return;
       }
+      setState(() => _bookUrl = picked);
     } on BusException catch (error) {
-      setState(() => _readout = 'shelf.listBooks 失败：$error');
-    }
-  }
-
-  Future<void> _read() async {
-    final String url = _urlCtl.text.trim();
-    if (url.isEmpty) {
-      setState(() => _readout = '需要 bookUrl');
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final Map<String, Object?> ack =
-          await BusHub.instance.client.settingsReadBookConfig(bookUrl: url);
-      setState(() {
-        _config = Map<String, Object?>.from(ack);
-        _readout = 'readBookConfig ok: keys=${_config.length}';
-      });
-    } on BusException catch (error) {
-      setState(() => _readout = 'readBookConfig 失败：$error');
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
+      if (!mounted) {
+        return;
       }
-    }
-  }
-
-  Future<void> _write() async {
-    final String url = _urlCtl.text.trim();
-    final String key = _keyCtl.text.trim();
-    if (url.isEmpty || key.isEmpty) {
-      setState(() => _readout = 'updateBookConfig 需要 bookUrl 与 key');
-      return;
-    }
-    setState(() => _busy = true);
-    final Object? parsed = _parseScalar(_valueCtl.text.trim());
-    try {
-      final Map<String, Object?> ack = await BusHub.instance.client.settingsUpdateBookConfig(
-        bookUrl: url,
-        patch: <String, Object?>{key: parsed},
-      );
-      final Object? after = ack[key];
-      final bool same = parsed.toString() == after?.toString();
-      setState(() {
-        _readout = 'updateBookConfig ok: $key -> ${_fmt(parsed)} | 回读=${_fmt(after)}'
-            '${same ? '（一致）' : '（不一致！）'}';
-      });
-      await _read();
-    } on BusException catch (error) {
-      setState(() => _readout = 'updateBookConfig 失败：$error');
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('shelf.listBooks 失败：$error')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<String> keys = _config.keys.toList()..sort();
     return Column(
       children: <Widget>[
-        _SettingsReadout(text: _readout),
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
             children: <Widget>[
-              SizedBox(width: 260, child: TextField(
-                controller: _urlCtl,
-                decoration: const InputDecoration(
-                    labelText: 'bookUrl', border: OutlineInputBorder(), isDense: true),
-              )),
-              OutlinedButton(onPressed: _busy ? null : () => unawaited(_pickBook()),
-                  child: const Text('从书架选')),
-              FilledButton(onPressed: _busy ? null : () => unawaited(_read()), child: const Text('读取')),
-              SizedBox(width: 140, child: TextField(
-                controller: _keyCtl,
-                decoration: const InputDecoration(
-                    labelText: 'key', border: OutlineInputBorder(), isDense: true),
-              )),
-              SizedBox(width: 180, child: TextField(
-                controller: _valueCtl,
-                decoration: const InputDecoration(
-                    labelText: 'value', border: OutlineInputBorder(), isDense: true),
-              )),
-              FilledButton.tonal(onPressed: _busy ? null : () => unawaited(_write()),
-                  child: const Text('写入并回读')),
+              Expanded(
+                child: Text(
+                  _bookUrl.isEmpty ? 'bookUrl：未选择（shelf.listBooks）' : 'bookUrl：$_bookUrl',
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                onPressed: _pickBook,
+                child: const Text('选择书籍'),
+              ),
             ],
           ),
         ),
         Expanded(
-          child: ListView(
-            children: keys
-                .map((String key) => ListTile(
-                      dense: true,
-                      title: Text(key),
-                      subtitle: Text(_fmt(_config[key])),
-                    ))
-                .toList(),
+          child: _bookUrl.isEmpty
+              ? const Center(child: Text('先选择一本书，再读写其单本阅读配置'))
+              : _BusValuesPanel(
+                  key: ValueKey<String>('bookConfig-$_bookUrl'),
+                  readLabel: 'settings.readBookConfig',
+                  writeLabel: 'settings.updateBookConfig',
+                  read: () =>
+                      BusHub.instance.client.settingsReadBookConfig(bookUrl: _bookUrl),
+                  write: (Map<String, Object?> patch) =>
+                      BusHub.instance.client.settingsUpdateBookConfig(bookUrl: _bookUrl, patch: patch),
+                  writable: (String key) => kBookConfigWritableKeys.contains(key),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── 键位面通用面板：读 = get 返回 values；写 = 单键 patch；写后回读对账 ─────
+
+class _BusValuesPanel extends StatefulWidget {
+  const _BusValuesPanel({
+    super.key,
+    required this.readLabel,
+    required this.writeLabel,
+    required this.read,
+    required this.write,
+    this.writable,
+  });
+
+  final String readLabel;
+  final String writeLabel;
+  final Future<Map<String, Object?>> Function() read;
+  final Future<Map<String, Object?>> Function(Map<String, Object?> patch) write;
+
+  /// 返回 false 的键只读展示（null = 全部可写）。
+  final bool Function(String key)? writable;
+
+  @override
+  State<_BusValuesPanel> createState() => _BusValuesPanelState();
+}
+
+class _BusValuesPanelState extends State<_BusValuesPanel> {
+  Map<String, Object?> _values = const <String, Object?>{};
+  String _readout = '读取中…';
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  bool _keyWritable(String key) => widget.writable?.call(key) ?? true;
+
+  Future<void> _refresh() async {
+    try {
+      final Map<String, Object?> values = await widget.read();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _values = values;
+        _readout = '${widget.readLabel} ok: keys=${values.length}';
+      });
+    } on BusException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _readout = '${widget.readLabel} 失败：$error');
+    }
+  }
+
+  Future<void> _writeKey(String key, Object? value) async {
+    setState(() => _busy = true);
+    try {
+      final Map<String, Object?> fresh =
+          await widget.write(<String, Object?>{key: value});
+      if (!mounted) {
+        return;
+      }
+      final Object? after = fresh[key];
+      final bool same = _fmt(value) == _fmt(after);
+      setState(() {
+        _values = fresh;
+        _readout = '${widget.writeLabel} ok: $key -> ${_fmt(value)} | 回读=${_fmt(after)}'
+            '${same ? '（一致）' : '（不一致！）'}';
+      });
+    } on BusException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _readout = '${widget.writeLabel} 失败：$error');
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _editAndWrite(String key) async {
+    final Object? result = await _editValue(context, key, _values[key]);
+    if (!mounted || identical(result, _kNoChange)) {
+      return;
+    }
+    await _writeKey(key, result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> keys = _values.keys.toList()..sort();
+    return Column(
+      children: <Widget>[
+        _SettingsReadout(text: _readout),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: <Widget>[
+              TextButton(
+                onPressed: _busy ? null : () => unawaited(_refresh()),
+                child: Text('刷新（${widget.readLabel}）'),
+              ),
+            ],
           ),
+        ),
+        Expanded(
+          child: keys.isEmpty
+              ? const Center(child: Text('无键位（get 返回为空）'))
+              : ListView.builder(
+                  itemCount: keys.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    final String key = keys[index];
+                    final bool writable = _keyWritable(key);
+                    return ListTile(
+                      dense: true,
+                      enabled: !_busy,
+                      title: Text(key),
+                      subtitle: Text(_fmt(_values[key])),
+                      trailing: Icon(
+                          writable ? Icons.edit_outlined : Icons.lock_outline,
+                          size: 18),
+                      onTap: (!_busy && writable)
+                          ? () => unawaited(_editAndWrite(key))
+                          : null,
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── 键值编辑对话框：bool→开关；int/double/string/null→文本；List→逗号分隔 ──
+
+Future<Object?> _editValue(BuildContext context, String key, Object? current) {
+  return showDialog<Object?>(
+    context: context,
+    builder: (BuildContext dialogContext) =>
+        _ValueEditorDialog(keyName: key, current: current),
+  );
+}
+
+class _ValueEditorDialog extends StatefulWidget {
+  const _ValueEditorDialog({required this.keyName, required this.current});
+
+  final String keyName;
+  final Object? current;
+
+  @override
+  State<_ValueEditorDialog> createState() => _ValueEditorDialogState();
+}
+
+class _ValueEditorDialogState extends State<_ValueEditorDialog> {
+  late final TextEditingController _controller;
+  late bool _boolValue;
+
+  @override
+  void initState() {
+    super.initState();
+    final Object? current = widget.current;
+    _boolValue = current is bool ? current : false;
+    _controller = TextEditingController(
+      text: current is List
+          ? current.join(',')
+          : (current?.toString() ?? ''),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Object? _parsedValue() {
+    final String raw = _controller.text.trim();
+    if (widget.current is List) {
+      return raw
+          .split(',')
+          .map((String part) => part.trim())
+          .where((String part) => part.isNotEmpty)
+          .toList();
+    }
+    return _parseScalar(raw);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.current is bool) {
+      return AlertDialog(
+        title: Text(widget.keyName),
+        content: SwitchListTile(
+          title: Text('bool 值：$_boolValue'),
+          value: _boolValue,
+          onChanged: (bool value) => setState(() => _boolValue = value),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_kNoChange),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_boolValue),
+            child: const Text('写入'),
+          ),
+        ],
+      );
+    }
+    return AlertDialog(
+      title: Text(widget.keyName),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: '新值',
+          hintText: widget.current is List
+              ? '逗号分隔 string[]'
+              : 'int / double / string；写 null 输入 null',
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_kNoChange),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_parsedValue()),
+          child: const Text('写入'),
         ),
       ],
     );
