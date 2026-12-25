@@ -6,7 +6,7 @@ import { BookGroupMutationGateway } from '../../domain/gateway/BookGroupMutation
  * 唯一实现：BookGroupMutationRepositoryImpl.ets（docs/facts/reuse-index.json 族 repositoryImplSplit）。
  * 5 个方法面与 BookGroupMutationGateway 一致（addGroup/saveGroup/saveTagGroupRule/
  * deleteTagGroupRule/deleteGroup），此处仅收敛命名。
- * TODO(依赖缺口)（实现侧保留）：withTransaction 未转写；TagGroupRuleApplier.applyInCurrentTransaction 留 TODO。
+ * 事务由实现侧包：BookGroupMutationRepositoryImpl 走 AppDatabase.withTransaction（见该文件头注）。
  */
 export interface BookGroupMutationRepository extends BookGroupMutationGateway {
 }

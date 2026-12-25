@@ -3,6 +3,7 @@ import { TagGroupRule } from '../entities/TagGroupRule';
 import { BookDao } from '../dao/BookDao';
 import { BookGroupDao } from '../dao/BookGroupDao';
 import { TagGroupRuleDao } from '../dao/TagGroupRuleDao';
+import { AppDatabase } from '../AppDatabase';
 import { BookGroupMutationGateway } from '../../domain/gateway/BookGroupMutationGateway';
 import { BookGroupUpdate, NewBookGroup, TagGroupRuleUpdate } from '../../domain/model/BookGroupMutation';
 import { TagGroupRuleApplier } from './TagGroupRuleApplier';
@@ -16,10 +17,10 @@ import { BookGroupMutationRepository } from './BookGroupMutationRepository';
  * 「等价规则存在则 update、否则 insert」、「删组时先删同名规则再迁移书再删组」）。
  * 校验：上游用 `Regex(pattern)` 触发非法正则异常 → 本端 `new RegExp(pattern)`（同样的抛出语义）。
  *
- * TODO(依赖缺口)：缺 `AppDatabase.withTransaction`（产品 AppDatabase 无实例句柄），5 个方法内部
- *   的 `database.withTransaction { }` 暂未包事务，块内保留上游调用顺序。
- * TODO(依赖缺口)：`TagGroupRuleApplier.applyInCurrentTransaction()`（在事务内按规则重算分组）在当前事务
- *   语境下无产品等价物；调用处先留 TODO。
+ * 事务：5 个方法体走 AppDatabase.withTransaction（本仓唯一事务入口；语义对齐上游 Room withTransaction：
+ *   正常返回 commit、抛错 rollBack 后重抛、嵌套复用外层）。正则校验保留在事务外（上游同位）。
+ * 分组重算：addGroup（有 pattern）/ saveGroup / saveTagGroupRule / deleteTagGroupRule 在事务内调
+ *   tagGroupRuleApplier.applyInCurrentTransaction()（与上游同位；上游 deleteGroup 不调，本端同）。
  */
 export class BookGroupMutationRepositoryImpl implements BookGroupMutationRepository, BookGroupMutationGateway {
   private readonly bookDao: BookDao;
@@ -35,36 +36,37 @@ export class BookGroupMutationRepositoryImpl implements BookGroupMutationReposit
     this.tagGroupRuleApplier = tagGroupRuleApplier;
   }
 
-  /** 上游 override suspend fun addGroup(group: NewBookGroup) */
+  /** 上游 override suspend fun addGroup(group: NewBookGroup)：正则校验在事务外，写入与规则应用在事务内 */
   async addGroup(group: NewBookGroup): Promise<void> {
     const pattern: string | null = group.pattern;
     if (pattern !== null && pattern !== undefined && pattern.trim().length > 0) {
       new RegExp(pattern); // 非法正则即抛，与上游 Regex(...) 等价
     }
-    // TODO(依赖缺口)：withTransaction 未转写
-    const groupId: number = await this.bookGroupDao.getUnusedId();
-    const bookGroup = new BookGroup();
-    bookGroup.groupId = groupId;
-    bookGroup.groupName = group.groupName;
-    bookGroup.cover = group.cover;
-    bookGroup.bookSort = group.bookSort;
-    bookGroup.enableRefresh = group.enableRefresh;
-    bookGroup.isPrivate = group.isPrivate;
-    bookGroup.order = (await this.bookGroupDao.maxOrder()) + 1;
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      const groupId: number = await this.bookGroupDao.getUnusedId();
+      const bookGroup = new BookGroup();
+      bookGroup.groupId = groupId;
+      bookGroup.groupName = group.groupName;
+      bookGroup.cover = group.cover;
+      bookGroup.bookSort = group.bookSort;
+      bookGroup.enableRefresh = group.enableRefresh;
+      bookGroup.isPrivate = group.isPrivate;
+      bookGroup.order = (await this.bookGroupDao.maxOrder()) + 1;
 
-    if ((await this.bookGroupDao.getByID(groupId)) === null) {
-      await this.bookDao.removeGroup(groupId);
-    }
-    await this.bookGroupDao.insert(bookGroup);
+      if ((await this.bookGroupDao.getByID(groupId)) === null) {
+        await this.bookDao.removeGroup(groupId);
+      }
+      await this.bookGroupDao.insert(bookGroup);
 
-    if (pattern !== null && pattern !== undefined && pattern.trim().length > 0) {
-      const rule = new TagGroupRule();
-      rule.groupName = group.groupName;
-      rule.pattern = pattern;
-      rule.order = await this.tagGroupRuleDao.maxOrder();
-      await this.tagGroupRuleDao.insert([rule]);
-      // TODO(依赖缺口)：tagGroupRuleApplier.applyInCurrentTransaction()
-    }
+      if (pattern !== null && pattern !== undefined && pattern.trim().length > 0) {
+        const rule = new TagGroupRule();
+        rule.groupName = group.groupName;
+        rule.pattern = pattern;
+        rule.order = await this.tagGroupRuleDao.maxOrder();
+        await this.tagGroupRuleDao.insert([rule]);
+        await this.tagGroupRuleApplier.applyInCurrentTransaction();
+      }
+    });
   }
 
   /** 上游 override suspend fun saveGroup(bookGroup, ruleToSave, ruleIdToDelete) */
@@ -73,45 +75,49 @@ export class BookGroupMutationRepositoryImpl implements BookGroupMutationReposit
     if (ruleToSave !== null) {
       new RegExp(ruleToSave.pattern);
     }
-    // TODO(依赖缺口)：withTransaction 未转写
-    await this.bookGroupDao.update(BookGroupMutationRepositoryImpl.toBookGroup(bookGroup));
-    if (ruleToSave !== null) {
-      await this.upsertTagGroupRule(ruleToSave);
-    }
-    if (ruleIdToDelete !== null) {
-      const existing: TagGroupRule | null = await this.tagGroupRuleDao.getById(ruleIdToDelete);
-      if (existing !== null) await this.tagGroupRuleDao.delete([existing]);
-    }
-    if (ruleToSave !== null || ruleIdToDelete !== null) {
-      // TODO(依赖缺口)：tagGroupRuleApplier.applyInCurrentTransaction()
-    }
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      await this.bookGroupDao.update(BookGroupMutationRepositoryImpl.toBookGroup(bookGroup));
+      if (ruleToSave !== null) {
+        await this.upsertTagGroupRule(ruleToSave);
+      }
+      if (ruleIdToDelete !== null) {
+        const existing: TagGroupRule | null = await this.tagGroupRuleDao.getById(ruleIdToDelete);
+        if (existing !== null) await this.tagGroupRuleDao.delete([existing]);
+      }
+      if (ruleToSave !== null || ruleIdToDelete !== null) {
+        await this.tagGroupRuleApplier.applyInCurrentTransaction();
+      }
+    });
   }
 
   /** 上游 override suspend fun saveTagGroupRule(rule: TagGroupRuleUpdate) */
   async saveTagGroupRule(rule: TagGroupRuleUpdate): Promise<void> {
     new RegExp(rule.pattern);
-    // TODO(依赖缺口)：withTransaction 未转写
-    await this.upsertTagGroupRule(rule);
-    // TODO(依赖缺口)：tagGroupRuleApplier.applyInCurrentTransaction()
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      await this.upsertTagGroupRule(rule);
+      await this.tagGroupRuleApplier.applyInCurrentTransaction();
+    });
   }
 
   /** 上游 override suspend fun deleteTagGroupRule(ruleId: Long) */
   async deleteTagGroupRule(ruleId: number): Promise<void> {
-    // TODO(依赖缺口)：withTransaction 未转写
-    const existing: TagGroupRule | null = await this.tagGroupRuleDao.getById(ruleId);
-    if (existing !== null) await this.tagGroupRuleDao.delete([existing]);
-    // TODO(依赖缺口)：tagGroupRuleApplier.applyInCurrentTransaction()
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      const existing: TagGroupRule | null = await this.tagGroupRuleDao.getById(ruleId);
+      if (existing !== null) await this.tagGroupRuleDao.delete([existing]);
+      await this.tagGroupRuleApplier.applyInCurrentTransaction();
+    });
   }
 
-  /** 上游 override suspend fun deleteGroup(groupId: Long) */
+  /** 上游 override suspend fun deleteGroup(groupId: Long)：组不存在时事务内提前返回（仍 commit）；上游不调 applier */
   async deleteGroup(groupId: number): Promise<void> {
-    // TODO(依赖缺口)：withTransaction 未转写
-    const group: BookGroup | null = await this.bookGroupDao.getByID(groupId);
-    if (group === null) return;
-    const rule: TagGroupRule | null = await this.tagGroupRuleDao.getByGroupName(group.groupName);
-    if (rule !== null) await this.tagGroupRuleDao.delete([rule]);
-    await this.bookDao.removeGroup(groupId);
-    await this.bookGroupDao.delete(groupId);
+    await AppDatabase.withTransaction(async (): Promise<void> => {
+      const group: BookGroup | null = await this.bookGroupDao.getByID(groupId);
+      if (group === null) return;
+      const rule: TagGroupRule | null = await this.tagGroupRuleDao.getByGroupName(group.groupName);
+      if (rule !== null) await this.tagGroupRuleDao.delete([rule]);
+      await this.bookDao.removeGroup(groupId);
+      await this.bookGroupDao.delete(groupId);
+    });
   }
 
   /** 上游 private suspend fun upsertTagGroupRule(rule: TagGroupRuleUpdate) */
