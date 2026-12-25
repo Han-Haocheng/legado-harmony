@@ -1,0 +1,80 @@
+[
+  {
+    "scenario": "01 完整编码 chunk 序 + IDAT 字节级等价",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 分次 append 与整段 append IDAT 一致",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 IDAT 逐块 ≤512B（上游粒度）",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "2"
+      }
+    ]
+  },
+  {
+    "scenario": "04 append 宽度不符抛 Invalid tile",
+    "pages": [
+      {
+        "text": "tile-err"
+      }
+    ]
+  },
+  {
+    "scenario": "05 append count=0 非法",
+    "pages": [
+      {
+        "text": "count-err"
+      }
+    ]
+  },
+  {
+    "scenario": "06 close 行数不足抛 Incomplete",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "07 RGBA 行展开位序",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "08 chunk 组帧 length+type+crc",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 IHDR 宽高与位深",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  }
+]
