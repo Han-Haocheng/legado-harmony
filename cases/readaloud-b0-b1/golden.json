@@ -1,0 +1,139 @@
+[
+  {
+    "scenario": "01 VoicePool 回推矩阵",
+    "pages": [
+      {
+        "text": "男青年|女中年|中性声|男声|女老年"
+      }
+    ]
+  },
+  {
+    "scenario": "02 Router 主音色命中",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 Router 回退列表命中",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 Router 全部不可执行回默认",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 Router 引擎类型过滤+不可用过滤",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "06 SpeechEmotion.fromStorage 三态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "07 StartPosition 直通+换算",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "08 Session/Config 默认值",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 CastPoolRow usable getter",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "10 compile 四态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "11 split 换音色成块",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "12 split 音效抠字+千分位",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "13 重叠 rank 优先 + 空命中不收",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "14 尾部音效 trailing + 整段吃掉",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "15 mergeSound 去重保序",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "16 Transfer 导入分组/判重/未解析",
+    "pages": [
+      {
+        "text": "子组@00000000-0001,父组@"
+      },
+      {
+        "text": "true"
+      }
+    ]
+  }
+]
