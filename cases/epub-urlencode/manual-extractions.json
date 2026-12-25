@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "stubs": [],
+  "replacements": [
+    {
+      "symbol": "kotlin.text.Charsets(import)",
+      "file": "modules/book/src/main/java/me/ag2s/epublib/util/URLEncodeUtil.java",
+      "find": "import kotlin.text.Charsets;",
+      "replace": "import java.nio.charset.StandardCharsets;",
+      "count": 1
+    },
+    {
+      "symbol": "kotlin.text.Charsets.UTF_8(use)",
+      "file": "modules/book/src/main/java/me/ag2s/epublib/util/URLEncodeUtil.java",
+      "find": "Charsets.UTF_8",
+      "replace": "StandardCharsets.UTF_8",
+      "count": 1
+    }
+  ]
+}
