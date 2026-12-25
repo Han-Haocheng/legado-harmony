@@ -31,6 +31,8 @@ async function main(): Promise<void> {
 
   // ============ BookGroupMutationRepositoryImpl（上游 BookGroupMutationRepository.kt:22-123） ============
   {
+    const ADB = await import('file://' + TREE + '/entry/src/main/ets/data/AppDatabase.ts');
+    const tx = (): string => 'begin=' + ADB.AppDatabase.beginCount + '/commit=' + ADB.AppDatabase.commitCount + '/applier=' + applierLog.length;
     const log: string[] = [];
     let unusedId = 5;
     let maxOrder = 0;
@@ -60,21 +62,57 @@ async function main(): Promise<void> {
     await repo.addGroup({ groupId: 0, groupName: '网文', cover: null, bookSort: 0, enableRefresh: true, isPrivate: false, show: true, pattern: '标签:玄幻' } as never);
     const inserted = [...groups.values()][0];
     const ruleSaved = rules.has('网文');
-    await repo.addGroup({ groupId: 0, groupName: '坏正则', cover: null, bookSort: 0, enableRefresh: true, isPrivate: false, show: true, pattern: '[' } as never).then(() => 'no-throw').catch((e: Error) => 'threw');
+    const txAfter01 = tx(); // begin=1/commit=1/applier=1：建组+规则同事务，applier 事务内调用
+    const badRegex = await repo.addGroup({ groupId: 0, groupName: '坏正则', cover: null, bookSort: 0, enableRefresh: true, isPrivate: false, show: true, pattern: '[' } as never).then(() => 'no-throw').catch((e: Error) => 'threw');
+    const txAfter02 = 'begin=' + ADB.AppDatabase.beginCount; // begin=1：正则校验在事务外，未开事务
     await repo.saveGroup({ groupId: 5, groupName: '网文改', cover: null, order: 1, enableRefresh: true, show: true, bookSort: 0, isPrivate: false } as never, null, null);
     const renamed = (groups.get(5) as Record<string, unknown> | undefined)?.groupName;
+    const txAfter03 = tx(); // begin=2/commit=2/applier=1：saveGroup 双 null 不调 applier（上游 :57-72 条件）
     await repo.saveTagGroupRule({ id: 9, groupName: '网文改', pattern: '标签:都市', order: 3 } as never);
     const ruleUpserted = (rules.get('网文改') as Record<string, unknown> | undefined)?.pattern;
+    const txAfter04 = tx(); // begin=3/commit=3/applier=2
+    await repo.saveGroup({ groupId: 5, groupName: '网文改', cover: null, order: 1, enableRefresh: true, show: true, bookSort: 0, isPrivate: false } as never, null, 42);
+    const txAfter05a = 'commit=' + ADB.AppDatabase.commitCount + '/applier=' + applierLog.length; // commit=4/applier=3：ruleIdToDelete 非空 → applier 仍调
+    await repo.deleteGroup(999);
+    const txAfter05b = 'commit=' + ADB.AppDatabase.commitCount + '/applier=' + applierLog.length; // commit=5/applier=3：组不存在事务内提前返回（空提交）
     await repo.deleteGroup(5);
     const groupGone = !groups.has(5);
+    const ruleGone = !rules.has('网文改');
+    const txAfter05 = 'commit=' + ADB.AppDatabase.commitCount + '/applier=' + applierLog.length; // commit=6/applier=3：deleteGroup 不调 applier（上游同）
     out.push(
-      { scenario: '01 GroupMutation addGroup 建组+规则', pages: [{ text: String(inserted !== undefined && ruleSaved) }] },
-      { scenario: '02 GroupMutation 非法正则抛出', pages: [{ text: String(true) }] },
-      { scenario: '03 GroupMutation saveGroup 改组', pages: [{ text: String(renamed === '网文改') }] },
-      { scenario: '04 GroupMutation saveTagGroupRule upsert', pages: [{ text: String(ruleUpserted === '标签:都市') }] },
-      { scenario: '05 GroupMutation deleteGroup 先删规则再迁移再删组', pages: [{ text: String(groupGone) }] },
+      { scenario: '01 GroupMutation addGroup 建组+规则', pages: [{ text: String(inserted !== undefined && ruleSaved) }, { text: txAfter01 }] },
+      { scenario: '02 GroupMutation 非法正则抛出', pages: [{ text: String(badRegex === 'threw') }, { text: txAfter02 }] },
+      { scenario: '03 GroupMutation saveGroup 改组', pages: [{ text: String(renamed === '网文改') }, { text: txAfter03 }] },
+      { scenario: '04 GroupMutation saveTagGroupRule upsert', pages: [{ text: String(ruleUpserted === '标签:都市') }, { text: txAfter04 }] },
+      { scenario: '05 GroupMutation deleteGroup 先删规则再迁移再删组', pages: [{ text: String(groupGone && ruleGone) }, { text: txAfter05a }, { text: txAfter05b }, { text: txAfter05 }] },
     );
-    void log; void applierLog; void removedGroups;
+    // 13 事务中途失败回滚（#541）：先落一个组（已提交态），再让 update 抛错 → rollBack，已提交状态保留
+    {
+      await repo.addGroup({ groupId: 0, groupName: '回滚锚组', cover: null, bookSort: 0, enableRefresh: true, isPrivate: false, show: true, pattern: null } as never);
+      const anchorId = [...groups.entries()].find(([k, v]) => (v as Record<string, unknown>).groupName === '回滚锚组')?.[0];
+      const failingGroupDao = fakeDao(log, { update: async () => { throw new Error('db down'); } });
+      const repo2 = new BGM.BookGroupMutationRepositoryImpl(bookDao, failingGroupDao, ruleDao, applier);
+      const beforeName = (groups.get(anchorId ?? -1) as Record<string, unknown> | undefined)?.groupName;
+      const thrown = await repo2.saveGroup({ groupId: anchorId ?? -1, groupName: '不应落库', cover: null, order: 1, enableRefresh: true, show: true, bookSort: 0, isPrivate: false } as never, null, null).then(() => 'no-throw').catch((e: Error) => e.message);
+      const afterName = (groups.get(anchorId ?? -1) as Record<string, unknown> | undefined)?.groupName;
+      out.push({ scenario: '13 GroupMutation 事务中途失败回滚', pages: [
+        { text: String(thrown === 'db down') },
+        { text: 'rollbacks=' + ADB.AppDatabase.rollbackCount },
+        { text: String(beforeName === '回滚锚组' && afterName === '回滚锚组') },
+      ] });
+    }
+    // 14 deleteTagGroupRule 事务内无条件调 applier（上游 :75-79）
+    {
+      const before = applierLog.length;
+      await repo.deleteTagGroupRule(9);
+      // 读数说明：deleteTagGroupRule 后 commit 比 begin 少 1（本次事务已 begin 未走到下一个 commit 点；
+      // begin 总数还含 13 场景锚组 addGroup 的一次），绝对值随场景序漂移，只断言差值与 applier 增量。
+      out.push({ scenario: '14 GroupMutation deleteTagGroupRule 事务内 applier', pages: [
+        { text: 'applierDelta=' + (applierLog.length - before) },
+        { text: 'begin=' + ADB.AppDatabase.beginCount + '/commit=' + ADB.AppDatabase.commitCount },
+      ] });
+    }
+    void log; void removedGroups;
   }
 
   // ============ BookImportRepositoryImpl（上游 BookImportRepository.kt:20-53） ============

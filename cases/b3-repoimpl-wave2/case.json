@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "b3-repoimpl-wave2",
-  "title": "RepositoryImpl B3 第二批（3 接口：分组变更/本地书导入/导出设置，12 场景）",
+  "title": "RepositoryImpl B3 第二批（3 接口：分组变更/本地书导入/导出设置，14 场景）",
   "lang": "js-ts",
   "mode": "stages",
   "upstream": {
@@ -26,19 +26,19 @@
     },
     {
       "name": "replay",
-      "title": "12 场景重放（上游语义硬断言载体）",
+      "title": "14 场景重放（上游语义硬断言载体；#541 起含事务语义）",
       "argv": ["node", "--experimental-strip-types", "cases/b3-repoimpl-wave2/src/scenarios.ts"],
       "optional": false,
       "expect": { "exit": 0 }
     },
     {
       "name": "fidelity",
-      "title": "保真 100%（12 场景 / 12 项）",
+      "title": "保真 100%（14 场景 / 24 页）",
       "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/b3-repoimpl-wave2/golden.json", "--actual", "out/case/b3-repoimpl-wave2/actual.json", "--json"],
       "optional": false,
       "expect": {
         "exit": 0,
-        "report": { "fidelityPct": 100, "totalItems": 12, "missingScenarios": 0 }
+        "report": { "fidelityPct": 100, "totalItems": 24, "missingScenarios": 0 }
       }
     }
   ]
