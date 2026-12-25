@@ -18,6 +18,21 @@ extension BusClientTyped on BusClient {
   /// bus.unsubscribe  params=topics:string[]  returns=object(removed,subscribed)
   Future<Map<String, Object?>> busUnsubscribe({List<String>? topics}) =>
       call("bus.unsubscribe", <String, Object?>{'topics': topics}).then((value) => BusClient.asMap(value));
+  /// reader.chapters.list  params=bookUrl:string  returns=object(bookUrl,count,chapters:Chapter[])
+  Future<Map<String, Object?>> readerChaptersList({String? bookUrl}) =>
+      call("reader.chapters.list", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
+  /// reader.chapter.content  params=bookUrl:string, index:int  returns=object(bookUrl,index,title,content,chapterCount)
+  Future<Map<String, Object?>> readerChapterContent({String? bookUrl, int? index}) =>
+      call("reader.chapter.content", <String, Object?>{'bookUrl': bookUrl, 'index': index}).then((value) => BusClient.asMap(value));
+  /// reader.progress.get  params=bookUrl:string  returns=object(bookUrl,durChapterIndex,durChapterPos,durChapterTitle,chapterCount)
+  Future<Map<String, Object?>> readerProgressGet({String? bookUrl}) =>
+      call("reader.progress.get", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
+  /// reader.style.get  params=  returns=object(styleSelect,shareLayout,...typography)
+  Future<Map<String, Object?>> readerStyleGet() =>
+      call("reader.style.get", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// reader.progress.up  params=bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int  returns=object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)
+  Future<Map<String, Object?>> readerProgressUp({String? bookUrl, int? chapterIndex, int? chapterPos, String? chapterTitle, int? chapterCurrentPage, int? chapterTotalPages, int? percentage}) =>
+      call("reader.progress.up", <String, Object?>{'bookUrl': bookUrl, 'chapterIndex': chapterIndex, 'chapterPos': chapterPos, 'chapterTitle': chapterTitle, 'chapterCurrentPage': chapterCurrentPage, 'chapterTotalPages': chapterTotalPages, 'percentage': percentage}).then((value) => BusClient.asMap(value));
   /// settings.read  params=entity:string  returns=object(entity,values)
   Future<Map<String, Object?>> settingsRead({String? entity}) =>
       call("settings.read", <String, Object?>{'entity': entity}).then((value) => BusClient.asMap(value));
