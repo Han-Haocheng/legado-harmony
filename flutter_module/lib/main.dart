@@ -1,16 +1,22 @@
 // flutter_module/lib/main.dart —— Flutter 前端入口（issue #511 B0；#518 B1 拆出书架/设置页；
-// #527 批③ P3 主题接入：ThemeData 挂载 + theme.set 即时切换；
-// #527 批⑤ P5：默认入口翻面后 bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），
-// 命名路由 /pending 承载迁移中功能清单（书架页暂不放入口，页面直接可达）。
+// #527 批③ P3 主题接入：ThemeData 挂载 + theme.set 即时切换；#527 批⑤ P5：默认入口翻面后
+// bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页（pages/shelf_page.dart）；命名路由 /settings 进设置页族
-// （shelf_page.dart AppBar 的 pushNamed('/settings') 依赖本表，缺表落 onUnknownRoute 不可达——#522 复检缺陷修复）。
-// 主题：AppThemeController 单例（state 提升，不建 InheritedWidget 第二套），
-// light/dark 双 ThemeData 由 app_theme.dart 从 appTheme 序号 + 12 套静态色板映射；
-// themeMode（appShell 实体）'1' 亮 / '2' 暗 / 其它跟随系统；controller.load() 后
-// notifyListeners 驱动 MaterialApp 重建（theme.set 后即时切换）。
+// ready 后进书架页；命名路由 /settings /book /pending 见 routes 表（#522 缺表缺陷修复口径）。
+// 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
+// 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
 // 桥接调用全部经 bus/ 的 typed client（生成自 ArkTS 注册表，23 点契约冻结）。
+//
+// B15 红屏根因（device-b15 bisect + ErrorWidget 栈 OCR 定因）：P5 曾在 root build 里按
+// phase 切换两个 MaterialApp 形态（booting=home 版、ready=routes 版）——phase 变 ready 时
+// WidgetsApp didUpdateWidget 把 home 置 null，而 Navigator 里既存 MaterialPageRoute 的
+// builder 闭包 `(context) => widget.home!`（widgets/app.dart:1620）在 update 期重建，
+// widget.home 已 null → `Null check operator used on a null value` → 全屏红 ErrorWidget。
+// 修法：MaterialApp 形态恒定（恒 routes 表），'/' 恒定渲染 _BusGateHome——它自持 BusState，
+// 未 ready 渲染引导/断连门屏（BusGate + 句柄），ready 渲染 ShelfPage，页面内容响应式切换，
+// Navigator 与既存 route 不重建。
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -39,19 +45,65 @@ class LegadoFlutterApp extends StatefulWidget {
 }
 
 class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
+  @override
+  void initState() {
+    super.initState();
+    kAppTheme.addListener(_onThemeChanged);
+    kAppTheme.load();
+  }
+
+  @override
+  void dispose() {
+    kAppTheme.removeListener(_onThemeChanged);
+    super.dispose();
+  }
+
+  void _onThemeChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // MaterialApp 形态恒定（恒 routes 表，无 home↔routes 切换）；boot 门内化在 '/' 的
+    // _BusGateHome 里（见上根因注释）。
+    return MaterialApp(
+      title: 'legado',
+      themeMode: kAppTheme.mode,
+      theme: kAppTheme.lightTheme,
+      darkTheme: kAppTheme.darkTheme,
+      routes: <String, WidgetBuilder>{
+        '/': (BuildContext context) => const _BusGateHome(),
+        '/settings': (BuildContext context) => const SettingsPage(),
+        // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
+        '/book': (BuildContext context) => const BookPage(),
+        // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
+        '/pending': (BuildContext context) => const PendingPage(),
+      },
+    );
+  }
+}
+
+/// '/' 路由页：自持 BusState 的 boot 门——phase != ready 渲染引导/断连屏，ready 渲染书架。
+class _BusGateHome extends StatefulWidget {
+  const _BusGateHome();
+
+  @override
+  State<_BusGateHome> createState() => _BusGateHomeState();
+}
+
+class _BusGateHomeState extends State<_BusGateHome> {
   BusState _state = const BusState();
   bool _connecting = false;
 
   @override
   void initState() {
     super.initState();
-    kAppTheme.addListener(_onThemeChanged);
-    kAppTheme.load();
     unawaited(_connect());
   }
 
-  /// boot 门：app.bootstrap.status ready 之前整 app 落 BootGateScreen；
-  /// 重试按钮重入本方法（ensureConnected 幂等，可同时被 kAppTheme.load 共享）。
+  /// boot 门：重试按钮重入本方法（ensureConnected 幂等，可同时被 kAppTheme.load 共享）。
   Future<void> _connect() async {
     if (_connecting) {
       return;
@@ -77,25 +129,9 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
   }
 
   @override
-  void dispose() {
-    kAppTheme.removeListener(_onThemeChanged);
-    super.dispose();
-  }
-
-  void _onThemeChanged() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final ThemeData light = kAppTheme.lightTheme;
-    final ThemeData dark = kAppTheme.darkTheme;
-    final ThemeMode mode = kAppTheme.mode;
     if (_state.phase != 'ready') {
-      // 引导/断连态（#527 P5→P6 替换批）：整体切换到 P6 BusGate（boot_gate.dart 同提交删除，
-      // 替换即删除）。phase 分流由 BusGate/BusState 承载：booting/idle→LoadingView（loadingLabel），
+      // 引导/断连态：走 P6 BusGate。booting/idle→LoadingView（loadingLabel），
       // bus-error / boot-timeout→ErrorView（onRetry = ensureConnected 重拉 bootstrap.status）。
       // P5 点检句柄 busGateTitle / busGateReadout 保留；BusGate 的 loadingLabel / guideIcon
       // 参数值一并写进读数行（device 对读口径）。
@@ -104,22 +140,22 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
       final String gateTitle = _state.hasError
           ? (_state.phase == 'boot-timeout' ? '连接超时' : '连接失败')
           : '正在引导…';
-      return MaterialApp(
-        title: 'legado',
-        themeMode: mode,
-        theme: light,
-        darkTheme: dark,
-        home: Scaffold(
-          body: SafeArea(
+      // Theme.of 必须用 MaterialApp 之下的子 context（Builder），不能用 root 的——
+      // 祖先层无 _InheritedTheme，会触发框架内 null 断言（同红屏家族的第二个炸点）。
+      return Scaffold(
+        body: Builder(
+          builder: (BuildContext gateContext) => SafeArea(
             child: Column(
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(gateTitle,
-                        key: const Key('busGateTitle'),
-                        style: Theme.of(context).textTheme.titleSmall),
+                    child: Text(
+                      gateTitle,
+                      key: const Key('busGateTitle'),
+                      style: Theme.of(gateContext).textTheme.titleSmall,
+                    ),
                   ),
                 ),
                 Padding(
@@ -127,13 +163,14 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                        'phase=${_state.phase}'
-                        ' · ${_state.detail.isEmpty ? "-" : _state.detail}'
-                        ' · loadingLabel=$loadingLabel'
-                        ' · guideIcon=$gateIconName'
-                        ' · retry=ensureConnected',
-                        key: const Key('busGateReadout'),
-                        style: Theme.of(context).textTheme.bodySmall),
+                      'phase=' + _state.phase +
+                      ' · ' + (_state.detail.isEmpty ? '-' : _state.detail) +
+                      ' · loadingLabel=' + loadingLabel +
+                      ' · guideIcon=' + gateIconName +
+                      ' · retry=ensureConnected',
+                      key: const Key('busGateReadout'),
+                      style: Theme.of(gateContext).textTheme.bodySmall,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -142,7 +179,6 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
                     loadingLabel: loadingLabel,
                     guideIcon: Icons.hourglass_top,
                     onRetry: () => unawaited(_connect()),
-                    // ready 分支不会在本页出现（phase != 'ready' 才进此门），builder 仅占位。
                     builder: (BuildContext context) => const SizedBox.shrink(),
                   ),
                 ),
@@ -152,19 +188,6 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         ),
       );
     }
-    return MaterialApp(
-      title: 'legado',
-      themeMode: kAppTheme.mode,
-      theme: kAppTheme.lightTheme,
-      darkTheme: kAppTheme.darkTheme,
-      routes: <String, WidgetBuilder>{
-        '/': (BuildContext context) => const ShelfPage(),
-        '/settings': (BuildContext context) => const SettingsPage(),
-        // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有 '/' 与 '/settings' 两行。
-        '/book': (BuildContext context) => const BookPage(),
-        // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
-        '/pending': (BuildContext context) => const PendingPage(),
-      },
-    );
+    return const ShelfPage();
   }
 }
