@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-manifest-props",
+  "title": "EPUB Manifest *Properties 三类型（modules/book 批次 1 切片 c4：3 文件闭包 / 45 行 Java / 4 场景 17 项）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/ManifestProperties.java",
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/ManifestItemProperties.java",
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/domain/ManifestItemRefProperties.java"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": true,
+    "note": "上游 Java 源码在库内 :modules:book（namespace me.ag2s）。闭包 = 3 文件清单，由 prepare.mjs 就位到 ${refs}/closure，无需预跑 extract-closure。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（3 文件闭包 + Main.java，闭包内无 stub）",
+      "argv": [
+        "node",
+        "cases/epub-manifest-props/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（纯 Java 闭包走 javac；4 场景，两次逐字节一致）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/closure",
+        "--main",
+        "${refs}/closure/Main.java",
+        "--out",
+        "out/case/epub-manifest-props/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 4 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/epub-manifest-props/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/epub-manifest-props/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（0 MISSING）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/epub-manifest-props/golden.json",
+        "--actual",
+        "out/case/epub-manifest-props/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0（只喂 src/store-only）",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/epub-manifest-props/src/store-only",
+        "--out",
+        "out/case/epub-manifest-props/ets",
+        "--ets",
+        "--report",
+        "out/case/epub-manifest-props/logs/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
