@@ -19,7 +19,9 @@
 | gen-golden | exit 0、`stable=true`、`runs=2`；`goldenSha256=5f0c8693d61725a9b910a967eaff611ccdfe44625a9c004f3fee578e3e9fb8a8` |
 | verify-fidelity | `verdict=PASS`、`fidelityPct=100`、`sameItems=37/37`、`missingScenarios=0`、`totalItems=37` |
 
-复算（cwd=仓根；上游工作副本须在 pin 上，或 `APK2HAP_UPSTREAM_ROOT` 指向 pin 副本）：
+## 复现
+
+cwd=仓根；上游工作副本须在 pin 上，或 `APK2HAP_UPSTREAM_ROOT` 指向 pin 副本：
 
 ```bash
 apk2hap case --case cases/cn-compare-golden --refs refs --json
@@ -36,7 +38,7 @@ apk2hap case --case cases/cn-compare-golden --refs refs --json
 | 繁简 | s12–s19（傳國麵復於醜後裡 vs 简体） | 同音简繁同序 |
 | 拼音核/声调/混排/其它 | s01/s02 空、s11 数字vs汉字、s23–s25 妈麻马骂、s27 间隔号、s28 书名号、s29 大小写、s30/s31 章节号、s32/s35–s37 城市与姓氏、L2 姓氏排序、L3 声调序排序 | 排序键与序逐项 |
 
-## 边界替身（manual-extractions，7 个 stub）
+## 证据边界（替身可证范围 / 失效范围；manual-extractions 7 个 stub）
 
 闭包（extract-closure minimal，4 文件）未解析面全 external，按包落替身：
 
