@@ -26,6 +26,10 @@ export class BookCastMemoryDaoImpl implements BookCastMemoryDao {
     }
   }
 
+  async upsert(memory: BookCastMemory): Promise<void> {
+    await this.store.executeSql("INSERT OR REPLACE INTO book_cast_memory(bookUrl, memory, updatedAt) VALUES(?,?,?)", [memory.bookUrl, memory.memory, memory.updatedAt]);
+  }
+
   async delete(bookUrl: string): Promise<void> {
     await this.store.executeSql("DELETE FROM book_cast_memory WHERE bookUrl = ?", [bookUrl]);
   }
