@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "cn-compare-golden",
+  "title": "cnCompare 中文序 golden 等价证据（37 场景：多音字/全半角/繁简边界 + 拼音核/声调/混排；golden=真实上游 StringExtensions.kt JVM 执行，actual=产品登记 Intl.Collator('zh-Hans-CN') 表达式）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/StringExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游源码不入库；闭包由 prepare.mjs 自举重建（干净检出首次跑 prepare 即就地执行 extract-closure，无需手工前置）：extract-closure --root <repo>/app --entry src/main/java/io/legado/app/utils/StringExtensions.kt --out ${refs}/m1/cn-compare-golden/closure-min --report ${refs}/m1/cn-compare-golden/closure.json --json；实测 mode=minimal、files=4、coupled=0、unresolved 全 external（android.icu/android.net/android.text/androidx.core 五包由 manual-extractions 边界替身承载，java.text/java.util/java.io/java.net 用 JVM 真身）；android.icu 替身语义 = java.text.Collator(Locale.CHINA)（JVM CLDR zh 拼音序，与 android.icu zh 拼音序同源）；对读面要求 HEAD==pin 2e2c63c3（assertUpstreamPinForExtraction，闭包 4 文件 pin↔HEAD 已实测逐字节一致 fc780f50…/71feafed…/428c9c97…/d19d4528…）"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "harness 就位（闭包自举 + 干净体检）",
+      "argv": [
+        "node",
+        "cases/cn-compare-golden/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 生成（真实上游 cnCompare，37 场景）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/m1/cn-compare-golden/closure-min",
+        "--main",
+        "${refs}/m1/cn-compare-golden/closure-min/Main.kt",
+        "--manual-extractions",
+        "cases/cn-compare-golden/manual-extractions.json",
+        "--out",
+        "out/case/cn-compare-golden/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "冻结 golden 到 case 目录",
+      "argv": [
+        "node",
+        "cases/cn-compare-golden/freeze.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 37 场景（产品登记 Collator 表达式）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/cn-compare-golden/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/cn-compare-golden/actual.json",
+      "optional": false
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（37/37 场景全等）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/cn-compare-golden/golden.json",
+        "--actual",
+        "out/case/cn-compare-golden/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "totalItems": 37
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 37,
+    "items": 37,
+    "note": "判据（AGENTS.md §4.1）：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=37（每场景 1 项，37>0，NO_ITEMS 不算通过）"
+  }
+}
