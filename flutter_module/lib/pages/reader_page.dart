@@ -1,21 +1,18 @@
-// reader_page.dart —— 文本阅读器（issue #540 B2 批一；命名路由 /reader，页面参数 = bookUrl 字符串）。
+// reader_page.dart —— 文本阅读器（issue #540 B2 批一 + 批二；命名路由 /reader，参数 = bookUrl 字符串）。
 //
-// 批一范围 = 文本渲染闭环（纵向滚动；排版/翻页引擎在批二另派，不引第三方库）：
-//   1. 打开流程：reader.progress.get 恢复进度 → reader.chapters.list 目录 →
-//      reader.chapter.content(processed=true) 渲染正文（canonical 处理链，ReaderMethods.ets:86-99）。
-//   2. 章节导航：上一章/下一章按钮 + 目录抽屉（chapters.list 全量，点章跳转，当前章高亮；
-//      isVolume 卷章为不可跳 header 行——卷无正文，reader.chapter.content(processed=true) 对卷抛错，
-//      ReaderMethods.ets:114）。
-//   3. 进度上行：章节切换 / 退出页 reader.progress.up（章节粒度：chapterIndex/chapterPos
-//      取 progress.get 恢复值或 0——纵向滚动无页码语义，不伪造页级三参，批二排版器再接）。
-//   4. 样式消费：reader.style.get 字段映射 TextStyle（语义证据 .tmp-work/refs/b2-design.md §3：
-//      fontSize=fp、lineHeight=行高倍数、letterSpacing=fp 绝对字距、paragraphSpacing=行高×值/10、
-//      theme=ReadTheme 0亮/1暗/2护眼）。styleSelect 等全局态只读展示。
-//   5. 事件消费：reader.progress 下行 → readerPageReadout 读数行（bus_hub kBusTopics 本批已补第 15 类）。
+// 批一（已并 #547）：进度恢复 / 目录 / 章节导航 / 章节粒度进度上行 / 样式消费 / reader.progress 事件读数。
+// 批二（本提交）：页级分页引擎 + 页级进度真实上报（还批一页级三参欠账）：
+//   - 方案 a 纯 Dart 自绘分页（3c 探针证据与选择理由见 PR 正文）：TextPainter 按 viewport 高度
+//     逐段测量、行级二分切片、贪心装页；翻页 = 左右 swipe + 点击左右缘；页码指示 + 读数行。
+//   - style.get 22 字段参与排版：fontSize/lineHeight(倍数)/letterSpacing(fp 绝对字距)/
+//     paragraphSpacing(行高×值/10)/pagePadding/textBold/textItalic/theme(0亮1暗2护眼选色)。
+//   - 页级三参真实计算经 reader.progress.up 上报：chapterCurrentPage=0 基页索引(0..n-1)、
+//     chapterTotalPages>=1、percentage=0..100（0 基页 + 百分比取整，渲染器自有语义，PR 正文登记）。
+//   - 批一的纵向滚动实现整体删除（替换即删除，无第二模式并行）。
 //
-// 数据化句柄：readerChapterBanner / readerPageReadout / readerStyleReadout / readerContent /
-//   readerChapterTitle / btnReaderPrev / btnReaderNext / btnReaderToc / readerTocSheet /
-//   readerTocItem<i>（设备点检断言面）。
+// 数据化句柄：readerChapterBanner / readerPageReadout / readerStyleReadout / readerPageView /
+//   readerPageIndicator / btnReaderPrev / btnReaderNext / btnReaderToc / readerTocSheet /
+//   readerTocItem<i>（设备点检断言面；分页正确性断言归 gate 批）。
 // boot 门沿用 B1 口径：app.bootstrap.status ready 之前不调任何其它能力（BusHub.ensureConnected）。
 
 import 'dart:async';
@@ -37,7 +34,7 @@ class _TocEntry {
   final bool isVolume;
 }
 
-/// 排版投影（reader.style.get 消费面；只列映射进 TextStyle 的字段，语义见文件头 §4）。
+/// 排版投影（reader.style.get 消费面；语义证据 .tmp-work/refs/b2-design.md §3）。
 class _ReaderStyle {
   const _ReaderStyle({
     this.styleSelect = 0,
@@ -54,8 +51,6 @@ class _ReaderStyle {
     this.theme = 0,
   });
 
-  /// reader.style.get 信封 -> 投影；字段名与信封逐一同名（不发明），缺失走默认（防御性，
-  /// 不改信封语义；解析读数见 readerStyleReadout）。
   factory _ReaderStyle.fromMap(Map<String, Object?> map) {
     int asInt(String key, int fallback) =>
         (map[key] is num) ? (map[key]! as num).toInt() : fallback;
@@ -95,6 +90,31 @@ class _ReaderStyle {
 
   /// theme=ReadTheme：0=LIGHT / 1=DARK / 2=EYE（Constants.ets:16-20）；1 走夜间色，0/2 白天色。
   bool get isNight => theme == 1;
+
+  /// 段距（逻辑 px）= 行高 px × paragraphSpacing / 10（ReaderParagraphStyleFactory.ets:154-155 同式）。
+  double paragraphGap() => fontSize * lineHeight * paragraphSpacing / 10;
+}
+
+/// 分页装订单元：一段正文切片（通常是排版后的一行）或标题行或段间距。
+class _PageItem {
+  const _PageItem.text(this.text, this.height) : isTitle = false, isGap = false;
+  const _PageItem.title(this.text, this.height) : isTitle = true, isGap = false;
+  const _PageItem.gap(this.height)
+      : text = '',
+        isTitle = false,
+        isGap = true;
+
+  final String text;
+  final double height;
+  final bool isTitle;
+  final bool isGap;
+}
+
+/// 一页内容（按序渲染的装订单元）。
+class _PagedPage {
+  const _PagedPage(this.items);
+
+  final List<_PageItem> items;
 }
 
 class ReaderPage extends StatefulWidget {
@@ -114,16 +134,20 @@ class _ReaderPageState extends State<ReaderPage> {
   int _index = 0;
   int _pos = 0;
   int _chapterCount = 0;
-  int _restoredCount = -1; // progress.get 的 chapterCount（与 chapters.list count 对账用）
+  int _restoredCount = -1;
 
-  Map<String, Object?>? _content; // reader.chapter.content 回包
+  Map<String, Object?>? _content;
   List<_TocEntry> _toc = const <_TocEntry>[];
   _ReaderStyle _style = const _ReaderStyle();
 
-  bool _loadingChapter = false; // 章节切换进行中（乐观 index 串行化）
-  bool _skippedVolume = false; // 卷章+processed 抛错后跳下一章的登记
+  // 分页状态（批二）：pages 与页指针；_pagesWidth/Height 记录排版视口（变更即重排）。
+  List<_PagedPage> _pages = const <_PagedPage>[];
+  int _page = 0; // 0 基
+  double _pagesWidth = -1;
+  double _pagesHeight = -1;
+  bool _skippedVolume = false;
+  bool _loadingChapter = false;
 
-  // 上行与事件读数（readerPageReadout 断言面）。
   bool _lastUpPersisted = false;
   bool _lastUpPublished = false;
   bool _exitUpFired = false;
@@ -136,7 +160,6 @@ class _ReaderPageState extends State<ReaderPage> {
     if (_booted) {
       return;
     }
-    // 命名路由参数：Navigator.pushNamed('/reader', arguments: <bookUrl 字符串>)。
     final Object? args = ModalRoute.of(context)?.settings.arguments;
     _bookUrl = args is String ? args : '';
     _booted = true;
@@ -146,7 +169,7 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void dispose() {
     _sub?.cancel();
-    // 退出页上行（fire-and-forget：dispose 不能 await；上行幂等且后端落库即持久）。
+    // 退出页上行（fire-and-forget：dispose 不能 await）；页级三参带最后已知值。
     if (_bookUrl.isNotEmpty && _content != null && !_exitUpFired) {
       _exitUpFired = true;
       unawaited(BusHub.instance.client.readerProgressUp(
@@ -154,6 +177,9 @@ class _ReaderPageState extends State<ReaderPage> {
         chapterIndex: _index < 0 ? 0 : _index,
         chapterPos: _pos < 0 ? 0 : _pos,
         chapterTitle: _chapterTitleOf(_index),
+        chapterCurrentPage: _page < 0 ? 0 : _page,
+        chapterTotalPages: _pages.length,
+        percentage: _percentageOf(),
       ));
     }
     super.dispose();
@@ -187,13 +213,11 @@ class _ReaderPageState extends State<ReaderPage> {
         });
       }
     }
-    // 重入防重复监听（旧订阅先取消；BusHub.events 是 broadcast 流，多订阅会重复计数）。
     await _sub?.cancel();
     _sub = hub.events.listen((BusEvent event) {
       if (event.topic == 'reader.progress' &&
           (event.payload['bookUrl'] as String?) == _bookUrl &&
           mounted) {
-        // 本页自己是上行源；事件只进读数行（无重放语义，BusSubscriptions 口径）。
         setState(() {
           _progressEvents += 1;
         });
@@ -202,7 +226,6 @@ class _ReaderPageState extends State<ReaderPage> {
     await _loadAll();
   }
 
-  /// 打开流程三步：progress.get → chapters.list → chapter.content(processed=true)。
   Future<void> _loadAll() async {
     final BusClient bus = BusHub.instance.client;
     try {
@@ -228,10 +251,12 @@ class _ReaderPageState extends State<ReaderPage> {
       setState(() {
         _index = restored < 0 ? 0 : restored;
         _pos = restoredPos < 0 ? 0 : restoredPos;
-        _chapterCount = toc.length; // 以 chapters.list count 为准（两信封无事务一致性）
+        _chapterCount = toc.length;
         _restoredCount = restoredCount;
         _toc = toc;
         _style = _ReaderStyle.fromMap(style);
+        _pages = const <_PagedPage>[];
+        _page = 0;
         _phase = 'ready';
       });
       await _loadChapter(_index);
@@ -245,8 +270,6 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
-  /// 拉正文（乐观 index 串行化：进行中标志防连点乱序；卷章+processed 抛错=契约语义
-  /// 「卷不适用」（ReaderMethods.ets:114），catch 后跳下一章并登记 skippedVolume）。
   Future<void> _loadChapter(int index) async {
     if (_loadingChapter || index < 0) {
       return;
@@ -271,6 +294,8 @@ class _ReaderPageState extends State<ReaderPage> {
         _chapterCount =
             ((chapter['chapterCount'] as num?) ?? _chapterCount).toInt();
         _skippedVolume = false;
+        _pages = const <_PagedPage>[];
+        _page = 0;
       });
       await _uploadProgress();
     } on BusException catch (error) {
@@ -298,8 +323,7 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
-  /// 进度上行（章节粒度）：chapterIndex/chapterPos 钳非负（后端 ReaderMethods.ets:180-186
-  /// 要求非负）；页级三参本批恒 null（勿伪造页码）。
+  /// 进度上行：章节字段 + 页级三参（真实计算值，见文件头口径；后端要求章节字段非负）。
   Future<void> _uploadProgress() async {
     try {
       final Map<String, Object?> up =
@@ -308,6 +332,9 @@ class _ReaderPageState extends State<ReaderPage> {
         chapterIndex: _index < 0 ? 0 : _index,
         chapterPos: _pos < 0 ? 0 : _pos,
         chapterTitle: _chapterTitleOf(_index),
+        chapterCurrentPage: _page < 0 ? 0 : _page,
+        chapterTotalPages: _pages.length,
+        percentage: _percentageOf(),
       );
       if (mounted) {
         setState(() {
@@ -320,6 +347,14 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
+  int _percentageOf() {
+    final int total = _pages.length;
+    if (total <= 0) {
+      return 0;
+    }
+    return (((_page + 1) / total) * 100).round().clamp(0, 100);
+  }
+
   String _chapterTitleOf(int index) {
     for (final _TocEntry entry in _toc) {
       if (entry.index == index) {
@@ -329,7 +364,6 @@ class _ReaderPageState extends State<ReaderPage> {
     return (_content?['title'] as String?) ?? '';
   }
 
-  /// 跳章（只拉正文；抽屉关闭由抽屉侧自己 pop，本方法不碰 Navigator，避免误退页面）。
   void _goChapter(int index) {
     if (index < 0 || (_chapterCount > 0 && index >= _chapterCount)) {
       return;
@@ -337,8 +371,17 @@ class _ReaderPageState extends State<ReaderPage> {
     unawaited(_loadChapter(index));
   }
 
-  /// '#RRGGBB' -> Color；非 6 位纯 hex 回退 null（防御性：后端类型 string 无枚举约束，
-  /// 不改信封；回退走 Theme 正常色，读数行无该色即未命中）。
+  void _turnPage(int delta) {
+    final int next = _page + delta;
+    if (next < 0 || next >= _pages.length) {
+      return;
+    }
+    setState(() {
+      _page = next;
+    });
+    unawaited(_uploadProgress());
+  }
+
   Color? _colorOf(String hex) {
     if (hex.length != 7 || !hex.startsWith('#')) {
       return null;
@@ -364,10 +407,155 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
+  /// 分页引擎（方案 a）：逐段 TextPainter 测量；超页段按行切片（行起点经
+  /// getPositionForOffset 反查，行高取 lineMetrics 实测值）；贪心装页。
+  /// 空输入/零视口给单空页（保持 chapterTotalPages>=1 口径）。
+  List<_PagedPage> _paginate({
+    required double width,
+    required double height,
+    required TextStyle bodyStyle,
+    required TextStyle titleStyle,
+    required TextScaler scaler,
+  }) {
+    if (width <= 0 || height <= 0) {
+      return <_PagedPage>[const _PagedPage(<_PageItem>[])];
+    }
+    final List<_PageItem> items = <_PageItem>[];
+    final String title = (_content?['title'] as String?) ?? '';
+    final String body = (_content?['content'] as String?) ?? '';
+    if (_style.showChapterTitle && title.isNotEmpty) {
+      items.add(_PageItem.title(title, _measureHeight(title, titleStyle, width, scaler)));
+    }
+    final double gap = _style.paragraphGap();
+    for (final String paragraph in body.split('\n')) {
+      if (paragraph.isEmpty) {
+        items.add(_PageItem.gap(gap));
+        continue;
+      }
+      items.addAll(_paragraphItems(paragraph, bodyStyle, width, scaler));
+      items.add(_PageItem.gap(gap));
+    }
+    // 贪心装页：页首 gap 丢弃；页尾 gap 在换页时回退。
+    final List<_PagedPage> pages = <_PagedPage>[];
+    List<_PageItem> current = <_PageItem>[];
+    double used = 0;
+    for (final _PageItem item in items) {
+      if (item.isGap && current.isEmpty) {
+        continue;
+      }
+      if (used + item.height > height && current.isNotEmpty) {
+        while (current.isNotEmpty && current.last.isGap) {
+          current.removeLast();
+        }
+        if (current.isNotEmpty) {
+          pages.add(_PagedPage(current));
+        }
+        current = <_PageItem>[];
+        used = 0;
+        if (item.isGap) {
+          continue;
+        }
+      }
+      current.add(item);
+      used += item.height;
+    }
+    while (current.isNotEmpty && current.last.isGap) {
+      current.removeLast();
+    }
+    if (current.isNotEmpty) {
+      pages.add(_PagedPage(current));
+    }
+    if (pages.isEmpty) {
+      pages.add(const _PagedPage(<_PageItem>[]));
+    }
+    return pages;
+  }
+
+  double _measureHeight(String text, TextStyle style, double width, TextScaler scaler) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    );
+    try {
+      painter.layout(maxWidth: width);
+      return painter.height;
+    } finally {
+      painter.dispose();
+    }
+  }
+
+  /// 一段正文 -> 行级装订单元列表（行高 = lineMetrics 实测；行起点经 getPositionForOffset
+  /// 反查后切片，保证渲染切片宽度行为与测量一致）。
+  List<_PageItem> _paragraphItems(
+      String paragraph, TextStyle style, double width, TextScaler scaler) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: paragraph, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    );
+    try {
+      painter.layout(maxWidth: width);
+      final List<LineMetrics> metrics = painter.computeLineMetrics();
+      final List<_PageItem> out = <_PageItem>[];
+      if (metrics.length <= 1) {
+        out.add(_PageItem.text(paragraph, painter.height));
+        return out;
+      }
+      final List<int> starts = <int>[];
+      for (final LineMetrics line in metrics) {
+        final TextPosition pos =
+            painter.getPositionForOffset(Offset(0, line.baseline - line.height / 2));
+        starts.add(pos.offset.clamp(0, paragraph.length));
+      }
+      for (int i = 0; i < metrics.length; i++) {
+        final int start = starts[i];
+        final int end = i + 1 < starts.length ? starts[i + 1] : paragraph.length;
+        if (end <= start) {
+          continue;
+        }
+        final String slice = paragraph.substring(start, end).trimRight();
+        if (slice.isEmpty) {
+          continue;
+        }
+        out.add(_PageItem.text(slice, metrics[i].height));
+      }
+      return out;
+    } finally {
+      painter.dispose();
+    }
+  }
+
+  /// 视口未变 + 内容未变时复用已排页；否则按当前参数重排（build 内同步计算，
+  /// 不触发 setState）。
+  List<_PagedPage> _ensurePages(
+      double width, double height, TextStyle bodyStyle, TextStyle titleStyle,
+      TextScaler scaler) {
+    if (_pages.isNotEmpty &&
+        _pagesWidth == width &&
+        _pagesHeight == height &&
+        _pages.isNotEmpty) {
+      return _pages;
+    }
+    final List<_PagedPage> pages = _paginate(
+      width: width,
+      height: height,
+      bodyStyle: bodyStyle,
+      titleStyle: titleStyle,
+      scaler: scaler,
+    );
+    _pages = pages;
+    _pagesWidth = width;
+    _pagesHeight = height;
+    if (_page >= pages.length) {
+      _page = 0;
+    }
+    return pages;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_phase != 'ready') {
-      // boot 门 / 错误态：ErrorView 承载（重试 = _boot 重入，与 book_page 同口径）。
       final bool failed = _phase == 'bus-error' || _phase == 'boot-timeout';
       return Scaffold(
         appBar: AppBar(title: const Text('阅读器')),
@@ -382,26 +570,13 @@ class _ReaderPageState extends State<ReaderPage> {
             : Center(child: Text('boot gate: $_phase · $_detail')),
       );
     }
-    final Map<String, Object?> chapter = _content ?? const <String, Object?>{};
-    final String title = (chapter['title'] as String?) ?? '';
-    final String body = (chapter['content'] as String?) ?? '';
-    final List<Widget> paragraphs = <Widget>[];
-    final double paragraphGap =
-        _style.fontSize * _style.lineHeight * _style.paragraphSpacing / 10;
-    for (final String line in body.split('\n')) {
-      if (line.isEmpty) {
-        paragraphs.add(SizedBox(height: paragraphGap));
-      } else {
-        paragraphs.add(
-          Text(line, style: _bodyStyle(context), textAlign: TextAlign.start),
-        );
-      }
-    }
-    final bool hasPrev = _index > 0;
-    final bool hasNext = _chapterCount <= 0 || _index + 1 < _chapterCount;
+    final String title = _chapterTitleOf(_index);
+    final bool hasPrevChapter = _index > 0;
+    final bool hasNextChapter =
+        _chapterCount <= 0 || _index + 1 < _chapterCount;
     final String readout = 'phase=ready chapter=$_index/$_chapterCount pos=$_pos'
-        ' restCount=$_restoredCount skip=$_skippedVolume'
-        ' up=$_lastUpPersisted pub=$_lastUpPublished'
+        ' page=$_page/${_pages.length} restCount=$_restoredCount'
+        ' skip=$_skippedVolume up=$_lastUpPersisted pub=$_lastUpPublished'
         ' exit=$_exitUpFired ev=$_progressEvents';
     final String styleReadout = 'style=${_style.styleSelect} fs=${_style.fontSize}'
         ' lh=${_style.lineHeight} ls=${_style.letterSpacing}'
@@ -421,10 +596,64 @@ class _ReaderPageState extends State<ReaderPage> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          key: const Key('readerContent'),
-          padding: EdgeInsets.all(_style.pagePadding.toDouble()),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double pad = _style.pagePadding.toDouble();
+            final double width = (constraints.maxWidth - pad * 2).clamp(0, double.infinity);
+            final double height = (constraints.maxHeight - pad * 2).clamp(0, double.infinity);
+            final TextStyle bodyStyle = _bodyStyle(context);
+            final TextStyle titleStyle =
+                Theme.of(context).textTheme.titleLarge!;
+            final TextScaler scaler = MediaQuery.textScalerOf(context);
+            final List<_PagedPage> pages =
+                _ensurePages(width, height, bodyStyle, titleStyle, scaler);
+            final _PagedPage page = pages[_page.clamp(0, pages.length - 1)];
+            final List<Widget> children = <Widget>[];
+            for (final _PageItem item in page.items) {
+              if (item.isGap) {
+                children.add(SizedBox(height: item.height));
+              } else if (item.isTitle) {
+                children.add(Text(item.text, style: titleStyle));
+              } else {
+                children.add(Text(item.text, style: bodyStyle));
+              }
+            }
+            return GestureDetector(
+              key: const Key('readerPageView'),
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: (DragEndDetails details) {
+                final double v = details.primaryVelocity ?? 0;
+                if (v < -200) {
+                  _turnPage(1);
+                } else if (v > 200) {
+                  _turnPage(-1);
+                }
+              },
+              onTapUp: (TapUpDetails details) {
+                final double dx = details.localPosition.dx;
+                final double w = constraints.maxWidth;
+                if (dx < w / 3) {
+                  _turnPage(-1);
+                } else if (dx > w * 2 / 3) {
+                  _turnPage(1);
+                }
+              },
+              child: Padding(
+                padding: EdgeInsets.all(pad),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
@@ -432,46 +661,40 @@ class _ReaderPageState extends State<ReaderPage> {
                 key: const Key('readerChapterBanner'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 8),
-              if (_style.showChapterTitle && title.isNotEmpty)
-                Text(title,
-                    key: const Key('readerChapterTitle'),
-                    style: Theme.of(context).textTheme.titleLarge),
-              if (_style.showChapterTitle && title.isNotEmpty)
-                const SizedBox(height: 8),
-              ...paragraphs,
-              const SizedBox(height: 12),
               Text(readout,
                   key: const Key('readerPageReadout'),
                   style: Theme.of(context).textTheme.bodySmall),
               Text(styleReadout,
                   key: const Key('readerStyleReadout'),
                   style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: FilledButton.tonal(
-                  key: const Key('btnReaderPrev'),
-                  onPressed:
-                      hasPrev ? () => unawaited(_loadChapter(_index - 1)) : null,
-                  child: const Text('上一章'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.tonal(
-                  key: const Key('btnReaderNext'),
-                  onPressed:
-                      hasNext ? () => unawaited(_loadChapter(_index + 1)) : null,
-                  child: const Text('下一章'),
-                ),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: FilledButton.tonal(
+                      key: const Key('btnReaderPrev'),
+                      onPressed: hasPrevChapter
+                          ? () => unawaited(_loadChapter(_index - 1))
+                          : null,
+                      child: const Text('上一章'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      '${_pages.isEmpty ? 0 : _page + 1}/${_pages.length}',
+                      key: const Key('readerPageIndicator'),
+                    ),
+                  ),
+                  Expanded(
+                    child: FilledButton.tonal(
+                      key: const Key('btnReaderNext'),
+                      onPressed: hasNextChapter
+                          ? () => unawaited(_loadChapter(_index + 1))
+                          : null,
+                      child: const Text('下一章'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -480,8 +703,7 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  /// 目录抽屉（chapters.list 全量懒加载；当前章高亮；卷章=不可跳 header 行；
-  /// 点章 = 先 pop 抽屉再跳章）。
+  /// 目录抽屉（chapters.list 全量懒加载；当前章高亮；卷章=不可跳 header 行）。
   Future<void> _openToc() async {
     await showModalBottomSheet<void>(
       context: context,

@@ -1394,8 +1394,28 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-26 issue #550 登记即声明唯一：RssSourceImporter（data 导入器）与 RssSourceModel（UI 导入链）共用；ui/rss/source/RssSourceImport.ets 只剩兼容转发（零逻辑）。解析口径：缺字段回落实体默认值（Gson 不写 null），未知字段忽略，类型不符按默认兜底（与 Gson 差异已在原文件头注登记）。Restore.rssSources 是备份恢复面（丢空 URL 行 + 不去重），语义不同不入本族。"
+    },
+    {
+      "id": "cnCompare",
+      "capability": "中文拼音序比较（中文书名/作者/分组排序的排序键比较器）：全仓唯一比较器出口",
+      "canonical": "entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets#cnCompare",
+      "mergeTarget": "entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets#cnCompare",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "上游 io.legado.app.utils/StringExtensions.kt:97-104 fun String.cnCompare(other: String)（pin 2e2c63c3，android.icu zh Collator 拼音序）；本仓以 Intl.Collator('zh-Hans-CN') 等价承载（C 类偏差登记，等价证据 cases/cn-compare-golden）",
+      "deletePlan": null,
+      "aliases": [
+        "cnCompare",
+        "中文排序",
+        "中文拼音序",
+        "Intl.Collator zh-Hans-CN",
+        "localeCompare zh"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-26 issue #551（#544 验收收尾）登记。 canonical 是产品里唯一保留的中文排序比较器：entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets:49-55 private static cnCompare（内部 new Intl.Collator('zh-Hans-CN') 静态常量，文件头登记 C 类偏差，本地近似上游 String.cnCompare）。 BookSourceRepositoryImpl.ets 与 RssRepositoryImpl.ets 的 localeCompare('zh-Hans-CN') = 同一 collator 表达式的等价书写（Intl.Collator('zh-Hans-CN').compare 的直接调用形），不是第二份实现；三处写码取同一 collator 语义（zh-Hans-CN），等价性证据见 cases/cn-compare-golden（#544，golden=上游 StringExtensions.kt pin 2e2c63c3 JVM 真身执行，37 场景 fidelity=100%）。 判层：数据层排序伴生逻辑（上游 BookshelfRepository.kt:27-45 sortedWith cnCompare 等调用点），白名单依据 = 上游 utils/StringExtensions.kt:97-104 fun String.cnCompare（pin 2e2c63c3）。 失效范围：Intl.Collator('zh-Hans-CN') 与上游 android.icu zh tailoring 的引擎分歧样本（重庆/重量多音字取向、拉丁与汉字先后、空格权重、整表顺序）实测不同号，README 与后续 known-deviations 登记为准；双引擎同号矩阵实测见 cases/cn-compare-golden/README.md。 调用点（上游 1:1 面逐字对齐所需）：BookshelfRepositoryImpl sortBooks byName/byAuthor（上游 BookshelfRepository.kt:27-45）、BookSourceRepositoryImpl getGroups 分组去重排序（上游 BookSourceDao.kt:394）、RssRepositoryImpl getEnabledGroups/flowGroups（上游 RssSourceDao.kt:142）。"
     }
   ],
+
   "exempt": [
     {
       "id": "casePrepareEntry",
