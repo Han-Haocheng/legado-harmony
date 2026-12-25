@@ -1376,6 +1376,24 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-22 issue #527 P6 前置组件批登记即声明唯一：Flutter 侧 boot/错误门唯一出口 = widgets/bus_gate.dart + 同目录 bus_state.dart（BusState 是本族状态模型成员；keyBusGate / keyBusGateReady 点检句柄）。phase 语义沿用 bus/bus_hub.dart#BusHub.phase（ready 放行 builder，bus-error/boot-timeout 走 ErrorView，引导态可配 guideMessage/guideIcon）；页面持 BusState 更新后交门渲染，组件不反向 import pages/。"
+    },
+    {
+      "id": "rssSourceJson",
+      "capability": "RssSource 的 Gson 等价 JSON 解析/序列化（45 字段缺省回落、数组/对象分发）：全仓唯一解析面",
+      "canonical": "entry/src/main/ets/data/repository/RssSourceJson.ets",
+      "mergeTarget": "entry/src/main/ets/data/repository/RssSourceJson.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "上游靠 Gson 反射（RssSource.kt 主构造 45 字段）；本端无反射，逐字段等价（ui/rss/source/RssSourceImport.ets 原实现，#550 下移 data 层）",
+      "deletePlan": null,
+      "aliases": [
+        "rssSourceFromJson",
+        "parseImportSources",
+        "rssSourcesToJson",
+        "RSS 源 JSON 解析"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-26 issue #550 登记即声明唯一：RssSourceImporter（data 导入器）与 RssSourceModel（UI 导入链）共用；ui/rss/source/RssSourceImport.ets 只剩兼容转发（零逻辑）。解析口径：缺字段回落实体默认值（Gson 不写 null），未知字段忽略，类型不符按默认兜底（与 Gson 差异已在原文件头注登记）。Restore.rssSources 是备份恢复面（丢空 URL 行 + 不去重），语义不同不入本族。"
     }
   ],
   "exempt": [
