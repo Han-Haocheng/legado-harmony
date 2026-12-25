@@ -5,7 +5,12 @@ import { VoicePoolMember } from '../../../data/entities/VoicePoolMember';
 import { VoicePoolDao } from '../../../data/dao/VoicePoolDao';
 import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
 import { VoicePoolStore } from './VoicePoolStore';
-import { speechVoiceId } from '../../../domain/model/readaloud/SpeechHash';
+import { sha256Hex } from '../../../domain/model/readaloud/SpeechHash';
+
+/** speechVoiceId 内联（上游 ReadAloudSpeechModels.kt）；Product 侧正身在 SpeechIdentity（这里不引它以控制闭包）。 */
+function speechVoiceId(engineType: string, engineId: string, speakerId: string): string {
+  return 'voice:' + sha256Hex(engineType + String.fromCharCode(0) + engineId + String.fromCharCode(0) + speakerId).substring(0, 32);
+}
 import { util } from '@kit.ArkTS';
 import { Logger } from '../../../utils/AppLog';
 
