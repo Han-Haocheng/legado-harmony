@@ -12,7 +12,7 @@ import { Book } from '../../data/entities/Book';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
-import { AppEventBus, NotifyMainEvent } from '../../utils/AppEventBus';
+import { writeReadProgress } from '../ProgressWrite';
 import { asBusMap, arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramInt, paramString, paramStringArray } from '../BusSpec';
 
@@ -212,16 +212,9 @@ async function upReadProgress(params: BusMap): Promise<Object> {
   const index: number = paramInt(params, 'index') ?? 0;
   const pos: number = paramInt(params, 'pos') ?? 0;
   const title: string | null = paramString(params, 'title');
-  if (title === null) {
-    await AppModule.books.upReadProgress(bookUrl, index, pos);
-  } else {
-    await AppModule.books.upReadProgress(bookUrl, index, pos, title);
-  }
-  // 落库成功后投一次「主界面请刷新」（上游同语义通道 EventBus.NOTIFY_MAIN：
-  // constant/EventBus.kt:19 `notifyMain`；消费端 base/BaseComposeActivity.kt:201 observeEvent<Boolean>；
-  // 本仓已 ported 为 NotifyMainEvent，见 utils/AppEventBus.ets:238-247）。
-  // 本卡唯一新增的事件生产点：只挂在真实的落库成功之后，不加定时器、不造无生产语义的事件。
-  AppEventBus.post(new NotifyMainEvent(true));
+  // 落库 + 主界面通知走**同一实现**（ProgressWrite.writeReadProgress，issue #537 起单一落库点）：
+  // 上游 EventBus.kt:19 NOTIFY_MAIN 的「数据已变 -> 通知主界面」语义，见 bridge/ProgressWrite.ets 头注释。
+  await writeReadProgress(bookUrl, index, pos, title);
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('bookUrl', bookUrl);
   payload.set('index', index);

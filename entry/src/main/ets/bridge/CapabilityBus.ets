@@ -13,6 +13,7 @@ import { busMethodSpecs } from './methods/BusMethods';
 import { shelfMethodSpecs } from './methods/ShelfMethods';
 import { settingsMethodSpecs } from './methods/SettingsMethods';
 import { appMethodSpecs } from './methods/AppMethods';
+import { readerMethodSpecs } from './methods/ReaderMethods';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'LegadoBus';
@@ -44,6 +45,7 @@ export class CapabilityBus {
     CapabilityBus.register(shelfMethodSpecs());
     CapabilityBus.register(settingsMethodSpecs());
     CapabilityBus.register(appMethodSpecs());
+    CapabilityBus.register(readerMethodSpecs());
     hilog.info(DOMAIN, TAG, 'registry installed: %{public}d methods', CapabilityBus.specs.length);
   }
 

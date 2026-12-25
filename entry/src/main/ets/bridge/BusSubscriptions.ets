@@ -2,7 +2,9 @@
  * BusSubscriptions.ets —— EventChannel('legado/bus/events') 的单流 + topic 复用（issue #511 B0）。
  *
  * 单流：ArkTS 只挂一个 EventSink，所有 topic 共用；Dart 侧按 payload.topic 分流。
- * topic 复用现有 AppEventBus 的 14 类事件常量（含 sourceChanged），不新造事件名。
+ * topic 复用现有 AppEventBus 的 14 类事件常量（含 sourceChanged），不新造 AppEventBus 事件名；
+ * 另加一个 **bridge 原生 topic** `reader.progress`（issue #537）：payload 由桥自己组装（不走 AppEventBus 的 payload 联合类型），
+ * 因此不需要改 utils/AppEventBus.ets。
  * 订阅走 RPC（bus.subscribe / bus.unsubscribe），退订按 topic 粒度；sink 取消时全部退订。
  */
 
@@ -22,7 +24,10 @@ import { BusMap } from './BusSpec';
 const DOMAIN: number = 0x0000;
 const TAG: string = 'LegadoBus';
 
-const BUS_TOPICS: AppEventType[] = [
+/** bridge 原生 topic（payload 由桥组装，不经 AppEventBus 联合类型）：阅读进度上行后的下行广播（issue #537） */
+export const READER_PROGRESS_TOPIC: string = 'reader.progress';
+
+const BUS_TOPICS: string[] = [
   APP_EVENT_SOURCE_CHANGED,
   APP_EVENT_ALOUD_STATE,
   APP_EVENT_TTS_PROGRESS,
@@ -36,7 +41,8 @@ const BUS_TOPICS: AppEventType[] = [
   APP_EVENT_AUDIO_BUFFER_PROGRESS,
   APP_EVENT_AUDIO_SIZE,
   APP_EVENT_AUDIO_SPEED,
-  APP_EVENT_NOTIFY_MAIN
+  APP_EVENT_NOTIFY_MAIN,
+  READER_PROGRESS_TOPIC
 ];
 
 /** 上游 payload 类 -> 信封 Map 的逐类投影（topic 恒在，字段名与上游 payload 同名） */
@@ -113,6 +119,7 @@ export class BusSubscriptions {
       off();
     });
     BusSubscriptions.offs.clear();
+    BusSubscriptions.subs.clear();
     BusSubscriptions.sink = null;
     hilog.info(DOMAIN, TAG, 'events sink detached');
   }
@@ -124,7 +131,13 @@ export class BusSubscriptions {
       if (!BusSubscriptions.isKnownTopic(topic)) {
         continue;
       }
-      if (BusSubscriptions.offs.has(topic)) {
+      if (BusSubscriptions.subs.has(topic)) {
+        accepted.push(topic);
+        continue;
+      }
+      if (BusSubscriptions.isBridgeNativeTopic(topic)) {
+        // bridge 原生 topic：不由 AppEventBus 产生，只登记订阅（下行由 publishTopic 直接推）
+        BusSubscriptions.subs.add(topic);
         accepted.push(topic);
         continue;
       }
@@ -132,6 +145,7 @@ export class BusSubscriptions {
         BusSubscriptions.publish(event);
       };
       BusSubscriptions.offs.set(topic, AppEventBus.subscribe(topic as AppEventType, listener));
+      BusSubscriptions.subs.add(topic);
       accepted.push(topic);
     }
     return accepted;
@@ -141,12 +155,15 @@ export class BusSubscriptions {
     const removed: string[] = [];
     for (let i = 0; i < topics.length; i++) {
       const topic: string = topics[i];
-      const off: (() => void) | undefined = BusSubscriptions.offs.get(topic);
-      if (off === undefined) {
+      if (!BusSubscriptions.subs.has(topic)) {
         continue;
       }
-      off();
-      BusSubscriptions.offs.delete(topic);
+      const off: (() => void) | undefined = BusSubscriptions.offs.get(topic);
+      if (off !== undefined) {
+        off();
+        BusSubscriptions.offs.delete(topic);
+      }
+      BusSubscriptions.subs.delete(topic);
       removed.push(topic);
     }
     return removed;
@@ -154,10 +171,37 @@ export class BusSubscriptions {
 
   static subscribedTopics(): string[] {
     const out: string[] = [];
-    BusSubscriptions.offs.forEach((_off: () => void, topic: string): void => {
+    BusSubscriptions.subs.forEach((topic: string): void => {
       out.push(topic);
     });
     return out;
+  }
+
+  /** 已订阅 topic（含 bridge 原生）；offs 只记需要 AppEventBus 退订的那些 */
+  private static subs: Set<string> = new Set<string>();
+
+  /** bridge 原生 topic 集合：订阅只登记，不挂 AppEventBus（下行由 publishTopic 直接推） */
+  private static isBridgeNativeTopic(topic: string): boolean {
+    return topic === READER_PROGRESS_TOPIC;
+  }
+
+  /**
+   * bridge 原生 topic 的下行投递（issue #537）：与 publish() 同一帧形状 {topic, seq, payload}，
+   * 但 payload 由调用方组装，不经过 AppEventBus 的 payloadOf 联合类型。
+   * 返回 false = 当前没有 EventSink（丢弃，B0 无重放语义，与 publish() 一致）。
+   */
+  static publishTopic(topic: string, payload: BusMap): boolean {
+    const sink: EventSink | null = BusSubscriptions.sink;
+    if (sink === null) {
+      return false;
+    }
+    const frame: BusMap = new Map<string, Object>();
+    BusSubscriptions.seq = BusSubscriptions.seq + 1;
+    frame.set('topic', topic);
+    frame.set('seq', BusSubscriptions.seq);
+    frame.set('payload', payload);
+    sink.success(frame as Object);
+    return true;
   }
 
   private static isKnownTopic(topic: string): boolean {
