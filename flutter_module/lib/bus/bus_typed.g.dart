@@ -21,9 +21,9 @@ extension BusClientTyped on BusClient {
   /// reader.chapters.list  params=bookUrl:string  returns=object(bookUrl,count,chapters:Chapter[])
   Future<Map<String, Object?>> readerChaptersList({String? bookUrl}) =>
       call("reader.chapters.list", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
-  /// reader.chapter.content  params=bookUrl:string, index:int  returns=object(bookUrl,index,title,content,chapterCount)
-  Future<Map<String, Object?>> readerChapterContent({String? bookUrl, int? index}) =>
-      call("reader.chapter.content", <String, Object?>{'bookUrl': bookUrl, 'index': index}).then((value) => BusClient.asMap(value));
+  /// reader.chapter.content  params=bookUrl:string, index:int, processed?:boolean  returns=object(bookUrl,index,title,content,chapterCount,processed)
+  Future<Map<String, Object?>> readerChapterContent({String? bookUrl, int? index, Object? processed}) =>
+      call("reader.chapter.content", <String, Object?>{'bookUrl': bookUrl, 'index': index, 'processed': processed}).then((value) => BusClient.asMap(value));
   /// reader.progress.get  params=bookUrl:string  returns=object(bookUrl,durChapterIndex,durChapterPos,durChapterTitle,chapterCount)
   Future<Map<String, Object?>> readerProgressGet({String? bookUrl}) =>
       call("reader.progress.get", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));

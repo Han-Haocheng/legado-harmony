@@ -8,7 +8,7 @@
  * | # | 方法 | 入参 | 出参 | 上游依据 | 本仓 canonical |
  * |---|---|---|---|---|---|
  * | 1 | `reader.chapters.list` | `bookUrl:string` | `{bookUrl,count:int,chapters:[{index,title,url,isVolume,tocLevel,start,end}]}` | `data/dao/BookChapterDao.kt:22 getChapterList(bookUrl)` | `AppModule.chapters.getChapterList` |
- * | 2 | `reader.chapter.content` | `bookUrl:string, index:int` | `{bookUrl,index,title,content,chapterCount}` | `help/book/BookHelp.kt:904 getContent(book, bookChapter)`；解析链 `model/localBook/BaseLocalBookParse.kt:17` 端口，实现 `LocalBook.kt:184` / `EpubFile.kt:54` / `MobiFile.kt:56` | `AppModule.parserOf(book).loadChapterContent(book, chapter)`（在线走 `OnlineBookParser`，即上游 WebBook 链） |
+ * | 2 | `reader.chapter.content` | `bookUrl:string, index:int, processed?:boolean` | `{bookUrl,index,title,content,chapterCount,processed}` | 原文：`help/book/BookHelp.kt:904 getContent(book, bookChapter)`；解析链 `model/localBook/BaseLocalBookParse.kt:17` 端口，实现 `LocalBook.kt:184` / `EpubFile.kt:54` / `MobiFile.kt:56`。处理链（`processed=true`）：`help/book/ContentProcessor.kt:153/164 getContent`（替换规则/重分段/缩进/简繁） | 原文 `AppModule.parserOf(book).loadChapterContent`；处理链 `service/BookContentAdapter.createContentProcessor`（与朗读/书内搜索/导出同一条 canonical 管线，**不建第二处理实现**） |
  * | 3 | `reader.progress.get` | `bookUrl:string` | `{bookUrl,durChapterIndex:int,durChapterPos:int,durChapterTitle:string|null,chapterCount:int}` | 字段 `data/entities/Book.kt:105/108/111`；`data/repository/BookRepository.kt:85 getBook` / `:149 getChapterCount`；目录变更重定位 `help/book/BookHelp.kt:1085 getDurChapter(oldBook,…)` | `AppModule.books.getBook` + `AppModule.chapters.getChapterCount` |
  * | 4 | `reader.style.get` | - | `{styleSelect:int,shareLayout:boolean,name,fontSize,lineHeight,pagePadding,showChapterTitle,textColor,textColorNight,textFont,titleFont,textBold,textItalic,letterSpacing,lineSpacingExtra,paragraphSpacing,headerFontSize,footerFontSize,titleMode,pageAnim,pageAnimSpeed,theme}` | `help/config/ReadBookConfig.kt:57 var durConfig`（= `configStore.configAt(styleSelect)`）/ `:106 val styleSelect`；存储 `data/repository/ReadStyleConfigStore.kt` | `ReadBookConfig.durConfig()` / `styleSelect()` / `shareLayout()` + `AppModule.currentReadConfig` |
  * | 5 | `reader.progress.up` | `bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int` | `{bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted:true,published:boolean}` | 落库点 `ui/book/read/ReadBookViewModel.kt:2104`（`durChapterPos` 落库）；字段 `Book.kt:108/111` | `ProgressWrite.writeReadProgress`（与 `shelf.upReadProgress` **同一实现**） |
@@ -36,8 +36,11 @@ import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { ReadBookConfig } from '../../help/config/ReadBookConfig';
-import { arktsCodeOf, asBusMap, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
-  errorMessageOf, paramInt, paramString } from '../BusSpec';
+import { arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
+  errorMessageOf, paramBool, paramInt, paramString } from '../BusSpec';
+import { BookContent, ContentProcessor } from '../../help/book/ContentProcessor';
+import { ReplaceRule } from '../../data/entities/ReplaceRule';
+import { createContentProcessor } from '../../service/BookContentAdapter';
 import { BusSubscriptions, READER_PROGRESS_TOPIC } from '../BusSubscriptions';
 import { writeReadProgress } from '../ProgressWrite';
 
@@ -72,6 +75,21 @@ async function runChaptersList(params: BusMap): Promise<BusMap> {
   return payload;
 }
 
+/**
+ * `processed=true` 的 canonical 处理链（与 `service/audio/ReadAloudWiring.ets:88-99` 阅读/朗读侧同源）：
+ * 同一 `createContentProcessor` + 同一 `AppModule.currentReadConfig.paragraphIndent`，
+ * 段落以 `\n` 连接（与 `service/bookexport/BookExportService.ets:172` 的 `join('\n')` 同口径）；
+ * `includeTitle=false` = 标题单独返回（标题不拼进正文冒充）。
+ */
+async function loadProcessedContent(book: Book, chapter: BookChapter, raw: string): Promise<string> {
+  const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
+  const readConfig: ReadBookConfig = AppModule.currentReadConfig;
+  const processor: ContentProcessor = createContentProcessor(
+    book, chapter, rules, readConfig.paragraphIndent, null);
+  const bookContent: BookContent = processor.getContent(raw, false);
+  return bookContent.contents.join('\n');
+}
+
 /** 2. reader.chapter.content：上游 `help/book/BookHelp.kt:904` + localBook 解析链 */
 async function runChapterContent(params: BusMap): Promise<BusMap> {
   const bookUrl: string = paramString(params, 'bookUrl') ?? '';
@@ -87,7 +105,16 @@ async function runChapterContent(params: BusMap): Promise<BusMap> {
   if (chapter === null) {
     throw new Error('reader.chapter.content 找不到章：' + bookUrl + '#' + index);
   }
-  const content: string = await AppModule.parserOf(book).loadChapterContent(book, chapter);
+  const processed: boolean = paramBool(params, 'processed') ?? false;
+  const raw: string = await AppModule.parserOf(book).loadChapterContent(book, chapter);
+  let content: string = raw;
+  if (processed) {
+    // 处理链只对可读章节成立（上游 BookChapter.isVolume 是卷名，无正文）——卷直接报错，不给空串假成功
+    if (chapter.isVolume) {
+      throw new Error('reader.chapter.content(processed=true) 不适用于卷：' + bookUrl + '#' + index);
+    }
+    content = await loadProcessedContent(book, chapter, raw);
+  }
   const chapterCount: number = await AppModule.chapters.getChapterCount(bookUrl);
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('bookUrl', bookUrl);
@@ -95,6 +122,7 @@ async function runChapterContent(params: BusMap): Promise<BusMap> {
   payload.set('title', chapter.title);
   payload.set('content', content);
   payload.set('chapterCount', chapterCount);
+  payload.set('processed', processed);
   return payload;
 }
 
@@ -226,7 +254,7 @@ class ProgressUpHandler implements BusHandler {
 export function readerMethodSpecs(): BusMethodSpec[] {
   return [
     { name: 'reader.chapters.list', params: 'bookUrl:string', returns: 'object(bookUrl,count,chapters:Chapter[])', handler: new ChaptersListHandler() },
-    { name: 'reader.chapter.content', params: 'bookUrl:string, index:int', returns: 'object(bookUrl,index,title,content,chapterCount)', handler: new ChapterContentHandler() },
+    { name: 'reader.chapter.content', params: 'bookUrl:string, index:int, processed?:boolean', returns: 'object(bookUrl,index,title,content,chapterCount,processed)', handler: new ChapterContentHandler() },
     { name: 'reader.progress.get', params: 'bookUrl:string', returns: 'object(bookUrl,durChapterIndex,durChapterPos,durChapterTitle,chapterCount)', handler: new ProgressGetHandler() },
     { name: 'reader.style.get', params: '', returns: 'object(styleSelect,shareLayout,...typography)', handler: new StyleGetHandler() },
     { name: 'reader.progress.up', params: 'bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int', returns: 'object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)', handler: new ProgressUpHandler() }
