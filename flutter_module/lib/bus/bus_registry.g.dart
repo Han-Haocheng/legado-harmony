@@ -9,7 +9,7 @@ const List<BusMethodSpec> kBusRegistry = <BusMethodSpec>[
   BusMethodSpec('bus.subscribe', 'topics:string[]', 'object(subscribed,known)'),
   BusMethodSpec('bus.unsubscribe', 'topics:string[]', 'object(removed,subscribed)'),
   BusMethodSpec('reader.chapters.list', 'bookUrl:string', 'object(bookUrl,count,chapters:Chapter[])'),
-  BusMethodSpec('reader.chapter.content', 'bookUrl:string, index:int', 'object(bookUrl,index,title,content,chapterCount)'),
+  BusMethodSpec('reader.chapter.content', 'bookUrl:string, index:int, processed?:boolean', 'object(bookUrl,index,title,content,chapterCount,processed)'),
   BusMethodSpec('reader.progress.get', 'bookUrl:string', 'object(bookUrl,durChapterIndex,durChapterPos,durChapterTitle,chapterCount)'),
   BusMethodSpec('reader.style.get', '', 'object(styleSelect,shareLayout,...typography)'),
   BusMethodSpec('reader.progress.up', 'bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int', 'object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)'),
