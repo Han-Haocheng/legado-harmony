@@ -43,7 +43,8 @@ class PendingPage extends StatelessWidget {
           // P5→P6 替换批：占位语义顺带换用 P6 EmptyState（句柄 keyEmptyState）。
           const EmptyState(
             icon: Icons.construction,
-            message: '以下功能仍由 ArkTS 侧承载，Flutter 接入排期中；接入顺序等 P6/P5 裁决后另批。',
+            message: '以下功能仍由 ArkTS 侧承载，Flutter 接入排期中；接入顺序等 P6/P5 裁决后另批。'
+                '文本阅读器已迁 Flutter /reader（issue #540 B2 批一），故本清单无 book/read 文本条目。',
           ),
           const SizedBox(height: 8),
           for (final _PendingItem item in _kPendingItems)

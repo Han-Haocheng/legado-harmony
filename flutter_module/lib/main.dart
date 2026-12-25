@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'bus/bus_hub.dart';
 import 'pages/book_page.dart';
 import 'pages/pending_page.dart';
+import 'pages/reader_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
 import 'theme/theme_provider.dart';
@@ -80,6 +81,8 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book': (BuildContext context) => const BookPage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
         '/pending': (BuildContext context) => const PendingPage(),
+        // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
+        '/reader': (BuildContext context) => const ReaderPage(),
       },
     );
   }
