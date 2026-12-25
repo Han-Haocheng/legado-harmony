@@ -1,0 +1,114 @@
+[
+  {
+    "scenario": "01 fade/volume 设置",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 本地导入",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 renameTrack 联动",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 分组树 DFS+孤儿",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 listPools 计数",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "06 playable 过滤",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "07 池 CRUD",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "08 dissolve+环拒",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 exportZip",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "10 importZip roundtrip",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "11 paragraphTexts 真身",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "12 labels+activeMark",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "13 volume 保留",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "14 resolve 三态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  }
+]

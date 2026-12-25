@@ -357,9 +357,56 @@ export class BgmPoolTransfer {
     return summary;
   }
 
-  /** 外部文件目录（importZip 落盘音频用；构造注入同一 externalFiles 根）。 */
+  /**
+   * 上游 importGroups(groups)（private）：建分组树，返回 [包内 id → 本机 id 映射, 新增数]。
+   * 同父同名复用本机节点；父级排在后面反复扫到一轮加不进任何行为止；
+   * 名字过 createGroup 校验（先净化再建）。
+   */
+  private async importGroups(groups: BgmManifestGroup[]): Promise<[Map<string, string>, number]> {
+    const idMap = new Map<string, string>();
+    let added = 0;
+    const byParentName = new Map<string, string>();
+    for (const g of await this.bgmPoolStore.listGroups()) {
+      byParentName.set(g.parentId + '|' + g.name, g.id);
+    }
+    let pending: BgmManifestGroup[] = groups.filter((g) => g.id !== '');
+    let progressed = true;
+    while (pending.length > 0 && progressed) {
+      progressed = false;
+      const next: BgmManifestGroup[] = [];
+      for (const group of pending) {
+        const key = group.id;
+        const name = sanitizeGroupName(group.name);
+        if (name === '') continue;
+        let parent = '';
+        if (group.parentId !== '') {
+          const mapped = idMap.get(group.parentId);
+          if (mapped === undefined) { next.push(group); continue; }
+          parent = mapped;
+        }
+        const existing = byParentName.get(parent + '|' + name);
+        if (existing !== undefined) {
+          idMap.set(key, existing);
+          progressed = true;
+          continue;
+        }
+        if (!await this.bgmPoolStore.createGroup(name, parent)) continue;
+        const landed = (await this.bgmPoolStore.listGroups()).find(
+          (row) => row.parentId === parent && row.name === name);
+        if (landed === undefined) continue;
+        byParentName.set(parent + '|' + name, landed.id);
+        idMap.set(key, landed.id);
+        added += 1;
+        progressed = true;
+      }
+      pending = next;
+    }
+    return [idMap, added];
+  }
+
+  /** 外部文件目录（importZip 落盘音频用；externalFiles/bgm，与 BgmPoolStore.import 同根）。 */
   private externalDir(): string {
-    return this.externalFilesDir;
+    return this.externalFilesDir + '/bgm';
   }
 }
 

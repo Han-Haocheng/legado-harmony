@@ -4,7 +4,7 @@ import { BgmPoolMember } from '../../../data/entities/BgmPoolMember';
 import { BgmTrackEntity } from '../../../data/entities/BgmTrackEntity';
 import { BgmPoolDao } from '../../../data/dao/BgmPoolDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
-import { CastPoolRow, CastGroupRow, CastPoolDetail, CastMemberRow } from './CastPoolModels';
+import { CastPoolRow, CastGroupRow, CastPoolDetail, CastMemberRow } from '../cast/CastPoolModels';
 import { util } from '@kit.ArkTS';
 
 /**

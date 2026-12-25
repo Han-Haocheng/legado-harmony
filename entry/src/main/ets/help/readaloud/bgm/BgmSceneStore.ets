@@ -4,8 +4,7 @@ import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { BookChapterDao } from '../../../data/dao/BookChapterDao';
 import { BgmPoolStore } from './BgmPoolStore';
 import { ReaderChapterSourceParser } from '../../../feature/reader/core/source/ReaderChapterSource';
-import { AndroidReaderHtmlSemanticTextResolver } from '../../../feature/reader/core/source/ReaderHtmlText';
-import { ChapterContentPort } from './CastAssignmentStore';
+import { ChapterContentPort } from '../cast/CastAssignmentStore';
 
 /**
  * BgmSceneStore —— 上游 help/readaloud/cast/BgmSceneStore.kt（243 行，object）逐项复刻。
@@ -53,8 +52,9 @@ export class BgmSceneStore {
    * （批 3 的 Port 数组下标偏差随本真身归位）。
    */
   paragraphTexts(paragraphs: string[], adaptSpecialStyle: boolean): Map<number, string> {
-    const source = ReaderChapterSourceParser.parse(0, '', paragraphs, false, adaptSpecialStyle,
-      AndroidReaderHtmlSemanticTextResolver);
+    // 上游传 AndroidReaderHtmlSemanticTextResolver（android.text.Spanned 依赖，未移植）；
+    // null 时显式 HTML 段落会 requireNotNull 抛错——纯文本段落不受影响（登记 known-deviations）。
+    const source = ReaderChapterSourceParser.parse(0, '', paragraphs, false, adaptSpecialStyle, null);
     const out = new Map<number, string>();
     for (const paragraph of source.paragraphs) {
       out.set(paragraph.ordinal, source.semanticContent.substring(paragraph.start, paragraph.endExclusive).replace(/[\n\u0000-\u001F]+$/, ''));

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-bgm-store",
+  "title": "BGM 存储族（BgmPoolStore/BgmPoolTransfer/BgmSceneStore）（#567 批 5）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/BgmPoolStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/BgmPoolTransfer.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/BgmSceneStore.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 3 文件为 1:1 语义锚（pin 2e2c63c3）。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    { "name": "prepare", "title": "被测真身复制为 .ts 语料", "argv": ["node", "cases/readaloud-bgm-store/src/prepare.mjs"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "replay", "title": "14 场景重放", "argv": ["node", "--experimental-strip-types", "cases/readaloud-bgm-store/src/scenarios.ts"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "fidelity", "title": "保真 100%", "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/readaloud-bgm-store/golden.json", "--actual", "out/case/readaloud-bgm-store/actual.json", "--json"], "optional": false, "expect": { "exit": 0, "report": { "fidelityPct": 100, "missingScenarios": 0 } } }
+  ]
+}
