@@ -63,9 +63,44 @@ export class AiCastPresetStore {
   /** 上游 internal val memoryMutex = Mutex()：写记忆/改凭据/停用清理共用。 */
   readonly memoryMutex: AsyncMutex = new AsyncMutex();
 
+  /**
+   * 上游 object 单例互相可达（AiCastPresetStore.setMemory 调 CastMemoryMirror）；
+   * 本端构造注入成环，组合根在 Mirror 构造后调 attachMemoryMirror 挂回引用。
+   * 未挂接时 setMemory 显式报错（fail-closed），不静默空写。
+   */
+  private memoryMirrorRef: import('./CastMemoryMirror').CastMemoryMirror | null = null;
+
+  attachMemoryMirror(mirror: import('./CastMemoryMirror').CastMemoryMirror): void {
+    this.memoryMirrorRef = mirror;
+  }
+
   constructor(bookCastMemoryDao: BookCastMemoryDao, prefs: CastPrefsPort) {
     this.bookCastMemoryDao = bookCastMemoryDao;
     this.prefs = prefs;
+  }
+
+  /**
+   * 上游 setMemory(bookUrl, text, reconcilePools, fromAi)：写记忆（AI 回写与手动编辑共用；超长截断 4000）。
+   * reconcilePools = 池栏按配音行当前值重刷（用户手动编辑那次传 false）；
+   * fromAi = 模型回写（只登记实际 AI 新增/更新的字段）。
+   * 事务语义：上游 appDb.withTransaction 两步原子；本端单线程事件循环内顺序执行等价。
+   */
+  async setMemory(bookUrl: string, text: string, reconcilePools: boolean = true, fromAi: boolean = false): Promise<void> {
+    await this.memoryMutex.withLock(async () => {
+      const trimmed = text.trim().substring(0, 4000);
+      if (this.memoryMirrorRef === null) {
+        throw new Error('AiCastPresetStore.setMemory：CastMemoryMirror 未挂接（组合根需 attachMemoryMirror）');
+      }
+      const mirror = this.memoryMirrorRef;
+      const memory = reconcilePools ? await mirror.reconcilePoolsWithCast(bookUrl, trimmed) : trimmed;
+      const ledger = this.identityOwnership(bookUrl);
+      const nextLedger = await mirror.applyMemoryToProfiles(bookUrl, memory, ledger, fromAi);
+      this.saveIdentityOwnership(bookUrl, nextLedger);
+      const row = new BookCastMemory();
+      row.bookUrl = bookUrl;
+      row.memory = memory;
+      await this.bookCastMemoryDao.upsert(row);
+    });
   }
 
   /** 上游 memory(bookUrl)：本书角色记忆（不存在返回空串）。 */
