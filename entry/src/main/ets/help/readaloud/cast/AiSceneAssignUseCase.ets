@@ -5,7 +5,7 @@ import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { BookChapterDao } from '../../../data/dao/BookChapterDao';
 import { AiProfileGateway } from '../../../domain/gateway/AiProfileGateway';
 import { AiTextGateway, AiStreamEvent, AiStreamListener } from '../../../domain/gateway/AiTextGateway';
-import { AiGenerateRequest, AiMessage, AiMessageRole, AiGenerationParams, AiTaskType } from '../../../domain/model/AiModels';
+import { AiGenerateRequest, AiMessage, AiMessageRole, AiGenerationParams, AiTaskType, AiReasoningLevel } from '../../../domain/model/AiModels';
 import { CastSyntaxStore } from '../../../feature/reader/core/cast/CastSyntaxStore';
 import { AiCastStream, castChapterPlan, failureReason } from './AiCastAssignUseCase';
 import { ChapterContentPort } from './CastAssignmentStore';

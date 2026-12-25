@@ -17,7 +17,7 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 // 产品钉（字面量 sha，动态计算会被 pin-drift 判 dep-unpinned）
 const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/cast/CastMemoryMirror.ets', '5b1ac447d7af1bb6ccd2682495abbdd6fae7459d4445d75879debcaa2d6823ac'],
-  ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', '9933b4fcbc6ad2c11ee6df034054d014f5e6933a4d8dae2678129ac54630b16c'],
+  ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', 'eb291ba543a1ef9387f2f8c7e2166ab6b265e6a77ec74aaa7483604c5e15bbf3'],
   ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', '41da1b882b80053b9936cf2ed50498c2111e391301b2914b2789205c81272e0f'],
   ['entry/src/main/ets/help/readaloud/cast/CastProfileMirror.ets', '10a353f48aa1b61b89fb46c95ddc0da04952c96cda5ba0770dce6a05614269e4'],
   ['entry/src/main/ets/help/readaloud/effect/VoiceEffectStore.ets', 'c03ffdde192cf982061ca8c33c751eb0f331ffad6691e52f5203fe3ed73efb01'],
