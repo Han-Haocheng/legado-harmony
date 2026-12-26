@@ -12,6 +12,9 @@
  * | 3 | `reader.progress.get` | `bookUrl:string` | `{bookUrl,durChapterIndex:int,durChapterPos:int,durChapterTitle:string|null,chapterCount:int}` | 字段 `data/entities/Book.kt:105/108/111`；`data/repository/BookRepository.kt:85 getBook` / `:149 getChapterCount`；目录变更重定位 `help/book/BookHelp.kt:1085 getDurChapter(oldBook,…)` | `AppModule.books.getBook` + `AppModule.chapters.getChapterCount` |
  * | 4 | `reader.style.get` | - | `{styleSelect:int,shareLayout:boolean,name,fontSize,lineHeight,pagePadding,showChapterTitle,textColor,textColorNight,textFont,titleFont,textBold,textItalic,letterSpacing,lineSpacingExtra,paragraphSpacing,headerFontSize,footerFontSize,titleMode,pageAnim,pageAnimSpeed,theme}` | `help/config/ReadBookConfig.kt:57 var durConfig`（= `configStore.configAt(styleSelect)`）/ `:106 val styleSelect`；存储 `data/repository/ReadStyleConfigStore.kt` | `ReadBookConfig.durConfig()` / `styleSelect()` / `shareLayout()` + `AppModule.currentReadConfig` |
  * | 5 | `reader.progress.up` | `bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int` | `{bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted:true,published:boolean}` | 落库点 `ui/book/read/ReadBookViewModel.kt:2104`（`durChapterPos` 落库）；字段 `Book.kt:108/111` | `ProgressWrite.writeReadProgress`（与 `shelf.upReadProgress` **同一实现**） |
+ * | 6 | `reader.style.set` | `patch:object`（部分字段信封，只传要改的字段） | 与 `reader.style.get` **同形**（全量读数，含 `styleSelect/shareLayout` 上下文） | 写入语义 = 上游 `help/config/ReadBookConfig.kt:57-60 var durConfig`（setter → `configStore.replaceConfigAt(styleSelect, value, alsoShare = shareLayout)`，存储 `data/repository/ReadStyleConfigStore.kt:56`；“只改传进来的那些字段、其余保持” = 上游 `ReadStyleConfigStore.kt:73 updateStyleAt(index, transform)` 的同构做法） | `ReadBookConfig.copyOf(durConfig())` 打补丁 → `ReadBookConfig.setDurConfig(...)`（与 `reader.style.get` **同一份数据源**，不建第二套） |
+ * | 6a | 可写字段面（= 出参可变子集，**只读上下文不在此**） | `name:string` `fontSize:number` `lineHeight:number` `pagePadding:number` `showChapterTitle:boolean` `textColor:string` `textColorNight:string` `textFont:string` `titleFont:string` `textBold:number` `textItalic:boolean` `letterSpacing:number` `lineSpacingExtra:number` `paragraphSpacing:number` `headerFontSize:number` `footerFontSize:number` `titleMode:number` `pageAnim:number` `pageAnimSpeed:number` `theme:number` | — | 别名口径全部沿用既有兼容层 `help/config/ReadBookConfig.ets:400-460`（`fontSize`→`textSize`；`lineHeight`→`lineSpacingExtra = round(v*10)`；`pagePadding`→`paddingLeft/Right/Top/Bottom`；`showChapterTitle`→`titleMode`：关=2、开且原为 2 则 0），不新定义 | 同左 |
+ * | 6b | 边界 | — | — | **`styleSelect` 不可写**：上游 `ReadBookConfig.kt:106 val styleSelect get() = if (ReadSessionState.isComic) comicStyleSelect else readStyleSelect` 是 **ReadSettings 字段**（切档属设置项），不是 `Config` 的字段 → 切档仍走既有 `settings.update`。**per-book 覆盖**仍走 `settings.readBookConfig`（#537 既定口径不变）。**写后不发事件**：上游 config 包内 `grep -rn "postEvent\|observeEvent" app/src/main/java/io/legado/app/help/config/ data/repository/ReadStyleConfigStore.kt` = **0 命中**，本卡不发明事件。**别名冲突显式报错**（`lineHeight` vs `lineSpacingExtra`、`showChapterTitle` vs `titleMode`），不静默取最后一个 | — |
  *
  * ===== 事件（ArkTS -> Dart，EventChannel `legado/bus/events`）=====
  *
@@ -146,9 +149,8 @@ async function runProgressGet(params: BusMap): Promise<BusMap> {
   return payload;
 }
 
-/** 4. reader.style.get：全局那一份排版（上游 `ReadBookConfig.kt:57 durConfig` / `:106 styleSelect`） */
-function runStyleGet(): BusMap {
-  const config: ReadBookConfig = ReadBookConfig.durConfig();
+/** 样式读数投影：`reader.style.get` 与 `reader.style.set` 出参**同一份**（防止两套投影漂移） */
+function stylePayload(config: ReadBookConfig): BusMap {
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('styleSelect', ReadBookConfig.styleSelect());
   payload.set('shareLayout', ReadBookConfig.shareLayout());
@@ -173,6 +175,134 @@ function runStyleGet(): BusMap {
   payload.set('pageAnimSpeed', config.pageAnimSpeed);
   payload.set('theme', config.theme);
   return payload;
+}
+
+/** 4. reader.style.get：全局那一份排版（上游 `ReadBookConfig.kt:57 durConfig` / `:106 styleSelect`） */
+function runStyleGet(): BusMap {
+  return stylePayload(ReadBookConfig.durConfig());
+}
+
+/**
+ * 6. reader.style.set：部分字段信封 -> 写「当前样式档」（上游 `ReadBookConfig.kt:57-60 var durConfig`）。
+ *
+ * 形状（上游同构）：取当前档 -> `copyOf` 打补丁 -> `setDurConfig`（= `configStore.replaceConfigAt(styleSelect,
+ * value, alsoShare = shareLayout)`，`ReadStyleConfigStore.kt:56`）。只读上下文（`styleSelect` / `shareLayout`）
+ * 不进可写面：`styleSelect` 上游是 ReadSettings 字段（`:106`），切档走 `settings.update`。
+ */
+const STYLE_WRITABLE: string[] = ['name', 'fontSize', 'lineHeight', 'pagePadding', 'showChapterTitle',
+  'textColor', 'textColorNight', 'textFont', 'titleFont', 'textBold', 'textItalic', 'letterSpacing',
+  'lineSpacingExtra', 'paragraphSpacing', 'headerFontSize', 'footerFontSize', 'titleMode', 'pageAnim',
+  'pageAnimSpeed', 'theme'];
+
+/** number 型取值：存在但类型不对/非有限数则记入 invalid（fail-closed，不静默忽略） */
+function takeDouble(params: BusMap, key: string, invalid: string[]): number | null {
+  if (!params.has(key)) {
+    return null;
+  }
+  const raw: Object | null | undefined = params.get(key);
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    invalid.push(key);
+    return null;
+  }
+  return raw;
+}
+
+function takeBool(params: BusMap, key: string, invalid: string[]): boolean | null {
+  if (!params.has(key)) {
+    return null;
+  }
+  const value: boolean | null = paramBool(params, key);
+  if (value === null) {
+    invalid.push(key);
+  }
+  return value;
+}
+
+function takeString(params: BusMap, key: string, invalid: string[]): string | null {
+  if (!params.has(key)) {
+    return null;
+  }
+  const value: string | null = paramString(params, key);
+  if (value === null) {
+    invalid.push(key);
+  }
+  return value;
+}
+
+function applyStylePatch(config: ReadBookConfig, params: BusMap): string[] {
+  const unknown: string[] = [];
+  params.forEach((_value: Object | null, key: string): void => {
+    if (STYLE_WRITABLE.indexOf(key) < 0) {
+      unknown.push(key);
+    }
+  });
+  if (unknown.length > 0) {
+    throw new Error('reader.style.set 未知或只读字段：' + unknown.join(',')
+      + '；可写字段：' + STYLE_WRITABLE.join(','));
+  }
+  if (params.has('lineHeight') && params.has('lineSpacingExtra')) {
+    throw new Error('reader.style.set lineHeight 与 lineSpacingExtra 是同一字段的两种写法，不可同时给');
+  }
+  if (params.has('showChapterTitle') && params.has('titleMode')) {
+    throw new Error('reader.style.set showChapterTitle 与 titleMode 是同一字段的两种写法，不可同时给');
+  }
+  const invalid: string[] = [];
+  const applied: string[] = [];
+  const name: string | null = takeString(params, 'name', invalid);
+  if (name !== null) { config.name = name; applied.push('name'); }
+  const fontSize: number | null = takeDouble(params, 'fontSize', invalid);
+  if (fontSize !== null) { config.fontSize = fontSize; applied.push('fontSize'); }
+  const lineHeight: number | null = takeDouble(params, 'lineHeight', invalid);
+  if (lineHeight !== null) { config.lineHeight = lineHeight; applied.push('lineHeight'); }
+  const pagePadding: number | null = takeDouble(params, 'pagePadding', invalid);
+  if (pagePadding !== null) { config.pagePadding = pagePadding; applied.push('pagePadding'); }
+  const showChapterTitle: boolean | null = takeBool(params, 'showChapterTitle', invalid);
+  if (showChapterTitle !== null) { config.showChapterTitle = showChapterTitle; applied.push('showChapterTitle'); }
+  const textColor: string | null = takeString(params, 'textColor', invalid);
+  if (textColor !== null) { config.textColor = textColor; applied.push('textColor'); }
+  const textColorNight: string | null = takeString(params, 'textColorNight', invalid);
+  if (textColorNight !== null) { config.textColorNight = textColorNight; applied.push('textColorNight'); }
+  const textFont: string | null = takeString(params, 'textFont', invalid);
+  if (textFont !== null) { config.textFont = textFont; applied.push('textFont'); }
+  const titleFont: string | null = takeString(params, 'titleFont', invalid);
+  if (titleFont !== null) { config.titleFont = titleFont; applied.push('titleFont'); }
+  const textBold: number | null = takeDouble(params, 'textBold', invalid);
+  if (textBold !== null) { config.textBold = textBold; applied.push('textBold'); }
+  const textItalic: boolean | null = takeBool(params, 'textItalic', invalid);
+  if (textItalic !== null) { config.textItalic = textItalic; applied.push('textItalic'); }
+  const letterSpacing: number | null = takeDouble(params, 'letterSpacing', invalid);
+  if (letterSpacing !== null) { config.letterSpacing = letterSpacing; applied.push('letterSpacing'); }
+  const lineSpacingExtra: number | null = takeDouble(params, 'lineSpacingExtra', invalid);
+  if (lineSpacingExtra !== null) { config.lineSpacingExtra = lineSpacingExtra; applied.push('lineSpacingExtra'); }
+  const paragraphSpacing: number | null = takeDouble(params, 'paragraphSpacing', invalid);
+  if (paragraphSpacing !== null) { config.paragraphSpacing = paragraphSpacing; applied.push('paragraphSpacing'); }
+  const headerFontSize: number | null = takeDouble(params, 'headerFontSize', invalid);
+  if (headerFontSize !== null) { config.headerFontSize = headerFontSize; applied.push('headerFontSize'); }
+  const footerFontSize: number | null = takeDouble(params, 'footerFontSize', invalid);
+  if (footerFontSize !== null) { config.footerFontSize = footerFontSize; applied.push('footerFontSize'); }
+  const titleMode: number | null = takeDouble(params, 'titleMode', invalid);
+  if (titleMode !== null) { config.titleMode = titleMode; applied.push('titleMode'); }
+  const pageAnim: number | null = takeDouble(params, 'pageAnim', invalid);
+  if (pageAnim !== null) { config.pageAnim = pageAnim; applied.push('pageAnim'); }
+  const pageAnimSpeed: number | null = takeDouble(params, 'pageAnimSpeed', invalid);
+  if (pageAnimSpeed !== null) { config.pageAnimSpeed = pageAnimSpeed; applied.push('pageAnimSpeed'); }
+  const theme: number | null = takeDouble(params, 'theme', invalid);
+  if (theme !== null) { config.theme = theme; applied.push('theme'); }
+  if (invalid.length > 0) {
+    throw new Error('reader.style.set 字段类型不对（期望 number/boolean/string）：' + invalid.join(','));
+  }
+  if (applied.length === 0) {
+    throw new Error('reader.style.set 需要至少一个可写字段（可写：' + STYLE_WRITABLE.join(',') + '）');
+  }
+  return applied;
+}
+
+function runStyleSet(params: BusMap): BusMap {
+  const current: ReadBookConfig = ReadBookConfig.durConfig();
+  const patched: ReadBookConfig = ReadBookConfig.copyOf(current);
+  applyStylePatch(patched, params);
+  ReadBookConfig.setDurConfig(patched);
+  return stylePayload(ReadBookConfig.durConfig());
 }
 
 /** 5. reader.progress.up：落库（唯一实现）+ 下行 `reader.progress` 事件 */
@@ -243,6 +373,16 @@ class StyleGetHandler implements BusHandler {
   }
 }
 
+class StyleSetHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    try {
+      ok(runStyleSet(params));
+    } catch (error) {
+      err(arktsCodeOf(error as Object), errorMessageOf(error as Object), null);
+    }
+  }
+}
+
 class ProgressUpHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runProgressUp(params).then((payload: BusMap): void => { ok(payload); })
@@ -257,6 +397,7 @@ export function readerMethodSpecs(): BusMethodSpec[] {
     { name: 'reader.chapter.content', params: 'bookUrl:string, index:int, processed?:boolean', returns: 'object(bookUrl,index,title,content,chapterCount,processed)', handler: new ChapterContentHandler() },
     { name: 'reader.progress.get', params: 'bookUrl:string', returns: 'object(bookUrl,durChapterIndex,durChapterPos,durChapterTitle,chapterCount)', handler: new ProgressGetHandler() },
     { name: 'reader.style.get', params: '', returns: 'object(styleSelect,shareLayout,...typography)', handler: new StyleGetHandler() },
+    { name: 'reader.style.set', params: 'patch:object', returns: 'object(styleSelect,shareLayout,...typography)', handler: new StyleSetHandler() },
     { name: 'reader.progress.up', params: 'bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int', returns: 'object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)', handler: new ProgressUpHandler() }
   ];
 }
