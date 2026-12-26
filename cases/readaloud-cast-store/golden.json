@@ -1,0 +1,146 @@
+[
+  {
+    "scenario": "01 Mirror.parse 四行解析",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 renameLinePool 换名换池",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 replaceLinePool 三态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 diffUserEdits 指纹配对",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 dropThrowawayExtras",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "06 mergeIdentity 封顶+归属",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "07 runState 读写 roundtrip",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "08 凭据账本两态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 Picker 补音",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "10 ProfileMirror ensure 三态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "11 VoiceEffectStore 内置预设",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "12 ofSpeech 优先级 + 快照失效",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "13 createCharacter 两态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "14 confirm 全链",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "15 create 分配行",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "16 心声默认一次写入",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "17 syncCharacterRow",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "18 pruneStaleProfiles",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  }
+]

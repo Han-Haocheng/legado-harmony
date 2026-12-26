@@ -2,6 +2,9 @@
  * methods/ShelfMethods.ets —— 书架 8 点（shelf.listBooks…shelf.groups.assign）。
  *
  * 薄适配：只做「参数 -> repository 调用 -> 信封投影」；业务逻辑在 data/ 与 domain/ 里，不在本文件。
+ *
+ * 例外一处（issue #511 事件链收口）：`shelf.upReadProgress` 落库成功后再投一次既有的主界面通知通道
+ * （上游 EventBus.NOTIFY_MAIN，见该函数内注释）——书架数据已变，Flutter 书架页要靠它重拉。
  */
 
 import { AppModule } from '../../di/AppModule';
@@ -9,6 +12,7 @@ import { Book } from '../../data/entities/Book';
 import { BookGroup } from '../../data/entities/BookGroup';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
+import { writeReadProgress } from '../ProgressWrite';
 import { asBusMap, arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramInt, paramString, paramStringArray } from '../BusSpec';
 
@@ -208,11 +212,9 @@ async function upReadProgress(params: BusMap): Promise<Object> {
   const index: number = paramInt(params, 'index') ?? 0;
   const pos: number = paramInt(params, 'pos') ?? 0;
   const title: string | null = paramString(params, 'title');
-  if (title === null) {
-    await AppModule.books.upReadProgress(bookUrl, index, pos);
-  } else {
-    await AppModule.books.upReadProgress(bookUrl, index, pos, title);
-  }
+  // 落库 + 主界面通知走**同一实现**（ProgressWrite.writeReadProgress，issue #537 起单一落库点）：
+  // 上游 EventBus.kt:19 NOTIFY_MAIN 的「数据已变 -> 通知主界面」语义，见 bridge/ProgressWrite.ets 头注释。
+  await writeReadProgress(bookUrl, index, pos, title);
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('bookUrl', bookUrl);
   payload.set('index', index);

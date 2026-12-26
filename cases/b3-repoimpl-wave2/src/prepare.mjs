@@ -3,6 +3,7 @@
 // 真身：3 个 Impl + port 契约 + gateway + DAO + 领域模型 + help/config + help/book 依赖。
 // 替身：@kit.CoreFileKit = 内存文件系统；@kit.PerformanceAnalysisKit/@kit.ArkTS = 空壳。
 // fail-closed：任一被测文件缺失 exit 2。
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +59,21 @@ const COPY_SET = [
 function fail(message) {
   process.stderr.write('prepare(b3-repoimpl-wave2): ' + message + '\n');
   process.exit(2);
+}
+
+// 产品文件钉（#541：check-case-pin-drift --changed 判据；产品再改必须重跑本 case 并刷新钉值）
+const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/repository/BookGroupMutationRepository.ets', '2ff43e6c8e9ea5ace7da8bc775fa747b75088cac7698b4bb9957ea2e26993745'],
+  ['entry/src/main/ets/data/repository/BookGroupMutationRepositoryImpl.ets', '9517b42c079e9b80563aa75f5f07f084c003690b29ad27f393050b55b88d4f6f'],
+];
+function sha256(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+for (const [pinPath, want] of PRODUCT_PIN_SHA) {
+  const from = join(REPO, pinPath);
+  if (!existsSync(from)) fail('钉值文件缺失: ' + pinPath);
+  const got = sha256(readFileSync(from, 'utf8'));
+  if (got !== want) fail('产品钉漂移: ' + pinPath + ' 期望 ' + want.slice(0, 16) + ' 实际 ' + got.slice(0, 16) + '（产品改动后须重跑本 case 并刷新钉值）');
 }
 
 // 第一遍：读源 + 收集 export interface 名 + 实体名（实体只作类型面，import type 擦除）
@@ -133,6 +149,39 @@ for (const name of ['BookChapter']) {
 }
 // 替身：内存文件系统 + 空壳 kit（README 证据边界）
 mkdirSync(join(TREE, 'entry/src/main/ets/stubs'), { recursive: true });
+// AppDatabase 事务替身（#541）：真身 AppDatabase.ets 依赖 @kit.AbilityKit/@kit.ArkData/@kit.BasicServicesKit，
+// Node 语料无法承载，且真身的 withTransaction 是 RDB 同步句柄面（.beginTransaction/commit/rollBack），
+// 故不复制真身，改为写一个同 API 面的替身文件：init/getStore 空转，withTransaction 语义与真身
+// :363-381 同形（正常返回 commit / 抛错 rollBack 后重抛 / 嵌套复用外层），并挂 begin/commit/rollback
+// 计数给 scenarios 断言「事务语义可断言」。
+writeFileSync(join(TREE, 'entry/src/main/ets/data/AppDatabase.ts'), [
+  '// case 替身：AppDatabase 事务面（#541）—— API 面对齐真身 data/AppDatabase.ets:344-381，',
+  '// 非 RDB：不做任何 SQL，只承载事务语义与计数（README 证据边界）',
+  'export class AppDatabase {',
+  '  static beginCount = 0;',
+  '  static commitCount = 0;',
+  '  static rollbackCount = 0;',
+  '  private static depth = 0;',
+  '  static async init(): Promise<void> { return; }',
+  '  static getStore(): object { return {}; }',
+  '  static async withTransaction<T>(fn: () => Promise<T>): Promise<T> {',
+  '    if (AppDatabase.depth > 0) { return fn(); }',
+  '    AppDatabase.beginCount += 1;',
+  '    AppDatabase.depth = 1;',
+  '    try {',
+  '      const result: T = await fn();',
+  '      AppDatabase.commitCount += 1;',
+  '      return result;',
+  '    } catch (err) {',
+  '      AppDatabase.rollbackCount += 1;',
+  '      throw err as Error;',
+  '    } finally {',
+  '      AppDatabase.depth = 0;',
+  '    }',
+  '  }',
+  '}',
+  '',
+].join('\n'));
 writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitCoreFileKit.ts'), [
   '// case 替身：@kit.CoreFileKit 内存文件系统（fileIo 同步面子集；README 证据边界）',
   'const files = new Map<string, string>();',

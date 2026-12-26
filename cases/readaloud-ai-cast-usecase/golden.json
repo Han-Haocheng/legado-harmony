@@ -1,0 +1,133 @@
+[
+  {
+    "scenario": "01 castChapterPlan 四态",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 isPlaceholderName 四态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 canonicalCastName 归并",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 normalizePoolName 折叠",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 buildWindows 单窗",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "06 buildWindows 超长切窗",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "07 parseResponse 两态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "08 resolvePool 三态",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 场景分派正常落库",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "10 MIN_SCENE_GAP 钳制",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "11 同池连续跳过",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "12 未知池丢 + 上章末尾池兜底",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "13 规范化池解析",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "14 reassign 清空+重落",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "15 越界段号丢弃",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "16 setMemory fail-closed + runState",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  }
+]

@@ -105,18 +105,20 @@ export default class EntryAbility extends FlutterAbility {  // Flutter 引擎宿
   }
 
   /**
-   * 启动路由：默认与改动前完全一致（pages/Index）。
-   * Flutter 容器是 opt-in（启动参数 flutterHost=1），B0 不改变既有 ArkTS 入口行为。
+   * 启动路由（#527 批⑤ P5 默认入口翻面，用户 2026-12-22「新页面单一视野」拍板）：
+   * 默认（无参数）进 Flutter 容器 pages/FlutterHostPage；仅 flutterHost=0 显式走
+   * 旧 ArkTS 入口 pages/Index——调试后门保留，旧入口行为不删只降级
+   * （B0 opt-in 口径的语义翻转：flutterHost 缺省 = Flutter 宿主）。
    */
   pagePath(): string {
     const want: Want | undefined = this.launchWant;
     if (want !== undefined && want.parameters !== undefined) {
       const raw: Object | undefined = want.parameters['flutterHost'];
-      if (raw !== undefined && raw !== null && String(raw) !== '0') {
-        return 'pages/FlutterHostPage';
+      if (raw !== undefined && raw !== null && String(raw) === '0') {
+        return 'pages/Index';
       }
     }
-    return 'pages/Index';
+    return 'pages/FlutterHostPage';
   }
 
   /** 引擎就绪后挂总线：EntryAbility 只留这一行（通道细节在 bridge/BusChannels.ets） */

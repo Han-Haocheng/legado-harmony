@@ -1,0 +1,117 @@
+[
+  {
+    "scenario": "01 VoicePoolStore 种子化 13 池",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "13"
+      }
+    ]
+  },
+  {
+    "scenario": "02 种子化幂等",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "03 listGroups DFS 拉平",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "04 池 CRUD",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 listPools 成员计数",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "06 引擎名三路反查",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "07 enabledVoiceIdsOfPool 交集",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "08 poolNameOrEmpty 四档",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "09 dissolveGroup 上提",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "10 legacyPoolLabel 映射",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "11 Transfer 自有格式导出",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "12 parseTtsServer categoryPath + 音效剔",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "13 parseMultiTts 逐行读",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "14 applyTtsServer 落库",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  }
+]
