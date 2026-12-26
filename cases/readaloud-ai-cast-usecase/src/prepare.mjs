@@ -19,6 +19,7 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/cast/AiCastAssignUseCase.ets', 'ed202e6a888dbdac4d07a92941760233e9a8364458356368f53c71d796b5435b'],
   ['entry/src/main/ets/help/readaloud/cast/AiSceneAssignUseCase.ets', 'be4a1c06dd00ea9625a5d6342e73a794feaff2e9562bdcedde007ed9b4d079d3'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', 'eb291ba543a1ef9387f2f8c7e2166ab6b265e6a77ec74aaa7483604c5e15bbf3'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);

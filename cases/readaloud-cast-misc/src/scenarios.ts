@@ -199,38 +199,40 @@ async function main(): Promise<void> {
     const item2 = new ENT.Plan();
     const seg2 = new ENT.Segment(); seg2.text = '正文'; seg2.chapterPosition = 5;
     item.segment = seg; item2.segment = seg2;
-    const useCase = await makeOverlayFixture([], false);
-    const diag = typeof useCase.apply + '|' + Object.getOwnPropertyNames(Object.getPrototypeOf(useCase)).join(',');
-    const result = await (useCase as unknown as { apply: unknown }).apply === undefined ? [] : await (useCase as unknown as { apply: (b: string, c: number, p: unknown[], pl: unknown[]) => Promise<unknown[]> }).apply('book-1', 0, [para(0, '　', 0), para(1, '正文', 5)], [item, item2]);
+    const { useCase } = await makeOverlayFixture([], false);
+    const result = await useCase.apply('book-1', 0, [para(0, '　', 0), para(1, '正文', 5)], [item, item2]);
     out.push({ scenario: '09 apply 整章旁白', pages: [
       { text: String(result.length === 1 && result[0].segment.text === '正文') },
     ] });
-    void diag;
   }
 
-  // 10 apply：span 命中 → 角色音+音色绑定退旁白
+  // 10 apply：span 命中 → 角色音（cast voiceId 直配）
   {
     const para = (i: number, text: string, pos: number) => { const p = new ENT.Para(); p.index = i; p.text = text; p.chapterPosition = pos; return p; };
+    // 正文里的标记由「多角色分配」注入：markerText 用 CastSyntaxStore 当前符号
+    const marker = await makeOverlayMarker('甲', '池甲');
     const fixture = await makeOverlayFixture([], true);
     const item = new ENT.Plan();
-    const seg = new ENT.Segment(); seg.text = '「甲说」'; seg.chapterPosition = 0;
+    const seg = new ENT.Segment(); seg.text = '旁白「' + marker + '甲说」'; seg.chapterPosition = 0;
     item.segment = seg;
-    const result = await fixture.useCase.apply('book-1', 0, [para(0, '「甲说」', 0)], [item]);
+    const result = await fixture.useCase.apply('book-1', 0, [para(0, '旁白「' + marker + '甲说」', 0)], [item]);
+    const character = result.find((r) => r.segment.characterName === '甲');
     out.push({ scenario: '10 apply span 角色音', pages: [
-      { text: String(result.length === 1 && result[0].segment.roleType === 'Narrator') },
+      { text: String(character !== undefined && character.segment.roleType === 'character' && character.voice !== null && character.voice.id === 'v1') },
     ] });
   }
 
   // 11 apply：正则 effects 开 → split 走 + span null → 正则音色顶上
   {
     const para = (i: number, text: string, pos: number) => { const p = new ENT.Para(); p.index = i; p.text = text; p.chapterPosition = pos; return p; };
-    const fixture = await makeOverlayFixture([{ label: '正则甲', pattern: '正则', voiceId: null, soundPath: null, voiceEffect: '' }], false);
+    const fixture = await makeOverlayFixture([{ label: '正则甲', pattern: '正则', voiceId: 'v1', soundPath: null, voiceEffect: '' }], false);
     const item = new ENT.Plan();
     const seg = new ENT.Segment(); seg.text = '正则文本'; seg.chapterPosition = 0;
     item.segment = seg;
     const result = await fixture.useCase.apply('book-1', 0, [para(0, '正则文本', 0)], [item]);
+    const voiced = result.find((r) => r.segment.text === '正则');
     out.push({ scenario: '11 apply 正则 effects', pages: [
-      { text: String(result.length === 1 && result[0].segment.text === 'X') },
+      { text: String(voiced !== undefined && voiced.voice !== null && voiced.voice.id === 'v1' && result.some((r) => r.segment.text === '文本')) },
     ] });
   }
 
@@ -238,6 +240,13 @@ async function main(): Promise<void> {
   mkdirSync(join(REPO, 'out', 'case', 'readaloud-cast-misc'), { recursive: true });
   writeFileSync(target, JSON.stringify(out, null, 2) + '\n');
   process.stdout.write(JSON.stringify({ ok: true, scenarios: out.length, target }) + '\n');
+}
+
+async function makeOverlayMarker(name: string, pool: string): Promise<string> {
+  const ets = 'file://' + TREE + '/entry/src/main/ets';
+  const CS = await import(ets + '/feature/reader/core/cast/CastSyntaxStore.ts');
+  const syntax = CS.CastSyntaxStore.current();
+  return syntax.markerText(name, pool) ?? name;
 }
 
 // makeOverlayFixture：CastSpeechOverlay 集成 fixture（假网关/开关/DAO；RegexCastRuleStore 假 effects）
@@ -279,6 +288,7 @@ async function makeOverlayFixture(scriptedEffects: string[], multiRole: boolean)
   } as never;
   const gate = { useMultiSpeaker: () => multiRole } as never;
   const useCase = new Overlay.CastSpeechOverlay(chapterRoleAssignmentDao, bookDao, castCharacterDao, picker as never, regexCastRuleStore, voicePort, gate);
+  process.stderr.write('FIXTURE-PROTO: ' + Object.getOwnPropertyNames(Object.getPrototypeOf(useCase)).join(',') + '\n');
   return { useCase, castRows, voices, bindings, assignments };
 }
 

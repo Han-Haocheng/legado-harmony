@@ -14,10 +14,12 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', 'f0846cebda5e390fbe19c260f632a8f985dc1cbb153f6a8b100a64ffdf5e109c'],
-  ['entry/src/main/ets/help/readaloud/cast/CastRenderOptions.ets', 'b365e4858b0301eaf925687b3ca407ba2cf6bb15dc03b39d45805aa6acf0ea5e'],
-  ['entry/src/main/ets/help/readaloud/cast/AiCastProgress.ets', '89708e6742162a544515f3a46b94ab2b7a86092d0a57971097943393c68d6ea1'],
-  ['entry/src/main/ets/help/readaloud/cast/CastAvatarCache.ets', '1650b1aa449353abbed8b61d1c065678604081e84fcc07f5890588c8d3a7cc30'],
+  ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', '1baea73cea1792b88320336eca1e3c9c56c0c9e1bdfd4b086f5ecd483a28ffd8'],
+  ['entry/src/main/ets/help/readaloud/cast/CastRenderOptions.ets', '4314be317e402fde7b402c9ef0c513b767ddf807f3412645368857eb4526a4d1'],
+  ['entry/src/main/ets/help/readaloud/cast/AiCastProgress.ets', '2c99a8e83012eac8f2e568c7a900209d9f9aac93b2fbbb8417ed3daad8c2ec50'],
+  ['entry/src/main/ets/help/readaloud/cast/CastAvatarCache.ets', 'f3d08af578d8c080c5a39c27790b3e402efe519dff873095f64e647d7de133e6'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -90,7 +92,11 @@ for (const [src, dst] of COPY_SET) {
   const runnable = toRunnable(readFileSync(from, 'utf8'), dst);
   rendered.set(dst, runnable);
   for (const m of runnable.matchAll(/export\s+interface\s+(\w+)/g)) ifaceNames.add(m[1]);
+  // export type 别名进 ifaceNames（纯类型，type-only 导入正确）
   for (const m of runnable.matchAll(/export type (\w+) =/g)) ifaceNames.add(m[1]);
+  // deEnum 产出的 const+type 双导出名（如 SpeechRoleType）从 ifaceNames 剔除：
+  // 它们在运行期是值（SpeechRoleType.Narrator），type-only 导入会让值用法挂掉。
+  for (const m of runnable.matchAll(/export const (\w+) = \{[\s\S]*?\n\} as const;/g)) ifaceNames.delete(m[1]);
 }
 function toRunnable(text, dst) {
   const swapped = text.replace(/(from\s+)(['"])([^'"]+)\.ets\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);

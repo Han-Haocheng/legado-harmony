@@ -84,12 +84,12 @@ export class CastAvatarCache {
     }
   }
 
-  /** 命中后移到最新（LRU）。 */
+  /** 上游 LruCache 的内部 LRU 序：put 新条目或命中旧条目都移到最新。 */
   private touch(uri: string): void {
     const i = this.order.indexOf(uri);
     if (i >= 0) {
       this.order.splice(i, 1);
-      this.order.push(uri);
     }
+    this.order.push(uri);
   }
 }
