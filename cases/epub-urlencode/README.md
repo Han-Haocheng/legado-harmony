@@ -70,6 +70,19 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/epub-urlencode/golden.js
   --actual out/case/epub-urlencode/actual.json --json
 ```
 
+## 固定产物（sha256）
+
+> 复算一致性：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
+
+| 文件 | 行数 | sha256 |
+|---|---|---|
+| `golden.json（单行 JSON，5 场景 / 33 项）` | 1 | `602e9318afec1b3715453e4f66de8088f17874eeebc7b104ad313382d88142f2` |
+| `harness/Main.java` | 122 | `2a2c3d9c1663e62d00ee162e56c9bef38820195eb19b7b369ffdea26fea971d2` |
+| `prepare.mjs` | 84 | `be5e6efcfaf51151fb22024322aee724381ff88564807d0d00467905b74e533b` |
+| `case.json` | 64 | `ea64c10a3585cbad99503003a3ba6f264f2f0384ed231567311b1e841c31582e` |
+| `src/epubUrlEncodeUtil.ts` | 142 | `9652d35219e4fbb96f35fc56844fbc29b55a972f261b4b4bcd5865456b31d36c` |
+| `src/replay.ts` | 69 | `814a5321bc56d19b3cf3101e8dcb83916dde63d931062245dff806540d66df26` |
+| `manual-extractions.json` | 20 | `dc447f1af91a30c9281fee4f0717e2ab701ae1ccf6813825b1bd471c840041be` |
 ## 未验证项
 
 - 产品构建 / reach 由 Lead 攒批（批次口径：批次内只做 golden/fidelity 自验）。

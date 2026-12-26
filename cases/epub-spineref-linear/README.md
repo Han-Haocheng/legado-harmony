@@ -67,6 +67,18 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/epub-spineref-linear/gol
   --actual out/case/epub-spineref-linear/actual.json --json
 ```
 
+## 固定产物（sha256）
+
+> 复算一致性：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
+
+| 文件 | 行数 | sha256 |
+|---|---|---|
+| `golden.json（单行 JSON，4 场景 / 14 项）` | 1 | `b59badffc06b61682a84295e30c0b054c6249a42e09793d5a352c16d3a4b5302` |
+| `harness/Main.java` | 127 | `4ac1bc9e9309018d77c77e13574b20c8b04a24f2ff0c7c93bac74a3a83ce3fb9` |
+| `prepare.mjs` | 108 | `de1811d23464fbcf9621abcdefd73ed927aead52de2a44825c5352d927e95c1b` |
+| `case.json` | 65 | `1fe2d43083474c75965f6bad7e03f5724002e22c773a6db2f2943f583720298d` |
+| `src/epubSpineRefLinear.ts` | 136 | `c86d935642fc98dd628b636cff9adabad2270af98e150d946d9738d4a07c2800` |
+| `src/replay.ts` | 79 | `498f0b8257881e17e71a960bce3bd4f05d7480e662d2777b1fdd319f8ae6a132` |
 ## 未验证项
 
 - 产品构建 / reach 由 Lead 攒批（批次口径：批次内只做 golden/fidelity 自验）。
