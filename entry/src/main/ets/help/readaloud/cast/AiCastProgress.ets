@@ -97,6 +97,6 @@ export class AiCastProgress {
   reset(): void {
     this.currentState = new AiCastProgressState();
     for (const listener of this.listeners) { listener(this.currentState); }
-    Logger.debug('AiCastProgress.reset');
+    Logger.info('AiCastProgress.reset');
   }
 }

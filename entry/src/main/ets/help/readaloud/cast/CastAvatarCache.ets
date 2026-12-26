@@ -68,20 +68,20 @@ export class CastAvatarCache {
     }
   }
 
-  /** 上游 cache.put(uri, square) 的 LRU 语义：超 6MB 从最旧开始淘汰。 */
+  /** 上游 cache.put(uri, square) 的 LRU 语义：put 后超 6MB 从最旧开始淘汰。 */
   private put(uri: string, handle: string): void {
+    const bytes = this.decoder.sizeOf(handle);
+    this.cache.set(uri, new CacheEntry(handle, bytes));
+    this.touch(uri);
     let totalBytes = 0;
     for (const entry of this.cache.values()) { totalBytes += entry.bytes; }
-    while (totalBytes > CACHE_BYTES && this.order.length > 0) {
+    while (totalBytes > CACHE_BYTES && this.order.length > 1) {
       const oldest = this.order[0];
       const evicted = this.cache.get(oldest);
       if (evicted !== undefined) { totalBytes -= evicted.bytes; }
       this.cache.delete(oldest);
       this.order.shift();
     }
-    const bytes = this.decoder.sizeOf(handle);
-    this.cache.set(uri, new CacheEntry(handle, bytes));
-    this.order.push(uri);
   }
 
   /** 命中后移到最新（LRU）。 */

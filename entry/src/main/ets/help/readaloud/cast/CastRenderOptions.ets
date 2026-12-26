@@ -1,7 +1,8 @@
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { ChapterRoleAssignmentDao } from '../../../data/dao/ChapterRoleAssignmentDao';
 import { BookKnowledgeDao } from '../../../data/dao/BookKnowledgeDao';
-import { ReaderCastOptions, ReaderCastProfile, ReaderCharacterStyle } from '../../../feature/reader/core/layout/ReaderPaginator';
+import { ReaderCastOptions, ReaderCastProfile } from '../../../feature/reader/core/layout/ReaderPaginator';
+import { ReaderCharacterStyle } from '../../../feature/reader/core/style/ReaderCharacterStyle';
 import { CastCapsuleStyleStore } from '../../../feature/reader/core/cast/CastCapsuleStyleStore';
 import { HighlightRule } from '../../../data/entities/HighlightRule';
 import { HighlightRuleRepository } from '../../../data/repository/HighlightRuleRepository';

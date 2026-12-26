@@ -3,6 +3,8 @@
  * Room 表 cast_characters；建表语句见 data/AppDatabaseSchema.ets（列名与上游 schema 完全一致，camelCase）。
  * 上游该类的方法体尚未搬入（见 docs/dev/harmony-data-layer-port.md 的「实体方法」遗留项）。
  */
+import { HighlightRule } from './HighlightRule';
+
 export class CastCharacter {
   id: string = '';
   bookUrl: string = '';
@@ -14,4 +16,19 @@ export class CastCharacter {
   bubbleRuleJson: string = '';
   createdAt: number = Date.now();
   updatedAt: number = Date.now();
+
+  /** [bubbleRuleJson] 解出来的那条规则；没设气泡、JSON 读坏了都返回 null（上游 CastCharacter.kt:60-63）。 */
+  bubbleRule(): HighlightRule | null {
+    if (this.bubbleRuleJson.trim() === '') {
+      return null;
+    }
+    try {
+      // 上游 GSON.fromJsonObject：缺字段回默认值（JSON.parse 直 cast 会留 undefined）
+      const parsed = new HighlightRule();
+      Object.assign(parsed, JSON.parse(this.bubbleRuleJson) as Record<string, Object>);
+      return parsed;
+    } catch (error) {
+      return null;
+    }
+  }
 }

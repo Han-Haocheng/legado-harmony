@@ -1,14 +1,14 @@
 import { CastCharacter } from '../../../data/entities/CastCharacter';
 import { ChapterRoleAssignmentDao } from '../../../data/dao/ChapterRoleAssignmentDao';
 import { BookDao } from '../../../data/dao/BookDao';
-import { CastMarkers } from '../../../feature/reader/core/cast/CastMarkers';
+import { CastMarkers, CastQuoteTracker } from '../../../feature/reader/core/cast/CastMarkers';
 import { CastSyntaxStore } from '../../../feature/reader/core/cast/CastSyntaxStore';
 import { CastAssignmentStore } from './CastAssignmentStore';
 import { CastVoicePicker } from './CastVoicePicker';
 import { CastProfileMirror } from './CastProfileMirror';
 import { RegexCastRuleStore } from './RegexCastRuleStore';
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
-import { RegexCastSplitter } from './RegexCastSplitter';
+import { RegexCastPart, regexCastSplit, mergeSound } from './RegexCastSplitter';
 import { ReadAloudVoice } from '../../../model/audio/ReadAloudTypes';
 import { CanonicalSpeechParagraph, SpeechPlanItem, SpeechRoleType } from '../../../model/audio/ReadAloudTypes';
 import { BookVoiceBinding } from '../../../domain/model/readaloud/BookVoiceBinding';
@@ -148,10 +148,10 @@ export class CastSpeechOverlay {
     for (const item of plan) {
       for (const piece of CastSpeechOverlay.piecesOf(item, spans)) {
         const parts = effects.length === 0
-          ? [new RegexCastSplitter.Part(piece.start, piece.text, null, '')]
+          ? [new RegexCastPart(piece.start, piece.text, null, '')]
           : (() => {
-            const split = RegexCastSplitter.split(piece.start, piece.text, CastMarkers.blank(piece.text), effects);
-            carrySound = RegexCastSplitter.mergeSound(carrySound, split.trailingSound);
+            const split = regexCastSplit(piece.start, piece.text, CastMarkers.blank(piece.text), effects);
+            carrySound = mergeSound(carrySound, split.trailingSound);
             return split.parts;
           })();
         for (const part of parts) {
@@ -167,7 +167,7 @@ export class CastSpeechOverlay {
       // 章末只剩音效、后面没有单元可挂：并到最后一个朗读单元上
       const last = result.length - 1;
       const copy = CastSpeechOverlay.copyPlanItem(result[last]);
-      copy.soundEffect = RegexCastSplitter.mergeSound(copy.soundEffect, carrySound);
+      copy.soundEffect = mergeSound(copy.soundEffect, carrySound);
       result[last] = copy;
     }
     const finalPair = CastSpeechOverlay.dropSilentUnits(result);
@@ -180,7 +180,7 @@ export class CastSpeechOverlay {
    * 上游 speechFor(item, part, span)（private，闭包改写为 counters 参数）：
    * 一个切块 → 一个朗读单元。音色优先级：正则角色 > 分配表角色 > 旁白。
    */
-  private async speechFor(item: SpeechPlanItem, part: RegexCastSplitter.Part, span: OverlaySpan | null,
+  private async speechFor(item: SpeechPlanItem, part: RegexCastPart, span: OverlaySpan | null,
     multiRole: boolean, voices: Map<string, ReadAloudVoice>, narrator: ReadAloudVoice | null,
     characters: CastCharacter[], picked: Map<string, CastCharacter>, counters: { voiced: number; regexVoiced: number; regexMuted: number; sample: string }, bookUrl: string): Promise<SpeechPlanItem> {
     const delta = part.start - item.segment.chapterPosition;
@@ -299,7 +299,7 @@ export class CastSpeechOverlay {
     let dropped = 0;
     for (const item of items) {
       if (isBlankReadAloudUnit(item.segment.text)) {
-        blankSound = RegexCastSplitter.mergeSound(blankSound, item.soundEffect);
+        blankSound = mergeSound(blankSound, item.soundEffect);
         dropped += 1;
         continue;
       }
@@ -307,7 +307,7 @@ export class CastSpeechOverlay {
         kept.push(item);
       } else {
         const copy = CastSpeechOverlay.copyPlanItem(item);
-        copy.soundEffect = RegexCastSplitter.mergeSound(blankSound, item.soundEffect);
+        copy.soundEffect = mergeSound(blankSound, item.soundEffect);
         kept.push(copy);
       }
       blankSound = '';
@@ -315,7 +315,7 @@ export class CastSpeechOverlay {
     if (blankSound !== '' && kept.length > 0) {
       const last = kept.length - 1;
       const copy = CastSpeechOverlay.copyPlanItem(kept[last]);
-      copy.soundEffect = RegexCastSplitter.mergeSound(copy.soundEffect, blankSound);
+      copy.soundEffect = mergeSound(copy.soundEffect, blankSound);
       kept[last] = copy;
     }
     return [kept, dropped];
@@ -397,7 +397,7 @@ export class CastSpeechOverlay {
     const claimed = markers.map((m) => new Array<boolean>(m.length).fill(false));
     const spans: OverlaySpan[] = [];
     // 与注入/胶囊同一套锚点计数
-    const tracker = new CastMarkers.CastQuoteTracker();
+    const tracker = new CastQuoteTracker();
     const stack: OverlayOpen[] = [];
     for (let paragraphIndex = 0; paragraphIndex < paragraphs.length; paragraphIndex++) {
       const paragraph = paragraphs[paragraphIndex];
