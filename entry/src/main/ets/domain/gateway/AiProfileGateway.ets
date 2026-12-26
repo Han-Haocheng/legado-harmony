@@ -17,7 +17,7 @@
  *   留 TODO —— `AiProviderDraft` / `AiModelDraft` / `AiProfileDraft` 目前就地声明在
  *   `data/repository/AiProfileRepository.ets:47-87`（该处 TODO 原文：等 ci-impl / tool-issue 在
  *   domain/model 落地后改为 import），本接口现在 import 它们会把依赖方向反转成 domain → data，
- *   故不进接口。同仓先例：`ui/ai/chat/AiChatPorts.ets:43-51` 的 `AiProfilePort` 亦为
+ *   故不进接口。同仓先例：`domain/gateway/ai/AiChatPorts.ets:43-51` 的 `AiProfilePort` 亦为
  *   「上游 AiProfileGateway 的本批子集」。
  *
  * TODO(依赖缺口)：上述 3 个 draft 成员等 `domain/model` 的 AiProfileDraft 一族落地后补进本接口，

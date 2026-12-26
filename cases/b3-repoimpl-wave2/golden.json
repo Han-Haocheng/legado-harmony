@@ -4,6 +4,9 @@
     "pages": [
       {
         "text": "true"
+      },
+      {
+        "text": "begin=1/commit=1/applier=1"
       }
     ]
   },
@@ -12,6 +15,9 @@
     "pages": [
       {
         "text": "true"
+      },
+      {
+        "text": "begin=1"
       }
     ]
   },
@@ -20,6 +26,9 @@
     "pages": [
       {
         "text": "true"
+      },
+      {
+        "text": "begin=2/commit=2/applier=1"
       }
     ]
   },
@@ -28,6 +37,9 @@
     "pages": [
       {
         "text": "true"
+      },
+      {
+        "text": "begin=3/commit=3/applier=2"
       }
     ]
   },
@@ -36,6 +48,40 @@
     "pages": [
       {
         "text": "true"
+      },
+      {
+        "text": "commit=4/applier=3"
+      },
+      {
+        "text": "commit=5/applier=3"
+      },
+      {
+        "text": "commit=6/applier=3"
+      }
+    ]
+  },
+  {
+    "scenario": "13 GroupMutation 事务中途失败回滚",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "rollbacks=1"
+      },
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "14 GroupMutation deleteTagGroupRule 事务内 applier",
+    "pages": [
+      {
+        "text": "applierDelta=1"
+      },
+      {
+        "text": "begin=9/commit=8"
       }
     ]
   },

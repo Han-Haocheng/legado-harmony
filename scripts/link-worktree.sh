@@ -55,15 +55,13 @@ LOCAL_ARTIFACTS=(
   "oh_modules"
   "entry/oh_modules"
   "entry/libs"
-  "cmp/ohpm"
-  "entry/src/main/cpp/include"
 )
 if [ -n "$MAIN_WT" ] && [ "$MAIN_WT" != "$ROOT" ]; then
   for rel in "${LOCAL_ARTIFACTS[@]}"; do
     src="$MAIN_WT/$rel"
     dst="$ROOT/$rel"
     if [ -e "$dst" ]; then echo "SKIP  $rel（已存在）"; continue; fi
-    if [ ! -e "$src" ]; then echo "WARN  $rel 主工作树也没有：$src（L0/L2 可能报缺件：compose::skikobridge / libkn_api.h）"; continue; fi
+    if [ ! -e "$src" ]; then echo "WARN  $rel 主工作树也没有：$src（L0/L2 可能报缺件）"; continue; fi
     mkdir -p "$(dirname "$dst")"
     if cp -al "$src" "$dst" 2>/dev/null || cp -a "$src" "$dst" 2>/dev/null; then
       echo "CLONE $rel <- $MAIN_WT/$rel"

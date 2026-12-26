@@ -1,0 +1,88 @@
+[
+  {
+    "scenario": "01 read JSON对象 单源解析",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "02 read sourceUrls 数组逐个 readUrl",
+    "pages": [
+      {
+        "text": "https://s1,https://s2,https://s3"
+      },
+      {
+        "text": "https://u1.example.com/list|https://u2.example.com/list"
+      }
+    ]
+  },
+  {
+    "scenario": "03 readUrl requestWithoutUA 去尾+UA null",
+    "pages": [
+      {
+        "text": "true"
+      },
+      {
+        "text": "https://u.example.com/x|null"
+      }
+    ]
+  },
+  {
+    "scenario": "04 read JSON数组 解析+默认值",
+    "pages": [
+      {
+        "text": "true"
+      }
+    ]
+  },
+  {
+    "scenario": "05 validate 首元素空 sourceUrl 抛格式错",
+    "pages": [
+      {
+        "text": "NoStackTraceException:格式错误(wrong_format)"
+      }
+    ]
+  },
+  {
+    "scenario": "06 read 其余输入 抛 wrong_format",
+    "pages": [
+      {
+        "text": "NoStackTraceException:格式错误(wrong_format)"
+      }
+    ]
+  },
+  {
+    "scenario": "07 readUrl 无 sourceUrl 键抛错",
+    "pages": [
+      {
+        "text": "NoStackTraceException"
+      }
+    ]
+  },
+  {
+    "scenario": "08 file Uri 读文本再 read",
+    "pages": [
+      {
+        "text": "ok:https://f1"
+      }
+    ]
+  },
+  {
+    "scenario": "09 file Uri 缺失 ENOENT 不吞",
+    "pages": [
+      {
+        "text": "ENOENT"
+      }
+    ]
+  },
+  {
+    "scenario": "10 save 逐条 insert 顺序",
+    "pages": [
+      {
+        "text": "https://x1,https://x2"
+      }
+    ]
+  }
+]

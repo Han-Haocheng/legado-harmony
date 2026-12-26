@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-b0-b1",
+  "title": "readaloud 批 0+1（前置模型七件 + cast 规则引擎三件，16 场景，#560）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/RegexCastRuleStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/RegexCastSplitter.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/RegexCastTransfer.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/SpeechVoiceRouter.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/VoicePool.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/ReadAloudSessionState.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/ReadAloudStartPosition.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/SpeechEmotion.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/CloudTtsVoiceConfig.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/readaloud/SystemTtsVoiceConfig.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "stages[0] prepare 从被测产品真身复制语料；上游 10 文件为 1:1 语义锚（pin 2e2c63c3）。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（自动闭包 + kit 替身）",
+      "argv": ["node", "cases/readaloud-b0-b1/src/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "16 场景重放（规则引擎行为矩阵 + 模型行为）",
+      "argv": ["node", "--experimental-strip-types", "cases/readaloud-b0-b1/src/scenarios.ts"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%",
+      "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/readaloud-b0-b1/golden.json", "--actual", "out/case/readaloud-b0-b1/actual.json", "--json"],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": { "fidelityPct": 100, "missingScenarios": 0 }
+      }
+    }
+  ]
+}

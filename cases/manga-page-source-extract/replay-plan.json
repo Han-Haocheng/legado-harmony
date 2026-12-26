@@ -6,7 +6,7 @@
   ],
   "files": [
     {
-      "src": "entry/src/main/ets/ui/book/manga/MangaChapterPageLoader.ets",
+      "src": "entry/src/main/ets/data/repository/manga/MangaChapterPageLoader.ets",
       "out": "MangaChapterPageLoader.ts",
       "replaces": [
         [
@@ -14,11 +14,11 @@
           "./Utils.ts"
         ],
         [
-          "../../../data/entities/Book",
+          "../../entities/Book",
           "./stub-entities.ts"
         ],
         [
-          "../../../data/entities/BookChapter",
+          "../../entities/BookChapter",
           "./stub-entities.ts"
         ],
         [

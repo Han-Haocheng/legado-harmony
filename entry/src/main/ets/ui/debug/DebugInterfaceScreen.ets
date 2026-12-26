@@ -26,7 +26,7 @@ import { HosColors, HosType, HosSpacing } from '../theme/HosTokens';
 import { ShellFeedback } from '../shell/ShellFeedback';
 import { Logger } from '../../utils/AppLog';
 import { AppModule } from '../../di/AppModule';
-import { MainNavigator } from '../main/MainNavigator';
+import { MainNavigator } from '../../ui/main/MainNavigator';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { ConfigValue } from '../../help/config/ConfigPrefs';
 import { SettingsGateways } from '../../help/config/settings/SettingsGateways';

@@ -294,11 +294,6 @@ export class CrashReportParam {
   errorText: string = '';
 }
 
-/**
- * 鸿蒙独有：CMP 试点页（调试用）。
- * 一次性验证 CPF-KMP-CMP 的 Compose 组件能否在我们 HAP / API26 设备上渲染，正式版应移除。
- */
-export const ROUTE_DEBUG_CMP_PILOT: string = 'debug/cmp_pilot';
 /** 鸿蒙独有（issue #309）：应用内调试页路由；上游无对应字符串常量 */
 export const ROUTE_DEBUG_INTERFACE: string = 'debug/interface';
 

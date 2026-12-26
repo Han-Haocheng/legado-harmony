@@ -141,7 +141,7 @@
 - 写域 = **issue 声明的路径**；切片另含 `cases/<id>/`（s-tier 铁律 2）。闭包冷证据在 `refs/<lane>/<id>/`（入库）；
   `.tmp-work/refs` 是热 refs，不需要入库。
 - 禁碰：别人的 case、全局 CLI 的安装目录（`~/.local/lib/node_modules/apk2hap-cli/`，工具的源码与规则都不归本仓管）、
-  任何 `.ets` / `.kt` 工具源码。产品树（`entry/`、`cmp/`、`kmp/`、`AppScope/`）**按 issue 写域开放给 implementer**，越域改动一律打回。
+  任何 `.ets` / `.kt` 工具源码。产品树（`entry/`、`flutter_module/`、`kmp/`、`AppScope/`）**按 issue 写域开放给 implementer**，越域改动一律打回。
 - 不改 `.agents/**`（本地兼容链接）与 `agents/gates/*.json` 的口径字段。
 - **git 写归实现者**：自行切分支 / 提交 / 开 PR（分支与 PR 规则见 §9）；**禁直推 `main`、禁 force、禁 rebase**。
 - 构建按 `CONTRIBUTING.md` §6.2 的改动面选档跑 `bash scripts/test-tier.sh <tier>`；本机内存紧张，构建**串行、唯一构建树**，不并行多开（s-tier 铁律 4）。
@@ -207,15 +207,11 @@
   `assess-conversion` 默认 `package-complete` 会虚高可转写率；`adapt-arkts` 会覆盖目标目录；
   `reachability-probe` **0.2.1 起有 `--files <a,b>`**（只把列出的 `.ets` 及其 import 闭包拉进可达图，找不到 exit 2），
   不必再靠临时工程副本倒腾；但它仍无 fail-open 自证与内置阳性对照（见 §4.2）。
-- **新 worktree 构建会缺四样未入库前置物**（2026-12-03 实测，`git worktree add` 后直接 `scripts/build.sh` 必红；2026-12-13 实测 89aef85 两树对照补第④项）：
-  ① `.ohos-tools/` + `oh_modules/` + `entry/oh_modules/`（依赖）；② `entry/libs/arm64-v8a/libkn.so`（`.gitignore:28` 忽略，
-  缺它 ninja 报 `no known rule to make it`）；③ `entry/src/main/cpp/include/`（cmake 报 `'libkn_api.h' file not found`）；
-  ④ `cmp/ohpm/@cpf-kmp-cmp/compose`（约 4 MB）——缺它则 `entry/oh_modules/@cpf-kmp-cmp/compose` 链接悬空、
-  hvigor 生成的 `summary.cmake` 空壳，CMake 报 `Target "entry" links to compose::skikobridge but the target was not found`。
-  做法：①–④ 从已有工作树软链，`entry/src/main/cpp/include`、`types` 复制；**`lib/` 必须实体复制不能软链**
+- **新 worktree 构建会缺两样未入库前置物**（2026-12-03 实测，`git worktree add` 后直接 `scripts/build.sh` 必红；原第③④项已随 CMP 试点删除，issue #513）：
+  ① `.ohos-tools/` + `oh_modules/` + `entry/oh_modules/`（依赖）；② `entry/libs/arm64-v8a/libkn.so`（`.gitignore` 忽略，
+  缺它 ninja 报 `no known rule to make it`）。
+  做法：①–② 从已有工作树软链；**`lib/` 必须实体复制不能软链**
   （软链会让 OhmUrl 解析到源树绝对路径，报 `Failed to get a resolved OhmUrl for .../lib/quickjs/Index.ets`）。
-  另：`reachability-probe --files` 在这类残缺工作树里会在 cmake 阶段失败（`hvigorExitCode:255` 且 `arktsErrors:0`），
-  看起来像 fail-open 假绿，实际是环境缺件——先补齐再用它。
 - **根 `oh_modules/` 借道软链会让 ArkTS 编译漏收集依赖、modules.abc 偏小**（2026-12-13 实测，
   89aef85 两树对照）：根 `oh_modules/` 若软链锚到捐献树绝对路径，`.ohpm/*` 内部相对链接全锚到别树，
   ArkTS 编译漏收集依赖 → `modules.abc` 偏小（16,522,808 vs 16,871,604 B，差 348,796 B）→ 冷启 `JS_ERROR` 即崩；
@@ -315,7 +311,7 @@
 
 | 资产 | 真身（入库） | 兼容链接（本地） |
 |---|---|---|
-| 产品代码 | `entry/`、`cmp/`、`kmp/` | — |
+| 产品代码 | `entry/`、`flutter_module/`、`kmp/` | — |
 | 切片语料 | `cases/`（条数**现算**：`ls cases/*/case.json | wc -l`；读数与树 sha 见 `docs/facts/gate-matrix.md`，本表不写死——旧稿写 65 与实测 66 冲突，已删数字） | —（真身即入库路径，无软链） |
 | 门禁注册 | `agents/gates/*.json` | `.agents/gates/*.json` |
 | 角色与移植技能 | `agents/skills/*`（analyst / implementer / reviewer / device / lead-workflow / legado-harmony-port） | `.agents/skills/<name>/<file>` |

@@ -3,7 +3,7 @@ import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookSource } from '../../../data/entities/BookSource';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { BatchChangeSourcePreviewItem } from '../../../domain/usecase/ChangeBookSourceUseCase';
-import { ChangeSourceMigrationOptions } from '../info/BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 
 /**
  * 书架管理页的数据模型与纯函数，对应上游

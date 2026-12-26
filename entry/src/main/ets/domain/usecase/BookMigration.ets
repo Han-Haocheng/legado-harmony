@@ -2,7 +2,7 @@ import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { ReplaceRule } from '../../data/entities/ReplaceRule';
 import { BookType } from '../../constant/BookType';
-import { ChangeSourceMigrationOptions } from '../../ui/book/info/BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../domain/model/ChangeSourceMigrationOptions';
 import { removeType } from './ResolveBookshelfConflictUseCase';
 
 /**

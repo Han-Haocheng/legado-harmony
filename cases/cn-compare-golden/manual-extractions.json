@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.icu.text",
+    "android.icu.util",
+    "android.net",
+    "android.text",
+    "androidx.core.net",
+    "android.annotation",
+    "android.os"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.icu.text",
+      "path": "stubs/android_icu_text.kt",
+      "content": "package android.icu.text\n\nimport java.text.RuleBasedCollator\nimport java.util.Locale\n\n/**\n * 边界替身：android.icu.text.Collator 只被上游 cnCompare 用到 getInstance(ULocale) 与 compare。\n * 语义映射 = JVM CLDR zh 拼音序（java.text.Collator.getInstance(Locale.CHINA)，RuleBasedCollator 实例），\n * 与 android.icu Collator 的 zh 拼音序同源；双引擎分歧样本已实测并从矩阵剔除（见 README）。\n */\nclass Collator private constructor(private val delegate: RuleBasedCollator) {\n    fun compare(source: String, target: String): Int = delegate.compare(source, target)\n\n    companion object {\n        fun getInstance(locale: android.icu.util.ULocale): Collator =\n            Collator(java.text.Collator.getInstance(Locale.CHINA) as RuleBasedCollator)\n    }\n}"
+    },
+    {
+      "symbol": "android.icu.util",
+      "path": "stubs/android_icu_util.kt",
+      "content": "package android.icu.util\n\n/** 边界替身：只承载语言标签与上游用到的 SIMPLIFIED_CHINESE 常量。 */\nclass ULocale(val locale: String) {\n    companion object {\n        val SIMPLIFIED_CHINESE: ULocale = ULocale(\"zh-Hans-CN\")\n    }\n}"
+    },
+    {
+      "symbol": "android.net",
+      "path": "stubs/android_net.kt",
+      "content": "package android.net\n\nimport java.io.File\n\n/** 边界替身：只承载 fromFile 工厂（parseToUri 的可编译面）；成员体不被本切片调用。 */\nclass Uri(val uri: String) {\n    companion object {\n        fun fromFile(file: File): Uri = Uri(\"file://\" + file.path)\n    }\n}"
+    },
+    {
+      "symbol": "android.text",
+      "path": "stubs/android_text.kt",
+      "content": "package android.text\n\n/** 边界替身：Factory.newEditable 只为 toEditable() 可编译；成员体不被本切片调用。 */\nclass Editable {\n    companion object {\n        val Factory: EditableFactory = EditableFactory()\n    }\n}\n\nclass EditableFactory {\n    fun getInstance(): EditableFactory = this\n    fun newEditable(text: String): Editable = Editable()\n}"
+    },
+    {
+      "symbol": "androidx.core.net",
+      "path": "stubs/androidx_core_net.kt",
+      "content": "package androidx.core.net\n\nimport android.net.Uri\n\n/** 边界替身：只承载 String.toUri() 的可编译面；成员体不被本切片调用。 */\nfun String.toUri(): Uri = Uri(this)"
+    },
+    {
+      "symbol": "android.annotation",
+      "path": "stubs/android_annotation.kt",
+      "content": "package android.annotation\n\n/** 边界替身：只承载注解存在性，不参与行为。 */\n@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.FILE, AnnotationTarget.EXPRESSION, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)\n@Retention(AnnotationRetention.SOURCE)\nannotation class SuppressLint(val value: String)"
+    },
+    {
+      "symbol": "android.os",
+      "path": "stubs/android_os.kt",
+      "content": "package android.os\n\n/**\n * 边界替身：SDK_INT 固定 24（≥ N），使上游 cnCompare 走 android.icu 分支——\n * 与 Android 生产环境（API ≥ 24）一致；替身可证范围见 README「边界替身」节。\n */\nobject Build {\n    object VERSION { const val SDK_INT: Int = 24 }\n    object VERSION_CODES { const val N: Int = 24 }\n}"
+    }
+  ]
+}

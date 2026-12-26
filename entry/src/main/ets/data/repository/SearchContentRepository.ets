@@ -22,7 +22,7 @@ import type { OtherSettingsGateway, ReadSettingsGateway } from "../../service/se
 import { SearchContentPipeline, settingsSnapshotEquals } from "../../service/SearchContentPipeline";
 import type { SettingsSnapshot } from "../../help/book/ContentProcessor";
 import { SemanticChapterBridge } from "../../help/book/SemanticChapterBridge";
-import { SearchResult } from "../../ui/book/searchContent/SearchResult";
+import { SearchResult } from "../../domain/model/search/SearchResult";
 import { ChineseUtils } from "../../utils/ChineseUtils";
 import {
   isHighSurrogate,

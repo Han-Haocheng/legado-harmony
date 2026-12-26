@@ -9,7 +9,7 @@ import { ImportArchiveService } from '../../../service/localBook/import/ImportAr
 import { AppPattern, FileDoc } from '../../../service/localBook/import/Models';
 import { matchesRegex } from '../../../service/localBook/import/Utils';
 import { SourceCallBack } from '../../../model/SourceCallBack';
-import { MainNavigator } from '../../main/MainNavigator';
+import { MainNavigator } from '../../../ui/main/MainNavigator';
 import { AppDatabase } from '../../../data/AppDatabase';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
@@ -46,10 +46,10 @@ import {
   BookInfoSourceUi,
   ArchiveEntriesState,
   BookInfoUiState,
-  ChangeSourceMigrationOptions,
   RelatedBooksUi,
   VariableEditorUiState
 } from './BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 
 /** ShelfSummaryPort 的产品装配：BookDao.getShelfBookSummaries（BookDao.ets:150，实现在 BookDaoImpl.ets:821）。 */
 class BookDaoShelfSummaryPort implements ShelfSummaryPort {

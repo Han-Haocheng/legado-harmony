@@ -8,7 +8,7 @@ import { BookHelp } from '../../../help/book/BookHelp';
 import { AppConfigStore } from '../../../help/config/AppConfigStore';
 import { OtherSettings } from '../../../help/config/settings/OtherSettings';
 import { Logger } from '../../../utils/AppLog';
-import { ChangeSourceMigrationOptions } from './BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 import {
   BatchChangeBookSourceResult,
   ChangeBookSourceResult,

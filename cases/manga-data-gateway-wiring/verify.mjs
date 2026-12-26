@@ -32,9 +32,9 @@ const FILES = {
   view: 'entry/src/main/ets/ui/book/manga/MangaReaderView.ets',
   gateway: 'entry/src/main/ets/domain/gateway/MangaReaderDataGateway.ets',
   repo: 'entry/src/main/ets/data/repository/manga/MangaReaderDataRepository.ets',
-  loader: 'entry/src/main/ets/ui/book/manga/MangaChapterPageLoader.ets',
+  loader: 'entry/src/main/ets/data/repository/manga/MangaChapterPageLoader.ets',
 };
-const LOADER_SHA = 'f1d0480268a33acd5b55fcf2cf1f5cf337f65316bde8bbf48813258be73b875c';
+const LOADER_SHA = 'f868bb79b0b9b9d74edefe87916406496b7be15634a0d8d08c50492c683edf7f';
 
 const USAGE = '用法：node cases/manga-data-gateway-wiring/run.mjs [--stage all|' + STAGES.join('|') + '] [--json]';
 

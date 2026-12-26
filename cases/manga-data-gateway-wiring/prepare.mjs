@@ -14,7 +14,7 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/data/repository/manga/MangaReaderDataRepository.ets',
-     '2c33a5f5af71c6662bc1f6a62714231c01f6c6028a2a37025cc28502228e2b57'],
+     'a41d23f29abd8f05315c540921ac929458a4f146ad2cb27b70b36115a984b9d0'],
     ['entry/src/main/ets/domain/gateway/MangaReaderDataGateway.ets',
      '1e89e7be747567bee40fef5230e2f10e008e7acf47a34ee8e492c68734431651'],
     ['entry/src/main/ets/ui/book/manga/MangaReaderModel.ets',

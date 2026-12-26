@@ -15,6 +15,11 @@ HARMONY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # 在 git worktree 里"上一级"是 .dsh-ops/worktrees，取它会找不到 SDK —— 所以根就是脚本上一级。
 REPO_ROOT="$HARMONY_DIR"
 
+# Flutter 前端（issue #511 B0）：工具链 pin 见 FLUTTER.lock，har 前置与断言见 scripts/prepare-flutter-har.sh。
+# 工具链缺失时只跳过 Flutter 侧（FLUTTER_USED=0），ArkTS 侧照常构建。
+source "$REPO_ROOT/scripts/_flutter-toolchain.sh"
+FLUTTER_USED=0
+
 # SDK / hvigor 解析与 scripts/gate-harmony-reach.mjs **同源**：唯一实现 scripts/_deveco-toolchain.sh（#333）。
 # 口径背景（2026-12-13 实测，issue #172 SDK 26.0.1 之后）：整机 HAP 的 @kit.UIDesignKit 等 hms kits
 # 只有 HarmonyOS SDK（/opt/deveco-sdk/HarmonySDK/26.0.1）里有，路由键是 DEVECO_SDK_HOME；
@@ -56,6 +61,16 @@ fi
 # cmdline-tools 目录布局是 hvigor/、hvigor-ohos-plugin/ 平铺，需要一层 @ohos/ 软链壳。
 
 if [ "$SOURCE" = "main" ]; then
+  # ── Flutter 前置（issue #511 B0 资产落位 (i)）：先 flutter build har 产出 flutter_module/.ohos，再进 hvigor ──
+  # 顺序是硬约束：hvigor 读的是 flutter_module/.ohos/flutter_module 这个节点（含 rawfile/flutter_assets）。
+  if [ -d "$REPO_ROOT/flutter_module" ] && flutter_resolve_toolchain; then
+    # HOME/OHOS_SDK_HOME/HOS_SDK_HOME 由 flutter_resolve_toolchain 导出（同时供 hvigor 内的 FlutterTask 与 ohpm 用）
+    bash "$REPO_ROOT/scripts/prepare-flutter-har.sh" "$BUILD_MODE" || exit 1
+    FLUTTER_USED=1
+  else
+    echo "[build.sh] 未找到 Flutter 工具链（$FLUTTER_BIN）：跳过 flutter build har"
+  fi
+
   # ── main 包：现有流程不动（拍板 P3：旧名保留 + 额外带来源名副本，装机链零改动）────
   cd "$HARMONY_DIR"
   OHOS_BASE_SDK_HOME="$SDK_HOME" \
@@ -66,6 +81,20 @@ if [ "$SOURCE" = "main" ]; then
 
   mkdir -p "$REPO_ROOT/out"
   cp -f "$MAIN_OUT_DIR/entry-default-unsigned.hap" "$MAIN_HAP_COPY"
+
+  # ── Flutter 资产后置断言（issue #511 B0 资产落位 (ii)，过渡性 fail-closed 守卫）──
+  # debug HAP 必须恰好带 1 份 flutter_assets/kernel_blob.bin；缺/多都退 1，不静默通过。
+  # (i) 稳定生效并复核后本断言按卡面口径摘除（不留两套）。
+  if [ "$FLUTTER_USED" = "1" ] && [ "$BUILD_MODE" = "debug" ]; then
+    KERNEL_COUNT="$(unzip -l "$MAIN_OUT_DIR/entry-default-unsigned.hap" 2>/dev/null | grep -c 'flutter_assets/kernel_blob.bin' || true)"
+    if [ "$KERNEL_COUNT" != "1" ]; then
+      echo "FAIL(flutter-assets): HAP 内 flutter_assets/kernel_blob.bin 计数=$KERNEL_COUNT，期望 1" >&2
+      echo "  定因入口：仓根 build-profile.json5 的 flutter_module 节点 + hvigorconfig.ts injectNativeModules" >&2
+      exit 1
+    fi
+    echo "Flutter 资产断言：kernel_blob=$KERNEL_COUNT（mode=$BUILD_MODE）"
+  fi
+
   echo
   echo "产物：$MAIN_OUT_DIR/entry-default-unsigned.hap"
   echo "副本：$MAIN_HAP_COPY"
