@@ -48,8 +48,8 @@ import { BookSourceRepositoryImpl } from '../data/BookSourceRepositoryImpl';
 import { AiChatDao } from '../data/dao/AiChatDao';
 import { AiChatDaoImpl } from '../data/AiChatDaoImpl';
 import { AiChatRepository } from '../data/repository/AiChatRepository';
-import { AiChatRepositoryPort } from '../ui/ai/chat/AiChatRepositoryPort';
-import { AiChatPort } from '../ui/ai/chat/AiChatPorts';
+import { AiChatRepositoryPort } from '../data/repository/ai/AiChatRepositoryPort';
+import { AiChatPort } from '../domain/gateway/ai/AiChatPorts';
 import { CacheDownloadRepository } from '../model/cache/CacheDownloadRepository';
 import { RssRepository } from '../data/repository/RssRepository';
 import { RssRepositoryImpl } from '../data/RssRepositoryImpl';
@@ -176,7 +176,7 @@ import { CastCharacterDaoImpl } from '../data/CastCharacterDaoImpl';
 import { ReadAloudVoiceDao } from '../data/dao/ReadAloudVoiceDao';
 import { ReadAloudVoiceDaoImpl } from '../data/ReadAloudVoiceDaoImpl';
 import { HttpTtsEngineRepository } from '../data/repository/HttpTtsEngineRepository';
-import { ReadAloudDeps } from '../ui/book/readaloud/ReadAloudDeps';
+import { ReadAloudDeps } from '../service/audio/ReadAloudDeps';
 import { BaseReadAloudService } from '../service/audio/BaseReadAloudService';
 import {
   HttpTtsSourceStoreImpl,
@@ -797,7 +797,7 @@ export class AppModule {
       }
       // ── 朗读域接线（issue #396 波1：“起播—推进—选引擎”竖切）──────────────────────
       // 上游这些依赖由 Koin 在 ReadAloudPlayerCoordinator.kt:55-63 的构造注入面装配；
-      // 本端没有 Koin，装配点只此一处（di 组合根），UI 侧只读 ui/book/readaloud/ReadAloudDeps.ets。
+      // 本端没有 Koin，装配点只此一处（di 组合根），UI 侧只读 service/audio/ReadAloudDeps.ets。
       //   ① 起播：正文来源（ReadAloudChapterLoader）+ 音色/角色 DAO + HTTP 源查询 + 平台 context；
       //   ② 进度回写：BookDao.upReadAloudProgress（上游 ReadAloudBookSession.kt:213-223）经端口注入朗读服务；
       //   ③ 引擎清单：HttpTtsEngineRepository 作 http 源（system 源 = TtsEngineRegistry 能力项，

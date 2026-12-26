@@ -9,7 +9,7 @@ import { EpubImagePath } from './EpubImagePath';
 import { EpubBookAssembler, EpubBookSource, EpubXmlEvent, EpubXmlEventCollector, EpubXmlNode, EpubXmlTree, OpfInfo } from './epub/EpubBookAssembler';
 import { EpubBook, Resource } from '../lib/epublib/Epublib';
 import { EpubFile } from '../model/localBook/EpubFile';
-import { KitEpubInfoProvider } from './epub/KitEpubInfoProvider';
+import { BookKitInfo, CanonicalBookBuilder, KitEpubInfoProvider } from './epub/KitEpubInfoProvider';
 import { Strings } from '../lib/jsoup/Utils';
 import { Logger } from '../utils/AppLog';
 import { FileUtils } from '../utils/FileUtils';
@@ -105,7 +105,7 @@ class XmlSink {
 }
 
 /** 解压目录上的 EpubBookSource：所有路径都是 zip 内路径（相对解压根） */
-class DirEpubSource implements EpubBookSource {
+export class DirEpubSource implements EpubBookSource {
   private readonly dir: string;
 
   constructor(dir: string) {
@@ -232,7 +232,7 @@ export class EpubBookParser implements BookParser {
   /** 注入应用缓存目录（AppModule 无参 new，故用静态注入） */
   static setCacheRoot(dir: string): void {
     EpubBookParser.cacheRoot = dir;
-    const kit: KitEpubInfoProvider = new KitEpubInfoProvider();
+    const kit: KitEpubInfoProvider = new KitEpubInfoProvider(EpubBookParser.buildCanonicalBook);
     kit.setCacheRoot(dir);
     EpubBookParser.kitProvider = kit;
   }
@@ -400,8 +400,21 @@ export class EpubBookParser implements BookParser {
     return plainText(pretty, true);
   }
 
+  /**
+   * 注入给 KitEpubInfoProvider 的 canonical 兜底构造器（旁路：直接吃解压目录）。
+   *
+   * 只做「定位 + 一次 tokenize → 交给唯一装配器 EpubBookAssembler.build」：
+   * 目录/spine/封面语义全部由装配器决定，本方法不自己解析 XML（否则就是第三遍目录解析实现）。
+   * OPF 定位与解析复用 loadOpf，不重复实现。
+   * withTextData=false：只建 href 骨架（信息面不需要正文）；需要嗅探 <title> 的目录算法见 parseChapters。
+   */
+  static buildCanonicalBook(dir: string): EpubBook {
+    const opf: OpfInfo = EpubBookParser.loadOpf(dir, '');
+    return EpubBookParser.buildBook(dir, opf, false);
+  }
+
   /** container.xml + OPF → OpfInfo（目录算法与正文共用同一份 manifest/spine/guide） */
-  private static loadOpf(dir: string, bookName: string): OpfInfo {
+  static loadOpf(dir: string, bookName: string): OpfInfo {
     const opfRel: string = EpubBookParser.readRootfile(dir + '/' + CONTAINER_XML);
     if (opfRel.length === 0) {
       throw new Error('EPUB 缺少 OPF 声明: ' + bookName);
@@ -430,7 +443,7 @@ export class EpubBookParser implements BookParser {
    * withTextData=true 时读取 htm 类资源正文（目录算法要嗅探 <title>）；false 时只建 href 骨架，
    * 供 loadChapterContent 按 href 取文件，避免每读一章都把整本 htm 读一遍。
    */
-  private static buildBook(dir: string, opf: OpfInfo, withTextData: boolean): EpubBook {
+  static buildBook(dir: string, opf: OpfInfo, withTextData: boolean): EpubBook {
     const tocPath: string = EpubBookAssembler.findTocPath(opf);
     let tocEvents: EpubXmlEvent[] = [];
     if (tocPath.length > 0 && fileIo.accessSync(dir + '/' + tocPath)) {

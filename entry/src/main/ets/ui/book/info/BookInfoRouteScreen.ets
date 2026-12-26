@@ -24,7 +24,7 @@ import { TocHierarchy } from '../toc/TocHierarchy';
 import { BookSheet, BookSheetTab, bookSheetLastTab, saveBookSheetLastTab } from '../../common';
 import { detailMenuIntentOf } from './detail/DetailOverlays';
 import { AppModule } from '../../../di/AppModule';
-import { MainNavigator } from '../../main/MainNavigator';
+import { MainNavigator } from '../../../ui/main/MainNavigator';
 import { ROUTE_TXT_TOC_RULE, TxtTocRuleParam } from '../../main/MainNavKey';
 import { CacheBook } from '../../../model/CacheBook';
 import { Book } from '../../../data/entities/Book';

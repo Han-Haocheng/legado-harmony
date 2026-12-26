@@ -68,8 +68,8 @@ import { SettingsGateways } from '../../../../help/config/settings/SettingsGatew
 import { ReadAloudEngineCatalog, ReadAloudEngineEntry } from '../../../../help/audio/ReadAloudEngineCatalog';
 import { AiReasoningLevel, ReadAloudContentSplitMode } from '../../../../help/config/settings/SettingsEnums';
 import { ReadAloudSplitSymbol } from '../../../../domain/model/readaloud/ReadAloudContentSplit';
-import { ReadAloudDeps } from '../ReadAloudDeps';
-import { MainNavigator } from '../../../main/MainNavigator';
+import { ReadAloudDeps } from '../../../../service/audio/ReadAloudDeps';
+import { MainNavigator } from '../../../../ui/main/MainNavigator';
 import {
   CastPageParam, ROUTE_CAST_CAPSULE_STYLE, ROUTE_CAST_EFFECTS, ROUTE_CAST_ROLES, ROUTE_CAST_VOICES,
   ROUTE_TTS_CACHE, TtsCacheParam

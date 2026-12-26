@@ -1,6 +1,6 @@
 import { ChangeSourceSettingsGateway } from '../../domain/gateway/ChangeSourceSettingsGateway';
 import { ChangeSourceSettings } from '../../help/config/settings/ChangeSourceSettings';
-import { ChangeSourceMigrationOptions } from '../../ui/book/info/BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../domain/model/ChangeSourceMigrationOptions';
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { ConfigPrefs, ConfigValue } from '../../help/config/ConfigPrefs';
 import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';

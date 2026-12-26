@@ -48,7 +48,7 @@
 import { AppModule } from '../../di/AppModule';
 import { HighlightTagRule } from '../../data/entities/HighlightTagRule';
 import { BookGroup } from '../../data/entities/BookGroup';
-import { MainNavigator } from '../main/MainNavigator';
+import { MainNavigator } from '../../ui/main/MainNavigator';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../theme/HosTokens';
 import { Logger } from '../../utils/AppLog';
 import { SecondaryPage, SettingsHintText, AppToast } from '../common';

@@ -10,9 +10,9 @@ import { ReadRecordSession } from '../../../../data/entities/ReadRecordSession';
 import {
   BookInfoIntent,
   BookInfoIntentKind,
-  ChangeSourceMigrationOptions,
   VariableEditorUiState
 } from '../BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../../domain/model/ChangeSourceMigrationOptions';
 import { HosSpacing } from '../../../theme/HosTokens';
 import { DetailTheme } from './theme/detailTheme';
 import { ReadRecordFormatter } from '../../readRecord/ReadRecordFormatter';

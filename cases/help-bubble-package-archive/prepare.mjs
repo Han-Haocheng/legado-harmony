@@ -15,7 +15,7 @@ assertProductPins({
     ['entry/src/main/ets/help/config/BubblePackageArchive.ets',
      'eb67e4fbaf495f342eee625b9b8635d6c6b02e07d20749e44a015315cc1c5519'],
     ['entry/src/main/ets/help/http/Zlib.ets',
-     '54118a96ba255b4ab815c1c918603b53b8818020a1ad96790dff29be88f19e3f'],
+     'ecf2a978f29e6cb5a8cd4bdce2f4d6463e18035716163b8792841623c7ebaf15'],
   ],
 });
 

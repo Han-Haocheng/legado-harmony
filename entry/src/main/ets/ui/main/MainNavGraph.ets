@@ -59,7 +59,6 @@ import {
   ROUTE_REPLACE_RULES,
   ROUTE_RSS_SOURCE_EDIT,
   ROUTE_RSS_SOURCE_MANAGE,
-  ROUTE_DEBUG_CMP_PILOT,
   ROUTE_DEBUG_WIDGET_GALLERY,
   ROUTE_DEBUG_INTERFACE,
   ROUTE_SEARCH,
@@ -78,7 +77,6 @@ import {
 import { MainNavigator } from './MainNavigator';
 import { UnimplementedRouteScreen } from './UnimplementedRouteScreen';
 import { WidgetGalleryScreen } from '../widget/WidgetGalleryScreen';
-import { CmpPilotScreen } from '../debug/CmpPilotScreen';
 import { DebugInterfaceScreen } from '../debug/DebugInterfaceScreen';
 import { BookInfoDetailHost } from '../book/info/BookInfoRouteScreen';
 import { AudioPlayScreen } from '../book/audio/AudioPlayScreen';
@@ -545,13 +543,6 @@ export struct MainNavGraphContent {
             this.back();
           }
         })
-      } else if (this.routeName === ROUTE_DEBUG_CMP_PILOT) {
-        // 鸿蒙独有：CMP 试点页（调试，正式版应移除）
-        CmpPilotScreen({
-          onBack: () => {
-            this.back();
-          }
-        })
       } else if (this.routeName === ROUTE_DEBUG_WIDGET_GALLERY) {
         // 鸿蒙独有：组件库自检页（开发调试，正式版应移除）
         WidgetGalleryScreen({
@@ -952,9 +943,6 @@ export function routeTitleOf(route: string): string {
   if (route === ROUTE_EXPLORE_SHOW) {
     return '发现';
   }
-  if (route === ROUTE_DEBUG_CMP_PILOT) {
-    return 'CMP 试点（调试）';
-  }
   if (route === ROUTE_DEBUG_WIDGET_GALLERY) {
     return '组件自检（调试）';
   }
@@ -973,10 +961,11 @@ export function routeTitleOf(route: string): string {
  * 「系统 TitleBar 137–332 压着屏内顶栏 332–528」，两屏改 PageScaffold 后从本表移除。
  */
 export function routeUsesSystemTitleBar(route: string): boolean {
+  // 缓存维护（ROUTE_BOOK_CACHE_MANAGE）2026-12-16 移出：该屏 :490-492 自绘 SettingsPage，
+  // 留在白名单会与系统标题栏同屏双栏（#435 评论 7754412042 矩阵①）；设置族法定形态是 SecondaryPage。
   return route === ROUTE_ABOUT
     || route === ROUTE_READ_RECORD
-    || route === ROUTE_FILE_MANAGE
-    || route === ROUTE_BOOK_CACHE_MANAGE;
+    || route === ROUTE_FILE_MANAGE;
 }
 
 

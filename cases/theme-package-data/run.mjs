@@ -17,6 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LEGACY_MAP, NEW_FORMAT_SAMPLE } from './table.mjs';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
@@ -40,6 +41,28 @@ const REWRITE = [
   ["'./ThemePackageManifest'", "'./ThemePackageManifest.ts'"],
   ["'./ThemeImportExport'", "'./ThemeImportExport.ts'"]
 ];
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，
+// 判据与 scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 是 runner 模式（无 prepare stage），
+// 故 pin 断言放在 runner 入口最先执行；产品漂移即本 case 需复跑，直接 fail-closed 退 2。
+function failPins(msg) { process.stderr.write("pin(theme-package-data): " + msg + "\n"); process.exit(2); }
+assertProductPins({
+  selfRoot: repoRoot,
+  caseDir: here,
+  fail: failPins,
+  pins: [
+    ['entry/src/main/ets/domain/model/settings/ThemeExportData.ets',
+     '75adcbe9e4971b3067589fb49662274a09b0fdd16b728293d207b2d50ae95a6e'],
+    ['entry/src/main/ets/help/config/ThemeExportDataJson.ets',
+     '4446095790fe8d1065dd954ece4ad05225a11664d288d636f13df7c9b53dd156'],
+    ['entry/src/main/ets/help/config/ThemePackageManifest.ets',
+     '33fe8d85b4b7cfad9dc5abdac02af96ccd8ce6cb48aa2c1a2cfeea8b08ecd829'],
+    ['entry/src/main/ets/help/config/ThemeImportExport.ets',
+     'd6d32509b717a43dfd0bb9a526b2e25942b6486aaf0cd98cbee0d2bae06e0ec7'],
+    ['entry/src/main/ets/help/config/ThemePackageManager.ets',
+     '3acfe1f59ce5f0e7c0e002ab9737f40b304b742b6086da7cca466e239be46aaf'],
+  ],
+});
 
 function stageSources() {
   rmSync(tmpDir, { recursive: true, force: true });

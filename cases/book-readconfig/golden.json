@@ -71,7 +71,7 @@
   },
   {
     "id": "S5:start-date",
-    "expected": "2026-12-03"
+    "expected": "2020-01-01"
   },
   {
     "id": "S5:clamp",

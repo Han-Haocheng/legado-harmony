@@ -67,6 +67,8 @@ List() {
 .divider({ strokeWidth: 0.5 })
 ```
 
+- **设置族标题栏分工（#435 裁决③，2026-12-16）**：设置子页（无动作槽）＝ `SecondaryPage` 左对齐；带动作槽的设置根/列表页＝ `AppBar` 居中（`ConfigNavScreen` 不判违例）；系统标题栏仅白名单 3 条（`MainNavGraph.routeUsesSystemTitleBar`）。同屏只许一条标题栏：自绘 `SettingsPage`/`SecondaryPage` 的屏不得再进白名单。
+
 ### 3.4 分组/筛选条
 ```ets
 SegmentButton({ options: [...], selectedIndex: $$this.selected })

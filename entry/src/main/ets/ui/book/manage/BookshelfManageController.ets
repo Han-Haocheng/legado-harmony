@@ -21,7 +21,7 @@ import {
   BatchChangeSourcePreviewStatus,
 } from '../../../domain/usecase/ChangeBookSourceUseCase';
 import { ChangeSourceWorkflow } from '../info/ChangeSourcePorts';
-import { ChangeSourceMigrationOptions } from '../info/BookInfoContract';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { BookExportService, BookExportPlan } from '../../../service/bookexport/BookExportService';

@@ -374,21 +374,39 @@ export function inflateZlib(data: Uint8Array): Uint8Array {
   if (data.length < 6) {
     throw new ZipFormatException('zlib stream too short');
   }
-  const cmf: number = data[0];
-  const flg: number = data[1];
-  if ((cmf & 0x0f) !== 8) {
-    throw new ZipFormatException('unsupported zlib compression method ' + (cmf & 0x0f).toString());
-  }
-  if ((cmf >> 4) > 7) {
-    throw new ZipFormatException('zlib window size too large');
-  }
-  if (((cmf << 8) | flg) % 31 !== 0) {
-    throw new ZipFormatException('zlib header check failed');
-  }
-  if ((flg & 0x20) !== 0) {
-    throw new ZipFormatException('zlib preset dictionary not supported');
+  const headerError: string | null = zlibHeaderError(data[0], data[1]);
+  if (headerError !== null) {
+    throw new ZipFormatException(headerError);
   }
   return inflateRaw(data, 2);
+}
+
+/**
+ * RFC 1950 §2.2 头部判据；合法返回 null，否则返回原因。
+ * 判据单源：inflateZlib 据此抛错，isZlibStream 据此做**非抛出**判定。
+ */
+function zlibHeaderError(cmf: number, flg: number): string | null {
+  if ((cmf & 0x0f) !== 8) {
+    return 'unsupported zlib compression method ' + (cmf & 0x0f).toString();
+  }
+  if ((cmf >> 4) > 7) {
+    return 'zlib window size too large';
+  }
+  if (((cmf << 8) | flg) % 31 !== 0) {
+    return 'zlib header check failed';
+  }
+  if ((flg & 0x20) !== 0) {
+    return 'zlib preset dictionary not supported';
+  }
+  return null;
+}
+
+/** body 是否满足 RFC 1950 头部（= 真的是 zlib 容器，而不是平台已解压的明文） */
+export function isZlibStream(data: Uint8Array): boolean {
+  if (data.length < 2) {
+    return false;
+  }
+  return zlibHeaderError(data[0], data[1]) === null;
 }
 
 /** ZipInputStream(byteStream()).nextEntry 的等价：解出第一条 entry 的内容 */

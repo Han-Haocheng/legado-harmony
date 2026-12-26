@@ -9,7 +9,7 @@ import {
  *  - 上游返回 Result<T>：本端 Promise 化——成功即 resolve、失败即 reject（不引入 Result 包装类）；
  *  - generateStream 的 Flow<AiStreamEvent> -> 回调监听（上层传 listener，逐事件回调）。
  *    为什么是回调而不是 Promise 数组：流式增量是「边生成边消费」，缓冲成数组就丢掉语义了；
- *    本仓已有同类做法（ui/ai/chat/AiChatPorts.ets 的 AiChatDeltaListener 用函数字段）。
+ *    本仓已有同类做法（domain/gateway/ai/AiChatPorts.ets 的 AiChatDeltaListener 用函数字段）。
  *  - sealed interface AiStreamEvent -> abstract class + 3 个子类（同 AiMessageParts.ets 的判别联合写法）。
  */
 export abstract class AiStreamEvent {

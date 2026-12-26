@@ -9,7 +9,7 @@ import { AiChatGateway as DomainAiChatGateway } from '../../domain/gateway/AiCha
 /**
  * 上游 domain/gateway/AiChatGateway.kt 的方法集合（逐方法声明）。
  *
- * 产品树此前没有这个接口：UI 侧用的是 ui/ai/chat/AiChatPorts.ets 里的 AiChatPort（更小的子集），
+ * 产品树此前没有这个接口：UI 侧用的是 domain/gateway/ai/AiChatPorts.ets 里的 AiChatPort（更小的子集），
  * 数据层只有 AiChatDao。本接口由下面的 AiChatRepository 自身完整实现，不是空端口。
  * 形态差异沿用本端数据层约定：上游 Flow<List<T>> -> Promise<T[]>（一次性取当前快照）。
  */

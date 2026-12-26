@@ -92,7 +92,7 @@ import { KeyCode } from '@kit.InputKit';
 import { SettingsGateways } from '../help/config/settings/SettingsGateways';
 import { ReadSettings } from '../help/config/settings/ReadSettings';
 import { ReadAloud, ReadAloudPlayRequest } from '../model/audio/ReadAloud';
-import { ReadAloudDeps } from '../ui/book/readaloud/ReadAloudDeps';
+import { ReadAloudDeps } from '../service/audio/ReadAloudDeps';
 import { readAloudSessionStore } from '../model/audio/ReadAloudSessionStore';
 import { ReadAloudSessionState, ReadAloudSessionStatus } from '../model/audio/ReadAloudTypes';
 import {

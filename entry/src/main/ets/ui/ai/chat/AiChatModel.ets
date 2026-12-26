@@ -24,7 +24,7 @@ import {
 } from './AiChatContract';
 import {
   AiChatPort, AiChatRequestInput, AiGenerationPort, AiModelSelection, AiProfilePort, AiChatDeltaListener
-} from './AiChatPorts';
+} from '../../../domain/gateway/ai/AiChatPorts';
 import { AiMessagePartJson, AiReasoningPart, AiTextPart } from '../../../domain/model/AiMessageParts';
 import { AiMessageRole, AiReasoningLevel as DomainReasoningLevel } from '../../../domain/model/AiModels';
 import { Logger } from '../../../utils/AppLog';

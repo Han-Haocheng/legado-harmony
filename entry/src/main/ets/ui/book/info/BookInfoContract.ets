@@ -19,6 +19,7 @@
 import { BookshelfConflict, ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
 import { SearchBook } from '../../../data/entities/SearchBook';
 import { ReadRecordTimelineDay } from '../../../data/entities/readRecord/ReadRecordTimelineDay';
+import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';
 
 /** 上游 BookInfoBookUi：详情页只读的书籍投影 */
 export class BookInfoBookUi {
@@ -424,33 +425,7 @@ export enum BookInfoMenuAction {
   SHOW_LOG = 18,
   TOGGLE_PRIVATE = 19
 }
-
 /**
- * 换源迁移开关。上游：domain/usecase/ChangeBookSourceUseCase.kt 的 ChangeSourceMigrationOptions。
- * 9 个开关顺序与默认值逐字对齐。
+ * 换源迁移开关已迁至 `domain/model/ChangeSourceMigrationOptions.ets`（唯一真源；
+ * 数据层与领域层 5 处引用该类型，原定义在此处构成 ui 反向依赖）。
  */
-export class ChangeSourceMigrationOptions {
-  migrateChapters: boolean = true;
-  migrateReadingProgress: boolean = true;
-  migrateGroup: boolean = true;
-  migrateCover: boolean = true;
-  migrateCategory: boolean = true;
-  migrateRemark: boolean = true;
-  migrateAuthor: boolean = true;
-  migrateReadConfig: boolean = true;
-  deleteDownloadedChapters: boolean = false;
-
-  copyOf(): ChangeSourceMigrationOptions {
-    const next: ChangeSourceMigrationOptions = new ChangeSourceMigrationOptions();
-    next.migrateChapters = this.migrateChapters;
-    next.migrateReadingProgress = this.migrateReadingProgress;
-    next.migrateGroup = this.migrateGroup;
-    next.migrateCover = this.migrateCover;
-    next.migrateCategory = this.migrateCategory;
-    next.migrateRemark = this.migrateRemark;
-    next.migrateAuthor = this.migrateAuthor;
-    next.migrateReadConfig = this.migrateReadConfig;
-    next.deleteDownloadedChapters = this.deleteDownloadedChapters;
-    return next;
-  }
-}

@@ -18,7 +18,7 @@
  *          档位落 PreferKey.videoPlaySpeed（上游 model/VideoPlay.kt:181-183 的 int 百分数口径，100 = 1x），
  *          会话初值同键读回（读不到 = 1x）
  *   [x] 5. 章节切换（bindSheet 列表，选中后换 src 重播）
- *   [x] 6. 自动播下一章（onFinish → 下一章）
+ *   [x] 6. 播完去向（onFinish）：videoLoopEnabled 开 → 回 0 重播本片（读出口 readVideoLoop）；关 → 自动播下一章
  *   [ ] 7. 字幕（外挂 srt/ass）：不可用 —— 端上没有字幕解析与叠加层（help/subtitle 未移植）
  *   [ ] 8. 弹幕：不可用 —— 上游取 VideoContentRepository.loadMedia 返回的 VideoMedia.danmaku；
  *          本端 loadMedia / resolvePlayUrl 未实现（缺播放器层 MediaItem），数据面仍缺
@@ -65,6 +65,7 @@ import {
   VIDEO_SPEED_OPTIONS,
   VideoSettingsPanel,
   readVideoAutoPlay,
+  readVideoLoop,
   readVideoSpeedIndex,
   readVideoStartFull
 } from './VideoSettingsPanel';
@@ -367,6 +368,18 @@ export struct VideoPlayerScreen {
               this.notifyBottomState();
             })
             .onFinish((): void => {
+              // #434 循环消费点（本端新增键 videoLoopEnabled 的唯一消费点）：读到 true 回 0 重播本片，
+              // false 走既有「自动播下一章」——非循环路径逐字不动。
+              // 用 controller 归零而非重载源：src 值不变时重设 @State 不触发 Video 重载；
+              // 签名 video.d.ts:528 setCurrentTime(value) / :488 start()（本版控制器无 seek）。
+              if (readVideoLoop()) {
+                this.positionSec = 0;
+                this.playing = true;
+                this.controller.setCurrentTime(0);
+                this.controller.start();
+                this.notifyBottomState();
+                return;
+              }
               this.playChapter(this.chapterIndex + 1);
             })
             .onError((): void => {

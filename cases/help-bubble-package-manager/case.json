@@ -14,6 +14,13 @@
   "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
   "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
   "stages": [
+    {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": ["node", "cases/help-bubble-package-manager/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
     { "name": "import-chain", "title": "收口判据：import 链 9 跳 + 占位消失", "argv": ["node", "cases/help-bubble-package-manager/check-chain.mjs"], "optional": false, "expect": { "exit": 0 } },
     { "name": "scenarios", "title": "8 个可断言场景（安装/状态/列表/新建/回滚/导出/删除/整树替换）", "argv": ["node", "cases/help-bubble-package-manager/assert.mjs"], "optional": false, "expect": { "exit": 0 } }
   ]

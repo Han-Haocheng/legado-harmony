@@ -303,26 +303,53 @@ function printPrerequisiteHelp(prerequisites) {
   console.error('  也可用 --sdk / --hvigor 直接传目录；缺任一项即 exit 2，绝不判绿（提交门禁 fail-closed）')
 }
 
+// 判据口径（issue #511 B0 收口）：oh_modules 里的**第三方包源码**单列。
+// 为什么：探针把可达图里的文件全部当**项目文件**注入（injectedFiles），于是 flutter_ohos 包内的
+// Any.ets / TextInputChannel.ets 也按项目规则报 ERROR（arkts-limited-esobj，实测 2 条）；
+// 同两个文件在本机真实 hvigor 构建里是 WARN（scripts/build.sh 的 3905 条 warn 里）。
+// 为让判据与构建口径一致，阻塞只算**产品树文件**的错误，依赖包错误单列 dependencyArktsErrors（照常打印）。
+function isDependencyFile(row) {
+  // 严格按路径：只认 **oh_modules/.ohpm 解析面**内的文件（第三方包源码的唯一落点）。
+  // 其余任何路径——含产品树 entry/src、cmp/、lib/——一律进阻塞计数 arktsErrors，不因名字像依赖而豁免。
+  const file = String(row !== null && typeof row === 'object' && row.file ? row.file : '')
+  return file.includes('/oh_modules/.ohpm/')
+}
+
 function judgeReachReport(payload) {
   if (payload === null || typeof payload !== 'object') {
     return { pass: false, reasons: ['探针报告不是 JSON 对象'], detail: '探针报告不是 JSON 对象' }
   }
   const reasons = []
-  if (payload.arktsErrors !== 0) reasons.push('arktsErrors=' + String(payload.arktsErrors))
+  const errorRows = Array.isArray(payload.errors) ? payload.errors : []
+  const dependencyRows = errorRows.filter(isDependencyFile)
+  const productRows = errorRows.filter((row) => !isDependencyFile(row))
+  const blockingErrors = payload.arktsErrors === 0 ? 0 : (errorRows.length > 0 ? productRows.length : payload.arktsErrors)
+  if (blockingErrors !== 0) {
+    reasons.push('arktsErrors=' + String(blockingErrors)
+      + (dependencyRows.length > 0 ? '（另有依赖包 ' + String(dependencyRows.length) + ' 条已单列）' : ''))
+  }
   if (payload.hvigorExitCode !== 0) {
     reasons.push('hvigorExitCode=' + String(payload.hvigorExitCode) + '（构建未成功：arktsErrors=0 单独不能证明可达）')
   }
   if (payload.spawnError !== null && payload.spawnError !== undefined) reasons.push('spawnError=' + String(payload.spawnError))
   const missingCount = Array.isArray(payload.missing) ? payload.missing.length : '?'
   const detail =
-    'arktsErrors=' + String(payload.arktsErrors) +
+    'arktsErrors=' + String(blockingErrors) + ' dependencyArktsErrors=' + String(dependencyRows.length) +
     ' warn=' + String(payload.warnArktsErrors === undefined ? '?' : payload.warnArktsErrors) +
     ' probeModules=' + String(payload.probeModules === undefined ? '?' : payload.probeModules) +
     ' totalEts=' + String(payload.totalEts === undefined ? '?' : payload.totalEts) +
     ' injectedFiles=' + String(payload.injectedFiles === undefined ? '?' : payload.injectedFiles) +
     ' missing=' + String(missingCount) +
     ' hvigorExitCode=' + String(payload.hvigorExitCode === undefined ? '?' : payload.hvigorExitCode)
-  return { pass: reasons.length === 0, reasons, detail }
+  // 三个字段独立可审计：arktsErrors（阻塞，仅产品树）/ dependencyArktsErrors（单列，不阻塞）/ arktsErrorsRaw（探针原始计数）
+  return {
+    pass: reasons.length === 0,
+    reasons,
+    detail,
+    arktsErrors: blockingErrors,
+    dependencyArktsErrors: dependencyRows.length,
+    arktsErrorsRaw: payload.arktsErrors,
+  }
 }
 
 function errorSample(payload, count) {
@@ -491,13 +518,88 @@ function printErrorsToStderr(payload, count) {
 // --product-tree 的派生副本：把产品树（仓根）拷到 .tmp-work/reach-stage/project（按 COPY_SKIP 跳过
 // .git/.hvigor/build/refs 等）。签名剥离**不再由本门禁手写 JSON5 文本改写**：探针自带 --strip-signing，
 // 在它自己的 tempdir 副本里剥离（源 build-profile.json5 一个字不动），signing 以探针报告 JSON 为准。
+// Flutter 派生副本的 overrides 对齐（issue #511 B0 收口，2026-12-16）。
+// 实测根因：副本 oh_modules 里的 flutter 包是按**插件注入的绝对 spec** 装的（副本内
+//   oh_modules/.ohpm/lock.json5 记的是 @ohos/flutter_ohos = file:/mnt/.../engine/ohos-arm64/flutter_embedding_debug.har），
+// 而产品树仓根 oh-package.json5 的静态 overrides 是**仓内相对**值；副本被探针二次搬到
+// /tmp/arkts-probe-N 之后两边 spec 不一致，normalized OhmUrl（build-profile 的 useNormalizedOHMUrl=true）
+// 映射不到这些包 → 941 条 Failed to resolve OhmUrl + hvigorExitCode=255。
+// 修法：副本里把 overrides 的值换成**锁文件里那次安装用的同一个 spec**，让映射与已装目录名里的
+// 来源哈希一致；产品树一个字不改（本函数只在派生副本里跑）。
+// 只对齐 har 形态的两个键（@ohos/flutter_ohos / flutter_native_*）：@ohos/flutter_module 是
+// 目录形态依赖，像 @cpf-kmp-cmp/compose 一样被 hvigor 就地取用，不受此限。
+function alignFlutterOverridesWithLock(project) {
+  const lockFile = join(project, 'oh_modules', '.ohpm', 'lock.json5')
+  const rootPackage = join(project, 'oh-package.json5')
+  if (!existsSync(lockFile) || !existsSync(rootPackage)) return 0
+  let lock = null
+  try { lock = JSON.parse(readFileSync(lockFile, 'utf8')) } catch (error) { return 0 }
+  const overrides = lock !== null && typeof lock.overrides === 'object' && lock.overrides !== null ? lock.overrides : null
+  if (overrides === null) return 0
+  let text = readFileSync(rootPackage, 'utf8')
+  let replaced = 0
+  for (const key of Object.keys(overrides)) {
+    if (!/@ohos\/flutter_ohos|flutter_native/i.test(key)) continue
+    const value = overrides[key]
+    if (typeof value !== 'string' || value.length === 0) continue
+    const pattern = new RegExp('"' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '": "([^"]*)"')
+    if (!pattern.test(text)) continue
+    text = text.replace(pattern, '"' + key + '": "' + value + '"')
+    replaced += 1
+  }
+  if (replaced > 0) writeFileSync(rootPackage, text)
+  return replaced
+}
+
+// Flutter 派生副本的插件解析面（issue #511 B0 收口，2026-12-16）。
+// 实测根因：探针的临时工程不带 node_modules → flutter-hvigor-plugin 不在场 →
+// flutterPlugins() 返回空数组、injectFlutterModules() 直接 return；于是副本里 flutter 依赖
+// 既没有 entry 依赖注入，也没有与实际安装 spec 一致的 overrides → 941 条 Failed to resolve OhmUrl
+// （再往下一步还会看到 Cannot find module '@ohos/flutter_ohos' 与 FlutterAbility 基类解析失败的级联）。
+// 修法：给派生副本一条**等效路径**把插件指进来（仓内 include_flutter.ts 认 FLUTTER_HVIGOR_PLUGIN
+// 环境变量，不锚 node_modules 软链，符合 AGENTS.md §7「不锚绝对路径软链」）。
+// 路径与 scripts/_flutter-toolchain.sh 同源：<工具链>/flutter_flutter/packages/flutter_tools/hvigor。
+// 派生副本的 Flutter 运行时环境（issue #511 B0 收口）：插件在场后 hvigor 会真的跑 ohpm install，
+// 而 ohpm 只认 HOME（本机 $HOME/.ohpm 是 EROFS → 实测副本构建报 `An unexpected error occurred
+// in the system. / ohpm install failed.`）；内嵌的 FlutterTask 还要 OHOS_SDK_HOME 指向合法 SDK 根。
+// 这组环境与 scripts/_flutter-toolchain.sh **同源**：这里 spawn 一次该脚本拿 `env -0`，
+// 再灌进本进程 env（探针子进程继承），不再在 gate 里抄第二套默认值。
+function applyFlutterRuntimeEnv() {
+  const script = join(HARMONY_DIR, 'scripts', '_flutter-toolchain.sh')
+  if (!existsSync(script)) return 0
+  const res = spawnSync('bash', ['-c', 'REPO_ROOT="$1"; source "$2"; flutter_resolve_toolchain && env -0', 'legado', HARMONY_DIR, script], { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024 })
+  if (res.status !== 0 || res.stdout === null || res.stdout === undefined) return 0
+  let applied = 0
+  const chunks = res.stdout.toString('utf8').split('\u0000')
+  for (const entry of chunks) {
+    if (entry.length === 0) continue
+    const eq = entry.indexOf('=')
+    if (eq <= 0) continue
+    const key = entry.slice(0, eq)
+    const value = entry.slice(eq + 1)
+    if (process.env[key] !== value) {
+      process.env[key] = value
+      applied += 1
+    }
+  }
+  return applied
+}
+
+function resolveFlutterPluginDir() {
+  const root = process.env.FLUTTER_OH_ROOT || join(HARMONY_DIR, '.tmp-work', 'flutter-oh')
+  const dir = join(root, 'flutter_flutter', 'packages', 'flutter_tools', 'hvigor')
+  return existsSync(join(dir, 'index.ts')) ? dir : null
+}
+
 function stageProductTree(options) {
   const stageRoot = join(HARMONY_DIR, '.tmp-work', 'reach-stage')
   const project = join(stageRoot, 'project')
   rmSync(stageRoot, { recursive: true, force: true })
   mkdirSync(stageRoot, { recursive: true })
   copyTreeInto(HARMONY_DIR, project, options.withOhModules)
-  return { ok: true, stageRoot, project }
+  const alignedFlutterOverrides = existsSync(join(HARMONY_DIR, 'flutter_module', '.ohos', 'flutter_module'))
+    ? alignFlutterOverridesWithLock(project) : 0
+  return { ok: true, stageRoot, project, alignedFlutterOverrides }
 }
 
 function runProductTree(options) {
@@ -531,6 +633,17 @@ function runProductTree(options) {
   // 必须与探针同传：只删本脚本的文本剥离而不传这个 flag，未提交的 signingConfigs 会让 hvigor 报
   // Invalid profile value，被计成 arktsErrors=1（假红）。
   if (options.stripSigning) probeArgs.push('--strip-signing')
+  // 派生副本的插件解析面：子进程（探针）继承本进程 env，include_flutter.ts 会据此加载插件
+  if (existsSync(join(HARMONY_DIR, 'flutter_module', '.ohos', 'flutter_module'))) {
+    applyFlutterRuntimeEnv()
+    const pluginDir = resolveFlutterPluginDir()
+    if (pluginDir !== null) {
+      process.env.FLUTTER_HVIGOR_PLUGIN = pluginDir
+      if (!options.json) process.stderr.write('gate-harmony-reach: Flutter 插件解析面 ' + pluginDir + '\n')
+    } else if (!options.json) {
+      process.stderr.write('gate-harmony-reach: 未找到 flutter-hvigor-plugin（Flutter 依赖可能解析失败）\n')
+    }
+  }
   const probeResult = exec(CLI_BIN, ['reachability-probe', ...probeArgs], { cwd: HARMONY_DIR, timeoutMs: options.probeTimeoutMs })
   const durationMs = Date.now() - startedAt
   let stagingKept = false
@@ -583,7 +696,10 @@ function runProductTree(options) {
     sdk: prerequisites.sdkDir,
     hvigor: prerequisites.hvigorDir,
     reportPath,
-    judge: 'arktsErrors === 0 && hvigorExitCode === 0 && spawnError === null',
+    judge: '产品树 arktsErrors === 0 && hvigorExitCode === 0 && spawnError === null（oh_modules/.ohpm 解析面内的错误单列 dependencyArktsErrors，不阻塞）',
+    arktsErrors: verdict.arktsErrors,
+    dependencyArktsErrors: verdict.dependencyArktsErrors,
+    arktsErrorsRaw: verdict.arktsErrorsRaw,
     pass: verdict.pass,
     reasons: verdict.reasons,
     detail: verdict.detail,
@@ -601,6 +717,7 @@ function runProductTree(options) {
     console.log('  hvigor: ' + prerequisites.hvigorDir)
     console.log('  报告:   ' + reportPath)
     console.log('  判据:   ' + verdict.detail)
+    console.log('  错误:   arktsErrors(产品树)=' + String(verdict.arktsErrors) + '  dependencyArktsErrors(依赖包)=' + String(verdict.dependencyArktsErrors) + '  原始=' + String(verdict.arktsErrorsRaw))
     console.log('  结论:   ' + (verdict.pass ? 'PASS' : 'FAIL ' + verdict.reasons.join(' ')))
     console.log('  耗时:   ' + durationMs + 'ms')
   }
@@ -626,6 +743,9 @@ function runProbeJson(file, options) {
     pass: verdict.pass,
     reasons: verdict.reasons,
     detail: verdict.detail,
+    arktsErrors: verdict.arktsErrors,
+    dependencyArktsErrors: verdict.dependencyArktsErrors,
+    arktsErrorsRaw: verdict.arktsErrorsRaw,
     errorSample: errorSample(payload, 5),
   }
   if (options.json) console.log(JSON.stringify(report, null, 2))

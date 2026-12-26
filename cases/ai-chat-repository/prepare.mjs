@@ -12,7 +12,7 @@ const repoRoot = resolve(caseDir, "../..");
 // 本 case 的金标准与下列产品文件同源：产品漂移即本 case 需复跑，prepare 直接 fail-closed 退 2。
 const PRODUCTS = [
   ["entry/src/main/ets/data/repository/AiChatRepository.ets",
-   "5d94d8da9acf280aac4fdecccb204f5fbf7c16c1722389c16d72d632bacc1867"],
+   "c500af1484ee26b1d7727ab77e29be6f739ed7980068c47468d9e883b3b58b3b"],
 ];
 const sha256Hex = (buf) => createHash("sha256").update(buf).digest("hex");
 for (const [rel, want] of PRODUCTS) {

@@ -33,7 +33,7 @@ import { ReadAloudAudioProgress, ReadAloudAudioStore } from '../../../help/audio
 import { ReadAloudVoiceEntity } from '../../../data/entities/ReadAloudVoiceEntity';
 import { CastCharacter } from '../../../data/entities/CastCharacter';
 import { HttpTTS } from '../../../data/entities/HttpTTS';
-import { ReadAloudDeps } from './ReadAloudDeps';
+import { ReadAloudDeps } from '../../../service/audio/ReadAloudDeps';
 import {
   ReadAloudCastItem,
   ReadAloudEffect,

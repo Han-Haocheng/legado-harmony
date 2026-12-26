@@ -1,46 +1,49 @@
 /**
  * MangaPngWriter —— 上游 data/repository/manga/translation/MangaPngWriter.kt（66 行）逐项复刻。
  *
- * 判类：**C 混合**（纯字节层已落地 / 像素与流式压缩只留签名）
- *  - 纯计算 = PNG 的**字节层**：CRC-32（java.util.zip.CRC32 口径）、chunk 组帧（length + type + data + crc）、
- *    IHDR、以及 ARGB int -> RGBA 行字节（含 filter 字节）。这些全部真实现并已对拍。
- *  - 像素/流 = 类 MangaPngWriter 本身：input 是 Bitmap 像素、output 是流式 deflate。ArkTS 侧两样都缺等价物，
- *    只留签名 + 依赖清单。
+ * 判类：C 混合（纯字节层已落地 / 像素与流式压缩 #550 同族后补齐）
+ *  - 纯计算 = PNG 的字节层：CRC-32（java.util.zip.CRC32 口径）、chunk 组帧（length + type + data + crc）、
+ *    IHDR、以及 ARGB int -> RGBA 行字节（含 filter 字节）。全部真实现并已对拍。
+ *  - 流式 deflate（#557 补齐）：上游 DeflaterOutputStream（默认 512B 缓冲、zlib 封装）→
+ *    本端 zlib.createZip() + deflateInit2(DEFLATED, windowBits=15, memLevel=8, DEFAULT_STRATEGY,
+ *    DEFAULT_COMPRESSION) —— 与 java.util.zip 默认参数同口径（zlib 封装头 0x78 0x9C、缺省压缩级）。
+ *    每个 deflate 产出的 ≤512B 块逐块组 IDAT chunk（上游 sink write 每 512B 块 chunk 一次，同粒度）。
+ *  - 像素读取（#557 补齐）：复用 domain/reader/MangaPixelBuffer.ets（#549 像素能力层 canonical，
+ *    Android 8 参 getPixels 签名含区域裁剪与异常文案）。append 按上游逐行 getPixels(pixels,0,width,0,y,width,1)。
  *
- * 上游设计前提（必须保留，不能改成整页缓冲）：注释明写「Encodes a tall page row by row.
- * No full-page bitmap or RGBA buffer is allocated.」——所以不能退化成「收齐全部行 -> 一次性 zlib.compress」；
- * 那会改变内存契约，属于自证替身。
+ * 上游设计前提（保留，不能改成整页缓冲）：「Encodes a tall page row by row.
+ * No full-page bitmap or RGBA buffer is allocated.」——逐行读、逐块 deflate、逐块 IDAT。
  *
  * 形态差异：
- * - java.io.OutputStream / DataOutputStream -> fs.Stream（fileIo.Stream，同步写入可用）。
+ * - java.io.OutputStream / DataOutputStream -> fs.Stream（fileIo.Stream）。
  * - : Closeable -> 保留 close() 方法（ArkTS 无 Closeable 接口）。
- * - ByteArrayOutputStream + DataOutputStream 拼 IHDR -> Uint8Array 直接大端写（字节序逐字节一致）。
- * - java.util.zip.CRC32 -> mangaPngCrc32（本文件真实现：反射多项式 0xEDB88320、初值 0xFFFFFFFF、末尾取反）。
+ * - DeflaterOutputStream（同步）-> zlib.Zip deflate 族（Promise）：append/close 变 async——
+ *   上游调用点 MangaTranslationRepository.encodeTranslated 本就是 suspend，平台内部差异。
+ * - deflate 引擎初始化异步：构造同步写签名 + IHDR（上游同位），Zip 实例惰性建在首次 append/close
+ *   （ ArkTS 构造不能 await；对上游可观测行为无差：首个 append 前本就只有 sig+IHDR 落盘）。
  *
  * 静默数值差异（不报错只会计错，审计先看这里）：
- *  1. row[p] = (color shr 16).toByte() 取的是 **ARGB** 通道序（R、G、B、A），不是 RGBA 像素内存序；
- *     A 用 ushr 24（无符号右移），写成 shr 24 在负色值上会得到 0xFF。
- *  2. 每行首字节是 **filter 类型 0**（ByteArray 默认 0），宽度按 width * 4 + 1 算；漏掉这 1 字节 PNG 直接坏。
- *  3. IHDR 固定 8, 6, 0, 0, 0：位深 8、颜色类型 6（RGBA）、压缩 0、滤波 0、隔行 0。
- *  4. chunk 的 CRC 覆盖 **type + data**（不含长度字段），长度是 data 的字节数（不含 type）。
- *  5. require(bitmap.width == width && start >= 0 && count > 0 && start + count <= bitmap.height && rows + count <= height)：
- *     count > 0 是硬条件（0 行也算非法），别把 0 放行。
- *  6. close() 先 require(rows == height) 再 finish + IEND：行数不足时必须抛错（上游消息 "Incomplete translated image"），
- *     不能静默补 IEND 产出一个截断的 PNG。
- *
- * TODO(像素层)：类 MangaPngWriter 的三个成员缺 2 样能力，缺任何一样都只能写自证替身，故只留签名：
- *   ① Bitmap 像素读取：image.PixelMap 无 getPixels；需 readPixelsToBuffer 取缓冲并按 PixelMap 的像素格式
- *      （BGRA_8888 / RGBA_8888）重排 —— 格式判错会红蓝互换，且不会报错
- *   ② 流式 deflate：@ohos.zlib 只提供一次性 compress（整块 ArrayBuffer 进、出），没有 DeflaterOutputStream；
- *      整页缓冲违反上游「不分配整页缓冲」前提（见上）
- *   ③ 与 ① ② 配套的行循环：append(bitmap, start, count) 的逐行 getPixels -> mangaPngRgbaRow -> compressed.write
- *   已在切片判定里标为像素通道，不在这里写半截替身。
+ *  1. row[p] = (color shr 16) 取 ARGB 通道序（R、G、B、A）；A 用 ushr 24。
+ *  2. 每行首字节 filter 类型 0；宽度按 width * 4 + 1。
+ *  3. IHDR 固定 8, 6, 0, 0, 0。
+ *  4. chunk CRC 覆盖 type + data；长度是 data 字节数。
+ *  5. append 的 require：count > 0 硬条件，0 行也非法。
+ *  6. close() 先 require(rows == height)（消息 "Incomplete translated image"）再 finish + IEND，
+ *     finally 关流（含 deflateEnd）。
  */
 import { image } from '@kit.ImageKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { zlib } from '@kit.BasicServicesKit';
+import { mangaPixelBufferFromPixelMapSync, mangaPixelBufferGetPixels } from '../../../../domain/reader/MangaPixelBuffer';
 
 /** PNG 文件签名（上游 byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)）。 */
 export const MANGA_PNG_SIGNATURE: number[] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** DeflaterOutputStream 默认内部缓冲 512 字节：IDAT chunk 的产出粒度（上游每块 chunk 一次）。 */
+const MANGA_PNG_DEFLATE_CHUNK: number = 512;
+
+/** zlib 封装流的 windowBits（PNG IDAT = zlib 流，等价 DeflaterOutputStream nowrap=false）。 */
+const MANGA_PNG_WINDOW_BITS: number = 15;
 
 /** CRC-32 查表（反射多项式 0xEDB88320，与 java.util.zip.CRC32 同一张表）。 */
 function mangaPngCrcTable(): number[] {
@@ -78,7 +81,7 @@ function mangaPngWriteInt32(target: Uint8Array, offset: number, value: number): 
   target[offset + 3] = value & 0xff;
 }
 
-/** 上游 type.toByteArray(Charsets.US_ASCII)：只接受 ASCII 常量名，非 ASCII 直接抛错而不是静默截断。 */
+/** 上游 type.toByteArray(Charsets.US_ASCII)：非 ASCII 直接抛错而不是静默截断。 */
 function mangaPngTypeBytes(type: string): Uint8Array {
   const bytes = new Uint8Array(type.length);
   for (let index = 0; index < type.length; index++) {
@@ -106,10 +109,7 @@ export function mangaPngChunk(type: string, data: Uint8Array): Uint8Array {
   return chunk;
 }
 
-/**
- * 上游构造里的 IHDR：writeInt(width); writeInt(height); write(byteArrayOf(8, 6, 0, 0, 0)) 后整段交给 chunk('IHDR')。
- * 返回的是**含 length/type/crc 的完整 chunk**（上游 chunk() 的产物），不是 13 字节裸 IHDR。
- */
+/** 上游构造里的 IHDR：返回含 length/type/crc 的完整 chunk。 */
 export function mangaPngIhdr(width: number, height: number): Uint8Array {
   const header = new Uint8Array(13);
   mangaPngWriteInt32(header, 0, width);
@@ -123,8 +123,8 @@ export function mangaPngIhdr(width: number, height: number): Uint8Array {
 }
 
 /**
- * 上游 append() 里的逐像素展开：row[p] = (color shr 16).toByte() 起四字节，p = x * 4 + 1
- * （p = 0 是 filter 字节，ByteArray 默认 0 = None）。输入是 Bitmap.getPixels 的 ARGB_8888 int。
+ * 上游 append() 里的逐像素展开：row[p] = (color shr 16) 起四字节，p = x * 4 + 1
+ * （p = 0 是 filter 字节 0 = None）。输入是 Bitmap.getPixels 的 ARGB_8888 int。
  */
 export function mangaPngRgbaRow(colors: number[], width: number): Uint8Array {
   const row = new Uint8Array(width * 4 + 1);
@@ -146,34 +146,143 @@ export class MangaPngWriter {
   readonly width: number;
   readonly height: number;
   private rows: number = 0;
+  /** 流式 deflate 状态（#557）：上游 DeflaterOutputStream 的等价物，惰性建（构造不能 await）。 */
+  private zip: zlib.Zip | null = null;
+  private strm: zlib.ZStream | null = null;
+  private drainedOut: number = 0;
+  private closed: boolean = false;
 
   /**
-   * 上游 init：写 8 字节签名、chunk('IHDR', header)，并创建 DeflaterOutputStream（其 write 逐块产出 IDAT）。
-   * TODO(像素层)：没有流式 deflate（依赖 ②）就产不出 IDAT，构造不出可用的写入器；这里不写半截文件头。
+   * 上游 init：写 8 字节签名、chunk('IHDR', header)，并创建 DeflaterOutputStream。
+   * Zip 引擎惰性建（#557）：首个 append/close 前对下游可观测的只有 sig + IHDR，与上游同位。
    */
   constructor(output: fs.Stream, width: number, height: number) {
     this.output = output;
     this.width = width;
     this.height = height;
-    throw new Error('TODO: MangaPngWriter 构造要写 PNG 签名 + IHDR 并创建 DeflaterOutputStream，'
-      + '缺流式 deflate（见本文件 TODO(像素层) ②）');
+    const sig = new Uint8Array(MANGA_PNG_SIGNATURE);
+    fs.writeSync(this.output, sig);
+    fs.writeSync(this.output, mangaPngIhdr(width, height));
   }
 
   /**
-   * 上游 fun append(bitmap, start, count)：逐行 getPixels -> RGBA 行 -> compressed.write，行数累加到 rows。
-   * TODO(像素层)：依赖 ①（PixelMap 读像素 + 格式重排）与 ②（流式 deflate）；纯字节部分已由
-   * mangaPngRgbaRow（行展开）与 mangaPngChunk（IDAT 组帧）真实现，可直接复用。
+   * 惰性建流式 deflate 引擎（上游 init 里创建 DeflaterOutputStream 的等价位）：
+   * zlib 封装 + 默认压缩级 = java.util.zip.DeflaterOutputStream 无参缺省口径。
    */
-  append(bitmap: image.PixelMap, start: number, count: number): void {
-    throw new Error('TODO: MangaPngWriter.append 依赖 PixelMap 读像素 + 流式 deflate（见 TODO(像素层) ① ②）');
+  private async ensureDeflate(): Promise<void> {
+    if (this.zip !== null) {
+      return;
+    }
+    const zip = await zlib.createZip();
+    const strm: zlib.ZStream = { nextOut: new ArrayBuffer(MANGA_PNG_DEFLATE_CHUNK), availableOut: MANGA_PNG_DEFLATE_CHUNK };
+    const status = await zip.deflateInit2(strm, zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION,
+      zlib.CompressMethod.DEFLATED, MANGA_PNG_WINDOW_BITS, zlib.MemLevel.MEM_LEVEL_DEFAULT,
+      zlib.CompressStrategy.COMPRESS_STRATEGY_DEFAULT_STRATEGY);
+    if (status !== zlib.ReturnStatus.OK) {
+      throw new Error('MangaPngWriter deflateInit2 failed: ' + status.toString());
+    }
+    this.zip = zip;
+    this.strm = strm;
   }
 
   /**
-   * 上游 override fun close()：require(rows == height) -> compressed.finish() -> chunk('IEND', byteArrayOf())，
-   * finally 关流。TODO(像素层)：依赖 ②（finish 属于流式 deflate）。
+   * 喂一段未压缩字节给流式 deflate，产出按 ≤512B 块逐块组 IDAT（上游 sink 的 write 粒度）：
+   * NO_FLUSH 保持上游 DeflaterOutputStream.write 的默认压缩行为；输出缓冲被 deflate 报满时
+   * 先排空再续压（同一 ZStream 复用， drainedOut 记账增量）。
    */
-  close(): void {
-    throw new Error('TODO: MangaPngWriter.close 依赖流式 deflate 的 finish（见 TODO(像素层) ②）；'
-      + '行数校验消息应为 "Incomplete translated image"');
+  private async deflateChunk(data: Uint8Array): Promise<void> {
+    await this.ensureDeflate();
+    const zip: zlib.Zip = this.zip as zlib.Zip;
+    const strm: zlib.ZStream = this.strm as zlib.ZStream;
+    strm.nextIn = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+    strm.availableIn = data.length;
+    let status: zlib.ReturnStatus = await zip.deflate(strm, zlib.CompressFlushMode.NO_FLUSH);
+    await this.drain(strm);
+    while (strm.availableIn > 0) {
+      status = await zip.deflate(strm, zlib.CompressFlushMode.NO_FLUSH);
+      await this.drain(strm);
+    }
+    if (status !== zlib.ReturnStatus.OK) {
+      throw new Error('MangaPngWriter deflate failed: ' + status.toString());
+    }
+  }
+
+  /** 排空 deflate 输出缓冲：按 ≤512B 增量逐块组 IDAT（上游 DeflaterOutputStream 512B 缓冲粒度）。 */
+  private async drain(strm: zlib.ZStream): Promise<void> {
+    let produced: number = strm.totalOut !== undefined ? strm.totalOut - this.drainedOut : 0;
+    if (produced <= 0) {
+      return;
+    }
+    const buf = new Uint8Array(strm.nextOut as ArrayBuffer);
+    let offset: number = 0;
+    while (produced > 0) {
+      const take: number = Math.min(produced, MANGA_PNG_DEFLATE_CHUNK);
+      const slice = buf.slice(offset, offset + take);
+      fs.writeSync(this.output, mangaPngChunk('IDAT', slice));
+      offset += take;
+      produced -= take;
+    }
+    this.drainedOut += offset;
+    strm.nextOut = new ArrayBuffer(MANGA_PNG_DEFLATE_CHUNK);
+    strm.availableOut = MANGA_PNG_DEFLATE_CHUNK;
+  }
+
+  /**
+   * 上游 fun append(bitmap, start, count)：逐行 getPixels -> RGBA 行 -> compressed.write，行数累加。
+   * 像素读取复用 MangaPixelBuffer（#549）：fromPixelMapSync 整块进 ARGB int 缓冲（含 PREMUL 反预乘，
+    * Android getPixels 口径），再按 8 参 GetPixels 取行（offset/stride/裁剪语义同 Android）。
+   */
+  async append(bitmap: image.PixelMap, start: number, count: number): Promise<void> {
+    if (bitmap.getImageInfoSync().size.width !== this.width
+      || start < 0 || count <= 0 || start + count > bitmap.getImageInfoSync().size.height
+      || this.rows + count > this.height) {
+      throw new Error('Invalid PNG tile ' + bitmap.getImageInfoSync().size.width.toString() + 'x'
+        + bitmap.getImageInfoSync().size.height.toString() + ': start=' + start.toString()
+        + ' count=' + count.toString() + ' written=' + this.rows.toString()
+        + ' output=' + this.width.toString() + 'x' + this.height.toString());
+    }
+    const buffer = mangaPixelBufferFromPixelMapSync(bitmap);
+    const pixels: number[] = new Array<number>(this.width);
+    for (let y = start; y < start + count; y++) {
+      mangaPixelBufferGetPixels(buffer, pixels, 0, this.width, 0, y, this.width, 1);
+      const row: Uint8Array = mangaPngRgbaRow(pixels, this.width);
+      await this.deflateChunk(row);
+    }
+    this.rows += count;
+  }
+
+  /**
+   * 上游 override fun close()：require(rows == height) -> compressed.finish() -> IEND，finally 关流。
+   * finish = deflate(FINISH) 循环排空到流结束；deflateEnd 释放引擎（finally 里，与上游 compressed.close 同位）。
+   */
+  async close(): Promise<void> {
+    if (this.closed) {
+      return;
+    }
+    this.closed = true;
+    try {
+      if (this.rows !== this.height) {
+        throw new Error('Incomplete translated image');
+      }
+      await this.ensureDeflate();
+      const zip: zlib.Zip = this.zip as zlib.Zip;
+      const strm: zlib.ZStream = this.strm as zlib.ZStream;
+      strm.nextIn = new ArrayBuffer(0);
+      strm.availableIn = 0;
+      let finished = false;
+      while (!finished) {
+        const status: zlib.ReturnStatus = await zip.deflate(strm, zlib.CompressFlushMode.FINISH);
+        await this.drain(strm);
+        if (status === zlib.ReturnStatus.STREAM_END) {
+          finished = true;
+        }
+      }
+      fs.writeSync(this.output, mangaPngChunk('IEND', new Uint8Array(0)));
+      await zip.deflateEnd(strm);
+    } finally {
+      this.zip = null;
+      this.strm = null;
+      fs.closeSync(this.output);
+    }
   }
 }

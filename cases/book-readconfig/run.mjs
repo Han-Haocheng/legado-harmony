@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
@@ -32,6 +33,28 @@ const STAGE = [
   ['entry/src/main/ets/utils/Charsets.ets', 'Charsets.ts', [["'@kit.ArkTS'", "'./kitArkTs.ts'"]]],
   ['entry/src/main/ets/utils/MD5Utils.ets', 'MD5Utils.ts', []]
 ];
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，
+// 判据与 scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 是 runner 模式（无 prepare stage），
+// 故 pin 断言放在 runner 入口最先执行；产品漂移即本 case 需复跑，直接 fail-closed 退 2。
+function failPins(msg) { process.stderr.write("pin(book-readconfig): " + msg + "\n"); process.exit(2); }
+assertProductPins({
+  selfRoot: repoRoot,
+  caseDir: here,
+  fail: failPins,
+  pins: [
+    ['entry/src/main/ets/data/entities/Book.ets',
+     '250952200690af3d81d024b84acaae07788f3659376a28d72a0d125655469c0d'],
+    ['entry/src/main/ets/common/Constants.ets',
+     'a5f1168a08cf8670f574c6c31d7af0626d517bad8a789c9ce35acbd5a2a15933'],
+    ['entry/src/main/ets/constant/BookType.ets',
+     'f853a801d14dcd60d014e4dbb4def6523b98b2e1370ca226a38e50d57526332b'],
+    ['entry/src/main/ets/utils/Charsets.ets',
+     'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
+    ['entry/src/main/ets/utils/MD5Utils.ets',
+     'a667366a33d6e0f7f8eb6d8e5b49e2b6fa15dd138f68944bcfead98bf5e6ca54'],
+  ],
+});
 
 /** strip-only 模式不支持 enum（node v26 ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX），这里把纯数值 enum 展开成常量对象 */
 function deEnum(text) {
@@ -62,6 +85,15 @@ function stage() {
 const items = [];
 function item(id, actual, expected) {
   items.push({ id, ok: JSON.stringify(actual) === JSON.stringify(expected), actual, expected });
+}
+
+/**
+ * 形态断言：期望值本身随时间/宿主环境变化，无法写成 golden 固定值。
+ * 仍记为 item 并参与 ok/failed 判定（该路径不得静默丢弃），但因带 form 标记不进 expectedItems，
+ * 因此既不写入 golden.json、也不参与 drift 比对。
+ */
+function formItem(id, actual, pattern) {
+  items.push({ id, ok: pattern.test(String(actual)), actual, form: pattern.source });
 }
 
 function todayString() {
@@ -130,10 +162,14 @@ async function main() {
     book.setReadSimulating(true);
     book.setStartChapter(0);
     book.setDailyChapters(3);
+    // today 分支：宿主当天日期会变（旧 golden 曾冻结成 2026-12-03 随后逐日漂移），
+    // 日期值不进 golden，只做形态断言；该路径仍被断言到（不静默丢弃）。
     book.setStartDate(todayString());
     item('S5:simulated-today', book.simulatedTotalChapterNum(), 3);
-    item('S5:start-date', book.getStartDate(), todayString());
+    formItem('S5:today-form', book.getStartDate(), /^\d{4}-\d{2}-\d{2}$/);
+    // 确定性落点：起始日期固定后 getStartDate() 不随宿主日期漂移。
     book.setStartDate('2020-01-01');
+    item('S5:start-date', book.getStartDate(), '2020-01-01');
     book.totalChapterNum = 5;
     item('S5:clamp', book.simulatedTotalChapterNum(), 5);
     book.setTranslationMode(true);
@@ -165,9 +201,14 @@ async function main() {
   }
 
   const goldenPath = join(here, 'golden.json');
-  const expectedItems = items.map(({ id, expected }) => ({ id, expected }));
-  if (update || !existsSync(goldenPath)) {
+  const expectedItems = items.filter((i) => i.form === undefined).map(({ id, expected }) => ({ id, expected }));
+  if (update) {
     writeFileSync(goldenPath, JSON.stringify(expectedItems, null, 2) + '\n');
+  } else if (!existsSync(goldenPath)) {
+    // fail-closed：golden 缺失一律显式报错退 2，禁止静默重冻（否则噪声会被当成基线）。
+    process.stderr.write('golden missing: ' + goldenPath + '\n' +
+      'reason: 本 case 不静默重冻；确认要冻结基线请显式跑 --update\n');
+    process.exit(2);
   }
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
   const goldenMap = new Map(golden.map((e) => [e.id, e.expected]));

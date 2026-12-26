@@ -23,7 +23,7 @@
  *
  * 宿主：ConfigRoutes.ALOUD（设置 → 朗读设置）；与上游入口一致。
  */
-import { MainNavigator } from '../../../main/MainNavigator';
+import { MainNavigator } from '../../../../ui/main/MainNavigator';
 import { CastPageParam, MultiTtsImportParam, ROUTE_CAST_CAPSULE_STYLE, ROUTE_CAST_EFFECTS, ROUTE_CAST_RECOGNITION, ROUTE_CAST_REGEX, ROUTE_CAST_VOICES, ROUTE_MULTITTS_IMPORT, ROUTE_TTS_CACHE, TtsCacheParam } from '../../../main/MainNavKey';
 import { SettingsPage, SettingsGroup, SettingsHintText, NavRow } from '../../../common';
 

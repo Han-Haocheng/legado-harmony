@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-cast-store",
+  "title": "cast 存储族（Mirror/Picker/ProfileMirror/BookCast/Assignment + VoiceEffectStore + AiCastPresetStore 非 AI 面）（#562 批 4）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/CastMemoryMirror.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/CastVoicePicker.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/CastProfileMirror.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/BookCastStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/CastAssignmentStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/effect/VoiceEffectStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/cast/AiCastPresetStore.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 7 文件为 1:1 语义锚（pin 2e2c63c3）；AiCastPresetStore 仅非 AI 面。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    { "name": "prepare", "title": "被测真身复制为 .ts 语料", "argv": ["node", "cases/readaloud-cast-store/src/prepare.mjs"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "replay", "title": "18 场景重放", "argv": ["node", "--experimental-strip-types", "cases/readaloud-cast-store/src/scenarios.ts"], "optional": false, "expect": { "exit": 0 } },
+    { "name": "fidelity", "title": "保真 100%", "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/readaloud-cast-store/golden.json", "--actual", "out/case/readaloud-cast-store/actual.json", "--json"], "optional": false, "expect": { "exit": 0, "report": { "fidelityPct": 100, "missingScenarios": 0 } } }
+  ]
+}
