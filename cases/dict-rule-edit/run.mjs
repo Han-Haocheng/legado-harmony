@@ -13,10 +13,26 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const mutation = process.env.MUTATION ?? 'none';
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，
+// 判据与 scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 是 runner 模式（无 prepare stage），
+// 故 pin 断言放在 runner 入口最先执行；产品漂移即本 case 需复跑，直接 fail-closed 退 2。
+function failPins(msg) { process.stderr.write("pin(dict-rule-edit): " + msg + "\n"); process.exit(2); }
+assertProductPins({
+  selfRoot: resolve(here, "../.."),
+  caseDir: here,
+  fail: failPins,
+  pins: [
+    ['entry/src/main/ets/ui/dict/rule/DictRuleScreen.ets',
+     'ceb29ef1280ae204b18aa8df20b4e709b499a8bbcf3173d9d213ae16a17fd2e5'],
+  ],
+});
+
 
 /** 最小 DAO：dictRules(name 主键)，语义对齐 DictRuleDaoImpl 的 SQL */
 class FakeDao {
