@@ -5,6 +5,26 @@
   "mergeTargetExistsNote": "mergeTargetExists 由 check-no-dup.mjs 现算：true=canonical 指向的文件已存在；false=迁移目标尚未创建，属正常态（migrating 族的预期状态），不是缺陷，门禁不据此判红。不新增 planned 状态——migrating 已涵盖「目标是这个、还没建」。族定义里的 mergeTarget 字面值只作未登记族兜底，登记族一律从本文件 canonical 注入（单一事实源）。",
   "families": [
     {
+      "id": "importMediaSuffix",
+      "capability": "本地导入面后缀表（书籍 + 压缩包 + 视频 + 音频）：选择器过滤串 / 空态文案 / 类型位分叉的唯一真源",
+      "canonical": "entry/src/main/ets/help/book/BookExtensions.ets#importSuffixFilters",
+      "mergeTarget": "entry/src/main/ets/help/book/BookExtensions.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "导入后缀表",
+        "fileSuffixFilters",
+        "视频音频后缀",
+        "picker 后缀",
+        "本地媒体导入",
+        "importSuffixFilters"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2026-12-16 产品目标 #340 登记（find-reuse 报「后缀」族未登记，先登记再实现）。改前是两处硬编码副本：service/ImportService.ets 的 fileSuffixFilters 字面量（旧 :155-156）与 ui/book/import/ImportBookScreen.ets 的同串字面量（旧 :113-114）＋ 1 处硬编码空态文案（旧 :372）；同 PR 全部删除，改为 importSuffixFilters() / importSuffixHint() / localBookTypeFlags()（BookExtensions.ets:94-166）。callers=3：service/ImportService.ets:157、ui/book/import/ImportBookScreen.ets:116+374、model/localBook/LocalBook.ets:185。上游无此路径（LocalBook.kt 本地导入恒 text|local），本端新增口径登记 docs/known-deviations.md「本地视频/音频导入（产品目标 #340，2026-12-16）」节。"
+    },
+    {
       "id": "casePinDrift",
       "capability": "case 产品依赖漂移检测（钉 sha 过期 / 重放清单缺 import / 依赖未钉）：全仓唯一出口",
       "canonical": "scripts/check-case-pin-drift.mjs",

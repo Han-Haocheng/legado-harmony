@@ -22,7 +22,16 @@ import {
 import { Book } from "../../data/entities/Book";
 import type { ExtractedFile } from "../../service/localBook/import/Models";
 import { BookType } from "../../constant/BookType";
-import { addType, upKind, isEpub, isMobi, isPdf, isUmd } from "../../help/book/BookExtensions";
+import {
+  addType,
+  isEpub,
+  isMediaFileName,
+  isMobi,
+  isPdf,
+  isUmd,
+  localBookTypeFlags,
+  upKind,
+} from "../../help/book/BookExtensions";
 import { BookHelp } from "../../help/book/BookHelp";
 import { importInChunks } from "./ImportChunks";
 import { planLocalBookImportReuse } from "./LocalBookImportPlanner";
@@ -49,6 +58,12 @@ export interface BookStore {
   update(book: Book): void;
   replace(oldBook: Book, newBook: Book): void;
   delByBook(bookUrl: string): void;
+  /**
+   * 本端新增（产品目标 #340 本地视频/音频导入）：媒体书的单章目录（index=0、url=书籍 url）
+   * 与 books 行同事务写入。上游 BookChapterDao 只有整本覆盖写 insert(bookUrl, chapters)，
+   * 而翻译版导入是同步边界（见 service/localBook/import/BookStoreRdb.ets 头注），故补这个同步单行口。
+   */
+  insertMediaChapter(bookUrl: string, title: string): void;
   hasFile(fileName: string): boolean;
   readonly minOrder: number;
   runInTransaction<T>(block: () => T): T;
@@ -165,13 +180,16 @@ export class LocalBook {
       book.kind = null;
       book.coverUrl = null;
       book.intro = null;
-      book.type = BookType.text | BookType.local;
+      // 本端新增（#340）：按后缀分叉 type（视频 → video|local，音频 → audio|local）；
+      // 上游 LocalBook.kt 此处恒为 text|local，差异登记见 docs/known-deviations.md
+      book.type = localBookTypeFlags(fileName);
       book.latestChapterTime = updateTime;
       book.order = this.bookStore.minOrder - 1;
       book.wordCount = null;
       this.upBookInfo(book);
       upKind(book);
       this.bookStore.insert(book);
+      this.saveMediaChapter(book);
     } else {
       this.deleteBook(book, false);
       this.upBookInfo(book);
@@ -181,8 +199,22 @@ export class LocalBook {
       //已有书籍说明是更新,删除原有目录
       this.bookStore.delByBook(bookUrl);
       this.bookStore.update(book);
+      this.saveMediaChapter(book);
     }
     return book;
+  }
+
+  /**
+   * 本端新增（产品目标 #340 本地视频/音频导入）：媒体书没有正文可解析，落库同事务写 1 条
+   * 单章目录（url = 书籍 url，即文件 uri），让既有「章节目录取 src」的播放链有源可播
+   * （ui/book/video/VideoPlayerScreen.ets 的 load 读目录后 src = list[index].url）；
+   * 非媒体书直接返回，目录仍由解析器补。上游无对应实现，登记见 docs/known-deviations.md。
+   */
+  private saveMediaChapter(book: Book): void {
+    if (!isMediaFileName(book.originName)) {
+      return;
+    }
+    this.bookStore.insertMediaChapter(book.bookUrl, book.name);
   }
 
   /**
@@ -226,6 +258,8 @@ export class LocalBook {
       this.bookStore.delByBook(oldBook.bookUrl);
       this.bookStore.replace(oldBook, reboundBook);
       BookHelp.updateCacheFolder(oldBook, reboundBook);
+      // 本端新增（#340）：媒体书旧目录已随记录废弃，补回那条单章目录（同一事务内）
+      this.saveMediaChapter(reboundBook);
     });
     this.removeLocalUriCache(oldBook);
     this.removeLocalUriCache(reboundBook);

@@ -34,7 +34,7 @@ RepositoryImpl 口径 B 第三波第二批（Goal #162，B3 数据面收尾 3 �
 | 文件 | sha256（前 16 位，复算命令 sha256sum） |
 |---|---|
 | cases/b3-repoimpl-wave2/case.json | f880cafc014ab4be |
-| cases/b3-repoimpl-wave2/src/prepare.mjs | 7437c3027e9b4189 |
+| cases/b3-repoimpl-wave2/src/prepare.mjs | 2b3279e6deb356a6 |
 | cases/b3-repoimpl-wave2/src/scenarios.ts | 447b5287ec89990a |
 | cases/b3-repoimpl-wave2/golden.json | 21ad73c73710ea6d |
 
