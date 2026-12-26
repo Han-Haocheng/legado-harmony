@@ -14,7 +14,7 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets',
-     'c34121641c9e9bc23ccea4be06dc2ede21ec510d8700358debdadf451b4a9633'],
+     '46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84'],
     ['entry/src/main/ets/help/config/settings/ReadAloudSettings.ets',
      'a49310405896e8ffcbb349016dc476008fb3789c08b0da80341d7e71620b6a36'],
     ['entry/src/main/ets/help/config/settings/SettingsGateways.ets',
