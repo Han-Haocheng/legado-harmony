@@ -177,7 +177,7 @@ export HVIGOR_HOME=$PWD/.ohos-tools/node_modules
 | 改了产品树（`entry/` 等） | 再加 `node scripts/gate-harmony-reach.mjs --product-tree --json` | `arktsErrors=0`、`hvigorExitCode=0` |
 | 动了签名/打包/依赖 | 再加 `bash scripts/test-tier.sh l0` | `arktsErrors=0`、`compile=ok`、`package=ok` |
 
-| 改了产品树里被 case 依赖的文件（`entry/` `cmp/` `kmp/` `AppScope/`） | `node scripts/check-case-pin-drift.mjs --changed` | `pass`、`casesAffected`、`findings`（`class`/`staticExecBreach`）；判红即该 case 的产品 sha 钉或重放清单已过期 |
+| 改了产品树里被 case 依赖的文件（`entry/` `cmp/` `AppScope/`） | `node scripts/check-case-pin-drift.mjs --changed` | `pass`、`casesAffected`、`findings`（`class`/`staticExecBreach`）；判红即该 case 的产品 sha 钉或重放清单已过期 |
 
 产品依赖漂移（#402）：`scripts/check-case-pin-drift.mjs` 是切片门禁的**前置** —— 依赖过期时 case 的绿可能是拿旧代码比出来的假绿。
 `--changed` 只看本次改动触及的产品文件并列出受影响 case；全量模式对「未钉依赖」只 warn，`--changed` 下对本次改动触及的未钉依赖判红。
