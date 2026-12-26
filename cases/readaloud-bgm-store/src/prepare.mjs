@@ -19,6 +19,7 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolStore.ets', '40de538e5a984fb18a3d54e095122aca17d0427a14ed778ad8e899bd5da46950'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolTransfer.ets', '6de82e65f84c1b05423b95949c54777bbf0873775fcc925878ab1d046409ddf5'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmSceneStore.ets', 'a985e0ca7b47d84cac85ffd5b93f47ad10bb167d57c96aa38817765200857fc6'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);

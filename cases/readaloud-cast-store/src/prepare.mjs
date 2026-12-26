@@ -24,6 +24,7 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/cast/BookCastStore.ets', '434604cebf57b2887b95b13f78e35b499e01932f569479ef4e45b3fe19323737'],
   ['entry/src/main/ets/help/readaloud/cast/CastAssignmentStore.ets', '1ab03684fc0ea135947fe0e6448257848a4b9465767bd8ad0fd0307e3548ee6c'],
   ['entry/src/main/ets/data/dao/BookCastMemoryDao.ets', '3ac0f1d31ae04c49d15964c05c1966425886c17efd9505cb9203f4b47a9300b5'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -75,6 +76,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', 'entry/src/main/ets/data/entities/BookCharacterProfile.ts'],
   ['entry/src/main/ets/data/entities/BookVoiceBindingEntity.ets', 'entry/src/main/ets/data/entities/BookVoiceBindingEntity.ts'],
   ['entry/src/main/ets/data/entities/CastCharacter.ets', 'entry/src/main/ets/data/entities/CastCharacter.ts'],
+  ['entry/src/main/ets/data/entities/HighlightRule.ets', 'entry/src/main/ets/data/entities/HighlightRule.ts'],
   ['entry/src/main/ets/data/entities/ChapterRoleAssignment.ets', 'entry/src/main/ets/data/entities/ChapterRoleAssignment.ts'],
   ['entry/src/main/ets/data/entities/BookCastMemory.ets', 'entry/src/main/ets/data/entities/BookCastMemory.ts'],
   ['entry/src/main/ets/data/entities/VoiceEffectPreset.ets', 'entry/src/main/ets/data/entities/VoiceEffectPreset.ts'],
