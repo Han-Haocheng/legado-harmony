@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "rss-source-importer",
+  "title": "RssSourceImporter read/save 十场景（JSON/数组/URL/Uri/格式错误 + UA 特例 + 校验，#550）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/RssSourceImporter.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/StringExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "stages[0] prepare 从被测产品真身复制语料；上游 2 文件为 1:1 语义锚（pin 2e2c63c3）。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（HTTP/fileIo/资源替身）",
+      "argv": ["node", "cases/rss-source-importer/src/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "10 场景重放（上游语义硬断言载体）",
+      "argv": ["node", "--experimental-strip-types", "cases/rss-source-importer/src/scenarios.ts"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%",
+      "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/rss-source-importer/golden.json", "--actual", "out/case/rss-source-importer/actual.json", "--json"],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": { "fidelityPct": 100, "missingScenarios": 0 }
+      }
+    }
+  ]
+}

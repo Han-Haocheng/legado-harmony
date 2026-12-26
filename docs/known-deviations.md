@@ -313,7 +313,7 @@
 | 书源调试 / RSS 源调试只能空态 | 平台替身（C 类） | 上游 `ui/book/source/debug/BookSourceDebugScreen.kt`、`ui/rss/source/debug/RssSourceDebugScreen.kt` 的调试事件由本地 WebSocket 服务端推送（`web/socket/BookSourceDebugWebSocket.kt`、`RssSourceDebugWebSocket.kt`）；本端 `find entry/src/main/ets -path '*socket*' -name '*.ets'` → 0，端上无服务端。**替身可证范围**：目标/过滤切换、清空、返回可用；**失效范围**：开始/停止调试、日志条目与详情均不可用（按钮置灰 + toast 说明） |
 | 导入远程书籍只有服务器管理 | 平台替身（C 类） | 上游 `model/remote/RemoteBookManager.kt` / `RemoteBookWebDav.kt` 未移植（`grep -rn RemoteBookManager entry/src/main/ets` → 0）；本端只有 `servers` 表读写（`RemoteBookRepository`）。**替身可证范围**：服务器增删改、当前服务器记忆（`ImportBookSettings.remoteServerId`）；**失效范围**：远程目录浏览、下载导入、远程书搜索/排序/多选 |
 | 导入书籍无目录层级 / 扫描文件夹 | 平台替身（C 类） | 上游 `ImportBookScreen.kt` 用 SAF 目录树（FolderPicked / NavigateToLevel / ScanFolder）；本端 `picker.DocumentViewPicker` 只接文件多选，`ImportPlatform` 只按给定 uri 列表规划。**替身可证范围**：文件多选 → 列表 → 批量导入（`ImportPlatform.prepare` → `LocalBook.importFilesBatch`）；**失效范围**：目录遍历、扫描文件夹、按漫画导入、压缩包逐条目挑选、文件名 JS 规则（无 JS 引擎） |
-| 规则订阅只有本地 CRUD | 平台替身（C 类） | `RuleSubscriptionRepository` 只有 all/insert/update/delete；上游「打开订阅」依赖书源在线导入、`RssSourceImportDialog`、`ImportReplaceRuleDialog`，均未移植（`RssSourceImporter.read` 抛「依赖尚未移植」）。**替身可证范围**：订阅增删改、类型切换、重新排序、搜索；**失效范围**：打开订阅内容、立即更新/同步、自动更新执行 |
+| 规则订阅只有本地 CRUD | 平台替身（C 类） | `RuleSubscriptionRepository` 只有 all/insert/update/delete；上游「打开订阅」依赖书源在线导入、`RssSourceImportDialog`、`ImportReplaceRuleDialog`，均未移植。#550 后 `RssSourceImporter.read/save` 已转写（case rss-source-importer 十场景），缺口收敛为两枚 UI 弹层未移植。**替身可证范围**：订阅增删改、类型切换、重新排序、搜索；**失效范围**：打开订阅内容、立即更新/同步、自动更新执行 |
 
 ## 朗读胶囊（feature/reader/core/cast，C 类：GSON 序列化替身，2026-12-03）
 

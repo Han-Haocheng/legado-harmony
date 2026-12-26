@@ -586,6 +586,20 @@ class _BookPageState extends State<BookPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
+                      // issue #540 B2 入口补批：/reader 主入口（进度文案区分继续/开始阅读）。
+                      FilledButton.icon(
+                        key: const Key('btnStartReading'),
+                        // 进入阅读总可用；文案按已有投影 durChapterIndex 区分（shelf.getBook
+                        // bookRow 不含 durChapterTitle，不发明字段——章标题在 /reader 页内消费）。
+                        onPressed: () => unawaited(
+                          Navigator.of(context).pushNamed('/reader', arguments: _bookUrl),
+                        ),
+                        icon: const Icon(Icons.auto_stories_outlined),
+                        label: Text(
+                          durIndex > 0 ? '继续阅读 · 第 ${durIndex + 1} 章' : '开始阅读',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,

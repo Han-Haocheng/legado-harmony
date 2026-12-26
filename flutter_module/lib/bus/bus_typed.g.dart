@@ -30,6 +30,9 @@ extension BusClientTyped on BusClient {
   /// reader.style.get  params=  returns=object(styleSelect,shareLayout,...typography)
   Future<Map<String, Object?>> readerStyleGet() =>
       call("reader.style.get", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// reader.style.set  params=patch:object  returns=object(styleSelect,shareLayout,...typography)
+  Future<Map<String, Object?>> readerStyleSet({Map<String, Object?>? patch}) =>
+      call("reader.style.set", <String, Object?>{'patch': patch}).then((value) => BusClient.asMap(value));
   /// reader.progress.up  params=bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int  returns=object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)
   Future<Map<String, Object?>> readerProgressUp({String? bookUrl, int? chapterIndex, int? chapterPos, String? chapterTitle, int? chapterCurrentPage, int? chapterTotalPages, int? percentage}) =>
       call("reader.progress.up", <String, Object?>{'bookUrl': bookUrl, 'chapterIndex': chapterIndex, 'chapterPos': chapterPos, 'chapterTitle': chapterTitle, 'chapterCurrentPage': chapterCurrentPage, 'chapterTotalPages': chapterTotalPages, 'percentage': percentage}).then((value) => BusClient.asMap(value));

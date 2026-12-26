@@ -12,7 +12,9 @@ import 'bus_client.dart';
 import 'bus_exception.dart';
 import 'bus_typed.g.dart';
 
-/// ArkTS 侧 knownTopics 的 14 类事件（entry/src/main/ets/constant/AppEvent.ets 逐字对齐）。
+/// ArkTS 侧 knownTopics 共 15 类：14 类 AppEvent（entry/src/main/ets/constant/AppEvent.ets 逐字对齐）
+/// + bridge 原生 topic 'reader.progress'（entry/src/main/ets/bridge/BusSubscriptions.ets:28
+/// READER_PROGRESS_TOPIC；消费侧修正 issue #540 B2 批一，非契约改动）。
 const List<String> kBusTopics = <String>[
   'sourceChanged',
   'aloud_state',
@@ -28,6 +30,7 @@ const List<String> kBusTopics = <String>[
   'audioSize',
   'audioSpeed',
   'notifyMain',
+  'reader.progress',
 ];
 
 class BusHub {
