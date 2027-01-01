@@ -10,6 +10,18 @@
  * | `rss.article.listByOrigin` | `origin:string, sort?:string, limit?,cursor?` | `{items:[{origin,link,title,sort,order,pubDate,description,image,group,read}],total,nextCursor}` | `RssModule.articles.flowByOriginSort()`（`ui/rss/RssModule.ets:57`，与 GlobalSearchScreen.ets:265 同一入口） | doc §RSS + GlobalSearchScreen.ets:265 |
  *
  * 纯投影：只读既有 DAO/仓储，不写任何数据；`filter.enabled=false` 走 `flowDisabled`/`flowSearch`/`flowGroupSearch` 再筛 disabled，不静默空表。
+ *
+ * ===== 批 3a 写路径 5 点（issue #571 c 类；上游 pin `UPSTREAM.lock` = `2e2c63c`）=====
+ * | 方法 | 入参 | 出参 | 上游依据（文件:行） | canonical |
+ * |---|---|---|---|---|
+ * | `rssSource.save` | `patch:object（含 sourceUrl）, originalUrl:string?` | `{sourceUrl,saved,originChanged}` | `ui/rss/source/edit/RssSourceEditViewModel.kt:85-98`（校验 :89-90 → 变更补 lastUpdateTime :92-96 → repository.save :97）+ `data/repository/RssSourceEditRepository.kt:22-33`（删旧源 → 改 URL 迁移星标/文章/清变量缓存 → insert） | `data/repository/RssSourceEditRepository.ets:35 save`（既有 1:1 实现；依赖 `RssModule.sources` + `AppModule.rssStar/rssArticle/cache`，未入 AppModule getter 属组合根缺口，见 PR） |
+ * | `rssSource.delete` | `sourceUrl:string` | `{removed}` | `ui/rss/source/manage/RssSourceViewModel.kt:325-329`（del → repository.deleteSources）+ `data/repository/RssRepository.kt` 的 deleteSources（SourceHelp.deleteRssSources 内联版） | `AppModule.rssSources.deleteSources`（`data/RssRepositoryImpl.ets:135-139` → `:337-343` 删源+文章+变量缓存）；doc 依据 `RssSourceEditView.ets:249` |
+ * | `rssSource.import` | `text:string`（订阅源 JSON） | `{count,inserted,updated,failed}` | `data/repository/RssSourceImporter.kt`（read/save）+ 本端 `ui/rss/source/RssSourceModel.ets:175-206`（parseImportSources → 逐条 getByKey/insert/update） | `parseImportSources`（`data/repository/RssSourceJson.ets:106`，reuse-index 族 `rssSourceJson` 唯一出口）+ `AppModule.rssSources`（`getByKey` / `insertSources` / `updateSources`）；doc 依据 `RssSourceImport.ets:6` |
+ * | `rssRuleSub.save` | `rule:object` | `RuleSub` | `ui/rss/subscription/RuleSubViewModel.kt:101-114`（findByUrl 判重 :103-111 → insert :112）+ `data/repository/RuleSubscriptionRepository.kt:10-13`（insert/update/delete） | `AppModule.ruleSubscriptionRepository`（`data/repository/RuleSubscriptionRepositoryImpl.ets:26 findByUrl` / `:31 insert`） |
+ * | `rssRuleSub.delete` | `id:int` | `{removed}` | `ui/rss/subscription/RuleSubViewModel.kt:87`（Delete → repository.delete）+ `data/repository/RuleSubscriptionRepository.kt:11` | `AppModule.ruleSubscriptionRepository.all()` 定位 + `:36 delete` |
+ *
+ * 写结果口径：`saved` 恒 true；`originChanged` = 上游 RssSourceEditRepository.save 的 Boolean 返回（源地址变过为 true）；
+ * `removed` = 实际删除行数（0/1）；`count` = 本次落库条数（inserted+updated），空 sourceUrl 行记 failed 与 `RssSourceModel.importFromText` 同口径。
  */
 
 import { AppModule } from '../../di/AppModule';
@@ -17,7 +29,10 @@ import { RssSource } from '../../data/entities/RssSource';
 import { RuleSub } from '../../data/entities/RuleSub';
 import { RssArticle } from '../../data/entities/RssArticle';
 import { RssModule } from '../../ui/rss/RssModule';
-import { BusMap, BusHandler, BusMethodSpec, BusOkFn, BusErrorFn, arktsCodeOf, errorMessageOf, paramString } from '../BusSpec';
+import { RssSourceEditRepository } from '../../data/repository/RssSourceEditRepository';
+import { parseImportSources, rssSourceFromJson, rssSourcesToJson } from '../../data/repository/RssSourceJson';
+import { asBusMap, asPlainValue, BusMap, BusHandler, BusMethodSpec, BusOkFn, BusErrorFn, arktsCodeOf,
+  errorMessageOf, paramBool, paramInt, paramString } from '../BusSpec';
 import { filterBool, filterString, pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 
 function rssSourceRow(source: RssSource): BusMap {
@@ -136,6 +151,178 @@ async function runRssArticleListByOrigin(params: BusMap): Promise<BusMap> {
   return pagePayload(pageSlice(rows, query), total, query);
 }
 
+/** RssSource 实体 → 普通 JSON 记录（走唯一序列化面 rssSourcesToJson，不手写第二份字段表） */
+function rssSourceRecord(source: RssSource): Record<string, Object | null> {
+  const rows: Object[] = JSON.parse(rssSourcesToJson([source])) as Object[];
+  if (rows.length === 0) {
+    return {};
+  }
+  return rows[0] as Record<string, Object | null>;
+}
+
+/**
+ * rssSource.save（上游 RssSourceEditViewModel.kt:85-98 + RssSourceEditRepository.kt:22-33）：
+ * patch 部分字段（含 sourceUrl）合并到旧行（按 originalUrl，缺省 = patch.sourceUrl）→ 校验 URL/名称非空 →
+ * 与旧行不同补 lastUpdateTime → 交既有 1:1 实现 RssSourceEditRepository.save（删旧行、换 URL 迁移星标/文章/变量缓存、插新行）。
+ */
+async function runRssSourceSave(params: BusMap): Promise<BusMap> {
+  const patch: BusMap | null = asBusMap(params.get('patch'));
+  if (patch === null) {
+    throw new Error('rssSource.save 需要 patch 为 Map');
+  }
+  const originalUrl: string = paramString(params, 'originalUrl') ?? '';
+  const patchUrl: string = paramString(patch, 'sourceUrl') ?? '';
+  const lookupUrl: string = originalUrl.length > 0 ? originalUrl : patchUrl;
+  const repo = new RssSourceEditRepository(RssModule.sources, AppModule.rssStar, AppModule.rssArticle,
+    AppModule.cache);
+  const old: RssSource | null = lookupUrl.length > 0 ? await repo.findByUrl(lookupUrl) : null;
+  const merged: Record<string, Object | null> = old === null ? {} : rssSourceRecord(old);
+  patch.forEach((value: Object | null, key: string): void => {
+    merged[key] = asPlainValue(value);
+  });
+  const source: RssSource = rssSourceFromJson(JSON.parse(JSON.stringify(merged)) as Record<string, Object>);
+  if (source.sourceUrl.trim().length === 0 || source.sourceName.trim().length === 0) {
+    throw new Error('订阅源 URL 和名称不能为空');
+  }
+  const baseline: RssSource = old === null ? new RssSource() : old;
+  if (!source.equal(baseline)) {
+    source.lastUpdateTime = Date.now();
+  }
+  const originChanged: boolean = await repo.save(old, source);
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('sourceUrl', source.sourceUrl);
+  payload.set('saved', true);
+  payload.set('originChanged', originChanged);
+  return payload;
+}
+
+/** rssSource.delete（上游 RssSourceViewModel.kt:325-329：deleteSources 删源+文章+变量缓存） */
+async function runRssSourceDelete(params: BusMap): Promise<BusMap> {
+  const sourceUrl: string = paramString(params, 'sourceUrl') ?? '';
+  if (sourceUrl.trim().length === 0) {
+    throw new Error('rssSource.delete 需要 sourceUrl');
+  }
+  const repo = AppModule.rssSources;
+  const existing: RssSource | null = await repo.getByKey(sourceUrl);
+  const payload: BusMap = new Map<string, Object | null>();
+  if (existing === null) {
+    payload.set('removed', 0);
+    return payload;
+  }
+  await repo.deleteSources([existing]);
+  payload.set('removed', 1);
+  return payload;
+}
+
+/** rssSource.import（doc 依据 RssSourceImport.ets:6；parseImportSources 唯一解析面 + 逐条 getByKey/insert/update） */
+async function runRssSourceImport(params: BusMap): Promise<BusMap> {
+  const text: string = paramString(params, 'text') ?? '';
+  if (text.trim().length === 0) {
+    throw new Error('rssSource.import 需要 text');
+  }
+  const parsed: RssSource[] = parseImportSources(text);
+  const repo = AppModule.rssSources;
+  let inserted: number = 0;
+  let updated: number = 0;
+  let failed: number = 0;
+  for (let i = 0; i < parsed.length; i++) {
+    const source: RssSource = parsed[i];
+    if (source.sourceUrl.trim().length === 0) {
+      failed++;
+      continue;
+    }
+    try {
+      const old: RssSource | null = await repo.getByKey(source.sourceUrl);
+      if (old === null) {
+        await repo.insertSources([source]);
+        inserted++;
+      } else {
+        await repo.updateSources([source]);
+        updated++;
+      }
+    } catch (err) {
+      failed++;
+    }
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('count', inserted + updated);
+  payload.set('inserted', inserted);
+  payload.set('updated', updated);
+  payload.set('failed', failed);
+  return payload;
+}
+
+/** rssRuleSub.save（上游 RuleSubViewModel.kt:101-114：URL 判重 → insert/REPLACE；空 URL 拒绝） */
+async function runRssRuleSubSave(params: BusMap): Promise<BusMap> {
+  const raw: BusMap | null = asBusMap(params.get('rule'));
+  if (raw === null) {
+    throw new Error('rssRuleSub.save 需要 rule 为 Map');
+  }
+  const rule: RuleSub = new RuleSub();
+  if (raw.has('id')) {
+    const id: number | null = paramInt(raw, 'id');
+    if (id !== null) {
+      rule.id = id;
+    }
+  }
+  if (raw.has('name')) {
+    rule.name = paramString(raw, 'name') ?? '';
+  }
+  if (raw.has('url')) {
+    rule.url = paramString(raw, 'url') ?? '';
+  }
+  if (raw.has('type')) {
+    rule.type = paramInt(raw, 'type') ?? rule.type;
+  }
+  if (raw.has('customOrder')) {
+    rule.customOrder = paramInt(raw, 'customOrder') ?? rule.customOrder;
+  }
+  if (raw.has('autoUpdate')) {
+    rule.autoUpdate = paramBool(raw, 'autoUpdate') ?? rule.autoUpdate;
+  }
+  if (raw.has('update')) {
+    rule.update = paramInt(raw, 'update') ?? rule.update;
+  }
+  if (rule.url.trim().length === 0) {
+    throw new Error('订阅 URL 不能为空');
+  }
+  if (rule.id <= 0) {
+    rule.id = Date.now();
+  }
+  const repo = AppModule.ruleSubscriptionRepository;
+  const existing: RuleSub | null = await repo.findByUrl(rule.url);
+  if (existing !== null && existing.id !== rule.id) {
+    throw new Error('该订阅 URL 已存在：' + existing.name);
+  }
+  await repo.insert(rule);
+  return ruleSubRow(rule);
+}
+
+/** rssRuleSub.delete（按 id 定行 → repository.delete；不存在的 id 返回 removed=0） */
+async function runRssRuleSubDelete(params: BusMap): Promise<BusMap> {
+  const id: number | null = paramInt(params, 'id');
+  if (id === null) {
+    throw new Error('rssRuleSub.delete 需要 id');
+  }
+  const repo = AppModule.ruleSubscriptionRepository;
+  const rules: RuleSub[] = await repo.all();
+  let target: RuleSub | null = null;
+  for (let i = 0; i < rules.length; i++) {
+    if (rules[i].id === id) {
+      target = rules[i];
+      break;
+    }
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  if (target === null) {
+    payload.set('removed', 0);
+    return payload;
+  }
+  await repo.delete(target);
+  payload.set('removed', 1);
+  return payload;
+}
+
 class RssSourceListHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runRssSourceList(params).then((payload: BusMap): void => { ok(payload); })
@@ -164,11 +351,59 @@ class RssArticleListHandler implements BusHandler {
   }
 }
 
+class RssSourceSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('patch')) === null) {
+      err('BUS_BAD_REQUEST', 'rssSource.save 需要 patch 为 Map', null);
+      return;
+    }
+    runRssSourceSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class RssSourceDeleteHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runRssSourceDelete(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class RssSourceImportHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runRssSourceImport(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class RssRuleSubSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('rule')) === null) {
+      err('BUS_BAD_REQUEST', 'rssRuleSub.save 需要 rule 为 Map', null);
+      return;
+    }
+    runRssRuleSubSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class RssRuleSubDeleteHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runRssRuleSubDelete(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 export function rssMethodSpecs(): BusMethodSpec[] {
   return [
     { name: 'rssSource.list', params: 'filter:object?, limit:int?, cursor:string?', returns: 'object(items:RssSource[],total,nextCursor)', handler: new RssSourceListHandler() },
     { name: 'rssSource.get', params: 'sourceUrl:string', returns: 'RssSource|null', handler: new RssSourceGetHandler() },
+    { name: 'rssSource.save', params: 'patch:object, originalUrl:string?', returns: 'object(sourceUrl,saved,originChanged)', handler: new RssSourceSaveHandler() },
+    { name: 'rssSource.delete', params: 'sourceUrl:string', returns: 'object(removed)', handler: new RssSourceDeleteHandler() },
+    { name: 'rssSource.import', params: 'text:string', returns: 'object(count,inserted,updated,failed)', handler: new RssSourceImportHandler() },
     { name: 'rssRuleSub.list', params: 'limit:int?, cursor:string?', returns: 'object(items:RuleSub[],total,nextCursor)', handler: new RssRuleSubListHandler() },
+    { name: 'rssRuleSub.save', params: 'rule:object', returns: 'RuleSub', handler: new RssRuleSubSaveHandler() },
+    { name: 'rssRuleSub.delete', params: 'id:int', returns: 'object(removed)', handler: new RssRuleSubDeleteHandler() },
     { name: 'rss.article.listByOrigin', params: 'origin:string, sort:string?, limit:int?, cursor:string?', returns: 'object(items:RssArticle[],total,nextCursor)', handler: new RssArticleListHandler() }
   ];
 }

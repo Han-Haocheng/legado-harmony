@@ -135,9 +135,24 @@ extension BusClientTyped on BusClient {
   /// rssSource.get  params=sourceUrl:string  returns=RssSource|null
   Future<Object?> rssSourceGet({String? sourceUrl}) =>
       call("rssSource.get", <String, Object?>{'sourceUrl': sourceUrl});
+  /// rssSource.save  params=patch:object, originalUrl:string?  returns=object(sourceUrl,saved,originChanged)
+  Future<Map<String, Object?>> rssSourceSave({Map<String, Object?>? patch, String? originalUrl}) =>
+      call("rssSource.save", <String, Object?>{'patch': patch, 'originalUrl': originalUrl}).then((value) => BusClient.asMap(value));
+  /// rssSource.delete  params=sourceUrl:string  returns=object(removed)
+  Future<Map<String, Object?>> rssSourceDelete({String? sourceUrl}) =>
+      call("rssSource.delete", <String, Object?>{'sourceUrl': sourceUrl}).then((value) => BusClient.asMap(value));
+  /// rssSource.import  params=text:string  returns=object(count,inserted,updated,failed)
+  Future<Map<String, Object?>> rssSourceImport({String? text}) =>
+      call("rssSource.import", <String, Object?>{'text': text}).then((value) => BusClient.asMap(value));
   /// rssRuleSub.list  params=limit:int?, cursor:string?  returns=object(items:RuleSub[],total,nextCursor)
   Future<Map<String, Object?>> rssRuleSubList({int? limit, String? cursor}) =>
       call("rssRuleSub.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// rssRuleSub.save  params=rule:object  returns=RuleSub
+  Future<Object?> rssRuleSubSave({Map<String, Object?>? rule}) =>
+      call("rssRuleSub.save", <String, Object?>{'rule': rule});
+  /// rssRuleSub.delete  params=id:int  returns=object(removed)
+  Future<Map<String, Object?>> rssRuleSubDelete({int? id}) =>
+      call("rssRuleSub.delete", <String, Object?>{'id': id}).then((value) => BusClient.asMap(value));
   /// rss.article.listByOrigin  params=origin:string, sort:string?, limit:int?, cursor:string?  returns=object(items:RssArticle[],total,nextCursor)
   Future<Map<String, Object?>> rssArticleListByOrigin({String? origin, String? sort, int? limit, String? cursor}) =>
       call("rss.article.listByOrigin", <String, Object?>{'origin': origin, 'sort': sort, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
@@ -147,18 +162,60 @@ extension BusClientTyped on BusClient {
   /// replaceRule.get  params=ruleId:int  returns=ReplaceRule|null
   Future<Object?> replaceRuleGet({int? ruleId}) =>
       call("replaceRule.get", <String, Object?>{'ruleId': ruleId});
+  /// replaceRule.save  params=rule:object  returns=ReplaceRule
+  Future<Object?> replaceRuleSave({Map<String, Object?>? rule}) =>
+      call("replaceRule.save", <String, Object?>{'rule': rule});
+  /// replaceRule.delete  params=ruleId:int  returns=object(removed)
+  Future<Map<String, Object?>> replaceRuleDelete({int? ruleId}) =>
+      call("replaceRule.delete", <String, Object?>{'ruleId': ruleId}).then((value) => BusClient.asMap(value));
+  /// replaceRule.setEnabled  params=id:int, enabled:bool  returns=ReplaceRule
+  Future<Object?> replaceRuleSetEnabled({int? id, bool? enabled}) =>
+      call("replaceRule.setEnabled", <String, Object?>{'id': id, 'enabled': enabled});
   /// txtTocRule.list  params=limit:int?, cursor:string?  returns=object(items:TxtTocRule[],total,nextCursor)
   Future<Map<String, Object?>> txtTocRuleList({int? limit, String? cursor}) =>
       call("txtTocRule.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// txtTocRule.save  params=rule:object  returns=TxtTocRule
+  Future<Object?> txtTocRuleSave({Map<String, Object?>? rule}) =>
+      call("txtTocRule.save", <String, Object?>{'rule': rule});
+  /// txtTocRule.delete  params=ids:number[]  returns=object(removed)
+  Future<Map<String, Object?>> txtTocRuleDelete({Object? ids}) =>
+      call("txtTocRule.delete", <String, Object?>{'ids': ids}).then((value) => BusClient.asMap(value));
+  /// txtTocRule.enable  params=ids:number[], enable:bool  returns=object(updated)
+  Future<Map<String, Object?>> txtTocRuleEnable({Object? ids, bool? enable}) =>
+      call("txtTocRule.enable", <String, Object?>{'ids': ids, 'enable': enable}).then((value) => BusClient.asMap(value));
   /// dictRule.list  params=keyword:string?, limit:int?, cursor:string?  returns=object(items:DictRule[],total,nextCursor)
   Future<Map<String, Object?>> dictRuleList({String? keyword, int? limit, String? cursor}) =>
       call("dictRule.list", <String, Object?>{'keyword': keyword, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// dictRule.save  params=rule:object, originalName:string?  returns=DictRule
+  Future<Object?> dictRuleSave({Map<String, Object?>? rule, String? originalName}) =>
+      call("dictRule.save", <String, Object?>{'rule': rule, 'originalName': originalName});
+  /// dictRule.delete  params=name:string  returns=object(removed)
+  Future<Map<String, Object?>> dictRuleDelete({String? name}) =>
+      call("dictRule.delete", <String, Object?>{'name': name}).then((value) => BusClient.asMap(value));
   /// highlightRule.list  params=limit:int?, cursor:string?  returns=object(items:HighlightTagRule[],total,nextCursor)
   Future<Map<String, Object?>> highlightRuleList({int? limit, String? cursor}) =>
       call("highlightRule.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// highlightRule.save  params=rule:object  returns=HighlightTagRule
+  Future<Object?> highlightRuleSave({Map<String, Object?>? rule}) =>
+      call("highlightRule.save", <String, Object?>{'rule': rule});
+  /// highlightRule.delete  params=id:int  returns=object(removed)
+  Future<Map<String, Object?>> highlightRuleDelete({int? id}) =>
+      call("highlightRule.delete", <String, Object?>{'id': id}).then((value) => BusClient.asMap(value));
+  /// highlightRule.enable  params=ids:number[], enable:bool  returns=object(updated)
+  Future<Map<String, Object?>> highlightRuleEnable({Object? ids, bool? enable}) =>
+      call("highlightRule.enable", <String, Object?>{'ids': ids, 'enable': enable}).then((value) => BusClient.asMap(value));
+  /// highlightRule.moveOrder  params=ids:number[]  returns=object(moved)
+  Future<Map<String, Object?>> highlightRuleMoveOrder({Object? ids}) =>
+      call("highlightRule.moveOrder", <String, Object?>{'ids': ids}).then((value) => BusClient.asMap(value));
   /// bookGroup.countByGroup  params=  returns=object(items:object(groupId,count)[],total,nextCursor)
   Future<Map<String, Object?>> bookGroupCountByGroup() =>
       call("bookGroup.countByGroup", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// bookGroup.save  params=group:object  returns=BookGroup
+  Future<Map<String, Object?>> bookGroupSave({Map<String, Object?>? group}) =>
+      call("bookGroup.save", <String, Object?>{'group': group}).then((value) => BusClient.asMap(value));
+  /// bookGroup.delete  params=groupId:int  returns=object(removed)
+  Future<Map<String, Object?>> bookGroupDelete({int? groupId}) =>
+      call("bookGroup.delete", <String, Object?>{'groupId': groupId}).then((value) => BusClient.asMap(value));
   /// toc.preview  params=bookUrl:string, ruleId:int?  returns=object(chapters:object(title,url)[])
   Future<Map<String, Object?>> tocPreview({String? bookUrl, int? ruleId}) =>
       call("toc.preview", <String, Object?>{'bookUrl': bookUrl, 'ruleId': ruleId}).then((value) => BusClient.asMap(value));
@@ -234,4 +291,13 @@ extension BusClientTyped on BusClient {
   /// source.get  params=sourceUrl:string  returns=BookSource|null
   Future<Object?> sourceGet({String? sourceUrl}) =>
       call("source.get", <String, Object?>{'sourceUrl': sourceUrl});
+  /// source.save  params=patch:object, originalUrl:string?  returns=object(sourceUrl,saved,inserted)
+  Future<Map<String, Object?>> sourceSave({Map<String, Object?>? patch, String? originalUrl}) =>
+      call("source.save", <String, Object?>{'patch': patch, 'originalUrl': originalUrl}).then((value) => BusClient.asMap(value));
+  /// source.delete  params=sourceUrl:string  returns=object(removed)
+  Future<Map<String, Object?>> sourceDelete({String? sourceUrl}) =>
+      call("source.delete", <String, Object?>{'sourceUrl': sourceUrl}).then((value) => BusClient.asMap(value));
+  /// source.import  params=text:string  returns=object(added,updated,skipped,failed,errors)
+  Future<Map<String, Object?>> sourceImport({String? text}) =>
+      call("source.import", <String, Object?>{'text': text}).then((value) => BusClient.asMap(value));
 }

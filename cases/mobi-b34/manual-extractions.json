@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.util"
+  ],
+  "stubs": [
+    {
+      "symbol": "android/util/SparseArray",
+      "path": "stubs/android/util/SparseArray.java",
+      "content": "package android.util;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.TreeMap;\n\n/**\n * 边界替身（仅 golden 闭包编译用）：android.util.SparseArray 的局部替身。\n * 语义按 Android 文档：数字 key、put 覆盖同 key、get 缺失返回 null、keyAt 按 key 升序、size 为条目数。\n * 可证：put/get/size/keyAt/valueAt、缺失键 null、覆盖写、升序迭代（s06/s07 契约行）。\n * 失效：Android 实现的删除压缩/容量与 GC 行为，以及依赖内部数组布局的任何调用方。\n */\npublic class SparseArray<E> {\n    private final TreeMap<Integer, E> map = new TreeMap<Integer, E>();\n\n    public void put(int key, E value) {\n        map.put(key, value);\n    }\n\n    public E get(int key) {\n        return map.get(key);\n    }\n\n    public E get(int key, E valueIfKeyNotFound) {\n        E value = map.get(key);\n        return value == null ? valueIfKeyNotFound : value;\n    }\n\n    public int size() {\n        return map.size();\n    }\n\n    public int keyAt(int index) {\n        List<Integer> keys = new ArrayList<Integer>(map.keySet());\n        return keys.get(index);\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public E valueAt(int index) {\n        List<Object> values = new ArrayList<Object>(map.values());\n        return (E) values.get(index);\n    }\n\n    public void remove(int key) {\n        map.remove(key);\n    }\n\n    public void delete(int key) {\n        map.remove(key);\n    }\n}\n"
+    }
+  ],
+  "replacements": []
+}

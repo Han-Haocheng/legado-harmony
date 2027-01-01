@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "stubs": [
+    {
+      "symbol": "android.os.Build",
+      "path": "android/os/Build.java",
+      "content": "package android.os;\n\n/** 平台替身：仅提供 BOMInputStream 排序分支依赖的 Build.VERSION.SDK_INT 与 VERSION_CODES.N；SDK_INT 非 final，harness 可切 23/24 取证两条分支。 */\npublic final class Build {\n    public static class VERSION {\n        public static int SDK_INT = 24;\n    }\n\n    public static class VERSION_CODES {\n        public static final int N = 24;\n    }\n}\n"
+    }
+  ],
+  "replacements": []
+}
