@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.room",
+    "android.content.Context",
+    "androidx.datastore.core",
+    "androidx.datastore.preferences.core",
+    "androidx.datastore.preferences"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.room",
+      "path": "stubs/room/Annotations.kt",
+      "stub": "../_shared-stubs/room/Annotations.kt"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android_content_Context.kt",
+      "stub": "stubs/android_content_Context.kt"
+    },
+    {
+      "symbol": "androidx.datastore.core",
+      "path": "stubs/androidx_datastore_core_DataStore.kt",
+      "stub": "stubs/androidx_datastore_core_DataStore.kt"
+    },
+    {
+      "symbol": "androidx.datastore.preferences.core",
+      "path": "stubs/androidx_datastore_preferences_core_Preferences.kt",
+      "stub": "stubs/androidx_datastore_preferences_core_Preferences.kt"
+    },
+    {
+      "symbol": "androidx.datastore.preferences",
+      "path": "stubs/androidx_datastore_preferences_PreferencesDataStore.kt",
+      "stub": "stubs/androidx_datastore_preferences_PreferencesDataStore.kt"
+    }
+  ]
+}

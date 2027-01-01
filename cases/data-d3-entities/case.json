@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "data-d3-entities",
+  "title": "data 层批 D3：实体收口 5 件（BgmPoolEntities / BookKnowledge / ReadAloudSpeech / VoicePoolEntities / LocalPreferences；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BgmPoolEntities.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BookKnowledge.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/ReadAloudSpeech.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/VoicePoolEntities.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/local/preferences/LocalPreferences.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 5 个目标 Kotlin 文件 + harness/Main.kt（prepare.mjs 从 pin commit git blob 就位到 ${refs}/data-d3-entities/closure）；边界 stub 只有 androidx.room 注解（cases/_shared-stubs/room 共享真身）、android.content.Context、androidx.datastore.core.DataStore、androidx.datastore.preferences.core.Preferences/Key 与 androidx.datastore.preferences.preferencesDataStore（case-local stubs/*.kt，仅让 LocalPreferences.kt 可编译，并让 harness 读取 delegate name）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉（19 文件）+ 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/data-d3-entities/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（84 项：16 实体 defaults/full 对账 + 3 companion 常量 + 48 键 + localDataStore name）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/data-d3-entities/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（84/84 项、5/5 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/data-d3-entities/golden.json",
+        "--actual",
+        "out/case/data-d3-entities/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 84,
+          "totalItems": 84
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 5,
+    "items": 84,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=84；5 场景 / 84 项（s01 8 / s02 13 / s03 8 / s04 6 / s05 49）。"
+  }
+}
