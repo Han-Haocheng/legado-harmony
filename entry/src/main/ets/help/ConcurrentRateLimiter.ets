@@ -58,7 +58,7 @@ function parseIntOr(text: string, fallback: number): number {
     if (error instanceof NumberFormatError) {
       return fallback;
     }
-    throw error;
+    throw error as Error;
   }
 }
 
@@ -130,7 +130,7 @@ export class ConcurrentRateLimiter {
       }
     } catch (error) {
       if (!(error instanceof NumberFormatError)) {
-        throw error;
+        throw error as Error;
       }
       next = existing;
     }
@@ -199,7 +199,7 @@ export class ConcurrentRateLimiter {
         if (error instanceof ConcurrentException) {
           await delayImpl(error.waitTime);
         } else {
-          throw error;
+          throw error as Error;
         }
       }
     }
@@ -213,7 +213,7 @@ export class ConcurrentRateLimiter {
         if (error instanceof ConcurrentException) {
           sleepBlocking(error.waitTime);
         } else {
-          throw error;
+          throw error as Error;
         }
       }
     }
