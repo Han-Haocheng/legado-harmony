@@ -39,9 +39,9 @@ assertProductPins({
   caseDir: CASE_DIR,
   fail,
   pins: [
-    ['entry/src/main/ets/utils/GsonExtensions.ets', 'e1bf7eec935aff271e807828cafc60dc9b925d1a300f81fdf3e0c7fb1a0f0bc1'],
-    ['entry/src/main/ets/utils/JsonExtensions.ets', 'ce717817f7f83fe3535805453d165733eac040c23ba0eb8dbf99341ea54f8bb7'],
-    ['entry/src/main/ets/utils/InfoMap.ets', '3febe3bbb2958d7384fc8ed691c77bc5f9ccf511e58d23fdb243ffd8c9547d8b'],
+    ['entry/src/main/ets/utils/GsonExtensions.ets', '9a18f3d4e67ac34cc34960da300d517006821a5c9bcbad143b9ace466149cad7'],
+    ['entry/src/main/ets/utils/JsonExtensions.ets', '21cc7ae975033848469c8bf8c51df6a0757fb43874aeac9ec5c6aa5b8cf8f29c'],
+    ['entry/src/main/ets/utils/InfoMap.ets', 'dea5e5d84d63450eb32c14e102a8deb918fb7289621477de2f920e6068219907'],
     ['entry/src/main/ets/utils/JsoupExtensions.ets', 'bff5b17b1c8a479df6a3299fe602319a4f4cec9f119af5d3efafbe69fac6ee51'],
     ['entry/src/main/ets/utils/ImageUtils.ets', 'df6bcf8f8c2466920606cf5f8069396bac4849f51d37a59955465d32234a765d'],
     ['entry/src/main/ets/utils/UrlUtil.ets', 'b40aedd887b927c23f00ebfe126ccf61f6b28288290847e28694ee517ae38b31'],
