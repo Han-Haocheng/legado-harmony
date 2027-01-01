@@ -1,11 +1,12 @@
+import { ContentSplitPolicy } from '../../../../model/audio/ReadAloudTypes';
+import { SpeechEmotionDetector } from './SpeechEmotionDetector';
 import {
   CanonicalSpeechParagraph,
-  ContentSplitPolicy,
   SpeechResolutionSource,
   SpeechRoleType,
-  SpeechSegmentDraft,
-} from '../../../../model/audio/ReadAloudTypes';
-import { SpeechEmotionDetector } from './SpeechEmotionDetector';
+  SpeechSegmentDraft
+} from '../../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * 确定性、与分页无关的朗读切分。

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.domain.model.settings.BookExportSettings",
+    "io.legado.app.domain.gateway.BookExportSettingsGateway",
+    "org.koin.core.context.GlobalContext"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.domain.model.settings.BookExportSettings",
+      "path": "stubs/settings_BookExportSettings.kt",
+      "content": "package io.legado.app.domain.model.settings\n\n/**\n * 边界替身（fields carrier）：CustomExportUtils 只读 enableCustomExport / exportType 两字段；\n * 上游完整实体含 exportCharset/exportToWebDav/mangaExportFormat 等 11 字段（上游 BookExportSettings.kt:8-19），本切片不消费。\n */\ndata class BookExportSettings(\n    val enableCustomExport: Boolean = false,\n    val exportType: Int = 0,\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.BookExportSettingsGateway",
+      "path": "stubs/gateway_BookExportSettingsGateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\nimport io.legado.app.domain.model.settings.BookExportSettings\n\n/**\n * 边界替身（interface slice）：CustomExportUtils 只读 currentSettings；\n * 上游还含 settings: Flow<BookExportSettings> 与 suspend update（上游 BookExportSettingsGateway.kt:6-8），本切片不消费。\n */\ninterface BookExportSettingsGateway {\n    val currentSettings: BookExportSettings\n}\n"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/koin_GlobalContext.kt",
+      "content": "package org.koin.core.context\n\n/**\n * 边界替身：上游 CustomExportUtils.kt:4,9-10 经 Koin 的 GlobalContext.get().get<BookExportSettingsGateway>()\n * 取导出设置网关；本切片只需要能按开关/导出类型拿到 currentSettings，故保留 GlobalContext.get() 与 Koin.get<T>() 两个调用面。\n * 失效范围：Koin 模块生命周期、definitions/singletons 等行为不在此替身内。\n */\nclass Koin {\n    var gateway: Any? = null\n    inline fun <reified T : Any> get(): T = gateway as T\n}\n\nobject GlobalContext {\n    private val koin = Koin()\n    @JvmStatic fun get(): Koin = koin\n}\n"
+    }
+  ]
+}

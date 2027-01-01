@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "utils-u2-formatters-encoding",
+  "title": "utils 批 U2：时间/异常/编码/BOM/UUID/导出 6 文件（ReadRecordTimeFormatter / TimeUtils / ThrowableExtensions / Utf8BomUtils / UuidExtensions / CustomExportUtils；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/ReadRecordTimeFormatter.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/TimeUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/ThrowableExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/Utf8BomUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/UuidExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/CustomExportUtils.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 6 个目标文件（prepare.mjs 从 pin commit 用 git show 读 blob，逐文件 sha256 断言：be98e9c5…/4d56fb41…/ec4cfe78…/8884cbb5…/a1e34419…/d4cd7523…）+ harness/Main.kt；唯一外部边界是 CustomExportUtils 的导出设置网关/Koin（BookExportSettings 两字段 + BookExportSettingsGateway.currentSettings + GlobalContext.get()），经 manual-extractions 内联注入，闭包自身不预置 stub。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树（含两处平台边界替身）",
+      "argv": [
+        "node",
+        "cases/utils-u2-formatters-encoding/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 11 场景（138 项：formatReadDuration / toTimeAgo / stackTraceStr / asIOException / Utf8BomUtils / nameUuid / enableCustomExport / verificationField）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/utils-u2-formatters-encoding/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（138/138 项、11/11 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/utils-u2-formatters-encoding/golden.json",
+        "--actual",
+        "out/case/utils-u2-formatters-encoding/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 138,
+          "totalItems": 138
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 11,
+    "items": 138,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=138；11 场景 / 138 项。"
+  }
+}

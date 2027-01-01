@@ -1,10 +1,10 @@
 /**
  * ReadAloudPlaybackQueue —— 上游 domain/model/readaloud/ReadAloudPlaybackQueue.kt（145 行）逐项复刻。
  *
- * 不重复落的类型（产品侧已有，直接 import）：
- *  - ReadAloudVoice / SpeechRoleType / SpeechPlanItem / CharacterPerformanceProfile -> model/audio/ReadAloudTypes.ets
- *  - ReadAloudPlaybackInfo -> 同上（上游本文件也有这个 data class，产品已落地，本文件不重复声明）
- *  - SpeechVoiceSelection -> domain/usecase/BuildSpeechPlanUseCase.ets（寄生位置，收口期归位）
+ * 不重复落的类型（规范路径在 domain/model/readaloud，直接 import）：
+ *  - ReadAloudVoice / SpeechRoleType / SpeechPlanItem / CharacterPerformanceProfile / SpeechVoiceSelection
+ *    -> domain/model/readaloud/ReadAloudSpeechModels.ets
+ *  - ReadAloudPlaybackInfo -> model/audio/ReadAloudTypes.ets（上游本文件也有这个 data class，产品已落地，本文件不重复声明）
  *
  * 形态差异：
  *  - data class -> class（readonly 字段 + 构造器默认值）；`init { require(...) }` -> 构造器内校验；
@@ -14,8 +14,15 @@
  *  - subList + binarySearch -> 手写二分（返回命中下标或插入点的负值，语义与 Kotlin 一致）；
  *  - sortedWith(compareBy(start, end)) -> sort 比较器；zipWithNext 重叠校验 -> 相邻遍历。
  */
-import { CharacterPerformanceProfile, ReadAloudVoice, SpeechPlanItem, SpeechRoleType } from '../../../model/audio/ReadAloudTypes';
-import { SpeechVoiceSelection } from '../../usecase/BuildSpeechPlanUseCase';
+
+import {
+  CharacterPerformanceProfile,
+  ReadAloudVoice,
+  SpeechPlanItem,
+  SpeechRoleType,
+  SpeechVoiceSelection
+} from './ReadAloudSpeechModels';
+
 
 export class ReadAloudPlaybackCue {
   readonly text: string;

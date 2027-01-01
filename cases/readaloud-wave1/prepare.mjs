@@ -14,7 +14,7 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/help/audio/ReadAloudEngineCatalog.ets',
-     '40821ce9beddae5f11148e6635e36fedffc63e5c3fd58c5005860fa897dae4d7'],
+     '29aa923cef961c997b7aec10f8b640e0c774246dadee8b63bc8bc73aaae58a97'],
     ['entry/src/main/ets/service/audio/ReadAloudWiring.ets',
      '1ccbbc0b58e5693310fe8e204f980a8d6336dc8de21326c7acaf6a6d547bf5fa'],
     ['entry/src/main/ets/service/audio/BaseReadAloudService.ets',

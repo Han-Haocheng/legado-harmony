@@ -16,12 +16,14 @@ const REPO = join(realpathSync(HERE), '..', '..', '..');
 const TREE = join(HERE, '..', '.tmp', 'tree');
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/resolve/LocalCharacterSpeakerResolver.ets', '954bf81d979366256da658d59bbb1490ed9e127dc89e02ed91da361ccd895022'],
-  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '0632ef6d3db11e6749a8a490d9233a9e1fe6cda8784c938c38c02b60edf19aa1'],
+  ['entry/src/main/ets/help/readaloud/resolve/LocalCharacterSpeakerResolver.ets', '6695a4950aea8e3b0ea200dd527af7bbf1c2ffc45bbff74ea7728a5f8027f53d'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', '286abcf4a230d31e95459a6f925dfc8a7beaaacd07f89b812f7188169d5b478d'],
-  ['entry/src/main/ets/domain/usecase/ResolveLocalSpeakersUseCase.ets', 'c831bee5adf9c28c5657ea6e4ac67ea4ae17a0ece910ad16bb3ebb9c7ccf0829'],
+  ['entry/src/main/ets/domain/usecase/ResolveLocalSpeakersUseCase.ets', 'a797e84a011e887844919b64f4ceb76cbf300bdf7b51f93ccc95ade559e33fdc'],
   ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', 'd4029917cd01c42a8d7c649b932eb122791cd5fdcace27e0ab2711fbf4cd663b'],
-  ['entry/src/main/ets/data/repository/ChapterSpeechRepository.ets', '8d868f6edc1427cd08862cf9bfc8b61476cefd20f2ff87b13373ef7deabee5d2'],
+  ['entry/src/main/ets/data/repository/ChapterSpeechRepository.ets', '4851bf5c5edf8aad4e967ef8c00fb1926d0b72aaec872f9ef927868cb1f9b468'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', '12f130890ff17dd660e335137a0e25355fda1c24e9ab75957a82aa3d1d7f4c2e'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
 ];
 const COPY_SET = PRODUCT_PIN_SHA.map((pin) => [pin[0], pin[0].replace(/\.ets$/, '.ts')]);
 

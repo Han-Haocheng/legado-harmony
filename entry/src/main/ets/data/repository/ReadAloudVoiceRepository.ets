@@ -1,5 +1,9 @@
-import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
-import { BookVoiceBinding } from '../../domain/model/readaloud/BookVoiceBinding';
+
+import {
+  ReadAloudVoice,
+  BookVoiceBinding
+} from '../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * 音色 / 书籍-音色绑定仓储契约 —— 上游 app/src/main/java/io/legado/app/data/repository/ReadAloudVoiceRepository.kt

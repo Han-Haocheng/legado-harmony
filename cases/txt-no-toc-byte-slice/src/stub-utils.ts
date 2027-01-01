@@ -28,9 +28,6 @@ export class InputStream {
   available() { return this.bytes.length - this.pos; }
   close() {}
 }
-export function hasBom(buffer) {
-  return buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf;
-}
 export function isBlank(s) { return s.trim().length === 0; }
 export function isNullOrBlank(s) { return s === null || s === undefined || isBlank(s); }
 export function substringAfter(s, d) { const i = s.indexOf(d); return i < 0 ? s : s.substring(i + d.length); }

@@ -1,5 +1,6 @@
 import { ReadAloudVoiceEntity } from '../../data/entities/ReadAloudVoiceEntity';
 import { sha256Hex } from '../model/readaloud/SpeechHash';
+import { VoiceCatalogEntry } from '../model/readaloud/ReadAloudSpeechModels';
 
 /**
  * 上游 domain/usecase/SyncReadAloudVoicesUseCase.kt（103 行）的 1:1 落地。
@@ -12,36 +13,13 @@ import { sha256Hex } from '../model/readaloud/SpeechHash';
  *    engineType 在 removeMissingEngineTypes 里直接删，否则置 available=false。
  *
  * TODO(接入)：
- *  1. 上游 domain/model/readaloud/TtsCatalogModels.kt 的 VoiceCatalogEntry 未移植 → 本文件内联；
+ *  1. 上游 ReadAloudSpeechModels.kt 的 VoiceCatalogEntry 从规范路径 domain/model/readaloud/ReadAloudSpeechModels.ets import；
  *  2. 上游 domain/gateway/ReadAloudVoiceGateway.kt 未移植 → 同名端口；产品实体用 data/entities/ReadAloudVoiceEntity
  *     （字段与上游 ReadAloudVoice 逐个对齐，可直接当行类型）；
  *  3. **稳定 id 已落地**：上游 SpeechIdentity.voiceId 用 SHA-256(`engineType\0engineId\0speakerId`).take(32)，
  *     现由 `domain/model/readaloud/SpeechHash.ets` 的 sha256Hex（纯 TS，与 Node crypto 对拍 0 差异）提供；
  *     stableId() 按其口径生成，**不用 MD5**（MD5 会写出与上游不同的 id，同一音色会重复入库）。
  */
-export class VoiceCatalogEntry {
-  engineType: string;
-  engineId: string;
-  speakerId: string;
-  displayName: string;
-  traitsJson: string;
-  emotionCatalogJson: string;
-  managedBy: string;
-  sourceRevision: number;
-
-  constructor(engineType: string, engineId: string, speakerId: string, displayName: string,
-    traitsJson: string, emotionCatalogJson: string, managedBy: string, sourceRevision: number) {
-    this.engineType = engineType;
-    this.engineId = engineId;
-    this.speakerId = speakerId;
-    this.displayName = displayName;
-    this.traitsJson = traitsJson;
-    this.emotionCatalogJson = emotionCatalogJson;
-    this.managedBy = managedBy;
-    this.sourceRevision = sourceRevision;
-  }
-}
-
 export class SyncReadAloudVoicesResult {
   inserted: number;
   updated: number;

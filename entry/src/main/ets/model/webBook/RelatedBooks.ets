@@ -4,7 +4,7 @@ import { SearchBook } from '../../data/entities/SearchBook';
 import { ResolvedExploreResult, WebBook } from './WebBook';
 import { Debug } from '../Debug';
 import { Logger } from '../../utils/AppLog';
-import { stackTraceStr } from '../../utils/StackTraceStr';
+import { stackTraceStr } from '../../utils/ThrowableExtensions';
 
 /**
  * 上游 model/webBook/RelatedBooks.kt（86 行）的 1:1 落地。
