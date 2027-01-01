@@ -15,6 +15,7 @@ import {
   ChapterSpeechAnalysis,
   ChapterSpeechAnalysisResult
 } from '../model/readaloud/ReadAloudSpeechModels';
+import { ChapterSpeechGateway } from '../gateway/ChapterSpeechGateway';
 
 
 /**
@@ -25,21 +26,12 @@ import {
  * 生成草稿 → 逐段落定 id（analysisId+段号+起止）→ 有需要解析说话人的段（Character/Thought）
  * 就标 Partial，否则 Success → 整份落库（analysis + segments）。
  *
+ * 依赖（已收口）：ChapterSpeechGateway 从 canonical domain/gateway/ChapterSpeechGateway.ets import
+ *   （上游 domain/gateway/ChapterSpeechGateway.kt，6 个方法；本文件只调用 getAnalysis/getSegments/saveAnalysis）。
  * TODO(接入)：
- *  1. 上游 domain/gateway/ChapterSpeechGateway 没有接口文件（产品的 ChapterSpeechRepository 直接吃 DAO），
- *     本文件声明同名端口，等 ci-impl 抽出 gateway 后换 import；
- *  2. ChapterSpeechAnalysis / ChapterSpeechAnalysisResult 均从规范位置 domain/model/readaloud/ReadAloudSpeechModels.ets import；
- *  3. `suspend` → `async`；`operator fun invoke` → `invoke`。
+ *  1. ChapterSpeechAnalysis / ChapterSpeechAnalysisResult 均从规范位置 domain/model/readaloud/ReadAloudSpeechModels.ets import；
+ *  2. `suspend` → `async`；`operator fun invoke` → `invoke`。
  */
-export interface ChapterSpeechGateway {
-  getAnalysis(bookUrl: string, chapterIndex: number, contentHash: string,
-    resolverVersion: string): Promise<ChapterSpeechAnalysis | null>;
-
-  getSegments(analysisId: string): Promise<ChapterSpeechSegment[]>;
-
-  saveAnalysis(analysis: ChapterSpeechAnalysis, segments: ChapterSpeechSegment[]): Promise<void>;
-}
-
 export class AnalyzeChapterSpeechUseCase {
   private readonly chapterSpeechGateway: ChapterSpeechGateway;
 
