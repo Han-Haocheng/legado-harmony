@@ -16,7 +16,7 @@
  * 「一个 kind 枚举 + 一个带载荷字段的类」，字段名沿用上游命名。
  */
 
-import { BookshelfConflict, ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
+import { BookshelfConflict, ConflictBookSummary } from '../../../domain/model/BookshelfConflict';
 import { SearchBook } from '../../../data/entities/SearchBook';
 import { ReadRecordTimelineDay } from '../../../data/entities/readRecord/ReadRecordTimelineDay';
 import { ChangeSourceMigrationOptions } from '../../../domain/model/ChangeSourceMigrationOptions';

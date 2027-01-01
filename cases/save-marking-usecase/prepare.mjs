@@ -13,7 +13,7 @@ const repoRoot = resolve(caseDir, "../..");
 // 本 case 的金标准与下列产品文件同源：产品漂移即本 case 需复跑，prepare 直接 fail-closed 退 2。
 const PRODUCTS = [
   ["entry/src/main/ets/domain/usecase/SaveMarkingUseCase.ets",
-   "4326443d589bd91ae0687beb4cadf93cf803db95a66ea0a0fbb76efc5471c01d"],
+   "9641dac0a3afdd1d6f30fe513c0e45eb1e0de3f42f204f38b714d7f2ed4f2d7c"],
 ];
 const sha256Hex = (buf) => createHash("sha256").update(buf).digest("hex");
 for (const [rel, want] of PRODUCTS) {

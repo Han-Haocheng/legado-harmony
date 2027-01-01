@@ -8,7 +8,7 @@ import { BookKnowledgeDao } from '../../../data/dao/BookKnowledgeDao';
 import { BookCastMemoryDao } from '../../../data/dao/BookCastMemoryDao';
 import { CastMarkers } from '../../../feature/reader/core/cast/CastMarkers';
 import { CastSyntaxStore } from '../../../feature/reader/core/cast/CastSyntaxStore';
-import { BookVoiceBinding } from '../../../domain/model/readaloud/BookVoiceBinding';
+
 import { VoicePoolStore } from './VoicePoolStore';
 import { CastVoicePicker } from './CastVoicePicker';
 import { CastProfileMirror } from './CastProfileMirror';
@@ -16,6 +16,8 @@ import { VoiceEffectStore } from '../effect/VoiceEffectStore';
 import { CastAssignmentStore, CastCandidate } from './CastAssignmentStore';
 import { CastMemoryMirror } from './CastMemoryMirror';
 import { util } from '@kit.ArkTS';
+import { BookVoiceBinding } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * BookCastStore —— 上游 help/readaloud/cast/BookCastStore.kt（371 行，object）逐项复刻。

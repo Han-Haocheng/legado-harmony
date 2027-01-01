@@ -1,10 +1,12 @@
+
 import {
   CanonicalSpeechParagraph,
   ChapterSpeechSegment,
   SpeechResolutionSource,
   SpeechRoleType,
-} from '../../../model/audio/ReadAloudTypes';
-import { SpeakerCharacter } from '../../../domain/usecase/ResolveLocalSpeakersUseCase';
+  SpeakerCharacter
+} from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * LocalCharacterSpeakerResolver —— 上游 help/readaloud/resolve/LocalCharacterSpeakerResolver.kt

@@ -20,8 +20,7 @@ import { ReadAloud, ReadAloudPlayRequest } from '../../../model/audio/ReadAloud'
 import {
   ReadAloudPlaybackInfo,
   ReadAloudSessionState,
-  ReadAloudSessionStatus,
-  ReadAloudVoice,
+  ReadAloudSessionStatus
 } from '../../../model/audio/ReadAloudTypes';
 import { ReadAloudSessionStore } from '../../../model/audio/ReadAloudSessionStore';
 import { TtsCapability } from '../../../help/audio/TtsEnginePort';
@@ -44,6 +43,8 @@ import {
   ReadAloudVoiceItem,
 } from './ReadAloudContract';
 import { Logger } from '../../../utils/AppLog';
+import { ReadAloudVoice } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 export class ReadAloudViewModel {
   private static readonly TAG: string = 'ReadAloudViewModel';

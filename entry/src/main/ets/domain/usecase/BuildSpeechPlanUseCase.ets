@@ -1,14 +1,7 @@
 import {
-  ChapterSpeechSegment, CharacterPerformanceProfile, ReadAloudVoice, SpeechPlanItem, SpeechRoleType
-} from '../../model/audio/ReadAloudTypes';
-import { BookVoiceBinding } from '../model/readaloud/BookVoiceBinding';
-
-/** 旁白/兜底音色选择（上游 domain/model/readaloud/SpeechVoiceSelection 的最小投影） */
-export interface SpeechVoiceSelection {
-  /** 上游命名是 voice（不是 primary） */
-  voice: ReadAloudVoice | null;
-  fallbackVoices: ReadAloudVoice[];
-}
+  BookVoiceBinding, ChapterSpeechSegment, CharacterPerformanceProfile, ReadAloudVoice, SpeechPlanItem,
+  SpeechRoleType, SpeechVoiceSelection
+} from '../model/readaloud/ReadAloudSpeechModels';
 
 /**
  * 音色数据源（上游 domain/gateway/ReadAloudVoiceGateway 的最小投影）。
@@ -143,7 +136,7 @@ export class BuildSpeechPlanUseCase {
         fallback.push(candidate);
       }
     }
-    const selection: SpeechVoiceSelection = { voice: primary, fallbackVoices: fallback };
+    const selection: SpeechVoiceSelection = new SpeechVoiceSelection(primary, fallback);
     return selection;
   }
 

@@ -10,9 +10,11 @@ import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { ChapterRoleAssignmentDao } from '../../../data/dao/ChapterRoleAssignmentDao';
 import { BookDao } from '../../../data/dao/BookDao';
 import { CastGroupRow, CastPoolRow, CastPoolDetail, CastMemberRow } from './CastPoolModels';
-import { ReadAloudVoice } from '../../../model/audio/ReadAloudTypes';
+
 import { util } from '@kit.ArkTS';
 import { Logger } from '../../../utils/AppLog';
+import { ReadAloudVoice } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * VoicePoolStore —— 上游 help/readaloud/cast/VoicePoolStore.kt（525 行，object）逐项复刻。
