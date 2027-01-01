@@ -9,7 +9,7 @@ import {
   ReadRecordOverviewUiState,
   StatItem,
 } from './ReadRecordModels';
-import { GetReadRecordOverviewUseCase } from './ReadRecordOverviewUseCase';
+import { GetReadRecordOverviewUseCase } from '../../../domain/usecase/readRecord/GetReadRecordOverviewUseCase';
 import { ReadingTimeBarChartCard, ReadRecordStatsCard } from './ReadRecordCharts';
 import { Logger } from '../../../utils/AppLog';
 import { HosColors, HosRadius, HosSpacing, HosType } from '../../theme/HosTokens';
