@@ -48,7 +48,10 @@ export struct AiChatRouteScreen {
       this.ready = false;
       return;
     }
-    const model = new AiChatModel(chatPort, this.profilePort, this.generation);
+    // 批 4d：宿主未显式传 generation 时回落到 AppModule 装配的 AiGenerationPort（未配置模型时生成报可读错误）
+    const generation: AiGenerationPort | null = this.generation !== null
+      ? this.generation : AppModule.aiChatGenerationOrNull;
+    const model = new AiChatModel(chatPort, this.profilePort, generation);
     this.model = model;
     model.bind(() => {
       this.ui = model.snapshot();

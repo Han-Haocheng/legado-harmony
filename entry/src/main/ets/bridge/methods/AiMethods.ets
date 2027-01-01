@@ -30,17 +30,38 @@
  * `rename`/`reasoning.set` 回读会话，会话不存在返回 null；`message.save` 的 parentMessageId 缺省/空串一律 null，
  * thinkingDuration 缺省 0（同 `AiChatGateway.kt:18-20`）；`partsJson` 交给端口既有 `AiMessagePartJson.decode`（坏 JSON 回退空数组，同上游）。
  * `ai.branch.select` 目标消息缺失时端口仍 no-op 返回（同上游），`selected` 恒 true（写操作受理）。
+ *
+ * ===== 批 4d 流式 1 点（issue #571）=====
+ * | 方法 | 入参 | 出参 | canonical / 上游依据（文件:行） |
+ * |---|---|---|---|
+ * | `ai.chat.send` | `conversationId:string, content:string, reasoningLevel?:string, bookName?:string, chapterTitle?:string` | RPC 快返 `{runId}`；增量/终帧走事件 `ai.stream` | 复用 canonical `AiChatGenerationAdapter`（`domain/gateway/ai/AiChatGenerationAdapter.ets`，AiGenerationPort 实现）→ `AiChatGenerationUseCase`（`domain/usecase/AiChatGenerationUseCase.ets`：buildRequest/generate/buildAssistantParts）+ `AiProviderRegistry`（`data/repository/ai/AiProviderRegistry.ets`）+ 三协议 handler；上游对话生成 `domain/usecase/AiChatGenerationUseCase.kt` / `ui/ai/chat/AiChatViewModel.kt`（sendMessage）；doc 依据 `ui/ai/AiChatRouteScreen.ets:46`（AppModule.aiChatPortOrNull / AiGenerationPort 生成链） |
+ *
+ * 批 4d 口径：
+ *   - `ai.chat.send` 是异步 run：RPC 先回 `{runId}`，再异步准备（会话存在性 / 推理档位缺省取会话存储值 / 历史 id = 会话 selected 消息，若末尾是已落库的本轮 user 消息且文本等于 content 则排除）→ 生成。
+ *   - 增量推 `ai.stream`（frame.done=false、frame.error=null；payload `{runId, conversationId, delta}`）：delta.kind = 'text' | 'reasoning' | 'toolCall'；
+ *     text/reasoning 带 `text`；toolCall 带 `toolCallId/toolName/argumentsDelta`（按 AiChatDeltaListener 可得字段）。
+ *     整 run 终帧（frame.done=true）：成功 payload `{runId, conversationId, partsJson, error:null}`；失败 payload `{runId, conversationId, partsJson:null, error:可读串}`
+ *     且 frame.error 填同一可读串；同一 run 只发一次终帧。多 run 并发以 payload.runId 区分。
+ *   - 本桥不落库（不调 chatPort.saveMessage / ai.message.save）：终帧只回传 assistant partsJson，由 Flutter 侧走既有 `ai.message.save` 落库；
+ *     canonical 生成用例无保存语义，无重复写。可选 assistantMessageId 不产生（桥没写库，id 由 Flutter 落库后从返回行取）。
+ *   - 同会话并发 send 冲突由 bridge 自行处理：该会话已有活动 run 时直接 err 信封（可读串带活动 runId），同一 run 终帧只发一次；
+ *     不同会话可并发多 run（每 run 新建独立 AiGenerationPort 实例，隔离 AiChatGenerationUseCase 的 cancel/activeHandler 状态）。
+ *   - 不提供 `ai.chat.stop`（批 4a 裁定）；端口 cancel() 保留（ArkTS 对话页 / 未来 stop 用）。runId 仅用于事件关联与冲突提示。
+ *   - 本桥不写库；传输失败/未配置模型等 run 内错误走终帧 frame.error（可读串，fail-closed），参数非法/同会话冲突走 RPC err 信封。
  */
 import { AppModule } from '../../di/AppModule';
 import { AiChatConversation } from '../../data/entities/AiChatConversation';
 import { AiChatMessage } from '../../data/entities/AiChatMessage';
 import { AiProviderProfile } from '../../data/entities/AiProviderProfile';
 import { AiModelProfile } from '../../data/entities/AiModelProfile';
-import { AiChatPort, AiModelSelection } from '../../domain/gateway/ai/AiChatPorts';
-import { AiTaskPresetConfig, AiTaskType } from '../../domain/model/AiModels';
+import { AiChatDeltaListener, AiChatPort, AiChatRequestInput, AiGenerationPort,
+  AiModelSelection } from '../../domain/gateway/ai/AiChatPorts';
+import { AiMessageRole, AiReasoningLevel, AiTaskPresetConfig, AiTaskType } from '../../domain/model/AiModels';
+import { AiMessagePart, AiMessagePartJson, AiTextPart } from '../../domain/model/AiMessageParts';
 import { BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn, arktsCodeOf, errorMessageOf,
   paramInt, paramString } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
+import { AI_STREAM_TOPIC, BusSubscriptions } from '../BusSubscriptions';
 
 function conversationRow(item: AiChatConversation): BusMap {
   const row: BusMap = new Map<string, Object | null>();
@@ -323,6 +344,171 @@ async function runReasoningSet(params: BusMap): Promise<BusMap | null> {
   return updated === null ? null : conversationRow(updated);
 }
 
+// ===== 批 4d：ai.chat.send（AI 流式生成；事件 ai.stream）=====
+
+let aiChatRunSeq: number = 0;
+
+class AiChatRunState {
+  readonly runId: string;
+  readonly conversationId: string;
+  terminalPublished: boolean = false;
+
+  constructor(runId: string, conversationId: string) {
+    this.runId = runId;
+    this.conversationId = conversationId;
+  }
+}
+
+/** 会话级活动 run（conversationId -> state）：同会话并发 send 拒绝（冲突由 bridge 自行处理） */
+const aiChatActiveRuns: Map<string, AiChatRunState> = new Map<string, AiChatRunState>();
+
+/** 进程内唯一 runId（RPC 快返；多 run 并发靠 payload.runId 区分） */
+function nextAiChatRunId(): string {
+  aiChatRunSeq = aiChatRunSeq + 1;
+  return 'ai-' + Date.now().toString() + '-' + aiChatRunSeq.toString();
+}
+
+/** reasoningLevel 入参：枚举名（AUTO/HIGH/…）或存储值（auto/high/…）均可；非法值 fail-closed */
+function chatReasoningLevelOfParam(params: BusMap): string | null {
+  const raw: string | null = paramString(params, 'reasoningLevel');
+  if (raw === null || raw.length === 0) {
+    return null;
+  }
+  for (let i = 0; i < AiReasoningLevel.ORDER.length; i++) {
+    const level: string = AiReasoningLevel.ORDER[i];
+    if (level === raw || AiReasoningLevel.storageValue(level) === raw) {
+      return level;
+    }
+  }
+  throw new Error('ai.chat.send reasoningLevel 非法：' + raw);
+}
+
+/** 可选文本参数：缺省/空串 → null */
+function chatOptionalText(params: BusMap, key: string): string | null {
+  const raw: string | null = paramString(params, key);
+  if (raw === null || raw.length === 0) {
+    return null;
+  }
+  return raw;
+}
+
+/** partsJson 里的正文（text 分片拼接），用于本轮 user 消息比对 */
+function chatMessageText(partsJson: string): string {
+  const parts: AiMessagePart[] = AiMessagePartJson.decode(partsJson);
+  let text: string = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i] instanceof AiTextPart) {
+      text += (parts[i] as AiTextPart).text;
+    }
+  }
+  return text;
+}
+
+/**
+ * 历史消息 id（AiChatRequestInput.historyParts，同 AiChatModel 语义：selected 消息按 createdAt 升序）。
+ * 若调用方已先用 ai.message.save 落库本轮 user 消息，末尾那条同文本 user 消息从历史排除（buildRequest 会追加本轮 user）。
+ */
+async function chatHistoryMessageIds(conversationId: string, content: string): Promise<string[]> {
+  const port: AiChatPort = requireChatPort();
+  const messages: AiChatMessage[] = await port.listMessages(conversationId);
+  const selected: AiChatMessage[] = [];
+  for (let i = 0; i < messages.length; i++) {
+    if (messages[i].isSelected) {
+      selected.push(messages[i]);
+    }
+  }
+  let end: number = selected.length;
+  if (end > 0) {
+    const last: AiChatMessage = selected[end - 1];
+    if (last.role === AiMessageRole.USER && chatMessageText(last.partsJson).trim() === content) {
+      end = end - 1;
+    }
+  }
+  const ids: string[] = [];
+  for (let i = 0; i < end; i++) {
+    ids.push(selected[i].id);
+  }
+  return ids;
+}
+
+function aiStreamDeltaPayload(runId: string, conversationId: string, kind: string, text: string | null,
+  toolCallId: string | null, toolName: string | null, argumentsDelta: string | null): BusMap {
+  const delta: BusMap = new Map<string, Object | null>();
+  delta.set('kind', kind);
+  if (kind === 'toolCall') {
+    delta.set('toolCallId', toolCallId);
+    delta.set('toolName', toolName);
+    delta.set('argumentsDelta', argumentsDelta);
+  } else {
+    delta.set('text', text);
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('runId', runId);
+  payload.set('conversationId', conversationId);
+  payload.set('delta', delta);
+  return payload;
+}
+
+/** 整 run 终帧（frame.done=true；同一 run 只发一次）：成功 partsJson 非空 / 失败 frame.error + payload.error 可读串 */
+function publishAiStreamTerminal(state: AiChatRunState, partsJson: string | null, error: string | null): void {
+  if (state.terminalPublished) {
+    return;
+  }
+  state.terminalPublished = true;
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('runId', state.runId);
+  payload.set('conversationId', state.conversationId);
+  payload.set('partsJson', partsJson);
+  payload.set('error', error);
+  BusSubscriptions.publishTopic(AI_STREAM_TOPIC, payload, true, error);
+}
+
+async function executeAiChatRun(state: AiChatRunState, content: string, reasoningLevelParam: string | null,
+  bookName: string | null, chapterTitle: string | null): Promise<void> {
+  try {
+    const port: AiChatPort = requireChatPort();
+    const conversation: AiChatConversation | null = await port.getConversation(state.conversationId);
+    if (conversation === null) {
+      throw new Error('ai.chat.send 会话不存在：' + state.conversationId);
+    }
+    const reasoningLevel: string = reasoningLevelParam !== null ? reasoningLevelParam
+      : AiReasoningLevel.fromStorage(conversation.reasoningLevel, AiReasoningLevel.AUTO);
+    const historyParts: string[] = await chatHistoryMessageIds(state.conversationId, content);
+    const input: AiChatRequestInput = new AiChatRequestInput(state.conversationId, content,
+      reasoningLevel, bookName, chapterTitle, historyParts);
+    const generation: AiGenerationPort | null = AppModule.createAiChatGenerationOrNull();
+    if (generation === null) {
+      throw new Error('AI 数据层未就绪：AppModule.aiChatPortOrNull 为 null');
+    }
+    const listener: AiChatDeltaListener = new AiChatDeltaListener();
+    listener.onText = (delta: string): void => {
+      BusSubscriptions.publishTopic(AI_STREAM_TOPIC,
+        aiStreamDeltaPayload(state.runId, state.conversationId, 'text', delta, null, null, null),
+        false, null);
+    };
+    listener.onReasoning = (delta: string): void => {
+      BusSubscriptions.publishTopic(AI_STREAM_TOPIC,
+        aiStreamDeltaPayload(state.runId, state.conversationId, 'reasoning', delta, null, null, null),
+        false, null);
+    };
+    listener.onToolCall = (id: string | null, name: string | null, argumentsDelta: string | null): void => {
+      BusSubscriptions.publishTopic(AI_STREAM_TOPIC,
+        aiStreamDeltaPayload(state.runId, state.conversationId, 'toolCall', null, id, name, argumentsDelta),
+        false, null);
+    };
+    const partsJson: string = await generation.generate(input, listener);
+    publishAiStreamTerminal(state, partsJson, null);
+  } catch (error) {
+    const caught: Object = error as Object;
+    publishAiStreamTerminal(state, null, errorMessageOf(caught));
+  } finally {
+    if (aiChatActiveRuns.get(state.conversationId) === state) {
+      aiChatActiveRuns.delete(state.conversationId);
+    }
+  }
+}
+
+
 class ConversationListHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runConversationList(params).then((payload: BusMap): void => { ok(payload); })
@@ -414,6 +600,44 @@ class ReasoningSetHandler implements BusHandler {
   }
 }
 
+class ChatSendHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    try {
+      const conversationId: string = paramString(params, 'conversationId') ?? '';
+      if (conversationId === '') {
+        throw new Error('ai.chat.send 需要 conversationId');
+      }
+      const content: string = (paramString(params, 'content') ?? '').trim();
+      if (content.length === 0) {
+        throw new Error('ai.chat.send 需要非空 content');
+      }
+      const reasoningLevelParam: string | null = chatReasoningLevelOfParam(params);
+      const bookName: string | null = chatOptionalText(params, 'bookName');
+      const chapterTitle: string | null = chatOptionalText(params, 'chapterTitle');
+      const active: AiChatRunState | undefined = aiChatActiveRuns.get(conversationId);
+      if (active !== undefined) {
+        throw new Error('ai.chat.send 该会话已有进行中的生成（runId=' + active.runId + '），请等待其结束');
+      }
+      const state: AiChatRunState = new AiChatRunState(nextAiChatRunId(), conversationId);
+      aiChatActiveRuns.set(conversationId, state);
+      const payload: BusMap = new Map<string, Object | null>();
+      payload.set('runId', state.runId);
+      // RPC 先回 {runId}，再异步生成并推 ai.stream
+      ok(payload);
+      executeAiChatRun(state, content, reasoningLevelParam, bookName, chapterTitle)
+        .catch((error: Object): void => {
+          publishAiStreamTerminal(state, null, errorMessageOf(error));
+          if (aiChatActiveRuns.get(conversationId) === state) {
+            aiChatActiveRuns.delete(conversationId);
+          }
+        });
+    } catch (error) {
+      const caught: Object = error as Object;
+      err(arktsCodeOf(caught), errorMessageOf(caught), null);
+    }
+  }
+}
+
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function aiMethodSpecs(): BusMethodSpec[] {
   return [
@@ -429,6 +653,7 @@ export function aiMethodSpecs(): BusMethodSpec[] {
     { name: 'ai.conversation.rename', params: 'id:string, title:string', returns: 'AiChatConversation', handler: new ConversationRenameHandler() },
     { name: 'ai.message.save', params: 'conversationId:string, role:string, partsJson:string, parentMessageId:string?, thinkingDuration:int?', returns: 'AiChatMessage', handler: new MessageSaveHandler() },
     { name: 'ai.branch.select', params: 'messageId:string', returns: 'object(selected)', handler: new BranchSelectHandler() },
-    { name: 'ai.reasoning.set', params: 'conversationId:string, level:string', returns: 'AiChatConversation', handler: new ReasoningSetHandler() }
+    { name: 'ai.reasoning.set', params: 'conversationId:string, level:string', returns: 'AiChatConversation', handler: new ReasoningSetHandler() },
+    { name: 'ai.chat.send', params: 'conversationId:string, content:string, reasoningLevel:string?, bookName:string?, chapterTitle:string?', returns: 'object(runId)', handler: new ChatSendHandler() }
   ];
 }

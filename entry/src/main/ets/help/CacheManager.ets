@@ -10,14 +10,14 @@
  *
  * 上游依赖 → 本端对应：
  *  - appDb.cacheDao（Room 同步）          -> data/dao/CacheDao（Promise 形态，见 installCacheManagerDao）
- *  - ACache（磁盘缓存，saveTime 过期头）   -> 本文件文件段（@ohos.file.fs + ADATE 头）
+ *  - ACache（磁盘缓存，saveTime 过期头）   -> utils/ACache.ets（1:1：key.hashCode() 文件名 + 原样日期头；
+ *    2027-01-02 #686 收口：本文件原 ADATE01/safeFileName 私有文件段删除，改走 ACache.getByDir）
  *  - LruCache                             -> 本文件 MemoryLru 段（访问序 + 容量淘汰，sizeOf=UTF-8 字节）
  *  - QueryTTF / queryTTFMap               -> 不搬：本端无 QueryTTF 类型（C 类字体链未移植），AppCacheManager 只保留 clearSourceVariables
  *
  * 1:1 缺口语明（写清失效范围，不把替身描述成上游语义）：
- *  1. ACache 的 saveTime 字节头：上游 Utils.newStringWithDateInfo 的精确字节排布不照抄，
- *     本端按「同思路」自定格式（ADATE01 魔数 + 8 位十六进制头长 + 16 位十六进制绝对过期时刻 + 内容）。
- *     失效范围：上游手工写入的缓存文件不被本端识别，反之亦然；键空间语义（md5 键）一致。
+ *  1. ACache 文件段字节头已与上游逐字节一致（<13 位毫秒>-<秒> + 空格；见 utils/ACache.ets）；
+ *     失效范围：上游 ACache 的 Bitmap/Drawable/Serializable 重载以字节透传承载，跨端读取这些类型仍需调用方编解码。
  *  2. memorySize()：上游 Kotlin 扩展按字节计；本端等价取 UTF-8 字节数。
  *  3. CookieStore/CookieManager 与 CacheManager 共用同一 memoryLruCache（上游事实）；本端
  *     CookieStore 暂用 help/http 自己的 cookieMemoryCache，两处内存图不共享——A2-F2（cookie 面）
@@ -27,8 +27,8 @@
  * 线程与异步边界：L3 宿主回调必须同步返回。DB 是 Promise → 同步面「读走内存（Worker 启动预热），
  * 写 fire-and-forget + 失败落日志」；这正是上游「DB 命中后 putMemory 回填」行为的常驻化。
  */
-import fs from '@ohos.file.fs';
 import { util } from '@kit.ArkTS';
+import { ACache } from '../utils/ACache';
 import { Cache } from '../data/entities/Cache';
 import { CacheDao } from '../data/dao/CacheDao';
 import { Logger } from '../utils/AppLog';
@@ -36,11 +36,8 @@ import { Logger } from '../utils/AppLog';
 /** 上游 memoryLruCache 容量：50MB。 */
 const MEMORY_CACHE_MAX_BYTES: number = 1024 * 1024 * 50;
 
-/** 本端 ADate 头魔数（见文件头缺口 1）。 */
-const ADATE_MAGIC: string = 'ADATE01';
-
-/** 磁盘缓存文件名最长，超长截断并补内容哈希短尾。 */
-const FILENAME_MAX: number = 200;
+/** ACache 实例缓存（cacheRootDir 变更后清空，下次 getFileCache 重建）。 */
+let fileCache: ACache | null = null;
 
 /** 内存 LRU（访问序）：Map 保插入序，get/put 刷新到尾部，超容量从最旧端淘汰。 */
 class MemoryLru {
@@ -125,84 +122,18 @@ let cacheRootDir: string | null = null;
 
 export function installCacheRoot(dir: string): void {
   cacheRootDir = dir;
+  fileCache = null;
 }
 
-function safeFileName(key: string): string {
-  let name: string = '';
-  for (let i: number = 0; i < key.length; i++) {
-    const c: string = key.charAt(i);
-    const code: number = key.charCodeAt(i);
-    const ok: boolean = (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5A)
-      || (code >= 0x61 && code <= 0x7A) || c === '.' || c === '_' || c === '-';
-    name += ok ? c : '_';
-    if (name.length >= FILENAME_MAX) {
-      break;
-    }
-  }
-  if (name.length === 0) {
-    name = '_';
-  }
-  if (key.length > name.length) {
-    let h: number = 0;
-    for (let i: number = 0; i < key.length; i++) {
-      h = (h * 31 + key.charCodeAt(i)) | 0;
-    }
-    name += '-' + (h >>> 0).toString(16);
-  }
-  return name;
-}
-
-function filePathOf(key: string): string | null {
+/** 文件段 = utils/ACache.ets 的 canonical 实例（目录 <cacheRoot>/ACache，与上游 ACache.get() 子目录同名）。 */
+function getFileCache(): ACache | null {
   if (cacheRootDir === null) {
     return null;
   }
-  return cacheRootDir + '/' + safeFileName(key);
-}
-
-/** ADATE 头：ADATE01 + 8 位十六进制(头总长) + 16 位十六进制(绝对过期时刻, 0=永不过期) + 内容。 */
-function wrapWithDeadline(saveTime: number, content: string): string {
-  if (saveTime === 0) {
-    return content;
+  if (fileCache === null) {
+    fileCache = ACache.getByDir(cacheRootDir + '/ACache');
   }
-  const deadline: number = Date.now() + saveTime * 1000;
-  return ADATE_MAGIC
-    + (ADATE_MAGIC.length + 16).toString(16).padStart(8, '0')
-    + deadline.toString(16).padStart(16, '0')
-    + content;
-}
-
-/** ADATE 解析结果（ArkTS 禁对象字面量类型，显式类；字段与上游语义一一对应）。 */
-export class ADateEntry {
-  content: string = '';
-  deadline: number = 0;
-}
-
-/** 解析 ADATE 头；无头内容按「永不过期」处理。 */
-function parseWithDeadline(stored: string): ADateEntry {
-  const out = new ADateEntry();
-  if (!stored.startsWith(ADATE_MAGIC)) {
-    out.content = stored;
-    out.deadline = 0;
-    return out;
-  }
-  const bodyStart: number = ADATE_MAGIC.length;
-  const hexHeadLen: string = stored.substring(bodyStart, bodyStart + 8);
-  const headLen: number = parseInt(hexHeadLen, 16);
-  if (isNaN(headLen) || stored.length < bodyStart + headLen) {
-    out.content = stored;
-    out.deadline = 0;
-    return out;
-  }
-  const deadlineHex: string = stored.substring(bodyStart + 8, bodyStart + headLen);
-  const deadline: number = parseInt(deadlineHex, 16);
-  if (isNaN(deadline)) {
-    out.content = stored;
-    out.deadline = 0;
-    return out;
-  }
-  out.content = stored.substring(bodyStart + headLen);
-  out.deadline = deadline;
-  return out;
+  return fileCache;
 }
 
 export class CacheManager {
@@ -244,37 +175,32 @@ export class CacheManager {
   /**
    * 上游 get(key) 与 get(key, onlyDisk) 两个重载在 ArkTS 里合并为可选参（JS 类语义下同名方法
    * 会互相覆盖，两份定义必死循环——AGENTS §4「重载→可选参」教训）。行为逐字对齐：
-   *  onlyDisk=false：内存 → 磁盘段（deadline 过滤，命中回填内存；上游是 DB 段，本端文件段等价，
+   *  onlyDisk=false：内存 → 磁盘段（ACache.getAsString，命中回填内存；上游是 DB 段，本端文件段等价，
    *    DB 由 initCacheWarmup 常驻预热）；
    *  onlyDisk=true：只查磁盘段，不回内存、不触发删除（上游 DB-only 语义）。
    */
   static get(key: string, onlyDisk: boolean = false): string | null {
     if (onlyDisk) {
-      const fileValue: string | null = CacheManager.getFileRaw(key);
-      if (fileValue === null) {
+      const cache: ACache | null = getFileCache();
+      if (cache === null) {
         return null;
       }
-      const parsed = parseWithDeadline(fileValue);
-      if (parsed.deadline !== 0 && parsed.deadline <= Date.now()) {
-        return null;
-      }
-      return parsed.content;
+      return cache.getAsString(key);
     }
     const mem: string | null = CacheManager.getFromMemory(key);
     if (mem !== null) {
       return mem;
     }
-    const fileValue: string | null = CacheManager.getFileRaw(key);
+    const cache: ACache | null = getFileCache();
+    if (cache === null) {
+      return null;
+    }
+    const fileValue: string | null = cache.getAsString(key);
     if (fileValue === null) {
       return null;
     }
-    const parsed = parseWithDeadline(fileValue);
-    if (parsed.deadline !== 0 && parsed.deadline <= Date.now()) {
-      CacheManager.delete(key);
-      return null;
-    }
-    CacheManager.putMemory(key, parsed.content);
-    return parsed.content;
+    CacheManager.putMemory(key, fileValue);
+    return fileValue;
   }
 
   /** Worker 启动时由宿主调用：把 DB 里未过期的键预热进内存（上游按需查 DB 的等价替代）。 */
@@ -333,64 +259,41 @@ export class CacheManager {
     return CacheManager.getDouble(key);
   }
 
-  /** 上游 getByteArray 走 ACache.getAsBinary；本端文件段按文本读回，字节形态由 JS 层转（缺口 1）。 */
+  /** 上游 getByteArray 走 ACache.getAsBinary；本端返回 UTF-8 文本解码（JS 面可传字符串）。 */
   static getByteArray(key: string): string | null {
-    return CacheManager.getFile(key);
+    const cache: ACache | null = getFileCache();
+    if (cache === null) {
+      return null;
+    }
+    const bytes: Uint8Array | null = cache.getAsBinary(key);
+    if (bytes === null) {
+      return null;
+    }
+    const decoder: util.TextDecoder = util.TextDecoder.create('utf-8', { fatal: false });
+    return decoder.decodeToString(bytes);
   }
 
   /** 上游 fun putFile(key, value, saveTime=0)：ACache 文本文件。 */
   static putFile(key: string, value: string, saveTime: number = 0): void {
-    const path: string | null = filePathOf(key);
-    if (path === null) {
+    const cache: ACache | null = getFileCache();
+    if (cache === null) {
       Logger.warn('CacheManager.putFile skipped: cache root not installed');
       return;
     }
     try {
-      if (cacheRootDir !== null && !fs.accessSync(cacheRootDir)) {
-        fs.mkdirSync(cacheRootDir, true);
-      }
-      const stored: string = wrapWithDeadline(saveTime, value);
-      const file = fs.openSync(path, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
-      fs.writeSync(file.fd, stored);
-      fs.closeSync(file);
+      cache.put(key, value, saveTime);
     } catch (e) {
       Logger.error('CacheManager.putFile failed: ' + String(e));
     }
   }
 
-  private static getFileRaw(key: string): string | null {
-    const path: string | null = filePathOf(key);
-    if (path === null) {
-      return null;
-    }
-    try {
-      if (!fs.accessSync(path)) {
-        return null;
-      }
-      const stat = fs.statSync(path);
-      const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
-      const buf: ArrayBuffer = new ArrayBuffer(stat.size);
-      fs.readSync(file.fd, buf);
-      fs.closeSync(file);
-      const decoder: util.TextDecoder = util.TextDecoder.create('utf-8', { fatal: false });
-      return decoder.decodeToString(new Uint8Array(buf));
-    } catch (e) {
-      return null;
-    }
-  }
-
   /** 上游 fun getFile(key)：ACache.getAsString。 */
   static getFile(key: string): string | null {
-    const raw: string | null = CacheManager.getFileRaw(key);
-    if (raw === null) {
+    const cache: ACache | null = getFileCache();
+    if (cache === null) {
       return null;
     }
-    const parsed = parseWithDeadline(raw);
-    if (parsed.deadline !== 0 && parsed.deadline <= Date.now()) {
-      CacheManager.delete(key);
-      return null;
-    }
-    return parsed.content;
+    return cache.getAsString(key);
   }
 
   /** 上游 fun delete(key)：DB + 内存 + ACache 三处同删。 */
@@ -401,14 +304,12 @@ export class CacheManager {
       });
     }
     CacheManager.deleteMemory(key);
-    const path: string | null = filePathOf(key);
-    if (path !== null) {
+    const cache: ACache | null = getFileCache();
+    if (cache !== null) {
       try {
-        if (fs.accessSync(path)) {
-          fs.unlinkSync(path);
-        }
+        cache.remove(key);
       } catch (e) {
-        Logger.error('CacheManager.delete unlink failed: ' + String(e));
+        Logger.error('CacheManager.delete remove failed: ' + String(e));
       }
     }
   }

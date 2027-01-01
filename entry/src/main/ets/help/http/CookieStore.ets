@@ -15,7 +15,7 @@ import { Cookie as CookieEntity } from '../../data/entities/Cookie';
 import { CookieManagerInterface } from './api/CookieManagerInterface';
 import { CookieManager } from './CookieManager';
 import { cookieMemoryCache } from './MemoryCache';
-import { getSubDomain } from '../../service/source/BookSourceUtils';
+import { getSubDomain } from '../../utils/NetworkUtils';
 import { Logger } from '../../utils/AppLog';
 
 /** 未接线时的内存实现：行为与上游一致，只是不落库（重启丢失） */
