@@ -2,6 +2,7 @@ import { ReadTheme } from '../../common/Constants';
 import { ReadStyleConfigStore } from '../../data/repository/ReadStyleConfigStore';
 import { ReadSettings } from './settings/ReadSettings';
 import { ReadSessionState } from '../../model/ReadSessionState';
+import { ReadStyleResolver } from './ReadStyleResolver';
 
 /**
  * 页眉 / 页脚单个位置可显示的信息类型，移植自上游 constant/ReadTipType.kt。
@@ -890,9 +891,9 @@ export class ReadBookConfig {
 
   // ==================== 模式判据（上游 ReadStyleResolver） ====================
 
-  /** 上游 ReadStyleResolver.isNightTheme() = ReadSessionState.isDarkThemeOverride ?: isNightThemeCompat */
+  /** 上游 ReadStyleResolver.isNightTheme()：canonical 在 ReadStyleResolver（help 批 H3 落地），这里只转发 */
   static isNightTheme(): boolean {
-    return ReadSessionState.isNightTheme();
+    return ReadStyleResolver.isNightTheme();
   }
 
   /** 上游 ReadStyleResolver.isEInkModeCompat：appTheme == "4" 即墨水屏主题 */
@@ -1002,17 +1003,6 @@ export class ReadBookConfig {
    * 三态分支与上游一致：EInk -> bgTypeEInk/bgStrEInk，夜间 -> bgTypeNight/bgStrNight，白天 -> bgType/bgStr。
    */
   withCurBg(bgType: number, bg: string): ReadBookConfig {
-    const next: ReadBookConfig = ReadBookConfig.copyOf(this);
-    if (ReadBookConfig.isEInkMode()) {
-      next.bgTypeEInk = bgType;
-      next.bgStrEInk = bg;
-    } else if (ReadBookConfig.isNightTheme()) {
-      next.bgTypeNight = bgType;
-      next.bgStrNight = bg;
-    } else {
-      next.bgType = bgType;
-      next.bgStr = bg;
-    }
-    return next;
+    return ReadStyleResolver.withCurrentBackground(this, bgType, bg);
   }
 }
