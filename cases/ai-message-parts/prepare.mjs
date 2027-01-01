@@ -7,8 +7,8 @@
  *     非 0 退出，不往下走（不许拿半成品闭包去产 golden）。
  *  2) 闭包保持干净：删掉闭包内的 stubs/（stub 只允许经 --manual-extractions 内联）。
  *  3) PATH shim 就位：kotlinc / kotlin 两个 shim + deps.cp 生成到 out/case/<id>/bin，把上游同版本
- *     的 kotlinx.serialization jar 注入编译与运行期。jar 从本机 gradle 缓存解析
- *     （CASE_GRADLE_CACHE 可覆盖），缺任何一个即 fail-closed。
+ *     的 kotlinx.serialization jar 注入编译与运行期。jar 按 CASE_GRADLE_CACHE → ~/.gradle
+ *     → /opt/android-sdk/gradle 的缓存根顺序解析，缺任何一个即 fail-closed。
  *  4) harness 就位：cases/<id>/harness/Main.kt → 闭包根。
  *  5) store-only 产物：cases/<id>/src/*.ts（除 replay.ts）→ src/store-only/（adapt-arkts 只吃这一层）。
  *
@@ -89,30 +89,40 @@ if (!existsSync(entryAbs)) {
 rmSync(join(closure, "stubs"), { recursive: true, force: true });
 
 // ---- 3) PATH shim ---------------------------------------------------------
-const cacheRoot = process.env.CASE_GRADLE_CACHE !== undefined && process.env.CASE_GRADLE_CACHE !== ""
-  ? process.env.CASE_GRADLE_CACHE
-  : join(homedir(), ".gradle", "caches", "modules-2", "files-2.1");
+const cacheCandidates = [];
+if (process.env.CASE_GRADLE_CACHE !== undefined && process.env.CASE_GRADLE_CACHE !== "") {
+  cacheCandidates.push(process.env.CASE_GRADLE_CACHE);
+}
+// 本机既有缓存位置：用户 gradle 缓存与 Android SDK 自带的 gradle 缓存（CASE_GRADLE_CACHE 优先）
+cacheCandidates.push(join(homedir(), ".gradle", "caches", "modules-2", "files-2.1"));
+cacheCandidates.push("/opt/android-sdk/gradle/caches/modules-2/files-2.1");
+const cacheRoots = cacheCandidates.filter((dir) => existsSync(dir));
+const cacheRootDesc = (cacheRoots.length > 0 ? cacheRoots : cacheCandidates).join(", ");
 
 function pickJar(groupDir, artifact, version) {
-  const versionDir = join(cacheRoot, groupDir, artifact, version);
-  if (!existsSync(versionDir)) return null;
-  for (const hash of readdirSync(versionDir)) {
-    const dir = join(versionDir, hash);
-    if (!statSync(dir).isDirectory()) continue;
-    for (const file of readdirSync(dir)) {
-      if (file.endsWith(".jar") && !file.endsWith("-sources.jar")) return join(dir, file);
+  for (const cacheRoot of cacheRoots) {
+    const versionDir = join(cacheRoot, groupDir, artifact, version);
+    if (!existsSync(versionDir)) continue;
+    for (const hash of readdirSync(versionDir)) {
+      const dir = join(versionDir, hash);
+      if (!statSync(dir).isDirectory()) continue;
+      for (const file of readdirSync(dir)) {
+        if (file.endsWith(".jar") && !file.endsWith("-sources.jar")) return join(dir, file);
+      }
     }
   }
   return null;
 }
 
 function pickAnyVersionJar(groupDir, artifact) {
-  const artifactDir = join(cacheRoot, groupDir, artifact);
-  if (!existsSync(artifactDir)) return null;
-  const versions = readdirSync(artifactDir).sort().reverse();
-  for (const version of versions) {
-    const jar = pickJar(groupDir, artifact, version);
-    if (jar !== null) return jar;
+  for (const cacheRoot of cacheRoots) {
+    const artifactDir = join(cacheRoot, groupDir, artifact);
+    if (!existsSync(artifactDir)) continue;
+    const versions = readdirSync(artifactDir).sort().reverse();
+    for (const version of versions) {
+      const jar = pickJar(groupDir, artifact, version);
+      if (jar !== null) return jar;
+    }
   }
   return null;
 }
@@ -124,9 +134,9 @@ const annotationJar = pickJar("androidx.annotation", "annotation-jvm", ANNOTATIO
   : (pickAnyVersionJar("androidx.annotation", "annotation-jvm") !== null
     ? pickAnyVersionJar("androidx.annotation", "annotation-jvm")
     : pickAnyVersionJar("androidx.annotation", "annotation"));
-if (jsonJar === null) fail("gradle 缓存里找不到 kotlinx-serialization-json-jvm:" + SERIALIZATION_VERSION + "（" + cacheRoot + "）");
-if (coreJar === null) fail("gradle 缓存里找不到 kotlinx-serialization-core-jvm:" + SERIALIZATION_VERSION + "（" + cacheRoot + "）");
-if (annotationJar === null) fail("gradle 缓存里找不到 androidx.annotation（" + cacheRoot + "）");
+if (jsonJar === null) fail("gradle 缓存里找不到 kotlinx-serialization-json-jvm:" + SERIALIZATION_VERSION + "（" + cacheRootDesc + "）");
+if (coreJar === null) fail("gradle 缓存里找不到 kotlinx-serialization-core-jvm:" + SERIALIZATION_VERSION + "（" + cacheRootDesc + "）");
+if (annotationJar === null) fail("gradle 缓存里找不到 androidx.annotation（" + cacheRootDesc + "）");
 
 const pluginCandidates = [
   "/usr/share/kotlin/lib/kotlinx-serialization-compiler-plugin.jar",

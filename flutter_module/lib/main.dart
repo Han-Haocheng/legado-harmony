@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/info/edit /book/manage /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug /source/book/edit /book/audio/play 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/info/edit /book/manage /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug /source/book/edit /book/audio/play /ai/chat 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
+import 'pages/ai_chat_page.dart';
 import 'pages/audio_play_page.dart';
 import 'pages/backup_page.dart';
 import 'pages/book_info_edit_page.dart';
@@ -236,6 +237,11 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // registry 138；MainNavKey.ets:55 ROUTE_AUDIO_PLAY='book/audio/play' → '/'+路径）。
         // arguments = bookUrl（String；兼容 AudioPlayParam 形状 Map{bookUrl}）。
         '/book/audio/play': (BuildContext context) => const AudioPlayPage(),
+        // issue #527 AI 助手屏迁移（消费 ai.chat.send + ai.stream 事件 + ai.conversation.* / ai.message.* /
+        // ai.branch.* / ai.profile.* / ai.model.default / ai.reasoning.set，registry 139，BUS_TOPICS 20；
+        // MainNavKey.ets:129 ROUTE_AI_CHAT='ai/chat' → '/'+路径；无路由参数（同 MainShell 传 new Object()）；
+        // 无 ai.chat.stop：停止生成不可用，已在页内与读数行明示）。
+        '/ai/chat': (BuildContext context) => const AiChatPage(),
       },
     );
   }
