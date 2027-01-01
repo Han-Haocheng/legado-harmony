@@ -34,6 +34,7 @@ import 'pages/cast_voices_page.dart';
 import 'pages/cloud_tts_engines_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
+import 'pages/explore_page.dart';
 import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
@@ -105,6 +106,9 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             const SettingsPage(section: SettingsSection.other),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
+        // issue #527 发现页迁移（消费 explore.kinds/explore.books + source.list + shelf.addBook，registry 129；
+        // MainNavKey.ets:104 ROUTE_EXPLORE_SHOW='explore/show' → '/'+路径；arguments = ExploreShowParam{bookSourceUrl} 形状 Map 或 String）。
+        '/explore/show': (BuildContext context) => const ExplorePage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
