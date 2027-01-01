@@ -2136,6 +2136,79 @@
       "note": "2027-01-02 issue #527 PR #714 登记即声明唯一：Flutter 侧书源编辑屏唯一出口 = pages/book_source_edit_page.dart（命名路由 /source/book/edit，arguments=sourceUrl 字符串或 Map{sourceUrl}（MainNavKey.ets:217 BookSourceEditParam），空串=新建；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/source/edit/BookSourceEditView.ets（BookSourceEditModel/BookSourceEditFields）+ ui/main/routes/BookSourceEditRouteScreen.ets；MainNavKey.ets:19 ROUTE_BOOK_SOURCE_EDIT）。数据面只消费 source.get / source.save / source.delete / source.import；source.get 投影 7 字段（sourceUrl/name/group/type/enabled/customOrder/enabledExplore），页内可编辑 6 项；写后回读 source.get；56 个规则字段 + 10 个基本信息字段 + 3 个开关（enabledCookieJar/eventListener/customButton）未迁移不造假；导入仅接文本；管理列表/分组/批量属发现页职责（探索页消费 source.list），不属本路由。设备点检句柄 bookSourceEditReadout / bookSourceEditBack / bookSourceEditDebug / bookSourceEditMore / bookSourceEditNotFound / bookSourceEditTab-<0..5> / bookSourceEditType / bookSourceEditEnabled / bookSourceEditExplore / bookSourceEditUrl / bookSourceEditName / bookSourceEditGroup / bookSourceEditSave / bookSourceEditDelete / bookSourceEditDiscardDialog / bookSourceEditDiscardNo / bookSourceEditDiscardYes / bookSourceEditDeleteDialog / bookSourceEditDeleteConfirm / bookSourceEditDeleteCancel / bookSourceEditImportDialog / bookSourceEditImportText / bookSourceEditImportConfirm / bookSourceEditImportCancel / bookSourceEditImportErrors / bookSourceEditUnmigratedTab-<1..5> / bookSourceEditMenu<Import|AutoComplete|Copy|Paste|Variables|Cookie|Login|Search|Share|Log|Help> 等。"
     },
     {
+      "id": "flutterAiChatPage",
+      "capability": "Flutter 前端 AI 助手屏（/ai/chat 路由：ai.conversation.* / ai.message.* / ai.branch.* / ai.profile.* / ai.model.default / ai.reasoning.set / ai.chat.send + ai.stream 事件流式对话；会话列表/重命名/删除 + 消息分支切换 + 思考强度 7 档）",
+      "canonical": "flutter_module/lib/pages/ai_chat_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/ai_chat_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "AI 助手",
+        "AI 助手屏",
+        "AI 聊天",
+        "ai_chat",
+        "ai_chat_page",
+        "ai_chat_page.dart",
+        "/ai/chat",
+        "AiChatPage",
+        "AiChatRouteScreen",
+        "AiChatScreen",
+        "AiChatModel"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #717 登记即声明唯一：Flutter 侧 AI 助手屏唯一出口 = pages/ai_chat_page.dart（命名路由 /ai/chat，无路由参数；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/ai/AiChatRouteScreen.ets + ui/ai/chat/{AiChatScreen,AiChatModel,AiChatContract,AiChatMessageParts,AiGeneratedMessageContent,AiThinkingCard,AiReasoningCard,AiThinkingStepsCard}.ets + ui/ai/AiReasoningModeButton.ets；MainNavKey.ets:129 ROUTE_AI_CHAT）。数据面只消费 ai.conversation.list/get/create/rename/delete、ai.message.list/save、ai.branch.count/select、ai.profile.providers/models、ai.model.default、ai.reasoning.set、ai.chat.send；事件 ai.stream 消费（BusHub.events 广播流，订阅早于 RPC 返回时按 runId 暂存回放）；不新增 bus 点；无 ai.chat.stop 不造停止按钮、不做 Markdown 解析、凭据字段不显示，页内缺口文案如实列出（aiChatNoStopHint）。设备点检句柄 aiChatReadout / aiChatBack / aiChatTitle / aiChatHistoryButton / aiChatNewConversation / aiChatConversationDrawer / aiChatDrawerClose / aiChatDrawerNew / aiChatConversationList / aiChatConversationRow-<id> / aiChatConversationTitle-<id> / aiChatConversationRename-<id> / aiChatConversationDelete-<id> / aiChatRenameDialog / aiChatRenameField / aiChatRenameConfirm / aiChatRenameCancel / aiChatMessageList / aiChatMessage-<id> / aiChatMessageText-<id>-<i> / aiChatThinking-<id>-<i> / aiChatThinkingToggle-<id>-<i> / aiChatBranch-<id> / aiChatBranchPrev-<id> / aiChatBranchNext-<id> / aiChatBookCard-<messageId>-<index> / aiChatStreaming / aiChatStreamingText / aiChatStreamingPending / aiChatInput / aiChatSend / aiChatReasoningButton / aiChatReasoningLabel / aiChatModelButton / aiChatModelLabel / aiChatModelSheet / aiChatModelSheetClose / aiChatModelSheetDefault / aiChatModelSheetReadout / aiChatProviderRow-<id> / aiChatProviderModelsCount-<id> / aiChatProviderModelsEmpty-<id> / aiChatProviderModelsError-<id> / aiChatProviderModelsRetry-<id> / aiChatModelRow-<id> / aiChatLastError / aiChatNoStopHint 等。"
+    },
+    {
+      "id": "flutterBookInfoEditPage",
+      "capability": "Flutter 前端书籍信息编辑屏（/book/info/edit 路由：shelf.getBook / shelf.updateBook 读取回显 + 保存回读对账；书名/作者/封面地址/类型可编辑 + 书籍知识入口）",
+      "canonical": "flutter_module/lib/pages/book_info_edit_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/book_info_edit_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书籍信息编辑",
+        "书籍信息编辑屏",
+        "book_info_edit",
+        "book_info_edit_page",
+        "book_info_edit_page.dart",
+        "/book/info/edit",
+        "BookInfoEditPage",
+        "BookInfoEditScreen",
+        "BookInfoEditParam"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #721 登记即声明唯一：Flutter 侧书籍信息编辑屏唯一出口 = pages/book_info_edit_page.dart（命名路由 /book/info/edit，arguments=bookUrl 字符串或 Map{bookUrl}（MainNavKey.ets:251-253 BookInfoEditParam）；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/info/edit/BookInfoEditScreen.ets（484 行）+ ui/main/MainNavGraph.ets:571-586 路由宿主；MainNavKey.ets:100 ROUTE_BOOK_INFO_EDIT）。数据面只消费 shelf.getBook（9 字段投影）/ shelf.updateBook（patch 含 bookUrl），保存后以回包 + shelf.getBook 回读对账；customTag/customIntro/intro/remark/kind/readConfig.fixedType/封面选图/改名缓存迁移按契约缺口不迁，页内缺口说明 bookInfoUnmigrated 如实列出。设备点检句柄 bookInfoEditReadout / btnBookInfoSave / btnBookInfoCancel / btnBookInfoReload / btnBookKnowledge / editNameField / editAuthorField / editCoverUrlField / editTypeDropdown / bookInfoUnmigrated 等。"
+    },
+    {
+      "id": "flutterBookManagePage",
+      "capability": "Flutter 前端书架管理屏（/book/manage 路由：shelf.listBooks / shelf.groups.list / shelf.groups.assign / shelf.removeBooks / bookGroup.countByGroup / settings.read(\"bookshelf\")；分组筛选 + 搜索 + 多选移组/批量删除 + 排序）",
+      "canonical": "flutter_module/lib/pages/book_manage_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/book_manage_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书架管理",
+        "书架管理屏",
+        "book_manage",
+        "book_manage_page",
+        "book_manage_page.dart",
+        "/book/manage",
+        "BookManagePage",
+        "BookshelfManageRouteScreen",
+        "BookshelfManageScreen",
+        "BookshelfManageController",
+        "BookshelfManageModels"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #721 登记即声明唯一：Flutter 侧书架管理屏唯一出口 = pages/book_manage_page.dart（命名路由 /book/manage，arguments=groupId（int）或 Map{groupId}（MainNavKey.ets:146-148 BookManageParam），缺省 -1（全部）；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/manage/BookshelfManageRouteScreen.ets + BookshelfManageScreen.ets（1371 行）+ BookshelfManageModels.ets + BookshelfManageController.ets；MainNavKey.ets:62 ROUTE_BOOK_MANAGE）。数据面只消费 shelf.listBooks / shelf.groups.list / shelf.groups.assign / shelf.removeBooks / bookGroup.countByGroup / settings.read('bookshelf')；事件 notifyMain / sourceChanged 监听重读（计数进读数行）；不新增 bus 点；下载/缓存、导出、批量换源、运行日志、分组 CRUD、添加书籍、添加时间排序按契约缺口不迁，页内缺口说明条（manageGapNote）与弹窗（manageGapsDialog）如实列出。设备点检句柄 bookManageReadout / manageBookRow-<bookUrl> / manageBookCheck-<bookUrl> / manageBookInfo-<bookUrl> / manageSelectAll / manageInvertSelection / manageClearSelection / manageSelectionSummary / manageDelete / manageDeleteDialog / manageDeleteConfirm / manageDeleteCancel / manageMoveToGroup / manageMoveGroupSheet / manageMoveGroup-<id> / manageGroupFilter / manageGroupFilterSheet / manageGroupFilter-<groupId> / manageGroupChip / manageSearchToggle / manageSearchField / manageSearchClose / bookshelfSort / bookshelfSortOrder / manageSortFallback / manageGapNote / manageGapsDialog / manageGapsClose / manageInfoButton 等。"
+    },
+    {
       "id": "flutterReplaceRuleModel",
       "capability": "Flutter 侧 ReplaceRule 实体投影（13 字段 fromMap/toJson，替换规则列表/编辑页共用）：flutter_module 唯一模型出口",
       "canonical": "flutter_module/lib/models/replace_rule.dart",
@@ -2889,6 +2962,92 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #686 utils 批 U6 登记。依赖 utils/Debounce.ets，平台替身同 Debounce（HandlerUtils）。"
+    },
+    {
+      "id": "helpCoroutine",
+      "capability": "链式协程 Coroutine<T>（onStart/onSuccess/onError/onFinally/onCancel/timeout/onErrorReturn/cancel/start/invokeOnCompletion 与确定性运行时）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/coroutine/Coroutine.ets#Coroutine",
+      "mergeTarget": "entry/src/main/ets/help/coroutine/Coroutine.ets#Coroutine",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/coroutine/Coroutine.kt:1-254（pin 2e2c63c3）；golden 见 cases/help-h2-coroutine",
+      "deletePlan": "",
+      "aliases": [
+        "Coroutine",
+        "Coroutine.async",
+        "help/coroutine/Coroutine"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。同 PR 删除 model/webBook/WebBook.ets 的 Coroutine/CoroutineStart/CoroutineContext/Semaphore/DISPATCHER_IO/DISPATCHER_MAIN 旧投影（改为 import + 重导出 help/coroutine/Coroutine.ets）；WebBook 调用点改 Coroutine.create。model/cache/{CacheDownloadRepository,CacheBookModel}.ets 的 CacheTask/CacheBookTask 是下载任务窄面投影（无 onStart/onErrorReturn/invokeOnCompletion），待缓存批改引。"
+    },
+    {
+      "id": "helpCompositeCoroutine",
+      "capability": "组合协程容器 CompositeCoroutine / CoroutineContainer（add/addAll/remove/delete/clear）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/coroutine/CompositeCoroutine.ets#CompositeCoroutine",
+      "mergeTarget": "entry/src/main/ets/help/coroutine/CompositeCoroutine.ets#CompositeCoroutine",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/coroutine/CompositeCoroutine.kt:1-83 + CoroutineContainer.kt:1-15（pin 2e2c63c3）；golden 见 cases/help-h2-coroutine",
+      "deletePlan": "",
+      "aliases": [
+        "CompositeCoroutine",
+        "CoroutineContainer"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。Coroutine<*> → Coroutine<Object>；HashSet → 数组（按引用判重）。"
+    },
+    {
+      "id": "concurrentRateLimiter",
+      "capability": "并发率更新与并发访问判定（ConcurrentRateLimiter.updateConcurrentRate / fetchStart / getConcurrentRecord / withLimit）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/ConcurrentRateLimiter.ets#ConcurrentRateLimiter",
+      "mergeTarget": "entry/src/main/ets/help/ConcurrentRateLimiter.ets#ConcurrentRateLimiter",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt:1-140（pin 2e2c63c3）；golden 见 cases/help-h2-ratelimit",
+      "deletePlan": "",
+      "aliases": [
+        "ConcurrentRateLimiter",
+        "updateConcurrentRate"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。上游 AnalyzeUrl.ConcurrentRecord 与 exception.ConcurrentException 尚未各自落点，按 H1 的 TagColorPair 先例在本文件承载并导出，待对应文件落地改引。"
+    },
+    {
+      "id": "ruleBigDataHelp",
+      "capability": "书源/RSS 规则大变量文件型存储（put/get/has Book/Chapter/Rss + clearInvalid）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/RuleBigDataHelp.ets#RuleBigDataHelp",
+      "mergeTarget": "entry/src/main/ets/help/RuleBigDataHelp.ets#RuleBigDataHelp",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/RuleBigDataHelp.kt:1-145（pin 2e2c63c3）；golden 见 cases/help-h2-bigdata",
+      "deletePlan": "",
+      "aliases": [
+        "RuleBigDataHelp",
+        "RssBigData",
+        "putRssVariable",
+        "getRssVariable",
+        "putBookVariable",
+        "getBookVariable"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。同 PR 删除 model/rss/RssBigData.ets（RSS 分支内存替身），data/entities/BaseRssArticle.ets 改 import RuleBigDataHelp；filesDir 走 configure/AppModule.context.filesDir（externalFiles 映射见 known-deviations）。"
+    },
+    {
+      "id": "bookChapterDanmaku",
+      "capability": "视频章节弹幕变量 BookChapter.getDanmaku/putDanmaku（章节变量 → RuleBigDataHelp 章节大变量）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/book/BookChapterExtensions.ets#getDanmaku",
+      "mergeTarget": "entry/src/main/ets/help/book/BookChapterExtensions.ets#getDanmaku",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/book/BookChapterExtensions.kt:1-16（pin 2e2c63c3）；golden 见 cases/help-h2-bigdata",
+      "deletePlan": "",
+      "aliases": [
+        "getDanmaku",
+        "putDanmaku",
+        "BookChapterExtensions"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。上游 variableMap['danmaku'] → 解析产品 BookChapter.variable JSON 区分 null/空串，保证空串命中不回落。"
     }
   ],
   "exempt": [

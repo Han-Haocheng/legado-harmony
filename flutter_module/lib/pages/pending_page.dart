@@ -25,7 +25,6 @@ const List<_PendingItem> _kPendingItems = <_PendingItem>[
   _PendingItem('RSS 订阅源管理', 'source/rss/manage · source/rss/edit',
       '订阅源增删改仍走 ArkTS 侧'),
   _PendingItem('RSS 源调试', 'rss/source/debug', '源规则调试仍走 ArkTS 侧'),
-  _PendingItem('AI 助手', 'ai/chat', 'AI 对话仍走 ArkTS 侧'),
   _PendingItem('漫画阅读器', 'book/read/manga', '漫画翻页/滚动仍走 ArkTS 侧'),
   _PendingItem('视频阅读器', 'book/read/video', '视频播放仍走 ArkTS 侧'),
   _PendingItem('内置浏览器', 'web/view', '网页查看仍走 ArkTS 侧'),
