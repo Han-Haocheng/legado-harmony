@@ -22,6 +22,9 @@ import '../bus/bus_client.dart';
 import '../bus/bus_exception.dart';
 import '../bus/bus_hub.dart';
 import '../bus/bus_typed.g.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 
 class ShelfPage extends StatefulWidget {
   const ShelfPage({super.key});
@@ -33,6 +36,7 @@ class ShelfPage extends StatefulWidget {
 class _ShelfPageState extends State<ShelfPage> {
   String _phase = 'booting';
   String _detail = '';
+  BusException? _error;
   int _capabilities = -1;
   int _received = 0;
   int _subscribedCount = 0;
@@ -86,6 +90,7 @@ class _ShelfPageState extends State<ShelfPage> {
         });
       }
     }
+    await _sub?.cancel();
     _sub = hub.events.listen((BusEvent event) {
       _received += 1;
       final bool refresh = event.topic == 'sourceChanged' || event.topic == 'notifyMain';
@@ -98,6 +103,16 @@ class _ShelfPageState extends State<ShelfPage> {
       }
     });
     await _reload();
+  }
+
+  /// 失败态重试：重置门状态后重跑 boot（ensureConnected 幂等，订阅监听先取消防重复）。
+  Future<void> _retryBoot() async {
+    setState(() {
+      _phase = 'booting';
+      _detail = '';
+      _error = null;
+    });
+    await _boot();
   }
 
   Future<void> _reload() async {
@@ -116,6 +131,7 @@ class _ShelfPageState extends State<ShelfPage> {
       setState(() {
         _books = books;
         _groups = groups;
+        _error = null;
         _phase = BusHub.instance.phase;
         _detail = BusHub.instance.drift.isEmpty ? 'registry ok' : BusHub.instance.detail;
         _capabilities = BusHub.instance.capabilities;
@@ -125,6 +141,7 @@ class _ShelfPageState extends State<ShelfPage> {
     } on BusException catch (error) {
       if (mounted) {
         setState(() {
+          _error = error;
           _detail = 'shelf.listBooks failed: $error';
         });
       }
@@ -259,9 +276,66 @@ class _ShelfPageState extends State<ShelfPage> {
     }
   }
 
+  /// 页面内容态：P6 组件统一消费（失败→ErrorView 重试=重拉 / 加载→LoadingView / 空→EmptyState）。
+  Widget _buildBody(BuildContext context) {
+    final bool hubFailed = _phase == 'bus-error' || _phase == 'boot-timeout';
+    if (hubFailed) {
+      return ErrorView(
+        message: _detail.isEmpty ? '书架加载失败' : _detail,
+        onRetry: () => unawaited(_retryBoot()),
+      );
+    }
+    if (_error != null) {
+      return ErrorView(
+        message: _detail.isEmpty ? '书架加载失败' : _detail,
+        error: _error,
+        onRetry: () => unawaited(_retryBoot()),
+      );
+    }
+    if (_phase != 'ready') {
+      return LoadingView(
+        label: _detail.isEmpty
+            ? 'boot gate: $_phase'
+            : 'boot gate: $_phase · $_detail',
+      );
+    }
+    if (_books.isEmpty) {
+      final bool inGroup = _viewGroup >= 0;
+      return EmptyState(
+        icon: Icons.menu_book_outlined,
+        message: inGroup
+            ? '分组「${_groupNameOf(_viewGroup)}」暂无书籍'
+            : '书架为空（bus 已通）',
+        actionLabel: inGroup ? null : '添加书籍',
+        onAction: inGroup ? null : () => unawaited(_openAddBookFlow()),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: GridView.builder(
+        padding: const EdgeInsets.all(12),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 180,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.62,
+        ),
+        itemCount: _books.length,
+        itemBuilder: (BuildContext context, int index) {
+          final Map<String, Object?> book = _books[index];
+          return _BookCard(
+            book: book,
+            onOpen: () => unawaited(_openBook(book)),
+            onWriteProgress: () => unawaited(_writeProgress(book)),
+            onAssignGroup: () => unawaited(_assignGroup(book)),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bool ready = _phase == 'ready';
     return Scaffold(
       key: _scaffoldKey,
       drawer: _buildGroupDrawer(context),
@@ -330,36 +404,7 @@ class _ShelfPageState extends State<ShelfPage> {
             ),
           ),
           Expanded(
-            child: !ready && _books.isEmpty
-                ? Center(child: Text(_detail.isEmpty ? 'boot gate: $_phase' : 'boot gate: $_phase · $_detail'))
-                : _books.isEmpty
-                    ? Center(
-                        child: Text(_viewGroup < 0
-                            ? '书架为空（bus 已通）'
-                            : '分组「${_groupNameOf(_viewGroup)}」暂无书籍'),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _reload,
-                        child: GridView.builder(
-                          padding: const EdgeInsets.all(12),
-                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 180,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.62,
-                          ),
-                          itemCount: _books.length,
-                          itemBuilder: (BuildContext context, int index) {
-                            final Map<String, Object?> book = _books[index];
-                            return _BookCard(
-                              book: book,
-                              onOpen: () => unawaited(_openBook(book)),
-                              onWriteProgress: () => unawaited(_writeProgress(book)),
-                              onAssignGroup: () => unawaited(_assignGroup(book)),
-                            );
-                          },
-                        ),
-                      ),
+            child: _buildBody(context),
           ),
         ],
       ),
@@ -391,9 +436,12 @@ class _ShelfPageState extends State<ShelfPage> {
             ),
             const Divider(),
             if (_groups.isEmpty)
-              const ListTile(
-                enabled: false,
-                title: Text('暂无分组（groups.list 为空）'),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: EmptyState(
+                  icon: Icons.folder_off_outlined,
+                  message: '暂无分组（groups.list 为空）',
+                ),
               )
             else
               ..._groups.map((Map<String, Object?> group) {
@@ -454,8 +502,8 @@ class _BookCard extends StatelessWidget {
                           color: Color(0x11800000),
                           child: Icon(Icons.menu_book_outlined, size: 40),
                         )
-                      : Image.network(
-                          cover,
+                      : Image(
+                          image: NetworkImage(cover),
                           fit: BoxFit.cover,
                           errorBuilder:
                               (BuildContext context, Object error, StackTrace? stack) => const ColoredBox(
