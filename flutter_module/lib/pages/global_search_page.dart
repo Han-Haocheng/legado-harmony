@@ -23,9 +23,10 @@
 //   shelf.listBooks() → Book[]（投影：bookUrl,name,author,coverUrl,latestChapterTitle,durChapterIndex,durChapterPos,group,type）
 //
 // 功能点映射（ArkTS 真源 → Flutter）：
-//   1. 搜索输入/提交：顶部搜索框 + 搜索按钮（发现域搜索中变「停止」）；提交先 search.history.save，
+//   1. 搜索输入/提交：顶部搜索框 + 搜索按钮（发现域搜索中变「停止」）；用户提交先 search.history.save，
 //      再按当前域触发（书籍本地过滤 / 发现 search.book.run / 订阅本地文章检索）；空关键词清空本地结果并刷新历史。
-//   2. 三域切换：顶部 SegmentedButton（书籍/发现/订阅），切到书籍/订阅时重读历史（同 ArkTS onSelect）。
+//   2. 三域切换：顶部 SegmentedButton（书籍/发现/订阅），切到书籍/订阅时重读历史（同 ArkTS onSelect）；
+//      历史栏只在书籍/订阅域渲染，发现域不显示（GlobalSearchScreen.ets:745-747）。
 //   3. 搜索历史：search.history.list（limit=30）渲染 chips；点击回填并提交；× → search.history.delete
 //      （回包整页更新）；「清空」二次确认后逐条 search.history.delete（契约无清空点，见缺口）。
 //   4. 书籍域：shelf.listBooks 快照 + 关键词过滤 name/author 忽略大小写包含 + localRank 排序
@@ -38,7 +39,8 @@
 //   6. 订阅域：rssSource.list 全量分页 → 逐源 rss.article.listByOrigin 全量分页 → title/description 包含匹配，
 //      显示命中 X / Y 篇 + 列表；点击弹文章详情（标题/源/链接 + 复制链接）。
 //   7. 空态/加载/失败：boot LoadingView/ErrorView（retry）、书架错误行、范围空提示、订阅错误、RPC 错误透传。
-//   8. 入口参数：String 关键字或 {key, scopeRaw}；带 scopeRaw → 发现域（解析 JSON/旧格式范围串）。
+//   8. 入口参数：String 关键字或 {key, scopeRaw}；带 scopeRaw → 发现域（解析 JSON/旧格式范围串），
+//      直接挂发现域搜索且不写搜索历史（同 ArkTS mountDiscover，GlobalSearchScreen.ets:160-166）。
 //   9. 读数行 globalSearchReadout：phase/domain/committed/history/scope/进度/结果/rss/最近动作。
 //
 // 缺口与取舍（如实登记、不伪造）：
@@ -457,6 +459,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         });
       }
     }
+    if (!mounted) {
+      return;
+    }
     await _sub?.cancel();
     _sub = hub.events.listen(_onEvent);
     if (!mounted) {
@@ -647,13 +652,13 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     }
     if (key.isNotEmpty) {
       _searchController.text = key;
-      await _submit();
+      await _submit(saveHistory: rawScope.isEmpty);
     } else if (rawScope.isNotEmpty && mounted) {
       setState(() {});
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({bool saveHistory = true}) async {
     if (_phase != 'ready') {
       return;
     }
@@ -675,30 +680,32 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       await _loadHistory();
       return;
     }
-    try {
-      final Map<String, Object?> page = await BusHub.instance.client
-          .searchHistorySave(word: key, limit: _kHistoryLimit);
-      if (mounted) {
+    if (saveHistory) {
+      try {
+        final Map<String, Object?> page = await BusHub.instance.client
+            .searchHistorySave(word: key, limit: _kHistoryLimit);
+        if (mounted) {
+          setState(() {
+            _applyHistoryPage(page);
+            _historyError = '';
+          });
+        }
+      } on BusException catch (error) {
+        if (!mounted) {
+          return;
+        }
         setState(() {
-          _applyHistoryPage(page);
-          _historyError = '';
+          _lastAction = '搜索历史写入失败：${error.message}（${error.arktsCode}）';
+        });
+        _showMessage('搜索历史写入失败：${error.message}');
+      } catch (error) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _lastAction = '搜索历史写入失败：$error';
         });
       }
-    } on BusException catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _lastAction = '搜索历史写入失败：${error.message}（${error.arktsCode}）';
-      });
-      _showMessage('搜索历史写入失败：${error.message}');
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _lastAction = '搜索历史写入失败：$error';
-      });
     }
     if (!mounted) {
       return;
@@ -1797,7 +1804,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         _buildSearchRow(),
         _buildDomainRow(),
         if (_domain == 'discover') ..._buildScopeBar(),
-        if (_history.isNotEmpty || _historyError.isNotEmpty || _historyBusy)
+        if (_domain != 'discover' &&
+            (_history.isNotEmpty || _historyError.isNotEmpty || _historyBusy))
           _buildHistoryBar(),
         _buildReadoutBar(),
         Expanded(child: _buildDomainPane()),
