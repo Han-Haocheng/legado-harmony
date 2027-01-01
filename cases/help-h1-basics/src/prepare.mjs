@@ -37,13 +37,15 @@ const PINS = [
   ['entry/src/main/ets/help/config/TagColorGenerator.ets', '5a030113fcb9e99ffe631f575da18d43e4f733316472803dad09ec54d333017c'],
   ['entry/src/main/ets/help/coroutine/ActivelyCancelException.ets', 'd828ef3ad36a26fbdf79a79e1a7bbe292c9f940776b227fe1bd1505304b48324'],
   ['entry/src/main/ets/help/IntentData.ets', 'f5ece93791bcfc583dbb70ab156d18da2ab1546ced97e546b930dc9269619be3'],
-  ['entry/src/main/ets/help/ReplaceAnalyzer.ets', '7189581548ea0d58aec467e5556ab5e7b2977515a7020acc60661cf500491fbf'],
-  ['entry/src/main/ets/help/source/BaseSourceExtensions.ets', '2678693a8b241cb97ab52e34cbc7ce4f2e0f58f1c982059719b351cddb0ac7f0'],
+  ['entry/src/main/ets/help/ReplaceAnalyzer.ets', '8ec292b2e63a0bbf45520f2ba3e46b29444d21e02b77a61818b8f3531d6f1cf9'],
+  ['entry/src/main/ets/help/source/BaseSourceExtensions.ets', '13ae62877c2092d2d51875aaa906020049e5afad9510fb53e2ff9c3b6988e6c1'],
   ['entry/src/main/ets/help/update/AppUpdateEndpoint.ets', '48ef4be0fee11d29e127a54fcb9b71bda1307faa3bac42a8cc6add42e8f177dd'],
   ['entry/src/main/ets/data/entities/ReplaceRule.ets', '15bbb3ab2f2853b58b353760f1de57804f8f88751c9693a7dcfe3a7f86249fe4'],
   ['entry/src/main/ets/utils/JavaRegexCompat.ets', 'f7948506c8b6288d9aeadb28ca8facec57e9bcea270d460da141671a8b6d4cec'],
   ['entry/src/main/ets/utils/JsonExtensions.ets', '21cc7ae975033848469c8bf8c51df6a0757fb43874aeac9ec5c6aa5b8cf8f29c'],
-  ['entry/src/main/ets/service/localBook/import/Models.ets', '41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a'],
+  ['entry/src/main/ets/service/localBook/import/Models.ets', 'c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80'],
+  ['entry/src/main/ets/constant/SourceType.ets', 'e9de0a97f222324ae96239b5742cc42862cead9cdbc9ff7b5df5c493f523a59c'],
+  ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
 ];
 
 assertProductPins({ selfRoot: SELF_ROOT, caseDir: CASE_DIR, fail, pins: PINS });

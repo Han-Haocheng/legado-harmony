@@ -36,12 +36,14 @@ assertProductPins({
   pins: [
     ['entry/src/main/ets/model/remote/RemoteBook.ets', 'd39449e724b0aebcd4a5cbbf9479107f62f878f265db19f36fd45f414286338f'],
     ['entry/src/main/ets/model/remote/RemoteBookManager.ets', '77f81f3663838ad9d9ee6286dde3d8618f1aa30acc2a9bcd0505decacdf373d6'],
-    ['entry/src/main/ets/model/remote/RemoteBookWebDav.ets', 'c820861da86c58b9717fbee058828f51777388c423437b423b413a96d2ed5383'],
+    ['entry/src/main/ets/model/remote/RemoteBookWebDav.ets', '2406eb7678bc907144fffdf88897c01c62f0febb23dcd24553fc94943cc53c00'],
     ['entry/src/main/ets/model/ParagraphBubbleSource.ets', '3fbf2f6f6e1581d021e93ad5ac21539094812e8f42a8064d9616672269572bdb'],
-    ['entry/src/main/ets/model/CacheBookModel.ets', 'ccaa80a0c9864770c2aa9692c852ec58e914d043dcc7afb4753333a94cd54d79'],
+    ['entry/src/main/ets/model/CacheBookModel.ets', '6207f5c4088a96dea051511bcd31d0f73a11858351be2e773f9521f120b6ee19'],
     ['entry/src/main/ets/model/analyzeRule/CustomUrl.ets', '475b6b41a3584e08d90ee30c23abc73509e0581368815e4341c564300675dfb5'],
     ['entry/src/main/ets/constant/BookType.ets', 'f853a801d14dcd60d014e4dbb4def6523b98b2e1370ca226a38e50d57526332b'],
-    ['entry/src/main/ets/service/localBook/import/Models.ets', '41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a'],
+    ['entry/src/main/ets/service/localBook/import/Models.ets', 'c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80'],
+    ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
+    ['entry/src/main/ets/exception/ConcurrentException.ets', '5d39ed16840b412d65768c42ebc095447babe9c6d1d2c3cc8f6af3c2b5a990f6'],
     ['entry/src/main/ets/model/cache/CacheDownloadModels.ets', '6eeac905d124b3a213b4a13856a1e68dccfbd947544431fb401c33d699aa7a83'],
     ['entry/src/main/ets/model/cache/CacheDownloadQueue.ets', '923ccee52c376f1bffb7aefb9a513c7a535bed8c6d702ba4979ea035fdaa7272'],
     ['entry/src/main/ets/model/cache/CacheDownloadStateStore.ets', 'ee8aa59a976dfb46231d94aaabb385581d265106e99a3309ef13f6d872ef1a16'],
@@ -202,6 +204,8 @@ const PRODUCTS = [
   'entry/src/main/ets/model/cache/CacheDownloadModels.ets',
   'entry/src/main/ets/model/cache/CacheDownloadQueue.ets',
   'entry/src/main/ets/model/cache/CacheDownloadStateStore.ets',
+  'entry/src/main/ets/exception/NoStackTraceException.ets',
+  'entry/src/main/ets/exception/ConcurrentException.ets',
 ];
 for (const rel of PRODUCTS) {
   const srcAbs = resolve(SELF_ROOT, rel);
@@ -217,7 +221,7 @@ process.stdout.write(JSON.stringify({
   closureFiles: copied.length,
   closureBytes: copied.reduce((n, c) => n + c.bytes, 0),
   stubs: Object.keys(STUB_MAP).length + 27,
-  productPins: 11,
+  productPins: 13,
   tree,
   treeFiles: PRODUCTS.length + 1,
 }) + '\n');

@@ -60,7 +60,7 @@ apk2hap verify-fidelity --golden cases/help-h3-style-svg/golden.json --actual ou
 | 文件 | sha256 |
 |---|---|
 | `entry/src/main/ets/help/config/ReadStyleResolver.ets` | `7f76ececaf21734b19fe0fc0aea2aaf9a471a2a66fd95e326d361c965ac5e7be` |
-| `entry/src/main/ets/help/config/ReadBookConfig.ets` | `db6395e5757b7d341cfe91a27aacbc25a8152ad29d0634ad3917370fb861cd22` |
+| `entry/src/main/ets/help/config/ReadBookConfig.ets` | `62af481d2eb291a19415c6009d3d82d67e344d97a4b54bdeb8ca95a2dc5a32aa` |
 | `entry/src/main/ets/model/ReadSessionState.ets`（共享依赖） | `1049b6c60c09ba4eb4f8a9f4bcca7ccd0d16a847b24ace498890f6d623df9eb9` |
 | `entry/src/main/ets/help/config/PackageSvgResourceResolver.ets` | `aa317ba74eae867b109f567715c47cdd1473042cb1d78c21b3c244f857de1cf9` |
 | `entry/src/main/ets/help/config/PackageResource.ets` | `c9b2f994edb2724f71d17b02322830425e7fe76b6690d0edf5a7d38768245b0d` |

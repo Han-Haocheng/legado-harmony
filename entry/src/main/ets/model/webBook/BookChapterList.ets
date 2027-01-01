@@ -14,7 +14,7 @@ import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { BookSource } from '../../data/entities/BookSource';
 import { TocRule } from '../../data/entities/rule/TocRule';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { TocEmptyException } from '../../exception/TocEmptyException';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';

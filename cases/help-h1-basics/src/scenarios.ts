@@ -23,6 +23,7 @@ const AX = await load(join(ETS, 'help/coroutine/ActivelyCancelException.ts'));
 const ID = await load(join(ETS, 'help/IntentData.ts'));
 const RA = await load(join(ETS, 'help/ReplaceAnalyzer.ts'));
 const MD = await load(join(ETS, 'service/localBook/import/Models.ts'));
+const NSE_MOD = await load(join(ETS, 'exception/NoStackTraceException.ts'));
 const BSE = await load(join(ETS, 'help/source/BaseSourceExtensions.ts'));
 const AUE = await load(join(ETS, 'help/update/AppUpdateEndpoint.ts'));
 const BS = await load(join(ETS, 'data/entities/BookSource.ts'));
@@ -154,7 +155,7 @@ const BS_CHAR = String.fromCharCode(92);
 
 // ---------------- ReplaceAnalyzer ----------------
 {
-  const NSE = MD.NoStackTraceException;
+  const NSE = NSE_MOD.NoStackTraceException;
   function summary(rule: any, includeId: boolean): string {
     const parts: string[] = [];
     if (includeId) parts.push('id=' + rule.id);

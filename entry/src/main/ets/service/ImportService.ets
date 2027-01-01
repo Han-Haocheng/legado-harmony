@@ -15,7 +15,8 @@ import { PdfBookParser } from './PdfBookParser';
 import { LocalBook } from '../model/localBook/LocalBook';
 import { ImportPlatform } from './localBook/import/ImportPlatform';
 import { importSuffixFilters, isMobiFileName } from '../help/book/BookExtensions';
-import { FileDoc, NoStackTraceException } from './localBook/import/Models';
+import { FileDoc } from './localBook/import/Models';
+import { NoStackTraceException } from '../exception/NoStackTraceException';
 
 /**
  * #345：上游 `lib/mobi/**`（34 文件 / 1650 行：MobiBook / KF8Book / MobiReader…）整层未移植

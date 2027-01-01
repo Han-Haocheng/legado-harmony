@@ -93,6 +93,8 @@ assertProductPins({
      'b48b281ee4d778c311bd069e6bb8c57ea1d19318a3ed452c3698c414d5fbadaf'],
     ['entry/src/main/ets/help/http/Zlib.ets',
      'ecf2a978f29e6cb5a8cd4bdce2f4d6463e18035716163b8792841623c7ebaf15'],
+    ['entry/src/main/ets/service/localBook/import/Models.ets',
+     'c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80'],
   ],
 });
 

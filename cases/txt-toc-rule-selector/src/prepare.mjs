@@ -16,7 +16,7 @@ const ETS = 'entry/src/main/ets';
 const PINS = [
   ['entry/src/main/ets/data/entities/TxtTocRule.ets', 'b0958b5af9ddd00165534d9b023158f202d740b217b538747af77c920a1d00fc'],
   ['entry/src/main/ets/model/localBook/TxtTocRuleSelector.ets', '82b5e56ccbb9fd112570cd497d6b2b3cfaad4df4c20c5db8d13669697f20c839'],
-  ['entry/src/main/ets/service/localBook/Utils.ets', '11f9e50b67f42ec638c7c9f84ca5d53089c94fb32ff4d22c41c8812ead8d6c77'],
+  ['entry/src/main/ets/service/localBook/Utils.ets', '093fcdde9b38273a12424e4a8014cf1c7980ce412bdf77a7ae5802c6cbede8b8'],
   ['entry/src/main/ets/utils/Charsets.ets', 'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
   ['entry/src/main/ets/help/DefaultData.ets', 'db85b1f71fa5a090b05520fb0eedf779c05883bd595029a1992cec9e93f78f7b'],
   ['entry/src/main/ets/data/entities/rule/TocRule.ets', 'cb68bf443cea9cb552353bf9bcf7d3ae69dfd176f92a4d7bc1bc4966390dcae2'],

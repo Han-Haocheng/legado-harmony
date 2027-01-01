@@ -81,6 +81,10 @@
         [
           "from './localBook/import/Models'",
           "from './Models.ts'"
+        ],
+        [
+          "from '../exception/NoStackTraceException'",
+          "from './NoStackTraceException.ts'"
         ]
       ]
     },
@@ -161,6 +165,10 @@
           "from './Models.ts'"
         ],
         [
+          "from '../exception/NoStackTraceException'",
+          "from './NoStackTraceException.ts'"
+        ],
+        [
           "rejected.length > 0",
           "false && rejected.length > 0"
         ]
@@ -223,6 +231,10 @@
     {
       "src": "entry/src/main/ets/service/localBook/import/Models.ets",
       "out": "Models.ts"
+    },
+    {
+      "src": "entry/src/main/ets/exception/NoStackTraceException.ets",
+      "out": "NoStackTraceException.ts"
     },
     {
       "src": "entry/src/main/ets/service/localBook/import/Utils.ets",
