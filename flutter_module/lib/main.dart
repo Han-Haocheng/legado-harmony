@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /book /pending 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /book /pending /about 见 routes 表（#522 缺表缺陷修复口径）。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
 // 桥接调用全部经 bus/ 的 typed client（生成自 ArkTS 注册表，23 点契约冻结）。
@@ -22,6 +22,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
+import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/pending_page.dart';
@@ -87,6 +88,8 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/reader': (BuildContext context) => const ReaderPage(),
         // 零契约屏提前迁批：/debug/widget_gallery 组件画廊（纯前端自检，零 bus 依赖）。
         '/debug/widget_gallery': (BuildContext context) => const WidgetGalleryPage(),
+        // issue #527 关于页迁移（消费 app.info 契约，registry 66）。
+        '/about': (BuildContext context) => const AboutPage(),
         // 零契约屏提前迁批：/about/crashReport 崩溃报告（errorText 路由参数直传，零 bus 依赖）。
         '/about/crashReport': (BuildContext context) => const CrashReportPage(),
       },
