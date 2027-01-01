@@ -21,7 +21,7 @@ import { Debug } from '../Debug';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
 import { BookHelp } from '../../help/book/BookHelp';
 import { isWebFile } from '../../help/book/BookExtensions';
-import { getAbsoluteURL } from '../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
 import { StringUtils } from '../../utils/StringUtils';
 import { Logger } from '../../utils/AppLog';
 

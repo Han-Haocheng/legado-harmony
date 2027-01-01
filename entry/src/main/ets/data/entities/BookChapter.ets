@@ -1,5 +1,5 @@
 import { ReplaceRule } from './ReplaceRule';
-import { getAbsoluteURL as resolveAbsoluteUrl } from '../../service/source/engine/Utils';
+import { getAbsoluteURL as resolveAbsoluteUrl } from '../../utils/NetworkUtils';
 import { ChineseUtils } from '../../utils/ChineseUtils';
 import { md5Encode16 } from '../../utils/MD5Utils';
 import { isNotBlank, replaceLiteralAll, replaceRegexAll } from '../../utils/RegexDeadlineSequence';

@@ -49,7 +49,8 @@ import { AiChatDao } from '../data/dao/AiChatDao';
 import { AiChatDaoImpl } from '../data/AiChatDaoImpl';
 import { AiChatRepository } from '../data/repository/AiChatRepository';
 import { AiChatRepositoryPort } from '../data/repository/ai/AiChatRepositoryPort';
-import { AiChatPort } from '../domain/gateway/ai/AiChatPorts';
+import { AiChatPort, AiGenerationPort } from '../domain/gateway/ai/AiChatPorts';
+import { AiChatGenerationAdapter } from '../domain/gateway/ai/AiChatGenerationAdapter';
 import { CacheDownloadRepository } from '../model/cache/CacheDownloadRepository';
 import { RssRepository } from '../data/repository/RssRepository';
 import { RssRepositoryImpl } from '../data/RssRepositoryImpl';
@@ -294,6 +295,8 @@ export class AppModule {
   private static aiChatRepo: AiChatRepository | null = null;
   /** 上面那个仓储的 UI 端口实现（AiChatModel 认的就是这个接口） */
   private static aiChatUiPort: AiChatRepositoryPort | null = null;
+  /** AI 对话生成端口单例（AiChatGenerationAdapter；ArkTS 对话页用；见 get aiChatGenerationOrNull） */
+  private static aiChatGenerationPort: AiGenerationPort | null = null;
   /**
    * 缓存下载仓储（上游 model/cache/CacheDownloadRepository.kt）。
    * 只装配、暂无调用方，且两个端口（BookCachePort / ContentDownloadPort）还没有产品实现：
@@ -934,6 +937,33 @@ export class AppModule {
    */
   static get aiChatPortOrNull(): AiChatPort | null {
     return AppModule.aiChatUiPort;
+  }
+
+  /**
+   * AI 对话生成端口（可空）：数据层未就绪时返回 null（页面仍走既有「AI 数据层未就绪」占位）。
+   * 单例：ArkTS 对话页一次只跑一条生成，cancel() 作用于当前 run；AiGenerationPort 首个真实实现见
+   * AiChatGenerationAdapter（复用 AiChatGenerationUseCase + AiProviderRegistry，未配置模型 fail-closed）。
+   */
+  static get aiChatGenerationOrNull(): AiGenerationPort | null {
+    if (AppModule.aiChatUiPort === null) {
+      return null;
+    }
+    if (AppModule.aiChatGenerationPort === null) {
+      AppModule.aiChatGenerationPort = new AiChatGenerationAdapter(AppModule.aiChatUiPort,
+        AppModule.aiProfileRepository);
+    }
+    return AppModule.aiChatGenerationPort;
+  }
+
+  /**
+   * 新建一条独立生成端口（bridge 的 ai.chat.send 每 run 一份，隔离 AiChatGenerationUseCase 的
+   * cancel()/activeHandler 状态以支持多 run 并发）；数据层未就绪返回 null。
+   */
+  static createAiChatGenerationOrNull(): AiGenerationPort | null {
+    if (AppModule.aiChatUiPort === null) {
+      return null;
+    }
+    return new AiChatGenerationAdapter(AppModule.aiChatUiPort, AppModule.aiProfileRepository);
   }
 
   static get cacheDownloads(): CacheDownloadRepository {

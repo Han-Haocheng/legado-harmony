@@ -53,7 +53,7 @@
 | s07 | src 前后有其它属性 | 前向匹配边界 |
 | s08 | 无 img 的内容 | 空列表（`load` 抛「章节内容为空」的前置面） |
 | s09 | 大写 HTTP + 相对带 query | scheme/path 与 query 保留 |
-| s10 | `file://` base | 非 http(s) base 分支 |
+| s10 | `file://` base | 非 http(s) base 分支；空 authority 序列化按 Java URL（`file:/manga/p.png`，2027-01-02 #686 依据 U6 golden c23 `http://`+`x`→`http:/x` 的 Java 探针修正 oracle） |
 | s11 | 跨行标签 | 正则换行容忍 |
 | s12 | base 带 fragment + 空 rel | `#` 保留 + 空 rel 不产项 |
 | s13 | 非连续重复 src（`1,2,1`） | 只去连续重复、不做全量去重（三项全留） |
