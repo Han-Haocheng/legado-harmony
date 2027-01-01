@@ -19,7 +19,7 @@ import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';
-import { BookInfo, ruleDataOf, wordCountFormatText } from './BookInfo';
+import { BookInfo, ruleDataOf } from './BookInfo';
 import { Debug } from '../Debug';
 import { BookHelp } from '../../help/book/BookHelp';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
