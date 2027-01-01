@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "data-d1-api",
+  "title": "data 层批 D1：api A 档 5 件（ReturnData / ReaderWebChapter / ReplaceRuleController / BookSourceController / RssSourceController；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/api/ReturnData.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/api/ReaderWebChapter.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/api/controller/ReplaceRuleController.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/api/controller/BookSourceController.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/api/controller/RssSourceController.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 5 个目标上游文件（prepare.mjs 从 pin commit git blob 就位到 ${refs}/data-d1-api/closure）；边界 stub（appDb 假 DAO / 实体 / GSON+fromJsonObject/fromJsonArray / TextUtils / jsoup TextNode+Element / ReaderChapterSource / SourceHelp / utils.replace+stackTraceStr）只经 manual-extractions.json 内联/共享 gson stub 注入，闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树 + 重放边界替身",
+      "argv": [
+        "node",
+        "cases/data-d1-api/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（59 项：ReturnData 4 / ReaderWebChapter 5 / ReplaceRuleController 15 / BookSourceController 17 / RssSourceController 18）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/data-d1-api/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（59/59 项、5/5 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/data-d1-api/golden.json",
+        "--actual",
+        "out/case/data-d1-api/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 59,
+          "totalItems": 59
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 5,
+    "items": 59,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=59；5 场景 / 59 项。"
+  }
+}
