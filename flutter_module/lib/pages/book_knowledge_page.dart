@@ -3372,5 +3372,3 @@ class _EventDetailPageState extends State<_EventDetailPage> {
     );
   }
 }
-
-
