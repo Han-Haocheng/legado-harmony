@@ -10,14 +10,42 @@
       "out": "BackupNaming.ts",
       "replaces": [
         [
-          "from '../webdav/WebDavUtils'",
-          "from './WebDavUtils.ts'"
+          "from '../../utils/StringExtensions'",
+          "from './StringExtensions.ts'"
         ]
       ]
     },
     {
       "src": "entry/src/main/ets/help/webdav/WebDavUtils.ets",
       "out": "WebDavUtils.ts"
+    },
+    {
+      "src": "entry/src/main/ets/utils/StringExtensions.ets",
+      "out": "StringExtensions.ts",
+      "replaces": [
+        [
+          "from './Charsets'",
+          "from './Charsets.ts'"
+        ],
+        [
+          "from './kt/KtText'",
+          "from './KtText.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/Charsets.ets",
+      "out": "Charsets.ts",
+      "replaces": [
+        [
+          "from '@kit.ArkTS'",
+          "from './KitArkTsStub.ts'"
+        ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/kt/KtText.ets",
+      "out": "KtText.ts"
     }
   ],
   "extraCopies": [
@@ -32,6 +60,10 @@
     {
       "src": "cases/webdav-backup-chain/golden.json",
       "out": "golden.json"
+    },
+    {
+      "src": "cases/webdav-backup-chain/KitArkTsStub.ts",
+      "out": "KitArkTsStub.ts"
     }
   ],
   "nodeArgs": [
