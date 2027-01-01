@@ -26,6 +26,7 @@ import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/crash_report_page.dart';
+import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
@@ -120,6 +121,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/about/crashReport': (BuildContext context) => const CrashReportPage(),
         // issue #527 规则订阅屏迁移（消费 rssRuleSub.list/save/delete，registry 99；MainNavKey.ets:110 ROUTE_RULE_SUB）。
         '/rss/subscription': (BuildContext context) => const RssSubscriptionPage(),
+        // issue #527 高亮标签规则屏迁移（消费 highlightRule.* + bookGroup.* + shelf.groups.list，registry 99；
+        // MainNavKey.ets:126-127 ROUTE_HIGHLIGHT_TAG_RULE）。
+        '/highlight/tag/rule': (BuildContext context) =>
+            const HighlightRulesPage(),
       },
     );
   }
