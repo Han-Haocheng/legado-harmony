@@ -24,6 +24,24 @@ extension BusClientTyped on BusClient {
   /// ai.model.default  params=  returns=AiModelSelection|null
   Future<Object?> aiModelDefault() =>
       call("ai.model.default", const <String, Object?>{});
+  /// ai.conversation.create  params=title:string  returns=AiChatConversation
+  Future<Object?> aiConversationCreate({String? title}) =>
+      call("ai.conversation.create", <String, Object?>{'title': title});
+  /// ai.conversation.delete  params=id:string  returns=object(removed)
+  Future<Map<String, Object?>> aiConversationDelete({String? id}) =>
+      call("ai.conversation.delete", <String, Object?>{'id': id}).then((value) => BusClient.asMap(value));
+  /// ai.conversation.rename  params=id:string, title:string  returns=AiChatConversation
+  Future<Object?> aiConversationRename({String? id, String? title}) =>
+      call("ai.conversation.rename", <String, Object?>{'id': id, 'title': title});
+  /// ai.message.save  params=conversationId:string, role:string, partsJson:string, parentMessageId:string?, thinkingDuration:int?  returns=AiChatMessage
+  Future<Object?> aiMessageSave({String? conversationId, String? role, String? partsJson, String? parentMessageId, int? thinkingDuration}) =>
+      call("ai.message.save", <String, Object?>{'conversationId': conversationId, 'role': role, 'partsJson': partsJson, 'parentMessageId': parentMessageId, 'thinkingDuration': thinkingDuration});
+  /// ai.branch.select  params=messageId:string  returns=object(selected)
+  Future<Map<String, Object?>> aiBranchSelect({String? messageId}) =>
+      call("ai.branch.select", <String, Object?>{'messageId': messageId}).then((value) => BusClient.asMap(value));
+  /// ai.reasoning.set  params=conversationId:string, level:string  returns=AiChatConversation
+  Future<Object?> aiReasoningSet({String? conversationId, String? level}) =>
+      call("ai.reasoning.set", <String, Object?>{'conversationId': conversationId, 'level': level});
   /// app.bootstrap.status  params=  returns=object(phase,ready,detail)
   Future<Map<String, Object?>> appBootstrapStatus() =>
       call("app.bootstrap.status", const <String, Object?>{}).then((value) => BusClient.asMap(value));
@@ -69,6 +87,12 @@ extension BusClientTyped on BusClient {
   /// knowledge.list  params=bookUrl:string, kind:string, limit:int?, cursor:string?  returns=object(items:BookKnowledgeEntry[],total,nextCursor)
   Future<Map<String, Object?>> knowledgeList({String? bookUrl, String? kind, int? limit, String? cursor}) =>
       call("knowledge.list", <String, Object?>{'bookUrl': bookUrl, 'kind': kind, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// knowledge.save  params=entry:object  returns=object(saved)
+  Future<Map<String, Object?>> knowledgeSave({Map<String, Object?>? entry}) =>
+      call("knowledge.save", <String, Object?>{'entry': entry}).then((value) => BusClient.asMap(value));
+  /// knowledge.delete  params=kind:string, id:string, bookUrl:string?, deleteRelations:bool?, deleteEvents:bool?  returns=object(removed)
+  Future<Map<String, Object?>> knowledgeDelete({String? kind, String? id, String? bookUrl, bool? deleteRelations, bool? deleteEvents}) =>
+      call("knowledge.delete", <String, Object?>{'kind': kind, 'id': id, 'bookUrl': bookUrl, 'deleteRelations': deleteRelations, 'deleteEvents': deleteEvents}).then((value) => BusClient.asMap(value));
   /// readaloud.capability  params=  returns=object(ready,engines)
   Future<Map<String, Object?>> readaloudCapability() =>
       call("readaloud.capability", const <String, Object?>{}).then((value) => BusClient.asMap(value));
@@ -102,6 +126,33 @@ extension BusClientTyped on BusClient {
   /// audio.playlist.get  params=bookUrl:string  returns=object(chapters,urls)
   Future<Map<String, Object?>> audioPlaylistGet({String? bookUrl}) =>
       call("audio.playlist.get", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
+  /// readaloud.voice.save  params=patch:object  returns=ReadAloudVoice
+  Future<Object?> readaloudVoiceSave({Map<String, Object?>? patch}) =>
+      call("readaloud.voice.save", <String, Object?>{'patch': patch});
+  /// cast.role.bind  params=bookUrl:string, roleId:string, voiceId:string  returns=object(bound)
+  Future<Map<String, Object?>> castRoleBind({String? bookUrl, String? roleId, String? voiceId}) =>
+      call("cast.role.bind", <String, Object?>{'bookUrl': bookUrl, 'roleId': roleId, 'voiceId': voiceId}).then((value) => BusClient.asMap(value));
+  /// cast.regex.save  params=rule:object  returns=RegexCastRule
+  Future<Object?> castRegexSave({Map<String, Object?>? rule}) =>
+      call("cast.regex.save", <String, Object?>{'rule': rule});
+  /// cast.regex.delete  params=id:int  returns=object(removed)
+  Future<Map<String, Object?>> castRegexDelete({int? id}) =>
+      call("cast.regex.delete", <String, Object?>{'id': id}).then((value) => BusClient.asMap(value));
+  /// voiceEffect.save  params=patch:object  returns=VoiceEffectPreset
+  Future<Object?> voiceEffectSave({Map<String, Object?>? patch}) =>
+      call("voiceEffect.save", <String, Object?>{'patch': patch});
+  /// bgmScene.save  params=patch:object  returns=BgmSceneMark
+  Future<Object?> bgmSceneSave({Map<String, Object?>? patch}) =>
+      call("bgmScene.save", <String, Object?>{'patch': patch});
+  /// capsuleStyle.set  params=type:string?, patch:object  returns=CastCapsuleStyle
+  Future<Object?> capsuleStyleSet({String? type, Map<String, Object?>? patch}) =>
+      call("capsuleStyle.set", <String, Object?>{'type': type, 'patch': patch});
+  /// cloudTts.save  params=patch:object  returns=CloudTtsEngine
+  Future<Object?> cloudTtsSave({Map<String, Object?>? patch}) =>
+      call("cloudTts.save", <String, Object?>{'patch': patch});
+  /// cloudTts.delete  params=id:string  returns=object(removed)
+  Future<Map<String, Object?>> cloudTtsDelete({String? id}) =>
+      call("cloudTts.delete", <String, Object?>{'id': id}).then((value) => BusClient.asMap(value));
   /// reader.chapters.list  params=bookUrl:string  returns=object(bookUrl,count,chapters:Chapter[])
   Future<Map<String, Object?>> readerChaptersList({String? bookUrl}) =>
       call("reader.chapters.list", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));

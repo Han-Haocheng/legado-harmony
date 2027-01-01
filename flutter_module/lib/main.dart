@@ -27,6 +27,7 @@ import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
+import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
@@ -35,6 +36,8 @@ import 'pages/replace_rules_page.dart';
 import 'pages/rss_subscription_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
+import 'pages/txt_toc_preview_page.dart';
+import 'pages/txt_toc_rule_page.dart';
 import 'pages/widget_gallery_page.dart';
 import 'theme/theme_provider.dart';
 import 'widgets/bus_gate.dart';
@@ -108,6 +111,11 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             ReplaceEditPage(ruleId: _routeRuleIdOf(context)),
         // 零契约屏提前迁批：/debug/widget_gallery 组件画廊（纯前端自检，零 bus 依赖）。
         '/debug/widget_gallery': (BuildContext context) => const WidgetGalleryPage(),
+        // issue #527 TXT-TOC 规则屏迁移（消费 txtTocRule.list/save/delete/enable + toc.preview，registry 99）。
+        // MainNavKey.ets:121/123：txt/toc/rule 与 txt/toc/rule/preview；参数走命名路由 arguments。
+        '/txt/toc/rule': (BuildContext context) => const TxtTocRulePage(),
+        '/txt/toc/rule/preview': (BuildContext context) =>
+            const TxtTocPreviewPage(),
         // issue #527 关于页迁移（消费 app.info 契约，registry 66）。
         '/about': (BuildContext context) => const AboutPage(),
         // 零契约屏提前迁批：/about/crashReport 崩溃报告（errorText 路由参数直传，零 bus 依赖）。
@@ -116,6 +124,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/rss/subscription': (BuildContext context) => const RssSubscriptionPage(),
         // issue #527 词典规则屏迁移（消费 dictRule.list/save/delete，registry 99；MainNavKey.ets:125 ROUTE_DICT_RULE='dict/rule'）。
         '/dict/rule': (BuildContext context) => const DictRulesPage(),
+        // issue #527 高亮标签规则屏迁移（消费 highlightRule.* + bookGroup.* + shelf.groups.list，registry 99；
+        // MainNavKey.ets:126-127 ROUTE_HIGHLIGHT_TAG_RULE）。
+        '/highlight/tag/rule': (BuildContext context) =>
+            const HighlightRulesPage(),
       },
     );
   }
