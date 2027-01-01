@@ -186,4 +186,3 @@ export class TtsNativeVoice {
   supportedModels: string[] = [];
   sampleRate: number | null = null;
 }
-
