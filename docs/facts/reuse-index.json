@@ -2841,6 +2841,92 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #686 utils 批 U6 登记。依赖 utils/Debounce.ets，平台替身同 Debounce（HandlerUtils）。"
+    },
+    {
+      "id": "helpCoroutine",
+      "capability": "链式协程 Coroutine<T>（onStart/onSuccess/onError/onFinally/onCancel/timeout/onErrorReturn/cancel/start/invokeOnCompletion 与确定性运行时）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/coroutine/Coroutine.ets#Coroutine",
+      "mergeTarget": "entry/src/main/ets/help/coroutine/Coroutine.ets#Coroutine",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/coroutine/Coroutine.kt:1-254（pin 2e2c63c3）；golden 见 cases/help-h2-coroutine",
+      "deletePlan": "",
+      "aliases": [
+        "Coroutine",
+        "Coroutine.async",
+        "help/coroutine/Coroutine"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。同 PR 删除 model/webBook/WebBook.ets 的 Coroutine/CoroutineStart/CoroutineContext/Semaphore/DISPATCHER_IO/DISPATCHER_MAIN 旧投影（改为 import + 重导出 help/coroutine/Coroutine.ets）；WebBook 调用点改 Coroutine.create。model/cache/{CacheDownloadRepository,CacheBookModel}.ets 的 CacheTask/CacheBookTask 是下载任务窄面投影（无 onStart/onErrorReturn/invokeOnCompletion），待缓存批改引。"
+    },
+    {
+      "id": "helpCompositeCoroutine",
+      "capability": "组合协程容器 CompositeCoroutine / CoroutineContainer（add/addAll/remove/delete/clear）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/coroutine/CompositeCoroutine.ets#CompositeCoroutine",
+      "mergeTarget": "entry/src/main/ets/help/coroutine/CompositeCoroutine.ets#CompositeCoroutine",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/coroutine/CompositeCoroutine.kt:1-83 + CoroutineContainer.kt:1-15（pin 2e2c63c3）；golden 见 cases/help-h2-coroutine",
+      "deletePlan": "",
+      "aliases": [
+        "CompositeCoroutine",
+        "CoroutineContainer"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。Coroutine<*> → Coroutine<Object>；HashSet → 数组（按引用判重）。"
+    },
+    {
+      "id": "concurrentRateLimiter",
+      "capability": "并发率更新与并发访问判定（ConcurrentRateLimiter.updateConcurrentRate / fetchStart / getConcurrentRecord / withLimit）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/ConcurrentRateLimiter.ets#ConcurrentRateLimiter",
+      "mergeTarget": "entry/src/main/ets/help/ConcurrentRateLimiter.ets#ConcurrentRateLimiter",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt:1-140（pin 2e2c63c3）；golden 见 cases/help-h2-ratelimit",
+      "deletePlan": "",
+      "aliases": [
+        "ConcurrentRateLimiter",
+        "updateConcurrentRate"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。上游 AnalyzeUrl.ConcurrentRecord 与 exception.ConcurrentException 尚未各自落点，按 H1 的 TagColorPair 先例在本文件承载并导出，待对应文件落地改引。"
+    },
+    {
+      "id": "ruleBigDataHelp",
+      "capability": "书源/RSS 规则大变量文件型存储（put/get/has Book/Chapter/Rss + clearInvalid）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/RuleBigDataHelp.ets#RuleBigDataHelp",
+      "mergeTarget": "entry/src/main/ets/help/RuleBigDataHelp.ets#RuleBigDataHelp",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/RuleBigDataHelp.kt:1-145（pin 2e2c63c3）；golden 见 cases/help-h2-bigdata",
+      "deletePlan": "",
+      "aliases": [
+        "RuleBigDataHelp",
+        "RssBigData",
+        "putRssVariable",
+        "getRssVariable",
+        "putBookVariable",
+        "getBookVariable"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。同 PR 删除 model/rss/RssBigData.ets（RSS 分支内存替身），data/entities/BaseRssArticle.ets 改 import RuleBigDataHelp；filesDir 走 configure/AppModule.context.filesDir（externalFiles 映射见 known-deviations）。"
+    },
+    {
+      "id": "bookChapterDanmaku",
+      "capability": "视频章节弹幕变量 BookChapter.getDanmaku/putDanmaku（章节变量 → RuleBigDataHelp 章节大变量）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/book/BookChapterExtensions.ets#getDanmaku",
+      "mergeTarget": "entry/src/main/ets/help/book/BookChapterExtensions.ets#getDanmaku",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/book/BookChapterExtensions.kt:1-16（pin 2e2c63c3）；golden 见 cases/help-h2-bigdata",
+      "deletePlan": "",
+      "aliases": [
+        "getDanmaku",
+        "putDanmaku",
+        "BookChapterExtensions"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #715 help 批 H2 登记。上游 variableMap['danmaku'] → 解析产品 BookChapter.variable JSON 区分 null/空串，保证空串命中不回落。"
     }
   ],
   "exempt": [
