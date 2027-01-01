@@ -40,7 +40,8 @@
 //      （DateTime.now().millisecondsSinceEpoch）；name 发 trim 后值（同 ArkTS saveDraft）；
 //      type 固定 WEBDAV；sortNumber 不传（桥缺省 0，同 ArkTS new Server() 默认）；
 //      config：新增发输入串（空→''，同 ArkTS draftConfig 默认 ''）；编辑不回显已存 config，输入留空
-//      = 保留原 config（仅内存持有并原样回传），填写=替换；保存成功 → 重读 list → 关表单 → 提示
+//      = 保留原 config（仅内存持有并原样回传），填写=替换，另有「清除已存配置」开关（等价 ArkTS
+//      清空文本域保存 ''）；保存成功 → 重读 list → 关表单 → 提示
 //      「已保存」；失败留在表单内联报错（含 arktsCode），同 ArkTS 编辑面板不关闭。
 //   6. 删除：行内「删除」直删（同 ArkTS 无确认弹窗）→ remoteServer.delete(server:{id}) → removed=1
 //      「已删除」/ removed=0「未找到该服务器（removed=0），已刷新列表」→ 重读 list；删的是当前服务器
@@ -60,7 +61,7 @@
 //   remoteServersRow-<id> / remoteServersName-<id> / remoteServersMeta-<id> /
 //   remoteServersCredential-<id> / remoteServersEdit-<id> / remoteServersDelete-<id>；
 //   remoteServerEditor / remoteServerEditorTitle / remoteServerNameField / remoteServerConfigField /
-//   remoteServerEditorError / remoteServerEditorCancel / remoteServerEditorSave；
+//   remoteServerConfigClear / remoteServerEditorError / remoteServerEditorCancel / remoteServerEditorSave；
 //   空/加载/失败复用 P6 自带句柄（keyEmptyState / keyLoadingView / keyErrorView*）。
 
 import 'dart:async';
@@ -137,10 +138,17 @@ class _ServerRow {
 
 /// 编辑表单提交值（名称 + config 输入文本；已存 config 不回显）。
 class _ServerDraft {
-  const _ServerDraft({required this.name, required this.configText});
+  const _ServerDraft({
+    required this.name,
+    required this.configText,
+    required this.clearConfig,
+  });
 
   final String name;
   final String configText;
+
+  /// 编辑时显式清除已存 config（等价 ArkTS 清空文本域保存空串；不回显口径下的显式入口）。
+  final bool clearConfig;
 }
 
 /// 服务器新增/编辑半模态（对应 ArkTS configSheet：名称 + WebDAV 配置文本域）。
@@ -169,6 +177,7 @@ class _RemoteServerEditorSheetState extends State<_RemoteServerEditorSheet> {
   /// 已存 config 不回显（契约头注：Flutter 侧不得直接显示/回显配置串）；编辑时留空=保留原配置。
   final TextEditingController _configController = TextEditingController();
 
+  bool _clearConfig = false;
   bool _saving = false;
   String _errorText = '';
 
@@ -196,7 +205,11 @@ class _RemoteServerEditorSheetState extends State<_RemoteServerEditorSheet> {
       _errorText = '';
     });
     final String? error = await widget.onSubmit(
-      _ServerDraft(name: name, configText: _configController.text),
+      _ServerDraft(
+        name: name,
+        configText: _configController.text,
+        clearConfig: _clearConfig,
+      ),
     );
     if (!mounted) {
       return;
@@ -255,11 +268,28 @@ class _RemoteServerEditorSheetState extends State<_RemoteServerEditorSheet> {
                 labelText: 'WebDAV 配置（JSON：url / userName / password）',
                 alignLabelWithHint: true,
                 helperText: isEdit
-                    ? '留空保留原配置（不回显已存凭据）；填写则替换'
+                    ? (_clearConfig
+                        ? '已标记清除：保存后 config 置空（填写配置则改用输入串）'
+                        : '留空保留原配置（不回显已存凭据）；填写则替换')
                     : 'WebDAV 配置 JSON 串（可留空）',
                 border: const OutlineInputBorder(),
               ),
             ),
+            if (isEdit && widget.existing!.config.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('remoteServerConfigClear'),
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          setState(() {
+                            _clearConfig = !_clearConfig;
+                          });
+                        },
+                  child: Text(_clearConfig ? '取消清除（保留原配置）' : '清除已存配置'),
+                ),
+              ),
             if (_errorText.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
               Text(
@@ -614,10 +644,12 @@ class _RemoteServersPageState extends State<RemoteServersPage> {
   Future<String?> _submitDraft(_ServerRow? existing, _ServerDraft draft) async {
     final String name = draft.name.trim();
     final String config;
-    if (existing != null && draft.configText.isEmpty) {
+    if (draft.configText.isNotEmpty) {
+      config = draft.configText;
+    } else if (existing != null && !draft.clearConfig) {
       config = existing.config;
     } else {
-      config = draft.configText;
+      config = '';
     }
     final int id = existing?.id ?? DateTime.now().millisecondsSinceEpoch;
     final Map<String, Object?> server = <String, Object?>{
