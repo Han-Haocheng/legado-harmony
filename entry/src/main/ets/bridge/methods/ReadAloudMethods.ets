@@ -1,5 +1,5 @@
 /*
- * methods/ReadAloudMethods.ets —— 朗读家族 8 点（issue #571 批 1b，a 类纯投影）。
+ * methods/ReadAloudMethods.ets —— 朗读家族 11 点（issue #571 批 1b 8 点 a 类纯投影 + 批 2 3 点 b 类组合/计算）。
  *
  * 契约表（上游 pin `UPSTREAM.lock` = `2e2c63c`；形状取自 `docs/flutter-contract-requirements.md` §朗读家族）：
  * | 方法 | 入参 | 出参 | canonical | 上游依据（文件:行） |
@@ -25,6 +25,25 @@
  *     `chapterIndex`（缺省 -1）。两者任一不可用时返回空表（同 `CastEffectBgmScreen` 的 else 分支），不报错。
  *   - `capsuleStyle.get` doc 入参为「无」；`CastCapsuleStyleStore` 按 `type`（role/placeholder/bgm）存三类样式，故补可选
  *     `type`，缺省 `role`（`CastCapsuleStyleStore.ROLE`）；未知 type fail-closed 抛错，不静默回默认样式。
+ *
+ * ===== 批 2 追加 3 点（issue #571 批 2，b 类组合/计算；形状取自 doc §朗读家族）=====
+ * | 方法 | 入参 | 出参 | 上游 / canonical |
+ * |---|---|---|---|
+ * | `cast.syntax.check` | `text:string`（JSON：`{markStart,markEnd,poolStart,poolEnd}`） | `{errors:string[]}` | 上游 `help/readaloud/cast/CastSyntaxStore.kt:25`（MAX_SYMBOL_CHARS=4）/`:28`（enum ValidationError）+ `:33-38`（Config）+ `:77-89`（validate：空→EMPTY、超长→TOO_LONG、池分隔撞包裹或四值重复→DUPLICATED）；本端 `feature/reader/core/cast/CastSyntaxStore.ets:validate`（同序，直接复用） |
+ * | `multitts.inspect` | `filePath:string` | `{sources,unsupported,fatalCodes,skippedExisting,speakerCount,unmappedVars}` | 上游 Kotlin 无对应面（MultiTTS 语音包导入为鸿蒙端新增能力，`help/tts/PORTING.md`）；doc 依据 `ui/book/readaloud/multitts/MultiTtsImportScreen.ets:7/:23-24`；canonical `MultiTtsVoicePackImporter.inspectFrom`（`help/tts/MultiTtsVoicePackImporter.ets:87-99`，不落库）+ 结束 `release` 清临时解包目录 |
+ * | `audio.playlist.get` | `bookUrl:string` | `{chapters:[{index,title,isVolume,tocLevel}],urls:string[]}` | 上游 `ui/book/audio/AudioPlayCoordinator.kt:67-85`（chapters flow：`bookRepository.flowChapters(bookUrl)` → `PlayerChapterUi(index,title,isVolume,tocLevel)`）+ `data/repository/BookRepository.kt:61-63`（flowChapters → `getChapterListFlow`）+ `data/dao/BookChapterDao.kt:27-28`（ORDER BY index）+ `ui/widget/components/player/PlayerTocPage.kt:39-44`（PlayerChapterUi 四字段）+ `data/entities/BookChapter.kt:43`（url 章节地址，即 `urls`）+ `data/dao/BookChapterDao.kt:21-22`（getChapterList，本端 `AppModule.chapters.getChapterList`） |
+ *
+ * 批 2 口径：
+ *   - `cast.syntax.check`：`text` 为四个符号的 JSON 对象串（doc 只写「text:string（规则语法）」；四符单串无法无歧义）
+ *     四个键必须全给且均为 string，缺键/类型错/非 JSON fail-closed 抛错；返回 `errors` 为 `ValidationError` 名
+ *     列表（NONE → `[]`；否则单元素 `["EMPTY"|"TOO_LONG"|"DUPLICATED"]`，顺序同 `validate`）。不写盘。
+ *   - `multitts.inspect`：`filePath` 原样作 `inspectFrom(root)` 的 root（zip 路径/uri 或目录 uri，同屏幕）；
+ *     行投影 `sources`（engineCode/name/url/header/speakers[toneID,speakerName,tags]/unmappedVars/unmappedSpeakerFields）、
+ *     `unsupported`（engineCode/name/type/reason）、`fatalCodes`、`skippedExisting`、`speakerCount`、`unmappedVars`。
+ *     预检后无论成败都 `release(filePath)` 清临时目录（显式失败仍走 err 信封；release 失败只记日志不盖主结果）。
+ *   - `audio.playlist.get`：`chapters` 只出上游 PlayerChapterUi 四字段（不复制 BookChapter 全实体）；
+ *     `urls` 与 `chapters` 同序等长（`urls[i] = BookChapter.url`，即上游章节地址）；未知 bookUrl 返回空数组（DAO 无行），
+ *     空 bookUrl fail-closed 抛错。不触发网络取流（纯读章节表）。
  */
 import { AppModule } from '../../di/AppModule';
 import { CastCharacter } from '../../data/entities/CastCharacter';
@@ -41,6 +60,11 @@ import { TtsCapability } from '../../help/audio/TtsEnginePort';
 import { ReadAloudEngineCatalog, ReadAloudEngineEntry } from '../../help/audio/ReadAloudEngineCatalog';
 import { ReadAloud } from '../../model/audio/ReadAloud';
 import { ReadAloudDeps } from '../../service/audio/ReadAloudDeps';
+import { BookChapter } from '../../data/entities/BookChapter';
+import { CastSyntaxStore, Config, ValidationError } from '../../feature/reader/core/cast/CastSyntaxStore';
+import { MultiTtsHttpSourceDraft, MultiTtsUnsupportedEngine } from '../../model/tts/MultiTtsModels';
+import { MultiTtsImportInspection, MultiTtsVoicePackImporter } from '../../help/tts/MultiTtsVoicePackImporter';
+import { Logger } from '../../utils/AppLog';
 import { BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn, arktsCodeOf, errorMessageOf,
   paramInt, paramString } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
@@ -357,6 +381,176 @@ class CloudTtsListHandler implements BusHandler {
   }
 }
 
+function castSyntaxValueOf(raw: Record<string, Object>, key: string): string {
+  const value: Object | undefined = raw[key];
+  if (value === undefined || value === null || typeof value !== 'string') {
+    throw new Error('cast.syntax.check text 缺少字符串字段：' + key);
+  }
+  return value as string;
+}
+
+function parseCastConfigText(text: string): Config {
+  if (text.trim().length === 0) {
+    throw new Error('cast.syntax.check 需要 text（JSON：markStart/markEnd/poolStart/poolEnd）');
+  }
+  let parsed: Object | null = null;
+  try {
+    parsed = JSON.parse(text) as Object;
+  } catch (error) {
+    throw new Error('cast.syntax.check text 非合法 JSON');
+  }
+  if (parsed === null || parsed === undefined || typeof parsed !== 'object') {
+    throw new Error('cast.syntax.check text 需为 JSON 对象（markStart/markEnd/poolStart/poolEnd）');
+  }
+  const raw: Record<string, Object> = parsed as Record<string, Object>;
+  return new Config(castSyntaxValueOf(raw, 'markStart'), castSyntaxValueOf(raw, 'markEnd'),
+    castSyntaxValueOf(raw, 'poolStart'), castSyntaxValueOf(raw, 'poolEnd'));
+}
+
+function validationErrorName(error: ValidationError): string {
+  if (error === ValidationError.EMPTY) {
+    return 'EMPTY';
+  }
+  if (error === ValidationError.TOO_LONG) {
+    return 'TOO_LONG';
+  }
+  if (error === ValidationError.DUPLICATED) {
+    return 'DUPLICATED';
+  }
+  return 'NONE';
+}
+
+async function runCastSyntaxCheck(params: BusMap): Promise<BusMap> {
+  const text: string | null = paramString(params, 'text');
+  if (text === null) {
+    throw new Error('cast.syntax.check 需要 text');
+  }
+  const config: Config = parseCastConfigText(text);
+  const error: ValidationError = CastSyntaxStore.validate(config);
+  const errors: string[] = [];
+  if (error !== ValidationError.NONE) {
+    errors.push(validationErrorName(error));
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('errors', errors);
+  return payload;
+}
+
+function multiTtsSourceRow(draft: MultiTtsHttpSourceDraft): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('engineCode', draft.engineCode);
+  row.set('name', draft.name);
+  row.set('url', draft.url);
+  row.set('header', draft.header);
+  const speakers: Array<Object> = [];
+  for (let i = 0; i < draft.speakers.length; i++) {
+    const speaker = draft.speakers[i];
+    const speakerRow: BusMap = new Map<string, Object | null>();
+    speakerRow.set('toneID', speaker.toneID);
+    speakerRow.set('speakerName', speaker.speakerName);
+    speakerRow.set('tags', speaker.tags);
+    speakers.push(speakerRow);
+  }
+  row.set('speakers', speakers);
+  row.set('unmappedVars', draft.unmappedVars);
+  row.set('unmappedSpeakerFields', draft.unmappedSpeakerFields);
+  return row;
+}
+
+function multiTtsUnsupportedRow(item: MultiTtsUnsupportedEngine): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('engineCode', item.engineCode);
+  row.set('name', item.name);
+  row.set('type', item.type);
+  row.set('reason', item.reason);
+  return row;
+}
+
+function multiTtsInspectionPayload(inspection: MultiTtsImportInspection): BusMap {
+  const payload: BusMap = new Map<string, Object | null>();
+  const sources: Array<Object> = [];
+  for (let i = 0; i < inspection.sources.length; i++) {
+    sources.push(multiTtsSourceRow(inspection.sources[i]));
+  }
+  const unsupported: Array<Object> = [];
+  for (let i = 0; i < inspection.unsupported.length; i++) {
+    unsupported.push(multiTtsUnsupportedRow(inspection.unsupported[i]));
+  }
+  payload.set('sources', sources);
+  payload.set('unsupported', unsupported);
+  payload.set('fatalCodes', inspection.fatalCodes);
+  payload.set('skippedExisting', inspection.skippedExisting);
+  payload.set('speakerCount', inspection.speakerCount);
+  payload.set('unmappedVars', inspection.unmappedVars);
+  return payload;
+}
+
+async function runMultiTtsInspect(params: BusMap): Promise<BusMap> {
+  const filePath: string = paramString(params, 'filePath') ?? '';
+  if (filePath === '') {
+    throw new Error('multitts.inspect 需要 filePath');
+  }
+  const importer: MultiTtsVoicePackImporter = AppModule.multiTtsVoicePackImporter;
+  try {
+    const inspection: MultiTtsImportInspection = await importer.inspectFrom(filePath);
+    return multiTtsInspectionPayload(inspection);
+  } finally {
+    try {
+      await importer.release(filePath);
+    } catch (releaseError) {
+      Logger.warn('multitts.inspect release failed: ' + (releaseError as Error).message);
+    }
+  }
+}
+
+function audioPlaylistChapterRow(chapter: BookChapter): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('index', chapter.index);
+  row.set('title', chapter.title);
+  row.set('isVolume', chapter.isVolume);
+  row.set('tocLevel', chapter.tocLevel);
+  return row;
+}
+
+async function runAudioPlaylistGet(params: BusMap): Promise<BusMap> {
+  const bookUrl: string = paramString(params, 'bookUrl') ?? '';
+  if (bookUrl === '') {
+    throw new Error('audio.playlist.get 需要 bookUrl');
+  }
+  const chapters: BookChapter[] = await AppModule.chapters.getChapterList(bookUrl);
+  const rows: Array<Object> = [];
+  const urls: string[] = [];
+  for (let i = 0; i < chapters.length; i++) {
+    rows.push(audioPlaylistChapterRow(chapters[i]));
+    urls.push(chapters[i].url);
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('chapters', rows);
+  payload.set('urls', urls);
+  return payload;
+}
+
+class CastSyntaxCheckHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCastSyntaxCheck(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class MultiTtsInspectHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runMultiTtsInspect(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class AudioPlaylistGetHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runAudioPlaylistGet(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function readAloudMethodSpecs(): BusMethodSpec[] {
   return [
@@ -367,6 +561,9 @@ export function readAloudMethodSpecs(): BusMethodSpec[] {
     { name: 'voiceEffect.list', params: 'limit:int?, cursor:string?', returns: 'object(items:VoiceEffectPreset[],total,nextCursor)', handler: new VoiceEffectListHandler() },
     { name: 'bgmScene.list', params: 'bookUrl:string?, chapterIndex:int?, limit:int?, cursor:string?', returns: 'object(items:BgmSceneMark[],total,nextCursor)', handler: new BgmSceneListHandler() },
     { name: 'capsuleStyle.get', params: 'type:string?', returns: 'CastCapsuleStyle', handler: new CapsuleStyleGetHandler() },
-    { name: 'cloudTts.list', params: 'limit:int?, cursor:string?', returns: 'object(items:CloudTtsEngine[],total,nextCursor)', handler: new CloudTtsListHandler() }
+    { name: 'cloudTts.list', params: 'limit:int?, cursor:string?', returns: 'object(items:CloudTtsEngine[],total,nextCursor)', handler: new CloudTtsListHandler() },
+    { name: 'cast.syntax.check', params: 'text:string', returns: 'object(errors)', handler: new CastSyntaxCheckHandler() },
+    { name: 'multitts.inspect', params: 'filePath:string', returns: 'object(sources,unsupported,fatalCodes,skippedExisting,speakerCount,unmappedVars)', handler: new MultiTtsInspectHandler() },
+    { name: 'audio.playlist.get', params: 'bookUrl:string', returns: 'object(chapters,urls)', handler: new AudioPlaylistGetHandler() }
   ];
 }

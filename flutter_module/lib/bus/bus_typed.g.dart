@@ -51,6 +51,18 @@ extension BusClientTyped on BusClient {
   /// cache.chapters  params=bookUrl:string, limit:int?, cursor:string?  returns=object(items:BookChapterCacheInfo[],total,nextCursor)
   Future<Map<String, Object?>> cacheChapters({String? bookUrl, int? limit, String? cursor}) =>
       call("cache.chapters", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// cache.overview  params=filter:object?, limit:int?, cursor:string?  returns=object(items:object(bookUrl,name,chapterCount,cacheBytes)[],total,nextCursor)
+  Future<Map<String, Object?>> cacheOverview({Map<String, Object?>? filter, int? limit, String? cursor}) =>
+      call("cache.overview", <String, Object?>{'filter': filter, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// debug.book.stop  params=sessionId:string  returns=object(stopped)
+  Future<Map<String, Object?>> debugBookStop({String? sessionId}) =>
+      call("debug.book.stop", <String, Object?>{'sessionId': sessionId}).then((value) => BusClient.asMap(value));
+  /// debug.book.reset  params=  returns=object(cleared)
+  Future<Map<String, Object?>> debugBookReset() =>
+      call("debug.book.reset", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// debug.stats  params=  returns=object(books,bookSources,rssSources,bookmarks,markings,durChapterCount)
+  Future<Map<String, Object?>> debugStats() =>
+      call("debug.stats", const <String, Object?>{}).then((value) => BusClient.asMap(value));
   /// explore.kinds  params=bookSourceUrl:string, limit:int?, cursor:string?  returns=object(items:ExploreKind[],total,nextCursor)
   Future<Map<String, Object?>> exploreKinds({String? bookSourceUrl, int? limit, String? cursor}) =>
       call("explore.kinds", <String, Object?>{'bookSourceUrl': bookSourceUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
@@ -81,6 +93,15 @@ extension BusClientTyped on BusClient {
   /// cloudTts.list  params=limit:int?, cursor:string?  returns=object(items:CloudTtsEngine[],total,nextCursor)
   Future<Map<String, Object?>> cloudTtsList({int? limit, String? cursor}) =>
       call("cloudTts.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// cast.syntax.check  params=text:string  returns=object(errors)
+  Future<Map<String, Object?>> castSyntaxCheck({String? text}) =>
+      call("cast.syntax.check", <String, Object?>{'text': text}).then((value) => BusClient.asMap(value));
+  /// multitts.inspect  params=filePath:string  returns=object(sources,unsupported,fatalCodes,skippedExisting,speakerCount,unmappedVars)
+  Future<Map<String, Object?>> multittsInspect({String? filePath}) =>
+      call("multitts.inspect", <String, Object?>{'filePath': filePath}).then((value) => BusClient.asMap(value));
+  /// audio.playlist.get  params=bookUrl:string  returns=object(chapters,urls)
+  Future<Map<String, Object?>> audioPlaylistGet({String? bookUrl}) =>
+      call("audio.playlist.get", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
   /// reader.chapters.list  params=bookUrl:string  returns=object(bookUrl,count,chapters:Chapter[])
   Future<Map<String, Object?>> readerChaptersList({String? bookUrl}) =>
       call("reader.chapters.list", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
@@ -99,6 +120,15 @@ extension BusClientTyped on BusClient {
   /// reader.progress.up  params=bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int  returns=object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)
   Future<Map<String, Object?>> readerProgressUp({String? bookUrl, int? chapterIndex, int? chapterPos, String? chapterTitle, int? chapterCurrentPage, int? chapterTotalPages, int? percentage}) =>
       call("reader.progress.up", <String, Object?>{'bookUrl': bookUrl, 'chapterIndex': chapterIndex, 'chapterPos': chapterPos, 'chapterTitle': chapterTitle, 'chapterCurrentPage': chapterCurrentPage, 'chapterTotalPages': chapterTotalPages, 'percentage': percentage}).then((value) => BusClient.asMap(value));
+  /// record.overview  params=range:object?, limit:int?, cursor:string?  returns=object(items:object(bookUrl,name,totalMs,lastRead)[],total,nextCursor)
+  Future<Map<String, Object?>> recordOverview({Map<String, Object?>? range, int? limit, String? cursor}) =>
+      call("record.overview", <String, Object?>{'range': range, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// record.detail  params=date:string, limit:int?, cursor:string?  returns=object(items:ReadRecordDetail[],total,nextCursor)
+  Future<Map<String, Object?>> recordDetail({String? date, int? limit, String? cursor}) =>
+      call("record.detail", <String, Object?>{'date': date, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// record.sessions  params=date:string, limit:int?, cursor:string?  returns=object(items:ReadRecordSession[],total,nextCursor)
+  Future<Map<String, Object?>> recordSessions({String? date, int? limit, String? cursor}) =>
+      call("record.sessions", <String, Object?>{'date': date, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// rssSource.list  params=filter:object?, limit:int?, cursor:string?  returns=object(items:RssSource[],total,nextCursor)
   Future<Map<String, Object?>> rssSourceList({Map<String, Object?>? filter, int? limit, String? cursor}) =>
       call("rssSource.list", <String, Object?>{'filter': filter, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
@@ -129,6 +159,9 @@ extension BusClientTyped on BusClient {
   /// bookGroup.countByGroup  params=  returns=object(items:object(groupId,count)[],total,nextCursor)
   Future<Map<String, Object?>> bookGroupCountByGroup() =>
       call("bookGroup.countByGroup", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// toc.preview  params=bookUrl:string, ruleId:int?  returns=object(chapters:object(title,url)[])
+  Future<Map<String, Object?>> tocPreview({String? bookUrl, int? ruleId}) =>
+      call("toc.preview", <String, Object?>{'bookUrl': bookUrl, 'ruleId': ruleId}).then((value) => BusClient.asMap(value));
   /// search.history.list  params=limit:int?, cursor:string?  returns=object(items:SearchKeyword[],total,nextCursor)
   Future<Map<String, Object?>> searchHistoryList({int? limit, String? cursor}) =>
       call("search.history.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
