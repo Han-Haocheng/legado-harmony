@@ -23,10 +23,11 @@ export class SystemTtsFileVoice {
 
 /** 对应 android.speech.tts.UtteranceProgressListener 的四个回调。 */
 export interface SystemTtsUtteranceListener {
-  onStart(utteranceId: string): void;
-  onDone(completedId: string): void;
-  onError(failedId: string): void;
-  onErrorWithCode(failedId: string, errorCode: number): void;
+  // 回调以箭头属性声明：与 TtsSpeakListener / SystemTtsListener 同形，对象字面量才能实现该接口。
+  onStart: (utteranceId: string) => void;
+  onDone: (completedId: string) => void;
+  onError: (failedId: string) => void;
+  onErrorWithCode: (failedId: string, errorCode: number) => void;
 }
 
 /** 对应 android.speech.tts.TextToSpeech 的方法子集。 */
