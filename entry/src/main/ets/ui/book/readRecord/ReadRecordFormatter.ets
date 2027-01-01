@@ -1,11 +1,13 @@
 /**
- * 阅读时长格式化，逐行转写上游两个文件：
- *   utils/ReadRecordTimeFormatter.kt（formatReadDuration）
- *   ui/book/readRecord/ReadRecordFormatter.kt（ReadRecordFormatter）
+ * 阅读记录界面格式化（上游 ui/book/readRecord/ReadRecordFormatter.kt）：
+ *   - formatDuration / hourMinuteDuration 等界面 helper 逐行转写；
+ *   - formatReadDuration 的 canonical 在 utils/ReadRecordTimeFormatter.ets（utils 批 U2 收口），
+ *     本文件只做委托（与上游 ReadRecordFormatter.formatDuration = formatReadDuration(millis) 一致）。
  *
  * 上游用 kotlin.time.Duration 的 toComponents 拆时/分；这里用整数除法，
  * 负数与上游一致地按 0 处理（formatReadDuration 里 millis 为负时各段都是 0，最终落 "0秒"）。
  */
+import { formatReadDuration as formatReadDurationOf } from '../../../utils/ReadRecordTimeFormatter';
 
 /** 上游 HourMinuteDuration(hours, minutes) */
 export class HourMinuteDuration {
@@ -19,23 +21,9 @@ export class HourMinuteDuration {
 }
 
 export class ReadRecordFormatter {
-  /** 上游 formatReadDuration：最多四段中文，全空返回 "0秒" */
+  /** 上游 ReadRecordFormatter.formatDuration：委托给 formatReadDuration（canonical 见 utils/ReadRecordTimeFormatter.ets） */
   static formatDuration(millis: number): string {
-    const days: number = Math.floor(millis / (1000 * 60 * 60 * 24));
-    const hours: number = Math.floor(millis % (1000 * 60 * 60 * 24) / (1000 * 60 * 60));
-    const minutes: number = Math.floor(millis % (1000 * 60 * 60) / (1000 * 60));
-    const seconds: number = Math.floor(millis % (1000 * 60) / 1000);
-    const dayPart: string = days > 0 ? days.toString() + '天' : '';
-    const hourPart: string = hours > 0 ? hours.toString() + '小时' : '';
-    const minutePart: string = minutes > 0 ? minutes.toString() + '分钟' : '';
-    const secondPart: string = seconds > 0 ? seconds.toString() + '秒' : '';
-    const text: string = dayPart + hourPart + minutePart + secondPart;
-    return text.trim().length === 0 ? '0秒' : text;
-  }
-
-  /** 上游 ReadRecordFormatter.formatDuration：委托给 formatReadDuration */
-  static formatReadDuration(millis: number): string {
-    return ReadRecordFormatter.formatDuration(millis);
+    return formatReadDurationOf(millis);
   }
 
   /** 上游 hourMinuteDuration：millis.toComponents { hours, minutes, _, _ -> ... } */

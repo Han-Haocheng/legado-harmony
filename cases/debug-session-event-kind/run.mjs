@@ -26,7 +26,7 @@ assertProductPins({
   fail: failPins,
   pins: [
     ['entry/src/main/ets/model/Debug.ets',
-     'f0164d1447d17ba73caac8a4945faf9db6bd046ebbf739ac8db41594c7fb2cfb'],
+     '2990653e1f146715af01f4cf2a68db37279d457a048c0597f5997f64ace42761'],
   ],
 });
 

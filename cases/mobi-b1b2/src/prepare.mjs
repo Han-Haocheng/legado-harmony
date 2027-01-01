@@ -35,7 +35,7 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/lib/mobi/utils/BitwiseExtensions.ets', 'b0999545eb2d37a0af205a4a3f9ba7dbf511709869ffdc976d09004dda12e887'],
-    ['entry/src/main/ets/lib/mobi/utils/ByteBuffer.ets', 'f5829c761acff45abb3cd00878013d3133bf6ad351dfbb60a67af1a7a3ee41e6'],
+    ['entry/src/main/ets/lib/mobi/utils/ByteBuffer.ets', '50c537ef1b42393fbf236923aeb1c7791a7b586cc5cf730949b83daf7a601bbe'],
     ['entry/src/main/ets/lib/mobi/utils/ByteBufferExtensions.ets', '340b1de8991d67bf7e7b5684d05b408871501e6e40897a65b0416a597fd00d6e'],
     ['entry/src/main/ets/lib/mobi/decompress/Decompressor.ets', 'c6e8b765706e54c88d3a6fe39c1e0ff6670a28a771c170a9d1d403f6184d5763'],
     ['entry/src/main/ets/lib/mobi/decompress/PlainDecompressor.ets', 'b416bd0196651510d0fdf26561cf02d611b3c0bfae4e66a95b2464ee7d6d6958'],

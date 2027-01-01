@@ -28,7 +28,7 @@ import { Rss } from './rss/Rss';
 import { RssParseResult } from './rss/RssParserDefault';
 import { RssSortUrl, sortUrls } from './rss/RssSourceExtensions';
 import { isWebFile } from '../help/book/BookExtensions';
-import { stackTraceStrOf } from '../utils/StackTraceStr';
+import { stackTraceStrOf } from '../utils/ThrowableExtensions';
 
 /** 上游 Debug.EventKind（state 数字 -> 分类；枚举值顺序与上游一致） */
 export class DebugEventKind {

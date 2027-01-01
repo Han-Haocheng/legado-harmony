@@ -44,6 +44,25 @@
  *   - `audio.playlist.get`：`chapters` 只出上游 PlayerChapterUi 四字段（不复制 BookChapter 全实体）；
  *     `urls` 与 `chapters` 同序等长（`urls[i] = BookChapter.url`，即上游章节地址）；未知 bookUrl 返回空数组（DAO 无行），
  *     空 bookUrl fail-closed 抛错。不触发网络取流（纯读章节表）。
+ *
+ * ===== 批 3b 写路径 9 点（issue #571 c 类；上游 pin `UPSTREAM.lock` = `2e2c63c`）=====
+ * | 方法 | 入参 | 出参 | 上游依据（文件:行） | canonical |
+ * |---|---|---|---|---|
+ * | `readaloud.voice.save` | `patch:object（含 id）` | `ReadAloudVoice` | `data/repository/ReadAloudVoiceRepository.kt:40-49`（upsertVoice：HTTP 孤儿守卫 + dao.upsertVoice）+ `domain/gateway/ReadAloudVoiceGateway.kt:15`；doc 依据 `CastVoicePoolScreen.ets:96-110`（updatedAt=now + upsertVoice） | `AppModule.readAloudVoices.getVoice`（`ReadAloudVoiceDaoImpl.ets:119`）→ `AppModule.readAloudVoiceRepository.upsertVoice`（`ReadAloudVoiceRepositoryImpl.ets:69-80`，与上游同一份孤儿守卫）+ 回读 `getVoice` |
+ * | `cast.role.bind` | `bookUrl:string, roleId:string, voiceId:string` | `{bound}` | `help/readaloud/cast/BookCastStore.kt:123-180`（updateCharacter：ensureVoice → castCharacterDao.update → bindUserVoice）+ `help/readaloud/cast/CastVoicePicker.kt:58-91`（bindUserVoice）；doc 依据 `ReadAloudRouteScreen.ets:512` + `ReadAloudViewModel.ets:416-447`（BindCastVoice = cast_characters.voiceId 更新） | `AppModule.castCharacters.getByBook` / `update`（`CastCharacterDaoImpl.ets`）；**doc `roleId:number` 与实体主键 `id:string`（`data/entities/CastCharacter.ets:95`）冲突，本片按上游/实体落 `roleId:string`** |
+ * | `cast.regex.save` | `rule:object` | `RegexCastRule` | `help/readaloud/cast/RegexCastRuleStore.kt:112-121`（save：voiceEffect trim+take(24)；id==0 → insert 否则 update(updatedAt=now)）+ `ui/book/readaloud/cast/RegexCastRuleViewModel.kt:78-82`；doc 依据 `RegexCastRuleScreen（RegexCastRuleDao 写面）` | 既有 `RegexCastRuleStore.save`（`RegexCastRuleStore.ets:195-204`；用 AppModule 的 regexCastRules/voicePool/bgmPool/readAloudVoices/book 构造） |
+ * | `cast.regex.delete` | `id:int` | `{removed}` | `help/readaloud/cast/RegexCastRuleStore.kt:123-125`（delete）+ `RegexCastRuleViewModel.kt:96-100`（按 id 找规则 → store.delete）；doc 依据 `RegexCastRuleScreen.ets:99` | 既有 `RegexCastRuleStore.delete`（`RegexCastRuleStore.ets:207-209`）+ `RegexCastRuleStore.all`（`:185-187`）定位 |
+ * | `voiceEffect.save` | `patch:object` | `VoiceEffectPreset` | `help/readaloud/effect/VoiceEffectStore.kt:104-120`（save：新建 order=max+1、createdAt=now；同名覆盖保留 builtin/createdAt、updatedAt=now）+ `ui/book/readaloud/cast/VoiceEffectViewModel.kt:92-104`（name trim 非空）；doc 依据 `CastEffectBgmScreen.ets:50-56` | 既有 `VoiceEffectStore.save`（`VoiceEffectStore.ets:146-163`；用 `AppModule.voiceEffects/castCharacters` 构造）+ `AppModule.voiceEffects.getOne` 回读 |
+ * | `bgmScene.save` | `patch:object` | `BgmSceneMark` | `help/readaloud/cast/BgmSceneStore.kt:117-141`（put：poolName/trackName trim、volume null 保留旧值或 1、clamp 0..1 → bgmSceneDao.put）+ `ui/book/read/ReadAloudCastDelegate.kt:513-534`（setBgmScene）；doc 依据 `CastEffectBgmScreen.ets:51-56` | `AppModule.bgmScenes.getChapter`（`BgmSceneDaoImpl.ets:17`）/ `put`（`:42`）；BgmSceneStore 未入组合根（依赖 BgmPrefsPort/BgmFsPort 产品实现缺失，见 PR 缺口） |
+ * | `capsuleStyle.set` | `type:string?, patch:object` | `CastCapsuleStyle` | `help/readaloud/cast/CastCapsuleStyleStore.kt:72-77`（set：换快照、失效夜间缓存、putString.apply、signature++）+ `ui/book/readaloud/cast/CastCapsuleStyleScreen.kt:130-133`（applyStyle）；doc 依据 `CastCapsuleStyleScreen.ets:25-26` | 既有 `CastCapsuleStyleStore.set`（`CastCapsuleStyleStore.ets:164-174`）+ `raw`（`:115-133`） |
+ * | `cloudTts.save` | `patch:object` | `CloudTtsEngine` | `ui/book/readaloud/cloudtts/CloudTtsViewModel.kt:527-532`（saveEngine → engineGateway.upsert）+ `:649-681`（buildEngine：provider/name/apiKey/AWS secret/region-or-baseUrl/Volcengine appId 校验，trim，optionsJson 空→"{}"，id=old?.id ?: Uuid，createdAt 保留，updatedAt=now）+ `data/repository/CloudTtsEngineRepository.kt:36-38`（upsert → 凭据加密）；doc 依据 `CloudTtsEngineScreen.ets:82-109` | `AppModule.cloudTtsEngineRepository.get`（`CloudTtsEngineRepository.ets:49`）/ `upsert`（`:60-62`） |
+ * | `cloudTts.delete` | `id:string` | `{removed}` | `CloudTtsViewModel.kt:1156-1163`（deleteEngine：先删该引擎全部音色 → engineGateway.delete → 默认引擎重置）+ `CloudTtsEngineRepository.kt:40-42`（delete）；doc 依据 `CloudTtsEngineScreen.ets:96-109` | `AppModule.readAloudVoices.getVoices/deleteVoice`（`ReadAloudVoiceDaoImpl.ets:38/135`）+ `AppModule.cloudTtsEngineRepository.get/delete`（`CloudTtsEngineRepository.ets:49/65`）；**doc `id:number` 与实体 `CloudTtsEngine.id:string`（`CloudTtsModels.ets:14`）冲突，本片按上游/实体落 `id:string`** |
+ *
+ * 批 3b 口径：写操作全部走既有 Store/Repository/DAO canonical；`patch`/`rule` 字段严格校验类型（present 但类型不符抛错，不静默忽略）；
+ * 缺 patch 非 Map 由 handler 走 `BUS_BAD_REQUEST`，其余校验失败/不存在/未落库抛 Error → `ARKTS_ERROR` err 信封。
+ * `readaloud.voice.save` 与上游同一份孤儿守卫：HTTP 音色对应引擎不存在时 repository 跳过写库，此时回读为 null 则 fail-closed 报错。
+ * `cast.role.bind` 沿 `ReadAloudViewModel.bindCastVoice` 只写 cast_characters.voiceId（不走 BookCastStore.updateCharacter 的绑定镜像，见 PR 缺口）。
+ * `capsuleStyle.set` 受 doc 入参口径补充可选 `type`（缺省 role，同 `capsuleStyle.get`）；`cloudTts.save` 未给 id 时用 `util.generateRandomUUID(true)` 生成（同上游 Uuid.random().toString()）。
  */
 import { AppModule } from '../../di/AppModule';
 import { CastCharacter } from '../../data/entities/CastCharacter';
@@ -52,8 +71,12 @@ import { RegexCastGroup } from '../../data/entities/RegexCastGroup';
 import { VoiceEffectPreset } from '../../data/entities/VoiceEffectPreset';
 import { BgmSceneMark } from '../../data/entities/BgmSceneMark';
 import { ReadAloudVoiceEntity } from '../../data/entities/ReadAloudVoiceEntity';
-import { CloudTtsEngine } from '../../domain/model/readaloud/CloudTtsModels';
+import { CloudTtsEngine, CloudTtsProviderType } from '../../domain/model/readaloud/CloudTtsModels';
 import { TtsEngineKind } from '../../domain/model/readaloud/TtsCatalogModels';
+import { util } from '@kit.ArkTS';
+import { ReadAloudVoiceRepositoryImpl } from '../../data/repository/ReadAloudVoiceRepositoryImpl';
+import { RegexCastRuleStore } from '../../help/readaloud/cast/RegexCastRuleStore';
+import { VoiceEffectStore } from '../../help/readaloud/effect/VoiceEffectStore';
 import { CastCapsuleStyle } from '../../feature/reader/core/cast/CastCapsuleStyle';
 import { CastCapsuleStyleStore } from '../../feature/reader/core/cast/CastCapsuleStyleStore';
 import { TtsCapability } from '../../help/audio/TtsEnginePort';
@@ -65,8 +88,8 @@ import { CastSyntaxStore, Config, ValidationError } from '../../feature/reader/c
 import { MultiTtsHttpSourceDraft, MultiTtsUnsupportedEngine } from '../../model/tts/MultiTtsModels';
 import { MultiTtsImportInspection, MultiTtsVoicePackImporter } from '../../help/tts/MultiTtsVoicePackImporter';
 import { Logger } from '../../utils/AppLog';
-import { BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn, arktsCodeOf, errorMessageOf,
-  paramInt, paramString } from '../BusSpec';
+import { asBusMap, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn, arktsCodeOf, errorMessageOf,
+  paramBool, paramInt, paramString } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 
 function engineKindOf(kind: TtsEngineKind): string {
@@ -530,6 +553,412 @@ async function runAudioPlaylistGet(params: BusMap): Promise<BusMap> {
   return payload;
 }
 
+// ===== 批 3b：朗读写路径 9 点（见文件头契约表）=====
+
+function boolFieldOf(patch: BusMap, key: string, fallback: boolean): boolean {
+  if (!patch.has(key)) {
+    return fallback;
+  }
+  const value: boolean | null = paramBool(patch, key);
+  if (value === null) {
+    throw new Error('字段 ' + key + ' 需要布尔值');
+  }
+  return value;
+}
+
+function intFieldOf(patch: BusMap, key: string, fallback: number): number {
+  if (!patch.has(key)) {
+    return fallback;
+  }
+  const value: number | null = paramInt(patch, key);
+  if (value === null) {
+    throw new Error('字段 ' + key + ' 需要数字');
+  }
+  return value;
+}
+
+function stringFieldOf(patch: BusMap, key: string, fallback: string): string {
+  if (!patch.has(key)) {
+    return fallback;
+  }
+  const value: string | null = paramString(patch, key);
+  if (value === null) {
+    throw new Error('字段 ' + key + ' 需要字符串');
+  }
+  return value;
+}
+
+function nullableStringFieldOf(patch: BusMap, key: string, fallback: string | null): string | null {
+  if (!patch.has(key)) {
+    return fallback;
+  }
+  const value: Object | null | undefined = patch.get(key);
+  if (value === undefined) {
+    return fallback;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== 'string') {
+    throw new Error('字段 ' + key + ' 需要字符串或 null');
+  }
+  return value as string;
+}
+
+/** 浮点字段：present 但非有限数字抛错；present 为 null 时按 fallback（bgm volume null = 保留旧值） */
+function numberFieldOf(patch: BusMap, key: string, fallback: number): number {
+  if (!patch.has(key)) {
+    return fallback;
+  }
+  const value: Object | null | undefined = patch.get(key);
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  if (typeof value !== 'number') {
+    throw new Error('字段 ' + key + ' 需要数字');
+  }
+  const parsed: number = value as number;
+  if (!Number.isFinite(parsed)) {
+    throw new Error('字段 ' + key + ' 需要数字');
+  }
+  return parsed;
+}
+
+/**
+ * readaloud.voice.save（上游 ReadAloudVoiceRepository.kt:40-49 upsertVoice；本端同守卫实现 ReadAloudVoiceRepositoryImpl.ets:69-80）。
+ * 既有行取 AppModule.readAloudVoices.getVoice 合并 patch；updatedAt 恒刷新（同 CastVoicePoolScreen.ets:96-110）。
+ */
+async function runReadAloudVoiceSave(params: BusMap): Promise<BusMap> {
+  const patch: BusMap | null = asBusMap(params.get('patch'));
+  if (patch === null) {
+    throw new Error('readaloud.voice.save 需要 patch 为 Map');
+  }
+  const id: string = stringFieldOf(patch, 'id', '');
+  if (id.length === 0) {
+    throw new Error('readaloud.voice.save 需要 patch.id');
+  }
+  const dao = AppModule.readAloudVoices;
+  const existing: ReadAloudVoiceEntity | null = await dao.getVoice(id);
+  const voice: ReadAloudVoiceEntity = existing === null ? new ReadAloudVoiceEntity() : existing;
+  voice.id = id;
+  voice.engineType = stringFieldOf(patch, 'engineType', voice.engineType);
+  voice.engineId = stringFieldOf(patch, 'engineId', voice.engineId);
+  voice.speakerId = stringFieldOf(patch, 'speakerId', voice.speakerId);
+  voice.displayName = stringFieldOf(patch, 'displayName', voice.displayName);
+  voice.traitsJson = stringFieldOf(patch, 'traitsJson', voice.traitsJson);
+  voice.emotionCatalogJson = stringFieldOf(patch, 'emotionCatalogJson', voice.emotionCatalogJson);
+  voice.managedBy = stringFieldOf(patch, 'managedBy', voice.managedBy);
+  voice.enabled = boolFieldOf(patch, 'enabled', voice.enabled);
+  voice.available = boolFieldOf(patch, 'available', voice.available);
+  voice.excluded = boolFieldOf(patch, 'excluded', voice.excluded);
+  voice.revision = intFieldOf(patch, 'revision', voice.revision);
+  voice.createdAt = intFieldOf(patch, 'createdAt', voice.createdAt);
+  voice.updatedAt = Date.now();
+  await AppModule.readAloudVoiceRepository.upsertVoice(ReadAloudVoiceRepositoryImpl.toDomain(voice));
+  const saved: ReadAloudVoiceEntity | null = await dao.getVoice(id);
+  if (saved === null) {
+    throw new Error('readaloud.voice.save 未落库：' + id);
+  }
+  return voiceRow(saved);
+}
+
+/** cast.role.bind（ReadAloudViewModel.ets:416-447 bindCastVoice：按 bookUrl 的角色行把 voiceId 改掉；不存在返回 bound=false） */
+async function runCastRoleBind(params: BusMap): Promise<BusMap> {
+  const bookUrl: string = paramString(params, 'bookUrl') ?? '';
+  if (bookUrl === '') {
+    throw new Error('cast.role.bind 需要 bookUrl');
+  }
+  const roleId: string = paramString(params, 'roleId') ?? '';
+  if (roleId === '') {
+    throw new Error('cast.role.bind 需要 roleId');
+  }
+  const voiceId: string | null = paramString(params, 'voiceId');
+  if (voiceId === null) {
+    throw new Error('cast.role.bind 需要 voiceId');
+  }
+  const rows: CastCharacter[] = await AppModule.castCharacters.getByBook(bookUrl);
+  let target: CastCharacter | null = null;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].id === roleId) {
+      target = rows[i];
+      break;
+    }
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  if (target === null) {
+    payload.set('bound', false);
+    return payload;
+  }
+  target.voiceId = voiceId;
+  target.updatedAt = Date.now();
+  await AppModule.castCharacters.update(target);
+  payload.set('bound', true);
+  return payload;
+}
+
+function regexCastRuleStoreOf(): RegexCastRuleStore {
+  return new RegexCastRuleStore(AppModule.regexCastRules, AppModule.voicePool, AppModule.bgmPool,
+    AppModule.readAloudVoices, AppModule.book);
+}
+
+/** cast.regex.save（上游 RegexCastRuleStore.kt:112-121；本端既有 RegexCastRuleStore.save） */
+async function runCastRegexSave(params: BusMap): Promise<BusMap> {
+  const patch: BusMap | null = asBusMap(params.get('rule'));
+  if (patch === null) {
+    throw new Error('cast.regex.save 需要 rule 为 Map');
+  }
+  const store: RegexCastRuleStore = regexCastRuleStoreOf();
+  const id: number = intFieldOf(patch, 'id', 0);
+  let base: RegexCastRule | null = null;
+  if (id !== 0) {
+    const all: RegexCastRule[] = await store.all();
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].id === id) {
+        base = all[i];
+        break;
+      }
+    }
+    if (base === null) {
+      throw new Error('正则角色规则不存在：' + id);
+    }
+  }
+  const rule: RegexCastRule = base === null ? new RegexCastRule() : base;
+  rule.id = id;
+  rule.name = stringFieldOf(patch, 'name', rule.name);
+  rule.pattern = stringFieldOf(patch, 'pattern', rule.pattern);
+  rule.useRegex = boolFieldOf(patch, 'useRegex', rule.useRegex);
+  rule.poolKind = stringFieldOf(patch, 'poolKind', rule.poolKind);
+  rule.poolId = stringFieldOf(patch, 'poolId', rule.poolId);
+  rule.itemId = stringFieldOf(patch, 'itemId', rule.itemId);
+  rule.voiceEffect = stringFieldOf(patch, 'voiceEffect', rule.voiceEffect);
+  rule.groupId = stringFieldOf(patch, 'groupId', rule.groupId);
+  rule.enabled = boolFieldOf(patch, 'enabled', rule.enabled);
+  rule.order = intFieldOf(patch, 'order', rule.order);
+  rule.scope = nullableStringFieldOf(patch, 'scope', rule.scope);
+  rule.excludeScope = nullableStringFieldOf(patch, 'excludeScope', rule.excludeScope);
+  rule.createdAt = intFieldOf(patch, 'createdAt', rule.createdAt);
+  rule.updatedAt = intFieldOf(patch, 'updatedAt', rule.updatedAt);
+  await store.save(rule);
+  const saved: RegexCastRule[] = await store.all();
+  for (let i = 0; i < saved.length; i++) {
+    if (saved[i].id === rule.id) {
+      return regexRuleRow(saved[i]);
+    }
+  }
+  throw new Error('cast.regex.save 未落库');
+}
+
+/** cast.regex.delete（上游 RegexCastRuleStore.kt:123-125 + RegexCastRuleViewModel.kt:96-100） */
+async function runCastRegexDelete(params: BusMap): Promise<BusMap> {
+  const id: number | null = paramInt(params, 'id');
+  if (id === null) {
+    throw new Error('cast.regex.delete 需要 id');
+  }
+  const store: RegexCastRuleStore = regexCastRuleStoreOf();
+  const all: RegexCastRule[] = await store.all();
+  let target: RegexCastRule | null = null;
+  for (let i = 0; i < all.length; i++) {
+    if (all[i].id === id) {
+      target = all[i];
+      break;
+    }
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  if (target === null) {
+    payload.set('removed', 0);
+    return payload;
+  }
+  await store.delete(target);
+  payload.set('removed', 1);
+  return payload;
+}
+
+/** voiceEffect.save（上游 VoiceEffectStore.kt:104-120 + VoiceEffectViewModel.kt:92-104；本端既有 VoiceEffectStore.save） */
+async function runVoiceEffectSave(params: BusMap): Promise<BusMap> {
+  const patch: BusMap | null = asBusMap(params.get('patch'));
+  if (patch === null) {
+    throw new Error('voiceEffect.save 需要 patch 为 Map');
+  }
+  const name: string = stringFieldOf(patch, 'name', '').trim();
+  if (name.length === 0) {
+    throw new Error('变声器预设名不能为空');
+  }
+  const dao = AppModule.voiceEffects;
+  const existing: VoiceEffectPreset | null = await dao.getOne(name);
+  const preset: VoiceEffectPreset = existing === null ? new VoiceEffectPreset() : existing;
+  preset.name = name;
+  preset.pitch = numberFieldOf(patch, 'pitch', preset.pitch);
+  preset.speed = numberFieldOf(patch, 'speed', preset.speed);
+  preset.reverbPreset = intFieldOf(patch, 'reverbPreset', preset.reverbPreset);
+  preset.metal = boolFieldOf(patch, 'metal', preset.metal);
+  preset.enabled = boolFieldOf(patch, 'enabled', preset.enabled);
+  preset.order = intFieldOf(patch, 'order', preset.order);
+  preset.builtin = boolFieldOf(patch, 'builtin', preset.builtin);
+  preset.createdAt = intFieldOf(patch, 'createdAt', preset.createdAt);
+  const store: VoiceEffectStore = new VoiceEffectStore(AppModule.voiceEffects, AppModule.castCharacters);
+  await store.save(preset);
+  const saved: VoiceEffectPreset | null = await dao.getOne(name);
+  if (saved === null) {
+    throw new Error('voiceEffect.save 未落库：' + name);
+  }
+  return voiceEffectRow(saved);
+}
+
+/** bgmScene.save（上游 BgmSceneStore.kt:117-141 put；BgmSceneStore 依赖端口未接线，直接落既有 DAO 同语义） */
+async function runBgmSceneSave(params: BusMap): Promise<BusMap> {
+  const patch: BusMap | null = asBusMap(params.get('patch'));
+  if (patch === null) {
+    throw new Error('bgmScene.save 需要 patch 为 Map');
+  }
+  const bookUrl: string = stringFieldOf(patch, 'bookUrl', '');
+  if (bookUrl.trim().length === 0) {
+    throw new Error('bgmScene.save 需要 bookUrl');
+  }
+  const chapterIndex: number = intFieldOf(patch, 'chapterIndex', -1);
+  if (chapterIndex < 0) {
+    throw new Error('bgmScene.save 需要 chapterIndex');
+  }
+  const ordinal: number = intFieldOf(patch, 'paragraphOrdinal', -1);
+  if (ordinal < 0) {
+    throw new Error('bgmScene.save 需要 paragraphOrdinal');
+  }
+  const dao = AppModule.bgmScenes;
+  const rows: BgmSceneMark[] = await dao.getChapter(bookUrl, chapterIndex);
+  let existing: BgmSceneMark | null = null;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].paragraphOrdinal === ordinal) {
+      existing = rows[i];
+      break;
+    }
+  }
+  const poolName: string = stringFieldOf(patch, 'poolName',
+    existing === null ? '' : existing.poolName).trim();
+  const trackName: string = stringFieldOf(patch, 'trackName',
+    existing === null ? '' : existing.trackName).trim();
+  const volume: number = numberFieldOf(patch, 'volume', existing === null ? 1 : existing.volume);
+  const enabled: boolean = boolFieldOf(patch, 'enabled', true);
+  const now: number = Date.now();
+  const mark: BgmSceneMark = new BgmSceneMark();
+  mark.bookUrl = bookUrl;
+  mark.chapterIndex = chapterIndex;
+  mark.paragraphOrdinal = ordinal;
+  mark.poolName = poolName;
+  mark.trackName = trackName;
+  mark.enabled = enabled;
+  mark.volume = Math.min(Math.max(volume, 0), 1);
+  mark.createdAt = intFieldOf(patch, 'createdAt', now);
+  mark.updatedAt = now;
+  await dao.put(mark);
+  return bgmSceneRow(mark);
+}
+
+/** capsuleStyle.set（上游 CastCapsuleStyleStore.kt:72-77 + CastCapsuleStyleScreen.kt:130-133） */
+async function runCapsuleStyleSet(params: BusMap): Promise<BusMap> {
+  const requested: string = paramString(params, 'type') ?? CastCapsuleStyleStore.ROLE;
+  if (CastCapsuleStyleStore.TYPES.indexOf(requested) < 0) {
+    throw new Error('capsuleStyle.set 未知 type（应为 role/placeholder/bgm）：' + requested);
+  }
+  const patch: BusMap | null = asBusMap(params.get('patch'));
+  if (patch === null) {
+    throw new Error('capsuleStyle.set 需要 patch 为 Map');
+  }
+  const next: CastCapsuleStyle = CastCapsuleStyleStore.raw(requested).clone();
+  next.cornerRadius = intFieldOf(patch, 'cornerRadius', next.cornerRadius);
+  next.bgColor = intFieldOf(patch, 'bgColor', next.bgColor);
+  next.bgColorNight = intFieldOf(patch, 'bgColorNight', next.bgColorNight);
+  next.bgImage = stringFieldOf(patch, 'bgImage', next.bgImage);
+  next.bgImageNight = stringFieldOf(patch, 'bgImageNight', next.bgImageNight);
+  next.avatarRadius = intFieldOf(patch, 'avatarRadius', next.avatarRadius);
+  next.avatarScale = intFieldOf(patch, 'avatarScale', next.avatarScale);
+  next.avatarDx = numberFieldOf(patch, 'avatarDx', next.avatarDx);
+  next.avatarDy = numberFieldOf(patch, 'avatarDy', next.avatarDy);
+  next.showAvatar = boolFieldOf(patch, 'showAvatar', next.showAvatar);
+  next.showName = boolFieldOf(patch, 'showName', next.showName);
+  next.showPool = boolFieldOf(patch, 'showPool', next.showPool);
+  await CastCapsuleStyleStore.set(requested, next);
+  return capsuleStyleRow(CastCapsuleStyleStore.raw(requested));
+}
+
+/** cloudTts.save（上游 CloudTtsViewModel.kt:527-532 saveEngine + :649-681 buildEngine；canonical CloudTtsEngineRepository） */
+async function runCloudTtsSave(params: BusMap): Promise<BusMap> {
+  const patch: BusMap | null = asBusMap(params.get('patch'));
+  if (patch === null) {
+    throw new Error('cloudTts.save 需要 patch 为 Map');
+  }
+  const repo = AppModule.cloudTtsEngineRepository;
+  const idParam: string = stringFieldOf(patch, 'id', '');
+  let existing: CloudTtsEngine | null = null;
+  if (idParam.length > 0) {
+    existing = await repo.get(idParam);
+  }
+  const now: number = Date.now();
+  const id: string = existing !== null ? existing.id
+    : (idParam.length > 0 ? idParam : util.generateRandomUUID(true));
+  const provider: string = stringFieldOf(patch, 'provider', existing === null ? '' : existing.provider);
+  if (CloudTtsProviderType.values().indexOf(provider) < 0) {
+    throw new Error('cloudTts.save 需要合法 provider：' + provider);
+  }
+  const name: string = stringFieldOf(patch, 'name', existing === null ? '' : existing.name).trim();
+  if (name.length === 0) {
+    throw new Error('云端 TTS 引擎名称不能为空');
+  }
+  const baseUrl: string = stringFieldOf(patch, 'baseUrl', existing === null ? '' : existing.baseUrl).trim();
+  const apiKey: string = stringFieldOf(patch, 'apiKey', existing === null ? '' : existing.apiKey).trim();
+  if (apiKey.length === 0) {
+    throw new Error('云端 TTS API Key 不能为空');
+  }
+  const secretKey: string = stringFieldOf(patch, 'secretKey',
+    existing === null ? '' : existing.secretKey).trim();
+  if (provider === CloudTtsProviderType.AwsPolly && secretKey.length === 0) {
+    throw new Error('AWS Polly 需要 Secret Key');
+  }
+  const region: string = stringFieldOf(patch, 'region', existing === null ? '' : existing.region).trim();
+  if ((provider === CloudTtsProviderType.AzureSpeech || provider === CloudTtsProviderType.AwsPolly)
+    && region.length === 0 && baseUrl.length === 0) {
+    throw new Error('Azure Speech / AWS Polly 需要 region 或 baseUrl');
+  }
+  const appId: string = stringFieldOf(patch, 'appId', existing === null ? '' : existing.appId).trim();
+  if (provider === CloudTtsProviderType.Volcengine && appId.length === 0) {
+    throw new Error('火山引擎需要 appId');
+  }
+  const model: string = stringFieldOf(patch, 'model', existing === null ? '' : existing.model).trim();
+  let optionsJson: string = stringFieldOf(patch, 'optionsJson',
+    existing === null ? '{}' : existing.optionsJson).trim();
+  if (optionsJson.length === 0) {
+    optionsJson = '{}';
+  }
+  const enabled: boolean = boolFieldOf(patch, 'enabled', existing === null ? true : existing.enabled);
+  const createdAt: number = intFieldOf(patch, 'createdAt', existing === null ? now : existing.createdAt);
+  const engine: CloudTtsEngine = new CloudTtsEngine(id, name, provider, baseUrl, apiKey, secretKey,
+    region, appId, model, optionsJson, enabled, createdAt, now);
+  await repo.upsert(engine);
+  return cloudTtsRow(engine);
+}
+
+/** cloudTts.delete（上游 CloudTtsViewModel.kt:1156-1163：先删该引擎全部音色 → 删引擎；默认引擎重置见 PR 缺口） */
+async function runCloudTtsDelete(params: BusMap): Promise<BusMap> {
+  const id: string = paramString(params, 'id') ?? '';
+  if (id === '') {
+    throw new Error('cloudTts.delete 需要 id');
+  }
+  const voices: ReadAloudVoiceEntity[] = await AppModule.readAloudVoices.getVoices();
+  for (let i = 0; i < voices.length; i++) {
+    if (voices[i].engineId === id) {
+      await AppModule.readAloudVoices.deleteVoice(voices[i]);
+    }
+  }
+  const repo = AppModule.cloudTtsEngineRepository;
+  const engine: CloudTtsEngine | null = await repo.get(id);
+  const payload: BusMap = new Map<string, Object | null>();
+  if (engine === null) {
+    payload.set('removed', 0);
+    return payload;
+  }
+  await repo.delete(engine);
+  payload.set('removed', 1);
+  return payload;
+}
+
 class CastSyntaxCheckHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runCastSyntaxCheck(params).then((payload: BusMap): void => { ok(payload); })
@@ -551,6 +980,93 @@ class AudioPlaylistGetHandler implements BusHandler {
   }
 }
 
+class VoiceSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('patch')) === null) {
+      err('BUS_BAD_REQUEST', 'readaloud.voice.save 需要 patch 为 Map', null);
+      return;
+    }
+    runReadAloudVoiceSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CastRoleBindHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCastRoleBind(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CastRegexSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('rule')) === null) {
+      err('BUS_BAD_REQUEST', 'cast.regex.save 需要 rule 为 Map', null);
+      return;
+    }
+    runCastRegexSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CastRegexDeleteHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCastRegexDelete(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class VoiceEffectSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('patch')) === null) {
+      err('BUS_BAD_REQUEST', 'voiceEffect.save 需要 patch 为 Map', null);
+      return;
+    }
+    runVoiceEffectSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class BgmSceneSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('patch')) === null) {
+      err('BUS_BAD_REQUEST', 'bgmScene.save 需要 patch 为 Map', null);
+      return;
+    }
+    runBgmSceneSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CapsuleStyleSetHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('patch')) === null) {
+      err('BUS_BAD_REQUEST', 'capsuleStyle.set 需要 patch 为 Map', null);
+      return;
+    }
+    runCapsuleStyleSet(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CloudTtsSaveHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('patch')) === null) {
+      err('BUS_BAD_REQUEST', 'cloudTts.save 需要 patch 为 Map', null);
+      return;
+    }
+    runCloudTtsSave(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CloudTtsDeleteHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCloudTtsDelete(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function readAloudMethodSpecs(): BusMethodSpec[] {
   return [
@@ -564,6 +1080,15 @@ export function readAloudMethodSpecs(): BusMethodSpec[] {
     { name: 'cloudTts.list', params: 'limit:int?, cursor:string?', returns: 'object(items:CloudTtsEngine[],total,nextCursor)', handler: new CloudTtsListHandler() },
     { name: 'cast.syntax.check', params: 'text:string', returns: 'object(errors)', handler: new CastSyntaxCheckHandler() },
     { name: 'multitts.inspect', params: 'filePath:string', returns: 'object(sources,unsupported,fatalCodes,skippedExisting,speakerCount,unmappedVars)', handler: new MultiTtsInspectHandler() },
-    { name: 'audio.playlist.get', params: 'bookUrl:string', returns: 'object(chapters,urls)', handler: new AudioPlaylistGetHandler() }
+    { name: 'audio.playlist.get', params: 'bookUrl:string', returns: 'object(chapters,urls)', handler: new AudioPlaylistGetHandler() },
+    { name: 'readaloud.voice.save', params: 'patch:object', returns: 'ReadAloudVoice', handler: new VoiceSaveHandler() },
+    { name: 'cast.role.bind', params: 'bookUrl:string, roleId:string, voiceId:string', returns: 'object(bound)', handler: new CastRoleBindHandler() },
+    { name: 'cast.regex.save', params: 'rule:object', returns: 'RegexCastRule', handler: new CastRegexSaveHandler() },
+    { name: 'cast.regex.delete', params: 'id:int', returns: 'object(removed)', handler: new CastRegexDeleteHandler() },
+    { name: 'voiceEffect.save', params: 'patch:object', returns: 'VoiceEffectPreset', handler: new VoiceEffectSaveHandler() },
+    { name: 'bgmScene.save', params: 'patch:object', returns: 'BgmSceneMark', handler: new BgmSceneSaveHandler() },
+    { name: 'capsuleStyle.set', params: 'type:string?, patch:object', returns: 'CastCapsuleStyle', handler: new CapsuleStyleSetHandler() },
+    { name: 'cloudTts.save', params: 'patch:object', returns: 'CloudTtsEngine', handler: new CloudTtsSaveHandler() },
+    { name: 'cloudTts.delete', params: 'id:string', returns: 'object(removed)', handler: new CloudTtsDeleteHandler() }
   ];
 }

@@ -1472,6 +1472,98 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-26 issue #551（#544 验收收尾）登记。 canonical 是产品里唯一保留的中文排序比较器：entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets:49-55 private static cnCompare（内部 new Intl.Collator('zh-Hans-CN') 静态常量，文件头登记 C 类偏差，本地近似上游 String.cnCompare）。 BookSourceRepositoryImpl.ets 与 RssRepositoryImpl.ets 的 localeCompare('zh-Hans-CN') = 同一 collator 表达式的等价书写（Intl.Collator('zh-Hans-CN').compare 的直接调用形），不是第二份实现；三处写码取同一 collator 语义（zh-Hans-CN），等价性证据见 cases/cn-compare-golden（#544，golden=上游 StringExtensions.kt pin 2e2c63c3 JVM 真身执行，37 场景 fidelity=100%）。 判层：数据层排序伴生逻辑（上游 BookshelfRepository.kt:27-45 sortedWith cnCompare 等调用点），白名单依据 = 上游 utils/StringExtensions.kt:97-104 fun String.cnCompare（pin 2e2c63c3）。 失效范围：Intl.Collator('zh-Hans-CN') 与上游 android.icu zh tailoring 的引擎分歧样本（重庆/重量多音字取向、拉丁与汉字先后、空格权重、整表顺序）实测不同号，README 与后续 known-deviations 登记为准；双引擎同号矩阵实测见 cases/cn-compare-golden/README.md。 调用点（上游 1:1 面逐字对齐所需）：BookshelfRepositoryImpl sortBooks byName/byAuthor（上游 BookshelfRepository.kt:27-45）、BookSourceRepositoryImpl getGroups 分组去重排序（上游 BookSourceDao.kt:394）、RssRepositoryImpl getEnabledGroups/flowGroups（上游 RssSourceDao.kt:142）。"
+    },
+    {
+      "id": "readRecordDuration",
+      "capability": "阅读时长格式化（毫秒→天/小时/分钟/秒中文串）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/ReadRecordTimeFormatter.ets#formatReadDuration",
+      "mergeTarget": "entry/src/main/ets/utils/ReadRecordTimeFormatter.ets#formatReadDuration",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/utils/ReadRecordTimeFormatter.kt:3 fun formatReadDuration(millis: Long)（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "formatReadDuration",
+        "formatDuration",
+        "阅读时长",
+        "ReadRecordTimeFormatter"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #624 utils 批 U2 登记。同 PR 删除 ui/book/readRecord/ReadRecordFormatter.ets 内的 formatReadDuration 副本（原 :23 formatDuration 同构）与其无调用的静态 formatReadDuration，改为 import canonical；ReadRecordFormatter.formatDuration 向上游 ui/book/readRecord/ReadRecordFormatter.kt:11 对齐为委托 formatReadDuration。"
+    },
+    {
+      "id": "throwableStackTrace",
+      "capability": "Throwable 栈文本取用（stackTraceStr）与包装成 IOException（asIOException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/ThrowableExtensions.ets#stackTraceStr",
+      "mergeTarget": "entry/src/main/ets/utils/ThrowableExtensions.ets#stackTraceStr",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/utils/ThrowableExtensions.kt:5 val Throwable.stackTraceStr / :15 fun Throwable.asIOException（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "stackTraceStr",
+        "stackTraceToString",
+        "asIOException",
+        "异常栈",
+        "StackTraceStr"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #624 utils 批 U2 登记。同 PR 删除 utils/StackTraceStr.ets（原 stackTraceStr/stackTraceStrOf 迁入），import 方 model/Debug.ets 与 model/webBook/RelatedBooks.ets 改引本文件；stackTraceStrOf 是本地对非 Error 值的归一入口（保留导出）。"
+    },
+    {
+      "id": "utf8Bom",
+      "capability": "UTF-8 BOM 检测与剥离（String/ByteArray）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/Utf8BomUtils.ets#Utf8BomUtils",
+      "mergeTarget": "entry/src/main/ets/utils/Utf8BomUtils.ets#Utf8BomUtils",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/utils/Utf8BomUtils.kt:4 object Utf8BomUtils（removeUTF8BOM(String)/removeUTF8BOM(ByteArray)/hasBom，pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "Utf8BomUtils",
+        "removeUTF8BOM",
+        "hasBom",
+        "BOM",
+        "utf8 bom"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #624 utils 批 U2 登记。同 PR 删除 help/http/EncodingDetect.ets 内 Utf8BomUtils 副本与 service/localBook/Utils.ets#hasBom 副本，调用方 help/http/OkHttpUtils.ets 与 model/localBook/TextFile.ets 改引本文件。ArkTS 无同名重载：字节版改名 removeUTF8BOMBytes（String 版保 upstream 名 removeUTF8BOM），签名与语义逐项保留。"
+    },
+    {
+      "id": "nameUuid",
+      "capability": "nameUuidFromBytes（MD5 + UUID v3 版本/变体位）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/UuidExtensions.ets#nameUuidFromBytes",
+      "mergeTarget": "entry/src/main/ets/utils/UuidExtensions.ets#nameUuidFromBytes",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/utils/UuidExtensions.kt:6 fun nameUuidFromBytes(bytes: ByteArray): Uuid（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "nameUuidFromBytes",
+        "nameUuidFromString",
+        "UUID v3",
+        "uuid"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #624 utils 批 U2 登记。同 PR 从 utils/Crypto.ets 迁出 nameUuidFromBytes/nameUuidFromString（Crypto 仅保留 SHA-256），utf8Encode 复用 utils/Charsets.ets 的 canonical；调用方 data/repository/{AiProfileRepository,CoverAlbumRepository,AiToolRepository}.ets 改引本文件。"
+    },
+    {
+      "id": "customExportField",
+      "capability": "自定义导出开关判定与章节范围输入校验（verificationField）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/CustomExportUtils.ets#verificationField",
+      "mergeTarget": "entry/src/main/ets/utils/CustomExportUtils.ets#verificationField",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/CustomExportUtils.kt:17 enableCustomExport / :30 verificationField（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "verificationField",
+        "enableCustomExport",
+        "自定义导出",
+        "导出范围"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #624 utils 批 U2 登记。上游 Koin GlobalContext 取 BookExportSettingsGateway 的边界在本端以 SettingsGateways.bookExport.currentSettings 承载（同源设置门面）；正则语义按 Kotlin Regex.matches 全串匹配实现（$ 不吃尾部换行）。"
     }
   ],
 

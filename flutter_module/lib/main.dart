@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /about 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -26,10 +26,17 @@ import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/crash_report_page.dart';
+import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
+import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
+import 'pages/replace_edit_page.dart';
+import 'pages/replace_rules_page.dart';
+import 'pages/rss_subscription_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
+import 'pages/txt_toc_preview_page.dart';
+import 'pages/txt_toc_rule_page.dart';
 import 'pages/widget_gallery_page.dart';
 import 'theme/theme_provider.dart';
 import 'widgets/bus_gate.dart';
@@ -94,15 +101,54 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
         '/reader': (BuildContext context) => const ReaderPage(),
+        // issue #527 阅读记录屏迁移（消费 record.overview/detail/sessions，registry 77）。
+        '/read_record': (BuildContext context) => const ReadRecordPage(),
+        // issue #527 替换规则屏迁移（消费 replaceRule.list/get/save/delete/setEnabled，registry 99）。
+        // /replace/edit arguments = ruleId（int，0=新增；MainNavKey.ets#ReplaceEditParam）。
+        '/replace/rules': (BuildContext context) => const ReplaceRulesPage(),
+        '/replace/edit': (BuildContext context) =>
+            ReplaceEditPage(ruleId: _routeRuleIdOf(context)),
         // 零契约屏提前迁批：/debug/widget_gallery 组件画廊（纯前端自检，零 bus 依赖）。
         '/debug/widget_gallery': (BuildContext context) => const WidgetGalleryPage(),
+        // issue #527 TXT-TOC 规则屏迁移（消费 txtTocRule.list/save/delete/enable + toc.preview，registry 99）。
+        // MainNavKey.ets:121/123：txt/toc/rule 与 txt/toc/rule/preview；参数走命名路由 arguments。
+        '/txt/toc/rule': (BuildContext context) => const TxtTocRulePage(),
+        '/txt/toc/rule/preview': (BuildContext context) =>
+            const TxtTocPreviewPage(),
         // issue #527 关于页迁移（消费 app.info 契约，registry 66）。
         '/about': (BuildContext context) => const AboutPage(),
         // 零契约屏提前迁批：/about/crashReport 崩溃报告（errorText 路由参数直传，零 bus 依赖）。
         '/about/crashReport': (BuildContext context) => const CrashReportPage(),
+        // issue #527 规则订阅屏迁移（消费 rssRuleSub.list/save/delete，registry 99；MainNavKey.ets:110 ROUTE_RULE_SUB）。
+        '/rss/subscription': (BuildContext context) => const RssSubscriptionPage(),
+        // issue #527 高亮标签规则屏迁移（消费 highlightRule.* + bookGroup.* + shelf.groups.list，registry 99；
+        // MainNavKey.ets:126-127 ROUTE_HIGHLIGHT_TAG_RULE）。
+        '/highlight/tag/rule': (BuildContext context) =>
+            const HighlightRulesPage(),
       },
     );
   }
+}
+
+/// 命名路由参数解析：/replace/edit 的 arguments 为 ruleId（int，0=新增）。
+int _routeRuleIdOf(BuildContext context) {
+  final Object? args = ModalRoute.of(context)?.settings.arguments;
+  if (args is int) {
+    return args;
+  }
+  if (args is num) {
+    return args.toInt();
+  }
+  if (args is Map) {
+    final Object? raw = args['ruleId'];
+    if (raw is int) {
+      return raw;
+    }
+    if (raw is num) {
+      return raw.toInt();
+    }
+  }
+  return 0;
 }
 
 /// '/' 路由页：自持 BusState 的 boot 门——phase != ready 渲染引导/断连屏，ready 渲染书架。
