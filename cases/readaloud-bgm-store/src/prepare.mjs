@@ -20,6 +20,8 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolTransfer.ets', '05b46d3f891e6e38dd5243566a2a01a93149c9f4fdbfbc0d3978bc326f259f84'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmSceneStore.ets', 'a9818d8212f85d622830263e373cf6239d60b4e1e4e5f8c93f74da3936bd608e'],
   ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
+  ['entry/src/main/ets/data/entities/BookChapter.ets', '97f6740671f8326c20e50cb6316784f8dc380e263619b5d7074d7e199cf52e80'],
+  ['entry/src/main/ets/service/source/engine/Utils.ets', '3a099f5b40a57b30a7fb57aab254d3e54aece456f16d9d8964e2fbec05fbe8d9'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -89,6 +91,7 @@ function toRunnable(text, dst) {
   const extended = swapped.replace(/(from\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);
   const kit = extended
     .replace(/(from\s+)(['"])@kit\.ArkTS\2/g, '$1$2' + stubRel(dst, 'KitArkTs.ts') + '$2')
+    .replace(/(from\s+)(['"])@kit\.NetworkKit\2/g, '$1$2' + stubRel(dst, 'KitNetwork.ts') + '$2')
     .replace(/(from\s+)(['"])@kit\.CoreFileKit\2/g, '$1$2' + stubRel(dst, 'KitCoreFile.ts') + '$2')
     .replace(/(from\s+)(['"])@kit\.PerformanceAnalysisKit\2/g, '$1$2' + stubRel(dst, 'KitHilog.ts') + '$2')
     .replace(/(from\s+)(['"])@kit\.ArkData\2/g, '$1$2' + stubRel(dst, 'KitArkData.ts') + '$2')
@@ -277,6 +280,17 @@ writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitAbility.ts'), [
   '}',
   'export const common = { Context: ContextImpl };',
   'export type Context = InstanceType<typeof ContextImpl>;',
+  '',
+].join('\n'));
+mkdirSync(join(TREE, 'entry/src/main/ets/stubs'), { recursive: true });
+writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitNetwork.ts'), [
+  '// case 替身：@kit.NetworkKit connection 空壳（NetworkUtils.isAvailable/getLocalIPAddress 被测面外）',
+  'export const connection = {',
+  '  NetBearType: { BEARER_CELLULAR: 0, BEARER_WIFI: 1, BEARER_BLUETOOTH: 2, BEARER_ETHERNET: 3, BEARER_VPN: 4 },',
+  '  getDefaultNetSync() { return { netId: 0 }; },',
+  '  getNetCapabilitiesSync() { return { bearerTypes: [] }; },',
+  '  getConnectionPropertiesSync() { return { linkAddresses: [] }; },',
+  '};',
   '',
 ].join('\n'));
 process.stdout.write(JSON.stringify({ ok: true, copied: COPY_SET.length, tree: TREE }) + '\n');

@@ -33,6 +33,10 @@
         [
           "from '../utils/AppLog'",
           "from './AppLog.ts'"
+        ],
+        [
+          "from '../utils/ACache'",
+          "from './ACache.ts'"
         ]
       ]
     },
@@ -54,6 +58,14 @@
           "from '../entities/Cache'",
           "from './Cache.ts'"
         ]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/ACache.ets",
+      "out": "ACache.ts",
+      "replaces": [
+        ["from '@kit.CoreFileKit'", "from './shims/fs.ts'"],
+        ["from './AppLog'", "from './AppLog.ts'"]
       ]
     },
     {

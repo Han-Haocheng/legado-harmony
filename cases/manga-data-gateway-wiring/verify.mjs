@@ -34,7 +34,7 @@ const FILES = {
   repo: 'entry/src/main/ets/data/repository/manga/MangaReaderDataRepository.ets',
   loader: 'entry/src/main/ets/data/repository/manga/MangaChapterPageLoader.ets',
 };
-const LOADER_SHA = 'f868bb79b0b9b9d74edefe87916406496b7be15634a0d8d08c50492c683edf7f';
+const LOADER_SHA = '4a112efc6d2bd2b38dd20bfe50a368465846cf38bc1334f05cf4ef8a8f204c45';
 
 const USAGE = '用法：node cases/manga-data-gateway-wiring/run.mjs [--stage all|' + STAGES.join('|') + '] [--json]';
 
