@@ -2,10 +2,10 @@
 
 - 基线：`origin/main` = `b1970dd3dda3ae5d0115d84f77b19765e4e516d2`（2026-12-25T23:50:30Z，Merge PR #568）；盘点日期 2026-12-27（Asia/Shanghai）
 - 状态：**实测**（读数全部来自 `git show origin/main:<file>` 与 grep 现算；出处逐行标注；本盘点只读，未改 entry/**、flutter_module/**、scripts/**，未构建、未联网）
-- 交付现状（截至 `origin/main` @`65f44b0`，2027-01-02）：registry **129** 点（`gen-flutter-bus.mjs --check` OK registry=129）——批 1a/1b/1c 的 a 类 37 条（PR #578/#584/#589）+ 批 2 的 b 类 11 条（PR #602）+ 批 3a 的 c 类 22 条（PR #617）+ 批 3b 的 17 条（PR #625）+ 批 3c 的 9 条（PR #636）+ 批 4a 的 4 点与 2 个事件 topic（`debug.book.start` / `search.book.run` / `searchContent.run` / `explore.books`；Refs #571）已落；未落地项（剩余 c 类 + a 类投影扩展 + 表漏方法）见 issue #599。
+- 交付现状（截至 `origin/main` @`0a99961`，2027-01-02）：registry **135** 点（`gen-flutter-bus.mjs --check` OK registry=135）——批 1a/1b/1c 的 a 类 37 条（PR #578/#584/#589）+ 批 2 的 b 类 11 条（PR #602）+ 批 3a 的 c 类 22 条（PR #617）+ 批 3b 的 17 条（PR #625）+ 批 3c 的 9 条（PR #636）+ 批 4a 的 4 点与 2 个事件 topic（`debug.book.start` / `search.book.run` / `searchContent.run` / `explore.books`；Refs #571）+ 批 4b 的 6 点（`book.importLocal` / `book.export` / `multitts.import` / `backup.export` / `backup.import` / `search.book.addShelf`；Refs #571）已落；未落地项（剩余 c 类 + a 类投影扩展 + 表漏方法，含 `backup.restore` / `book.importRemote` / `cache.progress`）见 issue #599。
 - 路由全集口径：`entry/src/main/ets/ui/main/MainNavKey.ets` 的 `ROUTE_*` 常量**实测 53 条**（`grep -c "export const ROUTE_"` = 53，常量位于 :13-:298）。交接口径「79 条」与实测不符、差额 26 条无出处可引，**以实测 53 为准**。
 - 已迁屏（Flutter 已承载，本次不盘点）：按 merge 后 `flutter_module/lib/main.dart` routes 表对 `MainNavKey.ets` 53 条实测复核（`origin/main` @`ad75248`，2027-01-02）= **已迁 11 / 未迁 42**（53 − 11）；已迁 11 条 = `main`（`/`→书架）、`settings`（`/settings`）、`settings/read`、`settings/theme`、`settings/other`、`book/info`（`/book` 详情）、`book/read`（Flutter 仅文本 `/reader`）、`read_record`（`/read_record`，#611 新增）、`about`（`/about`）、`about/crashReport`（`/about/crashReport`）、`debug/widget_gallery`（`/debug/widget_gallery`）；`/pending` 是清单承载页不是 MainNavKey 路由。`pending_page.dart` 的 7 条迁移中清单项（9 条路由）仍属未迁（`book/read/manga`、`book/read/video` 见 :28-29）；盘点基线 `b1970dd` 口径为已迁 4 / 未迁 49（53 − 4），`87bce1d` 口径为已迁 10 / 未迁 43（无 `read_record`）。下表仍按 `b1970dd` 47 条盘点面列示（未含 manga/video 两条）。
-- 现有 bus 面（盘点基线 `b1970dd`）：**28 点** = bus 4 + app 1 + shelf 8 + settings 10 + reader 5（`entry/src/main/ets/bridge/methods/*.ets`，与 `scripts/gen-flutter-bus.mjs` 解析的注册表同一数组）；当前 registry 129 见上「交付现状」。
+- 现有 bus 面（盘点基线 `b1970dd`）：**28 点** = bus 4 + app 1 + shelf 8 + settings 10 + reader 5（`entry/src/main/ets/bridge/methods/*.ets`，与 `scripts/gen-flutter-bus.mjs` 解析的注册表同一数组）；当前 registry 135 见上「交付现状」。
 - 依赖深度：**a** = 纯投影（现有 Repository/DAO 单调用投影即可）；**b** = 需组合（多 Repository/多表编排，纯读）；**c** = 需新写路径（持久化写 / 文件 / 网络流式 / webview / 长连接会话）。写类（insert/update/delete）按任务书口径一律 c。
 - 命名风格：沿用 reader 域的点分小写（`域.对象.动作`）；参数/返回只列契约字段，BusMap 信封与三态错误复用 B0 既有规范（`docs/facts/flutter-bus-b0.md`）。
 
@@ -98,7 +98,7 @@
 | `search.scope.groups` | 无 | BookGroup[]（含勾选态） | a | ui/book/search/BookSearchModel.ets:217（searchRepository.enabledGroups） |
 | `search.scope.sources` | 无 | BookSourcePart[] | a | BookSearchModel.ets:221-224（enabledSources + getBookSource） |
 | `search.book.run` | keyword:string, page?:int, scope?:string[]（源 URL 或分组名） | RPC 快返 `{runId}`；事件 `search.progress` 逐源一条（payload {runId,keyword,page,sourceUrl,sourceName,processedSources,totalSources,done,error,books}）+ 整 run 终帧（帧级 done=true） | c | BookSearchModel.ets:15/:432-488（SourceScheduler.search 逐源流式，每源完成即 publish）；SearchBooksUseCase.kt:1-398 |
-| `search.book.addShelf` | book:object（SearchBook 投影） | object(bookUrl) | c | BookSearchModel.ets:602/:628（books.getBook 查重 → books.insert 全实体；与 shelf.addBook 三字段语义不同，需整实体写） |
+| `search.book.addShelf` | book:object（SearchBook 投影：10 字段同 search.progress.books；lastChapter 缺失回落 latestChapterTitle 兼容 explore.books 实体投影） | object(bookUrl,added,status)（status=added/exists） | c | BookSearchModel.ets:602/:628（books.getBook 查重 → books.insert 全实体；与 shelf.addBook 三字段语义不同，需整实体写）；批 4b 抽取 canonical `service/BookShelfAdd.ets`（BookSearchModel#addToShelf 与桥共用同一 canonical，旧查重+insert 已删） |
 | `searchContent.run` | bookUrl:string, keyword:string | 单次 RPC 返回最终数组：[{chapterIndex,chapterTitle,resultText,queryIndexInChapter}]（非流式；现有管线静态单飞；批 4a 口径） | c | ui/book/searchContent/SearchContentScreen.ets:44/:116-135（service/BookSearchService，字段按 SearchHit） |
 | `searchContent.history.list` | bookUrl:string? | SearchContentHistory[] | a | SearchContentScreen.ets:104-105/:150 |
 | `searchContent.history.save` | bookUrl:string, keyword:string | SearchContentHistory | c | SearchContentScreen.ets:154（insert） |
@@ -155,7 +155,7 @@
 | `cloudTts.save` | patch:object | CloudTtsEngine | c | CloudTtsEngineScreen.ets:83/:97（repo 写面） |
 | `cloudTts.delete` | id:number | object(removed) | c | CloudTtsEngineScreen.ets:83/:97 |
 | `multitts.inspect` | filePath:string | MultiTtsImportInspection（将导入源/未支持引擎/重复数） | b | ui/book/readaloud/multitts/MultiTtsImportScreen.ets:7/:23-24（MultiTtsVoicePackImporter.inspectFrom） |
-| `multitts.import` | filePath:string | object(imported,catalogs) | c | MultiTtsImportScreen.ets:8（importFrom → HttpTtsRepository.importWithCatalogs 唯一出口） |
+| `multitts.import` | filePath:string（zip 路径/uri 或目录 uri） | object(inserted,skippedExisting,speakerCount,unsupported,unmappedVars)（即 MultiTtsImportReport；unsupported 行 {engineCode,name,type,reason}） | c | MultiTtsImportScreen.ets:8（importFrom → HttpTtsRepository.importWithCatalogs 唯一出口）；批 4b：finally release(filePath) 清 cacheDir/multitts-* 临时目录；doc 原 {imported,catalogs} 按实际报告字段校正 |
 | `ttsCache.list` | bookUrl?:string | object(files,bytes) | c（预留） | ui/book/readaloud/cache/TtsCacheScreen.ets:25-26（只读 ReadAloudSettings；缓存面未移植，页内如实标注） |
 | `audio.control` | action:string(play/pause/seek/mode…), bookUrl:string, params?:object | object(status) | c | ui/book/audio/AudioPlayScreen.ets:40-42（feature/audio/AudioPlayViewModel；PlayMode） |
 | `audio.playlist.get` | bookUrl:string | object(chapters,urls) | b | AudioPlayScreen.ets:41（AudioPlayViewModel 组装播放列表） |
@@ -174,13 +174,13 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `book.importLocal` | uris:string[]（picker 结果） | Book[] | c | ui/book/import/ImportBookScreen.ets:236-238（AppModule.importer.importGivenFiles → ImportService 流水线，与书架导入同一入口） |
+| `book.importLocal` | uris?:string[]（既有 picker URI/路径；省略或空 → ImportService 既有 picker 入口 importLocalBooks） | Book[]（9 字段行投影，同 shelf.listBooks） | c | ui/book/import/ImportBookScreen.ets:236-238（AppModule.importer.importGivenFiles → ImportService 流水线，与书架导入同一入口）；批 4b：uris 缺省走 AppModule.importer.importLocalBooks() |
 | `book.importRemote` | server:object, options:object | 流式/Book[] | c | ui/book/import/RemoteBookScreen.ets（选中 server 后拉书；RemoteBookRepository 面） |
 | `remoteServer.list` | 无 | Server[] | a | RemoteBookScreen.ets:67（remoteBookRepository.flowServers） |
 | `remoteServer.save` | server:object | Server | c | RemoteBookScreen.ets:118（saveServer） |
 | `remoteServer.delete` | server:object | object(removed) | c | RemoteBookScreen.ets:129（deleteServer） |
 | `cache.enqueue` | bookUrl:string, chapterIndexes?:number[] | object(queued) | c（预留） | ui/book/manage/BookshelfManageController.ets:9（model/CacheBook：CacheBook/CacheQueueEntry；下载/排队面未移植，BookCacheManageScreen.ets 顶部提示条同口径） |
-| `book.export` | bookUrl:string, format:string | object(path) | c | ui/book/manage/BookshelfManageScreen.ets:4（help/config/settings/BookExportSettings） |
+| `book.export` | bookUrl:string, format:string(txt/epub), uri?:string（缺省 → DocumentSave 保存框） | object(cancelled,uri,fileName,format,bytes) | c | ui/book/manage/BookshelfManageScreen.ets:4（help/config/settings/BookExportSettings）；批 4b：BookExportService.planExport/assembleTxt/assembleEpub + 保存（uri 优先/缺省 picker）；仅本地 txt/epub，在线/图片书 fail-closed；保存框取消 cancelled=true；不写 books 表 |
 
 ### 知识（人物/事件/大纲/知识点）
 
@@ -228,8 +228,8 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `backup.export` | bookmarks?:boolean, rules?:boolean, config?:boolean（备份内容开关） | object(path,bytes) | c | ui/main/routes/BackupRouteScreen.ets:52（BackupService.build/exportToFile；源数据 bookmarks.flowAll:48 + replaceRules.getAll:49） |
-| `backup.import` | 无（宿主 picker 选文件） | AndroidBackupData|null（zip/text 双格式识别） | c | BackupRouteScreen.ets:71（readAndroidZip）/:130/:135（importFromFile + parse） |
+| `backup.export` | 无（**冻结为全量备份**，不提供 bookmarks/rules/config 三开关） | object(cancelled,uri,fileName,bytes,writtenFiles,skippedEmptyFiles,unsupportedFiles) | c | ui/main/routes/BackupRouteScreen.ets:52（BackupService.build/exportToFile；源数据 bookmarks.flowAll:48 + replaceRules.getAll:49）；批 4b：bytes 由落盘 uri 的 fileIo.stat 如实取；保存框取消 cancelled=true；BackupExporter.collect 恒读全量 |
+| `backup.import` | 无（ArkTS 侧统一 picker 选 .json/.zip，按扩展名分派） | object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)（统一 projection；format=zip/json，counts 九项整数计数含 readConfig 0/1；json 的 files/skipped/unsupportedFiles 为 []） | c | BackupRouteScreen.ets:71（readAndroidZip）/:130/:135（importFromFile + parse）；批 4b：BackupService.pickBackupFile 统一 picker → json: importFromFile+parse / zip: readAndroidZip；不复制第二套解析，坏文件/未知扩展名 fail-closed |
 | `backup.restore` | payload:object（RestorePayload） | RestoreResult | c | BackupRouteScreen.ets:83-98（help/storage/Restore.apply canonical 执行面，上游 Restore.kt:131-416） |
 | `bookmark.list` | 无 | Bookmark[] | a | BackupRouteScreen.ets:48（bookmarks.flowAll） |
 
