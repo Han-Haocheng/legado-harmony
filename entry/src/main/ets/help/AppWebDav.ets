@@ -30,7 +30,7 @@ import { Authorization } from './webdav/Authorization';
 import { WebDav } from './webdav/WebDav';
 import { WebDavException } from './webdav/WebDavException';
 import { WebDavFile } from './webdav/WebDavFile';
-import { replaceReservedChar } from './webdav/WebDavUtils';
+import { UrlUtil } from '../utils/UrlUtil';
 import { normalizeFileName } from '../utils/StringExtensions';
 import { AlphanumComparator } from '../utils/AlphanumComparator';
 import { common } from '@kit.AbilityKit';
@@ -471,7 +471,7 @@ export class AppWebDav {
    * —— 顺序不能反（先截非法文件名字符，再做 URL 保留字符转义）。
    */
   private getProgressFileName(name: string, author: string): string {
-    return replaceReservedChar(normalizeFileName(name + '_' + author)) + '.json';
+    return UrlUtil.replaceReservedChar(normalizeFileName(name + '_' + author)) + '.json';
   }
 
   private setState(state: WebDavConfigState): void {

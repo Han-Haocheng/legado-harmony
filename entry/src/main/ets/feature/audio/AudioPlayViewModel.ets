@@ -130,6 +130,21 @@ export class AudioPlayViewModel {
     this.refresh();
   }
 
+  /**
+   * 单一实例换书入口（bridge 的 audio.control 用：进程内只建一份 ViewModel，跨书连续调用）。
+   * 上游每次进播放页由 Koin 新建 ViewModel（init 只跑一次）；单一实例下换书要重走 init：
+   * initialized 仅在目标书与当前书不同时复位，同书重复调用仍幂等（不重复 initBook）。
+   */
+  async ensureBook(bookUrl: string, inBookshelf: boolean): Promise<void> {
+    if (this.initialized) {
+      const current: Book | null = audioPlay.book;
+      if (current !== null && current.bookUrl !== bookUrl) {
+        this.initialized = false;
+      }
+    }
+    await this.init(bookUrl, inBookshelf);
+  }
+
   /** 上游 :94-96 onLoadingChanged */
   onLoadingChanged(loading: boolean): void {
     this.host.coordinator.setLoading(loading);
