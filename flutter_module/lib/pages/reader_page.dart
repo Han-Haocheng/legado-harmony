@@ -1,4 +1,5 @@
-// reader_page.dart —— 文本阅读器（issue #540 B2 批一 + 批二；命名路由 /reader，参数 = bookUrl 字符串）。
+// reader_page.dart —— 文本阅读器（issue #540 B2 批一 + 批二；命名路由 /reader，参数 = bookUrl 字符串
+// 或 Map{bookUrl, chapterIndex}（#527 书内搜索跳章；chapterIndex >= 0 = 指定起始章，-1/缺省 = 按库里进度）。
 //
 // 批一（已并 #547）：进度恢复 / 目录 / 章节导航 / 章节粒度进度上行 / 样式消费 / reader.progress 事件读数。
 // 批二（已并 #574）：页级分页引擎 + 页级进度真实上报（还批一页级三参欠账）：
@@ -497,6 +498,8 @@ class _ReaderPageState extends State<ReaderPage>
   String _phase = 'booting';
   String _detail = '';
   String _bookUrl = '';
+  /// #527 书内搜索跳章：/reader arguments Map{bookUrl, chapterIndex} 的起始章（-1 = 按库里进度打开）。
+  int _initialChapterIndex = -1;
   bool _booted = false;
 
   // 进度恢复值（progress.get）：chapterPos 全页保持恢复值上行（不伪造页内位置）。
@@ -543,7 +546,14 @@ class _ReaderPageState extends State<ReaderPage>
       return;
     }
     final Object? args = ModalRoute.of(context)?.settings.arguments;
-    _bookUrl = args is String ? args : '';
+    if (args is String) {
+      _bookUrl = args;
+    } else if (args is Map) {
+      final Object? bookUrl = args['bookUrl'];
+      final Object? chapterIndex = args['chapterIndex'];
+      _bookUrl = bookUrl is String ? bookUrl : '';
+      _initialChapterIndex = chapterIndex is num ? chapterIndex.toInt() : -1;
+    }
     _booted = true;
     unawaited(_boot());
   }
@@ -632,9 +642,12 @@ class _ReaderPageState extends State<ReaderPage>
         return;
       }
       _resetTurnTransition();
+      final bool openAtChapter = _initialChapterIndex >= 0;
       setState(() {
-        _index = restored < 0 ? 0 : restored;
-        _pos = restoredPos < 0 ? 0 : restoredPos;
+        _index = openAtChapter
+            ? _initialChapterIndex
+            : (restored < 0 ? 0 : restored);
+        _pos = openAtChapter ? 0 : (restoredPos < 0 ? 0 : restoredPos);
         _chapterCount = toc.length;
         _restoredCount = restoredCount;
         _toc = toc;
