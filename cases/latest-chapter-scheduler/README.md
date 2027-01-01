@@ -64,10 +64,10 @@ node --experimental-strip-types cases/latest-chapter-scheduler/src/scenarios.ts
 | `golden.json` | `09ae4de918cac1e22ab7bc6308c5ef68fdce6cbb3d8938543a33036cd171273f` |
 | `harness/Main.kt` | `49e62627633f52dc412a43eaaeca2703f7dd75951a30daa6dc2f612dc78f5866` |
 | `manual-extractions.json` | `7b56521e382b7b20375a9639ba557f9fafdfbf79181c1708d8a293f65fe8202e` |
-| `src/prepare.mjs` | `1228ff52469bf3ec6aab15bc5f760d2abe4d221a13a7457d23953be9aceb276a` |
+| `src/prepare.mjs` | `309f2b3952390164f1bee5cacaf70de0f0404ee9509f069d76073cecfa99ae29` |
 | `src/scenarios.ts` | `2f66ead4c68754eeb000ecc4710df9e9034702cd4c8158f23d857087228fc4b4` |
 | `case.json` | `496f24e306842647cff7b61b2e08c79b5e0ba7ae11339a057a4b1c4587c17060` |
-| 产品 `LatestChapterTaskScheduler.ets` | `d12fe326cb68655b17a26544566244d71102d614907eadea38a3f2e800d59549` |
+| 产品 `LatestChapterTaskScheduler.ets` | `f89fddbfcf056a91cd39cd6af4d76e5eb3fd0ca38020b364c3ee28c86bd0d75b` |
 
 ## 未验证风险
 
