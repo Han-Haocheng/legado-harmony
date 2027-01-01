@@ -2,7 +2,7 @@
 
 | 文件 | 内容 | sha256（2026-11-28） |
 |---|---|---|
-| `Annotations.kt` | `@RoomDatabase/@Dao/@Entity(tableName, primaryKeys, indices)/@Index/@PrimaryKey/@ColumnInfo/@Query/@Insert/@Update/@Upsert/@Delete/@Transaction` + `OnConflictStrategy` | `b18a7d63544dfc3bfaf9b61c3516b8f15e79196bc31295bc4acaf64979b8e341` |
+| `Annotations.kt` | `@RoomDatabase/@Dao/@Entity(tableName, primaryKeys, indices)/@Index(value, unique)/@PrimaryKey/@ColumnInfo/@Query/@Insert/@Update/@Upsert/@Delete/@Transaction` + `OnConflictStrategy` | `8fe1215ee7b77f65551de1e1786e3c22ea396bcfc3c3a51457a1ddb39e3aca2a` |
 | `Runtime.kt` | `StubTable` / `MemoryTable<T>`（LinkedHashMap 真表）/ `StubRoomDatabase`（事务进入时全表快照、异常逐表恢复） | `c546045ebae0f84e6136b50333064e815b2b81d3b960969b1daed40d58a4ea04` |
 
 `@Query` 字符串**不会被解析**：DAO 实现由各 case 侧按上游 SQL 语义手写（见 readRecord 家族的三列表）。
@@ -22,3 +22,4 @@
 | 日期 | 变更 | 理由 | 回归证据 |
 |---|---|---|---|
 | 2026-11-28 | `@Entity` 追加 `primaryKeys: Array<String> = []` | `ReadRecord` / `ReadRecordDetail` 的上游注解用 `primaryKeys`，缺参数导致闭包编译失败 | `read-record-repository-dao-stub` 17/17 复跑通过（追加带默认值参数，既有 case 源码兼容） |
+| 2027-01-02 | `@Index` 追加 `unique: Boolean = false` | data 层批 D3 的上游实体（`BgmPoolEntities.kt` / `BookKnowledge.kt` / `ReadAloudSpeech.kt` / `VoicePoolEntities.kt`）用 `Index(value = [...], unique = true)`，缺参数导致闭包编译失败 | `cases/data-d3-entities` 闭包编译通过 + golden 5 场景 / 84 项；追加带默认值参数，既有 case 源码兼容 |
