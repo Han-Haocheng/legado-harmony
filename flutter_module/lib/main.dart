@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -41,6 +41,8 @@ import 'pages/dict_rules_page.dart';
 import 'pages/explore_page.dart';
 import 'pages/global_search_page.dart';
 import 'pages/highlight_rules_page.dart';
+import 'pages/import_local_page.dart';
+import 'pages/multitts_import_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
 import 'pages/readaloud_page.dart';
@@ -179,6 +181,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
         '/book/readaloud/cloudtts': (BuildContext context) =>
             const CloudTtsEnginesPage(),
+        // issue #527 MultiTTS 语音包导入屏迁移（消费 multitts.inspect/import，registry 135；
+        // MainNavKey.ets:89 ROUTE_MULTITTS_IMPORT='book/readaloud/multitts/import'；无路由参数）。
+        '/book/readaloud/multitts/import': (BuildContext context) =>
+            const MultiTtsImportPage(),
         // issue #527 缓存管理/维护屏迁移（消费 cache.overview/chapters/deleteChapters/clearBook +
         // cache.maintenance.run，registry 129；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
         // :102 ROUTE_CACHE_MAINTENANCE='book/cache/maintenance'）。
@@ -195,6 +201,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // arguments = Map{bookUrl, searchWord}（MainNavKey.ets:255-259 SearchContentParam）。
         '/book/searchContent': (BuildContext context) =>
             const SearchContentPage(),
+        // issue #527 本地导入屏迁移（消费 book.importLocal，批 4b #667 registry 135；
+        // MainNavKey.ets:37 ROUTE_IMPORT_LOCAL='import/local' → '/import/local'；无路由参数，
+        // 可选 arguments = List<String> 或 Map{uris} 透传 book.importLocal(uris)，缺省走宿主 picker）。
+        '/import/local': (BuildContext context) => const ImportLocalPage(),
         // issue #527 远程服务器管理屏迁移（消费 remoteServer.list/save/delete +
         // settings.read/update(importBook) 当前服务器，registry 129；
         // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。

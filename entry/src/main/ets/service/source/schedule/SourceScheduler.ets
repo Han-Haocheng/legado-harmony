@@ -19,7 +19,11 @@
  *    翻页统一顺序请求，保证结果顺序稳定（上游 >1 个翻页地址时是并发 + 顺序收集）。
  */
 import { BookChapter } from '../../../data/entities/BookChapter';
-import { BookInfoRule, BookSource, ContentRule, SearchRule, TocRule } from '../../../data/entities/BookSource';
+import { BookSource } from '../../../data/entities/BookSource';
+import { BookInfoRule } from '../../../data/entities/rule/BookInfoRule';
+import { ContentRule } from '../../../data/entities/rule/ContentRule';
+import { SearchRule } from '../../../data/entities/rule/SearchRule';
+import { TocRule } from '../../../data/entities/rule/TocRule';
 import { AnalyzeRule, SourceRule, UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
 import { RuleData } from '../../../model/analyzeRule/RuleData';
 import { getAbsoluteURL } from '../engine/Utils';
