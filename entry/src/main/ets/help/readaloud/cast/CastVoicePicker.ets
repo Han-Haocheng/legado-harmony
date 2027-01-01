@@ -3,9 +3,11 @@ import { BookVoiceBindingEntity } from '../../../data/entities/BookVoiceBindingE
 import { BookKnowledgeDao } from '../../../data/dao/BookKnowledgeDao';
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
-import { BookVoiceBinding } from '../../../domain/model/readaloud/BookVoiceBinding';
+
 import { VoicePoolStore } from './VoicePoolStore';
 import { util } from '@kit.ArkTS';
+import { BookVoiceBinding } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * CastVoicePicker —— 上游 help/readaloud/cast/CastVoicePicker.kt（124 行，object）逐项复刻。

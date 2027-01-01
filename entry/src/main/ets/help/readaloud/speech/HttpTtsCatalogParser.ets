@@ -1,4 +1,9 @@
-import { HttpTtsCatalogDraft, HttpTtsEmotionDraft, HttpTtsSpeakerDraft } from '../../../model/audio/ReadAloudTypes';
+import {
+  HttpTtsCatalogDraft,
+  HttpTtsEmotionDraft,
+  HttpTtsSpeakerDraft
+} from '../../../domain/model/readaloud/HttpTtsCatalogDraft';
+
 
 /**
  * HttpTtsCatalogParser —— 上游 help/readaloud/speech/HttpTtsCatalogParser.kt（163 行）逐行转写。

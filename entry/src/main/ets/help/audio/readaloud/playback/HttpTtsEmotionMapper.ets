@@ -1,4 +1,5 @@
-import { HttpTtsEmotionDraft } from '../../../../model/audio/ReadAloudTypes';
+import { HttpTtsEmotionDraft } from '../../../../domain/model/readaloud/HttpTtsCatalogDraft';
+
 
 /**
  * 情绪值 -> 源声明的情绪目录项。

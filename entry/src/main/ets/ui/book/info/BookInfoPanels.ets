@@ -1,7 +1,7 @@
 import { BookGroup } from '../../../data/entities/BookGroup';
 import { BookSource } from '../../../data/entities/BookSource';
 import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
-import { ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
+import { ConflictBookSummary } from '../../../domain/model/BookshelfConflict';
 import {
   BookInfoBookUi,
   BookInfoIntent,

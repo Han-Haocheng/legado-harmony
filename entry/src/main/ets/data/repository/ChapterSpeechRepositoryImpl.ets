@@ -1,17 +1,20 @@
 import { ChapterSpeechDao } from '../dao/ChapterSpeechDao';
 import { ChapterSpeechAnalysisEntity } from '../entities/ChapterSpeechAnalysisEntity';
 import { ChapterSpeechSegmentEntity } from '../entities/ChapterSpeechSegmentEntity';
+
+import { ChapterSpeechRepository } from './ChapterSpeechRepository';
 import {
   ChapterSpeechSegment,
   speechAnalysisStatusFromStorage,
   speechResolutionSourceFromStorage,
-  speechRoleTypeFromStorage
-} from '../../model/audio/ReadAloudTypes';
-import { ChapterSpeechRepository, ChapterSpeechAnalysis } from './ChapterSpeechRepository';
+  speechRoleTypeFromStorage,
+  ChapterSpeechAnalysis
+} from '../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * ChapterSpeechRepositoryImpl —— 上游 data/repository/ChapterSpeechRepository.kt（130 行）的产品落地。
- * 契约：ChapterSpeechRepository.ets（ChapterSpeechAnalysis 数据类在契约文件，字段与上游 1:1）；
+ * 契约：ChapterSpeechRepository.ets（ChapterSpeechAnalysis 数据类在 domain/model/readaloud/ReadAloudSpeechModels.ets，字段与上游 1:1）；
  * DAO 面：data/dao/ChapterSpeechDao.ets。
  * 1:1 口径：6 个方法、两处「分段必须属于同一 analysis」的校验、entity↔domain 的双向字段映射逐条对齐。
  * 形态差异（唯一允许）：Flow → Promise；withContext(IO) → async。

@@ -20,7 +20,7 @@ assertProductPins({
     ['entry/src/main/ets/help/audio/readaloud/speech/ReadAloudChapterTitleCue.ets',
      'eda18ff36aa0a6bcd0a59ad8010745eee089e5f8426f4383fb665641b057ada2'],
     ['entry/src/main/ets/model/audio/ReadAloud.ets',
-     'a0c2a21743959503b4e9776faea3ed7259c28c7ee7eab78b9437ce2ec5378e4c'],
+     '6561eb75fe54b42766ec05500313662aee3779ee64f3bb1848228d401e1654ed'],
     ['entry/src/main/ets/service/audio/BaseReadAloudService.ets',
      '2303c8e911129759bbf4bf41b3910b1e4482bcaada88c5af128c213700cd320e'],
   ],

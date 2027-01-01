@@ -10,7 +10,8 @@
  *  - SearchScreen 的分组（:462-500）：按 book.origin 分组，标题用 book.originName。
  */
 import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
-import { MatchMode, SearchResultItemUi, ShelfState, SourceSectionUi } from './SearchContract';
+import { SearchResultItemUi, ShelfState, SourceSectionUi } from './SearchContract';
+import { MatchMode } from '../../../domain/model/MatchMode';
 
 /** (name, author) 合并键：上游 SearchResultKey 是 data class，用字符串键等价表达 */
 export function resultKeyOf(book: SearchBook): string {

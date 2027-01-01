@@ -24,7 +24,11 @@ function fakeDao(log: string[], methods: Record<string, (...args: unknown[]) => 
 
 async function main(): Promise<void> {
   const base = 'file://' + TREE + '/entry/src/main/ets/data/repository/';
-  const RAT = await import('file://' + TREE + '/entry/src/main/ets/model/audio/ReadAloudTypes.ts');
+  const RAT = {
+    ...(await import('file://' + TREE + '/entry/src/main/ets/model/audio/ReadAloudTypes.ts')),
+    ...(await import('file://' + TREE + '/entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ts')),
+    ...(await import('file://' + TREE + '/entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ts')),
+  };
   const SyncUC = await import('file://' + TREE + '/entry/src/main/ets/domain/usecase/SyncHttpTtsCatalogUseCase.ts');
   const BM = await import(base + 'BookmarkRepositoryImpl.ts');
   const TOC = await import(base + 'TxtTocRuleRepositoryImpl.ts');
@@ -597,7 +601,7 @@ async function main(): Promise<void> {
       deleteChapter: async (u: string, ci: number) => { for (let i = analyses.length - 1; i >= 0; i--) if (analyses[i].bookUrl === u && analyses[i].chapterIndex === ci) { segments.delete(analyses[i].id as string); analyses.splice(i, 1); } },
     });
     const repo = new W2CS.ChapterSpeechRepositoryImpl(dao);
-    const mkA = (id: string, u: string, ci: number) => { const a = new W2CSPORT.ChapterSpeechAnalysis(); a.id = id; a.bookUrl = u; a.chapterIndex = ci; a.contentHash = 'h' + ci; a.resolverVersion = 'v1'; a.characterRevision = 'r1'; a.status = RAT.SpeechAnalysisStatus.Pending; a.error = ''; a.createdAt = 1; a.updatedAt = 1; return a; };
+    const mkA = (id: string, u: string, ci: number) => { const a = new RAT.ChapterSpeechAnalysis(); a.id = id; a.bookUrl = u; a.chapterIndex = ci; a.contentHash = 'h' + ci; a.resolverVersion = 'v1'; a.characterRevision = 'r1'; a.status = RAT.SpeechAnalysisStatus.Pending; a.error = ''; a.createdAt = 1; a.updatedAt = 1; return a; };
     const mkSeg = (id: string, aid: string, u: string, ci: number, pi: number) => { const s = new RAT.ChapterSpeechSegment(); s.id = id; s.analysisId = aid; s.bookUrl = u; s.chapterIndex = ci; s.paragraphIndex = pi; s.start = pi * 10; s.end = pi * 10 + 5; s.chapterPosition = pi; s.text = 't' + pi; s.roleType = RAT.SpeechRoleType.Narration; s.characterId = null; s.characterName = ''; s.emotion = ''; s.confidence = 0; s.source = RAT.SpeechResolutionSource.Rule; s.userLocked = false; s.createdAt = 1; s.updatedAt = 1; return s; };
     await repo.upsertAnalysis(mkA('a1', 'u1', 0));
     const got = await repo.getAnalysis('u1', 0, 'h0', 'v1');

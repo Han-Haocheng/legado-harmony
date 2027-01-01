@@ -7,11 +7,13 @@
  *
  * 形态差异：Kotlin object + 函数 -> 导出函数；isExecutable 默认参数 -> 必填参数
  *（ArkTS 无默认 lambda 参数，调用方传 () => true）。
- * 类型来源：ReadAloudVoice / ReadAloudPlaybackCue 在 model/audio/ReadAloudTypes.ets
- *（上游 ReadAloudSpeechModels.kt / ReadAloudPlaybackQueue.kt 的产品落地）。
+ * 类型来源：ReadAloudVoice 在 domain/model/readaloud/ReadAloudSpeechModels.ets；
+ * ReadAloudPlaybackCue 在 model/readaloud/ReadAloudPlaybackQueue.ets。
  */
-import { ReadAloudVoice } from '../../../model/audio/ReadAloudTypes';
+
 import { ReadAloudPlaybackCue } from './ReadAloudPlaybackQueue';
+import { ReadAloudVoice } from './ReadAloudSpeechModels';
+
 
 /** 一条路由：引擎类型 + 引擎 id + 可空的说话人 id（上游 SpeechEngineRoute）。 */
 export class SpeechEngineRoute {

@@ -1,13 +1,15 @@
 import { BookCharacterProfile } from '../../data/entities/BookCharacterProfile';
 import {
   CanonicalSpeechParagraph,
+  ChapterSpeechAnalysis,
+  ChapterSpeechAnalysisResult,
   ChapterSpeechSegment,
   CharacterPerformanceProfile,
+  SpeakerCharacter,
   SpeechAnalysisStatus,
   SpeechResolutionSource,
   SpeechRoleType,
-} from '../../model/audio/ReadAloudTypes';
-import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechRepository';
+} from '../model/readaloud/ReadAloudSpeechModels';
 
 /**
  * 上游 domain/usecase/ResolveLocalSpeakersUseCase.kt（106 行）的 1:1 落地。
@@ -17,49 +19,12 @@ import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechReposi
  * 解析后仍有 Character/Thought 片段 → 整章状态 Partial，否则 Success。
  *
  * TODO(接入) 四处：
- *  1. 上游 domain/model/readaloud 的 ChapterSpeechAnalysis / ChapterSpeechAnalysisResult / SpeakerCharacter
- *     产品树没有 → 在本文件内联投影（只含本用例读写的字段，完整定义待 readaloud 模型整体落地）；
+ *  1. ChapterSpeechAnalysis / ChapterSpeechAnalysisResult / SpeakerCharacter 已归位到 domain/model/readaloud/ReadAloudSpeechModels.ets，本文件 import（不再内联）；
  *  2. 上游 help/readaloud/resolve/LocalCharacterSpeakerResolver 未移植 → 端口（含 VERSION 与 resolve 算法）；
  *  3. 上游 SpeechIdentity.characterRevision 用 SHA-256；产品只有 MD5 → 先用「原文拼接」生成稳定键，
  *     语义上唯一但**与上游缓存键不同**，SHA-256 工具落地后改回摘要；
  *  4. 上游 GSON.fromJsonArray<String>(aliasesJson) → JSON.parse（非法 JSON 当空数组，等同于上游 getOrNull().orEmpty()）。
  */
-export class ChapterSpeechAnalysisResult {
-  analysis: ChapterSpeechAnalysis;
-  segments: ChapterSpeechSegment[];
-  fromCache: boolean;
-  characterPerformances: CharacterPerformanceProfile[];
-
-  constructor(analysis: ChapterSpeechAnalysis, segments: ChapterSpeechSegment[], fromCache: boolean,
-    characterPerformances: CharacterPerformanceProfile[] = []) {
-    this.analysis = analysis;
-    this.segments = segments;
-    this.fromCache = fromCache;
-    this.characterPerformances = characterPerformances;
-  }
-}
-
-export class SpeakerCharacter {
-  id: string;
-  name: string;
-  aliases: string[];
-  role: string;
-  voiceGender: string;
-  voiceAgeBand: string;
-  updatedAt: number;
-
-  constructor(id: string, name: string, aliases: string[], role: string, voiceGender: string,
-    voiceAgeBand: string, updatedAt: number) {
-    this.id = id;
-    this.name = name;
-    this.aliases = aliases;
-    this.role = role;
-    this.voiceGender = voiceGender;
-    this.voiceAgeBand = voiceAgeBand;
-    this.updatedAt = updatedAt;
-  }
-}
-
 export interface LocalCharacterSpeakerResolverPort {
   version(): string;
 

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.data.entities.BookContentProcess",
+    "io.legado.app.utils.GSON",
+    "androidx.compose.runtime.Stable",
+    "kotlinx.serialization.Serializable",
+    "kotlinx.serialization.json.JsonNames",
+    "kotlinx.serialization.json.Json",
+    "io.legado.app.domain.model.manga.MangaAiTypesetting",
+    "io.legado.app.domain.model.AiReasoningLevel",
+    "io.legado.app.domain.model.TranslationConstants",
+    "androidx.annotation.Keep",
+    "kotlinx.collections.immutable.ImmutableList"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.data.entities.BookContentProcess",
+      "path": "stubs/io_legado_app_data_entities_BookContentProcess.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：BookContentProcessEngine 只读 enabled/status/stage/kind/anchorJson/actionJson 与四个常量。 */\ndata class BookContentProcess(\n    val id: String = \"\",\n    val bookUrl: String = \"\",\n    val kind: String = \"\",\n    val stage: String = STAGE_CONTENT,\n    val target: String = TARGET_SELECTION,\n    val anchorJson: String = \"\",\n    val actionJson: String = \"\",\n    val styleJson: String? = null,\n    val source: String = SOURCE_USER,\n    val aiArtifactId: String? = null,\n    val sourceContentHash: String? = null,\n    val enabled: Boolean = true,\n    val sortOrder: Int = 0,\n    val status: Int = STATUS_ACTIVE,\n    val schemaVersion: Int = 1,\n    val createdAt: Long = 0L,\n    val updatedAt: Long = 0L,\n) {\n    companion object {\n        const val KIND_USER_UNDERLINE = \"user_underline\"\n        const val KIND_USER_HIGHLIGHT = \"user_highlight\"\n        const val STAGE_CONTENT = \"content\"\n        const val TARGET_SELECTION = \"selection\"\n        const val SOURCE_USER = \"user\"\n        const val STATUS_ACTIVE = 1\n        const val STATUS_DISABLED = 2\n        const val STATUS_DELETED = 3\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/io_legado_app_utils_GSON.kt",
+      "content": "package io.legado.app.utils\n\nimport io.legado.app.domain.model.TextProcessAction\nimport io.legado.app.domain.model.TextProcessAnchor\n\n/** 边界替身：Gson 最小等价（解析失败 -> Result.failure；仅支持 TextProcessAnchor / TextProcessAction）。 */\nclass Gson\n\nval GSON = Gson()\n\ninline fun <reified T> Gson.fromJsonObject(json: String?): Result<T> {\n    if (json == null) return Result.failure(IllegalArgumentException(\"json is null\"))\n    return try {\n        val map = parseFlatJsonObject(json)\n        val value: Any? = when (T::class) {\n            TextProcessAnchor::class -> TextProcessAnchor(\n                chapterIndex = (map[\"chapterIndex\"] as? Number)?.toInt() ?: 0,\n                chapterPosition = (map[\"chapterPosition\"] as? Number)?.toInt(),\n                selectedText = map[\"selectedText\"] as? String ?: \"\",\n                contextBefore = map[\"contextBefore\"] as? String ?: \"\",\n                contextAfter = map[\"contextAfter\"] as? String ?: \"\",\n                normalizedTextHash = map[\"normalizedTextHash\"] as? String ?: \"\",\n            )\n            TextProcessAction::class -> TextProcessAction(\n                type = map[\"type\"] as? String ?: \"\",\n                replacement = map[\"replacement\"] as? String,\n                text = map[\"text\"] as? String,\n            )\n            else -> return Result.failure(IllegalArgumentException(\"unsupported type\"))\n        }\n        @Suppress(\"UNCHECKED_CAST\")\n        val casted = value as T\n        Result.success(casted)\n    } catch (e: Exception) {\n        Result.failure(e)\n    }\n}\n\n@PublishedApi\ninternal fun parseFlatJsonObject(json: String): Map<String, Any?> {\n    val s = json.trim()\n    require(s.length >= 2 && s.startsWith(\"{\") && s.endsWith(\"}\")) { \"not an object\" }\n    val map = LinkedHashMap<String, Any?>()\n    val n = s.length\n    var i = 1\n    fun skipWs() { while (i < n && s[i].isWhitespace()) i += 1 }\n    fun parseString(): String {\n        require(i < n && s[i] == '\"') { \"expected string\" }\n        i += 1\n        val sb = StringBuilder()\n        while (i < n) {\n            val c = s[i]\n            i += 1\n            if (c == '\"') return sb.toString()\n            if (c == '\\\\') {\n                require(i < n) { \"bad escape\" }\n                val e = s[i]\n                i += 1\n                when (e) {\n                    '\"' -> sb.append('\"')\n                    '\\\\' -> sb.append('\\\\')\n                    '/' -> sb.append('/')\n                    'b' -> sb.append('\\b')\n                    'f' -> sb.append('\\u000C')\n                    'n' -> sb.append('\\n')\n                    'r' -> sb.append('\\r')\n                    't' -> sb.append('\\t')\n                    'u' -> {\n                        require(i + 4 <= n) { \"bad unicode escape\" }\n                        val hex = s.substring(i, i + 4)\n                        sb.append(hex.toInt(16).toChar())\n                        i += 4\n                    }\n                    else -> throw IllegalArgumentException(\"bad escape\")\n                }\n            } else {\n                sb.append(c)\n            }\n        }\n        throw IllegalArgumentException(\"unterminated string\")\n    }\n    fun parseValue(): Any? {\n        skipWs()\n        require(i < n) { \"unexpected end\" }\n        return when (s[i]) {\n            '\"' -> parseString()\n            't' -> { require(s.startsWith(\"true\", i)) { \"bad literal\" }; i += 4; true }\n            'f' -> { require(s.startsWith(\"false\", i)) { \"bad literal\" }; i += 5; false }\n            'n' -> { require(s.startsWith(\"null\", i)) { \"bad literal\" }; i += 4; null }\n            else -> {\n                val start = i\n                while (i < n && (s[i].isDigit() || s[i] == '-' || s[i] == '+' || s[i] == '.' || s[i] == 'e' || s[i] == 'E')) i += 1\n                require(i > start) { \"bad value\" }\n                val num = s.substring(start, i)\n                if (num.contains('.') || num.contains('e') || num.contains('E')) num.toDouble() else num.toLong()\n            }\n        }\n    }\n    skipWs()\n    if (i < n && s[i] == '}') return map\n    while (true) {\n        skipWs()\n        val key = parseString()\n        skipWs()\n        require(i < n && s[i] == ':') { \"expected colon\" }\n        i += 1\n        map[key] = parseValue()\n        skipWs()\n        require(i < n) { \"unexpected end\" }\n        when (s[i]) {\n            ',' -> { i += 1; continue }\n            '}' -> return map\n            else -> throw IllegalArgumentException(\"bad object separator\")\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "androidx.compose.runtime.Stable",
+      "path": "stubs/androidx_compose_runtime_Stable.kt",
+      "content": "package androidx.compose.runtime\n\n/** 边界替身：@Stable 注解编译所需。 */\nannotation class Stable\n"
+    },
+    {
+      "symbol": "kotlinx.serialization.Serializable",
+      "path": "stubs/kotlinx_serialization_Serializable.kt",
+      "content": "package kotlinx.serialization\n\n/** 边界替身：@Serializable 注解编译所需（不触发序列化代码生成）。 */\nannotation class Serializable\n"
+    },
+    {
+      "symbol": "kotlinx.serialization.json.JsonNames",
+      "path": "stubs/kotlinx_serialization_json_JsonNames.kt",
+      "content": "package kotlinx.serialization.json\n\n/** 边界替身：@JsonNames 注解编译所需。 */\nannotation class JsonNames(vararg val names: String)\n"
+    },
+    {
+      "symbol": "kotlinx.serialization.json.Json",
+      "path": "stubs/kotlinx_serialization_json_Json.kt",
+      "content": "package kotlinx.serialization.json\n\n/** 边界替身：Json 只提供 MangaTranslationPlan companion 初始化所需的构造与 decodeFromString 签名。 */\nclass Json {\n    var ignoreUnknownKeys: Boolean = false\n    var encodeDefaults: Boolean = false\n    inline fun <reified T> decodeFromString(string: String): T = throw UnsupportedOperationException(\"stub Json.decodeFromString\")\n}\n\nfun Json(block: Json.() -> Unit): Json {\n    val json = Json()\n    block(json)\n    return json\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.manga.MangaAiTypesetting",
+      "path": "stubs/io_legado_app_domain_model_manga_MangaAiTypesetting.kt",
+      "content": "package io.legado.app.domain.model.manga\n\n/** 边界替身：MangaTranslation.kt 只把它当字段类型并调用 validate(translation)；MangaSettingsRelevance 不触发其行为。 */\nclass MangaAiTypesetting {\n    fun validate(translation: String) {}\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.AiReasoningLevel",
+      "path": "stubs/io_legado_app_domain_model_AiReasoningLevel.kt",
+      "content": "package io.legado.app.domain.model\n\n/** 边界替身：MangaTranslation.kt 只读 AiReasoningLevel.OFF.storageValue（上游值 off）。 */\nenum class AiReasoningLevel(val storageValue: String) {\n    OFF(\"off\"),\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.TranslationConstants",
+      "path": "stubs/io_legado_app_domain_model_TranslationConstants.kt",
+      "content": "package io.legado.app.domain.model\n\n/** 边界替身：MangaTranslation.kt 只读 PROVIDER_GOOGLE。 */\nobject TranslationConstants {\n    const val PROVIDER_GOOGLE = \"google\"\n}\n"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx_annotation_Keep.kt",
+      "content": "package androidx.annotation\n\n/** 边界替身：@Keep 注解编译所需。 */\nannotation class Keep\n"
+    },
+    {
+      "symbol": "kotlinx.collections.immutable.ImmutableList",
+      "path": "stubs/kotlinx_collections_immutable_ImmutableList.kt",
+      "content": "package kotlinx.collections.immutable\n\n/** 边界替身：BookshelfConflict 的 ImmutableList 字段按 List 编译（Kotlin 端只读 size/遍历）。 */\ntypealias ImmutableList<E> = List<E>\n"
+    }
+  ]
+}

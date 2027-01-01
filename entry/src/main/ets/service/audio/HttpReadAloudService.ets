@@ -16,12 +16,14 @@
  */
 import { HttpTTS } from '../../data/entities/HttpTTS';
 import { Logger } from '../../utils/AppLog';
-import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
+
 import { HttpTtsAudioSynthesizer, HttpTtsAudioResult } from '../../help/audio/readaloud/playback/HttpTtsAudioSynthesizer';
 import { HttpTtsRequest } from '../../model/tts/HttpTtsRequest';
 import { ReadAloudSettingsAccess } from '../../help/audio/ReadAloudSettingsAccess';
 import { ReadAloudAudioPlayer, ReadAloudAudioPlayerListener } from '../../help/audio/readaloud/playback/ReadAloudAudioPlayer';
 import { BaseReadAloudService, ReadAloudChapterLoader } from './BaseReadAloudService';
+import { ReadAloudVoice } from '../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * HttpTTS 源查询端口。

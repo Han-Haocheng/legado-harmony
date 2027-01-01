@@ -1,5 +1,6 @@
 import { BookSource } from '../../data/entities/BookSource';
 import { SearchBook } from '../../data/entities/SearchBook';
+import { MatchMode } from '../model/MatchMode';
 
 /**
  * 上游 domain/usecase/SearchBooksUseCase.kt（398 行）的 1:1 落地。
@@ -9,7 +10,7 @@ import { SearchBook } from '../../data/entities/SearchBook';
  * 边搜边 emit Progress，结束 emit Finished；全部源失败且 0 结果时抛错。
  *
  * TODO(接入)：
- *  1. 上游 domain/gateway/BookSearchGateway、domain/model/BookSearchScope|MatchMode、
+ *  1. 上游 domain/gateway/BookSearchGateway、domain/model/BookSearchScope|MatchMode（MatchMode 已归位 domain/model/MatchMode.ets）、
  *     data/entities/BookSourcePart、WebBook.searchBookAwait、SearchBook 的 origins/addOrigin/releaseHtmlData
  *     在产品树都没有 → 收成端口/内联投影（本文件 SearchBookSupportPort 承接 SearchBook 的那三个扩展）；
  *  2. **并发降级**：上游 `flatMapMerge(concurrency)` 并发搜源，本端按 sourceParts 顺序串行；
@@ -25,20 +26,15 @@ export class BookSearchScope {
   static readonly SOURCE: string = 'source';
 }
 
-export class MatchMode {
-  static readonly DEFAULT: string = 'default';
-  static readonly EXACT: string = 'exact';
-}
-
 export class BookSearchRequest {
   keyword: string;
   page: number;
   scope: string;
-  matchMode: string;
+  matchMode: number;
   concurrency: number;
   types: Set<number> | null;
 
-  constructor(keyword: string, page: number, scope: string, matchMode: string, concurrency: number,
+  constructor(keyword: string, page: number, scope: string, matchMode: number, concurrency: number,
     types: Set<number> | null = null) {
     this.keyword = keyword;
     this.page = page;
@@ -206,7 +202,7 @@ export class SearchResultMerger {
   static readonly MAX_RETAINED_SEARCH_RESULTS: number = 1000;
 
   private readonly keyword: string;
-  private readonly matchMode: string;
+  private readonly matchMode: number;
   private readonly support: SearchBookSupportPort;
   private equalBooks: Map<string, SearchBook> = new Map<string, SearchBook>();
   private tagsBooks: Map<string, SearchBook> = new Map<string, SearchBook>();
@@ -215,7 +211,7 @@ export class SearchResultMerger {
   private bookUrlIndex: Map<string, SearchBookKey> = new Map<string, SearchBookKey>();
   resultLimitReached: boolean = false;
 
-  constructor(keyword: string, matchMode: string, support: SearchBookSupportPort) {
+  constructor(keyword: string, matchMode: number, support: SearchBookSupportPort) {
     this.keyword = keyword;
     this.matchMode = matchMode;
     this.support = support;
@@ -512,7 +508,7 @@ export class SearchBooksUseCase {
   }
 
   private async searchSource(searchableSource: SearchableSource, keyword: string, page: number,
-    matchMode: string): Promise<SourceSearchResult> {
+    matchMode: number): Promise<SourceSearchResult> {
     try {
       const source: BookSource = searchableSource.source;
       const supportsSearchPage: boolean = SearchBooksUseCase.supportsSearchPage(source);

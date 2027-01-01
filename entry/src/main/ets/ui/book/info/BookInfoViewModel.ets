@@ -21,7 +21,7 @@ import { Logger } from '../../../utils/AppLog';
 import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
 import { BookInfo, SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
 import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
-import { BookshelfConflict, ConflictBookSummary } from '../../../domain/usecase/AddToBookshelfUseCase';
+import { BookshelfConflict, ConflictBookSummary } from '../../../domain/model/BookshelfConflict';
 import { FindBookshelfConflictUseCase } from '../../../domain/usecase/FindBookshelfConflictUseCase';
 import type { ShelfSummaryPort } from '../../../domain/usecase/FindBookshelfConflictUseCase';
 import { ShelfBookSummary } from '../../../data/entities/ShelfBookSummary';
