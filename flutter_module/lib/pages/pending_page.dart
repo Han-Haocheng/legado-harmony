@@ -28,8 +28,6 @@ const List<_PendingItem> _kPendingItems = <_PendingItem>[
   _PendingItem('漫画阅读器', 'book/read/manga', '漫画翻页/滚动仍走 ArkTS 侧'),
   _PendingItem('视频阅读器', 'book/read/video', '视频播放仍走 ArkTS 侧'),
   _PendingItem('内置浏览器', 'web/view', '网页查看仍走 ArkTS 侧'),
-  _PendingItem('关于', 'about',
-      '版本名/版本号/包名来自 bundleManager，Flutter 侧无 app.info 契约或宿主通道；外链主页亦无打开能力'),
 ];
 
 class PendingPage extends StatelessWidget {
