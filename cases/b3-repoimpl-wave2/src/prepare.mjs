@@ -3,10 +3,10 @@
 // 真身：3 个 Impl + port 契约 + gateway + DAO + 领域模型 + help/config + help/book 依赖。
 // 替身：@kit.CoreFileKit = 内存文件系统；@kit.PerformanceAnalysisKit/@kit.ArkTS = 空壳。
 // fail-closed：任一被测文件缺失 exit 2。
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertProductPins } from '../../../scripts/case-product-pin.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(realpathSync(HERE), '..', '..', '..');
@@ -61,20 +61,22 @@ function fail(message) {
   process.exit(2);
 }
 
-// 产品文件钉（#541：check-case-pin-drift --changed 判据；产品再改必须重跑本 case 并刷新钉值）
-const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/repository/BookGroupMutationRepository.ets', '2ff43e6c8e9ea5ace7da8bc775fa747b75088cac7698b4bb9957ea2e26993745'],
-  ['entry/src/main/ets/data/repository/BookGroupMutationRepositoryImpl.ets', '9517b42c079e9b80563aa75f5f07f084c003690b29ad27f393050b55b88d4f6f'],
-];
-function sha256(text) {
-  return createHash('sha256').update(text, 'utf8').digest('hex');
-}
-for (const [pinPath, want] of PRODUCT_PIN_SHA) {
-  const from = join(REPO, pinPath);
-  if (!existsSync(from)) fail('钉值文件缺失: ' + pinPath);
-  const got = sha256(readFileSync(from, 'utf8'));
-  if (got !== want) fail('产品钉漂移: ' + pinPath + ' 期望 ' + want.slice(0, 16) + ' 实际 ' + got.slice(0, 16) + '（产品改动后须重跑本 case 并刷新钉值）');
-}
+// 产品文件钉（#459 钉形①；判据主源 scripts/check-case-pin-drift.mjs 头部）——本处只提供数据，
+// 断言实现只有一份 = scripts/case-product-pin.mjs#assertProductPins（AGENTS.md §5.1；#541 的内联 sha256 循环已并回此处）。
+// 产品再改必须复跑本 case 并刷新钉值；#340 追加 BookExtensions.ets（本 case 复制它作产品真身依赖）。
+assertProductPins({
+  selfRoot: REPO,
+  caseDir: join(HERE, '..'),
+  fail,
+  pins: [
+    ['entry/src/main/ets/data/repository/BookGroupMutationRepository.ets',
+     '2ff43e6c8e9ea5ace7da8bc775fa747b75088cac7698b4bb9957ea2e26993745'],
+    ['entry/src/main/ets/data/repository/BookGroupMutationRepositoryImpl.ets',
+     '9517b42c079e9b80563aa75f5f07f084c003690b29ad27f393050b55b88d4f6f'],
+    ['entry/src/main/ets/help/book/BookExtensions.ets',
+     '642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28'],
+  ],
+});
 
 // 第一遍：读源 + 收集 export interface 名 + 实体名（实体只作类型面，import type 擦除）
 const rendered = new Map();

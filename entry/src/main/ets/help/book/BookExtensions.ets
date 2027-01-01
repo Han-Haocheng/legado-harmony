@@ -74,6 +74,99 @@ export function isMobi(book: Book): boolean {
   return isLocal(book) && isMobiFileName(book.originName);
 }
 
+/**
+ * 本端新增（产品目标 #340 本地视频/音频导入；上游无此路径，登记见 docs/known-deviations.md）。
+ *
+ * **导入面后缀表的唯一真源**（AGENTS.md §5.1 替换即删除）：两处文件选择器
+ * （service/ImportService.pickFiles、ui/book/import/ImportBookScreen.pickFiles）与
+ * model/localBook/LocalBook.importFile 的类型分叉都从这里取，不得再各写一份。
+ * 选择器标签、过滤串与空态提示都由左列后缀数组现算，三者不可能漂移。
+ */
+const BOOK_IMPORT_SUFFIXES: string[] = ['.txt', '.epub', '.umd', '.pdf', '.mobi', '.azw3', '.azw', '.zip', '.cbz'];
+
+/** 本端新增：本地视频后缀（顺序即选择器文案顺序） */
+const VIDEO_IMPORT_SUFFIXES: string[] = ['.mp4', '.mkv', '.avi', '.webm', '.m4v'];
+
+/** 本端新增：本地音频后缀 */
+const AUDIO_IMPORT_SUFFIXES: string[] = ['.mp3', '.flac', '.m4a', '.wav', '.ogg'];
+
+/** 选择器可见的全部后缀：书籍 + 压缩包 + 视频 + 音频 */
+export function importFileSuffixes(): string[] {
+  const all: string[] = [];
+  for (const item of BOOK_IMPORT_SUFFIXES) {
+    all.push(item);
+  }
+  for (const item of VIDEO_IMPORT_SUFFIXES) {
+    all.push(item);
+  }
+  for (const item of AUDIO_IMPORT_SUFFIXES) {
+    all.push(item);
+  }
+  return all;
+}
+
+/** picker.DocumentSelectOptions.fileSuffixFilters：`标签|逗号分隔后缀`（与后缀表同源） */
+export function importSuffixFilters(): string[] {
+  const all: string[] = importFileSuffixes();
+  let label: string = '';
+  let filter: string = '';
+  for (let i = 0; i < all.length; i++) {
+    label += (i === 0 ? '' : ', ') + all[i];
+    filter += (i === 0 ? '' : ',') + all[i];
+  }
+  return ['本地书籍与媒体 (' + label + ')|' + filter];
+}
+
+/** 导入屏空态那句「支持 …」：与选择器同一份后缀表 */
+export function importSuffixHint(): string {
+  const all: string[] = importFileSuffixes();
+  let text: string = '';
+  for (let i = 0; i < all.length; i++) {
+    text += (i === 0 ? '' : ' / ') + all[i].substring(1);
+  }
+  return text;
+}
+
+/** 本端新增：本地视频文件名判据（范围与同文件的 isMobiFileName 同形） */
+export function isVideoFileName(fileName: string): boolean {
+  for (const suffix of VIDEO_IMPORT_SUFFIXES) {
+    if (endsWithIgnoreCase(fileName, suffix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 本端新增：本地音频文件名判据 */
+export function isAudioFileName(fileName: string): boolean {
+  for (const suffix of AUDIO_IMPORT_SUFFIXES) {
+    if (endsWithIgnoreCase(fileName, suffix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 本端新增：媒体书（视频/音频）文件名判据 */
+export function isMediaFileName(fileName: string): boolean {
+  return isVideoFileName(fileName) || isAudioFileName(fileName);
+}
+
+/**
+ * 本端新增：本地导入写库用的 type 位。
+ * 上游 LocalBook.kt 的 importFile 只置 `text | local`；本端按后缀把视频/音频分出来
+ * （产品目标 #340）：视频 → `video | local`、音频 → `audio | local`，其余保持上游口径。
+ */
+export function localBookTypeFlags(fileName: string): number {
+  if (isVideoFileName(fileName)) {
+    return BookType.video | BookType.local;
+  }
+  if (isAudioFileName(fileName)) {
+    return BookType.audio | BookType.local;
+  }
+  return BookType.text | BookType.local;
+}
+
 export function isOnLineTxt(book: Book): boolean {
   return !isLocal(book) && isType(book, BookType.text);
 }

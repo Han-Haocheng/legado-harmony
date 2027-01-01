@@ -40,6 +40,7 @@ import { Book } from '../../../data/entities/Book';
 import { HosColors, HosRadius, HosSizes, HosSpacing, HosType } from '../../theme/HosTokens';
 import { Logger } from '../../../utils/AppLog';
 import { AppToast } from '../../common';
+import { importSuffixFilters, importSuffixHint } from '../../../help/book/BookExtensions';
 
 const SORT_NAME: number = 0;
 const SORT_SIZE: number = 1;
@@ -110,8 +111,9 @@ export struct ImportBookScreen {
     try {
       const options = new picker.DocumentSelectOptions();
       options.maxSelectNumber = 20;
-      options.fileSuffixFilters = ['本地书籍 (.txt, .epub, .umd, .pdf, .mobi, .azw3, .azw, .zip, .cbz)'
-        + '|.txt,.epub,.umd,.pdf,.mobi,.azw3,.azw,.zip,.cbz'];
+      // 后缀表唯一真源：help/book/BookExtensions.ets#importSuffixFilters
+      // （书籍 + 压缩包 + 本端新增的视频/音频，见 docs/known-deviations.md）
+      options.fileSuffixFilters = importSuffixFilters();
       const uris: string[] = await new picker.DocumentViewPicker(this.context()).select(options);
       const added: PickedFile[] = [];
       for (const uri of uris) {
@@ -369,7 +371,7 @@ export struct ImportBookScreen {
           Text('还没有选择文件')
             .fontSize(HosType.body1)
             .fontColor(HosColors.textPrimary)
-          Text('点下方「选择文件」从系统文件管理器挑选；支持 txt / epub / umd / pdf / mobi / zip / cbz。')
+          Text('点下方「选择文件」从系统文件管理器挑选；支持 ' + importSuffixHint() + '。')
             .fontSize(HosType.body3)
             .fontColor(HosColors.textSecondary)
             .textAlign(TextAlign.Center)
