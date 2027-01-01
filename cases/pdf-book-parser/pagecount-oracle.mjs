@@ -30,10 +30,13 @@ function fail(msg) {
 }
 
 const BOOK_PARSER_SRC = resolve(productDir, "PdfBookParser.ets");
+const PDF_FILE_SRC = resolve(productDir, "../model/localBook/PdfFile.ets");
 if (!existsSync(BOOK_PARSER_SRC)) fail("产品文件不存在：" + BOOK_PARSER_SRC);
+if (!existsSync(PDF_FILE_SRC)) fail("产品文件不存在：" + PDF_FILE_SRC);
 
 const sha = (t) => createHash("sha256").update(t, "utf8").digest("hex");
 const bookParserText = readFileSync(BOOK_PARSER_SRC, "utf8");
+const pdfFileText = readFileSync(PDF_FILE_SRC, "utf8");
 
 function replaceOnce(src, from, to, label) {
   const parts = src.split(from);
@@ -41,11 +44,17 @@ function replaceOnce(src, from, to, label) {
   return parts[0] + to + parts[1];
 }
 
-// ── 重放 PdfBookParser.ets：换 import / 注入 pageCount 最后一跳 ───────────────────────
-const importBlock = bookParserText.split("\n").filter((l) => l.startsWith("import ")).join("\n");
-let bookParserTs = bookParserText.split(importBlock).length === 2
-  ? bookParserText.replace(importBlock, "")
-  : fail("import 块不是连续一段");
+// ── 重放 model/localBook/PdfFile.ets（M-3 归位后真身）+ service/PdfBookParser.ets（薄适配器）────────
+// import 块剥离：PdfFile 的 import 换成本文件 PRELUDE；PdfBookParser 只留对 ./PdfFile.ts 的 import。
+const importBlock = pdfFileText.split("\n").filter((l) => l.startsWith("import ")).join("\n");
+let pdfFileTs = pdfFileText.split(importBlock).length === 2
+  ? pdfFileText.replace(importBlock, "")
+  : fail("PdfFile import 块不是连续一段");
+const adapterImportBlock = bookParserText.split("\n").filter((l) => l.startsWith("import ")).join("\n");
+let bookParserTs = bookParserText.split(adapterImportBlock).length === 2
+  ? bookParserText.replace(adapterImportBlock, "")
+  : fail("PdfBookParser import 块不是连续一段");
+bookParserTs = "export * from './PdfFile.ts';\nimport { PdfFile } from './PdfFile.ts';\n" + bookParserTs;
 
 const PRELUDE = [
   "// [oracle-prelude] 边界替身（与 D1 case 的转写面划分一致），不入转写面。",
@@ -70,6 +79,14 @@ const PRELUDE = [
   "export interface BookParser {",
   "}",
   "export const Logger = { warn: (m: string): void => { logs.push(m); } };",
+  "export class LocalBook {",
+  "  static cacheRoot: string = '';",
+  "  static setCacheRoot(dir: string): void { LocalBook.cacheRoot = dir; }",
+  "  static getCoverPath(book: { bookUrl: string }): string {",
+  "    if (LocalBook.cacheRoot.length === 0) return '';",
+  "    return LocalBook.cacheRoot + '/covers/' + md5Encode16(book.bookUrl) + '.jpg';",
+  "  }",
+  "}",
   "export const FILE_PREFIX: string = 'file://';",
   "export function pathOf(uri: string): string { return uri.indexOf(FILE_PREFIX) === 0 ? uri.substring(FILE_PREFIX.length) : uri; }",
   "export let injectedPageBytes: ArrayBuffer | null = null;",
@@ -98,9 +115,9 @@ const PRELUDE = [
   "",
 ].join("\n");
 
-bookParserTs = replaceOnce(bookParserTs, "      return PdfPageCount.pageCountFromPath(pathOf(uri));",
+pdfFileTs = replaceOnce(pdfFileTs, "      return PdfPageCount.pageCountFromPath(pathOf(uri));",
   "      return injectedPageCount;", "pageCount 最后一跳注入");
-bookParserTs = PRELUDE + bookParserTs;
+pdfFileTs = PRELUDE + pdfFileTs;
 
 if (!existsSync(work)) mkdirSync(work, { recursive: true });
 writeFileSync(resolve(work, "package.json"), '{\n  "type": "module"\n}\n', "utf8");
@@ -113,6 +130,7 @@ if (md5Text.split("\n").some((l) => l.startsWith("import "))) {
   fail("MD5Utils.ets 出现 import，oracle 的 import 剥离逻辑需同步");
 }
 writeFileSync(resolve(work, "MD5Utils.ts"), md5Text, "utf8");
+writeFileSync(resolve(work, "PdfFile.ts"), pdfFileTs, "utf8");
 writeFileSync(resolve(work, "PdfBookParser.ts"), bookParserTs, "utf8");
 
 const md5Mod = await import(pathToFileURL(resolve(work, "MD5Utils.ts")).href);
@@ -131,9 +149,9 @@ function ok(label, actual, expected) {
 
 // ── B 组：parseChapters 分章算式（上游 getChapterList:174-191） ───────────────────────
 const parser = new PdfBookParser();
-function bookFor() {
+function bookFor(tag = "") {
   const b = new parserMod.Book();
-  b.bookUrl = "file:///books/x.pdf";
+  b.bookUrl = "file:///books/x" + tag + ".pdf";
   b.name = "x";
   b.originName = "x.pdf";
   return b;
@@ -141,12 +159,12 @@ function bookFor() {
 const CASES = [[0, 0], [1, 1], [9, 1], [10, 1], [11, 2], [20, 2], [1334, 134]];
 for (const pair of CASES) {
   parserMod.setInjectedPageCount(pair[0]);
-  const chapters = await parser.parseChapters(bookFor());
+  const chapters = await parser.parseChapters(bookFor("p" + pair[0]));
   ok("B pageCount=" + pair[0] + " -> 章数", chapters.length, pair[1]);
   if (chapters.length > 0) {
     ok("B pageCount=" + pair[0] + " 首章 title/url/index/bookUrl",
       chapters[0].title + "|" + chapters[0].url + "|" + chapters[0].index + "|" + chapters[0].bookUrl,
-      "分段_0|pdf_0|0|file:///books/x.pdf");
+      "分段_0|pdf_0|0|file:///books/xp" + pair[0] + ".pdf");
     const last = chapters[chapters.length - 1];
     ok("B pageCount=" + pair[0] + " 末章 title/url/index",
       last.title + "|" + last.url + "|" + last.index,
@@ -193,7 +211,7 @@ function imgs(from, to) {
   return out;
 }
 parserMod.setInjectedPageCount(11);
-const segBook = bookFor();
+const segBook = bookFor("e11");
 const ch0 = new parserMod.BookChapter();
 ch0.index = 0;
 const ch1 = new parserMod.BookChapter();
@@ -204,12 +222,12 @@ const ctx1 = await parser.loadChapterContent(segBook, ch1);
 ok("E2 pageCount=11 章1 = 1 行页号标签（末章截断）", ctx1, imgs(10, 10));
 
 parserMod.setInjectedPageCount(-1);
-const ctxMissing = await parser.loadChapterContent(bookFor(), ch0);
+const ctxMissing = await parser.loadChapterContent(bookFor("em1"), ch0);
 ok("E3 pageCount=-1 -> 空串（等价上游 pdfRenderer == null）", ctxMissing, "");
 
 // E4/E5：resolveImagePath 平台归一（页号 → pdf-page://…；非页号返回空串）
 ok("E4 resolveImagePath('7') -> pdf-page URI",
-  parser.resolveImagePath(segBook, ch0, "7"), "pdf-page://%2Fbooks%2Fx.pdf/7");
+  parser.resolveImagePath(segBook, ch0, "7"), "pdf-page://%2Fbooks%2Fxe11.pdf/7");
 ok("E5 resolveImagePath('epub-img.png') -> 空串（非页号不归一）",
   parser.resolveImagePath(segBook, ch0, "epub-img.png"), "");
 

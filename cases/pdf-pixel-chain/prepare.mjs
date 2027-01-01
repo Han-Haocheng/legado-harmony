@@ -9,7 +9,9 @@ const repoRoot = resolve(caseDir, '../..');
 /** 岗位产品代码真身与期望 sha256（2026-12-15 #388 后基线，见 README §固定产物）。 */
 const PRODUCTS = [
   ['entry/src/main/ets/service/PdfBookParser.ets',
-   '42f696b5a208199cb7af8af02cf2faaf5549ede9a4a38f055e9467a2bcfb436b'],
+   'f25fcd5f55008bd22d089aee4e4aba3b52bb416c3e9a13a90f436289d0d77528'],
+  ['entry/src/main/ets/model/localBook/PdfFile.ets',
+   '7bc0befb1d0cd2c70ae381babcd2bc9df9ac931c7b997d380afa94b7784ad3c1'],
 ];
 function fail(msg) { process.stderr.write('prepare: ' + msg + '\n'); process.exit(2); }
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
