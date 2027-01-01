@@ -53,7 +53,7 @@ assertProductPins({
     ['entry/src/main/ets/domain/usecase/WebDavBackupUseCase.ets', '50bd220d83698f166f6ad744085cfc58f8a73864166a219ef82fff0289cf6c33'],
     ['entry/src/main/ets/data/repository/DictionaryRepositoryImpl.ets', '324441007f3193f5cb972478cfd9da708beea809530d5ac7f7eb6aa8578b5a49'],
     ['entry/src/main/ets/data/repository/WebDavBackupRepository.ets', '66facee2f6324a9f5981d2b45c04a993f4192b0f8b8cdf1b729a54902215c2d1'],
-    ['entry/src/main/ets/data/repository/ExploreRepository.ets', '24f371e1fbe4882737a7991656eaeb05291112ac69430c36d7eb0ce2f24de7df'],
+    ['entry/src/main/ets/data/repository/ExploreRepository.ets', '59da4d9d3b4cb70fbf6a0a4aa40c73196aae4727fff5e37fa32ae00d5c966c6d'],
     ['entry/src/main/ets/data/repository/ReadAloudVoiceRepositoryImpl.ets', '0b90de3fbaf2b0dad18535d828f0ead53e868446f15a6cdd14ab0ce3f384a2c3'],
   ],
 });

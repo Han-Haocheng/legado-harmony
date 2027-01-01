@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.data.entities.Book",
+    "io.legado.app.data.entities.BookChapter",
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.feature.reader.core.source.ReaderChapterSource",
+    "io.legado.app.help.book.BookContent",
+    "io.legado.app.help.book.isLocal"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.data.entities.Book",
+      "path": "stubs/Book.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：ReaderChapterInput 持有 + isPayable 读 isLocal（经 help.book.isLocal 扩展）。 */\nclass Book(\n    val bookUrl: String = \"\",\n    val name: String = \"\",\n    var local: Boolean = false,\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookChapter",
+      "path": "stubs/BookChapter.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：ReaderChapterInput 持有 + isPayable 读 isVip / isPay；index 用于 key 投影。 */\nclass BookChapter(\n    val index: Int = 0,\n    val title: String = \"\",\n    val isVip: Boolean = false,\n    val isPay: Boolean = false,\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSource",
+      "path": "stubs/BookSource.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：isPayable 只读 getContentRule()?.payAction；bookUrl 供 harness 投影。 */\nclass ContentRule(var payAction: String? = null)\n\nclass BookSource(\n    val bookUrl: String = \"\",\n    private val contentRule: ContentRule = ContentRule(),\n) {\n    fun getContentRule(): ContentRule = contentRule\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.feature.reader.core.source.ReaderChapterSource",
+      "path": "stubs/ReaderChapterSource.kt",
+      "content": "package io.legado.app.feature.reader.core.source\n\n/** 边界替身：ReaderChapterInput 只持有引用；harness 投影 chapterIndex/title。 */\nclass ReaderChapterSource(\n    val chapterIndex: Int = 0,\n    val title: String = \"\",\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.help.book.BookContent",
+      "path": "stubs/BookContent.kt",
+      "content": "package io.legado.app.help.book\n\n/** 边界替身：ReaderChapterInput 只持有引用；harness 投影 textList / sameTitleRemoved。 */\nclass BookContent(\n    val sameTitleRemoved: Boolean = false,\n    val textList: List<String> = emptyList(),\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.help.book.isLocal",
+      "path": "stubs/BookExtensions.kt",
+      "content": "package io.legado.app.help.book\n\nimport io.legado.app.data.entities.Book\n\n/** 边界替身：上游 help/book/BookExtensions.kt 的 val Book.isLocal 扩展属性。 */\nval Book.isLocal: Boolean get() = local\n"
+    }
+  ]
+}

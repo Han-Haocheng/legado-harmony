@@ -52,15 +52,15 @@ export class VoiceEffectDaoImpl implements VoiceEffectDao {
   }
 
   async insertIgnore(preset: VoiceEffectPreset): Promise<number> {
-    return VoiceEffectDaoImpl.execRowId(this.store, "INSERT OR IGNORE INTO voice_effect_presets(name, pitch, speed, reverbPreset, metal, enabled, order, builtin, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?)", VoiceEffectDaoImpl.values(preset));
+    return VoiceEffectDaoImpl.execRowId(this.store, "INSERT OR IGNORE INTO voice_effect_presets(name, pitch, speed, reverbPreset, metal, enabled, `order`, builtin, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?)", VoiceEffectDaoImpl.values(preset));
   }
 
   async insert(preset: VoiceEffectPreset): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO voice_effect_presets(name, pitch, speed, reverbPreset, metal, enabled, order, builtin, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?)", VoiceEffectDaoImpl.values(preset));
+    await this.store.executeSql("INSERT OR REPLACE INTO voice_effect_presets(name, pitch, speed, reverbPreset, metal, enabled, `order`, builtin, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?)", VoiceEffectDaoImpl.values(preset));
   }
 
   async update(preset: VoiceEffectPreset): Promise<void> {
-    await this.store.executeSql("UPDATE voice_effect_presets SET pitch = ?, speed = ?, reverbPreset = ?, metal = ?, enabled = ?, order = ?, builtin = ?, createdAt = ?, updatedAt = ? WHERE name = ?", VoiceEffectDaoImpl.setValues(preset));
+    await this.store.executeSql("UPDATE voice_effect_presets SET pitch = ?, speed = ?, reverbPreset = ?, metal = ?, enabled = ?, `order` = ?, builtin = ?, createdAt = ?, updatedAt = ? WHERE name = ?", VoiceEffectDaoImpl.setValues(preset));
   }
 
   async deleteByName(name: string): Promise<void> {

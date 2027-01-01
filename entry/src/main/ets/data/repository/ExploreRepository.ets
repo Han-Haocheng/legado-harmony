@@ -9,6 +9,7 @@ import { SearchBook } from '../entities/SearchBook';
 import { RuleData } from '../../model/analyzeRule/RuleData';
 import { WebBook } from '../../model/webBook/WebBook';
 import { ExploreBooksGateway } from '../../domain/gateway/ExploreBooksGateway';
+import { ExploreBooksSourceGateway } from '../../domain/usecase/ExploreBooksUseCase';
 
 /**
  * 发现/探索仓储。上游：`app/src/main/java/io/legado/app/data/repository/ExploreRepository.kt`（117 行）。
@@ -57,7 +58,7 @@ export interface ExploreRepository {
   deleteSource(sourceUrl: string): Promise<void>;
 }
 
-export class ExploreRepositoryImpl implements ExploreRepository, ExploreBooksGateway {
+export class ExploreRepositoryImpl implements ExploreRepository, ExploreBooksGateway, ExploreBooksSourceGateway {
   private readonly bookDao: BookDao;
   private readonly bookSourceDao: BookSourceDao;
   private readonly searchBookDao: SearchBookDao;
