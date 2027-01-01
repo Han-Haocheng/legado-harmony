@@ -17,13 +17,16 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 
 import '../bus/bus_client.dart';
 import '../bus/bus_exception.dart';
 import '../bus/bus_hub.dart';
 import '../bus/bus_typed.g.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 
 /// 目录抽屉行（chapters.list 投影：index/title/isVolume）。
 class _TocEntry {
@@ -124,6 +127,149 @@ class ReaderPage extends StatefulWidget {
   State<ReaderPage> createState() => _ReaderPageState();
 }
 
+/// 分页请求载荷（compute() isolate 序列化边界；字段见 _paginateChapter）。
+class _PaginateRequest {
+  const _PaginateRequest({
+    required this.title,
+    required this.body,
+    required this.width,
+    required this.height,
+    required this.bodyStyle,
+    required this.titleStyle,
+    required this.scaler,
+    required this.gap,
+    required this.showChapterTitle,
+  });
+
+  final String title;
+  final String body;
+  final double width;
+  final double height;
+  final TextStyle bodyStyle;
+  final TextStyle titleStyle;
+  final TextScaler scaler;
+  final double gap;
+  final bool showChapterTitle;
+}
+
+/// 分页引擎（方案 a）顶层化（原 _paginate）：逐段 TextPainter 测量；超页段按行切片
+/// （行起点经 getPositionForOffset 反查，行高取 lineMetrics 实测值）；贪心装页。
+/// 空输入/零视口给单空页（保持 chapterTotalPages>=1 口径）。在 compute() isolate 中运行。
+List<_PagedPage> _paginateChapter(_PaginateRequest req) {
+  final double width = req.width;
+  final double height = req.height;
+  final TextStyle bodyStyle = req.bodyStyle;
+  final TextStyle titleStyle = req.titleStyle;
+  final TextScaler scaler = req.scaler;
+  if (width <= 0 || height <= 0) {
+    return <_PagedPage>[const _PagedPage(<_PageItem>[])];
+  }
+  final List<_PageItem> items = <_PageItem>[];
+  final String title = req.title;
+  final String body = req.body;
+  if (req.showChapterTitle && title.isNotEmpty) {
+    items.add(_PageItem.title(title, _measureHeightAt(title, titleStyle, width, scaler)));
+  }
+  final double gap = req.gap;
+  for (final String paragraph in body.split('\n')) {
+    if (paragraph.isEmpty) {
+      items.add(_PageItem.gap(gap));
+      continue;
+    }
+    items.addAll(_paragraphItemsAt(paragraph, bodyStyle, width, scaler));
+    items.add(_PageItem.gap(gap));
+  }
+  // 贪心装页：页首 gap 丢弃；页尾 gap 在换页时回退。
+  final List<_PagedPage> pages = <_PagedPage>[];
+  List<_PageItem> current = <_PageItem>[];
+  double used = 0;
+  for (final _PageItem item in items) {
+    if (item.isGap && current.isEmpty) {
+      continue;
+    }
+    if (used + item.height > height && current.isNotEmpty) {
+      while (current.isNotEmpty && current.last.isGap) {
+        current.removeLast();
+      }
+      if (current.isNotEmpty) {
+        pages.add(_PagedPage(current));
+      }
+      current = <_PageItem>[];
+      used = 0;
+      if (item.isGap) {
+        continue;
+      }
+    }
+    current.add(item);
+    used += item.height;
+  }
+  while (current.isNotEmpty && current.last.isGap) {
+    current.removeLast();
+  }
+  if (current.isNotEmpty) {
+    pages.add(_PagedPage(current));
+  }
+  if (pages.isEmpty) {
+    pages.add(const _PagedPage(<_PageItem>[]));
+  }
+  return pages;
+}
+
+double _measureHeightAt(String text, TextStyle style, double width, TextScaler scaler) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  );
+  try {
+    painter.layout(maxWidth: width);
+    return painter.height;
+  } finally {
+    painter.dispose();
+  }
+}
+
+/// 一段正文 -> 行级装订单元列表（行高 = lineMetrics 实测；行起点经 getPositionForOffset
+/// 反查后切片，保证渲染切片宽度行为与测量一致）。
+List<_PageItem> _paragraphItemsAt(
+    String paragraph, TextStyle style, double width, TextScaler scaler) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: paragraph, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  );
+  try {
+    painter.layout(maxWidth: width);
+    final List<LineMetrics> metrics = painter.computeLineMetrics();
+    final List<_PageItem> out = <_PageItem>[];
+    if (metrics.length <= 1) {
+      out.add(_PageItem.text(paragraph, painter.height));
+      return out;
+    }
+    final List<int> starts = <int>[];
+    for (final LineMetrics line in metrics) {
+      final TextPosition pos =
+          painter.getPositionForOffset(Offset(0, line.baseline - line.height / 2));
+      starts.add(pos.offset.clamp(0, paragraph.length));
+    }
+    for (int i = 0; i < metrics.length; i++) {
+      final int start = starts[i];
+      final int end = i + 1 < starts.length ? starts[i + 1] : paragraph.length;
+      if (end <= start) {
+        continue;
+      }
+      final String slice = paragraph.substring(start, end).trimRight();
+      if (slice.isEmpty) {
+        continue;
+      }
+      out.add(_PageItem.text(slice, metrics[i].height));
+    }
+    return out;
+  } finally {
+    painter.dispose();
+  }
+}
+
 class _ReaderPageState extends State<ReaderPage> {
   String _phase = 'booting';
   String _detail = '';
@@ -140,11 +286,15 @@ class _ReaderPageState extends State<ReaderPage> {
   List<_TocEntry> _toc = const <_TocEntry>[];
   _ReaderStyle _style = const _ReaderStyle();
 
-  // 分页状态（批二）：pages 与页指针；_pagesWidth/Height 记录排版视口（变更即重排）。
+  // 分页状态（批二）：pages 与页指针；_pagesKey 记录当前有效排页的布局键（变更即重排）。
   List<_PagedPage> _pages = const <_PagedPage>[];
   int _page = 0; // 0 基
-  double _pagesWidth = -1;
-  double _pagesHeight = -1;
+  /// compute 重排的失效/去重标记（#527 前端质量批）。
+  bool _pagesValid = false;
+  String? _pagesKey;
+  String? _pendingKey;
+  String? _paginateError;
+  BusException? _error;
   bool _skippedVolume = false;
   bool _loadingChapter = false;
 
@@ -178,7 +328,7 @@ class _ReaderPageState extends State<ReaderPage> {
         chapterPos: _pos < 0 ? 0 : _pos,
         chapterTitle: _chapterTitleOf(_index),
         chapterCurrentPage: _page < 0 ? 0 : _page,
-        chapterTotalPages: _pages.length,
+        chapterTotalPages: _totalPages,
         percentage: _percentageOf(),
       ));
     }
@@ -256,6 +406,11 @@ class _ReaderPageState extends State<ReaderPage> {
         _toc = toc;
         _style = _ReaderStyle.fromMap(style);
         _pages = const <_PagedPage>[];
+        _pagesValid = false;
+        _pagesKey = null;
+        _pendingKey = null;
+        _paginateError = null;
+        _error = null;
         _page = 0;
         _phase = 'ready';
       });
@@ -265,6 +420,7 @@ class _ReaderPageState extends State<ReaderPage> {
         setState(() {
           _phase = 'bus-error';
           _detail = error.toString();
+          _error = error;
         });
       }
     }
@@ -295,6 +451,11 @@ class _ReaderPageState extends State<ReaderPage> {
             ((chapter['chapterCount'] as num?) ?? _chapterCount).toInt();
         _skippedVolume = false;
         _pages = const <_PagedPage>[];
+        _pagesValid = false;
+        _pagesKey = null;
+        _pendingKey = null;
+        _paginateError = null;
+        _error = null;
         _page = 0;
       });
       await _uploadProgress();
@@ -313,6 +474,7 @@ class _ReaderPageState extends State<ReaderPage> {
         setState(() {
           _phase = 'bus-error';
           _detail = error.toString();
+          _error = error;
         });
       }
     } finally {
@@ -333,7 +495,7 @@ class _ReaderPageState extends State<ReaderPage> {
         chapterPos: _pos < 0 ? 0 : _pos,
         chapterTitle: _chapterTitleOf(_index),
         chapterCurrentPage: _page < 0 ? 0 : _page,
-        chapterTotalPages: _pages.length,
+        chapterTotalPages: _totalPages,
         percentage: _percentageOf(),
       );
       if (mounted) {
@@ -346,6 +508,9 @@ class _ReaderPageState extends State<ReaderPage> {
       // 上行失败不阻塞渲染；读数行 persisted=false 即断言面。
     }
   }
+
+  /// chapterTotalPages 契约 ≥1：compute 回填前按 1 上报（回填后自动重报真实页数）。
+  int get _totalPages => _pages.isEmpty ? 1 : _pages.length;
 
   int _percentageOf() {
     final int total = _pages.length;
@@ -407,150 +572,86 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  /// 分页引擎（方案 a）：逐段 TextPainter 测量；超页段按行切片（行起点经
-  /// getPositionForOffset 反查，行高取 lineMetrics 实测值）；贪心装页。
-  /// 空输入/零视口给单空页（保持 chapterTotalPages>=1 口径）。
-  List<_PagedPage> _paginate({
-    required double width,
-    required double height,
-    required TextStyle bodyStyle,
-    required TextStyle titleStyle,
-    required TextScaler scaler,
-  }) {
-    if (width <= 0 || height <= 0) {
-      return <_PagedPage>[const _PagedPage(<_PageItem>[])];
-    }
-    final List<_PageItem> items = <_PageItem>[];
-    final String title = (_content?['title'] as String?) ?? '';
-    final String body = (_content?['content'] as String?) ?? '';
-    if (_style.showChapterTitle && title.isNotEmpty) {
-      items.add(_PageItem.title(title, _measureHeight(title, titleStyle, width, scaler)));
-    }
-    final double gap = _style.paragraphGap();
-    for (final String paragraph in body.split('\n')) {
-      if (paragraph.isEmpty) {
-        items.add(_PageItem.gap(gap));
-        continue;
-      }
-      items.addAll(_paragraphItems(paragraph, bodyStyle, width, scaler));
-      items.add(_PageItem.gap(gap));
-    }
-    // 贪心装页：页首 gap 丢弃；页尾 gap 在换页时回退。
-    final List<_PagedPage> pages = <_PagedPage>[];
-    List<_PageItem> current = <_PageItem>[];
-    double used = 0;
-    for (final _PageItem item in items) {
-      if (item.isGap && current.isEmpty) {
-        continue;
-      }
-      if (used + item.height > height && current.isNotEmpty) {
-        while (current.isNotEmpty && current.last.isGap) {
-          current.removeLast();
-        }
-        if (current.isNotEmpty) {
-          pages.add(_PagedPage(current));
-        }
-        current = <_PageItem>[];
-        used = 0;
-        if (item.isGap) {
-          continue;
-        }
-      }
-      current.add(item);
-      used += item.height;
-    }
-    while (current.isNotEmpty && current.last.isGap) {
-      current.removeLast();
-    }
-    if (current.isNotEmpty) {
-      pages.add(_PagedPage(current));
-    }
-    if (pages.isEmpty) {
-      pages.add(const _PagedPage(<_PageItem>[]));
-    }
-    return pages;
-  }
-
-  double _measureHeight(String text, TextStyle style, double width, TextScaler scaler) {
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    );
-    try {
-      painter.layout(maxWidth: width);
-      return painter.height;
-    } finally {
-      painter.dispose();
-    }
-  }
-
-  /// 一段正文 -> 行级装订单元列表（行高 = lineMetrics 实测；行起点经 getPositionForOffset
-  /// 反查后切片，保证渲染切片宽度行为与测量一致）。
-  List<_PageItem> _paragraphItems(
-      String paragraph, TextStyle style, double width, TextScaler scaler) {
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: paragraph, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    );
-    try {
-      painter.layout(maxWidth: width);
-      final List<LineMetrics> metrics = painter.computeLineMetrics();
-      final List<_PageItem> out = <_PageItem>[];
-      if (metrics.length <= 1) {
-        out.add(_PageItem.text(paragraph, painter.height));
-        return out;
-      }
-      final List<int> starts = <int>[];
-      for (final LineMetrics line in metrics) {
-        final TextPosition pos =
-            painter.getPositionForOffset(Offset(0, line.baseline - line.height / 2));
-        starts.add(pos.offset.clamp(0, paragraph.length));
-      }
-      for (int i = 0; i < metrics.length; i++) {
-        final int start = starts[i];
-        final int end = i + 1 < starts.length ? starts[i + 1] : paragraph.length;
-        if (end <= start) {
-          continue;
-        }
-        final String slice = paragraph.substring(start, end).trimRight();
-        if (slice.isEmpty) {
-          continue;
-        }
-        out.add(_PageItem.text(slice, metrics[i].height));
-      }
-      return out;
-    } finally {
-      painter.dispose();
-    }
-  }
-
-  /// 视口未变 + 内容未变时复用已排页；否则按当前参数重排（build 内同步计算，
-  /// 不触发 setState）。
+  /// 视口/字号缩放/样式/内容未变时复用已排页；否则调度 compute isolate 重排（异步）。
+  /// 重排期间返回旧排页或空列表（build 端 _pages.isEmpty 时渲染占位），防大书在
+  /// root isolate build/layout 期同步重排卡帧（#527 前端质量批）。
   List<_PagedPage> _ensurePages(
       double width, double height, TextStyle bodyStyle, TextStyle titleStyle,
       TextScaler scaler) {
-    if (_pages.isNotEmpty &&
-        _pagesWidth == width &&
-        _pagesHeight == height &&
-        _pages.isNotEmpty) {
+    final String key = _layoutKey(width, height, scaler);
+    if (_pagesValid && _pagesKey == key) {
       return _pages;
     }
-    final List<_PagedPage> pages = _paginate(
-      width: width,
-      height: height,
-      bodyStyle: bodyStyle,
-      titleStyle: titleStyle,
-      scaler: scaler,
-    );
-    _pages = pages;
-    _pagesWidth = width;
-    _pagesHeight = height;
-    if (_page >= pages.length) {
-      _page = 0;
+    unawaited(_scheduleRepaginate(key, width, height, bodyStyle, titleStyle, scaler));
+    return _pages;
+  }
+
+  /// 布局键：内容标识 + 视口 + 字号缩放 + 影响分页的样式字段（色值不影响分页，不入键）。
+  String _layoutKey(double width, double height, TextScaler scaler) =>
+      '$_index-${_content?['title'] ?? ''}:'
+      '${(_content?['content'] as String?)?.length ?? 0}:'
+      '${width.round()}x${height.round()}:s${scaler.scale(10).toStringAsFixed(2)}:'
+      '${_style.fontSize}:${_style.lineHeight}:${_style.letterSpacing}:'
+      '${_style.paragraphSpacing}:${_style.pagePadding}:${_style.textBold}:'
+      '${_style.textItalic}:${_style.showChapterTitle}';
+
+  /// compute() isolate 重排调度（同 key 去重；完成回填 _pages 并标记 _pagesValid）。
+  Future<void> _scheduleRepaginate(String key, double width, double height,
+      TextStyle bodyStyle, TextStyle titleStyle, TextScaler scaler) async {
+    if (_pendingKey == key) {
+      return;
     }
-    return pages;
+    _pendingKey = key;
+    try {
+      final List<_PagedPage> pages = await compute(
+        _paginateChapter,
+        _PaginateRequest(
+          title: (_content?['title'] as String?) ?? '',
+          body: (_content?['content'] as String?) ?? '',
+          width: width,
+          height: height,
+          bodyStyle: bodyStyle,
+          titleStyle: titleStyle,
+          scaler: scaler,
+          gap: _style.paragraphGap(),
+          showChapterTitle: _style.showChapterTitle,
+        ),
+      );
+      if (!mounted || _pendingKey != key) {
+        return;
+      }
+      final int previousTotal = _pages.length;
+      final int previousPage = _page;
+      setState(() {
+        _pages = pages;
+        _pagesKey = key;
+        _pagesValid = true;
+        _paginateError = null;
+        if (_page >= pages.length) {
+          _page = 0;
+        }
+      });
+      if (previousTotal != pages.length || previousPage != _page) {
+        unawaited(_uploadProgress());
+      }
+    } catch (error) {
+      if (!mounted || _pendingKey != key) {
+        return;
+      }
+      setState(() {
+        _paginateError = error.toString();
+      });
+    }
+  }
+
+  /// 重排失败后的显式重试：清 dedupe/valid 标记并在下一帧重新调度。
+  void _retryRepaginate() {
+    setState(() {
+      _pendingKey = null;
+      _paginateError = null;
+      _pagesValid = false;
+      _pagesKey = null;
+    });
   }
 
   @override
@@ -562,12 +663,21 @@ class _ReaderPageState extends State<ReaderPage> {
         body: failed
             ? ErrorView(
                 message: _detail.isEmpty ? '阅读器加载失败' : _detail,
+                error: _error,
                 onRetry: () {
-                  setState(() { _phase = 'booting'; });
+                  setState(() {
+                    _phase = 'booting';
+                    _detail = '';
+                    _error = null;
+                  });
                   unawaited(_boot());
                 },
               )
-            : Center(child: Text('boot gate: $_phase · $_detail')),
+            : LoadingView(
+                label: _detail.isEmpty
+                    ? 'boot gate: $_phase'
+                    : 'boot gate: $_phase · $_detail',
+              ),
       );
     }
     final String title = _chapterTitleOf(_index);
@@ -607,6 +717,20 @@ class _ReaderPageState extends State<ReaderPage> {
             final TextScaler scaler = MediaQuery.textScalerOf(context);
             final List<_PagedPage> pages =
                 _ensurePages(width, height, bodyStyle, titleStyle, scaler);
+            if (pages.isEmpty) {
+              // compute 重排进行中 / 失败：占位防空列表下标越界（排版完成后回填）。
+              if (_paginateError != null) {
+                return ErrorView(
+                  message: '分页失败：$_paginateError',
+                  onRetry: _retryRepaginate,
+                );
+              }
+              return GestureDetector(
+                key: const Key('readerPageView'),
+                behavior: HitTestBehavior.opaque,
+                child: LoadingView(label: '正在排版…'),
+              );
+            }
             final _PagedPage page = pages[_page.clamp(0, pages.length - 1)];
             final List<Widget> children = <Widget>[];
             for (final _PageItem item in page.items) {
@@ -723,10 +847,17 @@ class _ReaderPageState extends State<ReaderPage> {
                       style: Theme.of(sheetInner).textTheme.titleMedium),
                 ),
                 Expanded(
-                  child: ListView.builder(
-                    controller: controller,
-                    itemCount: _toc.length,
-                    itemBuilder: (BuildContext itemContext, int i) {
+                  child: _toc.isEmpty
+                      ? const EmptyState(
+                          icon: Icons.menu_book_outlined,
+                          message: '目录为空',
+                        )
+                      : ListView.builder(
+                          controller: controller,
+                          // >500 章按可见窗口分段懒构建（不一次性建全量 ListTile）。
+                          addAutomaticKeepAlives: false,
+                          itemCount: _toc.length,
+                          itemBuilder: (BuildContext itemContext, int i) {
                       final _TocEntry entry = _toc[i];
                       final bool current = entry.index == _index;
                       return ListTile(
