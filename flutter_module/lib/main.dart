@@ -27,6 +27,7 @@ import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/cast_roles_page.dart';
 import 'pages/cast_voices_page.dart';
+import 'pages/cloud_tts_engines_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
 import 'pages/highlight_rules_page.dart';
@@ -135,6 +136,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/readaloud/cast/roles': (BuildContext context) => const CastRolesPage(),
         // issue #527 音色池屏迁移（消费 readaloud.voice.list/save，registry 116；MainNavKey.ets:68 ROUTE_CAST_VOICES）。
         '/book/readaloud/cast/voices': (BuildContext context) => const CastVoicesPage(),
+        // issue #527 云 TTS 引擎管理屏迁移（消费 cloudTts.list/save/delete，registry 116；
+        // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
+        '/book/readaloud/cloudtts': (BuildContext context) =>
+            const CloudTtsEnginesPage(),
       },
     );
   }
