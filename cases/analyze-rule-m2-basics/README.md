@@ -87,4 +87,4 @@ node --experimental-strip-types cases/analyze-rule-m2-basics/src/scenarios.ts
 | `cases/analyze-rule-m2-basics/src/scenarios.ts` | `cb0cd931b19d8b8a7905122f5fcc238e17c1016529144902436a8c3f6be51f4a` |
 | `cases/analyze-rule-m2-basics/src/prepare.mjs` | `18eaf0f719666c02ae67a80feafff4dde4505bde348874c3f914c9e987b56228` |
 | `cases/analyze-rule-m2-basics/manual-extractions.json` | `bbd3e4d7743f307a90f7656d4fd5bb85b3329027b3b1935585e5a29b8be165aa` |
-| `cases/analyze-rule-m2-basics/case.json` | `da7e43b38d6b0ad737a43ff77abd5b3b146301b3df8b0ccb0081b33ba6b9190a` |
+| `cases/analyze-rule-m2-basics/case.json` | `fee5245b2e708dcacabb3d67ced0f6ac74a7acb1d11a4424bab3a8701ef22f46` |
