@@ -37,7 +37,7 @@ assertProductPins({
   pins: [
     ['entry/src/main/ets/domain/usecase/AiTextFactoryUseCase.ets', '8724192366ad3f9d3969b76841db38d22050212c78d904e03738edd4082a21ae'],
     ['entry/src/main/ets/domain/usecase/CleanSelectedTextUseCase.ets', 'eace564156768ac0e1a068dbd0f2c0e297594b5303bd91eceef64283e5e1e804'],
-    ['entry/src/main/ets/domain/usecase/GenerateBookshelfAutoGroupPlanUseCase.ets', '1159da056ac57aadc93318295db8525c7c4847ab7433e31fe6b6ad13ee9c9cca'],
+    ['entry/src/main/ets/domain/usecase/GenerateBookshelfAutoGroupPlanUseCase.ets', '1481ecf0d9358712ded9775704097dd403aa4810a3f7e63fcb79fb733a271e2e'],
     ['entry/src/main/ets/domain/usecase/ExportBookshelfUseCase.ets', '3ad8b571373df7202061535aa13c5c97c29807e919a9377649ecd4473ecdaef2'],
     ['entry/src/main/ets/domain/usecase/CacheBookChaptersUseCase.ets', 'f823d67f92923bf09bef2daebf1c50e5e81962d7534ce840d8fa8c153ced2de4'],
     ['entry/src/main/ets/domain/model/AiModels.ets', '0d2f1aed494a2230ee62381ccf3a972efbb23ae27a610e9e98256c8094f8dda2'],

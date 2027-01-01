@@ -47,8 +47,4 @@ export class PdfBookParser implements BookParser {
     return PdfFile.coverPathOf(book);
   }
 
-  /** 首页封面回填（既有调用面） */
-  static upBookCover(book: Book, fastCheck: boolean = false): Promise<boolean> {
-    return PdfFile.upBookCover(book, fastCheck);
-  }
 }

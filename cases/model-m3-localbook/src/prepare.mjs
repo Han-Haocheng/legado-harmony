@@ -38,11 +38,11 @@ assertProductPins({
     ['entry/src/main/ets/model/localBook/UmdFile.ets', 'c6c6690418ba6371de831dbbee9fdfec2468c09cbd499859694771e0886d27e0'],
     ['entry/src/main/ets/model/localBook/PdfFile.ets', '7bc0befb1d0cd2c70ae381babcd2bc9df9ac931c7b997d380afa94b7784ad3c1'],
     ['entry/src/main/ets/model/localBook/MobiFile.ets', '8811e7fa26f79be186f7b04669dcd1b4b981b9acccdf582786e2054febfa2e32'],
-    ['entry/src/main/ets/model/ImageProvider.ets', '9b542bd3e2b463b3214e744e168ff0d378150c9f60657e3ef9cedc9af99e79a4'],
+    ['entry/src/main/ets/model/ImageProvider.ets', 'b46e8e2703ca4e39a2883ec73df3e16a29e7b07012f7d566b7891607d617e5dc'],
     ['entry/src/main/ets/model/localBook/LocalBook.ets', 'd32a68450b3a190c5897144cad790d3a72b335c5448448d5a5f6b5bb6a869b79'],
     ['entry/src/main/ets/model/localBook/LocalBookSemanticHtml.ets', '9751e17fd8f975e326bbf9d6ec8d6ba1c19491f998d5c986e79eee880511f118'],
     ['entry/src/main/ets/lib/umd/UmdBookParser.ets', '04505ae5c9df9778f99e915790f24c3360551205b48206c31efb2f33d985847c'],
-    ['entry/src/main/ets/service/PdfBookParser.ets', 'f25fcd5f55008bd22d089aee4e4aba3b52bb416c3e9a13a90f436289d0d77528'],
+    ['entry/src/main/ets/service/PdfBookParser.ets', '04dae5d676b50a06d194086491e73de0dc82082ba12872a7478766950e7fa86d'],
   ],
 });
 

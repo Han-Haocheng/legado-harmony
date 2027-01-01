@@ -98,9 +98,43 @@ class AutoGroupInputBudget {
     if (charCount > this.maxChars) {
       return false;
     }
-    const utf8Bytes: number = GenerateBookshelfAutoGroupPlanUseCase.utf8ByteLength(systemPrompt)
-      + GenerateBookshelfAutoGroupPlanUseCase.utf8ByteLength(userPrompt);
+    const utf8Bytes: number = AutoGroupInputBudget.utf8ByteLength(systemPrompt)
+      + AutoGroupInputBudget.utf8ByteLength(userPrompt);
     return utf8Bytes <= this.maxUtf8Bytes;
+  }
+
+  /** 对齐 Java String.getBytes(UTF_8).length：代理对 4 字节，孤立代理项按替换字符 1 字节。 */
+  private static utf8ByteLength(text: string): number {
+    let bytes: number = 0;
+    let i: number = 0;
+    while (i < text.length) {
+      const code: number = text.charCodeAt(i);
+      if (code < 0x80) {
+        bytes += 1;
+        i += 1;
+      } else if (code < 0x800) {
+        bytes += 2;
+        i += 1;
+      } else if (code >= 0xD800 && code <= 0xDBFF) {
+        if (i + 1 < text.length) {
+          const next: number = text.charCodeAt(i + 1);
+          if (next >= 0xDC00 && next <= 0xDFFF) {
+            bytes += 4;
+            i += 2;
+            continue;
+          }
+        }
+        bytes += 1;
+        i += 1;
+      } else if (code >= 0xDC00 && code <= 0xDFFF) {
+        bytes += 1;
+        i += 1;
+      } else {
+        bytes += 3;
+        i += 1;
+      }
+    }
+    return bytes;
   }
 }
 
@@ -601,39 +635,5 @@ export class GenerateBookshelfAutoGroupPlanUseCase {
     plan.groups = [];
     plan.ignoredBooks = [];
     return plan;
-  }
-
-  /** 对齐 Java String.getBytes(UTF_8).length：代理对 4 字节，孤立代理项按替换字符 1 字节。 */
-  private static utf8ByteLength(text: string): number {
-    let bytes: number = 0;
-    let i: number = 0;
-    while (i < text.length) {
-      const code: number = text.charCodeAt(i);
-      if (code < 0x80) {
-        bytes += 1;
-        i += 1;
-      } else if (code < 0x800) {
-        bytes += 2;
-        i += 1;
-      } else if (code >= 0xD800 && code <= 0xDBFF) {
-        if (i + 1 < text.length) {
-          const next: number = text.charCodeAt(i + 1);
-          if (next >= 0xDC00 && next <= 0xDFFF) {
-            bytes += 4;
-            i += 2;
-            continue;
-          }
-        }
-        bytes += 1;
-        i += 1;
-      } else if (code >= 0xDC00 && code <= 0xDFFF) {
-        bytes += 1;
-        i += 1;
-      } else {
-        bytes += 3;
-        i += 1;
-      }
-    }
-    return bytes;
   }
 }
