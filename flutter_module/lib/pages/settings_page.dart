@@ -188,6 +188,7 @@ class SettingsPage extends StatelessWidget {
 }
 
 /// 深链 section 页壳：标题 + 缺项提示（如有）+ 既有面板（复用，不另造设置 UI）。
+/// 返回钮显式 leading BackButton（句柄 Key('btnSettingsSectionBack')，与画廊/崩溃报告页同口径）。
 class _SectionPage extends StatelessWidget {
   const _SectionPage({
     required this.title,
@@ -204,7 +205,13 @@ class _SectionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        leading: BackButton(
+          key: const Key('btnSettingsSectionBack'),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(title),
+      ),
       body: Column(
         children: <Widget>[
           if (unavailableItems.isNotEmpty)
