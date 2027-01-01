@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
+import 'pages/backup_page.dart';
 import 'pages/book_knowledge_page.dart';
 import 'pages/book_page.dart';
 import 'pages/book_source_debug_page.dart';
@@ -110,6 +111,9 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             const SettingsPage(section: SettingsSection.theme),
         '/settings/other': (BuildContext context) =>
             const SettingsPage(section: SettingsSection.other),
+        // issue #527 备份恢复屏迁移（消费 backup.export/import + bookmark.list，registry 135；
+        // MainNavKey.ets:35 ROUTE_SETTINGS_BACKUP='settings/backup'）。
+        '/settings/backup': (BuildContext context) => const BackupPage(),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
         // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 129；
