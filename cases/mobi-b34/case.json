@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "mobi-b34",
+  "title": "lib/mobi 批 B3+B4：INDX/索引实体 7 文件 + 分节/目录实体 6 文件（13 文件闭包 / 13 场景 JVM golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/IndxHeader.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/TagxHeader.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/TagxTag.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/Ptagx.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/IndexTag.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/IndexEntry.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/IndexData.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/Skeleton.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/Fragment.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/KF8Pos.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/KF8Resource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/NCX.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/mobi/entities/TOC.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = 显式 13 文件（B3 7 + B4 6），由 prepare.mjs 就位到 ${refs}/mobi-b34/closure，不跑 extract-closure（13 文件间无跨模块内部依赖）。唯一边界替身 = android.util.SparseArray（manual-extractions 内联 stub，仅 golden 闭包编译用；s06/s07 契约行）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（13 文件闭包 + Main.kt，闭包内无 stub）+ 产品 .ets 转 .ts 重放树",
+      "argv": [
+        "node",
+        "cases/mobi-b34/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（Kotlin 闭包走 kotlinc；13 场景，两跑逐字节一致）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/mobi-b34/closure",
+        "--main",
+        "${refs}/mobi-b34/closure/Main.kt",
+        "--manual-extractions",
+        "cases/mobi-b34/manual-extractions.json",
+        "--out",
+        "out/case/mobi-b34/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 13 场景（产品 .ets 转 .ts 真身）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/mobi-b34/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/mobi-b34/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（0 MISSING）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/mobi-b34/golden.json",
+        "--actual",
+        "out/case/mobi-b34/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 63,
+          "totalItems": 63,
+          "sameScenarios": 13
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 13,
+    "items": 63,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems>0；13 场景 / 63 项。"
+  }
+}

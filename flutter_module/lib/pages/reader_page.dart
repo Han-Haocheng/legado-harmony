@@ -13,10 +13,20 @@
 // 数据化句柄：readerChapterBanner / readerPageReadout / readerStyleReadout / readerPageView /
 //   readerPageIndicator / btnReaderPrev / btnReaderNext / btnReaderToc / readerTocSheet /
 //   readerTocItem<i>（设备点检断言面；分页正确性断言归 gate 批）。
-// 批三（本提交，#527）：阅读器样式调节面板（btnReaderStyle 进入 → reader.style.get 初值 →
+// 批三（已并 #586）：阅读器样式调节面板（btnReaderStyle 进入 → reader.style.get 初值 →
 //   面板只把改动字段组成 patch → reader.style.set → 回包全量写回 _style，布局键变化触发重排；
 //   句柄：readerStylePanel / style* 控件 / btnReaderStyleApply / readerStylePanelReadout /
 //   readerStylePanelError / readerStyleReadout（含 persisted 读数））。
+// 批四（本提交，#527）：样式字段落地补全（批三未验证项清零）：
+//   - 页眉 / 页脚真实渲染：页眉 = 章节标题（受 showChapterTitle 语义门控，titleMode==2 隐藏），
+//     页脚 = 页码 + 进度百分比；字号分别取契约读回的 headerFontSize / footerFontSize。
+//     提示行与正文区分离（同 ArkTS ReaderView.tipRow：正文视口之外），分页高度扣除提示行占高，
+//     不叠在正文上、不改点击三分区 / 横向滑动命中（GestureDetector 仍包整页）。句柄：
+//     readerPageHeader / readerPageFooter（无内容时不渲染，不留空占位）。
+//   - 翻页动画：pageAnim（0..8，上游 constant/PageAnim.kt）/ pageAnimSpeed（0..3 → 240/300/360/540ms）
+//     接入 _turnPage 过渡；各档映射见 _PageTurnKind 注释，5=无动画与未知值瞬时切换。
+//   - textFont / titleFont：上游是字体文件路径（fontPath，见 LegacyReaderPaginationStyleFactory），
+//     Flutter 侧无字体文件读取契约 → 不接（已知缺口，PR 登记，不硬造）。
 // boot 门沿用 B1 口径：app.bootstrap.status ready 之前不调任何其它能力（BusHub.ensureConnected）。
 
 import 'dart:async';
@@ -246,6 +256,68 @@ List<String> _stylePatchMismatches(
   return mismatched;
 }
 
+/// 翻页过渡模式（本端 Flutter 分页器能直接实现的最小集合）。
+enum _PageTurnKind { cover, slide, fade, parallax, none }
+
+/// pageAnim（上游 constant/PageAnim.kt 0..8；同 view/SettingsSheet.ets PAGE_ANIM_OPTIONS）映射：
+///   0 覆盖 → cover（新页滑入覆盖旧页）；1 滑动 → slide（两页同向横移）；
+///   4 淡入淡出 → fade；8 视差 → parallax（旧页按上游 ReaderParallaxPolicy.movementFraction=0.22 慢移）；
+///   5 无动画 → none（瞬时切换）；
+///   2 仿真 / 6 iOS 卷曲 / 7 谷歌卷曲 → 本端无卷曲几何引擎，显式回退 cover（不静默随机映射）；
+///   3 滚动 → 本端只有分页模式，显式回退 slide；
+///   其它未定义值 → none（同上游 ReaderTransitionMode.fromPageAnim 的 else → NONE）。
+_PageTurnKind _pageTurnKindOf(int pageAnim) {
+  switch (pageAnim) {
+    case 0:
+      return _PageTurnKind.cover;
+    case 1:
+      return _PageTurnKind.slide;
+    case 2:
+      return _PageTurnKind.cover;
+    case 3:
+      return _PageTurnKind.slide;
+    case 4:
+      return _PageTurnKind.fade;
+    case 5:
+      return _PageTurnKind.none;
+    case 6:
+      return _PageTurnKind.cover;
+    case 7:
+      return _PageTurnKind.cover;
+    case 8:
+      return _PageTurnKind.parallax;
+    default:
+      return _PageTurnKind.none;
+  }
+}
+
+/// pageAnimSpeed 挡位 → 单次翻页基准时长 ms（上游 ReaderPageTurnSpeed：0=240 1=300 2=360 3=540）；
+/// 越界回落 360（fromValue → Default=MODERATE）。
+int _pageTurnDurationMs(int speed) {
+  switch (speed) {
+    case 0:
+      return 240;
+    case 1:
+      return 300;
+    case 2:
+      return 360;
+    case 3:
+      return 540;
+    default:
+      return 360;
+  }
+}
+
+/// 页眉 / 页脚提示行行高倍数（Text 的 height 同值，保证预留高度与实际渲染一致）。
+const double _kTipLineHeight = 1.2;
+
+/// 提示行字号：契约读回值；超过视口 1/4 时钳到视口 1/4（同 ReaderView.tipFontSize）。
+double _effectiveTipFontSize(int configured, double viewportHeight) {
+  final double size = configured.toDouble();
+  final double cap = viewportHeight / 4 < 1 ? 1 : viewportHeight / 4;
+  return size < cap ? size : cap;
+}
+
 /// 分页装订单元：一段正文切片（通常是排版后的一行）或标题行或段间距。
 class _PageItem {
   const _PageItem.text(this.text, this.height) : isTitle = false, isGap = false;
@@ -420,7 +492,8 @@ List<_PageItem> _paragraphItemsAt(
   }
 }
 
-class _ReaderPageState extends State<ReaderPage> {
+class _ReaderPageState extends State<ReaderPage>
+    with SingleTickerProviderStateMixin {
   String _phase = 'booting';
   String _detail = '';
   String _bookUrl = '';
@@ -442,6 +515,12 @@ class _ReaderPageState extends State<ReaderPage> {
   // 分页状态（批二）：pages 与页指针；_pagesKey 记录当前有效排页的布局键（变更即重排）。
   List<_PagedPage> _pages = const <_PagedPage>[];
   int _page = 0; // 0 基
+  // 批四翻页动画（pageAnim / pageAnimSpeed）：过渡中的旧页索引与方向；null = 无过渡。
+  int? _turnFromPage;
+  int _turnDirection = 1;
+  int _turnSerial = 0;
+  late final AnimationController _turnAnimController = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 360));
   /// compute 重排的失效/去重标记（#527 前端质量批）。
   bool _pagesValid = false;
   String? _pagesKey;
@@ -485,6 +564,7 @@ class _ReaderPageState extends State<ReaderPage> {
         percentage: _percentageOf(),
       ));
     }
+    _turnAnimController.dispose();
     super.dispose();
   }
 
@@ -551,6 +631,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (!mounted) {
         return;
       }
+      _resetTurnTransition();
       setState(() {
         _index = restored < 0 ? 0 : restored;
         _pos = restoredPos < 0 ? 0 : restoredPos;
@@ -597,6 +678,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (!mounted) {
         return;
       }
+      _resetTurnTransition();
       setState(() {
         _content = chapter;
         _index = ((chapter['index'] as num?) ?? index).toInt();
@@ -689,15 +771,57 @@ class _ReaderPageState extends State<ReaderPage> {
     unawaited(_loadChapter(index));
   }
 
+  /// 中止进行中的翻页过渡（章节切换 / 重排时调用，避免旧页索引悬空）。
+  void _resetTurnTransition() {
+    _turnSerial += 1;
+    if (_turnAnimController.isAnimating) {
+      _turnAnimController.stop();
+    }
+    _turnFromPage = null;
+  }
+
   void _turnPage(int delta) {
     final int next = _page + delta;
     if (next < 0 || next >= _pages.length) {
       return;
     }
+    final _PageTurnKind kind = _pageTurnKindOf(_style.pageAnim);
+    if (kind == _PageTurnKind.none) {
+      // 5=无动画 / 未定义档位：瞬时切换，不启动过渡控制器（也不沿用上一次过渡）。
+      _resetTurnTransition();
+      setState(() {
+        _page = next;
+      });
+      unawaited(_uploadProgress());
+      return;
+    }
+    final int serial = ++_turnSerial;
+    _turnAnimController.duration =
+        Duration(milliseconds: _pageTurnDurationMs(_style.pageAnimSpeed));
     setState(() {
+      _turnFromPage = _page;
+      _turnDirection = delta > 0 ? 1 : -1;
       _page = next;
     });
+    unawaited(_runTurnAnimation(serial));
     unawaited(_uploadProgress());
+  }
+
+  /// 等本次翻页过渡完成再清旧页；被取消（新翻页 / 章节切换 / 重排）时 orCancel 抛错退出。
+  Future<void> _runTurnAnimation(int serial) async {
+    try {
+      await _turnAnimController.forward(from: 0).orCancel;
+    } catch (_) {
+      return;
+    }
+    if (!mounted ||
+        serial != _turnSerial ||
+        _turnAnimController.status != AnimationStatus.completed) {
+      return;
+    }
+    setState(() {
+      _turnFromPage = null;
+    });
   }
 
   Color? _colorOf(String hex) {
@@ -753,7 +877,8 @@ class _ReaderPageState extends State<ReaderPage> {
       '${width.round()}x${height.round()}:s${_textScaleFactorOf(scaler).toStringAsFixed(2)}:'
       '${_style.fontSize}:${_style.lineHeight}:${_style.letterSpacing}:'
       '${_style.paragraphSpacing}:${_style.pagePadding}:${_style.textBold}:'
-      '${_style.textItalic}:${_style.showChapterTitle}';
+      '${_style.textItalic}:${_style.showChapterTitle}:'
+      '${_style.headerFontSize}:${_style.footerFontSize}';
 
   /// compute() isolate 重排调度（同 key 去重；完成回填 _pages 并标记 _pagesValid）。
   Future<void> _scheduleRepaginate(String key, double width, double height,
@@ -780,6 +905,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (!mounted || _pendingKey != key) {
         return;
       }
+      _resetTurnTransition();
       final int previousTotal = _pages.length;
       final int previousPage = _page;
       setState(() {
@@ -813,6 +939,88 @@ class _ReaderPageState extends State<ReaderPage> {
       _pagesValid = false;
       _pagesKey = null;
     });
+  }
+
+  /// 渲染一页的装订单元（行级 Text / 段距 / 章首标题），当前页与翻页过渡共用。
+  Widget _buildPageColumn(List<_PagedPage> pages, int pageIndex,
+      TextStyle titleStyle, TextStyle bodyStyle) {
+    final _PagedPage page = pages[pageIndex.clamp(0, pages.length - 1)];
+    final List<Widget> children = <Widget>[];
+    for (final _PageItem item in page.items) {
+      if (item.isGap) {
+        children.add(SizedBox(height: item.height));
+      } else if (item.isTitle) {
+        children.add(Text(item.text, style: titleStyle));
+      } else {
+        children.add(Text(item.text, style: bodyStyle));
+      }
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+  }
+
+  /// 批四翻页过渡：按 pageAnim 选过渡几何、pageAnimSpeed 定时长；_turnFromPage == null
+  /// 或 none 档直接返回新页（瞬时切换）。FractionalTranslation 只动绘制、不改布局与命中。
+  Widget _buildBodyTransition(
+      List<_PagedPage> pages, TextStyle titleStyle, TextStyle bodyStyle) {
+    final int? from = _turnFromPage;
+    final _PageTurnKind kind = _pageTurnKindOf(_style.pageAnim);
+    if (from == null ||
+        from < 0 ||
+        from >= pages.length ||
+        from == _page ||
+        kind == _PageTurnKind.none) {
+      return _buildPageColumn(pages, _page, titleStyle, bodyStyle);
+    }
+    final double d = _turnDirection >= 0 ? 1.0 : -1.0;
+    return AnimatedBuilder(
+      animation: _turnAnimController,
+      builder: (BuildContext context, Widget? child) {
+        final double t = _turnAnimController.value.clamp(0.0, 1.0);
+        double incomingDx = 0;
+        double outgoingDx = 0;
+        double incomingOpacity = 1;
+        double outgoingOpacity = 1;
+        switch (kind) {
+          case _PageTurnKind.cover:
+            incomingDx = d * (1 - t);
+            break;
+          case _PageTurnKind.slide:
+            incomingDx = d * (1 - t);
+            outgoingDx = -d * t;
+            break;
+          case _PageTurnKind.fade:
+            incomingOpacity = t;
+            outgoingOpacity = 1 - t;
+            break;
+          case _PageTurnKind.parallax:
+            incomingDx = d * (1 - t);
+            outgoingDx = -d * 0.22 * t;
+            break;
+          case _PageTurnKind.none:
+            break;
+        }
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.hardEdge,
+          children: <Widget>[
+            FractionalTranslation(
+              translation: Offset(outgoingDx, 0),
+              child: Opacity(
+                opacity: outgoingOpacity,
+                child: _buildPageColumn(pages, from, titleStyle, bodyStyle),
+              ),
+            ),
+            FractionalTranslation(
+              translation: Offset(incomingDx, 0),
+              child: Opacity(
+                opacity: incomingOpacity,
+                child: _buildPageColumn(pages, _page, titleStyle, bodyStyle),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -889,12 +1097,30 @@ class _ReaderPageState extends State<ReaderPage> {
               );
             }
             final double pad = _style.pagePadding.toDouble();
-            final double width = (constraints.maxWidth - pad * 2).clamp(0, double.infinity);
-            final double height = (constraints.maxHeight - pad * 2).clamp(0, double.infinity);
+            final TextScaler scaler = MediaQuery.textScalerOf(context);
+            final double width =
+                (constraints.maxWidth - pad * 2).clamp(0, double.infinity);
+            // 批四页眉 / 页脚：提示行在正文区之外，与 ArkTS ReaderView.tipRow 同构
+            // （正文 Stack layoutWeight(1) 被上下提示行挤出剩余高度）。
+            final bool headerVisible =
+                _style.showChapterTitle && title.isNotEmpty;
+            final double headerFontSize =
+                _effectiveTipFontSize(_style.headerFontSize, constraints.maxHeight);
+            final double footerFontSize =
+                _effectiveTipFontSize(_style.footerFontSize, constraints.maxHeight);
+            final double headerHeight = headerVisible
+                ? scaler.scale(headerFontSize) * _kTipLineHeight
+                : 0;
+            final double footerHeight =
+                scaler.scale(footerFontSize) * _kTipLineHeight;
+            final double height = (constraints.maxHeight -
+                    pad * 2 -
+                    headerHeight -
+                    footerHeight)
+                .clamp(0, double.infinity);
             final TextStyle bodyStyle = _bodyStyle(context);
             final TextStyle titleStyle =
                 Theme.of(context).textTheme.titleLarge!;
-            final TextScaler scaler = MediaQuery.textScalerOf(context);
             final List<_PagedPage> pages =
                 _ensurePages(width, height, bodyStyle, titleStyle, scaler);
             if (pages.isEmpty) {
@@ -905,17 +1131,9 @@ class _ReaderPageState extends State<ReaderPage> {
                 child: LoadingView(label: '正在排版…'),
               );
             }
-            final _PagedPage page = pages[_page.clamp(0, pages.length - 1)];
-            final List<Widget> children = <Widget>[];
-            for (final _PageItem item in page.items) {
-              if (item.isGap) {
-                children.add(SizedBox(height: item.height));
-              } else if (item.isTitle) {
-                children.add(Text(item.text, style: titleStyle));
-              } else {
-                children.add(Text(item.text, style: bodyStyle));
-              }
-            }
+            final Color? tipColor = bodyStyle.color;
+            final String footerText =
+                '第 ${_page + 1}/${pages.length} 页 · ${_percentageOf()}%';
             return GestureDetector(
               key: const Key('readerPageView'),
               behavior: HitTestBehavior.opaque,
@@ -939,8 +1157,50 @@ class _ReaderPageState extends State<ReaderPage> {
               child: Padding(
                 padding: EdgeInsets.all(pad),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: children,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (headerVisible)
+                      SizedBox(
+                        height: headerHeight,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            key: const Key('readerPageHeader'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: headerFontSize,
+                              height: _kTipLineHeight,
+                              color: tipColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: ClipRect(
+                        child: _buildBodyTransition(
+                            pages, titleStyle, bodyStyle),
+                      ),
+                    ),
+                    SizedBox(
+                      height: footerHeight,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          footerText,
+                          key: const Key('readerPageFooter'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: footerFontSize,
+                            height: _kTipLineHeight,
+                            color: tipColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );
