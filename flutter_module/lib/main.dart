@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /about 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -27,6 +27,7 @@ import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/pending_page.dart';
+import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
@@ -94,6 +95,8 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
         '/reader': (BuildContext context) => const ReaderPage(),
+        // issue #527 阅读记录屏迁移（消费 record.overview/detail/sessions，registry 77）。
+        '/read_record': (BuildContext context) => const ReadRecordPage(),
         // 零契约屏提前迁批：/debug/widget_gallery 组件画廊（纯前端自检，零 bus 依赖）。
         '/debug/widget_gallery': (BuildContext context) => const WidgetGalleryPage(),
         // issue #527 关于页迁移（消费 app.info 契约，registry 66）。
