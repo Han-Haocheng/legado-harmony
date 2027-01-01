@@ -1,0 +1,161 @@
+[
+  {
+    "scenario": "s01_string_value",
+    "pages": [
+      {
+        "text": "c01=fields=title,value|title=[\\u5f15\\u64ce A]|value=\"engine-a\"|toString=[\\u5f15\\u64ce A]|template=[\\u5f15\\u64ce A]"
+      },
+      {
+        "text": "c02=json={\"title\":\"\\u5f15\\u64ce A\",\"value\":\"engine-a\"}"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_int_value",
+    "pages": [
+      {
+        "text": "c01=fields=title,value|title=[\\u97f3\\u8272 1]|value=42|toString=[\\u97f3\\u8272 1]|template=[\\u97f3\\u8272 1]"
+      },
+      {
+        "text": "c02=fields=title,value|title=[zero]|value=0|toString=[zero]|template=[zero]"
+      },
+      {
+        "text": "c03=fields=title,value|title=[neg]|value=-7|toString=[neg]|template=[neg]"
+      },
+      {
+        "text": "c04=json={\"title\":\"\\u97f3\\u8272 1\",\"value\":42}"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_nullable_value",
+    "pages": [
+      {
+        "text": "c01=fields=title,value|title=[\\u65e0\\u503c]|value=null|toString=[\\u65e0\\u503c]|template=[\\u65e0\\u503c]"
+      },
+      {
+        "text": "c02=json={\"title\":\"\\u65e0\\u503c\",\"value\":null}"
+      },
+      {
+        "text": "c03=fields=title,value|title=[empty-str]|value=\"\"|toString=[empty-str]|template=[empty-str]"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_title_edges",
+    "pages": [
+      {
+        "text": "c01=fields=title,value|title=[]|value=\"v0\"|toString=[]|template=[]"
+      },
+      {
+        "text": "c02=fields=title,value|title=[ ]|value=\"v1\"|toString=[ ]|template=[ ]"
+      },
+      {
+        "text": "c03=fields=title,value|title=[  padded  ]|value=\"v2\"|toString=[  padded  ]|template=[  padded  ]"
+      },
+      {
+        "text": "c04=fields=title,value|title=[line\\u000abreak]|value=\"v3\"|toString=[line\\u000abreak]|template=[line\\u000abreak]"
+      },
+      {
+        "text": "c05=fields=title,value|title=[tab\\u0009here]|value=\"v4\"|toString=[tab\\u0009here]|template=[tab\\u0009here]"
+      },
+      {
+        "text": "c06=fields=title,value|title=[\\u000d\\u000a]|value=\"v5\"|toString=[\\u000d\\u000a]|template=[\\u000d\\u000a]"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_unicode_title",
+    "pages": [
+      {
+        "text": "c01=fields=title,value|title=[\\u4e2d\\u6587\\u6807\\u9898]|value=\"u1\"|toString=[\\u4e2d\\u6587\\u6807\\u9898]|template=[\\u4e2d\\u6587\\u6807\\u9898]"
+      },
+      {
+        "text": "c02=fields=title,value|title=[emoji \\ud83d\\ude00 title]|value=\"u2\"|toString=[emoji \\ud83d\\ude00 title]|template=[emoji \\ud83d\\ude00 title]"
+      },
+      {
+        "text": "c03=fields=title,value|title=[A\\u0000B]|value=\"u3\"|toString=[A\\u0000B]|template=[A\\u0000B]"
+      },
+      {
+        "text": "c04=fields=title,value|title=[q\\\"b\\\\s]|value=\"u4\"|toString=[q\\\"b\\\\s]|template=[q\\\"b\\\\s]"
+      },
+      {
+        "text": "c05=fields=title,value|title=[ascii-only]|value=\"u5\"|toString=[ascii-only]|template=[ascii-only]"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_json_shape",
+    "pages": [
+      {
+        "text": "c01={\"title\":\"\\u5f15\\u64ce A\",\"value\":\"engine-a\"}"
+      },
+      {
+        "text": "c02={\"title\":\"\\u97f3\\u8272 1\",\"value\":42}"
+      },
+      {
+        "text": "c03={\"title\":\"\\u65e0\\u503c\",\"value\":null}"
+      },
+      {
+        "text": "c04={\"title\":\"q\\\"b\\\\s\",\"value\":\"line\\u000abreak\"}"
+      },
+      {
+        "text": "c05={\"title\":\"bool\",\"value\":true}"
+      },
+      {
+        "text": "c06=fields=title,value"
+      }
+    ]
+  },
+  {
+    "scenario": "s07_string_conversion",
+    "pages": [
+      {
+        "text": "c01=eq=true"
+      },
+      {
+        "text": "c02=call=[\\u6807\\u9898]"
+      },
+      {
+        "text": "c03=template=[\\u6807\\u9898]"
+      },
+      {
+        "text": "c04=concat=[prefix:\\u6807\\u9898]"
+      }
+    ]
+  },
+  {
+    "scenario": "s08_value_identity",
+    "pages": [
+      {
+        "text": "c01=identity=true"
+      },
+      {
+        "text": "c02=lenBefore=2"
+      },
+      {
+        "text": "c03=lenAfter=3"
+      },
+      {
+        "text": "c04=titleAfter=[list]"
+      },
+      {
+        "text": "c05=valueLen=3"
+      }
+    ]
+  },
+  {
+    "scenario": "s09_instances",
+    "pages": [
+      {
+        "text": "c01=sameRef=false"
+      },
+      {
+        "text": "c02=a=[same]|b=[same]|c=[other]"
+      },
+      {
+        "text": "c03=aTitle=[same]|aValue=[v]|cTitle=[other]|cValue=[w]"
+      }
+    ]
+  }
+]

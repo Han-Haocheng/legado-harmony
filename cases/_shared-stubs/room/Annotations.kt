@@ -20,7 +20,11 @@ annotation class Entity(
 
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS)
-annotation class Index(val value: Array<String> = [])
+annotation class Index(
+    val value: Array<String> = [],
+    /** 唯一索引：@Entity(indices = [Index(value = ["a"], unique = true)]) 的上游用法（2027-01-02 由 data 层批 D3 补齐，可选、默认 false → 既有 case 不受影响） */
+    val unique: Boolean = false,
+)
 
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.PROPERTY, AnnotationTarget.FIELD, AnnotationTarget.VALUE_PARAMETER)

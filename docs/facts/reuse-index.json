@@ -1778,6 +1778,316 @@
       "note": "2027-01-02 issue #527 PR #640 登记即声明唯一：Flutter 侧缓存维护唯一出口 = pages/cache_maintenance_page.dart（命名路由 /book/cache/maintenance，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/cache/manage/CacheMaintenanceScreen.ets；MainNavKey.ets ROUTE_CACHE_MAINTENANCE）。数据面只消费 cache.maintenance.run(action, bookUrl?, entryNames, bookUrls, limit?, cursor?) 的 scanOrphans / deleteOrphans / scanRecountTargets / 重算四 action。设备点检句柄 cacheMaintenanceReadout / cacheOrphanRow-<bookUrl> / cacheRecountRow-<bookUrl> 等。"
     },
     {
+      "id": "flutterSettingsPage",
+      "capability": "Flutter 前端设置页族（/settings 总览 + /settings/read|theme|other 深链：通用/主题/漫画/朗读/单本配置五面板逐键渲染 + 写后回读）",
+      "canonical": "flutter_module/lib/pages/settings_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/settings_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "设置页",
+        "设置",
+        "settings",
+        "settings_page",
+        "settings_page.dart",
+        "/settings",
+        "/settings/read",
+        "/settings/theme",
+        "/settings/other",
+        "SettingsPage"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧设置页族唯一出口 = pages/settings_page.dart（命名路由 /settings、/settings/read、/settings/theme、/settings/other 共用，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/main/routes/SettingsRouteScreen.ets → ui/config/ConfigHost；MainNavKey.ets ROUTE_SETTINGS / ROUTE_SETTINGS_READ / ROUTE_SETTINGS_THEME / ROUTE_SETTINGS_OTHER）。数据面只消费现有 28 点契约 settings.read / settings.update / settings.theme.get / settings.theme.set / settings.manga.get / settings.manga.update / settings.readAloud.get / settings.readAloud.update / settings.readBookConfig / settings.updateBookConfig，不新增能力点；另读取 shelf.listBooks（settings_page.dart:511）用于「单本配置」面板选书；页面源 PR #521（#518 B1，字段面后由 #527 B1.5-P1 铺开）。设备点检句柄 settingsReadout / btnSettingsSectionBack / settingsUnavailable。"
+    },
+    {
+      "id": "flutterPendingPage",
+      "capability": "Flutter 前端迁移中功能清单页（/pending 路由：静态 7 项迁移清单 + EmptyState 说明，零 bus 调用）",
+      "canonical": "flutter_module/lib/pages/pending_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/pending_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "迁移中功能",
+        "迁移中清单",
+        "pending",
+        "pending_page",
+        "pending_page.dart",
+        "/pending",
+        "PendingPage"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧迁移中清单页唯一出口 = pages/pending_page.dart（命名路由 /pending，main.dart routes 唯一入口；/pending 是清单承载页、不是 MainNavKey.ets ROUTE_* 路由，计数不计入 53 条；对应 PR #534）。当前静态清单 7 项（source/book/edit、source/rss/manage·source/rss/edit、rss/source/debug、ai/chat、book/read/manga、book/read/video、web/view，共 8 条路由）；文本阅读器 /reader 不在清单内，改为直达可达。零 bus 调用，空态复用 widgets/empty_state.dart（keyEmptyState）。设备点检句柄 pendingReadout。"
+    },
+    {
+      "id": "flutterReaderPage",
+      "capability": "Flutter 前端文本阅读器屏（/reader 路由：reader.chapters.list/chapter.content/progress.get/progress.up/style.get/style.set + reader.progress 事件，页级分页 + 页眉页脚 + 样式调节面板）",
+      "canonical": "flutter_module/lib/pages/reader_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/reader_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "文本阅读器",
+        "阅读器",
+        "阅读屏",
+        "reader",
+        "reader_page",
+        "reader_page.dart",
+        "/reader",
+        "ReaderPage"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧文本阅读器唯一出口 = pages/reader_page.dart（命名路由 /reader，main.dart routes 唯一入口；arguments=bookUrl 字符串或 Map{bookUrl, chapterIndex}；对应 ArkTS MainNavGraph.ets:515-522 → ReaderShell（MainNavKey.ets ROUTE_READ_BOOK='book/read'，Flutter 仅文本形态，漫画/视频仍属未迁）。数据面只消费 reader.chapters.list / reader.chapter.content / reader.progress.get / reader.progress.up / reader.style.get / reader.style.set；事件 reader.progress 消费。页面源 PR #547（批一）/#574（批二）/#586（批三）及 #527 批四（页眉页脚/翻页动画/样式字段落地补全）。设备点检句柄 readerChapterBanner / readerPageReadout / readerStyleReadout / readerPageView / readerPageIndicator / btnReaderPrev / btnReaderNext / btnReaderToc / readerTocSheet / readerTocItem<i> / btnReaderStyle / readerStylePanel 等。"
+    },
+    {
+      "id": "flutterCastCapsuleStylePage",
+      "capability": "Flutter 前端朗读胶囊样式屏（/book/readaloud/cast/capsule_style 路由：capsuleStyle.get/set 三类签 + 滑杆/取色弹层/预览条即时落盘）",
+      "canonical": "flutter_module/lib/pages/cast_capsule_style_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/cast_capsule_style_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "朗读胶囊样式",
+        "胶囊样式",
+        "cast_capsule_style",
+        "cast_capsule_style_page",
+        "cast_capsule_style_page.dart",
+        "/book/readaloud/cast/capsule_style",
+        "CastCapsuleStylePage",
+        "CastCapsuleStyleScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #643 登记即声明唯一：Flutter 侧朗读胶囊样式唯一出口 = pages/cast_capsule_style_page.dart（命名路由 /book/readaloud/cast/capsule_style，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/readaloud/cast/CastCapsuleStyleScreen.ets；MainNavKey.ets ROUTE_CAST_CAPSULE_STYLE）。数据面只消费 capsuleStyle.get / capsuleStyle.set（三类 type 各自草稿，回包全量回填即时落盘）；无选图/落盘契约，底图行只保留信息位。设备点检句柄 capsuleStyleBack / capsuleStyleTitle / capsuleStyleEmpty / capsuleStyleReadout / capsuleStyleTabs / capsuleStyleTab-<type> / capsuleStyle-<type>-summary 等。"
+    },
+    {
+      "id": "flutterRemoteServersPage",
+      "capability": "Flutter 前端远程服务器管理屏（/import/remote 路由：remoteServer.list/save/delete + settings.read/update(importBook) 当前服务器）",
+      "canonical": "flutter_module/lib/pages/remote_servers_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/remote_servers_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "远程服务器",
+        "远程服务器管理",
+        "remote_servers",
+        "remote_servers_page",
+        "remote_servers_page.dart",
+        "/import/remote",
+        "RemoteServersPage",
+        "RemoteBookScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #647 登记即声明唯一：Flutter 侧远程服务器管理唯一出口 = pages/remote_servers_page.dart（命名路由 /import/remote，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/import/RemoteBookScreen.ets；MainNavKey.ets ROUTE_IMPORT_REMOTE）。数据面只消费 remoteServer.list / remoteServer.save / remoteServer.delete 与 settings.read / settings.update(entity=importBook) 当前服务器（remoteServer.select 由 settings 面覆盖）；行内 config 含凭据，不显示/不回显/不落读数行。设备点检句柄 remoteServersReadout / remoteServersBack / remoteServersList / remoteServersCurrentCard / remoteServerEditor / remoteServerNameField / remoteServerConfigField 等。"
+    },
+    {
+      "id": "flutterBookKnowledgePage",
+      "capability": "Flutter 前端知识屏（/book/knowledge 路由：knowledge.list/save/delete 人物/事件/知识三 tab + 列表/详情/编辑，bookUrl 缺省走书架选书）",
+      "canonical": "flutter_module/lib/pages/book_knowledge_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/book_knowledge_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "知识屏",
+        "人物事件知识",
+        "book_knowledge",
+        "book_knowledge_page",
+        "book_knowledge_page.dart",
+        "/book/knowledge",
+        "BookKnowledgePage",
+        "BookKnowledgeRouteScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #654 登记即声明唯一：Flutter 侧知识屏唯一出口 = pages/book_knowledge_page.dart（命名路由 /book/knowledge，arguments=bookUrl 字符串或 Map{bookUrl}；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/knowledge/BookKnowledgeRouteScreen.ets → BookKnowledgeScreens 等；MainNavKey.ets ROUTE_BOOK_KNOWLEDGE）。数据面只消费 knowledge.list / knowledge.save / knowledge.delete（kind=knowledge/character/event，分页信封 limit 默认 50）；无 bookUrl 时用 shelf.listBooks / shelf.getBook 选书，不调 knowledge.*。设备点检句柄 bookKnowledgeReadout / bookKnowledgeTab-character|event|knowledge / bookKnowledgePickBook / bookKnowledgeAdd / bookKnowledgeRoleFilter-<role> / bookKnowledgeTypeFilter-<type> 等。"
+    },
+    {
+      "id": "flutterSearchContentPage",
+      "capability": "Flutter 前端书内搜索屏（/book/searchContent 路由：searchContent.run + searchContent.history.list/save/delete + shelf.getBook，关键词高亮/历史范围切换/跳章）",
+      "canonical": "flutter_module/lib/pages/search_content_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/search_content_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书内搜索",
+        "搜索内容",
+        "search_content",
+        "search_content_page",
+        "search_content_page.dart",
+        "/book/searchContent",
+        "SearchContentPage",
+        "SearchContentScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #659 登记即声明唯一：Flutter 侧书内搜索唯一出口 = pages/search_content_page.dart（命名路由 /book/searchContent，arguments=Map{bookUrl, searchWord}（兼容 bookUrl 字符串）；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/searchContent/SearchContentScreen.ets；MainNavKey.ets ROUTE_SEARCH_CONTENT）。数据面只消费 searchContent.run / searchContent.history.list / searchContent.history.save / searchContent.history.delete / shelf.getBook（当前章标记）；点击结果跳 /reader（Map{bookUrl, chapterIndex}）。设备点检句柄 searchContentReadout / searchContentBack / searchContentInput / searchContentSubmit / searchContentStop / searchContentScopeToggle / searchContentJump / searchContentHistoryList 等。"
+    },
+    {
+      "id": "flutterExplorePage",
+      "capability": "Flutter 前端发现页（/explore/show 路由：explore.kinds/explore.books + source.list + shelf.addBook，分类页签 + 3 列书单网格 + 分页/刷新）",
+      "canonical": "flutter_module/lib/pages/explore_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/explore_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "发现页",
+        "发现",
+        "explore",
+        "explore_page",
+        "explore_page.dart",
+        "/explore/show",
+        "ExplorePage",
+        "ExploreSourcePage"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #660 登记即声明唯一：Flutter 侧发现页唯一出口 = pages/explore_page.dart（命名路由 /explore/show，arguments=ExploreShowParam 形状 Map{bookSourceUrl} 或 String bookSourceUrl；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/main/explore/ExploreSourcePage.ets；MainNavKey.ets ROUTE_EXPLORE_SHOW）。数据面只消费 explore.kinds / explore.books / source.list / shelf.addBook；未带源参数时先列 source.list 选源。设备点检句柄 exploreReadout / explorePickSource / exploreSourceSheetList / exploreSource-<url> / exploreKindsBar / exploreKind-<index> / exploreBook-<index> / exploreLoadMore / exploreBookSheet / exploreAddShelf 等。"
+    },
+    {
+      "id": "flutterGlobalSearchPage",
+      "capability": "Flutter 前端全局搜索屏（/search 路由：search.book.run + search.progress 事件 + search.book.addShelf + 搜索历史/范围 + rssSource.list/rss.article.listByOrigin + shelf.listBooks，书籍/发现/订阅三域）",
+      "canonical": "flutter_module/lib/pages/global_search_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/global_search_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "全局搜索",
+        "搜索屏",
+        "global_search",
+        "global_search_page",
+        "global_search_page.dart",
+        "/search",
+        "GlobalSearchPage",
+        "GlobalSearchScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #666 登记（PR #694 补 search.book.addShelf）即声明唯一：Flutter 侧全局搜索唯一出口 = pages/global_search_page.dart（命名路由 /search，arguments=String 关键字或 Map{key, scopeRaw}；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/main/search/GlobalSearchScreen.ets；MainNavKey.ets ROUTE_SEARCH）。数据面只消费 search.book.run / search.book.addShelf / search.history.list|save|delete / search.scope.groups / search.scope.sources / rssSource.list / rss.article.listByOrigin / shelf.listBooks；事件 search.progress（逐源 + 整 run 终帧）。设备点检句柄 globalSearchBack / globalSearchReadout / globalSearchQuery / globalSearchSubmit / globalSearchDomain / globalSearchScopeChange / globalSearchScopeSheet / globalSearchRefresh 等。"
+    },
+    {
+      "id": "flutterBookSourceDebugPage",
+      "capability": "Flutter 前端书源调试屏（/source/book/debug 路由：debug.book.start/stop/reset + debug.event 事件 topic + source.get，目标 chips + 事件流 + 过滤/停止）",
+      "canonical": "flutter_module/lib/pages/book_source_debug_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/book_source_debug_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书源调试",
+        "源调试",
+        "book_source_debug",
+        "book_source_debug_page",
+        "book_source_debug_page.dart",
+        "/source/book/debug",
+        "BookSourceDebugPage",
+        "BookSourceDebugScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #673 登记即声明唯一：Flutter 侧书源调试唯一出口 = pages/book_source_debug_page.dart（命名路由 /source/book/debug，arguments=sourceUrl 字符串或 Map{sourceUrl}（缺省空串）；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/source/debug/BookSourceDebugScreen.ets；MainNavKey.ets ROUTE_BOOK_SOURCE_DEBUG）。数据面只消费 debug.book.start / debug.book.stop / debug.book.reset / source.get；事件 debug.event（初始快照补发 + Completed 终帧 done=true）。设备点检句柄 bookSourceDebugBack / bookSourceDebugClear / bookSourceDebugReadout / bookSourceDebugSource / bookSourceDebugStatus / bookSourceDebugTarget-<key> / bookSourceDebugQuery / bookSourceDebugFilter-<key> / bookSourceDebugStart / bookSourceDebugStop / bookSourceDebugEvent-<index> 等。"
+    },
+    {
+      "id": "flutterBackupPage",
+      "capability": "Flutter 前端备份与恢复屏（/settings/backup 路由：backup.export/backup.import + bookmark.list，导出/导入两入口 + 书签数；backup.restore 已注册但页面尚未接线）",
+      "canonical": "flutter_module/lib/pages/backup_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/backup_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "备份与恢复",
+        "备份恢复",
+        "backup",
+        "backup_page",
+        "backup_page.dart",
+        "/settings/backup",
+        "BackupPage",
+        "BackupRouteScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #689 登记即声明唯一：Flutter 侧备份恢复唯一出口 = pages/backup_page.dart（命名路由 /settings/backup，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets；MainNavKey.ets ROUTE_SETTINGS_BACKUP）。数据面当前只调用 backup.export / backup.import / bookmark.list（全量备份口径，无三开关；backup.restore 批 4c #692 已注册，本页尚未接线，保留不可用说明卡、不伪造恢复写入）。设备点检句柄 backupReadout / backupBack / backupList / backupBookmarkCard / backupBookmarkCount / backupExportButton / backupImportButton / backupExportSummary 等。"
+    },
+    {
+      "id": "flutterImportLocalPage",
+      "capability": "Flutter 前端本地导入屏（/import/local 路由：book.importLocal 宿主 picker 导入 + Book[] 9 字段结果投影）",
+      "canonical": "flutter_module/lib/pages/import_local_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/import_local_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "本地导入",
+        "导入本地",
+        "import_local",
+        "import_local_page",
+        "import_local_page.dart",
+        "/import/local",
+        "ImportLocalPage",
+        "ImportBookScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #691 登记即声明唯一：Flutter 侧本地导入唯一出口 = pages/import_local_page.dart（命名路由 /import/local，无路由参数；可选 arguments=List<String> 或 Map{uris} 透传 book.importLocal(uris)；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/import/ImportBookScreen.ets；MainNavKey.ets ROUTE_IMPORT_LOCAL）。数据面只消费 book.importLocal（无参走宿主 picker ≤20 + 后缀过滤；uris 走同一 importGivenFiles 流水线）；桥面无 picker/stat 契约，待导入列表/筛选/排序在 Flutter 合成一步并如实标注。另在导入成功后回读 shelf.listBooks（import_local_page.dart:348）核对书架总数。设备点检句柄 importLocalReadout / importLocalBack / importLocalPick / importLocalStatus / importLocalBusy / importLocalEmpty / importLocalList / importLocalResultCount 等。"
+    },
+    {
+      "id": "flutterMultittsImportPage",
+      "capability": "Flutter 前端 MultiTTS 语音包导入屏（/book/readaloud/multitts/import 路由：multitts.inspect/multitts.import 预检 + 阻断提示 + 导入结果）",
+      "canonical": "flutter_module/lib/pages/multitts_import_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/multitts_import_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "MultiTTS 导入",
+        "语音包导入",
+        "multitts_import",
+        "multitts_import_page",
+        "multitts_import_page.dart",
+        "/book/readaloud/multitts/import",
+        "MultiTtsImportPage",
+        "MultiTtsImportScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #695 登记即声明唯一：Flutter 侧 MultiTTS 语音包导入唯一出口 = pages/multitts_import_page.dart（命名路由 /book/readaloud/multitts/import，无路由参数；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/readaloud/multitts/MultiTtsImportScreen.ets；MainNavKey.ets ROUTE_MULTITTS_IMPORT）。数据面只消费 multitts.inspect / multitts.import；无 picker 契约，改路径输入框如实标注差异。设备点检句柄 multiTtsImportReadout / multiTtsImportBanner / multiTtsImportPathField / multiTtsImportInspect / multiTtsImportBusy / multiTtsImportPrecheck / multiTtsImportCount / multiTtsImportFatal / multiTtsImportConfirm / multiTtsImportResult 等。"
+    },
+    {
+      "id": "flutterAudioPlayPage",
+      "capability": "Flutter 前端听书播放屏（/book/audio/play 路由：audio.control 动作控制 + audio.state 事件状态 + audio.playlist.get 目录 + shelf.getBook 页头）",
+      "canonical": "flutter_module/lib/pages/audio_play_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/audio_play_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "听书播放",
+        "听书",
+        "音频播放",
+        "audio_play",
+        "audio_play_page",
+        "audio_play_page.dart",
+        "/book/audio/play",
+        "AudioPlayPage",
+        "AudioPlayScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #699 登记即声明唯一：Flutter 侧听书播放屏唯一出口 = pages/audio_play_page.dart（命名路由 /book/audio/play；arguments=bookUrl 字符串或 Map{bookUrl}；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/audio/AudioPlayScreen.ets；MainNavKey.ets:55 ROUTE_AUDIO_PLAY）。数据面只消费 audio.control / audio.playlist.get / shelf.getBook；事件 audio.state 消费（BusHub.events 广播流）；不新增 bus 点；唤醒锁/媒体控制兼容/播放地址复制/编辑书源按契约缺口不造按钮，页内缺口文案如实列出。设备点检句柄 audioPlayBack / audioPlayTitle / audioPlayMore / audioPlayAuthor / audioPlayChapterTitle / audioPlayModeInfo / audioPlayStatus / audioPlayLyricsEmpty / audioPlayPosition / audioPlayDuration / audioPlayProgressSlider / audioPlayPrev / audioPlayPlayPause / audioPlayNext / audioPlayChapters / audioPlaySpeed / audioPlayTimer / audioPlayMode / audioPlayError / audioPlayReadout / audioPlayChapterSheet / audioPlayMoreSheet / audioPlaySpeedSheet / audioPlayTimerSheet / audioPlaySkipCreditsSheet / audioPlayGainSheet / audioPlayCoverRatioSheet / audioPlayMoreGaps 等。"
+    },
+    {
       "id": "flutterReplaceRuleModel",
       "capability": "Flutter 侧 ReplaceRule 实体投影（13 字段 fromMap/toJson，替换规则列表/编辑页共用）：flutter_module 唯一模型出口",
       "canonical": "flutter_module/lib/models/replace_rule.dart",
@@ -2667,6 +2977,11 @@
       "counterpart": "mangaSettingsPanel",
       "reason": "同 mangaSettingsPanel 节的五条（作用域不同 / 各行 9 行独占 / 3 组同字段差异 / 搜索背书唯一 / 上游两个 Kotlin 文件同构）",
       "evidence": "同上（该豁免另一侧复算链）：MangaConfigScreen.ets:74-77（save→SettingsGateways.manga.update，行调用点 :141/:158/:174/:188/:201/:215/:228/:240/:251/:262/:276/:290/:301/:312/:323/:335/:351/:365/:376/:387/:409/:422/:439/:455/:466）、:109-131（ColorPickerSheet 取色回写全局 background）、:525-555（MANGA_SETTING_SPECS）；对照阅读页写入链 MangaSettingsView.ets:40-41/:272-291/:320-333 → MangaReaderView.ets:889-905/:381-393 → MangaReaderModel.ets:324-353（书级）/ :360-363、:630-644（全局）；搜索背书 ui/config/search/SettingsSearchCatalog.ets:11/:55-56；上游 git show 2e2c63c3a7d2786719919fd0b11a197af9cf29bd 实读 909/305 行（2026-12-16）"
+    },
+    {
+      "id": "dataD3UpstreamEntities",
+      "what": "data/entities 上游实体 1:1 文件（data 层批 D3：BgmPoolEntities / BookKnowledge / ReadAloudSpeech / VoicePoolEntities 拆出的 16 个同名 .ets）与 constant/LocalPreferenceKeys.ets（LocalPreferences 48 键）",
+      "criteria": "AGENTS.md §5.1 data/** 白名单 + 上游依据：pin 2e2c63c3 的 app/src/main/java/io/legado/app/data/entities/{BgmPoolEntities,BookKnowledge,ReadAloudSpeech,VoicePoolEntities}.kt 与 data/local/preferences/LocalPreferences.kt；每类全仓仅 1 处声明（无内联第二套）；golden cases/data-d3-entities（5 场景 / 84 项）"
     }
   ]
 }
