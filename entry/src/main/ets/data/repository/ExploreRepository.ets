@@ -6,9 +6,9 @@ import { BookSource } from '../entities/BookSource';
 import { BookSourcePart } from '../entities/BookSourcePart';
 import { ExploreKind } from '../entities/rule/ExploreKind';
 import { SearchBook } from '../entities/SearchBook';
-import { RuleData } from '../../model/analyzeRule/AnalyzeRule';
+import { RuleData } from '../../model/analyzeRule/RuleData';
 import { WebBook } from '../../model/webBook/WebBook';
-import { ExploreBooksGateway } from '../../domain/usecase/ExploreBooksUseCase';
+import { ExploreBooksGateway } from '../../domain/gateway/ExploreBooksGateway';
 
 /**
  * 发现/探索仓储。上游：`app/src/main/java/io/legado/app/data/repository/ExploreRepository.kt`（117 行）。
@@ -17,9 +17,10 @@ import { ExploreBooksGateway } from '../../domain/usecase/ExploreBooksUseCase';
  *
  * 形态差异：上游 3 个 `Flow`（书架项 / 发现分组 / 发现书源）→ 本端一次性 Promise 快照。
  *
- * 网关接口：`ExploreBooksGateway` 直接用 domain/usecase/ExploreBooksUseCase.ets 的那一份
- *   （getBookSource / copyWithTemporaryVariable / exploreBooks / saveSearchBooks），本文件不再就地
- *   声明同形接口 —— 两份同名接口会让「本仓储能不能当 usecase 的网关」退化成隐式结构匹配，ArkTS 不支持。
+ * 网关接口：`ExploreBooksGateway` 用 canonical domain/gateway/ExploreBooksGateway.ets（上游
+ *   domain/gateway/ExploreBooksGateway.kt：getBookSource / exploreBooks / saveSearchBooks）。
+ *   本类另保留 copyWithTemporaryVariable（上游是 BookSource.copy().setTemporaryVariable，本端 BookSource
+ *   没有 temporaryVariable 的平台替身，由 ExploreBooksUseCase 的本地端口 ExploreBooksSourceGateway 承接）。
  *   `ExploreRepository` 上游是定义在同一个 .kt 里的接口，本端同样就地声明。
  *
  * TODO(依赖缺口·两处显式失败，不造替身)：
@@ -121,8 +122,8 @@ export class ExploreRepositoryImpl implements ExploreRepository, ExploreBooksGat
   }
 
   /**
-   * 上游 ExploreBooksGateway.copyWithTemporaryVariable：
-   *   `BookSource.copy().also { setTemporaryVariable(args) }`。
+   * 平台替身端口（非上游 gateway 方法；上游是 `BookSource.copy().also { setTemporaryVariable(args) }`）：
+   *   由 ExploreBooksUseCase 的 ExploreBooksSourceGateway 承接。
    * 产品 BookSource 还没有 temporaryVariable（实体文件头已登记该缺口），这里**显式失败**而不是原样返回 ——
    * 静默丢掉 args 会让依赖源自定义变量的模板取值不对，却看不出任何差异。
    * 可达性：ExploreBooksUseCase.resolveRequest 只在 args 非空时调用；发现页固定传 null，故当前不可达。

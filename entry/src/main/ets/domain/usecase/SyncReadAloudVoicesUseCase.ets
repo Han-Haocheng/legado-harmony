@@ -1,6 +1,6 @@
-import { ReadAloudVoiceEntity } from '../../data/entities/ReadAloudVoiceEntity';
 import { sha256Hex } from '../model/readaloud/SpeechHash';
-import { VoiceCatalogEntry } from '../model/readaloud/ReadAloudSpeechModels';
+import { ReadAloudVoice, VoiceCatalogEntry } from '../model/readaloud/ReadAloudSpeechModels';
+import { ReadAloudVoiceGateway } from '../gateway/ReadAloudVoiceGateway';
 
 /**
  * 上游 domain/usecase/SyncReadAloudVoicesUseCase.kt（103 行）的 1:1 落地。
@@ -12,11 +12,10 @@ import { VoiceCatalogEntry } from '../model/readaloud/ReadAloudSpeechModels';
  *  - 回收阶段只处理 `managedBy in managedSources` 且命中 managedScope 的行：
  *    engineType 在 removeMissingEngineTypes 里直接删，否则置 available=false。
  *
- * TODO(接入)：
- *  1. 上游 ReadAloudSpeechModels.kt 的 VoiceCatalogEntry 从规范路径 domain/model/readaloud/ReadAloudSpeechModels.ets import；
- *  2. 上游 domain/gateway/ReadAloudVoiceGateway.kt 未移植 → 同名端口；产品实体用 data/entities/ReadAloudVoiceEntity
- *     （字段与上游 ReadAloudVoice 逐个对齐，可直接当行类型）；
- *  3. **稳定 id 已落地**：上游 SpeechIdentity.voiceId 用 SHA-256(`engineType\0engineId\0speakerId`).take(32)，
+ * 依赖（已收口）：VoiceCatalogEntry / ReadAloudVoice 从规范路径 domain/model/readaloud/ReadAloudSpeechModels.ets import；
+ *   ReadAloudVoiceGateway 从 canonical domain/gateway/ReadAloudVoiceGateway.ets import（上游 13 个成员，行类型用 domain 模型
+ *   ReadAloudVoice，与上游签名一致）。
+ * **稳定 id 已落地**：上游 SpeechIdentity.voiceId 用 SHA-256(`engineType\0engineId\0speakerId`).take(32)，
  *     现由 `domain/model/readaloud/SpeechHash.ets` 的 sha256Hex（纯 TS，与 Node crypto 对拍 0 差异）提供；
  *     stableId() 按其口径生成，**不用 MD5**（MD5 会写出与上游不同的 id，同一音色会重复入库）。
  */
@@ -43,17 +42,6 @@ class IncomingVoicePair {
   }
 }
 
-export interface ReadAloudVoiceGateway {
-  /** 上游 `withTransaction { ... }`：整段同步在一个事务里 */
-  withTransaction<T>(action: () => Promise<T>): Promise<T>;
-
-  getVoices(): Promise<ReadAloudVoiceEntity[]>;
-
-  upsertVoice(voice: ReadAloudVoiceEntity): Promise<void>;
-
-  deleteVoice(voice: ReadAloudVoiceEntity): Promise<void>;
-}
-
 export class SyncReadAloudVoicesUseCase {
   private readonly voiceGateway: ReadAloudVoiceGateway;
 
@@ -67,11 +55,11 @@ export class SyncReadAloudVoicesUseCase {
    */
   async invoke(entries: VoiceCatalogEntry[], managedSources: Set<string>,
     removeMissingEngineTypes: Set<string> = new Set<string>(),
-    managedScope: (voice: ReadAloudVoiceEntity) => boolean = (voice: ReadAloudVoiceEntity): boolean => true,
+    managedScope: (voice: ReadAloudVoice) => boolean = (voice: ReadAloudVoice): boolean => true,
     now: number = Date.now()): Promise<SyncReadAloudVoicesResult> {
     return this.voiceGateway.withTransaction(async (): Promise<SyncReadAloudVoicesResult> => {
-      const existing: ReadAloudVoiceEntity[] = await this.voiceGateway.getVoices();
-      const existingById: Map<string, ReadAloudVoiceEntity> = new Map<string, ReadAloudVoiceEntity>();
+      const existing: ReadAloudVoice[] = await this.voiceGateway.getVoices();
+      const existingById: Map<string, ReadAloudVoice> = new Map<string, ReadAloudVoice>();
       for (const voice of existing) {
         existingById.set(voice.id, voice);
       }
@@ -96,7 +84,7 @@ export class SyncReadAloudVoicesUseCase {
       for (const pair of incoming) {
         const entry: VoiceCatalogEntry = pair.entry;
         const id: string = pair.id;
-        const old: ReadAloudVoiceEntity | undefined = existingById.get(id);
+        const old: ReadAloudVoice | undefined = existingById.get(id);
         const metadataChanged: boolean = old === undefined ||
           old.engineType !== entry.engineType ||
           old.engineId !== entry.engineId ||
@@ -113,7 +101,7 @@ export class SyncReadAloudVoicesUseCase {
         } else {
           revision = Math.max(entry.sourceRevision, old.revision);
         }
-        const voice: ReadAloudVoiceEntity = new ReadAloudVoiceEntity();
+        const voice: ReadAloudVoice = new ReadAloudVoice();
         voice.id = id;
         voice.engineType = entry.engineType;
         voice.engineId = entry.engineId;
@@ -155,7 +143,7 @@ export class SyncReadAloudVoicesUseCase {
           await this.voiceGateway.deleteVoice(voice);
         } else if (voice.available) {
           unavailable++;
-          const stale: ReadAloudVoiceEntity = SyncReadAloudVoicesUseCase.copyVoice(voice);
+          const stale: ReadAloudVoice = SyncReadAloudVoicesUseCase.copyVoice(voice);
           stale.available = false;
           stale.updatedAt = now;
           await this.voiceGateway.upsertVoice(stale);
@@ -175,7 +163,7 @@ export class SyncReadAloudVoicesUseCase {
   }
 
   /** 上游 data class 的 `voice != old`（结构化不等）。 */
-  private static sameVoice(left: ReadAloudVoiceEntity, right: ReadAloudVoiceEntity): boolean {
+  private static sameVoice(left: ReadAloudVoice, right: ReadAloudVoice): boolean {
     return left.id === right.id && left.engineType === right.engineType && left.engineId === right.engineId &&
       left.speakerId === right.speakerId && left.displayName === right.displayName &&
       left.traitsJson === right.traitsJson && left.emotionCatalogJson === right.emotionCatalogJson &&
@@ -186,8 +174,8 @@ export class SyncReadAloudVoicesUseCase {
   }
 
   /** 上游 data class 的 `copy(available = false, updatedAt = now)` */
-  private static copyVoice(voice: ReadAloudVoiceEntity): ReadAloudVoiceEntity {
-    const copy: ReadAloudVoiceEntity = new ReadAloudVoiceEntity();
+  private static copyVoice(voice: ReadAloudVoice): ReadAloudVoice {
+    const copy: ReadAloudVoice = new ReadAloudVoice();
     copy.id = voice.id;
     copy.engineType = voice.engineType;
     copy.engineId = voice.engineId;

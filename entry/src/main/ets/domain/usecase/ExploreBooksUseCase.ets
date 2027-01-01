@@ -1,14 +1,15 @@
 import { BookSource } from '../../data/entities/BookSource';
 import { SearchBook } from '../../data/entities/SearchBook';
+import { ExploreBooksGateway } from '../gateway/ExploreBooksGateway';
 
 /**
  * 上游 domain/usecase/ExploreBooksUseCase.kt（84 行）的 1:1 落地。
  *
- * TODO(接入) 三处：
- *  1. 上游 domain/gateway/ExploreBooksGateway.kt 未移植 → 同名端口；
- *  2. 上游 `BookSource.copy().also { setTemporaryVariable(args) }` 产品 BookSource 没有对应方法 →
- *     端口上开一个 `copyWithTemporaryVariable`，接入时换成实体自带的实现（语义：副本 + 临时变量，不改源对象）；
- *  3. 上游 `SearchRepository.saveSearchBooks` 未移植 → 端口 `saveSearchBooks`。
+ * 网关：canonical ExploreBooksGateway（domain/gateway/ExploreBooksGateway.ets，上游 3 个方法）。
+ * TODO(接入)：
+ *  1. 上游 `BookSource.copy().also { setTemporaryVariable(args) }` 产品 BookSource 没有对应方法 →
+ *     本地平台替身 ExploreBooksSourceGateway.copyWithTemporaryVariable 承接（ExploreRepositoryImpl 实现，
+ *     语义：副本 + 临时变量，不改源对象），接入时换成实体自带的实现。
  * 排名模块两处循环条件（<20 本 且 <3 页、后一页抛错即止）与上游逐字一致。
  */
 export class SourceNotFound extends Error {
@@ -45,14 +46,10 @@ export class ExploreResult {
   }
 }
 
-export interface ExploreBooksGateway {
-  getBookSource(sourceUrl: string): Promise<BookSource | null>;
-
+/** 网关端口：canonical ExploreBooksGateway（上游 3 方法）+ 本端平台替身 copyWithTemporaryVariable */
+export interface ExploreBooksSourceGateway extends ExploreBooksGateway {
+  /** 上游是 BookSource.copy().setTemporaryVariable(args)；本端 BookSource 未搬 temporaryVariable */
   copyWithTemporaryVariable(source: BookSource, args: string): BookSource;
-
-  exploreBooks(source: BookSource, url: string, page: number, key: string | null): Promise<SearchBook[]>;
-
-  saveSearchBooks(books: SearchBook[]): Promise<void>;
 }
 
 export class ExploreBooksUseCase {
@@ -61,9 +58,9 @@ export class ExploreBooksUseCase {
   /** 排名类模块自动加载的最大页数 */
   static readonly MAX_RANKING_PAGES: number = 3;
 
-  private readonly gateway: ExploreBooksGateway;
+  private readonly gateway: ExploreBooksSourceGateway;
 
-  constructor(gateway: ExploreBooksGateway) {
+  constructor(gateway: ExploreBooksSourceGateway) {
     this.gateway = gateway;
   }
 

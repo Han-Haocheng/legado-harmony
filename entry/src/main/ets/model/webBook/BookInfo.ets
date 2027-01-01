@@ -14,7 +14,8 @@
 import { Book } from '../../data/entities/Book';
 import { BookInfoRule, BookSource } from '../../data/entities/BookSource';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
-import { AnalyzeRule, RuleData } from '../analyzeRule/AnalyzeRule';
+import { AnalyzeRule } from '../analyzeRule/AnalyzeRule';
+import { RuleData } from '../analyzeRule/RuleData';
 import { Debug } from '../Debug';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
 import { BookHelp } from '../../help/book/BookHelp';

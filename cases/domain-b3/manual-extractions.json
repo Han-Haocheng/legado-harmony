@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.data.entities.BookSourcePart",
+    "io.legado.app.data.entities.SearchBook",
+    "io.legado.app.data.entities.Book",
+    "io.legado.app.data.entities.BookChapter",
+    "io.legado.app.data.entities.TranslationCache",
+    "io.legado.app.domain.model.BookSearchScope",
+    "io.legado.app.domain.gateway.MangaReaderSession",
+    "kotlinx.coroutines.flow.Flow",
+    "androidx.annotation.Keep"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.data.entities.BookSource",
+      "path": "stubs/data_entities_BookSource.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：BookSearchGateway / ExploreBooksGateway 只在签名里引用该实体的类型，本切片不读字段。 */\nclass BookSource\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSourcePart",
+      "path": "stubs/data_entities_BookSourcePart.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：BookSearchGateway 的返回类型只做类型身份，不读字段。 */\nclass BookSourcePart\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.SearchBook",
+      "path": "stubs/data_entities_SearchBook.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：两个网关签名里的列表元素类型，本切片不读字段。 */\nclass SearchBook\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.Book",
+      "path": "stubs/data_entities_Book.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：DictionaryGateway / TranslationCacheGateway 参数类型只做类型身份（真实实体依赖 Room/Android）。 */\nclass Book\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookChapter",
+      "path": "stubs/data_entities_BookChapter.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：TranslationCacheGateway 参数类型只做类型身份。 */\nclass BookChapter\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.TranslationCache",
+      "path": "stubs/data_entities_TranslationCache.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：TranslationCacheGateway 的缓存块返回类型只做类型身份。 */\nclass TranslationCache\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.BookSearchScope",
+      "path": "stubs/domain_model_BookSearchScope.kt",
+      "content": "package io.legado.app.domain.model\n\n/** 边界替身：BookSearchGateway.getBookSourceParts 的参数类型只做类型身份（上游该类依赖 kotlinx.serialization）。 */\nclass BookSearchScope\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.MangaReaderSession",
+      "path": "stubs/domain_gateway_MangaReaderSession.kt",
+      "content": "package io.legado.app.domain.gateway\n\n/** 边界替身：MangaReaderSessionFactory.create 的返回类型只做类型身份（上游该类依赖 Flow / manga 模型）。 */\ninterface MangaReaderSession\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "path": "stubs/kotlinx_coroutines_flow_Flow.kt",
+      "content": "package kotlinx.coroutines.flow\n\n/** 边界替身：ReadAloudVoiceGateway 两个 observe 成员的返回类型只做类型身份。 */\ninterface Flow<out T>\n"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx_annotation_Keep.kt",
+      "content": "package androidx.annotation\n\n/** 边界替身：TranslationModels.kt 的 @Keep 注解（R8 保留用，与行为无关）。 */\nannotation class Keep\n"
+    }
+  ]
+}
