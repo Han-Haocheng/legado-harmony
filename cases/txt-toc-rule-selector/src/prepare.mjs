@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertProductPins } from '../../../scripts/case-product-pin.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CASE_ROOT = join(HERE, '..');
@@ -12,18 +13,28 @@ const REPO = join(CASE_ROOT, '..', '..');
 const TREE = join(CASE_ROOT, '.tmp', 'tree');
 const ETS = 'entry/src/main/ets';
 
+const PINS = [
+  ['entry/src/main/ets/data/entities/TxtTocRule.ets', 'b0958b5af9ddd00165534d9b023158f202d740b217b538747af77c920a1d00fc'],
+  ['entry/src/main/ets/model/localBook/TxtTocRuleSelector.ets', '82b5e56ccbb9fd112570cd497d6b2b3cfaad4df4c20c5db8d13669697f20c839'],
+  ['entry/src/main/ets/service/localBook/Utils.ets', '11f9e50b67f42ec638c7c9f84ca5d53089c94fb32ff4d22c41c8812ead8d6c77'],
+  ['entry/src/main/ets/utils/Charsets.ets', 'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
+  ['entry/src/main/ets/help/DefaultData.ets', 'ac6c6ee9e78b146f4c57cc3d596a82b3219b2bdb4317aae3b8c451af4e2b2d9a'],
+  ['entry/src/main/ets/data/entities/rule/TocRule.ets', 'cb68bf443cea9cb552353bf9bcf7d3ae69dfd176f92a4d7bc1bc4966390dcae2'],
+  ['entry/src/main/ets/data/entities/rule/RuleJson.ets', '69a65a224b6eee5eb68a805dd589abb4dadbbd9302f365510f0bc12b22259b73'],
+];
+
 const COPY_SET = [
   [ETS + '/data/entities/TxtTocRule.ets', ETS + '/data/entities/TxtTocRule.ts', 'raw'],
   [ETS + '/model/localBook/TxtTocRuleSelector.ets', ETS + '/model/localBook/TxtTocRuleSelector.ts', 'raw'],
   [ETS + '/service/localBook/Utils.ets', ETS + '/service/localBook/Utils.ts', 'raw'],
   [ETS + '/utils/Charsets.ets', ETS + '/utils/Charsets.ts', 'charset'],
   [ETS + '/help/DefaultData.ets', ETS + '/help/DefaultData.ts', 'defaultData'],
-  [ETS + '/data/entities/BookSource.ets', ETS + '/data/entities/BookSource.ts', 'bookSource'],
+  [ETS + '/data/entities/rule/TocRule.ets', ETS + '/data/entities/rule/TocRule.ts', 'raw'],
+  [ETS + '/data/entities/rule/RuleJson.ets', ETS + '/data/entities/rule/RuleJson.ts', 'raw'],
 ];
 
 const STUBS = [
   ['stubs/defaultDataImports.ts', ETS + '/case-stubs/defaultDataImports.ts'],
-  ['stubs/bookSourceImports.ts', ETS + '/case-stubs/bookSourceImports.ts'],
   ['stubs/kitArkTs.ts', ETS + '/case-stubs/kitArkTs.ts'],
 ];
 
@@ -54,14 +65,10 @@ function render(text, mode) {
       + "import { ReadBookConfig, DictRule, DictRuleDao, AppConfigStore, compatDsInt, AppDatabase, DictRuleDaoImpl, TxtTocRuleDao, TxtTocRuleDaoImpl, Logger, common, util } from '../case-stubs/defaultDataImports.ts';\n"
       + stripImports(text);
   }
-  // BookSource.ets：本 case 只跑 TocRule.parse；Cache/CacheManager/SourceScope* 等只被 BookSource 实例方法使用
-  if (mode === 'bookSource') {
-    return "import { ExploreKind, FlexChildStyle, Cache, CacheManager, Logger, exploreKindsKey, extractExploreJsStr, SourceScopeEvaluator } from '../../case-stubs/bookSourceImports.ts';\n"
-      + "import type { CacheDao } from '../../case-stubs/bookSourceImports.ts';\n"
-      + stripImports(text);
-  }
   fail('未知 mode: ' + mode);
 }
+
+assertProductPins({ selfRoot: REPO, caseDir: CASE_ROOT, fail, pins: PINS });
 
 rmSync(join(CASE_ROOT, '.tmp'), { recursive: true, force: true });
 let copied = 0;

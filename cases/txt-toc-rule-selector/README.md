@@ -12,7 +12,7 @@
 判层：`model/localBook`（逻辑层）+ `data/entities`（数据层）→ **1:1 面，必须有 golden**（`AGENTS.md` §4.1）。
 本 case 属 issue #329（TXT 目录规则解析缺口补齐）；被测产品面是
 `model/localBook/TxtTocRuleSelector.ets`、`data/entities/TxtTocRule.ets`、
-`data/entities/BookSource.ets` 的 `TocRule`、`help/DefaultData.ets` 的 `txtTocRules()`。
+`data/entities/rule/TocRule.ets` 的 `TocRule`（2027-01-02 #688 由 `BookSource.ets` 内联拆出为同名文件）、`help/DefaultData.ets` 的 `txtTocRules()`。
 
 ## 1. 场景表（8 场景 / 41 项 / fidelity 100%）
 

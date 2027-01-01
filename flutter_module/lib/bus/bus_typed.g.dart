@@ -57,6 +57,9 @@ extension BusClientTyped on BusClient {
   /// backup.import  params=  returns=object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)
   Future<Map<String, Object?>> backupImport() =>
       call("backup.import", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// backup.restore  params=payload:object  returns=object(files,skipped,unsupported,books,bookmarks,markings,groups,bookSources,rssSources,replaceRules,txtTocRules,readConfigApplied,bookSourceResult)
+  Future<Map<String, Object?>> backupRestore({Map<String, Object?>? payload}) =>
+      call("backup.restore", <String, Object?>{'payload': payload}).then((value) => BusClient.asMap(value));
   /// remoteServer.list  params=limit:int?, cursor:string?  returns=object(items:Server[],total,nextCursor)
   Future<Map<String, Object?>> remoteServerList({int? limit, String? cursor}) =>
       call("remoteServer.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
@@ -99,6 +102,12 @@ extension BusClientTyped on BusClient {
   /// cache.maintenance.run  params=action:string, bookUrl:string?, entryNames:string[], bookUrls:string[], limit:int?, cursor:string?  returns=object(result)
   Future<Map<String, Object?>> cacheMaintenanceRun({String? action, String? bookUrl, List<String>? entryNames, List<String>? bookUrls, int? limit, String? cursor}) =>
       call("cache.maintenance.run", <String, Object?>{'action': action, 'bookUrl': bookUrl, 'entryNames': entryNames, 'bookUrls': bookUrls, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// readaloud.control  params=action:string, bookUrl:string?, params:object?  returns=object(status,bookUrl,chapterIndex,chapterPosition,chapterLength,chapterTitle,paragraphText,timerMinutes,timerChapters,followReadAloudPosition,speechRate,followSystemRate,engineType,selectedVoiceId,effects,bound)
+  Future<Map<String, Object?>> readaloudControl({String? action, String? bookUrl, Map<String, Object?>? params}) =>
+      call("readaloud.control", <String, Object?>{'action': action, 'bookUrl': bookUrl, 'params': params}).then((value) => BusClient.asMap(value));
+  /// audio.control  params=action:string, bookUrl:string, params:object?  returns=object(status,position,duration,bookUrl,chapterIndex,chapterTitle,playMode,speed,timerMinutes,isLoading,canPrevious,canNext)
+  Future<Map<String, Object?>> audioControl({String? action, String? bookUrl, Map<String, Object?>? params}) =>
+      call("audio.control", <String, Object?>{'action': action, 'bookUrl': bookUrl, 'params': params}).then((value) => BusClient.asMap(value));
   /// debug.book.start  params=sourceUrl:string, key:string, type:string?  returns=object(sessionId)
   Future<Map<String, Object?>> debugBookStart({String? sourceUrl, String? key, String? type}) =>
       call("debug.book.start", <String, Object?>{'sourceUrl': sourceUrl, 'key': key, 'type': type}).then((value) => BusClient.asMap(value));

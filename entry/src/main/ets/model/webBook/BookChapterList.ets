@@ -12,7 +12,8 @@
 //  6. appDb 的持久化（book.durChapterTitle 等）本端直接写实体字段，DAO 落库由调用方负责。
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
-import { BookSource, TocRule } from '../../data/entities/BookSource';
+import { BookSource } from '../../data/entities/BookSource';
+import { TocRule } from '../../data/entities/rule/TocRule';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { TocEmptyException } from '../../exception/TocEmptyException';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
