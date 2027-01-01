@@ -6,7 +6,7 @@ import { BookSource } from '../entities/BookSource';
 import { BookSourcePart } from '../entities/BookSourcePart';
 import { ExploreKind } from '../entities/rule/ExploreKind';
 import { SearchBook } from '../entities/SearchBook';
-import { RuleData } from '../../model/analyzeRule/AnalyzeRule';
+import { RuleData } from '../../model/analyzeRule/RuleData';
 import { WebBook } from '../../model/webBook/WebBook';
 import { ExploreBooksGateway } from '../../domain/usecase/ExploreBooksUseCase';
 
