@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.os",
+    "android.util",
+    "androidx.core.util"
+  ],
+  "stubs": [
+    {
+      "symbol": "android/os/ParcelFileDescriptor",
+      "path": "stubs/android/os/ParcelFileDescriptor.java",
+      "content": "package android.os;\n\nimport java.io.Closeable;\nimport java.io.FileDescriptor;\nimport java.io.IOException;\n\n/**\n * 边界替身（仅 golden 闭包编译用）：android.os.ParcelFileDescriptor 的最小替身。\n * 可证：把真实 JVM FileDescriptor 交给上游 PDBFile，令 FileInputStream(pfd.fileDescriptor).channel\n *   走真实 FileChannel 随机读；close() 由 PDBFile 内的 fc.close() 已关闭同一 FileDescriptor，这里 no-op。\n * 失效：Android 文件描述符所有权/dup/Seekable 语义；pfd 自身的 close 行为未被验证。\n */\npublic class ParcelFileDescriptor implements Closeable {\n    private final FileDescriptor fd;\n\n    public ParcelFileDescriptor(FileDescriptor fd) {\n        this.fd = fd;\n    }\n\n    public FileDescriptor getFileDescriptor() {\n        return fd;\n    }\n\n    @Override\n    public void close() throws IOException {\n        // no-op：PDBFile.close() 先调用 FileChannel.close()\n    }\n}\n"
+    },
+    {
+      "symbol": "android/util/SparseArray",
+      "path": "stubs/android/util/SparseArray.java",
+      "content": "package android.util;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.TreeMap;\n\n/**\n * 边界替身（仅 golden 闭包编译用）：android.util.SparseArray 的局部替身。\n * 语义按 Android 文档：数字 key、put 覆盖同 key、get 缺失返回 null、keyAt 按 key 升序、size 为条目数。\n * 可证：put/get/size/keyAt/valueAt、缺失键 null、覆盖写、升序迭代（B5 的 MobiBook 索引读取用）。\n * 失效：Android 实现的删除压缩/容量与 GC 行为，以及依赖内部数组布局的任何调用方。\n */\npublic class SparseArray<E> {\n    private final TreeMap<Integer, E> map = new TreeMap<Integer, E>();\n\n    public void put(int key, E value) {\n        map.put(key, value);\n    }\n\n    public void set(int key, E value) {\n        map.put(key, value);\n    }\n\n    public E get(int key) {\n        return map.get(key);\n    }\n\n    public E get(int key, E valueIfKeyNotFound) {\n        E value = map.get(key);\n        return value == null ? valueIfKeyNotFound : value;\n    }\n\n    public int size() {\n        return map.size();\n    }\n\n    public int keyAt(int index) {\n        List<Integer> keys = new ArrayList<Integer>(map.keySet());\n        return keys.get(index);\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public E valueAt(int index) {\n        List<Object> values = new ArrayList<Object>(map.values());\n        return (E) values.get(index);\n    }\n\n    public void remove(int key) {\n        map.remove(key);\n    }\n\n    public void delete(int key) {\n        map.remove(key);\n    }\n}\n"
+    },
+    {
+      "symbol": "androidx/core/util/Pools",
+      "path": "stubs/androidx/core/util/Pools.kt",
+      "content": "package androidx.core.util\n\n// 边界替身（仅 golden 闭包编译用）：AndroidX Pools.SynchronizedPool 只做输出缓冲复用，\n// 不改变 Lz77Decompressor.decompress 的输出字节；这里 acquire 恒 null、release 恒 true，\n// 让 golden 只证明算法输出，不把池行为当成证据。\nclass Pools {\n    class SynchronizedPool<T>(maxPoolSize: Int) {\n        fun acquire(): T? = null\n        fun release(instance: T): Boolean = true\n    }\n}\n"
+    }
+  ],
+  "replacements": []
+}
