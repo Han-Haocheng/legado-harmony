@@ -1,11 +1,11 @@
 /**
- * 上游 utils/EncodingDetect.kt + utils/Utf8BomUtils.kt 的等价切片（只保留网络层用到的入口）。
+ * 上游 utils/EncodingDetect.kt 的等价切片（只保留网络层用到的入口；Utf8BomUtils 已收口到 utils/Utf8BomUtils.ets）。
  *
  * 上游 ResponseBody.text() 的字符集优先级（OkHttpUtils.kt）：
  *   1. 调用方显式 encode
  *   2. contentType()?.charset()
  *   3. EncodingDetect.getHtmlEncode(bytes)
- * 本文件负责第 3 步，并顺带提供第 0 步用到的 removeUTF8BOM。
+ * 本文件只负责第 3 步；第 0 步的 removeUTF8BOM 走 utils/Utf8BomUtils.ets 的 canonical。
  *
  * getHtmlEncode 照抄上游结构：先抠出 <head>...</head>（抠不到就整页当输入），再用 Jsoup 找 meta，
  * 依次看 meta[charset]、meta[http-equiv=content-type] 的 content 里的 charset=...；
@@ -20,30 +20,6 @@
  */
 import { forName, CharsetCodec } from '../../utils/Charsets';
 import { EncodingDetect as IcuEncodingDetect } from '../../utils/EncodingDetect';
-
-const UTF8_BOM_0: number = 0xef;
-const UTF8_BOM_1: number = 0xbb;
-const UTF8_BOM_2: number = 0xbf;
-
-export class Utf8BomUtils {
-  /**
-   * 上游 removeUTF8BOM(bytes) —— 注意上游判断是 `bytes.size > 3`（正好 3 字节的纯 BOM 不会被剥）。
-   * 这个边界照抄，不修正。
-   */
-  static removeUTF8BOM(bytes: Uint8Array): Uint8Array {
-    const containsBom: boolean = bytes.length > 3
-      && bytes[0] === UTF8_BOM_0 && bytes[1] === UTF8_BOM_1 && bytes[2] === UTF8_BOM_2;
-    if (containsBom) {
-      return bytes.subarray(3);
-    }
-    return bytes;
-  }
-
-  static hasBom(bytes: Uint8Array): boolean {
-    return bytes.length > 3
-      && bytes[0] === UTF8_BOM_0 && bytes[1] === UTF8_BOM_1 && bytes[2] === UTF8_BOM_2;
-  }
-}
 
 export class EncodingDetect {
   /** 上游 getHtmlEncode(bytes) */

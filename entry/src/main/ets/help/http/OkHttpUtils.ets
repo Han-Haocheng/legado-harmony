@@ -18,7 +18,8 @@ import { HttpUrl, percentDecode } from './HttpUrl';
 import { MediaType } from './MediaType';
 import { RequestBody, FormBody, FormBodyBuilder, MultipartBody, MultipartBodyBuilder } from './RequestBody';
 import { StrResponse } from './StrResponse';
-import { EncodingDetect, Utf8BomUtils, decodeWithCharset } from './EncodingDetect';
+import { EncodingDetect, decodeWithCharset } from './EncodingDetect';
+import { Utf8BomUtils } from '../../utils/Utf8BomUtils';
 import { gunzip, inflateRaw, unzipFirstEntry } from './Zlib';
 import { IOException } from './IOException';
 
@@ -70,10 +71,10 @@ export async function newCallStrResponse(client: OkHttpClient, retry: number,
 /**
  * 上游 fun ResponseBody.text(encode: String? = null): String
  * 优先级：显式 encode > contentType.charset > EncodingDetect.getHtmlEncode。
- * 注意 `Utf8BomUtils.removeUTF8BOM(bytes())` 在最前面（上游同样先剥 BOM 再解码）。
+ * 注意 `Utf8BomUtils.removeUTF8BOMBytes(bytes())` 在最前面（上游同样先剥 BOM 再解码）。
  */
 export function text(body: ResponseBody, encode: string | null): string {
-  const responseBytes: Uint8Array = Utf8BomUtils.removeUTF8BOM(body.bytes());
+  const responseBytes: Uint8Array = Utf8BomUtils.removeUTF8BOMBytes(body.bytes());
   if (encode !== null) {
     return decodeWithCharset(responseBytes, encode);
   }

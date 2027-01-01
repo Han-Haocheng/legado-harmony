@@ -15,7 +15,7 @@ import {
   AiTaskType
 } from '../../domain/model/AiModels';
 import { AiImageModels } from '../../domain/model/AiImageModels';
-import { nameUuidFromString } from '../../utils/Crypto';
+import { nameUuidFromString } from '../../utils/UuidExtensions';
 import { AiProfileGateway } from '../../domain/gateway/AiProfileGateway';
 
 /**
@@ -31,7 +31,7 @@ import { AiProfileGateway } from '../../domain/gateway/AiProfileGateway';
  *     - AiModelRegistry.inferCapabilities（用同名本地静态函数代替）
  *     - AiPromptTemplate.DEFAULT_CHAPTER_SUMMARY、TranslationConstants.DEFAULT_PROMPT（默认提示词常量）
  *   等 ci-impl / tool-issue 在 domain/model 落地后改为 import。
- * 已接：`utils/Crypto.nameUuidFromString`（RFC 4122 v3/MD5，与上游 UuidExtensions.kt 一致）承载
+ * 已接：`utils/UuidExtensions.nameUuidFromString`（RFC 4122 v3/MD5，与上游 UuidExtensions.kt 一致）承载
  *   `stableModelId`，跨端 id 互认成立；仅 `newId` 的随机性来源不同（上游 Uuid.random() v4，
  *   本端用时间+随机数种子过同一名称哈希），id 形状一致、无碰撞语义差异。
  * 2026-11-30：网关 `domain/gateway/AiProfileGateway` 已建立（上游同名文件 `:13-35` 的 13 成员子集，见该文件头），
@@ -670,7 +670,7 @@ export class AiProfileRepository implements AiProfileGateway {
     return 'model_' + AiProfileRepository.uuidNoDash(providerId + ':' + modelId);
   }
 
-  /** utils/Crypto.nameUuidFromString（RFC4122 v3/MD5，与上游 UuidExtensions.kt 一致），去掉 "-" 对齐上游 replace */
+  /** utils/UuidExtensions.nameUuidFromString（RFC4122 v3/MD5，与上游 UuidExtensions.kt 一致），去掉 "-" 对齐上游 replace */
   private static uuidNoDash(seed: string): string {
     return nameUuidFromString(seed).replace(/-/g, '');
   }

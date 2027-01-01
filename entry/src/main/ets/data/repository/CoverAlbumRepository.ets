@@ -11,7 +11,7 @@ import {
 import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
 import { SettingsRepository } from '../SettingsRepository';
 import { PreferKey } from '../../constant/PreferKey';
-import { nameUuidFromString } from '../../utils/Crypto';
+import { nameUuidFromString } from '../../utils/UuidExtensions';
 import { Logger } from '../../utils/AppLog';
 
 /**
