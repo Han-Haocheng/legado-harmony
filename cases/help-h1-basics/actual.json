@@ -1,0 +1,224 @@
+[
+  {
+    "scenario": "bookContent",
+    "pages": [
+      {
+        "text": "c01 sameTitleRemoved=true;textList=a|b;rules=null;processes=0;presentationNull=true;toString=a\\nb"
+      },
+      {
+        "text": "c02 sameTitleRemoved=false;textList=x;rules=2;processes=1;presentationNull=true;toString=x"
+      },
+      {
+        "text": "c03 sameTitleRemoved=false;textList=;rules=0;processes=0;presentationNull=true;toString="
+      },
+      {
+        "text": "c04 sameTitleRemoved=true;textList=a||b;rules=null;processes=0;presentationNull=true;toString=a\\n\\nb"
+      }
+    ]
+  },
+  {
+    "scenario": "chapterImageCache",
+    "pages": [
+      {
+        "text": "c01 0,true=true"
+      },
+      {
+        "text": "c02 0,false=false"
+      },
+      {
+        "text": "c03 1,true=false"
+      },
+      {
+        "text": "c04 1,false=false"
+      },
+      {
+        "text": "c05 -1,true=false"
+      },
+      {
+        "text": "c06 2,false=false"
+      }
+    ]
+  },
+  {
+    "scenario": "tagColor",
+    "pages": [
+      {
+        "text": "c01 base=ffff5252;toArgb=ffff5252;pairs=ffc91d1d/ffeedddd,ffc99e1d/ffeeeadd,ff73c91d/ffe6eedd,ff1dc948/ffddeee1,ff1dc9c9/ffddeeee,ff1d48c9/ffdde1ee,ff731dc9/ffe6ddee,ffc91d9e/ffeeddea"
+      },
+      {
+        "text": "c02 base=ff6750a4;toArgb=ff6750a4;pairs=ff4c1dc9/ffe1ddee,ffc91dc5/ffeeddee,ffc91d44/ffeedde1,ffc9771d/ffeee6dd,ff9ac91d/ffeaeedd,ff1dc921/ffddeedd,ff1dc9a2/ffddeeea,ff1d6fc9/ffdde5ee"
+      },
+      {
+        "text": "c03 base=ff000000;toArgb=ff000000;pairs=ffc91d1d/ffeedddd,ffc99e1d/ffeeeadd,ff73c91d/ffe6eedd,ff1dc948/ffddeee1,ff1dc9c9/ffddeeee,ff1d48c9/ffdde1ee,ff731dc9/ffe6ddee,ffc91d9e/ffeeddea"
+      },
+      {
+        "text": "c04 base=ffffffff;toArgb=ffffffff;pairs=ffc91d1d/ffeedddd,ffc99e1d/ffeeeadd,ff73c91d/ffe6eedd,ff1dc948/ffddeee1,ff1dc9c9/ffddeeee,ff1d48c9/ffdde1ee,ff731dc9/ffe6ddee,ffc91d9e/ffeeddea"
+      },
+      {
+        "text": "c05 base=ff808080;toArgb=ff808080;pairs=ffc91d1d/ffeedddd,ffc99e1d/ffeeeadd,ff73c91d/ffe6eedd,ff1dc948/ffddeee1,ff1dc9c9/ffddeeee,ff1d48c9/ffdde1ee,ff731dc9/ffe6ddee,ffc91d9e/ffeeddea"
+      },
+      {
+        "text": "c06 base=ff00ff00;toArgb=ff00ff00;pairs=ff1dc91d/ffddeedd,ff1dc99e/ffddeeea,ff1d73c9/ffdde6ee,ff481dc9/ffe1ddee,ffc91dc9/ffeeddee,ffc91d48/ffeedde1,ffc9731d/ffeee6dd,ff9ec91d/ffeaeedd"
+      },
+      {
+        "text": "c07 base=ff0000ff;toArgb=ff0000ff;pairs=ff1d1dc9/ffddddee,ff9e1dc9/ffeaddee,ffc91d73/ffeedde6,ffc9481d/ffeee1dd,ffc9c91d/ffeeeedd,ff48c91d/ffe1eedd,ff1dc973/ffddeee6,ff1d9ec9/ffddeaee"
+      },
+      {
+        "text": "c08 base=80123456;toArgb=80123456;pairs=ff1d73c9/ffdde6ee,ff481dc9/ffe1ddee,ffc91dc9/ffeeddee,ffc91d48/ffeedde1,ffc9731d/ffeee6dd,ff9ec91d/ffeaeedd,ff1dc91d/ffddeedd,ff1dc99e/ffddeeea"
+      },
+      {
+        "text": "c09 base=ff123456;toArgb=ff123456;pairs=ff1d73c9/ffdde6ee,ff481dc9/ffe1ddee,ffc91dc9/ffeeddee,ffc91d48/ffeedde1,ffc9731d/ffeee6dd,ff9ec91d/ffeaeedd,ff1dc91d/ffddeedd,ff1dc99e/ffddeeea"
+      }
+    ]
+  },
+  {
+    "scenario": "activelyCancel",
+    "pages": [
+      {
+        "text": "c01 name=ActivelyCancelException;stackEmpty=true;fillReturnsSelf=true;stackEmptyAfter=true"
+      },
+      {
+        "text": "c02 name=ActivelyCancelException;stackEmpty=true"
+      }
+    ]
+  },
+  {
+    "scenario": "intentData",
+    "pages": [
+      {
+        "text": "c01 put=k1;g1=v1;g2=null"
+      },
+      {
+        "text": "c02 put=k2;get=null"
+      },
+      {
+        "text": "c03 put=k3;get=2"
+      },
+      {
+        "text": "c04 get=null"
+      },
+      {
+        "text": "c05 numeric=true;g1=auto;g2=null"
+      },
+      {
+        "text": "c06 numeric=true;get=null"
+      },
+      {
+        "text": "c07 b=true;n=42"
+      }
+    ]
+  },
+  {
+    "scenario": "jsonToReplaceRule",
+    "pages": [
+      {
+        "text": "c01 id=7;name=[n1];group=g1;pattern=[abc];replacement=[xyz];scope=title;scopeTitle=true;scopeContent=false;excludeScope=ex;isEnabled=false;isRegex=false;timeout=1500;order=3"
+      },
+      {
+        "text": "c02 name=[];group=<null>;pattern=[abc];replacement=[];scope=<null>;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=true;isRegex=true;timeout=3000;order=-2147483648"
+      },
+      {
+        "text": "c03 FAIL_FORMAT"
+      },
+      {
+        "text": "c04 id=5;name=[num];group=<null>;pattern=[\\d+];replacement=[#];scope=content;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=true;isRegex=true;timeout=3000;order=2"
+      },
+      {
+        "text": "c05 name=[n];group=<null>;pattern=[abc];replacement=[r];scope=<null>;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=false;isRegex=false;timeout=3000;order=0"
+      },
+      {
+        "text": "c06 FAIL_FORMAT"
+      },
+      {
+        "text": "c07 FAIL_OTHER"
+      },
+      {
+        "text": "c08 FAIL_OTHER"
+      },
+      {
+        "text": "c09 FAIL_FORMAT"
+      },
+      {
+        "text": "c10 FAIL_FORMAT"
+      }
+    ]
+  },
+  {
+    "scenario": "jsonToReplaceRules",
+    "pages": [
+      {
+        "text": "c01 count=2;r1:id=1;name=[n1];group=<null>;pattern=[a];replacement=[];scope=<null>;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=true;isRegex=false;timeout=3000;order=-2147483648|r2:id=2;name=[];group=<null>;pattern=[b];replacement=[B];scope=<null>;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=true;isRegex=true;timeout=3000;order=-2147483648"
+      },
+      {
+        "text": "c02 count=1;r1:id=1;name=[];group=<null>;pattern=[a];replacement=[];scope=<null>;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=true;isRegex=true;timeout=3000;order=-2147483648"
+      },
+      {
+        "text": "c03 count=0"
+      },
+      {
+        "text": "c04 FAIL_OTHER"
+      },
+      {
+        "text": "c05 count=1;r1:id=1;name=[];group=<null>;pattern=[a];replacement=[];scope=<null>;scopeTitle=false;scopeContent=true;excludeScope=<null>;isEnabled=true;isRegex=true;timeout=3000;order=0"
+      },
+      {
+        "text": "c06 FAIL_FORMAT"
+      }
+    ]
+  },
+  {
+    "scenario": "baseSourceExtensions",
+    "pages": [
+      {
+        "text": "c01 send(null):res=null"
+      },
+      {
+        "text": "c02 send(empty):res=null"
+      },
+      {
+        "text": "c03 send(blank):res=null"
+      },
+      {
+        "text": "c04 send(js1):res=non-null;last=[var a=1]"
+      },
+      {
+        "text": "c05 sendRss(js2):res=non-null;last=[var b=2]"
+      },
+      {
+        "text": "c06 getSourceType(book)=0"
+      },
+      {
+        "text": "c07 getSourceType(rss)=1"
+      },
+      {
+        "text": "c08 getSourceType(unknown)=ERROR"
+      }
+    ]
+  },
+  {
+    "scenario": "appUpdateEndpoint",
+    "pages": [
+      {
+        "text": "c01 auto=https://raw.githubusercontent.com/owner/repo/update-manifests/stable.json|https://ghfast.top/https://raw.githubusercontent.com/owner/repo/update-manifests/stable.json"
+      },
+      {
+        "text": "c02 github=https://raw.githubusercontent.com/owner/repo/update-manifests/beta.json"
+      },
+      {
+        "text": "c03 mirror=https://ghfast.top/https://raw.githubusercontent.com/owner/repo/update-manifests/stable.json"
+      },
+      {
+        "text": "c04 api=true,true,false"
+      },
+      {
+        "text": "c05 of=auto,auto,github,mirror,auto,auto"
+      },
+      {
+        "text": "c06 githubUrl=https://raw.githubusercontent.com/a/b/update-manifests/beta.json;mirror=https://ghfast.top/https://raw.githubusercontent.com/a/b/update-manifests/beta.json;idem=true;prefix=https://ghfast.top/"
+      },
+      {
+        "text": "c07 values=auto,github,mirror"
+      }
+    ]
+  }
+]
