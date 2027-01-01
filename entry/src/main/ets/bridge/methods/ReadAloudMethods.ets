@@ -710,7 +710,7 @@ function regexCastRuleStoreOf(): RegexCastRuleStore {
     AppModule.readAloudVoices, AppModule.book);
 }
 
-/** cast.regex.save（上游 RegexCastRuleStore.kt:112-121；本端既有 RegexCastRuleStore.save） */
+/** cast.regex.save（上游 RegexCastRuleStore.kt:112-121；本端既有 RegexCastRuleStore.save；新建 id 缺省/0 时由 insert 发号并返回新行） */
 async function runCastRegexSave(params: BusMap): Promise<BusMap> {
   const patch: BusMap | null = asBusMap(params.get('rule'));
   if (patch === null) {
@@ -719,6 +719,7 @@ async function runCastRegexSave(params: BusMap): Promise<BusMap> {
   const store: RegexCastRuleStore = regexCastRuleStoreOf();
   const id: number = intFieldOf(patch, 'id', 0);
   let base: RegexCastRule | null = null;
+  const existingIds: Set<number> = new Set<number>();
   if (id !== 0) {
     const all: RegexCastRule[] = await store.all();
     for (let i = 0; i < all.length; i++) {
@@ -729,6 +730,12 @@ async function runCastRegexSave(params: BusMap): Promise<BusMap> {
     }
     if (base === null) {
       throw new Error('正则角色规则不存在：' + id);
+    }
+  } else {
+    // 新建由 SQLite 发号，保存前先记下已有 id，保存后按新增 id 回读新行（store.save 不回传 rowid）
+    const before: RegexCastRule[] = await store.all();
+    for (let i = 0; i < before.length; i++) {
+      existingIds.add(before[i].id);
     }
   }
   const rule: RegexCastRule = base === null ? new RegexCastRule() : base;
@@ -749,9 +756,17 @@ async function runCastRegexSave(params: BusMap): Promise<BusMap> {
   rule.updatedAt = intFieldOf(patch, 'updatedAt', rule.updatedAt);
   await store.save(rule);
   const saved: RegexCastRule[] = await store.all();
-  for (let i = 0; i < saved.length; i++) {
-    if (saved[i].id === rule.id) {
-      return regexRuleRow(saved[i]);
+  if (id === 0) {
+    for (let i = 0; i < saved.length; i++) {
+      if (!existingIds.has(saved[i].id)) {
+        return regexRuleRow(saved[i]);
+      }
+    }
+  } else {
+    for (let i = 0; i < saved.length; i++) {
+      if (saved[i].id === id) {
+        return regexRuleRow(saved[i]);
+      }
     }
   }
   throw new Error('cast.regex.save 未落库');
