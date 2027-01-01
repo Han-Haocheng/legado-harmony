@@ -59,7 +59,7 @@ export interface ImageBitmapPort {
   decodeFileBounds(path: string): Size | null;
   decodeBitmap(path: string, width: number, height: number | null): Bitmap | null;
   svgGetSize(path: string): Size | null;
-  svgCreateBitmap(path: string, width: number, height: number): Bitmap | null;
+  svgCreateBitmap(path: string, width: number, height: number | null): Bitmap | null;
 }
 
 /** 段评气泡能力端口（上游 ParagraphBubbleRenderer，M-5 未落） */
