@@ -14,7 +14,7 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/help/AppWebDav.ets',
-     '12f9a7d95a8f395b4d001656598bd77d9281598684a9c902ef659d0fac749e70'],
+     'c6fb02d2acecb0ccfd95ac9c478f60674b82e350af429bd3c16dba9a7b4a6df9'],
     ['entry/src/main/ets/help/storage/Backup.ets',
      '7d33c4fb81d121d664e5d4313392115202fb3a366f1509e6e4da55a19328f124'],
     ['entry/src/main/ets/data/repository/WebDavBackupRepository.ets',
@@ -32,6 +32,6 @@ assertProductPins({
     ['entry/src/main/ets/utils/kt/KtText.ets',
      '05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3'],
     ['entry/src/main/ets/help/webdav/WebDavUtils.ets',
-     'fca78b78d8a461f3e9e8041cf660d70d18a569937897b0fb009d8e1df2d9dd8f'],
+     'e8b8e04c66ac85af8d561888e9fd62205610ca84e5a4a95dc43e5ba5dcaff5fe'],
   ],
 });

@@ -1,0 +1,204 @@
+[
+  {
+    "scenario": "s01_return_data",
+    "pages": [
+      {
+        "text": "default|success=false|error=未知错误,请联系开发者!|dataIsNull=true"
+      },
+      {
+        "text": "error|same=true|success=false|error=boom|dataIsNull=true"
+      },
+      {
+        "text": "data|same=true|success=true|error=|data=hello"
+      },
+      {
+        "text": "clearError|success=true|error=|data=7"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_reader_web_chapter",
+    "pages": [
+      {
+        "text": "meta|title=章节标题|count=123|n=4"
+      },
+      {
+        "text": "p0|start=0|end=10|html=你好 &amp; &lt;世界&gt;<img src=\"https://x/a.png?a=1&amp;b=2\">"
+      },
+      {
+        "text": "p1|start=10|end=20|html=<b>粗</b>"
+      },
+      {
+        "text": "p2|start=30|end=35|html=第二段 空格"
+      },
+      {
+        "text": "p3|start=45|end=50|html= multiple spaces &amp; &lt;tag&gt; line<img src=\"q&quot;uote&amp;<x>\">"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_replace_rule",
+    "pages": [
+      {
+        "text": "allRules|success=true|error=|rules=id=1|name=r1|group=null|pattern=a|replacement=b|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=5;id=2|name=r2|group=null|pattern=c|replacement=d|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=7"
+      },
+      {
+        "text": "saveNull|success=false|error=数据不能为空|dataIsNull=true"
+      },
+      {
+        "text": "saveBadJson|success=false|error=格式不对"
+      },
+      {
+        "text": "saveArray|success=false|error=格式不对"
+      },
+      {
+        "text": "saveAutoOrder|success=true|error=|rule=id=10|name=auto|group=null|pattern=p|replacement=r|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=false|timeout=3000|order=8|rows=id=1|name=r1|group=null|pattern=a|replacement=b|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=5;id=2|name=r2|group=null|pattern=c|replacement=d|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=7;id=10|name=auto|group=null|pattern=p|replacement=r|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=false|timeout=3000|order=8"
+      },
+      {
+        "text": "saveExplicitOrder|success=true|error=|rule=id=11|name=explicit|group=null|pattern=p2|replacement=r2|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=3|rows=id=11|name=explicit|group=null|pattern=p2|replacement=r2|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=3;id=1|name=r1|group=null|pattern=a|replacement=b|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=5;id=2|name=r2|group=null|pattern=c|replacement=d|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=7;id=10|name=auto|group=null|pattern=p|replacement=r|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=false|timeout=3000|order=8"
+      },
+      {
+        "text": "deleteNull|success=false|error=数据不能为空"
+      },
+      {
+        "text": "deleteOne|success=true|error=|rule=id=1|name=|group=null|pattern=|replacement=|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=-2147483648|rows=id=11|name=explicit|group=null|pattern=p2|replacement=r2|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=3;id=2|name=r2|group=null|pattern=c|replacement=d|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=true|timeout=3000|order=7;id=10|name=auto|group=null|pattern=p|replacement=r|scope=null|scopeTitle=false|scopeContent=true|excludeScope=null|isEnabled=true|isRegex=false|timeout=3000|order=8"
+      },
+      {
+        "text": "testNull|success=false|error=数据不能为空"
+      },
+      {
+        "text": "testBadJson|success=false|error=格式不对"
+      },
+      {
+        "text": "testNoRule|success=false|error=格式不对"
+      },
+      {
+        "text": "testLiteral|success=true|error=|data=XX-X"
+      },
+      {
+        "text": "testRegex|success=true|error=|data=ba ba"
+      },
+      {
+        "text": "testRuleString|success=true|error=|data=YY"
+      },
+      {
+        "text": "testInvalidRegex|success=true|error=|dataIsString=true|dataNonEmpty=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_book_source",
+    "pages": [
+      {
+        "text": "sourcesEmpty|success=false|error=设备源列表为空|dataIsNull=true"
+      },
+      {
+        "text": "sources|success=true|error=|n=2|items=url=u2|name=源二|order=1;url=u1|name=源一|order=2"
+      },
+      {
+        "text": "saveNull|success=false|error=数据不能为空"
+      },
+      {
+        "text": "saveBadJson|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveArray|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveMissingName|success=false|error=源名称和URL不能为空"
+      },
+      {
+        "text": "saveOk|success=true|error=|dataIsString=true|data=|rows=url=u2|name=源二|order=1;url=u1|name=源一|order=2;url=u3|name=源三|order=3"
+      },
+      {
+        "text": "saveSourcesNull|success=false|error=数据为空"
+      },
+      {
+        "text": "saveSourcesBadJson|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveSourcesEmpty|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveSourcesMixed|success=true|error=|ok=url=u4|name=源四|order=4|rows=url=u2|name=源二|order=1;url=u1|name=源一|order=2;url=u3|name=源三|order=3;url=u4|name=源四|order=4"
+      },
+      {
+        "text": "getSourceEmptyUrl|success=false|error=参数url不能为空，请指定源地址"
+      },
+      {
+        "text": "getSourceMissing|success=false|error=未找到源，请检查书源地址"
+      },
+      {
+        "text": "getSourceFound|success=true|error=|data=url=u1|name=源一|order=2"
+      },
+      {
+        "text": "deleteNull|success=false|error=解析字符串为空|dataIsNull=true"
+      },
+      {
+        "text": "deleteBadJson|success=false|hasError=true"
+      },
+      {
+        "text": "deleteOk|success=true|error=|data=已执行|rows=url=u3|name=源三|order=3;url=u4|name=源四|order=4|cacheDeleted=u1,u2|clearCount=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_rss_source",
+    "pages": [
+      {
+        "text": "sourcesEmpty|success=false|error=源列表为空|dataIsNull=true"
+      },
+      {
+        "text": "sources|success=true|error=|n=2|items=url=r2|name=RSS二|order=1;url=r1|name=RSS一|order=2"
+      },
+      {
+        "text": "saveNull|success=false|error=数据不能为空"
+      },
+      {
+        "text": "saveBadJson|success=false|prefix=true"
+      },
+      {
+        "text": "saveArray|success=false|prefix=true"
+      },
+      {
+        "text": "saveMissingName|success=false|error=源名称和URL不能为空"
+      },
+      {
+        "text": "saveOk|success=true|error=|dataIsString=true|data=|rows=url=r2|name=RSS二|order=1;url=r1|name=RSS一|order=2;url=r3|name=RSS三|order=3"
+      },
+      {
+        "text": "saveSourcesNull|success=false|error=数据不能为空"
+      },
+      {
+        "text": "saveSourcesBadJson|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveSourcesEmpty|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveSourcesObject|success=false|error=转换源失败"
+      },
+      {
+        "text": "saveSourcesMixed|success=true|error=|ok=url=r4|name=RSS四|order=4;url=r6|name=RSS六|order=0|rows=url=r6|name=RSS六|order=0;url=r2|name=RSS二|order=1;url=r1|name=RSS一|order=2;url=r3|name=RSS三|order=3;url=r4|name=RSS四|order=4"
+      },
+      {
+        "text": "getSourceEmptyUrl|success=false|error=参数url不能为空，请指定书源地址"
+      },
+      {
+        "text": "getSourceMissing|success=false|error=未找到源，请检查源地址"
+      },
+      {
+        "text": "getSourceFound|success=true|error=|data=url=r1|name=RSS一|order=2"
+      },
+      {
+        "text": "deleteNull|success=false|error=没有传递数据|dataIsNull=true"
+      },
+      {
+        "text": "deleteBadJson|success=false|error=格式不对"
+      },
+      {
+        "text": "deleteOk|success=true|error=|data=已执行|rows=url=r6|name=RSS六|order=0;url=r3|name=RSS三|order=3;url=r4|name=RSS四|order=4|cacheDeleted=r1,r2|clearCount=1"
+      }
+    ]
+  }
+]

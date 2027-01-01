@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "model-remote-m5",
+  "title": "model 批 M-5：远程/气泡源/缓存执行器（RemoteBook / RemoteBookManager / RemoteBookWebDav / ParagraphBubbleSource / CacheBookModel；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "model",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/remote/RemoteBook.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/remote/RemoteBookManager.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/remote/RemoteBookWebDav.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/ParagraphBubbleSource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/CacheBookModel.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = 5 个目标文件 + CacheDownloadModels/Queue/StateStore + CustomUrl（9 文件，prepare.mjs 从 pin commit git blob 就位）；Kotlin 边界桩在 cases/model-remote-m5/stubs/（25 个 Java + 31 个 Kotlin，含共享 Gson 桩从 cases/_shared-stubs/gson 拷入），manual-extractions 为空。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 边界桩 + 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/model-remote-m5/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 18 场景（123 项：RemoteBook / RemoteBookManager 形状 / WebDav 列目录·取单书·下载·上传·删除 / ParagraphBubbleSource 原生·scheme·强制 / CacheBookModel 基础·成功·跳过·重试·暂停·阅读器下载·pending·merge）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/model-remote-m5/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（123/123 项、18/18 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/model-remote-m5/golden.json",
+        "--actual",
+        "out/case/model-remote-m5/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 123,
+          "totalItems": 123,
+          "sameScenarios": 18
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 18,
+    "items": 123,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=123；18 场景 / 123 项。"
+  }
+}
