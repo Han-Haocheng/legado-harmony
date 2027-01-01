@@ -14,7 +14,9 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/help/CacheManager.ets',
-     '2cdd4e81253586e3f8e19465607d056473005e1f6103aba46931353b648335ec'],
+     '06e320f637a19df25a9d682362b9840ed1a9b4ba7409ee99ffc3284edab07e7f'],
+    ['entry/src/main/ets/utils/ACache.ets',
+     'c0feca2804bb4d3fb0bd68e37e486e8bf4c28b3f9693858cfd89349b251df89a'],
     ['entry/src/main/ets/data/entities/Cache.ets',
      '96ab8670d81d1ee08cff9ba3e126b5dd521310f2e5816466ab57a03f5503750c'],
     ['entry/src/main/ets/data/dao/CacheDao.ets',

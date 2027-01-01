@@ -29,6 +29,9 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'e09b1be708c317c4ada9c0d4a742f67c6e786c97c3dcf0e04187c5b7ccdcb567'],
   ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
+  ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', '34b20d28300476dd091713b65a21d6b203230e828f88e19d8f9d7bbaee7292a4'],
+  ['entry/src/main/ets/data/entities/BookChapter.ets', '97f6740671f8326c20e50cb6316784f8dc380e263619b5d7074d7e199cf52e80'],
+  ['entry/src/main/ets/service/source/engine/Utils.ets', '3a099f5b40a57b30a7fb57aab254d3e54aece456f16d9d8964e2fbec05fbe8d9'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -113,6 +116,7 @@ function toRunnable(text, dst) {
   const extended = swapped.replace(/(from\s+)(['"])(\.\.?\/[^'"]+)\2/g, (m, pre, q, path) => pre + q + path + '.ts' + q);
   const kit = extended
     .replace(/(from\s+)(['"])@kit\.ArkTS\2/g, '$1$2' + stubRel(dst, 'KitArkTs.ts') + '$2')
+    .replace(/(from\s+)(['"])@kit\.NetworkKit\2/g, '$1$2' + stubRel(dst, 'KitNetwork.ts') + '$2')
     .replace(/(from\s+)(['"])@kit\.CoreFileKit\2/g, '$1$2' + stubRel(dst, 'KitCoreFile.ts') + '$2')
     .replace(/(from\s+)(['"])@kit\.PerformanceAnalysisKit\2/g, '$1$2' + stubRel(dst, 'KitHilog.ts') + '$2')
     .replace(/(from\s+)(['"])@kit\.ArkData\2/g, '$1$2' + stubRel(dst, 'KitArkData.ts') + '$2')
@@ -286,6 +290,17 @@ writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitAbility.ts'), [
 writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitImage.ts'), [
   '// case 替身：@kit.ImageKit image 空壳（CastCapsuleImageCache 被测面外）',
   'export const image = {};',
+  '',
+].join('\n'));
+mkdirSync(join(TREE, 'entry/src/main/ets/stubs'), { recursive: true });
+writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitNetwork.ts'), [
+  '// case 替身：@kit.NetworkKit connection 空壳（NetworkUtils.isAvailable/getLocalIPAddress 被测面外）',
+  'export const connection = {',
+  '  NetBearType: { BEARER_CELLULAR: 0, BEARER_WIFI: 1, BEARER_BLUETOOTH: 2, BEARER_ETHERNET: 3, BEARER_VPN: 4 },',
+  '  getDefaultNetSync() { return { netId: 0 }; },',
+  '  getNetCapabilitiesSync() { return { bearerTypes: [] }; },',
+  '  getConnectionPropertiesSync() { return { linkAddresses: [] }; },',
+  '};',
   '',
 ].join('\n'));
 process.stdout.write(JSON.stringify({ ok: true, copied: COPY_SET.length, tree: TREE }) + '\n');

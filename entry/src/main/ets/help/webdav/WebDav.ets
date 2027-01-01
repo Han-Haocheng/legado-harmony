@@ -46,8 +46,7 @@ import { Authorization } from './Authorization';
 import { ObjectNotFoundException, WebDavException } from './WebDavException';
 import { WebDavFile } from './WebDavFile';
 import { WebDavXmlEntry, isDirResource, parseMultistatusEntries } from './WebDavXml';
-import { getBaseUrl } from '../../service/source/BookSourceUtils';
-import { getAbsoluteURL } from '../../service/source/engine/Utils';
+import { getBaseUrl, getAbsoluteURL } from '../../utils/NetworkUtils';
 import { FileUtils } from '../../utils/FileUtils';
 import { Logger } from '../../utils/AppLog';
 

@@ -561,7 +561,9 @@ export struct MainNavGraphContent {
         // 上游 MainNavGraph.kt:782 entry<MainRouteAiChat> → AiChatRouteScreen。
         // 端上已有完整对话页（ui/ai/AiChatRouteScreen.ets）；宿主没装配 AiChatPort 时，
         // 页面自己会显示「对话需要 AiChatPort」并给返回/设置两个按钮，不是白屏。
+        // 批 4d：generation 由 AppModule 装配的 AiGenerationPort 注入（对话页生成链不再为 null）。
         AiChatRouteScreen({
+          generation: AppModule.aiChatGenerationOrNull,
           onBack: () => {
             this.back();
           }
