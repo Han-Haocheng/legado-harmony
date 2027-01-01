@@ -1,41 +1,27 @@
 import { Logger } from './AppLog';
-import {
-  APP_EVENT_ALOUD_STATE,
-  APP_EVENT_AUDIO_BUFFER_PROGRESS,
-  APP_EVENT_AUDIO_DS,
-  APP_EVENT_AUDIO_PROGRESS,
-  APP_EVENT_AUDIO_SIZE,
-  APP_EVENT_AUDIO_SPEED,
-  APP_EVENT_AUDIO_STATE,
-  APP_EVENT_AUDIO_SUB_TITLE,
-  APP_EVENT_BATTERY_CHANGED,
-  APP_EVENT_NOTIFY_MAIN,
-  APP_EVENT_READ_ALOUD_DS,
-  APP_EVENT_SOURCE_CHANGED,
-  APP_EVENT_TIME_CHANGED,
-  APP_EVENT_TTS_PROGRESS,
-  AppEventType as AppEventName
-} from '../constant/AppEvent';
+import { EventBus, AppEventType as EventBusEventType } from '../constant/EventBus';
 
-export {
-  APP_EVENT_ALOUD_STATE,
-  APP_EVENT_AUDIO_BUFFER_PROGRESS,
-  APP_EVENT_AUDIO_DS,
-  APP_EVENT_AUDIO_PROGRESS,
-  APP_EVENT_AUDIO_SIZE,
-  APP_EVENT_AUDIO_SPEED,
-  APP_EVENT_AUDIO_STATE,
-  APP_EVENT_AUDIO_SUB_TITLE,
-  APP_EVENT_BATTERY_CHANGED,
-  APP_EVENT_NOTIFY_MAIN,
-  APP_EVENT_READ_ALOUD_DS,
-  APP_EVENT_SOURCE_CHANGED,
-  APP_EVENT_TIME_CHANGED,
-  APP_EVENT_TTS_PROGRESS
-} from '../constant/AppEvent';
+/** 事件类型（定义在 constant/EventBus.ets；此处保留同名导出，既有 import 路径不变）。 */
+export type AppEventType = EventBusEventType;
 
-/** 事件类型（实现在 constant/AppEvent.ets；此处保留同名导出，既有 import 路径不变）。 */
-export type AppEventType = AppEventName;
+/**
+ * 兼容别名：值全部来自 constant/EventBus.ets 单源（constant/AppEvent.ets 旧副本已删除）。
+ * 既有消费方（bridge/BusSubscriptions.ets 等）仍按 `APP_EVENT_*` 导入，不在别处重复写字面量。
+ */
+export const APP_EVENT_ALOUD_STATE: AppEventType = EventBus.ALOUD_STATE;
+export const APP_EVENT_AUDIO_BUFFER_PROGRESS: AppEventType = EventBus.AUDIO_BUFFER_PROGRESS;
+export const APP_EVENT_AUDIO_DS: AppEventType = EventBus.AUDIO_DS;
+export const APP_EVENT_AUDIO_PROGRESS: AppEventType = EventBus.AUDIO_PROGRESS;
+export const APP_EVENT_AUDIO_SIZE: AppEventType = EventBus.AUDIO_SIZE;
+export const APP_EVENT_AUDIO_SPEED: AppEventType = EventBus.AUDIO_SPEED;
+export const APP_EVENT_AUDIO_STATE: AppEventType = EventBus.AUDIO_STATE;
+export const APP_EVENT_AUDIO_SUB_TITLE: AppEventType = EventBus.AUDIO_SUB_TITLE;
+export const APP_EVENT_BATTERY_CHANGED: AppEventType = EventBus.BATTERY_CHANGED;
+export const APP_EVENT_NOTIFY_MAIN: AppEventType = EventBus.NOTIFY_MAIN;
+export const APP_EVENT_READ_ALOUD_DS: AppEventType = EventBus.READ_ALOUD_DS;
+export const APP_EVENT_SOURCE_CHANGED: AppEventType = EventBus.SOURCE_CHANGED;
+export const APP_EVENT_TIME_CHANGED: AppEventType = EventBus.TIME_CHANGED;
+export const APP_EVENT_TTS_PROGRESS: AppEventType = EventBus.TTS_PROGRESS;
 
 /**
  * AppEventBus —— 上游 EventBus（LiveEventBus / FlowEventBus）的 ArkTS 等价物。
@@ -45,7 +31,7 @@ export type AppEventType = AppEventName;
  *   - 投递 app/src/main/java/io/legado/app/utils/EventBusExtensions.kt:16 `inline fun postEvent(tag, event)`
  *   - 备用投递 app/src/main/java/io/legado/app/utils/eventBus/FlowEventBus.kt:28 `FlowEventBus.post`
  *
- * ## 事件集（14 类：EventBus.kt:7-19 全 13 类 + 换源 1 类；事件名见 constant/AppEvent.ets）
+ * ## 事件集（14 类：EventBus.kt:7-19 全 13 类 + 换源 1 类；事件名见 constant/EventBus.ets）
  *
  * | 事件 | 上游 payload 证据（pin） | 本端 payload |
  * |---|---|---|
@@ -64,7 +50,8 @@ export type AppEventType = AppEventName;
  * | AUDIO_SPEED | service/AudioPlayService.kt:351（playSpeed: Float） | AudioSpeedEvent(speed) |
  * | NOTIFY_MAIN | ui/config/themeConfig/ThemeConfigRouteScreen.kt:93（true，Boolean）；base/BaseComposeActivity.kt:201 observeEvent<Boolean> | NotifyMainEvent(value) |
  *
- * 上游其余 23 个常量不在本卡范围；本仓已有通道（AUDIO_* 之外的朗读侧 listener、书架
+ * 上游其余 23 个事件名常量已随 constant/EventBus.ets 落 1:1 常量表（本批 M-1，见 cases/misc-m1-constants）；
+ * 但它们仍不经本类投递：本仓已有通道（AUDIO_* 之外的朗读侧 listener、书架
  * AppStorage 'shelfRefreshTick'、本地网络 consumePermissionRequest）继续沿用，不在本类重复造。
  *
  * ## 与上游的形态差异（平台替身，不假装是上游语义）
@@ -350,7 +337,8 @@ export class AppEventBus {
 
 /*
  * 新增一类事件（也不要重构本类）：
- *   1) 在 constant/AppEvent.ets 的 AppEventType 里加字面量，并加对应的 `APP_EVENT_<NAME>` 常量（值 = 上游 EventBus.kt 值）；
+ *   1) 在 constant/EventBus.ets 的 AppEventType 里加字面量，并补对应的 EventBus 常量（名/值 1:1 对齐上游 EventBus.kt）与
+ *      本文件里的 `APP_EVENT_<NAME>` 兼容别名；
  *   2) 在本文件加一个 payload 类（readonly type + readonly 字段 + 构造赋值）；
  *   3) 把该类并进 `AppEventPayload` 联合；订阅方用 `event.type` / `instanceof` 收窄。
  */

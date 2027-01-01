@@ -23,13 +23,9 @@
  *   null，且没有 event 绑定），BaseSource.evalJS 仍是接口 TODO（data/entities/BaseSource.ets:105-107），
  *   AnalyzeUrl.evalJS 对同一缺口显式抛错（model/analyzeRule/AnalyzeUrl.ets:518-521）。
  *
- * ## 上游 IntentAction 对照表（本端不建枚举；service 侧直调时按此注释对照动作名）
- *   来源 app/src/main/java/io/legado/app/constant/IntentAction.kt:5-42，28 项，值 == 常量名：
- *   start / play / playNew / stop / resume / continueDownload / pause / addTimer / setTimer /
- *   setTimerChapters / prevParagraph / nextParagraph / upTtsSpeechRate / syncReadAloudLayout /
- *   refreshReadAloudCast / upTtsProgress / adjustProgress / adjustSpeed / adjustGain / prev / next /
- *   moveTo / init / remove / stopPlay / downloadReadAloudAudio / cancelDownloadReadAloudAudio /
- *   toggleVideoFloating
+ * ## 上游 IntentAction（常量表单源：constant/IntentAction.ets）
+ *   上游 app/src/main/java/io/legado/app/constant/IntentAction.kt:5-42 的 28 个常量已 1:1 落在
+ *   constant/IntentAction.ets#IntentAction（值 == 常量名）；service 侧直调动作时引用该单源，勿再抄一份清单。
  */
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
