@@ -3173,6 +3173,102 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/ConcurrentRateLimiter.ets 内联 ConcurrentException 类，model/CacheBookModel.ets 的 error.name 判定改 instanceof 本类；help 批 H2 的 concurrentRateLimiter 族只保留 ConcurrentRateLimiter 本体。"
+    },
+    {
+      "id": "appConst",
+      "capability": "全局常量与平台派生值 AppConst（APP_TAG/channelId*/UA_NAME/MAX_THREAD/DEFAULT_WEBDAV_ID/三个时间格式/imagePathKey/menuViewNames/charsets/authority/AppInfo/AppVariant）：全仓唯一常量聚合",
+      "canonical": "entry/src/main/ets/constant/AppConst.ets#AppConst",
+      "mergeTarget": "entry/src/main/ets/constant/AppConst.ets#AppConst",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/AppConst.kt:1-107（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "AppConst",
+        "AppConst.kt",
+        "AppInfo",
+        "AppVariant",
+        "FastDateFormat"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。UA_NAME 不落第二份字面量：字面量仍单源在 help/http/HttpClientInterceptors.ets#UA_NAME（help/** 不在本卡写域），AppConst 转出并同 golden 对拍 'User-Agent'；ui/main/bookshelf/BookshelfViewModel.ets:37 的 REFRESH_TOC_MAX_THREAD=9 是 MAX_THREAD 既有内联副本，待 ui 车道改引本文件。AppVariant 上游声明 help/update/AppReleaseInfo.kt:19-25（help 批 H6 未移植），本卡先落最小枚举；androidId/appInfo/FastDateFormat 平台替身口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "systemTtsSpeechWindow",
+      "capability": "系统 TTS 排队窗口 SystemTtsSpeechWindow（SPEECH_WINDOW_DEPTH=3 / CueSpeechState / canSpeakInSameEngineState / 队列会话与容量）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/service/SystemTtsSpeechWindow.ets#SystemTtsSpeechWindow",
+      "mergeTarget": "entry/src/main/ets/service/SystemTtsSpeechWindow.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/service/SystemTtsSpeechWindow.kt:1-85（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "SystemTtsSpeechWindow",
+        "SystemTtsSpeechWindow.kt",
+        "CueSpeechState",
+        "canSpeakInSameEngineState",
+        "SPEECH_WINDOW_DEPTH"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。产品暂无调用点（service/audio/TTSReadAloudService.ets 头部「未搬」列 speechWindow 预取窗口）；@Synchronized→无锁、Float→Math.fround、data class→类+clone 的形态口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "noBooksDirException",
+      "capability": "无书籍目录异常 NoBooksDirException（继承 NoStackTraceException，默认消息取 no_books_dir 资源）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/NoBooksDirException.ets#NoBooksDirException",
+      "mergeTarget": "entry/src/main/ets/exception/NoBooksDirException.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/exception/NoBooksDirException.kt:1-5（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "NoBooksDirException",
+        "NoBooksDirException.kt",
+        "no_books_dir",
+        "registerNoBooksDirMessageProvider"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。默认消息取上游 values/strings.xml:1572 英文串；宿主注入 registerNoBooksDirMessageProvider 可读本端三语 string.json:11432 的 no_books_dir；口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "networkChangedListener",
+      "capability": "网络变化监听 NetworkChangedListener（默认网络回调/旧版广播双分支、register/unRegister 幂等门）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/receiver/NetworkChangedListener.ets#NetworkChangedListener",
+      "mergeTarget": "entry/src/main/ets/receiver/NetworkChangedListener.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/receiver/NetworkChangedListener.kt:1-81（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "NetworkChangedListener",
+        "NetworkChangedListener.kt",
+        "NetworkChangedHostPort",
+        "onNetworkChanged",
+        "CONNECTIVITY_ACTION"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。Context/ConnectivityManager/Build.SDK_INT 并入构造注入的 NetworkChangedHostPort；未绑定鸿蒙真实系统回调、产品暂无调用点，口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "timeBatteryReceiver",
+      "capability": "时间/电量广播接收器 TimeBatteryReceiver（TIME_TICK→timeChanged 空串；BATTERY_CHANGED→level 缺省 -1）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/receiver/TimeBatteryReceiver.ets#TimeBatteryReceiver",
+      "mergeTarget": "entry/src/main/ets/receiver/TimeBatteryReceiver.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/receiver/TimeBatteryReceiver.kt:1-30（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "TimeBatteryReceiver",
+        "TimeBatteryReceiver.kt",
+        "TimeBatteryIntent",
+        "TimeBatteryIntentFilter",
+        "TIME_TICK_ACTION",
+        "BATTERY_CHANGED_ACTION",
+        "EXTRA_LEVEL"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。事件投递走 utils/AppEventBus.ets 的 TimeChangedEvent/BatteryChangedEvent（现有事件通道，不另造）；BroadcastReceiver/IntentFilter/Intent/BatteryManager 的平台替身口径与未绑定鸿蒙公共事件（usual.event.TIME_TICK/BATTERY_CHANGED、电量键 soc）见 docs/known-deviations.md「其余逻辑根批 M-3」。"
     }
   ],
   "exempt": [
