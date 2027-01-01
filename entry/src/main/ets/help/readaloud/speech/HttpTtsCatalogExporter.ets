@@ -1,6 +1,8 @@
 import { HttpTTS } from '../../../data/entities/HttpTTS';
-import { HttpTtsSpeakerDraft } from '../../../model/audio/ReadAloudTypes';
-import { ReadAloudVoice } from '../../../model/audio/ReadAloudTypes';
+
+import { ReadAloudVoice } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+import { HttpTtsSpeakerDraft } from '../../../domain/model/readaloud/HttpTtsCatalogDraft';
+
 
 /**
  * HttpTtsCatalogExporter —— 上游 help/readaloud/speech/HttpTtsCatalogExporter.kt（42 行）逐行转写。

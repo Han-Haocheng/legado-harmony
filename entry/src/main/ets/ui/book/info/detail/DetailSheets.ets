@@ -4,7 +4,7 @@ import { SearchBook } from '../../../../service/source/schedule/SourceScheduler'
 import {
   BookshelfConflict,
   ConflictBookSummary
-} from '../../../../domain/usecase/AddToBookshelfUseCase';
+} from '../../../../domain/model/BookshelfConflict';
 import { ReadRecordTimelineDay } from '../../../../data/entities/readRecord/ReadRecordTimelineDay';
 import { ReadRecordSession } from '../../../../data/entities/ReadRecordSession';
 import {

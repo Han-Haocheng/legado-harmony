@@ -20,9 +20,12 @@ import { HttpTTS } from '../../../../data/entities/HttpTTS';
 import { Logger } from '../../../../utils/AppLog';
 import { md5Encode16 } from '../../../../utils/MD5Utils';
 import { HttpTtsRequest, HttpTtsRequestBuilder, HttpTtsSpeakContext } from '../../../../model/tts/HttpTtsRequest';
-import { HttpTtsEmotionDraft, ReadAloudVoice } from '../../../../model/audio/ReadAloudTypes';
+
 import { HttpTtsEmotionMapper } from './HttpTtsEmotionMapper';
 import { HttpTtsSynthesisLimiter } from './HttpTtsSynthesisLimiter';
+import { ReadAloudVoice } from '../../../../domain/model/readaloud/ReadAloudSpeechModels';
+import { HttpTtsEmotionDraft } from '../../../../domain/model/readaloud/HttpTtsCatalogDraft';
+
 
 /** 合成结果。ok=false 时 error 说明原因。 */
 export class HttpTtsAudioResult {

@@ -2,6 +2,7 @@ import { util } from '@kit.ArkTS';
 import { BookMarking } from '../../data/entities/BookMarking';
 import { BookMarkingDao } from '../../data/dao/BookMarkingDao';
 import { md5Encode } from '../../utils/MD5Utils';
+import { BookContentProcessEngine } from '../model/BookContentProcessEngine';
 
 /** 上游 domain/model/BookContentProcessModels.kt 的 TextProcessAnchor。 */
 export interface TextProcessAnchor {
@@ -116,62 +117,6 @@ export class MarkingJson {
     } catch (err) {
       return null;
     }
-  }
-}
-
-/**
- * 上游 domain/model/BookContentProcessEngine.kt 的 normalizeProcessText（本用例只消费这一个函数）：
- * 逐行 trim（code <= 0x20 或全角空格）后按 \n 拼回，再整体 trim 一次。
- */
-export class BookContentProcessEngine {
-  static normalizeProcessText(text: string): string {
-    const lines: string[] = BookContentProcessEngine.splitLines(text);
-    const trimmed: string[] = [];
-    for (let i = 0; i < lines.length; i++) {
-      trimmed.push(BookContentProcessEngine.trimWhere(lines[i]));
-    }
-    return BookContentProcessEngine.trimWhere(trimmed.join('\n'));
-  }
-
-  /** Kotlin String.lines()：按 \n、\r\n、\r 切行（尾随换行不额外产出一行） */
-  private static splitLines(text: string): string[] {
-    const result: string[] = [];
-    let current: string = '';
-    let index: number = 0;
-    while (index < text.length) {
-      const ch: string = text.charAt(index);
-      if (ch === '\r') {
-        result.push(current);
-        current = '';
-        index += index + 1 < text.length && text.charAt(index + 1) === '\n' ? 2 : 1;
-      } else if (ch === '\n') {
-        result.push(current);
-        current = '';
-        index += 1;
-      } else {
-        current += ch;
-        index += 1;
-      }
-    }
-    result.push(current);
-    return result;
-  }
-
-  /** Kotlin trim { it.code <= 0x20 || it == '　' }：两端剥掉这两类字符 */
-  private static trimWhere(text: string): string {
-    let start: number = 0;
-    let end: number = text.length;
-    while (start < end && BookContentProcessEngine.isProcessTrimChar(text.charCodeAt(start))) {
-      start += 1;
-    }
-    while (end > start && BookContentProcessEngine.isProcessTrimChar(text.charCodeAt(end - 1))) {
-      end -= 1;
-    }
-    return text.substring(start, end);
-  }
-
-  private static isProcessTrimChar(code: number): boolean {
-    return code <= 0x20 || code === 0x3000;
   }
 }
 

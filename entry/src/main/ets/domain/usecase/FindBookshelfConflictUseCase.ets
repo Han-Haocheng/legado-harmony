@@ -1,7 +1,7 @@
 import { Book } from '../../data/entities/Book';
 import { ShelfBookSummary } from '../../data/entities/ShelfBookSummary';
 import { BookMatchKey } from '../model/BookMatchKey';
-import { BookshelfConflict, ConflictBookSummary } from './AddToBookshelfUseCase';
+import { BookshelfConflict, ConflictBookSummary } from '../model/BookshelfConflict';
 
 /**
  * 上游 domain/usecase/FindBookshelfConflictUseCase.kt（70 行）的 1:1 落地。

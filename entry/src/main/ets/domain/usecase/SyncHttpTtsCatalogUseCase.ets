@@ -1,7 +1,13 @@
-import { HttpTtsCatalogDraft } from '../../model/audio/ReadAloudTypes';
-import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
-import { SyncReadAloudVoicesResult, SyncReadAloudVoicesUseCase, VoiceCatalogEntry } from './SyncReadAloudVoicesUseCase';
+
+
+import {
+  SyncReadAloudVoicesResult,
+  SyncReadAloudVoicesUseCase
+} from './SyncReadAloudVoicesUseCase';
 import { ReadAloudVoiceEntity } from '../../data/entities/ReadAloudVoiceEntity';
+import { ReadAloudVoice, VoiceCatalogEntry } from '../model/readaloud/ReadAloudSpeechModels';
+import { HttpTtsCatalogDraft } from '../model/readaloud/HttpTtsCatalogDraft';
+
 
 /**
  * SyncHttpTtsCatalogUseCase —— 上游 domain/usecase/SyncHttpTtsCatalogUseCase.kt（63 行）逐行转写。
@@ -41,8 +47,8 @@ export class SyncHttpTtsCatalogUseCase {
         JSON.stringify(speaker.tags),
         // 情绪在源里是引擎级的，整份挂到每个音色上：播放时按音色取，不用再回落引擎行
         JSON.stringify(draft.emotions),
-        ReadAloudVoice.MANAGED_BY_HTTP_SOURCE_CATALOG,
         sourceRevision,
+        ReadAloudVoice.MANAGED_BY_HTTP_SOURCE_CATALOG,
       ));
     }
     return this.sync(engineId, entries);

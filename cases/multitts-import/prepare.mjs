@@ -14,9 +14,9 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/help/tts/MultiTtsVoicePackImporter.ets',
-     'b48c0513f96dc598aa96bd7edc81d0b98cf7bb35335ff1eec06f3f3aa66ea44a'],
+     '24f2e1b0562c37336c1c280407f64fd6918974029afd84e3a88f43d6b718fd95'],
     ['entry/src/main/ets/data/repository/HttpTtsRepository.ets',
-     'd0b63e2f404279e346e59db1a121924c0d41f46d38c5e665c1974997c6184681'],
+     '9eec497445ee2b1aa921b28e0cac276761d129fa439f5f13cb138ac0a9b342c4'],
     ['entry/src/main/ets/help/tts/MultiTtsVoicePack.ets',
      'e729b3bd67883776d65a572663cd0b7849b7a5755c53a4be00b3a19b8aaa3173'],
     ['entry/src/main/ets/model/tts/MultiTtsModels.ets',
@@ -29,5 +29,6 @@ assertProductPins({
      '76b2fa4a1bfbb5d070fe1684625c6772125526b4a136cc813d60a90568303f56'],
     ['entry/src/main/ets/help/tts/MultiTtsYaml.ets',
      '47198e6f502f45475bae7b7ad067b25c28f980f446a88ead3ddef08e3119e4fd'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
   ],
 });
