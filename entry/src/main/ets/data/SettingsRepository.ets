@@ -1,5 +1,6 @@
 import { AppConfigStore } from '../help/config/AppConfigStore';
 import { ConfigPrefStore, ConfigValue } from '../help/config/ConfigPrefs';
+import { localDataStore } from './local/preferences/LocalPreferences';
 
 /**
  * SettingsRepository —— 上游 data/repository/SettingsRepository.kt（175 行，17 个读写方法）逐项复刻。
@@ -7,7 +8,8 @@ import { ConfigPrefStore, ConfigValue } from '../help/config/ConfigPrefs';
  * 上游这个类 = DataStore 实现 + 三个迁移器（LocalUiStatusMigration / mergeMissingLocalPreferences /
  * LocalUiStatusMigration.cleanUp）。本端保留的只有**设置读写方法面**：迁移器是 DataStore 时代的产物
  * （把本地 UI 状态从旧 DataStore 搬进 settings），鸿蒙端没有那段历史，迁移器不落地——
- * 键空间仍照抄上游：本地 UI 状态键在 constant/LocalPreferenceKeys.ets（48 个键），
+ * 上游 `context.localDataStore` 的 B 档替身落在 data/local/preferences/LocalPreferences.ets（统一快照视图，
+ * 无独立 local_ui_status 文件）；键空间仍照抄上游：本地 UI 状态键在 constant/LocalPreferenceKeys.ets（48 个键），
  * 设置项键在 constant/PreferKey.ets，两者分属两个对象、不合并（上游就是两个 object）。
  *
  * 形态差异：
@@ -87,7 +89,7 @@ export class ConfigPrefSettingsRepository implements SettingsRepository {
   }
 
   private rawValue(key: string): ConfigValue | undefined {
-    return AppConfigStore.preferences.get(key);
+    return localDataStore(AppConfigStore.preferences).get(key);
   }
 
   async getString(key: string, defaultValue: string = ''): Promise<string> {

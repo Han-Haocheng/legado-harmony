@@ -3,6 +3,8 @@
  * Room 表 book_outline_nodes；建表语句见 data/AppDatabaseSchema.ets（列名与上游 schema 完全一致，camelCase）。
  * 上游该类的方法体尚未搬入（见 docs/dev/harmony-data-layer-port.md 的「实体方法」遗留项）。
  */
+import { BookCharacterProfile } from './BookCharacterProfile';
+
 export class BookOutlineNode {
   id: string = '';
   bookUrl: string = '';
@@ -13,10 +15,15 @@ export class BookOutlineNode {
   startChapterIndex: number | null = null;
   endChapterIndex: number | null = null;
   order: number = 0;
-  /** 上游 BookCharacterProfile.SOURCE_USER */
-  source: string = 'user';
+  source: string = BookCharacterProfile.SOURCE_USER;
   confidence: number = 1;
   schemaVersion: number = 1;
   createdAt: number = Date.now();
   updatedAt: number = Date.now();
+
+  static readonly TYPE_BOOK: string = 'book';
+  static readonly TYPE_VOLUME: string = 'volume';
+  static readonly TYPE_ARC: string = 'arc';
+  static readonly TYPE_CHAPTER: string = 'chapter';
+  static readonly TYPE_SCENE: string = 'scene';
 }

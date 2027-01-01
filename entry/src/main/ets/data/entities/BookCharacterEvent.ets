@@ -3,6 +3,8 @@
  * Room 表 book_character_events；建表语句见 data/AppDatabaseSchema.ets（列名与上游 schema 完全一致，camelCase）。
  * 上游该类的方法体尚未搬入（见 docs/dev/harmony-data-layer-port.md 的「实体方法」遗留项）。
  */
+import { BookCharacterProfile } from './BookCharacterProfile';
+
 export class BookCharacterEvent {
   id: string = '';
   bookUrl: string = '';
@@ -14,8 +16,7 @@ export class BookCharacterEvent {
   importance: number = 0;
   sourceTextHash: string | null = null;
   evidenceJson: string = '[]';
-  /** 上游 BookCharacterProfile.SOURCE_USER */
-  source: string = 'user';
+  source: string = BookCharacterProfile.SOURCE_USER;
   confidence: number = 1;
   schemaVersion: number = 1;
   createdAt: number = Date.now();
