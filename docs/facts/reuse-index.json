@@ -2088,6 +2088,54 @@
       "note": "2027-01-02 issue #527 PR #699 登记即声明唯一：Flutter 侧听书播放屏唯一出口 = pages/audio_play_page.dart（命名路由 /book/audio/play；arguments=bookUrl 字符串或 Map{bookUrl}；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/audio/AudioPlayScreen.ets；MainNavKey.ets:55 ROUTE_AUDIO_PLAY）。数据面只消费 audio.control / audio.playlist.get / shelf.getBook；事件 audio.state 消费（BusHub.events 广播流）；不新增 bus 点；唤醒锁/媒体控制兼容/播放地址复制/编辑书源按契约缺口不造按钮，页内缺口文案如实列出。设备点检句柄 audioPlayBack / audioPlayTitle / audioPlayMore / audioPlayAuthor / audioPlayChapterTitle / audioPlayModeInfo / audioPlayStatus / audioPlayLyricsEmpty / audioPlayPosition / audioPlayDuration / audioPlayProgressSlider / audioPlayPrev / audioPlayPlayPause / audioPlayNext / audioPlayChapters / audioPlaySpeed / audioPlayTimer / audioPlayMode / audioPlayError / audioPlayReadout / audioPlayChapterSheet / audioPlayMoreSheet / audioPlaySpeedSheet / audioPlayTimerSheet / audioPlaySkipCreditsSheet / audioPlayGainSheet / audioPlayCoverRatioSheet / audioPlayMoreGaps 等。"
     },
     {
+      "id": "flutterReadaloudPage",
+      "capability": "Flutter 前端朗读主屏（/book/readaloud 路由：readaloud.control 动作控制 + readaloud.capability 能力 + settings.readAloud.get/update 设置 + readaloud.voice.list 音色 + cast.role.list 角色 + readaloud.state 事件状态）",
+      "canonical": "flutter_module/lib/pages/readaloud_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/readaloud_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "朗读主屏",
+        "朗读页",
+        "readaloud",
+        "readaloud_page",
+        "readaloud_page.dart",
+        "/book/readaloud",
+        "ReadAloudPage",
+        "ReadAloudRouteScreen",
+        "ReadAloudScreen",
+        "ReadAloudPlayerScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #702 登记即声明唯一：Flutter 侧朗读主屏唯一出口 = pages/readaloud_page.dart（命名路由 /book/readaloud，arguments=ReadAloudParam 形状 Map{bookUrl,bookTitle,autoPlay}（MainNavKey.ets:190）或 bookUrl String；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/readaloud/ReadAloudRouteScreen.ets（ReadAloudViewModel/ReadAloudContract）；MainNavKey.ets:49 ROUTE_READ_ALOUD）。数据面只消费 readaloud.control / readaloud.capability / settings.readAloud.get / settings.readAloud.update / readaloud.voice.list / cast.role.list；事件 readaloud.state 消费（BusHub.events 广播流）；不新增 bus 点；depsBanner/听书音频下载卡/selectChapter 跳章入口按契约缺口不造按钮，页内缺口文案如实列出。设备点检句柄 readAloudReadout / readAloudBack / readAloudTitle / readAloudStatus / readAloudBusy / readAloudCapabilityBanner / readAloudProgress / readAloudPlayPause / readAloudStop / readAloudFollowPosition / readAloudEnginePick / readAloudEngineDescription / readAloudEngineRow-<id> / readAloudRateSlider / readAloudFollowSysSwitch / readAloudTimerCard / readAloudTimerSheet / readAloudTimerMinutesSlider / readAloudTimerChaptersSlider / readAloudTimerClear / readAloudTimerDone / readAloudVoiceCard / readAloudVoiceSheet / readAloudVoiceRow-<id> / readAloudCastError / readAloudCastRetry / readAloudCastBind-<id> / readAloudDownloadNote / readAloudEntry-<roles|voices|regex|effects|capsuleStyle|cloudtts> 等。"
+    },
+    {
+      "id": "flutterBookSourceEditPage",
+      "capability": "Flutter 前端书源编辑屏（/source/book/edit 路由：source.get/save/delete/import 单源编辑 + 7 字段投影内 6 项可编辑 + 删除/导入动作；列表/分组/批量仍走 ArkTS）",
+      "canonical": "flutter_module/lib/pages/book_source_edit_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/book_source_edit_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "书源编辑",
+        "书源编辑屏",
+        "book_source_edit",
+        "book_source_edit_page",
+        "book_source_edit_page.dart",
+        "/source/book/edit",
+        "BookSourceEditPage",
+        "BookSourceEditRouteScreen",
+        "BookSourceEditView",
+        "BookSourceEditScreen"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #714 登记即声明唯一：Flutter 侧书源编辑屏唯一出口 = pages/book_source_edit_page.dart（命名路由 /source/book/edit，arguments=sourceUrl 字符串或 Map{sourceUrl}（MainNavKey.ets:217 BookSourceEditParam），空串=新建；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/source/edit/BookSourceEditView.ets（BookSourceEditModel/BookSourceEditFields）+ ui/main/routes/BookSourceEditRouteScreen.ets；MainNavKey.ets:19 ROUTE_BOOK_SOURCE_EDIT）。数据面只消费 source.get / source.save / source.delete / source.import；source.get 投影 7 字段（sourceUrl/name/group/type/enabled/customOrder/enabledExplore），页内可编辑 6 项；写后回读 source.get；56 个规则字段 + 10 个基本信息字段 + 3 个开关（enabledCookieJar/eventListener/customButton）未迁移不造假；导入仅接文本；管理列表/分组/批量属发现页职责（探索页消费 source.list），不属本路由。设备点检句柄 bookSourceEditReadout / bookSourceEditBack / bookSourceEditDebug / bookSourceEditMore / bookSourceEditNotFound / bookSourceEditTab-<0..5> / bookSourceEditType / bookSourceEditEnabled / bookSourceEditExplore / bookSourceEditUrl / bookSourceEditName / bookSourceEditGroup / bookSourceEditSave / bookSourceEditDelete / bookSourceEditDiscardDialog / bookSourceEditDiscardNo / bookSourceEditDiscardYes / bookSourceEditDeleteDialog / bookSourceEditDeleteConfirm / bookSourceEditDeleteCancel / bookSourceEditImportDialog / bookSourceEditImportText / bookSourceEditImportConfirm / bookSourceEditImportCancel / bookSourceEditImportErrors / bookSourceEditUnmigratedTab-<1..5> / bookSourceEditMenu<Import|AutoComplete|Copy|Paste|Variables|Cookie|Login|Search|Share|Log|Help> 等。"
+    },
+    {
       "id": "flutterReplaceRuleModel",
       "capability": "Flutter 侧 ReplaceRule 实体投影（13 字段 fromMap/toJson，替换规则列表/编辑页共用）：flutter_module 唯一模型出口",
       "canonical": "flutter_module/lib/models/replace_rule.dart",
