@@ -12,7 +12,8 @@
 //     依赖缺失就显式抛错，不伪造成功（TXT/普通书源不受影响）。
 //  4. DebugLog.e -> Logger.error（产品 utils/AppLog 的门面），日志文本保持上游中文。
 import { Book } from '../../data/entities/Book';
-import { BookInfoRule, BookSource } from '../../data/entities/BookSource';
+import { BookSource } from '../../data/entities/BookSource';
+import { BookInfoRule } from '../../data/entities/rule/BookInfoRule';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';

@@ -20,7 +20,7 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "被测真身复制为 .ts 语料（6 文件 + 3 替身）",
+      "title": "被测真身复制为 .ts 语料（7 文件 + 2 替身）",
       "argv": ["node", "cases/txt-toc-rule-selector/src/prepare.mjs"],
       "optional": false,
       "expect": { "exit": 0 }

@@ -44,12 +44,16 @@
 //   - ArkTS 源二级页无「换源」入口（从 FindScreen 选源进入）；Flutter 将 FindScreen 的源列表选择收敛进本页
 //     「未带参进入 → 选源」+ AppBar「换源」；FindScreen 的源卡片 ⋮（置顶/编辑/搜索/登录/刷新/删除）与批量模式、
 //     书源导入不在本页范围（属书源管理能力）。
+//   - FindScreen 的 ruleSheet（exploreUrl 原文 / 停用启用 / 为什么进不了，FindScreen.ets:398-411,1006-1050）
+//     不迁：本页不提供规则说明与启停入口，以选源后初始化错误态同文案承接。
 //   - 源「有没有配置发现规则（exploreUrl）」未在 source.list 投影里开放 → 选源后由 explore.kinds 空结果给出
 //     ArkTS 同文案；不使用 source.list 之外的新契约。
 //   - 简介：ArkTS 网格不展示 intro（点书→BookInfo 展示）；Flutter /book 仅承接在架书，故发现页点书先给预览
 //     Sheet（intro 来自 explore.books 返回的 SearchBook 全字段投影），承接 ArkTS BookInfo 的「加入书架」能力。
 //   - 书源类型文案（文本/音频/图片/文件/视频）照 FindScreen.typeLabel 的 BookSourceType 数值口径。
 //   - 本地封面路径：ArkTS 走 FileUtils.fileUrl；Flutter 仅渲染 http(s) 封面，其余回落首字占位（本地文件不读）。
+//   - 触底自动加载 + 页脚「加载更多」为对齐 ExploreSourcePage.ets:14 头注释意图的增强
+//     （ArkTS loadMore() :257-264 无调用点，超出 ArkTS 现行代码，已登记）。
 
 import 'dart:async';
 
@@ -387,6 +391,15 @@ class _ExplorePageState extends State<ExplorePage> {
       setState(() {
         _error = error;
         _errorText = '打开发现页失败：${error.message}';
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted || epoch != _epoch) {
+        return;
+      }
+      setState(() {
+        _error = null;
+        _errorText = '打开发现页失败：$error';
         _loading = false;
       });
     }

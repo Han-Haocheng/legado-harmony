@@ -16,6 +16,7 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 
 // 产品钉（字面量 sha，动态计算会被 pin-drift 判 dep-unpinned）
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/entities/BookSource.ets', '01c581cf6e23f9985bac52344fc717edfdc555dda29fe1b2bd6c7d5c6e62fd40'],
   ['entry/src/main/ets/help/readaloud/cast/CastMemoryMirror.ets', '5ef23d7b86159e159e86b5f3076bad9792bfbec7cb31a7462ab158cf12f0fbb8'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', 'eb291ba543a1ef9387f2f8c7e2166ab6b265e6a77ec74aaa7483604c5e15bbf3'],
   ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', 'cb17c0cac4957ed02e18d313ce93abbe3748b08f3fdb145c56dae3512a75d8cc'],

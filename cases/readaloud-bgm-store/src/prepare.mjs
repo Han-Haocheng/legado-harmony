@@ -16,6 +16,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/entities/BookSource.ets', '01c581cf6e23f9985bac52344fc717edfdc555dda29fe1b2bd6c7d5c6e62fd40'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolStore.ets', '597ad8bc9016153e03bb72e010f5670e5a57231791c717ad3d95cdfe0fc9861f'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolTransfer.ets', '05b46d3f891e6e38dd5243566a2a01a93149c9f4fdbfbc0d3978bc326f259f84'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmSceneStore.ets', 'a9818d8212f85d622830263e373cf6239d60b4e1e4e5f8c93f74da3936bd608e'],

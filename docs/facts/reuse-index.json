@@ -2225,6 +2225,128 @@
       "note": "2027-01-02 issue #650 utils 批 U4 登记。kotlinx 协程 → Promise + setTimeout（超时后不再等待 block，不中止已发出的异步工作；与 data/repository/BookSourceCheckRepository.ets 的 CheckTimeoutError 同口径但不合并，后者自带 timeoutMillis 字段与提示文案，属上游 kotlinx TimeoutCancellationException 的另一次别名承载）；block 的 CoroutineScope 接收者 → 无参 () => Promise<T>。"
     },
     {
+      "id": "gsonExtensions",
+      "capability": "Gson 等价 JSON 编解码（字符串/整数反序列化器、MapDeserializerDoubleAsIntFix、pretty/紧凑序列化、fromJsonObject/fromJsonArray/writeToOutputStream）：全仓 utils 侧唯一出口",
+      "canonical": "entry/src/main/ets/utils/GsonExtensions.ets#GSON",
+      "mergeTarget": "entry/src/main/ets/utils/GsonExtensions.ets#GSON",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/GsonExtensions.kt:1-233（pin 2e2c63c3）；golden 见 cases/utils-u5-json-xml-image-url",
+      "deletePlan": "",
+      "aliases": [
+        "GsonExtensions",
+        "GSON",
+        "INITIAL_GSON",
+        "GSONStrict",
+        "fromJsonObject",
+        "fromJsonArray",
+        "writeToOutputStream",
+        "MapDeserializerDoubleAsIntFix"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #670 utils 批 U5 登记。B 档平台替身（Gson 反射 → 内置 JSON；无 TypeToken/反射，字段级适配器由实体 static fromJson 承载）；utils 侧唯一 GSON 面，既有实体手写 fromJson/toJson 属 model/data 1:1 白名单不翻改。"
+    },
+    {
+      "id": "jsonExtensions",
+      "capability": "Jayway JsonPath 等价读取（jsonPath/ParseContext/ReadContext.readString/readBool/readInt/readLong/jsonString）+ JsonObject getString/getInt/getFloat/getBoolean（带默认值）：utils 侧唯一出口",
+      "canonical": "entry/src/main/ets/utils/JsonExtensions.ets#jsonPath",
+      "mergeTarget": "entry/src/main/ets/utils/JsonExtensions.ets#jsonPath",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/JsonExtensions.kt:1-68（pin 2e2c63c3）；golden 见 cases/utils-u5-json-xml-image-url",
+      "deletePlan": "",
+      "aliases": [
+        "JsonExtensions",
+        "jsonPath",
+        "readString",
+        "readBool",
+        "readInt",
+        "readLong",
+        "getString",
+        "getInt",
+        "getFloat",
+        "getBoolean",
+        "JsonPath",
+        "ReadContext"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #670 utils 批 U5 登记。与族 jsAnalyzerJsonPath（AnalyzeByJSonPath.ets#resolve，规则引擎 JS jsonpath 语义）语义不同：本族是 Jayway readX 的类型映射 + SUPPRESS_EXCEPTIONS（缺失→null/转换失败抛 MappingException），不合并。B 档替身：仅最小路径子集 $ / $.a.b / $['k'] / $[n]。"
+    },
+    {
+      "id": "infoMap",
+      "capability": "发现按钮信息 Map（InfoMap：CacheManager 键 infoMap_<sourceUrl> 读写 + GSON 序列化 + save/saveNow）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/InfoMap.ets#InfoMap",
+      "mergeTarget": "entry/src/main/ets/utils/InfoMap.ets#InfoMap",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/InfoMap.kt:1-55（pin 2e2c63c3）；golden 见 cases/utils-u5-json-xml-image-url",
+      "deletePlan": "",
+      "aliases": [
+        "InfoMap",
+        "infoMap_",
+        "ExploreInfoMap"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #670 utils 批 U5 登记。无参 get() 改名 getMap()（ArkTS 无重载）；1:1 面待接线死码。与 domain/usecase/ExploreKindUiUseCase.ets 的 ExploreInfoMapPort（端口接口）不同层，不合并。"
+    },
+    {
+      "id": "jsoupExtensions",
+      "capability": "jsoup 扩展函数（Element.textArray / findNS / findNSPrefix / List<Element>.toElements）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/JsoupExtensions.ets#textArray",
+      "mergeTarget": "entry/src/main/ets/utils/JsoupExtensions.ets#textArray",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/JsoupExtensions.kt:1-78（pin 2e2c63c3）；golden 见 cases/utils-u5-json-xml-image-url",
+      "deletePlan": "",
+      "aliases": [
+        "JsoupExtensions",
+        "textArray",
+        "findNS",
+        "findNSPrefix",
+        "toElements"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #670 utils 批 U5 登记。DOM 基础层为 lib/jsoup/Dom.ets（htmlparser2/css-select），本族是建在其上的上游扩展函数；help/webdav/WebDavXml.ets 是 WebDAV multistatus 的字符串扫描器（无 DOM，存量 case webdav-multistatus 复算），实现载体与语义面不同，不合并。"
+    },
+    {
+      "id": "imageUtils",
+      "capability": "加密图片解密（ImageUtils.decode bytes/stream、skipDecode、getRuleJs 按 BookSource/RssSource 取解密 JS 并 evalJS）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/ImageUtils.ets#ImageUtils",
+      "mergeTarget": "entry/src/main/ets/utils/ImageUtils.ets#ImageUtils",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/ImageUtils.kt:1-73（pin 2e2c63c3）；golden 见 cases/utils-u5-json-xml-image-url",
+      "deletePlan": "",
+      "aliases": [
+        "ImageUtils",
+        "decodeBytes",
+        "decodeStream",
+        "skipDecode",
+        "getRuleJs"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #670 utils 批 U5 登记。重载改名 decodeBytes/decodeStream；evalJS 走 SourceScopeEvaluator.evalSourceJs（extra bindings sourceCtx/book/result/src）；1:1 面待接线死码。"
+    },
+    {
+      "id": "urlUtil",
+      "capability": "URL 文件名/后缀/保留字符工具（UrlUtil.replaceReservedChar / getFileName / getFileNameFromAnalyzeUrl / getSuffix）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/UrlUtil.ets#UrlUtil",
+      "mergeTarget": "entry/src/main/ets/utils/UrlUtil.ets#UrlUtil",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/utils/UrlUtil.kt:1-175（pin 2e2c63c3）；golden 见 cases/utils-u5-json-xml-image-url",
+      "deletePlan": "",
+      "aliases": [
+        "UrlUtil",
+        "replaceReservedChar",
+        "getFileName",
+        "getSuffix",
+        "getFileNameFromAnalyzeUrl"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #670 utils 批 U5 登记。同 PR 收口：help/webdav/WebDavUtils.ets 的 replaceReservedChar 实现删除为转发指针（normalizeFileName 已在 U4 #650 收口到 StringExtensions），help/AppWebDav.ets 改引 UrlUtil.replaceReservedChar（callers=1）；HEAD 走注入式 registerUrlHeadProvider，recordLog 走 registerUrlRecordLogProvider。"
+    },
+    {
       "id": "apiReturnData",
       "capability": "HTTP API 返回信封（isSuccess / errorMsg / data + setErrorMsg/setData 链式 setter）：全仓唯一出口",
       "canonical": "entry/src/main/ets/api/ReturnData.ets#ReturnData",

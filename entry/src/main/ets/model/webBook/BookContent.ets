@@ -11,7 +11,8 @@
 //  6. StringEscapeUtils.unescapeHtml4 → service/source/engine/Utils.unescapeHtml4（同实现口径）。
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
-import { BookSource, ContentRule } from '../../data/entities/BookSource';
+import { BookSource } from '../../data/entities/BookSource';
+import { ContentRule } from '../../data/entities/rule/ContentRule';
 import { BookType } from '../../constant/BookType';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AppPattern } from '../../service/localBook/import/Models';
